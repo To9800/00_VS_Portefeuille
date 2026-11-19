@@ -52,7 +52,7 @@
 - Versus : `sh outils/mettre-en-ligne-versus.sh "V31 : ce qui change"` (APPLI=chemin de ce dépôt si besoin).
   Versions actuelles : VS_VERSION 51, version Google 66.
 - Scripts perso : dans `portefeuille-epargne/<nom>` : `clasp push --force` puis `python3 ../../outils/deployer.py "desc"`
-  (garde les mêmes adresses). Versions actuelles : Théo 33, Clément 12, Devlin 11.
+  (garde les mêmes adresses). Versions actuelles : Théo 34, Clément 13, Devlin 12 (v34 : cache pré-calculé toutes les 10 min, `prechaufferDonnees`, installé au 1er appel).
 - Sheets en direct : `outils/gs.py` (`SS(id).get/put/batch`). Classeurs : Théo `[identifiant retiré]`,
   Clément `[identifiant retiré]`, Devlin `[identifiant retiré]`,
   Versus `[identifiant retiré]` (ne lire ceux de Clément/Devlin que pour une

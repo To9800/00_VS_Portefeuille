@@ -68,7 +68,7 @@ Quand le Conseil/les agents ont validé et que les tests passent : PUBLIER direc
 - `moi.js` (onglet Moi : rappels, assurance vie, prêt, marchés, séance/semaine), `moteur.js` (calculs),
   `piste.js` (moteur 3D WebGL maison + carte 2D des circuits), `css/versus.css`.
 - **Version** : `version.js` (`app` + `date`) — seul endroit à changer à chaque mise en ligne (sert aussi au cache
-  hors connexion `sw.js`). Version actuelle : **17.91**.
+  hors connexion `sw.js`). Version actuelle : **17.92**.
 - Le calcul des points est partagé avec le serveur : `outils/extraire-podium.js` (dans app_scripts) régénère
   `versus/PodiumCommun.js` à partir de l'appli. Un changement de règle de score ⇒ remettre le serveur en ligne.
 
@@ -77,7 +77,7 @@ Quand le Conseil/les agents ont validé et que les tests passent : PUBLIER direc
 - Versus : `sh outils/mettre-en-ligne-versus.sh "V31 : ce qui change"` (APPLI=chemin de ce dépôt si besoin).
   Versions actuelles : VS_VERSION 67, version Google 82.
 - Scripts perso : dans `portefeuille-epargne/<nom>` : `clasp push --force` puis `python3 ../../outils/deployer.py "desc"`
-  (garde les mêmes adresses). Versions actuelles : Théo 37, Clément 16, Devlin 15 (20/11 : bloc levier, jour du versement, SL_CONSEILS, saisie_propre) (20/11 : historique par compte) (v34 : cache pré-calculé toutes les 10 min, `prechaufferDonnees`, installé au 1er appel).
+  (garde les mêmes adresses). Versions actuelles : Théo 38, Clément 16, Devlin 15 (20/11 : bloc levier, jour du versement, SL_CONSEILS, saisie_propre) (20/11 : historique par compte) (v34 : cache pré-calculé toutes les 10 min, `prechaufferDonnees`, installé au 1er appel).
 - Sheets en direct : `outils/gs.py` (`SS(id).get/put/batch`). Classeurs : Théo `[identifiant retiré]`,
   Clément `[identifiant retiré]`, Devlin `[identifiant retiré]`,
   Versus `[identifiant retiré]` (ne lire ceux de Clément/Devlin que pour une

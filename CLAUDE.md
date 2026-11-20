@@ -65,7 +65,7 @@ Seul l'URGENT pour le lancement de décembre : vidéo teaser avec les nouvelles 
 - `moi.js` (onglet Moi : rappels, assurance vie, prêt, marchés, séance/semaine), `moteur.js` (calculs),
   `piste.js` (moteur 3D WebGL maison + carte 2D des circuits), `css/versus.css`.
 - **Version** : `version.js` (`app` + `date`) — seul endroit à changer à chaque mise en ligne (sert aussi au cache
-  hors connexion `sw.js`). Version actuelle : **17.71** (17.70-17.71 PRÊTES SUR LA BRANCHE, pas sur main : Théo a dit « ne met rien en ligne » ; publier = push main + clasp des 3 scripts perso avec scratchpad lot55-srv.patch).
+  hors connexion `sw.js`). Version actuelle : **17.71**.
 - Le calcul des points est partagé avec le serveur : `outils/extraire-podium.js` (dans app_scripts) régénère
   `versus/PodiumCommun.js` à partir de l'appli. Un changement de règle de score ⇒ remettre le serveur en ligne.
 
@@ -74,7 +74,7 @@ Seul l'URGENT pour le lancement de décembre : vidéo teaser avec les nouvelles 
 - Versus : `sh outils/mettre-en-ligne-versus.sh "V31 : ce qui change"` (APPLI=chemin de ce dépôt si besoin).
   Versions actuelles : VS_VERSION 64, version Google 79.
 - Scripts perso : dans `portefeuille-epargne/<nom>` : `clasp push --force` puis `python3 ../../outils/deployer.py "desc"`
-  (garde les mêmes adresses). Versions actuelles : Théo 35, Clément 14, Devlin 13 (20/11 : historique par compte) (v34 : cache pré-calculé toutes les 10 min, `prechaufferDonnees`, installé au 1er appel).
+  (garde les mêmes adresses). Versions actuelles : Théo 36, Clément 15, Devlin 14 (20/11 : derniereVenteHorsLevier) (20/11 : historique par compte) (v34 : cache pré-calculé toutes les 10 min, `prechaufferDonnees`, installé au 1er appel).
 - Sheets en direct : `outils/gs.py` (`SS(id).get/put/batch`). Classeurs : Théo `[identifiant retiré]`,
   Clément `[identifiant retiré]`, Devlin `[identifiant retiré]`,
   Versus `[identifiant retiré]` (ne lire ceux de Clément/Devlin que pour une

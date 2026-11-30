@@ -1836,7 +1836,7 @@ function pleinV2(o, y) {
   o.querySelectorAll(".gpp-bar [data-gpv]").forEach(b => b.addEventListener("click", () => { stopSv(); choisirVueGP(b.dataset.gpv, y); majSurvolPlein(true); }));
   const sv = o.querySelector(".gpp-bar [data-gpv-survol]");   // même action que « 🛸 Survol guidé » sous la piste (passe en 📺 Visite puis survole) ; re-toucher l'arrête
   if (sv) sv.addEventListener("click", () => { if (P.survol) { stopSv(); majSurvolPlein(true); return; } const x = document.getElementById("gp-survol"); if (x) x.click(); sv.setAttribute("aria-pressed", "true"); P.svDemande = performance.now(); });
-  P.svTimer = setInterval(() => majSurvolPlein(), 250);   // le segment reste allumé pendant le survol
+  P.svTimer = setInterval(() => { majSurvolPlein(); majEcranRecherche(); }, 250);   // le segment reste allumé pendant le survol
   o.querySelector(".gpp-play").addEventListener("click", () => { const rj = document.getElementById("gp-rejouer") || document.getElementById("gp-demo"); if (rj) rj.click(); });   // v20.52 : avant le 1er décembre, ↻ lance la 🎬 démo
   majPlayPlein();
   o.querySelector(".gpp-pause").addEventListener("click", () => basculerPauseGP());   // v20.47
@@ -1854,6 +1854,9 @@ function pleinV2(o, y) {
   else conseil(false);   // iPhone : pas de plein écran natif → la couche fixe couvre l'écran, et on propose de tourner le téléphone
 }
 /** 19/11 · plein écran : le segment 🛸 Survol est allumé pendant le survol, la vue choisie sinon */
+/* v21.26 (Théo, 30/11) · recherche du trésor en plein écran : écran « image maximum » (comme le mode photo), mais le chrono, la pause et l'énigme restent.
+   Les boutons du haut et la ligne d'état reviennent dès la pause (ou la trouvaille). Classe posée ici pour les navigateurs sans :has. */
+function majEcranRecherche() { const P = GP_PLEIN; if (!P || !P.o) return; const on = !!P.o.querySelector(".gp-enigme.actif"); if (P.o.classList.contains("recherche") === on) return; P.o.classList.toggle("recherche", on); if (GP_INST) { GP_INST.api.redim(); requestAnimationFrame(() => GP_INST && GP_INST.api.redim()); } }   // la 3D reprend la place de la ligne d'état
 function majSurvolPlein(force) {
   const P = GP_PLEIN; if (!P || !P.v2) return; const sv = P.o.querySelector(".gpp-bar [data-gpv-survol]"); if (!sv) return;
   const api = GP_INST && GP_INST.api, en = !!(api && api.survolEnCours && api.survolEnCours()), attente = P.svDemande && performance.now() - P.svDemande < 1500;

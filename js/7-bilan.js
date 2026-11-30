@@ -869,6 +869,7 @@ addEventListener("error", e => diag("ERREUR " + (e.message || "") + " " + (e.fil
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) || navigator.standalone === true;
 function vueAccueil() { const o = ETAT.ouverture || ""; return /^moi/.test(o) || o === "fiche" ? "moi" : ["classement", "mois", "trophees"].includes(o) ? o : "classement"; }
 function fermerFenetreOuverte() {
+  { const vb = document.querySelector(".vb-ov"); if (vb) { vb.remove(); return true; } if (document.querySelector(".ver-ov") && typeof fermerVer === "function") { fermerVer(); return true; } }   // v21.28 : prototype du ver et fiche du Baron (admin)
   if (typeof fermerBulleVitrine === "function" && fermerBulleVitrine()) return true;   // v20.83 : la bulle d'explication de la vitrine d'abord
   { const f = document.querySelectorAll(".m-fete"), d = f[f.length - 1]; if (d) { const c = d.querySelector("[data-continuer]"); if (c) c.click(); else d.remove(); return true; } }   // v16.83 : la fête de palier de Moi
   // V16.16 : les fenêtres plein écran de la Course (bande-annonce, carte postale / règles, plein écran) passent avant le reste

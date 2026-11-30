@@ -9,7 +9,7 @@
    budgets : couches transparentes ≤ 30 000 triangles ; qualité légère = aucune couche (ni voiles, ni ombres, ni rayons) ;
    le décor lointain va jusqu'à l'horizon (plus aucun bord du monde) ; trésors : rien de neuf à moins de 15 m d'une cachette, ou effacé au rendu dès que
    le trésor est là (tresorEvite) ; 2. (navigateur, qualité complète forcée) chaque circuit : recette allumée, 0 erreur JS ; l'ancienne météo (pluie, orage, soleil) ne change plus rien :
-   même recette qu'au beau temps ; « réduire les animations » avec Complet choisi : la recette reste ; qualité légère : aucune recette ;
+   même recette qu'au beau temps ; « réduire les animations » avec Complet choisi : la recette reste ; qualité légère : aucune recette (sauf Dune : sable et brume, v21.27) ;
    trésor du mois présent : la recette s'efface autour de lui. Fausses données uniquement. */
 const fs = require("fs"), path = require("path"), cp = require("child_process");
 const AVEC_N = ["silverstone", "djeddah", "melbourne", "suzuka", "arene2028", "miami", "montreal", "bahrein", "interlagos", "monaco"];
@@ -88,7 +88,9 @@ else {
   const c = await essai(true, new Function("return (async () => {" + F + "return [monter('silverstone', 'soleil').waouh(), monter('melbourne', 'soleil').waouh()]; })()"));
   ok(c.r.every(x => x && x.brume && x.sol), "« réduire les animations » avec Complet choisi : la recette reste (rayons fixes)");
   const l = await essai(false, new Function("return (async () => {" + F + "const o = {}; for (const id of Object.keys(Piste.TRACES)) o[id] = monter(id, 'soleil').waouh(); return o; })()"), null, true);
-  ok(Object.values(l.r).every(x => x === null), "qualité légère : aucune recette sur aucun circuit (comme Noël)");
+  ok(Object.entries(l.r).every(([id, x]) => id === "silverstone" ? true : x === null), "qualité légère : aucune recette, sauf Dune (comme Noël)");
+  const dl = l.r.silverstone;
+  ok(!!dl && dl.brume && dl.sol && !dl.rayons && !dl.voile && !dl.lueur, "v21.27 · qualité légère, Dune : seulement la matière du sable et la brume (calculées dans le shader), ni rayons ni voiles " + JSON.stringify(dl && { brume: dl.brume, sol: dl.sol, rayons: dl.rayons, voile: dl.voile, lueur: dl.lueur }));
   const e = await essai(false, new Function("return (async () => {" + F + "window.tresorDuCircuit = ci => ci === 'djeddah' ? { p: [0, 0, 0] } : null; const x = monter('djeddah', 'soleil'); " + attendre + " const a = x.waouh().evite;" +
     "window.tresorDuCircuit = () => null; const y = monter('djeddah', 'soleil'); " + attendre + " return [a, y.waouh().evite]; })()"));
   ok(e.r[0] === true && e.r[1] === false, "trésor du mois présent (exemple inventé) : ombres, rayons et nappes s'effacent autour de sa cachette ; sans trésor, rien d'effacé");

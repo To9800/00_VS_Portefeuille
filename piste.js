@@ -152,7 +152,7 @@
     arene2028: { pts: polyg([[40, 210], [320, 210], [320, 60], [270, 60], [270, 104], [220, 104], [220, 30], [160, 30], [160, 92], [110, 92], [110, 50], [40, 50]], 12), decor: "solstice", heure: "crepuscule", peint: "arene", reperes: [{ t: "tourcentrale", y: 160 }] },   // l'Arène et son tracé, gardés pour 2028
     montreal: { pts: polyg([[60, 30], [300, 30], [300, 210], [212, 210], [212, 120], [148, 120], [148, 210], [60, 210]], 18),   // juin · Star Wars (tracé de la maquette validée)
        decor: "station", heure: "nuit", peint: "etoiles", reperes: [] },
-    silverstone: { pts: F_DUNES, decor: "dunes", heure: "crepuscule", amb: "desert", peint: "dunes", reperes: [] },   // juillet · Dune (tracé échangé avec singapour le 19/11, atouts et pièges inchangés)
+    silverstone: { pts: F_DUNES, net: true, decor: "dunes", heure: "crepuscule", amb: "desert", peint: "dunes", reperes: [] },   // juillet · Dune (tracé échangé avec singapour le 19/11, atouts et pièges inchangés)
     spa: { pts: etoile([[1, .16, .5], [2, .17, 2.2], [4, .06, .8]], 36, t => 5 + 5 * Math.sin(2 * t + 1)), decor: "envers", heure: "nuit", amb: "envers", peint: "envers", reperes: [{ t: "faille" }] },
     monza: { pts: F_CHAMPI, decor: "multivers", heure: "nuit", amb: "multivers", peint: "multivers", reperes: [{ t: "champignons", y: 95 }] },
     singapour: { pts: huit(), decor: "chocolaterie", heure: "jour", amb: "chocolat", peint: "chocolat", reperes: [] },   // octobre · la Chocolaterie (avec Halloween)
@@ -346,7 +346,7 @@
     multivers: { sol: "#2A2050", bord: "#4A4562", piste: "#363A46", kerb: ["#FF7A1E", "#D2C8DE"], murs: ["#FF8A1E", "#2A2438"], obj: [] },   // septembre · Secret Wars (le décor vient de decorMultivers)
     survivants: { sol: "#5D6B44", bord: "#6E7A52", piste: "#45473F", kerb: ["#6B8A42", "#45473F"], murs: ["#E9ECEF", "#9BC53D"], obj: [["ruine", 40], ["champignon", 90], ["arbre", 40]] },
     petitchef: { sol: "#262632", bord: "#3A3440", piste: "#34323C", kerb: ["#C8302A", "#F4F0E6"], murs: ["#F4F0E6", "#C8302A"], obj: [] },   // juillet 2027 · le Petit Chef (le décor vient de decorPetitChef)
-    dunes: { sol: "#D3A867", bord: "#C08F50", piste: "#C9A06A", terre: true, murs: ["#E9ECEF", "#D9822B"], obj: [["dune", 90], ["rocher", 30], ["projecteur", 10, "pres"]] },
+    dunes: { sol: "#D3A867", bord: "#C08F50", piste: "#C9A06A", terre: true, murs: ["#E9ECEF", "#D9822B"], obj: [["rocher", 30], ["projecteur", 10, "pres"]] },   // v21.27 : plus de « dunes » génériques (losanges plats et clairs) : le relief sur mesure de Dune les remplace
     titans: { sol: "#5E4652", bord: "#7A6050", piste: "#B08A62", terre: true, murs: ["#E9ECEF", "#8C2F2F"], obj: [] },   // le décor vient de decorTitans
     olympe: { sol: "#B8B19E", bord: "#A49D8A", piste: "#E6DFCF", kerb: ["#F2B33A", "#FFFFFF"], murs: ["#FFFFFF", "#F2B33A"], obj: [["colonne", 50], ["montagne", 9], ["nuage", 26], ["rocher", 30], ["pin", 30]] },
     egee: { sol: "#1F7896", bord: "#E2D6BC", piste: "#E6DFCF", kerb: ["#2A86AE", "#FFFFFF"], murs: ["#FFFFFF", "#C8283A"], obj: [] },   // septembre 2027 · la mer Égée de l'Odyssée (tout vient de decorOdyssee)
@@ -9610,16 +9610,16 @@
     const lis = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
     const ERG = ergDune;
     const masque = (x, z) => { let m = lis(-470, -330, x) * lis(1290, 1150, x) * lis(-480, -340, z) * lis(1010, 870, z); if (m <= 0) return 0;
-      for (const e of EXCL) { const d = Math.hypot(x - e[0], z - e[1]); if (d < e[2] + 22) { m *= lis(e[2] * .7, e[2] + 22, d); if (m <= 0) return 0; } } return m; };
+      for (const e of EXCL) { const d = Math.hypot(x - e[0], z - e[1]); if (d < e[2] + 60) { m *= lis(e[2] * .7, e[2] + 60, d); if (m <= 0) return 0; } } return m; };   // v21.27 : raccord plus doux autour des scènes (60 m au lieu de 22 : plus de marches nettes)
     const hS = (x, z) => { const b = ERG(x, z) * masque(x, z), p = pres(x, z); if (!p) return b; const w = Math.min(46, 20 + Math.abs(p[1] - b) * 1.5); return lisse(p[1] - .35, b, lis(DEMI + 7, DEMI + 7 + w, p[0])); };
     { // le maillage suit les draas (u en travers des crêtes, fin ; w le long des crêtes, large) : des crêtes nettes, sans facettes en pointes de diamant
       const g = new Geo(), PU = 11, PW = 30, U0 = -650, W0 = -650, NU = 213, NW = 66, XZ = (u, w) => [u * .94 - w * .34, u * .34 + w * .94], Hh = [];
-      for (let j = 0; j <= NW; j++) { Hh.push([]); for (let i = 0; i <= NU; i++) { const [x, z] = XZ(U0 + i * PU, W0 + j * PW); Hh[j].push(x < -480 || x > 1300 || z < -500 || z > 1020 ? 0 : hS(x, z)); } }
+      for (let j = 0; j <= NW; j++) { Hh.push([]); for (let i = 0; i <= NU; i++) { const [x, z] = XZ(U0 + i * PU, W0 + j * PW); Hh[j].push((x < -480 || x > 1300 || z < -500 || z > 1020 ? 0 : hS(x, z)) + .04); } }   // v21.27 : 4 cm au-dessus du grand plan de sable (sinon les deux se disputaient l'écran : plaques claires en escalier)
       const sl = norme(A.soleil || [-.7, .3, .5]), CLAIR = v("#FFD9A0"), MI = v("#EBAE68"), FONCE = v("#C47A4C"), POURPRE = v("#8A4A5C");
       // 25/11/2026 (recette waouh) : relief LISSE (normales et couleurs par sommet, voir grilleLisse) : plus de facettes en triangles de près
-      grilleLisse(g, Hh, (i, j) => XZ(U0 + i * PU, W0 + j * PW), (nn, q) => { const l2 = point(nn, sl), raide = 1 - nn[1];
-        const col = l2 > .5 ? mel(MI, CLAIR, clamp((l2 - .5) * 2.6, 0, 1)) : l2 > .25 ? mel(FONCE, MI, (l2 - .25) * 4) : mel(POURPRE, FONCE, clamp(l2 * 4, 0, 1));
-        return mel(A.sol, mel(col, POURPRE, clamp(raide * 1.4 - .3, 0, .45)), clamp(q[1] / 2.5, 0, 1)); }, SOL);   // au ras du sol plat : la couleur du sable plat (raccord invisible)   // SOL : crêtes, creux, roche et épice de la recette waouh
+      const teinte = (nn, l2) => { const raide = 1 - nn[1], col = l2 > .5 ? mel(MI, CLAIR, clamp((l2 - .5) * 2.6, 0, 1)) : l2 > .25 ? mel(FONCE, MI, (l2 - .25) * 4) : mel(POURPRE, FONCE, clamp(l2 * 4, 0, 1)); return mel(col, POURPRE, clamp(raide * 1.4 - .3, 0, .45)); };
+      const PLAT = teinte([0, 1, 0], point([0, 1, 0], sl));   // v21.27 : le sable plat prend presque la teinte du relief (plus de plaques claires à bords droits autour des scènes)
+      grilleLisse(g, Hh, (i, j) => XZ(U0 + i * PU, W0 + j * PW), (nn, q) => mel(PLAT, teinte(nn, point(nn, sl)), clamp(q[1] / 2.5, 0, 1)), SOL, true);   // au ras du sol plat : la couleur du sable plat (raccord invisible)   // SOL : crêtes, creux, roche et épice de la recette waouh
       sol.poser(g, 0, 0, 0, 0, 1); }
 
     // ================= 1. LA MER DE DUNES : grands croissants sculptés par le vent d'ouest =================
@@ -11868,7 +11868,7 @@
     const ext = Math.max(T.rx, T.rz) * 3.2 + 600, cx = T.cx, cz = T.cz;
     sol.quad([cx - ext, 0, cz - ext], [cx + ext, 0, cz - ext], [cx + ext, 0, cz + ext], [cx - ext, 0, cz + ext], A.sol, SOL, [0, 1, 0]);   // SOL : zones de la recette waouh (sinon inchangé)
     const so = sol.ov();
-    for (let i = 0; i < 110; i++) { const x = cx + (r() - .5) * (T.rx * 2 + 500), z = cz + (r() - .5) * (T.rz * 2 + 500), s = 8 + r() * 26, a = r() * TAU, c = mel(A.sol, r() > .5 ? [1, 1, .9] : [0, 0, 0], .05 + r() * .06);
+    for (let i = 0; i < (def.decor === "dunes" ? 0 : 110); i++) { const x = cx + (r() - .5) * (T.rx * 2 + 500), z = cz + (r() - .5) * (T.rz * 2 + 500), s = 8 + r() * 26, a = r() * TAU, c = mel(A.sol, r() > .5 ? [1, 1, .9] : [0, 0, 0], .05 + r() * .06);
       if (T.dist(x, z) < DEMI + s) continue;
       const P = [0, 1, 2, 3, 4].map(k => [x + Math.cos(a + k * 1.26) * s * (.6 + r() * .4), .02, z + Math.sin(a + k * 1.26) * s * (.6 + r() * .4)]);
       for (let k = 1; k < 4; k++) so.tri(P[0], P[k], P[k + 1], c, SOL, [0, 1, 0]); }
@@ -12348,7 +12348,7 @@
   // SOL : « couleur lumineuse » des surfaces de sol : le shader y peint les zones de la recette (sans recette : rendu identique, e = max(-1, 0) = 0)
   const WAOUH = {
     // janvier · Dune : brume de sable chaude au loin, soleil couchant à travers la poussière, ombres violettes, sable vivant (crêtes, creux, roche, épice)
-    dunes: { brume: { col: "#F2A35C", dens: .0026, haut: 20, halo: 1.1 }, ciel: "#8068B0", rebond: "#E58A4E", rim: .5, etalonnage: [.3, .4],
+    dunes: { leger: true, brume: { col: "#F2A35C", dens: .0026, haut: 20, halo: 1.1 }, ciel: "#8068B0", rebond: "#E58A4E", rim: .5, etalonnage: [.3, .4],
       rayons: { n: 12, long: 620, larg: [4, 34], force: .16, col: "#FFC67E" },
       sol: { echelle: 75, haut: 34, creux: ["#8E4E54", .5], cretes: ["#FFE4B0", .55], roche: ["#7E3E2C", .6], taches: ["#D9692A", .45, .8], grain: .24, rides: [.45, .09, .35] },
       horizon: { type: "dunes", col: "#D8925A", haut: 80 } },   // ses ombres de contact sont posées à la main dans decorDunes
@@ -12527,14 +12527,14 @@
   function triLisse(g, a, b, c, na, nb, nc, ca, cb, cc, e) { [[a, na, ca], [b, nb, cb], [c, nc, cc]].forEach(([p, q, k]) => g.d.push(p[0], p[1], p[2], q[0], q[1], q[2], k[0], k[1], k[2], e || 0)); }
   /** grille de sol LISSE : H[j][i] = hauteurs aux sommets, P(i, j) → [x, z] ; normale de chaque sommet par différences centrées, couleur col(normale)
       calculée au sommet (dégradés doux au lieu d'aplats par facette) ; les cases toutes à plat (h < .05) sont sautées. Même nombre de triangles qu'avant. */
-  function grilleLisse(g, H, P, col, e) {
+  function grilleLisse(g, H, P, col, e, tout) {   // tout : aussi les cases plates (sinon le grand plan de sable, d'une autre teinte, s'y voit en carrés)
     const NJ = H.length - 1, NI = H[0].length - 1, V = [];
     for (let j = 0; j <= NJ; j++) { const L = []; for (let i = 0; i <= NI; i++) { const [x, z] = P(i, j); L.push([x, H[j][i], z]); } V.push(L); }
     const N = [], C = [];
     for (let j = 0; j <= NJ; j++) { N.push([]); C.push([]); for (let i = 0; i <= NI; i++) {
       const di = sous(V[j][Math.min(NI, i + 1)], V[j][Math.max(0, i - 1)]), dj = sous(V[Math.min(NJ, j + 1)][i], V[Math.max(0, j - 1)][i]);
       let q = norme(croix(dj, di)); if (q[1] < 0) q = fois(q, -1); N[j].push(q); C[j].push(col(q, V[j][i])); } }
-    for (let j = 0; j < NJ; j++) for (let i = 0; i < NI; i++) { if (H[j][i] < .05 && H[j][i + 1] < .05 && H[j + 1][i + 1] < .05 && H[j + 1][i] < .05) continue;
+    for (let j = 0; j < NJ; j++) for (let i = 0; i < NI; i++) { if (!tout && H[j][i] < .05 && H[j][i + 1] < .05 && H[j + 1][i + 1] < .05 && H[j + 1][i] < .05) continue;
       triLisse(g, V[j][i], V[j][i + 1], V[j + 1][i + 1], N[j][i], N[j][i + 1], N[j + 1][i + 1], C[j][i], C[j][i + 1], C[j + 1][i + 1], e);
       triLisse(g, V[j][i], V[j + 1][i + 1], V[j + 1][i], N[j][i], N[j + 1][i + 1], N[j + 1][i], C[j][i], C[j + 1][i + 1], C[j + 1][i], e); }
   }
@@ -12574,14 +12574,14 @@
   }
   /** réglages de la recette pour cette course (nuit du filtre du joueur, niveau de qualité) ; null = pas de recette (rendu d'avant, et toujours en qualité légère) */
   function recetteWaouh(def, A, LGR) {
-    const W = def.waouh || WAOUH[def.decor]; if (!W || LGR) return null;   // qualité légère : jamais de recette (comme Noël)
+    const W = def.waouh || WAOUH[def.decor]; if (!W || (LGR && !W.leger)) return null;   // qualité légère : pas de recette (comme Noël), sauf « leger » : la matière du sol seule (v21.27, Dune)
     const nuit = A.nuit > .5, R = { W };
     if (W.brume) { const b = W.brume; R.brume = [...hex(b.col), b.dens];
       R.brumeK = 1 / (b.haut || 30); R.halo = (b.halo || 0) * (nuit ? .3 : 1); }
     if (W.ciel) R.ciel = mel(hex(W.ciel), A.haut, .15); if (W.rebond) R.rebond = mel(hex(W.rebond), A.sol, .1);
     R.rim = (W.rim || 0) * (nuit ? .4 : 1);
     if (W.etalonnage) R.grade = [W.etalonnage[0], W.etalonnage[1]];
-    R.rayons = W.rayons && (!nuit || W.rayons.nuit) ? W.rayons.force : 0;   // rayons.nuit : rais de lumière gardés la nuit (lampes, portails)
+    R.rayons = W.rayons && (!nuit || W.rayons.nuit) && !LGR ? W.rayons.force : 0;   // rayons.nuit : rais de lumière gardés la nuit (lampes, portails)
     if (W.soleil) { const lu = c => c[0] * .299 + c[1] * .587 + c[2] * .114, t = hex(W.soleil[0]), L0 = lu(A.sCol); A.sCol = mel(A.sCol, fois(t, L0 / Math.max(.05, lu(t))), W.soleil[1]); }   // teinte du soleil, à luminosité égale
     if (W.sol) { const s = W.sol, z = x => x ? [...hex(x[0]), x[1]] : [0, 0, 0, 0]; const ri = s.rides || [0, 0, 0];
       R.sol = { A: z(s.creux), B: z(s.cretes), C: z(s.roche), D: z(s.taches), P: [s.echelle || 70, s.haut || 30, s.taches ? s.taches[2] : 2, s.grain || 0], R: [ri[0], ri[1], Math.cos(ri[2]), Math.sin(ri[2])] }; }
@@ -12768,7 +12768,7 @@
     const nbP = ANI && A.neige ? Math.round(1400 * (LGR ? .55 : 1)) : 0, bP = gl.createBuffer();   // v20.52 : qualité légère = un peu plus de la moitié ; « réduire les animations » = aucune
     if (nbP) { const d = [], r = alea(42); for (let i = 0; i < nbP; i++) { const x = r(), y = r(), z = r(); d.push(x, y, z, 0); } gl.bindBuffer(gl.ARRAY_BUFFER, bP); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW); }
     const bFX = gl.createBuffer(), bPT = gl.createBuffer();
-    const DPR = Math.min(1.5, window.devicePixelRatio || 1);
+    const DPR = Math.min(def.net ? 2 : 1.5, window.devicePixelRatio || 1);   // v21.27 : Dune (def.net) calculée en 2× ; la boucle redescend d'elle-même vers 1× si la course saccade
     const I = { q: DPR, ft: 16, lents: 0, tLent: 0, cssW: 1, cssH: 1, tConstr: Math.round(performance.now() - t0c), cv, gl, T, A, Z, V, mode: o.camera || "tv", focus: o.focus || (V[0] && V[0].v.nom), pts: Object.assign({}, o.pts || {}), anim: null, t0: performance.now(), cam: null, cible: null,
       orbite: 0, zoom: 1, incl: .72, pan: [0, 0], tir: null, sansVoit: !!o.sansVoitures, rel: null, fondu: null, actif: true, dernier: 0, inactif: 0, feux: 0, flash: 0, prochainEclair: 3, artifice: [], ordreDepart: (o.voitures || []).map(v => v.nom), feuxDepart: -1 };
     const placer = (instant) => {

@@ -90,13 +90,13 @@ const mesurer = p => p.evaluate(() => {
     const m3 = await mesurer(p), lis = await p.evaluate(() => { const e = document.querySelector(".gp-piste .gp-enigme"), i = e && e.querySelector(".gp-txt i"); if (!i || !i.getClientRects().length) return { vu: false };
       return { vu: true, entier: getComputedStyle(i.parentNode).whiteSpace !== "nowrap" && e.scrollHeight <= e.clientHeight + 2 && i.textContent.length > 20, chr: !!e.querySelector(".gp-chr") }; });
     await p.waitForTimeout(400);
-    const propre = await p.evaluate(() => { const v = s => [...document.querySelectorAll(".gp-plein " + s)].some(e => e.getClientRects().length); return { barre: v(".gpp-bar"), etat: v(".gp-st"), chr: v(".gp-chr"), pause: v(".gp-arret"), enig: v(".gp-enigme .gp-txt") }; });
-    ok(!propre.barre && !propre.etat && propre.chr && propre.pause && propre.enig, tag + " · v21.26 : pendant la recherche, écran propre (ni boutons du haut ni ligne d'état) ; restent le chrono, la pause et l'énigme " + JSON.stringify(propre));
+    const propre = await p.evaluate(() => { const v = s => [...document.querySelectorAll(".gp-plein " + s)].some(e => e.getClientRects().length); return { croix: v(".gpp-fermer"), barre: v(".gpp-bar > :not(.gpp-fermer)"), etat: v(".gp-st"), chr: v(".gp-chr"), pause: v(".gp-arret"), enig: v(".gp-enigme .gp-txt") }; });
+    ok(!propre.barre && !propre.etat && propre.croix && propre.chr && propre.pause && propre.enig, tag + " · v21.30 : pendant la recherche, écran propre : seulement la croix pour quitter, le chrono, la pause et l'énigme " + JSON.stringify(propre));
     ok(lis.vu && lis.entier && lis.chr, tag + " · pendant la recherche : chrono + énigme lisible en entier (replié) " + JSON.stringify(lis));
     ok(m3.E && !m3.surCentre && !m3.surJoy, tag + " · pendant la recherche : l'encadré ne couvre ni le centre ni le joystick " + JSON.stringify({ E: m3.E, J: m3.J, c: m3.centre, part: m3.part }));
     // v21.28 · pause automatique anti-triche (on quitte l'appli pendant la recherche) : les boutons du haut reviennent
     await p.evaluate(() => { Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" }); document.dispatchEvent(new Event("visibilitychange")); }); await p.waitForTimeout(900);
-    const auto = await p.evaluate(() => ({ rech: GP_PLEIN && GP_PLEIN.o.classList.contains("recherche"), barre: [...document.querySelectorAll(".gp-plein .gpp-bar")].some(e => e.getClientRects().length), actif: !!document.querySelector(".gp-plein .gp-enigme.actif") }));
+    const auto = await p.evaluate(() => ({ rech: GP_PLEIN && GP_PLEIN.o.classList.contains("recherche"), barre: [...document.querySelectorAll(".gp-plein .gpp-bar > :not(.gpp-fermer)")].some(e => e.getClientRects().length), actif: !!document.querySelector(".gp-plein .gp-enigme.actif") }));
     await p.evaluate(() => { Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" }); document.dispatchEvent(new Event("visibilitychange")); }); await p.waitForTimeout(600);
     if (!auto.actif) ok(!auto.rech && auto.barre, tag + " · v21.28 : après la pause automatique (appli quittée), les boutons du haut reviennent " + JSON.stringify(auto));
     else console.log("   " + tag + " · aperçu admin : pas de pause automatique (voulu) ; le retour des boutons suit la fin de la recherche, vérifié par la pause ci-dessous");
@@ -106,7 +106,7 @@ const mesurer = p => p.evaluate(() => {
     await p.evaluate(() => document.querySelector(".gp-piste .gp-arret").click()); await p.waitForTimeout(500);
     const pz = await p.evaluate(() => ({ enig: !!document.querySelector(".gp-piste .gp-enigme .gp-txt i") && /Énigme d'exemple/.test(document.querySelector(".gp-piste .gp-enigme").textContent), rep: !!document.querySelector(".gp-piste .gp-lance.pause .gp-lancer") }));
     await p.waitForTimeout(400);
-    ok(await p.evaluate(() => [...document.querySelectorAll(".gp-plein .gpp-bar")].some(e => e.getClientRects().length)), tag + " · v21.26 : en pause, les boutons du haut reviennent");
+    ok(await p.evaluate(() => [...document.querySelectorAll(".gp-plein .gpp-bar > :not(.gpp-fermer)")].some(e => e.getClientRects().length)), tag + " · v21.26 : en pause, les boutons du haut reviennent");
     ok(pz.rep, tag + " · en pause : « ▶️ Reprendre » dans l'encadré replié");
     // reprise, trouvaille : « 🗝️ Trouvé en … » et la révélation de l'éclat, DANS le plein écran (pas de capture)
     await p.evaluate(() => document.querySelector(".gp-piste .gp-lancer").click()); await p.waitForTimeout(800); await p.evaluate(() => apPres()); await p.waitForTimeout(1500);

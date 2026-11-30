@@ -194,7 +194,7 @@
   function appliquer(m, v) { return [m[0] * v[0] + m[4] * v[1] + m[8] * v[2] + m[12], m[1] * v[0] + m[5] * v[1] + m[9] * v[2] + m[13], m[2] * v[0] + m[6] * v[1] + m[10] * v[2] + m[14], m[3] * v[0] + m[7] * v[1] + m[11] * v[2] + m[15]]; }
 
   /* ---------- Géométrie low-poly (faces planes, couleur par sommet, a = lumineux) ---------- */
-  const HS_DUNE = { f: null };   // v21.31 · la hauteur du sable de Dune (l'épreuve du ver y pose son ver)
+  const HS_DUNE = { f: null };   // v21.31 · la hauteur du sable de Dune (pour les objets de jeu supplémentaires, o.jeu)
   class Geo {
     constructor() { this.d = []; this.o = null; }
     /** surcouche : ce qui est peint SUR une autre surface (marquages, fenêtres…) ; dessinée avec un décalage de profondeur, elle ne scintille plus */
@@ -387,7 +387,7 @@
     if (th === "neon") { A.synth = 1; A.nuit = 1; A.haut = hex("#0B0220"); A.horizon = hex("#FF2E97"); A.sol = hex("#12062A"); A.bord = hex("#1C0B3A"); A.sCol = hex("#FF77C8"); A.soleil = norme([0, .12, -1]); A.amb = .45; A.murs = [hex("#22D3EE"), hex("#FF4FD8")]; }
     // le filtre de course du joueur : une touche de couleur et d'heure, sans effacer le thème
     if (cosm === "monaco") { A.haut = mel(A.haut, hex("#03060F"), .55); A.horizon = mel(A.horizon, hex("#1A2446"), .5); A.sCol = fois(A.sCol, .6); A.nuit = Math.max(A.nuit, .7); A.amb = Math.min(A.amb, .48); }
-    if (cosm === "aube") { A.haut = hex("#5A6CB8"); A.horizon = hex("#FFC2A6"); A.soleil = norme([.72, .26, .52]); A.sCol = fois(hex("#FFDCC0"), 1.18); A.amb = .6; A.nuit = 0; A.brume = .00022; }   // v21.31 · l'aube rose (épreuve du ver, Dune)
+    if (cosm === "aube") { A.haut = hex("#5A6CB8"); A.horizon = hex("#FFC2A6"); A.soleil = norme([.72, .26, .52]); A.sCol = fois(hex("#FFDCC0"), 1.18); A.amb = .6; A.nuit = 0; A.brume = .00022; }   // v21.31 · l’aube rose
     if (cosm === "desert") { A.horizon = mel(A.horizon, hex("#FFB86B"), .45); A.haut = mel(A.haut, hex("#5C6FC9"), .25); A.sCol = mel(A.sCol, hex("#FFC98A"), .4); }
     if (cosm === "neige") { A.horizon = mel(A.horizon, hex("#E6EDF5"), .35); A.haut = mel(A.haut, hex("#9FB5CC"), .3); A.sCol = mel(A.sCol, hex("#DDE8F5"), .3); if (!A.neige) { A.neige = 1; A.floc = [.92, .95, 1, .55]; A.flocV = 6; } }
     if (cosm === "neon") { A.horizon = mel(A.horizon, hex("#FF2E97"), .32); A.haut = mel(A.haut, hex("#2A0B5A"), .32); A.sCol = mel(A.sCol, hex("#FF77C8"), .35); if (!A.synth) A.murs = [A.murs[0], hex("#FF4FD8")]; }
@@ -12809,7 +12809,7 @@
       if (Sl) { gl.uniform4fv(U.uSolA, Sl.A); gl.uniform4fv(U.uSolB, Sl.B); gl.uniform4fv(U.uSolC, Sl.C); gl.uniform4fv(U.uSolD, Sl.D); gl.uniform4fv(U.uSolR, Sl.R); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, C.bruit || (C.bruit = texBruit(gl))); gl.uniform1i(U.uBruit, 0); }
     }
     const BV = (S.voiles || []).map(f => { if (!f) return null; const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, f, gl.STATIC_DRAW); return { b, n: f.length / 7 }; });
-    const JEU = o.jeu || null, BJ = JEU && JEU.geos ? JEU.geos.map(g => tampon(gl, g)) : []; const BJD = [];   // v21.31 · épreuve du ver : ses objets (ver, rochers, épice…) dessinés à chaque image
+    const JEU = o.jeu || null, BJ = JEU && JEU.geos ? JEU.geos.map(g => tampon(gl, g)) : []; const BJD = [];   // v21.31 · objets de jeu supplémentaires (o.jeu), dessinés à chaque image
     const V = ecurieDes(o.voitures).map(v => ({ v, b: tampon(gl, voiture(v)), s: 0, voie: 0, rang: 0, rot: 0, hist: [], x: 0, y: 0, z: 0, cap: 0, vit: 0 }));
     // lumières (lampadaires, projecteurs) en sprites additifs
     const LUM = S.lum, bL = gl.createBuffer(); { const d = []; LUM.forEach(l => d.push(l[0], l[1], l[2], l[3], l[4], l[5], A.nuit ? .55 : 0, l[6] * 1.6)); gl.bindBuffer(gl.ARRAY_BUFFER, bL); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW); }
@@ -12832,7 +12832,7 @@
     }
     function camVoulue(dt) {
       const asp = cv.width / Math.max(1, cv.height);
-      if (JEU && JEU.camera) { const c = JEU.camera(dt, asp); if (c) return c; }   // v21.31 · l'épreuve du ver tient la caméra
+      if (JEU && JEU.camera) { const c = JEU.camera(dt, asp); if (c) return c; }   // v21.31 · un jeu supplémentaire (o.jeu) peut tenir la caméra
       if (I.mode === "helico") {
         // V16.59 · visite guidée : la caméra descend, suit la piste au ras des décors en tournant doucement, puis remonte
         if (I.survol) { const S = I.survol, q = Math.min(1, (performance.now() - S.t0) / S.dur), w = Math.sin(Math.PI * q), e = q * q * (3 - 2 * q), p = T.a(S.s0 + e * T.L * .92, 0);
@@ -12942,8 +12942,8 @@
       gl.uniform4f(U.uTint, 1, 1, 1, 0); let CV = null, GC = null; RO.forEach(x => { let M = x.a && x.a.vivant ? x.a.vivant(x, t, CV || (CV = contexteVivant(I, VV))) : matRotor(x, t); if (!M) return;   // course calme : la garde (voir gardeVivant)
         if (x.sph && courseCalme(CV)) { M = gardeVivant(x, M, GC || (GC = { PV, proj: VP.proj, W, H: Hh, VV, q: I.q || 1 })); if (!M) return; } else if (x.sph) x.gk = x.gtp = undefined;
         gl.uniformMatrix4fv(U.uM, false, M); lier(gl, PL, x.b); gl.drawArrays(gl.TRIANGLES, 0, x.b.n); });
-      if (JEU && JEU.poses) JEU.poses(t, I.cam).forEach(([k, M]) => { const b = BJ[k]; if (!b) return; gl.uniformMatrix4fv(U.uM, false, M); lier(gl, PL, b); gl.drawArrays(gl.TRIANGLES, 0, b.n); });   // v21.31 · ver, rochers, épice, balises
-      if (JEU && JEU.dynamique) { const ID = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];   // v21.32 · maillages refaits à chaque image (le corps lisse du ver, la cape) : un seul tampon réutilisé par maillage
+      if (JEU && JEU.poses) JEU.poses(t, I.cam).forEach(([k, M]) => { const b = BJ[k]; if (!b) return; gl.uniformMatrix4fv(U.uM, false, M); lier(gl, PL, b); gl.drawArrays(gl.TRIANGLES, 0, b.n); });   // v21.31 · objets de o.jeu
+      if (JEU && JEU.dynamique) { const ID = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];   // v21.32 · maillages refaits à chaque image (o.jeu), la cape) : un seul tampon réutilisé par maillage
         (JEU.dynamique(t, I.cam) || []).forEach((m, i) => { if (!m || !m.f || !m.n) return; const b = BJD[i] || (BJD[i] = { b: gl.createBuffer(), n: 0, cap: 0 }); gl.bindBuffer(gl.ARRAY_BUFFER, b.b);
           if (m.f.length > b.cap) { b.cap = m.f.length; gl.bufferData(gl.ARRAY_BUFFER, m.f, gl.DYNAMIC_DRAW); } else gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.f.subarray(0, m.n * 10)); b.n = m.n;
           gl.uniform1f(U.uSpec, m.spec !== undefined ? m.spec : .55); gl.uniformMatrix4fv(U.uM, false, ID); lier(gl, PL, b); gl.drawArrays(gl.TRIANGLES, 0, b.n); }); }
@@ -12977,7 +12977,7 @@
       if (fx.length) { gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(fx), gl.DYNAMIC_DRAW); gl.vertexAttribPointer(PF.A.aP, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(PF.A.aC, 4, gl.FLOAT, false, 28, 12); gl.drawArrays(gl.TRIANGLES, 0, fx.length / 7); }
       if (add.length) { gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(add), gl.DYNAMIC_DRAW); gl.vertexAttribPointer(PF.A.aP, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(PF.A.aC, 4, gl.FLOAT, false, 28, 12); gl.drawArrays(gl.TRIANGLES, 0, add.length / 7); }
       gl.disable(gl.POLYGON_OFFSET_FILL);
-      if (JEU && JEU.poussiere) { const pp = JEU.poussiere(t); if (pp && pp.length) {   // v21.32 · épreuve du ver : nuages de sable doux (points flous, mélange normal, pas additif)
+      if (JEU && JEU.poussiere) { const pp = JEU.poussiere(t); if (pp && pp.length) {   // v21.32 · o.jeu : nuages doux (points flous, mélange normal, pas additif)
         gl.useProgram(PP.p); gl.uniformMatrix4fv(PP.U.uPV, false, PV); gl.uniform1f(PP.U.uH, Hh * .9); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
         [PP.A.aP, PP.A.aC, PP.A.aS].forEach(a => gl.enableVertexAttribArray(a)); gl.bindBuffer(gl.ARRAY_BUFFER, bPT); gl.bufferData(gl.ARRAY_BUFFER, pp instanceof Float32Array ? pp : new Float32Array(pp), gl.DYNAMIC_DRAW);
         gl.vertexAttribPointer(PP.A.aP, 3, gl.FLOAT, false, 32, 0); gl.vertexAttribPointer(PP.A.aC, 4, gl.FLOAT, false, 32, 12); gl.vertexAttribPointer(PP.A.aS, 1, gl.FLOAT, false, 32, 28); gl.drawArrays(gl.POINTS, 0, pp.length / 8); gl.disableVertexAttribArray(PP.A.aS); } }
@@ -13033,7 +13033,7 @@
       dessiner(t, dt);
       if (o.image) o.image(api);
       // cadence : 60 i/s en mouvement, 30 au repos, rien quand tout est calme
-      const bouge = !!JEU || (I.anim && !I.suspendu) || I.survol || I.tir || I.joy || I.enRoute || I.artifice.length || (I.inactif < 40 && (nbP || A.eclairs || (ANIM() && I.mode !== "bord")));
+      const bouge = (JEU ? JEU.anime !== false : false) || (I.anim && !I.suspendu) || I.survol || I.tir || I.joy || I.enRoute || I.artifice.length || (I.inactif < 40 && (nbP || A.eclairs || (ANIM() && I.mode !== "bord")));
       I.inactif += dt; if (I.anim || I.tir || I.joy) I.inactif = 0; majJoy();
       if (I.actif && bouge && document.visibilityState !== "hidden") raf = requestAnimationFrame(image); else I.endormi = true;
     }
@@ -13181,7 +13181,7 @@
 
       /** place la caméra de la Visite (tests, cérémonies) : centre [x, z] du monde, zoom, inclinaison, orbite */
       viser(c, z, incl, orb) { if (I.mode !== "helico") return; I.survol = null; if (c) I.pan = [clamp(c[0] - T.cx, -T.rx * PAN_LARGE, T.rx * PAN_LARGE), clamp(c[1] - T.cz, -T.rz * PAN_LARGE, T.rz * PAN_LARGE)]; if (z) I.zoom = clamp(z, ZOOM_MIN, 2.4); if (incl) I.incl = clamp(incl, .18, 1.4); if (orb !== undefined) I.orbite = orb; I.saut = true; reveiller(); },
-      detruire() {
+      detruire() { HS_DUNE.f = null;
         I.detruit = true; I.actif = false; if (raf) cancelAnimationFrame(raf); if (ro) ro.disconnect(); document.removeEventListener("visibilitychange", vis);
         ecoutes.forEach(([t, f, op]) => cv.removeEventListener(t, f, op)); joy.remove();
         [B.sol, B.solOv, B.piste, B.pisteOv, B.eau].concat(V.map(x => x.b), RO.map(x => x.b), BV, BJ, BJD).forEach(t => { if (t) gl.deleteBuffer(t.b); });   // v16.27 : les objets qui tournent (moulin…) sont aussi libérés [bL, bP, bFX, bPT].forEach(b => gl.deleteBuffer(b));
@@ -14148,7 +14148,7 @@
 
   window.Piste = {
     TRACES, supporte,
-    /** v21.31 · pour l'épreuve du ver : outils de géométrie, le tracé d'un circuit, la hauteur du sable de Dune */
+    /** v21.31 · pour les jeux supplémentaires (o.jeu) : outils de géométrie, le tracé d'un circuit, la hauteur du sable de Dune */
     outils: { Geo, modele, mul, rotY, rotZ, hex, mel, DEMI, trace: id => echantillonner(TRACES[id]), sable: (x, z) => HS_DUNE.f ? HS_DUNE.f(x, z) : null },
     /** 26/11/2026 · qualité 3D (un seul réglage pour tous les circuits) : niveau() = "complet" | "leger" pour la prochaine vue ; choix() = "auto" | "complet" | "leger" ; raison() en clair */
     qualite: { niveau: niveauQualite, choix: choixQualite, raison: () => Q3D.raison },

@@ -230,26 +230,34 @@
     return E;
   }
   function maillageVer(J) {
-    const E = J._E = echine(J); if (E.length < 3) return null;
+    const E = J._E || (J._E = echine(J)); if (E.length < 3) return null;
     const M = J._maille || (J._maille = new Maille(260000)); M.n = 0;
-    const anneaux = E.map((e, k) => { const out = [], rp = rayonVer(e.d + .06).r, rm = rayonVer(Math.max(0, e.d - .06)).r, pente = (rp - rm) / .12;
-      for (let j = 0; j <= NRAD; j++) { const a = j / NRAD * Math.PI * 2 - Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a), sy = sa < 0 ? sa * .8 : sa;
-        const dir = [e.S[0] * ca + e.N[0] * sy, e.S[1] * ca + e.N[1] * sy, e.S[2] * ca + e.N[2] * sy], p = add(e.c, dir, e.R.r);
-        const n = nrm(add([e.S[0] * ca + e.N[0] * sa * (sa < 0 ? 1.2 : 1), e.S[1] * ca + e.N[1] * sa * (sa < 0 ? 1.2 : 1), e.S[2] * ca + e.N[2] * sa * (sa < 0 ? 1.2 : 1)], e.T, pente));
-        let c = mix3(C_VER.ventre, C_VER.flanc, clamp(sa + .45, 0, 1)); c = mix3(c, C_VER.dos, Math.pow(Math.max(0, sa), 1.6) * .75);
-        const arete = Math.exp(-Math.pow((e.R.ph - .13) / .05, 2)) * Math.max(0, sa + .2); c = mix3(c, C_VER.arete, arete * .45);
-        const strie = (j % 3 === 0 ? .06 : 0) + (hash(k * 13.1 + j * 7.7) - .5) * .16 + (hash(Math.floor(k / 3) * 3.3 + Math.floor(j / 2)) - .5) * .1; c = c.map(x => clamp(x * (1 + strie), 0, 1));
-        c = mix3(c, C_VER.sillon, e.R.g * .88);
-        const hs = p[1] - e.sl; if (hs < 1.1) c = mix3(c, C_VER.sable, clamp(1 - hs / 1.1, 0, 1) * .85);
-        if (e.d < 2.5) c = mix3(c, C_VER.peau, (1 - e.d / 2.5) * .5);
-        out.push({ p, n, c, e: 0, sous: hs < -.25 }); }
-      return out; });
-    for (let k = 0; k < anneaux.length - 1; k++) { const A = anneaux[k], B = anneaux[k + 1];
-      for (let j = 0; j < NRAD; j++) { if (A[j].sous && A[j + 1].sous && B[j].sous && B[j + 1].sous) continue; M.q4(A[j], B[j], B[j + 1], A[j + 1]); } }
+    // les anneaux de peau, écrits directement dans des tableaux réutilisés (aucun objet créé par image : pas de saccade du nettoyeur de mémoire)
+    const NV = NRAD + 1, K = E.length, RG = J._rg && J._rg.length >= K * NV * 10 ? J._rg : (J._rg = new Float32Array(K * NV * 10)), SO = J._so && J._so.length >= K * NV ? J._so : (J._so = new Uint8Array(K * NV));
+    const Cv = C_VER, cv = [0, 0, 0];
+    for (let k = 0; k < K; k++) { const e = E[k], rp = rayonVer(e.d + .06).r, rm = rayonVer(Math.max(0, e.d - .06)).r, pente = (rp - rm) / .12, S = e.S, N = e.N, T = e.T, r = e.R.r, g = e.R.g, ph = e.R.ph;
+      const arP = Math.exp(-Math.pow((ph - .13) / .05, 2));
+      for (let j = 0; j < NV; j++) { const a = j / NRAD * Math.PI * 2 - Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a), sy = sa < 0 ? sa * .8 : sa, sn = sa * (sa < 0 ? 1.2 : 1), o = (k * NV + j) * 10;
+        const px = e.c[0] + (S[0] * ca + N[0] * sy) * r, py = e.c[1] + (S[1] * ca + N[1] * sy) * r, pz = e.c[2] + (S[2] * ca + N[2] * sy) * r;
+        let nx = S[0] * ca + N[0] * sn + T[0] * pente, ny = S[1] * ca + N[1] * sn + T[1] * pente, nz = S[2] * ca + N[2] * sn + T[2] * pente; const ln = Math.hypot(nx, ny, nz) || 1;
+        // couleur : ventre clair, flancs, dos sombre, arête blanchie, stries, sillon entre les plaques, sable collé en bas, tête plus foncée
+        let w = clamp(sa + .45, 0, 1); for (let q = 0; q < 3; q++) cv[q] = Cv.ventre[q] + (Cv.flanc[q] - Cv.ventre[q]) * w;
+        w = Math.pow(Math.max(0, sa), 1.6) * .75; for (let q = 0; q < 3; q++) cv[q] += (Cv.dos[q] - cv[q]) * w;
+        w = arP * Math.max(0, sa + .2) * .45; for (let q = 0; q < 3; q++) cv[q] += (Cv.arete[q] - cv[q]) * w;
+        const strie = 1 + (j % 3 === 0 ? .06 : 0) + (hash(k * 13.1 + j * 7.7) - .5) * .16 + (hash(Math.floor(k / 3) * 3.3 + Math.floor(j / 2)) - .5) * .1;
+        for (let q = 0; q < 3; q++) cv[q] = clamp(cv[q] * strie, 0, 1);
+        w = g * .88; for (let q = 0; q < 3; q++) cv[q] += (Cv.sillon[q] - cv[q]) * w;
+        const hs = py - e.sl; if (hs < 1.1) { w = clamp(1 - hs / 1.1, 0, 1) * .85; for (let q = 0; q < 3; q++) cv[q] += (Cv.sable[q] - cv[q]) * w; }
+        if (e.d < 2.5) { w = (1 - e.d / 2.5) * .5; for (let q = 0; q < 3; q++) cv[q] += (Cv.peau[q] - cv[q]) * w; }
+        RG[o] = px; RG[o + 1] = py; RG[o + 2] = pz; RG[o + 3] = nx / ln; RG[o + 4] = ny / ln; RG[o + 5] = nz / ln; RG[o + 6] = cv[0]; RG[o + 7] = cv[1]; RG[o + 8] = cv[2]; RG[o + 9] = 0; SO[k * NV + j] = hs < -.25 ? 1 : 0; } }
+    const F = M.f, cp = i => { const d = M.n * 10; if (d + 10 > F.length) return; F.set(RG.subarray(i * 10, i * 10 + 10), d); M.n++; };
+    for (let k = 0; k < K - 1; k++) for (let j = 0; j < NRAD; j++) { const a = k * NV + j, b = (k + 1) * NV + j; if (SO[a] && SO[a + 1] && SO[b] && SO[b + 1]) continue; cp(a); cp(b); cp(b + 1); cp(a); cp(b + 1); cp(a + 1); }
+    const lit = i => ({ p: [RG[i * 10], RG[i * 10 + 1], RG[i * 10 + 2]], n: [RG[i * 10 + 3], RG[i * 10 + 4], RG[i * 10 + 5]], c: [RG[i * 10 + 6], RG[i * 10 + 7], RG[i * 10 + 8]], e: 0 });
     // la queue se referme
-    const der = E[E.length - 1], Q = anneaux[anneaux.length - 1], bout = { p: add(der.c, der.T, -1.2), n: [-der.T[0], -der.T[1], -der.T[2]], c: C_VER.flanc, e: 0 };
-    for (let j = 0; j < NRAD; j++) M.t3(Q[j + 1], Q[j], bout);
-    gueule(M, J, E[0], anneaux[0]);
+    const der = E[K - 1], bout = { p: add(der.c, der.T, -1.2), n: [-der.T[0], -der.T[1], -der.T[2]], c: C_VER.flanc, e: 0 };
+    for (let j = 0; j < NRAD; j++) M.t3(lit((K - 1) * NV + j + 1), lit((K - 1) * NV + j), bout);
+    const anneau0 = []; for (let j = 0; j < NV; j++) anneau0.push(lit(j));
+    gueule(M, J, E[0], anneau0);
     return M;
   }
   /** la gueule : la lèvre, trois pétales qui s'ouvrent (peau dehors, chair dedans, dents), la gorge qui rougeoie et ses couronnes d'aiguilles */
@@ -321,9 +329,9 @@
       const p = add(add([e.c[0], e.sl + .3, e.c[2]], e.S, sd * r), e.T, -d), v = add(add([0, 3 + Math.random() * 6, 0], e.S, sd * (3 + Math.random() * 6)), e.T, -Math.random() * 4);
       P.push({ p, v, t: 0, d: 1.2 + Math.random() * 1.6, s: 3 + Math.random() * 4 }); }
     for (const q of J.part) { if (q._d) continue; q._d = 1; for (let k = 0; k < 3 && P.length < 260; k++) P.push({ p: [q.x, q.y, q.z], v: [q.vx * .6, q.vy * .7, q.vz * .6], t: 0, d: 1 + Math.random(), s: 4 + Math.random() * 4 }); }
-    const out = new Float32Array(P.length * 8); let w = 0;
-    for (let i = P.length - 1; i >= 0; i--) { const q = P[i]; q.t += dt; if (q.t > q.d) { P.splice(i, 1); continue; } q.v[1] -= 4.5 * dt; q.v[0] *= 1 - dt * .9; q.v[2] *= 1 - dt * .9; q.p = add(q.p, q.v, dt);
-      const k = q.t / q.d, al = Math.sin(Math.PI * Math.min(1, k * 1.4)) * .5 * (1 - k); out.set([q.p[0], q.p[1], q.p[2], .86, .68, .46, al, q.s * (1 + k * 1.8)], w); w += 8; }
+    const out = J._pp || (J._pp = new Float32Array(270 * 8)); let w = 0;
+    for (let i = P.length - 1; i >= 0; i--) { const q = P[i]; q.t += dt; if (q.t > q.d) { P.splice(i, 1); continue; } q.v[1] -= 4.5 * dt; q.v[0] *= 1 - dt * .9; q.v[2] *= 1 - dt * .9; q.p[0] += q.v[0] * dt; q.p[1] += q.v[1] * dt; q.p[2] += q.v[2] * dt; if (w + 8 > out.length) continue;
+      const k = q.t / q.d, al = Math.sin(Math.PI * Math.min(1, k * 1.4)) * .5 * (1 - k); out[w] = q.p[0]; out[w + 1] = q.p[1]; out[w + 2] = q.p[2]; out[w + 3] = .86; out[w + 4] = .68; out[w + 5] = .46; out[w + 6] = al; out[w + 7] = q.s * (1 + k * 1.8); w += 8; }
     return out.subarray(0, w);
   }
   function ouvrirVer3D() {
@@ -459,6 +467,7 @@
           e = [t.x + bx * dist, t.sol + lerp(4.5, haut + 2, k) + Math.sin(Math.PI * k) * 14, t.z + bz * dist]; c = [lerp(t.x, c[0], kc), lerp(t.sol + 5.5, c[1], kc), lerp(t.z, c[2], kc)]; }
         e = [e[0] + rnd() * 1.2, e[1] + rnd(), e[2] + rnd() * 1.2];
         return { e, c, fov: (pay ? .8 : 1.04) + (J.boost > 0 ? .1 : 0) }; },
+      get anime() { return !(J.etat === "fin" && J.tFin !== undefined && J.t - J.tFin > 4); },   // l'arrivée posée : la 3D s'endort (batterie)
       dynamique() { const m = maillageVer(J); if (m) m.spec = .42; const c = cape(J, J._rider); c.spec = .05; return [m, c, fantome3D()]; },
       poussiere() { return poussiereVer(J, J._dt || .016); },
       poses(tt, cam) { const M = O.modele, out = [], t = J.tete; J._cam = cam; if (!t) return out;
@@ -478,8 +487,7 @@
         return out; }
     };
     ap = Piste.monter(o.querySelector(".ver-3d"), { circuit: "silverstone", mode: "3d", camera: "helico", voitures: [], sansVoitures: true, ambiance: "aube", jeu });
-    if (!ap || ap.type !== "3d") throw new Error("pas de 3D");
-    J.api = ap;
+    J.api = ap; if (!ap || ap.type !== "3d") { try { if (ap) ap.detruire(); } catch (e) { } J.api = null; throw new Error("pas de 3D"); }
     const tourne = o.querySelector(".ver-tourne"), debout = () => innerHeight > innerWidth * 1.05;
     J.orient = () => { if (!debout() && J.attente) { J.attente = false; tourne.classList.remove("on"); } };
     addEventListener("resize", J.orient);
@@ -593,7 +601,7 @@
       ".ver-ov.fini .ver-x,.ver-ov.fini .ver-prog{visibility:hidden}@media (orientation:portrait){.ver-ov .ver-msg.gros{font-size:48px}}.ver-split{white-space:nowrap;display:block}" +
       ".ver-msg{z-index:4}.ver-msg.fin{max-height:calc(100% - 24px);overflow-y:auto;overscroll-behavior:contain}" +
       "@media (orientation:landscape) and (max-height:560px){.ver-msg.fin{left:auto;right:calc(env(safe-area-inset-right,0px) + 14px);top:calc(50% + 24px);max-height:calc(100% - 66px);transform:translateY(-50%);width:min(46vw,400px);gap:5px;padding:12px 14px;font-size:13.5px}.ver-msg.fin.on{transform:translateY(-50%)}.ver-msg.fin .ver-t{font-size:34px}}" +
-      ".ver-tourne{position:absolute;inset:0;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:rgba(10,7,5,.82);color:#FFF3E0;backdrop-filter:blur(3px)}.ver-tourne.on{display:flex}" +
+      ".ver-hud{z-index:10}.ver-tourne{position:absolute;inset:0;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:rgba(10,7,5,.82);color:#FFF3E0;backdrop-filter:blur(3px)}.ver-tourne.on{display:flex}" +
       ".ver-tourne b{font:800 22px/1.2 system-ui,sans-serif}.ver-tourne small{font-size:14px;opacity:.85}.ver-tel{font-size:54px;display:inline-block;animation:verTel 1.8s ease-in-out infinite}" +
       ".ver-tourne button{margin-top:14px;padding:10px 18px;border-radius:999px;border:1px solid rgba(255,224,138,.5);background:transparent;color:#FFE08A;font:600 14px/1 system-ui,sans-serif;pointer-events:auto}" +
       "@keyframes verTel{0%,20%{transform:rotate(0)}50%,70%{transform:rotate(-90deg)}100%{transform:rotate(0)}}@media (prefers-reduced-motion:reduce){.ver-tel{animation:none}}" +

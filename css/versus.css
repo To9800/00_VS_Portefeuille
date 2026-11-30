@@ -2409,7 +2409,7 @@ summary.rm-t { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap
 .gpp-b.gpp-pause { width: auto; padding: 0 13px; border-radius: 999px; font-size: 13.5px; white-space: nowrap; }
 .gpp-b.gpp-pause[aria-pressed="true"] { background: #fff; color: #0B0D12; }
 /* 📷 mode photo : toute l'interface s'efface, le décor vivant seul */
-.gp-plein.recherche :is(.gpp-bar, .gp-st, .gp-tags3, .gp-suivi, .p2-recentre, .gpp-tourne, .gp-tablette, .gp-zones, .gp-pops), .gp-plein:has(.gp-enigme.actif) :is(.gpp-bar, .gp-st, .gp-tags3, .gp-suivi, .p2-recentre, .gpp-tourne, .gp-tablette, .gp-zones, .gp-pops) { display: none !important; }   /* v21.26 : recherche en écran propre (chrono, pause et énigme seulement) */
+.gp-plein.recherche .gpp-bar > :not(.gpp-fermer), .gp-plein:has(.gp-enigme.actif) .gpp-bar > :not(.gpp-fermer), .gp-plein.recherche :is(.gp-st, .gp-tags3, .gp-suivi, .p2-recentre, .gpp-tourne, .gp-tablette, .gp-zones, .gp-pops), .gp-plein:has(.gp-enigme.actif) :is(.gp-st, .gp-tags3, .gp-suivi, .p2-recentre, .gpp-tourne, .gp-tablette, .gp-zones, .gp-pops) { display: none !important; }   /* v21.26 : recherche en écran propre (chrono, pause et énigme seulement) */
 .gp-plein.recherche .gp-piste.v2 { --st: 0px; padding-bottom: 0; }
 .gp-plein.photo :is(.gpp-bar, .gp-st, .gp-tags3, .gp-suivi, .gp-enigme, .gp-jauge, .gp-tresor-appel, .gp-tresor, .p3-joy, .p2-recentre, .gpp-tourne, .gp-tablette, .gp-zones, .gp-pops) { display: none !important; }
 .gp-plein.photo .gp-piste.v2 { --st: 0px; }

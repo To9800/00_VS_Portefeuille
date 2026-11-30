@@ -56,7 +56,7 @@
     styleVer(); window.__BARON_AVANT = degats(+lire(CLE_RECORD) || 0);
     const o = document.createElement("div"); o.className = "ver-ov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Chevaucher le ver");
     o.innerHTML = '<canvas class="ver-cv" aria-hidden="true"></canvas>' +
-      '<div class="ver-hud"><b class="ver-chr">0,0 s</b><span class="ver-rec"></span><button type="button" class="ver-x" aria-label="Fermer">✕</button></div>' +
+      '<div class="ver-hud"><b class="ver-chr">0,0 s</b><span class="ver-rec"></span><span class="ver-ecart" aria-live="polite"></span><button type="button" class="ver-x" aria-label="Fermer">✕</button></div>' +
       '<div class="ver-prog" aria-hidden="true"><i></i></div>' +
       '<div class="ver-bas"><span class="ver-ep" aria-label="Épice ramassée">✨ 0</span><button type="button" class="ver-plonge" aria-label="Plonger sous le sable">⤓<small>Plonger</small></button></div>' +
       '<div class="ver-msg" aria-live="polite"></div>';
@@ -137,7 +137,7 @@
     const b = J.o.querySelector(".ver-plonge"); b.classList.toggle("sous", J.plonge > 0); b.classList.toggle("attente", J.recharge > 0 || J.etat !== "course");
   }
   function finir() {
-    const J = JEU; J.etat = "fin"; J.fini = true; if (J.S) J.S.vitesse(0); J.o.querySelector(".ver-bas").style.visibility = "hidden";
+    const J = JEU; J.etat = "fin"; J.fini = true; if (J.S) J.S.vitesse(0); J.o.querySelector(".ver-bas").style.visibility = "hidden"; if (J.mode3d) J.o.classList.add("fini");
     const ancien = +lire(CLE_RECORD), record = !(ancien > 0) || J.chrono < ancien; if (record) ecrire(CLE_RECORD, String(J.chrono));
     const apres = typeof window.VER_APRES === "function" ? window.VER_APRES(J.chrono) : "";
     const m = J.o.querySelector(".ver-msg"); m.className = "ver-msg on fin";
@@ -354,7 +354,7 @@
     document.addEventListener("keydown", J.clavier);
     try { J.reduit = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { J.reduit = false; }
     J.visib = () => { if (!J.S) return; if (document.visibilityState === "hidden") J.S.pause(); else J.S.reprise(); }; document.addEventListener("visibilitychange", J.visib);
-    J.plonger = () => { if (J.etat !== "course" || J.plonge > 0 || J.recharge > 0) return; J.plonge = PLONGEE; J.secousse = Math.max(J.secousse, .35); bouffees(14, 1.2); };
+    J.plonger = () => { if (J.etat !== "course" || J.plonge > 0 || J.recharge > 0) return; J.plonge = PLONGEE; J.secousse = Math.max(J.secousse, .35); bouffees(14, 1.2); if (J.mode3d && !(J.msgT > 0)) message("🌊 Sous le sable…", .8); };
     o.querySelector(".ver-plonge").addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); J.plonger(); });
     o.querySelector(".ver-x").addEventListener("click", () => fermerVer());
     // le sol sous le ver : le sable de Dune (hors piste), la piste elle-même au milieu
@@ -372,8 +372,8 @@
       if (J.msgT > 0 && (J.msgT -= dt) <= 0) o.querySelector(".ver-msg").classList.remove("on");
       if (J.etat === "depart") {
         const e = J.t; J.emerge = clamp((e - .4) / 1.6, 0, 1); if (e < 2 && Math.random() < .5) bouffees(3, 1.4); J.secousse = Math.max(J.secousse, e > .4 && e < 2 ? .45 : 0);
-        const c = e < 2.1 ? "" : e < 2.8 ? "3" : e < 3.5 ? "2" : e < 4.2 ? "1" : ""; if (c && J._c !== c) { J._c = c; message(c, .6, true); }
-        if (e >= 4.2) { J.etat = "course"; message('Chevauche !<small class="ver-aide">👆 Glisse le doigt pour diriger · ⤓ Plonger sous rochers et boucliers · ✨ Épice = élan</small>', 2.2, true); J.v = V3 * .55; }
+        const c = e < 2.1 ? "" : e < 2.8 ? "3" : e < 3.5 ? "2" : e < 4.2 ? "1" : ""; if (c && J._c !== c) { J._c = c; message(c + '<small class="ver-aide">👆 Glisse le doigt pour diriger<br>⤓ Plonge sous les rochers et les boucliers · ✨ Épice = élan' + (J.fant ? "<br>👻 Le ver bleu, c’est ton record" : "") + "</small>", .75, true); }
+        if (e >= 4.2) { J.etat = "course"; message("Chevauche\u00a0!", 1, true); J.v = V3 * .55; }
       } else if (J.etat === "course") {
         J.chrono += dt;
         J.plonge = Math.max(0, J.plonge - dt); if (J.plonge === 0 && J._sous) { J._sous = false; J.recharge = RECHARGE; bouffees(18, 1.5); J.secousse = .35; } if (J.plonge > 0) J._sous = true;
@@ -393,7 +393,9 @@
           if (!b.fait && Math.abs(b.s - J.s) < 2) { b.fait = true; if (J.plonge <= 0) penalite("🛡️ Bouclier !", .3); } }
         J._tTrace += dt; if (J._tTrace >= .2) { J._tTrace = 0; J.trace.push([Math.round(J.s * 10) / 10, Math.round(J.u * 10) / 10]); }
         [.25, .5, .75].forEach((f2, k) => { if (J.interm[k] === undefined && J.s - S0 >= L * f2) { J.interm[k] = J.chrono; const ref = J.fant && J.fant.i && J.fant.i[k];
-          if (ref) { const d = J.chrono - ref; message('<span class="ver-split ' + (d <= 0 ? "av" : "ret") + '">' + (d <= 0 ? "−" : "+") + Math.abs(d).toFixed(1).replace(".", ",") + " s</span>" + '<small class="ver-aide">' + Math.round(f2 * 100) + " % du tour · par rapport à ton record</small>", 1.3); } } });
+          if (ref) { const d = J.chrono - ref, el = o.querySelector(".ver-ecart"); if (el) { el.className = "ver-ecart on " + (d <= 0 ? "av" : "ret"); el.textContent = (d <= 0 ? "−" : "+") + Math.abs(d).toFixed(1).replace(".", ",") + "\u00a0s vs record"; J.ecartT = 2.6; } } } });   // l'écart au record : en petit sous le chrono (n'écrase jamais une alerte)
+        if (J.ecartT > 0 && (J.ecartT -= dt) <= 0) { const el = o.querySelector(".ver-ecart"); if (el) el.classList.remove("on"); }
+        if (!J._tempeteVue && f > .58) { J._tempeteVue = true; message("🌪️ Tempête de sable : tiens bon !", 1.4); }
         if (J.s >= L + S0) { if (J.fant ? J.chrono + 0 < (+lire(CLE_RECORD) || 1e9) : true) ecrire(CLE_FANTOME, JSON.stringify({ p: J.trace, i: J.interm, t: J.chrono })); finir(); }
       } else if (J.etat === "fin") { J.v = lerp(J.v, 6, 1 - Math.exp(-dt * 1.2)); J.s += J.v * dt; }
       J.plg = lerp(J.plg, J.plonge > 0 ? 1 : 0, 1 - Math.exp(-dt * 7));
@@ -587,6 +589,8 @@
       ".ver-cv{position:absolute;inset:0;width:100%;height:100%;display:block}" +
       ".ver-visage{position:absolute;left:0;top:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .25s;filter:drop-shadow(0 3px 6px rgba(0,0,0,.55))}.ver-visage .av{width:100%;height:100%;display:block;background:none;box-shadow:none}.ver-visage .av::before{display:none}.ver-visage svg{width:100%;height:100%}" +
       ".ver-pil{width:40px;height:40px;flex:none;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px #E8B04A,0 2px 8px rgba(0,0,0,.5)}.ver-pil .av{width:100%;height:100%;display:block}.ver-pil svg{width:100%;height:100%}" +
+      ".ver-ecart{display:none;padding:3px 9px;border-radius:999px;font:800 14px/1.2 system-ui,sans-serif;white-space:nowrap;background:rgba(0,0,0,.45)}.ver-ecart.on{display:inline-block}.ver-ecart.av{color:#6CF59A}.ver-ecart.ret{color:#FF8A70}" +
+      ".ver-ov.fini .ver-x,.ver-ov.fini .ver-prog{visibility:hidden}@media (orientation:portrait){.ver-ov .ver-msg.gros{font-size:48px}}.ver-split{white-space:nowrap;display:block}" +
       ".ver-msg{z-index:4}.ver-msg.fin{max-height:calc(100% - 24px);overflow-y:auto;overscroll-behavior:contain}" +
       "@media (orientation:landscape) and (max-height:560px){.ver-msg.fin{left:auto;right:calc(env(safe-area-inset-right,0px) + 14px);top:calc(50% + 24px);max-height:calc(100% - 66px);transform:translateY(-50%);width:min(46vw,400px);gap:5px;padding:12px 14px;font-size:13.5px}.ver-msg.fin.on{transform:translateY(-50%)}.ver-msg.fin .ver-t{font-size:34px}}" +
       ".ver-tourne{position:absolute;inset:0;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:rgba(10,7,5,.82);color:#FFF3E0;backdrop-filter:blur(3px)}.ver-tourne.on{display:flex}" +

@@ -98,7 +98,8 @@ const mesurer = p => p.evaluate(() => {
     await p.evaluate(() => { Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" }); document.dispatchEvent(new Event("visibilitychange")); }); await p.waitForTimeout(900);
     const auto = await p.evaluate(() => ({ rech: GP_PLEIN && GP_PLEIN.o.classList.contains("recherche"), barre: [...document.querySelectorAll(".gp-plein .gpp-bar")].some(e => e.getClientRects().length), actif: !!document.querySelector(".gp-plein .gp-enigme.actif") }));
     await p.evaluate(() => { Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" }); document.dispatchEvent(new Event("visibilitychange")); }); await p.waitForTimeout(600);
-    ok(!auto.actif ? (!auto.rech && auto.barre) : true, tag + " · v21.28 : après la pause automatique (appli quittée), les boutons du haut reviennent " + JSON.stringify(auto));
+    if (!auto.actif) ok(!auto.rech && auto.barre, tag + " · v21.28 : après la pause automatique (appli quittée), les boutons du haut reviennent " + JSON.stringify(auto));
+    else console.log("   " + tag + " · aperçu admin : pas de pause automatique (voulu) ; le retour des boutons suit la fin de la recherche, vérifié par la pause ci-dessous");
     if (!(await p.evaluate(() => !!document.querySelector(".gp-piste .gp-arret")))) await p.evaluate(() => { const b = document.querySelector(".gp-piste .gp-lancer"); if (b) { b.click(); b.click(); } });
     await p.waitForTimeout(800);
     // on sort : l'énigme n'existe plus en pause (règle conservée)

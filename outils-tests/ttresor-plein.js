@@ -94,6 +94,14 @@ const mesurer = p => p.evaluate(() => {
     ok(!propre.barre && !propre.etat && propre.chr && propre.pause && propre.enig, tag + " · v21.26 : pendant la recherche, écran propre (ni boutons du haut ni ligne d'état) ; restent le chrono, la pause et l'énigme " + JSON.stringify(propre));
     ok(lis.vu && lis.entier && lis.chr, tag + " · pendant la recherche : chrono + énigme lisible en entier (replié) " + JSON.stringify(lis));
     ok(m3.E && !m3.surCentre && !m3.surJoy, tag + " · pendant la recherche : l'encadré ne couvre ni le centre ni le joystick " + JSON.stringify({ E: m3.E, J: m3.J, c: m3.centre, part: m3.part }));
+    // v21.28 · pause automatique anti-triche (on quitte l'appli pendant la recherche) : les boutons du haut reviennent
+    await p.evaluate(() => { Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" }); document.dispatchEvent(new Event("visibilitychange")); }); await p.waitForTimeout(900);
+    const auto = await p.evaluate(() => ({ rech: GP_PLEIN && GP_PLEIN.o.classList.contains("recherche"), barre: [...document.querySelectorAll(".gp-plein .gpp-bar")].some(e => e.getClientRects().length), actif: !!document.querySelector(".gp-plein .gp-enigme.actif") }));
+    await p.evaluate(() => { Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" }); document.dispatchEvent(new Event("visibilitychange")); }); await p.waitForTimeout(600);
+    if (!auto.actif) ok(!auto.rech && auto.barre, tag + " · v21.28 : après la pause automatique (appli quittée), les boutons du haut reviennent " + JSON.stringify(auto));
+    else console.log("   " + tag + " · aperçu admin : pas de pause automatique (voulu) ; le retour des boutons suit la fin de la recherche, vérifié par la pause ci-dessous");
+    if (!(await p.evaluate(() => !!document.querySelector(".gp-piste .gp-arret")))) await p.evaluate(() => { const b = document.querySelector(".gp-piste .gp-lancer"); if (b) { b.click(); b.click(); } });
+    await p.waitForTimeout(800);
     // on sort : l'énigme n'existe plus en pause (règle conservée)
     await p.evaluate(() => document.querySelector(".gp-piste .gp-arret").click()); await p.waitForTimeout(500);
     const pz = await p.evaluate(() => ({ enig: !!document.querySelector(".gp-piste .gp-enigme .gp-txt i") && /Énigme d'exemple/.test(document.querySelector(".gp-piste .gp-enigme").textContent), rep: !!document.querySelector(".gp-piste .gp-lance.pause .gp-lancer") }));

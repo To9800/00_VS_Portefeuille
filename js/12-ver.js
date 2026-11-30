@@ -431,6 +431,17 @@
       if (z < 2 || face < .2) { el.style.opacity = "0"; return; }
       const W = o.clientWidth, Hh = o.clientHeight, th = Math.tan((cam.fov || 1) / 2), sx = W / 2 * (1 + pscal(v, r) / (z * th * W / Hh)), sy = Hh / 2 * (1 - pscal(v, u) / (z * th)), px = clamp(Hh / 2 / th * 2.6 / z, 34, 170);
       el.style.width = el.style.height = px.toFixed(0) + "px"; el.style.transform = "translate(" + (sx - px / 2).toFixed(1) + "px," + (sy - px * .62).toFixed(1) + "px)"; el.style.opacity = clamp((face - .2) * 3, 0, 1).toFixed(2); }
+    /** le ver fantôme de ton record : le même corps lisse, en bleu lumineux, qui suit le chemin de ton meilleur tour */
+    const FANT = new Maille(60000), BLEU = rgb("#7FC8FF"), BLEU2 = rgb("#2A6CB0");
+    function fantome3D() { FANT.n = 0; FANT.spec = .2; if (!J.fant || J.etat !== "course") return FANT; const F = J.fant.p, q = J.chrono / .2, i = Math.min(F.length - 2, Math.floor(q)); if (i < 0 || q >= F.length) return FANT;
+      const w = q - i, fs = lerp(F[i][0], F[i + 1][0], w), fu = lerp(F[i][1], F[i + 1][1], w); if (Math.abs(fs - J.s) > 380) return FANT;
+      const NR = 14, rings = [];
+      for (let k = 0; k <= 24; k++) { const d = k * 1.4, a = pt(fs - d + .3, fu), b = pt(fs - d - .3, fu), T = nrm([a.x - b.x, 0, a.z - b.z]), S = [-T[2], 0, T[0]], r = R_CORPS * .82 * (1 - .55 * Math.pow(k / 24, 1.4)), y = (a.y + b.y) / 2 + r * .3 + Math.sin(J.t * 3.2 - d * .2) * .3, row = [];
+        for (let j = 0; j <= NR; j++) { const an = j / NR * Math.PI * 2, n = [S[0] * Math.cos(an), Math.sin(an), S[2] * Math.cos(an)], pl = Math.exp(-Math.pow((((d % PLAQUE) / PLAQUE) - .5) / .12, 2));
+          row.push({ p: [(a.x + b.x) / 2 + n[0] * r, y + n[1] * r, (a.z + b.z) / 2 + n[2] * r], n, c: mix3(BLEU, BLEU2, pl * .6), e: .55 - pl * .25 }); }
+        rings.push(row); }
+      for (let k = 0; k < rings.length - 1; k++) for (let j = 0; j < NR; j++) FANT.q4(rings[k][j], rings[k + 1][j], rings[k + 1][j + 1], rings[k][j + 1]);
+      return FANT; }
     let ap = null;
     const jeu = {
       geos: geosVer(O),
@@ -446,7 +457,7 @@
           e = [t.x + bx * dist, t.sol + lerp(4.5, haut + 2, k) + Math.sin(Math.PI * k) * 14, t.z + bz * dist]; c = [lerp(t.x, c[0], kc), lerp(t.sol + 5.5, c[1], kc), lerp(t.z, c[2], kc)]; }
         e = [e[0] + rnd() * 1.2, e[1] + rnd(), e[2] + rnd() * 1.2];
         return { e, c, fov: (pay ? .8 : 1.04) + (J.boost > 0 ? .1 : 0) }; },
-      dynamique() { const m = maillageVer(J); if (m) m.spec = .42; const c = cape(J, J._rider); c.spec = .05; return [m, c]; },
+      dynamique() { const m = maillageVer(J); if (m) m.spec = .42; const c = cape(J, J._rider); c.spec = .05; return [m, c, fantome3D()]; },
       poussiere() { return poussiereVer(J, J._dt || .016); },
       poses(tt, cam) { const M = O.modele, out = [], t = J.tete; J._cam = cam; if (!t) return out;
         J._rider = null; const E = J._E, er = E && E[Math.round(8 / PAS_VER)];
@@ -462,8 +473,6 @@
           const av = clamp((J.s - (b.s - 260)) / 300, 0, 1), q = pt(b.s - 40 + av * 120, Math.sin(av * 3) * 10); out.push([GV.orni, M(q.x, q.y + 26 - av * 6, q.z, Math.atan2(-q.tz, q.tx), 0, 1.3)]); }
         for (const b of J.P.boucliers) if (vis(b.s)) for (let u = -LARG - 2; u <= LARG + 2; u += 4.4) { const q = pt(b.s, u); out.push([GV.bouclier, M(q.x, q.y, q.z, Math.atan2(-q.tz, q.tx), 0, 1)]); }
         if (J.s > L + S0 - 420) { const q = pt(L + S0 - 6, 0); out.push([GV.portail, M(q.x, q.y, q.z, Math.atan2(-q.tz, q.tx), 0, 1)]); }
-        if (J.fant && J.etat === "course") { const F = J.fant.p, q = J.chrono / .2, i = Math.min(F.length - 2, Math.floor(q)); if (i >= 0 && q < F.length) { const w = q - i, fs = lerp(F[i][0], F[i + 1][0], w), fu = lerp(F[i][1], F[i + 1][1], w);
-          for (let k = 0; k < 7; k++) { const p2 = pt(fs - k * 2.6, fu), R = R_VER * (1 - k * .06); out.push([GV.fantome, M(p2.x, p2.y + R * .4 + Math.sin(tt * 4 - k * .6) * .25, p2.z, Math.atan2(-p2.tz, p2.tx), 0, R * .9)]); } } }   // le ver fantôme de ton record
         return out; }
     };
     ap = Piste.monter(o.querySelector(".ver-3d"), { circuit: "silverstone", mode: "3d", camera: "helico", voitures: [], sansVoitures: true, ambiance: "aube", jeu });

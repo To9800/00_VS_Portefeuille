@@ -720,7 +720,10 @@ function aventAutoOuvrir() {
     ouvrirAvent();   // si une annonce est ouverte, le calendrier attend sa fermeture (ouvrirAvent), puis se place sur le paquet du jour
   } catch (e) { /* jamais bloquant */ }
 }
-if (typeof window.rendreTrophees === "function") { const f0 = window.rendreTrophees; window.rendreTrophees = function () { const r = f0.apply(this, arguments); poserAventEntree(); return r; }; }
+/* v21.28 · un prototype réservé à l'admin (mode admin allumé, hors « vue joueur ») : son fichier ne se charge QUE chez lui, jamais chez un joueur */
+function chargerProtoAdmin() { try { if (window.__protoCharge || typeof apercuAutorise !== "function" || !apercuAutorise() || (typeof vueJoueur === "function" && vueJoueur())) return; window.__protoCharge = true;
+  const s = document.createElement("script"); s.src = "js/12-ver.js?v=" + encodeURIComponent((self.VERSUS_VERSION || {}).app || ""); s.onload = () => { try { if (window.poserEntreeVer) poserEntreeVer(); } catch (e) { } }; document.head.appendChild(s); } catch (e) { /* jamais bloquant */ } }
+if (typeof window.rendreTrophees === "function") { const f0 = window.rendreTrophees; window.rendreTrophees = function () { const r = f0.apply(this, arguments); poserAventEntree(); chargerProtoAdmin(); return r; }; }
 if (typeof window.rendreVue === "function") { const f0 = window.rendreVue; window.rendreVue = function () { const r = f0.apply(this, arguments); majPastillesAvent(); setTimeout(aventAutoOuvrir, 0); return r; }; }
 if (typeof window.rendreClassement === "function") { const f0 = window.rendreClassement; window.rendreClassement = function () { const r = f0.apply(this, arguments); poserAventEntree(); return r; }; }
 

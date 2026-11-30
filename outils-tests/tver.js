@@ -11,17 +11,21 @@ const donnees = session => ({ ok: true, version: 105, genere: "2026-12-02T10:00:
   pronos: {}, votes: {}, rivaux: {}, etapes: {}, liaison: { active: true, personnes: [] }, lignes: {}, premierMillion: null, session, monRappel: null, rappelsReleve: {}, mesCartes: {}, mesDuels: {}, mesPronos: {}, monRival: {}, monVote: {} });
 (async () => {
   const b = await chromium.launch(), ko = [], ok = (c, t) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t); };
-  for (const [role, sombre] of [["perso", false], ["admin", false], ["admin", true]]) {
+  for (const [role, sombre, adminOn] of [["perso", false, false], ["admin", false, false], ["admin", false, true], ["admin", true, true]]) {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", colorScheme: sombre ? "dark" : "light", hasTouch: true }), p = await ctx.newPage(), err = [], req = [];
     p.on("pageerror", e => err.push(e.message));
     await p.clock.setFixedTime(new Date("2026-12-02T10:00:00"));
     await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}"); req.push(c.action);
       r.fulfill({ contentType: "application/json", body: JSON.stringify(["avent", "aventCase", "tickets", "tresors", "mj"].includes(c.action) ? { ok: true, ouvert: true, mes: {}, tresors: [], trouves: [], total: 0 } : donnees(role === "admin" ? { role: "admin" } : { role: "perso", nom: "Clément" })) }); });
     await p.addInitScript(() => { ["versus.tuto1", "versus.bullePortrait", "versus.chauffe1", "versus.chauffeFete", "versus.q3dAffichette", "versus.ecurieTeaser"].forEach(k => localStorage.setItem(k, "1")); localStorage.setItem("versus.cle", "x"); window.VER_SON_OFF = true; });
+    if (adminOn) await p.addInitScript(() => sessionStorage.setItem("versus.adminOn", "1"));
     await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(1200);
     await p.evaluate(() => { document.querySelectorAll(".revel, .tuto, .regles, .ba").forEach(x => x.remove()); allerA("trophees"); }); await p.waitForTimeout(600);
     const entree = await p.evaluate(() => { const e = document.querySelector("#v-trophees > .ver-bloc .ver-entree"); return e ? e.textContent : null; });
-    if (role === "perso") { ok(!entree && !err.length, "joueur : aucune entrée « Chevaucher le ver » (prototype secret) " + JSON.stringify(err)); await ctx.close(); continue; }
+    const charge = await p.evaluate(() => !!document.querySelector('script[src*="12-ver"]') || typeof window.ouvrirVer === "function");
+    if (role === "perso") { ok(!entree && !charge && !err.length, "joueur : ni entrée, ni fichier du prototype chargé (secret) " + JSON.stringify(err)); await ctx.close(); continue; }
+    if (!adminOn) { ok(!entree && !charge, "admin, mode admin éteint : ni entrée, ni fichier chargé (comme les autres aperçus)"); await ctx.close(); continue; }
+    ok(charge, "admin, mode admin allumé : le fichier du prototype se charge (seulement chez lui)");
     const tag = sombre ? " (sombre)" : " (clair)";
     ok(!!entree && /Chevaucher le ver/.test(entree), "admin : la carte « 🪱 Chevaucher le ver » est en haut du Podium" + tag);
     if (!sombre) await p.locator("#v-trophees > .ver-bloc").screenshot({ path: CAP + "/entree.png" });
@@ -61,14 +65,14 @@ const donnees = session => ({ ok: true, version: 105, genere: "2026-12-02T10:00:
     ok(/Baron/.test(fin.txt) && /Ton coup/.test(fin.txt), "arrivée : le Baron Harkonnen et « ⚔️ Ton coup » (dégâts selon le meilleur chrono)" + tag);
     const dansEcran = await p.evaluate(() => { const r = document.querySelector(".ver-msg.fin").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; });
     ok(dansEcran, "arrivée : la carte de fin tient dans l'écran à 390 px" + tag);
-    ok(req.slice(n0).every(a => ["avent", "aventCase", "tresors", "tickets"].includes(a)), "le jeu n'envoie rien au serveur (seule la mise à jour habituelle de l'Avent passe) " + JSON.stringify(req.slice(n0)) + tag);
+    ok(req.slice(n0).every(a => ["avent", "aventCase", "tresors", "tickets", "mj"].includes(a)), "le jeu n'envoie rien au serveur (seule la mise à jour habituelle de l'Avent passe) " + JSON.stringify(req.slice(n0)) + tag);
     await p.click(".ver-fermer"); await p.waitForTimeout(300);
     ok(await p.evaluate(() => !document.querySelector(".ver-ov") && !__VER()), "« Fermer » : la course disparaît, le Podium revient" + tag);
     const bar = await p.evaluate(() => { const e = __BARON(), b = document.querySelector("#v-trophees .vb-entree"); return { pv: e.pv, total: e.total, txt: b ? b.innerText.replace(/\s+/g, " ") : "" }; });
     ok(/Baron Harkonnen/.test(bar.txt) && new RegExp(bar.pv + " / 600 points de vie").test(bar.txt) && /inventés/.test(bar.txt), "Podium : la carte du Baron montre sa vie à jour « " + bar.txt + " »" + tag);
     await p.click(".vb-entree"); await p.waitForTimeout(300);
     const coups = await p.evaluate(() => { const o = document.querySelector(".vb-ov"); return o ? o.innerText.replace(/\s+/g, " ") : ""; });
-    ok(/Toi/.test(coups) && /Kévin/.test(coups) && /inventés/.test(coups), "un toucher : les coups du groupe (prototype : ceux des autres sont inventés, c'est écrit)" + tag);
+    ok(/Toi/.test(coups) && /Pilote A/.test(coups) && /inventés/.test(coups), "un toucher : les coups du groupe (prototype : ceux des autres sont inventés, c'est écrit)" + tag);
     if (!sombre) { await p.screenshot({ path: CAP + "/baron-coups.png" }); await p.click(".vb-f"); await p.locator("#v-trophees > .ver-bloc").screenshot({ path: CAP + "/entree-baron.png" }); } else await p.click(".vb-f");
     ok(!err.length, "0 erreur JS " + JSON.stringify(err.slice(0, 3)) + tag);
     await ctx.close();

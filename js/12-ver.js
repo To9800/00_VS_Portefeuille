@@ -1,11 +1,4 @@
-/* ============================================================
-   Versus · 🪱 « Chevaucher le ver » (prototype, 30/11/2026, Théo)
-   Mini-jeu de janvier (univers Dune) : le joueur est un cavalier debout sur un ver des sables, caméra derrière lui.
-   Glisser le doigt pour diriger, « Plonger » pour passer SOUS un rocher, l'épice donne un élan. Une course de 60 à 90 s, au chrono.
-   PROTOTYPE : visible pour l'ADMIN seulement (carte en haut du Podium), rien n'est envoyé au serveur, aucun point du championnat.
-   Le meilleur temps est gardé sur l'appareil (versus.verMeilleur). Rendu en pseudo-3D sur un canvas 2D (léger et fluide sur téléphone).
-   Le boss d'équipe (le Baron) se branche sur le résultat : window.VER_APRES(temps) s'il existe.
-   ============================================================ */
+/* Versus · prototype admin (30/11/2026). Chargé seulement pour l'administrateur (js/10-avent.js, chargerProtoAdmin). Rien n'est envoyé au serveur. */
 (function () {
   "use strict";
   const LONGUEUR = 4200, V_BASE = 56, V_BOOST = 1.45, V_CHOC = 22, X_MAX = 52;   // mètres, m/s
@@ -50,6 +43,7 @@
         g.gain.setValueAtTime(.5, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + .4); o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + .45); } catch (e) { } },
       epice() { try { const o = ac.createOscillator(), g = ac.createGain(); o.type = "triangle"; o.frequency.setValueAtTime(660, ac.currentTime); o.frequency.exponentialRampToValueAtTime(1320, ac.currentTime + .12);
         g.gain.setValueAtTime(.08, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + .2); o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + .22); } catch (e) { } },
+      pause() { try { ac.suspend(); } catch (e) { } }, reprise() { try { ac.resume(); } catch (e) { } },
       fin() { try { ac.close(); } catch (e) { } }
     };
   }
@@ -66,10 +60,10 @@
       '<div class="ver-bas"><span class="ver-ep" aria-label="Épice ramassée">✨ 0</span><button type="button" class="ver-plonge" aria-label="Plonger sous le sable">⤓<small>Plonger</small></button></div>' +
       '<div class="ver-msg" aria-live="polite"></div>';
     document.body.appendChild(o);
-    const cv = o.querySelector("canvas"), g = cv.getContext("2d"), P = parcours(), S = window.VER_SON_OFF ? null : sonVer();
+    const cv = o.querySelector("canvas"), g = cv.getContext("2d"), P = parcours(), S = window.VER_SON_OFF || lire("versus.son") === "0" ? null : sonVer();
     const J = JEU = { o, cv, g, P, S, s: 0, x: 0, xc: 0, vx: 0, v: 0, t: 0, chrono: 0, penal: 0, etat: "depart", t0: performance.now(), dernier: 0, plonge: 0, recharge: 0, boost: 0,
       ep: 0, secousse: 0, emerge: 0, part: [], hist: [], cible: 0, raf: 0, fini: false, W: 1, H: 1, dpr: 1, ips: [], msgT: 0 };
-    const taille = () => { const r = o.getBoundingClientRect(); J.dpr = Math.min(2, window.devicePixelRatio || 1); J.W = r.width; J.H = r.height; cv.width = Math.round(J.W * J.dpr); cv.height = Math.round(J.H * J.dpr); };
+    const taille = () => { const r = o.getBoundingClientRect(); J.dpr = Math.min(1.5, window.devicePixelRatio || 1); J.W = r.width; J.H = r.height; cv.width = Math.round(J.W * J.dpr); cv.height = Math.round(J.H * J.dpr); };
     taille(); J.taille = taille; addEventListener("resize", taille);
     const rec = +lire(CLE_RECORD); o.querySelector(".ver-rec").textContent = rec > 0 ? "🏁 Record " + fmt(rec) : "Premier essai";
     // diriger : glisser le doigt (n'importe où, sauf les boutons) ; flèches au clavier
@@ -79,6 +73,8 @@
     const lache = () => { tir = null; }; o.addEventListener("pointerup", lache); o.addEventListener("pointercancel", lache);
     J.clavier = e => { if (e.key === "ArrowLeft") J.cible = clamp(J.cible - 9, -X_MAX, X_MAX); else if (e.key === "ArrowRight") J.cible = clamp(J.cible + 9, -X_MAX, X_MAX); else if (e.key === " " || e.key === "ArrowDown") { e.preventDefault(); plonger(); } else if (e.key === "Escape") fermerVer(); };
     document.addEventListener("keydown", J.clavier);
+    try { J.reduit = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { J.reduit = false; }
+    J.visib = () => { if (!J.S) return; if (document.visibilityState === "hidden") J.S.pause(); else J.S.reprise(); }; document.addEventListener("visibilitychange", J.visib);
     const plonger = () => { if (J.etat !== "course" || J.plonge > 0 || J.recharge > 0) return; J.plonge = PLONGEE; J.secousse = Math.max(J.secousse, .35); emettre(28, 1.4); };
     J.plonger = plonger;
     o.querySelector(".ver-plonge").addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); plonger(); });
@@ -86,7 +82,7 @@
     message('Le ver se réveille…<small class="ver-aide">👆 Glisse le doigt pour diriger<br>⤓ Plonger = passer sous un rocher · ✨ Épice = élan</small>', 1.75);
     J.raf = requestAnimationFrame(boucle);
   }
-  function fermerVer() { const J = JEU; if (!J) return; cancelAnimationFrame(J.raf); removeEventListener("resize", J.taille); document.removeEventListener("keydown", J.clavier); if (J.S) J.S.fin(); J.o.remove(); JEU = null; poserEntreeVer(); }
+  function fermerVer() { const J = JEU; if (!J) return; cancelAnimationFrame(J.raf); removeEventListener("resize", J.taille); document.removeEventListener("keydown", J.clavier); document.removeEventListener("visibilitychange", J.visib); if (J.S) J.S.fin(); J.o.remove(); JEU = null; poserEntreeVer(); }
   function message(txt, duree, gros) { const J = JEU; if (!J) return; const m = J.o.querySelector(".ver-msg"); m.className = "ver-msg on" + (gros ? " gros" : ""); m.innerHTML = txt; J.msgT = duree || 1.4; }
   /** gerbe de sable autour de la tête du ver (n grains, force) */
   function emettre(n, f) { const J = JEU; if (!J) return; for (let i = 0; i < n && J.part.length < 260; i++) { const cote = Math.random() < .5 ? -1 : 1;
@@ -157,7 +153,7 @@
   function dessiner() {
     const J = JEU, g = J.g, W = J.W, H = J.H, d = J.dpr;
     g.setTransform(d, 0, 0, d, 0, 0);
-    const sx = (Math.random() - .5) * J.secousse * 9, sy = (Math.random() - .5) * J.secousse * 7; g.save(); g.translate(sx, sy);
+    const sec = J.reduit ? 0 : J.secousse, sx = (Math.random() - .5) * sec * 9, sy = (Math.random() - .5) * sec * 7; g.save(); g.translate(sx, sy);
     const HOR = H * .36, F = W * FOCALE * 1.05, sous = J.plonge > 0 ? 1 : 0;
     const camX = J.xc, camZ = J.s - CAM_D, camH = CAM_H - sous * 3.2 + (J.etat === "depart" ? (1 - J.emerge) * -2 : 0), roul = clamp(J.vx * .006, -.12, .12);
     const proj = (x, y, z) => { const dz = z - camZ; if (dz < .5) return null; const s = F / dz; return [W / 2 + (x - camX) * s, HOR + (camH - y) * s, s]; };
@@ -259,7 +255,7 @@
       ".ver-prog{position:absolute;top:calc(env(safe-area-inset-top,0px) + 58px);left:12px;right:12px;height:4px;border-radius:4px;background:rgba(255,255,255,.18);pointer-events:none}.ver-prog i{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,#FFB45A,#FFE6A6)}" +
       ".ver-bas{position:absolute;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);display:flex;align-items:flex-end;justify-content:space-between;pointer-events:none}" +
       ".ver-ep{font:700 16px system-ui,sans-serif;color:#FFE6A6;text-shadow:0 1px 3px rgba(0,0,0,.6)}" +
-      ".ver-plonge{pointer-events:auto;width:84px;height:84px;border-radius:50%;border:2px solid rgba(255,230,170,.8);background:rgba(60,30,20,.55);color:#FFE6A6;font:800 26px/1 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;backdrop-filter:blur(3px)}" +
+      ".ver-plonge{pointer-events:auto;width:84px;height:84px;border-radius:50%;border:2px solid rgba(255,230,170,.8);background:rgba(60,30,20,.55);color:#FFE6A6;font:800 26px/1 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}" +
       ".ver-plonge small{font:700 11px system-ui,sans-serif;letter-spacing:.04em}.ver-plonge.sous{background:rgba(255,180,90,.55);color:#2A1408}.ver-plonge.attente{opacity:.45}" +
       ".ver-msg{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) scale(.9);opacity:0;transition:opacity .25s,transform .25s;color:#FFF3E0;font:800 22px/1.2 system-ui,sans-serif;text-align:center;text-shadow:0 2px 8px rgba(0,0,0,.6);pointer-events:none;width:min(88vw,420px)}" +
       ".ver-msg.on{opacity:1;transform:translate(-50%,-50%) scale(1)}.ver-msg.gros{font-size:64px}" +
@@ -279,11 +275,8 @@
     document.head.appendChild(s);
   }
 
-  /* ---------- 👹 Le BARON HARKONNEN, boss d'équipe de janvier (prototype, 30/11/2026, Théo) ----------
-     Une jauge de vie commune à tout le groupe. Chaque pilote le frappe avec son MEILLEUR chrono du mois (rejouer pour s'améliorer, jamais pour
-     cumuler) : plus le chrono est bon, plus le coup est fort. Battu avant la fin du mois : l'accessoire de janvier pour tout le monde.
-     PROTOTYPE : les coups des autres pilotes sont INVENTÉS (aucun serveur, aucun partage) ; seul ton meilleur temps vient de tes courses. */
-  const BARON_PV = 600, FAUX_COUPS = [["Kévin", 77.0], ["Devlin", 80.4], ["Nicolas", 79.1], ["Clément", null]];
+  /* ---------- le boss d'équipe (prototype : coups des autres inventés, chacun frappe avec son meilleur chrono) ---------- */
+  const BARON_PV = 600, FAUX_COUPS = [["Pilote A", 77.0], ["Pilote B", 80.4], ["Pilote C", 79.1], ["Pilote D", null]];
   /** le coup d'un chrono : 5 par seconde sous 100 s, de 20 à 200 (une course normale, ~75 s : ~125 ; il faut les 5 pilotes pour 600 PV) */
   const degats = t => t > 0 ? Math.round(clamp((100 - t) * 5, 20, 200)) : 0;
   function etatBaron() {
@@ -314,7 +307,7 @@
     o.addEventListener("click", ev => { if (ev.target === o || ev.target.closest(".vb-f")) o.remove(); }); }
 
   /* ---------- l'entrée : une carte en haut du Podium, pour l'ADMIN seulement (prototype secret) ---------- */
-  function adminVer() { try { return typeof D !== "undefined" && D && D.session && D.session.role === "admin"; } catch (e) { return false; } }
+  function adminVer() { try { return typeof apercuAutorise === "function" && apercuAutorise() && !(typeof vueJoueur === "function" && vueJoueur()); } catch (e) { return false; } }
   function poserEntreeVer() {
     try {
       const v = document.querySelector("#v-trophees"); if (!v) return; let el = v.querySelector(":scope > .ver-bloc");
@@ -330,5 +323,6 @@
   }
   if (typeof window.rendreTrophees === "function") { const f0 = window.rendreTrophees; window.rendreTrophees = function () { const r = f0.apply(this, arguments); poserEntreeVer(); return r; }; }
   window.ouvrirVer = ouvrirVer; window.fermerVer = fermerVer; window.ouvrirCoupsBaron = ouvrirCoups; window.__BARON = etatBaron; window.poserEntreeVer = poserEntreeVer;
-  window.__VER = () => JEU;   // tests seulement : l'état de la course
+  window.__VER = () => JEU;
+  poserEntreeVer();   // tests seulement : l'état de la course
 })();

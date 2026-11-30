@@ -9614,7 +9614,7 @@
     const hS = (x, z) => { const b = ERG(x, z) * masque(x, z), p = pres(x, z); if (!p) return b; const w = Math.min(46, 20 + Math.abs(p[1] - b) * 1.5); return lisse(p[1] - .35, b, lis(DEMI + 7, DEMI + 7 + w, p[0])); };
     { // le maillage suit les draas (u en travers des crêtes, fin ; w le long des crêtes, large) : des crêtes nettes, sans facettes en pointes de diamant
       const g = new Geo(), PU = 11, PW = 30, U0 = -650, W0 = -650, NU = 213, NW = 66, XZ = (u, w) => [u * .94 - w * .34, u * .34 + w * .94], Hh = [];
-      for (let j = 0; j <= NW; j++) { Hh.push([]); for (let i = 0; i <= NU; i++) { const [x, z] = XZ(U0 + i * PU, W0 + j * PW); Hh[j].push((x < -480 || x > 1300 || z < -500 || z > 1020 ? 0 : hS(x, z)) + .04); } }   // v21.27 : 4 cm au-dessus du grand plan de sable (sinon les deux se disputaient l'écran : plaques claires en escalier)
+      for (let j = 0; j <= NW; j++) { Hh.push([]); for (let i = 0; i <= NU; i++) { const [x, z] = XZ(U0 + i * PU, W0 + j * PW); Hh[j].push((x < -480 || x > 1300 || z < -500 || z > 1020 ? 0 : hS(x, z)) + .04); } }   // v21.27 : du grand plan de sable (sinon les deux se disputaient l'écran : plaques claires en escalier)
       const sl = norme(A.soleil || [-.7, .3, .5]), CLAIR = v("#FFD9A0"), MI = v("#EBAE68"), FONCE = v("#C47A4C"), POURPRE = v("#8A4A5C");
       // 25/11/2026 (recette waouh) : relief LISSE (normales et couleurs par sommet, voir grilleLisse) : plus de facettes en triangles de près
       const teinte = (nn, l2) => { const raide = 1 - nn[1], col = l2 > .5 ? mel(MI, CLAIR, clamp((l2 - .5) * 2.6, 0, 1)) : l2 > .25 ? mel(FONCE, MI, (l2 - .25) * 4) : mel(POURPRE, FONCE, clamp(l2 * 4, 0, 1)); return mel(col, POURPRE, clamp(raide * 1.4 - .3, 0, .45)); };
@@ -11866,7 +11866,8 @@
     const tint = c => teinte ? teinte(c) : c;
     // sol : un grand plan, puis des taches de couleur pour la matière
     const ext = Math.max(T.rx, T.rz) * 3.2 + 600, cx = T.cx, cz = T.cz;
-    sol.quad([cx - ext, 0, cz - ext], [cx + ext, 0, cz - ext], [cx + ext, 0, cz + ext], [cx - ext, 0, cz + ext], A.sol, SOL, [0, 1, 0]);   // SOL : zones de la recette waouh (sinon inchangé)
+    { const yb = def.decor === "dunes" ? -.6 : 0;   // v21.28 : sous le relief de Dune, le grand plan descend de 60 cm (plus de dispute d'affichage, même avec une profondeur 16 bits)
+      sol.quad([cx - ext, yb, cz - ext], [cx + ext, yb, cz - ext], [cx + ext, yb, cz + ext], [cx - ext, yb, cz + ext], A.sol, SOL, [0, 1, 0]); }   // SOL : zones de la recette waouh (sinon inchangé)
     const so = sol.ov();
     for (let i = 0; i < (def.decor === "dunes" ? 0 : 110); i++) { const x = cx + (r() - .5) * (T.rx * 2 + 500), z = cz + (r() - .5) * (T.rz * 2 + 500), s = 8 + r() * 26, a = r() * TAU, c = mel(A.sol, r() > .5 ? [1, 1, .9] : [0, 0, 0], .05 + r() * .06);
       if (T.dist(x, z) < DEMI + s) continue;
@@ -12574,7 +12575,7 @@
   }
   /** réglages de la recette pour cette course (nuit du filtre du joueur, niveau de qualité) ; null = pas de recette (rendu d'avant, et toujours en qualité légère) */
   function recetteWaouh(def, A, LGR) {
-    const W = def.waouh || WAOUH[def.decor]; if (!W || (LGR && !W.leger)) return null;   // qualité légère : pas de recette (comme Noël), sauf « leger » : la matière du sol seule (v21.27, Dune)
+    const W = def.waouh || WAOUH[def.decor]; if (!W || (LGR && !W.leger)) return null;   // qualité légère : pas de recette (comme Noël), sauf « leger » (v21.27, Dune) : sable, brume et étalonnage dans le shader, sans rayons ni voiles
     const nuit = A.nuit > .5, R = { W };
     if (W.brume) { const b = W.brume; R.brume = [...hex(b.col), b.dens];
       R.brumeK = 1 / (b.haut || 30); R.halo = (b.halo || 0) * (nuit ? .3 : 1); }
@@ -12768,7 +12769,7 @@
     const nbP = ANI && A.neige ? Math.round(1400 * (LGR ? .55 : 1)) : 0, bP = gl.createBuffer();   // v20.52 : qualité légère = un peu plus de la moitié ; « réduire les animations » = aucune
     if (nbP) { const d = [], r = alea(42); for (let i = 0; i < nbP; i++) { const x = r(), y = r(), z = r(); d.push(x, y, z, 0); } gl.bindBuffer(gl.ARRAY_BUFFER, bP); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW); }
     const bFX = gl.createBuffer(), bPT = gl.createBuffer();
-    const DPR = Math.min(def.net ? 2 : 1.5, window.devicePixelRatio || 1);   // v21.27 : Dune (def.net) calculée en 2× ; la boucle redescend d'elle-même vers 1× si la course saccade
+    const DPR = Math.min(def.net ? (LGR ? 1.75 : 2) : 1.5, window.devicePixelRatio || 1);   // v21.27 : Dune (def.net) calculée en 2× ; la boucle redescend d'elle-même vers 1× si la course saccade
     const I = { q: DPR, ft: 16, lents: 0, tLent: 0, cssW: 1, cssH: 1, tConstr: Math.round(performance.now() - t0c), cv, gl, T, A, Z, V, mode: o.camera || "tv", focus: o.focus || (V[0] && V[0].v.nom), pts: Object.assign({}, o.pts || {}), anim: null, t0: performance.now(), cam: null, cible: null,
       orbite: 0, zoom: 1, incl: .72, pan: [0, 0], tir: null, sansVoit: !!o.sansVoitures, rel: null, fondu: null, actif: true, dernier: 0, inactif: 0, feux: 0, flash: 0, prochainEclair: 3, artifice: [], ordreDepart: (o.voitures || []).map(v => v.nom), feuxDepart: -1 };
     const placer = (instant) => {

@@ -9590,6 +9590,8 @@
     const EXCL = [[VER[0], VER[1] + 20, 120], [QUEUE[0], QUEUE[1], 52], [PAL[0], PAL[1], 78], [CIT[0], CIT[1], 92], [ARCHE[0], ARCHE[1], 70], [MOIS[0], MOIS[1], 56], [MART[0], MART[1], 30], [ORNI[0], ORNI[1], 34], [DEP[0], DEP[1], 70], [196, 390, 40],
       [110, -125, 105], [262, -125, 105], [110, 12, 95], [268, 12, 90], [-80, 170, 115], [-80, 300, 115], [-80, 430, 115], [CAMP[0], CAMP[1], 50], [432, 482, 34], [410, 550, 40], [360, 610, 50], [280, 640, 55], [190, 650, 55], [RECOLTE[0], RECOLTE[1], 70], [EPAVE[0], EPAVE[1], 100], [VER2[0], VER2[1], 70],
       [ROCS[0][0], ROCS[0][1], 46], [ROCS[1][0], ROCS[1][1], 26], [ROCS[2][0], ROCS[2][1], 34]];
+    // v21.29 (Théo, 01/12) · les grandes puissances : le camp de l'Empereur (nord-ouest) et l'astroport des Atréides (à l'ouest d'Arrakeen)
+    const EMP = [-330, -390], ASTRO = [0, -285], AVP = [300, 396]; EXCL.push([EMP[0], EMP[1], 165], [ASTRO[0], ASTRO[1], 78], [AVP[0], AVP[1], 40]);
     const ok = (x, z) => !EXCL.some(e => Math.abs(x - e[0]) < e[2] && Math.abs(z - e[1]) < e[2] && Math.hypot(x - e[0], z - e[1]) < e[2]) && T.dist(x, z) > MARGE;   // les zones d'abord (moins cher que la distance à la piste)
 
     // ================= 0. LE RELIEF (25/11/2026, Théo : « c'est fade, il faut des dunes, des petites montagnes ») =================
@@ -10154,6 +10156,49 @@
           const dx = x.p[0] - av[0], dz = x.p[2] - av[2]; if (Math.hypot(dx, dz) > .02) { const cc = Math.atan2(-dz, dx); x.cp = x.cp === undefined ? cc : x.cp + Math.atan2(Math.sin(cc - x.cp), Math.cos(cc - x.cp)) * Math.min(1, dt * 3); }
           return modele(x.p[0], x.p[1], x.p[2], x.cp || 0, Math.sin(t * 1.7) * .05, 1); } } }); } }
     // le désert est plein : on interdit les petits décors génériques (pyramides, rochers posés au hasard)
+    // ================= 27. LES GRANDES PUISSANCES (v21.29, Théo : « l'univers est riche, il manque les grandes maisons, l'Empereur… ») =================
+    // Peu d'éléments, mais GRANDS et reconnaissables de loin, tous fixes (rien qui bouge ni ne clignote) : chaque maison a sa couleur.
+    { const g = new Geo(), go = g.ov(), VERT = v("#2E7D4F"), VERT2 = v("#1F5A38"), OR = v("#D9A441"), OR2 = v("#F2CC6B"), ROUGE = v("#A3161A"), NOIR = v("#1C1A1F"), GRIS = v("#4A4A52"), GRIS2 = v("#2E2E35"), ACIER = v("#7A7F8A");
+      /** une bannière : un mât et un drapeau (deux faces), aux couleurs d'une maison */
+      const banniere = (x, z, h, col, col2, cap) => { const y = hS(x, z); g.cylindre(x, y, z, .35, h, 5, GRIS2, 0); const c = Math.cos(cap), sn = Math.sin(cap), L = h * .32, H = h * .42;
+        const P = (a, b) => [x + a * c, y + h - b, z - a * sn]; g.quad(P(0, 0), P(L, .6), P(L, H + .6), P(0, H), col, 0, [sn, 0, c]); g.quad(P(0, 0), P(0, H), P(L, H + .6), P(L, .6), col, 0, [-sn, 0, -c]);
+        go.quad(P(L * .25, H * .35), P(L * .75, H * .38), P(L * .75, H * .62), P(L * .25, H * .62), col2, .15, [sn, 0, c]); go.quad(P(L * .25, H * .35), P(L * .25, H * .62), P(L * .75, H * .62), P(L * .75, H * .38), col2, .15, [-sn, 0, -c]); };
+      /** un dôme lisse (16 côtés) : la coque du vaisseau impérial, les tentes */
+      const dome = (x, y, z, R, H, n, col, col2) => { const N = n || 16, Ls = 6; for (let i = 0; i < Ls; i++) for (let j = 0; j < N; j++) { const t0 = i / Ls * PI / 2, t1 = (i + 1) / Ls * PI / 2, p0 = j / N * TAU, p1 = (j + 1) / N * TAU;
+        const P = (t, p) => [x + Math.cos(t) * Math.cos(p) * R, y + Math.sin(t) * H, z + Math.cos(t) * Math.sin(p) * R], m = P((t0 + t1) / 2, (p0 + p1) / 2), d = sous(m, [x, y, z]);
+        const col_ = col2 && i === 1 ? col2 : col; if (i === Ls - 1) g.tri(P(t0, p0), P(t0, p1), P(t1, p0), col_, 0, d); else g.quad(P(t0, p0), P(t0, p1), P(t1, p1), P(t1, p0), col_, 0, d); } };
+      // 1 · LE CAMP DE L'EMPEREUR : l'immense vaisseau posé (dôme sombre cerclé d'or), le pavillon doré, les Sardaukars en rangs, les étendards
+      { const [x, z] = EMP, y = hS(x, z); dome(x, y, z, 120, 78, 20, GRIS2, OR);
+        g.cylindre(x, y + 70, z, 18, 10, 12, GRIS, 0, 12); for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; go.boite(x + Math.cos(a) * 112, y + 9, z + Math.sin(a) * 112, 10, 3, 2, v("#FFD98A"), .8, -a); }   // hublots allumés tout autour
+        const px = x + 150, pz = z + 70, py = hS(px, pz); dome(px, py, pz, 22, 16, 12, OR, OR2); g.cylindre(px, py + 15, pz, 1.2, 10, 6, OR2, .1);   // le pavillon de l'Empereur
+        for (let rgs = 0; rgs < 6; rgs++) for (let k = 0; k < 9; k++) { const sx = px - 26 - rgs * 6, sz = pz - 34 + k * 7.5, sy = hS(sx, sz); g.boite(sx, sy, sz, 1.6, 3.4, 1.2, rgs % 2 ? GRIS : ACIER, 0, .2); }   // les Sardaukars, en rangs
+        [[-40, 0], [40, 0], [0, 40]].forEach(([dx, dz]) => banniere(px + dx * 1.4, pz + dz * 1.4 + 30, 26, OR, ROUGE, .4)); }
+      // 1 bis · L'AVANT-POSTE IMPÉRIAL, près de la piste (on le voit en arrivant sur Dune) : une navette dorée posée, des Sardaukars en carré, trois étendards
+      { const [x, z] = AVP, y = hS(x, z); dome(x, y, z, 22, 15, 14, GRIS2, OR); g.cylindre(x, y + 14, z, 4.5, 4, 8, OR, .1, 2.5);
+        for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; go.boite(x + Math.cos(a) * 21, y + 2.8, z + Math.sin(a) * 16, 3, 1, .6, v("#FFD98A"), .8, -a); }
+        for (let rg = 0; rg < 5; rg++) for (let k = 0; k < 7; k++) { const sx = x - 42 + rg * 4.2, sz = z - 14 + k * 4.5, sy = hS(sx, sz); if (T.dist(sx, sz) < DEMI + 6) continue; g.boite(sx, sy, sz, 1.6, 3.4, 1.2, rg % 2 ? GRIS : ACIER, 0, .3); }
+        [[-28, -22], [-28, 22], [26, 26], [-50, 0]].forEach(([dx, dz], k) => { const bx = x + dx, bz = z + dz; if (T.dist(bx, bz) > DEMI + 5) banniere(bx, bz, 28, OR, ROUGE, .6 + k); }); }
+      // 2 · L'ASTROPORT DES ATRÉIDES : une aire de pierre, deux frégates posées, des ornithoptères alignés, et l'aigle vert sur les remparts d'Arrakeen
+      { const [x, z] = ASTRO, y = hS(x, z); g.cylindre(x, y, z, 62, .5, 16, v("#B08A60"), 0); go.cylindre(x, y + .55, z, 50, .02, 16, v("#C9A273"), .05);
+        [[-24, -8, .3], [26, 14, -.4]].forEach(([dx, dz, cap]) => { const fx = x + dx, fz = z + dz, c = Math.cos(cap), sn = Math.sin(cap); g.boite(fx, y + 6, fz, 14, 9, 40, ACIER, 0, cap); g.boite(fx, y + 15, fz, 10, 5, 30, v("#9AA0AA"), 0, cap);
+          [-1, 1].forEach(sd => g.boite(fx + sd * 10 * c, y + 1, fz - sd * 10 * sn, 3, 7, 6, GRIS, 0, cap)); go.boite(fx - 21 * sn, y + 11, fz - 21 * c, 6, 3, 1, v("#FFE6A0"), .9, cap); });   // les frégates
+        for (let k = 0; k < 4; k++) { const ox = x - 40 + k * 18, oz = z + 44, oy = hS(ox, oz); g.boite(ox, oy + 1.5, oz, 3, 2.4, 9, v("#8C8F98"), 0, 0); g.boite(ox, oy + 3.4, oz, 16, .3, 2.2, v("#6E717A"), 0, 0); }   // les ornithoptères, ailes repliées
+        for (let k = 0; k < 6; k++) banniere(60 + k * 46, -205, 22, VERT, VERT2, 0);
+        for (let k = 0; k < 6; k++) banniere(55 + k * 48, 86, 24, VERT, OR, 0);   // le rempart sud d'Arrakeen, face à la piste : l'aigle vert des Atréides
+        for (let k = 0; k < 4; k++) banniere(24, -170 + k * 66, 24, VERT, OR, Math.PI / 2); }
+      // 3 · LES HARKONNEN : fanions rouges et noirs en couronne autour de la citadelle noire
+      { const [x, z] = CIT; for (let k = 0; k < 10; k++) { const a = k / 10 * TAU, bx = x + Math.cos(a) * 112, bz = z + Math.sin(a) * 112; if (T.dist(bx, bz) < DEMI + 12) continue; banniere(bx, bz, 30, k % 2 ? ROUGE : NOIR, k % 2 ? NOIR : ROUGE, -a); } }
+      // 4 · LE LONG-COURRIER DE LA GUILDE, immobile très haut dans le ciel du nord (une silhouette, rien qui bouge)
+      { const x = 380, y = 520, z = -980, L = 760, c = .25, ux = Math.cos(c), uz = Math.sin(c), wx = -uz, wz = ux, COQ = v("#3B3544");
+        const sec = (t, R) => { const cx = x + t * L * ux, cz = z + t * L * uz; return [[cx - wx * R, y - R * .7, cz - wz * R], [cx + wx * R, y - R * .7, cz + wz * R], [cx + wx * R * .8, y + R * .7, cz + wz * R * .8], [cx - wx * R * .8, y + R * .7, cz - wz * R * .8]]; };
+        const T6 = [[-.5, 8], [-.38, 24], [-.2, 30], [.2, 30], [.38, 24], [.5, 8]]; for (let k = 0; k < T6.length - 1; k++) { const A = sec(T6[k][0], T6[k][1]), B = sec(T6[k + 1][0], T6[k + 1][1]); g.bloc([A[0], B[0], B[1], A[1], A[3], B[3], B[2], A[2]], COQ, 0, { dessous: true }); }   // une seule coque allongée, effilée aux deux bouts
+        for (let k = 0; k < 10; k++) { const t = k / 9 - .5; go.boite(x + t * L * .9 * Math.cos(c), y + 2, z + t * L * .9 * Math.sin(c) - 25, 6, 2, 1, v("#FFDBA0"), .9, -c); } }
+      // 5 · LES BANNIÈRES DES MAISONS LE LONG DE LA PISTE (vert Atréides, rouge Harkonnen, or Impérial), loin des scènes
+      { const pas = Math.max(1, Math.round(110 / T.ds)), C3 = [[VERT, OR], [ROUGE, NOIR], [OR, ROUGE]];
+        for (let i = 0, k = 0; i < T.N; i += pas, k++) { const sd = k % 2 ? 1 : -1, nx = -T.TZ[i], nz = T.TX[i], bx = T.X[i] + nx * sd * (DEMI + 10), bz = T.Z[i] + nz * sd * (DEMI + 10);
+          if (EXCL.some(e => Math.hypot(bx - e[0], bz - e[1]) < e[2] * .8)) continue; const cc = C3[k % 3]; banniere(bx, bz, 14, cc[0], cc[1], Math.atan2(nx, nz) + Math.PI / 2); } }
+      sol.poser(g, 0, 0, 0, 0, 1); }
+
     // ================= 26. RECETTE WAOUH : ombres de contact sous les grandes scènes (elles « pèsent » sur le sable), décalées à l'opposé du soleil couchant =================
     // [x, z, demi-longueur, demi-largeur, cap, force] ; près du trésor du mois, elles s'effacent au rendu (tresorEvite : aucune position écrite ici)
     if (ctx.voile) { const sl = norme(A.soleil || [-.7, .3, .5]);

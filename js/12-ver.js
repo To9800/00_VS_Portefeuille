@@ -83,7 +83,7 @@
     message('Le ver se réveille…<small class="ver-aide">👆 Glisse le doigt pour diriger<br>⤓ Plonger = passer sous un rocher · ✨ Épice = élan</small>', 1.75);
     J.raf = requestAnimationFrame(boucle);
   }
-  function fermerVer() { const J = JEU; if (!J) return; cancelAnimationFrame(J.raf); if (J.api) { try { J.api.detruire(); } catch (e) { } } removeEventListener("resize", J.taille); document.removeEventListener("keydown", J.clavier); document.removeEventListener("visibilitychange", J.visib); if (J.S) J.S.fin(); J.o.remove(); JEU = null; poserEntreeVer(); }
+  function fermerVer() { const J = JEU; if (!J) return; cancelAnimationFrame(J.raf); if (J.api) { try { J.api.detruire(); } catch (e) { } } removeEventListener("resize", J.taille); if (J.orient) removeEventListener("resize", J.orient); if (J.mode3d) { try { if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); } catch (e) { } try { screen.orientation.unlock(); } catch (e) { } } document.removeEventListener("keydown", J.clavier); document.removeEventListener("visibilitychange", J.visib); if (J.S) J.S.fin(); J.o.remove(); JEU = null; poserEntreeVer(); }
   function message(txt, duree, gros) { const J = JEU; if (!J) return; const m = J.o.querySelector(".ver-msg"); m.className = "ver-msg on" + (gros ? " gros" : ""); m.innerHTML = txt; J.msgT = duree || 1.4; }
   /** gerbe de sable autour de la tête du ver (n grains, force) */
   function emettre(n, f) { const J = JEU; if (!J) return; for (let i = 0; i < n && J.part.length < 260; i++) { const cote = Math.random() < .5 ? -1 : 1;
@@ -179,7 +179,7 @@
     const bouffee = (() => { const g = G(); g.boule(0, 0, 0, 1, H("#E8C090"), .2, 1); return g; })();
     const portail = (() => { const g = G(), Pi = H("#6E3A2C"); [-1, 1].forEach(sd => g.boite(0, 0, sd * 28, 6, 30, 6, Pi, 0, 0)); g.boite(0, 30, 0, 7, 6, 62, Pi, 0, 0); g.boite(0, 25, 0, 7.2, 2, 50, H("#FFC86A"), .6, 0); return g; })();
     const fantome = (() => { const g = G(); ovo(g, 1.25, 1, H("#9FD8FF"), .75, 6, 10); return g; })();   // le ver fantôme de ton record : bleu pâle, lumineux
-    return [anneau("#B47A55", "#6E3E2E"), anneau("#9A6A4E", "#5A3226"), tete, cavalier, roc, epice, balise, marteleur, cible, orni, bouclier, bouffee, portail, fantome];
+    return [anneau("#B47A55", "#6E3E2E"), anneau("#9A6A4E", "#5A3226"), tete, geoCavalier(O), roc, epice, balise, marteleur, cible, orni, bouclier, bouffee, portail, fantome];
   }
   const GV = { anneauA: 0, anneauB: 1, tete: 2, cavalier: 3, roc: 4, epice: 5, balise: 6, marteleur: 7, cible: 8, orni: 9, bouclier: 10, bouffee: 11, portail: 12, fantome: 13 };
   const CLE_FANTOME = "versus.verFantome";   // ton meilleur tour, gardé sur l'appareil : [pas, [s, u]…] toutes les 0,2 s, et les temps intermédiaires
@@ -196,16 +196,152 @@
     for (const f of [.2, .55, .68]) O.marteleurs.push({ s: L * f, u: (r() < .5 ? -1 : 1) * (LARG - 6), pris: false });
     return O;
   }
+  /* ---------- v21.32 · le ver en UN corps lisse (plus d'anneaux empilés) : une peau à plaques, une gueule en trois pétales, des rangées de dents, une gorge qui rougeoie ---------- */
+  const R_CORPS = 4.2, LONG_VER = 60, PAS_VER = .75, NRAD = 22, PLAQUE = 1.8;
+  const rgb = h => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
+  const C_VER = { dos: rgb("#5E3A26"), flanc: rgb("#9A6440"), ventre: rgb("#C49A72"), sillon: rgb("#24140D"), arete: rgb("#E0BC92"), sable: rgb("#D6A468"),
+    peau: rgb("#6B4029"), chair: rgb("#A8402E"), chair2: rgb("#F08A52"), gorge: rgb("#3A0E0A"), feu: rgb("#FF9A3C"), dent: rgb("#F2E8D2"), cape: rgb("#B07E4E"), cape2: rgb("#6E4A2E") };
+  const mix3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+  const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+  function rayonVer(d) { const f = d / LONG_VER, base = R_CORPS * (1 - .6 * Math.pow(f, 1.35)) * (d < 3.5 ? .86 + .14 * d / 3.5 : 1);
+    const ph = (d % PLAQUE) / PLAQUE, g = Math.exp(-Math.pow(Math.min(ph, 1 - ph) / .055, 2)); return { r: base * (1 - .085 * g + .03 * Math.sin(ph * Math.PI)), g, ph }; }
+  function Maille(cap) { this.f = new Float32Array(cap); this.n = 0; }
+  Maille.prototype.v = function (p, n, c, e) { const i = this.n * 10; if (i + 10 > this.f.length) return; const f = this.f; f[i] = p[0]; f[i + 1] = p[1]; f[i + 2] = p[2]; f[i + 3] = n[0]; f[i + 4] = n[1]; f[i + 5] = n[2]; f[i + 6] = c[0]; f[i + 7] = c[1]; f[i + 8] = c[2]; f[i + 9] = e || 0; this.n++; };
+  /** triangle avec une normale par sommet (ombrage lisse) */
+  Maille.prototype.t3 = function (A, B, C) { this.v(A.p, A.n, A.c, A.e); this.v(B.p, B.n, B.c, B.e); this.v(C.p, C.n, C.c, C.e); };
+  Maille.prototype.q4 = function (A, B, C, D) { this.t3(A, B, C); this.t3(A, C, D); };
+  const nrm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+  const add = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+  const croix = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  /** l'échine : un point tous les PAS_VER mètres le long du chemin suivi par la tête, avec son repère (avant, côté, haut) */
+  function echine(J) {
+    const h = J.hist, t = J.tete, E = []; if (!t || !h.length) return E; let acc = 0, i = 0; const enf = J._enfonce || 0;
+    for (let d = 0; d <= LONG_VER + 1e-6; d += PAS_VER) {
+      let x, z, sl, dv;
+      if (d === 0) { x = t.x; z = t.z; sl = t.sol; dv = enf; }
+      else { while (i < h.length - 1) { const dd = Math.hypot(h[i + 1].x - h[i].x, h[i + 1].z - h[i].z); if (acc + dd >= d) break; acc += dd; i++; }
+        if (i < h.length - 1) { const a = h[i], b = h[i + 1], dd = Math.hypot(b.x - a.x, b.z - a.z) || 1, w = clamp((d - acc) / dd, 0, 1); x = lerp(a.x, b.x, w); z = lerp(a.z, b.z, w); sl = lerp(a.sol, b.sol, w); dv = lerp(a.dive, b.dive, w); }
+        else { const a = h[h.length - 1], rest = d - acc; x = a.x - t.tx * rest; z = a.z - t.tz * rest; sl = a.sol; dv = a.dive; } }
+      const R = rayonVer(d), ond = Math.sin(J.t * 3.2 - d * .2) * .4 * Math.min(1, d / 8), dresse = 1.6 * Math.exp(-d / 6) * (1 - J.plg);
+      E.push({ c: [x, sl + R.r * .28 + ond + dresse - dv, z], sl, d, R });
+    }
+    for (let k = 0; k < E.length; k++) { const a = E[Math.max(0, k - 1)].c, b = E[Math.min(E.length - 1, k + 1)].c, T = nrm([a[0] - b[0], a[1] - b[1], a[2] - b[2]]);
+      const S = nrm([-T[2], 0, T[0]]), N = croix(S, T); E[k].T = T; E[k].S = S; E[k].N = N; }
+    return E;
+  }
+  function maillageVer(J) {
+    const E = J._E = echine(J); if (E.length < 3) return null;
+    const M = J._maille || (J._maille = new Maille(260000)); M.n = 0;
+    const anneaux = E.map((e, k) => { const out = [], rp = rayonVer(e.d + .06).r, rm = rayonVer(Math.max(0, e.d - .06)).r, pente = (rp - rm) / .12;
+      for (let j = 0; j <= NRAD; j++) { const a = j / NRAD * Math.PI * 2 - Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a), sy = sa < 0 ? sa * .8 : sa;
+        const dir = [e.S[0] * ca + e.N[0] * sy, e.S[1] * ca + e.N[1] * sy, e.S[2] * ca + e.N[2] * sy], p = add(e.c, dir, e.R.r);
+        const n = nrm(add([e.S[0] * ca + e.N[0] * sa * (sa < 0 ? 1.2 : 1), e.S[1] * ca + e.N[1] * sa * (sa < 0 ? 1.2 : 1), e.S[2] * ca + e.N[2] * sa * (sa < 0 ? 1.2 : 1)], e.T, pente));
+        let c = mix3(C_VER.ventre, C_VER.flanc, clamp(sa + .45, 0, 1)); c = mix3(c, C_VER.dos, Math.pow(Math.max(0, sa), 1.6) * .75);
+        const arete = Math.exp(-Math.pow((e.R.ph - .13) / .05, 2)) * Math.max(0, sa + .2); c = mix3(c, C_VER.arete, arete * .45);
+        const strie = (j % 3 === 0 ? .06 : 0) + (hash(k * 13.1 + j * 7.7) - .5) * .16 + (hash(Math.floor(k / 3) * 3.3 + Math.floor(j / 2)) - .5) * .1; c = c.map(x => clamp(x * (1 + strie), 0, 1));
+        c = mix3(c, C_VER.sillon, e.R.g * .88);
+        const hs = p[1] - e.sl; if (hs < 1.1) c = mix3(c, C_VER.sable, clamp(1 - hs / 1.1, 0, 1) * .85);
+        if (e.d < 2.5) c = mix3(c, C_VER.peau, (1 - e.d / 2.5) * .5);
+        out.push({ p, n, c, e: 0, sous: hs < -.25 }); }
+      return out; });
+    for (let k = 0; k < anneaux.length - 1; k++) { const A = anneaux[k], B = anneaux[k + 1];
+      for (let j = 0; j < NRAD; j++) { if (A[j].sous && A[j + 1].sous && B[j].sous && B[j + 1].sous) continue; M.q4(A[j], B[j], B[j + 1], A[j + 1]); } }
+    // la queue se referme
+    const der = E[E.length - 1], Q = anneaux[anneaux.length - 1], bout = { p: add(der.c, der.T, -1.2), n: [-der.T[0], -der.T[1], -der.T[2]], c: C_VER.flanc, e: 0 };
+    for (let j = 0; j < NRAD; j++) M.t3(Q[j + 1], Q[j], bout);
+    gueule(M, J, E[0], anneaux[0]);
+    return M;
+  }
+  /** la gueule : la lèvre, trois pétales qui s'ouvrent (peau dehors, chair dedans, dents), la gorge qui rougeoie et ses couronnes d'aiguilles */
+  function gueule(M, J, e, A) {
+    const T = e.T, S = e.S, N = e.N, r0 = e.R.r, C0 = e.c, ouv = J.etat === "depart" ? .25 + .75 * J.emerge : clamp(.72 + (J.boost > 0 ? .3 : 0) + .1 * Math.sin(J.t * 1.7) - J.plg * .6, .1, 1.05);
+    const radial = a => [S[0] * Math.cos(a) + N[0] * Math.sin(a), S[1] * Math.cos(a) + N[1] * Math.sin(a), S[2] * Math.cos(a) + N[2] * Math.sin(a)];
+    const V = (p, n, c, em) => ({ p, n, c, e: em || 0 }), inv = n => [-n[0], -n[1], -n[2]];
+    // la gorge : des anneaux qui s'enfoncent et rétrécissent, de plus en plus rouges
+    const G = []; for (let q = 0; q <= 6; q++) { const pr = q * .75, rr = r0 * (.9 - q * .1), row = [], k = q / 6;
+      for (let j = 0; j <= NRAD; j++) { const a = j / NRAD * Math.PI * 2 - Math.PI / 2, d = radial(a); row.push(V(add(add(C0, T, -pr), d, rr), inv(d), mix3(C_VER.chair, k > .6 ? C_VER.feu : C_VER.gorge, k), k > .6 ? (k - .6) * 2 : 0)); } G.push(row); }
+    for (let q = 0; q < 6; q++) for (let j = 0; j < NRAD; j++) M.q4(G[q][j], G[q][j + 1], G[q + 1][j + 1], G[q + 1][j]);
+    const fond = V(add(C0, T, -5), T, C_VER.feu, 1); for (let j = 0; j < NRAD; j++) M.t3(G[6][j], G[6][j + 1], fond);
+    // la lèvre entre la peau et la gorge
+    for (let j = 0; j < NRAD; j++) { const a = A[j], b = A[j + 1], c = G[0][j + 1], d = G[0][j]; M.q4(V(a.p, T, C_VER.peau), V(b.p, T, C_VER.peau), V(c.p, T, C_VER.chair), V(d.p, T, C_VER.chair)); }
+    // les couronnes d'aiguilles dans la gorge
+    for (let q = 1; q <= 4; q++) { const pr = q * .8, rr = r0 * (.9 - q * .11), nb = 18 - q;
+      for (let k = 0; k < nb; k++) { const a = (k + q * .5) / nb * Math.PI * 2, d = radial(a), d2 = radial(a + .09), base = add(add(C0, T, -pr), d, rr), base2 = add(add(C0, T, -pr), d2, rr), pointe = add(add(C0, T, -pr - .35), d, rr * .42);
+        const n = nrm(croix([base2[0] - base[0], base2[1] - base[1], base2[2] - base[2]], [pointe[0] - base[0], pointe[1] - base[1], pointe[2] - base[2]]));
+        M.t3(V(base, n, C_VER.dent, .12), V(base2, n, C_VER.dent, .12), V(pointe, n, C_VER.dent, .3)); M.t3(V(base2, inv(n), C_VER.dent, .12), V(base, inv(n), C_VER.dent, .12), V(pointe, inv(n), C_VER.dent, .3)); } }
+    // les trois pétales
+    const NU = 6, NV = 8, LP = r0 * 1.15;
+    for (let k = 0; k < 3; k++) { const ac = k / 3 * Math.PI * 2 + Math.PI / 2, P = [];
+      for (let iv = 0; iv <= NV; iv++) { const v = iv / NV, row = [];
+        for (let iu = 0; iu <= NU; iu++) { const u = iu / NU * 2 - 1, a = ac + u * (Math.PI / 3) * (1 - .6 * v), d = radial(a);
+          let p = add(C0, d, r0 * (1 - .04 * Math.abs(u))), th = 0; for (let s = 0; s < iv; s++) { th = ouv * (.25 + 1.5 * (s + .5) / NV); p = add(add(p, T, LP / NV * Math.cos(th)), d, LP / NV * Math.sin(th)); }
+          th = ouv * (.25 + 1.5 * v); const no = nrm([d[0] * Math.cos(th) - T[0] * Math.sin(th), d[1] * Math.cos(th) - T[1] * Math.sin(th), d[2] * Math.cos(th) - T[2] * Math.sin(th)]);
+          row.push({ p, no, v, u, d, th }); }
+        P.push(row); }
+      for (let iv = 0; iv < NV; iv++) for (let iu = 0; iu < NU; iu++) { const a = P[iv][iu], b = P[iv][iu + 1], c = P[iv + 1][iu + 1], d = P[iv + 1][iu];
+        const pe = x => mix3(C_VER.peau, C_VER.dos, x.v * .5), ch = x => mix3(C_VER.chair, C_VER.chair2, x.v), ec = x => .08 + x.v * .25;
+        M.q4(V(a.p, a.no, pe(a)), V(d.p, d.no, pe(d)), V(c.p, c.no, pe(c)), V(b.p, b.no, pe(b)));
+        M.q4(V(a.p, inv(a.no), ch(a), ec(a)), V(b.p, inv(b.no), ch(b), ec(b)), V(c.p, inv(c.no), ch(c), ec(c)), V(d.p, inv(d.no), ch(d), ec(d))); }
+      // les dents, en rangées sur la face intérieure de chaque pétale
+      for (const iv of [2, 4, 6]) for (let iu = 1; iu < NU; iu++) { const b0 = P[iv][iu], b1 = P[iv][iu + 1 > NU ? NU : iu + 1], L = (.75 - iv * .05) * (r0 / 4), pointe = add(add(b0.p, inv(b0.no), L), T, .12);
+        const mid = [(b0.p[0] + b1.p[0]) / 2, (b0.p[1] + b1.p[1]) / 2, (b0.p[2] + b1.p[2]) / 2], n = nrm(croix([mid[0] - b0.p[0], mid[1] - b0.p[1], mid[2] - b0.p[2]], [pointe[0] - b0.p[0], pointe[1] - b0.p[1], pointe[2] - b0.p[2]]));
+        M.t3(V(b0.p, n, C_VER.dent, .15), V(mid, n, C_VER.dent, .15), V(pointe, n, C_VER.dent, .35)); M.t3(V(mid, inv(n), C_VER.dent, .15), V(b0.p, inv(n), C_VER.dent, .15), V(pointe, inv(n), C_VER.dent, .35)); } }
+  }
+  /** la cape du cavalier : elle claque au vent derrière lui (accrochée aux épaules) */
+  function cape(J, Mx) {
+    const C = J._cape || (J._cape = new Maille(12000)); C.n = 0; if (!Mx) return C;
+    const { o, F, S, U } = Mx, vent = clamp(J.v / 40, .35, 1.1), NUc = 5, NVc = 7, P = [];
+    for (let iv = 0; iv <= NVc; iv++) { const v = iv / NVc, row = [];
+      for (let iu = 0; iu <= NUc; iu++) { const u = iu / NUc * 2 - 1, fl = Math.sin(J.t * 11 - v * 4 + u * 1.3) * .22 * v, fl2 = Math.sin(J.t * 7.3 + v * 3 + u * 2) * .14 * v;
+        let p = add(add(o, S, u * (.42 + v * .35)), U, 1.55 * 1.6); p = add(p, F, -(v * 2.5 * vent) * 1.6); p = add(p, U, -(v * 1.5 * (1.15 - vent * .7)) * 1.6 + fl2 * 1.6); p = add(p, S, fl * 1.6); row.push(p); }
+      P.push(row); }
+    for (let iv = 0; iv < NVc; iv++) for (let iu = 0; iu < NUc; iu++) { const a = P[iv][iu], b = P[iv][iu + 1], c = P[iv + 1][iu + 1], d = P[iv + 1][iu];
+      const n = nrm(croix([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [d[0] - a[0], d[1] - a[1], d[2] - a[2]])), k = iv / NVc;
+      const cA = mix3(C_VER.cape, C_VER.cape2, k * .4), cB = C_VER.cape2;
+      C.q4({ p: a, n, c: cA }, { p: b, n, c: cA }, { p: c, n, c: cA }, { p: d, n, c: cA }); const m = [-n[0], -n[1], -n[2]]; C.q4({ p: a, n: m, c: cB }, { p: d, n: m, c: cB }, { p: c, n: m, c: cB }, { p: b, n: m, c: cB }); }
+    return C;
+  }
+  /** le cavalier, en combinaison du désert : bottes, distille, ceinture, capuche, foulard, les deux crochets plantés dans le ver (géométrie fixe ; la cape est à part) */
+  function geoCavalier(O) {
+    const H = O.hex, g = new O.Geo(), Su = H("#4E4034"), Su2 = H("#3A2E25"), Cu = H("#2A1F18"), Ca = H("#A9784A"), Fo = H("#C9A06A"), Bo = H("#1E1612");
+    [-1, 1].forEach(sd => { g.boite(.05, .12, sd * .34, .42, .24, .2, Bo, 0, 0); g.cylindre(0, .2, sd * .3, .13, .75, 7, Su, 0, .11); g.cylindre(0, .9, sd * .22, .15, .2, 7, Su2, 0, .13); });   // bottes, jambes écartées
+    g.cylindre(0, .98, 0, .3, .62, 9, Su, 0, .34); g.cylindre(0, 1.08, 0, .32, .1, 9, Cu, 0, .32); g.cylindre(0, 1.6, 0, .34, .14, 9, Su2, 0, .2);   // la distille, la ceinture, les épaules
+    [[.12, 1.3, .18], [.12, 1.42, -.16]].forEach(([x, y, z]) => g.boite(x + .2, y, z, .08, .06, .3, Cu, 0, 0));   // les sangles et tubes de la distille
+    g.cylindre(0, 1.72, 0, .11, .12, 7, Fo, 0, .11); g.boule(.02, 1.98, 0, .22, Ca, 0, 1.05); g.boule(.12, 1.93, 0, .15, H("#2E241D"), 0, .9);   // le cou, la capuche, le masque et ses lunettes
+    g.boite(.22, 1.86, 0, .06, .1, .26, H("#1A1410"), .05, 0);
+    [-1, 1].forEach(sd => { g.boite(.32, 1.45, sd * .36, .55, .12, .12, Su, 0, sd * .2); g.boule(.6, 1.32, sd * .42, .08, Cu, 0, 1);   // les bras tendus vers les crochets
+      g.boite(.9, .55, sd * .5, .07, 2.4, .07, H("#2B1E15"), 0, 0); g.boite(.9, 1.72, sd * .5, .16, .08, .08, H("#8A6A40"), 0, 0); });   // les crochets du faiseur, plantés dans les plaques
+    return g;
+  }
+  /** les nuages de sable : de vrais points flous (et non plus des boules), sur les flancs de la tête et dans le sillage */
+  function poussiereVer(J, dt) {
+    const P = J.dust || (J.dust = []), e = J._E && J._E[0]; if (!e) return null;
+    const vite = J.etat === "course" ? J.v / 40 : J.etat === "depart" ? J.emerge * .8 : .2, n = Math.min(14, Math.random() < (vite * 22 + J.plg * 30) * dt % 1 ? Math.ceil((vite * 22 + J.plg * 30) * dt) : Math.floor((vite * 22 + J.plg * 30) * dt));
+    for (let i = 0; i < n && P.length < 240; i++) { const sd = Math.random() < .5 ? -1 : 1, r = e.R.r * (1 + Math.random() * .4), d = Math.random() * 6;
+      const p = add(add([e.c[0], e.sl + .3, e.c[2]], e.S, sd * r), e.T, -d), v = add(add([0, 3 + Math.random() * 6, 0], e.S, sd * (3 + Math.random() * 6)), e.T, -Math.random() * 4);
+      P.push({ p, v, t: 0, d: 1.2 + Math.random() * 1.6, s: 3 + Math.random() * 4 }); }
+    for (const q of J.part) { if (q._d) continue; q._d = 1; for (let k = 0; k < 3 && P.length < 260; k++) P.push({ p: [q.x, q.y, q.z], v: [q.vx * .6, q.vy * .7, q.vz * .6], t: 0, d: 1 + Math.random(), s: 4 + Math.random() * 4 }); }
+    const out = new Float32Array(P.length * 8); let w = 0;
+    for (let i = P.length - 1; i >= 0; i--) { const q = P[i]; q.t += dt; if (q.t > q.d) { P.splice(i, 1); continue; } q.v[1] -= 4.5 * dt; q.v[0] *= 1 - dt * .9; q.v[2] *= 1 - dt * .9; q.p = add(q.p, q.v, dt);
+      const k = q.t / q.d, al = Math.sin(Math.PI * Math.min(1, k * 1.4)) * .5 * (1 - k); out.set([q.p[0], q.p[1], q.p[2], .86, .68, .46, al, q.s * (1 + k * 1.8)], w); w += 8; }
+    return out.subarray(0, w);
+  }
   function ouvrirVer3D() {
     styleVer(); window.__BARON_AVANT = degats(+lire(CLE_RECORD) || 0);
     const O = Piste.outils, TR = O.trace("silverstone"), L = TR.L, V3 = clamp(L / 62, 34, 60);
+    const nomJ = (typeof ETAT !== "undefined" && ETAT && ETAT.moi) || "Théo";   // ton vrai personnage, en tenue du désert (accessoire « dunes »)
+    const avDune = (() => { try { return typeof avatarCourse === "function" ? avatarCourse(nomJ, { skin: "dunes" }) : ""; } catch (e) { return ""; } })();
     const o = document.createElement("div"); o.className = "ver-ov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Chevaucher le ver");
     o.innerHTML = '<div class="ver-3d"></div><div class="ver-tempete" aria-hidden="true"></div><div class="ver-vit" aria-hidden="true"></div>' +
-      '<div class="ver-hud"><b class="ver-chr">0,0 s</b><span class="ver-rec"></span><button type="button" class="ver-x" aria-label="Fermer">✕</button></div>' +
+      '<div class="ver-visage" aria-hidden="true">' + avDune + '</div>' +
+      '<div class="ver-hud"><span class="ver-pil" aria-hidden="true">' + avDune + '</span><b class="ver-chr">0,0 s</b><span class="ver-rec"></span><button type="button" class="ver-x" aria-label="Fermer">✕</button></div>' +
       '<div class="ver-prog" aria-hidden="true"><i></i></div>' +
       '<div class="ver-bas"><span class="ver-ep" aria-label="Épice ramassée">✨ 0</span><button type="button" class="ver-plonge" aria-label="Plonger sous le sable">⤓<small>Plonger</small></button></div>' +
-      '<div class="ver-msg" aria-live="polite"></div>';
+      '<div class="ver-msg" aria-live="polite"></div>' +
+      '<div class="ver-tourne" role="dialog" aria-label="Tourne ton téléphone"><span class="ver-tel" aria-hidden="true">📱</span><b>Tourne ton téléphone</b><small>L’épreuve se joue en grand, à l’horizontale.</small><button type="button">Jouer en vertical</button></div>';
     document.body.appendChild(o);
+    // plein écran, téléphone à l'horizontale (Android) ; ailleurs (iPhone…), on propose de tourner le téléphone
+    (async () => { try { if (!document.fullscreenElement && o.requestFullscreen) await o.requestFullscreen({ navigationUI: "hide" }); } catch (e) { } try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape"); } catch (e) { } })();
     const S = window.VER_SON_OFF || lire("versus.son") === "0" ? null : sonVer(), P = parcours3D(L);
     const J = JEU = { o, S, P, L, s: S0, u: 0, vu: 0, v: 0, t: 0, chrono: 0, penal: 0, etat: "depart", plonge: 0, plg: 0, recharge: 0, boost: 0, ep: 0, secousse: 0, emerge: 0, part: [], hist: [], cible: 0, raf: 0, fini: false,
       msgT: 0, ips: [], tempete: 0, taille: () => { }, chocs: 0, mode3d: true, trace: [], interm: [], fant: lireFantome(), _tTrace: 0 };
@@ -231,6 +367,7 @@
     function penalite(txt, cut) { J.v = V3 * (cut || .45); J.penal += PENALITE; J.chrono += PENALITE; J.secousse = 1; bouffees(16, 1.6); J.chocs++;
       message(txt + " +" + String(PENALITE).replace(".", ",") + " s" + (J.chocs === 1 ? '<small class="ver-aide">⤓ Plonge pour passer dessous</small>' : ""), 1.2); if (J.S) J.S.choc(); try { if (window.SONS && SONS.vibrer) SONS.vibrer([60, 40, 60]); } catch (e) { } }
     function majJeu(dt) {
+      if (J.attente) return;   // « tourne ton téléphone » affiché : rien ne part
       J.t += dt; J.ips.push(dt); if (J.ips.length > 90) J.ips.shift();
       if (J.msgT > 0 && (J.msgT -= dt) <= 0) o.querySelector(".ver-msg").classList.remove("on");
       if (J.etat === "depart") {
@@ -272,7 +409,7 @@
     // la tête du ver et son chemin : on garde les positions passées, le corps les suit (il ondule, il ne se téléporte pas)
     function majVer() {
       const q = pt(J.s, J.u), em = J.etat === "depart" ? J.emerge : 1, enfonce = (1 - em) * (R_VER + 5) + J.plg * (R_VER + 3.5);
-      const tete = { x: q.x, y: q.y + 1.9 - enfonce, z: q.z, tx: q.tx, tz: q.tz, sol: q.y };
+      J._enfonce = enfonce; const tete = { x: q.x, y: q.y + 1.9 - enfonce, z: q.z, tx: q.tx, tz: q.tz, sol: q.y };
       // le cap tient compte du glissement latéral
       const vlat = J.v > 1 ? J.vu / J.v : 0, a = Math.atan2(-q.tz, q.tx) - Math.atan(vlat); tete.cap = a; J.tete = tete;
       const h = J.hist, d0 = h.length ? Math.hypot(h[0].x - tete.x, h[0].z - tete.z) : 99; if (d0 > .6) h.unshift({ x: tete.x, z: tete.z, sol: q.y, dive: enfonce }); else if (h.length) { h[0].dive = enfonce; }
@@ -287,16 +424,31 @@
         const R = R_VER * (1 - k / N_SEG * .45), ond = Math.sin(J.t * 4 - k * .55) * .25; out.push({ x, y: sl + R * .35 + ond - dv, z, cap, R, k, sol: sl }); k++; }
       return out;
     }
+    const sousV = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], pscal = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    /** ton visage (portrait du jeu, en tenue du désert) posé sur la tête du cavalier quand la caméra le voit de face (ouverture, fin) */
+    function visage(cam) { const el = o.querySelector(".ver-visage"), R = J._rider; if (!el) return; if (!R || !cam || !cam.e) { el.style.opacity = "0"; return; }
+      const tp = add(R.o, R.U, 1.95 * 1.6), e = cam.e, f = nrm(sousV(cam.c, e)), r = nrm(croix(f, [0, 1, 0])), u = croix(r, f), v = sousV(tp, e), z = pscal(v, f), face = pscal(nrm(sousV(e, R.o)), R.F);
+      if (z < 2 || face < .2) { el.style.opacity = "0"; return; }
+      const W = o.clientWidth, Hh = o.clientHeight, th = Math.tan((cam.fov || 1) / 2), sx = W / 2 * (1 + pscal(v, r) / (z * th * W / Hh)), sy = Hh / 2 * (1 - pscal(v, u) / (z * th)), px = clamp(Hh / 2 / th * 1.5 / z, 22, 150);
+      el.style.width = el.style.height = px.toFixed(0) + "px"; el.style.transform = "translate(" + (sx - px / 2).toFixed(1) + "px," + (sy - px * .62).toFixed(1) + "px)"; el.style.opacity = clamp((face - .2) * 3, 0, 1).toFixed(2); }
     let ap = null;
     const jeu = {
       geos: geosVer(O),
-      camera(dt) { majJeu(dt); majVer(); const t = J.tete, sec = J.reduit ? 0 : J.secousse, rnd = () => (Math.random() - .5) * sec;
-        const fx = Math.cos(t.cap), fz = -Math.sin(t.cap), haut = 11 - J.plg * 2.5 + (J.etat === "depart" ? (1 - J.emerge) * 5 : 0), rec = 27 + (J.boost > 0 ? 3 : 0);
-        const e = [t.x - fx * rec + rnd() * 1.2, Math.max(t.sol, t.y) + haut + rnd(), t.z - fz * rec + rnd() * 1.2], c = [t.x + fx * 34, t.sol + 1.5, t.z + fz * 34];
-        return { e, c, fov: J.boost > 0 ? 1.2 : 1.08 }; },
-      poses(tt) { const M = O.modele, out = [], t = J.tete; if (!t) return out;
-        (J._corps = corps()).forEach(sg => { if (!sg.tete && sg.y + sg.R < sg.sol - .2) return; /* anneau entièrement sous le sable */ out.push([sg.tete ? GV.tete : sg.k % 3 === 0 ? GV.anneauB : GV.anneauA, M(sg.x, sg.y, sg.z, sg.cap, sg.tete ? .12 : 0, sg.R)]); });
-        if (J.plg < .4 && (J.etat !== "depart" || J.emerge > .7)) { const sg = J._corps && J._corps[4]; if (sg) out.push([GV.cavalier, M(sg.x, sg.y + sg.R * .95, sg.z, sg.cap, 0, 1.5)]); }   // le cavalier, debout sur le dos du ver, derrière la tête
+      camera(dt, asp) { J._dt = dt; majJeu(dt); majVer(); J._E = echine(J); J._asp = asp || 1; const t = J.tete, sec = J.reduit ? 0 : J.secousse, rnd = () => (Math.random() - .5) * sec;
+        const fx = Math.cos(t.cap), fz = -Math.sin(t.cap), pay = J._asp > 1.15, rec = (pay ? 22 : 27) + (J.boost > 0 ? 3.5 : 0), haut = (pay ? 7.5 : 10) - J.plg * 2.5, base = Math.max(t.sol, t.y);
+        let e = [t.x - fx * rec, base + haut, t.z - fz * rec], c = [t.x + fx * 32, t.sol + 2.6, t.z + fz * 32];
+        if (J.etat === "depart" && !J.reduit) {   // ouverture de cinéma : la caméra commence DEVANT le ver qui jaillit (on voit la gueule et le cavalier), puis tourne pour se placer derrière
+          const k0 = clamp((J.t - 1.3) / 2.9, 0, 1), k = k0 * k0 * (3 - 2 * k0), a = Math.PI * .82 * (1 - k), ca = Math.cos(a), sa = Math.sin(a), bx = -fx * ca + fz * sa, bz = -fz * ca - fx * sa, dist = lerp(19, rec, k);
+          e = [t.x + bx * dist, base + lerp(3.5, haut, k), t.z + bz * dist]; c = [lerp(t.x, c[0], k), lerp(base + 2.5, c[1], k), lerp(t.z, c[2], k)]; }
+        e = [e[0] + rnd() * 1.2, e[1] + rnd(), e[2] + rnd() * 1.2];
+        return { e, c, fov: (pay ? .8 : 1.04) + (J.boost > 0 ? .1 : 0) }; },
+      dynamique() { const m = maillageVer(J); if (m) m.spec = .42; const c = cape(J, J._rider); c.spec = .05; return [m, c]; },
+      poussiere() { return poussiereVer(J, J._dt || .016); },
+      poses(tt, cam) { const M = O.modele, out = [], t = J.tete; if (!t) return out;
+        J._rider = null; const E = J._E, er = E && E[Math.round(8 / PAS_VER)];
+        if (er && J.plg < .5 && (J.etat !== "depart" || J.emerge > .55)) { const o2 = add(er.c, er.N, er.R.r * .93), cap = Math.atan2(-er.T[2], er.T[0]), F = nrm([er.T[0], 0, er.T[2]]);
+          J._rider = { o: o2, F, S: [-F[2], 0, F[0]], U: [0, 1, 0] }; out.push([GV.cavalier, M(o2[0], o2[1], o2[2], cap, 0, 1.6)]); }   // le cavalier, debout sur le dos du ver, derrière la tête
+        visage(cam);
         const vis = (s2) => s2 > J.s - 25 && s2 < J.s + 420;
         for (const r of J.P.rocs) if (vis(r.s)) { const q = pt(r.s, r.u); out.push([GV.roc, M(q.x, q.y - .3, q.z, r.cap, 0, r.e)]); }
         for (const q of J.P.epice) if (!q.pris && vis(q.s)) { const p = pt(q.s, q.u), b = 1 + .15 * Math.sin(tt * 6 + q.s); out.push([GV.epice, M(p.x, p.y + 1 + .3 * Math.sin(tt * 3 + q.s), p.z, tt, 0, b)]); }
@@ -306,7 +458,6 @@
           const av = clamp((J.s - (b.s - 260)) / 300, 0, 1), q = pt(b.s - 40 + av * 120, Math.sin(av * 3) * 10); out.push([GV.orni, M(q.x, q.y + 26 - av * 6, q.z, Math.atan2(-q.tz, q.tx), 0, 1.3)]); }
         for (const b of J.P.boucliers) if (vis(b.s)) for (let u = -LARG - 2; u <= LARG + 2; u += 4.4) { const q = pt(b.s, u); out.push([GV.bouclier, M(q.x, q.y, q.z, Math.atan2(-q.tz, q.tx), 0, 1)]); }
         if (J.s > L + S0 - 420) { const q = pt(L + S0 - 6, 0); out.push([GV.portail, M(q.x, q.y, q.z, Math.atan2(-q.tz, q.tx), 0, 1)]); }
-        for (const p of J.part) { const k = 1 - p.t / p.d; out.push([GV.bouffee, M(p.x, p.y, p.z, 0, 0, p.r * (.5 + k))]); }
         if (J.fant && J.etat === "course") { const F = J.fant.p, q = J.chrono / .2, i = Math.min(F.length - 2, Math.floor(q)); if (i >= 0 && q < F.length) { const w = q - i, fs = lerp(F[i][0], F[i + 1][0], w), fu = lerp(F[i][1], F[i + 1][1], w);
           for (let k = 0; k < 7; k++) { const p2 = pt(fs - k * 2.6, fu), R = R_VER * (1 - k * .06); out.push([GV.fantome, M(p2.x, p2.y + R * .4 + Math.sin(tt * 4 - k * .6) * .25, p2.z, Math.atan2(-p2.tz, p2.tx), 0, R * .9)]); } } }   // le ver fantôme de ton record
         return out; }
@@ -314,6 +465,11 @@
     ap = Piste.monter(o.querySelector(".ver-3d"), { circuit: "silverstone", mode: "3d", camera: "helico", voitures: [], sansVoitures: true, ambiance: "aube", jeu });
     if (!ap || ap.type !== "3d") throw new Error("pas de 3D");
     J.api = ap;
+    const tourne = o.querySelector(".ver-tourne"), debout = () => innerHeight > innerWidth * 1.05;
+    J.orient = () => { if (!debout() && J.attente) { J.attente = false; tourne.classList.remove("on"); } };
+    addEventListener("resize", J.orient);
+    setTimeout(() => { if (JEU !== J || !debout() || J.etat !== "depart" || J.t > 1.5) return; J.attente = true; tourne.classList.add("on"); }, 350);
+    tourne.querySelector("button").addEventListener("click", () => { J.attente = false; tourne.classList.remove("on"); });
     message('Le ver se réveille…<small class="ver-aide">👆 Glisse le doigt pour diriger<br>⤓ Plonger = passer sous un rocher ou un bouclier · ✨ Épice = élan</small>', 2);
   }
 
@@ -417,6 +573,12 @@
     const s = document.createElement("style"); s.id = "ver-style";
     s.textContent = ".ver-ov{position:fixed;inset:0;z-index:9000;background:#1A1224;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}" +
       ".ver-cv{position:absolute;inset:0;width:100%;height:100%;display:block}" +
+      ".ver-visage{position:absolute;left:0;top:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .25s;filter:drop-shadow(0 3px 6px rgba(0,0,0,.55))}.ver-visage .av{width:100%;height:100%;display:block}.ver-visage svg{width:100%;height:100%}" +
+      ".ver-pil{width:40px;height:40px;flex:none;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px #E8B04A,0 2px 8px rgba(0,0,0,.5)}.ver-pil .av{width:100%;height:100%;display:block}.ver-pil svg{width:100%;height:100%}" +
+      ".ver-tourne{position:absolute;inset:0;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:rgba(10,7,5,.82);color:#FFF3E0;backdrop-filter:blur(3px)}.ver-tourne.on{display:flex}" +
+      ".ver-tourne b{font:800 22px/1.2 system-ui,sans-serif}.ver-tourne small{font-size:14px;opacity:.85}.ver-tel{font-size:54px;display:inline-block;animation:verTel 1.8s ease-in-out infinite}" +
+      ".ver-tourne button{margin-top:14px;padding:10px 18px;border-radius:999px;border:1px solid rgba(255,224,138,.5);background:transparent;color:#FFE08A;font:600 14px/1 system-ui,sans-serif;pointer-events:auto}" +
+      "@keyframes verTel{0%,20%{transform:rotate(0)}50%,70%{transform:rotate(-90deg)}100%{transform:rotate(0)}}@media (prefers-reduced-motion:reduce){.ver-tel{animation:none}}" +
       ".ver-hud{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);left:12px;right:12px;display:flex;align-items:center;gap:10px;color:#FFF3E0;text-shadow:0 1px 3px rgba(0,0,0,.6);pointer-events:none}" +
       ".ver-chr{font:800 26px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums}.ver-rec{font:600 13px system-ui,sans-serif;opacity:.85;flex:1}" +
       ".ver-x{pointer-events:auto;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(20,12,20,.45);color:#fff;font-size:16px}" +

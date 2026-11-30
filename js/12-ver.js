@@ -437,6 +437,10 @@
       camera(dt, asp) { J._dt = dt; majJeu(dt); majVer(); J._E = echine(J); J._asp = asp || 1; const t = J.tete, sec = J.reduit ? 0 : J.secousse, rnd = () => (Math.random() - .5) * sec;
         const fx = Math.cos(t.cap), fz = -Math.sin(t.cap), pay = J._asp > 1.15, rec = (pay ? 25 : 29) + (J.boost > 0 ? 3.5 : 0), haut = (pay ? 9.5 : 11.5) - J.plg * 2.5, base = Math.max(t.sol, t.y);
         let e = [t.x - fx * rec, base + haut, t.z - fz * rec], c = [t.x + fx * 32, t.sol + 2.6, t.z + fz * 32];
+        if (J.etat === "fin" && !J.reduit) {   // l'arrivée : la caméra repasse devant, on te voit triompher
+          if (J.tFin === undefined) J.tFin = J.t; const k0 = clamp((J.t - J.tFin) / 2.6, 0, 1), k = k0 * k0 * (3 - 2 * k0), a = Math.PI * .78 * k, ca = Math.cos(a), sa = Math.sin(a), bx = -fx * ca + fz * sa, bz = -fz * ca - fx * sa, dist = lerp(rec, 30, k);
+          e = [t.x + bx * dist, t.sol + lerp(haut, 7, k) + Math.sin(Math.PI * k) * 8, t.z + bz * dist]; c = [lerp(c[0], t.x, k), lerp(c[1], t.sol + 6, k), lerp(c[2], t.z, k)];
+          if (pay) { const f0 = [c[0] - e[0], c[2] - e[2]], l0 = Math.hypot(f0[0], f0[1]) || 1, dec = dist * .38 * k; c = [c[0] - f0[1] / l0 * dec, c[1], c[2] + f0[0] / l0 * dec]; } }   // en paysage : le ver à gauche, le panneau à droite
         if (J.etat === "depart" && !J.reduit) {   // ouverture de cinéma : la caméra commence DEVANT le ver qui jaillit (on voit la gueule et le cavalier), puis tourne pour se placer derrière
           const k0 = clamp((J.t - 1.6) / 2.6, 0, 1), k = k0 * k0 * (3 - 2 * k0), a = Math.PI * .8 * (1 - k), ca = Math.cos(a), sa = Math.sin(a), bx = -fx * ca + fz * sa, bz = -fz * ca - fx * sa, dist = lerp(38, rec, k), kc = k * k;
           e = [t.x + bx * dist, t.sol + lerp(4.5, haut + 2, k) + Math.sin(Math.PI * k) * 14, t.z + bz * dist]; c = [lerp(t.x, c[0], kc), lerp(t.sol + 5.5, c[1], kc), lerp(t.z, c[2], kc)]; }
@@ -574,6 +578,8 @@
       ".ver-cv{position:absolute;inset:0;width:100%;height:100%;display:block}" +
       ".ver-visage{position:absolute;left:0;top:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .25s;filter:drop-shadow(0 3px 6px rgba(0,0,0,.55))}.ver-visage .av{width:100%;height:100%;display:block;background:none;box-shadow:none}.ver-visage .av::before{display:none}.ver-visage svg{width:100%;height:100%}" +
       ".ver-pil{width:40px;height:40px;flex:none;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px #E8B04A,0 2px 8px rgba(0,0,0,.5)}.ver-pil .av{width:100%;height:100%;display:block}.ver-pil svg{width:100%;height:100%}" +
+      ".ver-msg{z-index:4}.ver-msg.fin{max-height:calc(100% - 24px);overflow-y:auto;overscroll-behavior:contain}" +
+      "@media (orientation:landscape) and (max-height:560px){.ver-msg.fin{left:auto;right:calc(env(safe-area-inset-right,0px) + 14px);top:calc(50% + 24px);max-height:calc(100% - 66px);transform:translateY(-50%);width:min(46vw,400px);gap:5px;padding:12px 14px;font-size:13.5px}.ver-msg.fin.on{transform:translateY(-50%)}.ver-msg.fin .ver-t{font-size:34px}}" +
       ".ver-tourne{position:absolute;inset:0;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:rgba(10,7,5,.82);color:#FFF3E0;backdrop-filter:blur(3px)}.ver-tourne.on{display:flex}" +
       ".ver-tourne b{font:800 22px/1.2 system-ui,sans-serif}.ver-tourne small{font-size:14px;opacity:.85}.ver-tel{font-size:54px;display:inline-block;animation:verTel 1.8s ease-in-out infinite}" +
       ".ver-tourne button{margin-top:14px;padding:10px 18px;border-radius:999px;border:1px solid rgba(255,224,138,.5);background:transparent;color:#FFE08A;font:600 14px/1 system-ui,sans-serif;pointer-events:auto}" +

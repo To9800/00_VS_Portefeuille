@@ -49,6 +49,17 @@ function voilerMoisIncomplet() {
     k = cleMoins(k, 1);
   }
   D.moisVoiles = voiles;
+  voilerPremierMoisPct(D);
+}
+/* v21.25 (Théo, 30/11) · le PREMIER relevé d'un pilote sans historique (Nicolas, novembre 2026) n'est que son point de départ :
+   la ligne posée pour démarrer ne reflète pas une vraie performance. Le relevé reste (il sert de base au mois suivant),
+   mais son % du mois n'est affiché nulle part (Mois, Classement, fiche, bilans). */
+function voilerPremierMoisPct(d) {
+  ((d && d.personnes) || []).forEach(p => {
+    if (!p.pct || !Array.isArray(p.rows)) return;
+    const prem = p.rows.filter(r => Array.isArray(r[3]) && [1, 6, 11].some(i => typeof r[3][i] === "number" && r[3][i] > 0)).sort((a, b) => a[0] - b[0])[0];
+    if (prem && prem[4] === "pct") [3, 8, 13].forEach(i => { prem[3][i] = null; });
+  });
 }
 /** v20.31 (Théo, 24/11) · Un relevé manquant ne bloque pas le mois plus de 7 jours après le jour du relevé (dernier jour ouvré) :
  *  ensuite le mois se dévoile et se joue sans lui (il ne marque rien ce mois-là) ; s'il rattrape son relevé plus tard, il est recompté. */

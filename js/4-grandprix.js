@@ -710,6 +710,19 @@ function htmlPeloton(y, k, qui) {
     '<div class="st-pel-l">' + l.map(x => '<span class="st-pel-p' + (x.ok ? " ok" : "") + (x.nom === qui ? " ici" : "") + '" data-bdg="' + esc(x.nom + (x.ok ? " : carte posée, face cachée jusqu'à la révélation du 1er " + moisLong(k).replace(/ \d{4}$/, "") + "." : " : pas encore de carte.")) + '">' +
       avatar(x.nom) + '<i class="st-pel-c" aria-hidden="true">' + (x.ok ? "✓" : "…") + "</i><small>" + esc(x.nom) + "</small></span>").join("") + "</div></div>";
 }
+/* v21.31 (Théo, 01/12) · « on oublie qui a posé quoi » : dans le Stand, les cartes du mois EN COURS de chaque pilote, une fois révélées (le 1er) */
+function htmlCartesDuMois(y) {
+  try {
+    const d = new Date(), kc = d.getFullYear() * 100 + d.getMonth() + 1, yk = kc === CHAUFFE_K ? SAISON.premiere - 1 : Math.floor(kc / 100);
+    if (yk !== y || d.getDate() < jourLimite(kc) || apercuSaison()) return "";
+    const l = D.personnes.map(p => ({ nom: p.nom, c: carteDe(y, p.nom, kc), d: regleActive("duels", kc) ? duelDe(y, p.nom, kc) : null }));
+    if (!l.some(x => x.c && (x.c.c || x.c.b) && !x.c.cache)) return "";
+    return '<div class="cm-bloc"><h3 class="s-h3">Les cartes de ' + esc(moisLong(kc)) + " <small>posées par chacun</small></h3><ul class=\"cm-l\">" + l.map(x => {
+      const b = x.c && !x.c.cache ? basePosee(x.c) : null, bo = x.c && !x.c.cache ? bonusPosee(x.c) : null, cd = b ? carteDef(b) : null, cb = bo ? carteDef(bo) : null;
+      return "<li>" + avatar(x.nom) + '<b class="cm-n">' + esc(x.nom) + "</b>" + '<span class="cm-c">' + (cd ? '<span class="cm-carte">' + cd.ico + " " + esc(cd.nom) + (x.c.cible ? " <small>→ " + esc(x.c.cible) + "</small>" : "") + "</span>" : '<span class="cm-vide">pas de carte</span>') +
+        (cb ? '<span class="cm-carte bonus">+ ' + cb.ico + " " + esc(cb.nom) + "</span>" : "") + (x.d && x.d.cible && !x.d.cache ? '<span class="cm-carte">⚔️ défie ' + esc(x.d.cible) + "</span>" : "") + "</span></li>"; }).join("") + "</ul></div>";
+  } catch (e) { return ""; }
+}
 function htmlStand(y) {
   const qui = moiPilote();
   if (!qui || !D.personnes.some(p => p.nom === qui)) return '<div class="vide">Choisis ton nom dans les réglages pour jouer.</div>';
@@ -733,7 +746,7 @@ function htmlStand(y) {
         : "Prochaine ouverture le <b>" + esc(pf.du) + "</b>, pour " + esc(moisLong(pf.k)) + ". En attendant, prépare ta stratégie : ta main est ci-dessous.") + "</small></div>";
   }
   const kRm = k || (m => m && Math.floor(m / 100) === y ? m : null)(moisAMettreEnAvant());
-  return etat + htmlReglesMois(y, kRm) + htmlCartes(y) + (regleVisible("niveaux") ? '<div><h3 class="s-h3">' + (regleVisible("atelier") ? "Atelier <small>niveau d\'écurie et améliorations</small>" : "Niveau d\'écurie") + "</h3></div>" + htmlAtelier(qui) : "") + htmlProchainement(false, true) +
+  return etat + (k ? "" : htmlCartesDuMois(y)) + htmlReglesMois(y, kRm) + htmlCartes(y) + (regleVisible("niveaux") ? '<div><h3 class="s-h3">' + (regleVisible("atelier") ? "Atelier <small>niveau d\'écurie et améliorations</small>" : "Niveau d\'écurie") + "</h3></div>" + htmlAtelier(qui) : "") + htmlProchainement(false, true) +
     '<p class="info">Le Stand regroupe tout ce qui se joue.' + (basesSeules() ? "" : " La Course montre la course, l\'Écurie ton look.") + ' <a href="#" class="lien-regles" data-regles="cartes">Règles des cartes</a></p>';
 }
 function brancherStand(v, y) {
@@ -1110,7 +1123,7 @@ function poserTresorDOM(v) {
   const pi = (v || document).querySelector ? (v || document).querySelector("#gp-piste") : null; if (!pi) return;
   if (TRESOR_APERCU && pi.dataset.circuit !== TRESOR_APERCU.ci) quitterApercuTresor(false);   // v17.35 : autre circuit affiché → l'aperçu s'arrête, l'état réel revient
   const AP = TRESOR_APERCU;
-  pi.querySelectorAll(".gp-tresor, .gp-enigme, .gp-tresor-appel, .gp-jauge, .tap-band").forEach(e => e.remove()); pi.classList.remove("avec-enigme"); TRESOR_EL = null; sonChaleur(-1); majChronoTresor();
+  pi.querySelectorAll(".gp-tresor, .gp-enigme, .gp-tresor-appel, .gp-jauge, .tap-band").forEach(e => e.remove()); pi.classList.remove("avec-enigme", "avec-appel"); TRESOR_EL = null; sonChaleur(-1); majChronoTresor();
   if (AP) { apBandeau(pi); apCachette(); }
   const met = document.querySelector(".gp-h .gp-met"), cpt = met && met.querySelector(".gp-tresors"), ga = GP_INST && GP_INST.api;
   if (!TRESORS || !(AP || tresorsOuverts())) { if (cpt) cpt.remove(); return; }
@@ -1128,7 +1141,7 @@ function poserTresorDOM(v) {
     const en0 = pi.querySelector(".gp-enigme"); pi.classList.add("avec-enigme"); TRESOR_EL = { pi, b: null, en: en0, t: tc, vu: false, pris: true };
     en0.addEventListener("click", () => plierTresor(en0)); if (ga) majTresor(ga, pi);
     en0.querySelector(".tc-aide").addEventListener("click", ev => { ev.stopPropagation(); aideTresor(); });
-    pi.querySelector(".gp-tresor-appel.trouve").addEventListener("click", ev => { ev.stopPropagation(); ouvrirClassementTresor(tc.circuit); });
+    pi.classList.add("avec-appel"); pi.querySelector(".gp-tresor-appel.trouve").addEventListener("click", ev => { ev.stopPropagation(); ouvrirClassementTresor(tc.circuit); });
     if (!AP) directTresor(); return;
   }
   /* v16.67 · rappel en carte 2D (vue par défaut) : un trésor attend sur ce circuit → un toucher ouvre la Visite 3D (validé par le Conseil) */
@@ -1140,6 +1153,7 @@ function poserTresorDOM(v) {
   pi.insertAdjacentHTML("beforeend", '<button class="gp-tresor-appel" type="button">' + chr + (cf ? "🌡️ Jauge chaud-froid allumée · " : ind ? "💡 2e indice tombé · " : chr ? "" : "🗝️ Un trésor se cache ici · ") + "<b>" + (parti ? "Chercher en 3D" : t.lance ? "Reprendre en 3D" : t.chrono ? "lance ta recherche en 3D" : "Lire l'énigme en 3D") + "</b>" +
     (!parti ? "<small>" + (t.lance ? "À chaque reprise (▶️), tu repars du départ du circuit." : t.chrono ? "L'énigme apparaît au lancement : le chrono compte le temps de la comprendre et de trouver." : "Le chrono ne part que quand tu touches 🔍 Je lance ma recherche.") + "</small>" : premiere ? "<small>Zoome au maximum, au ras du sol.</small>" : "") +
     (t.chrono && nTr ? '<small class="tc-mini">⏱️ ' + nTr + " sur " + nbPilotesTresor(t) + " ont trouvé" + best + "</small>" : "") + "</button>");
+  pi.classList.add("avec-appel");
   pi.querySelector(".gp-tresor-appel").addEventListener("click", ev => { ev.stopPropagation(); if (!AP) stock.set("versus.tresorAide", "1"); /* aperçu : rien de gardé */ if (pi.classList.contains("v2")) { choisirVueGP("visite"); return; } const bv = document.getElementById("gp-vue"); if (bv && pi.classList.contains("en2d")) bv.click(); });
   /* v20.74 : en tête de l'encadré, le bouton « 🔍 Je lance ma recherche » (avant) ou le chrono qui tourne (pendant) */
   const estNoel = typeof TRESOR_NOEL !== "undefined" && t.circuit === TRESOR_NOEL;

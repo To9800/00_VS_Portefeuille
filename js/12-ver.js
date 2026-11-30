@@ -154,7 +154,7 @@
      Même lieu que la course du Versus, autre épreuve : pas de F1, toi seul à cheval sur le ver, un couloir de balises Fremen autour du tracé.
      Rochers (esquiver ou plonger), épice et marteleurs (élan), bombardements d'ornithoptères Harkonnen (éviter les cercles rouges),
      boucliers de Sardaukars (plonger), une tempête de sable. Le moteur 3D (piste.js, o.jeu) dessine le décor ; ici : la course, le ver, la caméra. */
-  const LARG = 24, R_VER = 3.1, N_SEG = 22, PAS_SEG = 2.15, S0 = 45;   // S0 : le ver part juste après le portique de départ (la caméra ne passe pas dessous)
+  const LARG = 24, R_VER = 3.1, N_SEG = 22, PAS_SEG = 2.15, S0 = 150;   // S0 : le ver part juste après le portique de départ (la caméra ne passe pas dessous)
   function geosVer(O) {
     const H = O.hex, G = () => new O.Geo();
     /** ellipsoïde lisse (allongé en x) : les anneaux du ver */
@@ -199,8 +199,8 @@
   /* ---------- v21.32 · le ver en UN corps lisse (plus d'anneaux empilés) : une peau à plaques, une gueule en trois pétales, des rangées de dents, une gorge qui rougeoie ---------- */
   const R_CORPS = 4.2, LONG_VER = 60, PAS_VER = .75, NRAD = 22, PLAQUE = 1.8;
   const rgb = h => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
-  const C_VER = { dos: rgb("#5E3A26"), flanc: rgb("#9A6440"), ventre: rgb("#C49A72"), sillon: rgb("#24140D"), arete: rgb("#E0BC92"), sable: rgb("#D6A468"),
-    peau: rgb("#6B4029"), chair: rgb("#A8402E"), chair2: rgb("#F08A52"), gorge: rgb("#3A0E0A"), feu: rgb("#FF9A3C"), dent: rgb("#F2E8D2"), cape: rgb("#B07E4E"), cape2: rgb("#6E4A2E") };
+  const C_VER = { dos: rgb("#3E3128"), flanc: rgb("#857260"), ventre: rgb("#B8A68C"), sillon: rgb("#17110D"), arete: rgb("#E4D6BE"), sable: rgb("#D6A468"),
+    peau: rgb("#4A3A2E"), chair: rgb("#C2503A"), chair2: rgb("#FFB070"), gorge: rgb("#5A140C"), feu: rgb("#FFB04A"), dent: rgb("#FFF6E2"), cape: rgb("#8C6A48"), cape2: rgb("#4E3A28") };
   const mix3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
   const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
   function rayonVer(d) { const f = d / LONG_VER, base = R_CORPS * (1 - .6 * Math.pow(f, 1.35)) * (d < 3.5 ? .86 + .14 * d / 3.5 : 1);
@@ -222,7 +222,7 @@
       else { while (i < h.length - 1) { const dd = Math.hypot(h[i + 1].x - h[i].x, h[i + 1].z - h[i].z); if (acc + dd >= d) break; acc += dd; i++; }
         if (i < h.length - 1) { const a = h[i], b = h[i + 1], dd = Math.hypot(b.x - a.x, b.z - a.z) || 1, w = clamp((d - acc) / dd, 0, 1); x = lerp(a.x, b.x, w); z = lerp(a.z, b.z, w); sl = lerp(a.sol, b.sol, w); dv = lerp(a.dive, b.dive, w); }
         else { const a = h[h.length - 1], rest = d - acc; x = a.x - t.tx * rest; z = a.z - t.tz * rest; sl = a.sol; dv = a.dive; } }
-      const R = rayonVer(d), ond = Math.sin(J.t * 3.2 - d * .2) * .4 * Math.min(1, d / 8), dresse = 1.6 * Math.exp(-d / 6) * (1 - J.plg);
+      const R = rayonVer(d), ond = Math.sin(J.t * 3.2 - d * .2) * .4 * Math.min(1, d / 8), dresse = (J.etat === "depart" ? 1.6 + 3.2 * Math.sin(Math.PI * clamp(J.t / 4.6, 0, 1)) : 1.6) * Math.exp(-d / 7) * (1 - J.plg);
       E.push({ c: [x, sl + R.r * .28 + ond + dresse - dv, z], sl, d, R });
     }
     for (let k = 0; k < E.length; k++) { const a = E[Math.max(0, k - 1)].c, b = E[Math.min(E.length - 1, k + 1)].c, T = nrm([a[0] - b[0], a[1] - b[1], a[2] - b[2]]);
@@ -279,7 +279,7 @@
           row.push({ p, no, v, u, d, th }); }
         P.push(row); }
       for (let iv = 0; iv < NV; iv++) for (let iu = 0; iu < NU; iu++) { const a = P[iv][iu], b = P[iv][iu + 1], c = P[iv + 1][iu + 1], d = P[iv + 1][iu];
-        const pe = x => mix3(C_VER.peau, C_VER.dos, x.v * .5), ch = x => mix3(C_VER.chair, C_VER.chair2, x.v), ec = x => .08 + x.v * .25;
+        const pe = x => mix3(C_VER.peau, C_VER.dos, x.v * .5), ch = x => mix3(C_VER.chair, C_VER.chair2, x.v), ec = x => .3 + x.v * .35;
         M.q4(V(a.p, a.no, pe(a)), V(d.p, d.no, pe(d)), V(c.p, c.no, pe(c)), V(b.p, b.no, pe(b)));
         M.q4(V(a.p, inv(a.no), ch(a), ec(a)), V(b.p, inv(b.no), ch(b), ec(b)), V(c.p, inv(c.no), ch(c), ec(c)), V(d.p, inv(d.no), ch(d), ec(d))); }
       // les dents, en rangées sur la face intérieure de chaque pétale
@@ -293,7 +293,7 @@
     const { o, F, S, U } = Mx, vent = clamp(J.v / 40, .35, 1.1), NUc = 5, NVc = 7, P = [];
     for (let iv = 0; iv <= NVc; iv++) { const v = iv / NVc, row = [];
       for (let iu = 0; iu <= NUc; iu++) { const u = iu / NUc * 2 - 1, fl = Math.sin(J.t * 11 - v * 4 + u * 1.3) * .22 * v, fl2 = Math.sin(J.t * 7.3 + v * 3 + u * 2) * .14 * v;
-        let p = add(add(o, S, u * (.42 + v * .35)), U, 1.55 * 1.6); p = add(p, F, -(v * 2.5 * vent) * 1.6); p = add(p, U, -(v * 1.5 * (1.15 - vent * .7)) * 1.6 + fl2 * 1.6); p = add(p, S, fl * 1.6); row.push(p); }
+        let p = add(add(add(o, S, u * (.3 + v * .18) * 1.6), U, 1.6 * 1.6), F, -.22 * 1.6); p = add(p, F, -(v * 1.5 * vent) * 1.6); p = add(p, U, -(v * 1.05 * (1.15 - vent * .7)) * 1.6 + fl2); p = add(p, S, fl); row.push(p); }
       P.push(row); }
     for (let iv = 0; iv < NVc; iv++) for (let iu = 0; iu < NUc; iu++) { const a = P[iv][iu], b = P[iv][iu + 1], c = P[iv + 1][iu + 1], d = P[iv + 1][iu];
       const n = nrm(croix([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [d[0] - a[0], d[1] - a[1], d[2] - a[2]])), k = iv / NVc;
@@ -344,7 +344,7 @@
     (async () => { try { if (!document.fullscreenElement && o.requestFullscreen) await o.requestFullscreen({ navigationUI: "hide" }); } catch (e) { } try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape"); } catch (e) { } })();
     const S = window.VER_SON_OFF || lire("versus.son") === "0" ? null : sonVer(), P = parcours3D(L);
     const J = JEU = { o, S, P, L, s: S0, u: 0, vu: 0, v: 0, t: 0, chrono: 0, penal: 0, etat: "depart", plonge: 0, plg: 0, recharge: 0, boost: 0, ep: 0, secousse: 0, emerge: 0, part: [], hist: [], cible: 0, raf: 0, fini: false,
-      msgT: 0, ips: [], tempete: 0, taille: () => { }, chocs: 0, mode3d: true, trace: [], interm: [], fant: lireFantome(), _tTrace: 0 };
+      msgT: 0, ips: [], tempete: 0, taille: () => { }, chocs: 0, mode3d: true, arrivee: L + S0, trace: [], interm: [], fant: lireFantome(), _tTrace: 0 };
     const rec = +lire(CLE_RECORD); o.querySelector(".ver-rec").textContent = rec > 0 ? "🏁 Record " + fmt(rec) : "Premier essai";
     let tir = null;
     o.addEventListener("pointerdown", e => { if (e.target.closest("button")) return; tir = { x: e.clientX, c: J.cible }; try { o.setPointerCapture(e.pointerId); } catch (er) { } });
@@ -373,7 +373,7 @@
       if (J.etat === "depart") {
         const e = J.t; J.emerge = clamp((e - .4) / 1.6, 0, 1); if (e < 2 && Math.random() < .5) bouffees(3, 1.4); J.secousse = Math.max(J.secousse, e > .4 && e < 2 ? .45 : 0);
         const c = e < 2.1 ? "" : e < 2.8 ? "3" : e < 3.5 ? "2" : e < 4.2 ? "1" : ""; if (c && J._c !== c) { J._c = c; message(c, .6, true); }
-        if (e >= 4.2) { J.etat = "course"; message("Chevauche !", 1, true); J.v = V3 * .55; }
+        if (e >= 4.2) { J.etat = "course"; message('Chevauche !<small class="ver-aide">👆 Glisse le doigt pour diriger · ⤓ Plonger sous rochers et boucliers · ✨ Épice = élan</small>', 2.2, true); J.v = V3 * .55; }
       } else if (J.etat === "course") {
         J.chrono += dt;
         J.plonge = Math.max(0, J.plonge - dt); if (J.plonge === 0 && J._sous) { J._sous = false; J.recharge = RECHARGE; bouffees(18, 1.5); J.secousse = .35; } if (J.plonge > 0) J._sous = true;
@@ -429,22 +429,22 @@
     function visage(cam) { const el = o.querySelector(".ver-visage"), R = J._rider; if (!el) return; if (!R || !cam || !cam.e) { el.style.opacity = "0"; return; }
       const tp = add(R.o, R.U, 1.95 * 1.6), e = cam.e, f = nrm(sousV(cam.c, e)), r = nrm(croix(f, [0, 1, 0])), u = croix(r, f), v = sousV(tp, e), z = pscal(v, f), face = pscal(nrm(sousV(e, R.o)), R.F);
       if (z < 2 || face < .2) { el.style.opacity = "0"; return; }
-      const W = o.clientWidth, Hh = o.clientHeight, th = Math.tan((cam.fov || 1) / 2), sx = W / 2 * (1 + pscal(v, r) / (z * th * W / Hh)), sy = Hh / 2 * (1 - pscal(v, u) / (z * th)), px = clamp(Hh / 2 / th * 1.5 / z, 22, 150);
+      const W = o.clientWidth, Hh = o.clientHeight, th = Math.tan((cam.fov || 1) / 2), sx = W / 2 * (1 + pscal(v, r) / (z * th * W / Hh)), sy = Hh / 2 * (1 - pscal(v, u) / (z * th)), px = clamp(Hh / 2 / th * 2.6 / z, 34, 170);
       el.style.width = el.style.height = px.toFixed(0) + "px"; el.style.transform = "translate(" + (sx - px / 2).toFixed(1) + "px," + (sy - px * .62).toFixed(1) + "px)"; el.style.opacity = clamp((face - .2) * 3, 0, 1).toFixed(2); }
     let ap = null;
     const jeu = {
       geos: geosVer(O),
       camera(dt, asp) { J._dt = dt; majJeu(dt); majVer(); J._E = echine(J); J._asp = asp || 1; const t = J.tete, sec = J.reduit ? 0 : J.secousse, rnd = () => (Math.random() - .5) * sec;
-        const fx = Math.cos(t.cap), fz = -Math.sin(t.cap), pay = J._asp > 1.15, rec = (pay ? 22 : 27) + (J.boost > 0 ? 3.5 : 0), haut = (pay ? 7.5 : 10) - J.plg * 2.5, base = Math.max(t.sol, t.y);
+        const fx = Math.cos(t.cap), fz = -Math.sin(t.cap), pay = J._asp > 1.15, rec = (pay ? 25 : 29) + (J.boost > 0 ? 3.5 : 0), haut = (pay ? 9.5 : 11.5) - J.plg * 2.5, base = Math.max(t.sol, t.y);
         let e = [t.x - fx * rec, base + haut, t.z - fz * rec], c = [t.x + fx * 32, t.sol + 2.6, t.z + fz * 32];
         if (J.etat === "depart" && !J.reduit) {   // ouverture de cinéma : la caméra commence DEVANT le ver qui jaillit (on voit la gueule et le cavalier), puis tourne pour se placer derrière
-          const k0 = clamp((J.t - 1.3) / 2.9, 0, 1), k = k0 * k0 * (3 - 2 * k0), a = Math.PI * .82 * (1 - k), ca = Math.cos(a), sa = Math.sin(a), bx = -fx * ca + fz * sa, bz = -fz * ca - fx * sa, dist = lerp(19, rec, k);
-          e = [t.x + bx * dist, base + lerp(3.5, haut, k), t.z + bz * dist]; c = [lerp(t.x, c[0], k), lerp(base + 2.5, c[1], k), lerp(t.z, c[2], k)]; }
+          const k0 = clamp((J.t - 1.6) / 2.6, 0, 1), k = k0 * k0 * (3 - 2 * k0), a = Math.PI * .8 * (1 - k), ca = Math.cos(a), sa = Math.sin(a), bx = -fx * ca + fz * sa, bz = -fz * ca - fx * sa, dist = lerp(38, rec, k), kc = k * k;
+          e = [t.x + bx * dist, t.sol + lerp(4.5, haut + 2, k) + Math.sin(Math.PI * k) * 14, t.z + bz * dist]; c = [lerp(t.x, c[0], kc), lerp(t.sol + 5.5, c[1], kc), lerp(t.z, c[2], kc)]; }
         e = [e[0] + rnd() * 1.2, e[1] + rnd(), e[2] + rnd() * 1.2];
         return { e, c, fov: (pay ? .8 : 1.04) + (J.boost > 0 ? .1 : 0) }; },
       dynamique() { const m = maillageVer(J); if (m) m.spec = .42; const c = cape(J, J._rider); c.spec = .05; return [m, c]; },
       poussiere() { return poussiereVer(J, J._dt || .016); },
-      poses(tt, cam) { const M = O.modele, out = [], t = J.tete; if (!t) return out;
+      poses(tt, cam) { const M = O.modele, out = [], t = J.tete; J._cam = cam; if (!t) return out;
         J._rider = null; const E = J._E, er = E && E[Math.round(8 / PAS_VER)];
         if (er && J.plg < .5 && (J.etat !== "depart" || J.emerge > .55)) { const o2 = add(er.c, er.N, er.R.r * .93), cap = Math.atan2(-er.T[2], er.T[0]), F = nrm([er.T[0], 0, er.T[2]]);
           J._rider = { o: o2, F, S: [-F[2], 0, F[0]], U: [0, 1, 0] }; out.push([GV.cavalier, M(o2[0], o2[1], o2[2], cap, 0, 1.6)]); }   // le cavalier, debout sur le dos du ver, derrière la tête
@@ -470,7 +470,6 @@
     addEventListener("resize", J.orient);
     setTimeout(() => { if (JEU !== J || !debout() || J.etat !== "depart" || J.t > 1.5) return; J.attente = true; tourne.classList.add("on"); }, 350);
     tourne.querySelector("button").addEventListener("click", () => { J.attente = false; tourne.classList.remove("on"); });
-    message('Le ver se réveille…<small class="ver-aide">👆 Glisse le doigt pour diriger<br>⤓ Plonger = passer sous un rocher ou un bouclier · ✨ Épice = élan</small>', 2);
   }
 
   /* ---------- le dessin ---------- */
@@ -573,7 +572,7 @@
     const s = document.createElement("style"); s.id = "ver-style";
     s.textContent = ".ver-ov{position:fixed;inset:0;z-index:9000;background:#1A1224;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}" +
       ".ver-cv{position:absolute;inset:0;width:100%;height:100%;display:block}" +
-      ".ver-visage{position:absolute;left:0;top:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .25s;filter:drop-shadow(0 3px 6px rgba(0,0,0,.55))}.ver-visage .av{width:100%;height:100%;display:block}.ver-visage svg{width:100%;height:100%}" +
+      ".ver-visage{position:absolute;left:0;top:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .25s;filter:drop-shadow(0 3px 6px rgba(0,0,0,.55))}.ver-visage .av{width:100%;height:100%;display:block;background:none;box-shadow:none}.ver-visage .av::before{display:none}.ver-visage svg{width:100%;height:100%}" +
       ".ver-pil{width:40px;height:40px;flex:none;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px #E8B04A,0 2px 8px rgba(0,0,0,.5)}.ver-pil .av{width:100%;height:100%;display:block}.ver-pil svg{width:100%;height:100%}" +
       ".ver-tourne{position:absolute;inset:0;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:rgba(10,7,5,.82);color:#FFF3E0;backdrop-filter:blur(3px)}.ver-tourne.on{display:flex}" +
       ".ver-tourne b{font:800 22px/1.2 system-ui,sans-serif}.ver-tourne small{font-size:14px;opacity:.85}.ver-tel{font-size:54px;display:inline-block;animation:verTel 1.8s ease-in-out infinite}" +

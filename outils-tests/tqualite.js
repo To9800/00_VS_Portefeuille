@@ -47,7 +47,7 @@ const donnees = () => ({ ok: true, version: 91, genere: "2026-11-26T10:00:00", m
     ["a ramé il y a 3 jours", BON, { "versus.q3dLent": String(Date.now() - 3 * 864e5) }, "leger"], ["a ramé il y a 40 jours", BON, { "versus.q3dLent": String(Date.now() - 40 * 864e5) }, "complet"],
     ["Réglages « Léger » sur un bon téléphone", BON, { "versus.q3d": "leger" }, "leger"], ["Réglages « Complet » sur un téléphone de 3 Go", Object.assign({}, BON, { memoire: 3 }), { "versus.q3d": "complet" }, "complet"]];
   for (const [nom, app, ls, att] of CAS) { const { ctx, p } = await page(app, ls); const r = await monter(p, "silverstone");
-    ok(r.q.niveau === att && (att === "complet" ? !!(r.w && r.w.brume && r.w.sol) : r.w === null), nom + " → " + r.q.niveau + (att === "complet" ? " (Dune : recette waouh allumée)" : " (Dune : aucune recette, comme Noël)"));
+    ok(r.q.niveau === att && (att === "complet" ? !!(r.w && r.w.brume && r.w.sol) : !!(r.w && r.w.brume && r.w.sol && !r.w.rayons && !r.w.voile)), nom + " → " + r.q.niveau + (att === "complet" ? " (Dune : recette waouh allumée)" : " (Dune : sable et brume seulement, ni rayons ni voiles · v21.27)"));
     await ctx.close(); }
   { const { ctx, p } = await page(Object.assign({}, BON, { memoire: undefined }), null, true); const r = await monter(p, "silverstone");
     ok(r.q.niveau === "complet" && !!r.w, "mémoire inconnue, écran tactile étroit, si on passe INCONNU_COMPLET à true → complet à l'essai"); await ctx.close(); }
@@ -60,7 +60,7 @@ const donnees = () => ({ ok: true, version: 91, genere: "2026-11-26T10:00:00", m
     ok(r0.q.niveau === "complet" && vu.every(v => v.q.niveau === "complet" && v.w === JSON.stringify(r0.w)), "pendant la vue qui rame : toujours complet, la même recette à chaque instant (rien ne clignote, rien ne saute)");
     ok(fin.q.descente && st.glob === "leger" && !!st.lent, "images lentes (" + fin.q.ips + " images/s) : la VUE SUIVANTE sera légère, retenu sur le téléphone");
     const r1 = await monter(p, "silverstone");
-    ok(r1.q.niveau === "leger" && r1.w === null, "vue suivante : légère dès la 1re image (Dune sans recette)");
+    ok(r1.q.niveau === "leger" && !!r1.w && !r1.w.rayons && !r1.w.voile, "vue suivante : légère dès la 1re image (Dune : sable et brume seulement, v21.27)");
     await p.evaluate(() => { window.__lent = false; }); await p.waitForTimeout(1500);
     const r2 = await monter(p, "djeddah"), r3 = await monter(p, "silverstone");
     ok(r2.q.niveau === "leger" && r3.q.niveau === "leger" && r3.glob === "leger", "images redevenues rapides, autres circuits : le niveau ne remonte jamais pendant la visite");

@@ -267,6 +267,7 @@ function rendreMois() {
   v.innerHTML = filtres(true) +   // v18.5 (Théo) : bilans et récaps tout en bas (on les revoit quand on veut)
     (typeof noteRideau === "function" ? noteRideau() : "") + '<div class="periode">' + esc(textePeriode(deb || null, fin, ks.length)) + "</div>" +
     palmaresMois(env, deb, fin, ks) +
+    htmlHistoires(env, deb, fin, ks) +   // v21.47 (Théo) : les histoires de la saison (records, duels)
     blocDuel(env, deb, fin) +
     '<div><h2 class="sec">Mois par mois <small>' + esc(ENVELOPPES[env]) + " · ★ meilleur du mois · le plus récent à gauche</small></h2></div>" +
     '<div class="scroll-x"><table class="grille"><thead><tr><th></th>' + ks.map(k => "<th>" + esc(moisCourt(k)) + "</th>").join("") + "</tr></thead><tbody>" +
@@ -288,6 +289,45 @@ function rendreMois() {
 }
 
 /** Victoires : qui gagne le plus de mois sur la période (bande de mois, séries, mois en tête) */
+/* ---------- v21.47 (Théo, 01/12 · « les histoires de la saison ») : le MUR DES RECORDS et les DUELS SERRÉS ----------
+   Sur la période choisie (et jamais au-delà du mois dont la course n'est pas encore regardée : fin = finVisible). Seulement des % et des places.
+   Un record qui change depuis la dernière visite (sur cet appareil) est annoncé une fois. */
+function recordsSaison(env, deb, fin, ks) {
+  const ksA = (ks || []).slice().sort((a, b) => a - b); if (ksA.length < 2) return null;
+  const iMois = {}; D.marche.mois.forEach(l => iMois[l[0]] = l[ETAT.i1 + 1]);
+  const R = D.personnes.map(p => ({ nom: p.nom, r: ksA.map(k => rJeu(p, env, k)) }));
+  const rec = [], best = (ico, nom, cle, val, txt, quand) => rec.push({ ico, nom, cle, val, txt, quand });
+  // 🚀 plus gros mois · 🎯 plus grande avance sur l'indice
+  let gm = null, av = null;
+  R.forEach(x => x.r.forEach((r, j) => { if (r === null) return; if (!gm || r > gm.r) gm = { nom: x.nom, r, k: ksA[j] }; const i = iMois[ksA[j]]; if (ok(i) && (!av || r - i > av.d)) av = { nom: x.nom, d: r - i, k: ksA[j] }; }));
+  if (gm) best("🚀", "Plus gros mois", "gros", gm.nom + "|" + gm.k, gm.nom + " · " + pct(gm.r), moisLong(gm.k));
+  if (av && av.d > 0) best("🎯", "Plus grosse avance sur le " + D.marche.indices[ETAT.i1], "avance", av.nom + "|" + av.k, av.nom + " · " + pts(av.d), moisLong(av.k));
+  // 🔥 plus longue série de mois positifs · 🛡️ plus longue série sans finir dernier · 🏆 plus de victoires d'affilée
+  const serie = test => { let b = null; R.forEach(x => { let c = 0, m = 0, kf = null; x.r.forEach((r, j) => { if (r !== null && test(x, r, j)) { c++; if (c > m) { m = c; kf = ksA[j]; } } else c = 0; }); if (m > 1 && (!b || m > b.n)) b = { nom: x.nom, n: m, k: kf }; }); return b; };
+  const pos = serie((x, r) => r > 0); if (pos) best("🔥", "Plus longue série de mois positifs", "positifs", pos.nom + "|" + pos.n, pos.nom + " · " + pos.n + " mois", "jusqu'à " + moisLong(pos.k));
+  const dernier = j => { const l = R.map(x => x.r[j]).filter(r => r !== null); return l.length > 2 ? Math.min(...l) : null; };
+  const nd = serie((x, r, j) => { const d = dernier(j); return d !== null && r - d > 1e-9; }); if (nd) best("🛡️", "Plus longue série sans finir dernier", "pasdernier", nd.nom + "|" + nd.n, nd.nom + " · " + nd.n + " mois", "jusqu'à " + moisLong(nd.k));
+  const v = victoires(env, fin, deb); let vb = null; Object.keys(v).forEach(n => { if (v[n].record > 1 && (!vb || v[n].record > vb.n)) vb = { nom: n, n: v[n].record }; });
+  if (vb) best("🏆", "Plus de victoires d'affilée", "victoires", vb.nom + "|" + vb.n, vb.nom + " · " + vb.n + " mois", "meilleur mois entre vous");
+  // ⤴️ plus belle remontée en un mois (places gagnées au classement cumulé de la période)
+  let rm = null; for (let j = 1; j < ksA.length; j++) { const a = rangs(env, deb, ksA[j - 1]), b = rangs(env, deb, ksA[j]); Object.keys(b).forEach(n => { if (a[n] && a[n] - b[n] > 0 && (!rm || a[n] - b[n] > rm.g)) rm = { nom: n, g: a[n] - b[n], k: ksA[j] }; }); }
+  if (rm) best("⤴️", "Plus belle remontée en un mois", "remontee", rm.nom + "|" + rm.k, rm.nom + " · +" + rm.g + " place" + (rm.g > 1 ? "s" : ""), moisLong(rm.k));
+  // ⚔️ duels serrés : deux pilotes à moins de 0,5 point d'écart plusieurs mois de suite (jusqu'au dernier mois)
+  const duels = []; for (let a = 0; a < R.length; a++) for (let b = a + 1; b < R.length; b++) { let n = 0; for (let j = ksA.length - 1; j >= 0; j--) { const x = R[a].r[j], y = R[b].r[j]; if (x !== null && y !== null && Math.abs(x - y) < .005) n++; else break; } if (n >= 3) duels.push({ a: R[a].nom, b: R[b].nom, n }); }
+  duels.sort((x, y) => y.n - x.n);
+  return { rec, duels: duels.slice(0, 2) };
+}
+function htmlHistoires(env, deb, fin, ks) {
+  let H; try { H = recordsSaison(env, deb, fin, ks); } catch (e) { return ""; } if (!H || !H.rec.length) return "";
+  // un record qui a changé depuis ma dernière visite : annoncé une fois
+  try { const cle = "versus.records." + env, mem = JSON.parse(stock.get(cle) || "null") || {}, avant = mem.v || null, marque = mem.n || {}, t = Date.now(), maint = {}; H.rec.forEach(r => maint[r.cle] = r.val);
+    const neufs = avant ? H.rec.filter(r => avant[r.cle] && avant[r.cle] !== r.val) : []; neufs.forEach(r => { marque[r.cle] = t + 864e5; });   // « nouveau » reste affiché 24 h
+    Object.keys(marque).forEach(k => { if (marque[k] < t) delete marque[k]; }); stock.set(cle, JSON.stringify({ v: maint, n: marque }));
+    H.rec.forEach(r => { r.neuf = marque[r.cle] > t; }); if (neufs.length) setTimeout(() => toast("🏆 Nouveau record : " + neufs[0].nom.toLowerCase() + " · " + neufs[0].txt), 600); } catch (e) { /* sans mémoire */ }
+  return '<div><h2 class="sec">Mur des records <small>sur la période · % et places seulement</small></h2></div><div class="recs">' +
+    H.rec.map(r => '<div class="rec' + (r.neuf ? " neuf" : "") + '"><span class="rec-i" aria-hidden="true">' + r.ico + '</span><span class="rec-t"><small>' + esc(r.nom) + (r.neuf ? ' <b class="rec-n">nouveau</b>' : "") + "</small><b>" + esc(r.txt) + "</b><em>" + esc(r.quand) + "</em></span></div>").join("") + "</div>" +
+    (H.duels.length ? '<div class="duels-s">' + H.duels.map(d => '<p class="duel-s">⚔️ <b>Duel ' + esc(d.a) + " – " + esc(d.b) + "</b> : " + d.n + " mois de suite à moins de 0,5 point d'écart.</p>").join("") + "</div>" : "");
+}
 function palmaresMois(env, deb, fin, ksDesc) {
   const v = victoires(env, fin, deb), ks = (ksDesc || []).slice().reverse();
   const gagnant = {};

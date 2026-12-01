@@ -3444,8 +3444,7 @@ html.ordi #v-moi > .m-per-flot { order: -2; grid-column: 2; }
 html.ordi #v-moi:has(> .m-per-flot) > .m-onglets { grid-column: 1; max-width: none; }
 html.ordi #v-moi > .m-mk { grid-column: 2; --ordi-d: 1; order: 1; }
 html.ordi #v-moi > :is(.m-barres, .m-carte-l) { grid-column: 2; --ordi-d: 1; order: 2; }
-/* Moi › Patrimoine : les chiffres à gauche, les rubriques dépliables (dans le temps, prochain euro…) à droite */
-html.ordi #v-moi > details.acc:not([data-acc="m-risque"], [data-acc="m-vest"]) { grid-column: 2; --ordi-d: 1; }
+/* Moi › Patrimoine : rien à droite → une seule colonne centrée (ordi-1col), les rubriques repliées à la suite des chiffres */
 /* Moi › Stats : courbe et mois par mois à gauche ; risque, records et répartition à droite */
 html.ordi #v-moi > :is(details[data-acc="m-risque"], details[data-acc="m-risque"] ~ *) { grid-column: 2; --ordi-d: 1; }
 /* Moi › Missions : les paliers à gauche ; le million, les records, la tenue, le vestiaire et les bilans à droite */
@@ -3466,3 +3465,17 @@ html.ordi :is(table.grille td, .mpm-an [data-mois]):hover { outline: 2px solid c
 html.ordi .pos:hover { background: color-mix(in srgb, var(--accent) 6%, var(--panel)); }
 html.ordi ::-webkit-scrollbar { width: 10px; height: 10px; }
 html.ordi ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ink-3) 45%, transparent); border-radius: 10px; border: 2px solid var(--bg); }
+
+/* --- relecture « utilisateur » (30/11) --- */
+/* Podium : la barre Course / Stand / Écurie sur toute la largeur, sans case vide */
+html.ordi .saison .pod-tabs { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+/* Mois : le tableau mois par mois remplit la largeur dès qu'il a assez de mois ; cases un peu plus grandes */
+html.ordi #v-mois table.grille td { min-width: 62px; height: 42px; font-size: 13px; }
+html.ordi #v-mois table.grille:has(tr:first-child > :nth-child(9)) { width: 100%; }
+/* Classement : le titre de la page suffit (en-tête) ; on garde ses boutons (👑, Vitrines, ?) */
+html.ordi #v-classement h2.sec:has(#vers-fiches) { font-size: 0; border-bottom: 0; padding-bottom: 0; justify-content: flex-end; }
+html.ordi #v-classement h2.sec:has(#vers-fiches) > * { font-size: 12.5px; }
+/* Vitrine : retour vers l'onglet d'où l'on vient, à côté du titre */
+html.ordi .ordi-retour { align-self: center; border: 1px solid var(--rule); background: var(--panel); color: var(--ink-2); border-radius: 999px; padding: 6px 12px; font: 600 13px/1 var(--f-text); cursor: pointer; white-space: nowrap; }
+html.ordi .ordi-retour:hover { color: var(--ink); border-color: color-mix(in srgb, var(--accent) 55%, var(--rule)); }
+html.ordi .ordi-retour[hidden] { display: none; }

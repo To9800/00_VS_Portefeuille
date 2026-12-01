@@ -630,7 +630,11 @@ function injecterStyle() {
 .acc-pin[aria-pressed="true"] { filter: none; opacity: 1; transform: none; } .acc-pin:hover { opacity: .8; } .acc-pin:focus-visible { outline: 2px solid var(--accent); }
 .moi .m-hero-p { position: relative; } .moi .m-hero-p > [data-mi-patri] { position: absolute; top: 0; right: 0; }   /* v21.38 · 👑 en haut à droite de Patrimoine */
 .moi .m-mk-cw { position: relative; }   /* v21.34 : courbe interactive */
-.moi .m-mk-svg[data-cmk] { touch-action: pan-y; cursor: crosshair; } .ordi .moi .m-mk-svg[data-cmk] { cursor: grab; }
+.moi .m-mk-svg[data-cmk] { touch-action: pan-y; cursor: crosshair; }
+/* v21.43 · le curseur commun des petits graphiques (Risque, Prêt, Projection, supports d'assurance-vie) */
+.moi svg[data-ix] { touch-action: pan-y; cursor: crosshair; } .moi svg[data-ix] .ix-l { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 3 3; } .moi svg[data-ix] .ix-p { stroke: var(--panel); stroke-width: 1.6; }
+.m-ix-tip { position: fixed; z-index: 60; pointer-events: none; display: grid; gap: 2px; max-width: 240px; padding: 7px 10px; border-radius: 10px; background: var(--ink); color: var(--panel); font: 500 12px/1.35 var(--f-text); box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+.m-ix-tip b { font-weight: 700; } .m-ix-tip small { opacity: .75; } .m-ix-tip[hidden] { display: none; } .ordi .moi .m-mk-svg[data-cmk] { cursor: grab; }
 .moi .m-mk-svg .mk-x { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 2 2; }
 .moi .m-mk-svg .mk-pts circle { stroke: var(--panel); stroke-width: 1.5; }
 .moi .m-mk-tip { position: absolute; top: 2px; z-index: 2; pointer-events: none; min-width: 120px; max-width: 70%; padding: 6px 8px; border-radius: 10px; background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--rule); box-shadow: 0 4px 14px rgba(0,0,0,.18); font: 600 11.5px/1.35 var(--f-text); display: grid; gap: 2px; }
@@ -1468,7 +1472,7 @@ function garderPlace(b, fn) {
   suite(); requestAnimationFrame(suite);
 }
 function rendre() {
-  injecterStyle();
+  injecterStyle(); try { ixCacher(); } catch (e) { /* v21.43 : la bulle d'un graphique ne survit pas à un redessin */ }
   const v = document.getElementById("v-moi"); if (!v) return;
   v.style.setProperty("--mc", couleurMoi()); v.classList.remove("m-flot");
   { const th = M ? themeActif() : null; v.classList.toggle("th", !!(th && th[3])); v.classList.toggle("th-vivant", !!(th && th[4] === "vivant")); if (th && th[3]) v.style.setProperty("--th-fond", th[3]); else v.style.removeProperty("--th-fond"); }
@@ -2744,7 +2748,11 @@ function courbeAV(S, k) {
   const mois = d => ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."][+d.slice(5, 7) - 1] + " " + d.slice(2, 4);
   const grille = ticks.map(v => '<line x1="' + g + '" x2="' + (W - dr) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '" class="gr"/><text x="' + (g - 4) + '" y="' + (Y(v) + 3.5).toFixed(1) + '" text-anchor="end">' + kEur(v) + "</text>").join("");
   const releves = k === "artema" || k === "ostrum" ? (M.histoAV.ordres || []).filter(o => o[1] === "Relevé" && o[2] === (k === "artema" ? "ARTEMA" : "OSTRUM")).map(o => { const i = S.dates.indexOf(o[0]); return i >= 0 ? '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(o[3]).toFixed(1) + '" r="3" fill="' + c + '"/>' : ""; }).join("") : "";
-  return '<svg class="m-mk-svg" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Valeur et versements de ' + esc(x.nom) + '">' + grille + aire +
+  const dsc = ETAT.discret === "oui";
+  const ix = ixDef({ W, H, t: 6, b: H - hb, xs: S.dates.map((_, i) => X(i)), pts: [{ y: x.verse.map(v => v === null ? null : Y(v)), c: "var(--ink-3)" }, { y: x.val.map(v => v === null ? null : Y(v)), c }],
+    lab: i => "<b>" + esc(frDate(S.dates[i])) + "</b>" + (dsc ? "<span>montants masqués (mode discret)</span>" : "<span>valeur : " + (x.val[i] === null ? "—" : eur(x.val[i])) + "</span><span>versé : " + (x.verse[i] === null ? "—" : eur(x.verse[i])) + "</span>" +
+      (x.val[i] !== null && x.verse[i] !== null ? "<span>gain : " + eur(x.val[i] - x.verse[i], 0, true) + "</span>" : "")) });
+  return '<svg class="m-mk-svg"' + ix + ' viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Valeur et versements de ' + esc(x.nom) + '">' + grille + aire +
     '<polyline fill="none" stroke="var(--ink-3)" stroke-width="1.5" stroke-dasharray="4 3" points="' + pts(x.verse) + '"/>' +
     '<path fill="none" stroke="' + c + '" stroke-width="2.2" stroke-linejoin="round" d="' + lisse(ptsA(x.val)) + '"/>' + releves +
     '<text x="' + g + '" y="' + (H - 4) + '">' + mois(S.dates[0]) + '</text><text x="' + (W - dr) + '" y="' + (H - 4) + '" text-anchor="end">' + mois(S.dates[n - 1]) + "</text></svg>" +
@@ -3637,6 +3645,44 @@ function duree(a, b) {   // entre deux dates aaaammjj, en jours (moins de 45 j),
   const m = Math.round(j / 30.44); if (m < 24) return m + " mois";
   return Math.floor(m / 12) + " ans" + (m % 12 ? " et " + (m % 12) + " mois" : "");
 }
+/* ---------- v21.43 (Théo, 01/12 : « il faut les rendre tous interactifs ») · le curseur commun des petits graphiques de Moi ----------
+   Risque, Prêt, Projection, supports d'assurance-vie : au doigt (toucher, glisser) ou à la souris (survol), une ligne verticale suit le point le plus
+   proche, des pastilles marquent chaque courbe et une bulle donne la date et les valeurs. Le dessin reste celui d'avant : on ajoute data-ix au <svg>.
+   def = { W, H, t (haut), b (bas), xs: [x de chaque point, en unités du viewBox], lab(i) → HTML de la bulle, pts: [{ y: [y ou null], c }] } */
+const IX = {}; let IX_N = 0, IX_VU = false;
+function ixDef(def) {   // le graphique est encore une chaîne de texte : on ne range que les anciens (plus de 30 s) qui ne sont plus à l'écran
+  const now = Date.now(); Object.keys(IX).forEach(k => { if (now - IX[k].t0 > 30000 && !document.querySelector('svg[data-ix="' + k + '"]')) delete IX[k]; });
+  const id = "ix" + (++IX_N); def.t0 = now; IX[id] = def; return ' data-ix="' + id + '"'; }
+function ixCacher() { if (!IX_VU) return; IX_VU = false; document.querySelectorAll("svg[data-ix] .ix-g").forEach(g => g.setAttribute("visibility", "hidden")); const t = document.getElementById("m-ix-tip"); if (t) t.hidden = true; }
+function ixMontrer(svg, ev) {
+  const D0 = IX[svg.dataset.ix]; if (!D0 || !D0.xs.length) { ixCacher(); return; }
+  document.querySelectorAll("svg[data-ix] .ix-g").forEach(g0 => { if (g0.parentNode !== svg) g0.setAttribute("visibility", "hidden"); });   // un seul curseur à la fois
+  const r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal, sx = (ev.clientX - r.left) * vb.width / r.width;
+  let i = 0, best = 1e9; D0.xs.forEach((x, k) => { if (x === null) return; const d = Math.abs(x - sx); if (d < best) { best = d; i = k; } });
+  const NS = "http://www.w3.org/2000/svg"; let g = svg.querySelector(".ix-g");
+  if (!g) { g = document.createElementNS(NS, "g"); g.setAttribute("class", "ix-g"); g.setAttribute("pointer-events", "none"); const l = document.createElementNS(NS, "line"); l.setAttribute("class", "ix-l"); g.appendChild(l);
+    (D0.pts || []).forEach(() => { const c = document.createElementNS(NS, "circle"); c.setAttribute("class", "ix-p"); c.setAttribute("r", "3.6"); g.appendChild(c); }); svg.appendChild(g); }
+  const x = D0.xs[i], l = g.querySelector(".ix-l"); l.setAttribute("x1", x); l.setAttribute("x2", x); l.setAttribute("y1", D0.t); l.setAttribute("y2", D0.b);
+  g.querySelectorAll(".ix-p").forEach((c, k) => { const P = D0.pts[k], y = P && P.y[i]; if (y === null || y === undefined || !isFinite(y)) { c.setAttribute("visibility", "hidden"); return; }
+    c.setAttribute("visibility", "visible"); c.setAttribute("cx", x); c.setAttribute("cy", y); c.style.fill = P.c; });
+  g.setAttribute("visibility", "visible");
+  let t = document.getElementById("m-ix-tip"); if (!t) { t = document.createElement("div"); t.id = "m-ix-tip"; t.className = "m-ix-tip"; t.setAttribute("aria-hidden", "true");   /* les aria-label des graphiques restent l'alternative (pas une annonce à chaque mouvement) */ document.body.appendChild(t); }
+  t.innerHTML = D0.lab(i); t.hidden = false; IX_VU = true;
+  const px = r.left + x / vb.width * r.width, tw = t.offsetWidth, th = t.offsetHeight;
+  let left = px + 14; if (left + tw > innerWidth - 8) left = px - tw - 14; left = Math.max(8, left);
+  let top = r.top - th - 6; if (top < 8) top = Math.min(innerHeight - th - 8, r.bottom + 6);
+  t.style.left = left + "px"; t.style.top = top + "px";
+}
+(function brancherIx() {
+  if (window.__ixBranche) return; window.__ixBranche = true;
+  const cible = e => e.target.closest && e.target.closest("svg[data-ix]");
+  let tenu = null;
+  document.addEventListener("pointermove", e => { const s = cible(e); if (e.pointerType === "mouse") { if (s) ixMontrer(s, e); else ixCacher(); return; } if (tenu && tenu.isConnected) ixMontrer(tenu, e); });
+  document.addEventListener("pointerdown", e => { const s = cible(e); if (!s) { if (!(e.target.closest && e.target.closest("#m-ix-tip"))) ixCacher(); return; } tenu = e.pointerType === "mouse" ? null : s; ixMontrer(s, e); });
+  const lacher = () => { tenu = null; }; document.addEventListener("pointerup", lacher); document.addEventListener("pointercancel", lacher);
+  addEventListener("scroll", () => { if (!tenu) ixCacher(); }, { passive: true });
+  addEventListener("popstate", ixCacher); document.addEventListener("visibilitychange", ixCacher);   // relecture : retour Android ou appli en arrière-plan
+})();
 function svgBaisses(rows, B) {
   const W = 320, H = 132, m = { l: 34, r: 8, t: 8, b: 18 }, iw = W - m.l - m.r, ih = H - m.t - m.b, n = rows.length;
   const bas = Math.min(-.02, B.pire * 1.12), X = i => m.l + (n > 1 ? i / (n - 1) : 0) * iw, Y = v => m.t + (v / bas) * ih;
@@ -3650,7 +3696,9 @@ function svgBaisses(rows, B) {
   if (B.iCreux >= 0) { const x = X(B.iCreux), y = Y(B.pire), droite = x > W - 90; o += '<circle class="bp" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="3.5"/><text class="bt" x="' + (x + (droite ? -6 : 6)).toFixed(1) + '" y="' + Math.min(H - m.b - 2, y + 4).toFixed(1) + '" text-anchor="' + (droite ? "end" : "start") + '">pire ' + pct(B.pire) + "</text>"; }
   const a0 = dateNum(rows[0][0]), a1 = dateNum(rows[n - 1][0]);
   o += '<text x="' + m.l + '" y="' + (H - 4) + '">' + dateCourte(a0) + "/" + String(a0.getFullYear()).slice(2) + '</text><text x="' + (W - m.r) + '" y="' + (H - 4) + '" text-anchor="end">' + dateCourte(a1) + "/" + String(a1.getFullYear()).slice(2) + "</text>";
-  return '<svg class="m-mk-svg m-dd" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Baisses depuis le plus haut">' + o + "</svg>";
+  const ix = ixDef({ W, H, t: m.t, b: m.t + ih, xs: rows.map((_, i) => X(i)), pts: [{ y: B.dd.map(v => v === null ? null : Y(v)), c: "var(--down)" }],
+    lab: i => { const v = B.dd[i], dn = dateNum(rows[i][0]); return "<b>" + esc(frDate(isoJour(dn))) + "</b><span>" + (v === null ? "—" : v > -0.0005 ? "au plus haut 🏔️" : pct(v) + " sous le plus haut") + "</span>"; } });
+  return '<svg class="m-mk-svg m-dd"' + ix + ' viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Baisses depuis le plus haut">' + o + "</svg>";
 }
 /* Sharpe et volatilité d'une série d'indice sur la dernière année (même méthode pour toi et le S&P : rendements du soir, 252 séances) */
 function risqueAn(rows, k) {
@@ -4620,7 +4668,9 @@ function dessinerPret() {
   const lab = ys.map((y, i) => montrer(y, i) ? '<text x="' + (g + i * pas + pas / 2).toFixed(1) + '" y="' + (H - 4) + '" text-anchor="middle"' + (y === an ? ' font-weight="700"' : "") + ">" + y + "</text>" : "").join("");
   const totInt = ys.reduce((t, y) => t + parAn[y].int, 0), resteInt = mens.filter(r => r[0] > isoJour(new Date())).reduce((t, r) => t + (r[2] || 0), 0);
   box.innerHTML = '<div class="legend"><span><i style="border-color:var(--accent)"></i>capital remboursé</span>' + (avecInt ? '<span><i style="border-color:#F2A33A"></i>intérêts payés</span>' : "") + '<span class="pa">pâle = à venir</span></div>' +
-    '<svg class="m-mk-svg" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Prêt année par année">' + grille + barres + lab + "</svg>" +
+    '<svg class="m-mk-svg"' + ixDef({ W, H, t: 8, b: H - hb, xs: ys.map((y, i) => g + i * pas + pas / 2), pts: [{ y: ys.map(y => Y(parAn[y].cap + parAn[y].int)), c: "var(--accent)" }],
+      lab: i => { const y = ys[i], a = parAn[y]; return "<b>" + y + (y === an ? " (cette année)" : y > an ? " (à venir)" : "") + "</b>" + (discret ? "<span>montants masqués (mode discret)</span>" : "<span>capital remboursé : " + eur(a.cap, 0) + "</span>" + (avecInt ? "<span>intérêts : " + eur(a.int, 0) + "</span>" : "")); } }) +
+      ' viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Prêt année par année">' + grille + barres + lab + "</svg>" +
     '<p class="pret-an-t">' + (parAn[an] ? "<b>En " + an + "</b> : " + eur(parAn[an].cap, 0) + " de capital" + (avecInt ? " · " + eur(parAn[an].int, 0) + " d'intérêts" : "") : "") +
       (avecInt ? "<br>Intérêts sur toute la durée : <b>" + eur(totInt, 0) + "</b>, dont " + eur(resteInt, 0) + " encore à payer." : "") + "</p>";
 }
@@ -4812,7 +4862,10 @@ function svgProjection(P) {
   o += '<circle class="pt" cx="' + X(0).toFixed(1) + '" cy="' + Y(P.v).toFixed(1) + '" r="3"/><circle class="pt" cx="' + X(n).toFixed(1) + '" cy="' + Y(ce.fin).toFixed(1) + '" r="3.5"/>';
   jalonsProjection(P.fin).forEach(j => { const x = X(kDe(j.d)), yb = H - m.b; o += '<g class="j-' + j.k + '"><title>' + esc(j.t) + " · " + frDate(j.d) + '</title><line x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + m.t + '" y2="' + yb + '"/>' +
     (j.k === "artema" ? '<path d="M' + x.toFixed(1) + " " + (yb - 5) + "l4 4l-4 4l-4 -4z" + '"/>' : '<circle cx="' + x.toFixed(1) + '" cy="' + (yb - 1) + '" r="4"/>') + "</g>"; });
-  return '<svg class="pj-svg" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Projection du patrimoine financier jusqu\'en ' + P.h + '">' + o + "</svg>";
+  const kx = []; for (let k = 0; k <= n; k++) kx.push(k);
+  const ix = ixDef({ W, H, t: m.t, b: m.t + ih, xs: kx.map(X), pts: [{ y: op.s.map(Y), c: "var(--up)" }, { y: ce.s.map(Y), c: "var(--accent)" }, { y: pr.s.map(Y), c: "var(--ink-3)" }],
+    lab: k => "<b>" + (k ? esc(majuscule(moisProj(k))) : "Aujourd'hui") + "</b>" + (ETAT.discret === "oui" ? "<span>montants masqués (mode discret)</span>" : "<span>central : " + arrK(ce.s[k]) + "</span><span>de " + arrK(pr.s[k]) + " à " + arrK(op.s[k]) + "</span>" + (k ? "<small>versé d'ici là : " + arrK(P.v + P.cp * k) + "</small>" : "")) });
+  return '<svg class="pj-svg"' + ix + ' viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Projection du patrimoine financier jusqu\'en ' + P.h + '">' + o + "</svg>";
 }
 const pctR = r => String(Math.round(r * 1000) / 10).replace(".", ",") + NB + "%";
 /* au-delà du million, une décimale (2,4 M€) : à l'horizon 2050 « 2 M€ » serait trop grossier */
@@ -8914,6 +8967,7 @@ function rendreSimple() {
 /* ---------- Interface publique ---------- */
 window.Moi = {
   rendre,
+  __ix: { svgBaisses, svgProjection, courbeAV, dessinerPret, isoJour, prets: p => { if (M && navigator.webdriver) M.prets = Object.assign({}, M.prets || {}, p); } },   // tests seulement (v21.43 : graphiques interactifs)
   prechauffer() { injecterStyle(); if (!configure()) { signalerCloche(); return; } lireCache(); signalerCloche(); if (Date.now() - dernierAppel > 5 * 60e3) charger(false); },
   notifications: htmlNotifications,
   retour() { if (fermerBulleVs()) return true;   // v21.01 : la bulle d'explication du Vestiaire se ferme d'abord

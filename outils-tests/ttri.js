@@ -1,5 +1,5 @@
 /* Test 01/12/2026 (Théo : « le MWR, c'est le TRI ») · Moi › Stats › Contre le marché : 3 courbes (tes placements TWR, ton argent TRI, UN marché choisi),
-   zone verte/rouge entre TRI et TWR, verdict, légende qu'on touche, aide « ? », toutes les périodes, chaque compte, timing de la bande Depuis le début,
+   zone verte/rouge entre TRI et TWR, verdict, légende qu'on touche, aide « ? », toutes les périodes, chaque compte, « effet des dates » de la bande Depuis le début, profil simple,
    plus de « MWR » nulle part dans Moi. Données INVENTÉES, serveur Google intercepté.
    Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/ttri.js  (PORT=…, CAPTURES=…) */
 const { chromium } = require("playwright");
@@ -34,7 +34,7 @@ function fichier(cas) {
   const L = (code, nom, valeur) => ({ code, nom, valeur, cours: 10, qte: valeur / 10, pru: 9, pv: valeur * 0.1, pvPct: 0.11, pct: 0.001, jour: valeur * 0.001, poids: 0.33 });
   const vf = rows[rows.length - 1][1], af = rows[rows.length - 1][2];
   return { ok: true, version: 14, genere: "2026-11-25T19:00:00", majTexte: "", versusLie: true, anomalies: "", rappel: "", marches: "",
-    synthese: { valeur: vf, apports: af, gain: vf - af, epargne: 0, jour: 3, jourPct: 0.001, latente: vf - af, latentePct: (vf - af) / af, mwr: 0.42, twr: ip[N - 1] / 100 - 1, sp500: 0.2, timing: "" },
+    synthese: { valeur: vf, apports: af, gain: vf - af, epargne: 0, jour: 3, jourPct: 0.001, latente: vf - af, latentePct: (vf - af) / af, mwr: 0.42, twr: ip[N - 1] / 100 - 1, sp500: 0.2 },
     indices: [], enveloppes: [{ nom: "PEA Test", type: "env", valeur: pea.v[N - 1], twr: pea.ip[N - 1] / 100 - 1, mwr: 0.42 }, { nom: "AV Linxea Test", type: "env", valeur: av.v[N - 1], mwr: 0.42 },
       { nom: "CTO Test", type: "env", valeur: 100, mwr: 0.42 }, { nom: "Portefeuille", type: "total", valeur: vf, twr: ip[N - 1] / 100 - 1, mwr: 0.42, m1: 0.01, ytd: 0.05, a1: 0.1 }],
     fiscalite: [], epargne: [], supports: [], histoAV: null, immo: [], versus: null, frais: [], moisParMois: [],
@@ -73,8 +73,16 @@ const lire = p => p.evaluate(() => {
   const se = document.getElementById("m-idx-courbe"), v = document.querySelector(".m-trx-v"), rien = document.querySelector(".m-trx-rien"), leg = document.querySelector("[data-trx-leg]");
   return { n: courbes.length, d: courbes.map(c => c.getAttribute("d").slice(-40)), zones: [...g.querySelectorAll("path.g-zone")].map(z => z.classList.contains("up") ? "up" : "down"),
     verdict: v ? v.innerText : "", rien: rien ? rien.innerText : "", idx: se ? se.value : null, opts: se ? [...se.options].map(o => o.value) : [], leg: leg ? leg.getAttribute("aria-pressed") : null,
-    resume: (document.getElementById("m-resume") || {}).innerText || "", ecart: (document.getElementById("m-ecart") || {}).innerText || "" };
+    resume: (document.getElementById("m-resume") || {}).innerText || "", ecart: (document.getElementById("m-ecart") || {}).innerText || "",
+    fins: [...g.querySelectorAll("text")].filter(t => /font-weight:600/.test(t.getAttribute("style") || "")).map(t => { const b = t.getBBox(); return { t: t.textContent, d: b.x + b.width, y: b.y, h: b.height }; }),
+    larg: g.viewBox.baseVal.width, q: !!document.querySelector("[data-trx-q]") };
 });
+const nb = t => +String(t).replace(/[^\d,−+-]/g, "").replace(",", ".").replace("−", "-");
+/* le verdict concorde à l'œil : l'écart = TRI affiché − TWR affiché (les deux chiffres du haut, les mêmes qu'au bout des courbes) */
+const concorde = e => { const m = e.ecart.replace(/\s/g, " ").match(/Placements \(TWR\) ([−+]?[\d,]+) %.*ton argent \(TRI\) ([−+]?[\d,]+) %/); const v = e.verdict.match(/([−+]?[\d,]+) points?/);
+  if (!m || !v) return { ok: /Aucun/.test(e.verdict), m: !!m, v: e.verdict };
+  const att = Math.round((nb(m[2]) - nb(m[1])) * 10) / 10, lu = nb(v[1]), aux = e.fins.map(f => f.t.replace(/\s/g, " "));
+  return { ok: Math.abs(att - lu) < 1e-9 && aux.some(t => t.startsWith(m[1])) && aux.some(t => t.startsWith(m[2])), att, lu, aux }; };
 (async () => {
   const b = await chromium.launch();
   /* ---------- 1. calculs (XIRR connu, Dietz, robustesse) ---------- */
@@ -126,12 +134,36 @@ const lire = p => p.evaluate(() => {
       ok(/Aucun versement/.test(e.verdict), "sans versement : le verdict le dit (« " + e.verdict + " »)", e.verdict);
     }
     ok(e.n === 3, cas + " : exactement 3 courbes (TWR, TRI, un marché)", e.n);
-    // bande Depuis le début : timing = le même écart (même calcul)
+    const cc = concorde(e); ok(cc.ok, cas + " : l'écart du verdict = TRI affiché − TWR affiché (au bout des courbes et en haut)", cc);
+    ok(!/\bpts?\b/.test(e.verdict + e.ecart + e.resume), cas + " : « points » en toutes lettres (jamais « pts »)", e.ecart);
+    // bande Depuis le début : « effet des dates » = TRI affiché − TWR affiché (même calcul que la courbe)
     await p.evaluate(() => { const t = document.querySelector('[data-m-ong="jour"]'); if (t) t.click(); }); await p.waitForTimeout(500);
-    const bd = await p.evaluate(() => { const c = document.querySelector('.m-debut [data-def="tri"]'); return c ? { lab: c.querySelector(".lab").innerText, v: c.querySelector("b").innerText, s: c.querySelector("small").innerText } : null; });
-    const pt = v => { const r = Math.round(v * 1000); return (r > 0 ? "+" : r < 0 ? "−" : "") + (Math.abs(v * 100)).toFixed(1).replace(".", ",") + " pt"; };
-    ok(bd && /^TRI/.test(bd.lab) && bd.s.replace(/\s/g, " ").startsWith("timing " + pt(T.tri - T.twr)), cas + " : bande Depuis le début : « TRI », timing = " + pt(T.tri - T.twr) + " (même chiffre que la courbe)", bd);
+    const bd = await p.evaluate(() => { const c = document.querySelector('.m-debut [data-def="tri"]'), w = document.querySelector('.m-debut [data-def="twr"]'), sm = c && c.querySelector("small"), b = c && c.querySelector("b");
+      return c ? { lab: c.querySelector(".lab").innerText, v: b.innerText, twr: w.querySelector("b").innerText, s: sm.innerText.replace(/\s+/g, " "), coupe: sm.scrollWidth > sm.clientWidth + 1 || b.scrollWidth > b.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1, txt: document.getElementById("v-moi").innerText } : null; });
+    const attB = bd ? Math.round((nb(bd.v) - nb(bd.twr)) * 10) / 10 : null, luB = bd ? (bd.s.match(/effet des dates ([−+]?[\d,]+) point/) || [])[1] : null;
+    ok(bd && /^TRI/.test(bd.lab) && luB !== undefined && Math.abs(nb(luB || "x") - attB) < 1e-9, cas + " : bande Depuis le début : « effet des dates » = TRI − TWR affichés (" + (bd && bd.v) + " − " + (bd && bd.twr) + " = " + attB + " points)", bd && bd.s);
+    ok(bd && (/soit [−+]?[\d,]+ %\/an/.test(bd.s)) && !bd.coupe, cas + " : la case TRI tient à 390 px et dit « soit x %/an » (plus d'un an)", bd && { s: bd.s, coupe: bd.coupe });
+    ok(bd && !/timing|\bpts?\b/.test(bd.txt), cas + " : plus de « timing » ni de « pts » dans Aujourd'hui");
     ok(!err.length, cas + " : 0 erreur JS", err); await ctx.close();
+  }
+  /* ---------- 2 bis. profil simple : 1 000 € versés mi-janvier, 1 050 € fin janvier, 1 100 € fin février → TRI +10 % (et plus +4,8 %) ---------- */
+  {
+    const ctx = await b.newContext({ serviceWorkers: "block", viewport: { width: 390, height: 844 } }), p = await ctx.newPage(), err = [];
+    p.on("pageerror", e => err.push(e.message));
+    await p.clock.setFixedTime(new Date("2026-03-05T20:00:00"));
+    const c = (verse, val, gain, r, cum) => [verse, val, gain, r, cum, verse, val, gain, r, cum].concat(Array(15).fill(0));
+    const vsS = JSON.parse(JSON.stringify(versus));
+    vsS.personnes = [{ nom: "Kévin", rows: [[202601, "2026-01-31", [0, 1050, 0, 0, null, null, null, null], c(1000, 1050, 50, 0.1, 1000)], [202602, "2026-02-28", [0, 1100, 0, 0, null, null, null, null], c(0, 1100, 50, 50 / 1050, 1000)]] }, { nom: "Théo", rows: [] }];
+    vsS.enveloppes = ["Portefeuille", "PEA", "Assurance vie"]; vsS.session = { role: "perso", nom: "Kévin" };
+    const simple = { ok: true, profil: "simple", genere: "2026-03-05T19:00:00", reglages: { personne: "Kévin" }, comptes: [], soldes: [], joursModif: 7 };
+    await p.route("https://script.google.com/**", r => r.fulfill({ contentType: "application/json", body: JSON.stringify(/FAUXMOI/.test(r.request().url()) ? simple : vsS) }));
+    await p.addInitScript(() => { localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.q3dAffichette", "1"); localStorage.setItem("versus.tuto1", "1"); localStorage.setItem("versus.moi.api", "https://script.google.com/macros/s/FAUXMOI/exec"); localStorage.setItem("versus.moi.cle", "x"); localStorage.setItem("versus.etat", JSON.stringify({ ouverture: "moi" })); });
+    await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForTimeout(3500);
+    const T = await p.evaluate(() => { const t = Moi.__ix.triDebut(null); return t && (t.pourquoi ? t : t.fin); });
+    ok(T && Math.abs(T.tri - 0.10) < 0.001 && Math.abs(T.twr - (1.1 * 1100 / 1050 - 1)) < 0.001, "profil simple : 1 000 € mi-janvier, 1 050 € fin janvier, 1 100 € fin février : TRI +10,0 % (avant : +4,8 %), TWR compte aussi janvier", T);
+    const bd = await p.evaluate(() => { const c = document.querySelector('.m-debut [data-def="tri"]'); return c ? c.innerText.replace(/\s+/g, " ") : ""; });
+    ok(/TRI/.test(bd) && /\+10,0 %/.test(bd) && /effet des dates/.test(bd), "profil simple : la bande montre TRI +10,0 % et l'effet des dates (« " + bd + " »)", bd);
+    ok(!err.length, "profil simple : 0 erreur JS", err); await ctx.close();
   }
   /* ---------- 3. périodes, légende, aide, marché choisi, comptes, bulle, captures ---------- */
   for (const sombre of [false, true]) {
@@ -140,8 +172,11 @@ const lire = p => p.evaluate(() => {
     await stats(p); await clic(p, '[data-m-mode="base"]');
     if (!sombre) {
       for (const [per, lib] of [["1m", "1 mois"], ["3m", "3 mois"], ["6m", "6 mois"], ["ytd", "YTD"], ["1a", "1 an"], ["tout", "Tout"]]) {
-        await clic(p, '[data-m-per="' + per + '"]'); const e = await lire(p);
+        await clic(p, '[data-m-per="' + per + '"]'); await p.waitForTimeout(800); const e = await lire(p);   // la courbe se dévoile en 0,95 s
         const unAn = per === "1a" || per === "tout";
+        const coupe = e.fins.filter(f => f.d > e.larg + 0.5), chev = e.fins.slice().sort((a, b) => a.y - b.y).some((f, i, l) => i && f.y < l[i - 1].y + l[i - 1].h - 1);
+        ok(e.fins.length === 3 && !coupe.length && !chev, "période " + lib + " : les 3 étiquettes au bout des courbes sont entières et ne se chevauchent pas (" + e.fins.map(f => f.t).join(" · ") + ")", { coupe, larg: e.larg, fins: e.fins });
+        ok(concorde(e).ok, "période " + lib + " : écart du verdict = TRI − TWR affichés", concorde(e));
         ok(e.n === 3 && e.verdict && /sur la période/.test(e.verdict) === !!(/point/.test(e.verdict)) && (unAn ? /par an/.test(e.verdict) || /Aucun/.test(e.verdict) : !/par an/.test(e.verdict)),
           "période " + lib + " : 3 courbes, verdict en points sur la période" + (unAn ? " + par an" : " (pas de « par an » sous un an)") + " : « " + e.verdict + " »", e);
       }
@@ -150,26 +185,26 @@ const lire = p => p.evaluate(() => {
       ok(a.leg === "true" && c.leg === "false" && c.n === 2 && !c.zones.length && d.n === 3 && d.zones.length, "légende « 💶 Ton argent (TRI) » : un toucher cache la courbe et la zone, un autre la remet", { a: a.n, c: c.n, d: d.n });
       const h0 = await p.evaluate(() => document.getElementById("m-trx-aide").hidden); await clic(p, "[data-trx-q]");
       const h1 = await p.evaluate(() => { const a = document.getElementById("m-trx-aide"); return { cache: a.hidden, t: a.innerText }; });
-      ok(h0 && !h1.cache && /TWR = ce que tes placements ont fait/.test(h1.t) && /TRI = ce que TON argent/.test(h1.t) && /bien tombés/.test(h1.t) && /Exemple/.test(h1.t) && !/€/.test(h1.t), "aide « ? » : 3 phrases simples + un exemple chiffré (en %, aucun €)", h1.t.slice(0, 120));
+      ok(h0 && !h1.cache && /TWR = ce que tes placements ont fait/.test(h1.t) && /TRI = ce que TON argent/.test(h1.t) && /bien tombés/.test(h1.t) && /La zone verte \(ou rouge\)/.test(h1.t) && /TWR est sans l'effet de tes versements, le TRI avec/.test(h1.t) && /Exemple/.test(h1.t) && !/€/.test(h1.t) && !/par an/.test(h1.t), "aide « ? » : 3 phrases simples + un exemple chiffré (en %, aucun €)", h1.t.slice(0, 120));
       // marché choisi
       ok(a.idx === "S&P 500" && a.opts.length >= 3 && a.opts.includes("Nasdaq-100") && a.opts.includes("Or non couvert"), "liste des marchés : S&P 500 par défaut, tous les marchés de Moi proposés (" + a.opts.join(", ") + ")", a);
       const avant = await lire(p);
       await p.selectOption("#m-idx-courbe", "Nasdaq-100"); await p.waitForTimeout(450); const nq = await lire(p);
-      ok(nq.idx === "Nasdaq-100" && nq.n === 3 && nq.d[2] !== avant.d[2] && /Nasdaq-100/.test(nq.resume) && /Nasdaq-100/.test(nq.ecart), "changer de marché (Nasdaq-100) redessine la ligne ; toujours 3 courbes ; la phrase nomme le marché", { r: nq.resume.slice(0, 160) });
+      ok(nq.idx === "Nasdaq-100" && nq.n === 3 && nq.d[2] !== avant.d[2] && /Nasdaq-100/.test(nq.ecart) && /^Du .* au .*, en % cumulés depuis le début de la période\.$/.test(nq.resume.trim()), "changer de marché (Nasdaq-100) redessine la ligne ; toujours 3 courbes ; la phrase du haut nomme le marché ; le résumé ne répète plus les %", { r: nq.resume.slice(0, 160) });
       // bulle du curseur : les trois valeurs + l'écart, le marché nommé
       const s = await p.$("#g-moi svg"); await s.scrollIntoViewIfNeeded(); const bb = await s.boundingBox();
       await p.evaluate(([x, y]) => { const h = document.querySelector("#g-moi svg .hit"); h.dispatchEvent(new PointerEvent("pointerdown", { clientX: x, clientY: y, bubbles: true, pointerType: "touch" })); }, [bb.x + bb.width * .7, bb.y + bb.height * .5]); await p.waitForTimeout(200);   // le doigt posé (le toucher lâché referme la bulle)
       const tip = await p.evaluate(() => { const t = document.querySelector("#g-moi .tip"); return t && !t.hidden ? t.innerText.replace(/\s+/g, " ") : ""; });
-      ok(/Ton argent \(TRI\)/.test(tip) && /Tes placements \(TWR\)/.test(tip) && /Nasdaq-100/.test(tip) && /écart TRI − TWR/.test(tip), "bulle du curseur : TRI, TWR, le marché choisi et l'écart (« " + tip.slice(0, 120) + " »)", tip);
+      ok(/Ton argent \(TRI\)/.test(tip) && /Tes placements \(TWR\)/.test(tip) && /Nasdaq-100/.test(tip) && /écart ton argent − tes placements : [−+]?[\d,]+ points?/.test(tip) && !/\bpts?\b/.test(tip), "bulle du curseur : TRI, TWR, le marché choisi et l'écart en mots simples (« " + tip.slice(0, 120) + " »)", tip);
       // comptes : PEA, assurance-vie (les deux ont leurs versements datés), CTO (pas de versements datés : une ligne qui dit pourquoi)
       for (const [k, lib] of [["pea", "PEA"], ["av", "assurance-vie"]]) { await clic(p, '[data-m-compte="' + k + '"]'); const e = await lire(p); ok(e.n === 3 && e.verdict && !e.rien, "compte " + lib + " : la courbe TRI et son verdict (« " + e.verdict + " »)", e); }
       await clic(p, '[data-m-compte="cto"]'); const cto = await lire(p);
-      ok(cto.n === 2 && /versements datés/.test(cto.rien), "compte CTO sans versements datés : pas de courbe TRI, une ligne dit pourquoi (« " + cto.rien + " »)", cto);
+      ok(cto.n === 2 && /versements datés/.test(cto.rien) && !cto.q, "compte CTO sans versements datés : pas de courbe TRI, une ligne dit pourquoi (« " + cto.rien + " »), pas de « ? » seul", cto);
       await clic(p, '[data-m-compte=""]');
       // Performances : TRI à la place du MWR
       await p.evaluate(() => { const d = document.querySelector('details[data-acc="m-perf"]'); if (d) { d.open = true; d.querySelectorAll("tr.m-pf-r").forEach(r => r.click()); } }); await p.waitForTimeout(300);
       const perf = await p.evaluate(() => { const d = document.querySelector('details[data-acc="m-perf"]'); return d ? d.innerText : ""; });
-      ok(/TRI/.test(perf) && !/MWR/.test(perf) && !/42,0/.test(perf), "Performances : « TRI » (calculé, pas l'ancien chiffre du fichier ; « — » pour le CTO sans versements datés), plus de « MWR »", perf.slice(0, 200));
+      ok(/TRI/.test(perf) && !/MWR/.test(perf) && !/42,0/.test(perf) && /ton argent, versements compris, en % depuis le début/.test(perf) && !/par an/.test(perf), "Performances : « TRI » (calculé, pas l'ancien chiffre du fichier ; « — » pour le CTO sans versements datés), plus de « MWR »", perf.slice(0, 200));
       // mode discret : que des %, rien en €
       await p.evaluate(() => { ETAT.discret = "oui"; Moi.rendre(); }); await p.waitForTimeout(500);
       const disc = await p.evaluate(() => { const z = document.getElementById("m-courbe-box"), a = document.getElementById("m-trx-aide"); if (a) a.hidden = false; return z ? z.innerText + " " + (document.getElementById("m-resume") || {}).innerText : ""; });
@@ -180,7 +215,7 @@ const lire = p => p.evaluate(() => {
       for (const o of ["jour", "stats", "patrimoine"]) { await p.evaluate(o => { const t = document.querySelector('[data-m-ong="' + o + '"]'); if (t) t.click(); }, o); await p.waitForTimeout(400); txt.push(await p.evaluate(() => { const v = document.getElementById("v-moi"); v.querySelectorAll("details").forEach(d => d.open = true); return v.innerText + " " + v.innerHTML; })); }
       await p.evaluate(() => { const t = document.querySelector('[data-m-ong="jour"]'); if (t) t.click(); }); await p.waitForTimeout(400);
       await clic(p, '.m-debut [data-def="tri"]'); const def = await p.evaluate(() => { const d = document.querySelector(".m-def-l"); return d ? d.innerText : ""; });
-      ok(!txt.some(t => /MWR/.test(t)) && /TRI \(taux de rendement interne\)/.test(def), "« MWR » n'apparaît plus dans Moi ; l'aide du TRI s'ouvre (« " + def.slice(0, 60) + "… »)", def);
+      ok(!txt.some(t => /MWR|timing/.test(t)) && /TRI \(taux de rendement interne\)/.test(def) && /Effet des dates/.test(def), "« MWR » n'apparaît plus dans Moi ; l'aide du TRI s'ouvre (« " + def.slice(0, 60) + "… »)", def);
       ok(await p.evaluate(() => !/MWR/.test(document.body.innerHTML.replace(/<script[\s\S]*?<\/script>/g, ""))), "« MWR » n'apparaît plus dans la page (réglages des aides compris)");
       // le marché choisi est gardé après rechargement
       await p.reload(); await p.waitForTimeout(3500); await p.evaluate(() => document.querySelectorAll(".tuto, .bulle-portrait, .m-folle").forEach(x => x.remove()));
@@ -188,8 +223,16 @@ const lire = p => p.evaluate(() => {
       ok(re && re.idx === "Nasdaq-100" && re.n === 3, "après rechargement : le marché choisi (Nasdaq-100) est gardé, toujours 3 courbes", re && { idx: re.idx, n: re.n });
       await p.selectOption("#m-idx-courbe", "S&P 500"); await p.waitForTimeout(400);
     }
+    // captures à 390 px : 1 mois (étiquettes entières), la bande Depuis le début
+    await clic(p, '[data-m-per="1m"]'); await p.waitForTimeout(900);
+    await p.evaluate(() => { const z = document.querySelector("[data-m-per]"); z.scrollIntoView({ block: "start" }); scrollBy(0, -120); }); await p.waitForTimeout(300);
+    await p.screenshot({ path: CAP + "/tri-390-1m-" + tag + ".png" });
+    await p.evaluate(() => { const t = document.querySelector('[data-m-ong="jour"]'); if (t) t.click(); }); await p.waitForTimeout(600);
+    await p.evaluate(() => { document.querySelectorAll(".tuto, .bulle-portrait, .m-folle").forEach(x => x.remove()); const d = document.querySelector('.m-debut [data-def="tri"]'); if (d) { d.click(); document.querySelector(".m-debut").scrollIntoView({ block: "center" }); } }); await p.waitForTimeout(300);
+    await p.screenshot({ path: CAP + "/tri-390-debut-" + tag + ".png" });
+    await p.evaluate(() => { const t = document.querySelector('[data-m-ong="stats"]'); if (t) t.click(); }); await p.waitForTimeout(600);
     // capture à 390 px
-    await clic(p, '[data-m-per="tout"]');
+    await clic(p, '[data-m-per="tout"]'); await p.waitForTimeout(900);
     await p.evaluate(() => { const z = document.querySelector("[data-m-per]"); z.scrollIntoView({ block: "start" }); scrollBy(0, -120); }); await p.waitForTimeout(400);
     const lisible = await p.evaluate(() => { const v = document.querySelector(".m-trx-v"), cs = v && getComputedStyle(v), bg = getComputedStyle(document.body).backgroundColor; return { c: cs && cs.color, bg, fs: cs && parseFloat(cs.fontSize) }; });
     ok(lisible.fs >= 12 && lisible.c !== lisible.bg, tag + " : verdict lisible (" + lisible.fs + " px, " + lisible.c + " sur " + lisible.bg + ")", lisible);

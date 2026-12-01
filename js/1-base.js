@@ -455,7 +455,9 @@ function tracer(box, conf) {
   const xs = conf.x, n = xs.length;
   if (n < 2) { svg.innerHTML = ""; svg.setAttribute("height", 0); return; }
   const W = Math.max(280, box.clientWidth - 20), H = conf.h || (W < 420 ? 220 : W >= 560 && document.documentElement.classList.contains("ordi") ? 300 : 250);   // version ordinateur : courbes plus hautes
-  const m = { l: 46, r: conf.finEtiq ? 56 : 12, t: 10, b: 24 };
+  /* 01/12/2026 : la marge droite tient la plus longue étiquette de fin de courbe (« +140,2 % » : jamais coupée) */
+  const finLong = conf.finEtiq ? Math.max(0, ...conf.series.map(s => { let v = null; for (let i = s.v.length - 1; i >= 0; i--) if (ok(s.v[i])) { v = s.v[i]; break; } return v === null ? 0 : String(conf.fmt(v)).length; })) : 0;
+  const m = { l: 46, r: conf.finEtiq ? Math.max(56, Math.ceil(12 + finLong * 6.8)) : 12, t: 10, b: 24 };
   const iw = W - m.l - m.r, ih = H - m.t - m.b;
   svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("height", H);
   const vals = conf.series.flatMap(s => s.v).filter(ok);

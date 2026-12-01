@@ -162,7 +162,7 @@ function texteIndice(r, suite, html) {
    Le bouton disparaît le 1er décembre (la course en direct prend le relais). ---------- */
 const DEMO_FIN = new Date(2026, 11, 1).getTime();
 let GP_DEMO = null, GP_GRILLE = null;   // GP_DEMO = { lance, enCours, fini, scen, finir } ; GP_GRILLE = l'ordre de la grille affichée (rang des pastilles avant le départ)
-function demoPossible(et, dir) { return Date.now() < DEMO_FIN && !!et && !et.m && !dir && !apercuSaison(); }
+function demoPossible(et, dir) { if (APERCU_RIDEAU && !APERCU_RIDEAU.leve) return true; return Date.now() < DEMO_FIN && !!et && !et.m && !dir && !apercuSaison(); }
 function lancerDemo() {
   if (GP_INST && GP_INST.api.enCours()) { try { GP_INST.api.suspendre(false); } catch (e) { } }
   GP_COM.forEach(clearTimeout); GP_COM = []; GP_HORLOGE = null;
@@ -199,6 +199,7 @@ function jouerDemo(y, api, mc, ci) {
   GP_COM.push(iv);
   const finir = () => { if (!D0.enCours) return; D0.enCours = false; D0.fini = true; GP_HORLOGE = null; setTimeout(majPauseGP, 0);
     if (window.SONS) SONS.arrivee("fanfare", v1 === moiPilote(), cleS);
+    if (APERCU_RIDEAU && !APERCU_RIDEAU.leve) { const tete = arr.filter(n => G[n] === G[v1]); dire("🏁 " + tete.join(" & ") + (tete.length > 1 ? " gagnent" : " gagne") + " · aperçu"); APERCU_RIDEAU.arr = arr; APERCU_RIDEAU.G = G; APERCU_RIDEAU.leve = true; leverRideau(y, APERCU_RIDEAU.k, tete, false); return; }   // v21.44
     dire("🏁 " + v1 + " gagne la course de démo !"); info("🎬 Démo terminée · rien ne compte. Le vrai départ : le 1er décembre."); };
   Object.assign(D0, { enCours: true, fini: false, scen, finir });
   api.jouerScenario(scen, d, finir, f); majPauseGP();
@@ -219,6 +220,7 @@ function bandeauST(y, et, i, kGP, dir, mc0, demo) {
   else if (dir) { tour = '<i class="gp-live" aria-hidden="true"></i>Direct · Tour <b>1</b>/' + TOURS_GP;
     info = "Jour " + dir.dv.j + "/" + dir.dv.N + " · " + (dir.dv.r === null ? "le peloton avance avec les jours" : texteIndice(dir.dv.r, "depuis le 1er", true)); }   // court (2 lignes au plus à 390 px), sans répéter la phrase du titre
   else if (!et.m) { tour = "Sur la grille"; info = "🚦 Départ le 1<sup>er</sup> " + esc(moisLong(kGP).replace(/ \d{4}$/, "")) + " : on avance avec les jours et le S&P 500."; }
+  else if (et.k && et.k > vuGP(y)) info = "▶ À regarder : le résultat se découvre en course.";   // v21.44 : sous le rideau, jamais « Revoir »
   else info = "🏁 Course courue · ↻ Revoir pour la regarder encore.";
   return '<div class="gp-st"><span class="gp-tour">' + tour + '</span><div class="gp-st-l"><div class="gp-com" aria-live="polite"></div><div class="gp-pops"></div><div class="gp-st-info">' + (/<sup>|<b /.test(info) ? info : esc(info)) + "</div></div></div>";
 }
@@ -439,6 +441,50 @@ function classementExemple() {
       '<p class="ex26-p">Performance depuis le 1<sup>er</sup> janvier 2026 (PEA + assurance-vie), jusqu\'à fin ' + esc(MOIS_L[fin % 100 - 1]) + ". Le championnat, lui, démarre de zéro le 1<sup>er</sup> janvier.</p></div>";
   } catch (e) { return ""; }
 }
+/* ---------- v21.44 (Théo) · LA COURSE AVANT LE RÉSULTAT ----------
+   Une manche close mais pas encore regardée sur cet appareil (« versus.gpVu.<saison> ») : le classement et les points de la page Course
+   (et le verdict du Classement, js/1-base.js) restent sous un rideau « 🏁 se dévoile à l'arrivée ». À l'arrivée : le vainqueur est annoncé,
+   puis le rideau se lève et le classement arrive ligne par ligne. Aperçu admin (APERCU_RIDEAU) : même écran avec une course de démonstration
+   et un résultat inventé, rien n'est lu ni écrit. */
+let APERCU_RIDEAU = null, RIDEAU_LEVE = 0;
+function vuGP(y) { return +(stock.get("versus.gpVu." + y) || 0); }
+function rideauGP(y, et) { if (APERCU_RIDEAU) return !APERCU_RIDEAU.leve; return !!(et && et.m && !et.avenir && et.k && et.k > vuGP(y) && !apercuSaison()); }
+function htmlRideau(k) {
+  const ap = !!APERCU_RIDEAU;
+  return '<div class="gp-rideau" role="status">' + (ap ? '<span class="gp-rd-ap">Aperçu admin · course de démonstration, résultat inventé · <button type="button" class="lien" data-rideau-quitter>✕ Quitter</button></span>' : "") +
+    '<span class="gp-rd-i" aria-hidden="true">🏁</span><b>Le résultat de ' + esc(moisLong(k)) + " se découvre en course</b><small>Regarde-la jusqu’au bout : classement et points arrivent sur la ligne d’arrivée.</small>" +
+    '<button type="button" class="btn acc gp-rd-go" data-rideau-go>▶ Regarder la course</button></div>';
+}
+/** aperçu : le classement inventé de la course de démonstration (même présentation que le vrai) */
+function htmlListeApercu() {
+  const A = APERCU_RIDEAU, qui = quiEcurie();
+  return '<p class="gp-rd-ap gp-rd-ap2">Aperçu admin · résultat inventé · <button type="button" class="lien" data-rideau-quitter>✕ Quitter l’aperçu</button></p><div class="gp-liste leve">' +
+    A.arr.map((n, r) => '<div class="gp-l' + (n === qui ? " ici" : "") + '"><span class="rk">' + (r + 1) + "</span>" + avatar(n) + '<div class="nm"><b>' + nomLivree(n) + "</b><small>" + (r ? "" : "🏆 vainqueur de la course") + '</small></div><span class="pt"><b>' + (A.G[n] || 0) + '</b><small' + (r ? "" : ' class="top"') + ">+" + (A.G[n] || 0) + "</small></span></div>").join("") + "</div>";
+}
+/** l'arrivée d'une course qui était sous le rideau : le vainqueur à l'écran, puis le rideau se lève (classement animé) */
+function leverRideau(y, k, vainqueurs, chauffe) {
+  const pi = document.getElementById("gp-piste"), duo = vainqueurs.length > 1;
+  if (pi && !chauffe && vainqueurs.length) {   // la chauffe a déjà sa grande fête (verifierFeteChauffe)
+    const a = document.createElement("div"); a.className = "gp-annonce"; a.setAttribute("role", "status");
+    a.innerHTML = '<div class="gp-an-c"><span class="gp-an-k">🏁 ' + esc(moisLong(k)) + '</span><div class="gp-an-t">' + vainqueurs.map(n => '<span class="gp-an-v" style="--c:' + couleur(n) + '">' + avatarCourse(n, { vignette: true }) + "</span>").join("") + "</div><b>" + vainqueurs.map(esc).join(" & ") + "</b><small>" + (duo ? "remportent la manche, ex æquo !" : "remporte la manche !") + "</small></div>";
+    pi.appendChild(a); if (typeof confettis === "function" && ANIM) try { confettis(); } catch (e) { /* sans fête */ }
+    setTimeout(() => a.classList.add("part"), 3000); setTimeout(() => a.remove(), 3600);
+  }
+  setTimeout(() => { RIDEAU_LEVE = k; if (vueActive() === "trophees") rendreTrophees();
+    setTimeout(() => { const l = document.querySelector(".gp-liste.leve"); if (l) l.scrollIntoView({ block: "center", behavior: ANIM ? "smooth" : "auto" }); }, 250);
+    setTimeout(() => { RIDEAU_LEVE = 0; }, 4000); }, pi && !chauffe ? 3300 : 900);
+}
+/** admin : « 🏁 Aperçu · la course avant le résultat » : le Classement d'abord (le verdict caché), puis la course de démonstration */
+function apercuRideau() {
+  if (!apercuAutorise()) return;
+  APERCU_RIDEAU = { leve: false, k: CHAUFFE_K, arr: [], G: {} }; GP_DEMO = null;
+  allerA("classement"); setTimeout(() => { const c = document.querySelector(".rideau-v"); if (c) c.scrollIntoView({ block: "center" }); }, 300);
+}
+/* « ▶ Regarder la course » (Classement, vitrines) : la page Course de ce mois, où que soit le bouton */
+document.addEventListener("click", ev => { const b = ev.target.closest && ev.target.closest("[data-rideau-voir]"); if (!b) return;
+  if (document.querySelector(".fiche-ov, .vt-ov")) document.querySelectorAll(".fiche-ov, .vt-ov").forEach(x => x.remove());
+  if (!APERCU_RIDEAU) choisirSaison(+b.dataset.rideauVoir); ETAT.podium = "gp"; GP_ETAPE = null; GP_CHAUFFE = false; garder(); allerA("trophees"); if (vueActive() === "trophees") rendreTrophees(); });
+function quitterApercuRideau() { APERCU_RIDEAU = null; GP_DEMO = null; RIDEAU_LEVE = 0; if (vueActive() === "trophees") rendreTrophees(); else rendreVue(vueActive()); }
 function htmlGrandPrix(y) {
   if (GP_DEMO && GP_DEMO.fini && !GP_DEMO.lance) GP_DEMO = null;   // v20.52 : une démo finie s'efface au prochain affichage (voitures sur la grille)
   const etapes = etapesGP(y), c = championnat(y);
@@ -513,11 +559,11 @@ function htmlGrandPrix(y) {
   // Théo, 26/11 · ordre de la page, de haut en bas : la course (et ses boutons), la rangée des mois, le classement, la courbe, puis les annonces (champion, attente, grille, fenêtre des cartes),
   // le détail des points, le calendrier, le petit texte des règles, et la carte postale tout en bas. Plus de schéma « Comment avance la course » ici (les « ? » et la fiche « La course » des règles l'expliquent).
   const annonces = att + versStand;
-  return '<div class="gp-h"><div><span class="s-k">' + (demo ? "🎬 Démo · rien ne compte" : c.chauffe ? "Tour de chauffe" + (dir ? (dir.dv.fini ? " · tour 1 terminé" : " · en direct") : "") : et.avenir ? "Manche " + nM + (dir ? (dir.dv.fini ? " · tour 1 terminé" : " · en direct") : " · sur la grille") : et.k ? "Manche " + nM : "Départ") + " · " + esc(moisLong(kGP)) + '</span><h3 class="gp-titre">' + G.drap + " " + esc(G.gp) + '</h3><p class="gp-met">' + [villeGP(G) ? esc(villeGP(G)) : "", spe ? spe.ico + " <b>" + esc(spe.nom) + "</b> : " + esc(spe.txt) : vuesV2(ci) && pgm ? '<span data-bdg="' + esc("Piège du circuit · " + pgm.nom + " : " + pgm.txt) + '">' + pgm.ico + " <b>" + esc(pgm.nom) + "</b></span>" : ""].filter(Boolean).join(" · ") + '</p></div><div class="gp-hb"><button class="btn ghost gp-pause" type="button" id="gp-pause" aria-label="Mettre la course en pause" hidden>⏸\uFE0F Pause</button>' + (demoOk ? '<button class="btn ghost gp-rejouer gp-demo" type="button" id="gp-demo" aria-label="Course de démonstration : une course pour de faux, rien ne compte">🎬 Course de<br>démonstration</button>' : '<button class="btn ghost gp-rejouer" type="button" id="gp-rejouer">↻ Revoir</button>') + "</div></div>" +
+  return '<div class="gp-h"><div><span class="s-k">' + (demo ? "🎬 Démo · rien ne compte" : c.chauffe ? "Tour de chauffe" + (dir ? (dir.dv.fini ? " · tour 1 terminé" : " · en direct") : "") : et.avenir ? "Manche " + nM + (dir ? (dir.dv.fini ? " · tour 1 terminé" : " · en direct") : " · sur la grille") : et.k ? "Manche " + nM : "Départ") + " · " + esc(moisLong(kGP)) + '</span><h3 class="gp-titre">' + G.drap + " " + esc(G.gp) + '</h3><p class="gp-met">' + [villeGP(G) ? esc(villeGP(G)) : "", spe ? spe.ico + " <b>" + esc(spe.nom) + "</b> : " + esc(spe.txt) : vuesV2(ci) && pgm ? '<span data-bdg="' + esc("Piège du circuit · " + pgm.nom + " : " + pgm.txt) + '">' + pgm.ico + " <b>" + esc(pgm.nom) + "</b></span>" : ""].filter(Boolean).join(" · ") + '</p></div><div class="gp-hb"><button class="btn ghost gp-pause" type="button" id="gp-pause" aria-label="Mettre la course en pause" hidden>⏸\uFE0F Pause</button>' + (demoOk ? '<button class="btn ghost gp-rejouer gp-demo" type="button" id="gp-demo" aria-label="Course de démonstration : une course pour de faux, rien ne compte">🎬 Course de<br>démonstration</button>' : '<button class="btn ghost gp-rejouer" type="button" id="gp-rejouer">' + (rideauGP(y, et) ? "▶ Regarder" : "↻ Revoir") + '</button>') + "</div></div>" +
     piste + (v2 ? '<div class="gp-vues2">' + selVuesGP(vue, "") + menuV2 + '<button class="gp-plein-gros" type="button" id="gp-plein-gros"><span aria-hidden="true">⛶</span> Plein écran</button></div>' : "") + chips +
     '<div class="gp-lh"><b>Classement</b>' + (D.personnes.some(p => p.nom === moiPilote()) ? '<button class="vers-fiches" type="button" data-gp-fiche="' + esc(moiPilote()) + '" aria-label="Ma vitrine (puis celles des autres pilotes)">🏆 Vitrines</button>' : "") + "</div>" + aideVitrines() +   // Théo, 26/11 : le raccourci vers les vitrines
-    '<div class="gp-liste">' + lignes + "</div>" +
-    htmlDetailPoints(y, annonces) + cal +
+    (APERCU_RIDEAU && APERCU_RIDEAU.leve ? htmlListeApercu() + annonces : rideauGP(y, et) ? htmlRideau(APERCU_RIDEAU ? APERCU_RIDEAU.k : kGP) + annonces :   // v21.44 : la course avant le résultat
+      '<div class="gp-liste' + (RIDEAU_LEVE && RIDEAU_LEVE === et.k ? " leve" : "") + '">' + lignes + "</div>" + htmlDetailPoints(y, annonces)) + cal +
     '<p class="info">Chaque mois, une manche sur un nouveau circuit : départ dans l\'ordre du championnat, et le meilleur du mois boucle le tour.' + " Touche un nom pour ouvrir sa vitrine, une icône pour le détail, une voiture pour la suivre." + (c.chauffe ? " 🔥 La chauffe ne compte pas au championnat : elle donne seulement la grille de départ de janvier." : "") + ' <a href="#" class="lien-regles" data-regles="gp">Règles</a></p>' +
     (et.m ? '<button class="btn ghost gp-carte" type="button" id="gp-carte">📸 Carte postale · ' + esc(moisLong(et.k)) + "</button>" : "");
 }
@@ -1822,7 +1868,9 @@ function brancherGP0(v, y) {
   // V16.16 : la manche n'est marquée « vue » qu'à l'arrivée (quitter pendant la bande-annonce ou la course ne la fait plus perdre)
   // V16.17 : un seul départ — après la bande-annonce (qui finit sur les 5 feux), la course part sans refaire les feux
   const finCourse = () => { setTimeout(majPauseGP, 0); if (window.SONS && et.m) { const v1 = et.m.l.slice().sort((a, b) => a.rg - b.rg)[0]; if (v1) SONS.arrivee(saisonVisible() && !estChauffe(y) ? equipDe(v1.nom).klaxon : "fanfare", v1.nom === ETAT.moi, (Piste.TRACES[ci] || {}).peint); }   // V16.43 : la foule et le klaxon du vainqueur
+    const sousRideau = !APERCU_RIDEAU && !!document.querySelector(".gp-rideau") && et.m && !et.avenir;   // v21.44 : la course était sous le rideau
     if (et.k && !et.avenir && et.k > +(stock.get(cleVu) || 0)) stock.set(cleVu, String(et.k)); bullesGP(y, i); commenter(y, i, -1);
+    if (sousRideau) { const r1 = et.m.l.filter(z => z.rg === 1).map(z => z.nom); leverRideau(y, et.k, r1, et.k === CHAUFFE_K && estChauffe(y)); }
     if (et.k === CHAUFFE_K && estChauffe(y)) setTimeout(() => ereApres(() => verifierFeteChauffe(true), "chauffeFete"), 3200); };   // v17.49 : course de chauffe regardée + manche définitive → le vainqueur à l'honneur
   const jouer = feux => { if (vueGP(ci) === "visite" && api.type === "3d") choisirVueGP("poursuite", y);   // v17.6 : la Visite n'a pas de voitures : la course se regarde en 🚁 Hélico
     if (DR) { const d = api.type === "3d" ? 4200 : 3000; GP_HORLOGE = { t0: performance.now(), pauses: 0, pause: 0, total: d, feux: 0, cle: null, son: false }; api.jouer(DR.dep, DR.pts, d, () => { majPauseGP(); if (window.SONS && SONS.repriseCourse) SONS.repriseCourse(); }, false); majPauseGP(); return; }   // v20.47 : le mois jusqu'à aujourd'hui, en accéléré, sans feux ni moteurs
@@ -1834,7 +1882,7 @@ function brancherGP0(v, y) {
   if (GP_REJOUER && i > 0 && !et.avenir) { GP_REJOUER = false; setTimeout(jouer, 150); }
   else if (!et.avenir && et.k && et.k > vu && i > 0) { api.placer(pDep); if (!BA_OUVERTE) setTimeout(() => ereApres(() => { if (!BA_OUVERTE) bandeAnnonce(y, i, apresBA); }, "ba"), 300); }   // v16.93 : ereApres = après la scène du premier million
   else { const kBA = et.k || 0, cleBA = "versus.baVu." + y, baDue = et.avenir && kBA && kBA > +(stock.get(cleBA) || 0), cleDir = DR ? kGP + "|" + DR.dv.j : "";
-    if (DR && GP_DIRECT_VU !== cleDir && !api.enCours() && !(vueGP(ci) === "visite" && api.type === "3d")) { GP_DIRECT_VU = cleDir; api.placer(DR.dep);   // v20.47 : en arrivant, le peloton refait le mois jusqu'à aujourd'hui (une fois par jour et par visite)
+    if (DR && !APERCU_RIDEAU && GP_DIRECT_VU !== cleDir && !api.enCours() && !(vueGP(ci) === "visite" && api.type === "3d")) { GP_DIRECT_VU = cleDir; api.placer(DR.dep);   // v20.47 : en arrivant, le peloton refait le mois jusqu'à aujourd'hui (une fois par jour et par visite)
       if (baDue) { stock.set(cleBA, String(kBA)); setTimeout(() => ereApres(() => bandeAnnonce(y, i, apresBA), "ba"), 400); } else setTimeout(() => { if (GP_INST && GP_INST.api === api && !api.enCours()) jouer(false); }, 450); }
     else { if (!api.enCours()) api.placer(pArr); if (baDue) { stock.set(cleBA, String(kBA)); setTimeout(() => ereApres(() => bandeAnnonce(y, i, null), "ba"), 400); } } }
   GP_REJOUER = false;
@@ -1851,6 +1899,9 @@ function brancherGP0(v, y) {
   const rj = v.querySelector("#gp-rejouer"); if (rj) rj.addEventListener("click", () => { if (i > 0 && !et.avenir || DR) jouer(); else toast(et.avenir ? "Cette manche se court ce mois-ci : la course se joue dès que tout le monde a saisi son relevé." : "Le départ n'a pas encore eu lieu : choisis un mois."); });
   const fb = v.querySelector("#gp-fin"); if (fb) fb.addEventListener("click", () => { if (GP_DEMO && GP_DEMO.enCours && GP_INST && GP_INST.api === api && api.enCours()) { api.placer(GP_DEMO.scen(1)); if (window.SONS && SONS.repriseCourse) SONS.repriseCourse(); GP_DEMO.finir(); return; }   // v20.52 : ⏭ pendant la démo
     if (api.enCours()) { api.placer(pArr); GP_HORLOGE = null; if (window.SONS && SONS.repriseCourse) SONS.repriseCourse(); if (DR) majPauseGP(); else finCourse(); } else toast(i > 0 && !et.avenir ? "La course est déjà arrivée : ↻ Rejouer pour la revoir." : "Pas encore de course pour ce mois-ci."); });
+  v.querySelectorAll("[data-rideau-go]").forEach(b => b.addEventListener("click", () => { const p = document.getElementById("gp-piste"); if (p) p.scrollIntoView({ block: "start", behavior: ANIM ? "smooth" : "auto" });   // v21.44
+    if (APERCU_RIDEAU) lancerDemo(); else if (api.enCours()) toast("La course est déjà partie : regarde-la jusqu’à l’arrivée !"); else jouer(); }));
+  v.querySelectorAll("[data-rideau-quitter]").forEach(b => b.addEventListener("click", quitterApercuRideau));
   const pl = v.querySelector("#gp-plein"); if (pl) pl.addEventListener("click", () => ouvrirPleinGP(y));
   const pz = v.querySelector("#gp-pause"); if (pz) pz.addEventListener("click", () => basculerPauseGP());   // v20.47
   const ph = v.querySelector("#gp-photo"); if (ph) ph.addEventListener("click", () => { const d = ph.closest("details"); if (d) d.open = false; modePhotoGP(true, y); });
@@ -1858,6 +1909,7 @@ function brancherGP0(v, y) {
   v.querySelectorAll(".gp-vues2 [data-gpv]").forEach(b => b.addEventListener("click", () => choisirVueGP(b.dataset.gpv, y)));
   v.querySelectorAll("[data-suivre]").forEach(b => b.addEventListener("click", ev => { ev.stopPropagation(); suivreGP(b.dataset.suivre); }));
   const bb = v.querySelector("#gp-ba"); if (bb) bb.addEventListener("click", () => { const j = i > 0 && !et.avenir; if (j) api.placer(pDep); bandeAnnonce(y, i, j ? apresBA : null); });
+  if (rideauGP(y, et)) { const c0 = v.querySelector("#gp-carte"); if (c0) c0.remove(); }   // v21.44 : la carte postale (podium, points) attend la course
   const cp = v.querySelector("#gp-carte"); if (cp) cp.addEventListener("click", () => cartePostale(y, et));
   v.querySelectorAll(".gp-mois").forEach(brancherPucesGP);
   const cal = v.querySelector("#gp-calend"); if (cal) cal.addEventListener("toggle", () => { ETAT.calOuvert = cal.open ? "1" : "0"; garder(); });
@@ -1874,7 +1926,7 @@ function bandeauNouvelleManche() {
   const y = saisonCourante(); if (!y) return "";
   const c = championnat(y), m = c.mois[c.mois.length - 1]; if (!m || +(stock.get("versus.gpVu." + y) || 0) >= m.k) return "";
   const g = GPS[circuitDe(m.k)], x = m.l.slice().sort((a, b) => a.rg - b.rg)[0], moi = m.l.find(z => z.nom === moiPilote());
-  return '<button class="nv-manche" type="button" data-nv-manche="' + y + '"><span class="nm-drap">' + g.drap + '</span><span class="nm-t"><b>Nouvelle manche : ' + esc(g.ville) + "</b><small>" + esc(moisLong(m.k)) + " · vainqueur " + esc(x ? x.nom : "—") + (moi ? " · toi : " + (moi.p >= 0 ? "+" : "") + moi.p + " pt" + (Math.abs(moi.p) > 1 ? "s" : "") : "") + '</small></span><span class="nm-go">🏁 Course</span></button>';
+  return '<button class="nv-manche" type="button" data-nv-manche="' + y + '"><span class="nm-drap">' + g.drap + '</span><span class="nm-t"><b>Nouvelle manche : ' + esc(g.ville) + "</b><small>" + esc(moisLong(m.k)) + " · regarde la course pour découvrir le résultat" + '</small></span><span class="nm-go">🏁 Course</span></button>';
 }
 function majBoutonsGP() { document.querySelectorAll("#gp-cam-b").forEach(b => b.textContent = CAMS[camGP()]); }
 /* ---------- Plein écran : la même piste, déplacée dans une couche qui couvre tout l'écran ---------- */

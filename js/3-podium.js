@@ -1110,7 +1110,7 @@ function avatar(nom, e) {
  *  « Classement » sous la course (comme au classement de l'accueil, avec avatar()). La voiture, elle, reste personnalisée. extra = réglages en plus (skin, vignette…). */
 function avatarCourse(nom, extra) {
   let sk = null; try { sk = accessoireMerite(nom); } catch (er) { sk = null; }
-  return avatar(nom, Object.assign({}, equipDe(nom), sk ? { skin: sk } : {}, extra || {}, { pilote: "tete", fond: "couleur" }));
+  return avatar(nom, Object.assign({}, equipDe(nom), sk ? { skin: sk } : {}, extra || {}, { pilote: "tete", fond: "couleur", sansFond: true }));
 }
 function svgCasque(nom, e) {
   const eq = e || equipDe(nom), u = "sv" + (++NSVG), c = couleur(nom), lead = !eq.vignette && saisonVisible() && leaderSaison() === nom;
@@ -1433,7 +1433,7 @@ function ouvrirPortrait() {
   ECU = { nom: qui, e: equipDe(qui) };
   const o = document.createElement("div"); o.className = "regles portrait"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Mon portrait");
   o.innerHTML = '<div class="rg-c"><div class="rg-h"><b>👤 Mon portrait</b><button class="icon-btn rg-x" type="button" aria-label="Fermer">✕</button></div><div class="rg-corps">' +
-    '<div class="showroom pt-apercu"><div class="sr-id">' + avatar(qui, Object.assign({}, ECU.e, { vignette: true })) + "<b>" + esc(qui) + '</b></div></div>' + htmlPilote(qui, ECU.e) +
+    '<div class="pt-apercu">' + htmlPilote(qui, ECU.e) + "</div>" +   // v21.38 : la tête et la F1 ensemble, en haut de l'éditeur (htmlPilote), à jour à chaque toucher
     '<div class="btn-row"><button class="btn acc" type="button" id="pt-garder">Enregistrer</button></div><p class="info">Ton portrait s\'affiche dans le Classement, la Course et partout ailleurs. Tout le monde le voit. Pour le changer plus tard : ⚙️ Réglages › Mon portrait.</p></div></div>';
   document.body.appendChild(o);
   const fermer = () => { o.remove(); ECU = null; };
@@ -1492,7 +1492,7 @@ function rareteItem(slot, id) {
 function vignetteItem(slot, id, nom, e) {
   if (slot === "casque") return svgCasque(nom, { casque: id, finition: e.finition, teintes: e.teintes, vignette: true });   // v20.70 : avec les couleurs choisies 🎨
   if (slot === "finition") return svgCasque(nom, { casque: e.casque, finition: id, teintes: e.teintes, vignette: true });
-  if (slot === "fond") return avatar(nom, Object.assign({}, e, { fond: id, vignette: true }));
+  if (slot === "fond") return avatar(nom, Object.assign({}, e, { fond: id, vignette: true, sansFond: true }));
   if (slot === "circuit") return vignetteAmbiance(id);
   if (slot === "livree") {   // v20.48 : la photo de LA voiture (celle de la course) avec cette livrée ; sans WebGL, le dessin 2D
     const ph = window.Piste && Piste.photo && typeof voitureEcurie === "function" ? Piste.photo(voitureEcurie(nom, Object.assign({}, e, { livree: id }))) : null;
@@ -1505,6 +1505,49 @@ function vignetteItem(slot, id, nom, e) {
   if (slot === "klaxon") return '<span class="it-emo">' + (KLAXONS_DESSINES[id] || ICONES_KLAXON[id]) + "</span>";
   return id === "aucune" ? '<span class="it-emo vide">—</span>' : '<span class="plaque grande' + classePlaque(id) + '">' + iconePlaque(id) + esc(ITEMS.plaque[id]) + "</span>";
 }
+/** v21.38 · la F1 du pilote en image (photo 3D gardée en mémoire par piste.js ; sans WebGL, le dessin 2D) : aperçu combiné et « Mes F1 » */
+function imageF1(nom, e) {
+  let ph = null; try { ph = window.Piste && Piste.photo && Piste.supporte && Piste.supporte() && typeof voitureEcurie === "function" ? Piste.photo(voitureEcurie(nom, e), { zoom: 1.12 }) : null; } catch (er) { ph = null; }
+  return ph ? '<img class="vg-3d" alt="" src="' + ph + '">' : svgVoiture({ nom, e: Object.assign({}, e, { trainee: "" }) });
+}
+/* ---------- v21.38 (Théo) · 🏎️ « Mes F1 » : 4 réglages complets de la voiture gardés sur l'appareil (comme « Mes têtes »), remis d'un toucher ----------
+   Le serveur ne garde que la tenue portée (action « ecurie ») : les emplacements vivent sur ce téléphone (versus.mesF1, par pilote). Remettre = un essai,
+   « 💾 Enregistrer » le garde pour de bon. Un objet plus disponible retombe sur celui de série. */
+const SLOTS_F1 = () => SLOTS.map(x => x[0]);
+function mesF1Tout() { try { const o = JSON.parse(stock.get("versus.mesF1") || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+function mesF1(nom) { const l = mesF1Tout()[nom]; return [0, 1, 2, 3].map(i => Array.isArray(l) && l[i] && typeof l[i] === "object" ? l[i] : null); }
+function figerF1(e) { const o = normTenue(e); o.numero = +e.numero || 0; return o; }
+/** la tenue e avec le réglage f remis (seulement les objets que le pilote a) */
+function avecF1(nom, e, f) {
+  const n = Object.assign({}, e, { teintes: Object.assign({}, e.teintes || {}) }), ouv = debloques(nom);
+  SLOTS_F1().forEach(s => { const [b, t] = lireTeinte(s, f[s]); const ok = b && ITEMS[s] && ITEMS[s][b] && ouv.has(s + "." + b);
+    n[s] = ok ? b : BASE_ECURIE[s]; if (ok && t) n.teintes[s] = t; else delete n.teintes[s]; });
+  const num = parseInt(f.numero, 10); if (num >= 1 && num <= 99) n.numero = num;
+  if (!Object.keys(n.teintes).length) delete n.teintes;
+  return n;
+}
+function htmlMesF1(qui, e) {
+  const l = mesF1(qui), cur = JSON.stringify(figerF1(e));
+  return '<div class="mes-f1"><span class="tp-k">🏎️ Mes F1 <small>gardées sur ce téléphone</small></span><div class="tp-o tp-slots mf1-o">' + l.map((f, i) => {
+    if (!f) return '<button type="button" class="tp-slot vide mf1-vide" data-f1-garder="' + i + '" aria-label="Garder ma F1 actuelle dans l\'emplacement ' + (i + 1) + '">＋<small>garder</small></button>';
+    const ee = avecF1(qui, e, f), on = JSON.stringify(figerF1(ee)) === cur;
+    return '<span class="tp-slot mf1-slot' + (on ? " on" : "") + '"><button type="button" class="mf1-mini" data-f1-mettre="' + i + '" aria-pressed="' + on + '" aria-label="Remettre la F1 ' + (i + 1) + '">' + imageF1(qui, ee) + '<i class="mf1-n">' + (i + 1) + "</i></button>" +
+      '<button type="button" class="tp-sv" data-f1-garder="' + i + '" aria-label="Remplacer la F1 ' + (i + 1) + ' par ma F1 actuelle">💾</button></span>';
+  }).join("") + "</div></div>";
+}
+function majMesF1() { const v = $("#v-trophees"), m = v && v.querySelector(".mes-f1"); if (!m || !ECU) return; const t = document.createElement("div"); t.innerHTML = htmlMesF1(ECU.nom, ECU.e); m.replaceWith(t.firstElementChild); }
+document.addEventListener("click", ev => {
+  const b = ev.target.closest && ev.target.closest("#v-trophees .mes-f1 [data-f1-mettre], #v-trophees .mes-f1 [data-f1-garder]"); if (!b || !ECU) return;
+  const qui = ECU.nom;
+  if (b.dataset.f1Garder !== undefined) {
+    const i = +b.dataset.f1Garder, o = mesF1Tout(), l = mesF1(qui); l[i] = figerF1(ECU.e); o[qui] = l; stock.set("versus.mesF1", JSON.stringify(o));
+    majMesF1(); toast(mesF1(qui)[i] ? "🏎️ F1 gardée dans l'emplacement " + (i + 1) + " (sur ce téléphone)." : "Ce téléphone ne peut rien garder en mémoire (navigation privée ?)."); return;
+  }
+  const f = mesF1(qui)[+b.dataset.f1Mettre]; if (!f) return;
+  ECU.e = avecF1(qui, ECU.e, f); ECU_Q = null; rendreTrophees(); popVoiture();
+  { const sr = document.querySelector("#v-trophees .showroom"); if (sr) scrollBy({ top: sr.getBoundingClientRect().top - 74, behavior: reduit ? "auto" : "smooth" }); }   // on remonte voir la F1 remise
+  toast(ecuModifie() ? "🏎️ F1 " + (+b.dataset.f1Mettre + 1) + " remise : « 💾 Enregistrer » pour la garder." : "🏎️ C'est déjà ta F1 enregistrée.");
+});
 let ECU_Q = null;   // objet dont on lit le « ? »
 function htmlDetailItem(qui) {
   if (!ECU_Q) return '<p class="info" style="margin:0">Touche un objet pour l\'essayer, ou « ? » pour savoir d\'où il vient.</p>';
@@ -1660,7 +1703,7 @@ function htmlEcurie() {
     '<span class="sr-aide" aria-hidden="true">' + (window.Piste && Piste.supporte() && !ecuVue2D() ? "<em>↔ Tourne-la · 🤏 zoome</em>" : "") + "</span>" + btnVueEcu() + '<button class="sr-klaxon sr-hasard" type="button" id="ecu-hasard">🎲 Au hasard</button><button class="sr-klaxon" type="button" id="ecu-klaxon">📯 Klaxonner</button></div>';   // v20.48 : la voiture de la course, en 3D
   const etageres = htmlCatsEcu(qui, e, ouverts) + '<div class="etageres ecu-v">' + (r ? htmlEtagere(qui, r[0], r[1], e, ouverts) : "") + "</div>" +
     '<p class="eta-aide">Touche un objet pour l\'essayer sur ta F1, ou « ? » pour savoir d\'où il vient.</p>' + aideVuEcu();
-  return showroom + htmlCollantEcu(qui, e) + htmlHasardEcu(qui, e) + etageres +
+  return showroom + htmlCollantEcu(qui, e) + htmlHasardEcu(qui, e) + etageres + htmlMesF1(qui, e) +   // v21.38 : « Mes F1 » sous la grille (le premier écran garde catégories et objets)
     '<button class="btn acc plein" type="button" id="ecu-garder">Enregistrer mon écurie</button>' +
     '<p class="info">Ta voiture de course porte ta livrée, ton casque, ta finition, ton numéro et ta traînée. En course, on garde ton visage pour qu\'on te reconnaisse.' + (ecurieDepart() ? " Jusqu'au 31 décembre, les objets de départ ; de nouveaux objets se gagneront tout au long de 2027." : "") + "</p>" +
     '<div><h3 class="s-h3">La grille <small>touche une écurie pour la voir, 🏆 pour sa vitrine</small></h3></div><div class="grille-dep">' + htmlGrilleEcu(qui, e) + "</div>" + htmlGarage(qui);
@@ -1796,7 +1839,8 @@ function htmlEtagere(qui, slot, lib, e, ouverts) {
   } else if (slot === "numero") corps = '<div class="num-bloc eta-num"><input id="ecu-num" class="champ-num" inputmode="numeric" maxlength="2" value="' + e.numero + '" aria-label="Numéro de course (1 à 99)"><p class="info">Ton numéro de course, de 1 à 99 : sur le ponton de ta voiture et dans la grille.</p></div>';
   else if (slot === "badges") corps = htmlChoixBadges(qui, e);
   else {
-    corps = '<div class="eta-l eta-g" data-eta-l="' + slot + '">' + ids.map(id => htmlObjetEtagere(qui, slot, id, e, ouverts)).join("") + "</div>";
+    corps = '<div class="eta-l eta-g" data-eta-l="' + slot + '">' + ids.map(id => htmlObjetEtagere(qui, slot, id, e, ouverts)).join("") + "</div>" +
+      (slot === "fond" && e.pilote !== "casque" && decodeTete(e.tete).fond ? '<p class="eta-aide ecu-fdp">🖼️ Ta tête a son propre fond (🙂 Pilote › ✏️ Modifier › Fond). Choisis « Auto » pour voir celui-ci derrière ta tête.</p>' : "");   // v21.38
     if (ouvert) detail = htmlTeintes(qui, slot, e);
   }
   // comme au Vestiaire, pas de titre au-dessus de la grille : la pastille choisie (en blanc) dit la catégorie et son compteur ; le titre reste pour les lecteurs d'écran
@@ -1854,6 +1898,7 @@ function majEcurie(slots, el, sansVoiture) {
   const hz = v.querySelector(".ecu-hasard"); if (hz) { const t = document.createElement("div"); t.innerHTML = htmlHasardEcu(qui, e); hz.replaceWith(t.firstElementChild); brancherHasardEcu(v); }
   const ca = v.querySelector(".ecu-cats"); if (ca) { const t = document.createElement("div"); t.innerHTML = htmlCatsEcu(qui, e, debloques(qui)); ca.replaceWith(t.firstElementChild); }   // v20.96 : « Tête / Casque », « #12 » des pastilles
   const gr = v.querySelector(".grille-dep"); if (gr) { gr.innerHTML = htmlGrilleEcu(qui, e); brancherGrilleEcu(v); }
+  majMesF1();
   majGarderEcu(v); brancherHasardEcu(v);
   photosEtagere(v); animerEtageresVisibles(v);
   clearTimeout(ECU_SALES.t); ECU_SALES.t = setTimeout(() => [...ECU_SALES].forEach(s => { const x = v.querySelector('.eta[data-ecu-slot="' + s + '"]'); if (x && x.classList.contains("eta-vue")) remplacerEtagere(v, s); }), 90);
@@ -2853,10 +2898,18 @@ function brancherSaison(v) {
   v.querySelectorAll("[data-regles]").forEach(a => a.addEventListener("click", ev => { ev.preventDefault(); ouvrirRegles(a.dataset.regles); }));
   const rb = v.querySelector("#regles-ouvrir"); if (rb) rb.addEventListener("click", () => ouvrirRegles());
 }
+/** v21.38 · « Mon portrait » : l'éditeur se redessine à chaque toucher (aperçu tête + F1 compris), à la même place, rangées défilées comprises */
+function majPortrait(dlg) {
+  const old = dlg.querySelector("#tp"); if (!old || !ECU) return;
+  const xs = [...old.querySelectorAll(".tp-o")].map(x => x.scrollLeft), t = document.createElement("div"); t.innerHTML = htmlPilote(ECU.nom, ECU.e);
+  const n = t.firstElementChild; old.replaceWith(n); n.querySelectorAll(".tp-o").forEach((x, i) => { if (xs[i]) x.scrollLeft = xs[i]; });
+  brancherPilote(dlg);
+}
 /* Éditeur de tête : on ne redessine que l'éditeur et l'avatar du showroom (pas la voiture), pour rester fluide */
 function brancherPilote(v) {
   const tp = v.querySelector("#tp"); if (!tp) return;
-  const maj = () => majEcurie(["pilote", "fond"], tp, true);   // v20.84 : la ligne Pilote (et l'éditeur) et les avatars ; pas la voiture, pour rester fluide
+  const dlg = tp.closest(".regles.portrait");
+  const maj = dlg ? () => majPortrait(dlg) : () => majEcurie(["pilote", "fond"], tp, true);   // v20.84 : la ligne Pilote (et l'éditeur) et les avatars ; pas la voiture, pour rester fluide
   tp.querySelectorAll("[data-pmode]").forEach(b => b.addEventListener("click", () => { ECU.e.pilote = b.dataset.pmode; maj(); }));
   tp.querySelectorAll("[data-portrait]").forEach(b => b.addEventListener("click", () => { ECU.e.tete = b.dataset.portrait; ECU.e.pilote = "tete"; maj(); }));
   tp.querySelectorAll("[data-tp]").forEach(b => b.addEventListener("click", () => { const t = decodeTete(ECU.e.tete); if (b.dataset.tp === "cheveux" && t.barbeC === t.cheveux) t.barbeC = +b.dataset.v; t[b.dataset.tp] = +b.dataset.v; ECU.e.tete = encodeTete(t); if (ECU.e.pilote !== "tete") ECU.e.pilote = "tete"; maj(); }));

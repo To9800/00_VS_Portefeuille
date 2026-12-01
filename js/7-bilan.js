@@ -10,7 +10,7 @@ function anneesBilan() {
   return [...new Set(ks.map(k => Math.floor(k / 100)))].filter(y => ks.includes(y * 100 + 12) && verdictMois(0, y * 100 + 12).complet);
 }
 function banniereBilan() {
-  const fin = finGlobale(D, 0); if (!fin) return "";
+  const fin = finGlobale(D, 0); if (!fin || (typeof moisSousRideau === "function" && moisSousRideau())) return "";   // v21.44 : bilan et récap attendent la course
   const now = new Date(), y = now.getFullYear() - 1;
   if (now.getMonth() !== 0 || now.getDate() > 15 || !anneesBilan().includes(y)) return banniereRecap();
   return '<div class="bilan-pret"><div><b>🎁 Le bilan ' + y + " est prêt</b><small>Podium, champions, records, duels : l'année en " + "quelques écrans.</small></div>" +
@@ -29,7 +29,7 @@ function bandeauMillion() {
     (pm ? esc(pm.nom) + " · depuis le " + esc(isoFr(pm.date)) + " · badge unique" : "badge secret · à prendre · le premier à 1 000 000 € le garde pour toujours") + "</small></span></button>";
 }
 /* ---------- Bilans (onglet Mois) : récaps du mois pour tous, bilans de l'année pour tous ---------- */
-function moisRecap() { return moisVerdict(0).filter(k => { const v = verdictMois(0, k); return v && v.complet; }).slice().reverse().slice(0, 12); }
+function moisRecap() { const kr = typeof moisSousRideau === "function" ? moisSousRideau() : 0; return moisVerdict(0).filter(k => { const v = verdictMois(0, k); return v && v.complet && !(kr && k >= kr); }).slice().reverse().slice(0, 12); }
 function blocBilans() {
   const onglet = ETAT.bilans === "annuel" ? "annuel" : "mensuel";
   const ms = moisRecap(), ys = anneesBilan(), vu = Number(stock.get("versus.recapVu") || 0);
@@ -248,7 +248,7 @@ function teinte(r, max) {
 }
 function rendreMois() {
   const env = ETAT.env, i1 = ETAT.i1, i2s = i2Actif(), i2 = i2s >= 0 ? i2s : i1;
-  const fin = finGlobale(D, env);
+  const fin = typeof finVisible === "function" ? finVisible(finGlobale(D, env)) : finGlobale(D, env);   // v21.44 : le mois pas encore couru reste caché
   const v = $("#v-mois");
   if (!fin) { v.innerHTML = filtres(true) + '<div class="vide">Aucun relevé pour cette enveloppe.</div>'; brancherFiltres("mois"); return; }
   const deb = debutPeriode(D, ETAT.per, fin) || 0;
@@ -261,11 +261,11 @@ function rendreMois() {
   const meilleurs = ks.map((k, j) => { let b = null; lignes.forEach(l => { if (ok(l.r[j]) && (b === null || l.r[j] > b.r)) b = { nom: l.nom, r: l.r[j] }; }); const ex = b && lignes.filter(l => ok(l.r[j]) && Math.abs(l.r[j] - b.r) < 1e-9).length > 1;
     return b && !ex && lignes.filter(l => ok(l.r[j])).length > 1 ? b.nom : null; });
   const cell = (r, star) => ok(r) ? '<td class="' + (star ? "star" : "") + '" style="' + teinte(r, max) + '">' + pct(r) + "</td>" : '<td class="vide">·</td>';
-  const pal = palmares(D, env, i1, i2);
+  const pal = palmares(D, env, i1, i2, fin);   // v21.44 : s'arrête au même mois que le reste (course pas encore vue)
   const gagnees = {}; D.personnes.forEach(p => gagnees[p.nom] = 0); pal.forEach(l => { if (l.vainqueur) gagnees[l.vainqueur]++; });
 
   v.innerHTML = filtres(true) +   // v18.5 (Théo) : bilans et récaps tout en bas (on les revoit quand on veut)
-    '<div class="periode">' + esc(textePeriode(deb || null, fin, ks.length)) + "</div>" +
+    (typeof noteRideau === "function" ? noteRideau() : "") + '<div class="periode">' + esc(textePeriode(deb || null, fin, ks.length)) + "</div>" +
     palmaresMois(env, deb, fin, ks) +
     blocDuel(env, deb, fin) +
     '<div><h2 class="sec">Mois par mois <small>' + esc(ENVELOPPES[env]) + " · ★ meilleur du mois · le plus récent à gauche</small></h2></div>" +

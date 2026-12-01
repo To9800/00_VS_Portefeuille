@@ -3585,3 +3585,26 @@ html.ordi #v-mois h2.sec.ordi-trie { cursor: pointer; }
 /* v21.40 · dans « Mon portrait », la F1 de l'aperçu mène à l'Écurie */
 .regles.portrait .tp-duo-f1 { cursor: pointer; position: relative; display: inline-grid; justify-items: center; }
 .regles.portrait .tp-duo-f1::after { content: "Modifier ma F1 ›"; font: 600 11px/1 var(--f-text); color: var(--accent); margin-top: 2px; }
+/* v21.44 · la course avant le résultat : le rideau (page Course et verdict du Classement), l'annonce du vainqueur, le classement qui se dévoile */
+.gp-rideau, .rideau-v { display: grid; justify-items: center; gap: 6px; text-align: center; padding: 22px 16px; margin: 10px 0; border-radius: 16px; border: 1.5px dashed color-mix(in srgb, var(--accent) 55%, var(--rule));
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent) 7%, var(--panel)) 0 14px, var(--panel) 14px 28px); }
+.gp-rideau b, .rideau-v b { font: italic 800 17px/1.2 var(--f-display); letter-spacing: .03em; text-transform: uppercase; }
+.gp-rideau small, .rideau-v small { color: var(--ink-2); font-size: 13px; line-height: 1.4; max-width: 34ch; }
+.gp-rd-i { font-size: 34px; line-height: 1; animation: rd-drap 1.6s ease-in-out infinite; transform-origin: 20% 90%; }
+@keyframes rd-drap { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+.gp-rd-go, .rideau-v .btn { margin-top: 6px; }
+.gp-rd-ap { display: block; font: 600 11.5px/1.3 var(--f-text); color: var(--gold); text-transform: none; letter-spacing: 0; }
+.gp-lh .gp-rd-ap { display: inline; margin-left: 8px; }
+.gp-annonce { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; background: rgba(8, 10, 16, .55); animation: an-in .35s ease-out both; pointer-events: none; }
+.gp-annonce.part { animation: an-out .5s ease-in both; }
+.gp-an-c { display: grid; justify-items: center; gap: 4px; padding: 16px 22px; border-radius: 18px; background: var(--panel); color: var(--ink); box-shadow: 0 12px 40px rgba(0,0,0,.45); animation: an-pop .5s cubic-bezier(.2,1.4,.4,1) both; }
+.gp-an-k { font: 700 11px/1 var(--f-text); text-transform: uppercase; letter-spacing: .12em; color: var(--ink-3); }
+.gp-an-t { display: flex; gap: 6px; } .gp-an-v { width: 64px; height: 64px; border-radius: 50%; box-shadow: 0 0 0 3px var(--c), 0 0 22px var(--c); overflow: hidden; display: grid; } .gp-an-v > * { width: 100%; height: 100%; }
+.gp-an-c b { font: italic 900 22px/1.1 var(--f-display); text-transform: uppercase; } .gp-an-c small { font-size: 13px; color: var(--ink-2); }
+@keyframes an-in { from { opacity: 0; } } @keyframes an-out { to { opacity: 0; } } @keyframes an-pop { from { transform: scale(.6); opacity: 0; } }
+.gp-liste.leve > .gp-l { animation: lv-in .55s cubic-bezier(.2,1.2,.4,1) both; }
+.gp-liste.leve > .gp-l:nth-child(2) { animation-delay: .18s; } .gp-liste.leve > .gp-l:nth-child(3) { animation-delay: .36s; } .gp-liste.leve > .gp-l:nth-child(4) { animation-delay: .54s; } .gp-liste.leve > .gp-l:nth-child(5) { animation-delay: .72s; } .gp-liste.leve > .gp-l:nth-child(n+6) { animation-delay: .9s; }
+@keyframes lv-in { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+@media (prefers-reduced-motion: reduce) { .gp-rd-i, .gp-annonce, .gp-an-c, .gp-liste.leve > .gp-l { animation: none; } }
+.gp-rd-ap2 { margin: 2px 0 6px; text-align: center; }
+.note-rideau { margin: 6px 0; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 8%, var(--panel)); font-size: 13px; color: var(--ink-2); }

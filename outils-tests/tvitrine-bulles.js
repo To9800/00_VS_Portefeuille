@@ -33,7 +33,7 @@ async function page(b, quand, moi, sombre, chauffe) {
   await p.clock.setFixedTime(new Date(quand));
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}");
     r.fulfill({ contentType: "application/json", body: JSON.stringify(c.action === "tresors" ? (chauffe ? { ok: true, tresors: [], trouves: [], total: 0 } : TRESORS) : c.action === "tickets" ? { ok: true, ouvert: false } : donnees({ role: "perso", nom: moi }, chauffe)) }); });
-  await p.addInitScript(() => { ["versus.cle", "versus.q3dAffichette", "versus.tuto1", "versus.bullePortrait", "versus.saison1", "versus.chauffe1", "versus.ecurieTeaser"].forEach(k => localStorage.setItem(k, k === "versus.cle" ? "x" : "1")); localStorage.setItem("versus.exclVus", "[]"); });
+  await p.addInitScript(() => { ["2026", "2027", "2028"].forEach(y => localStorage.setItem("versus.gpVu." + y, "209912")); /* v21.44 : courses déjà regardées (sinon les vitrines attendent la course) */ ["versus.cle", "versus.q3dAffichette", "versus.tuto1", "versus.bullePortrait", "versus.saison1", "versus.chauffe1", "versus.ecurieTeaser"].forEach(k => localStorage.setItem(k, k === "versus.cle" ? "x" : "1")); localStorage.setItem("versus.exclVus", "[]"); });
   await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(1200);
   await p.evaluate(() => document.querySelectorAll(".revel, .regles, .tuto, .bulle-portrait, .ba, .av-ov").forEach(x => x.remove()));
   return { ctx, p, err };

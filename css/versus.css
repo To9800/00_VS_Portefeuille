@@ -1968,6 +1968,15 @@ html.sans-qm .qm, html.sans-qm .qm-b { display: none !important; }
 .gp-enigme:not(.ouverte) .gp-lance { margin: 0; flex-wrap: nowrap; }
 .gp-enigme.actif:not(.ouverte) .gp-lance { margin-bottom: 4px; }
 .gp-enigme.actif .gp-indice { display: block; }
+/* v21.50 (Théo, 01/12) · aides à la demande pendant la recherche : palier en cours + le bouton de l'aide suivante (💡 puis 🌡️) ; l'encadré reste sombre en clair comme en sombre */
+.gp-aides { display: none; margin-top: 4px; gap: 4px 8px; align-items: center; flex-wrap: wrap; white-space: normal; }
+.gp-enigme.actif.ouverte .gp-aides { display: flex; }   /* le palier : encadré déplié ; le bouton d'aide, lui, est sur la ligne du chrono */
+.gp-enigme.actif .gp-lance { flex-wrap: wrap; }   /* chrono · pause · aide : une ligne si elle tient, sinon le bouton d'aide passe dessous */
+@media (orientation: landscape) { .gp-plein .gp-enigme.actif:not(.ouverte) .gp-aide-b { display: none; } }   /* plein écran couché : peu de hauteur, l'énigme d'abord ; un toucher sur l'encadré montre l'aide */
+.gp-pal { font: 600 11px/1.3 var(--f-text); color: #F3E6C4; opacity: .85; } .gp-pal.p2, .gp-pal.p3, .gp-pal.p4 { color: #FFE08A; opacity: 1; }
+.gp-aide-b { flex: none; min-height: 32px; padding: 4px 11px; border-radius: 999px; border: 1px solid rgba(255,224,138,.55); background: rgba(255,224,138,.14); color: #FFE08A; font: 700 12px/1.2 var(--f-text); cursor: pointer; }
+.gp-aide-b:disabled { opacity: .6; cursor: default; }
+.aide-conf .ac-prix { font-size: 15px; line-height: 1.45; } .aide-conf .btn-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 12px; }
 .gp-enigme.actif:not(.ouverte) { max-height: calc(50% - var(--st, 0px) - 16px); }
 .gp-plein.v2 .gp-enigme.actif:not(.ouverte) { max-height: calc(50% - var(--st, 0px) - env(safe-area-inset-bottom, 0px) - 26px); }
 .gp-plein.v2 .gp-enigme.ouverte { max-height: calc(100% - 66px - var(--st, 0px) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }   /* sous la barre des vues */

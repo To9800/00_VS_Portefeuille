@@ -12960,7 +12960,7 @@
           if (k === 0) gl.disable(gl.POLYGON_OFFSET_FILL); }); }
       // effets transparents : ombres, traînées
       gl.enable(gl.BLEND); gl.depthMask(false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-3, -6);
-      const fx = [], add = [];
+      const fx = []; TRW.n = 0;   // v21.38 : la traînée s'écrit dans son tampon préparé (TRW), plus dans un tableau neuf à chaque image
       VV.forEach(x => {   // ombre douce sous la voiture
         const c = Math.cos(x.cap) * KV, s = Math.sin(x.cap) * KV, q = (a, b) => [x.x + a * c + b * s, x.y + .16, x.z - a * s + b * c];
         // v16.35 · ombre douce : cœur sombre sous la coque, bord qui s'efface (super-ellipse en éventail)
@@ -12970,12 +12970,13 @@
         // v20.48 · ombre de contact sous chaque roue : la voiture « pèse » sur la piste
         ROUES.forEach(([wx, wz]) => [1, -1].forEach(sd => { const m0 = q(wx, sd * wz); for (let j = 0; j < 8; j++) { const a0 = j / 8 * TAU, a1 = (j + 1) / 8 * TAU, p0 = q(wx + Math.cos(a0) * .75, sd * wz + Math.sin(a0) * .42), p1 = q(wx + Math.cos(a1) * .75, sd * wz + Math.sin(a1) * .42);
           [[m0, .42], [p0, 0], [p1, 0]].forEach(([p, al]) => fx.push(p[0], p[1] + .01, p[2], 0, 0, 0, al)); } }));
-        rubanTrainee(x, add);
+        traineeF1(x, t, KV);   // v21.38 · la traînée 3D lumineuse
       });
       gl.useProgram(PF.p); gl.uniformMatrix4fv(PF.U.uPV, false, PV); gl.enableVertexAttribArray(PF.A.aP); gl.enableVertexAttribArray(PF.A.aC);
       gl.bindBuffer(gl.ARRAY_BUFFER, bFX);
       if (fx.length) { gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(fx), gl.DYNAMIC_DRAW); gl.vertexAttribPointer(PF.A.aP, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(PF.A.aC, 4, gl.FLOAT, false, 28, 12); gl.drawArrays(gl.TRIANGLES, 0, fx.length / 7); }
-      if (add.length) { gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(add), gl.DYNAMIC_DRAW); gl.vertexAttribPointer(PF.A.aP, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(PF.A.aC, 4, gl.FLOAT, false, 28, 12); gl.drawArrays(gl.TRIANGLES, 0, add.length / 7); }
+      I.nTr = TRW.n / 7;   // v21.38 · traînée 3D : additive, depuis son tampon fixe (bufferSubData, aucune réallocation)
+      if (TRW.n) { gl.bindBuffer(gl.ARRAY_BUFFER, bTR); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.bufferSubData(gl.ARRAY_BUFFER, 0, TRW.f.subarray(0, TRW.n)); gl.vertexAttribPointer(PF.A.aP, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(PF.A.aC, 4, gl.FLOAT, false, 28, 12); gl.drawArrays(gl.TRIANGLES, 0, TRW.n / 7); }
       gl.disable(gl.POLYGON_OFFSET_FILL);
       if (JEU && JEU.poussiere) { const pp = JEU.poussiere(t); if (pp && pp.length) {   // v21.32 · o.jeu : nuages doux (points flous, mélange normal, pas additif)
         gl.useProgram(PP.p); gl.uniformMatrix4fv(PP.U.uPV, false, PV); gl.uniform1f(PP.U.uH, Hh * .9); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -13005,6 +13006,43 @@
         if (k > .08) for (let j = 0; j < NG; j++) { const h = Math.sin(j * 12.9898 + i * 78.233) * 43758.5453, u = h - Math.floor(h), ph = ((t * 2.4 + j / NG + i * .37) % 1 + 1) % 1, back = (3 + ph * 8) * KV, lat = (u - .5) * 2.6 * KV;
           pts.push(x.x - x.tx * back + nx * lat, x.y + (.3 + ph * (1 - ph) * 3.2) * KV, x.z - x.tz * back + nz * lat, GERBE[0], GERBE[1], GERBE[2], GERBE[3] * k * (1 - ph), (4 + ph * 10) * KV); }
       });
+    }
+    /* v21.38 (Théo) · TRAÎNÉE 3D derrière chaque F1 qui roule : un ruban lumineux (additif) à la couleur de sa traînée d'écurie (sinon discrète, couleur de la voiture
+       ou de sa finition : couleursTrainee). Elle suit la PISTE (jamais une ligne brisée), s'allonge avec la vitesse, s'estompe vers l'arrière et se replie quand
+       la voiture s'arrête (pause, arrivée). Cœur en croix (un plan à plat + un plan debout : il se voit de derrière comme d'en haut) + halo large et doux à plat,
+       léger scintillement. Tout est écrit dans UN tampon préparé au montage : aucune allocation par image. Qualité légère : plus courte, sans halo.
+       « Réduire les animations » : aucune traînée (ANI). Voitures à l'arrêt (Visite, Survol) : rien. */
+    const TRN = LGR ? 10 : 18, TRH = !LGR, TRP = new Float32Array(TRN * 5), trF = k => Math.pow(1 - k / (TRN - 1), 1.3);
+    const TRW = { f: new Float32Array(Math.max(1, V.length) * 2 * (TRN - 1) * (TRH ? 36 : 24) * 7), n: 0 }, bTR = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, bTR); gl.bufferData(gl.ARRAY_BUFFER, TRW.f.byteLength, gl.DYNAMIC_DRAW);
+    V.forEach(x => { x.trC = couleursTrainee(x.v); x.trL = 0; });
+    const TR_ARC = [[1, .35, .37], [1, .71, .28], [.24, .86, .59], [.3, .6, 1], [.71, .48, 1]];
+    function trV(x, y, z, c, a) { const f = TRW.f, i = TRW.n; if (i + 7 > f.length) return; f[i] = x; f[i + 1] = y; f[i + 2] = z; f[i + 3] = c[0]; f[i + 4] = c[1]; f[i + 5] = c[2]; f[i + 6] = a; TRW.n = i + 7; }
+    /** un morceau du ruban, du point k au point k+1 (TRP), décalé de o sur le côté, à plat (debout = false) ou debout : bords transparents, milieu à aa / ab (dégradé doux, sans texture) */
+    function trMorceau(k, o, wa, wb, c, aa, ab, debout) {
+      const A = k * 5, B = A + 5, ax = TRP[A] + TRP[A + 3] * o, ay = TRP[A + 1], az = TRP[A + 2] + TRP[A + 4] * o, bx = TRP[B] + TRP[B + 3] * o, by = TRP[B + 1], bz = TRP[B + 2] + TRP[B + 4] * o;
+      const anx = debout ? 0 : TRP[A + 3] * wa, any = debout ? wa : 0, anz = debout ? 0 : TRP[A + 4] * wa, bnx = debout ? 0 : TRP[B + 3] * wb, bny = debout ? wb : 0, bnz = debout ? 0 : TRP[B + 4] * wb;
+      trV(ax - anx, ay - any, az - anz, c, 0); trV(ax, ay, az, c, aa); trV(bx - bnx, by - bny, bz - bnz, c, 0);
+      trV(ax, ay, az, c, aa); trV(bx, by, bz, c, ab); trV(bx - bnx, by - bny, bz - bnz, c, 0);
+      trV(ax, ay, az, c, aa); trV(ax + anx, ay + any, az + anz, c, 0); trV(bx, by, bz, c, ab);
+      trV(ax + anx, ay + any, az + anz, c, 0); trV(bx + bnx, by + bny, bz + bnz, c, 0); trV(bx, by, bz, c, ab);
+    }
+    function traineeF1(x, t, KV) {
+      if (!ANI || !x.trC) return;
+      x.trL = lisse(x.trL || 0, clamp((x.vit - 3) / 25, 0, 1), .12);   // longueur qui suit la vitesse, en douceur
+      const C = x.trC, Lt = (LGR ? 20 : 32) * KV * C.long * x.trL; if (Lt < 1.5) return;
+      const N = T.N, L = T.L, s0 = x.s - 3.9 * KV;
+      for (let k = 0; k < TRN; k++) { const s = s0 - Lt * k / (TRN - 1), u = ((s % L) + L) % L / L * N, i = Math.floor(u) % N, j = (i + 1) % N, f = u - Math.floor(u), q = k * 5;   // comme T.a, sans objet neuf
+        let tx = T.TX[i] + (T.TX[j] - T.TX[i]) * f, tz = T.TZ[i] + (T.TZ[j] - T.TZ[i]) * f; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
+        TRP[q] = T.X[i] + (T.X[j] - T.X[i]) * f - tz * x.voie; TRP[q + 1] = T.Y[i] + (T.Y[j] - T.Y[i]) * f + .62 * KV; TRP[q + 2] = T.Z[i] + (T.Z[j] - T.Z[i]) * f + tx * x.voie; TRP[q + 3] = -tz; TRP[q + 4] = tx; }
+      const tp = C.t;
+      for (let b = 0; b < C.brins.length; b++) { const ob = C.brins[b] * KV;
+        for (let k = 0; k < TRN - 1; k++) { if (tp === "pointilles" && k % 2) continue;   // Pointillés : un morceau sur deux
+          const fa = trF(k), fb = trF(k + 1), sc = .84 + .16 * Math.sin(t * 7 - k * .9), o = ob + (tp === "glitch" ? (k % 3 - 1) * .45 * KV : 0);   // la Faille : chaque morceau décalé de côté
+          const wa = C.larg * KV * (tp === "fumee" ? .5 + (1 - fa) * .9 : .35 + .65 * fa), wb = C.larg * KV * (tp === "fumee" ? .5 + (1 - fb) * .9 : .35 + .65 * fb);   // la fumée s'élargit en s'éloignant
+          const ca = tp === "arcenciel" ? TR_ARC[k % 5] : tp === "glitch" || tp === "cables" ? (k % 2 ? C.b : C.a) : C.a, cb = tp === "arcenciel" || tp === "glitch" || tp === "cables" ? ca : C.b, al = C.alpha * x.trL * sc;
+          if (TRH) trMorceau(k, o, wa * 3, wb * 3, ca, al * .3 * fa, al * .3 * fb, false);   // halo large et doux, à plat
+          trMorceau(k, o, wa, wb, cb, al * fa, al * fb, false); trMorceau(k, o, wa * .8, wb * .8, cb, al * .8 * fa, al * .8 * fb, true); } }   // cœur fin et vif, en croix
     }
     // ----- boucle -----
     let raf = 0;
@@ -13166,7 +13204,9 @@
       },
       camera(m) { I.saut = m === "poursuite" && I.mode !== m; if (I.saut) I.orbite = 0; I.mode = m; I.zoom = 1; I.incl = .72; I.pan = [0, 0]; reveiller(); },
       /** v17.6 · montrer ou cacher les voitures (📺 Visite = la carte seule) */
-      voitures(b) { I.sansVoit = !b; reveiller(); },
+      voitures(b) { if (b === undefined) return !I.sansVoit; if (I.sansVoit === !b) return; I.sansVoit = !b; reveiller(); },   // v21.38 : sans argument, dit si les voitures sont montrées (Visite : elles le sont, sauf pendant une recherche de trésor)
+      /** v21.38 · traînée 3D (tests) : nombre de sommets dessinés à la dernière image (0 = aucune traînée) */
+      trainee: () => I.nTr || 0,
       /** v17.6 · la voiture suivie en poursuite : on change de voiture en glissant (fondu de 0,75 s), pas en sautant */
       focus(n) { if (I.focus !== n && I.mode === "poursuite") I.saut = true; I.focus = n; reveiller(); },
       suivie: () => I.focus, ips: () => Math.round(1000 / Math.max(1, I.ft)),
@@ -13193,6 +13233,7 @@
         I.detruit = true; I.actif = false; if (raf) cancelAnimationFrame(raf); if (ro) ro.disconnect(); document.removeEventListener("visibilitychange", vis);
         ecoutes.forEach(([t, f, op]) => cv.removeEventListener(t, f, op)); joy.remove();
         [B.sol, B.solOv, B.piste, B.pisteOv, B.eau].concat(V.map(x => x.b), RO.map(x => x.b), BV, BJ, BJD).forEach(t => { if (t) gl.deleteBuffer(t.b); });   // v16.27 : les objets qui tournent (moulin…) sont aussi libérés [bL, bP, bFX, bPT].forEach(b => gl.deleteBuffer(b));
+        try { gl.deleteBuffer(bTR); } catch (e) { /* déjà libéré */ }   // v21.38 · tampon de la traînée 3D
         cv.remove(); if (!gl.isContextLost()) RESERVE.push(C);   // le contexte servira au prochain circuit
       }
     };
@@ -13309,37 +13350,21 @@
       const M = modele(x.x, x.y, x.z, x.capV, 0, 1); if (atteint) { const kx = Math.hypot(cv.x - x.x, cv.z - x.z) / atteint; M[0] *= kx; M[1] *= kx; M[2] *= kx; } return M;
     };
   }
-  /** traînée : un ruban derrière la voiture, à la couleur de la cosmétique */
-  function rubanTrainee(x, out) {
-    const pos = [x.x - x.tx * 4.1, x.y + .75, x.z - x.tz * 4.1];
-    if (x.vit > 4) { const h = x.hist; if (!h.length || Math.hypot(h[0][0] - pos[0], h[0][2] - pos[2]) > 1.2) { h.unshift([pos[0], pos[1], pos[2], x.tz, -x.tx]); if (h.length > 10) h.pop(); } }
-    else if (x.hist.length) x.hist.pop();
-    const h = x.hist; if (h.length < 2) return;
-    const t = x.v.trainee || "simple", c = hex(x.v.couleur || "#ffffff");
-    if (t === "cables") {   // v20.48 · Câbles d'acier : deux filins tendus de part et d'autre, reflets d'acier
-      [-1, 1].forEach(sd => { for (let i = 0; i < h.length - 1; i++) { const a = h[i], b = h[i + 1], fa = 1 - i / h.length, fb = 1 - (i + 1) / h.length, col = i % 2 ? [.62, .68, .76] : [.86, .9, .96];
-        const P = (p, o) => [p[0] + p[3] * o, p[1] + .25 * (1 - Math.abs(o)), p[2] + p[4] * o], A1 = P(a, sd * .62), A2 = P(a, sd * .78), B1 = P(b, sd * .62), B2 = P(b, sd * .78);
-        [[A1, fa], [A2, fa], [B1, fb], [A2, fa], [B2, fb], [B1, fb]].forEach(([p, f]) => out.push(p[0], p[1], p[2], col[0], col[1], col[2], .7 * f)); } });
-      return;
-    }
-    if (t === "double") {   // v20.68 · Double : deux filets parallèles à la couleur du pilote
-      [-1, 1].forEach(sd => { for (let i = 0; i < h.length - 1; i++) { const a = h[i], b = h[i + 1], fa = 1 - i / h.length, fb = 1 - (i + 1) / h.length, col = mel(c, [1, 1, 1], i % 2 ? .25 : 0);
-        const P = (p, o) => [p[0] + p[3] * o, p[1], p[2] + p[4] * o], A1 = P(a, sd * .42), A2 = P(a, sd * .58), B1 = P(b, sd * .42), B2 = P(b, sd * .58);
-        [[A1, fa], [A2, fa], [B1, fb], [A2, fa], [B2, fb], [B1, fb]].forEach(([p, f]) => out.push(p[0], p[1], p[2], col[0], col[1], col[2], .55 * f)); } });
-      return;
-    }
-    const pal = { sabre: [[1, .16, .22], [1, .86, .86]], pointilles: [c, mel(c, [1, 1, 1], .5)], ruban: [c, mel(c, [1, 1, 1], .55)], fumee: [[.72, .75, .79], [.86, .88, .9]], glitch: [[1, .23, .83], [.23, .91, 1]], flammes: [[1, .45, .1], [1, .85, .25]], turbo: [[.35, .72, 1], [.8, .95, 1]], arcenciel: null, comete: [c, mel(c, [1, 1, 1], .6)], supernova: [[.62, .52, 1], [1, 1, 1]], etincelles: [[1, .85, .3], [1, 1, .7]], flocons: [[.8, .92, 1], [1, 1, 1]], halo: [c, c], simple: [[1, 1, 1], [1, 1, 1]] }[t] || [c, c];
-    const larg = t === "simple" ? .25 : t === "comete" || t === "supernova" || t === "fumee" ? 1 : t === "sabre" ? .32 : t === "pointilles" ? .3 : t === "ruban" ? .5 : .7, alpha = t === "simple" ? .15 : t === "sabre" ? .7 : t === "pointilles" ? .75 : t === "ruban" ? .55 : t === "fumee" ? .26 : .38;
-    const arc = [[1, .35, .37], [1, .71, .28], [.24, .86, .59], [.3, .6, 1], [.71, .48, 1]];
-    for (let i = 0; i < h.length - 1; i++) {
-      if (t === "pointilles" && i % 2) continue;   // v20.68 · Pointillés : un morceau sur deux
-      const a = h[i], b = h[i + 1], fa = 1 - i / h.length, fb = 1 - (i + 1) / h.length, wa = larg * (t === "fumee" ? .5 + (1 - fa) * .9 : .3 + fa * .7), wb = larg * (t === "fumee" ? .5 + (1 - fb) * .9 : .3 + fb * .7);   // la fumée s'élargit en s'éloignant
-      const col = t === "arcenciel" ? arc[i % 5] : t === "glitch" ? pal[i % 2] : mel(pal[0], pal[1], i % 2 ? .3 : 0);
-      const dj = t === "glitch" ? (i % 3 - 1) * .45 : 0;   // la Faille : chaque morceau décalé de côté
-      const P = (p, w, s) => [p[0] + p[3] * (w * s + dj), p[1], p[2] + p[4] * (w * s + dj)];
-      const A1 = P(a, wa, 1), A2 = P(a, wa, -1), B1 = P(b, wb, 1), B2 = P(b, wb, -1);
-      [[A1, fa], [A2, fa], [B1, fb], [A2, fa], [B2, fb], [B1, fb]].forEach(([p, f]) => out.push(p[0], p[1], p[2], col[0], col[1], col[2], alpha * f));
-    }
+  /** v21.38 · traînée 3D (remplace l'ancien petit ruban de 10 morceaux) : couleurs et forme, calculées UNE fois par voiture au montage.
+      a = halo (large et doux), b = cœur (fin et vif) ; larg = demi-largeur du cœur, alpha = force, long = longueur relative, brins = décalages latéraux.
+      « simple » (pas d'écurie ou traînée de base) : discrète, à la couleur de la voiture, ou de sa finition si celle-ci brille (or, néon, diamant…). */
+  function couleursTrainee(v) {
+    const t = v.trainee || "simple", c = hex(v.couleur || "#ffffff"), W = [1, 1, 1], fc = FIN_COL[v.finition];
+    const base = fc && fc[0] && fc[1] >= .1 && v.finition !== "brillant" && v.finition !== "lisblanc" ? hex(fc[0]) : c;
+    const pal = { sabre: [[1, .16, .22], [1, .86, .86]], pointilles: [c, mel(c, W, .5)], ruban: [c, mel(c, W, .55)], fumee: [[.72, .75, .79], [.86, .88, .9]], glitch: [[1, .23, .83], [.23, .91, 1]],
+      flammes: [[1, .45, .1], [1, .85, .25]], turbo: [[.35, .72, 1], [.8, .95, 1]], arcenciel: [[1, .35, .37], [.3, .6, 1]], comete: [c, mel(c, W, .6)], supernova: [[.62, .52, 1], [1, 1, 1]],
+      etincelles: [[1, .85, .3], [1, 1, .7]], flocons: [[.8, .92, 1], [1, 1, 1]], halo: [c, mel(c, W, .3)], cables: [[.62, .68, .76], [.86, .9, .96]], double: [c, mel(c, W, .3)],
+      simple: [mel(base, W, .2), mel(base, W, .65)] }[t] || [c, mel(c, W, .4)];
+    const larg = { simple: .3, comete: .66, supernova: .66, fumee: .66, sabre: .28, pointilles: .3, ruban: .46, cables: .1, double: .15 }[t] || .46;
+    const alpha = { simple: .42, sabre: .95, pointilles: .8, ruban: .7, fumee: .26, cables: .85, double: .65 }[t] || .62;
+    const long = { simple: .8, comete: 1.4, supernova: 1.3, fumee: 1.2, sabre: 1.1 }[t] || 1;
+    const brins = t === "cables" ? [-.7, .7] : t === "double" ? [-.5, .5] : [0];
+    return { t, a: pal[0], b: pal[1], larg, alpha, long, brins };
   }
 
   /* ============================================================

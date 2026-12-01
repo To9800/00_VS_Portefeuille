@@ -172,6 +172,9 @@ function cartesNouveautes(l) {
   const lotVingt = l.some(e => annonceEtape(e) === vingt), lotPremier = revele && l.some(e => annonceEtape(e) === premier);
   const c = l.map(e => { const f = NV_CARTES[e.id] || {}, mots = String(e.resume || "").split(/\s+/);
     return { id: e.id, vis: f.v || e.ico, t: (revele && f.tR) || f.t || (revele && e.nomRevele) || e.nom, ph: (revele && f.phR) || f.ph || mots.slice(0, 9).join(" ") + (mots.length > 9 ? "…" : ""), g: f.g || "", q: f.q || "", regle: e.regle }; });
+  if (lotVingt && !revele) c.push(   // v21.38 (Théo, 01/12) : deux cartes pour que personne ne soit perdu en janvier (deux phrases chacune, le détail reste dans 📖 Règles)
+    { id: "coupe", vis: "🏆", t: "La Coupe brisée", ph: "Chaque trésor trouvé te donne un éclat de la Coupe.", q: "Réunis les 12 : ensemble, ils cachent une dernière énigme." },
+    { id: "minijeux", vis: "🎲", t: "Un mini-jeu par mois", ph: "Chaque univers a son jeu, dévoilé le 1er du mois.", q: "Aucun point au championnat : des trophées, des surnoms du mois, des objets d'écurie." });
   if (lotPremier) c.push({ id: "circuits", y });
   c.push({ id: "fin", promesse: lotVingt && !revele, lancement: lotVingt || lotPremier });
   return { c, lotPremier };
@@ -479,17 +482,29 @@ async function lancerDuel(y, k, cible) {
 /* ---------- Avatars « tête » : un portrait animé par pilote ---------- */
 const TETE = {
   peau: ["#F6D5B8", "#EBC29F", "#D8A47C", "#B47A50", "#7F5034"],
-  cheveux: ["#2A1C13", "#4A2F1E", "#7A5230", "#C9A063", "#141414", "#8E939B", "#9C4A22", "#C26A35"],
-  tenues: ["#D63333", "#17181B", "#5E6B3C", "#2F5FD0", "#EDEDED", "#7A3FB8", "#F08DB5", "#F2A33A", "#6B1F2C"],   // v17.68 : + bordeaux (Nicolas)
+  cheveux: ["#2A1C13", "#4A2F1E", "#7A5230", "#C9A063", "#141414", "#8E939B", "#9C4A22", "#C26A35", "#E9E1C8", "#D0558A", "#3557B8"],   // v21.38 : + platine, rose, bleu
+  tenues: ["#D63333", "#17181B", "#5E6B3C", "#2F5FD0", "#EDEDED", "#7A3FB8", "#F08DB5", "#F2A33A", "#6B1F2C",   // v17.68 : + bordeaux (Nicolas)
+    "#1E2A4A", "#4A6FA5", "#D9C3A0", "#1FA6A0", "#F2D13A", "#8A8F98", "#1F5E3A", "#7A4A2A", "#FF6B4A", "#F4EFE4"],   // v21.38 : marine, denim, beige, turquoise, jaune, gris, sapin, cuir, corail, crème
   coupes: ["Chauve", "Court", "Mèche", "Bouclés longs", "Rasé", "En pétard", "Bouclés courts", "Attachés"],
   barbes: ["Rasé de près", "3 jours", "Barbe courte", "Bouc", "Moustache", "Moustache + bouc"],
-  lunettes: ["Sans", "Fines", "Rondes", "Soleil"],
-  styles: ["T-shirt", "Polo", "Chemise ouverte", "Pull", "Capuche", "Combi de course", "Veste de ski"],
-  expr: ["Sourire", "Grand sourire", "En coin"],
+  lunettes: ["Sans", "Fines", "Rondes", "Soleil", "Aviateur", "Épaisses"],
+  styles: ["T-shirt", "Polo", "Chemise ouverte", "Pull", "Capuche", "Combi de course", "Veste de ski",
+    "Col V", "Marinière", "Sweat", "Veste en jean", "Blouson", "Bomber", "Costume", "Doudoune", "Maillot", "Col roulé", "Débardeur"],   // v21.38 (Théo) : plus de tenues
+  expr: ["Sourire", "Grand sourire", "En coin", "Étonné", "Clin d'œil"],
   formes: ["Ovale", "Fin", "Rond"]
 };
+/* v21.38 (Théo) · fonds derrière le portrait (dessinés dans la tête, donc partout où elle s'affiche ; jamais en course, où chacun garde le fond de sa couleur).
+   [nom, genre, valeurs] : 0 = Auto (le fond « Avatar » de l'écurie), puis couleurs unies, dégradés et motifs simples. */
+const FONDS_TETE = [["Auto", "auto"],
+  ["Crème", "uni", "#F4F1EA"], ["Pêche", "uni", "#FFD6A5"], ["Ciel", "uni", "#BDE0FE"], ["Menthe", "uni", "#C8F0D2"], ["Lavande", "uni", "#E4D4FF"], ["Rose", "uni", "#FFC8DD"], ["Ardoise", "uni", "#3A4050"], ["Nuit", "uni", "#111317"],
+  ["Coucher de soleil", "deg", "#FFC56B", "#FF5E8A", "#6B2FA8"], ["Océan", "deg", "#7FE3F0", "#2F5FD0", "#14245E"], ["Forêt", "deg", "#C4F07A", "#3E9B4F", "#143D24"], ["Aube", "deg", "#FFF0B8", "#FFB3A7", "#B98BD9"], ["Nuit bleue", "deg", "#4B63C9", "#1B2466", "#070B22"], ["Ma couleur", "deg", "pilote"],
+  ["Pois", "motif", "#FFE7A3", "#F2A33A"], ["Rayures", "motif", "#DDE8FF", "#4C7BE0"], ["Damier", "motif", "#F5F5F2", "#22252B"], ["Vagues", "motif", "#BFEFFF", "#2FA6D6"], ["Éclats", "motif", "#FFE08A", "#FF9F1C"], ["Confettis", "motif", "#FFFFFF", "#7A3FB8"], ["Étoiles", "motif", "#141B3D", "#FFE9A8"]];
 const CHAMPS_TETE = ["peau", "coupe", "cheveux", "barbe", "lunettes", "style", "couleur", "expr", "dessous", "barbeC", "forme"];
-const BORNES_TETE = [5, 8, 8, 6, 4, 7, 9, 3, 9, 8, 3];
+const BORNES_TETE = [5, 8, 8, 6, 4, 7, 9, 3, 9, 8, 3];   // les 11 chiffres d'origine (ne jamais changer : têtes enregistrées, têtes par défaut)
+/* v21.38 · suite « -xxxxxxxx » (base 36) : les choix au-delà des 11 chiffres (nouvelles tenues, couleurs, lunettes, expressions, cheveux, fond).
+   Le serveur garde la tête telle quelle (V41 : lettres, chiffres et tirets, 48 au plus) ; une tête sans nouveauté reste à 11 chiffres. */
+const EXT_TETE = ["style", "couleur", "dessous", "fond", "expr", "lunettes", "cheveux", "barbeC"];
+const BORNES_EXT = { style: TETE.styles.length, couleur: TETE.tenues.length, dessous: TETE.tenues.length, fond: FONDS_TETE.length, expr: TETE.expr.length, lunettes: TETE.lunettes.length, cheveux: TETE.cheveux.length, barbeC: TETE.cheveux.length };
 /* Portraits de départ, d'après les photos (plusieurs pour ceux qui changent souvent de tête) : chacun peut ensuite retoucher le sien */
 const PRESETS_TETE = {
   theo: [["Portrait", "01011110000"]],
@@ -505,12 +520,44 @@ function presetTete(nom) {
   const h = hashTxt(nom), v = BORNES_TETE.map((b, i) => Math.floor(h / (i * 7 + 1)) % b); v[9] = v[2]; v[10] = 0; return v.join("");
 }
 /** Ancien format (9 chiffres) accepté : couleur de barbe = cheveux, visage ovale */
-function teteValide(s) { return typeof s === "string" && (s.length === 9 || s.length === 11) && /^\d+$/.test(s) && s.split("").every((c, i) => +c < BORNES_TETE[i]); }
-function decodeTete(s) {
-  const v = teteValide(s) ? s : "01011110000", o = {}; CHAMPS_TETE.forEach((c, i) => o[c] = i < v.length ? +v[i] : 0);
-  if (v.length === 9) { o.barbeC = o.cheveux; o.forme = 0; } return o;
+function teteValide(s) {
+  if (typeof s !== "string") return false;
+  const m = /^(\d{11})-([0-9a-z]{1,8})$/.exec(s), b = m ? m[1] : s;
+  if (!((b.length === 9 || b.length === 11) && /^\d+$/.test(b) && b.split("").every((c, i) => +c < BORNES_TETE[i]))) return false;
+  return !m || m[2].split("").every((c, i) => parseInt(c, 36) < BORNES_EXT[EXT_TETE[i]]);
 }
-function encodeTete(o) { return CHAMPS_TETE.map((c, i) => String(Math.max(0, Math.min(BORNES_TETE[i] - 1, o[c] | 0)))).join(""); }
+function decodeTete(s) {
+  const ok = teteValide(s), m = ok ? /^(\d+)(?:-([0-9a-z]+))?$/.exec(s) : null, v = m ? m[1] : "01011110000", o = { fond: 0 }; CHAMPS_TETE.forEach((c, i) => o[c] = i < v.length ? +v[i] : 0);
+  if (v.length === 9) { o.barbeC = o.cheveux; o.forme = 0; }
+  if (m && m[2]) m[2].split("").forEach((c, i) => o[EXT_TETE[i]] = parseInt(c, 36));   // v21.38 : la suite remplace les choix d'origine
+  return o;
+}
+function encodeTete(o) {
+  const borne = (k, b) => Math.max(0, Math.min(b - 1, o[k] | 0));
+  const base = CHAMPS_TETE.map((c, i) => String(borne(c, BORNES_TETE[i]))).join("");
+  const ext = EXT_TETE.some(k => (o[k] | 0) >= (k === "fond" ? 1 : BORNES_TETE[CHAMPS_TETE.indexOf(k)]));
+  return ext ? base + "-" + EXT_TETE.map(k => borne(k, BORNES_EXT[k]).toString(36)).join("") : base;
+}
+/** v21.38 · le fond du portrait (dessiné derrière la tête, dans le cercle) ; "" = Auto (le fond « Avatar » de l'écurie) */
+function fondTeteSvg(i, u, c) {
+  const f = FONDS_TETE[i]; if (!f || f[1] === "auto") return "";
+  const R = '<circle cx="20" cy="20" r="17.8" fill="', fin = '"/>';
+  if (f[1] === "uni") return R + f[2] + fin;
+  if (f[1] === "deg") { const s = f[2] === "pilote" ? ["color-mix(in srgb," + c + " 35%,#fff)", c, "color-mix(in srgb," + c + " 45%,#0d1016)"] : f.slice(2);
+    return '<linearGradient id="' + u + 'fd" x1="0" y1="0" x2=".4" y2="1">' + s.map((x, k) => '<stop offset="' + k / (s.length - 1) + '" style="stop-color:' + x + '"/>').join("") + "</linearGradient>" + R + "url(#" + u + "fd)" + fin; }
+  const a = f[2], b = f[3], P = (w, h, x, tr) => '<pattern id="' + u + 'fm" width="' + w + '" height="' + h + '" patternUnits="userSpaceOnUse"' + (tr ? ' patternTransform="' + tr + '"' : "") + ">" + x + "</pattern>";
+  const motif = {
+    "Pois": P(8, 8, '<rect width="8" height="8" fill="' + a + '"/><circle cx="2" cy="2" r="1.3" fill="' + b + '"/><circle cx="6" cy="6" r="1.3" fill="' + b + '"/>'),
+    "Rayures": P(6, 6, '<rect width="6" height="6" fill="' + a + '"/><rect width="3" height="6" fill="' + b + '"/>', "rotate(35)"),
+    "Damier": P(8, 8, '<rect width="8" height="8" fill="' + a + '"/><rect width="4" height="4" fill="' + b + '"/><rect x="4" y="4" width="4" height="4" fill="' + b + '"/>'),
+    "Vagues": P(10, 6, '<rect width="10" height="6" fill="' + a + '"/><path d="M0 4C2.5 1.6 7.5 1.6 10 4" stroke="' + b + '" stroke-width="1.2" fill="none"/>'),
+    "Confettis": P(14, 14, '<rect width="14" height="14" fill="' + a + '"/><rect x="2" y="2" width="2.4" height="1.2" fill="' + b + '" transform="rotate(30 3 3)"/><rect x="9" y="4" width="2.4" height="1.2" fill="#F2A33A" transform="rotate(-25 10 5)"/><circle cx="5" cy="10" r=".9" fill="#1FA6A0"/><rect x="10" y="10" width="2.4" height="1.2" fill="#D63333" transform="rotate(60 11 11)"/>'),
+    "Étoiles": P(12, 12, '<rect width="12" height="12" fill="' + a + '"/><path d="M3 1.6L3.5 3 5 3 3.8 3.9 4.2 5.3 3 4.5 1.8 5.3 2.2 3.9 1 3 2.5 3Z" fill="' + b + '"/><circle cx="9" cy="8.5" r=".6" fill="' + b + '"/><circle cx="7" cy="2.5" r=".35" fill="#fff"/>')
+  }[f[0]];
+  if (motif) return motif + R + "url(#" + u + "fm)" + fin;
+  // Éclats : rayons de soleil autour du centre
+  return '<clipPath id="' + u + 'fk"><circle cx="20" cy="20" r="17.8"/></clipPath>' + R + a + fin + '<g clip-path="url(#' + u + 'fk)" fill="' + b + '" opacity=".75">' + Array.from({ length: 12 }, (_, k) => '<path d="M20 20L' + (20 + 24 * Math.cos((k * 30 - 6) * Math.PI / 180)).toFixed(1) + " " + (20 + 24 * Math.sin((k * 30 - 6) * Math.PI / 180)).toFixed(1) + "L" + (20 + 24 * Math.cos((k * 30 + 6) * Math.PI / 180)).toFixed(1) + " " + (20 + 24 * Math.sin((k * 30 + 6) * Math.PI / 180)).toFixed(1) + 'Z"/>').join("") + "</g>";
+}
 /** V16.35 · accessoire du thème, posé sur la tête de chacun UNIQUEMENT dans les cartes 2D des circuits (clé = TRACES[id].peint).
  *  Chaque entrée renvoie { derriere?, corps?, cache? (masque la frange), dessus } dans le repère 40×40 de svgTete. */
 const SKINS_TETE = {
@@ -697,6 +744,31 @@ function accessoireNeuf(cle) {
   return Date.now() < ACC_NEUF.fin;
 }
 const ECLAT_ACC = (x, y, r, cl) => '<path class="' + cl + '" d="M' + x + " " + (y - r * 1.9) + "L" + (x + r * .32) + " " + (y - r * .32) + "L" + (x + r * 1.9) + " " + y + "L" + (x + r * .32) + " " + (y + r * .32) + "L" + x + " " + (y + r * 1.9) + "L" + (x - r * .32) + " " + (y + r * .32) + "L" + (x - r * 1.9) + " " + y + "L" + (x - r * .32) + " " + (y - r * .32) + 'Z" fill="#FFF6CC" stroke="#B07A12" stroke-width=".3"/>';
+/** v21.38 (Théo) · les nouvelles tenues (style 7 et plus), dans le repère 40×40 de svgTete : ten = couleur choisie, des = 2e couleur (t-shirt, col, cravate…) */
+function corpsTeteEnPlus(st, T, ten, des, peau, sombre, u) {
+  const clip = '<clipPath id="' + u + 'tb"><path d="' + T + '"/></clipPath>', dans = x => '<g clip-path="url(#' + u + 'tb)">' + x + "</g>";
+  const pans = (g, d, c) => '<path d="M3 41C4 32 ' + g + 'Z" fill="' + c + '"/><path d="M37 41C36 32 ' + d + 'Z" fill="' + c + '"/>';
+  switch (st) {
+    case 7: return '<path d="' + T + '" fill="' + ten + '"/><path d="M16.6 28.6L20 33.6 23.4 28.6Z" fill="' + peau + '"/><path d="M16 28.5L20 34.2 24 28.5" fill="none" stroke="' + sombre + '" stroke-width="1"/>';
+    case 8: return clip + '<path d="' + T + '" fill="#F4F2EC"/>' + dans('<path d="M0 31.4H40M0 34.2H40M0 37H40M0 39.8H40" stroke="' + ten + '" stroke-width="1.4"/>') + '<path d="M15.6 28.7C17 31 23 31 24.4 28.7" fill="none" stroke="' + sombre + '" stroke-width="1"/>';
+    case 9: return '<path d="' + T + '" fill="' + ten + '"/><path d="M15.2 28.6C17 31.4 23 31.4 24.8 28.6" fill="none" stroke="' + sombre + '" stroke-width="2.2"/><path d="M13.4 41L14.6 36.4H25.4L26.6 41Z" fill="' + sombre + '"/><circle cx="20" cy="33.8" r="1.2" fill="rgba(255,255,255,.55)"/>';
+    case 10: return '<path d="' + T + '" fill="' + des + '"/><path d="M15.8 28.6C17.6 30.6 22.4 30.6 24.2 28.6" fill="none" stroke="' + sombre + '" stroke-width=".9"/>' + pans("10.6 28.8 15.4 28.5L17.6 41", "29.4 28.8 24.6 28.5L22.4 41", ten) +
+      '<path d="M15.4 28.5L17.2 33.2 13.4 31.4Z M24.6 28.5L22.8 33.2 26.6 31.4Z" fill="' + ten + '" stroke="rgba(0,0,0,.25)" stroke-width=".5"/>' +
+      '<rect x="9.6" y="33.4" width="4.4" height="3" rx=".5" fill="none" stroke="#E8C98A" stroke-width=".5" stroke-dasharray=".7 .5"/><rect x="26" y="33.4" width="4.4" height="3" rx=".5" fill="none" stroke="#E8C98A" stroke-width=".5" stroke-dasharray=".7 .5"/><circle cx="16.4" cy="37" r=".5" fill="#C9A15A"/><circle cx="23.6" cy="37" r=".5" fill="#C9A15A"/>';
+    case 11: return '<path d="' + T + '" fill="' + des + '"/>' + pans("10.6 28.8 15.6 28.4L18.4 41", "29.4 28.8 24.4 28.4L21.6 41", ten) +
+      '<path d="M15.6 28.4L18 35 12.6 31Z M24.4 28.4L22 35 27.4 31Z" fill="' + ten + '" stroke="rgba(255,255,255,.3)" stroke-width=".5"/><path d="M18.3 35.4V41" stroke="#C9CDD3" stroke-width=".6" stroke-dasharray=".6 .4"/><path d="M6.6 37C7.4 34.6 8.6 33 10 32M33.4 37C32.6 34.6 31.4 33 30 32" stroke="rgba(255,255,255,.32)" stroke-width=".9" fill="none" stroke-linecap="round"/>';
+    case 12: return '<path d="' + T + '" fill="' + ten + '"/><path d="M14.8 28.4C17 31.2 23 31.2 25.2 28.4L25.4 30.6C23 33.2 17 33.2 14.6 30.6Z" fill="' + des + '"/><path d="M16 29.6V31.4M18 30.3V32.2M20 30.5V32.4M22 30.3V32.2M24 29.6V31.4" stroke="rgba(0,0,0,.18)" stroke-width=".4"/>' +
+      '<path d="M20 32.4V41" stroke="#D9DCE1" stroke-width=".8"/><rect x="28.4" y="33.4" width="3" height="1.8" rx=".4" fill="' + sombre + '"/><path d="M8 36.5C10 35.6 12 35.4 14 35.6M32 36.5C30 35.6 28 35.4 26 35.6" stroke="' + sombre + '" stroke-width=".6" fill="none"/>';
+    case 13: return '<path d="' + T + '" fill="#F4F5F7"/><path d="M19.2 29.4H20.8L21.4 31 20.8 38.6 20 39.8 19.2 38.6 18.6 31Z" fill="' + des + '"/><path d="M19.2 29.4H20.8L21.2 30.8H18.8Z" fill="rgba(0,0,0,.2)"/>' +
+      '<path d="M16.4 28.4L19 31.4 17.6 32.4 15.4 29.6Z M23.6 28.4L21 31.4 22.4 32.4 24.6 29.6Z" fill="#fff" stroke="#C9CDD3" stroke-width=".4"/>' + pans("10.4 28.9 15 28.6L18.6 41", "29.6 28.9 25 28.6L21.4 41", ten) +
+      '<path d="M15 28.6L18.4 38 14.2 33.4 15.4 32Z M25 28.6L21.6 38 25.8 33.4 24.6 32Z" fill="rgba(0,0,0,.22)"/><path d="M27 34.6H30.4" stroke="#fff" stroke-width=".8"/>';
+    case 14: return clip + '<path d="' + T + '" fill="' + ten + '"/>' + dans('<path d="M0 33.2C10 31.6 30 31.6 40 33.2M0 36.4C10 34.8 30 34.8 40 36.4M0 39.6C10 38 30 38 40 39.6" fill="none" stroke="' + sombre + '" stroke-width=".8"/><path d="M0 32.4C10 30.8 30 30.8 40 32.4M0 35.6C10 34 30 34 40 35.6M0 38.8C10 37.2 30 37.2 40 38.8" fill="none" stroke="rgba(255,255,255,.22)" stroke-width=".6"/>');
+    case 15: return '<path d="' + T + '" fill="' + ten + '"/><path d="M16.4 28.6L20 33.2 23.6 28.6Z" fill="' + peau + '"/><path d="M16 28.4L20 33.8 24 28.4" fill="none" stroke="' + des + '" stroke-width="1.3"/>' +
+      '<path d="M6.4 32.6C8 31 10.4 29.8 12.8 29.2M33.6 32.6C32 31 29.6 29.8 27.2 29.2" stroke="' + des + '" stroke-width="1.4" fill="none"/><text x="27.4" y="38.4" font-size="3.8" font-weight="800" fill="' + des + '" font-family="sans-serif" text-anchor="middle">10</text>';
+    case 16: return '<path d="' + T + '" fill="' + ten + '"/><path d="M9 34.5V41M12.5 33V41M27.5 33V41M31 34.5V41" stroke="rgba(0,0,0,.12)" stroke-width=".7"/>';
+    default: return '<path d="' + T + '" fill="' + peau + '"/><path d="M11 41C11.4 35.6 12.4 31.6 13.6 29.4L15.6 29.2C16.6 32.4 23.4 32.4 24.4 29.2L26.4 29.4C27.6 31.6 28.6 35.6 29 41Z" fill="' + ten + '"/><path d="M10.6 41C10.8 36 11.6 32.6 12.8 30.6M29.4 41C29.2 36 28.4 32.6 27.2 30.6" stroke="rgba(0,0,0,.12)" stroke-width=".6" fill="none"/>';
+  }
+}
 function svgTete(nom, eq, statique) {
   const t = decodeTete(eq.tete || presetTete(nom)), u = "tt" + (++NSVG);
   const SK = eq.skin && SKINS_TETE[eq.skin] ? SKINS_TETE[eq.skin](couleur(nom)) : null;   // V16.35 : accessoire du thème (cartes 2D)
@@ -724,6 +796,7 @@ function svgTete(nom, eq, statique) {
     '<path d="M17.6 31V36.4M22.4 31V36.4" stroke="#fff" stroke-width=".7" stroke-linecap="round"/><path d="M14 38.5H26" stroke="' + sombre + '" stroke-width=".8"/>';
   else if (t.style === 5) corps = '<path d="' + T + '" fill="' + ten + '"/><path d="M8 33L13 41M32 33L27 41" stroke="#fff" stroke-width="1.6" opacity=".85"/>' +
     '<path d="M15 28.5C17 30.6 23 30.6 25 28.5L25.2 30.4C23 32.6 17 32.6 14.8 30.4Z" fill="#14161b"/><rect x="25.4" y="34" width="5" height="2.6" rx=".6" fill="#fff" opacity=".9"/>';
+  else if (t.style >= 7) corps = corpsTeteEnPlus(t.style, T, ten, des, peau, sombre, u);   // v21.38 : nouvelles tenues
   else corps = // veste de ski ouverte (couleur) sur un col zippé (dessous)
     '<path d="' + T + '" fill="' + des + '"/><path d="M15.2 28.2C17.2 30.4 22.8 30.4 24.8 28.2L25 30.8C22.8 32.8 17.2 32.8 15 30.8Z" fill="' + des + '"/><path d="M15.2 28.2C17.2 30.4 22.8 30.4 24.8 28.2L25 30.8C22.8 32.8 17.2 32.8 15 30.8Z" fill="rgba(0,0,0,.18)"/>' +
     '<path d="M20 31.2V41" stroke="#C9CDD3" stroke-width=".7" stroke-dasharray=".6 .5"/><rect x="19.4" y="31.6" width="1.2" height="2.6" rx=".4" fill="#D9DCE1"/>' +
@@ -749,13 +822,24 @@ function svgTete(nom, eq, statique) {
   const bouche = [
     '<path d="M17.4 22.6C18.8 23.8 21.2 23.8 22.6 22.6" fill="none" stroke="#6B2E25" stroke-width=".9" stroke-linecap="round"/>',
     '<path d="M16.6 22.1C17.4 25.4 22.6 25.4 23.4 22.1Z" fill="#5A1F1A"/><path d="M17 22.2H23C22.8 23.2 17.2 23.2 17 22.2Z" fill="#fff"/><path d="M18 22.3V23M20 22.3V23.1M22 22.3V23" stroke="rgba(0,0,0,.12)" stroke-width=".2"/>',
-    '<path d="M17.4 22.9C19.2 23.5 21.4 23.2 23.2 21.8" fill="none" stroke="#6B2E25" stroke-width=".95" stroke-linecap="round"/><path d="M22.9 21.6C23.3 21.9 23.5 22.3 23.4 22.7" stroke="rgba(0,0,0,.2)" stroke-width=".5" fill="none"/>'
-  ][expr];
+    '<path d="M17.4 22.9C19.2 23.5 21.4 23.2 23.2 21.8" fill="none" stroke="#6B2E25" stroke-width=".95" stroke-linecap="round"/><path d="M22.9 21.6C23.3 21.9 23.5 22.3 23.4 22.7" stroke="rgba(0,0,0,.2)" stroke-width=".5" fill="none"/>',
+    '<ellipse cx="20" cy="23.1" rx="1.3" ry="1.6" fill="#5A1F1A"/><ellipse cx="20" cy="23.6" rx=".7" ry=".6" fill="#C2554A"/>',   // v21.38 : étonné
+    '<path d="M17.2 22.2C18.6 24 21.8 23.8 23.2 21.8" fill="none" stroke="#6B2E25" stroke-width=".95" stroke-linecap="round"/>'   // v21.38 : clin d'œil
+  ][expr] || "";
+  const yeux = expr === 4 ? '<circle cx="16.6" cy="16.9" r="1" fill="#1d1d1f"/><circle cx="16.9" cy="16.6" r=".32" fill="#fff"/><path d="M22.3 17.1C22.9 16.5 23.9 16.5 24.5 17.1" stroke="#1d1d1f" stroke-width=".75" fill="none" stroke-linecap="round"/>'
+    : '<circle cx="16.6" cy="16.9" r="1" fill="#1d1d1f"/><circle cx="23.4" cy="16.9" r="1" fill="#1d1d1f"/><circle cx="16.9" cy="16.6" r=".32" fill="#fff"/><circle cx="23.7" cy="16.6" r=".32" fill="#fff"/>';
+  // col montant (col roulé, doudoune) : par-dessus le cou
+  const col = t.style === 16 ? '<path d="M16.2 25.2C17.8 26.4 22.2 26.4 23.8 25.2L24.4 29.6C22.6 31 17.4 31 15.6 29.6Z" fill="' + ten + '"/><path d="M17 26.4V30.2M18.6 26.9V30.7M20 27V30.9M21.4 26.9V30.7M23 26.4V30.2" stroke="rgba(0,0,0,.16)" stroke-width=".45"/>'
+    : t.style === 14 ? '<path d="M15.4 26.2C17 27.4 23 27.4 24.6 26.2L25.2 30.6C23 32.4 17 32.4 14.8 30.6Z" fill="' + ten + '"/><path d="M15.4 26.2C17 27.4 23 27.4 24.6 26.2L25.2 30.6C23 32.4 17 32.4 14.8 30.6Z" fill="rgba(0,0,0,.14)"/><path d="M20 27.6V31.8" stroke="#D9DCE1" stroke-width=".7"/>' : "";
+  const fondP = eq.sansFond ? "" : fondTeteSvg(t.fond, u, couleur(nom));   // v21.38 : le fond choisi derrière le portrait (jamais en course)
   const lun = [
     "",
     '<g fill="rgba(255,255,255,.1)" stroke="#16171a" stroke-width=".75"><rect x="13.9" y="15.3" width="5" height="3.2" rx=".8"/><rect x="21.1" y="15.3" width="5" height="3.2" rx=".8"/></g><path d="M18.9 16.4H21.1M13.9 16.3H12M26.1 16.3H28" stroke="#16171a" stroke-width=".7"/>',
     '<g fill="rgba(30,30,34,.35)" stroke="#232428" stroke-width=".9"><circle cx="16.5" cy="16.9" r="2.5"/><circle cx="23.5" cy="16.9" r="2.5"/></g><path d="M19 16.6C19.6 16.1 20.4 16.1 21 16.6M14 16.4H12M26 16.4H28" stroke="#232428" stroke-width=".8" fill="none"/>',
-    '<g fill="#101114"><rect x="13.6" y="15.1" width="5.6" height="3.6" rx="1.4"/><rect x="20.8" y="15.1" width="5.6" height="3.6" rx="1.4"/></g><path d="M19.2 16.2H20.8" stroke="#101114" stroke-width=".9"/><path d="M14.4 15.8L16 15.8M21.6 15.8L23.2 15.8" stroke="#fff" stroke-width=".5" opacity=".6"/>'
+    '<g fill="#101114"><rect x="13.6" y="15.1" width="5.6" height="3.6" rx="1.4"/><rect x="20.8" y="15.1" width="5.6" height="3.6" rx="1.4"/></g><path d="M19.2 16.2H20.8" stroke="#101114" stroke-width=".9"/><path d="M14.4 15.8L16 15.8M21.6 15.8L23.2 15.8" stroke="#fff" stroke-width=".5" opacity=".6"/>',
+    // v21.38 : aviateur (monture dorée, verres teintés) et épaisses
+    '<g fill="rgba(90,60,20,.38)" stroke="#B8902F" stroke-width=".6"><path d="M13.6 15.3H18.8C19 17.6 18.2 19.2 16.4 19.2S13.4 17.6 13.6 15.3Z"/><path d="M21.2 15.3H26.4C26.6 17.6 25.6 19.2 23.6 19.2S21 17.6 21.2 15.3Z"/></g><path d="M18.8 15.5H21.2M13.6 15.5H12M26.4 15.5H28" stroke="#B8902F" stroke-width=".6"/>',
+    '<g fill="rgba(255,255,255,.08)" stroke="#16171a" stroke-width="1.4"><rect x="13.4" y="15" width="5.6" height="3.8" rx="1"/><rect x="21" y="15" width="5.6" height="3.8" rx="1"/></g><path d="M19 16.4H21M13.4 16.2H11.8M26.6 16.2H28.2" stroke="#16171a" stroke-width="1.1"/>'
   ][t.lunettes] || "";
   const boucle = (x, y, r, o) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + ch + '"/><path d="M' + (x - r * .5) + " " + (y + r * .15) + "A" + (r * .5) + " " + (r * .5) + " 0 1 1 " + (x + r * .35) + " " + (y + r * .4) + '" stroke="' + (o ? "#fff" : "#000") + '" stroke-width=".45" opacity="' + (o ? .2 : .28) + '" fill="none"/>';
   const devant = [
@@ -778,14 +862,14 @@ function svgTete(nom, eq, statique) {
       '<circle cx="' + (oreX + .1) + '" cy="19.2" r=".45" fill="#E8EBEF"/>'
   ][t.coupe] || "";
   return '<svg class="tete' + (statique ? " fixe" : "") + (lead ? " lead" : "") + '" viewBox="0 0 40 40" style="--d:' + retard + 's" aria-hidden="true"><defs><clipPath id="' + u + 'c"><circle cx="20" cy="20" r="20"/></clipPath>' + defOr + '</defs><g clip-path="url(#' + u + 'c)">' +
-    '<g class="t-tete' + (kAc && AC ? " t-acc-" + kAc : "") + (dore ? " t-acc-or" : "") + (neuf ? " t-acc-neuf" : "") + '">' + (SK && SK.derriere != null ? SK.derriere : derriere) + (AC && AC.fond ? "<g" + acF + ">" + AC.fond + "</g>" : "") + (SK && SK.corps || corps) +
-    '<path d="M16.6 22.5H23.4V29C22 30.6 18 30.6 16.6 29Z" fill="' + peau + '"/><path d="M16.6 24.6C18.6 26 21.4 26 23.4 24.6V26.4C21.4 27.6 18.6 27.6 16.6 26.4Z" fill="rgba(0,0,0,.12)"/>' +
+    fondP + '<g class="t-tete' + (kAc && AC ? " t-acc-" + kAc : "") + (dore ? " t-acc-or" : "") + (neuf ? " t-acc-neuf" : "") + '">' + (SK && SK.derriere != null ? SK.derriere : derriere) + (AC && AC.fond ? "<g" + acF + ">" + AC.fond + "</g>" : "") + (SK && SK.corps || corps) +
+    '<path d="M16.6 22.5H23.4V29C22 30.6 18 30.6 16.6 29Z" fill="' + peau + '"/><path d="M16.6 24.6C18.6 26 21.4 26 23.4 24.6V26.4C21.4 27.6 18.6 27.6 16.6 26.4Z" fill="rgba(0,0,0,.12)"/>' + (SK && SK.corps ? "" : col) +
     '<ellipse cx="' + oreX + '" cy="17.6" rx="1.6" ry="2.3" fill="' + peau + '"/><ellipse cx="' + (40 - oreX) + '" cy="17.6" rx="1.6" ry="2.3" fill="' + peau + '"/>' +
     '<path d="' + VIS + '" fill="' + peau + '"/>' +
     '<circle cx="15" cy="20.4" r="1.5" fill="#ff7f7f" opacity=".16"/><circle cx="25" cy="20.4" r="1.5" fill="#ff7f7f" opacity=".16"/>' +
     barbe + bouche +
     '<path d="M20 17.6C19.4 19.4 19.2 20 20.4 20.2" stroke="rgba(0,0,0,.28)" stroke-width=".7" fill="none" stroke-linecap="round"/>' +
-    '<g class="t-yeux"><circle cx="16.6" cy="16.9" r="1" fill="#1d1d1f"/><circle cx="23.4" cy="16.9" r="1" fill="#1d1d1f"/><circle cx="16.9" cy="16.6" r=".32" fill="#fff"/><circle cx="23.7" cy="16.6" r=".32" fill="#fff"/></g>' +
+    '<g class="t-yeux">' + yeux + '</g>' +
     '<path d="M14.9 14.5C15.9 13.8 17.4 13.8 18.3 14.3M21.7 14.3C22.6 13.8 24.1 13.8 25.1 14.5" stroke="' + ch + '" stroke-width=".95" fill="none" stroke-linecap="round"/>' +
     lun + (SK && SK.cache || AC && AC.cache ? "" : devant) + (SK ? SK.dessus || "" : "") + (AC ? "<g" + acF + ">" + (AC.dessus || "") + "</g>" : "") + (dore ? ECLAT_ACC(31.6, 4.2, 1.25, "acc-or-eclat") + ECLAT_ACC(8.4, 9.2, .8, "acc-or-eclat e2") : "") +
     (neuf ? ECLAT_ACC(30, 5, 1.6, "acc-scint") + ECLAT_ACC(10, 7.5, 1.1, "acc-scint e2") : "") + "</g></g></svg>";
@@ -820,18 +904,29 @@ function htmlPilote(qui, e) {
   const t = decodeTete(e.tete), mode = e.pilote === "casque" ? "casque" : "tete";
   const ligne = (cle, lib, opts, swatch, note) => '<div class="tp-l"><span class="tp-k">' + lib + '</span><div class="tp-o">' + opts.map((o, i) =>
     '<button type="button" class="tp-b' + (swatch ? " sw" : "") + '" data-tp="' + cle + '" data-v="' + i + '" aria-pressed="' + (t[cle] === i) + '"' + (swatch ? ' style="--sw:' + o + '" aria-label="' + lib + " " + (i + 1) + '"' : "") + ">" + (swatch ? "" : esc(o)) + "</button>").join("") + "</div>" + (note ? '<small class="tp-note">' + note + "</small>" : "") + "</div>";
-  return '<div class="tp" id="tp"><div class="seg tp-mode" role="group" aria-label="Pilote"><button type="button" data-pmode="tete" aria-pressed="' + (mode === "tete") + '">🙂 Ma tête</button><button type="button" data-pmode="casque" aria-pressed="' + (mode === "casque") + '">🪖 Mon casque</button></div>' +
-    '<div class="tp-apercu"><span class="tp-grand">' + avatar(qui, Object.assign({}, e, { pilote: "tete", acc: "" })) + '<em>Tête</em></span><span class="tp-grand">' + avatar(qui, Object.assign({}, e, { pilote: "casque" })) + "<em>Casque</em></span></div>" +
+  // v21.38 (Théo) · fonds derrière le portrait : Auto, couleurs, dégradés, motifs (chaque bouton montre le fond)
+  const fonds = (genre, lib) => '<div class="tp-l"><span class="tp-k">' + lib + '</span><div class="tp-o">' + FONDS_TETE.map((f, i) => [f, i]).filter(([f]) => genre.includes(f[1])).map(([f, i]) =>
+    '<button type="button" class="tp-b' + (f[1] === "auto" ? "" : " sw tp-fd") + '" data-tp="fond" data-v="' + i + '" aria-pressed="' + (t.fond === i) + '" aria-label="Fond ' + esc(f[0]) + '" title="' + esc(f[0]) + '">' +
+    (f[1] === "auto" ? "Auto" : '<svg viewBox="2 2 36 36" aria-hidden="true">' + fondTeteSvg(i, "fd" + (++NSVG), couleur(qui)) + "</svg>") + "</button>").join("") + "</div></div>";
+  const lDessous = { 2: "T-shirt", 6: "Dessous (col zippé)", 10: "T-shirt", 11: "T-shirt", 12: "Col", 13: "Cravate", 15: "Col et bandes" }[t.style];
+  return '<div class="tp" id="tp">' +
+    // v21.38 (Théo) · l'aperçu combiné : la tête et la F1 ensemble, à jour à chaque toucher, toujours en vue (collé en haut), avec « Par défaut » bien visible
+    '<div class="tp-duo" role="group" aria-label="Aperçu : ta tête et ta F1"><span class="tp-duo-av">' + avatar(qui, Object.assign({}, e, { pilote: mode, acc: "", vignette: true })) + "</span>" +
+      '<span class="tp-duo-f1">' + (typeof imageF1 === "function" ? imageF1(qui, e) : "") + "</span>" +
+      '<button type="button" class="tp-def-b" id="tp-reset">↺ Tête par défaut</button></div>' +
+    '<div class="seg tp-mode" role="group" aria-label="Pilote"><button type="button" data-pmode="tete" aria-pressed="' + (mode === "tete") + '">🙂 Ma tête</button><button type="button" data-pmode="casque" aria-pressed="' + (mode === "casque") + '">🪖 Mon casque</button></div>' +
     '<p class="info" style="margin:0">' + (mode === "tete" ? "Ta tête s'affiche partout à côté de ton nom. Au volant, tu gardes ton casque." : "Ton casque s'affiche partout à côté de ton nom. Tu peux repasser à ta tête quand tu veux.") + "</p>" +
-    '<div class="tp-l"><span class="tp-k">Mes têtes</span><div class="tp-o tp-slots"><button type="button" class="tp-b tp-def" id="tp-reset">↺ Par défaut</button>' +
+    '<div class="tp-l"><span class="tp-k">Mes têtes</span><div class="tp-o tp-slots">' +
       [0, 1, 2, 3].map(i => { const tt = (e.tetes || [])[i]; return tt ? '<span class="tp-slot"><button type="button" class="tp-mini" data-slot-mettre="' + i + '" aria-label="Mettre la tête ' + (i + 1) + '">' + avatar(qui, Object.assign({}, e, { tete: tt, pilote: "tete", vignette: true, acc: "" })) + '</button><button type="button" class="tp-sv" data-slot-garder="' + i + '" aria-label="Remplacer par la tête actuelle">💾</button></span>'
         : '<button type="button" class="tp-slot vide" data-slot-garder="' + i + '" aria-label="Enregistrer la tête actuelle">＋<small>garder</small></button>'; }).join("") + "</div></div>" +
     (portraitsDe(qui) && portraitsDe(qui).length > 1 ? '<div class="tp-l"><span class="tp-k">Mes portraits</span><div class="tp-o">' + portraitsDe(qui).map(([lib, v]) => '<button type="button" class="tp-b tp-por" data-portrait="' + v + '" aria-pressed="' + (e.tete === v) + '">' + avatar(qui, Object.assign({}, e, { pilote: "tete", tete: v, vignette: true, acc: "" })) + esc(lib) + "</button>").join("") + "</div></div>" : "") +
     ligne("peau", "Peau", TETE.peau, true) + ligne("forme", "Visage", TETE.formes) + ligne("coupe", "Coupe", TETE.coupes) + ligne("cheveux", "Cheveux", TETE.cheveux, true) + ligne("barbe", "Barbe", TETE.barbes) +
     (t.barbe ? ligne("barbeC", "Couleur de barbe", TETE.cheveux, true) : "") +
     ligne("lunettes", "Lunettes", TETE.lunettes) + ligne("style", "Tenue", TETE.styles) +
-    ligne("couleur", "Couleur", TETE.tenues, true, t.style === 5 ? "La combi prend la couleur de ton écurie." : "") +
-    (t.style === 2 || t.style === 6 ? ligne("dessous", t.style === 6 ? "Dessous (col zippé)" : "T-shirt", TETE.tenues, true) : "") + ligne("expr", "Expression", TETE.expr) +
+    ligne("couleur", "Couleur", TETE.tenues, true, t.style === 5 ? "La combi prend la couleur de ton écurie." : t.style === 13 ? "La veste du costume." : "") +
+    (lDessous ? ligne("dessous", lDessous, TETE.tenues, true) : "") + ligne("expr", "Expression", TETE.expr) +
+    fonds(["auto", "uni"], "Fond") + fonds(["deg"], "Fond dégradé") + fonds(["motif"], "Fond à motif") +
+    '<small class="tp-note">Auto = le fond « Avatar » de ton écurie. En course, chacun garde le fond de sa couleur pour qu\'on le reconnaisse.</small>' +
     "</div>";
 }
 

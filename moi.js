@@ -624,6 +624,9 @@ function injecterStyle() {
 .moi .m-idx-mk b small { font: 500 10px/1 var(--f-text); color: var(--ink-3); margin-right: 5px; }
 .moi .m-mk-panneau:not(:empty) { margin-top: 10px; padding: 10px; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel); display: grid; gap: 8px; }
 .moi .m-mk-svg { width: 100%; height: auto; display: block; }
+.moi .m-patri-acc { all: unset; cursor: pointer; justify-self: start; display: inline-flex; align-items: baseline; gap: 8px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--rule); background: var(--panel); font: 600 12.5px/1.2 var(--f-text); color: var(--ink-2); }
+.moi .m-patri-acc small { font-weight: 500; color: var(--ink-3); } .moi .m-patri-acc:hover { color: var(--ink); border-color: var(--accent); }
+.moi .m-hero-p { position: relative; } .moi .m-hero-p > [data-mi-patri] { position: absolute; top: 0; right: 0; }   /* v21.38 · 👑 en haut à droite de Patrimoine */
 .moi .m-mk-cw { position: relative; }   /* v21.34 : courbe interactive */
 .moi .m-mk-svg[data-cmk] { touch-action: pan-y; cursor: crosshair; } .ordi .moi .m-mk-svg[data-cmk] { cursor: grab; }
 .moi .m-mk-svg .mk-x { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 2 2; }
@@ -1508,7 +1511,7 @@ function rendre() {
 
 const ACC_ORDI = ["m-ptemps", "m-proj", "m-ep-temps", "m-pret"];   // v21.36 (Théo) : sur ordinateur, les courbes du Patrimoine sont ouvertes par défaut (il y a la place) ; au téléphone, tout reste replié
 function acc(id, titre, sous, contenu, defaut) {
-  if (!defaut && ACC_ORDI.includes(id) && document.documentElement.classList.contains("ordi")) defaut = true;
+  if (!defaut && ACC_ORDI.includes(id) && document.documentElement.classList.contains("ordi")) defaut = PREF.patriCourbes !== false;   // v21.37 (Théo) : au choix, dépliées ou repliées par défaut (bouton en tête de Patrimoine)
   const ouvert = PREF.acc[id] === undefined ? !!defaut : PREF.acc[id];
   return '<details class="acc" data-acc="' + id + '"' + (ouvert ? " open" : "") + '><summary><span class="t">' + titre + (sous ? " <small>" + sous + "</small>" : "") + "</span></summary><div>" + contenu + "</div></details>";
 }
@@ -2574,13 +2577,14 @@ function htmlPatrimoine() { const ORDI_P = document.documentElement.classList.co
     return '<div class="r' + (t ? " total" : "") + '"><span class="a">' + esc(r.nom) + '</span><span class="b ' + sens(r.gainNet) + '">' + eur(r.gainNet, 0, true) + "</span>" +
       '<span class="c">' + (r.fiscal && r.fiscal !== "—" ? "Fiscalité allégée le " + esc(r.fiscal) : t ? "Après impôt estimé" : "Pas d'avantage fiscal de durée") + '</span><span class="d">impôt ≈ ' + eur(r.impot) + "</span></div>"; };
   const bloc = (id, c, titre, sous, contenu) => '<section class="m-bloc" id="' + id + '" style="--c:var(' + c + ')"><h2 class="sec">' + titre + " <small>" + sous + "</small></h2>" + contenu + "</section>";
-  return '<div class="hero"><span class="eyebrow">' + (net.avecImmo ? "Patrimoine net (avec immobilier)" : "Patrimoine financier") + '</span><span class="m-big">' + eur(net.montant) + '</span><div class="sous">' + esc(net.note || "") + "</div></div>" +
+  return '<div class="hero m-hero-p">' + puceMillionP() + '<span class="eyebrow">' + (net.avecImmo ? "Patrimoine net (avec immobilier)" : "Patrimoine financier") + '</span><span class="m-big">' + eur(net.montant) + '</span><div class="sous">' + esc(net.note || "") + "</div></div>" +
     '<div><div class="stack" role="img" aria-label="Répartition du patrimoine">' + posit.map(p => '<i style="flex:' + p[1] + ";background:var(" + p[2] + ')"></i>').join("") + "</div>" +
       '<div class="m-leg3">' + parts.filter(p => p[1] > 0 || !(dette && p[3] === "p-immo")).map(p => '<button type="button" data-cible="' + p[3] + '"><i style="background:var(' + p[2] + ')"></i><span>' + p[0] + '</span><span class="num">' + eur(p[1]) + '</span><span class="pc">' + (p[1] >= 0 ? pct(p[1] / tot, 0, false) : "") + "</span></button>").join("") +
         (dette ? '<button type="button" class="m-dette" data-cible="p-immo"><i></i><span>Immobilier : dette nette</span><span class="num down">' + eur(immoNet) + '</span><span class="pc"></span></button>' : "") + "</div></div>" +
     /* lot 27 (Conseil) : sous le total, le patrimoine dans le temps (financier par défaut) puis l'unique Projection 2034, repliée */
     /* v17.38 (Théo) : l'assurance-vie mise en avant juste sous le total ; le patrimoine dans le temps et la projection, repliés, viennent après */
     (sup.length ? bloc("p-av", "--c-av", envQuintessa() ? "AV Quintessa" : "Assurance vie", "par support", htmlAV(sup)) : "") +
+    (ORDI_P ? '<button type="button" class="m-patri-acc" data-patri-acc="1" aria-pressed="' + (PREF.patriCourbes !== false) + '">' + (PREF.patriCourbes !== false ? "▾ Courbes dépliées par défaut" : "▸ Courbes repliées par défaut") + "<small>cliquer pour changer</small></button>" : "") +
     blocPatrimoineTemps() + htmlProjection() +
     (ORDI_P ? blocEpargneTemps() + (net.avecImmo ? blocPret() : "") : "") +   // v21.36 (Théo) : sur ordinateur, les courbes « livret par livret » et « prêt année par année » rejoignent les autres courbes, à gauche
     bloc("p-epargne", "--s2", "Épargne", esc(s.epargneLibelle || ""), totalInterets(PV) + liste(ep, rEp) + (ORDI_P ? "" : blocEpargneTemps())) +
@@ -3447,6 +3451,8 @@ function graduations(mn, mx, n) {
   return t;
 }
 function brancherPatrimoine(v) {
+  v.querySelectorAll("[data-mi-patri]").forEach(b => b.addEventListener("click", () => { PREF.onglet = "missions"; garderPref(); milOuvertM = true; rendre(); window.scrollTo(0, 0); }));   // v21.38
+  { const b = v.querySelector("[data-patri-acc]"); if (b) b.addEventListener("click", () => { PREF.patriCourbes = PREF.patriCourbes === false; ACC_ORDI.forEach(id => delete PREF.acc[id]); garderPref(); rendre(); }); }   // v21.37
   brancherAV(v); brancherComparateur(v); brancherProjection(v);
   const re = b => garderPlace(b, rendre);
   v.querySelectorAll("[data-m-patri]").forEach(b => b.addEventListener("click", () => { PREF.patri = b.dataset.mPatri; garderPref(); re(b); }));
@@ -7754,6 +7760,8 @@ function carteFidelite(sv) {
 /* lot 51 (Théo) : le million n'est plus un gros bloc ; une couronne discrète (« 👑 4,2 % ») en haut de Missions, un toucher déplie le détail.
    Replié à chaque ouverture de l'appli : l'ouverture n'est pas mémorisée (règle de Théo). Même calcul qu'avant (patrimoine financier seulement). */
 let milOuvertM = false;
+/** v21.38 (Théo) · la couronne du million aussi en haut à droite de Patrimoine : un toucher ouvre son détail dans Missions */
+function puceMillionP() { return puceMillion().replace('data-mi-cour', 'data-mi-patri').replace('aria-controls="m-million-z"', ""); }
 function puceMillion() {
   let t = "•••";
   if (ETAT.discret !== "oui") { const E = millionEstime(), v = E ? E.v : (valeurMillion() || 0); t = F1.format(Math.max(0, Math.min(1, v / CIBLE)) * 100) + NB + "%"; }

@@ -3493,3 +3493,22 @@ html.ordi .ordi-retour[hidden] { display: none; }
 .chart-box { position: relative; }
 .chart.zoomable .hit { cursor: zoom-in; }
 .g-dz { position: absolute; top: 4px; right: 8px; z-index: 2; cursor: pointer; font: 600 11.5px/1 var(--f-text); padding: 5px 9px; border-radius: 999px; background: var(--panel); border: 1px solid var(--rule); color: var(--accent); }
+
+/* --- v21.34 · ordinateur (audit « tout est nickel ») --- */
+/* Moi › Aujourd'hui : la barre des périodes, posée dans la grille, passait PAR-DESSUS l'en-tête collant (actualiser, cloche, réglages) en défilant */
+html.ordi #v-classement .f-per, html.ordi #v-mois .f-per, html.ordi #v-fiche .f-per, html.ordi #v-moi .m-per-flot { z-index: auto; }
+/* une croix en haut à droite sur les pleins écrans et cérémonies qui n'en ont pas (posée par js/ordi.js ; elle fait comme Échap) */
+.ordi-x { display: none; }
+html.ordi .ordi-x { display: grid; place-items: center; position: fixed; top: 16px; right: 16px; z-index: 2147483000; width: 42px; height: 42px; padding: 0; border-radius: 50%;
+  border: 1px solid rgba(255,255,255,.4); background: rgba(8,10,16,.62); color: #fff; font: 700 18px/1 var(--f-text); cursor: pointer;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 4px 14px rgba(0,0,0,.35); transition: background .15s, transform .15s; }
+html.ordi .ordi-x:hover { background: rgba(8,10,16,.85); transform: scale(1.06); }
+html.ordi .ordi-x:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* 3D à la souris : glisser = tourner (ou déplacer de près), molette = zoom ; le joystick du doigt ne sert pas (et cachait le décor) */
+html.ordi .p3-joy { display: none !important; }
+/* fenêtres « Règles », Coupe, classement du trésor, aperçus… : au centre de l'écran, coins arrondis partout (sur téléphone : posées en bas) */
+html.ordi .regles { align-items: center; padding: 28px; }
+html.ordi .rg-c { border-radius: 18px; max-height: calc(100vh - 56px); max-height: calc(100dvh - 56px); box-shadow: 0 24px 60px rgba(0,0,0,.4), 0 0 0 1px var(--rule); }
+/* 3D : la main pour attraper le décor */
+html.ordi #gp-scene canvas { cursor: grab; }
+html.ordi #gp-scene canvas:active { cursor: grabbing; }

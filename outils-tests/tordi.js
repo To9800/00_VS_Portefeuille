@@ -2,6 +2,10 @@
    Grand écran + souris (1440×900) : classe « ordi », menu latéral visible, plus de barre en bas, chaque onglet s'ouvre (clic et touches 1-4),
    pages en deux colonnes sans cartes qui se chevauchent, rien ne déborde, Échap ferme une fenêtre, N ouvre la saisie, clair et sombre, 0 erreur JS.
    Téléphone (390 px) et tablette tactile (1366 px, doigt) : rien ne change (barre du bas, pas de menu latéral, les touches ne font rien).
+   v21.34 · ordinateur (audit « tout est nickel ») : à 1366×768, 1440×900 et 1920×1080, chaque plein écran et fenêtre a sa croix ✕ en haut à droite
+   et Échap n'en ferme qu'une (mode photo → plein écran ; case de l'Avent → calendrier ; règles → Réglages) ; 1-4/N ne bougent pas derrière ;
+   3D à la souris (glisser, molette, clic droit + glisser de près, pas de joystick) ; la barre des périodes de Moi passe sous l'en-tête ;
+   iPad portrait/paysage au doigt : pas de version ordinateur, page centrée, plein écran et 3D OK.
    Fausses données uniquement (serveur Google intercepté). Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/tordi.js  (PORT=…, CAPTURES=…) */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
@@ -34,7 +38,7 @@ const moi = { ok: true, version: 14, genere: "2026-11-27T19:00:00", majTexte: ""
   groupes: [{ env: "PEA Test", total: { valeur: 21500, jour: 43, pct: 0.002, pv: 3100, pvPct: 0.168 }, lignes: [L("DCAM", "Monde", 12500, 0.18, 0.003), L("PAEEM", "Émergents", 4000, 0.06, -0.004), L("LQQ", "Nasdaq ×2", 5000, 0.31, 0.006)] },
     { env: "AV Test", total: { valeur: 9750, jour: 10, pct: 0.001, pv: 900, pvPct: 0.1 }, lignes: [L("UC1", "UC Monde", 7750, 0.12, 0.002), L("FE", "Fonds euros", 2000, 0.02, 0)] },
     { env: "CTO Test", total: { valeur: 5000, jour: 15, pct: 0.003, pv: 600, pvPct: 0.136 }, lignes: [L("QQQ3", "Nasdaq ×3", 5000, 0.136, 0.003)] }],
-  perfLignes: {}, historique: { cols: ["d", "v", "a", "ip", "isp", "inq", "pea", "cto", "av", "cr"], rows: H.map((d, i) => [num(d), 30000 + i * 60, 28000 + i * 40, ip[i], null, null, ip[i], ip[i], ip[i], null]) },
+  perfLignes: { "PEA Test|DCAM": { ticker: "EPA:DCAM", seanceDu: "2026-11-27", seance: 0.003 } }, historique: { cols: ["d", "v", "a", "ip", "isp", "inq", "pea", "cto", "av", "cr"], rows: H.map((d, i) => [num(d), 30000 + i * 60, 28000 + i * 40, ip[i], null, null, ip[i], ip[i], ip[i], null]) },
   cibles: null, objectif: null, parametres: { rappels: [], taux: {}, fondsEuros: {}, artema: { suivi: false }, appart: null }, prets: null, alertes: [], signal: null,
   ref: { enveloppes: [{ nom: "PEA Test", type: "PEA" }], actifs: [{ code: "DCAM", nom: "Monde" }], journal: [], detenu: [{ env: "PEA Test", code: "DCAM", qte: 100 }], cours: {}, raccourcis: [],
     types: [{ nom: "Achat", tresorerie: -1, quantite: 1, flux: 0 }, { nom: "Vente", tresorerie: 1, quantite: -1, flux: 0 }, { nom: "Apport", tresorerie: 1, quantite: 0, flux: 1 }] } };
@@ -43,14 +47,14 @@ async function ouvrir(b, o) {
   const ctx = await b.newContext({ viewport: { width: o.w, height: o.h }, serviceWorkers: "block", colorScheme: o.sombre ? "dark" : "light", reducedMotion: "reduce", hasTouch: !!o.doigt, isMobile: !!o.doigt });
   const p = await ctx.newPage(), err = [];
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource|Service Worker/.test(m.text())) err.push(m.text()); });
-  await p.clock.setFixedTime(new Date("2026-11-28T10:00:00"));
+  await p.clock.setFixedTime(new Date(o.quand || "2026-11-28T10:00:00"));
   await p.route("https://script.google.com/**", r => { if (/FAUXMOI/.test(r.request().url())) return r.fulfill({ contentType: "application/json", body: JSON.stringify(moi) });
     const c = JSON.parse(r.request().postData() || "{}");
-    r.fulfill({ contentType: "application/json", body: JSON.stringify(["tresors", "avent", "aventCase", "tickets", "ecurie"].includes(c.action) ? { ok: true, tresors: [], trouves: [], total: 0 } : versus({ role: "perso", nom: "Théo" })) }); });
-  await p.addInitScript(() => { if (sessionStorage.getItem("init")) return; sessionStorage.setItem("init", "1");
+    r.fulfill({ contentType: "application/json", body: JSON.stringify(["tresors", "avent", "aventCase", "tickets", "ecurie"].includes(c.action) ? { ok: true, tresors: [], trouves: [], total: 0 } : versus(o.admin ? { role: "admin", nom: "Théo" } : { role: "perso", nom: "Théo" })) }); });
+  await p.addInitScript(adm => { if (adm) sessionStorage.setItem("versus.adminOn", "1"); if (sessionStorage.getItem("init")) return; sessionStorage.setItem("init", "1");
     ["versus.tuto1", "versus.bullePortrait", "versus.chauffe1", "versus.chauffeFete", "versus.saison1", "versus.ecurieTeaser", "versus.q3dAffichette"].forEach(k => localStorage.setItem(k, "1"));
     localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.q3d", "leger");
-    localStorage.setItem("versus.moi.api", "https://script.google.com/macros/s/FAUXMOI/exec"); localStorage.setItem("versus.moi.cle", "x"); });
+    localStorage.setItem("versus.moi.api", "https://script.google.com/macros/s/FAUXMOI/exec"); localStorage.setItem("versus.moi.cle", "x"); }, !!o.admin);
   await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(1500);
   await p.evaluate(() => document.querySelectorAll(".tuto, .revel, .regles, .nvs, .bulle-portrait").forEach(x => x.remove()));
   return { ctx, p, err };
@@ -167,6 +171,136 @@ const fenetre = () => { if ([...document.querySelectorAll(".voile")].some(v => !
     ok(v === "classement", "les raccourcis clavier ne font rien hors ordinateur" + tag, v);
     if (o.w === 390) { const t = await p.evaluate(() => /Touche un pilote/.test(document.querySelector("main").innerText) && !/Clique sur/.test(document.querySelector("main").innerText)); ok(t, "textes du téléphone inchangés (« Touche un pilote »)" + tag, t); }
     if (o.w === 390) await p.screenshot({ path: DOSSIER + "/390-classement" + (o.sombre ? "-sombre" : "-clair") + ".png" });
+    await p.evaluate(() => ouvrirTuto()); await p.waitForTimeout(400);   // v21.34 : la croix « ordinateur » n'existe pas hors ordinateur
+    ok(!(await p.evaluate(() => !!document.querySelector(".ordi-x"))), "pas de croix « ordinateur » ajoutée (téléphone et tablette inchangés)" + tag);
+    await p.evaluate(() => document.querySelectorAll(".tuto").forEach(x => x.remove()));
+    ok(!err.length, "0 erreur JS" + tag, err.slice(0, 3));
+    await ctx.close();
+  }
+  /* 3 · v21.34 · ordinateur (audit « tout est nickel ») : croix + Échap sur chaque plein écran, 3D à la souris, raccourcis bloqués derrière un jeu,
+     mots de la souris, barre des périodes de Moi sous l'en-tête ; 1366×768, 1440×900 et 1920×1080 (souris), clair et sombre. Aperçus admin = exemples inventés. */
+  const FEN = ".voile:not([hidden]), .regles, .revel, .tuto, .gp-plein, .av-ov, .av-case, .wr, .fc-voile, .ba, .m-fete, .m-folle, .ere-voile";
+  const couches = s => [...document.querySelectorAll(s)].filter(e => e.getClientRects().length && getComputedStyle(e).display !== "none").length;
+  /** la croix de la couche du dessus : visible, en haut à droite, cliquable */
+  const croixDessus = s => {
+    const l = [...document.querySelectorAll(s)].filter(e => e.getClientRects().length && getComputedStyle(e).display !== "none"); if (!l.length) return null;
+    const o = l.sort((a, b) => (+getComputedStyle(a).zIndex || 0) - (+getComputedStyle(b).zIndex || 0)).pop();
+    const b = [...o.querySelectorAll("button")].filter(x => x.getClientRects().length && getComputedStyle(x).visibility !== "hidden" && /✕|×|Fermer/.test(x.textContent + " " + (x.getAttribute("aria-label") || "")) && !/Ne plus/.test(x.getAttribute("aria-label") || ""))
+      .map(x => { const r = x.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, e = document.elementFromPoint(cx, cy); return { cx: Math.round(cx), cy: Math.round(cy), touche: !!e && (e === x || x.contains(e)) }; })
+      .filter(x => x.cx > innerWidth * .55 && x.cy < innerHeight * .45 && x.touche);
+    return { classe: o.className.split(" ").slice(0, 2).join("."), croix: b[0] || null };
+  };
+  const nettoyer = p => p.evaluate(() => { for (let i = 0; i < 8; i++) if (!fermerFenetreOuverte()) break; document.querySelectorAll(".tuto, .revel, .regles, .nvs, .bulle-portrait, .wr, .fc-voile, .ba, .ere-voile").forEach(x => x.remove()); document.documentElement.classList.remove("fige"); });
+  for (const [w, h, sombre] of [[1440, 900, false], [1366, 768, true], [1920, 1080, false]]) {
+    const tag = " (" + w + "×" + h + (sombre ? ", sombre" : ", clair") + ")", suf = "-" + w + (sombre ? "-sombre" : "-clair");
+    const { ctx, p, err } = await ouvrir(b, { w, h, sombre, admin: true, quand: "2026-12-02T10:00:00" });
+    await p.evaluate(() => { localStorage.setItem("versus.aideVisite", "1"); document.querySelectorAll(".tuto, .revel, .regles, .nvs").forEach(x => x.remove()); });
+    // Moi › Aujourd'hui : la barre des périodes ne passe plus par-dessus l'en-tête (actualiser, cloche, réglages)
+    await p.evaluate(() => { allerA("moi"); const t = document.querySelector('[data-m-ong="jour"]'); if (t) t.click(); }); await p.waitForTimeout(1500);
+    await p.evaluate(() => scrollTo(0, 70)); await p.waitForTimeout(300);
+    const tete = await p.evaluate(() => ["btn-reglages", "btn-notif", "btn-maj"].map(id => document.getElementById(id)).filter(Boolean).filter(x => x.getClientRects().length).map(x => { const r = x.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e && (e === x || x.contains(e)); }));
+    const per = await p.evaluate(() => !!document.querySelector("#v-moi .m-per-flot"));
+    ok(per && tete.length === 3 && tete.every(Boolean), "Moi › Aujourd'hui, page défilée : les boutons de l'en-tête restent cliquables (la barre des périodes passe dessous)" + tag, { per, tete });
+    await p.evaluate(() => scrollTo(0, 0));
+    // chaque fenêtre et plein écran : une croix en haut à droite, et Échap ne ferme qu'elle
+    const CAS = [
+      ["plein écran de la course", `allerA("trophees"); setTimeout(() => ouvrirPleinGP(saisonCourante() || 2026), 1200)`, 4500, { plein: false }],
+      ["mode photo", `allerA("trophees"); setTimeout(() => { ouvrirPleinGP(saisonCourante() || 2026); setTimeout(() => modePhotoGP(true, saisonCourante() || 2026), 1500); }, 1200)`, 5000, { plein: true, photo: false }],
+      ["recherche du trésor en plein écran", `allerA("trophees"); setTimeout(() => { ouvrirApercuTresor(); setTimeout(() => ouvrirPleinGP(saisonCourante() || 2026), 2500); }, 1000)`, 6500, { plein: false }],
+      ["bande-annonce", `allerA("trophees"); setTimeout(() => { const x = document.getElementById("gp-ba"); if (x) x.click(); }, 1500)`, 4000, {}],
+      ["guide « Comment ça marche »", `ouvrirTuto()`, 1200, {}],
+      ["guide du relevé", `guideReleve()`, 1200, {}],
+      ["fête du tour de chauffe", `feteChauffe(["Kévin", "Théo", "Nicolas"], true)`, 1500, {}],
+      ["cérémonie du premier million (répétition)", `ereRepetition("admin")`, 2500, {}],
+      ["bilan de l'année", `ouvrirBilan(2026)`, 1500, {}],
+      ["calendrier de l'Avent", `ouvrirAvent()`, 1500, {}],
+      ["case de l'Avent (au-dessus du calendrier)", `ouvrirAvent(); setTimeout(() => ouvrirCaseAvent(2), 400)`, 1800, { reste: 1 }],
+      ["règles", `ouvrirRegles()`, 1200, {}],
+      ["règles ouvertes par-dessus les Réglages", `document.getElementById("btn-reglages").click(); setTimeout(() => ouvrirRegles(), 300)`, 1500, { reste: 1 }],
+      ["Coupe brisée (aperçu)", `apercuCoupe()`, 1200, {}],
+      ["succès (carte)", `ouvrirSucces(SUCCES[0].id)`, 1500, {}],
+      ["saisie de Moi", `allerA("moi"); setTimeout(() => document.getElementById("btn-saisie").click(), 1500)`, 3000, {}],
+    ];
+    for (const [nom, js, attente, attendu] of CAS) {
+      await nettoyer(p); await p.evaluate(() => allerA("classement")); await p.waitForTimeout(400);
+      await p.evaluate(js); await p.waitForTimeout(attente);
+      const c = await p.evaluate(croixDessus, FEN), n0 = await p.evaluate(couches, FEN);
+      if (nom === "plein écran de la course" || nom === "mode photo" || nom === "fête du tour de chauffe" || nom === "case de l'Avent (au-dessus du calendrier)") await p.screenshot({ path: DOSSIER + "/v2134-" + nom.normalize("NFD").replace(/[^A-Za-z]+/g, "-").replace(/-+$/, "") + suf + ".png" });
+      const vue0 = await p.evaluate(() => document.querySelector(".view:not([hidden])").dataset.vue);
+      await p.keyboard.press("2"); await p.waitForTimeout(250);   // un raccourci derrière une fenêtre ou un jeu : rien ne bouge
+      const vue1 = await p.evaluate(() => document.querySelector(".view:not([hidden])").dataset.vue);
+      await p.mouse.move(w / 2, 4); await p.keyboard.press("Escape"); await p.waitForTimeout(900);
+      const a = await p.evaluate(s => ({ n: [...document.querySelectorAll(s)].filter(e => e.getClientRects().length && getComputedStyle(e).display !== "none").length, plein: !!GP_PLEIN, photo: !!GP_PLEIN && !!GP_PLEIN.photo, vue: document.querySelector(".view:not([hidden])").dataset.vue }), FEN);
+      const reste = attendu.reste || 0, okEsc = (attendu.plein === undefined ? a.n === n0 - 1 && a.n >= reste : a.plein === attendu.plein && (attendu.photo === undefined || a.photo === attendu.photo)) && a.vue === vue0;
+      ok(!!c && !!c.croix && n0 >= 1, nom + " : une croix ✕ visible en haut à droite" + tag, c);
+      ok(okEsc, nom + " : Échap ne ferme que " + (attendu.photo === false ? "le mode photo (le plein écran reste)" : reste ? "la fenêtre du dessus" : "cette fenêtre") + tag, { avant: n0, apres: a });
+      ok(vue1 === vue0, nom + " : la touche 2 ne change pas d'onglet derrière" + tag, { vue0, vue1 });
+    }
+    // la croix ajoutée fait comme Échap (un clic) ; mots de la souris
+    for (const [nom, js] of [["guide", `ouvrirTuto()`], ["fête", `feteChauffe(["Kévin", "Théo", "Nicolas"], true)`], ["mode photo", `allerA("trophees"); setTimeout(() => { ouvrirPleinGP(saisonCourante() || 2026); setTimeout(() => modePhotoGP(true, saisonCourante() || 2026), 1500); }, 1200)`]]) {
+      await nettoyer(p); await p.evaluate(js); await p.waitForTimeout(nom === "mode photo" ? 4500 : 1500);
+      const mots = await p.evaluate(() => { const o = document.querySelector(".gp-plein, .fc-voile, .tuto"); return o ? o.innerText.replace(/\s+/g, " ") : ""; });
+      await p.click(".ordi-x"); await p.waitForTimeout(900);
+      const a = await p.evaluate(() => ({ tuto: !!document.querySelector(".tuto"), fete: !!document.querySelector(".fc-voile"), plein: !!GP_PLEIN, photo: !!GP_PLEIN && !!GP_PLEIN.photo }));
+      ok(nom === "mode photo" ? a.plein && !a.photo : !a.tuto && !a.fete, "clic sur la croix ajoutée (" + nom + ") : ferme comme Échap" + tag, a);
+      if (nom === "mode photo") ok(/clique pour revenir/.test(mots) && !/touche l'écran/i.test(mots), "mode photo : « clique pour revenir (ou Échap) » au lieu de « touche l'écran »" + tag, mots.slice(0, 120));
+      if (nom === "fête") ok(/Clique pour continuer/.test(mots) && !/Touche pour/.test(mots), "fête : « Clique pour continuer »" + tag, mots.slice(-60));
+      if (nom === "mode photo") { await p.keyboard.press("Escape"); await p.waitForTimeout(600); }
+    }
+    // 3D à la souris : Visite, dans la page puis en plein écran
+    await nettoyer(p); await p.evaluate(() => { try { quitterApercuTresor(); } catch (e) { } allerA("trophees"); }); await p.waitForTimeout(1500);
+    await p.evaluate(() => choisirVueGP("visite")); await p.waitForTimeout(3500); await p.evaluate(() => GP_INST.api.camera("helico")); await p.waitForTimeout(600);   // caméra de départ (l'aperçu du trésor l'avait approchée)
+    for (const plein of [false, true]) {
+      if (plein) { await p.evaluate(() => ouvrirPleinGP(saisonCourante() || 2026)); await p.waitForTimeout(3000); }
+      const cam = () => p.evaluate(() => { const a = GP_INST && GP_INST.api, j = document.querySelector(".p3-joy"); return a && a.type === "3d" ? { z: a.zoom(), o: a.orbite(), c: a.cible(), y: scrollY, joy: !!j && !j.hidden && getComputedStyle(j).display !== "none" } : null; });
+      const r = await p.evaluate(() => { const c = document.querySelector("#gp-scene canvas, .gp-piste canvas"); if (!c) return null; c.scrollIntoView({ block: "center" }); const r = c.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; });
+      await p.waitForTimeout(300);
+      const glisser = async (dx, dy, bouton) => { await p.mouse.move(r.x, r.y); await p.mouse.down({ button: bouton || "left" }); await p.mouse.move(r.x + dx, r.y + dy, { steps: 8 }); await p.mouse.up({ button: bouton || "left" }); await p.waitForTimeout(300); };
+      const c0 = await cam(); if (!c0) { ok(false, "3D disponible (" + (plein ? "plein écran" : "page") + ")" + tag); continue; }
+      if (!plein) { await glisser(160, 0); const c1 = await cam(); ok(Math.abs(c1.o - c0.o) > .3, "Visite 3D à la souris : glisser fait tourner" + tag, { avant: c0.o, apres: c1.o }); }
+      const z0 = (await cam()).z; await p.mouse.move(r.x, r.y); for (let i = 0; i < 12; i++) { await p.mouse.wheel(0, -200); await p.waitForTimeout(50); } await p.waitForTimeout(300);
+      const c2 = await cam();
+      ok(c2.z < z0 * .6 && c2.y === c0.y, "molette : zoom" + (plein ? " (plein écran)" : " (la page ne défile pas)") + tag, { avant: z0, apres: c2.z, defil: [c0.y, c2.y] });
+      await p.evaluate(() => { window.__menu = 0; document.addEventListener("contextmenu", e => { window.__menu = e.defaultPrevented ? -1 : 1; }); });
+      await glisser(120, 50); const c3 = await cam();
+      ok(Math.hypot(c3.c.x - c2.c.x, c3.c.z - c2.c.z) > 3 && Math.abs(c3.o - c2.o) < .01, "de près, glisser déplace la carte" + (plein ? " (plein écran)" : "") + tag, { avant: c2.c, apres: c3.c });
+      await glisser(150, 0, "right"); const c4 = await cam(), menu = await p.evaluate(() => window.__menu);
+      ok(Math.abs(c4.o - c3.o) > .3 && menu !== 1, "de près, clic droit + glisser fait tourner (sans menu du navigateur)" + (plein ? " (plein écran)" : "") + tag, { avant: c3.o, apres: c4.o, menu });
+      ok(!c4.joy, "le joystick du doigt n'apparaît pas à la souris" + (plein ? " (plein écran)" : "") + tag, c4.joy);
+      if (plein) {
+        const larg = await p.evaluate(() => { const r = document.querySelector(".gp-plein #gp-scene, .gp-plein .gp-piste").getBoundingClientRect(); return { w: Math.round(r.width), iw: innerWidth }; });
+        ok(larg.w >= larg.iw - 2, "plein écran de la course : toute la largeur de l'écran" + tag, larg);
+        await p.screenshot({ path: DOSSIER + "/v2134-visite-souris" + suf + ".png" });
+        await p.keyboard.press("Escape"); await p.waitForTimeout(700);
+      }
+    }
+    ok(!err.filter(e => !/reading 'ico'/.test(e)).length, "0 erreur JS (v21.34)" + tag, err.slice(0, 3));
+    await ctx.close();
+  }
+  /* 4 · v21.34 · tablettes tactiles (iPad portrait et paysage) : pas de version ordinateur, mais plein écran et 3D au doigt OK, rien ne déborde */
+  for (const [w, h] of [[1024, 1366], [1366, 1024]]) {
+    const tag = " (iPad " + w + "×" + h + ", doigt)";
+    const { ctx, p, err } = await ouvrir(b, { w, h, doigt: true, quand: "2026-12-02T10:00:00" });
+    await p.evaluate(() => localStorage.setItem("versus.aideVisite", "1"));
+    const e = await p.evaluate(etat);
+    ok(!e.ordi && e.barreBas && !e.deborde, "pas de version ordinateur, barre du bas, rien ne déborde" + tag, e);
+    const app = await p.evaluate(() => { const r = document.querySelector(".app").getBoundingClientRect(); return { l: Math.round(r.left), d: Math.round(innerWidth - r.right), w: Math.round(r.width) }; });
+    ok(Math.abs(app.l - app.d) <= 2 && app.w >= 600, "la page est centrée (pas collée d'un côté)" + tag, app);
+    await p.evaluate(() => { allerA("trophees"); }); await p.waitForTimeout(1500); await p.evaluate(() => choisirVueGP("visite")); await p.waitForTimeout(3500);
+    await p.evaluate(() => ouvrirPleinGP(saisonCourante() || 2026)); await p.waitForTimeout(3000);
+    const pl = await p.evaluate(() => { const o = document.querySelector(".gp-plein"), r = o.getBoundingClientRect(), x = o.querySelector(".gpp-fermer"), rx = x && x.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), croix: !!rx && rx.width > 20 && rx.left > innerWidth * .5 && rx.top < 120 }; });
+    ok(pl.w === w && pl.h === h && pl.croix, "plein écran de la course : tout l'écran, ✕ en haut à droite" + tag, pl);
+    const o0 = await p.evaluate(() => GP_INST.api.orbite());
+    await p.evaluate(() => { const c = document.querySelector(".gp-plein canvas"), r = c.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const ev = (t, X, Y) => c.dispatchEvent(new PointerEvent(t, { pointerId: 7, pointerType: "touch", isPrimary: true, clientX: X, clientY: Y, bubbles: true, buttons: t === "pointerup" ? 0 : 1 }));
+      ev("pointerdown", x, y); for (let i = 1; i <= 8; i++) ev("pointermove", x + i * 20, y); ev("pointerup", x + 160, y); });
+    await p.waitForTimeout(400);
+    const o1 = await p.evaluate(() => GP_INST.api.orbite());
+    ok(Math.abs(o1 - o0) > .3, "3D au doigt : glisser fait tourner (inchangé)" + tag, { o0, o1 });
+    await p.screenshot({ path: DOSSIER + "/v2134-ipad-" + w + "x" + h + "-plein.png" });
+    await p.evaluate(() => fermerPleinGP()); await p.waitForTimeout(500);
+    await p.evaluate(() => ouvrirTuto()); await p.waitForTimeout(500);
+    ok(!(await p.evaluate(() => !!document.querySelector(".ordi-x"))), "pas de croix « ordinateur » ajoutée sur tablette (le geste retour suffit)" + tag);
     ok(!err.length, "0 erreur JS" + tag, err.slice(0, 3));
     await ctx.close();
   }

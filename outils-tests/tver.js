@@ -65,7 +65,7 @@ const donnees = session => ({ ok: true, version: 105, genere: "2026-12-02T10:00:
     ok(/Baron/.test(fin.txt) && /Ton coup/.test(fin.txt), "arrivée : le Baron Harkonnen et « ⚔️ Ton coup » (dégâts selon le meilleur chrono)" + tag);
     const dansEcran = await p.evaluate(() => { const r = document.querySelector(".ver-msg.fin").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; });
     ok(dansEcran, "arrivée : la carte de fin tient dans l'écran à 390 px" + tag);
-    ok(req.slice(n0).every(a => ["avent", "aventCase", "tresors", "tickets", "mj"].includes(a)), "le jeu n'envoie rien au serveur (seule la mise à jour habituelle de l'Avent passe) " + JSON.stringify(req.slice(n0)) + tag);
+    ok(req.slice(n0).every(a => ["avent", "aventCase", "tresors", "tickets", "mj", "ver"].includes(a)), "le jeu n’envoie au serveur que son chrono au Baron (« ver ») et la mise à jour habituelle de l’Avent " + JSON.stringify(req.slice(n0)) + tag);
     await p.click(".ver-fermer"); await p.waitForTimeout(300);
     ok(await p.evaluate(() => !document.querySelector(".ver-ov") && !__VER()), "« Fermer » : la course disparaît, le Podium revient" + tag);
     const bar = await p.evaluate(() => { const e = __BARON(), b = document.querySelector("#v-trophees .vb-entree"); return { pv: e.pv, total: e.total, txt: b ? b.innerText.replace(/\s+/g, " ") : "" }; });

@@ -3453,7 +3453,8 @@ html.ordi #v-moi > .m-per-flot { order: -2; grid-column: 2; }
 html.ordi #v-moi:has(> .m-per-flot) > .m-onglets { grid-column: 1; max-width: none; }
 html.ordi #v-moi > .m-mk { grid-column: 2; --ordi-d: 1; order: 1; }
 html.ordi #v-moi > :is(.m-barres, .m-carte-l) { grid-column: 2; --ordi-d: 1; order: 2; }
-/* Moi › Patrimoine : rien à droite → une seule colonne centrée (ordi-1col), les rubriques repliées à la suite des chiffres */
+/* Moi › Patrimoine (v21.34, Théo : « pas bien optimisée ») : à gauche le patrimoine net, sa répartition et les courbes repliables ; à droite le détail Épargne, Immobilier, Bourse, assurance vie */
+html.ordi #v-moi > section.m-bloc[id^="p-"] { grid-column: 2; --ordi-d: 1; }
 /* Moi › Stats : courbe et mois par mois à gauche ; risque, records et répartition à droite */
 html.ordi #v-moi > :is(details[data-acc="m-risque"], details[data-acc="m-risque"] ~ *) { grid-column: 2; --ordi-d: 1; }
 /* Moi › Missions : les paliers à gauche ; le million, les records, la tenue, le vestiaire et les bilans à droite */
@@ -3488,3 +3489,35 @@ html.ordi #v-classement h2.sec:has(#vers-fiches) > * { font-size: 12.5px; }
 html.ordi .ordi-retour { align-self: center; border: 1px solid var(--rule); background: var(--panel); color: var(--ink-2); border-radius: 999px; padding: 6px 12px; font: 600 13px/1 var(--f-text); cursor: pointer; white-space: nowrap; }
 html.ordi .ordi-retour:hover { color: var(--ink); border-color: color-mix(in srgb, var(--accent) 55%, var(--rule)); }
 html.ordi .ordi-retour[hidden] { display: none; }
+
+/* v21.34 · courbes du jeu : zoom à la souris (version ordinateur) */
+.chart-box { position: relative; }
+.chart.zoomable .hit { cursor: zoom-in; }
+.g-dz { position: absolute; top: 4px; right: 8px; z-index: 2; cursor: pointer; font: 600 11.5px/1 var(--f-text); padding: 5px 9px; border-radius: 999px; background: var(--panel); border: 1px solid var(--rule); color: var(--accent); }
+
+/* --- v21.34 · ordinateur (audit « tout est nickel ») --- */
+/* Moi › Aujourd'hui : la barre des périodes, posée dans la grille, passait PAR-DESSUS l'en-tête collant (actualiser, cloche, réglages) en défilant */
+html.ordi #v-classement .f-per, html.ordi #v-mois .f-per, html.ordi #v-fiche .f-per, html.ordi #v-moi .m-per-flot { z-index: auto; }
+/* une croix en haut à droite sur les pleins écrans et cérémonies qui n'en ont pas (posée par js/ordi.js ; elle fait comme Échap) */
+.ordi-x { display: none; }
+html.ordi .ordi-x { display: grid; place-items: center; position: fixed; top: 16px; right: 16px; z-index: 2147483000; width: 42px; height: 42px; padding: 0; border-radius: 50%;
+  border: 1px solid rgba(255,255,255,.4); background: rgba(8,10,16,.62); color: #fff; font: 700 18px/1 var(--f-text); cursor: pointer;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 4px 14px rgba(0,0,0,.35); transition: background .15s, transform .15s; }
+html.ordi .ordi-x:hover { background: rgba(8,10,16,.85); transform: scale(1.06); }
+html.ordi .ordi-x:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* 3D à la souris : glisser = tourner (ou déplacer de près), molette = zoom ; le joystick du doigt ne sert pas (et cachait le décor) */
+html.ordi .p3-joy { display: none !important; }
+/* fenêtres « Règles », Coupe, classement du trésor, aperçus… : au centre de l'écran, coins arrondis partout (sur téléphone : posées en bas) */
+html.ordi .regles { align-items: center; padding: 28px; }
+html.ordi .rg-c { border-radius: 18px; max-height: calc(100vh - 56px); max-height: calc(100dvh - 56px); box-shadow: 0 24px 60px rgba(0,0,0,.4), 0 0 0 1px var(--rule); }
+/* 3D : la main pour attraper le décor */
+html.ordi #gp-scene canvas { cursor: grab; }
+html.ordi #gp-scene canvas:active { cursor: grabbing; }
+/* v21.34 · 3D dans la page, sur ordinateur : la molette fait défiler la page, Ctrl + molette zoome */
+.p3-molette { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 6; padding: 8px 14px; border-radius: 999px; background: rgba(8,10,14,.78); color: #fff; font: 600 13px/1.2 var(--f-text); pointer-events: none; opacity: 0; transition: opacity .25s; }
+.p3-molette.on { opacity: 1; }
+/* v21.34 (Théo, 01/12) · ÉQUITÉ de la chasse au trésor : pendant une recherche, la fenêtre 3D a la taille d'un téléphone en vertical (≤ 430 × 932 px)
+   sur TOUS les appareils (ordinateur, tablette, téléphone tourné) : le fragment n'est plus 3 à 4 fois plus gros sur grand écran */
+.gp-plein.recherche .gp-piste, .gp-plein:has(.gp-enigme.actif) .gp-piste { left: 50%; top: 50%; right: auto; bottom: auto; width: min(100%, 430px); height: min(100%, 932px); transform: translate(-50%, -50%); }
+.gp-plein.recherche, .gp-plein:has(.gp-enigme.actif) { background: #000; }
+.gp-piste.v2:not(.gp-plein .gp-piste):has(.gp-enigme.actif) { max-width: 430px; margin-left: auto; margin-right: auto; }

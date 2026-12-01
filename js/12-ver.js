@@ -1,10 +1,13 @@
-/* Versus · prototype admin (30/11/2026). Chargé seulement pour l'administrateur (js/10-avent.js, chargerProtoAdmin). Rien n'est envoyé au serveur. */
+/* Versus · 🪱 l'épreuve du ver (30/11/2026). Chargé pour l'administrateur, et pour tout le monde le mois où c'est le mini-jeu (js/10-avent.js, chargerJeuVer).
+   v21.42 : jouable par tous le mois où le serveur en fait le mini-jeu (V108) + les fantômes des amis (le chemin de leur meilleur tour, dans leur couleur). */
 (function () {
   "use strict";
   const LONGUEUR = 4200, V_BASE = 56, V_BOOST = 1.45, V_CHOC = 22, X_MAX = 52;   // mètres, m/s
   const PLONGEE = 1.5, RECHARGE = 2.6, BOOST_T = 2.2, PENALITE = 1.5;           // secondes
   const CAM_H = 9.5, CAM_D = 16, FOCALE = .95;
-  const CLE_RECORD = "versus.verMeilleur";
+  /* v21.42 (relectures) : le record de l'appareil vaut pour UN mois (comme le serveur : meilleur chrono du mois), arrondi à 0,1 s comme le serveur */
+  const MOIS_K = (() => { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; })();
+  const CLE_RECORD = "versus.verMeilleur." + MOIS_K;
   const lire = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, ecrire = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* privé */ } };
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t;
   /** hasard reproductible : le même parcours à chaque course (le chrono se compare) */
@@ -83,7 +86,7 @@
     message('Le ver se réveille…<small class="ver-aide">👆 Glisse le doigt pour diriger<br>⤓ Plonger = passer sous un rocher · ✨ Épice = élan</small>', 1.75);
     J.raf = requestAnimationFrame(boucle);
   }
-  function fermerVer() { const J = JEU; if (!J) return; cancelAnimationFrame(J.raf); if (J.api) { try { J.api.detruire(); } catch (e) { } } removeEventListener("resize", J.taille); if (J.orient) removeEventListener("resize", J.orient); if (J.mode3d) { try { if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); } catch (e) { } try { screen.orientation.unlock(); } catch (e) { } } document.removeEventListener("keydown", J.clavier); document.removeEventListener("visibilitychange", J.visib); if (J.S) J.S.fin(); J.o.remove(); JEU = null; poserEntreeVer(); }
+  function fermerVer() { const J = JEU; window.__VER_SANS_ENVOI = false; if (!J) return; cancelAnimationFrame(J.raf); if (J.api) { try { J.api.detruire(); } catch (e) { } } removeEventListener("resize", J.taille); if (J.orient) removeEventListener("resize", J.orient); if (J.mode3d) { try { if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); } catch (e) { } try { screen.orientation.unlock(); } catch (e) { } } document.removeEventListener("keydown", J.clavier); document.removeEventListener("visibilitychange", J.visib); if (J.S) J.S.fin(); J.o.remove(); JEU = null; poserEntreeVer(); }
   function message(txt, duree, gros) { const J = JEU; if (!J) return; const m = J.o.querySelector(".ver-msg"); m.className = "ver-msg on" + (gros ? " gros" : ""); m.innerHTML = txt; J.msgT = duree || 1.4; }
   /** gerbe de sable autour de la tête du ver (n grains, force) */
   function emettre(n, f) { const J = JEU; if (!J) return; for (let i = 0; i < n && J.part.length < 260; i++) { const cote = Math.random() < .5 ? -1 : 1;
@@ -137,7 +140,7 @@
     const b = J.o.querySelector(".ver-plonge"); b.classList.toggle("sous", J.plonge > 0); b.classList.toggle("attente", J.recharge > 0 || J.etat !== "course");
   }
   function finir() {
-    const J = JEU; J.etat = "fin"; J.fini = true; if (J.S) J.S.vitesse(0); J.o.querySelector(".ver-bas").style.visibility = "hidden"; if (J.mode3d) J.o.classList.add("fini");
+    const J = JEU; J.chrono = Math.round(J.chrono * 10) / 10; J.etat = "fin"; J.fini = true; if (J.S) J.S.vitesse(0); J.o.querySelector(".ver-bas").style.visibility = "hidden"; if (J.mode3d) J.o.classList.add("fini");
     const ancien = +lire(CLE_RECORD), record = !(ancien > 0) || J.chrono < ancien; if (record) ecrire(CLE_RECORD, String(J.chrono));
     const apres = typeof window.VER_APRES === "function" ? window.VER_APRES(J.chrono) : "";
     const m = J.o.querySelector(".ver-msg"); m.className = "ver-msg on fin";
@@ -182,7 +185,7 @@
     return [anneau("#B47A55", "#6E3E2E"), anneau("#9A6A4E", "#5A3226"), tete, geoCavalier(O), roc, epice, balise, marteleur, cible, orni, bouclier, bouffee, portail, fantome];
   }
   const GV = { anneauA: 0, anneauB: 1, tete: 2, cavalier: 3, roc: 4, epice: 5, balise: 6, marteleur: 7, cible: 8, orni: 9, bouclier: 10, bouffee: 11, portail: 12, fantome: 13 };
-  const CLE_FANTOME = "versus.verFantome";   // ton meilleur tour, gardé sur l'appareil : [pas, [s, u]…] toutes les 0,2 s, et les temps intermédiaires
+  const CLE_FANTOME = "versus.verFantome." + MOIS_K;   // ton meilleur tour, gardé sur l'appareil : [pas, [s, u]…] toutes les 0,2 s, et les temps intermédiaires
   function lireFantome() { try { const f = JSON.parse(lire(CLE_FANTOME) || "null"); return f && Array.isArray(f.p) && f.p.length > 10 ? f : null; } catch (e) { return null; } }
   /** le parcours sur le circuit : obstacles et bonus placés à l'avance (le même à chaque course : le chrono se compare) */
   function parcours3D(L) {
@@ -405,8 +408,10 @@
     (async () => { try { if (!document.fullscreenElement && o.requestFullscreen) await o.requestFullscreen({ navigationUI: "hide" }); } catch (e) { } try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape"); } catch (e) { } })();
     const S = window.VER_SON_OFF || lire("versus.son") === "0" ? null : sonVer(), P = parcours3D(L);
     const J = JEU = { o, S, P, L, s: S0, u: 0, vu: 0, v: 0, t: 0, chrono: 0, penal: 0, etat: "depart", plonge: 0, plg: 0, recharge: 0, boost: 0, ep: 0, secousse: 0, emerge: 0, part: [], hist: [], cible: 0, raf: 0, fini: false,
-      msgT: 0, ips: [], tempete: 0, taille: () => { }, chocs: 0, mode3d: true, arrivee: L + S0, trace: [], interm: [], fant: lireFantome(), _tTrace: 0 };
+      msgT: 0, ips: [], tempete: 0, taille: () => { }, chocs: 0, mode3d: true, arrivee: L + S0, trace: [], interm: [], fant: lireFantome(), _tTrace: 0, moisDepart: (() => { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; })() };
     const rec = +lire(CLE_RECORD); o.querySelector(".ver-rec").textContent = rec > 0 ? "🏁 Record " + fmt(rec) : "Premier essai";
+    const AMIS = amisFantomes();   /* v21.42 : les fantômes des amis (chargés à l'ouverture de la fiche ; sinon, au prochain tour) */
+    chargerFantomes();
     let tir = null;
     o.addEventListener("pointerdown", e => { if (e.target.closest("button")) return; tir = { x: e.clientX, c: J.cible }; try { o.setPointerCapture(e.pointerId); } catch (er) { } });
     o.addEventListener("pointermove", e => { if (!tir) return; J.cible = clamp(tir.c + (e.clientX - tir.x) / Math.max(1, o.clientWidth) * 70, -LARG, LARG); });
@@ -433,10 +438,10 @@
       if (J.msgT > 0 && (J.msgT -= dt) <= 0) o.querySelector(".ver-msg").classList.remove("on");
       if (J.etat === "depart") {
         const e = J.t; J.emerge = clamp((e - .4) / 1.6, 0, 1); if (e < 2 && Math.random() < .5) bouffees(3, 1.4); J.secousse = Math.max(J.secousse, e > .4 && e < 2 ? .45 : 0);
-        const c = e < 2.1 ? "" : e < 2.8 ? "3" : e < 3.5 ? "2" : e < 4.2 ? "1" : ""; if (c && J._c !== c) { J._c = c; message(c + '<small class="ver-aide">👆 Glisse le doigt pour diriger<br>⤓ Plonge sous les rochers et les boucliers · ✨ Épice = élan' + (J.fant ? "<br>👻 Le ver bleu, c’est ton record" : "") + "</small>", .75, true); }
+        const c = e < 2.1 ? "" : e < 2.8 ? "3" : e < 3.5 ? "2" : e < 4.2 ? "1" : ""; if (c && J._c !== c) { J._c = c; message(c + '<small class="ver-aide">👆 Glisse le doigt pour diriger<br>⤓ Plonge sous les rochers et les boucliers · ✨ Épice = élan' + (J.fant ? "<br>👻 Le ver argenté, c’est ton record" : "") + (AMIS.length ? "<br>👥 Les vers colorés : les records de tes amis" : "") + "</small>", .75, true); }
         if (e >= 4.2) { J.etat = "course"; message("Chevauche\u00a0!", 1, true); J.v = V3 * .55; }
       } else if (J.etat === "course") {
-        J.chrono += dt;
+        J.chrono += dt; J.tc = (J.tc || 0) + dt;   /* v21.42 : temps de course sans pénalités (les fantômes des amis avancent à ce rythme) */
         J.plonge = Math.max(0, J.plonge - dt); if (J.plonge === 0 && J._sous) { J._sous = false; J.recharge = RECHARGE; bouffees(18, 1.5); J.secousse = .35; } if (J.plonge > 0) J._sous = true;
         J.recharge = Math.max(0, J.recharge - dt); J.boost = Math.max(0, J.boost - dt);
         const horsPiste = Math.abs(J.u) > O.DEMI + 2 ? .93 : 1, vC = V3 * (J.boost > 0 ? V_BOOST : 1) * (J.plonge > 0 ? .85 : 1) * horsPiste * (J.tempete > .3 ? .9 : 1);
@@ -452,7 +457,7 @@
           if (!b.vu && b.s - J.s < 200 && b.s > J.s) { b.vu = true; message("🚁 Ornithoptères Harkonnen : évite les cercles rouges !", 1.6); } }
         for (const b of P.boucliers) { if (!b.vu && b.s - J.s < 180 && b.s > J.s) { b.vu = true; message("🛡️ Boucliers Sardaukars : plonge !", 1.6); }
           if (!b.fait && Math.abs(b.s - J.s) < 2) { b.fait = true; if (J.plonge <= 0) penalite("🛡️ Bouclier !", .3); } }
-        J._tTrace += dt; if (J._tTrace >= .2) { J._tTrace = 0; J.trace.push([Math.round(J.s * 10) / 10, Math.round(J.u * 10) / 10]); }
+        J._tTrace += dt; if (!J.trace.length) J.trace.push([Math.round(J.s * 10) / 10, Math.round(J.u * 10) / 10]); /* v21.42 : la position à 0 s, puis une toutes les 0,2 s pile */ if (J._tTrace >= .2) { J._tTrace -= .2; J.trace.push([Math.round(J.s * 10) / 10, Math.round(J.u * 10) / 10]); }
         [.25, .5, .75].forEach((f2, k) => { if (J.interm[k] === undefined && J.s - S0 >= L * f2) { J.interm[k] = J.chrono; const ref = J.fant && J.fant.i && J.fant.i[k];
           if (ref) { const d = J.chrono - ref, el = o.querySelector(".ver-ecart"); if (el) { el.className = "ver-ecart on " + (d <= 0 ? "av" : "ret"); el.textContent = (d <= 0 ? "−" : "+") + Math.abs(d).toFixed(1).replace(".", ",") + "\u00a0s vs record"; J.ecartT = 2.6; } } } });   // l'écart au record : en petit sous le chrono (n'écrase jamais une alerte)
         if (J.ecartT > 0 && (J.ecartT -= dt) <= 0) { const el = o.querySelector(".ver-ecart"); if (el) el.classList.remove("on"); }
@@ -495,8 +500,8 @@
       const W = o.clientWidth, Hh = o.clientHeight, th = Math.tan((cam.fov || 1) / 2), sx = W / 2 * (1 + pscal(v, r) / (z * th * W / Hh)), sy = Hh / 2 * (1 - pscal(v, u) / (z * th)), px = clamp(Hh / 2 / th * 2.6 / z, 34, 170);
       el.style.width = el.style.height = px.toFixed(0) + "px"; el.style.transform = "translate(" + (sx - px / 2).toFixed(1) + "px," + (sy - px * .62).toFixed(1) + "px)"; el.style.opacity = clamp((face - .2) * 3, 0, 1).toFixed(2); }
     /** le ver fantôme de ton record : le même corps lisse, en bleu lumineux, qui suit le chemin de ton meilleur tour */
-    const FANT = new Maille(60000), BLEU = rgb("#7FC8FF"), BLEU2 = rgb("#2A6CB0");
-    function fantome3D() { FANT.n = 0; FANT.spec = .2; if (!J.fant || J.etat !== "course") return FANT; const F = J.fant.p, q = J.chrono / .2, i = Math.min(F.length - 2, Math.floor(q)); if (i < 0 || q >= F.length) return FANT;
+    const FANT = new Maille(60000), BLEU = rgb("#F2F6FA"), BLEU2 = rgb("#9AA8B8");   /* v21.42 : argenté (les couleurs vives sont celles des amis) */
+    function fantome3D() { FANT.n = 0; FANT.spec = .2; if (!J.fant || J.etat !== "course") return FANT; const F = J.fant.p, q = (J.tc || 0) / .2, i = Math.min(F.length - 2, Math.floor(q)); if (i < 0 || q >= F.length) return FANT;
       const w = q - i, fs = lerp(F[i][0], F[i + 1][0], w), fu = lerp(F[i][1], F[i + 1][1], w); if (Math.abs(fs - J.s) > 380) return FANT;
       const NR = 14, rings = [];
       for (let k = 0; k <= 24; k++) { const d = k * 1.4, a = pt(fs - d + .3, fu), b = pt(fs - d - .3, fu), T = nrm([a.x - b.x, 0, a.z - b.z]), S = [-T[2], 0, T[0]], r = R_CORPS * .82 * (1 - .55 * Math.pow(k / 24, 1.4)), y = (a.y + b.y) / 2 + r * .3 + Math.sin(J.t * 3.2 - d * .2) * .3, row = [];
@@ -505,6 +510,26 @@
         rings.push(row); }
       for (let k = 0; k < rings.length - 1; k++) for (let j = 0; j < NR; j++) FANT.q4(rings[k][j], rings[k + 1][j], rings[k + 1][j + 1], rings[k][j + 1]);
       return FANT; }
+    /** v21.42 (Théo) · les fantômes des AMIS : leur meilleur tour du mois (serveur), un ver lumineux dans leur couleur, avec leur nom au-dessus */
+    const FAMI = new Maille(130000);
+    AMIS.forEach(a => { const el = document.createElement("span"); el.className = "ver-fn"; el.style.setProperty("--c", a.hex); el.textContent = "👻 " + a.nom; o.appendChild(el); a.el = el; a.c1 = rgb(a.hex); a.c2 = mix3(rgb(a.hex), [0, 0, 0], .45); });
+    function posAmi(a) { const F = a.F, q = (J.tc || 0) / a.dt, i = Math.min(F.length - 2, Math.floor(q)); if (i < 0) return null; const w = Math.min(1, q - i); return [lerp(F[i][0], F[i + 1][0], w), lerp(F[i][1], F[i + 1][1], w), q >= F.length - 1]; }
+    function fantomesAmis3D() { FAMI.n = 0; FAMI.spec = .25; if (!AMIS.length || J.etat !== "course") return FAMI;
+      for (const a of AMIS) { const P2 = posAmi(a); a.pos = null; if (!P2 || P2[2] || Math.abs(P2[0] - J.s) > 300) continue; const [fs, fu] = P2; a.pos = [fs, fu];
+        const NR = 9, rings = [];
+        for (let k = 0; k <= 14; k++) { const d = k * 1.9, A = pt(fs - d + .3, fu), B = pt(fs - d - .3, fu), T = nrm([A.x - B.x, 0, A.z - B.z]), S = [-T[2], 0, T[0]], r = R_CORPS * .7 * (1 - .55 * Math.pow(k / 14, 1.4)), y = (A.y + B.y) / 2 + r * .3 + Math.sin(J.t * 3 - d * .2) * .3, row = [];
+          for (let j = 0; j <= NR; j++) { const an = j / NR * Math.PI * 2, n = [S[0] * Math.cos(an), Math.sin(an), S[2] * Math.cos(an)];
+            row.push({ p: [(A.x + B.x) / 2 + n[0] * r, y + n[1] * r, (A.z + B.z) / 2 + n[2] * r], n, c: k % 3 ? a.c1 : a.c2, e: .5 }); }
+          rings.push(row); }
+        for (let k = 0; k < rings.length - 1; k++) for (let j = 0; j < NR; j++) FAMI.q4(rings[k][j], rings[k + 1][j], rings[k + 1][j + 1], rings[k][j + 1]); }
+      return FAMI; }
+    /** le nom de chaque ami au-dessus de son fantôme (masqué derrière la caméra ou trop loin) */
+    function etiquettes(cam) { if (!AMIS.length) return; const e = cam && cam.e; let f, r, u, th, W, Hh; if (e) { f = nrm(sousV(cam.c, e)); r = nrm(croix(f, [0, 1, 0])); u = croix(r, f); th = Math.tan((cam.fov || 1) / 2); W = o.clientWidth; Hh = o.clientHeight; }
+      for (const a of AMIS) { const el = a.el; if (!el) continue; if (!e || !a.pos || J.etat !== "course") { el.style.opacity = "0"; continue; }
+        const q = pt(a.pos[0] - 5, a.pos[1]), v = sousV([q.x, q.y + R_CORPS * 2, q.z], e), z = pscal(v, f);
+        if (z < 3 || z > 260) { el.style.opacity = "0"; continue; }
+        const sx = W / 2 * (1 + pscal(v, r) / (z * th * W / Hh)), sy = Hh / 2 * (1 - pscal(v, u) / (z * th));
+        el.style.opacity = clamp((260 - z) / 60, 0, 1).toFixed(2); el.style.transform = "translate(" + sx.toFixed(0) + "px," + sy.toFixed(0) + "px) translate(-50%,-100%)"; } }
     /** v21.34 (Théo) · la trace du ver dans le sable : un sillon sombre bordé de deux bourrelets de sable soulevé, qui s'effacent avec la distance */
     const TRACE = new Maille(90000), T_CREUX = rgb("#9C6A3E"), T_BORD = rgb("#F4CC98"), T_SOL = rgb("#D49A60");
     function traceSable() { TRACE.n = 0; TRACE.spec = 0; const h = J.hist; if (h.length < 3 || J.etat === "depart" && J.emerge < .3) return TRACE;
@@ -551,13 +576,13 @@
         e = [e[0] + rnd() * 1.2, e[1] + rnd(), e[2] + rnd() * 1.2];
         return { e, c, fov: (pay ? .8 : 1.04) + (J.boost > 0 ? .1 : 0) }; },
       get anime() { return !(J.etat === "fin" && J.tFin !== undefined && J.t - J.tFin > 4); },   // l'arrivée posée : la 3D s'endort (batterie)
-      dynamique() { const m = maillageVer(J); if (m) m.spec = .42; const c = cape(J, J._rider); c.spec = .05; return [m, c, fantome3D(), traceSable(), baron3D()]; },
+      dynamique() { const m = maillageVer(J); if (m) m.spec = .42; const c = cape(J, J._rider); c.spec = .05; return [m, c, fantome3D(), fantomesAmis3D(), traceSable(), baron3D()]; },
       poussiere() { return poussiereVer(J, J._dt || .016); },
       poses(tt, cam) { const M = O.modele, out = [], t = J.tete; J._cam = cam; if (!t) return out;
         J._rider = null; const E = J._E, er = E && E[Math.round(8 / PAS_VER)];
         if (er && J.plg < .5 && (J.etat !== "depart" || J.emerge > .55)) { const o2 = add(er.c, er.N, er.R.r * .93), cap = Math.atan2(-er.T[2], er.T[0]), F = nrm([er.T[0], 0, er.T[2]]);
           J._rider = { o: o2, F, S: [-F[2], 0, F[0]], U: [0, 1, 0] }; out.push([GV.cavalier, M(o2[0], o2[1], o2[2], cap, 0, 1.6)]); }   // le cavalier, debout sur le dos du ver, derrière la tête
-        visage(cam);
+        visage(cam); etiquettes(cam);
         const vis = (s2) => s2 > J.s - 25 && s2 < J.s + 420;
         for (const r of J.P.rocs) if (vis(r.s)) { const q = pt(r.s, r.u); out.push([GV.roc, M(q.x, q.y - .3, q.z, r.cap, 0, r.e)]); }
         for (const q of J.P.epice) if (!q.pris && vis(q.s)) { const p = pt(q.s, q.u), b = 1 + .15 * Math.sin(tt * 6 + q.s); out.push([GV.epice, M(p.x, p.y + 1 + .3 * Math.sin(tt * 3 + q.s), p.z, tt, 0, b)]); }
@@ -678,6 +703,7 @@
     const s = document.createElement("style"); s.id = "ver-style";
     s.textContent = ".ver-ov{position:fixed;inset:0;z-index:9000;background:#1A1224;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}" +
       ".ver-cv{position:absolute;inset:0;width:100%;height:100%;display:block}" +
+      ".ver-fn{position:absolute;left:0;top:0;z-index:2;pointer-events:none;opacity:0;font:700 12px/1.1 system-ui,sans-serif;color:#fff;background:var(--c);padding:3px 8px;border-radius:999px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.45);text-shadow:0 1px 2px rgba(0,0,0,.5)}" +
       ".ver-visage{position:absolute;left:0;top:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .25s;filter:drop-shadow(0 3px 6px rgba(0,0,0,.55))}.ver-visage .av{width:100%;height:100%;display:block;background:none;box-shadow:none}.ver-visage .av::before{display:none}.ver-visage svg{width:100%;height:100%}" +
       ".ver-pil{width:40px;height:40px;flex:none;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px #E8B04A,0 2px 8px rgba(0,0,0,.5)}.ver-pil .av{width:100%;height:100%;display:block}.ver-pil svg{width:100%;height:100%}" +
       ".ver-ecart{display:none;padding:3px 9px;border-radius:999px;font:800 14px/1.2 system-ui,sans-serif;white-space:nowrap;background:rgba(0,0,0,.45)}.ver-ecart.on{display:inline-block}.ver-ecart.av{color:#6CF59A}.ver-ecart.ret{color:#FF8A70}" +
@@ -728,18 +754,59 @@
     if (!force && Date.now() - SRV_T < 60000) return; SRV_T = Date.now();
     try { const r = typeof posterAdmin === "function" ? await posterAdmin({ action: "ver", op: "etat" }, 15000) : null; if (r && r.ok && Array.isArray(r.coups)) { SRV = r; poserEntreeVer(); } } catch (e) { }
   }
+  /* ---------- v21.42 (Théo) · les fantômes des amis : le chemin du meilleur tour, 2 caractères par position (base 64 « url ») ----------
+     position = [s (mètres le long du tracé), u (écart latéral, −LARG..+LARG)] toutes les dt secondes de course (sans les pénalités) ;
+     s avance par pas de dt × 2,5 m (0..63 pas : jusqu'à 157 km/h, le ver va moins vite), u en 64 crans ; 600 positions au plus (serveur V108). */
+  const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  function coderTrace(tr) {
+    if (!Array.isArray(tr) || tr.length < 10) return null; const k = Math.ceil(tr.length / 600), dt = Math.round(.2 * k * 100) / 100; if (dt > 1) return null;
+    const unite = dt * 2.5; let sr = S0, c = "";
+    for (let i = 0; i < tr.length; i += k) { const [s2, u] = tr[i], d = clamp(Math.round((s2 - sr) / unite), 0, 63); sr += d * unite;
+      c += B64[d] + B64[clamp(Math.round((u + LARG) / (2 * LARG) * 63), 0, 63)]; }
+    return c.length >= 20 ? { dt, c } : null;
+  }
+  function decoderTrace(f) {
+    const c = String(f && f.c || ""), dt = +f.dt; if (!(dt >= .2 && dt <= 1) || c.length < 20 || c.length % 2) return null;
+    const unite = dt * 2.5, out = []; let sr = S0;
+    for (let i = 0; i < c.length; i += 2) { const d = B64.indexOf(c[i]), q = B64.indexOf(c[i + 1]); if (d < 0 || q < 0) return null; sr += d * unite; out.push([sr, q / 63 * 2 * LARG - LARG]); }
+    return out;
+  }
+  let FANT_SRV = [], FANT_T = 0;
+  async function chargerFantomes() {
+    if (Date.now() - FANT_T < 30000) return; FANT_T = Date.now();
+    try { const r = typeof posterAdmin === "function" ? await posterAdmin({ action: "ver", op: "etat", fantomes: 1 }, 15000) : null;
+      if (r && r.ok && Array.isArray(r.coups)) { SRV = r; SRV_T = Date.now(); if (Array.isArray(r.fantomes)) FANT_SRV = r.fantomes; } } catch (e) { }
+  }
+  /** la couleur du pilote dans l'appli (sa couleur au classement) ; sinon une couleur de secours */
+  function hexAmi(nom, i) { try { const c = String(couleurReelle(couleur(nom)) || "").trim(); if (/^#[0-9a-f]{6}$/i.test(c)) return c; if (/^#[0-9a-f]{3}$/i.test(c)) return "#" + c.slice(1).split("").map(x => x + x).join(""); } catch (e) { } return COUL_AMIS[(i < 0 ? 0 : i) % 5]; }
+  const COUL_AMIS = ["#4C9AFF", "#2BB6A3", "#B3344F", "#F2994A", "#B4E33D"];
+  /** les amis qui ont un fantôme ce mois-ci (jamais le mien : il est sur l'appareil) : [{ nom, t, dt, F, hex }] */
+  function amisFantomes() {
+    const moi = moiNom(), noms = (typeof D !== "undefined" && D && D.personnes || []).map(p => p.nom);
+    return FANT_SRV.filter(f => f && f.nom && f.nom !== moi).map(f => { const F = decoderTrace(f), i = noms.indexOf(f.nom); return F && F.length > 5 ? { nom: f.nom, t: f.t, dt: +f.dt, F, hex: hexAmi(f.nom, i) } : null; }).filter(Boolean).slice(0, 6);
+  }
+  window.__VER_TRACE = { coder: coderTrace, decoder: decoderTrace, amis: () => FANT_SRV };   // tests seulement
   async function envoyerCoup(t) {
-    try { const r = typeof posterAdmin === "function" ? await posterAdmin({ action: "ver", op: "coup", temps: Math.round(t * 10) / 10 }, 15000) : null;
-      if (r && r.ok && Array.isArray(r.coups)) { SRV = r; SRV_T = Date.now(); if (JEU) JEU._eb = null; const b = document.querySelector(".ver-msg.fin .ver-baron"); if (b) b.innerHTML = window.VER_APRES(t, true); poserEntreeVer(); } } catch (e) { }
+    if (window.__VER_SANS_ENVOI) return;   /* v21.42 : aperçu admin d'un mini-jeu : le tour ne part jamais au serveur */
+    const J = JEU, tr = J && J.mode3d && Array.isArray(J.trace) ? coderTrace(J.trace) : null;
+    try { const r = typeof posterAdmin === "function" ? await posterAdmin(Object.assign({ action: "ver", op: "coup", temps: Math.round(t * 10) / 10, mois: (J && J.moisDepart) || MOIS_K }, tr ? { trace: tr } : {}), 15000) : null;
+      if (!r || !r.ok) { const b = document.querySelector(".ver-msg.fin .ver-baron"); if (b) b.insertAdjacentHTML("beforeend", '<small class="vb-pasenv">⚠️ ' + (r && r.erreur === "reseau" ? "Pas de réseau : ce tour n'est pas parti au Baron. Rejoue quand le réseau revient." : "Le serveur n'a pas reçu ce tour : rejoue pour frapper.") + "</small>"); }
+      if (r && r.ok && Array.isArray(r.coups)) { SRV = r; SRV_T = Date.now(); if (JEU) JEU._eb = null; const b = document.querySelector(".ver-msg.fin .ver-baron"); if (b) b.innerHTML = window.VER_APRES(t, true); poserEntreeVer();
+        try { if (typeof chargerMJ === "function") chargerMJ(true); } catch (e) { } } } catch (e) { }   /* v21.42 : la carte du mini-jeu de janvier se met à jour */
   }
   window.__VER_COUP = envoyerCoup;
   function etatBaron() {
     const moi = +lire(CLE_RECORD) || 0;
-    if (SRV) { const nm = moiNom(), coups = SRV.coups.map(c => { const mien = c.nom === nm, t = mien && moi && (!c.t || moi < c.t) ? moi : c.t; return { n: c.nom, t: t || null, d: degats(t || 0), moi: mien }; });
+    if (SRV) { const nm = moiNom(), mm = SRV.mois === MOIS_K ? moi : 0, coups = SRV.coups.map(c => { const mien = c.nom === nm, t = mien && mm && (!c.t || mm < c.t) ? mm : c.t; return { n: c.nom, t: t || null, d: degats(t || 0), moi: mien }; });
       const total = coups.reduce((a, c) => a + c.d, 0), pvMax = SRV.pvMax || BARON_PV; return { coups, total, pvMax, pv: Math.max(0, pvMax - total), battu: total >= pvMax, direct: true, mois: SRV.mois }; }
+    if (verTous()) {   // v21.42 : un joueur ne voit jamais de coups inventés : les vrais pilotes, en attendant le serveur
+      const nm = moiNom(), noms = (typeof D !== "undefined" && D && D.personnes || []).map(p => p.nom), coups = noms.map(n => ({ n, t: n === nm && moi ? moi : null, d: n === nm ? degats(moi) : 0, moi: n === nm }));
+      const total = coups.reduce((a, c) => a + c.d, 0); return { coups, total, pvMax: BARON_PV, pv: Math.max(0, BARON_PV - total), battu: false, charge: true, mois: MOIS_K }; }
     const coups = FAUX_COUPS.map(([n, t]) => ({ n, t, d: degats(t) })).concat([{ n: "Toi", t: moi || null, d: degats(moi), moi: true }]);
     const total = coups.reduce((a, c) => a + c.d, 0); return { coups, total, pvMax: BARON_PV, pv: Math.max(0, BARON_PV - total), battu: total >= BARON_PV };
   }
+  /** le trophée du monde (envoyé par le serveur avec le mini-jeu du mois ; rien d'écrit en dur ici) */
+  function trophee() { try { const t = MJ && MJ.courant && MJ.courant.recompense && MJ.courant.recompense.trophee; if (t && t.nom) return "Trophée " + (t.ico || "🏆") + " « " + t.nom + " »"; } catch (e) { } return "Le trophée du monde"; }
   const MOIS_L = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
   const finMois = k => { const a = Math.floor(k / 100), m = k % 100; return new Date(a, m, 0).getDate() + " " + MOIS_L[m - 1]; };
   const SVG_BARON = '<svg viewBox="0 0 120 120" aria-hidden="true"><defs><radialGradient id="vb-g" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#5B5560"/><stop offset="1" stop-color="#15131A"/></radialGradient>' +
@@ -752,8 +819,8 @@
     const part = clamp(e.pv / (e.pvMax || BARON_PV), 0, 1);
     return '<div class="vb">' + '<span class="vb-img">' + SVG_BARON + "</span><span class=\"vb-c\"><b>" + (e.battu ? "👹 Le Baron est vaincu !" : "👹 Le Baron Harkonnen") + "</b>" +
       '<span class="vb-bar" role="progressbar" aria-label="Vie du Baron" aria-valuemin="0" aria-valuemax="' + (e.pvMax || BARON_PV) + '" aria-valuenow="' + e.pv + '"><i style="width:' + (part * 100).toFixed(1) + '%"></i></span>' +
-      "<small>" + (e.battu ? "Accessoire de janvier pour tout le groupe 🎁" : e.pv + " / " + (e.pvMax || BARON_PV) + " points de vie · ensemble, faites-le tomber avant le " + (e.mois ? finMois(e.mois) : "31 janvier")) + "</small>" +
-      '<small class="vb-proto">' + (e.direct ? "En direct · le meilleur chrono du mois de chacun" : "Prototype : coups des autres inventés") + (voir ? " · <b>› Voir les coups</b>" : "") + "</small>" + (coupMoi || "") + "</span></div>";
+      "<small>" + (e.battu ? trophee() + " pour tout le groupe 🏆" : e.pv + " / " + (e.pvMax || BARON_PV) + " points de vie · ensemble, faites-le tomber d'ici le " + (e.mois ? finMois(e.mois) : "31 janvier")) + "</small>" +
+      '<small class="vb-proto">' + (e.direct ? "En direct · le meilleur chrono du mois de chacun" : e.charge ? "Chargement des coups du groupe…" : "Prototype : coups des autres inventés") + (voir ? " · <b>› Voir les coups</b>" : "") + "</small>" + (coupMoi || "") + "</span></div>";
   }
   function htmlCoups(e) { return '<ul class="vb-coups">' + e.coups.slice().sort((a, b) => b.d - a.d).map(c => "<li" + (c.moi ? ' class="moi"' : "") + "><span>" + (typeof esc === "function" ? esc(c.n) : c.n) + "</span><span>" + (c.t ? fmt(c.t) : "pas encore couru") + "</span><b>" + (c.d ? "−" + c.d : "—") + "</b></li>").join("") + "</ul><p class=\"vb-note\">" + (e.direct ? "Chacun frappe avec son meilleur chrono du mois (pas la somme de ses courses)." : "Prototype : les coups des autres pilotes sont inventés. Chacun frappe avec son meilleur chrono du mois.") + "</p>"; }
   window.VER_APRES = function (t, dedans) {
@@ -768,14 +835,16 @@
 
   /* ---------- l'entrée : une carte en haut du Podium, pour l'ADMIN seulement (prototype secret) ---------- */
   function adminVer() { try { return typeof apercuAutorise === "function" && apercuAutorise() && !(typeof vueJoueur === "function" && vueJoueur()); } catch (e) { return false; } }
+  /** v21.42 : le mois où le ver est le mini-jeu, il est ouvert à tous */
+  function verTous() { try { return typeof verPourTous === "function" && verPourTous(); } catch (e) { return false; } }
   function poserEntreeVer() {
     try {
       const v = document.querySelector("#v-trophees"); if (!v) return; let el = v.querySelector(":scope > .ver-bloc");
-      if (!adminVer()) { if (el) el.remove(); return; }
-      styleVer(); chargerBaron();
+      const tous = verTous(); if (!tous && !adminVer()) { if (el) el.remove(); return; }
+      styleVer(); chargerBaron(); chargerFantomes();
       if (!el) { el = document.createElement("div"); el.className = "ver-bloc";
         el.addEventListener("click", ev => { if (ev.target.closest(".ver-entree")) ouvrirVer(); else if (ev.target.closest(".vb-entree")) ouvrirCoups(); }); }
-      const h = '<button type="button" class="ver-entree"><span class="ver-ico" aria-hidden="true">🪱</span><span>Chevaucher le ver<small>Prototype de janvier · visible par toi seul (admin)</small></span></button>' +
+      const h = '<button type="button" class="ver-entree"><span class="ver-ico" aria-hidden="true">🪱</span><span>Chevaucher le ver<small>' + (tous ? "🎲 Mini-jeu du mois · rejoue autant que tu veux" : "Prototype de janvier · visible par toi seul (admin)") + '</small></span></button>' +
         '<button type="button" class="vb-entree" aria-label="Le Baron Harkonnen : voir les coups du groupe">' + htmlBaron(etatBaron(), "", true) + "</button>";
       if (el._h !== h) { el.innerHTML = h; el._h = h; }
       const av = v.querySelector(":scope > .av-bloc"); if (av) { if (av.nextSibling !== el) av.after(el); } else if (v.firstChild !== el) v.prepend(el);

@@ -338,7 +338,7 @@
      bajoues et double menton, peau marbrée de taches ; les suspenseurs luisent sous lui. Sculpté une fois (surfaces de révolution, ombrage lisse). ---------- */
   function sculpterBaron() {
     const M = new Maille(700000); M.fixe = "baron";
-    const C = h => rgb(h), ROBE = C("#141218"), ROBE2 = C("#26222C"), SASH = C("#5E0D10"), OR = C("#C9A04A"), PEAU = C("#D9CBBF"), PEAU2 = C("#B8A49A"), TACHE = C("#9C6B62"), CREUX = C("#3B2424"), LEV = C("#4A1E22"), BLEU = C("#9FD0FF");
+    const C = h => rgb(h), T1 = C("#8F969D"), T2 = C("#5E656D"), T3 = C("#B4BAC0"), DRAP = C("#3A3F46"), DRAP2 = C("#23272C"), PEAU = C("#D9D5D0"), PEAU2 = C("#B9B3AD"), TACHE = C("#A2877F"), CREUX = C("#2E2B2C"), LEV = C("#7A5C5A"), BLEU = C("#A8D4FF");
     /** surface de révolution autour d'un axe vertical (cx, cz), y de y0 à y1 ; R(t, a) le rayon, col(t, a) → [couleur, émission] ; a = 0 : vers l'avant (+x) */
     const rev = (cx, cz, y0, y1, nt, na, R, col, fermeBas, fermeHaut) => {
       const P = (t, a) => { const r = R(t, a); return [cx + Math.cos(a) * r, y0 + (y1 - y0) * t, cz + Math.sin(a) * r]; }, rows = [];
@@ -353,42 +353,37 @@
       if (fermeHaut) { const c = { p: [cx, y1, cz], n: [0, 1, 0], c: rows[nt][0].c, e: 0 }; for (let j = 0; j < na; j++) M.t3(rows[nt][j], rows[nt][j + 1], c); }
     };
     const g = (x, m, s) => Math.exp(-Math.pow((x - m) / s, 2)), av = a => Math.max(0, Math.cos(a)), bruit = (t, a, k) => hash(Math.floor(t * k) * 17.3 + Math.floor((a / 6.2832) * k * 2) * 3.1);
-    // 1. la robe : hanches énormes, ventre qui déborde vers l'avant, larges épaules rondes, plis verticaux, ceinture rouge sang et boucle d'or
-    rev(0, 0, 0, 11.6, 28, 32, (t, a) => { let r = 4.6 + 1.3 * Math.sin(Math.PI * Math.min(1, t * 1.25));
-        if (t > .82) r = r * Math.cos((t - .82) / .18 * 1.12) + 3.2 * Math.sin((t - .82) / .18 * 1.12) * .55;   // l'épaule s'arrondit vers le cou
-        r += 2.1 * g(t, .5, .2) * Math.pow(av(a), 1.4) + .6 * g(t, .78, .1) * Math.pow(Math.abs(Math.sin(a)), 2);   // le ventre, la carrure
-        r *= 1 + .03 * Math.sin(a * 13 + t * 2) * (1 - t * .7) + .015 * Math.sin(t * 46) * g(t, .55, .25);
-        if (t < .05) r *= .97 + .05 * Math.sin(a * 9); return r; },
-      (t, a) => { const pli = .5 + .5 * Math.sin(a * 13 + t * 2), c = mix3(ROBE, ROBE2, pli * .5 + g(t, .5, .18) * av(a) * .35 + g(t, .85, .08) * .3);
-        if (Math.abs(t - .6) < .03) return Math.abs(a) < .16 || Math.abs(a - 6.283) < .16 ? [OR, .25] : [SASH, .04];
-        if (t > .95) return [mix3(c, SASH, .6), 0]; return [c, 0]; }, true, false);
-    // 2. le cou : énorme, court, deux bourrelets blafards et le double menton qui pend vers l'avant
-    rev(.2, 0, 11.1, 13.1, 8, 28, (t, a) => (3.5 - t * .5) * (1 + .03 * Math.sin(t * Math.PI * 4)) + 1.0 * g(t, .85, .22) * Math.pow(av(a), 1.2),
-      (t, a) => [mix3(PEAU2, PEAU, .55 + .45 * Math.abs(Math.sin(t * Math.PI * 4))), 0], false, false);
-    // 3. la tête : énorme crâne chauve en poire, bajoues qui tombent sur le cou, petit nez retroussé, yeux enfoncés, bouche lippue, taches et cicatrices
-    const HY0 = 12.4, HY1 = 19.6;
-    rev(.45, 0, HY0, HY1, 30, 34, (t, a) => { const s = Math.pow(Math.sin(Math.PI * Math.min(1, t * .985 + .015)), .62); let r = 3.3 * s * (1 + .18 * (1 - t));   // plus large en bas : la poire
-        r += 1.0 * g(t, .26, .14) * (.45 + .55 * Math.pow(Math.abs(Math.sin(a)), .6));   // les bajoues
-        r += .55 * g(t, .16, .1) * Math.pow(av(a), 2);   // le menton gras
-        r += .42 * g(t, .48, .05) * Math.pow(av(a), 34);   // le nez
-        r -= .36 * g(t, .6, .05) * (g(a, .33, .09) + g(a, 6.283 - .33, .09));   // les orbites
-        r += .16 * g(t, .33, .03) * Math.pow(av(a), 18) - .08 * g(t, .31, .014) * Math.pow(av(a), 14);   // la lèvre lippue, la bouche
-        r += .25 * g(t, .62, .06) * (g(a, 1.45, .12) + g(a, 6.283 - 1.45, .12));   // les oreilles
-        return r * (1 + .025 * (bruit(t, a, 9) - .5)); },
-      (t, a) => { let c = mix3(PEAU, PEAU2, .3 * (1 - av(a)) + .25 * g(t, .26, .12)), em = 0; const b = bruit(t, a, 8);
-        if (b > .74) c = mix3(c, TACHE, Math.min(1, (b - .74) * 3.2));   // les taches de la maladie
-        if (g(t, .6, .045) * (g(a, .33, .08) + g(a, 6.283 - .33, .08)) > .5) c = CREUX;   // des yeux noirs, enfoncés
-        if (g(t, .6, .02) * (g(a, .33, .03) + g(a, 6.283 - .33, .03)) > .6) { c = C("#C02020"); em = .7; }   // une lueur rouge au fond
-        if (Math.abs(t - .32) < .02 && av(a) > .94) c = LEV;
-        if (t > .8) c = mix3(c, C("#E6DCD2"), .3);   // le crâne luisant
-        return [c, em]; }, false, true);
-    // 4. les bras : de larges manches qui tombent des épaules, des mains grasses et blafardes aux bagues d'or
-    [-1, 1].forEach(sd => {
-      rev(.4, sd * 5.4, 4.4, 10.9, 12, 16, (t, a) => (1.9 - .5 * t + .35 * Math.sin(Math.PI * t)) * (1 + .04 * Math.sin(a * 8)), (t, a) => [mix3(ROBE, ROBE2, .35 + .3 * Math.sin(a * 8)), 0], false, true);
-      rev(1.2, sd * 5.5, 3.0, 4.7, 8, 12, (t, a) => 1.15 * Math.pow(Math.sin(Math.PI * Math.min(1, .15 + t * .85)), .6), (t, a) => [Math.abs(t - .55) < .07 ? OR : PEAU, Math.abs(t - .55) < .07 ? .35 : 0], true, true);
-    });
-    // 5. les suspenseurs : quatre disques qui luisent sous l'ourlet de la robe
-    for (let k = 0; k < 4; k++) { const a = k / 4 * Math.PI * 2 + .78; rev(Math.cos(a) * 2.6, Math.sin(a) * 2.6, -.35, -.05, 1, 16, () => .75, () => [BLEU, 1], true, true); }
+    const froisse = (t, a) => .5 + .5 * Math.sin(a * 11 + Math.sin(t * 9) * 1.6) * Math.cos(t * 23 + a * 3);
+    // 1. le long pan de tissu sombre qui pend sous lui jusqu'au sable, froissé, qui se balance
+    rev(.3, 0, -11, .4, 26, 22, (t, a) => (1.25 + .55 * t + .25 * Math.pow(t, 6)) * (1 + .09 * Math.sin(a * 7 + t * 14) + .05 * Math.sin(a * 3 - t * 30)), (t, a) => [mix3(DRAP2, DRAP, froisse(t, a) * .8 + t * .2), 0], true, false);
+    // 2. la tunique grise et ample : énorme ventre rond qui pousse vers l'avant, hanches larges, épaules tombantes, plis et froissures
+    rev(0, 0, 0, 10.4, 32, 34, (t, a) => { let r = 4.25 + 1.15 * Math.sin(Math.PI * Math.min(1, t / .8)) + .25 * (1 - t);   // la tunique tombe presque droit jusqu'en bas
+        if (t > .78) r *= 1 - .5 * Math.pow((t - .78) / .22, 1.5);   // les épaules tombent vers le cou
+        r += 2.2 * g(t, .5, .2) * Math.pow(av(a), 1.3) + .5 * g(t, .3, .14) * Math.pow(Math.abs(Math.sin(a)), 1.5);   // le ventre, les hanches
+        r *= 1 + .028 * Math.sin(a * 13 + t * 5) + .018 * Math.sin(t * 40 + a * 2) * g(t, .4, .3);
+        if (t < .06) r *= .96 + .06 * Math.sin(a * 8); return r; },
+      (t, a) => { const f = froisse(t, a); let c = mix3(T2, T1, .45 + .4 * f + .25 * g(t, .42, .16) * av(a)); if (av(a) > .6 && g(t, .45, .12) > .5) c = mix3(c, T3, .25 * f);
+        if (t > .96) c = mix3(c, T2, .5); return [c, 0]; }, true, false);
+    // 3. le cou : court et gras, un bourrelet pâle sous le menton
+    rev(.25, 0, 10.0, 11.3, 8, 24, (t, a) => (2.0 - t * .35) * (1 + .04 * Math.sin(t * Math.PI * 3)) + .5 * g(t, .9, .2) * Math.pow(av(a), 1.4), (t, a) => [mix3(PEAU2, PEAU, .6 + .4 * Math.abs(Math.sin(t * Math.PI * 3))), 0], false, false);
+    // 4. la tête : petite pour ce corps, chauve, pâle, lisse et luisante ; bajoues, yeux enfoncés, bouche mince ; visage inventé
+    const HY0 = 10.9, HY1 = 14.9;
+    rev(.4, 0, HY0, HY1, 26, 30, (t, a) => { const s = Math.pow(Math.sin(Math.PI * Math.min(1, t * .985 + .015)), .66); let r = 1.75 * s * (1 + .12 * (1 - t));
+        r += .42 * g(t, .26, .13) * (.5 + .5 * Math.pow(Math.abs(Math.sin(a)), .6));   // les bajoues
+        r += .22 * g(t, .5, .05) * Math.pow(av(a), 34);   // le nez
+        r -= .18 * g(t, .6, .05) * (g(a, .36, .1) + g(a, 6.283 - .36, .1));   // les orbites
+        r -= .05 * g(t, .32, .014) * Math.pow(av(a), 12);   // la bouche
+        r += .14 * g(t, .6, .06) * (g(a, 1.5, .12) + g(a, 6.283 - 1.5, .12));   // les oreilles
+        return r * (1 + .015 * (bruit(t, a, 9) - .5)); },
+      (t, a) => { let c = mix3(PEAU, PEAU2, .3 * (1 - av(a)) + .2 * g(t, .26, .12)); const b = bruit(t, a, 8);
+        if (b > .82) c = mix3(c, TACHE, Math.min(1, (b - .82) * 3));
+        if (g(t, .6, .045) * (g(a, .36, .08) + g(a, 6.283 - .36, .08)) > .5) c = CREUX;
+        if (Math.abs(t - .32) < .018 && av(a) > .95) c = LEV;
+        return [c, 0]; }, false, true);
+    // 5. les bras : le long du corps, manches grises froissées, les mains enfoncées dans les poches (on ne les voit pas)
+    [-1, 1].forEach(sd => rev(.1, sd * 5.3, 3.2, 9.6, 14, 16, (t, a) => (1.15 + .25 * Math.sin(Math.PI * t) - .2 * (1 - t)) * (1 + .05 * Math.sin(a * 7 + t * 9)), (t, a) => [mix3(T2, T1, .4 + .4 * froisse(t, a)), 0], true, true));
+    // 6. les suspenseurs : une faible lueur froide sous la tunique
+    for (let k = 0; k < 4; k++) { const a = k / 4 * Math.PI * 2 + .78; rev(Math.cos(a) * 2.4, Math.sin(a) * 2.4, -.3, -.05, 1, 14, () => .6, () => [BLEU, .8], true, true); }
     return M;
   }
   function ouvrirVer3D() {
@@ -525,8 +520,8 @@
     /** le Baron flotte au-dessus du sietch (ligne d'arrivée, juste derrière le départ) : il vous regarde arriver, se balance, respire */
     const BARON3D = sculpterBaron(); BARON3D.spec = .3;
     const VIDE = { f: new Float32Array(10), n: 0 };
-    function baron3D() { if (J._baron && J.tete && Math.hypot(J._baron[0] - J.tete.x, J._baron[2] - J.tete.z) > 520 && J.etat === "course") return VIDE; /* loin : rien à dessiner */ const q = pt(L + S0 + 62, -16), q2 = pt(L + S0 - 60, 0), cap = Math.atan2(-(q2.z - q.z), q2.x - q.x), bob = Math.sin(J.t * .7) * .8, e = 1.2 * (1 + .012 * Math.sin(J.t * 1.3));
-      J._baron = [q.x, q.y + 12 + bob, q.z, cap]; BARON3D.M = O.modele(q.x, q.y + 12 + bob, q.z, cap + Math.sin(J.t * .23) * .12, 0, e); return BARON3D; }
+    function baron3D() { if (J._baron && J.tete && Math.hypot(J._baron[0] - J.tete.x, J._baron[2] - J.tete.z) > 520 && J.etat === "course") return VIDE; /* loin : rien à dessiner */ const q = pt(L + S0 + 62, -16), q2 = pt(L + S0 - 60, 0), cap = Math.atan2(-(q2.z - q.z), q2.x - q.x), bob = Math.sin(J.t * .7) * .8, e = 1.45 * (1 + .012 * Math.sin(J.t * 1.3));
+      J._baron = [q.x, q.y + 15 + bob, q.z, cap]; BARON3D.M = O.modele(q.x, q.y + 15 + bob, q.z, cap + Math.sin(J.t * .23) * .12, 0, e); return BARON3D; }
     let ap = null;
     const jeu = {
       geos: geosVer(O),
@@ -542,7 +537,7 @@
           e = [t.x + bx * dist, t.sol + lerp(4.5, haut + 2, k) + Math.sin(Math.PI * k) * 14, t.z + bz * dist]; c = [lerp(t.x, c[0], kc), lerp(t.sol + 5.5, c[1], kc), lerp(t.z, c[2], kc)]; }
         if (J.etat === "depart" && !J.reduit && J.t < 1.7 && J._baron) {   // ouverture : d'abord LUI, vu d'en bas, qui vous attend au-dessus du sietch
           const [bx, by, bz, bc] = J._baron, fx2 = Math.cos(bc), fz2 = -Math.sin(bc), k = clamp(J.t / 1.7, 0, 1), d = 40 - 8 * k;
-          e = [bx + fx2 * d, by + 6 + 4 * k, bz + fz2 * d]; c = [bx, by + 16, bz]; }
+          e = [bx + fx2 * d, by + 4 + 4 * k, bz + fz2 * d]; c = [bx, by + 9, bz]; }
         e = [e[0] + rnd() * 1.2, e[1] + rnd(), e[2] + rnd() * 1.2];
         return { e, c, fov: (pay ? .8 : 1.04) + (J.boost > 0 ? .1 : 0) }; },
       get anime() { return !(J.etat === "fin" && J.tFin !== undefined && J.t - J.tFin > 4); },   // l'arrivée posée : la 3D s'endort (batterie)

@@ -12,7 +12,8 @@ const ko = [], ok = (c, t) => { if (!c) ko.push(t); console.log((c ? "OUI " : "N
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", hasTouch: true }), p = await ctx.newPage(), err = [];
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error") err.push(m.text()); });
   await p.clock.setFixedTime(new Date("2026-12-02T10:00:00"));
-  await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}"); r.fulfill({ contentType: "application/json", body: JSON.stringify(["avent", "aventCase", "tickets", "tresors", "mj"].includes(c.action) ? { ok: true, ouvert: true, mes: {}, tresors: [], trouves: [], total: 0 } : donnees) }); });
+  const coupsRecus = []; const baron = () => ({ ok: true, mois: 202612, pvMax: 600, pv: 600 - 125 - 110, battu: false, coups: [{ nom: "Théo", t: coupsRecus.length ? Math.min(...coupsRecus) : null, d: 0 }, { nom: "Kévin", t: 75, d: 125 }, { nom: "Clément", t: 78, d: 110 }, { nom: "Devlin", t: null, d: 0 }, { nom: "Nicolas", t: null, d: 0 }] });
+  await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}"); if (c.action === "ver") { if (c.op === "coup") coupsRecus.push(c.temps); return r.fulfill({ contentType: "application/json", body: JSON.stringify(baron()) }); } r.fulfill({ contentType: "application/json", body: JSON.stringify(["avent", "aventCase", "tickets", "tresors", "mj"].includes(c.action) ? { ok: true, ouvert: true, mes: {}, tresors: [], trouves: [], total: 0 } : donnees) }); });
   await p.addInitScript(() => { ["versus.tuto1", "versus.bullePortrait", "versus.chauffe1", "versus.chauffeFete", "versus.q3dAffichette", "versus.ecurieTeaser"].forEach(k => localStorage.setItem(k, "1")); localStorage.setItem("versus.cle", "x"); sessionStorage.setItem("versus.adminOn", "1"); window.VER_SON_OFF = true; });
   await p.goto("http://localhost:" + (process.env.PORT || 8794) + "/index.html"); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(1200);
   await p.evaluate(() => { document.querySelectorAll(".revel, .tuto, .regles, .ba").forEach(x => x.remove()); allerA("trophees"); }); await p.waitForTimeout(1500);
@@ -20,7 +21,7 @@ const ko = [], ok = (c, t) => { if (!c) ko.push(t); console.log((c ? "OUI " : "N
   await p.evaluate(() => ouvrirVer()); const tourne = await p.waitForSelector(".ver-tourne.on", { timeout: 6000 }).catch(() => null); ok(!!tourne, "téléphone à la verticale : « Tourne ton téléphone » s’affiche, rien ne part"); await p.screenshot({ path: OUT + "/0-tourne.png" }); if (tourne) await p.click(".ver-tourne button"); await p.waitForTimeout(1600);
   const etat = () => p.evaluate(() => { const J = __VER(); return J ? { mode3d: !!J.mode3d, etat: J.etat, s: Math.round(J.s), u: +J.u.toFixed(1), chrono: +J.chrono.toFixed(1), L: Math.round(J.L || 0), ips: J.ips.length ? Math.round(J.ips.length / J.ips.reduce((a, x) => a + x, 0)) : 0 } : null; });
   const e0 = await etat(); ok(e0 && e0.mode3d && e0.etat === "depart", "admin : l'épreuve s'ouvre en VRAIE 3D sur Dune, le ver jaillit " + JSON.stringify(e0)); await p.screenshot({ path: OUT + "/1-depart.png" });
-  await p.waitForFunction(() => __VER() && __VER().etat === "course", null, { timeout: 20000 }); await p.waitForTimeout(2500);
+  await p.waitForFunction(() => __VER() && __VER().etat === "course", null, { timeout: 60000 });   // machine de test sans carte graphique : ~4 images/s (le jeu ralentit le temps sous 20 images/s) await p.waitForTimeout(2500);
   const fa = await p.evaluate(() => { const J = __VER(); return { fant: !!J.fant }; });
   ok(fa.fant, "ton record a un fantôme : il est chargé pour la course");
   const e1 = await etat(); ok(e1.etat === "course" && e1.s > 45, "après 3 · 2 · 1, la course part (le ver avance) " + JSON.stringify(e1)); await p.screenshot({ path: OUT + "/2-course.png" });
@@ -33,7 +34,10 @@ const ko = [], ok = (c, t) => { if (!c) ko.push(t); console.log((c ? "OUI " : "N
   await aller("8-plonge", () => { const J = __VER(); J.recharge = 0; J.plonge = 0; J.plonger(); });
   await aller("9-marteleur", () => { const J = __VER(), m = J.P.marteleurs[0]; J.s = m.s - 40; J.u = m.u; J.cible = m.u; J.vu = 0; J.hist = []; });
   await p.evaluate(() => { const J = __VER(); J.s = J.arrivee - 8; }); await p.waitForFunction(() => __VER() && __VER().etat === "fin", null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(1200);
-  const e2 = await etat(), fin = await p.evaluate(() => (document.querySelector(".ver-msg.fin") || {}).textContent || ""); ok(e2.etat === "fin" && /sietch/i.test(fin) && /Baron/.test(fin), "le tour fini : arrivée au sietch, chrono et coup au Baron"); await p.screenshot({ path: OUT + "/10-arrivee.png" });
+  const e2 = await etat(), fin = await p.evaluate(() => (document.querySelector(".ver-msg.fin") || {}).textContent || ""); ok(e2.etat === "fin" && /sietch/i.test(fin) && /Baron/.test(fin), "le tour fini : arrivée au sietch, chrono et coup au Baron");
+  await p.waitForTimeout(800); const fin2 = await p.evaluate(() => (document.querySelector(".ver-msg.fin") || {}).textContent || "");
+  ok(coupsRecus.length === 1 && coupsRecus[0] > 0, "le chrono part au serveur, une seule fois (" + JSON.stringify(coupsRecus) + ")");
+  ok(/En direct/.test(fin2) && !/inventés/.test(fin2), "le Baron est « en direct » : les vrais coups du groupe, plus de coups inventés"); await p.screenshot({ path: OUT + "/10-arrivee.png" });
   await p.evaluate(() => fermerVer()); await p.waitForTimeout(400);
   ok(await p.evaluate(() => !document.querySelector(".ver-ov") && !__VER() && !document.querySelector(".ver-3d canvas")), "« Fermer » : la 3D est libérée, plus rien à l'écran");
   ok(!err.length, "0 erreur JS " + JSON.stringify(err.slice(0, 5)));

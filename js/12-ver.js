@@ -650,10 +650,28 @@
   const BARON_PV = 600, FAUX_COUPS = [["Pilote A", 77.0], ["Pilote B", 80.4], ["Pilote C", 79.1], ["Pilote D", null]];
   /** le coup d'un chrono : 5 par seconde sous 100 s, de 20 à 200 (une course normale, ~75 s : ~125 ; il faut les 5 pilotes pour 600 PV) */
   const degats = t => t > 0 ? Math.round(clamp((100 - t) * 5, 20, 200)) : 0;
-  function etatBaron() {
-    const moi = +lire(CLE_RECORD) || 0, coups = FAUX_COUPS.map(([n, t]) => ({ n, t, d: degats(t) })).concat([{ n: "Toi", t: moi || null, d: degats(moi), moi: true }]);
-    const total = coups.reduce((a, c) => a + c.d, 0); return { coups, total, pv: Math.max(0, BARON_PV - total), battu: total >= BARON_PV };
+  /* v21.34 · branché au serveur (Ver.js, V106) : le meilleur chrono du mois de chaque pilote ; tant que le serveur ne répond pas (pas encore mis en ligne,
+     hors connexion), le prototype garde ses coups inventés et le dit */
+  let SRV = null, SRV_T = 0;
+  const moiNom = () => (typeof ETAT !== "undefined" && ETAT && ETAT.moi) || "Théo";
+  async function chargerBaron(force) {
+    if (!force && Date.now() - SRV_T < 60000) return; SRV_T = Date.now();
+    try { const r = typeof posterAdmin === "function" ? await posterAdmin({ action: "ver", op: "etat" }, 15000) : null; if (r && r.ok && Array.isArray(r.coups)) { SRV = r; poserEntreeVer(); } } catch (e) { }
   }
+  async function envoyerCoup(t) {
+    try { const r = typeof posterAdmin === "function" ? await posterAdmin({ action: "ver", op: "coup", temps: Math.round(t * 10) / 10 }, 15000) : null;
+      if (r && r.ok && Array.isArray(r.coups)) { SRV = r; SRV_T = Date.now(); const b = document.querySelector(".ver-msg.fin .ver-baron"); if (b) b.innerHTML = window.VER_APRES(t, true); poserEntreeVer(); } } catch (e) { }
+  }
+  window.__VER_COUP = envoyerCoup;
+  function etatBaron() {
+    const moi = +lire(CLE_RECORD) || 0;
+    if (SRV) { const nm = moiNom(), coups = SRV.coups.map(c => { const mien = c.nom === nm, t = mien && moi && (!c.t || moi < c.t) ? moi : c.t; return { n: c.nom, t: t || null, d: degats(t || 0), moi: mien }; });
+      const total = coups.reduce((a, c) => a + c.d, 0), pvMax = SRV.pvMax || BARON_PV; return { coups, total, pvMax, pv: Math.max(0, pvMax - total), battu: total >= pvMax, direct: true, mois: SRV.mois }; }
+    const coups = FAUX_COUPS.map(([n, t]) => ({ n, t, d: degats(t) })).concat([{ n: "Toi", t: moi || null, d: degats(moi), moi: true }]);
+    const total = coups.reduce((a, c) => a + c.d, 0); return { coups, total, pvMax: BARON_PV, pv: Math.max(0, BARON_PV - total), battu: total >= BARON_PV };
+  }
+  const MOIS_L = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+  const finMois = k => { const a = Math.floor(k / 100), m = k % 100; return new Date(a, m, 0).getDate() + " " + MOIS_L[m - 1]; };
   const SVG_BARON = '<svg viewBox="0 0 120 120" aria-hidden="true"><defs><radialGradient id="vb-g" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#5B5560"/><stop offset="1" stop-color="#15131A"/></radialGradient>' +
     '<radialGradient id="vb-s" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#7A6CFF" stop-opacity=".55"/><stop offset="1" stop-color="#7A6CFF" stop-opacity="0"/></radialGradient></defs>' +
     '<ellipse cx="60" cy="108" rx="30" ry="9" fill="url(#vb-s)"/>' +
@@ -661,19 +679,20 @@
     '<circle cx="60" cy="27" r="17" fill="#D9C9BE"/><path d="M50 22 l7 3 M70 22 l-7 3" stroke="#3A2626" stroke-width="2.4" stroke-linecap="round"/><circle cx="54" cy="28" r="2" fill="#C0281C"/><circle cx="66" cy="28" r="2" fill="#C0281C"/>' +
     '<path d="M53 37 Q60 34 67 37" stroke="#5A3030" stroke-width="2" fill="none"/></svg>';
   function htmlBaron(e, coupMoi, voir) {
-    const part = clamp(e.pv / BARON_PV, 0, 1);
+    const part = clamp(e.pv / (e.pvMax || BARON_PV), 0, 1);
     return '<div class="vb">' + '<span class="vb-img">' + SVG_BARON + "</span><span class=\"vb-c\"><b>" + (e.battu ? "👹 Le Baron est vaincu !" : "👹 Le Baron Harkonnen") + "</b>" +
-      '<span class="vb-bar" role="progressbar" aria-label="Vie du Baron" aria-valuemin="0" aria-valuemax="' + BARON_PV + '" aria-valuenow="' + e.pv + '"><i style="width:' + (part * 100).toFixed(1) + '%"></i></span>' +
-      "<small>" + (e.battu ? "Accessoire de janvier pour tout le groupe 🎁" : e.pv + " / " + BARON_PV + " points de vie · ensemble, faites-le tomber avant le 31 janvier") + "</small>" +
-      '<small class="vb-proto">Prototype : coups des autres inventés' + (voir ? " · <b>› Voir les coups</b>" : "") + "</small>" + (coupMoi || "") + "</span></div>";
+      '<span class="vb-bar" role="progressbar" aria-label="Vie du Baron" aria-valuemin="0" aria-valuemax="' + (e.pvMax || BARON_PV) + '" aria-valuenow="' + e.pv + '"><i style="width:' + (part * 100).toFixed(1) + '%"></i></span>' +
+      "<small>" + (e.battu ? "Accessoire de janvier pour tout le groupe 🎁" : e.pv + " / " + (e.pvMax || BARON_PV) + " points de vie · ensemble, faites-le tomber avant le " + (e.mois ? finMois(e.mois) : "31 janvier")) + "</small>" +
+      '<small class="vb-proto">' + (e.direct ? "En direct · le meilleur chrono du mois de chacun" : "Prototype : coups des autres inventés") + (voir ? " · <b>› Voir les coups</b>" : "") + "</small>" + (coupMoi || "") + "</span></div>";
   }
-  function htmlCoups(e) { return '<ul class="vb-coups">' + e.coups.slice().sort((a, b) => b.d - a.d).map(c => "<li" + (c.moi ? ' class="moi"' : "") + "><span>" + c.n + "</span><span>" + (c.t ? fmt(c.t) : "pas encore couru") + "</span><b>" + (c.d ? "−" + c.d : "—") + "</b></li>").join("") + "</ul><p class=\"vb-note\">Prototype : les coups des autres pilotes sont inventés. Chacun frappe avec son meilleur chrono du mois.</p>"; }
-  window.VER_APRES = function (t) {
+  function htmlCoups(e) { return '<ul class="vb-coups">' + e.coups.slice().sort((a, b) => b.d - a.d).map(c => "<li" + (c.moi ? ' class="moi"' : "") + "><span>" + (typeof esc === "function" ? esc(c.n) : c.n) + "</span><span>" + (c.t ? fmt(c.t) : "pas encore couru") + "</span><b>" + (c.d ? "−" + c.d : "—") + "</b></li>").join("") + "</ul><p class=\"vb-note\">" + (e.direct ? "Chacun frappe avec son meilleur chrono du mois (pas la somme de ses courses)." : "Prototype : les coups des autres pilotes sont inventés. Chacun frappe avec son meilleur chrono du mois.") + "</p>"; }
+  window.VER_APRES = function (t, dedans) {
+    if (!dedans) envoyerCoup(t);   // le tour part au serveur (meilleur chrono du mois) ; la fiche se met à jour à la réponse
     const avant = window.__BARON_AVANT || 0, e = etatBaron(), coup = degats(+lire(CLE_RECORD) || 0);
-    const gagne = coup - avant;
-    return '<div class="ver-baron">' + htmlBaron(e, '<em class="vb-coup">' + "⚔️ Ton coup : " + coup + " dégâts" + (gagne > 0 && avant > 0 ? " (+" + gagne + ", record battu)" : "") + "<br><small>ton meilleur chrono du mois, pas la somme des courses</small>" + "</em>") + "</div>";
+    const gagne = coup - avant, h = htmlBaron(e, '<em class="vb-coup">' + "⚔️ Ton coup : " + coup + " dégâts" + (gagne > 0 && avant > 0 ? " (+" + gagne + ", record battu)" : "") + "<br><small>ton meilleur chrono du mois, pas la somme des courses</small>" + "</em>");
+    return dedans ? h : '<div class="ver-baron">' + h + "</div>";
   };
-  function ouvrirCoups() { styleVer(); const e = etatBaron(), o = document.createElement("div"); o.className = "ver-ov vb-ov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Le Baron Harkonnen");
+  function ouvrirCoups() { styleVer(); chargerBaron(true); const e = etatBaron(), o = document.createElement("div"); o.className = "ver-ov vb-ov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Le Baron Harkonnen");
     o.innerHTML = '<div class="vb-fiche">' + htmlBaron(e) + htmlCoups(e) + '<button type="button" class="vb-f">Fermer</button></div>'; document.body.appendChild(o);
     o.addEventListener("click", ev => { if (ev.target === o || ev.target.closest(".vb-f")) o.remove(); }); }
 
@@ -683,7 +702,7 @@
     try {
       const v = document.querySelector("#v-trophees"); if (!v) return; let el = v.querySelector(":scope > .ver-bloc");
       if (!adminVer()) { if (el) el.remove(); return; }
-      styleVer();
+      styleVer(); chargerBaron();
       if (!el) { el = document.createElement("div"); el.className = "ver-bloc";
         el.addEventListener("click", ev => { if (ev.target.closest(".ver-entree")) ouvrirVer(); else if (ev.target.closest(".vb-entree")) ouvrirCoups(); }); }
       const h = '<button type="button" class="ver-entree"><span class="ver-ico" aria-hidden="true">🪱</span><span>Chevaucher le ver<small>Prototype de janvier · visible par toi seul (admin)</small></span></button>' +

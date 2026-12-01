@@ -3608,3 +3608,11 @@ html.ordi #v-mois h2.sec.ordi-trie { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .gp-rd-i, .gp-annonce, .gp-an-c, .gp-liste.leve > .gp-l { animation: none; } }
 .gp-rd-ap2 { margin: 2px 0 6px; text-align: center; }
 .note-rideau { margin: 6px 0; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 8%, var(--panel)); font-size: 13px; color: var(--ink-2); }
+/* v21.45 (Kévin) · Projection : année au choix, montant tapé, objectif, euros d'aujourd'hui */
+.moi .pj-an { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--ink-2); margin-top: -2px; } .moi .pj-an b { font: 700 15px var(--f-num); color: var(--ink); }
+.moi #pj-h { width: 100%; }
+.moi .pj-plus-n { display: inline-flex; align-items: center; gap: 3px; font: 700 15px var(--f-num); color: var(--ink); }
+.moi .pj-plus-n input { width: 7.5ch; font: 700 15px var(--f-num); text-align: right; padding: 3px 6px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); color: var(--ink); }
+.moi .pj-obj { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; font-size: 14px; }
+.moi .pj-obj .pj-plus-n input { width: 10ch; }
+.moi .pj-svg .obj { stroke: var(--up); stroke-dasharray: 5 4; stroke-width: 1.4; } .moi .pj-svg .obj-t { fill: var(--up); font-weight: 700; }

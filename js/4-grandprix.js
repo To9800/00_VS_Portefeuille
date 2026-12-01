@@ -1948,7 +1948,7 @@ function pleinV2(o, y) {
   const P = GP_PLEIN; P.v2 = true; o.classList.add("v2");
   /* Théo, 19/11 : [Carte | Visite | Hélico | Survol] puis ▶ ⏭ ✕, ronds et en icônes seules */
   o.insertAdjacentHTML("beforeend", '<div class="gpp-bar">' + selVuesGP(vueGP(document.getElementById("gp-piste").dataset.circuit), "mini", true) +
-    '<button class="gpp-b gpp-son" type="button" data-son aria-label="Couper le son">🔊</button><button class="gpp-b gpp-pause" type="button" aria-label="Mettre la course en pause" hidden>⏸\uFE0F Pause</button><button class="gpp-b gpp-play gpp-texte" type="button" aria-label="Revoir la course" title="Revoir">↻ Revoir</button><button class="gpp-b gpp-fin" type="button" aria-label="Aller à l\'arrivée" title="Aller à l\'arrivée" hidden>⏭</button><button class="gpp-b gpp-photo" type="button" aria-label="Mode photo : cacher toute l\'interface" title="Mode photo">📷</button><button class="gpp-b gpp-fermer" type="button" aria-label="Fermer le plein écran">✕</button></div>' +
+    '<button class="gpp-b gpp-son" type="button" data-son aria-label="Couper le son">🔊</button><button class="gpp-b gpp-sens" type="button" hidden></button><button class="gpp-b gpp-pause" type="button" aria-label="Mettre la course en pause" hidden>⏸\uFE0F Pause</button><button class="gpp-b gpp-play gpp-texte" type="button" aria-label="Revoir la course" title="Revoir">↻ Revoir</button><button class="gpp-b gpp-fin" type="button" aria-label="Aller à l\'arrivée" title="Aller à l\'arrivée" hidden>⏭</button><button class="gpp-b gpp-photo" type="button" aria-label="Mode photo : cacher toute l\'interface" title="Mode photo">📷</button><button class="gpp-b gpp-fermer" type="button" aria-label="Fermer le plein écran">✕</button></div>' +
     '<div class="gpp-tourne" hidden><b>📱↻</b> Tourne ton téléphone<br><small>pour voir le circuit en grand</small></div>');
   const stopSv = () => { try { if (GP_INST && GP_INST.api.arreterSurvol) GP_INST.api.arreterSurvol(); } catch (e) { } };
   o.querySelectorAll(".gpp-bar [data-gpv]").forEach(b => b.addEventListener("click", () => { stopSv(); choisirVueGP(b.dataset.gpv, y); majSurvolPlein(true); }));
@@ -1962,8 +1962,15 @@ function pleinV2(o, y) {
   [["gpp-fin", "gp-fin"]].forEach(([c, id]) => { const b = o.querySelector("." + c); if (b) b.addEventListener("click", () => { const x = document.getElementById(id); if (x) x.click(); }); });   // v17.12 (Théo) : arrivée et survol aussi en plein écran
   o.querySelector(".gpp-fermer").addEventListener("click", fermerPleinGP);
   const rq = o.requestFullscreen || o.webkitRequestFullscreen;
-  const paysage = () => { try { if (screen.orientation && screen.orientation.lock) return screen.orientation.lock("landscape").then(() => true, () => false); } catch (e) { } return Promise.resolve(false); };
-  const conseil = ok => { if (ok || GP_PLEIN !== P) return; const portrait = matchMedia("(orientation: portrait)").matches, t = o.querySelector(".gpp-tourne"); if (!portrait || !t) return;
+  /* v21.50 (Théo, 01/12) : le plein écran peut rester en PORTRAIT (bouton 📱 dans la barre, choix gardé sur l'appareil) ; par défaut, paysage comme avant.
+     Le bouton n'apparaît que si le téléphone sait tourner l'écran tout seul (Android) ; sur iPhone, on tourne simplement le téléphone. */
+  const sensVoulu = () => stock.get("versus.pleinSens") === "portrait" ? "portrait" : "landscape";
+  const paysage = () => { try { if (screen.orientation && screen.orientation.lock) return screen.orientation.lock(sensVoulu()).then(() => true, () => false); } catch (e) { } return Promise.resolve(false); };
+  const bs = o.querySelector(".gpp-sens"), majSens = () => { const pt = sensVoulu() === "portrait"; bs.textContent = pt ? "▭" : "📱"; bs.title = pt ? "Passer en paysage" : "Passer en portrait"; bs.setAttribute("aria-label", bs.title); };
+  bs.addEventListener("click", () => { stock.set("versus.pleinSens", sensVoulu() === "portrait" ? "paysage" : "portrait"); majSens(); const t = o.querySelector(".gpp-tourne"); if (t) t.hidden = true;
+    paysage().then(() => { if (GP_INST) { GP_INST.api.redim(); setTimeout(() => GP_INST && GP_INST.api.redim(), 350); } }); });
+  majSens();
+  const conseil = ok => { if (ok) bs.hidden = false; if (ok || GP_PLEIN !== P || sensVoulu() === "portrait") return; const portrait = matchMedia("(orientation: portrait)").matches, t = o.querySelector(".gpp-tourne"); if (!portrait || !t) return;
     t.hidden = false; const cacher = () => { t.classList.add("fin"); setTimeout(() => { t.hidden = true; }, 400); }; setTimeout(cacher, 3500); P.mq = matchMedia("(orientation: portrait)"); P.mqf = () => { if (!P.mq.matches) cacher(); }; try { P.mq.addEventListener("change", P.mqf); } catch (e) { } };
   // on sort du vrai plein écran (bouton retour, geste, Échap) : on referme aussi la couche ; petit délai pour laisser passer un éventuel « retour » (popstate) qui la fermerait déjà
   P.fsc = () => { if (!(document.fullscreenElement || document.webkitFullscreenElement)) setTimeout(() => { if (GP_PLEIN === P) fermerPleinGP(); }, 250); };

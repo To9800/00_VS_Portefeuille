@@ -59,7 +59,7 @@ const donnees = session => ({ ok: true, version: 105, genere: "2026-12-02T10:00:
     console.log("   images par seconde (machine de test, sans carte graphique) : " + ips);
     // arrivée
     await p.evaluate(() => { const J = __VER(); J.s = 4200 - 120; J.cible = 0; }); await p.waitForFunction(() => __VER() && __VER().etat === "fin", null, { timeout: 10000 }); await p.waitForTimeout(700);
-    const fin = await p.evaluate(() => ({ txt: document.querySelector(".ver-msg.fin") ? document.querySelector(".ver-msg.fin").innerText.replace(/\s+/g, " ") : "", rec: localStorage.getItem("versus.verMeilleur") }));
+    const fin = await p.evaluate(() => ({ txt: document.querySelector(".ver-msg.fin") ? document.querySelector(".ver-msg.fin").innerText.replace(/\s+/g, " ") : "", rec: localStorage.getItem("versus.verMeilleur." + (new Date().getFullYear() * 100 + new Date().getMonth() + 1)) }));
     ok(/Arrivée au sietch/i.test(fin.txt) && /Rejouer/.test(fin.txt) && +fin.rec > 0, "arrivée : temps, record gardé sur l'appareil, ↻ Rejouer « " + fin.txt.slice(0, 90) + " »" + tag);
     await p.screenshot({ path: CAP + "/arrivee" + (sombre ? "-s" : "") + ".png" });
     ok(/Baron/.test(fin.txt) && /Ton coup/.test(fin.txt), "arrivée : le Baron Harkonnen et « ⚔️ Ton coup » (dégâts selon le meilleur chrono)" + tag);

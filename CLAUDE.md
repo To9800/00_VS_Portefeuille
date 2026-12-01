@@ -27,7 +27,7 @@ Ne lire que la fiche de la partie du chantier en cours. Ancienne fiche et journa
 | Fichier | Partie |
 |---|---|
 | `index.html`, `css/versus.css`, `sw.js`, `manifest.webmanifest` | communs |
-| `version.js` (`app` + `date`) : **seul endroit à changer** à chaque mise en ligne (sert aussi au cache hors connexion). Version actuelle : **21.41** | commun |
+| `version.js` (`app` + `date`) : **seul endroit à changer** à chaque mise en ligne (sert aussi au cache hors connexion). Version actuelle : **21.42** | commun |
 | `js/1-base.js` … `js/8-eredor-demarrage.js`, `js/icones.js`, `js/sons.js`, `piste.js`, `img/cartes/` | jeu |
 | `js/ordi.js` + bloc « VERSION ORDINATEUR » en fin de `css/versus.css` : affichage ordinateur (≥ 1100 px + souris : menu latéral, colonnes, raccourcis 1-4/N/Échap), téléphone inchangé ; test `outils-tests/tordi.js` | commun |
 | `moi.js`, `moteur.js` (calculs) | Moi |

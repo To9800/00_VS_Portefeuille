@@ -711,16 +711,28 @@ function htmlPeloton(y, k, qui) {
       avatar(x.nom) + '<i class="st-pel-c" aria-hidden="true">' + (x.ok ? "✓" : "…") + "</i><small>" + esc(x.nom) + "</small></span>").join("") + "</div></div>";
 }
 /* v21.31 (Théo, 01/12) · « on oublie qui a posé quoi » : dans le Stand, les cartes du mois EN COURS de chaque pilote, une fois révélées (le 1er) */
+/* v21.31 · Stand : les cartes révélées ce mois, pour chacun. v21.33 (Théo, 01/12) : en une rangée compacte de tuiles, SOUS « Mes cartes »,
+   et l'historique de la saison juste en dessous (replié : un tableau mois × pilote avec l'icône de chaque carte) */
+function tuileCarteMois(y, nom, k) {
+  const c = carteDe(y, nom, k), du = regleActive("duels", k) ? duelDe(y, nom, k) : null, b = c && !c.cache ? basePosee(c) : null, bo = c && !c.cache ? bonusPosee(c) : null, cd = b ? carteDef(b) : null, cb = bo ? carteDef(bo) : null;
+  return { cd, cb, cible: c && !c.cache ? c.cible : null, duel: du && du.cible && !du.cache ? du.cible : null, vu: !!(c && (c.c || c.b) && !c.cache) };
+}
 function htmlCartesDuMois(y) {
   try {
     const d = new Date(), kc = d.getFullYear() * 100 + d.getMonth() + 1, yk = kc === CHAUFFE_K ? SAISON.premiere - 1 : Math.floor(kc / 100);
     if (yk !== y || d.getDate() < jourLimite(kc) || apercuSaison()) return "";
-    const l = D.personnes.map(p => ({ nom: p.nom, c: carteDe(y, p.nom, kc), d: regleActive("duels", kc) ? duelDe(y, p.nom, kc) : null }));
-    if (!l.some(x => x.c && (x.c.c || x.c.b) && !x.c.cache)) return "";
-    return '<div class="cm-bloc"><h3 class="s-h3">Les cartes de ' + esc(moisLong(kc)) + " <small>posées par chacun</small></h3><ul class=\"cm-l\">" + l.map(x => {
-      const b = x.c && !x.c.cache ? basePosee(x.c) : null, bo = x.c && !x.c.cache ? bonusPosee(x.c) : null, cd = b ? carteDef(b) : null, cb = bo ? carteDef(bo) : null;
-      return "<li>" + avatar(x.nom) + '<b class="cm-n">' + esc(x.nom) + "</b>" + '<span class="cm-c">' + (cd ? '<span class="cm-carte">' + cd.ico + " " + esc(cd.nom) + (x.c.cible ? " <small>→ " + esc(x.c.cible) + "</small>" : "") + "</span>" : '<span class="cm-vide">pas de carte</span>') +
-        (cb ? '<span class="cm-carte bonus">+ ' + cb.ico + " " + esc(cb.nom) + "</span>" : "") + (x.d && x.d.cible && !x.d.cache ? '<span class="cm-carte">⚔️ défie ' + esc(x.d.cible) + "</span>" : "") + "</span></li>"; }).join("") + "</ul></div>";
+    const noms = D.personnes.map(p => p.nom), l = noms.map(n => Object.assign({ nom: n }, tuileCarteMois(y, n, kc)));
+    if (!l.some(x => x.vu)) return "";
+    const ini = n => esc(String(n).slice(0, 3));
+    const tuiles = '<ul class="cm-g">' + l.map(x => "<li>" + avatar(x.nom) + '<b class="cm-n">' + esc(x.nom) + "</b>" +
+      (x.cd ? '<span class="cm-ico" aria-hidden="true">' + x.cd.ico + '</span><span class="cm-nc">' + esc(x.cd.nom) + (x.cible ? "<small>→ " + esc(x.cible) + "</small>" : "") + "</span>" : '<span class="cm-vide">—</span>') +
+      (x.cb ? '<span class="cm-plus">+ ' + x.cb.ico + " " + esc(x.cb.nom) + "</span>" : "") + (x.duel ? '<span class="cm-plus">⚔️ ' + esc(x.duel) + "</span>" : "") + "</li>").join("") + "</ul>";
+    // l'historique : les mois déjà joués de la saison (avant le mois en cours), du plus récent au plus ancien
+    const mois = []; for (let k = kc; ;) { k = k % 100 === 1 ? k - 89 : k - 1; const yy = k === CHAUFFE_K ? SAISON.premiere - 1 : Math.floor(k / 100); if (yy !== y || k < CHAUFFE_K) break; mois.push(k); }
+    const lignes = mois.map(k => { const t = noms.map(n => tuileCarteMois(y, n, k)); if (!t.some(x => x.vu)) return "";
+      return "<tr><th>" + esc(moisCourt(k)) + "</th>" + t.map(x => "<td>" + (x.cd ? '<span title="' + esc(x.cd.nom) + (x.cible ? " → " + esc(x.cible) : "") + '">' + x.cd.ico + (x.cible ? "<small>" + ini(x.cible) + "</small>" : "") + "</span>" : "·") + (x.cb ? " " + x.cb.ico : "") + "</td>").join("") + "</tr>"; }).join("");
+    const hist = lignes ? '<details class="cm-hist"><summary>Historique de la saison</summary><div class="cm-hist-d"><table><thead><tr><th></th>' + noms.map(n => "<th>" + avatar(n) + "</th>").join("") + "</tr></thead><tbody>" + lignes + "</tbody></table></div></details>" : "";
+    return '<div class="cm-bloc"><h3 class="s-h3">Cartes de ' + esc(moisLong(kc)) + " <small>posées par chacun</small></h3>" + tuiles + hist + "</div>";
   } catch (e) { return ""; }
 }
 function htmlStand(y) {
@@ -746,7 +758,7 @@ function htmlStand(y) {
         : "Prochaine ouverture le <b>" + esc(pf.du) + "</b>, pour " + esc(moisLong(pf.k)) + ". En attendant, prépare ta stratégie : ta main est ci-dessous.") + "</small></div>";
   }
   const kRm = k || (m => m && Math.floor(m / 100) === y ? m : null)(moisAMettreEnAvant());
-  return etat + (k ? "" : htmlCartesDuMois(y)) + htmlReglesMois(y, kRm) + htmlCartes(y) + (regleVisible("niveaux") ? '<div><h3 class="s-h3">' + (regleVisible("atelier") ? "Atelier <small>niveau d\'écurie et améliorations</small>" : "Niveau d\'écurie") + "</h3></div>" + htmlAtelier(qui) : "") + htmlProchainement(false, true) +
+  return etat + htmlReglesMois(y, kRm) + htmlCartes(y) + htmlCartesDuMois(y) + (regleVisible("niveaux") ? '<div><h3 class="s-h3">' + (regleVisible("atelier") ? "Atelier <small>niveau d\'écurie et améliorations</small>" : "Niveau d\'écurie") + "</h3></div>" + htmlAtelier(qui) : "") + htmlProchainement(false, true) +
     '<p class="info">Le Stand regroupe tout ce qui se joue.' + (basesSeules() ? "" : " La Course montre la course, l\'Écurie ton look.") + ' <a href="#" class="lien-regles" data-regles="cartes">Règles des cartes</a></p>';
 }
 function brancherStand(v, y) {

@@ -3582,3 +3582,6 @@ html.ordi #v-mois h2.sec.ordi-trie { cursor: pointer; }
 /* v21.39 · indice du mois en cours = provisoire (se fige le soir du dernier jour de bourse) */
 .idx-prov { font: 600 10.5px/1 var(--f-text); padding: 2px 6px; border-radius: 999px; background: color-mix(in srgb, var(--gold, #E8B04A) 22%, transparent); color: var(--ink-2); vertical-align: 1px; }
 .grille td.idx-prov-c { font-style: italic; opacity: .8; } .grille td.idx-prov-c::after { content: "*"; position: absolute; top: 1px; right: 4px; font-size: 10px; }
+/* v21.40 · dans « Mon portrait », la F1 de l'aperçu mène à l'Écurie */
+.regles.portrait .tp-duo-f1 { cursor: pointer; position: relative; display: inline-grid; justify-items: center; }
+.regles.portrait .tp-duo-f1::after { content: "Modifier ma F1 ›"; font: 600 11px/1 var(--f-text); color: var(--accent); margin-top: 2px; }

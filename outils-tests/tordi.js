@@ -374,7 +374,7 @@ const fenetre = () => { if ([...document.querySelectorAll(".voile")].some(v => !
       ok(range(k1, j, 1) && k1.fl[j + 1] === "▼", "clavier : Entrée sur un mois trie aussi" + tag, noms(k1));
       // fenêtre rétrécie (plus de version ordinateur) : le tableau redevient exactement celui du téléphone
       await p.setViewportSize({ width: 900, height: 900 }); await p.waitForTimeout(400);
-      const pt = await p.evaluate(() => { const t = document.querySelector("#v-mois table.grille"); return { coin: t.tHead.rows[0].cells[0].innerHTML, attrs: t.querySelectorAll("[data-ordi-i], [data-ordi-cle], [data-ordi-fl], [tabindex], [aria-sort], [title], .ordi-col").length, cls: t.className, data: Object.keys(t.dataset).length }; });
+      const pt = await p.evaluate(() => { const t = document.querySelector("#v-mois table.grille"); return { coin: t.tHead.rows[0].cells[0].innerHTML, attrs: t.querySelectorAll("[data-ordi-i], [data-ordi-cle], [data-ordi-fl], [tabindex], [aria-sort], [title]:not(.idx-prov-c), .ordi-col").length, cls: t.className, data: Object.keys(t.dataset).length }; });
       ok(pt.coin === "" && pt.attrs === 0 && pt.cls === "grille" && !pt.data && memes(noms(await p.evaluate(lire)), origine), "fenêtre rétrécie à 900 px : ordre d'origine, plus aucune trace du tri" + tag, pt);
       await p.setViewportSize({ width: 1440, height: 900 }); await p.waitForTimeout(400);
       const eg = await p.evaluate(lire);

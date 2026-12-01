@@ -1848,7 +1848,7 @@ html.sans-qm .qm, html.sans-qm .qm-b { display: none !important; }
 .gp-son-b { display: grid; place-items: center; width: 38px; height: 46px; padding: 0; border: 0; border-radius: 12px; background: transparent; font: 400 18px/1 var(--f-text); cursor: pointer; opacity: .8; }
 .gp-son-b[aria-pressed="false"] { opacity: .55; }
 .gp-son-b:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.gpp-b.gpp-son { font-size: 16px; }
+.gpp-b.gpp-son, .gpp-b.gpp-sens { font-size: 16px; }
 
 /* ---------- v17.6 · Course, vues « V2 » (circuit de Noël d'abord) : piste épurée, sélecteur 🗺️ / 📺 / 🚁 et gros bouton ⛶ sous l'image ---------- */
 .gp-piste.v2 .gp-tour:empty { display: none; }

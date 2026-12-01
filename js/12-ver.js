@@ -456,8 +456,8 @@
     const jeu = {
       geos: geosVer(O),
       camera(dt, asp) { J._dt = dt; majJeu(dt); majVer(); J._E = echine(J); J._asp = asp || 1; const t = J.tete, sec = J.reduit ? 0 : J.secousse, rnd = () => (Math.random() - .5) * sec;
-        const fx = Math.cos(t.cap), fz = -Math.sin(t.cap), pay = J._asp > 1.15, rec = (pay ? 25 : 29) + (J.boost > 0 ? 3.5 : 0), haut = (pay ? 9.5 : 11.5) - J.plg * 2.5, base = Math.max(t.sol, t.y);
-        let e = [t.x - fx * rec, base + haut, t.z - fz * rec], c = [t.x + fx * 32, t.sol + 2.6, t.z + fz * 32];
+        const fx = Math.cos(t.cap), fz = -Math.sin(t.cap), pay = J._asp > 1.15, rec = (pay ? 21 : 25) + (J.boost > 0 ? 3 : 0), haut = (pay ? 7 : 9) - J.plg * 2, base = Math.max(t.sol, t.y);
+        let e = [t.x - fx * rec, base + haut, t.z - fz * rec], c = [t.x + fx * 32, t.sol + 4.2, t.z + fz * 32];
         if (J.etat === "fin" && !J.reduit) {   // l'arrivée : la caméra repasse devant, on te voit triompher
           if (J.tFin === undefined) J.tFin = J.t; const k0 = clamp((J.t - J.tFin) / 2.6, 0, 1), k = k0 * k0 * (3 - 2 * k0), a = Math.PI * .78 * k, ca = Math.cos(a), sa = Math.sin(a), bx = -fx * ca + fz * sa, bz = -fz * ca - fx * sa, dist = lerp(rec, 30, k);
           e = [t.x + bx * dist, t.sol + lerp(haut, 7, k) + Math.sin(Math.PI * k) * 8, t.z + bz * dist]; c = [lerp(c[0], t.x, k), lerp(c[1], t.sol + 6, k), lerp(c[2], t.z, k)];

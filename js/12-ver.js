@@ -67,12 +67,12 @@
     const taille = () => { const r = o.getBoundingClientRect(); J.dpr = Math.min(1.5, window.devicePixelRatio || 1); J.W = r.width; J.H = r.height; cv.width = Math.round(J.W * J.dpr); cv.height = Math.round(J.H * J.dpr); };
     taille(); J.taille = taille; addEventListener("resize", taille);
     const rec = +lire(CLE_RECORD); o.querySelector(".ver-rec").textContent = rec > 0 ? "🏁 Record " + fmt(rec) : "Premier essai";
-    // diriger : glisser le doigt (n'importe où, sauf les boutons) ; flèches au clavier
+    // diriger : glisser le doigt (n'importe où, sauf les boutons)  (v21.35 : plus de flèches au clavier, équité téléphone / ordinateur)
     let tir = null;
     o.addEventListener("pointerdown", e => { if (e.target.closest("button")) return; tir = { x: e.clientX, c: J.cible }; try { o.setPointerCapture(e.pointerId); } catch (er) { } });
     o.addEventListener("pointermove", e => { if (!tir) return; J.cible = clamp(tir.c + (e.clientX - tir.x) / J.W * 150, -X_MAX, X_MAX); });
     const lache = () => { tir = null; }; o.addEventListener("pointerup", lache); o.addEventListener("pointercancel", lache);
-    J.clavier = e => { if (e.key === "ArrowLeft") J.cible = clamp(J.cible - 9, -X_MAX, X_MAX); else if (e.key === "ArrowRight") J.cible = clamp(J.cible + 9, -X_MAX, X_MAX); else if (e.key === " " || e.key === "ArrowDown") { e.preventDefault(); plonger(); } else if (e.key === "Escape") fermerVer(); };
+    J.clavier = e => { /* v21.35 : équité, pas de flèches pour diriger */ if (e.key === " " || e.key === "ArrowDown") { e.preventDefault(); plonger(); } else if (e.key === "Escape") fermerVer(); };
     document.addEventListener("keydown", J.clavier);
     try { J.reduit = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { J.reduit = false; }
     J.visib = () => { if (!J.S) return; if (document.visibilityState === "hidden") J.S.pause(); else J.S.reprise(); }; document.addEventListener("visibilitychange", J.visib);
@@ -410,7 +410,7 @@
     o.addEventListener("pointerdown", e => { if (e.target.closest("button")) return; tir = { x: e.clientX, c: J.cible }; try { o.setPointerCapture(e.pointerId); } catch (er) { } });
     o.addEventListener("pointermove", e => { if (!tir) return; J.cible = clamp(tir.c + (e.clientX - tir.x) / Math.max(1, o.clientWidth) * 70, -LARG, LARG); });
     const lache = () => { tir = null; }; o.addEventListener("pointerup", lache); o.addEventListener("pointercancel", lache);
-    J.clavier = e => { if (e.key === "ArrowLeft") J.cible = clamp(J.cible - 5, -LARG, LARG); else if (e.key === "ArrowRight") J.cible = clamp(J.cible + 5, -LARG, LARG); else if (e.key === " " || e.key === "ArrowDown") { e.preventDefault(); J.plonger(); } else if (e.key === "Escape") fermerVer(); };
+    J.clavier = e => { /* v21.35 (Théo, équité) : plus de flèches pour diriger (visée au clavier = avantage ordinateur) ; on dirige en glissant, au doigt comme à la souris */ if (e.key === " " || e.key === "ArrowDown") { e.preventDefault(); J.plonger(); } else if (e.key === "Escape") fermerVer(); };
     document.addEventListener("keydown", J.clavier);
     try { J.reduit = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { J.reduit = false; }
     J.visib = () => { if (!J.S) return; if (document.visibilityState === "hidden") J.S.pause(); else J.S.reprise(); }; document.addEventListener("visibilitychange", J.visib);

@@ -149,7 +149,9 @@ function coqueMJ(C, E, o, milieu, actions) {
     (milieu || "") +
     (E.compteurs && E.compteurs.length ? '<div class="mj-cpt">' + E.compteurs.map(c => '<span><i aria-hidden="true">' + esc(c.ico) + "</i><b>" + esc(String(c.val)) + "</b><small>" + esc(c.lib) + "</small></span>").join("") + "</div>" : "") +
     (k ? '<div class="mj-commun' + (k.reussi ? " ok" : "") + '"><div class="mj-cm-t"><b>🤝 ' + esc(k.lib || "Objectif commun") + "</b><small>" + (k.reussi ? "✅ réussi : trophée pour tous !" : esc(k.val + " / " + k.objectif)) + "</small></div>" +
-      '<span class="jauge" role="progressbar" aria-valuemin="0" aria-valuemax="' + (+k.objectif || 1) + '" aria-valuenow="' + (+k.val || 0) + '"><i style="width:' + Math.round(Math.max(0, Math.min(1, (+k.val || 0) / (+k.objectif || 1))) * 100) + '%"></i></span></div>' : "") +
+      '<span class="jauge" role="progressbar" aria-valuemin="0" aria-valuemax="' + (+k.objectif || 1) + '" aria-valuenow="' + (+k.val || 0) + '"><i style="width:' + Math.round(Math.max(0, Math.min(1, (+k.val || 0) / (+k.objectif || 1))) * 100) + '%"></i>' +
+      (Array.isArray(k.paliers) ? k.paliers.slice(0, -1).map(p => '<b class="mj-pal' + ((+k.val || 0) >= p ? " ok" : "") + '" style="left:' + Math.round(Math.max(0, Math.min(1, p / (+k.objectif || 1))) * 100) + '%"></b>').join("") : "") + "</span>" +
+      (Array.isArray(k.paliers) ? '<small class="mj-pals">' + k.paliers.map((p, i) => ((+k.val || 0) >= p ? "✅ " : "🔒 ") + esc(String(p))).join(" · ") + "</small>" : "") + "</div>" : "") +
     (E.fait ? '<p class="mj-fait" aria-live="polite">✅ ' + esc(o.message || E.message || "Fait pour aujourd'hui. Reviens demain !") + "</p>" : (actions || "")) +
     (E.tableau && E.tableau.length ? '<details class="mj-tab"><summary>📊 Le tableau</summary><ol>' + E.tableau.map(t => '<li class="' + (t.nom === (o.ap ? "Toi (aperçu)" : moiVrai()) ? "moi" : "") + '"><span class="nmp" style="--c:' + (o.ap ? "var(--accent)" : couleur(t.nom)) + '"><i></i>' + esc(t.nom) + "</span><small>" + esc(t.txt || String(t.val)) + "</small></li>").join("") + "</ol></details>" : "") +
     '<button type="button" class="lien mj-regle" data-mj-regle>📖 La règle du mini-jeu</button></div>';
@@ -193,6 +195,14 @@ function verPourTous() { return !!(MJ && MJ.courant && MJ.courant.type === "ver"
 MJ_PEINTRES.ver = {
   carte: (C, E, o) => coqueMJ(C, E, o, '<button type="button" class="btn acc mj-ver" data-mj-ver>🪱 Chevaucher le ver</button>', ""),
   brancher(el, C, ap) { const b = el.querySelector("[data-mj-ver]"); if (b) b.addEventListener("click", () => { b.disabled = true; chargerJeuVer(() => { b.disabled = false; window.__VER_SANS_ENVOI = !!ap; /* aperçu admin : le tour ne part jamais */ if (window.ouvrirVer) window.ouvrirVer(); }); }); }
+};
+/* 01/12/2026 · le peintre « hibou » (🦉 février 2027) : comme le ver, pas de geste du jour ; le jeu (js/13-hibou.js, canvas 2D) se charge au toucher,
+   rejouable sans limite ; le serveur garde la meilleure tournée. Aperçu admin : window.__HIBOU_SANS_ENVOI, rien ne part au serveur. */
+function hibouPourTous() { return !!(MJ && MJ.courant && MJ.courant.type === "hibou" && mjMoisNum() === MJ.courant.mois); }
+MJ_PEINTRES.hibou = {
+  carte: (C, E, o) => coqueMJ(C, E, o, '<button type="button" class="btn acc mj-hibou" data-mj-hibou>🦉 Prendre mon envol</button>', ""),
+  brancher(el, C, ap) { const b = el.querySelector("[data-mj-hibou]"); if (b) b.addEventListener("click", () => { if (!ap && !hibouPourTous()) return; b.disabled = true;
+    chargerJeuHibou(() => { b.disabled = false; window.__HIBOU_SANS_ENVOI = !!ap; window.__HIBOU_C = C; if (window.ouvrirHibou) window.ouvrirHibou(); }); }); }
 };
 const MJ_ONGLETS = { classement: "Classement", mois: "Mois", fiche: "Vitrine", trophees: "Podium" };
 /* ---------- la chasse : l'objet caché (dessin et texte envoyés par le serveur) posé dans l'onglet tiré pour moi, tant qu'il n'est pas attrapé ---------- */

@@ -1506,7 +1506,9 @@ function rendre() {
   verifierCloture();
 }
 
+const ACC_ORDI = ["m-ptemps", "m-proj", "m-ep-temps", "m-pret"];   // v21.36 (Théo) : sur ordinateur, les courbes du Patrimoine sont ouvertes par défaut (il y a la place) ; au téléphone, tout reste replié
 function acc(id, titre, sous, contenu, defaut) {
+  if (!defaut && ACC_ORDI.includes(id) && document.documentElement.classList.contains("ordi")) defaut = true;
   const ouvert = PREF.acc[id] === undefined ? !!defaut : PREF.acc[id];
   return '<details class="acc" data-acc="' + id + '"' + (ouvert ? " open" : "") + '><summary><span class="t">' + titre + (sous ? " <small>" + sous + "</small>" : "") + "</span></summary><div>" + contenu + "</div></details>";
 }

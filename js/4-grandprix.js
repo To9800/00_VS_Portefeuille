@@ -1029,6 +1029,21 @@ async function lancerRecherche(t, bt, pi) {
   toast((rep && rep.message) || "Départ non enregistré : réessaie.");
 }
 /** « ⏸️ Mettre en pause » : le serveur ferme la période active ; l'appli OUBLIE la cachette (l'objet n'existe plus) */
+/** v21.38 (Théo, 01/12) · règle « quitter puis reprendre la recherche = +30 s » : codée côté serveur (Tresors.js, VS_TRESOR_REPRISE_ACTIVE) et ici,
+ *  ÉTEINTE tant que Théo n'a pas décidé de la garder. Pour l'activer : REPRISE_30 = true ici ET VS_TRESOR_REPRISE_ACTIVE = true côté serveur ; l'annonce (annonceReprise30) s'affiche alors une fois. */
+const REPRISE_30 = false, REPRISE_30_DES = 202701;
+function reprise30(t) { return REPRISE_30 && !!t && (Number(t.saison) * 100 + Number(t.mois || 0)) >= REPRISE_30_DES; }
+function annonceReprise30() {
+  if (!REPRISE_30 || stock.get("versus.annonceReprise30")) return;
+  const o = document.createElement("div"); o.className = "regles annonce-r30"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Nouvelle règle du trésor");
+  o.innerHTML = '<div class="rg-c"><div class="rg-h"><b>⏱️ Nouvelle règle du trésor</b><button class="icon-btn rg-x" type="button" aria-label="Fermer">✕</button></div><div class="rg-corps">' +
+    "<p><b>À partir de janvier, chaque reprise d'une recherche en pause ajoute 30 secondes à ton chrono.</b></p>" +
+    "<p>Le premier lancement ne coûte rien. Si tu mets en pause puis que tu reprends plus tard : +30 s à chaque reprise.</p>" +
+    '<p class="info">Pourquoi ? Pour que personne ne puisse repérer la carte en plusieurs fois sans que ça compte. Le bouton ⏸️ te le rappelle.</p>' +
+    '<div class="btn-row"><button class="btn acc" type="button" data-r30="ok">Compris</button></div></div></div>';
+  hoteFenetre().appendChild(o); const fermer = () => { o.remove(); try { stock.set("versus.annonceReprise30", "1"); } catch (e) { } };
+  o.querySelector(".rg-x").addEventListener("click", fermer); o.querySelector("[data-r30]").addEventListener("click", fermer); o.addEventListener("click", ev => { if (ev.target === o) fermer(); });
+}
 async function arreterRecherche(t, bt) {
   if (bt) { bt.disabled = true; bt.innerHTML = "⏸️ Pause…"; }
   const rep = TRESOR_APERCU ? TRESOR_APERCU.arreter(t) : await posterAdmin({ action: "tresorArret", circuit: t.circuit });
@@ -1171,8 +1186,9 @@ function poserTresorDOM(v) {
   const estNoel = typeof TRESOR_NOEL !== "undefined" && t.circuit === TRESOR_NOEL;
   /* trésor compact, 26/11 (Théo) · replié par défaut : une pastille « 🗝️ Trésor · 🔍 Lancer » (ou le chrono, ou la pause) ; un toucher déplie l'explication courte, le classement et « ❔ Comment ça marche ».
      Pendant la recherche, l'énigme et les indices restent affichés (repliés compris). Le long texte des règles est dans « Comment ça marche ». */
-  const lance = !t.chrono ? "" : parti ? '<span class="gp-lance on">⏱️ <b class="gp-chr">' + dureeChrono(chronoDe(t)) + '</b><button class="gp-arret" type="button" aria-label="Mettre en pause">⏸️ Pause</button>' + PLIE_TRESOR + "<small>Le 1er du classement gagne · définitif " + quandDecide(t) + "</small></span>"
-    : t.lance ? '<span class="gp-lance pause">⏸️ <b>' + dureeChrono(chronoDe(t)) + '</b><button class="gp-lancer" type="button">▶️ Reprendre</button>' + PLIE_TRESOR + "<small>En pause : l'énigme, l'indice et l'objet ont disparu. À chaque reprise, ils reviennent et tu repars du départ du circuit.</small></span>"
+  const rp30 = reprise30(t); if (rp30) setTimeout(annonceReprise30, 600);   // v21.38 · règle « reprise = +30 s » (ÉTEINTE tant que Théo n'a pas décidé, voir REPRISE_30)
+  const lance = !t.chrono ? "" : parti ? '<span class="gp-lance on">⏱️ <b class="gp-chr">' + dureeChrono(chronoDe(t)) + '</b><button class="gp-arret" type="button" aria-label="Mettre en pause">⏸️ Pause' + (rp30 ? " <small>(+30 s à la reprise)</small>" : "") + "</button>" + PLIE_TRESOR + "<small>Le 1er du classement gagne · définitif " + quandDecide(t) + "</small></span>"
+    : t.lance ? '<span class="gp-lance pause">⏸️ <b>' + dureeChrono(chronoDe(t)) + '</b><button class="gp-lancer" type="button">▶️ Reprendre' + (rp30 ? " (+30 s)" : "") + "</button>" + PLIE_TRESOR + "<small>En pause : l'énigme, l'indice et l'objet ont disparu. À chaque reprise, ils reviennent et tu repars du départ du circuit." + (rp30 ? " Chaque reprise ajoute 30 s à ton chrono (anti-triche)." : "") + "</small></span>"
     : '<span class="gp-lance"><b class="gp-tag">🗝️ Trésor</b><button class="gp-lancer" type="button" aria-label="Je lance ma recherche">🔍 Lancer</button>' + PLIE_TRESOR + "<small>Le chrono part au lancement, avec l'énigme" + (estNoel ? " · le 1er du classement gagne la plaque dorée Chercheur de Noël" : "") + ".</small></span>";
   pi.insertAdjacentHTML("beforeend", '<div class="gp-enigme ' + (parti ? "actif" : "repos") + '" aria-expanded="false" title="Chasse au trésor : touche pour déplier ou replier">' + lance + '<span class="gp-txt">' + (ind && !cache ? "💡" : "🗝️") + ' <i>' + (cache ? "Un trésor est caché sur ce circuit. Prêt ?" : esc(t.enigme)) + "</i></span>" + (cache ? "" : ind) + (cf ? '<b class="gp-indice gp-chaud-l">🌡️ Personne n\'a trouvé : la jauge chaud-froid est allumée.</b>' : "") + '<div class="gp-chercheurs">' + classementTresorHTML(t) + '<button class="tc-aide" type="button">❔ Comment ça marche</button></div></div>' +
     (cf ? '<div class="gp-jauge cache" role="status" aria-live="polite"></div>' : "") +

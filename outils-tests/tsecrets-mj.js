@@ -11,7 +11,7 @@ const MJ = fs.readdirSync(DOS).filter(f => /^MJ_.*\.js$/.test(f));
 if (!MJ.length) { console.log("IGNORÉ : aucun fichier MJ_*.js dans le dépôt privé."); process.exit(0); }
 
 /* identifiants permis : ce que l'appli publique connaît déjà par conception (circuits, onglets de l'appli, objets d'écurie, types d'écran) */
-const PERMIS = new Set(["silverstone", "djeddah", "melbourne", "suzuka", "miami", "montreal", "bahrein", "spa", "lasvegas", "singapour", "interlagos", "monza",
+const PERMIS = new Set(["ver", "coup", "Toi (aperçu)", "silverstone", "djeddah", "melbourne", "suzuka", "miami", "montreal", "bahrein", "spa", "lasvegas", "singapour", "interlagos", "monza",
   "classement", "mois", "fiche", "trophees", "choix", "formulaire", "chasse", "plaque",
   "function", "undefined", "object", "string", "number",                                   // mots du langage (typeof x === 'function')
   // mots déjà publics AVANT les mini-jeux, avec un autre sens : couleurs d'accent (rouge, rose), objets d'écurie (feu, parade, chat),

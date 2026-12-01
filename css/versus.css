@@ -998,7 +998,7 @@ details.ex-bloc > summary .ex-niv small::after { content: " ▾"; } details.ex-b
 .grille td.nom { white-space: nowrap; min-width: 76px; text-align: left; font: italic 700 13px/1.1 var(--f-display); letter-spacing: .05em; text-transform: uppercase; position: sticky; left: 0; background: var(--bg); z-index: 1; padding-right: 6px; box-shadow: 3px 0 0 var(--bg), 6px 0 6px -4px rgba(0,0,0,.25); }
 .grille th:first-child { position: sticky; left: 0; background: var(--bg); z-index: 2; }   /* v16.83 : la colonne des noms reste figée, en-tête compris */
 .grille td.nom i { display: inline-block; width: 4px; height: 14px; margin-right: 6px; vertical-align: -2px; transform: skewX(-12deg); border-radius: 1px; }
-.grille td.vide { background: var(--rule-2); color: var(--ink-3); font-weight: 400; }
+.grille td.vide { background: var(--rule-2); color: var(--ink-3); font-weight: 400; padding: 0; font-size: 12px; }   /* v21.38 : la classe commune « .vide » (30 px de marge) étirait les lignes aux mois vides */
 .grille td.star { box-shadow: inset 0 0 0 2px var(--gold); }
 .grille td.star::after { content: "★"; position: absolute; top: 1px; right: 3px; font-size: 9px; color: var(--gold); }
 .grille tr.indice td.nom { color: var(--ink-3); font-size: 12px; }
@@ -1852,7 +1852,7 @@ html.sans-qm .qm, html.sans-qm .qm-b { display: none !important; }
 
 /* ---------- v17.6 · Course, vues « V2 » (circuit de Noël d'abord) : piste épurée, sélecteur 🗺️ / 📺 / 🚁 et gros bouton ⛶ sous l'image ---------- */
 .gp-piste.v2 .gp-tour:empty { display: none; }
-.gp-piste.v2.vue-visite .gp-tags3 { display: none; }   /* v17.10 : les têtes restent collées à leur voiture (plus de colonne) : elles reviennent sur la Carte 2D ; la Visite n'a pas de voitures */
+/* v21.38 (Théo) : en Visite, les F1 sont garées à leur place → leurs têtes les suivent (sous l'énigme, le joystick et les boutons : z-index 1) ; pendant une recherche de trésor, voitures et têtes rentrent au garage */
 .gp-piste.v2.vue-visite :is(.gp-zones, .gp-pops, .gp-com) { display: none; }   /* Visite : la carte seule, aucune étiquette */
 .gp-vues2 { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin: 10px 0 4px; }
 .gp-sel { display: flex; padding: 3px; gap: 3px; border-radius: 14px; background: var(--panel-2); border: 1px solid var(--rule); min-width: 0; }
@@ -3442,17 +3442,19 @@ html.ordi .ordi-1col > * { grid-column: 1 !important; }
 html.ordi #v-classement > :is(#boite-verdict, #boite-verdict + .bref, div:has(> .barre), div:has(> .barre) ~ *) { grid-column: 2; --ordi-d: 1; }
 /* Mois : filtres puis le grand tableau mois par mois sur toute la largeur ; dessous les victoires (gauche), le duel et les bilans (droite) ;
    le palmarès annuel ferme la page, sur toute la largeur */
-html.ordi #v-mois > :is(.filtres-c, .periode, div:has(+ .scroll-x), .scroll-x, .leg-grille) { grid-column: 1 / -1; order: -1; }
+html.ordi #v-mois > :is(.filtres-c, .periode) { grid-column: 1 / -1; order: -1; }
+html.ordi #v-mois > :is(div:has(+ .scroll-x), .scroll-x, .leg-grille) { grid-column: 1 / -1; order: 5; align-self: start; }   /* v21.38 (Théo) : « Mois par mois » sous les autres blocs */
 html.ordi #v-mois > .filtres-c { grid-template-columns: minmax(0, 640px) minmax(340px, 420px); justify-content: space-between; align-items: center; column-gap: 14px; }
 html.ordi #v-mois > .periode { margin-top: -14px; }
 html.ordi #v-mois > :is(div:has(> .duel), .bilans-bloc) { grid-column: 2; --ordi-d: 1; }
-html.ordi #v-mois > div:has(> .scroll-x) { grid-column: 1 / -1; order: 1; }
+html.ordi #v-mois > div:has(> .scroll-x) { grid-column: 1 / -1; order: 5; align-self: start; }
+html.ordi #v-mois table.grille { height: auto; }   /* v21.38 : plus de lignes étirées (Devlin, Nicolas plus hautes que les autres) */
 /* Moi : les sous-onglets et la période en tête ; Aujourd'hui = le résumé à gauche, les Marchés (la courbe) à droite */
 html.ordi #v-moi > .m-onglets { order: -2; grid-column: 1 / -1; max-width: 680px; }
 html.ordi #v-moi > .m-per-flot { order: -2; grid-column: 2; }
 html.ordi #v-moi:has(> .m-per-flot) > .m-onglets { grid-column: 1; max-width: none; }
 html.ordi #v-moi > .m-mk { grid-column: 2; --ordi-d: 1; order: 1; }
-html.ordi #v-moi > :is(.m-barres, .m-carte-l) { grid-column: 1; }   /* v21.36 (Théo) : les % du jour de tes lignes, du meilleur au pire, sous « Mes enveloppes » (à gauche) ; à droite, les marchés et leur courbe */
+html.ordi #v-moi > :is(.m-barres, .m-carte-l) { grid-column: 2; --ordi-d: 1; order: 0; }   /* v21.37 (Théo : « c'est pour ça qu'on ouvre l'appli ») : les % du jour de tes lignes EN HAUT de la colonne de droite, avant les marchés et leur courbe */
 /* Moi › Patrimoine (v21.34, Théo : « pas bien optimisée ») : à gauche le patrimoine net, sa répartition et les courbes repliables ; à droite le détail Épargne, Immobilier, Bourse, assurance vie */
 html.ordi #v-moi > section.m-bloc[id^="p-"] { grid-column: 2; --ordi-d: 1; }
 /* Moi › Stats : courbe et mois par mois à gauche ; risque, records et répartition à droite */
@@ -3544,3 +3546,36 @@ html.ordi #v-mois .ordi-tri-nom[data-ordi-fl]:not([data-ordi-fl=""])::after { co
 html.ordi #v-mois .ordi-tri-raz { padding: 3px 6px; font-size: 12px; visibility: hidden; }
 html.ordi #v-mois table.grille.ordi-trie .ordi-tri-raz { visibility: visible; }
 html.ordi #v-mois h2.sec.ordi-trie { cursor: pointer; }
+/* v21.37 · 🏆 le classement de la Coupe brisée (nombre d'éclats, jamais leur contenu) */
+.cb-clas { margin: 10px 0 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(232,182,64,.45); background: rgba(232,182,64,.08); display: grid; gap: 6px; }
+.cb-clas-t { font: 800 14px/1.2 var(--f-text); } .cb-clas > small { font-size: 12px; opacity: .8; }
+.cb-clas ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.cb-clas li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 8px; font: 600 13px/1.25 var(--f-text); }
+.cb-clas li.moi { background: rgba(232,182,64,.18); } .cb-clas .cb-rg { text-align: center; } .cb-clas b { font-family: var(--f-num); }
+/* ---------- v21.38 (Théo) · Mon portrait et Écurie : aperçu combiné tête + F1 (collé en haut), « Par défaut » bien visible, fonds du portrait, « Mes F1 » ---------- */
+.tp-duo { position: sticky; top: 0; z-index: 4; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 10px; margin: 0 -2px;
+  border-radius: 16px; background: var(--panel); border: 1px solid var(--rule); box-shadow: 0 6px 16px rgba(0,0,0,.16); }
+.tp-duo-av .av { width: 72px; height: 72px; } .tp-duo-av .av .casque { width: 56px !important; height: 56px !important; }
+.tp-duo-f1 { display: grid; place-items: center; min-width: 0; height: 64px; }
+.tp-duo-f1 img, .tp-duo-f1 svg { display: block; width: 100%; height: 100%; max-height: 64px; object-fit: contain; }
+.tp-def-b { flex: none; border: 1.5px solid var(--accent); background: var(--panel); color: var(--accent-ink, var(--accent)); border-radius: 999px; padding: 8px 11px; font: 700 12.5px/1 var(--f-text); white-space: nowrap; cursor: pointer; }
+.tp-def-b:active { transform: scale(.97); }
+#v-trophees .tp-duo { top: calc(env(safe-area-inset-top, 0px) + 62px); }
+#v-trophees:has(.tp-duo) .ecu-collant-b { display: none; }   /* l'éditeur ouvert : l'aperçu tient la place du bandeau (« Enregistrer » juste sous l'éditeur) */
+.regles.portrait .pt-apercu { display: block; padding: 6px 0 0; }
+.tp-b.sw.tp-fd { background: none; overflow: hidden; padding: 0; } .tp-b.sw.tp-fd svg { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.mes-f1 { display: grid; gap: 6px; margin: 10px 0 2px; } .mes-f1 .tp-k small { font: 600 10px/1 var(--f-text); letter-spacing: 0; text-transform: none; color: var(--ink-3); margin-left: 4px; }
+.mf1-o { gap: 10px; }
+.mf1-mini { position: relative; display: block; width: 76px; height: 46px; padding: 2px; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel-2); cursor: pointer; }
+.mf1-mini img, .mf1-mini svg { display: block; width: 100%; height: 100%; object-fit: contain; }
+.mf1-slot.on .mf1-mini { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent); }
+.mf1-n { position: absolute; left: 4px; top: 3px; font: 800 10px/1 var(--f-num); font-style: normal; color: var(--ink-3); }
+.tp-slot.vide.mf1-vide { flex: 0 0 76px; width: 76px; height: 46px; border-radius: 12px; }
+.ecu-fdp { margin-top: 8px; }
+/* v21.38 · retours de la relecture « joueur » : « garder » lisible, pastilles de fond visibles en sombre, 💾 assez grande, rangées du portrait à la ligne
+   (les nouveautés ne se cachent plus au bout d'une rangée qui défile), « Enregistrer » toujours visible pendant l'édition */
+.tp-slot.vide small { font-size: 11px; }
+.tp-b.sw.tp-fd { box-shadow: 0 0 0 1.5px var(--line-2, rgba(127,127,127,.5)); }
+.mes-f1 .tp-sv { min-width: 36px; min-height: 36px; display: inline-grid; place-items: center; }
+.regles.portrait .tp-o, #v-trophees .tp-duo ~ * .tp-o, #v-trophees .tp-o { flex-wrap: wrap; overflow-x: visible; }
+#v-trophees:has(.tp-duo) .ecu-collant-b.modifie { display: flex; }

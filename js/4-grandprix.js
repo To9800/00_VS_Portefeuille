@@ -289,7 +289,20 @@ function selVuesGP(vue, cls, survol) {
 /** applique la vue 3D à la piste déjà montée (sans la reconstruire ni couper la course) */
 function appliquerVue3(api, vue) {
   if (!api || api.type !== "3d") return; const m = vue === "poursuite" ? "poursuite" : "helico";
-  if (api.mode() !== m) api.camera(m); if (api.voitures) api.voitures(vue !== "visite"); if (vue === "poursuite") api.focus(suiviGP());
+  if (api.mode() !== m) api.camera(m); if (api.voitures) api.voitures(vue !== "visite" || voituresEnVisite()); if (vue === "poursuite") api.focus(suiviGP());
+}
+/* v21.38 (Théo) · 📺 Visite et 🛸 Survol : les F1 des pilotes sont à leur place sur la piste, comme en course (avec leurs têtes).
+   PENDANT une recherche de trésor (période active, ou aperçu admin du trésor), elles restent au garage, comme avant : garées sur la piste,
+   elles pourraient cacher l'objet ou servir de repère, et leurs têtes passeraient sur l'énigme. */
+function voituresEnVisite(ci) {
+  if (TRESOR_APERCU) return false; const pi = document.getElementById("gp-piste");
+  if (pi && pi.querySelector(".gp-enigme.actif")) return false;
+  const c = ci || (pi && pi.dataset.circuit); return !(c && rechercheActive(tresorDuCircuit(c)));
+}
+/** v21.38 · à chaque image en 3D : montre ou range les voitures de la Visite selon la recherche de trésor (rien ne change si c'est déjà bon) */
+function majVoituresVisite(api, pi) {
+  if (!api || api.type !== "3d" || !api.voitures || !pi || pi.classList.contains("en2d") || api.voitures() === undefined) return;
+  const voulu = vueGP(pi.dataset.circuit) !== "visite" || voituresEnVisite(pi.dataset.circuit); if (api.voitures() !== voulu) api.voitures(voulu);
 }
 function majVueDOM(vue) {
   const pi = document.getElementById("gp-piste"); if (pi) ["visite", "poursuite", "2d"].forEach(v => pi.classList.toggle("vue-" + v, v === vue));
@@ -324,7 +337,7 @@ function choisirVueGP(v, y) {
   else rendreTrophees();
   if (v === "2d" || TRESOR_APERCU || SANS_AIDE_VUE) return;   // v17.35 : pendant l'aperçu du trésor, rien de gardé ; v20.74 : ni au départ d'une recherche (la bulle cachait les boutons)
   const cle = "versus.aideVue." + v; if (stock.get(cle)) return; stock.set(cle, "1");
-  setTimeout(() => toast(v === "visite" ? "📺 Visite : glisse pour tourner, pince pour zoomer. De près, glisse pour te déplacer, ou utilise le joystick (en bas ; en haut à droite pendant une chasse au trésor). Les voitures sont au garage : à toi le décor !" : "🚁 Hélico : la caméra suit ta voiture. Touche une pastille pour suivre un autre pilote."), 600);
+  setTimeout(() => toast(v === "visite" ? "📺 Visite : glisse pour tourner, pince pour zoomer. De près, glisse pour te déplacer, ou utilise le joystick (en bas ; en haut à droite pendant une chasse au trésor). Les F1 restent à leur place ; pendant ta recherche de trésor, elles rentrent au garage." : "🚁 Hélico : la caméra suit ta voiture. Touche une pastille pour suivre un autre pilote."), 600);
 }
 function suivreGP(n) { ETAT.gpSuivi = n; garder(); if (GP_INST && GP_INST.api.type === "3d") GP_INST.api.focus(n); const pi = document.getElementById("gp-piste"); majVueDOM(pi ? vueGP(pi.dataset.circuit) : null); }
 function couleurAccent() { try { return getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#9B87FF"; } catch (e) { return "#9B87FF"; } }
@@ -870,7 +883,7 @@ function etiquettesGP(api) {
   // v17.8 · 🚁 Hélico : la rangée de têtes « voiture suivie » se range dans l'ordre de la course, avec la place de chacun
   if (C.suivi === undefined) C.suivi = [...document.querySelectorAll("[data-suivre]")].map(e => ({ e, n: e.dataset.suivre, v: "" }));
   C.suivi.forEach(o => { const r = 1 + ordre.filter(m => cur[m] > (cur[o.n] || 0) + 1e-9).length, v = String(r); if (o.v !== v) { o.v = v; o.e.style.order = r; o.e.dataset.rg = v; } });
-  majTresor(api, pi);
+  majTresor(api, pi); majVoituresVisite(api, pi);   // v21.38
 }
 /* ---------- 🗝️ V16.61 · Chasse au trésor : un objet caché par circuit dans la Visite 3D (vue hélico).
    Les emplacements ne sont pas dans l'appli : le serveur ne les donne qu'à partir du 1er du mois du circuit (saison 2027),
@@ -1133,6 +1146,7 @@ function plierTresor(en) { const o = en.classList.toggle("ouverte"); en.setAttri
 /** pose (ou retire) le compteur, l'énigme du mois et l'objet dans la page Course ; sans rien recalculer d'autre */
 function poserTresorDOM(v) {
   const pi = (v || document).querySelector ? (v || document).querySelector("#gp-piste") : null; if (!pi) return;
+  setTimeout(() => { if (GP_INST) majVoituresVisite(GP_INST.api, document.getElementById("gp-piste")); }, 0);   // v21.38 : recherche lancée / en pause → F1 rangées / revenues, même si la 3D dormait
   if (TRESOR_APERCU && pi.dataset.circuit !== TRESOR_APERCU.ci) quitterApercuTresor(false);   // v17.35 : autre circuit affiché → l'aperçu s'arrête, l'état réel revient
   const AP = TRESOR_APERCU;
   pi.querySelectorAll(".gp-tresor, .gp-enigme, .gp-tresor-appel, .gp-jauge, .tap-band").forEach(e => e.remove()); pi.classList.remove("avec-enigme", "avec-appel"); TRESOR_EL = null; sonChaleur(-1); majChronoTresor();
@@ -1772,9 +1786,9 @@ function brancherGP0(v, y) {
     if (GP_INST) { try { GP_INST.api.detruire(); } catch (e) { } GP_INST.boite.remove(); GP_INST = null; }
     const boite = document.createElement("div"); boite.className = "gp-rendu"; scene.appendChild(boite);
     const focus = vue === "poursuite" ? suiviGP() : ETAT.gpFocus && D.personnes.some(p => p.nom === ETAT.gpFocus) ? ETAT.gpFocus : (qui && D.personnes.some(p => p.nom === qui) ? qui : D.personnes[0].nom);
-    const api = Piste.monter(boite, { circuit: ci, effets: true, ambiance: amb, mode: deux ? "2d" : "3d", camera: vue === "poursuite" ? "poursuite" : camGP(), sansVoitures: vue === "visite", tour: TOUR_GP, voitures: vs, pts: et.pts, focus,
+    const api = Piste.monter(boite, { circuit: ci, effets: true, ambiance: amb, mode: deux ? "2d" : "3d", camera: vue === "poursuite" ? "poursuite" : camGP(), sansVoitures: vue === "visite" && !voituresEnVisite(ci), tour: TOUR_GP, voitures: vs, pts: et.pts, focus,
       atoutCol: null, piegeCol: null, accent: couleurAccent(), titre: GPS[ci].gp + ", " + GPS[ci].ville, portrait: n => avatarCourse(n),   // v20.59 (relecture jeu-joueur) + v20.61 (Théo : en course, toujours le visage, jamais le casque de l'écurie) : la même tête que partout (accessoire du mois en cours, ou accessoire mérité), plus un 2e costume du même univers
-      image: etiquettesGP, toucher: n => { if (vueGP(ci) === "poursuite") { suivreGP(n); return; } ETAT.gpFocus = n; garder(); if (GP_INST) GP_INST.api.focus(n); toast("👀 " + n + " est mis en avant."); },
+      image: etiquettesGP, toucher: n => { if (vueGP(ci) === "poursuite") { suivreGP(n); return; } if (vueGP(ci) === "visite") return; /* v21.38 : en Visite, toucher une F1 garée ne fait rien (on explore le décor) */ ETAT.gpFocus = n; garder(); if (GP_INST) GP_INST.api.focus(n); toast("👀 " + n + " est mis en avant."); },
       perdu: () => { if (GP_INST && GP_INST.boite === boite) GP_INST = null;   // audit B6 : circuit coupé par le navigateur → on le relance (2 fois au plus)
         if (GP_RELANCES < 2 && typeof rendreTrophees === "function") { GP_RELANCES++; setTimeout(() => { if (boite.isConnected && !document.hidden) rendreTrophees(); }, 400); } } });
     GP_INST = { cle, api, boite, niv: api.type === "3d" && api.qualite ? api.qualite().niveau : "" };

@@ -1852,7 +1852,7 @@ html.sans-qm .qm, html.sans-qm .qm-b { display: none !important; }
 
 /* ---------- v17.6 · Course, vues « V2 » (circuit de Noël d'abord) : piste épurée, sélecteur 🗺️ / 📺 / 🚁 et gros bouton ⛶ sous l'image ---------- */
 .gp-piste.v2 .gp-tour:empty { display: none; }
-.gp-piste.v2.vue-visite .gp-tags3 { display: none; }   /* v17.10 : les têtes restent collées à leur voiture (plus de colonne) : elles reviennent sur la Carte 2D ; la Visite n'a pas de voitures */
+/* v21.38 (Théo) : en Visite, les F1 sont garées à leur place → leurs têtes les suivent (sous l'énigme, le joystick et les boutons : z-index 1) ; pendant une recherche de trésor, voitures et têtes rentrent au garage */
 .gp-piste.v2.vue-visite :is(.gp-zones, .gp-pops, .gp-com) { display: none; }   /* Visite : la carte seule, aucune étiquette */
 .gp-vues2 { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin: 10px 0 4px; }
 .gp-sel { display: flex; padding: 3px; gap: 3px; border-radius: 14px; background: var(--panel-2); border: 1px solid var(--rule); min-width: 0; }

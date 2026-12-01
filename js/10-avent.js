@@ -535,7 +535,7 @@ function jeuAvent(zone, id) {
   const pos = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
   const envoyer = (e, t) => { if (!G || !G.enJeu || G.fin || !J.toucher) return; const p = pos(e); try { J.toucher(G, p.x, p.y, t); } catch (er) { console.error(er); } };
   cv.addEventListener("pointerdown", e => { e.preventDefault(); appui = true; try { cv.setPointerCapture(e.pointerId); } catch (er) { /* rien */ } envoyer(e, "down"); });
-  cv.addEventListener("pointermove", e => { if (appui || (e.pointerType === "mouse" && !J.libre)) envoyer(e, "move"); });
+  cv.addEventListener("pointermove", e => { if (appui) envoyer(e, "move"); });   // v21.35 (Théo, équité) : à la souris aussi, il faut appuyer pour jouer (avant : la hotte suivait le pointeur sans clic, avantage ordinateur)
   const lacher = e => { if (!appui) return; appui = false; envoyer(e, "up"); };
   cv.addEventListener("pointerup", lacher); cv.addEventListener("pointercancel", lacher);
   const eff = zone.querySelector('[data-avj="eff"]'); if (eff) eff.addEventListener("click", () => { if (G) { G.s.tr = []; } });

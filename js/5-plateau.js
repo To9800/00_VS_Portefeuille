@@ -172,6 +172,9 @@ function cartesNouveautes(l) {
   const lotVingt = l.some(e => annonceEtape(e) === vingt), lotPremier = revele && l.some(e => annonceEtape(e) === premier);
   const c = l.map(e => { const f = NV_CARTES[e.id] || {}, mots = String(e.resume || "").split(/\s+/);
     return { id: e.id, vis: f.v || e.ico, t: (revele && f.tR) || f.t || (revele && e.nomRevele) || e.nom, ph: (revele && f.phR) || f.ph || mots.slice(0, 9).join(" ") + (mots.length > 9 ? "…" : ""), g: f.g || "", q: f.q || "", regle: e.regle }; });
+  if (lotVingt && !revele) c.push(   // v21.38 (Théo, 01/12) : deux cartes pour que personne ne soit perdu en janvier (deux phrases chacune, le détail reste dans 📖 Règles)
+    { id: "coupe", vis: "🏆", t: "La Coupe brisée", ph: "Chaque trésor trouvé te donne un éclat de la Coupe.", q: "Réunis les 12 : ensemble, ils cachent une dernière énigme." },
+    { id: "minijeux", vis: "🎲", t: "Un mini-jeu par mois", ph: "Chaque univers a son jeu, dévoilé le 1er du mois.", q: "Aucun point au championnat : des trophées, des titres, des objets d'écurie." });
   if (lotPremier) c.push({ id: "circuits", y });
   c.push({ id: "fin", promesse: lotVingt && !revele, lancement: lotVingt || lotPremier });
   return { c, lotPremier };

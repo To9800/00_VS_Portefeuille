@@ -1,0 +1,136 @@
+/* v21.49 · 🩺 Le mouchard (Théo, 01/12/2026)
+   L'appli prévient toute seule Théo quand quelque chose ne va pas sur le téléphone d'un joueur, sans qu'il ait à le dire :
+     - « erreur »    : une erreur du programme (message + fichier:ligne) ;
+     - « lent »      : une animation (course 2D ou 3D, ver, mini-jeu, carte…) qui saccade : images par seconde, saccades (image > 50 ms), gels (> 1/4 s) ;
+     - « demarrage » : l'appli a mis plus de 12 s à afficher ses données.
+   Rien de financier n'est envoyé : l'écran, la version, l'appareil (système, navigateur, cœurs, mémoire, écran, réseau) et la mesure.
+   Sobre : la mesure de fluidité ne tourne QUE pendant qu'une animation est à l'écran ; un même souci part au plus une fois par jour et par appareil,
+   8 envois au plus par jour ; envoi groupé 4 s après le souci (ou en quittant l'appli). Jamais en test automatique, jamais dans l'aperçu admin.
+   Le serveur (versus/Mouchard.js) range tout dans l'onglet « Santé appli » ; l'admin lit la liste dans Réglages › 🩺 Santé de l'appli.
+   Ce fichier ne doit JAMAIS casser l'appli : tout est sous try/catch. */
+(function () {
+  "use strict";
+  if (window.Mouchard) return;
+  const MAX_JOUR = 8, CLE = "versus.mouchard", file = [];
+  let minu = null;
+  const lire = () => { try { return JSON.parse(localStorage.getItem(CLE) || "{}") || {}; } catch (e) { return {}; } };
+  const ecrire = o => { try { localStorage.setItem(CLE, JSON.stringify(o)); } catch (e) { /* stockage indisponible */ } };
+  const jour = () => { const d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
+
+  function ecran() {
+    try {
+      const v = typeof vueActive === "function" ? vueActive() : (location.hash || "").replace("#", "");
+      if (v === "trophees") return "course " + (typeof ETAT !== "undefined" && ETAT.gp2d === "1" ? "2D" : "3D");
+      return v || "?";
+    } catch (e) { return "?"; }
+  }
+  function appareil() {
+    try {
+      const n = navigator, ua = n.userAgent || "";
+      const os = /iPhone|iPad/.test(ua) ? "iPhone/iPad " + ((ua.match(/OS (\d+)/) || [])[1] || "") : /Android/.test(ua) ? "Android " + ((ua.match(/Android ([\d.]+)/) || [])[1] || "")
+        : /Windows/.test(ua) ? "Windows" : /Mac OS/.test(ua) ? "Mac" : /Linux/.test(ua) ? "Linux" : "autre";
+      const nav = (ua.match(/Firefox\/(\d+)/) && "Firefox " + ua.match(/Firefox\/(\d+)/)[1]) || (/EdgA?\//.test(ua) && "Edge") || (/SamsungBrowser/.test(ua) && "Samsung")
+        || (ua.match(/(?:Chrome|CriOS)\/(\d+)/) && "Chrome " + ua.match(/(?:Chrome|CriOS)\/(\d+)/)[1]) || (/Safari/.test(ua) && "Safari") || "?";
+      const ga = (n.connection && n.connection.saveData) ? "économie de données" : "";
+      return [os.trim(), nav, (n.hardwareConcurrency || "?") + " cœurs", n.deviceMemory ? n.deviceMemory + " Go" : "", screen.width + "×" + screen.height + " @" + (Math.round((window.devicePixelRatio || 1) * 10) / 10),
+        (n.connection && n.connection.effectiveType) || "", ga].filter(Boolean).join(" · ");
+    } catch (e) { return "?"; }
+  }
+
+  /** met un souci dans la file (une fois par jour et par appareil pour la même clé) */
+  function signaler(type, detail, ec, cleDoublon) {
+    try {
+      detail = String(detail || "").slice(0, 500); if (!detail) return;
+      ec = String(ec || ecran()).slice(0, 80);
+      const j = jour(), m = lire(); if (m.j !== j) { m.j = j; m.n = 0; m.vu = []; }
+      const k = cleDoublon || (type + "|" + ec + "|" + detail.slice(0, 120));
+      if (m.vu.indexOf(k) >= 0 || m.n >= MAX_JOUR) return;
+      m.vu.push(k); m.n++; ecrire(m);
+      file.push({ type: type, ecran: ec, detail: detail });
+      clearTimeout(minu); minu = setTimeout(envoyer, 4000);
+    } catch (e) { /* jamais d'erreur à cause du mouchard */ }
+  }
+  function envoyer() {
+    try {
+      clearTimeout(minu); minu = null;
+      if (!file.length) return;
+      if (navigator.webdriver && !window.__MOUCHARD_TEST) { file.length = 0; return; }   // tests automatiques : rien ne part
+      if (typeof simulation === "function" && simulation()) { file.length = 0; return; }   // aperçu admin / vue joueur : rien ne part
+      if (navigator.onLine === false) return;   // la file attend le retour du réseau
+      const cle = localStorage.getItem("versus.cle"), url = typeof apiUrl === "function" ? apiUrl() : "";
+      if (!cle || !url) return;
+      const corps = { cle: cle, action: "bug", auto: true, version: (window.VERSUS_VERSION || {}).app || "", appareil: appareil(), items: file.splice(0, 10) };
+      fetch(url, { method: "POST", body: JSON.stringify(corps), keepalive: true }).catch(() => null);
+    } catch (e) { /* tant pis : le mouchard ne gêne jamais */ }
+  }
+  addEventListener("online", () => { if (file.length) envoyer(); });
+  addEventListener("pagehide", envoyer);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) envoyer(); });
+
+  /* ---------- 1. les erreurs du programme ---------- */
+  const fichier = s => String(s || "").replace(location.origin, "").replace(/^\/+/, "").replace(/^.*\/00_VS_Portefeuille\//, "").replace(/\?.*$/, "");
+  const premiereLigne = st => { const m = String(st || "").match(/([\w\-./]+\.js)(?:\?[^:]*)?:(\d+)/); return m ? fichier(m[1]) + ":" + m[2] : ""; };
+  const BRUIT = /Script error\.?$|ResizeObserver loop|AbortError|aborted|Failed to fetch|NetworkError|Load failed|réseau|Réseau|Délai dépassé|Réponse illisible|network/i;
+  addEventListener("error", e => {
+    try {
+      if (!e || !e.message || BRUIT.test(e.message)) return;   // une image ou un son qui ne charge pas n'a pas de message : ignoré
+      if (e.filename && !/^https?:/.test(e.filename)) return;   // extensions du navigateur
+      if (e.filename && e.filename.indexOf(location.origin) !== 0) return;   // scripts d'ailleurs (bibliothèques) : message illisible
+      signaler("erreur", e.message + (e.filename ? " (" + fichier(e.filename) + ":" + e.lineno + ")" : ""));
+    } catch (x) { }
+  });
+  addEventListener("unhandledrejection", e => {
+    try {
+      const r = e && e.reason, msg = r && (r.message || (typeof r === "string" ? r : "")); if (!msg || BRUIT.test(msg)) return;
+      const ou = r && r.stack ? premiereLigne(r.stack) : ""; signaler("erreur", msg + (ou ? " (" + ou + ")" : " (promesse)"));
+    } catch (x) { }
+  });
+
+  /* ---------- 2. la fluidité des animations ---------- */
+  const P = { raf: 0, der: 0, t: 0, n: 0, lent: 0, gel: 0, ec: "" };
+  function scene() {   // le nom de l'animation à l'écran, ou "" s'il n'y en a pas
+    try {
+      if (document.hidden) return "";
+      if (typeof GP_INST !== "undefined" && GP_INST && GP_INST.api && GP_INST.api.enCours && GP_INST.api.enCours()) return ecran();
+      const vu = [].slice.call(document.querySelectorAll("canvas")).find(c => { const r = c.getBoundingClientRect(); return r.width >= 150 && r.height >= 120 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; });
+      if (!vu) return "";
+      const id = vu.closest("[id]"); const e = ecran();
+      return id && !/^v-/.test(id.id) ? e + " · " + id.id : e;
+    } catch (e) { return ""; }
+  }
+  function bilan() {
+    if (P.t >= 6) {
+      const fps = P.n / P.t, pct = P.n ? P.lent / P.n : 0;
+      if (fps < 24 || pct > .15 || P.gel >= 3)
+        signaler("lent", Math.round(fps) + " images/s · " + Math.round(pct * 100) + " % de saccades · " + P.gel + " gel" + (P.gel > 1 ? "s" : "") + " sur " + Math.round(P.t) + " s", P.ec, "lent|" + P.ec);
+    }
+    P.t = 0; P.n = 0; P.lent = 0; P.gel = 0;
+  }
+  function image(now) {
+    P.raf = 0;
+    if (P.der) { const d = now - P.der; if (d < 2000) { P.t += d / 1000; P.n++; if (d > 50) P.lent++; if (d > 250) P.gel++; } }   // > 2 s : appli mise de côté, pas une saccade
+    P.der = now;
+    if (P.t >= 20) bilan();
+    if (P.ec) P.raf = requestAnimationFrame(image);
+  }
+  setInterval(() => {
+    try {
+      const s = scene();
+      if (s && !P.ec) { P.ec = s; P.der = 0; P.raf = requestAnimationFrame(image); }
+      else if (!s && P.ec) { if (P.raf) cancelAnimationFrame(P.raf); P.raf = 0; bilan(); P.ec = ""; }
+      else if (s && s !== P.ec) { bilan(); P.ec = s; }
+    } catch (e) { }
+  }, 2000);
+
+  /* ---------- 3. l'ouverture de l'appli ---------- */
+  const t0 = Date.now();
+  const guet = setInterval(() => {
+    try {
+      const pret = typeof D !== "undefined" && D && D.personnes, s = (Date.now() - t0) / 1000;
+      if (pret) { clearInterval(guet); if (s > 12) signaler("demarrage", "données affichées en " + Math.round(s) + " s", "ouverture", "demarrage"); }
+      else if (s > 60) { clearInterval(guet); if (navigator.onLine !== false && localStorage.getItem("versus.cle")) signaler("demarrage", "données toujours pas affichées après 60 s", "ouverture", "demarrage"); }
+    } catch (e) { clearInterval(guet); }
+  }, 1000);
+
+  window.Mouchard = { signaler: signaler, envoyer: envoyer, appareil: appareil, _P: P };
+})();

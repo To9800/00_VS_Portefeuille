@@ -1811,20 +1811,21 @@ function seanceCarte() {
 /* v21.20 (Théo, 27/11) : un événement né d'une séance (journée folle, krach, sommet du S&P) n'est annoncé qu'une fois la séance FINIE ;
    pendant la séance, un simple signe « en route » (la journée n'est pas terminée). Fin de séance, heure de Paris (cours Google en léger différé) :
    17 h 45 pour un portefeuille seulement coté à Paris, 22 h 15 s'il a une ligne cotée à New York ; toujours 22 h 15 pour le S&P 500.
+   v21.40 (Théo, 01/12) : le S&P 500 du Versus est l'ETF ESE coté à Paris (Euronext) : sa séance finit donc à 17 h 45 comme Paris (FIN_SP).
    La crypto (24 h/24, sans clôture) reste en direct. */
-const FIN_PARIS = 17.75, FIN_NY = 22.25;
+const FIN_PARIS = 17.75, FIN_NY = 22.25, FIN_SP = FIN_PARIS;
 function heureParis() { const n = new Date(); let y = n.getFullYear(), m = n.getMonth() + 1, d = n.getDate(), h = n.getHours() + n.getMinutes() / 60;
   try { const f = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(n), g = t => +f.find(x => x.type === t).value;
     y = g("year"); m = g("month"); d = g("day"); h = g("hour") + g("minute") / 60; } catch (e) { /* ancien navigateur : l'heure du téléphone */ }
   return { iso: isoJour(new Date(y, m - 1, d, 12)), h }; }
 function finPf() { let t = []; try { t = tickersTenus(); } catch (e) { t = []; } return t.some(x => /^(NASDAQ|NYSE|NYSEARCA|NYSEAMERICAN|BATS):/.test(x)) ? FIN_NY : FIN_PARIS; }
 function seanceFinie(d, fin) { const P = heureParis(), j = new Date(d + "T12:00:00").getDay(); return d < P.iso || j === 0 || j === 6 || (d === P.iso && P.h >= fin); }   // le week-end, pas de séance à attendre
-function finEvK(k) { return k === "feu" || k === "joie" ? finPf() : FIN_NY; }
+function finEvK(k) { return k === "feu" || k === "joie" ? finPf() : FIN_SP; }
 /** les événements « en route » (séance pas finie) : [{ k, p, ic, t }] */
 function evEnRoute() {
   const out = []; if (!M || M.simple) return out;
   try { const x = seanceCarte(); if (x && !seanceFinie(x.d, finPf()) && Math.abs(x.p) >= FOLLE_SEUIL - 1e-9) out.push({ k: x.p > 0 ? "joie" : "feu", d: x.d, e: x.e, sens: x.p > 0 ? 1 : -1, niv: Math.abs(x.p) >= FOLLE_FORT - 1e-9 ? 3 : Math.abs(x.p) >= FOLLE_MID - 1e-9 ? 2 : 1, enRoute: true, p: x.p, ic: x.p > 0 ? "🎆" : "🔥", t: x.p > 0 ? "En route vers un feu d'artifice" : "En route vers un incendie", de: "" }); } catch (e) { /* rien */ }
-  try { const l = varsEv(closEv("S&P 500"), 5), y = l[l.length - 1]; if (y && !seanceFinie(y.d, FIN_NY) && y.p <= KRACH_SEUIL + 1e-9) out.push({ k: "krach", d: y.d, enRoute: true, p: y.p, ic: "🌍", t: "Krach possible", de: "S&P 500" }); } catch (e) { /* rien */ }
+  try { const l = varsEv(closEv("S&P 500"), 5), y = l[l.length - 1]; if (y && !seanceFinie(y.d, FIN_SP) && y.p <= KRACH_SEUIL + 1e-9) out.push({ k: "krach", d: y.d, enRoute: true, p: y.p, ic: "🌍", t: "Krach possible", de: "S&P 500" }); } catch (e) { /* rien */ }
   out.forEach(z => { z.fort = z.niv === 3; z.cleR = "route:" + z.k + ":" + z.d + ":" + (z.niv || 1); });
   return out;
 }
@@ -2166,7 +2167,7 @@ function evRisque(k) {
 function evNaissants() {
   const out = [];
   try { const x = journeeFolle(); if (x) out.push(Object.assign({}, x, { k: x.sens < 0 ? "feu" : "joie", folle: true })); } catch (e) { /* rien */ }
-  const dernier = (k, fin) => { try { const l = evDe(k); if (!fin || ((k === "krach" || k === "sommet") && !seanceFinie(fin, FIN_NY))) return; l.filter(x => x.d === fin).forEach(x => out.push(x)); } catch (e) { /* données absentes */ } };
+  const dernier = (k, fin) => { try { const l = evDe(k); if (!fin || ((k === "krach" || k === "sommet") && !seanceFinie(fin, FIN_SP))) return; l.filter(x => x.d === fin).forEach(x => out.push(x)); } catch (e) { /* données absentes */ } };
   const finSP = (closEv("S&P 500").slice(-1)[0] || {}).d, finBTC = (closEv("Bitcoin").slice(-1)[0] || {}).d, finH = (seancesHisto().slice(-1)[0] || {}).d;
   dernier("krach", finSP); dernier("sommet", finSP); dernier("crypto", finBTC); dernier("serie", finH); dernier("plat", finH); dernier("relache", isoJour(new Date()));
   ["record", "pirebaisse", "volhaut", "volbas"].forEach(k => dernier(k, finH));   // lot 63 : naissent seulement à la dernière séance de l'historique

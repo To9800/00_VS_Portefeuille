@@ -1440,6 +1440,12 @@ function ouvrirPortrait() {
   o.addEventListener("click", ev => { if (ev.target === o) fermer(); }); o.querySelector(".rg-x").addEventListener("click", fermer);
   o.querySelector("#pt-garder").addEventListener("click", () => { o.remove(); garderEcurie(); try { rendreVue(vueActive()); } catch (e) { }
     try { if (!stock.get("versus.portraitOu")) { stock.set("versus.portraitOu", "1"); setTimeout(() => toast("👤 Portrait enregistré ! Pour le changer plus tard : ⚙️ Réglages › Mon portrait, ou touche ta tête dans le Classement."), 600); } } catch (e) { } });   // v19.9 (Théo) : dire une fois où il se trouve
+  // v21.40 (Théo) : la F1 de l'aperçu se touche : elle mène à l'Écurie, sur ta voiture (le portrait en cours est proposé à l'enregistrement d'abord)
+  const depart = JSON.stringify(ECU.e);
+  o.addEventListener("click", ev => { if (!ev.target.closest || !ev.target.closest(".tp-duo-f1")) return;
+    const modifie = ECU && JSON.stringify(ECU.e) !== depart;
+    if (modifie && confirm("Enregistrer ton portrait avant d'aller à l'Écurie ?")) o.querySelector("#pt-garder").click(); else fermer();
+    ETAT.podium = "ecurie"; garder(); try { allerA("trophees"); rendreTrophees(); scrollTo(0, 0); } catch (e) { /* rien */ } });
   brancherPilote(o);
 }
 /* V16.26 · la bulle « Fais ton portrait ! » : une seule fois, pour qui n'a jamais réglé sa tête, à partir du lancement */

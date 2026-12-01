@@ -123,8 +123,9 @@ const fenetre = () => { if ([...document.querySelectorAll(".voile")].some(v => !
     const tab = await p.evaluate(() => { const t = document.querySelector("#v-mois table.grille"), c = t && t.parentElement; return t ? { t: Math.round(t.getBoundingClientRect().width), c: Math.round(c.getBoundingClientRect().width) } : null; });
     ok(tab && tab.t >= tab.c - 8, "Mois : le tableau mois par mois remplit la largeur" + tag, tab);
     await p.evaluate(() => { allerA("moi"); const t = document.querySelector('[data-m-ong="patrimoine"]'); if (t) t.click(); }); await p.waitForTimeout(1200);
-    const pat = await p.evaluate(() => ({ une: document.getElementById("v-moi").classList.contains("ordi-1col"), w: Math.round(document.querySelector("#v-moi details.acc").getBoundingClientRect().width), h: Math.round(document.querySelector("#v-moi .hero, #v-moi section").getBoundingClientRect().width) }));
-    ok(pat.une && Math.abs(pat.w - pat.h) < 4, "Moi › Patrimoine : une seule colonne centrée, rubriques repliées à la suite" + tag, pat);
+    const pat = await p.evaluate(() => { const r = s => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; }, h = r("#v-moi > .hero"), b = r('#v-moi > section.m-bloc[id^="p-"]'), d = r("#v-moi > details.acc");
+      return { deux: !document.getElementById("v-moi").classList.contains("ordi-1col"), gauche: h && Math.round(h.left), droite: b && Math.round(b.left), rub: d && Math.round(d.left), hautBloc: b && Math.round(b.top), hautHero: h && Math.round(h.top) }; });
+    ok(pat.deux && pat.droite > pat.gauche + 300 && pat.rub === pat.gauche && Math.abs(pat.hautBloc - pat.hautHero) < 4, "Moi › Patrimoine (v21.34) : le net, la répartition et les rubriques à gauche ; Épargne, Bourse… à droite, en haut" + tag, pat);
     await p.evaluate(() => { const t = document.querySelector('[data-m-ong="jour"]'); if (t) t.click(); }); await p.waitForTimeout(1000);
     const mk = await p.evaluate(() => ({ aide: /Clic droit : un marché seul/.test(document.querySelector("#v-moi").innerText) || !/Toucher long/.test(document.querySelector("#v-moi").innerText), env: /Clique sur une enveloppe/.test(document.querySelector("#v-moi").innerText), avant: document.querySelectorAll("#v-moi [data-mk-cache].on").length }));
     await p.click("#v-moi [data-mk-i]", { button: "right" }); await p.waitForTimeout(500);

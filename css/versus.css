@@ -3634,3 +3634,4 @@ html.ordi #v-mois h2.sec.ordi-trie { cursor: pointer; }
 .rec-t b { font: 700 14px/1.25 var(--f-text); } .rec-t em { font-style: normal; font-size: 11.5px; color: var(--ink-2); }
 .rec-n { font: 700 10px var(--f-text); color: var(--gold); text-transform: uppercase; letter-spacing: .06em; }
 .duels-s { display: grid; gap: 6px; margin-top: 8px; } .duel-s { margin: 0; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--down) 8%, var(--panel)); font-size: 13px; }
+.mj-carte, .gp-tablette { scroll-margin-top: 72px; }   /* v21.47 : « Mini-jeu du jour ↓ » ne cache plus le haut de la carte sous l'en-tête */

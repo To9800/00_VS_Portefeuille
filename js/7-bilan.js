@@ -1188,6 +1188,19 @@ $("#liaison-sante").addEventListener("click", async () => {
     (d ? '<p class="info sante-duree">Durée : ' + esc(d) + (rep.cache ? " (gardé 5 min)" : "") + "</p>" : "") +
     rep.joueurs.map(j => '<div class="sante' + (ico(j) === "🔴" ? " rouge" : ico(j) === "⏳" ? " attente" : "") + '"><span class="sante-ico" aria-hidden="true">' + ico(j) + "</span><p><b>" + esc(j.nom) + "</b> " + esc(j.texte) + "</p></div>").join("");
 });
+/* v21.49 · 🩺 Santé de l'appli (Théo, 01/12) : ce que le mouchard (js/mouchard.js) a repéré tout seul chez chacun : erreurs, lenteurs, ouvertures lentes.
+   Jamais un montant : l'écran, la mesure, la version et l'appareil. Le plus récent d'abord. */
+$("#liaison-mouchard").addEventListener("click", async () => {
+  const b = $("#liaison-mouchard"); b.disabled = true; $("#liaison-res").innerHTML = '<p class="info">⏳ Lecture…</p>';
+  const rep = await posterAdmin({ action: "mouchard" }); b.disabled = false;
+  if (!rep.ok || !rep.soucis) { $("#liaison-res").innerHTML = '<p class="info">' + esc(rep.message || "Lecture impossible.") + "</p>"; return; }
+  if (!rep.soucis.length) { $("#liaison-res").innerHTML = '<p class="info sante-titre">✅ Rien à signaler : aucune erreur ni lenteur repérée chez personne.</p>'; return; }
+  const ICO = { erreur: "🔴", lent: "🐢", demarrage: "⏳" }, LIB = { erreur: "erreur", lent: "lenteur", demarrage: "ouverture lente" };
+  const jj = s => { const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3] + "/" + m[2] : s; };
+  $("#liaison-res").innerHTML = '<p class="info sante-titre">🩺 ' + rep.soucis.length + " souci" + (rep.soucis.length > 1 ? "s" : "") + " repéré" + (rep.soucis.length > 1 ? "s" : "") + " (les plus récents d'abord)</p>" +
+    rep.soucis.map(s => '<div class="sante' + (s.type === "erreur" ? " rouge" : " attente") + '"><span class="sante-ico" aria-hidden="true">' + (ICO[s.type] || "•") + "</span><p><b>" + esc(s.nom) + "</b> · " + esc(LIB[s.type] || s.type) + " · " + esc(s.ecran) +
+      (s.fois > 1 ? " · ×" + s.fois : "") + "<br>" + esc(s.detail) + '<br><small>' + esc(jj(s.jour) + " " + s.heure + " · v" + s.version + " · " + s.appareil) + "</small></p></div>").join("");
+});
 $("#liaison-import").addEventListener("click", async () => { const rep = await actionLiaison("importer"); if (rep.ok) { await charger(true); majLiaison(); } });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !(window.Ordi && Ordi.actif())) { $("#saisie").hidden = true;   // v21.34 · ordinateur : js/ordi.js ferme seulement la fenêtre du dessus (avant : les trois d'un coup)
  $("#reglages").hidden = true; $("#notifs").hidden = true; } });

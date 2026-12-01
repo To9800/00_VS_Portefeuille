@@ -12221,7 +12221,7 @@
     // ---- cockpit : rebord, casque, halo, rétroviseurs
     casque3D(g, v, accent);
     // halo : arceau de titane au-dessus du casque, pilier central jusqu'au museau (la finition le colore : or, argent, néon…)
-    const FC = FIN_COL[v.finition], TF = v.teintes && v.teintes.finition, colFin = FC ? (TF ? hex(TF) : FC[0] ? hex(FC[0]) : c) : null, emFin = FC ? FC[1] : 0;   // v20.70 · 🎨 liseré à la couleur choisie
+    const FC = v.finition === "mat" || v.finition === "brillant" ? null : FIN_COL[v.finition], TF =   /* v21.36 (Théo) : mat et brillant sont des ÉTATS DE SURFACE (reflets), plus des liserés colorés */ v.teintes && v.teintes.finition, colFin = FC ? (TF ? hex(TF) : FC[0] ? hex(FC[0]) : c) : null, emFin = FC ? FC[1] : 0;   // v20.70 · 🎨 liseré à la couleur choisie
     const H = [[-.5, 1.04, .5], [-.42, 1.3, .48], [-.18, 1.47, .44], [.18, 1.53, .34], [.5, 1.5, .17], [.66, 1.47, 0]];
     tube(g, H.concat(H.slice(0, -1).reverse().map(p => [p[0], p[1], -p[2]])), .06, colFin || titane, emFin, 4);
     tube(g, [[.66, 1.47, 0], [.82, 1.3, 0], [.95, 1.0, 0]], .065, colFin || titane, emFin, 4);
@@ -12810,7 +12810,7 @@
     }
     const BV = (S.voiles || []).map(f => { if (!f) return null; const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, f, gl.STATIC_DRAW); return { b, n: f.length / 7 }; });
     const JEU = o.jeu || null, BJ = JEU && JEU.geos ? JEU.geos.map(g => tampon(gl, g)) : []; const BJD = [];   // v21.31 · objets de jeu supplémentaires (o.jeu), dessinés à chaque image
-    const V = ecurieDes(o.voitures).map(v => ({ v, b: tampon(gl, voiture(v)), s: 0, voie: 0, rang: 0, rot: 0, hist: [], x: 0, y: 0, z: 0, cap: 0, vit: 0 }));
+    const V = ecurieDes(o.voitures).map(v => ({ v, b: tampon(gl, voiture(v)), spec: v.finition === "mat" ? .06 : v.finition === "brillant" ? 1.25 : .55, s: 0, voie: 0, rang: 0, rot: 0, hist: [], x: 0, y: 0, z: 0, cap: 0, vit: 0 }));
     // lumières (lampadaires, projecteurs) en sprites additifs
     const LUM = S.lum, bL = gl.createBuffer(); { const d = []; LUM.forEach(l => d.push(l[0], l[1], l[2], l[3], l[4], l[5], A.nuit ? .55 : 0, l[6] * 1.6)); gl.bindBuffer(gl.ARRAY_BUFFER, bL); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW); }
     // particules du thème (neige de Noël, sable de Dune, lucioles, poussière d'étoiles…)
@@ -12931,8 +12931,8 @@
       const KV = I.mode === "helico" ? 1.8 : 1;   // v16.35 · vue d'hélico : voitures grossies pour rester lisibles
       const VV = I.sansVoit ? [] : V;   // v17.6 · 📺 Visite : la carte seule, sans aucune voiture
       VV.forEach(x => {
-        gl.uniform4f(U.uTint, 1, 1, 1, A.nuit ? .2 : 0);
-        const M = modele(x.x, x.y + .05, x.z, x.cap, x.tang, KV); gl.uniformMatrix4fv(U.uM, false, M); lier(gl, PL, x.b); gl.drawArrays(gl.TRIANGLES, 0, x.b.n);
+        gl.uniform4f(U.uTint, 1, 1, 1, A.nuit ? .2 : 0); gl.uniform1f(U.uSpec, x.spec !== undefined ? x.spec : .55);   // v21.36 : mat (presque pas de reflet) / brillant (verni)
+        const M = modele(x.x, x.y + .05, x.z, x.cap, x.tang, KV); gl.uniformMatrix4fv(U.uM, false, M); lier(gl, PL, x.b); gl.drawArrays(gl.TRIANGLES, 0, x.b.n); gl.uniform1f(U.uSpec, .55);
         gl.uniform4f(U.uTint, 1, 1, 1, 0);
         ROUES.forEach(([wx, wz, rr], i) => [1, -1].forEach(sd => {
           const rb = roues[i][sd > 0 ? 0 : 1], Mw = mul(M, mul(modele(wx, rr, sd * wz, 0, 0, 1), rotZ(-x.rot * .6 / rr)));
@@ -14005,9 +14005,8 @@
       if (v.livree === "galaxie") h += [[-6, -5], [5, -6.5], [7, 4], [-3, 7.5]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r=".7" fill="#fff"/>').join("");
       if (v.livree === "or" || v.livree === "oranime" || v.livree === "chrome" || v.livree === "platine") h += '<path d="M-6.5 -6.5A9.3 9.3 0 0 1 4 -8.4" stroke="#fff" stroke-width="1.2" fill="none" opacity=".8" stroke-linecap="round"/>';
     }
-    const FIN = { argent: "#E6EBF0", or: "#F7CF55", neon: c, diamant: "#C9F6FF", lauriers: "#E9C25A", etoilee: "#FFE596", soleil: "#FF9A2E", ailee: "#F7CF55", elfique: "#8FCB9A", biolum: "#5CF2E6", feuilledor: "#F5C842", houx: "#F2C94C", lisblanc: "#FFFFFF", lisnoir: "#11151B", mat: "#5A606A", brillant: "#FFFFFF" };
+    const FIN = { argent: "#E6EBF0", or: "#F7CF55", neon: c, diamant: "#C9F6FF", lauriers: "#E9C25A", etoilee: "#FFE596", soleil: "#FF9A2E", ailee: "#F7CF55", elfique: "#8FCB9A", biolum: "#5CF2E6", feuilledor: "#F5C842", houx: "#F2C94C", lisblanc: "#FFFFFF", lisnoir: "#11151B", mat: "#FFFFFF", brillant: "#FFFFFF" };
     if (f === "lisnoir") h += '<circle r="9.9" fill="none" stroke="#fff" stroke-width="1" opacity=".7"/>';   // v20.68 · finitions de départ
-    if (f === "brillant") h += '<path d="M-6.8 -7.4A10 10 0 0 1 3.6 -9.4" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"/>';
     if (f === "feuilledor") h += '<circle r="10.4" fill="none" stroke="#F5C842" stroke-width="1.6" stroke-dasharray="2.2 1.4 .8 1.8" style="filter:drop-shadow(0 0 2px #FFD84A)"/>' + [[-8.6, -6, 30], [7.8, -7, 110], [9.4, 4.6, 200], [-7.4, 7.6, 280], [0, -11.2, 0]].map(([x, y, a]) => '<path d="M' + (x - 1.6) + " " + y + "L" + (x - .2) + " " + (y - 1.5) + "L" + (x + 1.6) + " " + (y - .4) + "L" + (x + .6) + " " + (y + 1.4) + 'Z" fill="#FFE596" stroke="#9A6716" stroke-width=".25" transform="rotate(' + a + " " + x + " " + y + ')"/>').join("");
     if (f === "ailee") h += [-1, 1].map(s => '<path d="M' + s * 7 + " -6C" + s * 12 + " -12 " + s * 16 + " -9 " + s * 16 + " -6C" + s * 13 + " -7 " + s * 10 + ' -6 ' + s * 7.6 + ' -3.6Z" fill="#FFFDF2" stroke="#B9A06A" stroke-width=".4"/>').join("");
     if (f === "elfique") h += '<path d="M-10.6 -2C-12.6 1-12.6 5-10.4 8-8.6 5-8.6 1-10.6-2Z" fill="#4E9A5C" stroke="#EEF4F6" stroke-width=".6"/>';
@@ -14016,6 +14015,8 @@
     if (f === "lauriers") h += [-1, 1].map(s => [0, 1, 2].map(i => { const a = (150 - i * 32) * PI / 180, x = s * Math.cos(a) * 10.6, y = Math.sin(a) * 10.6 * -1 + 3; return '<ellipse cx="' + x.toFixed(1) + '" cy="' + (-y + 6).toFixed(1) + '" rx="1" ry="2.1" transform="rotate(' + (s * (60 - i * 30)) + " " + x.toFixed(1) + " " + (-y + 6).toFixed(1) + ')" fill="#E9C25A" stroke="#6B4B0C" stroke-width=".3"/>'; }).join("")).join("");
     if (f && v.teintes && v.teintes.finition) FIN[f] = v.teintes.finition;   // v20.70 · 🎨 liseré à la couleur choisie
     h += '<circle r="7" fill="' + c + '" stroke="' + (f ? FIN[f] : "#fff") + '" stroke-width="' + (f ? 2.1 : 1.8) + '"' + (f === "neon" || f === "biolum" ? ' style="filter:drop-shadow(0 0 2px ' + (f === "biolum" ? "#5CF2E6" : c) + ')"' : f === "feuilledor" ? ' style="filter:drop-shadow(0 0 1.5px #F5C842)"' : f === "diamant" ? ' style="filter:drop-shadow(0 0 1.5px #C9F6FF)"' : "") + "/>";
+    if (f === "mat") h += '<circle r="7" fill="#20242B" opacity=".28"/>';   // v21.36 (Théo) : Mat = la peinture éteinte (avant : un liseré gris)
+    if (f === "brillant") h += '<circle cx="-2.2" cy="-2.6" r="3.2" fill="#fff" opacity=".45"/><path d="M-6.8 -7.4A10 10 0 0 1 3.6 -9.4" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"/>';   // v21.36 : Brillant = un reflet sur la peinture vernie
     if (f === "etoilee") h += '<path d="M0 -10.6l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z" fill="#FFE596" stroke="#7A5300" stroke-width=".3"/>';
     if (f === "diamant") h += '<path d="M6 -6l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z" fill="#fff"/>';
     return h + gemmes2D(v);

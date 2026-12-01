@@ -3522,3 +3522,8 @@ html.ordi #gp-scene canvas:active { cursor: grabbing; }
 .gp-plein.recherche, .gp-plein:has(.gp-enigme.actif) { background: #000; }
 .gp-piste.v2:not(.gp-plein .gp-piste):has(.gp-enigme.actif) { max-width: 430px; margin-left: auto; margin-right: auto; }
 .av-app { font-style: normal; font-size: .85em; opacity: .8; }   /* v21.36 · 🖱️ / 📱 : l'appareil du record */
+/* v21.36 (Théo : « Mon portrait, on ne peut rien cliquer » sur ordinateur) · les rangées qui défilent au doigt (barre cachée) sont inaccessibles à la souris :
+   sur ordinateur, les rangées de choix passent à la ligne ; les bandes qui doivent rester en ligne montrent une fine barre de défilement */
+html.ordi :is(.tp-o, .ba-o, .cg-chips, .cg-vues, .slot-tabs, .gp-mois, .gp-cal, .rg-sommaire) { flex-wrap: wrap; overflow-x: visible; }
+html.ordi :is(.eta-l, .eta .bdg-grille, .saison .s-ys, .f-per, .ticker.fige, .pos .who div, .moi .m-onglets) { scrollbar-width: thin; }
+html.ordi :is(.eta-l, .eta .bdg-grille, .saison .s-ys, .f-per, .ticker.fige)::-webkit-scrollbar { display: block; height: 6px; }

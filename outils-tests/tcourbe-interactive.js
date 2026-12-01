@@ -55,7 +55,8 @@ const etat = p => p.evaluate(() => { const s = document.querySelector("#m-mk-pan
     const s = await p.$("#m-mk-panneau svg[data-cmk]"); ok(!!s, "téléphone : la courbe des Marchés est interactive");
     if (s) { const r = await s.boundingBox(); await p.touchscreen.tap(r.x + r.width * .6, r.y + r.height * .4); await p.waitForTimeout(200); const e = await etat(p);
       ok(e.tip && /%/.test(e.tip) && e.x === "visible" && e.pts > 0, "téléphone : un toucher sur la courbe montre la date et le % de chaque courbe", e); await p.screenshot({ path: CAP + "/courbe-tel.png" });
-      const tm = await p.evaluate(() => getComputedStyle(document.querySelector("#m-mk-panneau svg[data-cmk]")).touchAction); ok(tm === "pan-y", "téléphone : la page défile toujours au doigt (glisser vertical)", tm); }
+      const tm = await p.evaluate(() => getComputedStyle(document.querySelector("#m-mk-panneau svg[data-cmk]")).touchAction); ok(tm === "pan-y", "téléphone : la page défile toujours au doigt (glisser vertical)", tm);
+      await p.touchscreen.tap(20, 300); await p.waitForTimeout(200); const e2 = await etat(p); ok(!e2.tip && e2.x === "hidden", "téléphone : toucher ailleurs referme la bulle", e2); }
     ok(!err.length, "téléphone : 0 erreur JS", err); await ctx.close(); }
   // 2. ordinateur : survol, molette, glisser, double-clic
   { const { p, ctx, err } = await ouvrir(b, { viewport: { width: 1440, height: 900 } });
@@ -64,6 +65,7 @@ const etat = p => p.evaluate(() => { const s = document.querySelector("#m-mk-pan
       await p.mouse.move(cx, cy); await p.waitForTimeout(150); let e = await etat(p); ok(e.tip && e.x === "visible", "ordinateur : au survol, la date et les valeurs s'affichent", e);
       const e0 = e; await p.mouse.wheel(0, -300); await p.waitForTimeout(300); e = await etat(p); ok(e.zoom && (e.debut !== e0.debut || e.fin !== e0.fin), "ordinateur : la molette zoome (dates des bords changées, « ↺ Toute la période » visible)", { avant: [e0.debut, e0.fin], apres: [e.debut, e.fin] });
       await p.screenshot({ path: CAP + "/courbe-ordi-zoom.png" });
+      const zb = await p.evaluate(() => (document.querySelector("#m-mk-panneau .m-mk-zb") || {}).textContent || ""); ok(/base 100 au \d\d\/\d\d/.test(zb), "ordinateur : au zoom, la nouvelle base est écrite (les % se lisent depuis le début de la fenêtre)", zb);
       const z1 = e; const s2 = await p.$("#m-mk-panneau svg[data-cmk]"), r2 = await s2.boundingBox(); await p.mouse.move(r2.x + r2.width * .5, r2.y + r2.height * .5); await p.mouse.down(); await p.mouse.move(r2.x + r2.width * .8, r2.y + r2.height * .5, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(300);
       e = await etat(p); ok(e.zoom && (e.debut !== z1.debut), "ordinateur : glisser déplace la fenêtre dans le temps", { avant: [z1.debut, z1.fin], apres: [e.debut, e.fin] });
       const s3 = await p.$("#m-mk-panneau svg[data-cmk]"), r3 = await s3.boundingBox(); await p.mouse.dblclick(r3.x + r3.width * .5, r3.y + r3.height * .5); await p.waitForTimeout(300); e = await etat(p);

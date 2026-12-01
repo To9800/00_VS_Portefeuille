@@ -3452,7 +3452,7 @@ html.ordi #v-moi > .m-onglets { order: -2; grid-column: 1 / -1; max-width: 680px
 html.ordi #v-moi > .m-per-flot { order: -2; grid-column: 2; }
 html.ordi #v-moi:has(> .m-per-flot) > .m-onglets { grid-column: 1; max-width: none; }
 html.ordi #v-moi > .m-mk { grid-column: 2; --ordi-d: 1; order: 1; }
-html.ordi #v-moi > :is(.m-barres, .m-carte-l) { grid-column: 1; }   /* v21.36 (Théo) : les % du jour de tes lignes, du meilleur au pire, sous « Mes enveloppes » (à gauche) ; à droite, les marchés et leur courbe */
+html.ordi #v-moi > :is(.m-barres, .m-carte-l) { grid-column: 2; --ordi-d: 1; order: 0; }   /* v21.37 (Théo : « c'est pour ça qu'on ouvre l'appli ») : les % du jour de tes lignes EN HAUT de la colonne de droite, avant les marchés et leur courbe */
 /* Moi › Patrimoine (v21.34, Théo : « pas bien optimisée ») : à gauche le patrimoine net, sa répartition et les courbes repliables ; à droite le détail Épargne, Immobilier, Bourse, assurance vie */
 html.ordi #v-moi > section.m-bloc[id^="p-"] { grid-column: 2; --ordi-d: 1; }
 /* Moi › Stats : courbe et mois par mois à gauche ; risque, records et répartition à droite */

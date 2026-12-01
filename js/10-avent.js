@@ -1020,7 +1020,7 @@ function htmlClassementAvent(jeu) {
     : '<p class="av-rang">' + (fige ? "Tu n'as pas de score sur ce jeu." : "Pas encore classé : joue une partie pour entrer au classement !") + "</p>";
   const L = l.length ? '<ol class="av-clas-l">' + l.map((x, k) => '<li class="' + (x.nom === moi ? "moi" : "") + (k < 3 ? " m" + (k + 1) : "") + '"><span class="av-pl">' + (MED[k] || k + 1 + "e") + '</span><span class="av-nm">' + esc(x.nom) + (x.nom === moi ? " <small>(toi)</small>" : "") + '</span><b class="av-sc">' + (x.app ? '<i class="av-app" title="' + (x.app === "o" ? "record fait sur ordinateur" : "record fait sur téléphone") + '">' + (x.app === "o" ? "🖱️" : "📱") + "</i> " : "") + esc(avFmt(J, x.score)) + (x.attente ? ' <small title="en route vers le serveur">⏳</small>' : "") + "</b></li>").join("") + "</ol>"
     : '<p class="av-vide">Personne n\'a encore de score : sois le premier !</p>';
-  return '<div class="av-clas-h"><b>🏆 Classement ' + (fige ? "final" : "en direct") + "</b><small>" + (fige ? "figé le 24 décembre à 23 h 59" : "rejoue autant que tu veux jusqu'au 24 décembre, 23 h 59") + "</small></div>" + rang + L;
+  return '<div class="av-clas-h"><b>🏆 Classement ' + (fige ? "final" : "en direct") + "</b><small>" + (fige ? "figé le 24 décembre à 23 h 59" : "rejoue autant que tu veux jusqu'au 24 décembre, 23 h 59") + " · à égalité, le premier arrivé passe devant</small></div>" + rang + L;
 }
 /** après une réponse du serveur ou un nouveau record : les classements ouverts se redessinent (rien d'autre ne bouge, la partie continue) */
 function majClassementsAvent() { try { document.querySelectorAll(".av-case .av-clas[data-jeu]").forEach(z => { const h = htmlClassementAvent(z.dataset.jeu); if (z.innerHTML !== h) z.innerHTML = h; }); } catch (e) { } }

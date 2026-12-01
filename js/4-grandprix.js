@@ -289,7 +289,20 @@ function selVuesGP(vue, cls, survol) {
 /** applique la vue 3D à la piste déjà montée (sans la reconstruire ni couper la course) */
 function appliquerVue3(api, vue) {
   if (!api || api.type !== "3d") return; const m = vue === "poursuite" ? "poursuite" : "helico";
-  if (api.mode() !== m) api.camera(m); if (api.voitures) api.voitures(vue !== "visite"); if (vue === "poursuite") api.focus(suiviGP());
+  if (api.mode() !== m) api.camera(m); if (api.voitures) api.voitures(vue !== "visite" || voituresEnVisite()); if (vue === "poursuite") api.focus(suiviGP());
+}
+/* v21.38 (Théo) · 📺 Visite et 🛸 Survol : les F1 des pilotes sont à leur place sur la piste, comme en course (avec leurs têtes).
+   PENDANT une recherche de trésor (période active, ou aperçu admin du trésor), elles restent au garage, comme avant : garées sur la piste,
+   elles pourraient cacher l'objet ou servir de repère, et leurs têtes passeraient sur l'énigme. */
+function voituresEnVisite(ci) {
+  if (TRESOR_APERCU) return false; const pi = document.getElementById("gp-piste");
+  if (pi && pi.querySelector(".gp-enigme.actif")) return false;
+  const c = ci || (pi && pi.dataset.circuit); return !(c && rechercheActive(tresorDuCircuit(c)));
+}
+/** v21.38 · à chaque image en 3D : montre ou range les voitures de la Visite selon la recherche de trésor (rien ne change si c'est déjà bon) */
+function majVoituresVisite(api, pi) {
+  if (!api || api.type !== "3d" || !api.voitures || !pi || pi.classList.contains("en2d") || api.voitures() === undefined) return;
+  const voulu = vueGP(pi.dataset.circuit) !== "visite" || voituresEnVisite(pi.dataset.circuit); if (api.voitures() !== voulu) api.voitures(voulu);
 }
 function majVueDOM(vue) {
   const pi = document.getElementById("gp-piste"); if (pi) ["visite", "poursuite", "2d"].forEach(v => pi.classList.toggle("vue-" + v, v === vue));
@@ -324,7 +337,7 @@ function choisirVueGP(v, y) {
   else rendreTrophees();
   if (v === "2d" || TRESOR_APERCU || SANS_AIDE_VUE) return;   // v17.35 : pendant l'aperçu du trésor, rien de gardé ; v20.74 : ni au départ d'une recherche (la bulle cachait les boutons)
   const cle = "versus.aideVue." + v; if (stock.get(cle)) return; stock.set(cle, "1");
-  setTimeout(() => toast(v === "visite" ? "📺 Visite : glisse pour tourner, pince pour zoomer. De près, glisse pour te déplacer, ou utilise le joystick (en bas ; en haut à droite pendant une chasse au trésor). Les voitures sont au garage : à toi le décor !" : "🚁 Hélico : la caméra suit ta voiture. Touche une pastille pour suivre un autre pilote."), 600);
+  setTimeout(() => toast(v === "visite" ? "📺 Visite : glisse pour tourner, pince pour zoomer. De près, glisse pour te déplacer, ou utilise le joystick (en bas ; en haut à droite pendant une chasse au trésor). Les F1 restent à leur place ; pendant ta recherche de trésor, elles rentrent au garage." : "🚁 Hélico : la caméra suit ta voiture. Touche une pastille pour suivre un autre pilote."), 600);
 }
 function suivreGP(n) { ETAT.gpSuivi = n; garder(); if (GP_INST && GP_INST.api.type === "3d") GP_INST.api.focus(n); const pi = document.getElementById("gp-piste"); majVueDOM(pi ? vueGP(pi.dataset.circuit) : null); }
 function couleurAccent() { try { return getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#9B87FF"; } catch (e) { return "#9B87FF"; } }
@@ -870,7 +883,7 @@ function etiquettesGP(api) {
   // v17.8 · 🚁 Hélico : la rangée de têtes « voiture suivie » se range dans l'ordre de la course, avec la place de chacun
   if (C.suivi === undefined) C.suivi = [...document.querySelectorAll("[data-suivre]")].map(e => ({ e, n: e.dataset.suivre, v: "" }));
   C.suivi.forEach(o => { const r = 1 + ordre.filter(m => cur[m] > (cur[o.n] || 0) + 1e-9).length, v = String(r); if (o.v !== v) { o.v = v; o.e.style.order = r; o.e.dataset.rg = v; } });
-  majTresor(api, pi);
+  majTresor(api, pi); majVoituresVisite(api, pi);   // v21.38
 }
 /* ---------- 🗝️ V16.61 · Chasse au trésor : un objet caché par circuit dans la Visite 3D (vue hélico).
    Les emplacements ne sont pas dans l'appli : le serveur ne les donne qu'à partir du 1er du mois du circuit (saison 2027),
@@ -1029,6 +1042,21 @@ async function lancerRecherche(t, bt, pi) {
   toast((rep && rep.message) || "Départ non enregistré : réessaie.");
 }
 /** « ⏸️ Mettre en pause » : le serveur ferme la période active ; l'appli OUBLIE la cachette (l'objet n'existe plus) */
+/** v21.38 (Théo, 01/12) · règle « quitter puis reprendre la recherche = +30 s » : codée côté serveur (Tresors.js, VS_TRESOR_REPRISE_ACTIVE) et ici,
+ *  ÉTEINTE tant que Théo n'a pas décidé de la garder. Pour l'activer : REPRISE_30 = true ici ET VS_TRESOR_REPRISE_ACTIVE = true côté serveur ; l'annonce (annonceReprise30) s'affiche alors une fois. */
+const REPRISE_30 = false, REPRISE_30_DES = 202701;
+function reprise30(t) { return REPRISE_30 && !!t && (Number(t.saison) * 100 + Number(t.mois || 0)) >= REPRISE_30_DES; }
+function annonceReprise30() {
+  if (!REPRISE_30 || stock.get("versus.annonceReprise30")) return;
+  const o = document.createElement("div"); o.className = "regles annonce-r30"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Nouvelle règle du trésor");
+  o.innerHTML = '<div class="rg-c"><div class="rg-h"><b>⏱️ Nouvelle règle du trésor</b><button class="icon-btn rg-x" type="button" aria-label="Fermer">✕</button></div><div class="rg-corps">' +
+    "<p><b>À partir de janvier, chaque reprise d'une recherche en pause ajoute 30 secondes à ton chrono.</b></p>" +
+    "<p>Le premier lancement ne coûte rien. Si tu mets en pause puis que tu reprends plus tard : +30 s à chaque reprise.</p>" +
+    '<p class="info">Pourquoi ? Pour que personne ne puisse repérer la carte en plusieurs fois sans que ça compte. Le bouton ⏸️ te le rappelle.</p>' +
+    '<div class="btn-row"><button class="btn acc" type="button" data-r30="ok">Compris</button></div></div></div>';
+  hoteFenetre().appendChild(o); const fermer = () => { o.remove(); try { stock.set("versus.annonceReprise30", "1"); } catch (e) { } };
+  o.querySelector(".rg-x").addEventListener("click", fermer); o.querySelector("[data-r30]").addEventListener("click", fermer); o.addEventListener("click", ev => { if (ev.target === o) fermer(); });
+}
 async function arreterRecherche(t, bt) {
   if (bt) { bt.disabled = true; bt.innerHTML = "⏸️ Pause…"; }
   const rep = TRESOR_APERCU ? TRESOR_APERCU.arreter(t) : await posterAdmin({ action: "tresorArret", circuit: t.circuit });
@@ -1084,7 +1112,7 @@ function htmlRegleTresor() {
     '<ol class="tr-etapes">' +
       et("1", "🔍", "Je lance ma recherche", "L'énigme apparaît et le chrono démarre. Avant : rien à lire, rien à préparer.") +
       et("2", "🧭", "Cherche", "Lis l'énigme, puis trouve l'objet dans le décor de la Visite 3D.") +
-      et("3", "⏸️", "Mettre en pause", "Tout disparaît : énigme, indice, objet. À chaque reprise, tu repars du départ et tout revient. Tu quittes l'appli ? Pause toute seule.") +
+      et("3", "⏸️", "Mettre en pause", "Tout disparaît : énigme, indice, objet. À chaque reprise, tu repars du départ et tout revient. Tu quittes l'appli ? Pause toute seule." + (REPRISE_30 ? " Dès janvier : +30 s à chaque reprise." : "")) +
       et("4", "✅", "Trouvé !", "Touche l'objet : ton temps s'affiche dans le classement, et l'énigme reste à toi en souvenir.") + "</ol>" +
     '<p class="tr-k">🏆 Ce que tu gagnes</p>' +
     (saison ? '<ul class="tr-gains">' + gain("m-or", "🥇", "or") + gain("m-argent", "🥈", "argent") + gain("m-bronze", "🥉", "bronze") + gain("m-fer", '<i class="tc-md tc-n m-fer">4</i>', "fer") + gain("m-pierre", '<i class="tc-md tc-n m-pierre">5</i>', "pierre") + "</ul>" +
@@ -1133,6 +1161,7 @@ function plierTresor(en) { const o = en.classList.toggle("ouverte"); en.setAttri
 /** pose (ou retire) le compteur, l'énigme du mois et l'objet dans la page Course ; sans rien recalculer d'autre */
 function poserTresorDOM(v) {
   const pi = (v || document).querySelector ? (v || document).querySelector("#gp-piste") : null; if (!pi) return;
+  setTimeout(() => { if (GP_INST) majVoituresVisite(GP_INST.api, document.getElementById("gp-piste")); }, 0);   // v21.38 : recherche lancée / en pause → F1 rangées / revenues, même si la 3D dormait
   if (TRESOR_APERCU && pi.dataset.circuit !== TRESOR_APERCU.ci) quitterApercuTresor(false);   // v17.35 : autre circuit affiché → l'aperçu s'arrête, l'état réel revient
   const AP = TRESOR_APERCU;
   pi.querySelectorAll(".gp-tresor, .gp-enigme, .gp-tresor-appel, .gp-jauge, .tap-band").forEach(e => e.remove()); pi.classList.remove("avec-enigme", "avec-appel"); TRESOR_EL = null; sonChaleur(-1); majChronoTresor();
@@ -1171,8 +1200,9 @@ function poserTresorDOM(v) {
   const estNoel = typeof TRESOR_NOEL !== "undefined" && t.circuit === TRESOR_NOEL;
   /* trésor compact, 26/11 (Théo) · replié par défaut : une pastille « 🗝️ Trésor · 🔍 Lancer » (ou le chrono, ou la pause) ; un toucher déplie l'explication courte, le classement et « ❔ Comment ça marche ».
      Pendant la recherche, l'énigme et les indices restent affichés (repliés compris). Le long texte des règles est dans « Comment ça marche ». */
-  const lance = !t.chrono ? "" : parti ? '<span class="gp-lance on">⏱️ <b class="gp-chr">' + dureeChrono(chronoDe(t)) + '</b><button class="gp-arret" type="button" aria-label="Mettre en pause">⏸️ Pause</button>' + PLIE_TRESOR + "<small>Le 1er du classement gagne · définitif " + quandDecide(t) + "</small></span>"
-    : t.lance ? '<span class="gp-lance pause">⏸️ <b>' + dureeChrono(chronoDe(t)) + '</b><button class="gp-lancer" type="button">▶️ Reprendre</button>' + PLIE_TRESOR + "<small>En pause : l'énigme, l'indice et l'objet ont disparu. À chaque reprise, ils reviennent et tu repars du départ du circuit.</small></span>"
+  const rp30 = reprise30(t); if (rp30) setTimeout(annonceReprise30, 600);   // v21.38 · règle « reprise = +30 s » (ÉTEINTE tant que Théo n'a pas décidé, voir REPRISE_30)
+  const lance = !t.chrono ? "" : parti ? '<span class="gp-lance on">⏱️ <b class="gp-chr">' + dureeChrono(chronoDe(t)) + '</b><button class="gp-arret" type="button" aria-label="Mettre en pause">⏸️ Pause' + (rp30 ? " <small>(+30 s à la reprise)</small>" : "") + "</button>" + PLIE_TRESOR + "<small>Le 1er du classement gagne · définitif " + quandDecide(t) + "</small></span>"
+    : t.lance ? '<span class="gp-lance pause">⏸️ <b>' + dureeChrono(chronoDe(t)) + '</b><button class="gp-lancer" type="button">▶️ Reprendre' + (rp30 ? " (+30 s)" : "") + "</button>" + PLIE_TRESOR + "<small>En pause : l'énigme, l'indice et l'objet ont disparu. À chaque reprise, ils reviennent et tu repars du départ du circuit." + (rp30 ? " Chaque reprise ajoute 30 s à ton chrono (anti-triche)." : "") + "</small></span>"
     : '<span class="gp-lance"><b class="gp-tag">🗝️ Trésor</b><button class="gp-lancer" type="button" aria-label="Je lance ma recherche">🔍 Lancer</button>' + PLIE_TRESOR + "<small>Le chrono part au lancement, avec l'énigme" + (estNoel ? " · le 1er du classement gagne la plaque dorée Chercheur de Noël" : "") + ".</small></span>";
   pi.insertAdjacentHTML("beforeend", '<div class="gp-enigme ' + (parti ? "actif" : "repos") + '" aria-expanded="false" title="Chasse au trésor : touche pour déplier ou replier">' + lance + '<span class="gp-txt">' + (ind && !cache ? "💡" : "🗝️") + ' <i>' + (cache ? "Un trésor est caché sur ce circuit. Prêt ?" : esc(t.enigme)) + "</i></span>" + (cache ? "" : ind) + (cf ? '<b class="gp-indice gp-chaud-l">🌡️ Personne n\'a trouvé : la jauge chaud-froid est allumée.</b>' : "") + '<div class="gp-chercheurs">' + classementTresorHTML(t) + '<button class="tc-aide" type="button">❔ Comment ça marche</button></div></div>' +
     (cf ? '<div class="gp-jauge cache" role="status" aria-live="polite"></div>' : "") +
@@ -1283,6 +1313,16 @@ function svgCoupe(c, actif) {
     '<path d="' + bol + '" fill="url(#' + k + 'v)" pointer-events="none"/>' + (reflet ? '<g clip-path="url(#' + k + 'b)" class="cb-reflets"><rect class="cb-reflet" x="-30" y="-60" width="22" height="100" fill="url(#' + k + 's)"/></g>' : "") +
     '<rect x="-61.5" y="-53.5" width="123" height="4.6" rx="2.3" fill="url(#' + k + 'o)" class="cb-bord"/></svg>';
 }
+/** v21.37 (Théo, 01/12) · 🏆 le classement de la Coupe brisée : combien d'éclats chacun a trouvés (jamais leur contenu), du plus au moins ; égalité = même place */
+function htmlClassementCoupe(c) {
+  let l;
+  if (c.exemple) l = [["Pilote A", 4], ["Toi", 3], ["Pilote B", 3], ["Pilote C", 1], ["Pilote D", 0]].map(([nom, n]) => ({ nom, n, moi: nom === "Toi" }));
+  else { if (typeof eclatsDe !== "function" || !D || !D.personnes) return ""; const moi = moiPilote(); l = D.personnes.map(p => ({ nom: p.nom, n: p.nom === moi && typeof c.n === "number" ? c.n : eclatsDe(p.nom), moi: p.nom === moi })).filter(x => x.n !== null); }   // toi : le même chiffre que le haut de la Coupe
+  if (!l.length) return ""; l.sort((a, b) => b.n - a.n || a.nom.localeCompare(b.nom, "fr"));
+  let rang = 0, avant = null; const L = l.map((x, i) => { if (x.n !== avant) { rang = i + 1; avant = x.n; } return Object.assign({ rang }, x); });
+  return '<div class="cb-clas"><b class="cb-clas-t">🏆 Classement des éclats</b><small>Combien d\'éclats chacun a trouvés dans la saison (un par trésor de circuit). Ce qu\'ils contiennent reste secret.</small><ol>' +
+    L.map(x => '<li' + (x.moi ? ' class="moi"' : "") + '><span class="cb-rg">' + (x.n ? (x.rang === 1 ? "🥇" : x.rang === 2 ? "🥈" : x.rang === 3 ? "🥉" : x.rang + "e") : "–") + '</span><span class="cb-nm">' + esc(x.nom) + (x.moi && !c.exemple ? " <small>(toi)</small>" : "") + '</span><b>' + x.n + " / 12</b></li>").join("") + "</ol></div>";
+}
 function ouvrirCoupe(c0) {
   const c = c0 || coupeDonnees(); if (!c) return;
   document.querySelectorAll(".coupe-b").forEach(x => x.remove());
@@ -1299,7 +1339,7 @@ function ouvrirCoupe(c0) {
     '<div class="cb-haut">' + svgCoupe(c) + '<div><p class="cb-n"><b>' + (c.n || 0) + "</b> éclat" + ((c.n || 0) > 1 ? "s" : "") + " sur 12</p>" +
     '<p class="cb-leg"><span><i class="l-t"></i>trouvé</span><span><i class="l-v"></i>à venir</span><span><i class="l-m"></i>manqué</span></p><p class="cb-pro">' + esc(c.prologue || "") + "</p></div></div>" +
     (signes.length ? '<div class="cb-signes"><span>Les signes gravés</span><b>' + signes.map(esc).join(" ") + "</b><small>Chaque éclat porte un signe. Réunis, ils désignent un endroit…</small></div>" : "") +
-    '<ol class="cb-liste">' + (c.eclats || []).map(ligne).join("") + "</ol></div></div>";
+    htmlClassementCoupe(c) + '<ol class="cb-liste">' + (c.eclats || []).map(ligne).join("") + "</ol></div></div>";
   hoteFenetre().appendChild(o); document.documentElement.classList.add("fige");
   const fermer = () => { o.remove(); if (!document.querySelector(".regles")) document.documentElement.classList.remove("fige"); };
   o.querySelector(".rg-x").addEventListener("click", fermer); o.addEventListener("click", ev => { if (ev.target === o) fermer(); });
@@ -1762,9 +1802,9 @@ function brancherGP0(v, y) {
     if (GP_INST) { try { GP_INST.api.detruire(); } catch (e) { } GP_INST.boite.remove(); GP_INST = null; }
     const boite = document.createElement("div"); boite.className = "gp-rendu"; scene.appendChild(boite);
     const focus = vue === "poursuite" ? suiviGP() : ETAT.gpFocus && D.personnes.some(p => p.nom === ETAT.gpFocus) ? ETAT.gpFocus : (qui && D.personnes.some(p => p.nom === qui) ? qui : D.personnes[0].nom);
-    const api = Piste.monter(boite, { circuit: ci, effets: true, ambiance: amb, mode: deux ? "2d" : "3d", camera: vue === "poursuite" ? "poursuite" : camGP(), sansVoitures: vue === "visite", tour: TOUR_GP, voitures: vs, pts: et.pts, focus,
+    const api = Piste.monter(boite, { circuit: ci, effets: true, ambiance: amb, mode: deux ? "2d" : "3d", camera: vue === "poursuite" ? "poursuite" : camGP(), sansVoitures: vue === "visite" && !voituresEnVisite(ci), tour: TOUR_GP, voitures: vs, pts: et.pts, focus,
       atoutCol: null, piegeCol: null, accent: couleurAccent(), titre: GPS[ci].gp + ", " + GPS[ci].ville, portrait: n => avatarCourse(n),   // v20.59 (relecture jeu-joueur) + v20.61 (Théo : en course, toujours le visage, jamais le casque de l'écurie) : la même tête que partout (accessoire du mois en cours, ou accessoire mérité), plus un 2e costume du même univers
-      image: etiquettesGP, toucher: n => { if (vueGP(ci) === "poursuite") { suivreGP(n); return; } ETAT.gpFocus = n; garder(); if (GP_INST) GP_INST.api.focus(n); toast("👀 " + n + " est mis en avant."); },
+      image: etiquettesGP, toucher: n => { if (vueGP(ci) === "poursuite") { suivreGP(n); return; } if (vueGP(ci) === "visite") return; /* v21.38 : en Visite, toucher une F1 garée ne fait rien (on explore le décor) */ ETAT.gpFocus = n; garder(); if (GP_INST) GP_INST.api.focus(n); toast("👀 " + n + " est mis en avant."); },
       perdu: () => { if (GP_INST && GP_INST.boite === boite) GP_INST = null;   // audit B6 : circuit coupé par le navigateur → on le relance (2 fois au plus)
         if (GP_RELANCES < 2 && typeof rendreTrophees === "function") { GP_RELANCES++; setTimeout(() => { if (boite.isConnected && !document.hidden) rendreTrophees(); }, 400); } } });
     GP_INST = { cle, api, boite, niv: api.type === "3d" && api.qualite ? api.qualite().niveau : "" };

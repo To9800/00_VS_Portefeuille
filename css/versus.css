@@ -3521,3 +3521,4 @@ html.ordi #gp-scene canvas:active { cursor: grabbing; }
 .gp-plein.recherche .gp-piste, .gp-plein:has(.gp-enigme.actif) .gp-piste { left: 50%; top: 50%; right: auto; bottom: auto; width: min(100%, 430px); height: min(100%, 932px); transform: translate(-50%, -50%); }
 .gp-plein.recherche, .gp-plein:has(.gp-enigme.actif) { background: #000; }
 .gp-piste.v2:not(.gp-plein .gp-piste):has(.gp-enigme.actif) { max-width: 430px; margin-left: auto; margin-right: auto; }
+.av-app { font-style: normal; font-size: .85em; opacity: .8; }   /* v21.36 · 🖱️ / 📱 : l'appareil du record */

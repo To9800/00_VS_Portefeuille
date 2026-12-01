@@ -2543,7 +2543,7 @@ function brancherJour(v) {
 }
 
 /* ================= Onglet Patrimoine ================= */
-function htmlPatrimoine() {
+function htmlPatrimoine() { const ORDI_P = document.documentElement.classList.contains("ordi");
   const s = M.synthese || {}, imm = M.immo || [], ep = M.epargne || [], sup = M.supports || [], fis = M.fiscalite || [];
   const net = patrimoineNet();
   const immoNet = (imm.find(x => /^Valeur nette/.test(x.nom)) || {}).montant || 0;
@@ -2580,8 +2580,9 @@ function htmlPatrimoine() {
     /* v17.38 (Théo) : l'assurance-vie mise en avant juste sous le total ; le patrimoine dans le temps et la projection, repliés, viennent après */
     (sup.length ? bloc("p-av", "--c-av", envQuintessa() ? "AV Quintessa" : "Assurance vie", "par support", htmlAV(sup)) : "") +
     blocPatrimoineTemps() + htmlProjection() +
-    bloc("p-epargne", "--s2", "Épargne", esc(s.epargneLibelle || ""), totalInterets(PV) + liste(ep, rEp) + blocEpargneTemps()) +
-    (net.avecImmo ? bloc("p-immo", "--s3", "Immobilier", "prix d'achat, prêts restants", pretHtml() + liste(imm, rImm) + blocPret()) : "") +
+    (ORDI_P ? blocEpargneTemps() + (net.avecImmo ? blocPret() : "") : "") +   // v21.36 (Théo) : sur ordinateur, les courbes « livret par livret » et « prêt année par année » rejoignent les autres courbes, à gauche
+    bloc("p-epargne", "--s2", "Épargne", esc(s.epargneLibelle || ""), totalInterets(PV) + liste(ep, rEp) + (ORDI_P ? "" : blocEpargneTemps())) +
+    (net.avecImmo ? bloc("p-immo", "--s3", "Immobilier", "prix d'achat, prêts restants", pretHtml() + liste(imm, rImm) + (ORDI_P ? "" : blocPret())) : "") +
     bloc("p-bourse", "--s1", "Bourse", "portefeuille", liste(envs, rEnv)) +   // v17.21 (Théo) : la bourse en dernier (elle a déjà sa place dans Aujourd'hui)
     (fis.length ? acc("m-fis", "Si tout était retiré", "résultat net d'impôt estimé", liste(fis, rFis), false) : "") +
     htmlComparateur();   // v16.95 : où mettre le prochain euro

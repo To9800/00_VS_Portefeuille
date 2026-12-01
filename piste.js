@@ -194,6 +194,7 @@
   function appliquer(m, v) { return [m[0] * v[0] + m[4] * v[1] + m[8] * v[2] + m[12], m[1] * v[0] + m[5] * v[1] + m[9] * v[2] + m[13], m[2] * v[0] + m[6] * v[1] + m[10] * v[2] + m[14], m[3] * v[0] + m[7] * v[1] + m[11] * v[2] + m[15]]; }
 
   /* ---------- Géométrie low-poly (faces planes, couleur par sommet, a = lumineux) ---------- */
+  const HS_DUNE = { f: null };   // v21.31 · la hauteur du sable de Dune (pour les objets de jeu supplémentaires, o.jeu)
   class Geo {
     constructor() { this.d = []; this.o = null; }
     /** surcouche : ce qui est peint SUR une autre surface (marquages, fenêtres…) ; dessinée avec un décalage de profondeur, elle ne scintille plus */
@@ -386,6 +387,7 @@
     if (th === "neon") { A.synth = 1; A.nuit = 1; A.haut = hex("#0B0220"); A.horizon = hex("#FF2E97"); A.sol = hex("#12062A"); A.bord = hex("#1C0B3A"); A.sCol = hex("#FF77C8"); A.soleil = norme([0, .12, -1]); A.amb = .45; A.murs = [hex("#22D3EE"), hex("#FF4FD8")]; }
     // le filtre de course du joueur : une touche de couleur et d'heure, sans effacer le thème
     if (cosm === "monaco") { A.haut = mel(A.haut, hex("#03060F"), .55); A.horizon = mel(A.horizon, hex("#1A2446"), .5); A.sCol = fois(A.sCol, .6); A.nuit = Math.max(A.nuit, .7); A.amb = Math.min(A.amb, .48); }
+    if (cosm === "aube") { A.haut = hex("#5A6CB8"); A.horizon = hex("#FFC2A6"); A.soleil = norme([.72, .26, .52]); A.sCol = fois(hex("#FFDCC0"), 1.18); A.amb = .6; A.nuit = 0; A.brume = .00022; }   // v21.31 · l’aube rose
     if (cosm === "desert") { A.horizon = mel(A.horizon, hex("#FFB86B"), .45); A.haut = mel(A.haut, hex("#5C6FC9"), .25); A.sCol = mel(A.sCol, hex("#FFC98A"), .4); }
     if (cosm === "neige") { A.horizon = mel(A.horizon, hex("#E6EDF5"), .35); A.haut = mel(A.haut, hex("#9FB5CC"), .3); A.sCol = mel(A.sCol, hex("#DDE8F5"), .3); if (!A.neige) { A.neige = 1; A.floc = [.92, .95, 1, .55]; A.flocV = 6; } }
     if (cosm === "neon") { A.horizon = mel(A.horizon, hex("#FF2E97"), .32); A.haut = mel(A.haut, hex("#2A0B5A"), .32); A.sCol = mel(A.sCol, hex("#FF77C8"), .35); if (!A.synth) A.murs = [A.murs[0], hex("#FF4FD8")]; }
@@ -9613,7 +9615,7 @@
     const ERG = ergDune;
     const masque = (x, z) => { let m = lis(-470, -330, x) * lis(1290, 1150, x) * lis(-480, -340, z) * lis(1010, 870, z); if (m <= 0) return 0;
       for (const e of EXCL) { const d = Math.hypot(x - e[0], z - e[1]); if (d < e[2] + 60) { m *= lis(e[2] * .7, e[2] + 60, d); if (m <= 0) return 0; } } return m; };   // v21.27 : raccord plus doux autour des scènes (60 m au lieu de 22 : plus de marches nettes)
-    const hS = (x, z) => { const b = ERG(x, z) * masque(x, z), p = pres(x, z); if (!p) return b; const w = Math.min(46, 20 + Math.abs(p[1] - b) * 1.5); return lisse(p[1] - .35, b, lis(DEMI + 7, DEMI + 7 + w, p[0])); };
+    const hS = HS_DUNE.f = (x, z) => { const b = ERG(x, z) * masque(x, z), p = pres(x, z); if (!p) return b; const w = Math.min(46, 20 + Math.abs(p[1] - b) * 1.5); return lisse(p[1] - .35, b, lis(DEMI + 7, DEMI + 7 + w, p[0])); };
     { // le maillage suit les draas (u en travers des crêtes, fin ; w le long des crêtes, large) : des crêtes nettes, sans facettes en pointes de diamant
       const g = new Geo(), PU = 11, PW = 30, U0 = -650, W0 = -650, NU = 213, NW = 66, XZ = (u, w) => [u * .94 - w * .34, u * .34 + w * .94], Hh = [];
       for (let j = 0; j <= NW; j++) { Hh.push([]); for (let i = 0; i <= NU; i++) { const [x, z] = XZ(U0 + i * PU, W0 + j * PW); Hh[j].push((x < -480 || x > 1300 || z < -500 || z > 1020 ? 0 : hS(x, z)) + .04); } }   // v21.27 : du grand plan de sable (sinon les deux se disputaient l'écran : plaques claires en escalier)
@@ -12807,6 +12809,7 @@
       if (Sl) { gl.uniform4fv(U.uSolA, Sl.A); gl.uniform4fv(U.uSolB, Sl.B); gl.uniform4fv(U.uSolC, Sl.C); gl.uniform4fv(U.uSolD, Sl.D); gl.uniform4fv(U.uSolR, Sl.R); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, C.bruit || (C.bruit = texBruit(gl))); gl.uniform1i(U.uBruit, 0); }
     }
     const BV = (S.voiles || []).map(f => { if (!f) return null; const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, f, gl.STATIC_DRAW); return { b, n: f.length / 7 }; });
+    const JEU = o.jeu || null, BJ = JEU && JEU.geos ? JEU.geos.map(g => tampon(gl, g)) : []; const BJD = [];   // v21.31 · objets de jeu supplémentaires (o.jeu), dessinés à chaque image
     const V = ecurieDes(o.voitures).map(v => ({ v, b: tampon(gl, voiture(v)), s: 0, voie: 0, rang: 0, rot: 0, hist: [], x: 0, y: 0, z: 0, cap: 0, vit: 0 }));
     // lumières (lampadaires, projecteurs) en sprites additifs
     const LUM = S.lum, bL = gl.createBuffer(); { const d = []; LUM.forEach(l => d.push(l[0], l[1], l[2], l[3], l[4], l[5], A.nuit ? .55 : 0, l[6] * 1.6)); gl.bindBuffer(gl.ARRAY_BUFFER, bL); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW); }
@@ -12829,6 +12832,7 @@
     }
     function camVoulue(dt) {
       const asp = cv.width / Math.max(1, cv.height);
+      if (JEU && JEU.camera) { const c = JEU.camera(dt, asp); if (c) return c; }   // v21.31 · un jeu supplémentaire (o.jeu) peut tenir la caméra
       if (I.mode === "helico") {
         // V16.59 · visite guidée : la caméra descend, suit la piste au ras des décors en tournant doucement, puis remonte
         if (I.survol) { const S = I.survol, q = Math.min(1, (performance.now() - S.t0) / S.dur), w = Math.sin(Math.PI * q), e = q * q * (3 - 2 * q), p = T.a(S.s0 + e * T.L * .92, 0);
@@ -12884,7 +12888,7 @@
       } else {
       I.rel = null; I.fondu = null;
       if (!I.cam || I.saut) { I.cam = { e: cible.e.slice(), c: cible.c.slice(), fov: cible.fov }; I.saut = false; }
-      const k = 1 - Math.exp(-dt * (I.mode === "bord" ? 12 : I.anim && I.mode === "tv" ? 8 : 3.2));
+      const k = 1 - Math.exp(-dt * (JEU ? 14 : I.mode === "bord" ? 12 : I.anim && I.mode === "tv" ? 8 : 3.2));
       let ecart = 0; for (let i = 0; i < 3; i++) { I.cam.e[i] = lisse(I.cam.e[i], cible.e[i], k); I.cam.c[i] = lisse(I.cam.c[i], cible.c[i], k); ecart += Math.abs(I.cam.e[i] - cible.e[i]) + Math.abs(I.cam.c[i] - cible.c[i]); } I.cam.fov = lisse(I.cam.fov, cible.fov, k); I.enRoute = ecart > .3;
       }
       // la caméra ne passe jamais sous le sol
@@ -12938,6 +12942,11 @@
       gl.uniform4f(U.uTint, 1, 1, 1, 0); let CV = null, GC = null; RO.forEach(x => { let M = x.a && x.a.vivant ? x.a.vivant(x, t, CV || (CV = contexteVivant(I, VV))) : matRotor(x, t); if (!M) return;   // course calme : la garde (voir gardeVivant)
         if (x.sph && courseCalme(CV)) { M = gardeVivant(x, M, GC || (GC = { PV, proj: VP.proj, W, H: Hh, VV, q: I.q || 1 })); if (!M) return; } else if (x.sph) x.gk = x.gtp = undefined;
         gl.uniformMatrix4fv(U.uM, false, M); lier(gl, PL, x.b); gl.drawArrays(gl.TRIANGLES, 0, x.b.n); });
+      if (JEU && JEU.poses) JEU.poses(t, I.cam).forEach(([k, M]) => { const b = BJ[k]; if (!b) return; gl.uniformMatrix4fv(U.uM, false, M); lier(gl, PL, b); gl.drawArrays(gl.TRIANGLES, 0, b.n); });   // v21.31 · objets de o.jeu
+      if (JEU && JEU.dynamique) { const ID = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];   // v21.32 · maillages refaits à chaque image (o.jeu), la cape) : un seul tampon réutilisé par maillage
+        (JEU.dynamique(t, I.cam) || []).forEach((m, i) => { if (!m || !m.f || !m.n) return; const b = BJD[i] || (BJD[i] = { b: gl.createBuffer(), n: 0, cap: 0 }); gl.bindBuffer(gl.ARRAY_BUFFER, b.b);
+          if (m.f.length > b.cap) { b.cap = m.f.length; gl.bufferData(gl.ARRAY_BUFFER, m.f, gl.DYNAMIC_DRAW); } else gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.f.subarray(0, m.n * 10)); b.n = m.n;
+          gl.uniform1f(U.uSpec, m.spec !== undefined ? m.spec : .55); gl.uniformMatrix4fv(U.uM, false, ID); lier(gl, PL, b); gl.drawArrays(gl.TRIANGLES, 0, b.n); }); }
       gl.uniform1f(U.uSpec, 0);
       [PL.A.aN].forEach(a => gl.disableVertexAttribArray(a));
       // recette waouh : voile (ombres de contact, objets transparents), puis lueurs et rayons du soleil (additifs, qui respirent doucement)
@@ -12968,6 +12977,10 @@
       if (fx.length) { gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(fx), gl.DYNAMIC_DRAW); gl.vertexAttribPointer(PF.A.aP, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(PF.A.aC, 4, gl.FLOAT, false, 28, 12); gl.drawArrays(gl.TRIANGLES, 0, fx.length / 7); }
       if (add.length) { gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(add), gl.DYNAMIC_DRAW); gl.vertexAttribPointer(PF.A.aP, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(PF.A.aC, 4, gl.FLOAT, false, 28, 12); gl.drawArrays(gl.TRIANGLES, 0, add.length / 7); }
       gl.disable(gl.POLYGON_OFFSET_FILL);
+      if (JEU && JEU.poussiere) { const pp = JEU.poussiere(t); if (pp && pp.length) {   // v21.32 · o.jeu : nuages doux (points flous, mélange normal, pas additif)
+        gl.useProgram(PP.p); gl.uniformMatrix4fv(PP.U.uPV, false, PV); gl.uniform1f(PP.U.uH, Hh * .9); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        [PP.A.aP, PP.A.aC, PP.A.aS].forEach(a => gl.enableVertexAttribArray(a)); gl.bindBuffer(gl.ARRAY_BUFFER, bPT); gl.bufferData(gl.ARRAY_BUFFER, pp instanceof Float32Array ? pp : new Float32Array(pp), gl.DYNAMIC_DRAW);
+        gl.vertexAttribPointer(PP.A.aP, 3, gl.FLOAT, false, 32, 0); gl.vertexAttribPointer(PP.A.aC, 4, gl.FLOAT, false, 32, 12); gl.vertexAttribPointer(PP.A.aS, 1, gl.FLOAT, false, 32, 28); gl.drawArrays(gl.POINTS, 0, pp.length / 8); gl.disableVertexAttribArray(PP.A.aS); } }
       // halos de lumière, feux arrière la nuit, feu d'artifice
       const pts = [];
       if (A.nuit) VV.forEach(x => pts.push(x.x - x.tx * 4.1, x.y + .7, x.z - x.tz * 4.1, 1, .15, .1, .5, 7));
@@ -13020,7 +13033,7 @@
       dessiner(t, dt);
       if (o.image) o.image(api);
       // cadence : 60 i/s en mouvement, 30 au repos, rien quand tout est calme
-      const bouge = (I.anim && !I.suspendu) || I.survol || I.tir || I.joy || I.enRoute || I.artifice.length || (I.inactif < 40 && (nbP || A.eclairs || (ANIM() && I.mode !== "bord")));
+      const bouge = (JEU ? JEU.anime !== false : false) || (I.anim && !I.suspendu) || I.survol || I.tir || I.joy || I.enRoute || I.artifice.length || (I.inactif < 40 && (nbP || A.eclairs || (ANIM() && I.mode !== "bord")));
       I.inactif += dt; if (I.anim || I.tir || I.joy) I.inactif = 0; majJoy();
       if (I.actif && bouge && document.visibilityState !== "hidden") raf = requestAnimationFrame(image); else I.endormi = true;
     }
@@ -13168,10 +13181,10 @@
 
       /** place la caméra de la Visite (tests, cérémonies) : centre [x, z] du monde, zoom, inclinaison, orbite */
       viser(c, z, incl, orb) { if (I.mode !== "helico") return; I.survol = null; if (c) I.pan = [clamp(c[0] - T.cx, -T.rx * PAN_LARGE, T.rx * PAN_LARGE), clamp(c[1] - T.cz, -T.rz * PAN_LARGE, T.rz * PAN_LARGE)]; if (z) I.zoom = clamp(z, ZOOM_MIN, 2.4); if (incl) I.incl = clamp(incl, .18, 1.4); if (orb !== undefined) I.orbite = orb; I.saut = true; reveiller(); },
-      detruire() {
+      detruire() { HS_DUNE.f = null;
         I.detruit = true; I.actif = false; if (raf) cancelAnimationFrame(raf); if (ro) ro.disconnect(); document.removeEventListener("visibilitychange", vis);
         ecoutes.forEach(([t, f, op]) => cv.removeEventListener(t, f, op)); joy.remove();
-        [B.sol, B.solOv, B.piste, B.pisteOv, B.eau].concat(V.map(x => x.b), RO.map(x => x.b), BV).forEach(t => { if (t) gl.deleteBuffer(t.b); });   // v16.27 : les objets qui tournent (moulin…) sont aussi libérés [bL, bP, bFX, bPT].forEach(b => gl.deleteBuffer(b));
+        [B.sol, B.solOv, B.piste, B.pisteOv, B.eau].concat(V.map(x => x.b), RO.map(x => x.b), BV, BJ, BJD).forEach(t => { if (t) gl.deleteBuffer(t.b); });   // v16.27 : les objets qui tournent (moulin…) sont aussi libérés [bL, bP, bFX, bPT].forEach(b => gl.deleteBuffer(b));
         cv.remove(); if (!gl.isContextLost()) RESERVE.push(C);   // le contexte servira au prochain circuit
       }
     };
@@ -14135,6 +14148,8 @@
 
   window.Piste = {
     TRACES, supporte,
+    /** v21.31 · pour les jeux supplémentaires (o.jeu) : outils de géométrie, le tracé d'un circuit, la hauteur du sable de Dune */
+    outils: { Geo, modele, mul, rotY, rotZ, hex, mel, DEMI, trace: id => echantillonner(TRACES[id]), sable: (x, z) => HS_DUNE.f ? HS_DUNE.f(x, z) : null },
     /** 26/11/2026 · qualité 3D (un seul réglage pour tous les circuits) : niveau() = "complet" | "leger" pour la prochaine vue ; choix() = "auto" | "complet" | "leger" ; raison() en clair */
     qualite: { niveau: niveauQualite, choix: choixQualite, raison: () => Q3D.raison },
     /** v20.53 · réponse sans ouvrir de contexte 3D (boutons, choix de la vue) : le vrai test n'a lieu qu'en montant la 3D */

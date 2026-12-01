@@ -3335,7 +3335,8 @@ function brancherMarches(v) {
   z.addEventListener("pointerdown", e => { const b = e.target.closest("[data-mk-i]"); if (!b) return; longFait = false; clearTimeout(long);
     long = setTimeout(() => { longFait = true; mkTemp = null; marcheOuvert = +b.dataset.mkI; maj(); if (window.SONS && SONS.vibrer) SONS.vibrer(15); }, 500); });
   ["pointerup", "pointercancel", "pointerleave"].forEach(t => z.addEventListener(t, () => clearTimeout(long)));
-  z.addEventListener("contextmenu", e => { if (e.target.closest("[data-mk-i]")) e.preventDefault(); });
+  z.addEventListener("contextmenu", e => { const b = e.target.closest("[data-mk-i]"); if (!b) return; e.preventDefault();
+    if (document.documentElement.classList.contains("ordi")) { clearTimeout(long); longFait = true; mkTemp = null; marcheOuvert = +b.dataset.mkI; maj(); } });   // version ordinateur : clic droit = toucher long
   z.addEventListener("click", e => {
     const b = e.target.closest("[data-mk],[data-mk-cache],[data-mk-defaut],[data-mk-moi],[data-mk-plus]"); if (!b) return;
     if (longFait) { longFait = false; return; }

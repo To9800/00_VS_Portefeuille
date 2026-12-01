@@ -377,8 +377,14 @@ function brancherFiltres(vue) {
     garder(); rendreVue(vue);
   }));
 }
+/* v21.44 · le mois du jeu (décembre 2026 et après) dont la course n'a pas encore été regardée sur cet appareil : Classement et Mois s'arrêtent au mois d'avant */
+function moisSousRideau() {
+  try { const fin = finGlobale(D, 0); if (!fin || typeof CHAUFFE_K === "undefined" || fin < CHAUFFE_K || typeof saisonVisible !== "function" || !saisonVisible()) return 0;
+    return +(stock.get("versus.gpVu." + Math.floor(fin / 100)) || 0) >= fin ? 0 : fin; } catch (e) { return 0; } }
+function finVisible(fin) { const k = moisSousRideau(); return k && fin >= k ? cleMoins(k, 1) : fin; }
+function noteRideau() { const k = moisSousRideau(); return k ? '<p class="note-rideau">🏁 <b>' + esc(moisLong(k)) + "</b> se découvre en course : ici, tout s'arrête à fin " + esc(moisLong(cleMoins(k, 1)).replace(/ \d{4}$/, "")) + ".</p>" : ""; }
 function cadre() {
-  const fin = finGlobale(D, ETAT.env);
+  const fin = finVisible(finGlobale(D, ETAT.env));
   const deb = debutPeriode(D, ETAT.per, fin);
   return { fin, deb };
 }
@@ -550,6 +556,23 @@ function expliquerBadges(root) {
 /* V15.11 : les animations du Classement ne se jouent qu'une fois par ouverture (pas à chaque nouveau rendu : copie locale puis données fraîches) ;
    elles se rejouent quand on revient sur l'onglet ou quand on touche « Actualiser » */
 let ANIM_CL = true;
+/* v21.44 (Théo) · la course avant le résultat : tant que la course d'un mois du jeu (décembre 2026 et après) n'a pas été regardée sur cet appareil,
+   le verdict de ce mois est remplacé par un rideau « 🏁 Regarde la course » (js/4-grandprix.js : rideauGP, leverRideau ; aperçu admin APERCU_RIDEAU) */
+function rideauVerdict(v) {
+  try {
+    if (typeof APERCU_RIDEAU !== "undefined" && APERCU_RIDEAU && !APERCU_RIDEAU.leve) return { k: APERCU_RIDEAU.k, pret: true, apercu: true };
+    if (!v || !v.complet || VK || typeof CHAUFFE_K === "undefined" || v.k < CHAUFFE_K || typeof saisonVisible !== "function" || !saisonVisible()) return null;
+    const y = Math.floor(v.k / 100); if (+(stock.get("versus.gpVu." + y) || 0) >= v.k) return null;
+    const pret = typeof championnat === "function" && championnat(y).mois.some(m => m.k === v.k);
+    return { k: v.k, y, pret };
+  } catch (e) { return null; }
+}
+function htmlRideauVerdict(r) {
+  return '<div class="rideau-v" role="status">' + (r.apercu ? '<span class="gp-rd-ap">Aperçu admin · <button type="button" class="lien" data-rideau-quitter>✕ Quitter</button></span>' : "") +
+    '<span class="gp-rd-i" aria-hidden="true">🏁</span><b>Le résultat de ' + esc(moisLong(r.k)) + " se découvre en course</b>" +
+    (r.pret ? "<small>Tous les relevés sont là. Regarde la course : le vainqueur passe la ligne sous tes yeux.</small>" + '<button type="button" class="btn acc" data-rideau-voir="' + (r.y || Math.floor(r.k / 100)) + '">▶ Regarder la course</button>'
+      : "<small>Tous les relevés sont là ! La course part dès que la manche est close (48 h pour les dernières corrections). Personne ne verra le résultat avant.</small>") + "</div>";
+}
 function rendreClassement() {
   const animer = ANIM_CL; ANIM_CL = false;
   const { fin, deb } = cadre();
@@ -580,6 +603,7 @@ function rendreClassement() {
   const dernierVerdict = verdictMois(env);
   if (VK && !moisVerdict(env).includes(VK)) VK = null;
   const verdict = VK ? verdictMois(env, VK) : dernierVerdict;
+  const rideauV = rideauVerdict(verdict);   // v21.44 : le verdict d'une manche pas encore regardée reste caché (la course d'abord)
   const enSerie = Object.entries(pal).filter(([, x]) => x.serie >= 2).sort((a, b) => b[1].serie - a[1].serie)[0];
   let bref = "";
   if (duMois.length && !(verdict && (verdict.complet || verdict.voile))) bref += "<b>" + esc(moisLong(der)) + "</b> : meilleur mois pour <b>" + esc(duMois[0].nom) + "</b> (" + pct(duMois[0].r) + ")" + (duMois.length > 1 ? ", plus dur pour <b>" + esc(duMois[duMois.length - 1].nom) + "</b> (" + pct(duMois[duMois.length - 1].r) + ")" : "") + (ok(iDer) ? ", " + esc(D.marche.indices[i1]) + " " + pct(iDer) : "") + ". ";
@@ -636,12 +660,12 @@ function rendreClassement() {
   const maxPv = Math.max(...pv.map(s => Math.abs(s.pvLatentePct || 0)), .01);
 
  v.innerHTML = (punchy && typeof bandeauNouvelleManche === "function" ? bandeauNouvelleManche() : "") + (punchy && typeof htmlReglesMois === "function" && moisAMettreEnAvant() ? htmlReglesMois(Math.floor(moisAMettreEnAvant() / 100), moisAMettreEnAvant(), true) : "") + banniereBilan() +
-    '<div id="boite-verdict"' + (animer ? "" : ' class="calme"') + ">" + carteVerdict(verdict) + "</div>" +
-    (bref ? '<div class="bref">' + bref + "</div>" : "") +
+    '<div id="boite-verdict"' + (animer ? "" : ' class="calme"') + ">" + (rideauV ? htmlRideauVerdict(rideauV) : carteVerdict(verdict)) + "</div>" +
+    (bref && !rideauV ? '<div class="bref">' + bref + "</div>" : "") +   // v21.44 : le résumé du mois attend aussi la course
     (anomalies.length ? '<div style="display:grid;gap:6px">' + anomalies.map(t => '<div class="alerte warn">' + t + "</div>").join("") + "</div>" : "") +
     '<div><h2 class="sec">Classement <span class="h-boutons"><button class="million-b' + (D.premierMillion ? " pris" : "") + '" type="button" id="info-million" aria-label="Premier millionnaire">👑</button><button class="vers-fiches" type="button" id="vers-fiches" aria-label="Ma vitrine (puis celles des autres pilotes)">🏆 Vitrines</button></span></h2>' + (typeof aideVitrines === "function" ? aideVitrines() : "") + "</div>" +   // Théo, 26/11 : le raccourci vers les vitrines (ma fiche d'abord, les pastilles des noms pour passer aux autres)
     (typeof plaqueMillion === "function" ? plaqueMillion() : "") + filtres(true) +
-    '<div class="periode" title="Performance (TWR), versements neutralisés' + (deb && st.some(s => s.n < nMois) ? " ; chaque courbe démarre au premier relevé de la personne" : "") + '">' + esc(textePeriode(deb, fin, nMois)) + " · TWR, versements neutralisés</div>" +
+    noteRideau() + '<div class="periode" title="Performance (TWR), versements neutralisés' + (deb && st.some(s => s.n < nMois) ? " ; chaque courbe démarre au premier relevé de la personne" : "") + '">' + esc(textePeriode(deb, fin, nMois)) + " · TWR, versements neutralisés</div>" +
     '<div class="tour' + (animer ? " entree" : "") + '"><div class="tour-h"><span>Pos.</span><span>Portefeuille</span><span>TWR<span class="h-long"> · écart</span></span></div>' + tour + "</div>" +
     '<p class="tour-aide">👆 Touche un pilote pour ouvrir sa vitrine' + (saisonJouee() ? " (sa F1, ses trophées, ses chiffres)" : " (sa F1, ses chiffres)") + ".</p>" +
     (saisonJouee() ? '<p class="leg-bdg"><b>Sur les lignes</b> tête cerclée d\'or = en tête du championnat · 🏆 champion de saison · ⚡💥… exclusifs (un seul exemplaire) · « +N » = les autres, dans la vitrine. <span>Touche un badge pour savoir ce qu\'il veut dire.</span></p>' : "") +
@@ -666,7 +690,8 @@ function rendreClassement() {
   if (!animer) v.querySelectorAll(".regles-mois, .nv-manche").forEach(e => e.classList.add("calme"));
   { const bv = $("#boite-verdict"); if (bv) { if (animer) compterChiffres(bv);
       // la première fois qu'on voit le verdict d'un nouveau mois : une petite fête
-      if (verdict && verdict.complet && !VK && +(stock.get("versus.verdictVu") || 0) < verdict.k) { const premier = !stock.get("versus.verdictVu"); stock.set("versus.verdictVu", String(verdict.k)); if (!premier && typeof confettis === "function" && !(verdict.champion && verdict.champion.seul && verdict.champion.nom === ETAT.moi)) setTimeout(() => ereApres(() => { if (vueActive() === "classement") confettis(); }, "verdict"), 1100); } } }
+      if (verdict && verdict.complet && !rideauV && !VK && +(stock.get("versus.verdictVu") || 0) < verdict.k) { const premier = !stock.get("versus.verdictVu"); stock.set("versus.verdictVu", String(verdict.k)); if (!premier && typeof confettis === "function" && !(verdict.champion && verdict.champion.seul && verdict.champion.nom === ETAT.moi)) setTimeout(() => ereApres(() => { if (vueActive() === "classement") confettis(); }, "verdict"), 1100); } } }
+  v.querySelectorAll("[data-rideau-quitter]").forEach(b => b.addEventListener("click", () => { if (typeof quitterApercuRideau === "function") quitterApercuRideau(); }));
   v.querySelectorAll("[data-nv-manche]").forEach(b => b.addEventListener("click", () => { choisirSaison(+b.dataset.nvManche); ETAT.podium = "gp"; GP_ETAPE = null; GP_CHAUFFE = false; garder(); allerA("trophees"); }));
   v.querySelectorAll(".regles-mois[data-aller-stand]").forEach(b => { const go = () => { ETAT.podium = "stand"; garder(); allerA("trophees"); }; b.addEventListener("click", go); b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }); });
   { const ib = $("#info-million"); if (ib) { if (!D.premierMillion) ib.hidden = true;   /* v17.30 (Théo) : le 👑 n'apparaît qu'une fois le badge gagné (le rappel est dans Moi) */ ib.addEventListener("click", () => toast(texteMillion())); } }   // v17.5 : pas de 👑 pendant la chauffe

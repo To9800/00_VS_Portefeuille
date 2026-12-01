@@ -624,8 +624,10 @@ function injecterStyle() {
 .moi .m-idx-mk b small { font: 500 10px/1 var(--f-text); color: var(--ink-3); margin-right: 5px; }
 .moi .m-mk-panneau:not(:empty) { margin-top: 10px; padding: 10px; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel); display: grid; gap: 8px; }
 .moi .m-mk-svg { width: 100%; height: auto; display: block; }
-.moi .m-patri-acc { all: unset; cursor: pointer; justify-self: start; display: inline-flex; align-items: baseline; gap: 8px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--rule); background: var(--panel); font: 600 12.5px/1.2 var(--f-text); color: var(--ink-2); }
-.moi .m-patri-acc small { font-weight: 500; color: var(--ink-3); } .moi .m-patri-acc:hover { color: var(--ink); border-color: var(--accent); }
+/* v21.40 · la punaise 📌 de chaque onglet : grise et penchée = pas épinglé ; en couleur et droite = s'ouvre toujours déplié */
+.acc > summary.a-pin { grid-template-columns: 1fr auto auto; align-items: center; } .acc > summary.a-pin::after { grid-column: 3; margin-top: 0; }
+.acc-pin { all: unset; cursor: pointer; grid-column: 2; grid-row: 1; width: 34px; height: 34px; margin: -8px 0; display: grid; place-items: center; border-radius: 50%; font-size: 16px; line-height: 1; filter: grayscale(1); opacity: .35; transform: rotate(35deg); transition: opacity .15s, transform .15s, filter .15s; }
+.acc-pin[aria-pressed="true"] { filter: none; opacity: 1; transform: none; } .acc-pin:hover { opacity: .8; } .acc-pin:focus-visible { outline: 2px solid var(--accent); }
 .moi .m-hero-p { position: relative; } .moi .m-hero-p > [data-mi-patri] { position: absolute; top: 0; right: 0; }   /* v21.38 · 👑 en haut à droite de Patrimoine */
 .moi .m-mk-cw { position: relative; }   /* v21.34 : courbe interactive */
 .moi .m-mk-svg[data-cmk] { touch-action: pan-y; cursor: crosshair; } .ordi .moi .m-mk-svg[data-cmk] { cursor: grab; }
@@ -1498,6 +1500,7 @@ function rendre() {
     ({ jour: M.simple ? htmlJourSimple : htmlJour, patrimoine: htmlPatrimoine, stats: htmlStats, missions: htmlMissions, artema: htmlArtema })[o]();
   v.querySelectorAll("[data-m-ong]").forEach(b => b.addEventListener("click", () => { PREF.onglet = b.dataset.mOng; garderPref(); rendre(); window.scrollTo(0, 0); }));
   brancherAFaire(v); brancherEcheances(v);
+  brancherPunaises(v);
   v.querySelectorAll("details.acc[data-acc]").forEach(d => d.addEventListener("toggle", () => { PREF.acc[d.dataset.acc] = d.open; garderPref(); if (d.open && d.dataset.acc === "m-courbe") dessinerCourbe(); if (d.open && d.dataset.acc === "m-ep-temps") dessinerEpargne(); if (d.open && d.dataset.acc === "m-pret") dessinerPret(); if (d.open && d.dataset.acc === "m-ptemps") dessinerPatrimoine(); }));
   ({ artema: brancherArtema, jour: M.simple ? brancherJourSimple : brancherJour, patrimoine: brancherPatrimoine, stats: brancherStats, missions: brancherMissions })[o](v);
   v.classList.toggle("m-flot", !!v.querySelector(".m-per-flot"));   // lot 62 : place pour la barre des périodes flottante (rien n'est caché dessous)
@@ -1511,9 +1514,23 @@ function rendre() {
 
 const ACC_ORDI = ["m-ptemps", "m-proj", "m-ep-temps", "m-pret"];   // v21.36 (Théo) : sur ordinateur, les courbes du Patrimoine sont ouvertes par défaut (il y a la place) ; au téléphone, tout reste replié
 function acc(id, titre, sous, contenu, defaut) {
-  if (!defaut && ACC_ORDI.includes(id) && document.documentElement.classList.contains("ordi")) defaut = PREF.patriCourbes !== false;   // v21.37 (Théo) : au choix, dépliées ou repliées par défaut (bouton en tête de Patrimoine)
-  const ouvert = PREF.acc[id] === undefined ? !!defaut : PREF.acc[id];
-  return '<details class="acc" data-acc="' + id + '"' + (ouvert ? " open" : "") + '><summary><span class="t">' + titre + (sous ? " <small>" + sous + "</small>" : "") + "</span></summary><div>" + contenu + "</div></details>";
+  /* v21.40 (Théo, 01/12) : une punaise 📌 par onglet. Épinglé : il s'ouvre toujours déplié ; sinon replié. Sans choix de Théo : le réglage d'avant
+     (courbes du Patrimoine dépliées sur ordinateur, sauf si l'ancien bouton les avait repliées). Ouvrir/fermer à la main ne vaut que pendant la visite (PREF.acc). */
+  if (!defaut && ACC_ORDI.includes(id) && document.documentElement.classList.contains("ordi")) defaut = PREF.patriCourbes !== false;
+  const ep = PREF.epingle || {}, pin = ep[id] !== undefined ? !!ep[id] : !!defaut;
+  const ouvert = PREF.acc[id] === undefined ? pin : PREF.acc[id];
+  return '<details class="acc" data-acc="' + id + '"' + (ouvert ? " open" : "") + '><summary class="a-pin"><span class="t">' + titre + (sous ? " <small>" + sous + "</small>" : "") + "</span>" +
+    '<button type="button" class="acc-pin" data-pin="' + id + '" aria-pressed="' + pin + '" title="' + (pin ? "Épinglé : s'ouvre toujours déplié (toucher pour désépingler)" : "Épingler : s'ouvrira toujours déplié") + '" aria-label="Épingler cet onglet">📌</button>' +
+    "</summary><div>" + contenu + "</div></details>";
+}
+/* v21.40 : un toucher sur la punaise épingle ou désépingle l'onglet (sans l'ouvrir ni le fermer, sauf épingler qui l'ouvre) */
+function brancherPunaises(v) {
+  v.querySelectorAll(".acc-pin[data-pin]").forEach(b => b.addEventListener("click", ev => { ev.preventDefault(); ev.stopPropagation();
+    const id = b.dataset.pin, on = b.getAttribute("aria-pressed") !== "true";
+    PREF.epingle = Object.assign({}, PREF.epingle || {}, { [id]: on }); garderPref();
+    b.setAttribute("aria-pressed", String(on)); b.title = on ? "Épinglé : s'ouvre toujours déplié (toucher pour désépingler)" : "Épingler : s'ouvrira toujours déplié";
+    const d = b.closest("details"); if (on && d && !d.open) d.open = true;
+    try { if (typeof toast === "function") toast(on ? "📌 Épinglé : cet onglet s'ouvrira toujours déplié" : "Désépinglé : cet onglet s'ouvrira replié"); } catch (e) { /* rien */ } }));
 }
 
 function ecranConnexion() {
@@ -2585,7 +2602,7 @@ function htmlPatrimoine() { const ORDI_P = document.documentElement.classList.co
     /* lot 27 (Conseil) : sous le total, le patrimoine dans le temps (financier par défaut) puis l'unique Projection 2034, repliée */
     /* v17.38 (Théo) : l'assurance-vie mise en avant juste sous le total ; le patrimoine dans le temps et la projection, repliés, viennent après */
     (sup.length ? bloc("p-av", "--c-av", envQuintessa() ? "AV Quintessa" : "Assurance vie", "par support", htmlAV(sup)) : "") +
-    (ORDI_P ? '<button type="button" class="m-patri-acc" data-patri-acc="1" aria-pressed="' + (PREF.patriCourbes !== false) + '">' + (PREF.patriCourbes !== false ? "▾ Courbes dépliées par défaut" : "▸ Courbes repliées par défaut") + "<small>cliquer pour changer</small></button>" : "") +
+    /* v21.40 : l'ancien bouton « Courbes dépliées par défaut » est remplacé par une punaise sur chaque onglet */
     blocPatrimoineTemps() + htmlProjection() +
     (ORDI_P ? blocEpargneTemps() + (net.avecImmo ? blocPret() : "") : "") +   // v21.36 (Théo) : sur ordinateur, les courbes « livret par livret » et « prêt année par année » rejoignent les autres courbes, à gauche
     bloc("p-epargne", "--s2", "Épargne", esc(s.epargneLibelle || ""), totalInterets(PV) + liste(ep, rEp) + (ORDI_P ? "" : blocEpargneTemps())) +
@@ -3453,7 +3470,6 @@ function graduations(mn, mx, n) {
 }
 function brancherPatrimoine(v) {
   v.querySelectorAll("[data-mi-patri]").forEach(b => b.addEventListener("click", () => { PREF.onglet = "missions"; garderPref(); milOuvertM = true; rendre(); window.scrollTo(0, 0); }));   // v21.38
-  { const b = v.querySelector("[data-patri-acc]"); if (b) b.addEventListener("click", () => { PREF.patriCourbes = PREF.patriCourbes === false; ACC_ORDI.forEach(id => delete PREF.acc[id]); garderPref(); rendre(); }); }   // v21.37
   brancherAV(v); brancherComparateur(v); brancherProjection(v);
   const re = b => garderPlace(b, rendre);
   v.querySelectorAll("[data-m-patri]").forEach(b => b.addEventListener("click", () => { PREF.patri = b.dataset.mPatri; garderPref(); re(b); }));

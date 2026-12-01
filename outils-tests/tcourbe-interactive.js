@@ -72,7 +72,7 @@ const etat = p => p.evaluate(() => { const s = document.querySelector("#m-mk-pan
       ok(!e.zoom && e.debut === e0.debut && e.fin === e0.fin, "ordinateur : double-clic = retour à toute la période", e);
       await p.mouse.move(r3.x + r3.width * .5, r3.y + r3.height * .5); await p.mouse.wheel(0, -300); await p.waitForTimeout(300); await p.click("#m-mk-panneau .m-mk-dz"); await p.waitForTimeout(300); e = await etat(p);
       ok(!e.zoom && e.debut === e0.debut, "ordinateur : le bouton « ↺ Toute la période » ramène tout", e);
-      const y0 = await p.evaluate(() => scrollY); await p.mouse.move(10, 400); await p.mouse.wheel(0, 300); await p.waitForTimeout(300); const y1 = await p.evaluate(() => scrollY); ok(y1 > y0, "ordinateur : hors de la courbe, la molette fait toujours défiler la page", { y0, y1 }); }
+      const y0 = await p.evaluate(() => scrollY), bas = await p.evaluate(() => scrollY >= document.documentElement.scrollHeight - innerHeight - 4); await p.mouse.move(600, 300); await p.mouse.wheel(0, bas ? -300 : 300); await p.waitForTimeout(300); const y1 = await p.evaluate(() => scrollY); ok(y1 !== y0, "ordinateur : hors de la courbe, la molette fait toujours défiler la page", { y0, y1 }); }
     // les courbes du jeu (Classement) : même zoom à la souris
     await p.evaluate(() => { allerA("classement"); }); await p.waitForTimeout(1200);
     const cb = await p.evaluate(() => { const s = document.querySelector(".chart.zoomable"); if (!s) return null; s.scrollIntoView({ block: "center" }); return s.closest(".chart-box").id; });

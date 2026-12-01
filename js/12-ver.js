@@ -334,6 +334,58 @@
       const k = q.t / q.d, al = Math.sin(Math.PI * Math.min(1, k * 1.4)) * .5 * (1 - k); out[w] = q.p[0]; out[w + 1] = q.p[1]; out[w + 2] = q.p[2]; out[w + 3] = .86; out[w + 4] = .68; out[w + 5] = .46; out[w + 6] = al; out[w + 7] = q.s * (1 + k * 1.8); w += 8; }
     return out.subarray(0, w);
   }
+  /* ---------- v21.34 (Théo) · 👹 LE BARON en 3D : un colosse obèse en lévitation au-dessus du sietch, robe noire, crâne chauve et blafard,
+     bajoues et double menton, peau marbrée de taches ; les suspenseurs luisent sous lui. Sculpté une fois (surfaces de révolution, ombrage lisse). ---------- */
+  function sculpterBaron() {
+    const M = new Maille(700000); M.fixe = "baron";
+    const C = h => rgb(h), T1 = C("#8F969D"), T2 = C("#5E656D"), T3 = C("#B4BAC0"), DRAP = C("#3A3F46"), DRAP2 = C("#23272C"), PEAU = C("#D9D5D0"), PEAU2 = C("#B9B3AD"), TACHE = C("#A2877F"), CREUX = C("#2E2B2C"), LEV = C("#7A5C5A"), BLEU = C("#A8D4FF");
+    /** surface de révolution autour d'un axe vertical (cx, cz), y de y0 à y1 ; R(t, a) le rayon, col(t, a) → [couleur, émission] ; a = 0 : vers l'avant (+x) */
+    const rev = (cx, cz, y0, y1, nt, na, R, col, fermeBas, fermeHaut) => {
+      const P = (t, a) => { const r = R(t, a); return [cx + Math.cos(a) * r, y0 + (y1 - y0) * t, cz + Math.sin(a) * r]; }, rows = [];
+      for (let i = 0; i <= nt; i++) { const t = i / nt, row = [];
+        for (let j = 0; j <= na; j++) { const a = j / na * Math.PI * 2, p = P(t, a), e = 1e-3, pt1 = P(Math.min(1, t + e), a), pt0 = P(Math.max(0, t - e), a), pa1 = P(t, a + e), pa0 = P(t, a - e);
+          let n = croix([pa1[0] - pa0[0], pa1[1] - pa0[1], pa1[2] - pa0[2]], [pt1[0] - pt0[0], pt1[1] - pt0[1], pt1[2] - pt0[2]]); n = nrm(n);
+          const rad = [Math.cos(a), 0, Math.sin(a)]; if (n[0] * rad[0] + n[2] * rad[2] < 0) n = [-n[0], -n[1], -n[2]];
+          const [c, em] = col(t, a); row.push({ p, n, c, e: em || 0 }); }
+        rows.push(row); }
+      for (let i = 0; i < nt; i++) for (let j = 0; j < na; j++) M.q4(rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j]);
+      if (fermeBas) { const c = { p: [cx, y0, cz], n: [0, -1, 0], c: rows[0][0].c, e: 0 }; for (let j = 0; j < na; j++) M.t3(rows[0][j + 1], rows[0][j], c); }
+      if (fermeHaut) { const c = { p: [cx, y1, cz], n: [0, 1, 0], c: rows[nt][0].c, e: 0 }; for (let j = 0; j < na; j++) M.t3(rows[nt][j], rows[nt][j + 1], c); }
+    };
+    const g = (x, m, s) => Math.exp(-Math.pow((x - m) / s, 2)), av = a => Math.max(0, Math.cos(a)), bruit = (t, a, k) => hash(Math.floor(t * k) * 17.3 + Math.floor((a / 6.2832) * k * 2) * 3.1);
+    const froisse = (t, a) => .5 + .5 * Math.sin(a * 11 + Math.sin(t * 9) * 1.6) * Math.cos(t * 23 + a * 3);
+    // 1. le long pan de tissu sombre qui pend sous lui jusqu'au sable, froissé, qui se balance
+    rev(.3, 0, -11, .4, 26, 22, (t, a) => (1.25 + .55 * t + .25 * Math.pow(t, 6)) * (1 + .09 * Math.sin(a * 7 + t * 14) + .05 * Math.sin(a * 3 - t * 30)), (t, a) => [mix3(DRAP2, DRAP, froisse(t, a) * .8 + t * .2), 0], true, false);
+    // 2. la tunique grise et ample : énorme ventre rond qui pousse vers l'avant, hanches larges, épaules tombantes, plis et froissures
+    rev(0, 0, 0, 10.4, 32, 34, (t, a) => { let r = 4.25 + 1.15 * Math.sin(Math.PI * Math.min(1, t / .8)) + .25 * (1 - t);   // la tunique tombe presque droit jusqu'en bas
+        if (t > .78) r *= 1 - .5 * Math.pow((t - .78) / .22, 1.5);   // les épaules tombent vers le cou
+        r += 2.2 * g(t, .5, .2) * Math.pow(av(a), 1.3) + .5 * g(t, .3, .14) * Math.pow(Math.abs(Math.sin(a)), 1.5);   // le ventre, les hanches
+        r *= 1 + .028 * Math.sin(a * 13 + t * 5) + .018 * Math.sin(t * 40 + a * 2) * g(t, .4, .3);
+        if (t < .06) r *= .96 + .06 * Math.sin(a * 8); return r; },
+      (t, a) => { const f = froisse(t, a); let c = mix3(T2, T1, .45 + .4 * f + .25 * g(t, .42, .16) * av(a)); if (av(a) > .6 && g(t, .45, .12) > .5) c = mix3(c, T3, .25 * f);
+        if (t > .96) c = mix3(c, T2, .5); return [c, 0]; }, true, false);
+    // 3. le cou : court et gras, un bourrelet pâle sous le menton
+    rev(.25, 0, 10.0, 11.3, 8, 24, (t, a) => (2.0 - t * .35) * (1 + .04 * Math.sin(t * Math.PI * 3)) + .5 * g(t, .9, .2) * Math.pow(av(a), 1.4), (t, a) => [mix3(PEAU2, PEAU, .6 + .4 * Math.abs(Math.sin(t * Math.PI * 3))), 0], false, false);
+    // 4. la tête : petite pour ce corps, chauve, pâle, lisse et luisante ; bajoues, yeux enfoncés, bouche mince ; visage inventé
+    const HY0 = 10.9, HY1 = 14.9;
+    rev(.4, 0, HY0, HY1, 26, 30, (t, a) => { const s = Math.pow(Math.sin(Math.PI * Math.min(1, t * .985 + .015)), .66); let r = 1.75 * s * (1 + .12 * (1 - t));
+        r += .42 * g(t, .26, .13) * (.5 + .5 * Math.pow(Math.abs(Math.sin(a)), .6));   // les bajoues
+        r += .22 * g(t, .5, .05) * Math.pow(av(a), 34);   // le nez
+        r -= .18 * g(t, .6, .05) * (g(a, .36, .1) + g(a, 6.283 - .36, .1));   // les orbites
+        r -= .05 * g(t, .32, .014) * Math.pow(av(a), 12);   // la bouche
+        r += .14 * g(t, .6, .06) * (g(a, 1.5, .12) + g(a, 6.283 - 1.5, .12));   // les oreilles
+        return r * (1 + .015 * (bruit(t, a, 9) - .5)); },
+      (t, a) => { let c = mix3(PEAU, PEAU2, .3 * (1 - av(a)) + .2 * g(t, .26, .12)); const b = bruit(t, a, 8);
+        if (b > .82) c = mix3(c, TACHE, Math.min(1, (b - .82) * 3));
+        if (g(t, .6, .045) * (g(a, .36, .08) + g(a, 6.283 - .36, .08)) > .5) c = CREUX;
+        if (Math.abs(t - .32) < .018 && av(a) > .95) c = LEV;
+        return [c, 0]; }, false, true);
+    // 5. les bras : le long du corps, manches grises froissées, les mains enfoncées dans les poches (on ne les voit pas)
+    [-1, 1].forEach(sd => rev(.1, sd * 5.3, 3.2, 9.6, 14, 16, (t, a) => (1.15 + .25 * Math.sin(Math.PI * t) - .2 * (1 - t)) * (1 + .05 * Math.sin(a * 7 + t * 9)), (t, a) => [mix3(T2, T1, .4 + .4 * froisse(t, a)), 0], true, true));
+    // 6. les suspenseurs : une faible lueur froide sous la tunique
+    for (let k = 0; k < 4; k++) { const a = k / 4 * Math.PI * 2 + .78; rev(Math.cos(a) * 2.4, Math.sin(a) * 2.4, -.3, -.05, 1, 14, () => .6, () => [BLEU, .8], true, true); }
+    return M;
+  }
   function ouvrirVer3D() {
     styleVer(); window.__BARON_AVANT = degats(+lire(CLE_RECORD) || 0);
     const O = Piste.outils, TR = O.trace("silverstone"), L = TR.L, V3 = clamp(L / 62, 34, 60);
@@ -423,7 +475,7 @@
       // le cap tient compte du glissement latéral
       const vlat = J.v > 1 ? J.vu / J.v : 0, a = Math.atan2(-q.tz, q.tx) - Math.atan(vlat); tete.cap = a; J.tete = tete;
       const h = J.hist, d0 = h.length ? Math.hypot(h[0].x - tete.x, h[0].z - tete.z) : 99; if (d0 > .6) h.unshift({ x: tete.x, z: tete.z, sol: q.y, dive: enfonce }); else if (h.length) { h[0].dive = enfonce; }
-      if (h.length > 160) h.pop();
+      if (h.length > 380) h.pop();   // v21.34 : le chemin gardé sert aussi à la trace dans le sable (≈ 230 m)
     }
     function corps() {
       const h = J.hist, out = []; if (!h.length) return out; let k = 1, acc = 0, i = 0; const t = J.tete;
@@ -452,10 +504,28 @@
         rings.push(row); }
       for (let k = 0; k < rings.length - 1; k++) for (let j = 0; j < NR; j++) FANT.q4(rings[k][j], rings[k + 1][j], rings[k + 1][j + 1], rings[k][j + 1]);
       return FANT; }
+    /** v21.34 (Théo) · la trace du ver dans le sable : un sillon sombre bordé de deux bourrelets de sable soulevé, qui s'effacent avec la distance */
+    const TRACE = new Maille(90000), T_CREUX = rgb("#9C6A3E"), T_BORD = rgb("#F4CC98"), T_SOL = rgb("#D49A60");
+    function traceSable() { TRACE.n = 0; TRACE.spec = 0; const h = J.hist; if (h.length < 3 || J.etat === "depart" && J.emerge < .3) return TRACE;
+      const R0 = R_CORPS * 1.05, prof = [[-2.1, 0], [-1.45, 1.7], [-1.1, .6], [-.85, .05], [.85, .05], [1.1, .6], [1.45, 1.7], [2.1, 0]], rows = []; let dist = 0;
+      for (let i = 0; i < h.length; i += 2) { const a = h[i], b = h[Math.min(h.length - 1, i + 2)], tx = a.x - b.x, tz = a.z - b.z, l = Math.hypot(tx, tz) || 1, nx = -tz / l, nz = tx / l;
+        if (i) dist += Math.hypot(a.x - h[i - 2].x, a.z - h[i - 2].z); const f = clamp(1 - dist / 230, 0, 1); if (f <= 0) break; const ecart = .85 + .25 * (1 - f);
+        rows.push(prof.map(([u, y], j) => { const x = a.x + nx * u * R0 * ecart, z = a.z + nz * u * R0 * ecart, sl = O.sable(x, z), base = sl === null ? a.sol : Math.max(sl, a.sol - .4);
+          const yy = base + .16 + y * f * (1.1 - J.plg * 0), c = j === 0 || j === 7 ? T_SOL : j === 1 || j === 6 ? mix3(T_BORD, T_SOL, 1 - f) : j === 2 || j === 5 ? mix3(T_BORD, T_CREUX, .4 + .4 * (1 - f) * 0) : mix3(T_CREUX, T_SOL, 1 - f);
+          return { p: [x, yy, z], n: [0, 1, 0], c, e: 0 }; })); }
+      for (let r = 0; r < rows.length - 1; r++) for (let j = 0; j < prof.length - 1; j++) { const A = rows[r][j], B = rows[r][j + 1], C = rows[r + 1][j + 1], D = rows[r + 1][j];
+        const nn = nrm(croix([B.p[0] - A.p[0], B.p[1] - A.p[1], B.p[2] - A.p[2]], [D.p[0] - A.p[0], D.p[1] - A.p[1], D.p[2] - A.p[2]])), up = nn[1] < 0 ? [-nn[0], -nn[1], -nn[2]] : nn;
+        TRACE.q4({ p: A.p, n: up, c: A.c }, { p: B.p, n: up, c: B.c }, { p: C.p, n: up, c: C.c }, { p: D.p, n: up, c: D.c }); }
+      return TRACE; }
+    /** le Baron flotte au-dessus du sietch (ligne d'arrivée, juste derrière le départ) : il vous regarde arriver, se balance, respire */
+    const BARON3D = sculpterBaron(); BARON3D.spec = .3;
+    const VIDE = { f: new Float32Array(10), n: 0 };
+    function baron3D() { if (J._baron && J.tete && Math.hypot(J._baron[0] - J.tete.x, J._baron[2] - J.tete.z) > 520 && J.etat === "course") return VIDE; /* loin : rien à dessiner */ const q = pt(L + S0 + 62, -16), q2 = pt(L + S0 - 60, 0), cap = Math.atan2(-(q2.z - q.z), q2.x - q.x), bob = Math.sin(J.t * .7) * .8, e = 1.45 * (1 + .012 * Math.sin(J.t * 1.3));
+      J._baron = [q.x, q.y + 15 + bob, q.z, cap]; BARON3D.M = O.modele(q.x, q.y + 15 + bob, q.z, cap + Math.sin(J.t * .23) * .12, 0, e); return BARON3D; }
     let ap = null;
     const jeu = {
       geos: geosVer(O),
-      camera(dt, asp) { J._dt = dt; majJeu(dt); majVer(); J._E = echine(J); J._asp = asp || 1; const t = J.tete, sec = J.reduit ? 0 : J.secousse, rnd = () => (Math.random() - .5) * sec;
+      camera(dt, asp) { J._dt = dt; majJeu(dt); majVer(); J._E = echine(J); J._asp = asp || 1; if (J.camForce) return J.camForce; /* tests seulement (captures) */ const t = J.tete, sec = J.reduit ? 0 : J.secousse, rnd = () => (Math.random() - .5) * sec;
         const fx = Math.cos(t.cap), fz = -Math.sin(t.cap), pay = J._asp > 1.15, rec = (pay ? 21 : 25) + (J.boost > 0 ? 3 : 0), haut = (pay ? 7 : 9) - J.plg * 2, base = Math.max(t.sol, t.y);
         let e = [t.x - fx * rec, base + haut, t.z - fz * rec], c = [t.x + fx * 32, t.sol + 4.2, t.z + fz * 32];
         if (J.etat === "fin" && !J.reduit) {   // l'arrivée : la caméra repasse devant, on te voit triompher
@@ -465,10 +535,13 @@
         if (J.etat === "depart" && !J.reduit) {   // ouverture de cinéma : la caméra commence DEVANT le ver qui jaillit (on voit la gueule et le cavalier), puis tourne pour se placer derrière
           const k0 = clamp((J.t - 1.6) / 2.6, 0, 1), k = k0 * k0 * (3 - 2 * k0), a = Math.PI * .8 * (1 - k), ca = Math.cos(a), sa = Math.sin(a), bx = -fx * ca + fz * sa, bz = -fz * ca - fx * sa, dist = lerp(38, rec, k), kc = k * k;
           e = [t.x + bx * dist, t.sol + lerp(4.5, haut + 2, k) + Math.sin(Math.PI * k) * 14, t.z + bz * dist]; c = [lerp(t.x, c[0], kc), lerp(t.sol + 5.5, c[1], kc), lerp(t.z, c[2], kc)]; }
+        if (J.etat === "depart" && !J.reduit && J.t < 1.7 && J._baron) {   // ouverture : d'abord LUI, vu d'en bas, qui vous attend au-dessus du sietch
+          const [bx, by, bz, bc] = J._baron, fx2 = Math.cos(bc), fz2 = -Math.sin(bc), k = clamp(J.t / 1.7, 0, 1), d = 40 - 8 * k;
+          e = [bx + fx2 * d, by + 4 + 4 * k, bz + fz2 * d]; c = [bx, by + 9, bz]; }
         e = [e[0] + rnd() * 1.2, e[1] + rnd(), e[2] + rnd() * 1.2];
         return { e, c, fov: (pay ? .8 : 1.04) + (J.boost > 0 ? .1 : 0) }; },
       get anime() { return !(J.etat === "fin" && J.tFin !== undefined && J.t - J.tFin > 4); },   // l'arrivée posée : la 3D s'endort (batterie)
-      dynamique() { const m = maillageVer(J); if (m) m.spec = .42; const c = cape(J, J._rider); c.spec = .05; return [m, c, fantome3D()]; },
+      dynamique() { const m = maillageVer(J); if (m) m.spec = .42; const c = cape(J, J._rider); c.spec = .05; return [m, c, fantome3D(), traceSable(), baron3D()]; },
       poussiere() { return poussiereVer(J, J._dt || .016); },
       poses(tt, cam) { const M = O.modele, out = [], t = J.tete; J._cam = cam; if (!t) return out;
         J._rider = null; const E = J._E, er = E && E[Math.round(8 / PAS_VER)];
@@ -637,10 +710,28 @@
   const BARON_PV = 600, FAUX_COUPS = [["Pilote A", 77.0], ["Pilote B", 80.4], ["Pilote C", 79.1], ["Pilote D", null]];
   /** le coup d'un chrono : 5 par seconde sous 100 s, de 20 à 200 (une course normale, ~75 s : ~125 ; il faut les 5 pilotes pour 600 PV) */
   const degats = t => t > 0 ? Math.round(clamp((100 - t) * 5, 20, 200)) : 0;
-  function etatBaron() {
-    const moi = +lire(CLE_RECORD) || 0, coups = FAUX_COUPS.map(([n, t]) => ({ n, t, d: degats(t) })).concat([{ n: "Toi", t: moi || null, d: degats(moi), moi: true }]);
-    const total = coups.reduce((a, c) => a + c.d, 0); return { coups, total, pv: Math.max(0, BARON_PV - total), battu: total >= BARON_PV };
+  /* v21.34 · branché au serveur (Ver.js, V106) : le meilleur chrono du mois de chaque pilote ; tant que le serveur ne répond pas (pas encore mis en ligne,
+     hors connexion), le prototype garde ses coups inventés et le dit */
+  let SRV = null, SRV_T = 0;
+  const moiNom = () => (typeof ETAT !== "undefined" && ETAT && ETAT.moi) || "Théo";
+  async function chargerBaron(force) {
+    if (!force && Date.now() - SRV_T < 60000) return; SRV_T = Date.now();
+    try { const r = typeof posterAdmin === "function" ? await posterAdmin({ action: "ver", op: "etat" }, 15000) : null; if (r && r.ok && Array.isArray(r.coups)) { SRV = r; poserEntreeVer(); } } catch (e) { }
   }
+  async function envoyerCoup(t) {
+    try { const r = typeof posterAdmin === "function" ? await posterAdmin({ action: "ver", op: "coup", temps: Math.round(t * 10) / 10 }, 15000) : null;
+      if (r && r.ok && Array.isArray(r.coups)) { SRV = r; SRV_T = Date.now(); const b = document.querySelector(".ver-msg.fin .ver-baron"); if (b) b.innerHTML = window.VER_APRES(t, true); poserEntreeVer(); } } catch (e) { }
+  }
+  window.__VER_COUP = envoyerCoup;
+  function etatBaron() {
+    const moi = +lire(CLE_RECORD) || 0;
+    if (SRV) { const nm = moiNom(), coups = SRV.coups.map(c => { const mien = c.nom === nm, t = mien && moi && (!c.t || moi < c.t) ? moi : c.t; return { n: c.nom, t: t || null, d: degats(t || 0), moi: mien }; });
+      const total = coups.reduce((a, c) => a + c.d, 0), pvMax = SRV.pvMax || BARON_PV; return { coups, total, pvMax, pv: Math.max(0, pvMax - total), battu: total >= pvMax, direct: true, mois: SRV.mois }; }
+    const coups = FAUX_COUPS.map(([n, t]) => ({ n, t, d: degats(t) })).concat([{ n: "Toi", t: moi || null, d: degats(moi), moi: true }]);
+    const total = coups.reduce((a, c) => a + c.d, 0); return { coups, total, pvMax: BARON_PV, pv: Math.max(0, BARON_PV - total), battu: total >= BARON_PV };
+  }
+  const MOIS_L = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+  const finMois = k => { const a = Math.floor(k / 100), m = k % 100; return new Date(a, m, 0).getDate() + " " + MOIS_L[m - 1]; };
   const SVG_BARON = '<svg viewBox="0 0 120 120" aria-hidden="true"><defs><radialGradient id="vb-g" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#5B5560"/><stop offset="1" stop-color="#15131A"/></radialGradient>' +
     '<radialGradient id="vb-s" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#7A6CFF" stop-opacity=".55"/><stop offset="1" stop-color="#7A6CFF" stop-opacity="0"/></radialGradient></defs>' +
     '<ellipse cx="60" cy="108" rx="30" ry="9" fill="url(#vb-s)"/>' +
@@ -648,19 +739,20 @@
     '<circle cx="60" cy="27" r="17" fill="#D9C9BE"/><path d="M50 22 l7 3 M70 22 l-7 3" stroke="#3A2626" stroke-width="2.4" stroke-linecap="round"/><circle cx="54" cy="28" r="2" fill="#C0281C"/><circle cx="66" cy="28" r="2" fill="#C0281C"/>' +
     '<path d="M53 37 Q60 34 67 37" stroke="#5A3030" stroke-width="2" fill="none"/></svg>';
   function htmlBaron(e, coupMoi, voir) {
-    const part = clamp(e.pv / BARON_PV, 0, 1);
+    const part = clamp(e.pv / (e.pvMax || BARON_PV), 0, 1);
     return '<div class="vb">' + '<span class="vb-img">' + SVG_BARON + "</span><span class=\"vb-c\"><b>" + (e.battu ? "👹 Le Baron est vaincu !" : "👹 Le Baron Harkonnen") + "</b>" +
-      '<span class="vb-bar" role="progressbar" aria-label="Vie du Baron" aria-valuemin="0" aria-valuemax="' + BARON_PV + '" aria-valuenow="' + e.pv + '"><i style="width:' + (part * 100).toFixed(1) + '%"></i></span>' +
-      "<small>" + (e.battu ? "Accessoire de janvier pour tout le groupe 🎁" : e.pv + " / " + BARON_PV + " points de vie · ensemble, faites-le tomber avant le 31 janvier") + "</small>" +
-      '<small class="vb-proto">Prototype : coups des autres inventés' + (voir ? " · <b>› Voir les coups</b>" : "") + "</small>" + (coupMoi || "") + "</span></div>";
+      '<span class="vb-bar" role="progressbar" aria-label="Vie du Baron" aria-valuemin="0" aria-valuemax="' + (e.pvMax || BARON_PV) + '" aria-valuenow="' + e.pv + '"><i style="width:' + (part * 100).toFixed(1) + '%"></i></span>' +
+      "<small>" + (e.battu ? "Accessoire de janvier pour tout le groupe 🎁" : e.pv + " / " + (e.pvMax || BARON_PV) + " points de vie · ensemble, faites-le tomber avant le " + (e.mois ? finMois(e.mois) : "31 janvier")) + "</small>" +
+      '<small class="vb-proto">' + (e.direct ? "En direct · le meilleur chrono du mois de chacun" : "Prototype : coups des autres inventés") + (voir ? " · <b>› Voir les coups</b>" : "") + "</small>" + (coupMoi || "") + "</span></div>";
   }
-  function htmlCoups(e) { return '<ul class="vb-coups">' + e.coups.slice().sort((a, b) => b.d - a.d).map(c => "<li" + (c.moi ? ' class="moi"' : "") + "><span>" + c.n + "</span><span>" + (c.t ? fmt(c.t) : "pas encore couru") + "</span><b>" + (c.d ? "−" + c.d : "—") + "</b></li>").join("") + "</ul><p class=\"vb-note\">Prototype : les coups des autres pilotes sont inventés. Chacun frappe avec son meilleur chrono du mois.</p>"; }
-  window.VER_APRES = function (t) {
+  function htmlCoups(e) { return '<ul class="vb-coups">' + e.coups.slice().sort((a, b) => b.d - a.d).map(c => "<li" + (c.moi ? ' class="moi"' : "") + "><span>" + (typeof esc === "function" ? esc(c.n) : c.n) + "</span><span>" + (c.t ? fmt(c.t) : "pas encore couru") + "</span><b>" + (c.d ? "−" + c.d : "—") + "</b></li>").join("") + "</ul><p class=\"vb-note\">" + (e.direct ? "Chacun frappe avec son meilleur chrono du mois (pas la somme de ses courses)." : "Prototype : les coups des autres pilotes sont inventés. Chacun frappe avec son meilleur chrono du mois.") + "</p>"; }
+  window.VER_APRES = function (t, dedans) {
+    if (!dedans) envoyerCoup(t);   // le tour part au serveur (meilleur chrono du mois) ; la fiche se met à jour à la réponse
     const avant = window.__BARON_AVANT || 0, e = etatBaron(), coup = degats(+lire(CLE_RECORD) || 0);
-    const gagne = coup - avant;
-    return '<div class="ver-baron">' + htmlBaron(e, '<em class="vb-coup">' + "⚔️ Ton coup : " + coup + " dégâts" + (gagne > 0 && avant > 0 ? " (+" + gagne + ", record battu)" : "") + "<br><small>ton meilleur chrono du mois, pas la somme des courses</small>" + "</em>") + "</div>";
+    const gagne = coup - avant, h = htmlBaron(e, '<em class="vb-coup">' + "⚔️ Ton coup : " + coup + " dégâts" + (gagne > 0 && avant > 0 ? " (+" + gagne + ", record battu)" : "") + "<br><small>ton meilleur chrono du mois, pas la somme des courses</small>" + "</em>");
+    return dedans ? h : '<div class="ver-baron">' + h + "</div>";
   };
-  function ouvrirCoups() { styleVer(); const e = etatBaron(), o = document.createElement("div"); o.className = "ver-ov vb-ov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Le Baron Harkonnen");
+  function ouvrirCoups() { styleVer(); chargerBaron(true); const e = etatBaron(), o = document.createElement("div"); o.className = "ver-ov vb-ov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Le Baron Harkonnen");
     o.innerHTML = '<div class="vb-fiche">' + htmlBaron(e) + htmlCoups(e) + '<button type="button" class="vb-f">Fermer</button></div>'; document.body.appendChild(o);
     o.addEventListener("click", ev => { if (ev.target === o || ev.target.closest(".vb-f")) o.remove(); }); }
 
@@ -670,7 +762,7 @@
     try {
       const v = document.querySelector("#v-trophees"); if (!v) return; let el = v.querySelector(":scope > .ver-bloc");
       if (!adminVer()) { if (el) el.remove(); return; }
-      styleVer();
+      styleVer(); chargerBaron();
       if (!el) { el = document.createElement("div"); el.className = "ver-bloc";
         el.addEventListener("click", ev => { if (ev.target.closest(".ver-entree")) ouvrirVer(); else if (ev.target.closest(".vb-entree")) ouvrirCoups(); }); }
       const h = '<button type="button" class="ver-entree"><span class="ver-ico" aria-hidden="true">🪱</span><span>Chevaucher le ver<small>Prototype de janvier · visible par toi seul (admin)</small></span></button>' +

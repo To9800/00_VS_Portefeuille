@@ -624,6 +624,16 @@ function injecterStyle() {
 .moi .m-idx-mk b small { font: 500 10px/1 var(--f-text); color: var(--ink-3); margin-right: 5px; }
 .moi .m-mk-panneau:not(:empty) { margin-top: 10px; padding: 10px; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel); display: grid; gap: 8px; }
 .moi .m-mk-svg { width: 100%; height: auto; display: block; }
+.moi .m-mk-cw { position: relative; }   /* v21.34 : courbe interactive */
+.moi .m-mk-svg[data-cmk] { touch-action: pan-y; cursor: crosshair; } .ordi .moi .m-mk-svg[data-cmk] { cursor: grab; }
+.moi .m-mk-svg .mk-x { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 2 2; }
+.moi .m-mk-svg .mk-pts circle { stroke: var(--panel); stroke-width: 1.5; }
+.moi .m-mk-tip { position: absolute; top: 2px; z-index: 2; pointer-events: none; min-width: 120px; max-width: 70%; padding: 6px 8px; border-radius: 10px; background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--rule); box-shadow: 0 4px 14px rgba(0,0,0,.18); font: 600 11.5px/1.35 var(--f-text); display: grid; gap: 2px; }
+.moi .m-mk-tip b { font-size: 11px; color: var(--ink-2); }
+.moi .m-mk-tip span { display: grid; grid-template-columns: 8px 1fr auto; align-items: center; gap: 6px; } .moi .m-mk-tip i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.moi .m-mk-tip em { font-style: normal; font-family: var(--f-num, sans-serif); }
+.moi .m-mk-zb { margin: 4px 0 0; font: 600 11.5px/1.3 var(--f-text); color: var(--accent); }
+.moi .m-mk-dz { all: unset; cursor: pointer; position: absolute; right: 4px; top: -2px; font: 600 11.5px/1 var(--f-text); padding: 5px 8px; border-radius: 999px; background: var(--panel); border: 1px solid var(--rule); color: var(--accent); }
 .moi .m-mk { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 112px); }   /* lot 61 : 📈 › amène le titre « Marchés » juste sous les onglets collants (avant : caché dessous) */
 .moi .m-mk-svg text { font: 10px var(--f-num, sans-serif); fill: var(--ink-2); }
 .moi .m-mk-svg .gr { stroke: var(--rule); stroke-width: 1; }
@@ -3277,8 +3287,10 @@ function fenMoi(per) {
 }
 function moiVisible() { return PREF.mkMoi !== false; }   // affichée par défaut, masquable comme les autres
 function serieMk(nom) { const m = marchesMoi(); return m && (m.series || []).find(x => x.nom === nom); }
-function courbesSVG(lignes, base100, per) {   // lot 61 : lignes = [{ nom, d: [aaaammjj], v, c }] ; abscisse = le temps (les séances manquantes d'un marché ne décalent rien)
+function courbesSVG(lignes, base100, per, zoom) {   // v21.34 : zoom = { ta, tb, src } (fenêtre de temps choisie à la souris) ; lot 61 : lignes = [{ nom, d: [aaaammjj], v, c }] ; abscisse = le temps (les séances manquantes d'un marché ne décalent rien)
   const W = 320, H = 150, g = 34, dr = 6, hb = 18;
+  const src = zoom ? zoom.src : lignes;
+  if (zoom) lignes = lignes.map(l => { const keep = l.d.map((k, i) => i).filter(i => { const t = dateNum(l.d[i]).getTime(); return t >= zoom.ta && t <= zoom.tb; }); return Object.assign({}, l, { d: keep.map(i => l.d[i]), v: keep.map(i => l.v[i]) }); });
   lignes = lignes.filter(l => l.d && l.d.length > 1); if (!lignes.length) return "";
   const pts = lignes.map(l => l.v.map(x => base100 ? x / l.v[0] * 100 : x));
   const tous = pts.flat(); let lo = Math.min(...tous), hi = Math.max(...tous); const mg = (hi - lo) * .08 || 1; lo -= mg; hi += mg;
@@ -3286,7 +3298,7 @@ function courbesSVG(lignes, base100, per) {   // lot 61 : lignes = [{ nom, d: [a
   const X = t => g + (t - t0) / Math.max(1, t1 - t0) * (W - g - dr), Y = v => 6 + (hi - v) / (hi - lo) * (H - 6 - hb);
   const fmt = v => base100 ? (hi - lo < 6 ? v.toFixed(1).replace(".", ",") : Math.round(v)) : v >= 100 ? Math.round(v) : v.toFixed(v >= 10 ? 1 : 2);
   const MC = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
-  const lab = t => { const d = new Date(t); return per === "1a" || per === "tout" ? MC[d.getMonth()] + " " + String(d.getFullYear()).slice(2) : dateCourte(d); };
+  const lab = t => { const d = new Date(t); return (per === "1a" || per === "tout") && t1 - t0 > 864e5 * 62 ? MC[d.getMonth()] + " " + String(d.getFullYear()).slice(2) : dateCourte(d); };
   const grille = [lo + mg, (lo + hi) / 2, hi - mg].map(v => '<line x1="' + g + '" x2="' + (W - dr) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '" class="gr"/><text x="' + (g - 4) + '" y="' + (Y(v) + 3.5).toFixed(1) + '" text-anchor="end">' + fmt(v) + "</text>").join("");
   const b100 = base100 && lo < 100 && hi > 100 ? '<line x1="' + g + '" x2="' + (W - dr) + '" y1="' + Y(100).toFixed(1) + '" y2="' + Y(100).toFixed(1) + '" class="b100"/>' : "";
   const peu = Math.max(...pts.map(p => p.length)) <= 8;   // 5 séances : on voit chaque clôture
@@ -3295,8 +3307,13 @@ function courbesSVG(lignes, base100, per) {   // lot 61 : lignes = [{ nom, d: [a
     return (L.halo ? '<path fill="none"' + st(L.halo) + ' stroke-opacity=".35" stroke-width="' + ((L.w || 2.2) + 4) + '" stroke-linejoin="round" stroke-linecap="round" d="' + dd + '"/>' : "") +
       '<path fill="none"' + st(L.c) + ' stroke-width="' + (L.w || (lignes.length > 1 ? 1.6 : 2.2)) + '" stroke-linejoin="round" stroke-linecap="round" d="' + dd + '"/>' +
       (peu && lignes.length === 1 ? xy.map(q => '<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="2.4" fill="' + lignes[k].c + '"/>').join("") : ""); }).join("");
-  return '<svg class="m-mk-svg" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(lignes.map(l => l.nom).join(", ")) + " sur " + (PERIODES_J[per] ? PERIODES_J[per][2] : "un an") + '">' + grille + b100 + traits +
-    '<text x="' + g + '" y="' + (H - 4) + '">' + lab(t0) + '</text><text x="' + (W - dr) + '" y="' + (H - 4) + '" text-anchor="end">' + lab(t1) + "</text></svg>";
+  // v21.34 (Théo, 01/12) : courbe interactive : au doigt ou au survol, la date et la valeur de chaque courbe ; à la souris, molette = zoom, glisser = se déplacer, double-clic = tout
+  Object.keys(CMK).forEach(k => { if (k !== "n" && !document.querySelector('svg[data-cmk="' + k + '"]')) delete CMK[k]; });   // les courbes qui ne sont plus à l'écran
+  const id = "cmk" + (++CMK.n); CMK[id] = { src, base100, per, zoom: zoom || null, W, H, g, dr, hb, t0, t1, lo, hi, L: lignes.map((l, k) => ({ nom: NOMS_MK[l.nom] || l.nom, c: l.c, ts: ts[k], v: pts[k] })) };
+  return '<div class="m-mk-cw"><svg class="m-mk-svg" data-cmk="' + id + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(lignes.map(l => l.nom).join(", ")) + " sur " + (PERIODES_J[per] ? PERIODES_J[per][2] : "un an") + '">' + grille + b100 + traits +
+    '<text x="' + g + '" y="' + (H - 4) + '">' + lab(t0) + '</text><text x="' + (W - dr) + '" y="' + (H - 4) + '" text-anchor="end">' + lab(t1) + "</text>" +
+    '<line class="mk-x" x1="0" x2="0" y1="4" y2="' + (H - hb) + '" visibility="hidden"/><g class="mk-pts"></g><rect class="mk-hit" x="' + g + '" y="0" width="' + (W - g - dr) + '" height="' + (H - hb) + '" fill="transparent"/></svg>' +
+    '<div class="m-mk-tip" hidden></div>' + (zoom ? '<button type="button" class="m-mk-dz" data-cmk-tout="' + id + '">↺ Toute la période</button><p class="m-mk-zb">🔍 Zoom : ' + (base100 ? "base 100 au " + dateCourte(new Date(t0)) + "/" + String(new Date(t0).getFullYear()).slice(2) + " (les % se lisent depuis cette date)" : "du " + dateCourte(new Date(t0)) + " au " + dateCourte(new Date(t1))) + "</p>" : "") + "</div>";
 }
 function panneauMarche() {
   const m = marchesMoi(); if (!m || marcheOuvert === null || !(m.semaines || []).length) return "";
@@ -3323,6 +3340,45 @@ function panneauMarche() {
     (vo ? '<p class="info m-mk-vo">' + aideVolPer(vo.per, { court: vo.court, tiret: vo.trop }) + (vo.an === false && vo.deb ? " * moins d'un an de cours : depuis le " + frDate(isoN(vo.deb)) + "." : "") + (vo.trop ? "" : " D'après " + vo.n + " séances de ce marché.") + "</p>" : "") +
     (/^Or/.test(j.nom) && serieMk("Or couvert €") ? '<p class="info">Couvert ou non ? <button class="lien" type="button" data-mk="cmp-or">Comparer l\'or couvert et non couvert</button></p>' : "");
 }
+const CMK = { n: 0 }, clampMk = (x, a, b) => Math.max(a, Math.min(b, x));
+/** v21.34 · lecture d'une courbe au point le plus proche (doigt ou souris) */
+function lireCourbeMk(svg, clientX) {
+  const C = CMK[svg.dataset.cmk]; if (!C) return; const r = svg.getBoundingClientRect(), x = (clientX - r.left) * C.W / r.width;
+  const t = C.t0 + clampMk((x - C.g) / (C.W - C.g - C.dr), 0, 1) * (C.t1 - C.t0), X = t2 => C.g + (t2 - C.t0) / Math.max(1, C.t1 - C.t0) * (C.W - C.g - C.dr), Y = v => 6 + (C.hi - v) / (C.hi - C.lo) * (C.H - 6 - C.hb);
+  const pres = l => { let b = 0; for (let i = 1; i < l.ts.length; i++) if (Math.abs(l.ts[i] - t) < Math.abs(l.ts[b] - t)) b = i; return b; };
+  const pas = l => l.ts.length > 1 ? (l.ts[l.ts.length - 1] - l.ts[0]) / (l.ts.length - 1) : 864e5, lus = C.L.map(l => { const i = pres(l); return { l, i, t: l.ts[i], v: l.v[i] }; }).filter(q => Math.abs(q.t - t) <= Math.min(1.5 * pas(q.l), 864e5 * 35) + 864e5);
+  if (!lus.length) return cacherCourbeMk(svg);
+  const ref = lus.reduce((a, q) => Math.abs(q.t - t) < Math.abs(a.t - t) ? q : a), xx = X(ref.t), ln = svg.querySelector(".mk-x");
+  ln.setAttribute("x1", xx.toFixed(1)); ln.setAttribute("x2", xx.toFixed(1)); ln.setAttribute("visibility", "visible");
+  svg.querySelector(".mk-pts").innerHTML = lus.map(q => '<circle cx="' + X(q.t).toFixed(1) + '" cy="' + Y(q.v).toFixed(1) + '" r="3.2" style="fill:' + q.l.c + '"/>').join("");
+  const tip = svg.parentNode.querySelector(".m-mk-tip"), d = new Date(ref.t);
+  tip.innerHTML = "<b>" + esc(JOURS_C[d.getDay()] + " " + dateCourte(d) + "/" + String(d.getFullYear()).slice(2)) + "</b>" + lus.sort((a, b) => b.v - a.v).map(q => '<span style="--c:' + q.l.c + '"><i></i>' + esc(q.l.nom) + (Math.abs(q.t - ref.t) > 864e5 * 1.5 ? " <small>(" + dateCourte(new Date(q.t)) + ")</small>" : "") + "<em class=\"" + (C.base100 ? sens(q.v / 100 - 1) : "") + "\">" + (C.base100 ? pct(q.v / 100 - 1, 1) : esc(String(Math.round(q.v * 100) / 100).replace(".", ","))) + "</em></span>").join("");
+  tip.hidden = false; const cw = svg.parentNode.getBoundingClientRect(), px = xx / C.W * r.width + (r.left - cw.left), tw = tip.offsetWidth;
+  tip.style.left = Math.max(4, Math.min(cw.width - tw - 4, px > cw.width / 2 ? px - tw - 12 : px + 12)) + "px";
+}
+function cacherCourbeMk(svg) { const ln = svg.querySelector(".mk-x"); if (ln) ln.setAttribute("visibility", "hidden"); const g = svg.querySelector(".mk-pts"); if (g) g.innerHTML = ""; const tip = svg.parentNode && svg.parentNode.querySelector(".m-mk-tip"); if (tip) tip.hidden = true; }
+/** v21.34 · zoom à la souris : redessine la courbe sur la fenêtre [ta, tb] (base 100 au début de la fenêtre : on lit la perf sur ce morceau) */
+function zoomCourbeMk(svg, ta, tb) {
+  const C = CMK[svg.dataset.cmk]; if (!C) return; const all = C.src.flatMap(l => (l.d || []).map(k => dateNum(k).getTime())), mn = Math.min(...all), mx = Math.max(...all);
+  const plein = ta <= mn && tb >= mx, w = Math.max(tb - ta, 864e5 * 6); if (plein && !C.zoom) return; if (!plein) { if (ta < mn) { tb = mn + w; ta = mn; } if (tb > mx) { ta = mx - w; tb = mx; } ta = Math.max(mn, ta); }
+  if (!plein && C.src.some(l => (l.d || []).filter(k => { const t = dateNum(k).getTime(); return t >= ta && t <= tb; }).length < 2 && (l.d || []).length > 1)) return;   // une courbe n'aurait plus 2 points : on ne zoome pas plus
+  const html = courbesSVG(C.src, C.base100, C.per, plein ? null : { ta, tb, src: C.src }); if (!html) return;
+  const t = document.createElement("div"); t.innerHTML = html; svg.parentNode.replaceWith(t.firstChild);
+}
+(function brancherCourbesMk() {
+  if (typeof document === "undefined") return; let tir = null;
+  const cible = e => e.target.closest && e.target.closest("svg[data-cmk]");
+  document.addEventListener("pointermove", e => { const s = cible(e); if (tir && tir.svg.isConnected && e.pointerType === "mouse") { const C = CMK[tir.svg.dataset.cmk], r = tir.svg.getBoundingClientRect(), dt = (e.clientX - tir.x) / r.width * (tir.t1 - tir.t0) * C.W / (C.W - C.g - C.dr);
+      if (Math.abs(e.clientX - tir.x) > 4) { tir.bouge = true; } if (tir.bouge && C.zoom && Math.abs(e.clientX - tir.dx) > 24) { tir.dx = e.clientX; zoomCourbeMk(tir.svg, tir.t0 - dt, tir.t1 - dt); const n = document.querySelector('svg[data-cmk="cmk' + CMK.n + '"]'); if (n) tir = Object.assign(tir, { svg: n }); } return; }
+    if (s) lireCourbeMk(s, e.clientX); }, { passive: true });
+  document.addEventListener("pointerdown", e => { const s = cible(e); if (!s) { if (e.pointerType !== "mouse") document.querySelectorAll("svg[data-cmk]").forEach(cacherCourbeMk); return; } lireCourbeMk(s, e.clientX); if (e.pointerType === "mouse") { const C = CMK[s.dataset.cmk]; tir = { svg: s, x: e.clientX, dx: e.clientX, t0: C.t0, t1: C.t1 }; } });
+  document.addEventListener("pointerup", () => { tir = null; }); addEventListener("blur", () => { tir = null; }); document.addEventListener("pointerleave", () => { tir = null; });
+  document.addEventListener("pointerout", e => { const s = cible(e); if (s && !(e.relatedTarget && s.contains(e.relatedTarget)) && e.pointerType === "mouse") cacherCourbeMk(s); });
+  if (document.documentElement.classList.contains("ordi") || matchMedia("(hover: hover) and (pointer: fine)").matches) document.addEventListener("wheel", e => { const s = cible(e); if (!s || !document.documentElement.classList.contains("ordi")) return; e.preventDefault(); const C = CMK[s.dataset.cmk], r = s.getBoundingClientRect(), x = (e.clientX - r.left) * C.W / r.width;
+    const tm = C.t0 + clampMk((x - C.g) / (C.W - C.g - C.dr), 0, 1) * (C.t1 - C.t0), k = clampMk(Math.exp(e.deltaY * .002), .6, 1.6); /* zoom proportionnel (pavé tactile : beaucoup de petits pas) */ zoomCourbeMk(s, tm - (tm - C.t0) * k, tm + (C.t1 - tm) * k); }, { passive: false });
+  document.addEventListener("dblclick", e => { const s = cible(e); if (s) { const C = CMK[s.dataset.cmk]; if (C && C.zoom) zoomCourbeMk(s, -Infinity, Infinity); } });
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-cmk-tout]"); if (!b) return; const s = b.parentNode.querySelector("svg[data-cmk]"); if (s) zoomCourbeMk(s, -Infinity, Infinity); });
+})();
 function majPastillesMk(z) {
   const m = marchesMoi(), S = m ? mkVisibles(m.series.map(x => x.nom)) : new Set(), seul = typeof marcheOuvert === "number";
   z.querySelectorAll("[data-mk-cache]").forEach(b => { const on = S.has(b.dataset.mkCache), sel = seul && +b.dataset.mkI === marcheOuvert; b.classList.toggle("on", seul ? sel : on); b.setAttribute("aria-pressed", String(seul ? sel : on)); });

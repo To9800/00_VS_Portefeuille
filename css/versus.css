@@ -3488,3 +3488,8 @@ html.ordi #v-classement h2.sec:has(#vers-fiches) > * { font-size: 12.5px; }
 html.ordi .ordi-retour { align-self: center; border: 1px solid var(--rule); background: var(--panel); color: var(--ink-2); border-radius: 999px; padding: 6px 12px; font: 600 13px/1 var(--f-text); cursor: pointer; white-space: nowrap; }
 html.ordi .ordi-retour:hover { color: var(--ink); border-color: color-mix(in srgb, var(--accent) 55%, var(--rule)); }
 html.ordi .ordi-retour[hidden] { display: none; }
+
+/* v21.34 · courbes du jeu : zoom à la souris (version ordinateur) */
+.chart-box { position: relative; }
+.chart.zoomable .hit { cursor: zoom-in; }
+.g-dz { position: absolute; top: 4px; right: 8px; z-index: 2; cursor: pointer; font: 600 11.5px/1 var(--f-text); padding: 5px 9px; border-radius: 999px; background: var(--panel); border: 1px solid var(--rule); color: var(--accent); }

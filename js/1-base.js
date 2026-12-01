@@ -425,6 +425,7 @@ function glisserTour(v, avant) {
 /* ---------- Graphique générique ---------- */
 function tracer(box, conf) {
   const svg = box.querySelector("svg"), tip = box.querySelector(".tip");
+  if (!conf._zoom) { box._conf = conf; const vz = box.querySelector(".g-dz"); if (vz) vz.remove(); }   // v21.34 : un nouveau dessin complet efface le zoom
   const xs = conf.x, n = xs.length;
   if (n < 2) { svg.innerHTML = ""; svg.setAttribute("height", 0); return; }
   const W = Math.max(280, box.clientWidth - 20), H = conf.h || (W < 420 ? 220 : W >= 560 && document.documentElement.classList.contains("ordi") ? 300 : 250);   // version ordinateur : courbes plus hautes
@@ -509,6 +510,21 @@ function tracer(box, conf) {
   };
   hit.addEventListener("pointermove", montrer); hit.addEventListener("pointerdown", montrer);
   hit.addEventListener("pointerleave", () => { cross.setAttribute("visibility", "hidden"); dots.innerHTML = ""; tip.hidden = true; });
+  /* v21.34 (Théo, 01/12) · version ordinateur : molette = zoom sur la période, glisser = se déplacer, double-clic ou « ↺ Tout » = toute la période */
+  const full = box._conf, z0 = conf._zoom || [0, full.x.length - 1], N = full.x.length;
+  const zoomer = (a, b) => { const w = Math.max(5, b - a); if (a < 0) { b = w; a = 0; } if (b > N - 1) { a = N - 1 - w; b = N - 1; } a = Math.max(0, Math.round(a)); b = Math.min(N - 1, Math.round(b));
+    if (a <= 0 && b >= N - 1) { tracer(box, full); return; }
+    tracer(box, Object.assign({}, full, { x: full.x.slice(a, b + 1), series: full.series.map(s => Object.assign({}, s, { v: s.v.slice(a, b + 1) })), _zoom: [a, b] }));
+    if (!box.querySelector(".g-dz")) { const bt = document.createElement("button"); bt.type = "button"; bt.className = "g-dz"; bt.textContent = "↺ Tout"; bt.addEventListener("click", () => tracer(box, box._conf)); box.appendChild(bt); } };
+  const ordi = () => document.documentElement.classList.contains("ordi"), idx = ev => { const r = svg.getBoundingClientRect(); return Math.max(0, Math.min(n - 1, ((ev.clientX - r.left) * W / r.width - m.l) / iw * (n - 1))); };
+  hit.addEventListener("wheel", ev => { if (!ordi() || N < 8) return; ev.preventDefault(); const c = z0[0] + idx(ev), k = ev.deltaY < 0 ? .7 : 1 / .7; zoomer(c - (c - z0[0]) * k, c + (z0[1] - c) * k); }, { passive: false });
+  hit.addEventListener("pointerdown", ev => { if (ev.pointerType === "mouse" && conf._zoom) box._tir = { x: ev.clientX, z: conf._zoom.slice(), k: W / iw * (n - 1) / svg.getBoundingClientRect().width, d: 0 }; });
+  if (!box._glisse) { box._glisse = true;   // une seule fois par boîte : le glisser survit au redessin de la courbe
+    box.addEventListener("pointermove", ev => { const t = box._tir; if (!t || ev.pointerType !== "mouse") return; const di = Math.round((ev.clientX - t.x) * t.k); if (di !== t.d) { t.d = di; box._zoomer(t.z[0] - di, t.z[1] - di); } });
+    addEventListener("pointerup", () => { box._tir = null; }); }
+  box._zoomer = zoomer;
+  hit.addEventListener("dblclick", () => { if (conf._zoom) tracer(box, box._conf); });
+  if (ordi() && N >= 8) svg.classList.add("zoomable");
 }
 function boiteGraphe(id, legende) {
   return '<div class="chart-box" id="' + id + '"><div class="legend">' + legende.map(l => '<span><i class="' + (l.dash ? (l.dash === true ? "dash" : "dash dot") : "") + '" style="border-color:' + l.c + '"></i>' + esc(l.nom) + "</span>").join("") +

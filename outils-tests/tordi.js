@@ -258,9 +258,12 @@ const fenetre = () => { if ([...document.querySelectorAll(".voile")].some(v => !
       const glisser = async (dx, dy, bouton) => { await p.mouse.move(r.x, r.y); await p.mouse.down({ button: bouton || "left" }); await p.mouse.move(r.x + dx, r.y + dy, { steps: 8 }); await p.mouse.up({ button: bouton || "left" }); await p.waitForTimeout(300); };
       const c0 = await cam(); if (!c0) { ok(false, "3D disponible (" + (plein ? "plein écran" : "page") + ")" + tag); continue; }
       if (!plein) { await glisser(160, 0); const c1 = await cam(); ok(Math.abs(c1.o - c0.o) > .3, "Visite 3D à la souris : glisser fait tourner" + tag, { avant: c0.o, apres: c1.o }); }
-      const z0 = (await cam()).z; await p.mouse.move(r.x, r.y); for (let i = 0; i < 12; i++) { await p.mouse.wheel(0, -200); await p.waitForTimeout(50); } await p.waitForTimeout(300);
+      if (!plein) { const za = (await cam()).z, ya = await p.evaluate(() => scrollY), bas = await p.evaluate(() => scrollY >= document.documentElement.scrollHeight - innerHeight - 4); await p.mouse.move(r.x, r.y); await p.mouse.wheel(0, bas ? -300 : 300); await p.waitForTimeout(400); const cb = await cam(), bul = await p.evaluate(() => !!document.querySelector(".p3-molette.on"));
+        ok(cb.z === za && cb.y !== ya && bul, "dans la page, la molette fait défiler la page (pas de zoom piégé) et la bulle « Ctrl + molette » s'affiche" + tag, { z: [za, cb.z], y: [ya, cb.y], bul });
+        await p.evaluate(y => scrollTo(0, y), ya); await p.waitForTimeout(300); }
+      const z0 = (await cam()).z; await p.mouse.move(r.x, r.y); if (!plein) await p.keyboard.down("Control"); for (let i = 0; i < 12; i++) { await p.mouse.wheel(0, -200); await p.waitForTimeout(50); } if (!plein) await p.keyboard.up("Control"); await p.waitForTimeout(300);
       const c2 = await cam();
-      ok(c2.z < z0 * .6 && c2.y === c0.y, "molette : zoom" + (plein ? " (plein écran)" : " (la page ne défile pas)") + tag, { avant: z0, apres: c2.z, defil: [c0.y, c2.y] });
+      ok(c2.z < z0 * .6, "molette : zoom" + (plein ? " (plein écran, molette seule)" : " (Ctrl + molette)") + tag, { avant: z0, apres: c2.z });
       await p.evaluate(() => { window.__menu = 0; document.addEventListener("contextmenu", e => { window.__menu = e.defaultPrevented ? -1 : 1; }); });
       await glisser(120, 50); const c3 = await cam();
       ok(Math.hypot(c3.c.x - c2.c.x, c3.c.z - c2.c.z) > 3 && Math.abs(c3.o - c2.o) < .01, "de près, glisser déplace la carte" + (plein ? " (plein écran)" : "") + tag, { avant: c2.c, apres: c3.c });

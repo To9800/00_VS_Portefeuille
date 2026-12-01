@@ -3512,3 +3512,6 @@ html.ordi .rg-c { border-radius: 18px; max-height: calc(100vh - 56px); max-heigh
 /* 3D : la main pour attraper le décor */
 html.ordi #gp-scene canvas { cursor: grab; }
 html.ordi #gp-scene canvas:active { cursor: grabbing; }
+/* v21.34 · 3D dans la page, sur ordinateur : la molette fait défiler la page, Ctrl + molette zoome */
+.p3-molette { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 6; padding: 8px 14px; border-radius: 999px; background: rgba(8,10,14,.78); color: #fff; font: 600 13px/1.2 var(--f-text); pointer-events: none; opacity: 0; transition: opacity .25s; }
+.p3-molette.on { opacity: 1; }

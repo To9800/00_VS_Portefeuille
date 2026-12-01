@@ -13077,7 +13077,13 @@
       if (t && !t.multi && !t.rot && performance.now() - t.t < 300 && Math.hypot(ev.clientX - t.x0, ev.clientY - t.y0) < 8) { const n = toucher(ev.clientX, ev.clientY); if (n && o.toucher) o.toucher(n); }
     };
     ecoute("pointerup", fin); ecoute("pointercancel", fin);
-    ecoute("wheel", ev => { ev.preventDefault(); I.zoom = clamp(I.zoom * (ev.deltaY > 0 ? 1.1 : .9), ZOOM_MIN, 2.4); reveiller(); }, { passive: false });
+    ecoute("wheel", ev => {
+      /* v21.34 · ordinateur : dans la page, la molette fait défiler la page (comme une carte Google intégrée) ; Ctrl + molette zoome ; en plein écran, la molette zoome directement */
+      if (document.documentElement.classList.contains("ordi") && !ev.ctrlKey && !cv.closest(".gp-plein, .ver-ov, :fullscreen")) { bulleMolette(); return; }
+      ev.preventDefault(); I.zoom = clamp(I.zoom * (ev.deltaY > 0 ? 1.1 : .9), ZOOM_MIN, 2.4); reveiller(); }, { passive: false });
+    let bulleT = 0; const bulleMolette = () => { const box = cv.parentNode; if (!box || performance.now() - bulleT < 2500) return; bulleT = performance.now();
+      let b = box.querySelector(".p3-molette"); if (!b) { b = document.createElement("div"); b.className = "p3-molette"; b.textContent = "Ctrl + molette pour zoomer"; box.appendChild(b); }
+      b.classList.add("on"); clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove("on"), 1600); };
     cv.style.touchAction = "pan-y";
     /* v20.39 (Théo) · Visite de près : un petit joystick en bas au centre pour se promener sur la carte sans dézoomer (chasse au détail caché).
        Il n'apparaît qu'en Visite (hélico) une fois zoomé ; pousser le bouton fait avancer la vue dans cette direction, plus loin = plus vite. */

@@ -423,7 +423,7 @@
       // le cap tient compte du glissement latéral
       const vlat = J.v > 1 ? J.vu / J.v : 0, a = Math.atan2(-q.tz, q.tx) - Math.atan(vlat); tete.cap = a; J.tete = tete;
       const h = J.hist, d0 = h.length ? Math.hypot(h[0].x - tete.x, h[0].z - tete.z) : 99; if (d0 > .6) h.unshift({ x: tete.x, z: tete.z, sol: q.y, dive: enfonce }); else if (h.length) { h[0].dive = enfonce; }
-      if (h.length > 160) h.pop();
+      if (h.length > 380) h.pop();   // v21.34 : le chemin gardé sert aussi à la trace dans le sable (≈ 230 m)
     }
     function corps() {
       const h = J.hist, out = []; if (!h.length) return out; let k = 1, acc = 0, i = 0; const t = J.tete;
@@ -452,6 +452,19 @@
         rings.push(row); }
       for (let k = 0; k < rings.length - 1; k++) for (let j = 0; j < NR; j++) FANT.q4(rings[k][j], rings[k + 1][j], rings[k + 1][j + 1], rings[k][j + 1]);
       return FANT; }
+    /** v21.34 (Théo) · la trace du ver dans le sable : un sillon sombre bordé de deux bourrelets de sable soulevé, qui s'effacent avec la distance */
+    const TRACE = new Maille(90000), T_CREUX = rgb("#9C6A3E"), T_BORD = rgb("#F4CC98"), T_SOL = rgb("#D49A60");
+    function traceSable() { TRACE.n = 0; TRACE.spec = 0; const h = J.hist; if (h.length < 3 || J.etat === "depart" && J.emerge < .3) return TRACE;
+      const R0 = R_CORPS * 1.05, prof = [[-2.1, 0], [-1.45, 1.7], [-1.1, .6], [-.85, .05], [.85, .05], [1.1, .6], [1.45, 1.7], [2.1, 0]], rows = []; let dist = 0;
+      for (let i = 0; i < h.length; i += 2) { const a = h[i], b = h[Math.min(h.length - 1, i + 2)], tx = a.x - b.x, tz = a.z - b.z, l = Math.hypot(tx, tz) || 1, nx = -tz / l, nz = tx / l;
+        if (i) dist += Math.hypot(a.x - h[i - 2].x, a.z - h[i - 2].z); const f = clamp(1 - dist / 230, 0, 1); if (f <= 0) break; const ecart = .85 + .25 * (1 - f);
+        rows.push(prof.map(([u, y], j) => { const x = a.x + nx * u * R0 * ecart, z = a.z + nz * u * R0 * ecart, sl = O.sable(x, z), base = sl === null ? a.sol : Math.max(sl, a.sol - .4);
+          const yy = base + .16 + y * f * (1.1 - J.plg * 0), c = j === 0 || j === 7 ? T_SOL : j === 1 || j === 6 ? mix3(T_BORD, T_SOL, 1 - f) : j === 2 || j === 5 ? mix3(T_BORD, T_CREUX, .4 + .4 * (1 - f) * 0) : mix3(T_CREUX, T_SOL, 1 - f);
+          return { p: [x, yy, z], n: [0, 1, 0], c, e: 0 }; })); }
+      for (let r = 0; r < rows.length - 1; r++) for (let j = 0; j < prof.length - 1; j++) { const A = rows[r][j], B = rows[r][j + 1], C = rows[r + 1][j + 1], D = rows[r + 1][j];
+        const nn = nrm(croix([B.p[0] - A.p[0], B.p[1] - A.p[1], B.p[2] - A.p[2]], [D.p[0] - A.p[0], D.p[1] - A.p[1], D.p[2] - A.p[2]])), up = nn[1] < 0 ? [-nn[0], -nn[1], -nn[2]] : nn;
+        TRACE.q4({ p: A.p, n: up, c: A.c }, { p: B.p, n: up, c: B.c }, { p: C.p, n: up, c: C.c }, { p: D.p, n: up, c: D.c }); }
+      return TRACE; }
     let ap = null;
     const jeu = {
       geos: geosVer(O),
@@ -468,7 +481,7 @@
         e = [e[0] + rnd() * 1.2, e[1] + rnd(), e[2] + rnd() * 1.2];
         return { e, c, fov: (pay ? .8 : 1.04) + (J.boost > 0 ? .1 : 0) }; },
       get anime() { return !(J.etat === "fin" && J.tFin !== undefined && J.t - J.tFin > 4); },   // l'arrivée posée : la 3D s'endort (batterie)
-      dynamique() { const m = maillageVer(J); if (m) m.spec = .42; const c = cape(J, J._rider); c.spec = .05; return [m, c, fantome3D()]; },
+      dynamique() { const m = maillageVer(J); if (m) m.spec = .42; const c = cape(J, J._rider); c.spec = .05; return [m, c, fantome3D(), traceSable()]; },
       poussiere() { return poussiereVer(J, J._dt || .016); },
       poses(tt, cam) { const M = O.modele, out = [], t = J.tete; J._cam = cam; if (!t) return out;
         J._rider = null; const E = J._E, er = E && E[Math.round(8 / PAS_VER)];

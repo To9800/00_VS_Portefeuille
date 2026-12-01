@@ -432,6 +432,23 @@ function glisserTour(v, avant) {
 }
 
 /* ---------- Graphique générique ---------- */
+/* 01/12/2026 (Moi › Contre le marché) · zone colorée entre deux courbes A et B : couleur « up » quand A est au-dessus de B, « down » en dessous,
+   coupée exactement là où elles se croisent ; bords lissés comme les courbes. Optionnelle (conf.zone) : sans elle, rien ne change. */
+function zoneEntre(A, B, X, Y, cUp, cDn) {
+  if (!A || !B || !A.v || !B.v) return "";
+  const runs = []; let cur = null, prev = -1;
+  for (let i = 0; i < A.v.length; i++) {
+    const a = A.v[i], b = B.v[i]; if (!ok(a) || !ok(b)) { cur = null; prev = -1; continue; }
+    const s = a >= b ? 1 : -1;
+    if (cur && cur.s !== s && prev >= 0) {
+      const pa = A.v[prev], pb = B.v[prev], f = (pa - pb) / ((pa - pb) - (a - b)), x = X(prev) + f * (X(i) - X(prev)), y = Y(pa + f * (a - pa));
+      cur.A.push([x, y]); cur.B.push([x, y]); cur = { s, A: [[x, y]], B: [[x, y]] }; runs.push(cur);
+    }
+    if (!cur) { cur = { s, A: [], B: [] }; runs.push(cur); }
+    cur.A.push([X(i), Y(a)]); cur.B.push([X(i), Y(b)]); prev = i;
+  }
+  return runs.filter(r => r.A.length > 1).map(r => '<path class="g-zone ' + (r.s > 0 ? "up" : "down") + '" d="' + lisse(r.A) + lisse(r.B.slice().reverse()).replace(/^M/, "L") + 'Z" fill="' + (r.s > 0 ? cUp : cDn) + '" fill-opacity=".22" stroke="none"/>').join("");
+}
 function tracer(box, conf) {
   const svg = box.querySelector("svg"), tip = box.querySelector(".tip");
   if (!conf._zoom) { box._conf = conf; const vz = box.querySelector(".g-dz"); if (vz) vz.remove(); }   // v21.34 : un nouveau dessin complet efface le zoom
@@ -471,6 +488,7 @@ function tracer(box, conf) {
   if (conf.ligneH !== undefined) o += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + Y(conf.ligneH).toFixed(1) + '" y2="' + Y(conf.ligneH).toFixed(1) + '" stroke="' + C("var(--gold)") + '" stroke-width="1.5" stroke-dasharray="6 4"/>';
   const cid = "clip-" + (box.id || "g");
   o += '<defs><clipPath id="' + cid + '"><rect class="revele" x="0" y="0" width="' + (ANIM ? m.l : W) + '" height="' + H + '"/></clipPath></defs><g clip-path="url(#' + cid + ')">';
+  if (conf.zone) o += zoneEntre(conf.series[conf.zone.a], conf.series[conf.zone.b], X, Y, C(conf.zone.up), C(conf.zone.down));   // 01/12/2026 (Moi : TRI contre TWR)
   const fins = [];
   conf.series.forEach(s => {
     let d = "", ouvert = false, dernier = null; const segs = [];

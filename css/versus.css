@@ -3527,3 +3527,20 @@ html.ordi #gp-scene canvas:active { cursor: grabbing; }
 html.ordi :is(.tp-o, .ba-o, .cg-chips, .cg-vues, .slot-tabs, .gp-mois, .gp-cal, .rg-sommaire) { flex-wrap: wrap; overflow-x: visible; }
 html.ordi :is(.eta-l, .eta .bdg-grille, .saison .s-ys, .f-per, .ticker.fige, .pos .who div, .moi .m-onglets) { scrollbar-width: thin; }
 html.ordi :is(.eta-l, .eta .bdg-grille, .saison .s-ys, .f-per, .ticker.fige)::-webkit-scrollbar { display: block; height: 6px; }
+
+/* v21.36 · Mois (Théo, 01/12) : le tableau « Mois par mois » triable d'un clic sur ordinateur (js/ordi.js) ; la ligne et la colonne survolées se surlignent */
+html.ordi #v-mois table.grille thead th[data-ordi-cle] { cursor: pointer; user-select: none; transition: color .15s; }
+html.ordi #v-mois table.grille thead th[data-ordi-cle]:hover, html.ordi #v-mois table.grille thead th.ordi-col, html.ordi #v-mois table.grille thead th[aria-sort] { color: var(--ink); }
+html.ordi #v-mois table.grille thead th[data-ordi-cle]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 4px; }
+html.ordi #v-mois table.grille [data-ordi-fl]:not([data-ordi-fl=""])::after { content: " " attr(data-ordi-fl); color: var(--accent); font-size: 9px; letter-spacing: 0; }
+html.ordi #v-mois table.grille thead th[aria-sort] { box-shadow: inset 0 -2px 0 var(--accent); }
+html.ordi #v-mois table.grille tbody tr:not(.indice) > td.nom { cursor: pointer; }
+html.ordi #v-mois table.grille tbody tr:hover > td, html.ordi #v-mois table.grille tbody td.ordi-col { background-image: linear-gradient(color-mix(in srgb, var(--accent) 11%, transparent), color-mix(in srgb, var(--accent) 11%, transparent)) !important; }
+html.ordi #v-mois table.grille tbody tr:hover > td.nom { color: var(--ink); }
+html.ordi #v-mois .ordi-tri-coin { display: inline-flex; align-items: center; gap: 4px; }
+html.ordi #v-mois .ordi-tri-coin button { border: 1px solid var(--rule); background: var(--panel); color: var(--ink-3); border-radius: 999px; padding: 3px 8px; font: 700 10px/1 var(--f-display); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; transition: color .15s, border-color .15s; }
+html.ordi #v-mois .ordi-tri-coin button:hover, html.ordi #v-mois .ordi-tri-nom:not([data-ordi-fl=""])[data-ordi-fl] { color: var(--ink); border-color: color-mix(in srgb, var(--accent) 55%, var(--rule)); }
+html.ordi #v-mois .ordi-tri-nom[data-ordi-fl]:not([data-ordi-fl=""])::after { content: " " attr(data-ordi-fl); color: var(--accent); }
+html.ordi #v-mois .ordi-tri-raz { padding: 3px 6px; font-size: 12px; visibility: hidden; }
+html.ordi #v-mois table.grille.ordi-trie .ordi-tri-raz { visibility: visible; }
+html.ordi #v-mois h2.sec.ordi-trie { cursor: pointer; }

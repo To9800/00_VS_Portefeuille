@@ -6,6 +6,8 @@
    et Échap n'en ferme qu'une (mode photo → plein écran ; case de l'Avent → calendrier ; règles → Réglages) ; 1-4/N ne bougent pas derrière ;
    3D à la souris (glisser, molette, clic droit + glisser de près, pas de joystick) ; la barre des périodes de Moi passe sous l'en-tête ;
    iPad portrait/paysage au doigt : pas de version ordinateur, page centrée, plein écran et 3D OK.
+   v21.36 · Mois : le tableau « Mois par mois » se trie d'un clic (mois : meilleur → moins bon puis l'inverse ; Pilote : A → Z, Z → A, origine ; ↺ ou titre : origine),
+   l'indice reste en bas, le tri survit aux nouveaux dessins (session), survol ligne + colonne ; 390 px : rien ne change.
    Fausses données uniquement (serveur Google intercepté). Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/tordi.js  (PORT=…, CAPTURES=…) */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
@@ -307,6 +309,96 @@ const fenetre = () => { if ([...document.querySelectorAll(".voile")].some(v => !
     ok(!(await p.evaluate(() => !!document.querySelector(".ordi-x"))), "pas de croix « ordinateur » ajoutée sur tablette (le geste retour suffit)" + tag);
     ok(!err.length, "0 erreur JS" + tag, err.slice(0, 3));
     await ctx.close();
+  }
+  /* 5 · v21.36 · Mois (Théo, 01/12) : le tableau « Mois par mois » triable d'un clic sur ordinateur ; téléphone et tablette strictement inchangés */
+  {
+    const lire = () => { const t = document.querySelector("#v-mois table.grille"); if (!t) return null; const th = [...t.tHead.rows[0].cells];
+      const val = td => { if (!td || td.classList.contains("vide")) return null; const v = parseFloat(td.textContent.replace(/[−–]/g, "-").replace(/[^\d,.+-]/g, "").replace(",", ".")); return isFinite(v) ? v : null; };
+      const lignes = [...t.tBodies[0].rows].map(r => ({ nom: r.cells[0].textContent.trim(), indice: r.classList.contains("indice"), v: [...r.cells].slice(1).map(val) }));
+      const bn = t.querySelector(".ordi-tri-nom"), rz = t.querySelector(".ordi-tri-raz");
+      return { mois: th.slice(1).map(x => x.dataset.ordiCle || x.textContent.trim()), fl: th.map((x, i) => i ? x.dataset.ordiFl || "" : bn ? bn.dataset.ordiFl || "" : ""), lignes,
+        raz: !!rz && getComputedStyle(rz).visibility === "visible", cle: sessionStorage.getItem("versus.ordi.triMois") }; };
+    const noms = e => e.lignes.map(l => l.nom), pilotes = e => e.lignes.filter(l => !l.indice);
+    const indicesEnBas = e => { const i = e.lignes.findIndex(l => l.indice); return i > 0 && e.lignes.slice(i).every(l => l.indice); };
+    const range = (e, j, s) => { const v = pilotes(e).map(l => l.v[j]).filter(x => x !== null); return v.length > 2 && v.every((x, i) => !i || s * (v[i - 1] - x) >= -1e-9); };
+    const memes = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    for (const sombre of [false, true]) {
+      const tag = sombre ? " (1440, sombre)" : " (1440, clair)", suf = sombre ? "-sombre" : "-clair";
+      const { ctx, p, err } = await ouvrir(b, { w: 1440, h: 900, sombre });
+      await p.evaluate(() => { sessionStorage.removeItem("versus.ordi.triMois"); allerA("mois"); }); await p.waitForTimeout(1200);
+      const e0 = await p.evaluate(lire), origine = noms(e0);
+      ok(e0 && e0.lignes.length >= 6 && indicesEnBas(e0) && !e0.raz && e0.fl.every(x => !x), "Mois : tableau prêt au tri (ordre d'origine, indice en bas, ni flèche ni ↺)" + tag, e0 && { noms: origine, fl: e0.fl });
+      const j = 1, th = "#v-mois table.grille thead th:nth-child(" + (j + 2) + ")";
+      const cadre = () => p.evaluate(() => { const s = document.querySelector("#v-mois .scroll-x"); s.scrollIntoView({ block: "center" }); const r = s.getBoundingClientRect(); return { x: Math.max(0, r.left - 10), y: Math.max(0, r.top - 70), width: Math.min(innerWidth - Math.max(0, r.left - 10), r.width + 20), height: r.height + 110 }; });
+      await p.click(th); await p.waitForTimeout(200);
+      const e1 = await p.evaluate(lire);
+      ok(range(e1, j, 1) && indicesEnBas(e1) && e1.fl[j + 1] === "▼" && e1.raz, "clic sur le mois « " + e1.mois[j] + " » : du meilleur au moins bon, flèche ▼, indice en bas, ↺ visible" + tag, { noms: noms(e1), v: pilotes(e1).map(l => l.v[j]), fl: e1.fl });
+      await p.mouse.move(700, 5); await p.screenshot({ path: DOSSIER + "/tri-mois-decroissant" + suf + ".png", clip: await cadre() });
+      await p.click(th); await p.waitForTimeout(200);
+      const e2 = await p.evaluate(lire);
+      ok(range(e2, j, -1) && indicesEnBas(e2) && e2.fl[j + 1] === "▲", "re-clic : du moins bon au meilleur, flèche ▲, indice toujours en bas" + tag, { noms: noms(e2), v: pilotes(e2).map(l => l.v[j]) });
+      // survol : la colonne et la ligne survolées se surlignent, curseur main sur les en-têtes et les noms
+      const cell = await p.evaluate(() => { const c = document.querySelector("#v-mois table.grille tbody tr:nth-child(2) td:nth-child(4)"); c.scrollIntoView({ block: "center" }); const r = c.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+      await p.mouse.move(cell.x, cell.y); await p.waitForTimeout(250);
+      const sv = await p.evaluate(() => { const t = document.querySelector("#v-mois table.grille"), bg = c => getComputedStyle(c).backgroundImage;
+        const col = [...t.rows].map(r => r.cells[3]).filter(Boolean), autre = t.tBodies[0].rows[3].cells[6], ligne = t.tBodies[0].rows[1].cells[6];
+        return { col: col.every(c => c.classList.contains("ordi-col")), colBg: bg(t.tBodies[0].rows[4].cells[3]) !== "none", ligneBg: bg(ligne) !== "none", autre: bg(autre) === "none" && !autre.classList.contains("ordi-col"),
+          main: getComputedStyle(t.tHead.rows[0].cells[3]).cursor === "pointer" && getComputedStyle(t.tBodies[0].rows[0].cells[0]).cursor === "pointer" }; });
+      ok(sv.col && sv.colBg && sv.ligneBg && sv.autre && sv.main, "survol : la colonne et la ligne se surlignent (le reste non), curseur main sur les en-têtes et les noms" + tag, sv);
+      await p.screenshot({ path: DOSSIER + "/tri-mois-survol" + suf + ".png", clip: await p.evaluate(() => { const r = document.querySelector("#v-mois .scroll-x").getBoundingClientRect(); return { x: Math.max(0, r.left - 10), y: Math.max(0, r.top - 70), width: Math.min(innerWidth - Math.max(0, r.left - 10), r.width + 20), height: r.height + 110 }; }) });
+      await p.mouse.move(700, 5); await p.waitForTimeout(150);
+      ok(await p.evaluate(() => !document.querySelector("#v-mois .ordi-col")), "la souris sort du tableau : plus de colonne surlignée" + tag);
+      // tri gardé après un nouveau dessin de la page et après un aller-retour d'onglet
+      await p.evaluate(() => rendreMois()); await p.waitForTimeout(150);
+      const e3 = await p.evaluate(lire);
+      ok(memes(noms(e3), noms(e2)) && e3.fl[j + 1] === "▲" && /"s":-1/.test(e3.cle || ""), "page redessinée : le tri est reposé (même ordre, flèche ▲), gardé pour la session" + tag, { avant: noms(e2), apres: noms(e3), cle: e3.cle });
+      await p.evaluate(() => allerA("classement")); await p.waitForTimeout(400); await p.evaluate(() => allerA("mois")); await p.waitForTimeout(600);
+      for (let i = 0; i < 4; i++) await p.evaluate(() => rendreMois());   // plusieurs dessins : pas d'écouteurs en double (vérifié par les clics suivants : un clic = un seul changement)
+      await p.waitForTimeout(150);
+      ok(memes(noms(await p.evaluate(lire)), noms(e2)), "aller-retour Classement → Mois et 4 nouveaux dessins : toujours trié" + tag);
+      // pilote : A → Z, Z → A, puis l'ordre d'origine
+      const az = pilotes(e0).map(l => l.nom).sort((x, y) => x.localeCompare(y, "fr", { sensitivity: "base" }));
+      await p.click("#v-mois .ordi-tri-nom"); await p.waitForTimeout(150); const a1 = await p.evaluate(lire);
+      ok(memes(pilotes(a1).map(l => l.nom), az) && indicesEnBas(a1) && a1.fl[0] === "▲", "« Pilote » : ordre alphabétique A → Z (un clic = un seul changement), indice en bas" + tag, noms(a1));
+      await p.click("#v-mois table.grille tbody tr:nth-child(2) td.nom"); await p.waitForTimeout(150); const a2 = await p.evaluate(lire);
+      ok(memes(pilotes(a2).map(l => l.nom), az.slice().reverse()) && a2.fl[0] === "▼" && indicesEnBas(a2), "clic sur un nom : Z → A" + tag, noms(a2));
+      await p.click("#v-mois table.grille tbody tr:nth-child(1) td.nom"); await p.waitForTimeout(150); const a3 = await p.evaluate(lire);
+      ok(memes(noms(a3), origine) && !a3.raz && a3.cle === null, "re-clic sur un nom : l'ordre d'origine revient" + tag, noms(a3));
+      // ↺ et clic sur le titre : l'ordre d'origine
+      await p.click(th); await p.waitForTimeout(150); await p.click("#v-mois .ordi-tri-raz"); await p.waitForTimeout(150); const r1 = await p.evaluate(lire);
+      ok(memes(noms(r1), origine) && r1.fl.every(x => !x) && r1.cle === null && !r1.raz, "↺ : l'ordre d'origine revient, plus de flèche" + tag, noms(r1));
+      await p.click(th); await p.waitForTimeout(150); await p.click("#v-mois div:has(+ .scroll-x) h2.sec"); await p.waitForTimeout(150); const r2 = await p.evaluate(lire);
+      ok(memes(noms(r2), origine) && r2.fl.every(x => !x), "clic sur le titre « Mois par mois » : l'ordre d'origine revient" + tag, noms(r2));
+      // clavier : Entrée sur un en-tête de mois
+      await p.focus(th); await p.keyboard.press("Enter"); await p.waitForTimeout(150); const k1 = await p.evaluate(lire);
+      ok(range(k1, j, 1) && k1.fl[j + 1] === "▼", "clavier : Entrée sur un mois trie aussi" + tag, noms(k1));
+      // fenêtre rétrécie (plus de version ordinateur) : le tableau redevient exactement celui du téléphone
+      await p.setViewportSize({ width: 900, height: 900 }); await p.waitForTimeout(400);
+      const pt = await p.evaluate(() => { const t = document.querySelector("#v-mois table.grille"); return { coin: t.tHead.rows[0].cells[0].innerHTML, attrs: t.querySelectorAll("[data-ordi-i], [data-ordi-cle], [data-ordi-fl], [tabindex], [aria-sort], [title], .ordi-col").length, cls: t.className, data: Object.keys(t.dataset).length }; });
+      ok(pt.coin === "" && pt.attrs === 0 && pt.cls === "grille" && !pt.data && memes(noms(await p.evaluate(lire)), origine), "fenêtre rétrécie à 900 px : ordre d'origine, plus aucune trace du tri" + tag, pt);
+      await p.setViewportSize({ width: 1440, height: 900 }); await p.waitForTimeout(400);
+      const eg = await p.evaluate(lire);
+      ok(range(eg, j, 1) && eg.fl[j + 1] === "▼", "ré-agrandie : le tri de la session revient" + tag, noms(eg));
+      ok(!err.length, "0 erreur JS (tri du tableau Mois)" + tag, err.slice(0, 3));
+      await ctx.close();
+    }
+    /* téléphone 390 px (clair, sombre) : même avec un tri gardé dans la session, rien ne change ; aucune commande ajoutée ; un clic sur un mois ne fait rien */
+    for (const sombre of [false, true]) {
+      const tag = " (390 px" + (sombre ? ", sombre)" : ")");
+      const { ctx, p, err } = await ouvrir(b, { w: 390, h: 844, doigt: true, sombre });
+      await p.evaluate(() => { sessionStorage.setItem("versus.ordi.triMois", JSON.stringify({ k: "@nom", s: -1 })); allerA("mois"); rendreMois(); }); await p.waitForTimeout(1000);
+      const ordre = () => p.evaluate(() => [...document.querySelectorAll("#v-mois table.grille tbody tr")].map(r => r.cells[0].textContent.trim()));
+      const o1 = await ordre(), attendu = await p.evaluate(() => D.personnes.map(x => x.nom));
+      await p.evaluate(() => document.querySelector("#v-mois table.grille thead th:nth-child(2)").click()); await p.waitForTimeout(200);
+      const o2 = await ordre();
+      const trace = await p.evaluate(() => { const t = document.querySelector("#v-mois table.grille"); return { coin: t.tHead.rows[0].cells[0].innerHTML, n: t.querySelectorAll("[data-ordi-i], [data-ordi-cle], [data-ordi-fl], [tabindex], [aria-sort], .ordi-col, .ordi-tri-coin").length, cls: t.className, curseur: getComputedStyle(t.tHead.rows[0].cells[1]).cursor }; });
+      ok(memes(o1.slice(0, attendu.length), attendu) && memes(o2, o1) && trace.coin === "" && !trace.n && trace.cls === "grille" && trace.curseur !== "pointer",
+        "téléphone : tableau Mois inchangé (ordre d'origine, aucun tri, aucune commande ni curseur main)" + tag, { o1, o2, trace });
+      await p.evaluate(() => { const t = document.querySelector("#v-mois table.grille"); t.scrollIntoView({ block: "start" }); scrollBy(0, -170); }); await p.waitForTimeout(300);
+      await p.screenshot({ path: DOSSIER + "/390-mois" + (sombre ? "-sombre" : "-clair") + ".png" });
+      ok(!err.length, "0 erreur JS" + tag, err.slice(0, 3));
+      await ctx.close();
+    }
   }
   await b.close();
   console.log(ko.length ? "\n✗ " + ko.length + " NON" : "\n✓ Tout est OUI");

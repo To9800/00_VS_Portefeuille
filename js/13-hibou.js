@@ -1,12 +1,12 @@
 /* Versus · 🦉 le hibou postal (01/12/2026). Chargé à la demande (js/10-avent.js, chargerJeuHibou) : pour tout le monde le mois où le serveur
    en fait le mini-jeu, et pour l'administrateur dans l'aperçu des mini-jeux (rien n'est envoyé : window.__HIBOU_SANS_ENVOI).
    Canvas 2D seulement. Un seul geste : maintenir = monter, lâcher = planer. Le parcours est le même pour tout le monde (graine fixe) :
-   dehors devant les tours, la grande salle aux bougies, les courants d'air en boucle, la tour (défilement vers le haut), la forêt et le saule,
+   dehors devant les tours, la salle des banquets aux bougies, les courants d'air en boucle, la tour (défilement vers le haut), la forêt et le vieux chêne,
    le lac sous l'orage, puis la pleine lune. Pas de temps fixe (1/60 s), aucune allocation dans la boucle d'image (lutins pré-dessinés).
    Aucun texte de règle ici : la règle complète vient du serveur (MJ.courant.contenu). Aucun montant, aucun point au championnat. */
 (function () {
   "use strict";
-  const LW = 360, LH = 640, DUREE = 90, SAC = 3, PAS = 1 / 60, HX = 100, TRACE_DT = .25, TOUR_V = 95, TOUR_VX = 110;
+  const COMBO_MAX = 5, LW = 360, LH = 640, DUREE = 90, SAC = 3, PAS = 1 / 60, HX = 100, TRACE_DT = .25, TOUR_V = 95, TOUR_VX = 110;
   const MOIS_K = (() => { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; })();
   const CLE_RECORD = "versus.hibouMeilleur." + MOIS_K;
   const lire = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, ecrire = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* privé */ } };
@@ -16,10 +16,10 @@
   /* ---------- les séquences enchaînées (le temps de la tournée) ; v = vitesse du défilement (unités/s), 0 = la tour (défilement vers le haut) ---------- */
   const SEGS = [
     { k: "dehors", t0: 0, t1: 15, v: 125, nom: "🏰 Devant les tours" },
-    { k: "salle", t0: 15, t1: 28, v: 118, nom: "🕯️ La grande salle" },
+    { k: "salle", t0: 15, t1: 28, v: 118, nom: "🕯️ La salle des banquets" },
     { k: "courants", t0: 28, t1: 38, v: 132, nom: "💨 Le vent se lève : les courants d'air t'emportent en boucle" },
-    { k: "tour", t0: 38, t1: 50, v: 0, nom: "🗼 La tour : monte !" },
-    { k: "saule", t0: 50, t1: 63, v: 138, nom: "⛈️ L'orage sur la forêt sombre : gare au saule et à la foudre" },
+    { k: "tour", t0: 38, t1: 50, v: 0, nom: "🗼 La tour : le vent te pousse de côté, monte par les trous !" },
+    { k: "chene", t0: 50, t1: 63, v: 138, nom: "⛈️ L'orage sur la forêt sombre : gare au vieux chêne et à la foudre" },
     { k: "lac", t0: 63, t1: 75, v: 145, nom: "🌊 Le lac sous l'orage" },
     { k: "lune", t0: 75, t1: 90, v: 150, nom: "🌕 Pleine lune : chaque lettre compte double !" }
   ];
@@ -28,7 +28,7 @@
   function segA(t) { for (let i = SEGS.length - 1; i > 0; i--) if (t >= SEGS[i].t0) return SEGS[i]; return SEGS[0]; }
   function camX(t) { t = clamp(t, 0, DUREE); const s = segA(t); return s.x0 + s.v * (t - s.t0); }
   const cielA = t => t < 28 ? 0 : t < 50 ? 1 : t < 75 ? 2 : 3;   // calme, vent (les courants, la tour), orage (la forêt, le lac), pleine lune
-  const SALLE_A = SEG.salle.x0 + HX, SALLE_B = SEG.salle.x1 + HX, FORET_A = SEG.saule.x0 + HX - 60, FORET_B = SEG.saule.x1 + HX, TOUR_X = SEG.tour.x0 + HX;
+  const SALLE_A = SEG.salle.x0 + HX, SALLE_B = SEG.salle.x1 + HX, FORET_A = SEG.chene.x0 + HX - 60, FORET_B = SEG.chene.x1 + HX, TOUR_X = SEG.tour.x0 + HX;
   const PLAFOND = 150, TABLES = 566;
 
   /* ---------- le parcours (le même pour tous : les records et les fantômes se comparent) ---------- */
@@ -38,15 +38,16 @@
     for (const s of SEGS) {
       if (s.k === "tour") continue;
       let x = s.x0 + HX + 260, n = 0, chap = s.k === "salle" || s.k === "lac";
-      const fin = s.x1 + HX - 50, saules = [];
-      if (s.k === "saule") for (let k = 0; k < 3; k++) saules.push(s.x0 + HX + 520 + k * 560);
+      const fin = s.x1 + HX - 50, chenes = [];
+      if (s.k === "chene") for (let k = 0; k < 3; k++) chenes.push(s.x0 + HX + 520 + k * 560);
       if (s.k === "courants") for (let k = 0; k < 3; k++) { const cx = s.x0 + HX + 420 + k * 390, cy = 250 + k * 70 % 140;
         O.push({ k: "courant", x: cx, y: cy, r: 62, fait: false });
+        const hf = LH - cy + 50; O.push({ k: "tour", x: cx - 62 - 150, w: 54, h: hf, fen: { y: cy, allumee: true } });   // une fenêtre juste avant la boucle : on vide son sac
         for (let a = 1; a < 6; a++) { const an = Math.PI + a * Math.PI / 3; O.push({ k: "lettre", x: cx + Math.cos(an) * 62, y: cy + Math.sin(an) * 62, ph: a, pris: false, boucle: true }); } }
       const motif = MOTIFS[s.k];   // une suite de cases : L = lettres, T = tour (fenêtre), F = fenêtre de la salle, D = danger ; toujours de quoi livrer après des lettres
       while (x < fin) {
-        if (s.k === "courants" && O.some(o => o.k === "courant" && Math.abs(o.x - x) < 120)) { x += 60; continue; }
-        if (saules.some(px => x > px - 180 && x < px + 60)) { x += 50; continue; }
+        if (s.k === "courants" && O.some(o => o.k === "courant" && x > o.x - 250 && x < o.x + 120)) { x += 60; continue; }
+        if (chenes.some(px => x > px - 180 && x < px + 60)) { x += 50; continue; }
         const c = motif[n++ % motif.length], p = r();
         if (chap && x > (s.x0 + s.x1) / 2 + HX) { chap = false; O.push({ k: "chapeau", x, y: 300, ph: 0, pris: false }); }   // un chapeau pointu : une plume de plus
         else if (c === "L") lettres(x, s.k === "salle" ? rnd(220, 480) : rnd(130, 470), p < .6 ? 3 : 2);
@@ -54,17 +55,17 @@
         else if (c === "T") { const h = rnd(150, 330), y1 = LH - h + rnd(30, Math.min(90, h - 60)); O.push({ k: "tour", x, w: 54, h, fen: { y: y1, allumee: true } });
           if (h > 230) O.push({ k: "fenetre", x: x + 27, y: Math.min(LH - 90, y1 + rnd(110, 160)), allumee: true }); }   // une haute tour : deux fenêtres
         else if (s.k === "salle") { if (p < .7) O.push({ k: "lustre", x, y: rnd(225, 320), ph: r() * 6 }); else O.push({ k: "chauve", x, y: rnd(240, 440), ph: r() * 6, amp: rnd(20, 40) }); }
-        else if (p < (s.k === "saule" ? 0 : .4)) O.push({ k: "fleche", x, w: 40, h: rnd(80, 190) });
+        else if (p < (s.k === "chene" ? 0 : .4)) O.push({ k: "fleche", x, w: 40, h: rnd(80, 190) });
         else O.push({ k: "chauve", x, y: rnd(130, 450), ph: r() * 6, amp: rnd(20, 50) });
         x += rnd(96, 140) * s.v / 125;
       }
-      saules.forEach(px => { const ts = s.t0 + (px - 215 - s.x0) / s.v; A.push({ k: "saule", x: px, ts, ta: ts - 1.4, L: 300, vu: false }); O.push({ k: "saule", x: px, ref: A[A.length - 1] }); });
+      chenes.forEach(px => { const ts = s.t0 + (px - 215 - s.x0) / s.v; A.push({ k: "chene", x: px, ts, ta: ts - 1.4, L: 300, vu: false }); O.push({ k: "chene", x: px, ref: A[A.length - 1] }); });
     }
     // la foudre (orage, dehors seulement) : une colonne du ciel jusqu'à une hauteur, annoncée 1,25 s avant de frapper
-    for (let t = 51.5; t < 74; t += rnd(1.4, 2.5)) { if (saulesProches(A, t)) continue; const ts = t + 1.25; E.push({ ta: t, ts, x: camX(ts) + rnd(70, 300), y: rnd(230, 470), vu: false, frappe: false }); }
+    for (let t = 51.5; t < 74; t += rnd(1.4, 2.5)) { if (chenesProches(A, t)) continue; const ts = t + 1.25; E.push({ ta: t, ts, x: camX(ts) + rnd(70, 300), y: rnd(230, 470), vu: false, frappe: false }); }
     // la tour : poutres (une ouverture chacune), lettres, fenêtres sur les murs, chauves-souris ; h = hauteur (monte avec la caméra)
-    for (let h = 330, k = 0; h < TOUR_V * 12 - 120; h += rnd(185, 225), k++) {
-      const gw = 140, g = rnd(50, 310 - gw);
+    for (let h = 450, k = 0; h < TOUR_V * 12 - 120; h += rnd(185, 225), k++) {
+      const gw = 140, g = k === 0 ? 150 : rnd(50, 310 - gw);   // la 1re poutre laisse le temps d'entrer : son trou est là où le hibou arrive
       T.push({ k: "poutre", h, g, gw });
       T.push({ k: "lettre", x: g + gw / 2, h: h + 70, ph: r() * 6, pris: false });
       T.push({ k: "fenetre", cote: k % 2, h: h + 100, allumee: true });
@@ -73,8 +74,8 @@
     O.sort((a, b) => a.x - b.x);
     return { O, T, E, A };
   }
-  const MOTIFS = { dehors: "LTDLTTLDT", salle: "LFDLFFLDF", courants: "LTDLT", saule: "LTLDTLT", lac: "LTDLTTLD", lune: "LTLTDLTT" };
-  function saulesProches(A, t) { return A.some(a => t > a.ta - 1.2 && t < a.ts + 1); }
+  const MOTIFS = { dehors: "LTDLTTLDT", salle: "LFDLFFLDF", courants: "LTDLT", chene: "LTLDTLT", lac: "LTDLTTLD", lune: "LTLTDLTT" };
+  function chenesProches(A, t) { return A.some(a => t > a.ta - 1.2 && t < a.ts + 1); }
 
   /* ---------- l'état d'une tournée (sans dessin : le même code sert au jeu, aux pilotes automatiques et aux tests) ---------- */
   function nouvelleS() {
@@ -90,8 +91,8 @@
   }
   function finirS(S, pourquoi) { if (S.fini) return; S.fini = true; S.pourquoi = pourquoi; S.trace.push(S.px, S.y); }
   function livrer(S, x, y) {
-    S.sac--; S.combo++; S.comboT = 6; const g = S.ciel === 3 ? 2 : 1; let gain = g;
-    if (S.combo >= 2) gain += Math.min(S.combo, 5) - 1;   // enchaînement : +1, +2… jusqu'à +4 (×5)
+    S.sac--; S.combo++; S.comboT = 6;
+    const gain = Math.min(S.combo, COMBO_MAX) * (S.ciel === 3 ? 2 : 1);   // points : ×2, ×3… jusqu'à ×5 en enchaînant (moins de 6 s), puis ×2 sous la pleine lune
     S.livrees += gain; S.lettres++; if (S.combo > S.meilleurCombo) S.meilleurCombo = S.combo;
     ev(S, "livre", x, y); S.journal.push(["livre", S.t, gain]);
   }
@@ -121,7 +122,7 @@
       const haut = S.segK === "salle" ? PLAFOND + 18 : 22;
       if (S.y < haut) { S.y = haut; if (S.vy < 0) S.vy = 0; }
       const bas = S.segK === "salle" ? TABLES - 10 : LH - 16;
-      if (S.y > bas) { S.y = bas; S.vy = -260; toucher(S, S.segK === "salle" ? "une table" : S.segK === "saule" ? "les ronces" : "l'eau du lac"); }
+      if (S.y > bas) { S.y = bas; S.vy = -260; if (S.t > 2.5) toucher(S, S.segK === "salle" ? "une table" : S.segK === "chene" ? "les ronces" : "l'eau du lac"); }
     }
     // les objets proches (le tableau est trié par x : on avance le début de la fenêtre, on s'arrête au bord droit)
     const O = P.O; while (S.i0 < O.length && O[S.i0].x - cam < -140) S.i0++;
@@ -138,16 +139,16 @@
       else if (o.k === "chapeau") { if (!o.pris && Math.abs(sx - S.px) < 26 && Math.abs(300 + Math.sin(S.t * 2) * 10 - S.y) < 28) { o.pris = true; if (S.vies < 3) S.vies++; ev(S, "chapeau", sx, 300); } }
       else if (o.k === "courant") { if (!o.fait && !S.boucle && Math.abs(o.x - o.r - cam - S.px) < 10 && Math.abs(S.y - o.y) < 40) { S.boucle = { o, a: Math.PI }; S.vy = 0; S.retour = 0; ev(S, "boucle", 0, 0); S.journal.push(["boucle", S.t, 0]); } }
     }
-    // le saule : la branche prévient (elle tremble, la zone rougit) 1,4 s avant de balayer
+    // le vieux chêne : la branche prévient (elle tremble, la zone rougit) 1,4 s avant de balayer
     for (const a of P.A) {
-      if (!a.vu && S.t >= a.ta) { a.vu = true; ev(S, "annonce", 1, 0); S.journal.push(["annonce", S.t, "saule"]); }
-      if (S.t >= a.ts && S.t <= a.ts + .45) { if (!a.frappe) { a.frappe = true; S.journal.push(["frappe", S.t, "saule"]); }
+      if (!a.vu && S.t >= a.ta) { a.vu = true; ev(S, "annonce", 1, 0); S.journal.push(["annonce", S.t, "chene"]); }
+      if (S.t >= a.ts && S.t <= a.ts + .45) { if (!a.frappe) { a.frappe = true; S.journal.push(["frappe", S.t, "chene"]); }
         const ang = -Math.PI / 3 - (S.t - a.ts) / .45 * Math.PI / 2, dx = S.px - (a.x - cam), dy = S.y - (LH - 20), d = Math.hypot(dx, dy), ao = Math.atan2(dy, dx);
-        if (d < a.L + 10 && ao <= -Math.PI / 3 + .05 && ao >= ang - .08) toucher(S, "la branche du saule"); }
+        if (d < a.L + 10 && ao <= -Math.PI / 3 + .05 && ao >= ang - .08) toucher(S, "la branche du vieux chêne"); }
     }
     // la foudre : la colonne clignote 1,25 s, puis frappe du ciel jusqu'à sa hauteur
     for (const e of P.E) {
-      if (!e.vu && S.t >= e.ta) { e.vu = true; S.journal.push(["annonce", S.t, "foudre"]); }
+      if (!e.vu && S.t >= e.ta) { e.vu = true; ev(S, "annonceF", 0, 0); S.journal.push(["annonce", S.t, "foudre"]); }
       if (S.t >= e.ts && S.t < e.ts + .25) { if (!e.frappe) { e.frappe = true; ev(S, "foudre", 0, 0); S.journal.push(["frappe", S.t, "foudre"]); }
         if (Math.abs(e.x - cam - S.px) < 26 && S.y < e.y + 14) toucher(S, "la foudre"); }
     }
@@ -246,7 +247,7 @@
   }
   function amisFantomes() {
     const moi = moiNom(), noms = (typeof D !== "undefined" && D && D.personnes || []).map(p => p.nom), src = window.__HIBOU_SANS_ENVOI ? fantomesApercu() : FANT_SRV;
-    return src.filter(f => f && f.nom && f.nom !== moi).map((f, k) => { const F = decoderTrace(f), i = noms.indexOf(f.nom); return F && F.n > 8 ? { nom: f.nom, n: f.n, F, hex: hexAmi(f.nom, i < 0 ? k : i) } : null; }).filter(Boolean).slice(0, 6);
+    return src.filter(f => f && f.nom && f.nom !== moi).map((f, k) => { const F = decoderTrace(f), i = noms.indexOf(f.nom); return F && F.n > 8 ? { nom: f.nom, n: f.n, F, hex: i < 0 ? COUL_AMIS[k % 5] : hexAmi(f.nom, i) } : null; }).filter(Boolean).slice(0, 6);
   }
   window.__HIB_TRACE = { coder: coderTrace, decoder: decoderTrace, amis: () => FANT_SRV };   // tests seulement
 
@@ -257,7 +258,7 @@
     const mk = (w, h, f) => { const c = document.createElement("canvas"); c.width = w; c.height = h; f(c.getContext("2d")); return c; };
     const halo = (r, col) => mk(r * 2, r * 2, g => { const d = g.createRadialGradient(r, r, 0, r, r, r); d.addColorStop(0, col); d.addColorStop(1, "rgba(255,231,163,0)"); g.fillStyle = d; g.fillRect(0, 0, r * 2, r * 2); });
     LUT = {
-      halo: halo(40, "rgba(255,226,150,.85)"), haloP: halo(16, "rgba(255,232,170,.9)"), lune: halo(90, "rgba(255,246,214,.55)"), haloV: halo(36, "rgba(120,255,160,.75)"),
+      halo: halo(40, "rgba(255,226,150,.85)"), haloR: halo(30, "rgba(255,70,90,.55)"), haloP: halo(16, "rgba(255,232,170,.9)"), lune: halo(90, "rgba(255,246,214,.55)"), haloV: halo(36, "rgba(120,255,160,.75)"),
       lettre: mk(30, 22, g => { g.fillStyle = "#F7F1DE"; g.fillRect(4, 4, 22, 14); g.strokeStyle = "#B9A77E"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(4, 4); g.lineTo(15, 13); g.lineTo(26, 4); g.stroke(); g.fillStyle = "#B3263A"; g.beginPath(); g.arc(15, 13, 3, 0, 7); g.fill(); }),
       bougie: mk(10, 30, g => { g.fillStyle = "#F4EEDC"; g.fillRect(3, 10, 4, 18); g.fillStyle = "#FFE7A3"; g.beginPath(); g.ellipse(5, 6, 2.4, 5, 0, 0, 7); g.fill(); g.fillStyle = "#FFFFFF"; g.beginPath(); g.ellipse(5, 7, 1, 2.4, 0, 0, 7); g.fill(); }),
       chapeau: mk(44, 46, g => { g.fillStyle = "#3B2A66"; g.beginPath(); g.moveTo(22, 2); g.quadraticCurveTo(26, 18, 34, 36); g.lineTo(10, 36); g.quadraticCurveTo(18, 18, 22, 2); g.fill(); g.beginPath(); g.ellipse(22, 37, 20, 5, 0, 0, 7); g.fill(); g.fillStyle = "#F2C14E"; g.fillRect(12, 30, 20, 4); g.fillStyle = "#FFE7A3"; g.beginPath(); g.arc(24, 18, 2, 0, 7); g.fill(); })
@@ -282,8 +283,8 @@
     styleHibou(); chargerFantomes();
     const o = document.createElement("div"); o.className = "hib-ov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Le hibou postal");
     o.innerHTML = '<canvas class="hib-cv" aria-hidden="true"></canvas>' +
-      '<div class="hib-hud"><span class="hib-l" aria-live="polite">✉️ 0</span><span class="hib-sac" aria-label="Lettres dans le sac">🎒 0/3</span><span class="hib-v" aria-label="Plumes">🪶🪶🪶</span><span class="hib-t">90 s</span><button type="button" class="hib-x" aria-label="Fermer">✕</button></div>' +
-      '<div class="hib-msg" aria-live="polite"></div><div class="hib-intro"></div>';
+      '<div class="hib-hud"><span class="hib-l" aria-live="polite">⭐ 0</span><span class="hib-sac" aria-label="Lettres dans le sac">🎒 0/3</span><span class="hib-v" aria-label="Plumes">🪶🪶🪶</span><span class="hib-t">90 s</span><button type="button" class="hib-x" aria-label="Fermer">✕</button></div>' +
+      '<div class="hib-msg" aria-live="polite"></div><div class="hib-intro"></div><div class="hib-tourne" role="status">📱 Tourne ton téléphone en hauteur</div>';
     document.body.appendChild(o); document.body.classList.add("hib-ouvert");   // l'appli dessous n'est plus dessinée pendant le vol
     const cv = o.querySelector("canvas"), g = cv.getContext("2d", { alpha: false });
     const J = JEU = { o, cv, g, S: null, appui: false, raf: 0, dernier: 0, acc: 0, W: 1, H: 1, dpr: 1, s: 1, ox: 0, oy: 0, etat: "intro", pause: false, msgT: 0, flash: 0, parts: new Array(60), np: 0,
@@ -307,8 +308,11 @@
     const J = JEU, C = (window.MJ && MJ.courant && MJ.courant.type === "hibou" && MJ.courant) || window.__HIBOU_C || null, K = (C && C.contenu) || {};
     const rec = +lire(CLE_RECORD) || 0, el = J.o.querySelector(".hib-intro");
     el.innerHTML = '<div class="hib-carte"><b class="hib-titre">' + esc2((K.ico || "🦉") + " " + (K.titre || "")) + "</b>" + (K.accroche ? "<p>" + esc2(K.accroche) + "</p>" : "") +
-      (K.regle && K.regle.length ? "<ul>" + K.regle.map(l => "<li>" + esc2(l) + "</li>").join("") + "</ul>" : '<p class="hib-geste">👆 Maintiens pour monter · lâche pour planer</p>') +
-      '<small>' + (rec ? "🏆 Ton record du mois : " + rec + " lettre" + (rec > 1 ? "s" : "") : "Première tournée du mois") + (window.__HIBOU_SANS_ENVOI ? " · aperçu : rien n'est envoyé" : "") + "</small>" +
+      '<p class="hib-geste">👆 Maintiens pour monter · lâche pour planer</p>' +
+      '<p class="hib-base">✉️ Attrape les lettres (3 dans le sac) · 🪟 passe devant une fenêtre allumée pour livrer · 🪶 3 plumes</p>' +
+      '<p class="hib-base">⭐ Chaque lettre livrée = 1 point ; livre vite après la précédente (moins de 6 s) : ×2, ×3… jusqu\'à ×5 ; sous la pleine lune, tout compte double.</p>' +
+      (K.regle && K.regle.length ? "<details class=\"hib-plus\"><summary>La règle complète</summary><ul>" + K.regle.map(l => "<li>" + esc2(l) + "</li>").join("") + "</ul></details>" : "") +
+      '<small>' + (rec ? "🏆 Ton record du mois : " + rec + " point" + (rec > 1 ? "s" : "") : "Première tournée du mois") + (window.__HIBOU_SANS_ENVOI ? " · aperçu : rien n'est envoyé" : "") + "</small>" +
       '<button type="button" class="hib-go">▶ S\'envoler</button></div>';
     el.classList.add("on"); J.etat = "intro";
     el.querySelector(".hib-go").addEventListener("click", () => { el.classList.remove("on"); J.etat = "pret"; J.amis = amisFantomes(); message('👆 Maintiens pour monter<small>lâche pour planer · touche l\'écran pour partir</small>', 99); });
@@ -333,7 +337,8 @@
     const dt = J.dernier ? Math.min(.1, (now - J.dernier) / 1000) : PAS; J.dernier = now;
     if (J.ips.length > 120) J.ips.shift(); J.ips.push(dt);
     if (J.msgT > 0 && J.msgT < 90 && (J.msgT -= dt) <= 0) J.o.querySelector(".hib-msg").classList.remove("on");
-    if (J.etat === "vol" && !J.pause) {
+    const couche_ = J.tourne || (J.tourne = (() => { try { return matchMedia("(orientation: landscape) and (pointer: coarse) and (max-height: 560px)"); } catch (e) { return { matches: false }; } })());
+    if (J.etat === "vol" && !J.pause && !couche_.matches) {
       J.acc += dt; let n = 0;
       while (J.acc >= PAS && n < 6) { const S = J.S; etape(S, PAS, J.auto ? J.auto(S) : J.appui); J.acc -= PAS; n++; lireEv(J, S); if (S.fini) { finir(); break; } }
       if (n === 6) J.acc = 0;
@@ -351,14 +356,15 @@
     for (let i = 0; i < E.length; i += 3) {
       const k = E[i], a = E[i + 1], b = E[i + 2];
       if (k === "lettre") { bouffee(J, a, b, "#FFE7A3", 8); if (J.son) J.son.lettre(); }
-      else if (k === "livre") { bouffee(J, a, b, "#6EE78C", 14); if (J.son) J.son.livre(); vibrer(15); message(S.combo >= 2 ? "✉️ Livrée ! Enchaînement ×" + S.combo : S.ciel === 3 ? "✉️ Livrée ! ×2 sous la lune" : "✉️ Livrée !", 1); }
+      else if (k === "livre") { bouffee(J, a, b, "#6EE78C", 14); if (J.son) J.son.livre(); vibrer(15); message(S.combo >= 2 ? "✉️ Livrée ! Enchaînement ×" + Math.min(S.combo, COMBO_MAX) + (S.ciel === 3 ? " (et ×2 sous la lune)" : "") : S.ciel === 3 ? "✉️ Livrée ! ×2 sous la lune" : "✉️ Livrée !", 1); }
       else if (k === "choc") { bouffee(J, S.px, S.y, "#FF6B7D", 14); if (J.son) J.son.choc(); vibrer([40, 30, 60]); message("💥 Touché : " + a + " !", 1.3); }
       else if (k === "plein") message("🎒 Sac plein : livre d'abord !", 1.2);
-      else if (k === "chapeau") { bouffee(J, a, b, "#C9A8FF", 16); message("🎩 Un chapeau pointu : une plume de plus !", 1.4); }
+      else if (k === "chapeau") { bouffee(J, a, b, "#C9A8FF", 16); message("🧙 Un chapeau pointu : une plume de plus !", 1.4); }
       else if (k === "boucle") message("🌀 Le courant t'emporte !", 1);
       else if (k === "seq") { const sg = SEGS[a]; if (sg && a > 0) message(sg.nom, 1.8); }
-      else if (k === "annonce") { message("⚠️ La branche du saule va frapper : vole haut !", 1.4); if (J.son) J.son.alerte(); }
-      else if (k === "foudre") { if (!J.reduit) J.flash = 1; if (J.son) J.son.foudre(); }
+      else if (k === "annonce") { message("⚠️ La branche du vieux chêne va frapper : vole haut !", 1.4); if (J.son) J.son.alerte(); }
+      else if (k === "foudre") { if (!J.reduit) J.flash = 1; if (J.son) J.son.foudre(); if (!J.foudreVue) { J.foudreVue = true; message("⚡ La foudre tombe dans la colonne rouge : évite-la !", 2.2); } }
+      else if (k === "annonceF") { if (J.son) J.son.alerte(); }
     }
     E.length = 0;
   }
@@ -371,16 +377,16 @@
     const k = S.livrees + "|" + S.sac + "|" + S.vies + "|" + Math.ceil(DUREE - S.t);
     if (k === HUD_K) return; HUD_K = k;
     const q = s => J.o.querySelector(s);
-    q(".hib-l").textContent = "✉️ " + S.livrees; q(".hib-sac").textContent = "🎒 " + S.sac + "/" + SAC;
+    q(".hib-l").textContent = "⭐ " + S.livrees; q(".hib-sac").textContent = "🎒 " + S.sac + "/" + SAC;
     q(".hib-v").textContent = "🪶".repeat(Math.max(0, S.vies)) + "·".repeat(3 - Math.max(0, S.vies)); q(".hib-t").textContent = Math.max(0, Math.ceil(DUREE - S.t)) + " s";
   }
   function finir() {
     const J = JEU, S = J.S; J.etat = "fin"; J.appui = false;
     const n = S.livrees, ancien = +lire(CLE_RECORD) || 0, record = n > ancien || lire(CLE_RECORD) === null; if (record) ecrire(CLE_RECORD, String(Math.max(n, ancien)));
     const passe = J.amis.filter(a => a.n < n).map(a => a.nom), apercu = !!window.__HIBOU_SANS_ENVOI;
-    message('<span class="hib-k">' + (S.pourquoi === "aube" ? "🌅 Le jour se lève" : "🪶 Plus de plumes") + "</span><b class=\"hib-n\">" + n + "</b><span>lettre" + (n > 1 ? "s" : "") + " livrée" + (n > 1 ? "s" : "") + "</span>" +
-      "<span>" + (record && n > ancien ? (ancien ? "🏆 Nouveau record ! (avant : " + ancien + ")" : "🏁 Ta première tournée") : "Record du mois : " + ancien) + "</span>" +
-      "<small>📬 " + S.lettres + " livraison" + (S.lettres > 1 ? "s" : "") + " · meilleur enchaînement ×" + Math.max(1, S.meilleurCombo) + (passe.length ? " · tu passes devant " + passe.map(esc2).join(", ") : "") + "</small>" +
+    message('<span class="hib-k">' + (S.pourquoi === "aube" ? "🌅 Le jour se lève" : "🪶 Plus de plumes") + "</span><b class=\"hib-n\">⭐ " + n + "</b><span>point" + (n > 1 ? "s" : "") + " · ✉️ " + S.lettres + " lettre" + (S.lettres > 1 ? "s" : "") + " livrée" + (S.lettres > 1 ? "s" : "") + "</span>" +
+      "<span>" + (record && n > ancien ? (ancien ? "🏆 Nouveau record ! (avant : " + ancien + " points)" : "🏁 Ta première tournée") : "Record du mois : " + ancien + " points") + "</span>" +
+      "<small>Meilleur enchaînement ×" + Math.max(1, Math.min(COMBO_MAX, S.meilleurCombo)) + (passe.length ? " · tu passes devant " + passe.map(esc2).join(", ") : "") + "</small>" +
       '<small class="hib-env">' + (apercu ? "Aperçu : cette tournée n'est envoyée nulle part." : "⏳ Envoi de ta tournée…") + "</small>" +
       '<span class="hib-bts"><button type="button" class="hib-rejouer">↻ Rejouer</button><button type="button" class="hib-fermer">Fermer</button></span>', 999, true);
     J.o.querySelector(".hib-rejouer").addEventListener("click", () => { message("", 0); J.S = null; J.etat = "pret"; J.amis = amisFantomes(); message('👆 Touche l\'écran pour repartir', 99); });
@@ -393,7 +399,7 @@
     let r = null;
     try { r = typeof posterAdmin === "function" ? await posterAdmin(Object.assign({ action: "hibou", op: "partie", lettres: S.livrees, mois: (J && J.moisDepart) || MOIS_K }, tr ? { trace: tr } : {}), 15000) : null; } catch (e) { r = null; }
     const e = el();
-    if (r && r.ok) { if (e) e.textContent = "✅ " + (r.message || "Tournée enregistrée.") + (typeof r.total === "number" && Array.isArray(r.paliers) ? " · ensemble : " + r.total + " / " + r.paliers[r.paliers.length - 1] : ""); FANT_T = 0;
+    if (r && r.ok) { if (e) e.textContent = "✅ " + (r.message || "Tournée enregistrée.") + (typeof r.total === "number" && Array.isArray(r.paliers) ? " · ensemble : " + r.total + " / " + r.paliers[r.paliers.length - 1] + " points" : ""); FANT_T = 0;
       try { if (typeof chargerMJ === "function") chargerMJ(true); } catch (x) { /* la carte se mettra à jour plus tard */ } }
     else if (e) e.textContent = "⚠️ " + (r && r.erreur === "reseau" ? "Pas de réseau : cette tournée n'est pas partie. Rejoue quand le réseau revient." : (r && r.message) || "Le serveur n'a pas reçu cette tournée : rejoue.");
   }
@@ -461,7 +467,7 @@
     if (enForet) foret(g, cam);
     // les nuages (vent, orage)
     if (ciel === 1 || ciel === 2) { g.fillStyle = ciel === 2 ? "rgba(40,44,70,.55)" : "rgba(169,164,214,.13)"; g.beginPath(); for (let i = 0; i < 5; i++) { const x = ((i * 230 - cam * .6) % (LW + 300) + LW + 300) % (LW + 300) - 150; g.ellipse(x, 60 + i * 37 % 140, 90, 22, 0, 0, 6.283); } g.fill(); }
-    // la grande salle (une région du monde : on la voit arriver par sa grande porte)
+    // la salle des banquets (une région du monde : on la voit arriver par sa grande porte)
     const sa = SALLE_A - cam, sb = SALLE_B - cam;
     if (sb > 0 && sa < LW) salle(J, g, sa, sb, cam, tt, pal);
     // l'entrée de la tour (un grand mur de tour qui avance)
@@ -472,8 +478,8 @@
     for (const e of S.P.E) { if (t < e.ta || t > e.ts + .3) continue; const sx = e.x - cam;
       if (t < e.ts) { g.fillStyle = "rgba(255,107,125," + (.12 + (Math.sin(t * 22) > 0 ? .2 : 0)).toFixed(2) + ")"; g.fillRect(sx - 26, 0, 52, e.y + 14); g.strokeStyle = "rgba(255,140,150,.9)"; g.lineWidth = 2; g.beginPath(); g.moveTo(sx - 18, e.y + 14); g.lineTo(sx + 18, e.y + 14); g.stroke(); }
       else { g.strokeStyle = "#F4F7FF"; g.lineWidth = 4; g.beginPath(); let y = 0, x = sx; g.moveTo(x, y); for (let k = 0; y < e.y + 14; k++) { y += 28; x = sx + ((k * 37) % 23) - 11; g.lineTo(x, Math.min(y, e.y + 14)); } g.stroke(); g.globalAlpha = .5; g.drawImage(L.halo, sx - 40, e.y - 26, 80, 80); g.globalAlpha = 1; } }
-    // le saule : la zone de la branche rougit et l'arbre tremble avant le coup
-    for (const a of S.P.A) { const px = a.x - cam; if (px < -340 || px > LW + 340) continue; saule(g, px, a, t); }
+    // le vieux chêne : la zone de la branche rougit et l'arbre tremble avant le coup
+    for (const a of S.P.A) { const px = a.x - cam; if (px < -340 || px > LW + 340) continue; chene(g, px, a, t); }
     // les objets
     const O = S.P.O;
     for (let i = Math.max(0, S.i0 - 4); i < O.length; i++) { const o = O[i], sx = o.x - cam; if (sx > LW + 90) break; if (sx < -90) continue;
@@ -482,7 +488,8 @@
         const f = o.fen; if (f.allumee) { g.drawImage(L.halo, sx + o.w / 2 - 34, f.y - 34, 68, 68); }
         g.fillStyle = f.allumee ? "#FFE7A3" : "#3D3A63"; g.beginPath(); g.moveTo(sx + o.w / 2 - 10, f.y + 14); g.lineTo(sx + o.w / 2 - 10, f.y - 4); g.quadraticCurveTo(sx + o.w / 2, f.y - 20, sx + o.w / 2 + 10, f.y - 4); g.lineTo(sx + o.w / 2 + 10, f.y + 14); g.fill();
         if (f.allumee && S.sac > 0) { g.drawImage(L.haloV, sx + o.w / 2 - 18, f.y - 46, 36, 36); g.drawImage(L.lettre, sx + o.w / 2 - 9, f.y - 36, 18, 13); } }
-      else if (o.k === "fleche") { g.fillStyle = "#262E5A"; g.fillRect(sx, 0, o.w, o.h); g.fillStyle = "#3A4580"; g.beginPath(); g.moveTo(sx - 6, o.h); g.lineTo(sx + o.w / 2, o.h + 34); g.lineTo(sx + o.w + 6, o.h); g.fill(); }
+      else if (o.k === "fleche") { g.fillStyle = "#4A2238"; g.fillRect(sx, 0, o.w, o.h); g.beginPath(); g.moveTo(sx - 6, o.h); g.lineTo(sx + o.w / 2, o.h + 34); g.lineTo(sx + o.w + 6, o.h); g.fill();   // un danger : couleur à part, liseré rouge
+        g.strokeStyle = "#FF5A6E"; g.lineWidth = 2.5; g.beginPath(); g.moveTo(sx, 0); g.lineTo(sx, o.h); g.lineTo(sx - 6, o.h); g.lineTo(sx + o.w / 2, o.h + 34); g.lineTo(sx + o.w + 6, o.h); g.lineTo(sx + o.w, o.h); g.lineTo(sx + o.w, 0); g.stroke(); }
       else if (o.k === "lettre" && !o.pris) { const ly = o.y + Math.sin(t * 3 + o.ph) * 6; g.drawImage(L.haloP, sx - 16, ly - 16, 32, 32); g.drawImage(L.lettre, sx - 15, ly - 11); }
       else if (o.k === "chauve") chauve(g, sx, o.y + Math.sin(t * 2.4 + o.ph) * o.amp, t, o.ph);
       else if (o.k === "fenetre") { if (o.allumee) g.drawImage(L.halo, sx - 40, o.y - 40, 80, 80); g.fillStyle = o.allumee ? "#FFE7A3" : "#2B2950"; g.beginPath(); g.moveTo(sx - 14, o.y + 26); g.lineTo(sx - 14, o.y - 8); g.quadraticCurveTo(sx, o.y - 34, sx + 14, o.y - 8); g.lineTo(sx + 14, o.y + 26); g.fill();
@@ -504,7 +511,7 @@
       x.fillStyle = "#1A2147"; x.beginPath(); x.rect(0, H0 - 170, 720, 120);
       for (const [px, h, w] of TOURS_LOIN) { x.rect(px, H0 - 50 - h, w, h); x.moveTo(px - 6, H0 - 50 - h); x.lineTo(px + w / 2, H0 - 50 - h - w * 1.3); x.lineTo(px + w + 6, H0 - 50 - h); }
       x.fill();
-      // créneaux du rempart, le donjon (grande salle : hauts vitraux), le pont sur l'eau
+      // créneaux du rempart, le donjon (salle des banquets : hauts vitraux), le pont sur l'eau
       x.beginPath(); for (let k = 0; k < 720; k += 16) x.rect(k, H0 - 178, 9, 8); x.fill();
       x.beginPath(); x.rect(96, H0 - 250, 150, 200); x.moveTo(90, H0 - 250); x.lineTo(171, H0 - 300); x.lineTo(252, H0 - 250); x.fill();
       x.beginPath(); x.rect(430, H0 - 80, 150, 12); for (let k = 440; k < 580; k += 28) x.rect(k, H0 - 70, 8, 20); x.fill();
@@ -553,7 +560,7 @@
     for (let x = off - 90; x < LW + 90; x += 90) { const wx = x + cam * .9; if (wx < FORET_A * .9 - 200 || wx > FORET_B * .9 + 400) continue; g.moveTo(x, LH); g.lineTo(x + 20, LH - 120); g.lineTo(x + 8, LH - 120); g.lineTo(x + 30, LH - 190); g.lineTo(x + 52, LH - 120); g.lineTo(x + 40, LH - 120); g.lineTo(x + 60, LH); }
     g.fill();
   }
-  function saule(g, px, a, t) {
+  function chene(g, px, a, t) {
     const base = LH - 20, prev = t >= a.ta && t < a.ts, coup = t >= a.ts && t <= a.ts + .45, apres = t > a.ts + .45;
     const tremble = prev ? Math.sin(t * 40) * 3 : 0;
     // la zone menacée (secteur rouge clignotant)
@@ -575,8 +582,9 @@
     if (!o.fait) { g.fillStyle = "rgba(201,212,255,.7)"; g.beginPath(); g.moveTo(sx - o.r - 16, o.y - 8); g.lineTo(sx - o.r - 2, o.y); g.lineTo(sx - o.r - 16, o.y + 8); g.fill(); }
   }
   function chauve(g, x, y, t, ph) {
-    const a = Math.sin(t * 18 + ph) * 8;
+    const a = Math.sin(t * 18 + ph) * 8; g.drawImage(lutins().haloR, x - 30, y - 24, 60, 48);   // halo rouge : on la voit sur le ciel de nuit
     g.fillStyle = "#06050F"; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x - 12, y - 10 - a, x - 20, y + 2); g.quadraticCurveTo(x - 10, y - 2, x, y + 4); g.quadraticCurveTo(x + 10, y - 2, x + 20, y + 2); g.quadraticCurveTo(x + 12, y - 10 - a, x, y); g.fill();
+    g.strokeStyle = "rgba(255,200,210,.75)"; g.lineWidth = 1.2; g.stroke();
     g.fillStyle = "#FF6B7D"; g.fillRect(x - 3, y - 1, 2, 2); g.fillRect(x + 1, y - 1, 2, 2);
   }
   function dessinerTour(J, g, S, tt) {
@@ -596,11 +604,15 @@
     if (!(S.inv > 0 && Math.floor(S.inv * 10) % 2)) hibou(g, S.px, S.y, tt, true, null, S.vy, J.appui);
     for (let i = 0; i < S.sac; i++) g.drawImage(L.lettre, S.px - 24 + i * 15, S.y + 16, 14, 10);
   }
+  const ETIQ = new Float32Array(16);
   function fantomes(J, g, t, tt) {
     if (!J.amis.length) return;
     g.font = "700 10px system-ui,sans-serif"; g.textAlign = "center";
+    let nl = 0;
     for (const a of J.amis) { const F = a.F, q = t / F.dt, i = Math.floor(q); if (i >= F.n - 1) continue; const w = q - i, x = lerp(F.p[i * 2], F.p[i * 2 + 2], w), y = lerp(F.p[i * 2 + 1], F.p[i * 2 + 3], w);
-      g.globalAlpha = .4; hibou(g, x, y, tt + a.nom.length, false, a.hex, 0); g.globalAlpha = .85; g.fillStyle = a.hex; g.fillText(a.nom, x, y - 22); }
+      g.globalAlpha = .4; hibou(g, x, y, tt + a.nom.length, false, a.hex, 0); g.globalAlpha = .85; g.fillStyle = a.hex;
+      let ly = y - 22; for (let k = 0; k < nl; k++) if (Math.abs(ETIQ[k * 2] - x) < 56 && Math.abs(ETIQ[k * 2 + 1] - ly) < 12) { ly = ETIQ[k * 2 + 1] - 12; k = -1; }   // les noms ne se chevauchent pas
+      if (nl < 8) { ETIQ[nl * 2] = x; ETIQ[nl * 2 + 1] = ly; nl++; } g.fillText(a.nom, x, ly); }
     g.globalAlpha = 1;
   }
   function hibou(g, x, y, t, moi, col, vy, appui) {
@@ -622,16 +634,19 @@
       ".hib-hud{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:10px;right:10px;display:flex;align-items:center;gap:6px;pointer-events:none;font:800 14px/1 system-ui,sans-serif;z-index:3}" +
       ".hib-hud span{background:rgba(18,17,42,.75);border:1px solid #3A3768;padding:7px 9px;border-radius:999px;font-variant-numeric:tabular-nums;white-space:nowrap}.hib-l{color:#FFE7A3}.hib-t{margin-left:auto}" +
       ".hib-x{pointer-events:auto;width:38px;height:38px;flex:none;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(18,17,42,.6);color:#fff;font-size:15px}" +
-      ".hib-msg{position:absolute;left:50%;top:76%;transform:translate(-50%,-50%) scale(.92);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:4;text-align:center;width:min(90vw,380px);" +
-      "font:800 16px/1.3 system-ui,sans-serif;color:#FFE7A3;background:rgba(18,17,42,.82);border:1px solid #3A3768;border-radius:14px;padding:9px 12px}.hib-msg.on{opacity:1;transform:translate(-50%,-50%) scale(1)}.hib-msg:not(.on){visibility:hidden}" +
+      ".hib-msg{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 58px);transform:translate(-50%,0) scale(.92);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:4;text-align:center;width:min(90vw,380px);" +
+      "font:800 16px/1.3 system-ui,sans-serif;color:#FFE7A3;background:rgba(18,17,42,.82);border:1px solid #3A3768;border-radius:14px;padding:9px 12px}.hib-msg.on{opacity:1;transform:translate(-50%,0) scale(1)}.hib-msg:not(.on){visibility:hidden}" +
       ".hib-msg small{display:block;margin-top:4px;font:600 13px/1.35 system-ui,sans-serif;color:#C9D4FF}" +
-      ".hib-msg.fin{top:50%;pointer-events:auto;display:flex;flex-direction:column;gap:7px;align-items:center;padding:18px 16px;color:#EDEAFF;max-height:calc(100% - 80px);overflow-y:auto}" +
+      ".hib-msg.fin{top:50%;transform:translate(-50%,-50%)!important;pointer-events:auto;display:flex;flex-direction:column;gap:7px;align-items:center;padding:18px 16px;color:#EDEAFF;max-height:calc(100% - 80px);overflow-y:auto}" +
       ".hib-k{font:700 12px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#F2C14E}.hib-n{font:800 54px/1 Georgia,serif;color:#FFE7A3}.hib-env{color:#C9D4FF}" +
       ".hib-bts{display:flex;gap:10px;margin-top:6px}.hib-bts button,.hib-go,.hib-rep{min-width:110px;padding:12px 16px;border-radius:12px;border:1px solid rgba(242,193,78,.6);background:rgba(255,255,255,.06);color:#EDEAFF;font:800 15px system-ui,sans-serif}" +
       ".hib-bts .hib-rejouer,.hib-go,.hib-rep{background:#F2C14E;border-color:#F2C14E;color:#12112A}.hib-rep{pointer-events:auto;margin-top:6px}" +
       ".hib-intro{position:absolute;inset:0;z-index:5;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(7,10,28,.72)}.hib-intro.on{display:flex}" +
       ".hib-carte{display:flex;flex-direction:column;gap:10px;align-items:center;max-width:360px;max-height:100%;overflow-y:auto;background:#141B33;border:1px solid #4E5C9A;border-radius:18px;padding:18px 16px;text-align:center}" +
       ".hib-titre{font:800 22px/1.2 Georgia,serif;color:#F2C14E}.hib-carte p{margin:0;color:#C9D4FF;font:500 14px/1.4 system-ui,sans-serif}.hib-carte ul{margin:0;padding:0 0 0 18px;text-align:left;display:grid;gap:6px;font:500 14px/1.4 system-ui,sans-serif}" +
+      ".hib-base{font-weight:600!important;color:#EDEAFF!important;font-size:13.5px!important}.hib-plus{text-align:left;color:#C9D4FF;font:500 13px/1.4 system-ui,sans-serif}.hib-plus summary{cursor:pointer;font-weight:700}" +
+      ".hib-tourne{position:absolute;inset:0;z-index:8;display:none;align-items:center;justify-content:center;text-align:center;padding:20px;background:rgba(7,10,28,.92);font:800 20px/1.3 system-ui,sans-serif;color:#FFE7A3}" +
+      "@media (orientation:landscape) and (pointer:coarse) and (max-height:560px){.hib-tourne{display:flex}}" +
       ".hib-carte small{color:#C9D4FF;font:600 12.5px/1.35 system-ui,sans-serif}.hib-geste{font-weight:700!important;color:#FFE7A3!important}" +
       "@media (max-width:374px){.hib-hud{gap:4px;font-size:12.5px}.hib-hud span{padding:6px 6px}}body.hib-ouvert>*:not(.hib-ov){visibility:hidden}@media (prefers-reduced-motion:reduce){.hib-msg{transition:none}}";
     document.head.appendChild(s);
@@ -641,5 +656,6 @@
   window.__HIB = () => JEU;   // tests seulement : l'état de la tournée
   window.__HIB_SIM = (niv, graine) => { const r = simuler(niv, graine); delete r.S; return r; };   // tests seulement : une tournée jouée par un pilote automatique
   window.__HIB_PILOTE = (niv, graine) => { if (JEU) JEU.auto = niv ? pilote(niv, graine) : null; };   // tests seulement : le pilote automatique prend les commandes
+  window.__HIB_PARCOURS = parcours;   // tests seulement : le parcours (le même pour tous)
   window.__HIB_SEGS = SEGS.map(s => ({ k: s.k, t0: s.t0, t1: s.t1 }));
 })();

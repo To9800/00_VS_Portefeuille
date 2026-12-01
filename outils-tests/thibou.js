@@ -3,7 +3,7 @@
    1. 31/01/2027, un joueur : rien du hibou (ni fichier chargé, ni carte) ;
    2. 5/02/2027, Kévin : la carte « hibou » (bouton, jauge à paliers, tableau), la pastille ; 390 px clair et sombre ;
    3. un toucher ouvre le jeu (canvas 2D), règles du serveur à l'intro ; les fantômes des amis (jamais le mien) ;
-   4. une tournée entière jouée par le pilote automatique, en temps réel : les séquences s'enchaînent dans l'ordre, chaque danger (saule, foudre) est
+   4. une tournée entière jouée par le pilote automatique, en temps réel : les séquences s'enchaînent dans l'ordre, chaque danger (chene, foudre) est
       annoncé au moins 1 s avant de frapper, images/s mesurées pendant 30 s (processeur ralenti ×4, comme un téléphone moyen), captures ;
    5. à la fin, la tournée part au serveur (lettres + chemin au bon format), la carte est redemandée ;
    6. aperçu admin (décembre 2026) : le jeu s'ouvre, fantômes inventés, RIEN n'est envoyé ; 0 erreur JS partout.
@@ -16,14 +16,14 @@ const chemin = (xq, yq) => { let c = ""; for (let i = 0; i < 360; i++) c += B64[
 const CONTENU = { ico: "🦉", titre: "EXEMPLE hibou", but: "Ton but : EXEMPLE", accroche: "Accroche EXEMPLE.", regle: ["Règle EXEMPLE une.", "Règle EXEMPLE deux."], recompense: "EXEMPLE" };
 const REC = { trophee: { ico: "🦉", nom: "EXEMPLE" }, titre: "EXEMPLE", objet: ["plaque", "voliere"] };
 const etatHibou = (fait, moi) => ({ fait, jour: 5, scene: { a: 2, b: 0, palier: 1 }, ligne: ["EXEMPLE ligne une.", "EXEMPLE ligne deux."], compteurs: [{ ico: "✉️", lib: "EXEMPLE", val: moi === null ? "—" : moi }],
-  commun: { ico: "🦉", lib: "EXEMPLE commun", val: 130, objectif: 400, reussi: false, paliers: [100, 250, 400] },
+  commun: { ico: "🦉", lib: "EXEMPLE commun", val: 130, objectif: 500, reussi: false, paliers: [100, 250, 500], palLib: ["ex1", "ex2", "ex3"] },
   tableau: [{ nom: "Clément", val: 70, txt: "70 EXEMPLE" }, { nom: "Devlin", val: 60, txt: "60 EXEMPLE" }].concat(moi === null ? [] : [{ nom: "Kévin", val: moi, txt: moi + " EXEMPLE" }]) });
 const mjEtat = (mois, fait, moi) => ({ ok: true, ouvert: true, aujourdhui: mois * 100 + 5, calendrier: [{ mois: 202701, ouvert: true, id: "x", univers: "silverstone", ico: "🪱", titre: "EXEMPLE" }, { mois: 202702, ouvert: mois >= 202702, empreinte: "ab".repeat(32) }],
   courant: mois === 202702 ? { mois: 202702, id: "hibou", univers: "djeddah", type: "hibou", contenu: CONTENU, recompense: REC, etat: etatHibou(fait, moi) }
     : { mois: 202701, id: "x", univers: "silverstone", type: "choix", contenu: Object.assign({}, CONTENU, { ico: "🪱", titre: "EXEMPLE janvier" }), recompense: REC, etat: { fait: true, jour: 31, scene: {}, ligne: [], tableau: [] } }, finis: [] });
 const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t + (c || d === undefined ? "" : "  →  " + JSON.stringify(d).slice(0, 300))); };
 async function ouvrir(b, o) {
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", hasTouch: true, colorScheme: o.sombre ? "dark" : "light" }), p = await ctx.newPage(), err = [];
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", hasTouch: true, isMobile: !!o.mobile, colorScheme: o.sombre ? "dark" : "light" }), p = await ctx.newPage(), err = [];
   const recus = { parties: [], hibEtat: 0, fant: 0, mj: 0, js: 0 };
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
   p.on("request", r => { if (/13-hibou\.js/.test(r.url())) recus.js++; });
@@ -33,9 +33,9 @@ async function ouvrir(b, o) {
     if (c.action === "mj") { recus.mj++;
       if (c.op === "apercu") return rep({ ok: true, mois: 202702, id: "hibou", univers: "djeddah", type: "hibou", contenu: CONTENU, recompense: REC, apercu: true, jour: c.jour || 1, fin: 28, etat: Object.assign(etatHibou(false, null), { tableau: [{ nom: "Pilote A", val: 88, txt: "88 EXEMPLE" }] }) });
       return rep(o.mois ? mjEtat(o.mois, fait, moi) : { ok: true, ouvert: false }); }
-    if (c.action === "hibou") { if (c.op === "partie") { recus.parties.push(c); fait = true; moi = c.lettres; return rep({ ok: true, record: true, message: "EXEMPLE enregistré", mois: 202702, ouvert: true, total: 130 + c.lettres, palier: 1, paliers: [100, 250, 400], meilleurs: [] }); }
+    if (c.action === "hibou") { if (c.op === "partie") { recus.parties.push(c); fait = true; moi = c.lettres; return rep({ ok: true, record: true, message: "EXEMPLE enregistré", mois: 202702, ouvert: true, total: 130 + c.lettres, palier: 1, paliers: [100, 250, 500], meilleurs: [] }); }
       recus.hibEtat++; if (c.fantomes) recus.fant++;
-      return rep({ ok: true, ouvert: true, mois: 202702, meilleurs: [{ nom: "Clément", n: 70 }], total: 130, palier: 1, paliers: [100, 250, 400],
+      return rep({ ok: true, ouvert: true, mois: 202702, meilleurs: [{ nom: "Clément", n: 70 }], total: 130, palier: 1, paliers: [100, 250, 500],
         fantomes: c.fantomes ? [{ nom: "Clément", n: 70, dt: .25, c: chemin(10, 30) }, { nom: "Kévin", n: 50, dt: .25, c: chemin(12, 20) }] : undefined }); }
     if (c.action === "tresors") return rep({ ok: true, tresors: [], trouves: [], total: 0 });
     if (c.action === "ver") return rep({ ok: true, mois: 202701, pvMax: 600, pv: 600, battu: false, coups: [] });
@@ -66,7 +66,7 @@ const allerCourse = p => p.evaluate(async () => { document.querySelectorAll(".re
     const carte = await p.evaluate(() => { const c = document.querySelector(".mj-carte.mj-t-hibou:not(.mj-ap)"); if (!c) return null; c.scrollIntoView({ block: "center" });
       return { bouton: !!c.querySelector("[data-mj-hibou]"), jauge: !!c.querySelector(".mj-commun .jauge"), marques: c.querySelectorAll(".mj-pal").length, pals: (c.querySelector(".mj-pals") || {}).textContent, tab: !!c.querySelector(".mj-tab"),
         deborde: document.documentElement.scrollWidth > innerWidth + 1, large: c.getBoundingClientRect().right <= innerWidth + 1 }; });
-    ok(carte && carte.bouton && carte.jauge && carte.marques === 2 && /100/.test(carte.pals) && /400/.test(carte.pals) && carte.tab, "5/02, " + (sombre ? "sombre" : "clair") + " : la carte du hibou (bouton, jauge avec 2 marques de paliers + la liste, tableau)", carte);
+    ok(carte && carte.bouton && carte.jauge && carte.marques === 2 && /100 ex1/.test(carte.pals) && /500 ex3/.test(carte.pals) && carte.tab, "5/02, " + (sombre ? "sombre" : "clair") + " : la carte du hibou (bouton, jauge avec 2 marques de paliers + la liste nommée, tableau)", carte);
     ok(carte && !carte.deborde && carte.large, "390 px " + (sombre ? "sombre" : "clair") + " : rien ne déborde", carte);
     if (!sombre) ok(await p.evaluate(() => !!document.querySelector(".onglet[data-vue='trophees'] .mj-pas")), "pas encore volé : la pastille du mini-jeu est là");
     await p.waitForTimeout(400); await p.screenshot({ path: OUT + "/0-carte-" + (sombre ? "sombre" : "clair") + ".png" });
@@ -77,7 +77,8 @@ const allerCourse = p => p.evaluate(async () => { document.querySelectorAll(".re
     await p.evaluate(() => document.querySelector(".mj-carte.mj-t-hibou [data-mj-hibou]").click());
     await p.waitForSelector(".hib-intro.on", { timeout: 8000 }).catch(() => null);
     const intro = await p.evaluate(() => { const e = document.querySelector(".hib-intro.on"); return e && e.textContent; });
-    ok(intro && /Règle EXEMPLE une/.test(intro) && /S'envoler/.test(intro), "un toucher : le jeu s'ouvre, l'intro montre la règle envoyée par le serveur", intro && intro.slice(0, 120));
+    ok(intro && /Attrape les lettres \(3 dans le sac\)/.test(intro) && /fenêtre allumée pour livrer/.test(intro) && /3 plumes/.test(intro) && /×5/.test(intro) && /pleine lune/.test(intro), "l'intro montre toujours la règle du jeu (lettres, fenêtres, plumes) et le calcul des points (enchaînement ×5, lune ×2)", intro && intro.slice(0, 200));
+    ok(intro && /Règle EXEMPLE une/.test(intro) && /S'envoler/.test(intro), "un toucher : le jeu s'ouvre, l'intro montre aussi la règle envoyée par le serveur", intro && intro.slice(0, 120));
     ok(recus.js === 1 && recus.fant >= 1, "le fichier du hibou se charge au toucher (une fois) et les fantômes sont demandés au serveur", recus);
     await p.click(".hib-go"); await p.waitForTimeout(300);
     const amis = await p.evaluate(() => __HIB().amis.map(a => a.nom));
@@ -94,7 +95,11 @@ const allerCourse = p => p.evaluate(async () => { document.querySelectorAll(".re
     const depart = () => p.evaluate(() => (__IPS.length = 0, performance.now()));
     let ips0 = await depart();
     await capture(8, "1-dehors");
-    await capture(21, "2-grande-salle");
+    const hud = await p.evaluate(() => ({ l: document.querySelector(".hib-l").textContent, haut: document.querySelector(".hib-msg").getBoundingClientRect().top, barre: document.querySelector(".hib-hud").getBoundingClientRect().bottom }));
+    ok(/^⭐ \d+$/.test(hud.l) && hud.haut >= hud.barre && hud.haut < hud.barre + 40, "le chiffre du haut est en points (⭐) ; les messages s'affichent juste sous la barre du haut", hud);
+    const fen = await p.evaluate(() => { const P = window.__HIB_PARCOURS(); return P.O.filter(o => o.k === "courant").map(c => P.O.some(o => (o.k === "tour" || o.k === "fenetre") && o.x < c.x - c.r && o.x > c.x - c.r - 260 && Math.abs((o.fen ? o.fen.y : o.y) - c.y) < 80)); });
+    ok(fen.length === 3 && fen.every(Boolean), "une fenêtre allumée juste avant chacune des 3 boucles de courant d'air (on vide son sac)", fen);
+    await capture(21, "2-salle-des-banquets");
     const m1 = await mesurer(ips0);
     ok(m1.ips >= 50 && m1.lents <= m1.images * .03, "fluidité (processeur normal) : " + m1.ips + " images/s pendant " + m1.secondes + " s, " + m1.coutMs + " ms de calcul par image", m1);
     // un téléphone moyen : processeur ralenti ×4 (et dessin sans carte graphique, plus dur qu'un vrai téléphone) pendant 30 s
@@ -103,9 +108,9 @@ const allerCourse = p => p.evaluate(async () => { document.querySelectorAll(".re
     const mesure = await mesurer(ips0);
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 }); await p.evaluate(() => { const J = __HIB(); J.qual = 1; J.taille(); });   // pleine définition pour les captures
     ok(mesure.secondes >= (rapide ? 9 : 29) && mesure.ips >= 30 && mesure.lents <= mesure.images * .1, "fluidité (processeur ralenti ×4, téléphone moyen) : " + mesure.ips + " images/s pendant " + mesure.secondes + " s, " + mesure.lents + " images de plus de 50 ms (pire " + mesure.pire + " ms), définition du dessin ×" + mesure.definition, mesure);
-    // captures au bon moment : la branche du saule annoncée, un éclair annoncé au-dessus du lac, la pleine lune
+    // captures au bon moment : la branche du chene annoncée, un éclair annoncé au-dessus du lac, la pleine lune
     const quand = async (f, nom) => { await p.waitForFunction(f, null, { timeout: 120000, polling: 16 }); await p.screenshot({ path: OUT + "/" + nom + ".png" }); };
-    if (!rapide) { await quand(() => { const S = __HIB().S; return S.P.A.some(a => S.t > a.ta + .5 && S.t < a.ts); }, "4-saule");
+    if (!rapide) { await quand(() => { const S = __HIB().S; return S.P.A.some(a => S.t > a.ta + .5 && S.t < a.ts); }, "4-chene");
       await quand(() => { const S = __HIB().S; return S.segK === "lac" && S.P.E.some(e => S.t > e.ta + .3 && S.t < e.ts - .2); }, "5-orage");
       await quand(() => { const S = __HIB().S; return S.segK === "lac" && S.P.E.some(e => S.t > e.ts + .02 && S.t < e.ts + .2); }, "5b-eclair");
       await capture(80, "6-pleine-lune"); }
@@ -113,9 +118,9 @@ const allerCourse = p => p.evaluate(async () => { document.querySelectorAll(".re
     await p.waitForFunction(() => __HIB().etat === "fin", null, { timeout: 120000 });
     const bilan = await p.evaluate(() => { const S = __HIB().S, J = S.journal; return { seq: J.filter(j => j[0] === "seq").map(j => j[2]), ann: J.filter(j => j[0] === "annonce").map(j => [j[1], j[2]]), fr: J.filter(j => j[0] === "frappe").map(j => [j[1], j[2]]), n: S.livrees, pourquoi: S.pourquoi, chocs: S.chocs, t: S.t }; });
     if (!rapide) {
-      ok(bilan.seq.join() === "salle,courants,tour,saule,lac,lune", "les séquences s'enchaînent dans l'ordre : dehors → " + bilan.seq.join(" → "), bilan.seq);
+      ok(bilan.seq.join() === "salle,courants,tour,chene,lac,lune", "les séquences s'enchaînent dans l'ordre : dehors → " + bilan.seq.join(" → "), bilan.seq);
       const avant = bilan.fr.every(([tf, k]) => bilan.ann.some(([ta, ka]) => ka === k && tf - ta >= 1 && tf - ta < 2));
-      ok(bilan.fr.length >= 5 && bilan.fr.some(f => f[1] === "saule") && bilan.fr.some(f => f[1] === "foudre") && avant, "chaque danger est annoncé avant de frapper (≥ 1 s) : " + bilan.fr.length + " coups (saule et foudre), " + bilan.ann.length + " annonces", { fr: bilan.fr.slice(0, 4), ann: bilan.ann.slice(0, 4) });
+      ok(bilan.fr.length >= 5 && bilan.fr.some(f => f[1] === "chene") && bilan.fr.some(f => f[1] === "foudre") && avant, "chaque danger est annoncé avant de frapper (≥ 1 s) : " + bilan.fr.length + " coups (chene et foudre), " + bilan.ann.length + " annonces", { fr: bilan.fr.slice(0, 4), ann: bilan.ann.slice(0, 4) });
       ok(bilan.pourquoi === "aube" && bilan.n > 20, "le pilote automatique finit la tournée à l'aube : " + bilan.n + " lettres, " + bilan.chocs + " choc(s)", bilan);
     }
     for (let i = 0; i < 40 && !recus.parties.length; i++) await p.waitForTimeout(250);
@@ -125,20 +130,28 @@ const allerCourse = p => p.evaluate(async () => { document.querySelectorAll(".re
     for (let i = 0; i < 40 && recus.mj < 3; i++) await p.waitForTimeout(250);
     ok(recus.mj >= 2, "après la tournée, la carte du mini-jeu est redemandée", recus.mj);
     const fin = await p.evaluate(() => (document.querySelector(".hib-msg.fin") || {}).textContent || "");
-    ok(/EXEMPLE enregistré/.test(fin) && /\/ 400/.test(fin), "l'écran de fin dit que la tournée est enregistrée et où en est le groupe", fin.slice(0, 200));
+    ok(/EXEMPLE enregistré/.test(fin) && /\/ 500 points/.test(fin) && /⭐ \d+/.test(fin) && /lettres? livrées?/.test(fin), "l'écran de fin dit que la tournée est enregistrée et où en est le groupe", fin.slice(0, 200));
     await p.screenshot({ path: OUT + "/7-fin.png" });
     // codage du chemin : aller-retour fidèle
     const rt = await p.evaluate(() => { const T = window.__HIB_TRACE, tr = []; for (let i = 0; i < 361; i++) tr.push(100 + Math.sin(i / 7) * 80, 320 + Math.cos(i / 5) * 200); const x = T.coder(tr), y = T.decoder(x); let e = 0; for (let i = 0; i < tr.length; i++) e = Math.max(e, Math.abs(y.p[i] - tr[i])); return { n: y.n, e: +e.toFixed(1), l: x.c.length }; });
     ok(rt.n === 361 && rt.e <= 6 && rt.l === 722, "chemin codé puis décodé : 361 positions (90 s), écart ≤ 6 unités, 722 caractères", rt);
-    await p.evaluate(() => fermerHibou()); await p.waitForTimeout(500);
+    const retour = await p.evaluate(() => { const f = typeof fermerFenetreOuverte === "function" && fermerFenetreOuverte(); return { f, reste: !!document.querySelector(".hib-ov") }; });
+    ok(retour.f && !retour.reste, "le bouton retour du téléphone ferme le jeu (fermerFenetreOuverte)", retour); await p.waitForTimeout(500);
     ok(!err.length, "le jeu : 0 erreur JS", err.slice(0, 4)); await ctx.close(); }
   // 6. aperçu admin (décembre 2026) : rien n'est envoyé
-  { const { ctx, p, err, recus } = await ouvrir(b, { quand: "2026-12-10T10:00:00", session: { role: "admin" }, jusqua: 202611, admin: true });
+  { const { ctx, p, err, recus } = await ouvrir(b, { quand: "2026-12-10T10:00:00", mobile: true, session: { role: "admin" }, jusqua: 202611, admin: true });
     await p.evaluate(async () => { apercuMJ(202702); await new Promise(r => setTimeout(r, 1500)); });
     const btn = await p.$(".mj-apercu [data-mj-hibou]"); ok(!!btn, "aperçu admin de février : la carte du hibou avec son bouton");
     if (btn) { await btn.click(); await p.waitForSelector(".hib-intro.on", { timeout: 8000 }).catch(() => null); await p.click(".hib-go"); await p.waitForTimeout(300);
       const am = await p.evaluate(() => __HIB().amis.map(a => a.nom)); ok(am.join() === "Pilote A,Pilote B,Pilote C", "aperçu : les fantômes sont des pilotes inventés (joués par les pilotes automatiques)", am);
       const cv = await p.$(".hib-cv"), bb = await cv.boundingBox(); await p.touchscreen.tap(bb.x + 100, bb.y + 300); await p.waitForTimeout(800);
+      await p.waitForTimeout(2200); await p.screenshot({ path: OUT + "/8-apercu-noms.png" });
+      const lab = await p.evaluate(() => { const J = __HIB(); return J.amis.length; });
+      // paysage sur un téléphone : on demande de tourner, le vol attend
+      await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(600);
+      const pay = await p.evaluate(async () => { const t0 = __HIB().S.t; await new Promise(r => setTimeout(r, 800)); return { vis: getComputedStyle(document.querySelector(".hib-tourne")).display !== "none", txt: document.querySelector(".hib-tourne").textContent, arret: __HIB().S.t - t0 < .05 }; });
+      ok(pay.vis && /Tourne ton téléphone en hauteur/.test(pay.txt) && pay.arret, "en paysage sur un téléphone : « 📱 Tourne ton téléphone en hauteur », le vol attend", pay);
+      await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(400);
       await p.evaluate(() => { __HIB().S.t = 41; window.__HIB_PILOTE("bon", 4); }); await p.waitForFunction(() => __HIB().S.t >= 42.5, null, { timeout: 8000 });
       await p.screenshot({ path: OUT + "/3-tour.png" });   // la tour : défilement vers le haut
       ok(await p.evaluate(() => __HIB().S.tour === true), "aperçu : la séquence de la tour (défilement vers le haut) s'affiche");

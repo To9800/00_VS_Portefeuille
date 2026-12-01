@@ -38,7 +38,7 @@ const versus = { ok: true, genere: "2026-11-24T10:00:00", majTexte: "", envelopp
   await p.waitForTimeout(500);
   await importer();
   let t = await texte();
-  ok(/Doublon \?/.test(t) && /Déjà enregistré/.test(t), "Même avis réimporté avant que le fichier soit relu : « Déjà enregistré… Doublon ? »");
+  ok((/Doublon \?/.test(t) && /Déjà enregistré/.test(t)) || /Tout est déjà dans ton journal/.test(t), "Même avis réimporté avant que le fichier soit relu : reconnu (v21.46 : « ✓ Tout est déjà dans ton journal », sinon « Déjà enregistré… Doublon ? »)");
   await p.evaluate(() => { Moi.connecter("https://script.google.com/macros/s/FAUXMOI2/exec", "autre-cle"); Moi.rafraichir(true); }); await p.waitForTimeout(1500);
   await importer(); t = await texte();
   ok(!/Doublon \?|Déjà enregistré/.test(t), "Après avoir relié un AUTRE fichier : plus d'alerte de doublon de l'ancien fichier");

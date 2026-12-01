@@ -427,7 +427,7 @@ function tracer(box, conf) {
   const svg = box.querySelector("svg"), tip = box.querySelector(".tip");
   const xs = conf.x, n = xs.length;
   if (n < 2) { svg.innerHTML = ""; svg.setAttribute("height", 0); return; }
-  const W = Math.max(280, box.clientWidth - 20), H = conf.h || (W < 420 ? 220 : 250);
+  const W = Math.max(280, box.clientWidth - 20), H = conf.h || (W < 420 ? 220 : W >= 560 && document.documentElement.classList.contains("ordi") ? 300 : 250);   // version ordinateur : courbes plus hautes
   const m = { l: 46, r: conf.finEtiq ? 56 : 12, t: 10, b: 24 };
   const iw = W - m.l - m.r, ih = H - m.t - m.b;
   svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("height", H);

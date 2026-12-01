@@ -174,7 +174,7 @@ function cartesNouveautes(l) {
     return { id: e.id, vis: f.v || e.ico, t: (revele && f.tR) || f.t || (revele && e.nomRevele) || e.nom, ph: (revele && f.phR) || f.ph || mots.slice(0, 9).join(" ") + (mots.length > 9 ? "…" : ""), g: f.g || "", q: f.q || "", regle: e.regle }; });
   if (lotVingt && !revele) c.push(   // v21.38 (Théo, 01/12) : deux cartes pour que personne ne soit perdu en janvier (deux phrases chacune, le détail reste dans 📖 Règles)
     { id: "coupe", vis: "🏆", t: "La Coupe brisée", ph: "Chaque trésor trouvé te donne un éclat de la Coupe.", q: "Réunis les 12 : ensemble, ils cachent une dernière énigme." },
-    { id: "minijeux", vis: "🎲", t: "Un mini-jeu par mois", ph: "Chaque univers a son jeu, dévoilé le 1er du mois.", q: "Aucun point au championnat : des trophées, des titres, des objets d'écurie." });
+    { id: "minijeux", vis: "🎲", t: "Un mini-jeu par mois", ph: "Chaque univers a son jeu, dévoilé le 1er du mois.", q: "Aucun point au championnat : des trophées, des surnoms du mois, des objets d'écurie." });
   if (lotPremier) c.push({ id: "circuits", y });
   c.push({ id: "fin", promesse: lotVingt && !revele, lancement: lotVingt || lotPremier });
   return { c, lotPremier };
@@ -913,7 +913,7 @@ function htmlPilote(qui, e) {
     // v21.38 (Théo) · l'aperçu combiné : la tête et la F1 ensemble, à jour à chaque toucher, toujours en vue (collé en haut), avec « Par défaut » bien visible
     '<div class="tp-duo" role="group" aria-label="Aperçu : ta tête et ta F1"><span class="tp-duo-av">' + avatar(qui, Object.assign({}, e, { pilote: mode, acc: "", vignette: true })) + "</span>" +
       '<span class="tp-duo-f1">' + (typeof imageF1 === "function" ? imageF1(qui, e) : "") + "</span>" +
-      '<button type="button" class="tp-def-b" id="tp-reset">↺ Par défaut</button></div>' +
+      '<button type="button" class="tp-def-b" id="tp-reset">↺ Tête par défaut</button></div>' +
     '<div class="seg tp-mode" role="group" aria-label="Pilote"><button type="button" data-pmode="tete" aria-pressed="' + (mode === "tete") + '">🙂 Ma tête</button><button type="button" data-pmode="casque" aria-pressed="' + (mode === "casque") + '">🪖 Mon casque</button></div>' +
     '<p class="info" style="margin:0">' + (mode === "tete" ? "Ta tête s'affiche partout à côté de ton nom. Au volant, tu gardes ton casque." : "Ton casque s'affiche partout à côté de ton nom. Tu peux repasser à ta tête quand tu veux.") + "</p>" +
     '<div class="tp-l"><span class="tp-k">Mes têtes</span><div class="tp-o tp-slots">' +

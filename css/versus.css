@@ -3572,3 +3572,10 @@ html.ordi #v-mois h2.sec.ordi-trie { cursor: pointer; }
 .mf1-n { position: absolute; left: 4px; top: 3px; font: 800 10px/1 var(--f-num); font-style: normal; color: var(--ink-3); }
 .tp-slot.vide.mf1-vide { flex: 0 0 76px; width: 76px; height: 46px; border-radius: 12px; }
 .ecu-fdp { margin-top: 8px; }
+/* v21.38 · retours de la relecture « joueur » : « garder » lisible, pastilles de fond visibles en sombre, 💾 assez grande, rangées du portrait à la ligne
+   (les nouveautés ne se cachent plus au bout d'une rangée qui défile), « Enregistrer » toujours visible pendant l'édition */
+.tp-slot.vide small { font-size: 11px; }
+.tp-b.sw.tp-fd { box-shadow: 0 0 0 1.5px var(--line-2, rgba(127,127,127,.5)); }
+.mes-f1 .tp-sv { min-width: 36px; min-height: 36px; display: inline-grid; place-items: center; }
+.regles.portrait .tp-o, #v-trophees .tp-duo ~ * .tp-o, #v-trophees .tp-o { flex-wrap: wrap; overflow-x: visible; }
+#v-trophees:has(.tp-duo) .ecu-collant-b.modifie { display: flex; }

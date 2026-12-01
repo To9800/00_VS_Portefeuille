@@ -1540,7 +1540,8 @@ document.addEventListener("click", ev => {
   const b = ev.target.closest && ev.target.closest("#v-trophees .mes-f1 [data-f1-mettre], #v-trophees .mes-f1 [data-f1-garder]"); if (!b || !ECU) return;
   const qui = ECU.nom;
   if (b.dataset.f1Garder !== undefined) {
-    const i = +b.dataset.f1Garder, o = mesF1Tout(), l = mesF1(qui); l[i] = figerF1(ECU.e); o[qui] = l; stock.set("versus.mesF1", JSON.stringify(o));
+    const i = +b.dataset.f1Garder, o = mesF1Tout(), l = mesF1(qui); if (l[i] && !confirm("Remplacer la F1 " + (i + 1) + " par ta F1 actuelle ?")) return;   // v21.38 : jamais écrasée sans le demander
+    l[i] = figerF1(ECU.e); o[qui] = l; stock.set("versus.mesF1", JSON.stringify(o));
     majMesF1(); toast(mesF1(qui)[i] ? "🏎️ F1 gardée dans l'emplacement " + (i + 1) + " (sur ce téléphone)." : "Ce téléphone ne peut rien garder en mémoire (navigation privée ?)."); return;
   }
   const f = mesF1(qui)[+b.dataset.f1Mettre]; if (!f) return;
@@ -2913,7 +2914,7 @@ function brancherPilote(v) {
   tp.querySelectorAll("[data-pmode]").forEach(b => b.addEventListener("click", () => { ECU.e.pilote = b.dataset.pmode; maj(); }));
   tp.querySelectorAll("[data-portrait]").forEach(b => b.addEventListener("click", () => { ECU.e.tete = b.dataset.portrait; ECU.e.pilote = "tete"; maj(); }));
   tp.querySelectorAll("[data-tp]").forEach(b => b.addEventListener("click", () => { const t = decodeTete(ECU.e.tete); if (b.dataset.tp === "cheveux" && t.barbeC === t.cheveux) t.barbeC = +b.dataset.v; t[b.dataset.tp] = +b.dataset.v; ECU.e.tete = encodeTete(t); if (ECU.e.pilote !== "tete") ECU.e.pilote = "tete"; maj(); }));
-  const r = tp.querySelector("#tp-reset"); if (r) r.addEventListener("click", () => { ECU.e.tete = presetTete(ECU.nom); ECU.e.pilote = "tete"; maj(); });
+  const r = tp.querySelector("#tp-reset"); if (r) r.addEventListener("click", () => { if (!confirm("Remettre ta tête par défaut ? (ta voiture ne change pas)")) return; ECU.e.tete = presetTete(ECU.nom); ECU.e.pilote = "tete"; maj(); });
   tp.querySelectorAll("[data-slot-mettre]").forEach(b => b.addEventListener("click", () => { const t = (ECU.e.tetes || [])[+b.dataset.slotMettre]; if (t) { ECU.e.tete = t; ECU.e.pilote = "tete"; maj(); } }));
   tp.querySelectorAll("[data-slot-garder]").forEach(b => b.addEventListener("click", () => { const l = (ECU.e.tetes || []).slice(); while (l.length < 4) l.push(""); l[+b.dataset.slotGarder] = ECU.e.tete; ECU.e.tetes = l; maj(); toast("Tête gardée dans l'emplacement " + (+b.dataset.slotGarder + 1) + " (pense à Enregistrer)."); }));
 }

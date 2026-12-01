@@ -1317,7 +1317,7 @@ function svgCoupe(c, actif) {
 function htmlClassementCoupe(c) {
   let l;
   if (c.exemple) l = [["Pilote A", 4], ["Toi", 3], ["Pilote B", 3], ["Pilote C", 1], ["Pilote D", 0]].map(([nom, n]) => ({ nom, n, moi: nom === "Toi" }));
-  else { if (typeof eclatsDe !== "function" || !D || !D.personnes) return ""; const moi = moiPilote(); l = D.personnes.map(p => ({ nom: p.nom, n: eclatsDe(p.nom), moi: p.nom === moi })).filter(x => x.n !== null); }
+  else { if (typeof eclatsDe !== "function" || !D || !D.personnes) return ""; const moi = moiPilote(); l = D.personnes.map(p => ({ nom: p.nom, n: p.nom === moi && typeof c.n === "number" ? c.n : eclatsDe(p.nom), moi: p.nom === moi })).filter(x => x.n !== null); }   // toi : le même chiffre que le haut de la Coupe
   if (!l.length) return ""; l.sort((a, b) => b.n - a.n || a.nom.localeCompare(b.nom, "fr"));
   let rang = 0, avant = null; const L = l.map((x, i) => { if (x.n !== avant) { rang = i + 1; avant = x.n; } return Object.assign({ rang }, x); });
   return '<div class="cb-clas"><b class="cb-clas-t">🏆 Classement des éclats</b><small>Combien d\'éclats chacun a trouvés dans la saison (un par trésor de circuit). Ce qu\'ils contiennent reste secret.</small><ol>' +

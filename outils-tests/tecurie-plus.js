@@ -25,7 +25,8 @@ const filtreServeur = e => { const o = {}; ["casque", "finition", "fond", "livre
   if (Array.isArray(e.tetes)) o.tetes = e.tetes.slice(0, 4).map(x => /^[a-z0-9-]{3,48}$/.test(String(x)) ? String(x) : ""); return o; };
 async function page(b, o) {
   const ctx = await b.newContext({ viewport: { width: o.w || 390, height: o.h || 844 }, serviceWorkers: "block", colorScheme: o.sombre ? "dark" : "light" });
-  const p = await ctx.newPage(), err = [], envois = [], S = { ecurie: { "Kévin": { equip: { casque: "damier", numero: 44 } } } };
+  const p = await ctx.newPage(), err = [], envois = [], dialogues = [], S = { ecurie: { "Kévin": { equip: { casque: "damier", numero: 44 } } } };
+  p.on("dialog", d => { dialogues.push(d.message()); d.accept(); });   // v21.38 : « Remplacer la F1 ? », « Remettre ta tête par défaut ? » : on accepte
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error") err.push(m.text()); });
   await p.clock.setFixedTime(new Date(o.quand || "2026-12-02T10:00:00"));
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}");

@@ -12944,9 +12944,9 @@
         gl.uniformMatrix4fv(U.uM, false, M); lier(gl, PL, x.b); gl.drawArrays(gl.TRIANGLES, 0, x.b.n); });
       if (JEU && JEU.poses) JEU.poses(t, I.cam).forEach(([k, M]) => { const b = BJ[k]; if (!b) return; gl.uniformMatrix4fv(U.uM, false, M); lier(gl, PL, b); gl.drawArrays(gl.TRIANGLES, 0, b.n); });   // v21.31 · objets de o.jeu
       if (JEU && JEU.dynamique) { const ID = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];   // v21.32 · maillages refaits à chaque image (o.jeu), la cape) : un seul tampon réutilisé par maillage
-        (JEU.dynamique(t, I.cam) || []).forEach((m, i) => { if (!m || !m.f || !m.n) return; const b = BJD[i] || (BJD[i] = { b: gl.createBuffer(), n: 0, cap: 0 }); gl.bindBuffer(gl.ARRAY_BUFFER, b.b);
-          if (m.f.length > b.cap) { b.cap = m.f.length; gl.bufferData(gl.ARRAY_BUFFER, m.f, gl.DYNAMIC_DRAW); } else gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.f.subarray(0, m.n * 10)); b.n = m.n;
-          gl.uniform1f(U.uSpec, m.spec !== undefined ? m.spec : .55); gl.uniformMatrix4fv(U.uM, false, ID); lier(gl, PL, b); gl.drawArrays(gl.TRIANGLES, 0, b.n); }); }
+        (JEU.dynamique(t, I.cam) || []).forEach((m, i) => { if (!m || !m.f || !m.n) return; const b = BJD[i] || (BJD[i] = { b: gl.createBuffer(), n: 0, cap: 0, fixe: null }); gl.bindBuffer(gl.ARRAY_BUFFER, b.b);
+          if (!(m.fixe && b.fixe === m.fixe)) { if (m.f.length > b.cap) { b.cap = m.f.length; gl.bufferData(gl.ARRAY_BUFFER, m.f, gl.DYNAMIC_DRAW); } else gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.f.subarray(0, m.n * 10)); b.n = m.n; b.fixe = m.fixe || null; }   // m.fixe : maillage sculpté une fois, envoyé une seule fois
+          gl.uniform1f(U.uSpec, m.spec !== undefined ? m.spec : .55); gl.uniformMatrix4fv(U.uM, false, m.M || ID); lier(gl, PL, b); gl.drawArrays(gl.TRIANGLES, 0, b.n); }); }
       gl.uniform1f(U.uSpec, 0);
       [PL.A.aN].forEach(a => gl.disableVertexAttribArray(a));
       // recette waouh : voile (ombres de contact, objets transparents), puis lueurs et rayons du soleil (additifs, qui respirent doucement)

@@ -334,6 +334,63 @@
       const k = q.t / q.d, al = Math.sin(Math.PI * Math.min(1, k * 1.4)) * .5 * (1 - k); out[w] = q.p[0]; out[w + 1] = q.p[1]; out[w + 2] = q.p[2]; out[w + 3] = .86; out[w + 4] = .68; out[w + 5] = .46; out[w + 6] = al; out[w + 7] = q.s * (1 + k * 1.8); w += 8; }
     return out.subarray(0, w);
   }
+  /* ---------- v21.34 (Théo) · 👹 LE BARON en 3D : un colosse obèse en lévitation au-dessus du sietch, robe noire, crâne chauve et blafard,
+     bajoues et double menton, peau marbrée de taches ; les suspenseurs luisent sous lui. Sculpté une fois (surfaces de révolution, ombrage lisse). ---------- */
+  function sculpterBaron() {
+    const M = new Maille(700000); M.fixe = "baron";
+    const C = h => rgb(h), ROBE = C("#141218"), ROBE2 = C("#26222C"), SASH = C("#5E0D10"), OR = C("#C9A04A"), PEAU = C("#D9CBBF"), PEAU2 = C("#B8A49A"), TACHE = C("#9C6B62"), CREUX = C("#3B2424"), LEV = C("#4A1E22"), BLEU = C("#9FD0FF");
+    /** surface de révolution autour d'un axe vertical (cx, cz), y de y0 à y1 ; R(t, a) le rayon, col(t, a) → [couleur, émission] ; a = 0 : vers l'avant (+x) */
+    const rev = (cx, cz, y0, y1, nt, na, R, col, fermeBas, fermeHaut) => {
+      const P = (t, a) => { const r = R(t, a); return [cx + Math.cos(a) * r, y0 + (y1 - y0) * t, cz + Math.sin(a) * r]; }, rows = [];
+      for (let i = 0; i <= nt; i++) { const t = i / nt, row = [];
+        for (let j = 0; j <= na; j++) { const a = j / na * Math.PI * 2, p = P(t, a), e = 1e-3, pt1 = P(Math.min(1, t + e), a), pt0 = P(Math.max(0, t - e), a), pa1 = P(t, a + e), pa0 = P(t, a - e);
+          let n = croix([pa1[0] - pa0[0], pa1[1] - pa0[1], pa1[2] - pa0[2]], [pt1[0] - pt0[0], pt1[1] - pt0[1], pt1[2] - pt0[2]]); n = nrm(n);
+          const rad = [Math.cos(a), 0, Math.sin(a)]; if (n[0] * rad[0] + n[2] * rad[2] < 0) n = [-n[0], -n[1], -n[2]];
+          const [c, em] = col(t, a); row.push({ p, n, c, e: em || 0 }); }
+        rows.push(row); }
+      for (let i = 0; i < nt; i++) for (let j = 0; j < na; j++) M.q4(rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j]);
+      if (fermeBas) { const c = { p: [cx, y0, cz], n: [0, -1, 0], c: rows[0][0].c, e: 0 }; for (let j = 0; j < na; j++) M.t3(rows[0][j + 1], rows[0][j], c); }
+      if (fermeHaut) { const c = { p: [cx, y1, cz], n: [0, 1, 0], c: rows[nt][0].c, e: 0 }; for (let j = 0; j < na; j++) M.t3(rows[nt][j], rows[nt][j + 1], c); }
+    };
+    const g = (x, m, s) => Math.exp(-Math.pow((x - m) / s, 2)), av = a => Math.max(0, Math.cos(a)), bruit = (t, a, k) => hash(Math.floor(t * k) * 17.3 + Math.floor((a / 6.2832) * k * 2) * 3.1);
+    // 1. la robe : hanches énormes, ventre qui déborde vers l'avant, larges épaules rondes, plis verticaux, ceinture rouge sang et boucle d'or
+    rev(0, 0, 0, 11.6, 44, 44, (t, a) => { let r = 4.6 + 1.3 * Math.sin(Math.PI * Math.min(1, t * 1.25));
+        if (t > .82) r = r * Math.cos((t - .82) / .18 * 1.12) + 3.2 * Math.sin((t - .82) / .18 * 1.12) * .55;   // l'épaule s'arrondit vers le cou
+        r += 2.1 * g(t, .5, .2) * Math.pow(av(a), 1.4) + .6 * g(t, .78, .1) * Math.pow(Math.abs(Math.sin(a)), 2);   // le ventre, la carrure
+        r *= 1 + .03 * Math.sin(a * 13 + t * 2) * (1 - t * .7) + .015 * Math.sin(t * 46) * g(t, .55, .25);
+        if (t < .05) r *= .97 + .05 * Math.sin(a * 9); return r; },
+      (t, a) => { const pli = .5 + .5 * Math.sin(a * 13 + t * 2), c = mix3(ROBE, ROBE2, pli * .5 + g(t, .5, .18) * av(a) * .35 + g(t, .85, .08) * .3);
+        if (Math.abs(t - .6) < .03) return Math.abs(a) < .16 || Math.abs(a - 6.283) < .16 ? [OR, .25] : [SASH, .04];
+        if (t > .95) return [mix3(c, SASH, .6), 0]; return [c, 0]; }, true, false);
+    // 2. le cou : énorme, court, deux bourrelets blafards et le double menton qui pend vers l'avant
+    rev(.2, 0, 11.1, 13.1, 14, 36, (t, a) => (3.5 - t * .5) * (1 + .03 * Math.sin(t * Math.PI * 4)) + 1.0 * g(t, .85, .22) * Math.pow(av(a), 1.2),
+      (t, a) => [mix3(PEAU2, PEAU, .55 + .45 * Math.abs(Math.sin(t * Math.PI * 4))), 0], false, false);
+    // 3. la tête : énorme crâne chauve en poire, bajoues qui tombent sur le cou, petit nez retroussé, yeux enfoncés, bouche lippue, taches et cicatrices
+    const HY0 = 12.4, HY1 = 19.6;
+    rev(.45, 0, HY0, HY1, 40, 44, (t, a) => { const s = Math.pow(Math.sin(Math.PI * Math.min(1, t * .985 + .015)), .62); let r = 3.3 * s * (1 + .18 * (1 - t));   // plus large en bas : la poire
+        r += 1.0 * g(t, .26, .14) * (.45 + .55 * Math.pow(Math.abs(Math.sin(a)), .6));   // les bajoues
+        r += .55 * g(t, .16, .1) * Math.pow(av(a), 2);   // le menton gras
+        r += .42 * g(t, .48, .05) * Math.pow(av(a), 34);   // le nez
+        r -= .36 * g(t, .6, .05) * (g(a, .33, .09) + g(a, 6.283 - .33, .09));   // les orbites
+        r += .16 * g(t, .33, .03) * Math.pow(av(a), 18) - .08 * g(t, .31, .014) * Math.pow(av(a), 14);   // la lèvre lippue, la bouche
+        r += .25 * g(t, .62, .06) * (g(a, 1.45, .12) + g(a, 6.283 - 1.45, .12));   // les oreilles
+        return r * (1 + .025 * (bruit(t, a, 9) - .5)); },
+      (t, a) => { let c = mix3(PEAU, PEAU2, .3 * (1 - av(a)) + .25 * g(t, .26, .12)), em = 0; const b = bruit(t, a, 8);
+        if (b > .74) c = mix3(c, TACHE, Math.min(1, (b - .74) * 3.2));   // les taches de la maladie
+        if (g(t, .6, .045) * (g(a, .33, .08) + g(a, 6.283 - .33, .08)) > .5) c = CREUX;   // des yeux noirs, enfoncés
+        if (g(t, .6, .02) * (g(a, .33, .03) + g(a, 6.283 - .33, .03)) > .6) { c = C("#C02020"); em = .7; }   // une lueur rouge au fond
+        if (Math.abs(t - .32) < .02 && av(a) > .94) c = LEV;
+        if (t > .8) c = mix3(c, C("#E6DCD2"), .3);   // le crâne luisant
+        return [c, em]; }, false, true);
+    // 4. les bras : de larges manches qui tombent des épaules, des mains grasses et blafardes aux bagues d'or
+    [-1, 1].forEach(sd => {
+      rev(.4, sd * 5.4, 4.4, 10.9, 20, 22, (t, a) => (1.9 - .5 * t + .35 * Math.sin(Math.PI * t)) * (1 + .04 * Math.sin(a * 8)), (t, a) => [mix3(ROBE, ROBE2, .35 + .3 * Math.sin(a * 8)), 0], false, true);
+      rev(1.2, sd * 5.5, 3.0, 4.7, 12, 18, (t, a) => 1.15 * Math.pow(Math.sin(Math.PI * Math.min(1, .15 + t * .85)), .6), (t, a) => [Math.abs(t - .55) < .07 ? OR : PEAU, Math.abs(t - .55) < .07 ? .35 : 0], true, true);
+    });
+    // 5. les suspenseurs : quatre disques qui luisent sous l'ourlet de la robe
+    for (let k = 0; k < 4; k++) { const a = k / 4 * Math.PI * 2 + .78; rev(Math.cos(a) * 2.6, Math.sin(a) * 2.6, -.35, -.05, 1, 16, () => .75, () => [BLEU, 1], true, true); }
+    return M;
+  }
   function ouvrirVer3D() {
     styleVer(); window.__BARON_AVANT = degats(+lire(CLE_RECORD) || 0);
     const O = Piste.outils, TR = O.trace("silverstone"), L = TR.L, V3 = clamp(L / 62, 34, 60);
@@ -465,10 +522,14 @@
         const nn = nrm(croix([B.p[0] - A.p[0], B.p[1] - A.p[1], B.p[2] - A.p[2]], [D.p[0] - A.p[0], D.p[1] - A.p[1], D.p[2] - A.p[2]])), up = nn[1] < 0 ? [-nn[0], -nn[1], -nn[2]] : nn;
         TRACE.q4({ p: A.p, n: up, c: A.c }, { p: B.p, n: up, c: B.c }, { p: C.p, n: up, c: C.c }, { p: D.p, n: up, c: D.c }); }
       return TRACE; }
+    /** le Baron flotte au-dessus du sietch (ligne d'arrivée, juste derrière le départ) : il vous regarde arriver, se balance, respire */
+    const BARON3D = sculpterBaron(); BARON3D.spec = .3;
+    function baron3D() { const q = pt(L + S0 + 62, -16), q2 = pt(L + S0 - 60, 0), cap = Math.atan2(-(q2.z - q.z), q2.x - q.x), bob = Math.sin(J.t * .7) * .8, e = 1.2 * (1 + .012 * Math.sin(J.t * 1.3));
+      J._baron = [q.x, q.y + 12 + bob, q.z, cap]; BARON3D.M = O.modele(q.x, q.y + 12 + bob, q.z, cap + Math.sin(J.t * .23) * .12, 0, e); return BARON3D; }
     let ap = null;
     const jeu = {
       geos: geosVer(O),
-      camera(dt, asp) { J._dt = dt; majJeu(dt); majVer(); J._E = echine(J); J._asp = asp || 1; const t = J.tete, sec = J.reduit ? 0 : J.secousse, rnd = () => (Math.random() - .5) * sec;
+      camera(dt, asp) { J._dt = dt; majJeu(dt); majVer(); J._E = echine(J); J._asp = asp || 1; if (J.camForce) return J.camForce; /* tests seulement (captures) */ const t = J.tete, sec = J.reduit ? 0 : J.secousse, rnd = () => (Math.random() - .5) * sec;
         const fx = Math.cos(t.cap), fz = -Math.sin(t.cap), pay = J._asp > 1.15, rec = (pay ? 21 : 25) + (J.boost > 0 ? 3 : 0), haut = (pay ? 7 : 9) - J.plg * 2, base = Math.max(t.sol, t.y);
         let e = [t.x - fx * rec, base + haut, t.z - fz * rec], c = [t.x + fx * 32, t.sol + 4.2, t.z + fz * 32];
         if (J.etat === "fin" && !J.reduit) {   // l'arrivée : la caméra repasse devant, on te voit triompher
@@ -478,10 +539,13 @@
         if (J.etat === "depart" && !J.reduit) {   // ouverture de cinéma : la caméra commence DEVANT le ver qui jaillit (on voit la gueule et le cavalier), puis tourne pour se placer derrière
           const k0 = clamp((J.t - 1.6) / 2.6, 0, 1), k = k0 * k0 * (3 - 2 * k0), a = Math.PI * .8 * (1 - k), ca = Math.cos(a), sa = Math.sin(a), bx = -fx * ca + fz * sa, bz = -fz * ca - fx * sa, dist = lerp(38, rec, k), kc = k * k;
           e = [t.x + bx * dist, t.sol + lerp(4.5, haut + 2, k) + Math.sin(Math.PI * k) * 14, t.z + bz * dist]; c = [lerp(t.x, c[0], kc), lerp(t.sol + 5.5, c[1], kc), lerp(t.z, c[2], kc)]; }
+        if (J.etat === "depart" && !J.reduit && J.t < 1.7 && J._baron) {   // ouverture : d'abord LUI, vu d'en bas, qui vous attend au-dessus du sietch
+          const [bx, by, bz, bc] = J._baron, fx2 = Math.cos(bc), fz2 = -Math.sin(bc), k = clamp(J.t / 1.7, 0, 1), d = 40 - 8 * k;
+          e = [bx + fx2 * d, by + 6 + 4 * k, bz + fz2 * d]; c = [bx, by + 16, bz]; }
         e = [e[0] + rnd() * 1.2, e[1] + rnd(), e[2] + rnd() * 1.2];
         return { e, c, fov: (pay ? .8 : 1.04) + (J.boost > 0 ? .1 : 0) }; },
       get anime() { return !(J.etat === "fin" && J.tFin !== undefined && J.t - J.tFin > 4); },   // l'arrivée posée : la 3D s'endort (batterie)
-      dynamique() { const m = maillageVer(J); if (m) m.spec = .42; const c = cape(J, J._rider); c.spec = .05; return [m, c, fantome3D(), traceSable()]; },
+      dynamique() { const m = maillageVer(J); if (m) m.spec = .42; const c = cape(J, J._rider); c.spec = .05; return [m, c, fantome3D(), traceSable(), baron3D()]; },
       poussiere() { return poussiereVer(J, J._dt || .016); },
       poses(tt, cam) { const M = O.modele, out = [], t = J.tete; J._cam = cam; if (!t) return out;
         J._rider = null; const E = J._E, er = E && E[Math.round(8 / PAS_VER)];

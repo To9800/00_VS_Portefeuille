@@ -165,8 +165,8 @@ function statsIndice(D, n, deb, fin) {
 }
 
 /** Palmarès par année civile (portefeuille total ou enveloppe choisie) */
-function palmares(D, e, idx1, idx2) {
-  const fin = finGlobale(D, e);
+function palmares(D, e, idx1, idx2, finMax) {
+  const fin = finMax ? Math.min(finGlobale(D, e), finMax) : finGlobale(D, e);   // v21.44 : finMax = la course du dernier mois pas encore regardée
   if (!fin) return [];
   const annees = new Set();
   D.personnes.forEach(p => serie(p, e).forEach(x => { if (typeof x.r === "number" && x.k <= fin) annees.add(Math.floor(x.k / 100)); }));

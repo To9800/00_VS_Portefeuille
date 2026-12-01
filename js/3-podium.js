@@ -819,7 +819,7 @@ function badgesNom(nom, e) {
 /** lot47 · badges de la « ligne vivante » du Classement (saison seulement) : les 3 épinglés au plus, puis « +N ».
  *  Plus de 🟡 ici : le leader du championnat se voit à sa tête cerclée d'or (et c'est expliqué dans le détail de sa ligne). */
 function badgesLigne(nom, e) {
-  if (basesSeules() || !saisonJouee()) return "";
+  if (basesSeules() || !saisonJouee() || (typeof moisSousRideau === "function" && moisSousRideau())) return "";   // v21.44 : les badges attendent la course
   const tous = badgesPossedes(nom); if (!tous.length) return "";
   const vus = badgesAffiches(nom, e), autres = tous.filter(b => !vus.some(x => x.id === b.id));
   return '<span class="bdgs">' + vus.map(b => b.html).join("") + (autres.length ? '<span class="bdg bdg-plus" data-bdg="' + esc(nom + " a aussi : " + autres.map(b => b.ico + " " + b.nom).join(", ") + ". Tout est dans sa vitrine (touche son nom). Chacun choisit ses 3 badges dans Podium › Écurie › Badges.") + '">+' + autres.length + "</span>" : "") + "</span>";
@@ -1342,7 +1342,8 @@ function barreAdmin() {
   const avent = '<button type="button" class="ba-dec" data-baavent="1">🎄 Aperçu · le calendrier de l’Avent (toutes les cases s’ouvrent, jeux compris ; rien n’est gardé ni envoyé)</button>';   // v20.61
   const ticket = '<button type="button" class="ba-dec" data-baticket="1">🎫 Aperçu · le ticket d’or (une tablette d’exemple : chocolat, puis ticket et cérémonie ; rien n’est envoyé, le vrai tirage reste secret, même pour toi)</button>';   // v20.47
   const acc = '<button type="button" class="ba-dec" data-baacc="1">🎭 Aperçu · les accessoires du mois (les 12 univers et le bonnet de Noël, sur vos têtes)</button>';   // v20.59
-  return '<div class="barre-admin"><div class="ba-h"><b>🛠️ Admin</b><div class="ba-seg">' + b("tout", "Tout afficher") + b("joueur", "Vue joueur") + b("reel", "Le réel") + "</div></div>" + plus + dec + fete + avent + circ + tres + coupe + ticket + acc + '<button type="button" class="ba-dec" data-bamj="1">🎲 Aperçu · les mini-jeux du mois (joués sur un faux tirage et des pilotes inventés : rien n’est enregistré, le vrai tirage reste secret, même pour toi)</button>' + "<small>" + desc + "</small></div>";
+  const rideau = '<button type="button" class="ba-dec" data-barideau="1">🏁 Aperçu · la course avant le résultat (le Classement caché, puis une course de démonstration, le vainqueur annoncé et le classement qui se dévoile ; résultat inventé, rien n’est enregistré)</button>';   // v21.44
+  return '<div class="barre-admin"><div class="ba-h"><b>🛠️ Admin</b><div class="ba-seg">' + b("tout", "Tout afficher") + b("joueur", "Vue joueur") + b("reel", "Le réel") + "</div></div>" + plus + dec + rideau + fete + avent + circ + tres + coupe + ticket + acc + '<button type="button" class="ba-dec" data-bamj="1">🎲 Aperçu · les mini-jeux du mois (joués sur un faux tirage et des pilotes inventés : rien n’est enregistré, le vrai tirage reste secret, même pour toi)</button>' + "<small>" + desc + "</small></div>";
 }
 function brancherBarreAdmin(v) {
   const reglerMode = m => {
@@ -1355,6 +1356,7 @@ function brancherBarreAdmin(v) {
   v.querySelectorAll("[data-madm]").forEach(x => x.addEventListener("click", () => reglerMode(x.dataset.madm)));
   v.querySelectorAll("[data-bacirc]").forEach(x => x.addEventListener("click", () => ouvrirCircuits2027()));
   v.querySelectorAll("[data-bafete]").forEach(x => x.addEventListener("click", () => apercuFeteChauffe()));
+  v.querySelectorAll("[data-barideau]").forEach(x => x.addEventListener("click", () => apercuRideau()));   // v21.44
   v.querySelectorAll("[data-batres]").forEach(x => x.addEventListener("click", () => ouvrirApercuTresor()));
   v.querySelectorAll("[data-bacoupe]").forEach(x => x.addEventListener("click", () => apercuCoupe()));
   v.querySelectorAll("[data-baticket]").forEach(x => x.addEventListener("click", () => apercuTicket()));
@@ -2699,7 +2701,10 @@ function htmlTitres(apercu, y) {
     }).join("") + "</div></section>";
 }
 /** L'onglet Trophées : 4 sous-onglets + « à part » (titres, Coupe brisée) */
+/** v21.44 : la vitrine attend la course du mois (titres, manches, badges en dépendent) */
+function htmlRideauVitrine() { const k = moisSousRideau(); return '<div class="rideau-v" role="status"><span class="gp-rd-i" aria-hidden="true">🏁</span><b>Le résultat de ' + esc(moisLong(k)) + " se découvre en course</b><small>Les vitrines, titres et badges se mettent à jour quand tu as regardé la course.</small>" + '<button type="button" class="btn acc" data-rideau-voir="' + Math.floor(k / 100) + '">▶ Regarder la course</button></div>'; }
 function htmlVitrines() {
+  if (typeof moisSousRideau === "function" && moisSousRideau()) return htmlRideauVitrine();   // v21.44 : rien du mois pas encore couru avant la course
   const apercu = !saisonJouee(), noms = D.personnes.map(p => p.nom), moi = moiPilote(), y = anneesSaison().slice(-1)[0];
   const o = VIT_ONGLETS.some(z => z[0] === VIT_ONGLET) || VIT_ONGLET === "titres" ? VIT_ONGLET : "mondes";
   const corps = o === "succes" ? htmlSucces(apercu, noms, moi) : o === "gant" ? htmlGant(apercu, noms, moi, y) : o === "legendes" ? htmlLegendes(apercu, noms, moi) : o === "titres" ? htmlTitres(apercu, y) : htmlMondes(apercu, noms, moi);
@@ -2797,7 +2802,8 @@ function eclatsDe(nom) {
 /* La vitrine d'un pilote (fiche du Classement) : sa plaque, son palmarès, ses badges (médailles des succès, dorés en premier, et Légendes), sa saison (mondes, Gant, éclats, titres).
    v20.83 (Théo, 26/11) : TOUT s'explique au toucher, pour soi comme pour les autres : comment il l'a eu, et pour qui ne l'a pas, comment l'avoir. */
 function vitrineFiche(nom) {
-  if (typeof saisonJouee !== "function" || !saisonJouee()) return "";   // v17.5 : pas de vitrine pendant le tour de chauffe (date, pas onglet)
+  if (typeof saisonJouee !== "function" || !saisonJouee()) return "";
+  if (typeof moisSousRideau === "function" && moisSousRideau()) return htmlRideauVitrine();   // v21.44 : rien du mois pas encore couru avant la course   // v17.5 : pas de vitrine pendant le tour de chauffe (date, pas onglet)
   const pm = D.premierMillion, ors = exclusifsDe(nom), suiv = succesSuivantDe(nom), moi = moiPilote(), soi = nom === moi, Nom = esc(nom);
   const TM = etatTropheesMondes(), nT = TROPHEES_MONDES.filter(t => TM[t.id][nom] && TM[t.id][nom].ok).length, y = anneesSaison().slice(-1)[0], g = (etatGant(y)[nom] || { n: 0 }).n, C = etatTitres(y);
   const ne = eclatsDe(nom);   // v20.61 · 🏆 combien d'éclats de la Coupe brisée ce pilote a trouvés (un nombre, jamais leur contenu)

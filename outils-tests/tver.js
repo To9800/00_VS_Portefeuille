@@ -18,7 +18,7 @@ const donnees = session => ({ ok: true, version: 105, genere: "2026-12-02T10:00:
     await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}"); req.push(c.action);
       r.fulfill({ contentType: "application/json", body: JSON.stringify(["avent", "aventCase", "tickets", "tresors", "mj"].includes(c.action) ? { ok: true, ouvert: true, mes: {}, tresors: [], trouves: [], total: 0 } : donnees(role === "admin" ? { role: "admin" } : { role: "perso", nom: "Clément" })) }); });
     await p.addInitScript(() => { ["versus.tuto1", "versus.bullePortrait", "versus.chauffe1", "versus.chauffeFete", "versus.q3dAffichette", "versus.ecurieTeaser"].forEach(k => localStorage.setItem(k, "1")); localStorage.setItem("versus.cle", "x"); window.VER_SON_OFF = true; });
-    if (adminOn) await p.addInitScript(() => sessionStorage.setItem("versus.adminOn", "1"));
+    if (adminOn) await p.addInitScript(() => { sessionStorage.setItem("versus.adminOn", "1"); window.VER_2D = true; });   // ce test vérifie le dessin 2D de secours (la 3D a son propre test : tver3d.js)
     await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(1200);
     await p.evaluate(() => { document.querySelectorAll(".revel, .tuto, .regles, .ba").forEach(x => x.remove()); allerA("trophees"); }); await p.waitForTimeout(600);
     const entree = await p.evaluate(() => { const e = document.querySelector("#v-trophees > .ver-bloc .ver-entree"); return e ? e.textContent : null; });

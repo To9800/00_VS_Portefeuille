@@ -271,7 +271,7 @@ function rendreMois() {
     '<div><h2 class="sec">Mois par mois <small>' + esc(ENVELOPPES[env]) + " · ★ meilleur du mois · le plus récent à gauche</small></h2></div>" +
     '<div class="scroll-x"><table class="grille"><thead><tr><th></th>' + ks.map(k => "<th>" + esc(moisCourt(k)) + "</th>").join("") + "</tr></thead><tbody>" +
     lignes.map(l => '<tr><td class="nom"><i style="background:' + couleur(l.nom) + '"></i>' + esc(l.nom) + "</td>" + l.r.map((r, j) => l.ouv[j] ? '<td class="vide ouv" title="Mois d\'ouverture du compte : hors jeu (on entre au premier mois complet)">—</td>' : cell(r, meilleurs[j] === l.nom)).join("") + "</tr>").join("") +
-    (i2s >= 0 ? [i1, i2s] : [i1]).map(n => '<tr class="indice"><td class="nom"><i style="background:var(--idx)"></i>' + esc(D.marche.indices[n]) + "</td>" + ri(n).map(r => cell(r, false)).join("") + "</tr>").join("") +
+    (i2s >= 0 ? [i1, i2s] : [i1]).map(n => '<tr class="indice"><td class="nom"><i style="background:var(--idx)"></i>' + esc(D.marche.indices[n]) + "</td>" + ri(n).map((r, j) => moisProvisoire(ks[j]) && ok(r) ? cell(r, false).replace("<td class=\"", "<td title=\"Provisoire : le mois n'est pas fini\" class=\"idx-prov-c ") : cell(r, false)).join("") + "</tr>").join("") +
     "</tbody></table></div>" +
     '<div class="leg-grille"><span><i style="' + teinte(max, max) + '"></i>hausse</span><span><i style="' + teinte(-max, max) + '"></i>baisse</span><span><i style="box-shadow:inset 0 0 0 2px var(--gold)"></i>meilleur du mois entre vous</span></div>' +
     '<div><h2 class="sec">Palmarès annuel <small>années civiles · figé</small></h2><div class="scroll-x"><table class="tab"><thead><tr><th>Année</th>' +

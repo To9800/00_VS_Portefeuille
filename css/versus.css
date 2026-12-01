@@ -3579,3 +3579,6 @@ html.ordi #v-mois h2.sec.ordi-trie { cursor: pointer; }
 .mes-f1 .tp-sv { min-width: 36px; min-height: 36px; display: inline-grid; place-items: center; }
 .regles.portrait .tp-o, #v-trophees .tp-duo ~ * .tp-o, #v-trophees .tp-o { flex-wrap: wrap; overflow-x: visible; }
 #v-trophees:has(.tp-duo) .ecu-collant-b.modifie { display: flex; }
+/* v21.39 · indice du mois en cours = provisoire (se fige le soir du dernier jour de bourse) */
+.idx-prov { font: 600 10.5px/1 var(--f-text); padding: 2px 6px; border-radius: 999px; background: color-mix(in srgb, var(--gold, #E8B04A) 22%, transparent); color: var(--ink-2); vertical-align: 1px; }
+.grille td.idx-prov-c { font-style: italic; opacity: .8; } .grille td.idx-prov-c::after { content: "*"; position: absolute; top: 1px; right: 4px; font-size: 10px; }

@@ -182,8 +182,8 @@ const SECRET_2027 = /Mer de dunes|Chevaucheur|Nasdaq|Mini-jeu|mini-jeu|Trophées
   /* décembre : jamais de « ? » vers une règle pas encore visible */
   { const { ctx, p, err } = await page(b, { quand: "2026-12-05T10:00:00", jusqua: 202611, moi: "Théo" });
     const l = [];
-    for (const o of ["gp", "stand"]) { await podium(p, o); l.push(...await p.evaluate(() => [...document.querySelectorAll(".qr")].map(x => x.dataset.qr))); }
-    await vue(p, "classement"); l.push(...await p.evaluate(() => [...document.querySelectorAll(".qr")].map(x => x.dataset.qr)));
+    for (const o of ["gp", "stand"]) { await podium(p, o); l.push(...await p.evaluate(() => [...document.querySelectorAll(".qr[data-qr]")].map(x => x.dataset.qr))); }
+    await vue(p, "classement"); l.push(...await p.evaluate(() => [...document.querySelectorAll(".qr[data-qr]")].map(x => x.dataset.qr)));
     ok(l.length >= 3 && l.every(q => ["essentiel", "champ", "cartes", "gp", "tresor", "mois"].includes(q.split("#")[0])), "5/12/2026 : les « ? » ne mènent qu'aux règles de décembre (" + [...new Set(l)].join(", ") + ")");
     await essaiQ(p, "5/12/2026", "Mes cartes", () => podium(p, "stand"), '#v-trophees h3.s-h3 .qr[data-qr="cartes"]', "cartes");
     ok(!err.length, "5/12/2026 (« ? ») : 0 erreur JS " + JSON.stringify(err)); await ctx.close(); }

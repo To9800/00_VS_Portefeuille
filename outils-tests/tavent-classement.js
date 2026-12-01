@@ -112,8 +112,8 @@ const attendre = ms => new Promise(r => setTimeout(r, ms));
         await new Promise(z => setTimeout(z, 900)); return { tout, apres: document.querySelector(".av-case .av-clas").innerText, voile: document.querySelector(".avj-voile").innerText, carte: document.querySelector("#v-trophees > .av-bloc .av-roicarte").textContent }; });
       const env = o.srv.envois.filter(c => c.op === "score").slice(n0);
       ok(/Ton rang : 1er sur 3/.test(r.tout) && /🥇\s*Clément/.test(r.tout), "rejouer le jeu d'un jour passé : 50 cadeaux → 1er tout de suite, avant même la réponse du serveur " + JSON.stringify(r.tout.slice(0, 160)));
-      ok(env.length === 1 && env[0].jeu === "cadeaux" && env[0].score === 50 && Object.keys(env[0]).sort().join() === "action,cle,jeu,op,score" && /1er sur 3/.test(r.apres) && !/⏳/.test(r.apres) && /compte au classement/.test(r.voile),
-        "le record part au serveur (jeu + score seulement), le serveur confirme : 1er, plus de ⏳ " + JSON.stringify(env));
+      ok(env.length === 1 && env[0].jeu === "cadeaux" && env[0].score === 50 && Object.keys(env[0]).sort().join() === "action,app,cle,jeu,op,score" && /^[ot]$/.test(env[0].app) && /1er sur 3/.test(r.apres) && !/⏳/.test(r.apres) && /compte au classement/.test(r.voile),
+        "le record part au serveur (jeu + score + appareil 🖱️/📱 seulement, v21.35), le serveur confirme : 1er, plus de ⏳ " + JSON.stringify(env));
       ok(/Clément[\s\S]*⭐ 1/.test(r.carte), "la course au roi se met à jour (Clément : ⭐ 1) " + JSON.stringify(r.carte.slice(0, 200)));
       // le serveur répond « deja » (un record écrit il y a moins d'une minute) : renvoyé la minute d'après, pas le lendemain
       o.srv.dejaUneFois = true;

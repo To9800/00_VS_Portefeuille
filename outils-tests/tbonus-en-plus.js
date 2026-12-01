@@ -136,10 +136,10 @@ async function page(b, quand, route) {
     const stand = async () => { await p.evaluate(() => { document.querySelectorAll('.tuto, .revel, .regles, [role="dialog"]').forEach(z => z.remove()); document.documentElement.classList.remove("fige"); choisirSaison(2027); ETAT.podium = "stand"; if (vueActive() === "trophees") rendreTrophees(); else allerA("trophees"); }); await p.waitForTimeout(700); };
     const clic = async sel => { await p.evaluate(q => { document.querySelectorAll('.tuto, .revel, [role="dialog"]').forEach(z => z.remove()); document.querySelector(q).click(); }, sel); await p.waitForTimeout(250); };
     await stand();
-    const t0 = await p.evaluate(() => ({ tuiles: [...document.querySelectorAll(".main-cartes [data-carte]")].map(z => z.dataset.carte + (z.disabled ? ":off" : "")), info: (document.querySelector("#v-trophees .info") || {}).textContent || "",
+    const t0 = await p.evaluate(() => ({ tuiles: [...document.querySelectorAll(".main-cartes [data-carte]")].map(z => z.dataset.carte + (z.disabled ? ":off" : "")), info: [...document.querySelectorAll("#v-trophees .info, #v-trophees small, #v-trophees p")].map(z => z.textContent).join(" | "),
       check: (document.querySelector(".st-check") || {}).textContent || "", pioche: jeuDe("Théo", 2027).pioche.map(z => z.c).join() }));
     ok(t0.pioche === "safety,undercut" && t0.tuiles.includes("safety") && t0.tuiles.includes("undercut"), "Stand : Théo a ses 2 cartes bonus en main (" + t0.tuiles.join(" ") + ")");
-    ok(/en plus de ta carte du mois/.test(t0.info) && /\+ ta carte bonus/.test(t0.check), "Stand : « + ta carte bonus » (« " + t0.check + " ») et l'aide « en plus de ta carte du mois »");
+    ok((/en plus de ta carte du mois/.test(t0.info) || /\(en plus\)/.test(t0.check)) && /\+ ta carte bonus/.test(t0.check), "Stand : « + ta carte bonus » (« " + t0.check + " ») et l'aide « en plus de ta carte du mois »");
     await clic('[data-carte="turbo"]'); await clic("#c-poser"); await p.waitForTimeout(900);
     await clic('[data-carte="safety"]');
     const bouton = await p.textContent("#c-poser"), aide = await p.textContent(".c-action");

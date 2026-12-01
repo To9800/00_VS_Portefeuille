@@ -4702,11 +4702,13 @@ function rythmeMillion() {
   const der = d.slice(-12); if (!der.length) return null;
   return { c: Math.max(0, Math.round(medianeMois(der) / 10) * 10), n: der.length, source: "apports médians en bourse sur 12 mois (pas encore de parcours dans ton fichier)" };
 }
-function moisPourMillion(v0, c, rAn) {
-  if (v0 >= CIBLE) return 0;
+function moisPourMillion(v0, c, rAn) { return moisPourCible(v0, c, rAn, CIBLE); }
+/** v21.45 (Kévin, via Théo) : le nombre de mois pour atteindre une somme (le million, ou l'objectif choisi), ou null au-delà de 80 ans */
+function moisPourCible(v0, c, rAn, cible) {
+  if (v0 >= cible) return 0;
   const i = Math.pow(1 + rAn, 1 / 12) - 1;
   let v = v0;
-  for (let n = 1; n <= 12 * 80; n++) { v = v * (1 + i) + c; if (v >= CIBLE) return n; }
+  for (let n = 1; n <= 12 * 80; n++) { v = v * (1 + i) + c; if (v >= cible) return n; }
   return null;
 }
 /* lot 27 (Conseil) : UNE seule date du million dans toute l'appli (Missions, titre et curseurs de la Projection) :
@@ -4793,17 +4795,19 @@ const TAUX_REPLI = { livretA: .017, ldds: .017, lep: .027, livretJeune: .02, pel
 const PLAFONDS_LIVRETS = [[/livret\s*a\b/i, 22950, "livretA", "Livret A"], [/ldds|d[ée]veloppement durable/i, 12000, "ldds", "LDDS"], [/\blep\b|populaire/i, 10000, "lep", "LEP"],
   [/livret\s*jeune/i, 1600, "livretJeune", "Livret jeune"], [/\bpel\b|plan d'[ée]pargne logement/i, 61200, "pel", "PEL"], [/\bcel\b|compte d'[ée]pargne logement/i, 15300, "cel", "CEL"]];
 const PLAFOND_PEA = 150000, ECART_SCENARIO = .02, FIN_PROJ = "2034-12-31";
-const PLUS_MAX = 500, PLUS_PAS = 50, PLUS_PROPOSE = 100;
+const PLUS_MAX = 2000, PLUS_PAS = 10, PLUS_PROPOSE = 100, INFLATION_PROJ = .02;   // v21.45 (Kévin) : jusqu'à 2 000 € par mois, au pas de 10 € ; euros d'aujourd'hui = inflation 2 %/an
 /* lot 41 (Théo) : réglages de la Projection mémorisés sur l'appareil (PREF.proj) : versement en plus, rendement central choisi
    (null = celui du fichier), horizon. Ils pilotent aussi la date du million de Missions (millionEstime). */
-const HORIZONS_PROJ = [2034, 2040, 2050], HORIZON_DEF = 2034, REND_MAX = .10, REND_PAS = .005;
+const HORIZONS_PROJ = [2030, 2034, 2040, 2050], HORIZON_DEF = 2034, HORIZON_MAX = 2080, REND_MAX = .10, REND_PAS = .005;   // v21.45 (Kévin) : n'importe quelle année jusqu'en 2080 (raccourcis + curseur)
+function horizonValide(h) { const a = new Date().getFullYear(); return Number.isInteger(h) && h > a && h <= HORIZON_MAX; }
 function reglagesProj() {
   const g = PREF.proj || {}, plus = Math.max(0, Math.min(PLUS_MAX, Math.round((+g.plus || 0) / PLUS_PAS) * PLUS_PAS));
   const r = typeof g.r === "number" && isFinite(g.r) ? Math.max(0, Math.min(REND_MAX, g.r)) : null;
-  return { plus, r, h: HORIZONS_PROJ.includes(g.h) ? g.h : HORIZON_DEF };
+  const obj = +g.obj >= 1000 && +g.obj <= 1e9 ? Math.round(+g.obj) : null;   // v21.45 (Kévin) : mon objectif (ex. 100 000 €)
+  return { plus, r, h: horizonValide(+g.h) ? +g.h : HORIZON_DEF, obj, reel: !!g.reel };
 }
 function garderReglagesProj(o) { PREF.proj = Object.assign(reglagesProj(), o); garderPref(); }
-function razReglagesProj() { const h = reglagesProj().h; PREF.proj = h === HORIZON_DEF ? undefined : { h }; if (!PREF.proj) delete PREF.proj; garderPref(); }
+function razReglagesProj() { const g = reglagesProj(), k = {}; if (g.h !== HORIZON_DEF) k.h = g.h; if (g.obj) k.obj = g.obj; if (g.reel) k.reel = true; PREF.proj = Object.keys(k).length ? k : undefined; if (!PREF.proj) delete PREF.proj; garderPref(); }   // ↺ fichier : versement et rendement seulement (l'horizon, l'objectif et les euros d'aujourd'hui restent)
 function genreLivret(r) { const t = (r.nom || "") + " " + (r.type || ""); return PLAFONDS_LIVRETS.find(p => p[0].test(t)) || null; }
 function tauxLivret(r) { if (ok(r.taux) && r.taux > 0) return { r: r.taux, repli: false }; const g = genreLivret(r); return { r: TAUX_REPLI[g ? g[2] : "autreLivret"], repli: true }; }
 function tauxFondsEuros() { const fe = (M.parametres || {}).fondsEuros || {}; return ok(fe.taux) && fe.taux > 0 ? { r: fe.taux, repli: false, fe } : { r: TAUX_REPLI.fondsEuros, repli: true, fe }; }
@@ -4826,16 +4830,20 @@ function serieProj(v, c, rAn, n) { const i = Math.pow(1 + Math.max(-.5, rAn), 1 
 /** tout le calcul de la projection (sans effet de bord) ; plus = euros ajoutés chaque mois par le curseur ;
     rCentral = rendement central choisi (absent/null = moyenne pondérée du fichier) ; h = année de fin (absente = 2034).
     nM = mois jusqu'au million selon le fichier seul ; nMp = selon les réglages (versement + rendement choisis). */
-function calculProjection(plus, rCentral, h) {
+function calculProjection(plus, rCentral, h, o) {
   if (!M) return null;
   const mix = mixFinancier(); if (!mix) return null;
-  h = HORIZONS_PROJ.includes(h) ? h : HORIZON_DEF; plus = plus || 0;
+  h = horizonValide(h) ? h : HORIZON_DEF; plus = plus || 0; o = o || {};
   const fin = h + "-12-31", choisi = typeof rCentral === "number" && isFinite(rCentral), r = choisi ? rCentral : mix.r;
   const ry = rythmeMillion(), c = ry ? ry.c : 0, n = moisJusquA(fin), cp = c + plus;
   const sc = [["prudent", Math.max(0, r - ECART_SCENARIO)], ["central", r], ["optimiste", r + ECART_SCENARIO]].map(([k, rr]) => ({ k, r: rr, s: serieProj(mix.total, cp, rr, n) }));
+  /* v21.45 (Kévin) : en « euros d'aujourd'hui », chaque mois est ramené au pouvoir d'achat actuel (inflation 2 %/an) ; le million aussi */
+  const reel = !!o.reel, defl = k => reel ? Math.pow(1 + INFLATION_PROJ, k / 12) : 1, rReel = x => reel ? (1 + x) / (1 + INFLATION_PROJ) - 1 : x;
+  if (reel) sc.forEach(x => { x.s = x.s.map((v, k) => v / defl(k)); });
   sc.forEach(x => { x.fin = x.s[n]; });
-  const nM = moisPourMillion(mix.total, c, mix.r), nMp = moisPourMillion(mix.total, cp, r);
-  return { v: mix.total, mix, c, plus, cp, n, h, fin, r, rF: mix.r, choisi, regle: plus > 0 || choisi, sc, verse: mix.total + cp * n, source: ry ? ry.source : "", nM, nMp };
+  const nM = moisPourMillion(mix.total, c, rReel(mix.r)), nMp = moisPourMillion(mix.total, cp, rReel(r));
+  const obj = o.obj || null, objMois = obj ? sc.map(x => { const k = x.s.findIndex(v => v >= obj); return k >= 0 ? k : moisPourCible(mix.total, cp, rReel(x.r), obj); }) : null;
+  return { v: mix.total, mix, c, plus, cp, n, h, fin, r, rF: mix.r, choisi, regle: plus > 0 || choisi, sc, verse: mix.total + cp * n, source: ry ? ry.source : "", nM, nMp, reel, defl, obj, objMois };
 }
 function dateDansMois(n) { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + n, 1); }
 function jalonsProjection(fin) {
@@ -4846,7 +4854,7 @@ function jalonsProjection(fin) {
 }
 function svgProjection(P) {
   const W = 320, H = 176, m = { l: 38, r: 8, t: 10, b: 30 }, iw = W - m.l - m.r, ih = H - m.t - m.b, n = P.n;
-  const mx = Math.max(...P.sc[2].s) * 1.06 || 1, X = k => m.l + k / n * iw, Y = v => m.t + ih - Math.max(0, Math.min(v, mx)) / mx * ih;
+  const mx = Math.max(...P.sc[2].s, P.obj && P.obj < Math.max(...P.sc[2].s) * 3 ? P.obj : 0) * 1.06 || 1, X = k => m.l + k / n * iw, Y = v => m.t + ih - Math.max(0, Math.min(v, mx)) / mx * ih;
   const d = arr => arr.map((v, k) => (k ? "L" : "M") + X(k).toFixed(1) + " " + Y(v).toFixed(1)).join("");
   const pas = mx > 1.2e7 ? 2.5e6 : mx > 5e6 ? 1e6 : mx > 2e6 ? 5e5 : mx > 8e5 ? 2.5e5 : mx > 3e5 ? 1e5 : mx > 1.2e5 ? 5e4 : mx > 4e4 ? 1e4 : 5e3;
   let o = "";
@@ -4858,7 +4866,8 @@ function svgProjection(P) {
   const [pr, ce, op] = P.sc;
   o += '<path class="bande" d="' + d(op.s) + pr.s.map((v, k) => "L" + X(n - k).toFixed(1) + " " + Y(pr.s[n - k]).toFixed(1)).join("") + 'Z"/>';
   o += '<path class="l-pr" d="' + d(pr.s) + '"/><path class="l-op" d="' + d(op.s) + '"/><path class="l-ce" d="' + d(ce.s) + '"/>';
-  if (P.regle) { const base = serieProj(P.v, P.c, P.rF, n); o += '<path class="l-base" d="' + d(base) + '"/>'; }   // la courbe du fichier seul, pour comparer
+  if (P.regle) { const base = serieProj(P.v, P.c, P.rF, n).map((v, k) => v / (P.defl ? P.defl(k) : 1)); o += '<path class="l-base" d="' + d(base) + '"/>'; }
+  if (P.obj && P.obj <= mx) o += '<line class="obj" x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + Y(P.obj).toFixed(1) + '" y2="' + Y(P.obj).toFixed(1) + '"/><text class="obj-t" x="' + (m.l + 4) + '" y="' + (Y(P.obj) - 3).toFixed(1) + '">🎯 objectif</text>';   // v21.45   // la courbe du fichier seul, pour comparer
   o += '<circle class="pt" cx="' + X(0).toFixed(1) + '" cy="' + Y(P.v).toFixed(1) + '" r="3"/><circle class="pt" cx="' + X(n).toFixed(1) + '" cy="' + Y(ce.fin).toFixed(1) + '" r="3.5"/>';
   jalonsProjection(P.fin).forEach(j => { const x = X(kDe(j.d)), yb = H - m.b; o += '<g class="j-' + j.k + '"><title>' + esc(j.t) + " · " + frDate(j.d) + '</title><line x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + m.t + '" y2="' + yb + '"/>' +
     (j.k === "artema" ? '<path d="M' + x.toFixed(1) + " " + (yb - 5) + "l4 4l-4 4l-4 -4z" + '"/>' : '<circle cx="' + x.toFixed(1) + '" cy="' + (yb - 1) + '" r="4"/>') + "</g>"; });
@@ -4880,10 +4889,18 @@ function phrasePlus(P) {
   const quoi = [P.plus ? "+" + F0.format(P.plus) + " €/mois" : "", P.choisi ? pctR(P.r) + " par an" : ""].filter(Boolean).join(" · ");
   const mil = P.nMp === 0 ? "million déjà atteint" : P.nMp === null ? "million encore hors de portée en 80 ans"
     : ecart > 0 ? "million <b>" + dureeM(ecart) + " plus tôt</b>, en " + moisProj(P.nMp) : ecart < 0 ? "million <b>" + dureeM(-ecart) + " plus tard</b>, en " + moisProj(P.nMp) : "million en " + moisProj(P.nMp);
-  const d = P.sc[1].fin - serieProj(P.v, P.c, P.rF, P.n)[P.n];
+  const d = P.sc[1].fin - serieProj(P.v, P.c, P.rF, P.n)[P.n] / (P.defl ? P.defl(P.n) : 1);
   return "<b>" + quoi + "</b> → " + mil + " · fin " + P.h + " : <b>" + (d < 0 ? MOINS : "+") + kEurProj(Math.abs(d)) + "</b> par rapport à ton fichier (central).";
 }
+/** v21.45 (Kévin) : quand l'objectif est atteint, dans chaque scénario */
+function phraseObj(P) {
+  if (!P.obj) return "Indique une somme (par ex. 100 000) : la courbe trace la ligne 🎯 et dit quand tu l'atteins.";
+  if (P.objMois.every(x => x === 0)) return "🎯 " + arrK(P.obj) + " : <b>déjà atteint</b>, vise plus haut !";
+  const q = x => x === null ? "pas avant 80 ans" : x === 0 ? "déjà" : moisProj(x);
+  return "🎯 " + arrK(P.obj) + (P.reel ? " (euros d'aujourd'hui)" : "") + " : central <b>" + q(P.objMois[1]) + "</b> · prudent " + q(P.objMois[0]) + " · optimiste " + q(P.objMois[2]) + ".";
+}
 function phraseMil(P) {
+  if (P.reel && P.nMp) return "En euros d'aujourd'hui (inflation 2 %/an) : <b>millionnaire en " + moisProj(P.nMp) + "</b> " + (P.regle ? "selon tes réglages" : "à ton rythme") + " (central).";
   return P.nMp === 0 ? "Million atteint : bravo."
     : P.nMp !== null ? (P.regle ? "Selon tes réglages (central)" : "À ton rythme (central)") + " : <b>millionnaire en " + moisProj(P.nMp) + "</b>."
     : "À ce rythme, le million reste hors de portée : essaie les curseurs.";
@@ -4908,24 +4925,29 @@ function hypProj(P) {
 }
 function htmlProjection() {
   if (!M) return "";
-  const g = reglagesProj(), P = calculProjection(g.plus, g.r, g.h); if (!P) return "";
+  const g = reglagesProj(), P = calculProjection(g.plus, g.r, g.h, g); if (!P) return "";
   if (ETAT.discret === "oui") return acc("m-proj", "Projection", "patrimoine financier", '<p class="info">Masquée en mode discret (la courbe laisse deviner le montant). Désactive-le dans Réglages pour la voir.</p>', false);
   const [pr, ce, op] = P.sc;
   const tuile = (x, lab) => '<div class="pj-t pj-' + x.k + '"><span>' + lab + '</span><b>' + arrK(x.fin) + "</b><small>" + pctR(x.r) + " par an</small></div>";
   const rVal = Math.round(P.r / REND_PAS) * REND_PAS * 100;
   const corps = '<div class="m-proj">' +
     '<p class="pj-mil" id="pj-mil">' + phraseMil(P) + "</p>" +
-    '<div class="chips m-filtre" role="group" aria-label="Horizon de la projection">' + HORIZONS_PROJ.map(h => '<button class="chip" type="button" data-pj-h="' + h + '" aria-pressed="' + (h === P.h) + '">' + h + "</button>").join("") + "</div>" +
+    '<div class="chips m-filtre" role="group" aria-label="Horizon de la projection">' + HORIZONS_PROJ.filter(horizonValide).map(h => '<button class="chip" type="button" data-pj-h="' + h + '" aria-pressed="' + (h === P.h) + '">' + h + "</button>").join("") +
+      '<button class="chip" type="button" data-pj-reel aria-pressed="' + P.reel + '" title="Ramène chaque montant au pouvoir d\'achat d\'aujourd\'hui (inflation 2 % par an)">€ d\'aujourd\'hui</button></div>' +
+    /* v21.45 (Kévin) : n'importe quelle année, jusqu'en 2080 */
+    '<label class="pj-an" for="pj-h"><span>Jusqu\'en</span><b id="pj-h-v">' + P.h + '</b></label><input type="range" id="pj-h" min="' + (new Date().getFullYear() + 1) + '" max="' + HORIZON_MAX + '" step="1" value="' + P.h + '">' +
     '<div class="pj-tuiles">' + tuile(pr, "Prudent") + tuile(ce, "Central") + tuile(op, "Optimiste") + "</div>" +
     '<div class="pj-graph" id="pj-graph">' + svgProjection(P) + "</div>" + legProj(P) +
     '<div class="pj-plus">' +
       '<div class="pj-reg-h"><span>Tes réglages <small>gardés sur cet appareil</small></span><button type="button" class="pj-raz" id="pj-raz" aria-label="Revenir aux valeurs du fichier"' + (P.regle ? "" : " hidden") + ">↺ fichier</button></div>" +
-      '<label for="pj-plus"><span>Et si je versais plus chaque mois ?</span><b id="pj-plus-v">+' + F0.format(P.plus) + " €</b></label>" +
+      '<label for="pj-plus"><span>Et si je versais plus chaque mois ?</span><span class="pj-plus-n">+<input type="number" id="pj-plus-n" inputmode="numeric" min="0" max="' + PLUS_MAX + '" step="' + PLUS_PAS + '" value="' + P.plus + '" aria-label="Versement en plus chaque mois, en euros"> €</span><b id="pj-plus-v" hidden>+' + F0.format(P.plus) + " €</b></label>" +
       '<input type="range" id="pj-plus" min="0" max="' + PLUS_MAX + '" step="' + PLUS_PAS + '" value="' + P.plus + '" aria-describedby="pj-plus-t">' +
       '<label for="pj-rend"><span>Rendement par an</span><b id="pj-rend-v">' + pctR(P.r) + "</b></label>" +
       '<input type="range" id="pj-rend" min="0" max="' + REND_MAX * 100 + '" step="' + REND_PAS * 100 + '" value="' + rVal + '" aria-describedby="pj-rend-t">' +
       '<p class="pj-repere" id="pj-rend-t">Ton fichier : ' + pctR(P.rF) + ". Repère : sur longue période, un ETF Monde a fait ≈ 6 à 8 % par an avant inflation, sans garantie.</p>" +
-      '<p class="pj-plus-t" id="pj-plus-t">' + phrasePlus(P) + "</p></div>" +
+      '<p class="pj-plus-t" id="pj-plus-t">' + phrasePlus(P) + "</p>" +
+      '<label class="pj-obj" for="pj-obj"><span>🎯 Mon objectif</span><span class="pj-plus-n"><input type="number" id="pj-obj" inputmode="numeric" min="0" step="1000" placeholder="ex. 100000" value="' + (P.obj || "") + '" aria-describedby="pj-obj-t"> €</span></label>' +
+      '<p class="pj-plus-t" id="pj-obj-t">' + phraseObj(P) + "</p></div>" +
     /* lot 41 (Théo) : les hypothèses prennent trop de place, repliées par défaut */
     '<details class="pj-hyp-d"><summary>Hypothèses <i aria-hidden="true">›</i></summary><div data-aide><p class="pj-h">Pourquoi ces chiffres ? <button type="button" class="qm-b" aria-label="Pourquoi ces chiffres ?">?</button></p>' +
     '<span class="aide">Chaque famille garde son rendement habituel : les livrets et le fonds euros à leur taux (celui de ton fichier quand il est saisi), la bourse à ' + pctR(TAUX_REPLI.bourse) + ' par an en moyenne sur longue période ; le curseur « Rendement par an » remplace cette moyenne par la tienne. Le scénario prudent retire ' + F0.format(ECART_SCENARIO * 100) + ' points par an, l\'optimiste en ajoute ' + F0.format(ECART_SCENARIO * 100) + '. La bourse peut perdre 20 % ou plus certaines années : la vraie courbe ne sera jamais aussi lisse.</span>' +
@@ -4940,7 +4962,7 @@ function brancherProjection(v) {
   let tache = 0;
   /* un seul recalcul par image (requestAnimationFrame) : le curseur reste fluide même à l'horizon 2050 */
   const maj = () => { if (tache) return; tache = requestAnimationFrame(() => { tache = 0;
-    const g = reglagesProj(), P = calculProjection(g.plus, g.r, g.h); if (!P) return;
+    const g = reglagesProj(), P = calculProjection(g.plus, g.r, g.h, g); if (!P) return;
     z.querySelector("#pj-graph").innerHTML = svgProjection(P);
     z.querySelector("#pj-plus-v").textContent = "+" + F0.format(P.plus) + " €";
     z.querySelector("#pj-rend-v").textContent = pctR(P.r);
@@ -4953,6 +4975,10 @@ function brancherProjection(v) {
     const rs = document.getElementById("pj-resume"); if (rs) rs.textContent = resumeProj(P);
     z.querySelector("#pj-raz").hidden = !P.regle;
     z.querySelectorAll("[data-pj-h]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.pjH === P.h)));
+    const hv = z.querySelector("#pj-h-v"); if (hv) hv.textContent = P.h; const hr = z.querySelector("#pj-h"); if (hr && +hr.value !== P.h) hr.value = P.h;
+    const pn = z.querySelector("#pj-plus-n"); if (pn && document.activeElement !== pn) pn.value = P.plus; if (+r.value !== P.plus) r.value = P.plus;
+    const ot = z.querySelector("#pj-obj-t"); if (ot) ot.innerHTML = phraseObj(P);
+    const rb = z.querySelector("[data-pj-reel]"); if (rb) rb.setAttribute("aria-pressed", String(P.reel));
   }); };
   r.addEventListener("input", () => { PREF.proj = Object.assign(reglagesProj(), { plus: Math.max(0, Math.min(PLUS_MAX, Math.round(+r.value / PLUS_PAS) * PLUS_PAS)) }); maj(); });
   rr.addEventListener("input", () => {
@@ -4962,8 +4988,14 @@ function brancherProjection(v) {
     PREF.proj = Object.assign(reglagesProj(), { r: surFichier ? null : x }); maj(); });
   [r, rr].forEach(e => e.addEventListener("change", garderPref));   // écrit sur l'appareil au lâcher, pas à chaque pixel
   z.querySelectorAll("[data-pj-h]").forEach(b => b.addEventListener("click", () => { garderReglagesProj({ h: +b.dataset.pjH }); maj(); }));
+  /* v21.45 (Kévin) : l'année au choix, le montant tapé au clavier, l'objectif, les euros d'aujourd'hui */
+  const hr = z.querySelector("#pj-h"); if (hr) { hr.addEventListener("input", () => { PREF.proj = Object.assign(reglagesProj(), { h: +hr.value }); maj(); }); hr.addEventListener("change", garderPref); }
+  const pn = z.querySelector("#pj-plus-n"); if (pn) pn.addEventListener("input", () => { const x = Math.max(0, Math.min(PLUS_MAX, Math.round((+pn.value || 0) / PLUS_PAS) * PLUS_PAS)); PREF.proj = Object.assign(reglagesProj(), { plus: x }); maj(); });
+  if (pn) pn.addEventListener("change", () => { pn.value = reglagesProj().plus; garderPref(); });
+  const ob = z.querySelector("#pj-obj"); if (ob) { ob.addEventListener("input", () => { const x = +String(ob.value).replace(/\s/g, ""); PREF.proj = Object.assign(reglagesProj(), { obj: x >= 1000 ? x : null }); maj(); }); ob.addEventListener("change", garderPref); }
+  const rb = z.querySelector("[data-pj-reel]"); if (rb) rb.addEventListener("click", () => { garderReglagesProj({ reel: !reglagesProj().reel }); maj(); });
   z.querySelector("#pj-raz").addEventListener("click", () => {
-    razReglagesProj(); const P = calculProjection(0, null, reglagesProj().h);
+    razReglagesProj(); const P = calculProjection(0, null, reglagesProj().h, reglagesProj());
     r.value = "0"; if (P) rr.value = String(Math.round(P.rF / REND_PAS) * REND_PAS * 100); maj(); });
 }
 

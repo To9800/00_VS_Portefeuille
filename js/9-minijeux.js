@@ -56,6 +56,7 @@ function appliquerMJ(rep, frais) {
     if (!(garde && el)) poserMJDOM();
     majPastilleMJ();
     if (vueActive() === "trophees" && ongletPodium() === "defis" && typeof rendreTrophees === "function") rendreTrophees();
+    try { if (verPourTous() && typeof chargerProtoAdmin === "function") chargerProtoAdmin(); if (window.poserEntreeVer) poserEntreeVer(); } catch (e) { /* v21.42 : le ver de janvier se charge pour tous */ }
   }
   if (frais) setTimeout(annoncesMJ, 1200);
 }
@@ -185,6 +186,13 @@ const MJ_PEINTRES = {
     },
     brancher(el, C, ap) { const b = el.querySelector("[data-mj-ap]"); if (b && C.etat.chasse) b.addEventListener("click", () => jouerMJ(el, C, { attraper: 1, onglet: C.etat.chasse.onglet }, ap, b)); }
   }
+};
+/* v21.42 · le peintre « ver » : un mini-jeu sans geste du jour, qui se joue en course (js/12-ver.js), autant de fois qu'on veut ;
+   le serveur garde le meilleur chrono ; la carte montre le tableau, l'objectif commun et le bouton pour lancer la course. */
+function verPourTous() { return !!(MJ && MJ.courant && MJ.courant.type === "ver" && mjMoisNum() === MJ.courant.mois); }
+MJ_PEINTRES.ver = {
+  carte: (C, E, o) => coqueMJ(C, E, o, '<button type="button" class="btn acc mj-ver" data-mj-ver>🪱 Chevaucher le ver</button>', ""),
+  brancher(el, C, ap) { const b = el.querySelector("[data-mj-ver]"); if (b) b.addEventListener("click", () => { b.disabled = true; chargerJeuVer(() => { b.disabled = false; window.__VER_SANS_ENVOI = !!ap; /* aperçu admin : le tour ne part jamais */ if (window.ouvrirVer) window.ouvrirVer(); }); }); }
 };
 const MJ_ONGLETS = { classement: "Classement", mois: "Mois", fiche: "Vitrine", trophees: "Podium" };
 /* ---------- la chasse : l'objet caché (dessin et texte envoyés par le serveur) posé dans l'onglet tiré pour moi, tant qu'il n'est pas attrapé ---------- */

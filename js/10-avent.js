@@ -721,8 +721,15 @@ function aventAutoOuvrir() {
   } catch (e) { /* jamais bloquant */ }
 }
 /* v21.28 · un prototype réservé à l'admin (mode admin allumé, hors « vue joueur ») : son fichier ne se charge QUE chez lui, jamais chez un joueur */
-function chargerProtoAdmin() { try { if (window.__protoCharge || typeof apercuAutorise !== "function" || !apercuAutorise() || (typeof vueJoueur === "function" && vueJoueur())) return; window.__protoCharge = true;
-  const s = document.createElement("script"); s.src = "js/12-ver.js?v=" + encodeURIComponent((self.VERSUS_VERSION || {}).app || ""); s.onload = () => { try { if (window.poserEntreeVer) poserEntreeVer(); } catch (e) { } }; document.head.appendChild(s); } catch (e) { /* jamais bloquant */ } }
+/* v21.42 : … et pour TOUT LE MONDE le mois où le ver est le mini-jeu (verPourTous dans js/9-minijeux.js) */
+const VER_ATTENTE = [];
+function chargerJeuVer(apres) { try { if (window.ouvrirVer) { if (apres) apres(); return; } if (apres) VER_ATTENTE.push(apres); if (window.__protoCharge) return; window.__protoCharge = true;
+  const s = document.createElement("script"); s.src = "js/12-ver.js?v=" + encodeURIComponent((self.VERSUS_VERSION || {}).app || "");
+  s.onload = () => { try { if (window.poserEntreeVer) poserEntreeVer(); } catch (e) { } VER_ATTENTE.splice(0).forEach(f => { try { f(); } catch (e) { } }); };
+  s.onerror = () => { window.__protoCharge = false; VER_ATTENTE.length = 0; try { toast("Le ver ne répond pas : vérifie ta connexion et réessaie."); } catch (e) { } };
+  document.head.appendChild(s); } catch (e) { /* jamais bloquant */ } }
+function chargerProtoAdmin() { try { const tous = typeof verPourTous === "function" && verPourTous();
+  if (window.__protoCharge || (!tous && (typeof apercuAutorise !== "function" || !apercuAutorise() || (typeof vueJoueur === "function" && vueJoueur())))) return; chargerJeuVer(); } catch (e) { /* jamais bloquant */ } }
 if (typeof window.rendreTrophees === "function") { const f0 = window.rendreTrophees; window.rendreTrophees = function () { const r = f0.apply(this, arguments); poserAventEntree(); chargerProtoAdmin(); return r; }; }
 if (typeof window.rendreVue === "function") { const f0 = window.rendreVue; window.rendreVue = function () { const r = f0.apply(this, arguments); majPastillesAvent(); setTimeout(aventAutoOuvrir, 0); return r; }; }
 if (typeof window.rendreClassement === "function") { const f0 = window.rendreClassement; window.rendreClassement = function () { const r = f0.apply(this, arguments); poserAventEntree(); return r; }; }

@@ -2612,7 +2612,7 @@ function htmlPatrimoine() { const ORDI_P = document.documentElement.classList.co
     bloc("p-epargne", "--s2", "Épargne", esc(s.epargneLibelle || ""), totalInterets(PV) + liste(ep, rEp) + (ORDI_P ? "" : blocEpargneTemps())) +
     (net.avecImmo ? bloc("p-immo", "--s3", "Immobilier", "prix d'achat, prêts restants", pretHtml() + liste(imm, rImm) + (ORDI_P ? "" : blocPret())) : "") +
     bloc("p-bourse", "--s1", "Bourse", "portefeuille", liste(envs, rEnv)) +   // v17.21 (Théo) : la bourse en dernier (elle a déjà sa place dans Aujourd'hui)
-    (fis.length ? acc("m-fis", "Si tout était retiré", "résultat net d'impôt estimé", liste(fis, rFis), false) : "") +
+    (fis.length ? acc("m-fis", "Si tout était retiré", "résultat net d'impôt estimé", liste(fis, rFis) + htmlImpots(fis), false) : "") +   // v21.46 (Kévin) : la part de l'État, aujourd'hui et après la date allégée
     htmlComparateur();   // v16.95 : où mettre le prochain euro
 }
 /* lot 46 (Théo, 20/11) : « pour les livrets, afficher la plus-value à la fin de l'année, c'est plus parlant ».
@@ -3870,17 +3870,20 @@ function blocRisque() {
   const cS = compteS(), k = colsS(cS).i;
   if (k < 0) return cS ? acc("m-risque", "Risque", "au jour le jour", seulTout("Risque"), true) : "";
   const R = rowsS(cS); if (R.length < 2) return "";
-  const B = baisses(R, k), dc = i => dateCourte(dateNum(R[i][0])) + "/" + String(R[i][0]).slice(2, 4);
+  /* v21.47 (Théo) : les baisses suivent la période choisie en bas (1 mois… Tout), comme les autres graphiques ; le plus haut se compte dans la période */
+  const Rw0 = fenetre(R, PREF.per), Rw = Rw0.length >= 2 ? Rw0 : R, perLib = (PERIODES_M.find(x => x[0] === PREF.per) || [, ""])[1];
+  const B = baisses(Rw, k), dc = i => dateCourte(dateNum(Rw[i][0])) + "/" + String(Rw[i][0]).slice(2, 4);
   const X = choixRisque(cS, PREF.per), { moiSh, spSh, moiVol, spVol, calc, pf } = X;
   const pv = VOL_PER[X.per], laPer = { "1a": "la même année", "1m": "le même mois", "3m": "les mêmes 3 mois", "6m": "les mêmes 6 mois" }[X.per] || "la même période";
   const depuis = !X.an && X.deb ? "depuis le " + dc(R.findIndex(r => r[0] === X.deb)) + " · " : "", indic = X.court ? " (court : indicatif)" : "";
   const manque = !ok(moiVol) && X.per !== "1a" ? "pas assez de cours (" + X.n + " séance" + (X.n > 1 ? "s" : "") + ")" : "";
   const hausse = cS && !ok(pf.hausse) ? hausseAn(R, k) : pf.hausse;
   const auHaut = B.actuel > -0.0005;
-  const retour = B.iCreux < 0 ? null : B.iRetour >= 0 ? duree(R[B.iCreux][0], R[B.iRetour][0]) : null;
-  const phrase = (auHaut ? "Tu es <b>à ton plus haut</b>" : "Tu es à <b class=\"down\">" + pct(B.actuel) + "</b> de ton plus haut") +
+  const retour = B.iCreux < 0 ? null : B.iRetour >= 0 ? duree(Rw[B.iCreux][0], Rw[B.iRetour][0]) : null;
+  const surPer = PREF.per && PREF.per !== "tout" && Rw !== R ? " sur " + (perLib === "YTD" ? "l'année" : "les " + perLib).replace("les 1 mois", "le dernier mois").replace("les 1 an", "la dernière année") : "";
+  const phrase = (auHaut ? "Tu es <b>à ton plus haut</b>" + surPer : "Tu es à <b class=\"down\">" + pct(B.actuel) + "</b> de ton plus haut" + surPer) +
     (B.iCreux < 0 ? "." : " ; ta pire baisse, <b>" + pct(B.pire) + "</b>, " + (retour ? "a été effacée en <b>" + retour + "</b>." : "n'est pas encore effacée (creux le " + dc(B.iCreux) + ")."));
-  return acc("m-risque", "Risque", M.simple ? "fin de mois" : "au jour le jour", '<div class="m-dd-w">' + svgBaisses(R, B) + '<p class="resume">' + phrase + "</p></div>" +
+  return acc("m-risque", "Risque", (M.simple ? "fin de mois" : "au jour le jour") + (perLib ? " · " + perLib : ""), '<div class="m-dd-w">' + svgBaisses(Rw, B) + '<p class="resume">' + phrase + "</p></div>" +
     '<div class="tuiles m-petit m-t3 m-dd-t">' +
       tuile("Baisse actuelle", pct(B.actuel), sens(B.actuel), auHaut ? "au plus haut" : "plus haut le " + dc(B.iMax)) +
       tuile("Pire baisse", B.iCreux < 0 ? pct(0) : pct(B.pire), B.iCreux < 0 ? "" : "down", B.iCreux < 0 ? "aucune baisse" : "du " + dc(B.iPic) + " au " + dc(B.iCreux)) +
@@ -4704,18 +4707,18 @@ function rythmeMillion() {
 }
 function moisPourMillion(v0, c, rAn) { return moisPourCible(v0, c, rAn, CIBLE); }
 /** v21.45 (Kévin, via Théo) : le nombre de mois pour atteindre une somme (le million, ou l'objectif choisi), ou null au-delà de 80 ans */
-function moisPourCible(v0, c, rAn, cible) {
+function moisPourCible(v0, c, rAn, cible, infl) {   // infl : euros d'aujourd'hui (la somme courante est ramenée au pouvoir d'achat actuel, comme la courbe)
   if (v0 >= cible) return 0;
-  const i = Math.pow(1 + rAn, 1 / 12) - 1;
-  let v = v0;
-  for (let n = 1; n <= 12 * 80; n++) { v = v * (1 + i) + c; if (v >= cible) return n; }
+  const i = Math.pow(1 + rAn, 1 / 12) - 1, d = infl ? Math.pow(1 + infl, 1 / 12) : 1;
+  let v = v0, f = 1;
+  for (let n = 1; n <= 12 * 80; n++) { v = v * (1 + i) + c; f *= d; if (v / f >= cible) return n; }
   return null;
 }
 /* lot 27 (Conseil) : UNE seule date du million dans toute l'appli (Missions, titre et curseurs de la Projection) :
    patrimoine financier d'aujourd'hui, ton rythme d'épargne réel, rendement central de la projection. Plus de 2e simulateur.
    lot 41 (Théo) : elle SUIT les réglages de la Projection (versement en plus, rendement), mémorisés sur l'appareil ; regle = ils diffèrent du fichier. */
 function millionEstime() {
-  const g = M ? reglagesProj() : null, P = g ? calculProjection(g.plus, g.r, g.h) : null; if (!P) return null;
+  const g = M ? reglagesProj() : null, P = g ? calculProjection(g.plus, g.r, g.h, g) : null; if (!P) return null;   // v21.46 : mêmes réglages que la Projection (euros d'aujourd'hui compris) : une seule date du million
   return { v: P.v, c: P.cp, r: P.r, n: P.nMp, quand: P.nMp === null ? null : dateDansMois(P.nMp), source: P.source, regle: P.regle, cF: P.c, rF: P.rF };
 }
 function textesMillion(E, v) {
@@ -4838,11 +4841,11 @@ function calculProjection(plus, rCentral, h, o) {
   const ry = rythmeMillion(), c = ry ? ry.c : 0, n = moisJusquA(fin), cp = c + plus;
   const sc = [["prudent", Math.max(0, r - ECART_SCENARIO)], ["central", r], ["optimiste", r + ECART_SCENARIO]].map(([k, rr]) => ({ k, r: rr, s: serieProj(mix.total, cp, rr, n) }));
   /* v21.45 (Kévin) : en « euros d'aujourd'hui », chaque mois est ramené au pouvoir d'achat actuel (inflation 2 %/an) ; le million aussi */
-  const reel = !!o.reel, defl = k => reel ? Math.pow(1 + INFLATION_PROJ, k / 12) : 1, rReel = x => reel ? (1 + x) / (1 + INFLATION_PROJ) - 1 : x;
+  const reel = !!o.reel, defl = k => reel ? Math.pow(1 + INFLATION_PROJ, k / 12) : 1, inf = reel ? INFLATION_PROJ : 0;
   if (reel) sc.forEach(x => { x.s = x.s.map((v, k) => v / defl(k)); });
   sc.forEach(x => { x.fin = x.s[n]; });
-  const nM = moisPourMillion(mix.total, c, rReel(mix.r)), nMp = moisPourMillion(mix.total, cp, rReel(r));
-  const obj = o.obj || null, objMois = obj ? sc.map(x => { const k = x.s.findIndex(v => v >= obj); return k >= 0 ? k : moisPourCible(mix.total, cp, rReel(x.r), obj); }) : null;
+  const nM = moisPourCible(mix.total, c, mix.r, CIBLE, inf), nMp = moisPourCible(mix.total, cp, r, CIBLE, inf);   // même calcul que la courbe (relecture moi-patrimoine)
+  const obj = o.obj || null, objMois = obj ? sc.map(x => moisPourCible(mix.total, cp, x.r, obj, inf)) : null;
   return { v: mix.total, mix, c, plus, cp, n, h, fin, r, rF: mix.r, choisi, regle: plus > 0 || choisi, sc, verse: mix.total + cp * n, source: ry ? ry.source : "", nM, nMp, reel, defl, obj, objMois };
 }
 function dateDansMois(n) { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + n, 1); }
@@ -4918,7 +4921,7 @@ function hypProj(P) {
     ? (() => { const k = moisJusquA(pret), i = Math.pow(1 + ce.r, 1 / 12) - 1, mens = M.prets.mensualite; let x = 0; for (let j = k; j < P.n; j++) x = x * (1 + i) + mens; return "<li>Ton prêt se termine le " + frDate(pret) + " : si tu épargnes ensuite ta mensualité (" + eur(mens) + "), cela ferait ≈ +" + arrK(x) + " de plus fin " + P.h + " (pas compté dans la courbe).</li>"; })()
     : pret && pret > P.fin ? "<li>Ton prêt se termine le " + frDate(pret) + ", après la frise.</li>" : "";
   return "<li>Départ : ton patrimoine financier d'aujourd'hui, " + arrK(P.v) + " (épargne, bourse, assurance-vie). L'immobilier ne compte pas.</li>" +
-    "<li>Chaque mois : " + eur(P.c) + (P.plus ? " + " + eur(P.plus) + " (curseur)" : "") + " versés" + (P.source ? " (ton rythme : " + esc(P.source) + ")" : "") + ". Fin " + P.h + ", tu auras versé en tout ≈ " + arrK(P.verse) + ", le reste vient des intérêts.</li>" +
+    "<li>Chaque mois : " + eur(P.c) + (P.plus ? " + " + eur(P.plus) + " (curseur)" : "") + " versés" + (P.source ? " (ton rythme : " + esc(P.source) + ")" : "") + ". Fin " + P.h + ", tu auras versé en tout ≈ " + arrK(P.verse) + (P.reel ? " (en euros courants ; les montants de la courbe sont en euros d'aujourd'hui, inflation 2 %/an)." : ", le reste vient des intérêts.") + "</li>" +
     "<li>Rendement central : " + pctR(ce.r) + " par an" + (P.choisi ? ", choisi avec le curseur (ton fichier : " + pctR(P.rF) + " : " + esc(familles) + ")." : " (" + esc(familles) + ").") + "</li>" +
     (aArtema() ? "<li>Artema : rendez-vous chaque début décembre de 2029 à 2033, fin le 1er décembre 2034 (◆ sur la frise). La courbe ne suppose aucun remboursement anticipé.</li>" : "") + apresPret +
     "<li>Ni impôts, ni inflation, ni retraits. Un repère pour se projeter, pas une prévision.</li>";
@@ -4997,6 +5000,58 @@ function brancherProjection(v) {
   z.querySelector("#pj-raz").addEventListener("click", () => {
     razReglagesProj(); const P = calculProjection(0, null, reglagesProj().h, reglagesProj());
     r.value = "0"; if (P) rr.value = String(Math.round(P.rF / REND_PAS) * REND_PAS * 100); maj(); });
+}
+
+/* ---------- v21.46 (idées de Kévin, via Théo, 01/12) · IMPÔTS : la part de l'État si tu retirais tout, aujourd'hui et après la date allégée ----------
+   Règles 2026 (estimation, à revoir chaque année) : prélèvements sociaux 18,6 % (PEA, CTO) et 17,2 % (assurance-vie, restée à l'ancien taux) ;
+   PEA avant 5 ans : 12,8 % + 18,6 % = 31,4 % des gains, après : 18,6 % ; assurance-vie avant 8 ans : 12,8 % + 17,2 % = 30 %, après : 17,2 %
+   + 7,5 % sur les gains au-delà de 4 600 € par an (personne seule ; 9 200 € pour un couple) ; CTO : 31,4 %. « Aujourd'hui » = l'impôt estimé
+   de ton fichier quand il le donne (même chiffre que la liste), sinon ce calcul. Jamais un conseil : une estimation pour décider en connaissance. */
+const FISC = { psPea: .186, psAv: .172, psCto: .186, ir: .128, irAv8: .075, abatAv: 4600 };
+function genreFisc(nom) { const n = String(nom || ""); return /\bPEA\b/i.test(n) ? "pea" : /\bAV\b|assurance|linxea|quintessa/i.test(n) ? "av" : /\bCTO\b|compte[- ]titres/i.test(n) ? "cto" : null; }
+function isoFisc(v) { if (v instanceof Date && !isNaN(v)) return isoJour(v); const t = String(v || "").trim(), m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? m[3] + "-" + ("0" + m[2]).slice(-2) + "-" + ("0" + m[1]).slice(-2) : /^\d{4}-\d{2}-\d{2}/.test(t) ? t.slice(0, 10) : null; }
+function impotRetrait(genre, gain, apres, abat) {
+  if (!(gain > 0)) return 0;
+  if (genre === "pea") return gain * (apres ? FISC.psPea : FISC.psPea + FISC.ir);
+  if (genre === "av") return apres ? gain * FISC.psAv + Math.max(0, gain - (abat === undefined ? FISC.abatAv : abat)) * FISC.irAv8 : gain * (FISC.psAv + FISC.ir);
+  return gain * (FISC.psCto + FISC.ir);
+}
+/** une enveloppe vue par le fisc : { nom, genre, valeur, gain, now, apres, date, avant, eco, frac, libre } (null si ce n'est ni un PEA, ni une assurance-vie, ni un CTO) */
+/** l'abattement de 4 600 € est UN par an pour toutes les assurances-vie (relecture moi-patrimoine) : partagé au prorata des gains */
+function abatAv(fis) { const av = (fis || []).filter(r => genreFisc(r.nom) === "av" && r.valeur > 0), g = av.reduce((a, r) => a + Math.max(0, (r.valeur || 0) - (r.apports || 0)), 0), o = {};
+  av.forEach(r => { const gi = Math.max(0, (r.valeur || 0) - (r.apports || 0)); o[r.nom] = g > 0 ? FISC.abatAv * gi / g : FISC.abatAv; }); return o; }
+function fiscEnveloppe(r, abat) {
+  const genre = genreFisc(r.nom); if (!genre || !(r.valeur > 0)) return null;
+  const gain = Math.max(0, (r.valeur || 0) - (r.apports || 0)), date = genre === "cto" ? null : isoFisc(r.fiscal), auj = isoJour(new Date()), avant = !!(date && date > auj);
+  const sansDate = genre !== "cto" && !date;   // date illisible : on garde le taux d'avant la date (le plus prudent), sans « après »
+  const now = ok(r.impot) ? r.impot : impotRetrait(genre, gain, !avant && !sansDate, abat), apres = avant ? impotRetrait(genre, gain, true, abat) : now;   // « aujourd'hui » = le chiffre du fichier (le même que la liste)
+  let frac = null; if (date) { const ans = genre === "pea" ? 5 : 8, f = new Date(date + "T12:00:00"), o = new Date(f.getFullYear() - ans, f.getMonth(), f.getDate()); frac = Math.max(0, Math.min(1, (Date.now() - o) / (f - o))); }
+  return { nom: r.nom, genre, valeur: r.valeur, gain, now, apres, date, avant, sansDate, eco: avant ? Math.max(0, now - apres) : 0, frac };
+}
+function htmlImpots(fis) {
+  const ab = abatAv(fis), L = fis.map(r => fiscEnveloppe(r, ab[r.nom])).filter(Boolean); if (!L.length) return "";
+  const avOk = L.filter(x => x.genre === "av" && !x.avant && !x.sansDate && x.gain > 0), gOk = avOk.reduce((a, x) => a + x.gain, 0), vOk = avOk.reduce((a, x) => a + x.valeur, 0);
+  const libre = gOk > 0 ? Math.min(vOk, FISC.abatAv * vOk / gOk) : null;   // ce qu'on peut retirer en tout (tous contrats de plus de 8 ans) avec 4 600 € de gains au plus
+  const dsc = ETAT.discret === "oui", e = v => dsc ? "" : eur(v, 0), auj = new Date();
+  const dans = d => { const f = new Date(d + "T12:00:00"); return dureeM(Math.max(1, (f.getFullYear() - auj.getFullYear()) * 12 + f.getMonth() - auj.getMonth())); };
+  const barre = (v, imp, lab) => { const p = v > 0 ? Math.max(0, Math.min(1, imp / v)) : 0;
+    return '<div class="fi-b"><span class="fi-l">' + lab + '</span><span class="fi-j" role="img" aria-label="' + esc(lab + " : l'État prendrait " + pct(p, 1, false) + " de ce que tu retires") + '"><i class="fi-n" style="flex:' + (1 - p).toFixed(4) + '"></i><i class="fi-i" style="flex:' + p.toFixed(4) + '"></i></span><span class="fi-v">' + (dsc ? pct(p, 1, false) : e(imp) + " <small>" + pct(p, 1, false) + "</small>") + "</span></div>"; };
+  const ecoTot = L.reduce((a, x) => a + x.eco, 0);
+  return '<div class="fi"><h3 class="fi-h">🏛️ La part de l\'État <small>si tu retirais tout</small></h3>' +
+    (ecoTot > 0 ? '<p class="fi-eco">⏳ En attendant les dates allégées, tu gardes ' + (dsc ? "<b>moins d'impôt</b>" : "<b>" + e(ecoTot) + " de plus</b>") + " qu'en retirant aujourd'hui.</p>" : "") +
+    (libre !== null ? '<p class="fi-eco">💶 ' + (avOk.length > 1 ? "Tes assurances-vie de plus de 8 ans, toutes ensemble" : "Ton assurance-vie de plus de 8 ans") + " : tu peux retirer jusqu'à " + (dsc ? "une partie" : "<b>" + e(libre) + "</b>") + " par an sans impôt sur le revenu (abattement de 4 600 €, 9 200 € pour un couple ; les prélèvements sociaux restent dus sur les gains).</p>" : "") +
+    L.map(x => '<div class="fi-e"><b class="fi-t">' + esc(x.nom) + (x.avant ? ' <small>allégé dans ' + dans(x.date) + " (le " + frDate(x.date) + ")</small>" : x.date ? " <small>fiscalité allégée ✅</small>" : x.sansDate ? " <small>date allégée inconnue dans ton fichier</small>" : "") + "</b>" +
+      barre(x.valeur, x.now, x.avant ? "Aujourd'hui" : "Impôt") + (x.avant ? barre(x.valeur, x.apres, "Après le " + frDate(x.date).slice(0, 6) + frDate(x.date).slice(8)) : "") +
+      (x.avant && x.frac !== null ? '<div class="fi-att" role="progressbar" aria-label="Temps écoulé vers la date allégée" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(x.frac * 100) + '"><i style="width:' + (x.frac * 100).toFixed(1) + '%"></i></div><small class="fi-s">' + Math.round(x.frac * 100) + " % du chemin · attendre te ferait garder " + (dsc ? "plus" : "<b>" + e(x.eco) + "</b>") + "</small>" : "") +
+      (x.genre === "av" && x.avant ? '<small class="fi-s">💶 À partir du ' + frDate(x.date) + ", ce contrat profitera de l'abattement de 4 600 € par an (partagé entre toutes tes assurances-vie).</small>" : "") + "</div>").join("") +
+    '<p class="fi-note">Estimation 2026, pas un conseil : prélèvements sociaux 18,6 % (17,2 % sur l\'assurance-vie), impôt 12,8 % (7,5 % après 8 ans d\'assurance-vie). Les règles peuvent changer.</p></div>';
+}
+/** garde-fou (v21.46) : un retrait d'un PEA ou d'une assurance-vie avant la date allégée → l'impôt en plus sur la part de gains du retrait */
+function gardeFouRetrait(envNom, montant) {
+  const fis = (M && M.fiscalite) || [], r = fis.find(x => x.nom === envNom); if (!r) return null;
+  const ab = abatAv(fis), x = fiscEnveloppe(r, ab[r.nom]); if (!x || !x.avant || !(x.gain > 0) || !(montant > 0)) return null;
+  const partGain = Math.min(montant, x.valeur) * x.gain / x.valeur, plus = impotRetrait(x.genre, partGain, false) - impotRetrait(x.genre, partGain, true, ab[r.nom]);
+  return { date: x.date, plus: Math.max(0, plus), pea: x.genre === "pea" };
 }
 
 /* ---- Calendrier unique des échéances (+ fichier .ics pour l'agenda, fabriqué dans le téléphone) ---- */
@@ -5996,7 +6051,18 @@ function importerTexte(txt, source) {
   const r = lireAvis(txt);
   if (!r.ops.length) { IMP.msg = source === "pdf" ? "Aucune opération trouvée dans ce PDF. Est-ce bien un avis d'opéré ? Tu peux aussi coller son texte." : "Aucune opération trouvée dans ce texte : colle tout l'avis d'opéré (de « Désignation » à « Montant NET »)."; rendreFormulaire(); return; }
   Object.assign(IMP, { compte: r.compte, ops: r.ops, panneau: false, coller: false, texte: "", msg: "", lecture: false });
-  choisirOpImport(0);
+  /* v21.46 (idée de Kévin) : toute une liste collée d'un coup (historique Linxea…) : ce qui est déjà dans ton journal est coché et sauté */
+  let deja = 0; r.ops.forEach((op, k) => { try { const f = formulaireImport(k), m = lireNombre(f.montant); if (dejaDansJournal(f.type, f.env, f.actif, m, f.date)) { op.fait = true; op.deja = true; deja++; } } catch (e) { /* on la laisse à saisir */ } });
+  const k0 = r.ops.findIndex(o => !o.fait);
+  if (k0 < 0) { IMP.ops = null; IMP.panneau = true; IMP.msg = "✓ Tout est déjà dans ton journal (" + deja + " opération" + (deja > 1 ? "s" : "") + ") : rien à ajouter."; rendreFormulaire(); return; }
+  if (deja) toast(deja + " opération" + (deja > 1 ? "s" : "") + " déjà dans ton journal : sautée" + (deja > 1 ? "s" : "") + ".");
+  choisirOpImport(k0);
+}
+/** v21.46 : la même opération est-elle déjà enregistrée (même type, compte, actif, montant au centime, à 3 jours près) ? */
+function dejaDansJournal(type, env, actif, m, date) {
+  if (!(m > 0) || !date || !type || !env) return false;
+  const l = (refData().journal || []).concat(ordresIncertains, ordresEnregistres);
+  return l.some(o => o.type === type && o.enveloppe === env && (!AVEC_ACTIF.includes(type) || (o.actif || "") === (actif || "")) && Math.abs((+o.montant || 0) - m) <= .01 && o.date && joursEntre(o.date, date) <= 3);
 }
 function libOpImport(op) {
   const discret = ETAT.discret === "oui", code = op.choix && op.choix.actif || actifDeAvis(op).code;
@@ -6027,7 +6093,7 @@ function htmlImport(bourse) {
   if (F.na && F.na.isin) notes.push('<p class="m-imp-n">« ' + esc(op.nom) + ' » n\'est pas encore dans ton fichier : crée-le ci-dessous (nom et ISIN repris de l\'avis).</p>');
   return '<div class="m-imp ouvert"><b class="m-imp-t">📄 ' + (n > 1 ? n + " opérations trouvées" : "1 opération trouvée") + (n > 1 ? " · saisies une par une" : "") + "</b>" +
     (n > 1 ? '<ol class="m-imp-l">' + IMP.ops.map((o, k) => '<li><button type="button" class="m-imp-o' + (o.fait ? " fait" : "") + '" data-imp-op="' + k + '" aria-current="' + (k === IMP.i) + '"' + (o.fait ? " disabled" : "") + ">" +
-      (o.fait ? "✓ " : k + 1 + ". ") + esc(libOpImport(o)) + (o.ecart || (o.manque && o.manque.length) ? " ⚠" : "") + "</button></li>").join("") + "</ol>" : '<p class="m-imp-n">' + esc(libOpImport(op)) + "</p>") +
+      (o.deja ? "✓ déjà dans ton journal · " : o.fait ? "✓ " : k + 1 + ". ") + esc(libOpImport(o)) + (o.ecart || (o.manque && o.manque.length) ? " ⚠" : "") + "</button></li>").join("") + "</ol>" : '<p class="m-imp-n">' + esc(libOpImport(op)) + "</p>") +
     (op.isin ? '<p class="m-imp-n petit">' + esc(op.nom || "") + " · " + esc(op.isin) + (op.heure ? " · " + esc(op.heure) : "") + "</p>" : "") +
     notes.join("") + '<p class="m-imp-n petit">Relis les champs ci-dessous, puis enregistre' + (n > 1 ? " : l'opération suivante se pré-remplit ensuite." : ".") + ' <button class="lien" type="button" id="f-imp-fin">Fermer l\'import</button></p></div>';
 }
@@ -6441,6 +6507,8 @@ function analyser() {
   if (m === null) manquer(F.type === "Achat" ? "Indique le montant net débité de ton avis" : F.type === "Vente" ? "Indique le montant net crédité de ton avis" : F.type === "Relevé" ? "Indique la valeur de ton relevé" : "Indique le montant", "f-montant");
   else if (isNaN(m)) { bloque = true; msg.push(["err", "Montant illisible : des chiffres et une virgule seulement (ex. 1519,99).", "", "f-montant"]); }
   else if (F.type !== "Ajustement espèces" && m <= 0) { bloque = true; msg.push(["err", "Le montant doit être positif : c'est le type qui donne le sens.", "", "f-montant"]); }
+  if (F.type === "Retrait" && m > 0 && F.env) { const g = gardeFouRetrait(F.env, m);   // v21.46 (Kévin) : garde-fou avant la date allégée
+    if (g) msg.push(["warn", "🛡️ Avant le " + frDate(g.date) + " : ce retrait coûterait environ " + (discret ? "plus d'impôt" : Math.round(g.plus).toLocaleString("fr-FR") + " € d'impôt en plus") + " qu'après cette date (estimation)" + (g.pea ? ". Sur un PEA, un retrait avant 5 ans ferme le plan." : ".")]); }
   else if (F.type === "Ajustement espèces" && m === 0) { bloque = true; msg.push(["err", "Une correction de 0 € ne change rien : indique l'écart (négatif si sortie).", "", "f-montant"]); }   // G7
   /* v16.78 · relevé d'assurance-vie : un montant bien plus petit que la ligne ressemble au prix d'UNE part (ex. 99,96 € au lieu de ~15 850 €) */
   if (F.type === "Relevé" && F.actif && m > 0 && M && M.histoAV) {
@@ -8999,7 +9067,7 @@ function rendreSimple() {
 /* ---------- Interface publique ---------- */
 window.Moi = {
   rendre,
-  __ix: { svgBaisses, svgProjection, courbeAV, dessinerPret, isoJour, prets: p => { if (M && navigator.webdriver) M.prets = Object.assign({}, M.prets || {}, p); } },   // tests seulement (v21.43 : graphiques interactifs)
+  __ix: { svgBaisses, svgProjection, courbeAV, dessinerPret, isoJour, gardeFouRetrait, fiscEnveloppe, prets: p => { if (M && navigator.webdriver) M.prets = Object.assign({}, M.prets || {}, p); } },   // tests seulement (v21.43 : graphiques interactifs)
   prechauffer() { injecterStyle(); if (!configure()) { signalerCloche(); return; } lireCache(); signalerCloche(); if (Date.now() - dernierAppel > 5 * 60e3) charger(false); },
   notifications: htmlNotifications,
   retour() { if (fermerBulleVs()) return true;   // v21.01 : la bulle d'explication du Vestiaire se ferme d'abord

@@ -13051,7 +13051,9 @@
       if (ev.isPrimary) { pointeurs.clear(); I.tir = null; }   // v21.23 : 1er doigt d'un nouveau geste → plus aucun doigt fantôme d'un geste précédent (zoom qui sautait)
       pointeurs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       if (I.tir && pointeurs.size > 1) rancrer();   // 2e doigt : on repart d'ici (le toucher court du 1er doigt ne compte plus)
-      else I.tir = { x: ev.clientX, o: I.orbite, z: I.zoom, i: I.incl, d0: null, m0: null, p0: I.pan.slice(), t: performance.now(), x0: ev.clientX, y0: ev.clientY }; try { cv.setPointerCapture(ev.pointerId); } catch (e) { } reveiller(); });
+      else I.tir = { x: ev.clientX, o: I.orbite, z: I.zoom, i: I.incl, d0: null, m0: null, p0: I.pan.slice(), t: performance.now(), x0: ev.clientX, y0: ev.clientY,
+        rot: ev.pointerType === "mouse" && (ev.button === 2 || ev.shiftKey) }; if (ev.pointerType === "mouse" && ev.button === 2) I.sansMenu = true; try { cv.setPointerCapture(ev.pointerId); } catch (e) { } reveiller(); });   // v21.34 · ordinateur : clic droit (ou Maj) + glisser = tourner, même de près
+    ecoute("contextmenu", ev => { if (I.sansMenu) { I.sansMenu = false; ev.preventDefault(); } });   // v21.34 · ordinateur : pas de menu du navigateur après un clic droit + glisser
     ecoute("pointermove", ev => {
       if (!I.tir || !pointeurs.has(ev.pointerId)) return; pointeurs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       if (pointeurs.size >= 2) { const [a, b] = [...pointeurs.values()], d = Math.hypot(a.x - b.x, a.y - b.y), m = [(a.x + b.x) / 2, (a.y + b.y) / 2];
@@ -13060,7 +13062,7 @@
         if (I.mode === "helico") { let da = ang - I.tir.a0; da = Math.atan2(Math.sin(da), Math.cos(da)); I.orbite = I.tir.o2 - da; }   // v20.39 : tourner deux doigts fait pivoter la carte
         if (I.mode === "helico") { const k = Math.max(T.rx, T.rz) * I.zoom * .0047, dx = (I.tir.m0[0] - m[0]) * k, dy = (I.tir.m0[1] - m[1]) * k, an = I.orbite + .6, s = Math.sin(an), c = Math.cos(an);
           I.pan = [clamp(I.tir.p0[0] + dx * s + dy * c, -T.rx * PAN_LARGE, T.rx * PAN_LARGE), clamp(I.tir.p0[1] - dx * c + dy * s, -T.rz * PAN_LARGE, T.rz * PAN_LARGE)]; } }
-      else if (I.mode === "helico" && I.tir.z < ZOOM_EXPLO) {   // v20.39 (Théo) : de près, un doigt DÉPLACE la carte (comme un plan), sans dézoomer
+      else if (I.mode === "helico" && I.tir.z < ZOOM_EXPLO && !I.tir.rot) {   // v20.39 (Théo) : de près, un doigt DÉPLACE la carte (comme un plan), sans dézoomer (v21.34 · ordinateur : sauf clic droit)
         const k = Math.max(T.rx, T.rz) * I.zoom * .0047, dx = (I.tir.x - ev.clientX) * k, dy = (I.tir.y0 - ev.clientY) * k, an = I.orbite + .6, s = Math.sin(an), c = Math.cos(an);   // le décor suit le doigt
         I.pan = [clamp(I.tir.p0[0] + dx * s + dy * c, -T.rx * PAN_LARGE, T.rx * PAN_LARGE), clamp(I.tir.p0[1] - dx * c + dy * s, -T.rz * PAN_LARGE, T.rz * PAN_LARGE)]; }
       else if (I.mode !== "bord") { I.orbite = I.tir.o - (ev.clientX - I.tir.x) * .008; if (I.mode === "helico") I.incl = clamp(I.tir.i + (ev.clientY - I.tir.y0) * .004, .18, 1.4); }
@@ -13072,7 +13074,7 @@
       Object.assign(I.tir, { x: p.x, y0: p.y, o: I.orbite, i: I.incl, z: I.zoom, d0: null, m0: null, p0: I.pan.slice(), multi: I.tir.multi || l.length > 1 }); };
     const fin = ev => {
       const t = I.tir; pointeurs.delete(ev.pointerId); if (pointeurs.size) { rancrer(); return; } I.tir = null;
-      if (t && !t.multi && performance.now() - t.t < 300 && Math.hypot(ev.clientX - t.x0, ev.clientY - t.y0) < 8) { const n = toucher(ev.clientX, ev.clientY); if (n && o.toucher) o.toucher(n); }
+      if (t && !t.multi && !t.rot && performance.now() - t.t < 300 && Math.hypot(ev.clientX - t.x0, ev.clientY - t.y0) < 8) { const n = toucher(ev.clientX, ev.clientY); if (n && o.toucher) o.toucher(n); }
     };
     ecoute("pointerup", fin); ecoute("pointercancel", fin);
     ecoute("wheel", ev => { ev.preventDefault(); I.zoom = clamp(I.zoom * (ev.deltaY > 0 ? 1.1 : .9), ZOOM_MIN, 2.4); reveiller(); }, { passive: false });

@@ -1147,7 +1147,8 @@ $("#liaison-sante").addEventListener("click", async () => {
     rep.joueurs.map(j => '<div class="sante' + (ico(j) === "🔴" ? " rouge" : ico(j) === "⏳" ? " attente" : "") + '"><span class="sante-ico" aria-hidden="true">' + ico(j) + "</span><p><b>" + esc(j.nom) + "</b> " + esc(j.texte) + "</p></div>").join("");
 });
 $("#liaison-import").addEventListener("click", async () => { const rep = await actionLiaison("importer"); if (rep.ok) { await charger(true); majLiaison(); } });
-document.addEventListener("keydown", e => { if (e.key === "Escape") { $("#saisie").hidden = true; $("#reglages").hidden = true; $("#notifs").hidden = true; } });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !(window.Ordi && Ordi.actif())) { $("#saisie").hidden = true;   // v21.34 · ordinateur : js/ordi.js ferme seulement la fenêtre du dessus (avant : les trois d'un coup)
+ $("#reglages").hidden = true; $("#notifs").hidden = true; } });
 let attente, largeur = window.innerWidth;
 window.addEventListener("resize", () => { if (window.innerWidth === largeur) return; largeur = window.innerWidth; clearTimeout(attente); attente = setTimeout(() => { if (D) rendreVue(vueActive()); }, 150); });
 if (window.matchMedia) matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (D) rendreVue(vueActive()); });

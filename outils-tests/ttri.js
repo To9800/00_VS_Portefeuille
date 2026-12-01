@@ -140,9 +140,9 @@ const concorde = e => { const m = e.ecart.replace(/\s/g, " ").match(/Placements 
     await p.evaluate(() => { const t = document.querySelector('[data-m-ong="jour"]'); if (t) t.click(); }); await p.waitForTimeout(500);
     const bd = await p.evaluate(() => { const c = document.querySelector('.m-debut [data-def="tri"]'), w = document.querySelector('.m-debut [data-def="twr"]'), sm = c && c.querySelector("small"), b = c && c.querySelector("b");
       return c ? { lab: c.querySelector(".lab").innerText, v: b.innerText, twr: w.querySelector("b").innerText, s: sm.innerText.replace(/\s+/g, " "), coupe: sm.scrollWidth > sm.clientWidth + 1 || b.scrollWidth > b.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1, txt: document.getElementById("v-moi").innerText } : null; });
-    const attB = bd ? Math.round((nb(bd.v) - nb(bd.twr)) * 10) / 10 : null, luB = bd ? (bd.s.match(/effet des dates ([−+]?[\d,]+) point/) || [])[1] : null;
+    const attB = bd ? Math.round((nb(bd.v) - nb(bd.twr)) * 10) / 10 : null, luB = bd ? (bd.s.match(/dates ([−+]?[\d,]+) point/) || [])[1] : null;
     ok(bd && /^TRI/.test(bd.lab) && luB !== undefined && Math.abs(nb(luB || "x") - attB) < 1e-9, cas + " : bande Depuis le début : « effet des dates » = TRI − TWR affichés (" + (bd && bd.v) + " − " + (bd && bd.twr) + " = " + attB + " points)", bd && bd.s);
-    ok(bd && (/soit [−+]?[\d,]+ %\/an/.test(bd.s)) && !bd.coupe, cas + " : la case TRI tient à 390 px et dit « soit x %/an » (plus d'un an)", bd && { s: bd.s, coupe: bd.coupe });
+    ok(bd && !/\/an/.test(bd.s) && !bd.coupe, cas + " : la case TRI tient à 390 px, courte (pas de « /an » dans la case)", bd && { s: bd.s, coupe: bd.coupe });
     ok(bd && !/timing|\bpts?\b/.test(bd.txt), cas + " : plus de « timing » ni de « pts » dans Aujourd'hui");
     ok(!err.length, cas + " : 0 erreur JS", err); await ctx.close();
   }
@@ -162,7 +162,7 @@ const concorde = e => { const m = e.ecart.replace(/\s/g, " ").match(/Placements 
     const T = await p.evaluate(() => { const t = Moi.__ix.triDebut(null); return t && (t.pourquoi ? t : t.fin); });
     ok(T && Math.abs(T.tri - 0.10) < 0.001 && Math.abs(T.twr - (1.1 * 1100 / 1050 - 1)) < 0.001, "profil simple : 1 000 € mi-janvier, 1 050 € fin janvier, 1 100 € fin février : TRI +10,0 % (avant : +4,8 %), TWR compte aussi janvier", T);
     const bd = await p.evaluate(() => { const c = document.querySelector('.m-debut [data-def="tri"]'); return c ? c.innerText.replace(/\s+/g, " ") : ""; });
-    ok(/TRI/.test(bd) && /\+10,0 %/.test(bd) && /effet des dates/.test(bd), "profil simple : la bande montre TRI +10,0 % et l'effet des dates (« " + bd + " »)", bd);
+    ok(/TRI/.test(bd) && /\+10,0 %/.test(bd) && /dates/.test(bd), "profil simple : la bande montre TRI +10,0 % et l'effet des dates (« " + bd + " »)", bd);
     ok(!err.length, "profil simple : 0 erreur JS", err); await ctx.close();
   }
   /* ---------- 3. périodes, légende, aide, marché choisi, comptes, bulle, captures ---------- */

@@ -2495,8 +2495,8 @@ const DEFS = {
 function celTri(c, s) {
   const T = triDebut(null), bon = T && !T.pourquoi;   // le même calcul que la courbe « Contre le marché » sur « Tout » : TRI cumulé depuis le début
   const val = !T ? s.mwr : bon ? T.fin.tri : null;
-  const an = bon && ok(T.fin.triAn) ? "<br>soit " + pct(T.fin.triAn) + "/an" : "";
-  return c("tri", 'TRI<i class="qm" aria-hidden="true">?</i>', pct(val), sens(val), (bon ? "effet des dates<br>" + points(ecartAffiche(T.fin.tri, T.fin.twr)) : "effet des dates —") + an);
+  // relecture Claude (01/12) : case courte (2 lignes) ; le « par an » est dans le verdict de la courbe Stats › Contre le marché (période Tout)
+  return c("tri", 'TRI<i class="qm" aria-hidden="true">?</i>', pct(val), sens(val), bon ? "dates " + points(ecartAffiche(T.fin.tri, T.fin.twr)) : "dates —");
 }
 /** TWR de la bande : celui du MÊME calcul que le TRI (dernier relevé de l'historique), pour que « effet des dates » = TRI − TWR affichés, exactement */
 function twrBande(s) { const T = triDebut(null); return T && !T.pourquoi ? T.fin.twr : s.twr; }

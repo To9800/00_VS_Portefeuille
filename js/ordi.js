@@ -31,13 +31,42 @@
     aide.innerHTML = "<b>Raccourcis</b><span><kbd>1</kbd>–<kbd>4</kbd> onglets</span><span><kbd>N</kbd> nouvelle saisie</span><span><kbd>Échap</kbd> fermer</span>";
     nav.appendChild(aide);
     const brand = document.querySelector(".top .brand");
-    if (brand && !brand.querySelector(".ordi-titre")) { const t = document.createElement("b"); t.className = "ordi-seul ordi-titre"; brand.insertBefore(t, brand.firstChild); }
+    if (brand && !brand.querySelector(".ordi-titre")) { const t = document.createElement("b"); t.className = "ordi-seul ordi-titre"; brand.insertBefore(t, brand.firstChild);
+      const r = document.createElement("button"); r.type = "button"; r.className = "ordi-seul ordi-retour"; r.hidden = true; r.addEventListener("click", retourVitrine); t.after(r); }
+  }
+  /* Vitrine : on retient l'onglet d'où l'on vient (« ‹ Classement » à côté du titre, Échap y ramène) */
+  const NOMS_VUES = { classement: "Classement", mois: "Mois", moi: "Moi", trophees: "Podium" };
+  let derniere = "classement", origine = "classement";
+  function retourVitrine() {
+    if (typeof FICHE_RETOUR !== "undefined" && FICHE_RETOUR && typeof retourPodiumFiche === "function") retourPodiumFiche();
+    else if (typeof allerA === "function") allerA(origine);
   }
   function majTitre() {
     const t = document.querySelector(".top .ordi-titre"); if (!t) return;
-    const v = document.querySelector('.view:not([hidden])'), o = document.querySelector('.onglet[aria-current="page"] span');
-    t.textContent = v && v.dataset.vue === "fiche" ? "Vitrine" : o ? o.textContent : "";
+    const v = document.querySelector('.view:not([hidden])'), o = document.querySelector('.onglet[aria-current="page"] span'), vue = v ? v.dataset.vue : "";
+    if (vue === "fiche") { if (derniere !== "fiche") origine = derniere; } else if (vue) derniere = vue;
+    t.textContent = vue === "fiche" ? "Vitrine" : o ? o.textContent : "";
+    const r = document.querySelector(".top .ordi-retour");
+    if (r) { const dest = typeof FICHE_RETOUR !== "undefined" && FICHE_RETOUR ? "trophees" : origine; r.hidden = vue !== "fiche"; r.textContent = "‹ " + (NOMS_VUES[dest] || "Classement"); r.title = "Revenir (Échap)"; }
   }
+
+  /* ---------- mots de l'écran tactile → mots de la souris (seulement en version ordinateur ; remis à l'identique en sortant) ---------- */
+  const MOTS = [[/\bTouche (un|une|deux|le|la|les) /g, "Clique sur $1 "], [/\bTouche l'/g, "Clique sur l'"], [/\bTouche encore\b/g, "Clique encore"],
+    [/Toucher long : un marché seul/g, "Clic droit : un marché seul"], [/\bToucher pour\b/g, "Cliquer pour"],
+    [/le bouton retour du téléphone revient/g, "Échap revient"], [/\bce téléphone\b/g, "cet appareil"], [/\bCe téléphone\b/g, "Cet appareil"], [/\bton téléphone\b/g, "ton appareil"]];
+  const ZONES_MOTS = "main, .voile, .tuto, .toast";
+  const mots0 = new Map();   // nœud de texte → texte d'origine
+  function motsSouris(racine) {
+    if (!actif || !racine) return;
+    const w = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT); let n;
+    while ((n = w.nextNode())) {
+      const t = n.nodeValue; if (!/ouche|éléphone/.test(t)) continue;
+      if (!n.parentElement || !n.parentElement.closest(ZONES_MOTS)) continue;
+      let u = t; MOTS.forEach(([a, b]) => { u = u.replace(a, b); });
+      if (u !== t) { if (!mots0.has(n)) mots0.set(n, t); n.nodeValue = u; }
+    }
+  }
+  function motsTactiles() { mots0.forEach((t, n) => { if (n.isConnected) n.nodeValue = t; }); mots0.clear(); }
 
   /* ---------- grilles en deux colonnes : hauteur de chaque carte ---------- */
   function enGrille(c) { return !!c && c.isConnected && !c.closest(".view[hidden]") && getComputedStyle(c).gridAutoRows === U + "px"; }   // une page cachée n'est pas mesurée (elle l'est en s'affichant)
@@ -88,7 +117,9 @@
     if (!actif || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === "Escape") {   // une autre fenêtre a déjà réagi à Échap (elle se ferme seule) : on ne ferme pas la suivante
       if (e.defaultPrevented || signature() !== avant) return;
-      if (typeof fermerFenetreOuverte === "function" && fermerFenetreOuverte()) e.preventDefault();
+      if (typeof fermerFenetreOuverte === "function" && fermerFenetreOuverte()) { e.preventDefault(); return; }
+      const v = document.querySelector(".view:not([hidden])");
+      if (v && v.dataset.vue === "fiche" && !fenetreOuverte()) { e.preventDefault(); retourVitrine(); }
       return;
     }
     if (e.defaultPrevented || e.repeat || saisieTexte(e.target) || fenetreOuverte()) return;
@@ -105,18 +136,19 @@
     mo = new MutationObserver(muts => {
       const ok = n => n.nodeType === 1 && (n.matches(GRILLES) || !!n.querySelector(".s-corps"));
       if (muts.some(m => (m.target.nodeType === 1 && m.target.matches(GRILLES)) || [...m.addedNodes].some(ok))) grilles();
+      muts.forEach(m => { if (m.type === "characterData") motsSouris(m.target.parentElement); else m.addedNodes.forEach(n => motsSouris(n.nodeType === 3 ? n.parentElement : n.nodeType === 1 ? n : null)); });
     });
-    const main = document.querySelector("main"); if (main) mo.observe(main, { childList: true, subtree: true });
+    mo.observe(document.body, { childList: true, subtree: true });
     moNav = new MutationObserver(() => { majTitre(); grilles(); });
     const nav = document.querySelector(".tabbar"); if (nav) moNav.observe(nav, { attributes: true, subtree: true, attributeFilter: ["aria-current"] });
     document.querySelectorAll(".view").forEach(v => moNav.observe(v, { attributes: true, attributeFilter: ["hidden"] }));
-    majTitre(); grilles();
+    majTitre(); grilles(); motsSouris(document.body);
   }
   function eteindre() {
     if (!actif) return; actif = false;
     R.classList.remove("ordi");
     if (ro) ro.disconnect(); if (mo) mo.disconnect(); if (moNav) moNav.disconnect(); ro = mo = moNav = null;
-    nettoyer();
+    nettoyer(); motsTactiles();
   }
   function suivre() { if (MQ && MQ.matches) allumer(); else eteindre(); }
   suivre();

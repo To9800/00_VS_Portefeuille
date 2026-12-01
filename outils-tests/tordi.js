@@ -101,6 +101,35 @@ const fenetre = () => { if ([...document.querySelectorAll(".voile")].some(v => !
     await p.evaluate(() => allerA("classement")); await p.waitForTimeout(1200);
     const cl = await p.evaluate(() => { const t = document.querySelector("#v-classement .tour"), v = document.querySelector("#boite-verdict"); if (!t || !v) return null; const a = t.getBoundingClientRect(), c = v.getBoundingClientRect(); return { tour: Math.round(a.left), verdict: Math.round(c.left), tourL: Math.round(a.width) }; });
     ok(cl && cl.verdict > cl.tour + cl.tourL - 5, "Classement : le tableau à gauche, le verdict du mois à droite" + tag, cl);
+    /* relecture « utilisateur » (30/11) */
+    const bonus = await p.evaluate(() => { const h = document.querySelector("#v-classement h2.sec"); return h ? { taille: getComputedStyle(h).fontSize, vitrines: !!h.querySelector("#vers-fiches") && h.querySelector("#vers-fiches").getBoundingClientRect().width > 0 } : null; });
+    ok(bonus && bonus.taille === "0px" && bonus.vitrines, "Classement : pas de second titre « Classement » (le bouton Vitrines reste)" + tag, bonus);
+    const mots = await p.evaluate(() => { const t = document.querySelector("main").innerText; return { touche: /Touche un pilote/.test(t), clique: /Clique sur un pilote/.test(t) }; });
+    ok(!mots.touche && mots.clique, "textes souris : « Clique sur un pilote » au lieu de « Touche un pilote »" + tag, mots);
+    for (const [de, nom] of [["classement", "Classement"], ["mois", "Mois"]]) {
+      await p.evaluate(x => allerA(x), de); await p.waitForTimeout(700);
+      await p.evaluate(() => ouvrirFicheDe("Kévin")); await p.waitForTimeout(1500);
+      const f = await p.evaluate(() => { const r = document.querySelector(".ordi-retour"); return { titre: document.querySelector(".ordi-titre").textContent, retour: r && !r.hidden && r.getBoundingClientRect().width > 0 ? r.textContent : null }; });
+      if (de === "classement") { await p.keyboard.press("Escape"); } else { await p.click(".ordi-retour"); }
+      await p.waitForTimeout(700);
+      const apres = await p.evaluate(() => document.querySelector(".view:not([hidden])").dataset.vue);
+      ok(f.titre === "Vitrine" && f.retour === "‹ " + nom && apres === de, "Vitrine ouverte depuis " + nom + " : lien « ‹ " + nom + " » à côté du titre, " + (de === "classement" ? "Échap" : "le lien") + " y ramène" + tag, { f, apres });
+    }
+    await p.evaluate(() => allerA("mois")); await p.waitForTimeout(900);
+    const tab = await p.evaluate(() => { const t = document.querySelector("#v-mois table.grille"), c = t && t.parentElement; return t ? { t: Math.round(t.getBoundingClientRect().width), c: Math.round(c.getBoundingClientRect().width) } : null; });
+    ok(tab && tab.t >= tab.c - 8, "Mois : le tableau mois par mois remplit la largeur" + tag, tab);
+    await p.evaluate(() => { allerA("moi"); const t = document.querySelector('[data-m-ong="patrimoine"]'); if (t) t.click(); }); await p.waitForTimeout(1200);
+    const pat = await p.evaluate(() => ({ une: document.getElementById("v-moi").classList.contains("ordi-1col"), w: Math.round(document.querySelector("#v-moi details.acc").getBoundingClientRect().width), h: Math.round(document.querySelector("#v-moi .hero, #v-moi section").getBoundingClientRect().width) }));
+    ok(pat.une && Math.abs(pat.w - pat.h) < 4, "Moi › Patrimoine : une seule colonne centrée, rubriques repliées à la suite" + tag, pat);
+    await p.evaluate(() => { const t = document.querySelector('[data-m-ong="jour"]'); if (t) t.click(); }); await p.waitForTimeout(1000);
+    const mk = await p.evaluate(() => ({ aide: /Clic droit : un marché seul/.test(document.querySelector("#v-moi").innerText) || !/Toucher long/.test(document.querySelector("#v-moi").innerText), env: /Clique sur une enveloppe/.test(document.querySelector("#v-moi").innerText), avant: document.querySelectorAll("#v-moi [data-mk-cache].on").length }));
+    await p.click("#v-moi [data-mk-i]", { button: "right" }); await p.waitForTimeout(500);
+    const mk2 = await p.evaluate(() => ({ on: document.querySelectorAll("#v-moi [data-mk-cache].on").length, seul: document.querySelector("#v-moi [data-mk-i]").classList.contains("on") }));
+    ok(mk.aide && mk.env && mk2.on === 1 && mk2.seul, "Moi : « Clique sur une enveloppe », clic droit sur un marché = ce marché seul (comme le toucher long)" + tag, { mk, mk2 });
+    await p.evaluate(() => allerA("trophees")); await p.waitForTimeout(1500);
+    const pod = await p.evaluate(() => { const b = [...document.querySelectorAll(".saison .pod-tabs > button")].filter(x => x.getBoundingClientRect().width > 0), z = document.querySelector(".saison .pod-tabs").getBoundingClientRect(); return { n: b.length, d: Math.round(z.right - b[b.length - 1].getBoundingClientRect().right) }; });
+    ok(pod.n >= 3 && pod.d <= 2, "Podium : la barre Course / Stand / Écurie va jusqu'au bout, sans case vide" + tag, pod);
+    await p.evaluate(() => allerA("classement")); await p.waitForTimeout(800);
     // Échap ferme une fenêtre (Réglages), N ouvre la saisie, Échap la referme
     await p.click("#btn-reglages"); await p.waitForTimeout(400);
     const r1 = await p.evaluate(() => !document.getElementById("reglages").hidden);
@@ -136,6 +165,7 @@ const fenetre = () => { if ([...document.querySelectorAll(".voile")].some(v => !
     await p.keyboard.press("2"); await p.waitForTimeout(500);
     const v = await p.evaluate(() => document.querySelector(".view:not([hidden])").dataset.vue);
     ok(v === "classement", "les raccourcis clavier ne font rien hors ordinateur" + tag, v);
+    if (o.w === 390) { const t = await p.evaluate(() => /Touche un pilote/.test(document.querySelector("main").innerText) && !/Clique sur/.test(document.querySelector("main").innerText)); ok(t, "textes du téléphone inchangés (« Touche un pilote »)" + tag, t); }
     if (o.w === 390) await p.screenshot({ path: DOSSIER + "/390-classement" + (o.sombre ? "-sombre" : "-clair") + ".png" });
     ok(!err.length, "0 erreur JS" + tag, err.slice(0, 3));
     await ctx.close();

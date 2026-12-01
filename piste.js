@@ -690,7 +690,7 @@
         const q = (d, o) => [c * d - s2 * o, s2 * d + c * o, .2]; ailes.quad(q(4, 0), q(16, 0), q(16, 3.4), q(4, 3.4), v("#E9DFC6"), 0, [0, 0, 1]); ailes.quad(q(4, 0), q(4, 3.4), q(16, 3.4), q(16, 0), v("#D8CCB0"), 0, [0, 0, -1]); }
       ctx.rotors.push({ g: ailes, x, y: 17.5, z: z + 8.4, cap: 0, v: .5 }); occupe.push([x, z, 30]);
       // clins d'œil : souche avec une partie en cours (4 pions aux couleurs des joueurs), coffre du Versus
-      const [sx, sz] = m(L.souche), st = new Geo(); st.cylindre(0, 0, 0, 2.2, 1, 9, v("#8A6A48")); st.boite(0, 1, 0, 2.4, .08, 1.7, v("#2E5E8C")); ["#4C9AFF", "#2BB6A3", "#FF6FA8", "#F2994A"].forEach((c, k) => { st.cylindre(-.8 + k * .5, 1.08, (k % 2) * .5 - .25, .16, .45, 6, v(c), .2, .06); st.boule(-.8 + k * .5, 1.6, (k % 2) * .5 - .25, .14, v(c), .2); });
+      const [sx, sz] = m(L.souche), st = new Geo(); st.cylindre(0, 0, 0, 2.2, 1, 9, v("#8A6A48")); st.boite(0, 1, 0, 2.4, .08, 1.7, v("#2E5E8C")); ["#4C9AFF", "#2BB6A3", "#B3344F", "#F2994A"].forEach((c, k) => { st.cylindre(-.8 + k * .5, 1.08, (k % 2) * .5 - .25, .16, .45, 6, v(c), .2, .06); st.boule(-.8 + k * .5, 1.6, (k % 2) * .5 - .25, .14, v(c), .2); });
       st.boite(1.7, 1, .9, .7, .04, .5, v("#F4ECD8"), 0, .4); st.boite(2.1, 1, 1.3, .7, .04, .5, v("#F4ECD8"), 0, -.3); st.boite(-1.6, 1, -1, .45, .45, .45, v("#FFFFFF"), 0, .3); sol.poser(st, sx, 0, sz, 0, 1.6); occupe.push([sx, sz, 8]);
       const [kx, kz] = m(L.coffre), ch = new Geo(); ch.boite(0, 0, 0, 2.4, 1.4, 1.5, v("#7A4A26")); ch.boite(0, 1.4, -.5, 2.4, 1.3, .3, v("#94602F"), 0, 0); for (let k = 0; k < 9; k++) ch.boule((r() - .5) * 1.8, 1.4 + r() * .3, (r() - .5) * 1, .22, v("#F7CF55"), .6);
       sol.poser(ch, kx, 0, kz, .5, 1.5); lum.push([kx, 2.5, kz, 1, .85, .4, 6]); occupe.push([kx, kz, 6]); }
@@ -755,7 +755,7 @@
     { const x0 = m(760), z0 = m(405), w = m(150), d = m(120), g = new Geo(), bois = v("#6B5A48"), Hm = 4;
       boite(g, .4, 0, d / 2, .8, Hm, d, bois); boite(g, w - .4, 0, d / 2, .8, Hm, d, bois); boite(g, w / 2, 0, .4, w, Hm, .8, bois); boite(g, (w - 26) / 4, 0, d - .4, (w - 26) / 2, Hm, .8, bois); boite(g, w - (w - 26) / 4, 0, d - .4, (w - 26) / 2, Hm, .8, bois);
       boite(g, w / 2, .02, d / 2, w - 1.6, .05, d - 1.6, v("#8A7458"));
-      boite(g, 16, 1.2, 1.4, 22, 13, .3, v("#C49A63")); g.ov().boite(10, 9, 1.6, 6, 4, .1, v("#F4F1EA")); ["#4C9AFF", "#2BB6A3", "#FF6FA8", "#F2994A"].forEach((c, k) => g.ov().boite(18 + k * 1.3, 9, 1.62, .9, .9, .1, v(c), .3)); branche(g.ov(), [8, 3, 1.62], [24, 7, 1.62], .12, .12, v("#2BB673"), .4);
+      boite(g, 16, 1.2, 1.4, 22, 13, .3, v("#C49A63")); g.ov().boite(10, 9, 1.6, 6, 4, .1, v("#F4F1EA")); ["#4C9AFF", "#2BB6A3", "#B3344F", "#F2994A"].forEach((c, k) => g.ov().boite(18 + k * 1.3, 9, 1.62, .9, .9, .1, v(c), .3)); branche(g.ov(), [8, 3, 1.62], [24, 7, 1.62], .12, .12, v("#2BB673"), .4);
       boite(g, 44, 1.2, 1.4, 24, 12, .3, v("#F4F6F8"), .15); branche(g.ov(), [36, 4, 1.62], [50, 9, 1.62], .1, .1, v("#2F6FD0")); branche(g.ov(), [50, 9, 1.62], [54, 6, 1.62], .1, .1, v("#D62D2D"));
       g.cylindre(m(805) - x0, 0, m(487) - z0, 6, 2.6, 12, v("#2E6B4A")); for (let k = 0; k < 5; k++) boite(g, m(805) - x0 + (r() - .5) * 6, 2.62, m(487) - z0 + (r() - .5) * 6, 1, .04, 1.4, v("#F4ECD8"), 0, r() * PI);
       [[-8, 0], [8, 0], [0, -8], [0, 8]].forEach(([a, b]) => g.cylindre(m(805) - x0 + a, 0, m(487) - z0 + b, 1.4, 1.6, 8, v("#3A2A1E")));
@@ -833,7 +833,7 @@
     return K;
   }
   function mixHex(c1, c2, t) { const a = hex(c1), b = hex(c2), m = [0, 1, 2].map(i => Math.round((a[i] + (b[i] - a[i]) * t) * 255)); return "#" + m.map(v => v.toString(16).padStart(2, "0")).join(""); }
-  const COULEURS_J = ["#4C9AFF", "#2BB6A3", "#FF6FA8", "#F2994A"];   // les 4 premières couleurs (ne sert plus qu'aux vieilles cartes rangées : Forêt, Garage v5, Dunes v4)
+  const COULEURS_J = ["#4C9AFF", "#2BB6A3", "#B3344F", "#F2994A"];   // les 4 premières couleurs (ne sert plus qu'aux vieilles cartes rangées : Forêt, Garage v5, Dunes v4)   // v21.36 (Théo) : Clément en bordeaux, comme dans l'appli (avant : rose)
   const COULEURS_5 = [...COULEURS_J, "#B4E33D"], NOMS_5 = ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"];   // les 5 pilotes (Nicolas = k 4) : portraits ET clins d'œil (chars, pions, voyageurs…) ; NJ = leur nombre
   const NJ = COULEURS_5.length;   // 25/11 (Théo : « certaines cartes n'ont que 4 joueurs ») : tout ce qui représente les pilotes se compte sur cette liste
   /* ---------- Juin · Plateau maudit (jeu de plateau géant dans la jungle) ---------- */
@@ -8373,7 +8373,7 @@
      au nez rouge qui brille ; le Père Noël tient les rênes, la hotte déborde de cadeaux aux 5 couleurs. Servi par la carte (traversée au repos)
      et par le décor vivant de la course (EVENEMENTS.garage). */
   const TRN2D = (anime) => {
-    const INK = 'stroke="#2A0A0C" stroke-width="1.6" stroke-linejoin="round"', B5 = ["#4C9AFF", "#2BB6A3", "#FF6FA8", "#F2994A", "#C6E03A"];
+    const INK = 'stroke="#2A0A0C" stroke-width="1.6" stroke-linejoin="round"', B5 = ["#4C9AFF", "#2BB6A3", "#B3344F", "#F2994A", "#C6E03A"];
     const pas = (d, b) => anime ? `<animateTransform attributeName="transform" type="rotate" values="${d};${-d};${d}" dur=".5s" begin="${b}s" repeatCount="indefinite"/>` : "";
     const renne = (x, y, k, b) => `<g transform="translate(${x} ${y})"><g>${pas(5, b)}` +
       `<path d="M-9 1L-17 10M-5 2L-9 12M7 1L15 8M10 0L19 3" stroke="#5A3A1E" stroke-width="2.6" stroke-linecap="round"/>` +
@@ -8405,7 +8405,7 @@
     const K = kit(T, def, 1227, "g6-"), { s, a, r, f, W, H } = K, an = x => K.anime ? x : "", INK = `stroke="#07080B" stroke-width="1.6" stroke-linejoin="round"`, IN1 = `stroke="#07080B" stroke-width="1" stroke-linejoin="round"`;
     const G = (x, y, sc, rot, sy) => `<g transform="translate(${f(x)} ${f(y)})${sc && (sc !== 1 || sy) ? ` scale(${sc}${sy ? " " + sy : ""})` : ""}${rot ? ` rotate(${f(rot)})` : ""}">`;
     const O0 = v => K.anime ? 0 : (v === undefined ? 1 : v);
-    const CJ = COULEURS_J, BANDE = ["#4C9AFF", "#2BB6A3", "#FF6FA8", "#F2994A", "#C6E03A"];
+    const CJ = COULEURS_J, BANDE = ["#4C9AFF", "#2BB6A3", "#B3344F", "#F2994A", "#C6E03A"];
     const txt = (x, y, t, sz, c, o) => { o = o || {}; return `<text x="${f(x)}" y="${f(y)}" text-anchor="${o.ancre || "middle"}" font-family="${o.police || "Helvetica, Arial, sans-serif"}" font-weight="${o.gras || 900}" font-size="${sz}" fill="${c}">${t}</text>`; };
     const lin = (id, st, x2, y2) => s.push(`<linearGradient id="g6-${id}" x1="0" y1="0" x2="${x2 === undefined ? 0 : x2}" y2="${y2 === undefined ? 1 : y2}">${st.map(([o, c, op]) => `<stop offset="${o}" stop-color="${c}"${op !== undefined ? ` stop-opacity="${op}"` : ""}/>`).join("")}</linearGradient>`);
     const rad = (id, st, ex) => s.push(`<radialGradient id="g6-${id}" ${ex || 'r="50%"'}>${st.map(([o, c, op]) => `<stop offset="${o}" stop-color="${c}"${op !== undefined ? ` stop-opacity="${op}"` : ""}/>`).join("")}</radialGradient>`);

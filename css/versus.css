@@ -3550,3 +3550,23 @@ html.ordi #v-mois h2.sec.ordi-trie { cursor: pointer; }
 .cb-clas ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
 .cb-clas li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 8px; font: 600 13px/1.25 var(--f-text); }
 .cb-clas li.moi { background: rgba(232,182,64,.18); } .cb-clas .cb-rg { text-align: center; } .cb-clas b { font-family: var(--f-num); }
+/* ---------- v21.38 (Théo) · Mon portrait et Écurie : aperçu combiné tête + F1 (collé en haut), « Par défaut » bien visible, fonds du portrait, « Mes F1 » ---------- */
+.tp-duo { position: sticky; top: 0; z-index: 4; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 10px; margin: 0 -2px;
+  border-radius: 16px; background: var(--panel); border: 1px solid var(--rule); box-shadow: 0 6px 16px rgba(0,0,0,.16); }
+.tp-duo-av .av { width: 72px; height: 72px; } .tp-duo-av .av .casque { width: 56px !important; height: 56px !important; }
+.tp-duo-f1 { display: grid; place-items: center; min-width: 0; height: 64px; }
+.tp-duo-f1 img, .tp-duo-f1 svg { display: block; width: 100%; height: 100%; max-height: 64px; object-fit: contain; }
+.tp-def-b { flex: none; border: 1.5px solid var(--accent); background: var(--panel); color: var(--accent-ink, var(--accent)); border-radius: 999px; padding: 8px 11px; font: 700 12.5px/1 var(--f-text); white-space: nowrap; cursor: pointer; }
+.tp-def-b:active { transform: scale(.97); }
+#v-trophees .tp-duo { top: calc(env(safe-area-inset-top, 0px) + 62px); }
+#v-trophees:has(.tp-duo) .ecu-collant-b { display: none; }   /* l'éditeur ouvert : l'aperçu tient la place du bandeau (« Enregistrer » juste sous l'éditeur) */
+.regles.portrait .pt-apercu { display: block; padding: 6px 0 0; }
+.tp-b.sw.tp-fd { background: none; overflow: hidden; padding: 0; } .tp-b.sw.tp-fd svg { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.mes-f1 { display: grid; gap: 6px; margin: 10px 0 2px; } .mes-f1 .tp-k small { font: 600 10px/1 var(--f-text); letter-spacing: 0; text-transform: none; color: var(--ink-3); margin-left: 4px; }
+.mf1-o { gap: 10px; }
+.mf1-mini { position: relative; display: block; width: 76px; height: 46px; padding: 2px; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel-2); cursor: pointer; }
+.mf1-mini img, .mf1-mini svg { display: block; width: 100%; height: 100%; object-fit: contain; }
+.mf1-slot.on .mf1-mini { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent); }
+.mf1-n { position: absolute; left: 4px; top: 3px; font: 800 10px/1 var(--f-num); font-style: normal; color: var(--ink-3); }
+.tp-slot.vide.mf1-vide { flex: 0 0 76px; width: 76px; height: 46px; border-radius: 12px; }
+.ecu-fdp { margin-top: 8px; }

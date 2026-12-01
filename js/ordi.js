@@ -112,6 +112,85 @@
     document.querySelectorAll(GRILLES).forEach(c => { c.classList.remove("ordi-1col"); [...c.children].forEach(el => el.style.removeProperty("--ordi-n")); });
   }
 
+  /* ---------- Mois : le tableau « Mois par mois » triable d'un clic (Théo, 01/12 ; ordinateur seulement) ----------
+     Clic sur un mois = les pilotes du meilleur au moins bon ce mois-là (re-clic = l'inverse) ; clic sur « Pilote » ou un nom = A → Z, Z → A, puis
+     l'ordre d'origine ; « ↺ » ou le titre « Mois par mois » = l'ordre d'origine. L'indice (S&P 500…) reste en bas, à part.
+     On ne fait que déplacer les lignes <tr> déjà dessinées (aucun calcul, cases intactes). Le choix est gardé pendant la session et
+     reposé après chaque nouveau dessin de la page (MutationObserver « mo ») ; écouteurs délégués sur #v-mois, posés en allumant, retirés en éteignant. */
+  const CLE_TRI = "versus.ordi.triMois";
+  let tri = null, vMois = null, colSurvol = -1;
+  function lireTri() { try { const t = JSON.parse(sessionStorage.getItem(CLE_TRI) || "null"); return t && typeof t.k === "string" && (t.s === 1 || t.s === -1) ? t : null; } catch (e) { return null; } }
+  function garderTri() { try { if (tri) sessionStorage.setItem(CLE_TRI, JSON.stringify(tri)); else sessionStorage.removeItem(CLE_TRI); } catch (e) { /* stockage indisponible : le tri vaut pour la page */ } }
+  const tableMois = () => document.querySelector("#v-mois table.grille");
+  const valeurCase = td => { if (!td || td.classList.contains("vide")) return null; const v = parseFloat((td.textContent || "").replace(/[−–]/g, "-").replace(/[^\d,.+-]/g, "").replace(",", ".")); return isFinite(v) ? v : null; };
+  const nomLigne = tr => ((tr.cells[0] && tr.cells[0].textContent) || "").trim();
+  function preparerTable(t) {   // première rencontre de ce tableau (nouveau dessin) : ordre d'origine noté, en-têtes cliquables, commandes du coin
+    if (t.dataset.ordiTri) return; t.dataset.ordiTri = "1";
+    [...t.tBodies[0].rows].forEach((tr, i) => { tr.dataset.ordiI = i; if (!tr.classList.contains("indice") && tr.cells[0]) tr.cells[0].title = "Trier par pilote"; });
+    const ths = [...t.tHead.rows[0].cells];
+    ths.forEach((th, i) => { if (i) { th.dataset.ordiCle = th.textContent.trim(); th.tabIndex = 0; th.title = "Trier les pilotes par leur % de ce mois (re-clic : l'inverse)"; } });
+    if (ths[0]) ths[0].innerHTML = '<span class="ordi-tri-coin"><button type="button" class="ordi-tri-nom" title="Trier par pilote (A → Z, Z → A, puis l\'ordre d\'origine)">Pilote</button>'
+      + '<button type="button" class="ordi-tri-raz" title="Remettre l\'ordre d\'origine" aria-label="Remettre l\'ordre d\'origine">↺</button></span>';
+  }
+  function appliquerTri() {
+    const t = tableMois(); if (!actif || !t || !t.tHead || !t.tBodies[0]) return;
+    preparerTable(t);
+    const corps = t.tBodies[0], lignes = [...corps.rows], ths = [...t.tHead.rows[0].cells], o = tr => +tr.dataset.ordiI;
+    const col = tri && tri.k !== "@nom" ? ths.findIndex((th, i) => i > 0 && th.dataset.ordiCle === tri.k) : -1;
+    const parNom = !!tri && tri.k === "@nom", trie = parNom || col > 0;   // un mois qui n'est plus affiché (autre période) : ordre d'origine, le choix reste gardé
+    const pilotes = lignes.filter(tr => !tr.classList.contains("indice")), indices = lignes.filter(tr => tr.classList.contains("indice"));
+    const voulu = pilotes.sort((a, b) => {
+      if (parNom) return tri.s * nomLigne(a).localeCompare(nomLigne(b), "fr", { sensitivity: "base" }) || o(a) - o(b);
+      if (!trie) return o(a) - o(b);
+      const va = valeurCase(a.cells[col]), vb = valeurCase(b.cells[col]);
+      if (va === null || vb === null) return (va === null) - (vb === null) || o(a) - o(b);   // pas de % ce mois-là : en bas des pilotes
+      return tri.s * (vb - va) || o(a) - o(b);
+    }).concat(indices.sort((a, b) => o(a) - o(b)));
+    if (voulu.some((tr, i) => lignes[i] !== tr)) voulu.forEach(tr => corps.appendChild(tr));
+    ths.forEach((th, i) => { const on = i === 0 ? parNom : trie && i === col, fl = !on ? "" : parNom ? (tri.s === 1 ? "▲" : "▼") : (tri.s === 1 ? "▼" : "▲");
+      if (on) th.setAttribute("aria-sort", fl === "▲" ? "ascending" : "descending"); else th.removeAttribute("aria-sort");
+      if (i === 0) { const b = th.querySelector(".ordi-tri-nom"); if (b) b.dataset.ordiFl = fl; } else th.dataset.ordiFl = fl; });
+    t.classList.toggle("ordi-trie", trie);
+    const h = titreMois(t); if (h) { if (trie) h.title = "Remettre l'ordre d'origine"; else h.removeAttribute("title"); h.classList.toggle("ordi-trie", trie); }
+  }
+  function titreMois(t) { const s = t.closest(".scroll-x"), d = s && s.previousElementSibling; return d ? d.querySelector("h2.sec") : null; }
+  function defaireTable() {   // en quittant la version ordinateur : le tableau redevient exactement celui du téléphone
+    const t = tableMois(); if (!t || !t.dataset.ordiTri) return;
+    const corps = t.tBodies[0]; [...corps.rows].sort((a, b) => +a.dataset.ordiI - +b.dataset.ordiI).forEach(tr => { corps.appendChild(tr); delete tr.dataset.ordiI; if (tr.cells[0]) tr.cells[0].removeAttribute("title"); });
+    [...t.tHead.rows[0].cells].forEach((th, i) => { th.removeAttribute("aria-sort"); if (i) { delete th.dataset.ordiCle; delete th.dataset.ordiFl; th.removeAttribute("tabindex"); th.removeAttribute("title"); } else th.innerHTML = ""; });
+    t.querySelectorAll(".ordi-col").forEach(c => c.classList.remove("ordi-col"));
+    t.classList.remove("ordi-trie"); delete t.dataset.ordiTri;
+    const h = titreMois(t); if (h) { h.removeAttribute("title"); h.classList.remove("ordi-trie"); }
+  }
+  function cliquerTri(e) {
+    const t = e.target.closest && e.target.closest("table.grille"), g = tableMois();
+    if (e.target.closest && e.target.closest("h2.sec") && g && titreMois(g) === e.target.closest("h2.sec")) { if (tri) { tri = null; garderTri(); appliquerTri(); } return; }
+    if (!t || t !== g) return;
+    if (e.target.closest(".ordi-tri-raz")) tri = null;
+    else if (e.target.closest(".ordi-tri-nom") || e.target.closest("tbody tr:not(.indice) > td.nom")) tri = !tri || tri.k !== "@nom" ? { k: "@nom", s: 1 } : tri.s === 1 ? { k: "@nom", s: -1 } : null;
+    else { const th = e.target.closest("thead th[data-ordi-cle]"); if (!th) return; const k = th.dataset.ordiCle; tri = tri && tri.k === k ? { k, s: -tri.s } : { k, s: 1 }; }
+    garderTri(); appliquerTri();
+  }
+  function toucheTri(e) { if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("#v-mois table.grille thead th[data-ordi-cle]")) { e.preventDefault(); cliquerTri(e); } }
+  function survolTri(e) {   // la colonne survolée se surligne (la ligne : en CSS)
+    const c = e.target.closest && e.target.closest("td, th"), t = c && c.closest("table.grille"), g = tableMois();
+    const i = t && t === g && c.cellIndex > 0 ? c.cellIndex : -1; if (i === colSurvol && (i < 0 || (g && g.querySelector(".ordi-col")))) return;
+    if (g) g.querySelectorAll(".ordi-col").forEach(x => x.classList.remove("ordi-col"));
+    colSurvol = i; if (i > 0) [...g.rows].forEach(r => { if (r.cells[i]) r.cells[i].classList.add("ordi-col"); });
+  }
+  function quitterTri(e) { const g = tableMois(); if (g && (!e.relatedTarget || !g.contains(e.relatedTarget))) { g.querySelectorAll(".ordi-col").forEach(x => x.classList.remove("ordi-col")); colSurvol = -1; } }
+  function brancherTri() {
+    vMois = document.getElementById("v-mois"); if (!vMois) return;
+    tri = lireTri(); colSurvol = -1;
+    vMois.addEventListener("click", cliquerTri); vMois.addEventListener("keydown", toucheTri);
+    vMois.addEventListener("mouseover", survolTri); vMois.addEventListener("mouseout", quitterTri);
+    appliquerTri();
+  }
+  function debrancherTri() {
+    if (vMois) { vMois.removeEventListener("click", cliquerTri); vMois.removeEventListener("keydown", toucheTri); vMois.removeEventListener("mouseover", survolTri); vMois.removeEventListener("mouseout", quitterTri); }
+    defaireTable(); vMois = null;
+  }
+
   /* ---------- clavier ---------- */
   const signature = () => document.body.childElementCount + "|" + document.querySelectorAll(".voile:not([hidden])").length + "|" + document.querySelectorAll(".sort, .fin").length
     + "|" + (typeof GP_PLEIN !== "undefined" && !!GP_PLEIN) + "|" + (typeof GP_PLEIN !== "undefined" && !!GP_PLEIN && !!GP_PLEIN.photo);
@@ -204,6 +283,7 @@
       if (muts.some(m => (m.target.nodeType === 1 && m.target.matches(GRILLES)) || [...m.addedNodes].some(ok))) grilles();
       muts.forEach(m => { if (m.type === "characterData") motsSouris(m.target.parentElement); else m.addedNodes.forEach(n => motsSouris(n.nodeType === 3 ? n.parentElement : n.nodeType === 1 ? n : null)); });
       muts.forEach(m => { if (m.target === document.body && moFen) m.addedNodes.forEach(n => { if (n.nodeType === 1) moFen.observe(n, { attributes: true, attributeFilter: ["class", "hidden"] }); }); });
+      if (vMois && muts.some(m => m.target === vMois || (m.target.nodeType === 1 && vMois.contains(m.target) && m.target.closest("table.grille")))) appliquerTri();   // Mois redessiné : le tri est reposé avant l'affichage
       planifierCroix();   // v21.34 : une fenêtre ouverte, fermée ou redessinée → la croix suit (au plus une fois par image)
     });
     mo.observe(document.body, { childList: true, subtree: true });
@@ -213,14 +293,14 @@
     moNav = new MutationObserver(() => { majTitre(); grilles(); });
     const nav = document.querySelector(".tabbar"); if (nav) moNav.observe(nav, { attributes: true, subtree: true, attributeFilter: ["aria-current"] });
     document.querySelectorAll(".view").forEach(v => moNav.observe(v, { attributes: true, attributeFilter: ["hidden"] }));
-    majTitre(); grilles(); motsSouris(document.body);
+    majTitre(); grilles(); motsSouris(document.body); brancherTri();
   }
   function eteindre() {
     if (!actif) return; actif = false;
     R.classList.remove("ordi");
     if (ro) ro.disconnect(); if (mo) mo.disconnect(); if (moNav) moNav.disconnect(); if (moFen) moFen.disconnect(); ro = mo = moNav = moFen = null;
     if (croix && croix.isConnected) croix.remove();
-    nettoyer(); motsTactiles();
+    nettoyer(); motsTactiles(); debrancherTri();
   }
   function suivre() { if (MQ && MQ.matches) allumer(); else eteindre(); }
   suivre();

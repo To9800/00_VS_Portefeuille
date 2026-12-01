@@ -322,6 +322,7 @@
     return g;
   }
   /** les nuages de sable : de vrais points flous (et non plus des boules), sur les flancs de la tête et dans le sillage */
+  const SABLE_PT = [.86, .68, .46];
   function poussiereVer(J, dt) {
     const P = J.dust || (J.dust = []), e = J._E && J._E[0]; if (!e) return null;
     const vite = J.etat === "course" ? J.v / 40 : J.etat === "depart" ? J.emerge * .8 : .2, n = Math.min(14, Math.random() < (vite * 22 + J.plg * 30) * dt % 1 ? Math.ceil((vite * 22 + J.plg * 30) * dt) : Math.floor((vite * 22 + J.plg * 30) * dt));
@@ -329,9 +330,9 @@
       const p = add(add([e.c[0], e.sl + .3, e.c[2]], e.S, sd * r), e.T, -d), v = add(add([0, 3 + Math.random() * 6, 0], e.S, sd * (3 + Math.random() * 6)), e.T, -Math.random() * 4);
       P.push({ p, v, t: 0, d: 1.2 + Math.random() * 1.6, s: 3 + Math.random() * 4 }); }
     for (const q of J.part) { if (q._d) continue; q._d = 1; for (let k = 0; k < 3 && P.length < 260; k++) P.push({ p: [q.x, q.y, q.z], v: [q.vx * .6, q.vy * .7, q.vz * .6], t: 0, d: 1 + Math.random(), s: 4 + Math.random() * 4 }); }
-    const out = J._pp || (J._pp = new Float32Array(270 * 8)); let w = 0;
-    for (let i = P.length - 1; i >= 0; i--) { const q = P[i]; q.t += dt; if (q.t > q.d) { P.splice(i, 1); continue; } q.v[1] -= 4.5 * dt; q.v[0] *= 1 - dt * .9; q.v[2] *= 1 - dt * .9; q.p[0] += q.v[0] * dt; q.p[1] += q.v[1] * dt; q.p[2] += q.v[2] * dt; if (w + 8 > out.length) continue;
-      const k = q.t / q.d, al = Math.sin(Math.PI * Math.min(1, k * 1.4)) * .5 * (1 - k); out[w] = q.p[0]; out[w + 1] = q.p[1]; out[w + 2] = q.p[2]; out[w + 3] = .86; out[w + 4] = .68; out[w + 5] = .46; out[w + 6] = al; out[w + 7] = q.s * (1 + k * 1.8); w += 8; }
+    const out = J._pp || (J._pp = new Float32Array(340 * 8)); let w = 0;
+    for (let i = P.length - 1; i >= 0; i--) { const q = P[i]; q.t += dt; if (q.t > q.d) { P.splice(i, 1); continue; } q.v[1] -= (q.leger ? -1.2 : 4.5) * dt; q.v[0] *= 1 - dt * .9; q.v[2] *= 1 - dt * .9; q.p[0] += q.v[0] * dt; q.p[1] += q.v[1] * dt; q.p[2] += q.v[2] * dt; if (w + 8 > out.length) continue;
+      const k = q.t / q.d, al = Math.sin(Math.PI * Math.min(1, k * 1.4)) * .5 * (1 - k); const qc = q.c || SABLE_PT; out[w] = q.p[0]; out[w + 1] = q.p[1]; out[w + 2] = q.p[2]; out[w + 3] = qc[0]; out[w + 4] = qc[1]; out[w + 5] = qc[2]; out[w + 6] = al * (q.a || 1); out[w + 7] = q.s * (1 + k * 1.8); w += 8; }
     return out.subarray(0, w);
   }
   /* ---------- v21.34 (Théo) · 👹 LE BARON en 3D : un colosse obèse en lévitation au-dessus du sietch, robe noire, crâne chauve et blafard,
@@ -520,8 +521,17 @@
     /** le Baron flotte au-dessus du sietch (ligne d'arrivée, juste derrière le départ) : il vous regarde arriver, se balance, respire */
     const BARON3D = sculpterBaron(); BARON3D.spec = .3;
     const VIDE = { f: new Float32Array(10), n: 0 };
-    function baron3D() { if (J._baron && J.tete && Math.hypot(J._baron[0] - J.tete.x, J._baron[2] - J.tete.z) > 520 && J.etat === "course") return VIDE; /* loin : rien à dessiner */ const q = pt(L + S0 + 62, -16), q2 = pt(L + S0 - 60, 0), cap = Math.atan2(-(q2.z - q.z), q2.x - q.x), bob = Math.sin(J.t * .7) * .8, e = 1.45 * (1 + .012 * Math.sin(J.t * 1.3));
-      J._baron = [q.x, q.y + 15 + bob, q.z, cap]; BARON3D.M = O.modele(q.x, q.y + 15 + bob, q.z, cap + Math.sin(J.t * .23) * .12, 0, e); return BARON3D; }
+    /** v21.36 (Théo) · le Baron s'abîme avec les coups du groupe (pas de sang) : il descend vers le sable, penche, ses suspenseurs grésillent et fument ; vaincu, il gît dans le sable */
+    function baron3D() { if (J._baron && J.tete && Math.hypot(J._baron[0] - J.tete.x, J._baron[2] - J.tete.z) > 520 && J.etat === "course") return VIDE; /* loin : rien à dessiner */
+      const q = pt(L + S0 + 62, -16), q2 = pt(L + S0 - 60, 0), cap = Math.atan2(-(q2.z - q.z), q2.x - q.x), eb = J._eb || (J._eb = etatBaron()), mal = clamp(1 - eb.pv / (eb.pvMax || BARON_PV), 0, 1), mort = !!eb.battu;
+      const trem = mal > .3 && !mort ? Math.sin(J.t * 23) * .25 * mal : 0, bob = mort ? 0 : Math.sin(J.t * .7) * .8 * (1 - mal * .6) + trem, e = 1.45 * (1 + .012 * Math.sin(J.t * 1.3));
+      const haut = mort ? 1.2 : 15 - 9 * mal, pench = mort ? 1.15 : .28 * mal + (mal > .3 ? Math.sin(J.t * 1.7) * .04 * mal : 0);
+      J._baron = [q.x, q.y + haut + bob, q.z, cap]; BARON3D.M = O.modele(q.x, q.y + haut + bob, q.z, cap + Math.sin(J.t * .23) * .12 * (1 - mal), pench, e);
+      if (mal > .15 && J.dust && J.dust.length < 330 && Math.random() < (mort ? .5 : .35 + mal * .6)) {   // fumée noire et étincelles des suspenseurs abîmés
+        const k = Math.floor(Math.random() * 4), a2 = k / 4 * Math.PI * 2 + .78, fx = Math.cos(cap), fz = -Math.sin(cap), lx = Math.cos(a2) * 2.4 * e, lz = Math.sin(a2) * 2.4 * e;
+        const p0 = [q.x + fx * lx - fz * lz, q.y + haut + bob - .3 * e, q.z + fz * lx + fx * lz], et = Math.random() < .3;
+        J.dust.push({ p: p0, v: [(Math.random() - .5) * (et ? 9 : 2), et ? 4 + Math.random() * 5 : 2 + Math.random() * 2, (Math.random() - .5) * (et ? 9 : 2)], t: 0, d: et ? .5 : 2.4, s: et ? 1 : 5 + Math.random() * 5, c: et ? [1, .75, .3] : [.12, .11, .12], a: et ? 1.8 : 1.4, leger: true }); }
+      return BARON3D; }
     let ap = null;
     const jeu = {
       geos: geosVer(O),
@@ -720,7 +730,7 @@
   }
   async function envoyerCoup(t) {
     try { const r = typeof posterAdmin === "function" ? await posterAdmin({ action: "ver", op: "coup", temps: Math.round(t * 10) / 10 }, 15000) : null;
-      if (r && r.ok && Array.isArray(r.coups)) { SRV = r; SRV_T = Date.now(); const b = document.querySelector(".ver-msg.fin .ver-baron"); if (b) b.innerHTML = window.VER_APRES(t, true); poserEntreeVer(); } } catch (e) { }
+      if (r && r.ok && Array.isArray(r.coups)) { SRV = r; SRV_T = Date.now(); if (JEU) JEU._eb = null; const b = document.querySelector(".ver-msg.fin .ver-baron"); if (b) b.innerHTML = window.VER_APRES(t, true); poserEntreeVer(); } } catch (e) { }
   }
   window.__VER_COUP = envoyerCoup;
   function etatBaron() {

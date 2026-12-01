@@ -12256,6 +12256,10 @@
       for (let k = 0; k < P.length; k++) { const a = P[k], b = P[(k + 1) % P.length]; g.quad([a[0], a[1], z0], [b[0], b[1], z0], [b[0], b[1], z1], [a[0], a[1], z1], fonce, 0, [a[1] + b[1] > 3.6 ? 0 : 0, 1, 0]); }
       // bande d'accent sur la face extérieure de la dérive
       g.quad([AR + .42, 1.25, z1 + s * .01], [AR - .5, 1.25, z1 + s * .01], [AR - .5, 1.52, z1 + s * .01], [AR + .42, 1.52, z1 + s * .01], accent, emA, [0, 0, s]);
+      // v21.48 (Théo) : la plaque gagnée, émaillée sur la face extérieure de la dérive (liseré puis fond), au-dessus de la bande d'accent
+      if (v.plaque && v.plaque[0]) { const zf = z1 + s * .014, zb = z1 + s * .012, pf = hex(v.plaque[0]), pb = hex(v.plaque[1] || "#4A5060");
+        g.quad([AR + .36, 1.56, zb], [AR - .5, 1.56, zb], [AR - .5, 1.92, zb], [AR + .2, 1.92, zb], pb, .25, [0, 0, s]);
+        g.quad([AR + .32, 1.59, zf], [AR - .46, 1.59, zf], [AR - .46, 1.89, zf], [AR + .18, 1.89, zf], pf, .35, [0, 0, s]); }
       // fentes de la dérive (louvres)
       for (let k = 0; k < 3; k++) g.quad([AR + .2 - k * .2, .78, z1 + s * .01], [AR + .08 - k * .2, .78, z1 + s * .01], [AR + .08 - k * .2, 1.1, z1 + s * .01], [AR + .2 - k * .2, 1.1, z1 + s * .01], carbone, 0, [0, 0, s]);
     });

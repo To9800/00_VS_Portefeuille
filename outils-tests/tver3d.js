@@ -21,7 +21,7 @@ const ko = [], ok = (c, t) => { if (!c) ko.push(t); console.log((c ? "OUI " : "N
   await p.evaluate(() => ouvrirVer()); const tourne = await p.waitForSelector(".ver-tourne.on", { timeout: 6000 }).catch(() => null); ok(!!tourne, "téléphone à la verticale : « Tourne ton téléphone » s’affiche, rien ne part"); await p.screenshot({ path: OUT + "/0-tourne.png" }); if (tourne) await p.click(".ver-tourne button"); await p.waitForTimeout(1600);
   const etat = () => p.evaluate(() => { const J = __VER(); return J ? { mode3d: !!J.mode3d, etat: J.etat, s: Math.round(J.s), u: +J.u.toFixed(1), chrono: +J.chrono.toFixed(1), L: Math.round(J.L || 0), ips: J.ips.length ? Math.round(J.ips.length / J.ips.reduce((a, x) => a + x, 0)) : 0 } : null; });
   const e0 = await etat(); ok(e0 && e0.mode3d && e0.etat === "depart", "admin : l'épreuve s'ouvre en VRAIE 3D sur Dune, le ver jaillit " + JSON.stringify(e0)); await p.screenshot({ path: OUT + "/1-depart.png" });
-  await p.waitForFunction(() => __VER() && __VER().etat === "course", null, { timeout: 20000 }); await p.waitForTimeout(2500);
+  await p.waitForFunction(() => __VER() && __VER().etat === "course", null, { timeout: 60000 });   // machine de test sans carte graphique : ~4 images/s (le jeu ralentit le temps sous 20 images/s) await p.waitForTimeout(2500);
   const fa = await p.evaluate(() => { const J = __VER(); return { fant: !!J.fant }; });
   ok(fa.fant, "ton record a un fantôme : il est chargé pour la course");
   const e1 = await etat(); ok(e1.etat === "course" && e1.s > 45, "après 3 · 2 · 1, la course part (le ver avance) " + JSON.stringify(e1)); await p.screenshot({ path: OUT + "/2-course.png" });

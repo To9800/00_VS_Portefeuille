@@ -27,6 +27,8 @@ async function page(b, s, quand, sombre, admin) {
       const o = document.querySelector(".coupe-b"); return { n: c && c.n, txt: o ? o.innerText : "", ecl: o ? o.querySelectorAll(".cb-svg [data-ec]").length : 0, trouve: o ? o.querySelectorAll(".cb-ec.e-trouve").length : 0, manque: o ? o.querySelectorAll(".cb-ec.e-manque").length : 0,
         deb: o ? [...o.querySelectorAll("*")].some(x => x.getBoundingClientRect().right > innerWidth + 1) : true }; });
     await p.locator(".coupe-b .rg-c").screenshot({ path: "/tmp/coupe-" + (sombre ? "sombre" : "clair") + ".png" });
+    { const cl = await p.evaluate(() => { const o = document.querySelector(".coupe-b .cb-clas"); return o ? { n: o.querySelectorAll("li").length, txt: o.innerText.replace(/\s+/g, " ") } : null; });
+      ok(cl && cl.n === 4 && /Classement des éclats/.test(cl.txt) && /\/ 12/.test(cl.txt) && !/PROLOGUE|matière/i.test(cl.txt), "v21.37 · la Coupe montre le classement des éclats (combien chacun en a, jamais leur contenu)" + tag + " " + JSON.stringify(cl)); }
     ok(!err.length, "0 erreur JS" + tag + " " + JSON.stringify(err));
     ok(r.n === 2 && r.ecl === 12 && r.trouve === 2 && r.manque === 1, "la Coupe (personnelle) : 12 éclats, 2 trouvés par moi en couleur, 1 manqué, 9 à venir" + tag);
     ok(/PROLOGUE-FAUX/.test(r.txt) && /TEXTE-FAUX-0/.test(r.txt) && /trouvé en 2e/.test(r.txt) && /trouvé en premier 🥇/.test(r.txt) && /◇ ○/.test(r.txt) && /te manquera pour l'énigme\. 2 pilotes l'ont trouvé \(1er du classement : Clément\)/.test(r.txt) && /1 pilote l'a trouvé \(1er du classement : Devlin\)/.test(r.txt) && !r.deb, "mes textes et mes signes seulement, « trouvé en premier / en 2e », éclat manqué sans contenu, combien l'ont trouvé ; rien ne déborde à 390 px" + tag);

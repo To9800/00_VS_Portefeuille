@@ -1283,6 +1283,16 @@ function svgCoupe(c, actif) {
     '<path d="' + bol + '" fill="url(#' + k + 'v)" pointer-events="none"/>' + (reflet ? '<g clip-path="url(#' + k + 'b)" class="cb-reflets"><rect class="cb-reflet" x="-30" y="-60" width="22" height="100" fill="url(#' + k + 's)"/></g>' : "") +
     '<rect x="-61.5" y="-53.5" width="123" height="4.6" rx="2.3" fill="url(#' + k + 'o)" class="cb-bord"/></svg>';
 }
+/** v21.37 (Théo, 01/12) · 🏆 le classement de la Coupe brisée : combien d'éclats chacun a trouvés (jamais leur contenu), du plus au moins ; égalité = même place */
+function htmlClassementCoupe(c) {
+  let l;
+  if (c.exemple) l = [["Pilote A", 4], ["Toi", 3], ["Pilote B", 3], ["Pilote C", 1], ["Pilote D", 0]].map(([nom, n]) => ({ nom, n, moi: nom === "Toi" }));
+  else { if (typeof eclatsDe !== "function" || !D || !D.personnes) return ""; const moi = moiPilote(); l = D.personnes.map(p => ({ nom: p.nom, n: eclatsDe(p.nom), moi: p.nom === moi })).filter(x => x.n !== null); }
+  if (!l.length) return ""; l.sort((a, b) => b.n - a.n || a.nom.localeCompare(b.nom, "fr"));
+  let rang = 0, avant = null; const L = l.map((x, i) => { if (x.n !== avant) { rang = i + 1; avant = x.n; } return Object.assign({ rang }, x); });
+  return '<div class="cb-clas"><b class="cb-clas-t">🏆 Classement des éclats</b><small>Combien d\'éclats chacun a trouvés dans la saison (un par trésor de circuit). Ce qu\'ils contiennent reste secret.</small><ol>' +
+    L.map(x => '<li' + (x.moi ? ' class="moi"' : "") + '><span class="cb-rg">' + (x.n ? (x.rang === 1 ? "🥇" : x.rang === 2 ? "🥈" : x.rang === 3 ? "🥉" : x.rang + "e") : "–") + '</span><span class="cb-nm">' + esc(x.nom) + (x.moi && !c.exemple ? " <small>(toi)</small>" : "") + '</span><b>' + x.n + " / 12</b></li>").join("") + "</ol></div>";
+}
 function ouvrirCoupe(c0) {
   const c = c0 || coupeDonnees(); if (!c) return;
   document.querySelectorAll(".coupe-b").forEach(x => x.remove());
@@ -1299,7 +1309,7 @@ function ouvrirCoupe(c0) {
     '<div class="cb-haut">' + svgCoupe(c) + '<div><p class="cb-n"><b>' + (c.n || 0) + "</b> éclat" + ((c.n || 0) > 1 ? "s" : "") + " sur 12</p>" +
     '<p class="cb-leg"><span><i class="l-t"></i>trouvé</span><span><i class="l-v"></i>à venir</span><span><i class="l-m"></i>manqué</span></p><p class="cb-pro">' + esc(c.prologue || "") + "</p></div></div>" +
     (signes.length ? '<div class="cb-signes"><span>Les signes gravés</span><b>' + signes.map(esc).join(" ") + "</b><small>Chaque éclat porte un signe. Réunis, ils désignent un endroit…</small></div>" : "") +
-    '<ol class="cb-liste">' + (c.eclats || []).map(ligne).join("") + "</ol></div></div>";
+    htmlClassementCoupe(c) + '<ol class="cb-liste">' + (c.eclats || []).map(ligne).join("") + "</ol></div></div>";
   hoteFenetre().appendChild(o); document.documentElement.classList.add("fige");
   const fermer = () => { o.remove(); if (!document.querySelector(".regles")) document.documentElement.classList.remove("fige"); };
   o.querySelector(".rg-x").addEventListener("click", fermer); o.addEventListener("click", ev => { if (ev.target === o) fermer(); });

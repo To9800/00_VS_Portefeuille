@@ -3544,3 +3544,9 @@ html.ordi #v-mois .ordi-tri-nom[data-ordi-fl]:not([data-ordi-fl=""])::after { co
 html.ordi #v-mois .ordi-tri-raz { padding: 3px 6px; font-size: 12px; visibility: hidden; }
 html.ordi #v-mois table.grille.ordi-trie .ordi-tri-raz { visibility: visible; }
 html.ordi #v-mois h2.sec.ordi-trie { cursor: pointer; }
+/* v21.37 · 🏆 le classement de la Coupe brisée (nombre d'éclats, jamais leur contenu) */
+.cb-clas { margin: 10px 0 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(232,182,64,.45); background: rgba(232,182,64,.08); display: grid; gap: 6px; }
+.cb-clas-t { font: 800 14px/1.2 var(--f-text); } .cb-clas > small { font-size: 12px; opacity: .8; }
+.cb-clas ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.cb-clas li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 8px; font: 600 13px/1.25 var(--f-text); }
+.cb-clas li.moi { background: rgba(232,182,64,.18); } .cb-clas .cb-rg { text-align: center; } .cb-clas b { font-family: var(--f-num); }

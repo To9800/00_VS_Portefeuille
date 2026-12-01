@@ -1155,7 +1155,7 @@ function aidesHTML(t) {
 function aideBoutonHTML(t) {
   if (!t || !t.aides || !t.chrono) return "";
   const n = Math.max(1, Math.min(4, +t.aide || 1)), nx = typeof t.suivante === "number" ? t.suivante : n < 2 ? 2 : n < 4 ? 4 : 0, A = AIDES_TXT[nx];
-  return A ? '<button class="gp-aide-b" type="button" data-aide="' + nx + '" title="Aide : tu passeras derrière ceux qui en prennent moins">' + A.ico + " " + A.bouton + "</button>" : "";
+  return A ? '<button class="gp-aide-b" type="button" data-aide="' + nx + '" title="Aide : tu passeras derrière ceux qui en prennent moins" aria-label="' + A.bouton + '">' + A.ico + '<span class="gp-aide-t"> ' + A.bouton + "</span></button>" : "";
 }
 async function demanderAide(t, niveau, bt) {
   if (!t || !rechercheActive(t)) { toast("Les aides se demandent pendant ta recherche."); return; }
@@ -2010,7 +2010,7 @@ function pleinV2(o, y) {
   const P = GP_PLEIN; P.v2 = true; o.classList.add("v2");
   /* Théo, 19/11 : [Carte | Visite | Hélico | Survol] puis ▶ ⏭ ✕, ronds et en icônes seules */
   o.insertAdjacentHTML("beforeend", '<div class="gpp-bar">' + selVuesGP(vueGP(document.getElementById("gp-piste").dataset.circuit), "mini", true) +
-    '<button class="gpp-b gpp-son" type="button" data-son aria-label="Couper le son">🔊</button><button class="gpp-b gpp-sens" type="button" hidden></button><button class="gpp-b gpp-pause" type="button" aria-label="Mettre la course en pause" hidden>⏸\uFE0F Pause</button><button class="gpp-b gpp-play gpp-texte" type="button" aria-label="Revoir la course" title="Revoir">↻ Revoir</button><button class="gpp-b gpp-fin" type="button" aria-label="Aller à l\'arrivée" title="Aller à l\'arrivée" hidden>⏭</button><button class="gpp-b gpp-photo" type="button" aria-label="Mode photo : cacher toute l\'interface" title="Mode photo">📷</button><button class="gpp-b gpp-fermer" type="button" aria-label="Fermer le plein écran">✕</button></div>' +
+    '<button class="gpp-b gpp-son" type="button" data-son aria-label="Couper le son">🔊</button><button class="gpp-b gpp-sens gpp-texte" type="button" hidden></button><button class="gpp-b gpp-pause" type="button" aria-label="Mettre la course en pause" hidden>⏸\uFE0F Pause</button><button class="gpp-b gpp-play gpp-texte" type="button" aria-label="Revoir la course" title="Revoir">↻ Revoir</button><button class="gpp-b gpp-fin" type="button" aria-label="Aller à l\'arrivée" title="Aller à l\'arrivée" hidden>⏭</button><button class="gpp-b gpp-photo" type="button" aria-label="Mode photo : cacher toute l\'interface" title="Mode photo">📷</button><button class="gpp-b gpp-fermer" type="button" aria-label="Fermer le plein écran">✕</button></div>' +
     '<div class="gpp-tourne" hidden><b>📱↻</b> Tourne ton téléphone<br><small>pour voir le circuit en grand</small></div>');
   const stopSv = () => { try { if (GP_INST && GP_INST.api.arreterSurvol) GP_INST.api.arreterSurvol(); } catch (e) { } };
   o.querySelectorAll(".gpp-bar [data-gpv]").forEach(b => b.addEventListener("click", () => { stopSv(); choisirVueGP(b.dataset.gpv, y); majSurvolPlein(true); }));
@@ -2028,7 +2028,7 @@ function pleinV2(o, y) {
      Le bouton n'apparaît que si le téléphone sait tourner l'écran tout seul (Android) ; sur iPhone, on tourne simplement le téléphone. */
   const sensVoulu = () => stock.get("versus.pleinSens") === "portrait" ? "portrait" : "landscape";
   const paysage = () => { try { if (screen.orientation && screen.orientation.lock) return screen.orientation.lock(sensVoulu()).then(() => true, () => false); } catch (e) { } return Promise.resolve(false); };
-  const bs = o.querySelector(".gpp-sens"), majSens = () => { const pt = sensVoulu() === "portrait"; bs.textContent = pt ? "▭" : "📱"; bs.title = pt ? "Passer en paysage" : "Passer en portrait"; bs.setAttribute("aria-label", bs.title); };
+  const bs = o.querySelector(".gpp-sens"), majSens = () => { const pt = sensVoulu() === "portrait"; bs.textContent = pt ? "↔️ Paysage" : "📱 Portrait"; bs.title = pt ? "Passer en paysage" : "Passer en portrait"; bs.setAttribute("aria-label", bs.title); };
   bs.addEventListener("click", () => { stock.set("versus.pleinSens", sensVoulu() === "portrait" ? "paysage" : "portrait"); majSens(); const t = o.querySelector(".gpp-tourne"); if (t) t.hidden = true;
     paysage().then(() => { if (GP_INST) { GP_INST.api.redim(); setTimeout(() => GP_INST && GP_INST.api.redim(), 350); } }); });
   majSens();

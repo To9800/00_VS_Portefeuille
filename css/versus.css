@@ -1713,7 +1713,7 @@ details.ex-bloc > summary .ex-niv small::after { content: " ▾"; } details.ex-b
 .tc-md.m-fer { background: radial-gradient(circle at 35% 30%, #8E949B, #4A4F56 60%, #6B4A36); color: #F1ECE8; }
 .tc-md.m-pierre { background: #A49C90; color: #2E2A24; }
 .tc-souv { margin: 2px 0 6px; font-size: 11.5px; opacity: .9; }   /* v20.86 : l'énigme résolue, gardée en souvenir par le trouveur */
-.tc-pal { font-weight: 600; opacity: .8; white-space: nowrap; } .tc-l .tc-tps { text-align: right; white-space: normal; }
+.tc-pal { font-weight: 600; opacity: .8; white-space: nowrap; } .tc-l .tc-pal { display: block; font-size: .85em; }   /* v21.51 : le palier sous le temps, le nom du pilote garde sa place */ .tc-l .tc-tps { text-align: right; white-space: normal; }
 .tr-paliers { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; } .tr-paliers li { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
 .tr-paliers b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--panel-2, rgba(127,127,127,.15)); border: 1px solid var(--rule, rgba(127,127,127,.3)); font-size: 11px; }
 .cn-pal { margin: -6px 0 2px !important; font-size: 13px !important; opacity: .85; }
@@ -1972,7 +1972,7 @@ html.sans-qm .qm, html.sans-qm .qm-b { display: none !important; }
 .gp-aides { display: none; margin-top: 4px; gap: 4px 8px; align-items: center; flex-wrap: wrap; white-space: normal; }
 .gp-enigme.actif.ouverte .gp-aides { display: flex; }   /* le palier : encadré déplié ; le bouton d'aide, lui, est sur la ligne du chrono */
 .gp-enigme.actif .gp-lance { flex-wrap: wrap; }   /* chrono · pause · aide : une ligne si elle tient, sinon le bouton d'aide passe dessous */
-@media (orientation: landscape) { .gp-plein .gp-enigme.actif:not(.ouverte) .gp-aide-b { display: none; } }   /* plein écran couché : peu de hauteur, l'énigme d'abord ; un toucher sur l'encadré montre l'aide */
+@media (orientation: landscape) { .gp-plein .gp-enigme.actif:not(.ouverte) .gp-aide-b { min-width: 32px; padding: 4px 8px; } .gp-plein .gp-enigme.actif:not(.ouverte) .gp-aide-t { display: none; } }   /* v21.51 (relecture jeu-joueur) : plein écran couché, encadré replié : l'aide reste visible en icône seule (💡 / 🔎 / 🌡️) ; dépliée, avec son texte */
 .gp-pal { font: 600 11px/1.3 var(--f-text); color: #F3E6C4; opacity: .85; } .gp-pal.p2, .gp-pal.p3, .gp-pal.p4 { color: #FFE08A; opacity: 1; }
 .gp-aide-b { flex: none; min-height: 32px; padding: 4px 11px; border-radius: 999px; border: 1px solid rgba(255,224,138,.55); background: rgba(255,224,138,.14); color: #FFE08A; font: 700 12px/1.2 var(--f-text); cursor: pointer; }
 .gp-aide-b:disabled { opacity: .6; cursor: default; }

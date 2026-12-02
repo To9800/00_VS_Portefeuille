@@ -180,9 +180,9 @@ const deborde = () => [...document.querySelectorAll(".av-ov *, .av-case *, .av-b
     ok(fd.es === 0 && /Faux départ/.test(fd.txt), "« Le départ du traîneau » : toucher en moins de 100 ms = faux départ, rien n'est compté " + JSON.stringify(fd));
     // bornes : un score impossible n'est ni gardé ni mis en file
     const bo = await p.evaluate(async () => { document.querySelectorAll(".av-case [data-av-fermer]").forEach(x => x.click()); ouvrirCaseAvent(2); document.querySelector(".av-case [data-avj='go']").click(); await new Promise(r => setTimeout(r, 100));
-      const G = document.querySelector(".av-case").jeu.etat(); G.score = 500; G.finir(); await new Promise(r => setTimeout(r, 200));
-      return { rec: recordsAvent().cadeaux, file: fileAvent().cadeaux || null, v: document.querySelector(".avj-voile").innerText, bornes: [scoreValide("cadeaux", 400), scoreValide("cadeaux", 401), scoreValide("feux", 99), scoreValide("memory", 3)] }; });
-    ok(bo.rec !== 500 && !bo.file && /hors des limites/.test(bo.v) && bo.bornes.join() === "true,false,false,false", "bornes de l'appli = celles du serveur : 500 cadeaux ni gardé ni envoyé " + JSON.stringify(bo));
+      const G = document.querySelector(".av-case").jeu.etat(), max = AV_BORNES.cadeaux[1]; G.score = max + 100; G.finir(); await new Promise(r => setTimeout(r, 200));
+      return { max, rec: recordsAvent().cadeaux, file: fileAvent().cadeaux || null, v: document.querySelector(".avj-voile").innerText, bornes: [scoreValide("cadeaux", max), scoreValide("cadeaux", max + 1), scoreValide("feux", 99), scoreValide("memory", 3)] }; });
+    ok(bo.rec !== bo.max + 100 && !bo.file && /hors des limites/.test(bo.v) && bo.bornes.join() === "true,false,false,false", "bornes de l'appli = celles du serveur : un score au-dessus du maximum (" + (bo.max + 100) + " cadeaux) ni gardé ni envoyé " + JSON.stringify(bo));
     // le serveur refuse un record : il n'est pas gardé comme record local et ne bloque pas les suivants
     o.refuse = true;
     const rf = await p.evaluate(async () => { const R = recordsAvent(); R.pile = 300; stock.set("versus.aventRecords", JSON.stringify(R)); mettreEnFileAvent("pile", 300); await new Promise(r => setTimeout(r, 900)); return { rec: recordsAvent().pile, file: fileAvent().pile || null }; });

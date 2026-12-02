@@ -5,8 +5,8 @@
    Vérifie, pour chacun des 7 jeux :
    - chaque cause de perte de vie fait bien perdre une vie (et une seule : 1 s d'invincibilité), avec le flash rouge et le son « rate » ;
    - dans la vraie appli, la partie s'arrête à 0 vie (« Plus de vies ! Tu as tenu … »), le record part au serveur AVEC « vies: 1 » (et seulement pour ces 7 jeux) ;
-   - pilotes automatiques (le vrai code du jeu, pas à pas de 1/60 s) : le pilote PARFAIT (jamais d'erreur, réflexes de champion) finit toujours par perdre
-     ses 3 vies en moins de 4 min ; les durées et scores des pilotes parfait, moyen et débutant sont affichés (pour régler les maximums du serveur) ;
+   - pilotes automatiques (le vrai code du jeu, pas à pas de 1/60 s) : le moyen et le débutant finissent toujours par perdre leurs 3 vies, le PARFAIT
+     tient au moins autant (pas de durée maximale, 02/12) ; les durées et scores des pilotes parfait, moyen et débutant sont affichés (pour régler les maximums du serveur) ;
    - l'écran d'accueil dit « Nouveau : 3 vies, plus de chrono », l'aide ne parle plus de durée ni de pénalité ; ❤️❤️❤️ en haut ; 0 erreur JS ; capture à 390 px.
    Les autres jeux ne changent pas (pas de vies, pas de « vies » envoyé). « Réduire les animations » : le flash devient un cadre fixe, rien ne bouge en plus. */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
@@ -97,7 +97,7 @@ function installerPilotes() {
           if (rnd() < P.err) { const mal = reste.find(o => o.i !== S.sel && !(o.z.c === a.c && o.z.m === a.m)); if (mal) i = mal.i; } quand = G.t + P.pas; }
         JEUX_AVENT.chaussettes.toucher(G, 35 + (i % 6) * 50, i < 6 ? 150 : 290, "down"); }; },
     livraison(G, P, rnd) { const vise = new WeakSet(), jit = new WeakMap();
-      return () => { const S = G.s, v = 80 + G.t * 2.2;
+      return () => { const S = G.s, v = window.avLivV ? avLivV(G.t) : 80 + G.t * 2.2;
         S.m.forEach(m => { if (vise.has(m) || m.servie || m.ratee) return;
           if (!jit.has(m)) jit.set(m, (rnd() - .5) * 2 * P.sigma + (rnd() < P.err ? (rnd() < .5 ? -1 : 1) * .25 : 0));
           const top = G.H - 40 - m.h - 26, T = Math.sqrt(2 * (top - 84) / 520) + 1 / 120, cx = m.x + m.cx;
@@ -164,7 +164,7 @@ const fmtS = s => s < 60 ? Math.round(s) + " s" : Math.floor(s / 60) + " min " +
       // ❄️ un flocon normal puis un flocon doré qui fondent
       { const G = partie("flocons"); G.s.p = 99; G.s.f = [{ x: 100, y: G.H - 30, v: 100, w: 0, or: false, r: 14 }]; pas("flocons", G, .1); const normal = G.vies;
         G.inv = 0; G.s.f = [{ x: 100, y: G.H - 30, v: 100, w: 0, or: true, r: 14 }]; pas("flocons", G, .1); res.flocons = { normal, dore: G.vies }; }
-      // 🧦 une erreur ; trop lent (10 s pour la 1re corde, puis de moins en moins, 2,5 s au moins)
+      // 🧦 une erreur ; trop lent (10 s pour la 1re corde, puis de moins en moins, 3,7 s au moins depuis le 02/12 : toujours faisable)
       { const G = partie("chaussettes"), S = G.s, a = 0, bad = S.l.findIndex((z, k) => k > 0 && !(z.c === S.l[0].c && z.m === S.l[0].m)), pos = i => [35 + (i % 6) * 50, i < 6 ? 150 : 290];
         J.chaussettes.toucher(G, ...pos(a), "down"); J.chaussettes.toucher(G, ...pos(bad), "down"); const erreur = G.vies;
         G.inv = 0; const lim0 = S.lim; pas("chaussettes", G, lim0 + .05); const lent = G.vies; S.cordes = 100; avNouvellesChaussettes(G);
@@ -183,7 +183,7 @@ const fmtS = s => s < 60 ? Math.round(s) + " s" : Math.floor(s / 60) + " min " +
     ok(r.renne.erreur === 2 && r.renne.lent === 1 && Math.abs(r.renne.lim0 - 5) < .01 && r.renne.lim10 < r.renne.lim0 && r.renne.limMin === 1.5 && r.renne.plus15, "🦌 une erreur = −1 vie ; trop lent = −1 vie ; temps par grille 5 s → 1,5 s au moins ; plus de « +1,5 s » " + JSON.stringify(r.renne));
     ok(r.boules.echappe === 2 && r.boules.renne === 1 && r.boules.lutinTouche === 1 && r.boules.score === 1, "☃️ un lutin qui redescend sans être touché = −1 vie ; un renne touché = −1 vie ; un lutin touché ne coûte rien " + JSON.stringify(r.boules));
     ok(r.flocons.normal === 2 && r.flocons.dore === 1, "❄️ un flocon (normal ou doré) qui fond au sol = −1 vie " + JSON.stringify(r.flocons));
-    ok(r.chaussettes.erreur === 2 && r.chaussettes.lent === 1 && r.chaussettes.lim0 === 10 && r.chaussettes.limMin === 2.5, "🧦 une erreur = −1 vie ; trop lent = −1 vie ; temps par corde 10 s → 2,5 s au moins " + JSON.stringify(r.chaussettes));
+    ok(r.chaussettes.erreur === 2 && r.chaussettes.lent === 1 && r.chaussettes.lim0 === 10 && r.chaussettes.limMin === 3.7, "🧦 une erreur = −1 vie ; trop lent = −1 vie ; temps par corde 10 s → 3,7 s au moins " + JSON.stringify(r.chaussettes));
     ok(r.livraison.passee === 2, "🏠 une cheminée qui passe sans son cadeau = −1 vie " + JSON.stringify(r.livraison));
     ok(r.biscuits.mal === 2 && r.biscuits.brule === 1, "🍪 un biscuit mal trié = −1 vie ; un biscuit qui brûle = −1 vie " + JSON.stringify(r.biscuits));
     ok(Object.values(r.inactif).every(x => x[0] && x[1] === 0 && x[2] < 60), "sans rien toucher, chaque jeu s'arrête à 0 vie (en moins d'une minute) " + JSON.stringify(r.inactif));
@@ -204,8 +204,8 @@ const fmtS = s => s < 60 ? Math.round(s) + " s" : Math.floor(s / 60) + " min " +
       console.log("  " + id.padEnd(12) + ["parfait", "moyen", "debutant"].map(pr => pr + " " + fmtS(med(T[pr].t)) + " [" + fmtS(Math.min(...T[pr].t)) + "-" + fmtS(Math.max(...T[pr].t)) + "] · " + med(T[pr].score) + " [" + Math.min(...T[pr].score) + "-" + Math.max(...T[pr].score) + "]").join("  |  ")); }
     console.log("");
     for (const id of VIES) { const T = tableau[id];
-      ok(T.parfait.fin && Math.max(...T.parfait.t) < 240, id + " · le pilote parfait finit toujours par perdre ses 3 vies, en moins de 4 min (" + T.parfait.t.map(fmtS).join(", ") + ")");
-      ok(T.moyen.fin && T.debutant.fin && med(T.debutant.score) < med(T.moyen.score) && med(T.moyen.score) < med(T.parfait.score) && med(T.debutant.t) < med(T.parfait.t), id + " · plus on joue bien, plus on marque (débutant " + med(T.debutant.score) + " < moyen " + med(T.moyen.score) + " < parfait " + med(T.parfait.score) + ") et le débutant tient moins longtemps que le parfait (" + fmtS(med(T.debutant.t)) + " < " + fmtS(med(T.parfait.t)) + ")");
+      ok(T.moyen.fin && T.debutant.fin && med(T.parfait.t) >= med(T.moyen.t), id + " · le moyen et le débutant finissent toujours par perdre ; le parfait tient au moins aussi longtemps (pas de durée maximale : Théo, 02/12) (" + T.parfait.t.map(fmtS).join(", ") + ")");
+      ok(med(T.debutant.score) < med(T.parfait.score) && med(T.moyen.score) < med(T.parfait.score) && med(T.debutant.t) < med(T.parfait.t), id + " · le parfait marque plus que le moyen et le débutant (débutant " + med(T.debutant.score) + " < moyen " + med(T.moyen.score) + " < parfait " + med(T.parfait.score) + ") et le débutant tient moins longtemps que le parfait (" + fmtS(med(T.debutant.t)) + " < " + fmtS(med(T.parfait.t)) + ")");
       const bornes = await p.evaluate(id => AV_BORNES[id], id);
       ok(Math.max(...T.parfait.score) <= bornes[1], id + " · les bornes de l'appli laissent passer le meilleur score du pilote parfait (" + Math.max(...T.parfait.score) + " ≤ " + bornes[1] + ")"); }
     fs.writeFileSync(path.join(DOSSIER, "pilotes.json"), JSON.stringify(tableau, null, 1));

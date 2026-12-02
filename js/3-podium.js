@@ -798,7 +798,13 @@ function lutinOffert() { try { return Number(stock.get("versus.lutin")) > 0; } c
 function aLutin(nom) { try { return lutinOffert() && !!D && Array.isArray(D.personnes) && D.personnes.some(p => p.nom === nom); } catch (e) { return false; } }
 function badgeLutin() { return { id: LUTIN.id, ico: LUTIN.ico, txt: LUTIN.txt, nom: LUTIN.nom, niv: 1, html: '<span class="bdg lutin" aria-label="Lutin impatient" data-bdg="' + esc(LUTIN.t) + '">' + LUTIN.ico + "</span>" }; }   // ico = le dessin (HTML) ; txt = pour les textes purs
 /** sur la ligne du Classement quand les autres badges sont cachés (tour de chauffe, rideau de la course) : le Lutin seul */
-function badgeLutinLigne(nom) { return aLutin(nom) ? '<span class="bdgs lutin-seul">' + badgeLutin().html + "</span>" : ""; }
+/** le choix de badges qui compte : pendant le tour de chauffe, une ancienne liste sans aucun badge de décembre (ex. ["gant"]) = choix automatique ; seul [] enregistré = « aucun badge » */
+function choixBadgesDe(nom, e) { let c = null; try { c = (e || equipDe(nom)).badges; } catch (er) { return null; }
+  if (!Array.isArray(c)) return null; if (!c.length || !basesSeules()) return c; const d = c.filter(id => id === LUTIN.id); return d.length ? d : null; }
+function badgeLutinLigne(nom, e) { if (!aLutin(nom)) return ""; const c = choixBadgesDe(nom, e);
+  return Array.isArray(c) && !c.includes(LUTIN.id) ? "" : '<span class="bdgs lutin-seul">' + badgeLutin().html + "</span>"; }   // v21.69 : masqué s'il n'est pas épinglé (choix du pilote, [] = aucun badge)
+/** v21.69 (Théo) · les badges qu'on peut épingler : pendant le tour de chauffe, seulement ceux vraiment possédés de décembre (le Lutin) ; rien de 2027 ne fuit */
+function badgesChoix(nom) { return basesSeules() ? (aLutin(nom) ? [badgeLutin()] : []) : badgesPossedes(nom); }
 /** la remise à zéro est arrivée du serveur : le Lutin est distribué (une fois pour toutes), annoncé, et la vue se redessine */
 function distribuerLutin(rp) {
   try { rp = Number(rp); if (!(rp > 0) || simulation() || (typeof aventApercu === "function" && aventApercu()) || lutinOffert()) return;
@@ -850,10 +856,9 @@ function badgesPossedes(nom) {
   if (aLutin(nom)) l.push(badgeLutin());   // 🧝 v21.61 : offert à tous (le moins prestigieux, en dernier)
   return l;
 }
-/** Les badges affichés : ceux épinglés dans l'Écurie (3 au plus), sinon les 3 plus prestigieux */
+/** Les badges affichés : ceux épinglés dans l'Écurie (3 au plus ; [] = aucun badge, gardé), sinon (null) les 3 plus prestigieux */
 function badgesAffiches(nom, e) {
-  if (basesSeules()) return aLutin(nom) ? [badgeLutin()] : [];   // 🧝 v21.61 : pendant le tour de chauffe, le Lutin seul
-  const tous = badgesPossedes(nom), choix = (e || equipDe(nom)).badges;
+  const tous = badgesChoix(nom), choix = choixBadgesDe(nom, e);   // 🧝 v21.61 : pendant le tour de chauffe, le Lutin seul (v21.69 : s'il est épinglé)
   if (!Array.isArray(choix)) return tous.slice(0, 3);
   return choix.map(id => tous.find(b => b.id === id)).filter(Boolean).slice(0, 3);
 }
@@ -862,16 +867,18 @@ function badgesNom(nom, e) {
   if (!saisonVisible()) return "";
   let h = "";
   if (leaderSaison() === nom) h += '<span class="bdg jaune" data-bdg="🟡 ' + esc(nom) + ' est en tête du championnat de la saison : il porte le liseré or sur son casque, jusqu\'à ce qu\'un autre le dépasse.">🟡</span>';
-  const tous = badgesPossedes(nom), vus = badgesAffiches(nom, e), autres = tous.filter(b => !vus.some(x => x.id === b.id));
+  const tous = badgesPossedes(nom), vus = badgesAffiches(nom, e), autres = aucunBadge(nom, e) ? [] : tous.filter(b => !vus.some(x => x.id === b.id));   // v21.69 : « aucun badge » = pas de « +N » non plus
   h += vus.map(b => b.html).join("");
   if (autres.length) h += '<span class="bdg bdg-plus" data-bdg="' + esc(nom + " a aussi : " + autres.map(b => (b.txt || b.ico) + " " + b.nom).join(", ") + ". Chacun choisit les 3 badges affichés sur sa ligne dans Podium › Écurie › Badges.") + '">+' + autres.length + "</span>";
   return h;
 }
+/** v21.69 · le pilote a choisi « aucun badge » (liste vide enregistrée) ; null = choix automatique */
+function aucunBadge(nom, e) { const c = choixBadgesDe(nom, e); return Array.isArray(c) && !c.length; }
 /** lot47 · badges de la « ligne vivante » du Classement (saison seulement) : les 3 épinglés au plus, puis « +N ».
  *  Plus de 🟡 ici : le leader du championnat se voit à sa tête cerclée d'or (et c'est expliqué dans le détail de sa ligne). */
 function badgesLigne(nom, e) {
-  if (basesSeules() || !saisonJouee() || (typeof moisSousRideau === "function" && moisSousRideau())) return badgeLutinLigne(nom);   // v21.44 : les badges attendent la course (🧝 v21.61 : sauf le Lutin)
-  const tous = badgesPossedes(nom); if (!tous.length) return "";
+  if (basesSeules() || !saisonJouee() || (typeof moisSousRideau === "function" && moisSousRideau())) return badgeLutinLigne(nom, e);   // v21.44 : les badges attendent la course (🧝 v21.61 : sauf le Lutin)
+  const tous = badgesPossedes(nom); if (!tous.length || aucunBadge(nom, e)) return "";   // v21.69 : « aucun badge » = rien, pas même « +N »
   const vus = badgesAffiches(nom, e), autres = tous.filter(b => !vus.some(x => x.id === b.id));
   return '<span class="bdgs">' + vus.map(b => b.html).join("") + (autres.length ? '<span class="bdg bdg-plus" data-bdg="' + esc(nom + " a aussi : " + autres.map(b => (b.txt || b.ico) + " " + b.nom).join(", ") + ". Tout est dans sa vitrine (touche son nom). Chacun choisit ses 3 badges dans Podium › Écurie › Badges.") + '">+' + autres.length + "</span>" : "") + "</span>";
 }
@@ -1811,7 +1818,7 @@ let ECU_PED = false;
 /** v20.84 (Théo) · les catégories qui ont des ✨ nouveautés pas encore vues passent en tête ; ordre habituel sinon.
     Les nouveautés sont celles de l'ouverture en cours (ECU_NOUV) : l'ordre ne bouge pas tant qu'on reste dans l'écurie, et redevient normal à l'ouverture suivante. */
 function rangsEcurie() {
-  const base = [["pilote", "Pilote"]].concat(SLOTS, [["numero", "Numéro"]], ecurieDepart() ? [] : [["badges", "Badges"]]);
+  const base = [["pilote", "Pilote"]].concat(SLOTS, [["numero", "Numéro"]], ecurieDepart() ? [] : [["badges", "Badges"]]);   // Théo 02/12 : pas d'onglet Badges avant janvier (le Lutin se masque dans 🙂 Pilote)
   const o = s => { const i = ECU_CATS_ORDRE.indexOf(s); return i < 0 ? 99 : i; };
   const l = base.map((x, i) => [x, i]).sort((a, b) => o(a[0][0]) - o(b[0][0]) || a[1] - b[1]).map(x => x[0]);
   const nv = catsNouvelles();
@@ -1842,7 +1849,7 @@ function htmlCatsEcu(qui, e, ouverts) {
     if (SLOTS.some(z => z[0] === s)) { const ids = idsSlot(s); c = ids.filter(id => ouverts.has(s + "." + id)).length + " / " + ids.length; }
     else if (s === "numero") c = "#" + e.numero;
     else if (s === "pilote") c = e.pilote === "casque" ? "Casque" : "Tête";
-    else if (s === "badges") { const a = badgesPossedes(qui).length; c = a + " / " + (a + badgesAGagner(qui).length); }
+    else if (s === "badges") { const a = badgesChoix(qui).length; c = a + " / " + (a + badgesAGagner(qui).length); }
     const n = nv.filter(k => k.split(".")[0] === s).length, court = COURT_CAT[s] || lib;
     return '<button class="chip" type="button" role="tab" data-ecu-cat="' + s + '" aria-pressed="' + (s === cur) + '" aria-selected="' + (s === cur) + '" aria-label="' + esc(lib + " : " + c + (n ? ", " + n + " nouveau" + (n > 1 ? "x" : "") : "")) + '">' +
       (n ? '<i class="ecu-cat-nv" aria-hidden="true">✨</i>' : "") + "<b>" + (ICO_CAT[s] || "🎁") + " " + esc(court) + "</b><small>" + esc(c) + "</small></button>";
@@ -1850,7 +1857,7 @@ function htmlCatsEcu(qui, e, ouverts) {
 }
 function htmlEtagere(qui, slot, lib, e, ouverts) {
   const item = SLOTS.some(z => z[0] === slot), ouvert = slot === "pilote" ? ECU_PED : item;
-  const valeur = slot === "badges" ? (Array.isArray(e.badges) ? e.badges.length + " / 3 affichés" : "choix auto") : slot === "numero" ? "#" + e.numero : slot === "pilote" ? (e.pilote === "casque" ? "Casque" : "Tête") : esc(ITEMS[slot][e[slot]]);
+  const valeur = slot === "badges" ? (Array.isArray(e.badges) ? (e.badges.length ? e.badges.length + " / 3 affichés" : "aucun badge affiché") : "choix auto") : slot === "numero" ? "#" + e.numero : slot === "pilote" ? (e.pilote === "casque" ? "Casque" : "Tête") : esc(ITEMS[slot][e[slot]]);
   let ids = [], nv = 0, corps = "", detail = "";
   if (item) { ids = ordreItems(qui, slot, idsSlot(slot)); nv = ECU_NOUV.l.filter(k => k.split(".")[0] === slot).length; }
   if (slot === "pilote") {
@@ -1858,6 +1865,10 @@ function htmlEtagere(qui, slot, lib, e, ouverts) {
       return '<div class="it-w"><button type="button" class="it r-serie' + (on ? " on" : "") + '" data-ecu-pmode="' + m + '"><span class="it-v">' + av + '</span><span class="it-n">' + t + "</span>" + (on ? '<span class="it-ok" aria-hidden="true">✓</span>' : "") + "</button></div>"; }).join("") +
       '<div class="it-w"><button type="button" class="it r-serie eta-edit' + (ouvert ? " ouvert" : "") + '" data-ecu-ouvrir="pilote" aria-expanded="' + ouvert + '"><span class="it-v"><span class="it-emo">✏️</span></span><span class="it-n">' + (ouvert ? "Fermer" : "Modifier") + "</span></button></div></div>";
     if (ouvert) detail = htmlPilote(qui, e);
+    if (ecurieDepart() && aLutin(qui)) { const vu = !aucunBadge(qui, e);   // Théo 02/12 : en décembre, le Lutin s'affiche ou se masque ici (pas d'onglet Badges avant janvier)
+      corps += '<div class="eta-lutin"><span class="eta-lutin-t">' + LUTIN.ico + ' Badge « Lutin impatient » à côté de ton nom</span><div class="bdg-modes">' +
+        '<button class="btn ' + (vu ? "acc" : "ghost") + '" type="button" data-ecu-lutin="1" aria-pressed="' + vu + '">' + (vu ? "✓ " : "") + 'Affiché</button>' +
+        '<button class="btn ' + (vu ? "ghost" : "acc") + '" type="button" data-ecu-lutin="0" aria-pressed="' + !vu + '">' + (vu ? "" : "✓ ") + 'Masqué</button></div></div>'; }
   } else if (slot === "numero") corps = '<div class="num-bloc eta-num"><input id="ecu-num" class="champ-num" inputmode="numeric" maxlength="2" value="' + e.numero + '" aria-label="Numéro de course (1 à 99)"><p class="info">Ton numéro de course, de 1 à 99 : sur le ponton de ta voiture et dans la grille.</p></div>';
   else if (slot === "badges") corps = htmlChoixBadges(qui, e);
   else {
@@ -1941,7 +1952,7 @@ function brancherEtageres(v) {
   v.addEventListener("click", ev => {
     const k = ev.target.closest && ev.target.closest("#v-trophees [data-ecu-cat]");
     if (k && ECU) { choisirCatEcu(k.dataset.ecuCat); ECU_Q = null; ouvrirCatEcu(v); return; }   // v20.96 : une pastille = la grille de sa catégorie
-    const c = ev.target.closest && ev.target.closest("[data-ecu-pmode], [data-ecu-ouvrir], [data-ecu-bdg], [data-ecu-bdgq], #ecu-bdg-auto, [data-itq], .it[data-slot], [data-teinte]");
+    const c = ev.target.closest && ev.target.closest("[data-ecu-pmode], [data-ecu-ouvrir], [data-ecu-bdg], [data-ecu-bdgq], #ecu-bdg-auto, #ecu-bdg-aucun, [data-ecu-lutin], [data-itq], .it[data-slot], [data-teinte]");
     if (!c || !ECU || !c.closest(".etageres")) return;
     if (c.dataset.ecuPmode) { ECU.e.pilote = c.dataset.ecuPmode; majEcurie(["pilote", "fond"], c); return; }
     if (c.dataset.ecuOuvrir) { ECU_PED = !ECU_PED; ECU_Q = null; majEcurie(["pilote"], c); return; }
@@ -1950,6 +1961,8 @@ function brancherEtageres(v) {
       ECU.e.badges = l; majEcurie(["badges"], c); return; }
     if (c.dataset.ecuBdgq) { const k = "badges." + c.dataset.ecuBdgq; ECU_Q = ECU_Q === k ? null : k; majEcurie(["badges"], c); return; }
     if (c.id === "ecu-bdg-auto") { ECU.e.badges = null; majEcurie(["badges"], c); return; }
+    if (c.dataset.ecuLutin) { ECU.e.badges = c.dataset.ecuLutin === "1" ? null : []; majEcurie(["pilote"], c); return; }   // Théo 02/12 : 🧝 affiché (choix auto) ou masqué (aucun badge)
+    if (c.id === "ecu-bdg-aucun") { ECU.e.badges = []; ECU_Q = null; majEcurie(["badges"], c); return; }   // v21.69 : un vrai choix « aucun badge », gardé
     if (c.dataset.itq) { const av = ECU_Q && ECU_Q.split(".")[0]; ECU_Q = ECU_Q === c.dataset.itq ? null : c.dataset.itq; majEcurie(av && av !== c.dataset.itq.split(".")[0] ? [av, c.dataset.itq.split(".")[0]] : [c.dataset.itq.split(".")[0]], c); return; }   // la bulle s'ouvre sous l'objet, sans ouvrir la ligne
     if (c.dataset.teinte) {   // v20.70 · 🎨
       const g = c.closest("[data-teinte-slot]"), s = g ? g.dataset.teinteSlot : ECU_SLOT, t = c.dataset.teinte; if (!teintesDe(s, ECU.e[s])) return;
@@ -2015,7 +2028,7 @@ function normTenue(e) { const o = {}; SLOTS.forEach(([s]) => o[s] = ecrireTeinte
     v20.84 (Théo) · toucher un badge l'explique dans une bulle juste dessous (ce que le pilote a fait pour l'avoir ; 📌 pour l'afficher) ; les badges pas encore obtenus suivent, 🔒, avec comment les avoir */
 function badgesAGagner(qui) {
   if (!saisonJouee()) return [];
-  const idx = D.marche.indices[iRef()], a = new Set(badgesPossedes(qui).map(b => b.id)), l = [];
+  const idx = D.marche.indices[iRef()], a = new Set(badgesChoix(qui).map(b => b.id)), l = [];
   if (!a.has("titre")) l.push({ id: "titre", ico: "🏆", nom: "Champion de saison", t: "Pour l'avoir : finir 1er du championnat à la fin d'une saison." });
   TITRES.forEach(c => { if (!a.has("t-" + c.id)) l.push({ id: "t-" + c.id, ico: c.ico, nom: c.nom, t: "Pour l'avoir : " + c.def + " Il se vole chaque mois." }); });
   if (!a.has("gant")) l.push({ id: "gant", ico: "🧤", nom: "Gant de l'infini", t: "Pour l'avoir : allumer les 6 pierres du Gant dans une saison (la liste est dans Trophées › 🧤 Gant)." });
@@ -2023,18 +2036,19 @@ function badgesAGagner(qui) {
   return l;
 }
 function htmlChoixBadges(qui, e) {
-  const tous = badgesPossedes(qui), auto = !Array.isArray(e.badges), vus = badgesAffiches(qui, e).map(b => b.id), aG = badgesAGagner(qui);
+  const tous = badgesChoix(qui), auto = !Array.isArray(e.badges), aucun = !auto && !e.badges.length, vus = badgesAffiches(qui, e).map(b => b.id), aG = badgesAGagner(qui);
   const qOn = id => ECU_Q === "badges." + id ? " q-on" : "";
-  return '<div class="bdg-choix"><p class="info">' + (tous.length ? "Touche un badge : comment tu l'as eu, et 📌 pour l'afficher. <b>3 au plus</b> à côté de ton nom au Classement" + (auto ? " (pour l'instant, l'appli choisit tes 3 plus prestigieux)" : "") + "." : "Pas encore de badge : touche-en un pour savoir comment l'avoir.") + "</p>" +
+  // v21.69 (Théo) : l'aide en une phrase ; touche un badge puis 📌 pour l'afficher ou le masquer ; « Aucun badge » est un vrai choix, gardé
+  return '<div class="bdg-choix"><p class="info">' + (tous.length ? "Choisis jusqu'à 3 badges affichés à côté de ton nom, ou aucun. Les autres sont dans ta vitrine." : "Pas encore de badge : touche-en un pour savoir comment l'avoir.") + "</p>" +
     '<div class="bdg-grille">' + tous.map(b => { const on = vus.includes(b.id), rang = on ? vus.indexOf(b.id) + 1 : 0;
       return '<button type="button" class="bdg-c' + (on ? " on" : "") + (b.niv ? " n" + b.niv : "") + qOn(b.id) + '" data-ecu-bdgq="' + b.id + '" aria-pressed="' + on + '"><span class="ico">' + b.ico + "</span><span>" + esc(b.nom) + "</span>" + (on ? '<i class="rg">' + (auto ? "auto" : rang) + "</i>" : "") + "</button>"; }).join("") +
       aG.map(b => '<button type="button" class="bdg-c bdg-bloque' + qOn(b.id) + '" data-ecu-bdgq="' + b.id + '"><span class="ico">' + b.ico + '</span><span>' + esc(b.nom) + '</span><i class="bdg-lk" aria-label="à gagner">🔒</i></button>').join("") + "</div>" +
-    (tous.length ? '<div class="bdg-apercu"><small>Aperçu de ta ligne</small><b>' + esc(qui) + "</b>" + badgesLigne(qui, e) + "</div>" : "") +
-    (auto ? "" : '<button class="lien" type="button" id="ecu-bdg-auto">Laisser l\'appli choisir</button>') + "</div>";
+    (tous.length ? '<div class="bdg-apercu"><small>Aperçu de ta ligne' + (aucun ? " · aucun badge" : auto ? " · l'appli choisit" : "") + "</small><b>" + esc(qui) + "</b>" + badgesLigne(qui, e) + "</div>" : "") +
+    (tous.length ? '<div class="bdg-modes">' + (aucun ? "" : '<button class="btn ghost" type="button" id="ecu-bdg-aucun">🚫 Aucun badge</button>') + (auto ? "" : '<button class="btn ghost" type="button" id="ecu-bdg-auto">✨ Laisser l\'appli choisir</button>') + "</div>" : "") + "</div>";
 }
 /** le texte d'un badge (celui des bulles du Classement et de la vitrine), ou comment l'avoir */
 function htmlDetailBadge(qui, id, e) {
-  const b = badgesPossedes(qui).find(x => x.id === id);
+  const b = badgesChoix(qui).find(x => x.id === id);
   if (b) { const t = ((b.html || "").match(/data-bdg="([^"]*)"/) || [, ""])[1], on = badgesAffiches(qui, e).some(x => x.id === id);
     return '<div class="itd-l"><b>' + b.ico + " " + esc(b.nom) + ' <small>Badge</small></b><p>' + t + "</p>" +
       '<button class="btn ' + (on ? "ghost" : "acc") + '" type="button" data-ecu-bdg="' + esc(id) + '">' + (on ? "Retirer de ma ligne" : "📌 Afficher à côté de mon nom") + "</button></div>"; }

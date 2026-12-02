@@ -39,3 +39,11 @@ Ce fichier n'est **pas** lu automatiquement : seulement quand Théo le demande. 
 - **Livrées Bicolore et Flammes (26/11)** : poser la livrée sur le nom seul (Bicolore coupé au même endroit partout), halo des Flammes plus fin ; une ligne dans l'Écurie « ce que les autres voient au classement ».
 - ⭐ **PRIORITÉ 1 de la semaine prochaine** (Théo, 27/11) · **Chercher l'éclat en mode photo** : lancer la recherche, puis passer en plein écran sans icônes (seulement la 3D libre) ; un toucher met la recherche en pause (chrono arrêté, énigme cachée comme aujourd'hui). À trancher : où montrer discrètement le chrono et l'indice.
 - **Le vainqueur du tour de chauffe garde une trace en 2027** (Théo, 27/11) : sa voiture sur la carte 2D reste à la couleur du 1er toute la saison 2027, même si la chauffe ne compte pas aux points (seul lien officiel : la grille de départ de janvier). À vérifier d'abord si c'est déjà le cas ; ne pas le confondre avec le leader du championnat 2027.
+
+## Validé par Théo le 02/12 (à construire)
+- **Chasse au trésor chaque semaine** : 4 chasses par mois, chacune donne un quart de fragment ; 3 quarts sur 4 suffisent pour le fragment du mois (4/4 = version brillante) ; toujours 12 fragments dans l'année.
+  - Aides : l'énigme, puis le 2ᵉ indice, puis directement le chaud-froid (plus de 3ᵉ indice).
+  - Difficulté de l'énigme : **3 à 4 minutes de réflexion au moins** (l'énigme des cadeaux de Noël trouvée en 1 min 20 par Kévin = trop facile) ; un joueur bloqué doit passer au 2ᵉ indice, nettement plus clair.
+  - Claude rédige les énigmes, Théo ne les voit jamais (il joue) : relues par un agent renfort « énigmes » (difficile mais juste, 2ᵉ indice clair, lieu qui existe). Théo juge après chaque semaine.
+  - Compétition : mini-classement chaque semaine (moins d'aides, puis temps) → points 5/3/2/1 (1 = trouvé) ; classement du mois = les 3 meilleures semaines ; tout le monde peut avoir le fragment, sa couleur (or/argent/bronze) dépend du classement du mois.
+- **Ver de janvier en 2D** (prototype outils hors dépôt) : vue du dessus, sans couloirs (le doigt guide la tête), course au chrono (un choc = +1,5 s), le Baron reste ; fantôme de son record, moins d'Épice placée parfois près d'un rocher, secousse quand il va vite, le ver mange des proies et grossit. Noms de Dune gardés (choix de Théo).

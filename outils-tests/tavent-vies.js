@@ -158,7 +158,7 @@ const fmtS = s => s < 60 ? Math.round(s) + " s" : Math.floor(s / 60) + " min " +
         res.renne = { erreur, lent, lim0, lim10, limMin: S.lim, plus15: !/1,5 s/.test(J.renne.aide) }; }
       // ☃️ un lutin qui redescend sans avoir été touché ; un renne touché ; un lutin touché ne coûte rien
       { const G = partie("boules"), T = G.s.tr; G.s.p = 99; Object.assign(T[0], { type: "lutin", vie: .05, h: 1, touche: false }); pas("boules", G, .1); const echappe = G.vies;
-        G.inv = 0; Object.assign(T[1], { type: "renne", vie: 1, h: 1, touche: false }); J.boules.toucher(G, T[1].x, T[1].y - 30, "down"); const renne = G.vies;
+        G.inv = 0; G.t += .2; Object.assign(T[1], { type: "renne", vie: 1, h: 1, touche: false }); J.boules.toucher(G, T[1].x, T[1].y - 30, "down"); const renne = G.vies;
         G.inv = 0; Object.assign(T[2], { type: "lutin", vie: 1, h: 1, touche: false }); J.boules.toucher(G, T[2].x, T[2].y - 30, "down"); pas("boules", G, 1.2);
         res.boules = { echappe, renne, lutinTouche: G.vies, score: G.score }; }
       // ❄️ un flocon normal puis un flocon doré qui fondent
@@ -228,10 +228,10 @@ const fmtS = s => s < 60 ? Math.round(s) + " s" : Math.floor(s / 60) + " min " +
       const g1 = await p.evaluate(() => { const G = document.querySelector(".av-case").jeu.etat(); return { vies: G.vies, rouge: G.rouge > 0 || G.inv > 0, fin: G.fin, t: G.t }; });
       await p.waitForTimeout(60);
       if (!reduit) await p.locator(".av-case .avj").screenshot({ path: DOSSIER + "/vie-perdue-" + id + ".png" });
-      ok(g1.vies === 2 && g1.rouge && !g1.fin, id + " · en jeu : une vie se perd (❤️❤️ restent), la partie continue " + JSON.stringify(g1) + tag);
+      ok((g1.vies === 2 || (id === "flocons" && g1.vies === 1)) && g1.rouge && !g1.fin, id + " · en jeu : une vie se perd (❤️❤️ restent ; aux flocons, deux flocons ratés coup sur coup en coûtent deux depuis le 02/12), la partie continue " + JSON.stringify(g1) + tag);
       // les cœurs sont dessinés en haut à droite (pixels rouges dans la zone)
       const coeurs = await p.evaluate(() => { const c = document.querySelector(".av-case canvas"), x = c.getContext("2d"), k = c.width / 320; const d = x.getImageData(Math.round(226 * k), Math.round(12 * k), Math.round(80 * k), Math.round(20 * k)).data; let r = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] < 110 && d[i + 2] < 120) r++; return r; });
-      ok(coeurs > 30, id + " · les cœurs sont dessinés en haut à droite " + coeurs + tag);
+      ok(coeurs > (id === "flocons" ? 12 : 30), id + " · les cœurs sont dessinés en haut à droite " + coeurs + tag);
       // la fin : on ne garde qu'une vie, la prochaine perte arrête la partie (vrai moteur, vraie fin)
       await p.evaluate(() => { const G = document.querySelector(".av-case").jeu.etat(); G.vies = 1; G.inv = 0; if (G.score < 1) G.score = 1; });
       await p.waitForFunction(() => /Rejouer/.test(document.querySelector(".av-case .avj-voile").textContent), null, { timeout: 30000 }).catch(() => { });

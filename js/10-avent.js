@@ -728,6 +728,14 @@ function chargerJeuVer(apres) { try { if (window.ouvrirVer) { if (apres) apres()
   s.onload = () => { try { if (window.poserEntreeVer) poserEntreeVer(); } catch (e) { } VER_ATTENTE.splice(0).forEach(f => { try { f(); } catch (e) { } }); };
   s.onerror = () => { window.__protoCharge = false; VER_ATTENTE.length = 0; try { toast("Le ver ne répond pas : vérifie ta connexion et réessaie."); } catch (e) { } };
   document.head.appendChild(s); } catch (e) { /* jamais bloquant */ } }
+/* 01/12/2026 · 🦉 le hibou postal (mini-jeu de février 2027) : son fichier se charge à la demande, quand on touche « Prendre mon envol »
+   (pour tous le mois où le serveur en fait le mini-jeu ; pour l'admin dans l'aperçu des mini-jeux) ; jamais avant, jamais chez un joueur hors du mois */
+const HIBOU_ATTENTE = [];
+function chargerJeuHibou(apres) { try { if (window.ouvrirHibou) { if (apres) apres(); return; } if (apres) HIBOU_ATTENTE.push(apres); if (window.__hibouCharge) return; window.__hibouCharge = true;
+  const s = document.createElement("script"); s.src = "js/13-hibou.js?v=" + encodeURIComponent((self.VERSUS_VERSION || {}).app || "");
+  s.onload = () => { HIBOU_ATTENTE.splice(0).forEach(f => { try { f(); } catch (e) { } }); };
+  s.onerror = () => { window.__hibouCharge = false; HIBOU_ATTENTE.length = 0; try { toast("Le hibou ne répond pas : vérifie ta connexion et réessaie."); } catch (e) { } };
+  document.head.appendChild(s); } catch (e) { /* jamais bloquant */ } }
 function chargerProtoAdmin() { try { const tous = typeof verPourTous === "function" && verPourTous();
   if (window.__protoCharge || (!tous && (typeof apercuAutorise !== "function" || !apercuAutorise() || (typeof vueJoueur === "function" && vueJoueur())))) return; chargerJeuVer(); } catch (e) { /* jamais bloquant */ } }
 if (typeof window.rendreTrophees === "function") { const f0 = window.rendreTrophees; window.rendreTrophees = function () { const r = f0.apply(this, arguments); poserAventEntree(); chargerProtoAdmin(); return r; }; }

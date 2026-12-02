@@ -46,8 +46,8 @@ const course2D = () => { ETAT.podium = "gp"; ETAT.gp2d = "1"; allerA("trophees")
     ok(await p.evaluate(() => BATTERIE.mode() === "eco" && document.documentElement.classList.contains("anim-eco")), "mode par défaut : Économie");
     await p.evaluate(course2D); await p.waitForTimeout(1500); let e = await etat2D(p);
     ok(!e.absente && !e.pause && !e.dort && !e.piDort, "Économie · arrivée sur la course : décor de la piste 2D animé " + JSON.stringify(e));
-    await p.waitForTimeout(10500); e = await etat2D(p);
-    ok(e.pause && e.dort && e.piDort, "Économie · après 10 s : décor figé (SMIL en pause, têtes et effets en pause) " + JSON.stringify(e));
+    await p.waitForTimeout(5500); e = await etat2D(p);
+    ok(e.pause && e.dort && e.piDort, "Économie · après 5 s : décor figé (SMIL en pause, têtes et effets en pause) " + JSON.stringify(e));
     ok(await p.evaluate(() => { const s = document.querySelector("svg.p2-svg"); return s.querySelectorAll("*").length > 50 && s.getBoundingClientRect().height > 100; }), "Économie · figé mais complet : la piste reste dessinée");
     // toucher HORS de la piste (titre, classement, défilement) : la piste reste figée
     await p.evaluate(() => { const v = document.getElementById("v-trophees"), cible = [...v.querySelectorAll("h2, h3, p, .gp-vues2, .gp-st")].find(x => !x.closest("#gp-scene")) || v;
@@ -59,10 +59,10 @@ const course2D = () => { ETAT.podium = "gp"; ETAT.gp2d = "1"; allerA("trophees")
     const r = await p.evaluate(() => { const s = document.getElementById("gp-scene").getBoundingClientRect(); return { x: s.left + s.width * .5, y: s.top + Math.min(s.height * .25, 60) }; });
     await p.touchscreen.tap(r.x, r.y); await p.waitForTimeout(300); e = await etat2D(p);
     ok(!e.pause && !e.dort && !e.piDort, "Économie · un toucher sur la piste la réveille " + JSON.stringify(e));
-    await p.waitForTimeout(7500); e = await etat2D(p);
-    ok(!e.pause, "Économie · … encore animée 8 s après " + JSON.stringify(e));
-    await p.waitForTimeout(3500); e = await etat2D(p);
-    ok(e.pause && e.dort, "Économie · … figée de nouveau après 10 s " + JSON.stringify(e));
+    await p.waitForTimeout(3200); e = await etat2D(p);
+    ok(!e.pause, "Économie · … encore animée 3,5 s après " + JSON.stringify(e));
+    await p.waitForTimeout(2800); e = await etat2D(p);
+    ok(e.pause && e.dort, "Économie · … figée de nouveau après 5 s " + JSON.stringify(e));
     // une course qui roule : décor animé pendant la course
     await p.evaluate(() => { const a = GP_INST.api, c = a.courant(), f = {}; Object.keys(c).forEach(k => f[k] = (c[k] || 0) + .3); a.jouer(c, f, 3000); });
     await p.waitForTimeout(400); e = await etat2D(p);

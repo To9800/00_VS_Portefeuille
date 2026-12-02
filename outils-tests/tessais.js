@@ -39,7 +39,7 @@ function fauxAvent(o, c, nom) {
       C[jeu] = Object.keys(m).sort((a, b) => m[b].s - m[a].s || m[a].i - m[b].i).map(n => ({ nom: n, score: m[n].s, essais: Math.max(E[n] || 0, 1) }));
       C[jeu].forEach((x, k) => { const z = t[x.nom] = t[x.nom] || { nom: x.nom, or: 0, argent: 0, bronze: 0, jeux: 0, essais: 0 }; z.jeux++; z.essais += x.essais; if (k === 0) z.or++; else if (k === 1) z.argent++; });
       if (m[nom]) { mes[jeu] = m[nom].s; mesE[jeu] = Math.max(E[nom] || 0, 1); } });
-    return { ok: true, ouvert: true, aujourdhui: +o.quand.slice(0, 10).replace(/-/g, ""), maintenant: Date.parse(o.quand), fige: false, cases: o.ouvertes, mes, mesEssais: mesE, classements: C,
+    return { ok: true, repart: 1, ouvert: true, aujourdhui: +o.quand.slice(0, 10).replace(/-/g, ""), maintenant: Date.parse(o.quand), fige: false, cases: o.ouvertes, mes, mesEssais: mesE, classements: C,
       roi: Object.values(t).sort((a, b) => b.or - a.or || b.argent - a.argent) };
   }
 }
@@ -53,7 +53,7 @@ async function pageAvent(b, o) {
     if (o.horsLigne && (c.action === "avent" || c.action === "aventCase")) return r.abort();
     if (c.action === "avent" || c.action === "aventCase") return r.fulfill({ contentType: "application/json", body: JSON.stringify(fauxAvent(o, c, nom)) });
     r.fulfill({ contentType: "application/json", body: JSON.stringify(c.action === "tickets" ? { ok: true, ouvert: false } : c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : c.action === "mj" ? { ok: true, ouvert: false } : donneesAv(o.session)) }); });
-  await p.addInitScript(f => { ["versus.q3dAffichette", "versus.tuto1", "versus.bullePortrait", "versus.chauffe1", "versus.saison1", "versus.ecurieTeaser"].forEach(k => localStorage.setItem(k, "1")); localStorage.setItem("versus.cle", "x");
+  await p.addInitScript(f => { localStorage.setItem("versus.aventRepart", "1"); ["versus.q3dAffichette", "versus.tuto1", "versus.bullePortrait", "versus.chauffe1", "versus.saison1", "versus.ecurieTeaser"].forEach(k => localStorage.setItem(k, "1")); localStorage.setItem("versus.cle", "x");
     localStorage.setItem("versus.avent", JSON.stringify(f.ouvertes)); if (f.admin) sessionStorage.setItem("versus.adminOn", "1"); }, { ouvertes: o.ouvertes, admin: !!o.admin });
   await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(1200);
   await p.evaluate(() => { document.querySelectorAll(".tuto").forEach(x => x.remove()); try { allerA("trophees"); } catch (e) { } }); await p.waitForTimeout(2600);

@@ -92,7 +92,7 @@
   const P = { raf: 0, der: 0, t: 0, n: 0, lent: 0, gel: 0, ec: "", base: 0, deb: 0 };
   function scene() {   // le nom de l'animation à l'écran, ou "" s'il n'y en a pas ; relecture : seulement les jeux et la course (pas les dessins immobiles de Moi ou de l'Avent)
     try {
-      if (document.hidden) return "";
+      if (document.hidden || window.REPOS) return "";   // 🔋 au repos (js/repos.js) : rien à mesurer
       if (typeof GP_INST !== "undefined" && GP_INST && GP_INST.api && GP_INST.api.enCours && GP_INST.api.enCours()) return ecran();
       const vu = [].slice.call(document.querySelectorAll(".gp-piste canvas, .gp-plein canvas, .ver-3d canvas, [data-mouchard] canvas")).find(c => { const r = c.getBoundingClientRect(); return r.width >= 150 && r.height >= 120 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; });
       if (!vu) return "";

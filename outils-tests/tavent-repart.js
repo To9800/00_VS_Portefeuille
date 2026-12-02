@@ -32,6 +32,11 @@ const ko = [], ok = (c, m) => { console.log((c ? "OUI " : "NON ") + m); if (!c) 
   // 1 · ancien serveur (pas de « repart ») : rien n'est oublié, l'envoi porte repart: 0
   let e = await p.evaluate(() => ({ R: recordsAvent(), F: fileAvent(), E: fileEssaisAvent(), rp: aventRepart() }));
   ok(e.R.cadeaux === 117 && S.envois.some(c => c.jeu === "renne" && c.repart === 0), "ancien serveur : records gardés, l'envoi porte repart: 0 (sans effet chez lui) " + JSON.stringify(e));
+  await p.evaluate(() => chargerAvent(true)); await p.clock.runFor(2000);
+  { await p.evaluate(() => { ouvrirAvent(); ouvrirCaseAvent(2); }); await p.clock.runFor(1500); await p.click(".av-case [data-avj='go']"); await p.clock.runFor(500);
+    const z = await p.evaluate(() => { const m = document.querySelector(".av-case .avj-pause"), v = document.querySelector(".av-case .avj-voile"); return { m: m ? m.textContent : "", cache: v ? v.hidden : null }; });
+    ok(/en pause/.test(z.m) && z.cache === false, "ancien serveur (pas de remise à zéro) : « Jouer » affiche la pause, la partie ne démarre pas " + JSON.stringify(z));
+    await p.evaluate(() => document.querySelectorAll(".av-case").forEach(x => { if (x.jeu) x.jeu.stop(); x.remove(); })); }
   // 2 · le serveur est mis en ligne (remise à zéro) : à la lecture de l'état, l'appli oublie tout ce qui date d'avant
   S.repart = RP; await p.evaluate(() => { const f = fileAvent(); f.renne = { s: 150, apres: 0, app: "t", vies: 1 }; stock.set("versus.aventFile", JSON.stringify(f)); }); const n0 = S.envois.length;
   await p.evaluate(() => envoyerFileAvent()); await p.clock.runFor(3000);
@@ -46,6 +51,10 @@ const ko = [], ok = (c, m) => { console.log((c ? "OUI " : "NON ") + m); if (!c) 
   await p.evaluate(() => { const R = recordsAvent(); R.cadeaux = 40; stock.set("versus.aventRecords", JSON.stringify(R)); mettreEnFileAvent("cadeaux", 40); }); await p.clock.runFor(3000);
   const der = S.envois[S.envois.length - 1]; e = await p.evaluate(() => ({ F: fileAvent(), R: recordsAvent() }));
   ok(der && der.jeu === "cadeaux" && der.score === 40 && der.repart === RP && !e.F.cadeaux && e.R.cadeaux === 40, "nouveau score après la remise à zéro : envoyé avec repart, accepté, gardé " + JSON.stringify({ der, e }));
+  { await p.evaluate(() => { ouvrirAvent(); ouvrirCaseAvent(2); }); await p.clock.runFor(1500); await p.click(".av-case [data-avj='go']"); await p.clock.runFor(500);
+    const z = await p.evaluate(() => { const m = document.querySelector(".av-case .avj-pause"), v = document.querySelector(".av-case .avj-voile"); return { m: !!m, cache: v ? v.hidden : null }; });
+    ok(!z.m && z.cache === true, "serveur à jour (remise à zéro faite) : la pause est levée toute seule, la partie démarre " + JSON.stringify(z));
+    await p.evaluate(() => document.querySelectorAll(".av-case").forEach(x => { if (x.jeu) x.jeu.stop(); x.remove(); })); }
   // 5 · la remise à zéro n'a lieu qu'une fois : un état qui redonne le même « repart » ne réefface rien
   await p.evaluate(() => chargerAvent(true)); await p.clock.runFor(2000);
   e = await p.evaluate(() => recordsAvent());

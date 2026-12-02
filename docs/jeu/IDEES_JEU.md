@@ -48,3 +48,10 @@ Ce fichier n'est **pas** lu automatiquement : seulement quand Théo le demande. 
   - Claude rédige les énigmes, Théo ne les voit jamais (il joue) : relues par un agent renfort « énigmes » (difficile mais juste, 2ᵉ indice clair, lieu qui existe). Théo juge après chaque semaine.
   - Compétition : mini-classement chaque semaine (moins d'aides, puis temps) → points 5/3/2/1 (1 = trouvé) ; classement du mois = les 3 meilleures semaines ; tout le monde peut avoir le fragment, sa couleur (or/argent/bronze) dépend du classement du mois.
 - **Ver de janvier en 2D** (prototype outils hors dépôt) : vue du dessus, sans couloirs (le doigt guide la tête), course au chrono (un choc = +1,5 s), le Baron reste ; fantôme de son record, moins d'Épice placée parfois près d'un rocher, secousse quand il va vite, le ver mange des proies et grossit. Noms de Dune gardés (choix de Théo).
+
+## Décision et idée du 02/12 (Théo, Clément)
+- **Décision de Théo : désormais, les mini-jeux sont UNIQUEMENT en 2D** (le ver 3D, trop lourd et bogué, a été refait en 2D).
+- **Idée de Clément, à trancher avec Théo** :
+  - 3 classements : 💰 bourse (comme aujourd'hui), 🎮 mini-jeux, 🏆 général. Proposition de Claude : général = ⅔ bourse + ⅓ mini-jeux.
+  - Un mini-jeu chaque semaine, rejouable à l'infini pendant sa semaine seulement, dont une course et d'autres types de jeu.
+  - Contre-proposition de Claude : un jeu par mois avec 4 défis différents par semaine (parcours, règle ou obstacle nouveaux), mini-classement de la semaine en points 5/3/2/1. **Clément n'aime pas trop cette version** : à garder en tête, rien de décidé.

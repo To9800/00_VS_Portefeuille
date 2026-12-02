@@ -725,7 +725,9 @@ function jeuAvent(zone, id) {
       '<p class="avj-rec">' + (fige ? "🔒 Classement figé le 24 décembre à 23 h 59 : ce score est pour le plaisir." + (av !== undefined ? " Ton record : " + esc(fmt(av)) : "") : mieux ? (av === undefined ? "Premier score : c'est ton record !" : "Nouveau record ! Il compte au classement.") : av !== undefined ? "🏅 Ton record : " + esc(fmt(av)) : "") + '</p><button class="btn acc" type="button" data-avj="go">🔁 Rejouer</button>';
     voile.hidden = false; brancherGo();
   }
-  function brancherGo() { const b = voile.querySelector('[data-avj="go"]'); if (b) b.addEventListener("click", ev => { ev.stopPropagation(); nouveau(true); voile.hidden = true; last = 0; }); }
+  function brancherGo() { const b = voile.querySelector('[data-avj="go"]'); if (b) b.addEventListener("click", ev => { ev.stopPropagation();
+    const pz = J.libre ? "" : pauseAvent(); if (pz) { let m = voile.querySelector(".avj-pause"); if (!m) { m = document.createElement("p"); m.className = "avj-pause"; b.before(m); } m.textContent = pz; return; }   // 02/12 (Théo) : en pause tant que le serveur n'a pas remis les scores à zéro
+    nouveau(true); voile.hidden = true; last = 0; }); }
   function boucle(ts) {
     if (!vivant || !cv.isConnected) { vivant = false; return; }   // Avent 26/11 : la case a été retirée, la boucle s'arrête (jamais de jeu fantôme)
     raf = requestAnimationFrame(boucle);
@@ -1111,6 +1113,14 @@ function htmlCadeauAvent() {
 let AVENT_SRV = null, AVENT_SRV_T = 0, AVENT_ENVOI = false;
 /** v20.62 · un record se met en file pendant le calendrier, sauf en simulation de date ou en aperçu admin (même hors connexion) */
 function aventFile() { try { return !simulation() && !aventApercu() && aventPeriode(); } catch (e) { return false; } }
+/** 02/12 (Théo) · « sans le serveur, ça sert à rien de jouer » : les jeux de Noël sont en pause jusqu'à la remise à zéro du serveur (V121, réponse « repart »).
+ *  Renvoie le message de pause, ou "" si on peut jouer. Jamais en aperçu admin ni en simulation (aventEnLigne faux). Reprend tout seul dès que le serveur est à jour. */
+function pauseAvent() {
+  try { if (!aventEnLigne() || aventFige()) return "";
+    if (AVENT_SRV && AVENT_SRV.repart) return "";
+    if (!AVENT_SRV) { chargerAvent(true); return "⏳ Connexion au serveur… réessaie dans quelques secondes."; }
+    return "⏸️ Jeux de Noël en pause : ce soir, tous les scores repartent à zéro, avec le même parcours pour tout le monde. Reviens au signal de Théo !"; } catch (e) { return ""; }
+}
 function aventEnLigne() { try { return SOURCE === "api" && !simulation() && !aventApercu() && aventPeriode(); } catch (e) { return false; } }
 function fileAvent() { try { const o = JSON.parse(stock.get("versus.aventFile") || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
 function jourAvNum() { return aventNum(); }

@@ -24,8 +24,9 @@ const versus = sess => ({ ok: true, version: 84, genere: "2026-11-24T10:00:00", 
     await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForTimeout(3000);
     await p.evaluate(() => { document.querySelectorAll(".tuto, .bulle-portrait").forEach(x => x.remove()); ouvrirReglages("regl-liaison"); });
     await p.waitForTimeout(500);
-    const bt = await p.evaluate(() => { const x = document.querySelector("#liaison-sante"); return { vu: !!x && x.offsetParent !== null, lib: x ? x.textContent.trim() : "",
-      aide: x ? x.closest(".btn-row").nextElementSibling.textContent : "", ancien: !!document.querySelector("#liaison-test"),
+    // v21.65 : le bouton est une tuile de Réglages › 🛠️ Admin › 🩺 Santé (icône, titre, phrase d'aide dessous)
+    const bt = await p.evaluate(() => { const x = document.querySelector("#liaison-sante"); return { vu: !!x && x.offsetParent !== null, lib: x ? x.querySelector("i").textContent + " " + x.querySelector("span").firstChild.textContent.trim() : "",
+      aide: x ? x.querySelector("small").textContent : "", ancien: !!document.querySelector("#liaison-test"),
       boutons: [...document.querySelectorAll("#regl-liaison button")].map(y => y.textContent.trim()) }; });
     const lire = () => p.evaluate(() => { const L = [...document.querySelectorAll("#liaison-res .sante")];
       return { t: document.querySelector("#liaison-res").innerText, n: L.length, ico: L.map(x => x.querySelector(".sante-ico").textContent), noms: L.map(x => x.querySelector("b").textContent),
@@ -41,7 +42,7 @@ const versus = sess => ({ ok: true, version: 84, genere: "2026-11-24T10:00:00", 
     if (sombre) await p.locator("#regl-liaison").screenshot({ path: CAP + "/releves-sombre-cache.png" });
     ok(!err.length, "0 erreur JS" + tag + " " + JSON.stringify(err));
     ok(bt.vu && bt.lib === "📋 État des relevés" && !bt.ancien && !bt.boutons.some(x => /Santé des Moi|^Tester$/.test(x)), "admin : un seul bouton « 📋 État des relevés » (plus de « Santé des Moi » ni de « Tester »)" + tag);
-    ok(/relevé de fin de mois arrivera \(photos, relevé prêt, envoi reçu\)\. Rien n'affiche de montant\./.test(bt.aide), "phrase d'aide sous le bouton" + tag);
+    ok(/photos, relevé prêt, envoi reçu \(jusqu'à 2 min\)\. Rien n'affiche de montant\./.test(bt.aide), "phrase d'aide sous le bouton" + tag);
     ok(envois.includes("santeMoi") && !envois.includes("testerLiaison") && /joueur\(s\) à regarder/.test(r.t) && r.n === 4 && r.noms.join() === "Théo,Devlin,Clément,Kévin" && r.rouges === 1,
       "une ligne par joueur (4), Devlin en rouge, l'ancienne action testerLiaison n'est plus appelée" + tag);
     ok(r.ico.join("") === "✅🔴⏳✅" && r.hauteurs.every(h => Math.abs(h) < 6), "✅ / ⏳ / 🔴 en tête de chaque ligne, sur la même ligne que le nom" + tag);
@@ -55,7 +56,7 @@ const versus = sess => ({ ok: true, version: 84, genere: "2026-11-24T10:00:00", 
     await p.addInitScript(() => { localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.q3dAffichette", "1"); localStorage.setItem("versus.tuto1", "1"); });
     await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForTimeout(3000);
     await p.evaluate(() => ouvrirReglages()); await p.waitForTimeout(300);
-    ok(await p.evaluate(() => document.querySelector("#regl-liaison").hidden), "joueur (pas admin) : la rubrique et le bouton restent cachés");
+    ok(await p.evaluate(() => !document.querySelector("#regl-liaison") && !document.querySelector("#liaison-sante")), "joueur (pas admin) : la rubrique et le bouton n'existent pas dans la page (v21.65)");
     await ctx.close(); }
   await b.close(); process.exit(ko.length ? 1 : 0);
 })();

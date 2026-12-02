@@ -668,7 +668,7 @@ function assurerRappelPortrait(vue) {
   try {
     const ici = vue.querySelector(":scope > .rappel-portrait");
     const qui = typeof quiEcurie === "function" ? quiEcurie() : null, eq = qui && D && D.ecurie && D.ecurie[qui] && D.ecurie[qui].equip || {};
-    const voir = qui && !podiumCache() && typeof portraitDispo === "function" && portraitDispo() && !eq.tete && SOURCE === "api";
+    const voir = qui && !podiumCache() && !eq.tete && SOURCE === "api";
     if (!voir) { if (ici) ici.remove(); return; }
     if (ici) return;
     const apres = vue.querySelector(":scope > .rappel");

@@ -990,13 +990,14 @@ document.addEventListener("keydown", ev => { const t = ev.target.closest && ev.t
 /* ---------- Réglages ---------- */
 function ouvrirReglages(section) {
   $("#champ-api").value = stock.get(CLES.api) || API_URL; aRevoquer = null; $("#reglages").hidden = false; chargerCodes(); majMoiReglages();
-  { const pb = document.getElementById("ouvrir-portrait"); if (pb) pb.hidden = !portraitDispo(); }
   { const tv = document.getElementById("moi-tester-versus"), te = document.getElementById("moi-versus-etat");   // v17.96 (Théo) : seulement pour un fichier qui envoie lui-même son relevé (après un transfert)
     const voir = !!(window.Moi && window.Moi.envoieSeul && window.Moi.envoieSeul()); if (tv) tv.parentElement.hidden = !voir; if (te) te.hidden = !voir; }   // V16.56 : Mon portrait à partir du samedi 21/11, 11 h
   { const lv = document.getElementById("moi-livrets");   // 26/11 (Théo) : « 🔗 Synchroniser mes livrets » seulement si SON fichier le permet (drapeau lienLivrets envoyé par le fichier)
     if (lv) lv.hidden = !(moiConnecte() && window.Moi && window.Moi.lienLivrets && window.Moi.lienLivrets()); }
   { const ce = document.querySelector('[data-accent-choix="ecurie"]'); if (ce) ce.style.display = ecurieOuverte() ? "" : "none"; }   // v17.5 : pas de couleur « Mon écurie » avant la Saison 1 (tour de chauffe = bases seulement)
-  if (section) { const s = document.getElementById(section); if (s) plierRegl(s, false); if (s) setTimeout(() => { s.scrollIntoView({ block: "start" }); const i = s.querySelector("input"); if (i && !i.value) i.focus(); }, 30); }
+  if (section) { const s = document.getElementById(section); if (s && s.matches("section.regl")) plierRegl(s, false);
+    if (s) for (let d = s.closest("details"); d; d = d.parentElement && d.parentElement.closest("details")) d.open = true;   // v21.65 : une rubrique du bloc 🛠️ Admin (ex. regl-liaison) se déplie
+    if (s) setTimeout(() => { s.scrollIntoView({ block: "start" }); const i = s.matches("section.regl") && s.querySelector("input"); if (i && !i.value) i.focus(); }, 30); }
 }
 $("#btn-reglages").addEventListener("click", () => ouvrirReglages());
 if (document.querySelector(".diag")) document.querySelector(".diag").addEventListener("toggle", e => { if (e.target.open) { let l = []; try { l = JSON.parse(localStorage.getItem("versus.diag") || "[]"); } catch (x) {} $("#diag-txt").textContent = l.join("\n") || "(vide)"; } });
@@ -1097,7 +1098,7 @@ $("#moi-oublier").addEventListener("click", () => {
 $("#fermer-reglages").addEventListener("click", () => { $("#reglages").hidden = true; });
 { const pb = document.getElementById("ouvrir-portrait"); if (pb) pb.addEventListener("click", () => ouvrirPortrait()); }   // V16.24
 // V16.24 : toucher SA propre tête (Classement, Course…) ouvre « Mon portrait »
-document.addEventListener("click", ev => { const a = ev.target.closest && ev.target.closest(".av"); if (!a || !portraitDispo() || ev.target.closest(".regles, .feuille, .ecurie, .showroom, .pt-apercu")) return; try { const qui = quiEcurie(); if (!qui || !D) return; const l = a.closest("[data-nom], [data-gpt3], .lb-row, .gp-l"); const n = l && (l.dataset.nom || l.dataset.gpt3 || (l.querySelector(".gp-nom, .nm b") || {}).textContent); if (n && n.trim() === qui) { ev.preventDefault(); ev.stopPropagation(); ouvrirPortrait(); } } catch (e) { } }, true);
+document.addEventListener("click", ev => { const a = ev.target.closest && ev.target.closest(".av"); if (!a || ev.target.closest(".regles, .feuille, .ecurie, .showroom, .pt-apercu")) return; try { const qui = quiEcurie(); if (!qui || !D) return; const l = a.closest("[data-nom], [data-gpt3], .lb-row, .gp-l"); const n = l && (l.dataset.nom || l.dataset.gpt3 || (l.querySelector(".gp-nom, .nm b") || {}).textContent); if (n && n.trim() === qui) { ev.preventDefault(); ev.stopPropagation(); ouvrirPortrait(); } } catch (e) { } }, true);
 $("#reglages").addEventListener("click", e => { if (e.target.id === "reglages") $("#reglages").hidden = true; });
 $("#saisie").addEventListener("click", e => { if (e.target.id === "saisie") $("#saisie").hidden = true; });
 $("#fermer-saisie").addEventListener("click", () => { $("#saisie").hidden = true; });
@@ -1111,7 +1112,10 @@ $("#enregistrer-api").addEventListener("click", () => {
   $("#reglages").hidden = true; charger(true);
 });
 $("#oublier-cle").addEventListener("click", () => { stock.del(CLES.cle); $("#reglages").hidden = true; if (apiUrl()) ouvrirCle(""); });
-$("#changer-cle").addEventListener("click", async () => {
+/** v21.65 · les boutons de gestion vivent dans le bloc 🛠️ Admin, monté plus tard et seulement pour l'admin (js/admin.js) :
+    on les écoute depuis la page (mêmes identifiants, même code), pour qu'ils marchent dès que le bloc apparaît */
+function surClicAdmin(sel, fn) { document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(sel); if (b && b.closest("#regl-adm")) fn(e); }); }
+surClicAdmin("#changer-cle", async () => {
   const n = $("#champ-nouvelle-cle").value.trim();
   if (simulation()) { $("#etat-source").textContent = MSG_SIMULATION; return; }
   if (SOURCE !== "api") { $("#etat-source").textContent = "Configure d'abord l'adresse de l'API."; return; }
@@ -1132,7 +1136,7 @@ function majChipsAffichage() {
     ETAT[k] = b.getAttribute(a); garder(); majChipsAffichage();
     if (D && k !== "ouverture") { rendreTicker(); rendreVue(vueActive()); }
   })));
-$("#p-enregistrer").addEventListener("click", async () => {
+surClicAdmin("#p-enregistrer", async () => {
   const t = lireNb($("#p-taux").value), m = $("#p-comp").value;
   if (!ok(t) || t < 0 || t > 20) { toast("Taux sans risque entre 0 et 20 %."); return; }
   const rep = await posterAdmin({ action: "parametres", tauxSansRisque: t / 100, dateComparaison: m ? m + "-01" : null });
@@ -1160,7 +1164,7 @@ async function lancerImport(btn) {
   btn.disabled = false; btn.textContent = lib; return false;
 }
 function majLiaison() {
-  const im = etatImport(), bi = $("#liaison-import");
+  const im = etatImport(), bi = $("#liaison-import"); if (!bi) return;   // v21.65 : seulement dans le bloc 🛠️ Admin
   bi.hidden = !im.visible; bi.disabled = !im.actif;
   bi.title = im.texte || "";
   const l = D.liaison || {};
@@ -1178,11 +1182,11 @@ async function actionLiaison(action, corps) {
     (rep.detail ? rep.detail.map(d => "<div><span>" + esc(d.enveloppe) + "</span><b>lu ✓</b></div>").join("") : "");   // v17.84 : jamais les montants des autres joueurs (règle 1), seulement « lu ✓ »
   return rep;
 }
-$("#liaison-bascule").addEventListener("click", async () => { const rep = await actionLiaison("liaison", { actif: !(D.liaison && D.liaison.active) }); if (rep.ok) { D.liaison = Object.assign({}, D.liaison, { active: !(D.liaison && D.liaison.active) }); majLiaison(); } });
+surClicAdmin("#liaison-bascule", async () => { const rep = await actionLiaison("liaison", { actif: !(D.liaison && D.liaison.active) }); if (rep.ok) { D.liaison = Object.assign({}, D.liaison, { active: !(D.liaison && D.liaison.active) }); majLiaison(); } });
 /* v20.36 (Théo, 24/11) : « Santé des Moi » ; (Théo, 26/11) fusionné avec « Tester » en « 📋 État des relevés » : une ligne par joueur
    (✅ / ⏳ / 🔴 en tête : photos, relevé prêt avec le nom des enveloppes lues, envoi reçu). Jamais un montant (le serveur n'envoie que des dates, des oui/non et des noms d'enveloppes). */
 function dureeSante(ms) { return typeof ms === "number" ? (ms < 1000 ? "moins d'1 s" : String(Math.round(ms / 100) / 10).replace(".", ",") + " s") : ""; }
-$("#liaison-sante").addEventListener("click", async () => {
+surClicAdmin("#liaison-sante", async () => {
   const b = $("#liaison-sante"); b.disabled = true; $("#liaison-res").innerHTML = '<p class="info">⏳ Lecture des ' + nbFichiersLiaison() + " fichiers… (jusqu'à 2 min)</p>";
   const rep = await posterAdmin({ action: "santeMoi" }, LENT_MS); b.disabled = false;
   if (!rep.ok || !rep.joueurs) { $("#liaison-res").innerHTML = '<p class="info">' + esc(rep.message || "Contrôle impossible.") + "</p>"; return; }
@@ -1194,7 +1198,7 @@ $("#liaison-sante").addEventListener("click", async () => {
 });
 /* v21.49 · 🩺 Santé de l'appli (Théo, 01/12) : ce que le mouchard (js/mouchard.js) a repéré tout seul chez chacun : erreurs, lenteurs, ouvertures lentes.
    Jamais un montant : l'écran, la mesure, la version et l'appareil. Le plus récent d'abord. */
-$("#liaison-mouchard").addEventListener("click", async () => {
+surClicAdmin("#liaison-mouchard", async () => {
   const b = $("#liaison-mouchard"); b.disabled = true; $("#liaison-res").innerHTML = '<p class="info">⏳ Lecture…</p>';
   const rep = await posterAdmin({ action: "mouchard" }); b.disabled = false;
   if (!rep.ok || !rep.soucis) { $("#liaison-res").innerHTML = '<p class="info">' + esc(rep.message || "Lecture impossible.") + "</p>"; return; }
@@ -1205,7 +1209,7 @@ $("#liaison-mouchard").addEventListener("click", async () => {
     rep.soucis.map(s => '<div class="sante' + (s.type === "erreur" ? " rouge" : " attente") + '"><span class="sante-ico" aria-hidden="true">' + (ICO[s.type] || "•") + "</span><p><b>" + esc(s.nom) + "</b> · " + esc(LIB[s.type] || s.type) + " · " + esc(s.ecran) +
       (s.fois > 1 ? " · ×" + s.fois : "") + "<br>" + esc(s.detail) + '<br><small>' + esc(jj(s.jour) + " " + s.heure + " · v" + s.version + " · " + s.appareil) + "</small></p></div>").join("");
 });
-$("#liaison-import").addEventListener("click", async () => { const rep = await actionLiaison("importer"); if (rep.ok) { await charger(true); majLiaison(); } });
+surClicAdmin("#liaison-import", async () => { const rep = await actionLiaison("importer"); if (rep.ok) { await charger(true); majLiaison(); } });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !(window.Ordi && Ordi.actif())) { $("#saisie").hidden = true;   // v21.34 · ordinateur : js/ordi.js ferme seulement la fenêtre du dessus (avant : les trois d'un coup)
  $("#reglages").hidden = true; $("#notifs").hidden = true; } });
 let attente, largeur = window.innerWidth;

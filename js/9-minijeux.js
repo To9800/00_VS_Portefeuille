@@ -249,12 +249,13 @@ const MJ_PEINTRES = {
     brancher(el, C, ap) { const b = el.querySelector("[data-mj-ap]"); if (b && C.etat.chasse) b.addEventListener("click", () => jouerMJ(el, C, { attraper: 1, onglet: C.etat.chasse.onglet }, ap, b)); }
   }
 };
-/* v21.42 · le peintre « ver » : un mini-jeu sans geste du jour, qui se joue en course (js/12-ver.js), autant de fois qu'on veut ;
+/* v21.42 · le peintre « ver » : un mini-jeu sans geste du jour (v21.64 : en 2D vu du dessus, js/12-ver.js), autant de fois qu'on veut ;
    le serveur garde le meilleur chrono ; la carte montre le tableau, l'objectif commun et le bouton pour lancer la course. */
 function verPourTous() { return !!(MJ && MJ.courant && MJ.courant.type === "ver" && mjMoisNum() === MJ.courant.mois); }
 MJ_PEINTRES.ver = {
   carte: (C, E, o) => coqueMJ(C, E, o, '<button type="button" class="btn acc mj-ver" data-mj-ver>🪱 Chevaucher le ver</button>', ""),
-  brancher(el, C, ap) { const b = el.querySelector("[data-mj-ver]"); if (b) b.addEventListener("click", () => { b.disabled = true; chargerJeuVer(() => { b.disabled = false; window.__VER_SANS_ENVOI = !!ap; /* aperçu admin : le tour ne part jamais */ if (window.ouvrirVer) window.ouvrirVer(); }); }); }
+  brancher(el, C, ap) { const b = el.querySelector("[data-mj-ver]"); if (b) b.addEventListener("click", () => { if (!ap && !verPourTous()) return; b.disabled = true;
+    chargerJeuVer(() => { b.disabled = false; window.__VER_SANS_ENVOI = !!ap; /* aperçu admin : la course ne part jamais */ window.__VER_C = C; if (window.ouvrirVer) window.ouvrirVer(); }); }); }
 };
 /* 01/12/2026 · le peintre « hibou » (🦉 février 2027) : comme le ver, pas de geste du jour ; le jeu (js/13-hibou.js, canvas 2D) se charge au toucher,
    rejouable sans limite ; le serveur garde la meilleure tournée. Aperçu admin : window.__HIBOU_SANS_ENVOI, rien ne part au serveur. */
@@ -446,7 +447,7 @@ function annoncesMJ() {
   if (C && !stock.get("versus.mjRev." + C.mois)) revelationMJ(C, false);
 }
 /** les mini-jeux qu'on rejoue autant qu'on veut (la meilleure partie compte) : pas de « geste par jour » */
-const MJ_REJOUABLES = ["montagnes", "croquet", "hibou", "anneau"];
+const MJ_REJOUABLES = ["montagnes", "croquet", "hibou", "anneau", "ver"];
 function revelationMJ(C, relire, exemple) {
   const K = C.contenu || {}, m = (typeof MOIS_L !== "undefined" ? MOIS_L : MJ_MOIS_NOMS)[C.mois % 100 - 1] || "";   // le mois en entier (« janvier »)
   const o = document.createElement("div"); o.className = "revel mj-rev" + (reduit ? " reduit" : "") + (relire ? " relire" : ""); o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Le mini-jeu du mois");

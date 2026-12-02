@@ -8,7 +8,8 @@
    2. aucun événement n'est mathématiquement impossible : cadeaux (aucune paire cadeau + cadeau ou cadeau + charbon infaisable), boules et flocons
       (deux cibles toujours touchables avec 0,18 s entre deux gestes), cheminées (écart de hauteur toujours montable), biscuits (chute ≥ 0,25 s + geste),
       renne (temps par grille ≥ voir + chercher + toucher), chaussettes (temps par corde ≥ 12 gestes), livraison (au plus 2 cadeaux en l'air) ;
-   3. la difficulté monte encore après 3 min (densité, pièges, vitesse) : pas de plafond avant la limite du jouable (pas de durée maximale, Théo 02/12).
+   3. la difficulté monte encore après 3 min (densité, pièges, vitesse) : pas de plafond avant la limite du jouable (pas de durée maximale, Théo 02/12) ;
+   4. jamais une piste vide ni un objet caché : de nouveaux objets vers 3, 5, 8 et 15 min dans chaque jeu, tous visibles ; livraison : aucune cheminée cachée.
    MESURE=1 : n'affiche que le tableau durée / score des pilotes humain, parfait et moyen (pour comparer avant / après, sur n'importe quelle version ;
    TMAX=… durée maximale d'une partie en s, 600 par défaut ; JEUX=cadeaux,luge pour quelques jeux seulement).
    Serveur local ouvert : python3 -m http.server 8771 &  puis  node outils-tests/tavent-faisable.js   (PORT=…, PARTIES=…, MESURE=1, SEMIS=… pour la mesure) */
@@ -128,8 +129,8 @@ function installer() {
         const yA = (o, t) => { let y = o.y, s = now; while (s < t - 1e-9) { const h = Math.min(.01, t - s); y -= lugeV(s) * h; s += h; } return y; };
         if (con.length) { let t1 = now; while (con.some(o => yA(o, t1) > 104 - o.r - 16) && t1 < now + 3) t1 += .02;
           const traj = con.map(o => ({ o, ys: [] })); for (let t = now, i = 0; t <= t1 + 1e-9; t += .02, i++) traj.forEach(z => z.ys.push(yA(z.o, t)));
-          const B = viable(16, 304, 4, 300, now + .02, t1, .02, (t, m) => { const i = Math.round((t - now) / .02); traj.forEach(z => { const y = z.ys[Math.min(i, z.ys.length - 1)], dy = y - 104, R = z.o.r + 12 + (P.marge || 3); if (Math.abs(dy) < R) { const h = Math.sqrt(R * R - dy * dy); for (let k = 0; k < m.length; k++) if (Math.abs(16 + k * 4 - z.o.x) < h) m[k] = 0; } }); });
-          const c = proche(B, 16, 4, S.x); if (c !== null) doigt = avBorne(S.x + 3 * (c + (P.bruit ? (rnd() - .5) * P.bruit : 0) - S.x), 16, 304); }
+          const B = viable(40, 280, 3, 300, now + .02, t1, .02, (t, m) => { const i = Math.round((t - now) / .02); traj.forEach(z => { const y = z.ys[Math.min(i, z.ys.length - 1)], dy = y - 104, R = z.o.r + 12 + (P.marge || 3); if (Math.abs(dy) < R) { const h = Math.sqrt(R * R - dy * dy); for (let k = 0; k < m.length; k++) if (Math.abs(40 + k * 3 - z.o.x) < h) m[k] = 0; } }); });
+          const c = proche(B, 40, 3, S.x); if (c !== null) doigt = avBorne(S.x + 3 * (c + (P.bruit ? (rnd() - .5) * P.bruit : 0) - S.x), 16, 304); }
         JEUX_AVENT.luge.toucher(G, doigt, 300, "move"); }; }
   };
   window.__mk = (id, G, rnd, profil) => PIL[id](G, PROFILS_F[profil || "humain"], rnd);   // pour déboguer un pilote
@@ -202,7 +203,7 @@ const fmtS = s => s < 60 ? Math.round(s) + " s" : Math.floor(s / 60) + " min " +
         G.rp = avParcours(id + "#" + g); G.s = {}; J.init(G); const W = [], vu = new Set();
         while (G.t < 150) { avPas(J, G, 1 / 60);
           if (id === "boules") G.s.tr.forEach((t, i) => { if (t.type === "lutin" && !vu.has(t.t0)) { vu.add(t.t0); W.push([t.t0 + .25, t.res - .05]); } });
-          else G.s.f.forEach(f => { if (!vu.has(f.t0)) { vu.add(f.t0); W.push([f.t0 + .25, f.t0 + (G.H - 26 + 20) / f.v - .02]); } }); }
+          else G.s.f.forEach(f => { if (!vu.has(f.t0)) { vu.add(f.t0); W.push([f.t0 + .25, f.t0 + (G.H - 26 - 58) / f.v - .02]); } }); }
         for (let i = 0; i < W.length; i++) for (let j = i + 1; j < W.length && W[j][0] - W[i][0] < 1; j++) { paires++; if (!deux(W[i], W[j])) mauvais.push([W[i], W[j]].map(w => w.map(x => +x.toFixed(2)))); } }
       res[id] = { paires, mauvais: mauvais.slice(0, 3), n: mauvais.length }; }
     // 🛷 cheminées : d'un passage A au suivant B, l'écart de hauteur reste faisable même avec le pire rebond (un saut forcé à la sortie de A), en partant du milieu de A,
@@ -243,13 +244,38 @@ const fmtS = s => s < 60 ? Math.round(s) + " s" : Math.floor(s / 60) + " min " +
     r.boules = [compte("boules", 170, 190), compte("boules", 470, 490)];   // part de rennes (pièges)
     r.luge = [avLugeR(180), avLugeR(480)];   // taille en plus des obstacles
     r.cheminees = [avChemV(180), avChemV(480)];   // vitesse
-    r.livraison = [Math.max(0, 130 - .3 * (180 - 600 / 11)), Math.max(0, 130 - .3 * (480 - 600 / 11))];   // écart de base entre deux maisons (la règle « faisable » ajoute ce qu'il faut)
+    { const ecart = t => { const u = Math.max(0, t - 600 / 11); return Math.min(140, 110 + .15 * u) - Math.max(30, 50 - .1 * u); }; r.livraison = [ecart(180), ecart(480)]; }   // variété des hauteurs de maisons (rythme irrégulier)
     r.biscuits = [.6 + .01 * (180 - 119.5), .6 + .01 * (480 - 119.5)];   // vitesse de rotation
     { const G = { s: { n: 8 }, score: 60, t: 180 }; avNouvelleGrille(G); const a = G.s.lim; G.score = 150; G.t = 480; avNouvelleGrille(G); r.renne = [a, G.s.lim]; }
     { const G = { s: { cordes: 30 } }; avNouvellesChaussettes(G); const a = [G.s.lim, new Set(G.s.l.map(z => z.c)).size]; G.s.cordes = 60; avNouvellesChaussettes(G); r.chaussettes = [a, [G.s.lim, new Set(G.s.l.map(z => z.c)).size]]; }
     return r; });
-  const plusDur = { cadeaux: x => x[1] < x[0], flocons: x => x[1] > x[0], boules: x => x[1] > x[0], luge: x => x[1] > x[0], cheminees: x => x[1] > x[0], livraison: x => x[1] < x[0], biscuits: x => x[1] > x[0], renne: x => x[1] < x[0], chaussettes: x => x[1][0] < x[0][0] && x[1][1] <= x[0][1] };
+  const plusDur = { cadeaux: x => x[1] < x[0], flocons: x => x[1] > x[0], boules: x => x[1] > x[0], luge: x => x[1] > x[0], cheminees: x => x[1] > x[0], livraison: x => x[1] > x[0], biscuits: x => x[1] > x[0], renne: x => x[1] < x[0], chaussettes: x => x[1][0] < x[0][0] && x[1][1] <= x[0][1] };
   for (const id of JEUX) ok(plusDur[id](monte[id]), id + " · encore plus dur à 8 min qu'à 3 min " + JSON.stringify(monte[id]));
+  // 4 · jamais une piste vide ni un objet caché : dans chaque jeu (sans joueur, les vies coupées), il y a encore de nouveaux objets vers 3, 5, 8 et 15 min,
+  //     tous à l'écran (et pas sous la barre du score) ; 🏠 aucune cheminée cachée par la maison suivante ni bloquée par un toit, sur 15 min
+  const vivant = await p.evaluate(ids => {
+    const res = {}, fen = [[170, 180], [290, 300], [470, 480], [890, 900]];
+    for (const id of ids) { const h = jeuAvent(document.createElement("div"), id); h.stop(); h.demarrer(); const G = h.etat(), J = JEUX_AVENT[id];
+      G.son = () => { }; G.finir = () => { }; G.perdre = () => { }; const vu = new WeakSet(), cles = new Set(), n = fen.map(() => 0), caches = []; const maisons = [];
+      const neuf = (o, ok) => { const k = fen.findIndex(([a, b]) => G.t >= a && G.t < b); if (k >= 0) n[k]++; if (!ok) caches.push([+G.t.toFixed(1)]); };
+      while (G.t < 900) { avPas(J, G, 1 / 30); const S = G.s;
+        if (id === "cadeaux") S.l.forEach(o => { if (!vu.has(o)) { vu.add(o); neuf(o, o.x >= 24 && o.x <= 296 && o.y > 36); } });
+        if (id === "boules") S.tr.forEach(t => { if (t.type && !cles.has(t.t0)) { cles.add(t.t0); neuf(t, true); } });
+        if (id === "flocons") S.f.forEach(f => { if (!vu.has(f)) { vu.add(f); neuf(f, f.x0 >= 20 && f.x0 <= 300 && f.y - f.r >= 36); } });
+        if (id === "renne") { if (!vu.has(S.v)) { vu.add(S.v); neuf(S.v, true); } }
+        if (id === "chaussettes") { if (!vu.has(S.l)) { vu.add(S.l); neuf(S.l, true); } }
+        if (id === "biscuits") { if (S.b && !vu.has(S.b)) { vu.add(S.b); neuf(S.b, S.b.x > 20 && S.b.x < 300); } }
+        if (id === "livraison") S.m.forEach(m => { if (!vu.has(m)) { vu.add(m); maisons.push(m); neuf(m, true); } });
+        if (id === "cheminees") S.o.forEach(o => { if (!vu.has(o)) { vu.add(o); neuf(o, o.cy - o.gap / 2 > 0 && o.cy + o.gap / 2 < G.H - 30); } });
+        if (id === "luge") S.o.forEach(o => { if (!vu.has(o)) { vu.add(o); neuf(o, o.x >= 16 && o.x <= 304); } }); }
+      const bloque = [];
+      for (let i = 1; i < maisons.length; i++) { const A = maisons[i - 1], B = maisons[i];
+        if (B.p - (A.p + 70) < 80 || A.p + A.cx + 11 > B.p - 6) bloque.push([i, Math.round(B.p - A.p)]); }
+      res[id] = { n, caches: caches.slice(0, 3), nc: caches.length, bloque: bloque.slice(0, 3), nb: bloque.length, maisons: maisons.length }; }
+    return res; }, JEUX);
+  for (const id of JEUX) { const r = vivant[id];
+    ok(r.n.every(x => x > 0) && !r.nc, id + " · encore de nouveaux objets vers 3, 5, 8 et 15 min (" + r.n.join(", ") + " en 10 s), tous visibles", r); }
+  ok(!vivant.livraison.nb && vivant.livraison.maisons > 500, "🏠 aucune cheminée cachée ni bloquée par un toit, sur 15 min (" + vivant.livraison.maisons + " maisons, toujours 80 px de vide entre deux)", vivant.livraison.bloque);
   ok(!err.length, "0 erreur JS " + JSON.stringify(err)); await ctx.close();
   await b.close(); console.log(ko.length ? "\n" + ko.length + " NON" : "\nTout est OUI"); process.exit(ko.length ? 1 : 0);
 })();

@@ -534,7 +534,7 @@
   function demarrer() { const J = JEU; J.S = nouvelleS(); J.etat = "vol"; J.acc = 0; J.dernier = 0; J.moisDepart = moisCourant(); J.amis = amisFantomes(); J.palier = PALIER(); J.envoye = false; message("", 0); maj();   // le mois où la tournée COMMENCE (tolérance de minuit au serveur)
     // le jeton de départ : le serveur note SON heure maintenant (une tournée sans départ noté, ou plus longue que le temps écoulé depuis, ne compte pas)
     if (!window.__HIBOU_SANS_ENVOI) { const S = J.S;
-      S.depart = (async () => { try { const r = typeof posterAdmin === "function" ? await posterAdmin({ action: "hibou", op: "debut" }, 15000) : null; return !!(r && r.ok); } catch (e) { return false; } })();
+      S.depart = (async () => { try { const r = typeof posterAdmin === "function" ? await posterAdmin({ action: "hibou", op: "debut" }, 15000) : null; return r && r.ok ? (typeof r.id === "string" && r.id ? r.id : true) : false; } catch (e) { return false; } })();
       S.depart.then(ok => { if (!ok && JEU === J && J.S === S && J.etat === "vol") message("⚠️ Le départ n'a pas pu être noté (pas de réseau ?) : cette tournée se joue, mais elle ne comptera pas.", 4); }); } }
   function moisCourant() { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; }
   function mettrePause(oui) {
@@ -621,9 +621,10 @@
     const J = JEU; if (J) J.envoye = true;
     if (window.__HIBOU_SANS_ENVOI) return;   // aperçu admin d'un mini-jeu : la tournée ne part jamais au serveur
     const tr = coderTrace(S.trace), el = () => document.querySelector(".hib-msg.fin .hib-env"), mois = (J && J.moisDepart) || MOIS_K;
-    if (!(S.depart && await S.depart)) { const e0 = el(); if (e0) e0.textContent = "⚠️ Le départ de cette tournée n'a pas été noté (pas de réseau) : elle ne compte pas. Rejoue avec du réseau."; return; }
+    const dep = S.depart ? await S.depart : false;   // l'identifiant du départ noté par le serveur (rendu avec la partie : relancer vite n'écrase rien)
+    if (!dep) { const e0 = el(); if (e0) e0.textContent = "⚠️ Le départ de cette tournée n'a pas été noté (pas de réseau) : elle ne compte pas. Rejoue avec du réseau."; return; }
     let r = null;
-    try { r = typeof posterAdmin === "function" ? await posterAdmin(Object.assign({ action: "hibou", op: "partie", lettres: S.livrees, mois, liv: coderLiv(S.liv || []), ch: coderChocs(S.chocT || []) }, tr ? { trace: tr } : {}), 20000) : null; } catch (e) { r = null; }
+    try { r = typeof posterAdmin === "function" ? await posterAdmin(Object.assign({ action: "hibou", op: "partie", lettres: S.livrees, mois, liv: coderLiv(S.liv || []), ch: coderChocs(S.chocT || []) }, typeof dep === "string" ? { depart: dep } : {}, tr ? { trace: tr } : {}), 20000) : null; } catch (e) { r = null; }
     const e = el();
     if (r && r.ok) { if (e) e.textContent = "✅ " + (r.message || "Tournée enregistrée.") + (typeof r.total === "number" && Array.isArray(r.paliers) ? " · ensemble : " + r.total + " / " + r.paliers[r.paliers.length - 1] + " points" : "") + (r.mesEssais > 0 ? " · ✋ " + (typeof texteEssais === "function" ? texteEssais(r.mesEssais) : r.mesEssais + " essais") + " ce mois-ci" : "");   // ✋ mes essais du mois (serveur, Essais.js) FANT_T = 0;
       try { if (typeof chargerMJ === "function") chargerMJ(true); } catch (x) { /* la carte se mettra à jour plus tard */ } }
@@ -883,7 +884,9 @@
   window.ouvrirHibou = ouvrirHibou; window.fermerHibou = fermerHibou;
   // accès de test : seulement sous un navigateur de test (navigator.webdriver) ou si window.__HIB_TEST est posé ; jamais chez un joueur
   // (la tournée n'a plus de fin : un pilote automatique lancé depuis la console serait une vraie triche)
-  if (!((typeof navigator !== "undefined" && navigator.webdriver) || window.__HIB_TEST)) return;
+  // (window.__HIB_TEST : seulement hors navigateur — tests en Node — ou sur localhost / 127.0.0.1 ; jamais sur l'adresse publique, même posé depuis la console)
+  const testLocal = typeof location === "undefined" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  if (!((typeof navigator !== "undefined" && navigator.webdriver) || (window.__HIB_TEST && testLocal))) return;
   window.__HIB_TRACE = { coder: coderTrace, decoder: decoderTrace, amis: () => FANT_SRV };
   window.__HIB_ENVOYER = envoyer;
   window.__HIB = () => JEU;   // tests seulement : l'état de la tournée

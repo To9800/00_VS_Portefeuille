@@ -36,7 +36,7 @@ async function ouvrir(b, o) {
     if (c.action === "mj") { recus.mj++;
       if (c.op === "apercu") return rep({ ok: true, mois: 202702, id: "hibou", univers: "djeddah", type: "hibou", contenu: CONTENU, recompense: REC, apercu: true, jour: c.jour || 1, fin: 28, etat: Object.assign(etatHibou(false, null), { tableau: [{ nom: "Pilote A", val: 88, txt: "88 EXEMPLE" }] }) });
       return rep(o.mois ? mjEtat(o.mois, fait, moi) : { ok: true, ouvert: false }); }
-    if (c.action === "hibou") { if (c.op === "debut") { recus.debuts++; return rep({ ok: true, debut: true }); } if (c.op === "partie") { recus.parties.push(c); fait = true; moi = c.lettres; return rep({ ok: true, record: true, message: "EXEMPLE enregistré", mois: 202702, ouvert: true, total: 130 + c.lettres, palier: 1, paliers: [100, 250, 500], meilleurs: [] }); }
+    if (c.action === "hibou") { if (c.op === "debut") { recus.debuts++; return rep({ ok: true, debut: true, id: "vol" + recus.debuts }); } if (c.op === "partie") { recus.parties.push(c); fait = true; moi = c.lettres; return rep({ ok: true, record: true, message: "EXEMPLE enregistré", mois: 202702, ouvert: true, total: 130 + c.lettres, palier: 1, paliers: [100, 250, 500], meilleurs: [] }); }
       recus.hibEtat++; if (c.fantomes) recus.fant++;
       return rep({ ok: true, ouvert: true, mois: 202702, meilleurs: [{ nom: "Clément", n: 70 }], total: 130, palier: 1, paliers: [100, 250, 500],
         fantomes: c.fantomes ? [{ nom: "Clément", n: 70, dt: .25, c: chemin(10, 30) }, { nom: "Kévin", n: 50, dt: .25, c: chemin(12, 20) }] : undefined }); }
@@ -138,6 +138,7 @@ const allerCourse = p => p.evaluate(async () => { document.querySelectorAll(".re
     const rejoue = await p.evaluate(c => window.__HIB_MOTEUR.rejouerTournee(c.liv, c.ch), c);
     ok(recus.parties.length === 1 && c.lettres === bilan.n && c.mois === 202702 && c.trace && c.trace.dt === .25 && /^[A-Za-z0-9_-]+$/.test(c.trace.c) && c.trace.c.length % 2 === 0 && c.trace.c.length <= 8000 && c.trace.c.length >= 20 && rejoue === c.lettres && typeof c.ch === "string",
       "la tournée part au serveur une fois : points = score affiché (" + c.lettres + "), mois de départ, chemin au bon format (" + (c.trace && c.trace.c.length) + " caractères), carnet de vol qui retombe sur les points (" + rejoue + ")", { n: recus.parties.length, lettres: c.lettres, mois: c.mois, rejoue });
+    ok(c.depart === "vol1", "la tournée rend l'identifiant de SON départ (« " + c.depart + " ») : relancer vite n'écrase plus la tournée qui part", c.depart);
     for (let i = 0; i < 40 && recus.mj < 3; i++) await p.waitForTimeout(250);
     ok(recus.mj >= 2, "après la tournée, la carte du mini-jeu est redemandée", recus.mj);
     const fin = await p.evaluate(() => (document.querySelector(".hib-msg.fin") || {}).textContent || "");
@@ -196,5 +197,14 @@ const allerCourse = p => p.evaluate(async () => { document.querySelectorAll(".re
     await pg.goto("http://localhost:" + PORT + "/index.html"); await pg.addScriptTag({ url: "http://localhost:" + PORT + "/js/13-hibou.js" });
     const acces = await pg.evaluate(() => ["__HIB", "__HIB_PILOTE", "__HIB_SIM", "__HIB_MOTEUR", "__HIB_AVANCE", "__HIB_FIN", "__HIB_TRACE", "__HIB_ENVOYER", "__HIB_PARCOURS"].filter(k => k in window).concat(typeof window.ouvrirHibou === "function" ? [] : ["ouvrirHibou absent"]));
     ok(!acces.length, "chez un joueur (navigateur normal) : aucun accès de test (pas de pilote automatique depuis la console)", acces); await ctx.close(); }
+  // la porte de test : __HIB_TEST posé depuis la console, navigateur normal, adresse publique (pas localhost) → aucun accès ; sur localhost (contrôle) → accès
+  for (const [hote, attendu] of [["http://versus-jeu.example", false], ["http://localhost:" + PORT, true]]) {
+    const ctx = await b.newContext(), pg = await ctx.newPage();
+    await ctx.route("http://versus-jeu.example/**", r => { const f = new URL(r.request().url()).pathname.replace(/^\//, "") || "vide.html"; if (f === "vide.html") return r.fulfill({ contentType: "text/html", body: "<!doctype html><title>x</title>" });
+      return r.fulfill({ contentType: "application/javascript", body: fs.readFileSync(path.join(__dirname, "..", f), "utf8") }); });
+    await pg.addInitScript(() => { Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false }); window.__HIB_TEST = true; });
+    await pg.goto(hote + "/vide.html"); await pg.addScriptTag({ url: hote + "/js/13-hibou.js" });
+    const acces = await pg.evaluate(() => ["__HIB", "__HIB_PILOTE", "__HIB_SIM", "__HIB_MOTEUR", "__HIB_AVANCE", "__HIB_FIN", "__HIB_TRACE", "__HIB_ENVOYER"].filter(k => k in window));
+    ok(attendu ? acces.length > 0 : !acces.length, attendu ? "contrôle : sur localhost, __HIB_TEST ouvre bien les accès de test (pour les tests)" : "__HIB_TEST posé depuis la console, navigateur normal, adresse publique : aucun accès de test (pas de pilote automatique)", { hote, acces }); await ctx.close(); }
   await b.close(); console.log("\nCaptures : " + OUT); console.log(ko.length ? "\n✗ " + ko.length + " NON" : "\n✓ Tout est OUI"); process.exit(ko.length ? 1 : 0);
 })();

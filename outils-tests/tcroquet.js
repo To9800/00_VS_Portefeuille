@@ -39,7 +39,7 @@ async function ouvrir(b, o) {
     if (c.action === "mj") { recus.mj++;
       if (c.op === "apercu") return rep({ ok: true, mois: 202703, id: "croquet", univers: "melbourne", type: "croquet", contenu: CONTENU, recompense: REC, apercu: true, jour: c.jour || 1, fin: 31, etat: Object.assign(etatCq(false, null, 2), { tableau: [{ nom: "Pilote A", val: 88, txt: "88 EXEMPLE" }] }) });
       return rep(o.mois ? mjEtat(o.mois, fait, moi, o.palier) : { ok: true, ouvert: false }); }
-    if (c.action === "croquet") { if (c.op === "debut") { recus.debuts++; return o.departKo ? rep({ ok: false, erreur: "reseau", message: "EXEMPLE" }) : rep({ ok: true, debut: true }); }
+    if (c.action === "croquet") { if (c.op === "debut") { recus.debuts++; return o.departKo ? rep({ ok: false, erreur: "reseau", message: "EXEMPLE" }) : rep({ ok: true, debut: true, id: "depart" + recus.debuts }); }
       if (c.op === "partie") { recus.parties.push(c); fait = true; moi = c.points; return rep({ ok: true, record: true, message: "EXEMPLE enregistré", mois: 202703, ouvert: true, total: 130 + c.points, palier: 1, paliers: [100, 225, 400], meilleurs: [] }); }
       recus.cqEtat++; if (c.fantomes) recus.fant++;
       return rep({ ok: true, ouvert: true, mois: 202703, meilleurs: [{ nom: "Clément", n: 70 }], total: 130, palier: 1, paliers: [100, 225, 400],
@@ -174,6 +174,7 @@ const tirerVers = (p, x, y, plus) => p.evaluate(([x, y, plus]) => { const S = __
     const fd = await p.evaluate(f => (__CQ_TRACE.decoder(f) || []).map(s => s ? s.length / 2 : 0), c.fantome || "");
     ok(recus.parties.length === nParties0 + 1 && c.points === 7 && c.mois === 202703 && /^[A-Za-z0-9_-]+$/.test(c.coups) && c.coups.length === 15 && rejoue === 7,
       "la partie part au serveur une fois : 7 points, mois de départ, 5 coups (15 caractères) que le serveur rejoue pour retrouver exactement 7", { n: recus.parties.length - nParties0, points: c.points, coups: c.coups, rejoue });
+    ok(/^depart\d+$/.test(c.depart || "") && c.depart === "depart" + recus.debuts, "la partie rend l'identifiant de SON départ (« " + c.depart + " ») : relancer vite n'écrase plus la partie qui part", c.depart);
     ok(fd.length === 2 && fd.every(n => n >= 2 && n <= 16) && /^[A-Za-z0-9_.-]+$/.test(c.fantome), "le fantôme envoyé : le meilleur coup des trous 1 et 2 (2 à 16 positions chacun)", fd);
     for (let i = 0; i < 40 && recus.mj < 3; i++) await p.waitForTimeout(250);
     ok(recus.mj >= 2, "après la partie, la carte du mini-jeu est redemandée", recus.mj);
@@ -205,6 +206,15 @@ const tirerVers = (p, x, y, plus) => p.evaluate(([x, y, plus]) => { const S = __
     await pg.goto("http://localhost:" + PORT + "/index.html"); await pg.addScriptTag({ url: "http://localhost:" + PORT + "/js/14-croquet.js" });
     const acces = await pg.evaluate(() => ["__CQ", "__CQ_PILOTE", "__CQ_TIRER", "__CQ_MOTEUR", "__CQ_ALLER", "__CQ_SIM", "__CQ_TRACE"].filter(k => k in window).concat(typeof window.ouvrirCroquet === "function" ? [] : ["ouvrirCroquet absent"]));
     ok(!acces.length, "chez un joueur (navigateur normal) : aucun accès de test (pas de pilote automatique ni de tir commandé depuis la console)", acces); await ctx.close(); }
+  // la porte de test : __CQ_TEST posé depuis la console, navigateur normal, adresse publique (pas localhost) → aucun accès ; sur localhost (contrôle) → accès
+  for (const [hote, attendu] of [["http://versus-jeu.example", false], ["http://localhost:" + PORT, true]]) {
+    const ctx = await b.newContext(), pg = await ctx.newPage();
+    await ctx.route("http://versus-jeu.example/**", r => { const f = new URL(r.request().url()).pathname.replace(/^\//, "") || "vide.html"; if (f === "vide.html") return r.fulfill({ contentType: "text/html", body: "<!doctype html><title>x</title>" });
+      return r.fulfill({ contentType: "application/javascript", body: fs.readFileSync(path.join(__dirname, "..", f), "utf8") }); });
+    await pg.addInitScript(() => { Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false }); window.__CQ_TEST = true; });
+    await pg.goto(hote + "/vide.html"); await pg.addScriptTag({ url: hote + "/js/14-croquet.js" });
+    const acces = await pg.evaluate(() => ["__CQ", "__CQ_PILOTE", "__CQ_TIRER", "__CQ_MOTEUR", "__CQ_ALLER", "__CQ_SIM", "__CQ_TRACE"].filter(k => k in window));
+    ok(attendu ? acces.length > 0 : !acces.length, attendu ? "contrôle : sur localhost, __CQ_TEST ouvre bien les accès de test (pour les tests)" : "__CQ_TEST posé depuis la console, navigateur normal, adresse publique : aucun accès de test (pas de pilote automatique)", { hote, acces }); await ctx.close(); }
   // 6. aperçu admin (décembre 2026) : rien n'est envoyé ; paysage ; fluidité
   { const { ctx, p, err, recus } = await ouvrir(b, { quand: "2026-12-10T10:00:00", mobile: true, session: { role: "admin" }, jusqua: 202611, admin: true });
     await p.evaluate(async () => { apercuMJ(202703); await new Promise(r => setTimeout(r, 1500)); });

@@ -545,7 +545,7 @@
   function demarrer() { const J = JEU; J.palier = PALIER(); J.couches = {}; J.S = nouvelleS(); J.etat = "jeu"; J.acc = 0; J.dernier = 0; J.moisDepart = moisCourant(); J.amis = amisFantomes(); J.fantK = ""; J.envoye = false; lireEv(J, J.S); maj();
     // le jeton de départ : le serveur note SON heure maintenant (une partie sans départ noté, ou envoyée trop vite, ne compte pas)
     if (!window.__CROQUET_SANS_ENVOI) { const S = J.S;
-      S.depart = (async () => { try { const r = typeof posterAdmin === "function" ? await posterAdmin({ action: "croquet", op: "debut" }, 15000) : null; return !!(r && r.ok); } catch (e) { return false; } })();
+      S.depart = (async () => { try { const r = typeof posterAdmin === "function" ? await posterAdmin({ action: "croquet", op: "debut" }, 15000) : null; return r && r.ok ? (typeof r.id === "string" && r.id ? r.id : true) : false; } catch (e) { return false; } })();
       S.depart.then(ok => { if (!ok && JEU === J && J.S === S && J.etat === "jeu") message("⚠️ Le départ n'a pas pu être noté (pas de réseau ?) : cette partie se joue, mais elle ne comptera pas.", 4); }); } }
   function moisCourant() { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; }
   function fermerCroquet() {
@@ -630,9 +630,10 @@
     const J = JEU; if (J) J.envoye = true;
     if (window.__CROQUET_SANS_ENVOI || !S.coups.length) return;   // aperçu admin : la partie ne part jamais au serveur
     const el = () => document.querySelector(".cq-msg.fin .cq-env");
-    if (!(S.depart && await S.depart)) { const e0 = el(); if (e0) e0.textContent = "⚠️ Le départ de cette partie n'a pas été noté (pas de réseau) : elle ne compte pas. Rejoue avec du réseau."; return; }
+    const dep = S.depart ? await S.depart : false;   // l'identifiant du départ noté par le serveur (rendu avec la partie : relancer vite n'écrase rien)
+    if (!dep) { const e0 = el(); if (e0) e0.textContent = "⚠️ Le départ de cette partie n'a pas été noté (pas de réseau) : elle ne compte pas. Rejoue avec du réseau."; return; }
     let r = null;
-    try { r = typeof posterAdmin === "function" ? await posterAdmin({ action: "croquet", op: "partie", points: S.pts, mois: (J && J.moisDepart) || MOIS_K, coups: coderCoups(S.coups), fantome: coderFantome(S.best) }, 15000) : null; } catch (e) { r = null; }
+    try { r = typeof posterAdmin === "function" ? await posterAdmin({ action: "croquet", op: "partie", points: S.pts, mois: (J && J.moisDepart) || MOIS_K, coups: coderCoups(S.coups), fantome: coderFantome(S.best), depart: typeof dep === "string" ? dep : undefined }, 15000) : null; } catch (e) { r = null; }
     const e = el();
     if (r && r.ok) { if (e) e.textContent = "✅ " + (r.message || "Partie enregistrée.") + (typeof r.total === "number" && Array.isArray(r.paliers) ? " · ensemble : " + r.total + " / " + r.paliers[r.paliers.length - 1] + " points" : "") + (r.mesEssais > 0 ? " · ✋ " + (typeof texteEssais === "function" ? texteEssais(r.mesEssais) : r.mesEssais + " essais") + " ce mois-ci" : "");   // ✋ mes essais du mois (serveur, Essais.js) FANT_T = 0;
       try { if (typeof chargerMJ === "function") chargerMJ(true); } catch (x) { /* plus tard */ } }
@@ -746,7 +747,9 @@
 
   window.ouvrirCroquet = ouvrirCroquet; window.fermerCroquet = fermerCroquet;
   // accès de test : seulement sous un navigateur de test (navigator.webdriver) ou si window.__CQ_TEST est posé ; jamais chez un joueur (pas de pilote automatique depuis la console)
-  if (!((typeof navigator !== "undefined" && navigator.webdriver) || window.__CQ_TEST)) return;
+  // (window.__CQ_TEST : seulement hors navigateur — tests en Node — ou sur localhost / 127.0.0.1 ; jamais sur l'adresse publique, même posé depuis la console)
+  const testLocal = typeof location === "undefined" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  if (!((typeof navigator !== "undefined" && navigator.webdriver) || (window.__CQ_TEST && testLocal))) return;
   window.__CQ_TRACE = { coups: coderCoups, fantome: coderFantome, decoder: decoderFantome, rejouer: rejouerCoups, amis: () => FANT_SRV };
   window.__CQ = () => JEU;
   window.__CQ_SIM = (niv, graine, max) => { const r = simuler(niv, graine, max); delete r.S; return r; };

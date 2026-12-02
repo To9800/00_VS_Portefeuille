@@ -1,4 +1,4 @@
-/* Test (v21.69, 02/12/2026) · ⚡ l'ouverture en UNE seule « grande question » au serveur (action demarrage, serveur V126 ; js/1-base.js : questionDemarrage,
+/* Test (v21.70, 02/12/2026) · ⚡ l'ouverture en UNE seule « grande question » au serveur (action demarrage, serveur V126 ; js/1-base.js : questionDemarrage,
    depuisDemarrage, distribuerDemarrage). Faux serveur Google : 1,5 s par requête, en parallèle pour les lectures (sans verrou), EN SÉRIE pour celles qui
    passent sous le verrou (comme l'Apps Script). Fausses données uniquement (textes inventés, jamais les vraies règles ni les vrais montants).
    Vérifie :

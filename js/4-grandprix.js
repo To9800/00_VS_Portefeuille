@@ -939,7 +939,7 @@ let TRESORS = null, TRESORS_T = 0, TRESOR_EL = null, TRESOR_APERCU = null;   // 
 function tresorsOuverts() { return aujNum() >= TRESOR_DEBUT && SOURCE === "api" && !simulation(); }
 async function chargerTresors() {
   if (TRESOR_APERCU || TRESORS || !tresorsOuverts() || Date.now() - TRESORS_T < 60000) return; TRESORS_T = Date.now();
-  const rep = await depuisDemarrage("tresors", () => posterAdmin({ action: "tresors", chrono: 1 }));   // v21.69 : la partie de la grande question d'ouverture, sinon l'appel seul   // v20.74 : « chrono » = cette appli sait lancer la recherche chronométrée (serveur V92)
+  const rep = await depuisDemarrage("tresors", () => posterAdmin({ action: "tresors", chrono: 1 }));   // v21.70 : la partie de la grande question d'ouverture, sinon l'appel seul   // v20.74 : « chrono » = cette appli sait lancer la recherche chronométrée (serveur V92)
   if (!rep || !rep.ok) return;
   const T = { l: rep.tresors || [], trouves: rep.trouves || [], total: rep.total || 0, coupe: rep.coupe || null, decal: typeof rep.maintenant === "number" ? rep.maintenant - Date.now() : 0 };
   if (TRESOR_APERCU) { TRESOR_APERCU.sauve.T = T; return; }   // réponse arrivée pendant l'aperçu : remise à la fermeture
@@ -2209,7 +2209,7 @@ function moisTablettes() { const n = aujNum(); return n >= 20271001 && n <= 2027
 async function chargerTickets(force) {
   if (!ticketsOuverts() || (!force && (TICKETS || Date.now() - TICKETS_T < 60000))) return;
   TICKETS_T = Date.now();
-  const rep = await depuisDemarrage("tickets", () => posterAdmin({ action: "tickets" }));   // v21.69
+  const rep = await depuisDemarrage("tickets", () => posterAdmin({ action: "tickets" }));   // v21.70
   if (!rep || !rep.ok || !rep.ouvert) return;
   TICKETS = rep; if (typeof mjChange === "function") mjChange(); poserTabletteDOM(document);
 }

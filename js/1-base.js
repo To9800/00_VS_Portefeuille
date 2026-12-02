@@ -160,7 +160,7 @@ async function charger(frais) {
     if (navigator.onLine === false && !DEMARRAGE) throw new Error("Hors connexion");   // au démarrage, l'iPhone dit parfois « hors ligne » une fraction de seconde : on essaie quand même
     const ab = window.AbortController ? new AbortController() : null, minu = ab ? setTimeout(() => ab.abort(), 20000) : null;
     let json = null;
-    if (!DEM_ESSAYE && demarrageAPoser()) { DEM_ESSAYE = true; json = await questionDemarrage(url, cle, frais, ab ? ab.signal : undefined); }   // v21.69 : ⚡ une seule question à l'ouverture
+    if (!DEM_ESSAYE && demarrageAPoser()) { DEM_ESSAYE = true; json = await questionDemarrage(url, cle, frais, ab ? ab.signal : undefined); }   // v21.70 : ⚡ une seule question à l'ouverture
     if (!json) json = await lireApi(url, cle, "data", { frais: !!frais, moi: moiVrai() || undefined }, ab ? ab.signal : undefined);   // ancien serveur, classement en erreur, ou rafraîchissement : comme avant
     clearTimeout(minu);
     if (!json.ok) {
@@ -169,7 +169,7 @@ async function charger(frais) {
       const er = new Error(json.message || "Réponse inattendue du fichier"); er.serveur = true; throw er;
     }
     ERREUR_SERVEUR = ""; DEMARRAGE = false; D = json; voilerMoisIncomplet(); SOURCE = "api"; EN_CHARGEMENT = false; stock.set(CLES.cache, JSON.stringify(json)); afficherTout();
-    distribuerDemarrage();   // v21.69 : trésor, Avent, mini-jeu du mois, tickets : affichés tout de suite avec la réponse unique (plus d'attente de 2,5 à 3,2 s)
+    distribuerDemarrage();   // v21.70 : trésor, Avent, mini-jeu du mois, tickets : affichés tout de suite avec la réponse unique (plus d'attente de 2,5 à 3,2 s)
     setTimeout(() => { try { annoncerExclusifs(); } catch (e) { /* rien */ } }, 1200);
     setTimeout(() => { try { bullePortrait(); } catch (e) { /* rien */ } }, 2500);   // V16.26
     setTimeout(() => { try { teaserEcurie(); } catch (e) { /* rien */ } }, 1800);
@@ -186,7 +186,7 @@ async function charger(frais) {
     $("#reessayer").addEventListener("click", () => charger(true));
   } finally { btn.classList.remove("spin"); EN_CHARGEMENT = false; }
 }
-/* ---------- ⚡ v21.69 (Théo, 02/12) · L'OUVERTURE EN UNE SEULE « GRANDE QUESTION » (serveur V126, action demarrage) ----------
+/* ---------- ⚡ v21.70 (Théo, 02/12) · L'OUVERTURE EN UNE SEULE « GRANDE QUESTION » (serveur V126, action demarrage) ----------
    À l'ouverture, l'appli posait une question par morceau (classement, trésors, tickets, Avent, mini-jeu du mois, ver…), chacune 1 à 3 s, certaines
    après des minuteries : le trésor et l'Avent n'arrivaient qu'au bout d'une dizaine de secondes. Désormais UNE question, en lecture seule et sans
    verrou au serveur, rapporte toutes les réponses ; chaque fonction de chargement (chargerTresors, chargerAvent, chargerMJ, chargerTickets, le ver)
@@ -354,7 +354,7 @@ let CODES = [], aRevoquer = null;
 async function posterAdmin(corps, ms) {   // v20.84 : délai optionnel (ms), 30 s par défaut
   if (simulation()) return { ok: false, erreur: "simulation", message: MSG_SIMULATION };
   if (navigator.onLine === false) return { ok: false, erreur: "reseau", message: "📴 Hors connexion : réessaie quand le réseau revient." };
-  oublierDemarrage(corps);   // v21.69
+  oublierDemarrage(corps);   // v21.70
   try { return await envoyerApi(apiUrl(), Object.assign({ cle: stock.get(CLES.cle) }, corps), ms); }
   catch (e) { return { ok: false, message: e.message }; }
 }

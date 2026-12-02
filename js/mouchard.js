@@ -4,7 +4,7 @@
      - « lent »      : une animation (course 2D ou 3D, ver, mini-jeu, carte…) qui saccade : images par seconde, saccades (image > 50 ms), gels (> 1/4 s) ;
      - « demarrage » : l'appli a mis plus de 12 s à afficher ses données.
    Rien de financier n'est envoyé : l'écran, la version, l'appareil (système, navigateur, cœurs, mémoire, écran, réseau) et la mesure.
-   Sobre : la mesure de fluidité ne tourne QUE pendant qu'une animation est à l'écran ; un même souci part au plus une fois par jour et par appareil,
+   Sobre : la mesure de fluidité ne tourne QUE pendant qu'une animation est à l'écran ET bouge (v21.64 : pas au repos, pas sur une course 3D endormie) ; un même souci part au plus une fois par jour et par appareil,
    8 envois au plus par jour ; envoi groupé 4 s après le souci (ou en quittant l'appli). Jamais en test automatique, jamais dans l'aperçu admin.
    Le serveur (versus/Mouchard.js) range tout dans l'onglet « Santé appli » ; l'admin lit la liste dans Réglages › 🩺 Santé de l'appli.
    Ce fichier ne doit JAMAIS casser l'appli : tout est sous try/catch. */
@@ -96,6 +96,8 @@
       if (typeof GP_INST !== "undefined" && GP_INST && GP_INST.api && GP_INST.api.enCours && GP_INST.api.enCours()) return ecran();
       const vu = [].slice.call(document.querySelectorAll(".gp-piste canvas, .gp-plein canvas, .ver-cv, [data-mouchard] canvas")).find(c => { const r = c.getBoundingClientRect(); return r.width >= 150 && r.height >= 120 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; });
       if (!vu) return "";
+      // v21.64 · 🔋 la toile de la course qui dort (décor figé, rien ne bouge) : rien à mesurer
+      if (vu.closest(".gp-piste, .gp-plein") && typeof GP_INST !== "undefined" && GP_INST && GP_INST.api && GP_INST.api.anime && !GP_INST.api.anime()) return "";
       const id = vu.closest("[id]"); const e = ecran();
       return id && !/^v-/.test(id.id) ? e + " · " + id.id : e;
     } catch (e) { return ""; }

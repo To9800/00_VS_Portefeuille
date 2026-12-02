@@ -694,7 +694,7 @@ function COURONNE_HOUX() {
 /** Clé de l'accessoire du mois (null = aucun) : bonnet de Noël en décembre 2026, puis celui du circuit du mois, jamais avant le 1er du mois.
  *  Aperçu admin (double sécurité) : « versus.apercuAcc » en mémoire de session, seulement si apercuAutorise(). */
 function accessoireDuMois(quand) {
-  try { if (!quand && apercuAutorise() && !simulation() && !window.APERCUS_FINIS) { const a = sessionStorage.getItem("versus.apercuAcc"); if (a && ACCESSOIRES_TETE[a]) return a; } } catch (e) { /* stockage indisponible */ }
+  try { if (!quand && apercuAutorise() && !simulation() && apercuVisible("acc")) { const a = sessionStorage.getItem("versus.apercuAcc"); if (a && ACCESSOIRES_TETE[a]) return a; } } catch (e) { /* stockage indisponible */ }
   const d = quand ? new Date(quand) : new Date(), k = d.getFullYear() * 100 + d.getMonth() + 1;
   if (k < 202612) return null;
   return k === 202612 ? "noel" : MOIS_ACCESSOIRE[d.getMonth()];

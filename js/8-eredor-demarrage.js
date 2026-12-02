@@ -453,34 +453,13 @@ function majReglageOr() {
   }; });
 }
 
-/* ---------- Mode admin : désactivé par défaut, activable dans les Réglages ---------- */
-function majModeAdmin() {
-  const sec = $("#regl-admin"); if (!sec) return;
-  sec.hidden = !vraiAdmin() || !D || !D.personnes; if (sec.hidden) return;
-  const on = adminActif();
-  sec.querySelectorAll("[data-admin-on]").forEach(b => { b.setAttribute("aria-pressed", String((b.dataset.adminOn === "1") === on)); b.onclick = () => {
-    if ((b.dataset.adminOn === "1") === on) return;
-    try { if (b.dataset.adminOn === "1") sessionStorage.setItem("versus.adminOn", "1"); else sessionStorage.removeItem("versus.adminOn"); } catch (e) { /* indisponible */ }
-    ["versus.vueJoueur", "versus.dateSim", "versus.apercuSaison"].forEach(k => stock.del(k));
-    location.reload();
-  }; });
-  $("#bloc-admin-joueur").hidden = true;   // plus de « Je joue en tant que »
-  if (window.APERCUS_FINIS) { const i = sec.querySelector("p.info"); if (i) i.textContent = "Désactivé, tu es un joueur comme les autres. Activé (jusqu'à la fermeture de l'appli) : saisie de secours d'un relevé pour un autre joueur. Les codes, la clé admin et les réglages communs restent toujours accessibles plus bas."; }
-
-}
-/* ---------- Vue joueur et date simulée (admin) ---------- */
-const DATES_SIM = [["", "Aujourd'hui"], ["2026-11-21", "21 nov. · ouverture"], ["2026-12-01", "1er déc. · révélation"], ["2026-12-03", "3 déc. · chauffe"], ["2026-12-22", "22 déc. · cartes de janvier"],
-  ["2027-01-21", "21 janv. · nouvelles règles"], ["2027-02-21", "21 févr. · tout en jeu"], ["2027-04-25", "25 avr. · piège des Androïdes"], ["2027-11-21", "21 nov. 2027 · Finale"]];
+/* ---------- Vue joueur et date simulée (admin) ----------
+   v21.65 : le mode admin, la vue joueur et les dates se règlent dans Réglages › 🛠️ Admin (js/admin.js) ; ici, seulement le bandeau de simulation.
+   Les dates déjà passées (21 nov., 1er et 3 déc.) sont retirées ; le bloc Admin ne montre que celles encore à venir (heure vraie). */
+const DATES_SIM = [["2026-12-22", "22 déc. · cartes de janvier"], ["2027-01-21", "21 janv. · nouvelles règles"], ["2027-02-21", "21 févr. · tout en jeu"],
+  ["2027-04-25", "25 avr. · piège des Androïdes"], ["2027-11-21", "21 nov. 2027 · Finale"]];
 function majVueJoueur() {
-  const sec = $("#regl-vue"); if (!sec) return;
-  sec.hidden = window.APERCUS_FINIS || !adminActif() || !D || !D.personnes;
-  if (sec.hidden) return;
-  const vj = stock.get("versus.vueJoueur") || "", ds = stock.get("versus.dateSim") || "";
-  $("#choix-vue").innerHTML = '<button class="chip" type="button" data-vuej="" aria-pressed="' + !vj + '">🛠️ Admin</button><button class="chip" type="button" data-vuej="' + esc(joueurAdmin()) + '" aria-pressed="' + !!vj + '">👁️ Joueur (toi, sans admin)</button>';
-  $("#choix-date").innerHTML = DATES_SIM.map(([d, l]) => '<button class="chip" type="button" data-dsim="' + d + '" aria-pressed="' + (ds === d) + '">' + esc(l) + "</button>").join("");
-  document.querySelectorAll("[data-vuej]").forEach(b => b.addEventListener("click", () => { if (b.dataset.vuej) { stock.set("versus.vueJoueur", b.dataset.vuej); stock.set("versus.apercuSaison", "0"); } else { stock.del("versus.vueJoueur"); stock.del("versus.dateSim"); } location.reload(); }));
-  document.querySelectorAll("[data-dsim]").forEach(b => b.addEventListener("click", () => { if (b.dataset.dsim) stock.set("versus.dateSim", b.dataset.dsim); else stock.del("versus.dateSim"); location.reload(); }));
-  const band = $("#simu-band"), parts = [];
+  const vj = vueJoueur(), band = $("#simu-band"), parts = []; if (!band) return;
   if (vj) parts.push("👁️ Vue joueur (toi, sans admin)");
   if (window.DATE_SIM) parts.push("📅 Simulé au " + esc(new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })) + " · rien n'est envoyé");
   band.hidden = !parts.length;

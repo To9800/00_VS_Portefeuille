@@ -14,7 +14,7 @@ const SAISON = { premiere: 2027, depart: new Date(2027, 0, 1), chauffe: new Date
 const CHAUFFE_K = 202612;
 function saisonOuverte() { return Date.now() >= SAISON.depart.getTime(); }
 function chauffeOuverte() { return Date.now() >= SAISON.chauffe.getTime(); }
-function apercuSaison() { return !window.APERCUS_FINIS && !saisonOuverte() && estAdmin() && apercuAutorise() && stock.get("versus.apercuSaison") === "1"; }
+function apercuSaison() { return !saisonOuverte() && estAdmin() && apercuAutorise() && stock.get("versus.apercuSaison") === "1"; }
 function saisonVisible() { return saisonOuverte() || apercuSaison() || chauffeOuverte(); }
 /** La « saison » 2026 hors aperçu admin, c'est le tour de chauffe : décembre seul, sans défis, badges ni exclusifs */
 function estChauffe(y) { return y === SAISON.premiere - 1 && !apercuSaison(); }
@@ -1372,51 +1372,17 @@ function animerCompte() {
 
 /* ---------- Bloc saison : Course · Stand · Écurie · Défis ---------- */
 let ECU = null;   // brouillon de l'écurie en cours de réglage
-/* ---------- Barre admin du Podium : tout afficher, voir comme un joueur, ou le réel d'aujourd'hui ---------- */
+/* ---------- v21.65 · Podium : la petite barre « 🛠️ Admin · Mode : … · Ouvrir › » (avant : 3 modes et 9 gros boutons ici).
+   Tout se règle dans Réglages › 🛠️ Admin (js/admin.js) ; la barre n'apparaît que mode admin allumé, pour le rôle admin du serveur (apercuAutorise). */
 function modeAdmin() { return vueJoueur() ? "joueur" : apercuSaison() ? "tout" : "reel"; }
+const MODES_ADMIN = { tout: "Tout afficher", joueur: "Vue joueur", reel: "Le réel" };
 function barreAdmin() {
-  const m = modeAdmin(), b = (id, lib) => '<button type="button" data-madm="' + id + '" aria-pressed="' + (m === id) + '">' + lib + "</button>";
-  const desc = m === "tout" ? "La saison 2027 simulée : les circuits et les règles de 2027, joués avec nos vrais résultats de 2026. Rien de ce que tu fais ici n'est vu par les autres."
-    : m === "joueur" ? "Ce que tu vois en simple joueur, sans tes droits d'admin" + (window.DATE_SIM ? ", au " + esc(new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })) : ", aujourd'hui") + ". Rien n'est envoyé."
-    : "Ce que tout le monde voit aujourd'hui, pour de vrai. Ici, tes actions comptent.";
-  let plus = "";
-  if (m === "joueur") {
-    const vj = stock.get("versus.vueJoueur") || "", ds = stock.get("versus.dateSim") || "";
-    plus = '<div class="ba-l"><span>Date</span><div class="ba-o">' + DATES_SIM.map(([d, l]) => '<button type="button" data-badate="' + d + '" aria-pressed="' + (ds === d) + '">' + esc(l) + "</button>").join("") + "</div></div>";
-  }
-  /* V16.63 · avant le 1er décembre : un raccourci vers le tour de chauffe tel que les joueurs le verront (admin seulement, simulation : rien n'est envoyé) */
-  const dec = !chauffeOuverte() && !(m === "joueur" && (stock.get("versus.dateSim") || "").startsWith("2026-12")) ? '<button type="button" class="ba-dec" data-badec="1">🔥 Voir décembre · l’Atelier du Père Noël, comme les joueurs le 3 décembre</button>' : "";
-  const circ = '<button type="button" class="ba-dec" data-bacirc="1">🗺️ Circuits 2027 · les 13 circuits en 2D et en 3D (aperçu)</button>';   // v16.81
-  const tres = '<button type="button" class="ba-dec" data-batres="1"' + (TRESOR_APERCU ? ' aria-pressed="true">🗝️ Aperçu du trésor en cours · ✕ Quitter' : ">🗝️ Aperçu du trésor · sur la page Course, en 📺 Visite, avec un exemple inventé (rien n’est envoyé)") + "</button>";   // v17.26 ; v17.35 : directement sur la page Course
-  const fete = '<button type="button" class="ba-dec" data-bafete="1">🎅 Aperçu · le vainqueur de la chauffe (la mini-cérémonie que tout le monde verra une fois, 48 h après le dernier relevé de décembre ; exemple inventé tant que la manche n’est pas finie)</button>';   // v17.49
-  const coupe = '<button type="button" class="ba-dec" data-bacoupe="1">🏆 Aperçu · La Coupe brisée (exemple inventé : le vrai contenu reste secret, même pour toi)</button>';   // v20.42
-  const avent = '<button type="button" class="ba-dec" data-baavent="1">🎄 Aperçu · le calendrier de l’Avent (toutes les cases s’ouvrent, jeux compris ; rien n’est gardé ni envoyé)</button>';   // v20.61
-  const ticket = '<button type="button" class="ba-dec" data-baticket="1">🎫 Aperçu · le ticket d’or (une tablette d’exemple : chocolat, puis ticket et cérémonie ; rien n’est envoyé, le vrai tirage reste secret, même pour toi)</button>';   // v20.47
-  const acc = '<button type="button" class="ba-dec" data-baacc="1">🎭 Aperçu · les accessoires du mois (les 12 univers et le bonnet de Noël, sur vos têtes)</button>';   // v20.59
-  const rideau = '<button type="button" class="ba-dec" data-barideau="1">🏁 Aperçu · la course avant le résultat (le Classement caché, puis une course de démonstration, le vainqueur annoncé et le classement qui se dévoile ; résultat inventé, rien n’est enregistré)</button>';   // v21.44
-  return '<div class="barre-admin"><div class="ba-h"><b>🛠️ Admin</b><div class="ba-seg">' + b("tout", "Tout afficher") + b("joueur", "Vue joueur") + b("reel", "Le réel") + "</div></div>" + plus + dec + rideau + fete + avent + circ + tres + coupe + ticket + acc + '<button type="button" class="ba-dec" data-bamj="1">🎲 Aperçu · les mini-jeux du mois (joués sur un faux tirage et des pilotes inventés : rien n’est enregistré, le vrai tirage reste secret, même pour toi)</button>' + "<small>" + desc + "</small></div>";
+  if (!apercuAutorise()) return "";
+  const m = modeAdmin(), quand = m === "joueur" && window.DATE_SIM ? " · " + esc(new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "short" })) : "";
+  return '<button type="button" class="adm-pil" data-adm-ouvrir aria-label="Ouvrir le bloc Admin des Réglages"><b>🛠️ Admin</b><span>Mode : <em>' + MODES_ADMIN[m] + quand + "</em></span><i>Ouvrir ›</i></button>";
 }
 function brancherBarreAdmin(v) {
-  const reglerMode = m => {
-    if (m === "tout") { stock.set("versus.apercuSaison", "1"); stock.del("versus.vueJoueur"); }
-    else if (m === "reel") { stock.set("versus.apercuSaison", "0"); stock.del("versus.vueJoueur"); }
-    else { stock.set("versus.apercuSaison", "0"); stock.set("versus.vueJoueur", joueurAdmin()); if (!stock.get("versus.dateSim") && !chauffeOuverte()) stock.set("versus.dateSim", "2026-12-03"); }
-    if (m !== "joueur" && window.DATE_SIM) stock.del("versus.dateSim");
-    location.reload();   // l'horloge simulée et la mémoire de session se règlent au chargement
-  };
-  v.querySelectorAll("[data-madm]").forEach(x => x.addEventListener("click", () => reglerMode(x.dataset.madm)));
-  v.querySelectorAll("[data-bacirc]").forEach(x => x.addEventListener("click", () => ouvrirCircuits2027()));
-  v.querySelectorAll("[data-bafete]").forEach(x => x.addEventListener("click", () => apercuFeteChauffe()));
-  v.querySelectorAll("[data-barideau]").forEach(x => x.addEventListener("click", () => apercuRideau()));   // v21.44
-  v.querySelectorAll("[data-batres]").forEach(x => x.addEventListener("click", () => ouvrirApercuTresor()));
-  v.querySelectorAll("[data-bacoupe]").forEach(x => x.addEventListener("click", () => apercuCoupe()));
-  v.querySelectorAll("[data-baticket]").forEach(x => x.addEventListener("click", () => apercuTicket()));
-  v.querySelectorAll("[data-baavent]").forEach(x => x.addEventListener("click", () => { if (typeof apercuAvent === "function") apercuAvent(); }));
-  v.querySelectorAll("[data-bamj]").forEach(x => x.addEventListener("click", () => apercuMJ(202701)));   // 🎲 mini-jeux (js/9-minijeux.js)
-  if (v.querySelector("[data-bamj]") && typeof prechargerApercuMJAdmin === "function") prechargerApercuMJAdmin();   // vitesse (26/11) : l'aperçu de janvier est prêt avant d'être ouvert
-  v.querySelectorAll("[data-baacc]").forEach(x => x.addEventListener("click", () => apercuAccessoires()));
-  v.querySelectorAll("[data-badec]").forEach(x => x.addEventListener("click", () => { stock.set("versus.apercuSaison", "0"); stock.set("versus.vueJoueur", joueurAdmin()); stock.set("versus.dateSim", "2026-12-03"); ETAT.podium = "gp"; GP_ETAPE = null; garder(); location.reload(); }));
-  v.querySelectorAll("[data-badate]").forEach(x => x.addEventListener("click", () => { if (x.dataset.badate) stock.set("versus.dateSim", x.dataset.badate); else stock.del("versus.dateSim"); location.reload(); }));
+  v.querySelectorAll("[data-adm-ouvrir]").forEach(x => x.addEventListener("click", () => ouvrirReglages("regl-adm")));
 }
 function blocSaison() {
   const ys = anneesPodium(), y = saisonCourante(), ch = estChauffe(y);
@@ -1428,8 +1394,7 @@ function blocSaison() {
     /* v21.12 (Théo, 26/11) : plus de bandeau « Tour de chauffe » sous le titre (la piste remonte) ; la chauffe reste expliquée dans 📖 Règles (Ce mois-ci, L'essentiel) */
     (standSeul(y) ? '<div class="chauffe-b">🏁 <span><b>Saison 1</b> : le championnat démarre le 1<sup>er</sup> janvier. Jusqu\'au 31 décembre, dans le Stand : pose ta carte, fais ton pronostic (avec ta pole) et choisis ton rival.</span></div>' : "") +
     '<div class="pod-tabs" role="group" aria-label="Saison">' + (standSeul(y) ? "" : b("gp", "<span>" + icoOu("course", "🏁") + "</span>Course")) + b("stand", "<span>" + icoOu("stand", "🃏") + "</span>Stand" + compteCartesTab(y) + (rappelCartes() ? '<i class="pastille" aria-label="à faire"></i>' : "")) + (ecurieOuverte() ? b("ecurie", "<span>" + icoOu("ecurie", "🏎️") + "</span>Écurie" + (o !== "ecurie" && nouveauxEcurie(quiEcurie()).length ? '<i class="pastille ecu-nb" aria-label="' + nouveauxEcurie(quiEcurie()).length + ' nouvel objet">' + nouveauxEcurie(quiEcurie()).length + "</i>" : "")) : "") + (basesSeules() ? "" : b("defis", "<span>" + icoOu("trophees", "🏆") + "</span>Trophées")) + "</div>" +
-    '<div class="s-corps">' + (o === "ecurie" ? htmlEcurie() : o === "defis" ? htmlVitrines() : o === "stand" ? htmlStand(y) : htmlGrandPrix(yCourseGP(y))) + "</div>" +
-    (false && adminActif() && !window.APERCUS_FINIS ? '<button class="reserve-b" type="button" id="reserve-ouvrir">🧪 <span><b>Règles et idées en réserve</b><small>admin · ce qui est en jeu, ce qui dort, les réglages</small></span> ›</button>' : "") + "</section>";
+    '<div class="s-corps">' + (o === "ecurie" ? htmlEcurie() : o === "defis" ? htmlVitrines() : o === "stand" ? htmlStand(y) : htmlGrandPrix(yCourseGP(y))) + "</div></section>";   // v21.65 : « Règles et idées en réserve » est dans Réglages › 🛠️ Admin › Archives
 }
 /** Onglet du Podium : l'ancien « Championnat » est maintenant dans le Grand Prix */
 function ongletPodium() {   // v20.44 (règle de Théo) : pendant la chauffe et le Stand de fin décembre, PAS d'onglet Trophées pour les joueurs (révélations du 20/12 et du 1/1) ; l'admin voit tout en « Tout afficher »
@@ -1476,11 +1441,8 @@ function noteTete(c, k) {
 }
 function quiEcurie() { return moiVrai(); }
 /* V16.24 · « Mon portrait » : la tête de chacun se règle hors de l'Écurie (Réglages, ou toucher sa tête dans le Classement), dès le tour de chauffe */
-/** V16.56 · « Mon portrait » s'ouvre à tous le samedi 21 novembre 2026 à 11 h (heure de Paris) ; l'admin le voit avant */
-const PORTRAIT_OUVRE = Date.UTC(2026, 10, 21, 8, 0);   // samedi 21/11 9 h (Paris ; Théo 21/11), comme le tour de chauffe
-function portraitDispo() { return (adminActif() && !vueJoueur()) || Date.now() >= PORTRAIT_OUVRE; }   // v16.71 : avant le 21/11, seulement en mode admin actif (avant : visible avec la clé admin même en mode non admin)
+/* v21.65 : « Mon portrait » est ouvert à tous depuis le 21/11/2026 : plus d'accès anticipé pour l'admin (ancien portraitDispo) */
 function ouvrirPortrait() {
-  if (!portraitDispo()) { toast("👤 Mon portrait arrive samedi 21 novembre à 9 h."); return; }
   const qui = quiEcurie(); if (!qui || !D) { toast("Choisis d'abord qui tu es dans les Réglages."); return; }
   const rg = document.getElementById("reglages"); if (rg && !rg.hidden) rg.hidden = true;
   ECU = { nom: qui, e: equipDe(qui) };
@@ -1504,7 +1466,7 @@ function ouvrirPortrait() {
 /* V16.26 · la bulle « Fais ton portrait ! » : une seule fois, pour qui n'a jamais réglé sa tête, à partir du lancement */
 function bullePortrait(essai) {
   try {
-    if (SOURCE !== "api" || !portraitDispo() || podiumCache() || stock.get("versus.bullePortrait") || document.querySelector(".bulle-portrait")) return;
+    if (SOURCE !== "api" || podiumCache() || stock.get("versus.bullePortrait") || document.querySelector(".bulle-portrait")) return;
     const qui = quiEcurie(); if (!qui || !D) return;
     const brut = ((D.ecurie || {})[qui] || {}).equip || {}; if (brut.tete) { stock.set("versus.bullePortrait", "1"); return; }
     if (document.querySelector(".tuto, .regles, .ba, .revel, .voile:not([hidden])")) { if ((essai || 0) < 8) setTimeout(() => bullePortrait((essai || 0) + 1), 4000); return; }
@@ -2929,7 +2891,6 @@ async function garderEcurie() {
   else { D.ecurie = avant; MEMO_SAISON = { d: null, m: {} }; ECU = null; toast((rep.message || "Enregistrement impossible.") + " Ton écurie est revenue comme avant."); rendreTrophees(); }
 }
 function brancherSaison(v) {
-  const rs = v.querySelector("#reserve-ouvrir"); if (rs) rs.addEventListener("click", ouvrirReserve);
   v.querySelectorAll("[data-pod]").forEach(b => b.addEventListener("click", () => { ETAT.podium = b.dataset.pod; ECU_NOUV = null; if (b.dataset.pod === "stand") { const r = rappelCartes(); if (r && !kOuvertPour(saisonCourante())) choisirSaison(r.y); } garder(); rendreTrophees(); }));
   v.querySelectorAll("[data-saison]").forEach(b => b.addEventListener("click", () => { GP_CHAUFFE = false; choisirSaison(+b.dataset.saison); rendreTrophees(); }));
   const y = saisonCourante();

@@ -56,7 +56,7 @@ function appliquerMJ(rep, frais) {
     if (!(garde && el)) poserMJDOM();
     majPastilleMJ();
     if (vueActive() === "trophees" && ongletPodium() === "defis" && typeof rendreTrophees === "function") rendreTrophees();
-    try { if (verPourTous() && typeof chargerProtoAdmin === "function") chargerProtoAdmin(); if (window.poserEntreeVer) poserEntreeVer(); } catch (e) { /* v21.42 : le ver de janvier se charge pour tous */ }
+    try { if (verPourTous() && typeof chargerVerDuMois === "function") chargerVerDuMois(); if (window.poserEntreeVer) poserEntreeVer(); } catch (e) { /* v21.42 : le ver de janvier se charge pour tous */ }
   }
   if (frais) setTimeout(annoncesMJ, 1200);
 }

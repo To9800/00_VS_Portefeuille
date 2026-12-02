@@ -90,8 +90,7 @@ function rgLignesMois(dispo) {
     : "Cartes révélées le " + rv(k) + ". Prochaine fenêtre le <b>20 " + mC + "</b>, pour " + mN + ".", a("cartes")));
   const nb = rgBonusEnMain(y);
   if (nb) L.push(rgL("🎴", "Tu as <b>" + nb + " carte" + (nb > 1 ? "s" : "") + " bonus</b> en main : une par mois au plus, à jouer <b>en plus</b> de ta carte du mois (Stand).", a("pioche")));
-  if (dispo.includes("tresor")) L.push(rgL("🗝️", "<b>Trésor</b> : " + (j < 11 ? "la chasse du mois est sur la page Course. 2<sup>e</sup> indice le 11, jauge chaud-froid le 21."
-    : j < 21 ? "2<sup>e</sup> indice depuis le 11 ; jauge chaud-froid le 21 (si personne n'a trouvé)." : "jauge chaud-froid depuis le 21 (si personne n'a trouvé). Résultat au plus tard le dernier soir du mois, à minuit."), "tresor"));
+  if (dispo.includes("tresor")) L.push(rgL("🗝️", "<b>Trésor</b> : la chasse du mois est sur la page Course. Coincé ? Pendant ta recherche, les aides se débloquent une par une, quand tu veux : 💡 2<sup>e</sup> indice, 🔎 3<sup>e</sup> indice (certains mois), puis 🌡️ jauge chaud-froid. Chaque aide te fait passer derrière ceux qui en ont pris moins." + (j >= 21 ? " Résultat au plus tard le dernier soir du mois, à minuit." : ""), "tresor"));   // v21.50 (Théo, 01/12) : aides à la demande, plus selon la date
   if (dispo.includes("mj")) L.push(rgL("🎲", "<b>Mini-jeu du mois</b> : il t'attend sur la page Course (un geste par jour au plus).", "mj"));
   if (j >= 20) { const yN = Math.floor(kN / 100), rN = reglesDuMois(yN, kN), gN = GPS[circuitDe(kN)];
     if (gN && (yN > y || rN)) L.push(rgL("🔭", "<b>Le mois prochain</b> : " + gN.drap + " " + esc(gN.ville) + (rN && (rN.spe || rN.pg) ? " · " + (rN.spe ? "mois spécial" : "piège") + " : " + esc((rN.spe || rN.pg).nom) : "") + (rN && rN.df ? " · défi : " + esc(rN.df.txt) : "") + ".", rN && rN.spe ? a("speciaux") : rN && rN.pg ? a("pieges") : "", "prochain")); }
@@ -124,11 +123,11 @@ function rgFiches(tout) {
     niveaux: s => rgPrendre(s, ":scope > ul"),
     gp: s => { const c = gp && gp.querySelector("ul > li"); const p = c && !c.id && !c.classList.contains("rg-schema") ? "<p>" + c.innerHTML + "</p>" : ""; if (p) c.remove();
       const ec = s.querySelector("#rg-ecurie"), pe = ec ? "<p>" + ec.innerHTML + "</p>" : ""; if (ec) ec.remove();
-      return p + rgPrendre(s, ".rg-schema").replace(/^<li/, "<div").replace(/<\/li>$/, "</div>") + pe; },
+      return p + rgPrendre(s, ".rg-schema").replace(/^<li/, "<div").replace(/<\/li>$/, "</div>") + pe + '<p class="rg-note">⛶ En plein écran, le bouton 📱 Portrait / ↔️ Paysage choisit le sens de l\'écran (Android ; sur iPhone, tourne simplement le téléphone).</p>'; },
     tresor: s => { const sch = rgPrendre(s, ".tr-etapes");   // la règle en images (htmlRegleTresor, js/4-grandprix.js) : ses étapes font la fiche courte, sans rien réécrire (Théo, 26/11 : déplacées, plus répétées dans le détail)
       if (sch) return sch + '<p class="rg-note">Ce que tu gagnes, le classement et les indices : dans le détail ci-dessous.</p>';
       return "<p>Chaque mois, une <b>énigme</b> (dès le 1<sup>er</sup>) et un <b>objet caché</b> dans le décor de la Visite 3D. Touche <b>🔍 Je lance ma recherche</b> quand tu es prêt : le chrono part.</p>" + sch +
-        "<p>" + (saison ? "<b>Le plus rapide gagne.</b>" : "En décembre, c'est l'<b>entraînement</b> : le plus rapide gagne la plaque dorée Chercheur de Noël.") + " 💡 2<sup>e</sup> indice le 11 · 🌡️ jauge chaud-froid le 21.</p>"; },
+        "<p>" + (saison ? "<b>Le 1<sup>er</sup> du classement gagne</b> (moins d'aide d'abord, puis le temps)." : "En décembre, c'est l'<b>entraînement</b> : le 1<sup>er</sup> du classement (moins d'aide d'abord, puis le temps) gagne la plaque dorée Chercheur de Noël.") + " Coincé ? 💡 2<sup>e</sup> indice, 🔎 3<sup>e</sup> indice (certains mois), puis 🌡️ jauge chaud-froid, une par une, quand tu veux : chaque aide te fait passer derrière ceux qui en ont pris moins.</p>"; },
     mj: () => "<p>Chaque univers a sa <b>surprise</b>, dévoilée le 1<sup>er</sup> du mois sur la page Course.</p><p>Un geste par jour au plus, <b>aucun point</b> : des trophées, des surnoms du mois et des objets d'écurie.</p><p>Les tirages sont faits d'avance (chaque mois a son empreinte, dans le détail).</p>",
     trophees: s => '<ul class="rgt-l">' + rgL("🗺️", "<b>Mondes</b>, 🏅 <b>Succès</b>, 🧤 <b>Gant de l'infini</b>, 💎 <b>Légendes</b> : des trophées et des objets d'écurie, acquis pour toujours.") +
       rgL("⚔️", "<b>Titres</b> : on se les vole chaque mois (aucun point).", "titres") + (s.querySelector("#rg-ticket") ? rgL("🎫", "<b>Ticket d'or</b> : en octobre 2027, à la Chocolaterie.") : "") + "</ul>",

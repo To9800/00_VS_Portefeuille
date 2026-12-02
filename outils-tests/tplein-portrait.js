@@ -40,15 +40,15 @@ async function page(b, o) {
       return { vu: !!s && !s.hidden && getComputedStyle(s).display !== "none", txt: s && s.textContent, locks: window.__locks.slice(), tourne: !!t && !t.hidden }; });
     if (android) {
       let r = await ouvrir();
-      ok(r.vu && r.txt === "📱" && r.locks[r.locks.length - 1] === "landscape", "Android : par défaut paysage, bouton 📱 « Passer en portrait » visible", r);
+      ok(r.vu && r.txt === "📱 Portrait" && r.locks[r.locks.length - 1] === "landscape", "Android : par défaut paysage, bouton 📱 « Passer en portrait » visible", r);
       await p.click(".gpp-sens"); await p.waitForTimeout(500);
       r = await p.evaluate(() => ({ locks: window.__locks.slice(), txt: document.querySelector(".gpp-sens").textContent, pref: localStorage.getItem("versus.pleinSens"), tourne: !document.querySelector(".gpp-tourne").hidden }));
-      ok(r.locks[r.locks.length - 1] === "portrait" && r.txt === "▭" && r.pref === "portrait" && !r.tourne, "un toucher : l'écran passe en portrait, choix gardé, pas de « tourne ton téléphone »", r);
+      ok(r.locks[r.locks.length - 1] === "portrait" && r.txt === "↔️ Paysage" && r.pref === "portrait" && !r.tourne, "un toucher : l'écran passe en portrait, choix gardé, pas de « tourne ton téléphone »", r);
       await p.screenshot({ path: DOSSIER + "/portrait-plein.png" });
       await p.evaluate(() => { const h = document.querySelector('.gpp-bar [data-gpv="poursuite"]'); if (h) h.click(); }); await p.waitForTimeout(2500); await p.screenshot({ path: DOSSIER + "/portrait-helico.png" });
       await p.evaluate(() => fermerPleinGP()); await p.waitForTimeout(400);
       r = await ouvrir();
-      ok(r.locks[r.locks.length - 1] === "portrait" && r.txt === "▭" && !r.tourne, "en rouvrant : directement en portrait (choix retenu)", r);
+      ok(r.locks[r.locks.length - 1] === "portrait" && r.txt === "↔️ Paysage" && !r.tourne, "en rouvrant : directement en portrait (choix retenu)", r);
       ok(await p.evaluate(() => document.querySelector(".gp-plein canvas, .gp-plein svg") && document.querySelector(".gp-plein").getBoundingClientRect().height >= 800), "la piste occupe l'écran en portrait");
       await p.click(".gpp-sens"); await p.waitForTimeout(400);
       ok(await p.evaluate(() => window.__locks[window.__locks.length - 1] === "landscape" && localStorage.getItem("versus.pleinSens") === "paysage"), "re-toucher : retour en paysage");

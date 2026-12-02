@@ -70,29 +70,31 @@
   /* ---------- 1. les erreurs du programme ---------- */
   const fichier = s => String(s || "").replace(location.origin, "").replace(/^\/+/, "").replace(/^.*\/00_VS_Portefeuille\//, "").replace(/\?.*$/, "");
   const premiereLigne = st => { const m = String(st || "").match(/([\w\-./]+\.js)(?:\?[^:]*)?:(\d+)/); return m ? fichier(m[1]) + ":" + m[2] : ""; };
+  /** relecture jeu-code-donnees (règle n° 1) : aucun chiffre d'un message d'erreur ne part (il pourrait venir d'un fichier perso) ; le texte cité par une erreur JSON est coupé */
+  const propre = m => String(m || "").replace(/(is not valid JSON|Unexpected token)[\s\S]*$/, "$1").replace(/\d[\d\s\u00a0\u202f.,]*/g, "#").trim();
   const BRUIT = /Script error\.?$|ResizeObserver loop|AbortError|aborted|Failed to fetch|NetworkError|Load failed|réseau|Réseau|Délai dépassé|Réponse illisible|network/i;
   addEventListener("error", e => {
     try {
       if (!e || !e.message || BRUIT.test(e.message)) return;   // une image ou un son qui ne charge pas n'a pas de message : ignoré
       if (e.filename && !/^https?:/.test(e.filename)) return;   // extensions du navigateur
       if (e.filename && e.filename.indexOf(location.origin) !== 0) return;   // scripts d'ailleurs (bibliothèques) : message illisible
-      signaler("erreur", e.message + (e.filename ? " (" + fichier(e.filename) + ":" + e.lineno + ")" : ""));
+      signaler("erreur", propre(e.message) + (e.filename ? " (" + fichier(e.filename) + ":" + e.lineno + ")" : ""));
     } catch (x) { }
   });
   addEventListener("unhandledrejection", e => {
     try {
       const r = e && e.reason, msg = r && (r.message || (typeof r === "string" ? r : "")); if (!msg || BRUIT.test(msg)) return;
-      const ou = r && r.stack ? premiereLigne(r.stack) : ""; signaler("erreur", msg + (ou ? " (" + ou + ")" : " (promesse)"));
+      const ou = r && r.stack ? premiereLigne(r.stack) : ""; signaler("erreur", propre(msg) + (ou ? " (" + ou + ")" : " (promesse)"));
     } catch (x) { }
   });
 
   /* ---------- 2. la fluidité des animations ---------- */
-  const P = { raf: 0, der: 0, t: 0, n: 0, lent: 0, gel: 0, ec: "" };
-  function scene() {   // le nom de l'animation à l'écran, ou "" s'il n'y en a pas
+  const P = { raf: 0, der: 0, t: 0, n: 0, lent: 0, gel: 0, ec: "", base: 0, deb: 0 };
+  function scene() {   // le nom de l'animation à l'écran, ou "" s'il n'y en a pas ; relecture : seulement les jeux et la course (pas les dessins immobiles de Moi ou de l'Avent)
     try {
       if (document.hidden) return "";
       if (typeof GP_INST !== "undefined" && GP_INST && GP_INST.api && GP_INST.api.enCours && GP_INST.api.enCours()) return ecran();
-      const vu = [].slice.call(document.querySelectorAll("canvas")).find(c => { const r = c.getBoundingClientRect(); return r.width >= 150 && r.height >= 120 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; });
+      const vu = [].slice.call(document.querySelectorAll(".gp-piste canvas, .gp-plein canvas, .ver-3d canvas, [data-mouchard] canvas")).find(c => { const r = c.getBoundingClientRect(); return r.width >= 150 && r.height >= 120 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; });
       if (!vu) return "";
       const id = vu.closest("[id]"); const e = ecran();
       return id && !/^v-/.test(id.id) ? e + " · " + id.id : e;
@@ -108,7 +110,9 @@
   }
   function image(now) {
     P.raf = 0;
-    if (P.der) { const d = now - P.der; if (d < 2000) { P.t += d / 1000; P.n++; if (d > 50) P.lent++; if (d > 250) P.gel++; } }   // > 2 s : appli mise de côté, pas une saccade
+    if (P.der && now - P.deb > 3000) { const d = now - P.der; if (d < 2000) {   // les 3 premières secondes (chargement de la scène) ne comptent pas ; > 2 s : appli mise de côté
+      P.base = P.base ? P.base * .95 + Math.min(d, 100) * .05 : d;   // durée habituelle d'une image sur CET appareil (30, 60 ou 120 images/s)
+      P.t += d / 1000; P.n++; if (d > Math.max(50, P.base * 1.7)) P.lent++; if (d > 250) P.gel++; } }
     P.der = now;
     if (P.t >= 20) bilan();
     if (P.ec) P.raf = requestAnimationFrame(image);
@@ -116,17 +120,19 @@
   setInterval(() => {
     try {
       const s = scene();
-      if (s && !P.ec) { P.ec = s; P.der = 0; P.raf = requestAnimationFrame(image); }
+      if (s && !P.ec) { P.ec = s; P.der = 0; P.base = 0; P.deb = performance.now(); P.raf = requestAnimationFrame(image); }
       else if (!s && P.ec) { if (P.raf) cancelAnimationFrame(P.raf); P.raf = 0; bilan(); P.ec = ""; }
       else if (s && s !== P.ec) { bilan(); P.ec = s; }
     } catch (e) { }
   }, 2000);
 
   /* ---------- 3. l'ouverture de l'appli ---------- */
-  const t0 = Date.now();
+  const t0 = Date.now(); let cache = document.hidden;   // ouverte en arrière-plan : pas d'« ouverture lente »
+  document.addEventListener("visibilitychange", () => { if (document.hidden) cache = true; });
   const guet = setInterval(() => {
     try {
       const pret = typeof D !== "undefined" && D && D.personnes, s = (Date.now() - t0) / 1000;
+      if (cache) { clearInterval(guet); return; }
       if (pret) { clearInterval(guet); if (s > 12) signaler("demarrage", "données affichées en " + Math.round(s) + " s", "ouverture", "demarrage"); }
       else if (s > 60) { clearInterval(guet); if (navigator.onLine !== false && localStorage.getItem("versus.cle")) signaler("demarrage", "données toujours pas affichées après 60 s", "ouverture", "demarrage"); }
     } catch (e) { clearInterval(guet); }

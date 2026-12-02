@@ -170,55 +170,13 @@
         <button class="btn ghost" type="button" id="enregistrer-api">Enregistrer l'adresse</button>
         <button class="btn ghost" type="button" id="oublier-cle">Saisir une autre clé</button>
       </div>
-      <div class="champ" id="bloc-nouvelle-cle">
-        <label for="champ-nouvelle-cle">Changer ta clé d'administration (les codes personnels ne changent pas)</label>
-        <input id="champ-nouvelle-cle" type="password" autocomplete="new-password" placeholder="Nouvelle clé, 6 caractères minimum">
-        <button class="btn ghost" type="button" id="changer-cle">Changer la clé</button>
-      </div>
     </section>
     <section class="regl" id="regl-or" hidden>
       <h4>👑 Premier millionnaire</h4>
       <p class="info">Ta récompense se voit dans toute l'appli, chez tout le monde. Tu peux la masquer pour tous, et la remettre quand tu veux.</p>
       <div class="chips" id="choix-or"><button class="chip" type="button" data-or="">Visible par tous</button><button class="chip" type="button" data-or="off">Masquée</button></div>
     </section>
-    <section class="regl" id="regl-admin" hidden>
-      <h4>🛠️ Mode admin</h4>
-      <p class="info">Désactivé, tu es un joueur comme les autres. Activé (jusqu'à la fermeture de l'appli) : aperçu des nouveautés et des règles à venir, réglages communs, codes. Dans tous les cas, tu joues en ton nom uniquement.</p>
-      <div class="chips" id="choix-admin"><button class="chip" type="button" data-admin-on="0">Désactivé</button><button class="chip" type="button" data-admin-on="1">Activé</button></div>
-      <div class="champ" id="bloc-admin-joueur"><label>Je joue en tant que</label><div class="chips" id="choix-admin-joueur"></div></div>
-    </section>
-    <section class="regl" id="regl-vue" hidden>
-      <h4>Voir l'appli en simple joueur (admin)</h4>
-      <p class="info">Pour voir l'appli comme un simple joueur (toi, sans tes droits d'admin), à la date de ton choix. Rien n'est envoyé.</p>
-      <div class="champ"><label>Voir comme</label><div class="chips" id="choix-vue"></div></div>
-      <div class="champ"><label>Date</label><div class="chips" id="choix-date"></div></div>
-    </section>
-    <section class="regl" id="regl-params" hidden>
-      <h4>Indicateurs de risque (admin, pour tous)</h4>
-      <div class="rang">
-        <div class="champ"><label for="p-taux">Taux sans risque (%/an)</label><input id="p-taux" type="text" inputmode="decimal" autocomplete="off"></div>
-        <div class="champ"><label for="p-comp">Date de comparaison</label><input id="p-comp" type="month"></div>
-      </div>
-      <p class="info">Ne change pas le classement. Le taux sans risque sert seulement au ratio de Sharpe des fiches (la performance gagnée au-delà d'un placement sans risque, rapportée aux secousses du portefeuille) : on l'ajuste quand les taux bougent, en général sur celui du Livret A. La date de comparaison fixe le début de la période « Depuis la date de comparaison ».</p>
-      <button class="btn ghost" type="button" id="p-enregistrer">Enregistrer dans le Sheet</button>
-    </section>
-    <section class="regl" id="regl-liaison" hidden>
-      <h4>Relevés automatiques de fin de mois (admin)</h4>
-      <p class="info">À garder : c'est elle qui remplit chaque mois les relevés du Versus (ceux du classement) depuis les fichiers « Portefeuille &amp; Épargne » reliés. L'onglet Moi lit les fichiers sur ton téléphone, mais le classement a besoin de ces relevés dans le fichier partagé. Sans elle, chacun devrait saisir son relevé à la main.</p>
-      <p class="info" id="liaison-etat"></p>
-      <div class="btn-row">
-        <button class="btn ghost" type="button" id="liaison-bascule">Activer</button>
-        <button class="btn ghost" type="button" id="liaison-import">Importer maintenant</button>
-      </div>
-      <div class="btn-row"><button class="btn ghost" type="button" id="liaison-sante">📋 État des relevés</button><button class="btn ghost" type="button" id="liaison-mouchard">🩺 Santé de l'appli</button></div>
-      <p class="info">Vérifie pour chaque joueur que son relevé de fin de mois arrivera (photos, relevé prêt, envoi reçu). Rien n'affiche de montant.</p>
-      <div class="liaison-res" id="liaison-res"></div>
-    </section>
-    <section class="regl" id="bloc-codes" hidden>
-      <h4>Codes personnels</h4>
-      <p class="info">Chaque code ouvre tout le classement, mais ne permet de modifier que le relevé de sa personne. « Nouveau code » remplace l'ancien, qui cesse aussitôt de fonctionner.</p>
-      <div id="liste-codes" class="codes"></div>
-    </section>
+    <!-- v21.65 : le bloc 🛠️ Admin (mode, santé, aperçus, outils, accès, archives) est construit ici par js/admin.js, seulement si le serveur donne le rôle admin -->
     <p class="info" id="etat-source"></p>
     <p class="version-app" id="version-app"></p>
   </div>
@@ -256,5 +214,6 @@
 <script src="js/9-minijeux.js"></script>
 <script src="js/10-avent.js"></script>
 <script src="js/11-regles.js"></script>
+<script src="js/admin.js"></script>
 </body>
 </html>

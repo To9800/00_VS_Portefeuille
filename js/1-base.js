@@ -2,14 +2,13 @@
 "use strict";
 /* Version de l'appli : elle se change dans version.js, nulle part ailleurs */
 const APP_VERSION = (self.VERSUS_VERSION || {}).app || "?", APP_DATE = (self.VERSUS_VERSION || {}).date || "";
-/* Admin : « voir l'appli à une autre date » (Réglages › Voir comme un joueur). L'horloge de l'appli est décalée ; rien n'est envoyé. */
-/* 14.4 : à partir du 1er février 2027 (vraie date, jamais simulée), toutes les nouveautés sont sorties : plus d'aperçu, de vue joueur
-   ni de date simulée. L'admin garde les codes, la clé admin, les réglages communs et la saisie de secours. */
-window.APERCUS_FINIS = Date.now() >= new Date(2027, 1, 1).getTime();
+/* Admin : « voir l'appli à une autre date » (Réglages › 🛠️ Admin › Outils). L'horloge de l'appli est décalée ; rien n'est envoyé. */
+/* v21.65 : plus de coupure générale des aperçus le 1/2/2027 (ancien APERCUS_FINIS) : chaque aperçu a sa date de sortie et disparaît
+   tout seul un mois après (APERCUS, plus bas). C'est l'heure vraie qui décide, jamais l'heure simulée : */
+const maintenantReel = Date.now.bind(Date);
 (function () {
   /* Le mode admin ne dure que jusqu'à la fermeture de l'appli (sessionStorage) : à l'ouverture suivante, plus d'admin ni de simulation */
   try { if (sessionStorage.getItem("versus.adminOn") !== "1") ["versus.adminOn", "versus.vueJoueur", "versus.dateSim", "versus.apercuSaison"].forEach(k => localStorage.removeItem(k)); } catch (e) { /* stockage indisponible */ }
-  if (window.APERCUS_FINIS) { try { ["versus.vueJoueur", "versus.dateSim", "versus.apercuSaison"].forEach(k => localStorage.removeItem(k)); } catch (e) { /* indisponible */ } return; }
   let s = null; try { s = localStorage.getItem("versus.dateSim"); } catch (e) { return; }
   const cible = s ? new Date(s + "T10:00:00").getTime() : NaN; if (!cible) return;
   const D0 = Date, decal = cible - D0.now();
@@ -239,7 +238,21 @@ function apercuAutorise() { try { return typeof D !== "undefined" && !!D && !!D.
 function joueurAdmin() { const l = (typeof D !== "undefined" && D && D.personnes) || []; return (l.find(p => /^th[ée]o$/i.test(p.nom)) || l[0] || {}).nom; }   // la clé admin est Théo, point
 /** Qui je suis vraiment : mon joueur, jamais celui que je regarde (l'admin reste son propre joueur, Théo) */
 function moiVrai() { return estAdmin() ? (joueurAdmin() || "Théo") : SESSION && SESSION.nom; }
-function vueJoueur() { return !window.APERCUS_FINIS && adminActif() && !!stock.get("versus.vueJoueur"); }
+function vueJoueur() { return adminActif() && !!stock.get("versus.vueJoueur"); }
+/** v21.65 · le bloc 🛠️ Admin des Réglages n'existe (dans la page) que si le SERVEUR a dit « admin » pour cette session (mode allumé ou non) */
+function roleAdminServeur() { return typeof D !== "undefined" && !!D && !!D.session && D.session.role === "admin"; }
+/** v21.65 · chaque aperçu admin : sa date de sortie (le jour où les joueurs le découvrent) et sa fin. Sans « fin », il disparaît un mois après sa sortie
+    (on ne garde pas d'archives longues). mj1…mj12 : le mini-jeu de chaque mois de 2027 (octobre : le ticket d'or). */
+const APERCUS = Object.assign({
+  avent: { sortie: "2026-12-01", fin: "2026-12-25", lib: "24/12" },
+  circuits: { sortie: "2027-01-01" }, rideau: { sortie: "2027-01-01", lib: "janv." }, fete: { sortie: "2027-01-01", lib: "janv." },
+  coupe: { sortie: "2027-01-01" }, acc: { sortie: "2027-01-01" }
+}, Object.fromEntries(Array.from({ length: 12 }, (_, i) => ["mj" + (i + 1), { sortie: "2027-" + String(i + 1).padStart(2, "0") + "-01" }])));
+function finApercu(a) { if (a.fin) return new Date(a.fin + "T00:00:00").getTime(); const d = new Date(a.sortie + "T00:00:00"); return new Date(d.getFullYear(), d.getMonth() + 1, d.getDate()).getTime(); }
+/** l'aperçu est-il encore proposé aujourd'hui (heure vraie) ? */
+function apercuVisible(id) { const a = APERCUS[id]; return !!a && maintenantReel() < finApercu(a); }
+/** « → 1/1 » : la date de sortie, courte */
+function sortieApercu(id) { const a = APERCUS[id]; if (!a) return ""; if (a.lib) return a.lib; const d = new Date(a.sortie + "T00:00:00"); return d.getDate() + "/" + (d.getMonth() + 1); }
 /** Simulation : date simulée ou vue joueur. Rien ne part vers l'API, rien de « vu » n'est gardé. */
 function simulation() { return !!window.DATE_SIM || vueJoueur(); }
 const MSG_SIMULATION = "👁️ Simulation : rien n'est envoyé. Repasse en admin, aujourd'hui, pour agir pour de vrai.";
@@ -280,20 +293,10 @@ function afficherTout() {
   $("#bloc-moi").hidden = true;   // plus de « Je suis » : chacun est lui-même
   majVueJoueur();
   majVersion();
-  const admin = gestionAdmin() && SOURCE === "api";
-  $("#regl-params").hidden = !admin;
-  $("#regl-liaison").hidden = !admin;
+  if (typeof majBlocAdmin === "function") majBlocAdmin();   // v21.65 : le bloc 🛠️ Admin (js/admin.js), monté seulement pour le rôle admin donné par le serveur
   majChipsAffichage();
-  if (admin) {
-    $("#p-taux").value = ok(D.marche.tauxSansRisque) ? String(+(D.marche.tauxSansRisque * 100).toFixed(2)).replace(".", ",") : "";
-    $("#p-comp").value = (D.marche.dateComparaison || "").slice(0, 7);
-    majLiaison();
-  }
-  $("#bloc-nouvelle-cle").hidden = !gestionAdmin();
-  $("#bloc-codes").hidden = !gestionAdmin() || SOURCE !== "api";
   $("#ligne-session").textContent = estAdmin() ? (SOURCE === "api" ? "Connecté avec la clé d'administration : tu vois et modifies tout, et tu gères les réglages communs." : "")
     : "Connecté en tant que " + SESSION.nom + " : tu vois tout le classement, et tu modifies ton relevé." + (SESSION.adminCoupe ? " Mode admin désactivé (aperçus des nouveautés masqués) ; la gestion (codes, relevés automatiques, réglages communs) reste plus bas." : "");
-  majModeAdmin();
   ereDor();
 }
 
@@ -306,11 +309,11 @@ async function posterAdmin(corps, ms) {   // v20.84 : délai optionnel (ms), 30 
   catch (e) { return { ok: false, message: e.message }; }
 }
 async function chargerCodes() {
-  if (!gestionAdmin() || SOURCE !== "api") return;
+  if (!gestionAdmin() || SOURCE !== "api" || !$("#liste-codes")) return;   // v21.65 : la liste n'existe que dans le bloc 🛠️ Admin (rôle admin du serveur)
   $("#liste-codes").innerHTML = '<p class="info">Chargement des codes…</p>';
   const rep = await posterAdmin({ action: "codes" });
   if (!rep.ok) { $("#liste-codes").innerHTML = '<p class="info">' + esc(rep.message || "Lecture impossible.") + "</p>"; return; }
-  CODES = rep.codes || []; rendreCodes();
+  CODES = rep.codes || []; if ($("#liste-codes")) rendreCodes();
 }
 function adresseApp() { return location.origin + location.pathname.replace(/index\.html$/, ""); }
 function messageCode(c) { return "Voici l'app Versus pour suivre le classement : " + adresseApp() + "\nTon code d'accès : " + c.code + "\nPour l'installer : menu du navigateur › Ajouter à l'écran d'accueil."; }

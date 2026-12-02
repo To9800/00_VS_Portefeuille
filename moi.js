@@ -758,7 +758,7 @@ function injecterStyle() {
 .moi .m-dd .ba { fill: var(--down); fill-opacity: .18; } .moi .m-dd .bl { fill: none; stroke: var(--down); stroke-width: 1.6; stroke-linejoin: round; }
 .moi .m-dd .bz { fill: var(--ink-3); fill-opacity: .08; } .moi .m-dd .bp { fill: var(--down); stroke: var(--panel); stroke-width: 2; } .moi .m-dd .bt { font-weight: 700; fill: var(--down); }
 .moi .m-dd-t { margin-bottom: 8px; }
-.moi .m-trx { display: grid; gap: 6px; margin-top: 4px; } .moi .m-trx-v { margin: 0; font-size: 13.5px; line-height: 1.4; font-weight: 600; color: var(--ink); } .moi .m-trx-rien { margin: 0; }
+.moi .m-trx { display: grid; gap: 6px; margin-top: 4px; } .moi .m-trx-2 { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 13px; font-weight: 600; color: var(--ink); } .moi .m-dates { white-space: nowrap; } .moi .m-trx-2 b.up { color: var(--up); } .moi .m-trx-2 b.down { color: var(--down); } .moi .legend + .m-trx-aide { margin: 6px 0 4px; } .moi .m-trx-v { margin: 0; font-size: 13.5px; line-height: 1.4; font-weight: 600; color: var(--ink); } .moi .m-trx-rien { margin: 0; }
 .moi .legend .m-trx-leg { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; font: inherit; color: var(--ink); font-weight: 600; } .moi .legend .m-trx-leg[aria-pressed="false"] { opacity: .45; text-decoration: line-through; }
 .moi .legend .m-trx-leg:focus-visible, .moi .legend .m-trx-q:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 .moi .legend .m-trx-q { all: unset; box-sizing: border-box; cursor: pointer; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--rule-2); font: 700 12px/1 var(--f-num); color: var(--ink-2); }
@@ -1429,11 +1429,12 @@ function adopterNouvelleAdresse() {
     return true;
   } catch (e) { return false; }
 }
+let inchange = false;
 async function charger(frais) {
   if (adopterNouvelleAdresse()) frais = true;
   if (!configure() || (stock.get(K.refus) && !frais)) return;
   if (enCours) { if (frais) rechargerApres = true; return; }
-  enCours = true; erreur = "";
+  const erreurAvant = erreur; enCours = true; erreur = ""; inchange = false;
   const gen = generation, url = adresse(), k = cle();
   const ctrl = window.AbortController ? new AbortController() : null; ctrlLecture = ctrl;
   const minuteur = setTimeout(() => { if (ctrl) ctrl.abort(); }, 25000);
@@ -1445,8 +1446,9 @@ async function charger(frais) {
       if (json.erreur === "cle") { cleRefusee(json.message); return; }
       throw new Error(json.message || "Réponse inattendue de ton fichier");
     }
-    recevoir(json); SRC = "api"; dernierAppel = Date.now();
-    stock.set(K.cache, JSON.stringify(json)); stock.set(K.cacheLe, String(Date.now()));
+    const txt = JSON.stringify(json), pareil = SRC === "cache" && !erreurAvant && stock.get(K.cache) === txt;   // 02/12 (Théo) : rien de neuf → pas de 2e dessin (la page ne « saute » plus)
+    if (!pareil) recevoir(json); SRC = "api"; dernierAppel = Date.now(); inchange = pareil;
+    stock.set(K.cache, txt); stock.set(K.cacheLe, String(Date.now()));
     setTimeout(() => { verifierPaliers(); revendiquerMillion(); revendiquerFichier(); lierVersus(); }, 0);
   } catch (e) {
     if (perime()) return;
@@ -1459,7 +1461,11 @@ async function charger(frais) {
     else {
       enCours = false; if (ctrlLecture === ctrl) ctrlLecture = null;
       signalerCloche();
-      if (vueMoi()) rendre();
+      if (vueMoi() && !inchange) rendre();
+      else if (vueMoi() && inchange) {   // relecture moi-code-donnees : sans 2e dessin, les vérifications qui attendaient les données fraîches se lancent quand même
+        try { verifierCloture(); } catch (e) { /* jamais bloquant */ }
+        if (PREF.onglet === "jour" && M && !M.simple) setTimeout(() => { try { verifierEvenement(); } catch (e) { /* idem */ } }, 650);
+      }
       if (rechargerApres) { rechargerApres = false; setTimeout(() => charger(true), 0); }
     }
   }
@@ -2496,7 +2502,7 @@ function celTri(c, s) {
   const T = triDebut(null), bon = T && !T.pourquoi;   // le même calcul que la courbe « Contre le marché » sur « Tout » : TRI cumulé depuis le début
   const val = !T ? s.mwr : bon ? T.fin.tri : null;
   // relecture Claude (01/12) : case courte (2 lignes) ; le « par an » est dans le verdict de la courbe Stats › Contre le marché (période Tout)
-  return c("tri", 'TRI<i class="qm" aria-hidden="true">?</i>', pct(val), sens(val), bon ? "dates " + points(ecartAffiche(T.fin.tri, T.fin.twr)) : "dates —");
+  return c("tri", 'TRI<i class="qm" aria-hidden="true">?</i>', pct(val), sens(val), bon ? '<span class="m-dates" title="Effet de tes dates de versement">📅 ' + points(ecartAffiche(T.fin.tri, T.fin.twr)).replace(/\s?points?$/, "\u00a0pts") + "</span>" : "📅 —");   // 02/12 (Théo) : sur une seule ligne
 }
 /** TWR de la bande : celui du MÊME calcul que le TRI (dernier relevé de l'historique), pour que « effet des dates » = TRI − TWR affichés, exactement */
 function twrBande(s) { const T = triDebut(null); return T && !T.pourquoi ? T.fin.twr : s.twr; }
@@ -3658,6 +3664,14 @@ function points(v) { if (!ok(v)) return "—"; const a = Math.round(Math.abs(v) 
 /** l'écart tel qu'on le lit à l'œil : différence des deux % ARRONDIS affichés (81,0 % − 51,6 % = 29,4 points) */
 function ecartAffiche(a, b) { return ok(a) && ok(b) ? (Math.round(a * 1000) - Math.round(b * 1000)) / 1000 : null; }
 /** la phrase du verdict : « Ton argent − tes placements (zone verte) : +29,4 points sur la période… » (e = écart des chiffres affichés) */
+/** 02/12 (Théo) : les deux écarts côte à côte, chacun sa couleur : tes placements face au marché choisi, puis l'effet de tes dates de versement */
+function deuxEcarts(series, T) {
+  const dernierOk = v => { for (let i = (v || []).length - 1; i >= 0; i--) if (ok(v[i])) return v[i]; return null; };
+  const tw = series.find(x => x.twr) || series[0], ix = series.find(x => x.idx); if (!tw || !ix) return "";
+  const eM = ecartAffiche(dernierOk(tw.v), dernierOk(ix.v)), eD = ecartAffiche(T.fin.tri, dernierOk(tw.v)); if (!ok(eM) || !ok(eD)) return "";
+  const b = v => '<b class="' + (v > 0 ? "up" : v < 0 ? "down" : "") + '">' + points(v) + "</b>";
+  return '<p class="m-trx-2"><span>' + (eM < 0 ? "📉" : "📈") + " Tes placements : " + b(eM) + " face au " + esc(ix.nom) + "</span><span>💶 Tes dates de versement : " + b(eD) + "</span></p>";
+}
 function verdictTri(T, e) {
   if (!ok(e)) e = ecartAffiche(T.fin.tri, T.fin.twr);
   const parAn = ok(T.fin.eAn) ? ", soit " + points(T.fin.eAn) + " par an" : "";
@@ -3761,7 +3775,7 @@ function dessinerCourbe() {
   });
   const base = mode === "base", gain = mode === "gain", iTri = series.findIndex(s => s.tri), iTwr = series.findIndex(s => s.twr);
   zone.innerHTML = boiteGraphe("g-moi", series.filter(s => !s.tri).map(s => ({ nom: s.nom, c: s.c, dash: s.dash === "1.5 3.5" ? "dot" : !!s.dash }))) +
-    (base ? '<div class="m-trx">' + (T && !T.pourquoi ? '<p class="m-trx-v">' + verdictTri(T, ecartAffiche(T.fin.tri, dernierOk(series[0].v))) + "</p>" : '<p class="info m-trx-rien">💶 Ton argent (TRI) : pas de courbe ici, ' + esc((T && T.pourquoi) || "pas assez de relevés") + ".</p>") +
+    (base ? '<div class="m-trx">' + (T && !T.pourquoi ? deuxEcarts(series, T) + '<p class="m-trx-v">' + verdictTri(T, ecartAffiche(T.fin.tri, dernierOk(series[0].v))) + "</p>" : '<p class="info m-trx-rien">💶 Ton argent (TRI) : pas de courbe ici, ' + esc((T && T.pourquoi) || "pas assez de relevés") + ".</p>") +
       (T && !T.pourquoi ? '<div class="m-trx-aide" id="m-trx-aide" hidden>' + AIDE_TRI + "</div>" : "") + "</div>" : "");
   if (base) {
     const lg = zone.querySelector(".legend");
@@ -3774,6 +3788,7 @@ function dessinerCourbe() {
       if (triB) lg.insertAdjacentHTML("beforeend", '<button type="button" class="m-trx-q" data-trx-q aria-expanded="false" aria-controls="m-trx-aide" aria-label="Comprendre TRI et TWR">?</button>');
       const bl = lg.querySelector("[data-trx-leg]"); if (bl) bl.addEventListener("click", () => { PREF.triCache = !PREF.triCache; if (!PREF.triCache) delete PREF.triCache; garderPref(); dessinerCourbe(); });
       const bq = lg.querySelector("[data-trx-q]"), ai = zone.querySelector("#m-trx-aide");
+      if (ai) lg.insertAdjacentElement("afterend", ai);   // 02/12 (Théo) : l'explication s'ouvre juste sous le « ? », comme les autres
       if (bq && ai) bq.addEventListener("click", () => { ai.hidden = !ai.hidden; bq.setAttribute("aria-expanded", String(!ai.hidden)); });
       const se = lg.querySelector("#m-idx-courbe"); if (se) se.addEventListener("change", () => { PREF.idxCourbe = se.value; garderPref(); dessinerCourbe(); });
     }

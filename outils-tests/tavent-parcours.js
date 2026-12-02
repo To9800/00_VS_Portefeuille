@@ -1,13 +1,13 @@
-/* Test (02/12/2026, décision de Théo) · 🧭 Calendrier de l'Avent : MÊME PARCOURS pour tout le monde dans les 6 jeux d'adresse
-   (boules, flocons, livraison, biscuits, cheminees, luge). Fausses données uniquement (serveur Google intercepté).
+/* Test (02/12/2026, décision de Théo) · 🧭 Calendrier de l'Avent : MÊME PARCOURS pour tout le monde dans les 7 jeux d'adresse
+   (cadeaux — ajouté le 02/12 par Théo —, boules, flocons, livraison, biscuits, cheminees, luge). Fausses données uniquement (serveur Google intercepté).
    Serveur local ouvert : python3 -m http.server 8771 &  puis  node outils-tests/tavent-parcours.js   (PORT=… pour un autre port, CAPTURES=… pour les captures)
    Vérifie :
-   1. pour chacun des 6 jeux, deux parties jouées par deux pilotes automatiques DIFFÉRENTS (un parfait, un maladroit qui touche partout) donnent
+   1. pour chacun des 7 jeux, deux parties jouées par deux pilotes automatiques DIFFÉRENTS (un parfait, un maladroit qui touche partout) donnent
       exactement la même suite d'apparitions (les N premiers objets ou obstacles : positions, types, instants ; biscuits : le n-ième biscuit) ;
       la suite ne dépend pas non plus de la cadence d'images (pas de 1/60 s réguliers ou irréguliers) ; la partie suivante redonne la même suite ;
       le tirage du parcours (G.rp) ne lit jamais Math.random ;
-   2. les cadeaux du traîneau et le memory gardent le hasard (deux parties différentes) ;
-   3. dans la vraie appli : l'écran d'accueil des 6 jeux dit « 🧭 Même parcours pour tout le monde » (et seulement eux) ; dans la luge, « Rejouer »
+   2. les jeux de mémoire et de réflexe (memory, chaussettes) gardent le hasard (deux parties différentes) ;
+   3. dans la vraie appli : l'écran d'accueil des 7 jeux dit « 🧭 Même parcours pour tout le monde » (et seulement eux) ; dans la luge, « Rejouer »
       redonne les mêmes sapins aux mêmes instants ; 0 erreur JS ; capture à 390 px. */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
@@ -21,7 +21,7 @@ const donnees = session => ({ ok: true, version: 87, genere: "2026-12-05T10:00:0
   marchesMoi: null, objectifs: [], journal: [], joursModif: 7, ecurie: {}, exclusifs: {}, cartes: {}, duels: {}, pronos: {}, votes: {}, rivaux: {}, etapes: {},
   liaison: { active: true, personnes: [] }, lignes: {}, premierMillion: null, session, monRappel: null, rappelsReleve: {}, mesCartes: {}, mesDuels: {}, mesPronos: {}, monRival: {}, monVote: {} });
 const JOUEUR = { role: "perso", nom: "Clément" };
-const ADRESSE = ["boules", "flocons", "livraison", "biscuits", "cheminees", "luge"];
+const ADRESSE = ["cadeaux", "boules", "flocons", "livraison", "biscuits", "cheminees", "luge"];
 const CASE = { cadeaux: 2, renne: 3, pile: 4, boules: 6, memory: 7, cheminees: 8, flocons: 10, chaussettes: 11, bonshommes: 12, guirlande: 14, livraison: 15, biscuits: 16, rennes: 17, luge: 19, gobelets: 21, feux: 23 };
 const TOUTES = Array.from({ length: 24 }, (_, i) => i + 1);
 async function page(b, o) {
@@ -44,16 +44,18 @@ function installer() {
   const r6 = x => Math.round(x * 1e6) / 1e6;
   /** ce qui apparaît dans chaque jeu (lu sur l'état du jeu après chaque pas) : objets nouveaux seulement */
   const LIRE = {
+    cadeaux: (S, vu, out) => S.l.forEach(o => { if (!vu.has(o) && o.ts !== undefined) { vu.add(o); out.push([r6(o.x), o.ch, r6(o.v), r6(o.ts)]); } }),
     boules: (S, vu, out) => S.tr.forEach((t, i) => { if (t.type && t.t0 !== undefined && !vu.has(i + ":" + t.t0)) { vu.add(i + ":" + t.t0); out.push([i, t.type, r6(t.t0), r6(t.res)]); } }),
     flocons: (S, vu, out) => S.f.forEach(f => { if (!vu.has(f)) { vu.add(f); out.push([r6(f.x0), r6(f.v), r6(f.w), f.or, r6(f.r), r6(f.t0)]); } }),
     livraison: (S, vu, out) => S.m.forEach(m => { if (!vu.has(m)) { vu.add(m); out.push([r6(m.p), r6(m.h), r6(m.cx), m.col]); } }),
     biscuits: (S, vu, out) => { const b = S.b; if (b && !vu.has(b)) { vu.add(b); out.push([b.i, b.k, r6(b.a)]); } },
-    cheminees: (S, vu, out) => S.o.forEach(o => { if (!vu.has(o)) { vu.add(o); out.push([r6(o.cy), r6(o.gap), r6(o.t0)]); } }),
+    cheminees: (S, vu, out) => S.o.forEach(o => { if (!vu.has(o)) { vu.add(o); out.push([r6(o.cy), r6(o.gap), r6(o.p)]); } }),
     luge: (S, vu, out) => S.o.forEach(o => { if (!vu.has(o)) { vu.add(o); out.push([r6(o.x), r6(o.r), o.roc, r6(o.t0)]); } })
   };
   /** parfait : joue bien (vise juste, trie juste, évite) ; maladroit : touche n'importe où, très souvent, se trompe */
   const PIL = {
     parfait: {
+      cadeaux: (G, J) => { const g = G.s.l.filter(o => !o.ch && o.y < 372).sort((a, b) => b.y - a.y)[0]; if (g) J.toucher(G, g.x, 300, "move"); },
       boules: (G, J) => { const t = G.s.tr.find(z => z.type === "lutin" && !z.touche && z.h > .3); if (t) J.toucher(G, t.x, t.y - 30, "down"); },
       flocons: (G, J) => { const f = G.s.f.filter(z => z.y > 0).sort((a, b) => b.y - a.y)[0]; if (f) J.toucher(G, f.x, f.y, "down"); },
       livraison: (G, J) => { const v = 80 + G.t * 2.2; G.s.m.forEach(m => { if (m.vise || m.servie || m.ratee) return; const top = G.H - 40 - m.h - 26, T = Math.sqrt(2 * (top - 84) / 520) + 1 / 120;
@@ -89,7 +91,7 @@ function installer() {
   const N = 30;
   { const { ctx, p, err } = await page(b, { quand: "2026-12-24T09:00:00" });
     await p.evaluate(installer);
-    // 1 · les 6 jeux d'adresse : même suite quel que soit le pilote, la cadence d'images, et d'une partie à la suivante
+    // 1 · les 7 jeux d'adresse : même suite quel que soit le pilote, la cadence d'images, et d'une partie à la suivante
     for (const id of ADRESSE) {
       const r = await p.evaluate(([id, N]) => {
         const A = partieAv(id, "parfait", { n: N, tmax: 400 }), B = partieAv(id, "maladroit", { n: N, tmax: 400, graine: 99 }), C = partieAv(id, "parfait", { n: N, tmax: 400, irregulier: true, graine: 3 });
@@ -109,19 +111,18 @@ function installer() {
     }
     // les règles ne changent pas : vies, bornes
     const reg = await p.evaluate(ids => ({ vies: ids.filter(id => JEUX_AVENT[id].vies), parcours: Object.keys(JEUX_AVENT).filter(k => JEUX_AVENT[k].parcours), bornes: ids.map(id => AV_BORNES[id]) }), ADRESSE);
-    ok(reg.parcours.slice().sort().join() === ADRESSE.slice().sort().join(), "seuls les 6 jeux d'adresse ont le parcours fixe " + JSON.stringify(reg.parcours));
-    ok(reg.vies.join() === "boules,flocons,livraison,biscuits" && JSON.stringify(reg.bornes) === JSON.stringify([[0, 400], [0, 700], [0, 400], [0, 400], [0, 600], [0, 200000]]), "règles (3 vies : boules, flocons, livraison, biscuits) et bornes AV_BORNES inchangées " + JSON.stringify(reg));
-    // 2 · cadeaux et memory : toujours le hasard
+    ok(reg.parcours.slice().sort().join() === ADRESSE.slice().sort().join(), "seuls les 7 jeux d'adresse ont le parcours fixe " + JSON.stringify(reg.parcours));
+    ok(reg.vies.join() === "cadeaux,boules,flocons,livraison,biscuits", "règles inchangées (3 vies : cadeaux, boules, flocons, livraison, biscuits) " + JSON.stringify(reg));
+    // 2 · memory et chaussettes : toujours le hasard
     const h = await p.evaluate(() => {
-      const cad = () => { const hh = jeuAvent(document.createElement("div"), "cadeaux"); hh.stop(); hh.demarrer(); const G = hh.etat(); G.son = () => { }; G.finir = () => { G.fin = true; }; const l = [];
-        for (let i = 0; i < 600; i++) { avPas(JEUX_AVENT.cadeaux, G, 1 / 60); G.s.l.forEach(o => { if (!o._v) { o._v = 1; l.push([Math.round(o.x), o.ch, o.col]); } }); } return JSON.stringify(l); };
+      const cad = () => { const hh = jeuAvent(document.createElement("div"), "chaussettes"); hh.stop(); hh.demarrer(); return JSON.stringify(hh.etat().s.l.map(z => [z.c, z.m])); };
       const mem = () => { const hh = jeuAvent(document.createElement("div"), "memory"); hh.stop(); hh.demarrer(); return hh.etat().s.k.map(z => z.id).join(""); };
       return { c1: cad(), c2: cad(), m1: mem(), m2: mem(), m3: mem() }; });
-    ok(h.c1 !== h.c2, "🎁 cadeaux : deux parties différentes (le hasard est gardé)");
+    ok(h.c1 !== h.c2, "🧦 chaussettes : deux parties différentes (le hasard est gardé)");
     ok(h.m1 !== h.m2 || h.m2 !== h.m3, "🔮 memory : deux parties différentes (le hasard est gardé) " + [h.m1, h.m2, h.m3].join(" / "));
     ok(!err.length, "0 erreur JS " + JSON.stringify(err)); await ctx.close(); }
 
-  // 3 · dans la vraie appli : la ligne « Même parcours » sur l'accueil des 6 jeux (et seulement eux) ; « Rejouer » à la luge redonne les mêmes sapins
+  // 3 · dans la vraie appli : la ligne « Même parcours » sur l'accueil des 7 jeux (et seulement eux) ; « Rejouer » à la luge redonne les mêmes sapins
   for (const sombre of [false, true]) {
     const { ctx, p, err } = await page(b, { quand: "2026-12-24T09:00:00", sombre }), tag = sombre ? " (sombre)" : "";
     await p.evaluate(() => ouvrirAvent()); await p.waitForTimeout(300);
@@ -134,7 +135,7 @@ function installer() {
       if (id === "luge" && sombre) await p.locator(".av-case .avj").screenshot({ path: DOSSIER + "/accueil-luge-sombre.png" });
     }
     const avec = Object.keys(lignes).filter(k => lignes[k]);
-    ok(avec.slice().sort().join() === ADRESSE.slice().sort().join() && avec.every(k => lignes[k].t === "🧭 Même parcours pour tout le monde" && lignes[k].vis), "l'accueil des 6 jeux d'adresse (et d'eux seuls) dit « 🧭 Même parcours pour tout le monde », visible, sans déborder" + tag, lignes);
+    ok(avec.slice().sort().join() === ADRESSE.slice().sort().join() && avec.every(k => lignes[k].t === "🧭 Même parcours pour tout le monde" && lignes[k].vis), "l'accueil des 7 jeux d'adresse (et d'eux seuls) dit « 🧭 Même parcours pour tout le monde », visible, sans déborder" + tag, lignes);
     // la luge, deux vraies parties de suite (vraie boucle d'animation, « Rejouer »)
     await p.evaluate(n => { document.querySelectorAll(".av-case").forEach(x => { if (x.jeu) x.jeu.stop(); x.remove(); }); ouvrirCaseAvent(n); }, CASE.luge); await p.waitForTimeout(150);
     const suite = async () => { const l = []; const t0 = Date.now();

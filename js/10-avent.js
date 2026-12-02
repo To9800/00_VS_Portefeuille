@@ -1165,7 +1165,7 @@ async function envoyerFileAvent() {
       const x = fileAvent()[jeu]; if (!x) continue;
       if (x.apres && Date.now() < x.apres) { relancerAventDans(x.apres - Date.now() + 200); continue; }   // le serveur a demandé d'attendre la minute d'après
       { const cj = Object.keys(CASES_AVENT).find(k => CASES_AVENT[k].jeu === jeu); if (cj && attente.includes(+cj)) continue; }   // sa case attend encore le serveur
-      const env = { action: "avent", op: "score", jeu, score: x.s, app: x.app || appareilJeu() }; if (x.vies) env.vies = 1;
+      const env = { action: "avent", op: "score", jeu, score: x.s, app: x.app || appareilJeu(), repart: aventRepart() }; if (x.vies) env.vies = 1;
       const ess = Math.floor(+((fileEssaisAvent()[jeu] || {}).n)) || 0; if (ess > 0) env.essais = ess;   // ✋ les parties de ce jeu partent avec son record   // 02/12 : « vies: 1 » = score fait avec les 3 vies (le serveur refuse les scores chronométrés d'une ancienne version)
       const rep = await posterAdmin(env);
       const f = fileAvent(), y = f[jeu];
@@ -1175,6 +1175,7 @@ async function envoyerFileAvent() {
         if (rep.erreur === "saisie" || rep.erreur === "manquee") {   // Avent 26/11 : un record d'une case que le serveur n'a pas comptée ne reste pas affiché chez soi
         const R = recordsAvent(); if (R[jeu] === x.s) { delete R[jeu]; stock.set("versus.aventRecords", JSON.stringify(R)); }
         if (rep.erreur === "manquee") { const cj = +Object.keys(CASES_AVENT).find(k => CASES_AVENT[k].jeu === jeu); if (cj && aventOuvertes().includes(cj)) { stock.set("versus.avent", JSON.stringify(aventOuvertes().filter(k => k !== cj))); majVuesAvent(); } } } }   // Avent 26/11 : le serveur n'a pas compté sa case : elle se referme aussitôt   // v20.62 : un score refusé ne reste pas comme record (il bloquerait les suivants)
+      else if (rep && rep.erreur === "repart") { relireRepartAvent(); break; }   // V121 : remise à zéro pas encore connue ici : l'état du serveur la donne (et vide la file d'avant)
       else if (rep && rep.erreur === "deja") { if (y) y.apres = Date.now() + 61000; relancerAventDans(61500); }
       else break;   // pas de réseau ou serveur occupé : on garde tout pour plus tard
       stock.set("versus.aventFile", JSON.stringify(f));
@@ -1190,9 +1191,10 @@ async function envoyerEssaisAvent(attente) {
     const n = Math.floor(+x.n) || 0; if (!J || n <= 0 || !scoreValide(jeu, x.s)) { retirerEssaisAvent(jeu, 1e9); continue; }
     if (fileAvent()[jeu]) continue;   // son record attend encore (« deja » ou réseau) : les essais partiront avec lui
     { const cj = Object.keys(CASES_AVENT).find(k => CASES_AVENT[k].jeu === jeu); if (cj && (attente || []).includes(+cj)) continue; }   // sa case attend encore le serveur
-    const env = { action: "avent", op: "score", jeu, score: x.s, essais: n, app: appareilJeu() }; if (J.vies) env.vies = 1;
+    const env = { action: "avent", op: "score", jeu, score: x.s, essais: n, app: appareilJeu(), repart: aventRepart() }; if (J.vies) env.vies = 1;
     const rep = await posterAdmin(env);
     if (rep && rep.ok) { retirerEssaisAvent(jeu, n); recevoirAvent(rep); }
+    else if (rep && rep.erreur === "repart") { relireRepartAvent(); break; }   // V121
     else if (rep && ["saisie", "fini", "tot", "refus", "manquee"].includes(rep.erreur)) retirerEssaisAvent(jeu, 1e9);   // refusé pour de bon : on n'insiste pas
     else break;   // pas de réseau : plus tard
   }
@@ -1201,8 +1203,23 @@ async function envoyerEssaisAvent(attente) {
 try { document.addEventListener("visibilitychange", () => { if (!document.hidden) { chargerAvent(); envoyerFileAvent(); } });
   window.addEventListener("online", () => { chargerAvent(true); envoyerFileAvent(); }); } catch (e) { /* rien */ }
 /** l'état du serveur : mes records (fusionnés avec ceux de l'appareil) et, dès le 24/12, ceux de la bande */
+/** V121 (Théo, 02/12) · « tous les scores à 0, on repart sur de bonnes bases » : le serveur envoie l'heure de sa remise à zéro (« repart ») ;
+ *  à la première réception d'une nouvelle valeur, l'appli oublie ses records, sa file d'envoi et ses essais d'avant (les cases ouvertes restent). */
+function aventRepart() { return Number(stock.get("versus.aventRepart")) || 0; }
+let AVENT_REPART_T = 0;
+/** un score refusé « repart » : l'état du serveur est relu tout de suite (au plus une fois toutes les 30 s), il donne la remise à zéro et vide la file d'avant */
+function relireRepartAvent() {
+  if (Date.now() - AVENT_REPART_T < 30000) return; AVENT_REPART_T = Date.now();
+  setTimeout(async () => { try { const avant = aventRepart(); recevoirAvent(await posterAdmin({ action: "avent", op: "etat" })); if (aventRepart() !== avant) envoyerFileAvent(); } catch (e) { /* plus tard */ } }, 0);
+}
+function oublierAvantRepart(rp) {
+  try { rp = Number(rp); if (!(rp > 0) || rp === aventRepart()) return;
+    stock.set("versus.aventRecords", "{}"); stock.set("versus.aventFile", "{}"); stock.set("versus.aventEssais", "{}"); stock.set("versus.aventRepart", String(rp));
+    if (AVENT_SRV) AVENT_SRV.mesEssais = {}; } catch (e) { /* jamais bloquant */ }
+}
 function recevoirAvent(rep) {
   if (!rep || !rep.ok) return;
+  if (rep.repart) oublierAvantRepart(rep.repart);   // V121 : avant tout le reste (les records reçus ensuite sont ceux d'après la remise à zéro)
   try { if (typeof rep.maintenant === "number" && isFinite(rep.maintenant) && !simulation()) { AVENT_DECAL = rep.maintenant - Date.now(); stock.set("versus.aventDecal", String(Math.round(AVENT_DECAL))); } } catch (e) { }   // l'heure du serveur fait foi
   if (Array.isArray(rep.dores)) garderDoresAvent(rep.dores, rep.doresFinal);
   if (rep.gagnants && typeof rep.gagnants === "object") garderRoiAvent(rep.gagnants);   // 🎅 le roi des jeux de Noël et les ⭐, attribués par le serveur le 25/12 à 0 h

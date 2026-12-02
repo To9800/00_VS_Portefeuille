@@ -20,7 +20,7 @@ function fauxAvent(o, c) {
   const S = o.srv; S.envois.push(c);
   if (o.horsLigne) return null;
   if (c.action === "aventCase") { const j = +o.quand.slice(8, 10), ok = o.quand.slice(0, 7) === "2026-12" && c.jour === j; return { ok: true, accepte: ok, raison: ok ? undefined : "manquee", ouvert: true, mes: Object.assign({}, S.mes) }; }   // v20.74 : une case par jour
-  if (c.op === "score" && o.refuse) return { ok: false, erreur: "saisie", message: "Score impossible." };   // v20.62 : le serveur refuse un score hors bornes
+  if (c.op === "score" && o.refuse) return { ok: false, erreur: "saisie", message: "Score illisible." };   // v20.62 : le serveur refuse un score pour de bon (02/12 : « Score impossible » d’un ancien serveur reste en file, voir tavent-plafond.js)
   if (c.op === "score") { if (S.deja.includes(c.jeu)) return { ok: false, erreur: "deja", message: "demain" }; S.deja.push(c.jeu); S.mes[c.jeu] = c.score; }
   const r = { ok: true, ouvert: true, mes: Object.assign({}, S.mes) };
   if (o.quand >= "2026-12-24") { r.records = [{ jeu: "cadeaux", nom: "Kévin", score: 42, ex: [] }, { jeu: "memory", nom: "Devlin", score: 18.2, ex: ["Théo"] }, { jeu: "feux", nom: "Clément", score: 231, ex: [] }]; r.roi = [{ nom: "Kévin", places: 9, jeux: 3 }, { nom: "Clément", places: 11, jeux: 3 }]; }
@@ -149,7 +149,7 @@ const deborde = () => [...document.querySelectorAll(".av-ov *, .av-case *, .av-b
     ok(/Rejouer/.test(f.v) && f.rec !== undefined, "« Attrape les flocons » (3 vies, sans rien toucher) : fin de partie, score et record gardés, bouton Rejouer " + JSON.stringify(f));
     await p.waitForTimeout(600);
     { const S = await p.evaluate(() => ({ cad: recordsAvent().cadeaux, file: fileAvent() })), env = srv.envois.filter(c => c.op === "score");
-      ok(env.length === 1 && env[0].jeu === "flocons" && typeof env[0].score === "number" && env[0].vies === 1 && Object.keys(env[0]).sort().join() === "action,app,cle,essais,jeu,op,score,vies" && env[0].essais === 1 && ["o", "t"].includes(env[0].app) && !S.file.flocons, "le record part au serveur (jeu, score, appareil 🖱️/📱 et « vies: 1 » seulement, + ✋ essais: 1 = cette partie, rien d’autre) et quitte la file " + JSON.stringify(env));
+      ok(env.length === 1 && env[0].jeu === "flocons" && typeof env[0].score === "number" && env[0].vies === 1 && Object.keys(env[0]).sort().join() === "action,app,cle,essais,jeu,op,repart,score,vies" && env[0].essais === 1 && ["o", "t"].includes(env[0].app) && !S.file.flocons, "le record part au serveur (jeu, score, appareil 🖱️/📱 et « vies: 1 » seulement, + ✋ essais: 1 = cette partie, rien d’autre) et quitte la file " + JSON.stringify(env));
       ok(S.cad === 77, "mon record venu du serveur (77 aux cadeaux, joué sur un autre appareil) est repris sur celui-ci"); }
     await p.click(".av-case [data-avj='go']"); await p.waitForTimeout(300);
     ok(await p.evaluate(() => document.querySelector(".avj-voile").hidden), "Rejouer relance une partie");

@@ -55,3 +55,12 @@ Ce fichier n'est **pas** lu automatiquement : seulement quand Théo le demande. 
   - 3 classements : 💰 bourse (comme aujourd'hui), 🎮 mini-jeux, 🏆 général. Proposition de Claude : général = ⅔ bourse + ⅓ mini-jeux.
   - Un mini-jeu chaque semaine, rejouable à l'infini pendant sa semaine seulement, dont une course et d'autres types de jeu.
   - Contre-proposition de Claude : un jeu par mois avec 4 défis différents par semaine (parcours, règle ou obstacle nouveaux), mini-classement de la semaine en points 5/3/2/1. **Clément n'aime pas trop cette version** : à garder en tête, rien de décidé.
+
+## Validé par Théo le 02/12 (soir) : la formule des mini-jeux 2027 (à construire pour janvier)
+- **Chaque mois : 1 grand jeu + 3 petits jeux.**
+  - Grand jeu (ver, hibou, croquet…) : bien produit, jouable tout le mois, avec objectif commun et fantômes.
+  - 3 petits jeux, un par semaine (semaines 2, 3 et 4), dans le style des jeux de Noël : 3 vies, même parcours, classement en direct, essais ; rejouables à l'infini mais seulement pendant leur semaine.
+- Les petits jeux réutilisent le moteur de l'Avent et ses mécaniques, rhabillées à l'univers du mois. **Un sur trois est une vraie mécanique nouvelle** chaque mois.
+- Tout en 2D.
+- Points proposés : grand jeu 10/6/4/2, petit jeu 5/3/2/1 → classement 🎮 mini-jeux → classement 🏆 général (proposé : ⅔ bourse + ⅓ mini-jeux, à confirmer avec Théo).
+- **Mode admin réorganisé** (maquette validée) : un seul bloc 🛠️ Admin dans les Réglages (Santé, Aperçus en grille des 12 mois, Outils, Accès, Archives), chaque aperçu avec sa propre date de fin.

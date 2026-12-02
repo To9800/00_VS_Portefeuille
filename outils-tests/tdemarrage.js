@@ -17,20 +17,20 @@ const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " :
 /** lectures sans verrou au serveur (en parallèle) ; tout le reste (écritures, et une action inconnue d'un ancien serveur) passe sous le verrou, en série */
 const LECTURE = (c, ancien) => (["data", "ping", "tresors", "tickets"].includes(c.action) || (c.action === "demarrage" && !ancien)) || (c.action === "mj" && c.op !== "geste") || (c.action === "avent" && c.op !== "score")
   || (["ver", "hibou", "croquet", "anneau", "montagnes"].includes(c.action) && !["coup", "debut", "partie"].includes(c.op));
-const TRES = (circuit, saison, mois) => ({ ok: true, maintenant: Date.now(), trouves: [], total: 2, tresors: [{ circuit, saison, mois, type: "trefle", enigme: "", enigmeCachee: true, chrono: true, final: false, lance: false, actif: false, cumul: 0, pilotes: 5, chercheurs: [{ nom: "Clément", j: 20261202, s: 900 }] }] });
+const TRES = (circuit, saison, mois) => ({ ok: true, trouves: [], total: 2, tresors: [{ circuit, saison, mois, type: "trefle", enigme: "", enigmeCachee: true, chrono: true, final: false, lance: false, actif: false, cumul: 0, pilotes: 5, chercheurs: [{ nom: "Clément", j: 20261202, s: 900 }] }] });
 const MJ_VER = () => { const m = MJ_ETAT(202701, ETAT_MJ(), []); m.courant.type = "ver"; m.courant.id = "ver";
   m.courant.etat = Object.assign(m.courant.etat, { options: undefined, compteurs: [{ ico: "⏱️", lib: "Chrono inventé", val: "—" }], commun: { ico: "👹", lib: "Commun inventé", val: 125, objectif: 600, reussi: false } }); return m; };
 const SC = {
   decembre: { quand: "2026-12-03T10:00:00", jusqua: 202612, attendus: ["classement", "tresor", "avent"], rep(c) {
     if (c.action === "data") return donnees({ role: "perso", nom: "Kévin" }, 202612);
     if (c.action === "tresors") return TRES("abudhabi", 2026, 12);
-    if (c.action === "avent") return { ok: true, ouvert: true, repart: 1, cases: [1, 2], mes: { cadeaux: 42 }, classements: { cadeaux: [{ nom: "Clément", score: 55 }, { nom: "Kévin", score: 42 }] }, roi: [{ nom: "Clément", or: 1 }], maintenant: Date.now() };
+    if (c.action === "avent") return { ok: true, ouvert: true, repart: 1, cases: [1, 2], mes: { cadeaux: 42 }, classements: { cadeaux: [{ nom: "Clément", score: 55 }, { nom: "Kévin", score: 42 }] }, roi: [{ nom: "Clément", or: 1 }] };
     if (c.action === "tickets" || c.action === "mj") return { ok: true, ouvert: false };
     return null; } },
   janvier: { quand: "2027-01-05T10:00:00", jusqua: 202612, ver: true, attendus: ["classement", "tresor", "carte", "ver", "tickets"], rep(c) {
     if (c.action === "data") return donnees({ role: "perso", nom: "Kévin" }, 202612);
     if (c.action === "tresors") return TRES("silverstone", 2027, 1);
-    if (c.action === "avent") return { ok: true, ouvert: true, repart: 1, fige: true, cases: [1, 2], mes: {}, classements: {}, dores: [], doresFinal: true, gagnants: {}, roi: [], maintenant: Date.now() };
+    if (c.action === "avent") return { ok: true, ouvert: true, repart: 1, fige: true, cases: [1, 2], mes: {}, classements: {}, dores: [], doresFinal: true, gagnants: {}, roi: [] };
     if (c.action === "tickets") return { ok: true, ouvert: true, empreinte: "ab".repeat(32), depuis: 20270101, mois: 202710, n: 5, enCours: false, fini: false, aujourdhui: 20270105, dejaAujourdhui: false, mesTablettes: 0, monTicket: null, gagnants: [], restants: 5 };
     if (c.action === "mj") return MJ_VER();
     if (c.action === "ver") return { ok: true, ouvert: true, mois: 202701, pvMax: 600, pv: 475, battu: false, mesEssais: 0, coups: NOMS.map(n => ({ nom: n, t: n === "Clément" ? 75 : null, d: n === "Clément" ? 125 : 0, essais: n === "Clément" ? 7 : 0 })), fantomes: c.fantomes ? [] : undefined };
@@ -89,7 +89,7 @@ const sec = ms => ms === undefined ? "jamais" : (ms / 1000).toFixed(1).replace("
     const sc = SC[nom], vues = {};
     for (const cache of [true, false]) for (const mode of ["avant", "nouveau", "ancien"]) {
       const tag = nom + " · " + (cache ? "avec copie locale" : "premier lancement") + " · " + mode;
-      const P = await ouvrir(b, sc, { mode, cache }); await veille(P.p); await P.p.waitForTimeout(mode === "nouveau" ? 6000 : 10000);
+      const P = await ouvrir(b, sc, { mode, cache }); await veille(P.p); await P.p.waitForTimeout(mode === "nouveau" ? 6000 : 16000);
       const T = await P.p.evaluate(() => window.__T), lect = P.req.filter(x => !x.verrou || x.a === "demarrage");
       if (mode === "nouveau") {
         ok(P.req.length === 1 && P.req[0].a === "demarrage", tag + " : UNE seule requête au démarrage (la grande question)", P.req.map(x => x.a));

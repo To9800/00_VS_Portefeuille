@@ -10,12 +10,14 @@
    5. une partie en erreur (trésors) → l'appli refait CET appel seul, le reste arrive ; une partie absente (ver) → appel seul ;
    6. clé refusée → l'écran de la clé, comme avant ; simulation (vue joueur de l'admin) : jamais la grande question ;
    7. 0 erreur JS.
+   v21.73 (serveur V129) : la partie « semaine » (le petit jeu de la semaine) vient aussi de la grande question : en janvier 2027, toujours UNE requête
+   (avant : « demarrage » puis « semaine:etat ») et la carte 🎯 apparaît ; en décembre, { ouvert: false } seulement et rien ne s'affiche.
    Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/tdemarrage.js   (PORT=…, CAPTURES=dossier) */
 const { chromium, donnees, MJ_ETAT, ETAT: ETAT_MJ, NOMS } = require("./tmj-commun.js"), fs = require("fs"), path = require("path"), os = require("os");
 const PORT = process.env.PORT || 8771, DELAI = 1500, OUT = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "demarrage"); fs.mkdirSync(OUT, { recursive: true });
 const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t + (c || d === undefined ? "" : "  →  " + JSON.stringify(d).slice(0, 400))); };
 /** lectures sans verrou au serveur (en parallèle) ; tout le reste (écritures, et une action inconnue d'un ancien serveur) passe sous le verrou, en série */
-const LECTURE = (c, ancien) => (["data", "ping", "tresors", "tickets"].includes(c.action) || (c.action === "demarrage" && !ancien)) || (c.action === "mj" && c.op !== "geste") || (c.action === "avent" && c.op !== "score")
+const LECTURE = (c, ancien) => (["data", "ping", "tresors", "tickets"].includes(c.action) || (c.action === "demarrage" && !ancien)) || (c.action === "mj" && c.op !== "geste") || (c.action === "avent" && c.op !== "score") || (c.action === "semaine" && c.op === "etat")
   || (["ver", "hibou", "croquet", "anneau", "montagnes"].includes(c.action) && !["coup", "debut", "partie"].includes(c.op));
 const TRES = (circuit, saison, mois) => ({ ok: true, trouves: [], total: 2, tresors: [{ circuit, saison, mois, type: "trefle", enigme: "", enigmeCachee: true, chrono: true, final: false, lance: false, actif: false, cumul: 0, pilotes: 5, chercheurs: [{ nom: "Clément", j: 20261202, s: 900 }] }] });
 const MJ_VER = () => { const m = MJ_ETAT(202701, ETAT_MJ(), []); m.courant.type = "ver"; m.courant.id = "ver";
@@ -26,8 +28,11 @@ const SC = {
     if (c.action === "tresors") return TRES("abudhabi", 2026, 12);
     if (c.action === "avent") return { ok: true, ouvert: true, repart: 1, cases: [1, 2], mes: { cadeaux: 42 }, classements: { cadeaux: [{ nom: "Clément", score: 55 }, { nom: "Kévin", score: 42 }] }, roi: [{ nom: "Clément", or: 1 }] };
     if (c.action === "tickets" || c.action === "mj") return { ok: true, ouvert: false };
+    if (c.action === "semaine") return { ok: true, ouvert: false, maintenant: Date.parse("2026-12-03T10:00:00") };
     return null; } },
-  janvier: { quand: "2027-01-05T10:00:00", jusqua: 202612, ver: true, attendus: ["classement", "tresor", "carte", "ver", "tickets"], rep(c) {
+  janvier: { quand: "2027-01-05T10:00:00", jusqua: 202612, ver: true, attendus: ["classement", "tresor", "carte", "ver", "tickets", "semaine"], rep(c) {
+    if (c.action === "semaine") return { ok: true, ouvert: true, maintenant: Date.parse("2027-01-05T10:00:00"), aujourdhui: 20270105, mois: 202701,
+      semaines: [[2, "glissade", 20270108, 20270114], [3, "tempete", 20270115, 20270121], [4, "epice", 20270122, 20270131]].map(([s, jeu, debut, fin]) => ({ s, cle: "202701-" + s, jeu, debut, fin, etat: "avenir" })) };
     if (c.action === "data") return donnees({ role: "perso", nom: "Kévin" }, 202612);
     if (c.action === "tresors") return TRES("silverstone", 2027, 1);
     if (c.action === "avent") return { ok: true, ouvert: true, repart: 1, fige: true, cases: [1, 2], mes: {}, classements: {}, dores: [], doresFinal: true, gagnants: {}, roi: [] };
@@ -36,7 +41,7 @@ const SC = {
     if (c.action === "ver") return { ok: true, ouvert: true, mois: 202701, pvMax: 600, pv: 475, battu: false, mesEssais: 0, coups: NOMS.map(n => ({ nom: n, t: n === "Clément" ? 75 : null, d: n === "Clément" ? 125 : 0, essais: n === "Clément" ? 7 : 0 })), fantomes: c.fantomes ? [] : undefined };
     return null; } }
 };
-const PARTIE = { tresors: { action: "tresors", chrono: 1 }, tickets: { action: "tickets" }, avent: { action: "avent", op: "etat" }, mj: { action: "mj", op: "etat" }, ver: { action: "ver", op: "etat", fantomes: 1 } };
+const PARTIE = { tresors: { action: "tresors", chrono: 1 }, tickets: { action: "tickets" }, avent: { action: "avent", op: "etat" }, mj: { action: "mj", op: "etat" }, ver: { action: "ver", op: "etat", fantomes: 1 }, semaine: { action: "semaine", op: "etat" } };
 /** o.mode : "nouveau" (serveur V126), "avant" (appli qui ne pose pas la grande question : la v21.66), "ancien" (serveur qui ne la connaît pas) ;
     o.panne : parties en erreur ; o.sans : parties absentes ; o.cache : copie locale présente ; o.cle : réponse « cle » ; o.vueJoueur : admin en vue joueur */
 async function ouvrir(b, sc, o) {
@@ -69,7 +74,8 @@ async function ouvrir(b, sc, o) {
       note("avent", () => AVENT_SRV && document.querySelector("#v-trophees > .av-bloc"));
       note("carte", () => document.querySelector(".mj-carte:not(.mj-ap)"));
       note("ver", () => document.querySelector("#v-trophees > .ver-bloc") && window.__VERSRV);
-      note("tickets", () => TICKETS); }, 25);
+      note("tickets", () => TICKETS);
+      note("semaine", () => document.querySelector("#v-trophees .sem-bloc") && SEM_HEURE); }, 25);
   }, [o.cache ? JSON.stringify(sc.rep({ action: "data" })) : "", o.mode === "avant", !!o.vueJoueur]);
   await p.goto("http://localhost:" + PORT + "/index.html");
   return { ctx, p, err, req };
@@ -79,7 +85,7 @@ const veille = p => p.evaluate(() => { const t = setInterval(() => { const b = d
 /** ce qui se voit : les blocs du Podium, puis le Classement */
 const photo = p => p.evaluate(async () => {
   const txt = s => { const e = document.querySelector(s); return e ? e.innerText.replace(/\s+/g, " ").trim() : null; };
-  const r = { tresor: txt(".gp-piste .gp-enigme"), appel: txt(".gp-piste .gp-tresor-appel"), compteur: txt(".gp-h .gp-tresors"), avent: txt("#v-trophees > .av-bloc"), carte: txt(".mj-carte:not(.mj-ap)"), ver: txt("#v-trophees > .ver-bloc"), tickets: !!TICKETS && TICKETS.empreinte };
+  const r = { tresor: txt(".gp-piste .gp-enigme"), appel: txt(".gp-piste .gp-tresor-appel"), compteur: txt(".gp-h .gp-tresors"), avent: txt("#v-trophees > .av-bloc"), carte: txt(".mj-carte:not(.mj-ap)"), ver: txt("#v-trophees > .ver-bloc"), tickets: !!TICKETS && TICKETS.empreinte, semaine: txt("#v-trophees .sem-bloc") };
   document.querySelectorAll(".revel, .regles, .tuto, .bulle-portrait, .ba").forEach(x => x.remove());
   montrerVue("classement"); await new Promise(x => setTimeout(x, 700)); r.classement = txt("#v-classement").replace(/\d+ (s|min) /g, "");
   return r; });
@@ -94,7 +100,8 @@ const sec = ms => ms === undefined ? "jamais" : (ms / 1000).toFixed(1).replace("
       const T = await P.p.evaluate(() => window.__T), lect = P.req.filter(x => !x.verrou || x.a === "demarrage");
       if (mode === "nouveau") {
         ok(P.req.length === 1 && P.req[0].a === "demarrage", tag + " : UNE seule requête au démarrage (la grande question)", P.req.map(x => x.a));
-        ok(JSON.stringify(P.req[0].c.parts) === JSON.stringify(["data", "tresors", "tickets", "avent", "mj", "ver"]) && !P.req[0].c.frais, tag + " : elle demande le classement (sans forcer le cache du serveur) et les 5 morceaux du démarrage");
+        ok(JSON.stringify(P.req[0].c.parts) === JSON.stringify(["data", "tresors", "tickets", "avent", "mj", "ver", "semaine"]) && !P.req[0].c.frais, tag + " : elle demande le classement (sans forcer le cache du serveur) et les 6 morceaux du démarrage (dont le petit jeu de la semaine)");
+        if (nom === "decembre") ok(!(await P.p.evaluate(() => !!document.querySelector(".sem-bloc"))), tag + " : décembre : aucune carte du petit jeu de la semaine (le serveur dit « pas ouvert »)");
       } else if (mode === "avant") ok(!P.req.some(x => x.a === "demarrage") && lect.length >= 3, tag + " : l'appli d'avant pose " + lect.length + " questions séparées", P.req.map(x => x.a));
       else { ok(P.req[0].a === "demarrage" && P.req.some(x => x.a === "data") && P.req.some(x => x.a === "tresors"), tag + " : repli sur les appels séparés (" + P.req.slice(1).map(x => x.a).join(", ") + ")", P.req.map(x => x.a));
         ok(await P.p.evaluate(() => Number(localStorage.getItem("versus.demNon")) > 0), tag + " : l'appli retient que ce serveur ne connaît pas la grande question (6 h)"); }

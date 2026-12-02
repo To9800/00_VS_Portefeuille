@@ -53,7 +53,7 @@ async function pageAvent(b, o) {
     if (o.horsLigne && (c.action === "avent" || c.action === "aventCase")) return r.abort();
     if (c.action === "avent" || c.action === "aventCase") return r.fulfill({ contentType: "application/json", body: JSON.stringify(fauxAvent(o, c, nom)) });
     r.fulfill({ contentType: "application/json", body: JSON.stringify(c.action === "tickets" ? { ok: true, ouvert: false } : c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : c.action === "mj" ? { ok: true, ouvert: false } : donneesAv(o.session)) }); });
-  await p.addInitScript(f => { localStorage.setItem("versus.aventRepart", "1"); ["versus.q3dAffichette", "versus.tuto1", "versus.bullePortrait", "versus.chauffe1", "versus.saison1", "versus.ecurieTeaser"].forEach(k => localStorage.setItem(k, "1")); localStorage.setItem("versus.cle", "x");
+  await p.addInitScript(f => { localStorage.setItem("versus.aventRepart", "1"); ["versus.q3dAffichette", "versus.tuto1", "versus.lutinVu", "versus.bullePortrait", "versus.chauffe1", "versus.saison1", "versus.ecurieTeaser"].forEach(k => localStorage.setItem(k, "1")); localStorage.setItem("versus.cle", "x");
     localStorage.setItem("versus.avent", JSON.stringify(f.ouvertes)); if (f.admin) sessionStorage.setItem("versus.adminOn", "1"); }, { ouvertes: o.ouvertes, admin: !!o.admin });
   await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(1200);
   await p.evaluate(() => { document.querySelectorAll(".tuto").forEach(x => x.remove()); try { allerA("trophees"); } catch (e) { } }); await p.waitForTimeout(2600);
@@ -128,7 +128,7 @@ const jouer = (p, score) => p.evaluate(async score => { document.querySelector("
       if (c.action === "ver") return rep({ ok: true, mois: 202701, pvMax: 600, pv: 270, battu: false, mesEssais: 3, coups: [{ nom: "Kévin", t: 64.5, d: 178, essais: 3 }, { nom: "Clément", t: 70, d: 150, essais: 1 }, { nom: "Devlin", t: null, d: 0, essais: 0 }, { nom: "Théo", t: null, d: 0, essais: 0 }, { nom: "Nicolas", t: null, d: 0, essais: 0 }], fantomes: [] });
       if (c.action === "tresors") return rep({ ok: true, tresors: [], trouves: [], total: 0 });
       rep(c.action === "tickets" || c.action === "avent" || c.action === "bug" ? { ok: true } : donneesMJ(o.session, o.jusqua)); });
-    await p.addInitScript(() => { ["versus.tuto1", "versus.bullePortrait", "versus.chauffe1", "versus.chauffeFete", "versus.q3dAffichette", "versus.ecurieTeaser", "versus.saison1", "versus.portraitOu"].forEach(k => localStorage.setItem(k, "1"));
+    await p.addInitScript(() => { ["versus.tuto1", "versus.lutinVu", "versus.bullePortrait", "versus.chauffe1", "versus.chauffeFete", "versus.q3dAffichette", "versus.ecurieTeaser", "versus.saison1", "versus.portraitOu"].forEach(k => localStorage.setItem(k, "1"));
       for (let m = 202701; m <= 202712; m++) { localStorage.setItem("versus.piegeMois." + m, "1"); localStorage.setItem("versus.mjRev." + m, "1"); localStorage.setItem("versus.mjFin." + m, "1"); }
       localStorage.setItem("versus.gpVu.2027", "202712"); localStorage.setItem("versus.baVu.2027", "202712"); localStorage.setItem("versus.exclVus", "[]"); localStorage.setItem("versus.cle", "x"); window.HIB_SON_OFF = true; window.VER_SON_OFF = true; });
     await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(2500);

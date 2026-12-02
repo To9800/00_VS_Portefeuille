@@ -1,5 +1,5 @@
 /* Test (02/12/2026, Devlin : « l'appli bouffe énormément de batterie ») · 🔋 le mode repos (js/repos.js).
-   Mesure le travail du processeur (Performance.getMetrics › TaskDuration) sur la page de la course : actif, puis après 20 s sans toucher (repos),
+   Mesure le travail du processeur (Performance.getMetrics › TaskDuration) sur la page de la course : actif, puis après 10 s sans toucher (repos),
    puis après un toucher (tout repart). Une piste 2D sortie de l'écran est en pause ; une case de l'Avent ouverte (un jeu) n'est jamais mise au repos.
    Fausses données uniquement. Serveur local ouvert : python3 -m http.server 8771 &  puis  node outils-tests/trepos.js   (PORT=… pour un autre port) */
 const { chromium } = require("playwright");
@@ -25,10 +25,11 @@ const ko = [], ok = (c, m) => { console.log((c ? "OUI " : "NON ") + m); if (!c) 
   const cpu = async ms => { const m = async () => (await cdp.send("Performance.getMetrics")).metrics.find(x => x.name === "TaskDuration").value; const a = await m(); await p.waitForTimeout(ms); return Math.round((await m() - a) / (ms / 1000) * 100); };
   const etat = () => p.evaluate(() => ({ repos: document.body.classList.contains("repos"), svg: [...document.querySelectorAll("svg.p2-svg")].map(s => s.animationsPaused()) }));
   const nSvg = await p.evaluate(() => document.querySelectorAll("svg.p2-svg").length);
+  await p.evaluate(() => document.dispatchEvent(new Event("touchstart")));   // v21.61 : le repos arrive à 10 s, la mesure « active » part d'un toucher
   const actif = await cpu(6000); let e = await etat();
   ok(nSvg > 0 && !e.repos && e.svg.every(x => !x), "page de la course, on vient de toucher : animations en marche (" + actif + " % du processeur) " + JSON.stringify(e));
-  await p.waitForTimeout(18000); e = await etat(); const repos = await cpu(8000);
-  ok(e.repos && e.svg.every(x => x), "20 s sans toucher : mode repos (piste 2D et têtes en pause) " + JSON.stringify(e));
+  await p.waitForTimeout(6000); e = await etat(); const repos = await cpu(8000);
+  ok(e.repos && e.svg.every(x => x), "10 s sans toucher : mode repos (piste 2D et têtes en pause) " + JSON.stringify(e));
   ok(repos <= Math.max(5, actif * 0.15), "au repos, le processeur ne travaille presque plus : " + repos + " % (contre " + actif + " %)");
   await p.evaluate(() => document.dispatchEvent(new Event("touchstart"))); await p.waitForTimeout(300); e = await etat();
   ok(!e.repos && e.svg.every(x => !x), "un toucher : tout repart aussitôt " + JSON.stringify(e));
@@ -38,8 +39,8 @@ const ko = [], ok = (c, m) => { console.log((c ? "OUI " : "NON ") + m); if (!c) 
   ok(!e.hors || (e.p && !e.repos), "piste 2D sortie de l'écran : en pause tout de suite (sans attendre le repos) " + JSON.stringify(e));
   await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(2600);
   // un jeu ouvert (case de l'Avent) n'est jamais mis au repos
-  await p.evaluate(() => { ouvrirAvent(); ouvrirCaseAvent(2); }); await p.waitForTimeout(25000); e = await etat();
-  ok(!e.repos, "une case de l'Avent ouverte (un jeu) : jamais de repos, même 25 s sans toucher " + JSON.stringify(e));
+  await p.evaluate(() => { ouvrirAvent(); ouvrirCaseAvent(2); }); await p.waitForTimeout(15000); e = await etat();
+  ok(!e.repos, "une case de l'Avent ouverte (un jeu) : jamais de repos, même 15 s sans toucher " + JSON.stringify(e));
   ok(!err.length, "0 erreur JS " + JSON.stringify(err));
   await b.close(); console.log(ko.length ? "\n" + ko.length + " NON" : "\nTout est OUI"); process.exit(ko.length ? 1 : 0);
 })();

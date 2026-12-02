@@ -163,7 +163,7 @@ const fmtS = s => s < 60 ? Math.round(s) + " s" : Math.floor(s / 60) + " min " +
         res.boules = { echappe, renne, lutinTouche: G.vies, score: G.score }; }
       // ❄️ un flocon normal puis un flocon doré qui fondent
       { const G = partie("flocons"); G.s.p = 99; G.s.f = [{ x: 100, y: G.H - 30, v: 100, w: 0, or: false, r: 14 }]; pas("flocons", G, .1); const normal = G.vies;
-        G.inv = 0; G.s.f = [{ x: 100, y: G.H - 30, v: 100, w: 0, or: true, r: 14 }]; pas("flocons", G, .1); res.flocons = { normal, dore: G.vies }; }
+        G.inv = 0; G.t += .2; G.s.f = [{ x: 100, y: G.H - 30, v: 100, w: 0, or: true, r: 14 }]; pas("flocons", G, .1);   /* 02/12 : 0,2 s plus tard (deux ratés dans le même instant n'en coûtent qu'une) */ res.flocons = { normal, dore: G.vies }; }
       // 🧦 une erreur ; trop lent (10 s pour la 1re corde, puis de moins en moins, 3,7 s au moins depuis le 02/12 : toujours faisable)
       { const G = partie("chaussettes"), S = G.s, a = 0, bad = S.l.findIndex((z, k) => k > 0 && !(z.c === S.l[0].c && z.m === S.l[0].m)), pos = i => [35 + (i % 6) * 50, i < 6 ? 150 : 290];
         J.chaussettes.toucher(G, ...pos(a), "down"); J.chaussettes.toucher(G, ...pos(bad), "down"); const erreur = G.vies;

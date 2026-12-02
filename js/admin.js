@@ -1,0 +1,185 @@
+/* Versus · v21.65 (Théo, 02/12/2026, d'après la maquette validée) · 🛠️ LE BLOC ADMIN, tout en bas des Réglages.
+   Avant : l'admin était éparpillé dans 5 rubriques des Réglages et une barre de 9 gros boutons sur le Podium.
+   Maintenant, un seul bloc : l'interrupteur Éteint / Allumé et les 3 modes en haut, puis 5 rubriques qui se déplient au toucher :
+   🩺 Santé · 👁️ Aperçus · 🧰 Outils · 🔑 Accès et réglages communs · 🗄️ Archives.
+   SÉCURITÉ : le bloc n'est construit dans la page que si le SERVEUR a donné le rôle admin (roleAdminServeur) ; un joueur n'en a aucune trace
+   dans la page, même en forçant l'ouverture des Réglages. Chaque aperçu garde en plus sa double sécurité (apercuAutorise) et sa date
+   (apercuVisible : sortie, puis disparition un mois après, js/1-base.js). Les identifiants des boutons de gestion (liaison-*, p-*, liste-codes,
+   changer-cle…) sont ceux d'avant : le code qui les fait marcher (js/1-base.js, js/7-bilan.js) ne change pas. */
+"use strict";
+/** les 12 mini-jeux de 2027 (octobre : le ticket d'or) : icône, mois, sous-titre, mis en avant (jeu construit) ou simple */
+const ADM_MJ = [["🪱", "Janv.", "le ver", 1], ["🦉", "Févr.", "le hibou", 1], ["🦩", "Mars", "croquet", 1], ["💍", "Avr.", "l'Anneau", 1], ["🪨", "Mai", "montagnes", 1],
+  ["🌌", "Juin", "simple"], ["🐀", "Juil.", "simple"], ["🔦", "Août", "simple"], ["⛵", "Sept.", "simple"], ["🎫", "Oct.", "ticket d'or", 1], ["⚡", "Nov.", "simple"], ["🌀", "Déc.", "simple"]];
+/** les aperçus « avant le 1er janvier » : id (APERCUS), attribut du bouton, icône, titre, sous-titre */
+const ADM_JANV = [["circuits", "data-bacirc", "🗺️", "Circuits 2027", "les 13 circuits en 2D et en 3D"],
+  ["rideau", "data-barideau", "🏁", "La course avant le résultat", "classement caché, course, vainqueur"],
+  ["fete", "data-bafete", "🎅", "Le vainqueur de la chauffe", "la mini-cérémonie de début janvier"],
+  ["coupe", "data-bacoupe", "🏆", "La Coupe brisée", "exemple inventé"],
+  ["acc", "data-baacc", "🎭", "Les accessoires des 12 univers", "sur vos têtes, mois par mois"]];
+const ADM_SANTE = { dernier: "", mouchard: null, releves: null };
+const jjmm = t => { const d = new Date(t); return d.getDate() + "/" + (d.getMonth() + 1); };
+/** la fin d'un aperçu, lisible : le dernier jour où il est encore proposé */
+function finLisible(id) { return jjmm(finApercu(APERCUS[id]) - 864e5); }
+function admTuile(attr, ico, titre, sous, fin, extra) {
+  return '<button type="button" class="adm-tuile" ' + attr + (extra || "") + "><i aria-hidden=\"true\">" + ico + "</i><span>" + titre + (sous ? "<small>" + sous + "</small>" : "") + "</span>" + (fin || '<em class="fin">›</em>') + "</button>";
+}
+function admRub(id, ico, titre, sous, corps, badge) {
+  return '<details class="adm-rub" id="adm-' + id + '" data-rub="' + id + '"><summary><span class="ico" aria-hidden="true">' + ico + '</span><span class="t"><b>' + titre + "</b><small>" + sous + "</small></span>" +
+    (badge ? '<span class="adm-badge" id="adm-badge-' + id + '" hidden></span>' : "") + '</summary><div class="adm-corps" id="adm-corps-' + id + '">' + corps + "</div></details>";
+}
+/** le squelette du bloc (une seule fois) : les rubriques de gestion gardent leurs champs et leurs résultats d'un affichage à l'autre */
+function squeletteAdmin() {
+  const sante = '<div id="regl-liaison" class="adm-pile">' +
+    admTuile('id="liaison-mouchard"', "🩺", "Santé de l'appli", "erreurs et lenteurs repérées chez chacun", '<em class="fin" id="adm-fin-mouchard">›</em>') +
+    admTuile('id="liaison-sante"', "📋", "État des relevés", "photos, relevé prêt, envoi reçu (jusqu'à 2 min). Rien n'affiche de montant.", '<em class="fin" id="adm-fin-releves">›</em>') +
+    '<div class="adm-boite"><b>🔗 Relevés automatiques</b><p class="info" id="liaison-etat"></p><div class="btn-row"><button class="btn ghost" type="button" id="liaison-bascule">Activer</button>' +
+    '<button class="btn ghost" type="button" id="liaison-import">Importer maintenant</button></div><p class="info">Ce sont eux qui remplissent chaque mois les relevés du classement depuis les fichiers « Portefeuille &amp; Épargne » reliés. Sans eux, chacun devrait saisir son relevé à la main.</p></div>' +
+    '<div class="liaison-res" id="liaison-res" aria-live="polite"></div></div>';
+  const acces = '<div class="adm-pile"><div id="bloc-codes"><div class="adm-etiq">👥 Codes personnels</div><p class="info">Chaque code ouvre tout le classement, mais ne modifie que le relevé de sa personne. « Nouveau code » remplace l\'ancien, qui cesse aussitôt de marcher.</p><div id="liste-codes" class="codes"></div></div>' +
+    '<div class="champ" id="bloc-nouvelle-cle"><label for="champ-nouvelle-cle">🔐 Changer ma clé d\'administration (les codes personnels ne changent pas)</label><input id="champ-nouvelle-cle" type="password" autocomplete="new-password" placeholder="Nouvelle clé, 12 caractères minimum"><button class="btn ghost" type="button" id="changer-cle">Changer la clé</button></div>' +
+    '<div id="regl-params" class="adm-boite"><b>📈 Indicateurs de risque (pour tous)</b><div class="rang"><div class="champ"><label for="p-taux">Taux sans risque (%/an)</label><input id="p-taux" type="text" inputmode="decimal" autocomplete="off"></div>' +
+    '<div class="champ"><label for="p-comp">Date de comparaison</label><input id="p-comp" type="month"></div></div><p class="info">Ne change pas le classement : le taux sert au ratio de Sharpe des fiches (on suit en général le Livret A), la date fixe le début de « Depuis la date de comparaison ».</p>' +
+    '<button class="btn ghost" type="button" id="p-enregistrer">Enregistrer dans le Sheet</button></div></div>';
+  return '<section class="adm" id="regl-adm" aria-labelledby="adm-titre"><div class="adm-h"><h4 id="adm-titre">🛠️ Admin</h4><div class="adm-inter" role="group" aria-label="Mode admin">' +
+    '<button type="button" data-admin-on="0">Éteint</button><button type="button" data-admin-on="1">Allumé</button></div></div><div id="adm-modes"></div>' +
+    admRub("sante", "🩺", "Santé", "l'appli, les relevés, la liaison", sante, true) +
+    admRub("apercus", "👁️", "Aperçus", "exemples inventés, rien n'est envoyé", "", true) +
+    admRub("outils", "🧰", "Outils", "bac à sable, vue joueur, dates des règles", "") +
+    admRub("acces", "🔑", "Accès et réglages communs", "codes, clé admin, taux sans risque", acces) +
+    admRub("archives", "🗄️", "Archives", "ce qui est déjà en ligne pour tous", admTuile("data-adm-reserve", "🧪", "Règles et idées en réserve", "ce qui est en jeu, ce qui dort, les réglages")) +
+    '<p class="info adm-note" id="adm-note" hidden></p></section>';
+}
+/** 👁️ Aperçus : seulement ceux pas encore sortis depuis plus d'un mois (heure vraie) */
+function htmlApercus() {
+  const mj = ADM_MJ.map((m, i) => [m, i]).filter(([, i]) => apercuVisible("mj" + (i + 1)));
+  const janv = ADM_JANV.filter(a => apercuVisible(a[0]));
+  const avant = maintenantReel() < new Date(2027, 0, 1).getTime();
+  let h = "";
+  if (mj.length) h += '<div class="adm-etiq">🎲 Mini-jeux 2027 · un bouton par mois</div><div class="adm-grille">' + mj.map(([m, i]) => {
+    const id = "mj" + (i + 1), attr = i === 9 ? 'data-baticket="1"' : 'data-bamj="' + (202701 + i) + '"';
+    return '<button type="button" class="adm-mois' + (m[3] ? " jeu" : "") + '" ' + attr + ' title="Sort le ' + sortieApercu(id) + " · proposé jusqu'au " + finLisible(id) + '"><i aria-hidden="true">' + m[0] + "</i><b>" + m[1] + "</b><small>" + m[2] + "</small></button>"; }).join("") + "</div>";
+  if (janv.length) h += '<div class="adm-etiq">📅 ' + (avant ? "Avant le 1<sup>er</sup> janvier" : "Sortis en janvier") + "</div>" + janv.map(a => admTuile(a[1] + '="1"', a[2], a[3], a[4],
+    '<em class="fin">→ ' + sortieApercu(a[0]) + "<small>fin " + finLisible(a[0]) + "</small></em>")).join("");
+  return { html: h || '<p class="info">Plus d\'aperçu en cours : tout est sorti. Les prochains apparaîtront ici.</p>', n: mj.length + janv.length };
+}
+/** 🧰 Outils : vue joueur aux dates encore à venir, trésor en bac à sable, Avent (jusqu'au 24/12), dates des nouvelles règles */
+function htmlOutils() {
+  const ds = stock.get("versus.dateSim") || "", auj = maintenantReel();
+  const dates = [["", "Aujourd'hui"]].concat(DATES_SIM.filter(([d]) => new Date(d + "T23:59:59").getTime() >= auj));
+  let h = '<div class="adm-etiq">👁️ Voir comme un joueur, à la date</div><div class="chips adm-chips">' + dates.map(([d, l]) => '<button class="chip" type="button" data-dsim="' + d + '" aria-pressed="' + (vueJoueur() && ds === d) + '">' + esc(l) + "</button>").join("") + "</div>" +
+    admTuile('data-batres="1"', "🗝️", "Trésor en bac à sable", "sur la page Course, en 📺 Visite, avec un exemple inventé (rien n'est envoyé)");
+  if (apercuVisible("avent")) h += admTuile('data-baavent="1"', "🎄", "Avent : toutes les cases", "jeux compris ; rien n'est gardé ni envoyé", '<em class="fin">→ ' + sortieApercu("avent") + "</em>");
+  if (estAdmin() && typeof etapesJeu === "function") {
+    const l = etapesJeu().filter(e => !regleVisible(e.id));
+    h += '<div class="adm-etiq">🔒 Dates des nouvelles règles</div>' + (l.length ? '<div class="chips adm-chips">' + l.map(e => '<button class="chip" type="button" data-etape="' + esc(e.id) + '">' + e.ico + " " + esc(e.nom) + " · " + esc(moisEtape(e).replace(/ \d{4}$/, "")) + "</button>").join("") + "</div>"
+      : '<p class="info">Toutes les règles sont déjà annoncées.</p>');
+  }
+  return h;
+}
+function htmlModes() {
+  if (!adminActif()) return '<p class="info adm-txt">Éteint : tu es un joueur comme les autres. Allumé (jusqu\'à la fermeture de l\'appli) : les modes, les aperçus et les outils. La santé et les accès restent toujours là.</p>';
+  const m = modeAdmin(), b = (id, lib) => '<button type="button" data-madm="' + id + '" aria-pressed="' + (m === id) + '">' + lib + "</button>";
+  const desc = m === "tout" ? "Tout afficher : la saison 2027 simulée, avec nos vrais résultats de 2026. Rien de ce que tu fais ici n'est vu par les autres."
+    : m === "joueur" ? "Vue joueur : ce que tu vois en simple joueur, sans tes droits d'admin" + (window.DATE_SIM ? ", au " + new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : ", aujourd'hui") + ". Rien n'est envoyé."
+    : "Le réel : ce que tout le monde voit aujourd'hui. Ici, tes actions comptent.";
+  return '<div class="adm-seg" role="group" aria-label="Ce que je vois">' + (saisonOuverte() ? "" : b("tout", "Tout afficher")) + b("joueur", "Vue joueur") + b("reel", "Le réel") + '</div><p class="info adm-txt">' + esc(desc) + "</p>";
+}
+/** le badge de 🩺 Santé, sans aucune requête de plus : relevés automatiques coupés, et ce qu'on a déjà lu dans « Santé de l'appli » ou « État des relevés » */
+function majBadgeSante() {
+  const bd = document.getElementById("adm-badge-sante"); if (!bd) return;
+  const coupe = !!(D && D.liaison && !D.liaison.active) ? 1 : 0, vu = ADM_SANTE.mouchard !== null || ADM_SANTE.releves !== null;
+  const n = coupe + (ADM_SANTE.mouchard || 0) + (ADM_SANTE.releves || 0);
+  bd.hidden = !n && !vu; bd.className = "adm-badge " + (n ? "att" : "ok"); bd.textContent = n ? n + " souci" + (n > 1 ? "s" : "") : "tout va bien";
+  const fm = document.getElementById("adm-fin-mouchard"), fr = document.getElementById("adm-fin-releves");
+  if (fm) fm.textContent = ADM_SANTE.mouchard === null ? "›" : ADM_SANTE.mouchard + " souci" + (ADM_SANTE.mouchard > 1 ? "s" : "");
+  if (fr) fr.textContent = ADM_SANTE.releves === null ? "›" : ADM_SANTE.releves ? ADM_SANTE.releves + " 🔴" : "✅";
+}
+function lireResultatSante() {
+  const r = document.getElementById("liaison-res"); if (!r) return;
+  const l = r.querySelectorAll(".sante");
+  if (ADM_SANTE.dernier === "mouchard" && (l.length || /Rien à signaler/.test(r.textContent))) ADM_SANTE.mouchard = l.length;
+  else if (ADM_SANTE.dernier === "releves" && l.length) ADM_SANTE.releves = r.querySelectorAll(".sante.rouge").length;
+  majBadgeSante();
+}
+/** mode : tout afficher, vue joueur ou le réel (l'horloge simulée et la mémoire de session se règlent au rechargement) ; on revient ensuite sur le bloc */
+function reglerModeAdmin(m) {
+  if (m === "tout") { stock.set("versus.apercuSaison", "1"); stock.del("versus.vueJoueur"); }
+  else if (m === "reel") { stock.set("versus.apercuSaison", "0"); stock.del("versus.vueJoueur"); }
+  else { stock.set("versus.apercuSaison", "0"); stock.set("versus.vueJoueur", joueurAdmin()); }
+  if (m !== "joueur") stock.del("versus.dateSim");
+  rechargerSurAdmin();
+}
+function rechargerSurAdmin() { try { sessionStorage.setItem("versus.admRouvrir", "1"); } catch (e) { /* indisponible */ } location.reload(); }
+/** un aperçu se lance : double sécurité + sa date, puis les Réglages se ferment (le bouton retour du téléphone ferme ensuite l'aperçu) */
+function admLancer(id, fn) {
+  if (!apercuAutorise() || (id && !apercuVisible(id))) return;
+  $("#reglages").hidden = true; fn();
+}
+/** relecture 02/12 : rubriques repliées à chaque ouverture de l'appli (seulement gardées pendant la session) */
+function sesGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+function sesSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { } }
+function brancherBlocAdmin(blk) {
+  let o = {}; try { o = JSON.parse(sesGet("versus.admOuverts") || "{}") || {}; } catch (e) { o = {}; }
+  blk.querySelectorAll("details.adm-rub").forEach(d => { d.open = !!o[d.dataset.rub]; d.addEventListener("toggle", () => {
+    let x = {}; try { x = JSON.parse(sesGet("versus.admOuverts") || "{}") || {}; } catch (e) { x = {}; }
+    x[d.dataset.rub] = d.open; sesSet("versus.admOuverts", JSON.stringify(x));
+    if (d.open && d.dataset.rub === "apercus" && typeof prechargerApercuMJAdmin === "function") prechargerApercuMJAdmin();   // l'aperçu de janvier est prêt avant d'être ouvert
+  }); });
+  new MutationObserver(lireResultatSante).observe(blk.querySelector("#liaison-res"), { childList: true, subtree: true });
+  blk.addEventListener("click", ev => {
+    const t = ev.target.closest && ev.target.closest("button"); if (!t || !blk.contains(t)) return;
+    const ds = t.dataset;
+    if (t.id === "liaison-mouchard") ADM_SANTE.dernier = "mouchard";
+    else if (t.id === "liaison-sante") ADM_SANTE.dernier = "releves";
+    else if (ds.adminOn !== undefined) {
+      if ((ds.adminOn === "1") === adminActif()) return;
+      try { if (ds.adminOn === "1") sessionStorage.setItem("versus.adminOn", "1"); else sessionStorage.removeItem("versus.adminOn"); } catch (e) { /* indisponible */ }
+      ["versus.vueJoueur", "versus.dateSim", "versus.apercuSaison"].forEach(k => stock.del(k)); rechargerSurAdmin();
+    }
+    else if (ds.madm) reglerModeAdmin(ds.madm);
+    else if (ds.dsim !== undefined) { if (!adminActif()) return; stock.set("versus.apercuSaison", "0"); stock.set("versus.vueJoueur", joueurAdmin()); if (ds.dsim) stock.set("versus.dateSim", ds.dsim); else stock.del("versus.dateSim"); rechargerSurAdmin(); }
+    else if (ds.bamj) admLancer("mj" + (+ds.bamj - 202700), () => apercuMJ(+ds.bamj));   // 🎲 js/9-minijeux.js
+    else if (ds.baticket) admLancer("mj10", apercuTicket);
+    else if (ds.bacirc) admLancer("circuits", () => ouvrirCircuits2027());
+    else if (ds.barideau) admLancer("rideau", apercuRideau);
+    else if (ds.bafete) admLancer("fete", apercuFeteChauffe);
+    else if (ds.bacoupe) admLancer("coupe", apercuCoupe);
+    else if (ds.baacc) admLancer("acc", apercuAccessoires);
+    else if (ds.baavent) admLancer("avent", () => { if (typeof apercuAvent === "function") apercuAvent(); });
+    else if (ds.batres) admLancer("", ouvrirApercuTresor);
+    else if (ds.etape) $("#reglages").hidden = true;   // la fenêtre de la règle s'ouvre ensuite (js/5-plateau.js, écouteur de la page)
+    else if (ds.admReserve !== undefined) { if (!adminActif()) return; $("#reglages").hidden = true; ouvrirReserve(); }
+  });
+}
+/** monte, met à jour ou retire le bloc (appelée par afficherTout, js/1-base.js) */
+function majBlocAdmin() {
+  let blk = document.getElementById("regl-adm");
+  if (!roleAdminServeur()) { if (blk) blk.remove(); return; }   // joueur : aucune trace du bloc dans la page
+  if (!blk) {
+    const t = document.createElement("div"); t.innerHTML = squeletteAdmin(); blk = t.firstElementChild;
+    $("#etat-source").before(blk); brancherBlocAdmin(blk);
+  }
+  const on = adminActif() && apercuAutorise(), gest = gestionAdmin() && SOURCE === "api";
+  blk.querySelectorAll("[data-admin-on]").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.adminOn === "1") === adminActif())));
+  blk.querySelector("#adm-modes").innerHTML = htmlModes();
+  blk.classList.toggle("eteint", !adminActif());
+  ["apercus", "outils", "archives"].forEach(r => { blk.querySelector("#adm-" + r).hidden = !on; });
+  ["sante", "acces"].forEach(r => { blk.querySelector("#adm-" + r).hidden = !gest; });
+  const note = blk.querySelector("#adm-note");
+  note.hidden = gest; note.textContent = SOURCE !== "api" ? "📴 Hors connexion : la santé et les accès reviennent avec le réseau." : "👁️ Simulation en cours : la santé et les accès reviennent en « Le réel ».";
+  if (on) {
+    const ap = htmlApercus(); blk.querySelector("#adm-corps-apercus").innerHTML = ap.html;
+    const ba = blk.querySelector("#adm-badge-apercus"); ba.hidden = !ap.n; ba.className = "adm-badge att"; ba.textContent = ap.n;
+    blk.querySelector("#adm-corps-outils").innerHTML = htmlOutils();
+  }
+  if (gest) {
+    $("#p-taux").value = ok(D.marche.tauxSansRisque) ? String(+(D.marche.tauxSansRisque * 100).toFixed(2)).replace(".", ",") : "";
+    $("#p-comp").value = (D.marche.dateComparaison || "").slice(0, 7);
+    majLiaison();
+  }
+  majBadgeSante();
+  if (SOURCE !== "api") return;
+  let r = null; try { r = sessionStorage.getItem("versus.admRouvrir"); if (r) sessionStorage.removeItem("versus.admRouvrir"); } catch (e) { /* indisponible */ }
+  if (r) setTimeout(() => ouvrirReglages("regl-adm"), 300);   // après un changement de mode : on revient sur le bloc (données du serveur arrivées)
+}
+if (typeof D !== "undefined" && D) majBlocAdmin();   // la copie locale s'est affichée avant le chargement de ce fichier

@@ -16,7 +16,7 @@ async function page(b, s, quand, sombre, admin) {
     if (c.action === "tresors") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, tresors: [], trouves: [], total: 2, coupe: COUPE }) });
     r.fulfill({ contentType: "application/json", body: JSON.stringify(versus(s)) }); });
   await p.addInitScript(a => { localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.q3dAffichette", "1"); localStorage.setItem("versus.tuto1", "1"); if (a) sessionStorage.setItem("versus.adminOn", "1"); }, admin);
-  await p.goto("http://localhost:8771/index.html"); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(1200);
+  await p.goto("http://localhost:" + (process.env.PORT || 8771) + "/index.html"); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(1200);
   return { ctx, p, err };
 }
 (async () => {
@@ -42,7 +42,7 @@ async function page(b, s, quand, sombre, admin) {
   { const { ctx, p, err } = await page(b, { role: "admin" }, "2026-11-25T10:00:00", false, true);
     const a = await p.evaluate(async () => { try { montrerVue("trophees"); } catch (e) { } await new Promise(r => setTimeout(r, 500)); const bt = document.querySelector("[data-bacoupe]"); if (bt) bt.click(); await new Promise(r => setTimeout(r, 300));
       const o = document.querySelector(".coupe-b"); return { bouton: !!bt, txt: o ? o.innerText : "" }; });
-    ok(!err.length && a.bouton && /exemple inventé/i.test(a.txt), "admin : bouton « Aperçu · La Coupe brisée », exemple inventé"); await ctx.close(); }
+    ok(!err.length && a.bouton && /exemple inventé/i.test(a.txt), "admin : bouton « La Coupe brisée » du bloc 🛠️ Admin (Réglages › Aperçus), exemple inventé"); await ctx.close(); }
   { const { ctx, p } = await page(b, { role: "perso", nom: "Théo" }, "2027-04-03T10:00:00", false, false);   // v20.44 : le bouton retour ferme la cérémonie dorée
     const f = await p.evaluate(async () => { TRESORS = null; TRESORS_T = 0; await chargerTresors(); ceremonieEclat({ circuit: "suzuka", matiere: "M", couleur: "#CFE3EE", symbole: "◎", texte: "T" }, coupeDonnees(), 3);
       const avant = !!document.querySelector(".cb-or"); fermerFenetreOuverte(); return { avant, apres: !!document.querySelector(".cb-or") }; });

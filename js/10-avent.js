@@ -34,7 +34,7 @@ function aventPeriode() { const n = aventNum(); return n >= AVENT.debut && n <= 
 function aventJourDec() { return aventPeriode() ? aventNum() % 100 : 0; }
 /** la case du jour (1..24) ; 0 du 25 au 31 (le 24 reste la dernière) et hors décembre */
 function aventJour() { const j = aventJourDec(); return j >= 1 && j <= AVENT.derniere ? j : 0; }
-function aventApercu() { return AVENT_APERCU && !window.APERCUS_FINIS && apercuAutorise(); }
+function aventApercu() { return AVENT_APERCU && apercuVisible("avent") && apercuAutorise(); }
 /** ouvrable : la case du jour, ou une case déjà ouverte (rejouable) ; tout en aperçu admin */
 function caseOuvrable(n) { return n >= 1 && n <= 24 && (aventApercu() || (aventPeriode() && (n === aventJour() || aventOuvertes().includes(n)))); }
 /** ❄️ manquée : un jour passé dont la case n'a pas été ouverte ce jour-là (fermée pour toujours) */
@@ -1051,8 +1051,8 @@ function chargerJeuMontagnes(apres) { try { if (window.ouvrirMontagnes) { if (ap
   document.head.appendChild(s); } catch (e) { /* jamais bloquant */ } }
 /* v21.64 : le ver (2D) n'a plus de prototype réservé à l'admin sur le Podium : il ne se charge tout seul que le mois où il est le mini-jeu (pour tous) ;
    avant, l'admin le voit dans l'aperçu des mini-jeux (chargé au toucher, rien n'est envoyé) */
-function chargerProtoAdmin() { try { if (window.__protoCharge || !(typeof verPourTous === "function" && verPourTous())) return; chargerJeuVer(); } catch (e) { /* jamais bloquant */ } }
-if (typeof window.rendreTrophees === "function") { const f0 = window.rendreTrophees; window.rendreTrophees = function () { const r = f0.apply(this, arguments); poserAventEntree(); chargerProtoAdmin(); return r; }; }
+function chargerVerDuMois() { try { if (window.__protoCharge || !(typeof verPourTous === "function" && verPourTous())) return; chargerJeuVer(); } catch (e) { /* jamais bloquant */ } }
+if (typeof window.rendreTrophees === "function") { const f0 = window.rendreTrophees; window.rendreTrophees = function () { const r = f0.apply(this, arguments); poserAventEntree(); chargerVerDuMois(); return r; }; }
 if (typeof window.rendreVue === "function") { const f0 = window.rendreVue; window.rendreVue = function () { const r = f0.apply(this, arguments); majPastillesAvent(); setTimeout(aventAutoOuvrir, 0); return r; }; }
 if (typeof window.rendreClassement === "function") { const f0 = window.rendreClassement; window.rendreClassement = function () { const r = f0.apply(this, arguments); poserAventEntree(); return r; }; }
 
@@ -1447,4 +1447,4 @@ function htmlRoiEntete() {
   return aventFige() ? (r ? '<small class="av-roi-gain">🎅 Roi des jeux de Noël 2026 : <b>' + esc(r) + "</b>, pour toujours : plaque, couronne de houx et la livrée « Roi de Noël »</small>" : "") : '<small class="av-roi-gain">' + esc(AV_ROI) + "</small>";
 }
 /** 🎄 aperçu admin (double sécurité) : toutes les cases ouvrables, rien n'est gardé */
-function apercuAvent() { if (!apercuAutorise() || window.APERCUS_FINIS) return; AVENT_APERCU = true; ouvrirAvent(); }
+function apercuAvent() { if (!apercuAutorise() || !apercuVisible("avent")) return; AVENT_APERCU = true; ouvrirAvent(); }

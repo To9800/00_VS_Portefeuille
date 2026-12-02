@@ -29,7 +29,7 @@ const TOUTES = Array.from({ length: 24 }, (_, i) => i + 1);
 function fauxAvent(o, c) {
   const S = o.srv; S.envois.push(c);
   if (c.action === "aventCase") return { ok: true, accepte: true, ouvert: true, mes: {} };
-  return { ok: true, ouvert: true, mes: {} };
+  return { ok: true, repart: 1, ouvert: true, mes: {} };
 }
 async function page(b, o) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", colorScheme: o.sombre ? "dark" : "light", reducedMotion: o.reduit ? "reduce" : "no-preference" }), p = await ctx.newPage(), err = [];
@@ -39,7 +39,7 @@ async function page(b, o) {
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}");
     if (c.action === "avent" || c.action === "aventCase") return r.fulfill({ contentType: "application/json", body: JSON.stringify(fauxAvent(o, c)) });
     r.fulfill({ contentType: "application/json", body: JSON.stringify(c.action === "tickets" ? { ok: true, ouvert: false } : c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : donnees(JOUEUR)) }); });
-  await p.addInitScript(f => { localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.q3dAffichette", "1"); localStorage.setItem("versus.tuto1", "1"); localStorage.setItem("versus.bullePortrait", "1"); localStorage.setItem("versus.chauffe1", "1"); localStorage.setItem("versus.saison1", "1"); localStorage.setItem("versus.ecurieTeaser", "1");
+  await p.addInitScript(f => { localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.aventRepart", "1"); localStorage.setItem("versus.q3dAffichette", "1"); localStorage.setItem("versus.tuto1", "1"); localStorage.setItem("versus.bullePortrait", "1"); localStorage.setItem("versus.chauffe1", "1"); localStorage.setItem("versus.saison1", "1"); localStorage.setItem("versus.ecurieTeaser", "1");
     localStorage.setItem("versus.avent", JSON.stringify(f.ouvertes));
     if (f.anciens) { localStorage.setItem("versus.aventRecords", JSON.stringify(f.anciens.R)); localStorage.setItem("versus.aventFile", JSON.stringify(f.anciens.F)); } }, { ouvertes: TOUTES, anciens: o.anciens || null });
   await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(1200);

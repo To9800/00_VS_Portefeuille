@@ -121,7 +121,7 @@ const deborde = () => [...document.querySelectorAll(".av-ov *, .av-case *, .av-b
     ok(typeof rec === "object", "records gardés sur l'appareil seulement " + JSON.stringify(rec));
     ok(!err.length, "24/12 · 0 erreur JS " + JSON.stringify(err));
     await ctx.close(); }
-  // 3 bis · v20.62 (Théo) : case 16 = un 17e vrai jeu, « Les biscuits du Père Noël » : on trie vraiment (bonne moitié = +1), une erreur coûte 1
+  // 3 bis · v20.62 (Théo) : case 16 = un 17e vrai jeu, « Les biscuits du Père Noël » : on trie vraiment (bonne moitié = +1) ; 02/12 : une erreur coûte une vie (plus 1 biscuit)
   { const { ctx, p, err } = await page(b, { quand: "2026-12-16T09:00:00", session: JOUEUR });
     await p.evaluate(() => { ouvrirAvent(); ouvrirCaseAvent(16); }); await p.waitForTimeout(200);
     const nom = await p.evaluate(() => document.querySelector(".av-case").innerText);
@@ -131,25 +131,25 @@ const deborde = () => [...document.querySelectorAll(".av-ov *, .av-case *, .av-b
       const k = await p.evaluate(() => { const G = document.querySelector(".av-case").jeu.etat(), b = G.s.b; return b && b.c === null && b.y > 100 ? b.k : -1; });
       if (k >= 0) { await p.mouse.click(box.x + box.width * (k ? .8 : .2), box.y + box.height * .6); bons++; await p.waitForTimeout(900); } else await p.waitForTimeout(120);
     }
-    const s1 = await p.evaluate(() => document.querySelector(".av-case").jeu.etat().score);
+    const [s1, v1] = await p.evaluate(() => { const G = document.querySelector(".av-case").jeu.etat(); return [G.score, G.vies]; });
     for (let i = 0; i < 30; i++) { const k = await p.evaluate(() => { const b = document.querySelector(".av-case").jeu.etat().s.b; return b && b.c === null && b.y > 100 ? b.k : -1; });
       if (k >= 0) { await p.mouse.click(box.x + box.width * (k ? .2 : .8), box.y + box.height * .6); await p.waitForTimeout(900); break; } await p.waitForTimeout(120); }
-    const s2 = await p.evaluate(() => document.querySelector(".av-case").jeu.etat().score);
+    const [s2, v2] = await p.evaluate(() => { const G = document.querySelector(".av-case").jeu.etat(); return [G.score, G.vies]; });
     await p.screenshot({ path: DOSSIER + "/jeu-biscuits.png" });
     await p.click(".av-case [data-av-fermer]"); await p.waitForTimeout(100);
     const ferme = await p.evaluate(() => !document.querySelector(".av-case"));
     const n = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(), interdits = "enud|uaetahc|uaenna|arodnap|eliote|rucsbo|srevne|eessydo|talocohc|natit|srevitlum|rosert|epuoc|7202|srevinu|eiruce|terof|€".split("|").map(w => [...w].reverse().join("")).filter(m => n(nom).includes(m));
-    ok(/biscuits du Père Noël/i.test(nom) && s1 >= 5 && s2 === s1 - 1 && ferme && !interdits.length && !err.length, "case 16 : « Les biscuits du Père Noël » se lance, chaque bon tri rapporte 1, une erreur coûte 1, se ferme, aucun mot interdit " + JSON.stringify({ s1, s2, interdits, err: err.slice(0, 2) }));
+    ok(/biscuits du Père Noël/i.test(nom) && s1 >= 5 && s2 === s1 && v2 === v1 - 1 && ferme && !interdits.length && !err.length, "case 16 : « Les biscuits du Père Noël » se lance, chaque bon tri rapporte 1, une erreur coûte une vie (le score reste), se ferme, aucun mot interdit " + JSON.stringify({ s1, s2, v1, v2, interdits, err: err.slice(0, 2) }));
     await ctx.close(); }
-  // 4 · une partie entière jusqu'au bout (jeu chronométré) : score, record, rejouer
+  // 4 · une partie entière jusqu'au bout (jeu à 3 vies, 02/12) : score, record, rejouer
   { const { ctx, p, err, srv } = await page(b, { quand: "2026-12-10T09:00:00", session: JOUEUR });
     await p.evaluate(() => { ouvrirAvent(); ouvrirCaseAvent(10); }); await p.click(".av-case [data-avj='go']");
     await p.evaluate(() => { document.querySelector(".av-case canvas"); }); await p.waitForFunction(() => /Rejouer/.test(document.querySelector(".avj-voile").textContent), null, { timeout: 90000 }).catch(() => {});
     const f = await p.evaluate(() => ({ v: document.querySelector(".avj-voile").textContent, rec: recordsAvent().flocons }));
-    ok(/Rejouer/.test(f.v) && f.rec !== undefined, "« Attrape les flocons » (20 s) : fin de partie, score et record gardés, bouton Rejouer " + JSON.stringify(f));
+    ok(/Rejouer/.test(f.v) && f.rec !== undefined, "« Attrape les flocons » (3 vies, sans rien toucher) : fin de partie, score et record gardés, bouton Rejouer " + JSON.stringify(f));
     await p.waitForTimeout(600);
     { const S = await p.evaluate(() => ({ cad: recordsAvent().cadeaux, file: fileAvent() })), env = srv.envois.filter(c => c.op === "score");
-      ok(env.length === 1 && env[0].jeu === "flocons" && typeof env[0].score === "number" && Object.keys(env[0]).sort().join() === "action,app,cle,jeu,op,score" && ["o", "t"].includes(env[0].app) && !S.file.flocons, "le record part au serveur (jeu, score et appareil 🖱️/📱 seulement, rien d’autre) et quitte la file " + JSON.stringify(env));
+      ok(env.length === 1 && env[0].jeu === "flocons" && typeof env[0].score === "number" && env[0].vies === 1 && Object.keys(env[0]).sort().join() === "action,app,cle,jeu,op,score,vies" && ["o", "t"].includes(env[0].app) && !S.file.flocons, "le record part au serveur (jeu, score, appareil 🖱️/📱 et « vies: 1 » seulement, rien d’autre) et quitte la file " + JSON.stringify(env));
       ok(S.cad === 77, "mon record venu du serveur (77 aux cadeaux, joué sur un autre appareil) est repris sur celui-ci"); }
     await p.click(".av-case [data-avj='go']"); await p.waitForTimeout(300);
     ok(await p.evaluate(() => document.querySelector(".avj-voile").hidden), "Rejouer relance une partie");
@@ -181,7 +181,7 @@ const deborde = () => [...document.querySelectorAll(".av-ov *, .av-case *, .av-b
     // bornes : un score impossible n'est ni gardé ni mis en file
     const bo = await p.evaluate(async () => { document.querySelectorAll(".av-case [data-av-fermer]").forEach(x => x.click()); ouvrirCaseAvent(2); document.querySelector(".av-case [data-avj='go']").click(); await new Promise(r => setTimeout(r, 100));
       const G = document.querySelector(".av-case").jeu.etat(); G.score = 500; G.finir(); await new Promise(r => setTimeout(r, 200));
-      return { rec: recordsAvent().cadeaux, file: fileAvent().cadeaux || null, v: document.querySelector(".avj-voile").innerText, bornes: [scoreValide("cadeaux", 120), scoreValide("cadeaux", 121), scoreValide("feux", 99), scoreValide("memory", 3)] }; });
+      return { rec: recordsAvent().cadeaux, file: fileAvent().cadeaux || null, v: document.querySelector(".avj-voile").innerText, bornes: [scoreValide("cadeaux", 400), scoreValide("cadeaux", 401), scoreValide("feux", 99), scoreValide("memory", 3)] }; });
     ok(bo.rec !== 500 && !bo.file && /hors des limites/.test(bo.v) && bo.bornes.join() === "true,false,false,false", "bornes de l'appli = celles du serveur : 500 cadeaux ni gardé ni envoyé " + JSON.stringify(bo));
     // le serveur refuse un record : il n'est pas gardé comme record local et ne bloque pas les suivants
     o.refuse = true;

@@ -3,7 +3,7 @@
    le jour même (heure de Paris) ; pas ouverte ce jour-là = « ❄️ Manquée » pour toujours (une case déjà ouverte reste rejouable). C'est le SERVEUR qui
    tranche (Avent.js, action aventCase) : l'appli lui envoie « case n ouverte » (en file sans réseau), il n'accepte que la case de son jour de Paris,
    et l'appli se cale sur sa réponse (son heure, ses cases ouvertes). Sans réseau : la date de l'appareil, corrigée à la reconnexion.
-   🏅 Les 24 cases ouvertes, chacune le jour même (compté par le serveur) : la plaque « Hiver 2026 » dorée, le 24 (liste dores du serveur, js/3-podium.js). Dix-sept petits jeux de Noël (v20.62 : + « Les biscuits du Père Noël » en case 16) (10 à 30 s, rejouables, score pour soi seul)
+   🏅 Les 24 cases ouvertes, chacune le jour même (compté par le serveur) : la plaque « Hiver 2026 » dorée, le 24 (liste dores du serveur, js/3-podium.js). Dix-sept petits jeux de Noël (v20.62 : + « Les biscuits du Père Noël » en case 16) (rejouables, score pour soi seul ; 02/12 : les 7 qui étaient chronométrés se jouent en 3 vies, sans chrono, de plus en plus vite)
    et sept surprises. AUCUN point. Les cases ouvertes et les records vivent sur l'appareil (versus.avent*) ; chaque nouveau record part aussi au serveur (ci-dessous).
    Le 24 : un souvenir pour chaque pilote (plaque « Hiver 2026 » + traînée « Flocons »), à porter dès le 24/12/2026 (js/3-podium.js, souvenirOuvert).
    Règle du secret : aucune case ne parle de ce qui arrive (règles, circuits, nouveautés) ; le 20 dit seulement « l'annonce est arrivée ».
@@ -69,6 +69,13 @@ function texteCompteAvent() {
   if (c.perdue) return "❄️ " + c.n + "/24 · plaque dorée perdue (case du " + c.perdue + " manquée)" + at;
   if (c.toutes) return "🏅 24/24 · plaque Hiver 2026 dorée gagnée !";
   return "🏅 " + c.n + "/24 · encore possible" + at;
+}
+/** 02/12 (Théo) · passage aux 3 vies : les records des 7 jeux qui étaient chronométrés (et leurs envois en attente) ne se comparent plus ; oubliés UNE fois sur l'appareil */
+function aventMigrerVies() {
+  try { if (stock.get("versus.aventVies") === "1") return; const ids = Object.keys(JEUX_AVENT).filter(k => JEUX_AVENT[k].vies);
+    const R = JSON.parse(stock.get("versus.aventRecords") || "{}") || {}, F = JSON.parse(stock.get("versus.aventFile") || "{}") || {};
+    let r = false, f = false; ids.forEach(k => { if (k in R) { delete R[k]; r = true; } if (F[k] && !F[k].vies) { delete F[k]; f = true; } });
+    if (r) stock.set("versus.aventRecords", JSON.stringify(R)); if (f) stock.set("versus.aventFile", JSON.stringify(F)); stock.set("versus.aventVies", "1"); } catch (e) { /* jamais bloquant */ }
 }
 function recordsAvent() { try { const o = JSON.parse(stock.get("versus.aventRecords") || "{}"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }
 function sonAvent(k, i) { try { if (window.SONS && SONS.noel) SONS.noel(k, i); } catch (e) { /* rien */ } }
@@ -206,8 +213,8 @@ function avBiscuit(c, x, y, s, k, a) {
   c.restore();
 }
 /** v20.62 · bornes des scores, les MÊMES que le serveur (app_scripts/versus/Avent.js, VS_AVENT_JEUX) : un score hors bornes n'est ni gardé ni envoyé */
-const AV_BORNES = { cadeaux: [0, 120], renne: [0, 120], pile: [0, 400], boules: [0, 90], memory: [4, 900], cheminees: [0, 600], flocons: [0, 250], chaussettes: [0, 60],
-  bonshommes: [1.25, 30], guirlande: [0, 200], livraison: [0, 60], biscuits: [0, 60], rennes: [0, 5], luge: [0, 200000], gobelets: [0, 200], feux: [100, 5000] };
+const AV_BORNES = { cadeaux: [0, 400], renne: [0, 120], pile: [0, 400], boules: [0, 400], memory: [4, 900], cheminees: [0, 600], flocons: [0, 700], chaussettes: [0, 250],
+  bonshommes: [1.25, 30], guirlande: [0, 200], livraison: [0, 400], biscuits: [0, 400], rennes: [0, 5], luge: [0, 200000], gobelets: [0, 200], feux: [100, 5000] };   // 02/12 : jeux à 3 vies = environ 2 fois le meilleur score du pilote automatique parfait (outils-tests/tavent-vies.js)
 /** Avent 26/11 · les décimales gardées par le serveur (Avent.js, dec ; les autres jeux : entiers) : le score est arrondi PAREIL avant d'être comparé, gardé et envoyé */
 const AV_DEC = { memory: 1, bonshommes: 1, feux: 0 };
 function avArrondi(id, v) { if (typeof v !== "number" || !isFinite(v)) return v; const d = AV_DEC[id]; if (d === undefined) return Math.round(v); const p = Math.pow(10, d); return Math.round(v * p) / p; }
@@ -222,21 +229,26 @@ function avMajEclats(G, c, dt) { const l = G.s.ecl; if (!l) return; for (let i =
 const avMelange = l => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
 const avBorne = (v, a, b) => Math.max(a, Math.min(b, v));
 
-/* ---------- Les jeux : { nom, ico, aide, duree (s, sinon jusqu'à l'erreur), unite, bas (plus petit = mieux), fmt, init, maj, dessin, toucher } ---------- */
+/* ---------- Les jeux : { nom, ico, aide, vies (3 vies, sans chrono, ça accélère sans fin ; sinon jusqu'à l'erreur), unite, bas (plus petit = mieux), fmt, init, maj, dessin, toucher } ---------- */
 const JEUX_AVENT = {
-  cadeaux: { nom: "Les cadeaux du traîneau", ico: "🎁", duree: 25, unite: "cadeaux", aide: "Glisse le doigt pour déplacer la hotte et attrape les cadeaux qui tombent du traîneau. Évite le charbon (−2) !",
-    init(G) { G.s.hx = 160; G.s.l = []; G.s.p = .4; },
-    maj(G, dt) { const S = G.s; S.tx = 160 + 115 * Math.sin(G.t * 1.3); S.p -= dt;
-      if (S.p <= 0) { S.l.push({ x: S.tx, y: 70, v: 110 + G.t * 6, ch: Math.random() < .22, col: AV_COUL[Math.floor(Math.random() * 6)] }); S.p = .55 - Math.min(.25, G.t * .012); }
-      for (let i = S.l.length - 1; i >= 0; i--) { const o = S.l[i]; o.y += o.v * dt;
-        if (o.y >= 336 && o.y <= 372 && Math.abs(o.x - S.hx) < 38) { S.l.splice(i, 1); if (o.ch) { G.score = Math.max(0, G.score - 2); G.son("rate"); } else { G.score++; G.son("pop"); avEclats(G, o.x, 350); } }
-        else if (o.y > G.H + 20) S.l.splice(i, 1); } },
+  cadeaux: { nom: "Les cadeaux du traîneau", ico: "🎁", vies: true, unite: "cadeaux", aide: "Glisse le doigt pour déplacer la hotte et attrape les cadeaux qui tombent du traîneau. 3 vies : un cadeau qui touche le sol ou un charbon attrapé en coûte une. Ça accélère sans fin !",
+    init(G) { G.s.hx = 160; G.s.c = 160; G.s.l = []; G.s.p = .4; G.s.ph = 0; },
+    maj(G, dt) { const S = G.s, k = G.t; S.ph += dt * (1.3 + Math.min(1.2, k * .01)); S.tx = 160 + 115 * Math.sin(S.ph);
+      S.hx += avBorne(S.c - S.hx, -1100 * dt, 1100 * dt);   // la hotte suit le doigt, vite mais pas instantanément (1 100 px/s)
+      S.p -= dt;
+      if (S.p <= 0) { const lache = x => S.l.push({ x: avBorne(x, 24, 296), y: 70, v: (110 + k * 4.5) * (1 + (Math.random() - .5) * Math.min(.3, k * .004)), ch: Math.random() < Math.min(.25, .12 + k * .002), col: AV_COUL[Math.floor(Math.random() * 6)] });
+        lache(S.tx + (Math.random() - .5) * Math.min(170, k * 2));
+        if (k > 25 && Math.random() < Math.min(.4, (k - 25) * .007)) lache(S.tx + (Math.random() < .5 ? -1 : 1) * (70 + Math.random() * 90));   // le traîneau en lâche parfois deux
+        S.p = Math.max(.24, .7 - k * .0075); }
+      for (let i = S.l.length - 1; i >= 0; i--) { const o = S.l[i], y0 = o.y; o.y += o.v * dt;
+        if (y0 <= 372 && o.y >= 336 && Math.abs(o.x - S.hx) < 38) { S.l.splice(i, 1); if (o.ch) G.perdre(); else { G.score++; G.son("pop"); avEclats(G, o.x, 350); } }
+        else if (o.y > 386) { S.l.splice(i, 1); if (!o.ch) { G.perdre(); avEclats(G, o.x, 380, "#FF5C6C"); } } } },
     dessin(G, c, dt) { const S = G.s; avFond(G, c); avNeige(G, c); avTraineau(c, S.tx || 160, 52, 1);
       S.l.forEach(o => o.ch ? avCharbon(c, o.x, o.y, 10) : avCadeau(c, o.x, o.y, 22, 20, o.col));
       c.fillStyle = "#8C5A2B"; c.beginPath(); c.moveTo(S.hx - 36, 344); c.lineTo(S.hx + 36, 344); c.lineTo(S.hx + 28, 378); c.lineTo(S.hx - 28, 378); c.fill();
       c.strokeStyle = "#5E3A1A"; c.lineWidth = 2; for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(S.hx + i * 13, 346); c.lineTo(S.hx + i * 11, 376); c.stroke(); }
       avMajEclats(G, c, dt); },
-    toucher(G, x) { G.s.hx = avBorne(x, 36, 284); } },
+    toucher(G, x) { G.s.c = avBorne(x, 36, 284); } },
 
   cheminees: { nom: "Le traîneau entre les cheminées", ico: "🛷", unite: "cheminées", aide: "Touche l'écran pour faire monter le traîneau. Passe entre les cheminées et les nuages, sans rien toucher.",
     init(G) { G.s.y = 170; G.s.vy = -150; G.s.o = []; G.s.p = .6; },
@@ -252,18 +264,18 @@ const JEUX_AVENT = {
       c.save(); c.translate(80, S.y); c.rotate(avBorne(S.vy / 900, -.4, .5)); avTraineau(c, 0, 0, .8); c.restore(); },
     toucher(G, x, y, t) { if (t === "down") { G.s.vy = -255; G.son("pop"); } } },
 
-  renne: { nom: "Le renne pas comme les autres", ico: "🦌", duree: 25, unite: "trouvés", aide: "Un renne n'est pas comme les autres (nez, bois, couleur ou sens). Touche-le ! Une erreur coûte 1,5 s.",
+  renne: { nom: "Le renne pas comme les autres", ico: "🦌", vies: true, unite: "trouvés", aide: "Un renne n'est pas comme les autres (nez, bois, couleur ou sens). Touche-le avant la fin de la petite barre ! 3 vies : une erreur ou trop lent en coûte une. Le temps raccourcit sans fin.",
     init(G) { G.s.n = 3; avNouvelleGrille(G); },
-    maj(G, dt) { if (G.s.flash > 0) G.s.flash -= dt; },
+    maj(G, dt) { const S = G.s; S.reste -= dt; if (S.reste <= 0) { G.perdre(); avNouvelleGrille(G); } },
     dessin(G, c) { const S = G.s; avFond(G, c, false); avNeige(G, c); const n = S.n, z = 300 / n;
       for (let i = 0; i < n * n; i++) { const cx = 10 + (i % n + .5) * z, cy = 58 + (Math.floor(i / n) + .5) * z;
         c.fillStyle = "rgba(255,255,255,.07)"; avRond(c, cx - z / 2 + 3, cy - z / 2 + 3, z - 6, z - 6, 8); c.fill();
         avRenne(c, cx - z * .05, cy + z * .08, z / 62, i === S.d ? S.v : {}); }
-      if (S.flash > 0) { c.fillStyle = "rgba(230,57,70," + (S.flash * .5) + ")"; c.fillRect(0, 0, G.W, G.H); } },
+      if (G.enJeu) avBarreLimite(c, S.reste, S.lim); },
     toucher(G, x, y, t) { if (t !== "down") return; const S = G.s, z = 300 / S.n, i = Math.floor((x - 10) / z), j = Math.floor((y - 58) / z);
       if (i < 0 || j < 0 || i >= S.n || j >= S.n) return;
-      if (j * S.n + i === S.d) { G.score++; G.son("ok"); S.n = G.score >= 7 ? 5 : G.score >= 3 ? 4 : 3; avNouvelleGrille(G); }
-      else { G.t += 1.5; S.flash = .5; G.son("rate"); } } },
+      if (j * S.n + i === S.d) { G.score++; G.son("ok"); S.n = G.score >= 16 ? 6 : G.score >= 8 ? 5 : G.score >= 3 ? 4 : 3; avNouvelleGrille(G); }
+      else G.perdre(); } },
 
   pile: { nom: "La pile de cadeaux", ico: "📦", unite: "cadeaux", aide: "Touche l'écran pour lâcher le cadeau qui glisse. Ce qui dépasse tombe : empile le plus haut possible !",
     init(G) { G.s.p = [{ x: 160, w: 130, col: AV_COUL[0] }]; G.s.c = { x: 40, w: 130, d: 1 }; G.s.v = 120; G.s.cam = 0; G.s.ch = []; },
@@ -281,11 +293,13 @@ const JEUX_AVENT = {
       else { S.p.push({ x: (g + d) / 2, w: d - g, col }); const cote = c0.x > h.x ? 1 : -1; S.ch.push({ x: cote > 0 ? (d + c0.x + c0.w / 2) / 2 : (g + c0.x - c0.w / 2) / 2, y: base - (S.p.length - 1) * 26, w: c0.w - (d - g), vy: 0, col }); G.son("pop"); }
       G.score++; S.v = Math.min(260, S.v + 9); const n = S.p[S.p.length - 1]; S.c = { x: G.score % 2 ? 300 - n.w / 2 : 20 + n.w / 2, w: n.w, d: G.score % 2 ? -1 : 1 }; } },
 
-  boules: { nom: "Bataille de boules de neige", ico: "☃️", duree: 25, unite: "lutins", aide: "Les lutins sortent de leurs abris de neige : touche-les pour leur lancer une boule ! Laisse tranquilles les rennes (−2).",
-    init(G) { G.s.tr = [[60, 200], [160, 200], [260, 200], [60, 320], [160, 320], [260, 320]].map(([x, y]) => ({ x, y, h: 0, v: 0, type: "", vie: 0 })); G.s.p = .5; G.s.spl = []; },
-    maj(G, dt) { const S = G.s; S.p -= dt;
-      if (S.p <= 0) { const libres = S.tr.filter(t => !t.type); if (libres.length) { const t = libres[Math.floor(Math.random() * libres.length)]; t.type = Math.random() < .2 ? "renne" : "lutin"; t.vie = Math.max(.55, 1.1 - G.t * .02); t.h = 0; } S.p = Math.max(.35, .75 - G.t * .015); }
-      S.tr.forEach(t => { if (!t.type) return; t.vie -= dt; t.h = avBorne(t.vie > .15 ? t.h + dt * 6 : t.h - dt * 6, 0, 1); if (t.vie <= 0) t.type = ""; });
+  boules: { nom: "Bataille de boules de neige", ico: "☃️", vies: true, unite: "lutins", aide: "Les lutins sortent de leurs abris de neige : touche-les pour leur lancer une boule avant qu'ils ne redescendent ! 3 vies : un lutin qui t'échappe ou un renne touché en coûte une.",
+    init(G) { G.s.tr = [[60, 200], [160, 200], [260, 200], [60, 320], [160, 320], [260, 320]].map(([x, y]) => ({ x, y, h: 0, v: 0, type: "", vie: 0 })); G.s.p = .6; G.s.spl = []; },
+    maj(G, dt) { const S = G.s, k = G.t; S.p -= dt;
+      if (S.p <= 0) { const libres = S.tr.filter(t => !t.type); if (libres.length) { const t = libres[Math.floor(Math.random() * libres.length)]; t.type = Math.random() < .2 ? "renne" : "lutin"; t.vie = Math.max(.6, 1.4 - k * .012); t.h = 0; t.touche = false; }
+        S.p = Math.max(.12, .8 - k * .011) * (.75 + Math.random() * .5); }
+      S.tr.forEach(t => { if (!t.type) return; t.vie -= dt; t.h = avBorne(t.vie > .15 ? t.h + dt * 6 : t.h - dt * 6, 0, 1);
+        if (t.vie <= 0) { if (t.type === "lutin" && !t.touche) G.perdre(); t.type = ""; } });
       S.spl.forEach(s => s.v -= dt); S.spl = S.spl.filter(s => s.v > 0); },
     dessin(G, c) { const S = G.s; avFond(G, c, false); c.fillStyle = "#EAF4FF"; c.fillRect(0, 140, G.W, G.H - 140); avNeige(G, c);
       S.tr.forEach(t => { c.save(); c.beginPath(); c.rect(t.x - 50, t.y - 90, 100, 90); c.clip();
@@ -293,8 +307,8 @@ const JEUX_AVENT = {
         c.restore(); c.fillStyle = "#F8FBFF"; c.strokeStyle = "#B9D0EA"; c.lineWidth = 2; c.beginPath(); c.ellipse(t.x, t.y + 4, 48, 20, 0, Math.PI, 0); c.fill(); c.stroke(); });
       S.spl.forEach(s => { c.globalAlpha = Math.min(1, s.v * 2); c.fillStyle = "#fff"; for (let i = 0; i < 7; i++) { c.beginPath(); c.arc(s.x + Math.cos(i) * 12, s.y + Math.sin(i * 2) * 10, 5, 0, 7); c.fill(); } c.globalAlpha = 1; }); },
     toucher(G, x, y, t) { if (t !== "down") return; const S = G.s;
-      const v = S.tr.find(o => o.type && o.h > .3 && Math.abs(x - o.x) < 40 && y < o.y + 10 && y > o.y - 80); S.spl.push({ x, y, v: .4 });
-      if (!v) return; if (v.type === "lutin") { G.score++; G.son("pop"); } else { G.score = Math.max(0, G.score - 2); G.son("rate"); } v.vie = Math.min(v.vie, .15); } },
+      const v = S.tr.find(o => o.type && !o.touche && o.h > .3 && Math.abs(x - o.x) < 40 && y < o.y + 10 && y > o.y - 80); S.spl.push({ x, y, v: .4 });
+      if (!v) return; v.touche = true; if (v.type === "lutin") { G.score++; G.son("pop"); } else G.perdre(); v.vie = Math.min(v.vie, .15); } },
 
   memory: { nom: "Le memory des boules de Noël", ico: "🔮", unite: "s", bas: true, chrono: true, fmt: s => s.toFixed(1).replace(".", ",") + " s", aide: "Retourne deux boules à la fois et retrouve les 6 paires, le plus vite possible.",
     init(G) { G.s.k = avMelange([0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5]).map(id => ({ id, vu: false, ok: false })); G.s.sel = []; G.s.att = 0; },
@@ -310,28 +324,34 @@ const JEUX_AVENT = {
       if (S.sel.length === 2) { const [a, b] = S.sel.map(z => S.k[z]);
         if (a.id === b.id) { a.ok = b.ok = true; S.sel = []; G.son("ok"); if (S.k.every(z => z.ok)) { G.score = G.t; G.finir(); } } else S.att = .7; } } },
 
-  flocons: { nom: "Attrape les flocons", ico: "❄️", duree: 20, unite: "flocons", aide: "Touche les flocons avant qu'ils ne fondent au sol. Les flocons dorés valent 3 !",
+  flocons: { nom: "Attrape les flocons", ico: "❄️", vies: true, unite: "flocons", aide: "Touche les flocons avant qu'ils ne fondent au sol. Les flocons dorés valent 3 ! 3 vies : chaque flocon qui fond en coûte une. Il en tombe de plus en plus.",
     init(G) { G.s.f = []; G.s.p = 0; },
-    maj(G, dt) { const S = G.s; S.p -= dt; if (S.p <= 0) { S.f.push({ x: 30 + Math.random() * 260, y: -20, v: 45 + Math.random() * 40 + G.t * 3, w: Math.random() * 6, or: Math.random() < .12, r: 13 + Math.random() * 6 }); S.p = Math.max(.25, .5 - G.t * .01); }
-      S.f.forEach(f => { f.y += f.v * dt; f.x += Math.sin(G.t * 2 + f.w) * 22 * dt; }); S.f = S.f.filter(f => f.y < G.H - 26); },
+    maj(G, dt) { const S = G.s, k = G.t; S.p -= dt;
+      if (S.p <= 0) { S.f.push({ x: 30 + Math.random() * 260, y: -20, v: 45 + Math.random() * 40 + k * 2.2, w: Math.random() * 6, or: Math.random() < .12, r: 13 + Math.random() * 6 }); S.p = Math.max(.12, .6 - k * .0065); }
+      S.f.forEach(f => { f.y += f.v * dt; f.x += Math.sin(G.t * 2 + f.w) * 22 * dt; });
+      for (let i = S.f.length - 1; i >= 0; i--) if (S.f[i].y >= G.H - 26) { const f = S.f[i]; S.f.splice(i, 1); G.perdre(); avEclats(G, f.x, G.H - 30, "#9FD3FF"); } },
     dessin(G, c, dt) { avFond(G, c); G.s.f.forEach(f => avFlocon(c, f.x, f.y, f.r, f.or ? "#F7CF55" : "#fff")); avMajEclats(G, c, dt); },
     toucher(G, x, y, t) { if (t !== "down") return; const S = G.s; let m = -1, dm = 30;
       S.f.forEach((f, i) => { const d = Math.hypot(f.x - x, f.y - y); if (d < dm) { dm = d; m = i; } });
       if (m < 0) return; const f = S.f[m]; S.f.splice(m, 1); G.score += f.or ? 3 : 1; G.son(f.or ? "ok" : "pop"); avEclats(G, f.x, f.y, f.or ? "#F7CF55" : "#fff"); } },
 
-  chaussettes: { nom: "Les chaussettes par paires", ico: "🧦", duree: 25, unite: "paires", aide: "Touche deux chaussettes identiques pour faire une paire. Une erreur coûte 1 s.",
-    init(G) { avNouvellesChaussettes(G); },
-    maj(G, dt) { const S = G.s; if (S.sh > 0) S.sh -= dt; if (S.l.every(z => z.ok) && !S.nv) { S.nv = .4; } if (S.nv) { S.nv -= dt; if (S.nv <= 0) avNouvellesChaussettes(G); } },
+  chaussettes: { nom: "Les chaussettes par paires", ico: "🧦", vies: true, unite: "paires", aide: "Touche deux chaussettes identiques pour faire une paire, et vide la corde avant la fin de la petite barre. 3 vies : une erreur ou trop lent en coûte une. Le temps raccourcit sans fin.",
+    init(G) { G.s.cordes = 0; avNouvellesChaussettes(G); },
+    maj(G, dt) { const S = G.s; if (S.sh > 0) S.sh -= dt;
+      if (S.l.every(z => z.ok) && !S.nv) { S.nv = .4; }
+      if (S.nv) { S.nv -= dt; if (S.nv <= 0) avNouvellesChaussettes(G); return; }
+      S.reste -= dt; if (S.reste <= 0) { G.perdre(); avNouvellesChaussettes(G); } },
     dessin(G, c) { const S = G.s; avFond(G, c); avNeige(G, c);
       [150, 290].forEach(y => { c.strokeStyle = "#D9B27C"; c.lineWidth = 2; c.beginPath(); c.moveTo(0, y - 34); c.quadraticCurveTo(160, y - 18, 320, y - 34); c.stroke(); });
-      S.l.forEach((z, i) => { if (z.ok) return; const x = 35 + (i % 6) * 50 + (S.sh > 0 && S.err && S.err.includes(i) ? Math.sin(G.horloge * 60) * 3 : 0), y = i < 6 ? 150 : 290;
+      S.l.forEach((z, i) => { if (z.ok) return; const x = 35 + (i % 6) * 50 + (S.sh > 0 && S.err && S.err.includes(i) && !reduit ? Math.sin(G.horloge * 60) * 3 : 0), y = i < 6 ? 150 : 290;
         if (S.sel === i) { c.fillStyle = "rgba(247,207,85,.35)"; avRond(c, x - 22, y - 34, 44, 62, 8); c.fill(); }
-        avChaussette(c, x + 3, y, 1.15, AV_COUL[z.c], z.m); }); },
-    toucher(G, x, y, t) { if (t !== "down") return; const S = G.s, r = y > 105 && y < 185 ? 0 : y > 245 && y < 325 ? 1 : -1; if (r < 0) return;
+        avChaussette(c, x + 3, y, 1.15, AV_COUL[z.c], z.m); });
+      if (G.enJeu) avBarreLimite(c, S.nv ? S.lim : S.reste, S.lim); },
+    toucher(G, x, y, t) { if (t !== "down") return; const S = G.s, r = y > 105 && y < 185 ? 0 : y > 245 && y < 325 ? 1 : -1; if (r < 0 || S.nv) return;
       const i = r * 6 + Math.round((x - 35) / 50); if (i < r * 6 || i > r * 6 + 5 || S.l[i].ok) return;
       if (S.sel === null || S.sel === i) { S.sel = i; G.son("pop"); return; }
       const a = S.l[S.sel], b = S.l[i];
-      if (a.c === b.c && a.m === b.m) { a.ok = b.ok = true; G.score++; G.son("ok"); } else { G.t += 1; S.sh = .35; S.err = [S.sel, i]; G.son("rate"); }
+      if (a.c === b.c && a.m === b.m) { a.ok = b.ok = true; G.score++; G.son("ok"); } else { S.sh = .35; S.err = [S.sel, i]; G.perdre(); }
       S.sel = null; } },
 
   bonshommes: { nom: "La course des bonshommes de neige", ico: "⛄", unite: "s", bas: true, chrono: true, fmt: s => s.toFixed(1).replace(".", ",") + " s", aide: "Tape l'écran le plus vite possible pour faire avancer ton bonhomme (en bas, à ta couleur) jusqu'au drapeau, devant les lutins.",
@@ -364,20 +384,21 @@ const JEUX_AVENT = {
       if (k !== S.seq[S.i]) { G.son("rate"); G.finir(); return; }
       S.i++; if (S.i >= S.seq.length) { G.score = S.seq.length; S.seq.push(Math.floor(Math.random() * 4)); S.ph = "pause"; S.tm = .8; } } },
 
-  livraison: { nom: "Livraison par la cheminée", ico: "🏠", duree: 25, unite: "livrés", aide: "Le traîneau survole les toits : touche l'écran pour lâcher un cadeau pile dans une cheminée.",
-    init(G) { G.s.m = []; G.s.c = []; let x = 140; while (x < 520) { G.s.m.push(avMaison(x)); x += 130 + Math.random() * 50; } },
-    maj(G, dt) { const S = G.s, v = 85 + G.t * 2; S.m.forEach(m => m.x -= v * dt); S.m = S.m.filter(m => m.x > -80); const der = S.m[S.m.length - 1]; if (!der || der.x < 400) S.m.push(avMaison((der ? der.x : 300) + 130 + Math.random() * 50));
+  livraison: { nom: "Livraison par la cheminée", ico: "🏠", vies: true, unite: "livrés", aide: "Le traîneau survole les toits : touche l'écran pour lâcher un cadeau pile dans chaque cheminée. 3 vies : une cheminée qui passe sans son cadeau en coûte une. Ça accélère sans fin !",
+    init(G) { G.s.m = []; G.s.c = []; let x = 200; while (x < 560) { G.s.m.push(avMaison(x)); x += 140 + Math.random() * 50; } },
+    maj(G, dt) { const S = G.s, v = 80 + G.t * 2.2; S.m.forEach(m => m.x -= v * dt); S.m = S.m.filter(m => m.x > -80); const der = S.m[S.m.length - 1]; if (!der || der.x < 400) S.m.push(avMaison((der ? der.x : 300) + 130 + Math.random() * 50));
       S.c.forEach(o => { o.vy += 520 * dt; o.y += o.vy * dt;
-        S.m.forEach(m => { const cx = m.x + m.cx, top = G.H - 40 - m.h - 26; if (!o.fin && o.y >= top && o.y - o.vy * dt < top && Math.abs(o.x - cx) < 13) { o.fin = 1; G.score++; G.son("ok"); avEclats(G, cx, top); } });
-        if (!o.fin) { const m = S.m.find(z => o.x > z.x - 2 && o.x < z.x + 72); const sol = m ? G.H - 40 - m.h - 6 : G.H - 40; if (o.y >= sol) { o.fin = 2; G.son("rate"); } } });
-      S.c = S.c.filter(o => !o.fin); },
+        S.m.forEach(m => { const cx = m.x + m.cx, top = G.H - 40 - m.h - 26; if (!o.fin && o.y >= top && o.y - o.vy * dt < top && Math.abs(o.x - cx) < 13) { o.fin = 1; m.servie = true; G.score++; G.son("ok"); avEclats(G, cx, top); } });
+        if (!o.fin) { const m = S.m.find(z => o.x > z.x - 2 && o.x < z.x + 72); const sol = m ? G.H - 40 - m.h - 6 : G.H - 40; if (o.y >= sol) { o.fin = 2; G.son("pop"); } } });
+      S.c = S.c.filter(o => !o.fin);
+      S.m.forEach(m => { if (!m.servie && !m.ratee && m.x + m.cx < 80 - 14) { m.ratee = true; G.perdre(); } }); },   // la cheminée est passée : plus aucun cadeau ne peut l'atteindre
     dessin(G, c, dt) { const S = G.s; avFond(G, c); avNeige(G, c);
       S.m.forEach(m => { const y = G.H - 40 - m.h; avCheminee(c, m.x + m.cx, y - 26, 22, y + 10);
         c.fillStyle = m.col; c.fillRect(m.x, y, 70, m.h + 10); c.fillStyle = "#5A2E1F"; c.beginPath(); c.moveTo(m.x - 6, y + 2); c.lineTo(m.x + 35, y - 20); c.lineTo(m.x + 76, y + 2); c.fill();
         c.fillStyle = "#F4FAFF"; c.beginPath(); c.moveTo(m.x - 6, y + 2); c.lineTo(m.x + 35, y - 20); c.lineTo(m.x + 76, y + 2); c.lineTo(m.x + 70, y + 2); c.lineTo(m.x + 35, y - 15); c.lineTo(m.x, y + 2); c.fill();
-        c.fillStyle = "#FFD36E"; c.fillRect(m.x + 12, y + 18, 14, 14); c.fillRect(m.x + 44, y + 18, 14, 14); });
+        c.fillStyle = m.servie ? "#FFD36E" : m.ratee ? "#3A3F4A" : "#C9A24A"; c.fillRect(m.x + 12, y + 18, 14, 14); c.fillRect(m.x + 44, y + 18, 14, 14); });   // fenêtres : allumées une fois livrée, éteintes si ratée
       S.c.forEach(o => avCadeau(c, o.x, o.y, 16, 14, o.col));
-      avTraineau(c, 80, 70 + Math.sin(G.horloge * 3) * 4, .9); avMajEclats(G, c, dt); },
+      avTraineau(c, 80, 70 + (reduit ? 0 : Math.sin(G.horloge * 3) * 4), .9); avMajEclats(G, c, dt); },
     toucher(G, x, y, t) { if (t !== "down" || G.s.c.length >= 2) return; G.s.c.push({ x: 80, y: 84, vy: 0, col: AV_COUL[Math.floor(Math.random() * 6)] }); G.son("pop"); } },
 
   rennes: { nom: "Compte les rennes", ico: "🔢", unite: "sur 5", aide: "Un troupeau passe à toute vitesse, avec quelques lutins pour te piéger. Compte seulement les rennes, puis choisis le bon nombre. 5 manches.",
@@ -441,14 +462,14 @@ const JEUX_AVENT = {
       S.choix = S.pos.indexOf(slot); S.bon = S.choix === S.cad; if (S.bon) { G.score = S.r + 1; G.son("ok"); } else G.son("rate"); S.ph = "rep"; S.tm = 0; } },
 
   // v20.62 (Théo, 25/11) · 17e jeu, à la place de « Devine qui… » : trier les biscuits qui sortent du four (bonshommes à gauche, sapins à droite)
-  biscuits: { nom: "Les biscuits du Père Noël", ico: "🍪", duree: 25, unite: "biscuits", aide: "Un biscuit sort du four : touche à gauche pour un bonhomme, à droite pour un sapin. Vite, ils tombent de plus en plus vite ! Une erreur coûte 1 biscuit.",
-    init(G) { G.s.b = null; G.s.p = .4; G.s.flash = 0; G.s.ok = [0, 0]; },
-    maj(G, dt) { const S = G.s; S.flash = Math.max(0, S.flash - dt);
+  biscuits: { nom: "Les biscuits du Père Noël", ico: "🍪", vies: true, unite: "biscuits", aide: "Un biscuit sort du four : touche à gauche pour un bonhomme, à droite pour un sapin. 3 vies : un biscuit mal trié ou qui brûle au fond en coûte une. Ils tombent de plus en plus vite !",
+    init(G) { G.s.b = null; G.s.p = .4; G.s.ok = [0, 0]; G.s.brule = null; },
+    maj(G, dt) { const S = G.s; if (S.brule) { S.brule.v -= dt; if (S.brule.v <= 0) S.brule = null; }
       if (!S.b) { S.p -= dt; if (S.p <= 0) S.b = { x: 160, y: 92, k: Math.random() < .5 ? 0 : 1, c: null, a: (Math.random() - .5) * .5 }; return; }
       const b = S.b;
       if (b.c !== null) { b.x += ((b.c ? 250 : 70) - b.x) * Math.min(1, dt * 9); b.y += 420 * dt; b.a += dt * (b.c ? 4 : -4);
-        if (b.y >= 318) { if (b.k === b.c) { G.score++; S.ok[b.c]++; G.son("pop"); avEclats(G, b.x, 322, b.k ? "#2E8B57" : "#D9A066"); } else { G.score = Math.max(0, G.score - 1); S.flash = .35; G.son("rate"); } S.b = null; S.p = .12; } }
-      else { b.y += (95 + G.t * 7.5) * dt; b.a += dt * .6; if (b.y >= 318) { G.score = Math.max(0, G.score - 1); S.flash = .35; G.son("rate"); S.b = null; S.p = .2; } } },
+        if (b.y >= 318) { if (b.k === b.c) { G.score++; S.ok[b.c]++; G.son("pop"); avEclats(G, b.x, 322, b.k ? "#2E8B57" : "#D9A066"); } else G.perdre(); S.b = null; S.p = .12; } }
+      else { b.y += (90 + G.t * 6) * dt; b.a += dt * .6; if (b.y >= 318) { S.brule = { x: b.x, y: 318, k: b.k, a: b.a, v: .5 }; G.perdre(); S.b = null; S.p = .2; } } },
     dessin(G, c, dt) { const S = G.s; avFond(G, c);
       // le four : briques, porte vitrée qui rougeoie
       c.fillStyle = "#7A3B2A"; avRond(c, 100, 40, 120, 62, 10); c.fill(); c.fillStyle = "#5A2A1C"; for (let i = 0; i < 4; i++) c.fillRect(104, 48 + i * 13, 112, 2);
@@ -457,8 +478,8 @@ const JEUX_AVENT = {
       [[70, 0], [250, 1]].forEach(([x, k]) => { c.fillStyle = "rgba(255,255,255,.92)"; c.beginPath(); c.ellipse(x, 340, 58, 16, 0, 0, Math.PI * 2); c.fill(); c.strokeStyle = "#C9D6E6"; c.lineWidth = 2; c.beginPath(); c.ellipse(x, 340, 46, 11, 0, 0, Math.PI * 2); c.stroke();
         avBiscuit(c, x - (k ? 26 : 40), 378, .5, k, 0); avTexte(c, k ? "sapins" : "bonshommes", x - (k ? 14 : 28), 380, 12, "#7A3B2A", "left"); for (let i = 0; i < Math.min(5, S.ok[k]); i++) avBiscuit(c, x - 24 + i * 12, 334 - i * 2, .45, k, (i - 2) * .2); });
       c.setLineDash([5, 7]); c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = 2; c.beginPath(); c.moveTo(160, 120); c.lineTo(160, 390); c.stroke(); c.setLineDash([]);
+      if (S.brule) { c.globalAlpha = Math.min(1, S.brule.v * 2.5); avBiscuit(c, S.brule.x, S.brule.y, 1, S.brule.k, S.brule.a); c.fillStyle = "rgba(30,15,5,.75)"; c.beginPath(); c.arc(S.brule.x, S.brule.y, 24, 0, 7); c.fill(); c.globalAlpha = 1; }   // le biscuit brûlé, qui s'efface
       if (S.b) avBiscuit(c, S.b.x, S.b.y, 1, S.b.k, S.b.a);
-      if (S.flash > 0) { c.fillStyle = "rgba(230,57,70," + (S.flash * .9).toFixed(2) + ")"; c.fillRect(0, 0, G.W, G.H); }
       avMajEclats(G, c, dt); },
     toucher(G, x, y, t) { if (t !== "down") return; const b = G.s.b; if (!b || b.c !== null) return; b.c = x < 160 ? 0 : 1; } },
   feux: { nom: "Le départ du traîneau", ico: "🚦", unite: "ms", bas: true, fmt: s => Math.round(s) + " ms", aide: "Cinq boules s'allument une à une. Dès qu'elles s'éteignent : touche ! Trois essais, ton meilleur temps compte. Pas de faux départ !",
@@ -476,9 +497,11 @@ const JEUX_AVENT = {
         if (rt < 100) { S.txt = "Faux départ ! (trop tôt pour être humain)"; G.son("rate"); S.ph = "pause"; S.tm = 0; return; }   // v20.62 : sous 100 ms = faux départ, comme au serveur
         S.es.push(rt); S.txt = Math.round(rt) + " ms !"; G.son("go"); S.ph = "pause"; S.tm = 0; } } }
 };
-function avNouvelleGrille(G) { const S = G.s, n = S.n; S.d = Math.floor(Math.random() * n * n); S.v = [{ nezBrun: true }, { sansBois: true }, { clair: true }, { sens: true }][Math.floor(Math.random() * 4)]; }
+aventMigrerVies();   // 02/12 : une fois par appareil (records des jeux passés aux 3 vies)
+function avNouvelleGrille(G) { const S = G.s, n = S.n; S.lim = Math.max(1.5, 5 - G.score * .06 - G.t * .01); S.reste = S.lim; S.d = Math.floor(Math.random() * n * n); S.v = [{ nezBrun: true }, { sansBois: true }, { clair: true }, { sens: true }][Math.floor(Math.random() * 4)]; }
 function avNouvellesChaussettes(G) { const S = G.s, d = avMelange([[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 1], [0, 2], [2, 4], [1, 5], [3, 3]]).slice(0, 6);
-  S.l = avMelange(d.concat(d).map(([c, m]) => ({ c, m, ok: false }))); S.sel = null; S.nv = 0; S.sh = 0; }
+  S.l = avMelange(d.concat(d).map(([c, m]) => ({ c, m, ok: false }))); S.sel = null; S.nv = 0; S.sh = 0;
+  S.lim = Math.max(2.5, 10 - (S.cordes || 0) * .4); S.reste = S.lim; S.cordes = (S.cordes || 0) + 1; }   // 02/12 : chaque corde a son temps, de plus en plus court (10 s, puis −0,4 s par corde, 2,5 s au moins)
 function avMaison(x) { return { x, h: 50 + Math.random() * 60, cx: 14 + Math.random() * 40, col: ["#3557A8", "#2A9D8F", "#8C5A2B", "#B5523B"][Math.floor(Math.random() * 4)] }; }
 function avNouvelleManche(G) { const S = G.s; S.m++; const n = 3 + Math.floor(Math.random() * (4 + S.m)), lut = Math.floor(Math.random() * 3), v = 150 + S.m * 25;
   S.l = Array.from({ length: n }, () => ({ lutin: false })).concat(Array.from({ length: lut }, () => ({ lutin: true }))).map(o => Object.assign(o, { d: Math.random() * 1.8, v: v * (.85 + Math.random() * .3), y: 120 + Math.random() * 200 }));
@@ -488,11 +511,41 @@ function avNouveauMelange(G) { const S = G.s; S.pos = [0, 1, 2]; S.cad = Math.fl
   S.sw = Array.from({ length: 4 + S.r * 2 }, () => { const a = Math.floor(Math.random() * 3); return [a, (a + 1 + Math.floor(Math.random() * 2)) % 3]; }); }
 function avNouveauDepart(G) { const S = G.s; S.ph = "feux"; S.tm = 0; S.n = 0; S.att = .4 + Math.random() * 2.2; S.txt = "Attention…"; }
 
+/* ---------- 02/12 (Théo) · les 7 jeux qui étaient chronométrés passent en 3 VIES, sans limite de temps, et ça accélère sans fin ----------
+   Plus de plafond ni d'égalité entre joueurs parfaits. Une vie perdue : flash rouge court (cadre fixe si « réduire les animations »), son « rate »,
+   petite vibration (seulement si le son est actif), 1 s d'invincibilité ; à 0 vie, la partie s'arrête. Le score part au serveur avec « vies: 1 ». */
+const AV_VIES = 3, AV_INVINCIBLE = 1;
+/** une vie de moins (rien pendant l'invincibilité) ; true si une vie a vraiment été perdue */
+function avPerdre(G) {
+  if (!G || !G.enJeu || G.fin || !G.vies || G.inv > 0) return false;
+  G.vies--; G.inv = AV_INVINCIBLE; G.rouge = .3; G.son("rate");
+  try { if (window.SONS && SONS.actif && SONS.actif() && SONS.vibrer) SONS.vibrer(60); } catch (e) { /* sans vibreur */ }
+  if (G.vies <= 0) G.finir();
+  return true;
+}
+/** un pas de jeu (dt en s) : le temps, l'invincibilité, puis le jeu ; aussi utilisé tel quel par les tests (pilotes automatiques) */
+function avPas(J, G, dt) { G.t += dt; if (G.inv > 0) G.inv = Math.max(0, G.inv - dt); if (G.rouge > 0) G.rouge = Math.max(0, G.rouge - dt); J.maj(G, dt); }
+/** « 48 s », « 1 min 05 s » */
+function avDuree(t) { const s = Math.floor(t); return s < 60 ? s + " s" : Math.floor(s / 60) + " min " + String(s % 60).padStart(2, "0") + " s"; }
+function avCoeur(c, x, y, r, plein) {
+  c.beginPath(); c.moveTo(x, y + r * .9); c.bezierCurveTo(x - r * 1.5, y - r * .1, x - r * .7, y - r * 1.2, x, y - r * .4); c.bezierCurveTo(x + r * .7, y - r * 1.2, x + r * 1.5, y - r * .1, x, y + r * .9); c.closePath();
+  if (plein) { c.fillStyle = "#FF3B4E"; c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 1.4; c.stroke(); } else { c.fillStyle = "rgba(0,0,0,.35)"; c.fill(); c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = 1.4; c.stroke(); }
+}
+/** ❤️❤️❤️ en haut à droite (à la place de l'ancienne barre de temps) et le flash rouge d'une vie perdue */
+function avDessinVies(G, c) {
+  if (G.rouge > 0) { if (reduit) { c.strokeStyle = "rgba(230,57,70,.9)"; c.lineWidth = 8; c.strokeRect(4, 4, G.W - 8, G.H - 8); } else { c.fillStyle = "rgba(230,57,70," + (G.rouge * 1.3).toFixed(2) + ")"; c.fillRect(0, 0, G.W, G.H); } }
+  c.fillStyle = "rgba(0,0,0,.45)"; avRond(c, 214, 8, 98, 28, 14); c.fill();
+  for (let i = 0; i < AV_VIES; i++) { const plein = i < G.vies, clignote = !plein && i === G.vies && G.inv > 0 && !reduit && Math.floor(G.inv * 10) % 2 === 0;
+    if (clignote) { c.globalAlpha = .45; avCoeur(c, 238 + i * 25, 22, 8, true); c.globalAlpha = 1; } else avCoeur(c, 238 + i * 25, 22, 8, plein); }   // le cœur qu'on vient de perdre clignote, pâle
+}
+/** la petite barre du temps qui reste pour la grille (renne) ou la corde (chaussettes) */
+function avBarreLimite(c, reste, total) { const f = avBorne(reste / total, 0, 1); c.fillStyle = "rgba(255,255,255,.22)"; avRond(c, 10, 42, 300, 6, 3); c.fill(); c.fillStyle = f < .3 ? "#FF5C6C" : "#F7CF55"; avRond(c, 10, 42, Math.max(6, 300 * f), 6, 3); c.fill(); }
+
 /* ---------- Le moteur : un canvas, une boucle, un score pour soi seul ---------- */
 function jeuAvent(zone, id) {
   const J = JEUX_AVENT[id], W = 320, H = 400, dpr = Math.min(2, window.devicePixelRatio || 1);
   zone.innerHTML = '<div class="avj"><canvas class="avj-c" width="' + W * dpr + '" height="' + H * dpr + '" aria-label="' + esc(J.nom) + '"></canvas>' +
-    '<div class="avj-voile"><span class="avj-ico" aria-hidden="true">' + J.ico + "</span><p>" + esc(J.aide) + '</p><p class="avj-rec"></p><button class="btn acc" type="button" data-avj="go">▶ ' + (J.libre ? "Dessiner" : "Jouer") + "</button></div></div>" +
+    '<div class="avj-voile"><span class="avj-ico" aria-hidden="true">' + J.ico + "</span>" + (J.vies ? '<p class="avj-neuf">❤️ Nouveau : 3 vies, plus de chrono</p>' : "") + "<p>" + esc(J.aide) + '</p><p class="avj-rec"></p><button class="btn acc" type="button" data-avj="go">▶ ' + (J.libre ? "Dessiner" : "Jouer") + "</button></div></div>" +
     (J.libre ? '<button class="btn ghost avj-eff" type="button" data-avj="eff">🧽 Tout effacer</button>' : "");
   const cv = zone.querySelector("canvas"), ctx = cv.getContext("2d"), voile = zone.querySelector(".avj-voile");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -501,13 +554,15 @@ function jeuAvent(zone, id) {
   const majRecord = () => { const r = recordsAvent()[id]; voile.querySelector(".avj-rec").textContent = !J.libre && r !== undefined ? "🏅 Ton record : " + fmt(r) : ""; };
   function nouveau(enJeu) {
     G = { W, H, t: 0, horloge: G ? G.horloge : 0, score: 0, fin: false, enJeu, s: {}, msg: "", couleur: (() => { try { return couleur(moiVrai()); } catch (e) { return "#4C9AFF"; } })(),
-      son: (k, i) => { if (G && G.enJeu) sonAvent(k, i); }, finir: () => terminer() };
+      son: (k, i) => { if (G && G.enJeu) sonAvent(k, i); }, finir: () => terminer(), vies: J.vies ? AV_VIES : 0, inv: 0, rouge: 0 };
+    G.perdre = () => avPerdre(G);
     J.init(G);
   }
   function terminer() {
     if (!G || G.fin) return; G.fin = true; G.enJeu = false;
     const R = recordsAvent(), av = R[id], sc = J.libre ? G.score : avArrondi(id, G.score), valide = J.libre || scoreValide(id, sc), fige = aventFige() && !aventApercu();   // Avent 26/11 : arrondi comme le serveur
     const mieux = !fige && valide && (av === undefined || (J.bas ? sc < av : sc > av));
+    if (J.vies && !G.msg) G.msg = "💔 Plus de vies ! Tu as tenu " + avDuree(G.t) + ".";
     if (!valide) G.msg = "Score hors des limites du jeu : il ne compte pas.";
     if (mieux && !aventApercu()) { R[id] = sc; stock.set("versus.aventRecords", JSON.stringify(R)); mettreEnFileAvent(id, R[id]); majClassementsAvent(); }
     sonAvent("fin");
@@ -523,12 +578,12 @@ function jeuAvent(zone, id) {
     const dt = last ? Math.min(.1, (ts - last) / 1000) : 0; last = ts;
     try {
       G.horloge += dt;
-      if (G.enJeu && !G.fin) { G.t += dt; if (J.duree && G.t >= J.duree) { G.t = J.duree; terminer(); } else J.maj(G, dt); }
+      if (G.enJeu && !G.fin) avPas(J, G, dt);
       ctx.clearRect(0, 0, W, H); AV_MUET = !G.enJeu; try { J.dessin(G, ctx, dt); } finally { AV_MUET = false; }
-      if (G.enJeu && !J.libre) {   // le tableau de bord : score (ou chrono) à gauche, temps restant en barre
+      if (G.enJeu && !J.libre) {   // le tableau de bord : score (ou chrono) à gauche ; ❤️❤️❤️ à droite pour les jeux à vies (Théo, 02/12 : plus de barre de temps)
         ctx.fillStyle = "rgba(0,0,0,.45)"; avRond(ctx, 8, 8, 128, 28, 14); ctx.fill();
         avTexte(ctx, J.chrono ? fmt(G.t) : fmt(G.score), 20, 22, 15, "#fff", "left");
-        if (J.duree) { ctx.fillStyle = "rgba(255,255,255,.25)"; avRond(ctx, 150, 17, 160, 10, 5); ctx.fill(); ctx.fillStyle = G.t > J.duree - 5 ? "#FF5C6C" : "#F7CF55"; avRond(ctx, 150, 17, Math.max(10, 160 * (1 - G.t / J.duree)), 10, 5); ctx.fill(); }
+        if (J.vies) avDessinVies(G, ctx);
       }
     } catch (e) { vivant = false; console.error(e); }
   }
@@ -908,8 +963,8 @@ async function envoyerCasesAvent() {
 /** un record à envoyer : gardé en file (le meilleur seulement), puis envoyé dès que possible */
 function mettreEnFileAvent(id, score) {
   const J = JEUX_AVENT[id]; if (!J || J.libre || !scoreValide(id, score) || !aventFile() || aventFige()) return;   // Avent 26/11 : plus rien ne part après le 24/12 à 23 h 59   // v20.62 : en file même hors connexion ; la connexion se teste à l'envoi
-  const f = fileAvent(), d = f[id]; if (d && !(J.bas ? score < d.s : score > d.s)) return;
-  f[id] = { s: score, apres: d ? d.apres || 0 : 0, app: appareilJeu() }; stock.set("versus.aventFile", JSON.stringify(f)); envoyerFileAvent();
+  const f = fileAvent(), d = f[id], ancien = d && J.vies && !d.vies; if (d && !ancien && !(J.bas ? score < d.s : score > d.s)) return;   // 02/12 : un record de l'ancienne version (chronométrée) en file ne bloque pas un score à vies
+  f[id] = { s: score, apres: d && !ancien ? d.apres || 0 : 0, app: appareilJeu() }; if (J.vies) f[id].vies = 1; stock.set("versus.aventFile", JSON.stringify(f)); envoyerFileAvent();
 }
 /** la file part au serveur ; « deja » (un record vient d'être écrit pour ce jeu, moins d'une minute avant) = on réessaie la minute d'après ; sans réseau = plus tard, en silence */
 let AVENT_RELANCE = false, AVENT_MINUTE = 0;
@@ -925,7 +980,8 @@ async function envoyerFileAvent() {
       const x = fileAvent()[jeu]; if (!x) continue;
       if (x.apres && Date.now() < x.apres) { relancerAventDans(x.apres - Date.now() + 200); continue; }   // le serveur a demandé d'attendre la minute d'après
       { const cj = Object.keys(CASES_AVENT).find(k => CASES_AVENT[k].jeu === jeu); if (cj && attente.includes(+cj)) continue; }   // sa case attend encore le serveur
-      const rep = await posterAdmin({ action: "avent", op: "score", jeu, score: x.s, app: x.app || appareilJeu() });
+      const env = { action: "avent", op: "score", jeu, score: x.s, app: x.app || appareilJeu() }; if (x.vies) env.vies = 1;   // 02/12 : « vies: 1 » = score fait avec les 3 vies (le serveur refuse les scores chronométrés d'une ancienne version)
+      const rep = await posterAdmin(env);
       const f = fileAvent(), y = f[jeu];
       if (rep && rep.ok) { if (y && y.s === x.s) delete f[jeu]; recevoirAvent(rep); }
       else if (rep && ["saisie", "fini", "tot", "refus", "manquee"].includes(rep.erreur)) { if (y && y.s === x.s) delete f[jeu];

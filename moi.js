@@ -1429,11 +1429,12 @@ function adopterNouvelleAdresse() {
     return true;
   } catch (e) { return false; }
 }
+let inchange = false;
 async function charger(frais) {
   if (adopterNouvelleAdresse()) frais = true;
   if (!configure() || (stock.get(K.refus) && !frais)) return;
   if (enCours) { if (frais) rechargerApres = true; return; }
-  enCours = true; erreur = "";
+  const erreurAvant = erreur; enCours = true; erreur = ""; inchange = false;
   const gen = generation, url = adresse(), k = cle();
   const ctrl = window.AbortController ? new AbortController() : null; ctrlLecture = ctrl;
   const minuteur = setTimeout(() => { if (ctrl) ctrl.abort(); }, 25000);
@@ -1445,8 +1446,9 @@ async function charger(frais) {
       if (json.erreur === "cle") { cleRefusee(json.message); return; }
       throw new Error(json.message || "Réponse inattendue de ton fichier");
     }
-    recevoir(json); SRC = "api"; dernierAppel = Date.now();
-    stock.set(K.cache, JSON.stringify(json)); stock.set(K.cacheLe, String(Date.now()));
+    const txt = JSON.stringify(json), pareil = SRC === "cache" && !erreurAvant && stock.get(K.cache) === txt;   // 02/12 (Théo) : rien de neuf → pas de 2e dessin (la page ne « saute » plus)
+    if (!pareil) recevoir(json); SRC = "api"; dernierAppel = Date.now(); inchange = pareil;
+    stock.set(K.cache, txt); stock.set(K.cacheLe, String(Date.now()));
     setTimeout(() => { verifierPaliers(); revendiquerMillion(); revendiquerFichier(); lierVersus(); }, 0);
   } catch (e) {
     if (perime()) return;
@@ -1459,7 +1461,7 @@ async function charger(frais) {
     else {
       enCours = false; if (ctrlLecture === ctrl) ctrlLecture = null;
       signalerCloche();
-      if (vueMoi()) rendre();
+      if (vueMoi() && !inchange) rendre();
       if (rechargerApres) { rechargerApres = false; setTimeout(() => charger(true), 0); }
     }
   }

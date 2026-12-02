@@ -1017,6 +1017,7 @@ async function envoyerFileAvent() {
       const rep = await posterAdmin(env);
       const f = fileAvent(), y = f[jeu];
       if (rep && rep.ok) { if (y && y.s === x.s) delete f[jeu]; if (ess) retirerEssaisAvent(jeu, ess); recevoirAvent(rep); }
+      else if (rep && rep.erreur === "saisie" && /impossible/i.test(rep.message || "")) { if (y) y.apres = Date.now() + 20 * 60000; relancerAventDans(20 * 60000 + 500); }   // 02/12 (Théo) : un serveur pas encore à jour refuse un vrai score à 3 vies (ancien plafond) : il reste en file, chez soi, et repart toutes les 20 min jusqu'à la mise à jour du serveur
       else if (rep && ["saisie", "fini", "tot", "refus", "manquee"].includes(rep.erreur)) { if (y && y.s === x.s) delete f[jeu];
         if (rep.erreur === "saisie" || rep.erreur === "manquee") {   // Avent 26/11 : un record d'une case que le serveur n'a pas comptée ne reste pas affiché chez soi
         const R = recordsAvent(); if (R[jeu] === x.s) { delete R[jeu]; stock.set("versus.aventRecords", JSON.stringify(R)); }

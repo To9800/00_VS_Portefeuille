@@ -230,6 +230,8 @@ function avEclats(G, x, y, col) { if (reduit) return; (G.s.ecl = G.s.ecl || []).
 function avMajEclats(G, c, dt) { const l = G.s.ecl; if (!l) return; for (let i = l.length - 1; i >= 0; i--) { const p = l[i]; p.v -= dt; if (p.v <= 0) { l.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 120 * dt; c.globalAlpha = Math.min(1, p.v * 2); c.fillStyle = p.col || "#FFE596"; c.beginPath(); c.arc(p.x, p.y, 2.4, 0, 7); c.fill(); } c.globalAlpha = 1; }
 const avMelange = l => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
 const avBorne = (v, a, b) => Math.max(a, Math.min(b, v));
+/** 👻 v21.64 · le fantôme du 1er reçu du serveur, jeu par jeu ({ nom, s, tr, moi } ou null), et l'heure de la dernière demande */
+let AV_FANT_SRV = {}, AV_FANT_T = {};
 /* 02/12 (Théo) · 🧭 même parcours pour tout le monde dans les 6 jeux d'ADRESSE (boules, flocons, livraison, biscuits, cheminées, luge) :
    tout ce qui décide du parcours (où, quand et quoi apparaît) vient de G.rp, un tirage à graine fixe propre au jeu (hachage du nom du jeu + « 2026 »),
    le même pour tous et à chaque partie. Il ne dépend jamais des gestes du joueur : chaque apparition tire toujours le même nombre de valeurs, à des
@@ -362,10 +364,14 @@ const JEUX_AVENT = {
         else if (o.y > 386) { S.l.splice(i, 1); if (!o.ch) { G.perdre(); avEclats(G, o.x, 380, "#FF5C6C"); } } } },
     dessin(G, c, dt) { const S = G.s; avFond(G, c); avNeige(G, c); avTraineau(c, S.tx || 160, 52, 1);
       S.l.forEach(o => o.ch ? avCharbon(c, o.x, o.y, 10) : avCadeau(c, o.x, o.y, 22, 20, o.col));
+      avDessinFantomes(G, c);   // 👻 sous la hotte du joueur
       c.fillStyle = "#8C5A2B"; c.beginPath(); c.moveTo(S.hx - 36, 344); c.lineTo(S.hx + 36, 344); c.lineTo(S.hx + 28, 378); c.lineTo(S.hx - 28, 378); c.fill();
       c.strokeStyle = "#5E3A1A"; c.lineWidth = 2; for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(S.hx + i * 13, 346); c.lineTo(S.hx + i * 11, 376); c.stroke(); }
       avMajEclats(G, c, dt); },
-    toucher(G, x) { G.s.c = avBorne(x, 36, 284); } },
+    toucher(G, x) { G.s.c = avBorne(x, 36, 284); },
+    // 👻 v21.64 : la position notée (x de la hotte) et la silhouette du fantôme (pâle « toi », dorée pour le 1er)
+    fantX: G => G.s.hx, fantY: 334, legY: 84, fantTxt: or => or ? "#FFE596" : "#E3EEFF",
+    fantDessin(c, x, or) { c.fillStyle = or ? "#F2B705" : "#9FBDF5"; c.beginPath(); c.moveTo(x - 36, 344); c.lineTo(x + 36, 344); c.lineTo(x + 28, 378); c.lineTo(x - 28, 378); c.fill(); } },
 
   cheminees: { nom: "Le traîneau entre les cheminées", ico: "🛷", parcours: true, unite: "cheminées", aide: "Touche l'écran pour faire monter le traîneau. Passe entre les cheminées et les nuages, sans rien toucher.",
     // ✅ 02/12 : les cheminées sont posées sur la route tous les 201 px (comme avant à 130 px/s), mais la vitesse monte (130 → 600 px/s) et le passage se resserre ;
@@ -579,10 +585,14 @@ const JEUX_AVENT = {
     dessin(G, c) { const S = G.s; c.fillStyle = "#EEF6FF"; c.fillRect(0, 0, G.W, G.H);
       c.strokeStyle = "rgba(120,160,210,.45)"; c.lineWidth = 2; [-6, 6].forEach(dx => { c.beginPath(); S.tr.forEach((p, i) => i ? c.lineTo(p[0] + dx, p[1]) : c.moveTo(p[0] + dx, p[1])); c.stroke(); });
       S.o.forEach(o => { if (o.roc) { c.fillStyle = "#7D8794"; c.beginPath(); c.ellipse(o.x, o.y, o.r, o.r * .75, 0, 0, 7); c.fill(); c.fillStyle = "#fff"; c.beginPath(); c.ellipse(o.x - 3, o.y - o.r * .5, o.r * .7, o.r * .3, 0, 0, 7); c.fill(); } else avSapin(c, o.x, o.y + 10, o.r / 16); });
+      avDessinFantomes(G, c);   // 👻 sous la luge du joueur
       c.save(); c.translate(S.x, 104); c.rotate(avBorne((S.c - S.x) / 120, -.5, .5));
       c.fillStyle = "#C1121F"; avRond(c, -12, -16, 24, 34, 6); c.fill(); c.strokeStyle = "#F7CF55"; c.lineWidth = 3; c.beginPath(); c.moveTo(-10, 20); c.lineTo(-10, -18); c.moveTo(10, 20); c.lineTo(10, -18); c.stroke();
       c.fillStyle = G.couleur || "#4C9AFF"; c.beginPath(); c.arc(0, 2, 8, 0, 7); c.fill(); c.restore(); avNeige(G, c); },
-    toucher(G, x) { G.s.c = avBorne(x, 16, 304); } },
+    toucher(G, x) { G.s.c = avBorne(x, 16, 304); },
+    // 👻 v21.64 : la position notée (x de la luge) et la silhouette du fantôme (pâle « toi », dorée pour le 1er), sur la neige claire
+    fantX: G => G.s.x, fantY: 76, legY: 44, fantTxt: or => or ? "#9A6B00" : "#33508A",
+    fantDessin(c, x, or) { c.fillStyle = or ? "#E0A800" : "#5C77B0"; avRond(c, x - 12, 88, 24, 34, 6); c.fill(); c.beginPath(); c.arc(x, 106, 8, 0, 7); c.fillStyle = or ? "#FFF1B8" : "#DCE6FA"; c.fill(); } },
 
   gobelets: { nom: "Où est le cadeau ?", ico: "🎅", unite: "manches", aide: "Le cadeau se cache sous un bonnet, puis les bonnets se mélangent. Suis-le des yeux et touche le bon bonnet !",
     init(G) { G.s.r = 0; avNouveauMelange(G); },
@@ -676,7 +686,73 @@ function avPerdre(G) {
   return true;
 }
 /** un pas de jeu (dt en s) : le temps, l'invincibilité, puis le jeu ; aussi utilisé tel quel par les tests (pilotes automatiques) */
-function avPas(J, G, dt) { G.t += dt; if (G.inv > 0) G.inv = Math.max(0, G.inv - dt); if (G.rouge > 0) G.rouge = Math.max(0, G.rouge - dt); J.maj(G, dt); }
+function avPas(J, G, dt) { G.t += dt; if (G.inv > 0) G.inv = Math.max(0, G.inv - dt); if (G.rouge > 0) G.rouge = Math.max(0, G.rouge - dt); J.maj(G, dt); if (G.trace && J.fantX) avTracer(J, G); }
+
+/* ---------- 👻 v21.64 (Théo, 02/12) · FANTÔMES de la luge et des cadeaux du traîneau (serveur V124) ----------
+   Pendant une partie, la position de la luge ou de la hotte (x, arrondi au pixel, de 0 à 320) est notée 10 fois par seconde, les 3 PREMIÈRES MINUTES
+   seulement (1 800 nombres au plus, 2 caractères chacun). Comme le parcours est le même pour tous (graine fixe, G.rp), un tracé se rejoue tel quel :
+   · 👻 « toi » : le tracé de MON record, gardé sur l'appareil (versus.aventFantomes) à chaque nouveau record, rejoué en silhouette pâle à la partie suivante ;
+   · 👑 le 1er du classement de ce jeu : le serveur garde le tracé du meilleur score de chaque pilote (envoyé avec le record) et renvoie celui du 1er
+     (op « fantome »), dessiné en doré avec son prénom. Si c'est moi le 1er : un seul fantôme, le mien.
+   Rien en aperçu admin ni en simulation (rien n'est noté, rien n'est envoyé ni montré). Tout est oublié à la remise à zéro (oublierAvantRepart, V121).
+   Léger : un tableau de nombres, une interpolation et deux petites formes par image. Les autres jeux de l'Avent ne changent pas. Test : outils-tests/tavent-fantomes.js */
+const AV_FANT_HZ = 10, AV_FANT_MAX = 1800, AV_FANT_XMAX = 320, AV_B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+/** fantômes permis : jamais en aperçu admin ni en simulation de date / vue joueur */
+function avFantPermis() { try { return !aventApercu() && !simulation(); } catch (e) { return false; } }
+/** une position de plus tous les dixièmes de seconde (temps du jeu), jusqu'à 3 minutes */
+function avTracer(J, G) { const T = G.trace; while (T.length < AV_FANT_MAX && G.t >= T.length / AV_FANT_HZ) T.push(avBorne(Math.round(J.fantX(G)), 0, AV_FANT_XMAX)); }
+function avTraceCoder(l) { let o = ""; for (const v0 of l) { const v = avBorne(Math.round(v0) || 0, 0, AV_FANT_XMAX); o += AV_B64[v >> 6] + AV_B64[v & 63]; } return o; }
+/** le tracé lu (Int16Array) ou null s'il est mal formé */
+function avTraceLire(t) {
+  if (typeof t !== "string" || !t.length || t.length % 2 || t.length > AV_FANT_MAX * 2 || !/^[A-Za-z0-9_-]+$/.test(t)) return null;
+  const o = new Int16Array(t.length / 2); for (let i = 0; i < o.length; i++) { const v = AV_B64.indexOf(t[2 * i]) * 64 + AV_B64.indexOf(t[2 * i + 1]); if (v > AV_FANT_XMAX) return null; o[i] = v; }
+  return o;
+}
+function avFantomesStock() { try { const o = JSON.parse(stock.get("versus.aventFantomes") || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+function avGarderFantome(id, s, t) { try { if (!avFantPermis() || !JEUX_AVENT[id] || !JEUX_AVENT[id].fantX || !avTraceLire(t)) return; const o = avFantomesStock(); o[id] = { s, t }; stock.set("versus.aventFantomes", JSON.stringify(o)); } catch (e) { /* jamais bloquant */ } }
+/** mon fantôme : le tracé de mon record actuel (sur l'appareil ; sinon celui du serveur quand c'est moi le 1er) */
+function avMonFantome(id) {
+  if (!avFantPermis()) return null;
+  const x = avFantomesStock()[id], r = recordsAvent()[id];
+  if (x && typeof x.t === "string" && x.s === r) { const tr = avTraceLire(x.t); if (tr) return tr; }
+  const S = AV_FANT_SRV[id]; return S && S.moi && S.tr && (r === undefined || S.s === r) ? S.tr : null;
+}
+/** les fantômes de la partie qui commence : [{ tr, moi } , { tr, nom, or }] (au plus deux) */
+function avFantomesPartie(id) {
+  const J = JEUX_AVENT[id]; if (!J || !J.fantX || !avFantPermis()) return [];
+  const l = [], m = avMonFantome(id), S = AV_FANT_SRV[id]; let moi = ""; try { moi = moiVrai() || ""; } catch (e) { }
+  if (m) l.push({ tr: m, moi: true });
+  if (S && S.tr && !S.moi && S.nom && S.nom !== moi) l.push({ tr: S.tr, nom: S.nom, or: true });
+  return l;
+}
+function avLegendeFantomes(l) { return l.map(f => f.moi ? "👻 ton record" : "👑 " + f.nom + " (1er)").join(" · "); }
+/** le fantôme du 1er de ce jeu, demandé au serveur (au plus une fois par minute et par jeu ; jamais en aperçu ni en simulation : aventEnLigne) */
+async function chargerFantomeAvent(id, apres) {
+  try { if (!JEUX_AVENT[id] || !JEUX_AVENT[id].fantX || !aventEnLigne() || Date.now() - (AV_FANT_T[id] || 0) < 60000) return; AV_FANT_T[id] = Date.now();
+    const rep = await posterAdmin({ action: "avent", op: "fantome", jeu: id }, 15000);
+    if (!rep || !rep.ok || rep.jeu !== id) { if (!rep || !rep.ok) AV_FANT_T[id] = Date.now() - 45000; return; }   // réseau : on redemande 15 s plus tard
+    if (rep.repart) oublierAvantRepart(rep.repart);
+    const f = rep.fantome, tr = f && typeof f.nom === "string" ? avTraceLire(f.t) : null;
+    AV_FANT_SRV[id] = tr ? { nom: f.nom, s: Number(f.score), tr, moi: rep.moi === true } : null;
+    if (apres) apres();
+  } catch (e) { /* sans fantôme du 1er */ }
+}
+/** le fantôme à l'instant t : x (interpolé) et son opacité (il s'efface en 0,5 s à la fin de son tracé) ; null une fois effacé */
+function avFantPos(tr, t) {
+  const i = t * AV_FANT_HZ, n = tr.length; if (!n) return null;
+  if (i >= n - 1) { const a = 1 - (i - (n - 1)) / (AV_FANT_HZ * .5); return a > 0 ? { x: tr[n - 1], a } : null; }
+  const k = Math.floor(i), f = i - k; return { x: tr[k] + (tr[k + 1] - tr[k]) * f, a: 1 };
+}
+/** les fantômes, sous le joueur (appelé par le dessin de la luge et des cadeaux) ; leurs étiquettes les 6 premières secondes (l'une au-dessus de l'autre :
+    au départ, tout le monde part du milieu) ; la légende, en haut, les 4 premières secondes */
+function avDessinFantomes(G, c) {
+  const l = G.fants; if (!l || !l.length || !G.enJeu) return; const J = G.J;
+  for (const f of l) { const p = avFantPos(f.tr, G.t); if (!p) continue;
+    c.save(); c.globalAlpha = (f.or ? .55 : .42) * p.a; J.fantDessin(c, p.x, f.or); c.restore();
+    if (G.t < 6) { c.globalAlpha = p.a * Math.min(1, (6 - G.t) / 1.5); avTexte(c, f.or ? "👑 " + f.nom : "👻 toi", p.x, J.fantY - (f.or && l.length > 1 ? 13 : 0), 11, J.fantTxt(f.or)); c.globalAlpha = 1; } }
+  if (G.t < 4) { const txt = avLegendeFantomes(l); c.globalAlpha = Math.min(1, (4 - G.t) / .8); c.font = "800 12px Saira, system-ui, sans-serif"; const w = Math.min(G.W - 16, c.measureText(txt).width + 22);
+    c.fillStyle = "rgba(0,0,0,.55)"; avRond(c, (G.W - w) / 2, J.legY, w, 22, 11); c.fill(); avTexte(c, txt, G.W / 2, J.legY + 11, 12, "#fff"); c.globalAlpha = 1; }
+}
 /** « 48 s », « 1 min 05 s » */
 function avDuree(t) { const s = Math.floor(t); return s < 60 ? s + " s" : Math.floor(s / 60) + " min " + String(s % 60).padStart(2, "0") + " s"; }
 function avCoeur(c, x, y, r, plein) {
@@ -697,7 +773,7 @@ function avBarreLimite(c, reste, total) { const f = avBorne(reste / total, 0, 1)
 function jeuAvent(zone, id) {
   const J = JEUX_AVENT[id], W = 320, H = 400, dpr = Math.min(2, window.devicePixelRatio || 1);
   zone.innerHTML = '<div class="avj"><canvas class="avj-c" width="' + W * dpr + '" height="' + H * dpr + '" aria-label="' + esc(J.nom) + '"></canvas>' +
-    '<div class="avj-voile"><span class="avj-ico" aria-hidden="true">' + J.ico + "</span>" + (J.vies ? '<p class="avj-neuf">❤️ Nouveau : 3 vies, plus de chrono</p>' : "") + (J.parcours ? '<p class="avj-parcours">🧭 Même parcours pour tout le monde</p>' : "") + "<p>" + esc(J.aide) + '</p><p class="avj-rec"></p><button class="btn acc" type="button" data-avj="go">▶ ' + (J.libre ? "Dessiner" : "Jouer") + "</button></div></div>" +
+    '<div class="avj-voile"><span class="avj-ico" aria-hidden="true">' + J.ico + "</span>" + (J.vies ? '<p class="avj-neuf">❤️ Nouveau : 3 vies, plus de chrono</p>' : "") + (J.parcours ? '<p class="avj-parcours">🧭 Même parcours pour tout le monde</p>' : "") + "<p>" + esc(J.aide) + '</p><p class="avj-rec"></p>' + (J.fantX ? '<p class="avj-fant" hidden></p>' : "") + '<button class="btn acc" type="button" data-avj="go">▶ ' + (J.libre ? "Dessiner" : "Jouer") + "</button></div></div>" +
     (J.libre ? '<button class="btn ghost avj-eff" type="button" data-avj="eff">🧽 Tout effacer</button>' : "");
   const cv = zone.querySelector("canvas"), ctx = cv.getContext("2d"), voile = zone.querySelector(".avj-voile");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -708,7 +784,8 @@ function jeuAvent(zone, id) {
     G = { W, H, t: 0, horloge: G ? G.horloge : 0, score: 0, fin: false, enJeu, s: {}, msg: "", couleur: (() => { try { return couleur(moiVrai()); } catch (e) { return "#4C9AFF"; } })(),
       son: (k, i) => { if (G && G.enJeu) sonAvent(k, i); }, finir: () => terminer(), vies: J.vies ? AV_VIES : 0, inv: 0, rouge: 0,
       rp: J.parcours ? avParcours(id) : null };   // 🧭 le tirage du parcours (graine fixe, repart du début à chaque partie)
-    G.perdre = () => avPerdre(G);
+    G.perdre = () => avPerdre(G); G.J = J;
+    if (enJeu && J.fantX && avFantPermis()) { G.trace = []; G.fants = avFantomesPartie(id); }   // 👻 v21.64 : on note ma position ; les fantômes de cette partie
     J.init(G);
   }
   function terminer() {
@@ -718,16 +795,17 @@ function jeuAvent(zone, id) {
     if (J.vies && !G.msg) G.msg = "💔 Plus de vies ! Tu as tenu " + avDuree(G.t) + ".";
     if (!valide) G.msg = "Score hors des limites du jeu : il ne compte pas.";
     if (valide && !J.libre && !fige) compterEssaiAvent(id, sc);   // ✋ (Théo, 02/12) chaque partie finie = un essai, record ou pas (jamais en aperçu ni en simulation : aventFile)
-    if (mieux && !aventApercu()) { R[id] = sc; stock.set("versus.aventRecords", JSON.stringify(R)); mettreEnFileAvent(id, R[id]); majClassementsAvent(); }
+    const tr = mieux && G.trace && G.trace.length ? avTraceCoder(G.trace) : "";   // 👻 le tracé de ce record (3 premières minutes)
+    if (mieux && !aventApercu()) { R[id] = sc; stock.set("versus.aventRecords", JSON.stringify(R)); if (tr) avGarderFantome(id, sc, tr); mettreEnFileAvent(id, R[id], tr); majClassementsAvent(); }
     else if (valide && !J.libre && !fige) majClassementsAvent();
     sonAvent("fin");
     voile.innerHTML = '<span class="avj-ico" aria-hidden="true">' + (mieux ? "🏅" : J.ico) + "</span><b>" + esc(fmt(G.score)) + "</b>" + (G.msg ? "<p>" + esc(G.msg) + "</p>" : "") +
-      '<p class="avj-rec">' + (fige ? "🔒 Classement figé le 24 décembre à 23 h 59 : ce score est pour le plaisir." + (av !== undefined ? " Ton record : " + esc(fmt(av)) : "") : mieux ? (av === undefined ? "Premier score : c'est ton record !" : "Nouveau record ! Il compte au classement.") : av !== undefined ? "🏅 Ton record : " + esc(fmt(av)) : "") + '</p><button class="btn acc" type="button" data-avj="go">🔁 Rejouer</button>';
-    voile.hidden = false; brancherGo();
+      '<p class="avj-rec">' + (fige ? "🔒 Classement figé le 24 décembre à 23 h 59 : ce score est pour le plaisir." + (av !== undefined ? " Ton record : " + esc(fmt(av)) : "") : mieux ? (av === undefined ? "Premier score : c'est ton record !" : "Nouveau record ! Il compte au classement.") : av !== undefined ? "🏅 Ton record : " + esc(fmt(av)) : "") + '</p>' + (J.fantX ? '<p class="avj-fant" hidden></p>' : "") + '<button class="btn acc" type="button" data-avj="go">🔁 Rejouer</button>';
+    voile.hidden = false; brancherGo(); majLegende(); chargerFantomeAvent(id, majLegende);
   }
   function brancherGo() { const b = voile.querySelector('[data-avj="go"]'); if (b) b.addEventListener("click", ev => { ev.stopPropagation();
     const pz = J.libre ? "" : pauseAvent(); if (pz) { let m = voile.querySelector(".avj-pause"); if (!m) { m = document.createElement("p"); m.className = "avj-pause"; b.before(m); } m.textContent = pz; return; }   // 02/12 (Théo) : en pause tant que le serveur n'a pas remis les scores à zéro
-    nouveau(true); voile.hidden = true; last = 0; }); }
+    nouveau(true); voile.hidden = true; last = 0; if (J.fantX) chargerFantomeAvent(id); }); }
   function boucle(ts) {
     if (!vivant || !cv.isConnected) { vivant = false; return; }   // Avent 26/11 : la case a été retirée, la boucle s'arrête (jamais de jeu fantôme)
     raf = requestAnimationFrame(boucle);
@@ -751,7 +829,9 @@ function jeuAvent(zone, id) {
   const lacher = e => { if (!appui) return; appui = false; envoyer(e, "up"); };
   cv.addEventListener("pointerup", lacher); cv.addEventListener("pointercancel", lacher);
   const eff = zone.querySelector('[data-avj="eff"]'); if (eff) eff.addEventListener("click", () => { if (G) { G.s.tr = []; } });
-  nouveau(false); majRecord(); brancherGo(); raf = requestAnimationFrame(boucle);
+  /** 👻 la petite légende des fantômes de la prochaine partie, sur le voile (luge et cadeaux seulement) */
+  function majLegende() { try { const z = voile.querySelector(".avj-fant"); if (!z) return; const t = avLegendeFantomes(avFantomesPartie(id)); z.textContent = t; z.hidden = !t; } catch (e) { } }
+  nouveau(false); majRecord(); brancherGo(); majLegende(); if (J.fantX) chargerFantomeAvent(id, majLegende); raf = requestAnimationFrame(boucle);
   return { stop() { vivant = false; cancelAnimationFrame(raf); }, demarrer() { nouveau(true); voile.hidden = true; }, etat: () => G };
 }
 
@@ -1156,10 +1236,10 @@ async function envoyerCasesAvent() {
   return true;
 }
 /** un record à envoyer : gardé en file (le meilleur seulement), puis envoyé dès que possible */
-function mettreEnFileAvent(id, score) {
+function mettreEnFileAvent(id, score, tr) {   // 👻 tr : le tracé du record (luge, cadeaux), envoyé avec lui
   const J = JEUX_AVENT[id]; if (!J || J.libre || !scoreValide(id, score) || !aventFile() || aventFige()) return;   // Avent 26/11 : plus rien ne part après le 24/12 à 23 h 59   // v20.62 : en file même hors connexion ; la connexion se teste à l'envoi
   const f = fileAvent(), d = f[id], ancien = d && J.vies && !d.vies; if (d && !ancien && !(J.bas ? score < d.s : score > d.s)) return;   // 02/12 : un record de l'ancienne version (chronométrée) en file ne bloque pas un score à vies
-  f[id] = { s: score, apres: d && !ancien ? d.apres || 0 : 0, app: appareilJeu() }; if (J.vies) f[id].vies = 1; stock.set("versus.aventFile", JSON.stringify(f)); envoyerFileAvent();
+  f[id] = { s: score, apres: d && !ancien ? d.apres || 0 : 0, app: appareilJeu() }; if (J.vies) f[id].vies = 1; if (J.fantX && typeof tr === "string" && tr) f[id].tr = tr; stock.set("versus.aventFile", JSON.stringify(f)); envoyerFileAvent();
 }
 /** ✋ (Théo, 02/12) les parties pas encore comptées par le serveur, jeu par jeu : { jeu: { n: nombre de parties, s: score de la dernière } }.
  *  Même file d'attente que les records (hors connexion compris) : elles partent avec le record du jeu s'il y en a un en file, sinon seules
@@ -1190,6 +1270,7 @@ async function envoyerFileAvent() {
       if (x.apres && Date.now() < x.apres) { relancerAventDans(x.apres - Date.now() + 200); continue; }   // le serveur a demandé d'attendre la minute d'après
       { const cj = Object.keys(CASES_AVENT).find(k => CASES_AVENT[k].jeu === jeu); if (cj && attente.includes(+cj)) continue; }   // sa case attend encore le serveur
       const env = { action: "avent", op: "score", jeu, score: x.s, app: x.app || appareilJeu(), repart: aventRepart() }; if (x.vies) env.vies = 1;
+      if (typeof x.tr === "string" && x.tr && JEUX_AVENT[jeu] && JEUX_AVENT[jeu].fantX) env.trace = x.tr;   // 👻 V124 : le tracé part avec le record
       const ess = Math.floor(+((fileEssaisAvent()[jeu] || {}).n)) || 0; if (ess > 0) env.essais = ess;   // ✋ les parties de ce jeu partent avec son record   // 02/12 : « vies: 1 » = score fait avec les 3 vies (le serveur refuse les scores chronométrés d'une ancienne version)
       const rep = await posterAdmin(env);
       const f = fileAvent(), y = f[jeu];
@@ -1240,6 +1321,7 @@ function relireRepartAvent() {
 function oublierAvantRepart(rp) {
   try { rp = Number(rp); if (!(rp > 0) || rp === aventRepart()) return;
     stock.set("versus.aventRecords", "{}"); stock.set("versus.aventFile", "{}"); stock.set("versus.aventEssais", "{}"); stock.set("versus.aventRepart", String(rp));
+    stock.set("versus.aventFantomes", "{}"); AV_FANT_SRV = {}; AV_FANT_T = {};   // 👻 v21.64 : les fantômes d'avant aussi
     if (AVENT_SRV) AVENT_SRV.mesEssais = {}; } catch (e) { /* jamais bloquant */ }
 }
 function recevoirAvent(rep) {

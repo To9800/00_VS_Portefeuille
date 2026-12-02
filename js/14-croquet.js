@@ -8,6 +8,7 @@
    Aucun texte de règle du serveur ici (il arrive par MJ.courant.contenu). Aucun montant, aucun point au championnat. */
 (function () {
   "use strict";
+  const IMG_MAX = .25, PAS_IMG = 32, LENT_MSG = "📵 Appareil trop lent : ferme d'autres applis puis reprends.";   // rattrapage : 0,25 s de jeu au plus par image (au-delà : pause)
   const LW = 360, LH = 600, M = 20, R = 9, FROT = 1.1, VMAX = 820, TIRE_MAX = 140, PAS = 1 / 120, VIES = 3, REB = .72, ARRET = 10, SAUT_T = .7, DEROULE_F = .85, VISE_AUTO = 1;
   const MOIS_K = (() => { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; })();
   const CLE_RECORD = "versus.croquetMeilleur." + MOIS_K;
@@ -114,7 +115,7 @@
   function trouSuivant(S) {
     S.trou++; const T = S.H = trouDe(S.trou);
     S.A = T.A.map(a => Object.assign({}, a, { x: a.x0, y: a.y0, ok: false, saute2: false }));
-    S.b.x = T.dep.x; S.b.y = T.dep.y; S.b.vx = S.b.vy = 0; S.roule = false; S.vise = null; S.chatPris = false; S.trans = 0; S.rates = 0;
+    S.b.x = T.dep.x; S.b.y = T.dep.y; S.b.vx = S.b.vy = 0; S.roule = false; S.vise = null; S.chatPris = false; S.trans = 0; S.rates = 0; S.tt = 0;
     bouger(S); ev(S, "trou", S.trou, 0); S.journal.push(["trou", S.trou]);
   }
   /** les choses qui bougent avec le temps : arceaux mobiles, soldats */
@@ -132,7 +133,9 @@
     if (S.fini) return;
     S.t += dt; S.tc += dt; bouger(S);
     if (S.trans > 0) { S.trans -= dt; if (S.trans <= 0) trouSuivant(S); return; }
-    if (S.vise) { S.vise.t += dt; if (S.vise.t > SAUT_T) for (const a of S.A) if (a.saute && !a.saute2 && !a.ok) { a.saute2 = true; a.x0 = clamp(a.x0 + a.saute, M + 40, LW - M - 40); bouger(S); ev(S, "saute", a.x, a.y); S.journal.push(["saute", S.trou]); } }
+    if (S.vise) S.vise.t += dt;
+    // l'arceau sauteur saute après SAUT_T passées sur le trou, qu'on vise vite ou lentement (viser vite ne l'empêche plus de sauter)
+    S.tt += dt; if (S.tt > SAUT_T) for (const a of S.A) if (a.saute && !a.saute2 && !a.ok) { a.saute2 = true; a.x0 = clamp(a.x0 + a.saute, M + 40, LW - M - 40); bouger(S); ev(S, "saute", a.x, a.y); S.journal.push(["saute", S.trou]); }
     if (S.roule) { const r = rouler(S, dt); if (r) finCoup(S, r === "rose"); }
   }
   /** la physique d'un pas (renvoie « stop » ou « rose » quand le coup finit) */
@@ -522,7 +525,7 @@
     o.addEventListener("pointerdown", J.bas); o.addEventListener("pointermove", J.bouge); addEventListener("pointerup", J.haut); addEventListener("pointercancel", J.annule);
     J.clavier = e => { if (e.key === "Escape" && e.type === "keydown") fermerCroquet(); };
     document.addEventListener("keydown", J.clavier);
-    J.visib = () => { if (document.visibilityState === "hidden") { J.pause = true; J.annule(); if (J.son) J.son.pause(); } else { J.pause = false; J.dernier = 0; if (J.son) J.son.reprise(); } }; document.addEventListener("visibilitychange", J.visib);
+    J.visib = () => { if (document.visibilityState === "hidden") { J.pause = true; J.annule(); if (J.son) J.son.pause(); } else if (!J.pauseB) { J.pause = false; J.dernier = 0; J.gR = J.gJ = 0; if (J.son) J.son.reprise(); } }; document.addEventListener("visibilitychange", J.visib);
     o.querySelector(".cq-x").addEventListener("click", () => fermerCroquet());
     intro();
     J.raf = requestAnimationFrame(boucle);
@@ -542,7 +545,7 @@
     el.classList.add("on"); J.etat = "intro";
     el.querySelector(".cq-go").addEventListener("click", () => { el.classList.remove("on"); demarrer(); });
   }
-  function demarrer() { const J = JEU; J.palier = PALIER(); J.couches = {}; J.S = nouvelleS(); J.etat = "jeu"; J.acc = 0; J.dernier = 0; J.moisDepart = moisCourant(); J.amis = amisFantomes(); J.fantK = ""; J.envoye = false; lireEv(J, J.S); maj();
+  function demarrer() { const J = JEU; J.palier = PALIER(); J.couches = {}; J.S = nouvelleS(); J.etat = "jeu"; J.acc = 0; J.dernier = 0; J.gR = J.gJ = 0; J.moisDepart = moisCourant(); J.amis = amisFantomes(); J.fantK = ""; J.envoye = false; lireEv(J, J.S); maj();
     // le jeton de départ : le serveur note SON heure maintenant (une partie sans départ noté, ou envoyée trop vite, ne compte pas)
     if (!window.__CROQUET_SANS_ENVOI) { const S = J.S;
       S.depart = (async () => { try { const r = typeof posterAdmin === "function" ? await posterAdmin({ action: "croquet", op: "debut" }, 15000) : null; return r && r.ok ? (typeof r.id === "string" && r.id ? r.id : true) : false; } catch (e) { return false; } })();
@@ -564,17 +567,20 @@
   function reine(txt) { const J = JEU; if (!J) return; const r = J.o.querySelector(".cq-reine"); r.querySelector("span").textContent = "👑 " + String(txt).replace(/ ([!?:;»])/g, "\u00a0$1").replace(/« /g, "«\u00a0"); r.classList.add("on"); J.reineT = 2; if (J.son) J.son.reine(); }
   function boucle(now) {
     const J = JEU; if (!J) return; const t0 = performance.now();
-    const dt = J.dernier ? Math.min(.1, (now - J.dernier) / 1000) : 1 / 60; J.dernier = now;
+    if (!J.dernier) J.grace = 6; else if (J.grace > 0) J.grace--;   // 6 images de grâce après un départ ou une reprise (la 1re image prépare les dessins)
+    const brut = J.dernier ? (now - J.dernier) / 1000 : 1 / 60, dt = Math.min(IMG_MAX, brut); J.dernier = now;
     if (J.msgT > 0 && J.msgT < 90 && (J.msgT -= dt) <= 0) J.o.querySelector(".cq-msg").classList.remove("on");
     if (J.reineT > 0 && (J.reineT -= dt) <= 0) J.o.querySelector(".cq-reine").classList.remove("on");
     const couche_ = J.tourne || (J.tourne = (() => { try { return matchMedia("(orientation: landscape) and (pointer: coarse) and (max-height: 560px)"); } catch (e) { return { matches: false }; } })());
-    if (J.etat === "jeu" && !J.pause && !couche_.matches) {
+    if (J.etat === "jeu" && !J.pause && !couche_.matches && brut > IMG_MAX && !(J.grace > 0)) pauseCq(J);   // l'appareil a figé plus de 0,25 s : pause, jardin caché (jamais de jeu au ralenti)
+    else if (J.etat === "jeu" && !J.pause && !couche_.matches) {
       J.acc += dt; let n = 0; const S = J.S;
-      while (J.acc >= PAS && n < 14) {
+      // le temps n'est jamais jeté : jusqu'à 0,25 s de pas fixes rattrapés par image
+      while (J.acc >= PAS && n < PAS_IMG) {
         if (J.auto && !S.roule && S.trans <= 0 && !S.vise && !S.fini) S.vise = { t: 0, auto: 1 };
         if (J.auto) tirerAuto(S, J.auto);
         etape(S, PAS); J.acc -= PAS; n++; lireEv(J, S); if (S.fini) { finir(); break; } }
-      if (n === 14) J.acc = 0;
+      if (J.etat === "jeu" && tropLent(J, brut, n * PAS)) pauseCq(J, LENT_MSG);
       maj();
       J.qn++; J.qs += dt; if (J.qn >= 60) { if (J.qs / J.qn > 1 / 40 && J.qual > .56) { J.qual = Math.max(.55, J.qual - .15); J.taille(); } J.qn = 0; J.qs = 0; }
     }
@@ -582,6 +588,14 @@
     dessiner(J, now / 1000);
     const c = performance.now() - t0; J.cout = J.cout ? J.cout * .95 + c * .05 : c;
     J.raf = requestAnimationFrame(boucle);
+  }
+  /** la garde : si le jeu avance de moins de 85 % du temps réel pendant 3 s, l'appareil est trop lent (le jeu passerait au ralenti) : pause */
+  function tropLent(J, reel, jeu) { J.gR = (J.gR || 0) + reel; J.gJ = (J.gJ || 0) + jeu; if (J.gR < 3) return false; const lent = J.gJ < .85 * J.gR; J.gR = J.gJ = 0; return lent; }
+  /** la pause d'un appareil trop lent : jardin caché, reprise au bouton */
+  function pauseCq(J, pourquoi) {
+    J.pause = true; J.pauseB = true; J.annule(); if (J.son) J.son.pause(); J.o.classList.add("en-pause");
+    message("⏸ " + (pourquoi || "En pause") + '<small><button type="button" class="cq-rep">▶ Reprendre</button></small>', 999, true);
+    const b = J.o.querySelector(".cq-rep"); if (b) b.addEventListener("click", () => { J.o.classList.remove("en-pause"); message("", 0); J.pauseB = false; J.pause = false; J.dernier = 0; J.acc = 0; J.gR = J.gJ = 0; if (J.son) J.son.reprise(); });
   }
   const TROU_DIT = { 3: "Les arceaux se mettent à danser… 😸 Fais rouler ton hérisson sur le Chat : il te rend une vie", 5: "Des soldats patrouillent !", 6: "Un arceau va sauter pendant que tu vises !", 9: "Frappe trop fort : le hérisson se déroule !", 12: "Un brouillard de thé tombe sur le jardin…" };
   function lireEv(J, S) {
@@ -593,7 +607,7 @@
       else if (k === "arceau") { bouffee(J, a, b, "#FBF5E6", 12); if (J.son) J.son.arceau(); vibrer(12); }
       else if (k === "chat") { bouffee(J, a, b, "#D9A441", 16); if (J.son) J.son.chat(); message(c ? "😸 Le Chat sourit : +2 points !" : "😸 Le Chat te rend une vie !", 1.6); }
       else if (k === "saute") { bouffee(J, a, b, "#B3122B", 10); reine("« Qu'on lui coupe la tête ! » L'arceau a bougé !"); }
-      else if (k === "retour") setTimeout(() => { if (JEU === J && J.etat === "jeu") message("« Par ici, par ici ! » Le Lapin ramène ton hérisson au départ.", 2, false, true); }, 1600);
+      else if (k === "retour") { const nc = S.coups.length, tr = S.trou; setTimeout(() => { if (JEU === J && J.etat === "jeu" && J.S === S && S.coups.length === nc && S.trou === tr) message("« Par ici, par ici ! » Le Lapin ramène ton hérisson au départ.", 2, false, true); }, 1600); }   // jamais par-dessus le message d'un coup suivant
       else if (k === "deroule") message("🦔 Trop fort ! Le hérisson se déroule et file de travers…", 1.6);
       else if (k === "coup") { if (a > 0) { message((a > 1 ? "🃏 " + a + " arceaux d'un coup : ×" + a + " ! " : "🃏 Arceau ! ") + "+" + b + (b > a * a ? "<small>👑 Coup de maître : aucune haie touchée (+1)</small>" : ""), 1.6); if (a > 1) reine(a > 2 ? "« Hmpf… Bien joué. »" : "« Hmpf… passable. »"); }
         else { if (J.son) J.son.perdu(); vibrer([40, 30, 60]); if (!J.reduit) J.flash = 1; message((b < 0 ? "🌹 Dans les roses ! Ton hérisson revient d'où il est parti, et ce coup ne compte pas" : "❌ Aucun arceau passé") + " · −1 ❤️", b < 0 ? 2.4 : 1.6); reine(REINE_CRIS[S.coups.length % REINE_CRIS.length]); } }
@@ -720,7 +734,7 @@
     if (document.getElementById("cq-style")) return;
     const s = document.createElement("style"); s.id = "cq-style";
     s.textContent = ".cq-ov{position:fixed;inset:0;z-index:9000;background:#2F4424;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;color:#2B1D14;font-family:Georgia,'Times New Roman',serif}" +
-      ".cq-cv{position:absolute;inset:0;width:100%;height:100%;display:block}" +
+      ".cq-cv{position:absolute;inset:0;width:100%;height:100%;display:block}.cq-ov.en-pause .cq-cv{visibility:hidden}.cq-rep{margin-top:8px;padding:10px 16px;border-radius:12px;border:0;background:#B3122B;color:#fff;font:800 15px system-ui,sans-serif}" +
       ".cq-hud{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:10px;right:10px;display:flex;align-items:center;gap:6px;pointer-events:none;font:800 14px/1 system-ui,sans-serif;z-index:3}" +
       ".cq-hud span{background:rgba(244,234,210,.95);border:1px solid #5A3A1E;color:#2B1D14;padding:7px 9px;border-radius:999px;font-variant-numeric:tabular-nums;white-space:nowrap}.cq-p{color:#8A1022!important}.cq-v{margin-left:auto}" +
       ".cq-x{pointer-events:auto;width:38px;height:38px;flex:none;border-radius:50%;border:1px solid #5A3A1E;background:rgba(244,234,210,.95);color:#2B1D14;font-size:15px}" +

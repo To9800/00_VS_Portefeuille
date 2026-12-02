@@ -148,6 +148,7 @@ function vsMtMoteur_() {
 /* MOTEUR-MONTAGNES>> */
 
   const M = vsMtMoteur_(), PAS = M.PAS, VIES = M.VIES;
+  const IMG_MAX = .25, PAS_IMG = 32, LENT_MSG = "📵 Appareil trop lent : ferme d'autres applis puis reprends.";   // rattrapage : 0,25 s de jeu au plus par image (au-delà : pause)
   const MOIS_K = (() => { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; })();
   const CLE_RECORD = "versus.montagnesMeilleur." + MOIS_K;
   const lire = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, ecrire = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* privé */ } };
@@ -413,13 +414,14 @@ function vsMtMoteur_() {
     const taille = () => { const r = o.getBoundingClientRect(); J.dpr = Math.min(1.5, window.devicePixelRatio || 1) * J.qual; J.W = r.width; J.H = r.height; cv.width = Math.round(J.W * J.dpr); cv.height = Math.round(J.H * J.dpr);
       J.s = clamp(J.W / 400, .8, 1.4); const k = J.s * J.dpr; J.couches = {}; if (Math.abs(k - J.k) > .01) { J.k = k; J.lut = {}; } };
     taille(); J.taille = taille; addEventListener("resize", taille);
-    J.bas = e => { if (e.target.closest("button, .mt-intro, .mt-msg.fin")) return; if (J.etat !== "jeu") return; e.preventDefault(); J.appui = true; try { o.setPointerCapture(e.pointerId); } catch (x) { /* */ } };
+    J.bas = e => { if (e.target.closest("button, .mt-intro, .mt-msg.fin")) return; if (J.etat !== "jeu") return; e.preventDefault(); repartir(J); J.appui = true; try { o.setPointerCapture(e.pointerId); } catch (x) { /* */ } };
     J.haut = () => { J.appui = false; };
     o.addEventListener("pointerdown", J.bas); addEventListener("pointerup", J.haut); addEventListener("pointercancel", J.haut);
     J.clavier = e => { if (e.key === "Escape" && e.type === "keydown") { fermerMontagnes(); return; }
-      if ((e.code === "Space" || e.key === " ") && J.etat === "jeu") { e.preventDefault(); J.appui = e.type === "keydown"; } };
+      if ((e.code === "Space" || e.key === " ") && J.etat === "jeu") { e.preventDefault(); if (e.type === "keydown") repartir(J); J.appui = e.type === "keydown"; } };
     document.addEventListener("keydown", J.clavier); document.addEventListener("keyup", J.clavier);
-    J.visib = () => { if (document.visibilityState === "hidden") { J.pause = true; J.appui = false; if (J.son) { J.son.stop(); J.son.pause(); } } else { J.pause = false; J.dernier = 0; if (J.son) J.son.reprise(); } }; document.addEventListener("visibilitychange", J.visib);
+    // au retour dans l'appli, la partie RESTE en pause (scène cachée) : bouton « Reprendre », puis elle ne repart qu'au prochain doigt posé (aucun saut lâché tout seul)
+    J.visib = () => { if (document.visibilityState === "hidden") { if (J.etat === "jeu") pauseMt(J); else J.appui = false; if (J.son) { J.son.stop(); J.son.pause(); } } else if (J.son) J.son.reprise(); }; document.addEventListener("visibilitychange", J.visib);
     o.querySelector(".mt-x").addEventListener("click", () => fermerMontagnes());
     intro();
     J.raf = requestAnimationFrame(boucle);
@@ -442,7 +444,7 @@ function vsMtMoteur_() {
   }
   function moisCourant() { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; }
   function demarrer() {
-    const J = JEU; J.palier = PALIER(); J.couches = {}; J.S = M.nouvelle(); J.etat = "jeu"; J.acc = 0; J.dernier = 0; J.moisDepart = moisCourant(); J.S.mois = J.moisDepart; J.amis = amisFantomes(); J.envoye = false;
+    const J = JEU; J.palier = PALIER(); J.couches = {}; J.S = M.nouvelle(); J.etat = "jeu"; J.acc = 0; J.dernier = 0; J.gR = J.gJ = 0; J.pause = false; J.attendDoigt = false; J.o.classList.remove("en-pause"); J.moisDepart = moisCourant(); J.S.mois = J.moisDepart; J.amis = amisFantomes(); J.envoye = false;
     J.runs = []; J.cur = false; J.nRun = 0; J.appui = false; J.allume = { 0: 0 }; J.tombe = {}; J.sa = null; J.glisse = null; J.chuteDe = null; J.vus = {}; J.cx = 0; J.cy = J.S.R[0].y; J.test = false;
     for (const k in J.lut) if (k[0] === "r") delete J.lut[k];
     maj(true); message("Garde le doigt posé… puis lâche !", 2.2);
@@ -466,17 +468,20 @@ function vsMtMoteur_() {
   function message(html, duree, fin) { const J = JEU; if (!J) return; const m = J.o.querySelector(".mt-msg"); m.className = "mt-msg" + (html ? " on" : "") + (fin ? " fin" : ""); m.innerHTML = "<span>" + html + "</span>"; J.msgT = duree || 1.4; }
   function boucle(now) {
     const J = JEU; if (!J) return; const t0 = performance.now();
-    const dt = J.dernier ? Math.min(.1, (now - J.dernier) / 1000) : 1 / 60; J.dernier = now;
+    if (!J.dernier) J.grace = 6; else if (J.grace > 0) J.grace--;   // 6 images de grâce après un départ ou une reprise (la 1re image prépare les dessins)
+    const brut = J.dernier ? (now - J.dernier) / 1000 : 1 / 60, dt = Math.min(IMG_MAX, brut); J.dernier = now;
     if (J.msgT > 0 && J.msgT < 90 && (J.msgT -= dt) <= 0) J.o.querySelector(".mt-msg").classList.remove("on");
     const tourne = J.tourneQ || (J.tourneQ = (() => { try { return matchMedia("(orientation: landscape) and (pointer: coarse) and (max-height: 560px)"); } catch (e) { return { matches: false }; } })());
-    if (J.etat === "jeu" && !J.pause && !tourne.matches) {
+    if (J.etat === "jeu" && !J.pause && !tourne.matches && brut > IMG_MAX && !(J.grace > 0)) pauseMt(J);   // l'appareil a figé plus de 0,25 s : pause, scène cachée (jamais de jeu au ralenti)
+    else if (J.etat === "jeu" && !J.pause && !tourne.matches) {
       J.acc += dt; let n = 0; const S = J.S;
-      while (J.acc >= PAS && n < 24) {
+      // le temps n'est jamais jeté : jusqu'à 0,25 s de pas fixes rattrapés par image, chacun avec l'appui du moment (le serveur rejoue les mêmes pas)
+      while (J.acc >= PAS && n < PAS_IMG) {
         const ap = J.auto ? J.auto(S) : J.appui;
         if (ap === J.cur) J.nRun++; else { J.runs.push(J.nRun); J.cur = ap; J.nRun = 1; }   // les appuis, tels que le serveur les rejouera
         M.pas(S, ap); J.acc -= PAS; n++; lireEv(J, S);
         if (S.fin) { finir(); break; } }
-      if (n === 24) J.acc = 0;
+      if (J.etat === "jeu" && tropLent(J, brut, n * PAS)) pauseMt(J, LENT_MSG);
       maj();
       J.qn++; J.qs += dt; if (J.qn >= 60) { if (J.qs / J.qn > 1 / 40 && J.qual > .56) { J.qual = Math.max(.55, J.qual - .15); J.taille(); } J.qn = 0; J.qs = 0; }   // définition adaptative
     }
@@ -485,6 +490,15 @@ function vsMtMoteur_() {
     const c = performance.now() - t0; J.cout = J.cout ? J.cout * .95 + c * .05 : c;
     J.raf = requestAnimationFrame(boucle);
   }
+  /** la garde : si le jeu avance de moins de 85 % du temps réel pendant 3 s, l'appareil est trop lent (le jeu passerait au ralenti) : pause */
+  function tropLent(J, reel, jeu) { J.gR = (J.gR || 0) + reel; J.gJ = (J.gJ || 0) + jeu; if (J.gR < 3) return false; const lent = J.gJ < .85 * J.gR; J.gR = J.gJ = 0; return lent; }
+  /** la pause : scène cachée ; « Reprendre » remontre la scène, et la partie repart au prochain doigt posé (le moteur n'en sait rien : aucun pas pendant l'attente) */
+  function pauseMt(J, pourquoi) {
+    J.pause = true; J.attendDoigt = false; J.appui = false; J.o.classList.add("en-pause");
+    message("⏸ " + (pourquoi || "En pause") + '<small><button type="button" class="mt-rep">▶ Reprendre</button></small>', 999, true);
+    const b = J.o.querySelector(".mt-rep"); if (b) b.addEventListener("click", () => { J.o.classList.remove("en-pause"); J.attendDoigt = true; message("👆 Pose le doigt pour repartir", 999); });
+  }
+  function repartir(J) { if (!J.attendDoigt) return; J.attendDoigt = false; J.pause = false; J.dernier = 0; J.acc = 0; J.gR = J.gJ = 0; message("", 0); }
   function vibrer(p) { try { if (window.SONS && SONS.vibrer) SONS.vibrer(p); else if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* sans vibreur */ } }
   function bouffee(J, x, y, c, n, vy, gr) { if (J.reduit) n = Math.min(n, 4); for (let i = 0; i < n; i++) { const p = J.parts[J.np]; J.np = (J.np + 1) % J.parts.length; p.x = x + (Math.random() - .5) * 10; p.y = y; p.vx = (Math.random() * 2 - 1) * 70; p.vy = (vy || -60) * (.5 + Math.random()); p.v = 1; p.c = c; p.r = 1 + Math.random() * 1.6; p.g = gr || 0; } }
   function particules(J, dt) { for (let i = 0; i < J.parts.length; i++) { const p = J.parts[i]; if (p.v <= 0) continue; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.v -= dt * 1.1; } }
@@ -641,7 +655,7 @@ function vsMtMoteur_() {
     if (document.getElementById("mt-style")) return;
     const s = document.createElement("style"); s.id = "mt-style";
     s.textContent = ".mt-ov{position:fixed;inset:0;z-index:9000;background:#060B1C;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;color:#E6FBFF;font-family:system-ui,-apple-system,'Segoe UI',sans-serif}" +
-      ".mt-cv{position:absolute;inset:0;width:100%;height:100%;display:block}" +
+      ".mt-cv{position:absolute;inset:0;width:100%;height:100%;display:block}.mt-ov.en-pause .mt-cv{visibility:hidden}.mt-rep{margin-top:8px;padding:10px 16px;border-radius:12px;border:0;background:#7FE8FF;color:#06203A;font:800 15px system-ui,sans-serif}" +
       ".mt-hud{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:10px;right:10px;display:flex;align-items:center;gap:6px;pointer-events:none;font:800 14px/1 system-ui,sans-serif;z-index:3}" +
       ".mt-hud span{background:rgba(6,11,28,.82);border:1px solid #2B3A75;color:#E6FBFF;padding:7px 9px;border-radius:999px;font-variant-numeric:tabular-nums;white-space:nowrap}.mt-p{color:#5FF2E6!important}.mt-v{margin-left:auto}" +
       ".mt-x{pointer-events:auto;width:38px;height:38px;flex:none;border-radius:50%;border:1px solid #2B3A75;background:rgba(6,11,28,.85);color:#E6FBFF;font-size:15px}" +

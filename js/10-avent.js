@@ -1049,8 +1049,9 @@ function chargerJeuMontagnes(apres) { try { if (window.ouvrirMontagnes) { if (ap
   s.onload = () => { MONTAGNES_ATTENTE.splice(0).forEach(f => { try { f(); } catch (e) { } }); };
   s.onerror = () => { window.__montagnesCharge = false; MONTAGNES_ATTENTE.length = 0; try { toast("Les montagnes flottantes ne répondent pas : vérifie ta connexion et réessaie."); } catch (e) { } };
   document.head.appendChild(s); } catch (e) { /* jamais bloquant */ } }
-function chargerProtoAdmin() { try { const tous = typeof verPourTous === "function" && verPourTous();
-  if (window.__protoCharge || (!tous && (typeof apercuAutorise !== "function" || !apercuAutorise() || (typeof vueJoueur === "function" && vueJoueur())))) return; chargerJeuVer(); } catch (e) { /* jamais bloquant */ } }
+/* v21.64 : le ver (2D) n'a plus de prototype réservé à l'admin sur le Podium : il ne se charge tout seul que le mois où il est le mini-jeu (pour tous) ;
+   avant, l'admin le voit dans l'aperçu des mini-jeux (chargé au toucher, rien n'est envoyé) */
+function chargerProtoAdmin() { try { if (window.__protoCharge || !(typeof verPourTous === "function" && verPourTous())) return; chargerJeuVer(); } catch (e) { /* jamais bloquant */ } }
 if (typeof window.rendreTrophees === "function") { const f0 = window.rendreTrophees; window.rendreTrophees = function () { const r = f0.apply(this, arguments); poserAventEntree(); chargerProtoAdmin(); return r; }; }
 if (typeof window.rendreVue === "function") { const f0 = window.rendreVue; window.rendreVue = function () { const r = f0.apply(this, arguments); majPastillesAvent(); setTimeout(aventAutoOuvrir, 0); return r; }; }
 if (typeof window.rendreClassement === "function") { const f0 = window.rendreClassement; window.rendreClassement = function () { const r = f0.apply(this, arguments); poserAventEntree(); return r; }; }

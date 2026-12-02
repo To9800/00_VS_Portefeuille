@@ -962,6 +962,13 @@ function chargerJeuAnneau(apres) { try { if (window.ouvrirAnneau) { if (apres) a
   s.onload = () => { ANNEAU_ATTENTE.splice(0).forEach(f => { try { f(); } catch (e) { } }); };
   s.onerror = () => { window.__anneauCharge = false; ANNEAU_ATTENTE.length = 0; try { toast("La terre de cendres ne répond pas : vérifie ta connexion et réessaie."); } catch (e) { } };
   document.head.appendChild(s); } catch (e) { /* jamais bloquant */ } }
+/* 02/12/2026 · 🪨 les montagnes flottantes (mini-jeu de mai 2027) : même chargement à la demande que le croquet (au toucher de « Sauter de rocher en rocher ») */
+const MONTAGNES_ATTENTE = [];
+function chargerJeuMontagnes(apres) { try { if (window.ouvrirMontagnes) { if (apres) apres(); return; } if (apres) MONTAGNES_ATTENTE.push(apres); if (window.__montagnesCharge) return; window.__montagnesCharge = true;
+  const s = document.createElement("script"); s.src = "js/16-montagnes.js?v=" + encodeURIComponent((self.VERSUS_VERSION || {}).app || "");
+  s.onload = () => { MONTAGNES_ATTENTE.splice(0).forEach(f => { try { f(); } catch (e) { } }); };
+  s.onerror = () => { window.__montagnesCharge = false; MONTAGNES_ATTENTE.length = 0; try { toast("Les montagnes flottantes ne répondent pas : vérifie ta connexion et réessaie."); } catch (e) { } };
+  document.head.appendChild(s); } catch (e) { /* jamais bloquant */ } }
 function chargerProtoAdmin() { try { const tous = typeof verPourTous === "function" && verPourTous();
   if (window.__protoCharge || (!tous && (typeof apercuAutorise !== "function" || !apercuAutorise() || (typeof vueJoueur === "function" && vueJoueur())))) return; chargerJeuVer(); } catch (e) { /* jamais bloquant */ } }
 if (typeof window.rendreTrophees === "function") { const f0 = window.rendreTrophees; window.rendreTrophees = function () { const r = f0.apply(this, arguments); poserAventEntree(); chargerProtoAdmin(); return r; }; }

@@ -1,0 +1,66 @@
+/* Test (02/12/2026) · 🪨 le parcours des montagnes flottantes (js/16-montagnes.js) sans navigateur : « toujours possible, jamais traître ».
+   1. Pilote « humain parfait » sans erreur (réaction 0,25 s, il voit les rochers bouger) : 10 minutes de jeu, il ne perd JAMAIS une vie ;
+   2. le même pilote avec l'erreur d'un très bon humain (12 ms) : 10 minutes ; toute vie perdue l'est par sa main (le saut était faisable : au moins
+      W_SOL de durées d'appui consécutives qui atterrissent), jamais par un saut impossible ;
+   3. vérification à la force brute, rocher par rocher (500 rochers, au-delà de 10 minutes de jeu) : pour 6 moments de départ différents (les rochers ne sont
+      pas au même endroit), on essaie chaque durée d'appui de la première montée de la jauge : il y a toujours au moins W_SOL (70 ms) de suite qui atterrissent ;
+      un rocher fissuré tient toujours assez longtemps : réaction + montée de la jauge jusqu'au haut de la fenêtre + au moins 0,5 s ;
+   4. le même parcours pour tous ; pas de rocher fissuré avant le seuil ; aucun calcul qui dépende du navigateur (pas de sinus, d'exposant ni de hasard) ;
+   5. pilotes bon / moyen / débutant : chaque partie finit, le score rejoué depuis les appuis (ce que fait le serveur) est exactement le score affiché ;
+      durées et scores (pour régler les paliers) affichés.
+   Lancer : node outils-tests/tmontagnes-parcours.js   (RAPIDE=1 : moins de rochers et de parties) */
+const vm = require("vm"), fs = require("fs"), path = require("path");
+const SRC = fs.readFileSync(path.join(__dirname, "..", "js", "16-montagnes.js"), "utf8");
+const charger = () => { const sb = { console, Math, Date, Object, __MT_TEST: true }; sb.window = sb; vm.createContext(sb); vm.runInContext(SRC, sb); return sb; };
+const sb = charger(), M = sb.__MT_MOTEUR, ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t + (c || d === undefined ? "" : "  →  " + JSON.stringify(d).slice(0, 400))); };
+const rapide = !!process.env.RAPIDE, N = rapide ? 220 : 500, MIN = Math.floor(M.W_SOL / M.PAS);
+const moteur = SRC.slice(SRC.indexOf("/* ⛰️ <<MOTEUR-MONTAGNES"), SRC.indexOf("/* MOTEUR-MONTAGNES>> */"));
+ok(moteur.length > 1000 && !/Math\.(sin|cos|tan|exp|log|pow|atan|random)\b/.test(moteur.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "")), "le moteur n'utilise que + − × ÷ et la racine : le même calcul sur Chrome, Firefox, Safari et le serveur");
+
+console.log("— 1 et 2. Le pilote « humain parfait », 10 minutes —");
+const ex = sb.__MT_SIM("exact", 7, 600);
+ok(ex.vies === 3 && ex.duree >= 599 && !ex.pertes.length, "sans erreur de la main : 10 minutes de jeu (" + ex.rec + " rochers, " + ex.pts + " points), AUCUNE vie perdue : chaque saut était faisable avec 0,25 s de réaction", { rec: ex.rec, pertes: ex.pertes });
+ok(M.rejouer(ex.appuis, 1e7).pts === ex.pts, "ses appuis rejoués (comme au serveur) redonnent exactement " + ex.pts + " points");
+for (const g of rapide ? [3] : [3, 11]) { const pa = sb.__MT_SIM("parfait", g, 600);
+  ok(pa.duree >= 599 || pa.pertes.length >= 3, "avec l'erreur d'un très bon humain (12 ms) : " + (pa.duree / 60).toFixed(1) + " min, " + pa.rec + " rochers, " + pa.pts + " points, " + pa.pertes.length + " vie(s) perdue(s)");
+  ok(pa.pertes.every(x => x.cause === "chute" && x.possible >= MIN), "chaque vie perdue l'est par sa main : le saut avait au moins " + MIN + " durées d'appui de suite qui atterrissaient (" + pa.pertes.map(x => x.possible).join(", ") + ")", pa.pertes); }
+
+console.log("— 3. Force brute : chaque saut, à chaque moment, reste faisable —");
+const base = M.nouvelle(); M.roc(base, N + 3);
+function issue(k, t0, d, h) {
+  const S = M.nouvelle(); S.R = base.R; S.i = k; S.t = t0; S.etat = "sol"; let n = 0, parti = false;
+  while (n++ < 3000) { const ap = n <= d ? false : S.etat === "sol" ? !parti : S.etat === "charge" ? S.h < h : false; M.pas(S, ap); if (S.ev.indexOf("saut") >= 0) parti = true;
+    if (S.i > k) return 1; if (S.etat === "chute" || S.ev.indexOf("repose") >= 0) return 0; S.ev.length = 0; }
+  return 0;
+}
+let pire = 1e9, pireK = -1, fragMarge = 1e9; const serres = [];
+for (let k = 0; k < N; k++) {
+  const o = base.R[k], n = base.R[k + 1], d = Math.ceil(M.REACTION / M.PAS);
+  let minRun = 1e9;
+  for (const t0 of [0, 97, 211, 333, 452, 571]) {
+    const h0 = Math.max(1, Math.floor(n.lo / n.vit / M.PAS) - 2), h1 = Math.ceil(n.hi / n.vit / M.PAS) + 2; let run = 0, best = 0;
+    for (let h = h0; h <= h1; h++) { if (issue(k, t0, d, h)) { run++; if (run > best) best = run; } else run = 0; }
+    if (best < minRun) minRun = best;
+  }
+  if (minRun < pire) { pire = minRun; pireK = k; }
+  if (minRun < MIN) serres.push([k, minRun]);
+  if (o.fragile) { const marge = o.effrite * M.PAS - (M.REACTION + n.hi / n.vit); if (marge < fragMarge) fragMarge = marge; }
+}
+ok(!serres.length, "rochers 0 à " + N + ", 6 moments de départ chacun : toujours au moins " + MIN + " durées d'appui de suite qui atterrissent (" + Math.round(M.W_SOL * 1000) + " ms) ; le plus serré : " + pire + " (" + Math.round(pire * M.PAS * 1000) + " ms, rocher " + pireK + ")", serres.slice(0, 10));
+ok(fragMarge >= .5, "un rocher fissuré tient toujours : réaction 0,25 s + montée de la jauge + au moins " + fragMarge.toFixed(2) + " s de marge", fragMarge);
+
+console.log("— 4. Le même parcours pour tous ; effritement après le seuil —");
+const autre = charger().__MT_MOTEUR, B = autre.nouvelle(); autre.roc(B, 120);
+ok(JSON.stringify(B.R.slice(0, 120)) === JSON.stringify(base.R.slice(0, 120)), "le parcours est le même pour tous (120 rochers identiques, graine fixe)");
+const pf = base.R.findIndex(o => o.fragile);
+ok(pf >= 15 && pf <= 22 && base.R.slice(0, pf).every(o => !o.fragile), "aucun rocher fissuré avant le n° " + pf + " (seuil " + M.SEUIL_FRAGILE + "), puis de plus en plus : " + [[0, 50], [50, 100], [200, 250]].map(([a, b]) => base.R.slice(a, b).filter(o => o.fragile).length).join(" → ") + " sur 50");
+
+console.log("— 5. Les autres pilotes (réglage des paliers) —");
+const D = rapide ? { bon: 2, moyen: 4, debutant: 6 } : { bon: 4, moyen: 10, debutant: 16 }, med = a => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
+for (const niv of Object.keys(D)) {
+  const r = []; for (let g = 1; g <= D[niv]; g++) r.push(sb.__MT_SIM(niv, g * 31 + 7, 3600));
+  ok(r.every(x => x.fin), niv + " : chaque partie finit (3 vies perdues), aucune sans fin");
+  ok(r.every(x => M.rejouer(x.appuis, 1e8).pts === x.pts), niv + " : le score rejoué depuis les appuis (comme le serveur) = le score affiché");
+  console.log("   " + niv + " : médiane " + med(r.map(x => x.pts)) + " points, " + (med(r.map(x => x.duree)) / 60).toFixed(1) + " min (parties : " + r.map(x => x.pts).join(", ") + ")");
+}
+console.log(ko.length ? "\n✗ " + ko.length + " NON" : "\n✓ Tout est OUI"); process.exit(ko.length ? 1 : 0);

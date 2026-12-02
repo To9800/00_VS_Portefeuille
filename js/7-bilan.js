@@ -911,6 +911,7 @@ function vueAccueil() { const o = ETAT.ouverture || ""; return /^moi/.test(o) ||
 function fermerFenetreOuverte() {
   { const vb = document.querySelector(".vb-ov"); if (vb) { vb.remove(); return true; } if (document.querySelector(".ver-ov") && typeof fermerVer === "function") { fermerVer(); return true; } }   // v21.28 : prototype du ver et fiche du Baron (admin)
   if (document.querySelector(".hib-ov") && typeof window.fermerHibou === "function") { window.fermerHibou(); return true; }   // 🦉 le hibou postal (février 2027) : le bouton retour ferme le jeu
+  if (document.querySelector(".mt-ov") && typeof window.fermerMontagnes === "function") { window.fermerMontagnes(); return true; }   // 🪨 les montagnes flottantes (mai 2027) : le bouton retour ferme le jeu (une partie commencée part telle quelle)
   if (document.querySelector(".cq-ov") && typeof window.fermerCroquet === "function") { window.fermerCroquet(); return true; }   // 🦩 le croquet de la Reine (mars 2027) : le bouton retour ferme le jeu (une partie commencée part telle quelle)
   if (document.querySelector(".an-ov") && typeof window.fermerAnneau === "function") { window.fermerAnneau(); return true; }   // 💍 l'Anneau invisible (avril 2027) : le bouton retour ferme le jeu (une marche commencée part telle quelle)
   if (typeof fermerBulleVitrine === "function" && fermerBulleVitrine()) return true;   // v20.83 : la bulle d'explication de la vitrine d'abord

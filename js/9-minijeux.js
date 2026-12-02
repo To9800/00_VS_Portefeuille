@@ -197,6 +197,25 @@ function decorAnneau(s, u) {
     '<path d="M160 32L164 32 112 100 78 100Z" fill="url(#' + u + 'f)"/>' +
     '<g transform="translate(64 100)"><path d="M-5 0Q-4 -10 -2 -15H3Q5 -10 6 0Z" fill="#4E3A26"/><path d="M-3 -15Q1 -23 5 -15Q3 -13 1 -13Q-1 -13 -3 -15Z" fill="#3A2A1A"/><ellipse cx="1" cy="-8" rx="2.4" ry="1.6" fill="none" stroke="#F7CF55" stroke-width=".9"/></g></svg>';
 }
+/** le décor de la carte des montagnes flottantes (lune-jungle la nuit : planète géante, rochers qui flottent, cascades, plantes qui luisent) ;
+ *  palier 1 : plus de lumières, palier 2 : deux grands oiseaux, trophée (b) : l’arbre lointain brille */
+function decorMontagnes(s, u) {
+  const p = +s.palier || 0, lum = p >= 1 ? 1 : .45;
+  const roc = (x, y, w, c) => '<path d="M' + (x - w) + " " + y + "Q" + x + " " + (y - 5) + " " + (x + w) + " " + y + "L" + (x + w * .4) + " " + (y + w * .9) + "L" + (x - w * .1) + " " + (y + w * 1.5) + "L" + (x - w * .5) + " " + (y + w * .8) + 'Z" fill="#26305E" stroke="#5C7BC8" stroke-width=".6"/>' +
+    '<path d="M' + (x - w) + " " + y + "Q" + x + " " + (y - 5) + " " + (x + w) + " " + y + '" stroke="#2F8C74" stroke-width="2.2" fill="none"/>' +
+    (c ? '<path d="M' + (x + w * .6) + " " + (y + 3) + "V" + (y + 60) + '" stroke="#BEEBFF" stroke-width="2" opacity=".55" class="mj-mt-eau"/>' : "") +
+    [-.6, -.2, .35, .7].map((k, i) => '<circle cx="' + (x + k * w) + '" cy="' + (y - 4) + '" r="1.6" fill="' + ["#5FF2E6", "#FF7FD8", "#7CFFB0", "#5FF2E6"][i] + '" opacity="' + lum + '"/>').join("");
+  const oiseau = (x, y, k) => '<g transform="translate(' + x + " " + y + ") scale(" + k + ')" class="mj-mt-ois"><path d="M0 0Q-8 -7 -18 -3Q-9 1 0 2Q9 1 18 -3Q8 -7 0 0Z" fill="#1A1440" stroke="#FF8CDC" stroke-width=".6"/></g>';
+  return '<svg class="mj-deco mj-d5 mj-mt" viewBox="0 0 320 120"><defs><linearGradient id="' + u + 'n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050A1E"/><stop offset=".7" stop-color="#1A1F55"/><stop offset="1" stop-color="#3A2466"/></linearGradient>' +
+    '<radialGradient id="' + u + 'p" cx=".3" cy=".3"><stop offset="0" stop-color="#9FD8F2"/><stop offset="1" stop-color="#22306E"/></radialGradient></defs>' +
+    '<rect width="320" height="120" rx="12" fill="url(#' + u + 'n)"/>' + [[24, 14], [60, 30], [110, 10], [150, 24], [205, 12], [30, 50]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="1" fill="#E6F5FF"/>').join("") +
+    '<circle cx="292" cy="10" r="46" fill="url(#' + u + 'p)" opacity=".85"/><ellipse cx="292" cy="10" rx="70" ry="9" fill="none" stroke="#BEE1FF" stroke-opacity=".35" stroke-width="1.6" transform="rotate(-18 292 10)"/>' +
+    '<g opacity="' + (s.b ? 1 : .55) + '"><path d="M96 78Q100 60 98 48" stroke="#151236" stroke-width="4"/><ellipse cx="98" cy="44" rx="20" ry="9" fill="#1C1846"/>' + [0, 1, 2, 3, 4, 5, 6].map(i => '<path d="M' + (82 + i * 5) + " 48q1 6 0 " + (8 + (i * 5) % 9) + '" stroke="' + (s.b ? "#FFB8EE" : "#8C7CFF") + '" stroke-width=".8" fill="none"/>').join("") + "</g>" +
+    roc(46, 70, 26, 1) + roc(160, 84, 20, 0) + roc(250, 66, 30, 1) +
+    (p >= 2 ? oiseau(190, 30, 1.1) + oiseau(226, 44, .8) : oiseau(140, 20, .6)) +
+    '<g transform="translate(160 74)"><path d="M-2 0L-3 8M2 0L3 8" stroke="#2C2A5A" stroke-width="2"/><ellipse cx="0" cy="-5" rx="4" ry="5.5" fill="#2C2A5A"/><circle cx="1" cy="-13" r="3.4" fill="#E9E4FF"/><path d="M-1 -10Q-6 -10 -9 -7" stroke="#5FF2E6" stroke-width="1.6" fill="none"/></g>' +
+    '<path d="M0 104Q80 94 160 104T320 102V120H0Z" fill="#8C82D8" opacity=".35"/></svg>';
+}
 const MJ_PEINTRES = {
   /** « choix du jour » : 2 ou 3 gros boutons, un seul toucher */
   choix: {
@@ -260,6 +279,14 @@ MJ_PEINTRES.anneau = {
   carte: (C, E, o) => coqueMJ(C, E, o, '<button type="button" class="btn acc mj-anneau" data-mj-anneau>💍 Partir avec l\'Anneau</button>', ""),
   brancher(el, C, ap) { const b = el.querySelector("[data-mj-anneau]"); if (b) b.addEventListener("click", () => { if (!ap && !anneauPourTous()) return; b.disabled = true;
     chargerJeuAnneau(() => { b.disabled = false; window.__ANNEAU_SANS_ENVOI = !!ap; window.__ANNEAU_C = C; if (window.ouvrirAnneau) window.ouvrirAnneau(); }); }); }
+};
+/* 02/12/2026 · le peintre « montagnes » (🪨 mai 2027) : comme le croquet, pas de geste du jour ; le jeu (js/16-montagnes.js, canvas 2D) se charge au toucher,
+   rejouable sans limite ; le serveur rejoue chaque partie et garde la meilleure. Aperçu admin : window.__MONTAGNES_SANS_ENVOI, rien ne part au serveur. */
+function montagnesPourTous() { return !!(MJ && MJ.courant && MJ.courant.type === "montagnes" && mjMoisNum() === MJ.courant.mois); }
+MJ_PEINTRES.montagnes = {
+  carte: (C, E, o) => coqueMJ(C, E, o, '<button type="button" class="btn acc mj-montagnes" data-mj-montagnes>🪨 Sauter de rocher en rocher</button>', ""),
+  brancher(el, C, ap) { const b = el.querySelector("[data-mj-montagnes]"); if (b) b.addEventListener("click", () => { if (!ap && !montagnesPourTous()) return; b.disabled = true;
+    chargerJeuMontagnes(() => { b.disabled = false; window.__MONTAGNES_SANS_ENVOI = !!ap; window.__MONTAGNES_C = C; if (window.ouvrirMontagnes) window.ouvrirMontagnes(); }); }); }
 };
 const MJ_ONGLETS = { classement: "Classement", mois: "Mois", fiche: "Vitrine", trophees: "Podium" };
 /* ---------- la chasse : l'objet caché (dessin et texte envoyés par le serveur) posé dans l'onglet tiré pour moi, tant qu'il n'est pas attrapé ---------- */
@@ -342,6 +369,7 @@ const MJ_DECORS = {
         '<g class="p4"><circle cx="128" cy="72" r="22" fill="url(#' + u + 'a)" opacity="' + (s.b ? 0.9 : 0.4) + '"/><ellipse cx="128" cy="72" rx="13" ry="10" fill="none" stroke="#F7CF55" stroke-width="4"/><ellipse cx="128" cy="72" rx="13" ry="10" fill="none" stroke="#FFF3B8" stroke-width="1" stroke-dasharray="2 3"/></g>') + "</svg>";
   },
     miami(s, o, u) {
+    if (s.montagnes) return decorMontagnes(s, u);   // 🪨 mai 2027 : les montagnes flottantes (paliers : forêt illuminée, grands oiseaux, l'arbre qui brille)
     const br = s.a || [0, 0, 0], zones = [[160, 98, 34, 10], [160, 62, 14, 30], [160, 30, 52, 22]];
     return '<svg class="mj-deco mj-d5' + (s.b ? " e1" : "") + (o.message && s.anim ? " a-" + esc(s.anim) : "") + '" viewBox="0 0 320 120"><defs><radialGradient id="' + u + 'g"><stop offset="0" stop-color="#7CF7FF"/><stop offset="1" stop-color="#7CF7FF" stop-opacity="0"/></radialGradient></defs>' +
       '<rect width="320" height="120" rx="12" fill="#0B1630"/>' + [[30, 20], [70, 40], [260, 16], [290, 52], [230, 34]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="1.2" fill="#BFF6FF"/>').join("") +

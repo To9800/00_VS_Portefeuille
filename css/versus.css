@@ -2564,6 +2564,8 @@ summary.rm-t { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap
 .plaque.pl-precieux { color: #FFE9A8; background: linear-gradient(180deg, #4A1E14, #2A100A); border: 1px solid #120604; box-shadow: inset 0 0 0 1.5px #C98E22, 0 0 6px rgba(255,122,43,.4); font-style: italic; }
 .plaque.pl-eywa { color: #E8FFFB; background: linear-gradient(180deg, #1B3A6B, #0B1630); border: 1px solid #06102A; box-shadow: inset 0 0 0 1.5px #7CF7FF, 0 0 6px rgba(124,247,255,.35); }
 .plaque.pl-kyber { color: #FFFFFF; background: linear-gradient(180deg, #2A3040, #11151F); border: 1px solid #05070C; box-shadow: inset 0 0 0 1.5px #7FD3FF, 0 0 6px rgba(127,211,255,.45); }
+/* 🪨 mai 2027 : les cascades de la carte des montagnes flottantes coulent */
+.mj-mt .mj-mt-eau { stroke-dasharray: 4 5; animation: mjMtEau 1.1s linear infinite; } @keyframes mjMtEau { to { stroke-dashoffset: -9; } }
 @media (prefers-reduced-motion: reduce) { .mj-d4 *, .mj-d5 *, .mj-d6 * { animation: none !important; } }
 .mj-opts:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }   /* 3 choix : une seule ligne */
 .mj-d1.e2 .p3 { animation: mjK3 3.6s ease-in-out infinite; } .mj-d1 .p4 path:nth-child(4) { animation: mjBrille .6s ease-in-out infinite alternate; }

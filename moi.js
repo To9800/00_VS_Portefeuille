@@ -526,7 +526,7 @@ function injecterStyle() {
 .moi .m-env-h .pv { font: 500 12px/1.1 var(--f-num); font-variant-numeric: tabular-nums; }
 .moi .m-coche { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink-2); cursor: pointer; margin-left: auto; padding-bottom: 8px; white-space: nowrap; }
 .moi .m-coche input { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
-.moi .m-debut-w { display: grid; gap: 6px; }
+.moi .m-debut-w { display: grid; gap: 6px; } .moi .m-debut [data-def="tri"] small { white-space: normal; overflow: visible; line-height: 1.25; }
 .moi .m-debut { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; }
 .moi .m-debut button { all: unset; box-sizing: border-box; cursor: pointer; background: var(--panel); padding: 8px 8px 7px; display: grid; gap: 2px; min-width: 0; }
 .moi .m-debut button[aria-pressed="true"] { background: var(--panel-2); box-shadow: inset 0 -2px 0 var(--accent); }
@@ -758,6 +758,13 @@ function injecterStyle() {
 .moi .m-dd .ba { fill: var(--down); fill-opacity: .18; } .moi .m-dd .bl { fill: none; stroke: var(--down); stroke-width: 1.6; stroke-linejoin: round; }
 .moi .m-dd .bz { fill: var(--ink-3); fill-opacity: .08; } .moi .m-dd .bp { fill: var(--down); stroke: var(--panel); stroke-width: 2; } .moi .m-dd .bt { font-weight: 700; fill: var(--down); }
 .moi .m-dd-t { margin-bottom: 8px; }
+.moi .m-trx { display: grid; gap: 6px; margin-top: 4px; } .moi .m-trx-v { margin: 0; font-size: 13.5px; line-height: 1.4; font-weight: 600; color: var(--ink); } .moi .m-trx-rien { margin: 0; }
+.moi .legend .m-trx-leg { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; font: inherit; color: var(--ink); font-weight: 600; } .moi .legend .m-trx-leg[aria-pressed="false"] { opacity: .45; text-decoration: line-through; }
+.moi .legend .m-trx-leg:focus-visible, .moi .legend .m-trx-q:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.moi .legend .m-trx-q { all: unset; box-sizing: border-box; cursor: pointer; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--rule-2); font: 700 12px/1 var(--f-num); color: var(--ink-2); }
+.moi .legend .m-trx-q[aria-expanded="true"] { background: var(--panel-2); color: var(--ink); }
+.moi .legend .m-trx-mk { display: inline-flex; align-items: center; min-width: 0; max-width: 60%; } .moi .legend .m-trx-mk .f-mini { flex: 0 1 auto; min-width: 110px; }
+.moi .m-trx-aide { display: grid; gap: 6px; padding: 10px 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--rule); font-size: 13px; line-height: 1.45; color: var(--ink); } .moi .m-trx-aide p { margin: 0; } .moi .m-trx-aide .m-trx-ex { color: var(--ink-2); }
 .moi .tuiles.m-t3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .moi .tuiles.m-t3 > div { padding: 8px 8px; min-width: 0; }
 .moi .tuiles.m-t3 .lab { font-size: 11px; } .moi .tuiles.m-t3 .val { font-size: 15px; white-space: nowrap; } .moi .tuiles.m-t3 .sub { font-size: 11px; overflow-wrap: anywhere; }
 .moi .m-perf4 { width: 100%; table-layout: fixed; } .moi .m-perf4 th:first-child, .moi .m-perf4 td:first-child { width: 34%; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2481,16 +2488,25 @@ function heureCours() { return String(M.majTexte || "").replace(/^Cours du /, ""
 const DEFS = {
   gain: "Résultat total : valeur actuelle moins apports nets, ce que tes placements t'ont rapporté ou coûté, frais et ventes compris.",
   latente: "Latente : gain ou perte sur ce que tu n'as pas encore vendu.",
-  mwr: "MWR : ton rendement réel, en tenant compte du moment où tu as versé ton argent.",
-  twr: "TWR : la performance de tes placements, sans l'effet de tes versements : c'est elle qu'on compare au S&P 500."
+  tri: "TRI (taux de rendement interne) : le rendement réel de TON argent, qui tient compte du moment et du montant de chaque versement (ici depuis le début, comme le TWR à côté). « Effet des dates » = TRI moins TWR : ce que les dates de tes versements t'ont fait gagner ou perdre, en points (et, si ça fait plus d'un an, le TRI ramené à une année). La courbe est dans Stats › Contre le marché.",
+  twr: "TWR (rendement pondéré par le temps) : la performance de tes placements seuls, sans l'effet de tes versements ; c'est elle qu'on compare au S&P 500."
 };
+/** la case TRI de la bande « Depuis le début » (calcul triDebut, le même que Stats) */
+function celTri(c, s) {
+  const T = triDebut(null), bon = T && !T.pourquoi;   // le même calcul que la courbe « Contre le marché » sur « Tout » : TRI cumulé depuis le début
+  const val = !T ? s.mwr : bon ? T.fin.tri : null;
+  // relecture Claude (01/12) : case courte (2 lignes) ; le « par an » est dans le verdict de la courbe Stats › Contre le marché (période Tout)
+  return c("tri", 'TRI<i class="qm" aria-hidden="true">?</i>', pct(val), sens(val), bon ? "dates " + points(ecartAffiche(T.fin.tri, T.fin.twr)) : "dates —");
+}
+/** TWR de la bande : celui du MÊME calcul que le TRI (dernier relevé de l'historique), pour que « effet des dates » = TRI − TWR affichés, exactement */
+function twrBande(s) { const T = triDebut(null); return T && !T.pourquoi ? T.fin.twr : s.twr; }
 function bandeDebut(s) {
   const c = (k, lab, val, cls, sub) => '<button type="button" data-def="' + k + '"><span class="lab">' + lab + '</span><b class="' + cls + '">' + val + "</b><small>" + sub + "</small></button>";
   return '<div class="m-debut-w"><span class="eyebrow">Depuis le début</span><div class="m-debut">' +
     c("gain", "Résultat", eur(s.gain, 0, true), sens(s.gain), pct(s.gainPct)) +
     c("latente", 'Latente<i class="qm" aria-hidden="true">?</i>', eur(s.latente, 0, true), sens(s.latente), pct(s.latentePct)) +
-    c("mwr", 'MWR<i class="qm" aria-hidden="true">?</i>', pct(s.mwr), sens(s.mwr), "timing " + esc(s.timing || "—")) +
-    c("twr", 'TWR<i class="qm" aria-hidden="true">?</i>', pct(s.twr), sens(s.twr), "S&amp;P " + pct(s.sp500)) +
+    celTri(c, s) +
+    c("twr", 'TWR<i class="qm" aria-hidden="true">?</i>', pct(twrBande(s)), sens(twrBande(s)), "S&amp;P " + pct(s.sp500)) +
     '</div><p class="m-def-l" hidden></p></div>';
 }
 function basculerLigne(el) {
@@ -3540,6 +3556,122 @@ function cleFenetre(rows, per) {
   const debut = per === "ytd" ? new Date(fin.getFullYear() - 1, 11, 31) : new Date(mDeb.getFullYear(), mDeb.getMonth(), Math.min(fin.getDate(), new Date(mDeb.getFullYear(), mDeb.getMonth() + 1, 0).getDate()));
   return debut.getFullYear() * 10000 + (debut.getMonth() + 1) * 100 + debut.getDate();
 }
+/* ---------- 01/12/2026 (Théo : « le MWR, c'est le TRI ») · TRI contre TWR : as-tu bien placé tes versements ? ----------
+   TWR = ce que tes placements ont fait (indice « ip » du fichier, versements neutralisés), comme si tout avait été versé au départ.
+   TRI (taux de rendement interne, l'ancien « MWR ») = ce que TON argent a fait, avec les vraies dates et les vrais montants des versements.
+   Sur la courbe « Contre le marché » de Stats, les deux sont en % CUMULÉS depuis le début de la période choisie (même échelle que le S&P 500) :
+     TRI cumulé à la date t = (1 + XIRR des flux de la fenêtre jusqu'à t)^(durée en années) − 1
+     (flux : valeur de départ comptée comme un versement, chaque versement ou retrait à sa date, valeur à t comptée comme un retrait).
+   Fenêtre de moins de 30 jours, où le XIRR (un taux PAR AN) devient instable : méthode de DIETZ MODIFIÉE, rendement de la période pondéré
+     par les montants et les dates des flux : R = (V fin − V début − Σ flux) / (V début + Σ flux × part de la période restant après le flux).
+     Les deux méthodes donnent presque le même chiffre sur quelques semaines ; Dietz sert aussi de secours si le XIRR ne trouve pas de taux.
+   Écart TRI − TWR = l'effet des dates de tes versements (points sur la période ; par an aussi si la période dure un an ou plus).
+   UN seul calcul (triSerie) : la courbe, l’« effet des dates » de la bande Depuis le début et le TRI des Performances le lisent. Que des % : rien en €. */
+const TRI_DIETZ_J = 30, TRI_ECART_NUL = 0.003;
+/** XIRR robuste : flux [{ t: ms, v: montant }] (versement < 0, ce que tu récupères > 0) → { r: taux annuel } ou { r: null, pourquoi }
+ *  Newton (rapide) ; s'il s'égare (dérivée nulle, taux hors de ]−100 %, +100 000 %[), bissection sur un intervalle qui encadre la solution. */
+function triXirr(flux) {
+  const F = (flux || []).filter(x => x && isFinite(x.t) && isFinite(x.v) && Math.abs(x.v) > 1e-9).sort((a, b) => a.t - b.t);
+  if (F.length < 2 || !F.some(x => x.v < 0) || !F.some(x => x.v > 0)) return { r: null, pourquoi: "pas assez de mouvements" };
+  const t0 = F[0].t, ans = F.map(x => (x.t - t0) / 864e5 / 365);
+  if (ans[ans.length - 1] * 365 < 1) return { r: null, pourquoi: "période trop courte" };
+  const mise = F.reduce((a, x) => a + (x.v < 0 ? -x.v : 0), 0);
+  if (!(mise >= 1)) return { r: null, pourquoi: "montants trop petits pour un taux fiable" };
+  const v = F.map(x => x.v / mise);   // montants ramenés à 1 : même précision pour 50 € ou 500 000 €
+  const f = r => { let s = 0; for (let i = 0; i < v.length; i++) s += v[i] * Math.pow(1 + r, -ans[i]); return s; };
+  const df = r => { let s = 0; for (let i = 0; i < v.length; i++) s -= ans[i] * v[i] * Math.pow(1 + r, -ans[i] - 1); return s; };
+  const gain = F.reduce((a, x) => a + x.v, 0) / mise, moy = Math.max(1 / 365, ans[ans.length - 1] / 2);
+  let r = Math.min(5, Math.max(-0.9, Math.pow(Math.max(0.01, 1 + gain), 1 / moy) - 1));   // départ : le gain total étalé sur la durée moyenne
+  for (let k = 0; k < 60; k++) {
+    const fr = f(r), d = df(r); if (!isFinite(fr) || !isFinite(d) || d === 0) break;
+    const nr = r - fr / d; if (!isFinite(nr) || nr <= -0.999999 || nr > 1e3) break;
+    if (Math.abs(nr - r) < 1e-11) { r = nr; if (Math.abs(f(r)) < 1e-8) return { r }; break; }
+    r = nr;
+  }
+  let lo = -0.999999, hi = 1, flo = f(lo), fhi = f(hi);
+  while (isFinite(fhi) && flo * fhi > 0 && hi < 1e3) { hi *= 10; fhi = f(hi); }
+  if (!isFinite(flo) || !isFinite(fhi) || flo * fhi > 0) return { r: null, pourquoi: "aucun taux ne correspond à ces mouvements" };
+  for (let k = 0; k < 300 && hi - lo > 1e-12; k++) { const m = (lo + hi) / 2, fm = f(m); if (flo * fm <= 0) { hi = m; } else { lo = m; flo = fm; } }
+  return { r: (lo + hi) / 2 };
+}
+/** Dietz modifiée : v0 valeur de départ (t0), apports [{ t, a }] (a > 0 = versement), v1 valeur à t1 → rendement de la période, ou null */
+function triDietz(v0, apports, v1, t0, t1) {
+  const T = t1 - t0; if (!(T > 0)) return null;
+  let somme = 0, pond = 0; apports.forEach(x => { somme += x.a; pond += x.a * Math.max(0, Math.min(1, (t1 - x.t) / T)); });
+  const base = v0 + pond; if (!(base >= 1)) return null;
+  const R = (v1 - v0 - somme) / base; return isFinite(R) && R > -1 ? R : null;
+}
+/** TRI et TWR cumulés depuis le début des relevés donnés (une fenêtre de période), alignés sur rows (null = pas de chiffre ce jour-là).
+ *  K = { v, a, i } : colonnes valeur, versé cumulé, indice de performance.
+ *  → { tri: [], twr: [], fin: { tri, twr, e, eAn }, nbVers, jours, d0, d1 } ou { pourquoi } (une phrase courte, jamais un montant) */
+function triSerie(rows, K) {
+  if (!K || K.v < 0 || K.a < 0 || K.i < 0) return { pourquoi: "ton fichier ne donne pas la valeur et les versements datés de ce compte" };
+  rows = rows || [];
+  const lisible = r => r && /^\d{8}$/.test(String(r[0])) && !isNaN(dateNum(r[0]).getTime());   // dates illisibles ignorées
+  const bon = rows.map(r => lisible(r) && ok(r[K.v]) && ok(r[K.a]) && r[K.i] > 0);
+  let i0 = rows.findIndex((r, i) => bon[i] && r[K.v] > 0);   // avant le premier euro : rien à mesurer
+  if (i0 > 0) { let q = i0 - 1; while (q >= 0 && !bon[q]) q--; if (q >= 0 && rows[q][K.v] === 0) i0 = q; }   // une ligne de départ à 0 € juste avant (profil simple) : le premier versement devient un vrai flux
+  const tri = rows.map(() => null), twr = rows.map(() => null);
+  if (i0 < 0 || bon.filter((b, i) => b && i > i0).length < 1) return { pourquoi: rows.some((r, i) => bon[i]) ? "pas assez de relevés sur cette période" : "pas de valeur ni de versements datés sur cette période" };
+  const t = i => dateNum(rows[i][0]).getTime() + 432e5, V0 = rows[i0][K.v], I0 = rows[i0][K.i];
+  // flux : chaque changement du versé cumulé (relevés espacés de plus de 20 jours, comme les relevés mensuels du Versus : au milieu)
+  const flux = []; let prec = i0, nbVers = 0, mise = V0;
+  for (let i = i0 + 1; i < rows.length; i++) {
+    if (!bon[i]) continue;
+    const dA = rows[i][K.a] - rows[prec][K.a];
+    if (Math.abs(dA) >= 0.5) { const ecartJ = (t(i) - t(prec)) / 864e5; flux.push({ t: ecartJ > 20 ? (t(i) + t(prec)) / 2 : t(i), a: dA, i }); nbVers++; mise += Math.abs(dA); }
+    prec = i;
+  }
+  if (!(mise >= 1)) return { pourquoi: "montants trop petits pour un rendement fiable" };
+  tri[i0] = 0; twr[i0] = 0;
+  const tDeb = V0 > 0 || !flux.length ? t(i0) : flux[0].t;   // durée comptée depuis le premier euro placé
+  let methode = "";
+  for (let j = i0 + 1; j < rows.length; j++) {
+    if (!bon[j]) continue;
+    const F = flux.filter(x => x.i <= j), dj = (t(j) - tDeb) / 864e5, Vj = rows[j][K.v];
+    twr[j] = rows[j][K.i] / I0 - 1;
+    let R = null;
+    if (dj >= TRI_DIETZ_J) {
+      const X = triXirr([{ t: t(i0), v: -V0 }].concat(F.map(x => ({ t: x.t, v: -x.a })), [{ t: t(j), v: Vj }]));
+      if (X.r !== null) { R = Math.pow(1 + X.r, dj / 365) - 1; if (j === rows.length - 1) methode = "xirr"; }
+    }
+    if (R === null || !isFinite(R)) { R = dj > 0 ? triDietz(V0, F, Vj, tDeb, t(j)) : null; if (j === rows.length - 1) methode = "dietz"; }
+    tri[j] = R !== null && isFinite(R) ? R : null;
+  }
+  let jf = rows.length - 1; while (jf > i0 && (!bon[jf] || tri[jf] === null)) jf--;
+  if (jf <= i0) return { pourquoi: "aucun rendement ne correspond à ces mouvements" };
+  const jours = (t(jf) - tDeb) / 864e5, e = tri[jf] - twr[jf];
+  const an = x => Math.pow(1 + x, 365 / jours) - 1, eAn = jours >= 365 ? an(tri[jf]) - an(twr[jf]) : null;
+  return { tri, twr, i0, fin: { tri: tri[jf], twr: twr[jf], e, eAn, triAn: jours >= 365 ? an(tri[jf]) : null }, nbVers, jours, methode, d0: rows[i0][0], d1: rows[jf][0] };
+}
+/** le calcul « depuis le début » du portefeuille (ou d'un compte), gardé tant que les données ne changent pas : bande, Performances, courbe « Tout » */
+const TRI_CACHE = new WeakMap();
+function triDebut(c) {
+  const h = M && M.historique; if (!h || !h.rows || h.rows.length < 2) return null;
+  let m = TRI_CACHE.get(h); if (!m) { m = {}; TRI_CACHE.set(h, m); }
+  const cle = c ? c.k : "";
+  if (!(cle in m)) { try { m[cle] = triSerie(rowsS(c), colsS(c)); } catch (e) { m[cle] = { pourquoi: "calcul impossible" }; } }
+  return m[cle];
+}
+/** écart en points en toutes lettres (« +29,4 points », « −0,1 point ») */
+function points(v) { if (!ok(v)) return "—"; const a = Math.round(Math.abs(v) * 1000) / 10; return (a === 0 ? "" : v > 0 ? "+" : MOINS) + F1.format(a) + NB + "point" + (a >= 2 ? "s" : ""); }
+/** l'écart tel qu'on le lit à l'œil : différence des deux % ARRONDIS affichés (81,0 % − 51,6 % = 29,4 points) */
+function ecartAffiche(a, b) { return ok(a) && ok(b) ? (Math.round(a * 1000) - Math.round(b * 1000)) / 1000 : null; }
+/** la phrase du verdict : « Ton argent − tes placements (zone verte) : +29,4 points sur la période… » (e = écart des chiffres affichés) */
+function verdictTri(T, e) {
+  if (!ok(e)) e = ecartAffiche(T.fin.tri, T.fin.twr);
+  const parAn = ok(T.fin.eAn) ? ", soit " + points(T.fin.eAn) + " par an" : "";
+  if (!T.nbVers) return "Aucun versement sur cette période : ton argent (TRI) et tes placements (TWR) font pareil, rien à juger.";
+  if (Math.abs(e) < TRI_ECART_NUL) return "Ton argent − tes placements : " + points(e) + " sur la période" + parAn + " : tes dates de versement n'ont presque rien changé.";
+  return e > 0 ? "Ton argent − tes placements (zone verte) : <b class=\"up\">" + points(e) + "</b> sur la période" + parAn + " : tes versements sont bien tombés, grâce à leurs dates."
+    : "Ton argent − tes placements (zone rouge) : <b class=\"down\">" + points(e) + "</b> sur la période" + parAn + " : tes versements sont tombés à de mauvais moments.";
+}
+const AIDE_TRI = "<p><b>TWR</b> = ce que tes placements ont fait, comme si tu avais tout versé au départ.</p>" +
+  "<p><b>TRI</b> = ce que TON argent a réellement fait, avec tes vraies dates et tes vrais montants de versement.</p>" +
+  "<p>Si le TRI est au-dessus, tes versements sont bien tombés (tu as versé avant les hausses) ; en dessous, ils sont tombés avant des baisses.</p>" +
+  "<p>La zone verte (ou rouge) entre les deux courbes, c'est ce que les dates de tes versements t'ont fait gagner (ou perdre). Le TWR est sans l'effet de tes versements, le TRI avec.</p>" +
+  "<p class=\"m-trx-ex\"><b>Exemple</b> : tu places une petite somme, la bourse monte de 10 %. Puis tu verses 9 fois plus juste avant une baisse de 10 %. " +
+  "Tes placements (TWR) : +10 % puis −10 %, soit −1 %. Ton argent (TRI) : presque tout a vécu la baisse, il perd environ 9 %. Le TRI passe sous le TWR : le gros versement est mal tombé.</p>";
 /* lot 27 (Conseil validé par Théo) : Stats = « ma bourse en profondeur ». Ordre : bandeau du mois, courbe « Contre le marché »,
    Mois par mois (€ par défaut), Risque (ouvert, courbe des baisses), records perso, Répartition, Performances et Frais repliés.
    Le patrimoine dans le temps, la Projection 2034, l'épargne livret par livret et le prêt sont dans Patrimoine. */
@@ -3558,7 +3690,13 @@ function htmlStats() {
     '<div><h2 class="sec">' + (c ? esc(c.lib) : "Ma bourse") + ' <small>' + (M.simple ? "fin de mois" : "au jour le jour") + (derniere ? " · relevé du " + dateLongue(derniere) : "") + "</small></h2></div>" + courbe +
     blocMois() + (M.simple ? "" : blocRisque()) + blocJours() + blocRepartition() + blocPerformances(envs) + blocFrais();
 }
-/* Performances : repliées, 4 colonnes (1 mois, depuis janv., 1 an, depuis le début) ; 1 semaine, 6 mois, MWR et volatilité au toucher d'une ligne */
+/* Performances : repliées, 4 colonnes (1 mois, depuis janv., 1 an, depuis le début) ; 1 semaine, 6 mois, TRI (ex-MWR) et volatilité au toucher d'une ligne */
+/** TRI d'une ligne des Performances : le même calcul que la bande et la courbe (triDebut) ; à défaut, le chiffre du fichier */
+function triEnv(e) {
+  const c = e.type === "total" ? null : comptesStats().find(x => x.nom === e.nom);
+  const T = e.type === "total" || c ? triDebut(c || null) : null;
+  return !T ? e.mwr : T.pourquoi ? null : T.fin.tri;   // sans historique : le chiffre du fichier ; compte sans versements datés : « — » (rien d'inventé)
+}
 function blocPerformances(envs) {
   if (!envs.some(e => ["m1", "ytd", "a1", "twr"].some(k => ok(e[k])))) return "";   // rien à montrer (profil simple sans bourse)
   const cS = compteS(); if (cS) envs = [cS.env].concat(envs.filter(e => e.type === "indice"));   // lot 35 : le compte choisi face aux indices
@@ -3567,20 +3705,39 @@ function blocPerformances(envs) {
   const c = (e, k) => '<td class="' + (e.type === "indice" ? "" : sens(e[k])) + '">' + pct(e[k]) + "</td>";
   const ligne = (e, i) => '<tr class="m-pf-r' + (e.type === "indice" ? " indice" : "") + '" tabindex="0" role="button" aria-expanded="false" data-pf="' + i + '"><td>' + esc(e.nom) + ' <i class="m-pf-v" aria-hidden="true">▾</i></td>' + ["m1", "ytd", "a1", "twr"].map(k => c(e, k)).join("") + "</tr>" +
     '<tr class="m-pf-d" data-pf-d="' + i + '" hidden><td colspan="5">1 sem. <b class="' + sens(e.s1) + '">' + pct(e.s1) + "</b> · 6 mois <b class=\"" + sens(e.m6) + '">' + pct(e.m6) + "</b>" +
-      (e.type === "indice" ? "" : ' · MWR <b class="' + sens(e.mwr) + '">' + pct(e.mwr) + "</b>") + " · volatilité <b>" + pct(e.vol, 1, false) + "</b></td></tr>";
+      (e.type === "indice" ? "" : (() => { const t = triEnv(e); return ' · TRI <b class="' + sens(t) + '">' + pct(t) + "</b>"; })()) + " · volatilité <b>" + pct(e.vol, 1, false) + "</b></td></tr>";
   return '<details class="acc m-compact" data-acc="m-perf"' + (PREF.acc["m-perf"] ? " open" : "") + '><summary><span class="t">Performances</span><span class="m-cp-r">' + resume + "</span></summary>" +
     '<div><table class="tab m-perf-t m-perf4"><thead><tr><th>Enveloppe</th><th>1 mois</th><th>YTD</th><th>1 an</th><th>Début</th></tr></thead><tbody>' + envs.map(ligne).join("") + "</tbody></table>" +
-    '<p class="info">Touche une ligne pour la semaine, les 6 mois, le MWR et la volatilité.</p></div></details>';
+    '<p class="info">Touche une ligne pour la semaine, les 6 mois, le TRI (ton argent, versements compris, en % depuis le début) et la volatilité.</p></div></details>';
 }
+/** 01/12/2026 (Théo) · les marchés qu'on peut mettre face à toi sur « Contre le marché », alignés sur les relevés de la période et rebasés à 0 % :
+ *  S&P 500 et Nasdaq-100 de ton historique (ETF en €), puis les autres marchés suivis par Moi (clôtures du Versus, le dernier cours connu ≤ 6 jours avant chaque relevé).
+ *  → [{ nom, v: [% depuis le début de la période ou null] }] (seulement ceux qui ont au moins 2 points sur la période) */
+function marchesCourbe(rows) {
+  const h = M.historique, out = [], C = n => h.cols.indexOf(n);
+  const rebase = v => { const b = v.find(x => ok(x) && x > 0); return b ? v.map(x => ok(x) && x > 0 ? x / b - 1 : null) : null; };
+  const ajoute = (nom, v) => { const r = v && rebase(v); if (r && r.filter(ok).length >= 2 && !out.some(x => x.nom === nom)) out.push({ nom, v: r }); };
+  [["isp", "S&P 500"], ["inq", "Nasdaq-100"]].forEach(([k, nom]) => { const i = C(k); if (i >= 0) ajoute(nom, rows.map(r => r[i])); });
+  const m = marchesMoi(), q = m && m.quot;
+  if (q && q.d && q.d.length) (q.s || []).forEach(s => {
+    const nom = NOMS_MK[s.nom] || s.nom; if (out.some(x => x.nom === nom) || !s.v) return;
+    let j = -1;
+    ajoute(nom, rows.map(r => { while (j + 1 < q.d.length && q.d[j + 1] <= r[0]) j++; let k = j; while (k >= 0 && !(s.v[k] > 0)) k--;
+      return k >= 0 && (dateNum(r[0]) - dateNum(q.d[k])) / 864e5 <= 6 ? s.v[k] : null; }));
+  });
+  return out;
+}
+function surMarche(nom) { return /^(S&P|Nasdaq|MSCI|Stoxx)/.test(nom) ? "le " + esc(nom) : "« " + esc(nom) + " »"; }
 function dessinerCourbe() {
   const zone = document.getElementById("m-courbe-box"); if (!zone) return;
   const h = M.historique; if (!h || !h.rows || h.rows.length < 2) return;
+  const dernierOk = v => { for (let i = (v || []).length - 1; i >= 0; i--) if (ok(v[i])) return v[i]; return null; };
   const C = n => h.cols.indexOf(n), mode = modeCourbe(), cS = compteS(), kS = colsS(cS);
   const vide = t => { zone.innerHTML = t; const r = document.getElementById("m-resume"); if (r) r.innerHTML = ""; };
   if (cS && (mode === "base" ? kS.i < 0 : kS.v < 0 || kS.a < 0)) return vide(seulTout(mode === "base" ? "Courbe contre le marché" : mode === "gain" ? "Gain cumulé" : "Valeur et apports"));
   const rS = rowsS(cS); if (rS.length < 2) return vide('<div class="vide">Pas encore assez de relevés pour ce compte.</div>');
   const rows = fenetre(rS, PREF.per), mc = couleurMoi(), cb = defObj("courbe", actifM("courbe")) || COURBES_M[0];
-  let series;
+  let series, T = null, mks = [], choix = null;
   const ev = cS ? [cS.k, cS.lib] : null, kv = ev ? "_" + ev[0] : "";
   if (mode === "valeur") {
     series = [{ nom: ev ? "Valeur · " + ev[1] : "Valeur", k: C(kv ? "v" + kv : "v"), c: cb[2] || mc, w: 2.2, aire: true, fx: cb[3] }, { nom: ev ? "Versé · " + ev[1] : "Apports cumulés", k: C(kv ? "a" + kv : "a"), c: "var(--idx)", w: 1.6, marche: true, dash: true }];
@@ -3588,18 +3745,39 @@ function dessinerCourbe() {
     const kV = C(kv ? "v" + kv : "v"), kA = C(kv ? "a" + kv : "a");
     series = kV >= 0 && kA >= 0 ? [{ nom: ev ? "Gain · " + ev[1] : "Gain cumulé", k: kV, kA, c: cb[2] || mc, w: 2.2, fx: cb[3], gain: true }] : [];
   } else {
-    const ch = cS ? [cS.k, cS.lib] : ["ip", "Portefeuille"];
-    series = [{ nom: ch[1], k: C(ch[0]), c: cb[2] || mc, w: 2.2, base: true, fx: cb[3] },
-      { nom: "S&P 500 (en €, ETF)", k: C("isp"), c: "var(--idx)", w: 1.6, base: true, dash: "5 4" },
-      { nom: "Nasdaq-100", k: C("inq"), c: "var(--gold)", w: 1.6, base: true, dash: "1.5 3.5" }];
+    /* 01/12/2026 (Théo) : 3 courbes seulement : tes placements (TWR), ton argent (TRI) et UN marché choisi dans la liste (S&P 500 par défaut, choix gardé : PREF.idxCourbe) */
+    mks = marchesCourbe(rows); choix = mks.find(x => x.nom === PREF.idxCourbe) || mks.find(x => /^S&P/.test(x.nom)) || mks[0] || null;
+    series = [{ nom: "Tes placements (TWR)", k: C(cS ? cS.k : "ip"), c: cb[2] || mc, w: 2.2, base: true, fx: cb[3], twr: true }];
+    try { T = PREF.per === "tout" ? triDebut(cS) : triSerie(rows, kS); } catch (e) { T = { pourquoi: "calcul impossible" }; }
+    if (T && !T.pourquoi && !PREF.triCache) series.push({ nom: "💶 Ton argent (TRI)", k: -2, v: T.tri, c: "var(--gold)", w: 2.2, tri: true });
+    if (choix) series.push({ nom: choix.nom, k: -2, v: choix.v, c: "var(--idx)", w: 1.6, dash: "5 4", idx: true });
   }
-  series = series.filter(s => s.k >= 0);
+  series = series.filter(s => s.k >= 0 || s.k === -2);
   if (!series.length) { zone.innerHTML = '<div class="vide">Ton fichier ne donne pas encore ce détail.</div>'; return; }
   series.forEach(s => {
+    if (s.k === -2) return;   // déjà calculée (TRI, marché choisi)
     if (s.gain) { s.v = rows.map(r => ok(r[s.k]) && ok(r[s.kA]) ? r[s.k] - r[s.kA] : null); return; }   // gain cumulé = valeur − versé (depuis le début)
     const b = (rows.find(r => ok(r[s.k]) && r[s.k] !== 0) || [])[s.k] || 1; s.v = rows.map(r => ok(r[s.k]) ? (s.base ? r[s.k] / b - 1 : r[s.k]) : null);
   });
-  zone.innerHTML = boiteGraphe("g-moi", series.map(s => ({ nom: s.nom, c: s.c, dash: s.dash === "1.5 3.5" ? "dot" : !!s.dash })));
+  const base = mode === "base", gain = mode === "gain", iTri = series.findIndex(s => s.tri), iTwr = series.findIndex(s => s.twr);
+  zone.innerHTML = boiteGraphe("g-moi", series.filter(s => !s.tri).map(s => ({ nom: s.nom, c: s.c, dash: s.dash === "1.5 3.5" ? "dot" : !!s.dash }))) +
+    (base ? '<div class="m-trx">' + (T && !T.pourquoi ? '<p class="m-trx-v">' + verdictTri(T, ecartAffiche(T.fin.tri, dernierOk(series[0].v))) + "</p>" : '<p class="info m-trx-rien">💶 Ton argent (TRI) : pas de courbe ici, ' + esc((T && T.pourquoi) || "pas assez de relevés") + ".</p>") +
+      (T && !T.pourquoi ? '<div class="m-trx-aide" id="m-trx-aide" hidden>' + AIDE_TRI + "</div>" : "") + "</div>" : "");
+  if (base) {
+    const lg = zone.querySelector(".legend");
+    if (lg) {
+      const triB = T && !T.pourquoi ? '<button type="button" class="m-trx-leg" data-trx-leg aria-pressed="' + !PREF.triCache + '" title="Afficher ou cacher la courbe de ton argent (TRI)"><i style="border-color:var(--gold)"></i>💶 Ton argent (TRI)</button>' : "";
+      const sel = mks.length > 1 ? '<span class="m-trx-mk"><i class="dash" style="border-color:var(--idx)"></i><label class="f-mini m-trx-idx"><span class="sr">Marché comparé</span><select id="m-idx-courbe" aria-label="Marché comparé">' + mks.map(x => '<option value="' + esc(x.nom) + '"' + (choix && x.nom === choix.nom ? " selected" : "") + ">" + esc(x.nom) + "</option>").join("") + "</select></label></span>" : "";
+      const spans = lg.querySelectorAll(":scope > span");   // [TWR, marché]
+      if (spans[0]) spans[0].insertAdjacentHTML("afterend", triB);
+      if (sel && spans[1]) spans[1].outerHTML = sel;
+      if (triB) lg.insertAdjacentHTML("beforeend", '<button type="button" class="m-trx-q" data-trx-q aria-expanded="false" aria-controls="m-trx-aide" aria-label="Comprendre TRI et TWR">?</button>');
+      const bl = lg.querySelector("[data-trx-leg]"); if (bl) bl.addEventListener("click", () => { PREF.triCache = !PREF.triCache; if (!PREF.triCache) delete PREF.triCache; garderPref(); dessinerCourbe(); });
+      const bq = lg.querySelector("[data-trx-q]"), ai = zone.querySelector("#m-trx-aide");
+      if (bq && ai) bq.addEventListener("click", () => { ai.hidden = !ai.hidden; bq.setAttribute("aria-expanded", String(!ai.hidden)); });
+      const se = lg.querySelector("#m-idx-courbe"); if (se) se.addEventListener("change", () => { PREF.idxCourbe = se.value; garderPref(); dessinerCourbe(); });
+    }
+  }
   const court = PREF.per === "1m";
   const etiqX = (k, kp) => {
     if (kp === null) return "";
@@ -3607,9 +3785,11 @@ function dessinerCourbe() {
     if (court) return d.getDay() < p.getDay() ? dateCourte(d) : "";
     return d.getMonth() !== p.getMonth() ? (d.getMonth() === 0 ? String(d.getFullYear()) : MOIS[d.getMonth()]) : "";
   };
-  const base = mode === "base", gain = mode === "gain";
-  tracer(document.getElementById("g-moi"), { x: rows.map(r => r[0]), zeroMin: !base, depuisZero: mode === "valeur", ligneZero: gain, base, finEtiq: base,
+  const xs = rows.map(r => r[0]);
+  const noteX = iTri >= 0 && iTwr >= 0 ? (k => { const i = xs.indexOf(k), a = series[iTri].v[i], b = series[iTwr].v[i]; return ok(a) && ok(b) ? "écart ton argent − tes placements : " + points(ecartAffiche(a, b)) : ""; }) : null;
+  tracer(document.getElementById("g-moi"), { x: xs, zeroMin: !base, depuisZero: mode === "valeur", ligneZero: gain, base, finEtiq: base,
     series: series.map(s => ({ nom: s.nom, v: s.v, c: s.c, w: s.w, aire: s.aire, marche: s.marche, dash: s.dash, fx: s.fx })),
+    zone: iTri >= 0 && iTwr >= 0 ? { a: iTri, b: iTwr, up: "var(--up)", down: "var(--down)" } : null, noteX,
     fmt: base ? (x => pct(x)) : gain ? (x => eur(x, 0, true)) : (x => eur(x)), fmtAxe: base ? (t => pct(t, 0)) : axeEur, titreX: k => dateLongue(dateNum(k)), etiqX });
   const n = rows.length, d0 = dateNum(rows[0][0]), d1 = dateNum(rows[n - 1][0]);
   const r = document.getElementById("m-resume"), gros = document.getElementById("m-ecart");
@@ -3624,10 +3804,10 @@ function dessinerCourbe() {
     grand(eur(fin, 0, true), sens(fin), "gagnés depuis le début", "valeur " + eur(rows[n - 1][kV]) + " − versé " + eur(kA));
     r.innerHTML = "Gain cumulé = valeur moins tout ce que tu as versé : il ne bouge pas quand tu verses, seulement quand la bourse bouge. Du " + dateLongue(d0b) + " au " + dateLongue(d1) + ' : <b class="' + sens(fin - v[i0]) + '">' + eur(fin - (v[i0] || 0), 0, true) + "</b>.";
   } else {
-    const p = series[0].v[n - 1], sp = series[1] && series[1].nom.startsWith("S&P") ? series[1].v[n - 1] : null, nq = series.find(s => s.nom === "Nasdaq-100");
-    if (ok(p) && ok(sp)) grand(pts(p - sp), sens(p - sp), (p - sp >= 0 ? "d'avance" : "de retard") + " sur le S&amp;P 500", esc(series[0].nom) + " " + pct(p) + " · S&amp;P 500 " + pct(sp) + (nq && ok(nq.v[n - 1]) ? " · Nasdaq " + pct(nq.v[n - 1]) : ""));
-    r.innerHTML = "Du " + dateLongue(d0) + " au " + dateLongue(d1) + ' : <b class="' + sens(p) + '">' + pct(p) + "</b>" +
-      (ok(sp) ? ", S&amp;P 500 <b>" + pct(sp) + '</b>, écart <b class="' + sens(p - sp) + '">' + pts(p - sp) + "</b>" : "") + ". Indices rebasés au début de la période, apports neutralisés" + (M.simple ? "" : " ; au jour le jour (le Versus compte en fin de mois)") + ".";
+    const p = dernierOk(series[0].v), si = series.find(s => s.idx), sp = si ? dernierOk(si.v) : null, nomI = si ? si.nom : "";
+    const triF = T && !T.pourquoi ? T.fin.tri : null;
+    if (ok(p) && ok(sp)) grand(points(ecartAffiche(p, sp)), sens(p - sp), (p - sp >= 0 ? "d'avance" : "de retard") + " sur " + surMarche(nomI), "Placements (TWR) " + pct(p) + (ok(triF) ? " · ton argent (TRI) " + pct(triF) : "") + " · " + esc(nomI) + " " + pct(sp));
+    r.innerHTML = "Du " + dateLongue(d0) + " au " + dateLongue(d1) + ", en % cumulés depuis le début de la période.";
   }
 }
 /* ---- Risque au jour le jour : baisses depuis le plus haut (indice « ip » : sans l'effet de tes versements) ---- */
@@ -8828,18 +9008,26 @@ function adapterSimple(raw) {
   if (p) [1, 2, 3, 4].forEach(e => { if (!envs.some(x => x.nom === noms[e])) return; const m = {}; serie(p, e).forEach(z => { m[z.k] = z; }); parEnv.push([e, m]); ipE[e] = null; colsH.push(CLE_ENV[e], "v_" + CLE_ENV[e], "a_" + CLE_ENV[e]); });
   colsH.push("msp");
   let ip = 100, isp = 100;
-  const rows = sTot.map((z, j) => {
-    if (j > 0 && typeof z.r === "number") ip *= 1 + z.r;
-    if (j > 0 && typeof mi[z.k] === "number") isp *= 1 + mi[z.k];
+  /* 01/12/2026 (moi-patrimoine) : une ligne de DÉPART au début du premier mois relevé (valeur d'avant = valeur − gain − versement du mois,
+     souvent 0 €), pour que le TRI et le TWR partent du même point et comptent tous deux le premier mois (avant, le TRI sautait ce mois) */
+  const z0 = sTot[0], aNum = d => +String(d).replace(/-/g, "");
+  const depart = z0 && !enPct && typeof z0.gain === "number" && typeof z0.r === "number" ? (() => {
+    let d = new Date(String(z0.d).slice(0, 7) + "-01T12:00:00"); if (isoJour(d) >= String(z0.d).slice(0, 10)) d = new Date(new Date(String(z0.d).slice(0, 10) + "T12:00:00").getTime() - 864e5);
+    const l = [aNum(isoJour(d)), Math.max(0, Math.round(z0.val - z0.gain - (z0.verse || 0))), (z0.cum || 0) - (z0.verse || 0), 100, 100];
+    parEnv.forEach(([e, m]) => { const q = m[z0.k]; if (q && q.val > 0 && typeof q.gain === "number" && typeof q.r === "number") { ipE[e] = 100; l.push(100, Math.max(0, Math.round(q.val - q.gain - (q.verse || 0))), (q.cum || 0) - (q.verse || 0)); } else l.push(null, null, null); });
+    l.push(null); return l; })() : null;
+  const rows = (depart ? [depart] : []).concat(sTot.map((z, j) => {
+    if ((j > 0 || depart) && typeof z.r === "number") ip *= 1 + z.r;
+    if ((j > 0 || depart) && typeof mi[z.k] === "number") isp *= 1 + mi[z.k];
     const ligne = [+String(z.d).replace(/-/g, ""), enPct ? null : z.val, enPct ? null : z.cum, ip, isp];
     parEnv.forEach(([e, m]) => {
       const q = m[z.k], v = q && q.val > 0 ? q.val : null;
       if (v === null) ipE[e] = null; else if (ipE[e] === null) ipE[e] = 100; else if (typeof q.r === "number") ipE[e] *= 1 + q.r;
       ligne.push(ipE[e], enPct ? null : v, v === null || enPct ? null : q.cum);
     });
-    ligne.push(j > 0 && typeof mi[z.k] === "number" ? mi[z.k] : null);   // lot 46 : S&P 500 du mois (null = inconnu), pour le marqueur de Mois par mois
+    ligne.push((j > 0 || depart) && typeof mi[z.k] === "number" ? mi[z.k] : null);   // lot 46 : S&P 500 du mois (null = inconnu), pour le marqueur de Mois par mois
     return ligne;
-  });
+  }));
   const prets = echeancier((raw.reglages || {}).pret, raw.echeancier);
   const ap = (raw.reglages || {}).appart || {}, partA = (ok(ap.part) && ap.part > 0 ? ap.part : 100) / 100;
   const financier = (tot.valeur || 0) + totalEp;
@@ -8899,7 +9087,7 @@ function htmlJourSimple() {
       '<div class="m-jour"><span class="badge big-b flat">' + (M.personne ? esc(M.personne) + " · " : "") + 'Bourse ' + eur(s.valeur) + " · épargne " + eur(s.epargne) + "</span><span>" + (rel ? "relevé de " + esc(rel) : "pas encore de relevé") + "</span></div></div>" +
     (envs.length ? '<div class="m-debut-w"><span class="eyebrow">Bourse depuis le début</span><div class="m-debut">' +
       c("gain", "Résultat", eur(s.gain, 0, true), sens(s.gain), pct(s.gainPct)) + c("verse", "Versé", eur(s.apports), "", "au total") +
-      c("twr", 'TWR<i class="qm" aria-hidden="true">?</i>', pct(s.twr), sens(s.twr), "S&amp;P " + pct(s.sp500)) + c("mwr", 'MWR<i class="qm" aria-hidden="true">?</i>', pct(s.mwr), sens(s.mwr), "ton argent") +
+      c("twr", 'TWR<i class="qm" aria-hidden="true">?</i>', pct(twrBande(s)), sens(twrBande(s)), "S&amp;P " + pct(s.sp500)) + celTri(c, s) +
       '</div><p class="m-def-l" hidden></p></div>' : "") +
     "<div>" + '<div class="m-tri"><h2 class="sec">Mes comptes</h2></div>' +
       (envs.length ? '<div class="m-env" style="--ce:var(--e1)"><div class="m-env-h"><b>Bourse</b><span class="v">' + eur(s.valeur) + '</span><span class="pv">relevé Versus de ' + esc(rel || "—") + '</span><span class="j"></span></div>' +
@@ -9067,7 +9255,7 @@ function rendreSimple() {
 /* ---------- Interface publique ---------- */
 window.Moi = {
   rendre,
-  __ix: { svgBaisses, svgProjection, courbeAV, dessinerPret, isoJour, gardeFouRetrait, fiscEnveloppe, prets: p => { if (M && navigator.webdriver) M.prets = Object.assign({}, M.prets || {}, p); } },   // tests seulement (v21.43 : graphiques interactifs)
+  __ix: { svgBaisses, svgProjection, courbeAV, dessinerPret, isoJour, gardeFouRetrait, fiscEnveloppe, triXirr, triDietz, triSerie, triDebut, prets: p => { if (M && navigator.webdriver) M.prets = Object.assign({}, M.prets || {}, p); } },   // tests seulement (v21.43 : graphiques interactifs)
   prechauffer() { injecterStyle(); if (!configure()) { signalerCloche(); return; } lireCache(); signalerCloche(); if (Date.now() - dernierAppel > 5 * 60e3) charger(false); },
   notifications: htmlNotifications,
   retour() { if (fermerBulleVs()) return true;   // v21.01 : la bulle d'explication du Vestiaire se ferme d'abord

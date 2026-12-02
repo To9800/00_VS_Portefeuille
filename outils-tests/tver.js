@@ -39,11 +39,11 @@ async function ouvrir(b, o) {
       return rep(o.mois ? mjEtat(o.mois, fait, moi) : { ok: true, ouvert: false }); }
     if (c.action === "ver") {
       if (c.op === "debut") { recus.debuts++; return o.departKo ? rep({ ok: false, erreur: "saisie", message: "EXEMPLE départ refusé." }) : rep({ ok: true, debut: true, id: "dep" + recus.debuts }); }
-      if (c.op === "coup") { recus.coups.push(c); fait = true; moi = c.temps; return rep({ ok: true, record: true, message: "EXEMPLE enregistré", chrono: c.temps, mois: 202701, ouvert: true, pvMax: 600, pv: 300, battu: false, mesEssais: 4,
-        coups: NOMS.map(n => ({ nom: n, t: n === "Clément" ? 75 : n === "Kévin" ? c.temps : null, d: n === "Clément" ? 125 : n === "Kévin" ? 200 : 0, essais: n === "Kévin" ? 4 : n === "Clément" ? 7 : 0 })) }); }
+      if (c.op === "coup") { recus.coups.push(c); fait = true; moi = o.srvRecord ? Math.min(o.srvRecord, c.temps) : c.temps; return rep({ ok: true, record: moi === c.temps, message: moi === c.temps ? "EXEMPLE enregistré" : "EXEMPLE ton meilleur reste", chrono: c.temps, mois: 202701, ouvert: true, pvMax: 600, pv: 300, battu: false, mesEssais: 4,
+        coups: NOMS.map(n => ({ nom: n, t: n === "Clément" ? 75 : n === "Kévin" ? moi : null, d: n === "Clément" ? 125 : n === "Kévin" ? Math.round(Math.min(200, Math.max(20, (100 - moi) * 5))) : 0, essais: n === "Kévin" ? 4 : n === "Clément" ? 7 : 0 })) }); }
       recus.etat++; if (c.fantomes) recus.fant++;
-      return rep({ ok: true, ouvert: true, mois: 202701, pvMax: 600, pv: 475, battu: false, mesEssais: fait ? 4 : 3, coups: NOMS.map(n => ({ nom: n, t: n === "Clément" ? 75 : null, d: n === "Clément" ? 125 : 0, essais: n === "Clément" ? 7 : 0 })),
-        fantomes: c.fantomes ? FANT.amis : undefined, monFantome: c.fantomes ? FANT.moi : undefined }); }
+      return rep({ ok: true, ouvert: true, mois: 202701, pvMax: 600, pv: 475, battu: false, mesEssais: fait ? 4 : 3, coups: NOMS.map(n => ({ nom: n, t: n === "Clément" ? 75 : n === "Kévin" && o.srvRecord ? o.srvRecord : null, d: n === "Clément" ? 125 : n === "Kévin" && o.srvRecord ? 200 : 0, essais: n === "Clément" ? 7 : 0 })),
+        fantomes: c.fantomes ? FANT.amis : undefined, monFantome: c.fantomes && o.srvRecord ? Object.assign({}, FANT.moi, { t: o.srvRecord }) : undefined }); }
     if (c.action === "tresors") return rep({ ok: true, tresors: [], trouves: [], total: 0 });
     if (["hibou", "croquet", "anneau", "montagnes"].includes(c.action)) return rep({ ok: true, ouvert: false });
     rep(c.action === "tickets" || c.action === "avent" || c.action === "bug" || c.action === "mouchard" ? { ok: true } : donnees(o.session, o.jusqua)); });
@@ -63,7 +63,7 @@ const etat = p => p.evaluate(() => { const J = __VER(), S = J && J.S; return S &
   const joueur = { role: "perso", nom: "Kévin" };
   // les fantômes du faux serveur : de vraies courses jouées par les pilotes automatiques (mon record : « parfait » ; Clément : « bon » ; Kévin parmi les amis : à ignorer)
   { const pg = await (await b.newContext()).newPage(); await pg.goto("http://localhost:" + PORT + "/version.js"); await pg.setContent("<!doctype html><body></body>"); await pg.addScriptTag({ url: "http://localhost:" + PORT + "/js/12-ver.js" });
-    FANT = await pg.evaluate(() => { const f = n => { const s = __VER_SIM(n); return { t: s.chrono, f: s.f, b: s.b }; }; return { moi: f("parfait"), amis: [Object.assign({ nom: "Clément" }, f("bon")), Object.assign({ nom: "Kévin" }, f("moyen"))] }; });
+    FANT = await pg.evaluate(() => { const f = n => { const s = __VER_SIM(n); return { t: s.chrono, f: s.f, b: s.b }; }; return { moi: f("parfait"), amis: [Object.assign({ nom: "Clément" }, f("bon")), Object.assign({ nom: "Devlin" }, f("bon")), Object.assign({ nom: "Kévin" }, f("moyen"))] }; });
     await pg.context().close(); }
 
   // 1. décembre 2026 : rien du ver pour un joueur
@@ -104,7 +104,9 @@ const etat = p => p.evaluate(() => { const J = __VER(), S = J && J.S; return S &
     const intro = await p.evaluate(() => ({ t: (document.querySelector(".ver-carte") || {}).textContent || "", raf: __VER().raf, amis: __VER().G.map(f => f.lab + ":" + f.t) }));
     ok(/Glisse le doigt/.test(intro.t) && /1,5 s/.test(intro.t) && /combo/.test(intro.t) && /Épice/.test(intro.t) && /Règle EXEMPLE une/.test(intro.t), "l'accueil : le geste, le choc (+1,5 s), le combo, l'Épice, et la règle envoyée par le serveur", intro.t.slice(0, 200));
     ok(intro.raf === 0, "sur l'accueil, rien ne tourne (pas d'animation en boucle)");
-    ok(recus.fant >= 1 && intro.amis.length === 2 && intro.amis[0] === "ton record:" + FANT.moi.t && intro.amis[1].startsWith("Clément"), "les fantômes : mon record (gardé au serveur, retrouvé ici) et Clément ; jamais moi parmi les amis", intro.amis);
+    ok(recus.fant >= 1 && intro.amis.length === 2 && intro.amis[0].startsWith("Clément") && intro.amis[1].startsWith("Devlin"), "les fantômes des amis : Clément et Devlin ; jamais moi parmi les amis (même si le serveur m'envoie)", intro.amis);
+    ok(/frappe le Baron Harkonnen/.test(intro.t) && /faites-le tomber pour le trophée/.test(intro.t), "l'accueil parle du Baron (« Ton meilleur chrono du mois frappe le Baron Harkonnen… »)");
+    ok(await p.evaluate(() => /🍽️ 0/.test(document.querySelector(".ver-m").textContent) && /🏁/.test(document.querySelector(".ver-barres").textContent)), "le compteur des proies est 🍽️, et un 🏁 attend au bout de la barre de progression");
     await p.screenshot({ path: OUT + "/1-accueil.png" });
     const cadre = await p.evaluate(() => { const c = document.querySelector(".ver-cadre").getBoundingClientRect(), h = document.querySelector(".ver-barres").getBoundingClientRect(); return { top: c.top, bas: h.bottom, w: c.width, h: c.height, bottom: c.bottom }; });
     ok(cadre.top >= cadre.bas && Math.abs(cadre.w / cadre.h - 390 / 640) < .01 && cadre.bottom <= 844, "le désert : un cadre 390 × 640 (la même vue pour tous), sous la barre du chrono (rien ne cache le haut)", cadre);
@@ -141,9 +143,15 @@ const etat = p => p.evaluate(() => { const J = __VER(), S = J && J.S; return S &
     await p.waitForFunction(() => { const J = __VER(); return J.combo && J.combo.n >= 2 && J.combo.v > 1; }, null, { timeout: 40000 }).catch(() => null);
     const cb = await p.evaluate(() => { const J = __VER(); return { combo: J.combo && J.combo.n, epice: J.S.epice, manges: J.S.manges }; });
     await p.screenshot({ path: FINAL + "/2-en-course-fantome-combo-390.png" });
+    const cbt = await p.evaluate(() => { const J = __VER(), t = J.textes.find(x => /^Combo ×/.test(x.t)); return t && { x: t.x, ecart: t.s - __VER_MOTEUR.teteS(J.S) }; });
+    ok(cbt && cbt.ecart < 160, "« Combo ×n ! » s'affiche près de la tête (comme « Moissonneuse avalée ! »), jamais en haut sur les obstacles qui arrivent", cbt);
     ok(cb.combo >= 2 && cb.epice >= 1, "plusieurs proies d'affilée sans choc : « Combo ×" + cb.combo + " ! » (élan bonus) ; l'Épice ramassée (" + cb.epice + ")", cb);
     const vis = await p.evaluate(() => { const J = __VER(), u = J.S.nc / 120 / .2; return J.G.map(F => { const i = Math.min(F.p.length / 2 - 1, Math.floor(u)), s = F.p[2 * i + 1], y = 640 - (s - J.S.dist); return F.lab + ":" + Math.round(y); }); });
     ok(vis.some(v => { const y = +v.split(":")[1]; return y > -60 && y < 700; }), "les fantômes argentés courent avec moi, leur prénom au-dessus (position à l'écran : " + vis.join(", ") + ")", vis);
+    const chev = await p.evaluate(async () => { let pire = 0, vus = 0, n = 0; for (let k = 0; k < 40; k++) { await new Promise(r => requestAnimationFrame(r)); const E = __VER().etiquettes || []; if (E.length > 2) n++;
+        for (let i = 0; i < E.length; i++) for (let j = i + 1; j < E.length; j++) { const a = E[i], b = E[j], ox = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), oy = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0); vus++; if (ox > 0 && oy > 0) pire++; } }
+      return { chevauchements: pire, paires: vus, imagesAvecDeuxPrenoms: n }; });
+    ok(chev.chevauchements === 0 && chev.imagesAvecDeuxPrenoms > 0, "les prénoms des fantômes (Clément et Devlin sur le même tracé) ne se chevauchent jamais, ni entre eux ni avec la tête du ver", chev);
     // l'arrivée : le chrono part avec les gestes
     await p.waitForFunction(() => __VER().S.fin, null, { timeout: 90000 }).catch(() => null);
     const fm = await p.evaluate(() => ({ fougue: __FOUGUE, geant: __GEANT }));
@@ -157,7 +165,7 @@ const etat = p => p.evaluate(() => { const J = __VER(), S = J && J.S; return S &
     for (let i = 0; i < 40 && recus.mj < 2; i++) await p.waitForTimeout(250);
     ok(recus.mj >= 2, "après la course, la carte du mini-jeu est redemandée", recus.mj);
     const fin = await p.evaluate(() => { const e = document.querySelector(".ver-carte.fin"), r = e && e.getBoundingClientRect(); return { t: e ? e.innerText.replace(/\s+/g, " ") : "", dans: r && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth, raf: __VER().raf }; });
-    ok(/premier chrono|Nouveau record|Au sietch/.test(fin.t) && /Baron/.test(fin.t) && /Ton coup/.test(fin.t) && /EXEMPLE enregistré/.test(fin.t) && /✋ 4 essais ce mois-ci/.test(fin.t) && /Rejouer/.test(fin.t), "l'écran de fin : le chrono, le Baron et mon coup, la course enregistrée, mes essais ✋", fin.t.slice(0, 260));
+    ok(/premier chrono|Nouveau record|Au sietch/.test(fin.t) && /Baron/.test(fin.t) && /Ton coup/.test(fin.t) && /EXEMPLE enregistré/.test(fin.t) && /✋ 4 essais ce mois-ci/.test(fin.t) && fin.t.split("essais ce mois-ci").length === 2 && /Rejouer/.test(fin.t), "l'écran de fin : le chrono, le Baron et mon coup, la course enregistrée, mes essais ✋", fin.t.slice(0, 260));
     ok(fin.dans && fin.raf === 0, "l'écran de fin tient dans l'écran à 390 px, et plus rien ne tourne", fin);
     await p.screenshot({ path: FINAL + "/3-fin-de-course-390.png" });
     ok(await p.evaluate(() => +localStorage.getItem("versus.verMeilleur.202701") > 0 && !!JSON.parse(localStorage.getItem("versus.verFantome2d.202701")).f), "le record et son fantôme sont aussi gardés sur l'appareil");
@@ -167,8 +175,11 @@ const etat = p => p.evaluate(() => { const J = __VER(), S = J && J.S; return S &
     await p.evaluate(() => { Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" }); document.dispatchEvent(new Event("visibilitychange")); });
     const n0 = (await etat(p)).n; await p.waitForTimeout(700); const pa = await p.evaluate(() => ({ raf: __VER().raf, t: document.querySelector(".ver-carte").textContent }));
     ok(pa.raf === 0 && (await etat(p)).n === n0 && /Pause/.test(pa.t), "quand on quitte l'appli : pause, le chrono s'arrête, rien ne tourne", pa);
+    const voile = await p.evaluate(() => { const c = document.querySelector(".ver-cadre"), a = getComputedStyle(c, "::after"), r = c.getBoundingClientRect(); return { classe: document.querySelector(".ver-ov").classList.contains("en-pause"), fond: a.backgroundColor, pos: a.position, w: parseFloat(a.width), h: parseFloat(a.height), cw: r.width, ch: r.height }; });
+    ok(voile.classe && voile.pos === "absolute" && voile.fond === "rgb(30, 20, 36)" && voile.w >= voile.cw - 1 && voile.h >= voile.ch - 1, "pendant la pause, le désert est entièrement recouvert (opaque) : pas de regard gratuit sur la suite", voile);
+    await p.screenshot({ path: OUT + "/4-pause.png" });
     await p.evaluate(() => { delete document.visibilityState; }); await p.click(".ver-carte .ver-go"); await p.waitForTimeout(400);
-    ok((await etat(p)).n > n0, "▶ Reprendre : la course repart");
+    ok((await etat(p)).n > n0 && await p.evaluate(() => !document.querySelector(".ver-ov").classList.contains("en-pause")), "▶ Reprendre : le désert réapparaît, la course repart");
     // paysage : on demande de tourner, le jeu attend
     await ctx.close(); }
   { const { ctx, p, err, recus } = await ouvrir(b, { quand: "2027-01-05T10:00:00", session: joueur, jusqua: 202612, mois: 202701, mobile: true });
@@ -187,6 +198,19 @@ const etat = p => p.evaluate(() => { const J = __VER(), S = J && J.S; return S &
     const retour = await p.evaluate(() => { const f = typeof fermerFenetreOuverte === "function" && fermerFenetreOuverte(); return { f, reste: !!document.querySelector(".ver-ov"), jeu: !!__VER() }; });
     ok(retour.f && !retour.reste && !retour.jeu, "le bouton retour du téléphone ferme le jeu (fermerFenetreOuverte)", retour);
     ok(!err.length, "le jeu : 0 erreur JS", err.slice(0, 4)); await ctx.close(); }
+  // A. nouveau téléphone : record de 57,2 s gardé au serveur, aucun record sur l'appareil ; une course plus lente (≈ 62,5 s)
+  { const { ctx, p, err, recus } = await ouvrir(b, { quand: "2027-01-05T10:00:00", session: joueur, jusqua: 202612, mois: 202701, srvRecord: 57.2 });
+    await allerCourse(p); await p.evaluate(() => document.querySelector(".mj-carte.mj-t-ver [data-mj-ver]").click()); await p.waitForSelector(".ver-go", { timeout: 8000 }); await p.waitForTimeout(800);
+    const it = await p.evaluate(() => ({ t: document.querySelector(".ver-carte").textContent, G: __VER().G.map(f => f.lab + ":" + f.t) }));
+    ok(/Ton record du mois : 57,2 s/.test(it.t) && it.G[0] === "ton record:57.2", "nouveau téléphone : l'accueil retrouve le record du serveur (57,2 s) et son fantôme", it);
+    await p.click(".ver-go"); await p.waitForFunction(() => __VER().S.etat === "course", null, { timeout: 6000 });
+    await p.evaluate(() => { const J = __VER(), S = J.S; S.nc = Math.round(62.2 * 120); S.dist = __VER_MOTEUR.L - 300; });   // (faux serveur : le chrono n'est pas rejoué ici)
+    await p.waitForSelector(".ver-carte.fin .ver-rejouer", { timeout: 10000 }).catch(() => null); for (let i = 0; i < 20 && !recus.coups.length; i++) await p.waitForTimeout(200); await p.waitForTimeout(600);
+    const f = await p.evaluate(() => ({ t: document.querySelector(".ver-carte.fin").innerText.replace(/\s+/g, " "), rec: localStorage.getItem("versus.verMeilleur.202701"), fant: localStorage.getItem("versus.verFantome2d.202701"), chrono: __VER().S.chrono }));
+    ok(f.chrono > 57.2 && !/premier chrono|Nouveau record/.test(f.t) && /Au sietch/.test(f.t) && /Ton record gagne de/.test(f.t), "course en " + f.chrono + " s : pas « premier chrono », « Au sietch », et le fantôme du record gagne", f.t.slice(0, 160));
+    ok(/Ton coup : 200 dégâts/.test(f.t), "le coup au Baron est celui du serveur (57,2 s → 200), pas celui de la course lente (" + Math.round(Math.min(200, (100 - f.chrono) * 5)) + ")", f.t.match(/Ton coup[^·]*/));
+    ok(f.rec !== String(f.chrono) && !f.fant, "le record reste 57,2 : la course plus lente n'est écrite nulle part sur le téléphone", f);
+    ok(!err.length, "nouveau téléphone : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
   // départ refusé : on joue quand même, rien n'est envoyé à l'arrivée
   { const { ctx, p, err, recus } = await ouvrir(b, { quand: "2027-01-05T10:00:00", session: joueur, jusqua: 202612, mois: 202701, departKo: true });
     await allerCourse(p); await p.evaluate(() => document.querySelector(".mj-carte.mj-t-ver [data-mj-ver]").click()); await p.waitForSelector(".ver-go", { timeout: 8000 });

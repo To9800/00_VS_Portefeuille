@@ -180,7 +180,6 @@ function vsVerMoteur_() {
 /* MOTEUR-VER>> */
 
   const M = vsVerMoteur_(), W = M.W, H = M.H, L = M.L, PAS = M.PAS, P = M.P, R_TETE = M.R_TETE, NSEG0 = 26, NSEG_MAX = 80, PAS_SEG = 10, ECH_T = M.ECH * M.PAS;
-  const MOIS_K = (() => { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; })();
   const lire = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, ecrire = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* privé */ } };
   const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
   const fmt = t => { const m = Math.floor(t / 60), s = Math.round((t - m * 60) * 10) / 10; return (m ? m + ":" + (s < 10 ? "0" : "") : "") + s.toFixed(1).replace(".", ",") + (m ? "" : " s"); };
@@ -189,8 +188,15 @@ function vsVerMoteur_() {
   const esc2 = t => typeof esc === "function" ? esc(t) : String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const apercu = () => !!window.__VER_SANS_ENVOI;
   /** le record et le fantôme de l'appareil valent pour UN mois (comme le serveur) ; l'aperçu admin a les siens, à part */
-  const cleRecord = () => "versus.verMeilleur." + MOIS_K + (apercu() ? ".apercu" : "");
-  const cleFantome = () => "versus.verFantome2d." + MOIS_K + (apercu() ? ".apercu" : "");
+  const cleRecord = () => "versus.verMeilleur." + moisCourant() + (apercu() ? ".apercu" : "");   // le mois de MAINTENANT (l'appli peut rester ouverte d'un mois à l'autre)
+  const cleFantome = () => "versus.verFantome2d." + moisCourant() + (apercu() ? ".apercu" : "");
+  /** mon meilleur chrono du mois connu : le plus petit entre ce téléphone, mon fantôme gardé au serveur et mon coup au Baron (un nouveau téléphone retrouve le record) */
+  function meilleurConnu() {
+    const v = [+lire(cleRecord()) || 0];
+    if (!apercu()) { if (MON_SRV && +MON_SRV.t > 0) v.push(+MON_SRV.t);
+      if (SRV && SRV.mois === moisCourant() && Array.isArray(SRV.coups)) { const c = SRV.coups.find(x => x.nom === moiNom()); if (c && +c.t > 0) v.push(+c.t); } }
+    const w = v.filter(x => x > 0); return w.length ? Math.min.apply(null, w) : 0;
+  }
   const moiNom = () => { try { return typeof moiVrai === "function" ? moiVrai() : (ETAT && ETAT.moi); } catch (e) { return ""; } };
   function verTous() { try { return typeof verPourTous === "function" && verPourTous(); } catch (e) { return false; } }
 
@@ -316,10 +322,10 @@ function vsVerMoteur_() {
   function ouvrirVer() {
     if (JEU) return;
     if (!apercu() && !verTous()) return;   // un joueur, hors du mois du ver : rien ne s'ouvre, même en forçant
-    const y0 = window.scrollY || 0; styleVer(); chargerFantomes(); window.__BARON_AVANT = degats(+lire(cleRecord()) || 0);
+    const y0 = window.scrollY || 0; styleVer(); chargerFantomes(); window.__BARON_AVANT = degats(meilleurConnu());
     const o = document.createElement("div"); o.className = "ver-ov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Chevaucher le ver");
-    o.innerHTML = '<div class="ver-hud"><span class="ver-chr">⏱️ 0,0 s</span><span class="ver-m" aria-label="Proies avalées">🪱 0</span><span class="ver-e" aria-label="Épice">✨ 0</span><span class="ver-c" aria-label="Chocs">🪨 0</span><button type="button" class="ver-x" aria-label="Fermer">✕</button></div>' +
-      '<div class="ver-barres" aria-hidden="true"><span class="ver-prog"><i></i></span><span class="ver-elan">élan <b><i></i></b></span></div>' +
+    o.innerHTML = '<div class="ver-hud"><span class="ver-chr">⏱️ 0,0 s</span><span class="ver-m" aria-label="Proies avalées">🍽️ 0</span><span class="ver-e" aria-label="Épice">✨ 0</span><span class="ver-c" aria-label="Chocs">🪨 0</span><button type="button" class="ver-x" aria-label="Fermer">✕</button></div>' +
+      '<div class="ver-barres" aria-hidden="true"><span class="ver-prog"><i></i></span><b class="ver-drapeau">🏁</b><span class="ver-elan">élan <b><i></i></b></span></div>' +
       '<div class="ver-cadre"><canvas class="ver-cv" aria-label="Le désert vu du dessus : glisse le doigt pour guider la tête du ver"></canvas></div>' +
       '<div class="ver-carte" hidden></div><div class="ver-tourne" role="status">📱 Tourne ton téléphone en hauteur</div>';
     document.body.appendChild(o); document.body.classList.add("ver-ouvert");
@@ -376,13 +382,14 @@ function vsVerMoteur_() {
   }
   function introTexte() {
     const J = JEU; if (!J || J.etat !== "intro") return;
-    const C = (window.MJ && MJ.courant && MJ.courant.type === "ver" && MJ.courant) || window.__VER_C || null, K = (C && C.contenu) || {}, rec = +lire(cleRecord()) || 0;
+    const C = (window.MJ && MJ.courant && MJ.courant.type === "ver" && MJ.courant) || window.__VER_C || null, K = (C && C.contenu) || {}, rec = meilleurConnu();
     const moi = J.G.find(f => f.moi), amis = J.G.filter(f => !f.moi);
     montrer(J, '<div class="ver-k">🪱 ' + esc2(K.titre || "Chevaucher le ver") + "</div>" + (K.accroche ? "<p>" + esc2(K.accroche) + "</p>" : "") +
       '<ul class="ver-ul"><li>👆 <b>Glisse le doigt</b> sur le désert : la tête du ver le suit.</li>' +
       "<li>🪨 Rochers et crevasses : seule la <b>tête</b> cogne, chaque choc ajoute <b>1,5 s</b>.</li>" +
       "<li>🪱 Les éclaireurs et les moissonneuses Harkonnen : <b>avale-les</b> pour l'élan. Sans choc entre deux, c'est un <b>combo</b>.</li>" +
       "<li>✨ L'<b>Épice</b> donne de l'élan ; celle qui frôle un rocher en donne plus.</li>" +
+      "<li>👹 Ton meilleur chrono du mois frappe le Baron Harkonnen : plus tu es rapide, plus tu frappes fort. Ensemble, faites-le tomber pour le trophée.</li>" +
       (moi ? "<li>👻 Le ver argenté « ton record » refait ta meilleure course (" + fmt(moi.t) + ").</li>" : "") +
       (amis.length ? "<li>👥 Avec toi : " + amis.map(a => esc2(a.nom)).join(", ") + ".</li>" : "") + "</ul>" +
       (K.regle && K.regle.length ? '<details class="ver-plus"><summary>La règle complète</summary><ul>' + K.regle.map(l => "<li>" + esc2(l) + "</li>").join("") + "</ul></details>" : "") +
@@ -405,9 +412,9 @@ function vsVerMoteur_() {
     lancer(J);
   }
   function pause(J) {
-    J.pause = true; J.appui = false; arreter(J); if (J.son) J.son.pause();
+    J.pause = true; J.appui = false; arreter(J); if (J.son) J.son.pause(); J.o.classList.add("en-pause");   // le désert est caché pendant la pause (pas d'avance gratuite)
     montrer(J, '<div class="ver-k">⏸️ Pause</div><p>Shai-Hulud attend sous le sable. Le chrono est arrêté.</p><button type="button" class="ver-go">▶ Reprendre</button>');
-    J.carte.querySelector(".ver-go").addEventListener("click", () => { cacher(J); J.pause = false; if (J.son) J.son.reprise(); lancer(J); });
+    J.carte.querySelector(".ver-go").addEventListener("click", () => { cacher(J); J.o.classList.remove("en-pause"); J.pause = false; if (J.son) J.son.reprise(); lancer(J); });
   }
   /** les gestes, tels que le serveur les rejouera : [n, x, y − HAUT] (le doigt reste n pas de temps au même endroit) */
   function noter(J, tx, ty) { const y = ty - M.HAUT; if (J.cur && J.cur[0] === tx && J.cur[1] === y) J.nRun++; else { if (J.cur) J.runs.push(J.nRun, J.cur[0], J.cur[1]); J.cur = [tx, y]; J.nRun = 1; } }
@@ -440,7 +447,7 @@ function vsVerMoteur_() {
       else if (e.k === "epice") { const c = P.epice[e.i]; if (e.risque) texte(J, "Épice risquée !", c.x, c.s + 30, "#FFB45C", 15);
         for (let i = 0; i < 8; i++) part(J, c.x, c.s, (Math.random() - .5) * 160, (Math.random() - .5) * 160, 2, "#FFB04A", .7); if (J.son) J.son.epice(); }
       else if (e.k === "avale") { const p = P.proies[e.i]; J.bouchee = .45; texte(J, p.type === "moissonneuse" ? "Moissonneuse avalée !" : "Éclaireur avalé !", e.x, e.s + 40, "#FFF3D6", 16);
-        if (e.combo >= 2) J.combo = { n: e.combo, v: 1.3 };
+        if (e.combo >= 2) { J.combo = { n: e.combo, v: 1.3 }; texte(J, "Combo ×" + e.combo + " !", e.x, e.s + 72, "#FFC24A", 22, 1.3); }
         const nb = J.reduit ? 6 : 24; for (let i = 0; i < nb; i++) { const a = Math.random() * 6.283, v = 60 + Math.random() * 160; part(J, e.x, e.s, Math.cos(a) * v, Math.sin(a) * v, 2 + Math.random() * 3, i % 3 ? "#F0C68A" : "#9E6B42"); }
         if (!J.reduit) J.secousse = Math.max(J.secousse, .3); if (J.son) J.son.croque(); vibrer(20); }
       else if (e.k === "fin") finir(J);
@@ -469,7 +476,7 @@ function vsVerMoteur_() {
   let HUD_K = "";
   function hud(J, force) {
     const S = J.S, q = s => J.o.querySelector(s), ch = S.etat === "fin" ? S.chrono : S.nc * PAS + S.chocs * M.PENALITE, k = Math.floor(ch * 10) + "|" + S.manges + "|" + S.epice + "|" + S.chocs;
-    if (k !== HUD_K || force) { HUD_K = k; q(".ver-chr").textContent = "⏱️ " + fmt(Math.floor(ch * 10) / 10); q(".ver-m").textContent = "🪱 " + S.manges; q(".ver-e").textContent = "✨ " + S.epice; q(".ver-c").textContent = "🪨 " + S.chocs; }
+    if (k !== HUD_K || force) { HUD_K = k; q(".ver-chr").textContent = "⏱️ " + fmt(Math.floor(ch * 10) / 10); q(".ver-m").textContent = "🍽️ " + S.manges; q(".ver-e").textContent = "✨ " + S.epice; q(".ver-c").textContent = "🪨 " + S.chocs; }
     q(".ver-prog i").style.width = clamp(M.teteS(S) / L * 100, 0, 100).toFixed(1) + "%";
     q(".ver-elan i").style.width = Math.round(S.elan * 100) + "%"; J.o.classList.toggle("plein", S.elan >= .8);
   }
@@ -477,7 +484,7 @@ function vsVerMoteur_() {
     const S = J.S; J.etat = "arrivee"; J.tFin = J.t; J.appui = false; if (J.son) J.son.fort(0);
     texte(J, "🏁 " + fmt(S.chrono), W / 2, M.teteS(S) + 90, "#FFF3D6", 30, 1.4); hud(J, true);
     if (J.test) return;
-    const ancien = +lire(cleRecord()) || 0; J.ancien = ancien; J.nouveau = !ancien || S.chrono < ancien;
+    const ancien = meilleurConnu(); J.ancien = ancien; J.nouveau = !ancien || S.chrono < ancien;   // un chrono moins bon ne remplace jamais le record (même celui d'un autre téléphone)
     if (J.nouveau) { ecrire(cleRecord(), String(S.chrono)); const F = M.coderFantome(S); ecrire(cleFantome(), JSON.stringify({ t: S.chrono, f: F.f, b: F.b })); }
     envoyer(J, S, codeGestes(J));
   }
@@ -487,7 +494,7 @@ function vsVerMoteur_() {
     const ecart = moi && !J.nouveau && moi.t ? "<span>👻 Ton record gagne de " + String(Math.round((t - moi.t) * 10) / 10).replace(".", ",") + " s.</span>" : "";
     montrer(J, '<div class="ver-k">' + (J.test ? "🏁 Au sietch (essai)" : J.nouveau ? (J.ancien ? "🏆 Nouveau record !" : "🏁 Ton premier chrono") : "🏁 Au sietch !") + '</div><b class="ver-t">' + fmt(t) + "</b>" + ecart +
       (J.nouveau && J.ancien ? "<span>avant : " + fmt(J.ancien) + "</span>" : "") +
-      "<span>🪱 " + S.manges + " proie" + (S.manges > 1 ? "s" : "") + (S.comboMax >= 2 ? " (combo ×" + S.comboMax + ")" : "") + " · ✨ " + S.epice + " · " + (S.chocs ? "🪨 " + S.chocs + " choc" + (S.chocs > 1 ? "s" : "") + " (+" + String(S.chocs * M.PENALITE).replace(".", ",") + " s)" : "aucun choc") + "</span>" +
+      "<span>🍽️ " + S.manges + " proie" + (S.manges > 1 ? "s" : "") + (S.comboMax >= 2 ? " (combo ×" + S.comboMax + ")" : "") + " · ✨ " + S.epice + " · " + (S.chocs ? "🪨 " + S.chocs + " choc" + (S.chocs > 1 ? "s" : "") + " (+" + String(S.chocs * M.PENALITE).replace(".", ",") + " s)" : "aucun choc") + "</span>" +
       (bat.length ? "<small>🏜️ Tu passes devant " + bat.map(esc2).join(", ") + "</small>" : "") +
       '<div class="ver-baron">' + window.VER_APRES(rec, true) + "</div>" +
       '<small class="ver-env">' + (apercu() ? "Aperçu : cette course n'est envoyée nulle part." : J.envoiTxt || "⏳ Envoi de ta course…") + "</small>" +
@@ -506,8 +513,8 @@ function vsVerMoteur_() {
     try { r = typeof posterAdmin === "function" ? await posterAdmin({ action: "ver", op: "coup", temps: S.chrono, gestes, depart: d.id, mois: J.moisDepart }, 20000) : null; } catch (e) { r = null; }
     if (r && r.ok) {
       if (Array.isArray(r.coups)) { SRV = r; SRV_T = Date.now(); }
-      dire("✅ " + (r.message || "Course enregistrée.") + (r.mesEssais > 0 ? " · ✋ " + essais(r.mesEssais) + " ce mois-ci" : ""));
-      if (JEU === J && J.S === S) { const b = J.carte.querySelector(".ver-baron"); if (b) b.innerHTML = window.VER_APRES(+lire(cleRecord()) || S.chrono, true); }
+      dire("✅ " + (r.message || "Course enregistrée."));   // les essais ✋ sont dans le bloc du Baron (une seule fois)
+      if (JEU === J && J.S === S) { const b = J.carte.querySelector(".ver-baron"); if (b) b.innerHTML = window.VER_APRES(meilleurConnu() || S.chrono, true); }
       FANT_T = 0; poserEntreeVer(); try { if (typeof chargerMJ === "function") chargerMJ(true); } catch (x) { /* plus tard */ }
     } else dire("⚠️ " + (r && r.erreur === "reseau" ? "Pas de réseau : cette course n'est pas partie. Rejoue quand le réseau revient." : (r && r.message) || "Le serveur n'a pas reçu cette course : rejoue."));
   }
@@ -556,6 +563,7 @@ function vsVerMoteur_() {
       const cle = S.rt[i] ? i + "t" : i; let sp = J.rocs.get(cle); if (!sp) { sp = spriteRocher(o, k, !!S.rt[i]); J.rocs.set(cle, sp); }
       const T = o.R * 1.25 + 12; g.drawImage(sp, o.x - T, Y(o.s) - T, 2 * T, 2 * T); }
     for (let i = 0; i < P.proies.length; i++) { const p = P.proies[i]; if (p.s < bas) continue; if (p.s > haut) break; if (S.pm[i]) continue; proie(g, J, p, M.proieX(p, S.dist), Y(p.s), S.dist); }
+    { const e = echelle(S.manges), r = R_TETE * e * 1.15; J.etiquettes = [{ x0: S.hx - r, x1: S.hx + r, y0: Y(hs) - r, y1: Y(hs) + r, tete: true }]; }   // la tête du joueur : jamais d'étiquette dessus
     if (!J.accueil) for (const F of J.G) dessinerFantome(g, J, F, Y);
     ver(g, J, hs, Y);
     for (const p of J.parts) { if (p.v <= 0) continue; g.globalAlpha = clamp(p.v, 0, 1); g.fillStyle = p.c; g.fillRect(p.x - p.r, Y(p.s) - p.r, p.r * 2, p.r * 2); }
@@ -565,8 +573,6 @@ function vsVerMoteur_() {
     for (const t of J.textes) { g.globalAlpha = clamp(t.v * 1.5, 0, 1); g.font = "800 " + t.taille + "px Nunito, system-ui, sans-serif"; const y = Y(t.s) - (t.v0 - t.v) * 30;
       g.lineWidth = 4; g.strokeStyle = "rgba(40,25,30,.75)"; g.strokeText(t.t, t.x, y); g.fillStyle = t.c; g.fillText(t.t, t.x, y); }
     g.globalAlpha = 1;
-    if (J.combo) { const a = clamp(J.combo.v * 2, 0, 1), z = 1 + Math.max(0, J.combo.v - 1) * 1.5; g.globalAlpha = a; g.font = "900 " + Math.round(30 * z) + "px Nunito, system-ui, sans-serif";
-      g.lineWidth = 6; g.strokeStyle = "rgba(60,20,10,.8)"; g.strokeText("Combo ×" + J.combo.n + " !", W / 2, H * .3); g.fillStyle = "#FFC24A"; g.fillText("Combo ×" + J.combo.n + " !", W / 2, H * .3); g.globalAlpha = 1; }
     if (S.etat === "depart" && !J.accueil) { const n = 3 - Math.floor(S.n * PAS / .8); if (n > 0) { g.font = "900 64px Nunito, system-ui, sans-serif"; g.lineWidth = 6; g.strokeStyle = "rgba(40,25,30,.7)"; g.strokeText(n, W / 2, H * .38); g.fillStyle = "#FFF3D6"; g.fillText(n, W / 2, H * .38);
       g.font = "800 16px Nunito, system-ui, sans-serif"; g.lineWidth = 4; g.strokeText("Glisse le doigt pour guider le ver", W / 2, H * .38 + 52); g.fillText("Glisse le doigt pour guider le ver", W / 2, H * .38 + 52); } }
   }
@@ -663,7 +669,11 @@ function vsVerMoteur_() {
     g.strokeStyle = "#E8EEF8"; g.lineWidth = R_TETE * 1.6 * e; g.stroke();
     g.beginPath(); g.arc(x, y, R_TETE * e, 0, 6.283); g.fillStyle = "#F4F7FC"; g.fill(); g.lineWidth = 1.5; g.strokeStyle = "#9FB0C8"; g.stroke();
     g.globalAlpha = .9; g.font = "800 12px Nunito, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-    g.lineWidth = 3; g.strokeStyle = "rgba(40,30,45,.7)"; g.strokeText(F.lab, x, y - R_TETE * e - 12); g.fillStyle = "#FFFFFF"; g.fillText(F.lab, x, y - R_TETE * e - 12);
+    const lw = g.measureText(F.lab).width + 6; let ly = y - R_TETE * e - 12;
+    const touche = q => J.etiquettes.some(o => x - lw / 2 < o.x1 && x + lw / 2 > o.x0 && ly - 8 < o.y1 && ly + 8 > o.y0);
+    for (let k = 0; k < 12 && touche(); k++) ly -= 17;   // elle touche une autre étiquette ou la tête : on la monte d'un cran
+    J.etiquettes.push({ x0: x - lw / 2, x1: x + lw / 2, y0: ly - 8, y1: ly + 8, lab: F.lab });
+    g.lineWidth = 3; g.strokeStyle = "rgba(40,30,45,.7)"; g.strokeText(F.lab, x, ly); g.fillStyle = "#FFFFFF"; g.fillText(F.lab, x, ly);
     g.globalAlpha = 1;
   }
 
@@ -677,7 +687,8 @@ function vsVerMoteur_() {
       ".ver-hud span{background:rgba(30,20,36,.78);border:1px solid rgba(255,255,255,.14);padding:7px 8px;border-radius:999px;font-variant-numeric:tabular-nums;white-space:nowrap}.ver-hud .ver-chr{min-width:5.6em;text-align:center}" +
       ".ver-x{pointer-events:auto;margin-left:auto;flex:none;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(20,12,20,.6);color:#fff;font-size:16px;cursor:pointer}" +
       ".ver-barres{position:absolute;top:calc(env(safe-area-inset-top,0px) + 54px);left:12px;right:12px;display:flex;align-items:center;gap:10px;pointer-events:none;z-index:3;font:800 12px/1 Nunito,system-ui,sans-serif}" +
-      ".ver-prog{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden}.ver-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#FFB45A,#FFE6A6)}" +
+      ".ver-prog{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden}.ver-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#FFB45A,#FFE6A6)}.ver-drapeau{font-size:14px;margin-left:-6px}" +
+      ".ver-ov.en-pause .ver-cadre::after{content:\"\";position:absolute;inset:0;background:#1E1424}" +
       ".ver-elan{display:flex;align-items:center;gap:6px;background:rgba(30,20,36,.78);padding:5px 9px;border-radius:999px}.ver-elan b{display:block;width:74px;height:8px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden}" +
       ".ver-elan b i{display:block;height:100%;width:0;background:linear-gradient(90deg,#B8481A,#E07A2A 60%,#FFC86A)}.ver-ov.plein .ver-elan{box-shadow:0 0 0 2px #FFC86A}" +
       ".ver-cadre{position:absolute;border-radius:16px;overflow:hidden;box-shadow:0 6px 30px rgba(0,0,0,.45);background:#D9A866}.ver-cv{display:block;width:100%;height:100%}" +
@@ -713,14 +724,15 @@ function vsVerMoteur_() {
     try { const r = typeof posterAdmin === "function" ? await posterAdmin({ action: "ver", op: "etat" }, 15000) : null; if (r && r.ok && Array.isArray(r.coups)) { SRV = r; poserEntreeVer(); } } catch (e) { /* plus tard */ }
   }
   function etatBaron() {
-    const moi = +lire(cleRecord()) || 0;
+    const moi = meilleurConnu();
     if (apercu()) {   // aperçu admin : les coups des autres sont inventés (c'est écrit), le mien est celui de l'aperçu
       const coups = FAUX_COUPS.map(([n, t]) => ({ n, t, d: degats(t) })).concat([{ n: "Toi", t: moi || null, d: degats(moi), moi: true }]), total = coups.reduce((a, c) => a + c.d, 0);
       return { coups, total, pvMax: BARON_PV, pv: Math.max(0, BARON_PV - total), battu: total >= BARON_PV, faux: true, mois: 202701 }; }
-    if (SRV) { const nm = moiNom(), mm = SRV.mois === MOIS_K ? moi : 0, coups = SRV.coups.map(c => { const mien = c.nom === nm, t = mien && mm && (!c.t || mm < c.t) ? mm : c.t; return { n: c.nom, t: t || null, d: degats(t || 0), moi: mien, e: Math.floor(+c.essais) || 0 }; });   // ✋ essais du mois (serveur)
+    if (SRV) { const nm = moiNom(), mm = SRV.mois === moisCourant() ? moi : 0, coups = SRV.coups.map(c => { const mien = c.nom === nm, local = mien && mm && (!c.t || mm < c.t), t = local ? mm : c.t;
+        return { n: c.nom, t: t || null, d: !local && typeof c.d === "number" ? c.d : degats(t || 0), moi: mien, e: Math.floor(+c.essais) || 0 }; });   // ✋ essais du mois (serveur)
       const total = coups.reduce((a, c) => a + c.d, 0), pvMax = SRV.pvMax || BARON_PV; return { coups, total, pvMax, pv: Math.max(0, pvMax - total), battu: total >= pvMax, direct: true, mois: SRV.mois }; }
     const nm = moiNom(), noms = (typeof D !== "undefined" && D && D.personnes || []).map(p => p.nom), coups = noms.map(n => ({ n, t: n === nm && moi ? moi : null, d: n === nm ? degats(moi) : 0, moi: n === nm }));   // en attendant le serveur : les vrais pilotes, jamais de coups inventés
-    const total = coups.reduce((a, c) => a + c.d, 0); return { coups, total, pvMax: BARON_PV, pv: Math.max(0, BARON_PV - total), battu: false, charge: true, mois: MOIS_K };
+    const total = coups.reduce((a, c) => a + c.d, 0); return { coups, total, pvMax: BARON_PV, pv: Math.max(0, BARON_PV - total), battu: false, charge: true, mois: moisCourant() };
   }
   /** le trophée du monde (envoyé par le serveur avec le mini-jeu du mois ; rien d'écrit en dur ici) */
   function trophee() { try { const C = window.__VER_C || (MJ && MJ.courant), t = C && C.recompense && C.recompense.trophee; if (t && t.nom) return "Trophée " + (t.ico || "🏆") + " « " + t.nom + " »"; } catch (e) { /* */ } return "Le trophée du monde"; }
@@ -746,9 +758,9 @@ function vsVerMoteur_() {
     (avecE ? '<p class="vb-note">✋ ' + (typeof AIDE_ESSAIS === "string" ? AIDE_ESSAIS : "essais = parties jouées ce mois-ci") + "</p>" : ""); }
   /** le Baron sur l'écran de fin (n'envoie jamais rien : l'envoi passe par « envoyer », avec les gestes) */
   window.VER_APRES = function (t) {
-    const avant = window.__BARON_AVANT || 0, e = etatBaron(), coup = degats(+lire(cleRecord()) || t || 0), gagne = coup - avant;
+    const avant = window.__BARON_AVANT || 0, e = etatBaron(), mien = e.coups.find(c => c.moi), coup = mien && mien.d ? mien.d : degats(meilleurConnu() || t || 0), gagne = coup - avant;   // les dégâts du serveur quand il les donne
     return htmlBaron(e, '<em class="vb-coup">⚔️ Ton coup : ' + coup + " dégâts" + (gagne > 0 && avant > 0 ? " (+" + gagne + ", record battu)" : "") + "<br><small>ton meilleur chrono du mois, pas la somme des courses" +
-      (!apercu() && SRV && SRV.mois === MOIS_K && SRV.mesEssais > 0 ? " · ✋ " + essais(SRV.mesEssais) + " ce mois-ci" : "") + "</small></em>");
+      (!apercu() && SRV && SRV.mois === moisCourant() && SRV.mesEssais > 0 ? " · ✋ " + essais(SRV.mesEssais) + " ce mois-ci" : "") + "</small></em>");
   };
   function ouvrirCoups() { styleVer(); chargerBaron(true); const e = etatBaron(), o = document.createElement("div"); o.className = "vb-ov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Le Baron Harkonnen");
     o.innerHTML = '<div class="vb-fiche">' + htmlBaron(e) + htmlCoups(e) + '<button type="button" class="vb-f">Fermer</button></div>'; document.body.appendChild(o);

@@ -2553,6 +2553,10 @@ summary.rm-t { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap
 .plaque.pl-voliere { color: #FFF7DA; background: linear-gradient(180deg, #3E3F73, #1B2347); border: 1px solid #0E1330; box-shadow: inset 0 0 0 1.5px #C9B79C; }
 .plaque.pl-cheshire { color: #FFFFFF; background: linear-gradient(180deg, #9B5CC9, #5E2A8A); border: 1px solid #3E1A5E; box-shadow: inset 0 0 0 1.5px #E2CCF5, 0 0 5px rgba(201,242,78,.35); }
 .mj-tab li .nmp, .mj-tab li small { min-width: 0; }
+/* ✋ (Théo, 02/12/2026) le nombre d'essais dans les tableaux et la cérémonie des mini-jeux */
+.mj-tab li small .ess, .mj-cer-tab small .ess { font-size: inherit; font-weight: 400; opacity: .8; }
+.mj-tab .ess-aide { margin: 6px 0 0; font-size: 11.5px; line-height: 1.3; color: var(--ink-2); text-align: center; }
+.mj-cer .ess-aide { margin: 4px 0 0; font-size: 11.5px; line-height: 1.3; opacity: .75; }
 /* 🎲 mini-jeux : décors (suite) et plaques */
 .mj-d4 .p2 { animation: mjBrille 1.4s ease-in-out infinite alternate; } .mj-d4.e1 .p4 { animation: mjFlotte 3s ease-in-out infinite; } .mj-d4 .p3 { animation: mjVol 3s ease-in-out infinite; }
 .mj-d5 .p1 { transition: opacity .6s; } .mj-d5.e1 .p1 { animation: mjFlotte 2.6s ease-in-out infinite; } .mj-d5 .p2 { animation: mjBrille .8s ease-in-out infinite alternate; }
@@ -3289,6 +3293,11 @@ body:has(.av-ov) .toast, body:has(.av-case) .toast { z-index: 99; }
 .av-clas-l .av-nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .av-clas-l .av-nm small { font-weight: 500; color: #FFE596; }
 .av-clas-l .av-sc { flex: none; color: #fff; font-variant-numeric: tabular-nums; }
+/* ✋ (Théo, 02/12/2026) le nombre d'essais : petit et discret, à côté du score (« 55 · 9 essais ») */
+.av-clas-l .av-ess { flex: none; margin-left: -4px; font: 500 11px/1.2 var(--f-text); color: #AFC0DA; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.av-ess-aide { margin: 5px 0 0; font: 500 11px/1.3 var(--f-text); color: #AFC0DA; }
+.avr-l .avr-j .av-ess { display: block; font-style: normal; opacity: .85; white-space: nowrap; }
+.av-roicarte .av-ess-aide { display: block; margin: 0 0 4px; color: #CFE9D8; }
 .av-vide { margin: 4px 0 0; font: 500 13px/1.35 var(--f-text); color: #C9D6EA; }
 .av-roi .av-roi-g { color: #FFE596; font-weight: 600; margin-top: 4px; }
 /* la course au roi de Noël (haut du Classement) : un paquet vert sapin à ruban d'or, sous l'entrée rouge du calendrier */

@@ -136,6 +136,12 @@ function repeindreCarteMJ(el, C, ap, message) {
   const c = neuf.firstElementChild; if (ap) c.classList.add("mj-ap");
   el.replaceWith(c); brancherCarteMJ(c, C, ap);
 }
+/* ---------- ✋ (Théo, 02/12/2026) le nombre d'essais, à côté du score dans les classements des mini-jeux (ver, hibou, croquet, Avent) ---------- */
+/** « 23 essais » / « 1 essai » ; rien pour 0 ou un nombre illisible (le serveur ne l'a pas envoyé) */
+function texteEssais(n) { n = Math.floor(Number(n)); return n > 0 ? n + " essai" + (n > 1 ? "s" : "") : ""; }
+/** le petit bout discret « · 23 essais » à poser après un score */
+function htmlEssais(n) { const t = texteEssais(n); return t ? '<small class="ess"> · ' + esc(t) + "</small>" : ""; }
+const AIDE_ESSAIS = "essais = parties jouées ce mois-ci, comptées depuis le 2 décembre";
 /* ---------- les peintres : un par type de jeu (aucun texte de règle ici, tout vient du serveur) ---------- */
 /** la coque commune : titre, décor, mot de la nuit, ligne du jour, [le milieu du peintre], compteurs, objectif commun, [les actions], tableau, règle */
 function coqueMJ(C, E, o, milieu, actions) {
@@ -153,7 +159,8 @@ function coqueMJ(C, E, o, milieu, actions) {
       (Array.isArray(k.paliers) ? k.paliers.slice(0, -1).map(p => '<b class="mj-pal' + ((+k.val || 0) >= p ? " ok" : "") + '" style="left:' + Math.round(Math.max(0, Math.min(1, p / (+k.objectif || 1))) * 100) + '%"></b>').join("") : "") + "</span>" +
       (Array.isArray(k.paliers) ? '<small class="mj-pals">' + k.paliers.map((p, i) => ((+k.val || 0) >= p ? "✅ " : "🔒 ") + esc(String(p)) + (Array.isArray(k.palLib) && k.palLib[i] ? " " + esc(k.palLib[i]) : "")).join(" · ") + "</small>" : "") + "</div>" : "") +
     (E.fait ? '<p class="mj-fait" aria-live="polite">✅ ' + esc(o.message || E.message || "Fait pour aujourd'hui. Reviens demain !") + "</p>" : (actions || "")) +
-    (E.tableau && E.tableau.length ? '<details class="mj-tab"><summary>📊 Le tableau</summary><ol>' + E.tableau.map(t => '<li class="' + (t.nom === (o.ap ? "Toi (aperçu)" : moiVrai()) ? "moi" : "") + '"><span class="nmp" style="--c:' + (o.ap ? "var(--accent)" : couleur(t.nom)) + '"><i></i>' + esc(t.nom) + "</span><small>" + esc(t.txt || String(t.val)) + "</small></li>").join("") + "</ol></details>" : "") +
+    (E.tableau && E.tableau.length ? '<details class="mj-tab"><summary>📊 Le tableau</summary><ol>' + E.tableau.map(t => '<li class="' + (t.nom === (o.ap ? "Toi (aperçu)" : moiVrai()) ? "moi" : "") + '"><span class="nmp" style="--c:' + (o.ap ? "var(--accent)" : couleur(t.nom)) + '"><i></i>' + esc(t.nom) + "</span><small>" + esc(t.txt || String(t.val)) + htmlEssais(t.essais) + "</small></li>").join("") + "</ol>" +
+      (E.tableau.some(t => t.essais > 0) ? '<p class="ess-aide">✋ ' + esc(AIDE_ESSAIS) + "</p>" : "") + "</details>" : "") +
     '<button type="button" class="lien mj-regle" data-mj-regle>📖 La règle du mini-jeu</button></div>';
 }
 /** le décor de la carte du croquet (gravure ancienne : haies taillées, roses, un garde-carte en arceau, le hérisson) ; palier 1 : roses rouges, palier 2 : la couronne tombe */
@@ -414,7 +421,8 @@ function ceremonieMJ(r, exemple, apres) {
     (R.titre && g.length ? '<p class="cbo-grave">Surnom du mois « ' + esc(R.titre) + " »" + (g.includes(moi) ? " : c'est toi !" : "") + "</p>" : "") +
     (r.commun ? '<p class="mj-cer-commun' + (r.commun.reussi ? " ok" : "") + '">' + (r.commun.reussi ? "🤝 " + esc(R.trophee ? R.trophee.ico + " Trophée « " + R.trophee.nom + " » pour tout le monde ! " : "") : "🤝 ") + esc(r.commun.texte || "") + "</p>" : "") +
     (r.texte ? "<p>" + esc(r.texte) + "</p>" : "") +
-    (r.tableau && r.tableau.length ? '<ol class="mj-cer-tab">' + r.tableau.slice(0, 5).map(t => '<li class="' + (g.includes(t.nom) ? "or" : "") + '"><b>' + esc(t.nom) + "</b><small>" + esc(t.txt || String(t.val)) + "</small></li>").join("") + "</ol>" : "") +
+    (r.tableau && r.tableau.length ? '<ol class="mj-cer-tab">' + r.tableau.slice(0, 5).map(t => '<li class="' + (g.includes(t.nom) ? "or" : "") + '"><b>' + esc(t.nom) + "</b><small>" + esc(t.txt || String(t.val)) + htmlEssais(t.essais) + "</small></li>").join("") + "</ol>" +
+      (r.tableau.some(t => t.essais > 0) ? '<p class="ess-aide">✋ ' + esc(AIDE_ESSAIS.replace("ce mois-ci", "pendant le mois")) + "</p>" : "") : "") +
     (R.objet && g.length && typeof vignetteItem === "function" && ITEMS[R.objet[0]] && ITEMS[R.objet[0]][R.objet[1]] ? '<div class="tk-obj"><span>Objet d\'écurie gagné</span>' + vignetteItem(R.objet[0], R.objet[1], exemple ? "" : g[0], e) + "</div>" : "") +
     '<p class="cbo-flair">Aucun point au championnat : seulement la gloire.</p>' +
     '<div class="btn-row">' + (MJ_EQ = (exemple || typeof btnEquiper !== "function" ? "" : R.objet && g.includes(moi) ? btnEquiper(R.objet[0], R.objet[1]) : r.commun && r.commun.reussi && typeof TROPHEES_MONDES !== "undefined" && (TROPHEES_MONDES.find(t => t.univers === r.univers) || {}).gain ? btnEquiper(...TROPHEES_MONDES.find(t => t.univers === r.univers).gain[0]) : "")) + (exemple ? "" : '<button class="btn ' + (MJ_EQ ? "ghost" : "acc") + '" type="button" data-mj-vit>Voir le trophée</button>') +   // v20.70 · 🏎️ Équiper maintenant

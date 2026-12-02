@@ -178,6 +178,23 @@ function decorCroquet(s, u) {
     (p >= 2 ? '<path d="M14 38L14 32 17 34 20 30 23 34 26 32 26 38Z" fill="#D4A62A" stroke="#2B1D14" stroke-width=".8"/>' : '<path d="M-5 0L-5 -6 -2.5 -3 0 -8 2.5 -3 5 -6 5 0Z" fill="#D4A62A" stroke="#2B1D14" stroke-width=".8"/>') + "</g>" +
     (s.b ? '<g transform="translate(60 26)"><path d="M-12 0Q0 9 12 0Q0 4 -12 0Z" fill="#FFFDF4" stroke="#2B1D14"/></g>' : "") + "</svg>";
 }
+/** le décor de la carte de l'Anneau invisible (terre de cendres, tour noire et son Œil, montagne de feu, le voyageur encapuchonné et son faisceau) ;
+ *  palier 1 : l'aube se lève sur les cendres ; palier 2 : l'Œil se fêle ; palier 3 : la montagne s'embrase */
+function decorAnneau(s, u) {
+  const p = +s.palier || 0;
+  return '<svg class="mj-deco mj-d4" viewBox="0 0 320 120"><defs><linearGradient id="' + u + 'c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#140806"/><stop offset="1" stop-color="' + (p >= 1 ? "#9A5426" : "#5A200C") + '"/></linearGradient>' +
+    '<radialGradient id="' + u + 'o"><stop offset="0" stop-color="#FFD27A"/><stop offset=".5" stop-color="#FF6A1A" stop-opacity=".7"/><stop offset="1" stop-color="#FF6A1A" stop-opacity="0"/></radialGradient>' +
+    '<linearGradient id="' + u + 'f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF8A2A" stop-opacity=".05"/><stop offset="1" stop-color="#FF8A2A" stop-opacity=".45"/></linearGradient></defs>' +
+    '<rect width="320" height="120" rx="12" fill="url(#' + u + 'c)"/>' +
+    (p >= 1 ? '<circle cx="18" cy="100" r="60" fill="#FFD68C" opacity=".22"/>' : "") +
+    '<path d="M196 96L246 34 262 32 318 96Z" fill="#1E0C07"/><circle cx="254" cy="32" r="' + (p >= 3 ? 20 : 11) + '" fill="url(#' + u + 'o)"/>' +
+    '<path d="M0 98Q80 86 160 94T320 92V120H0Z" fill="#1A0B06"/>' +
+    '<path d="M152 98L156 30 150 22 158 26 162 14 166 26 174 22 168 30 172 98Z" fill="#070302"/>' +
+    '<circle cx="162" cy="30" r="14" fill="url(#' + u + 'o)"/><ellipse cx="162" cy="30" rx="8" ry="3.4" fill="#FF7A22"/><ellipse cx="162" cy="30" rx="1.2" ry="3" fill="#1A0502"/>' +
+    (p >= 2 ? '<path d="M156 27L160 31 158 34" fill="none" stroke="#120604" stroke-width="1"/>' : "") +
+    '<path d="M160 32L164 32 112 100 78 100Z" fill="url(#' + u + 'f)"/>' +
+    '<g transform="translate(64 100)"><path d="M-5 0Q-4 -10 -2 -15H3Q5 -10 6 0Z" fill="#4E3A26"/><path d="M-3 -15Q1 -23 5 -15Q3 -13 1 -13Q-1 -13 -3 -15Z" fill="#3A2A1A"/><ellipse cx="1" cy="-8" rx="2.4" ry="1.6" fill="none" stroke="#F7CF55" stroke-width=".9"/></g></svg>';
+}
 const MJ_PEINTRES = {
   /** « choix du jour » : 2 ou 3 gros boutons, un seul toucher */
   choix: {
@@ -233,6 +250,14 @@ MJ_PEINTRES.croquet = {
   carte: (C, E, o) => coqueMJ(C, E, o, '<button type="button" class="btn acc mj-croquet" data-mj-croquet>🦩 Entrer dans le jardin</button>', ""),
   brancher(el, C, ap) { const b = el.querySelector("[data-mj-croquet]"); if (b) b.addEventListener("click", () => { if (!ap && !croquetPourTous()) return; b.disabled = true;
     chargerJeuCroquet(() => { b.disabled = false; window.__CROQUET_SANS_ENVOI = !!ap; window.__CROQUET_C = C; if (window.ouvrirCroquet) window.ouvrirCroquet(); }); }); }
+};
+/* 02/12/2026 · le peintre « anneau » (💍 avril 2027) : comme le croquet, pas de geste du jour ; le jeu (js/15-anneau.js, canvas 2D) se charge au toucher,
+   rejouable sans limite ; le serveur garde la plus longue marche. Aperçu admin : window.__ANNEAU_SANS_ENVOI, rien ne part au serveur. */
+function anneauPourTous() { return !!(MJ && MJ.courant && MJ.courant.type === "anneau" && mjMoisNum() === MJ.courant.mois); }
+MJ_PEINTRES.anneau = {
+  carte: (C, E, o) => coqueMJ(C, E, o, '<button type="button" class="btn acc mj-anneau" data-mj-anneau>💍 Partir avec l\'Anneau</button>', ""),
+  brancher(el, C, ap) { const b = el.querySelector("[data-mj-anneau]"); if (b) b.addEventListener("click", () => { if (!ap && !anneauPourTous()) return; b.disabled = true;
+    chargerJeuAnneau(() => { b.disabled = false; window.__ANNEAU_SANS_ENVOI = !!ap; window.__ANNEAU_C = C; if (window.ouvrirAnneau) window.ouvrirAnneau(); }); }); }
 };
 const MJ_ONGLETS = { classement: "Classement", mois: "Mois", fiche: "Vitrine", trophees: "Podium" };
 /* ---------- la chasse : l'objet caché (dessin et texte envoyés par le serveur) posé dans l'onglet tiré pour moi, tant qu'il n'est pas attrapé ---------- */
@@ -304,6 +329,7 @@ const MJ_DECORS = {
   }
 ,
     suzuka(s, o, u) {
+    if (s.anneau) return decorAnneau(s, u);   // 💍 avril 2027 : la terre de cendres (paliers : l'aube se lève, l'Œil se fêle, la montagne s'embrase)
     const nuit = !!s.a;
     return '<svg class="mj-deco mj-d4' + (s.b ? " e1" : "") + '" viewBox="0 0 320 120"><defs><linearGradient id="' + u + 'c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + (nuit ? "#1A1220" : "#5B2A2A") + '"/><stop offset="1" stop-color="' + (nuit ? "#3A2230" : "#D9774A") + '"/></linearGradient>' +
       '<radialGradient id="' + u + 'a"><stop offset="0" stop-color="#FFE38A"/><stop offset=".6" stop-color="#F2A93B"/><stop offset="1" stop-color="#F2A93B" stop-opacity="0"/></radialGradient></defs>' +

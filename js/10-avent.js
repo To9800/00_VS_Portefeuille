@@ -955,6 +955,13 @@ function chargerJeuCroquet(apres) { try { if (window.ouvrirCroquet) { if (apres)
   s.onload = () => { CROQUET_ATTENTE.splice(0).forEach(f => { try { f(); } catch (e) { } }); };
   s.onerror = () => { window.__croquetCharge = false; CROQUET_ATTENTE.length = 0; try { toast("Le jardin de la Reine ne répond pas : vérifie ta connexion et réessaie."); } catch (e) { } };
   document.head.appendChild(s); } catch (e) { /* jamais bloquant */ } }
+/* 02/12/2026 · 💍 l'Anneau invisible (mini-jeu d'avril 2027) : même chargement à la demande que le croquet (au toucher de « Partir avec l'Anneau ») */
+const ANNEAU_ATTENTE = [];
+function chargerJeuAnneau(apres) { try { if (window.ouvrirAnneau) { if (apres) apres(); return; } if (apres) ANNEAU_ATTENTE.push(apres); if (window.__anneauCharge) return; window.__anneauCharge = true;
+  const s = document.createElement("script"); s.src = "js/15-anneau.js?v=" + encodeURIComponent((self.VERSUS_VERSION || {}).app || "");
+  s.onload = () => { ANNEAU_ATTENTE.splice(0).forEach(f => { try { f(); } catch (e) { } }); };
+  s.onerror = () => { window.__anneauCharge = false; ANNEAU_ATTENTE.length = 0; try { toast("La terre de cendres ne répond pas : vérifie ta connexion et réessaie."); } catch (e) { } };
+  document.head.appendChild(s); } catch (e) { /* jamais bloquant */ } }
 function chargerProtoAdmin() { try { const tous = typeof verPourTous === "function" && verPourTous();
   if (window.__protoCharge || (!tous && (typeof apercuAutorise !== "function" || !apercuAutorise() || (typeof vueJoueur === "function" && vueJoueur())))) return; chargerJeuVer(); } catch (e) { /* jamais bloquant */ } }
 if (typeof window.rendreTrophees === "function") { const f0 = window.rendreTrophees; window.rendreTrophees = function () { const r = f0.apply(this, arguments); poserAventEntree(); chargerProtoAdmin(); return r; }; }

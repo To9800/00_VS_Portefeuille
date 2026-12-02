@@ -22,7 +22,7 @@ function fauxAvent(o, c) {
   if (c.action === "aventCase") { const j = +o.quand.slice(8, 10), ok = o.quand.slice(0, 7) === "2026-12" && c.jour === j; return { ok: true, accepte: ok, raison: ok ? undefined : "manquee", ouvert: true, mes: Object.assign({}, S.mes) }; }   // v20.74 : une case par jour
   if (c.op === "score" && o.refuse) return { ok: false, erreur: "saisie", message: "Score illisible." };   // v20.62 : le serveur refuse un score pour de bon (02/12 : « Score impossible » d’un ancien serveur reste en file, voir tavent-plafond.js)
   if (c.op === "score") { if (S.deja.includes(c.jeu)) return { ok: false, erreur: "deja", message: "demain" }; S.deja.push(c.jeu); S.mes[c.jeu] = c.score; }
-  const r = { ok: true, ouvert: true, mes: Object.assign({}, S.mes) };
+  const r = { ok: true, repart: 1, ouvert: true, mes: Object.assign({}, S.mes) };
   if (o.quand >= "2026-12-24") { r.records = [{ jeu: "cadeaux", nom: "Kévin", score: 42, ex: [] }, { jeu: "memory", nom: "Devlin", score: 18.2, ex: ["Théo"] }, { jeu: "feux", nom: "Clément", score: 231, ex: [] }]; r.roi = [{ nom: "Kévin", places: 9, jeux: 3 }, { nom: "Clément", places: 11, jeux: 3 }]; }
   return r;
 }
@@ -34,7 +34,7 @@ async function page(b, o) {
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}");
     if (c.action === "avent" || c.action === "aventCase") { const x = fauxAvent(o, c); return x ? r.fulfill({ contentType: "application/json", body: JSON.stringify(x) }) : r.abort(); }
     r.fulfill({ contentType: "application/json", body: JSON.stringify(c.action === "tickets" ? { ok: true, ouvert: false } : c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : donnees(o.session)) }); });
-  await p.addInitScript(f => { localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.q3dAffichette", "1"); localStorage.setItem("versus.tuto1", "1"); localStorage.setItem("versus.bullePortrait", "1"); localStorage.setItem("versus.chauffe1", "1"); localStorage.setItem("versus.saison1", "1"); localStorage.setItem("versus.ecurieTeaser", "1");
+  await p.addInitScript(f => { localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.aventRepart", "1"); localStorage.setItem("versus.q3dAffichette", "1"); localStorage.setItem("versus.tuto1", "1"); localStorage.setItem("versus.bullePortrait", "1"); localStorage.setItem("versus.chauffe1", "1"); localStorage.setItem("versus.saison1", "1"); localStorage.setItem("versus.ecurieTeaser", "1");
     if (f.ouvertes) localStorage.setItem("versus.avent", JSON.stringify(f.ouvertes)); if (f.admin) sessionStorage.setItem("versus.adminOn", "1"); }, { ouvertes: o.ouvertes, admin: o.admin });
   await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(1200);
   await p.evaluate(() => document.querySelectorAll(".tuto").forEach(x => x.remove()));   // v20.74 : l'annonce du jour (Nouvelles règles) se ferme d'abord : le calendrier ne s'ouvre jamais par-dessus

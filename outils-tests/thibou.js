@@ -3,10 +3,13 @@
    1. 31/01/2027, un joueur : rien du hibou (ni fichier chargé, ni carte) ;
    2. 5/02/2027, Kévin : la carte « hibou » (bouton, jauge à paliers, tableau), la pastille ; 390 px clair et sombre ;
    3. un toucher ouvre le jeu (canvas 2D), règles du serveur à l'intro ; les fantômes des amis (jamais le mien) ;
-   4. une tournée entière jouée par le pilote automatique, en temps réel : les séquences s'enchaînent dans l'ordre, chaque danger (chene, foudre) est
+   4. la 1re nuit jouée par le pilote automatique, en temps réel : les séquences s'enchaînent dans l'ordre, chaque danger (chene, foudre) est
       annoncé au moins 1 s avant de frapper, images/s mesurées pendant 30 s (processeur ralenti ×4, comme un téléphone moyen), captures ;
-   5. à la fin, la tournée part au serveur (lettres + chemin au bon format), la carte est redemandée ;
-   6. aperçu admin (décembre 2026) : le jeu s'ouvre, fantômes inventés, RIEN n'est envoyé ; 0 erreur JS partout.
+      après la pleine lune, rien ne s'arrête : la 2e nuit commence (« 🌙 Nuit 2 ») ; le départ a été noté par le serveur (op « debut ») ;
+   5. à la fin (dernière plume), la tournée part au serveur (points + chemin + carnet de vol qui retombe sur les points), la carte est redemandée ;
+   6. aperçu admin (décembre 2026) : le jeu s'ouvre, fantômes inventés, RIEN n'est envoyé ; une très longue tournée (10 minutes d'un coup,
+      puis la 8e nuit en temps réel) : images/s stables, mémoire stable ; 0 erreur JS partout ;
+   7. chez un joueur (navigateur normal) : aucun accès de test (pas de pilote automatique depuis la console : la tournée n'a plus de fin).
    Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/thibou.js  (PORT=…, CAPTURES=…, RAPIDE=1 pour sauter la tournée entière) */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const { donnees, NOMS } = require("./tmj-commun.js");
@@ -24,7 +27,7 @@ const mjEtat = (mois, fait, moi) => ({ ok: true, ouvert: true, aujourdhui: mois 
 const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t + (c || d === undefined ? "" : "  →  " + JSON.stringify(d).slice(0, 300))); };
 async function ouvrir(b, o) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", hasTouch: true, isMobile: !!o.mobile, colorScheme: o.sombre ? "dark" : "light" }), p = await ctx.newPage(), err = [];
-  const recus = { parties: [], hibEtat: 0, fant: 0, mj: 0, js: 0 };
+  const recus = { parties: [], hibEtat: 0, fant: 0, mj: 0, js: 0, debuts: 0 };
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
   p.on("request", r => { if (/13-hibou\.js/.test(r.url())) recus.js++; });
   await p.clock.setFixedTime(new Date(o.quand));
@@ -33,7 +36,7 @@ async function ouvrir(b, o) {
     if (c.action === "mj") { recus.mj++;
       if (c.op === "apercu") return rep({ ok: true, mois: 202702, id: "hibou", univers: "djeddah", type: "hibou", contenu: CONTENU, recompense: REC, apercu: true, jour: c.jour || 1, fin: 28, etat: Object.assign(etatHibou(false, null), { tableau: [{ nom: "Pilote A", val: 88, txt: "88 EXEMPLE" }] }) });
       return rep(o.mois ? mjEtat(o.mois, fait, moi) : { ok: true, ouvert: false }); }
-    if (c.action === "hibou") { if (c.op === "partie") { recus.parties.push(c); fait = true; moi = c.lettres; return rep({ ok: true, record: true, message: "EXEMPLE enregistré", mois: 202702, ouvert: true, total: 130 + c.lettres, palier: 1, paliers: [100, 250, 500], meilleurs: [] }); }
+    if (c.action === "hibou") { if (c.op === "debut") { recus.debuts++; return rep({ ok: true, debut: true }); } if (c.op === "partie") { recus.parties.push(c); fait = true; moi = c.lettres; return rep({ ok: true, record: true, message: "EXEMPLE enregistré", mois: 202702, ouvert: true, total: 130 + c.lettres, palier: 1, paliers: [100, 250, 500], meilleurs: [] }); }
       recus.hibEtat++; if (c.fantomes) recus.fant++;
       return rep({ ok: true, ouvert: true, mois: 202702, meilleurs: [{ nom: "Clément", n: 70 }], total: 130, palier: 1, paliers: [100, 250, 500],
         fantomes: c.fantomes ? [{ nom: "Clément", n: 70, dt: .25, c: chemin(10, 30) }, { nom: "Kévin", n: 50, dt: .25, c: chemin(12, 20) }] : undefined }); }
@@ -115,18 +118,26 @@ const allerCourse = p => p.evaluate(async () => { document.querySelectorAll(".re
       await quand(() => { const S = __HIB().S; return S.segK === "lac" && S.P.E.some(e => S.t > e.ts + .02 && S.t < e.ts + .2); }, "5b-eclair");
       await capture(80, "6-pleine-lune"); }
     else await p.evaluate(() => { const S = __HIB().S; S.t = 89.95; });
+    // la pleine lune n'est plus la fin : la 2e nuit commence (le hibou continue tant qu'il a des plumes)
+    await p.waitForFunction(() => __HIB().S && (__HIB().S.t >= 91.5 || __HIB().etat === "fin"), null, { timeout: 120000 });
+    const nuit2 = await p.evaluate(() => ({ nuit: __HIB().S.nuit, etat: __HIB().etat, hud: document.querySelector(".hib-t").textContent, msg: document.querySelector(".hib-msg").textContent, seq: __HIB().S.segK }));
+    ok(nuit2.etat === "vol" && nuit2.nuit === 1 && nuit2.hud === "🌙 2" && nuit2.seq === "dehors", "après la pleine lune, rien ne s'arrête : la 2e nuit commence devant les tours (« 🌙 2 » en haut)", nuit2);
+    if (!rapide) { await p.waitForTimeout(200); await p.screenshot({ path: OUT + "/6b-nuit-2.png" }); }
+    ok(recus.debuts === 1 && recus.parties.length === 0, "le départ de la tournée a été noté par le serveur (une demande « debut »), rien d'autre n'est parti en vol", recus);
+    await p.evaluate(() => window.__HIB_FIN());   // la dernière plume tombe
     await p.waitForFunction(() => __HIB().etat === "fin", null, { timeout: 120000 });
-    const bilan = await p.evaluate(() => { const S = __HIB().S, J = S.journal; return { seq: J.filter(j => j[0] === "seq").map(j => j[2]), ann: J.filter(j => j[0] === "annonce").map(j => [j[1], j[2]]), fr: J.filter(j => j[0] === "frappe").map(j => [j[1], j[2]]), n: S.livrees, pourquoi: S.pourquoi, chocs: S.chocs, t: S.t }; });
+    const bilan = await p.evaluate(() => { const S = __HIB().S, J = S.journal; return { seq: J.filter(j => j[0] === "seq").map(j => j[2]), ann: J.filter(j => j[0] === "annonce").map(j => [j[1], j[2]]), fr: J.filter(j => j[0] === "frappe").map(j => [j[1], j[2]]), n: S.livrees, pourquoi: S.pourquoi, chocs: S.chocs, t: S.t, nuits: J.filter(j => j[0] === "nuit").map(j => j[2]) }; });
     if (!rapide) {
-      ok(bilan.seq.join() === "salle,courants,tour,chene,lac,lune", "les séquences s'enchaînent dans l'ordre : dehors → " + bilan.seq.join(" → "), bilan.seq);
-      const avant = bilan.fr.every(([tf, k]) => bilan.ann.some(([ta, ka]) => ka === k && tf - ta >= 1 && tf - ta < 2));
-      ok(bilan.fr.length >= 5 && bilan.fr.some(f => f[1] === "chene") && bilan.fr.some(f => f[1] === "foudre") && avant, "chaque danger est annoncé avant de frapper (≥ 1 s) : " + bilan.fr.length + " coups (chene et foudre), " + bilan.ann.length + " annonces", { fr: bilan.fr.slice(0, 4), ann: bilan.ann.slice(0, 4) });
-      ok(bilan.pourquoi === "aube" && bilan.n > 20, "le pilote automatique finit la tournée à l'aube : " + bilan.n + " lettres, " + bilan.chocs + " choc(s)", bilan);
+      ok(bilan.seq.slice(0, 7).join() === "salle,courants,tour,chene,lac,lune,dehors" && bilan.nuits.join() === "1", "les séquences s'enchaînent dans l'ordre : dehors → " + bilan.seq.slice(0, 7).join(" → ") + " (la 2e nuit)", bilan.seq);
+      const avant = bilan.fr.every(([tf, k]) => bilan.ann.some(([ta, ka]) => ka === k && tf - ta >= 1 && tf - ta < 2.3));
+      ok(bilan.fr.length >= 5 && bilan.fr.some(f => f[1] === "chene") && bilan.fr.some(f => f[1] === "foudre") && avant, "chaque danger est annoncé avant de frapper (≥ 1 s ; un éclair plus tôt s'il descend plus bas) : " + bilan.fr.length + " coups (chene et foudre), " + bilan.ann.length + " annonces", { fr: bilan.fr.slice(0, 4), ann: bilan.ann.slice(0, 4) });
+      ok(bilan.pourquoi === "plumes" && bilan.n > 20 && bilan.t > 90, "le pilote automatique a traversé la 1re nuit (" + bilan.n + " points, " + bilan.chocs + " choc(s)) ; la tournée ne finit qu'à la dernière plume", bilan);
     }
     for (let i = 0; i < 40 && !recus.parties.length; i++) await p.waitForTimeout(250);
     const c = recus.parties[0] || {};
-    ok(recus.parties.length === 1 && c.lettres === bilan.n && c.mois === 202702 && c.trace && c.trace.dt === .25 && /^[A-Za-z0-9_-]+$/.test(c.trace.c) && c.trace.c.length % 2 === 0 && c.trace.c.length <= 1000 && c.trace.c.length >= 20,
-      "la tournée part au serveur une fois : lettres = score affiché (" + c.lettres + "), mois de départ, chemin au bon format (" + (c.trace && c.trace.c.length) + " caractères)", { n: recus.parties.length, lettres: c.lettres, mois: c.mois });
+    const rejoue = await p.evaluate(c => window.__HIB_MOTEUR.rejouerTournee(c.liv, c.ch), c);
+    ok(recus.parties.length === 1 && c.lettres === bilan.n && c.mois === 202702 && c.trace && c.trace.dt === .25 && /^[A-Za-z0-9_-]+$/.test(c.trace.c) && c.trace.c.length % 2 === 0 && c.trace.c.length <= 8000 && c.trace.c.length >= 20 && rejoue === c.lettres && typeof c.ch === "string",
+      "la tournée part au serveur une fois : points = score affiché (" + c.lettres + "), mois de départ, chemin au bon format (" + (c.trace && c.trace.c.length) + " caractères), carnet de vol qui retombe sur les points (" + rejoue + ")", { n: recus.parties.length, lettres: c.lettres, mois: c.mois, rejoue });
     for (let i = 0; i < 40 && recus.mj < 3; i++) await p.waitForTimeout(250);
     ok(recus.mj >= 2, "après la tournée, la carte du mini-jeu est redemandée", recus.mj);
     const fin = await p.evaluate(() => (document.querySelector(".hib-msg.fin") || {}).textContent || "");
@@ -135,6 +146,8 @@ const allerCourse = p => p.evaluate(async () => { document.querySelectorAll(".re
     // codage du chemin : aller-retour fidèle
     const rt = await p.evaluate(() => { const T = window.__HIB_TRACE, tr = []; for (let i = 0; i < 361; i++) tr.push(100 + Math.sin(i / 7) * 80, 320 + Math.cos(i / 5) * 200); const x = T.coder(tr), y = T.decoder(x); let e = 0; for (let i = 0; i < tr.length; i++) e = Math.max(e, Math.abs(y.p[i] - tr[i])); return { n: y.n, e: +e.toFixed(1), l: x.c.length }; });
     ok(rt.n === 361 && rt.e <= 6 && rt.l === 722, "chemin codé puis décodé : 361 positions (90 s), écart ≤ 6 unités, 722 caractères", rt);
+    const rtL = await p.evaluate(() => { const T = window.__HIB_TRACE, tr = []; for (let i = 0; i < 4 * 3600; i++) tr.push(100, 320 + Math.cos(i / 5) * 200); const x = T.coder(tr), y = T.decoder(x); return { dt: x.dt, l: x.c.length, n: y && y.n }; });
+    ok(rtL.dt === 1 && rtL.l <= 8000 && rtL.n === 3600, "une tournée d'une heure : le chemin garde une position par seconde (3 600 positions, " + rtL.l + " caractères au plus 8 000)", rtL);
     const retour = await p.evaluate(() => { const f = typeof fermerFenetreOuverte === "function" && fermerFenetreOuverte(); return { f, reste: !!document.querySelector(".hib-ov") }; });
     ok(retour.f && !retour.reste, "le bouton retour du téléphone ferme le jeu (fermerFenetreOuverte)", retour); await p.waitForTimeout(500);
     ok(!err.length, "le jeu : 0 erreur JS", err.slice(0, 4)); await ctx.close(); }
@@ -155,10 +168,33 @@ const allerCourse = p => p.evaluate(async () => { document.querySelectorAll(".re
       await p.evaluate(() => { __HIB().S.t = 41; window.__HIB_PILOTE("bon", 4); }); await p.waitForFunction(() => __HIB().S.t >= 42.5, null, { timeout: 8000 });
       await p.screenshot({ path: OUT + "/3-tour.png" });   // la tour : défilement vers le haut
       ok(await p.evaluate(() => __HIB().S.tour === true), "aperçu : la séquence de la tour (défilement vers le haut) s'affiche");
-      await p.evaluate(() => { __HIB().S.t = 89.95; }); await p.waitForFunction(() => __HIB().etat === "fin", null, { timeout: 8000 }); await p.waitForTimeout(1500);
+      // une très longue tournée : 10 minutes d'un coup (le pilote « humain parfait »), puis la 8e nuit jouée en temps réel : fluidité et mémoire
+      await p.evaluate(() => { window.__HIB_PILOTE(null); const J = __HIB(); J.qual = 1; J.taille(); });
+      const cdpM = await ctx.newCDPSession(p), tas = async () => { await cdpM.send("HeapProfiler.collectGarbage"); return (await cdpM.send("Runtime.getHeapUsage")).usedSize; };
+      const mem0 = await tas();
+      await p.evaluate(() => window.__HIB_AVANCE(600 - __HIB().S.t));
+      await p.evaluate(() => { window.__HIB_PILOTE("humain"); window.__IPS2 = []; let d = 0; const f = t => { if (d) __IPS2.push(t - d); d = t; if (__HIB() && __HIB().etat === "vol") requestAnimationFrame(f); }; requestAnimationFrame(f); });
+      const tL = await p.evaluate(() => performance.now()); await p.waitForTimeout(process.env.RAPIDE ? 8000 : 20000);
+      const long = await p.evaluate(t0 => { const v = __IPS2.slice(), d = (performance.now() - t0) / 1000, J = __HIB(), S = J.S;
+        return { etat: J.etat, nuit: S.nuit + 1, t: Math.round(S.t), ips: +(v.length / d).toFixed(1), lents: v.filter(x => x > 50).length, images: v.length, objets: S.P.O.length, eclairs: S.P.E.length, tours: Object.keys(S.P.T).length, couches: Object.keys(J.couches || {}).length, trace: S.trace.length, coutMs: +J.cout.toFixed(2) }; }, tL);
+      // la même nuit avec le processeur ralenti ×4 (un téléphone moyen)
+      await cdpM.send("Emulation.setCPUThrottlingRate", { rate: 4 }); const t4 = await p.evaluate(() => (__IPS2.length = 0, performance.now())); await p.waitForTimeout(process.env.RAPIDE ? 6000 : 15000);
+      const long4 = await p.evaluate(t0 => { const v = __IPS2.slice(), d = (performance.now() - t0) / 1000; return { ips: +(v.length / d).toFixed(1), lents: v.filter(x => x > 50).length, images: v.length, pire: Math.round(Math.max(...v)), definition: __HIB().qual }; }, t4);
+      await cdpM.send("Emulation.setCPUThrottlingRate", { rate: 1 }); await p.evaluate(() => { const J = __HIB(); J.qual = 1; J.taille(); });
+      ok(long4.ips >= 30 && long4.lents <= long4.images * .1, "la même nuit, processeur ralenti ×4 (téléphone moyen) : " + long4.ips + " images/s, " + long4.lents + " images de plus de 50 ms (pire " + long4.pire + " ms), définition ×" + long4.definition, long4);
+      const mem1 = await tas();
+      await p.screenshot({ path: OUT + "/9-nuit-8.png" });
+      ok(long.etat === "vol" && long.nuit >= 7 && long.ips >= 50 && long.lents <= long.images * .03, "une très longue tournée (" + Math.round(long.t / 60) + " min, " + long.nuit + "e nuit, ×1,45) : " + long.ips + " images/s pendant 20 s, " + long.coutMs + " ms de calcul par image", long);
+      ok(long.objets < 1200 && long.eclairs < 40 && long.tours <= 3 && long.couches < 30 && mem0 > 0 && mem1 - mem0 < 15e6, "pas de fuite de mémoire : " + long.objets + " objets du parcours gardés, " + long.couches + " dessins en réserve, mémoire " + (mem0 / 1e6).toFixed(1) + " → " + (mem1 / 1e6).toFixed(1) + " Mo après 10 minutes de vol de plus", { long, mem0, mem1 });
+      await p.evaluate(() => window.__HIB_FIN()); await p.waitForFunction(() => __HIB().etat === "fin", null, { timeout: 8000 }); await p.waitForTimeout(1500);
       const t = await p.evaluate(() => (document.querySelector(".hib-msg.fin") || {}).textContent || "");
-      ok(recus.parties.length === 0 && recus.hibEtat === 0 && /Aperçu/.test(t), "aperçu : la tournée n'est envoyée nulle part (ni score, ni demande de fantômes)", { parties: recus.parties.length, etat: recus.hibEtat });
+      ok(recus.parties.length === 0 && recus.hibEtat === 0 && recus.debuts === 0 && /Aperçu/.test(t) && /Nuit \d+/.test(t), "aperçu : la tournée n'est envoyée nulle part (ni départ, ni score, ni demande de fantômes) ; l'écran de fin dit la nuit atteinte", { parties: recus.parties.length, etat: recus.hibEtat, debuts: recus.debuts, t: t.slice(0, 120) });
       await p.evaluate(() => fermerHibou()); }
     ok(!err.length, "aperçu : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
+  // 7. chez un joueur (navigateur normal) : aucun accès de test
+  { const ctx = await b.newContext(), pg = await ctx.newPage(); await pg.addInitScript(() => { Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false }); });
+    await pg.goto("http://localhost:" + PORT + "/index.html"); await pg.addScriptTag({ url: "http://localhost:" + PORT + "/js/13-hibou.js" });
+    const acces = await pg.evaluate(() => ["__HIB", "__HIB_PILOTE", "__HIB_SIM", "__HIB_MOTEUR", "__HIB_AVANCE", "__HIB_FIN", "__HIB_TRACE", "__HIB_ENVOYER", "__HIB_PARCOURS"].filter(k => k in window).concat(typeof window.ouvrirHibou === "function" ? [] : ["ouvrirHibou absent"]));
+    ok(!acces.length, "chez un joueur (navigateur normal) : aucun accès de test (pas de pilote automatique depuis la console)", acces); await ctx.close(); }
   await b.close(); console.log("\nCaptures : " + OUT); console.log(ko.length ? "\n✗ " + ko.length + " NON" : "\n✓ Tout est OUI"); process.exit(ko.length ? 1 : 0);
 })();

@@ -227,8 +227,16 @@ const tirerVers = (p, x, y, plus) => p.evaluate(([x, y, plus]) => { const S = __
       const cdp = await ctx.newCDPSession(p); await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 }); t0 = await depart(); await p.waitForTimeout(30000); const m2 = await mesurer(t0);
       await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
       ok(m2.secondes >= 29 && m2.ips >= 30 && m2.lents <= m2.images * .1, "fluidité (processeur ralenti ×4, téléphone moyen, 30 s) : " + m2.ips + " images/s, " + m2.lents + " images de plus de 50 ms (pire " + m2.pire + " ms), définition ×" + m2.definition, m2);
+      // une très longue partie (Théo, 02/12 : sans limite) : 90 trous traversés, puis le trou 110 joué en vrai (arceaux et soldats rapides, brouillard serré)
+      const tas = async () => { await cdp.send("HeapProfiler.collectGarbage"); return (await cdp.send("Runtime.getHeapUsage")).usedSize; };
+      await p.evaluate(() => { window.__CQ_PILOTE(null); const J = __CQ(); J.qual = 1; J.taille(); }); const mem0 = await tas();
+      for (let n = 20; n <= 110; n++) { await p.evaluate(n => { const S = __CQ().S; S.roule = false; S.vise = null; __CQ_ALLER(n); S.vies = 99; }, n); await p.waitForTimeout(35); }
+      await p.evaluate(() => { window.__CQ_PILOTE("moyen", 5); }); t0 = await depart(); await p.waitForTimeout(process.env.RAPIDE ? 6000 : 15000); const m3 = await mesurer(t0);
+      const mem1 = await tas(), nc = await p.evaluate(() => Object.keys(__CQ().couches).length);
+      ok(m3.trou >= 110 && m3.ips >= 50 && m3.lents <= m3.images * .03, "très longue partie, trou " + m3.trou + " (brouillard serré, arceaux et soldats rapides) : " + m3.ips + " images/s, " + m3.coutMs + " ms de calcul par image", m3);
+      ok(nc < 15 && mem1 - mem0 < 15e6, "pas de fuite de mémoire après 90 trous : " + nc + " dessins en réserve (ceux des trous passés sont oubliés), mémoire " + (mem0 / 1e6).toFixed(1) + " → " + (mem1 / 1e6).toFixed(1) + " Mo", { nc, mem0, mem1 });
       // capture d'un trou lointain : brouillard, soldats, la Reine sans couronne
-      await p.evaluate(() => { window.__CQ_PILOTE(null); const J = __CQ(); J.qual = 1; J.taille(); __CQ_ALLER(17); J.S.vies = 2; }); await p.waitForFunction(() => __CQ().S.trou === 17 && !__CQ().S.roule && __CQ().S.trans <= 0, null, { timeout: 15000 });
+      await p.evaluate(() => { window.__CQ_PILOTE(null); const J = __CQ(); J.qual = 1; J.taille(); J.S.roule = false; J.S.vise = null; __CQ_ALLER(17); J.S.vies = 2; }); await p.waitForFunction(() => __CQ().S.trou === 17 && !__CQ().S.roule && __CQ().S.trans <= 0, null, { timeout: 15000 });
       await p.evaluate(() => { const J = __CQ(); J.S.vise = { t: 0 }; J.doigt = { x0: 200, y0: 300, x: 210, y: 385 }; const r = document.querySelector(".cq-reine"); r.querySelector("span").textContent = "👑 « Qu'on lui coupe la tête ! »"; r.classList.add("on"); J.reineT = 99; });
       await p.waitForTimeout(500); await p.screenshot({ path: FINAL + "/3-trou-17-brouillard-de-the-390.png" }); await p.screenshot({ path: OUT + "/5-trou-17.png" });
       await p.evaluate(() => { const J = __CQ(); J.doigt = null; J.S.vise = null; J.S.fini = true; }); await p.waitForTimeout(1500);

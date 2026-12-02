@@ -2,7 +2,8 @@
    en fait le mini-jeu, et pour l'administrateur dans l'aperçu des mini-jeux (rien n'est envoyé : window.__CROQUET_SANS_ENVOI).
    Canvas 2D seulement, vu de dessus, à la manière d'un livre illustré ancien (gravures du XIXe, domaine public) : tout est dessiné ici.
    Un geste en fronde : poser le doigt, tirer vers l'arrière, lâcher. Le parcours est le même pour tout le monde (graine fixe par trou) :
-   8 trous dessinés, puis des trous fabriqués sans fin, chacun un peu plus dur que le précédent (les vies finissent toujours par tomber).
+   8 trous dessinés, puis des trous fabriqués sans fin, chacun un peu plus dur que le précédent, sans jamais devenir impossible pour un humain
+   (au-delà du trou 50, ce qui reste à durcir se rapproche peu à peu de la limite humaine : voir durete()).
    Pas de temps fixe (1/120 s) ; les dessins lourds (pelouse, haies, roses, cartes, personnages) sont faits une fois puis recopiés.
    Aucun texte de règle du serveur ici (il arrive par MJ.courant.contenu). Aucun montant, aucun point au championnat. */
 (function () {
@@ -40,13 +41,17 @@
     if (TROUS[n]) return TROUS[n];
     const d = n <= 8 ? DESSINES[n] : genere(n);
     const T = { n, nom: d.nom, dep: d.dep, A: d.A, roses: d.roses || [], haies: d.haies || [], soldats: d.soldats || [], chat: CHATS.indexOf(n) >= 0 ? d.chat || null : null,
-      deroule: n >= 9, brume: n >= 12 ? clamp(180 - (n - 12) * 3, 95, 180) : 0 };
+      deroule: n >= 9, brume: n >= 12 ? Math.round(clamp(180 - (n - 12) * 3, 95, 180) - 12 * durete(n)) : 0 };
     if (T.chat === null && CHATS.indexOf(n) >= 0) T.chat = placerChat(T, alea(n * 131 + 7));
     return (TROUS[n] = T);
   }
+  /** au-delà du trou 50, les arceaux ne rétrécissent plus (40, jamais moins) et le reste a atteint ses premiers plafonds : la difficulté continue
+   *  pourtant de monter à chaque trou, sans fin, par d'autres moyens (arceaux plus vifs et plus amples, soldats plus rapides, roses plus près de la
+   *  ligne idéale, brouillard plus serré), en se rapprochant de la limite d'un humain très fort sans jamais la franchir : 0 jusqu'au trou 50, puis → 1 */
+  function durete(n) { return n > 50 ? 1 - Math.pow(.97, n - 50) : 0; }
   /** un trou fabriqué : plus on va loin, plus c'est serré (arceaux plus étroits, plus mobiles et plus vifs, roses près de la ligne idéale, soldats, brouillard) */
   function genere(n) {
-    const r = alea(270300 + n * 7919), rnd = (a, b) => a + r() * (b - a), k = n - 9, modele = MODELES[k % MODELES.length];
+    const r = alea(270300 + n * 7919), rnd = (a, b) => a + r() * (b - a), k = n - 9, modele = MODELES[k % MODELES.length], u = durete(n);
     const l = Math.round(clamp(66 - k * .6, 40, 66)), A = [], roses = [], haies = [], sol = [];
     let dep = { x: 180, y: 542 }, nom = "";
     if (modele === "ligne") { nom = "Trois en ligne"; const th = (r() - .5) * .5, ux = Math.sin(th), uy = -Math.cos(th); dep = { x: Math.round(180 - ux * 190), y: 542 };
@@ -63,7 +68,7 @@
       A.push(ar(X(90 + rnd(-10, 15)), 430 + rnd(-15, 15), l, .7 * s), ar(X(270 + rnd(-15, 10)), 300 + rnd(-15, 15), l, -.7 * s), ar(X(90 + rnd(-10, 15)), 165 + rnd(-15, 15), l, .7 * s));
       haies.push(ha(158 + rnd(-8, 8), 345, 44, 34)); }
     // arceaux mobiles, de plus en plus nombreux, amples et vifs
-    const nm = Math.min(3, 1 + Math.floor(k / 9)), amp = Math.min(70, 26 + k * 1.3), vit = Math.min(3.2, 1.15 + k * .04);
+    const nm = Math.min(3, 1 + Math.floor(k / 9)), amp = Math.min(70, 26 + k * 1.3) + 20 * u, vit = Math.min(3.2, 1.15 + k * .04) + .9 * u;
     const ordre = [1, 0, 2].slice(0, modele === "ligne" && k < 5 ? 0 : nm);
     ordre.forEach((i, j) => { const a = A[i]; a.bouge = modele === "couloir" ? Math.min(16, amp * (j ? .7 : 1)) : amp * (j ? .7 : 1);   // dans le couloir, un arceau ne danse jamais jusque dans les roses
     a.vit = vit; a.ph = rnd(0, 6.28); a.axe = modele === "couloir" || modele === "ligne" ? "x" : r() < .5 ? "x" : "y"; });
@@ -76,11 +81,11 @@
       a.bouge = Math.max(0, a.axe === "y" ? Math.min(a.bouge, a.y0 - M - ey, LH - M - ey - a.y0) : Math.min(a.bouge, ...xs.map(x => Math.min(x - M - ex, LW - M - ex - x)))); }
     // soldats-cartes, de plus en plus nombreux et rapides
     const ns = Math.min(4, 1 + Math.floor(k / 10)), ys = [A[0].y0, A[1].y0, A[2].y0, dep.y].sort((a, b) => a - b);
-    for (let i = 0; i < ns; i++) { let y = i < 3 ? (ys[i] + ys[i + 1]) / 2 + rnd(-12, 12) : rnd(60, 90); for (const h of haies) if (Math.abs(y - h.y - h.h / 2) < 50) y = h.y + h.h + 62; sol.push(so(Math.round(y), rnd(70, 115), Math.min(2.4, rnd(.8, 1.2) + k * .03), rnd(0, 6.28))); }
+    for (let i = 0; i < ns; i++) { let y = i < 3 ? (ys[i] + ys[i + 1]) / 2 + rnd(-12, 12) : rnd(60, 90); for (const h of haies) if (Math.abs(y - h.y - h.h / 2) < 50) y = h.y + h.h + 62; sol.push(so(Math.round(y), rnd(70, 115) * (1 + .25 * u), Math.min(2.4, rnd(.8, 1.2) + k * .03) + u, rnd(0, 6.28))); }
     // des roses près de la trajectoire idéale (de plus en plus), jamais sur un arceau, le départ, une haie ou une autre rose
     const nr = 2 + Math.floor(k / 8), pts = [dep].concat(A.map(a => ({ x: a.x0, y: a.y0 })));
     for (let i = 0, essais = 0; i < nr && essais < 400; essais++) {
-      const s = Math.floor(r() * 3), p = pts[s], q = pts[s + 1], t = rnd(.25, .75), dx = q.x - p.x, dy = q.y - p.y, L = Math.hypot(dx, dy) || 1, off = (r() < .5 ? -1 : 1) * rnd(30, 52) * (essais > 200 ? 1.6 : 1);
+      const s = Math.floor(r() * 3), p = pts[s], q = pts[s + 1], t = rnd(.25, .75), dx = q.x - p.x, dy = q.y - p.y, L = Math.hypot(dx, dy) || 1, off = (r() < .5 ? -1 : 1) * rnd(30, 52) * (1 - .2 * u) * (essais > 200 ? 1.6 : 1);
       const x = p.x + dx * t - dy / L * off, y = p.y + dy * t + dx / L * off, rr = rnd(12, 16);
       if (libre(x, y, rr, A, roses, haies, dep)) { roses.push(ro(x, y, rr)); i++; }
     }
@@ -177,7 +182,7 @@
     if (S.rates >= 2 && S.vies > 0) { S.rates = 0; const p = relais(S); S.b.x = p.x; S.b.y = p.y; ev(S, "retour", 0, 0); }   // deux ratés de suite : le Lapin ramène le hérisson sur l'allée (jamais coincé)
     S.journal.push(["coup", S.trou, n, gain, rose ? 1 : 0, S.chat]);
     ev(S, "coup", n, rose ? -1 : gain); if (haie === 0 && n > 0) ev(S, "maitre", 0, 0);
-    if (S.vies <= 0) { S.fini = true; S.pourquoi = "vies"; return; }
+    if (S.vies <= 0) { if (S.infini) { S.vies = VIES; S.relances++; } else { S.fini = true; S.pourquoi = "vies"; return; } }   // infini : tests seulement (10 minutes de jeu d'un humain parfait)
     if (S.A.every(a => a.ok)) { S.trans = .9; ev(S, "fintrou", S.trou, 0); }
   }
   // les arceaux passés pendant un coup qui finit dans les roses ne comptent pas : on note leur état au départ du coup
@@ -190,21 +195,31 @@
   function rejouerCoups(coups) {
     let vies = VIES, pts = 0, trou = 1, reste = nbArceaux(1), chat = {};
     for (const [t, bits] of coups) { const n = bits & 3, haie = bits >> 2 & 1, ch = bits >> 3 & 1;
-      if (t !== trou || vies <= 0 || n > reste) return -1;
-      if (ch) { if (CHATS.indexOf(t) < 0 || chat[t]) return -1; chat[t] = 1; if (vies < VIES) vies++; else pts += 2; }
+      if ((t & 63) !== (trou & 63) || vies <= 0 || n > reste) return -1;
+      if (ch) { if (CHATS.indexOf(trou) < 0 || chat[trou]) return -1; chat[trou] = 1; if (vies < VIES) vies++; else pts += 2; }
       if (n > 0) { pts += n * n + (haie ? 0 : 1); reste -= n; } else vies--;
       if (vies > 0 && reste === 0) { trou++; reste = nbArceaux(trou); } }
     return pts;
   }
 
   /* ---------- les pilotes automatiques (aperçu admin : fantômes inventés ; tests : équilibrage) ---------- */
-  const NIVEAUX = { parfait: { sa: .0035, sf: .015, n: 7, pas: .02, forces: [1.05, 1.3, 1.6, 2], banques: true, max: .84, pense: 0, balaye: 90, prudent: 8 },
+  /* humain : le pilote « humain parfait » (tests) : la main d'un très bon joueur (visée à 0,2° près, force à 1,5 % près, lâcher à 0,03 s près)
+     et la patience d'attendre le bon moment (un arceau qui danse au bout de sa course, un soldat qui s'éloigne) */
+  const NIVEAUX = { humain: { sa: .004, sf: .015, n: 7, pas: .02, forces: [1.05, 1.3, 1.6, 2], banques: true, max: .84, pense: 0, balaye: 90, prudent: 8, attentes: [0, .35, .7, 1.05], st: .03 },
+    parfait: { sa: .0035, sf: .015, n: 7, pas: .02, forces: [1.05, 1.3, 1.6, 2], banques: true, max: .84, pense: 0, balaye: 90, prudent: 8 },
     bon: { sa: .011, sf: .045, n: 7, pas: .025, forces: [1.1, 1.4, 1.8], banques: true, max: .84, pense: 0, balaye: 60, prudent: 6 },
     moyen: { sa: .022, sf: .08, n: 5, pas: .035, forces: [1.15, 1.6], banques: true, max: .9, pense: .3, balaye: 24, prudent: 3 },
     debutant: { sa: .04, sf: .12, n: 3, pas: .05, forces: [1.4], banques: false, max: 1, pense: .45, balaye: 16 } };
   function pilote(niv, graine) {
     const N = typeof niv === "string" ? NIVEAUX[niv] : niv, r = alea(graine || 7), g = () => (r() + r() + r() - 1.5) * 2;
-    return S => { const c = r() < N.pense && naifPossible(S) ? coupNaif(S) : meilleurCoup(S, N); let a = c.a + g() * N.sa, f = clamp(c.f * (1 + g() * N.sf), .06, 1); if (S.H.deroule && f > N.max) f = N.max; return { a, f }; };
+    return S => { const c = r() < N.pense && naifPossible(S) ? coupNaif(S) : N.attentes ? meilleurMoment(S, N) : meilleurCoup(S, N); let a = c.a + g() * N.sa, f = clamp(c.f * (1 + g() * N.sf), .06, 1); if (S.H.deroule && f > N.max) f = N.max;
+      return { a, f, d: N.attentes ? Math.max(0, (c.d || 0) + g() * N.st) : 0 }; };
+  }
+  /** le meilleur coup en choisissant aussi QUAND lâcher (tout de suite, ou un peu plus tard) */
+  function meilleurMoment(S, N) {
+    const bouge = S.A.some(a => a.bouge && !a.ok) || S.H.soldats.length; let best = null;
+    for (const d of bouge ? N.attentes : [0]) { const Sd = Object.create(S); Sd.t = S.t + d; const c = meilleurCoup(Sd, N); if (!best || c.v > best.v + .5) best = { a: c.a, f: c.f, v: c.v, d }; }
+    return best;
   }
   function naifPossible(S) { const a = S.A.filter(x => !x.ok).sort((p, q) => Math.hypot(p.x - S.b.x, p.y - S.b.y) - Math.hypot(q.x - S.b.x, q.y - S.b.y))[0]; return !!a && !S.H.haies.some(h => coupeRect(S.b.x, S.b.y, a.x, a.y, h)); }
   function coupNaif(S) { const a = S.A.filter(x => !x.ok).sort((p, q) => Math.hypot(p.x - S.b.x, p.y - S.b.y) - Math.hypot(q.x - S.b.x, q.y - S.b.y))[0]; const d = Math.hypot(a.x - S.b.x, a.y - S.b.y);
@@ -261,21 +276,29 @@
       return false; });
     return { n, ok, pb };
   }
-  /** une partie complète simulée (sans dessin) : { pts, trou, coups, fantome, … } */
-  function simuler(niv, graine, maxTrous) {
-    const S = nouvelleS(), p = pilote(niv, graine); let n = 0;
-    while (!S.fini && n++ < 400000) {
+  /** une partie complète simulée (sans dessin) : { pts, trou, coups, fantome, … } ; o (tests) : { infini: vies sans fin, duree: s de jeu au plus } */
+  function simuler(niv, graine, maxTrous, o) {
+    const S = nouvelleS(), p = pilote(niv, graine); let n = 0; o = o || {}; S.infini = !!o.infini; S.relances = 0; if (o.depart > 1) { S.trou = o.depart - 1; trouSuivant(S); }
+    while (!S.fini && n++ < 400000 && !(o.duree && S.t >= o.duree)) {
       if (!S.roule && S.trans <= 0 && !S.vise) S.vise = { t: 0, auto: 1 };
-      if (S.vise && S.vise.auto && S.vise.t >= VISE_AUTO) { const c = p(S); lancerCoup(S, c.a, c.f); }
+      tirerAuto(S, p);
       etape(S, PAS); S.ev.length = 0;
       if (maxTrous && S.trou > maxTrous) { S.fini = true; S.pourquoi = "limite"; }
     }
-    return { pts: S.pts, trou: S.trou, coups: coderCoups(S.coups), fantome: coderFantome(S.best), maitres: S.maitres, nCoups: S.coups.length, duree: S.coups.reduce((s, c) => s + c[2], 0) / 4, pourquoi: S.pourquoi, S };
+    if (o.duree && !S.fini) { S.fini = true; S.pourquoi = "temps"; }
+    return { pts: S.pts, trou: S.trou, coups: coderCoups(S.coups), relances: S.relances, journal: S.journal, fantome: coderFantome(S.best), maitres: S.maitres, nCoups: S.coups.length, duree: S.coups.reduce((s, c) => s + c[2], 0) / 4, pourquoi: S.pourquoi, S };
+  }
+
+  /** le pilote automatique vise (1 s), puis tire tout de suite ou attend le moment qu'il a choisi */
+  function tirerAuto(S, p) {
+    if (!S.vise || !S.vise.auto) return;
+    if (!S.vise.plan && S.vise.t >= VISE_AUTO) { const c = p(S); if (c.d > 0) { S.vise.plan = c; S.vise.feu = S.vise.t + c.d; } else { lancerCoup(S, c.a, c.f); return; } }
+    if (S.vise.plan && S.vise.t >= S.vise.feu) lancerCoup(S, S.vise.plan.a, S.vise.plan.f);
   }
 
   /* ---------- codage compact : les coups (3 caractères chacun) et le fantôme (le meilleur coup de chaque trou, 16 positions au plus) ---------- */
   const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_", FANT_MAX = 1200, FANT_PTS = 16;
-  function coderCoups(cs) { let c = ""; for (const [t, bits, d] of cs) c += B64[clamp(t, 0, 63)] + B64[bits & 63] + B64[clamp(d, 0, 63)]; return c; }
+  function coderCoups(cs) { let c = ""; for (const [t, bits, d] of cs) c += B64[t & 63] + B64[bits & 63] + B64[clamp(d, 0, 63)]; return c; }   // le trou modulo 64 : la partie n'a pas de fin
   function simplifier(p) {   // garde les rebonds : Ramer-Douglas-Peucker jusqu'à FANT_PTS positions
     const n = p.length / 2; if (n <= FANT_PTS) return p.slice();
     let eps = 1.5, garde;
@@ -549,7 +572,7 @@
       J.acc += dt; let n = 0; const S = J.S;
       while (J.acc >= PAS && n < 14) {
         if (J.auto && !S.roule && S.trans <= 0 && !S.vise && !S.fini) S.vise = { t: 0, auto: 1 };
-        if (J.auto && S.vise && S.vise.auto && S.vise.t >= VISE_AUTO) { const c = J.auto(S); lancerCoup(S, c.a, c.f); }
+        if (J.auto) tirerAuto(S, J.auto);
         etape(S, PAS); J.acc -= PAS; n++; lireEv(J, S); if (S.fini) { finir(); break; } }
       if (n === 14) J.acc = 0;
       maj();
@@ -565,7 +588,7 @@
     const E = S.ev;
     for (let i = 0; i < E.length; i += 4) {
       const k = E[i], a = E[i + 1], b = E[i + 2], c = E[i + 3];
-      if (k === "trou") { J.fantK = ""; if (J.son) J.son.cartes(); const T = S.H; message("« Trou " + a + " ! " + (a === 1 ? "Oh ! mes oreilles et mes moustaches, comme il se fait tard !" : "Plus vite que ça !") + " »<small>" + esc2(T.nom) + (TROU_DIT[a] ? " · " + TROU_DIT[a] : a > 12 && a % 5 === 0 ? " · Les arceaux se resserrent…" : "") + "</small>", a === 1 ? 3 : 2.4, false, true); }
+      if (k === "trou") { J.fantK = ""; if (J.son) J.son.cartes(); const T = S.H; message("« Trou " + a + " ! " + (a === 1 ? "Oh ! mes oreilles et mes moustaches, comme il se fait tard !" : "Plus vite que ça !") + " »<small>" + esc2(T.nom) + (TROU_DIT[a] ? " · " + TROU_DIT[a] : a > 50 && a % 5 === 0 ? " · Les arceaux dansent plus vite, les soldats pressent le pas…" : a > 12 && a % 5 === 0 ? " · Les arceaux se resserrent…" : "") + "</small>", a === 1 ? 3 : 2.4, false, true); }
       else if (k === "tock") { if (J.son) J.son.tock(a); vibrer(10); }
       else if (k === "arceau") { bouffee(J, a, b, "#FBF5E6", 12); if (J.son) J.son.arceau(); vibrer(12); }
       else if (k === "chat") { bouffee(J, a, b, "#D9A441", 16); if (J.son) J.son.chat(); message(c ? "😸 Le Chat sourit : +2 points !" : "😸 Le Chat te rend une vie !", 1.6); }
@@ -630,6 +653,7 @@
     g.setTransform(dpr * J.s, 0, 0, dpr * J.s, dpr * J.ox, dpr * J.oy);
     if (!S) { const T = trouDe(1); g.drawImage(couche(J, "p1-" + pal, () => pelouse(J, T, pal)), 0, 0, LW, LH); g.drawImage(herissonLutin(J), T.dep.x - 15, T.dep.y - 15, 30, 30); return; }
     const T = S.H;
+    if (J.trouK !== T.n) { J.trouK = T.n; for (const c in J.couches) if (/^(p\d|brume)/.test(c)) delete J.couches[c]; }   // un trou passé : ses dessins sont oubliés (une longue partie ne remplit pas la mémoire)
     g.drawImage(couche(J, "p" + T.n + "-" + pal, () => pelouse(J, T, pal)), 0, 0, LW, LH);
     // les fantômes des amis : le meilleur coup de chacun sur ce trou, en pointillés de sa couleur (une couche par trou)
     if (J.amis.length) { const cle = "f" + T.n + "|" + J.amis.length; if (J.fantK !== cle) { J.fantK = cle; J.couches.fant = fantomesCouche(J, T.n); } if (J.couches.fant) g.drawImage(J.couches.fant, 0, 0, LW, LH); }
@@ -730,5 +754,5 @@
   window.__CQ_TROU = trouDe; window.__CQ_NB = nbArceaux; window.__CQ_CHATS = CHATS.slice();
   window.__CQ_TIRER = (a, f) => { const S = JEU && JEU.S; return S ? lancerCoup(S, a, f) : false; };
   window.__CQ_ALLER = n => { const S = JEU && JEU.S; if (!S) return; S.trou = n - 1; trouSuivant(S); JEU.fantK = ""; lireEv(JEU, S); maj(); };
-  window.__CQ_MOTEUR = { faisable, nouvelleS, trouSuivant, etape, lancerCoup, simuler, trouDe, rejouerCoups, coderCoups, coderFantome, decoderFantome, pilote, PAS, VISE_AUTO };
+  window.__CQ_MOTEUR = { durete, tirerAuto, NIVEAUX, faisable, nouvelleS, trouSuivant, etape, lancerCoup, simuler, trouDe, rejouerCoups, coderCoups, coderFantome, decoderFantome, pilote, PAS, VISE_AUTO };
 })();

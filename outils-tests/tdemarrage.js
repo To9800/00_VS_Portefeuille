@@ -47,6 +47,7 @@ async function ouvrir(b, sc, o) {
   await p.route("https://script.google.com/**", async r => {
     const c = JSON.parse(r.request().postData() || "{}"), e = { a: c.action + (c.op ? ":" + c.op : "") + (c.fantomes ? "+f" : ""), c, dep: Date.now() - t0 }; req.push(e);
     let rep;
+    if (o.coupe && c.action === "demarrage") { e.fin = Date.now() - t0; e.coupe = true; await new Promise(x => setTimeout(x, 300)); return r.abort("internetdisconnected").catch(() => {}); }   // réseau coupé pendant la grande question
     if (o.cle) rep = { ok: false, erreur: "cle", message: "Code inconnu (test)." };
     else if (c.action === "demarrage") rep = o.mode === "ancien" ? { ok: false, erreur: "format", message: "Action inconnue." }
       : { ok: true, version: 126, demarrage: true, parts: Object.fromEntries((c.parts || []).filter(k => k === "data" || PARTIE[k]).filter(k => !(o.sans || []).includes(k) && !(k === "ver" && !sc.ver))
@@ -118,6 +119,25 @@ const sec = ms => ms === undefined ? "jamais" : (ms / 1000).toFixed(1).replace("
   { const P = await ouvrir(b, SC.decembre, { mode: "nouveau", cache: true, panne: ["data"] }); await P.p.waitForTimeout(6000); const T = await P.p.evaluate(() => window.__T);
     ok(P.req.map(x => x.a).join() === "demarrage,data" && T.classement && T.tresor && T.avent, "décembre · partie « data » en erreur : le classement est relu seul, le trésor et l'Avent viennent de la grande question", { req: P.req.map(x => x.a), T });
     ok(!P.err.length, "décembre · classement en erreur : 0 erreur JS", P.err.slice(0, 3)); await P.ctx.close(); }
+  /* ---- réseau coupé pendant la grande question : elle ne part qu'une fois, puis les appels séparés d'avant (sans boucle) ---- */
+  { const P = await ouvrir(b, SC.decembre, { mode: "nouveau", cache: true, coupe: true }); await P.p.waitForTimeout(16000); const T = await P.p.evaluate(() => window.__T), a = P.req.map(x => x.a);
+    const n = k => a.filter(x => x === k).length;
+    ok(n("demarrage") === 1 && n("data") === 1 && n("tresors") === 1 && n("avent:etat") === 1 && a.length === 4, "réseau coupé pendant la grande question : posée une seule fois, puis data, tresors et avent:etat séparément, une fois chacun (pas de boucle)", a);
+    ok(T.classement && T.tresor && T.avent, "réseau coupé : classement, trésor et Avent apparaissent quand même", T);
+    ok(!P.err.length, "réseau coupé : 0 erreur JS", P.err.slice(0, 3)); await P.ctx.close(); }
+  /* ---- une écriture dans la minute qui suit l'ouverture : la partie gardée ne ressert pas, l'appel séparé repart ---- */
+  { const P = await ouvrir(b, SC.decembre, { mode: "nouveau", cache: true }); await P.p.waitForTimeout(4000);
+    const temoin = await P.p.evaluate(() => !!(DEM_PARTS && DEM_PARTS.mj && !DEM_PRIS.mj));   // décembre : la partie « mj » n'est prise par personne (mini-jeux en 2027)
+    const r = await P.p.evaluate(async () => { const n0 = performance.now(), w = await posterAdmin({ action: "aventCase", jour: 3 });
+      let envoi = 0; const rep = await depuisDemarrage("mj", () => { envoi++; return posterAdmin({ action: "mj", op: "etat" }); });
+      return { w: !!(w && w.ok), envoi, gardee: !!DEM_PARTS, ms: Math.round(performance.now() - n0), rep: rep && rep.ok }; });
+    const a = P.req.map(x => x.a);
+    ok(temoin && r.w && r.envoi === 1 && !r.gardee && a.join() === "demarrage,aventCase,mj:etat", "écriture (case de l'Avent) dans la minute : la partie « mj » gardée ne ressert pas, l'appel séparé mj:etat repart", { temoin, r, a });
+    ok(!P.err.length, "écriture dans la minute : 0 erreur JS", P.err.slice(0, 3)); await P.ctx.close(); }
+  { const P = await ouvrir(b, SC.decembre, { mode: "nouveau", cache: true }); await P.p.waitForTimeout(4000);   // témoin : SANS écriture, la même partie sert une fois, sans requête
+    const r = await P.p.evaluate(async () => { let envoi = 0; const f = () => { envoi++; return posterAdmin({ action: "mj", op: "etat" }); }; const r1 = await depuisDemarrage("mj", f), e1 = envoi; await depuisDemarrage("mj", f); return { r1: !!(r1 && r1.ok), e1, e2: envoi }; });
+    ok(r.r1 && r.e1 === 0 && r.e2 === 1 && P.req.map(x => x.a).join() === "demarrage,mj:etat", "témoin sans écriture : la partie sert une fois sans requête, la 2e lecture repart au serveur", { r, a: P.req.map(x => x.a) });
+    await P.ctx.close(); }
   /* ---- clé refusée : l'écran de la clé, comme avant ---- */
   { const P = await ouvrir(b, SC.decembre, { mode: "nouveau", cache: false, cle: true }); await P.p.waitForTimeout(3500);
     const e = await P.p.evaluate(() => ({ ecran: !document.getElementById("ecran-cle").hidden, cle: localStorage.getItem("versus.cle") }));

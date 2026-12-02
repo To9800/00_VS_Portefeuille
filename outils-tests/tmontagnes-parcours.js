@@ -11,7 +11,7 @@
    Lancer : node outils-tests/tmontagnes-parcours.js   (RAPIDE=1 : moins de rochers et de parties) */
 const vm = require("vm"), fs = require("fs"), path = require("path");
 const SRC = fs.readFileSync(path.join(__dirname, "..", "js", "16-montagnes.js"), "utf8");
-const charger = () => { const sb = { console, Math, Date, Object, __MT_TEST: true }; sb.window = sb; vm.createContext(sb); vm.runInContext(SRC, sb); return sb; };
+const charger = () => { const sb = { console, Math, Date, Object, navigator: { webdriver: true } }; sb.window = sb; vm.createContext(sb); vm.runInContext(SRC, sb); return sb; };
 const sb = charger(), M = sb.__MT_MOTEUR, ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t + (c || d === undefined ? "" : "  →  " + JSON.stringify(d).slice(0, 400))); };
 const rapide = !!process.env.RAPIDE, N = rapide ? 220 : 500, MIN = Math.floor(M.W_SOL / M.PAS);
 const moteur = SRC.slice(SRC.indexOf("/* ⛰️ <<MOTEUR-MONTAGNES"), SRC.indexOf("/* MOTEUR-MONTAGNES>> */"));
@@ -46,6 +46,8 @@ for (let k = 0; k < N; k++) {
   if (minRun < MIN) serres.push([k, minRun]);
   if (o.fragile) { const marge = o.effrite * M.PAS - (M.REACTION + n.hi / n.vit); if (marge < fragMarge) fragMarge = marge; }
 }
+{ const R = base.R, n = (a, b, f) => R.slice(a, b).filter(f).length, mx = (a, b, f) => Math.max(...R.slice(a, b).map(f));
+  ok(mx(400, N, o => Math.abs(o.vent)) > mx(100, 150, o => Math.abs(o.vent)) || N < 400, "après le rocher 150, le vent souffle encore un peu plus fort (" + Math.round(mx(100, 150, o => Math.abs(o.vent))) + " → " + Math.round(mx(Math.min(400, N - 50), N, o => Math.abs(o.vent))) + ") et les rochers tournent davantage (" + mx(100, 150, o => o.tourne).toFixed(2) + " → " + mx(Math.min(400, N - 50), N, o => o.tourne).toFixed(2) + ")"); }
 ok(!serres.length, "rochers 0 à " + N + ", 6 moments de départ chacun : toujours au moins " + MIN + " durées d'appui de suite qui atterrissent (" + Math.round(M.W_SOL * 1000) + " ms) ; le plus serré : " + pire + " (" + Math.round(pire * M.PAS * 1000) + " ms, rocher " + pireK + ")", serres.slice(0, 10));
 ok(fragMarge >= .5, "un rocher fissuré tient toujours : réaction 0,25 s + montée de la jauge + au moins " + fragMarge.toFixed(2) + " s de marge", fragMarge);
 

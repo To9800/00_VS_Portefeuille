@@ -445,6 +445,8 @@ function annoncesMJ() {
   const C = MJ.courant;
   if (C && !stock.get("versus.mjRev." + C.mois)) revelationMJ(C, false);
 }
+/** les mini-jeux qu'on rejoue autant qu'on veut (la meilleure partie compte) : pas de « geste par jour » */
+const MJ_REJOUABLES = ["montagnes", "croquet", "hibou", "anneau"];
 function revelationMJ(C, relire, exemple) {
   const K = C.contenu || {}, m = (typeof MOIS_L !== "undefined" ? MOIS_L : MJ_MOIS_NOMS)[C.mois % 100 - 1] || "";   // le mois en entier (« janvier »)
   const o = document.createElement("div"); o.className = "revel mj-rev" + (reduit ? " reduit" : "") + (relire ? " relire" : ""); o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Le mini-jeu du mois");
@@ -457,7 +459,7 @@ function revelationMJ(C, relire, exemple) {
     '<ol class="mj-rv-regle">' + (K.regle || []).map(l => "<li>" + esc(l) + "</li>").join("") + "</ol>" +
     (K.recompense ? '<p class="mj-rv-gain">🏆 ' + esc(K.recompense) + "</p>" : "") +
     (R.objet && typeof vignetteItem === "function" && ITEMS[R.objet[0]] && ITEMS[R.objet[0]][R.objet[1]] ? '<div class="tk-obj"><span>À gagner</span>' + vignetteItem(R.objet[0], R.objet[1], moiVrai() || "", typeof equipDe === "function" && D && D.personnes.some(p => p.nom === moiVrai()) ? equipDe(moiVrai()) : {}) + "</div>" : "") +
-    '<p class="cbo-flair">Un geste par jour, sur la page Course. Aucun point au championnat.</p>' +
+    '<p class="cbo-flair">' + (MJ_REJOUABLES.indexOf(C.type) >= 0 ? "Rejoue autant que tu veux : ta meilleure partie compte. Aucun point au championnat." : "Un geste par jour, sur la page Course. Aucun point au championnat.") + '</p>' +   // jeux rejouables : pas de « geste par jour »
     '<div class="btn-row">' + (relire || exemple ? "" : '<button class="btn acc" type="button" data-mj-go>C\'est parti !</button>') + '<button class="btn ghost" type="button" data-mj-ok>' + (relire || exemple ? "Fermer" : "Plus tard") + "</button></div></div>";
   document.body.appendChild(o);
   const vu = () => { if (!relire && !exemple) stock.set("versus.mjRev." + C.mois, "1"); }, fermer = () => { vu(); o.remove(); };

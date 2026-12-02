@@ -54,8 +54,9 @@ function vsMtMoteur_() {
     const u = [r(), r(), r(), r(), r(), r(), r(), r(), r(), r(), r(), r(), r(), r(), r()];
     if (k >= 6 && u[0] < Math.min(.6, .25 + .005 * k)) { o.bouge = Math.min(28, 10 + .12 * k) * (.6 + .4 * u[1]); o.per = Math.max(1.1, 3 - .008 * k) * (.85 + .3 * u[2]); }
     if (k >= 25 && u[3] < Math.min(.45, .15 + .003 * (k - 25))) { o.glisse = Math.min(20, 6 + .07 * (k - 25)) * (.6 + .4 * u[4]); o.perG = Math.max(1.3, 3.4 - .007 * k) * (.85 + .3 * u[2]); }
-    if (k >= 40 && u[5] < Math.min(.4, .12 + .003 * (k - 40))) { o.tourne = Math.min(.4, .18 + .0015 * (k - 40)); o.perT = Math.max(1.3, 3.2 - .007 * k) * (.85 + .3 * u[6]); }
-    if (k >= 30 && u[7] < Math.min(.6, .15 + .004 * (k - 30))) o.vent = (u[8] < .5 ? -1 : 1) * Math.min(90, 30 + .4 * (k - 30)) * (.6 + .4 * u[9]);
+    const tard = k > 150 ? Math.min(1, (k - 150) / 300) : 0;   // après le 150e rocher : le vent et la rotation montent encore un peu (toujours vérifiés faisables)
+    if (k >= 40 && u[5] < Math.min(.4 + .1 * tard, .12 + .003 * (k - 40))) { o.tourne = Math.min(.4 + .1 * tard, .18 + .0015 * (k - 40)); o.perT = Math.max(1.3, 3.2 - .007 * k) * (.85 + .3 * u[6]); }
+    if (k >= 30 && u[7] < Math.min(.6 + .1 * tard, .15 + .004 * (k - 30))) o.vent = (u[8] < .5 ? -1 : 1) * Math.min(90 + 40 * tard, 30 + .4 * (k - 30)) * (.6 + .4 * u[9]);
     if (k >= 5 && u[10] < .16) o.courant = true;
     o.fragile = k >= SEUIL_FRAGILE && u[11] < Math.min(.75, .12 + .005 * (k - SEUIL_FRAGILE));
     let dx = 150 + Math.min(100, .9 * k) + (u[12] - .5) * 60;
@@ -258,7 +259,7 @@ function vsMtMoteur_() {
   /** une petite lueur ronde (dessinée une fois par couleur), recopiée en mode « lumière » */
   function lueur(J, coul) { const cle = "l" + coul; if (J.lut[cle]) return J.lut[cle];
     return (J.lut[cle] = toile(32, 32, 2, x => { const g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, coul); g.addColorStop(.35, coul + "AA"); g.addColorStop(1, coul + "00"); x.fillStyle = g; x.fillRect(0, 0, 32, 32); })); }
-  /** le ciel : dégradé de nuit, étoiles, aurore, la planète géante et ses anneaux, une petite lune ; au loin, l'arbre des âmes (il brille au 3e palier) */
+  /** le ciel : dégradé de nuit, étoiles, aurore, la planète géante et ses anneaux, une petite lune ; au loin, l'Arbre-lumière (il brille au 3e palier) */
   function ciel(J, pal) {
     return toile(J.W, J.H, J.dpr, x => {
       const W = J.W, H = J.H, g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#040817"); g.addColorStop(.45, "#0E1B44"); g.addColorStop(.78, "#2A2160"); g.addColorStop(1, "#3B2466"); x.fillStyle = g; x.fillRect(0, 0, W, H);
@@ -275,7 +276,7 @@ function vsMtMoteur_() {
       x.strokeStyle = "rgba(190,225,255,.28)"; x.lineWidth = 3; x.beginPath(); x.ellipse(px, py, R * 1.55, R * .22, -.35, .2, 3.6); x.stroke();
       x.strokeStyle = "rgba(190,225,255,.12)"; x.lineWidth = 7; x.beginPath(); x.ellipse(px, py, R * 1.7, R * .26, -.35, .25, 3.55); x.stroke();
       x.fillStyle = "#E9E6FF"; x.beginPath(); x.arc(W * .18, H * .13, 9, 0, 6.283); x.fill(); x.fillStyle = "#0E1B44"; x.beginPath(); x.arc(W * .18 + 4, H * .13 - 2, 8, 0, 6.283); x.fill();
-      // l'arbre des âmes, au loin, sur son île : ses lianes de lumière s'allument au 3e palier
+      // l'Arbre-lumière, au loin, sur son île : ses lianes de lumière s'allument au 3e palier
       const tx = W * .2, ty = H * .3, on = pal >= 3; x.save(); x.translate(tx, ty); x.scale(.7, .7); x.translate(-tx, -ty);
       x.fillStyle = "#151236"; x.beginPath(); x.moveTo(tx - 70, ty + 10); x.quadraticCurveTo(tx, ty - 6, tx + 70, ty + 10); x.lineTo(tx + 30, ty + 40); x.lineTo(tx, ty + 70); x.lineTo(tx - 28, ty + 36); x.closePath(); x.fill();
       x.strokeStyle = "#151236"; x.lineWidth = 7; x.beginPath(); x.moveTo(tx, ty + 4); x.quadraticCurveTo(tx - 4, ty - 30, tx + 2, ty - 52); x.stroke();
@@ -393,7 +394,7 @@ function vsMtMoteur_() {
 
   /* ---------- le jeu à l'écran ---------- */
   let JEU = null;
-  const NOUVEAU = { bouge: "🪨 Ce rocher monte et descend : il t'attend quand même", courant: "🍃 Un courant d'air chaud te portera plus loin", fragile: "⚠️ Rocher fissuré : il s'écroule si tu restes trop longtemps dessus",
+  const NOUVEAU = { bouge: "🪨 Ce rocher monte et descend : il t'attend quand même", courant: "🍃 Un courant d'air chaud te portera plus loin", fragile: "⚠️ Rocher fissuré en face : ne traîne pas dessus, il s'écroule",
     vent: "🌬️ Du vent de côté : il pousse ton saut", glisse: "↔️ Ce rocher glisse de gauche à droite", tourne: "🔄 Ce rocher tourne sur lui-même : sa largeur change" };
   function ouvrirMontagnes() {
     if (JEU) return;
@@ -429,7 +430,8 @@ function vsMtMoteur_() {
     const rec = +lire(CLE_RECORD) || 0, el = J.o.querySelector(".mt-intro");
     el.innerHTML = '<div class="mt-carte"><b class="mt-titre">' + esc2((K.ico || "🪨") + " " + (K.titre || "")) + "</b>" + (K.accroche ? "<p>" + esc2(K.accroche) + "</p>" : "") +
       '<p class="mt-geste">👆 Garde le doigt posé : la jauge monte, puis redescend. Lâche au bon moment pour sauter.</p>' +
-      '<p class="mt-base">🪨 Pose-toi sur le rocher suivant : 1 point, et 1 de plus en plein centre 🎯.</p>' +
+      '<p class="mt-base">📏 Plus la jauge est pleine, plus tu sautes loin.</p>' +
+      '<p class="mt-base">🪨 Pose-toi sur le rocher suivant : 1 point. Le trait bleu sur le rocher = le centre 🎯 : en plein centre, 1 point de plus.</p>' +
       '<p class="mt-base">❤️ 3 vies : trop court ou trop long, tu tombes dans les nuages et tu repars du dernier rocher.</p>' +
       '<p class="mt-base">🍃 Les courants d\'air portent plus loin. Plus haut, le vent, les rochers qui bougent… et ceux qui s\'effritent. Sans fin.</p>' +
       (K.regle && K.regle.length ? "<details class=\"mt-plus\"><summary>La règle complète</summary><ul>" + K.regle.map(l => "<li>" + esc2(l) + "</li>").join("") + "</ul></details>" : "") +
@@ -440,13 +442,14 @@ function vsMtMoteur_() {
   }
   function moisCourant() { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; }
   function demarrer() {
-    const J = JEU; J.palier = PALIER(); J.couches = {}; J.S = M.nouvelle(); J.etat = "jeu"; J.acc = 0; J.dernier = 0; J.moisDepart = moisCourant(); J.amis = amisFantomes(); J.envoye = false;
+    const J = JEU; J.palier = PALIER(); J.couches = {}; J.S = M.nouvelle(); J.etat = "jeu"; J.acc = 0; J.dernier = 0; J.moisDepart = moisCourant(); J.S.mois = J.moisDepart; J.amis = amisFantomes(); J.envoye = false;
     J.runs = []; J.cur = false; J.nRun = 0; J.appui = false; J.allume = { 0: 0 }; J.tombe = {}; J.sa = null; J.glisse = null; J.chuteDe = null; J.vus = {}; J.cx = 0; J.cy = J.S.R[0].y; J.test = false;
     for (const k in J.lut) if (k[0] === "r") delete J.lut[k];
     maj(true); message("Garde le doigt posé… puis lâche !", 2.2);
     if (!window.__MONTAGNES_SANS_ENVOI) { const S = J.S;   // le jeton de départ : le serveur note SON heure maintenant (une partie sans départ noté, ou envoyée trop vite, ne compte pas)
-      S.depart = (async () => { try { const r = typeof posterAdmin === "function" ? await posterAdmin({ action: "montagnes", op: "debut" }, 15000) : null; return !!(r && r.ok); } catch (e) { return false; } })();
-      S.depart.then(ok => { if (!ok && JEU === J && J.S === S && J.etat === "jeu") message("⚠️ Le départ n'a pas pu être noté (pas de réseau ?) : cette partie se joue, mais elle ne comptera pas.", 4); }); }
+      // le serveur renvoie un jeton propre à CETTE partie : relancer vite ne fait jamais perdre la partie précédente (elle garde le sien)
+      S.depart = (async () => { try { const r = typeof posterAdmin === "function" ? await posterAdmin({ action: "montagnes", op: "debut" }, 15000) : null; return r && r.ok && r.jeton ? { ok: true, jeton: r.jeton } : { ok: false, message: r && r.erreur !== "reseau" && r.message || "" }; } catch (e) { return { ok: false, message: "" }; } })();
+      S.depart.then(d => { if (!d.ok && JEU === J && J.S === S && J.etat === "jeu") message("⚠️ " + (d.message ? esc2(d.message) + " Cette partie se joue, mais elle ne comptera pas." : "Le départ n'a pas pu être noté (pas de réseau ?) : cette partie se joue, mais elle ne comptera pas."), 4); }); }
   }
   function codeAppuis(J) { return M.coder(J.runs.concat([J.nRun])); }
   function fermerMontagnes() {
@@ -507,7 +510,7 @@ function vsMtMoteur_() {
   function nouveautes(J, S) {   // la première fois qu'on voit un nouveau piège, une bulle l'explique (une seule fois par partie)
     const n = S.R[S.i + 1], o = S.R[S.i]; if (!n) return;
     const dit = (cle, cond) => { if (cond && !J.vus[cle]) { J.vus[cle] = 1; message(NOUVEAU[cle], 2.6); return true; } return false; };
-    dit("fragile", o.fragile) || dit("bouge", n.bouge) || dit("courant", n.courant) || dit("vent", n.vent) || dit("glisse", n.glisse) || dit("tourne", n.tourne);
+    dit("fragile", n.fragile) || dit("bouge", n.bouge) || dit("courant", n.courant) || dit("vent", n.vent) || dit("glisse", n.glisse) || dit("tourne", n.tourne);
     if (n.vent && J.son) J.son.vent();
   }
   let HUD_K = "";
@@ -533,14 +536,16 @@ function vsMtMoteur_() {
   async function envoyer(S, appuis) {
     const J = JEU; if (J) J.envoye = true;
     if (window.__MONTAGNES_SANS_ENVOI || !S.sauts) return;   // aperçu admin : la partie ne part jamais au serveur
-    const el = () => document.querySelector(".mt-msg.fin .mt-env");
-    if (!(S.depart && await S.depart)) { const e0 = el(); if (e0) e0.textContent = "⚠️ Le départ de cette partie n'a pas été noté (pas de réseau) : elle ne compte pas. Rejoue avec du réseau."; return; }
+    // la réponse s'écrit sur l'écran de fin de CETTE partie ; si l'on a déjà relancé, elle est signalée dans une bulle (« partie précédente »)
+    const el = () => JEU && JEU.S === S ? document.querySelector(".mt-msg.fin .mt-env") : null;
+    const dire = txt => { const e0 = el(); if (e0) e0.textContent = txt; else if (JEU && JEU.etat === "jeu") message("Partie précédente : " + esc2(txt), 3.5); else { try { if (typeof toast === "function") toast("Partie précédente : " + txt); } catch (x) { /* hors appli */ } } };
+    const d = S.depart ? await S.depart : null;
+    if (!d || !d.ok) { dire("⚠️ " + (d && d.message ? d.message + " Elle ne compte pas." : "Le départ de cette partie n'a pas été noté (pas de réseau) : elle ne compte pas. Rejoue avec du réseau.")); return; }
     let r = null;
-    try { r = typeof posterAdmin === "function" ? await posterAdmin({ action: "montagnes", op: "partie", points: S.pts, mois: (J && J.moisDepart) || MOIS_K, appuis }, 20000) : null; } catch (e) { r = null; }
-    const e = el();
-    if (r && r.ok) { if (e) e.textContent = "✅ " + (r.message || "Partie enregistrée.") + (typeof r.total === "number" && Array.isArray(r.paliers) ? " · ensemble : " + r.total + " / " + r.paliers[r.paliers.length - 1] + " points" : "") + (r.mesEssais > 0 ? " · ✋ " + (typeof texteEssais === "function" ? texteEssais(r.mesEssais) : r.mesEssais + " essais") + " ce mois-ci" : "");
+    try { r = typeof posterAdmin === "function" ? await posterAdmin({ action: "montagnes", op: "partie", points: S.pts, mois: S.mois || MOIS_K, jeton: d.jeton, appuis }, 20000) : null; } catch (e) { r = null; }
+    if (r && r.ok) { dire("✅ " + (r.message || "Partie enregistrée.") + (typeof r.total === "number" && Array.isArray(r.paliers) ? " · ensemble : " + r.total + " / " + r.paliers[r.paliers.length - 1] + " points" : "") + (r.mesEssais > 0 ? " · ✋ " + (typeof texteEssais === "function" ? texteEssais(r.mesEssais) : r.mesEssais + " essais") + " ce mois-ci" : ""));
       FANT_T = 0; try { if (typeof chargerMJ === "function") chargerMJ(true); } catch (x) { /* plus tard */ } }
-    else if (e) e.textContent = "⚠️ " + (r && r.erreur === "reseau" ? "Pas de réseau : cette partie n'est pas partie. Rejoue quand le réseau revient." : (r && r.message) || "Le serveur n'a pas reçu cette partie : rejoue.");
+    else dire("⚠️ " + (r && r.erreur === "reseau" ? "Pas de réseau : cette partie n'est pas partie. Rejoue quand le réseau revient." : (r && r.message) || "Le serveur n'a pas reçu cette partie : rejoue."));
   }
 
   /* ---------- le dessin d'une image ---------- */
@@ -601,13 +606,14 @@ function vsMtMoteur_() {
           g.fillStyle = gr; g.fillRect(xm - 30 * s, ym - 60 * s, 60 * s, 220 * s); g.fillStyle = "rgba(160,255,200,.8)"; for (let j = 0; j < 7; j++) { const u = ((ts * .5 + j / 7) % 1), yy = ym + 150 * s - u * 210 * s; g.beginPath(); g.arc(xm + Math.sin(ts * 2 + j) * 14 * s, yy, 1.8 * s, 0, 6.283); g.fill(); } } }
     }
     // les fantômes des amis (silhouettes pâles) et leurs drapeaux sur leur rocher record
+    const dejaDrapeau = {}, dejaNom = {};   // plusieurs amis sur le même rocher : drapeaux et prénoms décalés selon le rang (jamais superposés)
     for (const A of J.amis) {
-      if (A.r >= i0 && A.r <= i1) { const o = M.roc(S, A.r), x = sx(o.x + M.dxR(o, t)) + (o.hw - 10) * s * .8, y = sy(o.y + M.dyR(o, t));
+      if (A.r >= i0 && A.r <= i1) { const o = M.roc(S, A.r), rg = dejaDrapeau[A.r] = (dejaDrapeau[A.r] || 0) + 1, x = sx(o.x + M.dxR(o, t)) + (o.hw - 10) * s * .8 - (rg - 1) * 26 * s, y = sy(o.y + M.dyR(o, t)) - (rg - 1) * 13 * s;
         g.strokeStyle = "#E9E4FF"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 34 * s); g.stroke(); g.fillStyle = A.hex; g.beginPath(); g.moveTo(x, y - 34 * s); g.lineTo(x + 18 * s, y - 29 * s); g.lineTo(x, y - 23 * s); g.fill();
         g.font = "700 " + Math.round(10 * s + 1) + "px system-ui,sans-serif"; g.textAlign = "center"; g.fillStyle = "#E9E4FF"; g.fillText(A.nom, x + 4 * s, y - 38 * s); }
       const F = ouEstFantome(A, S, T, S.i); if (!F) continue;
       perso(g, sx(F.x), sy(F.y), s * 1.45, F.vol === 2 ? 3 : F.vol ? 2 : 0, 0, ts, A.hex, .38 * F.a);
-      if (F.vol !== 2) { g.font = "600 " + Math.round(9 * s + 1) + "px system-ui,sans-serif"; g.textAlign = "center"; g.fillStyle = "rgba(233,228,255,.55)"; g.fillText(A.nom, sx(F.x), sy(F.y) - 56 * s); }
+      if (F.vol !== 2) { const rn = dejaNom[F.k] = (dejaNom[F.k] || 0) + 1; g.font = "600 " + Math.round(9 * s + 1) + "px system-ui,sans-serif"; g.textAlign = "center"; g.fillStyle = "rgba(233,228,255,.55)"; g.fillText(A.nom, sx(F.x), sy(F.y) - (56 + (rn - 1) * 12) * s); }
     }
     // la trajectoire, montrée seulement pendant les 3 premiers sauts
     if (S.etat === "charge" && S.i < 3) { const o = S.R[S.i], n = S.R[S.i + 1], v = M.VMIN + (M.VMAX - M.VMIN) * S.c, sa = { x0: o.x + M.dxR(o, t), y0: o.y + M.dyR(o, t), vx: v * M.CX, vy: v * M.SY, ax: n.vent, g: n.courant ? M.G * .8 : M.G };
@@ -659,8 +665,8 @@ function vsMtMoteur_() {
   }
 
   window.ouvrirMontagnes = ouvrirMontagnes; window.fermerMontagnes = fermerMontagnes;
-  // accès de test : seulement sous un navigateur de test (navigator.webdriver) ou si window.__MT_TEST est posé ; jamais chez un joueur (pas de pilote automatique depuis la console)
-  if (!((typeof navigator !== "undefined" && navigator.webdriver) || window.__MT_TEST)) return;
+  // accès de test : seulement sous un navigateur de test (navigator.webdriver) ; jamais chez un joueur (pas de pilote automatique depuis la console, même en posant une variable)
+  if (!(typeof navigator !== "undefined" && navigator.webdriver)) return;
   window.__MT = () => JEU;
   window.__MT_MOTEUR = M;
   window.__MT_SIM = (niv, graine, maxS) => simuler(niv, graine, maxS);

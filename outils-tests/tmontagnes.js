@@ -37,8 +37,8 @@ async function ouvrir(b, o) {
     if (c.action === "mj") { recus.mj++;
       if (c.op === "apercu") return rep({ ok: true, mois: 202705, id: "montagnes", univers: "miami", type: "montagnes", contenu: CONTENU, recompense: REC, apercu: true, jour: c.jour || 1, fin: 31, etat: Object.assign(etatMt(false, null, 3), { tableau: [{ nom: "Pilote A", val: 88, txt: "88 EXEMPLE" }] }) });
       return rep(o.mois ? mjEtat(o.mois, fait, moi, o.palier) : { ok: true, ouvert: false }); }
-    if (c.action === "montagnes") { if (c.op === "debut") { recus.debuts++; return o.departKo ? rep({ ok: false, erreur: "reseau", message: "EXEMPLE" }) : rep({ ok: true, debut: true }); }
-      if (c.op === "partie") { recus.parties.push(c); fait = true; moi = c.points; return rep({ ok: true, record: true, message: "EXEMPLE enregistré", mois: 202705, ouvert: true, total: 300 + c.points, palier: 1, paliers: [400, 700, 1000], meilleurs: [], mesEssais: 4 }); }
+    if (c.action === "montagnes") { if (c.op === "debut") { recus.debuts++; return o.departKo ? rep({ ok: false, erreur: "saisie", message: "EXEMPLE départ refusé." }) : rep({ ok: true, debut: true, jeton: "jt" + recus.debuts }); }
+      if (c.op === "partie") { recus.parties.push(c); fait = true; moi = c.points; if (o.lent) return setTimeout(() => rep({ ok: true, record: true, message: "EXEMPLE lent enregistré", mois: 202705, total: 1, paliers: [400, 700, 1000] }), o.lent); return rep({ ok: true, record: true, message: "EXEMPLE enregistré", mois: 202705, ouvert: true, total: 300 + c.points, palier: 1, paliers: [400, 700, 1000], meilleurs: [], mesEssais: 4 }); }
       recus.etat++; if (c.fantomes) recus.fant++;
       return rep({ ok: true, ouvert: true, mois: 202705, meilleurs: [{ nom: "Clément", n: 120 }], total: 300, palier: 1, paliers: [400, 700, 1000], fantomes: c.fantomes ? FANT : undefined }); }
     if (c.action === "tresors") return rep({ ok: true, tresors: [], trouves: [], total: 0 });
@@ -90,6 +90,8 @@ const arret = p => p.evaluate(() => { __MT().auto = null; });
     ok(carte && carte.oiseaux === (sombre ? 2 : 1), "le décor suit les paliers (palier 2 : deux oiseaux au lieu d’un)", carte && carte.oiseaux);
     ok(carte && !carte.deborde && carte.large, "390 px " + (sombre ? "sombre" : "clair") + " : rien ne déborde", carte);
     if (!sombre) ok(await p.evaluate(() => !!document.querySelector(".onglet[data-vue='trophees'] .mj-pas")), "pas encore joué : la pastille du mini-jeu est là");
+    if (!sombre) { const rv = await p.evaluate(() => { revelationMJ(MJ.courant, true); const t = (document.querySelector(".mj-rev") || {}).textContent || ""; document.querySelectorAll(".mj-rev").forEach(x => x.remove()); return t; });
+      ok(/Rejoue autant que tu veux : ta meilleure partie compte/.test(rv) && !/Un geste par jour/.test(rv), "la révélation du mois : « Rejoue autant que tu veux : ta meilleure partie compte » (pas « un geste par jour »)", rv.slice(-200)); }
     await p.waitForTimeout(400); await p.screenshot({ path: OUT + "/0-carte-" + (sombre ? "sombre" : "clair") + ".png" });
     if (!sombre) await p.screenshot({ path: FINAL + "/1-carte-du-mois-390.png" });
     ok(!err.length, "carte " + (sombre ? "sombre" : "clair") + " : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
@@ -99,7 +101,7 @@ const arret = p => p.evaluate(() => { __MT().auto = null; });
     await p.evaluate(() => document.querySelector(".mj-carte.mj-t-montagnes [data-mj-montagnes]").click());
     await p.waitForSelector(".mt-intro.on", { timeout: 8000 }).catch(() => null);
     const intro = await p.evaluate(() => { const e = document.querySelector(".mt-intro.on"); return e && e.textContent; });
-    ok(intro && /Garde le doigt posé/.test(intro) && /Lâche au bon moment/.test(intro) && /plein centre/.test(intro) && /3 vies/.test(intro) && /repars du dernier rocher/.test(intro), "l'intro montre toujours le geste et les points (maintenir, lâcher, centre, 3 vies)", intro && intro.slice(0, 200));
+    ok(intro && /Garde le doigt posé/.test(intro) && /Lâche au bon moment/.test(intro) && /plein centre/.test(intro) && /3 vies/.test(intro) && /repars du dernier rocher/.test(intro) && /Plus la jauge est pleine, plus tu sautes loin/.test(intro) && /Le trait bleu sur le rocher = le centre/.test(intro), "l'intro montre toujours le geste et les points (maintenir, lâcher, jauge pleine = plus loin, trait bleu = centre, 3 vies)", intro && intro.slice(0, 200));
     ok(intro && /Règle EXEMPLE une/.test(intro) && /Jouer/.test(intro), "un toucher : le jeu s'ouvre, l'intro montre aussi la règle envoyée par le serveur", intro && intro.slice(0, 120));
     ok(recus.js === 1 && recus.fant >= 1, "le fichier des montagnes se charge au toucher (une fois) et les fantômes sont demandés au serveur", recus);
     await p.click(".mt-go"); await p.waitForTimeout(700);
@@ -146,6 +148,10 @@ const arret = p => p.evaluate(() => { __MT().auto = null; });
     ok(dif.premierFissure >= 15 && dif.premierFissure <= 22 && dif.fiss[0] < dif.fiss[1], "effritement : aucun rocher fissuré avant le n° " + dif.premierFissure + ", puis de plus en plus souvent (" + dif.fiss.join(" → ") + " sur 50)", dif);
     ok(dif.vit[0] < dif.vit[1] && dif.vit[1] <= dif.vit[2] && dif.fen[0] > dif.fen[1] && dif.fen[1] > dif.fen[2] && dif.fen[2] >= 70 && dif.larg[0] > dif.larg[1] && dif.ecart[0] < dif.ecart[1] && dif.bouge[0] < dif.bouge[1] && dif.vent[0] === 0 && dif.vent[1] > 0 && dif.tourne[0] === 0 && dif.tourne[1] > 0 && dif.glisse[0] === 0 && dif.glisse[1] > 0 && dif.ecroule[0] > dif.ecroule[1],
       "la difficulté monte sans plafond de règle : jauge plus vive (" + dif.vit.map(x => x.toFixed(2)).join(" → ") + "), précision demandée " + dif.fen.join(" → ") + " ms (jamais sous 70), rochers immobiles plus petits (" + dif.larg.join(" → ") + "), plus loin (" + dif.ecart.join(" → ") + "), plus mobiles, vent, rochers qui glissent et tournent, écroulement plus rapide (" + dif.ecroule.join(" → ") + " s)", dif);
+    // le rocher fissuré est annoncé AVANT qu'on y saute (quand c'est le suivant)
+    await p.evaluate(k => { __MT_ALLER(k); __MT().S.vies = 3; __MT().vus = {}; }, dif.premierFissure - 2); await doigt(p, "milieu");
+    await p.waitForFunction(k => __MT().S.i === k, dif.premierFissure - 1, { timeout: 15000 }).catch(() => null); await arret(p); await p.waitForTimeout(100);
+    { const m = await p.evaluate(() => document.querySelector(".mt-msg").textContent); ok(/Rocher fissuré en face : ne traîne pas dessus/.test(m), "posé juste avant le premier rocher fissuré : « ⚠️ Rocher fissuré en face : ne traîne pas dessus »", m); }
     // l'effritement en vrai : au premier rocher fissuré, on attend sans sauter
     await p.evaluate(k => { __MT_ALLER(k); __MT().S.vies = 3; __MT().auto = null; }, dif.premierFissure); await p.waitForTimeout(500);
     const tremble = await p.evaluate(async () => { const S = __MT().S, o = S.R[S.i]; await new Promise(r => setTimeout(r, o.effrite / 120 * 1000 * .75)); return { fragile: o.fragile, f: S.ft / o.effrite, eclats: __MT().parts.filter(x => x.v > 0 && x.c === "#6E68A8").length, effrite: o.effrite / 120 }; });
@@ -165,7 +171,7 @@ const arret = p => p.evaluate(() => { __MT().auto = null; });
     await doigt(p, "rate"); await p.waitForFunction(() => __MT().etat === "fin", null, { timeout: 20000 }).catch(() => null);
     for (let i = 0; i < 40 && recus.parties.length < n0 + 1; i++) await p.waitForTimeout(250);
     const c = recus.parties[recus.parties.length - 1] || {}, rejoue = await p.evaluate(a => { const R = __MT_MOTEUR.rejouer(a, 1e7); return R && { pts: R.pts, rec: R.rec, fin: R.fin }; }, c.appuis || "");
-    ok(recus.parties.length === n0 + 1 && c.points >= 4 && c.mois === 202705 && /^[A-Za-z0-9_-]+$/.test(c.appuis) && rejoue && rejoue.pts === c.points && rejoue.fin,
+    ok(recus.parties.length === n0 + 1 && c.points >= 4 && c.mois === 202705 && /^jt\d+$/.test(c.jeton) && /^[A-Za-z0-9_-]+$/.test(c.appuis) && rejoue && rejoue.pts === c.points && rejoue.fin,
       "la partie part au serveur une fois : " + c.points + " points, mois de départ, les appuis que le moteur rejoue pour retrouver exactement le même score", { n: recus.parties.length - n0, points: c.points, rejoue, appuis: (c.appuis || "").length });
     for (let i = 0; i < 40 && recus.mj < 3; i++) await p.waitForTimeout(250);
     ok(recus.mj >= 2, "après la partie, la carte du mini-jeu est redemandée", recus.mj);
@@ -176,7 +182,7 @@ const arret = p => p.evaluate(() => { __MT().auto = null; });
     await p.click(".mt-rejouer"); await doigt(p, "milieu"); await p.waitForFunction(() => __MT().S.i >= 2, null, { timeout: 15000 }).catch(() => null); await arret(p);
     await p.evaluate(() => localStorage.removeItem("versus.montagnesMeilleur." + (new Date().getFullYear() * 100 + new Date().getMonth() + 1)));
     const n1 = recus.parties.length, ptsA = await p.evaluate(() => __MT().S.pts); await p.click(".mt-x"); for (let i = 0; i < 20 && recus.parties.length === n1; i++) await p.waitForTimeout(150);
-    const ar = await p.evaluate(() => ({ rec: localStorage.getItem("versus.montagnesMeilleur." + (new Date().getFullYear() * 100 + new Date().getMonth() + 1)), toast: /Partie arrêtée : tes \d+ points? comptent/.test(document.body.textContent) }));
+    const ar = await p.evaluate(() => ({ rec: localStorage.getItem("versus.montagnesMeilleur." + (new Date().getFullYear() * 100 + new Date().getMonth() + 1)), toast: /Partie arrêtée : tes \d+ points? comptent|Partie précédente : ✅/.test(document.body.textContent) }));
     const rj = recus.parties[n1] ? await p.evaluate(a => __MT_MOTEUR.rejouer(a, 1e7).pts, recus.parties[n1].appuis) : -1;
     ok(recus.parties.length === n1 + 1 && recus.parties[n1].points === ptsA && rj === ptsA && !(await p.$(".mt-ov")) && ar.rec === String(ptsA) && ar.toast, "fermer en pleine partie (✕) : le jeu se ferme, « 🏁 Partie arrêtée : tes " + ptsA + " points comptent », record gardé et partie envoyée (rejouée : " + rj + ")", { ar, rj });
     // le bouton retour du téléphone
@@ -191,12 +197,24 @@ const arret = p => p.evaluate(() => { __MT().auto = null; });
     const m = await p.evaluate(() => document.querySelector(".mt-msg").textContent);
     await doigt(p, "rate"); await p.waitForFunction(() => __MT().etat === "fin", null, { timeout: 20000 }); await p.waitForTimeout(800);
     const fin = await p.evaluate(() => (document.querySelector(".mt-msg.fin .mt-env") || {}).textContent || "");
-    ok(/ne comptera pas/.test(m) && /ne compte pas/.test(fin) && recus.parties.length === 0, "départ non noté (pas de réseau) : on joue quand même, un message dit que la partie ne comptera pas, et rien n'est envoyé", { m, fin, parties: recus.parties.length });
+    ok(/EXEMPLE départ refusé/.test(m) && /ne comptera pas/.test(m) && /ne compte pas/.test(fin) && recus.parties.length === 0, "départ refusé par le serveur : on joue quand même, le message du serveur dit pourquoi, la partie ne comptera pas, et rien n'est envoyé", { m, fin, parties: recus.parties.length });
     ok(!err.length, "départ non noté : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
   { const ctx = await b.newContext(), pg = await ctx.newPage(); await pg.addInitScript(() => { Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false }); });
     await pg.goto("http://localhost:" + PORT + "/index.html"); await pg.addScriptTag({ url: "http://localhost:" + PORT + "/js/16-montagnes.js" });
     const acces = await pg.evaluate(() => ["__MT", "__MT_PILOTE", "__MT_MOTEUR", "__MT_ALLER", "__MT_SIM", "__MT_FANT"].filter(k => k in window).concat(typeof window.ouvrirMontagnes === "function" ? [] : ["ouvrirMontagnes absent"]));
-    ok(!acces.length, "chez un joueur (navigateur normal) : aucun accès de test (pas de pilote automatique ni de moteur depuis la console)", acces); await ctx.close(); }
+    ok(!acces.length, "chez un joueur (navigateur normal) : aucun accès de test (pas de pilote automatique ni de moteur depuis la console)", acces);
+    const pg2 = await ctx.newPage(); await pg2.addInitScript(() => { Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false }); window.__MT_TEST = true; });
+    await pg2.goto("http://localhost:" + PORT + "/index.html"); await pg2.addScriptTag({ url: "http://localhost:" + PORT + "/js/16-montagnes.js" });
+    const acces2 = await pg2.evaluate(() => Object.keys(window).filter(k => /^__MT/.test(k) && k !== "__MT_TEST"));
+    ok(!acces2.length, "même en posant window.__MT_TEST (webdriver à faux) : aucun accès __MT*", acces2); await ctx.close(); }
+  // A (appli) : on relance tout de suite ; la réponse de la partie précédente arrive après : elle est signalée
+  { const { ctx, p, err, recus } = await ouvrir(b, { quand: "2027-05-05T10:00:00", session: joueur, jusqua: 202704, mois: 202705, lent: 2000 });
+    await allerCourse(p); await p.evaluate(() => document.querySelector(".mj-carte.mj-t-montagnes [data-mj-montagnes]").click()); await p.waitForSelector(".mt-intro.on", { timeout: 8000 });
+    await p.click(".mt-go"); await p.waitForTimeout(600); await doigt(p, "rate"); await p.waitForFunction(() => __MT().etat === "fin", null, { timeout: 20000 });
+    await p.waitForSelector(".mt-rejouer", { timeout: 5000 }); await p.click(".mt-rejouer"); await p.waitForTimeout(2600);
+    const m = await p.evaluate(() => document.querySelector(".mt-msg").textContent);
+    ok(recus.parties.length === 1 && recus.parties[0].jeton === "jt1" && recus.debuts === 2 && /Partie précédente/.test(m) && /EXEMPLE lent enregistré/.test(m), "relancé avant la réponse : la partie part avec SON jeton (jt1), et sa réponse est signalée (« Partie précédente : … ») pendant la nouvelle partie", { m, debuts: recus.debuts, jeton: recus.parties[0] && recus.parties[0].jeton });
+    ok(!err.length, "relance rapide : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
   // 6. aperçu admin (décembre 2026) : rien n'est envoyé ; paysage ; fluidité ; mémoire
   { const { ctx, p, err, recus } = await ouvrir(b, { quand: "2026-12-10T10:00:00", mobile: true, session: { role: "admin" }, jusqua: 202611, admin: true });
     await p.evaluate(async () => { apercuMJ(202705); await new Promise(r => setTimeout(r, 1500)); });
@@ -205,7 +223,7 @@ const arret = p => p.evaluate(() => { __MT().auto = null; });
       ok(/aperçu : rien n'est envoyé/.test(await p.evaluate(() => document.querySelector(".mt-intro").textContent)), "aperçu : l'intro dit que rien n'est envoyé");
       await p.click(".mt-go"); await p.waitForTimeout(500);
       const am = await p.evaluate(() => __MT().amis.map(a => a.nom)); ok(am.join() === "Pilote A,Pilote B,Pilote C", "aperçu : les fantômes sont des pilotes inventés (joués par les pilotes automatiques)", am);
-      ok(await p.evaluate(() => __MT().palier === 3), "palier 3 (aperçu) : l'arbre des âmes brille dans le ciel de tous");
+      ok(await p.evaluate(() => __MT().palier === 3), "palier 3 (aperçu) : l'arbre lointain brille dans le ciel de tous");
       // paysage sur un téléphone : on demande de tourner, le jeu attend
       await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(600);
       const pay = await p.evaluate(async () => { const t0 = __MT().S.t; await new Promise(r => setTimeout(r, 800)); return { vis: getComputedStyle(document.querySelector(".mt-tourne")).display !== "none", txt: document.querySelector(".mt-tourne").textContent, arret: __MT().S.t - t0 === 0 }; });

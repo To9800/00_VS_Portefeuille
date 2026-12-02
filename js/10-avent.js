@@ -1206,7 +1206,7 @@ try { document.addEventListener("visibilitychange", () => { if (!document.hidden
 /** V121 (Théo, 02/12) · « tous les scores à 0, on repart sur de bonnes bases » : le serveur envoie l'heure de sa remise à zéro (« repart ») ;
  *  à la première réception d'une nouvelle valeur, l'appli oublie ses records, sa file d'envoi et ses essais d'avant (les cases ouvertes restent). */
 function aventRepart() { return Number(stock.get("versus.aventRepart")) || 0; }
-let AVENT_REPART_T = 0;
+let AVENT_REPART_T = 0, AVENT_ECHEC = false;   // AVENT_ECHEC : la dernière lecture de l'état du serveur a échoué (réseau)
 /** un score refusé « repart » : l'état du serveur est relu tout de suite (au plus une fois toutes les 30 s), il donne la remise à zéro et vide la file d'avant */
 function relireRepartAvent() {
   if (Date.now() - AVENT_REPART_T < 30000) return; AVENT_REPART_T = Date.now();
@@ -1263,8 +1263,8 @@ async function chargerAvent(force) {   // force : true = tout de suite ; un nomb
   const min = force === true ? 0 : typeof force === "number" ? force : 60000;
   if (!aventEnLigne() || Date.now() - AVENT_SRV_T < min) return;
   AVENT_SRV_T = Date.now();
-  try { recevoirAvent(await posterAdmin({ action: "avent", op: "etat" })); } catch (e) { /* hors ligne : les jeux marchent quand même */ }
-  envoyerFileAvent();
+  try { const rep = await posterAdmin({ action: "avent", op: "etat" }); AVENT_ECHEC = !(rep && rep.ok); recevoirAvent(rep); } catch (e) { AVENT_ECHEC = true; /* hors ligne : les jeux marchent quand même */ }
+  majClassementsAvent(); envoyerFileAvent();
 }
 /** case 24 : « 🎁 Les cadeaux du traîneau : Clément 42 » pour chaque jeu, et le roi des jeux de Noël (pour rire, aucun point) */
 function htmlRecordsAvent() {
@@ -1302,6 +1302,11 @@ function htmlClassementAvent(jeu) {
   const J = JEUX_AVENT[jeu]; if (!J) return "";
   const l = classementJeuAvent(jeu), fige = aventFige(); let moi = ""; try { moi = moiVrai() || ""; } catch (e) { }
   const i = l.findIndex(x => x.nom === moi), MED = ["🥇", "🥈", "🥉"];
+  if (!AVENT_SRV && !fige && moi && aventEnLigne()) {   // 02/12 (Théo) : avant la réponse du serveur, jamais un faux « 1er sur 1 » avec soi seul
+    const att = AVENT_ECHEC ? "📶 Classement des autres indisponible pour l'instant (réseau ?) : il revient tout seul." : "⏳ Le classement des autres arrive…";
+    return '<div class="av-clas-h"><b>🏆 Classement en direct</b><small>rejoue autant que tu veux jusqu\'au 24 décembre, 23 h 59</small></div><p class="av-rang">' + att + "</p>" +
+      (i >= 0 ? '<ol class="av-clas-l"><li class="moi"><span class="av-pl">·</span><span class="av-nm">' + esc(moi) + ' <small>(toi)</small></span><b class="av-sc">' + esc(avFmt(J, l[i].score)) + (l[i].attente ? ' <small title="en route vers le serveur">⏳</small>' : "") + "</b></li></ol>" : "");
+  }
   const rang = i >= 0 ? '<p class="av-rang">' + (fige ? "Ton rang final" : "Ton rang") + " : <b>" + (i ? i + 1 + "e" : "1er") + "</b> sur " + l.length + (i === 0 ? " 👑" : "") + "</p>"
     : '<p class="av-rang">' + (fige ? "Tu n'as pas de score sur ce jeu." : "Pas encore classé : joue une partie pour entrer au classement !") + "</p>";
   const L = l.length ? '<ol class="av-clas-l">' + l.map((x, k) => '<li class="' + (x.nom === moi ? "moi" : "") + (k < 3 ? " m" + (k + 1) : "") + '"><span class="av-pl">' + (MED[k] || k + 1 + "e") + '</span><span class="av-nm">' + esc(x.nom) + (x.nom === moi ? " <small>(toi)</small>" : "") + '</span><b class="av-sc">' + (x.app ? '<i class="av-app" title="' + (x.app === "o" ? "record fait sur ordinateur" : "record fait sur téléphone") + '">' + (x.app === "o" ? "🖱️" : "📱") + "</i> " : "") + esc(avFmt(J, x.score)) + (x.attente ? ' <small title="en route vers le serveur">⏳</small>' : "") + "</b>" + (x.essais ? '<small class="av-ess" title="' + esc(texteEssaisAv(x.essais)) + ' ce mois-ci">· ' + esc(texteEssaisAv(x.essais)) + "</small>" : "") + "</li>").join("") + "</ol>" +

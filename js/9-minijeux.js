@@ -156,6 +156,21 @@ function coqueMJ(C, E, o, milieu, actions) {
     (E.tableau && E.tableau.length ? '<details class="mj-tab"><summary>📊 Le tableau</summary><ol>' + E.tableau.map(t => '<li class="' + (t.nom === (o.ap ? "Toi (aperçu)" : moiVrai()) ? "moi" : "") + '"><span class="nmp" style="--c:' + (o.ap ? "var(--accent)" : couleur(t.nom)) + '"><i></i>' + esc(t.nom) + "</span><small>" + esc(t.txt || String(t.val)) + "</small></li>").join("") + "</ol></details>" : "") +
     '<button type="button" class="lien mj-regle" data-mj-regle>📖 La règle du mini-jeu</button></div>';
 }
+/** le décor de la carte du croquet (gravure ancienne : haies taillées, roses, un garde-carte en arceau, le hérisson) ; palier 1 : roses rouges, palier 2 : la couronne tombe */
+function decorCroquet(s, u) {
+  const p = +s.palier || 0, rose = (x, y) => '<circle cx="' + x + '" cy="' + y + '" r="4.2" fill="' + (p >= 1 ? "#B3122B" : "#F7F2E6") + '" stroke="#5E3A2A" stroke-width=".7"/>' + (p >= 1 ? "" : '<path d="M' + (x - 4) + " " + (y - 2) + "Q" + x + " " + (y - 5) + " " + (x + 1) + " " + (y + 4) + "L" + (x - 3) + " " + (y + 3) + 'Z" fill="#B3122B"/>');
+  return '<svg class="mj-deco mj-d3" viewBox="0 0 320 120"><defs><linearGradient id="' + u + 'g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EFE3C6"/><stop offset="1" stop-color="#9DB06C"/></linearGradient>' +
+    '<pattern id="' + u + 'h" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><path d="M0 0V5" stroke="#2B1D14" stroke-width=".5" opacity=".18"/></pattern></defs>' +
+    '<rect width="320" height="120" rx="12" fill="url(#' + u + 'g)"/><rect width="320" height="120" rx="12" fill="url(#' + u + 'h)"/>' +
+    '<path d="M0 58H320V70H0Z" fill="#3E5A2C"/><path d="M0 58' + Array.from({ length: 20 }, (_, i) => "q8 -7 16 0").join("") + 'V70H0Z" fill="#577540"/>' +
+    '<path d="M0 100Q160 88 320 100V120H0Z" fill="#D9C9A3"/>' +
+    [[26, 52], [40, 48], [56, 53], [262, 50], [278, 47], [294, 52]].map(([x, y]) => rose(x, y)).join("") +
+    '<g transform="translate(150 96)"><path d="M-22 0Q0 -30 22 0L16 0Q0 -20 -16 0Z" fill="#FBF5E6" stroke="#2B1D14" stroke-width="1.2"/><text x="0" y="-12" font-size="8" text-anchor="middle" fill="#B3122B">♥</text><circle cx="-22" cy="1" r="3.4" fill="#F1D9BE" stroke="#2B1D14" stroke-width=".8"/></g>' +
+    '<g transform="translate(108 102)"><circle r="6" fill="#8A6643" stroke="#4A3220" stroke-width="1.6" stroke-dasharray="1.4 1"/></g>' +
+    '<g transform="translate(236 64)"><path d="M-10 34L-6 12H6L10 34Z" fill="#B3122B" stroke="#2B1D14"/><circle cx="0" cy="6" r="6" fill="#E9C79F" stroke="#2B1D14"/>' +
+    (p >= 2 ? '<path d="M14 38L14 32 17 34 20 30 23 34 26 32 26 38Z" fill="#D4A62A" stroke="#2B1D14" stroke-width=".8"/>' : '<path d="M-5 0L-5 -6 -2.5 -3 0 -8 2.5 -3 5 -6 5 0Z" fill="#D4A62A" stroke="#2B1D14" stroke-width=".8"/>') + "</g>" +
+    (s.b ? '<g transform="translate(60 26)"><path d="M-12 0Q0 9 12 0Q0 4 -12 0Z" fill="#FFFDF4" stroke="#2B1D14"/></g>' : "") + "</svg>";
+}
 const MJ_PEINTRES = {
   /** « choix du jour » : 2 ou 3 gros boutons, un seul toucher */
   choix: {
@@ -203,6 +218,14 @@ MJ_PEINTRES.hibou = {
   carte: (C, E, o) => coqueMJ(C, E, o, '<button type="button" class="btn acc mj-hibou" data-mj-hibou>🦉 Prendre mon envol</button>', ""),
   brancher(el, C, ap) { const b = el.querySelector("[data-mj-hibou]"); if (b) b.addEventListener("click", () => { if (!ap && !hibouPourTous()) return; b.disabled = true;
     chargerJeuHibou(() => { b.disabled = false; window.__HIBOU_SANS_ENVOI = !!ap; window.__HIBOU_C = C; if (window.ouvrirHibou) window.ouvrirHibou(); }); }); }
+};
+/* 02/12/2026 · le peintre « croquet » (🦩 mars 2027) : comme le hibou, pas de geste du jour ; le jeu (js/14-croquet.js, canvas 2D) se charge au toucher,
+   rejouable sans limite ; le serveur garde la meilleure partie. Aperçu admin : window.__CROQUET_SANS_ENVOI, rien ne part au serveur. */
+function croquetPourTous() { return !!(MJ && MJ.courant && MJ.courant.type === "croquet" && mjMoisNum() === MJ.courant.mois); }
+MJ_PEINTRES.croquet = {
+  carte: (C, E, o) => coqueMJ(C, E, o, '<button type="button" class="btn acc mj-croquet" data-mj-croquet>🦩 Entrer dans le jardin</button>', ""),
+  brancher(el, C, ap) { const b = el.querySelector("[data-mj-croquet]"); if (b) b.addEventListener("click", () => { if (!ap && !croquetPourTous()) return; b.disabled = true;
+    chargerJeuCroquet(() => { b.disabled = false; window.__CROQUET_SANS_ENVOI = !!ap; window.__CROQUET_C = C; if (window.ouvrirCroquet) window.ouvrirCroquet(); }); }); }
 };
 const MJ_ONGLETS = { classement: "Classement", mois: "Mois", fiche: "Vitrine", trophees: "Podium" };
 /* ---------- la chasse : l'objet caché (dessin et texte envoyés par le serveur) posé dans l'onglet tiré pour moi, tant qu'il n'est pas attrapé ---------- */
@@ -260,6 +283,7 @@ const MJ_DECORS = {
       (s.b ? '<circle class="p3" cx="300" cy="96" r="9" fill="#E8B04A" stroke="#7A4A0C" stroke-width="1.5"/>' : "") + "</svg>";
   },
     melbourne(s, o, u) {
+    if (s.croquet) return decorCroquet(s, u);   // 🦩 mars 2027 : le jardin de la Reine (paliers : roses repeintes, couronne perdue)
     const k = Math.min(10, s.a || 0), op = s.b ? 1 : 0.15 + k * 0.06;
     return '<svg class="mj-deco mj-d3' + (o.message && s.anim ? " a-" + esc(s.anim) : "") + '" viewBox="0 0 320 120"><defs><linearGradient id="' + u + 'c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFE6F5"/><stop offset="1" stop-color="#EAF7E8"/></linearGradient></defs>' +
       '<rect width="320" height="120" rx="12" fill="url(#' + u + 'c)"/><path d="M0 120V92Q100 82 200 90T320 88V120Z" fill="#8CCB6E"/>' +

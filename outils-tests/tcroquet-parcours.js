@@ -6,13 +6,18 @@
       le score recalculé depuis les coups (ce que fait le serveur) est exactement le score affiché.
    Lancer : node outils-tests/tcroquet-parcours.js   (RAPIDE=1 : moins de parties) */
 const vm = require("vm"), fs = require("fs"), path = require("path");
-const charger = () => { const sb = { console, Math, Date, Float32Array, Uint8Array }; sb.window = sb; vm.createContext(sb); vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "js", "14-croquet.js"), "utf8"), sb); return sb; };
+const charger = () => { const sb = { console, Math, Date, Float32Array, Uint8Array, __CQ_TEST: true }; sb.window = sb; vm.createContext(sb); vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "js", "14-croquet.js"), "utf8"), sb); return sb; };
 const sb = charger(), E = sb.__CQ_MOTEUR, ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t + (c || d === undefined ? "" : "  →  " + JSON.stringify(d).slice(0, 300))); };
 const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_", decoupe = c => { const o = []; for (let i = 0; i < c.length; i += 3) o.push([B64.indexOf(c[i]), B64.indexOf(c[i + 1]), B64.indexOf(c[i + 2])]); return o; };
 const rapide = !!process.env.RAPIDE, N = rapide ? 30 : 45;
 const mauvais = [];
 for (let n = 1; n <= N; n++) { const r = E.faisable(n); if (r.pb.length || !r.ok.every(Boolean)) mauvais.push(n + " : " + (r.pb.join(", ") || "arceau impossible " + r.ok.map(x => x ? "✓" : "✗").join(""))); }
 ok(!mauvais.length, "trous 1 à " + N + " : rien sur le départ ni sur un arceau, chaque arceau passable d'un coup", mauvais);
+const deborde = [];
+for (let n = 1; n <= 60; n++) for (const a of E.trouDe(n).A) { const ex = Math.abs(Math.cos(a.ang)) * a.l / 2 + 4, ey = Math.abs(Math.sin(a.ang)) * a.l / 2 + 4;
+  for (const x0 of [a.x0].concat(a.saute ? [Math.max(60, Math.min(300, a.x0 + a.saute))] : [])) { const bx = a.axe === "y" ? 0 : a.bouge, by = a.axe === "y" ? a.bouge : 0;
+    if (x0 - bx - ex < 20 || x0 + bx + ex > 340 || a.y0 - by - ey < 20 || a.y0 + by + ey > 580) deborde.push(n); } }
+ok(!deborde.length, "trous 1 à 60 : un arceau qui danse ou qui saute reste toujours dans le terrain (jamais dans la haie du bord)", [...new Set(deborde)]);
 const autre = charger().__CQ_MOTEUR;
 ok([5, 9, 17, 33, 44].every(n => JSON.stringify(E.trouDe(n)) === JSON.stringify(autre.trouDe(n))), "le parcours est le même pour tous (graine fixe par trou)");
 ok([60, 80, 120].every(n => E.trouDe(n).A.length === 3 && E.trouDe(n).A.every(a => a.l >= 40)), "sans fin : les trous 60, 80, 120 existent, arceaux jamais plus étroits que 40");

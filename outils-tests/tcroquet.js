@@ -30,7 +30,7 @@ const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " :
 const decoupe = c => { const o = []; for (let i = 0; i < c.length; i += 3) o.push([B64.indexOf(c[i]), B64.indexOf(c[i + 1]), B64.indexOf(c[i + 2])]); return o; };
 async function ouvrir(b, o) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", hasTouch: true, isMobile: !!o.mobile, colorScheme: o.sombre ? "dark" : "light" }), p = await ctx.newPage(), err = [];
-  const recus = { parties: [], cqEtat: 0, fant: 0, mj: 0, js: 0 };
+  const recus = { parties: [], cqEtat: 0, fant: 0, mj: 0, js: 0, debuts: 0 };
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
   p.on("request", r => { if (/14-croquet\.js/.test(r.url())) recus.js++; });
   await p.clock.setFixedTime(new Date(o.quand));
@@ -39,7 +39,8 @@ async function ouvrir(b, o) {
     if (c.action === "mj") { recus.mj++;
       if (c.op === "apercu") return rep({ ok: true, mois: 202703, id: "croquet", univers: "melbourne", type: "croquet", contenu: CONTENU, recompense: REC, apercu: true, jour: c.jour || 1, fin: 31, etat: Object.assign(etatCq(false, null, 2), { tableau: [{ nom: "Pilote A", val: 88, txt: "88 EXEMPLE" }] }) });
       return rep(o.mois ? mjEtat(o.mois, fait, moi, o.palier) : { ok: true, ouvert: false }); }
-    if (c.action === "croquet") { if (c.op === "partie") { recus.parties.push(c); fait = true; moi = c.points; return rep({ ok: true, record: true, message: "EXEMPLE enregistré", mois: 202703, ouvert: true, total: 130 + c.points, palier: 1, paliers: [100, 225, 400], meilleurs: [] }); }
+    if (c.action === "croquet") { if (c.op === "debut") { recus.debuts++; return o.departKo ? rep({ ok: false, erreur: "reseau", message: "EXEMPLE" }) : rep({ ok: true, debut: true }); }
+      if (c.op === "partie") { recus.parties.push(c); fait = true; moi = c.points; return rep({ ok: true, record: true, message: "EXEMPLE enregistré", mois: 202703, ouvert: true, total: 130 + c.points, palier: 1, paliers: [100, 225, 400], meilleurs: [] }); }
       recus.cqEtat++; if (c.fantomes) recus.fant++;
       return rep({ ok: true, ouvert: true, mois: 202703, meilleurs: [{ nom: "Clément", n: 70 }], total: 130, palier: 1, paliers: [100, 225, 400],
         fantomes: c.fantomes ? [{ nom: "Clément", n: 70, f: FANT_C }, { nom: "Kévin", n: 50, f: FANT_K }] : undefined }); }
@@ -89,14 +90,15 @@ const tirerVers = (p, x, y, plus) => p.evaluate(([x, y, plus]) => { const S = __
     await p.evaluate(() => document.querySelector(".mj-carte.mj-t-croquet [data-mj-croquet]").click());
     await p.waitForSelector(".cq-intro.on", { timeout: 8000 }).catch(() => null);
     const intro = await p.evaluate(() => { const e = document.querySelector(".cq-intro.on"); return e && e.textContent; });
-    ok(intro && /tire vers l'arrière/.test(intro) && /arceaux/.test(intro) && /3 vies/.test(intro) && /Chat/.test(intro) && /4 points/.test(intro), "l'intro montre toujours le geste et les points (×2 = 4, ×3 = 9, vies, Chat)", intro && intro.slice(0, 200));
+    ok(intro && /tire vers l'arrière/.test(intro) && /arceaux/.test(intro) && /3 vies/.test(intro) && /Fais rouler ton hérisson sur le Chat : il te rend une vie/.test(intro) && /4 points/.test(intro) && /revient d'où il est parti/.test(intro) && /soldats font rebondir/.test(intro), "l'intro montre toujours le geste et les points (×2 = 4, ×3 = 9, vies, Chat)", intro && intro.slice(0, 200));
     ok(intro && /Règle EXEMPLE une/.test(intro) && /Jouer/.test(intro), "un toucher : le jeu s'ouvre, l'intro montre aussi la règle envoyée par le serveur", intro && intro.slice(0, 120));
     ok(recus.js === 1 && recus.fant >= 1, "le fichier du croquet se charge au toucher (une fois) et les fantômes sont demandés au serveur", recus);
     await p.click(".cq-go"); await p.waitForTimeout(700);
+    ok(recus.debuts === 1, "« Jouer » : le départ est noté par le serveur (une demande)", recus.debuts);
     const amis = await p.evaluate(() => __CQ().amis.map(a => a.nom));
     ok(amis.join() === "Clément", "les fantômes : Clément joue avec moi, jamais mon propre fantôme (Kévin), même si le serveur l'envoyait", amis);
     ok(await p.evaluate(() => !!__CQ().couches.fant && __CQ().fantK === "f1|1"), "trou 1 : le meilleur coup de Clément est tracé en pointillés à son nom");
-    ok(await p.evaluate(() => /Trou 1/.test(document.querySelector(".cq-msg").textContent) && !!document.querySelector(".cq-msg.lapin img")), "le Lapin blanc annonce le trou (bulle avec son portrait)");
+    ok(await p.evaluate(() => /Trou 1/.test(document.querySelector(".cq-msg").textContent) && /mes oreilles et mes moustaches/.test(document.querySelector(".cq-msg").textContent) && !!document.querySelector(".cq-msg.lapin img")), "le Lapin blanc annonce le trou (bulle avec son portrait, sa vraie réplique du livre)");
     // la fronde avec la souris (comme le doigt) : on pose, on tire vers le bas, on lâche
     const cv = await (await p.$(".cq-cv")).boundingBox(), J0 = await p.evaluate(() => ({ ox: __CQ().ox, oy: __CQ().oy, s: __CQ().s }));
     const bx = cv.x + J0.ox + 180 * J0.s, by = cv.y + J0.oy + 470 * J0.s;
@@ -120,7 +122,7 @@ const tirerVers = (p, x, y, plus) => p.evaluate(([x, y, plus]) => { const S = __
     ok(danse.bouge > 0 && Math.abs(danse.x1 - danse.x0) > 1, "trou 3 : un arceau danse de gauche à droite", danse);
     await p.evaluate(() => __CQ_TIRER(0, .12)); await attendreArret(p);
     st = await p.evaluate(() => ({ vies: __CQ().S.vies, hud: document.querySelector(".cq-v").textContent, reine: document.querySelector(".cq-reine.on") ? document.querySelector(".cq-reine").textContent : "" }));
-    ok(st.vies === 2 && /🤍/.test(st.hud) && /👑/.test(st.reine), "un coup qui ne passe aucun arceau : une vie en moins, et la Reine crie dans sa bulle", st);
+    ok(st.vies === 2 && /🤍/.test(st.hud) && /👑/.test(st.reine) && !/ [!?»]/.test(st.reine), "un coup qui ne passe aucun arceau : une vie en moins, et la Reine crie dans sa bulle", st);
     // le Chat (trou 3) : il rend la vie perdue
     const chat = await p.evaluate(() => { const S = __CQ().S, c = S.H.chat; S.b.x = c.x; S.b.y = c.y + 70; return c; });   // le hérisson posé juste sous le sourire (test)
     await tirerVers(p, chat.x, chat.y, 15); await attendreArret(p);
@@ -132,6 +134,8 @@ const tirerVers = (p, x, y, plus) => p.evaluate(([x, y, plus]) => { const S = __
     const avantR = await p.evaluate(() => ({ v: __CQ().S.vies, x: __CQ().S.b.x, y: __CQ().S.b.y }));
     await tirerVers(p, 70, 430, 10); await attendreArret(p);
     st = await p.evaluate(() => { const S = __CQ().S, j = S.journal.filter(j => j[0] === "coup").pop(); return { v: S.vies, rose: j[4], x: S.b.x, y: S.b.y }; });
+    const msgR = await p.evaluate(() => document.querySelector(".cq-msg").textContent);
+    ok(/revient d'où il est parti, et ce coup ne compte pas/.test(msgR), "roses : le message dit que le hérisson revient et que le coup ne compte pas", msgR);
     ok(st.rose === 1 && st.v === avantR.v - 1 && Math.abs(st.x - avantR.x) < 1 && Math.abs(st.y - avantR.y) < 1, "un hérisson dans les roses : une vie en moins, il revient d'où il est parti", { avant: avantR, apres: st });
     // la difficulté qui monte
     const dif = await p.evaluate(() => { const T = __CQ_TROU; return { sold5: T(5).soldats.length, saute6: T(6).A.some(a => a.saute), der8: T(8).deroule, der9: T(9).deroule, brume11: T(11).brume, brume12: T(12).brume, brume40: T(40).brume,
@@ -143,11 +147,11 @@ const tirerVers = (p, x, y, plus) => p.evaluate(([x, y, plus]) => { const S = __
     ok(ecarts.every((e, i) => i === 0 || e >= ecarts[i - 1]) && dif.chats[dif.chats.length - 1] < 40, "le Chat de plus en plus rare (trous " + dif.chats.join(", ") + ", plus du tout après)", dif.chats);
     // l'arceau qui saute pendant la visée (trou 6) : on garde le doigt posé
     await p.evaluate(() => { __CQ_ALLER(6); __CQ().S.vies = 3; }); await attendreTrou(p, 6);
-    const x6 = await p.evaluate(() => __CQ().S.A.find(a => a.saute).x0);
+    const x6 = await p.evaluate(() => __CQ().S.A.find(a => a.saute).x);   // la position DESSINÉE et jouée (pas seulement x0)
     await p.mouse.move(bx, by); await p.mouse.down(); await p.mouse.move(bx, by + 30, { steps: 3 }); await p.waitForTimeout(1100);
-    const s6 = await p.evaluate(() => ({ x: __CQ().S.A.find(a => a.saute).x0, reine: document.querySelector(".cq-reine").textContent }));
+    const s6 = await p.evaluate(() => ({ x: __CQ().S.A.find(a => a.saute).x, x0: __CQ().S.A.find(a => a.saute).x0, reine: document.querySelector(".cq-reine").textContent }));
     await p.mouse.move(bx, by + 4); await p.mouse.up();
-    ok(Math.abs(s6.x - x6) > 50 && /arceau a bougé/.test(s6.reine), "trou 6 : pendant qu'on vise, un arceau saute ailleurs (« Qu'on lui coupe la tête ! L'arceau a bougé ! »)", { avant: x6, apres: s6 });
+    ok(Math.abs(s6.x - x6) > 50 && Math.abs(s6.x - s6.x0) < 1 && /arceau a bougé/.test(s6.reine), "trou 6 : pendant qu'on vise, un arceau saute ailleurs (« Qu'on lui coupe la tête ! L'arceau a bougé ! »)", { avant: x6, apres: s6 });
     ok(await p.evaluate(() => !__CQ().S.roule && !__CQ().S.vise), "un doigt lâché presque sans tirer n'envoie rien (on peut reviser)");
     await p.evaluate(() => __CQ_ALLER(9)); await attendreTrou(p, 9);
     await p.evaluate(() => __CQ_TIRER(-Math.PI / 2, .97)); await attendreArret(p);
@@ -178,13 +182,29 @@ const tirerVers = (p, x, y, plus) => p.evaluate(([x, y, plus]) => { const S = __
     await p.screenshot({ path: OUT + "/4-fin.png" });
     // une partie arrêtée en cours (✕) compte telle quelle
     await p.click(".cq-rejouer"); await attendreTrou(p, 1); await tirerVers(p, 180, 250, 30); await attendreArret(p);
+    await p.evaluate(() => localStorage.removeItem("versus.croquetMeilleur." + (new Date().getFullYear() * 100 + new Date().getMonth() + 1)));
     const n1 = recus.parties.length; await p.click(".cq-x"); for (let i = 0; i < 20 && recus.parties.length === n1; i++) await p.waitForTimeout(150);
-    ok(recus.parties.length === n1 + 1 && recus.parties[n1].points === 2 && !(await p.$(".cq-ov")), "fermer en pleine partie (✕) : le jeu se ferme et la partie (2 points) part quand même", recus.parties[n1]);
+    const arret = await p.evaluate(() => ({ rec: localStorage.getItem("versus.croquetMeilleur." + (new Date().getFullYear() * 100 + new Date().getMonth() + 1)), toast: document.body.textContent.includes("Partie arrêtée : tes 2 points comptent") }));
+    ok(recus.parties.length === n1 + 1 && recus.parties[n1].points === 2 && !(await p.$(".cq-ov")) && arret.rec === "2" && arret.toast, "fermer en pleine partie (✕) : le jeu se ferme, « 🏁 Partie arrêtée : tes 2 points comptent », record gardé sur l'appareil et partie envoyée", { partie: recus.parties[n1], arret });
     // le bouton retour du téléphone
     await p.evaluate(() => document.querySelector(".mj-carte.mj-t-croquet [data-mj-croquet]").click()); await p.waitForSelector(".cq-intro.on", { timeout: 8000 });
     const retour = await p.evaluate(() => { const f = typeof fermerFenetreOuverte === "function" && fermerFenetreOuverte(); return { f, reste: !!document.querySelector(".cq-ov") }; });
     ok(retour.f && !retour.reste, "le bouton retour du téléphone ferme le jeu (fermerFenetreOuverte)", retour); await p.waitForTimeout(400);
     ok(!err.length, "le jeu : 0 erreur JS", err.slice(0, 4)); await ctx.close(); }
+  // 5 bis. le départ n'a pas pu être noté : la partie se joue, un message prévient, rien n'est envoyé à la fin
+  { const { ctx, p, err, recus } = await ouvrir(b, { quand: "2027-03-05T10:00:00", session: joueur, jusqua: 202702, mois: 202703, departKo: true });
+    await allerCourse(p); await p.evaluate(() => document.querySelector(".mj-carte.mj-t-croquet [data-mj-croquet]").click()); await p.waitForSelector(".cq-intro.on", { timeout: 8000 });
+    await p.click(".cq-go"); await p.waitForTimeout(900);
+    const m = await p.evaluate(() => document.querySelector(".cq-msg").textContent);
+    await attendreTrou(p, 1); for (let i = 0; i < 3; i++) { await p.evaluate(() => __CQ_TIRER(0, .1)); await p.waitForFunction(() => !__CQ().S.roule || __CQ().etat === "fin", null, { timeout: 15000 }); }
+    await p.waitForFunction(() => __CQ().etat === "fin", null, { timeout: 8000 }); await p.waitForTimeout(800);
+    const fin = await p.evaluate(() => (document.querySelector(".cq-msg.fin .cq-env") || {}).textContent || "");
+    ok(/ne comptera pas/.test(m) && /ne compte pas/.test(fin) && recus.parties.length === 0, "départ non noté (pas de réseau) : on joue quand même, un message dit que la partie ne comptera pas, et rien n'est envoyé", { m, fin, parties: recus.parties.length });
+    ok(!err.length, "départ non noté : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
+  { const ctx = await b.newContext(), pg = await ctx.newPage(); await pg.addInitScript(() => { Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false }); });
+    await pg.goto("http://localhost:" + PORT + "/index.html"); await pg.addScriptTag({ url: "http://localhost:" + PORT + "/js/14-croquet.js" });
+    const acces = await pg.evaluate(() => ["__CQ", "__CQ_PILOTE", "__CQ_TIRER", "__CQ_MOTEUR", "__CQ_ALLER", "__CQ_SIM", "__CQ_TRACE"].filter(k => k in window).concat(typeof window.ouvrirCroquet === "function" ? [] : ["ouvrirCroquet absent"]));
+    ok(!acces.length, "chez un joueur (navigateur normal) : aucun accès de test (pas de pilote automatique ni de tir commandé depuis la console)", acces); await ctx.close(); }
   // 6. aperçu admin (décembre 2026) : rien n'est envoyé ; paysage ; fluidité
   { const { ctx, p, err, recus } = await ouvrir(b, { quand: "2026-12-10T10:00:00", mobile: true, session: { role: "admin" }, jusqua: 202611, admin: true });
     await p.evaluate(async () => { apercuMJ(202703); await new Promise(r => setTimeout(r, 1500)); });
@@ -213,7 +233,7 @@ const tirerVers = (p, x, y, plus) => p.evaluate(([x, y, plus]) => { const S = __
       await p.waitForTimeout(500); await p.screenshot({ path: FINAL + "/3-trou-17-brouillard-de-the-390.png" }); await p.screenshot({ path: OUT + "/5-trou-17.png" });
       await p.evaluate(() => { const J = __CQ(); J.doigt = null; J.S.vise = null; J.S.fini = true; }); await p.waitForTimeout(1500);
       const t = await p.evaluate(() => (document.querySelector(".cq-msg.fin") || {}).textContent || "");
-      ok(recus.parties.length === 0 && recus.cqEtat === 0 && /Aperçu/.test(t), "aperçu : la partie n'est envoyée nulle part (ni score, ni demande de fantômes)", { parties: recus.parties.length, etat: recus.cqEtat });
+      ok(recus.parties.length === 0 && recus.cqEtat === 0 && recus.debuts === 0 && /Aperçu/.test(t), "aperçu : rien n'est envoyé (ni départ, ni score, ni demande de fantômes)", { parties: recus.parties.length, etat: recus.cqEtat, debuts: recus.debuts });
       await p.evaluate(() => fermerCroquet()); ok(recus.parties.length === 0, "aperçu : fermer n'envoie rien non plus"); }
     ok(!err.length, "aperçu : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
   // 7. les règles du serveur sont celles de l'appli (dépôt privé à côté)

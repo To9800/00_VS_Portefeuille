@@ -68,7 +68,12 @@
     ordre.forEach((i, j) => { const a = A[i]; a.bouge = modele === "couloir" ? Math.min(16, amp * (j ? .7 : 1)) : amp * (j ? .7 : 1);   // dans le couloir, un arceau ne danse jamais jusque dans les roses
     a.vit = vit; a.ph = rnd(0, 6.28); a.axe = modele === "couloir" || modele === "ligne" ? "x" : r() < .5 ? "x" : "y"; });
     // l'arceau qui saute pendant qu'on vise
-    if (n === 10 || n % 2 === 0 || n >= 22) { const a = A[2]; a.saute = (a.x0 < 180 ? 1 : -1) * rnd(70, 110); }
+    if (modele !== "couloir" && (n === 10 || n % 2 === 0 || n >= 22)) {   // (jamais dans le couloir : il sauterait dans les roses)
+    const a = A[2]; a.saute = (a.x0 < 180 ? 1 : -1) * rnd(70, 110); }
+    // un arceau qui danse (ou qui a sauté) reste toujours dans le terrain, jamais dans la haie du bord
+    for (const a of A) { if (!a.bouge) continue; const ex = Math.abs(Math.cos(a.ang)) * a.l / 2 + 8, ey = Math.abs(Math.sin(a.ang)) * a.l / 2 + 8;
+      const xs = [a.x0].concat(a.saute ? [clamp(a.x0 + a.saute, M + 40, LW - M - 40)] : []);
+      a.bouge = Math.max(0, a.axe === "y" ? Math.min(a.bouge, a.y0 - M - ey, LH - M - ey - a.y0) : Math.min(a.bouge, ...xs.map(x => Math.min(x - M - ex, LW - M - ex - x)))); }
     // soldats-cartes, de plus en plus nombreux et rapides
     const ns = Math.min(4, 1 + Math.floor(k / 10)), ys = [A[0].y0, A[1].y0, A[2].y0, dep.y].sort((a, b) => a - b);
     for (let i = 0; i < ns; i++) { let y = i < 3 ? (ys[i] + ys[i + 1]) / 2 + rnd(-12, 12) : rnd(60, 90); for (const h of haies) if (Math.abs(y - h.y - h.h / 2) < 50) y = h.y + h.h + 62; sol.push(so(Math.round(y), rnd(70, 115), Math.min(2.4, rnd(.8, 1.2) + k * .03), rnd(0, 6.28))); }
@@ -84,7 +89,8 @@
   function libre(x, y, rr, A, roses, haies, dep) {
     if (x < M + rr + 4 || x > LW - M - rr - 4 || y < M + rr + 4 || y > LH - M - rr - 4) return false;
     if (Math.hypot(x - dep.x, y - dep.y) < rr + 46) return false;
-    for (const a of A) { const ext = a.l / 2 + (a.bouge || 0) + rr + 16; if (Math.hypot(x - a.x0, y - a.y0) < ext) return false; }
+    for (const a of A) { const ext = a.l / 2 + (a.bouge || 0) + rr + 16;   // là où est l'arceau, et là où il atterrit s'il saute
+      for (const ax of [a.x0].concat(a.saute ? [clamp(a.x0 + a.saute, M + 40, LW - M - 40)] : [])) if (Math.hypot(x - ax, y - a.y0) < ext) return false; }
     for (const o of roses) if (Math.hypot(x - o.x, y - o.y) < rr + o.r + 6) return false;
     for (const h of haies) { const bande = y > h.y - rr - 55 && y < h.y + h.h + rr + 55;   // jamais dans le passage d'une haie, ni collée à elle
       if (bande && (x < h.x - rr - 4 || x > h.x + h.w + rr + 4)) return false;
@@ -108,7 +114,7 @@
   }
   /** les choses qui bougent avec le temps : arceaux mobiles, soldats */
   function bouger(S) {
-    for (const a of S.A) { if (!a.bouge) continue; const d = Math.sin(S.t * a.vit + a.ph) * a.bouge; if (a.axe === "y") { a.x = a.x0; a.y = a.y0 + d; } else { a.x = a.x0 + d; a.y = a.y0; } }
+    for (const a of S.A) { if (!a.bouge) { a.x = a.x0; a.y = a.y0; continue; } const d = Math.sin(S.t * a.vit + a.ph) * a.bouge; if (a.axe === "y") { a.x = a.x0; a.y = a.y0 + d; } else { a.x = a.x0 + d; a.y = a.y0; } }
   }
   const soldatX = (s, t) => s.x0 + Math.sin(t * s.v + s.ph) * s.amp;
   function bouts(a) { const c = Math.cos(a.ang) * a.l / 2, s = Math.sin(a.ang) * a.l / 2; return [a.x - c, a.y - s, a.x + c, a.y + s]; }
@@ -241,12 +247,13 @@
    *  rien n'est posé sur le départ, aucune rose ni haie sur un arceau */
   function faisable(n) {
     const T = trouDe(n), pb = [];
+    const sautes = T.A.map(a => a.saute ? clamp(a.x0 + a.saute, M + 40, LW - M - 40) : null);
     for (const o of T.roses) { if (Math.hypot(o.x - T.dep.x, o.y - T.dep.y) < o.r + R + 8) pb.push("rose sur le départ");
-      for (const a of T.A) if (Math.hypot(o.x - a.x0, o.y - a.y0) < o.r + 6) pb.push("rose sur un arceau"); }
+      T.A.forEach((a, j) => { for (const ax of [a.x0, sautes[j]]) if (ax !== null && Math.hypot(o.x - ax, o.y - a.y0) < o.r + a.l / 2 + 4) pb.push("rose sur un arceau" + (ax === a.x0 ? "" : " (après son saut)")); }); }
     for (const h of T.haies) { if (T.dep.x > h.x - R && T.dep.x < h.x + h.w + R && T.dep.y > h.y - R && T.dep.y < h.y + h.h + R) pb.push("haie sur le départ");
       for (const a of T.A) if (a.x0 > h.x - 8 && a.x0 < h.x + h.w + 8 && a.y0 > h.y - 8 && a.y0 < h.y + h.h + 8) pb.push("haie sur un arceau"); }
     // les points de départ possibles : le départ, et le passage de chaque haie (on la contourne d'abord : c'est le principe de ces trous)
-    const ok = T.A.map((_, i) => { for (const d0 of departs(T)) for (const t0 of [0, .9, 1.9, .45, 1.4, 2.6, 3.3]) { const S = { t: t0, H: T, b: { x: d0.x, y: d0.y }, A: T.A.map((a, j) => Object.assign({}, a, { x: a.x0, y: a.y0, ok: j !== i })), chatPris: true, vies: 3 };
+    const ok = T.A.map((_, i) => { for (const sa of sautes[i] === null ? [false] : [true]) for (const d0 of departs(T)) for (const t0 of [0, .9, 1.9, .45, 1.4, 2.6, 3.3]) { const S = { t: t0, H: T, b: { x: d0.x, y: d0.y }, A: T.A.map((a, j) => Object.assign({}, a, { x0: j === i && sa ? sautes[i] : a.x0, x: j === i && sa ? sautes[i] : a.x0, y: a.y0, ok: j !== i })), chatPris: true, vies: 3 };
         bouger(S); const vise = Math.atan2(S.A[i].y - S.b.y, S.A[i].x - S.b.x), angles = [];   // tout le tour (rebonds), puis finement autour de la ligne directe
         for (let k = 0; k < 180; k++) angles.push(k / 180 * 6.2832); for (let k = -40; k <= 40; k++) angles.push(vise + k * .004);
         for (const an of angles) for (const f of [.2, .35, .5, .65, .8, T.deroule ? DEROULE_F - .01 : 1]) { const C = { t: S.t, H: T, b: { x: S.b.x, y: S.b.y, vx: Math.cos(an) * f * VMAX, vy: Math.sin(an) * f * VMAX }, A: S.A.map(x => Object.assign({}, x)), chatPris: true, passes: 0, haie: 0, chat: 0, rot: 0, rt: 0 };
@@ -315,7 +322,6 @@
     const moi = moiNom(), noms = (typeof D !== "undefined" && D && D.personnes || []).map(p => p.nom), src = window.__CROQUET_SANS_ENVOI ? fantomesApercu() : FANT_SRV;
     return src.filter(f => f && f.nom && f.nom !== moi).map((f, k) => { const F = decoderFantome(f.f), i = noms.indexOf(f.nom); return F && F.some(Boolean) ? { nom: f.nom, n: f.n, F, hex: i < 0 ? COUL_AMIS[k % 5] : hexAmi(f.nom, i) } : null; }).filter(Boolean).slice(0, 6);
   }
-  window.__CQ_TRACE = { coups: coderCoups, fantome: coderFantome, decoder: decoderFantome, rejouer: rejouerCoups, amis: () => FANT_SRV };   // tests seulement
 
   /* ---------- les dessins (à la manière des gravures anciennes : encre brune, hachures, couleurs passées) ---------- */
   const ENCRE = "#2B1D14", PAPIER = "#F4EAD2", CARTE = "#FBF5E6", ROUGE = "#B3122B", HAIE = "#3E5A2C", HAIE2 = "#577540", HERBE = "#7F9B57";
@@ -505,18 +511,26 @@
     el.innerHTML = '<div class="cq-carte"><b class="cq-titre">' + esc2((K.ico || "🦩") + " " + (K.titre || "")) + "</b>" + (K.accroche ? "<p>" + esc2(K.accroche) + "</p>" : "") +
       '<p class="cq-geste">👆 Pose le doigt, tire vers l\'arrière, lâche : le flamant frappe le hérisson.</p>' +
       '<p class="cq-base">🃏 Passe dans les arceaux (les gardes-cartes pliés en deux). 2 arceaux d\'un coup = 4 points, 3 = 9 ; +1 si tu ne touches aucune haie.</p>' +
-      '<p class="cq-base">❤️ 3 vies : un coup sans arceau, ou un hérisson dans les roses, en coûte une. 😸 Le sourire du Chat en rend une. Chaque trou est un peu plus dur que le précédent.</p>' +
+      '<p class="cq-base">❤️ 3 vies : un coup sans arceau en coûte une. Dans les roses aussi : le hérisson revient d\'où il est parti et le coup ne compte pas. Après 2 ratés de suite, le Lapin le remet au départ.</p>' +
+      '<p class="cq-base">😸 Fais rouler ton hérisson sur le Chat : il te rend une vie. Les soldats font rebondir le hérisson. Chaque trou est un peu plus dur que le précédent.</p>' +
       (K.regle && K.regle.length ? "<details class=\"cq-plus\"><summary>La règle complète</summary><ul>" + K.regle.map(l => "<li>" + esc2(l) + "</li>").join("") + "</ul></details>" : "") +
       '<small>' + (rec ? "🏆 Ton record du mois : " + rec + " point" + (rec > 1 ? "s" : "") : "Première partie du mois") + (window.__CROQUET_SANS_ENVOI ? " · aperçu : rien n'est envoyé" : "") + "</small>" +
       '<button type="button" class="cq-go">🦩 Jouer</button></div>';
     el.classList.add("on"); J.etat = "intro";
     el.querySelector(".cq-go").addEventListener("click", () => { el.classList.remove("on"); demarrer(); });
   }
-  function demarrer() { const J = JEU; J.palier = PALIER(); J.couches = {}; J.S = nouvelleS(); J.etat = "jeu"; J.acc = 0; J.dernier = 0; J.moisDepart = moisCourant(); J.amis = amisFantomes(); J.fantK = ""; J.envoye = false; lireEv(J, J.S); maj(); }
+  function demarrer() { const J = JEU; J.palier = PALIER(); J.couches = {}; J.S = nouvelleS(); J.etat = "jeu"; J.acc = 0; J.dernier = 0; J.moisDepart = moisCourant(); J.amis = amisFantomes(); J.fantK = ""; J.envoye = false; lireEv(J, J.S); maj();
+    // le jeton de départ : le serveur note SON heure maintenant (une partie sans départ noté, ou envoyée trop vite, ne compte pas)
+    if (!window.__CROQUET_SANS_ENVOI) { const S = J.S;
+      S.depart = (async () => { try { const r = typeof posterAdmin === "function" ? await posterAdmin({ action: "croquet", op: "debut" }, 15000) : null; return !!(r && r.ok); } catch (e) { return false; } })();
+      S.depart.then(ok => { if (!ok && JEU === J && J.S === S && J.etat === "jeu") message("⚠️ Le départ n'a pas pu être noté (pas de réseau ?) : cette partie se joue, mais elle ne comptera pas.", 4); }); } }
   function moisCourant() { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; }
   function fermerCroquet() {
     const J = JEU; if (!J) { window.__CROQUET_SANS_ENVOI = false; return; }
-    if (J.etat === "jeu" && J.S && J.S.coups.length && !J.S.fini && !J.envoye) { J.S.fini = true; J.S.pourquoi = "arret"; envoyer(J.S); }   // partie arrêtée en cours : elle compte telle quelle
+    if (J.etat === "jeu" && J.S && J.S.coups.length && !J.S.fini && !J.envoye) {   // partie arrêtée en cours : elle compte telle quelle (record local et serveur)
+      const S = J.S, n = S.pts, ancien = +lire(CLE_RECORD) || 0; S.fini = true; S.pourquoi = "arret"; if (n > ancien || lire(CLE_RECORD) === null) ecrire(CLE_RECORD, String(Math.max(n, ancien)));
+      try { if (typeof toast === "function") toast("🏁 Partie arrêtée : tes " + n + " point" + (n > 1 ? "s" : "") + " comptent"); } catch (e) { /* hors appli */ }
+      envoyer(S); }
     window.__CROQUET_SANS_ENVOI = false; cancelAnimationFrame(J.raf);
     removeEventListener("resize", J.taille); removeEventListener("pointerup", J.haut); removeEventListener("pointercancel", J.annule);
     document.removeEventListener("keydown", J.clavier); document.removeEventListener("visibilitychange", J.visib);
@@ -524,7 +538,7 @@
   }
   function message(html, duree, fin, lapin) { const J = JEU; if (!J) return; const m = J.o.querySelector(".cq-msg"); m.className = "cq-msg" + (html ? " on" : "") + (fin ? " fin" : "") + (lapin ? " lapin" : "");
     m.innerHTML = (lapin ? '<img alt="" src="' + J.portraits.lapin + '">' : "") + "<span>" + html + "</span>"; J.msgT = duree || 1.4; }
-  function reine(txt) { const J = JEU; if (!J) return; const r = J.o.querySelector(".cq-reine"); r.querySelector("span").textContent = "👑 " + txt; r.classList.add("on"); J.reineT = 2; if (J.son) J.son.reine(); }
+  function reine(txt) { const J = JEU; if (!J) return; const r = J.o.querySelector(".cq-reine"); r.querySelector("span").textContent = "👑 " + String(txt).replace(/ ([!?:;»])/g, "\u00a0$1").replace(/« /g, "«\u00a0"); r.classList.add("on"); J.reineT = 2; if (J.son) J.son.reine(); }
   function boucle(now) {
     const J = JEU; if (!J) return; const t0 = performance.now();
     const dt = J.dernier ? Math.min(.1, (now - J.dernier) / 1000) : 1 / 60; J.dernier = now;
@@ -546,20 +560,20 @@
     const c = performance.now() - t0; J.cout = J.cout ? J.cout * .95 + c * .05 : c;
     J.raf = requestAnimationFrame(boucle);
   }
-  const TROU_DIT = { 3: "Les arceaux se mettent à danser…", 5: "Des soldats patrouillent !", 6: "Un arceau va sauter pendant que tu vises !", 9: "Frappe trop fort : le hérisson se déroule !", 12: "Un brouillard de thé tombe sur le jardin…" };
+  const TROU_DIT = { 3: "Les arceaux se mettent à danser… 😸 Fais rouler ton hérisson sur le Chat : il te rend une vie", 5: "Des soldats patrouillent !", 6: "Un arceau va sauter pendant que tu vises !", 9: "Frappe trop fort : le hérisson se déroule !", 12: "Un brouillard de thé tombe sur le jardin…" };
   function lireEv(J, S) {
     const E = S.ev;
     for (let i = 0; i < E.length; i += 4) {
       const k = E[i], a = E[i + 1], b = E[i + 2], c = E[i + 3];
-      if (k === "trou") { J.fantK = ""; if (J.son) J.son.cartes(); const T = S.H; message("« Trou " + a + " ! " + (a === 1 ? "Vite, vite, je suis en retard !" : "Plus vite que ça !") + " »<small>" + esc2(T.nom) + (TROU_DIT[a] ? " · " + TROU_DIT[a] : a > 12 && a % 5 === 0 ? " · Les arceaux se resserrent…" : "") + "</small>", a === 1 ? 3 : 2.4, false, true); }
+      if (k === "trou") { J.fantK = ""; if (J.son) J.son.cartes(); const T = S.H; message("« Trou " + a + " ! " + (a === 1 ? "Oh ! mes oreilles et mes moustaches, comme il se fait tard !" : "Plus vite que ça !") + " »<small>" + esc2(T.nom) + (TROU_DIT[a] ? " · " + TROU_DIT[a] : a > 12 && a % 5 === 0 ? " · Les arceaux se resserrent…" : "") + "</small>", a === 1 ? 3 : 2.4, false, true); }
       else if (k === "tock") { if (J.son) J.son.tock(a); vibrer(10); }
       else if (k === "arceau") { bouffee(J, a, b, "#FBF5E6", 12); if (J.son) J.son.arceau(); vibrer(12); }
       else if (k === "chat") { bouffee(J, a, b, "#D9A441", 16); if (J.son) J.son.chat(); message(c ? "😸 Le Chat sourit : +2 points !" : "😸 Le Chat te rend une vie !", 1.6); }
       else if (k === "saute") { bouffee(J, a, b, "#B3122B", 10); reine("« Qu'on lui coupe la tête ! » L'arceau a bougé !"); }
-      else if (k === "retour") setTimeout(() => { if (JEU === J && J.etat === "jeu") message("« Par ici, par ici ! » Le Lapin ramène ton hérisson sur l'allée.", 2, false, true); }, 1600);
+      else if (k === "retour") setTimeout(() => { if (JEU === J && J.etat === "jeu") message("« Par ici, par ici ! » Le Lapin ramène ton hérisson au départ.", 2, false, true); }, 1600);
       else if (k === "deroule") message("🦔 Trop fort ! Le hérisson se déroule et file de travers…", 1.6);
       else if (k === "coup") { if (a > 0) { message((a > 1 ? "🃏 " + a + " arceaux d'un coup : ×" + a + " ! " : "🃏 Arceau ! ") + "+" + b + (b > a * a ? "<small>👑 Coup de maître : aucune haie touchée (+1)</small>" : ""), 1.6); if (a > 1) reine(a > 2 ? "« Hmpf… Bien joué. »" : "« Hmpf… passable. »"); }
-        else { if (J.son) J.son.perdu(); vibrer([40, 30, 60]); if (!J.reduit) J.flash = 1; message((b < 0 ? "🌹 Dans les roses de la Reine !" : "❌ Aucun arceau passé") + " · −1 ❤️", 1.6); reine(REINE_CRIS[S.coups.length % REINE_CRIS.length]); } }
+        else { if (J.son) J.son.perdu(); vibrer([40, 30, 60]); if (!J.reduit) J.flash = 1; message((b < 0 ? "🌹 Dans les roses ! Ton hérisson revient d'où il est parti, et ce coup ne compte pas" : "❌ Aucun arceau passé") + " · −1 ❤️", b < 0 ? 2.4 : 1.6); reine(REINE_CRIS[S.coups.length % REINE_CRIS.length]); } }
       else if (k === "maitre") { if (J.son) J.son.maitre(); }
       else if (k === "fintrou") { if (J.son) J.son.cartes(); }
     }
@@ -593,6 +607,7 @@
     const J = JEU; if (J) J.envoye = true;
     if (window.__CROQUET_SANS_ENVOI || !S.coups.length) return;   // aperçu admin : la partie ne part jamais au serveur
     const el = () => document.querySelector(".cq-msg.fin .cq-env");
+    if (!(S.depart && await S.depart)) { const e0 = el(); if (e0) e0.textContent = "⚠️ Le départ de cette partie n'a pas été noté (pas de réseau) : elle ne compte pas. Rejoue avec du réseau."; return; }
     let r = null;
     try { r = typeof posterAdmin === "function" ? await posterAdmin({ action: "croquet", op: "partie", points: S.pts, mois: (J && J.moisDepart) || MOIS_K, coups: coderCoups(S.coups), fantome: coderFantome(S.best) }, 15000) : null; } catch (e) { r = null; }
     const e = el();
@@ -648,7 +663,7 @@
     if (T.brume) { const b = couche(J, "brume" + T.brume, () => toile(LW * 2, LH * 2, J.k * .5, x => { const d = x.createRadialGradient(LW, LH, T.brume * .55, LW, LH, T.brume * 1.15); d.addColorStop(0, "rgba(176,128,72,0)"); d.addColorStop(1, "rgba(150,104,58,.9)"); x.fillStyle = d; x.fillRect(0, 0, LW * 2, LH * 2); }));
       g.save(); g.beginPath(); g.rect(0, 0, LW, LH); g.clip(); g.drawImage(b, S.b.x - LW, S.b.y - LH, LW * 2, LH * 2); g.restore(); }
     if (J.flash > 0) { g.fillStyle = "rgba(179,18,43," + (J.flash * .22).toFixed(3) + ")"; g.fillRect(0, 0, LW, LH); }
-    if (S.trou === 1 && !S.coups.length && !S.vise && !S.roule) { g.font = "700 13px Georgia,serif"; g.textAlign = "center"; g.fillStyle = "rgba(43,29,20,.75)"; g.fillRect(LW / 2 - 132, S.b.y - 86, 264, 24); g.fillStyle = PAPIER; g.fillText("Pose le doigt, tire vers le bas, lâche ↑", LW / 2, S.b.y - 69); }
+    if (S.trou === 1 && !S.coups.length && !S.vise && !S.roule) { g.font = "700 13px Georgia,serif"; g.textAlign = "center"; g.fillStyle = "rgba(43,29,20,.75)"; g.fillRect(LW / 2 - 132, S.b.y - 56, 264, 24); g.fillStyle = PAPIER; g.fillText("Pose le doigt, tire vers l'arrière, lâche", LW / 2, S.b.y - 39); }
   }
   function flamant(g, bx, by, a, f, tt) {
     const ux = Math.cos(a), uy = Math.sin(a), px = -uy, py = ux, recul = 18 + f * 28;
@@ -706,7 +721,10 @@
   }
 
   window.ouvrirCroquet = ouvrirCroquet; window.fermerCroquet = fermerCroquet;
-  window.__CQ = () => JEU;   // tests seulement
+  // accès de test : seulement sous un navigateur de test (navigator.webdriver) ou si window.__CQ_TEST est posé ; jamais chez un joueur (pas de pilote automatique depuis la console)
+  if (!((typeof navigator !== "undefined" && navigator.webdriver) || window.__CQ_TEST)) return;
+  window.__CQ_TRACE = { coups: coderCoups, fantome: coderFantome, decoder: decoderFantome, rejouer: rejouerCoups, amis: () => FANT_SRV };
+  window.__CQ = () => JEU;
   window.__CQ_SIM = (niv, graine, max) => { const r = simuler(niv, graine, max); delete r.S; return r; };
   window.__CQ_PILOTE = (niv, graine) => { if (JEU) JEU.auto = niv ? pilote(niv, graine) : null; };
   window.__CQ_TROU = trouDe; window.__CQ_NB = nbArceaux; window.__CQ_CHATS = CHATS.slice();

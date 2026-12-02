@@ -396,6 +396,7 @@ function textePeriode(deb, fin, n) {
 /* ---------- Animations (coupées si « réduire les animations ») ---------- */
 const ANIM = !reduit;
 const adoucir = t => 1 - Math.pow(1 - t, 3);
+const TRACES_ANIMES = new Set();
 function devoiler(rect, de, a) {
   if (!rect) return;
   const t0 = performance.now(), duree = 950;
@@ -521,7 +522,11 @@ function tracer(box, conf) {
   o += '<line class="cross" x1="0" x2="0" y1="' + m.t + '" y2="' + (m.t + ih) + '" stroke="' + C("var(--ink-3)") + '" visibility="hidden"/><g class="dots"></g>';
   o += '<rect class="hit" x="' + m.l + '" y="0" width="' + iw + '" height="' + H + '" fill="transparent"/>';
   svg.innerHTML = o;
-  if (ANIM) devoiler(svg.querySelector(".revele"), m.l, W);
+  /* 02/12 (Théo) : la courbe ne se « redévoile » plus quand l'écran se redessine (données du téléphone puis données fraîches) : l'animation
+     ne joue qu'une fois par graphique et par période (même boîte, même date de départ, même nombre de courbes) */
+  const cleAnim = (box.id || "") + "|" + xs[0] + "|" + conf.series.length;
+  if (ANIM && !TRACES_ANIMES.has(cleAnim)) { TRACES_ANIMES.add(cleAnim); devoiler(svg.querySelector(".revele"), m.l, W); }
+  else { const rv = svg.querySelector(".revele"); if (rv) rv.setAttribute("width", W); }
   const cross = svg.querySelector(".cross"), dots = svg.querySelector(".dots"), hit = svg.querySelector(".hit");
   const montrer = ev => {
     const r = svg.getBoundingClientRect();

@@ -395,7 +395,7 @@ const JEUX_AVENT = {
 
   renne: { nom: "Le renne pas comme les autres", ico: "🦌", vies: true, unite: "trouvés", aide: "Un renne n'est pas comme les autres (nez, bois, couleur ou sens). Touche-le avant la fin de la petite barre ! 3 vies : une erreur ou trop lent en coûte une. Le temps raccourcit sans fin.",
     init(G) { G.s.n = 3; avNouvelleGrille(G); },
-    maj(G, dt) { const S = G.s; S.reste -= dt; if (S.reste <= 0) { G.perdre(); avNouvelleGrille(G); } },
+    maj(G, dt) { const S = G.s; S.reste -= dt; if (S.reste <= 0) { G.perdre(true); avNouvelleGrille(G); } },
     dessin(G, c) { const S = G.s; avFond(G, c, false); avNeige(G, c); const n = S.n, z = 300 / n;
       for (let i = 0; i < n * n; i++) { const cx = 10 + (i % n + .5) * z, cy = 58 + (Math.floor(i / n) + .5) * z;
         c.fillStyle = "rgba(255,255,255,.07)"; avRond(c, cx - z / 2 + 3, cy - z / 2 + 3, z - 6, z - 6, 8); c.fill();
@@ -404,7 +404,7 @@ const JEUX_AVENT = {
     toucher(G, x, y, t) { if (t !== "down") return; const S = G.s, z = 300 / S.n, i = Math.floor((x - 10) / z), j = Math.floor((y - 58) / z);
       if (i < 0 || j < 0 || i >= S.n || j >= S.n) return;
       if (j * S.n + i === S.d) { G.score++; G.son("ok"); S.n = G.score >= 45 ? 8 : G.score >= 30 ? 7 : G.score >= 16 ? 6 : G.score >= 8 ? 5 : G.score >= 3 ? 4 : 3; avNouvelleGrille(G); }
-      else G.perdre(); } },
+      else G.perdre(true); } },
 
   pile: { nom: "La pile de cadeaux", ico: "📦", unite: "cadeaux", aide: "Touche l'écran pour lâcher le cadeau qui glisse. Ce qui dépasse tombe : empile le plus haut possible !",
     init(G) { G.s.p = [{ x: 160, w: 130, col: AV_COUL[0] }]; G.s.c = { x: 40, w: 130, d: 1 }; G.s.v = 120; G.s.cam = 0; G.s.ch = []; },
@@ -443,7 +443,7 @@ const JEUX_AVENT = {
       S.spl.forEach(s => { c.globalAlpha = Math.min(1, s.v * 2); c.fillStyle = "#fff"; for (let i = 0; i < 7; i++) { c.beginPath(); c.arc(s.x + Math.cos(i) * 12, s.y + Math.sin(i * 2) * 10, 5, 0, 7); c.fill(); } c.globalAlpha = 1; }); },
     toucher(G, x, y, t) { if (t !== "down") return; const S = G.s;
       const v = S.tr.find(o => o.type && !o.touche && o.h > .3 && Math.abs(x - o.x) < 40 && y < o.y + 10 && y > o.y - 80); S.spl.push({ x, y, v: .4 });
-      if (!v) return; v.touche = true; if (v.type === "lutin") { G.score++; G.son("pop"); } else G.perdre(); v.vie = Math.min(v.vie, .15); } },
+      if (!v) return; v.touche = true; if (v.type === "lutin") { G.score++; G.son("pop"); } else G.perdre(true); v.vie = Math.min(v.vie, .15); } },
 
   memory: { nom: "Le memory des boules de Noël", ico: "🔮", unite: "s", bas: true, chrono: true, fmt: s => s.toFixed(1).replace(".", ",") + " s", aide: "Retourne deux boules à la fois et retrouve les 6 paires, le plus vite possible.",
     init(G) { G.s.k = avMelange([0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5]).map(id => ({ id, vu: false, ok: false })); G.s.sel = []; G.s.att = 0; },
@@ -478,7 +478,7 @@ const JEUX_AVENT = {
     maj(G, dt) { const S = G.s; if (S.sh > 0) S.sh -= dt;
       if (S.l.every(z => z.ok) && !S.nv) { S.nv = .4; }
       if (S.nv) { S.nv -= dt; if (S.nv <= 0) avNouvellesChaussettes(G); return; }
-      S.reste -= dt; if (S.reste <= 0) { G.perdre(); avNouvellesChaussettes(G); } },
+      S.reste -= dt; if (S.reste <= 0) { G.perdre(true); avNouvellesChaussettes(G); } },
     dessin(G, c) { const S = G.s; avFond(G, c); avNeige(G, c);
       [150, 290].forEach(y => { c.strokeStyle = "#D9B27C"; c.lineWidth = 2; c.beginPath(); c.moveTo(0, y - 34); c.quadraticCurveTo(160, y - 18, 320, y - 34); c.stroke(); });
       S.l.forEach((z, i) => { if (z.ok) return; const x = 35 + (i % 6) * 50 + (S.sh > 0 && S.err && S.err.includes(i) && !reduit ? Math.sin(G.horloge * 60) * 3 : 0), y = i < 6 ? 150 : 290;
@@ -489,7 +489,7 @@ const JEUX_AVENT = {
       const i = r * 6 + Math.round((x - 35) / 50); if (i < r * 6 || i > r * 6 + 5 || S.l[i].ok) return;
       if (S.sel === null || S.sel === i) { S.sel = i; G.son("pop"); return; }
       const a = S.l[S.sel], b = S.l[i];
-      if (a.c === b.c && a.m === b.m) { a.ok = b.ok = true; G.score++; G.son("ok"); } else { S.sh = .35; S.err = [S.sel, i]; G.perdre(); }
+      if (a.c === b.c && a.m === b.m) { a.ok = b.ok = true; G.score++; G.son("ok"); } else { S.sh = .35; S.err = [S.sel, i]; G.perdre(true); }
       S.sel = null; } },
 
   bonshommes: { nom: "La course des bonshommes de neige", ico: "⛄", unite: "s", bas: true, chrono: true, fmt: s => s.toFixed(1).replace(".", ",") + " s", aide: "Tape l'écran le plus vite possible pour faire avancer ton bonhomme (en bas, à ta couleur) jusqu'au drapeau, devant les lutins.",
@@ -528,7 +528,7 @@ const JEUX_AVENT = {
     maj(G, dt) { const S = G.s, v = avLivV(G.t); S.d += v * dt; S.m.forEach(m => m.x = m.p - S.d); S.m = S.m.filter(m => m.x > -80);
       for (let der = S.m[S.m.length - 1]; !der || der.x < 400; der = S.m[S.m.length - 1]) { const te = der ? avLivTau(der) : G.t, m = avMaison((der ? der.p : 300 + S.d) + 150 + G.rp() * 50, G.rp, te); avLivEcart(S.m, m); m.x = m.p - S.d; S.m.push(m); }   // ✅ toujours au moins 80 px de vide entre deux maisons (70 px de large) : aucune cheminée cachée
       S.c.forEach(o => { o.vy += 520 * dt; o.y += o.vy * dt;
-        S.m.forEach(m => { const cx = m.x + m.cx, top = G.H - 40 - m.h - 26; if (!o.fin && o.y >= top && o.y - o.vy * dt < top && Math.abs(o.x - cx) < 13) { o.fin = 1; m.servie = true; G.score++; G.son("ok"); avEclats(G, cx, top); } });
+        S.m.forEach(m => { const cx = m.x + m.cx, top = G.H - 40 - m.h - 26; if (!o.fin && !m.servie && o.y >= top && o.y - o.vy * dt < top && Math.abs(o.x - cx) < 13) { o.fin = 1; m.servie = true; G.score++; G.son("ok"); avEclats(G, cx, top); } });
         if (!o.fin) { const m = S.m.find(z => o.x > z.x - 2 && o.x < z.x + 72); const sol = m ? G.H - 40 - m.h - 6 : G.H - 40; if (o.y >= sol) { o.fin = 2; G.son("pop"); } } });
       S.c = S.c.filter(o => !o.fin);
       S.m.forEach(m => { if (!m.servie && !m.ratee && m.x + m.cx < 80 - 14) { m.ratee = true; G.perdre(true); } }); },   // la cheminée est passée : plus aucun cadeau ne peut l'atteindre
@@ -619,8 +619,8 @@ const JEUX_AVENT = {
       if (!S.b) { S.p -= dt; if (S.p <= 0) { S.n = (S.n || 0) + 1; S.b = { x: 160, y: 92, k: G.rp() < .5 ? 0 : 1, c: null, a: (G.rp() - .5) * .5, i: S.n }; S.b.x += (G.rp() - .5) * 2 * Math.min(60, Math.max(0, G.t - 119.5) * .2); } return; }   // 🧭 le n-ième biscuit est le même pour tous (G.rp) ; il sort quand le précédent est trié
       const b = S.b;
       if (b.c !== null) { b.x += ((b.c ? 250 : 70) - b.x) * Math.min(1, dt * 9); b.y += Math.min(900, 420 + 2 * Math.max(0, G.t - 119.5)) * dt; b.a += dt * (b.c ? 4 : -4);
-        if (b.y >= 318) { if (b.k === b.c) { G.score++; S.ok[b.c]++; G.son("pop"); avEclats(G, b.x, 322, b.k ? "#2E8B57" : "#D9A066"); } else G.perdre(); S.b = null; S.p = Math.max(.02, .12 - .0005 * Math.max(0, G.t - 119.5)); } }
-      else { b.y += Math.min(AV_BISC_VMAX, 90 + G.t * 6) * dt; b.a += dt * (.6 + .01 * Math.max(0, G.t - 119.5)); if (b.y >= 318) { S.brule = { x: b.x, y: 318, k: b.k, a: b.a, v: .5 }; G.perdre(); S.b = null; S.p = .2; } } },
+        if (b.y >= 318) { if (b.k === b.c) { G.score++; S.ok[b.c]++; G.son("pop"); avEclats(G, b.x, 322, b.k ? "#2E8B57" : "#D9A066"); } else G.perdre(true); S.b = null; S.p = Math.max(.02, .12 - .0005 * Math.max(0, G.t - 119.5)); } }
+      else { b.y += Math.min(AV_BISC_VMAX, 90 + G.t * 6) * dt; b.a += dt * (.6 + .01 * Math.max(0, G.t - 119.5)); if (b.y >= 318) { S.brule = { x: b.x, y: 318, k: b.k, a: b.a, v: .5 }; G.perdre(true); S.b = null; S.p = .2; } } },
     dessin(G, c, dt) { const S = G.s; avFond(G, c);
       // le four : briques, porte vitrée qui rougeoie
       c.fillStyle = "#7A3B2A"; avRond(c, 100, 40, 120, 62, 10); c.fill(); c.fillStyle = "#5A2A1C"; for (let i = 0; i < 4; i++) c.fillRect(104, 48 + i * 13, 112, 2);
@@ -678,7 +678,8 @@ function avNouveauDepart(G) { const S = G.s; S.ph = "feux"; S.tm = 0; S.n = 0; S
    petite vibration (seulement si le son est actif), 1 s d'invincibilité ; à 0 vie, la partie s'arrête. Le score part au serveur avec « vies: 1 ». */
 const AV_VIES = 3, AV_INVINCIBLE = 1;
 /** une vie de moins (rien pendant l'invincibilité) ; true si une vie a vraiment été perdue */
-/** rate = un objet raté (cadeau, flocon, lutin, cheminée qui passe) : 02/12 (Devlin) · plus jamais gratuit pendant l'invincibilité d'1 s
+/** rate = un objet raté (cadeau, flocon, lutin, cheminée qui passe, biscuit brûlé, temps écoulé) ou une erreur volontaire (mauvaise case, mauvaise paire,
+ *  mauvais tri, renne touché) : 02/12 (Devlin, puis chasseur de failles) · plus jamais gratuit pendant l'invincibilité d'1 s
  *  (on laissait filer des cadeaux sans perdre de vie juste après un choc) ; seuls deux ratés dans le même instant (0,15 s, une double chute) n'en coûtent qu'une */
 function avPerdre(G, rate) {
   if (!G || !G.enJeu || G.fin || !G.vies) return false;
@@ -814,10 +815,12 @@ function jeuAvent(zone, id) {
     if (!vivant || !cv.isConnected) { vivant = false; return; }   // Avent 26/11 : la case a été retirée, la boucle s'arrête (jamais de jeu fantôme)
     raf = requestAnimationFrame(boucle);
     if (document.hidden) { last = 0; return; }
-    const dt = last ? Math.min(.1, (ts - last) / 1000) : 0; last = ts;
+    // chasseur de failles 02/12 : un appareil qui rame ne fait plus jouer au ralenti : une grande image est découpée en pas de 0,05 s
+    // qui rattrapent le temps réel jusqu'à 0,5 s (au-delà : pause, comme un changement d'onglet, pour ne jamais perdre de vie sur un blocage)
+    const brut = last ? (ts - last) / 1000 : 0, dt = brut > .5 ? 0 : brut; last = ts;
     try {
       G.horloge += dt;
-      if (G.enJeu && !G.fin) avPas(J, G, dt);
+      if (G.enJeu && !G.fin) { let r = dt; while (r > 1e-9 && G.enJeu && !G.fin) { const p = Math.min(.05, r); avPas(J, G, p); r -= p; } }
       ctx.clearRect(0, 0, W, H); AV_MUET = !G.enJeu; try { J.dessin(G, ctx, dt); } finally { AV_MUET = false; }
       if (G.enJeu && !J.libre) {   // le tableau de bord : score (ou chrono) à gauche ; ❤️❤️❤️ à droite pour les jeux à vies (Théo, 02/12 : plus de barre de temps)
         ctx.fillStyle = "rgba(0,0,0,.45)"; avRond(ctx, 8, 8, 128, 28, 14); ctx.fill();

@@ -155,7 +155,7 @@ const jouer = (p, score) => p.evaluate(async score => { document.querySelector("
     await p.evaluate(() => document.querySelectorAll(".mj-cer").forEach(x => x.remove()));
     // l'écran de fin d'une tournée : mes essais du mois (réponse du serveur)
     const fin = await p.evaluate(async () => { await new Promise(r => chargerJeuHibou(r)); document.body.insertAdjacentHTML("beforeend", '<div class="hib-msg fin" id="tess"><small class="hib-env"></small></div>');
-      const tr = []; for (let i = 0; i < 400; i++) tr.push(100 + i, 200); await window.__HIB_ENVOYER({ livrees: 20, trace: tr }); const t = document.querySelector("#tess .hib-env").textContent; document.querySelector("#tess").remove(); return t; });
+      const tr = []; for (let i = 0; i < 400; i++) tr.push(100 + i, 200); await window.__HIB_ENVOYER({ livrees: 20, trace: tr, liv: [], chocT: [], depart: Promise.resolve(true) }); const t = document.querySelector("#tess .hib-env").textContent; document.querySelector("#tess").remove(); return t; });
     ok(/✋ 13 essais ce mois-ci/.test(fin), "écran de fin du hibou : « ✋ 13 essais ce mois-ci »" + tag, fin);
     ok(!err.length, "0 erreur JS (hibou)" + tag, err); await ctx.close();
   }

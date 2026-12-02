@@ -112,7 +112,7 @@ const attendre = ms => new Promise(r => setTimeout(r, ms));
         await new Promise(z => setTimeout(z, 900)); return { tout, apres: document.querySelector(".av-case .av-clas").innerText, voile: document.querySelector(".avj-voile").innerText, carte: document.querySelector("#v-trophees > .av-bloc .av-roicarte").textContent }; });
       const env = o.srv.envois.filter(c => c.op === "score").slice(n0);
       ok(/Ton rang : 1er sur 3/.test(r.tout) && /🥇\s*Clément/.test(r.tout), "rejouer le jeu d'un jour passé : 50 cadeaux → 1er tout de suite, avant même la réponse du serveur " + JSON.stringify(r.tout.slice(0, 160)));
-      ok(env.length === 1 && env[0].jeu === "cadeaux" && env[0].score === 50 && env[0].vies === 1 && Object.keys(env[0]).sort().join() === "action,app,cle,jeu,op,score,vies" && /^[ot]$/.test(env[0].app) && /1er sur 3/.test(r.apres) && !/⏳/.test(r.apres) && /compte au classement/.test(r.voile),
+      ok(env.length === 1 && env[0].jeu === "cadeaux" && env[0].score === 50 && env[0].vies === 1 && Object.keys(env[0]).sort().join() === "action,app,cle,essais,jeu,op,score,vies" && env[0].essais === 1 && /^[ot]$/.test(env[0].app) && /1er sur 3/.test(r.apres) && !/⏳/.test(r.apres) && /compte au classement/.test(r.voile),
         "le record part au serveur (jeu + score + appareil 🖱️/📱 + « vies: 1 » des jeux à 3 vies seulement, v21.35 et 02/12), le serveur confirme : 1er, plus de ⏳ " + JSON.stringify(env));
       ok(/Clément[\s\S]*⭐ 1/.test(r.carte), "la course au roi se met à jour (Clément : ⭐ 1) " + JSON.stringify(r.carte.slice(0, 200)));
       // le serveur répond « deja » (un record écrit il y a moins d'une minute) : renvoyé la minute d'après, pas le lendemain
@@ -183,7 +183,8 @@ const attendre = ms => new Promise(r => setTimeout(r, ms));
     const n0 = o.srv.envois.filter(c => c.op === "score").length;
     const v2 = await jouer(23, 180.8), v3 = await jouer(7, 4.46), n1 = o.srv.envois.filter(c => c.op === "score").length;
     const ar = await p.evaluate(() => [avArrondi("feux", 180.8), avArrondi("memory", 4.46), avArrondi("bonshommes", 5.27), avArrondi("cadeaux", 7.6), recordsAvent().feux, recordsAvent().memory]);
-    ok(!/Nouveau record/.test(v2) && !/Nouveau record/.test(v3) && n1 === n0 && ar.join() === "181,4.5,5.3,8,181,4.5", "score arrondi comme le serveur avant de comparer : 180,8 → 181 et 4,46 → 4,5 ne sont pas de nouveaux records, rien n'est envoyé, le record local = celui du serveur " + JSON.stringify({ v2, v3, ar }));
+    const entre = o.srv.envois.filter(c => c.op === "score").slice(n0, n1);   // ✋ (02/12) une partie sans record part quand même, seulement pour compter l'essai (score pas meilleur)
+    ok(!/Nouveau record/.test(v2) && !/Nouveau record/.test(v3) && entre.length === 2 && entre.every(c => c.essais === 1) && entre.map(c => c.score).join() === "181,4.5" && ar.join() === "181,4.5,5.3,8,181,4.5", "score arrondi comme le serveur avant de comparer : 180,8 → 181 et 4,46 → 4,5 ne sont pas de nouveaux records, seul l'essai part (score égal au record), le record local = celui du serveur " + JSON.stringify({ v2, v3, ar, entre }));
     const v4 = await jouer(23, 170.4), env = o.srv.envois.filter(c => c.op === "score").slice(n1);
     ok(/Nouveau record/.test(v4) && env.length === 1 && env[0].score === 170 && (await p.evaluate(() => recordsAvent().feux)) === 170, "un vrai nouveau record part arrondi (170,4 → 170), identique sur l'appareil et au serveur " + JSON.stringify(env));
     const fm = await p.evaluate(() => [avFmt({ unite: "flèches" }, 1), avFmt({ unite: "flèches" }, 3), avFmt({ unite: "cadeaux" }, 1), avFmt({ unite: "trouvés" }, 0)]);

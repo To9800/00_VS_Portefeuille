@@ -25,12 +25,12 @@ const ko = [], ok = (c, m) => { console.log((c ? "OUI " : "NON ") + m); if (!c) 
   const cpu = async ms => { const m = async () => (await cdp.send("Performance.getMetrics")).metrics.find(x => x.name === "TaskDuration").value; const a = await m(); await p.waitForTimeout(ms); return Math.round((await m() - a) / (ms / 1000) * 100); };
   const etat = () => p.evaluate(() => ({ repos: document.body.classList.contains("repos"), svg: [...document.querySelectorAll("svg.p2-svg")].map(s => s.animationsPaused()) }));
   const nSvg = await p.evaluate(() => document.querySelectorAll("svg.p2-svg").length);
-  await p.evaluate(() => document.dispatchEvent(new Event("touchstart")));   // v21.61 : le repos arrive à 10 s, la mesure « active » part d'un toucher
-  const actif = await cpu(6000); let e = await etat();
+  await p.evaluate(() => document.querySelector("svg.p2-svg").dispatchEvent(new Event("touchstart", { bubbles: true })));   // 02/12 : repos à 5 s, la mesure « active » part d'un toucher SUR la piste
+  const actif = await cpu(3500); let e = await etat();
   ok(nSvg > 0 && !e.repos && e.svg.every(x => !x), "page de la course, on vient de toucher : animations en marche (" + actif + " % du processeur) " + JSON.stringify(e));
   await p.waitForTimeout(6000); await p.waitForFunction(() => document.body.classList.contains("repos"), null, { timeout: 20000 }).catch(() => null);   // v21.64 : le délai repart de la fin d'une course (course en direct à l'arrivée)
   e = await etat(); const repos = await cpu(8000);
-  ok(e.repos && e.svg.every(x => x), "10 s sans toucher : mode repos (piste 2D et têtes en pause) " + JSON.stringify(e));
+  ok(e.repos && e.svg.every(x => x), "5 s sans toucher : mode repos (piste 2D et têtes en pause) " + JSON.stringify(e));
   ok(repos <= Math.max(5, actif * 0.15), "au repos, le processeur ne travaille presque plus : " + repos + " % (contre " + actif + " %)");
   await p.evaluate(() => document.dispatchEvent(new Event("touchstart"))); await p.waitForTimeout(300); e = await etat();
   ok(!e.repos && e.svg.every(x => x), "un toucher ailleurs : le reste repart aussitôt, mais pas la piste (v21.64, 🔋 Économie) " + JSON.stringify(e));

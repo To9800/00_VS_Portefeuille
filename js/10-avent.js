@@ -361,7 +361,7 @@ const JEUX_AVENT = {
         S.p += avCadP(k); }
       for (let i = S.l.length - 1; i >= 0; i--) { const o = S.l[i], y0 = o.y; o.y += o.v * dt;
         if (y0 <= 372 && o.y >= 336 && Math.abs(o.x - S.hx) < 38) { S.l.splice(i, 1); if (o.ch) G.perdre(); else { G.score++; G.son("pop"); avEclats(G, o.x, 350); } }
-        else if (o.y > 386) { S.l.splice(i, 1); if (!o.ch) { G.perdre(); avEclats(G, o.x, 380, "#FF5C6C"); } } } },
+        else if (o.y > 386) { S.l.splice(i, 1); if (!o.ch) { G.perdre(true); avEclats(G, o.x, 380, "#FF5C6C"); } } } },
     dessin(G, c, dt) { const S = G.s; avFond(G, c); avNeige(G, c); avTraineau(c, S.tx || 160, 52, 1);
       S.l.forEach(o => o.ch ? avCharbon(c, o.x, o.y, 10) : avCadeau(c, o.x, o.y, 22, 20, o.col));
       avDessinFantomes(G, c);   // 👻 sous la hotte du joueur
@@ -426,7 +426,7 @@ const JEUX_AVENT = {
     init(G) { G.s.tr = [[60, 200], [160, 200], [260, 200], [60, 320], [160, 320], [260, 320]].map(([x, y]) => ({ x, y, h: 0, v: 0, type: "", vie: 0 })); G.s.p = .6; G.s.spl = []; G.s.pl = { t: -1e9, q: [] }; },
     maj(G, dt) { const S = G.s; S.p -= dt;
       S.tr.forEach(t => { if (!t.type) return; t.vie -= dt; t.h = avBorne(t.vie > .15 ? t.h + dt * 6 : t.h - dt * 6, 0, 1);
-        if (t.vie <= 1e-6) { if (t.type === "lutin" && !t.touche) G.perdre(); t.type = ""; } });
+        if (t.vie <= 1e-6) { if (t.type === "lutin" && !t.touche) G.perdre(true); t.type = ""; } });
       // 🧭 même parcours : un abri est « réservé » jusqu'à la fin normale de son occupant (t.res), même si le joueur l'a touché avant ;
       // le choix de l'abri, lutin ou renne et l'attente suivante viennent de G.rp, aux instants nominaux tn (jamais de l'image ni des touchers)
       while (S.p <= 0) { const tn = G.t + S.p, libres = S.tr.filter(t => !t.type && !(t.res > tn + 1e-6));
@@ -467,7 +467,7 @@ const JEUX_AVENT = {
       while (S.p <= 0) { const tn = G.t + S.p, x = 30 + G.rp() * 260, f = { x, x0: x, y: 58, v: Math.min(700, 45 + G.rp() * 40 + tn * 2.2), w: G.rp() * 6, or: G.rp() < .12, r: 13 + G.rp() * 6, t0: tn };
         if (avFile(S.fl, tn, [tn + AV_REACTION, tn + 316 / f.v - .03])) { f.y = 58 + f.v * (G.t - tn); S.f.push(f); S.p += tn < 73.85 ? Math.max(.12, .6 - tn * .0065) : Math.max(.02, .12 - (tn - 73.85) * .0005); } else S.p += .04; }
       S.f.forEach(f => { f.y += f.v * dt; f.x += Math.sin(G.t * 2 + f.w) * 22 * dt; });
-      for (let i = S.f.length - 1; i >= 0; i--) if (S.f[i].y >= G.H - 26) { const f = S.f[i]; S.f.splice(i, 1); G.perdre(); avEclats(G, f.x, G.H - 30, "#9FD3FF"); } },
+      for (let i = S.f.length - 1; i >= 0; i--) if (S.f[i].y >= G.H - 26) { const f = S.f[i]; S.f.splice(i, 1); G.perdre(true); avEclats(G, f.x, G.H - 30, "#9FD3FF"); } },
     dessin(G, c, dt) { avFond(G, c); G.s.f.forEach(f => avFlocon(c, f.x, f.y, f.r, f.or ? "#F7CF55" : "#fff")); avMajEclats(G, c, dt); },
     toucher(G, x, y, t) { if (t !== "down") return; const S = G.s; let m = -1, dm = 30;
       S.f.forEach((f, i) => { const d = Math.hypot(f.x - x, f.y - y); if (d < dm) { dm = d; m = i; } });
@@ -531,7 +531,7 @@ const JEUX_AVENT = {
         S.m.forEach(m => { const cx = m.x + m.cx, top = G.H - 40 - m.h - 26; if (!o.fin && o.y >= top && o.y - o.vy * dt < top && Math.abs(o.x - cx) < 13) { o.fin = 1; m.servie = true; G.score++; G.son("ok"); avEclats(G, cx, top); } });
         if (!o.fin) { const m = S.m.find(z => o.x > z.x - 2 && o.x < z.x + 72); const sol = m ? G.H - 40 - m.h - 6 : G.H - 40; if (o.y >= sol) { o.fin = 2; G.son("pop"); } } });
       S.c = S.c.filter(o => !o.fin);
-      S.m.forEach(m => { if (!m.servie && !m.ratee && m.x + m.cx < 80 - 14) { m.ratee = true; G.perdre(); } }); },   // la cheminée est passée : plus aucun cadeau ne peut l'atteindre
+      S.m.forEach(m => { if (!m.servie && !m.ratee && m.x + m.cx < 80 - 14) { m.ratee = true; G.perdre(true); } }); },   // la cheminée est passée : plus aucun cadeau ne peut l'atteindre
     dessin(G, c, dt) { const S = G.s; avFond(G, c); avNeige(G, c);
       S.m.forEach(m => { const y = G.H - 40 - m.h;
         c.fillStyle = m.col; c.fillRect(m.x, y, 70, m.h + 10); c.fillStyle = "#5A2E1F"; c.beginPath(); c.moveTo(m.x - 6, y + 2); c.lineTo(m.x + 35, y - 20); c.lineTo(m.x + 76, y + 2); c.fill();
@@ -678,8 +678,12 @@ function avNouveauDepart(G) { const S = G.s; S.ph = "feux"; S.tm = 0; S.n = 0; S
    petite vibration (seulement si le son est actif), 1 s d'invincibilité ; à 0 vie, la partie s'arrête. Le score part au serveur avec « vies: 1 ». */
 const AV_VIES = 3, AV_INVINCIBLE = 1;
 /** une vie de moins (rien pendant l'invincibilité) ; true si une vie a vraiment été perdue */
-function avPerdre(G) {
-  if (!G || !G.enJeu || G.fin || !G.vies || G.inv > 0) return false;
+/** rate = un objet raté (cadeau, flocon, lutin, cheminée qui passe) : 02/12 (Devlin) · plus jamais gratuit pendant l'invincibilité d'1 s
+ *  (on laissait filer des cadeaux sans perdre de vie juste après un choc) ; seuls deux ratés dans le même instant (0,15 s, une double chute) n'en coûtent qu'une */
+function avPerdre(G, rate) {
+  if (!G || !G.enJeu || G.fin || !G.vies) return false;
+  if (rate) { if (G.t - (G.tRate === undefined ? -9 : G.tRate) < .15) return false; G.tRate = G.t; }
+  else if (G.inv > 0) return false;
   G.vies--; G.inv = AV_INVINCIBLE; G.rouge = .3; G.son("rate");
   try { if (window.SONS && SONS.actif && SONS.actif() && SONS.vibrer) SONS.vibrer(60); } catch (e) { /* sans vibreur */ }
   if (G.vies <= 0) G.finir();
@@ -784,7 +788,7 @@ function jeuAvent(zone, id) {
     G = { W, H, t: 0, horloge: G ? G.horloge : 0, score: 0, fin: false, enJeu, s: {}, msg: "", couleur: (() => { try { return couleur(moiVrai()); } catch (e) { return "#4C9AFF"; } })(),
       son: (k, i) => { if (G && G.enJeu) sonAvent(k, i); }, finir: () => terminer(), vies: J.vies ? AV_VIES : 0, inv: 0, rouge: 0,
       rp: J.parcours ? avParcours(id) : null };   // 🧭 le tirage du parcours (graine fixe, repart du début à chaque partie)
-    G.perdre = () => avPerdre(G); G.J = J;
+    G.perdre = rate => avPerdre(G, rate); G.J = J;
     if (enJeu && J.fantX && avFantPermis()) { G.trace = []; G.fants = avFantomesPartie(id); }   // 👻 v21.64 : on note ma position ; les fantômes de cette partie
     J.init(G);
   }

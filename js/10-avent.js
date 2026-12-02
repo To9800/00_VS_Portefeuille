@@ -1232,6 +1232,7 @@ try { document.addEventListener("visibilitychange", () => { if (!document.hidden
 function aventRepart() { return Number(stock.get("versus.aventRepart")) || 0; }
 let AVENT_REPART_T = 0, AVENT_ECHEC = false;   // AVENT_ECHEC : la dernière lecture de l'état du serveur a échoué (réseau)
 /** un score refusé « repart » : l'état du serveur est relu tout de suite (au plus une fois toutes les 30 s), il donne la remise à zéro et vide la file d'avant */
+try { if (aventRepart() > 0) distribuerLutin(aventRepart()); } catch (e) { /* 🧝 v21.61 : remise à zéro déjà reçue avant cette version = Lutin déjà gagné */ }
 function relireRepartAvent() {
   if (Date.now() - AVENT_REPART_T < 30000) return; AVENT_REPART_T = Date.now();
   setTimeout(async () => { try { const avant = aventRepart(); recevoirAvent(await posterAdmin({ action: "avent", op: "etat" })); if (aventRepart() !== avant) envoyerFileAvent(); } catch (e) { /* plus tard */ } }, 0);
@@ -1243,6 +1244,7 @@ function oublierAvantRepart(rp) {
 }
 function recevoirAvent(rep) {
   if (!rep || !rep.ok) return;
+  if (rep.repart && typeof distribuerLutin === "function") distribuerLutin(rep.repart);   // 🧝 v21.61 : le badge offert à tous (une fois pour toutes)
   if (rep.repart) oublierAvantRepart(rep.repart);   // V121 : avant tout le reste (les records reçus ensuite sont ceux d'après la remise à zéro)
   try { if (typeof rep.maintenant === "number" && isFinite(rep.maintenant) && !simulation()) { AVENT_DECAL = rep.maintenant - Date.now(); stock.set("versus.aventDecal", String(Math.round(AVENT_DECAL))); } } catch (e) { }   // l'heure du serveur fait foi
   if (Array.isArray(rep.dores)) garderDoresAvent(rep.dores, rep.doresFinal);

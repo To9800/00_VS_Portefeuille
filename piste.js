@@ -12839,7 +12839,7 @@
         if (I.survol) { const S = I.survol, q = Math.min(1, (performance.now() - S.t0) / S.dur), w = Math.sin(Math.PI * q), e = q * q * (3 - 2 * q), p = T.a(S.s0 + e * T.L * .92, 0);
           I.pan = [(p.x - T.cx) * Math.min(1, w * 1.6), (p.z - T.cz) * Math.min(1, w * 1.6)]; I.zoom = 1 - .72 * w; I.incl = .72 - .42 * w; I.orbite = S.o0 + e * 2.4;
           if (q >= 1) { const fin = S.fin; I.survol = null; I.pan = [0, 0]; I.zoom = 1; I.incl = .72; if (fin) setTimeout(fin, 0); } }
-        else if (!I.tir && !I.joy && I.zoom >= ZOOM_EXPLO && ANIM()) I.orbite += dt * .05;   // v20.39 : de près, la carte ne tourne plus toute seule
+        else if (!I.tir && !I.joy && I.zoom >= ZOOM_EXPLO && ANIM() && decorVif(performance.now())) I.orbite += dt * .05;   // v20.39 : de près, la carte ne tourne plus toute seule ; v21.64 · 🔋 la rotation lente s'arrête avec le décor (Économie : 10 s après un geste)
         if (I.joy && !I.survol) { const k = Math.max(T.rx, T.rz) * I.zoom * dt * 1.1, an = I.orbite + .6, s = Math.sin(an), c = Math.cos(an), dx = I.joy[0], dy = I.joy[1];   // v20.39 : pousser vers le haut = avancer, vers la droite = aller à droite
           I.pan = [clamp(I.pan[0] + (dx * s + dy * c) * k, -T.rx * PAN_LARGE, T.rx * PAN_LARGE), clamp(I.pan[1] + (-dx * c + dy * s) * k, -T.rz * PAN_LARGE, T.rz * PAN_LARGE)]; }
         const fov = .9, rv = Math.max(T.rx, T.rz / Math.min(1, asp * .9) * (asp < 1 ? 1.25 : 1)), dist = rv / Math.tan(fov / 2) * .92 * I.zoom;
@@ -13040,11 +13040,15 @@
     let raf = 0;
     function image(now) {
       raf = 0; if (!cv.isConnected || I.pause) { I.endormi = true; return; }   // détachée ou en pause (bande-annonce) : on attend redim / reveiller
-      // au repos (rien ne bouge vraiment), 30 images par seconde suffisent : la batterie dit merci
-      const calme = !I.anim && !I.tir && !I.enRoute && !I.artifice.length && !I.survol;
-      if (calme && I.dernier && now - I.dernier < 31) { if (I.actif) raf = requestAnimationFrame(image); return; }
+      // v21.64 · 🔋 toile sortie de l'écran (on a défilé) : plus rien à dessiner ; une course qui roule continue d'avancer (sans dessin) pour finir à l'heure
+      const horsEcran = I.horsEcran;
+      if (horsEcran && !I.anim && !I.survol && !I.artifice.length) { I.endormi = true; return; }   // l'IntersectionObserver la relance au retour
+      // au repos (rien ne bouge vraiment), 30 images par seconde suffisent : la batterie dit merci ; v21.64 : en 🔋 Économie (et Aucune), 30 tout le temps
+      // (une image sur deux sautée selon l'horodatage : 28 ms laissent passer la 2e image à 60 Hz même avec un peu de retard, et la 4e à 120 Hz)
+      const calme = !I.anim && !I.tir && !I.enRoute && !I.artifice.length && !I.survol, B = window.BATTERIE, plafond = calme || (B && B.ips() <= 30 && !cv.closest(".gp-plein"));   // v21.64 : en plein écran, jamais de plafond hors du calme (promesse de l'aide)
+      if (plafond && I.dernier && now - I.dernier < 28) { if (I.actif) raf = requestAnimationFrame(image); return; }
       const t = (now - I.t0) / 1000, dt = Math.min(.05, I.dernier ? (now - I.dernier) / 1000 : .016);
-      if (!calme && I.dernier) { const dms = now - I.dernier; I.ft = I.ft * .92 + dms * .08; if (I.ft > 26 && I.q > 1) { if (++I.lents > 40) { I.q = Math.max(1, I.q - .25); I.lents = 0; I.ft = 16; redim(); } }
+      if (!calme && I.dernier) { const dms = now - I.dernier - (plafond ? 16.7 : 0); I.ft = I.ft * .92 + dms * .08; if (I.ft > 26 && I.q > 1) { if (++I.lents > 40) { I.q = Math.max(1, I.q - .25); I.lents = 0; I.ft = 16; redim(); } }
         else if (!LGR && !I.descente && I.ft > 30) { I.tLent += Math.min(dms, 1000); if (++I.lents > 20 && I.tLent > 2500) { I.descente = descendreQualite() || "non"; I.lents = 0; } }   // qualité 3D : images toujours lentes en complet automatique → léger pour la VUE SUIVANTE (rien ne change sous les yeux)
         else { I.lents = 0; I.tLent = 0; } }
       I.dernier = now;
@@ -13060,14 +13064,16 @@
       } else V.forEach(x => { x.vit = lisse(x.vit, 0, .1); });
       // feu d'artifice
       I.artifice.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vy -= 18 * dt; p.v -= dt * .7; }); I.artifice = I.artifice.filter(p => p.v > 0);
-      dessiner(t, dt);
-      if (o.image) o.image(api);
+      if (!horsEcran) { dessiner(t, dt); I.nImages = (I.nImages || 0) + 1; if (o.image) o.image(api); }
       // cadence : 60 i/s en mouvement, 30 au repos, rien quand tout est calme
-      const bouge = (I.anim && !I.suspendu) || I.survol || I.tir || I.joy || I.enRoute || I.artifice.length || (I.inactif < 40 && (nbP || A.eclairs || (ANIM() && I.mode !== "bord")));
-      I.inactif += dt; if (I.anim || I.tir || I.joy) I.inactif = 0; majJoy();
+      // v21.64 · 🔋 le décor (particules, éclairs, eau…) bouge 40 s après un geste en Toutes et en plein écran, 10 s en Économie, jamais en Aucune
+      const bouge = (I.anim && !I.suspendu) || I.survol || I.tir || I.joy || I.enRoute || I.artifice.length || (decorVif(now) && (nbP || A.eclairs || (ANIM() && I.mode !== "bord")));
+      I.inactif += dt; if (I.anim || I.tir || I.joy) { I.inactif = 0; I.geste = now; } majJoy();   // v21.64 : le décor se compte en vraies secondes (I.geste), même quand les images sont lentes
       if (I.actif && bouge && document.visibilityState !== "hidden") raf = requestAnimationFrame(image); else I.endormi = true;
     }
-    function reveiller() { I.inactif = 0; if (!raf && I.actif) { I.endormi = false; I.dernier = 0; raf = requestAnimationFrame(image); } }
+    /** v21.64 · 🔋 le décor (et la rotation lente de la vue d'ensemble) bouge-t-il encore ? 40 s après un geste en Toutes et en plein écran, 10 s en Économie, jamais en Aucune */
+    function decorVif(now) { const B = window.BATTERIE, s = B && B.decor3D ? B.decor3D(cv) : 40; return now - (I.geste || 0) < s * 1000; }
+    function reveiller(garder) { if (!garder) { I.inactif = 0; I.geste = performance.now(); } if (!raf && I.actif) { I.endormi = false; I.dernier = 0; raf = requestAnimationFrame(image); } }   // v21.64 : garder = redessiner sans relancer le décor (taille changée, retour à l'écran)
     function feuArtifice() {
       const p0 = S.portique, cols = [[1, .35, .35], [1, .85, .3], [.35, .7, 1], [.6, 1, .6], [1, .5, 1]];
       for (let b = 0; b < 4; b++) { const cx = p0.x + (Math.random() - .5) * 120, cz = p0.z + (Math.random() - .5) * 120, cy = 45 + Math.random() * 25, c = cols[b % cols.length], dl = b * .35;
@@ -13161,10 +13167,12 @@
       const q = Math.min(I.q, Math.sqrt(1.5e6 / (I.cssW * I.cssH)));   // jamais plus de 1,5 million de pixels à calculer
       const w = Math.max(2, Math.round(I.cssW * q)), h = Math.max(2, Math.round(I.cssH * q));
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-      reveiller();
+      reveiller(true);   // v21.64 : une taille qui change (barre du navigateur en défilant) redessine sans relancer le décor
     }
-    const ro = window.ResizeObserver ? new ResizeObserver(redim) : null; if (ro) ro.observe(boite); redim();
+    const ro = window.ResizeObserver ? new ResizeObserver(() => redim()) : null; if (ro) ro.observe(boite); redim();
     const vis = () => { if (document.visibilityState === "visible") reveiller(); }; document.addEventListener("visibilitychange", vis);
+    // v21.64 · 🔋 toile hors de l'écran : le rendu s'arrête ; il repart (une image, sans relancer le décor) quand elle revient
+    const io = window.IntersectionObserver ? new IntersectionObserver(l => { const e = l[l.length - 1]; I.horsEcran = !e.isIntersecting; if (!I.horsEcran) reveiller(true); }) : null; if (io) io.observe(cv);
     ecoute("webglcontextlost", e => { e.preventDefault(); if (I.detruit) return; I.actif = false; if (o.perdu) o.perdu(); });
     const api = {
       type: "3d", T, zones: Z,
@@ -13185,14 +13193,14 @@
         I.pts = scen(0); placer(true); V.forEach(x => x.hist = []);
         const now = performance.now(), dl = depart ? 3200 : 0;
         I.suspendu = null; I.anim = { scen, de: scen(0), a: scen(1), t0: now + dl, t00: now, duree, fin, feux: !!depart };
-        if (depart) I.feuxDepart = 0; I.saut = I.mode !== "helico"; reveiller();
+        if (depart) I.feuxDepart = 0; I.saut = I.mode !== "helico"; reveiller(); batterieCourse();
       },   // V16.17 : la 3D se met en pause sous la bande-annonce
       jouer(de, a, duree, fin, depart) {
         if (!ANIM()) { api.placer(a); if (fin) fin(); return; }   // V16.17 : « animations réduites » respecté en 3D comme en 2D
         I.pts = Object.assign({}, de); placer(true); V.forEach(x => x.hist = []);
         const now = performance.now(), dl = depart ? 3200 : 0;
         I.suspendu = null; I.anim = { de: Object.assign({}, de), a: Object.assign({}, a), t0: now + dl, t00: now, duree: duree || 5200, fin, feux: !!depart };
-        if (depart) I.feuxDepart = 0; I.saut = I.mode !== "helico"; reveiller();
+        if (depart) I.feuxDepart = 0; I.saut = I.mode !== "helico"; reveiller(); batterieCourse();
       },
       camera(m) { I.saut = m === "poursuite" && I.mode !== m; if (I.saut) I.orbite = 0; I.mode = m; I.zoom = 1; I.incl = .72; I.pan = [0, 0]; reveiller(); },
       /** v17.6 · montrer ou cacher les voitures (📺 Visite = la carte seule) */
@@ -13202,6 +13210,8 @@
       /** v17.6 · la voiture suivie en poursuite : on change de voiture en glissant (fondu de 0,75 s), pas en sautant */
       focus(n) { if (I.focus !== n && I.mode === "poursuite") I.saut = true; I.focus = n; reveiller(); },
       suivie: () => I.focus, ips: () => Math.round(1000 / Math.max(1, I.ft)),
+      /** v21.64 · 🔋 la boucle de rendu tourne-t-elle (mouchard : rien à mesurer quand rien ne bouge) ; images dessinées depuis le montage (tests) */
+      anime: () => !!raf && !I.endormi && !I.pause && !I.horsEcran, images: () => I.nImages || 0, horsEcran: () => !!I.horsEcran,
       /** V16.59 · visite guidée (hélico) : un survol de la piste en ~12 s ; un toucher l'arrête */
       survol(dur, fin) { if (I.mode !== "helico" || !ANIM()) { if (fin) fin(); return; } I.survol = { t0: performance.now(), dur: dur || 12000, s0: 0, o0: I.orbite, fin }; reveiller(); },
       arreterSurvol() { if (I.survol) { I.survol = null; I.pan = [0, 0]; I.zoom = 1; I.incl = .72; reveiller(); } },
@@ -13222,7 +13232,7 @@
       /** place la caméra de la Visite (tests, cérémonies) : centre [x, z] du monde, zoom, inclinaison, orbite */
       viser(c, z, incl, orb) { if (I.mode !== "helico") return; I.survol = null; if (c) I.pan = [clamp(c[0] - T.cx, -T.rx * PAN_LARGE, T.rx * PAN_LARGE), clamp(c[1] - T.cz, -T.rz * PAN_LARGE, T.rz * PAN_LARGE)]; if (z) I.zoom = clamp(z, ZOOM_MIN, 2.4); if (incl) I.incl = clamp(incl, .18, 1.4); if (orb !== undefined) I.orbite = orb; I.saut = true; reveiller(); },
       detruire() {
-        I.detruit = true; I.actif = false; if (raf) cancelAnimationFrame(raf); if (ro) ro.disconnect(); document.removeEventListener("visibilitychange", vis);
+        I.detruit = true; I.actif = false; if (raf) cancelAnimationFrame(raf); if (ro) ro.disconnect(); if (io) io.disconnect(); document.removeEventListener("visibilitychange", vis);
         ecoutes.forEach(([t, f, op]) => cv.removeEventListener(t, f, op)); joy.remove();
         [B.sol, B.solOv, B.piste, B.pisteOv, B.eau].concat(V.map(x => x.b), RO.map(x => x.b), BV).forEach(t => { if (t) gl.deleteBuffer(t.b); });   // v16.27 : les objets qui tournent (moulin…) sont aussi libérés [bL, bP, bFX, bPT].forEach(b => gl.deleteBuffer(b));
         try { gl.deleteBuffer(bTR); } catch (e) { /* déjà libéré */ }   // v21.38 · tampon de la traînée 3D
@@ -13257,6 +13267,8 @@
   }
   function rotY(a) { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1]); }
   function rotZ(a) { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]); }
+  /** v21.64 · 🔋 une course part : le décor de la piste (têtes, effets) se réveille tout de suite (js/repos.js) */
+  const batterieCourse = () => { if (window.BATTERIE) setTimeout(() => BATTERIE.majPistes(), 0); };
   const ANIM = () => !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   /* ---------- Décor VIVANT en 3D (crochet générique, pour tous les circuits ; 24/11/2026) ----------
      Un rotor (ctx.rotors.push dans un decorXxx) qui porte a.vivant = (x, t, C) => matrice | null est replacé à chaque image d'après la course,
@@ -13963,17 +13975,18 @@
       suspendre(b) { if (!I.anim) { I.suspendu = null; return; } if (b && !I.suspendu) { I.suspendu = performance.now(); if (raf) { cancelAnimationFrame(raf); raf = 0; } }
         else if (!b && I.suspendu) { I.anim.t0 += performance.now() - I.suspendu; I.suspendu = null; if (!raf) raf = requestAnimationFrame(boucle); } },
       suspendu: () => !!(I.anim && I.suspendu),
-      jouer(de, a, duree, fin) { if (!ANIM()) { api.placer(a); if (fin) fin(); return; } I.suspendu = null; I.pts = Object.assign({}, de); poser(); I.anim = { de: Object.assign({}, de), a: Object.assign({}, a), t0: performance.now(), duree: Math.min(duree || 2600, 3200), fin }; if (!raf) raf = requestAnimationFrame(boucle); },
-      jouerScenario(scen, duree, fin) { if (EV && EV.raz) EV.raz(); if (!ANIM()) { api.placer(scen(1)); if (fin) fin(); return; } I.suspendu = null; I.e = 0; I.pts = scen(0); poser(); I.anim = { scen, de: scen(0), a: scen(1), t0: performance.now(), duree, fin }; if (!raf) raf = requestAnimationFrame(boucle); },
+      jouer(de, a, duree, fin) { if (!ANIM()) { api.placer(a); if (fin) fin(); return; } I.suspendu = null; I.pts = Object.assign({}, de); poser(); I.anim = { de: Object.assign({}, de), a: Object.assign({}, a), t0: performance.now(), duree: Math.min(duree || 2600, 3200), fin }; if (!raf) raf = requestAnimationFrame(boucle); batterieCourse(); },
+      jouerScenario(scen, duree, fin) { if (EV && EV.raz) EV.raz(); if (!ANIM()) { api.placer(scen(1)); if (fin) fin(); return; } I.suspendu = null; I.e = 0; I.pts = scen(0); poser(); I.anim = { scen, de: scen(0), a: scen(1), t0: performance.now(), duree, fin }; if (!raf) raf = requestAnimationFrame(boucle); batterieCourse(); },
       camera() { }, focus() { }, voitures() { }, survol(d, fin) { if (fin) fin(); }, arreterSurvol() { }, ecran, ecranMonde, taille: () => taille, courant: () => Object.assign({}, I.pts), enCours: () => !!I.anim, redim() { if (I.anim && !I.suspendu && !raf) raf = requestAnimationFrame(boucle); if (o.image) o.image(api); }, reveiller() { if (I.anim && !I.suspendu && !raf) raf = requestAnimationFrame(boucle); },   // V16.16 : la course reprend si la piste a été détachée
       /** v17.10 · zoom et déplacement de la carte (plein écran) : true pour l'activer, false pour l'arrêter et recentrer */
       /** v20.53 · onglet caché (true) : le décor animé (SMIL) s'arrête net, il repart au retour (false) ; la course se suspend côté appli */
-      pause(b) { I.cache = !!b; try { if (b) svg.pauseAnimations(); else svg.unpauseAnimations(); } catch (e) { } if (!b) api.reveiller(); },
+      pause(b) { I.cache = !!b; try { if (b) svg.pauseAnimations(); else if (!window.BATTERIE || BATTERIE.eveil2D(svg)) svg.unpauseAnimations(); } catch (e) { } if (!b) api.reveiller(); },   // v21.64 : 🔋 au retour, le décor ne repart que si la règle de la batterie le permet
       cachee: () => !!I.cache,
       zoom2D(b) { ZM.on = !!b; svg.style.touchAction = b ? "none" : ""; svg.classList.toggle("zoomable", ZM.on); if (!b) recentrer(); },
       detruire() { if (raf) cancelAnimationFrame(raf); if (ZM.raf) cancelAnimationFrame(ZM.raf); if (ro) ro.disconnect(); svg.remove(); rec.remove(); ["backgroundImage", "backgroundColor", "backgroundSize", "backgroundPosition", "backgroundRepeat"].forEach(k => boite.style[k] = ""); }
     };
     majFond(); poser();
+    if (window.BATTERIE) BATTERIE.nouvelle2D(svg, api);   // v21.64 · 🔋 le décor suit tout de suite la règle (figé ou animé)
     return api;
   }
 
@@ -14088,25 +14101,33 @@
   }
   function vitrineImage(now) {
     VIT.raf = 0; if (!VIT.inst.size) return;
+    const B = window.BATTERIE;   // v21.64 · 🔋 30 images par seconde en Économie et Aucune (une sur deux sautée selon l'horodatage), 60 en Toutes
+    if (B && B.ips() <= 30 && VIT.der && now - VIT.der < 28 && now >= VIT.der) { VIT.raf = requestAnimationFrame(vitrineImage); return; }
+    VIT.der = now;
     let encore = false;
-    VIT.inst.forEach(x => { if (!x.cv.isConnected) { x.fin(); return; } if (x.cv.offsetParent === null) return; if (x.dessiner(now)) encore = true; });   // vitrine cachée (autre onglet) : rien à dessiner
+    VIT.inst.forEach(x => { if (!x.cv.isConnected) { x.fin(); return; } if (x.cv.offsetParent === null || x.hors) return; if (x.dessiner(now)) encore = true; });   // vitrine cachée (autre onglet) ou hors de l'écran (v21.64) : rien à dessiner
     if (encore) VIT.raf = requestAnimationFrame(vitrineImage);
   }
+  // v21.64 · 🔋 réglage « Animations » changé : les vitrines repartent (10 s en Économie, tout le temps en Toutes)
+  if (typeof window !== "undefined" && window.addEventListener) window.addEventListener("versus-batterie", () => { const n = performance.now(); VIT.inst.forEach(x => { x.eveil = n + 10000; }); if (!VIT.raf && VIT.inst.size) VIT.raf = requestAnimationFrame(vitrineImage); });
   function monterVitrine(boite, v, opt) {
     const C = vitrineCtx(), gl = C.gl, PL = C.PL, PF = C.PF, o = opt || {};
     const cv = document.createElement("canvas"), x2 = cv.getContext("2d"), dpr = Math.min(2, window.devicePixelRatio || 1);
     const W = o.largeur || Math.max(260, boite.clientWidth || 340), H = Math.round(W * (o.ratio || .62));
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = "100%"; cv.style.height = H + "px"; cv.className = "v3d"; cv.style.touchAction = "pan-y";
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = "100%"; cv.style.height = H + "px"; cv.className = "v3d vit-cv"; cv.style.touchAction = "pan-y";
     cv.setAttribute("role", "img"); cv.setAttribute("aria-label", o.label || "Voiture de " + (v.nom || "") + " en 3D : fais-la tourner du doigt");
     boite.innerHTML = ""; boite.appendChild(cv);
     const geo = voiture(v);
     let B = tampon(gl, geo);
     const st = { yaw: o.yaw !== undefined ? o.yaw : 2.5, drag: null, pause: 0, boost: 0, depl: 0, rot: 0, t: 0, fini: false, vu: false, zoom: 1, zv: 1 };   // v20.84 · zoom (1 = normal ; plus petit = plus près)
-    const anime = ANIM(), c = hex(v.couleur || "#4C9AFF");
+    const anime0 = ANIM(), c = hex(v.couleur || "#4C9AFF");
+    /* v21.64 · 🔋 le plateau tourne tout le temps en Toutes ; en Économie, 10 s après l'ouverture, un toucher sur la voiture ou un objet essayé ; jamais en Aucune
+       (la voiture reste affichée, on la fait toujours tourner du doigt) */
+    const tourne = now => { const B = window.BATTERIE, m = B ? B.mode() : "complet"; return anime0 && (m === "complet" || (m === "eco" && now < inst.eveil)); };
     const inst = {
-      cv,
+      cv, eveil: performance.now() + 10000, hors: false,
       dessiner(now) {
-        const dt = Math.min(.05, st.t ? (now - st.t) / 1000 : .016); st.t = now;
+        const dt = Math.min(.05, st.t ? (now - st.t) / 1000 : .016); st.t = now; const anime = tourne(now);
         if (!st.drag && now > st.pause && anime) st.yaw += .32 * dt;
         st.depl = 0; if (st.boost) { const q = (now - st.boost) / 1400; if (q >= 1) st.boost = 0; else { st.depl = Math.sin(q * PI) * (q < .15 ? -.6 * q / .15 : 2.4); st.rot += dt * 40; } }
         if (anime) st.rot += dt * 1.6;
@@ -14148,12 +14169,14 @@
         st.vu = true;
         return anime || !!st.drag || !!st.boost || st.zv !== st.zoom;
       },
-      fin() { st.fini = true; VIT.inst.delete(inst); try { gl.deleteBuffer(B.b); } catch (e) { /* déjà libéré */ } }
+      fin() { st.fini = true; VIT.inst.delete(inst); if (io) io.disconnect(); try { gl.deleteBuffer(B.b); } catch (e) { /* déjà libéré */ } }
     };
+    // v21.64 · 🔋 vitrine hors de l'écran : plus dessinée ; elle repart en revenant
+    const io = window.IntersectionObserver && !o.statique ? new IntersectionObserver(l => { if (!cv.isConnected) { inst.fin(); return; } inst.hors = !l[l.length - 1].isIntersecting; if (!inst.hors) { st.t = 0; relancer(); } }) : null; if (io) io.observe(cv);
     // v20.84 (Théo) · zoom : pincer à deux doigts, molette, double toucher (zoome / revient) ; un doigt fait toujours tourner ; glisser vertical = la page défile (touch-action pan-y)
     const ZMIN = .55, ZMAX = 1.3, doigts = new Map(), borne = z => Math.max(ZMIN, Math.min(ZMAX, z)), ecart = () => { const [a, b] = [...doigts.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
     let pince = null, tap = 0;
-    cv.addEventListener("pointerdown", ev => { doigts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, t: performance.now() });
+    cv.addEventListener("pointerdown", ev => { doigts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, t: performance.now() }); inst.eveil = performance.now() + 10000;
       if (doigts.size === 2) { st.drag = null; pince = { d: ecart(), z: st.zoom }; } else if (doigts.size === 1) st.drag = { x: ev.clientX, yaw: st.yaw };
       try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* rien */ } relancer(); });
     cv.addEventListener("pointermove", ev => { const d = doigts.get(ev.pointerId); if (d) { d.x = ev.clientX; d.y = ev.clientY; }
@@ -14169,7 +14192,7 @@
     if (o.statique) { inst.dessiner(performance.now()); return { canvas: cv, stop: () => { try { gl.deleteBuffer(B.b); } catch (e) { /* rien */ } } }; }
     VIT.inst.add(inst);
     inst.dessiner(performance.now()); relancer();
-    return { type: "3d", canvas: cv, n: B.n, equipe: () => ({ nom: v.nom, livree: v.livree || null, casque: v.casqueModele || null, finition: v.finition || null, numero: v.numero || null, n: B.n }), stop: () => inst.fin(), boost: () => { st.boost = performance.now(); relancer(); }, yaw: () => st.yaw, vu: () => st.vu, zoom: () => st.zoom };
+    return { type: "3d", canvas: cv, n: B.n, equipe: () => ({ nom: v.nom, livree: v.livree || null, casque: v.casqueModele || null, finition: v.finition || null, numero: v.numero || null, n: B.n }), stop: () => inst.fin(), boost: () => { st.boost = performance.now(); inst.eveil = st.boost + 10000; relancer(); }, yaw: () => st.yaw, vu: () => st.vu, zoom: () => st.zoom };
   }
 
   window.Piste = {

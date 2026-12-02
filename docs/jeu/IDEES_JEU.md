@@ -64,3 +64,20 @@ Ce fichier n'est **pas** lu automatiquement : seulement quand Théo le demande. 
 - Tout en 2D.
 - Points proposés : grand jeu 10/6/4/2, petit jeu 5/3/2/1 → classement 🎮 mini-jeux → classement 🏆 général (proposé : ⅔ bourse + ⅓ mini-jeux, à confirmer avec Théo).
 - **Mode admin réorganisé** (maquette validée) : un seul bloc 🛠️ Admin dans les Réglages (Santé, Aperçus en grille des 12 mois, Outils, Accès, Archives), chaque aperçu avec sa propre date de fin.
+
+## Validé par Théo le 02/12 (soir) : version simplifiée après l'avocat du diable (à construire pour janvier)
+- **Deux classements séparés, sans classement général** : 💰 bourse (inchangé) et 🎮 mini-jeux, chacun avec son champion de saison.
+  - Le classement 🎮 est calculé hors de PodiumCommun.js, et ne touche ni aux cartes, ni au rival, ni à la régularité.
+  - MINI_JEUX.md (« aucun point au championnat ») est à réécrire en conséquence.
+  - Légende **« Le Doublé »** (plaque exclusive et cérémonie le 31/12, sans 👑) si la même personne gagne les deux.
+  - Égalité au classement 🎮 : le plus de victoires, puis le meilleur total au grand jeu.
+- **Points** :
+  - grand jeu du mois 10/6/4/2 ;
+  - petits jeux 5/3/2/1, mais **seuls les 2 meilleurs petits jeux sur 3 du mois comptent**.
+- **Semaines** (communes à la chasse et aux petits jeux, heure de Paris, côté serveur) : 1-7, 8-14, 15-21, puis du 22 à la fin du mois. Nouveautés décalées : la chasse ouvre le lundi, le petit jeu le jeudi.
+- **Janvier allégé** : 3 jeux de Noël rhabillés à l'univers Dune ; la récolte d'eau attend février. **Une seule vraie nouvelle mécanique par trimestre.**
+- **Ordre de construction** :
+  1. moteur de semaine générique (le moteur de l'Avent rendu réutilisable) avec anti-triche : jeton de départ et durée réelle ;
+  2. petits jeux de janvier ;
+  3. classement 🎮 et Le Doublé ;
+  4. chasse chaque semaine.

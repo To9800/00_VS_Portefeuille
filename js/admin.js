@@ -115,11 +115,14 @@ function admLancer(id, fn) {
   if (!apercuAutorise() || (id && !apercuVisible(id))) return;
   $("#reglages").hidden = true; fn();
 }
+/** relecture 02/12 : rubriques repliées à chaque ouverture de l'appli (seulement gardées pendant la session) */
+function sesGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+function sesSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { } }
 function brancherBlocAdmin(blk) {
-  let o = {}; try { o = JSON.parse(stock.get("versus.admOuverts") || "{}") || {}; } catch (e) { o = {}; }
+  let o = {}; try { o = JSON.parse(sesGet("versus.admOuverts") || "{}") || {}; } catch (e) { o = {}; }
   blk.querySelectorAll("details.adm-rub").forEach(d => { d.open = !!o[d.dataset.rub]; d.addEventListener("toggle", () => {
-    let x = {}; try { x = JSON.parse(stock.get("versus.admOuverts") || "{}") || {}; } catch (e) { x = {}; }
-    x[d.dataset.rub] = d.open; stock.set("versus.admOuverts", JSON.stringify(x));
+    let x = {}; try { x = JSON.parse(sesGet("versus.admOuverts") || "{}") || {}; } catch (e) { x = {}; }
+    x[d.dataset.rub] = d.open; sesSet("versus.admOuverts", JSON.stringify(x));
     if (d.open && d.dataset.rub === "apercus" && typeof prechargerApercuMJAdmin === "function") prechargerApercuMJAdmin();   // l'aperçu de janvier est prêt avant d'être ouvert
   }); });
   new MutationObserver(lireResultatSante).observe(blk.querySelector("#liaison-res"), { childList: true, subtree: true });

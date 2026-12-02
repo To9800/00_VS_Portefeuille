@@ -563,7 +563,7 @@ function prechargerApercuMJ(liste, devant) {
 function prechargerApercuMJAdmin() { if (MJ_AP.pre || !apercuAutorise()) return; MJ_AP.pre = 1; setTimeout(() => prechargerApercuMJ([{ mois: 202701, jour: 1 }]), 2500); }
 async function apercuMJ(mois) {
   if (!apercuAutorise()) return;
-  mois = mois || 202701;
+  mois = mois || 202701; if (typeof apercuVisible === "function" && !apercuVisible("mj" + (mois - 202700))) return;   // relecture 02/12 : un mois dont l'aperçu a disparu ne s'ouvre plus
   const A = { mois, jour: 1, gestes: [] };
   let tour = 0;
   const o = document.createElement("div"); o.className = "regles mj-apercu"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Aperçu des mini-jeux");
@@ -578,7 +578,7 @@ async function apercuMJ(mois) {
     else { o.innerHTML = '<div class="rg-c">' + tete(true) + '<p class="info">Chargement…</p></div>'; o.querySelector(".rg-x").addEventListener("click", () => o.remove()); }
     const rep = await demander();
     if (t !== tour || !o.isConnected) return;   // un autre jour ou un autre mois a été demandé entre-temps
-    const mois12 = '<div class="mj-ap-m">' + MJ_MOIS_NOMS.map((n, i) => '<button type="button" data-mj-m="' + (202701 + i) + '" aria-pressed="' + (A.mois === 202701 + i) + '">' + n + "</button>").join("") + "</div>";
+    const mois12 = '<div class="mj-ap-m">' + MJ_MOIS_NOMS.map((n, i) => (typeof apercuVisible !== "function" || apercuVisible("mj" + (i + 1))) ? '<button type="button" data-mj-m="' + (202701 + i) + '" aria-pressed="' + (A.mois === 202701 + i) + '">' + n + "</button>" : "").join("") + "</div>";
     const corps = !rep || !rep.ok ? '<p class="info">' + esc(rep && rep.message ? rep.message : "Le serveur ne répond pas.") + "</p>"
       : '<p class="info">Exemple inventé : le serveur rejoue la vraie règle avec un faux tirage et 3 pilotes inventés. Rien n\'est enregistré, le vrai tirage reste secret, même pour toi.</p>' +
         '<div class="mj-ap-carte"></div><div class="btn-row mj-ap-b"><button class="btn ghost" type="button" data-mj-rev>✨ La révélation</button>' + (A.jour < rep.fin ? '<button class="btn ghost" type="button" data-mj-j>☀️ Jour suivant (' + (A.jour + 1) + ")</button>" : "") + '<button class="btn ghost" type="button" data-mj-fin>🏁 La cérémonie de fin</button></div>';

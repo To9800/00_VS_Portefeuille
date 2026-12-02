@@ -240,7 +240,7 @@ const fmtS = s => s < 60 ? Math.round(s) + " s" : Math.floor(s / 60) + " min " +
       if (!reduit && id === "biscuits") await p.locator(".av-case .avj").screenshot({ path: DOSSIER + "/fin-biscuits.png" });
       const env = srv.envois.filter(c => c.op === "score").slice(n0);
       ok(/Plus de vies ! Tu as tenu \d/.test(fin.v) && /Rejouer/.test(fin.v) && !fin.cache && fin.rec !== undefined, id + " · à 0 vie la partie s'arrête : « Plus de vies ! Tu as tenu … », record gardé, Rejouer " + JSON.stringify(fin.v.replace(/\s+/g, " ").slice(0, 110)) + tag);
-      ok(env.length === 1 && env[0].jeu === id && env[0].vies === 1 && Object.keys(env[0]).sort().join() === "action,app,cle,essais,jeu,op,score,vies" && env[0].essais === 1, id + " · le record part au serveur avec « vies: 1 » " + JSON.stringify(env) + tag);
+      ok(env.length === 1 && env[0].jeu === id && env[0].vies === 1 && Object.keys(env[0]).sort().join() === "action,app,cle,essais,jeu,op,repart,score,vies" && env[0].essais === 1, id + " · le record part au serveur avec « vies: 1 » " + JSON.stringify(env) + tag);
     }
     await p.evaluate(() => document.querySelectorAll(".av-case").forEach(x => { if (x.jeu) x.jeu.stop(); x.remove(); }));
     ok(!err.length, "0 erreur JS" + tag + " " + JSON.stringify(err)); await ctx.close(); }

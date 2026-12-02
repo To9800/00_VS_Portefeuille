@@ -113,6 +113,7 @@
   const CLE_RECORD = "versus.anneauMeilleur." + MOIS_K;
   const lire = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, ecrire = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* privé */ } };
   const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+  const nb = n => typeof nbMJ === "function" ? nbMJ(n) : String(n);   // « 12 500 » (espaces des milliers, comme la carte)
   const esc2 = t => typeof esc === "function" ? esc(t) : String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const NOMS_SEG = { plaine: ["🌋 La plaine de cendres", "Le grand Œil balaie la plaine : passe l'Anneau quand son faisceau arrive"],
     gardes: ["🏮 Le camp des gardes", "Leur lanterne clignote et un « ! » s'allume avant qu'ils se retournent"],
@@ -235,6 +236,7 @@
     if (kinds.length) for (let x = S.x0 + 4; x < S.x1 - 4; x += 9 + r() * 16) l.push({ x, k: kinds[Math.floor(r() * kinds.length)], y: r(), s: .7 + r() * .6 });
     return (DECORS[i] = l);
   }
+  let LUEUR = null;   // la lueur d'un feu de camp (dessinée une fois)
   function decor(x, d, sx, tt) {
     const y = GY + 1 + d.y * 9, s = d.s;
     if (d.k === "roc") { x.fillStyle = "#120806"; x.beginPath(); x.moveTo(sx - 10 * s, y); x.lineTo(sx - 6 * s, y - 9 * s); x.lineTo(sx + 4 * s, y - 12 * s); x.lineTo(sx + 11 * s, y); x.fill(); }
@@ -243,7 +245,8 @@
     else if (d.k === "tente") { x.fillStyle = "#2E1B12"; x.beginPath(); x.moveTo(sx - 16 * s, y); x.lineTo(sx, y - 24 * s); x.lineTo(sx + 16 * s, y); x.fill(); x.fillStyle = "#0E0604"; x.beginPath(); x.moveTo(sx - 3 * s, y); x.lineTo(sx, y - 12 * s); x.lineTo(sx + 3 * s, y); x.fill(); }
     else if (d.k === "pieu") { x.fillStyle = "#1E0F08"; x.beginPath(); x.moveTo(sx - 2, y); x.lineTo(sx, y - 26 * s); x.lineTo(sx + 2, y); x.fill(); }
     else if (d.k === "feu") { const f = .75 + .25 * Math.sin(tt * 11 + sx), f2 = .75 + .25 * Math.sin(tt * 14 + sx * 3);
-      const r = x.createRadialGradient(sx, y - 5, 1, sx, y - 5, 22 * s); r.addColorStop(0, "rgba(255,160,70," + (.35 * f).toFixed(2) + ")"); r.addColorStop(1, "rgba(255,120,40,0)"); x.fillStyle = r; x.fillRect(sx - 22 * s, y - 27 * s, 44 * s, 32 * s);
+      if (!LUEUR) LUEUR = toile(44, 44, 2, h => { const r = h.createRadialGradient(22, 22, 1, 22, 22, 22); r.addColorStop(0, "rgba(255,160,70,.35)"); r.addColorStop(1, "rgba(255,120,40,0)"); h.fillStyle = r; h.fillRect(0, 0, 44, 44); });
+      x.globalAlpha = f; x.drawImage(LUEUR, sx - 22 * s, y - 27 * s, 44 * s, 44 * s); x.globalAlpha = 1;
       x.fillStyle = "#E2541A"; x.beginPath(); x.moveTo(sx - 6 * s, y); x.quadraticCurveTo(sx - 4 * s, y - 13 * f * s, sx - 1, y - 18 * f * s); x.quadraticCurveTo(sx + 2, y - 9 * s, sx + 6 * s, y); x.fill();
       x.fillStyle = "#FFC266"; x.beginPath(); x.moveTo(sx - 3 * s, y); x.quadraticCurveTo(sx, y - 11 * f2 * s, sx + 2, y - 12 * f2 * s); x.quadraticCurveTo(sx + 2, y - 5 * s, sx + 3 * s, y); x.fill();
       x.strokeStyle = "#1A0A04"; x.lineWidth = 2; x.beginPath(); x.moveTo(sx - 8 * s, y + 1); x.lineTo(sx + 8 * s, y - 1); x.moveTo(sx - 7 * s, y - 1); x.lineTo(sx + 7 * s, y + 1); x.stroke(); }
@@ -279,7 +282,7 @@
     if (JEU) return;
     styleAnneau(); chargerFantomes();
     const o = document.createElement("div"); o.className = "an-ov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "L'Anneau invisible");
-    o.innerHTML = '<canvas class="an-cv an-fd" aria-hidden="true"></canvas><canvas class="an-couche an-col" aria-hidden="true"></canvas><canvas class="an-cv" aria-hidden="true"></canvas><canvas class="an-couche an-pp" aria-hidden="true"></canvas><div class="an-brume" aria-hidden="true"></div><canvas class="an-cv an-haut" aria-hidden="true"></canvas><div class="an-voile" aria-hidden="true"></div>' +
+    o.innerHTML = '<canvas class="an-cv an-fd" aria-hidden="true"></canvas><canvas class="an-couche an-col" aria-hidden="true"></canvas><canvas class="an-couche an-sol" aria-hidden="true"></canvas><canvas class="an-cv" aria-hidden="true"></canvas><canvas class="an-couche an-pp" aria-hidden="true"></canvas><div class="an-brume" aria-hidden="true"></div><canvas class="an-cv an-haut" aria-hidden="true"></canvas><div class="an-voile" aria-hidden="true"></div>' +
       '<div class="an-hud"><span class="an-m" aria-live="polite">👣 0 m</span><span class="an-v" aria-label="Vies">❤️❤️❤️</span><button type="button" class="an-x" aria-label="Fermer">✕</button></div>' +
       '<div class="an-ombre" aria-hidden="true"><small>🌑 ombre</small><span><i></i></span></div>' +
       '<div class="an-msg" aria-live="polite"></div><div class="an-intro"></div><div class="an-aide" aria-hidden="true">💍 Garde le doigt posé pour porter l\'Anneau</div><div class="an-tourne" role="status">📱 Tourne ton téléphone en hauteur</div>';
@@ -288,10 +291,13 @@
     const J = JEU = { o, cv, g, dessus: haut, gh: haut.getContext("2d"), E: null, raf: 0, dernier: 0, acc: 0, W: 1, H: 1, dpr: 1, s: 1, ox: 0, oy: 0, k: 1, vw: LW, decal: 0, etat: "intro", pause: false, msgT: 0, flash: 0, doigt: false, bascules: [], v: false,
       qual: 1, qn: 0, qs: 0, son: window.AN_SON_OFF || lire("versus.son") === "0" ? null : sonAnneau(), amis: [], moisDepart: MOIS_K, palier: PALIER(), lut: {}, couches: {}, vus: {}, parts: [], ombreK: -1, cendres: null };
     try { J.reduit = matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("reduit"); } catch (e) { J.reduit = false; }
-    const taille = () => { const r = o.getBoundingClientRect(); J.dpr = Math.min(1.5, window.devicePixelRatio || 1) * J.qual; J.W = r.width; J.H = r.height; cv.width = haut.width = Math.round(J.W * J.dpr); cv.height = haut.height = Math.round(J.H * J.dpr); J.hautSale = true; J.brumeK = "";
+    const taille = () => { const r = o.getBoundingClientRect(); J.dpr0 = Math.min(1.5, window.devicePixelRatio || 1); J.W = r.width; J.H = r.height; definition(); J.hautSale = true; J.brumeK = "";
       J.s = Math.min(J.W / LW, J.H / 560); J.vw = J.W / J.s; J.decal = (J.vw - LW) / 2; J.ox = 0; J.oy = 0;
       LH = J.H / J.s; GY = Math.round(clamp(LH * .64, 400, LH - 130)); J.cendres = null;
-      const k = J.s * J.dpr; if (Math.abs(k - J.k) > .01 || J.couches.vw !== J.vw || J.couches.lh !== LH) { J.k = k; J.lut = {}; J.couches = { vw: J.vw, lh: LH }; } };
+      const k = J.s * J.dpr0; if (Math.abs(k - J.k) > .01 || J.couches.vw !== J.vw || J.couches.lh !== LH) { J.k = k; J.lut = {}; J.couches = { vw: J.vw, lh: LH }; } };
+    /** la définition de la toile du jeu seulement (quand l'image peine) : rien d'autre n'est redessiné */
+    const definition = () => { J.dpr = J.dpr0 * J.qual; cv.width = haut.width = Math.round(J.W * J.dpr); cv.height = haut.height = Math.round(J.H * J.dpr); J.hautSale = true; };
+    J.definition = definition;
     taille(); J.taille = taille; addEventListener("resize", taille);
     J.bas = e => { if (e.target.closest("button, .an-intro, .an-msg.fin")) return; if (J.etat !== "jeu") return; e.preventDefault(); J.doigt = true; try { o.setPointerCapture(e.pointerId); } catch (x) { /* */ } };
     J.haut = () => { J.doigt = false; };
@@ -366,7 +372,7 @@
         J.acc -= M.DT; n++; if (E.fini) { finir(); break; } }
       if (n === 8) J.acc = 0;
       maj();
-      J.qn++; J.qs += dt; if (J.qn >= 60) { if (J.qs / J.qn > 1 / 40 && J.qual > .56) { J.qual = Math.max(.55, J.qual - .15); J.taille(); } J.qn = 0; J.qs = 0; }
+      J.qn++; J.qs += dt; if (J.qn >= 60) { if (J.qs / J.qn > 1 / 40 && J.qual > .56) { J.qual = Math.max(.55, J.qual - .15); J.definition(); } J.qn = 0; J.qs = 0; }
     }
     for (const p of J.parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 120 * dt; p.v -= dt * 1.4; } if (J.parts.length && J.parts[0].v <= 0) J.parts = J.parts.filter(p => p.v > 0);
     if (J.flash > 0) J.flash -= dt * 2.5;
@@ -412,7 +418,7 @@
     let r = null;
     try { r = typeof posterAdmin === "function" ? await posterAdmin({ action: "anneau", op: "partie", depart: typeof depart === "string" ? depart : "", m: Math.floor(E.x), mois, actions: M.coder(bascules), fin: E.n }, 20000) : null; } catch (e) { r = null; }
     const e = el();
-    if (r && r.ok) { if (e) e.textContent = "✅ " + (r.message || "Marche enregistrée.") + (typeof r.total === "number" && Array.isArray(r.paliers) ? " · ensemble : " + r.total + " / " + r.paliers[r.paliers.length - 1] + " m" : "") + (r.mesEssais > 0 ? " · ✋ " + (typeof texteEssais === "function" ? texteEssais(r.mesEssais) : r.mesEssais + " essais") + " ce mois-ci" : "");
+    if (r && r.ok) { if (e) e.textContent = "✅ " + (r.message || "Marche enregistrée.") + (typeof r.total === "number" && Array.isArray(r.paliers) ? " · ensemble : " + nb(r.total) + " / " + nb(r.paliers[r.paliers.length - 1]) + " m" : "") + (r.mesEssais > 0 ? " · ✋ " + (typeof texteEssais === "function" ? texteEssais(r.mesEssais) : r.mesEssais + " essais") + " ce mois-ci" : "");
       FANT_T = 0; try { if (typeof chargerMJ === "function") chargerMJ(true); } catch (x) { /* plus tard */ } }
     else if (e) e.textContent = "⚠️ " + (r && r.erreur === "reseau" ? "Pas de réseau : cette marche n'est pas partie. Repars quand le réseau revient." : (r && r.message) || "Le serveur n'a pas reçu cette marche : repars.");
   }
@@ -423,7 +429,8 @@
   function dessiner(J, tt) {
     const g = J.g, dpr = J.dpr, E = J.E, vw = J.vw;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, J.cv.width, J.cv.height);
-    if (J.fondK !== J.palier + "|" + J.cv.width + "|" + J.cv.height) { J.fondK = J.palier + "|" + J.cv.width + "|" + J.cv.height; const fd = J.o.querySelector(".an-fd"); fd.width = J.cv.width; fd.height = J.cv.height; const x = fd.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = "#0E0705"; x.fillRect(0, 0, J.W, J.H); x.setTransform(dpr * J.s, 0, 0, dpr * J.s, 0, 0); x.drawImage(couche(J, "ciel" + J.palier, () => ciel(J)), 0, 0, vw, LH); }
+    { const fw = Math.round(J.W * J.dpr0), fh = Math.round(J.H * J.dpr0), cle = J.palier + "|" + fw + "|" + fh + "|" + J.k;
+    if (J.fondK !== cle) { J.fondK = cle; const fd = J.o.querySelector(".an-fd"); fd.width = fw; fd.height = fh; const x = fd.getContext("2d"); const dpr = J.dpr0; x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = "#0E0705"; x.fillRect(0, 0, J.W, J.H); x.setTransform(dpr * J.s, 0, 0, dpr * J.s, 0, 0); x.drawImage(couche(J, "ciel" + J.palier, () => ciel(J)), 0, 0, vw, LH); } }
     g.setTransform(dpr * J.s, 0, 0, dpr * J.s, 0, dpr * J.oy);
     const cam = J.cam = E ? E.x : tt * 6, S = E ? M.segment(E.seg) : M.segment(0), t = E ? E.n - E.n0 : -1;
     // l'Œil : il s'allume quand un faisceau passe ; sa pupille suit le faisceau
@@ -434,6 +441,7 @@
     defilants(J, cam);
     // le sol, tronçon par tronçon (la rivière de lave sous le pont)
     const xg = cam - (PX + J.decal) / PPM, xd = cam + (vw - PX - J.decal) / PPM;
+    bandeSol(J, cam, xg, xd);
     for (let i = Math.max(-1, Math.floor(xg / M.SEG_L)); i * M.SEG_L < xd; i++) sol(g, J, i, xg, xd, cam, tt);   // (avant 0 m : le sol de la plaine)
     if (!E) { voyageur(g, J, PX + J.decal, tt, false); return; }
     // les faisceaux (derrière le voyageur)
@@ -483,18 +491,32 @@
     // hors de l'écran : une flèche de feu au bord (il arrive)
     if (p < 0 || p > J.vw) { const bx = p < 0 ? 10 : J.vw - 10; g.fillStyle = "#FF7A22"; g.beginPath(); g.moveTo(bx + (p < 0 ? -6 : 6), GY - 30); g.lineTo(bx + (p < 0 ? 8 : -8), GY - 40); g.lineTo(bx + (p < 0 ? 8 : -8), GY - 20); g.fill(); }
   }
+  const segSol = i => i < 0 ? { type: "plaine", x0: -M.SEG_L, x1: 0, pont: false } : M.segment(i);
+  /** ce qui bouge sur le sol, redessiné à chaque image : les reflets de la lave, les feux, les roseaux */
   function sol(g, J, i, xg, xd, cam, tt) {
-    const S = i < 0 ? { type: "plaine", x0: -M.SEG_L, x1: 0 } : M.segment(i), a = Math.max(xg, S.x0), b = Math.min(xd, S.x1), x1 = sx(J, a), x2 = sx(J, b) + 1, c = SOL[S.type];
-    if (S.pont) {   // la rivière de lave, et le pont étroit
-      g.drawImage(couche(J, "lave", () => toile(4, LH - GY, J.k, x => { const lv = x.createLinearGradient(0, 0, 0, LH - GY); lv.addColorStop(0, "#FF8A2A"); lv.addColorStop(.25, "#D2420F"); lv.addColorStop(1, "#5A1205"); x.fillStyle = lv; x.fillRect(0, 0, 4, LH - GY); })), x1, GY + 4, x2 - x1, LH - GY);
-      g.strokeStyle = "rgba(255,230,140,.55)"; g.lineWidth = 1.5; g.beginPath(); for (let k = 0; k < 6; k++) { const yy = GY + 26 + k * 24, o = ((tt * 30 + k * 47) % 80); for (let xx = x1 - 80 + o; xx < x2; xx += 80) { g.moveTo(Math.max(x1, xx), yy); g.lineTo(Math.min(x2, xx + 24), yy + 2); } } g.stroke();
-      g.fillStyle = "#1C0F0A"; g.fillRect(x1, GY - 2, x2 - x1, 10); g.fillStyle = "#2E1A10"; g.fillRect(x1, GY - 2, x2 - x1, 3);
-      g.fillStyle = "#140A06"; const p0 = Math.floor(a / 6) * 6; for (let w = p0; w < b; w += 6) { const q = sx(J, w); g.fillRect(q, GY + 8, 2, 10); }   // les piles du pont
-      return; }
-    { const tu = couche(J, "sol" + S.type, () => solTuile(J, c)), d = -((cam * PPM) % 720);   // le sol de ce tronçon : une tuile dessinée une fois (dégradé, cailloux, fissures)
-      bande(g, J, tu, d, x1, x2); }
-    if (S.type === "marais") { g.fillStyle = "rgba(70,110,95,.25)"; g.fillRect(x1, GY + 14, x2 - x1, 3); }
+    const S = segSol(i), a = Math.max(xg, S.x0), b = Math.min(xd, S.x1), x1 = sx(J, a), x2 = sx(J, b) + 1;
+    if (S.pont) { g.strokeStyle = "rgba(255,230,140,.55)"; g.lineWidth = 1.5; g.beginPath(); for (let k = 0; k < 6; k++) { const yy = GY + 26 + k * 24, o = ((tt * 30 + k * 47) % 80); for (let xx = x1 - 80 + o; xx < x2; xx += 80) { g.moveTo(Math.max(x1, xx), yy); g.lineTo(Math.min(x2, xx + 24), yy + 2); } } g.stroke(); return; }
     if (i >= 0) for (const d of decors(i)) { if (d.x < a - 4 || d.x > b + 4) continue; decor(g, d, sx(J, d.x), tt); }
+  }
+  /** le sol immobile (dégradé, cailloux, fissures ; la rivière de lave, le tablier et les piles du pont) : une bande d'environ 200 m, redessinée
+   *  seulement quand on approche de son bout (toutes les 10 s environ) ; le navigateur la fait glisser */
+  function bandeSol(J, cam, xg, xd) {
+    const c = J.o.querySelector(".an-sol"), cle = J.vw + "|" + LH + "|" + J.k + "|" + J.s, B = J.solB;
+    if (!B || B.cle !== cle || xg < B.a || xd > B.b) {
+      const a = xg - 4, b = xd + 160, Wl = (b - a) * PPM, H = LH - GY + 4, k = J.k; J.solB = { a, b, cle };
+      c.width = Math.round(Wl * k); c.height = Math.round(H * k); const x = c.getContext("2d"); x.setTransform(k, 0, 0, k, 0, 0);
+      const X = w => (w - a) * PPM;
+      for (let i = Math.max(-1, Math.floor(a / M.SEG_L)); i * M.SEG_L < b; i++) { const S = segSol(i), x1 = X(Math.max(a, S.x0)), x2 = X(Math.min(b, S.x1)) + 1;
+        if (S.pont) { x.drawImage(couche(J, "lave", () => toile(4, LH - GY, J.k, h => { const lv = h.createLinearGradient(0, 0, 0, LH - GY); lv.addColorStop(0, "#FF8A2A"); lv.addColorStop(.25, "#D2420F"); lv.addColorStop(1, "#5A1205"); h.fillStyle = lv; h.fillRect(0, 0, 4, LH - GY); })), x1, 8, x2 - x1, H - 8);
+          x.fillStyle = "#1C0F0A"; x.fillRect(x1, 2, x2 - x1, 10); x.fillStyle = "#2E1A10"; x.fillRect(x1, 2, x2 - x1, 3);
+          x.fillStyle = "#140A06"; for (let w = Math.floor(Math.max(a, S.x0) / 6) * 6; w < Math.min(b, S.x1); w += 6) x.fillRect(X(w), 12, 2, 10);   // les piles du pont
+          continue; }
+        const tu = couche(J, "sol" + S.type, () => solTuile(J, SOL[S.type]));
+        x.save(); x.beginPath(); x.rect(x1, 4, x2 - x1, H); x.clip(); for (let t = Math.floor(a * PPM / 720) * 720; t < b * PPM; t += 720) x.drawImage(tu, t - a * PPM, 4, 720, H - 4); x.restore();
+        if (S.type === "marais") { x.fillStyle = "rgba(70,110,95,.25)"; x.fillRect(x1, 18, x2 - x1, 3); } }
+      c.style.width = (Wl * J.s).toFixed(1) + "px"; c.style.height = (H * J.s).toFixed(1) + "px"; c.style.top = ((GY - 4) * J.s).toFixed(1) + "px"; J.solX = null; }
+    const r = Math.round(((J.solB.a - cam) * PPM + PX + J.decal) * J.s * 2) / 2;
+    if (J.solX !== r) { J.solX = r; c.style.transform = "translate3d(" + r + "px,0,0)"; }
   }
   /** recopie une tuile répétée (720 de large, décalée de d) seulement entre x1 et x2 : des morceaux de l'image, sans découpage (plus léger) */
   function bande(g, J, tu, d, x1, x2) {
@@ -586,7 +608,7 @@
       ".an-carte small{color:#C9B9A8;font:600 12.5px/1.35 system-ui,sans-serif}.an-geste{font:800 14.5px/1.4 system-ui,sans-serif!important;color:#FFD27A!important}" +
       ".an-tourne{position:absolute;inset:0;z-index:8;display:none;align-items:center;justify-content:center;text-align:center;padding:20px;background:rgba(10,5,3,.95);font:800 20px/1.3 system-ui,sans-serif;color:#F1E6D8}" +
       "@media (orientation:landscape) and (pointer:coarse) and (max-height:560px){.an-tourne{display:flex}}" +
-      "@media (max-width:374px){.an-hud{gap:4px;font-size:12.5px}.an-hud span{padding:6px 7px}}body.an-ouvert>*:not(.an-ov){visibility:hidden}@media (prefers-reduced-motion:reduce){.an-msg,.an-aide{transition:none}.an-ombre.haut i{animation:none}}";
+      "@media (max-width:374px){.an-hud{gap:4px;font-size:12.5px}.an-hud span{padding:6px 7px}}body.an-ouvert>*:not(.an-ov){visibility:hidden;content-visibility:hidden}@media (prefers-reduced-motion:reduce){.an-msg,.an-aide{transition:none}.an-ombre.haut i{animation:none}}";
     document.head.appendChild(s);
   }
 

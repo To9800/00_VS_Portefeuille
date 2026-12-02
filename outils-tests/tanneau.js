@@ -95,7 +95,7 @@ const attendre = (p, f, arg, ms) => p.waitForFunction(f, arg, { timeout: ms || 1
     ok(amis.join() === "Clément,Devlin", "les fantômes : Clément et Devlin marchent avec moi, jamais mon propre fantôme (Kévin), même si le serveur l'envoyait", amis);
     ok(await p.evaluate(() => /plaine de cendres/.test(document.querySelector(".an-msg").textContent) && document.querySelector(".an-aide.on")), "le départ : le bandeau « La plaine de cendres » et l'aide « Garde le doigt posé »");
     await p.screenshot({ path: OUT + "/0-depart.png" });
-    { const bord = await p.evaluate(() => { const J = __AN(), x = J.cv.getContext("2d"), y = Math.round((J.cv.height) * .8); return [2, 10, 30].map(px => Array.from(x.getImageData(px, y, 1, 1).data)); });
+    { const bord = await p.evaluate(() => { const c = document.querySelector(".an-sol"), r = c.getBoundingClientRect(), x = c.getContext("2d"), y = Math.round(c.height * .5); return [2, 10, 30].map(px => Array.from(x.getImageData(Math.round((px - r.left) * c.width / r.width), y, 1, 1).data)); });   // le sol immobile est une bande que le navigateur fait glisser
       ok(bord.every(([r, g, b, a]) => a > 200 && !(r > 120 && g < 60)), "au départ, le sol continue à gauche (pas de bande vide avant 0 m)", bord); }
     await p.waitForTimeout(1200);
     ok(await p.evaluate(() => __AN().vu.fantomes >= 1), "la silhouette pâle d'un ami marche à côté de moi");
@@ -184,7 +184,7 @@ const attendre = (p, f, arg, ms) => p.waitForFunction(f, arg, { timeout: ms || 1
     for (let i = 0; i < 40 && recus.mj < 3; i++) await p.waitForTimeout(250);
     ok(recus.mj >= 2, "après la marche, la carte du mini-jeu est redemandée", recus.mj);
     const txtFin = await p.evaluate(() => (document.querySelector(".an-msg.fin") || {}).textContent || "");
-    ok(/EXEMPLE enregistré/.test(txtFin) && /\/ 12000 m/.test(txtFin) && /🖤 Plus de vies/.test(txtFin) && /✋ 7 essais ce mois-ci/.test(txtFin) && new RegExp("👣 " + c.m + " m").test(txtFin), "l'écran de fin : la distance, le tronçon, la marche enregistrée, où en est le groupe, mes essais", txtFin.slice(0, 240));
+    ok(/EXEMPLE enregistré/.test(txtFin) && /\/ 12.000 m/.test(txtFin) && /🖤 Plus de vies/.test(txtFin) && /✋ 7 essais ce mois-ci/.test(txtFin) && new RegExp("👣 " + c.m + " m").test(txtFin), "l'écran de fin : la distance, le tronçon, la marche enregistrée, où en est le groupe, mes essais", txtFin.slice(0, 240));
     await p.screenshot({ path: OUT + "/6-fin.png" });
     // une marche arrêtée en cours (✕) compte telle quelle
     await p.click(".an-rejouer"); await p.evaluate(() => { __AN().auto = null; }); await p.waitForTimeout(1500);

@@ -1,6 +1,6 @@
 /* Test (02/12/2026, Devlin : « l'appli bouffe énormément de batterie ») · 🔋 le mode repos (js/repos.js).
    Mesure le travail du processeur (Performance.getMetrics › TaskDuration) sur la page de la course : actif, puis après 10 s sans toucher (repos),
-   puis après un toucher (tout repart). Une piste 2D sortie de l'écran est en pause ; une case de l'Avent ouverte (un jeu) n'est jamais mise au repos.
+   puis après un toucher (tout repart, sauf la piste 2D qui ne repart que touchée elle-même : v21.64, voir aussi tbatterie.js). Une piste 2D sortie de l'écran est en pause ; une case de l'Avent ouverte (un jeu) n'est jamais mise au repos.
    Fausses données uniquement. Serveur local ouvert : python3 -m http.server 8771 &  puis  node outils-tests/trepos.js   (PORT=… pour un autre port) */
 const { chromium } = require("playwright");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
@@ -28,11 +28,14 @@ const ko = [], ok = (c, m) => { console.log((c ? "OUI " : "NON ") + m); if (!c) 
   await p.evaluate(() => document.dispatchEvent(new Event("touchstart")));   // v21.61 : le repos arrive à 10 s, la mesure « active » part d'un toucher
   const actif = await cpu(6000); let e = await etat();
   ok(nSvg > 0 && !e.repos && e.svg.every(x => !x), "page de la course, on vient de toucher : animations en marche (" + actif + " % du processeur) " + JSON.stringify(e));
-  await p.waitForTimeout(6000); e = await etat(); const repos = await cpu(8000);
+  await p.waitForTimeout(6000); await p.waitForFunction(() => document.body.classList.contains("repos"), null, { timeout: 20000 }).catch(() => null);   // v21.64 : le délai repart de la fin d'une course (course en direct à l'arrivée)
+  e = await etat(); const repos = await cpu(8000);
   ok(e.repos && e.svg.every(x => x), "10 s sans toucher : mode repos (piste 2D et têtes en pause) " + JSON.stringify(e));
   ok(repos <= Math.max(5, actif * 0.15), "au repos, le processeur ne travaille presque plus : " + repos + " % (contre " + actif + " %)");
   await p.evaluate(() => document.dispatchEvent(new Event("touchstart"))); await p.waitForTimeout(300); e = await etat();
-  ok(!e.repos && e.svg.every(x => !x), "un toucher : tout repart aussitôt " + JSON.stringify(e));
+  ok(!e.repos && e.svg.every(x => x), "un toucher ailleurs : le reste repart aussitôt, mais pas la piste (v21.64, 🔋 Économie) " + JSON.stringify(e));
+  await p.evaluate(() => document.querySelector("svg.p2-svg").dispatchEvent(new Event("touchstart", { bubbles: true }))); await p.waitForTimeout(300); e = await etat();
+  ok(!e.repos && e.svg.every(x => !x), "un toucher sur la piste : elle repart aussitôt (v21.64) " + JSON.stringify(e));
   // une piste sortie de l'écran est en pause même sans repos
   await p.evaluate(() => { const s = document.querySelector("svg.p2-svg"); if (!s) return; window.scrollTo(0, s.getBoundingClientRect().bottom + scrollY + 50); }); await p.waitForTimeout(2600);
   e = await p.evaluate(() => { const s = document.querySelector("svg.p2-svg"); if (!s) return { absente: true }; const r = s.getBoundingClientRect(); return { hors: r.bottom < 0 || r.top > innerHeight, p: s.animationsPaused(), repos: document.body.classList.contains("repos") }; });

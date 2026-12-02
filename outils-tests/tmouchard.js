@@ -44,6 +44,7 @@ const MOUCH = { ok: true, soucis: [{ jour: "2026-12-01", heure: "18:31", nom: "K
     await p.evaluate(() => { ETAT.gp2d = "0"; garder(); allerA("trophees"); }); await p.waitForTimeout(2500); await nettoyer(p);
     const c3d = await p.evaluate(() => !!document.querySelector("#v-trophees canvas"));
     await p.evaluate(() => { const g = document.getElementById("gp-piste"); if (g) g.scrollIntoView({ block: "center" }); });   // le mouchard ne mesure que ce qui est à l'écran
+    await p.evaluate(() => { if (window.BATTERIE) BATTERIE.choisir("complet"); });   // v21.64 : 🔋 en Économie la 3D s'endort au repos (rien à mesurer) ; « Toutes » la garde animée
     await p.evaluate(() => { window.__bloque = setInterval(() => { const t = performance.now(); while (performance.now() - t < 140) { } }, 160); });
     await p.waitForTimeout(29000);
     await p.evaluate(() => clearInterval(window.__bloque)); await p.waitForTimeout(5000);

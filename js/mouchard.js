@@ -94,7 +94,7 @@
     try {
       if (document.hidden || window.REPOS) return "";   // 🔋 au repos (js/repos.js) : rien à mesurer
       if (typeof GP_INST !== "undefined" && GP_INST && GP_INST.api && GP_INST.api.enCours && GP_INST.api.enCours()) return ecran();
-      const vu = [].slice.call(document.querySelectorAll(".gp-piste canvas, .gp-plein canvas, .ver-3d canvas, [data-mouchard] canvas")).find(c => { const r = c.getBoundingClientRect(); return r.width >= 150 && r.height >= 120 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; });
+      const vu = [].slice.call(document.querySelectorAll(".gp-piste canvas, .gp-plein canvas, .ver-cv, [data-mouchard] canvas")).find(c => { const r = c.getBoundingClientRect(); return r.width >= 150 && r.height >= 120 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; });
       if (!vu) return "";
       const id = vu.closest("[id]"); const e = ecran();
       return id && !/^v-/.test(id.id) ? e + " · " + id.id : e;

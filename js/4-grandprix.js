@@ -975,13 +975,15 @@ function estNoelT(t) { return !!t && typeof TRESOR_NOEL !== "undefined" && t.cir
 function quandDecide(t) { return "dès que les " + nbPilotesTresor(t) + " ont trouvé, sinon " + (estNoelT(t) ? "le 31 décembre à minuit" : "le dernier soir du mois à minuit"); }
 function dansMoisT(t, x) { return !t || !t.chrono || !t.saison || !t.mois || !x.j || Math.floor(x.j / 100) <= t.saison * 100 + t.mois; }
 const MED_ICO = ["🥇", "🥈", "🥉"];
-/* v20.84 (Théo, 26/11) · PALIERS d'indices (serveur V95, qui classe) : trouvé du 1er au 10 = sans indice, du 11 au 20 = avec le 2e indice,
-   à partir du 21 = avec la jauge. Un palier inférieur passe toujours devant, puis le temps ; l'appli ne fait qu'afficher le palier (déduit du jour). */
-const PALIERS_TXT = ["", "sans indice", "2e indice", "jauge"];
-function palierJour(d) { d = +d || 0; return !d || d < 11 ? 1 : d < 21 ? 2 : 3; }
-function palierDe(t, x) { return t && t.chrono && x && x.j && dansMoisT(t, x) ? palierJour(x.j % 100) : 0; }
-/** le palier de MA trouvaille, tel que le serveur l'a classée (ma ligne dans son classement) ; à défaut, celui du jour */
-function palierTrouve(ci) { return palierMoi(ci) || palierJour(aujNum() % 100); }
+/* v20.84 (Théo, 26/11) · PALIERS d'aide (le serveur classe) : 1 = sans indice, 2 = avec le 2e indice, 3 = avec le 3e indice, 4 = avec la jauge chaud-froid.
+   Un palier inférieur passe toujours devant, puis le temps ; l'appli ne fait qu'afficher le palier.
+   v21.50 (Théo, 01/12 ; serveur V111) : les aides se DEMANDENT pendant la recherche, une par une (« 💡 2e indice », « 🔎 3e indice », puis en dernier
+   « 🌡️ jauge »), plus selon la date ; le palier vient du serveur (x.pa). Serveur d'avant la V111 (sans pa) : déduit du jour, comme avant (palierJour ; jauge = 4). */
+const PALIERS_TXT = ["", "sans indice", "2e indice", "3e indice", "jauge"];
+function palierJour(d) { d = +d || 0; return !d || d < 11 ? 1 : d < 21 ? 2 : 4; }
+function palierDe(t, x) { return t && t.chrono && x && x.j && dansMoisT(t, x) ? (+x.pa || palierJour(x.j % 100)) : 0; }
+/** le palier de MA trouvaille, tel que le serveur l'a classée (ma ligne dans son classement) ; à défaut, l'aide demandée (V111) ou celui du jour */
+function palierTrouve(ci) { const t = TRESORS && TRESORS.l.find(z => z.circuit === ci); return palierMoi(ci) || (t && t.aides ? +t.aide || 1 : palierJour(aujNum() % 100)); }
 function palierMoi(ci) { const t = TRESORS && TRESORS.l.find(z => z.circuit === ci), x = t && (t.chercheurs || []).find(z => z.nom === (moiVrai() || "")); return t && x ? palierDe(t, x) : 0; }
 /** la liste « ⏱️ Classement du trésor » (encadré, fenêtre, Coupe) */
 function classementTresorHTML(t) {
@@ -1076,7 +1078,8 @@ async function lancerRecherche(t, bt, pi) {
   const rep = TRESOR_APERCU ? TRESOR_APERCU.lancer(t) : await posterAdmin({ action: "tresorDepart", circuit: t.circuit });   // aperçu : départ inventé, rien ne part au serveur
   if (rep && rep.ok && rep.actif) {
     Object.assign(t, { lance: true, actif: true, depuis: rep.depuis, cumul: +rep.cumul || 0 }); if (rep.p) t.p = rep.p;
-    if (typeof rep.enigme === "string" && rep.enigme) Object.assign(t, { enigme: rep.enigme, indice2: rep.indice2 || null, enigmeCachee: false });   // v20.86 : l'énigme arrive avec le départ (serveur V97)
+    if (typeof rep.enigme === "string" && rep.enigme) Object.assign(t, { enigme: rep.enigme, indice2: rep.indice2 || null, indice3: rep.indice3 || null, enigmeCachee: false });   // v20.86 : l'énigme arrive avec le départ (serveur V97)
+    if (rep.aides) Object.assign(t, { aides: true, aide: +rep.aide || 1, suivante: rep.suivante, chaudFroid: !!rep.chaudFroid });   // v21.50 : les aides déjà demandées reviennent avec la reprise (serveur V111)
     if (TRESORS && typeof rep.maintenant === "number") TRESORS.decal = rep.maintenant - Date.now();
     if (window.SONS) { try { SONS.vibrer([30, 40, 30]); } catch (e) { /* sans vibreur */ } }
     toast(rep.deja ? "⏱️ Ta recherche est déjà lancée : le chrono tourne." : reprise ? "▶️ Reprise : le chrono repart, et toi aussi, du départ du circuit." : "⏱️ C'est parti ! Le chrono tourne : trouve l'objet en Visite 3D.");
@@ -1088,8 +1091,8 @@ async function lancerRecherche(t, bt, pi) {
   toast((rep && rep.message) || "Départ non enregistré : réessaie.");
 }
 /** « ⏸️ Mettre en pause » : le serveur ferme la période active ; l'appli OUBLIE la cachette (l'objet n'existe plus) */
-/** v21.38 (Théo, 01/12) · règle « quitter puis reprendre la recherche = +30 s » : codée côté serveur (Tresors.js, VS_TRESOR_REPRISE_ACTIVE) et ici,
- *  ÉTEINTE tant que Théo n'a pas décidé de la garder. Pour l'activer : REPRISE_30 = true ici ET VS_TRESOR_REPRISE_ACTIVE = true côté serveur ; l'annonce (annonceReprise30) s'affiche alors une fois. */
+/** v21.38 (Théo, 01/12) · règle « quitter puis reprendre la recherche = +30 s » : codée côté serveur (Tresors.js, VS_TRESOR_REPRISE_ACTIVE) et ici.
+ *  v21.50 : ABANDONNÉE par Théo (01/12) : reste éteinte, rien n'en est dit aux joueurs. (Pour la rallumer un jour : REPRISE_30 = true ici ET VS_TRESOR_REPRISE_ACTIVE = true côté serveur.) */
 const REPRISE_30 = false, REPRISE_30_DES = 202701;
 function reprise30(t) { return REPRISE_30 && !!t && (Number(t.saison) * 100 + Number(t.mois || 0)) >= REPRISE_30_DES; }
 function annonceReprise30() {
@@ -1107,11 +1110,66 @@ async function arreterRecherche(t, bt) {
   if (bt) { bt.disabled = true; bt.innerHTML = "⏸️ Pause…"; }
   const rep = TRESOR_APERCU ? TRESOR_APERCU.arreter(t) : await posterAdmin({ action: "tresorArret", circuit: t.circuit });
   if (rep && rep.ok) { Object.assign(t, { actif: false, depuis: null, cumul: +rep.cumul || chronoDe(t) }); delete t.p;
-    if (!TRESOR_APERCU && t.enigmeCachee !== undefined) Object.assign(t, { enigme: "", indice2: null, enigmeCachee: true });   // v20.86 : en pause, l'énigme et l'indice disparaissent aussi
+    if (!TRESOR_APERCU && t.enigmeCachee !== undefined) Object.assign(t, { enigme: "", indice2: null, indice3: null, enigmeCachee: true, chaudFroid: false });   // v20.86 : en pause, l'énigme et l'indice disparaissent aussi (v21.50 : la jauge aussi ; l'aide demandée, elle, reste comptée)
     if (TRESORS && typeof rep.maintenant === "number") TRESORS.decal = rep.maintenant - Date.now();
     toast("⏸️ Recherche en pause à " + dureeChrono(t.cumul) + ". Reprends quand tu veux : tu repartiras du départ du circuit."); poserTresorDOM(document); return; }
   if (bt) { bt.disabled = false; bt.innerHTML = "⏸️ Pause"; }
   toast((rep && rep.message) || "Pause non enregistrée : réessaie.");
+}
+/* ---------- 💡 v21.50 (Théo, 01/12 ; serveur V111) · AIDES À LA DEMANDE ----------
+   Pendant sa recherche active, dès le 1er, des aides GRADUELLES (Théo : « pour que tout le monde finisse par avoir le fragment ») : « 💡 Voir le 2e indice »,
+   puis « 🔎 Voir le 3e indice » (s'il existe : le serveur dit l'aide suivante, t.suivante), puis en dernier « 🌡️ Activer la jauge chaud-froid » ; chacune
+   seulement après la précédente, avec une confirmation qui dit le prix. Le serveur garde la plus forte aide demandée (elle ne s'annule pas) :
+   c'est le palier de la trouvaille. Les textes et la jauge n'arrivent qu'après la demande. Le chrono continue (il ne repart pas à zéro). */
+const AIDES_TXT = {
+  2: { ico: "💡", bouton: "Voir le 2e indice", titre: "💡 Voir le 2e indice ?", oui: "💡 Oui, voir l'indice",
+    prix: "Tu passeras <b>derrière tous ceux qui trouvent sans indice</b>, même s'ils sont plus lents que toi." },
+  3: { ico: "🔎", bouton: "Voir le 3e indice", titre: "🔎 Voir le 3e indice ?", oui: "🔎 Oui, voir l'indice",
+    prix: "Tu passeras <b>derrière tous ceux qui trouvent avec moins d'indices</b> (sans indice ou avec le 2<sup>e</sup> seulement), même s'ils sont plus lents que toi." },
+  4: { ico: "🌡️", bouton: "Activer la jauge", titre: "🌡️ Activer la jauge chaud-froid ?", oui: "🌡️ Oui, allumer la jauge",
+    prix: "C'est la dernière aide. Tu passeras <b>derrière tous ceux qui trouvent sans la jauge</b> (avec les indices seulement, ou sans rien), même s'ils sont plus lents que toi." } };
+/** la fenêtre de confirmation (dans le plein écran s'il y en a un) : résout true (oui) ou false */
+function confirmerAide(niveau) {
+  return new Promise(ok => {
+    document.querySelectorAll(".aide-conf").forEach(x => x.remove());
+    const A = AIDES_TXT[niveau], o = document.createElement("div"); o.className = "regles aide-conf"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", A.titre);
+    o.innerHTML = '<div class="rg-c"><div class="rg-h"><b>' + A.titre + '</b><button class="icon-btn rg-x" type="button" aria-label="Fermer">✕</button></div><div class="rg-corps">' +
+      '<p class="ac-prix">' + A.prix + "</p>" +
+      "<p>Ton chrono continue, il ne repart pas à zéro. Une aide demandée ne s'annule pas.</p>" +
+      '<div class="btn-row"><button class="btn ghost" type="button" data-ac="non">Non, je cherche encore</button><button class="btn acc" type="button" data-ac="oui">' + A.oui + "</button></div></div></div>";
+    hoteFenetre().appendChild(o);
+    let fini = false; const fin = v => { if (fini) return; fini = true; o.remove(); ok(v); };
+    o.querySelector(".rg-x").addEventListener("click", () => fin(false)); o.addEventListener("click", ev => { if (ev.target === o) fin(false); });
+    o.addEventListener("keydown", ev => { if (ev.key === "Escape") fin(false); });
+    o.querySelector('[data-ac="non"]').addEventListener("click", () => fin(false)); o.querySelector('[data-ac="oui"]').addEventListener("click", () => fin(true));
+    o.querySelector('[data-ac="non"]').focus();
+  });
+}
+/** le palier en cours (encadré déplié) */
+function aidesHTML(t) {
+  if (!t || !t.aides || !t.chrono) return "";
+  const n = Math.max(1, Math.min(4, +t.aide || 1));
+  return '<span class="gp-aides"><small class="gp-pal p' + n + '">' + (n === 1 ? "🏅 Sans aide pour l'instant : devant ceux qui prennent une aide" : "Ton palier : " + PALIERS_TXT[n] + (n < 4 ? "" : " (toutes les aides)")) + "</small></span>";
+}
+/** le bouton de l'aide suivante (une seule à la fois), sur la ligne du chrono : visible même encadré replié, sans cacher l'énigme */
+function aideBoutonHTML(t) {
+  if (!t || !t.aides || !t.chrono) return "";
+  const n = Math.max(1, Math.min(4, +t.aide || 1)), nx = typeof t.suivante === "number" ? t.suivante : n < 2 ? 2 : n < 4 ? 4 : 0, A = AIDES_TXT[nx];
+  return A ? '<button class="gp-aide-b" type="button" data-aide="' + nx + '" title="Aide : tu passeras derrière ceux qui en prennent moins" aria-label="' + A.bouton + '">' + A.ico + '<span class="gp-aide-t"> ' + A.bouton + "</span></button>" : "";
+}
+async function demanderAide(t, niveau, bt) {
+  if (!t || !rechercheActive(t)) { toast("Les aides se demandent pendant ta recherche."); return; }
+  if (!(await confirmerAide(niveau))) return;
+  if (bt && bt.isConnected) { bt.disabled = true; bt.textContent = "…"; }
+  const rep = TRESOR_APERCU ? TRESOR_APERCU.aide(t, niveau) : await posterAdmin({ action: "tresorAide", circuit: t.circuit, niveau }).catch(() => null);   // aperçu : réponse inventée, rien ne part au serveur
+  if (rep && rep.ok) {
+    Object.assign(t, { aides: true, aide: +rep.aide || niveau, suivante: rep.suivante, indice2: rep.indice2 || null, indice3: rep.indice3 || null, chaudFroid: !!rep.chaudFroid });
+    if (typeof rep.depuis === "number") t.depuis = rep.depuis; if (typeof rep.cumul === "number") t.cumul = rep.cumul;   // VS_TRESOR_AIDE_ZERO (éteint) : le serveur dirait si le chrono repart
+    if (TRESORS && typeof rep.maintenant === "number") TRESORS.decal = rep.maintenant - Date.now();
+    toast(niveau === 2 ? "💡 2e indice affiché · tu passes derrière ceux qui trouvent sans indice." : niveau === 3 ? "🔎 3e indice affiché · tu passes derrière ceux qui trouvent avec moins d'indices." : "🌡️ Jauge allumée : elle chauffe quand tu vises près de l'objet.");
+    poserTresorDOM(document); return; }
+  if (bt && bt.isConnected) { bt.disabled = false; bt.textContent = AIDES_TXT[niveau].ico + " " + AIDES_TXT[niveau].bouton; }
+  toast((rep && rep.message) || "Aide non enregistrée : réessaie.");
 }
 /** v20.74 · pause automatique quand on quitte l'appli (onglet caché, page fermée) : « arrêt » envoyé en keepalive ; au retour, on relit le serveur.
  *  Si l'arrêt n'a pas pu partir (pas de réseau), le serveur n'a rien reçu : le temps continue (dit dans la règle). */
@@ -1158,7 +1216,7 @@ function htmlRegleTresor() {
     '<ol class="tr-etapes">' +
       et("1", "🔍", "Je lance ma recherche", "L'énigme apparaît et le chrono démarre. Avant : rien à lire, rien à préparer.") +
       et("2", "🧭", "Cherche", "Lis l'énigme, puis trouve l'objet dans le décor de la Visite 3D.") +
-      et("3", "⏸️", "Mettre en pause", "Tout disparaît : énigme, indice, objet. À chaque reprise, tu repars du départ et tout revient. Tu quittes l'appli ? Pause toute seule." + (REPRISE_30 ? " Dès janvier : +30 s à chaque reprise." : "")) +
+      et("3", "⏸️", "Mettre en pause", "Tout disparaît : énigme, indice, objet. À chaque reprise, tu repars du départ et tout revient. Tu quittes l'appli ? Pause toute seule.") +
       et("4", "✅", "Trouvé !", "Touche l'objet : ton temps s'affiche dans le classement, et l'énigme reste à toi en souvenir.") + "</ol>" +
     '<p class="tr-k">🏆 Ce que tu gagnes</p>' +
     (saison ? '<ul class="tr-gains">' + gain("m-or", "🥇", "or") + gain("m-argent", "🥈", "argent") + gain("m-bronze", "🥉", "bronze") + gain("m-fer", '<i class="tc-md tc-n m-fer">4</i>', "fer") + gain("m-pierre", '<i class="tc-md tc-n m-pierre">5</i>', "pierre") + "</ul>" +
@@ -1167,10 +1225,10 @@ function htmlRegleTresor() {
       : '<p class="tr-noel">🎄 Décembre = <b>entraînement</b> : ne compte pas encore pour 2027.</p>' +
         '<ul class="tr-gains">' + gain("m-or", "🎁", "plaque dorée <b>Chercheur de Noël</b> au 1er du classement") + gain("m-plaque", "🎅", "plaque Chercheur de Noël pour chaque trouveur") + "</ul>" +
         '<p class="tr-p">Le 1er du classement gagne. Pas trouvé : rien.</p>') +
-    '<p class="tr-k">🧭 Moins tu as d\'aide, plus tu passes devant</p><ol class="tr-paliers"><li><b>1</b><span>Du 1<sup>er</sup> au 10 : sans indice</span></li><li><b>2</b><span>Du 11 au 20 : avec le 2<sup>e</sup> indice</span></li><li><b>3</b><span>Dès le 21 : 3<sup>e</sup> palier (jauge si personne n\'a encore trouvé)</span></li></ol>' +
-      '<p class="tr-p">Trouvé avec moins d\'aide = toujours devant, même avec un temps plus long. Puis, dans le même palier, le plus petit temps.</p>' +
+    '<p class="tr-k">🧭 Moins tu as d\'aide, plus tu passes devant</p><ol class="tr-paliers"><li><b>1</b><span>Sans indice : devant tout le monde</span></li><li><b>2</b><span>Avec le 💡 2<sup>e</sup> indice</span></li><li><b>3</b><span>Avec le 🔎 3<sup>e</sup> indice</span></li><li><b>4</b><span>Avec la 🌡️ jauge chaud-froid (la dernière aide)</span></li></ol>' +
+      '<p class="tr-p">Les aides sont là <b>quand tu veux</b>, dès le 1<sup>er</sup>, pendant ta recherche. Chaque aide te fait passer <b>derrière ceux qui en ont pris moins</b>, même s\'ils sont plus lents. Puis, dans le même palier, le plus petit temps.</p>' +
     '<p class="tr-k">⏱️ Quand c\'est décidé</p><p class="tr-p">Dès que les ' + n + " pilotes ont trouvé : tout de suite. Sinon : le dernier soir du mois, à minuit" + (saison ? "" : " (le 31 décembre)") + ". Avant, le classement est provisoire. À égalité, le premier arrivé.</p>" +
-    '<p class="tr-k">🤔 Coincé ?</p><p class="tr-p">💡 le 2<sup>e</sup> indice (dès le 11) et 🌡️ la jauge chaud-froid (dès le 21) : visibles pendant ta recherche, si personne n\'a encore trouvé.</p></div>';
+    '<p class="tr-k">🤔 Coincé ?</p><p class="tr-p">Pendant ta recherche, les aides se débloquent une par une, si tu n\'y arrives pas : <b>💡 Voir le 2<sup>e</sup> indice</b>, puis <b>🔎 Voir le 3<sup>e</sup> indice</b>, puis en dernier <b>🌡️ Activer la jauge chaud-froid</b>. Avec tout ça, tout le monde finit par trouver ! Ton chrono continue ; une aide demandée ne s\'annule pas.</p></div>';
 }
 /** la règle dans 📖 Règles (section Course) */
 function regleTresor() {
@@ -1219,7 +1277,7 @@ function poserTresorDOM(v) {
   if (met) { if (cpt) cpt.textContent = txt2; else met.insertAdjacentHTML("beforeend", ' <span class="gp-tresors"' + (cp ? ' role="button" tabindex="0" title="Ouvrir la Coupe brisée"' : "") + ">" + txt2 + "</span>");
     const c2 = met.querySelector(".gp-tresors"); if (c2 && cp && !c2.dataset.coupe) { c2.dataset.coupe = "1"; c2.classList.add("lien-coupe"); c2.addEventListener("click", ev => { ev.stopPropagation(); ouvrirCoupe(); }); c2.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ouvrirCoupe(); } }); } }
   const tc = TRESORS.l.find(x => x.circuit === pi.dataset.circuit); if (!tc) return;
-  const t = tresorDuCircuit(pi.dataset.circuit), parti = rechercheActive(t), ind = tc.indice2 ? '<b class="gp-indice">💡 ' + esc(tc.indice2) + "</b>" : "", cf = !!(t && tc.chaudFroid && parti);   // v20.74 : jauge et objet seulement pendant sa recherche   // v17.35 : jauge chaud-froid (serveur V62 : à partir du 21, tant que personne n'a trouvé)
+  const t = tresorDuCircuit(pi.dataset.circuit), parti = rechercheActive(t), ind = (tc.indice2 ? '<b class="gp-indice">💡 ' + esc(tc.indice2) + "</b>" : "") + (tc.indice3 ? '<b class="gp-indice">🔎 ' + esc(tc.indice3) + "</b>" : ""),   /* v21.50 : 3e indice (demandé) */ cf = !!(t && tc.chaudFroid && parti);   // v20.74 : jauge et objet seulement pendant sa recherche   // v17.35 : jauge chaud-froid (v21.50, serveur V111 : seulement si le joueur l'a demandée)
   if (!t) {   // déjà trouvé : plus d'objet, mais l'énigme résolue et le classement des chercheurs restent consultables
     const l0 = tc.chercheurs || [], rg0 = l0.findIndex(x => x.nom === (moiVrai() || "")) + 1, moiX = rg0 ? l0[rg0 - 1] : null;   // v20.84 : mon temps et ma place, tout de suite
     const resume = moiX && typeof moiX.s === "number" ? "Trouvé en " + dureeChrono(moiX.s) + (palierDe(tc, moiX) ? " · " + PALIERS_TXT[palierDe(tc, moiX)] : "") + " · " + (rg0 === 2 || rg0 === 3 ? MED_ICO[rg0 - 1] + " " : "") + rangRapide(rg0) + (tc.chrono && !tc.final ? " pour l'instant" : "") : "Trésor trouvé !";
@@ -1237,7 +1295,7 @@ function poserTresorDOM(v) {
   const nTr = (t.chercheurs || []).length, best = nTr && typeof t.chercheurs[0].s === "number" ? " · en tête : " + dureeChrono(t.chercheurs[0].s) + (palierDe(t, t.chercheurs[0]) ? " · " + PALIERS_TXT[palierDe(t, t.chercheurs[0])] : "") : "";   // v20.84 : le temps à battre, en direct
   /* v20.86 (Théo, anti-préparation, serveur V96) : l'énigme et le 2e indice n'existent QUE pendant la recherche (comme l'objet) ; avant : « Prêt ? » */
   const cache = !!t.chrono && !parti && (!!t.enigmeCachee || !t.enigme);
-  pi.insertAdjacentHTML("beforeend", '<button class="gp-tresor-appel" type="button">' + chr + (cf ? "🌡️ Jauge chaud-froid allumée · " : ind ? "💡 2e indice tombé · " : chr ? "" : "🗝️ Un trésor se cache ici · ") + "<b>" + (parti ? "Chercher en 3D" : t.lance ? "Reprendre en 3D" : t.chrono ? "lance ta recherche en 3D" : "Lire l'énigme en 3D") + "</b>" +
+  pi.insertAdjacentHTML("beforeend", '<button class="gp-tresor-appel" type="button">' + chr + (cf ? "🌡️ Jauge chaud-froid allumée · " : ind ? "💡 2e indice · " : chr ? "" : "🗝️ Un trésor se cache ici · ") + "<b>" + (parti ? "Chercher en 3D" : t.lance ? "Reprendre en 3D" : t.chrono ? "lance ta recherche en 3D" : "Lire l'énigme en 3D") + "</b>" +
     (!parti ? "<small>" + (t.lance ? "À chaque reprise (▶️), tu repars du départ du circuit." : t.chrono ? "L'énigme apparaît au lancement : le chrono compte le temps de la comprendre et de trouver." : "Le chrono ne part que quand tu touches 🔍 Je lance ma recherche.") + "</small>" : premiere ? "<small>Zoome au maximum, au ras du sol.</small>" : "") +
     (t.chrono && nTr ? '<small class="tc-mini">⏱️ ' + nTr + " sur " + nbPilotesTresor(t) + " ont trouvé" + best + "</small>" : "") + "</button>");
   pi.classList.add("avec-appel");
@@ -1247,10 +1305,10 @@ function poserTresorDOM(v) {
   /* trésor compact, 26/11 (Théo) · replié par défaut : une pastille « 🗝️ Trésor · 🔍 Lancer » (ou le chrono, ou la pause) ; un toucher déplie l'explication courte, le classement et « ❔ Comment ça marche ».
      Pendant la recherche, l'énigme et les indices restent affichés (repliés compris). Le long texte des règles est dans « Comment ça marche ». */
   const rp30 = reprise30(t); if (rp30) setTimeout(annonceReprise30, 600);   // v21.38 · règle « reprise = +30 s » (ÉTEINTE tant que Théo n'a pas décidé, voir REPRISE_30)
-  const lance = !t.chrono ? "" : parti ? '<span class="gp-lance on">⏱️ <b class="gp-chr">' + dureeChrono(chronoDe(t)) + '</b><button class="gp-arret" type="button" aria-label="Mettre en pause">⏸️ Pause' + (rp30 ? " <small>(+30 s à la reprise)</small>" : "") + "</button>" + PLIE_TRESOR + "<small>Le 1er du classement gagne · définitif " + quandDecide(t) + "</small></span>"
+  const lance = !t.chrono ? "" : parti ? '<span class="gp-lance on">⏱️ <b class="gp-chr">' + dureeChrono(chronoDe(t)) + '</b><button class="gp-arret" type="button" aria-label="Mettre en pause">⏸️ Pause' + (rp30 ? " <small>(+30 s à la reprise)</small>" : "") + "</button>" + aideBoutonHTML(t) + PLIE_TRESOR + "<small>Le 1er du classement gagne · définitif " + quandDecide(t) + "</small></span>"
     : t.lance ? '<span class="gp-lance pause">⏸️ <b>' + dureeChrono(chronoDe(t)) + '</b><button class="gp-lancer" type="button">▶️ Reprendre' + (rp30 ? " (+30 s)" : "") + "</button>" + PLIE_TRESOR + "<small>En pause : l'énigme, l'indice et l'objet ont disparu. À chaque reprise, ils reviennent et tu repars du départ du circuit." + (rp30 ? " Chaque reprise ajoute 30 s à ton chrono (anti-triche)." : "") + "</small></span>"
     : '<span class="gp-lance"><b class="gp-tag">🗝️ Trésor</b><button class="gp-lancer" type="button" aria-label="Je lance ma recherche">🔍 Lancer</button>' + PLIE_TRESOR + "<small>Le chrono part au lancement, avec l'énigme" + (estNoel ? " · le 1er du classement gagne la plaque dorée Chercheur de Noël" : "") + ".</small></span>";
-  pi.insertAdjacentHTML("beforeend", '<div class="gp-enigme ' + (parti ? "actif" : "repos") + '" aria-expanded="false" title="Chasse au trésor : touche pour déplier ou replier">' + lance + '<span class="gp-txt">' + (ind && !cache ? "💡" : "🗝️") + ' <i>' + (cache ? "Un trésor est caché sur ce circuit. Prêt ?" : esc(t.enigme)) + "</i></span>" + (cache ? "" : ind) + (cf ? '<b class="gp-indice gp-chaud-l">🌡️ Personne n\'a trouvé : la jauge chaud-froid est allumée.</b>' : "") + '<div class="gp-chercheurs">' + classementTresorHTML(t) + '<button class="tc-aide" type="button">❔ Comment ça marche</button></div></div>' +
+  pi.insertAdjacentHTML("beforeend", '<div class="gp-enigme ' + (parti ? "actif" : "repos") + '" aria-expanded="false" title="Chasse au trésor : touche pour déplier ou replier">' + lance + '<span class="gp-txt">' + (ind && !cache ? "💡" : "🗝️") + ' <i>' + (cache ? "Un trésor est caché sur ce circuit. Prêt ?" : esc(t.enigme)) + "</i></span>" + (cache ? "" : ind) + (cf ? '<b class="gp-indice gp-chaud-l">🌡️ Jauge chaud-froid allumée : elle chauffe quand tu vises près de l\'objet.</b>' : "") + (parti ? aidesHTML(t) : "") + '<div class="gp-chercheurs">' + classementTresorHTML(t) + '<button class="tc-aide" type="button">❔ Comment ça marche</button></div></div>' +
     (cf ? '<div class="gp-jauge cache" role="status" aria-live="polite"></div>' : "") +
     (parti ? '<button class="gp-tresor t-' + esc(t.type) + '" type="button" aria-label="Un objet du film : touche-le !" tabindex="-1">' + (TRESOR_SVG[t.type] || TRESOR_SVG.gemme) + "</button>" : ""));   // avant le départ : l'objet n'existe pas
   pi.classList.add("avec-enigme");   // v20.74 : joystick en haut à droite (repli des navigateurs sans :has)
@@ -1260,6 +1318,7 @@ function poserTresorDOM(v) {
   if (bl) bl.addEventListener("click", ev => { ev.stopPropagation(); armerLancement(bl, t, pi); });
   const ba = en.querySelector(".gp-arret"); if (ba) ba.addEventListener("click", ev => { ev.stopPropagation(); arreterRecherche(t, ba); });
   const aide = en.querySelector(".tc-aide"); if (aide) aide.addEventListener("click", ev => { ev.stopPropagation(); aideTresor(); });
+  en.querySelectorAll("[data-aide]").forEach(x => x.addEventListener("click", ev => { ev.stopPropagation(); demanderAide(t, +x.dataset.aide, x); }));   // v21.50 : 💡 / 🌡️ à la demande
   if (t.chrono && !AP) directTresor();
   if (t.chrono && parti && !TRESOR_TIC) TRESOR_TIC = setInterval(majChronoTresor, 1000);
   if (b) b.addEventListener("click", ev => { ev.stopPropagation(); trouverTresor(t, b); });
@@ -1307,7 +1366,7 @@ async function trouverTresor(t, b) {
       if (l && Array.isArray(rep.chercheurs)) l.chercheurs = rep.chercheurs;   // v20.74 : le classement par temps, recalculé par le serveur
       else if (l && !(l.chercheurs || []).some(x => x.nom === n)) { const d = new Date(); (l.chercheurs = l.chercheurs || []).push({ nom: n, j: d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate() }); } }
     const tps = typeof rep.temps === "number" ? rep.temps : null;
-    toast(rep.deja ? "🗝️ Déjà trouvé !" : (tps !== null ? "🗝️ Trouvé en " + dureeChrono(tps) + " · " + PALIERS_TXT[palierTrouve(t.circuit)] + " · " + (rep.rang === 1 ? "🥇 1er" + (rep.fige ? "" : " pour l'instant") : rangRapide(rep.rang)) + " !" : "🗝️ Trouvé" + (rep.rang === 1 ? " en premier ! 🥇" : rep.rang ? " (" + rep.rang + "e)" : " !")) + " " + TRESORS.total + " trésor" + (TRESORS.total > 1 ? "s" : "") + " dans ta besace.");
+    toast(rep.deja ? "🗝️ Déjà trouvé !" : (tps !== null ? "🗝️ Trouvé en " + dureeChrono(tps) + " · " + PALIERS_TXT[+rep.palier || palierTrouve(t.circuit)] + " · " + (rep.rang === 1 ? "🥇 1er" + (rep.fige ? "" : " pour l'instant") : rangRapide(rep.rang)) + " !" : "🗝️ Trouvé" + (rep.rang === 1 ? " en premier ! 🥇" : rep.rang ? " (" + rep.rang + "e)" : " !")) + " " + TRESORS.total + " trésor" + (TRESORS.total > 1 ? "s" : "") + " dans ta besace.");
     if (rep.eclat && !rep.deja) { noterEclat(rep.eclat, moiVrai(), rep.rang, tps); setTimeout(() => revelerEclat(rep.eclat, rep.rang, tps), reduit ? 300 : 1300); }   // v20.74 : avec un temps, l'éclat normal tout de suite (le doré se joue à la fin du mois)   // refonte des badges : le plus rapide = cérémonie dorée   // v20.42 : l'éclat de la Coupe rendu par ce trésor
     if (!rep.deja && !TRESOR_APERCU && typeof TRESOR_NOEL !== "undefined" && t.circuit === TRESOR_NOEL) setTimeout(() => ceremonieChercheurNoel(rep.rang, tps), reduit ? 300 : 1300);   // v20.62 : 🎁 plaque Chercheur de Noël
     setTimeout(() => poserTresorDOM(document), reduit ? 0 : 900); }
@@ -1452,7 +1511,8 @@ function apercuCoupe() { if (!apercuAutorise()) return; ouvrirCoupe(COUPE_EX); }
     rien n'est gardé : « ✕ Quitter » (ou changer d'onglet ou de circuit) remet l'état réel. */
 /* v20.45 (Théo) : l'exemple dit vrai sur SA cachette (posée au hasard au ras du sol, près du milieu de l'écran) ; les vraies énigmes, elles, décrivent le décor exact autour de chaque trésor */
 const TAP_EX = { type: "gemme", enigme: "Énigme d'exemple : une petite gemme orange a roulé hors de la piste. Elle attend au ras du sol, pas loin du centre de la carte, là où personne ne regarde.",
-  ind: "Indice d'exemple : descends tout près du sol et zoome au maximum : elle n'apparaît que de très près.", ch: [{ nom: "Pilote A", j: 20271104, s: 754 }, { nom: "Pilote B", j: 20271109, s: 1931 }] };   // v20.74 : temps d'exemple (12 min 34 s, 32 min 11 s)
+  ind: "Indice d'exemple : descends tout près du sol et zoome au maximum : elle n'apparaît que de très près.",
+  ind3: "3e indice d'exemple : elle est à quelques pas du centre de l'écran quand tu touches 🎯, côté gauche.", ch: [{ nom: "Pilote A", j: 20271104, s: 754, pa: 1 }, { nom: "Pilote B", j: 20271109, s: 1931, pa: 2 }] };   // v21.50 : paliers d'exemple (A sans aide, B avec le 2e indice)   // v20.74 : temps d'exemple (12 min 34 s, 32 min 11 s)
 function ouvrirApercuTresor() {
   if (!apercuAutorise()) return;   // v20.40 : double sécurité
   if (TRESOR_APERCU) { quitterApercuTresor(true); return; }
@@ -1461,14 +1521,16 @@ function ouvrirApercuTresor() {
   const pi = document.getElementById("gp-piste");
   if (!pi) { toast("🗝️ L'aperçu se fait sur la page Course : elle n'est pas encore ouverte (passe en « Tout afficher »)."); return; }
   const ci = pi.dataset.circuit;
-  TRESOR_APERCU = { ci, F: { circuit: ci, type: TAP_EX.type, p: null, enigme: TAP_EX.enigme }, etape: 0, avecCh: false, trouves: [],
+  TRESOR_APERCU = { ci, F: { circuit: ci, type: TAP_EX.type, p: null, enigme: TAP_EX.enigme }, niv: 1, avecCh: false, trouves: [],   // v21.50 : niv = aide demandée dans le parcours : 1, 2 (💡), 3 (🔎) ou 4 (🌡️)
     sauve: { T: TRESORS, Tt: TRESORS_T, gp2d: ETAT.gp2d, gpVue3: ETAT.gpVue3 },
     actif: false, lance: false, cumul: 0, depuis: null, pEx: null,   // v20.74 : chrono inventé (la cachette d'exemple pEx ne sert que pendant une période active)
     lancer() { if (!this.actif) { this.actif = true; this.lance = true; this.depuis = Date.now(); } apDonnees(); return { ok: true, actif: true, depuis: this.depuis, cumul: this.cumul, maintenant: Date.now(), p: this.pEx }; },
+    aide(t, n) { if (!this.actif) return { ok: false, message: "Les aides se demandent pendant ta recherche (aperçu)." }; if (n > this.niv && n !== this.niv + 1) return { ok: false, message: "Les aides viennent une par une (aperçu)." };   // v21.50 : comme le serveur V111
+      this.niv = Math.max(this.niv, n); apDonnees(); const F = this.F; return { ok: true, aide: this.niv, niveau: n, suivante: F.suivante, indice2: F.indice2, indice3: F.indice3, chaudFroid: F.chaudFroid, actif: true, depuis: this.depuis, cumul: this.cumul, maintenant: Date.now() }; },
     arreter() { if (this.actif) { this.cumul += (Date.now() - this.depuis) / 1000; this.actif = false; this.depuis = null; } apDonnees(); return { ok: true, actif: false, cumul: this.cumul, maintenant: Date.now() }; },
     trouver(t) { if (!this.actif) return { ok: false, message: "En pause : reprends ta recherche (aperçu)." }; const deja = this.trouves.indexOf(t.circuit) >= 0; if (!deja) this.trouves.push(t.circuit); const s = Math.max(1, Math.round(this.cumul + (Date.now() - this.depuis) / 1000)), ch = this.avecCh ? TAP_EX.ch : [];
-      const l = ch.concat([{ nom: moiVrai() || "Toi", j: 20271120, s }]).sort((a, b) => a.s - b.s), rang = l.findIndex(x => x.s === s && !TAP_EX.ch.includes(x)) + 1;
-      return { ok: true, deja, trouves: this.trouves.slice(), total: this.trouves.length, rang, temps: s, chercheurs: l, eclat: deja ? null : Object.assign({ circuit: t.circuit }, ECLAT_EX) }; } };
+      const moi = { nom: moiVrai() || "Toi", j: 20271120, s, pa: this.niv }, l = ch.concat([moi]).sort((a, b) => a.pa - b.pa || a.s - b.s), rang = l.indexOf(moi) + 1;   // v21.50 : palier d'abord, puis le temps
+      return { ok: true, deja, trouves: this.trouves.slice(), total: this.trouves.length, rang, palier: this.niv, temps: s, chercheurs: l, eclat: deja ? null : Object.assign({ circuit: t.circuit }, ECLAT_EX) }; } };
   apDonnees();
   if (vuesV2(ci)) choisirVueGP("visite"); else if (piste3D()) { ETAT.gp2d = "0"; garder(); rendreTrophees(); }   // autres circuits : la vue 3D libre (hélico) tient lieu de Visite
   poserTresorDOM(document);
@@ -1479,7 +1541,9 @@ function apDonnees() {
   const AP = TRESOR_APERCU; if (!AP) return; const F = AP.F;
   F.chrono = true; F.lance = AP.lance; F.actif = AP.actif; F.depuis = AP.depuis; F.cumul = AP.cumul; F.final = false; F.fige = false; F.pilotes = 5; F.enigmeCachee = !AP.actif;   // v20.86 : comme le serveur V96, l'énigme d'exemple n'apparaît qu'au lancement   // v20.74 : l'objet n'existe que pendant une période active
   if (AP.actif) F.p = AP.pEx; else delete F.p;
-  F.indice2 = AP.etape >= 1 ? TAP_EX.ind : undefined; F.chaudFroid = AP.etape === 2 && !AP.avecCh && !AP.trouves.length; F.jChaud = F.chaudFroid ? 20271121 : undefined; F.chercheurs = AP.avecCh ? TAP_EX.ch.map(x => Object.assign({}, x)) : [];
+  const vu = AP.actif || AP.trouves.length; F.aides = true; F.aide = AP.niv; F.suivante = AP.trouves.length ? 0 : AP.niv < 4 ? AP.niv + 1 : 0;
+  F.indice2 = AP.niv >= 2 && vu ? TAP_EX.ind : null; F.indice3 = AP.niv >= 3 && vu ? TAP_EX.ind3 : null; F.chaudFroid = AP.niv >= 4 && AP.actif && !AP.trouves.length;   // v21.50 : aides demandées dans le parcours (comme le serveur V111)
+  if (!AP.trouves.length) F.chercheurs = AP.avecCh ? TAP_EX.ch.map(x => Object.assign({}, x)) : []; else if (!F.chercheurs) F.chercheurs = [];   // après la trouvaille : le classement renvoyé (avec ma place) reste
   TRESORS = { l: [F], trouves: AP.trouves.slice(), total: AP.trouves.length };
 }
 /** remet l'état réel ; vue = true : on revient aussi à la vue d'avant et on redessine la page (bouton « Quitter ») */
@@ -1498,14 +1562,12 @@ function apBandeau(pi) {
   /* trésor compact, 26/11 (Théo) · une seule ligne, repliée par défaut (« 👁️ Aperçu · exemple ▸ » et ✕) : elle ne couvre jamais le bouton de lancement */
   pi.insertAdjacentHTML("beforeend", '<div class="tap-band' + (AP.bande ? " ouverte" : "") + '" role="group" aria-label="Aperçu admin du trésor (exemple inventé, rien n\'est envoyé)">' +
     '<button type="button" class="tap-plie" data-tapplie aria-expanded="' + !!AP.bande + '" title="Aperçu admin · exemple inventé · rien n\'est envoyé">' + (AP.bande ? "👁️ ◂" : "👁️ Aperçu · exemple ▸") + '</button><span class="tap-outils">' +
-    '<span class="tap-seg"><button type="button" data-tapi="0"' + pr(0, AP.etape === 0) + '>Avant 11</button><button type="button" data-tapi="1"' + pr(0, AP.etape === 1) + ' title="2e indice tombé">Après 11</button><button type="button" data-tapi="2"' + pr(0, AP.etape === 2) + ' title="Jauge chaud-froid (tant que personne n\'a trouvé)">Après 21 🌡️</button></span>' +
     '<button type="button" data-tapc' + pr(0, AP.avecCh) + ' title="Chercheurs d\'exemple">👥</button><button type="button" data-tapa="pres" title="Me placer près de la cachette">🎯</button><button type="button" data-tapa="rejouer" title="Remettre l\'objet">↺</button></span><button type="button" class="tap-x" data-tapx title="Quitter l\'aperçu" aria-label="Quitter l\'aperçu">✕</button></div>');
   const b = pi.querySelector(".tap-band"), redo = () => { apDonnees(); poserTresorDOM(document); };
   b.addEventListener("pointerdown", ev => ev.stopPropagation());
-  b.querySelectorAll("[data-tapi]").forEach(x => x.addEventListener("click", ev => { ev.stopPropagation(); AP.etape = +x.dataset.tapi; redo(); }));
   b.querySelector("[data-tapc]").addEventListener("click", ev => { ev.stopPropagation(); AP.avecCh = !AP.avecCh; redo(); });
   b.querySelector('[data-tapa="pres"]').addEventListener("click", ev => { ev.stopPropagation(); apPres(); });
-  b.querySelector('[data-tapa="rejouer"]').addEventListener("click", ev => { ev.stopPropagation(); AP.trouves = []; Object.assign(AP, { actif: false, lance: false, cumul: 0, depuis: null }); redo(); apPres(); toast("↺ Objet remis en place, chrono remis à zéro (aperçu)."); });
+  b.querySelector('[data-tapa="rejouer"]').addEventListener("click", ev => { ev.stopPropagation(); AP.trouves = []; Object.assign(AP, { actif: false, lance: false, cumul: 0, depuis: null, niv: 1 }); delete AP.F.chercheurs; redo(); apPres(); toast("↺ Objet remis en place, chrono et aides remis à zéro (aperçu)."); });
   b.querySelector("[data-tapx]").addEventListener("click", ev => { ev.stopPropagation(); quitterApercuTresor(true); });
   b.querySelector("[data-tapplie]").addEventListener("click", ev => { ev.stopPropagation(); AP.bande = !AP.bande; b.classList.toggle("ouverte", AP.bande); ev.currentTarget.setAttribute("aria-expanded", String(AP.bande)); ev.currentTarget.textContent = AP.bande ? "👁️ ◂" : "👁️ Aperçu · exemple ▸"; });
 }
@@ -1751,7 +1813,7 @@ function bandeAnnonce(y, i, ensuite) {
     const parts = [0, 1, 2, 3, 4, 5, 6].map(q => '<b style="--k:' + (q * 51 + 12) + "deg;--q:" + (q % 3) + '"></b>').join("");
     p3 = plan("ba-p3", t3, zFin, '<div class="ba-relique" style="--r:' + T(t3 + .45) + ";--rd:" + T(dT - .45) + '"><i class="ba-rai"></i><i class="ba-rayons"></i><span class="ba-objet">' + (TRESOR_SVG[tr.type] || TRESOR_SVG.gemme) + '</span><span class="ba-parts">' + parts + "</span></div>" +
       '<div class="ba-cart"><p class="ba-etiq">🗝️ ' + (et.avenir || !et.k || c.chauffe ? "Le trésor du mois" : "Le trésor du circuit") + '</p><p class="ba-enig' + lg + '">' + enig + '</p><p class="ba-ou" style="--m:' + T(t3 + 1) + '">À chercher dans la Visite 3D</p>' +
-      (tr.indice2 ? '<p class="ba-ind" style="--m:' + T(t3 + 1.15) + '">💡 ' + esc(tr.indice2) + "</p>" : "") + "</div>");   // indice 2 : le serveur ne l'envoie qu'une fois tombé (le 11, si personne n'a trouvé)
+      (tr.indice2 ? '<p class="ba-ind" style="--m:' + T(t3 + 1.15) + '">💡 ' + esc(tr.indice2) + "</p>" : "") + "</div>");   // indice 2 : le serveur ne l'envoie qu'une fois demandé par le joueur (v21.50, serveur V111)
   }
   // les feux sous le rappel du circuit, puis le départ (plus de têtes de pilotes : avis des critiques, elles servaient peu)
   const feux = [0, 1, 2, 3, 4].map(q => { const t = tFeux + q * .25; return '<i style="--d:' + t.toFixed(2) + "s;--l:" + (tOut - t).toFixed(2) + 's"></i>'; }).join("");
@@ -1948,7 +2010,7 @@ function pleinV2(o, y) {
   const P = GP_PLEIN; P.v2 = true; o.classList.add("v2");
   /* Théo, 19/11 : [Carte | Visite | Hélico | Survol] puis ▶ ⏭ ✕, ronds et en icônes seules */
   o.insertAdjacentHTML("beforeend", '<div class="gpp-bar">' + selVuesGP(vueGP(document.getElementById("gp-piste").dataset.circuit), "mini", true) +
-    '<button class="gpp-b gpp-son" type="button" data-son aria-label="Couper le son">🔊</button><button class="gpp-b gpp-sens" type="button" hidden></button><button class="gpp-b gpp-pause" type="button" aria-label="Mettre la course en pause" hidden>⏸\uFE0F Pause</button><button class="gpp-b gpp-play gpp-texte" type="button" aria-label="Revoir la course" title="Revoir">↻ Revoir</button><button class="gpp-b gpp-fin" type="button" aria-label="Aller à l\'arrivée" title="Aller à l\'arrivée" hidden>⏭</button><button class="gpp-b gpp-photo" type="button" aria-label="Mode photo : cacher toute l\'interface" title="Mode photo">📷</button><button class="gpp-b gpp-fermer" type="button" aria-label="Fermer le plein écran">✕</button></div>' +
+    '<button class="gpp-b gpp-son" type="button" data-son aria-label="Couper le son">🔊</button><button class="gpp-b gpp-sens gpp-texte" type="button" hidden></button><button class="gpp-b gpp-pause" type="button" aria-label="Mettre la course en pause" hidden>⏸\uFE0F Pause</button><button class="gpp-b gpp-play gpp-texte" type="button" aria-label="Revoir la course" title="Revoir">↻ Revoir</button><button class="gpp-b gpp-fin" type="button" aria-label="Aller à l\'arrivée" title="Aller à l\'arrivée" hidden>⏭</button><button class="gpp-b gpp-photo" type="button" aria-label="Mode photo : cacher toute l\'interface" title="Mode photo">📷</button><button class="gpp-b gpp-fermer" type="button" aria-label="Fermer le plein écran">✕</button></div>' +
     '<div class="gpp-tourne" hidden><b>📱↻</b> Tourne ton téléphone<br><small>pour voir le circuit en grand</small></div>');
   const stopSv = () => { try { if (GP_INST && GP_INST.api.arreterSurvol) GP_INST.api.arreterSurvol(); } catch (e) { } };
   o.querySelectorAll(".gpp-bar [data-gpv]").forEach(b => b.addEventListener("click", () => { stopSv(); choisirVueGP(b.dataset.gpv, y); majSurvolPlein(true); }));
@@ -1966,7 +2028,7 @@ function pleinV2(o, y) {
      Le bouton n'apparaît que si le téléphone sait tourner l'écran tout seul (Android) ; sur iPhone, on tourne simplement le téléphone. */
   const sensVoulu = () => stock.get("versus.pleinSens") === "portrait" ? "portrait" : "landscape";
   const paysage = () => { try { if (screen.orientation && screen.orientation.lock) return screen.orientation.lock(sensVoulu()).then(() => true, () => false); } catch (e) { } return Promise.resolve(false); };
-  const bs = o.querySelector(".gpp-sens"), majSens = () => { const pt = sensVoulu() === "portrait"; bs.textContent = pt ? "▭" : "📱"; bs.title = pt ? "Passer en paysage" : "Passer en portrait"; bs.setAttribute("aria-label", bs.title); };
+  const bs = o.querySelector(".gpp-sens"), majSens = () => { const pt = sensVoulu() === "portrait"; bs.textContent = pt ? "↔️ Paysage" : "📱 Portrait"; bs.title = pt ? "Passer en paysage" : "Passer en portrait"; bs.setAttribute("aria-label", bs.title); };
   bs.addEventListener("click", () => { stock.set("versus.pleinSens", sensVoulu() === "portrait" ? "paysage" : "portrait"); majSens(); const t = o.querySelector(".gpp-tourne"); if (t) t.hidden = true;
     paysage().then(() => { if (GP_INST) { GP_INST.api.redim(); setTimeout(() => GP_INST && GP_INST.api.redim(), 350); } }); });
   majSens();

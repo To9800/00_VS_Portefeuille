@@ -37,12 +37,13 @@ const MOUCH = { ok: true, soucis: [{ jour: "2026-12-01", heure: "18:31", nom: "K
   { const { ctx, p, err } = await ouvrir(b, "2026-12-01T18:30:00", { role: "perso", nom: "Kévin" }, false, false);
     await p.evaluate(() => { const s = document.createElement("script"); s.textContent = "null.essai;"; document.body.appendChild(s); }); await p.waitForTimeout(5500);
     const e = ENV.filter(c => c.auto && c.items.some(i => i.type === "erreur"));
-    ok(e.length === 1 && /essai|null/.test(e[0].items[0].detail) && /mouchard|1-base|\.js:\d+|promesse|\(/.test(e[0].items[0].detail) && e[0].version === "21.49" && e[0].appareil && e[0].cle === "x", "A. une erreur part toute seule (message, fichier, version, appareil, joueur connecté)", ENV);
+    ok(e.length === 1 && /essai|null/.test(e[0].items[0].detail) && /mouchard|1-base|\.js:\d+|promesse|\(/.test(e[0].items[0].detail) && /^\d+\.\d+$/.test(e[0].version) && e[0].appareil && e[0].cle === "x", "A. une erreur part toute seule (message, fichier, version, appareil, joueur connecté)", ENV);
     await p.evaluate(() => { const s = document.createElement("script"); s.textContent = "null.essai;"; document.body.appendChild(s); }); await p.waitForTimeout(5500);
     ok(ENV.filter(c => c.items.some(i => i.type === "erreur")).length === 1, "A. la même erreur ne repart pas le même jour");
     ENV.length = 0;
     await p.evaluate(() => { ETAT.gp2d = "0"; garder(); allerA("trophees"); }); await p.waitForTimeout(2500); await nettoyer(p);
     const c3d = await p.evaluate(() => !!document.querySelector("#v-trophees canvas"));
+    await p.evaluate(() => { const g = document.getElementById("gp-piste"); if (g) g.scrollIntoView({ block: "center" }); });   // le mouchard ne mesure que ce qui est à l'écran
     await p.evaluate(() => { window.__bloque = setInterval(() => { const t = performance.now(); while (performance.now() - t < 140) { } }, 160); });
     await p.waitForTimeout(29000);
     await p.evaluate(() => clearInterval(window.__bloque)); await p.waitForTimeout(5000);

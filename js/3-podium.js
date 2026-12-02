@@ -784,10 +784,10 @@ function moisEnTete(nom, y) { return championnat(y).mois.filter(m => m.places[no
    Gagné dès que l'appli reçoit du serveur la remise à zéro de l'Avent (V121, « repart ») : noté pour toujours sur l'appareil (versus.lutin).
    SEULE exception au tour de chauffe : visible dès décembre à côté du nom (ligne du Classement, en-tête de la vitrine), sans les autres badges
    ni l'onglet Badges ; dès janvier, il rejoint les badges possédés (épinglable). Jamais noté en simulation ni en aperçu admin. */
-const LUTIN = { id: "lutin", ico: "🧝", nom: "Lutin impatient", t: "🧝 Lutin impatient : offert à tous les pilotes le 2 décembre 2026, pour le nouveau départ des jeux de Noël (même parcours pour tout le monde). Merci de votre patience !" };
+const LUTIN = { id: "lutin", nom: "Lutin impatient", get ico() { return lutinSvg(); }, txt: "🎄", t: "🎄 Lutin impatient : offert à tous les pilotes le 2 décembre 2026, pour le nouveau départ des jeux de Noël (même parcours pour tout le monde). Merci de votre patience !" };
 /** 🧝 « impatient » : au toucher, il tape du pied (0,6 s, une fois ; rien avec « réduire les animations ») et la bulle change à chaque fois
  *  (la première = l'explication complète). Au repos : aucune animation (batterie). */
-const LUTIN_PHRASES = ["🧝 Alors, ce serveur, il arrive ?", "🧝 J'attends depuis le 2 décembre, moi !", "🧝 Encore un peu de patience… ou pas.", "🧝 Offert à tous pour le nouveau départ des jeux de Noël 🎄", "🧝 Tap tap tap… c'est long, la patience !"];
+const LUTIN_PHRASES = ["Lutin impatient : « Alors, ce serveur, il arrive ? »", "Lutin impatient : « J'attends depuis le 2 décembre, moi ! »", "Lutin impatient : « Encore un peu de patience… ou pas. »", "🎄 Offert à tous pour le nouveau départ des jeux de Noël", "Lutin impatient : « Tap tap tap… c'est long, la patience ! »"];   // texte pur (la bulle) : pas d'émoji 🧝
 let LUTIN_N = 0;
 document.addEventListener("click", ev => {   // phase de capture : le texte est changé AVANT que la bulle (toast / vitrine) ne le lise
   const b = ev.target && ev.target.closest && ev.target.closest(".bdg.lutin"); if (!b) return;
@@ -796,7 +796,7 @@ document.addEventListener("click", ev => {   // phase de capture : le texte est 
 }, true);
 function lutinOffert() { try { return Number(stock.get("versus.lutin")) > 0; } catch (e) { return false; } }
 function aLutin(nom) { try { return lutinOffert() && !!D && Array.isArray(D.personnes) && D.personnes.some(p => p.nom === nom); } catch (e) { return false; } }
-function badgeLutin() { return { id: LUTIN.id, ico: LUTIN.ico, nom: LUTIN.nom, niv: 1, html: '<span class="bdg lutin" data-bdg="' + esc(LUTIN.t) + '">' + LUTIN.ico + "</span>" }; }
+function badgeLutin() { return { id: LUTIN.id, ico: LUTIN.ico, txt: LUTIN.txt, nom: LUTIN.nom, niv: 1, html: '<span class="bdg lutin" aria-label="Lutin impatient" data-bdg="' + esc(LUTIN.t) + '">' + LUTIN.ico + "</span>" }; }   // ico = le dessin (HTML) ; txt = pour les textes purs
 /** sur la ligne du Classement quand les autres badges sont cachés (tour de chauffe, rideau de la course) : le Lutin seul */
 function badgeLutinLigne(nom) { return aLutin(nom) ? '<span class="bdgs lutin-seul">' + badgeLutin().html + "</span>" : ""; }
 /** la remise à zéro est arrivée du serveur : le Lutin est distribué (une fois pour toutes), annoncé, et la vue se redessine */
@@ -815,9 +815,9 @@ function annoncerLutin() {
     const o = document.createElement("div"); o.className = "revel excl-an lutin-an"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Nouveau départ des jeux de Noël");
     o.innerHTML = '<div class="rv-c"><span class="tuto-k">🔧 Nouveau départ des jeux de Noël</span>' +
       '<p class="lt-txt">Les scores et les essais des jeux de Noël repartent à zéro, avec le même parcours pour tout le monde. Merci pour votre patience !</p>' +
-      '<div class="ea-l" style="--i:0"><span class="ea-ico" aria-hidden="true">' + LUTIN.ico + "</span><b>" + esc(LUTIN.nom) + "</b><small>Offert à tous les pilotes</small></div>" +
+      '<div class="ea-l" style="--i:0"><span class="ea-ico lt-grand" aria-hidden="true">' + lutinSvg("grand") + "</span><b>" + esc(LUTIN.nom) + "</b><small>Offert à tous les pilotes</small></div>" +
       '<p class="lt-txt">Il est maintenant à côté de ton nom, et de celui de chaque pilote, dans le Classement.</p>' +
-      '<div class="btn-row"><button class="btn acc" type="button" data-lt="voir">🧝 Voir mon badge</button><button class="btn ghost" type="button" data-lt="ok" aria-label="Fermer">Fermer</button></div></div>';
+      '<div class="btn-row"><button class="btn acc" type="button" data-lt="voir">' + lutinSvg("bouton") + ' Voir mon badge</button><button class="btn ghost" type="button" data-lt="ok" aria-label="Fermer">Fermer</button></div></div>';
     document.body.appendChild(o);
     const fermer = () => o.remove();
     o.querySelector('[data-lt="ok"]').addEventListener("click", fermer);
@@ -864,7 +864,7 @@ function badgesNom(nom, e) {
   if (leaderSaison() === nom) h += '<span class="bdg jaune" data-bdg="🟡 ' + esc(nom) + ' est en tête du championnat de la saison : il porte le liseré or sur son casque, jusqu\'à ce qu\'un autre le dépasse.">🟡</span>';
   const tous = badgesPossedes(nom), vus = badgesAffiches(nom, e), autres = tous.filter(b => !vus.some(x => x.id === b.id));
   h += vus.map(b => b.html).join("");
-  if (autres.length) h += '<span class="bdg bdg-plus" data-bdg="' + esc(nom + " a aussi : " + autres.map(b => b.ico + " " + b.nom).join(", ") + ". Chacun choisit les 3 badges affichés sur sa ligne dans Podium › Écurie › Badges.") + '">+' + autres.length + "</span>";
+  if (autres.length) h += '<span class="bdg bdg-plus" data-bdg="' + esc(nom + " a aussi : " + autres.map(b => (b.txt || b.ico) + " " + b.nom).join(", ") + ". Chacun choisit les 3 badges affichés sur sa ligne dans Podium › Écurie › Badges.") + '">+' + autres.length + "</span>";
   return h;
 }
 /** lot47 · badges de la « ligne vivante » du Classement (saison seulement) : les 3 épinglés au plus, puis « +N ».
@@ -873,7 +873,7 @@ function badgesLigne(nom, e) {
   if (basesSeules() || !saisonJouee() || (typeof moisSousRideau === "function" && moisSousRideau())) return badgeLutinLigne(nom);   // v21.44 : les badges attendent la course (🧝 v21.61 : sauf le Lutin)
   const tous = badgesPossedes(nom); if (!tous.length) return "";
   const vus = badgesAffiches(nom, e), autres = tous.filter(b => !vus.some(x => x.id === b.id));
-  return '<span class="bdgs">' + vus.map(b => b.html).join("") + (autres.length ? '<span class="bdg bdg-plus" data-bdg="' + esc(nom + " a aussi : " + autres.map(b => b.ico + " " + b.nom).join(", ") + ". Tout est dans sa vitrine (touche son nom). Chacun choisit ses 3 badges dans Podium › Écurie › Badges.") + '">+' + autres.length + "</span>" : "") + "</span>";
+  return '<span class="bdgs">' + vus.map(b => b.html).join("") + (autres.length ? '<span class="bdg bdg-plus" data-bdg="' + esc(nom + " a aussi : " + autres.map(b => (b.txt || b.ico) + " " + b.nom).join(", ") + ". Tout est dans sa vitrine (touche son nom). Chacun choisit ses 3 badges dans Podium › Écurie › Badges.") + '">+' + autres.length + "</span>" : "") + "</span>";
 }
 /** lot47 · la vitrine de la fiche commence par un palmarès en 3 chiffres (saison seulement, comme toute la vitrine)
  *  v20.83 (Théo, 26/11) : chaque chiffre s'explique au toucher (ce qu'il compte) ; l'ancienne « étagère » d'icônes faisait doublon

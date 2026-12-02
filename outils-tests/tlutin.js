@@ -13,7 +13,7 @@ const donnees = session => ({ ok: true, version: 87, genere: "2026-12-02T10:00:0
   marchesMoi: null, objectifs: [], journal: [], joursModif: 7, ecurie: {}, exclusifs: {}, cartes: {}, duels: {}, pronos: {}, votes: {}, rivaux: {}, etapes: {},
   liaison: { active: true, personnes: [] }, lignes: {}, premierMillion: null, session, monRappel: null, rappelsReleve: {}, mesCartes: {}, mesDuels: {}, mesPronos: {}, monRival: {}, monVote: {} });
 const ko = [], ok = (c, m) => { console.log((c ? "OUI " : "NON ") + m); if (!c) ko.push(m); };
-const TXT = "🧝 Lutin impatient : offert à tous les pilotes le 2 décembre 2026, pour le nouveau départ des jeux de Noël (même parcours pour tout le monde). Merci de votre patience !";
+const TXT = "🎄 Lutin impatient : offert à tous les pilotes le 2 décembre 2026, pour le nouveau départ des jeux de Noël (même parcours pour tout le monde). Merci de votre patience !";
 (async () => {
   const b = await chromium.launch(), err = [];
   const S = { repart: 0, muet: false };   // repart 0 = serveur pas encore à jour ; muet = le serveur ne répond plus
@@ -38,14 +38,14 @@ const TXT = "🧝 Lutin impatient : offert à tous les pilotes le 2 décembre 20
     return document.documentElement.scrollWidth <= window.innerWidth + 1 && r.left >= 0 && r.right <= window.innerWidth + 1 && [...c.querySelectorAll("*")].every(e => { const q = e.getBoundingClientRect(); return q.left >= r.left - 1 && q.right <= r.right + 1; }); });
   const contenuAn = pp => pp.evaluate(() => { const o = document.querySelector(".lutin-an"); if (!o) return null; const t = o.textContent, ico = o.querySelector(".ea-ico");
     return { titre: /🔧 Nouveau départ des jeux de Noël/.test(t), zero: /repartent à zéro/.test(t), parcours: /même parcours pour tout le monde/.test(t), merci: /Merci pour votre patience/.test(t),
-      grand: !!ico && ico.textContent === "🧝" && parseFloat(getComputedStyle(ico).fontSize) >= 48, nom: /Lutin impatient/.test(t) && /Offert à tous les pilotes/.test(t),
+      grand: !!ico && !!ico.querySelector("svg.lutin-svg") && parseFloat(getComputedStyle(ico.querySelector("svg.lutin-svg")).width) >= 90 && !/🧝/.test(o.innerText), nom: /Lutin impatient/.test(t) && /Offert à tous les pilotes/.test(t),
       phrase: /Il est maintenant à côté de ton nom, et de celui de chaque pilote, dans le Classement/.test(t), voir: !!o.querySelector('[data-lt="voir"]'), fermer: !!o.querySelector('[data-lt="ok"]') }; });
 
   // 1 · serveur pas encore à jour : aucun 🧝 nulle part
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, serviceWorkers: "block" });
   let p = await page(ctx, "2026-12-03T19:00:00");
   let L = await lignes(p);
-  ok(L.length === 5 && L.every(x => !x.lutin) && !(await p.evaluate(() => document.body.innerHTML.includes("🧝") || lutinOffert())) && await annonces(p) === 0, "sans « repart » : aucun 🧝, aucune annonce " + JSON.stringify(L.map(x => x.lutin)));
+  ok(L.length === 5 && L.every(x => !x.lutin) && !(await p.evaluate(() => document.querySelector(".lutin-svg, .bdg.lutin") || lutinOffert())) && await annonces(p) === 0, "sans « repart » : aucun 🧝, aucune annonce " + JSON.stringify(L.map(x => x.lutin)));
   await p.mouse.click(200, 30); await p.clock.runFor(500);   // un vrai geste : le bouton retour est armé
 
   // 2 · le serveur envoie « repart » : 🧝 à côté de chaque pilote, la bulle, l'annonce
@@ -66,6 +66,8 @@ const TXT = "🧝 Lutin impatient : offert à tous les pilotes le 2 décembre 20
   const bouge = pp => pp.evaluate(() => [...document.querySelectorAll(".bdg.lutin")].filter(x => x.classList.contains("tape") || x.getAnimations().length).length);
   const P = await p.evaluate(() => [...document.querySelectorAll(".pos .bdg.lutin")].map(x => { const c = getComputedStyle(x), r = x.getBoundingClientRect();
     return { fond: /radial-gradient/.test(c.backgroundImage) && /46, 138, 87|23, 80, 47/.test(c.backgroundImage), lis: c.borderTopColor === "rgb(226, 177, 60)", rond: Math.abs(r.width - r.height) <= 3 && r.width <= 24 }; }));
+  const D1 = await p.evaluate(() => ({ svg: [...document.querySelectorAll(".pos .bdg.lutin")].map(x => { const s = x.querySelector("svg.lutin-svg"); return !!s && s.getBoundingClientRect().width >= 14; }), emoji: /🧝/.test(document.body.innerText) }));
+  ok(D1.svg.length === 5 && D1.svg.every(Boolean) && !D1.emoji, "le lutin DESSINÉ (SVG) dans chaque pastille, aucun émoji 🧝 visible " + JSON.stringify(D1));
   ok(P.length === 5 && P.every(x => x.fond && x.lis && x.rond), "pastille ronde vert sapin, liseré doré, petite (≤ 24 px) " + JSON.stringify(P[0]));
   ok(await bouge(p) === 0, "sans toucher : aucun 🧝 ne bouge (aucune animation permanente)");
   await p.click('.pos[data-nom="Devlin"] .bdg.lutin'); const anim = await p.evaluate(() => { const x = document.querySelector('.pos[data-nom="Devlin"] .bdg.lutin'); return { tape: x.classList.contains("tape"), n: x.getAnimations().map(a => a.animationName) }; }); await p.clock.runFor(300);
@@ -77,7 +79,7 @@ const TXT = "🧝 Lutin impatient : offert à tous les pilotes le 2 décembre 20
   const lire = () => p.evaluate(() => { const t = document.querySelector("#toast"); return t && !t.hidden ? t.querySelector(".tst-t").textContent : ""; });
   await p.click('.pos[data-nom="Théo"] .bdg.lutin'); await p.clock.runFor(300); const b2 = await lire(); await p.clock.runFor(1000);
   await p.click('.pos[data-nom="Théo"] .bdg.lutin'); await p.clock.runFor(300); const b3 = await lire();
-  ok(b2 && b3 && b2 !== TXT && b3 !== b2 && /🧝/.test(b2 + b3), "la bulle change d'un toucher à l'autre : « " + b2 + " » puis « " + b3 + " »");
+  ok(b2 && b3 && b2 !== TXT && b3 !== b2 && !/🧝/.test(b2 + b3), "la bulle change d'un toucher à l'autre : « " + b2 + " » puis « " + b3 + " »");
   ok(await p.evaluate(() => vueActive()) === "classement", "toucher le badge n'ouvre pas la fiche");
   await p.clock.runFor(8000);
   // vitrine (en-tête de la fiche) : le Lutin aussi
@@ -96,6 +98,10 @@ const TXT = "🧝 Lutin impatient : offert à tous les pilotes le 2 décembre 20
   const c1 = await capt(p, "tlutin-clair.png");
   const zoom = async (pp, nom) => { const r = await pp.evaluate(() => { const x = document.querySelector('.pos[data-nom="Théo"] .who'); const q = x.getBoundingClientRect(); return { x: q.left, y: q.top, w: Math.min(260, q.width), h: q.height }; }); await pp.screenshot({ path: CAP + "/" + nom, clip: { x: r.x, y: r.y, width: r.w, height: r.h } }); return CAP + "/" + nom; };
   const z1 = await zoom(p, "tlutin-badge-clair.png"); console.log("capture du badge (clair) : " + z1);
+  const x4 = async (pp, nom) => { await pp.evaluate(() => { const b = document.querySelector('.pos[data-nom="Théo"] .bdg.lutin').cloneNode(true), z = document.createElement("div");
+      z.id = "zoom4"; z.style.cssText = "position:fixed;left:0;top:0;z-index:999;padding:20px;background:var(--panel);width:130px;height:130px"; b.style.cssText = "transform:scale(4);transform-origin:0 0;margin:0"; z.appendChild(b); document.body.appendChild(z); });
+    await pp.screenshot({ path: CAP + "/" + nom, clip: { x: 0, y: 0, width: 130, height: 130 } }); await pp.evaluate(() => document.getElementById("zoom4").remove()); return CAP + "/" + nom; };
+  console.log("gros plan ×4 (clair) : " + await x4(p, "tlutin-pastille-x4-clair.png"));
   ok(await debord(p), "390 px clair : pas de débordement (" + c1 + ")");
   await p.close();
 
@@ -109,6 +115,7 @@ const TXT = "🧝 Lutin impatient : offert à tous les pilotes le 2 décembre 20
   await p.evaluate(() => { window.scrollTo(0, 0); const t = document.querySelector("#toast"); if (t) t.hidden = true; });
   const c2 = await capt(p, "tlutin-sombre.png");
   const z2 = await zoom(p, "tlutin-badge-sombre.png"); console.log("capture du badge (sombre) : " + z2);
+  console.log("gros plan ×4 (sombre) : " + await x4(p, "tlutin-pastille-x4-sombre.png"));
   ok(await debord(p), "390 px sombre : pas de débordement (" + c2 + ")");
   await p.close(); await ctx.close();
 

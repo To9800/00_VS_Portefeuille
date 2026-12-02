@@ -553,6 +553,9 @@ function rappelReleveJoueur() {
 const VUES_BD_RELEVE = ["v-classement", "v-trophees"];
 function cleBdReleve(nom, k) { return "versus.releveOk." + nom + "." + k; }
 function bandeauReleve() {
+  return null;   // Théo, 02/12 (nuit) : plus de bandeau « Ton relevé… Une erreur ? Corriger » : les gens font confiance au relevé automatique ;
+  // qui veut corriger le fait lui-même depuis le bouton du relevé (saisie, jusqu'à la date limite). Code gardé ci-dessous pour revenir en arrière.
+  // eslint-disable-next-line no-unreachable
   try {
     if (typeof D === "undefined" || !D || !D.personnes || SOURCE !== "api" || simulation() || apercuSaison() || vueJoueur()) return null;
     const nom = moiVrai(), k = moisReleveCourant();

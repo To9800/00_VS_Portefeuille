@@ -213,7 +213,7 @@ function avBiscuit(c, x, y, s, k, a) {
   c.restore();
 }
 /** v20.62 · bornes des scores, les MÊMES que le serveur (app_scripts/versus/Avent.js, VS_AVENT_JEUX) : un score hors bornes n'est ni gardé ni envoyé */
-const AV_BORNES = { cadeaux: [0, 400], renne: [0, 120], pile: [0, 400], boules: [0, 400], memory: [4, 900], cheminees: [0, 600], flocons: [0, 700], chaussettes: [0, 250],
+const AV_BORNES = { cadeaux: [0, 400], renne: [0, 200], pile: [0, 400], boules: [0, 400], memory: [4, 900], cheminees: [0, 600], flocons: [0, 700], chaussettes: [0, 250],
   bonshommes: [1.25, 30], guirlande: [0, 200], livraison: [0, 400], biscuits: [0, 400], rennes: [0, 5], luge: [0, 200000], gobelets: [0, 200], feux: [100, 5000] };   // 02/12 : jeux à 3 vies = environ 2 fois le meilleur score du pilote automatique parfait (outils-tests/tavent-vies.js)
 /** Avent 26/11 · les décimales gardées par le serveur (Avent.js, dec ; les autres jeux : entiers) : le score est arrondi PAREIL avant d'être comparé, gardé et envoyé */
 const AV_DEC = { memory: 1, bonshommes: 1, feux: 0 };

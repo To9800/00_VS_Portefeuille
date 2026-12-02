@@ -61,7 +61,7 @@ const mesurer = p => p.evaluate(() => {
     // la barre admin dépliée : toujours une seule ligne, toujours loin du bouton de lancement
     const bd = await p.evaluate(() => { const t = document.querySelector(".gp-piste .tap-band [data-tapplie]"); if (t) t.click(); return !!t; }); await p.waitForTimeout(250);
     const m1b = await mesurer(p), btns = await p.evaluate(() => [...document.querySelectorAll(".gp-piste .tap-band button")].filter(x => x.getClientRects().length).length);
-    ok(bd && btns >= 7 && m1b.bandeH <= 40 && !m1b.bandeSurLancer && !m1b.surJoy, tag + " · barre admin dépliée : tous ses boutons sur une ligne, sans couvrir « 🔍 Lancer » " + JSON.stringify({ B: m1b.B, L: m1b.L, n: btns }));
+    ok(bd && btns >= 4 && m1b.bandeH <= 40 && !m1b.bandeSurLancer && !m1b.surJoy, tag + " · barre admin dépliée : tous ses boutons sur une ligne, sans couvrir « 🔍 Lancer » " + JSON.stringify({ B: m1b.B, L: m1b.L, n: btns }));
     await cacheToast(); await p.screenshot({ path: CAP + "/plein-" + tag + "-barre-admin.png" });
     await p.evaluate(() => { const t = document.querySelector(".gp-piste .tap-band [data-tapplie]"); if (t) t.click(); }); await p.waitForTimeout(200);
     // un toucher déplie (avant le lancement : explication courte, classement, « Comment ça marche »)

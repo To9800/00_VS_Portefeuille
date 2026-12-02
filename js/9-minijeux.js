@@ -144,6 +144,8 @@ function htmlEssais(n) { const t = texteEssais(n); return t ? '<small class="ess
 const AIDE_ESSAIS = "essais = parties jouées ce mois-ci, comptées depuis le 2 décembre";
 /* ---------- les peintres : un par type de jeu (aucun texte de règle ici, tout vient du serveur) ---------- */
 /** la coque commune : titre, décor, mot de la nuit, ligne du jour, [le milieu du peintre], compteurs, objectif commun, [les actions], tableau, règle */
+/** un nombre lisible (« 12 500 ») ; un texte reste tel quel */
+const nbMJ = n => typeof n === "number" && isFinite(n) ? n.toLocaleString("fr-FR") : String(n);
 function coqueMJ(C, E, o, milieu, actions) {
   const K = C.contenu || {}, d = MJ_DECORS[C.univers], k = E.commun;
   return '<div class="mj-carte mj-t-' + esc(C.type) + " mj-u-" + esc(C.univers) + (E.fait ? " fait" : "") + (o.ap ? " mj-ap" : "") + '" data-mois="' + C.mois + '">' +
@@ -154,10 +156,10 @@ function coqueMJ(C, E, o, milieu, actions) {
     (E.ligne && E.ligne.length ? '<ul class="mj-ligne">' + E.ligne.map(l => "<li>" + esc(l) + "</li>").join("") + "</ul>" : "") +
     (milieu || "") +
     (E.compteurs && E.compteurs.length ? '<div class="mj-cpt">' + E.compteurs.map(c => '<span><i aria-hidden="true">' + esc(c.ico) + "</i><b>" + esc(String(c.val)) + "</b><small>" + esc(c.lib) + "</small></span>").join("") + "</div>" : "") +
-    (k ? '<div class="mj-commun' + (k.reussi ? " ok" : "") + '"><div class="mj-cm-t"><b>🤝 ' + esc(k.lib || "Objectif commun") + "</b><small>" + (k.reussi ? "✅ réussi : trophée pour tous !" : esc(k.val + " / " + k.objectif)) + "</small></div>" +
+    (k ? '<div class="mj-commun' + (k.reussi ? " ok" : "") + '"><div class="mj-cm-t"><b>🤝 ' + esc(k.lib || "Objectif commun") + "</b><small>" + (k.reussi ? "✅ réussi : trophée pour tous !" : esc(nbMJ(k.val) + " / " + nbMJ(k.objectif))) + "</small></div>" +
       '<span class="jauge" role="progressbar" aria-valuemin="0" aria-valuemax="' + (+k.objectif || 1) + '" aria-valuenow="' + (+k.val || 0) + '"><i style="width:' + Math.round(Math.max(0, Math.min(1, (+k.val || 0) / (+k.objectif || 1))) * 100) + '%"></i>' +
       (Array.isArray(k.paliers) ? k.paliers.slice(0, -1).map(p => '<b class="mj-pal' + ((+k.val || 0) >= p ? " ok" : "") + '" style="left:' + Math.round(Math.max(0, Math.min(1, p / (+k.objectif || 1))) * 100) + '%"></b>').join("") : "") + "</span>" +
-      (Array.isArray(k.paliers) ? '<small class="mj-pals">' + k.paliers.map((p, i) => ((+k.val || 0) >= p ? "✅ " : "🔒 ") + esc(String(p)) + (Array.isArray(k.palLib) && k.palLib[i] ? " " + esc(k.palLib[i]) : "")).join(" · ") + "</small>" : "") + "</div>" : "") +
+      (Array.isArray(k.paliers) ? '<small class="mj-pals">' + k.paliers.map((p, i) => ((+k.val || 0) >= p ? "✅ " : "🔒 ") + esc(nbMJ(p)) + (Array.isArray(k.palLib) && k.palLib[i] ? " " + esc(k.palLib[i]) : "")).join(" · ") + "</small>" : "") + "</div>" : "") +
     (E.fait ? '<p class="mj-fait" aria-live="polite">✅ ' + esc(o.message || E.message || "Fait pour aujourd'hui. Reviens demain !") + "</p>" : (actions || "")) +
     (E.tableau && E.tableau.length ? '<details class="mj-tab"><summary>📊 Le tableau</summary><ol>' + E.tableau.map(t => '<li class="' + (t.nom === (o.ap ? "Toi (aperçu)" : moiVrai()) ? "moi" : "") + '"><span class="nmp" style="--c:' + (o.ap ? "var(--accent)" : couleur(t.nom)) + '"><i></i>' + esc(t.nom) + "</span><small>" + esc(t.txt || String(t.val)) + htmlEssais(t.essais) + "</small></li>").join("") + "</ol>" +
       (E.tableau.some(t => t.essais > 0) ? '<p class="ess-aide">✋ ' + esc(AIDE_ESSAIS) + "</p>" : "") + "</details>" : "") +

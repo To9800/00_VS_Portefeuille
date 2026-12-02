@@ -9,7 +9,7 @@
 const fs = require("fs"), path = require("path");
 global.window = { __AN_TEST: true }; global.navigator = {};
 new Function(fs.readFileSync(path.join(__dirname, "..", "js", "15-anneau.js"), "utf8"))();
-const A = window.__AN_MOTEUR, M = A.M;
+const PIL = require("./anneau-pilotes.js"), M = window.__AN_MOTEUR.M, A = { simuler: (n, g, max) => PIL.simuler(M, n, g, max) };   // les pilotes automatiques vivent dans les tests (jamais dans le fichier livré)
 const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t + (c || d === undefined ? "" : "  →  " + JSON.stringify(d).slice(0, 300))); };
 const med = a => { const b = a.slice().sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; };
 // 1. l'humain parfait

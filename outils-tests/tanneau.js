@@ -37,7 +37,7 @@ async function ouvrir(b, o) {
     if (c.action === "mj") { recus.mj++;
       if (c.op === "apercu") return rep({ ok: true, mois: 202704, id: "x", univers: "suzuka", type: "anneau", contenu: CONTENU, recompense: REC, apercu: true, jour: c.jour || 1, fin: 30, etat: Object.assign(etatAn(false, null, 2), { tableau: [{ nom: "Pilote A", val: 880, txt: "880 m" }] }) });
       return rep(o.mois ? mjEtat(o.mois, fait, moi, o.palier) : { ok: true, ouvert: false }); }
-    if (c.action === "anneau") { if (c.op === "debut") { recus.debuts++; return o.departKo ? rep({ ok: false, erreur: "reseau", message: "EXEMPLE" }) : rep({ ok: true, debut: true }); }
+    if (c.action === "anneau") { if (c.op === "debut") { recus.debuts++; return o.departKo ? rep({ ok: false, erreur: "reseau", message: "EXEMPLE" }) : rep({ ok: true, debut: true, depart: "dep" + recus.debuts }); }
       if (c.op === "partie") { recus.parties.push(c); fait = true; moi = c.m; return rep({ ok: true, record: true, message: "EXEMPLE enregistré", mois: 202704, ouvert: true, total: 3000 + c.m, palier: 0, paliers: [5000, 9000, 12000], meilleurs: [], mesEssais: 7 }); }
       recus.anEtat++; if (c.fantomes) recus.fant++;
       return rep({ ok: true, ouvert: true, mois: 202704, meilleurs: [{ nom: "Clément", n: 900 }], total: 3000, palier: 0, paliers: [5000, 9000, 12000],
@@ -74,7 +74,7 @@ const attendre = (p, f, arg, ms) => p.waitForFunction(f, arg, { timeout: ms || 1
     const carte = await p.evaluate(() => { const c = document.querySelector(".mj-carte.mj-t-anneau:not(.mj-ap)"); if (!c) return null; c.scrollIntoView({ block: "center" });
       return { bouton: !!c.querySelector("[data-mj-anneau]"), jauge: !!c.querySelector(".mj-commun .jauge"), marques: c.querySelectorAll(".mj-pal").length, pals: (c.querySelector(".mj-pals") || {}).textContent, tab: !!c.querySelector(".mj-tab"),
         decor: !!c.querySelector(".mj-scene svg"), essais: /4 essais/.test(c.textContent), deborde: document.documentElement.scrollWidth > innerWidth + 1, large: c.getBoundingClientRect().right <= innerWidth + 1 }; });
-    ok(carte && carte.bouton && carte.jauge && carte.marques === 2 && /5000 ex1/.test(carte.pals) && /12000 ex3/.test(carte.pals) && carte.tab && carte.decor && carte.essais, "5/04, " + (sombre ? "sombre" : "clair") + " : la carte de l'Anneau (décor, bouton, jauge avec 2 marques de paliers + la liste nommée, tableau avec ✋ essais)", carte);
+    ok(carte && carte.bouton && carte.jauge && carte.marques === 2 && /5.000 ex1/.test(carte.pals) && /12.000 ex3/.test(carte.pals) && carte.tab && carte.decor && carte.essais, "5/04, " + (sombre ? "sombre" : "clair") + " : la carte de l'Anneau (décor, bouton, jauge avec 2 marques de paliers + la liste nommée, tableau avec ✋ essais)", carte);
     ok(carte && !carte.deborde && carte.large, "390 px " + (sombre ? "sombre" : "clair") + " : rien ne déborde", carte);
     if (!sombre) ok(await p.evaluate(() => !!document.querySelector(".onglet[data-vue='trophees'] .mj-pas")), "pas encore parti : la pastille du mini-jeu est là");
     await p.waitForTimeout(400); await p.screenshot({ path: OUT + "/0-carte-" + (sombre ? "sombre" : "clair") + ".png" });
@@ -94,6 +94,9 @@ const attendre = (p, f, arg, ms) => p.waitForFunction(f, arg, { timeout: ms || 1
     const amis = await p.evaluate(() => __AN().amis.map(a => a.nom));
     ok(amis.join() === "Clément,Devlin", "les fantômes : Clément et Devlin marchent avec moi, jamais mon propre fantôme (Kévin), même si le serveur l'envoyait", amis);
     ok(await p.evaluate(() => /plaine de cendres/.test(document.querySelector(".an-msg").textContent) && document.querySelector(".an-aide.on")), "le départ : le bandeau « La plaine de cendres » et l'aide « Garde le doigt posé »");
+    await p.screenshot({ path: OUT + "/0-depart.png" });
+    { const bord = await p.evaluate(() => { const J = __AN(), x = J.cv.getContext("2d"), y = Math.round((J.cv.height) * .8); return [2, 10, 30].map(px => Array.from(x.getImageData(px, y, 1, 1).data)); });
+      ok(bord.every(([r, g, b, a]) => a > 200 && !(r > 120 && g < 60)), "au départ, le sol continue à gauche (pas de bande vide avant 0 m)", bord); }
     await p.waitForTimeout(1200);
     ok(await p.evaluate(() => __AN().vu.fantomes >= 1), "la silhouette pâle d'un ami marche à côté de moi");
     // le doigt posé : l'Anneau ; levé : ôté ; la jauge d'ombre monte puis redescend
@@ -104,7 +107,7 @@ const attendre = (p, f, arg, ms) => p.waitForFunction(f, arg, { timeout: ms || 1
     await p.mouse.up(); await p.waitForTimeout(300);
     const leve = await p.evaluate(() => ({ an: __AN().E.anneau, ombre: __AN().E.ombre }));
     await p.waitForTimeout(800); const apres = await p.evaluate(() => __AN().E.ombre);
-    ok(pose.an && pose.porte && pose.ombre > .08 && parseFloat(pose.larg) > 5 && !leve.an && apres < leve.ombre, "doigt posé : l'Anneau est passé (le monde s'assombrit), la jauge d'ombre monte ; doigt levé : il est ôté et l'ombre redescend", { pose, leve, apres });
+    ok(pose.an && pose.porte && pose.ombre > .08 && parseFloat(pose.larg) > 5 && !leve.an && leve.ombre < pose.ombre && apres <= leve.ombre, "doigt posé : l'Anneau est passé (le monde s'assombrit), la jauge d'ombre monte ; doigt levé : il est ôté et l'ombre redescend", { pose, leve, apres });
     await p.screenshot({ path: OUT + "/1-plaine.png" });
     // une fiole fait baisser l'ombre
     const fiole = await p.evaluate(async () => { const J = __AN(), E = J.E, M = __AN_MOTEUR.M, S = M.segment(E.seg), fx = S.fioles.find(f => f > E.x + 3); E.ombre = .8; E.x = fx - 1.5; const p0 = E.pris;
@@ -119,6 +122,14 @@ const attendre = (p, f, arg, ms) => p.waitForFunction(f, arg, { timeout: ms || 1
     const vu = await E(p), msgVu = await p.evaluate(() => document.querySelector(".an-msg").textContent);
     ok(f1 && (f1.a - f1.o) / 60 >= .42 && annonce.faisceaux >= 1 && annonce.vies === 3, "le faisceau s'annonce : l'Œil s'allume et son rayon se voit " + (f1 ? ((f1.a - f1.o) / 60).toFixed(2) : "?") + " s avant de toucher le voyageur", { f1, annonce });
     ok(vu.vies === 2 && vu.perdu[0][0] === "oeil" && /L'Œil t'a vu/.test(msgVu) && /−1 ❤️/.test(msgVu) && await p.evaluate(() => /🖤/.test(document.querySelector(".an-v").textContent)), "à découvert dans le faisceau : −1 ❤️ (« L'Œil t'a vu »)", { vu, msgVu });
+    // l'ombre pleine : une vie, l'Anneau tombe, et on dit comment le remettre (la bulle d'aide revient)
+    await p.evaluate(() => { const E = __AN().E; E.inv = 0; E.ombre = .995; }); await p.mouse.move(cx, cy); await p.mouse.down();
+    await attendre(p, () => __AN().E.perdu.some(x => x[0] === "ombre"), null, 8000).catch(() => null);
+    const om = await p.evaluate(() => ({ perdu: __AN().E.perdu.map(x => x[0]), anneau: __AN().E.anneau, msg: document.querySelector(".an-msg").textContent, aide: !!document.querySelector(".an-aide.on") }));
+    await p.mouse.up(); await p.evaluate(() => { __AN().E.inv = 9999; __AN().E.vies = 2; });   // (test) on rend la vie prise par l'ombre
+    ok(om.perdu.includes("ombre") && !om.anneau && /Lève le doigt et repose-le pour le remettre/.test(om.msg) && om.aide, "ombre pleine : −1 ❤️, l'Anneau tombe, le message dit « lève le doigt et repose-le » et la bulle d'aide revient", om);
+    const pos = await p.evaluate(() => { const m = document.querySelector(".an-msg").getBoundingClientRect(), J = __AN(); return { haut: Math.round(m.top), oeil: Math.round((96 + 30) * J.s), h: innerHeight }; });
+    ok(pos.haut > pos.h / 2 && pos.haut > pos.oeil, "pendant la marche, les bandeaux s'affichent en bas : l'Œil et son faisceau restent visibles", pos);
     // les séquences dans l'ordre : chaque tronçon a son bandeau
     const bandeaux = [];
     for (let i = 1; i <= 6; i++) { await p.evaluate(i => { __AN_ALLER(i); __AN().E.inv = 9999; }, i); await p.waitForTimeout(150); bandeaux.push(await p.evaluate(() => document.querySelector(".an-msg").textContent.split("·")[0].trim())); }
@@ -147,8 +158,9 @@ const attendre = (p, f, arg, ms) => p.waitForFunction(f, arg, { timeout: ms || 1
     const sp = await E(p), msgSp = await p.evaluate(() => document.querySelector(".an-msg").textContent);
     ok(sp.vies === v2 - 1 && sp.perdu[sp.perdu.length - 1][0] === "spectre" && /spectre/.test(msgSp), "porter l'Anneau tout près d'un spectre : −1 ❤️ (« Un spectre t'a saisi »)", { sp: sp.perdu, msgSp });
     // la tempête de cendres : moins de visibilité, les annonces restent
-    await p.evaluate(() => { __AN_ALLER(11); __AN().E.inv = 9999; __AN().E.vies = 3; }); await p.waitForTimeout(1500);
-    await p.screenshot({ path: OUT + "/5-tempete.png" });
+    await p.evaluate(() => { __AN_ALLER(11); __AN().E.inv = 9999; __AN().E.vies = 3; const S = __AN_MOTEUR.M.segment(11); __AN().E.x = S.G[0].x - 14; }); await p.waitForTimeout(300);
+    ok(await p.evaluate(() => document.querySelector(".an-ov").classList.contains("tempete") && getComputedStyle(document.querySelector(".an-brume")).display !== "none"), "la tempête : le voile de cendre est posé (par le navigateur, pas redessiné à chaque image)");
+    await p.screenshot({ path: OUT + "/5-tempete-garde.png" });
     // 5. une vraie marche, jouée de bout en bout sans jamais l'Anneau : elle part au serveur
     await p.evaluate(() => { const J = __AN(); J.E.fini = true; }); await p.waitForTimeout(300);   // la marche « en test » (tronçons sautés) se termine : elle n'est pas envoyée
     const nParties0 = recus.parties.length;
@@ -159,6 +171,7 @@ const attendre = (p, f, arg, ms) => p.waitForFunction(f, arg, { timeout: ms || 1
     for (let i = 0; i < 40 && recus.parties.length < nParties0 + 1; i++) await p.waitForTimeout(250);
     const c = recus.parties[recus.parties.length - 1] || {}, rejoue = await p.evaluate(c => { const M = __AN_MOTEUR.M, R = M.rejouer(M.decoder(c.actions), c.fin); return R && R.m; }, c);
     const fin = await E(p);
+    ok(/^dep\d+$/.test(c.depart || ""), "la marche rend l'identifiant de SON départ (le serveur garde plusieurs départs récents : un « Partir » de plus n'écrase pas la marche en cours)", c.depart);
     ok(recus.parties.length === nParties0 + 1 && c.m === Math.floor(fin.x) && c.mois === 202704 && /^[A-Za-z0-9_-]+$/.test(c.actions) && c.actions.length === 6 && c.fin === fin.n && rejoue === c.m,
       "la marche part au serveur une fois : " + c.m + " m, mois de départ, 2 moments de l'Anneau (6 caractères), et le moteur rejoue exactement " + rejoue + " m", { m: c.m, actions: c.actions, fin: c.fin, rejoue });
     { const RAC = process.env.APP_SCRIPTS || path.join(__dirname, "..", "..", "app_scripts"), f = path.join(RAC, "versus", "Anneau.js");
@@ -171,7 +184,7 @@ const attendre = (p, f, arg, ms) => p.waitForFunction(f, arg, { timeout: ms || 1
     for (let i = 0; i < 40 && recus.mj < 3; i++) await p.waitForTimeout(250);
     ok(recus.mj >= 2, "après la marche, la carte du mini-jeu est redemandée", recus.mj);
     const txtFin = await p.evaluate(() => (document.querySelector(".an-msg.fin") || {}).textContent || "");
-    ok(/EXEMPLE enregistré/.test(txtFin) && /\/ 12000 m/.test(txtFin) && /Plus de vies/.test(txtFin) && /✋ 7 essais ce mois-ci/.test(txtFin) && new RegExp("👣 " + c.m + " m").test(txtFin), "l'écran de fin : la distance, le tronçon, la marche enregistrée, où en est le groupe, mes essais", txtFin.slice(0, 240));
+    ok(/EXEMPLE enregistré/.test(txtFin) && /\/ 12000 m/.test(txtFin) && /🖤 Plus de vies/.test(txtFin) && /✋ 7 essais ce mois-ci/.test(txtFin) && new RegExp("👣 " + c.m + " m").test(txtFin), "l'écran de fin : la distance, le tronçon, la marche enregistrée, où en est le groupe, mes essais", txtFin.slice(0, 240));
     await p.screenshot({ path: OUT + "/6-fin.png" });
     // une marche arrêtée en cours (✕) compte telle quelle
     await p.click(".an-rejouer"); await p.evaluate(() => { __AN().auto = null; }); await p.waitForTimeout(1500);
@@ -195,8 +208,14 @@ const attendre = (p, f, arg, ms) => p.waitForFunction(f, arg, { timeout: ms || 1
     ok(!err.length, "départ non noté : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
   { const ctx = await b.newContext(), pg = await ctx.newPage(); await pg.addInitScript(() => { Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false }); });
     await pg.goto("http://localhost:" + PORT + "/index.html"); await pg.addScriptTag({ url: "http://localhost:" + PORT + "/js/15-anneau.js" });
-    const acces = await pg.evaluate(() => ["__AN", "__AN_PILOTE", "__AN_MOTEUR", "__AN_ALLER"].filter(k => k in window).concat(typeof window.ouvrirAnneau === "function" ? [] : ["ouvrirAnneau absent"]));
+    const acces = await pg.evaluate(() => ["__AN", "__AN_PILOTE", "__AN_MOTEUR", "__AN_ALLER", "__AN_AUTO"].filter(k => k in window).concat(typeof window.ouvrirAnneau === "function" ? [] : ["ouvrirAnneau absent"]));
     ok(!acces.length, "chez un joueur (navigateur normal) : aucun accès de test (pas de pilote automatique ni de saut de tronçon depuis la console)", acces); await ctx.close(); }
+  { const ctx = await b.newContext(), pg = await ctx.newPage(); await pg.addInitScript(() => { window.__AN_TEST = true; });   // __AN_TEST posé AVANT le chargement, sur une adresse qui n'est pas ce poste
+    await pg.goto("http://127.0.0.2:" + PORT + "/index.html"); await pg.addScriptTag({ url: "http://127.0.0.2:" + PORT + "/js/15-anneau.js" });
+    const acces = await pg.evaluate(() => ({ hote: location.hostname, accès: ["__AN", "__AN_PILOTE", "__AN_MOTEUR", "__AN_ALLER", "__AN_AUTO"].filter(k => k in window), jeu: typeof window.ouvrirAnneau === "function" }));
+    ok(acces.jeu && !acces.accès.length, "__AN_TEST posé à la console sur une autre adresse (" + acces.hote + ") : aucun accès de test, __AN_PILOTE n'existe pas", acces); await ctx.close(); }
+  { const src = fs.readFileSync(path.join(__dirname, "..", "js", "15-anneau.js"), "utf8");
+    ok(!/NIVEAUX|function pilote|function simuler/.test(src), "les pilotes automatiques ne sont pas dans le fichier livré (seulement dans outils-tests/anneau-pilotes.js)"); }
   // 6. aperçu admin (décembre 2026) : rien n'est envoyé ; paysage ; fluidité
   { const { ctx, p, err, recus } = await ouvrir(b, { quand: "2026-12-10T10:00:00", mobile: true, session: { role: "admin" }, jusqua: 202611, admin: true });
     await p.evaluate(async () => { apercuMJ(202704); await new Promise(r => setTimeout(r, 1500)); });
@@ -211,6 +230,7 @@ const attendre = (p, f, arg, ms) => p.waitForFunction(f, arg, { timeout: ms || 1
       ok(pay.vis && /Tourne ton téléphone en hauteur/.test(pay.txt) && pay.arret, "en paysage sur un téléphone : « 📱 Tourne ton téléphone en hauteur », le jeu attend", pay);
       await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(400);
       // fluidité : le pilote « humain parfait » marche en vrai pendant 30 s, puis 30 s avec le processeur ralenti ×4 (un téléphone moyen)
+      await p.addScriptTag({ url: "http://localhost:" + PORT + "/outils-tests/anneau-pilotes.js" });   // les pilotes : injectés par le test seulement
       await p.evaluate(() => { __AN().E.vies = 99; window.__AN_PILOTE("parfait", 3); window.__IPS = []; let d = 0; const f = t => { if (d) __IPS.push(t - d); d = t; if (__AN()) requestAnimationFrame(f); }; requestAnimationFrame(f); });
       const mesurer = t0 => p.evaluate(t0 => { const v = __IPS.slice(), d = (performance.now() - t0) / 1000, lents = v.filter(x => x > 50).length;
         return { images: v.length, secondes: +d.toFixed(1), ips: +(v.length / d).toFixed(1), lents, pire: Math.round(Math.max(...v)), definition: __AN().qual, coutMs: +__AN().cout.toFixed(2), m: Math.floor(__AN().E.x), seg: __AN().E.seg }; }, t0);
@@ -219,7 +239,7 @@ const attendre = (p, f, arg, ms) => p.waitForFunction(f, arg, { timeout: ms || 1
       ok(m1.ips >= 50 && m1.lents <= m1.images * .03 && m1.m > 300, "fluidité (processeur normal, 30 s de marche) : " + m1.ips + " images/s, " + m1.coutMs + " ms de calcul par image, " + m1.m + " m parcourus", m1);
       const cdp = await ctx.newCDPSession(p); await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 }); t0 = await depart(); await p.waitForTimeout(30000); const m2 = await mesurer(t0);
       await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
-      ok(m2.secondes >= 29 && m2.ips >= 30 && m2.lents <= m2.images * .1, "fluidité (processeur ralenti ×4, téléphone moyen, 30 s) : " + m2.ips + " images/s, " + m2.lents + " images de plus de 50 ms (pire " + m2.pire + " ms), définition ×" + m2.definition, m2);
+      ok(m2.secondes >= 29 && m2.ips >= 45 && m2.lents <= m2.images * .08, "fluidité (processeur ralenti ×4, téléphone moyen, 30 s) : " + m2.ips + " images/s, " + m2.lents + " images de plus de 50 ms (pire " + m2.pire + " ms), définition ×" + m2.definition, m2);
       // captures finales : la plaine sous le faisceau, avec la silhouette et le drapeau d'un ami ; le marais avec l'Anneau (spectres)
       await p.evaluate(() => { window.__AN_PILOTE(null); const J = __AN(); J.qual = 1; J.taille(); __AN_ALLER(0); J.E.n = 150; J.E.n0 = 0; J.E.x = 22; J.E.inv = 9999; J.E.vies = 2; J.E.ombre = .35; });   // (capture) au début de la plaine, avec les silhouettes des amis
       await p.waitForFunction(() => __AN().vu && __AN().vu.faisceaux >= 1, null, { timeout: 15000 }).catch(() => null);

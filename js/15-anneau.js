@@ -107,45 +107,6 @@
     return { HZ, DT, LW, PX, PPM, HW, VIES, INV, SEG_L, LENT, TYPES, B64, MAX_TICKS, vitesse, segment, solF, sens, voitG, voit, spectre, nouvelle, pas, coder, decoder, rejouer };
   }
   /* ANNEAU-MOTEUR-FIN */
-  /* ANNEAU-PILOTES-DEBUT · les pilotes automatiques (aperçu admin : fantômes inventés ; tests : équilibrage et « humain parfait ») */
-  const NIVEAUX = {
-    parfait: { R: 15, sR: 0, on: 1, off: 0, sp: 1, bruit: 0, lapse: 0 },                  // réaction 0,25 s, aucune erreur
-    tresbon: { R: 19, sR: 3, on: 5, off: 3, sp: 6, bruit: 3, lapse: 0.006 },
-    moyen: { R: 34, sR: 8, on: 8, off: 8, sp: 9, bruit: 6, lapse: 0.03 },
-    debutant: { R: 36, sR: 10, on: 10, off: 12, sp: 6, bruit: 9, lapse: 0.08 } };
-  function pilote(M, niv, graine) {
-    const N = typeof niv === "string" ? NIVEAUX[niv] : niv; let s = (graine || 7) >>> 0;
-    const r = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    const g = () => (r() + r() + r() - 1.5) * 2;
-    let R = N.R, on = N.on, off = N.off, sp = N.sp, dernier = -1e9, lapseFin = -1, voulu = false, tire = 0;
-    return E => {
-      if (E.n >= tire) { tire = E.n + 30; R = Math.max(12, Math.round(N.R + g() * N.sR)); on = Math.max(0, Math.round(N.on + g() * N.bruit)); off = Math.max(0, Math.round(N.off + g() * N.bruit)); sp = Math.max(0, Math.round(N.sp + g() * N.bruit)); }
-      if (E.attente) return (voulu = false);
-      if (E.n < lapseFin) return voulu;
-      if (N.lapse && r() < N.lapse / 60 * 6) { lapseFin = E.n + 20 + Math.floor(r() * 30); return voulu; }
-      const S = M.segment(E.seg), t0 = E.n - E.n0, tc = E.n - R - E.n0, v = M.vitesse(E.x) * (voulu && S.pont ? M.LENT : 1) * M.DT, H = Math.max(on, sp) + 1;
-      let bientot = false, spec = false;
-      for (let j = 0; j <= H; j++) { const x = E.x + v * (j + 1); if (x >= S.x1) break;
-        if (j <= on && !bientot && M.voit(S, t0 + j, x, tc)) bientot = true;
-        if (j <= sp && !spec && M.spectre(S, x)) spec = true; }
-      if (M.voit(S, t0, E.x + v, tc)) dernier = E.n;
-      return (voulu = (bientot || E.n - dernier <= off) && !spec);
-    };
-  }
-  /** une partie complète simulée (sans dessin) : { m, n, perdu, bascules, fin, fantome } ; impossibles = vies perdues sans solution (annonce trop tardive, contraintes incompatibles) */
-  function simuler(M, niv, graine, maxTicks) {
-    const E = M.nouvelle(), p = pilote(M, niv, graine), bascules = [], imp = []; let v = false, nPerdu = 0;
-    while (!E.fini && E.n < (maxTicks || M.MAX_TICKS)) {
-      const w = p(E); if (w !== v) { v = w; bascules.push(E.n); }
-      const n = E.n, S = M.segment(E.seg); E.ev.length = 0; M.pas(E, v);
-      if (E.perdu.length > nPerdu) { nPerdu = E.perdu.length; const [quoi] = E.perdu[nPerdu - 1], S2 = M.segment(E.seg), t = n - E.n0;
-        if ((quoi === "oeil" || quoi === "garde") && !M.voit(S2, t, E.x, t - 15)) imp.push(["tardif", quoi, n, Math.floor(E.x)]);
-        if (quoi === "spectre" && M.voit(S2, t, E.x)) imp.push(["incompatible", quoi, n, Math.floor(E.x)]); }
-    }
-    const R = M.rejouer(bascules, E.n);
-    return { m: Math.floor(E.x), n: E.n, s: E.n / M.HZ, perdu: E.perdu, imp, bascules, code: M.coder(bascules), fantome: R ? R.fantome : "", rejoue: R ? R.m : -1, seg: E.seg };
-  }
-  /* ANNEAU-PILOTES-FIN */
   const M = vsAnMoteur_(), HZ = M.HZ, LW = M.LW, PX = M.PX, PPM = M.PPM, EYE_X = 180, EYE_Y = 96;
   let LH = 640, GY = 452;   // la hauteur visible de la scène et la ligne du sol : réglées à la taille de l'écran (taille())
   const MOIS_K = (() => { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; })();
@@ -166,16 +127,15 @@
   const moiNom = () => { try { return typeof moiVrai === "function" ? moiVrai() : (ETAT && ETAT.moi); } catch (e) { return ""; } };
   /** « f » : un caractère par tranche de 2 s = les mètres parcourus pendant ces 2 s → positions cumulées */
   function decoderFantome(f) { f = String(f || ""); if (!/^[A-Za-z0-9_-]*$/.test(f)) return null; const p = new Float32Array(f.length + 1); for (let i = 0; i < f.length; i++) p[i + 1] = p[i] + M.B64.indexOf(f[i]); return p; }
-  let FANT_SRV = [], FANT_T = 0, FANT_APERCU = null;
+  let FANT_SRV = [], FANT_T = 0;
   async function chargerFantomes() {
     if (window.__ANNEAU_SANS_ENVOI || Date.now() - FANT_T < 30000) return; FANT_T = Date.now();
     try { const r = typeof posterAdmin === "function" ? await posterAdmin({ action: "anneau", op: "etat", fantomes: 1 }, 15000) : null;
       if (r && r.ok && Array.isArray(r.fantomes)) { FANT_SRV = r.fantomes; if (JEU) JEU.amis = amisFantomes(); } } catch (e) { /* sans fantômes */ }
   }
-  function fantomesApercu() {   // aperçu admin : trois pilotes INVENTÉS, joués par les pilotes automatiques (aucune vraie donnée)
-    if (!FANT_APERCU) FANT_APERCU = [["Pilote A", "tresbon", 11], ["Pilote B", "moyen", 23], ["Pilote C", "debutant", 5]].map(([nom, niv, g]) => { const s = simuler(M, niv, g, 6 * 60 * HZ); return { nom, m: s.m, f: s.fantome }; });
-    return FANT_APERCU;
-  }
+  /** aperçu admin : trois pilotes INVENTÉS (leurs marches ont été jouées une fois par les pilotes automatiques des tests : aucune vraie donnée, aucun calcul à l'ouverture) */
+  const FANT_APERCU = [{"nom": "Pilote A", "m": 4305, "f": "VVVWVWWWWXWXXXXXYXYYYYWYYXYWZWaXZbaabbbbcbccccdcddedeeeefefffggggghghihiifeggfgjkjlkkllmlmmmnnnnoooopppqqqqqqqqlmllkqqqqqqqqqqqqqqqqq"}, {"nom": "Pilote B", "m": 628, "f": "VVVWVWWWWXWXXXXXYXYYYYVZUYW"}, {"nom": "Pilote C", "m": 1407, "f": "VVVWVWWWWXWXXXXXYXYYYYVYZXXZaUZVaababbbbbccbdccddddedeef"}];
+  const fantomesApercu = () => FANT_APERCU;
   function amisFantomes() {
     const moi = moiNom(), noms = (typeof D !== "undefined" && D && D.personnes || []).map(p => p.nom), src = window.__ANNEAU_SANS_ENVOI ? fantomesApercu() : FANT_SRV;
     return src.filter(f => f && f.nom && f.nom !== moi && +f.m > 0).map((f, k) => { const P = decoderFantome(f.f), i = noms.indexOf(f.nom); return P ? { nom: String(f.nom), m: +f.m, P, hex: i < 0 ? COUL_AMIS[k % 5] : hexAmi(f.nom, i) } : null; }).filter(Boolean).slice(0, 6);
@@ -319,16 +279,16 @@
     if (JEU) return;
     styleAnneau(); chargerFantomes();
     const o = document.createElement("div"); o.className = "an-ov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "L'Anneau invisible");
-    o.innerHTML = '<canvas class="an-cv an-fd" aria-hidden="true"></canvas><canvas class="an-cv" aria-hidden="true"></canvas><div class="an-voile" aria-hidden="true"></div>' +
+    o.innerHTML = '<canvas class="an-cv an-fd" aria-hidden="true"></canvas><canvas class="an-couche an-col" aria-hidden="true"></canvas><canvas class="an-cv" aria-hidden="true"></canvas><canvas class="an-couche an-pp" aria-hidden="true"></canvas><div class="an-brume" aria-hidden="true"></div><canvas class="an-cv an-haut" aria-hidden="true"></canvas><div class="an-voile" aria-hidden="true"></div>' +
       '<div class="an-hud"><span class="an-m" aria-live="polite">👣 0 m</span><span class="an-v" aria-label="Vies">❤️❤️❤️</span><button type="button" class="an-x" aria-label="Fermer">✕</button></div>' +
       '<div class="an-ombre" aria-hidden="true"><small>🌑 ombre</small><span><i></i></span></div>' +
       '<div class="an-msg" aria-live="polite"></div><div class="an-intro"></div><div class="an-aide" aria-hidden="true">💍 Garde le doigt posé pour porter l\'Anneau</div><div class="an-tourne" role="status">📱 Tourne ton téléphone en hauteur</div>';
     document.body.appendChild(o); document.body.classList.add("an-ouvert");
-    const cv = o.querySelector(".an-cv:not(.an-fd)"), g = cv.getContext("2d");   // le ciel (immobile) a sa propre toile, dessinée une fois par taille d'écran
-    const J = JEU = { o, cv, g, E: null, raf: 0, dernier: 0, acc: 0, W: 1, H: 1, dpr: 1, s: 1, ox: 0, oy: 0, k: 1, vw: LW, decal: 0, etat: "intro", pause: false, msgT: 0, flash: 0, doigt: false, bascules: [], v: false,
+    const cv = o.querySelector(".an-cv:not(.an-fd):not(.an-haut)"), g = cv.getContext("2d"), haut = o.querySelector(".an-haut");   // le ciel (immobile) a sa propre toile, dessinée une fois par taille d'écran
+    const J = JEU = { o, cv, g, dessus: haut, gh: haut.getContext("2d"), E: null, raf: 0, dernier: 0, acc: 0, W: 1, H: 1, dpr: 1, s: 1, ox: 0, oy: 0, k: 1, vw: LW, decal: 0, etat: "intro", pause: false, msgT: 0, flash: 0, doigt: false, bascules: [], v: false,
       qual: 1, qn: 0, qs: 0, son: window.AN_SON_OFF || lire("versus.son") === "0" ? null : sonAnneau(), amis: [], moisDepart: MOIS_K, palier: PALIER(), lut: {}, couches: {}, vus: {}, parts: [], ombreK: -1, cendres: null };
     try { J.reduit = matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("reduit"); } catch (e) { J.reduit = false; }
-    const taille = () => { const r = o.getBoundingClientRect(); J.dpr = Math.min(1.5, window.devicePixelRatio || 1) * J.qual; J.W = r.width; J.H = r.height; cv.width = Math.round(J.W * J.dpr); cv.height = Math.round(J.H * J.dpr);
+    const taille = () => { const r = o.getBoundingClientRect(); J.dpr = Math.min(1.5, window.devicePixelRatio || 1) * J.qual; J.W = r.width; J.H = r.height; cv.width = haut.width = Math.round(J.W * J.dpr); cv.height = haut.height = Math.round(J.H * J.dpr); J.hautSale = true; J.brumeK = "";
       J.s = Math.min(J.W / LW, J.H / 560); J.vw = J.W / J.s; J.decal = (J.vw - LW) / 2; J.ox = 0; J.oy = 0;
       LH = J.H / J.s; GY = Math.round(clamp(LH * .64, 400, LH - 130)); J.cendres = null;
       const k = J.s * J.dpr; if (Math.abs(k - J.k) > .01 || J.couches.vw !== J.vw || J.couches.lh !== LH) { J.k = k; J.lut = {}; J.couches = { vw: J.vw, lh: LH }; } };
@@ -364,7 +324,7 @@
     J.o.querySelector(".an-aide").classList.add("on");
     // le jeton de départ : le serveur note SON heure maintenant (une marche sans départ noté, ou envoyée trop vite, ne compte pas)
     if (!window.__ANNEAU_SANS_ENVOI) { const E = J.E;
-      E.depart = (async () => { try { const r = typeof posterAdmin === "function" ? await posterAdmin({ action: "anneau", op: "debut" }, 15000) : null; return !!(r && r.ok); } catch (e) { return false; } })();
+      E.depart = (async () => { try { const r = typeof posterAdmin === "function" ? await posterAdmin({ action: "anneau", op: "debut" }, 15000) : null; return r && r.ok ? String(r.depart || "") || true : false; } catch (e) { return false; } })();
       E.depart.then(ok => { if (!ok && JEU === J && J.E === E && J.etat === "jeu") message("⚠️ Le départ n'a pas pu être noté (pas de réseau ?) : cette marche se joue, mais elle ne comptera pas.", 4); }); }
   }
   function moisCourant() { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; }
@@ -381,14 +341,14 @@
   }
   function message(html, duree, fin) { const J = JEU; if (!J) return; const m = J.o.querySelector(".an-msg"); m.className = "an-msg" + (html ? " on" : "") + (fin ? " fin" : ""); m.innerHTML = "<span>" + html + "</span>"; J.msgT = duree || 1.4; }
   function vibrer(p) { try { if (window.SONS && SONS.vibrer) SONS.vibrer(p); else if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* sans vibreur */ } }
-  const DIT_TOUCHE = { oeil: "👁️ L'Œil t'a vu", garde: "🏮 Un garde t'a vu", spectre: "👻 Un spectre t'a saisi : il voit ceux qui portent l'Anneau", ombre: "🌑 L'ombre t'a rattrapé : l'Anneau tombe de ton doigt" };
+  const DIT_TOUCHE = { oeil: "👁️ L'Œil t'a vu", garde: "🏮 Un garde t'a vu", spectre: "👻 Un spectre t'a saisi : il voit ceux qui portent l'Anneau", ombre: "🌑 L'ombre t'a rattrapé : l'Anneau tombe. Lève le doigt et repose-le pour le remettre" };
   function evenements(J, ev) {
     for (let i = 0; i < ev.length; i += 2) { const k = ev[i], a = ev[i + 1];
       if (k === "seg") { const S = M.segment(a), N = NOMS_SEG[S.type]; if (J.son) { J.son.seg(); J.son.tempete(S.tempete); } message("<b>" + esc2(N[0]) + (S.k ? " · " + (S.k + 1) + "e passage, plus dur" : "") + "</b><small>" + esc2(N[1]) + "</small>", a === 0 ? 3.4 : 2.6); }
       else if (k === "met") { if (J.son) J.son.met(); vibrer(8); }
       else if (k === "ote") { if (J.son) J.son.ote(); }
       else if (k === "fiole") { if (J.son) J.son.fiole(); bouffee(J, PX, GY - 26, "#DDF1FF", 12); message("✨ Fiole de lumière : l'ombre recule", 1.1); }
-      else if (k === "touche") { if (J.son) J.son.touche(); vibrer([50, 40, 80]); if (!J.reduit) J.flash = 1; message(esc2(DIT_TOUCHE[a] || "Repéré") + " · −1 ❤️", 1.8); }
+      else if (k === "touche") { if (J.son) J.son.touche(); vibrer([50, 40, 80]); if (!J.reduit) J.flash = 1; message(esc2(DIT_TOUCHE[a] || "Repéré") + " · −1 ❤️", a === "ombre" ? 2.6 : 1.8); if (a === "ombre") { J.aideT = 2.5; J.o.querySelector(".an-aide").classList.add("on"); } }
     }
   }
   function bouffee(J, x, y, c, n) { if (J.reduit) n = Math.min(n, 4); for (let i = 0; i < n; i++) { if (J.parts.length > 60) J.parts.shift(); J.parts.push({ x, y, vx: (Math.random() * 2 - 1) * 80, vy: -Math.random() * 110, v: 1, c }); } }
@@ -433,7 +393,7 @@
     const J = JEU, E = J.E; J.etat = "fin"; J.doigt = false; J.o.classList.remove("porte");
     const m = Math.floor(E.x), ancien = +lire(CLE_RECORD) || 0, record = !J.saute && (m > ancien || lire(CLE_RECORD) === null); if (record) ecrire(CLE_RECORD, String(Math.max(m, ancien)));
     const passe = J.amis.filter(a => a.m < m).map(a => a.nom), apercu = !!window.__ANNEAU_SANS_ENVOI, S = M.segment(E.seg), dern = E.perdu[E.perdu.length - 1];
-    message('<span class="an-k">' + (E.vies <= 0 ? "❤️ Plus de vies" : "🏁 Marche arrêtée") + '</span><b class="an-n">👣 ' + m + " m</b><span>" + esc2(NOMS_SEG[S.type][0]) + (S.k ? " · " + (S.k + 1) + "e passage" : "") + "</span>" +
+    message('<span class="an-k">' + (E.vies <= 0 ? "🖤 Plus de vies" : "🏁 Marche arrêtée") + '</span><b class="an-n">👣 ' + m + " m</b><span>" + esc2(NOMS_SEG[S.type][0]) + (S.k ? " · " + (S.k + 1) + "e passage" : "") + "</span>" +
       "<span>" + (record && m > ancien ? (ancien ? "🏆 Nouveau record ! (avant : " + ancien + " m)" : "🏁 Ta première marche") : "Ta plus longue marche du mois : " + ancien + " m") + "</span>" +
       "<small>" + (dern ? esc2(DIT_TOUCHE[dern[0]] || "") : "") + " · ✨ " + E.pris + " fiole" + (E.pris > 1 ? "s" : "") + (passe.length ? " · tu passes devant " + passe.map(esc2).join(", ") : "") + "</small>" +
       '<small class="an-env">' + (apercu ? "Aperçu : cette marche n'est envoyée nulle part." : "⏳ Envoi de ta marche…") + "</small>" +
@@ -447,9 +407,10 @@
     if (window.__ANNEAU_SANS_ENVOI || !E.n || (J && J.saute)) return;   // aperçu admin : la marche ne part jamais au serveur
     const bascules = J ? J.bascules.slice() : [], mois = (J && J.moisDepart) || MOIS_K;
     const el = () => document.querySelector(".an-msg.fin .an-env");
-    if (!(E.depart && await E.depart)) { const e0 = el(); if (e0) e0.textContent = "⚠️ Le départ de cette marche n'a pas été noté (pas de réseau) : elle ne compte pas. Repars avec du réseau."; return; }
+    const depart = E.depart ? await E.depart : false;
+    if (!depart) { const e0 = el(); if (e0) e0.textContent = "⚠️ Le départ de cette marche n'a pas été noté (pas de réseau) : elle ne compte pas. Repars avec du réseau."; return; }
     let r = null;
-    try { r = typeof posterAdmin === "function" ? await posterAdmin({ action: "anneau", op: "partie", m: Math.floor(E.x), mois, actions: M.coder(bascules), fin: E.n }, 20000) : null; } catch (e) { r = null; }
+    try { r = typeof posterAdmin === "function" ? await posterAdmin({ action: "anneau", op: "partie", depart: typeof depart === "string" ? depart : "", m: Math.floor(E.x), mois, actions: M.coder(bascules), fin: E.n }, 20000) : null; } catch (e) { r = null; }
     const e = el();
     if (r && r.ok) { if (e) e.textContent = "✅ " + (r.message || "Marche enregistrée.") + (typeof r.total === "number" && Array.isArray(r.paliers) ? " · ensemble : " + r.total + " / " + r.paliers[r.paliers.length - 1] + " m" : "") + (r.mesEssais > 0 ? " · ✋ " + (typeof texteEssais === "function" ? texteEssais(r.mesEssais) : r.mesEssais + " essais") + " ce mois-ci" : "");
       FANT_T = 0; try { if (typeof chargerMJ === "function") chargerMJ(true); } catch (x) { /* plus tard */ } }
@@ -470,11 +431,10 @@
     oeil(g, J, actifs, tt);
     const vu = J.vu = { faisceaux: actifs.length, alertes: 0, brumes: 0, spectres: 0, fantomes: 0, drapeaux: 0, fioles: 0, gardes: 0 };   // ce qui est dessiné (lu par les tests)
     // les collines (parallaxe)
-    const col = couche(J, "col", () => collines(J)), dx = -((cam * PPM * .25) % 720);
-    for (let x = dx; x < vw; x += 720) g.drawImage(col, x, GY - 112, 720, 120);
+    defilants(J, cam);
     // le sol, tronçon par tronçon (la rivière de lave sous le pont)
     const xg = cam - (PX + J.decal) / PPM, xd = cam + (vw - PX - J.decal) / PPM;
-    for (let i = Math.max(0, Math.floor(xg / M.SEG_L)); i * M.SEG_L < xd; i++) sol(g, J, i, xg, xd, cam, tt);
+    for (let i = Math.max(-1, Math.floor(xg / M.SEG_L)); i * M.SEG_L < xd; i++) sol(g, J, i, xg, xd, cam, tt);   // (avant 0 m : le sol de la plaine)
     if (!E) { voyageur(g, J, PX + J.decal, tt, false); return; }
     // les faisceaux (derrière le voyageur)
     for (const p of actifs) faisceau(g, J, p + J.decal, S, tt);
@@ -485,18 +445,32 @@
     voyageur(g, J, PX + J.decal, tt, E.anneau);
     for (const p of J.parts) { g.globalAlpha = clamp(p.v, 0, 1); g.fillStyle = p.c; g.beginPath(); g.arc(p.x + J.decal, p.y, 2.2, 0, 6.283); g.fill(); } g.globalAlpha = 1;
     // la tempête de cendres : on voit moins loin (les annonces restent visibles par-dessus)
-    { const c = couche(J, "pp", () => premierPlan(J)), d = -((cam * PPM * 1.6) % 900); for (let x = d; x < vw; x += 900) g.drawImage(c, x, LH - 120, 900, 120); }   // le premier plan (défile plus vite : la profondeur)
     if (S.tempete) tempete(g, J, tt, S);
+    J.o.classList.toggle("tempete", !!S.tempete);
     // le monde de l'ombre, quand on porte l'Anneau : un voile posé par-dessus (.an-ov.porte .an-voile)
-    if (S.tempete) annoncesPardessus(g, J, S, t, tt);
+    if (S.tempete || J.hautSale) { const h = J.gh; h.setTransform(1, 0, 0, 1, 0, 0); h.clearRect(0, 0, J.dessus.width, J.dessus.height); J.hautSale = false;
+      if (S.tempete) { h.setTransform(J.dpr * J.s, 0, 0, J.dpr * J.s, 0, 0); annoncesPardessus(h, J, S, t, tt); J.hautSale = true; } }
     if (J.flash > 0) { g.fillStyle = "rgba(255,60,20," + (J.flash * .28).toFixed(3) + ")"; g.fillRect(0, 0, vw, LH); }
+  }
+  /** les collines (au loin) et le premier plan (tout près) : deux longues bandes dessinées une fois, que le navigateur fait glisser
+   *  (translation seulement : rien n'est redessiné à chaque image, c'est le plus léger sur un téléphone) */
+  function defilants(J, cam) {
+    const cle = J.vw + "|" + LH + "|" + J.k + "|" + J.s;
+    if (J.defK !== cle) { J.defK = cle;
+      [[".an-col", collines(J), 720, 120, GY - 112], [".an-pp", premierPlan(J), 900, 120, LH - 120]].forEach(([sel, tu, L, h, y]) => {
+        const c = J.o.querySelector(sel), w = J.vw + L; c.width = Math.round(w * J.k); c.height = Math.round(h * J.k); const x = c.getContext("2d");
+        for (let k = 0; k * L < w; k++) x.drawImage(tu, Math.round(k * L * J.k), 0, Math.round(L * J.k), c.height);
+        c.style.width = (w * J.s).toFixed(1) + "px"; c.style.height = (h * J.s).toFixed(1) + "px"; c.style.top = (y * J.s).toFixed(1) + "px"; });
+      J.defX = [null, null]; }
+    [[".an-col", .25, 720], [".an-pp", 1.6, 900]].forEach(([sel, v, L], i) => { const d = -((cam * PPM * v) % L) * J.s, r = Math.round(d * 2) / 2;
+      if (J.defX[i] !== r) { J.defX[i] = r; J.o.querySelector(sel).style.transform = "translate3d(" + r + "px,0,0)"; } });
   }
   function oeil(g, J, actifs, tt) {
     const x = EYE_X + J.decal, y = EYE_Y, on = actifs.length > 0, pal = J.palier, pul = .5 + .5 * Math.sin(tt * (on ? 9 : 2));
     const halo = couche(J, "halo", () => toile(96, 96, J.k, h => { const r = h.createRadialGradient(48, 48, 2, 48, 48, 46); r.addColorStop(0, "rgba(255,150,60,.7)"); r.addColorStop(1, "rgba(255,80,20,0)"); h.fillStyle = r; h.fillRect(0, 0, 96, 96); }));
     g.globalAlpha = on ? 1 : .5; const hr = on ? 46 : 30; g.drawImage(halo, x - hr, y - hr, hr * 2, hr * 2); g.globalAlpha = 1;   // le halo de l'Œil (dessiné une fois)
-    g.fillStyle = on ? "#FF7A22" : "#B8400E"; g.beginPath(); g.ellipse(x, y, 19, 8 + (on ? 2 : 0) * pul, 0, 0, 6.283); g.fill();
-    g.fillStyle = "#FFD27A"; g.beginPath(); g.ellipse(x, y, 12, 5, 0, 0, 6.283); g.fill();
+    g.drawImage(couche(J, "oeil" + (on ? 1 : 0), () => toile(42, 24, J.k, h => { h.fillStyle = on ? "#FF7A22" : "#B8400E"; h.beginPath(); h.ellipse(21, 12, 19, on ? 10 : 8, 0, 0, 6.283); h.fill();
+      h.fillStyle = "#FFD27A"; h.beginPath(); h.ellipse(21, 12, 12, 5, 0, 0, 6.283); h.fill(); })), x - 21, y - 12 - (on ? pul : 0), 42, 24 + (on ? 2 * pul : 0));   // le corps de l'Œil (dessiné une fois)
     const vise = on ? clamp((actifs[0] + J.decal - x) / 30, -7, 7) : Math.sin(tt * .7) * 4; g.fillStyle = "#1A0502"; g.beginPath(); g.ellipse(x + vise, y, 2.4, 7.5, 0, 0, 6.283); g.fill();
     if (pal >= 2) { g.strokeStyle = "rgba(20,8,4,.85)"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x - 14, y - 6); g.lineTo(x - 5, y + 1); g.lineTo(x - 9, y + 7); g.stroke(); }   // palier 2 : l'Œil se fêle
   }
@@ -510,7 +484,7 @@
     if (p < 0 || p > J.vw) { const bx = p < 0 ? 10 : J.vw - 10; g.fillStyle = "#FF7A22"; g.beginPath(); g.moveTo(bx + (p < 0 ? -6 : 6), GY - 30); g.lineTo(bx + (p < 0 ? 8 : -8), GY - 40); g.lineTo(bx + (p < 0 ? 8 : -8), GY - 20); g.fill(); }
   }
   function sol(g, J, i, xg, xd, cam, tt) {
-    const S = M.segment(i), a = Math.max(xg, S.x0), b = Math.min(xd, S.x1), x1 = sx(J, a), x2 = sx(J, b) + 1, c = SOL[S.type];
+    const S = i < 0 ? { type: "plaine", x0: -M.SEG_L, x1: 0 } : M.segment(i), a = Math.max(xg, S.x0), b = Math.min(xd, S.x1), x1 = sx(J, a), x2 = sx(J, b) + 1, c = SOL[S.type];
     if (S.pont) {   // la rivière de lave, et le pont étroit
       g.drawImage(couche(J, "lave", () => toile(4, LH - GY, J.k, x => { const lv = x.createLinearGradient(0, 0, 0, LH - GY); lv.addColorStop(0, "#FF8A2A"); lv.addColorStop(.25, "#D2420F"); lv.addColorStop(1, "#5A1205"); x.fillStyle = lv; x.fillRect(0, 0, 4, LH - GY); })), x1, GY + 4, x2 - x1, LH - GY);
       g.strokeStyle = "rgba(255,230,140,.55)"; g.lineWidth = 1.5; g.beginPath(); for (let k = 0; k < 6; k++) { const yy = GY + 26 + k * 24, o = ((tt * 30 + k * 47) % 80); for (let xx = x1 - 80 + o; xx < x2; xx += 80) { g.moveTo(Math.max(x1, xx), yy); g.lineTo(Math.min(x2, xx + 24), yy + 2); } } g.stroke();
@@ -518,10 +492,23 @@
       g.fillStyle = "#140A06"; const p0 = Math.floor(a / 6) * 6; for (let w = p0; w < b; w += 6) { const q = sx(J, w); g.fillRect(q, GY + 8, 2, 10); }   // les piles du pont
       return; }
     { const tu = couche(J, "sol" + S.type, () => solTuile(J, c)), d = -((cam * PPM) % 720);   // le sol de ce tronçon : une tuile dessinée une fois (dégradé, cailloux, fissures)
-      g.save(); g.beginPath(); g.rect(x1, GY, x2 - x1, LH - GY); g.clip(); for (let x = d; x < J.vw; x += 720) g.drawImage(tu, x, GY, 720, LH - GY); g.restore(); }
+      bande(g, J, tu, d, x1, x2); }
     if (S.type === "marais") { g.fillStyle = "rgba(70,110,95,.25)"; g.fillRect(x1, GY + 14, x2 - x1, 3); }
-    for (const d of decors(i)) { if (d.x < a - 4 || d.x > b + 4) continue; decor(g, d, sx(J, d.x), tt); }
+    if (i >= 0) for (const d of decors(i)) { if (d.x < a - 4 || d.x > b + 4) continue; decor(g, d, sx(J, d.x), tt); }
   }
+  /** recopie une tuile répétée (720 de large, décalée de d) seulement entre x1 et x2 : des morceaux de l'image, sans découpage (plus léger) */
+  function bande(g, J, tu, d, x1, x2) {
+    const h = LH - GY, k = tu.width / 720;
+    for (let x = d; x < x2; x += 720) { const a = Math.max(x1, x), b = Math.min(x2, x + 720); if (b <= a) continue; g.drawImage(tu, (a - x) * k, 0, (b - a) * k, tu.height, a, GY, b - a, h); }
+  }
+  /** la zone éclairée par la lanterne d'un garde (dessinée une fois par longueur et par côté) */
+  function coneLutin(J, l, s) {
+    const cle = "c" + Math.round(l) + s; if (J.lut[cle]) return J.lut[cle];
+    return (J.lut[cle] = toile(l + 2, 40, J.k, x => { if (s < 0) { x.translate(l + 2, 0); x.scale(-1, 1); }
+      const c = x.createLinearGradient(0, 0, l, 0); c.addColorStop(0, "rgba(255,210,120,.42)"); c.addColorStop(1, "rgba(255,210,120,.05)"); x.fillStyle = c;
+      x.beginPath(); x.moveTo(10, 0); x.lineTo(l, 20); x.lineTo(l, 38); x.lineTo(6, 38); x.fill(); }));
+  }
+  const cone = (g, J, x, s, l) => g.drawImage(coneLutin(J, l, s), s > 0 ? x : x - l - 2, GY - 30, l + 2, 40);
   function objets(g, J, S, t, tt) {
     const E = J.E, vw = J.vw;
     for (const fx of S.fioles) { if (fx <= E.x) continue; const x = sx(J, fx); if (x < -20 || x > vw + 20) continue; J.vu.fioles++; g.drawImage(fioleLutin(J), x - 20, GY - 46 + Math.sin(tt * 3 + fx) * 4, 40, 40); }
@@ -533,8 +520,7 @@
         if (pres) { g.strokeStyle = "rgba(160,220,255,.7)"; g.lineWidth = 2; g.beginPath(); g.ellipse(x, GY - 36, w + 6, 44, 0, 0, 6.283); g.stroke(); } } }
     for (let k = 0; k < S.G.length; k++) { const gd = S.G[k], x = sx(J, gd.x); if (x < -120 || x > vw + 120) continue;
       const tc = t < 0 ? 0 : t > 1e8 ? 0 : t, s = M.sens(gd, tc), bientot = t >= 0 && t < 1e8 && gd.tours.some(u => u > t && u <= t + gd.lg), l = gd.R * PPM;
-      const cone = g.createLinearGradient(x, 0, x + s * l, 0); cone.addColorStop(0, "rgba(255,210,120,.42)"); cone.addColorStop(1, "rgba(255,210,120,.05)");
-      g.fillStyle = cone; g.beginPath(); g.moveTo(x + s * 10, GY - 30); g.lineTo(x + s * l, GY - 10); g.lineTo(x + s * l, GY + 8); g.lineTo(x + s * 6, GY + 8); g.fill();
+      cone(g, J, x, s, l);
       g.drawImage(gardeLutin(J, s), x - 27, GY - 74, 54, 78); J.vu.gardes++;
       const lx = x + s * 14, ly = GY - 32, cl = bientot && Math.sin(tt * 22) > 0;
       g.fillStyle = cl ? "#FF5A1A" : "#FFD27A"; g.beginPath(); g.arc(lx, ly, bientot ? 6 : 4, 0, 6.283); g.fill();
@@ -542,14 +528,15 @@
   }
   function annoncesPardessus(g, J, S, t, tt) {   // dans la tempête : les « ! » des gardes et les lanternes percent la cendre
     for (const gd of S.G) { const x = sx(J, gd.x); if (x < -40 || x > J.vw + 40) continue; const bientot = gd.tours.some(u => u > t && u <= t + gd.lg);
-      g.fillStyle = "#FFD27A"; g.beginPath(); g.arc(x + M.sens(gd, Math.max(0, t)) * 12, GY - 26, 4, 0, 6.283); g.fill();
-      if (bientot) { g.fillStyle = "#FF5A1A"; g.font = "900 22px system-ui,sans-serif"; g.textAlign = "center"; g.fillText("!", x, GY - 70); } }
+      const s = M.sens(gd, Math.max(0, t)); g.globalAlpha = .8; cone(g, J, x, s, gd.R * PPM); g.globalAlpha = 1;   // la zone éclairée devant le garde perce la cendre
+      g.fillStyle = "#FFD27A"; g.beginPath(); g.arc(x + s * 14, GY - 32, 4, 0, 6.283); g.fill();
+      if (bientot) { g.fillStyle = "#FF5A1A"; g.font = "900 22px system-ui,sans-serif"; g.textAlign = "center"; g.fillText("!", x, GY - 84); } }
     for (const f of S.F) { if (f.o > t) break; const p = M.solF(f, t); if (p !== null) { g.fillStyle = "rgba(255,170,80,.6)"; g.beginPath(); g.ellipse(p + J.decal, GY + 8, f.w / 2, 6, 0, 0, 6.283); g.fill(); } }
   }
   function tempete(g, J, tt, S) {
-    const vw = J.vw, f = couche(J, "brume", () => toile(vw, LH, J.k * .5, x => { const r = x.createRadialGradient(PX + J.decal, GY - 20, 50, PX + J.decal, GY - 20, 190 - Math.min(80, S.k * 10));
-      r.addColorStop(0, "rgba(70,50,40,0)"); r.addColorStop(1, "rgba(70,52,42,.88)"); x.fillStyle = r; x.fillRect(0, 0, vw, LH); }));
-    g.drawImage(f, 0, 0, vw, LH);
+    const vw = J.vw, r = 190 - Math.min(80, S.k * 10), cle = vw + "|" + LH + "|" + J.s + "|" + r;
+    if (J.brumeK !== cle) { J.brumeK = cle; const cx = (PX + J.decal) * J.s, cy = (GY - 20) * J.s;   // le voile de cendre (CSS : dessiné par le navigateur, pas à chaque image)
+      J.o.querySelector(".an-brume").style.background = "radial-gradient(circle at " + cx.toFixed(0) + "px " + cy.toFixed(0) + "px, rgba(70,50,40,0) " + (50 * J.s).toFixed(0) + "px, rgba(70,52,42,.88) " + (r * J.s).toFixed(0) + "px)"; }
     if (!J.cendres) { const r = alea2(3); J.cendres = []; for (let i = 0; i < 90; i++) J.cendres.push([r() * vw, r() * LH, .6 + r()]); }
     g.fillStyle = "rgba(200,180,160,.55)"; const n = J.reduit ? 0 : J.qual < .8 ? 45 : 90;   // animations réduites : pas de cendres qui volent
     for (let i = 0; i < n; i++) { const c = J.cendres[i], x = ((c[0] - tt * 160 * c[2]) % vw + vw) % vw, y = (c[1] + tt * 40 * c[2]) % LH; g.fillRect(x, y, 2 * c[2], 1); }
@@ -576,7 +563,7 @@
     if (document.getElementById("an-style")) return;
     const s = document.createElement("style"); s.id = "an-style";
     s.textContent = ".an-ov{position:fixed;inset:0;z-index:9000;background:#0E0705;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden;color:#F1E6D8;font-family:system-ui,sans-serif}" +
-      ".an-cv{position:absolute;inset:0;width:100%;height:100%;display:block}.an-voile{position:absolute;inset:0;background:rgba(30,24,60,.32);opacity:0;pointer-events:none}.an-ov.porte .an-voile{opacity:1}" +
+      ".an-cv{position:absolute;inset:0;width:100%;height:100%;display:block}.an-couche{position:absolute;left:0;top:0;display:block;pointer-events:none;will-change:transform}.an-voile{position:absolute;inset:0;background:rgba(30,24,60,.32);opacity:0;pointer-events:none}.an-ov.porte .an-voile{opacity:1}.an-brume{position:absolute;inset:0;display:none;pointer-events:none}.an-ov.tempete .an-brume{display:block}.an-haut{pointer-events:none}" +
       ".an-hud{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:10px;right:10px;display:flex;align-items:center;gap:6px;pointer-events:none;font:800 14px/1 system-ui,sans-serif;z-index:3}" +
       ".an-hud span{background:rgba(18,10,6,.86);border:1px solid #5A3424;color:#F1E6D8;padding:7px 10px;border-radius:999px;font-variant-numeric:tabular-nums;white-space:nowrap}.an-m{color:#FFD27A!important}.an-v{margin-left:auto}" +
       ".an-x{pointer-events:auto;width:38px;height:38px;flex:none;border-radius:50%;border:1px solid #5A3424;background:rgba(18,10,6,.86);color:#F1E6D8;font-size:15px}" +
@@ -584,10 +571,10 @@
       ".an-ombre span{flex:1;height:10px;border-radius:6px;background:rgba(18,10,6,.86);border:1px solid #5A3424;overflow:hidden}.an-ombre i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4B3F8A,#8A6BD6)}" +
       ".an-ombre.haut i{background:linear-gradient(90deg,#8A2BD6,#FF3B5C);animation:anPouls .5s ease-in-out infinite alternate}@keyframes anPouls{to{opacity:.55}}" +
       ".an-ov.porte .an-ombre small{color:#E9D8FF}" +
-      ".an-msg{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 82px);transform:translate(-50%,0) scale(.94);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:4;text-align:center;width:min(92vw,380px);" +
+      ".an-msg{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 70px);transform:translate(-50%,0) scale(.94);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:4;text-align:center;width:min(92vw,380px);" +
       "font:700 15px/1.3 system-ui,sans-serif;color:#F1E6D8;background:rgba(18,10,6,.9);border:1.5px solid #8A4A22;border-radius:12px;padding:8px 12px;box-shadow:0 3px 14px rgba(0,0,0,.4)}" +
       ".an-msg.on{opacity:1;transform:translate(-50%,0) scale(1)}.an-msg:not(.on){visibility:hidden}.an-msg small{display:block;margin-top:3px;font:600 12.5px/1.35 system-ui,sans-serif;color:#D9C2AA}.an-msg b{color:#FFD27A}" +
-      ".an-msg.fin{top:50%;transform:translate(-50%,-50%)!important;pointer-events:auto;padding:18px 16px;max-height:calc(100% - 80px);overflow-y:auto}.an-msg.fin>span{display:flex;flex-direction:column;gap:7px;align-items:center}" +
+      ".an-msg.fin{top:50%;bottom:auto;transform:translate(-50%,-50%)!important;pointer-events:auto;padding:18px 16px;max-height:calc(100% - 80px);overflow-y:auto}.an-msg.fin>span{display:flex;flex-direction:column;gap:7px;align-items:center}" +
       ".an-k{font:800 12px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#FF9A5A}.an-n{font:800 46px/1 Georgia,serif;color:#FFD27A!important}.an-env{color:#C9B9A8!important}" +
       ".an-bts{display:flex!important;flex-direction:row!important;gap:10px;margin-top:6px}.an-bts button,.an-go{min-width:110px;padding:12px 16px;border-radius:12px;border:1.5px solid #8A4A22;background:#2A170E;color:#F1E6D8;font:800 15px system-ui,sans-serif}" +
       ".an-bts .an-rejouer,.an-go{background:#E8B44A;border-color:#8A5A12;color:#1A0A04}" +
@@ -604,11 +591,13 @@
   }
 
   window.ouvrirAnneau = ouvrirAnneau; window.fermerAnneau = fermerAnneau;
-  // accès de test : seulement sous un navigateur de test (navigator.webdriver) ou si window.__AN_TEST est posé ; jamais chez un joueur
-  if (!((typeof navigator !== "undefined" && navigator.webdriver) || window.__AN_TEST)) return;
+  // accès de test : seulement sous un navigateur de test (navigator.webdriver) ou window.__AN_TEST, ET sur ce poste (localhost) ; jamais chez un joueur.
+  // Les pilotes automatiques ne sont PAS dans ce fichier (outils-tests/anneau-pilotes.js, injecté par les tests seulement).
+  const ici = typeof location === "undefined" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  if (!(ici && ((typeof navigator !== "undefined" && navigator.webdriver) || window.__AN_TEST))) return;
   window.__AN = () => JEU;
-  window.__AN_MOTEUR = { M, pilote: (n, g) => pilote(M, n, g), simuler: (n, g, max) => { const r = simuler(M, n, g, max); return r; }, NIVEAUX, decoderFantome, vsAnMoteur_ };
-  window.__AN_PILOTE = (niv, graine) => { if (JEU) JEU.auto = niv ? pilote(M, niv, graine) : null; };
+  window.__AN_MOTEUR = { M, decoderFantome, vsAnMoteur_ };
+  window.__AN_AUTO = f => { if (JEU) JEU.auto = f || null; };
   /** test seulement : saute au tronçon i (la marche n'est alors plus envoyée) */
   window.__AN_ALLER = i => { const J = JEU, E = J && J.E; if (!E) return; J.saute = true; E.x = M.segment(i).x0 + .01; E.seg = i; E.n0 = E.n; E.ev.length = 0; evenements(J, ["seg", i]); };
 })();

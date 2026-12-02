@@ -792,7 +792,7 @@
       ".vb-bar{display:block;height:9px;border-radius:9px;background:rgba(0,0,0,.35);overflow:hidden;border:1px solid rgba(255,255,255,.15)}.vb-bar i{display:block;height:100%;background:linear-gradient(90deg,#8B1A1A,#E0402F);border-radius:9px;transition:width .8s}" +
       ".vb-entree{all:unset;box-sizing:border-box;display:block;width:100%;margin-top:8px;padding:10px 12px;border-radius:14px;cursor:pointer;background:linear-gradient(100deg,#15131A,#3A1E24);color:#F4E6E0;box-shadow:0 2px 10px rgba(0,0,0,.18)}.vb-entree:focus-visible{outline:2px solid var(--accent,#4C9AFF);outline-offset:2px}" +
       ".vb-ov{display:flex;align-items:center;justify-content:center;background:rgba(10,8,14,.72);padding:16px}.vb-fiche{width:min(100%,400px);background:#1E1820;color:#F4E6E0;border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}" +
-      ".vb-coups{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}.vb-coups li{display:grid;grid-template-columns:1fr auto 56px;gap:8px;font:600 14px system-ui,sans-serif;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.05)}.vb-coups li.moi{background:rgba(232,137,62,.22)}.vb-coups b{text-align:right;color:#FF8A70}" +
+      ".vb-coups{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}.vb-coups .vb-ess{display:block;font:500 11px system-ui,sans-serif;opacity:.7}.vb-coups li{display:grid;grid-template-columns:1fr auto 56px;gap:8px;font:600 14px system-ui,sans-serif;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.05)}.vb-coups li.moi{background:rgba(232,137,62,.22)}.vb-coups b{text-align:right;color:#FF8A70}" +
       ".vb-note{margin:0;font:500 12px system-ui,sans-serif;opacity:.7}.vb-f{align-self:center;min-width:120px;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font:700 15px system-ui,sans-serif}" +
       ".ver-entree small{display:block;font-weight:500;opacity:.85;font-size:12px}.ver-entree .ver-ico{font-size:24px}.ver-entree:focus-visible{outline:2px solid var(--accent,#4C9AFF);outline-offset:2px}";
     document.head.appendChild(s);
@@ -853,7 +853,7 @@
   window.__VER_COUP = envoyerCoup;
   function etatBaron() {
     const moi = +lire(CLE_RECORD) || 0;
-    if (SRV) { const nm = moiNom(), mm = SRV.mois === MOIS_K ? moi : 0, coups = SRV.coups.map(c => { const mien = c.nom === nm, t = mien && mm && (!c.t || mm < c.t) ? mm : c.t; return { n: c.nom, t: t || null, d: degats(t || 0), moi: mien }; });
+    if (SRV) { const nm = moiNom(), mm = SRV.mois === MOIS_K ? moi : 0, coups = SRV.coups.map(c => { const mien = c.nom === nm, t = mien && mm && (!c.t || mm < c.t) ? mm : c.t; return { n: c.nom, t: t || null, d: degats(t || 0), moi: mien, e: Math.floor(+c.essais) || 0 }; });   // ✋ essais du mois (serveur)
       const total = coups.reduce((a, c) => a + c.d, 0), pvMax = SRV.pvMax || BARON_PV; return { coups, total, pvMax, pv: Math.max(0, pvMax - total), battu: total >= pvMax, direct: true, mois: SRV.mois }; }
     if (verTous()) {   // v21.42 : un joueur ne voit jamais de coups inventés : les vrais pilotes, en attendant le serveur
       const nm = moiNom(), noms = (typeof D !== "undefined" && D && D.personnes || []).map(p => p.nom), coups = noms.map(n => ({ n, t: n === nm && moi ? moi : null, d: n === nm ? degats(moi) : 0, moi: n === nm }));
@@ -878,11 +878,15 @@
       "<small>" + (e.battu ? trophee() + " pour tout le groupe 🏆" : e.pv + " / " + (e.pvMax || BARON_PV) + " points de vie · ensemble, faites-le tomber d'ici le " + (e.mois ? finMois(e.mois) : "31 janvier")) + "</small>" +
       '<small class="vb-proto">' + (e.direct ? "En direct · le meilleur chrono du mois de chacun" : e.charge ? "Chargement des coups du groupe…" : "Prototype : coups des autres inventés") + (voir ? " · <b>› Voir les coups</b>" : "") + "</small>" + (coupMoi || "") + "</span></div>";
   }
-  function htmlCoups(e) { return '<ul class="vb-coups">' + e.coups.slice().sort((a, b) => b.d - a.d).map(c => "<li" + (c.moi ? ' class="moi"' : "") + "><span>" + (typeof esc === "function" ? esc(c.n) : c.n) + "</span><span>" + (c.t ? fmt(c.t) : "pas encore couru") + "</span><b>" + (c.d ? "−" + c.d : "—") + "</b></li>").join("") + "</ul><p class=\"vb-note\">" + (e.direct ? "Chacun frappe avec son meilleur chrono du mois (pas la somme de ses courses)." : "Prototype : les coups des autres pilotes sont inventés. Chacun frappe avec son meilleur chrono du mois.") + "</p>"; }
+  /** ✋ « 23 essais » (texteEssais : js/9-minijeux.js) */
+  const essais = n => typeof texteEssais === "function" ? texteEssais(n) : (n > 0 ? n + " essai" + (n > 1 ? "s" : "") : "");
+  function htmlCoups(e) { const avecE = e.direct && e.coups.some(c => c.e > 0);
+    return '<ul class="vb-coups">' + e.coups.slice().sort((a, b) => b.d - a.d).map(c => "<li" + (c.moi ? ' class="moi"' : "") + "><span>" + (typeof esc === "function" ? esc(c.n) : c.n) + (e.direct && c.e > 0 ? '<small class="vb-ess">' + essais(c.e) + "</small>" : "") + "</span><span>" + (c.t ? fmt(c.t) : "pas encore couru") + "</span><b>" + (c.d ? "−" + c.d : "—") + "</b></li>").join("") + "</ul><p class=\"vb-note\">" + (e.direct ? "Chacun frappe avec son meilleur chrono du mois (pas la somme de ses courses)." : "Prototype : les coups des autres pilotes sont inventés. Chacun frappe avec son meilleur chrono du mois.") + "</p>" +
+    (avecE ? '<p class="vb-note">✋ ' + (typeof AIDE_ESSAIS === "string" ? AIDE_ESSAIS : "essais = parties jouées ce mois-ci, comptées depuis le 2 décembre") + "</p>" : ""); }
   window.VER_APRES = function (t, dedans) {
     if (!dedans) envoyerCoup(t);   // le tour part au serveur (meilleur chrono du mois) ; la fiche se met à jour à la réponse
     const avant = window.__BARON_AVANT || 0, e = etatBaron(), coup = degats(+lire(CLE_RECORD) || 0);
-    const gagne = coup - avant, h = htmlBaron(e, '<em class="vb-coup">' + "⚔️ Ton coup : " + coup + " dégâts" + (gagne > 0 && avant > 0 ? " (+" + gagne + ", record battu)" : "") + "<br><small>ton meilleur chrono du mois, pas la somme des courses</small>" + "</em>");
+    const gagne = coup - avant, h = htmlBaron(e, '<em class="vb-coup">' + "⚔️ Ton coup : " + coup + " dégâts" + (gagne > 0 && avant > 0 ? " (+" + gagne + ", record battu)" : "") + "<br><small>ton meilleur chrono du mois, pas la somme des courses" + (SRV && SRV.mois === MOIS_K && SRV.mesEssais > 0 ? " · ✋ " + essais(SRV.mesEssais) + " ce mois-ci" : "") + "</small>" + "</em>");
     return dedans ? h : '<div class="ver-baron">' + h + "</div>";
   };
   function ouvrirCoups() { styleVer(); chargerBaron(true); const e = etatBaron(), o = document.createElement("div"); o.className = "ver-ov vb-ov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Le Baron Harkonnen");

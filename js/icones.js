@@ -109,6 +109,23 @@
 
   const G = typeof self !== "undefined" ? self : globalThis;
   G.ICONES = I;
+  /* v21.61 (Théo, 02/12) · le Lutin impatient : un vrai lutin de Noël dessiné (l'émoji 🧝 est un elfe, dessiné différemment selon le téléphone).
+     En couleurs (pas currentColor) : il vit sur sa pastille vert sapin, liseré doré. Grille 32 × 32, lisible dès 15 px.
+     Tête de face, bonnet rouge pointu qui retombe sur le côté avec un grelot doré, bord blanc, oreilles pointues, joues roses,
+     sourcils froncés et bouche en moue (il attend !). Usage : lutinSvg() ou lutinSvg("grand"). */
+  const LUTIN = '<svg viewBox="0 0 32 32" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M9.3 18.6L3 14.2l1.1 5.4 5.6 3.2z" fill="#F5C49B" stroke="#7A4526" stroke-width=".9"/>' +             // oreille gauche (pointue)
+    '<path d="M22.7 18.6L29 14.2l-1.1 5.4-5.6 3.2z" fill="#F5C49B" stroke="#7A4526" stroke-width=".9"/>' +         // oreille droite
+    '<circle cx="16" cy="20.4" r="7.6" fill="#F8CFA6" stroke="#7A4526" stroke-width=".9"/>' +                    // visage
+    '<path d="M8.6 14.6Q9.4 5.2 18.6 3.6Q25.6 2.6 27.4 8.6Q24.6 7 21.8 8.6Q23.6 11.2 23.6 14.6z" fill="#E0342F" stroke="#7E1414" stroke-width=".9"/>' +   // bonnet rouge qui retombe
+    '<circle cx="27.3" cy="9.6" r="2.4" fill="#F4C64E" stroke="#8A5A0C" stroke-width=".8"/><path d="M26.4 9.9h1.8" stroke="#8A5A0C" stroke-width=".7"/>' +   // grelot doré
+    '<rect x="7.4" y="12.9" width="17.2" height="4" rx="2" fill="#FFFFFF" stroke="#B9C3CE" stroke-width=".7"/>' +   // bord blanc du bonnet
+    '<path d="M11.4 18.7l3.2 1M20.6 18.7l-3.2 1" stroke="#3A2214" stroke-width="1.4" fill="none"/>' +               // sourcils froncés
+    '<circle cx="13.4" cy="21.2" r="1.05" fill="#2A1A10"/><circle cx="18.6" cy="21.2" r="1.05" fill="#2A1A10"/>' +  // yeux
+    '<circle cx="11" cy="23.6" r="1.6" fill="#F08A8A" opacity=".85"/><circle cx="21" cy="23.6" r="1.6" fill="#F08A8A" opacity=".85"/>' +   // joues roses
+    '<path d="M14.4 25.8Q16 24.6 17.6 25.8" stroke="#6B2E1C" stroke-width="1.2" fill="none"/>' +                     // bouche en moue
+    "</svg>";
+  G.lutinSvg = function (classe) { return LUTIN.replace("<svg ", '<svg class="lutin-svg' + (classe ? " " + classe : "") + '" aria-hidden="true" focusable="false" '); };
   // v16.29 : Théo préfère garder les émojis pour l'instant ; passer à true pour afficher les icônes maison
   G.ICONES_ACTIVES = false;
   G.icoOu = function (cle, emoji, classe) { return G.ICONES_ACTIVES && I[cle] ? G.ico(cle, classe) : emoji; };

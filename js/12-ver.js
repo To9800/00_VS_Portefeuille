@@ -231,7 +231,7 @@ function vsVerMoteur_() {
   let FANT_SRV = [], MON_SRV = null, FANT_T = 0, FANT_APERCU = null;
   async function chargerFantomes(force) {
     if (apercu() || (!force && Date.now() - FANT_T < 30000)) return; FANT_T = Date.now();
-    try { const r = typeof posterAdmin === "function" ? await posterAdmin({ action: "ver", op: "etat", fantomes: 1 }, 15000) : null;
+    try { const r = typeof posterAdmin === "function" ? await (typeof depuisDemarrage === "function" ? depuisDemarrage : (n, f) => f())("verF", () => posterAdmin({ action: "ver", op: "etat", fantomes: 1 }, 15000)) : null;   // v21.69 : la partie de la grande question d'ouverture
       if (r && r.ok) { if (Array.isArray(r.coups)) { SRV = r; SRV_T = Date.now(); } FANT_SRV = Array.isArray(r.fantomes) ? r.fantomes : []; MON_SRV = r.monFantome && r.monFantome.f ? r.monFantome : null;
         if (JEU && JEU.etat === "intro") { JEU.G = fantomes(); introTexte(); dessiner(JEU); } } } catch (e) { /* sans fantômes */ }
   }
@@ -721,7 +721,7 @@ function vsVerMoteur_() {
   let SRV = null, SRV_T = 0;
   async function chargerBaron(force) {
     if (apercu() || (!force && Date.now() - SRV_T < 60000)) return; SRV_T = Date.now();
-    try { const r = typeof posterAdmin === "function" ? await posterAdmin({ action: "ver", op: "etat" }, 15000) : null; if (r && r.ok && Array.isArray(r.coups)) { SRV = r; poserEntreeVer(); } } catch (e) { /* plus tard */ }
+    try { const r = typeof posterAdmin === "function" ? await (typeof depuisDemarrage === "function" ? depuisDemarrage : (n, f) => f())("ver", () => posterAdmin({ action: "ver", op: "etat" }, 15000)) : null; if (r && r.ok && Array.isArray(r.coups)) { SRV = r; poserEntreeVer(); } } catch (e) { /* plus tard */ }
   }
   function etatBaron() {
     const moi = meilleurConnu();

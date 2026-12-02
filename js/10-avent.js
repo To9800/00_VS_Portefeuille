@@ -1373,13 +1373,13 @@ function garderDoresAvent(l, fin) {
 async function chargerDoresAvent() {
   try { if (AVENT_DORES_T || SOURCE !== "api" || simulation() || aventApercu() || aventPeriode() || aventNum() < 20261224) return;
     const o = JSON.parse(stock.get("versus.aventDores") || "null"), g = JSON.parse(stock.get("versus.aventRoi") || "null"); if (o && o.fin && g) return;   // Avent 26/11 : et le roi de Noël
-    AVENT_DORES_T = Date.now(); recevoirAvent(await posterAdmin({ action: "avent", op: "etat" })); } catch (e) { }
+    AVENT_DORES_T = Date.now(); recevoirAvent(await depuisDemarrage("avent", () => posterAdmin({ action: "avent", op: "etat" }))); } catch (e) { }
 }
 async function chargerAvent(force) {   // force : true = tout de suite ; un nombre = pas plus souvent que ce délai (ms) ; rien = une fois par minute
   const min = force === true ? 0 : typeof force === "number" ? force : 60000;
   if (!aventEnLigne() || Date.now() - AVENT_SRV_T < min) return;
   AVENT_SRV_T = Date.now();
-  try { const rep = await posterAdmin({ action: "avent", op: "etat" }); AVENT_ECHEC = !(rep && rep.ok); recevoirAvent(rep); } catch (e) { AVENT_ECHEC = true; /* hors ligne : les jeux marchent quand même */ }
+  try { const rep = await depuisDemarrage("avent", () => posterAdmin({ action: "avent", op: "etat" })); AVENT_ECHEC = !(rep && rep.ok); recevoirAvent(rep); } catch (e) { AVENT_ECHEC = true; /* hors ligne : les jeux marchent quand même */ }
   majClassementsAvent(); envoyerFileAvent();
 }
 /** case 24 : « 🎁 Les cadeaux du traîneau : Clément 42 » pour chaque jeu, et le roi des jeux de Noël (pour rire, aucun point) */

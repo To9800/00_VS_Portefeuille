@@ -159,7 +159,9 @@ async function charger(frais) {
   try {
     if (navigator.onLine === false && !DEMARRAGE) throw new Error("Hors connexion");   // au démarrage, l'iPhone dit parfois « hors ligne » une fraction de seconde : on essaie quand même
     const ab = window.AbortController ? new AbortController() : null, minu = ab ? setTimeout(() => ab.abort(), 20000) : null;
-    const json = await lireApi(url, cle, "data", { frais: !!frais, moi: moiVrai() || undefined }, ab ? ab.signal : undefined);
+    let json = null;
+    if (!DEM_ESSAYE && demarrageAPoser()) { DEM_ESSAYE = true; json = await questionDemarrage(url, cle, frais, ab ? ab.signal : undefined); }   // v21.69 : ⚡ une seule question à l'ouverture
+    if (!json) json = await lireApi(url, cle, "data", { frais: !!frais, moi: moiVrai() || undefined }, ab ? ab.signal : undefined);   // ancien serveur, classement en erreur, ou rafraîchissement : comme avant
     clearTimeout(minu);
     if (!json.ok) {
       if (json.erreur === "cle" || json.erreur === "bloque") { stock.del(CLES.cle); ouvrirCle(json.message); return; }
@@ -167,6 +169,7 @@ async function charger(frais) {
       const er = new Error(json.message || "Réponse inattendue du fichier"); er.serveur = true; throw er;
     }
     ERREUR_SERVEUR = ""; DEMARRAGE = false; D = json; voilerMoisIncomplet(); SOURCE = "api"; EN_CHARGEMENT = false; stock.set(CLES.cache, JSON.stringify(json)); afficherTout();
+    distribuerDemarrage();   // v21.69 : trésor, Avent, mini-jeu du mois, tickets : affichés tout de suite avec la réponse unique (plus d'attente de 2,5 à 3,2 s)
     setTimeout(() => { try { annoncerExclusifs(); } catch (e) { /* rien */ } }, 1200);
     setTimeout(() => { try { bullePortrait(); } catch (e) { /* rien */ } }, 2500);   // V16.26
     setTimeout(() => { try { teaserEcurie(); } catch (e) { /* rien */ } }, 1800);
@@ -182,6 +185,52 @@ async function charger(frais) {
     $("#v-classement").innerHTML = '<div class="vide">Impossible de joindre le fichier.<br><small>' + esc(e.message || e) + '</small><br><br><button class="btn" type="button" id="reessayer">Réessayer</button></div>';
     $("#reessayer").addEventListener("click", () => charger(true));
   } finally { btn.classList.remove("spin"); EN_CHARGEMENT = false; }
+}
+/* ---------- ⚡ v21.69 (Théo, 02/12) · L'OUVERTURE EN UNE SEULE « GRANDE QUESTION » (serveur V126, action demarrage) ----------
+   À l'ouverture, l'appli posait une question par morceau (classement, trésors, tickets, Avent, mini-jeu du mois, ver…), chacune 1 à 3 s, certaines
+   après des minuteries : le trésor et l'Avent n'arrivaient qu'au bout d'une dizaine de secondes. Désormais UNE question, en lecture seule et sans
+   verrou au serveur, rapporte toutes les réponses ; chaque fonction de chargement (chargerTresors, chargerAvent, chargerMJ, chargerTickets, le ver)
+   prend SA partie comme si sa réponse était arrivée seule (depuisDemarrage), une seule fois, dans la minute.
+   Repli : ancien serveur (« Action inconnue »), réseau coupé, partie en erreur ou absente → l'appel séparé d'avant, rien ne change.
+   Simulation (date simulée, vue joueur) : jamais (tout reste comme avant). Rafraîchissements et envois : inchangés (appels séparés). */
+const DEM_NOMS = ["data", "tresors", "tickets", "avent", "mj", "ver"], DEM_VIE = 60000, DEM_NON = "versus.demNon";
+/** la grande question est-elle à poser ? (pas en simulation ; pas à un ancien serveur qui l'a refusée il y a moins de 6 h) */
+function demarrageAPoser() { if (simulation()) return false; const n = Number(stock.get(DEM_NON)) || 0; return !(n > 0 && Date.now() - n < 6 * 3600e3 && Date.now() >= n); }
+let DEM_ESSAYE = false, DEM_ATTENTE = null, DEM_PARTS = null, DEM_T = 0;
+const DEM_PRIS = {};
+/** la grande question : renvoie la partie « data » (le classement) si elle est bonne, la réponse d'erreur de clé telle quelle, ou null (→ appel séparé) */
+async function questionDemarrage(url, cle, frais, signal) {
+  let fin = () => {}; DEM_ATTENTE = new Promise(r => { fin = r; });
+  try {
+    const j = await lireApi(url, cle, "demarrage", { frais: !!frais, moi: moiVrai() || undefined, parts: DEM_NOMS }, signal);
+    if (j && j.ok === true && j.demarrage === true && j.parts && typeof j.parts === "object") {
+      DEM_PARTS = j.parts; DEM_T = Date.now(); fin(true);
+      const d = j.parts.data; return d && d.ok === true && Array.isArray(d.personnes) ? d : null;
+    }
+    fin(false);
+    if (j && j.ok === false && j.erreur === "format") stock.set(DEM_NON, String(Date.now()));   // ancien serveur : on ne lui repose pas la question pendant 6 h
+    return j && j.ok === false && ["cle", "bloque", "config"].includes(j.erreur) ? j : null;   // clé refusée : traité comme avant ; « Action inconnue » (ancien serveur) ou autre : appels séparés
+  } catch (e) { fin(false); throw e; }   // réseau : le chargement habituel réessaie (sans la grande question)
+}
+/** chaque chargement passe par ici : la partie reçue avec la grande question (bonne, fraîche, pas encore prise), sinon son appel séparé (envoi) */
+async function depuisDemarrage(nom, envoi) {
+  if (DEM_ATTENTE && !simulation()) {
+    try { await DEM_ATTENTE; } catch (e) { /* jamais bloquant */ }
+    const r = DEM_PARTS && DEM_PARTS[nom === "verF" ? "ver" : nom];   // le ver : la même partie (avec fantômes) sert au Baron (« ver ») et aux fantômes (« verF »)
+    if (r && r.ok === true && !DEM_PRIS[nom] && Date.now() - DEM_T < DEM_VIE) { DEM_PRIS[nom] = true; return r; }
+  }
+  return envoi();
+}
+/** un envoi qui change l'une de ces parties (départ de trésor, case, record, geste, course, tablette) : celles pas encore prises ne sont plus à jour (on relira) */
+const DEM_ECRIT = /^(tresor(Depart|Arret|Aide|Trouve)|avent|aventCase|mj|ver|deballer)$/;
+function oublierDemarrage(corps) { if (DEM_PARTS && corps && DEM_ECRIT.test(String(corps.action)) && !["etat", "fantome", "apercu"].includes(corps.op)) DEM_PARTS = null; }
+/** dès que le classement est là : chaque morceau visible prend sa partie tout de suite (avant : minuteries de 2,5 s et 3,2 s, puis une question chacun) */
+function distribuerDemarrage() {
+  if (!DEM_PARTS) return;
+  try { if (typeof chargerTresors === "function" && typeof TRESORS !== "undefined" && !TRESORS && tresorsOuverts()) chargerTresors().then(() => { if (typeof chercheursNoel === "function" && chercheursNoel().length && ["classement", "fiche"].includes(vueActive())) rendreVue(vueActive()); }).catch(() => {}); } catch (e) { /* plus tard */ }
+  try { if (typeof chargerAvent === "function" && typeof aventEnLigne === "function" && aventEnLigne() && !AVENT_SRV_T) chargerAvent(true); } catch (e) { /* plus tard */ }
+  try { if (typeof chargerMJ === "function" && typeof mjOuvert === "function" && mjOuvert()) chargerMJ(); } catch (e) { /* plus tard */ }
+  try { if (typeof chargerTickets === "function") chargerTickets(); } catch (e) { /* plus tard */ }
 }
 let EN_CHARGEMENT = false;
 let ERREUR_SERVEUR = "";
@@ -305,6 +354,7 @@ let CODES = [], aRevoquer = null;
 async function posterAdmin(corps, ms) {   // v20.84 : délai optionnel (ms), 30 s par défaut
   if (simulation()) return { ok: false, erreur: "simulation", message: MSG_SIMULATION };
   if (navigator.onLine === false) return { ok: false, erreur: "reseau", message: "📴 Hors connexion : réessaie quand le réseau revient." };
+  oublierDemarrage(corps);   // v21.69
   try { return await envoyerApi(apiUrl(), Object.assign({ cle: stock.get(CLES.cle) }, corps), ms); }
   catch (e) { return { ok: false, message: e.message }; }
 }

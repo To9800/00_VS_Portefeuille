@@ -30,7 +30,7 @@ async function chargerMJ(force) {
   if (!force && Date.now() - MJ_T < 60000) return;
   MJ_T = Date.now();
   MJ_EN_COURS = (async () => {
-    const parti = Date.now(), rep = await posterAdmin({ action: "mj", op: "etat" });
+    const parti = Date.now(), rep = await depuisDemarrage("mj", () => posterAdmin({ action: "mj", op: "etat" }));   // v21.69 : la partie de la grande question d'ouverture, sinon l'appel seul
     if (!rep || !rep.ok) { MJ_T = Date.now() - 50000; return; }   // pas de réponse : on réessaie dans 10 s au plus tôt
     if (!rep.ouvert) return;
     if (parti <= MJ_GESTE_T) return;   // relecture jeu-code-donnees : réponse partie AVANT le dernier geste réussi, elle ne sait pas qu'il a eu lieu

@@ -780,6 +780,56 @@ function leaderSaison() {
   return c.mois.length ? c.classement[0] : null;
 }
 function moisEnTete(nom, y) { return championnat(y).mois.filter(m => m.places[nom] === 1).length; }
+/* ---------- 🧝 « Lutin impatient » (v21.61, Théo 02/12) : offert à TOUS les pilotes, en excuse pour le nouveau départ des jeux de Noël ----------
+   Gagné dès que l'appli reçoit du serveur la remise à zéro de l'Avent (V121, « repart ») : noté pour toujours sur l'appareil (versus.lutin).
+   SEULE exception au tour de chauffe : visible dès décembre à côté du nom (ligne du Classement, en-tête de la vitrine), sans les autres badges
+   ni l'onglet Badges ; dès janvier, il rejoint les badges possédés (épinglable). Jamais noté en simulation ni en aperçu admin. */
+const LUTIN = { id: "lutin", ico: "🧝", nom: "Lutin impatient", t: "🧝 Lutin impatient : offert à tous les pilotes le 2 décembre 2026, pour le nouveau départ des jeux de Noël (même parcours pour tout le monde). Merci de votre patience !" };
+/** 🧝 « impatient » : au toucher, il tape du pied (0,6 s, une fois ; rien avec « réduire les animations ») et la bulle change à chaque fois
+ *  (la première = l'explication complète). Au repos : aucune animation (batterie). */
+const LUTIN_PHRASES = ["🧝 Alors, ce serveur, il arrive ?", "🧝 J'attends depuis le 2 décembre, moi !", "🧝 Encore un peu de patience… ou pas.", "🧝 Offert à tous pour le nouveau départ des jeux de Noël 🎄", "🧝 Tap tap tap… c'est long, la patience !"];
+let LUTIN_N = 0;
+document.addEventListener("click", ev => {   // phase de capture : le texte est changé AVANT que la bulle (toast / vitrine) ne le lise
+  const b = ev.target && ev.target.closest && ev.target.closest(".bdg.lutin"); if (!b) return;
+  b.dataset.bdg = LUTIN_N === 0 ? LUTIN.t : LUTIN_PHRASES[(LUTIN_N - 1) % LUTIN_PHRASES.length]; LUTIN_N++;
+  if (!reduit) { b.classList.remove("tape"); void b.offsetWidth; b.classList.add("tape"); clearTimeout(b._tape); b._tape = setTimeout(() => b.classList.remove("tape"), 700); }
+}, true);
+function lutinOffert() { try { return Number(stock.get("versus.lutin")) > 0; } catch (e) { return false; } }
+function aLutin(nom) { try { return lutinOffert() && !!D && Array.isArray(D.personnes) && D.personnes.some(p => p.nom === nom); } catch (e) { return false; } }
+function badgeLutin() { return { id: LUTIN.id, ico: LUTIN.ico, nom: LUTIN.nom, niv: 1, html: '<span class="bdg lutin" data-bdg="' + esc(LUTIN.t) + '">' + LUTIN.ico + "</span>" }; }
+/** sur la ligne du Classement quand les autres badges sont cachés (tour de chauffe, rideau de la course) : le Lutin seul */
+function badgeLutinLigne(nom) { return aLutin(nom) ? '<span class="bdgs lutin-seul">' + badgeLutin().html + "</span>" : ""; }
+/** la remise à zéro est arrivée du serveur : le Lutin est distribué (une fois pour toutes), annoncé, et la vue se redessine */
+function distribuerLutin(rp) {
+  try { rp = Number(rp); if (!(rp > 0) || simulation() || (typeof aventApercu === "function" && aventApercu()) || lutinOffert()) return;
+    stock.set("versus.lutin", String(rp));
+    if (D && document.readyState !== "loading") setTimeout(() => { try { const v = vueActive(); if ((v === "classement" || v === "fiche") && !document.querySelector(".av-ov")) rendreVue(v); else annoncerLutin(); } catch (e) { } }, 0);
+  } catch (e) { /* jamais bloquant */ }
+}
+/** une seule fois par appareil, à la première apparition : la fenêtre d'annonce (même fenêtre que les succès dorés, « revel excl-an »).
+ *  Jamais en simulation ni en aperçu admin ; attend qu'aucune autre fenêtre ne soit ouverte (calendrier, cérémonie, règles). Le bouton retour la ferme (fermerFenetreOuverte). */
+function annoncerLutin() {
+  try { if (!lutinOffert() || simulation() || apercuSaison() || (typeof aventApercu === "function" && aventApercu()) || stock.get("versus.lutinVu")) return;
+    if (document.querySelector(".revel, .regles, .nvs, .av-ov, .av-case, .af3d") || (typeof BA_OUVERTE !== "undefined" && BA_OUVERTE)) return;   // une autre fenêtre : ce sera au prochain affichage du Classement
+    stock.set("versus.lutinVu", "1");
+    const o = document.createElement("div"); o.className = "revel excl-an lutin-an"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Nouveau départ des jeux de Noël");
+    o.innerHTML = '<div class="rv-c"><span class="tuto-k">🔧 Nouveau départ des jeux de Noël</span>' +
+      '<p class="lt-txt">Les scores et les essais des jeux de Noël repartent à zéro, avec le même parcours pour tout le monde. Merci pour votre patience !</p>' +
+      '<div class="ea-l" style="--i:0"><span class="ea-ico" aria-hidden="true">' + LUTIN.ico + "</span><b>" + esc(LUTIN.nom) + "</b><small>Offert à tous les pilotes</small></div>" +
+      '<p class="lt-txt">Il est maintenant à côté de ton nom, et de celui de chaque pilote, dans le Classement.</p>' +
+      '<div class="btn-row"><button class="btn acc" type="button" data-lt="voir">🧝 Voir mon badge</button><button class="btn ghost" type="button" data-lt="ok" aria-label="Fermer">Fermer</button></div></div>';
+    document.body.appendChild(o);
+    const fermer = () => o.remove();
+    o.querySelector('[data-lt="ok"]').addEventListener("click", fermer);
+    o.querySelector('[data-lt="voir"]').addEventListener("click", () => { fermer(); voirLutin(); });
+  } catch (e) { /* jamais bloquant */ }
+}
+/** « Voir mon badge » : le Classement, et la ligne du pilote brille quelques secondes */
+function voirLutin() {
+  try { const moi = moiPilote(); if (vueActive() !== "classement") allerA("classement");
+    setTimeout(() => { const l = [...document.querySelectorAll("#v-classement .pos[data-nom]")].find(x => x.dataset.nom === moi); if (!l) return;
+      l.scrollIntoView({ block: "center", behavior: reduit ? "auto" : "smooth" }); l.classList.add("lutin-vu"); setTimeout(() => l.classList.remove("lutin-vu"), 3600); }, 250); } catch (e) { /* rien */ }
+}
 /** Petits badges à côté du nom (classement) : leader, titres de champion, exclusifs */
 /** V16.3 · badges possédés (titres de saison puis exclusifs, du plus prestigieux au moins) : [{ id, ico, nom, html }] */
 function badgesPossedes(nom) {
@@ -797,11 +847,12 @@ function badgesPossedes(nom) {
   // Trophées v2 : succès DORÉS (le premier) puis succès réussis ensuite (badge à la couleur du palier)
   exclusifsDe(nom).sort((a, b) => b.palier - a.palier).forEach(x => l.push({ id: x.id, ico: x.ico, nom: x.nom, niv: x.palier, html: '<span class="bdg ex n' + x.palier + ' or" data-bdg="' + esc("🥇 " + x.ico + " " + x.nom + " · succès doré : " + nom + " a été le premier à " + x.def.replace("l'indice", "le " + idx) + ". Il garde l'exclusif " + libGains([x.bonus]) + ", en un seul exemplaire.") + '">' + x.ico + "</span>" }));
   succesSuivantDe(nom).sort((a, b) => b.palier - a.palier).forEach(x => l.push({ id: "a-" + x.id, ico: x.ico, nom: x.nom, niv: 0, html: '<span class="bdg ex sc-b p-' + PALIERS[x.palier].id + '" data-bdg="' + esc(PALIERS[x.palier].ico + " " + x.ico + " " + x.nom + " · succès " + PALIERS[x.palier].nom.toLowerCase() + " : " + nom + " l'a réussi (" + x.def.replace("l'indice", "le " + idx) + ").") + '">' + x.ico + "</span>" }));
+  if (aLutin(nom)) l.push(badgeLutin());   // 🧝 v21.61 : offert à tous (le moins prestigieux, en dernier)
   return l;
 }
 /** Les badges affichés : ceux épinglés dans l'Écurie (3 au plus), sinon les 3 plus prestigieux */
 function badgesAffiches(nom, e) {
-  if (basesSeules()) return [];
+  if (basesSeules()) return aLutin(nom) ? [badgeLutin()] : [];   // 🧝 v21.61 : pendant le tour de chauffe, le Lutin seul
   const tous = badgesPossedes(nom), choix = (e || equipDe(nom)).badges;
   if (!Array.isArray(choix)) return tous.slice(0, 3);
   return choix.map(id => tous.find(b => b.id === id)).filter(Boolean).slice(0, 3);
@@ -819,7 +870,7 @@ function badgesNom(nom, e) {
 /** lot47 · badges de la « ligne vivante » du Classement (saison seulement) : les 3 épinglés au plus, puis « +N ».
  *  Plus de 🟡 ici : le leader du championnat se voit à sa tête cerclée d'or (et c'est expliqué dans le détail de sa ligne). */
 function badgesLigne(nom, e) {
-  if (basesSeules() || !saisonJouee() || (typeof moisSousRideau === "function" && moisSousRideau())) return "";   // v21.44 : les badges attendent la course
+  if (basesSeules() || !saisonJouee() || (typeof moisSousRideau === "function" && moisSousRideau())) return badgeLutinLigne(nom);   // v21.44 : les badges attendent la course (🧝 v21.61 : sauf le Lutin)
   const tous = badgesPossedes(nom); if (!tous.length) return "";
   const vus = badgesAffiches(nom, e), autres = tous.filter(b => !vus.some(x => x.id === b.id));
   return '<span class="bdgs">' + vus.map(b => b.html).join("") + (autres.length ? '<span class="bdg bdg-plus" data-bdg="' + esc(nom + " a aussi : " + autres.map(b => b.ico + " " + b.nom).join(", ") + ". Tout est dans sa vitrine (touche son nom). Chacun choisit ses 3 badges dans Podium › Écurie › Badges.") + '">+' + autres.length + "</span>" : "") + "</span>";

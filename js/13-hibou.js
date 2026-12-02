@@ -877,7 +877,7 @@
       ".hib-tourne{position:absolute;inset:0;z-index:8;display:none;align-items:center;justify-content:center;text-align:center;padding:20px;background:rgba(7,10,28,.92);font:800 20px/1.3 system-ui,sans-serif;color:#FFE7A3}" +
       "@media (orientation:landscape) and (pointer:coarse) and (max-height:560px){.hib-tourne{display:flex}}" +
       ".hib-carte small{color:#C9D4FF;font:600 12.5px/1.35 system-ui,sans-serif}.hib-geste{font-weight:700!important;color:#FFE7A3!important}" +
-      "@media (max-width:374px){.hib-hud{gap:4px;font-size:12.5px}.hib-hud span{padding:6px 6px}}body.hib-ouvert>*:not(.hib-ov){visibility:hidden}@media (prefers-reduced-motion:reduce){.hib-msg{transition:none}}";
+      "@media (max-width:374px){.hib-hud{gap:4px;font-size:12.5px}.hib-hud span{padding:6px 6px}}body.hib-ouvert>*:not(.hib-ov){visibility:hidden;content-visibility:hidden}@media (prefers-reduced-motion:reduce){.hib-msg{transition:none}}";
     document.head.appendChild(s);
   }
 

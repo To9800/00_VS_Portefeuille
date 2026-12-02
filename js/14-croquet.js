@@ -741,7 +741,7 @@
       ".cq-carte small{color:#6E5A48;font:600 12.5px/1.35 system-ui,sans-serif}.cq-geste{font:700 14px/1.4 system-ui,sans-serif!important;color:#8A1022!important}" +
       ".cq-tourne{position:absolute;inset:0;z-index:8;display:none;align-items:center;justify-content:center;text-align:center;padding:20px;background:rgba(30,22,12,.94);font:800 20px/1.3 system-ui,sans-serif;color:#F4EAD2}" +
       "@media (orientation:landscape) and (pointer:coarse) and (max-height:560px){.cq-tourne{display:flex}}" +
-      "@media (max-width:374px){.cq-hud{gap:4px;font-size:12.5px}.cq-hud span{padding:6px 6px}}body.cq-ouvert>*:not(.cq-ov){visibility:hidden}@media (prefers-reduced-motion:reduce){.cq-msg,.cq-reine{transition:none}}";
+      "@media (max-width:374px){.cq-hud{gap:4px;font-size:12.5px}.cq-hud span{padding:6px 6px}}body.cq-ouvert>*:not(.cq-ov){visibility:hidden;content-visibility:hidden}@media (prefers-reduced-motion:reduce){.cq-msg,.cq-reine{transition:none}}";
     document.head.appendChild(s);
   }
 

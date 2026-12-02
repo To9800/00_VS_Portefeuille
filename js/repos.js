@@ -10,16 +10,16 @@
        rien ne disparaît. Les jeux (Avent, mini-jeux, ver, plein écran) ne sont jamais touchés.
    Économie :
      1. Le décor de la course (piste 2D : SMIL + animations CSS de la piste, des têtes et des effets ; décor 3D : voir piste.js) ne bouge que
-        10 s après l'arrivée sur la page de la course, 10 s après un toucher SUR LA PISTE (pas ailleurs), toujours en plein écran (.gp-plein)
+        5 s après l'arrivée sur la page de la course, 5 s après un toucher SUR LA PISTE (pas ailleurs), toujours en plein écran (.gp-plein)
         et pendant une course qui roule. Le reste du temps il est figé mais complet. Une piste hors de l'écran est toujours en pause.
-     2. Le mode repos : REPOS_MS (10 s, v21.61) sans toucher l'écran → les autres animations décoratives (CSS de main et du calendrier fermé) s'arrêtent ;
+     2. Le mode repos : REPOS_MS (5 s, Théo 02/12 ; avant 10 s) sans toucher l'écran → les autres animations décoratives (CSS de main et du calendrier fermé) s'arrêtent ;
         le moindre geste les relance (mais ne réveille pas la piste : c'est la règle 1 qui décide pour elle).
         Jamais pendant un jeu (une grande toile de jeu à l'écran, une case de l'Avent ouverte, le plein écran de la course).
    Course 3D, vitrines 3D, mouchard : ils lisent window.BATTERIE (piste.js, js/mouchard.js).
    Tests : outils-tests/trepos.js, outils-tests/tbatterie.js
    ============================================================ */
 (() => {
-  const REPOS_MS = 10000, EVEIL_MS = 10000, CLE = "versus.anim", MODES = ["complet", "eco", "aucune"];
+  const REPOS_MS = 5000, EVEIL_MS = 5000,   /* Théo, 02/12 (nuit) : 5 s au lieu de 10 */ CLE = "versus.anim", MODES = ["complet", "eco", "aucune"];
   const lireMode = () => { try { const m = localStorage.getItem(CLE); return MODES.includes(m) ? m : "eco"; } catch (e) { return "eco"; } };
   let MODE = lireMode(), dernier = Date.now(), dort = false, reveil2D = Date.now() + EVEIL_MS, present2D = false;
   const html = document.documentElement;
@@ -60,17 +60,18 @@
   }
   function majPistes() {
     try {
-      // arrivée sur la page de la course : une piste vient d'apparaître (onglet, sous-onglet, ouverture de l'appli) → 10 s de décor animé
+      // arrivée sur la page de la course : une piste vient d'apparaître (onglet, sous-onglet, ouverture de l'appli) → 5 s de décor animé
       const pi = document.getElementById("gp-piste"), p = affiche(pi);
       if (p && !present2D) reveil2D = Date.now() + EVEIL_MS;
       present2D = p;
-      svgs().forEach(s => { const on = eveillee(s, s._api);
+      const defile = DEFILE;   // pendant un défilement : rien ne repart
+      svgs().forEach(s => { const on = !defile && eveillee(s, s._api);
         try { const pa = s.animationsPaused(); if (on && pa) s.unpauseAnimations(); else if (!on && !pa) s.pauseAnimations(); } catch (e) { }
         const b = s.parentNode; if (b && b.classList) b.classList.toggle("p2-dort", !on); });
       if (pi) pi.classList.toggle("p2-dort", !eveillee(pi, null));
     } catch (e) { /* jamais bloquant */ }
   }
-  /** un toucher sur la piste elle-même (le dessin, ses têtes) : 10 s de décor animé ; un toucher ailleurs ne la réveille pas */
+  /** un toucher sur la piste elle-même (le dessin, ses têtes) : 5 s de décor animé ; un toucher ailleurs ne la réveille pas */
   function toucherPiste(ev) {
     try { const t = ev.target; if (!t || !t.closest || !t.closest("#gp-scene, .gp-rendu, .gp-tags3, svg.p2-svg")) return;
       reveil2D = Date.now() + EVEIL_MS; majPistes(); } catch (e) { }
@@ -144,7 +145,13 @@
 
   ["pointerdown", "touchstart", "keydown", "wheel"].forEach(t => document.addEventListener(t, reveiller, { capture: true, passive: true }));
   ["pointerdown", "touchstart"].forEach(t => document.addEventListener(t, toucherPiste, { capture: true, passive: true }));
-  document.addEventListener("scroll", reveiller, { capture: true, passive: true });
+  // Théo, 02/12 (nuit) : « on ne peut pas défiler le Podium » → pendant qu'on fait défiler, TOUT le décor animé se met en pause (rien ne se redessine
+  // sous le doigt) ; 0,3 s après le dernier défilement, il reprend s'il est éveillé. Le défilement ne réveille plus le décor à lui seul.
+  let finDefile = 0, DEFILE = false;   // (une classe sur body forçait un recalcul de style de toute la page à chaque défilement : on ne touche qu'aux pistes)
+  document.addEventListener("scroll", () => {
+    try { DEFILE = true; svgs().forEach(sv => { try { if (!sv.animationsPaused()) sv.pauseAnimations(); } catch (e) { } });
+      clearTimeout(finDefile); finDefile = setTimeout(() => { DEFILE = false; dernier = Date.now(); majPistes(); }, 300); } catch (e) { }
+  }, { capture: true, passive: true });
   document.addEventListener("scroll", () => { if (!majPistes.f) majPistes.f = setTimeout(() => { majPistes.f = 0; majPistes(); }, 250); }, { capture: true, passive: true });   // une piste qui sort de l'écran s'arrête vite
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { reveiller(); majPistes(); } });
   setInterval(() => {

@@ -1,4 +1,5 @@
-/* Test (26/11/2026) · bandeau « 📋 Ton relevé de … » : après le relevé de fin de mois, chaque pilote voit SON % du mois (jamais celui d'un autre,
+/* Test (26/11/2026 ; 02/12 : bandeau RETIRÉ, décision de Théo) · plus de bandeau « 📋 Ton relevé de … » (les gens font confiance au relevé automatique) ;
+   la correction reste possible soi-même depuis le bouton du relevé, jusqu'à la date limite. Ancien test : bandeau « 📋 Ton relevé de … » : après le relevé de fin de mois, chaque pilote voit SON % du mois (jamais celui d'un autre,
    jamais un montant), avec « ✏️ Corriger » (formulaire ouvert sur ce mois) et ✕ « C'est bon » (rangé pour ce mois sur cet appareil),
    jusqu'à la date limite donnée par etatReleve (7 jours après la première saisie, comme le serveur) ; plus rien une fois le relevé figé.
    Lancer depuis la racine, serveur local ouvert : python3 -m http.server 8771 &  puis  node outils-tests/tverif-releve.js
@@ -56,71 +57,19 @@ const lire = (p, vue) => p.evaluate(v => { const x = document.querySelector("#v-
     btn: [...x.querySelectorAll("button")].map(y => (y.getAttribute("aria-label") || y.textContent).trim()) }; }, vue);
 (async () => {
   const b = await chromium.launch(), ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t + (c || d === undefined ? "" : "  →  " + JSON.stringify(d))); };
-  const errs = [];
   const KEV = { role: "perso", nom: "Kévin" };
-  // 1 · le 1/12 (tour de chauffe : le relevé de novembre 2026 compte pour le bandeau), en clair et en sombre
-  for (const sombre of [false, true]) {
-    const tag = sombre ? " (sombre)" : " (clair)";
-    const { p, ctx, err } = await ouvrir(b, "2026-12-01T10:00:00", KEV, { sombre });
-    const x = await lire(p, "classement");
-    ok(!!x && /Ton relevé de novembre : \+2,3\s%\s\(PEA \+1,8\s%, assurance vie \+3,1\s%\)/.test(x.t), "1/12 : bandeau sur l'accueil avec le bon % (+2,3 %, PEA +1,8 %, assurance vie +3,1 %)" + tag, x && x.t);
-    ok(!!x && /Une erreur \? Tu peux le corriger jusqu'au 7 décembre à 19 h 07\./.test(x.t), "1/12 : la date limite est celle de l'appli (7 décembre à 19 h 07, 7 jours après l'import)" + tag, x && x.t);
-    ok(!!x && x.btn.some(t => /Corriger/.test(t)) && x.btn.some(t => /C'est bon/.test(t)), "boutons « ✏️ Corriger » et ✕ « C'est bon »" + tag, x && x.btn);
-    ok(!!x && !SIGNES.some(s => x.t.includes(s)), "jamais le % d'un autre joueur (Théo, Clément)" + tag, x && x.t);
-    ok(!!x && !/€/.test(x.t + x.html), "aucun « € » dans le bandeau" + tag);
-    ok(!!x && !x.deb && !x.recouvre && x.pos !== "fixed" && x.pos !== "absolute" && x.haut, "à 390 px : rien ne déborde, dans le flux en haut de la page (visible sans défiler), ne recouvre rien" + tag, x);
-    await p.locator("#v-classement > .bd-releve").screenshot({ path: CAP + "/bandeau-releve-" + (sombre ? "sombre" : "clair") + ".png" });
-    await p.screenshot({ path: CAP + "/accueil-" + (sombre ? "sombre" : "clair") + ".png" });
-    // aussi sur le Podium
-    await p.evaluate(() => allerA("trophees")); await p.waitForTimeout(1200);
-    await p.evaluate(() => document.querySelectorAll(".tuto, .revel, .bulle-portrait, .av-ov, .ba").forEach(x => x.remove()));
-    const y = await lire(p, "trophees");
-    ok(!!y && /Ton relevé de novembre : \+2,3/.test(y.t) && !y.deb && !y.recouvre, "le même bandeau en haut du Podium, sans débordement" + tag, y);
-    errs.push(...err); await ctx.close();
+  for (const quand of ["2026-12-01T10:00:00", "2026-12-05T18:00:00"]) {
+    const { p, ctx, err } = await ouvrir(b, quand, KEV);
+    const c = await lire(p, "classement"), t = await lire(p, "trophees"), n = await p.evaluate(() => document.querySelectorAll(".bd-releve").length);
+    ok(!c && !t && n === 0, quand.slice(0, 10) + " : plus aucun bandeau « Ton relevé… corriger » (Classement, Podium)", { c, t, n });
+    // la correction reste possible soi-même : le formulaire du relevé s'ouvre sur novembre 2026, pour Kévin
+    await p.evaluate(() => ouvrirSaisie(202611)); await p.waitForTimeout(600);
+    const f = await p.evaluate(() => ({ ouvert: !$("#saisie").hidden, mois: $("#r-mois") && $("#r-mois").value, nom: R && R.nom, champ: !!$("#r-c0") }));
+    ok(f.ouvert && f.mois === "202611" && f.nom === "Kévin" && f.champ, quand.slice(0, 10) + " : la saisie du relevé s'ouvre toujours sur novembre, pour corriger soi-même", f);
+    ok(!err.length, "0 erreur JS " + JSON.stringify(err));
+    await ctx.close();
   }
-  // 2 · le 5/12 : toujours là, même date limite ; « Corriger » ouvre le formulaire sur novembre ; ✕ le range, même après rechargement
-  { const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
-    const { p, err } = await ouvrir(b, "2026-12-05T18:00:00", KEV, { ctx });
-    const x = await lire(p, "classement");
-    ok(!!x && /\+2,3\s%/.test(x.t) && /jusqu'au 7 décembre à 19 h 07/.test(x.t), "5/12 : bandeau avec le bon % et la bonne date", x && x.t);
-    await p.locator('#v-classement > .bd-releve [data-bdr="corriger"]').click(); await p.waitForTimeout(600);
-    const f = await p.evaluate(() => ({ ouvert: !$("#saisie").hidden, mois: $("#r-mois") && $("#r-mois").value, nom: R && R.nom, ong: document.querySelector('[data-ong="nouveau"]').getAttribute("aria-pressed"), champ: !!$("#r-c0") }));
-    ok(f.ouvert && f.mois === "202611" && f.nom === "Kévin" && f.ong === "true" && f.champ, "« Corriger » ouvre le formulaire du relevé sur novembre 2026, pour Kévin", f);
-    await p.evaluate(() => { $("#saisie").hidden = true; });
-    await p.locator('#v-classement > .bd-releve [data-bdr="ok"]').click(); await p.waitForTimeout(400);
-    const apres = await p.evaluate(() => document.querySelectorAll(".bd-releve").length);
-    await p.reload(); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes && SOURCE === "api", null, { timeout: 15000 }); await p.waitForTimeout(1500);
-    const recharge = await p.evaluate(() => document.querySelectorAll(".bd-releve").length);
-    await p.evaluate(() => allerA("trophees")); await p.waitForTimeout(800);
-    const podium = await p.evaluate(() => document.querySelectorAll(".bd-releve").length);
-    ok(apres === 0 && recharge === 0 && podium === 0, "après ✕ : plus de bandeau, ni après rechargement, ni sur le Podium", { apres, recharge, podium });
-    errs.push(...err); await ctx.close(); }
-  // 3 · le 8/12 : le relevé est figé → plus de bandeau
-  { const { p, ctx, err } = await ouvrir(b, "2026-12-08T10:00:00", KEV);
-    const n = await p.evaluate(() => ({ n: document.querySelectorAll(".bd-releve").length, etat: etatReleve("Kévin", 202611).etat }));
-    ok(n.n === 0 && n.etat === "fige", "8/12 : relevé figé → plus de bandeau", n);
-    errs.push(...err); await ctx.close(); }
-  // 4 · Devlin n'a pas de relevé de novembre → pas de bandeau ; et le 30/11 avant l'import (17 h) → pas de bandeau pour Kévin non plus
-  { const { p, ctx, err } = await ouvrir(b, "2026-12-01T10:00:00", { role: "perso", nom: "Devlin" });
-    const n = await p.evaluate(() => document.querySelectorAll(".bd-releve").length);
-    ok(n === 0, "sans relevé (Devlin) : pas de bandeau", n);
-    errs.push(...err); await ctx.close(); }
-  // 5 · admin (Théo) : seulement son propre %, jamais celui des autres ; en aperçu admin (vue joueur) : rien ; animations réduites : pas d'animation
-  { const { p, ctx, err } = await ouvrir(b, "2026-12-01T10:00:00", { role: "admin" });
-    const x = await lire(p, "classement");
-    ok(!!x && /Ton relevé de novembre : \+1,2\s%\s\(PEA \+1,1\s%, assurance vie \+1,5\s%\)/.test(x.t) && !/2,3|1,8|3,1|6,4|5,3|7,9/.test(x.t), "admin : Théo voit seulement son propre % (+1,2 %), pas ceux de Kévin ni de Clément", x && x.t);
-    errs.push(...err); await ctx.close(); }
-  { const { p, ctx, err } = await ouvrir(b, "2026-12-01T10:00:00", { role: "admin" }, { apercu: true });
-    const n = await p.evaluate(() => ({ n: document.querySelectorAll(".bd-releve").length, sim: simulation() }));
-    ok(n.n === 0 && n.sim, "mode aperçu admin (vue joueur) : aucun bandeau", n);
-    errs.push(...err); await ctx.close(); }
-  { const { p, ctx, err } = await ouvrir(b, "2026-12-01T10:00:00", KEV, { reduit: true });
-    const x = await lire(p, "classement");
-    ok(!!x && x.anim === "none", "animations réduites : le bandeau apparaît sans animation", x && x.anim);
-    errs.push(...err); await ctx.close(); }
-  ok(!errs.length, "0 erreur JS sur toutes les pages", errs);
   await b.close();
-  console.log("captures : " + CAP);
   console.log(ko.length ? ko.length + " NON" : "tout est OUI");
   process.exit(ko.length ? 1 : 0);
 })();

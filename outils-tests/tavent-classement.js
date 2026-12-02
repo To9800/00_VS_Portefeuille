@@ -178,7 +178,7 @@ const attendre = ms => new Promise(r => setTimeout(r, ms));
     const jouer = async (n, score) => p.evaluate(async ([n, score]) => { document.querySelectorAll(".av-case").forEach(x => { if (x.jeu) x.jeu.stop(); x.remove(); }); ouvrirCaseAvent(n); await new Promise(z => setTimeout(z, 300));
       document.querySelector(".av-case [data-avj='go']").click(); await new Promise(z => setTimeout(z, 100)); const G = document.querySelector(".av-case").jeu.etat(); G.score = score; G.finir(); await new Promise(z => setTimeout(z, 700));
       return document.querySelector(".avj-voile").innerText.replace(/\n+/g, " "); }, [n, score]);
-    const v1 = await p.evaluate(() => { const R = recordsAvent(); delete R.renne; stock.set("versus.aventRecords", JSON.stringify(R)); return true; }) && await jouer(3, 500);
+    const v1 = await p.evaluate(() => { const R = recordsAvent(); delete R.renne; stock.set("versus.aventRecords", JSON.stringify(R)); return true; }) && await jouer(3, await p.evaluate(() => AV_BORNES.renne[1] + 100));   // au-dessus du maximum de l'appli
     ok(!/NaN/.test(v1) && !/Ton record/.test(v1) && /hors des limites/.test(v1), "1er essai hors limites, sans record : ni « NaN » ni « Ton record » " + JSON.stringify(v1));
     const n0 = o.srv.envois.filter(c => c.op === "score").length;
     const v2 = await jouer(23, 180.8), v3 = await jouer(7, 4.46), n1 = o.srv.envois.filter(c => c.op === "score").length;

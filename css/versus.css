@@ -3022,6 +3022,7 @@ body:has(.av-ov) .toast, body:has(.av-case) .toast { z-index: 99; }
 .avj-voile p { margin: 0; font: 500 14px/1.45 var(--f-text); color: #E6EDF8; }
 .avj-voile .avj-rec { color: #FFE596; font-weight: 700; min-height: 1em; }
 .avj-voile .avj-neuf { padding: 3px 10px; border-radius: 999px; background: rgba(255,59,78,.22); border: 1px solid rgba(255,140,150,.55); color: #FFE3E6; font-weight: 700; font-size: 13px; }   /* 02/12 : « ❤️ Nouveau : 3 vies, plus de chrono » */
+.avj-voile .avj-parcours { padding: 3px 10px; border-radius: 999px; background: rgba(76,154,255,.2); border: 1px solid rgba(150,195,255,.55); color: #E3EEFF; font-weight: 700; font-size: 13px; }   /* 02/12 : « 🧭 Même parcours pour tout le monde » (6 jeux d'adresse) */
 .avj-ico { font-size: 40px; }
 .avj-eff { margin-top: 10px; color: #fff; border-color: rgba(255,255,255,.35); }
 .av-rebours { margin: 8px auto 4px; }

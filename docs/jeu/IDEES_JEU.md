@@ -88,6 +88,11 @@ Ce fichier n'est **pas** lu automatiquement : seulement quand Théo le demande. 
 - Anti-triche : pas de chantier exprès (Théo : « mes copains ne trichent pas forcément ») ; on garde la protection actuelle (chrono serveur, position seulement pendant la recherche).
 - **Tranché (Théo, 03/12) : points sur le MOIS ENTIER dès janvier** : une seule fois 5/3/2/1 par mois pour la chasse (si elle devient hebdomadaire : classement du mois sur l'ensemble des chasses du mois), pour qu'aucune règle ne change en cours de saison.
 
+## Idée à proposer en détail (03/12, Théo) : cosmétiques liés aux deux classements 2027
+- Des cosmétiques gagnés côté 🏁 Bourse ET côté 🎮 Jeux (aujourd'hui presque tout vient de la bourse), pour que les deux classements donnent envie.
+- Piste de Claude : une « famille Jeux » dans l'Écurie (ex. traînée ou klaxon du champion 🎮 du mois, plaque par grand jeu gagné, livrée de saison du champion 🎮), symétrique de la bourse ; « Le Doublé » (déjà validé) en sommet commun.
+- À proposer avec maquette au moment du chantier classement 🎮 (janvier) ; ne pas multiplier les objets (avocat du diable).
+
 ## Idée validée sur le principe (03/12) : « événements » quand une mécanique revient
 - Quand un petit jeu réutilise une mécanique déjà jouée (ex. les cadeaux de Noël → l'Épice de janvier → un autre skin en mars), seul l'ordre des chutes change (graine propre au jeu et à la semaine) ; vitesse et accélération restent les mêmes, donc la sensation est identique.
 - Piste : donner à chaque reprise sa variante de rythme (plus dense, plus rapide, du vent qui pousse…) pour que le jeu paraisse vraiment neuf. Aussi possible pour un grand jeu du mois réutilisé. Théo (03/12, 2e avis) : « très très bonne idée », **à construire** : chaque mois, les mini-jeux qui reviennent ont un événement différent (vent, densité, vitesse…) pour que les joueurs doivent s'adapter. À faire avant que les mécaniques commencent à revenir (janvier). À proposer en détail (liste des événements par jeu, maquette) avant de construire ; garder chaque parcours faisable (contrôle automatique des parcours).

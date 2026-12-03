@@ -147,7 +147,7 @@ function jxHeure(h, jeu) { const m = /^(\d\d):(\d\d)/.exec(h || ""); return m ? 
 /** 📊 (03/12, Théo : « 1 + 2 c'est parfait ») les petites stats, sans surcharge :
  *  1. UNE carte « ⭐ Stat du jour » en vedette, en haut (la plus croustillante du jour, en grand, avec sa phrase entière ; voir jxVedette) ;
  *  2. les autres en petites tuiles, rangées en 3 familles (une rangée chacune, avec un petit titre ; 3 tuiles visibles, le reste en glissant de côté) :
- *     🏅 Exploits (🏃 bond du jour, 📈 plus belle progression, 🦉 record de nuit) · 🕐 Habitudes (⏱️ ton temps, 🌅 lève-tôt, 🌙 noctambule, 🔥 série, ✋ l'acharné, 🔥 le plus acharné en temps)
+ *     🏅 Exploits (🏃 bond du jour, 📈 plus belle progression, 🦉 record de nuit) · 🕐 Habitudes (⏱️ ton temps, 🌅 lève-tôt, 🌙 noctambule, 🔥 série, ✋ l'acharné, ⌛ le marathonien en temps dans La bande)
  *     · 🎁 La bande (🎮 parties, 👥 temps de la bande, puis ce que la bande a attrapé, jeu par jeu). Le temps de jeu : voir jxTemps. La vedette n'est jamais répétée dans les tuiles ; une famille vide disparaît.
  *  Une tuile = { k, ico, v (valeur courte), lab (petite étiquette), txt (phrase entière, montrée au toucher), fam, ved: { t, s } (ses deux lignes en vedette),
  *  tous: true si elle est la même pour tout le monde (seules celles-là peuvent passer en vedette) }.
@@ -192,7 +192,7 @@ function jxTuiles(S, C, joues) {
       ved: { t: se.nom + " : " + jxPl(se.n, "jour") + " d'affilée", s: "la case du calendrier ouverte le jour même, sans en rater une" } });
     else { const m = jxSerieMoi(); if (m) T.push({ k: "serie", ico: "🔥", v: jxPl(m, "jour"), lab: "ta série", fam: "habitudes", tous: false, txt: "🔥 Ta série : " + jxPl(m, "jour") + " d'affilée avec la case ouverte le jour même." }); } }   // la mienne : jamais en vedette (pas la même pour tous)
   const TP = jxTemps(S);
-  if (TP) { const i = T.findIndex(t => t.fam === "habitudes"); T.splice(i < 0 ? T.length : i, 0, ...[TP.moi, TP.acharne].filter(Boolean)); }   // ⏱️ puis 🔥 en tête des habitudes (visibles sans glisser)
+  if (TP) { const i = T.findIndex(t => t.fam === "habitudes"); T.splice(i < 0 ? T.length : i, 0, ...[TP.moi].filter(Boolean)); }   // ⏱️ en tête des habitudes (visible sans glisser)
   { let a = null; joues.forEach(j => C[j].forEach(x => { if (x.essais && (!a || x.essais > a.n)) a = { n: x.essais, nom: x.nom, jeu: j }; }));
     if (a) T.push({ k: "acharne", ico: "✋", v: jxPl(a.n, "essai"), lab: a.nom, fam: "habitudes", tous: true, txt: "✋ L'acharné : " + a.nom + ", " + jxPl(a.n, "essai") + " à « " + A(a.jeu).nom + " » " + A(a.jeu).ico + ".",
       ved: { t: a.nom + ", l'acharné : " + jxPl(a.n, "essai"), s: dans(a.jeu) } }); }
@@ -200,7 +200,7 @@ function jxTuiles(S, C, joues) {
   const parties = joues.reduce((s, j) => s + C[j].reduce((t, x) => t + (x.essais || 0), 0), 0);
   T.push({ k: "parties", ico: "🎮", v: jxFr(parties), lab: "partie" + (parties > 1 ? "s" : ""), fam: "bande", tous: parties > 0, txt: "🎮 La bande a joué " + jxFr(parties) + " partie" + (parties > 1 ? "s" : "") + " en tout, tous jeux confondus.",
     ved: { t: "La bande a joué " + jxFr(parties) + " partie" + (parties > 1 ? "s" : ""), s: "tous jeux confondus, depuis le 1er décembre" } });
-  if (TP && TP.bande) T.push(TP.bande);   // 👥 le temps de toute la bande, juste après les parties
+  if (TP) [TP.bande, TP.acharne].filter(Boolean).forEach(t => T.push(t));   // 👥 le temps de toute la bande puis ⌛ le marathonien, juste après les parties
   const G = S.groupe && S.groupe.attrapes;   // ce que la bande a attrapé, jeu par jeu (chacun à son record)
   if (G) joues.filter(j => !A(j).bas && Number(G[j]) > 0).forEach(j => { const J = A(j);
     T.push({ k: "g-" + j, ico: J.ico, v: jxFr(G[j]), lab: J.unite, fam: "bande", tous: true, txt: J.ico + " La bande, tous ensemble : " + jxFr(G[j]) + " " + J.unite + " à « " + J.nom + " ».",
@@ -214,7 +214,7 @@ function jxDuree(s) {
   const h = Math.floor(m / 60), r = m % 60; return jxFr(h) + N + "h" + (r ? N + String(r).padStart(2, "0") : "");
 }
 /** ⏱️ le temps de jeu de l'Avent ce mois-ci (03/12, Théo : 3 tuiles validées), d'après tempsJeuAvent() (js/10-avent.js : mesuré + estimé, + mes parties en attente) :
- *  ⏱️ « Ton temps » (habitudes, le mien : jamais en vedette) · 👥 « La bande » (le temps de tous, « à vous 5 ») · 🔥 « Le plus acharné » (le plus de temps).
+ *  ⏱️ « Ton temps » (habitudes, le mien : jamais en vedette) · 👥 « La bande » (le temps de tous, « à vous 5 ») · ⌛ « Le marathonien » (le plus de temps, dans La bande).
  *  Honnêteté : dès qu'une part du chiffre est ESTIMÉE (parties d'avant la mesure, appli d'avant), « ≈ » devant. Jamais un montant : seulement du temps.
  *  Rend { moi, bande, acharne } (chacun une tuile ou null), ou null s'il n'y a aucun temps. */
 function jxTemps(S) {
@@ -231,8 +231,8 @@ function jxTemps(S) {
         txt: "⏱️ Ton temps de jeu ce mois-ci : " + app(M.estime) + jxDuree(M.total) + ", tous jeux de Noël confondus" + note(M.estime) + "." } : null,
       bande: { k: "t-bande", ico: "👥", v: app(R.bandeEstime) + jxDuree(B), lab: vous, fam: "bande", tous: true,
         txt: "👥 La bande a joué " + app(R.bandeEstime) + jxDuree(B) + " " + vous + " ce mois-ci, tous jeux de Noël confondus" + note(R.bandeEstime) + "." },
-      acharne: A && A.total > 0 ? { k: "t-acharne", ico: "🔥", v: app(A.estime) + jxDuree(A.total), lab: A.nom, fam: "habitudes", tous: true,
-        txt: "🔥 Le plus acharné : " + A.nom + ", " + app(A.estime) + jxDuree(A.total) + " de jeu ce mois-ci" + note(A.estime) + "." } : null };
+      acharne: A && A.total > 0 ? { k: "t-acharne", ico: "⌛", v: app(A.estime) + jxDuree(A.total), lab: A.nom, fam: "bande", tous: true,
+        txt: "⌛ Le marathonien : " + A.nom + ", " + app(A.estime) + jxDuree(A.total) + " de jeu ce mois-ci" + note(A.estime) + "." } : null };
   } catch (e) { return null; }
 }
 /** 🦉 le record de nuit (serveur V132 : nuit { jeu: { nom, score, h } }, le meilleur record fait entre 0 h et 4 h 59, heure de Paris, jeu par jeu) :

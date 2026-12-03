@@ -297,7 +297,7 @@ function jeuSemaine(zone, id, o) {
   const J = { nom: B.nom, ico: B.ico, aide: B.aide, unite: B.unite, vies: true, init: base.init, maj: base.maj, toucher: base.toucher, dessin: B.dessin,
     fantDessin: B.fantDessin, fantY: B.fantY, legY: B.legY, fantTxt: B.fantTxt };   // pas de fantX ici : la trace est notée par ce moteur (semTracer), jamais par avPas
   zone.innerHTML = '<div class="avj sem-j"><canvas class="avj-c" width="' + W * dpr + '" height="' + H * dpr + '" aria-label="' + esc(J.nom) + '"></canvas>' +
-    '<div class="avj-voile"><span class="avj-ico" aria-hidden="true">' + J.ico + '</span><p class="avj-parcours">🧭 Même parcours pour tout le monde</p><p>' + esc(J.aide) + '</p><p class="avj-rec"></p><button type="button" class="avj-fant" hidden></button>' +
+    '<div class="avj-voile"><span class="avj-ico" aria-hidden="true">' + J.ico + '</span><p class="avj-parcours">🧭 Même parcours pour tout le monde</p><p>' + esc(J.aide) + '</p><p class="avj-rec"></p><div class="avj-fant" hidden></div>' +
     '<button class="btn acc" type="button" data-semj="go">▶ Jouer</button></div></div>';
   const cv = zone.querySelector("canvas"), ctx = cv.getContext("2d"), voile = zone.querySelector(".avj-voile");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -320,7 +320,7 @@ function jeuSemaine(zone, id, o) {
     // la luge finit la partie au premier choc : ici, un choc coûte une vie (3 vies, comme les autres) ; à 0 vie, fin de partie
     G.finir = () => { if (!G || G.fin) return; if (B.chocVie && G.enJeu && G.vies > 0) { avPerdre(G); return; } terminer(); };
     G.J = J;
-    if (enJeu) { G.semTrace = []; G.fants = avFantOff() ? [] : semFantomesPartie(id, o.cle, o.apercu); }
+    if (enJeu) { G.semTrace = []; G.fants = avFantFiltre(semFantomesPartie(id, o.cle, o.apercu)); }
     J.init(G);
   }
   function terminer() {
@@ -333,7 +333,7 @@ function jeuSemaine(zone, id, o) {
     sonAvent("fin");
     const etat = o.apercu ? "👁️ Aperçu : rien n'est envoyé ni gardé." : !valide ? "" : compte ? "⏳ Envoi au serveur…" : "📴 Pas de réseau au départ : c'était un entraînement, cette partie ne compte pas au classement.";
     voile.innerHTML = '<span class="avj-ico" aria-hidden="true">' + (mieux ? "🏅" : J.ico) + "</span><b>" + esc(fmt(sc)) + "</b><p>" + esc(G.msg) + '</p><p class="avj-rec">' +
-      (mieux ? (av === undefined ? "Premier score de la semaine : c'est ton record !" : "Nouveau record de la semaine !") : av !== undefined ? "🏅 Ton record : " + esc(fmt(av)) : "") + '</p><p class="sem-envoi" aria-live="polite">' + esc(etat) + '</p><button type="button" class="avj-fant" hidden></button><button class="btn acc" type="button" data-semj="go">🔁 Rejouer</button>';
+      (mieux ? (av === undefined ? "Premier score de la semaine : c'est ton record !" : "Nouveau record de la semaine !") : av !== undefined ? "🏅 Ton record : " + esc(fmt(av)) : "") + '</p><p class="sem-envoi" aria-live="polite">' + esc(etat) + '</p><div class="avj-fant" hidden></div><button class="btn acc" type="button" data-semj="go">🔁 Rejouer</button>';
     voile.hidden = false; brancherGo(); majLegende();
     if (compte) envoyerPartie(dep, { jeu: id, score: sc, duree, trace: tr });
     if (typeof o.apres === "function") try { o.apres(); } catch (e) { }
@@ -401,7 +401,7 @@ function jeuSemaine(zone, id, o) {
     if (reste !== undefined) { actif = reste; if (B.suitX) envoyer(doigts.get(reste), "move"); return; }
     actif = null; appui = false; envoyer(e, "up"); };
   cv.addEventListener("pointerup", lacher); cv.addEventListener("pointercancel", lacher);
-  function majLegende() { try { avFantBouton(voile.querySelector(".avj-fant"), semFantomesPartie(id, o.cle, o.apercu), majLegende); } catch (e) { } }
+  function majLegende() { try { avFantChoix(voile.querySelector(".avj-fant"), semFantomesPartie(id, o.cle, o.apercu), majLegende); } catch (e) { } }
   nouveau(false); majRecord(); brancherGo(); majLegende(); if (!o.apercu) chargerFantomeSemaine(o.cle, majLegende); raf = requestAnimationFrame(boucle);
   return { stop() { vivant = false; cancelAnimationFrame(raf); }, demarrer() { nouveau(true); voile.hidden = true; }, etat: () => G, J, B, majLegende, majRecord };
 }

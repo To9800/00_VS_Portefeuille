@@ -1,7 +1,7 @@
 /* Test (v21.90, Théo 03/12/2026) · pastille de plaque au Classement général.
    Fausses données uniquement (serveur Google intercepté). Serveur local ouvert : python3 -m http.server 8771 &  puis  node outils-tests/tpastille.js
    Vérifie : à côté du nom, le seul médaillon (sans cartouche) pour une plaque Épique (N3) ou Légende (N4) portée ; rien pour une N2 ;
-   réservée à l'admin tant que PASTILLE_ADMIN_SEUL vaut true (un joueur ne voit rien) ; objet secret du millionnaire : rien ;
+   ouverte à tous depuis le 03/12 (PASTILLE_ADMIN_SEUL = false) ; objet secret du millionnaire : rien ;
    toucher la pastille = la bulle avec la plaque entière, sans ouvrir la vitrine ; 390 px : aucun nom à la ligne, les pourcentages ne bougent pas ;
    0 erreur JS ; clair et sombre ; captures (CAPTURES=… pour le dossier). */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
@@ -43,7 +43,7 @@ const lire = p => p.evaluate(() => [...document.querySelectorAll("#v-classement 
   for (const sombre of [false, true]) {
     const mode = sombre ? "sombre" : "clair";
     const J = await page(b, sombre, "perso"), joueur = await lire(J.p);
-    ok(joueur.length === 5 && joueur.every(x => !x.past), "joueur normal : aucune pastille tant qu'elle est réservée à l'admin · " + mode);
+    ok(joueur.length === 5 && ["Théo", "Nicolas", "Kévin", "Devlin"].every(n => (joueur.find(x => x.nom === n) || {}).past) && !(joueur.find(x => x.nom === "Clément") || {}).past, "joueur normal : la pastille est ouverte à tous (Théo, 03/12) : mêmes pastilles que l'admin, rien pour la N2 · " + mode);
     const A = await page(b, sombre, "admin"), admin = await lire(A.p), de = n => admin.find(x => x.nom === n) || {};
     ok(["Théo", "Nicolas"].every(n => de(n).past), "admin : pastille pour une Légende N4 (Roi de Noël, Ticket d'or) · " + mode);
     ok(["Kévin", "Devlin"].every(n => de(n).past), "admin : pastille pour une Épique N3 (Meilleur d'avril, Hiver 2026 doré) · " + mode);

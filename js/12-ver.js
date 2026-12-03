@@ -115,7 +115,7 @@ function vsVerMoteur_() {
     S.v += (vise - S.v) * KV; S.dist += S.v * PAS;
     const hs = teteS(S); collisions(S, hs);
     if (S.nc % ECH === 0) echantillon(S);
-    if (hs >= L) { S.fin = true; S.etat = 'fin'; S.chrono = Math.round((S.nc / 120 + S.chocs * PENALITE) * 10) / 10; echantillon(S); S.ev.push({ k: 'fin' }); }
+    if (S.dist + (H - BAS) >= L) { S.fin = true; S.etat = 'fin'; S.chrono = Math.round((S.nc / 120 + S.chocs * PENALITE) * 10) / 10; echantillon(S); S.ev.push({ k: 'fin' }); }   // l'arrivée : l'avancée du ver (tête tout en bas), lever la tête ne fait rien gagner
   }
   function echantillon(S) { S.fant.push(Math.round(S.hx), Math.round(teteS(S))); }
   function collisions(S, hs) {
@@ -179,6 +179,7 @@ function vsVerMoteur_() {
 }
 /* MOTEUR-VER>> */
 
+  const IMG_MAX = .25, PAS_IMG = 32, LENT_MSG = "📵 Appareil trop lent : ferme d'autres applis puis reprends.";   // rattrapage : 0,25 s de jeu au plus par image (au-delà : pause)
   const M = vsVerMoteur_(), W = M.W, H = M.H, L = M.L, PAS = M.PAS, P = M.P, R_TETE = M.R_TETE, NSEG0 = 26, NSEG_MAX = 80, PAS_SEG = 10, ECH_T = M.ECH * M.PAS;
   const lire = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, ecrire = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* privé */ } };
   const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
@@ -371,7 +372,7 @@ function vsVerMoteur_() {
     const r = J.cadre.getBoundingClientRect(), ux = (e.clientX - r.left) / J.sc, uy = (e.clientY - r.top) / J.sc - (e.pointerType === "mouse" ? 0 : 60);   // au doigt : la tête un peu au-dessus, pour la voir
     J.tx = clamp(Math.round(ux), 0, W); J.ty = clamp(Math.round(uy), M.HAUT, M.BAS);
   }
-  function lancer(J) { if (J.raf) return; J.dernier = 0; J.raf = requestAnimationFrame(boucle); }
+  function lancer(J) { if (J.raf) return; J.dernier = 0; J.gR = J.gJ = 0; J.raf = requestAnimationFrame(boucle); }
   function arreter(J) { if (J.raf) cancelAnimationFrame(J.raf); J.raf = 0; }
   function montrer(J, html) { J.carte.innerHTML = html; J.carte.hidden = false; }
   function cacher(J) { J.carte.hidden = true; J.carte.innerHTML = ""; }
@@ -411,9 +412,9 @@ function vsVerMoteur_() {
       S.depart.then(d => { if (!d.ok && JEU === J && J.S === S && J.etat === "jeu") texte(J, "⚠️ Départ pas noté : course pour du beurre", W / 2, M.teteS(S) + 160, "#FFD9B0", 15, 3); }); }
     lancer(J);
   }
-  function pause(J) {
+  function pause(J, pourquoi) {
     J.pause = true; J.appui = false; arreter(J); if (J.son) J.son.pause(); J.o.classList.add("en-pause");   // le désert est caché pendant la pause (pas d'avance gratuite)
-    montrer(J, '<div class="ver-k">⏸️ Pause</div><p>Shai-Hulud attend sous le sable. Le chrono est arrêté.</p><button type="button" class="ver-go">▶ Reprendre</button>');
+    montrer(J, '<div class="ver-k">⏸️ Pause</div><p>' + (pourquoi || "Shai-Hulud attend sous le sable. Le chrono est arrêté.") + '</p><p><small>Plus d\'une minute de pause en tout : la course ne comptera pas.</small></p><button type="button" class="ver-go">▶ Reprendre</button>');
     J.carte.querySelector(".ver-go").addEventListener("click", () => { cacher(J); J.o.classList.remove("en-pause"); J.pause = false; if (J.son) J.son.reprise(); lancer(J); });
   }
   /** les gestes, tels que le serveur les rejouera : [n, x, y − HAUT] (le doigt reste n pas de temps au même endroit) */
@@ -422,15 +423,18 @@ function vsVerMoteur_() {
 
   function boucle(now) {
     const J = JEU; if (!J) return; J.raf = 0; const t0 = performance.now();
-    const dt = J.dernier ? Math.min(.1, (now - J.dernier) / 1000) : 1 / 60; J.dernier = now; J.t += dt;
+    if (!J.dernier) J.grace = 6; else if (J.grace > 0) J.grace--;   // 6 images de grâce après un départ ou une reprise (la 1re image prépare les dessins)
+    const brut = J.dernier ? (now - J.dernier) / 1000 : 1 / 60, dt = Math.min(IMG_MAX, brut); J.dernier = now; J.t += dt;
     if (J.etat === "jeu") {
       if (J.tourneQ.matches) { J.attente = true; return; }   // paysage sur un téléphone : le jeu attend (rien ne tourne) ; il repart en hauteur (taille)
+      if (brut > IMG_MAX && !(J.grace > 0)) { pause(J); return; }   // l'appareil a figé plus de 0,25 s : pause, désert caché (jamais de jeu au ralenti)
       const S = J.S; J.acc += dt; let n = 0;
-      while (J.acc >= PAS && n < 24 && !S.fin) {
+      // le temps n'est jamais jeté : jusqu'à 0,25 s de pas fixes rattrapés par image, chacun avec le geste du moment (le serveur rejoue les mêmes pas)
+      while (J.acc >= PAS && n < PAS_IMG && !S.fin) {
         let tx = J.tx, ty = J.ty; if (J.auto) { const a = J.auto(S); tx = a[0]; ty = a[1]; J.tx = tx; J.ty = ty; }
         noter(J, tx, ty); M.pas(S, tx, ty); J.acc -= PAS; n++; lireEv(J, S);
       }
-      if (n === 24) J.acc = 0;
+      if (J.etat === "jeu" && tropLent(J, brut, n * PAS)) { pause(J, LENT_MSG); return; }
       J.qn++; J.qs += dt; if (J.qn >= 60) { if (J.qs / J.qn > 1 / 40 && J.qual > .56) { J.qual = Math.max(.55, J.qual - .15); taille(J); } J.qn = 0; J.qs = 0; }   // définition adaptative
     }
     visuel(J, dt); dessiner(J);
@@ -438,6 +442,8 @@ function vsVerMoteur_() {
     if (J.etat === "arrivee" && J.t - J.tFin > 1.3) { ecranFin(J); return; }
     if (J.etat === "jeu" || J.etat === "arrivee") J.raf = requestAnimationFrame(boucle);
   }
+  /** la garde : si le jeu avance de moins de 85 % du temps réel pendant 3 s, l'appareil est trop lent (le jeu passerait au ralenti) : pause */
+  function tropLent(J, reel, jeu) { J.gR = (J.gR || 0) + reel; J.gJ = (J.gJ || 0) + jeu; if (J.gR < 3) return false; const lent = J.gJ < .85 * J.gR; J.gR = J.gJ = 0; return lent; }
   function lireEv(J, S) {
     for (const e of S.ev) {
       if (e.k === "go") texte(J, "Fonce !", W / 2, M.teteS(S) + 110, "#FFF3D6", 28, 1);

@@ -107,6 +107,7 @@
     return { HZ, DT, LW, PX, PPM, HW, VIES, INV, SEG_L, LENT, TYPES, B64, MAX_TICKS, vitesse, segment, solF, sens, voitG, voit, spectre, nouvelle, pas, coder, decoder, rejouer };
   }
   /* ANNEAU-MOTEUR-FIN */
+  const IMG_MAX = .25, LENT_MSG = "📵 Appareil trop lent : ferme d'autres applis puis reprends.";   // rattrapage : 0,25 s de marche au plus par image (au-delà : pause)
   const M = vsAnMoteur_(), HZ = M.HZ, LW = M.LW, PX = M.PX, PPM = M.PPM, EYE_X = 180, EYE_Y = 96;
   let LH = 640, GY = 452;   // la hauteur visible de la scène et la ligne du sol : réglées à la taille de l'écran (taille())
   const MOIS_K = (() => { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; })();
@@ -305,7 +306,8 @@
     o.addEventListener("contextmenu", e => e.preventDefault());
     J.clavier = e => { if (e.key === "Escape" && e.type === "keydown") { fermerAnneau(); return; } if (e.code === "Space" && J.etat === "jeu") { e.preventDefault(); J.doigt = e.type === "keydown"; } };
     document.addEventListener("keydown", J.clavier); document.addEventListener("keyup", J.clavier);
-    J.visib = () => { if (document.visibilityState === "hidden") { J.pause = true; J.doigt = false; if (J.son) J.son.pause(); } else { J.pause = false; J.dernier = 0; if (J.son) J.son.reprise(); } }; document.addEventListener("visibilitychange", J.visib);
+    // au retour dans l'appli, la marche RESTE en pause (scène cachée) : elle ne repart qu'au bouton « Reprendre », après « 3, 2, 1 » (le temps de reposer le doigt)
+    J.visib = () => { if (document.visibilityState === "hidden") { if (J.etat === "jeu") pauseAn(J); else J.doigt = false; if (J.son) J.son.pause(); } else if (J.son) J.son.reprise(); }; document.addEventListener("visibilitychange", J.visib);
     o.querySelector(".an-x").addEventListener("click", () => fermerAnneau());
     intro();
     J.raf = requestAnimationFrame(boucle);
@@ -325,7 +327,7 @@
     el.querySelector(".an-go").addEventListener("click", () => { el.classList.remove("on"); demarrer(); });
   }
   function demarrer() {
-    const J = JEU; J.palier = PALIER(); J.couches = { vw: J.vw, lh: LH }; J.E = M.nouvelle(); J.bascules = []; J.v = false; J.doigt = false; J.etat = "jeu"; J.acc = 0; J.dernier = 0; J.vus = {}; J.saute = false;
+    const J = JEU; J.palier = PALIER(); J.couches = { vw: J.vw, lh: LH }; J.E = M.nouvelle(); J.bascules = []; J.v = false; J.doigt = false; J.etat = "jeu"; J.acc = 0; J.dernier = 0; J.gR = J.gJ = 0; J.compte = 0; J.pause = false; J.o.classList.remove("en-pause"); J.vus = {}; J.saute = false;
     J.moisDepart = moisCourant(); J.amis = amisFantomes(); J.envoye = false; J.aideT = 4; HUD_K = ""; maj(); evenements(J, ["seg", 0]);
     J.o.querySelector(".an-aide").classList.add("on");
     // le jeton de départ : le serveur note SON heure maintenant (une marche sans départ noté, ou envoyée trop vite, ne compte pas)
@@ -358,19 +360,25 @@
     }
   }
   function bouffee(J, x, y, c, n) { if (J.reduit) n = Math.min(n, 4); for (let i = 0; i < n; i++) { if (J.parts.length > 60) J.parts.shift(); J.parts.push({ x, y, vx: (Math.random() * 2 - 1) * 80, vy: -Math.random() * 110, v: 1, c }); } }
+  const PAS_IMG = Math.ceil(IMG_MAX / M.DT) + 2;
   function boucle(now) {
     const J = JEU; if (!J) return; const t0 = performance.now();
-    const dt = J.dernier ? Math.min(.1, (now - J.dernier) / 1000) : 1 / 60; J.dernier = now;
+    if (!J.dernier) J.grace = 6; else if (J.grace > 0) J.grace--;   // 6 images de grâce après un départ ou une reprise (la 1re image prépare les dessins)
+    const brut = J.dernier ? (now - J.dernier) / 1000 : 1 / 60, dt = Math.min(IMG_MAX, brut); J.dernier = now;
     if (J.msgT > 0 && J.msgT < 90 && (J.msgT -= dt) <= 0) J.o.querySelector(".an-msg").classList.remove("on");
+    if (J.compte > 0) { const c0 = Math.ceil(J.compte); J.compte -= Math.min(dt, .1);   // « 3, 2, 1 » à la reprise : la marche est encore arrêtée, le doigt peut se reposer
+      if (J.compte <= 0) { J.compte = 0; J.pause = false; J.acc = 0; J.gR = J.gJ = 0; message("", 0); } else if (Math.ceil(J.compte) !== c0) message('<span class="an-compte">' + Math.ceil(J.compte) + "</span>", 999); }
     if (J.aideT > 0 && (J.aideT -= dt) <= 0) J.o.querySelector(".an-aide").classList.remove("on");
     const couche_ = J.tourne || (J.tourne = (() => { try { return matchMedia("(orientation: landscape) and (pointer: coarse) and (max-height: 560px)"); } catch (e) { return { matches: false }; } })());
-    if (J.etat === "jeu" && !J.pause && !couche_.matches) {
+    if (J.etat === "jeu" && !J.pause && !couche_.matches && brut > IMG_MAX && !(J.grace > 0)) pauseAn(J);   // l'appareil a figé plus de 0,25 s : pause, scène cachée (jamais de marche au ralenti)
+    else if (J.etat === "jeu" && !J.pause && !couche_.matches) {
       J.acc += dt; let n = 0; const E = J.E;
-      while (J.acc >= M.DT && n < 8) {
+      // le temps n'est jamais jeté : jusqu'à 0,25 s de pas fixes rattrapés par image, chacun avec le doigt du moment (le serveur rejoue les mêmes pas)
+      while (J.acc >= M.DT && n < PAS_IMG) {
         const v = J.auto ? J.auto(E) : J.doigt; if (v !== J.v) { J.v = v; J.bascules.push(E.n); }
         E.ev.length = 0; M.pas(E, J.v); if (E.ev.length) evenements(J, E.ev); annonces(J);
         J.acc -= M.DT; n++; if (E.fini) { finir(); break; } }
-      if (n === 8) J.acc = 0;
+      if (J.etat === "jeu" && tropLent(J, brut, n * M.DT)) pauseAn(J, LENT_MSG);
       maj();
       J.qn++; J.qs += dt; if (J.qn >= 60) { if (J.qs / J.qn > 1 / 40 && J.qual > .56) { J.qual = Math.max(.55, J.qual - .15); J.definition(); } J.qn = 0; J.qs = 0; }
     }
@@ -379,6 +387,14 @@
     try { dessiner(J, now / 1000); } catch (e) { if (!J.erreur) { J.erreur = 1; try { console.error(e); } catch (x) { /* */ } } }   // une image ratée ne bloque jamais le jeu
     const c = performance.now() - t0; J.cout = J.cout ? J.cout * .95 + c * .05 : c;
     J.raf = requestAnimationFrame(boucle);
+  }
+  /** la garde : si le jeu avance de moins de 85 % du temps réel pendant 3 s, l'appareil est trop lent (la marche passerait au ralenti) : pause */
+  function tropLent(J, reel, jeu) { J.gR = (J.gR || 0) + reel; J.gJ = (J.gJ || 0) + jeu; if (J.gR < 3) return false; const lent = J.gJ < .85 * J.gR; J.gR = J.gJ = 0; return lent; }
+  /** la pause : scène cachée (rien à étudier), reprise au bouton puis « 3, 2, 1 » */
+  function pauseAn(J, pourquoi) {
+    J.pause = true; J.doigt = false; J.compte = 0; J.o.classList.add("en-pause");
+    message("⏸ " + (pourquoi || "En pause") + '<small><button type="button" class="an-rep">▶ Reprendre</button></small>', 999, true);
+    const b = J.o.querySelector(".an-rep"); if (b) b.addEventListener("click", () => { J.o.classList.remove("en-pause"); J.compte = 3; J.dernier = 0; message('<span class="an-compte">3</span><small>👆 Repose le doigt si tu portes l\'Anneau</small>', 999); });
   }
   /** les sons d'annonce : l'Œil qui s'ouvre, le « ! » d'un garde, la brume d'un spectre qu'on approche (une fois chacun) */
   function annonces(J) {
@@ -585,6 +601,7 @@
     if (document.getElementById("an-style")) return;
     const s = document.createElement("style"); s.id = "an-style";
     s.textContent = ".an-ov{position:fixed;inset:0;z-index:9000;background:#0E0705;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden;color:#F1E6D8;font-family:system-ui,sans-serif}" +
+      ".an-ov.en-pause canvas,.an-ov.en-pause .an-brume,.an-ov.en-pause .an-voile,.an-ov.en-pause .an-ombre{visibility:hidden}.an-compte{display:block;font:800 44px/1 Georgia,serif;color:#FFD27A}.an-rep{margin-top:8px;padding:10px 16px;border-radius:12px;border:0;background:#FFD27A;color:#1E1424;font:800 15px system-ui,sans-serif}" +
       ".an-cv{position:absolute;inset:0;width:100%;height:100%;display:block}.an-couche{position:absolute;left:0;top:0;display:block;pointer-events:none;will-change:transform}.an-voile{position:absolute;inset:0;background:rgba(30,24,60,.32);opacity:0;pointer-events:none}.an-ov.porte .an-voile{opacity:1}.an-brume{position:absolute;inset:0;display:none;pointer-events:none}.an-ov.tempete .an-brume{display:block}.an-haut{pointer-events:none}" +
       ".an-hud{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:10px;right:10px;display:flex;align-items:center;gap:6px;pointer-events:none;font:800 14px/1 system-ui,sans-serif;z-index:3}" +
       ".an-hud span{background:rgba(18,10,6,.86);border:1px solid #5A3424;color:#F1E6D8;padding:7px 10px;border-radius:999px;font-variant-numeric:tabular-nums;white-space:nowrap}.an-m{color:#FFD27A!important}.an-v{margin-left:auto}" +

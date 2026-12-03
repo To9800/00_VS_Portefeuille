@@ -6,6 +6,7 @@
    Aucun texte de règle ici : la règle complète vient du serveur (MJ.courant.contenu). Aucun montant, aucun point au championnat. */
 (function () {
   "use strict";
+  const IMG_MAX = .25, PAS_IMG = 16, LENT_MSG = "📵 Appareil trop lent : ferme d'autres applis puis reprends.";   // rattrapage : 0,25 s de vol au plus par image (au-delà : pause)
   const COMBO_MAX = 5, LW = 360, LH = 640, NUIT = 90, SAC = 3, PAS = 1 / 60, HX = 100, TRACE_DT = .25, TOUR_V = 95, TOUR_VX = 110, TRACE_MAX = 4000, LIV_Q = 20;
   const MOIS_K = (() => { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; })();
   const CLE_RECORD = "versus.hibouMeilleur." + MOIS_K;
@@ -531,16 +532,17 @@
     el.querySelector(".hib-go").addEventListener("click", () => { el.classList.remove("on"); J.etat = "pret"; J.amis = amisFantomes(); message('👆 Maintiens pour monter<small>lâche pour planer · touche l\'écran pour partir</small>', 99); });
   }
   const esc2 = t => typeof esc === "function" ? esc(t) : String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  function demarrer() { const J = JEU; J.S = nouvelleS(); J.etat = "vol"; J.acc = 0; J.dernier = 0; J.moisDepart = moisCourant(); J.amis = amisFantomes(); J.palier = PALIER(); J.envoye = false; message("", 0); maj();   // le mois où la tournée COMMENCE (tolérance de minuit au serveur)
+  function demarrer() { const J = JEU; J.S = nouvelleS(); J.etat = "vol"; J.acc = 0; J.dernier = 0; J.gR = J.gJ = 0; J.compte = 0; J.pause = false; J.o.classList.remove("en-pause"); J.moisDepart = moisCourant(); J.amis = amisFantomes(); J.palier = PALIER(); J.envoye = false; message("", 0); maj();   // le mois où la tournée COMMENCE (tolérance de minuit au serveur)
     // le jeton de départ : le serveur note SON heure maintenant (une tournée sans départ noté, ou plus longue que le temps écoulé depuis, ne compte pas)
     if (!window.__HIBOU_SANS_ENVOI) { const S = J.S;
       S.depart = (async () => { try { const r = typeof posterAdmin === "function" ? await posterAdmin({ action: "hibou", op: "debut" }, 15000) : null; return r && r.ok ? (typeof r.id === "string" && r.id ? r.id : true) : false; } catch (e) { return false; } })();
       S.depart.then(ok => { if (!ok && JEU === J && J.S === S && J.etat === "vol") message("⚠️ Le départ n'a pas pu être noté (pas de réseau ?) : cette tournée se joue, mais elle ne comptera pas.", 4); }); } }
   function moisCourant() { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; }
-  function mettrePause(oui) {
-    const J = JEU; if (!J || J.etat !== "vol" && !J.pause) return; J.pause = oui; J.appui = false;
-    if (oui) { message('⏸ En pause<small><button type="button" class="hib-rep">▶ Reprendre</button></small>', 999); const b = J.o.querySelector(".hib-rep"); if (b) b.addEventListener("click", () => mettrePause(false)); }
-    else { message("", 0); J.dernier = 0; }
+  /** la pause : le ciel est caché (rien à étudier pendant la pause) ; à la reprise, « 3, 2, 1 » ciel visible, puis le vol repart */
+  function mettrePause(oui, pourquoi) {
+    const J = JEU; if (!J || J.etat !== "vol" && !J.pause) return; J.pause = true; J.appui = false; J.compte = 0;
+    if (oui) { J.o.classList.add("en-pause"); message('⏸ ' + (pourquoi || "En pause") + '<small><button type="button" class="hib-rep">▶ Reprendre</button></small>', 999); const b = J.o.querySelector(".hib-rep"); if (b) b.addEventListener("click", () => mettrePause(false)); }
+    else { J.o.classList.remove("en-pause"); J.compte = 3; J.dernier = 0; message('<span class="hib-compte">3</span>', 999); }
   }
   function fermerHibou() {
     const J = JEU; if (!J) { window.__HIBOU_SANS_ENVOI = false; return; }
@@ -556,14 +558,19 @@
   function message(txt, duree, fin) { const J = JEU; if (!J) return; const m = J.o.querySelector(".hib-msg"); m.className = "hib-msg" + (txt ? " on" : "") + (fin ? " fin" : ""); m.innerHTML = txt; J.msgT = duree || 1.4; }
   function boucle(now) {
     const J = JEU; if (!J) return; const t0 = performance.now();
-    const dt = J.dernier ? Math.min(.1, (now - J.dernier) / 1000) : PAS; J.dernier = now;
+    if (!J.dernier) J.grace = 6; else if (J.grace > 0) J.grace--;   // 6 images de grâce après un départ ou une reprise (la 1re image prépare les dessins)
+    const brut = J.dernier ? (now - J.dernier) / 1000 : PAS, dt = Math.min(IMG_MAX, brut); J.dernier = now;
     if (J.ips.length > 120) J.ips.shift(); J.ips.push(dt);
+    if (J.compte > 0) { const c0 = Math.ceil(J.compte); J.compte -= Math.min(dt, .1);   // « 3, 2, 1 » à la reprise : le vol est encore arrêté
+      if (J.compte <= 0) { J.compte = 0; J.pause = false; J.acc = 0; J.gR = J.gJ = 0; message("", 0); } else if (Math.ceil(J.compte) !== c0) message('<span class="hib-compte">' + Math.ceil(J.compte) + "</span>", 999); }
     if (J.msgT > 0 && J.msgT < 90 && (J.msgT -= dt) <= 0) J.o.querySelector(".hib-msg").classList.remove("on");
     const couche_ = J.tourne || (J.tourne = (() => { try { return matchMedia("(orientation: landscape) and (pointer: coarse) and (max-height: 560px)"); } catch (e) { return { matches: false }; } })());
-    if (J.etat === "vol" && !J.pause && !couche_.matches) {
+    if (J.etat === "vol" && !J.pause && !couche_.matches && brut > IMG_MAX && !(J.grace > 0)) mettrePause(true);   // l'appareil a figé plus de 0,25 s : pause, ciel caché (jamais de vol au ralenti)
+    else if (J.etat === "vol" && !J.pause && !couche_.matches) {
       J.acc += dt; let n = 0;
-      while (J.acc >= PAS && n < 6) { const S = J.S; etape(S, PAS, J.auto ? J.auto(S) : J.appui); J.acc -= PAS; n++; lireEv(J, S); if (S.fini) { finir(); break; } }
-      if (n === 6) J.acc = 0;
+      // le temps n'est jamais jeté : jusqu'à 0,25 s de pas fixes rattrapés par image, chacun avec l'appui du moment (le serveur rejoue les mêmes pas)
+      while (J.acc >= PAS && n < PAS_IMG) { const S = J.S; etape(S, PAS, J.auto ? J.auto(S) : J.appui); J.acc -= PAS; n++; lireEv(J, S); if (S.fini) { finir(); break; } }
+      if (J.etat === "vol" && tropLent(J, brut, n * PAS)) mettrePause(true, LENT_MSG);
       maj();
       // téléphone qui peine (moins de 40 images/s en moyenne sur 1 s) : le dessin passe en plus basse définition, le jeu ne change pas
       J.qn++; J.qs += dt; if (J.qn >= 60) { if (J.qs / J.qn > 1 / 40 && J.qual > .56) { J.qual = Math.max(.55, J.qual - .15); J.taille(); } J.qn = 0; J.qs = 0; }
@@ -573,6 +580,8 @@
     const c = performance.now() - t0; J.cout = J.cout ? J.cout * .95 + c * .05 : c;   // le coût d'une image (ms), pour les tests de fluidité
     J.raf = requestAnimationFrame(boucle);
   }
+  /** la garde : si le jeu avance de moins de 85 % du temps réel pendant 3 s, l'appareil est trop lent (le vol passerait au ralenti) : pause */
+  function tropLent(J, reel, jeu) { J.gR = (J.gR || 0) + reel; J.gJ = (J.gJ || 0) + jeu; if (J.gR < 3) return false; const lent = J.gJ < .85 * J.gR; J.gR = J.gJ = 0; return lent; }
   function lireEv(J, S) {
     const E = S.ev;
     for (let i = 0; i < E.length; i += 3) {
@@ -859,7 +868,7 @@
     if (document.getElementById("hib-style")) return;
     const s = document.createElement("style"); s.id = "hib-style";
     s.textContent = ".hib-ov{position:fixed;inset:0;z-index:9000;background:#070A1C;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;color:#EDEAFF;font-family:system-ui,sans-serif}" +
-      ".hib-cv{position:absolute;inset:0;width:100%;height:100%;display:block}" +
+      ".hib-cv{position:absolute;inset:0;width:100%;height:100%;display:block}.hib-ov.en-pause .hib-cv{visibility:hidden}.hib-compte{display:block;font:800 44px/1 Georgia,serif;color:#FFE7A3}" +
       ".hib-hud{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:10px;right:10px;display:flex;align-items:center;gap:6px;pointer-events:none;font:800 14px/1 system-ui,sans-serif;z-index:3}" +
       ".hib-hud span{background:rgba(18,17,42,.75);border:1px solid #3A3768;padding:7px 9px;border-radius:999px;font-variant-numeric:tabular-nums;white-space:nowrap}.hib-l{color:#FFE7A3}.hib-t{margin-left:auto}" +
       ".hib-x{pointer-events:auto;width:38px;height:38px;flex:none;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(18,17,42,.6);color:#fff;font-size:15px}" +

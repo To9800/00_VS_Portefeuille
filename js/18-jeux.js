@@ -709,8 +709,36 @@ function jxMajStats() {
   try { if (!jxActif() || jxMode() !== "jeux") return;
     jxQuandCalme(() => { try { const z = document.querySelector("#v-trophees .jx-stats"); if (z && jxActif() && jxMode() === "jeux") jxPatch(z, htmlJeuxOnglet()); } catch (e) { } }); } catch (e) { /* jamais bloquant */ }
 }
+/* ---------- 👉 (Théo, 03/12) glisser à gauche / à droite pour passer au sous-onglet voisin du Podium ----------
+   🎮 Jeux : Jouer › Classement › Stats › Archives ; 🏁 Bourse : Course › Stand › Écurie. Pas de tour complet (au bout, rien ne se passe).
+   Jamais sur ce qui se glisse déjà : la piste et les dessins (canvas), une courbe qu'on lit au doigt, un champ, une rangée qui défile de côté, une fenêtre ouverte.
+   Un vrai glissement seulement : au moins 60 px, nettement plus de côté que vers le bas, en moins de 0,7 s (sinon c'est qu'on fait défiler la page). */
+const JX_GLISSE_NON = "canvas, svg.jx-svg, .nvs, .cg-scene, .gp-outils, input, select, textarea, [contenteditable], .gp-scene, #gp-piste, .av-ov, .mj-ov, [role=dialog], dialog, [data-pas-glisser]";
+function jxBrancherGlisser() {
+  const v = document.querySelector("#v-trophees"); if (!v || v._jxg) return; v._jxg = true; let d = null;
+  v.addEventListener("touchstart", e => { d = null;
+    try { if (!jxActif() || !e.touches || e.touches.length !== 1) return; const c = e.target, t = e.touches[0];
+      if (!c || !c.closest || c.closest(JX_GLISSE_NON)) return;
+      for (let n = c; n && n !== v; n = n.parentElement) if (n.scrollWidth > n.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(n).overflowX)) return;   // elle défile déjà de côté
+      d = { x: t.clientX, y: t.clientY, t: performance.now() }; } catch (er) { d = null; } }, { passive: true });
+  v.addEventListener("touchcancel", () => { d = null; }, { passive: true });
+  v.addEventListener("touchend", e => { if (!d) return; const D0 = d; d = null;
+    try { const t = e.changedTouches && e.changedTouches[0]; if (!t) return; const dx = t.clientX - D0.x, dy = t.clientY - D0.y;
+      if (Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(dy) || performance.now() - D0.t > 700) return;
+      jxGlisserVers(dx < 0 ? 1 : -1); } catch (er) { } }, { passive: true });
+}
+/** sens 1 = l'onglet suivant (doigt vers la gauche), -1 = le précédent ; rend true si l'onglet a changé */
+function jxGlisserVers(sens) {
+  const v = document.querySelector("#v-trophees"); if (!v || !jxActif()) return false; const jeux = jxMode() === "jeux";
+  const tabs = v.querySelector(jeux ? ".jx-tabs" : ".saison .pod-tabs"); if (!tabs) return false;
+  const L = [...tabs.querySelectorAll("button")].filter(b => b.offsetParent !== null && !b.disabled), i = L.findIndex(b => b.getAttribute("aria-pressed") === "true"), n = i < 0 ? null : L[i + sens];
+  if (!n) return false; n.click();
+  if (!reduit) { const z = v.querySelector(jeux ? ".jx-stats" : ".saison .s-corps"); if (z) { z.classList.remove("jx-glisse-g", "jx-glisse-d"); void z.offsetWidth; z.classList.add(sens > 0 ? "jx-glisse-g" : "jx-glisse-d");
+    setTimeout(() => z.classList.remove("jx-glisse-g", "jx-glisse-d"), 260); } }
+  return true;
+}
 function brancherJeux(v) {
-  jxEcouterGestes();
+  jxEcouterGestes(); jxBrancherGlisser();
   v.querySelectorAll("[data-jx]").forEach(b => b.addEventListener("click", () => { if (jxMode() === b.dataset.jx) return;
     const y0 = b.closest(".jx-switch").getBoundingClientRect().top; jxChoisir(b.dataset.jx); rendreTrophees();
     try { const s = document.querySelector("#v-trophees .jx-switch");   // 🧘 l'interrupteur reste sous le doigt (avant : la page remontait tout en haut)

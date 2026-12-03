@@ -533,7 +533,7 @@ function plaqueDe(nom) {
   const p = equipDe(nom).plaque;
   if (p === "aucune") return "";
   const o = origineItem("plaque", p), quoi = o.roi ? "titre de 🎅 roi des jeux de Noël 2026 (le plus de 1res places aux jeux du calendrier de l'Avent)" : o.dore ? "calendrier de l'Avent ouvert 24 jours sur 24" : o.chercheur ? "trésor de l'Atelier du Père Noël" + (p === GAIN_CHERCHEUR_OR[1] ? " (1er du classement)" : "") : o.titre ? "titre " + TITRES.find(c => c.id === o.titre).ico + " " + TITRES.find(c => c.id === o.titre).nom + " de la saison " + TITRES_AN + " (gardé pour toujours)" : o.exclusif ? "succès doré « " + o.exclusif.nom + " » (le premier)" : o.succes ? "succès « " + o.succes.nom + " »" : o.monde ? "trophée du monde « " + nomMonde(o.monde) + " »" : o.gant ? "Gant de l'infini complet" : "";
-  const bdg = esc("Plaque « " + ITEMS.plaque[p] + " » de " + nom + (quoi ? ", gagnée avec le " + quoi : o.ticket ? ", gagnée avec le 🎫 ticket d'or de la Chocolaterie" : o.mj ? ", gagnée comme 🥇 meilleur du mini-jeu de " + MOIS_L[o.mj % 100 - 1] : o.souvenir ? ", souvenir du tour de chauffe (décembre 2026)" : "") + ".");
+  const bdg = esc("Plaque « " + ITEMS.plaque[p] + " » de " + nom + (quoi ? ", gagnée avec le " + quoi : o.ticket ? ", gagnée avec le 🎫 ticket d'or de la Chocolaterie" : o.mj ? ", gagnée comme 🥇 meilleur du mini-jeu " + (/^[aeiou]/.test(MOIS_L[o.mj % 100 - 1]) ? "d'" : "de ") + MOIS_L[o.mj % 100 - 1] : o.souvenir ? ", souvenir du tour de chauffe (décembre 2026)" : "") + ".");
   const pe = plaqueEmail(p); if (pe) return '<span class="pq-pe" data-bdg="' + bdg + '">' + pe + "</span> ";   // v21.89 · plaque émaillée (si STYLE_PLAQUE est choisi)
   return '<span class="plaque' + classePlaque(p) + '" data-bdg="' + bdg + '">' + iconePlaque(p) + esc(ITEMS.plaque[p]) + "</span> ";
 }
@@ -557,6 +557,20 @@ function objetPropose(slot, id, moi) {
   } catch (e) { return true; }
 }
 function plaqueEmail(id, o) { const k = idPlaqueEmail(id); return k ? peHtml(k, o) : ""; }
+/* v21.90 · pastille de plaque au Classement (Théo, 03/12) : à côté du nom, le seul médaillon, pour une plaque Épique (N3) ou Légende (N4) portée ;
+   rien pour N1/N2 ; toucher = la bulle avec la plaque entière (expliquerBadges, js/1-base.js). Objet secret du millionnaire : rien.
+   🔒 UN SEUL DRAPEAU : PASTILLE_ADMIN_SEUL. Tant qu'il vaut true, seul l'admin (hors « vue joueur ») la voit (essai visuel, Théo valide sur capture). */
+const PASTILLE_ADMIN_SEUL = true;
+function pastillePlaque(nom) {
+  try {
+    if (PASTILLE_ADMIN_SEUL && !(roleAdminServeur() && !vueJoueur())) return "";
+    if (!saisonVisible()) return "";
+    const p = equipDe(nom).plaque; if (!p || p === "aucune" || objetMystere("plaque", p)) return "";
+    const k = idPlaqueEmail(p), d = k && PE_DEF[k]; if (!d || d.n < 3) return "";
+    const med = (peHtml(k).match(/<svg[\s\S]*?<\/svg>/) || [""])[0], bdg = (plaqueDe(nom).match(/data-bdg="([^"]*)"/) || [0, esc("Plaque « " + d.nom + " » de " + nom + ".")])[1];
+    return med ? '<span class="pq-past" data-pe="' + esc(p) + '" data-bdg="' + bdg + '" aria-label="' + esc("Plaque " + d.nom) + '">' + med + "</span>" : "";
+  } catch (e) { return ""; }
+}
 /** v20.46 · plaques émaillées à part : Ratatouille (plaque de rue parisienne, bleue), Ticket d'or (feuille d'or), Carré d'as, et les plaques des mini-jeux ; les autres restent en métal */
 function classePlaque(id) { return ["ratatouille", "ticketor", "carredas", "epice", "voliere", "cheshire", "precieux", "eywa", "kyber", "toquedor", "joyce", "ithaque", "bataillon", "cheval", "hiver26", "hiverdore", "roinoel26", "chercheur", "chercheuror", "recrue", "drapeau2027", "flamme2027", "flair2027"].includes(id) ? " pl-" + id : ""; }
 /** leur petit dessin, à nous : un tian de légumes en rosace (Ratatouille), un ticket doré (Ticket d'or) */

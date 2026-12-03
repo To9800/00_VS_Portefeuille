@@ -4086,3 +4086,8 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .ecu-v .it-v:has(> .pq-pe) { box-sizing: border-box; height: 62px; padding-top: 17px; }   /* la plaque sous le bouton « ? », jamais collée à lui */
 .ecu-v .it-v .pe { --pe-t: 8.6px; max-width: calc(100% - 6px); } .ecu-v .it-v .pe-2l .pe-nom { font-size: .9em; letter-spacing: .025em; } .ecu-v .it-v .pe-2l .pe-champ { padding-right: .55em; } .gr-l .pe { --pe-t: 9.5px; margin-left: 2px; } .vt-plaque .pe { --pe-t: 11px; } .vp-plq .pe, .gp-l .pe { --pe-t: 8.5px; } .av-obj .pe { --pe-t: 14px; }
 .gr-l .num { white-space: nowrap; }
+/* v21.90 · pastille de plaque au Classement (N3/N4, réservée à l'admin pour l'essai) : le médaillon seul, à côté du nom ; la bulle montre la plaque entière */
+.pos .who b .pq-past { display: inline-block; width: 17px; height: 17px; margin-left: 6px; vertical-align: -2px; line-height: 0; cursor: help; filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.3)); }
+.pq-past .pe-med { display: block; width: 100%; height: 100%; margin: 0; }
+.tst-pe { display: block; margin: 0 0 6px; --pe-t: 12px; line-height: 1; }
+.tst-pe .pe { max-width: 100%; }

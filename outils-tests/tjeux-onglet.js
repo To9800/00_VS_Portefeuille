@@ -286,6 +286,13 @@ async function sauts(b, ancien) {
       "👑 UN SEUL classement du roi (aux points) : ton rang, la règle (⭐ puis 2es, cases ouvertes le jour même), le gain" + tag, t.slice(0, 700)); }
     await p.click(".jx-roi .jx-q"); await p.waitForTimeout(150);
     ok(await p.evaluate(() => document.querySelector(".jx-roi .jx-q").getAttribute("aria-expanded") === "false" && document.getElementById("jx-regles").hidden), "👑 un 2e toucher sur « ? » replie les règles" + tag);
+    { const lb = await p.evaluate(() => { const b = document.querySelector(".jx-roi .jx-vcourbe"), r = b && b.getBoundingClientRect(); return b ? { t: b.innerText.replace(/\s+/g, " ").trim(), h: r.height, l: r.left, r: r.right, w: innerWidth } : null; });
+      ok(lb && /Voir la course au roi, jour par jour/.test(lb.t) && lb.h >= 40 && lb.l >= 0 && lb.r <= lb.w, "📈 sous le classement du roi : le lien « Voir la course au roi, jour par jour › » (≥ 40 px, dans l'écran)" + tag, lb);
+      await bloc(p, ".jx-roi", "06b-lien-courbe" + suf);
+      await p.click(".jx-roi .jx-vcourbe"); await p.waitForTimeout(700);
+      const vc = await p.evaluate(() => { const g = document.querySelector('[data-jxb="g-roi"]'), r = g && g.getBoundingClientRect(); return { o: jxOnglet(), g: !!g, top: r ? Math.round(r.top) : -1, focus: !!g && g.contains(document.activeElement), tab: (document.querySelector('.jx-tabs [data-jxo="stats"]') || {}).ariaPressed }; });
+      ok(vc.o === "stats" && vc.g && vc.top >= -5 && vc.top < 300 && vc.tab === "true", "📈 un toucher sur le lien : 📊 Stats s'ouvre, à la courbe du roi (en haut de l'écran)" + tag, vc);
+      await p.evaluate(() => { jxAllerOnglet("classement", document.querySelector('.jx-tabs [data-jxo="classement"]')); scrollTo(0, 0); }); await p.waitForTimeout(300); }
     const mn = await p.evaluate(() => [...document.querySelectorAll(".jx-menent .jx-mn")].map(x => ({ jeu: x.querySelector(".jx-rn").innerText, cases: [...x.querySelectorAll(".jx-pc")].map(c => c.innerText.replace(/\s+/g, " ").trim()), moi: [...x.querySelectorAll(".jx-pc.moi")].map(c => c.innerText.replace(/\s+/g, " ").trim()),
       toi: (x.querySelector(".jx-ptoi") || {}).innerText || "", chips: x.querySelectorAll(".jx-chip, .jx-qui").length, h: Math.round(x.getBoundingClientRect().height) })));
     const leg = await p.evaluate(() => document.querySelector(".jx-menent").innerText);

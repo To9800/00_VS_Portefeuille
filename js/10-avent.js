@@ -214,7 +214,8 @@ function avBiscuit(c, x, y, s, k, a) {
 }
 /** v20.62 · bornes des scores, les MÊMES que le serveur (app_scripts/versus/Avent.js, VS_AVENT_JEUX) : un score hors bornes n'est ni gardé ni envoyé */
 const AV_BORNES = { cadeaux: [0, 10000], renne: [0, 1500], pile: [0, 400], boules: [0, 10000], memory: [4, 900], cheminees: [0, 5000], flocons: [0, 20000], chaussettes: [0, 5000],
-  bonshommes: [1.25, 30], guirlande: [0, 200], livraison: [0, 5000], biscuits: [0, 8000], rennes: [0, 5], luge: [0, 200000], gobelets: [0, 200], feux: [100, 5000] };
+  bonshommes: [2.5, 30], guirlande: [0, 200], livraison: [0, 5000], biscuits: [0, 8000], rennes: [0, 5], luge: [0, 200000], gobelets: [0, 200], feux: [100, 5000] };
+// v21.71 (chasseur de failles, serveur V127) : bonshommes au moins 2,5 s (30 touchers, un doigt à la fois, au moins 0,06 s entre deux : ~12 par seconde, déjà hors du commun)
 // 02/12 (Théo : pas de durée maximale) : pour les 9 jeux d'adresse et à vies, au moins 2 fois ce que fait l'« humain parfait » automatique en 20 min
 // (outils-tests/tavent-faisable.js, MESURE=1 TMAX=1200) : une vraie longue partie n'est jamais coupée. Mêmes bornes à mettre côté serveur (versus/Avent.js).
 /** Avent 26/11 · les décimales gardées par le serveur (Avent.js, dec ; les autres jeux : entiers) : le score est arrondi PAREIL avant d'être comparé, gardé et envoyé */
@@ -407,8 +408,8 @@ const JEUX_AVENT = {
       else G.perdre(true); } },
 
   pile: { nom: "La pile de cadeaux", ico: "📦", unite: "cadeaux", aide: "Touche l'écran pour lâcher le cadeau qui glisse. Ce qui dépasse tombe : empile le plus haut possible !",
-    init(G) { G.s.p = [{ x: 160, w: 130, col: AV_COUL[0] }]; G.s.c = { x: 40, w: 130, d: 1 }; G.s.v = 120; G.s.cam = 0; G.s.ch = []; },
-    maj(G, dt) { const S = G.s, c0 = S.c; c0.x += c0.d * S.v * dt; if (c0.x + c0.w / 2 > 312) { c0.x = 312 - c0.w / 2; c0.d = -1; } if (c0.x - c0.w / 2 < 8) { c0.x = 8 + c0.w / 2; c0.d = 1; }
+    init(G) { G.s.p = [{ x: 160, w: 130, col: AV_COUL[0] }]; G.s.v = 120; G.s.cam = 0; G.s.ch = []; avPileCadeau(G, 1, 130); },
+    maj(G, dt) { const S = G.s, c0 = S.c; c0.x += c0.d * c0.v * dt; if (c0.x + c0.w / 2 > 312) { c0.x = 312 - c0.w / 2; c0.d = -1; } if (c0.x - c0.w / 2 < 8) { c0.x = 8 + c0.w / 2; c0.d = 1; }
       const cible = Math.max(0, (S.p.length - 7) * 26); S.cam += (cible - S.cam) * Math.min(1, dt * 4);
       S.ch.forEach(o => { o.vy += 600 * dt; o.y += o.vy * dt; }); S.ch = S.ch.filter(o => o.y < G.H + 400); },
     dessin(G, c) { const S = G.s, base = G.H - 44 + S.cam; avFond(G, c); avNeige(G, c);
@@ -420,7 +421,7 @@ const JEUX_AVENT = {
       if (d - g < 4) { S.ch.push({ x: c0.x, y: base - S.p.length * 26, w: c0.w, vy: 0, col }); G.son("rate"); G.finir(); return; }
       if (Math.abs(c0.x - h.x) < 5) { S.p.push({ x: h.x, w: h.w, col }); G.son("ok"); avEclats(G, h.x, base - S.p.length * 26); }
       else { S.p.push({ x: (g + d) / 2, w: d - g, col }); const cote = c0.x > h.x ? 1 : -1; S.ch.push({ x: cote > 0 ? (d + c0.x + c0.w / 2) / 2 : (g + c0.x - c0.w / 2) / 2, y: base - (S.p.length - 1) * 26, w: c0.w - (d - g), vy: 0, col }); G.son("pop"); }
-      G.score++; S.v = Math.min(260, S.v + 9); const n = S.p[S.p.length - 1]; S.c = { x: G.score % 2 ? 300 - n.w / 2 : 20 + n.w / 2, w: n.w, d: G.score % 2 ? -1 : 1 }; } },
+      G.score++; S.v = Math.min(260, S.v + 9); avPileCadeau(G, G.score % 2 ? -1 : 1, S.p[S.p.length - 1].w); } },
 
   boules: { nom: "Bataille de boules de neige", ico: "☃️", vies: true, parcours: true, unite: "lutins", aide: "Les lutins sortent de leurs abris de neige : touche-les pour leur lancer une boule avant qu'ils ne redescendent ! 3 vies : un lutin qui t'échappe ou un renne touché en coûte une.",
     init(G) { G.s.tr = [[60, 200], [160, 200], [260, 200], [60, 320], [160, 320], [260, 320]].map(([x, y]) => ({ x, y, h: 0, v: 0, type: "", vie: 0 })); G.s.p = .6; G.s.spl = []; G.s.pl = { t: -1e9, q: [] }; },
@@ -447,7 +448,7 @@ const JEUX_AVENT = {
 
   memory: { nom: "Le memory des boules de Noël", ico: "🔮", unite: "s", bas: true, chrono: true, fmt: s => s.toFixed(1).replace(".", ",") + " s", aide: "Retourne deux boules à la fois et retrouve les 6 paires, le plus vite possible.",
     init(G) { G.s.k = avMelange([0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5]).map(id => ({ id, vu: false, ok: false })); G.s.sel = []; G.s.att = 0; },
-    maj(G, dt) { const S = G.s; G.score = G.t; if (S.att > 0) { S.att -= dt; if (S.att <= 0) { S.sel.forEach(i => S.k[i].vu = false); S.sel = []; } } },
+    maj(G, dt) { const S = G.s; G.score = avChrono(G); if (S.att > 0) { S.att -= dt; if (S.att <= 0) { S.sel.forEach(i => S.k[i].vu = false); S.sel = []; } } },
     dessin(G, c) { const S = G.s; avFond(G, c, false); avNeige(G, c);
       S.k.forEach((k, i) => { const x = 22 + (i % 3) * 96, y = 64 + Math.floor(i / 3) * 80;
         c.fillStyle = k.ok ? "rgba(255,255,255,.1)" : k.vu ? "#F4FAFF" : "#C1121F"; avRond(c, x, y, 84, 70, 10); c.fill();
@@ -457,7 +458,7 @@ const JEUX_AVENT = {
       const i = Math.floor((x - 22) / 96), j = Math.floor((y - 64) / 80); if (i < 0 || i > 2 || j < 0 || j > 3) return;
       const n = j * 3 + i, k = S.k[n]; if (!k || k.vu || k.ok) return; k.vu = true; S.sel.push(n); G.son("pop");
       if (S.sel.length === 2) { const [a, b] = S.sel.map(z => S.k[z]);
-        if (a.id === b.id) { a.ok = b.ok = true; S.sel = []; G.son("ok"); if (S.k.every(z => z.ok)) { G.score = G.t; G.finir(); } } else S.att = .7; } } },
+        if (a.id === b.id) { a.ok = b.ok = true; S.sel = []; G.son("ok"); if (S.k.every(z => z.ok)) { G.score = avChrono(G); G.finir(); } } else S.att = .7; } } },
 
   flocons: { nom: "Attrape les flocons", ico: "❄️", vies: true, parcours: true, unite: "flocons", aide: "Touche les flocons avant qu'ils ne fondent au sol. Les flocons dorés valent 3 ! 3 vies : chaque flocon qui fond en coûte une. Il en tombe de plus en plus.",
     init(G) { G.s.f = []; G.s.p = 0; G.s.fl = { t: -1e9, q: [] }; },
@@ -492,35 +493,40 @@ const JEUX_AVENT = {
       if (a.c === b.c && a.m === b.m) { a.ok = b.ok = true; G.score++; G.son("ok"); } else { S.sh = .35; S.err = [S.sel, i]; G.perdre(true); }
       S.sel = null; } },
 
-  bonshommes: { nom: "La course des bonshommes de neige", ico: "⛄", unite: "s", bas: true, chrono: true, fmt: s => s.toFixed(1).replace(".", ",") + " s", aide: "Tape l'écran le plus vite possible pour faire avancer ton bonhomme (en bas, à ta couleur) jusqu'au drapeau, devant les lutins.",
+  bonshommes: { nom: "La course des bonshommes de neige", ico: "⛄", unite: "s", bas: true, chrono: true, fmt: s => s.toFixed(1).replace(".", ",") + " s", aide: "Tape l'écran le plus vite possible pour faire avancer ton bonhomme (en bas, à ta couleur) jusqu'au drapeau, devant les lutins. Un doigt à la fois : un seul appui compte à chaque fois.",
+    unDoigt: true,   // v21.71 (chasseur de failles) : plusieurs doigts posés ensemble = un seul toucher (le moteur ignore tout doigt posé pendant qu'un autre l'est déjà)
     init(G) { G.s.b = [0, 1, 2].map(() => ({ d: 0, v: 44 + Math.random() * 14 })); G.s.d = 0; G.s.arr = 0; },
-    maj(G, dt) { const S = G.s; S.b.forEach(b => { if (b.d < 250) { b.d += b.v * dt * (.8 + Math.random() * .4); if (b.d >= 250) S.arr++; } }); if (G.t > 30) { G.score = 30; G.msg = "Les lutins t'attendent encore à l'arrivée !"; G.finir(); } },
+    maj(G, dt) { const S = G.s; S.b.forEach(b => { if (b.d < 250) { b.d += b.v * dt * (.8 + Math.random() * .4); if (b.d >= 250) S.arr++; } }); if (avChrono(G) > 30) { G.score = 30; G.msg = "Les lutins t'attendent encore à l'arrivée !"; G.finir(); } },
     dessin(G, c) { const S = G.s; avFond(G, c, false); c.fillStyle = "#EAF4FF"; c.fillRect(0, 100, G.W, G.H - 100); avNeige(G, c);
       for (let i = 0; i < 4; i++) { c.strokeStyle = "rgba(80,120,170,.35)"; c.setLineDash([6, 6]); c.beginPath(); c.moveTo(0, 152 + i * 62); c.lineTo(G.W, 152 + i * 62); c.stroke(); c.setLineDash([]); }
       for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? "#111" : "#fff"; c.fillRect(290, 100 + i * 31, 10, 31); }
       S.b.forEach((b, i) => avLutin(c, 30 + b.d, 128 + i * 62, .95));
       avBonhomme(c, 30 + S.d, 318, 1, G.couleur); },
-    toucher(G, x, y, t) { if (t !== "down") return; const S = G.s; S.d = Math.min(250, S.d + 8.5); if (S.d >= 250) { const place = S.arr + 1; G.score = G.t; G.msg = place === 1 ? "🥇 Premier devant les lutins !" : place + "e sur 4 : les lutins sont rapides !"; G.son("ok"); G.finir(); } } },
+    toucher(G, x, y, t) { if (t !== "down") return; const S = G.s, mt = performance.now();
+      if (S.der && G.t - S.der.t < AV_BONS_ECART && mt - S.der.r < AV_BONS_ECART * 1000) return;   // v21.71 : au moins 0,06 s entre deux touchers comptés
+      S.der = { t: G.t, r: mt }; S.d = Math.min(250, S.d + 8.5); if (S.d >= 250) { const place = S.arr + 1; G.score = avChrono(G); G.msg = place === 1 ? "🥇 Premier devant les lutins !" : place + "e sur 4 : les lutins sont rapides !"; G.son("ok"); G.finir(); } } },
 
-  guirlande: { nom: "La guirlande magique", ico: "💡", unite: "lumières", aide: "Regarde l'ordre dans lequel les ampoules s'allument, puis touche-les dans le même ordre. Une de plus à chaque tour !",
+  guirlande: { nom: "La guirlande magique", ico: "💡", unite: "lumières", aide: "Regarde l'ordre dans lequel les ampoules s'allument, puis touche-les dans le même ordre. Une de plus à chaque tour ! À toi de jouer : 2 secondes au plus pour chaque ampoule (la petite barre).",
     init(G) { G.s.seq = [Math.floor(Math.random() * 4)]; G.s.i = 0; G.s.ph = "montre"; G.s.tm = .7; G.s.on = -1; G.s.k = 0; },
     maj(G, dt) { const S = G.s; S.tm -= dt;
       if (S.ph === "montre" && S.tm <= 0) { const pas = Math.max(.28, .5 - S.seq.length * .02);
-        if (S.on >= 0) { S.on = -1; S.tm = .15; if (S.k >= S.seq.length) { S.ph = "joue"; S.i = 0; } }
+        if (S.on >= 0) { S.on = -1; S.tm = .15; if (S.k >= S.seq.length) { S.ph = "joue"; S.i = 0; S.reste = AV_GUIR_LIM; } }
         else { S.on = S.seq[S.k++]; G.son("ton", S.on); S.tm = pas; } }
-      else if (S.ph === "joue" && S.on >= 0 && S.tm <= 0) S.on = -1;
+      if (S.ph === "joue") { if (S.on >= 0 && S.tm <= 0) S.on = -1;   // v21.71 (chasseur de failles) : 2 s au plus par toucher (plus le temps de tout noter sur un papier)
+        S.reste -= dt; if (S.reste <= 0) { G.msg = "⏱️ Trop lent : 2 secondes au plus pour chaque ampoule !"; G.son("rate"); G.finir(); } }
       else if (S.ph === "pause" && S.tm <= 0) { S.ph = "montre"; S.k = 0; S.tm = .3; } },
     dessin(G, c) { const S = G.s, P = [[56, 220], [128, 250], [192, 250], [264, 220]], C = ["#E63946", "#2EC46B", "#F4B400", "#4C9AFF"]; avFond(G, c); avNeige(G, c);
       c.strokeStyle = "#1F7A4C"; c.lineWidth = 4; c.beginPath(); c.moveTo(0, 170); c.bezierCurveTo(100, 230, 220, 230, 320, 170); c.stroke();
       P.forEach(([x, y], i) => { const on = S.on === i; c.fillStyle = "#555"; c.fillRect(x - 7, y - 40, 14, 12);
         if (on) { c.fillStyle = C[i]; c.globalAlpha = .35; c.beginPath(); c.arc(x, y, 46, 0, 7); c.fill(); c.globalAlpha = 1; }
         c.fillStyle = on ? C[i] : "rgba(255,255,255,.15)"; c.strokeStyle = C[i]; c.lineWidth = 3; c.beginPath(); c.ellipse(x, y, 24, 30, 0, 0, 7); c.fill(); c.stroke(); });
-      avTexte(c, S.ph === "joue" ? "À toi ! (" + S.i + " / " + S.seq.length + ")" : "Regarde bien…", 160, 330, 17, "#fff"); },
+      avTexte(c, S.ph === "joue" ? "À toi ! (" + S.i + " / " + S.seq.length + ")" : "Regarde bien…", 160, 330, 17, "#fff");
+      if (S.ph === "joue" && G.enJeu) avBarreLimite(c, S.reste, AV_GUIR_LIM); },
     toucher(G, x, y, t) { const S = G.s; if (t !== "down" || S.ph !== "joue") return; const P = [[56, 220], [128, 250], [192, 250], [264, 220]];
       const k = P.findIndex(([px, py]) => Math.hypot(px - x, py - y) < 38); if (k < 0) return;
       S.on = k; S.tm = .25; G.son("ton", k);
       if (k !== S.seq[S.i]) { G.son("rate"); G.finir(); return; }
-      S.i++; if (S.i >= S.seq.length) { G.score = S.seq.length; S.seq.push(Math.floor(Math.random() * 4)); S.ph = "pause"; S.tm = .8; } } },
+      S.i++; S.reste = AV_GUIR_LIM; if (S.i >= S.seq.length) { G.score = S.seq.length; S.seq.push(Math.floor(Math.random() * 4)); S.ph = "pause"; S.tm = .8; } } },
 
   livraison: { nom: "Livraison par la cheminée", ico: "🏠", vies: true, parcours: true, unite: "livrés", aide: "Le traîneau survole les toits : touche l'écran pour lâcher un cadeau pile dans chaque cheminée. 3 vies : une cheminée qui passe sans son cadeau en coûte une. Ça accélère sans fin !",
     // 🧭 les maisons sont posées sur la route (m.p, position fixe) dans l'ordre et aux écarts tirés par G.rp ; S.d = chemin parcouru ; à l'écran x = p − d
@@ -606,7 +612,7 @@ const JEUX_AVENT = {
         if (S.ph === "melange" && S.k < S.sw.length && S.sw[S.k].includes(i)) { const [a, b] = S.sw[S.k], f = avBorne(S.tm / S.dur, 0, 1), de = X[S.pos[i]], vers = X[S.pos[i === a ? b : a]]; x = de + (vers - de) * f; y = 250 + Math.sin(f * Math.PI) * (i === a ? -28 : 28); }
         if ((S.ph === "montre") || (S.ph === "rep" && (i === S.cad || i === S.choix))) lev = 46;
         if (i === S.cad && lev) avCadeau(c, x, 254, 30, 26, "#2A9D8F");
-        avBonnet(c, x, y - lev, .9, ["#C1121F", "#1F7A4C", "#3557A8"][i]); });
+        avBonnet(c, x, y - lev, .9, "#C1121F"); });   // v21.71 (chasseur de failles) : les 3 bonnets de la même couleur (la couleur ne trahit plus la réponse)
       avTexte(c, S.ph === "choix" ? "Où est le cadeau ?" : S.ph === "rep" ? (S.bon ? "Trouvé !" : "Raté…") : S.ph === "montre" ? "Regarde bien…" : "", 160, 120, 20);
       avTexte(c, "Manche " + (S.r + 1), 160, 56, 13, "rgba(255,255,255,.85)"); },
     toucher(G, x, y, t) { const S = G.s; if (t !== "down" || S.ph !== "choix") return; const X = [70, 160, 250], slot = X.findIndex(px => Math.abs(px - x) < 44); if (slot < 0 || y < 170 || y > 300) return;
@@ -633,19 +639,21 @@ const JEUX_AVENT = {
       if (S.b) avBiscuit(c, S.b.x, S.b.y, 1, S.b.k, S.b.a);
       avMajEclats(G, c, dt); },
     toucher(G, x, y, t) { if (t !== "down") return; const b = G.s.b; if (!b || b.c !== null) return; b.c = x < 160 ? 0 : 1; } },
-  feux: { nom: "Le départ du traîneau", ico: "🚦", unite: "ms", bas: true, fmt: s => Math.round(s) + " ms", aide: "Cinq boules s'allument une à une. Dès qu'elles s'éteignent : touche ! Trois essais, ton meilleur temps compte. Pas de faux départ !",
-    init(G) { G.s.es = []; avNouveauDepart(G); },
+  feux: { nom: "Le départ du traîneau", ico: "🚦", unite: "ms", bas: true, fmt: s => Math.round(s) + " ms", aide: "Cinq boules s'allument une à une. Dès qu'elles s'éteignent : touche ! Trois essais, ton meilleur temps compte. Un faux départ (toucher trop tôt) te coûte l'essai, et deux faux départs terminent la partie, comme en F1.",
+    init(G) { G.s.es = []; G.s.fx = 0; avNouveauDepart(G); },
+    // v21.71 (chasseur de failles) : un faux départ compte comme un essai raté, deux faux départs terminent la partie (comme en F1) ;
+    // boules à cadence un peu variable et attente avant l'extinction plus longue et moins prévisible (0,2 à 3,2 s) : on ne peut plus toucher « au rythme »
     maj(G, dt) { const S = G.s; S.tm += dt;
-      if (S.ph === "feux") { const n = Math.min(5, Math.floor(S.tm / .7)); if (n > S.n) { S.n = n; G.son("feu"); } if (S.tm >= 3.5 + S.att) { S.ph = "go"; S.t0 = performance.now(); } }
-      else if (S.ph === "pause" && S.tm > 1.2) { if (S.es.length >= 3) { G.score = Math.min(...S.es); G.finir(); } else avNouveauDepart(G); } },
+      if (S.ph === "feux") { let n = 0; while (n < 5 && S.tm >= S.lum[n]) n++; if (n > S.n) { S.n = n; G.son("feu"); } if (S.tm >= S.lum[4] + S.att) { S.ph = "go"; S.t0 = performance.now(); } }
+      else if (S.ph === "pause" && S.tm > 1.2) { if (S.es.length + S.fx >= 3 || S.fx >= 2) { avFinFeux(G); } else avNouveauDepart(G); } },
     dessin(G, c) { const S = G.s; avFond(G, c); avNeige(G, c); c.fillStyle = "#1B1E25"; avRond(c, 20, 120, 280, 70, 14); c.fill();
       for (let i = 0; i < 5; i++) avBoule(c, 48 + i * 56, 158, 20, S.ph === "feux" && i < S.n ? "#FF2E3B" : "#3A3F4A", 0);
-      avTexte(c, S.txt || "", 160, 250, 20); avTexte(c, "Essai " + Math.min(3, S.es.length + (S.ph === "pause" ? 0 : 1)) + " / 3", 160, 290, 14, "rgba(255,255,255,.8)");
-      if (S.es.length) avTexte(c, S.es.map(v => Math.round(v) + " ms").join(" · "), 160, 320, 14, "#FFE596"); },
+      avTexte(c, S.txt || "", 160, 250, 20); avTexte(c, "Essai " + Math.min(3, S.es.length + S.fx + (S.ph === "pause" ? 0 : 1)) + " / 3", 160, 290, 14, "rgba(255,255,255,.8)");
+      const l = S.es.map(v => Math.round(v) + " ms").concat(Array(S.fx).fill("faux départ")); if (l.length) avTexte(c, l.join(" · "), 160, 320, 14, "#FFE596"); },
     toucher(G, x, y, t) { const S = G.s; if (t !== "down") return;
-      if (S.ph === "feux") { S.txt = "Faux départ ! On recommence."; G.son("rate"); S.ph = "pause"; S.tm = 0; }
+      if (S.ph === "feux") { avFauxDepart(G, "Faux départ !"); }
       else if (S.ph === "go") { const rt = performance.now() - S.t0;
-        if (rt < 100) { S.txt = "Faux départ ! (trop tôt pour être humain)"; G.son("rate"); S.ph = "pause"; S.tm = 0; return; }   // v20.62 : sous 100 ms = faux départ, comme au serveur
+        if (rt < 100) { avFauxDepart(G, "Faux départ ! (trop tôt pour être humain)"); return; }   // v20.62 : sous 100 ms = faux départ, comme au serveur
         S.es.push(rt); S.txt = Math.round(rt) + " ms !"; G.son("go"); S.ph = "pause"; S.tm = 0; } } }
 };
 aventMigrerVies();   // 02/12 : une fois par appareil (records des jeux passés aux 3 vies)
@@ -668,15 +676,35 @@ function avMaison(p, rnd, te) { const u = Math.max(0, (te || 0) - 600 / 11), lo 
 function avNouvelleManche(G) { const S = G.s; S.m++; const n = 3 + Math.floor(Math.random() * (4 + S.m)), lut = Math.floor(Math.random() * 3), v = 150 + S.m * 25;
   S.l = Array.from({ length: n }, () => ({ lutin: false })).concat(Array.from({ length: lut }, () => ({ lutin: true }))).map(o => Object.assign(o, { d: Math.random() * 1.8, v: v * (.85 + Math.random() * .3), y: 120 + Math.random() * 200 }));
   S.dur = 1.8 + (G.W + 80) / (v * .85); S.n = n; S.ph = "defile"; S.tm = 0;
-  const f = new Set([n]); while (f.size < 3) { const z = n + Math.floor(Math.random() * 5) - 2; if (z > 0) f.add(z); } S.ch = avMelange([...f]); }
+  // v21.71 (chasseur de failles) : 3 nombres qui se suivent, la bonne réponse à une place tirée au hasard (plus jamais « toujours celui du milieu ») ; une série qui commencerait à 0 ou moins est décalée vers le haut
+  let d0 = n - Math.floor(Math.random() * 3); if (d0 < 1) d0 = 1; S.ch = [d0, d0 + 1, d0 + 2]; }
 function avNouveauMelange(G) { const S = G.s; S.pos = [0, 1, 2]; S.cad = Math.floor(Math.random() * 3); S.ph = "montre"; S.tm = 0; S.dur = Math.max(.2, .5 - S.r * .05);
   S.sw = Array.from({ length: 4 + S.r * 2 }, () => { const a = Math.floor(Math.random() * 3); return [a, (a + 1 + Math.floor(Math.random() * 2)) % 3]; }); }
-function avNouveauDepart(G) { const S = G.s; S.ph = "feux"; S.tm = 0; S.n = 0; S.att = .4 + Math.random() * 2.2; S.txt = "Attention…"; }
+/** 📦 v21.71 (chasseur de failles) · le cadeau suivant de la pile : point de départ et vitesse à ±10 % au hasard (on ne gagne plus « au rythme », sans regarder).
+ *  La pile n'a pas de parcours commun (pas de G.rp) : Math.random convient. d = sens (1 : part de la gauche). */
+function avPileCadeau(G, d, w) { const S = G.s, bord = d > 0 ? 20 + w / 2 : 300 - w / 2, amp = .1 * Math.max(0, 292 - w);
+  const x = avBorne(bord + (Math.random() * 2 - 1) * amp, 8 + w / 2, 312 - w / 2); S.c = { x, w, d, v: S.v * (.9 + Math.random() * .2) }; }
+function avNouveauDepart(G) { const S = G.s; S.ph = "feux"; S.tm = 0; S.n = 0; S.att = .2 + Math.random() * 3; S.txt = "Attention…";
+  S.lum = []; let t = 0; for (let i = 0; i < 5; i++) { t += .55 + Math.random() * .35; S.lum.push(t); } }   // v21.71 : une boule toutes les 0,55 à 0,9 s (au hasard), puis 0,2 à 3,2 s d'attente
+/** v21.71 · 🚦 un faux départ : l'essai est perdu ; au 2e, la partie s'arrête (comme en F1) */
+function avFauxDepart(G, txt) { const S = G.s; S.fx++; G.son("rate"); S.ph = "pause"; S.tm = 0;
+  S.txt = S.fx >= 2 ? "2e faux départ : partie terminée !" : txt + " Essai perdu."; }
+/** fin de la partie des feux : le meilleur temps ; sans aucun temps valable (deux faux départs), la partie n'est pas classée */
+function avFinFeux(G) { const S = G.s;
+  if (S.es.length) { G.score = Math.min(...S.es); if (S.fx >= 2) G.msg = "🚩 Deux faux départs : la partie s'arrête là. Ton meilleur temps compte quand même."; }
+  else { G.nonClasse = true; G.score = 0; G.msg = "🚩 Deux faux départs : disqualifié, comme en F1 ! Cette partie ne compte pas."; }
+  G.finir(); }
 
 /* ---------- 02/12 (Théo) · les 7 jeux qui étaient chronométrés passent en 3 VIES, sans limite de temps, et ça accélère sans fin ----------
    Plus de plafond ni d'égalité entre joueurs parfaits. Une vie perdue : flash rouge court (cadre fixe si « réduire les animations »), son « rate »,
    petite vibration (seulement si le son est actif), 1 s d'invincibilité ; à 0 vie, la partie s'arrête. Le score part au serveur avec « vies: 1 ». */
 const AV_VIES = 3, AV_INVINCIBLE = 1;
+const AV_GUIR_LIM = 2;   // 💡 v21.71 : la guirlande, 2 s au plus par toucher pendant « À toi »
+const AV_BONS_ECART = .06;   // ⛄ v21.71 : au moins 0,06 s entre deux touchers comptés de la course des bonshommes
+/** ⏱️ v21.71 (chasseur de failles) · le chrono des jeux chronométrés (memory, bonshommes) : le TEMPS RÉEL depuis le départ (performance.now), moins le temps
+ *  où l'onglet était caché ; jamais moins que le temps du jeu (G.t). Un appareil qui rame (images de plus de 0,5 s, comptées pour 0 dans G.t) ne fait plus baisser le chrono. */
+function avChrono(G) { if (!G || !(G.t0 > 0)) return G ? G.t : 0; const now = performance.now(), cache = (G.cache || 0) + (G.cacheDe ? now - G.cacheDe : 0);
+  return Math.max(G.t, (now - G.t0 - cache) / 1000); }
 /** une vie de moins (rien pendant l'invincibilité) ; true si une vie a vraiment été perdue */
 /** rate = un objet raté (cadeau, flocon, lutin, cheminée qui passe, biscuit brûlé, temps écoulé) ou une erreur volontaire (mauvaise case, mauvaise paire,
  *  mauvais tri, renne touché) : 02/12 (Devlin, puis chasseur de failles) · plus jamais gratuit pendant l'invincibilité d'1 s
@@ -783,34 +811,38 @@ function jeuAvent(zone, id) {
   const cv = zone.querySelector("canvas"), ctx = cv.getContext("2d"), voile = zone.querySelector(".avj-voile");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   let G = null, raf = 0, last = 0, vivant = true, appui = false;
+  const doigts = new Set();   // ⛄ v21.71 : les doigts posés (jeux « un doigt à la fois »)
   const fmt = v => avFmt(J, v);
-  const majRecord = () => { const r = recordsAvent()[id]; voile.querySelector(".avj-rec").textContent = !J.libre && r !== undefined ? "🏅 Ton record : " + fmt(r) : ""; };
+  const majRecord = () => { const r = recordsAvent()[id]; voile.querySelector(".avj-rec").textContent = (!J.libre && r !== undefined ? "🏅 Ton record : " + fmt(r) : "") + avGardeTexte(id, r, fmt); };
   function nouveau(enJeu) {
     G = { W, H, t: 0, horloge: G ? G.horloge : 0, score: 0, fin: false, enJeu, s: {}, msg: "", couleur: (() => { try { return couleur(moiVrai()); } catch (e) { return "#4C9AFF"; } })(),
       son: (k, i) => { if (G && G.enJeu) sonAvent(k, i); }, finir: () => terminer(), vies: J.vies ? AV_VIES : 0, inv: 0, rouge: 0,
       rp: J.parcours ? avParcours(id) : null };   // 🧭 le tirage du parcours (graine fixe, repart du début à chaque partie)
     G.perdre = rate => avPerdre(G, rate); G.J = J;
+    doigts.clear();
+    if (enJeu) { G.t0 = performance.now(); G.cache = 0; G.cacheDe = document.hidden ? G.t0 : 0; G.pid = avPid(); }   // ⏱️ v21.71 : départ en temps réel (chrono), n° de partie (jeton)
     if (enJeu && J.fantX && avFantPermis()) { G.trace = []; G.fants = avFantomesPartie(id); }   // 👻 v21.64 : on note ma position ; les fantômes de cette partie
     J.init(G);
   }
   function terminer() {
     if (!G || G.fin) return; G.fin = true; G.enJeu = false;
-    const R = recordsAvent(), av = R[id], sc = J.libre ? G.score : avArrondi(id, G.score), valide = J.libre || scoreValide(id, sc), fige = aventFige() && !aventApercu();   // Avent 26/11 : arrondi comme le serveur
+    const R = recordsAvent(), av = R[id], sc = J.libre ? G.score : avArrondi(id, G.score), valide = !G.nonClasse && (J.libre || scoreValide(id, sc)), fige = aventFige() && !aventApercu();   // Avent 26/11 : arrondi comme le serveur
     const mieux = !fige && valide && (av === undefined || (J.bas ? sc < av : sc > av));
     if (J.vies && !G.msg) G.msg = "💔 Plus de vies ! Tu as tenu " + avDuree(G.t) + ".";
-    if (!valide) G.msg = "Score hors des limites du jeu : il ne compte pas.";
-    if (valide && !J.libre && !fige) compterEssaiAvent(id, sc);   // ✋ (Théo, 02/12) chaque partie finie = un essai, record ou pas (jamais en aperçu ni en simulation : aventFile)
+    if (!valide && !G.nonClasse) G.msg = "Score hors des limites du jeu : il ne compte pas.";
+    const preuve = { pid: G.pid, j: G.jeton, d: Math.round(G.t * 100) / 100 };   // 🔑 v21.71 : la durée de la partie et le jeton de départ partent avec le score (le serveur vérifie)
+    if (valide && !J.libre && !fige) compterEssaiAvent(id, sc, preuve);   // ✋ (Théo, 02/12) chaque partie finie = un essai, record ou pas (jamais en aperçu ni en simulation : aventFile)
     const tr = mieux && G.trace && G.trace.length ? avTraceCoder(G.trace) : "";   // 👻 le tracé de ce record (3 premières minutes)
-    if (mieux && !aventApercu()) { R[id] = sc; stock.set("versus.aventRecords", JSON.stringify(R)); if (tr) avGarderFantome(id, sc, tr); mettreEnFileAvent(id, R[id], tr); majClassementsAvent(); }
+    if (mieux && !aventApercu()) { R[id] = sc; stock.set("versus.aventRecords", JSON.stringify(R)); if (tr) avGarderFantome(id, sc, tr); mettreEnFileAvent(id, R[id], tr, preuve); majClassementsAvent(); }
     else if (valide && !J.libre && !fige) majClassementsAvent();
     sonAvent("fin");
-    voile.innerHTML = '<span class="avj-ico" aria-hidden="true">' + (mieux ? "🏅" : J.ico) + "</span><b>" + esc(fmt(G.score)) + "</b>" + (G.msg ? "<p>" + esc(G.msg) + "</p>" : "") +
-      '<p class="avj-rec">' + (fige ? "🔒 Classement figé le 24 décembre à 23 h 59 : ce score est pour le plaisir." + (av !== undefined ? " Ton record : " + esc(fmt(av)) : "") : mieux ? (av === undefined ? "Premier score : c'est ton record !" : "Nouveau record ! Il compte au classement.") : av !== undefined ? "🏅 Ton record : " + esc(fmt(av)) : "") + '</p>' + (J.fantX ? '<p class="avj-fant" hidden></p>' : "") + '<button class="btn acc" type="button" data-avj="go">🔁 Rejouer</button>';
+    voile.innerHTML = '<span class="avj-ico" aria-hidden="true">' + (mieux ? "🏅" : J.ico) + "</span><b>" + esc(G.nonClasse ? "Non classée" : fmt(G.score)) + "</b>" + (G.msg ? "<p>" + esc(G.msg) + "</p>" : "") +
+      '<p class="avj-rec">' + (fige ? "🔒 Classement figé le 24 décembre à 23 h 59 : ce score est pour le plaisir." + (av !== undefined ? " Ton record : " + esc(fmt(av)) : "") : mieux ? (av === undefined ? "Premier score : c'est ton record !" : "Nouveau record ! Il compte au classement.") : av !== undefined ? "🏅 Ton record : " + esc(fmt(av)) : "") + esc(avGardeTexte(id, mieux ? sc : av, fmt)) + '</p>' + (J.fantX ? '<p class="avj-fant" hidden></p>' : "") + '<button class="btn acc" type="button" data-avj="go">🔁 Rejouer</button>';
     voile.hidden = false; brancherGo(); majLegende(); chargerFantomeAvent(id, majLegende);
   }
   function brancherGo() { const b = voile.querySelector('[data-avj="go"]'); if (b) b.addEventListener("click", ev => { ev.stopPropagation();
     const pz = J.libre ? "" : pauseAvent(); if (pz) { let m = voile.querySelector(".avj-pause"); if (!m) { m = document.createElement("p"); m.className = "avj-pause"; b.before(m); } m.textContent = pz; return; }   // 02/12 (Théo) : en pause tant que le serveur n'a pas remis les scores à zéro
-    nouveau(true); voile.hidden = true; last = 0; if (J.fantX) chargerFantomeAvent(id); }); }
+    nouveau(true); voile.hidden = true; last = 0; if (J.fantX) chargerFantomeAvent(id); demanderJetonAvent(id, G); }); }
   function boucle(ts) {
     if (!vivant || !cv.isConnected) { vivant = false; return; }   // Avent 26/11 : la case a été retirée, la boucle s'arrête (jamais de jeu fantôme)
     raf = requestAnimationFrame(boucle);
@@ -824,22 +856,28 @@ function jeuAvent(zone, id) {
       ctx.clearRect(0, 0, W, H); AV_MUET = !G.enJeu; try { J.dessin(G, ctx, dt); } finally { AV_MUET = false; }
       if (G.enJeu && !J.libre) {   // le tableau de bord : score (ou chrono) à gauche ; ❤️❤️❤️ à droite pour les jeux à vies (Théo, 02/12 : plus de barre de temps)
         ctx.fillStyle = "rgba(0,0,0,.45)"; avRond(ctx, 8, 8, 128, 28, 14); ctx.fill();
-        avTexte(ctx, J.chrono ? fmt(G.t) : fmt(G.score), 20, 22, 15, "#fff", "left");
+        avTexte(ctx, J.chrono ? fmt(avChrono(G)) : fmt(G.score), 20, 22, 15, "#fff", "left");
         if (J.vies) avDessinVies(G, ctx);
       }
     } catch (e) { vivant = false; console.error(e); }
   }
   const pos = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
   const envoyer = (e, t) => { if (!G || !G.enJeu || G.fin || !J.toucher) return; const p = pos(e); try { J.toucher(G, p.x, p.y, t); } catch (er) { console.error(er); } };
-  cv.addEventListener("pointerdown", e => { e.preventDefault(); appui = true; try { cv.setPointerCapture(e.pointerId); } catch (er) { /* rien */ } envoyer(e, "down"); });
+  cv.addEventListener("pointerdown", e => { e.preventDefault();
+    if (J.unDoigt) { const autre = doigts.size > 0; doigts.add(e.pointerId); if (autre) { try { cv.setPointerCapture(e.pointerId); } catch (er) { } return; } }   // ⛄ v21.71 : un autre doigt est déjà posé : ce doigt-ci ne compte pas
+    appui = true; try { cv.setPointerCapture(e.pointerId); } catch (er) { /* rien */ } envoyer(e, "down"); });
   cv.addEventListener("pointermove", e => { if (appui) envoyer(e, "move"); });   // v21.35 (Théo, équité) : à la souris aussi, il faut appuyer pour jouer (avant : la hotte suivait le pointeur sans clic, avantage ordinateur)
-  const lacher = e => { if (!appui) return; appui = false; envoyer(e, "up"); };
+  const lacher = e => { doigts.delete(e.pointerId); if (!appui) return; if (J.unDoigt && doigts.size) return; appui = false; envoyer(e, "up"); };
+  /* ⏱️ v21.71 : le temps où l'onglet est caché ne compte pas au chrono réel */
+  const vis = () => { if (!vivant || !cv.isConnected) { document.removeEventListener("visibilitychange", vis); return; } if (!G || !G.t0) return; const now = performance.now();
+    if (document.hidden) { if (!G.cacheDe) G.cacheDe = now; } else if (G.cacheDe) { G.cache += now - G.cacheDe; G.cacheDe = 0; } };
+  document.addEventListener("visibilitychange", vis);
   cv.addEventListener("pointerup", lacher); cv.addEventListener("pointercancel", lacher);
   const eff = zone.querySelector('[data-avj="eff"]'); if (eff) eff.addEventListener("click", () => { if (G) { G.s.tr = []; } });
   /** 👻 la petite légende des fantômes de la prochaine partie, sur le voile (luge et cadeaux seulement) */
   function majLegende() { try { const z = voile.querySelector(".avj-fant"); if (!z) return; const t = avLegendeFantomes(avFantomesPartie(id)); z.textContent = t; z.hidden = !t; } catch (e) { } }
   nouveau(false); majRecord(); brancherGo(); majLegende(); if (J.fantX) chargerFantomeAvent(id, majLegende); raf = requestAnimationFrame(boucle);
-  return { stop() { vivant = false; cancelAnimationFrame(raf); }, demarrer() { nouveau(true); voile.hidden = true; }, etat: () => G };
+  return { stop() { vivant = false; cancelAnimationFrame(raf); document.removeEventListener("visibilitychange", vis); }, demarrer() { nouveau(true); voile.hidden = true; }, etat: () => G };
 }
 
 /* ---------- Les 24 cases ---------- */
@@ -1243,20 +1281,67 @@ async function envoyerCasesAvent() {
   }
   return true;
 }
+/* 🔑 v21.71 (chasseur de failles, serveur V127) · JETON DE DÉPART : au toucher de « Jouer », l'appli demande un jeton au serveur (avent op « debut », identifié,
+   valable 48 h après la fin de la partie, utilisable une seule fois). Le record part avec ce jeton et la durée de la partie (G.t) : le serveur refuse un score
+   impossible pour cette durée et pour le temps réel écoulé depuis le jeton (plafonds de vitesse larges, Avent.js). Sans réseau au départ : pas de jeton,
+   le score refusé reste affiché sur l'appareil (« 📱 gardé sur ton téléphone », versus.aventGardes), plus renvoyé, et le record de l'appareil
+   repart de celui du serveur : la partie suivante qui bat le serveur part comme record (relecture v21.71). Le serveur sait que l'appli connaît
+   les jetons (« jetons: 1 ») : une appli plus ancienne reçoit « pasMieux » au lieu de ce refus. Jamais en aperçu admin ni en simulation (aventEnLigne). */
+const AV_DEBUTS = {};   // n° de partie → la demande de jeton en cours (une promesse)
+function avPid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function demanderJetonAvent(id, G) {
+  try { if (!G || !G.pid || !aventEnLigne() || !JEUX_AVENT[id] || JEUX_AVENT[id].libre) return; const pid = G.pid;
+    const demander = () => posterAdmin({ action: "avent", op: "debut", jeu: id }, 25000);   // 🔑 v21.71 (relecture) : 25 s (le verrou du serveur peut attendre 20 s)
+    AV_DEBUTS[pid] = demander().then(rep => rep && !rep.ok && rep.erreur === "occupe" ? demander() : rep).then(rep => {   // serveur occupé : un seul réessai
+      const j = rep && rep.ok ? (typeof rep.jeton === "string" && rep.jeton ? rep.jeton : rep.debut ? "" : null) : "";   // null = serveur d'avant les jetons (il répond par l'état) : le record part sans
+      if (G.pid === pid && G.jeton === undefined) G.jeton = j;
+      if (j !== "") avPatcherJeton(id, pid, j);   // partie déjà finie (très courte) : le jeton rejoint son record et ses essais en file
+      return j; }).catch(() => "").finally(() => { setTimeout(() => { delete AV_DEBUTS[pid]; }, 0); });
+  } catch (e) { /* jamais bloquant */ }
+}
+function avPatcherJeton(id, pid, j) {
+  try { const f = fileAvent(); if (f[id] && f[id].pid === pid && f[id].j === undefined) { f[id].j = j; stock.set("versus.aventFile", JSON.stringify(f)); }
+    const e = fileEssaisAvent(); if (e[id] && e[id].pid === pid && e[id].j === undefined) { e[id].j = j; stock.set("versus.aventEssais", JSON.stringify(e)); } } catch (er) { }
+}
+/** les champs « preuve » d'une entrée de file, pour l'envoi : jeton (s'il y en a un) et durée */
+function avPreuveEnvoi(env, x) { if (typeof x.j === "string" && x.j) env.jeton = x.j; if (typeof x.d === "number" && isFinite(x.d)) env.duree = x.d; return env; }
+/** une entrée de file dont le jeton est encore demandé (partie toute courte) : on attend la réponse (25 s au plus, 50 s avec le réessai) */
+async function avAttendreJeton(x) { const pr = x && x.pid && x.j === undefined ? AV_DEBUTS[x.pid] : null; if (pr) try { await pr; } catch (e) { } }
+/** 📱 v21.71 (relecture) · les scores que le serveur a refusés pour de bon (sans jeton, trop rapide, hors limites, case manquée) : jamais effacés sans
+ *  rester affichés. Le meilleur par jeu est gardé (versus.aventGardes), montré « gardé sur ton téléphone, pas compté » tant qu'il bat le record ;
+ *  le record de l'appareil repart de celui du serveur, pour que la partie suivante qui bat le serveur parte comme record. */
+function aventGardes() { try { const o = JSON.parse(stock.get("versus.aventGardes") || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+function avRefusGarde(jeu, s) {
+  try { const J = JEUX_AVENT[jeu]; if (!J || typeof s !== "number" || !isFinite(s)) return;
+    const G = aventGardes(); if (G[jeu] === undefined || (J.bas ? s < G[jeu] : s > G[jeu])) { G[jeu] = s; stock.set("versus.aventGardes", JSON.stringify(G)); }
+    const R = recordsAvent(); if (R[jeu] !== s) return;
+    const v = AVENT_SRV && AVENT_SRV.mes ? Number(AVENT_SRV.mes[jeu]) : NaN;
+    if (AVENT_SRV && AVENT_SRV.mes && AVENT_SRV.mes[jeu] !== undefined && isFinite(v)) R[jeu] = v; else delete R[jeu];   // le record du serveur (ou aucun) : la prochaine vraie partie qui le bat part
+    stock.set("versus.aventRecords", JSON.stringify(R)); } catch (e) { /* jamais bloquant */ }
+}
+/** « · 📱 Gardé sur ton téléphone (pas compté) : X », si ce score refusé bat le record affiché */
+function avGardeTexte(jeu, rec, fmt) {
+  const J = JEUX_AVENT[jeu], g = aventGardes()[jeu]; if (!J || J.libre || g === undefined) return "";
+  if (rec !== undefined && !(J.bas ? g < rec : g > rec)) return "";
+  return (rec !== undefined ? " · " : "") + "📱 Gardé sur ton téléphone (pas compté) : " + fmt(g);
+}
 /** un record à envoyer : gardé en file (le meilleur seulement), puis envoyé dès que possible */
-function mettreEnFileAvent(id, score, tr) {   // 👻 tr : le tracé du record (luge, cadeaux), envoyé avec lui
-  const J = JEUX_AVENT[id]; if (!J || J.libre || !scoreValide(id, score) || !aventFile() || aventFige()) return;   // Avent 26/11 : plus rien ne part après le 24/12 à 23 h 59   // v20.62 : en file même hors connexion ; la connexion se teste à l'envoi
+function mettreEnFileAvent(id, score, tr, preuve) {   // 👻 tr : le tracé du record (luge, cadeaux), envoyé avec lui   // 🔑 v21.71 preuve : { pid, j (jeton), d (durée) }
+  const J = JEUX_AVENT[id]; if (!J || J.libre || !scoreValide(id, score) || !aventFile() || aventFige()) return;   // Avent 26/11 : plus rien ne part après le 24/12 à 23 h 59   // v20.62 : en file même hors connexion ; la connexion se teste à l'envoi
   const f = fileAvent(), d = f[id], ancien = d && J.vies && !d.vies; if (d && !ancien && !(J.bas ? score < d.s : score > d.s)) return;   // 02/12 : un record de l'ancienne version (chronométrée) en file ne bloque pas un score à vies
-  f[id] = { s: score, apres: d && !ancien ? d.apres || 0 : 0, app: appareilJeu() }; if (J.vies) f[id].vies = 1; if (J.fantX && typeof tr === "string" && tr) f[id].tr = tr; stock.set("versus.aventFile", JSON.stringify(f)); envoyerFileAvent();
+  f[id] = { s: score, apres: d && !ancien ? d.apres || 0 : 0, app: appareilJeu() }; if (J.vies) f[id].vies = 1; if (J.fantX && typeof tr === "string" && tr) f[id].tr = tr;
+  if (preuve && typeof preuve === "object") { if (preuve.pid) f[id].pid = preuve.pid; if (preuve.j !== undefined) f[id].j = preuve.j; if (typeof preuve.d === "number") f[id].d = preuve.d; }
+  stock.set("versus.aventFile", JSON.stringify(f)); envoyerFileAvent();
 }
 /** ✋ (Théo, 02/12) les parties pas encore comptées par le serveur, jeu par jeu : { jeu: { n: nombre de parties, s: score de la dernière } }.
  *  Même file d'attente que les records (hors connexion compris) : elles partent avec le record du jeu s'il y en a un en file, sinon seules
  *  (op « score » avec le score de la dernière partie : le serveur répond « pasMieux », n'écrit rien dans la feuille et compte seulement les essais).
  *  Jamais en aperçu admin ni en simulation de date (aventFile) ; jamais après le 24/12 à 23 h 59. Un essai ne bloque jamais un record. */
 function fileEssaisAvent() { try { const o = JSON.parse(stock.get("versus.aventEssais") || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
-function compterEssaiAvent(id, score) {
+function compterEssaiAvent(id, score, preuve) {
   try { if (!aventFile() || aventFige() || !JEUX_AVENT[id] || JEUX_AVENT[id].libre || !scoreValide(id, score)) return;
     const f = fileEssaisAvent(), x = f[id] && typeof f[id] === "object" ? f[id] : { n: 0 }; x.n = Math.min(9999, (Math.floor(+x.n) || 0) + 1); x.s = score; f[id] = x;
+    delete x.pid; delete x.j; delete x.d; if (preuve && typeof preuve === "object") { if (preuve.pid) x.pid = preuve.pid; if (preuve.j !== undefined) x.j = preuve.j; if (typeof preuve.d === "number") x.d = preuve.d; }   // 🔑 v21.71 : la preuve de la dernière partie
     stock.set("versus.aventEssais", JSON.stringify(f)); setTimeout(envoyerFileAvent, 0); } catch (e) { /* jamais bloquant */ }
 }
 /** n parties envoyées et comptées : on les retire de la file (celles jouées pendant l'envoi restent) */
@@ -1277,7 +1362,8 @@ async function envoyerFileAvent() {
       const x = fileAvent()[jeu]; if (!x) continue;
       if (x.apres && Date.now() < x.apres) { relancerAventDans(x.apres - Date.now() + 200); continue; }   // le serveur a demandé d'attendre la minute d'après
       { const cj = Object.keys(CASES_AVENT).find(k => CASES_AVENT[k].jeu === jeu); if (cj && attente.includes(+cj)) continue; }   // sa case attend encore le serveur
-      const env = { action: "avent", op: "score", jeu, score: x.s, app: x.app || appareilJeu(), repart: aventRepart() }; if (x.vies) env.vies = 1;
+      if (x.pid && x.j === undefined && AV_DEBUTS[x.pid]) { await avAttendreJeton(x); AVENT_RELANCE = true; continue; }   // 🔑 son jeton est en route : on le reprend juste après (AVENT_RELANCE)
+      const env = avPreuveEnvoi({ action: "avent", op: "score", jeu, score: x.s, app: x.app || appareilJeu(), repart: aventRepart(), jetons: 1 }, x); if (x.vies) env.vies = 1;
       if (typeof x.tr === "string" && x.tr && JEUX_AVENT[jeu] && JEUX_AVENT[jeu].fantX) env.trace = x.tr;   // 👻 V124 : le tracé part avec le record
       const ess = Math.floor(+((fileEssaisAvent()[jeu] || {}).n)) || 0; if (ess > 0) env.essais = ess;   // ✋ les parties de ce jeu partent avec son record   // 02/12 : « vies: 1 » = score fait avec les 3 vies (le serveur refuse les scores chronométrés d'une ancienne version)
       const rep = await posterAdmin(env);
@@ -1286,9 +1372,10 @@ async function envoyerFileAvent() {
       else if (rep && rep.erreur === "saisie" && /impossible/i.test(rep.message || "")) { if (y) y.apres = Date.now() + 20 * 60000; relancerAventDans(20 * 60000 + 500); }   // 02/12 (Théo) : un serveur pas encore à jour refuse un vrai score à 3 vies (ancien plafond) : il reste en file, chez soi, et repart toutes les 20 min jusqu'à la mise à jour du serveur
       else if (rep && ["saisie", "fini", "tot", "refus", "manquee"].includes(rep.erreur)) { if (y && y.s === x.s) delete f[jeu];
         if (rep.erreur === "saisie" || rep.erreur === "manquee") {   // Avent 26/11 : un record d'une case que le serveur n'a pas comptée ne reste pas affiché chez soi
-        const R = recordsAvent(); if (R[jeu] === x.s) { delete R[jeu]; stock.set("versus.aventRecords", JSON.stringify(R)); }
+        avRefusGarde(jeu, x.s);   // v21.71 (relecture) : jamais effacé sans rester affiché (« gardé sur ton téléphone »)
         if (rep.erreur === "manquee") { const cj = +Object.keys(CASES_AVENT).find(k => CASES_AVENT[k].jeu === jeu); if (cj && aventOuvertes().includes(cj)) { stock.set("versus.avent", JSON.stringify(aventOuvertes().filter(k => k !== cj))); majVuesAvent(); } } } }   // Avent 26/11 : le serveur n'a pas compté sa case : elle se referme aussitôt   // v20.62 : un score refusé ne reste pas comme record (il bloquerait les suivants)
       else if (rep && rep.erreur === "repart") { relireRepartAvent(); break; }   // V121 : remise à zéro pas encore connue ici : l'état du serveur la donne (et vide la file d'avant)
+      else if (rep && rep.erreur === "jeton") { if (y && y.s === x.s) delete f[jeu]; avRefusGarde(jeu, x.s); }   // 🔑 V127 : jeton absent, périmé ou déjà servi : il ne passera jamais. Gardé affiché sur l'appareil, plus renvoyé ; le record de l'appareil repart de celui du serveur (il ne bloque pas les suivants)
       else if (rep && rep.erreur === "deja") { if (y) y.apres = Date.now() + 61000; relancerAventDans(61500); }
       else break;   // pas de réseau ou serveur occupé : on garde tout pour plus tard
       stock.set("versus.aventFile", JSON.stringify(f));
@@ -1304,11 +1391,11 @@ async function envoyerEssaisAvent(attente) {
     const n = Math.floor(+x.n) || 0; if (!J || n <= 0 || !scoreValide(jeu, x.s)) { retirerEssaisAvent(jeu, 1e9); continue; }
     if (fileAvent()[jeu]) continue;   // son record attend encore (« deja » ou réseau) : les essais partiront avec lui
     { const cj = Object.keys(CASES_AVENT).find(k => CASES_AVENT[k].jeu === jeu); if (cj && (attente || []).includes(+cj)) continue; }   // sa case attend encore le serveur
-    const env = { action: "avent", op: "score", jeu, score: x.s, essais: n, app: appareilJeu(), repart: aventRepart() }; if (J.vies) env.vies = 1;
+    const env = avPreuveEnvoi({ action: "avent", op: "score", jeu, score: x.s, essais: n, essaisSeuls: 1, app: appareilJeu(), repart: aventRepart(), jetons: 1 }, x); if (J.vies) env.vies = 1;   // 🔑 V127 : essaisSeuls = jamais un record, seulement le compteur
     const rep = await posterAdmin(env);
     if (rep && rep.ok) { retirerEssaisAvent(jeu, n); recevoirAvent(rep); }
     else if (rep && rep.erreur === "repart") { relireRepartAvent(); break; }   // V121
-    else if (rep && ["saisie", "fini", "tot", "refus", "manquee"].includes(rep.erreur)) retirerEssaisAvent(jeu, 1e9);   // refusé pour de bon : on n'insiste pas
+    else if (rep && ["saisie", "fini", "tot", "refus", "manquee", "jeton"].includes(rep.erreur)) retirerEssaisAvent(jeu, 1e9);   // refusé pour de bon : on n'insiste pas
     else break;   // pas de réseau : plus tard
   }
 }
@@ -1328,7 +1415,7 @@ function relireRepartAvent() {
 }
 function oublierAvantRepart(rp) {
   try { rp = Number(rp); if (!(rp > 0) || rp === aventRepart()) return;
-    stock.set("versus.aventRecords", "{}"); stock.set("versus.aventFile", "{}"); stock.set("versus.aventEssais", "{}"); stock.set("versus.aventRepart", String(rp));
+    stock.set("versus.aventRecords", "{}"); stock.set("versus.aventFile", "{}"); stock.set("versus.aventEssais", "{}"); stock.set("versus.aventGardes", "{}"); stock.set("versus.aventRepart", String(rp));
     stock.set("versus.aventFantomes", "{}"); AV_FANT_SRV = {}; AV_FANT_T = {};   // 👻 v21.64 : les fantômes d'avant aussi
     if (AVENT_SRV) AVENT_SRV.mesEssais = {}; } catch (e) { /* jamais bloquant */ }
 }

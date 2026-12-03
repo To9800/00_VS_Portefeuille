@@ -4,6 +4,7 @@
      - « lent »      : une animation (course 2D ou 3D, ver, mini-jeu, carte…) qui saccade : images par seconde, saccades (image > 50 ms), gels (> 1/4 s) ;
      - « demarrage » : l'appli a mis plus de 12 s à afficher ses données ;
      - « refus »     : 🔁 v21.81 · un score de jeu de Noël refusé pour de bon par le serveur (envoyé par js/10-avent.js, avSignalerRefus ; serveur V130).
+   ⏱️ + la vitesse du serveur (partie 4 en bas : compteurs par jour et par type d'appel, envoyés une fois par jour ; serveur V133).
    Rien de financier n'est envoyé : l'écran, la version, l'appareil (système, navigateur, cœurs, mémoire, écran, réseau) et la mesure.
    Sobre : la mesure de fluidité ne tourne QUE pendant qu'une animation est à l'écran ET bouge (v21.64 : pas au repos, pas sur une course 3D endormie) ; un même souci part au plus une fois par jour et par appareil,
    8 envois au plus par jour ; envoi groupé 4 s après le souci (ou en quittant l'appli). Jamais en test automatique, jamais dans l'aperçu admin.
@@ -141,5 +142,65 @@
     } catch (e) { clearInterval(guet); }
   }, 1000);
 
-  window.Mouchard = { signaler: signaler, envoyer: envoyer, appareil: appareil, _P: P };
+  /* ---------- 4. ⏱️ la vitesse du serveur (Théo, 03/12 ; serveur V133) ----------
+     Mesurer 3-4 semaines la vitesse et la fiabilité du serveur Google, invisible pour les joueurs. Chaque appel au serveur Versus
+     (posterAdmin, chargement des données) est additionné ICI, par jour et par type (action·op) : nombre, seaux de durée totale (b),
+     seaux du temps passé dans le script (s, « srvMs » renvoyé par le serveur), et les appels pas « ok » par genre (e) :
+       delai, illisible, serveur, occupe = échecs Google ; reseau, horsligne = coupures chez le joueur ; refus, format, cle… = réponses normales.
+     Les jours terminés partent au plus une fois par jour avec le mouchard (champ « mesures ») : ni nom, ni montant, seulement des compteurs.
+     Rien ne bloque un appel : tout sous try/catch, une écriture locale de quelques centaines d'octets. */
+  const MES = "versus.mesure", BORNES = [250, 500, 750, 1000, 1500, 2000, 3000, 4000, 6000, 8000, 12000, 20000, 30000];   // 14 seaux (le dernier : au-delà de 30 s)
+  const jourPad = d => { d = d || new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  const seau = ms => { let i = 0; while (i < BORNES.length && ms >= BORNES[i]) i++; return i; };
+  const lireM = () => { try { const o = JSON.parse(localStorage.getItem(MES) || "{}"); return o && typeof o === "object" && o.d ? o : { d: {} }; } catch (e) { return { d: {} }; } };
+  const ecrireM = o => { try { localStorage.setItem(MES, JSON.stringify(o)); } catch (e) { /* stockage plein ou bloqué : tant pis */ } };
+  function famille() { try { const ua = navigator.userAgent || ""; return /iPhone|iPad/.test(ua) ? "iPhone/iPad" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac OS/.test(ua) ? "Mac" : /Linux/.test(ua) ? "Linux" : "autre"; } catch (e) { return "autre"; } }
+  /** le genre d'un résultat : "ok", un code du serveur (ok:false), ou delai / illisible / reseau / horsligne pour une erreur levée */
+  function genre(r) {
+    if (r instanceof Error || (r && r.name && r.message && r.ok === undefined)) {
+      const n = r.name, m = String(r.message || "");
+      if (n === "AbortError" || /^⏱️|Délai dépassé|trop de temps/.test(m)) return "delai";
+      if (n === "SyntaxError" || /^🧩|illisible/.test(m)) return "illisible";
+      return navigator.onLine === false ? "horsligne" : "reseau";
+    }
+    if (r && r.ok === false) { const c = String(r.erreur || "serveur").toLowerCase().replace(/[^a-z]/g, "").slice(0, 15) || "serveur"; return c === "reseau" && navigator.onLine === false ? "horsligne" : c; }
+    return "ok";
+  }
+  /** une mesure : action (et op) appelée, durée en ms, résultat (réponse ou erreur) */
+  function mesure(action, op, ms, r) {
+    try {
+      const g = genre(r); if (g === "simulation") return;
+      const k = (String(action || "?") + (op ? "·" + op : "")).replace(/[^A-Za-z0-9·._-]/g, "").slice(0, 40) || "autre";
+      const o = lireM(), j = jourPad(), d = o.d[j] = o.d[j] || {};
+      if (!d[k] && Object.keys(d).length >= 40) return;   // 40 types par jour au plus
+      const x = d[k] = d[k] || { n: 0, b: Array(14).fill(0), s: Array(14).fill(0), e: {} };
+      x.n++;
+      if (g !== "reseau" && g !== "horsligne") x.b[seau(Math.max(0, ms || 0))]++;   // sans réponse, pas de durée (sauf le délai dépassé : c'est la plus lente)
+      if (r && typeof r.srvMs === "number" && r.srvMs >= 0) x.s[seau(r.srvMs)]++;
+      if (g !== "ok") x.e[g] = (x.e[g] || 0) + 1;
+      Object.keys(o.d).sort().slice(0, -8).forEach(z => delete o.d[z]);   // 8 jours gardés sur l'appareil au plus
+      ecrireM(o);
+      if (o.env !== j && Object.keys(o.d).some(z => z < j)) setTimeout(envoyerMesures, 5000);
+    } catch (e) { /* la mesure ne gêne jamais */ }
+  }
+  /** les jours terminés partent au serveur, une tentative par jour au plus (réussie : ils sont oubliés ; ratée : on réessaie demain) */
+  function envoyerMesures() {
+    try {
+      if (navigator.webdriver && !window.__MOUCHARD_TEST) return;
+      if (typeof simulation === "function" && simulation()) return;
+      if (navigator.onLine === false) return;
+      const o = lireM(), j = jourPad(); if (o.env === j) return;
+      const jours = Object.keys(o.d).filter(z => z < j).sort().slice(-7); if (!jours.length) return;
+      const cle = localStorage.getItem("versus.cle"), url = typeof apiUrl === "function" ? apiUrl() : ""; if (!cle || !url) return;
+      o.env = j; ecrireM(o);
+      const corps = { cle: cle, action: "bug", auto: true, version: (window.VERSUS_VERSION || {}).app || "", appareil: appareil(), famille: famille(), items: [], mesures: jours.map(z => ({ jour: z, t: o.d[z] })) };
+      fetch(url, { method: "POST", body: JSON.stringify(corps), keepalive: true }).then(x => x.json()).then(rep => {
+        if (!rep || rep.ok !== true) return;
+        const m = lireM(); jours.forEach(z => delete m.d[z]); ecrireM(m);
+      }).catch(() => null);
+    } catch (e) { /* tant pis : demain */ }
+  }
+  setTimeout(envoyerMesures, 30000);   // 30 s après l'ouverture, quand l'appli est calme
+
+  window.Mouchard = { signaler: signaler, envoyer: envoyer, appareil: appareil, _P: P, mesure: mesure, envoyerMesures: envoyerMesures, BORNES: BORNES };
 })();

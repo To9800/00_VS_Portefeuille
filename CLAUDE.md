@@ -8,7 +8,8 @@ Ne lire que la fiche de la partie du chantier en cours. Ancienne fiche et journa
 
 ## Règles de travail (communes)
 - Théo est **non technique** : Claude fait tout, en français simple, sans jargon.
-- Claude propose → Théo valide → Claude construit, teste, publie. Une idée **nouvelle** de Claude se propose avant d'être construite ; ce qui a été validé ensemble se publie sans renvoyer de captures à Théo.
+- Claude propose → Théo valide → Claude construit, teste, publie. Une idée **nouvelle** de Claude se propose avant d'être construite.
+- **Tout ce qui est visuel (Théo, 03/12/2026)** : écran, texte affiché, bouton, cosmétique, animation… Captures envoyées à Théo et **son OK avant toute mise en ligne pour les joueurs**. On peut d'abord publier pour l'admin seul pour qu'il le voie en vrai. Pas de surprise. Les corrections invisibles (serveur, calculs, fiabilité) se publient sans attendre.
 - Une chose à la fois, étape par étape. Une version publiée par lot terminé (pas de rafale).
 - **Idées** : toute idée non finalisée va dans le fichier d'idées de sa partie (jamais dans les fiches). Ne le lire que si Théo le demande.
 - Pas de tâche programmée sans demande explicite de Théo, une seule à la fois.
@@ -27,7 +28,7 @@ Ne lire que la fiche de la partie du chantier en cours. Ancienne fiche et journa
 | Fichier | Partie |
 |---|---|
 | `index.html`, `css/versus.css`, `sw.js`, `manifest.webmanifest` | communs |
-| `version.js` (`app` + `date`) : **seul endroit à changer** à chaque mise en ligne (sert aussi au cache hors connexion). Version actuelle : **21.85** | commun |
+| `version.js` (`app` + `date`) : **seul endroit à changer** à chaque mise en ligne (sert aussi au cache hors connexion). Version actuelle : **21.86** | commun |
 | `js/1-base.js` … `js/8-eredor-demarrage.js`, `js/icones.js`, `js/sons.js`, `piste.js`, `img/cartes/` | jeu |
 | `js/mouchard.js` (chargé juste après `version.js`) : 🩺 le mouchard, envoie tout seul au serveur les erreurs, lenteurs d'animation et ouvertures lentes (jamais un montant) ; lu par l'admin dans Réglages › 🩺 Santé de l'appli ; test `outils-tests/tmouchard.js` | commun |
 | `js/ordi.js` + bloc « VERSION ORDINATEUR » en fin de `css/versus.css` : affichage ordinateur (≥ 1100 px + souris : menu latéral, colonnes, raccourcis 1-4/N/Échap), téléphone inchangé ; test `outils-tests/tordi.js` | commun |

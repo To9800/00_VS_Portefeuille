@@ -96,3 +96,7 @@ Ce fichier n'est **pas** lu automatiquement : seulement quand Théo le demande. 
 ## Idée validée sur le principe (03/12) : « événements » quand une mécanique revient
 - Quand un petit jeu réutilise une mécanique déjà jouée (ex. les cadeaux de Noël → l'Épice de janvier → un autre skin en mars), seul l'ordre des chutes change (graine propre au jeu et à la semaine) ; vitesse et accélération restent les mêmes, donc la sensation est identique.
 - Piste : donner à chaque reprise sa variante de rythme (plus dense, plus rapide, du vent qui pousse…) pour que le jeu paraisse vraiment neuf. Aussi possible pour un grand jeu du mois réutilisé. Théo (03/12, 2e avis) : « très très bonne idée », **à construire** : chaque mois, les mini-jeux qui reviennent ont un événement différent (vent, densité, vitesse…) pour que les joueurs doivent s'adapter. À faire avant que les mécaniques commencent à revenir (janvier). À proposer en détail (liste des événements par jeu, maquette) avant de construire ; garder chaque parcours faisable (contrôle automatique des parcours).
+
+## Idée gardée (Théo, 03/12) : héberger le serveur du jeu ailleurs que Google
+- Google Apps Script : 1 à 3 s par appel (plus au réveil), un seul envoi à la fois (« serveur occupé »), petites pannes passagères.
+- Piste : en janvier, avec 3-4 semaines de mesures (🩺 Santé : durée et échecs de chaque appel, lancée le 03/12), déménager **seulement le jeu** (scores, jetons, classements) vers un hébergeur rapide (Cloudflare, Supabase…), les portefeuilles restant dans Google. Jamais en plein championnat.

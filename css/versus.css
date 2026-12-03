@@ -4099,3 +4099,9 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .pq-past .pe-med { display: block; width: 100%; height: 100%; margin: 0; }
 .tst-pe { display: block; margin: 0 0 6px; --pe-t: 12px; line-height: 1; }
 .tst-pe .pe { max-width: 100%; }
+
+/* 👉 (Théo, 03/12) glisser vers un sous-onglet du Podium : le nouveau contenu arrive du côté du doigt, très brièvement */
+@keyframes jxGlG { from { transform: translateX(28px); opacity: .35; } to { transform: none; opacity: 1; } }
+@keyframes jxGlD { from { transform: translateX(-28px); opacity: .35; } to { transform: none; opacity: 1; } }
+.jx-glisse-g { animation: jxGlG .2s ease-out; } .jx-glisse-d { animation: jxGlD .2s ease-out; }
+@media (prefers-reduced-motion: reduce) { .jx-glisse-g, .jx-glisse-d { animation: none; } }

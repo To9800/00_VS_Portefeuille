@@ -748,6 +748,34 @@ async function sauts(b, ancien) {
       ok(/n'ont pas pu se charger pour l'instant/.test(t) && !/archivés ici le 25 décembre/.test(t) && n0 >= 1 && r[0] === false && r[1] === true && r2[0] === false && r2[1] === true && !err.length,
         "serveur en panne : 📜 « Les archives n'ont pas pu se charger pour l'instant », et l'attente double (3 échecs : rien avant 160 s ; jamais plus de 10 min)", { t: t.slice(0, 200), n0, r, r2, err });
       await ctx.close(); }
+    { // 👉 (Théo, 03/12) glisser à gauche / à droite : le sous-onglet voisin (Jeux puis Bourse) ; jamais sur une courbe, jamais en faisant défiler la page
+      const { ctx, p, err } = await page(b, { session: ADMIN, ouvertes: [1, 2, 3], adminOn: true, ls: { "versus.podMode": "jeux", "versus.jxOnglet": "jouer" } });
+      const gl = (sel, dx, dy, ms) => p.evaluate(async ([sel, dx, dy, ms]) => { const el = document.querySelector(sel); if (!el) return "absent " + sel; el.scrollIntoView({ block: "center" }); const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + Math.min(20, r.height / 2);
+          const T = (cx, cy) => new Touch({ identifier: 1, target: el, clientX: cx, clientY: cy });
+          el.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [T(x, y)], changedTouches: [T(x, y)] })); await new Promise(f => setTimeout(f, ms || 120));
+          el.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [T(x + dx, y + dy)] })); await new Promise(f => setTimeout(f, 350));
+          return jxMode() === "jeux" ? jxOnglet() : "bourse:" + ongletPodium(); }, [sel, dx, dy, ms]);
+      const L = [];
+      L.push(await gl(".jx-stats", -120, 10));   // → classement
+      L.push(await gl(".jx-stats", -120, 0));    // → stats
+      await p.waitForSelector('[data-jxb="g-roi"] svg', { timeout: 8000 }).catch(() => { });
+      L.push(await gl('[data-jxb="g-roi"] svg', -150, 0));   // sur la courbe : on la lit, on ne change pas d'onglet
+      L.push(await gl(".jx-stats", -40, 0));     // trop court
+      L.push(await gl(".jx-stats", -90, 80));    // surtout vers le bas : la page défile
+      L.push(await gl(".jx-stats", -120, 0, 900));   // trop lent
+      L.push(await gl(".jx-stats", 120, 0));     // ← classement
+      L.push(await gl(".jx-stats", -120, 0)); L.push(await gl(".jx-stats", -120, 0)); L.push(await gl(".jx-stats", -120, 0));   // stats, archives, puis rien (pas de tour complet)
+      await p.evaluate(() => { jxChoisir("bourse"); ETAT.podium = "stand"; rendreTrophees(); }); await p.waitForTimeout(500);
+      const bo = await p.evaluate(() => [...document.querySelectorAll("#v-trophees .saison .pod-tabs button")].filter(x => x.offsetParent).map(x => x.dataset.pod).join());
+      const B = [await gl("#v-trophees .saison .s-corps", 120, 0), await gl("#v-trophees .saison .pod-tabs", -120, 0)];
+      ok(L.join() === "classement,stats,stats,stats,stats,stats,classement,stats,archives,archives" && /stand/.test(bo) && B[0] === "bourse:gp" && B[1] === "bourse:stand" && !err.length,
+        "👉 glisser : Jouer → Classement → Stats ; rien sur la courbe, ni trop court, ni en faisant défiler, ni trop lent ; ← revient ; au bout rien ; dans 🏁 Bourse aussi (Stand ← Course)", { L, bo, B, err });
+      await ctx.close(); }
+    { // 👉 un joueur (jeux pas encore ouverts) : aucun glissement, rien ne change pour lui
+      const { ctx, p, err } = await page(b, { session: CLEMENT, ouvertes: [1, 2, 3] });
+      const r = await p.evaluate(() => ({ actif: jxActif(), g: jxGlisserVers(1) }));
+      ok(r.actif === false && r.g === false && !err.length, "👉 joueur (stats pas encore ouvertes) : le glissement ne fait rien", r);
+      await ctx.close(); }
   }
   await b.close();
   console.log(ko.length ? "\n" + ko.length + " NON" : "\nTout est OUI");

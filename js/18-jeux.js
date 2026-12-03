@@ -156,12 +156,12 @@ function jxTuiles(S, C, joues) {
   { const se = S.series && typeof S.series === "object" ? Object.keys(S.series).map(n => ({ nom: n, n: Math.floor(Number(S.series[n])) || 0 })).sort((a, b) => b.n - a.n)[0] : null;
     if (se && se.n) T.push(["serie", "🔥", se.n + " jour" + (se.n > 1 ? "s" : ""), se.nom, "🔥 La plus longue série : " + se.nom + ", " + se.n + " jour" + (se.n > 1 ? "s" : "") + " d'affilée avec la case ouverte le jour même."]);
     else { const m = jxSerieMoi(); if (m) T.push(["serie", "🔥", m + " jour" + (m > 1 ? "s" : ""), "ta série", "🔥 Ta série : " + m + " jour" + (m > 1 ? "s" : "") + " d'affilée avec la case ouverte le jour même."]); } }
-  { const H = S.heures && typeof S.heures === "object" ? S.heures : null, hm = h => { const m = /^(\d\d):(\d\d)/.exec(h || ""); return m ? ((+m[1] + 20) % 24) * 60 + +m[2] : null; };   // journée de 4 h à 4 h
+  { const H = S.heures && typeof S.heures === "object" ? S.heures : null, hm = h => { const m = /^(\d\d):(\d\d)/.exec(h || ""); return m ? ((+m[1] + 19) % 24) * 60 + +m[2] : null; };   // journée de 5 h à 5 h, comme le serveur (V132)
     if (H) { let tot = null, tard = null;
       Object.keys(H).forEach(n => { const o = H[n] || {}, a = hm(o.tot), b = hm(o.tard); if (a !== null && (!tot || a < tot.v)) tot = { v: a, nom: n, h: o.tot, jeu: o.totJeu }; if (b !== null && (!tard || b > tard.v)) tard = { v: b, nom: n, h: o.tard, jeu: o.tardJeu }; });
       const court = x => jxHeure(x.h).replace(/ · .*/, ""), jeu = x => JEUX_AVENT[x.jeu] ? " à « " + JEUX_AVENT[x.jeu].nom + " » " + JEUX_AVENT[x.jeu].ico : "";
-      if (tot) T.push(["tot", "🌅", court(tot), tot.nom, "🌅 Le lève-tôt : " + tot.nom + ", une partie à " + court(tot) + jeu(tot) + " (heure de Paris)."]);
-      if (tard) T.push(["tard", "🌙", court(tard), tard.nom, "🌙 Le noctambule : " + tard.nom + ", une partie à " + court(tard) + jeu(tard) + " (heure de Paris)."]); } }
+      if (tot) T.push(["tot", "🌅", court(tot), tot.nom, "🌅 Le lève-tôt : " + tot.nom + ", un record à " + court(tot) + jeu(tot) + " (heure de Paris)."]);
+      if (tard) T.push(["tard", "🌙", court(tard), tard.nom, "🌙 Le noctambule : " + tard.nom + ", un record à " + court(tard) + jeu(tard) + " (heure de Paris)."]); } }
   { let p = null; joues.forEach(j => C[j].forEach(x => { const v = jxProgression(JEUX_AVENT[j], x); if (v && (!p || v > p.v)) p = { v, nom: x.nom, jeu: j, x }; }));
     if (p) { const J = JEUX_AVENT[p.jeu]; T.push(["prog", "📈", jxPct(p.v), p.nom, "📈 La plus belle progression : " + p.nom + ", de " + avFmt(J, p.x.premier) + " à " + avFmt(J, p.x.score) + " (" + jxPct(p.v) + ") à « " + J.nom + " » " + J.ico + "."]); } }
   const G = S.groupe && S.groupe.attrapes;   // 🎁 la bande, tous ensemble : ce qu'elle a attrapé, jeu par jeu (si le serveur l'envoie)
@@ -225,14 +225,14 @@ function htmlClassementJeux() {
   if (X.attente) return tete + '<p class="jx-vide" data-jxb="att">' + X.attente + "</p>";
   const { C, joues, moi } = X, R = jxRoiPoints(), MED = ["🥇", "🥈", "🥉"], fige = aventFige(), ri = R.findIndex(x => x.nom === moi);
   const roiF = fige ? aventRoiNoel() || (R[0] && R[0].pts ? R[0].nom : null) : null;
-  const roi = '<div class="jx-bloc jx-roi" data-jxb="roi"><div class="jx-rh4"><h4 tabindex="-1">👑 Le roi des jeux de Noël <small>aux points · ' + (fige ? "résultat final" : "en direct, figé le 24 décembre à 23 h 59") + '</small></h4>' +
+  const roi = '<div class="jx-bloc jx-roi" data-jxb="roi"><div class="jx-rh4"><h4 tabindex="-1">🎅 Le roi des jeux de Noël <small>aux points · ' + (fige ? "résultat final" : "en direct, figé le 24 décembre à 23 h 59") + '</small></h4>' +
     '<button type="button" class="jx-q" data-jx-regles aria-expanded="' + JX_REGLES.v + '" aria-controls="jx-regles" aria-label="Les règles du roi">?</button></div><ol class="jx-l">' +
-    R.map((x, k) => '<li class="' + (x.nom === moi ? "moi" : "") + (x.jeux ? "" : " zero") + '"><span class="jx-p">' + (x.jeux ? MED[k] || k + 1 + "e" : "–") + '</span><span class="jx-n">' + esc(x.nom) + (x.nom === moi ? " <small>(toi)</small>" : "") + (roiF && x.nom === roiF ? " 👑" : "") +
+    R.map((x, k) => '<li class="' + (x.nom === moi ? "moi" : "") + (x.jeux ? "" : " zero") + '"><span class="jx-p">' + (x.jeux ? MED[k] || k + 1 + "e" : "–") + '</span><span class="jx-n">' + esc(x.nom) + (x.nom === moi ? " <small>(toi)</small>" : "") + (roiF && x.nom === roiF ? " 🎅" : "") +
       '</span><b class="jx-v">' + x.pts + " pts</b><small class=\"jx-e\">" + (x.or ? "⭐ " + x.or : "") + "</small></li>").join("") + "</ol>" +
     (ri >= 0 && R[ri].jeux ? '<p class="jx-rang">' + (fige ? "Ton rang final" : "Ton rang") + " : <b>" + (ri ? ri + 1 + "e" : "1er") + "</b> sur " + R.length + " · " + R[ri].pts + " pts" + "</p>" : "") +
     '<small class="jx-note">5·3·2·1 pts par jeu · égalité : ⭐ puis 2es, 3es, 4es places</small>' +
     '<div class="jx-regles" id="jx-regles"' + (JX_REGLES.v ? "" : " hidden") + '><small class="jx-note">Par jeu : 1er 5 pts · 2e 3 · 3e 2 · 4e 1. À égalité : le plus de ⭐, puis de 2es, de 3es, de 4es places. Seuls les jeux des cases ouvertes le jour même comptent. Les ⭐ (une par 1re place) restent le trophée de vitrine.</small>' +
-    '<small class="jx-note">' + esc(fige ? (roiF ? "🎅 " + roiF + " gagne pour toujours : plaque Roi de Noël 2026, couronne de houx, la livrée « Roi de Noël »" : "") : AV_ROI) + "</small></div></div>";
+    '<small class="jx-note">' + esc(fige ? (roiF ? "🎅 " + roiF + " gagne pour toujours : plaque Roi de Noël 2026, houx d'or, la livrée « Roi de Noël »" : "") : AV_ROI) + "</small></div></div>";
   // 🥇 qui mène chaque jeu = LA BAGARRE ENTRE JOUEURS (03/12, Théo) : un mini-podium par jeu, 🥇🥈🥉 4e = des PLACES (pas des paliers), avec les points 5·3·2·1 ;
   //    puis « toi : 5e · 0 pt » si je ne suis pas dans les 4 premiers. Les paliers (🥉 Bien joué…) vivent dans 📊 Stats, plus ici.
   const L = joues.map(j => htmlPodiumJeu(j, C[j], moi)).join("");
@@ -321,16 +321,16 @@ function htmlMoisArchive(m, ouv) {
   const R = m.final && Array.isArray(m.final.roi) ? m.final.roi : [], roi = R[0], MED = ["🥇", "🥈", "🥉"], moi = jxNom();
   const ico = m.cle === "noel2026" ? "🎄" : "📅", id = "jx-ad-" + esc(m.cle), fin = m.jours.length ? m.jours[m.jours.length - 1] : 0;
   const tete = '<button type="button" class="jx-al" data-jx-arch="' + esc(m.cle) + '" aria-expanded="' + ouv + '" aria-controls="' + id + '"><span class="jx-ri" aria-hidden="true">' + ico +
-    '</span><span class="jx-rt"><span class="jx-rn">' + esc(m.titre) + "</span><small>" + (roi ? "👑 " + esc(roi.nom) + " · " + roi.pts + " pts" : "personne n'a joué") + (fin ? " · figé le " + esc(jxJourTexte(fin)) : "") +
+    '</span><span class="jx-rt"><span class="jx-rn">' + esc(m.titre) + "</span><small>" + (roi ? "🎅 " + esc(roi.nom) + " · " + roi.pts + " pts" : "personne n'a joué") + (fin ? " · figé le " + esc(jxJourTexte(fin)) : "") +
     '</small></span><span class="jx-rf" aria-hidden="true">' + (ouv ? "▴" : "▾") + "</span></button>";
   if (!ouv) return '<div class="jx-bloc jx-arch" data-jxb="arch-' + esc(m.cle) + '">' + tete + "</div>";
-  const podium = '<ol class="jx-l">' + R.map((x, k) => '<li class="' + (x.nom === moi ? "moi" : "") + '"><span class="jx-p">' + (MED[k] || k + 1 + "e") + '</span><span class="jx-n">' + esc(x.nom) + (x.nom === moi ? " <small>(toi)</small>" : "") + (k === 0 ? " 👑" : "") +
+  const podium = '<ol class="jx-l">' + R.map((x, k) => '<li class="' + (x.nom === moi ? "moi" : "") + '"><span class="jx-p">' + (MED[k] || k + 1 + "e") + '</span><span class="jx-n">' + esc(x.nom) + (x.nom === moi ? " <small>(toi)</small>" : "") + (k === 0 ? " 🎅" : "") +
     '</span><b class="jx-v">' + x.pts + ' pts</b><small class="jx-e">' + (x.or ? "⭐ " + x.or : "") + "</small></li>").join("") + "</ol>";
   const recs = m.final.records.filter(r => m.jeux[r.jeu]).map(r => { const J = m.jeux[r.jeu];
     return '<li><span class="jx-ri" aria-hidden="true">' + esc(J.ico) + '</span><span class="jx-rt"><span class="jx-rn">' + esc(J.nom) + "</span><small>🏆 " + esc(r.nom) + " · " + esc(jxFmtJeu(m, r.jeu, r.score)) + "</small></span></li>"; }).join("");
   const jeux = Object.keys(m.jeux), jeuC = m.jeux[JX_COURBE[m.cle]] ? JX_COURBE[m.cle] : (m.final.records[0] ? m.final.records[0].jeu : jeux[0]);
   return '<div class="jx-bloc jx-arch ouvert" data-jxb="arch-' + esc(m.cle) + '">' + tete + '<div class="jx-adet" id="' + id + '">' +
-    '<h5>👑 Le podium du roi</h5>' + podium + '<h5>🏆 Les records</h5><ul class="jx-ml">' + recs + "</ul>" +
+    '<h5>🎅 Le podium du roi</h5>' + podium + '<h5>🏆 Les records</h5><ul class="jx-ml">' + recs + "</ul>" +
     '<h5>📈 La course au roi, jour par jour</h5>' + htmlCourbeRoi(m, m.cle) + '<h5>🏆 La courbe d\'un record</h5>' + htmlCourbeRecord(m, m.cle, jeuC, jeux) + "</div></div>";
 }
 

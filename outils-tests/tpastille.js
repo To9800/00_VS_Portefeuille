@@ -1,0 +1,68 @@
+/* Test (v21.90, Théo 03/12/2026) · pastille de plaque au Classement général.
+   Fausses données uniquement (serveur Google intercepté). Serveur local ouvert : python3 -m http.server 8771 &  puis  node outils-tests/tpastille.js
+   Vérifie : à côté du nom, le seul médaillon (sans cartouche) pour une plaque Épique (N3) ou Légende (N4) portée ; rien pour une N2 ;
+   réservée à l'admin tant que PASTILLE_ADMIN_SEUL vaut true (un joueur ne voit rien) ; objet secret du millionnaire : rien ;
+   toucher la pastille = la bulle avec la plaque entière, sans ouvrir la vitrine ; 390 px : aucun nom à la ligne, les pourcentages ne bougent pas ;
+   0 erreur JS ; clair et sombre ; captures (CAPTURES=… pour le dossier). */
+const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
+const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
+const DOSSIER = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "pastille");
+try { fs.mkdirSync(DOSSIER, { recursive: true }); } catch (e) { /* déjà là */ }
+const NOMS = ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"];
+const ligne = (k, val, r) => [k, String(k).slice(0, 4) + "-" + String(k).slice(4) + "-28", [0, val, 0, 0, null, null, null, null], [50, val, 0, r, 0].concat(Array(20).fill(0))];
+// Théo : Roi de Noël (N4) · Kévin : Meilleur d'avril (N3) · Clément : Hiver 2026 Recrue (N2, rien) · Devlin : Hiver 2026 doré (N3) · Nicolas : Ticket d'or (N4)
+const ECURIES = { "Théo": { equip: { plaque: "roinoel26" } }, "Kévin": { equip: { plaque: "precieux" } }, "Clément": { equip: { plaque: "recrue" } }, "Devlin": { equip: { plaque: "hiverdore" } }, "Nicolas": { equip: { plaque: "ticketor" } } };
+const GAGNES = { "Théo": ["plaque.roinoel26"], "Kévin": ["plaque.precieux"], "Clément": ["plaque.recrue"], "Devlin": ["plaque.hiverdore"], "Nicolas": ["plaque.ticketor"] };
+const donnees = session => ({ ok: true, version: 120, genere: "2027-05-10T10:00:00", majTexte: "", enveloppes: ["Portefeuille", "PEA", "Assurance vie", "CTO", "Crypto"],
+  personnes: NOMS.map((n, i) => ({ nom: n, rows: [ligne(202612, 1000, 0.01), ligne(202701, 1010, 0.004 + i / 1000)] })),
+  marche: { indices: ["S&P 500"], mois: [[202612, 0.01], [202701, 0.005]], resume: [], dateComparaison: null, tauxSansRisque: 0.03, libelleDepuis: "" },
+  marchesMoi: null, objectifs: [], journal: [], joursModif: 7, ecurie: ECURIES, exclusifs: {}, cartes: {}, duels: {}, pronos: {}, votes: {}, rivaux: {}, etapes: {},
+  liaison: { active: true, personnes: [] }, lignes: {}, premierMillion: null, session, monRappel: null, rappelsReleve: {}, mesCartes: {}, mesDuels: {}, mesPronos: {}, monRival: {}, monVote: {} });
+async function page(b, sombre, role) {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: "block", colorScheme: sombre ? "dark" : "light", reducedMotion: "reduce" });
+  const p = await ctx.newPage(), err = [];
+  p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error") err.push(m.text()); });
+  await p.clock.setFixedTime(new Date("2027-02-10T10:00:00Z"));
+  await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}");
+    r.fulfill({ contentType: "application/json", body: JSON.stringify(c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : ["ecurie", "tickets"].includes(c.action) ? { ok: true } : donnees({ role, nom: "Théo" })) }); });
+  await p.addInitScript(() => { if (sessionStorage.getItem("init")) return; sessionStorage.setItem("init", "1");
+    ["versus.tuto1", "versus.bullePortrait", "versus.chauffe1", "versus.chauffeFete", "versus.saison1", "versus.ecurieTeaser"].forEach(k => localStorage.setItem(k, "1")); localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.q3dAffichette", "1"); localStorage.setItem("versus.gpVu.2027", "202701"); localStorage.setItem("versus.gpVu.2026", "202612"); });   // courses déjà regardées : le classement est visible
+  await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 20000 });
+  await p.evaluate(() => new MutationObserver(() => document.querySelectorAll("body > .tuto, body > .regles").forEach(x => x.remove())).observe(document.body, { childList: true }));   // les annonces (nouvelles règles…) ne font pas partie du test
+  await p.evaluate(G => { const vieux = debloques; debloques = nom => { const s = vieux(nom); (G[nom] || []).forEach(k => s.add(k)); return s; }; }, GAGNES);
+  await classement(p);
+  return { ctx, p, err };
+}
+const fenetres = p => p.evaluate(() => document.querySelectorAll(".ecu-rev, .revel, .regles, .tuto, .bulle-portrait, .ba, .av-ov").forEach(x => x.remove()));   // les fenêtres d'annonce (règles, tuto) ne font pas partie du test
+const classement = p => p.evaluate(async () => { allerA("classement"); rendreClassement(); await new Promise(r => setTimeout(r, 700)); document.querySelectorAll(".ecu-rev, .revel, .regles, .tuto, .bulle-portrait, .ba, .av-ov").forEach(x => x.remove());
+  [...document.body.querySelectorAll("*")].forEach(x => { const c = getComputedStyle(x), r = x.getBoundingClientRect(); if (c.position === "fixed" && r.width * r.height > 200000) x.remove(); }); });
+const lire = p => p.evaluate(() => [...document.querySelectorAll("#v-classement .pos[data-nom]")].map(l => { const b = l.querySelector(".who b"), t = l.querySelector(".t").getBoundingClientRect(), pa = l.querySelector(".pq-past");
+  return { nom: l.dataset.nom, past: !!pa, cartouche: !!(pa && pa.querySelector(".pe-cadre, .pe-nom")), hb: Math.round(b.getBoundingClientRect().height), tl: Math.round(t.left), tr: Math.round(t.right), large: l.getBoundingClientRect().right <= 390 }; }));
+(async () => {
+  const b = await chromium.launch(), ko = [], ok = (c, t) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t); };
+  for (const sombre of [false, true]) {
+    const mode = sombre ? "sombre" : "clair";
+    const J = await page(b, sombre, "perso"), joueur = await lire(J.p);
+    ok(joueur.length === 5 && joueur.every(x => !x.past), "joueur normal : aucune pastille tant qu'elle est réservée à l'admin · " + mode);
+    const A = await page(b, sombre, "admin"), admin = await lire(A.p), de = n => admin.find(x => x.nom === n) || {};
+    ok(["Théo", "Nicolas"].every(n => de(n).past), "admin : pastille pour une Légende N4 (Roi de Noël, Ticket d'or) · " + mode);
+    ok(["Kévin", "Devlin"].every(n => de(n).past), "admin : pastille pour une Épique N3 (Meilleur d'avril, Hiver 2026 doré) · " + mode);
+    ok(!de("Clément").past, "admin : rien pour une N2 (Hiver 2026 Recrue) · " + mode);
+    ok(admin.every(x => !x.cartouche), "la pastille = le médaillon seul, sans le texte du cartouche · " + mode);
+    const hj = Math.max(...joueur.map(x => x.hb));
+    ok(admin.every(x => x.hb <= hj + 1 && x.hb < 30 && x.large), "390 px : aucun nom ne passe à la ligne, rien ne déborde (hauteur du nom " + JSON.stringify(admin.map(x => x.hb)) + ") · " + mode);
+    ok(admin.every(x => { const j = joueur.find(y => y.nom === x.nom); return j && j.tl === x.tl && j.tr === x.tr; }), "les pourcentages ne bougent pas d'un pixel avec la pastille · " + mode);
+    await fenetres(A.p); await (await A.p.$("#v-classement .tour")).screenshot({ path: path.join(DOSSIER, "classement-pastille" + (sombre ? "-sombre" : "") + ".png") });
+    await fenetres(A.p); await A.p.evaluate(() => document.querySelector('#v-classement .pos[data-nom="Kévin"] .pq-past').dispatchEvent(new MouseEvent("click", { bubbles: true })));   // le toucher (la fenêtre « Nouvelles règles » revient sinon par-dessus) await A.p.waitForTimeout(250);
+    const bulle = await A.p.evaluate(() => { const t = document.querySelector("#toast"); return { vue: !!t && !t.hidden, pe: !!(t && t.querySelector(".tst-pe .pe .pe-nom")), nom: t ? (t.querySelector(".tst-pe .pe-nom") || {}).textContent : "", texte: t ? (t.querySelector(".tst-t") || {}).textContent : "", vue2: vueActive() }; });
+    ok(bulle.vue && bulle.pe && /avril/i.test(bulle.nom) && /Kévin/.test(bulle.texte) && bulle.vue2 === "classement", "toucher la pastille : la bulle montre la plaque entière (« " + bulle.nom + " ») et ce qu'elle est, sans ouvrir la vitrine · " + mode);
+    await A.p.screenshot({ path: path.join(DOSSIER, "classement-pastille-bulle" + (sombre ? "-sombre" : "") + ".png") });
+    // objet secret du millionnaire : si une plaque en était un, pas de pastille pour qui ne l'a pas
+    const myst = await A.p.evaluate(async () => { GAINS_MILLION.push(["plaque", "ticketor"]); rendreClassement(); await new Promise(r => setTimeout(r, 300)); const l = document.querySelector('#v-classement .pos[data-nom="Nicolas"] .pq-past'); GAINS_MILLION.pop(); return !l; });
+    ok(myst, "mode mystère du millionnaire : une plaque secrète ne donne pas de pastille à qui ne l'a pas · " + mode);
+    ok(!J.err.length && !A.err.length, "0 erreur JS · " + mode + " " + JSON.stringify(J.err.concat(A.err).slice(0, 3)));
+    await J.ctx.close(); await A.ctx.close();
+  }
+  await b.close();
+  console.log(ko.length ? "\n" + ko.length + " NON" : "\nTout est OUI"); process.exit(ko.length ? 1 : 0);
+})();

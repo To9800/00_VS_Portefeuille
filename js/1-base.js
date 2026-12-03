@@ -640,7 +640,8 @@ function bandesDefilantes(root) {
 }
 /* Toucher un badge ou une plaque : ce qu'il veut dire (sans ouvrir la ligne) */
 function expliquerBadges(root) {
-  root.querySelectorAll("[data-bdg]").forEach(b => { b.style.cursor = "help"; b.addEventListener("click", ev => { ev.stopPropagation(); toast(b.dataset.bdg); }); });
+  root.querySelectorAll("[data-bdg]").forEach(b => { b.style.cursor = "help"; b.addEventListener("click", ev => { ev.stopPropagation(); toast(b.dataset.bdg);
+    const t = b.dataset.pe && typeof plaqueEmail === "function" && document.querySelector("#toast .tst-t"); if (t) t.insertAdjacentHTML("afterbegin", '<span class="tst-pe">' + plaqueEmail(b.dataset.pe) + "</span>"); }); });   // v21.90 : la pastille d'une plaque montre la plaque entière
 }
 /* V15.11 : les animations du Classement ne se jouent qu'une fois par ouverture (pas à chaque nouveau rendu : copie locale puis données fraîches) ;
    elles se rejouent quand on revient sur l'onglet ou quand on touche « Actualiser » */
@@ -723,7 +724,7 @@ function rendreClassement() {
     const vivante = manque.has(s.nom) ? '<span class="a-saisir">⏳ relevé à saisir</span>'
       : typeof saisonJouee === "function" && saisonJouee() && typeof badgesLigne === "function" && badgesLigne(s.nom) ? badgesLigne(s.nom) + (s.n < nMois ? '<span class="nmois">' + s.n + " mois</span>" : "") + mini(s)
       : (typeof badgeLutinLigne === "function" ? badgeLutinLigne(s.nom) : "") + pts(ecart) + " vs " + esc(D.marche.indices[i1]) + (s.n < nMois ? '<span class="nmois">' + s.n + " mois</span>" : "") + mini(s);   // v20.25 : « N mois » à part (plus de ligne coupée à 5 pilotes)
-    return '<div class="pos' + (s.nom === ETAT.moi ? " ici" : "") + (typeof estMillionGrandiose === "function" && estMillionGrandiose(s.nom) ? " pos-million" : "") + '" tabindex="0" role="button" aria-expanded="false" data-key="' + esc(s.nom) + '" data-nom="' + esc(s.nom) + '"><span class="rk">' + rang + fleche(s.nom) + '</span><div class="who">' + (saisonVisible() ? avatar(s.nom) : '<i style="background:' + couleur(s.nom) + '"></i>') + '<div><b>' + nomLivree(s.nom) + couronne(s.nom) +
+    return '<div class="pos' + (s.nom === ETAT.moi ? " ici" : "") + (typeof estMillionGrandiose === "function" && estMillionGrandiose(s.nom) ? " pos-million" : "") + '" tabindex="0" role="button" aria-expanded="false" data-key="' + esc(s.nom) + '" data-nom="' + esc(s.nom) + '"><span class="rk">' + rang + fleche(s.nom) + '</span><div class="who">' + (saisonVisible() ? avatar(s.nom) : '<i style="background:' + couleur(s.nom) + '"></i>') + '<div><b>' + nomLivree(s.nom) + couronne(s.nom) + (typeof pastillePlaque === "function" ? pastillePlaque(s.nom) : "") +
       (s.nom === ETAT.moi ? '<span class="sr">(moi)</span>' : "") +
       "</b><small>" + vivante + '</small></div></div><span class="t ' + sens(s.twr) + '" data-cv="' + s.twr + '" data-cf="pct">' + pct(s.twr) + "</span>" +
       (s === leader ? '<span class="g lead">LEADER</span>' : '<span class="g">' + pts(s.twr - leader.twr) + "</span>") + "</div>";

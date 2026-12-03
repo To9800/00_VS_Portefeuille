@@ -532,8 +532,15 @@ function plaqueDe(nom) {
   const p = equipDe(nom).plaque;
   if (p === "aucune") return "";
   const o = origineItem("plaque", p), quoi = o.roi ? "titre de 🎅 roi des jeux de Noël 2026 (le plus de 1res places aux jeux du calendrier de l'Avent)" : o.dore ? "calendrier de l'Avent ouvert 24 jours sur 24" : o.chercheur ? "trésor de l'Atelier du Père Noël" + (p === GAIN_CHERCHEUR_OR[1] ? " (1er du classement)" : "") : o.titre ? "titre " + TITRES.find(c => c.id === o.titre).ico + " " + TITRES.find(c => c.id === o.titre).nom + " de la saison " + TITRES_AN + " (gardé pour toujours)" : o.exclusif ? "succès doré « " + o.exclusif.nom + " » (le premier)" : o.succes ? "succès « " + o.succes.nom + " »" : o.monde ? "trophée du monde « " + nomMonde(o.monde) + " »" : o.gant ? "Gant de l'infini complet" : "";
-  return '<span class="plaque' + classePlaque(p) + '" data-bdg="' + esc("Plaque « " + ITEMS.plaque[p] + " » de " + nom + (quoi ? ", gagnée avec le " + quoi : o.ticket ? ", gagnée avec le 🎫 ticket d'or de la Chocolaterie" : o.mj ? ", gagnée comme 🥇 meilleur du mini-jeu de " + MOIS_L[o.mj % 100 - 1] : o.souvenir ? ", souvenir du tour de chauffe (décembre 2026)" : "") + ".") + '">' + iconePlaque(p) + esc(ITEMS.plaque[p]) + "</span> ";
+  const bdg = esc("Plaque « " + ITEMS.plaque[p] + " » de " + nom + (quoi ? ", gagnée avec le " + quoi : o.ticket ? ", gagnée avec le 🎫 ticket d'or de la Chocolaterie" : o.mj ? ", gagnée comme 🥇 meilleur du mini-jeu de " + MOIS_L[o.mj % 100 - 1] : o.souvenir ? ", souvenir du tour de chauffe (décembre 2026)" : "") + ".");
+  const pe = plaqueEmail(p); if (pe) return '<span class="pq-pe" data-bdg="' + bdg + '">' + pe + "</span> ";   // v21.89 · plaque émaillée (si STYLE_PLAQUE est choisi)
+  return '<span class="plaque' + classePlaque(p) + '" data-bdg="' + bdg + '">' + iconePlaque(p) + esc(ITEMS.plaque[p]) + "</span> ";
 }
+/* v21.89 (directeur artistique, Théo 03/12 : « ni faites ni à faire ») · plaques émaillées : médaillon gravé dessiné + cartouche émaillé, nom en entier (js/plaques-email.js).
+   STYLE_PLAQUE = "" garde l'ancien dessin (rien ne change tant que Théo n'a pas choisi) ; "A" carte au trésor, "B" boussole, "C" sceau de cire = le Chercheur de Noël choisi. */
+let STYLE_PLAQUE = "";
+function idPlaqueEmail(id) { if (!STYLE_PLAQUE || typeof peHtml !== "function") return null; if (id === "chercheur") return "ch" + STYLE_PLAQUE; if (id === "chercheuror") return "ch" + STYLE_PLAQUE + "or"; return PE_DEF[id] && !/^ch[ABC]/.test(id) && id !== "serie" ? id : null; }
+function plaqueEmail(id, o) { const k = idPlaqueEmail(id); return k ? peHtml(k, o) : ""; }
 /** v20.46 · plaques émaillées à part : Ratatouille (plaque de rue parisienne, bleue), Ticket d'or (feuille d'or), Carré d'as, et les plaques des mini-jeux ; les autres restent en métal */
 function classePlaque(id) { return ["ratatouille", "ticketor", "carredas", "epice", "voliere", "cheshire", "precieux", "eywa", "kyber", "toquedor", "joyce", "ithaque", "bataillon", "cheval", "hiver26", "hiverdore", "roinoel26", "chercheur", "chercheuror", "recrue", "drapeau2027", "flamme2027", "flair2027"].includes(id) ? " pl-" + id : ""; }
 /** leur petit dessin, à nous : un tian de légumes en rosace (Ratatouille), un ticket doré (Ticket d'or) */
@@ -1759,7 +1766,7 @@ function vignetteItem(slot, id, nom, e) {
     (id === "flocons" ? '<g class="vg-flocons" stroke="#CFEFFF" stroke-width="1.6" stroke-linecap="round" style="filter:drop-shadow(0 0 1.5px #3A8FD0)">' + [[30, 52, 6], [62, 40, 4.5], [92, 54, 7], [124, 26, 5], [150, 44, 4], [172, 16, 5.5], [48, 70, 3.5]].map(([x, y, r]) =>
       '<g transform="translate(' + x + " " + y + ')">' + [0, 60, 120].map(a => '<path d="M0 ' + -r + "V" + r + '" transform="rotate(' + a + ')"/>').join("") + "</g>").join("") + "</g>" : "") + "</svg>";
   if (slot === "klaxon") return '<span class="it-emo">' + (id === "billets" && STYLES_LEGENDE.billets ? klaxonBillets(STYLES_LEGENDE.billets) : KLAXONS_DESSINES[id] || ICONES_KLAXON[id]) + "</span>";
-  return id === "aucune" ? '<span class="it-emo vide">—</span>' : '<span class="plaque grande' + classePlaque(id) + '">' + iconePlaque(id) + esc(ITEMS.plaque[id]) + "</span>";
+  return id === "aucune" ? '<span class="it-emo vide">—</span>' : plaqueEmail(id) ? '<span class="pq-pe">' + plaqueEmail(id, { deux: true }) + "</span>" : '<span class="plaque grande' + classePlaque(id) + '">' + iconePlaque(id) + esc(ITEMS.plaque[id]) + "</span>";
 }
 /** v21.38 · la F1 du pilote en image (photo 3D gardée en mémoire par piste.js ; sans WebGL, le dessin 2D) : aperçu combiné et « Mes F1 » */
 function imageF1(nom, e) {
@@ -1986,7 +1993,7 @@ function aideVuEcu() {
     (acc === "noel" ? " En décembre, ta tête porte le bonnet de Noël." : acc ? " Ta tête porte aussi l'accessoire du mois." : " L'accessoire du mois arrive le 1er décembre.") + "</p>";
 }
 function htmlGrilleEcu(qui, e) {
-  return D.personnes.map(p => { const eq = p.nom === qui ? e : equipDe(p.nom); return '<div class="gr-w' + (ECU_VOIR === p.nom ? " on" : "") + '"><button type="button" class="gr-l' + (ECU_VOIR === p.nom ? " on" : "") + '" data-voir="' + esc(p.nom) + '" aria-label="Voir l\'écurie de ' + esc(p.nom) + '">' + avatar(p.nom, eq) + "<b>" + nomLivree(p.nom, eq) + "</b>" + (eq.plaque !== "aucune" ? '<span class="plaque">' + esc(ITEMS.plaque[eq.plaque]) + "</span>" : "") + '<span class="num">#' + eq.numero + " ›</span></button>" +
+  return D.personnes.map(p => { const eq = p.nom === qui ? e : equipDe(p.nom); return '<div class="gr-w' + (ECU_VOIR === p.nom ? " on" : "") + '"><button type="button" class="gr-l' + (ECU_VOIR === p.nom ? " on" : "") + '" data-voir="' + esc(p.nom) + '" aria-label="Voir l\'écurie de ' + esc(p.nom) + '">' + avatar(p.nom, eq) + "<b>" + nomLivree(p.nom, eq) + "</b>" + (eq.plaque !== "aucune" ? plaqueEmail(eq.plaque) || '<span class="plaque">' + esc(ITEMS.plaque[eq.plaque]) + "</span>" : "") + '<span class="num">#' + eq.numero + " ›</span></button>" +
     '<button type="button" class="gr-f" data-gp-fiche="' + esc(p.nom) + '" aria-label="Vitrine de ' + esc(p.nom) + '"><span aria-hidden="true">🏆</span><small>Vitrine</small></button></div>'; }).join("");   // v20.71 (Théo) : la ligne = son écurie, 📂 = sa fiche
 }
 /* ---------- v20.84 (Théo) · 💾 « Enregistrer » en haut : dans l'en-tête de la voiture, allumé (pastille « modifié ») dès qu'un changement attend ;

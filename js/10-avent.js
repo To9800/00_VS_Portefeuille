@@ -1458,16 +1458,47 @@ function mettreEnFileAvent(id, score, tr, preuve) {   // 👻 tr : le tracé du 
 /** ✋ (Théo, 02/12) les parties pas encore comptées par le serveur, jeu par jeu : { jeu: { n: nombre de parties, s: score de la dernière } }.
  *  Même file d'attente que les records (hors connexion compris) : elles partent avec le record du jeu s'il y en a un en file, sinon seules
  *  (op « score » avec le score de la dernière partie : le serveur répond « pasMieux », n'écrit rien dans la feuille et compte seulement les essais).
- *  Jamais en aperçu admin ni en simulation de date (aventFile) ; jamais après le 24/12 à 23 h 59. Un essai ne bloque jamais un record. */
+ *  Jamais en aperçu admin ni en simulation de date (aventFile) ; jamais après le 24/12 à 23 h 59. Un essai ne bloque jamais un record.
+ *  ⏱️ v21.82 (Théo, 03/12) · tps = les secondes de jeu de ces parties (G.t : temps de partie, pauses exclues), au dixième, et nt = combien de ces
+ *  n parties sont chronométrées (une file d'avant v21.82 n'en a pas : ses parties partent sans temps, le serveur les estime) : elles partent avec
+ *  les essais (champ « temps », serveur V131) et sont retirées avec eux (envoyées et comptées, ou refusées pour de bon) : jamais deux fois, jamais perdues. */
 function fileEssaisAvent() { try { const o = JSON.parse(stock.get("versus.aventEssais") || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
 function compterEssaiAvent(id, score, preuve) {
   try { if (!aventFile() || aventFige() || !JEUX_AVENT[id] || JEUX_AVENT[id].libre || !scoreValide(id, score)) return;
     const f = fileEssaisAvent(), x = f[id] && typeof f[id] === "object" ? f[id] : { n: 0 }; x.n = Math.min(9999, (Math.floor(+x.n) || 0) + 1); x.s = score; f[id] = x;
+    { const d = preuve && typeof preuve.d === "number" && isFinite(preuve.d) && preuve.d > 0 ? Math.min(preuve.d, AV_TEMPS_PARTIE_S) : 0; x.tps = Math.round(((+x.tps > 0 ? +x.tps : 0) + d) * 10) / 10; x.nt = Math.min(x.n, (Math.floor(+x.nt) || 0) + 1); }   // ⏱️ v21.82 : la durée de cette partie
     delete x.pid; delete x.j; delete x.d; if (preuve && typeof preuve === "object") { if (preuve.pid) x.pid = preuve.pid; if (preuve.j !== undefined) x.j = preuve.j; if (typeof preuve.d === "number") x.d = preuve.d; }   // 🔑 v21.71 : la preuve de la dernière partie
     stock.set("versus.aventEssais", JSON.stringify(f)); setTimeout(envoyerFileAvent, 0); } catch (e) { /* jamais bloquant */ }
 }
 /** n parties envoyées et comptées : on les retire de la file (celles jouées pendant l'envoi restent) */
-function retirerEssaisAvent(id, n) { try { const f = fileEssaisAvent(); if (!f[id]) return; f[id].n = (Math.floor(+f[id].n) || 0) - n; if (f[id].n <= 0) delete f[id]; stock.set("versus.aventEssais", JSON.stringify(f)); } catch (e) { } }
+function retirerEssaisAvent(id, n, t) { try { const f = fileEssaisAvent(); if (!f[id]) return; f[id].n = (Math.floor(+f[id].n) || 0) - n;
+  if (t && typeof t === "object") { if (+f[id].tps > 0) f[id].tps = Math.max(0, Math.round((+f[id].tps - (+t.t > 0 ? +t.t : 0)) * 10) / 10); if (+f[id].nt > 0) f[id].nt = Math.max(0, Math.floor(+f[id].nt) - (Math.floor(+t.nt) || 0)); }   // ⏱️ v21.82 : le temps envoyé part avec ses essais (celui des parties jouées pendant l'envoi reste)
+  if (f[id].n <= 0) delete f[id]; stock.set("versus.aventEssais", JSON.stringify(f)); } catch (e) { } }
+/** ⏱️ v21.82 · une partie compte au plus 15 min de jeu (comme le serveur V131) */
+const AV_TEMPS_PARTIE_S = 900;
+/** les secondes de jeu qui attendent d'être envoyées pour ce jeu */
+function avTempsFile(jeu) { const x = fileEssaisAvent()[jeu], t = x ? +x.tps : 0, nt = x ? Math.min(Math.floor(+x.nt) || 0, Math.floor(+x.n) || 0) : 0;
+  return nt > 0 ? { t: t > 0 && isFinite(t) ? Math.round(t * 10) / 10 : 0, nt } : null; }
+/** l'envoi porte « temps » et « essaisT » (parties chronométrées), seulement s'il y en a */
+function avTempsEnvoi(env, tp) { if (tp) { env.temps = tp.t; env.essaisT = Math.min(tp.nt, env.essais || 1); } return env; }
+/** ⏱️ v21.82 (Théo, 03/12) · le temps de jeu de l'Avent, pour les tuiles de stats (calcul pur, rien d'affiché ici). En secondes, au dixième.
+ *  Total = MESURÉ (AVENT_SRV.temps, + mes parties qui attendent le réseau) + ESTIMÉ (AVENT_SRV.tempsEstime : parties jouées avant la mesure ou depuis
+ *  une appli d'avant, × durée moyenne du jeu ; serveur V131), pour que tout le monde parte sur la même base ; « estime » = la part estimée (« ≈ », « dont ~… »).
+ *  { moi: { total, estime, parJeu: { jeu: total }, parJeuEstime: { jeu: estimé } }, bande: total de tous, bandeEstime,
+ *    acharne: { nom, total, estime } | null (le plus de temps ; à égalité, l'ordre alphabétique), depuis: ms du début de la mesure | null (pour info) } */
+function tempsJeuAvent(srv, file, moi) {
+  const S = srv !== undefined ? srv : AVENT_SRV, F = file || fileEssaisAvent(), obj = o => o && typeof o === "object" && !Array.isArray(o) ? o : {};
+  if (moi === undefined) { moi = ""; try { moi = moiVrai() || ""; } catch (e) { } }
+  const tot = {}, est = {}, parJeu = {}, parJeuEstime = {}, r1 = v => Math.round(v * 10) / 10, ok = v => { v = Number(v); return isFinite(v) && v > 0 ? v : 0; };
+  const ajouter = (jeu, nom, v, estime) => { if (!v) return; tot[nom] = (tot[nom] || 0) + v; if (estime) est[nom] = (est[nom] || 0) + v;
+    if (nom === moi) { parJeu[jeu] = (parJeu[jeu] || 0) + v; if (estime) parJeuEstime[jeu] = (parJeuEstime[jeu] || 0) + v; } };
+  [[obj(S && S.temps), false], [obj(S && S.tempsEstime), true]].forEach(([T, e]) => Object.keys(T).forEach(jeu => { if (!JEUX_AVENT[jeu]) return; const J = obj(T[jeu]); Object.keys(J).forEach(nom => ajouter(jeu, nom, ok(J[nom]), e)); }));
+  if (moi) Object.keys(F).forEach(jeu => { if (JEUX_AVENT[jeu] && F[jeu]) ajouter(jeu, moi, ok(F[jeu].tps), false); });
+  [parJeu, parJeuEstime].forEach(o => Object.keys(o).forEach(j => { o[j] = r1(o[j]); }));
+  let acharne = null; Object.keys(tot).sort().forEach(n => { if (!acharne || r1(tot[n]) > acharne.total) acharne = { nom: n, total: r1(tot[n]), estime: r1(est[n] || 0) }; });
+  const somme = o => r1(Object.keys(o).reduce((t, n) => t + o[n], 0)), d = S && Number(S.tempsDepuis);
+  return { moi: { total: r1(moi ? tot[moi] || 0 : 0), estime: r1(moi ? est[moi] || 0 : 0), parJeu, parJeuEstime }, bande: somme(tot), bandeEstime: somme(est), acharne, depuis: d > 0 ? d : null };
+}
 /** mes essais d'un jeu : ceux du serveur + ceux qui attendent sur l'appareil */
 function mesEssaisAvent(jeu) { const S = AVENT_SRV, s = S && S.mesEssais && Number(S.mesEssais[jeu]) || 0, f = fileEssaisAvent()[jeu]; return s + (f ? Math.floor(+f.n) || 0 : 0); }
 /** la file part au serveur ; « deja » (un record vient d'être écrit pour ce jeu, moins d'une minute avant) = on réessaie la minute d'après ; sans réseau = plus tard, en silence */
@@ -1489,10 +1520,10 @@ async function envoyerFileAvent() {
       if (x.jsr && x.jt) { const J = JEUX_AVENT[jeu], t = x.jt + Math.max(+x.d || 0, J && J.bas ? +x.s || 0 : 0) * 1000 + 3000; if (Date.now() < t) { relancerAventDans(t - Date.now() + 200); continue; } }   // 🔁 v21.81 : jeton tardif d'un serveur d'avant V130 (retard ignoré) : on attend que le temps réel couvre la partie
       const env = avPreuveEnvoi({ action: "avent", op: "score", jeu, score: x.s, app: x.app || appareilJeu(), repart: aventRepart(), jetons: 1 }, x); if (x.vies) env.vies = 1;
       if (typeof x.tr === "string" && x.tr && JEUX_AVENT[jeu] && JEUX_AVENT[jeu].fantX) env.trace = x.tr;   // 👻 V124 : le tracé part avec le record
-      const ess = Math.floor(+((fileEssaisAvent()[jeu] || {}).n)) || 0; if (ess > 0) env.essais = ess;   // ✋ les parties de ce jeu partent avec son record   // 02/12 : « vies: 1 » = score fait avec les 3 vies (le serveur refuse les scores chronométrés d'une ancienne version)
+      const ess = Math.floor(+((fileEssaisAvent()[jeu] || {}).n)) || 0, tps = ess > 0 ? avTempsFile(jeu) : null; if (ess > 0) env.essais = ess; avTempsEnvoi(env, tps);   // ⏱️ v21.82 : et leur temps de jeu   // ✋ les parties de ce jeu partent avec son record   // 02/12 : « vies: 1 » = score fait avec les 3 vies (le serveur refuse les scores chronométrés d'une ancienne version)
       const rep = await posterAdmin(env);
       const f = fileAvent(), y = f[jeu];
-      if (rep && rep.ok) { if (y && y.s === x.s) delete f[jeu]; if (ess) retirerEssaisAvent(jeu, ess); recevoirAvent(rep); }
+      if (rep && rep.ok) { if (y && y.s === x.s) delete f[jeu]; if (ess) retirerEssaisAvent(jeu, ess, tps); recevoirAvent(rep); }
       else if (rep && rep.erreur === "saisie" && /impossible/i.test(rep.message || "")) { if (y) y.apres = Date.now() + 20 * 60000; relancerAventDans(20 * 60000 + 500); }   // 02/12 (Théo) : un serveur pas encore à jour refuse un vrai score à 3 vies (ancien plafond) : il reste en file, chez soi, et repart toutes les 20 min jusqu'à la mise à jour du serveur
       else if (rep && ["saisie", "fini", "tot", "refus", "manquee"].includes(rep.erreur)) { if (y && y.s === x.s) delete f[jeu]; avSignalerRefus(jeu, x, rep);   // 🔁 v21.81 : noté dans 🩺 Santé
         if (rep.erreur === "saisie" || rep.erreur === "manquee") {   // Avent 26/11 : un record d'une case que le serveur n'a pas comptée ne reste pas affiché chez soi
@@ -1515,9 +1546,10 @@ async function envoyerEssaisAvent(attente) {
     const n = Math.floor(+x.n) || 0; if (!J || n <= 0 || !scoreValide(jeu, x.s)) { retirerEssaisAvent(jeu, 1e9); continue; }
     if (fileAvent()[jeu]) continue;   // son record attend encore (« deja » ou réseau) : les essais partiront avec lui
     { const cj = Object.keys(CASES_AVENT).find(k => CASES_AVENT[k].jeu === jeu); if (cj && (attente || []).includes(+cj)) continue; }   // sa case attend encore le serveur
-    const env = avPreuveEnvoi({ action: "avent", op: "score", jeu, score: x.s, essais: n, essaisSeuls: 1, app: appareilJeu(), repart: aventRepart(), jetons: 1 }, x); if (J.vies) env.vies = 1;   // 🔑 V127 : essaisSeuls = jamais un record, seulement le compteur
+    const env = avPreuveEnvoi({ action: "avent", op: "score", jeu, score: x.s, essais: n, essaisSeuls: 1, app: appareilJeu(), repart: aventRepart(), jetons: 1 }, x); if (J.vies) env.vies = 1;
+    const tps = avTempsFile(jeu); avTempsEnvoi(env, tps);   // ⏱️ v21.82 : le temps de jeu de ces parties   // 🔑 V127 : essaisSeuls = jamais un record, seulement le compteur
     const rep = await posterAdmin(env);
-    if (rep && rep.ok) { retirerEssaisAvent(jeu, n); recevoirAvent(rep); }
+    if (rep && rep.ok) { retirerEssaisAvent(jeu, n, tps); recevoirAvent(rep); }
     else if (rep && rep.erreur === "repart") { relireRepartAvent(); break; }   // V121
     else if (rep && ["saisie", "fini", "tot", "refus", "manquee", "jeton"].includes(rep.erreur)) retirerEssaisAvent(jeu, 1e9);   // refusé pour de bon : on n'insiste pas
     else break;   // pas de réseau : plus tard

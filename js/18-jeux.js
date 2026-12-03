@@ -43,7 +43,7 @@ const JX_POINTS = [5, 3, 2, 1];
 function jxActif() {
   try {
     if (typeof D === "undefined" || !D || !saisonVisible()) return false;
-    if (JX_ADMIN_SEUL && !(apercuAutorise() && !vueJoueur())) return false;
+    if (JX_ADMIN_SEUL && !(roleAdminServeur() && !vueJoueur())) return false;   // 03/12 (Théo) : l'admin la voit même mode admin éteint ; jamais un joueur
     return true;
   } catch (e) { return false; }
 }

@@ -3,7 +3,7 @@
    et les champs que le serveur n'envoie PAS encore (depuis, premier, heures, series, groupe) pour montrer la maquette en entier.
    Serveur local ouvert : python3 -m http.server 8771 &  puis  node outils-tests/tjeux-onglet.js   (PORT=…, CAPTURES=dossier pour les captures)
    Vérifie :
-   1. un joueur (et l'admin mode admin éteint, et l'admin en « vue joueur ») voit EXACTEMENT l'appli d'avant : même Podium, octet pour octet,
+   1. un joueur (et l'admin en « vue joueur ») voit EXACTEMENT l'appli d'avant : même Podium, octet pour octet,
       qu'avec js/18-jeux.js retiré ; aucune classe, aucun interrupteur ;
    2. l'admin (mode allumé) : l'interrupteur « 🏁 Bourse / 🎮 Jeux », Bourse par défaut (Course, Stand, Écurie ; le calendrier n'y est plus),
       Jeux = l'entrée du calendrier, puis les stats ; le choix est gardé après rechargement ; retour à Bourse ;
@@ -58,13 +58,15 @@ const deborde = () => [...document.querySelectorAll("#v-trophees *")].filter(e =
 (async () => {
   const b = await chromium.launch(), ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t + (c || d === undefined ? "" : "  →  " + JSON.stringify(d).slice(0, 400))); };
   // 1 · rien ne change pour un joueur (ni pour l'admin mode éteint, ni en « vue joueur »)
-  for (const [lib, o] of [["un joueur (Clément)", { session: CLEMENT, ouvertes: [1, 2] }], ["l'admin, mode admin éteint", { session: ADMIN, ouvertes: [1, 2, 3] }],
+  for (const [lib, o] of [["un joueur (Clément)", { session: CLEMENT, ouvertes: [1, 2] }], 
     ["l'admin en « vue joueur »", { session: ADMIN, ouvertes: [1, 2, 3], adminOn: true, ls: { "versus.vueJoueur": "1" } }], ["un joueur qui aurait gardé « Jeux » (versus.podMode)", { session: CLEMENT, ouvertes: [1, 2, 3], ls: { "versus.podMode": "jeux" } }]]) {
     const A = await page(b, o), a = await empreinte(A.p); await A.ctx.close();
     const B = await page(b, Object.assign({ sans: true }, o)), z = await empreinte(B.p); await B.ctx.close();
     ok(!a.jx && !/jx-/.test(a.cls) && a.h === z.h && a.tab === z.tab && a.cls === z.cls && a.h.length > 500, lib + " : le Podium est EXACTEMENT celui de l'appli d'avant (même contenu qu'avec js/18-jeux.js retiré), aucun interrupteur", { jx: a.jx, cls: a.cls, memeH: a.h === z.h, memeTab: a.tab === z.tab });
     ok(!A.err.length && !B.err.length, lib + " : 0 erreur JS", A.err.concat(B.err));
   }
+  { const A = await page(b, { session: ADMIN, ouvertes: [1, 2, 3] }), a = await empreinte(A.p); await A.ctx.close();
+    ok(a.jx && !A.err.length, "l'admin, mode admin éteint (03/12, Théo) : il voit déjà l'interrupteur 🏁 Bourse / 🎮 Jeux, 0 erreur JS", { jx: a.jx, err: A.err }); }
   ok(fs.readFileSync(path.join(__dirname, "..", "js", "18-jeux.js"), "utf8").includes("const JX_ADMIN_SEUL = true;"), "un seul drapeau, JX_ADMIN_SEUL = true (réservé à l'admin) : à passer à false pour tout le monde");
   // 2 → 5 · l'admin, mode allumé
   for (const sombre of [false, true]) {

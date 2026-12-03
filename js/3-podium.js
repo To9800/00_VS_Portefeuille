@@ -560,7 +560,7 @@ function plaqueEmail(id, o) { const k = idPlaqueEmail(id); return k ? peHtml(k, 
 /* v21.90 · pastille de plaque au Classement (Théo, 03/12) : à côté du nom, le seul médaillon, pour une plaque Épique (N3) ou Légende (N4) portée ;
    rien pour N1/N2 ; toucher = la bulle avec la plaque entière (expliquerBadges, js/1-base.js). Objet secret du millionnaire : rien.
    🔒 UN SEUL DRAPEAU : PASTILLE_ADMIN_SEUL. Tant qu'il vaut true, seul l'admin (hors « vue joueur ») la voit (essai visuel, Théo valide sur capture). */
-const PASTILLE_ADMIN_SEUL = true;
+const PASTILLE_ADMIN_SEUL = false;   // ouverte à tous (Théo, 03/12)
 function pastillePlaque(nom) {
   try {
     if (PASTILLE_ADMIN_SEUL && !(roleAdminServeur() && !vueJoueur())) return "";

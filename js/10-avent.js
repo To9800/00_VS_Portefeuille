@@ -1466,7 +1466,7 @@ function fileEssaisAvent() { try { const o = JSON.parse(stock.get("versus.aventE
 function compterEssaiAvent(id, score, preuve) {
   try { if (!aventFile() || aventFige() || !JEUX_AVENT[id] || JEUX_AVENT[id].libre || !scoreValide(id, score)) return;
     const f = fileEssaisAvent(), x = f[id] && typeof f[id] === "object" ? f[id] : { n: 0 }; x.n = Math.min(9999, (Math.floor(+x.n) || 0) + 1); x.s = score; f[id] = x;
-    { const d = preuve && typeof preuve.d === "number" && isFinite(preuve.d) && preuve.d > 0 ? Math.min(preuve.d, AV_TEMPS_PARTIE_S) : 0; x.tps = Math.round(((+x.tps > 0 ? +x.tps : 0) + d) * 10) / 10; x.nt = Math.min(x.n, (Math.floor(+x.nt) || 0) + 1); }   // ⏱️ v21.82 : la durée de cette partie
+    { const d = preuve && typeof preuve.d === "number" && isFinite(preuve.d) && preuve.d > 0 ? Math.min(preuve.d, AV_TEMPS_PARTIE_S) : 0; x.tps = Math.round(((+x.tps > 0 ? +x.tps : 0) + d) * 10) / 10; if (d > 0) x.nt = Math.min(x.n, (Math.floor(+x.nt) || 0) + 1); }   // relecture : une partie de 0 s n'est pas chronométrée   // ⏱️ v21.82 : la durée de cette partie
     delete x.pid; delete x.j; delete x.d; if (preuve && typeof preuve === "object") { if (preuve.pid) x.pid = preuve.pid; if (preuve.j !== undefined) x.j = preuve.j; if (typeof preuve.d === "number") x.d = preuve.d; }   // 🔑 v21.71 : la preuve de la dernière partie
     stock.set("versus.aventEssais", JSON.stringify(f)); setTimeout(envoyerFileAvent, 0); } catch (e) { /* jamais bloquant */ }
 }

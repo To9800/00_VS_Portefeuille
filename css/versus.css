@@ -3963,6 +3963,12 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .jx-leg li { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; } .jx-leg li.moi { color: var(--ink); font-weight: 700; }
 .jx-leg i { width: 14px; height: 4px; border-radius: 2px; } .jx-leg li.moi i { height: 6px; } .jx-leg b { color: var(--ink); font-weight: 700; }
 .jx-glu { margin: 0; min-height: 32px; font-size: 12px; line-height: 16px; color: var(--ink-2); }
+.jx-gx0 { text-anchor: start; }
+.jx-gbd circle { fill: none; stroke: var(--c); stroke-width: 2; stroke-dasharray: 3 2; }
+.jx-gbd text { font: 12px/1 var(--f-text); text-anchor: middle; dominant-baseline: central; }
+.jx-gbt { margin: 2px 0 0; font-size: 12.5px; line-height: 17px; color: var(--ink-2); } .jx-gbt b { color: var(--ink); }
+.jx-rejouer { display: block; margin: 8px 0 0; padding: 8px 12px; min-height: 40px; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel-2); color: var(--ink); font: 700 13.5px/1.25 var(--f-text); cursor: pointer; }
+.jx-svg.rejoue .jx-gx { visibility: hidden; }
 .jx-gsel { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); }
 .jx-gsel select { flex: 1 1 0; min-width: 0; min-height: 38px; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--rule); background: var(--panel-2); color: var(--ink); font: 600 13.5px/1.2 var(--f-text); }
 /* 📜 Archives : un mois figé par carte */

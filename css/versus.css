@@ -3999,3 +3999,90 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 /* 03/12 (Théo) · 📊 la carte « Bientôt dans l'appli », pour les joueurs (JX_ADMIN_SEUL), sous le calendrier : discrète, aucune animation */
 .jx-teaser { box-sizing: border-box; width: 100%; margin: -22px 0 0; padding: 7px 11px; border-radius: 12px; border: 1px dashed var(--rule); background: var(--panel); color: var(--ink-2); font-size: 12px; line-height: 1.4; }   /* collée au calendrier (10 px dessous, au lieu des 22 px entre deux blocs de la page) */
 .jx-teaser b { color: var(--ink); }
+
+/* ---------- v21.90 · plaques émaillées (directeur artistique, validé par Théo le 03/12/2026 ; js/plaques-email.js) ---------- */
+.pe { --pe-or: linear-gradient(180deg, #FFF3C0 0%, #FFD95C 22%, #C8901E 48%, #FFE79A 62%, #B47A14 84%, #6E4708 100%);
+  --pe-ar: linear-gradient(180deg, #FFFFFF 0%, #E6ECF2 24%, #98A3AF 50%, #F2F5F8 64%, #A6B0BC 84%, #56606B 100%);
+  --pe-ac: linear-gradient(180deg, #F4F6F8 0%, #C9D0D7 50%, #9AA3AD 100%);
+  --pe-lettre-or: linear-gradient(180deg, #FFFBE6 0%, #FFE38A 38%, #E0A21A 56%, #FFF0B0 78%, #C8901E 100%);
+  display: inline-flex; align-items: center; vertical-align: middle; font-size: var(--pe-t, 10px); line-height: 1; max-width: 100%;
+  filter: drop-shadow(0 .12em .1em rgba(0,0,0,.35)); font-style: normal; text-transform: none; letter-spacing: 0; }
+.pe-med { flex: none; width: 2.6em; height: 2.6em; margin-right: -1.15em; position: relative; z-index: 1; overflow: visible; }
+.pe-cadre { display: flex; min-width: 0; padding: .13em; border-radius: .32em; background: var(--pe-ar); }
+.pe-champ { position: relative; display: flex; align-items: center; gap: .4em; min-width: 0; min-height: 1.5em; padding: .26em .75em .22em 1.45em; border-radius: .22em; overflow: hidden;
+  background: linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,.07) 47%, rgba(0,0,0,0) 53%, rgba(0,0,0,.14)), var(--pe-motif, none), linear-gradient(180deg, var(--e1), var(--e2));
+  box-shadow: inset 0 0 0 .07em rgba(0,0,0,.45), inset 0 0 0 .17em var(--pe-filet, rgba(255,255,255,.55)), inset 0 .35em .5em -.3em rgba(255,255,255,.25); }
+.pe-nom { font: 800 1em/1.02 "Saira Condensed", "Arial Narrow", sans-serif; letter-spacing: .07em; text-transform: uppercase; white-space: nowrap; color: #F7F9FC;
+  text-shadow: 0 .09em 0 rgba(0,0,0,.55), 0 -.04em 0 rgba(255,255,255,.12); }
+.pe-tag { flex: none; font: 800 .78em/1 "Saira Condensed", "Arial Narrow", sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #1E2A36; padding: .26em .4em .2em; border-radius: .25em;
+  background: var(--pe-ar); box-shadow: inset 0 0 0 .08em rgba(0,0,0,.35); }
+/* deux lignes (case étroite) */
+.pe-2l .pe-nom { white-space: normal; text-wrap: balance; line-height: .98; letter-spacing: .04em; }
+.pe-2l .pe-champ { padding-top: .32em; padding-bottom: .28em; }
+.pe-2l .pe-champ { flex-wrap: wrap; row-gap: .22em; } .pe-2l .pe-tag { font-size: .72em; }
+
+/* émaux */
+.pe-em-acier { --e1: #E9EDF1; --e2: #A9B1BA; }
+.pe-em-acier .pe-nom { color: #2A3038; text-shadow: 0 .08em 0 rgba(255,255,255,.7); }
+.pe-em-sapin { --e1: #237A4C; --e2: #0B3A22; --pe-motif: radial-gradient(circle at 20% 50%, rgba(255,255,255,.08) 0 1px, transparent 1.5px) 0 0 / .8em .8em; }
+.pe-em-nuit { --e1: #24427F; --e2: #0A1532; --pe-motif: radial-gradient(circle at 30% 40%, rgba(255,255,255,.55) 0 .04em, transparent .07em) 0 0 / 1.7em 1.1em, radial-gradient(circle at 70% 70%, rgba(255,255,255,.35) 0 .03em, transparent .06em) .5em .3em / 1.3em 1em; }
+.pe-em-rubis { --e1: #C8203A; --e2: #6E0A18; }
+.pe-em-glace { --e1: #3A8FD0; --e2: #163F78; --pe-motif: repeating-linear-gradient(120deg, rgba(255,255,255,.0) 0 .5em, rgba(207,239,255,.16) .5em .55em, rgba(255,255,255,0) .6em 1.3em); }
+.pe-em-choco { --e1: #5A341A; --e2: #24120A; }
+.pe-em-amethyste { --e1: #6A34C2; --e2: #2A0E5A; }
+.pe-em-sable { --e1: #A8692E; --e2: #5A2C0C; }
+.pe-em-nuitbleue { --e1: #2E3C80; --e2: #10163A; }
+.pe-em-azur { --e1: #2F6CC4; --e2: #102E66; }
+.pe-em-braise { --e1: #6A300C; --e2: #2A1004; --pe-motif: radial-gradient(120% 140% at 0% 100%, rgba(255,122,26,.35), transparent 60%); }
+.pe-em-sarcelle { --e1: #17736A; --e2: #062E2A; }
+.pe-em-ardoise { --e1: #4A5866; --e2: #1E2730; }
+.pe-em-rose { --e1: #8E4FC4; --e2: #46176E; --pe-motif: repeating-linear-gradient(115deg, rgba(255,160,230,0) 0 .55em, rgba(255,160,230,.16) .55em 1.1em); }
+.pe-em-feu { --e1: #5E1E08; --e2: #220802; --pe-motif: radial-gradient(90% 140% at 0% 50%, rgba(255,122,26,.3), transparent 65%); }
+.pe-em-pandora { --e1: #1E2C6A; --e2: #0A1030; --pe-motif: radial-gradient(circle at 30% 40%, rgba(124,247,255,.6) 0 .04em, transparent .08em) 0 0 / 1.5em 1.1em; }
+.pe-em-espace { --e1: #262C3C; --e2: #0A0D14; --pe-motif: radial-gradient(circle at 30% 40%, rgba(255,255,255,.55) 0 .03em, transparent .06em) 0 0 / 1.3em 1em, radial-gradient(80% 140% at 0% 50%, rgba(127,211,255,.22), transparent 60%); }
+.pe-em-papier { --e1: #54402E; --e2: #241A12; }
+.pe-em-mer { --e1: #22679E; --e2: #0A2A48; }
+.pe-em-terre { --e1: #5A4C34; --e2: #2A2216; }
+.pe-em-cacao { --e1: #7A4220; --e2: #2E1408; --pe-motif: repeating-linear-gradient(90deg, rgba(0,0,0,0) 0 1.1em, rgba(0,0,0,.18) 1.1em 1.16em, rgba(255,214,170,.1) 1.16em 1.22em); }   /* octobre : les carrés de la tablette */
+.pe-em-multivers { --e1: #3A1E7A; --e2: #0E0628; --pe-motif: radial-gradient(circle at 30% 40%, rgba(255,255,255,.6) 0 .03em, transparent .06em) 0 0 / 1.3em 1em, linear-gradient(100deg, rgba(63,224,255,.22), rgba(255,63,210,.16) 45%, rgba(255,200,63,.16) 80%, transparent); }   /* décembre : les trois portails */
+
+/* palier 1 · série : acier estampé, pas de vernis */
+.pe-n1 { filter: drop-shadow(0 .08em .06em rgba(0,0,0,.25)); }
+.pe-n1 .pe-cadre { background: var(--pe-ac); padding: .09em; }
+.pe-n1 .pe-champ { --pe-filet: rgba(255,255,255,.4); }
+
+/* palier 2 · rare : argent émaillé (réglages de base ci-dessus) */
+
+/* paliers 3 et 4 · or : cadre doré, lettres d'or, guilloché, coins coupés */
+.pe-or .pe-cadre { background: var(--pe-or); }
+.pe-or .pe-champ { --pe-filet: rgba(255,226,140,.75); }
+.pe-n3 .pe-cadre, .pe-n4 .pe-cadre { border-radius: 0; padding: .16em; clip-path: polygon(.38em 0, calc(100% - .38em) 0, 100% .38em, 100% calc(100% - .38em), calc(100% - .38em) 100%, .38em 100%, 0 calc(100% - .38em), 0 .38em); }
+.pe-n3 .pe-champ, .pe-n4 .pe-champ { border-radius: 0; clip-path: polygon(.3em 0, calc(100% - .3em) 0, 100% .3em, 100% calc(100% - .3em), calc(100% - .3em) 100%, .3em 100%, 0 calc(100% - .3em), 0 .3em);
+  background: linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,.07) 47%, rgba(0,0,0,0) 53%, rgba(0,0,0,.16)),
+    repeating-radial-gradient(circle at 0% 50%, rgba(255,255,255,0) 0 .16em, rgba(255,255,255,.07) .16em .22em), var(--pe-motif, none), linear-gradient(180deg, var(--e1), var(--e2)); }
+.pe-or .pe-nom { color: #FFE38A; background: var(--pe-lettre-or); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; text-shadow: none;
+  filter: drop-shadow(0 .08em 0 rgba(0,0,0,.6)); }
+/* palier 4 · légende : cadre plus épais à double filet, rivets, reflet qui passe */
+.pe-n4 { filter: drop-shadow(0 .12em .12em rgba(0,0,0,.4)) drop-shadow(0 0 .35em rgba(255,200,80,.35)); }
+.pe-n4 .pe-cadre { padding: .2em; }
+.pe-n4 .pe-champ { padding-right: 1.25em; box-shadow: inset 0 0 0 .07em rgba(0,0,0,.5), inset 0 0 0 .17em rgba(255,226,140,.85), inset 0 0 0 .25em rgba(0,0,0,.35), inset 0 .35em .5em -.3em rgba(255,255,255,.25);
+  background: linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,.07) 47%, rgba(0,0,0,0) 53%, rgba(0,0,0,.16)),
+    repeating-conic-gradient(from 0deg at 0% 50%, rgba(255,255,255,.1) 0 2deg, rgba(255,255,255,0) 2deg 6deg), var(--pe-motif, none), linear-gradient(180deg, var(--e1), var(--e2)); }
+.pe-n4 .pe-champ::before { content: ""; position: absolute; right: .42em; top: 50%; width: .36em; height: .36em; margin-top: -.18em; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #FFF8D6, #E0A21A 55%, #5E3A07); box-shadow: 0 .05em .05em rgba(0,0,0,.5); }
+.pe-n4 .pe-champ::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.45) 47%, rgba(255,255,255,.08) 52%, transparent 60%);
+  background-size: 260% 100%; background-position: 130% 0; animation: peReflet 4.5s ease-in-out infinite; mix-blend-mode: screen; pointer-events: none; }
+@keyframes peReflet { 0%, 55% { background-position: 130% 0; } 100% { background-position: -40% 0; } }
+@media (prefers-reduced-motion: reduce) { .pe-n4 .pe-champ::after { animation: none; background-position: 22% 0; opacity: .55; } }
+
+/* version « d'or » : le champ lui-même est de l'or ciselé, l'émail devient un filet et les lettres sont émaillées */
+.pe-dor .pe-champ { background: linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0) 50%, rgba(0,0,0,.12)),
+    repeating-conic-gradient(from 0deg at 0% 50%, rgba(255,255,255,.18) 0 2deg, rgba(120,70,0,.12) 2deg 5deg),
+    linear-gradient(180deg, #FFE9A0, #F2C440 45%, #C8901E 100%);
+  box-shadow: inset 0 0 0 .07em rgba(94,58,7,.8), inset 0 0 0 .2em var(--e2), inset 0 0 0 .27em rgba(255,240,190,.8), inset 0 .35em .5em -.3em rgba(255,255,255,.4); }
+.pe-dor .pe-nom { background: none; -webkit-text-fill-color: currentColor; color: var(--e2); filter: none; text-shadow: 0 .08em 0 rgba(255,246,208,.8), 0 -.05em 0 rgba(0,0,0,.35); }
+.pe-dor.pe-em-glace .pe-nom { color: #123A70; }
+.pq-pe { display: inline-flex; max-width: 100%; vertical-align: middle; }
+.ecu-v .it-v:has(> .pq-pe) { box-sizing: border-box; height: 62px; padding-top: 17px; }   /* la plaque sous le bouton « ? », jamais collée à lui */
+.ecu-v .it-v .pe { --pe-t: 8.6px; max-width: calc(100% - 6px); } .ecu-v .it-v .pe-2l .pe-nom { font-size: .9em; letter-spacing: .025em; } .ecu-v .it-v .pe-2l .pe-champ { padding-right: .55em; } .gr-l .pe { --pe-t: 9.5px; margin-left: 2px; } .vt-plaque .pe { --pe-t: 11px; } .vp-plq .pe, .gp-l .pe { --pe-t: 8.5px; } .av-obj .pe { --pe-t: 14px; }
+.gr-l .num { white-space: nowrap; }

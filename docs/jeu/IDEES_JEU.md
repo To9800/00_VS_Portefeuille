@@ -100,3 +100,11 @@ Ce fichier n'est **pas** lu automatiquement : seulement quand Théo le demande. 
 ## Idée gardée (Théo, 03/12) : héberger le serveur du jeu ailleurs que Google
 - Google Apps Script : 1 à 3 s par appel (plus au réveil), un seul envoi à la fois (« serveur occupé »), petites pannes passagères.
 - Piste : en janvier, avec 3-4 semaines de mesures (🩺 Santé : durée et échecs de chaque appel, lancée le 03/12), déménager **seulement le jeu** (scores, jetons, classements) vers un hébergeur rapide (Cloudflare, Supabase…), les portefeuilles restant dans Google. Jamais en plein championnat.
+
+## Médaillons de plaque gardés, à réutiliser pour une future récompense (Théo, 03/12)
+- Dessinés pour la plaque Chercheur de Noël (Théo a choisi B, la boussole) ; Théo aime aussi les deux autres : **A « carte au trésor »** (loupe d'argent sur parchemin, chemin en pointillés, croix rouge, émail vert sapin) et **C « sceau de cire »** (cachet coulé, étoile en relief, rubans, émail rouge), chacun en argent et en or. Dans le code, nommés et non attribués : `chA`, `chAor`, `chC`, `chCor` de `PE_DEF` (js/plaques-email.js). Aussi gardé : le médaillon `chevrons` (ancienne plaque Recrue).
+
+## Mini-jeux d'octobre et de décembre (décision de Théo, 03/12 ; à construire)
+- Octobre · la Chocolaterie : un toboggan (ou une cascade) de chocolat à descendre ; plaque « Meilleur d'octobre » déjà dessinée (émail cacao, la coulée en S et la tablette dans sa feuille d'or).
+- Décembre · le Multivers, la finale, plus ambitieux : un « calendrier de l'Avent » façon multivers (chaque jour, une porte ouvre sur un autre univers) ; plaque « Meilleur de décembre » déjà dessinée (le portail en tunnel cyan, magenta, or et l'émail fendu).
+- Deux classements séparés, sans concurrence entre eux : la bourse d'un côté, les mini-jeux de l'autre.

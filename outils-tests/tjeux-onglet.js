@@ -403,9 +403,9 @@ async function sauts(b, ancien) {
       const a = L(fg), c = L(bg); return { fg, bg, ratio: Math.round((Math.max(a, c) + 0.05) / (Math.min(a, c) + 0.05) * 100) / 100 }; });
     ok(ct.ratio >= 3, "🎨 Clément (--p2) lisible dans les courbes : contraste ≥ 3:1 sur le fond de la carte" + tag, ct);
     await p.evaluate(() => { JX_GESTE.t = 0; JX_GESTE.doigt = 0; }); await p.waitForTimeout(900);   // une mise à jour qui attendait le calme (après le passage à 360 px et les glissements de côté) passe AVANT le toucher
-    await p.evaluate(() => { const s = document.querySelector(".jx-graph svg"), r = s.getBoundingClientRect(); s.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: r.left + r.width * 0.55, clientY: r.top + 40 })); }); await p.waitForTimeout(100);
+    await p.evaluate(() => { const s = document.querySelector(".jx-graph svg"), r = s.getBoundingClientRect(); s.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: r.left + r.width * 0.12, clientY: r.top + 40 })); }); await p.waitForTimeout(100);
     const lu = await p.evaluate(() => ({ t: document.querySelector(".jx-graph .jx-glu").innerText, v: document.querySelector(".jx-graph .jx-gx").getAttribute("visibility") }));
-    ok(/^Le 2 déc\. : Kévin 5 pts · Théo 3 pts · Clément 2 pts · Devlin 1 pt/.test(lu.t) && lu.v === "visible", "📈 toucher la courbe : la ligne du jour et la valeur de chacun ce jour-là (« Le 2 déc. : Kévin 5 pts · … »)" + tag, lu);
+    ok(/^Le 2 déc\. : Kévin 5 pts · Théo 3 pts · Clément 2 pts · Devlin 1 pt/.test(lu.t) && lu.v === "visible", "📈 la courbe part du 2 décembre (le 1er ne compte pas) ; toucher le 1er point : « Le 2 déc. : Kévin 5 pts · … »" + tag, lu);
     await bloc(p, ".jx-graph[data-jxb='g-roi']", "06-courbe-roi" + suf);
     // 7 · records : une ligne par jeu ; le jeu du jour (la renne, case 3) dépliée, les cadeaux repliés
     const rl = await p.evaluate(() => [...document.querySelectorAll(".jx-recs .jx-rec")].map(x => { const b = x.querySelector(".jx-rl"), r = b.getBoundingClientRect();

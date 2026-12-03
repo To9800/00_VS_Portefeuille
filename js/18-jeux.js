@@ -507,14 +507,25 @@ function jxCourbeIndispo(H) {
   if (H) return "";
   return JX_HISTO.etat === "vieux" || JX_HISTO.etat === "echec" ? "📈 Les courbes arrivent bientôt." : "⏳ Les courbes arrivent…";
 }
+/** les courbes de Noël 2026 partent du 2 décembre (Théo, 03/12) : le 1er, les scores ont été remis à zéro (serveur V121), ce jour-là ne compte pas.
+ *  Seulement pour DESSINER : le reste (hier soir, bond du jour) garde tous les jours. */
+const JX_COURBE_DEBUT = 20261202;
+function jxPourCourbe(H) {
+  const d = H && H.jours ? H.jours.findIndex(j => j >= JX_COURBE_DEBUT) : -1; if (d <= 0) return H;
+  const n = H.jours.length, coupe = o => { const r = {}; Object.keys(o || {}).forEach(k => { r[k] = Array.isArray(o[k]) && o[k].length === n ? o[k].slice(d) : o[k]; }); return r; };
+  const jeux = {}; Object.keys(H.jeux || {}).forEach(j => { jeux[j] = Object.assign({}, H.jeux[j], { s: coupe(H.jeux[j].s) }); });
+  return Object.assign({}, H, { jours: H.jours.slice(d), jeux, roi: { pts: coupe(H.roi && H.roi.pts), rang: coupe(H.roi && H.roi.rang) } });
+}
 function htmlCourbeRoi(H, id) {
   const pas = jxCourbeIndispo(H); if (pas) return htmlCourbeAttente(pas, /bientôt/.test(pas));
+  H = jxPourCourbe(H);
   const S = Object.keys(H.roi.pts).map(nom => ({ nom, v: H.roi.pts[nom] }));
   if (!S.length) return htmlCourbeAttente("Personne n'a encore de point.");
   return htmlCourbes("roi-" + id, H.jours, S, { min0: true, fmt: v => v + " pt" + (v > 1 ? "s" : ""), axe: v => String(v) });
 }
 function htmlCourbeRecord(H, id, jeu, jeux) {
   const pas = jxCourbeIndispo(H); if (pas) return htmlCourbeAttente(pas, /bientôt/.test(pas));
+  H = jxPourCourbe(H);
   const L = (jeux || []).filter(j => H.jeux[j]); if (!L.length || !H.jeux[jeu]) return htmlCourbeAttente("Aucun record pour l'instant.");
   const J = H.jeux[jeu], S = Object.keys(J.s).map(nom => ({ nom, v: J.s[nom] }));
   const menu = '<label class="jx-gsel"><span>Jeu :</span><select data-jx-gsel="' + esc(id) + '" aria-label="Le jeu de la courbe">' + L.map(j => '<option value="' + esc(j) + '"' + (j === jeu ? " selected" : "") + ">" + esc(H.jeux[j].ico + " " + H.jeux[j].nom) + "</option>").join("") + "</select></label>";

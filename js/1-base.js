@@ -193,7 +193,7 @@ async function charger(frais) {
    prend SA partie comme si sa réponse était arrivée seule (depuisDemarrage), une seule fois, dans la minute.
    Repli : ancien serveur (« Action inconnue »), réseau coupé, partie en erreur ou absente → l'appel séparé d'avant, rien ne change.
    Simulation (date simulée, vue joueur) : jamais (tout reste comme avant). Rafraîchissements et envois : inchangés (appels séparés). */
-const DEM_NOMS = ["data", "tresors", "tickets", "avent", "mj", "ver"], DEM_VIE = 60000, DEM_NON = "versus.demNon";
+const DEM_NOMS = ["data", "tresors", "tickets", "avent", "mj", "ver", "semaine"], DEM_VIE = 60000, DEM_NON = "versus.demNon";
 /** la grande question est-elle à poser ? (pas en simulation ; pas à un ancien serveur qui l'a refusée il y a moins de 6 h) */
 function demarrageAPoser() { if (simulation()) return false; const n = Number(stock.get(DEM_NON)) || 0; return !(n > 0 && Date.now() - n < 6 * 3600e3 && Date.now() >= n); }
 let DEM_ESSAYE = false, DEM_ATTENTE = null, DEM_PARTS = null, DEM_T = 0;
@@ -231,6 +231,7 @@ function distribuerDemarrage() {
   try { if (typeof chargerAvent === "function" && typeof aventEnLigne === "function" && aventEnLigne() && !AVENT_SRV_T) chargerAvent(true); } catch (e) { /* plus tard */ }
   try { if (typeof chargerMJ === "function" && typeof mjOuvert === "function" && mjOuvert()) chargerMJ(); } catch (e) { /* plus tard */ }
   try { if (typeof chargerTickets === "function") chargerTickets(); } catch (e) { /* plus tard */ }
+  try { if (typeof semDemarrage === "function") semDemarrage(); } catch (e) { /* plus tard */ }   // v21.73 : 🎯 le petit jeu de la semaine (serveur V129)
 }
 let EN_CHARGEMENT = false;
 let ERREUR_SERVEUR = "";
@@ -295,7 +296,8 @@ function roleAdminServeur() { return typeof D !== "undefined" && !!D && !!D.sess
 const APERCUS = Object.assign({
   avent: { sortie: "2026-12-01", fin: "2026-12-25", lib: "24/12" },
   circuits: { sortie: "2027-01-01" }, rideau: { sortie: "2027-01-01", lib: "janv." }, fete: { sortie: "2027-01-01", lib: "janv." },
-  coupe: { sortie: "2027-01-01" }, acc: { sortie: "2027-01-01" }
+  coupe: { sortie: "2027-01-01" }, acc: { sortie: "2027-01-01" },
+  sem1: { sortie: "2027-01-08", lib: "8/1" }   // 🎯 les 3 petits jeux de la semaine de janvier (js/17-semaine.js)
 }, Object.fromEntries(Array.from({ length: 12 }, (_, i) => ["mj" + (i + 1), { sortie: "2027-" + String(i + 1).padStart(2, "0") + "-01" }])));
 function finApercu(a) { if (a.fin) return new Date(a.fin + "T00:00:00").getTime(); const d = new Date(a.sortie + "T00:00:00"); return new Date(d.getFullYear(), d.getMonth() + 1, d.getDate()).getTime(); }
 /** l'aperçu est-il encore proposé aujourd'hui (heure vraie) ? */

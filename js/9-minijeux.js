@@ -12,7 +12,7 @@ const MJ_MOIS_NOMS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.",
 const MJ_OBJETS = { "plaque.epice": 202701, "plaque.voliere": 202702, "plaque.cheshire": 202703, "plaque.precieux": 202704, "plaque.eywa": 202705, "plaque.kyber": 202706, "plaque.toquedor": 202707, "plaque.joyce": 202708, "plaque.ithaque": 202709, "plaque.bataillon": 202711 };
 
 /* vitesse (26/11) : la demande part dès l'ouverture de l'appli (copie du classement à l'écran), en même temps que le classement, sans attendre sa réponse */
-function mjOuvert() { return Date.now() >= MJ_DEBUT.getTime() && typeof SOURCE !== "undefined" && (SOURCE === "api" || SOURCE === "cache") && typeof D !== "undefined" && !!D && !simulation(); }
+function mjOuvert() { return Date.now() + (typeof AVENT_DECAL === "number" ? AVENT_DECAL : 0) >= MJ_DEBUT.getTime() && typeof SOURCE !== "undefined" && (SOURCE === "api" || SOURCE === "cache") && typeof D !== "undefined" && !!D && !simulation(); }
 function mjMoisNum() { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; }
 /* vitesse (26/11) : le dernier état reçu AUJOURD'HUI est gardé sur ce téléphone (le sien seulement, jamais en simulation) et s'affiche tout de suite ;
    la réponse du serveur arrive par-dessus. Un état d'un autre jour ou d'un autre pilote n'est jamais montré. */

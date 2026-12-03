@@ -28,7 +28,7 @@
   window.REPOS = false;
 
   // un vrai jeu à l'écran : jamais de repos ni de pause (les toiles de la course sur la page et des vitrines ont leurs propres règles)
-  const JEUX = ".av-case, .gp-plein, .ver-ov, .hib-ov, .cq-ov, .an-ov, .mt-ov";   // les jeux en plein écran (Avent, course, ver, mini-jeux 2027)
+  const JEUX = ".av-case, .gp-plein, .ver-ov, .hib-ov, .cq-ov, .an-ov, .mt-ov, .sem-ov";   // les jeux en plein écran (Avent, course, ver, mini-jeux 2027, petit jeu de la semaine)
   const enJeu = () => {
     try {
       if (courseRoule()) return true;   // une course qui roule sur la page (2D ou 3D) : on la regarde, pas de repos

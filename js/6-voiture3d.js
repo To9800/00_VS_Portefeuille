@@ -15,7 +15,9 @@ const PLAQUE_3D = { ratatouille: ["#2A5DB0", "#FFFFFF"], ticketor: ["#F7CF55", "
   eywa: ["#1B3A6B", "#7CF7FF"], kyber: ["#2A3040", "#7FD3FF"], toquedor: ["#FFFFFF", "#F7CF55"], joyce: ["#4A3426", "#B8203A"], ithaque: ["#2E7DB8", "#C9A86A"], bataillon: ["#5A4A3A", "#2A4A8A"], carredas: ["#1F7A4A", "#C9A227"],
   cheval: ["#9A6A30", "#2A6FB0"], hiverdore: ["#F7CF55", "#9ED8FF"], hiver26: ["#3A8FD0", "#CFEFFF"], chercheur: ["#C8283A", "#F7CF55"], chercheuror: ["#F7CF55", "#2E8B57"], drapeau2027: ["#5A1F24", "#E5484D"],
   flamme2027: ["#5C2C0C", "#FF7A1A"], flair2027: ["#164A46", "#2EC4B6"], recrue: ["#34424F", "#9FE3C4"], roinoel26: ["#C8142A", "#F7CF55"] };
-function plaque3D(e) { const p = e && e.plaque; if (!p || p === "aucune" || typeof saisonVisible === "function" && !saisonVisible()) return null; return PLAQUE_3D[p] || ["#C9CED6", "#4A5060"]; }
+function plaque3D(e) { const p = e && e.plaque; if (!p || p === "aucune" || typeof saisonVisible === "function" && !saisonVisible()) return null;
+  try { const k = typeof idPlaqueEmail === "function" && idPlaqueEmail(p); if (k && typeof pe3D === "function") return pe3D(k); } catch (x) { /* l'ancien jeu de couleurs */ }   // v21.90 : les couleurs de la plaque émaillée
+  return PLAQUE_3D[p] || ["#C9CED6", "#4A5060"]; }
 function voitureEcurie(nom, e) {
   return { nom, couleur: couleurReelle(couleur(nom)), casque: couleurReelle(couleurCasque(nom, e)), casqueModele: e.casque, livree: e.livree, finition: e.finition, trainee: e.trainee, numero: e.numero, plaque: plaque3D(e), teintes: teintesHex(nom, e), orVivant: MILLION_GRANDIOSE && e.livree === "oranime" };   // v20.70 · 🎨 couleurs choisies (rayures, casque, liseré)
 }

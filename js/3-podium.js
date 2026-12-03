@@ -1782,7 +1782,7 @@ function vignetteItem(slot, id, nom, e) {
     (id === "flocons" ? '<g class="vg-flocons" stroke="#CFEFFF" stroke-width="1.6" stroke-linecap="round" style="filter:drop-shadow(0 0 1.5px #3A8FD0)">' + [[30, 52, 6], [62, 40, 4.5], [92, 54, 7], [124, 26, 5], [150, 44, 4], [172, 16, 5.5], [48, 70, 3.5]].map(([x, y, r]) =>
       '<g transform="translate(' + x + " " + y + ')">' + [0, 60, 120].map(a => '<path d="M0 ' + -r + "V" + r + '" transform="rotate(' + a + ')"/>').join("") + "</g>").join("") + "</g>" : "") + "</svg>";
   if (slot === "klaxon") return '<span class="it-emo">' + (id === "billets" && STYLES_LEGENDE.billets ? klaxonBillets(STYLES_LEGENDE.billets) : KLAXONS_DESSINES[id] || ICONES_KLAXON[id]) + "</span>";
-  return id === "aucune" ? '<span class="it-emo vide">—</span>' : plaqueEmail(id) ? '<span class="pq-pe">' + plaqueEmail(id, { deux: true }) + "</span>" : '<span class="plaque grande' + classePlaque(id) + '">' + iconePlaque(id) + esc(ITEMS.plaque[id]) + "</span>";
+  return id === "aucune" ? '<span class="it-emo vide">—</span>' : plaqueEmail(id) ? '<span class="pq-pe">' + plaqueEmail(id, { deux: true, max: 8 }) + "</span>" : '<span class="plaque grande' + classePlaque(id) + '">' + iconePlaque(id) + esc(ITEMS.plaque[id]) + "</span>";
 }
 /** v21.38 · la F1 du pilote en image (photo 3D gardée en mémoire par piste.js ; sans WebGL, le dessin 2D) : aperçu combiné et « Mes F1 » */
 function imageF1(nom, e) {

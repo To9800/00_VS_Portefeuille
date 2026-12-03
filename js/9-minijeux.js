@@ -10,6 +10,7 @@ const MJ_DEBUT = new Date(2027, 0, 1);
 const MJ_MOIS_NOMS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 /** objets d'écurie gagnés par un mini-jeu : « emplacement.id » → mois (aaaamm) ; l'objet reste caché tant que son mois n'a pas commencé */
 const MJ_OBJETS = { "plaque.epice": 202701, "plaque.voliere": 202702, "plaque.cheshire": 202703, "plaque.precieux": 202704, "plaque.eywa": 202705, "plaque.kyber": 202706, "plaque.toquedor": 202707, "plaque.joyce": 202708, "plaque.ithaque": 202709, "plaque.bataillon": 202711 };
+// octobre (Chocolaterie) et décembre (Multivers) : « plaque.chocolat »: 202710 et « plaque.multivers »: 202712, émaux déjà dessinés (js/plaques-email.js) ; à brancher avec le mini-jeu (pas avant : la plaque serait proposée sans jeu pour la gagner).
 
 /* vitesse (26/11) : la demande part dès l'ouverture de l'appli (copie du classement à l'écran), en même temps que le classement, sans attendre sa réponse */
 function mjOuvert() { return Date.now() + (typeof AVENT_DECAL === "number" ? AVENT_DECAL : 0) >= MJ_DEBUT.getTime() && typeof SOURCE !== "undefined" && (SOURCE === "api" || SOURCE === "cache") && typeof D !== "undefined" && !!D && !simulation(); }

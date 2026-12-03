@@ -4043,6 +4043,8 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .pe-em-papier { --e1: #54402E; --e2: #241A12; }
 .pe-em-mer { --e1: #22679E; --e2: #0A2A48; }
 .pe-em-terre { --e1: #5A4C34; --e2: #2A2216; }
+.pe-em-cacao { --e1: #7A4220; --e2: #2E1408; --pe-motif: repeating-linear-gradient(90deg, rgba(0,0,0,0) 0 1.1em, rgba(0,0,0,.18) 1.1em 1.16em, rgba(255,214,170,.1) 1.16em 1.22em); }   /* octobre : les carrés de la tablette */
+.pe-em-multivers { --e1: #3A1E7A; --e2: #0E0628; --pe-motif: radial-gradient(circle at 30% 40%, rgba(255,255,255,.6) 0 .03em, transparent .06em) 0 0 / 1.3em 1em, linear-gradient(100deg, rgba(63,224,255,.22), rgba(255,63,210,.16) 45%, rgba(255,200,63,.16) 80%, transparent); }   /* décembre : les trois portails */
 
 /* palier 1 · série : acier estampé, pas de vernis */
 .pe-n1 { filter: drop-shadow(0 .08em .06em rgba(0,0,0,.25)); }
@@ -4081,5 +4083,6 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .pe-dor .pe-nom { background: none; -webkit-text-fill-color: currentColor; color: var(--e2); filter: none; text-shadow: 0 .08em 0 rgba(255,246,208,.8), 0 -.05em 0 rgba(0,0,0,.35); }
 .pe-dor.pe-em-glace .pe-nom { color: #123A70; }
 .pq-pe { display: inline-flex; max-width: 100%; vertical-align: middle; }
-.ecu-v .it-v .pe { --pe-t: 8.6px; margin-top: 7px; } .gr-l .pe { --pe-t: 9.5px; margin-left: 2px; } .vt-plaque .pe { --pe-t: 11px; } .vp-plq .pe, .gp-l .pe { --pe-t: 8.5px; } .av-obj .pe { --pe-t: 14px; }
+.ecu-v .it-v:has(> .pq-pe) { box-sizing: border-box; height: 62px; padding-top: 17px; }   /* la plaque sous le bouton « ? », jamais collée à lui */
+.ecu-v .it-v .pe { --pe-t: 8.6px; max-width: calc(100% - 6px); } .ecu-v .it-v .pe-2l .pe-nom { font-size: .9em; letter-spacing: .025em; } .ecu-v .it-v .pe-2l .pe-champ { padding-right: .55em; } .gr-l .pe { --pe-t: 9.5px; margin-left: 2px; } .vt-plaque .pe { --pe-t: 11px; } .vp-plq .pe, .gp-l .pe { --pe-t: 8.5px; } .av-obj .pe { --pe-t: 14px; }
 .gr-l .num { white-space: nowrap; }

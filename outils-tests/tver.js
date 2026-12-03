@@ -104,7 +104,15 @@ const etat = p => p.evaluate(() => { const J = __VER(), S = J && J.S; return S &
     const intro = await p.evaluate(() => ({ t: (document.querySelector(".ver-carte") || {}).textContent || "", raf: __VER().raf, amis: __VER().G.map(f => f.lab + ":" + f.t) }));
     ok(/Glisse le doigt/.test(intro.t) && /1,5 s/.test(intro.t) && /combo/.test(intro.t) && /Épice/.test(intro.t) && /Règle EXEMPLE une/.test(intro.t), "l'accueil : le geste, le choc (+1,5 s), le combo, l'Épice, et la règle envoyée par le serveur", intro.t.slice(0, 200));
     ok(intro.raf === 0, "sur l'accueil, rien ne tourne (pas d'animation en boucle)");
-    ok(recus.fant >= 1 && intro.amis.length === 2 && intro.amis[0].startsWith("Clément") && intro.amis[1].startsWith("Devlin"), "les fantômes des amis : Clément et Devlin ; jamais moi parmi les amis (même si le serveur m'envoie)", intro.amis);
+    { const best = Math.min(...FANT.amis.map(f => f.t)), qui = FANT.amis.find(f => f.t === best).nom;
+      ok(recus.fant >= 1 && intro.amis.length === 1 && intro.amis[0] === "👑 " + qui + " (1er):" + best, "03/12 (Théo) : un seul fantôme d'ami, le 1er du mois (" + qui + ") ; jamais moi parmi les amis (même si le serveur m'envoie)", intro.amis); }
+    { const lib = await p.evaluate(() => [...document.querySelectorAll(".ver-carte [data-fant]")].map(b => b.textContent + (b.getAttribute("aria-checked") === "true" ? "*" : "")));
+      ok(lib.join("|") === "Les 2*|👑 Le 1er|👻 Mon record|Aucun", "l'accueil propose le choix des fantômes, comme les jeux de Noël : " + lib.join(" · "));
+      await p.click(".ver-carte [data-fant='off']"); await p.waitForTimeout(100);
+      const z = await p.evaluate(() => ({ n: __VER().G.length, ls: localStorage.getItem("versus.fantMode"), go: !!document.querySelector(".ver-carte .ver-go") }));
+      await p.click(".ver-carte [data-fant='2']"); await p.waitForTimeout(100);
+      const d = await p.evaluate(() => __VER().G.length);
+      ok(z.n === 0 && z.ls === "off" && z.go && d === 1, "« Aucun » : plus aucun fantôme (gardé sur l'appareil, la course ne part pas) ; « Les 2 » les remet", { z, d }); }
     ok(/frappe le Baron Harkonnen/.test(intro.t) && /faites-le tomber pour le trophée/.test(intro.t), "l'accueil parle du Baron (« Ton meilleur chrono du mois frappe le Baron Harkonnen… »)");
     ok(await p.evaluate(() => /🍽️ 0/.test(document.querySelector(".ver-m").textContent) && /🏁/.test(document.querySelector(".ver-barres").textContent)), "le compteur des proies est 🍽️, et un 🏁 attend au bout de la barre de progression");
     await p.screenshot({ path: OUT + "/1-accueil.png" });
@@ -151,7 +159,7 @@ const etat = p => p.evaluate(() => { const J = __VER(), S = J && J.S; return S &
     const chev = await p.evaluate(async () => { let pire = 0, vus = 0, n = 0; for (let k = 0; k < 40; k++) { await new Promise(r => requestAnimationFrame(r)); const E = __VER().etiquettes || []; if (E.length > 2) n++;
         for (let i = 0; i < E.length; i++) for (let j = i + 1; j < E.length; j++) { const a = E[i], b = E[j], ox = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), oy = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0); vus++; if (ox > 0 && oy > 0) pire++; } }
       return { chevauchements: pire, paires: vus, imagesAvecDeuxPrenoms: n }; });
-    ok(chev.chevauchements === 0 && chev.imagesAvecDeuxPrenoms > 0, "les prénoms des fantômes (Clément et Devlin sur le même tracé) ne se chevauchent jamais, ni entre eux ni avec la tête du ver", chev);
+    ok(chev.chevauchements === 0 && chev.paires > 0, "le prénom du fantôme ne chevauche jamais rien (ni la tête du ver, ni un autre prénom)", chev);
     // l'arrivée : le chrono part avec les gestes
     await p.waitForFunction(() => __VER().S.fin, null, { timeout: 90000 }).catch(() => null);
     const fm = await p.evaluate(() => ({ fougue: __FOUGUE, geant: __GEANT }));
@@ -225,7 +233,7 @@ const etat = p => p.evaluate(() => { const J = __VER(), S = J && J.S; return S &
     const btn = await p.$(".mj-apercu [data-mj-ver]"); ok(!!btn, "aperçu admin de janvier : la carte du ver avec son bouton");
     if (btn) { await btn.click(); await p.waitForSelector(".ver-go", { timeout: 8000 }).catch(() => null);
       ok(/aperçu : rien n'est envoyé/.test(await p.evaluate(() => document.querySelector(".ver-carte").textContent)), "aperçu : l'accueil dit que rien n'est envoyé");
-      const am = await p.evaluate(() => __VER().G.map(f => f.nom)); ok(am.join() === "Pilote A,Pilote B", "aperçu : les fantômes sont des pilotes inventés (joués par les pilotes automatiques)", am);
+      const am = await p.evaluate(() => __VER().G.map(f => f.nom)); ok(am.join() === "Pilote A", "aperçu : le fantôme est un pilote inventé (le meilleur des deux, joués par les pilotes automatiques)", am);
       await p.click(".ver-go"); await p.waitForTimeout(300);
       await p.evaluate(() => { const J = __VER(); J.test = true; window.__VER_PILOTE("gourmand"); J.S.dist = __VER_MOTEUR.L - 600; }); await p.waitForFunction(() => __VER().etat === "fin", null, { timeout: 15000 }).catch(() => null); await p.waitForTimeout(300);
       const f = await p.evaluate(() => (document.querySelector(".ver-carte.fin") || {}).textContent || "");

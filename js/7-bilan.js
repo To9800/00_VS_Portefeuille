@@ -1202,14 +1202,53 @@ surClicAdmin("#liaison-sante", async () => {
 });
 /* v21.49 · 🩺 Santé de l'appli (Théo, 01/12) : ce que le mouchard (js/mouchard.js) a repéré tout seul chez chacun : erreurs, lenteurs, ouvertures lentes.
    Jamais un montant : l'écran, la mesure, la version et l'appareil. Le plus récent d'abord. */
+/* ⏱️ Vitesse du serveur (Théo, 03/12 ; serveur V133) : ce que les téléphones ont mesuré de chaque appel au serveur Google (js/mouchard.js, partie 4),
+   tous joueurs confondus, pour décider en janvier s'il faut déménager le serveur. Seaux de durée → temps typique (médiane) et temps lent (90 %).
+   Échecs Google (délai dépassé, réponse illisible, erreur ou fichier occupé) à part des coupures réseau chez les joueurs. Admin seul. */
+const VIT_BORNES = [250, 500, 750, 1000, 1500, 2000, 3000, 4000, 6000, 8000, 12000, 20000, 30000];
+/** le temps (ms) sous lequel tombent p (0,5 ou 0,9) des appels, lu dans les seaux (interpolé dans le seau) ; Infinity au-delà de 30 s, null sans mesure */
+function vitQuantile(b, p) {
+  const tot = (b || []).reduce((a, x) => a + (x || 0), 0); if (!tot) return null;
+  let cum = 0; const vise = p * tot;
+  for (let i = 0; i < b.length; i++) { const x = b[i] || 0; if (x && cum + x >= vise) { if (i >= VIT_BORNES.length) return Infinity; const lo = i ? VIT_BORNES[i - 1] : 0; return lo + (VIT_BORNES[i] - lo) * (vise - cum) / x; } cum += x; }
+  return null;
+}
+const vitS = ms => ms === null ? "–" : ms === Infinity ? "> 30 s" : (ms < 9950 ? (Math.round(ms / 100) / 10).toFixed(1) : String(Math.round(ms / 1000))).replace(".", ",") + " s";
+const vitP = (x, n) => !n ? "–" : !x ? "0 %" : (x / n * 100 < 9.95 ? (Math.round(x / n * 1000) / 10).toFixed(1) : String(Math.round(x / n * 100))).replace(".", ",") + " %";
+const VIT_GOOGLE = ["delai", "illisible", "serveur", "occupe"], VIT_RESEAU = ["reseau", "horsligne"];
+const vitCompte = (e, liste) => liste.reduce((a, k) => a + ((e || {})[k] || 0), 0);
+function vitSomme(liste) {
+  const t = { n: 0, b: Array(14).fill(0), s: Array(14).fill(0), e: {} };
+  liste.forEach(x => { t.n += x.n || 0; for (let i = 0; i < 14; i++) { t.b[i] += (x.b || [])[i] || 0; t.s[i] += (x.s || [])[i] || 0; } Object.keys(x.e || {}).forEach(c => { t.e[c] = (t.e[c] || 0) + x.e[c]; }); });
+  return t;
+}
+function blocVitesse(v) {
+  try {
+    const jours = (v && v.jours) || [];
+    if (!jours.length) return '<div class="vitesse"><p class="info sante-titre">⏱️ Vitesse du serveur</p><p class="info">Pas encore de mesure : chaque téléphone envoie sa journée de la veille, une fois par jour.</p></div>';
+    const s7 = vitSomme(jours.slice(0, 7)), nj = Math.min(7, jours.length), g7 = vitCompte(s7.e, VIT_GOOGLE), r7 = vitCompte(s7.e, VIT_RESEAU);
+    const fam = {}; jours.slice(0, 7).forEach(d => Object.keys(d.familles || {}).forEach(f => { (fam[f] = fam[f] || []).push(d.familles[f]); }));
+    const parFam = Object.keys(fam).map(f => ({ f: f, t: vitSomme(fam[f]) })).sort((a, b) => b.t.n - a.t.n);
+    const jj = s => { const m = String(s).match(/^\d{4}-(\d{2})-(\d{2})$/); return m ? m[2] + "/" + m[1] : s; };
+    const lignes = jours.slice(0, 14).map(d => "<tr><td>" + esc(jj(d.jour)) + "</td><td>" + (d.n || 0) + "</td><td>" + vitS(vitQuantile(d.b, .5)) + "</td><td>" + vitS(vitQuantile(d.b, .9)) + "</td><td" + (vitCompte(d.e, VIT_GOOGLE) ? ' class="vit-ko"' : "") + ">" + vitP(vitCompte(d.e, VIT_GOOGLE), d.n) + "</td><td>" + vitP(vitCompte(d.e, VIT_RESEAU), d.n) + "</td></tr>").join("");
+    const types = ((v && v.types7) || []).slice(0, 5).map(t => esc(t.type) + " " + vitS(vitQuantile(t.b, .5)) + " (" + (t.n || 0) + ")").join(" · ");
+    return '<div class="vitesse"><p class="info sante-titre">⏱️ Vitesse du serveur</p>' +
+      '<p class="vit-synthese">Sur ' + nj + " jour" + (nj > 1 ? "s" : "") + " : temps typique " + vitS(vitQuantile(s7.b, .5)) + " · 1 appel sur 10 au-dessus de " + vitS(vitQuantile(s7.b, .9)) + " · " + vitP(g7, s7.n) + " d'échecs Google</p>" +
+      '<p class="info">Dans le script Google : ' + vitS(vitQuantile(s7.s, .5)) + " typique, " + vitS(vitQuantile(s7.s, .9)) + " lent (le reste : réseau et réveil de Google). Coupures réseau chez les joueurs : " + vitP(r7, s7.n) + " des " + s7.n + " appels.</p>" +
+      (parFam.length ? '<p class="info">Par appareil (typique / lent) : ' + parFam.map(x => esc(x.f) + " " + vitS(vitQuantile(x.t.b, .5)) + " / " + vitS(vitQuantile(x.t.b, .9))).join(" · ") + "</p>" : "") +
+      (types ? '<p class="info">Appels les plus fréquents : ' + types + "</p>" : "") +
+      '<table class="vit-table"><thead><tr><th>Jour</th><th>Appels</th><th>Typique</th><th title="9 appels sur 10 plus rapides">Lent 90&nbsp;%</th><th title="délai dépassé, réponse illisible, erreur ou fichier occupé">Échecs Google</th><th title="pas de réseau chez le joueur">Réseau</th></tr></thead><tbody>' + lignes + "</tbody></table></div>";
+  } catch (e) { return ""; }
+}
 surClicAdmin("#liaison-mouchard", async () => {
   const b = $("#liaison-mouchard"); b.disabled = true; $("#liaison-res").innerHTML = '<p class="info">⏳ Lecture…</p>';
   const rep = await posterAdmin({ action: "mouchard" }); b.disabled = false;
   if (!rep.ok || !rep.soucis) { $("#liaison-res").innerHTML = '<p class="info">' + esc(rep.message || "Lecture impossible.") + "</p>"; return; }
-  if (!rep.soucis.length) { $("#liaison-res").innerHTML = '<p class="info sante-titre">✅ Rien à signaler : aucune erreur, lenteur ni score refusé chez personne.</p>'; return; }
+  const vit = blocVitesse(rep.vitesse);   // ⏱️ vitesse du serveur (serveur V133), en tête
+  if (!rep.soucis.length) { $("#liaison-res").innerHTML = vit + '<p class="info sante-titre">✅ Rien à signaler : aucune erreur, lenteur ni score refusé chez personne.</p>'; return; }
   const ICO = { erreur: "🔴", lent: "🐢", demarrage: "⏳", refus: "🚫" }, LIB = { erreur: "erreur", lent: "lenteur", demarrage: "ouverture lente", refus: "score refusé" };   // 🔁 v21.81 : + score de jeu refusé par le serveur (raison, essais de jeton)
   const jj = s => { const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3] + "/" + m[2] : s; };
-  $("#liaison-res").innerHTML = '<p class="info sante-titre">🩺 ' + rep.soucis.length + " souci" + (rep.soucis.length > 1 ? "s" : "") + " repéré" + (rep.soucis.length > 1 ? "s" : "") + " (les plus récents d'abord)</p>" +
+  $("#liaison-res").innerHTML = vit + '<p class="info sante-titre">🩺 ' + rep.soucis.length + " souci" + (rep.soucis.length > 1 ? "s" : "") + " repéré" + (rep.soucis.length > 1 ? "s" : "") + " (les plus récents d'abord)</p>" +
     rep.soucis.map(s => '<div class="sante' + (s.type === "erreur" || s.type === "refus" ? " rouge" : " attente") + '"><span class="sante-ico" aria-hidden="true">' + (ICO[s.type] || "•") + "</span><p><b>" + esc(s.nom) + "</b> · " + esc(LIB[s.type] || s.type) + " · " + esc(s.ecran) +
       (s.fois > 1 ? " · ×" + s.fois : "") + "<br>" + esc(s.detail) + '<br><small>' + esc(jj(s.jour) + " " + s.heure + " · v" + s.version + " · " + s.appareil) + "</small></p></div>").join("");
 });

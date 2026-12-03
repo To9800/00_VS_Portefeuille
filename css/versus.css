@@ -1161,6 +1161,14 @@ details.ex-bloc > summary .ex-niv small::after { content: " ▾"; } details.ex-b
 .liaison-res div.sante.rouge b { color: var(--down); }
 .liaison-res .sante-titre { font-weight: 600; }
 .liaison-res .sante-duree { margin-top: 0; }
+.liaison-res div.vitesse { display: block; padding: 4px 0 10px; }   /* ⏱️ Vitesse du serveur (Santé de l'appli, admin) */
+.vitesse .vit-synthese { margin: 4px 0 6px; font-weight: 600; line-height: 1.4; }
+.vitesse .info { margin: 0 0 4px; }
+.vit-table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.vit-table th, .vit-table td { padding: 4px 2px; text-align: right; border-top: 1px solid var(--rule-2); white-space: nowrap; }
+.vit-table th { font-weight: 600; color: var(--ink-3); font-size: 11px; white-space: normal; line-height: 1.2; vertical-align: bottom; }
+.vit-table th:first-child, .vit-table td:first-child { text-align: left; }
+.vit-table td.vit-ko { color: var(--down); font-weight: 600; }
 .jl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; padding: 11px 0; border-top: 1px solid var(--rule); }
 .jl .m { font: italic 700 15px/1.2 var(--f-display); letter-spacing: .04em; text-transform: uppercase; }
 .jl .v { font: 600 14px/1.2 var(--f-num); text-align: right; }

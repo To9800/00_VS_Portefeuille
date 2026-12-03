@@ -82,6 +82,12 @@ Ce fichier n'est **pas** lu automatiquement : seulement quand Théo le demande. 
   3. classement 🎮 et Le Doublé ;
   4. chasse chaque semaine.
 
+## Validé par Théo le 03/12 : la chasse au trésor compte au classement 🎮 (à construire pour janvier, avec le classement 🎮)
+- La chasse rapporte **5/3/2/1** (comme un petit jeu, moins que le grand jeu 10/6/4/2), dans l'ordre de son classement actuel : palier d'aides, puis temps (calculé par le serveur). Pas trouvé = 0.
+- Le titre 🔍 Flair reste un titre sans points (pas de double comptage).
+- Anti-triche : pas de chantier exprès (Théo : « mes copains ne trichent pas forcément ») ; on garde la protection actuelle (chrono serveur, position seulement pendant la recherche).
+- À trancher au moment de construire : si la chasse devient hebdomadaire (étape 4 ci-dessus), points par chasse ou sur le mois (pour qu'elle ne pèse pas plus que le grand jeu).
+
 ## Idée validée sur le principe (03/12) : « événements » quand une mécanique revient
 - Quand un petit jeu réutilise une mécanique déjà jouée (ex. les cadeaux de Noël → l'Épice de janvier → un autre skin en mars), seul l'ordre des chutes change (graine propre au jeu et à la semaine) ; vitesse et accélération restent les mêmes, donc la sensation est identique.
 - Piste : donner à chaque reprise sa variante de rythme (plus dense, plus rapide, du vent qui pousse…) pour que le jeu paraisse vraiment neuf. Aussi possible pour un grand jeu du mois réutilisé. Théo (03/12, 2e avis) : « très très bonne idée », **à construire** : chaque mois, les mini-jeux qui reviennent ont un événement différent (vent, densité, vitesse…) pour que les joueurs doivent s'adapter. À faire avant que les mécaniques commencent à revenir (janvier). À proposer en détail (liste des événements par jeu, maquette) avant de construire ; garder chaque parcours faisable (contrôle automatique des parcours).

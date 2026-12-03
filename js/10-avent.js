@@ -1156,7 +1156,7 @@ function avPourTous() { return "Pour tous : " + (aventNum() < 20261224 ? "un cad
    Le serveur (app_scripts/versus/Avent.js, vsAventRoi_) attribue le roi aux points depuis V134 (03/12). */
 const AV_POINTS_ROI = [5, 3, 2, 1];
 function avRoiPoints() { try { return typeof jxActif === "function" && jxActif(); } catch (e) { return false; } }
-const REGLE_ROI_PTS = "Le roi : aux points, par jeu 1er 5 · 2e 3 · 3e 2 · 4e 1 · à égalité le plus de ⭐ (1res places), puis de 2es, de 3es, de 4es places · seuls les jeux des cases ouvertes le jour même comptent";
+const REGLE_ROI_PTS = "Le roi : aux points, par jeu 1er 5 · 2e 3 · 3e 2 · 4e 1 · à égalité le plus de ⭐ (1res places), puis de 2es, de 3es, de 4es places, puis le premier arrivé · seuls les jeux des cases ouvertes le jour même comptent";
 /** la course au roi, AUX POINTS pour tout le monde (03/12, serveur V134) ; l'argument d'avant (auxPoints) n'a plus d'effet */
 function courseRoiAvent() {
   const auxPoints = true;

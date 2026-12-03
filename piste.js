@@ -12167,7 +12167,7 @@
     const metal = LV_METAL[lv];
     const neon = lv === "neon", choco = lv === "chocolat", carte = lv === "carte", prisme = lv === "arcenciel", ver = lv === "ver";
     const bico = lv === "bicolore", ray = lv === "rayures", mat = v.finition === "mat", TL = hex((v.teintes && v.teintes.livree) || "#FFFFFF");   // v20.70 · 🎨 couleur des Rayures   // v20.68 · livrées et finition de départ
-    const corps0 = neon ? hex("#0B0D12") : metal ? hex(metal) : choco ? hex("#6B3A1E") : carte ? hex("#F4F0E6") : ver ? hex("#D9A35A") : c, em = neon ? 1 : 0;
+    const corps0 = neon ? hex("#0B0D12") : lv === "oranime" && v.orVivant ? hex("#D99A26") : metal ? hex(metal) : choco ? hex("#6B3A1E") : carte ? hex("#F4F0E6") : ver ? hex("#D9A35A") : c, em = neon ? 1 : 0;
     const corps = mat ? mel(corps0, [.3, .32, .35], .3) : corps0;   // Mat : la peinture adoucie, moins vive
     // accent : la couleur du pilote sur les livrées métal / néon / spéciales, sinon un blanc cassé teinté
     const perso = !!(neon || metal || choco || carte || prisme || ver), accent = lv === "roinoel" ? hex("#F2C94C") : perso ? c : mel(c, [1, 1, 1], .82), emA = neon ? 1 : 0;
@@ -12176,7 +12176,11 @@
     /** peinture à l'abscisse x (Prisme : un dégradé arc-en-ciel du museau à l'aileron) */
     const anneauVer = [hex("#E3B46E"), hex("#A8692E")];   // v20.61 · Peau des sables : les anneaux du ver, une section claire, une sombre
     const anthracite = hex("#1E232B");   // v20.68 · Bicolore : l'arrière anthracite, coupé derrière le cockpit
-    const roi = lv === "roinoel", orRoi = hex("#F2C94C"), vertRoi = hex("#1E6B3E");   // Avent 26/11 · 🎅 Roi de Noël : ruban d'or derrière le cockpit, bande de houx vert sur le nez
+    const roi = lv === "roinoel", orRoi = hex("#F2C94C"), vertRoi = hex("#1E6B3E");
+    /* v21.86 · 👑 Or vivant ciselé (le premier millionnaire ; v.orVivant, donné par l'appli derrière son drapeau) : facettes d'or qui accrochent
+       la lumière une sur deux, rinceaux gravés et rubis sur les pontons, couronne d'or sur l'aileron de requin. Sans v.orVivant : l'Or vivant d'avant. */
+    const orv = lv === "oranime" && !!v.orVivant;
+    const cisele = (col, i, j) => orv ? mel(col, (i + j) % 2 ? [1, .95, .7] : [.42, .24, .03], (i + j) % 2 ? .2 : .12) : col;   // Avent 26/11 · 🎅 Roi de Noël : ruban d'or derrière le cockpit, bande de houx vert sur le nez
     const peint = x => roi ? (x > -1.05 && x < -.7 ? orRoi : x > 2.6 && x < 2.95 ? vertRoi : corps) : prisme ? hex(hsl(((x + 4) / 9.2) * 300, .78, .56)) : ver ? anneauVer[Math.floor((x + 4) * 1.15) % 2] : bico && x < -.35 ? anthracite : corps;
     /** Chocolat fondant : le dessus est nappé de chocolat noir qui coule en gouttes sur les flancs (une section sur deux) */
     const nappage = (i, j, haut, bord) => choco && (haut.includes(j) || (bord.includes(j) && i % 2 === 0));
@@ -12186,7 +12190,7 @@
     const nM = 10, RM = M.map(s => section(s[0], 0, s[1], s[2], s[3], s[4], nM));
     // faces du haut (j = 2 et 3 autour du sommet) entre le cockpit : creux sombre
     nappe(g, RM, (i, j) => (i === 4 && j === 2) ? cockpit : (j >= 6 && j <= 8) ? mel(peint(M[i][0]), [0, 0, 0], .35) : nappage(i, j, [1, 2, 3], [0, 4]) ? nappeChoco
-      : ray && i !== 4 && (j === 1 || j === 3) ? TL : peint(M[i][0]), 0);   // v20.68 · Rayures : deux bandes blanches de part et d'autre du dessus
+      : ray && i !== 4 && (j === 1 || j === 3) ? TL : cisele(peint(M[i][0]), i, j), 0);   // v20.68 · Rayures : deux bandes blanches de part et d'autre du dessus
     bouchon(g, RM[0], carbone, 0, [-1, 0, 0]); bouchon(g, RM[RM.length - 1], peint(4.6), 0, [1, 0, 0]);
     // ---- bande centrale à la couleur d'accent, du museau jusqu'au cockpit et sur le capot moteur
     const bande = (pts, l) => { for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1]; g.quad([a[0], a[1], -l * a[2]], [b[0], b[1], -l * b[2]], [b[0], b[1], l * b[2]], [a[0], a[1], l * a[2]], accent, emA, [0, 1, 0]); } };
@@ -12195,7 +12199,7 @@
     [1, -1].forEach(s => {
       const P = [[1.08, .95, .36, .3, .82, .3], [.62, .98, .42, .27, .86, .35], [-.4, .95, .42, .25, .8, .45], [-1.4, .84, .33, .25, .64, .5], [-2.3, .68, .18, .25, .46, .4], [-2.88, .56, .06, .27, .34, .2]];
       const R = P.map(q => section(q[0], s * q[1], q[2], q[3], q[4], q[5], 8));
-      nappe(g, R, (i, j) => j >= 5 && j <= 6 ? mel(peint(P[i][0]), [0, 0, 0], .35) : nappage(i, j, [1, 2], [0, 3]) ? nappeChoco : peint(P[i][0]), 0);
+      nappe(g, R, (i, j) => j >= 5 && j <= 6 ? mel(peint(P[i][0]), [0, 0, 0], .35) : nappage(i, j, [1, 2], [0, 3]) ? nappeChoco : cisele(peint(P[i][0]), i, j), 0);
       // bouche d'entrée d'air : bord à la couleur, fond noir
       bouchon(g, R[0], cockpit, 0, [1, 0, 0]);
       // liseré néon / accent sur le flanc du ponton
@@ -12210,13 +12214,20 @@
     // ---- prise d'air au-dessus du pilote et capot moteur
     const AB = [[-.42, .15, 1.0, 1.38], [-.8, .2, 1.02, 1.5], [-1.5, .18, 1.02, 1.42], [-2.4, .1, .98, 1.2], [-3.2, .04, .86, .94]].map(q => section(q[0], 0, q[1], q[2], q[3], .1, 6));
     const ABx = [-.42, -.8, -1.5, -2.4, -3.2];
-    nappe(g, AB, (i, j) => (j === 1 || j === 2) && i < 3 ? accent : choco && (j === 0 || j === 3) ? nappeChoco : peint(ABx[i]), (i, j) => (j === 1 || j === 2) && i < 3 ? emA : 0);
+    nappe(g, AB, (i, j) => (j === 1 || j === 2) && i < 3 ? accent : choco && (j === 0 || j === 3) ? nappeChoco : cisele(peint(ABx[i]), i, j), (i, j) => (j === 1 || j === 2) && i < 3 ? emA : 0);
     bouchon(g, AB[0].map(p => [p[0] + .01, (p[1] - 1.19) * .7 + 1.19, p[2] * .7]), cockpit, 0, [1, 0, 0]);
     for (let j = 0; j < 6; j++) { const k = (j + 1) % 6, a = AB[0][j], b = AB[0][k]; g.quad(a, b, [b[0] + .01, (b[1] - 1.19) * .7 + 1.19, b[2] * .7], [a[0] + .01, (a[1] - 1.19) * .7 + 1.19, a[2] * .7], peint(-.42), 0, [1, 0, 0]); }
     // caméra « T » sur la prise d'air, à la couleur du pilote (repère vu d'en haut)
     g.boite(-.62, 1.5, 0, .1, .07, .34, accent, emA); g.boite(-.62, 1.46, 0, .05, .05, .05, carbone);
     // aileron de requin (le long du capot jusqu'à l'aileron arrière)
     g.quad([-1.6, 1.38, 0], [-3.7, 1.0, 0], [-3.7, 1.42, 0], [-2.2, 1.42, 0], neon ? c : accent, emA, [0, 0, 1]);
+    if (orv) { const cour = r => [[[-r, -.55 * r], [r, -.55 * r], [r, -.1 * r], [-r, -.1 * r]], [[-r, -.12 * r], [-.42 * r, -.12 * r], [-.92 * r, .72 * r]], [[.42 * r, -.12 * r], [r, -.12 * r], [.92 * r, .72 * r]],
+        [[-.4 * r, -.12 * r], [.4 * r, -.12 * r], [0, r]], rond(-.92 * r, .8 * r, .13 * r, 7), rond(.92 * r, .8 * r, .13 * r, 7), rond(0, 1.08 * r, .15 * r, 7)];
+      [1, -1].forEach(s => { const U = [1, 0, 0], Vy = [0, 1, 0], N = [0, 0, s];
+        decal(g, [-2.84, 1.26, s * .006], U, Vy, N, cour(.15), hex("#3B2405"));
+        decal(g, [-2.84, 1.26, s * .011], U, Vy, N, cour(.13), hex("#FFD966"), .4);
+        decal(g, [-2.84, 1.26 - .045, s * .016], U, Vy, N, [rond(0, 0, .022, 8)], hex("#E0213A"), .8);
+        [-.07, .07].forEach(dx => decal(g, [-2.84 + dx, 1.26 - .05, s * .016], U, Vy, N, [rond(0, 0, .013, 6)], hex("#2E8BFF"), .7)); }); }
     // ---- cockpit : rebord, casque, halo, rétroviseurs
     casque3D(g, v, accent);
     // halo : arceau de titane au-dessus du casque, pilier central jusqu'au museau (la finition le colore : or, argent, néon…)
@@ -12294,7 +12305,7 @@
     });
     // ---- v20.68 · livrées et finition de DÉPART, peintes sur le flanc des pontons (qui suit la courbe de la carrosserie) :
     //      Rayures (bandes blanches), Damier (deux rangées de cases), Flammes (langues de feu qui partent de l'entrée d'air), Brillant (un reflet de vernis)
-    if (ray || lv === "damier" || lv === "flammes" || v.finition === "brillant") {
+    if (ray || lv === "damier" || lv === "flammes" || v.finition === "brillant" || orv) {
       const PT = [[1.08, .95, .36, .3, .82, .3], [.62, .98, .42, .27, .86, .35], [-.4, .95, .42, .25, .8, .45], [-1.4, .84, .33, .25, .64, .5]];   // = sections des pontons ci-dessus
       const zFlanc = (x, y) => { x = Math.max(-1.4, Math.min(1.08, x)); let k = 0; while (k < PT.length - 2 && x < PT[k + 1][0]) k++;
         const A = PT[k], B = PT[k + 1], t = (A[0] - x) / (A[0] - B[0]), q = A.map((a, i) => a + (B[i] - a) * t), ym = (q[3] + q[4]) / 2, hh = (q[4] - q[3]) / 2;
@@ -12317,6 +12328,16 @@
           [[.43, .51, -.42, .465], [.53, .62, -.78, .575], [.63, .71, -.18, .675]].forEach(([y0, y1, tx, ty]) => flanc(s, [[.86, y0], [.86, y1], [tx, ty]], jaune));
           [[.5, .58, .3, .54], [.6, .66, .5, .63]].forEach(([y0, y1, tx, ty]) => flanc(s, [[.98, y0], [.98, y1], [tx, ty]], blanc, .2)); }
         if (v.finition === "brillant") { flanc(s, [[-1.05, .7], [.86, .74], [.86, .765], [-1.05, .72]], hex("#FFFFFF"), .6); flanc(s, [[-.6, .62], [.5, .645], [.5, .655], [-.6, .63]], hex("#FFFFFF"), .4); }
+        if (orv) {   // v21.86 · 👑 rinceau gravé (trait sombre + fil de lumière), filets d'or, trois rubis sertis
+          const grave = hex("#4A2C05"), fil = hex("#FFF6CC"), y0 = .575, A = .075, ox = x => y0 + A * Math.sin(x * 6.2);
+          for (let k = 0; k < 22; k++) { const xa = -1.28 + k * .104, xb = xa + .104, ya = ox(xa), yb = ox(xb);
+            flanc(s, [[xa, ya - .02], [xb, yb - .02], [xb, yb + .016], [xa, ya + .016]], grave);
+            flanc(s, [[xa, ya + .016], [xb, yb + .016], [xb, yb + .03], [xa, ya + .03]], fil, .6);
+            if (k % 4 === 2) { const xm = (xa + xb) / 2, ym = (ya + yb) / 2, sg = Math.cos(xm * 6.2) > 0 ? 1 : -1;   // petites feuilles d'acanthe de part et d'autre du rinceau
+              flanc(s, [[xm, ym], [xm + .07, ym + sg * .07], [xm - .02, ym + sg * .09]], grave); flanc(s, [[xm, ym + sg * .012], [xm + .055, ym + sg * .065], [xm, ym + sg * .07]], fil, .5); } }
+          flanc(s, rect(-1.32, 1.02, .455, .47), grave); flanc(s, rect(-1.32, 1.02, .47, .478), fil, .4);
+          flanc(s, rect(-1.32, 1.02, .69, .705), grave); flanc(s, rect(-1.32, 1.02, .705, .713), fil, .4);
+          [[-.98, ox(-.98)], [-.22, ox(-.22)], [.55, ox(.55)]].forEach(([x, y]) => { flanc(s, rond(x, y, .06, 10), hex("#4A2C05")); flanc(s, rond(x, y, .048, 10), hex("#E0213A"), .7); flanc(s, rond(x - .014, y + .014, .014, 6), hex("#FFD1DC"), 1); }); }
       });
     }
     // ---- numéro de course : pastille blanche sur les pontons, et en grand sur le museau (lisible depuis l'hélico)
@@ -12812,7 +12833,7 @@
       if (Sl) { gl.uniform4fv(U.uSolA, Sl.A); gl.uniform4fv(U.uSolB, Sl.B); gl.uniform4fv(U.uSolC, Sl.C); gl.uniform4fv(U.uSolD, Sl.D); gl.uniform4fv(U.uSolR, Sl.R); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, C.bruit || (C.bruit = texBruit(gl))); gl.uniform1i(U.uBruit, 0); }
     }
     const BV = (S.voiles || []).map(f => { if (!f) return null; const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, f, gl.STATIC_DRAW); return { b, n: f.length / 7 }; });
-    const V = ecurieDes(o.voitures).map(v => ({ v, b: tampon(gl, voiture(v)), spec: v.finition === "mat" ? .06 : v.finition === "brillant" ? 1.25 : .55, s: 0, voie: 0, rang: 0, rot: 0, hist: [], x: 0, y: 0, z: 0, cap: 0, vit: 0 }));
+    const V = ecurieDes(o.voitures).map(v => ({ v, b: tampon(gl, voiture(v)), spec: v.orVivant ? 1.3 : v.finition === "mat" ? .06 : v.finition === "brillant" ? 1.25 : .55, s: 0, voie: 0, rang: 0, rot: 0, hist: [], x: 0, y: 0, z: 0, cap: 0, vit: 0 }));
     // lumières (lampadaires, projecteurs) en sprites additifs
     const LUM = S.lum, bL = gl.createBuffer(); { const d = []; LUM.forEach(l => d.push(l[0], l[1], l[2], l[3], l[4], l[5], A.nuit ? .55 : 0, l[6] * 1.6)); gl.bindBuffer(gl.ARRAY_BUFFER, bL); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW); }
     // particules du thème (neige de Noël, sable de Dune, lucioles, poussière d'étoiles…)
@@ -12978,6 +12999,7 @@
       const pts = [];
       if (A.nuit) VV.forEach(x => pts.push(x.x - x.tx * 4.1, x.y + .7, x.z - x.tz * 4.1, 1, .15, .1, .5, 7));
       if (FX && GERBE) gerbesVoitures(VV, t, pts, KV);
+      if (ANI && ORV) paillettesOr(VV, t, pts, KV);   // v21.86 · 👑 Or vivant : éclats sur la carrosserie et poussière d'or derrière
       I.artifice.forEach(p => pts.push(p.x, p.y, p.z, p.c[0], p.c[1], p.c[2], Math.max(0, p.v), 9));
       gl.useProgram(PP.p); gl.uniformMatrix4fv(PP.U.uPV, false, PV); gl.uniform1f(PP.U.uH, Hh * .9); gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
       [PP.A.aP, PP.A.aC, PP.A.aS].forEach(a => gl.enableVertexAttribArray(a));
@@ -12992,6 +13014,19 @@
     }
     /** v20.52 · gerbes de neige derrière les voitures qui roulent (Noël, hiver) : des points lumineux, recalculés à chaque image (aucun état) */
     const GERBE = def.amb === "noel" || A.hiver ? [1, 1, 1, .38] : null, NG = LGR ? 6 : 12;
+    /* v21.86 · 👑 Or vivant ciselé (v.orVivant) : des éclats de lumière s'allument tour à tour sur la carrosserie (même à l'arrêt), et une poussière
+       d'or tombe derrière la voiture qui roule. Points lumineux recalculés à chaque image (aucun état). « Réduire les animations » : rien (ANI). */
+    const ORV = V.some(x => x.v.orVivant), NPO = LGR ? 8 : 16, ECL = [[4.4, .4, 0], [-.1, 1.56, 0], [-4.1, 1.95, 1.05], [-4.1, 1.95, -1.05], [.5, .98, 1.4], [.5, .98, -1.4], [2.2, .88, 0]];
+    function paillettesOr(VV, t, pts, KV) {
+      VV.forEach((x, i) => {
+        if (!x.v.orVivant) return;
+        const k = clamp(x.vit / 60, 0, 1), nx = -x.tz, nz = x.tx;
+        ECL.forEach(([a, h, l], j) => { const f = Math.pow(.5 + .5 * Math.sin(t * 2.6 + j * 2.39 + i), 10); if (f < .04) return;
+          pts.push(x.x + (x.tx * a + nx * l) * KV, x.y + h * KV, x.z + (x.tz * a + nz * l) * KV, 1, .92, .6, f * .9, (1.4 + f * 2.4) * KV); });
+        if (k > .08) for (let j = 0; j < NPO; j++) { const hh = Math.sin(j * 91.7 + i * 47.1) * 43758.5453, u = hh - Math.floor(hh), ph = ((t * 1.3 + j / NPO + i * .29) % 1 + 1) % 1, back = (4.5 + ph * 14) * KV, lat = (u - .5) * 1.8 * KV;
+          pts.push(x.x - x.tx * back + nx * lat, x.y + (1.5 - ph * 1.1 + Math.sin(t * 5 + j) * .12) * KV, x.z - x.tz * back + nz * lat, 1, j % 3 ? .82 : .95, j % 3 ? .35 : .7, .95 * k * (1 - ph), (.9 + (1 - ph) * 1.5) * KV); }
+      });
+    }
     function gerbesVoitures(VV, t, pts, KV) {
       VV.forEach((x, i) => {
         const k = clamp(x.vit / 60, 0, 1), nx = -x.tz, nz = x.tx;
@@ -13358,6 +13393,7 @@
       a = halo (large et doux), b = cœur (fin et vif) ; larg = demi-largeur du cœur, alpha = force, long = longueur relative, brins = décalages latéraux.
       « simple » (pas d'écurie ou traînée de base) : discrète, à la couleur de la voiture, ou de sa finition si celle-ci brille (or, néon, diamant…). */
   function couleursTrainee(v) {
+    if (v.orVivant && (!v.trainee || v.trainee === "simple")) return { t: "or", a: [1, .74, .2], b: [1, .94, .66], larg: .5, alpha: .72, long: 1.3, brins: [0] };   // v21.86 · 👑 Or vivant sans traînée choisie : un sillage d'or
     const t = v.trainee || "simple", c = hex(v.couleur || "#ffffff"), W = [1, 1, 1], fc = FIN_COL[v.finition];
     const base = fc && fc[0] && fc[1] >= .1 && v.finition !== "brillant" && v.finition !== "lisblanc" ? hex(fc[0]) : c;
     const pal = { sabre: [[1, .16, .22], [1, .86, .86]], pointilles: [c, mel(c, W, .5)], ruban: [c, mel(c, W, .55)], fumee: [[.72, .75, .79], [.86, .88, .9]], glitch: [[1, .23, .83], [.23, .91, 1]],
@@ -14120,7 +14156,7 @@
     const geo = voiture(v);
     let B = tampon(gl, geo);
     const st = { yaw: o.yaw !== undefined ? o.yaw : 2.5, drag: null, pause: 0, boost: 0, depl: 0, rot: 0, t: 0, fini: false, vu: false, zoom: 1, zv: 1 };   // v20.84 · zoom (1 = normal ; plus petit = plus près)
-    const anime0 = ANIM(), c = hex(v.couleur || "#4C9AFF");
+    const anime0 = ANIM(), c = hex(v.couleur || "#4C9AFF"), cA = v.orVivant ? [1, .78, .28] : c;   // v21.86 · 👑 Or vivant : l'anneau du plateau en or
     /* v21.64 · 🔋 le plateau tourne tout le temps en Toutes ; en Économie, 10 s après l'ouverture, un toucher sur la voiture ou un objet essayé ; jamais en Aucune
        (la voiture reste affichée, on la fait toujours tourner du doigt) */
     const tourne = now => { const B = window.BATTERIE, m = B ? B.mode() : "complet"; return anime0 && (m === "complet" || (m === "eco" && now < inst.eveil)); };
@@ -14142,7 +14178,7 @@
         const U = PL.U, sun = norme([.35, .85, .45]);
         gl.uniformMatrix4fv(U.uPV, false, PV); gl.uniform3fv(U.uSun, sun); gl.uniform3fv(U.uSunC, [1.05, 1.0, .95]); gl.uniform3fv(U.uSky, [.62, .68, .8]); gl.uniform3fv(U.uGnd, [.16, .16, .2]);
         gl.uniform1f(U.uAmb, .62); gl.uniform3fv(U.uFog, [0, 0, 0]); gl.uniform1f(U.uDens, 0); gl.uniform3fv(U.uCam, e); gl.uniform1f(U.uFlash, 0); gl.uniform1f(U.uT, now / 1000); gl.uniform4f(U.uTint, 1, 1, 1, 0); gl.uniform1f(U.uEau, 0);
-        const voit = (M, tint) => { gl.uniform1f(U.uSpec, .8); gl.uniform4f(U.uTint, tint, tint, tint, 0); gl.uniformMatrix4fv(U.uM, false, M); lier(gl, PL, B); gl.drawArrays(gl.TRIANGLES, 0, B.n);
+        const voit = (M, tint) => { gl.uniform1f(U.uSpec, v.orVivant ? 1.3 : .8); gl.uniform4f(U.uTint, tint, tint, tint, 0); gl.uniformMatrix4fv(U.uM, false, M); lier(gl, PL, B); gl.drawArrays(gl.TRIANGLES, 0, B.n);
           ROUES.forEach(([wx, wz, rr], i) => [1, -1].forEach(sd => { const rb = C.roues[i][sd > 0 ? 0 : 1]; gl.uniformMatrix4fv(U.uM, false, mul(M, mul(modele(wx, rr, sd * wz, 0, 0, 1), rotZ(-st.rot * .6 / rr)))); lier(gl, PL, rb); gl.drawArrays(gl.TRIANGLES, 0, rb.n); })); };
         // reflet dans le sol laqué (voiture retournée, assombrie), puis le sol par-dessus en fondu
         const Mr = modele(st.depl, 0, 0, 0, 0, 1); Mr[4] = -Mr[4]; Mr[5] = -Mr[5]; Mr[6] = -Mr[6];
@@ -14157,7 +14193,7 @@
           [[P(0, 0), .7], [P(t0, 1), 0], [P(t1, 1), 0]].forEach(([p, al]) => fx.push(p[0], p[1], p[2], 0, 0, 0, al)); }
         // anneau lumineux du plateau, à la couleur du pilote
         if (!o.nu) for (let j = 0; j < 60; j++) { const t0 = j / 60 * TAU, t1 = (j + 1) / 60 * TAU, r0 = 5.6, r1 = 5.85, P = (t, r) => [Math.cos(t) * r, .006, Math.sin(t) * r];
-          [P(t0, r0), P(t0, r1), P(t1, r1), P(t0, r0), P(t1, r1), P(t1, r0)].forEach(p => add.push(p[0], p[1], p[2], c[0], c[1], c[2], .55)); }
+          [P(t0, r0), P(t0, r1), P(t1, r1), P(t0, r0), P(t1, r1), P(t1, r0)].forEach(p => add.push(p[0], p[1], p[2], cA[0], cA[1], cA[2], .55)); }
         gl.enable(gl.BLEND); gl.depthMask(false); gl.useProgram(PF.p); gl.uniformMatrix4fv(PF.U.uPV, false, PV); gl.enableVertexAttribArray(PF.A.aP); gl.enableVertexAttribArray(PF.A.aC); gl.bindBuffer(gl.ARRAY_BUFFER, C.bFX);
         const fx2 = (l, add2) => { gl.blendFuncSeparate(gl.SRC_ALPHA, add2 ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(l), gl.DYNAMIC_DRAW); gl.vertexAttribPointer(PF.A.aP, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(PF.A.aC, 4, gl.FLOAT, false, 28, 12); gl.drawArrays(gl.TRIANGLES, 0, l.length / 7); };
         fx2(fx, false); fx2(add, true);
@@ -14165,6 +14201,19 @@
         gl.useProgram(PL.p); [PL.A.aP, PL.A.aN, PL.A.aC].forEach(a => gl.enableVertexAttribArray(a));
         voit(modele(st.depl, 0, 0, 0, 0, 1), 1);
         gl.disableVertexAttribArray(PL.A.aN);
+        if (v.orVivant) {   // v21.86 · 👑 Or vivant : des éclats en étoile s'allument tour à tour sur la carrosserie, une poussière d'or monte du plateau (rien si « Réduire les animations »)
+          const tt = now / 1000, fw = norme(sous(cible, e)), rx = norme(croix(fw, [0, 1, 0])), up = croix(rx, fw), l2 = [];
+          const etoile = (p, r, a, col) => { [[rx, up, .09], [up, rx, .09], [norme([rx[0] + up[0], rx[1] + up[1], rx[2] + up[2]]), norme([up[0] - rx[0], up[1] - rx[1], up[2] - rx[2]]), .05]].forEach(([A, Bv, w], q) => { const L = r * (q === 2 ? .55 : 1), W = r * w;
+            const P1 = [p[0] - A[0] * L, p[1] - A[1] * L, p[2] - A[2] * L], P2 = [p[0] + A[0] * L, p[1] + A[1] * L, p[2] + A[2] * L], Q1 = [p[0] - Bv[0] * W, p[1] - Bv[1] * W, p[2] - Bv[2] * W], Q2 = [p[0] + Bv[0] * W, p[1] + Bv[1] * W, p[2] + Bv[2] * W];
+            [[P1, 0], [Q1, a], [p, a], [P1, 0], [p, a], [Q2, a], [P2, 0], [Q1, a], [p, a], [P2, 0], [p, a], [Q2, a]].forEach(([z, al]) => l2.push(z[0], z[1], z[2], col[0], col[1], col[2], al)); }); };
+          if (anime0) {
+            [[4.5, .38, 0], [-.1, 1.58, 0], [-4.15, 1.98, 1.06], [-4.15, 1.98, -1.06], [.55, .98, 1.42], [.55, .98, -1.42], [2.3, .9, .3], [-2.8, 1.45, 0]].forEach(([x, y, z], j) => { const f = Math.pow(.5 + .5 * Math.sin(tt * 1.9 + j * 2.39), 12); if (f > .03) etoile([x + st.depl, y, z], .55 * f + .15, f, [1, .93, .64]); });
+            for (let j = 0; j < 18; j++) { const hh = Math.sin(j * 91.7) * 43758.5453, u = hh - Math.floor(hh), ph = ((tt * .12 + j / 18) % 1 + 1) % 1, a = j * 2.4 + tt * .15, R0 = 4.2 + u * 2;
+              etoile([Math.cos(a) * R0, .2 + ph * 3.6, Math.sin(a) * R0], .07 + u * .05, Math.sin(ph * PI) * .85, j % 3 ? [1, .8, .32] : [1, .95, .72]); }
+          }
+          if (l2.length) { gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.depthMask(false); gl.useProgram(PF.p); gl.uniformMatrix4fv(PF.U.uPV, false, PV); gl.enableVertexAttribArray(PF.A.aP); gl.enableVertexAttribArray(PF.A.aC); gl.bindBuffer(gl.ARRAY_BUFFER, C.bFX);
+            fx2(l2, true); gl.disable(gl.BLEND); gl.depthMask(true); gl.enable(gl.DEPTH_TEST); }
+        }
         x2.clearRect(0, 0, w, h); x2.drawImage(C.cv, 0, 0);
         st.vu = true;
         return anime || !!st.drag || !!st.boost || st.zv !== st.zoom;

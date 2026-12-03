@@ -47,7 +47,7 @@ function poserBandeauEcurie() {
     let el = v.querySelector(":scope > .ecu-bandeau");
     if (!ecuBandeauVisible()) { if (el) el.remove(); return; }
     if (el) return;
-    v.insertAdjacentHTML("afterbegin", '<div class="ecu-bandeau" role="region" aria-label="Nouveau : ton écurie est ouverte"><button type="button" class="ecu-b-go" data-ecu-bandeau-go><span class="ecu-b-ico" aria-hidden="true">🏎️</span><span class="ecu-b-t"><b>Nouveau : ton écurie est ouverte !</b><small>Personnalise ta F1 · Podium › Écurie</small></span><span class="ecu-b-btn">Ouvrir</span></button><button type="button" class="ecu-b-x" data-ecu-bandeau-x aria-label="Fermer l\'annonce">✕</button></div>');
+    v.insertAdjacentHTML("afterbegin", '<div class="ecu-bandeau" role="region" aria-label="Nouveau : ton écurie est ouverte"><button type="button" class="ecu-b-go" data-ecu-bandeau-go><span class="ecu-b-ico" aria-hidden="true">🏎️</span><span class="ecu-b-t"><b>Nouveau : ton écurie est ouverte !</b><small>Personnalise ta F1 · ' + esc(cheminEcurie()) + '</small></span><span class="ecu-b-btn">Ouvrir</span></button><button type="button" class="ecu-b-x" data-ecu-bandeau-x aria-label="Fermer l\'annonce">✕</button></div>');
     el = v.querySelector(":scope > .ecu-bandeau");
     el.querySelector("[data-ecu-bandeau-x]").addEventListener("click", ev => { ev.stopPropagation(); ecuBandeauFini(); el.remove(); });
     el.querySelector("[data-ecu-bandeau-go]").addEventListener("click", () => { ecuBandeauFini(); el.remove(); ETAT.podium = "ecurie"; garder();
@@ -377,6 +377,8 @@ const GAINS_SOUVENIR = [["plaque", "hiver26"], ["trainee", "flocons"]], SOUVENIR
    Compté par le SERVEUR (Avent.js : liste dores, dès le 24/12/2026, publique comme celle des chercheurs) : changer la date du téléphone n'y fait rien. */
 const GAIN_DORE = ["plaque", "hiverdore"];
 function estGainDore(slot, id) { return slot === GAIN_DORE[0] && id === GAIN_DORE[1]; }
+/** le chemin vers l'Écurie : avec l'interrupteur 🏁 Bourse / 🎮 Jeux (onglet Jeux ouvert), « Podium › 🏁 Bourse › Écurie » (relecture jeu-joueur, 03/12) */
+function cheminEcurie() { try { return typeof jxActif === "function" && jxActif() ? "Podium › 🏁 Bourse › Écurie" : "Podium › Écurie"; } catch (e) { return "Podium › Écurie"; } }
 /* 🎅 Avent 26/11 (Théo, 26/11) · le ROI DES JEUX DE NOËL (calendrier de l'Avent : le plus de points, 5·3·2·1 par jeu, au 24/12 à 23 h 59) gagne pour toujours
    la plaque « Roi de Noël 2026 », la finition « Houx d'or » (dorée : sur le casque, et sur la tête dessinée partout, en course aussi)
    et la livrée « Roi de Noël » (rouge, ruban d'or, houx ; 2D et 3D). Exclusifs : un seul exemplaire, invisibles dans l'écurie des autres.
@@ -910,7 +912,7 @@ function badgesNom(nom, e) {
   if (leaderSaison() === nom) h += '<span class="bdg jaune" data-bdg="🟡 ' + esc(nom) + ' est en tête du championnat de la saison : il porte le liseré or sur son casque, jusqu\'à ce qu\'un autre le dépasse.">🟡</span>';
   const tous = badgesPossedes(nom), vus = badgesAffiches(nom, e), autres = aucunBadge(nom, e) ? [] : tous.filter(b => !vus.some(x => x.id === b.id));   // v21.69 : « aucun badge » = pas de « +N » non plus
   h += vus.map(b => b.html).join("");
-  if (autres.length) h += '<span class="bdg bdg-plus" data-bdg="' + esc(nom + " a aussi : " + autres.map(b => (b.txt || b.ico) + " " + b.nom).join(", ") + ". Chacun choisit les 3 badges affichés sur sa ligne dans Podium › Écurie › Badges.") + '">+' + autres.length + "</span>";
+  if (autres.length) h += '<span class="bdg bdg-plus" data-bdg="' + esc(nom + " a aussi : " + autres.map(b => (b.txt || b.ico) + " " + b.nom).join(", ") + ". Chacun choisit les 3 badges affichés sur sa ligne dans " + cheminEcurie() + " › Badges.") + '">+' + autres.length + "</span>";
   return h;
 }
 /** v21.69 · le pilote a choisi « aucun badge » (liste vide enregistrée) ; null = choix automatique */
@@ -921,7 +923,7 @@ function badgesLigne(nom, e) {
   if (basesSeules() || !saisonJouee() || (typeof moisSousRideau === "function" && moisSousRideau())) return badgeLutinLigne(nom, e);   // v21.44 : les badges attendent la course (🧝 v21.61 : sauf le Lutin)
   const tous = badgesPossedes(nom); if (!tous.length || aucunBadge(nom, e)) return "";   // v21.69 : « aucun badge » = rien, pas même « +N »
   const vus = badgesAffiches(nom, e), autres = tous.filter(b => !vus.some(x => x.id === b.id));
-  return '<span class="bdgs">' + vus.map(b => b.html).join("") + (autres.length ? '<span class="bdg bdg-plus" data-bdg="' + esc(nom + " a aussi : " + autres.map(b => (b.txt || b.ico) + " " + b.nom).join(", ") + ". Tout est dans sa vitrine (touche son nom). Chacun choisit ses 3 badges dans Podium › Écurie › Badges.") + '">+' + autres.length + "</span>" : "") + "</span>";
+  return '<span class="bdgs">' + vus.map(b => b.html).join("") + (autres.length ? '<span class="bdg bdg-plus" data-bdg="' + esc(nom + " a aussi : " + autres.map(b => (b.txt || b.ico) + " " + b.nom).join(", ") + ". Tout est dans sa vitrine (touche son nom). Chacun choisit ses 3 badges dans " + cheminEcurie() + " › Badges.") + '">+' + autres.length + "</span>" : "") + "</span>";
 }
 /** lot47 · la vitrine de la fiche commence par un palmarès en 3 chiffres (saison seulement, comme toute la vitrine)
  *  v20.83 (Théo, 26/11) : chaque chiffre s'explique au toucher (ce qu'il compte) ; l'ancienne « étagère » d'icônes faisait doublon
@@ -3142,9 +3144,9 @@ function vitrineFiche(nom) {
 function textePlaqueVitrine(nom, id, html) {
   const moi = moiPilote(), base = ((html || "").match(/data-bdg="([^"]*)"/) || [, ""])[1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
   let o = null; try { o = moi ? texteOrigineItem(moi, "plaque", id) : null; } catch (e) { o = null; }
-  if (nom === moi) return "🏷️ Ta plaque « " + ITEMS.plaque[id] + " » : " + (o ? o.p : base) + " Tu la changes dans Podium › Écurie.";
+  if (nom === moi) return "🏷️ Ta plaque « " + ITEMS.plaque[id] + " » : " + (o ? o.p : base) + " Tu la changes dans " + cheminEcurie() + ".";
   const aMoi = moi && debloques(moi).has("plaque." + id);
-  return "🏷️ " + base + (aMoi ? " Tu l'as aussi : tu peux la mettre dans Podium › Écurie." : o ? " " + (/^Pour l'avoir : /.test(o.p) ? o.p.replace(/^Pour l'avoir : /, "Pour l'avoir toi aussi : ") : "Pour toi : " + o.p) : "");
+  return "🏷️ " + base + (aMoi ? " Tu l'as aussi : tu peux la mettre dans " + cheminEcurie() + "." : o ? " " + (/^Pour l'avoir : /.test(o.p) ? o.p.replace(/^Pour l'avoir : /, "Pour l'avoir toi aussi : ") : "Pour toi : " + o.p) : "");
 }
 /* Animations du showroom : la voiture démarre au klaxon, rebondit quand on change un objet */
 function demarrer(v) {

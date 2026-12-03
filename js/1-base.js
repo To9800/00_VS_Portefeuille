@@ -355,11 +355,20 @@ function afficherTout() {
 let CODES = [], aRevoquer = null;
 async function posterAdmin(corps, ms) {   // v20.84 : délai optionnel (ms), 30 s par défaut
   if (simulation()) return { ok: false, erreur: "simulation", message: MSG_SIMULATION };
-  if (navigator.onLine === false) return { ok: false, erreur: "reseau", message: "📴 Hors connexion : réessaie quand le réseau revient." };
+  const mes = (t0, r) => { try { if (window.Mouchard && Mouchard.mesure) Mouchard.mesure(corps && corps.action, corps && corps.op, Date.now() - t0, r); } catch (x) { /* jamais gênant */ } };   // ⏱️ vitesse du serveur (js/mouchard.js)
+  if (navigator.onLine === false) { mes(Date.now(), { ok: false, erreur: "horsligne" }); return { ok: false, erreur: "reseau", message: "📴 Hors connexion : réessaie quand le réseau revient." }; }
   oublierDemarrage(corps);   // v21.70
-  try { return await envoyerApi(apiUrl(), Object.assign({ cle: stock.get(CLES.cle) }, corps), ms); }
-  catch (e) { return { ok: false, message: e.message }; }
+  const t0 = Date.now();
+  try { const r = await envoyerApi(apiUrl(), Object.assign({ cle: stock.get(CLES.cle) }, corps), ms); mes(t0, r); return r; }
+  catch (e) { mes(t0, e); return { ok: false, message: e.message }; }
 }
+/** ⏱️ le chargement principal (demarrage, data, ping) mesuré comme posterAdmin : lireApi enveloppée, seulement vers le serveur Versus (pas le fichier Moi) */
+lireApi = (function (lire) {
+  return async function (url, cle, action, extra, signal) {
+    const t0 = Date.now(), mes = r => { try { if (url === apiUrl() && window.Mouchard && Mouchard.mesure) Mouchard.mesure(action, extra && extra.op, Date.now() - t0, r); } catch (x) { /* jamais gênant */ } };
+    try { const r = await lire(url, cle, action, extra, signal); mes(r); return r; } catch (e) { mes(e); throw e; }
+  };
+})(lireApi);
 async function chargerCodes() {
   if (!gestionAdmin() || SOURCE !== "api" || !$("#liste-codes")) return;   // v21.65 : la liste n'existe que dans le bloc 🛠️ Admin (rôle admin du serveur)
   $("#liste-codes").innerHTML = '<p class="info">Chargement des codes…</p>';

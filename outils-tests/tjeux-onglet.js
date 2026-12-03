@@ -710,6 +710,15 @@ async function sauts(b, ancien) {
       const c = await p.evaluate(() => (document.querySelector(".jx-sh") || {}).innerText || "");
       ok(/résultat final/.test(c) && !/en direct/.test(c), "après le 24/12 : 🏆 Classement dit « résultat final »", c);
       await ctx.close(); }
+    { // (relecture jeu-code-donnees) l'appli démarre sur ses données gardées (hors ligne un instant) : les courbes arrivent quand même dès que le serveur répond
+      const { ctx, p, err } = await page(b, { session: ADMIN, ouvertes: [1, 2, 3], adminOn: true, ls: { "versus.podMode": "jeux", "versus.jxOnglet": "stats" } });
+      const r = await p.evaluate(async () => { const src = SOURCE; Object.assign(JX_HISTO, { h: null, etat: "", t: 0, en: false, rate: 0, vieuxSrv: false }); SOURCE = "cache"; jxMajStats();
+        jxChargerHisto(); const avant = { etat: JX_HISTO.etat, en: JX_HISTO.en, att: /arrivent/.test(document.querySelector(".jx-stats").innerText) };
+        SOURCE = src; jxApresAvent(); await new Promise(f => setTimeout(f, 600)); await new Promise(f => jxQuandCalme ? jxQuandCalme(f) : f()); await new Promise(f => setTimeout(f, 300));
+        return { avant, src, etat: JX_HISTO.etat, svg: document.querySelectorAll('[data-jxb="g-roi"] svg').length }; });
+      ok(r.src === "api" && r.avant.etat === "vieux" && r.avant.en === false && r.avant.att && r.etat === "ok" && r.svg === 1 && !err.length,
+        "démarrage sur les données gardées puis serveur qui répond : les courbes s'affichent (plus bloqué sur « arrivent bientôt »)", r);
+      await ctx.close(); }
     { // serveur en panne : message neutre dans 📜 Archives, et l'attente double à chaque échec (20 s, 40 s… 10 min au plus)
       const o = { session: ADMIN, ouvertes: [1, 2, 3], adminOn: true, histoEchec: true, ls: { "versus.podMode": "jeux", "versus.jxOnglet": "archives" } }, { ctx, p, err } = await page(b, o);
       await p.waitForTimeout(800);

@@ -3841,3 +3841,19 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .jx-pi { display: grid; justify-items: center; gap: 1px; padding: 6px 2px; border-radius: 10px; border: 1px dashed var(--rule); color: var(--ink-3); font-size: 11.5px; text-align: center; }
 .jx-pi b { color: var(--ink); font-size: 13px; }
 .jx-pi.eu { border-style: solid; border-color: #D9A93A; background: color-mix(in srgb, #F7CF55 16%, transparent); color: var(--ink-2); }
+/* 👑 03/12 (Théo) · le roi unique aux points, et 🏆 records repliés : une ligne par jeu, dépliée au toucher (admin seulement, js/18-jeux.js) */
+.jx-roi { scroll-margin-top: 72px; } .jx-roi h4:focus { outline: none; }
+.jx-rang { margin: 0; font-size: 13.5px; } .jx-rang b { font-weight: 800; }
+.jx-detail { justify-self: end; min-height: 36px; padding: 6px 4px; border: 0; background: none; color: var(--ink); font: 700 13px/1 var(--f-text); cursor: pointer; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
+.jx-recs { gap: 0; } .jx-recs > h4 { margin-bottom: 4px; } .jx-recs > .jx-note { margin-top: 8px; }
+.jx-recs .jx-rec { gap: 0; padding: 0; }
+.jx-recs .jx-rec:first-of-type { padding-top: 0; }
+.jx-rl { display: grid; grid-template-columns: 26px minmax(0, 1fr) 30px 14px; align-items: center; gap: 6px; width: 100%; min-height: 44px; padding: 5px 2px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.jx-rl:focus-visible, .jx-detail:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 8px; }
+.jx-ri { font-size: 19px; text-align: center; }
+.jx-rt { display: grid; min-width: 0; } .jx-rn { font-size: 13.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jx-rt small { color: var(--ink-2); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jx-rm { font-size: 19px; text-align: center; } .jx-rm.vide { color: var(--ink-3); font-size: 14px; }
+.jx-rf { color: var(--ink-3); font-size: 12px; text-align: center; }
+.jx-rdet { display: grid; gap: 6px; padding: 0 2px 10px 34px; }
+@media (max-width: 360px) { .jx-rdet { padding-left: 2px; } }

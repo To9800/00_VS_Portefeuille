@@ -27,7 +27,9 @@
       SRV=…/app_scripts/versus) branché derrière l'interception, fausses lignes de nuit comprises.
    10. (03/12, Théo) 4 sous-onglets 🎮 Jouer · 🏆 Classement · 📊 Stats · 📜 Archives (gardé sur l'appareil, rien ne saute en changeant) ; tuile 🏃 plus gros bond du jour ;
       2 courbes (course au roi, record d'un jeu) sans texte qui se chevauche ; une phrase sur les médailles sous les paliers (le détail par joueur dans Classement) ;
-      même écart titre → paliers pour chaque jeu déplié ; archives vides puis avec un faux mois figé ; ancien serveur sans historique (faux historique : op « historique »). */
+      même écart titre → paliers pour chaque jeu déplié ; archives vides puis avec un faux mois figé ; ancien serveur sans historique (faux historique : op « historique »).
+   12. (03/12, Théo) ⏱️ le temps de jeu, admin seul : ⏱️ « Ton temps », 🔥 « Le plus acharné » (🕐 Habitudes), 👥 « La bande » (🎁 La bande) ; « ≈ » seulement quand
+      une part est estimée ; formats « 2 h 14 », « 45 min », « 1 h » (insécables) ; rien pour un joueur ni en « vue joueur » ; captures dans CAP_TEMPS (sinon CAPTURES). */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
 const DOSSIER = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "jeux-onglet");
@@ -98,7 +100,7 @@ async function page(b, o) {
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}");
     if (o.srv && (c.action === "avent" || c.action === "aventCase")) return r.fulfill({ contentType: "application/json", body: JSON.stringify(o.srv.appel(c)) });   // 11 · le vrai serveur
     if (c.action === "avent" && c.op === "historique" && !o.vieuxServeur) return r.fulfill({ contentType: "application/json", body: JSON.stringify(histo(o.archives)) });   // un ancien serveur répond l'état de l'Avent
-    if (c.action === "avent" || c.action === "aventCase") { const a = avent(nom, o.ouvertes);
+    if (c.action === "avent" || c.action === "aventCase") { const a = Object.assign(avent(nom, o.ouvertes), o.temps || {});   // ⏱️ 12 · temps, tempsEstime (serveur V131+)
       if (o.sansTheoCadeaux) { a.classements.cadeaux = a.classements.cadeaux.filter(x => x.nom !== "Théo"); }   // case 2 pas ouverte le jour même : le serveur n'a jamais compté son jeu
       return r.fulfill({ contentType: "application/json", body: JSON.stringify(a) }); }
     r.fulfill({ contentType: "application/json", body: JSON.stringify(c.action === "tickets" ? { ok: true, ouvert: false } : c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : c.action === "mj" ? { ok: true, ouvert: false } : c.action === "semaine" ? { ok: true, ouvert: false } : donnees(o.session)) }); });
@@ -589,6 +591,69 @@ async function sauts(b, ancien) {
       const z = R.rien;
       ok(z.k === "tot" && /^🌅 ⭐ Stat du jour Kévin, le lève-tôt : un record à 12 h 00 🎁 Les cadeaux du traîneau$/i.test(z.t) && !z.cles.includes("tot") && z.cles.includes("nuit") && z.fams.join() === "fam-exploits,fam-habitudes,fam-bande" && !z.err.length,
         "⭐ jour sans événement : la stat du mois du jour (le 3 décembre : 🌅 le lève-tôt), pas répétée en tuile ; les 3 familles", z);
+    }
+  }
+  { // 12 · ⏱️ le temps de jeu (03/12, Théo : 3 tuiles validées) : ⏱️ « Ton temps » et 🔥 « Le plus acharné » (🕐 Habitudes), 👥 « La bande » (🎁 La bande) ; admin seul ;
+    //      « ≈ » devant dès qu'une part est estimée (tempsEstime), jamais sinon ; formats français à la minute (« 2 h 14 », « 45 min », « 1 h »), espaces insécables
+    const CAP = process.env.CAP_TEMPS || DOSSIER;
+    try { fs.mkdirSync(CAP, { recursive: true }); } catch (e) { /* déjà là */ }
+    const M = 60, H = 3600;
+    // A · rien d'estimé chez Théo ni chez Kévin, mais Nicolas estimé : la bande a « ≈ », pas Théo ni le plus acharné
+    const TA = { temps: { cadeaux: { Théo: 6000, Kévin: 9000 }, renne: { Théo: 1200, Clément: 2400, Devlin: 300 } }, tempsEstime: { cadeaux: { Nicolas: 600 } }, tempsMoyen: { cadeaux: 60 }, tempsDepuis: Date.parse("2026-12-03T08:00:00Z") };
+    // B · Théo en partie estimé : « ≈ » chez lui, la bande et le plus acharné (lui)
+    const TB = { temps: { cadeaux: { Théo: 2700 }, renne: { Kévin: 45 * M } }, tempsEstime: { cadeaux: { Théo: 840 } }, tempsMoyen: { cadeaux: 60 }, tempsDepuis: Date.parse("2026-12-03T08:00:00Z") };
+    const lire = p => p.evaluate(() => { const t = k => { const e = document.querySelector(".jx-k[data-jxk='" + k + "']"); return e ? { v: e.querySelector("b").textContent, lab: e.querySelector("small").textContent, txt: e.getAttribute("aria-label"), fam: e.closest(".jx-fam").dataset.jxb } : null; };
+      const coupe = [...document.querySelectorAll(".jx-k b, .jx-k small")].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent);
+      const hab = [...document.querySelectorAll(".jx-fam[data-jxb=fam-habitudes] .jx-k")].map(x => x.dataset.jxk), bd = [...document.querySelectorAll(".jx-fam[data-jxb=fam-bande] .jx-k")].map(x => x.dataset.jxk);
+      const R = document.querySelector(".jx-fam[data-jxb=fam-habitudes] .jx-kpis").getBoundingClientRect(), vis = k => { const e = document.querySelector(".jx-k[data-jxk='" + k + "']"); if (!e) return false; const r = e.getBoundingClientRect(); return r.left >= R.left - 1 && r.right <= R.right + 1; };
+      return { moi: t("t-moi"), bande: t("t-bande"), ach: t("t-acharne"), hab, bd, coupe, visMoi: vis("t-moi"), visAch: vis("t-acharne"), ved: (document.querySelector(".jx-ved") || {}).dataset.jxv || "", nom: jxNom(),
+        euro: /€|\beur\b|montant/i.test(document.querySelector(".jx-kpi").innerText + [...document.querySelectorAll(".jx-k")].map(x => x.getAttribute("aria-label")).join(" ")) }; });
+    for (const sombre of [false, true]) {
+      const tag = sombre ? " (sombre)" : " (clair)", suf = sombre ? "-sombre" : "-clair";
+      const { ctx, p, err } = await page(b, { session: ADMIN, ouvertes: [1, 2], adminOn: true, sombre, dsf: 2, temps: TA, ls: { "versus.podMode": "jeux", "versus.jxOnglet": "stats" } });
+      await p.waitForTimeout(300); const a = await lire(p), N = "\u00a0";
+      ok(a.moi && a.moi.v === "2" + N + "h" && a.moi.lab === "ton temps" && a.moi.fam === "fam-habitudes" && !/≈/.test(a.moi.txt) && /ce mois-ci/.test(a.moi.txt),
+        "⏱️ admin · « Ton temps » (Théo, 6 000 + 1 200 s, tout mesuré) : « 2 h », sans « ≈ », dans 🕐 Habitudes" + tag, a.moi);
+      ok(a.bande && a.bande.v === "≈" + N + "5" + N + "h" + N + "25" && a.bande.lab === "à vous 5" && a.bande.fam === "fam-bande" && /≈ : une partie est estimée/.test(a.bande.txt),
+        "👥 admin · « La bande » : ≈ 5 h 25 à vous 5 (19 500 s, dont 600 s estimées chez Nicolas → « ≈ »), dans 🎁 La bande, la phrase dit pourquoi « ≈ »" + tag, a.bande);
+      ok(a.ach && a.ach.v === "2" + N + "h" + N + "30" && a.ach.lab === "Kévin" && !/≈/.test(a.ach.v + a.ach.txt) && a.ach.fam === "fam-habitudes",
+        "🔥 admin · « Le plus acharné » : Kévin, 2 h 30 (tout mesuré : pas de « ≈ »)" + tag, a.ach);
+      ok(a.hab[0] === "t-moi" && a.hab[1] === "t-acharne" && a.visMoi && a.visAch && a.bd.indexOf("t-bande") === a.bd.indexOf("parties") + 1 && !a.coupe.length && !a.euro && a.nom === "Théo",
+        "⏱️ 🔥 en tête des Habitudes, visibles sans glisser ; 👥 juste après 🎮 parties ; aucun texte coupé à 390 px ; aucun montant" + tag, a);
+      await p.evaluate(() => { document.querySelector(".jx-k[data-jxk='t-moi']").click(); }); await p.waitForTimeout(150);
+      const ph = await p.evaluate(() => document.querySelector(".jx-kpi-t").innerText);
+      ok(/^⏱️ Ton temps de jeu ce mois-ci : 2\u00a0h, tous jeux de Noël confondus\.$/.test(ph), "un toucher sur ⏱️ : la phrase entière" + tag, ph);
+      await p.evaluate(() => { scrollTo(0, 0); const s = document.createElement("style"); s.id = "cap-cache"; s.textContent = ".tabbar, .topbar, header, .fab, .pastille-av { visibility: hidden !important; }"; document.head.appendChild(s); });
+      const e = await p.$(".jx-stats"); const bx = await e.boundingBox(), kp = await (await p.$(".jx-kpi")).boundingBox();
+      await p.screenshot({ path: CAP + "/temps-tuiles-390" + suf + ".png", clip: { x: 0, y: Math.max(0, bx.y - 4), width: 390, height: kp.y + kp.height - bx.y + 12 }, fullPage: true });
+      await p.evaluate(() => { const x = document.getElementById("cap-cache"); if (x) x.remove(); });
+      ok(!err.length, "⏱️ 0 erreur JS" + tag, err);
+      await ctx.close();
+    }
+    { const { ctx, p, err } = await page(b, { session: ADMIN, ouvertes: [1, 2], adminOn: true, dsf: 2, temps: TB, ls: { "versus.podMode": "jeux", "versus.jxOnglet": "stats" } });
+      await p.waitForTimeout(300); const a = await lire(p), N = "\u00a0";
+      ok(a.moi && a.moi.v === "≈" + N + "59" + N + "min" && /≈ : une partie est estimée/.test(a.moi.txt) && a.bande && a.bande.v === "≈" + N + "1" + N + "h" + N + "44" && a.bande.lab === "à vous 2" && a.ach && a.ach.v === "≈" + N + "59" + N + "min" && a.ach.lab === "Théo" && !a.coupe.length && !err.length,
+        "« ≈ » quand MA part est estimée : ⏱️ ≈ 59 min, 👥 ≈ 1 h 44 à vous 2, 🔥 Théo ≈ 59 min ; 0 erreur JS", a);
+      await p.evaluate(() => { scrollTo(0, 0); const s = document.createElement("style"); s.id = "cap-cache"; s.textContent = ".tabbar, .topbar, header, .fab, .pastille-av { visibility: hidden !important; }"; document.head.appendChild(s); });
+      const kp = await (await p.$(".jx-kpi")).boundingBox(); await p.screenshot({ path: CAP + "/temps-tuiles-estime-390-clair.png", clip: { x: 0, y: Math.max(0, kp.y - 4), width: 390, height: kp.height + 8 } });
+      // formats et cas limites (calcul pur)
+      const f = await p.evaluate(() => ({ d: [0, 29, 30, 45 * 60, 3600, 3600 + 5 * 60, 2 * 3600 + 14 * 60, 11 * 3600, 11 * 3600 + 59 * 60 + 31, 125 * 3600].map(jxDuree),
+        rien: jxTemps({}), vide: jxTemps({ temps: { cadeaux: { Kévin: 0 } } }), seul: (jxTemps({ temps: { cadeaux: { Kévin: 120 } } }) || {}).bande, moiAbsent: (jxTemps({ temps: { cadeaux: { Kévin: 120 } } }) || {}).moi,
+        abime: jxTemps({ temps: { cadeaux: "x", inconnu: { Kévin: 999 } }, tempsEstime: null }) }));
+      const n = s => s.replace(/ /g, "\u00a0");
+      ok(JSON.stringify(f.d) === JSON.stringify(["moins d'1 min", "moins d'1 min", "1 min", "45 min", "1 h", "1 h 05", "2 h 14", "11 h", "12 h", "125 h"].map(n)),
+        "formats français, espaces insécables : moins d'1 min · 1 min · 45 min · 1 h · 1 h 05 · 2 h 14 · 11 h · 12 h · 125 h", f.d);
+      ok(f.rien === null && f.vide === null && f.abime === null && f.seul && f.seul.lab === "en tout" && f.seul.v === n("2 min") && f.moiAbsent === null,
+        "aucun temps (ou données abîmées, jeu inconnu) : aucune tuile ; un seul joueur : « en tout » ; pas encore joué moi-même : pas de ⏱️", f);
+      await ctx.close(); }
+    { // aucun temps envoyé (ancien serveur) : aucune tuile de temps
+      const { ctx, p, err } = await page(b, { session: ADMIN, ouvertes: [1, 2], adminOn: true, ls: { "versus.podMode": "jeux", "versus.jxOnglet": "stats" } });
+      const a = await lire(p); ok(!a.moi && !a.bande && !a.ach && !err.length, "sans temps du serveur : aucune tuile ⏱️ 👥 🔥, le reste inchangé", a); await ctx.close(); }
+    // un joueur (et l'admin en « vue joueur »), avec le temps envoyé par le serveur : rien de nouveau, Podium identique à l'appli sans js/18-jeux.js
+    for (const [lib, o] of [["un joueur (Clément)", { session: CLEMENT, ouvertes: [1, 2], temps: TA }], ["l'admin en « vue joueur »", { session: ADMIN, ouvertes: [1, 2, 3], adminOn: true, temps: TA, ls: { "versus.vueJoueur": "1", "versus.podMode": "jeux", "versus.jxOnglet": "stats" } }]]) {
+      const A = await page(b, o), a = await empreinte(A.p), t = await A.p.evaluate(() => ({ k: document.querySelectorAll(".jx-k, .jx-kpi").length, txt: /⏱️|Ton temps|Le plus acharné|à vous 5/.test(document.querySelector("#v-trophees").innerText) })); await A.ctx.close();
+      const B = await page(b, Object.assign({ sans: true }, o)), z = await empreinte(B.p); await B.ctx.close();
+      ok(!t.k && !t.txt && a.h === z.h && !a.jx && !A.err.length && !B.err.length, "⏱️ " + lib + " avec le temps envoyé : aucune tuile de temps, Podium identique à l'appli d'avant, 0 erreur JS", { t, meme: a.h === z.h, err: A.err.concat(B.err) });
     }
   }
   { // 9 · aucune mise à jour pendant que la page défile : elle attend que ce soit calme

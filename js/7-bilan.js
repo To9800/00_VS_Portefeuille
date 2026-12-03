@@ -1206,11 +1206,11 @@ surClicAdmin("#liaison-mouchard", async () => {
   const b = $("#liaison-mouchard"); b.disabled = true; $("#liaison-res").innerHTML = '<p class="info">⏳ Lecture…</p>';
   const rep = await posterAdmin({ action: "mouchard" }); b.disabled = false;
   if (!rep.ok || !rep.soucis) { $("#liaison-res").innerHTML = '<p class="info">' + esc(rep.message || "Lecture impossible.") + "</p>"; return; }
-  if (!rep.soucis.length) { $("#liaison-res").innerHTML = '<p class="info sante-titre">✅ Rien à signaler : aucune erreur ni lenteur repérée chez personne.</p>'; return; }
-  const ICO = { erreur: "🔴", lent: "🐢", demarrage: "⏳" }, LIB = { erreur: "erreur", lent: "lenteur", demarrage: "ouverture lente" };
+  if (!rep.soucis.length) { $("#liaison-res").innerHTML = '<p class="info sante-titre">✅ Rien à signaler : aucune erreur, lenteur ni score refusé chez personne.</p>'; return; }
+  const ICO = { erreur: "🔴", lent: "🐢", demarrage: "⏳", refus: "🚫" }, LIB = { erreur: "erreur", lent: "lenteur", demarrage: "ouverture lente", refus: "score refusé" };   // 🔁 v21.81 : + score de jeu refusé par le serveur (raison, essais de jeton)
   const jj = s => { const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3] + "/" + m[2] : s; };
   $("#liaison-res").innerHTML = '<p class="info sante-titre">🩺 ' + rep.soucis.length + " souci" + (rep.soucis.length > 1 ? "s" : "") + " repéré" + (rep.soucis.length > 1 ? "s" : "") + " (les plus récents d'abord)</p>" +
-    rep.soucis.map(s => '<div class="sante' + (s.type === "erreur" ? " rouge" : " attente") + '"><span class="sante-ico" aria-hidden="true">' + (ICO[s.type] || "•") + "</span><p><b>" + esc(s.nom) + "</b> · " + esc(LIB[s.type] || s.type) + " · " + esc(s.ecran) +
+    rep.soucis.map(s => '<div class="sante' + (s.type === "erreur" || s.type === "refus" ? " rouge" : " attente") + '"><span class="sante-ico" aria-hidden="true">' + (ICO[s.type] || "•") + "</span><p><b>" + esc(s.nom) + "</b> · " + esc(LIB[s.type] || s.type) + " · " + esc(s.ecran) +
       (s.fois > 1 ? " · ×" + s.fois : "") + "<br>" + esc(s.detail) + '<br><small>' + esc(jj(s.jour) + " " + s.heure + " · v" + s.version + " · " + s.appareil) + "</small></p></div>").join("");
 });
 surClicAdmin("#liaison-import", async () => { const rep = await actionLiaison("importer"); if (rep.ok) { await charger(true); majLiaison(); } });

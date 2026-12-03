@@ -2,7 +2,8 @@
    L'appli prévient toute seule Théo quand quelque chose ne va pas sur le téléphone d'un joueur, sans qu'il ait à le dire :
      - « erreur »    : une erreur du programme (message + fichier:ligne) ;
      - « lent »      : une animation (course 2D ou 3D, ver, mini-jeu, carte…) qui saccade : images par seconde, saccades (image > 50 ms), gels (> 1/4 s) ;
-     - « demarrage » : l'appli a mis plus de 12 s à afficher ses données.
+     - « demarrage » : l'appli a mis plus de 12 s à afficher ses données ;
+     - « refus »     : 🔁 v21.81 · un score de jeu de Noël refusé pour de bon par le serveur (envoyé par js/10-avent.js, avSignalerRefus ; serveur V130).
    Rien de financier n'est envoyé : l'écran, la version, l'appareil (système, navigateur, cœurs, mémoire, écran, réseau) et la mesure.
    Sobre : la mesure de fluidité ne tourne QUE pendant qu'une animation est à l'écran ET bouge (v21.64 : pas au repos, pas sur une course 3D endormie) ; un même souci part au plus une fois par jour et par appareil,
    8 envois au plus par jour ; envoi groupé 4 s après le souci (ou en quittant l'appli). Jamais en test automatique, jamais dans l'aperçu admin.

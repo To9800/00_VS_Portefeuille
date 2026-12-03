@@ -3521,6 +3521,27 @@ body:has(.sem-ov) .toast { z-index: 99; }
 .sem-clas-l .ess { flex: none; margin-left: -4px; font: 500 11px/1.2 var(--f-text); color: #D9BE94; white-space: nowrap; }
 
 /* ==========================================================================================
+   v21.83 · OBJETS UNIQUES redessinés (premier millionnaire, roi de Noël) : styles A / B / C,
+   actifs seulement quand STYLE_LEGENDE (js/3-podium.js) n'est pas vide. Sinon, rien ne change.
+   ========================================================================================== */
+.cc-couronne[class*="leg-"] { width: 38px; height: 30px; top: -17px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
+.leg-eclat { transform-box: fill-box; transform-origin: center; animation: legEclat 2.6s ease-in-out infinite; }
+@keyframes legEclat { 0%, 100% { opacity: .25; transform: scale(.55) rotate(0deg); } 45% { opacity: 1; transform: scale(1.15) rotate(45deg); } }
+.leg-lampe { animation: legLampe 1.5s ease-in-out infinite alternate; }
+@keyframes legLampe { from { opacity: .45; } to { opacity: 1; } }
+.leg-neon { animation: legNeon 3.2s ease-in-out infinite; }
+@keyframes legNeon { 0%, 100% { opacity: 1; } 50% { opacity: .75; } }
+/* le nom au classement : Or vivant */
+.lv-oranime.lv-sA { background-image: linear-gradient(100deg, #7A4A0C, #C8901E 16%, #FFF3B8 30%, #F7CF55 42%, #A86E10 58%, #FFE79A 74%, #8A5A0C); background-size: 220% 100%; filter: drop-shadow(0 1px 0 rgba(74,44,5,.6)); animation: lvBrille 3.5s linear infinite; }
+.lv-oranime.lv-sB { color: #FFE79A !important; background: linear-gradient(180deg, #D3172B, #6E0614); -webkit-background-clip: border-box; background-clip: border-box; padding: 0 .35em; border-radius: 4px; box-shadow: inset 0 0 0 1px #F7CF55, 0 1px 2px rgba(0,0,0,.3); text-shadow: 0 1px 0 #4A0410; animation: none; }
+.lv-oranime.lv-sC { color: #FFE27A !important; background: none; -webkit-text-stroke: .4px #7A4A0C; text-shadow: 0 0 4px rgba(255,184,0,.9), 0 0 10px rgba(255,140,0,.5); animation: none; }
+/* le nom au classement : Roi de Noël (rouge et or, jamais l'or seul du millionnaire) */
+.lv-roinoel.lv-sA { background-image: linear-gradient(100deg, #C8142A, #FF4A5E 30%, #FFB3BE 42%, #E0213A 56%, #B0122A); background-size: 220% 100%; filter: drop-shadow(0 1px 0 #E9B43C); animation: lvBrille 4s linear infinite; }
+.lv-roinoel.lv-sB { color: #FFF6CC !important; background: linear-gradient(180deg, #D3172B, #8E0B1C); -webkit-background-clip: border-box; background-clip: border-box; padding: 0 .35em; border-radius: 4px; box-shadow: inset 0 -3px 0 #FFFDF6, 0 1px 2px rgba(0,0,0,.3); text-shadow: 0 1px 0 #4A0410; }
+.lv-roinoel.lv-sC { color: #FF6A80 !important; background: none; -webkit-text-stroke: .4px #5A0018; text-shadow: 0 0 4px rgba(255,64,96,.85), 0 0 9px rgba(77,255,154,.45); }
+@media (prefers-reduced-motion: reduce) { .leg-eclat, .leg-lampe, .leg-neon, .lv-oranime.lv-sA, .lv-roinoel.lv-sA { animation: none !important; } }
+
+/* ==========================================================================================
    VERSION ORDINATEUR (Théo, 27/11) · grand écran + souris seulement
    Tout ce bloc ne vaut que sous html.ordi : classe posée par js/ordi.js quand
    (min-width: 1100px) and (hover: hover) and (pointer: fine). Téléphone et tablette : rien ne change.

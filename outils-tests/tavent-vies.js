@@ -240,7 +240,7 @@ const fmtS = s => s < 60 ? Math.round(s) + " s" : Math.floor(s / 60) + " min " +
       if (!reduit && id === "biscuits") await p.locator(".av-case .avj").screenshot({ path: DOSSIER + "/fin-biscuits.png" });
       const env = srv.envois.filter(c => c.op === "score").slice(n0);
       ok(/Plus de vies ! Tu as tenu \d/.test(fin.v) && /Rejouer/.test(fin.v) && !fin.cache && fin.rec !== undefined, id + " · à 0 vie la partie s'arrête : « Plus de vies ! Tu as tenu … », record gardé, Rejouer " + JSON.stringify(fin.v.replace(/\s+/g, " ").slice(0, 110)) + tag);
-      ok(env.length === 1 && env[0].jeu === id && env[0].vies === 1 && Object.keys(env[0]).filter(k => !(k === "trace" && id === "cadeaux") && k !== "jeton").sort().join() === "action,app,cle,duree,essais,jetons,jeu,op,repart,score,vies" && env[0].essais === 1, id + " · le record part au serveur avec « vies: 1 » (+ 🔑 durée, jeton et « jetons », v21.71) " + JSON.stringify(env) + tag);
+      ok(env.length === 1 && env[0].jeu === id && env[0].vies === 1 && Object.keys(env[0]).filter(k => !(k === "trace" && id === "cadeaux") && k !== "jeton").sort().join() === "action,app,cle,duree,essais,essaisT,jetons,jeu,op,repart,score,temps,vies" && env[0].essais === 1 && (env[0].duree > 0 && env[0].temps === Math.round(env[0].duree * 10) / 10 && env[0].essaisT === 1), id + " · le record part au serveur avec « vies: 1 » (+ 🔑 durée, jeton et « jetons », v21.71 ; + ⏱️ temps = sa durée au dixième et essaisT: 1, v21.82) " + JSON.stringify(env) + tag);
     }
     await p.evaluate(() => document.querySelectorAll(".av-case").forEach(x => { if (x.jeu) x.jeu.stop(); x.remove(); }));
     ok(!err.length, "0 erreur JS" + tag + " " + JSON.stringify(err)); await ctx.close(); }

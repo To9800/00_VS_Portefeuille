@@ -1296,9 +1296,9 @@ function sceneTraineau(zone) {
 function htmlCadeauAvent() {
   let nom = "Théo"; try { nom = moiVrai() || (D.personnes[0] || {}).nom || nom; } catch (e) { }
   let plaque = "", trainee = "";
-  try { plaque = '<span class="plaque grande pl-hiver26">' + iconePlaque("hiver26") + esc(ITEMS.plaque.hiver26) + "</span>"; } catch (e) { }
+  try { plaque = (typeof plaqueEmail === "function" && plaqueEmail("hiver26")) || '<span class="plaque grande pl-hiver26">' + iconePlaque("hiver26") + esc(ITEMS.plaque.hiver26) + "</span>"; } catch (e) { }
   try { trainee = vignetteItem("trainee", "flocons", nom, {}); } catch (e) { }
-  let doree = ""; try { if (!aventApercu() && aventDores().includes(nom)) doree = '<div class="av-obj av-doree"><small>🏅 24 cases sur 24, chacune le jour même : la plaque dorée</small><span class="plaque grande pl-hiverdore">' + iconePlaque("hiverdore") + esc(ITEMS.plaque.hiverdore) + "</span></div>"; } catch (e) { }
+  let doree = ""; try { if (!aventApercu() && aventDores().includes(nom)) doree = '<div class="av-obj av-doree"><small>🏅 24 cases sur 24, chacune le jour même : la plaque dorée</small>' + ((typeof plaqueEmail === "function" && plaqueEmail("hiverdore")) || '<span class="plaque grande pl-hiverdore">' + iconePlaque("hiverdore") + esc(ITEMS.plaque.hiverdore) + "</span>") + "</div>"; } catch (e) { }
   return '<div class="av-cadeau">' + doree + '<div class="av-obj"><small>Plaque</small>' + plaque + '</div><div class="av-obj"><small>Traînée « Flocons »</small>' + trainee + "</div></div>";
 }
 /* ---------- Records de Noël partagés (serveur Versus · Avent.js) : jamais bloquant, jamais en simulation ni en aperçu ---------- */

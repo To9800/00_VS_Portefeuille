@@ -472,7 +472,10 @@ function debloques(nom) {
 /** Objets du PREMIER à réussir un succès : l'objet commun + l'exclusif (bonus) */
 function gainsSecret(x) { return [x.gain].concat(x.bonus ? [x.bonus] : []); }
 /** « Casque « Foudre » + Avatar « Néon » » */
-function libGains(l) { return l.map(([s, id]) => (SLOTS.find(z => z[0] === s) || [, "Objet"])[1] + " « " + ITEMS[s][id] + " »").join(" + "); }
+function libGains(l) {
+  const vus = l.filter(([s, id]) => !objetMystere(s, id)), n = l.length - vus.length;   // v21.89 : les objets du millionnaire restent secrets (objetMystere)
+  return vus.map(([s, id]) => (SLOTS.find(z => z[0] === s) || [, "Objet"])[1] + " « " + ITEMS[s][id] + " »").concat(n ? [(n > 1 ? n + " récompenses secrètes" : "une récompense secrète") + " (on ne les découvre qu'en les gagnant)"] : []).join(" + ");
+}
 /** Un univers (circuit de la saison) : { cle, drap, nom } ; nom court tiré du Grand Prix (« Mer de dunes », « Château »…) */
 function univers(cle) { const g = typeof GPS !== "undefined" && GPS[cle]; return g ? { cle, drap: g.drap, nom: g.gp.replace(/^Grand Prix (de la |de l'|du |des |de )/, "").replace(/^./, c => c.toUpperCase()) } : null; }
 /** L'univers se montre une fois la saison lancée (avant le 1er janvier, les 12 univers restent secrets) */
@@ -956,7 +959,7 @@ function texteOrigineItem(qui, slot, id) {
   if (org.souvenir) return { t: "🎄 Souvenir du tour de chauffe", p: "Offert à chaque pilote du tour de chauffe : le cadeau de la case du 24 décembre 2026, dans le calendrier de l'Avent." };
   if (org.vote) return { t: "💎 Légende · 🗳️ Coup de la saison", p: "Gagné au vote de fin de saison : les autres pilotes t'élisent pour le coup de la saison." };
   if (org.champion) { const d = detenteur(CHAMPION_EX.id); return { t: "💎 Légende · 🌿 Premier champion", p: d ? (d.noms.includes(qui) ? "À toi : tu as remporté la première saison." : "Réservé à " + d.nom + ", premier champion.") : "Réservé au vainqueur de la première saison complète." }; }
-  if (org.million) return { t: "💎 Légende · 👑 Premier millionnaire", p: D.premierMillion ? (D.premierMillion.nom === qui ? "À toi : premier millionnaire du groupe." : "Réservé à " + D.premierMillion.nom + ", premier millionnaire du groupe.") : "Réservé au premier du groupe qui atteindra 1 000 000 €." };
+  if (org.million) return { t: "💎 Légende · 👑 Premier millionnaire", p: D.premierMillion ? (D.premierMillion.nom === qui ? "À toi : premier millionnaire du groupe." : "Réservé à " + D.premierMillion.nom + ", premier millionnaire du groupe.") : "Réservé au premier du groupe qui atteindra 1 000 000 €. Récompense secrète : on ne découvre à quoi elle ressemble qu'en la gagnant." };
   if (org.reserve) return { t: "🔒 Saison 2028", p: "Cet objet se gagnera à partir de la saison 2." };
   return { t: ITEMS[slot][id], p: ouvert ? "Déjà à toi." : "Pas encore débloqué." };
 }
@@ -1742,6 +1745,7 @@ function rareteItem(slot, id) {
   return { cls: "r-serie", lib: "" };
 }
 function vignetteItem(slot, id, nom, e) {
+  if (objetMystere(slot, id)) return vignetteMystere();   // v21.89 · 🔒 objet du millionnaire : « ? » pour qui ne l'a pas
   if (slot === "casque") return svgCasque(nom, { casque: id, finition: e.finition, teintes: e.teintes, vignette: true });   // v20.70 : avec les couleurs choisies 🎨
   if (slot === "finition") return svgCasque(nom, { casque: e.casque, finition: id, teintes: e.teintes, vignette: true });
   if (slot === "fond") return avatar(nom, Object.assign({}, e, { fond: id, vignette: true, sansFond: true }));
@@ -1809,6 +1813,19 @@ function htmlDetailItem(qui) {
   return '<div class="itd-l">' + (ouvert ? "" : '<span class="itd-k">🔒 Comment l\'obtenir</span>') + "<b>" + esc(cache ? "???" : ITEMS[slot][id]) + " <small>" + esc(SLOTS.find(x => x[0] === slot)[1]) + "</small></b><span class=\"itd-t\">" + esc(o.t) + "</span><p>" + esc(o.p) + "</p>" +
     (o.prog !== undefined && !ouvert ? '<span class="jauge"><i style="width:' + Math.round(Math.max(0, Math.min(1, o.prog)) * 100) + '%"></i></span>' + (o.pt ? "<small>" + esc(o.pt) + "</small>" : "") : "") + "</div>";
 }
+/* v21.89 (Théo, 03/12) · 🔒 MYSTÈRE des objets du premier millionnaire (casque Couronne, livrée Or vivant, klaxon Pluie de billets : GAINS_MILLION) :
+   pour quiconque ne les possède pas (admin en « vue joueur » compris), jamais le dessin, la couleur ni le nom : un « ? » et « ??? ».
+   Le propriétaire les voit normalement. Seuls les aperçus admin (cérémonie de Réglages › Admin › Outils, répétition ?ere=) lèvent le secret (MYSTERE_LEVE). */
+let MYSTERE_LEVE = false;
+function objetMystere(slot, id) {
+  if (MYSTERE_LEVE || !GAINS_MILLION.some(g => g[0] === slot && g[1] === id)) return false;
+  let moi = ""; try { moi = moiVrai() || ""; } catch (e) { moi = ""; }
+  try { return !(moi && debloques(moi).has(slot + "." + id)); } catch (e) { return true; }
+}
+/** le « ? » qui remplace le dessin d'un objet secret (vignettes, cérémonies, cases) */
+function vignetteMystere() { return '<span class="it-emo it-mystere" role="img" aria-label="Récompense secrète">?</span>'; }
+/** lever le secret le temps d'un dessin (aperçus admin seulement) */
+function sansMystere(fn) { const a = MYSTERE_LEVE; MYSTERE_LEVE = true; try { return fn(); } finally { MYSTERE_LEVE = a; } }
 /** Objet encore mystérieux : celui d'un secret que personne n'a trouvé, ou du premier millionnaire */
 function objetCache(slot, id) { const o = origineItem(slot, id); return !!o.million || (!!o.ticket && !gagnantsTicket().length); }   // v2 : les succès sont visibles, leurs objets aussi
 /** Objets visibles dans l'écurie : tout sauf la réserve 2028 */
@@ -2623,6 +2640,7 @@ const OBJ_TEINTES = {
   fracture: ["#FFC6F4", "#3A2F5C", "#07060F"], glitch: ["#FFFFFF", "#FF3BD4", "#3BE8FF"], portails: ["#FFE08A", "#FF8A1F", "#2A0E06"], coupsaison: ["#E1ECFF", "#7A5CFF", "#2B1A6E"], ratatouille: ["#DCE8FF", "#2A5DB0", "#12305A"]
 };
 function svgObjet(slot, id, px) {
+  if (objetMystere(slot, id)) { const z = px || 64; return '<svg class="ob-mystere" width="' + z + '" height="' + z + '" viewBox="0 0 64 64" role="img" aria-label="Récompense secrète"><circle cx="32" cy="32" r="28" fill="#2A2E35" stroke="#8A8F98" stroke-width="2"/><text x="32" y="43" text-anchor="middle" style="font:800 32px var(--f-display, sans-serif);fill:#E6E8EB">?</text></svg>'; }   // v21.89
   const k = "ob" + (++OBJ_UID), T = OBJ_TEINTES[id] || OBJ_TEINTES.or, [hi, md, dk] = T, sz = px || 64;
   const g = `<linearGradient id="${k}l" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${hi}"/><stop offset=".5" stop-color="${md}"/><stop offset="1" stop-color="${dk}"/></linearGradient>` +
     `<radialGradient id="${k}r" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${hi}"/><stop offset=".55" stop-color="${md}"/><stop offset="1" stop-color="${dk}"/></radialGradient>`;

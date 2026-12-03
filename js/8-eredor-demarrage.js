@@ -274,8 +274,9 @@ function ereCeremonie(pm, o) {
     if (gagnant) {
       let objets = "";
       const coffre = ceremonieUniqueActive(rep);   // v21.86 · 👑 le coffre royal (CEREMONIE_MILLION_TOUS ; en attendant, admin en répétition)
-      if (!coffre) try { const e = equipDe(pm.nom); objets = GAINS_MILLION.map(([sl, id], i) => '<div class="ere-obj" style="--d:' + (1.4 + i * .55).toFixed(2) + 's"><span class="ere-dos">👑</span><span class="ere-face">' + vignetteItem(sl, id, pm.nom, e) +
-        "<b>" + esc(ITEMS[sl][id]) + "</b><small>" + esc((SLOTS.find(x => x[0] === sl) || [0, ""])[1]) + "</small></span></div>").join(""); } catch (er) { objets = ""; }
+      const dessin = fn => rep && typeof sansMystere === "function" ? sansMystere(fn) : fn();   // v21.89 : la répétition admin lève le secret ; le vrai gagnant possède ses objets
+      if (!coffre) try { const e = equipDe(pm.nom); objets = dessin(() => GAINS_MILLION.map(([sl, id], i) => '<div class="ere-obj" style="--d:' + (1.4 + i * .55).toFixed(2) + 's"><span class="ere-dos">👑</span><span class="ere-face">' + vignetteItem(sl, id, pm.nom, e) +
+        "<b>" + esc(typeof objetMystere === "function" && objetMystere(sl, id) ? "???" : ITEMS[sl][id]) + "</b><small>" + esc((SLOTS.find(x => x[0] === sl) || [0, ""])[1]) + "</small></span></div>").join("")); } catch (er) { objets = ""; }
       s.innerHTML = '<div class="ere-av" style="animation-delay:0s">' + (typeof avatar === "function" ? avatar(pm.nom) : "") + '<span class="ere-cav">' + ERE_COURONNE + "</span></div>" +
         (objets ? '<p class="ere-ot" style="animation-delay:1s">Tes pièces uniques</p><div class="ere-objs" style="animation-delay:1.1s">' + objets + "</div>" : "") +
         (coffre ? '<p class="ere-ot" style="animation-delay:1s">Tes pièces uniques t\'attendent</p><div class="ere-btns" style="animation-delay:1.1s"><button class="ere-b2 ere-coffre" type="button">🗝️ Ouvrir le coffre royal</button></div>' : "") +
@@ -507,6 +508,10 @@ function unqCoffre(u) {
 function ceremonieUnique(o) {
   o = o || {};
   if (document.querySelector(".unq-voile")) return;
+  /* v21.89 · 🔒 le coffre ne s'ouvre que pour le propriétaire de la Couronne ; l'aperçu admin (Outils, répétition) lève le secret le temps du dessin */
+  const leve = !!o.apercu && typeof vraiAdmin === "function" && vraiAdmin();
+  if (!leve && typeof objetMystere === "function" && objetMystere("casque", "couronne")) return;
+  if (leve && typeof sansMystere === "function" && !MYSTERE_LEVE) return sansMystere(() => ceremonieUnique(o));
   unqStyle(); if (typeof ereStyle === "function") ereStyle();
   const calme = window.matchMedia("(prefers-reduced-motion: reduce)").matches, nom = o.nom || "", u = "unq" + (++LEG_UID);
   const v = document.createElement("div"); v.className = "unq-voile"; v.setAttribute("role", "dialog"); v.setAttribute("aria-modal", "true"); v.setAttribute("aria-label", "Objet unique : la Couronne du premier millionnaire");

@@ -844,18 +844,19 @@ function jeuAvent(zone, id) {
     if (!valide && !G.nonClasse) G.msg = "Score hors des limites du jeu : il ne compte pas.";
     const preuve = { pid: G.pid, j: G.jeton, d: Math.round(G.t * 100) / 100, tj: G.tj, ej: avJetonRates(G.pid), jt: G.jt, jsr: G.jsr };   // 🔁 v21.81 : + heure de « Jouer », essais de jeton ratés, jeton tardif d'un serveur d'avant (jt, jsr)   // 🔑 v21.71 : la durée de la partie et le jeton de départ partent avec le score (le serveur vérifie)
     if (valide && !J.libre && !fige) compterEssaiAvent(id, sc, preuve);   // ✋ (Théo, 02/12) chaque partie finie = un essai, record ou pas (jamais en aperçu ni en simulation : aventFile)
-    const sansJeton = mieux && !aventApercu() && !J.libre && G.jeton === "" && aventEnLigne();   // 🔁 v21.81 (Théo, 03/12) : aucun jeton obtenu à la fin de la partie (réessais en cours) : on prévient
+    G.alerte = mieux && !aventApercu() && !J.libre && aventEnLigne(); G.voile = voile; voile.dataset.pid = G.pid || "";   // 🔁 v21.81 (relecture) : le bandeau peut aussi venir après la fin (jeton refusé plus tard)
+    const sansJeton = G.alerte && G.jeton === "";   // 🔁 v21.81 (Théo, 03/12) : aucun jeton obtenu à la fin de la partie (réessais en cours) : on prévient
     const tr = mieux && G.trace && G.trace.length ? avTraceCoder(G.trace) : "";   // 👻 le tracé de ce record (3 premières minutes)
     if (mieux && !aventApercu()) { R[id] = sc; stock.set("versus.aventRecords", JSON.stringify(R)); if (tr) avGarderFantome(id, sc, tr); mettreEnFileAvent(id, R[id], tr, preuve); majClassementsAvent(); }
     else if (valide && !J.libre && !fige) majClassementsAvent();
     sonAvent("fin");
     voile.innerHTML = '<span class="avj-ico" aria-hidden="true">' + (mieux ? "🏅" : J.ico) + "</span><b>" + esc(G.nonClasse ? "Non classée" : fmt(G.score)) + "</b>" + (G.msg ? "<p>" + esc(G.msg) + "</p>" : "") +
-      '<p class="avj-rec">' + (fige ? "🔒 Classement figé le 24 décembre à 23 h 59 : ce score est pour le plaisir." + (av !== undefined ? " Ton record : " + esc(fmt(av)) : "") : mieux ? (av === undefined ? "Premier score : c'est ton record !" : "Nouveau record !" + (sansJeton ? "" : " Il compte au classement.")) : av !== undefined ? "🏅 Ton record : " + esc(fmt(av)) : "") + esc(avGardeTexte(id, mieux ? sc : av, fmt)) + '</p>' + (sansJeton ? '<p class="avj-jeton" role="status" data-pid="' + esc(G.pid) + '">' + AV_JETON_ALERTE + "</p>" : "") + (J.fantX ? '<div class="avj-fant" hidden></div>' : "") + '<button class="btn acc" type="button" data-avj="go">🔁 Rejouer</button>';
-    voile.hidden = false; brancherGo(); majLegende(); chargerFantomeAvent(id, majLegende);
+      '<p class="avj-rec">' + (fige ? "🔒 Classement figé le 24 décembre à 23 h 59 : ce score est pour le plaisir." + (av !== undefined ? " Ton record : " + esc(fmt(av)) : "") : mieux ? (av === undefined ? "Premier score : c'est ton record !" : "Nouveau record !" + (sansJeton ? "" : " Il compte au classement.")) : av !== undefined ? "🏅 Ton record : " + esc(fmt(av)) : "") + esc(avGardeTexte(id, mieux ? sc : av, fmt)) + '</p>' + (J.fantX ? '<div class="avj-fant" hidden></div>' : "") + '<button class="btn acc" type="button" data-avj="go">🔁 Rejouer</button>';
+    voile.classList.add("fin"); voile.hidden = false; brancherGo(); majLegende(); chargerFantomeAvent(id, majLegende); if (sansJeton) avAjouterBandeau(G);   // 🔁 v21.81 : sous le cadre du jeu (relecture jeu-joueur : dans le cadre, il chevauchait à 360 px)
   }
   function brancherGo() { const b = voile.querySelector('[data-avj="go"]'); if (b) b.addEventListener("click", ev => { ev.stopPropagation();
     const pz = J.libre ? "" : pauseAvent(); if (pz) { let m = voile.querySelector(".avj-pause"); if (!m) { m = document.createElement("p"); m.className = "avj-pause"; b.before(m); } m.textContent = pz; return; }   // 02/12 (Théo) : en pause tant que le serveur n'a pas remis les scores à zéro
-    nouveau(true); voile.hidden = true; last = 0; if (J.fantX) chargerFantomeAvent(id); demanderJetonAvent(id, G); }); }
+    avRetirerBandeau(voile); nouveau(true); voile.hidden = true; last = 0; if (J.fantX) chargerFantomeAvent(id); demanderJetonAvent(id, G); }); }
   function boucle(ts) {
     if (!vivant || !cv.isConnected) { vivant = false; return; }   // Avent 26/11 : la case a été retirée, la boucle s'arrête (jamais de jeu fantôme)
     raf = requestAnimationFrame(boucle);
@@ -1015,6 +1016,7 @@ function htmlAideAvent() {
   if (avRoiPoints()) L.push(fige ? "👑 Le roi de Noël : résultat final, figé le 24 décembre à 23 h 59" : "👑 " + esc(REGLE_ROI_PTS) + " · tout se fige le 24 décembre à 23 h 59");
   else L.push(fige ? "🎅 Course au roi : résultat final, figé le 24 décembre à 23 h 59" : "🎅 Le roi : le plus de ⭐ (1res places), à égalité le plus de 2es places · seuls les jeux des cases ouvertes le jour même comptent · tout se fige le 24 décembre à 23 h 59");
   L.push(esc(AV_ROI)); L.push(esc(avPourTous()));
+  if (!fige) L.push("📶 Lance tes parties avec du réseau : sans réseau au départ, l'appli réessaie 2 h, sinon le record reste sur ton téléphone (pas compté).");   // 🔁 v21.81 (relecture jeu-joueur)
   L.push("Tour de chauffe · rien ne compte au championnat, tout pour le plaisir");
   return '<b class="ava-h">🎄 Les règles du calendrier</b><ul>' + L.map(x => "<li>" + x + "</li>").join("") + "</ul>";
 }
@@ -1343,20 +1345,30 @@ function demanderJetonAvent(id, G) {
       if (j !== undefined) { if (G.pid === pid && G.jeton === undefined) G.jeton = j; e.ok = true; avPatcherJeton(id, pid, j); return j; }   // partie déjà finie (très courte) : le jeton rejoint son record et ses essais en file
       // 🔁 v21.81 (03/12, Devlin) : la demande a échoué (réseau faible, serveur occupé 2 fois, 25 s dépassées) : on la refait en silence, avec le retard
       if (G.pid === pid && G.jeton === undefined) G.jeton = "";
+      avPatcherJeton(id, pid, "");   // 🔁 v21.81 (relecture jeu-code-donnees) : partie très courte déjà finie : son record en file passe « sans jeton » (demande tardive avant l'envoi)
+      if (G.fin && G.alerte && G.pid === pid) avAjouterBandeau(G);   // échec arrivé après la fin : bandeau sur l'écran de fin encore affiché
       if (rep && AV_JETON_NON.includes(rep.erreur)) avJetonFini(pid); else { e.ej++; avPlanifierJeton(pid); }
       return ""; }).finally(() => { setTimeout(() => { delete AV_DEBUTS[pid]; }, 0); });
   } catch (e) { /* jamais bloquant */ }
 }
 /* 🔁 v21.81 (Théo, 03/12 : Devlin a perdu un record de 200 cadeaux faute de réseau au toucher de « Jouer ») · JETON REDEMANDÉ EN SILENCE.
-   Si la demande de départ échoue, l'appli la refait pendant la partie et après (5 s, 5 s, 5 s, 10 s… puis chaque minute, tant que l'appli est ouverte),
+   Si la demande de départ échoue, l'appli la refait pendant la partie et après (5 s, 5 s, 5 s, 10 s… puis chaque minute ; après 15 min toutes les 5 min, tant que l'appli est ouverte ; rouverte, au premier envoi),
    et encore juste avant d'envoyer le record. La demande tardive porte « retard » = secondes écoulées (horloge du téléphone) depuis le toucher de
    « Jouer » : le serveur (V130) note le jeton à son heure d'arrivée − retard, la vérification « temps réel ≥ durée de la partie » reste juste.
-   Au-delà de 15 min (comme le serveur), plus de demande : le record part sans jeton et sera refusé (gardé sur le téléphone, noté dans 🩺 Santé).
+   Au-delà de 2 h (comme le serveur, Théo 03/12), plus de demande : le record part sans jeton et sera refusé (gardé sur le téléphone, noté dans 🩺 Santé).
    Un serveur d'avant V130 ignore « retard » (il ne le renvoie pas) : le record attend alors que le temps réel depuis l'arrivée du jeton couvre
    la partie avant de partir (pas de refus « trop rapide »). Jamais en aperçu admin ni en simulation (aventEnLigne). */
-const AV_JETON_MAX_S = 15 * 60, AV_JETON_PAS = [5, 5, 5, 10, 10, 15, 20, 30, 30, 60];
-const AV_JETON_ALERTE = "⚠️ Pas de connexion au départ : ce score ne pourra peut-être pas compter. Relance une partie avec du réseau.";
+const AV_JETON_MAX_S = 2 * 3600, AV_JETON_PAS = [5, 5, 5, 10, 10, 15, 20, 30, 30, 60];   // Théo (03/12) : 2 h de rattrapage ; chaque minute jusqu'à 15 min, puis toutes les 5 min (sobre)
+const AV_JETON_ALERTE = "📶 Pas de réseau au départ : on réessaie tout seul pendant 2 h. Sans réseau d'ici là, ce record ne comptera pas.";
 const AV_JX = {};   // n° de partie → { id, tj (heure de « Jouer »), ej (essais ratés), ok, fini, p (demande en cours), minu, k, G }
+/** le bandeau « pas de réseau au départ », posé juste SOUS le cadre du jeu (jamais dedans : l'écran de fin est déjà plein avec fantômes, vies, gardé) */
+function avAjouterBandeau(G) {
+  try { const v = G.voile, cadre = v && v.parentElement; if (!v || !v.isConnected || v.hidden || v.dataset.pid !== G.pid || !cadre) return;
+    const deja = cadre.nextElementSibling; if (deja && deja.classList.contains("avj-jeton")) { if (deja.dataset.pid === G.pid) return; deja.remove(); }
+    const rec = v.querySelector(".avj-rec"); if (rec) rec.textContent = rec.textContent.replace(" Il compte au classement.", "");
+    cadre.insertAdjacentHTML("afterend", '<p class="avj-jeton" role="status" data-pid="' + esc(G.pid || "") + '">' + AV_JETON_ALERTE + "</p>"); } catch (e) { }
+}
+function avRetirerBandeau(v) { try { const b = v && v.parentElement && v.parentElement.nextElementSibling; if (b && b.classList.contains("avj-jeton")) b.remove(); } catch (e) { } }
 function avJx(pid, id, tj) { return AV_JX[pid] || (AV_JX[pid] = { id: id, tj: tj, ej: 0, k: 0 }); }
 function avJetonRates(pid) { return pid && AV_JX[pid] ? AV_JX[pid].ej : 0; }
 /** la partie a encore besoin de son jeton : elle se joue, ou son record attend en file sans jeton */
@@ -1367,7 +1379,7 @@ function avJetonUtile(pid) {
 }
 function avPlanifierJeton(pid) {
   const e = AV_JX[pid]; if (!e || e.ok || e.fini) return; clearTimeout(e.minu);
-  const pas = AV_JETON_PAS[Math.min(e.k++, AV_JETON_PAS.length - 1)] * 1000;
+  const pas = (Date.now() - e.tj > 15 * 60000 ? 300 : AV_JETON_PAS[Math.min(e.k++, AV_JETON_PAS.length - 1)]) * 1000;
   e.minu = setTimeout(() => { try { if (!avJetonUtile(pid)) return; avJetonTardif(e.id, pid, e.tj).then(r => { if (r === "reseau") avPlanifierJeton(pid); }); } catch (x) { } }, pas);
 }
 /** une demande tardive (avec « retard ») : "ok", "reseau" (à refaire plus tard) ou "fini" (plus la peine) ; une seule à la fois par partie */
@@ -1386,10 +1398,10 @@ function avJetonTardif(id, pid, tj) {
 function avJetonRecu(id, pid, j, plus) {
   const e = AV_JX[pid]; if (e) { e.ok = true; clearTimeout(e.minu); if (e.G && e.G.pid === pid && !e.G.jeton) { e.G.jeton = j; if (plus) Object.assign(e.G, plus); } }
   avPatcherJeton(id, pid, j, plus);
-  try { document.querySelectorAll(".avj-jeton").forEach(b => { if (b.dataset.pid === pid) { b.textContent = "✅ Connexion retrouvée : ton record part normalement."; b.classList.add("ok"); } }); } catch (x) { }
+  try { document.querySelectorAll(".avj-jeton").forEach(b => { if (b.dataset.pid === pid) { b.textContent = "✅ Réseau retrouvé : ton record est envoyé."; b.classList.add("ok"); } }); } catch (x) { }
   if (Object.values(fileAvent()).some(x => x && x.pid === pid)) setTimeout(envoyerFileAvent, 0);
 }
-/** plus de demande possible (plus de 15 min, ou refus du serveur) : le record en file partira sans jeton */
+/** plus de demande possible (plus de 2 h, ou refus du serveur) : le record en file partira sans jeton */
 function avJetonFini(pid) {
   const e = AV_JX[pid]; if (e) { e.fini = true; clearTimeout(e.minu); }
   try { const f = fileAvent(); let m = false; Object.values(f).forEach(x => { if (x && x.pid === pid && !x.jfin && !(typeof x.j === "string" && x.j)) { x.jfin = 1; m = true; } }); if (m) stock.set("versus.aventFile", JSON.stringify(f)); } catch (x) { }
@@ -1408,7 +1420,7 @@ function avSignalerRefus(jeu, x, rep) {
   try { if (!window.Mouchard || !x || !rep) return;
     const sans = !(typeof x.j === "string" && x.j) && x.j !== null, ej = Math.max(Math.floor(+x.ej) || 0, avJetonRates(x.pid));
     const d = jeu + " · score " + x.s + (typeof x.d === "number" ? " · partie " + Math.round(x.d) + " s" : "") + " · refus « " + rep.erreur + " » : " + String(rep.message || "").slice(0, 200) +
-      (sans ? " · départ sans jeton (" + (x.pid ? ej + " essai" + (ej > 1 ? "s" : "") + " raté" + (ej > 1 ? "s" : "") : "score sans partie") + (x.jfin ? ", plus de 15 min" : "") + ")" : "");
+      (sans ? " · départ sans jeton (" + (x.pid ? ej + " essai" + (ej > 1 ? "s" : "") + " raté" + (ej > 1 ? "s" : "") : "score sans partie") + (x.jfin ? ", plus de 2 h" : "") + ")" : "");
     Mouchard.signaler("refus", d, "avent · " + jeu, "refus|" + jeu + "|" + x.s + "|" + rep.erreur);
   } catch (e) { /* jamais bloquant */ }
 }

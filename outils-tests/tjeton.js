@@ -1,12 +1,15 @@
 /* Test (03/12/2026, v21.81, serveur V130) · 🔁 jeton de départ fiable (Devlin a perdu un record de 200 cadeaux faute de réseau au toucher de « Jouer »).
    Avec le VRAI versus/Avent.js et versus/Mouchard.js branchés à la place de Google (SRV=…/app_scripts/versus), fausses données uniquement :
    1. jeton absent au départ (réseau coupé), puis réessai réussi : la demande tardive porte « retard » (secondes depuis « Jouer »), le serveur note
-      le jeton à son arrivée − retard, le record part avec ce jeton et compte ; le bandeau de fin passe à « ✅ Connexion retrouvée ».
-   2. jamais de jeton : bandeau visible sur l'écran de fin, score gardé (en file, record affiché) ; au-delà de 15 min, il part sans jeton, refusé,
+      le jeton à son arrivée − retard, le record part avec ce jeton et compte ; le bandeau (sous le cadre du jeu) passe à « ✅ Réseau retrouvé ».
+   2. jamais de jeton : bandeau visible sur l'écran de fin, score gardé (en file, record affiché) ; à 30 min la demande tardive repart ; au-delà de 2 h (Théo, 03/12), il part sans jeton, refusé,
       gardé sur le téléphone, et le refus est envoyé au mouchard (jeu, score de jeu, code, message, essais de jeton ratés).
    3. serveur d'avant V130 (ignore « retard ») : le jeton tardif arrive, l'appli attend que le temps réel couvre la partie, puis le record compte.
    4. une partie avec réseau : jamais de bandeau ; une seule demande de jeton (pas de réessai inutile).
    5. 🩺 Santé de l'appli (admin) : un refus s'affiche lisiblement (🚫 score refusé).
+   6. (relecture jeu-code-donnees) partie très courte finie avant l'échec de la 1re demande : bandeau ajouté ensuite, demande tardive, record compté.
+   7. (relecture jeu-joueur) 360 et 390 px, cadeaux et luge, écran de fin le plus chargé : rien ne se recouvre, médaille et « Rejouer » visibles sans défiler.
+   8. appli fermée puis rouverte : 50 min après « Jouer », la demande tardive repart et le record compte ; 2 h 30 après, refusé, gardé, noté.
    Captures 390 px (×2) clair et sombre du bandeau, et de la page Santé : CAPTURES=… (défaut : dossier temporaire).
    Serveur local ouvert : python3 -m http.server 8771 &  puis  node outils-tests/tjeton.js   (PORT=… ; SRV=…) */
 const { chromium } = require("playwright");
@@ -50,21 +53,23 @@ const MOUCH = { ok: true, soucis: [
   { jour: "2026-12-03", heure: "17:02", nom: "Kévin", version: "21.80", type: "lent", ecran: "course 3D", detail: "21 images/s · 18 % de saccades · 0 gel sur 20 s", appareil: "Android 13 · Chrome 131 · 8 cœurs", fois: 2 }] };
 
 async function page(b, opts = {}) {
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: "block", hasTouch: true, colorScheme: opts.sombre ? "dark" : "light" }), p = await ctx.newPage(), err = [], envois = [], bugs = [];
+  const ctx = await b.newContext({ viewport: { width: opts.largeur || 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: "block", hasTouch: true, colorScheme: opts.sombre ? "dark" : "light" }), p = await ctx.newPage(), err = [], envois = [], bugs = [];
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource|ERR_FAILED/.test(m.text())) err.push(m.text()); });
   await p.clock.setFixedTime(new Date(T_PAGE));
   const session = opts.admin ? { role: "admin" } : { role: "perso", nom: "Clément" };
-  await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}");
+  await p.route("https://script.google.com/**", async r => { const c = JSON.parse(r.request().postData() || "{}");
     if (c.action === "bug") { bugs.push(c); return r.fulfill({ contentType: "application/json", body: '{"ok":true}' }); }
     if (c.action === "mouchard") return r.fulfill({ contentType: "application/json", body: JSON.stringify(MOUCH) });
     if (c.action === "avent" || c.action === "aventCase") { envois.push(c);
+      if (opts.srv && opts.srv.lent && opts.srv.lent(c)) { await new Promise(z => setTimeout(z, 3000)); return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: false, erreur: "occupe", message: "Le fichier est occupé" }) }); }   // réponse en erreur après 3 s
       if (opts.srv && opts.srv.bloque && opts.srv.bloque(c)) return r.abort("internetdisconnected");   // réseau coupé pour cette demande
       const rep = opts.srv ? opts.srv.appel(c) : { ok: true, accepte: true, ouvert: true, mes: {}, repart: 1 };
       return r.fulfill({ contentType: "application/json", body: JSON.stringify(rep) }); }
     r.fulfill({ contentType: "application/json", body: JSON.stringify(c.action === "tickets" ? { ok: true, ouvert: false } : c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : donnees(session)) }); });
   await p.addInitScript(a => { window.__MOUCHARD_TEST = true; for (const k of ["versus.q3dAffichette", "versus.tuto1", "versus.bullePortrait", "versus.chauffe1", "versus.saison1", "versus.ecurieTeaser", "versus.aventVies", "versus.lutinVu"]) localStorage.setItem(k, "1");
     localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.aventRepart", "1"); localStorage.setItem("versus.avent", JSON.stringify(Array.from({ length: 23 }, (_, i) => i + 1)));
-    if (a.admin) sessionStorage.setItem("versus.adminOn", "1"); }, { admin: !!opts.admin });
+    if (a.file) localStorage.setItem("versus.aventFile", JSON.stringify(a.file)); if (a.records) localStorage.setItem("versus.aventRecords", JSON.stringify(a.records)); if (a.gardes) localStorage.setItem("versus.aventGardes", JSON.stringify(a.gardes));
+    if (a.admin) sessionStorage.setItem("versus.adminOn", "1"); }, { admin: !!opts.admin, records: opts.records, gardes: opts.gardes, file: opts.file });
   await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(800);
   await nettoyer(p);
   return { ctx, p, err, envois, bugs };
@@ -94,10 +99,10 @@ async function attendre(f, ms) { const t = Date.now(); while (Date.now() - t < m
     ok(g1 && g1.jeton === "" && !g1.fin && typeof g1.tj === "number", "1 · réseau coupé au toucher de « Jouer » : pas de jeton, la partie continue" + tag, g1);
     await avancer(p, 40);   // 40 s de jeu (horloge du téléphone)
     const score = sombre ? 14 : 12; await finir(p, score); await p.waitForTimeout(600);
-    const ban = await p.evaluate(() => { const x = document.querySelector(".av-case .avj-jeton"); if (!x) return null; const r = x.getBoundingClientRect(), v = x.closest(".avj").getBoundingClientRect(), bt = document.querySelector(".av-case [data-avj='go']").getBoundingClientRect();
-      return { t: x.textContent, dedans: r.left >= v.left - 1 && r.right <= v.right + 1 && r.top >= v.top - 1 && r.bottom <= v.bottom + 1, recouvre: r.bottom > bt.top && r.top < bt.bottom, btDedans: bt.bottom <= v.bottom + 1, coul: getComputedStyle(x).color }; });
-    ok(ban && /Pas de connexion au départ : ce score ne pourra peut-être pas compter\. Relance une partie avec du réseau\./.test(ban.t), "1 · fin de partie sans jeton (record) : bandeau « ⚠️ Pas de connexion au départ… »" + tag, ban);
-    ok(ban && ban.dedans && !ban.recouvre && ban.btDedans, "1 · 390 px : le bandeau tient dans le cadre du jeu, ne recouvre pas « Rejouer »" + tag, ban);
+    const ban = await p.evaluate(() => { const x = document.querySelector(".av-case .avj-jeton"); if (!x) return null; const r = x.getBoundingClientRect(), v = document.querySelector(".av-case .avj").getBoundingClientRect(), bt = document.querySelector(".av-case [data-avj='go']").getBoundingClientRect();
+      return { t: x.textContent, dedans: r.top >= v.bottom - .5 && r.left >= 0 && r.right <= innerWidth, recouvre: r.bottom > bt.top && r.top < bt.bottom, btDedans: bt.bottom <= v.bottom + 1, coul: getComputedStyle(x).color }; });
+    ok(ban && /^📶 Pas de réseau au départ : on réessaie tout seul pendant 2 h\. Sans réseau d'ici là, ce record ne comptera pas\.$/.test(ban.t), "1 · fin de partie sans jeton (record) : bandeau « 📶 Pas de réseau au départ… »" + tag, ban);
+    ok(ban && ban.dedans && !ban.recouvre && ban.btDedans, "1 · 390 px : le bandeau est juste sous le cadre du jeu, ne recouvre rien, « Rejouer » dans le cadre" + tag, ban);
     await p.locator(".av-case").screenshot({ path: OUT + "/bandeau" + (sombre ? "-sombre" : "-clair") + ".png" });
     if (!sombre) await p.screenshot({ path: OUT + "/bandeau-ecran-clair.png" }); else await p.screenshot({ path: OUT + "/bandeau-ecran-sombre.png" });
     const f1 = await p.evaluate(() => fileAvent().pile);
@@ -110,7 +115,7 @@ async function attendre(f, ms) { const t = Date.now(); while (Date.now() - t < m
     const h = (jetons()[sc.jeton] || null);   // servi, donc effacé : on vérifie l'heure via le record accepté
     ok(arrive && typeof sc.jeton === "string" && sc.jeton.length === 16 && !(await p.evaluate(() => fileAvent().pile)) && h === null, "1 · le record part avec ce jeton et compte (écrit au serveur, file vide, jeton servi)" + tag, { arrive, sc: sc.jeton, ecrits: ecrits() });
     const ban2 = await p.evaluate(() => { const x = document.querySelector(".av-case .avj-jeton"); return x ? { t: x.textContent, ok: x.classList.contains("ok") } : null; });
-    ok(ban2 && ban2.ok && /Connexion retrouvée/.test(ban2.t), "1 · le bandeau se rassure : « ✅ Connexion retrouvée : ton record part normalement. »" + tag, ban2);
+    ok(ban2 && ban2.ok && ban2.t === "✅ Réseau retrouvé : ton record est envoyé.", "1 · le bandeau se rassure : « ✅ Réseau retrouvé : ton record est envoyé. »" + tag, ban2);
     if (!sombre) await p.locator(".av-case").screenshot({ path: OUT + "/bandeau-retrouve-clair.png" });
     await fermer(p); toutesErr.push(...err); await ctx.close();
   }
@@ -125,14 +130,16 @@ async function attendre(f, ms) { const t = Date.now(); while (Date.now() - t < m
     await avancer(p, 20); await finir(p, 20); await p.waitForTimeout(6500);   // un réessai (5 s) raté de plus
     const v = await p.evaluate(() => ({ ban: !!document.querySelector(".av-case .avj-jeton:not(.ok)"), f: fileAvent().pile, r: recordsAvent().pile, rec: document.querySelector(".av-case .avj-rec").textContent }));
     ok(v.ban && v.f && v.f.s === 20 && v.r === 20 && /Nouveau record/.test(v.rec), "2 · jamais de jeton : bandeau visible, le score reste gardé (en file, record affiché)", v);
-    ok(!envois.some(c => c.op === "score" && c.score === 20), "2 · tant qu'un jeton peut encore venir (moins de 15 min), le record n'est pas gâché (pas envoyé sans jeton)");
+    ok(!envois.some(c => c.op === "score" && c.score === 20), "2 · tant qu'un jeton peut encore venir (moins de 2 h), le record n'est pas gâché (pas envoyé sans jeton)");
     const nDeb = envois.filter(c => c.op === "debut").length; ok(nDeb >= 3, "2 · la demande de jeton est refaite en silence (" + nDeb + " demandes)", nDeb);
-    await avancer(p, 16 * 60); await p.evaluate(() => envoyerFileAvent());
+    await avancer(p, 30 * 60); await p.evaluate(() => envoyerFileAvent()); await p.waitForTimeout(1500);
+    ok(!envois.some(c => c.op === "score" && c.score === 20) && envois.some(c => c.op === "debut" && c.retard >= 1799 && c.retard <= 1801), "2 · 30 min après : toujours en attente, la demande tardive repart (retard 1 800 s)", envois.filter(c => c.retard !== undefined).map(c => c.retard));
+    await avancer(p, 2 * 3600 + 60); await p.evaluate(() => envoyerFileAvent());
     await attendre(async () => bugs.length > 0, 9000);
     const refus = envois.filter(c => c.op === "score" && c.score === 20).pop() || {}, g = await p.evaluate(() => ({ g: aventGardes().pile, f: fileAvent().pile, txt: (document.querySelector(".av-case .avj-rec") || {}).textContent }));
-    ok(refus.score === 20 && !refus.jeton && !ecrits().some(l => l[0] === "pile" && l[1] === 20) && g.g === 20 && !g.f, "2 · après 15 min : parti sans jeton, refusé (« jeton »), gardé sur le téléphone, plus renvoyé", { refus, g });
+    ok(refus.score === 20 && !refus.jeton && !ecrits().some(l => l[0] === "pile" && l[1] === 20) && g.g === 20 && !g.f, "2 · après 2 h : parti sans jeton, refusé (« jeton »), gardé sur le téléphone, plus renvoyé", { refus, g });
     const it = bugs.flatMap(x => x.items || []).find(x => x.type === "refus") || {};
-    ok(/^pile · score 20 · partie \d+ s · refus « jeton » : Ce score n'a pas de départ/.test(it.detail || "") && /départ sans jeton \(\d+ essais ratés, plus de 15 min\)$/.test(it.detail || "") && it.ecran === "avent · pile", "2 · le refus part au mouchard : jeu, score de jeu, durée, code, message, essais de jeton ratés", it);
+    ok(/^pile · score 20 · partie \d+ s · refus « jeton » : Ce score n'a pas de départ/.test(it.detail || "") && /départ sans jeton \(\d+ essais ratés, plus de 2 h\)$/.test(it.detail || "") && it.ecran === "avent · pile", "2 · le refus part au mouchard : jeu, score de jeu, durée, code, message, essais de jeton ratés", it);
     ok(!/€/.test(JSON.stringify(bugs)), "2 · jamais un montant dans l'envoi au mouchard");
     { const nEss = +((/sans jeton \((\d+) essais/.exec(it.detail || "") || [])[1]); ok(nEss >= 3 && nEss === envois.filter(c => c.op === "debut").length, "2 · nombre d'essais ratés juste (" + nEss + " = demandes de jeton faites, toutes coupées)", [nEss, envois.filter(c => c.op === "debut").length, it.detail]); }
     // le vrai serveur du mouchard garde ce refus tel quel (chiffres de jeu non masqués) : outils/tester-mouchard.js (côté serveur)
@@ -157,6 +164,59 @@ async function attendre(f, ms) { const t = Date.now(); while (Date.now() - t < m
     ok(!v.ban && !v.f && ecrits().some(l => l[0] === "pile" && l[1] === 40) && envois.filter(c => c.op === "debut").length - n0 === 1 && !envois.some(c => c.retard !== undefined && c.op === "debut" && c.jeu === "pile" && envois.indexOf(c) > n0),
       "4 · avec réseau : pas de bandeau, une seule demande de jeton (sans « retard »), record compté", { v, n: envois.filter(c => c.op === "debut").length - n0 });
     await fermer(p); toutesErr.push(...err); await ctx.close(); }
+
+  // ---------- 6 · (relecture jeu-code-donnees) partie très courte finie AVANT l'échec de la 1re demande (réponse en erreur après 3 s) ----------
+  { const { ctx, p, err, envois } = await page(b, { srv });
+    srv.lent = c => c.op === "debut" && c.retard === undefined;
+    await ouvrirPile(p); const n0 = envois.length; await p.click(".av-case [data-avj='go']"); await p.waitForTimeout(300);
+    await avancer(p, 8); await p.evaluate(() => { const G = document.querySelector(".av-case").jeu.etat(); G.score = 50; G.t = 8; G.finir(); }); await p.waitForTimeout(600);
+    const avant = await p.evaluate(() => ({ ban: !!document.querySelector(".av-case .avj-jeton"), j: (fileAvent().pile || {}).j }));
+    ok(!avant.ban && avant.j === undefined, "6 · partie de 8 s finie avant la réponse du 1er jeton : pas encore de bandeau (jeton en route)", avant);
+    await attendre(() => p.evaluate(() => !!document.querySelector(".av-case .avj-jeton")), 9000);   // 3 s « occupé », un réessai, encore 3 s
+    const apres = await p.evaluate(() => { const x = document.querySelector(".av-case .avj-jeton"); return { ban: x ? x.textContent : null, rec: document.querySelector(".av-case .avj-rec").textContent }; });
+    ok(apres.ban && /Pas de réseau au départ|Réseau retrouvé/.test(apres.ban) && !/Il compte au classement/.test(apres.rec), "6 · la 1re demande échoue après la fin : le bandeau apparaît sur l'écran de fin encore affiché (déjà passé au vert si la demande tardive a aussitôt réussi)", apres);
+    srv.lent = null;
+    const arrive = await attendre(async () => ecrits().some(l => l[0] === "pile" && l[1] === 50), 15000);
+    const tard = envois.slice(n0).filter(c => c.op === "debut" && c.retard !== undefined), sc = envois.slice(n0).filter(c => c.op === "score" && c.score === 50);
+    ok(arrive && tard.length >= 1 && tard[0].retard >= 8 && sc.length && sc.every(c => typeof c.jeton === "string" && c.jeton.length === 16), "6 · une demande avec retard part, puis le record est compté (jamais envoyé sans jeton)", { arrive, retards: tard.map(c => c.retard), sc: sc.map(c => !!c.jeton) });
+    await fermer(p); toutesErr.push(...err); await ctx.close(); }
+
+  // ---------- 8 · appli fermée puis rouverte : dans les 2 h, la demande tardive repart ; au-delà, le record part sans jeton (refusé, gardé) ----------
+  for (const [min, compte] of [[50, true], [150, false]]) {
+    const tj = Date.parse(T_PAGE) - min * 60000, sc0 = compte ? 70 : 90;
+    const { ctx, p, err, envois, bugs } = await page(b, { srv, file: { pile: { s: sc0, apres: 0, app: "t", pid: "rouv" + min, j: "", d: 30, tj, ej: 3 } }, records: { pile: sc0 } });
+    const fin = await attendre(async () => envois.some(c => c.op === "score" && c.score === sc0), 12000); await p.waitForTimeout(1200);
+    const tard = envois.filter(c => c.op === "debut" && c.retard !== undefined), sc = envois.filter(c => c.op === "score" && c.score === sc0).pop() || {};
+    if (compte) ok(fin && tard.length === 1 && Math.abs(tard[0].retard - 3000) <= 2 && typeof sc.jeton === "string" && sc.jeton.length === 16 && ecrits().some(l => l[0] === "pile" && l[1] === sc0),
+      "8 · appli rouverte 50 min après « Jouer » : la demande tardive repart (retard 3 000 s), le record compte", { tard: tard.map(c => c.retard), jeton: sc.jeton, ecrits: ecrits() });
+    else { await attendre(async () => bugs.length > 0, 8000); const it = bugs.flatMap(x => x.items || []).find(x => x.type === "refus") || {};
+      ok(fin && !tard.length && !sc.jeton && (await p.evaluate(() => aventGardes().pile)) === sc0 && /départ sans jeton \(3 essais ratés, plus de 2 h\)/.test(it.detail || ""),
+        "8 · rouverte 2 h 30 après : plus de demande, le record part sans jeton, refusé, gardé sur le téléphone, noté au mouchard", { tard: tard.length, it }); }
+    toutesErr.push(...err); await ctx.close(); }
+
+  // ---------- 7 · (relecture jeu-joueur) mise en page de l'écran de fin le plus chargé : fantômes + plus de vies + gardé + bandeau ----------
+  for (const largeur of [360, 390]) for (const [jeu, cas, sc0, rec, gar] of [["cadeaux", 2, 180, 150, 200], ["luge", 19, 1800, 1500, 2400]]) for (const sombre of [false, true]) {
+    const tag = " (" + jeu + ", " + largeur + " px, " + (sombre ? "sombre" : "clair") + ")";
+    const { ctx, p, err } = await page(b, { srv, sombre, largeur, records: { [jeu]: rec }, gardes: { [jeu]: gar } });
+    srv.bloque = c => c.op === "debut";
+    await fermer(p); await p.evaluate(n => { ouvrirAvent(); ouvrirCaseAvent(n); }, cas); await p.waitForTimeout(1200);
+    await p.click(".av-case [data-avj='go']"); await p.waitForTimeout(1500); await avancer(p, 150);
+    await p.evaluate(s => { const G = document.querySelector(".av-case").jeu.etat(); G.score = s; G.t = 141; if (G.J && G.J.vies) G.msg = "💔 Plus de vies ! Tu as tenu 2 min 21 s."; G.finir(); }, sc0);
+    await p.waitForTimeout(500);
+    await p.evaluate(() => { const z = document.querySelector(".av-case .avj-fant"); avFantChoix(z, [{ tr: [1], moi: true }, { tr: [1], nom: "Nicolas", or: true }], () => { }); });
+    await p.waitForTimeout(200);
+    const m = await p.evaluate(() => { const v = document.querySelector(".av-case .avj-voile"), a = document.querySelector(".av-case .avj").getBoundingClientRect();
+      const kids = [...v.children].filter(e => !e.hidden && e.getBoundingClientRect().height > 0), R = kids.map(e => e.getBoundingClientRect());
+      let chev = 0; for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) if (R[i].bottom > R[j].top + .5 && R[j].bottom > R[i].top + .5 && R[i].right > R[j].left && R[j].right > R[i].left) chev++;
+      const go = v.querySelector("[data-avj='go']"); const g = go.getBoundingClientRect(), cx = g.left + g.width / 2, cy = g.top + g.height / 2, el = document.elementFromPoint(cx, cy);
+      const ban = document.querySelector(".av-case .avj-jeton"), bb = ban && ban.getBoundingClientRect();
+      return { chev, n: kids.length, jeton: !!ban && bb.top >= a.bottom - .5, ico: (() => { const i = v.querySelector(".avj-ico").getBoundingClientRect(); return i.top >= a.top - .5; })(), fant: !!v.querySelector(".avj-fant:not([hidden])"), garde: /Gardé sur ton téléphone/.test(v.textContent), vies: /Plus de vies/.test(v.textContent),
+        goDedans: g.top >= a.top - .5 && g.bottom <= a.bottom + .5 && g.left >= a.left && g.right <= a.right, touche: !!(el && el.closest("[data-avj='go']")), defile: v.scrollHeight > v.clientHeight + 1 }; });
+    ok(m.jeton && m.fant && m.garde && (jeu !== "cadeaux" || m.vies), "7 · cas le plus chargé réuni (bandeau sous le cadre, fantômes, gardé" + (jeu === "cadeaux" ? ", plus de vies" : "") + ")" + tag, m);
+    ok(m.chev === 0, "7 · rien ne se recouvre sur l'écran de fin" + tag, m);
+    ok(m.goDedans && m.touche && m.ico && !m.defile, "7 · « Rejouer » et la médaille entièrement visibles, « Rejouer » touchable, sans défiler" + tag, m);
+    if (!sombre || largeur === 360) await p.evaluate(() => document.querySelector(".av-case .avj").scrollIntoView({ block: "start" })); await p.screenshot({ path: OUT + "/charge-" + jeu + "-" + largeur + (sombre ? "-sombre" : "-clair") + ".png" });
+    srv.bloque = null; await fermer(p); toutesErr.push(...err); await ctx.close(); }
 
   // ---------- 5 · 🩺 Santé de l'appli : un refus lisible ----------
   for (const sombre of [false, true]) {

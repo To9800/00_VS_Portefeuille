@@ -3079,15 +3079,22 @@ body:has(.av-ov) .toast, body:has(.av-case) .toast { z-index: 99; }
 .avj { position: relative; width: 100%; max-width: 340px; margin: 0 auto; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 2px rgba(201,162,39,.6); }
 .avj-c { display: block; width: 100%; height: auto; touch-action: none; }
 .av-scene .avj-c { border-radius: 14px; }
-.avj-voile { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 18px; background: rgba(7,11,28,.78); text-align: center; }
+.avj-voile { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; overflow-y: auto; overscroll-behavior: contain; gap: 8px; padding: 18px; background: rgba(7,11,28,.78); text-align: center; }
 .avj-voile[hidden] { display: none; }
 .avj-voile b { font: italic 800 22px/1.15 var(--f-display); letter-spacing: .03em; color: #FFE596; text-transform: uppercase; }
 .avj-voile p { margin: 0; font: 500 14px/1.45 var(--f-text); color: #E6EDF8; }
-.avj-voile .avj-rec { color: #FFE596; font-weight: 700; min-height: 1em; }
+.avj-voile .avj-rec { color: #FFE596; font-weight: 700; }   /* 🔁 v21.81 : plus de hauteur minimale (une ligne vide prenait de la place sur l'écran de fin chargé) */
 .avj-voile .avj-neuf { padding: 3px 10px; border-radius: 999px; background: rgba(255,59,78,.22); border: 1px solid rgba(255,140,150,.55); color: #FFE3E6; font-weight: 700; font-size: 13px; }   /* 02/12 : « ❤️ Nouveau : 3 vies, plus de chrono » */
 .avj-voile .avj-pause { max-width: 280px; padding: 8px 12px; border-radius: 12px; background: rgba(255,200,80,.16); border: 1px solid rgba(255,210,120,.55); color: #FFF4D6; font-weight: 700; font-size: 14px; line-height: 1.35; }   /* 02/12 : jeux de Noël en pause jusqu’à la remise à zéro du serveur */
-.avj-voile .avj-jeton { max-width: 290px; padding: 7px 11px; border-radius: 12px; background: rgba(255,170,60,.2); border: 1px solid rgba(255,200,110,.65); color: #FFF1D6; font-weight: 700; font-size: 13px; line-height: 1.35; }   /* 🔁 v21.81 (03/12) : pas de jeton de départ obtenu à la fin de la partie */
-.avj-voile .avj-jeton.ok { background: rgba(60,200,120,.18); border-color: rgba(120,230,160,.6); color: #E2FFEC; }
+.avj-jeton { max-width: 340px; margin: 10px auto 0; padding: 8px 12px; border-radius: 12px; background: rgba(255,170,60,.16); border: 1px solid rgba(255,200,110,.6); color: #FFF1D6; font: 700 13.5px/1.4 var(--f-text); text-align: center; }   /* 🔁 v21.81 (03/12) : pas de jeton de départ : sous le cadre du jeu (la case est sombre en clair comme en sombre) */
+.avj-jeton.ok { background: rgba(60,200,120,.16); border-color: rgba(120,230,160,.6); color: #E2FFEC; }
+/* 🔁 v21.81 (relecture jeu-joueur) · écran de fin chargé (fantômes, plus de vies, gardé) : plus serré, la médaille rapetisse ; s'il déborde encore, on défile dans le cadre */
+.avj-voile.fin:has(.avj-fant:not([hidden])) { gap: 5px; padding: 10px 12px; }
+.avj-voile.fin:has(.avj-fant:not([hidden])) .avj-ico { font-size: 26px; line-height: 1; }
+.avj-voile.fin:has(.avj-fant:not([hidden])) b { font-size: 19px; }
+.avj-voile.fin:has(.avj-fant:not([hidden])) p { font-size: 13px; line-height: 1.35; }
+.avj-voile.fin:has(.avj-fant:not([hidden])) .avj-fant { gap: 4px; padding: 6px 8px; }
+.avj-voile.fin:has(.avj-fant:not([hidden])) .avj-fant-l button { min-height: 30px; padding: 3px 9px; }
 .avj-voile .avj-parcours { padding: 3px 10px; border-radius: 999px; background: rgba(76,154,255,.2); border: 1px solid rgba(150,195,255,.55); color: #E3EEFF; font-weight: 700; font-size: 13px; }   /* 02/12 : « 🧭 Même parcours pour tout le monde » (6 jeux d'adresse) */
 .avj-voile .avj-fant { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 14px; background: rgba(247,207,85,.1); border: 1px solid rgba(247,207,85,.4); color: #FFF4D6; font-size: 13px; max-width: 100%; }   /* 03/12 (Théo) : choix des fantômes */
 .avj-voile .avj-fant[hidden] { display: none; }

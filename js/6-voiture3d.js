@@ -17,7 +17,7 @@ const PLAQUE_3D = { ratatouille: ["#2A5DB0", "#FFFFFF"], ticketor: ["#F7CF55", "
   flamme2027: ["#5C2C0C", "#FF7A1A"], flair2027: ["#164A46", "#2EC4B6"], recrue: ["#34424F", "#9FE3C4"], roinoel26: ["#C8142A", "#F7CF55"] };
 function plaque3D(e) { const p = e && e.plaque; if (!p || p === "aucune" || typeof saisonVisible === "function" && !saisonVisible()) return null; return PLAQUE_3D[p] || ["#C9CED6", "#4A5060"]; }
 function voitureEcurie(nom, e) {
-  return { nom, couleur: couleurReelle(couleur(nom)), casque: couleurReelle(couleurCasque(nom, e)), casqueModele: e.casque, livree: e.livree, finition: e.finition, trainee: e.trainee, numero: e.numero, plaque: plaque3D(e), teintes: teintesHex(nom, e) };   // v20.70 · 🎨 couleurs choisies (rayures, casque, liseré)
+  return { nom, couleur: couleurReelle(couleur(nom)), casque: couleurReelle(couleurCasque(nom, e)), casqueModele: e.casque, livree: e.livree, finition: e.finition, trainee: e.trainee, numero: e.numero, plaque: plaque3D(e), teintes: teintesHex(nom, e), orVivant: MILLION_GRANDIOSE && e.livree === "oranime" };   // v20.70 · 🎨 couleurs choisies (rayures, casque, liseré)
 }
 /** Monte la voiture 3D dans un conteneur (remplace le dessin 2D) ; l'angle de vue est gardé d'un rendu à l'autre */
 /* 26/11 (Théo) · vitrine de MON écurie plus grande : hauteur ×1,35 (ratio .4 → .54) et caméra rapprochée (zoom < 1 = plus près) :

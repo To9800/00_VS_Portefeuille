@@ -69,7 +69,8 @@ function htmlOutils() {
   const ds = stock.get("versus.dateSim") || "", auj = maintenantReel();
   const dates = [["", "Aujourd'hui"]].concat(DATES_SIM.filter(([d]) => new Date(d + "T23:59:59").getTime() >= auj));
   let h = '<div class="adm-etiq">👁️ Voir comme un joueur, à la date</div><div class="chips adm-chips">' + dates.map(([d, l]) => '<button class="chip" type="button" data-dsim="' + d + '" aria-pressed="' + (vueJoueur() && ds === d) + '">' + esc(l) + "</button>").join("") + "</div>" +
-    admTuile('data-batres="1"', "🗝️", "Trésor en bac à sable", "sur la page Course, en 📺 Visite, avec un exemple inventé (rien n'est envoyé)");
+    admTuile('data-batres="1"', "🗝️", "Trésor en bac à sable", "sur la page Course, en 📺 Visite, avec un exemple inventé (rien n'est envoyé)") +
+    admTuile('data-baunique="1"', "👑", "Cérémonie « Unique » du millionnaire", "le coffre royal ; aperçu pour toi seul, rien n'est enregistré ni envoyé");   // v21.86
   if (apercuVisible("avent")) h += admTuile('data-baavent="1"', "🎄", "Avent : toutes les cases", "jeux compris ; rien n'est gardé ni envoyé", '<em class="fin">→ ' + sortieApercu("avent") + "</em>");
   if (estAdmin() && typeof etapesJeu === "function") {
     const l = etapesJeu().filter(e => !regleVisible(e.id));
@@ -150,6 +151,7 @@ function brancherBlocAdmin(blk) {
     else if (ds.basem) admLancer("sem1", () => { if (typeof apercuSemaine === "function") apercuSemaine(); });   // 🎯 js/17-semaine.js
     else if (ds.baavent) admLancer("avent", () => { if (typeof apercuAvent === "function") apercuAvent(); });
     else if (ds.batres) admLancer("", ouvrirApercuTresor);
+    else if (ds.baunique) admLancer("", () => ceremonieUnique({ nom: (D.premierMillion && D.premierMillion.nom) || moiVrai() || "Toi", apercu: true }));   // v21.86 · 👑 js/8-eredor-demarrage.js
     else if (ds.etape) $("#reglages").hidden = true;   // la fenêtre de la règle s'ouvre ensuite (js/5-plateau.js, écouteur de la page)
     else if (ds.admReserve !== undefined) { if (!adminActif()) return; $("#reglages").hidden = true; ouvrirReserve(); }
   });

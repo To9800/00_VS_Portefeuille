@@ -241,14 +241,19 @@ function vsVerMoteur_() {
     return FANT_APERCU;
   }
   function monRecordLocal() { try { const f = JSON.parse(lire(cleFantome()) || "null"); return f && f.f && f.t > 0 ? f : null; } catch (e) { return null; } }
+  const modeFant = () => { try { return typeof avFantMode === "function" ? avFantMode() : "2"; } catch (e) { return "2"; } };
+  /** les fantômes qui existent, quel que soit le choix (pour savoir s'il faut proposer le choix) */
   /** la liste des fantômes de la course : [{ nom, lab, t, p, b, moi }] (le mien d'abord : le meilleur entre l'appareil et le serveur) */
-  function fantomes() {
+  function fantomes(tous) {
     const out = [], loc = monRecordLocal(), srv = apercu() ? null : MON_SRV, mien = loc && (!srv || loc.t <= srv.t) ? loc : srv;
     const prep = (f, nom, lab, moi) => { const F = M.lireFantome(f.f, f.b || ""); if (F && F.p.length >= 4) out.push({ nom, lab, t: +f.t || 0, p: F.p, b: F.b, moi }); };
     if (mien) prep(mien, moiNom() || "moi", "ton record", true);
+    // 👻 03/12 (Théo) : plus que 2 fantômes au plus, comme les petits jeux de Noël : mon record et le 1er du mois (s'il n'est pas moi) ;
+    // et le même choix, gardé sur l'appareil (versus.fantMode) : les 2 · le 1er · mon record · aucun
     const moi = moiNom(), src = apercu() ? fantomesApercu() : FANT_SRV;
-    src.filter(f => f && f.nom && f.nom !== moi && typeof f.f === "string").slice(0, 5).forEach(f => prep(f, f.nom, f.nom, false));
-    return out;
+    const autres = src.filter(f => f && f.nom && f.nom !== moi && typeof f.f === "string" && +f.t > 0).sort((a, b) => a.t - b.t), un = autres[0];
+    if (un && !(mien && +mien.t <= +un.t)) prep(un, un.nom, "👑 " + un.nom + " (1er)", false);
+    const m = tous ? "2" : modeFant(); return m === "off" ? [] : m === "or" ? out.filter(f => !f.moi) : m === "moi" ? out.filter(f => f.moi) : out;
   }
 
   /* ---------- le son : un grondement grave à élan plein (coupé si « moins d'animations »), un choc sourd, une bouchée ---------- */
@@ -392,11 +397,17 @@ function vsVerMoteur_() {
       "<li>✨ L'<b>Épice</b> donne de l'élan ; celle qui frôle un rocher en donne plus.</li>" +
       "<li>👹 Ton meilleur chrono du mois frappe le Baron Harkonnen : plus tu es rapide, plus tu frappes fort. Ensemble, faites-le tomber pour le trophée.</li>" +
       (moi ? "<li>👻 Le ver argenté « ton record » refait ta meilleure course (" + fmt(moi.t) + ").</li>" : "") +
-      (amis.length ? "<li>👥 Avec toi : " + amis.map(a => esc2(a.nom)).join(", ") + ".</li>" : "") + "</ul>" +
+      (amis.length ? "<li>👑 Le ver argenté de " + amis.map(a => esc2(a.nom)).join(", ") + ", le 1er du mois, court avec toi.</li>" : "") + "</ul>" + choixFant() +
       (K.regle && K.regle.length ? '<details class="ver-plus"><summary>La règle complète</summary><ul>' + K.regle.map(l => "<li>" + esc2(l) + "</li>").join("") + "</ul></details>" : "") +
       "<small>" + (rec ? "🏁 Ton record du mois : " + fmt(rec) : "Première course du mois") + (apercu() ? " · aperçu : rien n'est envoyé" : "") + "</small>" +
       '<button type="button" class="ver-go">🪱 Chevaucher le ver</button>');
     J.carte.querySelector(".ver-go").addEventListener("click", () => demarrer());
+    J.carte.querySelectorAll("[data-fant]").forEach(b => b.addEventListener("click", ev => { ev.stopPropagation(); try { stock.set("versus.fantMode", b.dataset.fant); } catch (e) { } J.G = fantomes(); introTexte(); dessiner(J); }));
+  }
+  /** 👻 le choix des fantômes (comme sur les petits jeux de Noël), seulement s'il y a au moins un fantôme à montrer */
+  function choixFant() {
+    if (!fantomes(true).length || typeof AV_FANT_MODES === "undefined") return ""; const m = modeFant();
+    return '<div class="ver-fant"><b>👻 Fantômes</b><span role="radiogroup" aria-label="Fantômes à afficher">' + AV_FANT_MODES.map(x => '<button type="button" role="radio" aria-checked="' + (x[0] === m) + '" data-fant="' + x[0] + '">' + x[1] + "</button>").join("") + "</span></div>";
   }
   function moisCourant() { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; }
   function demarrer() {
@@ -702,6 +713,7 @@ function vsVerMoteur_() {
       "display:flex;flex-direction:column;align-items:center;gap:9px;text-align:center;background:rgba(30,18,28,.9);border:1px solid rgba(255,210,150,.35);border-radius:18px;padding:16px 15px;backdrop-filter:blur(6px);touch-action:auto}" +
       ".ver-carte[hidden]{display:none}.ver-carte p{margin:0}.ver-carte small{color:#D9C2B6;font-size:12.5px}.ver-k{font:900 21px/1.15 Nunito,system-ui,sans-serif;color:#F4C15D}" +
       ".ver-ul{margin:0;padding:0;list-style:none;display:grid;gap:6px;text-align:left;font-size:14px}.ver-plus{align-self:stretch;text-align:left;font-size:13px}.ver-plus summary{cursor:pointer;font-weight:800}.ver-plus ul{margin:6px 0 0;padding-left:18px;display:grid;gap:4px}" +
+      ".ver-fant{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px}.ver-fant span{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}.ver-fant button{font:700 12.5px system-ui,sans-serif;min-height:32px;padding:4px 10px;border-radius:999px;cursor:pointer;background:rgba(255,255,255,.08);color:#F2EEE4;border:1px solid rgba(255,255,255,.28)}.ver-fant button[aria-checked=true]{background:#F7CF55;color:#2A1E00;border-color:#F7CF55}" +
       ".ver-go,.ver-bts button{font:800 16px/1 Nunito,system-ui,sans-serif;color:#1E1424;background:#F4C15D;border:0;border-radius:14px;padding:13px 20px;cursor:pointer}" +
       ".ver-go:focus-visible,.ver-bts button:focus-visible,.ver-x:focus-visible{outline:3px solid #FBEFE0;outline-offset:3px}" +
       ".ver-t{font:900 44px/1 Nunito,system-ui,sans-serif;font-variant-numeric:tabular-nums}.ver-bts{display:flex;gap:10px;margin-top:2px}.ver-bts .ver-fermer{background:rgba(255,255,255,.1);color:#FBEFE0;border:1px solid rgba(255,230,170,.5)}" +

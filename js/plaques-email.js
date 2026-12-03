@@ -1,4 +1,4 @@
-/* v21.89 · préparé par le directeur artistique (03/12/2026), éteint tant que STYLE_PLAQUE = "" (js/3-podium.js). */
+/* v21.90 · plaques émaillées (directeur artistique, validé par Théo le 03/12/2026 ; allumées par STYLE_PLAQUE dans js/3-podium.js). */
 /* ---------- Plaques émaillées (proposition du directeur artistique, 03/12/2026) ----------
    Une plaque = un médaillon gravé (SVG, dessiné par nous, aucun emoji) + un cartouche émaillé (CSS) qui porte le NOM EN ENTIER.
    Paliers : n1 Série (acier) < n2 Rare (argent émaillé) < n3 Épique (or, guilloché) < n4 Légende (or massif, double filet, chanfreins, reflet qui passe).
@@ -110,6 +110,57 @@ const PE_EMB = {
   toque: { dessin: (u, m, k) =>
     '<path d="M12.6 30V22.4Q7 21 8.2 16 9.6 11.4 14 12.6 15.4 8 20 8.4 24.6 8 26 12.6 30.4 11.4 31.8 16 33 21 27.4 22.4V30Z" fill="#FFFFFF" stroke="' + k + '" stroke-width=".7" stroke-linejoin="round"/>' +
     '<path d="M16 22.6V14.6M20 22.6V12.6M24 22.6V14.6" stroke="#C8CDD6" stroke-width=".7"/><path d="M12.6 25.4H27.4V30H12.6Z" fill="' + m + '" stroke="' + k + '" stroke-width=".6"/><path d="M12.6 27.2H27.4" stroke="#FFF6D0" stroke-width=".5"/>' },
+  /* mars · le sourire du Chat : un croissant de dents qui flotte, deux yeux verts, sur des rayures violettes et roses */
+  sourire: { dessin: (u, m, k) => {
+    let r = ""; for (let i = -3; i < 9; i++) r += '<path d="M' + (i * 5) + ' 40L' + (i * 5 + 16) + ' 0" stroke="#E08AD8" stroke-width="2.2" opacity=".55"/>';
+    return r + '<path d="M7.6 20.6Q20 33.4 32.4 20.6Q20 27.4 7.6 20.6Z" fill="#FFFDF6" stroke="' + k + '" stroke-width=".7"/>' +
+      '<path d="M11 22.6V25M14.4 24.2V27.6M18 25V28.8M22 25V28.8M25.6 24.2V27.6M29 22.6V25" stroke="#B8A8C8" stroke-width=".55"/>' +
+      '<path d="M7.6 20.6Q20 33.4 32.4 20.6" fill="none" stroke="' + m + '" stroke-width="1.1"/>' +
+      '<path d="M10.4 13.4Q14 9.8 17.6 13.4Q14 16.2 10.4 13.4Z" fill="url(#' + u + 'yv)" stroke="' + k + '" stroke-width=".5"/><path d="M14 10.8V16" stroke="#0A1A06" stroke-width="1.1" stroke-linecap="round"/>' +
+      '<path d="M22.4 13.4Q26 9.8 29.6 13.4Q26 16.2 22.4 13.4Z" fill="url(#' + u + 'yv)" stroke="' + k + '" stroke-width=".5"/><path d="M26 10.8V16" stroke="#0A1A06" stroke-width="1.1" stroke-linecap="round"/>'; },
+    defs: u => peRg(u, "yv", [[0, "#F4FFB0"], [.6, "#B6E62E"], [1, "#5A7A0A"]]) },
+  /* avril · l'anneau : de l'or vu de biais, l'inscription de feu, la lueur */
+  anneau: { dessin: (u, m, k) =>
+    '<ellipse cx="20" cy="21" rx="13" ry="9" fill="url(#' + u + 'lu)"/>' +
+    '<ellipse cx="20" cy="21" rx="11" ry="6.6" fill="none" stroke="' + k + '" stroke-width="4.6"/><ellipse cx="20" cy="21" rx="11" ry="6.6" fill="none" stroke="' + m + '" stroke-width="3.6"/>' +
+    '<ellipse cx="20" cy="21" rx="11" ry="6.6" fill="none" stroke="#FF8A2B" stroke-width=".7" stroke-dasharray="1.6 .8 .6 .8" opacity=".95"/>' +
+    '<path d="M10.4 18.4Q14 14.8 20 14.4" fill="none" stroke="#FFFBE6" stroke-width=".9" stroke-linecap="round"/>',
+    defs: u => peRg(u, "lu", [[0, "#FF8A2B", .55], [.6, "#FF4A0A", .18], [1, "#000", 0]], 'cx=".5" cy=".5" r=".5"') },
+  /* mai · l'arbre aux âmes : tronc et ramure dans la nuit, lianes lumineuses qui tombent, graines qui flottent */
+  arbre: { dessin: (u, m, k) => {
+    let s = '<ellipse cx="20" cy="34" rx="11" ry="2.4" fill="#7CF7FF" opacity=".3"/>' +
+      '<path d="M16.4 35C17.8 30 18 25 17 19.6L14 15.4M23.6 35C22.2 30 22 25 23 19.6L26 15.4M20 35V17" fill="none" stroke="#8C7AB8" stroke-width="1.6" stroke-linecap="round"/>' +
+      '<path d="M5.6 16.4C9 8.6 31 8.6 34.4 16.4C29 13.6 11 13.6 5.6 16.4Z" fill="#3A2C66" stroke="#7CF7FF" stroke-width=".7" style="filter:drop-shadow(0 0 1px #7CF7FF)"/>';
+    [[7.4, 15.6, 23], [10.6, 14.6, 27], [14, 14, 25], [26, 14, 25], [29.4, 14.6, 27], [32.6, 15.6, 23]].forEach(([x, y, f]) => {
+      s += '<path d="M' + x + " " + y + "Q" + (x + .6) + " " + ((y + f) / 2) + " " + x + " " + f + '" fill="none" stroke="#7CF7FF" stroke-width=".9" style="filter:drop-shadow(0 0 .8px #7CF7FF)"/><circle cx="' + x + '" cy="' + f + '" r=".9" fill="#E8FFFF"/>'; });
+    return s + [[12, 7.4], [28, 7], [20, 5.6], [6, 26], [34, 25]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r=".8" fill="#E8FFFF" opacity=".95"/>').join(""); } },
+  /* juin · le cristal kyber : une gemme taillée qui luit, dans le noir étoilé */
+  cristal: { dessin: (u, m, k) =>
+    [[8, 9], [31, 12], [10, 30], [30, 30], [25, 6]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r=".55" fill="#fff" opacity=".8"/>').join("") +
+    '<ellipse cx="20" cy="20" rx="8" ry="13" fill="url(#' + u + 'ha)"/>' +
+    '<path d="M20 5.6L25.4 12.6V27.4L20 34.4 14.6 27.4V12.6Z" fill="url(#' + u + 'kc)" stroke="#BFF0FF" stroke-width=".6"/>' +
+    '<path d="M20 5.6V34.4M14.6 12.6 20 16 25.4 12.6M14.6 27.4 20 24 25.4 27.4" fill="none" stroke="#E8FBFF" stroke-width=".45" opacity=".8"/><path d="M20 5.6 14.6 12.6V27.4L20 34.4Z" fill="#fff" opacity=".18"/>' +
+    peEclat(17.4, 11, 1.8),
+    defs: u => peLg(u, "kc", [[0, "#D8F6FF"], [.4, "#5AC8FF"], [1, "#0A4A8A"]], 'x1="0" y1="0" x2="1" y2="1"') + peRg(u, "ha", [[0, "#7FD3FF", .7], [1, "#7FD3FF", 0]], 'cx=".5" cy=".5" r=".5"') },
+  /* août · la guirlande de Joyce : les ampoules qui s'allument sur le fil, sur le papier peint */
+  guirlande: { dessin: (u, m, k) => {
+    let s = ""; for (let i = 0; i < 6; i++) s += '<path d="M' + (4 + i * 6.4) + ' 4V36" stroke="#C9B89A" stroke-width="2.4" opacity=".14"/>';
+    s += '<path d="M3 13Q20 25 37 13" fill="none" stroke="#1A1A1A" stroke-width=".9"/><path d="M3 24Q20 34 37 24" fill="none" stroke="#1A1A1A" stroke-width=".9"/>';
+    const b = (x, y, c, a) => '<g transform="translate(' + x + " " + y + ") rotate(" + a + ')"><rect x="-.9" y="-.6" width="1.8" height="1.6" fill="#3A3A3A"/><path d="M0 .8C-1.7 1.6-1.9 3.6-1.1 4.8-.6 5.6.6 5.6 1.1 4.8 1.9 3.6 1.7 1.6 0 .8Z" fill="' + c + '" style="filter:drop-shadow(0 0 1.4px ' + c + ')"/><circle cx="-.5" cy="2.6" r=".45" fill="#fff" opacity=".8"/></g>';
+    [[7, 15.4, "#FF3B3B", -10], [13.4, 18.4, "#3BD16F", -5], [20, 19.2, "#F7CF55", 0], [26.6, 18.4, "#3B8BFF", 5], [33, 15.4, "#FF8A2B", 10], [9.4, 26.6, "#3B8BFF", -8], [16, 28.8, "#FF3B3B", -3], [24, 28.8, "#3BD16F", 3], [30.6, 26.6, "#F7CF55", 8]].forEach(([x, y, c, a]) => { s += b(x, y, c, a); });
+    return s; } },
+  /* septembre · le navire d'Ulysse sur la mer couleur de vin */
+  navire: { dessin: (u, m, k) =>
+    '<path d="M0 27Q5 25 10 27T20 27 30 27 40 27V40H0Z" fill="#0B2E55"/><path d="M0 31Q5 29 10 31T20 31 30 31 40 31" fill="none" stroke="' + m + '" stroke-width=".6" opacity=".8"/>' +
+    '<path d="M6.4 23.4H33.6L30.6 28.6H10Z" fill="#7A4A22" stroke="' + k + '" stroke-width=".6"/><path d="M8 25.4H32" stroke="' + m + '" stroke-width=".6"/><path d="M33.6 23.4Q36 21 35 18.6" fill="none" stroke="#7A4A22" stroke-width="1.4" stroke-linecap="round"/>' +
+    [11, 14.4, 17.8, 21.2, 24.6, 28].map(x => '<path d="M' + x + ' 28L' + (x - 1.6) + ' 32" stroke="#5A3412" stroke-width=".6"/>').join("") +
+    '<path d="M20 23.4V6" stroke="' + k + '" stroke-width="1.1"/><path d="M12.6 8.4Q20 6.8 27.4 8.4L26.4 20.4Q20 19.2 13.6 20.4Z" fill="#F4EBD6" stroke="' + k + '" stroke-width=".55"/>' +
+    '<path d="M13.4 12.4H26.6M13.4 16.4H26.6" stroke="#B0182C" stroke-width="1.2" opacity=".85"/><circle cx="20" cy="14.4" r="1.7" fill="none" stroke="' + m + '" stroke-width=".7"/>' },
+  /* novembre · les ailes de la liberté : l'aile blanche et l'aile bleue, plumes festonnées, qui se rejoignent au centre */
+  ailes: { dessin: (u, m, k) => {
+    const aile = (c, t) => '<path d="M21 29C21 21 18.6 12.6 5 8.6Q5.4 13.4 8.4 15.6Q8.4 19.2 11.6 20.4Q12 23.6 15.2 24.4Q16.4 27.8 21 29Z" fill="' + c + '" stroke="' + t + '" stroke-width=".7" stroke-linejoin="round"/>' +
+      '<path d="M8.4 15.6 14.6 13.4M11.6 20.4 17.2 17M15.2 24.4 19.6 21.2" fill="none" stroke="' + t + '" stroke-width=".55"/><path d="M8 10.4C13 11.6 17 14 19 18" fill="none" stroke="' + t + '" stroke-width=".4" opacity=".6"/>';
+    return '<g transform="translate(0 1)">' + aile("#FFFFFF", "#2A4A8A") + '<g transform="translate(40 0) scale(-1 1)">' + aile("#2F63C4", "#E8F0FF") + "</g></g>"; } },
   /* titres 2027 */
   drapeau: { dessin: (u, m, k) =>
     '<path d="M11 8V33" stroke="' + k + '" stroke-width="2.6" stroke-linecap="round"/><path d="M11 8V33" stroke="' + m + '" stroke-width="1.6" stroke-linecap="round"/><circle cx="11" cy="7.4" r="1.7" fill="' + m + '" stroke="' + k + '" stroke-width=".4"/>' +
@@ -165,10 +216,18 @@ const PE_DISQUE = {
   braise: [[0, "#5C2C0C"], [.6, "#2E1406"], [1, "#160802"]],
   sarcelle: [[0, "#2EC4B6"], [.6, "#0F5A54"], [1, "#062A27"]],
   ardoise: [[0, "#6E7C8A"], [.6, "#34404C"], [1, "#161D24"]],
+  rose: [[0, "#C97BE0"], [.6, "#7B3FB8"], [1, "#3A1460"]],
+  feu: [[0, "#5A1E0A"], [.6, "#2A0C04"], [1, "#120402"]],
+  pandora: [[0, "#2A3A7A"], [.6, "#121A44"], [1, "#060A20"]],
+  espace: [[0, "#2A3040"], [.6, "#11151F"], [1, "#05070C"]],
+  papier: [[0, "#6A5440"], [.6, "#3A2C22"], [1, "#1E1612"]],
+  mer: [[0, "#7FC4FF"], [.55, "#2E7DB8"], [1, "#0A2A44"]],
+  terre: [[0, "#8A7A5A"], [.6, "#4A3E2A"], [1, "#221C12"]],
   acier: [[0, "#F4F6F8"], [.6, "#C3CAD2"], [1, "#7D8692"]]
 };
 const PE_DEF = {
   serie: { n: 1, metal: "ar", disque: "acier", emb: "roue", email: "acier", nom: "Série" },
+  /* 🎁 Chercheur de Noël : B (la boussole) choisi par Théo le 03/12/2026 ; A (carte au trésor) et C (sceau de cire) gardés, NON attribués, pour une future récompense */
   chA: { n: 2, metal: "ar", disque: "parchemin", emb: "carte", email: "sapin", nom: "Chercheur de Noël" },
   chAor: { n: 4, metal: "or", disque: "parchemin", emb: "carte", email: "sapin", nom: "Chercheur de Noël", or: true },
   chB: { n: 2, metal: "ar", disque: "nuit", emb: "boussole", email: "nuit", nom: "Chercheur de Noël" },
@@ -181,13 +240,23 @@ const PE_DEF = {
   roinoel26: { n: 4, metal: "or", disque: "rubis", emb: "sapin", email: "rubis", nom: "Roi de Noël 2026" },
   ticketor: { n: 4, metal: "or", disque: "choco", emb: "ticket", email: "choco", nom: "Ticket d'or" },
   coupsaison: { n: 4, metal: "or", disque: "amethyste", emb: "laurier", email: "amethyste", nom: "Coup de la saison" },
-  epice: { n: 3, metal: "or", disque: "sable", emb: "dune", email: "sable", nom: "Yeux de l'Épice" },
-  voliere: { n: 3, metal: "or", disque: "nuitbleue", emb: "chouette", email: "nuitbleue", nom: "La Volière" },
-  toquedor: { n: 3, metal: "or", disque: "azur", emb: "toque", email: "azur", nom: "Toque d'or" },
+  /* 🎲 « Meilleur du mois » : une plaque, dix émaux (un par mini-jeu, MJ_OBJETS de js/9-minijeux.js ; les identifiants d'avant restent ses variantes) */
+  epice: { n: 3, metal: "or", disque: "sable", emb: "dune", email: "sable", nom: "Meilleur de janvier" },
+  voliere: { n: 3, metal: "or", disque: "nuitbleue", emb: "chouette", email: "nuitbleue", nom: "Meilleur de février" },
+  cheshire: { n: 3, metal: "or", disque: "rose", emb: "sourire", email: "rose", nom: "Meilleur de mars" },
+  precieux: { n: 3, metal: "or", disque: "feu", emb: "anneau", email: "feu", nom: "Meilleur d'avril" },
+  eywa: { n: 3, metal: "or", disque: "pandora", emb: "arbre", email: "pandora", nom: "Meilleur de mai" },
+  kyber: { n: 3, metal: "or", disque: "espace", emb: "cristal", email: "espace", nom: "Meilleur de juin" },
+  toquedor: { n: 3, metal: "or", disque: "azur", emb: "toque", email: "azur", nom: "Meilleur de juillet" },
+  joyce: { n: 3, metal: "or", disque: "papier", emb: "guirlande", email: "papier", nom: "Meilleur d'août" },
+  ithaque: { n: 3, metal: "or", disque: "mer", emb: "navire", email: "mer", nom: "Meilleur de septembre" },
+  bataillon: { n: 3, metal: "or", disque: "terre", emb: "ailes", email: "terre", nom: "Meilleur de novembre" },
   drapeau2027: { n: 3, metal: "or", disque: "ardoise", emb: "drapeau", email: "rubis", nom: "Drapeau 2027" },
   flamme2027: { n: 3, metal: "or", disque: "braise", emb: "flamme", email: "braise", nom: "Flamme 2027" },
   flair2027: { n: 3, metal: "or", disque: "sarcelle", emb: "oeil", email: "sarcelle", nom: "Flair 2027" },
-  recrue: { n: 2, metal: "ar", disque: "ardoise", emb: "chevrons", email: "ardoise", nom: "Recrue 2026" }
+  recrue: { n: 2, metal: "ar", disque: "glace", emb: "flocon", email: "glace", nom: "Hiver 2026", tag: "Recrue" },   // 🔰 Recrue 2026 = la mention « Recrue » de la plaque Hiver 2026
+  /* médaillon gardé pour une future récompense (non attribué) : les chevrons de l'ancienne Recrue */
+  chevrons: { n: 2, metal: "ar", disque: "ardoise", emb: "chevrons", email: "ardoise", nom: "Recrue" }
 };
 function peEsc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
 /** la plaque complète. o.deux = nom sur deux lignes (case étroite de l'écurie) ; o.nom = autre texte */
@@ -195,7 +264,7 @@ function peHtml(id, o) {
   o = o || {}; const d = PE_DEF[id]; if (!d) return "";
   const u = "pe" + (++PE_UID), dd = Object.assign({}, d, { disque: PE_DISQUE[d.disque] || PE_DISQUE.acier });
   const med = d.sceau ? peSceau(u, d) : peMedaillon(u, dd, Object.assign({}, PE_EMB[d.emb], { dessin: (uu, m, k) => PE_EMB[d.emb].dessin(uu, m, k, d.or) }));
-  const cls = "pe pe-n" + d.n + " pe-" + d.metal + " pe-em-" + d.email + (d.or ? " pe-dor" : "") + (o.deux && (o.nom || d.nom).length > 10 ? " pe-2l" : "") + (o.cls ? " " + o.cls : "");
+  const cls = "pe pe-n" + d.n + " pe-" + d.metal + " pe-em-" + d.email + (d.or ? " pe-dor" : "") + (o.deux && ((o.nom || d.nom).length > (o.max || 10) || d.tag) ? " pe-2l" : "") + (o.cls ? " " + o.cls : "");
   return '<span class="' + cls + '">' + med + '<span class="pe-cadre"><span class="pe-champ"><span class="pe-nom">' + peEsc(o.nom || d.nom) + "</span>" +
     (d.tag ? '<span class="pe-tag">' + peEsc(d.tag) + "</span>" : "") + "</span></span></span>";
 }

@@ -345,7 +345,7 @@ const ITEMS = {
   livree: { couleur: "Couleur", chrome: "Chrome", or: "Or", neon: "Néon", arcenciel: "Prisme", oranime: "Or vivant", platine: "Platine", rubis: "Rubis", galaxie: "Galaxie", orrose: "Or rose", chocolat: "Chocolat fondant", roinoel: "Roi de Noël", carte: "Carte à jouer", ver: "Peau des sables", rayures: "Rayures", damier: "Damier", bicolore: "Bicolore", flammes: "Flammes" },
   trainee: { simple: "Simple", halo: "Halo", flammes: "Flammes", etincelles: "Étincelles", comete: "Comète", supernova: "Supernova", turbo: "Turbo", arcenciel: "Arc-en-ciel", cables: "Câbles d'acier", flocons: "Flocons", sabre: "Sabre lumineux", glitch: "Faille", pointilles: "Pointillés", double: "Double", ruban: "Ruban", fumee: "Fumée" },
   klaxon: { confettis: "Confettis", damier: "Damier", feu: "Feu d'artifice", parade: "Parade", billets: "Pluie de billets", fanfare: "Fanfare royale", cibles: "Dans le mille", fusees: "Décollage", trophees: "Pluie de trophées", ouvriers: "Fanfare des petits ouvriers", pouet: "Pouet", trompette: "Trompette", sifflet: "Sifflet" },
-  plaque: { aucune: "Aucune", metronome: "Le Métronome", bouclier: "Bouclier", contre: "Contre-attaque", remontada: "Roi de la remontée", premiersang: "Premier sang", fidele: "Fidèle au poste", vingt: "Pointeur", coupsaison: "Coup de la saison", ratatouille: "Ratatouille", ticketor: "Ticket d'or", carredas: "Carré d'as", epice: "Yeux de l'Épice", voliere: "La Volière", cheshire: "Sourire du Chat", precieux: "Mon précieux", eywa: "Arbre-lumière", kyber: "Kyber", toquedor: "Toque d'or", joyce: "Joyce", ithaque: "Ithaque", bataillon: "Bataillon", cheval: "Cheval de bois", hiver26: "Hiver 2026", hiverdore: "Hiver 2026 doré", roinoel26: "Roi de Noël 2026", chercheur: "Chercheur de Noël", chercheuror: "Chercheur de Noël d'or", recrue: "Recrue 2026", drapeau2027: "Drapeau 2027", flamme2027: "Flamme 2027", flair2027: "Flair 2027" }
+  plaque: { aucune: "Aucune", metronome: "Le Métronome", bouclier: "Bouclier", contre: "Contre-attaque", remontada: "Roi de la remontée", premiersang: "Premier sang", fidele: "Fidèle au poste", vingt: "Pointeur", coupsaison: "Coup de la saison", ratatouille: "Ratatouille", ticketor: "Ticket d'or", carredas: "Carré d'as", epice: "Meilleur de janvier", voliere: "Meilleur de février", cheshire: "Meilleur de mars", precieux: "Meilleur d'avril", eywa: "Meilleur de mai", kyber: "Meilleur de juin", toquedor: "Meilleur de juillet", joyce: "Meilleur d'août", ithaque: "Meilleur de septembre", bataillon: "Meilleur de novembre", cheval: "Cheval de bois", hiver26: "Hiver 2026", hiverdore: "Hiver 2026 doré", roinoel26: "Roi de Noël 2026", chercheur: "Chercheur de Noël", chercheuror: "Chercheur de Noël d'or", recrue: "Hiver 2026 Recrue", drapeau2027: "Drapeau 2027", flamme2027: "Flamme 2027", flair2027: "Flair 2027" }
 };
 const BASE_ECURIE = { casque: "uni", circuit: "classique", fond: "couleur", finition: "aucune", livree: "couleur", trainee: "simple", klaxon: "confettis", plaque: "aucune" };
 /* v20.61 (Théo, 25/11) · objets de DÉPART en plus de la série : à tout le monde, dès l'ouverture de l'écurie (1/12/2026). Les objets génériques
@@ -473,6 +473,7 @@ function debloques(nom) {
 function gainsSecret(x) { return [x.gain].concat(x.bonus ? [x.bonus] : []); }
 /** « Casque « Foudre » + Avatar « Néon » » */
 function libGains(l) {
+  l = l.filter(([s, id]) => typeof objetRetire !== "function" || !objetRetire(s, id));   // v21.90 : objets retirés ou fondus (plan de collection)
   const vus = l.filter(([s, id]) => !objetMystere(s, id)), n = l.length - vus.length;   // v21.89 : les objets du millionnaire restent secrets (objetMystere)
   return vus.map(([s, id]) => (SLOTS.find(z => z[0] === s) || [, "Objet"])[1] + " « " + ITEMS[s][id] + " »").concat(n ? [(n > 1 ? n + " récompenses secrètes" : "une récompense secrète") + " (on ne les découvre qu'en les gagnant)"] : []).join(" + ");
 }
@@ -537,9 +538,24 @@ function plaqueDe(nom) {
   return '<span class="plaque' + classePlaque(p) + '" data-bdg="' + bdg + '">' + iconePlaque(p) + esc(ITEMS.plaque[p]) + "</span> ";
 }
 /* v21.89 (directeur artistique, Théo 03/12 : « ni faites ni à faire ») · plaques émaillées : médaillon gravé dessiné + cartouche émaillé, nom en entier (js/plaques-email.js).
-   STYLE_PLAQUE = "" garde l'ancien dessin (rien ne change tant que Théo n'a pas choisi) ; "A" carte au trésor, "B" boussole, "C" sceau de cire = le Chercheur de Noël choisi. */
-let STYLE_PLAQUE = "";
-function idPlaqueEmail(id) { if (!STYLE_PLAQUE || typeof peHtml !== "function") return null; if (id === "chercheur") return "ch" + STYLE_PLAQUE; if (id === "chercheuror") return "ch" + STYLE_PLAQUE + "or"; return PE_DEF[id] && !/^ch[ABC]/.test(id) && id !== "serie" ? id : null; }
+   Théo a choisi le 03/12 : "B" (la boussole) ; "A" (carte au trésor) et "C" (sceau de cire) restent dans js/plaques-email.js pour une future récompense ; "" = l'ancien dessin. */
+let STYLE_PLAQUE = "B";
+function idPlaqueEmail(id) { if (!STYLE_PLAQUE || typeof peHtml !== "function") return null; if (id === "chercheur") return "ch" + STYLE_PLAQUE; if (id === "chercheuror") return "ch" + STYLE_PLAQUE + "or"; return PE_DEF[id] && !/^ch[ABC]/.test(id) && id !== "serie" && id !== "chevrons" ? id : null; }
+/* v21.90 · plan de collection (Théo, 03/12) : 10 plaques RETIRÉES ne sont plus proposées ; la finition « Feuille d'or » est fondue dans la plaque Ticket d'or.
+   Règle d'honneur : les identifiants restent (serveur, gains, objets déjà gagnés) ; un objet déjà PORTÉ reste proposé et s'affiche toujours. */
+const PLAQUES_RETIREES = ["metronome", "bouclier", "contre", "remontada", "premiersang", "fidele", "vingt", "ratatouille", "carredas", "cheval"];
+const OBJETS_FONDUS = [["finition", "feuilledor"]];
+function objetRetire(slot, id) { return slot === "plaque" && PLAQUES_RETIREES.includes(id) || OBJETS_FONDUS.some(g => g[0] === slot && g[1] === id); }
+/** proposé dans l'écurie ? (retirés : non ; « Meilleur du mois » : les émaux gagnés + celui du mois en cours à gagner ; ce qu'on porte : toujours) */
+function objetPropose(slot, id, moi) {
+  try {
+    if (moi && equipDe(moi)[slot] === id) return true;
+    if (objetRetire(slot, id)) return false;
+    const m = slot === "plaque" && typeof MJ_OBJETS !== "undefined" ? MJ_OBJETS["plaque." + id] : 0;
+    if (m) return debloques(moi || "").has("plaque." + id) || (typeof mjMoisNum === "function" && mjMoisNum() === m);
+    return true;
+  } catch (e) { return true; }
+}
 function plaqueEmail(id, o) { const k = idPlaqueEmail(id); return k ? peHtml(k, o) : ""; }
 /** v20.46 · plaques émaillées à part : Ratatouille (plaque de rue parisienne, bleue), Ticket d'or (feuille d'or), Carré d'as, et les plaques des mini-jeux ; les autres restent en métal */
 function classePlaque(id) { return ["ratatouille", "ticketor", "carredas", "epice", "voliere", "cheshire", "precieux", "eywa", "kyber", "toquedor", "joyce", "ithaque", "bataillon", "cheval", "hiver26", "hiverdore", "roinoel26", "chercheur", "chercheuror", "recrue", "drapeau2027", "flamme2027", "flair2027"].includes(id) ? " pl-" + id : ""; }
@@ -1840,7 +1856,7 @@ function objetCache(slot, id) { const o = origineItem(slot, id); return !!o.mill
 function idsSlot(slot) { const dec = ecurieDepart(), a = dec ? debloques(moiPilote() || "") : null;   // v20.61 : en décembre, seulement les objets de départ (et ce qu'on a déjà)
   const moi = moiPilote() || "", ch = slot === "plaque" ? debloques(moi) : null;   // 🎁 Chercheur de Noël, 🔰 Recrue 2026 : seulement si gagnées
   let own = null; const aMoi = k => (own = own || debloques(moi)).has(k);   // 🎅 les objets du roi de Noël : seulement chez le roi
-  return Object.keys(ITEMS[slot]).filter(id => (!estGainRoi(slot, id) || aMoi(slot + "." + id)) && (!dec || estDepart(slot, id) || a.has(slot + "." + id)) && (!ch || !(estGainChercheur(slot, id) || estGainRecrue(slot, id) || estGainDore(slot, id) || titreDeGain(slot, id)) || ch.has(slot + "." + id)) && !objetReserve(slot, id) && (!estGainTicket(slot, id) || ticketVisible()) && (typeof mjObjetVisible !== "function" || mjObjetVisible(slot, id, moi))
+  return Object.keys(ITEMS[slot]).filter(id => objetPropose(slot, id, moi)).filter(id => (!estGainRoi(slot, id) || aMoi(slot + "." + id)) && (!dec || estDepart(slot, id) || a.has(slot + "." + id)) && (!ch || !(estGainChercheur(slot, id) || estGainRecrue(slot, id) || estGainDore(slot, id) || titreDeGain(slot, id)) || ch.has(slot + "." + id)) && !objetReserve(slot, id) && (!estGainTicket(slot, id) || ticketVisible()) && (typeof mjObjetVisible !== "function" || mjObjetVisible(slot, id, moi))
     && !prisParAutre(slot, id, moi)); }
 /** v20.70 (Théo, 25/11) · un objet EXCLUSIF (1er seulement, Légende) déjà pris par un autre pilote disparaît des objets bloqués : on ne pourra plus jamais l'avoir */
 function prisParAutre(slot, id, moi) {
@@ -1993,7 +2009,7 @@ function aideVuEcu() {
     (acc === "noel" ? " En décembre, ta tête porte le bonnet de Noël." : acc ? " Ta tête porte aussi l'accessoire du mois." : " L'accessoire du mois arrive le 1er décembre.") + "</p>";
 }
 function htmlGrilleEcu(qui, e) {
-  return D.personnes.map(p => { const eq = p.nom === qui ? e : equipDe(p.nom); return '<div class="gr-w' + (ECU_VOIR === p.nom ? " on" : "") + '"><button type="button" class="gr-l' + (ECU_VOIR === p.nom ? " on" : "") + '" data-voir="' + esc(p.nom) + '" aria-label="Voir l\'écurie de ' + esc(p.nom) + '">' + avatar(p.nom, eq) + "<b>" + nomLivree(p.nom, eq) + "</b>" + (eq.plaque !== "aucune" ? plaqueEmail(eq.plaque) || '<span class="plaque">' + esc(ITEMS.plaque[eq.plaque]) + "</span>" : "") + '<span class="num">#' + eq.numero + " ›</span></button>" +
+  return D.personnes.map(p => { const eq = p.nom === qui ? e : equipDe(p.nom); return '<div class="gr-w' + (ECU_VOIR === p.nom ? " on" : "") + '"><button type="button" class="gr-l' + (ECU_VOIR === p.nom ? " on" : "") + '" data-voir="' + esc(p.nom) + '" aria-label="Voir l\'écurie de ' + esc(p.nom) + '">' + avatar(p.nom, eq) + "<b>" + nomLivree(p.nom, eq) + "</b>" + (eq.plaque !== "aucune" ? plaqueEmail(eq.plaque, { deux: true, max: 17 }) || '<span class="plaque">' + esc(ITEMS.plaque[eq.plaque]) + "</span>" : "") + '<span class="num">#' + eq.numero + " ›</span></button>" +
     '<button type="button" class="gr-f" data-gp-fiche="' + esc(p.nom) + '" aria-label="Vitrine de ' + esc(p.nom) + '"><span aria-hidden="true">🏆</span><small>Vitrine</small></button></div>'; }).join("");   // v20.71 (Théo) : la ligne = son écurie, 📂 = sa fiche
 }
 /* ---------- v20.84 (Théo) · 💾 « Enregistrer » en haut : dans l'en-tête de la voiture, allumé (pastille « modifié ») dès qu'un changement attend ;

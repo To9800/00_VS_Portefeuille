@@ -100,3 +100,6 @@ Ce fichier n'est **pas** lu automatiquement : seulement quand Théo le demande. 
 ## Idée gardée (Théo, 03/12) : héberger le serveur du jeu ailleurs que Google
 - Google Apps Script : 1 à 3 s par appel (plus au réveil), un seul envoi à la fois (« serveur occupé »), petites pannes passagères.
 - Piste : en janvier, avec 3-4 semaines de mesures (🩺 Santé : durée et échecs de chaque appel, lancée le 03/12), déménager **seulement le jeu** (scores, jetons, classements) vers un hébergeur rapide (Cloudflare, Supabase…), les portefeuilles restant dans Google. Jamais en plein championnat.
+
+## Médaillons de plaque gardés, à réutiliser pour une future récompense (Théo, 03/12)
+- Dessinés pour la plaque Chercheur de Noël (Théo a choisi B, la boussole) ; Théo aime aussi les deux autres : **A « carte au trésor »** (loupe d'argent sur parchemin, chemin en pointillés, croix rouge, émail vert sapin) et **C « sceau de cire »** (cachet coulé, étoile en relief, rubans, émail rouge), chacun en argent et en or. Dans le code, nommés et non attribués : `chA`, `chAor`, `chC`, `chCor` de `PE_DEF` (js/plaques-email.js). Aussi gardé : le médaillon `chevrons` (ancienne plaque Recrue).

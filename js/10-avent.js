@@ -758,6 +758,18 @@ function avFantomesPartie(id) {
   if (S && S.tr && !S.moi && S.nom && S.nom !== moi) l.push({ tr: S.tr, nom: S.nom, or: true });
   return l;
 }
+/** 👻 03/12 (Théo) : chacun choisit ses fantômes (réglage de l'appareil, pour tous les petits jeux), sur le voile avant de jouer :
+    « 2 » = les deux (par défaut), « or » = seulement le 1er, « moi » = seulement mon record, « off » = aucun. Mon tracé est toujours noté. */
+const AV_FANT_MODES = [["2", "Les 2"], ["or", "👑 Le 1er"], ["moi", "👻 Mon record"], ["off", "Aucun"]];
+function avFantMode() { try { const m = stock.get("versus.fantMode"); return AV_FANT_MODES.some(x => x[0] === m) ? m : "2"; } catch (e) { return "2"; } }
+function avFantFiltre(l) { const m = avFantMode(); return m === "off" ? [] : m === "or" ? l.filter(f => !f.moi) : m === "moi" ? l.filter(f => f.moi) : l; }
+function avFantChoix(z, l, maj) {
+  if (!z) return; z.hidden = !l.length; if (!l.length) return; const m = avFantMode(), vus = avFantFiltre(l);
+  z.innerHTML = '<span class="avj-fant-t">👻 Fantômes</span><span class="avj-fant-l" role="radiogroup" aria-label="Fantômes à afficher">' +
+    AV_FANT_MODES.map(x => '<button type="button" role="radio" aria-checked="' + (x[0] === m) + '" data-fant="' + x[0] + '">' + x[1] + "</button>").join("") + "</span>" +
+    '<span class="avj-fant-q">' + esc(vus.length ? avLegendeFantomes(vus) : m === "off" ? "aucun fantôme" : m === "moi" ? "pas encore de record à rejouer" : "c'est toi le 1er : rien d'autre à montrer") + "</span>";
+  z.querySelectorAll("[data-fant]").forEach(b => b.addEventListener("click", ev => { ev.stopPropagation(); try { stock.set("versus.fantMode", b.dataset.fant); } catch (e) { } maj(); }));
+}
 function avLegendeFantomes(l) { return l.map(f => f.moi ? "👻 ton record" : "👑 " + f.nom + " (1er)").join(" · "); }
 /** le fantôme du 1er de ce jeu, demandé au serveur (au plus une fois par minute et par jeu ; jamais en aperçu ni en simulation : aventEnLigne) */
 async function chargerFantomeAvent(id, apres) {
@@ -806,7 +818,7 @@ function avBarreLimite(c, reste, total) { const f = avBorne(reste / total, 0, 1)
 function jeuAvent(zone, id) {
   const J = JEUX_AVENT[id], W = 320, H = 400, dpr = Math.min(2, window.devicePixelRatio || 1);
   zone.innerHTML = '<div class="avj"><canvas class="avj-c" width="' + W * dpr + '" height="' + H * dpr + '" aria-label="' + esc(J.nom) + '"></canvas>' +
-    '<div class="avj-voile"><span class="avj-ico" aria-hidden="true">' + J.ico + "</span>" + (J.vies ? '<p class="avj-neuf">❤️ Nouveau : 3 vies, plus de chrono</p>' : "") + (J.parcours ? '<p class="avj-parcours">🧭 Même parcours pour tout le monde</p>' : "") + "<p>" + esc(J.aide) + '</p><p class="avj-rec"></p>' + (J.fantX ? '<p class="avj-fant" hidden></p>' : "") + '<button class="btn acc" type="button" data-avj="go">▶ ' + (J.libre ? "Dessiner" : "Jouer") + "</button></div></div>" +
+    '<div class="avj-voile"><span class="avj-ico" aria-hidden="true">' + J.ico + "</span>" + (J.vies ? '<p class="avj-neuf">❤️ Nouveau : 3 vies, plus de chrono</p>' : "") + (J.parcours ? '<p class="avj-parcours">🧭 Même parcours pour tout le monde</p>' : "") + "<p>" + esc(J.aide) + '</p><p class="avj-rec"></p>' + (J.fantX ? '<div class="avj-fant" hidden></div>' : "") + '<button class="btn acc" type="button" data-avj="go">▶ ' + (J.libre ? "Dessiner" : "Jouer") + "</button></div></div>" +
     (J.libre ? '<button class="btn ghost avj-eff" type="button" data-avj="eff">🧽 Tout effacer</button>' : "");
   const cv = zone.querySelector("canvas"), ctx = cv.getContext("2d"), voile = zone.querySelector(".avj-voile");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -821,7 +833,7 @@ function jeuAvent(zone, id) {
     G.perdre = rate => avPerdre(G, rate); G.J = J;
     doigts.clear();
     if (enJeu) { G.t0 = performance.now(); G.cache = 0; G.cacheDe = document.hidden ? G.t0 : 0; G.pid = avPid(); }   // ⏱️ v21.71 : départ en temps réel (chrono), n° de partie (jeton)
-    if (enJeu && J.fantX && avFantPermis()) { G.trace = []; G.fants = avFantomesPartie(id); }   // 👻 v21.64 : on note ma position ; les fantômes de cette partie
+    if (enJeu && J.fantX && avFantPermis()) { G.trace = []; G.fants = avFantFiltre(avFantomesPartie(id)); }   // 👻 v21.64 : on note ma position ; les fantômes de cette partie
     J.init(G);
   }
   function terminer() {
@@ -837,7 +849,7 @@ function jeuAvent(zone, id) {
     else if (valide && !J.libre && !fige) majClassementsAvent();
     sonAvent("fin");
     voile.innerHTML = '<span class="avj-ico" aria-hidden="true">' + (mieux ? "🏅" : J.ico) + "</span><b>" + esc(G.nonClasse ? "Non classée" : fmt(G.score)) + "</b>" + (G.msg ? "<p>" + esc(G.msg) + "</p>" : "") +
-      '<p class="avj-rec">' + (fige ? "🔒 Classement figé le 24 décembre à 23 h 59 : ce score est pour le plaisir." + (av !== undefined ? " Ton record : " + esc(fmt(av)) : "") : mieux ? (av === undefined ? "Premier score : c'est ton record !" : "Nouveau record ! Il compte au classement.") : av !== undefined ? "🏅 Ton record : " + esc(fmt(av)) : "") + esc(avGardeTexte(id, mieux ? sc : av, fmt)) + '</p>' + (J.fantX ? '<p class="avj-fant" hidden></p>' : "") + '<button class="btn acc" type="button" data-avj="go">🔁 Rejouer</button>';
+      '<p class="avj-rec">' + (fige ? "🔒 Classement figé le 24 décembre à 23 h 59 : ce score est pour le plaisir." + (av !== undefined ? " Ton record : " + esc(fmt(av)) : "") : mieux ? (av === undefined ? "Premier score : c'est ton record !" : "Nouveau record ! Il compte au classement.") : av !== undefined ? "🏅 Ton record : " + esc(fmt(av)) : "") + esc(avGardeTexte(id, mieux ? sc : av, fmt)) + '</p>' + (J.fantX ? '<div class="avj-fant" hidden></div>' : "") + '<button class="btn acc" type="button" data-avj="go">🔁 Rejouer</button>';
     voile.hidden = false; brancherGo(); majLegende(); chargerFantomeAvent(id, majLegende);
   }
   function brancherGo() { const b = voile.querySelector('[data-avj="go"]'); if (b) b.addEventListener("click", ev => { ev.stopPropagation();
@@ -875,7 +887,7 @@ function jeuAvent(zone, id) {
   cv.addEventListener("pointerup", lacher); cv.addEventListener("pointercancel", lacher);
   const eff = zone.querySelector('[data-avj="eff"]'); if (eff) eff.addEventListener("click", () => { if (G) { G.s.tr = []; } });
   /** 👻 la petite légende des fantômes de la prochaine partie, sur le voile (luge et cadeaux seulement) */
-  function majLegende() { try { const z = voile.querySelector(".avj-fant"); if (!z) return; const t = avLegendeFantomes(avFantomesPartie(id)); z.textContent = t; z.hidden = !t; } catch (e) { } }
+  function majLegende() { try { avFantChoix(voile.querySelector(".avj-fant"), avFantomesPartie(id), majLegende); } catch (e) { } }
   nouveau(false); majRecord(); brancherGo(); majLegende(); if (J.fantX) chargerFantomeAvent(id, majLegende); raf = requestAnimationFrame(boucle);
   return { stop() { vivant = false; cancelAnimationFrame(raf); document.removeEventListener("visibilitychange", vis); }, demarrer() { nouveau(true); voile.hidden = true; }, etat: () => G };
 }

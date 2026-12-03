@@ -10,7 +10,11 @@
    3. pastille sur « 🎮 Jeux » quand la case du jour attend, aucune quand elle est ouverte ;
    4. stats : roi AUX POINTS (5·3·2·1), ⭐ en vitrine ; acharné ; série ; lève-tôt / noctambule (heure de Paris) ; progression ; compteur du groupe ;
       écart avec le 1er ; records avec paliers 🥉 🥈 🥇 et la médaille de chacun ; jeux des cases à venir cachés ; aucun montant, rien de 2027 ;
-   5. 0 erreur JS ; 390 px clair et sombre sans débordement ; aucune animation nouvelle. */
+   5. 0 erreur JS ; 390 px clair et sombre sans débordement ; aucune animation nouvelle ;
+   6. (03/12, Théo) UN SEUL roi, aux points : pour l'admin, plus de bloc vert « course au roi » dans le calendrier, la ligne « 👑 Roi de Noël : tu es 3e · voir »
+      mène au classement des stats ; règles (?) aux points ; « qui mène chaque jeu » avec les points ; mêmes jeux comptés que la course au roi
+      (un record d'une case pas ouverte le jour même ne donne aucun point) ; pour un joueur, le bloc vert est là, inchangé ;
+   7. 🏆 records : une ligne par jeu (🏆 qui et combien, ma médaille), repliée ; le jeu du jour dépliée ; un toucher déplie / replie (aria-expanded). */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
 const DOSSIER = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "jeux-onglet");
@@ -39,7 +43,9 @@ async function page(b, o) {
   if (o.sans) await p.route("**/js/18-jeux.js*", r => r.fulfill({ contentType: "text/javascript", body: "" }));   // l'appli d'avant : sans le fichier
   const nom = o.session.nom || "Théo";
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}");
-    if (c.action === "avent" || c.action === "aventCase") return r.fulfill({ contentType: "application/json", body: JSON.stringify(avent(nom, o.ouvertes)) });
+    if (c.action === "avent" || c.action === "aventCase") { const a = avent(nom, o.ouvertes);
+      if (o.sansTheoCadeaux) { a.classements.cadeaux = a.classements.cadeaux.filter(x => x.nom !== "Théo"); }   // case 2 pas ouverte le jour même : le serveur n'a jamais compté son jeu
+      return r.fulfill({ contentType: "application/json", body: JSON.stringify(a) }); }
     r.fulfill({ contentType: "application/json", body: JSON.stringify(c.action === "tickets" ? { ok: true, ouvert: false } : c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : c.action === "mj" ? { ok: true, ouvert: false } : c.action === "semaine" ? { ok: true, ouvert: false } : donnees(o.session)) }); });
   await p.addInitScript(f => { for (const k of ["cle:x", "q3dAffichette:1", "tuto1:1", "bullePortrait:1", "chauffe1:1", "saison1:1", "ecurieTeaser:1", "aventVies:1", "lutinVu:1", "exclVus:[]"]) { const i = k.indexOf(":"); localStorage.setItem("versus." + k.slice(0, i), k.slice(i + 1)); }
     localStorage.setItem("versus.avent", JSON.stringify(f.ouvertes)); localStorage.setItem("versus.aventAuto", "20261203");
@@ -65,6 +71,27 @@ const deborde = () => [...document.querySelectorAll("#v-trophees *")].filter(e =
     ok(!a.jx && !/jx-/.test(a.cls) && a.h === z.h && a.tab === z.tab && a.cls === z.cls && a.h.length > 500, lib + " : le Podium est EXACTEMENT celui de l'appli d'avant (même contenu qu'avec js/18-jeux.js retiré), aucun interrupteur", { jx: a.jx, cls: a.cls, memeH: a.h === z.h, memeTab: a.tab === z.tab });
     ok(!A.err.length && !B.err.length, lib + " : 0 erreur JS", A.err.concat(B.err));
   }
+  { // 6 · un joueur : le bloc vert « course au roi » se déplie comme avant, identique à l'appli sans js/18-jeux.js
+    const vert = async sans => { const A = await page(b, { session: CLEMENT, ouvertes: [1, 2], sans }); await A.p.click("#v-trophees .av-roiligne"); await A.p.waitForTimeout(300);
+      const r = await A.p.evaluate(() => { const c = document.querySelector("#v-trophees .av-roicarte"), l = document.querySelector("#v-trophees .av-roiligne");
+        return { h: c ? c.innerHTML : "", t: c ? c.innerText : "", ligne: l ? l.innerText : "", exp: l ? l.getAttribute("aria-expanded") : null }; }); r.err = A.err; await A.ctx.close(); return r; };
+    const a = await vert(false), z = await vert(true);
+    ok(a.h && a.h === z.h && a.ligne === z.ligne && a.exp === "true" && /Course au roi de Noël/i.test(a.t) && /le plus de ⭐/.test(a.t) && /Course au roi : tu es/.test(z.ligne) && !a.err.length,
+      "un joueur : la ligne « 🎅 Course au roi » déplie toujours le bloc vert, EXACTEMENT comme avant (aux ⭐)", { memeH: a.h === z.h, ligne: a.ligne, exp: a.exp, err: a.err }); }
+  { // 6 · mêmes jeux comptés que la course au roi : le record de l'appareil d'une case PAS ouverte le jour même (case 2, les cadeaux) ne donne aucun point
+    const A = await page(b, { session: ADMIN, ouvertes: [1, 3], adminOn: true, sansTheoCadeaux: true, ls: { "versus.aventRecords": JSON.stringify({ cadeaux: 300 }), "versus.aventRepart": "1", "versus.podMode": "jeux" } });
+    const r = await A.p.evaluate(() => { const th = l => l.find(x => x.nom === "Théo") || {}, P = th(courseRoiAvent(true)), E = th(courseRoiAvent()), li = [...document.querySelectorAll(".jx-roi .jx-l li")].map(x => x.innerText.replace(/\s+/g, " ").trim());
+      return { rec: recordsAvent().cadeaux, manquee: caseManquee(2), cadeaux: classementJeuAvent("cadeaux").map(x => x.nom), pts: P.pts, jeuxP: P.jeux, jeuxE: E.jeux, li, ligne: (document.querySelector(".av-roiligne") || {}).innerText }; });
+    // 6 · égalité (Théo, 03/12) : points, puis ⭐, puis 2es, puis 3es, puis 4es places. Clément (trois 3es) et Kévin (une 3e, quatre 4es) : 6 pts, 0 ⭐, 0 2e chacun → Clément devant
+    const eg = await A.p.evaluate(() => { const S0 = AVENT_SRV, L = (...n) => n.map((nom, i) => ({ nom, score: 100 - i }));
+      AVENT_SRV = Object.assign({}, S0, { classements: { pile: L("Devlin", "Nicolas", "Clément", "Kévin"), boules: L("Devlin", "Nicolas", "Clément", "Kévin"), memory: L("Devlin", "Nicolas", "Clément", "Kévin"),
+        cheminees: L("Devlin", "Nicolas", "Kévin"), flocons: L("Devlin", "Nicolas", "Théo", "Kévin") } });
+      const P = courseRoiAvent(true).map(x => x.nom + ":" + x.pts + ":" + x.or + "/" + x.argent + "/" + x.bronze + "/" + x.quatre), E = courseRoiAvent().map(x => x.nom); AVENT_SRV = S0; return { P, E }; });
+    ok(eg.P.indexOf("Clément:6:0/0/3/0") >= 0 && eg.P.indexOf("Kévin:6:0/0/1/4") === eg.P.indexOf("Clément:6:0/0/3/0") + 1 && eg.E.indexOf("Kévin") < eg.E.indexOf("Clément"),
+      "👑 à égalité de points, de ⭐ et de 2es : le plus de 3es places passe devant (Clément 3 × 3e avant Kévin 1 × 3e + 4 × 4e), puis les 4es", eg);
+    ok(r.rec === 300 && r.manquee && !r.cadeaux.includes("Théo") && r.pts === 3 && r.jeuxP === 1 && r.jeuxE === 1 && r.li.some(x => /Théo \(toi\) 3 pts/.test(x)) && !A.err.length,
+      "👑 même règle que la course au roi : 300 cadeaux sur l'appareil mais case 2 manquée → 0 point des cadeaux ; Théo n'a que la renne (2e = 3 pts)", r);
+    await A.ctx.close(); }
   { const A = await page(b, { session: ADMIN, ouvertes: [1, 2, 3] }), a = await empreinte(A.p); await A.ctx.close();
     ok(a.jx && !A.err.length, "l'admin, mode admin éteint (03/12, Théo) : il voit déjà l'interrupteur 🏁 Bourse / 🎮 Jeux, 0 erreur JS", { jx: a.jx, err: A.err }); }
   ok(fs.readFileSync(path.join(__dirname, "..", "js", "18-jeux.js"), "utf8").includes("const JX_ADMIN_SEUL = true;"), "un seul drapeau, JX_ADMIN_SEUL = true (réservé à l'admin) : à passer à false pour tout le monde");
@@ -91,10 +118,48 @@ const deborde = () => [...document.querySelectorAll("#v-trophees *")].filter(e =
     ok(/L'acharné\s*Kévin\s*23 essais/.test(t) && /La série\s*Théo\s*3 jours d'affilée/.test(t) && /Lève-tôt\s*Théo\s*06 h 42/.test(t) && /Noctambule\s*Devlin\s*01 h 20/.test(t) && /La plus belle progression\s*Théo\s*\+158\s%/.test(t),
       "✋ acharné, 🔥 série, 🌅 lève-tôt / 🌙 noctambule (1 h 20 du matin = plus tard que 23 h 51), 📈 progression" + tag, t);
     ok(/Toi face au 1er[\s\S]*à 37 cadeaux de Kévin \(2e\)[\s\S]*à 3 trouvés de Clément \(2e\)/.test(t), "🎯 écart avec le 1er, jeu par jeu" + tag, t);
-    ok(/🏆 Kévin · 212 cadeaux/.test(t) && /depuis le 2 déc\. à 22 h 47/.test(t) && /120 cadeaux → 212 cadeaux \(\+77\s%\)/.test(t) && /Bien joué\s*85 cadeaux[\s\S]*Très bien\s*175 cadeaux[\s\S]*Légende\s*260 cadeaux/.test(t),
-      "🏆 record (qui, depuis quand, progression) et paliers 🥉 85 · 🥈 175 · 🥇 260" + tag, t);
+    // 6 · le roi unique : rang, règles, gains ; le calendrier n'a plus de bloc vert, sa ligne mène ici
+    ok(/Ton rang : 3e sur 5 · 6 pts/.test(t) && /À égalité : le plus de ⭐, puis de 2es, de 3es, de 4es places/.test(t) && /Seuls les jeux des cases ouvertes le jour même comptent/.test(t) && /plaque Roi de Noël 2026/.test(t),
+      "👑 UN SEUL classement du roi (aux points) : ton rang, la règle (⭐ puis 2es, cases ouvertes le jour même), le gain" + tag, t.slice(0, 700));
+    const cal = await p.evaluate(() => { const bl = document.querySelector("#v-trophees > .av-bloc"), l = bl && bl.querySelector(".av-roiligne");
+      return { ligne: l ? l.innerText.replace(/\s+/g, " ").trim() : "", exp: l ? l.getAttribute("aria-expanded") : "absent", vert: !!document.querySelector(".av-roicarte"), aria: l ? l.getAttribute("aria-label") : "" }; });
+    ok(/^👑 Roi de Noël : tu es 3e · voir ›?$/.test(cal.ligne) && cal.exp === null && !cal.vert && /aux points/.test(cal.aria), "calendrier : « 👑 Roi de Noël : tu es 3e · voir », plus de bloc vert « course au roi »" + tag, cal);
+    await p.evaluate(() => scrollTo(0, 0)); await p.click("#v-trophees .av-roiligne"); await p.waitForTimeout(900);
+    const va = await p.evaluate(() => { const r = document.querySelector(".jx-roi").getBoundingClientRect(); return { top: Math.round(r.top), vert: !!document.querySelector(".av-roicarte"), y: Math.round(scrollY), focus: document.activeElement && document.activeElement.closest(".jx-roi") ? 1 : 0 }; });
+    ok(va.top >= 0 && va.top < 200 && va.y > 0 && !va.vert && va.focus, "un toucher sur la ligne du roi : la page descend au classement du roi (aucun bloc vert ne s'ouvre)" + tag, va);
+    await p.evaluate(() => scrollTo(0, 0)); await p.click("#v-trophees .av-bloc .av-q"); await p.waitForTimeout(300);
+    const aide = await p.evaluate(() => (document.querySelector("#v-trophees .av-aide") || {}).innerText || "");
+    ok(/aux points, par jeu 1er 5 · 2e 3 · 3e 2 · 4e 1 · à égalité le plus de ⭐ \(1res places\), puis de 2es, de 3es, de 4es places · seuls les jeux des cases ouvertes le jour même comptent/.test(aide) && !/le plus de ⭐ \(1res places\), à égalité/.test(aide), "règles du calendrier (?) : le roi aux points (5·3·2·1, à égalité ⭐ puis 2es, cases ouvertes le jour même)" + tag, aide);
+    await p.click("#v-trophees .av-bloc .av-q"); await p.waitForTimeout(200);
+    // 7 · records : une ligne par jeu ; le jeu du jour (la renne, case 3) dépliée, les cadeaux repliés
+    const rl = await p.evaluate(() => [...document.querySelectorAll(".jx-recs .jx-rec")].map(x => { const b = x.querySelector(".jx-rl"), r = b.getBoundingClientRect();
+      return { jeu: b.dataset.jxRec, exp: b.getAttribute("aria-expanded"), txt: b.innerText.replace(/\s+/g, " ").trim(), h: Math.round(r.height), pal: !!x.querySelector(".jx-pal"), qui: !!x.querySelector(".jx-qui"), ctl: !!document.getElementById(b.getAttribute("aria-controls")) }; }));
+    ok(rl.length === 2 && rl[0].jeu === "cadeaux" && rl[0].exp === "false" && !rl[0].pal && !rl[0].qui && /La pile de cadeaux|cadeaux/i.test(rl[0].txt) && /🏆 Kévin · 212 cadeaux/.test(rl[0].txt) && /🥈/.test(rl[0].txt) && rl.every(x => x.h >= 32),
+      "🏆 une ligne par jeu, repliée : 🏆 Kévin · 212 cadeaux et ma médaille 🥈 (175), 32 px au moins" + tag, rl);
+    ok(rl[1] && rl[1].jeu === "renne" && rl[1].exp === "true" && rl[1].pal && rl[1].qui && rl[1].ctl && /🏆 Clément · 34/.test(rl[1].txt) && /🥈/.test(rl[1].txt), "le jeu du jour (la renne, case 3) est déplié d'office : paliers et médailles de chacun" + tag, rl[1]);
+    await p.evaluate(() => { const s = document.createElement("style"); s.id = "cap-cache0"; s.textContent = ".tabbar, .topbar, header, .fab, .pastille-av { visibility: hidden !important; }"; document.head.appendChild(s); });
+    await p.evaluate(() => document.querySelector(".jx-recs .jx-rl[data-jx-rec='renne']").click()); await p.waitForTimeout(200);
+    await (await p.$(".jx-recs")).screenshot({ path: DOSSIER + "/6-records-replies" + suf + ".png" });
+    await (await p.$(".jx-roi")).screenshot({ path: DOSSIER + "/5-roi-aux-points" + suf + ".png" });
+    await (await p.$("#v-trophees > .av-bloc")).screenshot({ path: DOSSIER + "/8-calendrier-ligne-roi" + suf + ".png" });
+    await p.evaluate(() => { const x = document.getElementById("cap-cache0"); if (x) x.remove(); });
+    ok(await p.evaluate(() => document.querySelectorAll(".jx-recs .jx-rl[aria-expanded='true'], .jx-recs .jx-pal").length === 0), "un toucher replie le jeu du jour : tout est replié" + tag);
+    await p.click(".jx-recs .jx-rl[data-jx-rec='cadeaux']"); await p.waitForTimeout(200);
+    const t2 = await p.evaluate(() => document.querySelector(".jx-recs").innerText), ex2 = await p.evaluate(() => { const b = document.querySelector(".jx-recs .jx-rl[data-jx-rec='cadeaux']"); return { exp: b.getAttribute("aria-expanded"), focus: document.activeElement === b }; });
+    ok(ex2.exp === "true" && ex2.focus && /depuis le 2 déc\. à 22 h 47/.test(t2) && /120 cadeaux → 212 cadeaux \(\+77\s%\)/.test(t2) && /Bien joué\s*85 cadeaux[\s\S]*Très bien\s*175 cadeaux[\s\S]*Légende\s*260 cadeaux/.test(t2),
+      "un toucher déplie les cadeaux : depuis quand, progression, paliers 🥉 85 · 🥈 175 · 🥇 260 (le bouton garde le focus)" + tag, { ex2, t2 });
     const med = await p.evaluate(() => [...document.querySelectorAll(".jx-rec")[0].querySelectorAll(".jx-qui .jx-chip")].map(x => x.innerText.trim()));
-    ok(med.join("|") === "Kévin 🥈|Théo 🥈|Clément 🥉|Devlin 🥉|Nicolas ·", "la médaille de chacun sous le record (212 et 175 : 🥈 ; 160 et 88 : 🥉 ; 41 : rien)" + tag, med);
+    ok(med.join("|") === "Kévin 🥈|Théo 🥈|Clément 🥉|Devlin 🥉|Nicolas ·", "déplié : la médaille de chacun (212 et 175 : 🥈 ; 160 et 88 : 🥉 ; 41 : rien)" + tag, med);
+    await p.evaluate(() => { const s = document.createElement("style"); s.id = "cap-cache0"; s.textContent = ".tabbar, .topbar, header, .fab, .pastille-av { visibility: hidden !important; }"; document.head.appendChild(s); });
+    await (await p.$(".jx-recs")).screenshot({ path: DOSSIER + "/7-record-deplie" + suf + ".png" });
+    await p.evaluate(() => { const x = document.getElementById("cap-cache0"); if (x) x.remove(); });
+    // 6 · « qui mène chaque jeu » : avec les points
+    await p.click(".jx-roi .jx-detail"); await p.waitForTimeout(400);
+    const det = await p.evaluate(() => (document.querySelector(".av-roid") || {}).innerText || "");
+    ok(/qui mène chaque jeu/i.test(det) && /🥇 Kévin · 212 cadeaux · 5 pts/.test(det) && /toi : 2e · 3 pts/.test(det) && /aux points/.test(det), "« qui mène chaque jeu » : le 1er (5 pts) et ta place avec tes points" + tag, det);
+    await p.screenshot({ path: DOSSIER + "/9-qui-mene-chaque-jeu" + suf + ".png" });
+    await p.evaluate(() => document.querySelectorAll(".av-roid").forEach(x => x.remove()));
+    ok(!(await p.evaluate(deborde)).length, "390 px : rien ne déborde, records dépliés" + tag, await p.evaluate(deborde));
     ok(!/€|PEA|portefeuille|assurance|2027|pile de cadeaux|memory|Les biscuits/i.test(t), "aucun montant, aucune donnée de bourse, rien de 2027, aucun jeu d'une case à venir" + tag, t.match(/€|PEA|portefeuille|assurance|2027|pile de cadeaux|memory|Les biscuits/i));
     ok(!(await p.evaluate(deborde)).length, "390 px : rien ne déborde" + tag, await p.evaluate(deborde));
     const anim = await p.evaluate(() => [...document.querySelectorAll(".jx-switch, .jx-switch *, .jx-page, .jx-page *")].filter(e => getComputedStyle(e).animationName !== "none").map(e => e.className));

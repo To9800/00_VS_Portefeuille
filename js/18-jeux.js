@@ -11,12 +11,14 @@
    groupe { attrapes: { jeu: n } }.
    👑 UN SEUL roi, AUX POINTS (5·3·2·1 par jeu, à égalité ⭐ puis 2es, 3es, 4es ; courseRoiAvent(true), js/10-avent.js) : le bloc vert « course au roi » du calendrier
       disparaît pour l’admin, sa ligne mène ici. Le serveur (Avent.js, vsAventRoi_) attribue encore le roi aux ⭐ : à passer aux points au déploiement général.
-   🏆 Records : une ligne par jeu (« 🏆 Kévin · 212 cadeaux · toi 2e, à 37 », ma médaille à droite), dépliée au toucher ; le jeu du jour déplié d’office.
+   🎯 Records (📊 Stats = TOI) : une ligne par jeu, à hauteur fixe (« Ton record 106 cadeaux · 🥉 Bien joué », « encore 69 pour 🥈 Très bien » + une fine barre, ma médaille à droite),
+      dépliée au toucher (les 3 paliers, une phrase sur les médailles) ; le jeu du jour déplié d’office. Le meneur et les places : dans 🏆 Classement (un mini-podium par jeu).
+   📊 Carte « Bientôt dans l'appli » sous le calendrier : drapeau JX_TEASER_TOUS (false = seul l'admin en « vue joueur » la voit, pour la valider).
    📊 (03/12, Théo) toutes les petites stats en tuiles compactes EN HAUT (🎮 parties, ✋ acharné, 🔥 série, 🌅 lève-tôt, 🌙 noctambule, 📈 progression,
       ce que la bande a attrapé) : taille fixe, phrase entière au toucher ; plus de « 🎁 La bande » ni de « 🎯 Toi face au 1er » (dans chaque ligne de record).
    🧘 (03/12, Théo : « ça saute ») mises à jour bloc par bloc, seulement quand la page est calme ; voir jxPatch plus bas.
-   🗂️ (03/12, Théo) 4 sous-onglets : 🎮 Jouer (calendrier, mini-jeu du mois, petit jeu de la semaine, trésor) · 🏆 Classement (roi aux points, qui mène chaque jeu et la médaille
-      de chacun) · 📊 Stats (tuiles dont 🏃 le plus gros bond du jour, course au roi jour par jour, records et paliers avec une phrase sur les médailles, courbe d'un record)
+   🗂️ (03/12, Théo) 4 sous-onglets : 🎮 Jouer (calendrier, mini-jeu du mois, petit jeu de la semaine, trésor) · 🏆 Classement (roi aux points, qui mène chaque jeu :
+      un mini-podium 🥇🥈🥉 4e avec les points) · 📊 Stats (tuiles dont 🏃 le plus gros bond du jour, course au roi jour par jour, records et paliers avec une phrase sur les médailles, courbe d'un record)
       · 📜 Archives (les mois figés). Courbes et archives : op « historique » du serveur (app_scripts/versus/Historique.js) ; ancien serveur = « Les courbes arrivent bientôt ».
    🔒 UN SEUL DRAPEAU : JX_ADMIN_SEUL. Tant qu'il vaut true, seul l'admin (mode admin allumé, hors « vue joueur ») voit tout ça ;
    pour un joueur, rien ne change (aucune classe, aucun bloc, aucun écouteur actif). Pour l'ouvrir à tous : JX_ADMIN_SEUL = false.
@@ -130,11 +132,6 @@ function jxAllerRoi() {
     const r = document.querySelector("#v-trophees .jx-roi"); if (!r) return;
     r.scrollIntoView({ block: "start", behavior: reduit ? "auto" : "smooth" }); const h = r.querySelector("h4"); if (h) h.focus({ preventScroll: true }); } catch (e) { /* jamais bloquant */ }
 }
-/** « 3 déc. à 21 h 14 » (heure de Paris envoyée par le serveur, « aaaa-mm-jj hh:mm[:ss] ») */
-function jxQuand(s) {
-  const m = /^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)/.exec(String(s || "")); if (!m) return "";
-  return +m[3] + " déc. à " + +m[4] + " h " + m[5];
-}
 function jxProgression(J, x) {
   if (!x || typeof x.premier !== "number" || !isFinite(x.premier) || !x.premier || x.premier === x.score) return null;
   const p = J.bas ? (x.premier - x.score) / x.premier : (x.score - x.premier) / x.premier; return p > 0 ? p : null;
@@ -236,19 +233,22 @@ function htmlClassementJeux() {
     '<small class="jx-note">5·3·2·1 pts par jeu · égalité : ⭐ puis 2es, 3es, 4es places</small>' +
     '<div class="jx-regles" id="jx-regles"' + (JX_REGLES.v ? "" : " hidden") + '><small class="jx-note">Par jeu : 1er 5 pts · 2e 3 · 3e 2 · 4e 1. À égalité : le plus de ⭐, puis de 2es, de 3es, de 4es places. Seuls les jeux des cases ouvertes le jour même comptent. Les ⭐ (une par 1re place) restent le trophée de vitrine.</small>' +
     '<small class="jx-note">' + esc(fige ? (roiF ? "🎅 " + roiF + " gagne pour toujours : plaque Roi de Noël 2026, couronne de houx, la livrée « Roi de Noël »" : "") : AV_ROI) + "</small></div></div>";
-  // 🥇 qui mène chaque jeu : le 1er (5 pts), ma place et mes points, la médaille de chacun (03/12, Théo : le détail des médailles vit ici, plus dans Stats)
-  const pts = k => (AV_POINTS_ROI[k] || 0) + " pt" + ((AV_POINTS_ROI[k] || 0) > 1 ? "s" : "");
-  const L = joues.map(j => { const J = JEUX_AVENT[j], l = C[j], k = l.findIndex(x => x.nom === moi);
-    return '<li class="jx-mn"><span class="jx-ri" aria-hidden="true">' + J.ico + '</span><span class="jx-rt"><span class="jx-rn">' + esc(J.nom) + "</span><small>🏆 " + esc(l[0].nom) + " · " + esc(avFmt(J, l[0].score)) + " · 5 pts" +
-      (moi ? ' <span class="jx-rme">· toi : ' + (k >= 0 ? (k ? k + 1 + "e" : "1er") + " · " + pts(k) : "0 pt") + "</span>" : "") + "</small>" + htmlMedaillesJoueurs(j, l, moi) + "</span></li>"; }).join("");
-  const mene = '<div class="jx-bloc jx-menent" data-jxb="menent"><h4>🏆 Qui mène chaque jeu <small>et la médaille de chacun</small></h4><ul class="jx-ml">' + (L || '<li class="jx-vide">Personne n\'a encore joué.</li>') + "</ul>" +
-    '<small class="jx-note">🥉 Bien joué · 🥈 Très bien · 🥇 Légende : les paliers de chaque jeu sont dans 📊 Stats.</small></div>';
+  // 🥇 qui mène chaque jeu = LA BAGARRE ENTRE JOUEURS (03/12, Théo) : un mini-podium par jeu, 🥇🥈🥉 4e = des PLACES (pas des paliers), avec les points 5·3·2·1 ;
+  //    puis « toi : 5e · 0 pt » si je ne suis pas dans les 4 premiers. Les paliers (🥉 Bien joué…) vivent dans 📊 Stats, plus ici.
+  const L = joues.map(j => htmlPodiumJeu(j, C[j], moi)).join("");
+  const mene = '<div class="jx-bloc jx-menent" data-jxb="menent"><h4>🏆 Qui mène chaque jeu <small>les 4 premiers : 5·3·2·1 pts</small></h4><ul class="jx-ml">' + (L || '<li class="jx-vide">Personne n\'a encore joué.</li>') + "</ul></div>";
   return tete + roi + mene;
 }
-/** 🏅 la médaille de chacun à un jeu, en petites pastilles (« Kévin 🥈 ») : dans 🏆 Classement seulement (03/12, Théo : plus en double dans Stats) */
-function htmlMedaillesJoueurs(jeu, l, moi) {
-  if (!PALIERS_NOEL[jeu]) return "";
-  return '<span class="jx-qui">' + l.map(x => { const k = jxMedaille(jeu, x.score); return '<span class="jx-chip' + (x.nom === moi ? " moi" : "") + '">' + esc(x.nom) + " " + (k >= 0 ? JX_PALIERS[k][0] : "·") + "</span>"; }).join("") + "</span>";
+/** un score en court, sans l'unité (« 204 », « 1 450 », « 9,3 s ») : pour les mini-podiums */
+function jxCourt(J, v) { return J.fmt ? J.fmt(v) : jxNombre(Math.round(v)); }
+/** 🥇 le mini-podium d'un jeu : les 4 premiers (place, nom, score, points), en 2 colonnes ; ma ligne en plus si je n'y suis pas */
+function htmlPodiumJeu(jeu, l, moi) {
+  const J = JEUX_AVENT[jeu], PL = ["🥇", "🥈", "🥉"], k = moi ? l.findIndex(x => x.nom === moi) : -1;
+  const pts = i => (AV_POINTS_ROI[i] || 0) + " pt" + ((AV_POINTS_ROI[i] || 0) > 1 ? "s" : ""), place = i => i ? i + 1 + "e" : "1er";
+  const cases = l.slice(0, 4).map((x, i) => '<li class="jx-pc' + (x.nom === moi ? " moi" : "") + '" aria-label="' + esc(place(i) + " : " + x.nom + (x.nom === moi ? " (toi)" : "") + ", " + avFmt(J, x.score) + ", " + pts(i)) + '">' +
+    '<span class="jx-pp" aria-hidden="true">' + (PL[i] || i + 1 + "e") + '</span><span class="jx-pn" aria-hidden="true">' + esc(x.nom) + '</span><b class="jx-ps" aria-hidden="true">' + esc(jxCourt(J, x.score)) + '</b><small class="jx-pt" aria-hidden="true">' + pts(i) + "</small></li>").join("");
+  const toi = moi && k !== 0 && !(k > 0 && k < 4) ? '<p class="jx-ptoi">toi : ' + (k > 0 ? place(k) + " · 0 pt" : "pas encore joué · 0 pt") + "</p>" : "";
+  return '<li class="jx-mn"><span class="jx-rt"><span class="jx-rn"><span aria-hidden="true">' + J.ico + " </span>" + esc(J.nom) + '</span><ol class="jx-pod" aria-label="' + esc("Les 4 premiers à « " + J.nom + " »") + '">' + cases + "</ol>" + toi + "</span></li>";
 }
 /** 🏅 une phrase courte sous les paliers, sans nommer personne : « 🥈 2 joueurs · 🥉 2 · 🥇 personne » */
 function jxPhraseMedailles(jeu, l) {
@@ -270,30 +270,38 @@ function htmlStatsNoel() {
   const H = jxHistoCourant(), jeuC = jxJeuCourbe(H, joues);
   return tete + htmlTuilesJeux(jxTuiles(S, C, joues)) +
     '<div class="jx-bloc jx-graph" data-jxb="g-roi"><h4>📈 La course au roi, jour par jour <small>points cumulés</small></h4>' + htmlCourbeRoi(H, "c") + "</div>" +
-    '<div class="jx-bloc jx-recs" data-jxb="recs" data-jxp><h4 data-jxb="rh">🏆 Records et paliers <small>touche un jeu pour le détail et sa courbe</small></h4>' + recs +
+    '<div class="jx-bloc jx-recs" data-jxb="recs" data-jxp><h4 data-jxb="rh">🎯 Tes records et paliers <small>touche un jeu pour ses paliers et sa courbe</small></h4>' + recs +
     "</div>" +
     '<div class="jx-bloc jx-graph" data-jxb="g-rec"><h4>🏆 La courbe d\'un record <small>le meilleur score de chacun, jour par jour</small></h4>' + htmlCourbeRecord(H, "c", jeuC, joues) + "</div>";
 }
-/** 🎯 moi face au 1er, en quelques mots : « toi 5e, à 81 » · « toi 👑 1er, 12 d'avance » · « toi : pas encore joué » */
-function jxFaceAu1er(J, l, moi) {
-  if (!moi) return "";
-  const i = l.findIndex(x => x.nom === moi), f = v => J.fmt ? avFmt(J, Math.abs(v)) : String(Math.round(Math.abs(v)));
-  return i < 0 ? "toi : pas encore joué" : i === 0 ? (l.length > 1 ? "toi 👑 1er, " + f(l[0].score - l[1].score) + " d'avance" : "toi 👑 1er, seul classé") : "toi " + (i + 1) + "e, à " + f(l[i].score - l[0].score);
+/** 🎯 TOI ET TA PROGRESSION (03/12, Théo) : la ligne repliée d'un jeu parle de moi, jamais du meneur (il est dans 🏆 Classement).
+ *  { l1 : « Ton record 106 cadeaux · 🥉 Bien joué », l2 : « encore 69 pour 🥈 Très bien », f : avancée vers le palier suivant (0 à 1), k : ma médaille (-1 = aucune) }
+ *  Cas : pas encore joué (« 🥉 dès 85 »), 🥇 Légende atteinte, jeux « bas » (plus petit = mieux : « encore 1,2 s de moins »). */
+function jxObjectif(jeu, score) {
+  const J = JEUX_AVENT[jeu], P = PALIERS_NOEL[jeu], joue = typeof score === "number" && isFinite(score);
+  if (!P) return { l1: joue ? "Ton record " + avFmt(J, score) : "Pas encore joué", l2: "", f: 0, k: -1 };
+  const k = joue ? jxMedaille(jeu, score) : -1, nx = k + 1, M = JX_PALIERS;
+  if (!joue) return { l1: "Pas encore joué", l2: M[0][0] + " " + M[0][1] + (J.bas ? " en " + avFmt(J, P[0]) + " ou moins" : " dès " + avFmt(J, P[0])), f: 0, k };
+  const l1 = "Ton record " + avFmt(J, score) + (k >= 0 ? " · " + M[k][0] + " " + M[k][1] : "");
+  if (nx > 2) return { l1, l2: M[2][0] + " Légende atteinte !", f: 1, k };
+  const but = P[nx], reste = J.bas ? score - but : but - score;
+  const f = Math.max(0, Math.min(1, J.bas ? but / score : score / but));
+  return { l1, l2: "encore " + (J.fmt ? J.fmt(reste) + " de moins" : jxNombre(Math.max(1, Math.ceil(reste - 1e-9)))) + " pour " + M[nx][0] + " " + M[nx][1], f, k };
 }
-/** 🏆 un jeu = une ligne compacte (icône, nom, 🏆 qui et combien · moi face au 1er, MA médaille) ; un toucher la déplie : depuis / progression, les 3 paliers, une phrase sur les médailles de la bande */
+/** 🎯 un jeu = une ligne compacte À HAUTEUR FIXE (icône, nom, mon record et ma médaille, ce qu'il me manque + une fine barre, ma médaille à droite) ;
+ *  un toucher la déplie : les 3 paliers et une phrase sur les médailles de la bande (sans nommer personne). Toutes les lignes repliées ont la même hauteur
+ *  (03/12, Théo : sur Firefox, une ligne qui passait sur 2 lignes donnait plus d'espace au-dessus et en dessous à un jeu qu'à l'autre). */
 function htmlRecordJeu(jeu, l, moi) {
-  const J = JEUX_AVENT[jeu], P = PALIERS_NOEL[jeu], r = l[0], quand = jxQuand(r.depuis), ouv = jxRecOuvert(jeu);
-  const mm = moi ? jxMedaille(jeu, (l.find(x => x.nom === moi) || {}).score) : -1, maMed = mm >= 0 ? JX_PALIERS[mm][0] : "—", face = jxFaceAu1er(J, l, moi);
-  const ariaMed = mm >= 0 ? "ta médaille : " + JX_PALIERS[mm][1] : "pas encore de médaille";
-  const ligne = '<button type="button" class="jx-rl" data-jx-rec="' + esc(jeu) + '" aria-expanded="' + ouv + '" aria-controls="jx-rd-' + esc(jeu) + '" aria-label="' + esc(J.nom + " : record de " + r.nom + ", " + avFmt(J, r.score) + (face ? " ; " + face : "") + " ; " + ariaMed + (ouv ? " (replier)" : " (voir le détail)")) + '">' +
-    '<span class="jx-ri" aria-hidden="true">' + J.ico + '</span><span class="jx-rt"><span class="jx-rn">' + esc(J.nom) + '</span><small><span>🏆 ' + esc(r.nom) + " · " + esc(avFmt(J, r.score)) + "</span>" + (face ? ' <span class="jx-rme">· ' + esc(face) + "</span>" : "") + "</small></span>" +
+  const J = JEUX_AVENT[jeu], P = PALIERS_NOEL[jeu], ouv = jxRecOuvert(jeu), x = moi ? l.find(y => y.nom === moi) : null;
+  const O = jxObjectif(jeu, x ? x.score : null), mm = O.k, maMed = mm >= 0 ? JX_PALIERS[mm][0] : "—";
+  const ligne = '<button type="button" class="jx-rl" data-jx-rec="' + esc(jeu) + '" aria-expanded="' + ouv + '" aria-controls="jx-rd-' + esc(jeu) + '" aria-label="' + esc(J.nom + " : " + O.l1 + (O.l2 ? " ; " + O.l2 : "") + (ouv ? " (replier)" : " (voir les paliers et la courbe)")) + '">' +
+    '<span class="jx-ri" aria-hidden="true">' + J.ico + '</span><span class="jx-rt" aria-hidden="true"><span class="jx-rn">' + esc(J.nom) + '</span><small class="jx-r1">' + esc(O.l1) + "</small>" +
+    (P ? '<small class="jx-r2"><i class="jx-bar' + (O.f >= 1 ? " plein" : "") + '"><i style="width:' + Math.round(O.f * 100) + '%"></i></i><span>' + esc(O.l2) + "</span></small>" : "") + "</span>" +
     '<span class="jx-rm' + (mm >= 0 ? "" : " vide") + '" aria-hidden="true">' + maMed + '</span><span class="jx-rf" aria-hidden="true">' + (ouv ? "▴" : "▾") + "</span></button>";
   if (!ouv) return '<div class="jx-rec" data-jxb="rec-' + esc(jeu) + '">' + ligne + "</div>";
   const pal = P ? '<div class="jx-pal" role="list">' + P.map((v, i) => '<span role="listitem" class="jx-pi' + (mm >= i ? " eu" : "") + '">' + JX_PALIERS[i][0] + " " + JX_PALIERS[i][1] + "<b>" + esc(avFmt(J, v)) + "</b></span>").join("") + "</div>" : "";
   const phrase = P ? '<p class="jx-medp">' + esc(jxPhraseMedailles(jeu, l)) + "</p>" : "";
-  return '<div class="jx-rec ouvert" data-jxb="rec-' + esc(jeu) + '">' + ligne + '<div class="jx-rdet" id="jx-rd-' + esc(jeu) + '">' +
-    (quand ? '<small class="jx-rd">depuis le ' + quand + "</small>" : "") +
-    pal + phrase + "</div></div>";
+  return '<div class="jx-rec ouvert" data-jxb="rec-' + esc(jeu) + '">' + ligne + '<div class="jx-rdet" id="jx-rd-' + esc(jeu) + '">' + pal + phrase + "</div></div>";
 }
 /* ---------- 📜 Archives : les mois figés (Noël 2026 le 25 décembre, puis chaque mois de 2027) ---------- */
 const JX_ARCH = {};   // mois dépliés à la main (cle → true/false) ; repliés à chaque ouverture des 📜 Archives (Théo préfère les rubriques repliées)
@@ -536,7 +544,25 @@ if (typeof window.rendreTrophees === "function") { const f0 = window.rendreTroph
   if (jxActif()) { try { const v = document.querySelector("#v-trophees"); if (v && typeof assurerRappelPortrait === "function") assurerRappelPortrait(v); } catch (e) { } jxPlaceSemaine(); }   // 🧘 la ligne « Fais ton portrait » dans le même dessin (plus de saut)
   return r; }; }
 if (typeof window.poserMJDOM === "function") { const f0 = window.poserMJDOM; window.poserMJDOM = function () { const r = f0.apply(this, arguments); if (jxActif() && jxMode() === "jeux") jxPoserMJ(); return r; }; }
-if (typeof window.poserAventEntree === "function") { const f0 = window.poserAventEntree; window.poserAventEntree = function () { const r = f0.apply(this, arguments); jxApresAvent(); return r; }; }
+/** 📊 (03/12, Théo) la carte « Bientôt dans l'appli », juste sous le calendrier (là où vivent la course au roi et les records) :
+ *  posée dans le même dessin que le calendrier (rien ne saute) ; jamais dans la maquette de l'admin (il voit déjà tout) ;
+ *  disparaît d'elle-même le jour où JX_ADMIN_SEUL passe à false (tout le monde a alors les vraies stats). Pas de date.
+ *  🔒 (03/12, Théo) PAS ENCORE POUR LES JOUEURS : tant que JX_TEASER_TOUS vaut false, seul l'admin en « vue joueur » la voit (pour la valider telle qu'un joueur la verra) ;
+ *  un joueur ne voit rien de changé. Pour la montrer à tous : JX_TEASER_TOUS = true. */
+const JX_TEASER_TOUS = false;
+function jxTeaserPourMoi() { try { return JX_TEASER_TOUS || (roleAdminServeur() && vueJoueur()); } catch (e) { return false; } }
+const JX_TEASER ="📊 <b>Bientôt dans l'appli</b> : de nouvelles stats, avec la course au roi jour par jour, les courbes de vos records, votre temps de jeu… et qui est le plus acharné 🔥";
+function jxPoserTeaser() {
+  try {
+    const v = document.querySelector("#v-trophees"); if (!v) return;
+    const bl = v.querySelector(":scope > .av-bloc"), t = v.querySelector(":scope > .jx-teaser"), voir = JX_ADMIN_SEUL && !!bl && !jxActif() && jxTeaserPourMoi();
+    if (!voir) { if (t) t.remove(); return; }
+    if (t && t.previousElementSibling === bl) return;
+    if (t) t.remove();
+    bl.insertAdjacentHTML("afterend", '<p class="jx-teaser">' + JX_TEASER + "</p>");
+  } catch (e) { /* jamais bloquant */ }
+}
+if (typeof window.poserAventEntree === "function") { const f0 = window.poserAventEntree; window.poserAventEntree = function () { const r = f0.apply(this, arguments); jxPoserTeaser(); jxApresAvent(); return r; }; }
 if (typeof window.poserSemaine === "function") { const f0 = window.poserSemaine; window.poserSemaine = function () { const r = f0.apply(this, arguments); if (jxActif()) { jxMajPastille(); jxPlaceSemaine(); } return r; }; }
 /** les scores de l'Avent ont bougé : la pastille, et le sous-onglet si la page Jeux est à l'écran (seuls les blocs qui changent, et quand la page est calme) */
 function jxApresAvent() {

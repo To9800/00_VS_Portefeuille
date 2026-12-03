@@ -10,7 +10,7 @@
    classements[jeu][i].depuis (heure du record), .premier (1er score), heures { nom: { tot, totJeu, tard, tardJeu } }, series { nom: n },
    groupe { attrapes: { jeu: n } }, nuit { jeu: { nom, score, h } } (serveur V132).
    👑 UN SEUL roi, AUX POINTS (5·3·2·1 par jeu, à égalité ⭐ puis 2es, 3es, 4es ; courseRoiAvent(true), js/10-avent.js) : le bloc vert « course au roi » du calendrier
-      disparaît pour l’admin, sa ligne mène ici. Le serveur (Avent.js, vsAventRoi_) attribue encore le roi aux ⭐ : à passer aux points au déploiement général.
+      disparaît pour l’admin, sa ligne mène ici. Le serveur (Avent.js, vsAventRoi_) attribue le roi aux points depuis V134 (03/12).
    🎯 Records (📊 Stats = TOI) : une ligne par jeu, à hauteur fixe (« Ton record 106 cadeaux · 🥉 Bien joué », « encore 69 pour 🥈 Très bien » + une fine barre, ma médaille à droite),
       dépliée au toucher (les 3 paliers, une phrase sur les médailles) ; le jeu du jour déplié d’office. Le meneur et les places : dans 🏆 Classement (un mini-podium par jeu).
    📊 Carte « Bientôt dans l'appli » sous le calendrier : drapeau JX_TEASER_TOUS (false = seul l'admin en « vue joueur » la voit, pour la valider).

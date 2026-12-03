@@ -188,8 +188,8 @@ async function sauts(b, ancien) {
       AVENT_SRV = Object.assign({}, S0, { classements: { pile: L("Devlin", "Nicolas", "Clément", "Kévin"), boules: L("Devlin", "Nicolas", "Clément", "Kévin"), memory: L("Devlin", "Nicolas", "Clément", "Kévin"),
         cheminees: L("Devlin", "Nicolas", "Kévin"), flocons: L("Devlin", "Nicolas", "Théo", "Kévin") } });
       const P = courseRoiAvent(true).map(x => x.nom + ":" + x.pts + ":" + x.or + "/" + x.argent + "/" + x.bronze + "/" + x.quatre), E = courseRoiAvent().map(x => x.nom); AVENT_SRV = S0; return { P, E }; });
-    ok(eg.P.indexOf("Clément:6:0/0/3/0") >= 0 && eg.P.indexOf("Kévin:6:0/0/1/4") === eg.P.indexOf("Clément:6:0/0/3/0") + 1 && eg.E.indexOf("Kévin") < eg.E.indexOf("Clément"),
-      "👑 à égalité de points, de ⭐ et de 2es : le plus de 3es places passe devant (Clément 3 × 3e avant Kévin 1 × 3e + 4 × 4e), puis les 4es", eg);
+    ok(eg.P.indexOf("Clément:6:0/0/3/0") >= 0 && eg.P.indexOf("Kévin:6:0/0/1/4") === eg.P.indexOf("Clément:6:0/0/3/0") + 1 && eg.E.join() === eg.P.map(x => x.split(":")[0]).join(),   // 03/12 : plus de classement aux ⭐, tout le monde aux points
+      "👑 à égalité de points, de ⭐ et de 2es : le plus de 3es places passe devant (Clément 3 × 3e avant Kévin 1 × 3e + 4 × 4e), puis les 4es ; le même ordre pour tous (plus de classement aux ⭐)", eg);
     ok(r.rec === 300 && r.manquee && !r.cadeaux.includes("Théo") && r.pts === 3 && r.jeuxP === 1 && r.jeuxE === 1 && r.li.some(x => /Théo \(toi\) 3 pts/.test(x)) && !A.err.length,
       "👑 même règle que la course au roi : 300 cadeaux sur l'appareil mais case 2 manquée → 0 point des cadeaux ; Théo n'a que la renne (2e = 3 pts)", r);
     await A.ctx.close(); }

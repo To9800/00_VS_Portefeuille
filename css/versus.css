@@ -3911,3 +3911,14 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .jx-arch { gap: 6px; } .jx-arch h5 { margin: 10px 0 2px; font-size: 13.5px; } .jx-adet { display: grid; gap: 4px; align-content: start; min-width: 0; }
 .jx-al:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 8px; }
 .jx-arch-vide { padding: 18px 12px; border-radius: 14px; background: var(--panel); border: 1px dashed var(--rule); text-align: center; font-size: 13.5px; }
+/* relecture jeu-joueur (03/12) : la pastille de « 🎮 Jouer » = le même rouge plein que celle de « 🎮 Jeux » ; le « ? » des règles du roi ;
+   Clément (--p2) plus clair dans les courbes en sombre (contraste ≥ 3:1 sur le fond des cartes) */
+.jx-tabs .jx-opas { animation: none; opacity: 1; top: 7px; right: 10px; background: #FF5C6C; box-shadow: 0 0 0 2px var(--panel); }
+.jx-rh4 { display: flex; align-items: flex-start; gap: 8px; } .jx-rh4 h4 { flex: 1 1 0; min-width: 0; }
+.jx-q { flex: 0 0 30px; height: 30px; border-radius: 50%; border: 1px solid var(--rule); background: var(--panel-2); color: var(--ink-2); font: 800 14px/1 var(--f-text); cursor: pointer; }
+.jx-q[aria-expanded="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.jx-regles { display: grid; gap: 6px; } .jx-regles[hidden] { display: none; }
+:is(.jx-gz, .jx-leg) { --p2: #E0607A; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) :is(.jx-gz, .jx-leg) { --p2: #8E1F3A; } }
+:root[data-theme="light"] :is(.jx-gz, .jx-leg) { --p2: #8E1F3A; }
+.jx-tabs .jx-opas[hidden] { display: none; }

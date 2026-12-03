@@ -8,7 +8,8 @@ Ne lire que la fiche de la partie du chantier en cours. Ancienne fiche et journa
 
 ## Règles de travail (communes)
 - Théo est **non technique** : Claude fait tout, en français simple, sans jargon.
-- Claude propose → Théo valide → Claude construit, teste, publie. Une idée **nouvelle** de Claude se propose avant d'être construite ; ce qui a été validé ensemble se publie sans renvoyer de captures à Théo.
+- Claude propose → Théo valide → Claude construit, teste, publie. Une idée **nouvelle** de Claude se propose avant d'être construite.
+- **Tout ce qui est visuel (Théo, 03/12/2026)** : écran, texte affiché, bouton, cosmétique, animation… Captures envoyées à Théo et **son OK avant toute mise en ligne pour les joueurs**. On peut d'abord publier pour l'admin seul pour qu'il le voie en vrai. Pas de surprise. Les corrections invisibles (serveur, calculs, fiabilité) se publient sans attendre.
 - Une chose à la fois, étape par étape. Une version publiée par lot terminé (pas de rafale).
 - **Idées** : toute idée non finalisée va dans le fichier d'idées de sa partie (jamais dans les fiches). Ne le lire que si Théo le demande.
 - Pas de tâche programmée sans demande explicite de Théo, une seule à la fois.

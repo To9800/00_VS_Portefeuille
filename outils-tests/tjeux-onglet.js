@@ -616,10 +616,10 @@ async function sauts(b, ancien) {
         "⏱️ admin · « Ton temps » (Théo, 6 000 + 1 200 s, tout mesuré) : « 2 h », sans « ≈ », dans 🕐 Habitudes" + tag, a.moi);
       ok(a.bande && a.bande.v === "≈" + N + "5" + N + "h" + N + "25" && a.bande.lab === "à vous 5" && a.bande.fam === "fam-bande" && /≈ : une partie est estimée/.test(a.bande.txt),
         "👥 admin · « La bande » : ≈ 5 h 25 à vous 5 (19 500 s, dont 600 s estimées chez Nicolas → « ≈ »), dans 🎁 La bande, la phrase dit pourquoi « ≈ »" + tag, a.bande);
-      ok(a.ach && a.ach.v === "2" + N + "h" + N + "30" && a.ach.lab === "Kévin" && !/≈/.test(a.ach.v + a.ach.txt) && a.ach.fam === "fam-habitudes",
-        "🔥 admin · « Le plus acharné » : Kévin, 2 h 30 (tout mesuré : pas de « ≈ »)" + tag, a.ach);
-      ok(a.hab[0] === "t-moi" && a.hab[1] === "t-acharne" && a.visMoi && a.visAch && a.bd.indexOf("t-bande") === a.bd.indexOf("parties") + 1 && !a.coupe.length && !a.euro && a.nom === "Théo",
-        "⏱️ 🔥 en tête des Habitudes, visibles sans glisser ; 👥 juste après 🎮 parties ; aucun texte coupé à 390 px ; aucun montant" + tag, a);
+      ok(a.ach && a.ach.v === "2" + N + "h" + N + "30" && a.ach.lab === "Kévin" && !/≈/.test(a.ach.v + a.ach.txt) && a.ach.fam === "fam-bande",
+        "⌛ admin · « Le marathonien » : Kévin, 2 h 30 (tout mesuré : pas de « ≈ »)" + tag, a.ach);
+      ok(a.hab[0] === "t-moi" && a.hab.indexOf("t-acharne") < 0 && a.visMoi && a.visAch && a.bd.indexOf("t-bande") === a.bd.indexOf("parties") + 1 && a.bd.indexOf("t-acharne") === a.bd.indexOf("t-bande") + 1 && !a.coupe.length && !a.euro && a.nom === "Théo",
+        "⏱️ en tête des Habitudes ; 👥 juste après 🎮 parties, puis ⌛ le marathonien ; aucun texte coupé à 390 px ; aucun montant" + tag, a);
       await p.evaluate(() => { document.querySelector(".jx-k[data-jxk='t-moi']").click(); }); await p.waitForTimeout(150);
       const ph = await p.evaluate(() => document.querySelector(".jx-kpi-t").innerText);
       ok(/^⏱️ Ton temps de jeu ce mois-ci : 2\u00a0h, tous jeux de Noël confondus\.$/.test(ph), "un toucher sur ⏱️ : la phrase entière" + tag, ph);
@@ -633,7 +633,7 @@ async function sauts(b, ancien) {
     { const { ctx, p, err } = await page(b, { session: ADMIN, ouvertes: [1, 2], adminOn: true, dsf: 2, temps: TB, ls: { "versus.podMode": "jeux", "versus.jxOnglet": "stats" } });
       await p.waitForTimeout(300); const a = await lire(p), N = "\u00a0";
       ok(a.moi && a.moi.v === "≈" + N + "59" + N + "min" && /≈ : une partie est estimée/.test(a.moi.txt) && a.bande && a.bande.v === "≈" + N + "1" + N + "h" + N + "44" && a.bande.lab === "à vous 2" && a.ach && a.ach.v === "≈" + N + "59" + N + "min" && a.ach.lab === "Théo" && !a.coupe.length && !err.length,
-        "« ≈ » quand MA part est estimée : ⏱️ ≈ 59 min, 👥 ≈ 1 h 44 à vous 2, 🔥 Théo ≈ 59 min ; 0 erreur JS", a);
+        "« ≈ » quand MA part est estimée : ⏱️ ≈ 59 min, 👥 ≈ 1 h 44 à vous 2, ⌛ Théo ≈ 59 min ; 0 erreur JS", a);
       await p.evaluate(() => { scrollTo(0, 0); const s = document.createElement("style"); s.id = "cap-cache"; s.textContent = ".tabbar, .topbar, header, .fab, .pastille-av { visibility: hidden !important; }"; document.head.appendChild(s); });
       const kp = await (await p.$(".jx-kpi")).boundingBox(); await p.screenshot({ path: CAP + "/temps-tuiles-estime-390-clair.png", clip: { x: 0, y: Math.max(0, kp.y - 4), width: 390, height: kp.height + 8 } });
       // formats et cas limites (calcul pur)
@@ -648,10 +648,10 @@ async function sauts(b, ancien) {
       await ctx.close(); }
     { // aucun temps envoyé (ancien serveur) : aucune tuile de temps
       const { ctx, p, err } = await page(b, { session: ADMIN, ouvertes: [1, 2], adminOn: true, ls: { "versus.podMode": "jeux", "versus.jxOnglet": "stats" } });
-      const a = await lire(p); ok(!a.moi && !a.bande && !a.ach && !err.length, "sans temps du serveur : aucune tuile ⏱️ 👥 🔥, le reste inchangé", a); await ctx.close(); }
+      const a = await lire(p); ok(!a.moi && !a.bande && !a.ach && !err.length, "sans temps du serveur : aucune tuile ⏱️ 👥 ⌛, le reste inchangé", a); await ctx.close(); }
     // un joueur (et l'admin en « vue joueur »), avec le temps envoyé par le serveur : rien de nouveau, Podium identique à l'appli sans js/18-jeux.js
     for (const [lib, o] of [["un joueur (Clément)", { session: CLEMENT, ouvertes: [1, 2], temps: TA }], ["l'admin en « vue joueur »", { session: ADMIN, ouvertes: [1, 2, 3], adminOn: true, temps: TA, ls: { "versus.vueJoueur": "1", "versus.podMode": "jeux", "versus.jxOnglet": "stats" } }]]) {
-      const A = await page(b, o), a = await empreinte(A.p), t = await A.p.evaluate(() => ({ k: document.querySelectorAll(".jx-k, .jx-kpi").length, txt: /⏱️|Ton temps|Le plus acharné|à vous 5/.test(document.querySelector("#v-trophees").innerText) })); await A.ctx.close();
+      const A = await page(b, o), a = await empreinte(A.p), t = await A.p.evaluate(() => ({ k: document.querySelectorAll(".jx-k, .jx-kpi").length, txt: /⏱️|Ton temps|Le plus acharné|Le marathonien|à vous 5/.test(document.querySelector("#v-trophees").innerText) })); await A.ctx.close();
       const B = await page(b, Object.assign({ sans: true }, o)), z = await empreinte(B.p); await B.ctx.close();
       ok(!t.k && !t.txt && a.h === z.h && !a.jx && !A.err.length && !B.err.length, "⏱️ " + lib + " avec le temps envoyé : aucune tuile de temps, Podium identique à l'appli d'avant, 0 erreur JS", { t, meme: a.h === z.h, err: A.err.concat(B.err) });
     }

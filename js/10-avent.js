@@ -856,7 +856,15 @@ function jeuAvent(zone, id) {
   }
   function brancherGo() { const b = voile.querySelector('[data-avj="go"]'); if (b) b.addEventListener("click", ev => { ev.stopPropagation();
     const pz = J.libre ? "" : pauseAvent(); if (pz) { let m = voile.querySelector(".avj-pause"); if (!m) { m = document.createElement("p"); m.className = "avj-pause"; b.before(m); } m.textContent = pz; return; }   // 02/12 (Théo) : en pause tant que le serveur n'a pas remis les scores à zéro
-    avRetirerBandeau(voile); nouveau(true); voile.hidden = true; last = 0; if (J.fantX) chargerFantomeAvent(id); demanderJetonAvent(id, G); }); }
+    // 🔑 v21.86 (Théo, 03/12 : « le jeton avant ») : la demande de jeton part AU TOUCHER, et la partie attend sa réponse jusqu'à 3 s (« ⏳ Connexion… »).
+    // Réponse à temps : la partie démarre avec son jeton. Pas de réponse en 3 s (réseau faible ou absent) : elle démarre quand même, la même demande
+    // continue et le rattrapage silencieux (v21.81, 2 h) prend le relais. Jamais d'attente hors ligne, en simulation, en aperçu ni pour un jeu libre.
+    const lancer = (tj, deja) => { avRetirerBandeau(voile); nouveau(true); if (tj) G.tj = tj; voile.hidden = true; last = 0; if (J.fantX) chargerFantomeAvent(id); demanderJetonAvent(id, G, deja); };
+    if (J.libre || !aventEnLigne() || b.dataset.avjAttente) { if (!b.dataset.avjAttente) lancer(); return; }
+    const tj = Date.now(), deja = posterAdmin({ action: "avent", op: "debut", jeu: id }, 25000).catch(() => null);
+    b.dataset.avjAttente = "1"; b.setAttribute("aria-busy", "true"); const txt = b.innerHTML; b.textContent = "⏳ Connexion…";
+    let parti = false; const go = () => { if (parti) return; parti = true; try { b.innerHTML = txt; b.removeAttribute("aria-busy"); delete b.dataset.avjAttente; } catch (e) { } if (vivant && voile.isConnected) lancer(tj, deja); };
+    deja.then(go); setTimeout(go, 3000); }); }
   function boucle(ts) {
     if (!vivant || !cv.isConnected) { vivant = false; return; }   // Avent 26/11 : la case a été retirée, la boucle s'arrête (jamais de jeu fantôme)
     raf = requestAnimationFrame(boucle);
@@ -1339,7 +1347,7 @@ function avPid() { return Date.now().toString(36) + Math.random().toString(36).s
 function avJetonDe(rep) { return rep && rep.ok ? (typeof rep.jeton === "string" && rep.jeton ? rep.jeton : null) : undefined; }
 /** refus pour de bon d'une demande de jeton (inutile de redemander) */
 const AV_JETON_NON = ["jeton", "tot", "fini", "saisie", "simulation", "cle", "acces"];
-function demanderJetonAvent(id, G) {
+function demanderJetonAvent(id, G, deja) {   // deja = 🔑 v21.86 : la demande déjà partie au toucher de « Jouer » (avant la partie)
   try { if (!G || !G.pid || !JEUX_AVENT[id] || JEUX_AVENT[id].libre) return;
     // 🔁 v21.85 (03/12, Devlin sur iPhone : « départ sans jeton (0 essai raté) ») : « Jouer » touché pendant que l'appli affichait encore ses données
     // en mémoire (ouverture en cours, ou réseau perdu un instant : SOURCE « cache ») : AUCUNE demande n'était faite, ni sur le moment ni après.
@@ -1348,7 +1356,7 @@ function demanderJetonAvent(id, G) {
       if (G.jeton === undefined) G.jeton = ""; avPatcherJeton(id, pid, ""); avPlanifierJeton(pid); return; }
     const pid = G.pid, e = avJx(pid, id, G.tj || Date.now()); e.G = G;
     const demander = () => posterAdmin({ action: "avent", op: "debut", jeu: id }, 25000);   // 🔑 v21.71 (relecture) : 25 s (le verrou du serveur peut attendre 20 s)
-    AV_DEBUTS[pid] = demander().then(rep => rep && !rep.ok && rep.erreur === "occupe" ? demander() : rep).catch(() => null).then(rep => {   // serveur occupé : un seul réessai
+    AV_DEBUTS[pid] = (deja || demander()).then(rep => rep && !rep.ok && rep.erreur === "occupe" ? demander() : rep).catch(() => null).then(rep => {   // serveur occupé : un seul réessai
       const j = avJetonDe(rep);   // null = serveur d'avant les jetons (il répond par l'état) : le record part sans
       if (j !== undefined) { if (G.pid === pid && G.jeton === undefined) G.jeton = j; e.ok = true; avPatcherJeton(id, pid, j); return j; }   // partie déjà finie (très courte) : le jeton rejoint son record et ses essais en file
       // 🔁 v21.81 (03/12, Devlin) : la demande a échoué (réseau faible, serveur occupé 2 fois, 25 s dépassées) : on la refait en silence, avec le retard

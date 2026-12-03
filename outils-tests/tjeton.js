@@ -193,6 +193,10 @@ async function attendre(f, ms) { const t = Date.now(); while (Date.now() - t < m
   { const { ctx, p, err, envois } = await page(b, { srv });
     srv.lent = c => c.op === "debut" && c.retard === undefined;
     await ouvrirPile(p); const n0 = envois.length; await p.click(".av-case [data-avj='go']"); await p.waitForTimeout(300);
+    { const at = await p.evaluate(() => { const b = document.querySelector(".av-case [data-avj='go']"); return { t: b ? b.textContent : null, enJeu: !!document.querySelector(".av-case").jeu.etat().enJeu }; });
+      ok(at.t === "⏳ Connexion…" && !at.enJeu, "6 · v21.86 : jeton demandé avant la partie, « ⏳ Connexion… » sur le bouton, la partie attend", at); }
+    await p.waitForTimeout(3000);
+    ok(await p.evaluate(() => !!document.querySelector(".av-case").jeu.etat().enJeu), "6 · v21.86 : pas de réponse en 3 s, la partie démarre quand même");
     await avancer(p, 8); await p.evaluate(() => { const G = document.querySelector(".av-case").jeu.etat(); G.score = 50; G.t = 8; G.finir(); }); await p.waitForTimeout(600);
     const avant = await p.evaluate(() => ({ ban: !!document.querySelector(".av-case .avj-jeton"), j: (fileAvent().pile || {}).j }));
     ok(!avant.ban && avant.j === undefined, "6 · partie de 8 s finie avant la réponse du 1er jeton : pas encore de bandeau (jeton en route)", avant);

@@ -182,7 +182,8 @@ const demonter = p => p.evaluate(() => { if (window.H_) H_.stop(); const z = doc
       await p.evaluate(() => document.querySelectorAll(".av-case").forEach(x => { if (x.jeu) x.jeu.stop(); x.remove(); }));
       // c · une partie toute courte (pile ratée aussitôt) : le jeton arrive après la fin, il rejoint le record
       await p.evaluate(() => { ouvrirAvent(); ouvrirCaseAvent(4); }); await p.waitForTimeout(1200);
-      await p.click(".av-case [data-avj='go']"); await p.evaluate(() => { const c = document.querySelector(".av-case"), G = c.jeu.etat(); G.s.c.x = 300; G.J.toucher(G, 160, 200, "down"); });
+      await p.click(".av-case [data-avj='go']"); await p.waitForFunction(() => { const c = document.querySelector(".av-case"), G = c && c.jeu && c.jeu.etat(); return G && G.enJeu; }, null, { timeout: 5000 });   // v21.86 : la partie attend le jeton (3 s au plus)
+      await p.evaluate(() => { const c = document.querySelector(".av-case"), G = c.jeu.etat(); G.s.c.x = 300; G.J.toucher(G, 160, 200, "down"); });
       await p.waitForTimeout(3000);
       ok(ecrits().some(l => l[0] === "pile" && l[1] === 0) && !(await p.evaluate(() => fileAvent().pile)), "🔑 partie finie avant l'arrivée du jeton : il rejoint son record, accepté", ecrits());
       await p.evaluate(() => document.querySelectorAll(".av-case").forEach(x => { if (x.jeu) x.jeu.stop(); x.remove(); }));

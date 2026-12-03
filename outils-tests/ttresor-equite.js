@@ -1,4 +1,4 @@
-/* v21.34 (Théo, 01/12) · ÉQUITÉ : pendant une recherche du trésor, la fenêtre 3D a la taille d'un téléphone sur ordinateur et tablette (adapté de ttresor-plein.js). Test trésor compact, 26/11 · chasse au trésor : un encadré COMPACT qui ne cache plus la course (Théo, 26/11).
+/* v21.34 (Théo, 01/12) · ÉQUITÉ, supprimée le 03/12 (Théo) : pendant une recherche, la fenêtre 3D garde tout l'écran (plus de bandes noires) (adapté de ttresor-plein.js). Test trésor compact, 26/11 · chasse au trésor : un encadré COMPACT qui ne cache plus la course (Théo, 26/11).
    Paysage 844×390 et portrait 390×844, clair et sombre, petite vue et plein écran (vrai plein écran du navigateur).
    Vérifie : replié par défaut (« 🗝️ Trésor · 🔍 Lancer ») ; ne couvre ni le centre de la piste ni le joystick ; un toucher le déplie, un autre le replie ;
    « ❔ Comment ça marche » s'ouvre DANS l'élément en plein écran (la tuile « Le trésor » des règles) ; la barre admin (repliée, sur une ligne)
@@ -46,6 +46,6 @@ const mesurer = p => p.evaluate(() => {
     await p.evaluate(() => { const bt = document.querySelector(".gp-piste .gp-lancer"); if (bt) { bt.click(); bt.click(); } }); await p.waitForTimeout(1500);
     const ap = await p.evaluate(() => { const r = document.querySelector(".gp-plein .gp-piste").getBoundingClientRect(), c = document.querySelector(".gp-plein .gp-piste canvas"), rc = c ? c.getBoundingClientRect() : null; return { piste: [Math.round(r.width), Math.round(r.height)], canvas: rc ? [Math.round(rc.width), Math.round(rc.height)] : null, rech: document.querySelector(".gp-plein").classList.contains("recherche") || !!document.querySelector(".gp-enigme.actif") }; });
     console.log(orient, "avant", av, "pendant", JSON.stringify(ap)); await p.screenshot({ path: (process.env.CAPTURES || require("os").tmpdir()) + "/equite-" + orient + ".png" });
-    ok(ap.rech && ap.piste[0] <= 432 && ap.piste[1] <= 934, orient + " : pendant la recherche, la fenêtre 3D a la taille d'un téléphone " + JSON.stringify(ap));
+    ok(ap.rech && Math.abs(ap.piste[0] - av[0]) <= 2 && Math.abs(ap.piste[1] - av[1]) <= 2, orient + " : 03/12 (Théo, équité supprimée) pendant la recherche, la fenêtre 3D garde tout l'écran, sans bandes noires " + JSON.stringify({ av, ap }));
     console.log("err", err); await ctx.close(); }
   await b.close(); console.log(ko.length ? "\n✗ " + ko.length + " NON" : "\n✓ Tout est OUI"); process.exit(ko.length ? 1 : 0); })();

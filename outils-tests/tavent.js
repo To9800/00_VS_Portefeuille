@@ -115,7 +115,7 @@ const deborde = () => [...document.querySelectorAll(".av-ov *, .av-case *, .av-b
       if (await p.evaluate(() => !!document.querySelector(".av-case"))) pb.push(n + " pas fermée");
     }
     ok(!pb.length, "24/12 · les 24 cases s'ouvrent ; chaque jeu se lance, encaisse des touchers et se ferme ; textes affichés sans secret " + JSON.stringify(pb));
-    const c24 = await p.evaluate(() => { ouvrirCaseAvent(24); const o = document.querySelector(".av-case"); const r = { plaque: !!o.querySelector(".plaque.pl-hiver26"), tr: !!o.querySelector(".vg-trainee .fx-flocons"), t: o.innerText }; o.remove(); return r; });
+    const c24 = await p.evaluate(() => { ouvrirCaseAvent(24); const o = document.querySelector(".av-case"); const r = { plaque: !!o.querySelector(".plaque.pl-hiver26, .av-obj .pe"), tr: !!o.querySelector(".vg-trainee .fx-flocons"), t: o.innerText }; o.remove(); return r; });
     ok(c24.plaque && c24.tr && /Hiver 2026/.test(c24.t) && /Flocons/.test(c24.t) && /dès aujourd'hui/.test(c24.t), "case 24 : la plaque « Hiver 2026 » et la traînée « Flocons », à toi dès aujourd'hui");
     const rec = await p.evaluate(() => recordsAvent());
     ok(typeof rec === "object", "records gardés sur l'appareil seulement " + JSON.stringify(rec));

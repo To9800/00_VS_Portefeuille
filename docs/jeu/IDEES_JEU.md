@@ -81,3 +81,7 @@ Ce fichier n'est **pas** lu automatiquement : seulement quand Théo le demande. 
   2. petits jeux de janvier ;
   3. classement 🎮 et Le Doublé ;
   4. chasse chaque semaine.
+
+## Idée en réserve (03/12) : variante de rythme quand une mécanique revient
+- Quand un petit jeu réutilise une mécanique déjà jouée (ex. les cadeaux de Noël → l'Épice de janvier → un autre skin en mars), seul l'ordre des chutes change (graine propre au jeu et à la semaine) ; vitesse et accélération restent les mêmes, donc la sensation est identique.
+- Piste : donner à chaque reprise sa variante de rythme (plus dense, plus rapide, du vent qui pousse…) pour que le jeu paraisse vraiment neuf. Aussi possible pour un grand jeu du mois réutilisé. Théo (03/12) : « à garder en tête », pas pour maintenant.

@@ -341,7 +341,7 @@ const ITEMS = {
   casque: { uni: "Uni", carbone: "Carbone", eclair: "Éclair", damier: "Damier", tortue: "Tortue", chrome: "Chrome", etoile: "Étoile", holo: "Holo", couronne: "Couronne", foudre: "Foudre", phenix: "Phénix", glace: "Glace", galaxie: "Galaxie", empereur: "Empereur", eclaireur: "Éclaireur", toque: "Toque de chef", anneau: "Anneau gravé", rebelle: "Pilote rebelle", hoplite: "Casque d'Ulysse", fracture: "Éclats du multivers", raye: "Rayé", bicolore: "Bicolore", pois: "Pois" },
   circuit: { classique: "Jour de course", monaco: "Nocturne", desert: "Heure dorée", neige: "Hiver", neon: "Synthwave" },
   fond: { couleur: "Couleur", carbone: "Carbone", aurore: "Aurore", flammes: "Flammes", neon: "Néon", damier: "Damier", or: "Or", galaxie: "Galaxie", chat: "Chat qui sourit", pandora: "Forêt luminescente", ampoules: "Guirlande d'ampoules", portails: "Portails", degrade: "Dégradé", rayures: "Rayures", etoile: "Étoilé" },
-  finition: { aucune: "Aucune", argent: "Liseré argent", or: "Liseré or", neon: "Liseré néon", diamant: "Diamant", lauriers: "Lauriers", etoilee: "Étoilée", soleil: "Soleil", ailee: "Balle ailée", elfique: "Cape elfique", biolum: "Bioluminescence", feuilledor: "Feuille d'or", houx: "Couronne de houx", lisblanc: "Liseré blanc", lisnoir: "Liseré noir", mat: "Mat", brillant: "Brillant" },
+  finition: { aucune: "Aucune", argent: "Liseré argent", or: "Liseré or", neon: "Liseré néon", diamant: "Diamant", lauriers: "Lauriers", etoilee: "Étoilée", soleil: "Soleil", ailee: "Balle ailée", elfique: "Cape elfique", biolum: "Bioluminescence", feuilledor: "Feuille d'or", houx: "Houx d'or", lisblanc: "Liseré blanc", lisnoir: "Liseré noir", mat: "Mat", brillant: "Brillant" },
   livree: { couleur: "Couleur", chrome: "Chrome", or: "Or", neon: "Néon", arcenciel: "Prisme", oranime: "Or vivant", platine: "Platine", rubis: "Rubis", galaxie: "Galaxie", orrose: "Or rose", chocolat: "Chocolat fondant", roinoel: "Roi de Noël", carte: "Carte à jouer", ver: "Peau des sables", rayures: "Rayures", damier: "Damier", bicolore: "Bicolore", flammes: "Flammes" },
   trainee: { simple: "Simple", halo: "Halo", flammes: "Flammes", etincelles: "Étincelles", comete: "Comète", supernova: "Supernova", turbo: "Turbo", arcenciel: "Arc-en-ciel", cables: "Câbles d'acier", flocons: "Flocons", sabre: "Sabre lumineux", glitch: "Faille", pointilles: "Pointillés", double: "Double", ruban: "Ruban", fumee: "Fumée" },
   klaxon: { confettis: "Confettis", damier: "Damier", feu: "Feu d'artifice", parade: "Parade", billets: "Pluie de billets", fanfare: "Fanfare royale", cibles: "Dans le mille", fusees: "Décollage", trophees: "Pluie de trophées", ouvriers: "Fanfare des petits ouvriers", pouet: "Pouet", trompette: "Trompette", sifflet: "Sifflet" },
@@ -378,7 +378,7 @@ const GAINS_SOUVENIR = [["plaque", "hiver26"], ["trainee", "flocons"]], SOUVENIR
 const GAIN_DORE = ["plaque", "hiverdore"];
 function estGainDore(slot, id) { return slot === GAIN_DORE[0] && id === GAIN_DORE[1]; }
 /* 🎅 Avent 26/11 (Théo, 26/11) · le ROI DES JEUX DE NOËL (calendrier de l'Avent : le plus de 1res places sur les jeux au 24/12 à 23 h 59) gagne pour toujours
-   la plaque « Roi de Noël 2026 », la finition « Couronne de houx » (dorée : sur le casque, et sur la tête dessinée partout, en course aussi)
+   la plaque « Roi de Noël 2026 », la finition « Houx d'or » (dorée : sur le casque, et sur la tête dessinée partout, en course aussi)
    et la livrée « Roi de Noël » (rouge, ruban d'or, houx ; 2D et 3D). Exclusifs : un seul exemplaire, invisibles dans l'écurie des autres.
    Attribués par le SERVEUR le 25/12/2026 à 0 h (Avent.js : gagnants), gardés sur l'appareil (js/10-avent.js, aventRoiNoel). */
 const GAINS_ROI = [["plaque", "roinoel26"], ["finition", "houx"], ["livree", "roinoel"]];
@@ -519,7 +519,7 @@ function anneeAmelioPour() { return apercuSaison() ? SAISON.premiere - 1 : annee
 function attrLivree(nom, e) {
   if (!saisonVisible()) return "";
   const l = (e || equipDe(nom)).livree;
-  return l === "couleur" ? "" : ' class="lv lv-' + l + '" style="--c:' + couleur(nom) + '"';
+  return l === "couleur" ? "" : ' class="lv lv-' + l + (STYLE_LEGENDE && (l === "oranime" || l === "roinoel") ? " lv-s" + STYLE_LEGENDE : "") + '" style="--c:' + couleur(nom) + '"';
 }
 /** v21.11 · la livrée posée sur le NOM SEUL (un <span> qui l'entoure), jamais sur la boîte qui contient aussi la couronne, « (moi) » ou les badges :
  *  le Bicolore se coupe ainsi toujours au même endroit du nom, quelle que soit la largeur de la ligne ou le téléphone */
@@ -535,6 +535,7 @@ function plaqueDe(nom) {
 function classePlaque(id) { return ["ratatouille", "ticketor", "carredas", "epice", "voliere", "cheshire", "precieux", "eywa", "kyber", "toquedor", "joyce", "ithaque", "bataillon", "cheval", "hiver26", "hiverdore", "roinoel26", "chercheur", "chercheuror", "recrue", "drapeau2027", "flamme2027", "flair2027"].includes(id) ? " pl-" + id : ""; }
 /** leur petit dessin, à nous : un tian de légumes en rosace (Ratatouille), un ticket doré (Ticket d'or) */
 function iconePlaque(id) {
+  if (id === "roinoel26" && STYLE_LEGENDE) return iconeRoiNoel(STYLE_LEGENDE);   // v21.83 · plus de couronne (réservée au millionnaire)
   if (id === "roinoel26") return '<svg class="pl-ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#9E1224" stroke="#F7CF55" stroke-width="1.1"/>' +   // 🎅 une couronne d'or sur du houx
     '<path d="M4.6 12.6L4 6.4 7.2 9 10 4.6 12.8 9 16 6.4 15.4 12.6Z" fill="#F7CF55" stroke="#7A4A0C" stroke-width=".6" stroke-linejoin="round"/><path d="M4.8 12.6H15.2V14.2H4.8Z" fill="#E9B43C" stroke="#7A4A0C" stroke-width=".5"/>' +
     '<path d="M5.2 16.4C6.4 14.8 8 15 9.2 16.2 8 17.6 6.4 17.6 5.2 16.4ZM14.8 16.4C13.6 14.8 12 15 10.8 16.2 12 17.6 13.6 17.6 14.8 16.4Z" fill="#2E8B57"/><circle cx="10" cy="15.9" r="1.1" fill="#FF3B4E"/><circle cx="10" cy="4.4" r=".9" fill="#FFF6CC"/></svg>';
@@ -965,6 +966,8 @@ let NSVG = 0;
 /** Motifs et matières (casques, livrées). u = préfixe d'identifiants unique par dessin */
 function defsMotif(u, motif, c) {
   const lg = (stops, att) => '<linearGradient id="' + u + 'm" ' + (att || 'x1="0" y1="0" x2="0" y2="1"') + ">" + stops.map(([o, col]) => '<stop offset="' + o + '" stop-color="' + col + '"/>').join("");
+  if (STYLE_LEGENDE && motif === "couronne") return defsCasqueCouronne(u, STYLE_LEGENDE);   // v21.83 · 👑 objets uniques redessinés (style au choix de Théo)
+  if (STYLE_LEGENDE && motif === "oranime") return defsOrVivant(u, STYLE_LEGENDE);
   if (motif === "carbone") return '<pattern id="' + u + 'm" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#16191f"/><rect width="2.5" height="2.5" fill="#2d333d"/><rect x="2.5" y="2.5" width="2.5" height="2.5" fill="#2d333d"/></pattern>';
   if (motif === "damier") return '<pattern id="' + u + 'm" width="9" height="9" patternUnits="userSpaceOnUse"><rect width="9" height="9" fill="#f5f5f2"/><rect width="4.5" height="4.5" fill="#101215"/><rect x="4.5" y="4.5" width="4.5" height="4.5" fill="#101215"/></pattern>';
   if (motif === "tortue") return '<pattern id="' + u + 'm" width="11" height="10" patternUnits="userSpaceOnUse"><rect width="11" height="10" fill="#2F8A45"/><path d="M0 5 2.75 0h5.5L11 5 8.25 10h-5.5z" fill="#3FAE5A" stroke="#1B5528" stroke-width="1.3"/></pattern>';
@@ -1006,6 +1009,194 @@ const MOTIFS_PLEINS = ["carbone", "damier", "tortue", "chrome", "or", "couronne"
 const LIVREES_CLAIRES = ["chrome", "or", "oranime", "platine", "orrose", "carte"];
 function remplissage(u, motif, c) { return MOTIFS_PLEINS.includes(motif) ? "fill:url(#" + u + "m)" : "fill:" + c; }
 
+/* ---------- v21.83 (directeur artistique, Théo 03/12 : « les cosmétiques sont ultra moches ») · objets UNIQUES redessinés ----------
+   Premier millionnaire (casque Couronne et sa couronne, livrée Or vivant, klaxon Pluie de billets, carte « La Couronne d'épice », couronne des cartes)
+   et Roi de Noël (plaque Roi de Noël 2026 sans couronne, finition Houx d'or, livrée Roi de Noël). Trois styles au choix de Théo :
+   "A" = or massif ciselé et gemmes facettées · "B" = or et velours rouge, royal · "C" = moderne, noir et néon.
+   STYLE_LEGENDE = "" garde l'ancien dessin (rien ne change tant que Théo n'a pas choisi). Changer cette seule ligne pour basculer. */
+let STYLE_LEGENDE = "";
+let LEG_UID = 0;
+/** dégradé linéaire (id = u + k) */
+function legLg(u, k, stops, att) { return '<linearGradient id="' + u + k + '" ' + (att || 'x1="0" y1="0" x2=".35" y2="1"') + ">" + stops.map(([o, c, op]) => '<stop offset="' + o + '" stop-color="' + c + '"' + (op !== undefined ? ' stop-opacity="' + op + '"' : "") + "/>").join("") + "</linearGradient>"; }
+function legRg(u, k, stops, att) { return '<radialGradient id="' + u + k + '" ' + (att || 'cx=".35" cy=".3" r=".75"') + ">" + stops.map(([o, c, op]) => '<stop offset="' + o + '" stop-color="' + c + '"' + (op !== undefined ? ' stop-opacity="' + op + '"' : "") + "/>").join("") + "</radialGradient>"; }
+const LEG_OR = [[0, "#FFF8D6"], [.18, "#FFD95C"], [.42, "#B47A14"], [.58, "#FFE79A"], [.8, "#C8901E"], [1, "#5E3A07"]];
+const LEG_GEMMES = { r: ["#FFB3BE", "#E0113F", "#5A0018"], e: ["#C9FFDF", "#13A85C", "#04361C"], s: ["#C9DEFF", "#2D6BFF", "#0A1F66"], d: ["#FFFFFF", "#DDF3FF", "#7FA8C8"] };
+/** toutes les définitions communes : or, gemmes, perle, velours */
+function legDefs(u) {
+  return legLg(u, "o", LEG_OR) + legLg(u, "oh", [[0, "#FFFBE6"], [.5, "#FFD95C"], [1, "#9A6716"]], 'x1="0" y1="0" x2="0" y2="1"') +
+    Object.keys(LEG_GEMMES).map(k => legRg(u, "g" + k, [[0, LEG_GEMMES[k][0]], [.45, LEG_GEMMES[k][1]], [1, LEG_GEMMES[k][2]]], 'cx=".38" cy=".32" r=".8"')).join("") +
+    legRg(u, "pe", [[0, "#FFFFFF"], [.55, "#F4EAD2"], [1, "#9C855C"]]) +
+    legRg(u, "ve", [[0, "#FF5A6E"], [.45, "#C8142A"], [1, "#4A0410"]], 'cx=".4" cy=".3" r=".85"') +
+    legLg(u, "in", [[0, "#5A0B16"], [1, "#16020A"]], 'x1="0" y1="0" x2="0" y2="1"');
+}
+/** une gemme facettée (octogone, table, arêtes, éclat) */
+function legGemme(u, x, y, r, g) {
+  const pt = (k, rr) => { const a = (k * 45 + 22.5) * Math.PI / 180; return (x + Math.cos(a) * rr).toFixed(2) + "," + (y + Math.sin(a) * rr).toFixed(2); };
+  const P = [0, 1, 2, 3, 4, 5, 6, 7], c = LEG_GEMMES[g];
+  return '<polygon points="' + P.map(k => pt(k, r)).join(" ") + '" fill="url(#' + u + "g" + g + ')" stroke="' + c[2] + '" stroke-width="' + (r * .14).toFixed(2) + '"/>' +
+    '<polygon points="' + P.map(k => pt(k, r * .52)).join(" ") + '" fill="' + c[0] + '" opacity=".55"/>' +
+    '<path d="' + P.map(k => "M" + pt(k, r * .52) + "L" + pt(k, r)).join("") + '" stroke="' + c[2] + '" stroke-width="' + (r * .06).toFixed(2) + '" opacity=".55"/>' +
+    '<path d="M' + (x - r * .5).toFixed(2) + " " + (y - r * .1).toFixed(2) + "L" + (x - r * .15).toFixed(2) + " " + (y - r * .55).toFixed(2) + "L" + (x + r * .05).toFixed(2) + " " + (y - r * .35).toFixed(2) + 'Z" fill="#fff" opacity=".9"/>';
+}
+function legPerle(u, x, y, r) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="url(#' + u + 'pe)" stroke="#6B4B1C" stroke-width="' + (r * .16).toFixed(2) + '"/><circle cx="' + (x - r * .35).toFixed(2) + '" cy="' + (y - r * .35).toFixed(2) + '" r="' + (r * .3).toFixed(2) + '" fill="#fff"/>'; }
+function legEclat(x, y, r, cls) { return '<path class="' + (cls || "leg-eclat") + '" d="M' + x + " " + (y - r) + "L" + (x + r * .22) + " " + (y - r * .22) + "L" + (x + r) + " " + y + "L" + (x + r * .22) + " " + (y + r * .22) + "L" + x + " " + (y + r) + "L" + (x - r * .22) + " " + (y + r * .22) + "L" + (x - r) + " " + y + "L" + (x - r * .22) + " " + (y - r * .22) + 'Z" fill="#FFFDF0"/>'; }
+/** 👑 LA couronne du premier millionnaire, dans une boîte 100 × 80 (base en bas). u = préfixe d'identifiants unique */
+function couronneLegende(u, st) {
+  const bande = t => 55 + 22 * t * (1 - t);   // bord haut du bandeau (courbe en perspective)
+  if (st === "B") {   // or et velours : calotte de velours rouge, deux arceaux d'or perlés, globe, bandeau d'or serti, rouleau d'hermine
+    const arc = d => '<path d="' + d + '" stroke="#4A2C05" stroke-width="9" fill="none" stroke-linecap="round"/><path d="' + d + '" stroke="url(#' + u + 'o)" stroke-width="6.6" fill="none" stroke-linecap="round"/><path d="' + d + '" stroke="#FFF6CC" stroke-width="1.2" fill="none" opacity=".75" transform="translate(-1 -1)"/>';
+    const perlesArc = [[16, 40], [22, 28], [32, 20], [68, 20], [78, 28], [84, 40], [50, 28], [50, 40]].map(([x, y]) => legPerle(u, x, y, 2.1)).join("");
+    const hermine = [14, 30, 50, 70, 86].map(x => { const y = 71 + 9 * (1 - Math.pow((x - 50) / 46, 2)); return '<path d="M' + x + " " + (y - 3) + "l1.4 3.2-1.4 2.2-1.4-2.2z" + '" fill="#15171B"/>'; }).join("");
+    return "<defs>" + legDefs(u) + "</defs>" +
+      '<path d="M13 58C10 20 90 20 87 58Z" fill="url(#' + u + 've)"/><path d="M24 52C24 36 30 28 38 24M62 24C70 28 76 36 76 52" stroke="#FF8A96" stroke-width="1.4" fill="none" opacity=".45"/>' +
+      arc("M12 58C12 32 30 18 50 18C70 18 88 32 88 58") + arc("M50 62V18") + perlesArc +
+      '<circle cx="50" cy="11" r="7.4" fill="url(#' + u + 'o)" stroke="#4A2C05" stroke-width="1.4"/><path d="M42.8 11.6Q50 14.6 57.2 11.6" stroke="#4A2C05" stroke-width="1" fill="none"/><circle cx="47.6" cy="8.4" r="1.8" fill="#fff" opacity=".85"/>' +
+      legGemme(u, 50, 1.6, 3.4, "d") +
+      '<path d="M7 54Q50 66 93 54L93 64Q50 76 7 64Z" fill="url(#' + u + 'o)" stroke="#4A2C05" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 55.4Q50 67.2 92 55.4" stroke="#FFF6CC" stroke-width="1" fill="none" opacity=".8"/>' +
+      legGemme(u, 50, 65, 4.6, "r") + legGemme(u, 30, 62, 3.2, "s") + legGemme(u, 70, 62, 3.2, "s") + legGemme(u, 15, 58.6, 2.4, "e") + legGemme(u, 85, 58.6, 2.4, "e") +
+      '<path d="M4 63Q50 76 96 63Q98 69 94 73Q50 86 6 73Q2 69 4 63Z" fill="#FFFDF6" stroke="#9C927C" stroke-width="1.2"/><path d="M8 72Q50 83 92 72" stroke="#D9D0BC" stroke-width="2" fill="none"/>' + hermine +
+      legEclat(62, 6, 4.5);
+  }
+  if (st === "C") {   // néon : couronne de verre fumé à facettes, arêtes d'or lumineuses, pierres qui brillent
+    const P = "M10 60L5 20L25 40L32 8L44 36L50 0L56 36L68 8L75 40L95 20L90 60Z";
+    return "<defs>" + legLg(u, "n", [[0, "#2B3150"], [.55, "#10131F"], [1, "#05060B"]], 'x1="0" y1="0" x2="0" y2="1"') + "</defs>" +
+      '<path d="' + P + '" fill="url(#' + u + 'n)"/>' +
+      '<path d="M25 40V58M44 36V58M56 36V58M75 40V58M32 8 32 58M68 8V58" stroke="#3BE8FF" stroke-width=".9" fill="none" opacity=".35"/>' +
+      '<path class="leg-neon" d="' + P + '" fill="none" stroke="#FFD84A" stroke-width="3" stroke-linejoin="round" style="filter:drop-shadow(0 0 2.5px #FFB800) drop-shadow(0 0 6px #FF9A00)"/>' +
+      '<path d="M8 58H92V74H8Z" fill="#07080E" stroke="#FFD84A" stroke-width="2.6" style="filter:drop-shadow(0 0 2.5px #FFB800)"/>' +
+      '<path d="M12 66H88" stroke="#3BE8FF" stroke-width="1.2" stroke-dasharray="3 4" opacity=".8" style="filter:drop-shadow(0 0 2px #3BE8FF)"/>' +
+      [[22, "#3BE8FF"], [50, "#FF3BD4"], [78, "#3BE8FF"]].map(([x, c], i) => '<path d="M' + x + " " + (60.5 - i % 2) + "L" + (x + 5 + i % 2) + " 66 " + x + " " + (71.5 + i % 2) + "L" + (x - 5 - i % 2) + ' 66Z" fill="' + c + '" stroke="#fff" stroke-width=".8" style="filter:drop-shadow(0 0 3px ' + c + ')"/>').join("") +
+      [[5, 20], [32, 8], [50, 0], [68, 8], [95, 20]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="3.4" fill="#FFFBE0" style="filter:drop-shadow(0 0 3px #FFD84A)"/>').join("") + legEclat(62, 4, 5);
+  }
+  // "A" · or massif ciselé : trois grands fleurons galbés (gravés, sertis), deux pointes perlées, intérieur de velours sombre, bandeau perlé serti
+  const sp = (cx, b, w, h) => "M" + (cx - w / 2) + " " + b + "C" + (cx - w * .78) + " " + (b - h * .38) + " " + (cx - w * .5) + " " + (b - h * .72) + " " + cx + " " + (b - h) + "C" + (cx + w * .5) + " " + (b - h * .72) + " " + (cx + w * .78) + " " + (b - h * .38) + " " + (cx + w / 2) + " " + b + "Z";
+  const fleuron = (cx, b, w, h, g, r) => '<path d="' + sp(cx, b, w, h) + '" fill="url(#' + u + 'o)" stroke="#4A2C05" stroke-width="1.8" stroke-linejoin="round"/>' +
+    '<path d="' + sp(cx, b - h * .12, w * .56, h * .7) + '" fill="none" stroke="#FFF6CC" stroke-width="1" opacity=".7"/><path d="M' + (cx - w * .3) + " " + (b - h * .3) + "C" + (cx - w * .32) + " " + (b - h * .6) + " " + (cx - w * .18) + " " + (b - h * .8) + " " + cx + " " + (b - h * .92) + '" stroke="#FFFBE6" stroke-width="1.4" fill="none" opacity=".8" stroke-linecap="round"/>' +
+    legGemme(u, cx, b - h * .42, r, g) + legPerle(u, cx, b - h - 2.6, r * .7);
+  const pointe = (cx, b) => '<path d="' + sp(cx, b, 7, 30) + '" fill="url(#' + u + 'o)" stroke="#4A2C05" stroke-width="1.5" stroke-linejoin="round"/>' + legPerle(u, cx, b - 32, 2.6);
+  return "<defs>" + legDefs(u) + "</defs>" +
+    '<path d="M10 58L12 40Q50 24 88 40L90 58Z" fill="url(#' + u + 'in)"/>' +
+    pointe(34, 61) + pointe(66, 61) + fleuron(17, 59, 20, 36, "e", 3.6) + fleuron(83, 59, 20, 36, "e", 3.6) + fleuron(50, 62, 26, 50, "r", 5.4) +
+    '<path d="M8 55Q50 66 92 55L92 69Q50 81 8 69Z" fill="url(#' + u + 'o)" stroke="#4A2C05" stroke-width="1.8" stroke-linejoin="round"/>' +
+    '<path d="M9 56.6Q50 67.4 91 56.6" stroke="#FFF6CC" stroke-width="1.1" fill="none" opacity=".85"/><path d="M9 67.4Q50 79 91 67.4" stroke="#7A4A0C" stroke-width="1" fill="none" opacity=".8"/>' +
+    [.04, .11, .18, .82, .89, .96, .3, .38, .62, .7].map(t => legPerle(u, (8 + 84 * t).toFixed(1), (bande(t) + 2.2).toFixed(1), 1.25)).join("") +
+    legGemme(u, 50, 68.6, 5.4, "r") + legGemme(u, 27, 65.8, 3.8, "s") + legGemme(u, 73, 65.8, 3.8, "s") +
+    legEclat(61, 6, 5.5);
+}
+/** la couronne posée sur les cartes (exclusif, premier) : ancienne COURONNE_CC tant qu'aucun style n'est choisi */
+function couronneCC() {
+  if (!STYLE_LEGENDE) return COURONNE_CC;
+  return '<svg class="cc-couronne leg-' + STYLE_LEGENDE + '" viewBox="-8 -6 116 90" aria-hidden="true">' + couronneLegende("lc" + (++LEG_UID), STYLE_LEGENDE) + "</svg>";
+}
+/** casque Couronne : la matière de la coque (or ciselé, velours rouge ou noir laqué) */
+function defsCasqueCouronne(u, st) {
+  if (st === "B") return legLg(u, "m", [[0, "#FF5A6E"], [.25, "#C8142A"], [.6, "#7A0A1C"], [.78, "#B0122A"], [1, "#3A030C"]], 'x1="0" y1="0" x2=".3" y2="1"');
+  if (st === "C") return legLg(u, "m", [[0, "#3A4160"], [.3, "#141826"], [.7, "#07080E"], [1, "#000"]], 'x1="0" y1="0" x2=".3" y2="1"');
+  return legLg(u, "m", [[0, "#FFF8D6"], [.16, "#FFD95C"], [.36, "#A86E10"], [.5, "#FFE79A"], [.68, "#D49A26"], [.86, "#8A5A0C"], [1, "#4A2C05"]], 'x1="0" y1="0" x2=".3" y2="1"');
+}
+function decoCasqueCouronne(u, st) {
+  if (st === "B") return '<path d="M-17 1.4C-6-4.6 7-8.6 23-9.6" stroke="#4A2C05" stroke-width="4.6" fill="none"/><path d="M-17 1.4C-6-4.6 7-8.6 23-9.6" stroke="url(#' + u + 'cro)" stroke-width="3.2" fill="none"/>' +
+    '<path d="M-17 1.4C-6-4.6 7-8.6 23-9.6" stroke="#FFFDF0" stroke-width="1" fill="none" stroke-dasharray=".1 2.4" stroke-linecap="round"/>' +
+    '<path d="M-17 6.6C-6 .6 7-3.4 23-4.4" stroke="#F7CF55" stroke-width=".9" fill="none" opacity=".9"/>';
+  if (st === "C") return '<path class="leg-neon" d="M-17 1.4C-6-4.6 7-8.6 23-9.6" stroke="#FFD84A" stroke-width="1.5" fill="none" style="filter:drop-shadow(0 0 1.4px #FFB800)"/><path d="M-17 4.6C-6-1.4 7-5.4 23-6.4" stroke="#3BE8FF" stroke-width=".7" fill="none" opacity=".9" style="filter:drop-shadow(0 0 1px #3BE8FF)"/>' +
+    '<path d="M-13-8-7-12-2-10" stroke="#FFD84A" stroke-width=".7" fill="none" opacity=".8"/>';
+  return '<path d="M-17 3C-6-3 7-7 23-8" stroke="#7A4A0C" stroke-width=".8" fill="none" stroke-dasharray="1.2 1.2" opacity=".8"/>' +
+    '<path d="M-17 7C-6 1 7-3 23-4" stroke="#5E3A07" stroke-width="2.4" fill="none"/><path d="M-17 7C-6 1 7-3 23-4" stroke="#FFE79A" stroke-width="1" fill="none"/>' +
+    '<g transform="translate(-8 -6.4)"><polygon points="0,-3 2.6,-1.4 2.6,1.4 0,3 -2.6,1.4 -2.6,-1.4" fill="url(#' + u + 'crgr)" stroke="#5A0018" stroke-width=".5"/><path d="M-1.4-.6-.4-1.8" stroke="#fff" stroke-width=".6"/></g>';
+}
+/** la couronne au-dessus du casque (posée de biais), dans le repère du casque */
+function couronneSurCasque(u, st) {
+  return '<defs>' + legLg(u, "cro", LEG_OR) + legRg(u, "crgr", [[0, "#FFB3BE"], [.45, "#E0113F"], [1, "#5A0018"]]) + "</defs>" +
+    '<g transform="translate(-12.6 -37.6) rotate(-7 13 10) scale(.26)">' + couronneLegende(u + "cr", st) + "</g>";
+}
+/** 🎅 plaque Roi de Noël 2026 (plus de couronne : elle est au millionnaire) · A sapin d'or étoilé · B bonnet du Père Noël · C étoile du berger sur houx */
+function iconeRoiNoel(st) {
+  const u = "rn" + (++LEG_UID), s = '<svg class="pl-ico leg-' + st + '" viewBox="0 0 20 20" aria-hidden="true"><defs>' + legDefs(u) + "</defs>";
+  const fe = (x, y, a, f) => '<path d="M0-3.2C.9-2.5 1.7-2.6 2.1-2.4 1.6-1.6 2-.7 2.4 0 1.6.2 1.2 1 1.1 1.8.5 1.4 0 2.6 0 3.2 0 2.6-.5 1.4-1.1 1.8-1.2 1-1.6.2-2.4 0-2-.7-1.6-1.6-2.1-2.4-1.7-2.6-.9-2.5 0-3.2Z" transform="translate(' + x + " " + y + ") rotate(" + a + ')" fill="' + f + '" stroke="#5E3A07" stroke-width=".3"/>';
+  if (st === "B") return s + '<circle cx="10" cy="10" r="9.3" fill="#0F4A2C" stroke="url(#' + u + 'o)" stroke-width="1.4"/>' +
+    '<path d="M4.4 12.4C5 7.6 8 4 12.4 3.6 15.4 3.4 17 5.2 16.6 8.4 15.8 6.8 14.6 6.4 13.4 7 14.4 8.6 15 10.4 15.2 12.4Z" fill="url(#' + u + 've)" stroke="#4A0410" stroke-width=".5"/>' +
+    '<path d="M3.6 12.2Q10 10.4 16.2 12.2L16.2 14.8Q10 13 3.6 14.8Z" fill="#FFFDF6" stroke="#B8AE98" stroke-width=".4"/><circle cx="16.4" cy="8.8" r="2" fill="#FFFDF6" stroke="#B8AE98" stroke-width=".4"/><circle cx="15.8" cy="8.2" r=".6" fill="#fff"/>' +
+    '<path d="M7 6.6C8.4 5 10.4 4.2 12.2 4.2" stroke="#FF8A96" stroke-width=".6" fill="none" opacity=".8"/>' + legEclat(5, 5, 1.6) + "</svg>";
+  if (st === "C") return s + '<circle cx="10" cy="10" r="9.3" fill="#0B1A3A" stroke="url(#' + u + 'o)" stroke-width="1.4"/>' +
+    '<path d="M10 1.8L11.1 7.4 15.6 5.8 12.4 9 16.6 10.6 12 11.4 10 15.8 8 11.4 3.4 10.6 7.6 9 4.4 5.8 8.9 7.4Z" fill="url(#' + u + 'o)" stroke="#5E3A07" stroke-width=".35" style="filter:drop-shadow(0 0 1.2px #FFD84A)"/><circle cx="10" cy="9.6" r="1.1" fill="#FFFDF0"/>' +
+    fe(7, 16.2, -60, "#2E8B57") + fe(13, 16.2, 60, "#2E8B57") + '<circle cx="10" cy="16.6" r="1" fill="#E0213A" stroke="#5A0018" stroke-width=".3"/></svg>';
+  // A · sapin d'or : trois étages ciselés, boules rubis et saphir, étoile au sommet, sur l'émail rouge cerclé d'or
+  return s + '<circle cx="10" cy="10" r="9.3" fill="url(#' + u + 've)" stroke="url(#' + u + 'o)" stroke-width="1.4"/>' +
+    '<path d="M10 3.4L13 7.6H11.8L14.8 11.4H13.2L16.4 15.4H3.6L6.8 11.4H5.2L8.2 7.6H7Z" fill="url(#' + u + 'o)" stroke="#4A2C05" stroke-width=".45" stroke-linejoin="round"/>' +
+    '<path d="M10 3.4 7.4 7.4M9 7.8 5.8 11.6M8 11.6 4.4 15.2" stroke="#FFFBE6" stroke-width=".45" opacity=".85"/><rect x="9" y="15.4" width="2" height="1.8" fill="#5E3A07"/>' +
+    '<circle cx="11.6" cy="9.8" r=".85" fill="url(#' + u + 'gr)"/><circle cx="8.2" cy="13" r=".85" fill="url(#' + u + 'gs)"/><circle cx="12.8" cy="13.8" r=".85" fill="url(#' + u + 'gr)"/>' +
+    '<path class="leg-eclat" d="M10 .6L10.7 2.5 12.6 3.2 10.7 3.9 10 5.8 9.3 3.9 7.4 3.2 9.3 2.5Z" fill="#FFFDF0" stroke="#9A6716" stroke-width=".25"/></svg>';
+}
+/** 🎅 finition Houx d'or · A houx d'or massif · B houx émeraude serti d'or · C houx lumineux (néon) */
+function finitionHoux(u, st) {
+  const feuille = "M0-5.2C1.2-4.4 2.3-4.6 2.9-4.2 2.3-3 2.9-1.6 3.4-.4 2.3-.2 1.8 1 1.7 2.2 1 1.8.3 3.6 0 5.2-.3 3.6-1 1.8-1.7 2.2-1.8 1-2.3-.2-3.4-.4-2.9-1.6-2.3-3-2.9-4.2-2.3-4.6-1.2-4.4 0-5.2Z";
+  const defs = '<defs>' + legLg(u, "ho", LEG_OR) + legLg(u, "hv", [[0, "#6FD39A"], [.5, "#1E8A4A"], [1, "#0A3A1E"]]) + legRg(u, "hb", [[0, "#FFB3BE"], [.4, "#E0113F"], [1, "#5A0018"]]) + "</defs>";
+  const brin = (x, y, a, sens) => {   // une branche : 3 feuilles et 3 baies
+    const f = (dx, dy, r) => {
+      const t = 'transform="translate(' + (x + dx).toFixed(1) + " " + (y + dy).toFixed(1) + ") rotate(" + (a + r) + ')"';
+      if (st === "B") return '<path d="' + feuille + '" ' + t + ' fill="url(#' + u + 'hv)" stroke="#F7CF55" stroke-width=".55"/><path d="M0-4.6V4.6" ' + t + ' stroke="#F7CF55" stroke-width=".35"/>';
+      if (st === "C") return '<path class="leg-neon" d="' + feuille + '" ' + t + ' fill="#0A1F14" stroke="#4DFF9A" stroke-width=".7" style="filter:drop-shadow(0 0 1.2px #2BFF7A)"/>';
+      return '<path d="' + feuille + '" ' + t + ' fill="url(#' + u + 'ho)" stroke="#4A2C05" stroke-width=".5"/><path d="M0-4.6V4.6" ' + t + ' stroke="#FFF6CC" stroke-width=".4" opacity=".9"/>';
+    };
+    const b = (dx, dy) => st === "C" ? '<circle cx="' + (x + dx).toFixed(1) + '" cy="' + (y + dy).toFixed(1) + '" r="1.3" fill="#FF4060" style="filter:drop-shadow(0 0 1.4px #FF2A4A)"/>'
+      : '<circle cx="' + (x + dx).toFixed(1) + '" cy="' + (y + dy).toFixed(1) + '" r="1.45" fill="url(#' + u + 'hb)" stroke="#4A0010" stroke-width=".35"/><circle cx="' + (x + dx - .45).toFixed(1) + '" cy="' + (y + dy - .45).toFixed(1) + '" r=".42" fill="#fff"/>';
+    return f(-3.4 * sens, -1, -55 * sens) + f(3.4 * sens, -1.6, 50 * sens) + f(0, -4.6, 0) + b(-.9, 1.6) + b(1.1, 1.8) + b(.1, 0);
+  };
+  const lis = st === "C" ? '<path class="leg-neon" d="' + COQUE + '" fill="none" stroke="#4DFF9A" stroke-width="1.2" style="filter:drop-shadow(0 0 1.6px #2BFF7A)"/><path d="' + COQUE + '" fill="none" stroke="#FF4060" stroke-width=".5" stroke-dasharray=".1 3" stroke-linecap="round" style="filter:drop-shadow(0 0 1px #FF2A4A)"/>'
+    : '<path d="' + COQUE + '" fill="none" stroke="#4A2C05" stroke-width="2.8"/><path d="' + COQUE + '" fill="none" stroke="url(#' + u + 'ho)" stroke-width="1.6"/>';
+  return defs + lis + brin(-12.4, 10.4, -15, 1) + brin(15.6, 10.6, 15, -1) +
+    (st === "C" ? legEclat(3, -23, 2.2) : legEclat(3, -23, 2.4) );
+}
+/** 💸 klaxon Pluie de billets (vignette de l'écurie) · A cor d'or et billets · B cor d'or au pavillon de velours · C cor néon et pièces lumineuses */
+function klaxonBillets(st) {
+  const u = "kb" + (++LEG_UID), billet = (x, y, a, f) => '<g transform="translate(' + x + " " + y + ") rotate(" + a + ')"><rect x="-4.4" y="-2.5" width="8.8" height="5" rx=".6" fill="' + (f || "#5FBF6A") + '" stroke="#1B5528" stroke-width=".45"/><rect x="-3.4" y="-1.6" width="6.8" height="3.2" rx=".4" fill="none" stroke="#E8FFE0" stroke-width=".35"/><circle r="1" fill="#E8FFE0"/></g>';
+  const piece = (x, y, r) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="url(#' + u + 'o)" stroke="#5E3A07" stroke-width=".4"/><text x="' + x + '" y="' + (y + r * .42) + '" text-anchor="middle" style="font:800 ' + (r * 1.3).toFixed(1) + 'px sans-serif;fill:#7A4A0C">€</text>';
+  const cor = st === "C" ? '<path class="leg-neon" d="M3 14.2H10C13 14.2 16.4 11.4 19 8.6 20 7.6 21.2 6.8 22 6.8V25.2C21.2 25.2 20 24.4 19 23.4 16.4 20.6 13 17.8 10 17.8H3Z" fill="#FFD84A" fill-opacity=".16" stroke="#FFD84A" stroke-width="1.1" stroke-linejoin="round" style="filter:drop-shadow(0 0 1.2px #FFB800)"/>'
+    : '<path d="M3 14.2H10C13 14.2 16.4 11.4 19 8.6 20 7.6 21.2 6.8 22 6.8V25.2C21.2 25.2 20 24.4 19 23.4 16.4 20.6 13 17.8 10 17.8H3Z" fill="url(#' + u + 'o)" stroke="#4A2C05" stroke-width=".9" stroke-linejoin="round"/><path d="M4 15H10.4C13.4 15 16.4 12.4 19.6 9.2" stroke="#FFFBE6" stroke-width=".7" fill="none" opacity=".85"/>' +
+      (st === "B" ? '<ellipse cx="22" cy="16" rx="2.2" ry="9.2" fill="url(#' + u + 've)" stroke="#4A2C05" stroke-width=".7"/>' : '<ellipse cx="22" cy="16" rx="1.8" ry="9.2" fill="#7A4A0C" stroke="#4A2C05" stroke-width=".6"/>') + legGemme(u, 7, 16, 1.6, "r");
+  return '<svg class="kl-svg leg-' + st + '" viewBox="0 0 32 32" width="1.25em" height="1.25em" role="img" aria-label="Pluie de billets"><defs>' + legDefs(u) + "</defs>" + cor +
+    (st === "C" ? [[25.5, 8, 2.2], [28.5, 15, 1.8], [25.5, 23.5, 2.2], [30, 27, 1.4]].map(([x, y, r]) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="none" stroke="#FFD84A" stroke-width=".9" style="filter:drop-shadow(0 0 1.4px #FFB800)"/><path d="M' + (x - r * .4) + " " + y + "H" + (x + r * .4) + '" stroke="#FFD84A" stroke-width=".6"/>').join("")
+      : billet(26, 7.6, -24) + billet(27.6, 16.4, 8, "#6FCB78") + billet(25.4, 25, 30) + piece(29.4, 11.4, 1.9) + piece(29.6, 22, 1.6)) + "</svg>";
+}
+/** 👑 la carte « La Couronne d'épice » : la couronne en couleurs, un halo de rayons et des éclats (au lieu du dessin plat doré) */
+function artCarteMillion(id, taille) {
+  const u = "cm" + id + taille + (++LEG_UID), st = STYLE_LEGENDE;
+  const halo = st === "C" ? legRg(u, "h", [[0, "#FFD84A", .55], [.5, "#FF3BD4", .18], [1, "#3BE8FF", 0]], 'cx=".5" cy=".5" r=".5"') : legRg(u, "h", [[0, "#FFF6CC", .85], [.45, "#F7CF55", .35], [1, "#F7CF55", 0]], 'cx=".5" cy=".5" r=".5"');
+  const rayons = '<g opacity="' + (st === "C" ? .5 : .55) + '">' + Array.from({ length: 18 }, (_, i) => { const a = i * Math.PI / 9; return '<path d="M50 50L' + (50 + Math.cos(a - .06) * 46).toFixed(1) + " " + (50 + Math.sin(a - .06) * 46).toFixed(1) + "L" + (50 + Math.cos(a + .06) * 46).toFixed(1) + " " + (50 + Math.sin(a + .06) * 46).toFixed(1) + 'Z" fill="' + (st === "C" ? (i % 2 ? "#3BE8FF" : "#FFD84A") : "#FFF1B0") + '"/>'; }).join("") + "</g>";
+  return "<defs>" + halo + '</defs><circle cx="50" cy="50" r="44" fill="url(#' + u + 'h)"/>' + rayons +
+    '<g transform="translate(13 22) scale(.74)">' + couronneLegende(u + "c", st) + "</g>" +
+    legEclat(20, 26, 3) + legEclat(82, 34, 2.4) + legEclat(76, 18, 1.8) + legEclat(24, 74, 2);
+}
+/** livrée Or vivant (dessin 2D) : la peinture */
+function defsOrVivant(u, st) {
+  if (st === "C") return legLg(u, "m", [[0, "#3A4160"], [.3, "#161A28"], [.6, "#07080E"], [1, "#000"]], 'x1="0" y1="0" x2="0" y2="1"');
+  return legLg(u, "m", [[0, "#FFF8D6"], [.16, "#FFD95C"], [.36, "#A86E10"], [.5, "#FFE79A"], [.68, "#D49A26"], [.86, "#8A5A0C"], [1, "#4A2C05"]], 'x1="0" y1="0" x2="0" y2="1"');
+}
+/** livrée Or vivant (dessin 2D) : ce qui se pose sur la caisse (gravures, velours ou filets néon) + l'emblème couronne sur le capot moteur */
+function habillageOrVivant(u, st) {
+  const embleme = '<g transform="translate(152 79) scale(.21)">' + couronneLegende(u + "lc", st) + "</g>";
+  if (st === "B") return '<path d="M40 101C150 93 300 93 470 101V111C300 103 150 103 40 111Z" fill="url(#' + u + 'lvv)"/><path d="M40 101C150 93 300 93 470 101M40 111C150 103 300 103 470 111" stroke="#FFE79A" stroke-width="1.4" fill="none"/>' +
+    '<defs>' + legRg(u, "lvv", [[0, "#FF5A6E"], [.5, "#B0122A"], [1, "#4A0410"]], 'cx=".5" cy=".3" r=".9"') + "</defs>" + embleme;
+  if (st === "C") return '<path class="leg-neon" d="M40 101C150 93 300 93 470 101" stroke="#FFD84A" stroke-width="2.2" fill="none" style="filter:drop-shadow(0 0 3px #FFB800)"/><path d="M60 92C160 82 260 84 330 90" stroke="#3BE8FF" stroke-width="1" fill="none" opacity=".9" style="filter:drop-shadow(0 0 2px #3BE8FF)"/>' + embleme;
+  return '<defs>' + legDefs(u + "lg") + '</defs><g fill="none" stroke="#7A4A0C" stroke-width="1.5" opacity=".85"><path d="M130 100C140 88 158 88 162 98S150 110 146 102"/><path d="M162 98C176 84 200 84 214 94"/><path d="M300 98C312 88 330 88 334 98S322 110 318 102"/><path d="M334 98C350 86 372 90 386 100"/></g>' +
+    '<path d="M40 104C150 96 300 96 470 104" stroke="#5E3A07" stroke-width="3" fill="none"/><path d="M40 104C150 96 300 96 470 104" stroke="#FFE79A" stroke-width="1.2" fill="none"/>' +
+    legGemme(u + "lg", 120, 102.4, 3.4, "r") + legGemme(u + "lg", 238, 100.2, 3.4, "e") + legGemme(u + "lg", 352, 100.6, 3.4, "s") + legEclat(200, 86, 4) + legEclat(420, 104, 3) + embleme;
+}
+/** 🎅 livrée Roi de Noël (dessin 2D) · A ruban d'or ciselé et houx d'or · B bordure d'hermine et ceinture d'or (le manteau du Père Noël) · C guirlande lumineuse */
+function habillageRoiNoelStyle(u, st) {
+  const fe = (x, y, a, s, f, tr) => '<path d="M0-7.6C1.8-6.4 3.4-6.6 4.2-6.2 3.4-4.4 4.2-2.4 5-.6 3.4-.3 2.6 1.4 2.4 3.2 1.4 2.6.4 5.2 0 7.6-.4 5.2-1.4 2.6-2.4 3.2-2.6 1.4-3.4-.3-5-.6-4.2-2.4-3.4-4.4-4.2-6.2-3.4-6.6-1.8-6.4 0-7.6Z" transform="translate(' + x + " " + y + ") rotate(" + a + ") scale(" + (s || 1) + ')" fill="' + f + '" stroke="' + (tr || "#4A2C05") + '" stroke-width=".9"/>';
+  const baie = (x, y) => '<circle cx="' + x + '" cy="' + y + '" r="3.2" fill="url(#' + u + 'rb)" stroke="#4A0010" stroke-width=".7"/><circle cx="' + (x - 1) + '" cy="' + (y - 1) + '" r=".9" fill="#fff"/>';
+  const defs = "<defs>" + legLg(u, "ro", LEG_OR, 'x1="0" y1="0" x2="0" y2="1"') + legRg(u, "rb", [[0, "#FFB3BE"], [.4, "#E0113F"], [1, "#5A0018"]]) + "</defs>";
+  if (st === "B") return defs + '<path d="M40 106C150 99 300 99 470 106V114C300 107 150 107 40 114Z" fill="#FFFDF6"/><path d="M40 106C150 99 300 99 470 106" stroke="#D9D0BC" stroke-width="1.4" fill="none"/>' +
+    [80, 140, 200, 300, 360, 420].map(x => '<path d="M' + x + ' 104.4l1.4 3.4-1.4 2.2-1.4-2.2z" fill="#15171B"/>').join("") +
+    '<path d="M40 92C150 84 300 84 470 92V98C300 90 150 90 40 98Z" fill="#15171B"/><rect x="232" y="84" width="20" height="14" rx="2" fill="none" stroke="url(#' + u + 'ro)" stroke-width="3.4"/>' + legEclat(176, 70, 4) + legEclat(360, 80, 3);
+  if (st === "C") return defs + '<path d="M40 96C100 104 160 104 220 96S340 88 470 98" stroke="#1E3A26" stroke-width="1.4" fill="none"/>' +
+    [60, 92, 124, 156, 188, 220, 252, 284, 316, 348, 380, 412, 444].map((x, i) => { const y = 96 + Math.sin(i * .9) * 4 + 3, c = ["#FF3B4E", "#FFD84A", "#4DFF9A"][i % 3]; return '<ellipse class="leg-lampe" style="animation-delay:' + (i % 3) * .5 + 's;filter:drop-shadow(0 0 3px ' + c + ')" cx="' + x + '" cy="' + y.toFixed(1) + '" rx="3" ry="4" fill="' + c + '"/>'; }).join("");
+  return defs + '<path d="M40 100C150 92 300 92 470 100V109C300 101 150 101 40 109Z" fill="url(#' + u + 'ro)" stroke="#4A2C05" stroke-width=".8"/><path d="M40 101.4C150 93.4 300 93.4 470 101.4" stroke="#FFFBE6" stroke-width="1" fill="none"/>' +
+    fe(336, 98, -38, 1, "url(#" + u + "ro)") + fe(356, 98, 40, 1, "url(#" + u + "ro)") + fe(346, 88, 0, .9, "url(#" + u + "ro)") + baie(342, 101) + baie(350, 103) + baie(346, 95) +
+    legEclat(120, 70, 4) + legEclat(330, 76, 3.4) + legEclat(400, 92, 2.6);
+}
+
 /* ---------- Casque : coque brillante, visière fumée (irisée pour les plus rares), décor selon le modèle ---------- */
 /* v20.48 (Théo : « le casque est mal foutu ») · un vrai casque de pilote, de profil vers la droite : coque ovale qui descend sur la nuque,
    mentonnière avancée, grande visière avec son joint et son pivot, prises d'air sur le dessus, petit aileron arrière, bourrelet de nuque. */
@@ -1027,7 +1218,7 @@ function casqueForme(u, m, c, fin, lead, tn) {   // tn (v20.70) = { casque, fini
     chrome: '<path d="M-17 2C-6-4 7-8 23-9" stroke="#11151B" stroke-width="1.4" fill="none" opacity=".5"/>',
     etoile: '<path d="M-17 4C-6-2 7-6 23-7" stroke="#F7CF55" stroke-width="2.4" fill="none"/><path d="M-5-15-3-9.6 2.6-9.4-1.8-6 0-.6-5-3.8-10-.6-8.2-6-12.6-9.4-7-9.6Z" fill="#FFD84A" stroke="#8A5A10" stroke-width=".7"/>',
     holo: '<path d="M-17 2C-6-4 7-8 23-9" stroke="#fff" stroke-width="1.6" fill="none" opacity=".7"/>',
-    couronne: '<path d="M-17 3C-6-3 7-7 23-8" stroke="#11151B" stroke-width="1.6" fill="none" opacity=".45"/>',
+    couronne: STYLE_LEGENDE ? decoCasqueCouronne(u, STYLE_LEGENDE) : '<path d="M-17 3C-6-3 7-7 23-8" stroke="#11151B" stroke-width="1.6" fill="none" opacity=".45"/>',
     foudre: '<g fill="#5CE1FF" stroke="#E6FBFF" stroke-width=".5"><path d="M-12-16-16-3-10-4.5-14 9-3-6.5-9-5.5-5-16Z"/><path d="M0 2-3 9 1 8.4-1 13 5 6.8 1.5 7.2 4 2Z" opacity=".85"/></g><path d="M-17 4C-6-2 7-6 23-7" stroke="#5CE1FF" stroke-width="1" fill="none" opacity=".7"/>',
     phenix: '<path d="M-15 6C-9-2-2-9 8-13C2-8-1-3 0 2C3-4 7-7 13-9C8-4 6 1 7 6Z" fill="#FFF1B0" opacity=".85"/><path d="M-15 6C-9 0-3-5 4-8" stroke="#7A0B10" stroke-width="1" fill="none" opacity=".6"/>',
     glace: '<g stroke="#fff" stroke-width=".7" fill="none" opacity=".9"><path d="M-12-12-7-6-9 0M-7-6-1-8M-9 0-4 4 2 2M-4 4-6 10"/><path d="M8 4 12 8 16 6M12 8 11 12" opacity=".7"/></g>',
@@ -1082,7 +1273,8 @@ function casqueForme(u, m, c, fin, lead, tn) {   // tn (v20.70) = { casque, fini
       '<path d="M-14-10C-14-18-8-24-2-26M-10-11C-9-17-4-21 2-22.6M-6-21.8C-1-25.6 6-27 12-25.4M0-28.6C6-29 12-27.6 16-24" stroke="#7A120E" stroke-width=".7" fill="none" opacity=".8"/><path d="M-12-14C-10-21-3-27 5-28" stroke="#FF7A5A" stroke-width=".8" fill="none" opacity=".7"/>' +
       '<path d="M-13.6-7.8C-11.6-15-6-20 1-21.4" stroke="#8A5320" stroke-width="1.6" fill="none"/></g>' : "") +
     (m === "fracture" ? '<g class="cq-eclats"><path d="M-19.6-12.4-16.4-16.2-15.6-11Z" fill="#3BE8FF" stroke="#E6FBFF" stroke-width=".3"/><path d="M-20.2-5-17.4-7.4-17.6-2.8Z" fill="#FF3BD4" stroke="#FFE6FA" stroke-width=".3"/><path d="M-20.4 3.6-17.6 2.2-18.8 6Z" fill="#F7F24A" opacity=".9"/></g>' : "") +
-    (m === "couronne" ? '<g transform="translate(0 -1.8)"><path d="M-10-16.5-8.5-24-4-19.5 1-26 6-19.5 10.5-24 12-16.5Z" fill="url(#' + u + 'm)" stroke="#6B430C" stroke-width=".8"/><circle cx="1" cy="-26" r="1.6" fill="#FF4D6D"/><circle cx="-8.5" cy="-24" r="1.2" fill="#5AB8FF"/><circle cx="10.5" cy="-24" r="1.2" fill="#5AB8FF"/></g>' : "") +
+    (m === "couronne" && STYLE_LEGENDE ? couronneSurCasque(u, STYLE_LEGENDE) : "") +
+    (m === "couronne" && !STYLE_LEGENDE ? '<g transform="translate(0 -1.8)"><path d="M-10-16.5-8.5-24-4-19.5 1-26 6-19.5 10.5-24 12-16.5Z" fill="url(#' + u + 'm)" stroke="#6B430C" stroke-width=".8"/><circle cx="1" cy="-26" r="1.6" fill="#FF4D6D"/><circle cx="-8.5" cy="-24" r="1.2" fill="#5AB8FF"/><circle cx="10.5" cy="-24" r="1.2" fill="#5AB8FF"/></g>' : "") +
     finitionCasque(u, fin, c, lead, tn && tn.finition);
 }
 /* Finitions (liserés autour de la coque) et liseré or du leader, porté en plus de sa finition */
@@ -1124,7 +1316,8 @@ function finitionCasque(u, fin, c, lead, tf) {
   else if (fin === "brillant") h += '<g clip-path="url(#' + u + 'k)"><path d="M-15.4-2.4C-14.6-10.4-8.6-16.4-.6-17.6" stroke="#FFFFFF" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".85"/><path d="M-13.4 3.6C-13.4.6-12.6-2-11.2-4.2" stroke="#FFFFFF" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".7"/>' +
     '<path class="cq-brille" d="M-30-26H-24L-36 18H-42Z" fill="#fff" opacity=".42"/></g>' + lis("#FFFFFF", .7, ' opacity=".7"') +
     '<path class="fin-eclat" d="M-6.5-20.2L-5.8-18.2-3.8-17.5-5.8-16.8-6.5-14.8-7.2-16.8-9.2-17.5-7.2-18.2Z" fill="#FFFFFF"/>';
-  else if (fin === "houx") {   // 🎅 couronne de houx dorée : feuilles d'or piquantes de part et d'autre, baies rouges en bas et une petite étoile
+  else if (fin === "houx" && STYLE_LEGENDE) h += finitionHoux(u, STYLE_LEGENDE);   // v21.83 · 🎅 Houx d'or redessiné (style au choix de Théo)
+  else if (fin === "houx") {   // 🎅 Houx d'or (ancien dessin) : feuilles d'or piquantes de part et d'autre, baies rouges en bas et une petite étoile
     const fe = (x, y, a) => '<path d="M0-3.8L1.3-2.3 2.4-2.6 1.9-.9 2.6.7 1.3.9 0 3.8-1.3.9-2.6.7-1.9-.9-2.4-2.6-1.3-2.3Z" transform="translate(' + x.toFixed(1) + " " + y.toFixed(1) + ") rotate(" + a.toFixed(0) + ')" fill="#F2C94C" stroke="#6B4B0C" stroke-width=".45"/>';
     h += '<path d="M-12 13C-18 6-18-3-15-9M17 13C23 6 23-3 21-9" stroke="#8A6414" stroke-width=".9" fill="none"/>' +
       [0, 1, 2, 3].map(i => { const t = i / 3; return fe(-13.4 - 3 * Math.sin(t * 2.4), 10 - t * 18, -25 - t * 40) + fe(18.4 + 3 * Math.sin(t * 2.4), 10 - t * 18, 25 + t * 40); }).join("") +
@@ -1172,7 +1365,7 @@ function avatarCourse(nom, extra) {
 }
 function svgCasque(nom, e) {
   const eq = e || equipDe(nom), u = "sv" + (++NSVG), c = couleur(nom), lead = !eq.vignette && saisonVisible() && leaderSaison() === nom;
-  return '<svg class="casque c-' + eq.casque + (lead ? " leader" : "") + '" viewBox="' + (eq.casque === "toque" || eq.casque === "couronne" || eq.casque === "hoplite" ? "-20.5 -33 44 46" : "-20.5 -26 44 40") + '" aria-hidden="true">' + casqueForme(u, eq.casque, c, eq.finition, lead, teintesHex(nom, eq)) + "</svg>";
+  return '<svg class="casque c-' + eq.casque + (lead ? " leader" : "") + '" viewBox="' + (eq.casque === "couronne" && STYLE_LEGENDE ? "-21.5 -38 46 51" : eq.casque === "toque" || eq.casque === "couronne" || eq.casque === "hoplite" ? "-20.5 -33 44 46" : "-20.5 -26 44 40") + '" aria-hidden="true">' + casqueForme(u, eq.casque, c, eq.finition, lead, teintesHex(nom, eq)) + "</svg>";
 }
 
 /* v20.46 · habillages dessinés par-dessus la peinture (dans la découpe de la caisse) */
@@ -1221,9 +1414,9 @@ function btnVueEcu() { return window.Piste && Piste.supporte && Piste.supporte()
 function svgVoiture(o) {
   const u = "sv" + (++NSVG), c = couleur(o.nom), e = o.e, lv = e.livree, avecDrapeau = o.drapeau !== undefined && o.drapeau !== null;
   const haut = avecDrapeau ? 92 : 10, sol = haut + 150, H = sol + (o.reflet ? 46 : 10);
-  const neon = lv === "neon";
+  const neon = lv === "neon", claire = LIVREES_CLAIRES.includes(lv) && !(lv === "oranime" && STYLE_LEGENDE === "C");   // v21.83 : l'Or vivant « néon » est noir
   const peinture = neon ? "fill:#0a0c11" : remplissage(u, lv === "couleur" || lv === "damier" ? "" : lv, c);   // v20.68 : la livrée Damier = une bande, pas toute la caisse
-  const filet = neon ? c : lv === "or" || lv === "oranime" ? "#3B2405" : lv === "chrome" || lv === "platine" || lv === "orrose" ? "#11151B" : lv === "rubis" ? "#FFD1DC" : lv === "galaxie" ? "#FFB8F0" : lv === "chocolat" ? "#E8B07A" : lv === "roinoel" ? "#F7CF55" : lv === "carte" ? "#D62839" : lv === "ver" ? "#F6DCAA" : "#ffffff";
+  const filet = neon ? c : lv === "oranime" && STYLE_LEGENDE === "C" ? "#FFD84A" : lv === "or" || lv === "oranime" ? "#3B2405" : lv === "chrome" || lv === "platine" || lv === "orrose" ? "#11151B" : lv === "rubis" ? "#FFD1DC" : lv === "galaxie" ? "#FFB8F0" : lv === "chocolat" ? "#E8B07A" : lv === "roinoel" ? "#F7CF55" : lv === "carte" ? "#D62839" : lv === "ver" ? "#F6DCAA" : "#ffffff";
   const CORPS = "M36 112L40 98C70 94 110 88 140 82C156 76 178 56 196 48L210 48C213 58 215 72 216 86L262 86C276 88 300 92 330 96L420 104C440 106 452 110 458 114L456 119C420 121 380 121 330 122L120 124L40 124Z";
   const PONTON = "M118 123C124 106 148 97 184 95L298 94C305 94 309 98 309 104V122Z";
   const traineeFx = {
@@ -1290,7 +1483,7 @@ function svgVoiture(o) {
     '<path d="M44 56L52 56 58 100 48 102Z" fill="url(#' + u + 'cb)"/>' +
     '<path d="M2 50C18 44 40 44 62 48L62 55C40 53 18 53 2 59Z" fill="url(#' + u + 'cb)"/>' +
     '<path d="M4 34C20 28 42 28 62 32L62 39C42 37 20 37 4 43Z" style="' + peinture + '"/><path d="M4 34C20 28 42 28 62 32L62 39C42 37 20 37 4 43Z" fill="url(#' + u + 'sh)"/>' +
-    '<text x="33" y="38.5" text-anchor="middle" style="font:italic 800 6.5px var(--f-display);letter-spacing:.12em;fill:' + (LIVREES_CLAIRES.includes(lv) ? "#11151B" : "#fff") + '" opacity=".9">VERSUS</text>' +
+    '<text x="33" y="38.5" text-anchor="middle" style="font:italic 800 6.5px var(--f-display);letter-spacing:.12em;fill:' + (claire ? "#11151B" : "#fff") + '" opacity=".9">VERSUS</text>' +
     // fond plat et diffuseur
     '<path d="M28 122L420 122 422 129 70 132 30 128Z" fill="url(#' + u + 'cb)"/>' +
     // caisse et ponton
@@ -1300,7 +1493,7 @@ function svgVoiture(o) {
       '<rect x="0" y="113" width="480" height="20" fill="url(#' + u + 'cb)" opacity=".92"/>' +
       '<path d="M0 113H480" stroke="' + filet + '" stroke-width="1.6" opacity=".9"/>' +
       '<rect x="0" y="40" width="480" height="92" fill="url(#' + u + 'sh)"/>' +
-      (lv === "chocolat" ? habillageChocolat() : lv === "roinoel" ? habillageRoiNoel() : lv === "carte" ? habillageCarte() : lv === "ver" ? habillageVer() : habillageDepart(lv, u, hexTeinte(o.nom, "livree", e))) +
+      (lv === "oranime" && STYLE_LEGENDE ? habillageOrVivant(u, STYLE_LEGENDE) : lv === "roinoel" && STYLE_LEGENDE ? habillageRoiNoelStyle(u, STYLE_LEGENDE) : lv === "chocolat" ? habillageChocolat() : lv === "roinoel" ? habillageRoiNoel() : lv === "carte" ? habillageCarte() : lv === "ver" ? habillageVer() : habillageDepart(lv, u, hexTeinte(o.nom, "livree", e))) +
       (e.finition === "mat" ? '<rect x="0" y="40" width="480" height="92" fill="#2A2E35" opacity=".22"/>' : "") +   // v20.68 · finition Mat : la caisse adoucie
       (["oranime", "chrome", "or", "platine", "rubis", "orrose", "chocolat", "roinoel"].includes(lv) || e.finition === "brillant" ? '<rect class="vt-brille" x="-90" y="40" width="70" height="92" fill="url(#' + u + 'br)" transform="skewX(-20)" opacity="' + (lv === "oranime" ? ".9" : e.finition === "brillant" ? ".6" : ".35") + '"/>' : "") +
     "</g>" +
@@ -1313,8 +1506,8 @@ function svgVoiture(o) {
     // caméra, rétroviseur, numéro
     '<rect x="197" y="43" width="12" height="5" rx="1.5" fill="#0b0d11"/><rect x="199" y="44" width="8" height="1.6" style="fill:' + c + '"/>' +
     '<path d="M284 92L286 84" stroke="#0b0d11" stroke-width="2"/><rect x="278" y="78" width="15" height="7" rx="3" style="' + peinture + '"/><rect x="278" y="78" width="15" height="7" rx="3" fill="url(#' + u + 'sh)"/>' +
-    '<text x="250" y="117" text-anchor="middle" style="font:italic 800 21px var(--f-display);fill:' + (LIVREES_CLAIRES.includes(lv) ? "#11151B" : "#fff") + ';stroke:rgba(0,0,0,.35);stroke-width:.6;paint-order:stroke">' + e.numero + "</text>" +
-    '<text x="160" y="108" text-anchor="middle" style="font:italic 800 8px var(--f-display);letter-spacing:.2em;fill:' + (LIVREES_CLAIRES.includes(lv) ? "#11151B" : "#fff") + '" opacity=".75">VERSUS</text>' +
+    '<text x="250" y="117" text-anchor="middle" style="font:italic 800 21px var(--f-display);fill:' + (claire ? "#11151B" : "#fff") + ';stroke:rgba(0,0,0,.35);stroke-width:.6;paint-order:stroke">' + e.numero + "</text>" +
+    '<text x="160" y="108" text-anchor="middle" style="font:italic 800 8px var(--f-display);letter-spacing:.2em;fill:' + (claire ? "#11151B" : "#fff") + '" opacity=".75">VERSUS</text>' +
     // pilote, rebord du cockpit, halo
     '<g transform="translate(236 75) scale(1.08)">' + casqueForme(u + "c", e.casque, c, e.finition, false, teintesHex(o.nom, e)) + "</g>" +
     '<path d="M214 87C230 83 250 83 264 87" stroke="#0b0d11" stroke-width="3.2" fill="none" stroke-linecap="round"/>' +
@@ -1530,7 +1723,7 @@ function vignetteItem(slot, id, nom, e) {
     '<path d="M8 66C50 62 70 30 110 36S170 18 192 12" fill="none" style="stroke:' + couleur(nom) + '" stroke-width="3.5" stroke-linecap="round"/><circle cx="192" cy="12" r="5" style="fill:' + couleur(nom) + '"/>' +
     (id === "flocons" ? '<g class="vg-flocons" stroke="#CFEFFF" stroke-width="1.6" stroke-linecap="round" style="filter:drop-shadow(0 0 1.5px #3A8FD0)">' + [[30, 52, 6], [62, 40, 4.5], [92, 54, 7], [124, 26, 5], [150, 44, 4], [172, 16, 5.5], [48, 70, 3.5]].map(([x, y, r]) =>
       '<g transform="translate(' + x + " " + y + ')">' + [0, 60, 120].map(a => '<path d="M0 ' + -r + "V" + r + '" transform="rotate(' + a + ')"/>').join("") + "</g>").join("") + "</g>" : "") + "</svg>";
-  if (slot === "klaxon") return '<span class="it-emo">' + (KLAXONS_DESSINES[id] || ICONES_KLAXON[id]) + "</span>";
+  if (slot === "klaxon") return '<span class="it-emo">' + (id === "billets" && STYLE_LEGENDE ? klaxonBillets(STYLE_LEGENDE) : KLAXONS_DESSINES[id] || ICONES_KLAXON[id]) + "</span>";
   return id === "aucune" ? '<span class="it-emo vide">—</span>' : '<span class="plaque grande' + classePlaque(id) + '">' + iconePlaque(id) + esc(ITEMS.plaque[id]) + "</span>";
 }
 /** v21.38 · la F1 du pilote en image (photo 3D gardée en mémoire par piste.js ; sans WebGL, le dessin 2D) : aperçu combiné et « Mes F1 » */
@@ -2366,7 +2559,7 @@ function htmlCarteColl(id, taille, detenteurs) {
     '<svg viewBox="0 0 100 140" aria-hidden="true"><defs><linearGradient id="cg-' + id + taille + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + mo.c + '"/><stop offset="1" stop-color="' + mo.c2 + '"/></linearGradient></defs>' +
       '<rect x="2" y="2" width="96" height="136" rx="9" fill="url(#cg-' + id + taille + ')" stroke="#F7CF55" stroke-width="2.5"/>' +
       '<g transform="translate(6 8) scale(.88 .7)">' + DECORS[mo.id] + "</g>" +
-      '<g transform="translate(18 16) scale(.64)" fill="#F7CF55" stroke="#F7CF55">' + MOTIFS[cc.m] + "</g>" +
+      (id === "million" && STYLE_LEGENDE ? artCarteMillion(id, taille) : '<g transform="translate(18 16) scale(.64)" fill="#F7CF55" stroke="#F7CF55">' + MOTIFS[cc.m] + "</g>") +   // v21.83 · 👑 la couronne en couleurs
       '<rect x="8" y="94" width="84" height="38" rx="5" fill="#0008"/>' +
       [1, 2, 3, 4].slice(0, ex.niv).map((_, i) => '<circle cx="' + (50 - (ex.niv - 1) * 4 + i * 8) + '" cy="10" r="2.6" fill="#F7CF55"/>').join("") + "</svg>" +
     '<div class="cc-t"><b>' + esc(cc.t) + "</b>" + (taille === "g" ? "<small>" + esc(ex.nom) + "</small>" : "") + "</div>" +
@@ -2645,7 +2838,7 @@ function htmlCaseMonde(t, apercu, noms, moi) {
     '<span class="cc-ecu">' + icoMonde(t) + '</span><span class="cc-mois">' + esc(MOIS[t.mois - 1]) + '</span><span class="cc-petits">' + t.gain.slice(1).map(([s, i]) => svgObjet(s, i, 20)).join("") + "</span>" + svgObjet(s0, i0, 70) +
     (st === "exclusif" ? LAURIERS : "") + "</span>" +
     '<span class="cc-ruban">' + esc(nomMonde(t)) + '</span><span class="cc-txt"><small>' + (o && o.trophee && !aVenir ? esc(o.trophee.ico + " " + o.trophee.nom) + " · objectif commun" : "Objectif commun du mini-jeu de " + esc(mois)) + '</small><span class="cc-pied">' + pied + "</span></span></span>" +
-    (st === "moi" ? '<span class="cc-coche">✓</span>' : "") + (st === "exclusif" ? COURONNE_CC : "") + "</button>";
+    (st === "moi" ? '<span class="cc-coche">✓</span>' : "") + (st === "exclusif" ? couronneCC() : "") + "</button>";
 }
 function htmlMondes(apercu, noms, moi) {
   const TM = apercu ? null : etatTropheesMondes(), mes = TM && moi ? TROPHEES_MONDES.filter(t => TM[t.id][moi] && TM[t.id][moi].ok).length : 0;
@@ -2665,7 +2858,7 @@ function htmlCaseSucces(x, r, moi) {
     '<span class="cc-petits">' + svgObjet(x.gain[0], x.gain[1], 20) + (x.bonus ? '<span class="cc-excl" title="exclusif du premier">' + svgObjet(x.bonus[0], x.bonus[1], 20) + "</span>" : "") + "</span>" +
     '<span class="cc-medw">' + svgMedaille(x.palier, st === "premier") + '<span class="cc-emo" aria-hidden="true">' + x.ico + "</span></span></span>" +
     '<span class="cc-ruban">' + esc(x.nom) + '</span><span class="cc-txt"><small>' + esc(x.def.replace("l'indice", "le " + D.marche.indices[iRef()]).replace(/^./, c => c.toUpperCase())) + '</small><span class="cc-pied">' + pied + "</span></span></span>" +
-    (st === "moi" ? '<span class="cc-coche">✓</span>' : "") + (st === "premier" ? COURONNE_CC : "") + "</button>";
+    (st === "moi" ? '<span class="cc-coche">✓</span>' : "") + (st === "premier" ? couronneCC() : "") + "</button>";
 }
 function htmlSucces(apercu, noms, moi) {
   const R = {}; SUCCES.forEach(x => { R[x.id] = apercu ? { or: null, autres: [], tous: [] } : rangsSucces(x.id); });
@@ -2849,7 +3042,7 @@ function vitrineFiche(nom) {
   const spe = (id, ico, t) => '<button type="button" class="vt-med vt-spe" data-bdg="' + esc(t + pinT(id)) + '" aria-label="' + esc(t) + '"><span class="cc-emo">' + ico + "</span>" + pin(id) + "</button>";
   const autres = (a("titre") ? spe("titre", "🏆", "🏆 " + nTit + " : " + (soi ? "tu as" : nom + " a") + " fini 1er du championnat à la fin d'une saison. Chaque saison, le 1er du classement final le gagne.") : "") +
     (a(CHAMPION_EX.id) ? spe(CHAMPION_EX.id, CHAMPION_EX.ico, "💎 " + CHAMPION_EX.ico + " Premier champion · Légende : " + (soi ? "tu as" : nom + " a") + " remporté la toute première saison. Un seul gagnant au monde : plus personne ne pourra l'avoir.") : "") +
-    (roiNoel(nom) ? spe("roinoel", "🎅", "💎 🎅 Roi de Noël 2026 · Légende du tour de chauffe : " + (soi ? "tu as" : nom + " a") + " eu le plus de 1res places aux jeux du calendrier de l'Avent (décembre 2026). Un seul roi : plaque, couronne de houx et livrée « Roi de Noël » exclusives, pour toujours.") : "") +
+    (roiNoel(nom) ? spe("roinoel", "🎅", "💎 🎅 Roi de Noël 2026 · Légende du tour de chauffe : " + (soi ? "tu as" : nom + " a") + " eu le plus de 1res places aux jeux du calendrier de l'Avent (décembre 2026). Un seul roi : plaque, Houx d'or et livrée « Roi de Noël » exclusives, pour toujours.") : "") +
     (etoilesNoel(nom) ? spe("etoiles", "⭐", "⭐ Étoiles de Noël : ×" + etoilesNoel(nom) + " jeu" + (etoilesNoel(nom) > 1 ? "x" : "") + " gagné" + (etoilesNoel(nom) > 1 ? "s" : "") + " au calendrier de l'Avent 2026 (1re place finale au classement du jeu, figé le 24 décembre à 23 h 59).").replace('<span class="cc-emo">⭐</span>', '<span class="cc-emo">⭐</span><small class="vt-n">×' + etoilesNoel(nom) + "</small>") : "") +
     (a("ticket") ? spe("ticket", "🎫", "💎 🎫 Ticket d'or · Légende : " + (soi ? "tu as" : nom + " a") + " trouvé LE ticket d'or dans sa tablette de la 🍫 Chocolaterie. Un seul dans toute la saison : plus personne ne pourra l'avoir.") : "");
   const nB = ors.length + suiv.length + (pm && pm.nom === nom ? 1 : 0) + (autres ? autres.split("vt-spe").length - 1 : 0);

@@ -15,7 +15,7 @@
    nouveau record compte jusque-là (le serveur en écrit au plus un par jeu et par minute : l'appli renvoie toute seule la minute d'après).
    CLASSEMENT EN DIRECT de chaque jeu, visible par tous dès le 1er (classements du serveur : un nom et un score de jeu, rien d'autre), dans la carte
    de la case, sous le jeu ; « ton rang » en avant. Le 25 à 0 h, tout est figé : le ROI DES JEUX DE NOËL (le plus de 1res places, puis de 2es, puis le
-   premier à avoir atteint son dernier record) gagne pour toujours la plaque « Roi de Noël 2026 », la couronne de houx et la livrée « Roi de Noël »
+   premier à avoir atteint son dernier record) gagne pour toujours la plaque « Roi de Noël 2026 », le houx d'or et la livrée « Roi de Noël »
    (js/3-podium.js, GAINS_ROI) ; chaque 1re place finale = une ⭐ étoile de Noël (vitrine). Attribués par le serveur (gagnants, dès le 25/12). */
 "use strict";
 const AVENT = { debut: 20261201, fin: 20261231, derniere: 24, annonce: 20 };
@@ -53,7 +53,7 @@ function aventCompte() {
 }
 const AV_REGLE = "Une case par jour : à ouvrir le jour même, sinon elle est perdue ❄️";
 const AV_DOREE = "🏅 Ouvre les 24 cases, chacune le jour même : la plaque Hiver 2026 dorée t'attend le 24";
-const AV_ROI = "🎅 Le roi des jeux de Noël gagne : plaque Roi de Noël 2026, couronne de houx, la livrée « Roi de Noël »";
+const AV_ROI = "🎅 Le roi des jeux de Noël gagne : plaque Roi de Noël 2026, houx d'or, la livrée « Roi de Noël »";
 /** 🔒 le 25/12 à 0 h (heure de Paris, celle du serveur dès qu'il a répondu) : records et classements figés */
 function aventFige() { return aventNum() > 20261224; }
 /** le message (toast) passe au-dessus du calendrier tant qu'il est ouvert (secours des navigateurs sans :has) */
@@ -897,7 +897,7 @@ function jeuAvent(zone, id) {
 /* ---------- Les 24 cases ---------- */
 /* surprises : texte seul, ou une petite scène animée (traîneau). Aucun mot sur ce qui arrive, aucun chiffre sur les joueurs. */
 const CASES_AVENT = {
-  1: { type: "scene", ico: "🛷", titre: "Bienvenue dans le calendrier !", texte: "Le traîneau vient de décoller de l'Atelier du Père Noël. Chaque jour jusqu'au 24, une case s'ouvre : des petits jeux de Noël, des surprises… et un cadeau le 24 pour chaque pilote.\n\nUne case par jour : à ouvrir le jour même, sinon elle est perdue ❄️\n\n🏅 Ouvre les 24 cases, chacune le jour même : la plaque Hiver 2026 dorée t'attend le 24. Rien ne compte au championnat, tout est pour le plaisir.\n\n🏆 Chaque jeu a son classement en direct : une fois sa case ouverte (le jour même), rejoue autant que tu veux jusqu'au 24 décembre à 23 h 59. 🎅 Le roi des jeux de Noël (le plus de 1res places) gagne pour toujours : la plaque Roi de Noël 2026, la couronne de houx et la livrée « Roi de Noël »." },
+  1: { type: "scene", ico: "🛷", titre: "Bienvenue dans le calendrier !", texte: "Le traîneau vient de décoller de l'Atelier du Père Noël. Chaque jour jusqu'au 24, une case s'ouvre : des petits jeux de Noël, des surprises… et un cadeau le 24 pour chaque pilote.\n\nUne case par jour : à ouvrir le jour même, sinon elle est perdue ❄️\n\n🏅 Ouvre les 24 cases, chacune le jour même : la plaque Hiver 2026 dorée t'attend le 24. Rien ne compte au championnat, tout est pour le plaisir.\n\n🏆 Chaque jeu a son classement en direct : une fois sa case ouverte (le jour même), rejoue autant que tu veux jusqu'au 24 décembre à 23 h 59. 🎅 Le roi des jeux de Noël (le plus de 1res places) gagne pour toujours : la plaque Roi de Noël 2026, le houx d'or et la livrée « Roi de Noël »." },
   2: { type: "jeu", jeu: "cadeaux" }, 3: { type: "jeu", jeu: "renne" }, 4: { type: "jeu", jeu: "pile" },
   5: { type: "texte", ico: "😄", titre: "La blague du paddock", texte: "Pourquoi le traîneau du Père Noël ne prend-il jamais de pénalité ?\n\n… Parce qu'il ne dépasse personne : il survole tout le monde !" },
   6: { type: "jeu", jeu: "boules" }, 7: { type: "jeu", jeu: "memory" }, 8: { type: "jeu", jeu: "cheminees" },
@@ -986,8 +986,8 @@ function rangRoiAvent() {
   const l = courseRoiAvent(); let moi = ""; try { moi = moiVrai() || ""; } catch (e) { }
   const i = l.findIndex(x => x.nom === moi), rg = k => k ? k + 1 + "e" : "1er";
   if (aventFige()) { const roi = aventRoiNoel() || (l[0] && l[0].or ? l[0].nom : null);
-    if (roi && roi === moi) return { long: "🎅 Roi de Noël : <b>c'est toi !</b> 👑", court: "🎅 <b>toi !</b> 👑", aria: "Tu es le roi des jeux de Noël 2026" };
-    if (roi) return { long: "🎅 Roi de Noël : <b>" + esc(roi) + "</b> 👑", court: "🎅 <b>" + esc(roi) + "</b> 👑", aria: "Roi des jeux de Noël 2026 : " + roi };
+    if (roi && roi === moi) return { long: "🎅 Roi de Noël : <b>c'est toi !</b>", court: "🎅 <b>toi !</b>", aria: "Tu es le roi des jeux de Noël 2026" };
+    if (roi) return { long: "🎅 Roi de Noël : <b>" + esc(roi) + "</b>", court: "🎅 <b>" + esc(roi) + "</b>", aria: "Roi des jeux de Noël 2026 : " + roi };
     return { long: "🎅 Course au roi : résultat final", court: "🎅 roi", aria: "Course au roi de Noël : résultat final" }; }
   if (i >= 0 && l[i].jeux) return { long: "🎅 Course au roi : tu es <b>" + rg(i) + "</b>", court: "🎅 roi : <b>" + rg(i) + "</b>", aria: "Course au roi de Noël : tu es " + rg(i) + " sur " + l.length };
   if (i >= 0) return { long: "🎅 Roi de Noël : à toi de jouer", court: "🎅 roi", voir: "classement", aria: "Course au roi de Noël : joue à un jeu d'une case ouverte pour entrer dans la course" };
@@ -999,13 +999,13 @@ function rangRoiPoints() {
   const l = courseRoiAvent(true); let moi = ""; try { moi = moiVrai() || ""; } catch (e) { }
   const i = l.findIndex(x => x.nom === moi), rg = k => k ? k + 1 + "e" : "1er";
   if (aventFige()) { const roi = aventRoiNoel() || (l[0] && l[0].pts ? l[0].nom : null);
-    if (roi && roi === moi) return { long: "👑 Roi de Noël : <b>c'est toi !</b>", court: "👑 <b>toi !</b>", aria: "Tu es le roi des jeux de Noël 2026" };
-    if (roi) return { long: "👑 Roi de Noël : <b>" + esc(roi) + "</b>", court: "👑 <b>" + esc(roi) + "</b>", aria: "Roi des jeux de Noël 2026 : " + roi };
-    return { long: "👑 Roi de Noël : résultat final", court: "👑 roi", aria: "Roi des jeux de Noël : résultat final" }; }
-  if (i >= 0 && l[i].jeux) return { long: "👑 Roi de Noël : tu es <b>" + rg(i) + "</b>", court: "👑 roi : <b>" + rg(i) + "</b>", aria: "Roi des jeux de Noël, aux points : tu es " + rg(i) + " sur " + l.length + ", " + l[i].pts + " points" };
-  if (i >= 0) return { long: "👑 Roi de Noël : à toi de jouer", court: "👑 roi", aria: "Roi des jeux de Noël : joue à un jeu d'une case ouverte pour entrer au classement" };
+    if (roi && roi === moi) return { long: "🎅 Roi de Noël : <b>c'est toi !</b>", court: "🎅 <b>toi !</b>", aria: "Tu es le roi des jeux de Noël 2026" };
+    if (roi) return { long: "🎅 Roi de Noël : <b>" + esc(roi) + "</b>", court: "🎅 <b>" + esc(roi) + "</b>", aria: "Roi des jeux de Noël 2026 : " + roi };
+    return { long: "🎅 Roi de Noël : résultat final", court: "🎅 roi", aria: "Roi des jeux de Noël : résultat final" }; }
+  if (i >= 0 && l[i].jeux) return { long: "🎅 Roi de Noël : tu es <b>" + rg(i) + "</b>", court: "🎅 roi : <b>" + rg(i) + "</b>", aria: "Roi des jeux de Noël, aux points : tu es " + rg(i) + " sur " + l.length + ", " + l[i].pts + " points" };
+  if (i >= 0) return { long: "🎅 Roi de Noël : à toi de jouer", court: "🎅 roi", aria: "Roi des jeux de Noël : joue à un jeu d'une case ouverte pour entrer au classement" };
   const t = l[0] && l[0].jeux ? esc(l[0].nom) + " mène" : "personne encore";
-  return { long: "👑 Roi de Noël : " + t, court: "👑 roi", aria: "Roi des jeux de Noël : " + t.replace(/<[^>]+>/g, "") };
+  return { long: "🎅 Roi de Noël : " + t, court: "🎅 roi", aria: "Roi des jeux de Noël : " + t.replace(/<[^>]+>/g, "") };
 }
 /** les règles du calendrier et du roi, derrière le « ? » de la carte */
 function htmlAideAvent() {
@@ -1013,7 +1013,7 @@ function htmlAideAvent() {
   if (j) L.push(esc(AV_REGLE));
   if (j && !c.perdue && !c.toutes) L.push(esc(AV_DOREE));
   if (cpt) L.push("<b>" + esc(cpt) + "</b>");
-  if (avRoiPoints()) L.push(fige ? "👑 Le roi de Noël : résultat final, figé le 24 décembre à 23 h 59" : "👑 " + esc(REGLE_ROI_PTS) + " · tout se fige le 24 décembre à 23 h 59");
+  if (avRoiPoints()) L.push(fige ? "🎅 Le roi de Noël : résultat final, figé le 24 décembre à 23 h 59" : "🎅 " + esc(REGLE_ROI_PTS) + " · tout se fige le 24 décembre à 23 h 59");
   else L.push(fige ? "🎅 Course au roi : résultat final, figé le 24 décembre à 23 h 59" : "🎅 Le roi : le plus de ⭐ (1res places), à égalité le plus de 2es places · seuls les jeux des cases ouvertes le jour même comptent · tout se fige le 24 décembre à 23 h 59");
   L.push(esc(AV_ROI)); L.push(esc(avPourTous()));
   if (!fige) L.push("📶 Lance tes parties avec du réseau : sans réseau au départ, l'appli réessaie 2 h, sinon le record reste sur ton téléphone (pas compté).");   // 🔁 v21.81 (relecture jeu-joueur)
@@ -1164,11 +1164,11 @@ function htmlCourseRoi() {
   const roi = fige ? aventRoiNoel() || (l[0] && l[0].or ? l[0].nom : null) : null, i = l.findIndex(x => x.nom === moi), n = AV_JEUX_CLASSES.length;
   const tete = fige ? '<span class="avr-h"><b>🎅 Roi des jeux de Noël 2026' + (roi ? " : " + esc(roi) : "") + "</b><small>résultat final · figé le 24 décembre à 23 h 59</small></span>" + REGLE_ROI
     : '<span class="avr-h"><b>🎄 Course au roi de Noël</b><small>en direct · ' + n + " jeux classés · tout se fige le 24 décembre à 23 h 59</small></span>" + REGLE_ROI;
-  const L = '<ol class="avr-l">' + l.map((x, k) => '<li class="' + (x.nom === moi ? "moi" : "") + (x.jeux ? "" : " zero") + '"><span class="avr-p">' + (x.jeux ? MED[k] || k + 1 + "e" : "–") + '</span><span class="avr-n">' + esc(x.nom) + (x.nom === moi ? " <small>(toi)</small>" : "") + (fige && x.nom === roi ? " 👑" : "") + '</span><span class="avr-s"><b>⭐ ' + x.or + "</b> · 2es : " + x.argent + '</span><small class="avr-j">' + x.jeux + "/" + n + " jeux" + (x.essais ? '<i class="av-ess">' + esc(texteEssaisAv(x.essais)) + "</i>" : "") + "</small></li>").join("") + "</ol>" +
+  const L = '<ol class="avr-l">' + l.map((x, k) => '<li class="' + (x.nom === moi ? "moi" : "") + (x.jeux ? "" : " zero") + '"><span class="avr-p">' + (x.jeux ? MED[k] || k + 1 + "e" : "–") + '</span><span class="avr-n">' + esc(x.nom) + (x.nom === moi ? " <small>(toi)</small>" : "") + (fige && x.nom === roi ? " 🎅" : "") + '</span><span class="avr-s"><b>⭐ ' + x.or + "</b> · 2es : " + x.argent + '</span><small class="avr-j">' + x.jeux + "/" + n + " jeux" + (x.essais ? '<i class="av-ess">' + esc(texteEssaisAv(x.essais)) + "</i>" : "") + "</small></li>").join("") + "</ol>" +
     (l.some(x => x.essais) ? '<small class="av-ess-aide">✋ ' + esc(aideEssaisAv()) + "</small>" : "");
   const rang = i >= 0 && l[i].jeux ? '<span class="avr-rang">' + (fige ? "Ton rang final" : "Ton rang") + " : <b>" + (i ? i + 1 + "e" : "1er") + "</b> sur " + l.length + " · " + l[i].jeux + " jeu" + (l[i].jeux > 1 ? "x" : "") + " sur " + n + " joué" + (l[i].jeux > 1 ? "s" : "") + "</span>"
     : i >= 0 && !fige ? '<span class="avr-rang">Joue à un jeu d\'une case que tu as ouverte pour entrer dans la course</span>' : "";
-  const gain = '<small class="avr-gain">' + esc(fige ? (roi ? "🎅 " + roi + " gagne pour toujours : plaque Roi de Noël 2026, couronne de houx, la livrée « Roi de Noël ». " : "") + avPourTous() : AV_ROI + " · " + avPourTous()) + "</small>";
+  const gain = '<small class="avr-gain">' + esc(fige ? (roi ? "🎅 " + roi + " gagne pour toujours : plaque Roi de Noël 2026, houx d'or, la livrée « Roi de Noël ». " : "") + avPourTous() : AV_ROI + " · " + avPourTous()) + "</small>";
   return tete + L + rang + gain + '<button type="button" class="avr-voir">Qui mène chaque jeu ›</button>';
 }
 /** le détail : pour chaque jeu, qui mène (et ta place) */
@@ -1458,16 +1458,47 @@ function mettreEnFileAvent(id, score, tr, preuve) {   // 👻 tr : le tracé du 
 /** ✋ (Théo, 02/12) les parties pas encore comptées par le serveur, jeu par jeu : { jeu: { n: nombre de parties, s: score de la dernière } }.
  *  Même file d'attente que les records (hors connexion compris) : elles partent avec le record du jeu s'il y en a un en file, sinon seules
  *  (op « score » avec le score de la dernière partie : le serveur répond « pasMieux », n'écrit rien dans la feuille et compte seulement les essais).
- *  Jamais en aperçu admin ni en simulation de date (aventFile) ; jamais après le 24/12 à 23 h 59. Un essai ne bloque jamais un record. */
+ *  Jamais en aperçu admin ni en simulation de date (aventFile) ; jamais après le 24/12 à 23 h 59. Un essai ne bloque jamais un record.
+ *  ⏱️ v21.82 (Théo, 03/12) · tps = les secondes de jeu de ces parties (G.t : temps de partie, pauses exclues), au dixième, et nt = combien de ces
+ *  n parties sont chronométrées (une file d'avant v21.82 n'en a pas : ses parties partent sans temps, le serveur les estime) : elles partent avec
+ *  les essais (champ « temps », serveur V131) et sont retirées avec eux (envoyées et comptées, ou refusées pour de bon) : jamais deux fois, jamais perdues. */
 function fileEssaisAvent() { try { const o = JSON.parse(stock.get("versus.aventEssais") || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
 function compterEssaiAvent(id, score, preuve) {
   try { if (!aventFile() || aventFige() || !JEUX_AVENT[id] || JEUX_AVENT[id].libre || !scoreValide(id, score)) return;
     const f = fileEssaisAvent(), x = f[id] && typeof f[id] === "object" ? f[id] : { n: 0 }; x.n = Math.min(9999, (Math.floor(+x.n) || 0) + 1); x.s = score; f[id] = x;
+    { const d = preuve && typeof preuve.d === "number" && isFinite(preuve.d) && preuve.d > 0 ? Math.min(preuve.d, AV_TEMPS_PARTIE_S) : 0; x.tps = Math.round(((+x.tps > 0 ? +x.tps : 0) + d) * 10) / 10; if (d > 0) x.nt = Math.min(x.n, (Math.floor(+x.nt) || 0) + 1); }   // relecture : une partie de 0 s n'est pas chronométrée   // ⏱️ v21.82 : la durée de cette partie
     delete x.pid; delete x.j; delete x.d; if (preuve && typeof preuve === "object") { if (preuve.pid) x.pid = preuve.pid; if (preuve.j !== undefined) x.j = preuve.j; if (typeof preuve.d === "number") x.d = preuve.d; }   // 🔑 v21.71 : la preuve de la dernière partie
     stock.set("versus.aventEssais", JSON.stringify(f)); setTimeout(envoyerFileAvent, 0); } catch (e) { /* jamais bloquant */ }
 }
 /** n parties envoyées et comptées : on les retire de la file (celles jouées pendant l'envoi restent) */
-function retirerEssaisAvent(id, n) { try { const f = fileEssaisAvent(); if (!f[id]) return; f[id].n = (Math.floor(+f[id].n) || 0) - n; if (f[id].n <= 0) delete f[id]; stock.set("versus.aventEssais", JSON.stringify(f)); } catch (e) { } }
+function retirerEssaisAvent(id, n, t) { try { const f = fileEssaisAvent(); if (!f[id]) return; f[id].n = (Math.floor(+f[id].n) || 0) - n;
+  if (t && typeof t === "object") { if (+f[id].tps > 0) f[id].tps = Math.max(0, Math.round((+f[id].tps - (+t.t > 0 ? +t.t : 0)) * 10) / 10); if (+f[id].nt > 0) f[id].nt = Math.max(0, Math.floor(+f[id].nt) - (Math.floor(+t.nt) || 0)); }   // ⏱️ v21.82 : le temps envoyé part avec ses essais (celui des parties jouées pendant l'envoi reste)
+  if (f[id].n <= 0) delete f[id]; stock.set("versus.aventEssais", JSON.stringify(f)); } catch (e) { } }
+/** ⏱️ v21.82 · une partie compte au plus 15 min de jeu (comme le serveur V131) */
+const AV_TEMPS_PARTIE_S = 900;
+/** les secondes de jeu qui attendent d'être envoyées pour ce jeu */
+function avTempsFile(jeu) { const x = fileEssaisAvent()[jeu], t = x ? +x.tps : 0, nt = x ? Math.min(Math.floor(+x.nt) || 0, Math.floor(+x.n) || 0) : 0;
+  return nt > 0 ? { t: t > 0 && isFinite(t) ? Math.round(t * 10) / 10 : 0, nt } : null; }
+/** l'envoi porte « temps » et « essaisT » (parties chronométrées), seulement s'il y en a */
+function avTempsEnvoi(env, tp) { if (tp) { env.temps = tp.t; env.essaisT = Math.min(tp.nt, env.essais || 1); } return env; }
+/** ⏱️ v21.82 (Théo, 03/12) · le temps de jeu de l'Avent, pour les tuiles de stats (calcul pur, rien d'affiché ici). En secondes, au dixième.
+ *  Total = MESURÉ (AVENT_SRV.temps, + mes parties qui attendent le réseau) + ESTIMÉ (AVENT_SRV.tempsEstime : parties jouées avant la mesure ou depuis
+ *  une appli d'avant, × durée moyenne du jeu ; serveur V131), pour que tout le monde parte sur la même base ; « estime » = la part estimée (« ≈ », « dont ~… »).
+ *  { moi: { total, estime, parJeu: { jeu: total }, parJeuEstime: { jeu: estimé } }, bande: total de tous, bandeEstime,
+ *    acharne: { nom, total, estime } | null (le plus de temps ; à égalité, l'ordre alphabétique), depuis: ms du début de la mesure | null (pour info) } */
+function tempsJeuAvent(srv, file, moi) {
+  const S = srv !== undefined ? srv : AVENT_SRV, F = file || fileEssaisAvent(), obj = o => o && typeof o === "object" && !Array.isArray(o) ? o : {};
+  if (moi === undefined) { moi = ""; try { moi = moiVrai() || ""; } catch (e) { } }
+  const tot = {}, est = {}, parJeu = {}, parJeuEstime = {}, r1 = v => Math.round(v * 10) / 10, ok = v => { v = Number(v); return isFinite(v) && v > 0 ? v : 0; };
+  const ajouter = (jeu, nom, v, estime) => { if (!v) return; tot[nom] = (tot[nom] || 0) + v; if (estime) est[nom] = (est[nom] || 0) + v;
+    if (nom === moi) { parJeu[jeu] = (parJeu[jeu] || 0) + v; if (estime) parJeuEstime[jeu] = (parJeuEstime[jeu] || 0) + v; } };
+  [[obj(S && S.temps), false], [obj(S && S.tempsEstime), true]].forEach(([T, e]) => Object.keys(T).forEach(jeu => { if (!JEUX_AVENT[jeu]) return; const J = obj(T[jeu]); Object.keys(J).forEach(nom => ajouter(jeu, nom, ok(J[nom]), e)); }));
+  if (moi) Object.keys(F).forEach(jeu => { if (JEUX_AVENT[jeu] && F[jeu]) ajouter(jeu, moi, ok(F[jeu].tps), false); });
+  [parJeu, parJeuEstime].forEach(o => Object.keys(o).forEach(j => { o[j] = r1(o[j]); }));
+  let acharne = null; Object.keys(tot).sort().forEach(n => { if (!acharne || r1(tot[n]) > acharne.total) acharne = { nom: n, total: r1(tot[n]), estime: r1(est[n] || 0) }; });
+  const somme = o => r1(Object.keys(o).reduce((t, n) => t + o[n], 0)), d = S && Number(S.tempsDepuis);
+  return { moi: { total: r1(moi ? tot[moi] || 0 : 0), estime: r1(moi ? est[moi] || 0 : 0), parJeu, parJeuEstime }, bande: somme(tot), bandeEstime: somme(est), acharne, depuis: d > 0 ? d : null };
+}
 /** mes essais d'un jeu : ceux du serveur + ceux qui attendent sur l'appareil */
 function mesEssaisAvent(jeu) { const S = AVENT_SRV, s = S && S.mesEssais && Number(S.mesEssais[jeu]) || 0, f = fileEssaisAvent()[jeu]; return s + (f ? Math.floor(+f.n) || 0 : 0); }
 /** la file part au serveur ; « deja » (un record vient d'être écrit pour ce jeu, moins d'une minute avant) = on réessaie la minute d'après ; sans réseau = plus tard, en silence */
@@ -1489,10 +1520,10 @@ async function envoyerFileAvent() {
       if (x.jsr && x.jt) { const J = JEUX_AVENT[jeu], t = x.jt + Math.max(+x.d || 0, J && J.bas ? +x.s || 0 : 0) * 1000 + 3000; if (Date.now() < t) { relancerAventDans(t - Date.now() + 200); continue; } }   // 🔁 v21.81 : jeton tardif d'un serveur d'avant V130 (retard ignoré) : on attend que le temps réel couvre la partie
       const env = avPreuveEnvoi({ action: "avent", op: "score", jeu, score: x.s, app: x.app || appareilJeu(), repart: aventRepart(), jetons: 1 }, x); if (x.vies) env.vies = 1;
       if (typeof x.tr === "string" && x.tr && JEUX_AVENT[jeu] && JEUX_AVENT[jeu].fantX) env.trace = x.tr;   // 👻 V124 : le tracé part avec le record
-      const ess = Math.floor(+((fileEssaisAvent()[jeu] || {}).n)) || 0; if (ess > 0) env.essais = ess;   // ✋ les parties de ce jeu partent avec son record   // 02/12 : « vies: 1 » = score fait avec les 3 vies (le serveur refuse les scores chronométrés d'une ancienne version)
+      const ess = Math.floor(+((fileEssaisAvent()[jeu] || {}).n)) || 0, tps = ess > 0 ? avTempsFile(jeu) : null; if (ess > 0) env.essais = ess; avTempsEnvoi(env, tps);   // ⏱️ v21.82 : et leur temps de jeu   // ✋ les parties de ce jeu partent avec son record   // 02/12 : « vies: 1 » = score fait avec les 3 vies (le serveur refuse les scores chronométrés d'une ancienne version)
       const rep = await posterAdmin(env);
       const f = fileAvent(), y = f[jeu];
-      if (rep && rep.ok) { if (y && y.s === x.s) delete f[jeu]; if (ess) retirerEssaisAvent(jeu, ess); recevoirAvent(rep); }
+      if (rep && rep.ok) { if (y && y.s === x.s) delete f[jeu]; if (ess) retirerEssaisAvent(jeu, ess, tps); recevoirAvent(rep); }
       else if (rep && rep.erreur === "saisie" && /impossible/i.test(rep.message || "")) { if (y) y.apres = Date.now() + 20 * 60000; relancerAventDans(20 * 60000 + 500); }   // 02/12 (Théo) : un serveur pas encore à jour refuse un vrai score à 3 vies (ancien plafond) : il reste en file, chez soi, et repart toutes les 20 min jusqu'à la mise à jour du serveur
       else if (rep && ["saisie", "fini", "tot", "refus", "manquee"].includes(rep.erreur)) { if (y && y.s === x.s) delete f[jeu]; avSignalerRefus(jeu, x, rep);   // 🔁 v21.81 : noté dans 🩺 Santé
         if (rep.erreur === "saisie" || rep.erreur === "manquee") {   // Avent 26/11 : un record d'une case que le serveur n'a pas comptée ne reste pas affiché chez soi
@@ -1515,9 +1546,10 @@ async function envoyerEssaisAvent(attente) {
     const n = Math.floor(+x.n) || 0; if (!J || n <= 0 || !scoreValide(jeu, x.s)) { retirerEssaisAvent(jeu, 1e9); continue; }
     if (fileAvent()[jeu]) continue;   // son record attend encore (« deja » ou réseau) : les essais partiront avec lui
     { const cj = Object.keys(CASES_AVENT).find(k => CASES_AVENT[k].jeu === jeu); if (cj && (attente || []).includes(+cj)) continue; }   // sa case attend encore le serveur
-    const env = avPreuveEnvoi({ action: "avent", op: "score", jeu, score: x.s, essais: n, essaisSeuls: 1, app: appareilJeu(), repart: aventRepart(), jetons: 1 }, x); if (J.vies) env.vies = 1;   // 🔑 V127 : essaisSeuls = jamais un record, seulement le compteur
+    const env = avPreuveEnvoi({ action: "avent", op: "score", jeu, score: x.s, essais: n, essaisSeuls: 1, app: appareilJeu(), repart: aventRepart(), jetons: 1 }, x); if (J.vies) env.vies = 1;
+    const tps = avTempsFile(jeu); avTempsEnvoi(env, tps);   // ⏱️ v21.82 : le temps de jeu de ces parties   // 🔑 V127 : essaisSeuls = jamais un record, seulement le compteur
     const rep = await posterAdmin(env);
-    if (rep && rep.ok) { retirerEssaisAvent(jeu, n); recevoirAvent(rep); }
+    if (rep && rep.ok) { retirerEssaisAvent(jeu, n, tps); recevoirAvent(rep); }
     else if (rep && rep.erreur === "repart") { relireRepartAvent(); break; }   // V121
     else if (rep && ["saisie", "fini", "tot", "refus", "manquee", "jeton"].includes(rep.erreur)) retirerEssaisAvent(jeu, 1e9);   // refusé pour de bon : on n'insiste pas
     else break;   // pas de réseau : plus tard
@@ -1602,7 +1634,7 @@ function htmlRecordsAvent() {
   if (pts && fige && aventRoiNoel()) { const k = R.findIndex(x => x.nom === aventRoiNoel()); if (k > 0) R.unshift(R.splice(k, 1)[0]); }   // le 25 : le roi donné par le serveur
   const roi = R.length ? '<p class="av-roi">🎅 ' + (fige ? "Le roi des jeux de Noël 2026" : "Le roi des jeux de Noël, pour l'instant") + " : <b>" + esc(R[0].nom) + "</b>" + esc(or(R[0])) +
     (R.length > 1 ? "<small>puis " + R.slice(1, 5).map(x => esc(x.nom) + esc(or(x))).join(", ") + "</small>" : "") +
-    '<small class="av-roi-g">' + (fige ? "Il gagne pour toujours : la plaque Roi de Noël 2026, la couronne de houx et la livrée « Roi de Noël »." : "Tout se fige ce soir à 23 h 59 : rejoue tes jeux pour grimper ! " + esc(AV_ROI.replace(/^🎅 /, ""))) + "</small>" +
+    '<small class="av-roi-g">' + (fige ? "Il gagne pour toujours : la plaque Roi de Noël 2026, le houx d'or et la livrée « Roi de Noël »." : "Tout se fige ce soir à 23 h 59 : rejoue tes jeux pour grimper ! " + esc(AV_ROI.replace(/^🎅 /, ""))) + "</small>" +
     '<small class="av-roi-r">' + (pts ? "Le roi des jeux de Noël, c'est celui qui a le plus de points, tous jeux confondus : par jeu 1er 5 · 2e 3 · 3e 2 · 4e 1 (à égalité : le plus de ⭐, puis de 2es, de 3es, de 4es places). Seuls les jeux des cases ouvertes le jour même comptent. Chaque 1re place = une ⭐. Aucun point au championnat."
       : "Le roi des jeux de Noël, c'est celui qui a le plus de 1res places, tous jeux confondus (à égalité : le plus de 2es places, puis le premier à avoir atteint son record). Chaque 1re place = une ⭐. Aucun point au championnat.") + "</small></p>" : "";
   return '<h4>🏆 Les records de Noël de la bande</h4><ul>' + L + "</ul>" + roi;
@@ -1665,7 +1697,7 @@ function aventEtoiles(nom) { const g = aventGagnants(); return g && g.etoiles &&
 function htmlRoiEntete() {
   if (aventApercu()) return '<small class="av-roi-gain">' + esc(AV_ROI) + "</small>";
   const r = aventRoiNoel();
-  return aventFige() ? (r ? '<small class="av-roi-gain">🎅 Roi des jeux de Noël 2026 : <b>' + esc(r) + "</b>, pour toujours : plaque, couronne de houx et la livrée « Roi de Noël »</small>" : "") : '<small class="av-roi-gain">' + esc(AV_ROI) + "</small>";
+  return aventFige() ? (r ? '<small class="av-roi-gain">🎅 Roi des jeux de Noël 2026 : <b>' + esc(r) + "</b>, pour toujours : plaque, houx d'or et la livrée « Roi de Noël »</small>" : "") : '<small class="av-roi-gain">' + esc(AV_ROI) + "</small>";
 }
 /** 🎄 aperçu admin (double sécurité) : toutes les cases ouvrables, rien n'est gardé */
 function apercuAvent() { if (!apercuAutorise() || !apercuVisible("avent")) return; AVENT_APERCU = true; ouvrirAvent(); }

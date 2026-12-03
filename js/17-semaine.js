@@ -308,6 +308,9 @@ function jeuSemaine(zone, id, o) {
     G = { W, H, t: 0, horloge: G ? G.horloge : 0, score: 0, fin: false, enJeu, s: {}, msg: "", vies: AV_VIES, inv: 0, rouge: 0,
       couleur: (() => { try { return couleur(moiVrai()); } catch (e) { return "#4C9AFF"; } })(),
       rp: avParcours("sem·" + id + "·" + o.cle) };   // 🧭 la graine du parcours : la même pour tous, propre à ce petit jeu et à sa semaine
+    // 🧭 03/12 (contrôle des parcours) : l'aile de l'Épice part d'un point, dans un sens et à une vitesse tirés de la graine de la semaine (avec le même
+    // balancement, l'Épice ressemblait trop d'une semaine à l'autre et aux cadeaux de Noël) ; Noël n'en a pas : inchangé
+    { const q = avParcours("sem·aile·" + id + "·" + o.cle); G.ph0 = q() * 6.283; G.phS = (q() < .5 ? -1 : 1) * (.85 + q() * .15); }   // sens et vitesse du balancement (85 à 100 %)
     // un « rate » ne sonne qu'une fois par choc (la luge le redemande à chaque image tant qu'elle touche l'obstacle)
     G.son = (k, i) => { if (!G || !G.enJeu) return; if (k === "rate") { if ((G.inv > 0 && G.inv < AV_INVINCIBLE) || G._rate === G.t) return; G._rate = G.t; } sonAvent(k, i); };
     // v21.66 (Avent) : un objet RATÉ (rafale qui frappe le sietch, sac tombé dans le sable) appelle G.perdre(true) : une vie même pendant l'invincibilité,

@@ -154,7 +154,7 @@ function jxHeure(h, jeu) { const m = /^(\d\d):(\d\d)/.exec(h || ""); return m ? 
  *  Toutes sont POSITIVES (un exploit, une habitude, ce que la bande a fait ensemble) : aucune ne rabaisse quelqu'un, ni en tuile ni en vedette. */
 const JX_FAMILLES = [["exploits", "🏅", "Exploits"], ["habitudes", "🕐", "Habitudes"], ["bande", "🎁", "La bande"]];
 const JX_KPI = { k: "" };   // la tuile touchée (sa phrase reste affichée quand les stats se mettent à jour)
-const jxFr = n => Number(n).toLocaleString("fr-FR"), jxPl = (n, m) => n + " " + m + (n > 1 ? "s" : "");
+const jxFr = n => Number(n).toLocaleString("fr-FR").replace(/\u202f/g, "\u00a0"), jxPl = (n, m) => n + " " + m + (n > 1 ? "s" : "");
 /** « 6 h 42 » à partir de « 06:42 » */
 function jxHm(h) { return jxHeure(h).replace(/ · .*/, ""); }
 /** la force d'un score, comparable d'un jeu à l'autre : le rapport au palier 🥈 du jeu (à l'envers pour les jeux « bas », plus petit = mieux) */

@@ -86,7 +86,7 @@ Ce fichier n'est **pas** lu automatiquement : seulement quand Théo le demande. 
 - La chasse rapporte **5/3/2/1** (comme un petit jeu, moins que le grand jeu 10/6/4/2), dans l'ordre de son classement actuel : palier d'aides, puis temps (calculé par le serveur). Pas trouvé = 0.
 - Le titre 🔍 Flair reste un titre sans points (pas de double comptage).
 - Anti-triche : pas de chantier exprès (Théo : « mes copains ne trichent pas forcément ») ; on garde la protection actuelle (chrono serveur, position seulement pendant la recherche).
-- À trancher au moment de construire : si la chasse devient hebdomadaire (étape 4 ci-dessus), points par chasse ou sur le mois (pour qu'elle ne pèse pas plus que le grand jeu).
+- **Tranché (Théo, 03/12) : points sur le MOIS ENTIER dès janvier** : une seule fois 5/3/2/1 par mois pour la chasse (si elle devient hebdomadaire : classement du mois sur l'ensemble des chasses du mois), pour qu'aucune règle ne change en cours de saison.
 
 ## Idée validée sur le principe (03/12) : « événements » quand une mécanique revient
 - Quand un petit jeu réutilise une mécanique déjà jouée (ex. les cadeaux de Noël → l'Épice de janvier → un autre skin en mars), seul l'ordre des chutes change (graine propre au jeu et à la semaine) ; vitesse et accélération restent les mêmes, donc la sensation est identique.

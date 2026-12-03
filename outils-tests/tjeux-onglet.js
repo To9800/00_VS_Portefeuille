@@ -230,7 +230,7 @@ async function sauts(b, ancien) {
     await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: DOSSIER + "/01-jouer" + suf + ".png" });
     const cal = await p.evaluate(() => { const bl = document.querySelector("#v-trophees > .av-bloc"), l = bl && bl.querySelector(".av-roiligne");
       return { ligne: l ? l.innerText.replace(/\s+/g, " ").trim() : "", exp: l ? l.getAttribute("aria-expanded") : "absent", vert: !!document.querySelector(".av-roicarte"), aria: l ? l.getAttribute("aria-label") : "" }; });
-    ok(/^👑 Roi de Noël : tu es 3e · voir ›?$/.test(cal.ligne) && cal.exp === null && !cal.vert && /aux points/.test(cal.aria), "calendrier (🎮 Jouer) : « 👑 Roi de Noël : tu es 3e · voir », plus de bloc vert « course au roi »" + tag, cal);
+    ok(/^🎅 Roi de Noël : tu es 3e · voir ›?$/.test(cal.ligne) && cal.exp === null && !cal.vert && /aux points/.test(cal.aria), "calendrier (🎮 Jouer) : « 👑 Roi de Noël : tu es 3e · voir », plus de bloc vert « course au roi »" + tag, cal);
     await p.click("#v-trophees .av-bloc .av-q"); await p.waitForTimeout(300);
     const aide = await p.evaluate(() => (document.querySelector("#v-trophees .av-aide") || {}).innerText || "");
     ok(/aux points, par jeu 1er 5 · 2e 3 · 3e 2 · 4e 1 · à égalité le plus de ⭐ \(1res places\), puis de 2es, de 3es, de 4es places · seuls les jeux des cases ouvertes le jour même comptent/.test(aide) && !/le plus de ⭐ \(1res places\), à égalité/.test(aide), "règles du calendrier (?) : le roi aux points (5·3·2·1, à égalité ⭐ puis 2es, cases ouvertes le jour même)" + tag, aide);
@@ -438,11 +438,11 @@ async function sauts(b, ancien) {
       const { ctx, p, err } = await page(b, { session: ADMIN, ouvertes: [1, 2, 3], adminOn: true, sombre, dsf: 2, archives: true, ls: { "versus.podMode": "jeux", "versus.jxOnglet": "archives" } });
       await p.waitForTimeout(400);
       const a = await p.evaluate(() => { const c = document.querySelector(".jx-arch"); return c ? { t: c.innerText, exp: c.querySelector(".jx-al").getAttribute("aria-expanded"), svg: c.querySelectorAll("svg.jx-svg").length, sel: (c.querySelector("select") || {}).value } : null; });
-      ok(a && a.exp === "false" && !a.svg && /Noël 2026/.test(a.t) && /👑 Clément · 41 pts · figé le 24 déc\./.test(a.t), "📜 à l'ouverture des Archives, le mois figé est replié (titre et 👑 seulement)" + tag, a);
+      ok(a && a.exp === "false" && !a.svg && /Noël 2026/.test(a.t) && /🎅 Clément · 41 pts · figé le 24 déc\./.test(a.t), "📜 à l'ouverture des Archives, le mois figé est replié (titre et 👑 seulement)" + tag, a);
       await p.click(".jx-arch .jx-al"); await p.waitForTimeout(250);
       const a2 = await p.evaluate(() => { const c = document.querySelector(".jx-arch"); return { t: c.innerText, exp: c.querySelector(".jx-al").getAttribute("aria-expanded"), svg: c.querySelectorAll("svg.jx-svg").length, sel: (c.querySelector("select") || {}).value }; });
       { const a = a2;
-      ok(a && a.exp === "true" && /🥇\s*Clément 👑\s*41 pts[\s\S]*🥈\s*Kévin\s*38 pts[\s\S]*🥉\s*Théo \(toi\)\s*30 pts/.test(a.t) && /Les cadeaux du traîneau\s*🏆 Kévin · 261 cadeaux/.test(a.t) && /Le renne pas comme les autres\s*🏆 Clément · 52 trouvés/.test(a.t) && a.svg === 2 && a.sel === "cadeaux",
+      ok(a && a.exp === "true" && /🥇\s*Clément 🎅\s*41 pts[\s\S]*🥈\s*Kévin\s*38 pts[\s\S]*🥉\s*Théo \(toi\)\s*30 pts/.test(a.t) && /Les cadeaux du traîneau\s*🏆 Kévin · 261 cadeaux/.test(a.t) && /Le renne pas comme les autres\s*🏆 Clément · 52 trouvés/.test(a.t) && a.svg === 2 && a.sel === "cadeaux",
         "📜 un toucher déplie le mois figé : son roi (👑 Clément), son podium, le record de chaque jeu, ses 2 courbes (course au roi, record d'un jeu)" + tag, a); }
       const ch = await p.evaluate(() => [...document.querySelectorAll(".jx-arch .jx-gz")].map(g => { const tx = [...g.querySelectorAll("text")].map(e => e.getBoundingClientRect()); let n = 0; for (let i = 0; i < tx.length; i++) for (let j = i + 1; j < tx.length; j++) { const x = tx[i], y = tx[j]; if (x.left < y.right - 0.5 && y.left < x.right - 0.5 && x.top < y.bottom - 0.5 && y.top < x.bottom - 0.5) n++; } return { n, xl: g.querySelectorAll(".jx-gxl").length }; }));
       ok(ch.every(x => x.n === 0 && x.xl >= 5 && x.xl <= 11), "📜 24 jours sur l'axe : un jour sur quelques-uns, aucun texte qui se chevauche" + tag, ch);

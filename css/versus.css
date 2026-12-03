@@ -3664,11 +3664,7 @@ html.ordi #gp-scene canvas:active { cursor: grabbing; }
 /* v21.34 · 3D dans la page, sur ordinateur : la molette fait défiler la page, Ctrl + molette zoome */
 .p3-molette { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 6; padding: 8px 14px; border-radius: 999px; background: rgba(8,10,14,.78); color: #fff; font: 600 13px/1.2 var(--f-text); pointer-events: none; opacity: 0; transition: opacity .25s; }
 .p3-molette.on { opacity: 1; }
-/* v21.34 (Théo, 01/12) · ÉQUITÉ de la chasse au trésor : pendant une recherche, la fenêtre 3D a la taille d'un téléphone en vertical (≤ 430 × 932 px)
-   sur TOUS les appareils (ordinateur, tablette, téléphone tourné) : le fragment n'est plus 3 à 4 fois plus gros sur grand écran */
-.gp-plein.recherche .gp-piste, .gp-plein:has(.gp-enigme.actif) .gp-piste { left: 50%; top: 50%; right: auto; bottom: auto; width: min(100%, 430px); height: min(100%, 932px); transform: translate(-50%, -50%); }
-.gp-plein.recherche, .gp-plein:has(.gp-enigme.actif) { background: #000; }
-.gp-piste.v2:not(.gp-plein .gp-piste):has(.gp-enigme.actif) { max-width: 430px; margin-left: auto; margin-right: auto; }
+/* v21.34 · règle « équité » (fenêtre 3D limitée à 430 px pendant une recherche) SUPPRIMÉE le 03/12 (Théo) : bandes noires sur les grands téléphones, et sur ordinateur c'est l'indice qui aide, pas la taille. */
 .av-app { font-style: normal; font-size: .85em; opacity: .8; }   /* v21.36 · 🖱️ / 📱 : l'appareil du record */
 /* v21.36 (Théo : « Mon portrait, on ne peut rien cliquer » sur ordinateur) · les rangées qui défilent au doigt (barre cachée) sont inaccessibles à la souris :
    sur ordinateur, les rangées de choix passent à la ligne ; les bandes qui doivent rester en ligne montrent une fine barre de défilement */

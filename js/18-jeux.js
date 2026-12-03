@@ -483,7 +483,7 @@ function htmlMoisArchive(m, ouv) {
 
 /* ---------- 📈 les courbes (SVG fait main, aucune bibliothèque) : données de l'op « historique » (serveur Historique.js) ---------- */
 /** l'historique reçu : { h: { courant, archives }, etat: "" (pas demandé) | "attente" | "ok" | "vieux" (ancien serveur, sans historique) | "echec", t } */
-const JX_HISTO = { h: null, etat: "", t: 0, en: false, rate: 0 };   // rate : échecs d'affilée (attente doublée à chaque fois)
+const JX_HISTO = { h: null, etat: "", t: 0, en: false, rate: 0, vieuxSrv: false };   // vieuxSrv : le serveur a répondu sans historique (seul cas où l'on arrête de demander)   // rate : échecs d'affilée (attente doublée à chaque fois)
 const JX_COURBE = {};   // le jeu de la courbe d'un record, par mois (« c » = le mois en cours)
 const JX_GDATA = {};    // les données de chaque courbe dessinée (pour la lecture au toucher)
 function jxHistoCourant() {
@@ -508,17 +508,17 @@ function jxMoisPropre(m) {
 function jxChargerHisto(force) {
   try {
     if (!jxActif() || jxMode() !== "jeux" || !["stats", "archives"].includes(jxOnglet()) || JX_HISTO.en) return;
-    if (!force && JX_HISTO.etat === "vieux") return;   // ancien serveur ou hors ligne : on ne réinsiste pas (une nouvelle ouverture de l'appli redemande)
+    if (!force && JX_HISTO.vieuxSrv) return;   // ancien serveur : on ne réinsiste pas (une nouvelle ouverture de l'appli redemande) ; hors ligne, on redemande dès que le serveur répond
     // (relecture jeu-code-donnees) en cas d'échec, l'attente double à chaque fois : 20 s, 40 s, 80 s… jusqu'à 10 min, pour ne pas marteler le serveur
     const pause = JX_HISTO.etat === "ok" ? 120000 : Math.min(600000, 20000 * Math.pow(2, JX_HISTO.rate));
     if (!force && Date.now() - JX_HISTO.t < pause) return;
     let enLigne = false; try { enLigne = SOURCE === "api" && !simulation(); } catch (e) { }
-    if (!enLigne) { if (JX_HISTO.etat !== "vieux") { JX_HISTO.etat = "vieux"; jxMajStats(); } return; }
+    if (!enLigne) { if (!JX_HISTO.h && JX_HISTO.etat !== "vieux") { JX_HISTO.etat = "vieux"; jxMajStats(); } return; }   // hors ligne : simple affichage, sans bloquer la prochaine demande
     JX_HISTO.en = true; JX_HISTO.t = Date.now(); if (!JX_HISTO.h) JX_HISTO.etat = "attente";
     posterAdmin({ action: "avent", op: "historique" }).then(rep => {
       if (rep && rep.ok && rep.historique && typeof rep.historique === "object") {
         JX_HISTO.h = { courant: jxMoisPropre(rep.historique.courant), archives: (Array.isArray(rep.historique.archives) ? rep.historique.archives : []).map(jxMoisPropre).filter(Boolean) }; JX_HISTO.etat = "ok"; JX_HISTO.rate = 0; }
-      else if (rep && rep.ok) JX_HISTO.etat = "vieux";   // ancien serveur : il répond l'état de l'Avent, sans historique
+      else if (rep && rep.ok) { JX_HISTO.etat = "vieux"; JX_HISTO.vieuxSrv = true; }   // ancien serveur : il répond l'état de l'Avent, sans historique
       else { JX_HISTO.rate++; if (!JX_HISTO.h) JX_HISTO.etat = "echec"; }
     }).catch(() => { JX_HISTO.rate++; if (!JX_HISTO.h) JX_HISTO.etat = "echec"; }).then(() => { JX_HISTO.en = false; jxMajStats(); });
   } catch (e) { JX_HISTO.en = false; }
@@ -611,19 +611,20 @@ function jxRejouer(id, btn) {
   const rect = svg.querySelector(".jx-gclip"), z = svg.closest(".jx-gz"), p = z && z.nextElementSibling && z.nextElementSibling.nextElementSibling;
   if (!rect || !p) return;
   const fin = () => { rect.setAttribute("width", D0.W); JX_GESTE.anim = 0; svg.classList.remove("rejoue"); if (btn) { btn.innerHTML = '<span aria-hidden="true">▶️</span> Rejouer la course'; btn.removeAttribute("aria-pressed"); } };
-  if (svg._rejoue) { svg._rejoue = false; fin(); return; }   // 2e toucher : on arrête
+  if (svg._rejoue) { svg._rejoue = 0; fin(); return; }   // 2e toucher : on arrête
   const tete = i => { const l = D0.S.filter(s => typeof s.v[i] === "number" && s.v[i] > 0).sort((a, c) => c.v[i] - a.v[i]); if (!l.length) return "personne n'a encore de point";
     const ex = l.filter(s => s.v[i] === l[0].v[i]); return (ex.length > 1 ? ex.map(s => s.nom).join(" et ") + " à égalité" : "👑 " + l[0].nom + " en tête") + " · " + D0.fmt(l[0].v[i]); };
   if (reduit) { fin(); p.textContent = "Le " + jxJourTexte(D0.jours[D0.n - 1]) + " : " + tete(D0.n - 1); return; }
   const parJour = Math.min(400, 6000 / D0.n), duree = parJour * D0.n, t0 = performance.now(); let dernier = -1;
-  svg._rejoue = true; svg.classList.add("rejoue"); JX_GESTE.anim = t0 + duree + 300;
+  const jeton = svg._rejoue = (svg._jeton = (svg._jeton || 0) + 1); svg.classList.add("rejoue"); JX_GESTE.anim = t0 + duree + 300;
   if (btn) { btn.innerHTML = '<span aria-hidden="true">⏹️</span> Arrêter'; btn.setAttribute("aria-pressed", "true"); }
   const pas = now => {
-    if (!svg._rejoue || !svg.isConnected) { svg._rejoue = false; JX_GESTE.anim = 0; return; }
+    if (svg._rejoue !== jeton) return;   // arrêtée ou relancée entre-temps : cette boucle-ci s'efface
+    if (!svg.isConnected) { svg._rejoue = 0; JX_GESTE.anim = 0; return; }
     const f = Math.min(1, (now - t0) / duree), i = Math.min(D0.n - 1, Math.floor(f * D0.n));
     rect.setAttribute("width", Math.min(D0.W, D0.X(i) + (D0.n > 1 ? (D0.X(1) - D0.X(0)) * ((f * D0.n) % 1) : 0) + 6).toFixed(1));
     if (i !== dernier) { dernier = i; p.textContent = "Le " + jxJourTexte(D0.jours[i]) + " : " + tete(i); }
-    if (f < 1) requestAnimationFrame(pas); else { svg._rejoue = false; fin(); p.textContent = "Le " + jxJourTexte(D0.jours[D0.n - 1]) + " : " + tete(D0.n - 1); }
+    if (f < 1) requestAnimationFrame(pas); else { svg._rejoue = 0; fin(); p.textContent = "Le " + jxJourTexte(D0.jours[D0.n - 1]) + " : " + tete(D0.n - 1); }
   };
   rect.setAttribute("width", "0"); requestAnimationFrame(pas);
 }

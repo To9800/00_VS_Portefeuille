@@ -144,7 +144,7 @@ const jouer = (p, t, finir, ph) => p.evaluate(([t, finir, ph]) => { const ov = d
     ok(c && /sem-ouvert/.test(c.lignes[0].cl) && c.lignes[0].jouer && /du ven\. 8 janv\. au jeu\. 14 janv\./.test(c.lignes[0].t) && /sem-avenir/.test(c.lignes[1].cl), "le 9 janvier : la glissade est ouverte (▶ Jouer, du ven. 8 au jeu. 14 janv.), la tempête à venir", c && c.lignes.map(l => l.t));
     await p.locator(".sem-bloc").screenshot({ path: DOSSIER + "/carte-semaine-clair.png" });
     await p.click("[data-sem-jouer='202701-2']"); await p.waitForTimeout(700);
-    const leg = await p.evaluate(() => { const z = document.querySelector(".sem-ov .avj-fant"); return z ? { t: z.textContent, h: z.hidden } : null; });
+    const leg = await p.evaluate(() => { const z = document.querySelector(".sem-ov .avj-fant"); return z ? { t: z.querySelector(".avj-fant-q").textContent, h: z.hidden } : null; });
     ok(leg && !leg.h && leg.t === "👑 Kévin (1er)", "avant la 1re partie : le fantôme du 1er vient du serveur (« 👑 Kévin (1er) »)", leg);
     await p.click(".sem-ov [data-semj='go']"); await p.waitForTimeout(300);
     const deb = S.req.filter(c => c.op === "debut");

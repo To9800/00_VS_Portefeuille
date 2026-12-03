@@ -1305,6 +1305,8 @@ function pauseAvent() {
     if (!AVENT_SRV) { chargerAvent(true); return "⏳ Connexion au serveur… réessaie dans quelques secondes."; }
     return "⏸️ Jeux de Noël en pause : ce soir, tous les scores repartent à zéro, avec le même parcours pour tout le monde. Reviens au signal de Théo !"; } catch (e) { return ""; }
 }
+/** 🔁 v21.85 : un jeton peut être demandé (même si les données affichées viennent encore de la mémoire du téléphone) */
+function avJetonPossible() { try { return !simulation() && !aventApercu() && aventPeriode(); } catch (e) { return false; } }
 function aventEnLigne() { try { return SOURCE === "api" && !simulation() && !aventApercu() && aventPeriode(); } catch (e) { return false; } }
 function fileAvent() { try { const o = JSON.parse(stock.get("versus.aventFile") || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
 function jourAvNum() { return aventNum(); }
@@ -1338,7 +1340,13 @@ function avJetonDe(rep) { return rep && rep.ok ? (typeof rep.jeton === "string" 
 /** refus pour de bon d'une demande de jeton (inutile de redemander) */
 const AV_JETON_NON = ["jeton", "tot", "fini", "saisie", "simulation", "cle", "acces"];
 function demanderJetonAvent(id, G) {
-  try { if (!G || !G.pid || !aventEnLigne() || !JEUX_AVENT[id] || JEUX_AVENT[id].libre) return; const pid = G.pid, e = avJx(pid, id, G.tj || Date.now()); e.G = G;
+  try { if (!G || !G.pid || !JEUX_AVENT[id] || JEUX_AVENT[id].libre) return;
+    // 🔁 v21.85 (03/12, Devlin sur iPhone : « départ sans jeton (0 essai raté) ») : « Jouer » touché pendant que l'appli affichait encore ses données
+    // en mémoire (ouverture en cours, ou réseau perdu un instant : SOURCE « cache ») : AUCUNE demande n'était faite, ni sur le moment ni après.
+    // Désormais, hors simulation et aperçu, c'est traité comme un départ sans réseau : on redemande le jeton en silence, avec le retard (2 h au plus).
+    if (!aventEnLigne()) { if (!avJetonPossible()) return; const pid = G.pid, e = avJx(pid, id, G.tj || Date.now()); e.G = G;
+      if (G.jeton === undefined) G.jeton = ""; avPatcherJeton(id, pid, ""); avPlanifierJeton(pid); return; }
+    const pid = G.pid, e = avJx(pid, id, G.tj || Date.now()); e.G = G;
     const demander = () => posterAdmin({ action: "avent", op: "debut", jeu: id }, 25000);   // 🔑 v21.71 (relecture) : 25 s (le verrou du serveur peut attendre 20 s)
     AV_DEBUTS[pid] = demander().then(rep => rep && !rep.ok && rep.erreur === "occupe" ? demander() : rep).catch(() => null).then(rep => {   // serveur occupé : un seul réessai
       const j = avJetonDe(rep);   // null = serveur d'avant les jetons (il répond par l'état) : le record part sans
@@ -1516,6 +1524,7 @@ async function envoyerFileAvent() {
       if (x.apres && Date.now() < x.apres) { relancerAventDans(x.apres - Date.now() + 200); continue; }   // le serveur a demandé d'attendre la minute d'après
       { const cj = Object.keys(CASES_AVENT).find(k => CASES_AVENT[k].jeu === jeu); if (cj && attente.includes(+cj)) continue; }   // sa case attend encore le serveur
       if (x.pid && x.j === undefined && AV_DEBUTS[x.pid]) { await avAttendreJeton(x); AVENT_RELANCE = true; continue; }   // 🔑 son jeton est en route : on le reprend juste après (AVENT_RELANCE)
+      if (x.pid && x.j === undefined && x.tj && !x.jfin) { x.j = ""; avPatcherJeton(jeu, x.pid, ""); }   // 🔁 v21.85 : partie lancée sans aucune demande de jeton (appli encore sur sa mémoire au départ) : on la redemande aussi
       if (x.pid && x.j === "" && x.tj && !x.jfin) { const r = await avJetonTardif(jeu, x.pid, x.tj); if (r === "reseau") { avPlanifierJeton(x.pid); break; } AVENT_RELANCE = true; continue; }   // 🔁 v21.81 : pas de jeton au départ : on le redemande (avec le retard) avant d'envoyer ; pas de réseau = plus tard
       if (x.jsr && x.jt) { const J = JEUX_AVENT[jeu], t = x.jt + Math.max(+x.d || 0, J && J.bas ? +x.s || 0 : 0) * 1000 + 3000; if (Date.now() < t) { relancerAventDans(t - Date.now() + 200); continue; } }   // 🔁 v21.81 : jeton tardif d'un serveur d'avant V130 (retard ignoré) : on attend que le temps réel couvre la partie
       const env = avPreuveEnvoi({ action: "avent", op: "score", jeu, score: x.s, app: x.app || appareilJeu(), repart: aventRepart(), jetons: 1 }, x); if (x.vies) env.vies = 1;

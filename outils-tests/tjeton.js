@@ -165,6 +165,30 @@ async function attendre(f, ms) { const t = Date.now(); while (Date.now() - t < m
       "4 · avec réseau : pas de bandeau, une seule demande de jeton (sans « retard »), record compté", { v, n: envois.filter(c => c.op === "debut").length - n0 });
     await fermer(p); toutesErr.push(...err); await ctx.close(); }
 
+  // ---------- 9 · (v21.85, 03/12, Devlin sur iPhone) « Jouer » touché pendant que l'appli affiche encore sa mémoire (SOURCE « cache ») ----------
+  { const { ctx, p, err, envois } = await page(b, { srv });
+    await ouvrirPile(p); const n0 = envois.length;
+    await p.evaluate(() => { SOURCE = "cache"; });   // ouverture en cours, ou réseau perdu un instant
+    await p.click(".av-case [data-avj='go']"); await p.waitForTimeout(1500);
+    const g = await G_(p);
+    ok(g && g.jeton === "" && typeof g.tj === "number", "9 · appli encore sur sa mémoire au toucher de « Jouer » : la partie part « sans jeton », pas oubliée", g);
+    await avancer(p, 30); await p.waitForTimeout(7000);
+    const tard = envois.slice(n0).filter(c => c.op === "debut" && c.retard !== undefined);
+    ok(tard.length >= 1 && tard[0].retard >= 1, "9 · la demande de jeton est faite quand même, en retard (avant : aucune demande, record refusé « 0 essai raté »)", envois.slice(n0));
+    await p.evaluate(() => { SOURCE = "api"; }); await finir(p, 45); await p.waitForTimeout(6500);
+    const sc = envois.slice(n0).filter(c => c.op === "score" && c.score === 45).pop() || {};
+    ok(typeof sc.jeton === "string" && sc.jeton.length === 16 && ecrits().some(l => l[0] === "pile" && l[1] === 45) && !(await p.evaluate(() => fileAvent().pile)),
+      "9 · le record part avec son jeton et compte", { sc, e: ecrits() });
+    await fermer(p); toutesErr.push(...err); await ctx.close(); }
+  // ---------- 9b · ancien record en file sans aucune trace de jeton (j absent), réseau revenu : le jeton est redemandé avant l'envoi ----------
+  { const { ctx, p, err, envois } = await page(b, { srv });
+    await ouvrirPile(p); const n0 = envois.length;
+    await p.evaluate(() => { const f = fileAvent(); f.pile = { s: 46, pid: "pid-vieux-9b", tj: Date.now() - 600000, d: 60, app: appareilJeu() }; stock.set("versus.aventFile", JSON.stringify(f)); envoyerFileAvent(); });
+    await p.waitForTimeout(8000);
+    const tard = envois.slice(n0).filter(c => c.op === "debut" && c.retard !== undefined), sc = envois.slice(n0).filter(c => c.op === "score" && c.score === 46).pop() || {};
+    ok(tard.length === 1 && Math.abs(tard[0].retard - 600) <= 5 && typeof sc.jeton === "string" && sc.jeton.length === 16 && ecrits().some(l => l[0] === "pile" && l[1] === 46),
+      "9b · record en file sans aucune demande de jeton (10 min après « Jouer ») : jeton redemandé avec retard ≈ 600 s, puis compté", { tard, sc, e: ecrits() });
+    await fermer(p); toutesErr.push(...err); await ctx.close(); }
   // ---------- 6 · (relecture jeu-code-donnees) partie très courte finie AVANT l'échec de la 1re demande (réponse en erreur après 3 s) ----------
   { const { ctx, p, err, envois } = await page(b, { srv });
     srv.lent = c => c.op === "debut" && c.retard === undefined;

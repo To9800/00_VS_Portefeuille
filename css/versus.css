@@ -3974,6 +3974,8 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .jx-tabs .jx-opas { animation: none; opacity: 1; top: 7px; right: 10px; background: #FF5C6C; box-shadow: 0 0 0 2px var(--panel); }
 .jx-rh4 { display: flex; align-items: flex-start; gap: 8px; } .jx-rh4 h4 { flex: 1 1 0; min-width: 0; }
 .jx-q { flex: 0 0 30px; height: 30px; border-radius: 50%; border: 1px solid var(--rule); background: var(--panel-2); color: var(--ink-2); font: 800 14px/1 var(--f-text); cursor: pointer; }
+.jx-vcourbe { display: block; margin: 8px 0 0; padding: 8px 12px; min-height: 40px; width: 100%; text-align: left; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel-2); color: var(--ink); font: 700 13.5px/1.25 var(--f-text); cursor: pointer; }
+.jx-vcourbe span { float: right; color: var(--ink-2); }
 .jx-q[aria-expanded="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .jx-regles { display: grid; gap: 6px; } .jx-regles[hidden] { display: none; }
 :is(.jx-gz, .jx-leg) { --p2: #E0607A; }

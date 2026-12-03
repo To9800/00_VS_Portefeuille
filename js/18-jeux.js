@@ -133,6 +133,12 @@ function jxAllerRoi() {
     const r = document.querySelector("#v-trophees .jx-roi"); if (!r) return;
     r.scrollIntoView({ block: "start", behavior: reduit ? "auto" : "smooth" }); const h = r.querySelector("h4"); if (h) h.focus({ preventScroll: true }); } catch (e) { /* jamais bloquant */ }
 }
+/** 📈 (03/12, Théo) le lien « Voir la course au roi » du classement : le sous-onglet 📊 Stats, puis la courbe du roi */
+function jxAllerCourbeRoi() {
+  try { const t = document.querySelector('#v-trophees .jx-tabs [data-jxo="stats"]'); jxAllerOnglet("stats", t);
+    const g = document.querySelector('#v-trophees [data-jxb="g-roi"]'); if (!g) return;
+    g.scrollIntoView({ block: "start", behavior: reduit ? "auto" : "smooth" }); } catch (e) { /* jamais bloquant */ }   // le focus reste sur l'onglet 📊 Stats (la courbe se redessine quand l'historique arrive)
+}
 function jxProgression(J, x) {
   if (!x || typeof x.premier !== "number" || !isFinite(x.premier) || !x.premier || x.premier === x.score) return null;
   const p = J.bas ? (x.premier - x.score) / x.premier : (x.score - x.premier) / x.premier; return p > 0 ? p : null;
@@ -355,6 +361,8 @@ function htmlClassementJeux() {
       '</span><b class="jx-v">' + x.pts + " pts</b><small class=\"jx-e\">" + (x.or ? "⭐ " + x.or : "") + "</small></li>").join("") + "</ol>" +
     (ri >= 0 && R[ri].jeux ? '<p class="jx-rang">' + (fige ? "Ton rang final" : "Ton rang") + " : <b>" + (ri ? ri + 1 + "e" : "1er") + "</b> sur " + R.length + " · " + R[ri].pts + " pts" + "</p>" : "") +
     '<small class="jx-note">5·3·2·1 pts par jeu · égalité : ⭐ puis 2es, 3es, 4es places</small>' +
+    '<button type="button" class="jx-vcourbe" data-jx-courbe>📈 Voir la course au roi, jour par jour <span aria-hidden="true">›</span></button>' +   // 📈 (03/12, Théo) le lien vers la courbe (📊 Stats)
+
     '<div class="jx-regles" id="jx-regles"' + (JX_REGLES.v ? "" : " hidden") + '><small class="jx-note">Par jeu : 1er 5 pts · 2e 3 · 3e 2 · 4e 1. À égalité : le plus de ⭐, puis de 2es, de 3es, de 4es places. Seuls les jeux des cases ouvertes le jour même comptent. Les ⭐ (une par 1re place) restent le trophée de vitrine.</small>' +
     '<small class="jx-note">' + esc(fige ? (roiF ? "🎅 " + roiF + " gagne pour toujours : plaque Roi de Noël 2026, houx d'or, la livrée « Roi de Noël »" : "") : AV_ROI) + "</small></div></div>";
   // 🥇 qui mène chaque jeu = LA BAGARRE ENTRE JOUEURS (03/12, Théo) : un mini-podium par jeu, 🥇🥈🥉 4e = des PLACES (pas des paliers), avec les points 5·3·2·1 ;
@@ -653,6 +661,7 @@ function brancherJeux(v) {
   if (z && !z._jxb) { z._jxb = true;
     const refaire = (sel) => { jxPatch(z, htmlJeuxOnglet()); const n = sel && z.querySelector(sel); if (n) n.focus({ preventScroll: true }); };
     z.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button"); if (!b || !z.contains(b)) return;
+      if (b.dataset.jxCourbe !== undefined) { jxAllerCourbeRoi(); return; }   // 📈 vers la courbe du roi
       if (b.dataset.jxRegles !== undefined) { JX_REGLES.v = !JX_REGLES.v; refaire("[data-jx-regles]"); return; }   // 👑 les règles du roi
       const k = b.dataset.jxk; if (k) { JX_KPI.k = JX_KPI.k === k ? "" : k; refaire('[data-jxk="' + k + '"]'); return; }   // 📊 une tuile : sa phrase entière
       const a = b.dataset.jxArch; if (a) { const l = [...z.querySelectorAll("[data-jx-arch]")].map(x => x.dataset.jxArch), ouv = b.getAttribute("aria-expanded") === "true";

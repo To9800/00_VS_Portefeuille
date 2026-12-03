@@ -348,10 +348,10 @@ const JEUX_AVENT = {
     // 🧭 02/12 (Théo) : même parcours pour tous (G.rp, instants nominaux tn) ; ✅ chaque lâcher est vérifié faisable (avCadOk) : sinon une autre place
     // (tirée aussi de G.rp), et en dernier recours le lâcher attend. Ça monte sans plafond : vitesse jusqu'à la limite humaine (0,35 s de chute),
     // puis lâchers plus serrés, plus de charbons (12 % → 60 %) et plus de doubles chutes (jusqu'à 95 %) ; la règle « faisable » garde le jouable.
-    maj(G, dt) { const S = G.s; S.ph = avCadPh(G.t); S.tx = 160 + 115 * Math.sin(S.ph);
+    maj(G, dt) { const S = G.s; S.ph = (G.phS || 1) * avCadPh(G.t) + (G.ph0 || 0); S.tx = 160 + 115 * Math.sin(S.ph);   // ph0/phS : seulement les petits jeux (Noël : 0 et 1, inchangé)
       S.hx += avBorne(S.c - S.hx, -1100 * dt, 1100 * dt);   // la hotte suit le doigt, vite mais pas instantanément (1 100 px/s)
       S.p -= dt;
-      while (S.p <= 0) { const tn = G.t + S.p, k = tn, txn = 160 + 115 * Math.sin(avCadPh(tn));
+      while (S.p <= 0) { const tn = G.t + S.p, k = tn, txn = 160 + 115 * Math.sin((G.phS || 1) * avCadPh(tn) + (G.ph0 || 0));
         const objet = () => ({ x: 160, y: 70, ts: tn, v: Math.min(AV_CAD_VMAX, (110 + k * 4.5) * (1 + (G.rp() - .5) * Math.min(.3, k * .004))), ch: G.rp() < Math.min(.6, .12 + k * .002), col: AV_COUL[Math.floor(Math.random() * 6)] });
         const placer = (o, x) => { for (let i = 0; i < 6; i++) { o.x = avBorne(x(), 24, 296); if (avCadOk(G, [o], tn)) return true; } return false; };
         const mettre = o => { o.y = 70 + o.v * (G.t - tn); S.l.push(o); S.lances = (S.lances || []).filter(z => z.ts > tn - 4); S.lances.push(o); };

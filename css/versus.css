@@ -3814,14 +3814,21 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .jx-switch .jx-pas { position: absolute; top: 7px; right: 14px; width: 9px; height: 9px; border-radius: 50%; background: #FF5C6C; box-shadow: 0 0 0 2px var(--panel-2); }
 .jx-switch .jx-pas[hidden] { display: none; }
 #v-trophees.jx-bourse > .av-bloc, #v-trophees.jx-bourse .sem-bloc, #v-trophees.jx-bourse .mj-carte:not(.mj-ap), #v-trophees.jx-bourse .mj-aller { display: none; }
-#v-trophees.jx-jeux > .adm-pil { order: 0; } #v-trophees.jx-jeux > .jx-switch { order: 1; } #v-trophees.jx-jeux > .av-bloc { order: 2; margin: 0; }
-#v-trophees.jx-jeux > .jx-mj { order: 3; } #v-trophees.jx-jeux > .sem-bloc { order: 4; } #v-trophees.jx-jeux > .jx-page { order: 5; }
+#v-trophees.jx-jeux > .adm-pil { order: 0; } #v-trophees.jx-jeux > .jx-switch { order: 1; } #v-trophees.jx-jeux > .jx-tabs { order: 2; } #v-trophees.jx-jeux > .av-bloc { order: 3; margin: 0; }
+#v-trophees.jx-jeux > .jx-mj { order: 4; } #v-trophees.jx-jeux > .sem-bloc { order: 5; } #v-trophees.jx-jeux > .jx-page { order: 6; }
 #v-trophees.jx-jeux > .jx-mj:empty { display: none; }
-.jx-semres { display: none; } #v-trophees.jx-jeux > .jx-semres { display: block; order: 4; }   /* 🧘 la place du petit jeu de la semaine, gardée jusqu'à la réponse du serveur */
-.jx-page { display: grid; gap: 14px; min-width: 0; }
+.jx-semres { display: none; } #v-trophees.jx-jeux > .jx-semres { display: block; order: 5; }   /* 🧘 la place du petit jeu de la semaine, gardée jusqu'à la réponse du serveur */
+/* 🗂️ (03/12, Théo) 4 sous-onglets, même dessin que Course · Stand · Écurie ; le calendrier, le mini-jeu, le petit jeu et le trésor seulement dans 🎮 Jouer */
+.jx-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; overflow: visible; margin: 0; padding: 0; }
+.jx-tabs button { position: relative; display: grid; justify-items: center; gap: 3px; padding: 8px 2px 9px; border-radius: 14px; font: italic 800 11.5px/1 var(--f-display); letter-spacing: .04em; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.jx-tabs button span { font-size: 19px; font-style: normal; line-height: 1; }
+.jx-tabs .pastille[hidden] { display: none; }
+#v-trophees.jx-jeux:not(.jxo-jouer) > :is(.av-bloc, .jx-mj, .sem-bloc, .jx-semres), #v-trophees.jx-jeux:not(.jxo-jouer) .jx-tresor { display: none; }
+.jx-stats:empty { display: none; }
+.jx-page { display: grid; gap: 14px; min-width: 0; align-content: start; min-height: calc(100vh - 150px); min-height: calc(100dvh - 150px); }   /* les onglets peuvent toujours rester sous le doigt */
 .jx-tresor { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); cursor: pointer; font: inherit; }
 .jx-tresor span { flex: 1; min-width: 0; display: grid; gap: 2px; } .jx-tresor small { color: var(--ink-3); font-size: 12px; } .jx-tresor i { font-style: normal; color: var(--ink-3); font-size: 20px; }
-.jx-stats { display: grid; gap: 12px; min-width: 0; }
+.jx-stats { display: grid; gap: 12px; min-width: 0; align-content: start; }
 .jx-sh { display: grid; gap: 2px; } .jx-sh b { font: italic 800 17px/1.15 var(--f-display); } .jx-sh small, .jx-note, .jx-vide { color: var(--ink-3); font-size: 12px; }
 .jx-vide { margin: 0; }
 .jx-bloc { display: grid; gap: 8px; padding: 12px; border-radius: 14px; background: var(--panel); border: 1px solid var(--rule); min-width: 0; }
@@ -3848,7 +3855,11 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .jx-recs { gap: 0; } .jx-recs > h4 { margin-bottom: 4px; } .jx-recs > .jx-note { margin-top: 8px; }
 .jx-recs .jx-rec { gap: 0; padding: 0; }
 .jx-recs .jx-rec:first-of-type { padding-top: 0; }
-.jx-rl { display: grid; grid-template-columns: 26px minmax(0, 1fr) 30px 14px; align-items: center; gap: 6px; width: 100%; min-height: 44px; padding: 5px 2px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* 03/12 (Théo, Firefox Android) : la ligne d'un record en flex, plus en grille dans un bouton (Firefox calculait la hauteur de la ligne sur une colonne étroite :
+   grand vide au-dessus du titre et sous la ligne du 2e jeu déplié) ; aucune grille ne s'étire (align-content: start) */
+.jx-rl, .jx-al { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 44px; padding: 5px 2px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.jx-rl > .jx-ri, .jx-al > .jx-ri { flex: 0 0 26px; } .jx-rl > .jx-rt, .jx-al > .jx-rt { flex: 1 1 0; } .jx-rl > .jx-rm { flex: 0 0 30px; } .jx-rl > .jx-rf, .jx-al > .jx-rf { flex: 0 0 14px; }
+.jx-bloc, .jx-rec, .jx-rdet, .jx-recs { align-content: start; }
 .jx-rl:focus-visible, .jx-detail:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 8px; }
 .jx-ri { font-size: 19px; text-align: center; }
 .jx-rt { display: grid; min-width: 0; } .jx-rn { font-size: 13.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -3871,3 +3882,43 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .jx-k:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .jx-kpi-t { margin: 0; height: 32px; font-size: 12px; line-height: 16px; color: var(--ink-2); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .jx-kpi-att { place-items: center; } .jx-kpi-att .jx-vide { grid-column: 1 / -1; grid-row: 1 / -1; text-align: center; }
+/* 🏅 (03/12, Théo) sous les paliers : une phrase sur la bande, sans nommer personne (le détail par joueur est dans 🏆 Classement) */
+.jx-medp { margin: 0; font-size: 12.5px; line-height: 1.35; color: var(--ink-2); }
+/* 🥇 Classement : qui mène chaque jeu, et la médaille de chacun */
+.jx-ml { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.jx-ml > li { display: flex; align-items: flex-start; gap: 6px; padding: 8px 2px; border-top: 1px solid var(--rule); min-width: 0; } .jx-ml > li:first-child { border-top: 0; padding-top: 2px; }
+.jx-ml > li > .jx-ri { flex: 0 0 26px; line-height: 1.2; } .jx-ml > li > .jx-rt { flex: 1 1 0; gap: 4px; }
+.jx-ml .jx-rt small { white-space: normal; } .jx-ml .jx-qui { margin-top: 2px; gap: 4px; }
+/* 📈 les courbes : SVG fait main, couleur du pilote, « toi » plus épais et devant */
+.jx-graph { gap: 6px; }
+.jx-gz { position: relative; width: 100%; aspect-ratio: 340 / 170; touch-action: pan-y; }
+.jx-gatt { display: grid; place-items: center; border-radius: 10px; background: var(--panel-2); border: 1px dashed var(--rule); }
+.jx-gatt .jx-vide { text-align: center; padding: 0 12px; } .jx-gcourt { min-height: 64px; }
+.jx-svg { display: block; width: 100%; height: 100%; overflow: visible; cursor: crosshair; }
+.jx-gg { stroke: var(--rule-2); stroke-width: 1; }
+.jx-gt { fill: var(--ink-3); font: 600 10px/1 var(--f-text); } .jx-gy { text-anchor: end; dominant-baseline: middle; } .jx-gxl { text-anchor: middle; }
+.jx-gx { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 3 3; }
+.jx-gs path { fill: none; stroke: var(--c); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; opacity: .8; }
+.jx-gs circle { fill: var(--c); stroke: var(--panel); stroke-width: 2; }
+.jx-gs.moi path { stroke-width: 3.5; opacity: 1; }
+.jx-leg { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; min-height: 40px; align-content: flex-start; font-size: 12.5px; color: var(--ink-2); }
+.jx-leg li { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; } .jx-leg li.moi { color: var(--ink); font-weight: 700; }
+.jx-leg i { width: 14px; height: 4px; border-radius: 2px; } .jx-leg li.moi i { height: 6px; } .jx-leg b { color: var(--ink); font-weight: 700; }
+.jx-glu { margin: 0; min-height: 32px; font-size: 12px; line-height: 16px; color: var(--ink-2); }
+.jx-gsel { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); }
+.jx-gsel select { flex: 1 1 0; min-width: 0; min-height: 38px; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--rule); background: var(--panel-2); color: var(--ink); font: 600 13.5px/1.2 var(--f-text); }
+/* 📜 Archives : un mois figé par carte */
+.jx-arch { gap: 6px; } .jx-arch h5 { margin: 10px 0 2px; font-size: 13.5px; } .jx-adet { display: grid; gap: 4px; align-content: start; min-width: 0; }
+.jx-al:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 8px; }
+.jx-arch-vide { padding: 18px 12px; border-radius: 14px; background: var(--panel); border: 1px dashed var(--rule); text-align: center; font-size: 13.5px; }
+/* relecture jeu-joueur (03/12) : la pastille de « 🎮 Jouer » = le même rouge plein que celle de « 🎮 Jeux » ; le « ? » des règles du roi ;
+   Clément (--p2) plus clair dans les courbes en sombre (contraste ≥ 3:1 sur le fond des cartes) */
+.jx-tabs .jx-opas { animation: none; opacity: 1; top: 7px; right: 10px; background: #FF5C6C; box-shadow: 0 0 0 2px var(--panel); }
+.jx-rh4 { display: flex; align-items: flex-start; gap: 8px; } .jx-rh4 h4 { flex: 1 1 0; min-width: 0; }
+.jx-q { flex: 0 0 30px; height: 30px; border-radius: 50%; border: 1px solid var(--rule); background: var(--panel-2); color: var(--ink-2); font: 800 14px/1 var(--f-text); cursor: pointer; }
+.jx-q[aria-expanded="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.jx-regles { display: grid; gap: 6px; } .jx-regles[hidden] { display: none; }
+:is(.jx-gz, .jx-leg) { --p2: #E0607A; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) :is(.jx-gz, .jx-leg) { --p2: #8E1F3A; } }
+:root[data-theme="light"] :is(.jx-gz, .jx-leg) { --p2: #8E1F3A; }
+.jx-tabs .jx-opas[hidden] { display: none; }

@@ -160,8 +160,8 @@ function jxHeure(h, jeu) { const m = /^(\d\d):(\d\d)/.exec(h || ""); return m ? 
  *  Une tuile = { k, ico, v (valeur courte), lab (petite étiquette), txt (phrase entière, montrée au toucher), fam, ved: { t, s } (ses deux lignes en vedette),
  *  tous: true si elle est la même pour tout le monde (seules celles-là peuvent passer en vedette) }.
  *  Toutes sont POSITIVES (un exploit, une habitude, ce que la bande a fait ensemble) : aucune ne rabaisse quelqu'un, ni en tuile ni en vedette. */
-const JX_FAMILLES = [["exploits", "🏅", "Exploits"], ["habitudes", "🕐", "Habitudes"], ["bande", "🎁", "La bande"]];
-const JX_KPI = { k: "" };   // la tuile touchée (sa phrase reste affichée quand les stats se mettent à jour)
+const JX_FAMILLES = [["exploits", "🏅", "Exploits"], ["habitudes", "🕐", "Habitudes"], ["bande", "🎁", "La bande"], ["jeux", "🎮", "Par jeu"]];   // 🎮 (Théo, 03/12) : une tuile par jeu, les plus récents d'abord
+const JX_KPI = { k: "", plus: {} };   // plus : les familles dépliées (« Voir plus »)   // la tuile touchée (sa phrase reste affichée quand les stats se mettent à jour)
 const jxFr = n => Number(n).toLocaleString("fr-FR").replace(/\u202f/g, "\u00a0"), jxPl = (n, m) => n + " " + m + (n > 1 ? "s" : "");
 /** « 6 h 42 » à partir de « 06:42 » */
 function jxHm(h) { return jxHeure(h).replace(/ · .*/, ""); }
@@ -203,16 +203,20 @@ function jxTuiles(S, C, joues) {
   const TP = jxTemps(S);
   if (TP) { const i = T.findIndex(t => t.fam === "habitudes"); T.splice(i < 0 ? T.length : i, 0, ...[TP.moi].filter(Boolean)); }   // ⏱️ en tête des habitudes (visible sans glisser)
   { let a = null; joues.forEach(j => C[j].forEach(x => { if (x.essais && (!a || x.essais > a.n)) a = { n: x.essais, nom: x.nom, jeu: j }; }));
-    if (a) T.push({ k: "acharne", ico: "✋", v: jxPl(a.n, "essai"), lab: a.nom, fam: "habitudes", tous: true, txt: "✋ L'acharné : " + a.nom + ", " + jxPl(a.n, "essai") + " à « " + A(a.jeu).nom + " » " + A(a.jeu).ico + ".",
+    if (a) T.push({ k: "acharne", ico: "✋", v: jxPl(a.n, "essai"), lab: a.nom, fam: "exploits", tous: true, txt: "✋ L'acharné : " + a.nom + ", " + jxPl(a.n, "essai") + " à « " + A(a.jeu).nom + " » " + A(a.jeu).ico + ".",
       ved: { t: a.nom + ", l'acharné : " + jxPl(a.n, "essai"), s: dans(a.jeu) } }); }
   // 🎁 La bande
   const parties = joues.reduce((s, j) => s + C[j].reduce((t, x) => t + (x.essais || 0), 0), 0);
   T.push({ k: "parties", ico: "🎮", v: jxFr(parties), lab: "partie" + (parties > 1 ? "s" : ""), fam: "bande", tous: parties > 0, txt: "🎮 La bande a joué " + jxFr(parties) + " partie" + (parties > 1 ? "s" : "") + " en tout, tous jeux confondus.",
     ved: { t: "La bande a joué " + jxFr(parties) + " partie" + (parties > 1 ? "s" : ""), s: "tous jeux confondus, depuis le 1er décembre" } });
   if (TP) [TP.bande, TP.acharne].filter(Boolean).forEach(t => T.push(t));   // 👥 le temps de toute la bande puis ⌛ le marathonien, juste après les parties
-  const G = S.groupe && S.groupe.attrapes;   // ce que la bande a attrapé, jeu par jeu (chacun à son record)
-  if (G) joues.filter(j => !A(j).bas && Number(G[j]) > 0).forEach(j => { const J = A(j);
-    T.push({ k: "g-" + j, ico: J.ico, v: jxFr(G[j]), lab: J.unite, fam: "bande", tous: true, txt: J.ico + " La bande, tous ensemble : " + jxFr(G[j]) + " " + J.unite + " à « " + J.nom + " ».",
+  // 🎮 Par jeu (Théo, 03/12) : une tuile par jeu, le plus récent d'abord ; ce que la bande a attrapé (chacun à son record), ou le meilleur temps pour un jeu chronométré
+  const G = S.groupe && S.groupe.attrapes;
+  joues.slice().reverse().forEach(j => { const J = A(j); if (!J) return;
+    if (J.bas) { const x = (C[j] || [])[0]; if (x && typeof x.score === "number") T.push({ k: "r-" + j, ico: J.ico, v: avFmt(J, x.score), lab: x.nom, fam: "jeux", tous: true,
+      txt: J.ico + " « " + J.nom + " » : le meilleur temps est à " + x.nom + ", " + avFmt(J, x.score) + "." }); return; }
+    if (!G || !(Number(G[j]) > 0)) return;
+    T.push({ k: "g-" + j, ico: J.ico, v: jxFr(G[j]), lab: J.unite, fam: "jeux", tous: true, txt: J.ico + " La bande, tous ensemble : " + jxFr(G[j]) + " " + J.unite + " à « " + J.nom + " ».",
       ved: { t: "La bande, tous ensemble : " + jxFr(G[j]) + " " + J.unite, s: dans(j) + ", chacun à son record" } }); });
   return T;
 }
@@ -311,7 +315,7 @@ function jxVedette(S, C, joues, T) {
       if (p) { const J = JEUX_AVENT[p.jeu]; return { k: "premier", ico: "🥇", t: p.nom + " prend la tête aujourd'hui", s: J.ico + " " + J.nom + " : " + avFmt(J, p.score) + (p.neuf ? " · 1er jour de ce jeu" : ""), cache: [] }; } }
     // 4 · une stat du mois, qui tourne chaque jour
     const ok = T.filter(t => t.tous && t.ved), L = JX_TOURNE.length, d0 = A.n % 100;
-    for (let i = 0; i < L; i++) { const k = JX_TOURNE[(d0 + i) % L], t = k === "bande" ? ok.filter(x => /^g-/.test(x.k)).pop() : ok.find(x => x.k === k); if (t) return de(t); }
+    for (let i = 0; i < L; i++) { const k = JX_TOURNE[(d0 + i) % L], t = k === "bande" ? ok.find(x => /^g-/.test(x.k)) : ok.find(x => x.k === k); if (t) return de(t); }
     return null;
   } catch (e) { return null; }
 }
@@ -324,19 +328,16 @@ function htmlVedette(V, attente) {
 /** les 3 familles de tuiles (une rangée chacune) et la phrase entière de la tuile touchée ; att = la place gardée en attendant le serveur (3 rangées vides).
  *  (Théo, 03/12 : « c'est chiant de pas avoir tout d'un coup sans défiler ») plus de glissement de côté : chaque rangée montre TOUTES ses tuiles, plus petites
  *  (5 au plus par rangée) ; au-delà de 5, les 4 premières + une tuile « ➕ N autres » dont la phrase donne le reste. */
-const JX_PAR_RANG = 5;
+const JX_PAR_RANG = 4;   // (Théo, 03/12) 4 tuiles par rangée, plus grandes ; au-delà, « Voir plus » déplie la famille (et « Réduire » la replie)
 function htmlTuilesJeux(T, att) {
-  const rangs = JX_FAMILLES.map(F => { let L = T.filter(t => t.fam === F[0]);
-    if (L.length > JX_PAR_RANG) { const reste = L.slice(JX_PAR_RANG - 1);
-      L = L.slice(0, JX_PAR_RANG - 1).concat({ k: "plus-" + F[0], ico: "➕", v: "+" + reste.length, lab: "autre" + (reste.length > 1 ? "s" : ""), plus: true,
-        txt: reste.map(t => t.ico + " " + t.v + (t.lab ? " " + t.lab : "")).join(" · ") }); }
-    return { F, L }; });
+  const rangs = JX_FAMILLES.map(F => { const tout = T.filter(t => t.fam === F[0]), ouv = !!JX_KPI.plus[F[0]];
+    return { F, L: ouv ? tout : tout.slice(0, JX_PAR_RANG), n: tout.length, ouv }; });
   const sel = rangs.reduce((a, r) => a || r.L.find(t => t.k === JX_KPI.k), null);
-  const nc = Math.min(JX_PAR_RANG, Math.max(3, ...rangs.map(r => r.L.length)));   // le même nombre de colonnes partout : toutes les tuiles ont la même taille
-  const fams = rangs.map(({ F, L }) => { if (!L.length && !att) return "";
-    return '<div class="jx-fam" data-jxb="fam-' + F[0] + '"><h5 class="jx-fh"><span aria-hidden="true">' + F[1] + "</span> " + F[2] + "</h5>" +
-      '<div class="jx-kpis' + (att ? " jx-kpi-att" : "") + '" role="group" aria-label="' + esc(F[2]) + '" style="--jx-c:' + nc + '">' +
-      L.map(t => '<button type="button" class="jx-k' + (t.plus ? " jx-kplus" : "") + '" data-jxk="' + esc(t.k) + '" aria-pressed="' + (sel === t) + '" aria-label="' + esc(t.txt) + '"><i aria-hidden="true">' + t.ico + "</i><b>" + esc(t.v) + "</b><small>" + esc(t.lab) + "</small></button>").join("") + "</div></div>"; }).join("");
+  const fams = rangs.map(({ F, L, n, ouv }) => { if (!L.length && !att) return "";
+    const plus = n > JX_PAR_RANG ? '<button type="button" class="jx-kvoir" data-jx-plus="' + F[0] + '" aria-expanded="' + ouv + '">' + (ouv ? "Réduire ▴" : "Voir " + (n - JX_PAR_RANG > 1 ? "les " + (n - JX_PAR_RANG) + " autres" : "l'autre") + " ▾") + "</button>" : "";
+    return '<div class="jx-fam" data-jxb="fam-' + F[0] + '"><h5 class="jx-fh"><span aria-hidden="true">' + F[1] + "</span> " + F[2] + plus + "</h5>" +
+      '<div class="jx-kpis' + (att ? " jx-kpi-att" : "") + '" role="group" aria-label="' + esc(F[2]) + '">' +
+      L.map(t => '<button type="button" class="jx-k" data-jxk="' + esc(t.k) + '" aria-pressed="' + (sel === t) + '" aria-label="' + esc(t.txt) + '"><i aria-hidden="true">' + t.ico + "</i><b>" + esc(t.v) + "</b><small>" + esc(t.lab) + "</small></button>").join("") + "</div></div>"; }).join("");
   return '<div class="jx-kpi" data-jxb="kpi" data-jxp>' + fams + '<p class="jx-kpi-t" data-jxb="kpi-t" aria-live="polite">' + (att ? "&nbsp;" : sel ? esc(sel.txt) : "Touche une tuile pour la phrase entière.") + "</p></div>";
 }
 /** 🧮 ce que montrent Classement et Stats : les classements de chaque jeu vu (serveur + mon record de l'appareil), ou un texte d'attente */
@@ -722,6 +723,7 @@ function brancherJeux(v) {
       if (b.dataset.jxCourbe !== undefined) { jxAllerCourbeRoi(); return; }   // 📈 vers la courbe du roi
       if (b.dataset.jxRejouer) { jxRejouer(b.dataset.jxRejouer, b); return; }   // ▶️ rejouer la course au roi
       if (b.dataset.jxRegles !== undefined) { JX_REGLES.v = !JX_REGLES.v; refaire("[data-jx-regles]"); return; }   // 👑 les règles du roi
+      if (b.dataset.jxPlus) { const f = b.dataset.jxPlus; JX_KPI.plus[f] = !JX_KPI.plus[f]; refaire('[data-jx-plus="' + f + '"]'); return; }   // 📊 Voir plus / Réduire
       const k = b.dataset.jxk; if (k) { JX_KPI.k = JX_KPI.k === k ? "" : k; refaire('[data-jxk="' + k + '"]'); return; }   // 📊 une tuile : sa phrase entière
       const a = b.dataset.jxArch; if (a) { const l = [...z.querySelectorAll("[data-jx-arch]")].map(x => x.dataset.jxArch), ouv = b.getAttribute("aria-expanded") === "true";
         JX_ARCH[a] = !ouv; refaire('[data-jx-arch="' + a + '"]'); return; }   // 📜 un mois figé

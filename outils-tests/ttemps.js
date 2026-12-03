@@ -147,8 +147,8 @@ async function attendre(f, ms) { const t = Date.now(); while (Date.now() - t < m
   await p.evaluate(async () => recevoirAvent(await posterAdmin({ action: "avent", op: "etat" })));
   const st = await p.evaluate(() => ({ t: AVENT_SRV.temps, d: AVENT_SRV.tempsDepuis, e: AVENT_SRV.tempsEstime, r: tempsJeuAvent() }));
   ok(st.t && st.t.pile && st.t.pile["Clément"] === 988.1 && typeof st.d === "number" && st.d >= T0 && st.d < T0 + 600e3, "6 · AVENT_SRV.temps { pile: { Clément: 988,1 } } et tempsDepuis (ms) gardés", st);
-  const est = Math.round(3 * 988.1 / 7 * 10) / 10, tot = Math.round((988.1 + est) * 10) / 10;
-  ok(st.e && st.e.pile && st.e.pile["Clément"] === est, "6 · AVENT_SRV.tempsEstime : 3 parties sans durée × moyenne mesurée (988,1 / 7) = " + est + " s", st.e);
+  const est = Math.round(3 * Math.min(988.1 / 7, 3 * 40) * 10) / 10, tot = Math.round((988.1 + est) * 10) / 10;
+  ok(st.e && st.e.pile && st.e.pile["Clément"] === est, "6 · AVENT_SRV.tempsEstime : 3 parties sans durée × moyenne mesurée (988,1 / 7 = 141 s, plafonnée à 3 × 40 s pour la pile) = " + est + " s", st.e);
   ok(st.r.moi.total === tot && st.r.moi.estime === est && st.r.moi.parJeu.pile === tot && st.r.moi.parJeuEstime.pile === est && st.r.bande === tot && st.r.bandeEstime === est && st.r.acharne && st.r.acharne.nom === "Clément" && st.r.depuis === st.d,
     "6 · tempsJeuAvent() avec le serveur : moi " + tot + " s dont " + est + " estimées, bande pareil, acharné Clément", st.r);
   const pur = await p.evaluate(() => [

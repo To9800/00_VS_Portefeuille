@@ -273,10 +273,12 @@ function ereCeremonie(pm, o) {
     const fin = '<button class="ere-b" type="button">Entrer dans l\'ère d\'or</button>';
     if (gagnant) {
       let objets = "";
-      try { const e = equipDe(pm.nom); objets = GAINS_MILLION.map(([sl, id], i) => '<div class="ere-obj" style="--d:' + (1.4 + i * .55).toFixed(2) + 's"><span class="ere-dos">👑</span><span class="ere-face">' + vignetteItem(sl, id, pm.nom, e) +
+      const coffre = ceremonieUniqueActive(rep);   // v21.86 · 👑 le coffre royal (CEREMONIE_MILLION_TOUS ; en attendant, admin en répétition)
+      if (!coffre) try { const e = equipDe(pm.nom); objets = GAINS_MILLION.map(([sl, id], i) => '<div class="ere-obj" style="--d:' + (1.4 + i * .55).toFixed(2) + 's"><span class="ere-dos">👑</span><span class="ere-face">' + vignetteItem(sl, id, pm.nom, e) +
         "<b>" + esc(ITEMS[sl][id]) + "</b><small>" + esc((SLOTS.find(x => x[0] === sl) || [0, ""])[1]) + "</small></span></div>").join(""); } catch (er) { objets = ""; }
       s.innerHTML = '<div class="ere-av" style="animation-delay:0s">' + (typeof avatar === "function" ? avatar(pm.nom) : "") + '<span class="ere-cav">' + ERE_COURONNE + "</span></div>" +
         (objets ? '<p class="ere-ot" style="animation-delay:1s">Tes pièces uniques</p><div class="ere-objs" style="animation-delay:1.1s">' + objets + "</div>" : "") +
+        (coffre ? '<p class="ere-ot" style="animation-delay:1s">Tes pièces uniques t\'attendent</p><div class="ere-btns" style="animation-delay:1.1s"><button class="ere-b2 ere-coffre" type="button">🗝️ Ouvrir le coffre royal</button></div>' : "") +
         (nbBravos ? '<p class="ere-br" style="animation-delay:2.4s">👏 ' + nbBravos + " bravo" + (nbBravos > 1 ? "s" : "") + " reçu" + (nbBravos > 1 ? "s" : "") + "</p>" : "") +
         '<div class="ere-btns" style="animation-delay:' + (objets ? 3.2 : 1.2) + 's"><button class="ere-b2" type="button" data-ere-diplome>🎓 Mon diplôme 1/1</button>' + fin + "</div>";
       if (window.SONS) at(500, () => SONS.vibrer([30, 50, 30]));
@@ -296,6 +298,7 @@ function ereCeremonie(pm, o) {
     }
     const b = s.querySelector(".ere-b"); b.addEventListener("click", () => fermer(true));
     const bv = s.querySelector(".ere-bravo"); if (bv) bv.addEventListener("click", () => bravo(bv));
+    const bc = s.querySelector(".ere-coffre"); if (bc) bc.addEventListener("click", () => ceremonieUnique({ nom: pm.nom, apercu: rep || revoir }));
     setTimeout(() => { try { b.focus({ preventScroll: true }); } catch (e) { /* rien */ } }, 3500);
   };
   const tourHonneur = () => {
@@ -396,6 +399,174 @@ function ereDiplome(pm) {
     }, "image/png");
   };
   img.onload = finir; img.onerror = finir; img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(ERE_COURONNE.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="234" '));
+}
+/* ---------- v21.86 · 👑 LA CÉRÉMONIE « UNIQUE » : le coffre royal (directeur artistique, validée par Théo le 03/12) ----------
+   Le sommet de l'échelle de rareté : l'écran s'assombrit, un coffre royal tremble puis s'ouvre, la couronne monte dans un halo,
+   une vague d'or traverse l'écran, « un seul au monde ». Puis les autres pièces uniques du millionnaire.
+   Branchée dans le sacre du gagnant (bouton « Ouvrir le coffre royal ») SEULEMENT si CEREMONIE_MILLION_TOUS ; en attendant, l'admin la voit
+   en répétition (?ere=gagnant) et par Réglages › 🛠️ Admin › Outils (aperçu). Elle n'écrit ni n'envoie RIEN, et ne montre jamais un montant.
+   « Réduire les animations » : tout apparaît d'un coup, sans mouvement. Toucher l'écran pendant l'animation : on passe à la fin. */
+const CEREMONIE_MILLION_TOUS = false;
+function ceremonieUniqueActive(rep) { return CEREMONIE_MILLION_TOUS || (!!rep && typeof vraiAdmin === "function" && vraiAdmin()); }
+function unqStyle() {
+  if (document.getElementById("unq-style")) return;
+  const st = document.createElement("style"); st.id = "unq-style";
+  st.textContent = `
+.unq-voile { position: fixed; inset: 0; z-index: 10050; overflow: hidden auto; overscroll-behavior: contain; color: #FFF4D2; text-align: center; background: radial-gradient(ellipse 120% 80% at 50% 42%, #2A1606 0%, #0B0603 55%, #000 100%); opacity: 0; transition: opacity .7s ease; -webkit-tap-highlight-color: transparent; font-family: var(--f-text); }
+.unq-voile.on { opacity: 1; }
+.unq-voile canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+.unq-sc { position: relative; z-index: 2; min-height: 100%; display: flex; flex-direction: column; align-items: center; padding: max(22px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); box-sizing: border-box; }
+.unq-rep { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 5; padding: 4px 10px; border-radius: 999px; font: 600 11px/1.2 var(--f-text); color: #FFE7A0; background: rgba(0,0,0,.55); border: 1px solid rgba(255,214,102,.35); white-space: nowrap; }
+.unq-k { margin-top: 26px; font: 800 12px/1 var(--f-display); letter-spacing: .42em; text-transform: uppercase; color: #E9B949; opacity: 0; }
+.unq-voile.a0 .unq-k { animation: unqFondu 1s ease forwards; }
+.unq-sol { position: relative; width: 300px; height: 330px; margin-top: 6px; flex: none; }
+.unq-rayons { position: absolute; left: 50%; top: 40%; width: 520px; height: 520px; margin: -260px 0 0 -260px; border-radius: 50%; opacity: 0; transform: scale(.3);
+  background: repeating-conic-gradient(from 0deg, rgba(255,226,122,.34) 0deg 5deg, rgba(255,226,122,0) 5deg 18deg); -webkit-mask: radial-gradient(circle, #000 18%, transparent 68%); mask: radial-gradient(circle, #000 18%, transparent 68%); }
+.unq-voile.a3 .unq-rayons { animation: unqRayons 1.6s cubic-bezier(.2,.8,.2,1) forwards, unqTourne 26s linear infinite; }
+.unq-halo { position: absolute; left: 50%; top: 40%; width: 280px; height: 280px; margin: -140px 0 0 -140px; border-radius: 50%; opacity: 0; background: radial-gradient(circle, rgba(255,246,204,.95) 0%, rgba(255,214,102,.55) 26%, rgba(233,185,73,.18) 52%, transparent 70%); }
+.unq-voile.a3 .unq-halo { animation: unqHalo 1.4s ease forwards, unqRespire 3.2s ease-in-out 1.4s infinite; }
+.unq-coffre { position: absolute; left: 50%; bottom: 0; width: 210px; height: 160px; margin-left: -105px; opacity: 0; transform: translateY(40px); perspective: 600px; }
+.unq-voile.a1 .unq-coffre { animation: unqMonte 1s cubic-bezier(.2,.9,.25,1) forwards; }
+.unq-voile.a1b .unq-coffre { animation: unqTremble .7s ease-in-out 1 forwards; opacity: 1; transform: none; }
+.unq-corps, .unq-cou { position: absolute; left: 0; width: 210px; display: block; }
+.unq-corps { bottom: 0; height: 104px; }
+.unq-cou { bottom: 92px; height: 70px; transform-origin: 50% 100%; transition: transform 1s cubic-bezier(.3,1.5,.5,1); z-index: 2; }
+.unq-voile.a2 .unq-cou { transform: rotateX(-78deg) translateY(-6px); }
+.unq-lueur { position: absolute; left: 50%; bottom: 82px; width: 190px; height: 30px; margin-left: -95px; border-radius: 50%; opacity: 0; background: radial-gradient(ellipse, #FFFBE6 0%, #FFD966 45%, rgba(233,185,73,0) 75%); filter: blur(2px); z-index: 1; }
+.unq-voile.a2 .unq-lueur { animation: unqLueur .9s ease forwards; }
+.unq-objet { position: absolute; left: 50%; top: 40%; width: 190px; height: 152px; margin: -76px 0 0 -95px; opacity: 0; transform: translateY(150px) scale(.25); filter: drop-shadow(0 0 18px rgba(255,214,102,.75)) drop-shadow(0 6px 10px rgba(0,0,0,.6)); z-index: 2; }
+.unq-objet svg { width: 100%; height: 100%; overflow: visible; }
+.unq-voile.a3 .unq-objet { animation: unqObjet 1.5s cubic-bezier(.16,1,.3,1) forwards, unqFlotte 3.6s ease-in-out 1.5s infinite; }
+.unq-flash { position: fixed; inset: 0; z-index: 4; pointer-events: none; background: radial-gradient(circle at 50% 40%, #FFFBE6, rgba(255,214,102,.6) 40%, rgba(255,214,102,0) 75%); opacity: 0; }
+.unq-voile.a2 .unq-flash { animation: unqFlash .9s ease-out forwards; }
+.unq-vague { position: fixed; left: 50%; top: 40%; width: 200px; height: 200px; margin: -100px 0 0 -100px; border-radius: 50%; z-index: 4; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle, rgba(255,214,102,0) 52%, rgba(255,240,170,.95) 62%, rgba(233,185,73,.6) 68%, rgba(233,185,73,0) 74%); }
+.unq-voile.a4 .unq-vague { animation: unqVague 1.6s cubic-bezier(.2,.7,.3,1) forwards; }
+.unq-t { opacity: 0; transform: translateY(14px); }
+.unq-voile.a4 .unq-t { animation: unqTexte .9s cubic-bezier(.2,.9,.3,1) forwards; animation-delay: var(--d, 0s); }
+.unq-rar { display: inline-flex; align-items: center; gap: 8px; margin-top: 4px; padding: 6px 16px; border-radius: 999px; font: 800 13px/1 var(--f-display); letter-spacing: .36em; text-transform: uppercase; color: #3B2405;
+  background: linear-gradient(100deg, #9C6B12, #F7CF55 22%, #FFF6CC 40%, #F7CF55 58%, #B07A12); background-size: 220% 100%; box-shadow: 0 0 0 1px #6B430C, 0 0 22px rgba(247,207,85,.55); }
+.unq-rar { opacity: 0; transform: translateY(14px); }
+.unq-ok:focus-visible { outline: 2px solid #FFE7A0; outline-offset: 3px; }
+.unq-voile.a4 .unq-rar { animation: unqTexte .9s cubic-bezier(.2,.9,.3,1) forwards, unqBrille 3s linear .9s infinite; }
+.unq-n { margin: 14px 0 0; font: italic 800 30px/1.05 var(--f-display); letter-spacing: .02em; text-transform: uppercase;
+  background: linear-gradient(180deg, #FFF6CC, #F7CF55 50%, #C8901E); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 0 rgba(59,36,5,.9)); }
+.unq-s { margin: 8px auto 0; max-width: 300px; font: 500 15px/1.4 var(--f-text); color: #F3E3B5; }
+.unq-s b { color: #FFE7A0; }
+.unq-autres { display: flex; justify-content: center; gap: 12px; margin-top: 20px; }
+.unq-a { width: 96px; padding: 10px 6px 8px; border-radius: 14px; background: linear-gradient(170deg, rgba(255,226,122,.16), rgba(255,226,122,.04)); box-shadow: inset 0 0 0 1px rgba(233,185,73,.55), 0 6px 18px rgba(0,0,0,.45); }
+.unq-a .it-emo, .unq-a svg { max-width: 76px; }
+.unq-a > span:first-child { display: grid; place-items: center; height: 46px; font-size: 32px; }
+.unq-a b { display: block; margin-top: 4px; font: 700 12px/1.2 var(--f-text); color: #FFF4D2; }
+.unq-a small { display: block; font: 500 10.5px/1.2 var(--f-text); color: #CDB27A; }
+.unq-ok { margin-top: 22px; min-height: 48px; padding: 0 28px; border: 0; border-radius: 999px; font: 800 16px/1 var(--f-display); letter-spacing: .06em; color: #3B2405; cursor: pointer;
+  background: linear-gradient(180deg, #FFF0B0, #F7CF55 45%, #C8901E); box-shadow: 0 0 0 1px #6B430C, 0 8px 22px rgba(233,185,73,.35); }
+.unq-x { position: absolute; top: max(10px, env(safe-area-inset-top)); right: 10px; z-index: 6; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255,255,255,.08); color: #FFE7A0; font: 400 26px/1 var(--f-text); cursor: pointer; }
+.unq-voile.fin .unq-k, .unq-voile.fin .unq-coffre, .unq-voile.fin .unq-objet, .unq-voile.fin .unq-halo, .unq-voile.fin .unq-t, .unq-voile.fin .unq-lueur { animation: none !important; opacity: 1 !important; transform: none !important; }
+.unq-voile.fin .unq-rayons { animation: unqTourne 26s linear infinite !important; opacity: 1; transform: none; }
+.unq-voile.fin .unq-rar { opacity: 1; transform: none; animation: unqBrille 3s linear infinite !important; }
+.unq-voile.fin .unq-cou { transition: none; } .unq-voile.fin .unq-flash, .unq-voile.fin .unq-vague { display: none; }
+@keyframes unqFondu { to { opacity: 1; } }
+@keyframes unqMonte { to { opacity: 1; transform: none; } }
+@keyframes unqTremble { 0%, 100% { transform: none; } 15% { transform: translateX(-4px) rotate(-1.5deg); } 30% { transform: translateX(4px) rotate(1.5deg); } 45% { transform: translateX(-3px) rotate(-1deg); } 60% { transform: translateX(3px) rotate(1deg); } 75% { transform: translateX(-1px); } }
+@keyframes unqLueur { 0% { opacity: 0; transform: scale(.4); } 60% { opacity: 1; transform: scale(1.15, 1.6); } 100% { opacity: .85; transform: scale(1, 1.2); } }
+@keyframes unqFlash { 0% { opacity: 0; } 18% { opacity: .95; } 100% { opacity: 0; } }
+@keyframes unqRayons { to { opacity: 1; transform: scale(1); } }
+@keyframes unqTourne { to { rotate: 360deg; } }
+@keyframes unqHalo { to { opacity: 1; } }
+@keyframes unqRespire { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+@keyframes unqObjet { 0% { opacity: 0; transform: translateY(150px) scale(.25); } 25% { opacity: 1; } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes unqFlotte { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes unqVague { 0% { opacity: 1; transform: scale(.2); } 100% { opacity: 0; transform: scale(9); } }
+@keyframes unqTexte { to { opacity: 1; transform: none; } }
+@keyframes unqBrille { from { background-position: 100% 0; } to { background-position: -120% 0; } }
+@media (max-height: 700px) { .unq-sol { height: 280px; } .unq-k { margin-top: 18px; } .unq-n { font-size: 26px; } }
+@media (prefers-reduced-motion: reduce) { .unq-voile *, .unq-voile { animation: none !important; transition: none !important; } .unq-voile .unq-k, .unq-voile .unq-coffre, .unq-voile .unq-objet, .unq-voile .unq-halo, .unq-voile .unq-rayons, .unq-voile .unq-t, .unq-voile .unq-rar, .unq-voile .unq-lueur { opacity: 1 !important; transform: none !important; } .unq-voile .unq-flash, .unq-voile .unq-vague { display: none; } .unq-voile .unq-cou { transform: rotateX(-78deg) translateY(-6px) !important; } }
+`;
+  document.head.appendChild(st);
+}
+/** le coffre royal : corps (velours rouge cerclé d'or, serrure à rubis) et couvercle, deux dessins séparés pour que le couvercle bascule en 3D */
+function unqCoffre(u) {
+  const defs = "<defs>" + legDefs(u) + legLg(u, "vl", [[0, "#9E1E2E"], [.55, "#6E0E1C"], [1, "#3E0610"]], 'x1="0" y1="0" x2="0" y2="1"') + legLg(u, "vc", [[0, "#B42236"], [1, "#6E0E1C"]], 'x1="0" y1="0" x2="0" y2="1"') + "</defs>";
+  const clou = (x, y) => '<circle cx="' + x + '" cy="' + y + '" r="2.6" fill="url(#' + u + 'o)" stroke="#4A2C05" stroke-width=".6"/>';
+  const corps = '<svg class="unq-corps" viewBox="0 0 210 104" aria-hidden="true">' + defs +
+    '<rect x="6" y="4" width="198" height="96" rx="8" fill="url(#' + u + 'vl)" stroke="#2A0408" stroke-width="2"/>' +
+    '<rect x="6" y="4" width="198" height="12" fill="url(#' + u + 'o)" stroke="#4A2C05" stroke-width="1"/>' +
+    '<rect x="6" y="86" width="198" height="14" rx="4" fill="url(#' + u + 'o)" stroke="#4A2C05" stroke-width="1"/>' +
+    [30, 180].map(x => '<rect x="' + (x - 9) + '" y="4" width="18" height="96" fill="url(#' + u + 'o)" stroke="#4A2C05" stroke-width="1"/>' + clou(x, 30) + clou(x, 50) + clou(x, 70)).join("") +
+    '<path d="M86 16H124V58Q105 72 86 58Z" fill="url(#' + u + 'o)" stroke="#4A2C05" stroke-width="1.2"/>' + legGemme(u, 105, 38, 8, "r") +
+    '<path d="M101 50h8l-1.5 12h-5z" fill="#2A0408"/>' + legEclat(170, 12, 4) + "</svg>";
+  const cou = '<svg class="unq-cou" viewBox="0 0 210 70" aria-hidden="true"><defs>' + legDefs(u + "k") + legLg(u, "vk", [[0, "#C42A40"], [.6, "#8E1B2A"], [1, "#5A0A16"]], 'x1="0" y1="0" x2="0" y2="1"') + "</defs>" +
+    '<path d="M6 66V36Q6 6 105 4Q204 6 204 36V66Z" fill="url(#' + u + 'vk)" stroke="#2A0408" stroke-width="2"/>' +
+    '<path d="M6 56H204V68H6Z" fill="url(#' + u + 'ko)" stroke="#4A2C05" stroke-width="1"/>' +
+    [30, 180].map(x => '<path d="M' + (x - 9) + " 66V" + (x < 100 ? 18 : 18) + "Q" + x + " " + 12 + " " + (x + 9) + ' 16V66Z" fill="url(#' + u + 'ko)" stroke="#4A2C05" stroke-width="1"/>').join("") +
+    '<path d="M70 10Q105 2 140 10" stroke="#FFE7A0" stroke-width="2" fill="none" opacity=".5"/>' + legGemme(u + "k", 105, 34, 6, "e") + legEclat(60, 14, 4.5) + "</svg>";
+  return cou + corps;
+}
+/** o = { nom, apercu (aucune écriture : c'est le cas partout, l'étiquette le dit), fin () => {} } */
+function ceremonieUnique(o) {
+  o = o || {};
+  if (document.querySelector(".unq-voile")) return;
+  unqStyle(); if (typeof ereStyle === "function") ereStyle();
+  const calme = window.matchMedia("(prefers-reduced-motion: reduce)").matches, nom = o.nom || "", u = "unq" + (++LEG_UID);
+  const v = document.createElement("div"); v.className = "unq-voile"; v.setAttribute("role", "dialog"); v.setAttribute("aria-modal", "true"); v.setAttribute("aria-label", "Objet unique : la Couronne du premier millionnaire");
+  let autres = "";
+  try { const e = equipDe(nom); autres = GAINS_MILLION.filter(([sl]) => sl !== "casque").map(([sl, id], i) => '<div class="unq-a unq-t" style="--d:' + (.9 + i * .18).toFixed(2) + 's"><span>' + vignetteItem(sl, id, nom, e) + "</span><b>" + esc(ITEMS[sl][id]) + "</b><small>" + esc((SLOTS.find(x => x[0] === sl) || [0, ""])[1]) + "</small></div>").join(""); } catch (er) { autres = ""; }
+  v.innerHTML = '<canvas></canvas><div class="unq-flash"></div><div class="unq-vague"></div>' +
+    (o.apercu ? '<div class="unq-rep">Aperçu · rien n\'est enregistré ni envoyé</div>' : "") +
+    '<button class="unq-x" type="button" aria-label="Fermer">×</button>' +
+    '<div class="unq-sc"><p class="unq-k">Un objet unique</p>' +
+    '<div class="unq-sol"><div class="unq-rayons"></div><div class="unq-halo"></div><div class="unq-coffre"><div class="unq-lueur"></div>' + unqCoffre(u) + "</div>" +
+    '<div class="unq-objet"><svg viewBox="-8 -10 116 92" aria-hidden="true">' + couronneLegende(u + "c", STYLES_LEGENDE.casque || "A") + "</svg></div></div>" +
+    '<span class="unq-rar">👑 Unique</span>' +
+    '<h2 class="unq-n unq-t" style="--d:.2s">Casque Couronne</h2>' +
+    '<p class="unq-s unq-t" style="--d:.45s">Un seul au monde. <b>' + esc(nom) + "</b> la porte, pour toujours.</p>" +
+    (autres ? '<div class="unq-autres">' + autres + "</div>" : "") +
+    '<button class="unq-ok unq-t" style="--d:1.4s" type="button">Continuer</button></div>';
+  document.body.appendChild(v);
+  const minuteurs = [], at = (ms, fn) => minuteurs.push(setTimeout(fn, ms));
+  /* --- poussière d'or : elle monte du coffre, puis une gerbe à la vague (≤ 160 grains, DPR ≤ 2) --- */
+  const cv = v.querySelector("canvas"), cx = cv.getContext("2d"), dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+  const W = cv.width, H = cv.height, P = []; let raf = null, source = 0, ferme = false;
+  const centre = sel => { const el = v.querySelector(sel), r = el && el.getBoundingClientRect(); return r && r.width ? [(r.left + r.width / 2) * dpr, (r.top + r.height / 2) * dpr] : [W / 2, H * .4]; };
+  const gerbe = n => { if (calme) return; const [gx, gy] = centre(".unq-objet"); for (let i = 0; i < n && P.length < 160; i++) { const a = Math.random() * 6.283, s = (2 + Math.random() * 7) * dpr; P.push({ x: gx, y: gy, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 2 * dpr, r: (1 + Math.random() * 2.4) * dpr, vie: 1, g: .05 }); } };
+  const image = () => {
+    raf = null; cx.clearRect(0, 0, W, H);
+    if (source && P.length < 160) for (let i = 0; i < 2; i++) P.push({ x: source[0] + (Math.random() - .5) * 150 * dpr, y: source[1], vx: (Math.random() - .5) * .6 * dpr, vy: -(1 + Math.random() * 2.2) * dpr, r: (.8 + Math.random() * 2) * dpr, vie: 1, g: -.004 });
+    for (let i = P.length - 1; i >= 0; i--) { const q = P[i]; q.x += q.vx; q.y += q.vy; q.vy += q.g * dpr; q.vx *= .99; q.vie -= .009;
+      if (q.vie <= 0) { P.splice(i, 1); continue; }
+      const a = Math.max(0, q.vie), k = .5 + .5 * Math.sin(q.vie * 40);
+      cx.globalAlpha = a; cx.fillStyle = k > .92 ? "#FFFBE6" : k > .5 ? "#FFE58A" : "#E9B949"; cx.beginPath(); cx.arc(q.x, q.y, q.r * (.7 + .5 * k), 0, 6.283); cx.fill(); }
+    cx.globalAlpha = 1;
+    if (!ferme && (P.length || source)) raf = requestAnimationFrame(image);
+  };
+  const lancer = () => { if (!raf && !calme && !ferme) raf = requestAnimationFrame(image); };
+  const vib = m => { if (window.SONS && SONS.vibrer) SONS.vibrer(m); };
+  const son = () => { try { if (window.SONS && SONS.actif && SONS.actif() && SONS.succes) SONS.succes(); } catch (e) { /* rien */ } };
+  const etapes = ["a0", "a1", "a1b", "a2", "a3", "a4"];
+  const finir = () => { minuteurs.splice(0).forEach(clearTimeout); v.classList.add("fin", ...etapes); source = 0; };
+  requestAnimationFrame(() => v.classList.add("on"));
+  if (calme) v.classList.add(...etapes);
+  else {
+    at(250, () => v.classList.add("a0"));
+    at(800, () => v.classList.add("a1"));
+    at(1850, () => { v.classList.add("a1b"); vib([20, 40, 20]); });
+    at(2700, () => { v.classList.add("a2"); vib([40, 30, 80]); son(); });
+    at(2950, () => { v.classList.add("a3"); source = centre(".unq-lueur"); lancer(); });
+    at(4300, () => { v.classList.add("a4"); gerbe(110); lancer(); vib(60); });
+    at(7200, () => { source = 0; });
+  }
+  const fermer = () => {
+    if (ferme) return; ferme = true; minuteurs.splice(0).forEach(clearTimeout); if (raf) cancelAnimationFrame(raf);
+    v.style.opacity = "0"; setTimeout(() => { v.remove(); if (typeof o.fin === "function") o.fin(); }, calme ? 0 : 500);
+  };
+  v.addEventListener("click", e => {
+    if (e.target.closest(".unq-x") || e.target.closest(".unq-ok")) { fermer(); return; }
+    if (!v.classList.contains("a4")) finir();   // toucher pendant l'animation : on passe à la fin
+  });
+  setTimeout(() => { const b = v.querySelector(".unq-ok"); try { b.focus({ preventScroll: true }); } catch (e) { /* rien */ } }, calme ? 50 : 5600);
+  return { fermer, finir };
 }
 /** Répétition (admin seulement, par l'adresse …?ere=gagnant ou ?ere=temoin) : un faux premier millionnaire LOCAL, rien d'écrit, rien d'envoyé */
 function ereRepetition(role) {

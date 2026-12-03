@@ -48,7 +48,7 @@ const avent = (nom, cases) => ({ ok: true, ouvert: true, repart: 1, aujourdhui: 
     renne: [{ nom: "Clément", score: 34, essais: 11, depuis: "2026-12-03 07:58:00", premier: 20 }, { nom: "Théo", score: 31, essais: 17, premier: 12 }, { nom: "Kévin", score: 27, essais: 5 }, { nom: "Devlin", score: 16, essais: 3 }] },
   roi: [{ nom: "Kévin", or: 1, argent: 0, bronze: 0, jeux: 2, essais: 28 }, { nom: "Clément", or: 1, argent: 0, bronze: 1, jeux: 2, essais: 20 }, { nom: "Théo", or: 0, argent: 2, bronze: 0, jeux: 2, essais: 31 }, { nom: "Devlin", or: 0, argent: 0, bronze: 0, jeux: 2, essais: 9 }, { nom: "Nicolas", or: 0, argent: 0, bronze: 0, jeux: 1, essais: 2 }],
   mesEssais: nom === "Théo" ? { cadeaux: 14, renne: 17 } : {},
-  heures: { Théo: { tot: "06:42", totJeu: "cadeaux", tard: "23:51", tardJeu: "renne" }, Devlin: { tot: "07:15", totJeu: "renne", tard: "01:20", tardJeu: "cadeaux" }, Kévin: { tot: "08:03", totJeu: "cadeaux", tard: "22:47", tardJeu: "cadeaux" } },
+  heures: { Théo: { tot: "06:42", totJeu: "cadeaux", tard: "23:51", tardJeu: "renne" }, Devlin: { tot: "07:15", totJeu: "renne", tard: "23:58", tardJeu: "cadeaux" }, Kévin: { tot: "08:03", totJeu: "cadeaux", tard: "22:47", tardJeu: "cadeaux" } },
   series: { Théo: 3, Kévin: 3, Clément: 2, Devlin: 1, Nicolas: 1 }, groupe: { attrapes: { cadeaux: 4321, renne: 612 } },
   nuit: { cadeaux: { nom: "Devlin", score: 88, h: "01:20" }, renne: { nom: "Devlin", score: 16, h: "01:05" } } });   // 🦉 V132 : le meilleur record fait entre 0 h et 4 h 59, jeu par jeu
 /** 📜 le faux historique (op « historique », serveur Historique.js) : du 1er au 3/12 (cadeaux depuis le 2) ; archives = un faux Noël 2026 figé (24 jours) */
@@ -156,7 +156,7 @@ async function sauts(b, ancien) {
         const S = JSON.parse(JSON.stringify(AVENT_SRV)); S.classements.cadeaux.forEach(x => { x.essais = (x.essais || 0) + 3; }); S.classements.renne.find(x => x.nom === "Devlin").score = 33; S.classements.renne.sort((a, b) => b.score - a.score); S.groupe.attrapes.cadeaux += 50;
         AVENT_SRV = S; poserAventEntree(); });
       await p.waitForTimeout(900);
-      const r = await p.evaluate(() => ({ dy: Math.round(document.querySelector(".jx-recs").getBoundingClientRect().top - window.__y0), memes: document.querySelector(".jx-sh") === window.__n0[0] && document.querySelector(".jx-rec[data-jxb=rec-cadeaux]") === window.__n0[1], maj: /🥇 personne · 🥈 3 joueurs · 🥉 1 joueur/.test(document.querySelector(".jx-recs").innerText) }));
+      const r = await p.evaluate(() => ({ dy: Math.round(document.querySelector(".jx-recs").getBoundingClientRect().top - window.__y0), memes: document.querySelector(".jx-sh") === window.__n0[0] && document.querySelector(".jx-rec[data-jxb=rec-cadeaux]") === window.__n0[1], maj: /🥇 Légende : personne · 🥈 Très bien : 3 joueurs · 🥉 Bien joué : 1 joueur/.test(document.querySelector(".jx-recs").innerText) }));
       R.lecture = Object.assign(await cls(), r);
     }
     R[sc].err = err; await ctx.close();
@@ -278,7 +278,7 @@ async function sauts(b, ancien) {
     ok(va.top >= 0 && va.top < 200 && !va.vert && va.focus && va.o === "classement" && va.cal === "none", "un toucher sur la ligne du roi : 🏆 Classement s'ouvre, au classement du roi (aucun bloc vert ; le calendrier reste dans 🎮 Jouer)" + tag, va);
     // 🏆 Classement : le roi aux points, puis qui mène chaque jeu, avec la médaille de chacun
     const t = await p.evaluate(() => document.querySelector(".jx-stats").innerText);
-    ok(/Le roi des jeux de Noël[\s\S]*aux points/.test(t) && /Kévin\s*7 pts\s*⭐ 1[\s\S]*Clément\s*7 pts\s*⭐ 1[\s\S]*Théo \(toi\)\s*6 pts[\s\S]*Devlin\s*2 pts[\s\S]*Nicolas\s*0 pts/.test(t) && /5·3·2·1 pts par jeu · égalité : ⭐ puis 2es, 3es, 4es places/.test(t) && !/1er 5 pts · 2e 3/.test(t),
+    ok(/Le roi des jeux de Noël[\s\S]*aux points/.test(t) && /Kévin\s*7 pts\s*⭐ 1[\s\S]*Clément\s*7 pts\s*⭐ 1[\s\S]*Théo \(toi\)\s*6 pts[\s\S]*Devlin\s*2 pts[\s\S]*Nicolas\s*0 pt(?!s)/.test(t) && /5·3·2·1 pts par jeu · égalité : ⭐ puis 2es, 3es, 4es places/.test(t) && !/1er 5 pts · 2e 3/.test(t),
       "👑 roi AUX POINTS : Kévin 7, Clément 7 (⭐ en vitrine), Théo 6 sans aucune 1re place, Devlin 2, Nicolas 0 ; une ligne courte de règle, le détail derrière le « ? »" + tag, t.slice(0, 400));
     await p.click(".jx-roi .jx-q"); await p.waitForTimeout(150);
     const rq = await p.evaluate(() => ({ exp: document.querySelector(".jx-roi .jx-q").getAttribute("aria-expanded"), t: document.querySelector(".jx-stats").innerText, focus: document.activeElement === document.querySelector(".jx-roi .jx-q"), court: /5·3·2·1 pts par jeu · égalité/.test(document.querySelector(".jx-roi").innerText) }));
@@ -333,14 +333,14 @@ async function sauts(b, ancien) {
     ok(kp.fams.map(f => f.titre.toLowerCase()).join("|") === "🏅 exploits|🕐 habitudes|🎁 la bande" && kp.fams.every(f => f.rangs === 1),
       "les 3 familles, dans l'ordre, une rangée chacune avec son petit titre : 🏅 Exploits · 🕐 Habitudes · 🎁 La bande" + tag, kp.fams.map(f => f.titre + " " + f.rangs));
     ok(kp.fams[0].cles.join() === "prog,nuit" && kp.fams[1].cles.join() === "tot,tard,serie,acharne" && kp.fams[2].cles.join() === "parties,g-cadeaux,g-renne" &&
-      /📈 \+158\s% Théo · 🦌/.test(T) && /🦉 à 1 h 05 Devlin/.test(T) && /🌅 à 6 h 42 Théo/.test(T) && /🌙 à 1 h 20 Devlin/.test(T) && /🔥 3 jours Théo/.test(T) && /✋ 23 essais Kévin/.test(T) && /🎮 90 parties/.test(T) && /🎁 4\s?321 cadeaux/.test(T) && /🦌 612 trouvés/.test(T),
-      "chaque stat dans sa famille : 🏅 📈 +158 % Théo · 🦌 (l'icône du jeu), 🦉 à 1 h 05 Devlin · 🕐 🌅 à 6 h 42 Théo, 🌙 à 1 h 20 Devlin, 🔥 3 jours, ✋ Kévin 23 essais · 🎁 🎮 90 parties, 🎁 4 321 cadeaux, 🦌 612 trouvés" + tag, T);
-    ok(kp.fams[1].visibles === 3 && kp.fams[1].defile && kp.fams[0].visibles === 2 && !kp.fams[0].defile && kp.fams[2].visibles === 3 && !kp.fams[2].defile,
-      "3 tuiles visibles par rangée, le reste en glissant de côté (🕐 Habitudes : 4 tuiles, la 4e en glissant)" + tag, kp.fams.map(f => f.visibles + "/" + f.tuiles.length + (f.defile ? " défile" : "")));
-    { const g = await p.evaluate(async () => { const ks = document.querySelector(".jx-fam[data-jxb=fam-habitudes] .jx-kpis"), R = ks.getBoundingClientRect(), y0 = scrollY; ks.scrollLeft = 9999; await new Promise(f => setTimeout(f, 200));
-        const vis = [...ks.querySelectorAll(".jx-k")].filter(x => { const b = x.getBoundingClientRect(); return b.left >= R.left - 1 && b.right <= R.right + 1; }).map(x => x.dataset.jxk); ks.scrollLeft = 0; await new Promise(f => setTimeout(f, 200)); ks.scrollLeft = 0;
-        return { vis, page: document.documentElement.scrollWidth <= innerWidth, y: scrollY === y0 }; });
-      ok(g.vis.includes("acharne") && g.page && g.y, "en glissant la rangée 🕐 Habitudes, ✋ l'acharné apparaît ; la page, elle, ne bouge pas (aucun défilement de côté de la page)" + tag, g); }
+      /📈 \+158\s% Théo · 🦌/.test(T) && /🦉 à 1 h 05 Devlin/.test(T) && /🌅 à 6 h 42 Théo/.test(T) && /🌙 à 23 h 58 Devlin/.test(T) && /🔥 3 jours Théo/.test(T) && /✋ 23 essais Kévin/.test(T) && /🎮 90 parties/.test(T) && /🎁 4\s?321 cadeaux/.test(T) && /🦌 612 trouvés/.test(T),
+      "chaque stat dans sa famille : 🏅 📈 +158 % Théo · 🦌 (l'icône du jeu), 🦉 à 1 h 05 Devlin · 🕐 🌅 à 6 h 42 Théo, 🌙 à 23 h 58 Devlin, 🔥 3 jours, ✋ Kévin 23 essais · 🎁 🎮 90 parties, 🎁 4 321 cadeaux, 🦌 612 trouvés" + tag, T);
+    ok(kp.fams.every(f => f.visibles === f.tuiles.length && !f.defile && f.rangs === 1 && f.tuiles.length <= 5),
+      "(Théo, 03/12) TOUTES les tuiles d'un coup, sans glisser : une rangée par famille, 5 au plus" + tag, kp.fams.map(f => f.visibles + "/" + f.tuiles.length + (f.defile ? " défile" : "")));
+    { const c = await p.evaluate(() => [...document.querySelectorAll(".jx-kpi .jx-k b, .jx-kpi .jx-k small")].filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent));
+      ok(!c.length && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "aucun texte de tuile coupé (« … »), la page ne déborde pas de côté" + tag, c); }
+    { const h = await p.evaluate(() => { const S = JSON.parse(JSON.stringify(AVENT_SRV)); S.heures.Devlin.tard = "01:20"; const X = jxDonnees(); return jxTuiles(S, X.C, X.joues).map(t => t.k); });
+      ok(!h.includes("tard") && h.includes("nuit"), "🌙 noctambule à 1 h 20 alors que 🦉 existe : pas de 2e tuile « la nuit » qu'on confondrait (relecture jeu-joueur)" + tag, h); }
     // 🦉 le record de nuit : le plus impressionnant au palier 🥈 de son jeu (16 trouvés au renne = 0,53 × 🥈, plus fort que 88 cadeaux = 0,50 × 🥈)
     await p.evaluate(() => document.querySelector(".jx-kpi .jx-k[data-jxk='nuit']").click()); await p.waitForTimeout(150);
     const nu = await p.evaluate(() => ({ t: document.querySelector(".jx-kpi-t").innerText, pr: document.querySelector(".jx-k[data-jxk='nuit']").getAttribute("aria-pressed"), f: document.activeElement && document.activeElement.dataset.jxk }));
@@ -356,7 +356,7 @@ async function sauts(b, ancien) {
     const rot = await p.evaluate(() => { const X = jxDonnees(), H0 = JX_HISTO.h; JX_HISTO.h = null;
       const jour = d => { const S = Object.assign({}, X.S, { aujourdhui: 20261200 + d }), T = jxTuiles(S, X.C, X.joues), V = jxVedette(S, X.C, X.joues, T); return V ? V.k + ":" + V.t : "—"; };
       const L = [3, 4, 5, 6, 7, 8, 9, 10, 11].map(jour), L2 = [3, 4, 5, 6, 7, 8, 9, 10, 11].map(jour); JX_HISTO.h = H0; return { L, meme: L.join() === L2.join() }; });
-    ok(rot.meme && new Set(rot.L).size >= 6 && rot.L.every(x => /^(nuit|prog|serie|tot|tard|acharne|g-\w+|parties):/.test(x)) && rot.L[0] === "tot:Théo, le lève-tôt : un record à 6 h 42" && rot.L[1] === "tard:Devlin, le noctambule : un record à 1 h 20" && !rot.L.some(x => /Ta série|-\d/.test(x)),
+    ok(rot.meme && new Set(rot.L).size >= 6 && rot.L.every(x => /^(nuit|prog|serie|tot|tard|acharne|g-\w+|parties):/.test(x)) && rot.L[0] === "tot:Théo, le lève-tôt : un record à 6 h 42" && rot.L[1] === "tard:Devlin, le noctambule : un record à 23 h 58" && !rot.L.some(x => /Ta série|-\d/.test(x)),
       "⭐ sans événement du jour : une stat du mois qui tourne chaque jour (le 3 : 🌅 lève-tôt, le 4 : 🌙 noctambule…), même jour = même choix, jamais négative" + tag, rot.L);
     // une famille vide disparaît (ici aucun exploit : ni bond, ni progression, ni record de nuit) ; les autres restent
     const vide = await p.evaluate(() => { const z = document.querySelector(".jx-stats"), S0 = AVENT_SRV, H0 = JX_HISTO.h, S = JSON.parse(JSON.stringify(S0));
@@ -371,9 +371,9 @@ async function sauts(b, ancien) {
       const X = jxDonnees(), r = jxBond(AVENT_SRV, X.C, X.joues); H.jeux.renne.s = s0; return r ? r.txt : ""; });
     ok(/Clément, de 10 trouvés à 34 trouvés \(\+240\s%\) à « Le renne pas comme les autres » 🦌, 1 place gagnée \(2e → 1er\)\./.test(eg), "🏃 égalité hier soir (10 chacun) : Kévin, arrivé à 10 un jour plus tôt, était devant ; Clément et Théo, arrivés le même jour, jamais une place de trop (« 1 place gagnée (2e → 1er) »)" + tag, eg);
     const fixe = await p.evaluate(() => { const d = document.createElement("section"); d.className = "jx-stats"; d.innerHTML = htmlTuilesJeux(Array.from({ length: 20 }, (_, i) => ({ k: "x" + i, ico: "🎁", v: "12 345", lab: "cadeaux", txt: "phrase " + i, fam: ["exploits", "habitudes", "bande"][i % 3] })));
-      document.querySelector(".jx-page").appendChild(d); const F = [...d.querySelectorAll(".jx-fam")].map(f => { const k = f.querySelector(".jx-kpis"); return { h: Math.round(f.getBoundingClientRect().height), defile: k.scrollWidth > k.clientWidth + 10, rangs: new Set([...k.children].map(x => Math.round(x.getBoundingClientRect().top))).size }; });
+      document.querySelector(".jx-page").appendChild(d); const F = [...d.querySelectorAll(".jx-fam")].map(f => { const k = f.querySelector(".jx-kpis"); return { h: Math.round(f.getBoundingClientRect().height), defile: k.scrollWidth > k.clientWidth + 10, rangs: new Set([...k.children].map(x => Math.round(x.getBoundingClientRect().top))).size, n: k.children.length, plus: (k.querySelector(".jx-kplus b") || {}).textContent }; });
       const r = { h: Math.round(d.querySelector(".jx-kpi").getBoundingClientRect().height), F }; d.remove(); return r; });
-    ok(fixe.h === kp.h && fixe.F.every(f => f.h === kp.fams[0].h && f.defile && f.rangs === 1), "taille fixe quel que soit le nombre de stats : 20 tuiles = même hauteur, une rangée par famille, on fait glisser de côté" + tag, { fixe, h: kp.h });
+    ok(fixe.h === kp.h && fixe.F.every(f => f.h === kp.fams[0].h && !f.defile && f.rangs === 1 && f.n === 5 && /^\+[23]$/.test(f.plus)), "taille fixe quel que soit le nombre de stats : 20 tuiles = même hauteur, une rangée par famille, 4 tuiles + « ➕ +3 autres » (rien à faire glisser)" + tag, { fixe, h: kp.h });
     await p.evaluate(() => scrollTo(0, 0)); await bloc(p, ".jx-stats", "30-stats-familles" + suf);
     await p.evaluate(CACHE); await p.screenshot({ path: DOSSIER + "/31-stats-haut" + suf + ".png" }); await p.evaluate(DECACHE);
     await p.setViewportSize({ width: 360, height: 800 }); await p.waitForTimeout(300);
@@ -423,13 +423,13 @@ async function sauts(b, ancien) {
     ok(rl.length === 2 && rl[0].jeu === "cadeaux" && rl[0].exp === "false" && !rl[0].pal && /Ton record 175 cadeaux · 🥈 Très bien encore 85 pour 🥇 Légende 🥈/.test(rl[0].txt) && !/Kévin|Clément|🏆|toi \d/.test(rl[0].txt) && rl.every(x => x.h >= 44) && rl[0].barre === 67,
       "🎯 une ligne par jeu, repliée, qui parle de TOI : « Ton record 175 cadeaux · 🥈 Très bien · encore 85 pour 🥇 Légende », une fine barre (67 %), ma médaille 🥈 à droite ; plus le meneur" + tag, rl);
     ok(rl[1] && rl[1].jeu === "renne" && rl[1].exp === "true" && rl[1].pal && rl[1].ctl && /Ton record 31 trouvés · 🥈 Très bien encore 14 pour 🥇 Légende/.test(rl[1].txt) && !/Clément/.test(rl[1].txt), "le jeu du jour (la renne, case 3) est déplié d'office : ses paliers" + tag, rl[1]);
-    ok(rl[1].phr === "🥇 personne · 🥈 2 joueurs · 🥉 2 joueurs" && rl.every(x => !x.chips), "🏅 sous les paliers : UNE phrase courte sans nommer personne (« 🥇 personne · 🥈 2 joueurs · 🥉 2 joueurs »), plus de pastilles par joueur dans Stats" + tag, rl[1]);
+    ok(rl[1].phr === "🥇 Légende : personne · 🥈 Très bien : 2 joueurs · 🥉 Bien joué : 2 joueurs" && rl.every(x => !x.chips), "🏅 sous les paliers : UNE phrase courte sans nommer personne (« 🥇 personne · 🥈 2 joueurs · 🥉 2 joueurs »), plus de pastilles par joueur dans Stats" + tag, rl[1]);
     const phr = await p.evaluate(() => { const L = (...s) => s.map((score, i) => ({ nom: "J" + i, score }));
       return [jxPhraseMedailles("cadeaux", L(10, 20)), jxPhraseMedailles("cadeaux", L(90, 100)), jxPhraseMedailles("cadeaux", L(300, 270)), jxPhraseMedailles("cadeaux", L(300, 100, 10))]; });
-    ok(phr.join("|") === "Pas encore de médaille : 🥉 à portée !|🥉 tout le monde · 🥇 personne|🥇 tout le monde !|🥇 1 joueur · 🥉 1 joueur", "🏅 la phrase s'adapte : « pas encore de médaille », « 🥉 tout le monde », « 🥇 tout le monde ! »" + tag, phr);
+    ok(phr.join("|") === "Pas encore de médaille : 🥉 Bien joué à portée !|🥉 Bien joué : tout le monde · 🥇 Légende : personne|🥇 Légende : tout le monde !|🥇 Légende : 1 joueur · 🥉 Bien joué : 1 joueur", "🏅 la phrase s'adapte : « pas encore de médaille », « 🥉 tout le monde », « 🥇 tout le monde ! »" + tag, phr);
     await p.click(".jx-recs .jx-rl[data-jx-rec='cadeaux']"); await p.waitForTimeout(250);
     const t2 = await p.evaluate(() => document.querySelector(".jx-recs").innerText), ex2 = await p.evaluate(() => { const b = document.querySelector(".jx-recs .jx-rl[data-jx-rec='cadeaux']"); return { exp: b.getAttribute("aria-expanded"), focus: document.activeElement === b, courbe: document.querySelector(".jx-graph[data-jxb='g-rec'] select").value }; });
-    ok(ex2.exp === "true" && ex2.focus && ex2.courbe === "cadeaux" && !/depuis le|Kévin|Clément/.test(t2) && !/→|\+77/.test(t2) && !/Ta médaille à droite/.test(t2) && /Bien joué\s*85 cadeaux[\s\S]*Très bien\s*175 cadeaux[\s\S]*Légende\s*260 cadeaux/.test(t2) && /🥇 personne · 🥈 2 joueurs · 🥉 2 joueurs/.test(t2),
+    ok(ex2.exp === "true" && ex2.focus && ex2.courbe === "cadeaux" && !/depuis le|Kévin|Clément/.test(t2) && !/→|\+77/.test(t2) && !/Ta médaille à droite/.test(t2) && /Bien joué\s*85 cadeaux[\s\S]*Très bien\s*175 cadeaux[\s\S]*Légende\s*260 cadeaux/.test(t2) && /🥇 Légende : personne · 🥈 Très bien : 2 joueurs · 🥉 Bien joué : 2 joueurs/.test(t2),
       "un toucher déplie les cadeaux (sans le meneur, il est dans 🏆 Classement) : paliers 🥉 85 · 🥈 175 · 🥇 260, la phrase des médailles ; la courbe du record passe aux cadeaux (le bouton garde le focus)" + tag, { ex2, t2 });
     // (Théo, Firefox Android : « un grand vide autour du 2e jeu déplié ») même écart titre → paliers pour chaque jeu déplié, la ligne serrée sur son contenu
     const ec = await p.evaluate(() => [...document.querySelectorAll(".jx-recs .jx-rec.ouvert")].map(x => { const b = x.querySelector(".jx-rl"), n = x.querySelector(".jx-rn").getBoundingClientRect(), pal = x.querySelector(".jx-pal").getBoundingClientRect(), d = x.querySelector(".jx-rd");

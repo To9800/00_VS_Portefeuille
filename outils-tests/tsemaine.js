@@ -145,7 +145,7 @@ const jouer = (p, t, finir, ph) => p.evaluate(([t, finir, ph]) => { const ov = d
     await p.locator(".sem-bloc").screenshot({ path: DOSSIER + "/carte-semaine-clair.png" });
     await p.click("[data-sem-jouer='202701-2']"); await p.waitForTimeout(700);
     const leg = await p.evaluate(() => { const z = document.querySelector(".sem-ov .avj-fant"); return z ? { t: z.textContent, h: z.hidden } : null; });
-    ok(leg && !leg.h && leg.t === "👑 Kévin (1er)", "avant la 1re partie : le fantôme du 1er vient du serveur (« 👑 Kévin (1er) »)", leg);
+    ok(leg && !leg.h && leg.t === "👑 Kévin (1er) · ✕ masquer", "avant la 1re partie : le fantôme du 1er vient du serveur (« 👑 Kévin (1er) »)", leg);
     await p.click(".sem-ov [data-semj='go']"); await p.waitForTimeout(300);
     const deb = S.req.filter(c => c.op === "debut");
     ok(deb.length === 1 && deb[0].jeu === "glissade", "« Jouer » demande un jeton de départ au serveur (op debut, glissade)", deb);

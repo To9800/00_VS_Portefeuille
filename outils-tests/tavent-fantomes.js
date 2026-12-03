@@ -55,7 +55,7 @@ const jouer = (p, id, t, finir, ph) => p.evaluate(([id, t, finir, ph]) => { cons
     S.fant.luge = { nom: "Kévin", score: 99999, t: traceOr(160, 1800) };
     await ouvrir(p, "luge");
     const leg0 = await p.evaluate(() => { const z = document.querySelector(".av-case .avj-fant"); return z ? { t: z.textContent, h: z.hidden } : null; });
-    ok(leg0 && !leg0.h && leg0.t === "👑 Kévin (1er)" && S.demandes.includes("luge"), "luge, avant la 1re partie : le fantôme du 1er vient du serveur, légende « 👑 Kévin (1er) » " + JSON.stringify(leg0));
+    ok(leg0 && !leg0.h && leg0.t === "👑 Kévin (1er) · ✕ masquer" && S.demandes.includes("luge"), "luge, avant la 1re partie : le fantôme du 1er vient du serveur, légende « 👑 Kévin (1er) » " + JSON.stringify(leg0));
     await p.click(".av-case [data-avj='go']"); await p.clock.runFor(100);
     const g1 = await p.evaluate(() => { const G = document.querySelector(".av-case").jeu.etat(); return { f: (G.fants || []).map(f => ({ moi: !!f.moi, or: !!f.or, nom: f.nom || "", n: f.tr.length })), tr: Array.isArray(G.trace) }; });
     ok(g1.tr && g1.f.length === 1 && g1.f[0].or && g1.f[0].nom === "Kévin" && g1.f[0].n === 1800, "1re partie : un seul fantôme (le 1er, doré, Kévin), je n'ai pas encore de record " + JSON.stringify(g1));
@@ -70,7 +70,7 @@ const jouer = (p, id, t, finir, ph) => p.evaluate(([id, t, finir, ph]) => { cons
     ok(env && typeof env.trace === "string" && env.trace.length === 3600 && env.trace === coder(tr0) && env.repart === RP, "le record part au serveur avec son tracé (3 600 caractères) et la remise à zéro en cours " + (env ? env.trace.length : "aucun envoi"));
     ok(loc.F.luge && loc.F.luge.s === loc.R.luge && loc.F.luge.t === coder(tr0), "mon fantôme est gardé sur le téléphone avec mon record " + (loc.F.luge ? loc.F.luge.s : "rien"));
     const leg1 = await p.evaluate(() => document.querySelector(".av-case .avj-fant").textContent);
-    ok(leg1 === "👻 ton record · 👑 Kévin (1er)", "après la partie, la légende annonce les deux fantômes : « " + leg1 + " »");
+    ok(leg1 === "👻 ton record · 👑 Kévin (1er) · ✕ masquer", "après la partie, la légende annonce les deux fantômes : « " + leg1 + " »");
     await p.click(".av-case [data-avj='go']"); await p.clock.runFor(50);
     const g2 = await p.evaluate(() => { const G = document.querySelector(".av-case").jeu.etat(); return (G.fants || []).map(f => ({ moi: !!f.moi, or: !!f.or, n: f.tr.length, x0: f.tr[0], x500: f.tr[500] })); });
     ok(g2.length === 2 && g2[0].moi && g2[0].n === 1800 && g2[0].x500 === tr0[500] && g2[1].or, "partie suivante : mon fantôme (mon record) est rejoué, avec celui du 1er " + JSON.stringify(g2));
@@ -86,6 +86,18 @@ const jouer = (p, id, t, finir, ph) => p.evaluate(([id, t, finir, ph]) => { cons
     await jouer(p, "luge", 1, true); await p.clock.runFor(500); await p.click(".av-case [data-avj='go']"); await p.clock.runFor(50);
     const g3 = await p.evaluate(() => { const G = document.querySelector(".av-case").jeu.etat(); return { f: (G.fants || []).map(f => ({ moi: !!f.moi, or: !!f.or })), leg: avLegendeFantomes(G.fants) }; });
     ok(g3.f.length === 1 && g3.f[0].moi && !g3.f[0].or && g3.leg === "👻 ton record", "quand je suis le 1er : un seul fantôme, le mien " + JSON.stringify(g3));
+    // 👻 03/12 (Théo) : un toucher sur la légende masque les fantômes (réglage de l'appareil) ; mon tracé est quand même noté ; un 2e toucher les remet
+    { await fermer(p); await ouvrir(p, "luge"); await p.evaluate(() => document.querySelector(".av-case .avj").scrollIntoView({ block: "center" }));
+      await p.screenshot({ path: DOSSIER + "/legende-fantomes-clair.png" }); await p.click(".av-case .avj-fant"); await p.clock.runFor(50);
+      await p.screenshot({ path: DOSSIER + "/legende-masques-clair.png" });
+      const m = await p.evaluate(() => { const z = document.querySelector(".av-case .avj-fant"); return { t: z.textContent, off: localStorage.getItem("versus.fantOff"), voile: !document.querySelector(".av-case .avj-voile").hidden }; });
+      ok(m.off === "1" && m.t === "👻 Fantômes masqués · touche pour les remettre" && m.voile, "un toucher sur la légende masque les fantômes, sans lancer la partie : « " + m.t + " »");
+      await p.click(".av-case [data-avj='go']"); await p.clock.runFor(100);
+      const g = await p.evaluate(() => { const G = document.querySelector(".av-case").jeu.etat(); return { f: G.fants.length, tr: Array.isArray(G.trace) }; });
+      ok(g.f === 0 && g.tr, "fantômes masqués : aucun fantôme pendant la partie, mais mon tracé est toujours noté (pour mon record) " + JSON.stringify(g));
+      await jouer(p, "luge", 1, true); await p.clock.runFor(500); await p.click(".av-case .avj-fant"); await p.clock.runFor(50);
+      const r2 = await p.evaluate(() => ({ off: localStorage.getItem("versus.fantOff"), t: document.querySelector(".av-case .avj-fant").textContent }));
+      ok(r2.off === null && / · ✕ masquer$/.test(r2.t), "un 2e toucher les remet : « " + r2.t + " »"); }
     // les autres jeux : aucun fantôme (ni enregistrement, ni demande au serveur)
     const dem0 = S.demandes.length; await ouvrir(p, "cadeaux"); await fermer(p); await p.evaluate(() => { ouvrirCaseAvent(8); }); await p.clock.runFor(800); await p.click(".av-case [data-avj='go']"); await p.clock.runFor(100);
     const autre = await p.evaluate(() => { const G = document.querySelector(".av-case").jeu.etat(); return { tr: G.trace, f: G.fants, leg: !!document.querySelector(".av-case .avj-fant") }; });

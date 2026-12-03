@@ -3089,6 +3089,8 @@ body:has(.av-ov) .toast, body:has(.av-case) .toast { z-index: 99; }
 .avj-voile .avj-parcours { padding: 3px 10px; border-radius: 999px; background: rgba(76,154,255,.2); border: 1px solid rgba(150,195,255,.55); color: #E3EEFF; font-weight: 700; font-size: 13px; }   /* 02/12 : « 🧭 Même parcours pour tout le monde » (6 jeux d'adresse) */
 .avj-voile .avj-fant { padding: 3px 10px; border-radius: 999px; background: rgba(247,207,85,.14); border: 1px solid rgba(247,207,85,.5); color: #FFF4D6; font-weight: 700; font-size: 13px; }   /* v21.64 : « 👻 ton record · 👑 Prénom (1er) » (luge, cadeaux) */
 .avj-voile .avj-fant[hidden] { display: none; }
+.avj-voile button.avj-fant { font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; min-height: 32px; }   /* 03/12 : un toucher masque / remet les fantômes */
+.avj-voile .avj-fant.off { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.3); color: #E8E8F0; }
 .avj-ico { font-size: 40px; }
 .avj-eff { margin-top: 10px; color: #fff; border-color: rgba(255,255,255,.35); }
 .av-rebours { margin: 8px auto 4px; }

@@ -3511,6 +3511,11 @@ body:has(.sem-ov) .toast { z-index: 99; }
 .sem-x { all: unset; position: absolute; top: -4px; right: -44px; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,.12); color: #fff; font-size: 18px; cursor: pointer; }
 .sem-x:focus-visible { outline: 2px solid #FFB347; }
 .sem-carte h3 { margin: 4px 0 10px; font: italic 800 22px/1.1 var(--f-display); letter-spacing: .03em; text-transform: uppercase; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.4); }
+.sem-mois { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: 2px 0 6px; padding: 2px 0; }
+.sem-mois::-webkit-scrollbar { display: none; }
+.sem-mois button { all: unset; flex: none; cursor: pointer; padding: 5px 9px; border-radius: 999px; font: 700 12px/1 var(--f-text); color: #FFE7B0; background: rgba(255,255,255,.06); }
+.sem-mois button[aria-pressed="true"] { background: rgba(232,121,30,.35); color: #fff; }
+.sem-var { margin: -2px 0 6px; text-align: center; font: 700 12px/1.3 var(--f-text); color: #FFD08A; }
 .sem-tabs { display: flex; justify-content: center; gap: 6px; margin: 2px 0 6px; }
 .sem-tabs button { all: unset; cursor: pointer; padding: 6px 12px; border-radius: 999px; font: 700 13px/1 var(--f-text); color: #FFE7B0; background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(233,162,59,.4); }
 .sem-tabs button[aria-pressed="true"] { background: #E8791E; color: #fff; box-shadow: none; }

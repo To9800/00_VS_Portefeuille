@@ -137,10 +137,10 @@ const ONGLET = async (p, o) => { await p.evaluate(o => document.querySelector("#
     const m2 = await p.evaluate(() => !!document.querySelector(".jx-roi") && !!document.querySelector("[data-jx-archv='1']"));
     ok(/Mois passés/.test(l) && m.r && /Les archives des jeux/.test(m.t) && m2, "🏆 Classement : « 📜 Mois passés » en bas ; il ouvre les archives, « ‹ Retour au classement » revient" + tag, { l, m, m2 });
     ok(!err.length, "0 erreur JS" + tag, err); await ctx.close(); }
-  { // un joueur : pas de filtre dans l'écurie (essai de l'admin seul)
+  { // v22.09 (Théo, 04/12) : un joueur a le filtre « Tout · 🏁 Bourse · 🎮 Jeux » dans l'écurie, comme l'admin
     const { ctx, p, err } = await page(b, { session: CLEMENT, ouvertes: [1, 2, 3] });
     await p.evaluate(() => { ETAT.podium = "ecurie"; garder(); rendreTrophees(); }); await p.waitForTimeout(800);
     const j = await p.evaluate(() => ({ fil: !!document.querySelector(".ecu-fil"), pip: document.querySelectorAll(".it-fam").length, it: document.querySelectorAll(".etageres .it").length }));
-    ok(!j.fil && !j.pip && j.it > 0 && !err.length, "un joueur (Clément) : l'écurie comme avant, sans filtre ni pastille 🎮 ; 0 erreur JS", { j, err }); await ctx.close(); }
+    ok(j.fil && j.it > 0 && !err.length, "un joueur (Clément) : le filtre 🏁 / 🎮 dans l'écurie ; 0 erreur JS", { j, err }); await ctx.close(); }
   await b.close(); console.log(ko.length ? "\n" + ko.length + " NON" : "\nTout est OUI"); process.exit(ko.length ? 1 : 0);
 })();

@@ -40,7 +40,7 @@ function serveurEcurie(c) {
     if (!o.ctx) await ctx.addInitScript(lutin => { ["tuto1", "bullePortrait", "chauffe1", "chauffeFete", "saison1", "q3dAffichette", "ecurieTeaser", "ecuBandeau", "lutinVu", "aventVies"].forEach(k => localStorage.setItem("versus." + k, "1"));
       localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.gpVu.2026", "202612"); localStorage.setItem("versus.gpVu.2027", "202701");
       if (lutin) localStorage.setItem("versus.lutin", "1796300000000"); else localStorage.removeItem("versus.lutin"); }, o.lutin !== false);
-    await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes && document.querySelectorAll(".pos[data-nom]").length >= 5, null, { timeout: 20000 });
+    await require("./avant-ouverture.js")(p); await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes && document.querySelectorAll(".pos[data-nom]").length >= 5, null, { timeout: 20000 });
     await p.evaluate(() => document.querySelectorAll(".ecu-rev, .revel, .regles, .tuto, .bulle-portrait, .ba, .lutin-an").forEach(x => x.remove()));
     return { ctx, p };
   }

@@ -2303,7 +2303,7 @@ function ceremonieTicket(n, exemple) {
   o.addEventListener("click", ev => { if (ev.target === o && Date.now() - t0 > 1500) fermer(); });
   o.querySelector("[data-tk-ok]").addEventListener("click", fermer);
   if (!exemple && typeof brancherEquiper === "function") brancherEquiper(o, fermer);
-  const vt = o.querySelector("[data-tk-vit]"); if (vt) vt.addEventListener("click", () => { fermer(); ETAT.podium = "defis"; if (typeof VIT_ONGLET !== "undefined") VIT_ONGLET = "legendes"; garder(); if (typeof allerA === "function") allerA("trophees"); rendreTrophees(); setTimeout(() => { const s = document.querySelector("#vit-tickets"); if (s) s.scrollIntoView({ block: "center" }); }, 300); });
+  const vt = o.querySelector("[data-tk-vit]"); if (vt) vt.addEventListener("click", () => { fermer(); ETAT.podium = "defis"; if (typeof VIT_ONGLET !== "undefined") VIT_ONGLET = "legendes"; if (typeof vitOn === "function" && vitOn()) { jxChoisir("jeux"); jxChoisirOnglet("objets"); }   /* v22.09 : avec la vitrine, le 🎫 Ticket d'or est dans 🎮 Jeux › 🎖️ Butin */ garder(); if (typeof allerA === "function") allerA("trophees"); rendreTrophees(); setTimeout(() => { const s = document.querySelector("#vit-tickets"); if (s) s.scrollIntoView({ block: "center" }); }, 300); });
   setTimeout(() => { try { confettis("ouvriers"); } catch (er) { /* sans fête */ } }, reduit ? 0 : 1600);
   if (window.SONS && SONS.jingle) setTimeout(() => { try { SONS.jingle("defaut", "accord"); } catch (er) { /* sans son */ } }, reduit ? 100 : 1500);
 }

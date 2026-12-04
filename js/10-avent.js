@@ -1312,9 +1312,12 @@ const AVENT_COPIE_CLE = "versus.aventCopie";
 let AVENT_COPIE = null;
 try { const c = JSON.parse(stock.get(AVENT_COPIE_CLE) || "null"); if (c && c.classements && typeof c.classements === "object") AVENT_COPIE = c; } catch (e) { /* illisible : ignorée */ }
 /** ce qui s'AFFICHE : la réponse du serveur, sinon la dernière copie */
-function aventVu() { return AVENT_SRV || AVENT_COPIE; }
+function aventVu() {   // relecture jeu-code-donnees : jamais une copie d'avant le gel après le 24/12 (faux roi), jamais si l'Avent a échoué, jamais plus vieille que 12 h
+  if (AVENT_SRV) return AVENT_SRV; const c = AVENT_COPIE;
+  try { return c && !AVENT_ECHEC && Date.now() - (Number(c.t) || 0) < 12 * 3600e3 && (!aventFige() || c.fige) ? c : null; } catch (e) { return null; }
+}
 function garderCopieAvent(rep) {
-  try { if (simulation() || aventApercu()) return; AVENT_COPIE = { classements: rep.classements || {}, roi: rep.roi, records: rep.records, fige: rep.fige === true };
+  try { if (simulation() || aventApercu()) return; AVENT_COPIE = { classements: rep.classements || {}, roi: rep.roi, records: rep.records, fige: rep.fige === true || aventFige(), t: Date.now() };
     stock.set(AVENT_COPIE_CLE, JSON.stringify(AVENT_COPIE)); } catch (e) { /* plein : tant pis */ }
 }
 /** v20.62 · un record se met en file pendant le calendrier, sauf en simulation de date ou en aperçu admin (même hors connexion) */
@@ -1695,7 +1698,7 @@ function htmlClassementAvent(jeu) {
   const J = JEUX_AVENT[jeu]; if (!J) return "";
   const l = classementJeuAvent(jeu), fige = aventFige(); let moi = ""; try { moi = moiVrai() || ""; } catch (e) { }
   const i = l.findIndex(x => x.nom === moi), MED = ["🥇", "🥈", "🥉"];
-  if (!aventVu() && !fige && moi && aventEnLigne()) {   // 02/12 (Théo) : avant la réponse du serveur, jamais un faux « 1er sur 1 » avec soi seul
+  if (!AVENT_SRV && !fige && moi && aventEnLigne()) {   // 02/12 (Théo) : avant la réponse du serveur, jamais un faux « 1er sur 1 » avec soi seul
     const att = AVENT_ECHEC ? "📶 Classement des autres indisponible pour l'instant (réseau ?) : il revient tout seul." : "⏳ Le classement des autres arrive…";
     return '<div class="av-clas-h"><b>🏆 Classement en direct</b><small>rejoue autant que tu veux jusqu\'au 24 décembre, 23 h 59</small></div><p class="av-rang">' + att + "</p>" +
       (i >= 0 ? '<ol class="av-clas-l"><li class="moi"><span class="av-pl">·</span><span class="av-nm">' + esc(moi) + ' <small>(toi)</small></span><b class="av-sc">' + esc(avFmt(J, l[i].score)) + (l[i].attente ? ' <small title="en route vers le serveur">⏳</small>' : "") + "</b></li></ol>" : "");

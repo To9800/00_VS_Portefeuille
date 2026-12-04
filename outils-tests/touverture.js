@@ -22,14 +22,15 @@ const avent = kevin => ({ ok: true, ouvert: true, repart: 1, aujourdhui: 2026120
 const jeux = pts => ({ ok: true, ouvert: true, saison: 2027, aujourdhui: 20270112, fini: false, champions: [], mois: [],
   classement: [{ nom: "Devlin", pts, victoires: 2, grand: 10, rang: 1, exaequo: false }, { nom: "Kévin", pts: 6, victoires: 0, grand: 6, rang: 2, exaequo: false }] });
 const res = []; const dire = (ok, t) => { res.push(ok); console.log((ok ? "OUI " : "NON ") + t); };
-async function scene(b, { date, session, mode, onglet, attendre }) {
+async function scene(b, { date, session, mode, onglet, attendre, apresDate, aventKo, roi }) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), p = await ctx.newPage(), err = [];
   p.on("pageerror", e => err.push(e.message));
   await p.clock.setFixedTime(new Date(date));
   let lent = false;
   await p.route("https://script.google.com/**", async r => {
     const c = JSON.parse(r.request().postData() || "{}"); await new Promise(z => setTimeout(z, lent ? 8000 : 200));
-    const d = donnees(session, date), A = avent(lent ? 260 : 212), J = jeux(lent ? 31 : 22);
+    const d = donnees(session, date), J = jeux(lent ? 31 : 22);
+    let A = avent(lent ? 260 : 212); if (lent && aventKo) A = { ok: false, erreur: "serveur", message: "panne" }; if (lent && roi) A = Object.assign(A, { fige: true, gagnants: { roi, etoiles: {} } });
     const body = c.action === "demarrage" ? { ok: true, demarrage: true, parts: { data: d, tresors: { ok: true, tresors: [], trouves: [], total: 0 }, tickets: { ok: true, ouvert: false }, avent: A, mj: { ok: true, ouvert: false }, semaine: { ok: true, ouvert: false } } }
       : c.action === "jeux" ? J : c.action === "avent" ? A : c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : /^(semaine|tickets|mj|ver|awards)$/.test(c.action) ? { ok: true, ouvert: false } : d;
     try { await r.fulfill({ contentType: "application/json", body: JSON.stringify(body) }); } catch (e) { /* page fermée */ }
@@ -39,9 +40,12 @@ async function scene(b, { date, session, mode, onglet, attendre }) {
     if (adm) sessionStorage.setItem("versus.adminOn", "1"); window.VER_SON_OFF = true; }, [mode, onglet, session.role === "admin"]);
   await p.goto(URL + "#trophees"); await p.waitForTimeout(4000);   // 1re visite : les copies se remplissent
   await p.evaluate(() => document.querySelectorAll(".revel, .tuto, .regles, .ba, .nvs, .bulle-portrait").forEach(x => x.remove()));
-  lent = true; await p.reload(); await p.waitForTimeout(1500);
+  if (apresDate) await p.clock.setFixedTime(new Date(apresDate));
+  lent = true; await p.reload(); await p.waitForTimeout(aventKo ? 3000 : 1500);
   const t = async () => (await p.evaluate(() => (document.querySelector("#v-trophees") || {}).innerText || "")).replace(/\s+/g, " ");
   const a = { texte: await t(), onglets: await p.evaluate(() => [...document.querySelectorAll("#v-trophees .jx-tabs [data-jxo], #v-trophees .saison .pod-tabs [data-pod]")].map(x => x.textContent.trim())) };
+  a.rang = await p.evaluate(() => { try { return htmlClassementAvent("cadeaux"); } catch (e) { return "?" + e.message; } });
+  a.roi = await p.evaluate(() => { try { const r = rangRoiAvent(); return (r && r.long || "") + " | " + courseRoiAvent(true).filter(x => x.jeux).map(x => x.nom).join(); } catch (e) { return "?" + e.message; } });
   let apres = ""; if (attendre) { await p.waitForTimeout(9000); apres = await t(); }
   await ctx.close(); return { a, apres, err };
 }
@@ -59,6 +63,13 @@ async function scene(b, { date, session, mode, onglet, attendre }) {
   err.push(...C.err);
   dire(/Devlin/.test(C.a.texte) && /22/.test(C.a.texte) && !/Chargement du classement/.test(C.a.texte), "C · à 1,5 s, janvier 2027 : le classement des jeux de la saison est déjà là (copie : Devlin 22 pts)");
   dire(/31/.test(C.apres), "D · janvier 2027 : la réponse du serveur (Devlin 31 pts) remplace la copie");
+  // relecture jeu-code-donnees (04/12) : jamais un faux roi le 25/12 avec la copie du 24 ; jamais une copie périmée « en direct » quand l'Avent est en panne
+  const R = await scene(b, { date: "2026-12-24T20:00:00", apresDate: "2026-12-25T10:00:00", session: { role: "perso", nom: "Devlin" }, mode: "bourse", onglet: "jouer", attendre: true, roi: "Clément" });
+  err.push(...R.err);
+  dire(!/Roi de Noël[^.]{0,40}Kévin|🥇 ?Kévin/.test(R.a.texte) && !/Kévin/.test(R.a.roi), "F · le 25/12, copie prise le 24 au soir, serveur lent : aucun faux roi (Kévin) affiché avant la réponse");
+  const K = await scene(b, { date: "2026-12-03T10:00:00", apresDate: "2026-12-04T10:00:00", session: { role: "admin" }, mode: "jeux", onglet: "classement", aventKo: true });
+  err.push(...K.err);
+  dire(!/212/.test(K.a.texte) && !/Ton rang|1er sur 1/.test(K.a.rang), "G · partie Avent en panne : la copie d'hier n'est pas montrée « en direct », jamais « Ton rang » ni « 1er sur 1 »");
   dire(!err.length, "E · 0 erreur JS" + (err.length ? " : " + err.slice(0, 3).join(" | ") : ""));
   await b.close();
   console.log(res.every(Boolean) ? "Tout est OUI" : res.filter(x => !x).length + " NON"); process.exit(res.every(Boolean) ? 0 : 1);

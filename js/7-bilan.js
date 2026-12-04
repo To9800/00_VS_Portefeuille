@@ -785,11 +785,15 @@ function restaurerDefil(vue) {
     const v = x.target.closest && x.target.closest("[data-vue]"); if (v) vues.add(v); }); vues.forEach(v => { restaurerDefil(v); if (typeof assurerRappel === "function") assurerRappel(v); assurerBandeauReleve(v); }); })
     .observe(m, { childList: true, subtree: true });
 })();
-function toast(t) {   // v16.29 : une croix pour fermer tout de suite (il se ferme toujours tout seul après quelques secondes)
+function toast(t, o) {   // v16.29 : une croix pour fermer tout de suite (il se ferme toujours tout seul après quelques secondes)
+  // v22.02 (Théo, 04/12) : o.reste = reste affiché jusqu'à la croix (un message important qu'on n'a pas le temps de lire) ; o.action = { lib, fn } : un bouton en plus
+  o = o || {};
   const el = $("#toast"), h = hoteFenetre(); if (el.parentNode !== h) h.appendChild(el);   // trésor compact, 26/11 : en plein écran (course, trésor), le message s'affiche DANS le plein écran
-  el.innerHTML = '<span class="tst-t"></span><button class="tst-x" type="button" aria-label="Fermer">✕</button>'; el.querySelector(".tst-t").textContent = t;
+  el.innerHTML = '<span class="tst-t"></span>' + (o.action ? '<button class="tst-a" type="button"></button>' : "") + '<button class="tst-x" type="button" aria-label="Fermer">✕</button>'; el.querySelector(".tst-t").textContent = t;
+  el.classList.toggle("tst-reste", !!o.reste);
   el.querySelector(".tst-x").addEventListener("click", ev => { ev.stopPropagation(); clearTimeout(minuteur); el.hidden = true; });
-  el.hidden = false; clearTimeout(minuteur); minuteur = setTimeout(() => { el.hidden = true; }, Math.max(4200, String(t).length * 50)); }
+  if (o.action) { const a = el.querySelector(".tst-a"); a.textContent = o.action.lib; a.addEventListener("click", ev => { ev.stopPropagation(); clearTimeout(minuteur); el.hidden = true; try { o.action.fn(); } catch (e) { } }); }
+  el.hidden = false; clearTimeout(minuteur); if (!o.reste) minuteur = setTimeout(() => { el.hidden = true; }, Math.max(4200, String(t).length * 50)); }
 
 /* ---------- Navigation ---------- */
 const VUES = ["classement", "mois", "fiche", "trophees", "moi"];

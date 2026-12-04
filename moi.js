@@ -8016,7 +8016,20 @@ function lancerFetes(file) {
 function toastPalier(x) {
   const m = masquerPalier(x), n = prochaineRec(x.groupe);
   if (x.groupe === "pat" && !reduit) { const f = document.querySelector("#v-moi .m-hero .m-flaps"); if (f) { f.classList.remove("m-jourj"); void f.offsetWidth; f.classList.add("m-jourj"); setTimeout(() => f.classList.remove("m-jourj"), 3600); } if (window.SONS && SONS.succes) SONS.succes(); }   // lot 62 · « le jour J » : un reflet d'or sur le total
-  toast("Palier franchi : " + m.titre + " ✓" + (n ? " · prochaine récompense : " + (surpriseCachee(n.r[0][0], n.r[0][1]) ? "une surprise" : nomObj(n.r[0][0], n.r[0][1])) : ""));
+  // v22.02 (Théo, 04/12 : « j'avais pas compris ») : on dit clairement qu'il n'y a pas d'objet à CE palier, quel est le prochain et quand ; la bulle reste jusqu'à la croix
+  let suite = "";
+  if (n) { const [t, id] = n.r[0], s = SORTES.find(y => y[0] === t), sur = surpriseCachee(t, id), mr = moisRestants(n.x);
+    suite = " Prochain objet : " + (sur ? "une surprise" : (s ? s[1].toLowerCase() + " " : "") + "« " + nomObj(t, id) + " »") + ", au palier « " + masquerPalier(n.x).titre + " »" +
+      (typeof mr === "number" && mr > 0 ? " (dans " + Math.ceil(mr) + " mois)" : "") + "."; }
+  toast("✓ Palier franchi : " + m.titre + ". Pas d'objet à ce palier." + suite, { reste: true, action: { lib: "Voir", fn: () => allerFamillePalier(x.groupe) } });
+}
+/** v22.02 · ouvre Missions sur la famille d'un palier (dépliée, à l'écran) */
+function allerFamillePalier(g) {
+  PREF.onglet = "missions"; garderPref(); palOuverts.add(g);
+  if (typeof allerA === "function" && !vueMoi()) allerA("moi"); else rendre();
+  setTimeout(() => { const v = document.querySelector("#v-moi"), d = v && v.querySelector('details.pl-bloc[data-fam="' + g + '"]'); if (!d) return;
+    const grp = d.parentElement.closest("details.pl-grp"); if (grp) { grp.open = true; palOuverts.add(grp.dataset.grp); }
+    d.open = true; d.scrollIntoView({ block: "start", behavior: reduit ? "auto" : "smooth" }); }, 150);
 }
 /** l'aperçu d'un objet dans une fête (le vrai objet : palette, nuancier, courbe…) */
 function apercuFete(t, id) { return t === "aff" ? '<span class="m-flaps">' + flaps("12", false, id) + "</span>" : t === "titre" ? '<span class="vs-em">🏷️</span>' : apercuObj(t, id); }

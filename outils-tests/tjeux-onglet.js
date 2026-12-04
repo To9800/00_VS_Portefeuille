@@ -332,9 +332,9 @@ async function sauts(b, ancien) {
       "⭐ la stat du jour en grand, avec sa phrase entière : « 🏃 Devlin : record +120 % aujourd'hui · 🎁 Les cadeaux du traîneau : de 40 à 88 cadeaux » (le bond du jour), et la tuile 🏃 n'est pas répétée" + tag, { ved: kp.ved, cles });
     ok(kp.fams.map(f => f.titre.toLowerCase()).join("|") === "🏅 exploits|🕐 habitudes|🎁 la bande|🎮 par jeu" && kp.fams.every(f => f.rangs === 1),
       "les 4 familles, dans l'ordre, une rangée chacune avec son petit titre : 🏅 Exploits · 🕐 Habitudes · 🎁 La bande · 🎮 Par jeu" + tag, kp.fams.map(f => f.titre + " " + f.rangs));
-    ok(kp.fams[0].cles.join() === "prog,nuit,acharne" && kp.fams[1].cles.join() === "tot,tard,serie" && kp.fams[2].cles.join() === "parties" && kp.fams[3].cles.join() === "g-renne,g-cadeaux" &&
+    ok(kp.fams[0].cles.join() === "prog,nuit,acharne" && kp.fams[1].cles.join() === "tot,tard,serie,chouchou" && kp.fams[2].cles.join() === "parties" && kp.fams[3].cles.join() === "g-renne,g-cadeaux" &&
       /📈 \+158\s% Théo · 🦌/.test(T) && /🦉 à 1 h 05 Devlin/.test(T) && /🌅 à 6 h 42 Théo/.test(T) && /🌙 à 23 h 58 Devlin/.test(T) && /🔥 3 jours Théo/.test(T) && /✋ 23 essais Kévin/.test(T) && /🎮 90 parties/.test(T) && /🎁 4\s?321 cadeaux/.test(T) && /🦌 612 trouvés/.test(T),
-      "chaque stat dans sa famille : 🏅 📈 +158 % Théo · 🦌 (l'icône du jeu), 🦉 à 1 h 05 Devlin · 🕐 🌅 à 6 h 42 Théo, 🌙 à 23 h 58 Devlin, 🔥 3 jours, ✋ Kévin 23 essais · 🎁 🎮 90 parties · 🎮 Par jeu, le plus récent d'abord : 🦌 612 trouvés, 🎁 4 321 cadeaux" + tag, T);
+      "chaque stat dans sa famille : 🏅 📈 +158 % Théo · 🦌 (l'icône du jeu), 🦉 à 1 h 05 Devlin · 🕐 🌅 à 6 h 42 Théo, 🌙 à 23 h 58 Devlin, 🔥 3 jours, 💛 ton chouchou (🦌 17 parties), ✋ Kévin 23 essais · 🎁 🎮 90 parties · 🎮 Par jeu, le plus récent d'abord : 🦌 612 trouvés, 🎁 4 321 cadeaux" + tag, T);
     ok(kp.fams.every(f => f.visibles === f.tuiles.length && !f.defile && f.rangs === 1 && f.tuiles.length <= 4),
       "(Théo, 03/12) TOUTES les tuiles d'un coup, sans glisser : une rangée par famille, 4 au plus" + tag, kp.fams.map(f => f.visibles + "/" + f.tuiles.length + (f.defile ? " défile" : "")));
     { const c = await p.evaluate(() => [...document.querySelectorAll(".jx-kpi .jx-k b, .jx-kpi .jx-k small")].filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent));
@@ -352,11 +352,23 @@ async function sauts(b, ancien) {
     const st = await p.evaluate(() => { const z = document.querySelector(".jx-stats"), lire = () => z.querySelector(".jx-ved").innerText, a = lire(); z._h = ""; jxPatch(z, htmlJeuxOnglet()); const b = lire();
       const m0 = window.moiVrai; window.moiVrai = () => "Kévin"; z._h = ""; jxPatch(z, htmlJeuxOnglet()); const c = lire(); window.moiVrai = m0; z._h = ""; jxPatch(z, htmlJeuxOnglet()); return { a, b, c }; });
     ok(st.a === st.b && st.a === st.c, "⭐ la stat du jour est stable (redessinée : la même) et la même pour tout le monde (vue par Kévin : la même)" + tag, st);
+    // 👑 🥇 (Théo, 04/12 : une 4e tuile) le roi des jeux (1er du plus de jeux) et les médailles d'or de la bande
+    const r4 = await p.evaluate(() => { const X = jxDonnees(), C = JSON.parse(JSON.stringify(X.C)), j = X.joues;
+      const sans = jxTuiles(X.S, X.C, j).filter(t => t.k === "roi" || t.k === "or").map(t => t.k);
+      j.forEach(g => { const i = C[g].findIndex(x => x.nom === "Kévin"); if (i > 0) C[g].unshift(C[g].splice(i, 1)[0]); C[g][0] = Object.assign({}, C[g][0], { score: JEUX_AVENT[g].bas ? PALIERS_NOEL[g][2] : PALIERS_NOEL[g][2] + 1 }); });
+      const T = jxTuiles(X.S, C, j), r = T.find(t => t.k === "roi"), o = T.find(t => t.k === "or"); return { sans, r: r && [r.v, r.lab, r.fam, r.txt], o: o && [o.v, o.lab, o.fam] }; });
+    ok(r4.r && r4.r[0] === "2 × 1er" && r4.r[1] === "Kévin" && r4.r[2] === "exploits" && /1er de 2 jeux sur 2/.test(r4.r[3]) && r4.o && r4.o[0] === "2" && r4.o[1] === "médailles d'or" && r4.o[2] === "bande",
+      "👑 le roi des jeux (Kévin, « 2 × 1er », dans Exploits) et 🥇 « 2 médailles d'or » (dans La bande) dès qu'ils existent" + tag, r4);
+    { const j0 = await p.evaluate(() => { const D0 = window.jxDonnees; window.__D0 = D0; window.jxDonnees = () => { const X = D0(), C = JSON.parse(JSON.stringify(X.C));
+        X.joues.forEach(g => { const i = C[g].findIndex(x => x.nom === "Kévin"); if (i > 0) C[g].unshift(C[g].splice(i, 1)[0]); C[g][0] = Object.assign({}, C[g][0], { score: JEUX_AVENT[g].bas ? PALIERS_NOEL[g][2] : PALIERS_NOEL[g][2] + 1 }); });
+        return Object.assign({}, X, { C }); }; const z = document.querySelector(".jx-stats"); z._h = ""; jxPatch(z, htmlJeuxOnglet()); scrollTo(0, 0); return 1; });
+      await bloc(p, ".jx-kpi", "36-quatre-par-rangee" + suf);
+      await p.evaluate(() => { window.jxDonnees = window.__D0; const z = document.querySelector(".jx-stats"); z._h = ""; jxPatch(z, htmlJeuxOnglet()); }); }
     // ⭐ à défaut d'événement du jour : une stat du mois qui tourne chaque jour (même jour = même choix), jamais négative, jamais « ta série »
     const rot = await p.evaluate(() => { const X = jxDonnees(), H0 = JX_HISTO.h; JX_HISTO.h = null;
       const jour = d => { const S = Object.assign({}, X.S, { aujourdhui: 20261200 + d }), T = jxTuiles(S, X.C, X.joues), V = jxVedette(S, X.C, X.joues, T); return V ? V.k + ":" + V.t : "—"; };
       const L = [3, 4, 5, 6, 7, 8, 9, 10, 11].map(jour), L2 = [3, 4, 5, 6, 7, 8, 9, 10, 11].map(jour); JX_HISTO.h = H0; return { L, meme: L.join() === L2.join() }; });
-    ok(rot.meme && new Set(rot.L).size >= 6 && rot.L.every(x => /^(nuit|prog|serie|tot|tard|acharne|g-\w+|parties):/.test(x)) && rot.L[0] === "tot:Théo, le lève-tôt : un record à 6 h 42" && rot.L[1] === "tard:Devlin, le noctambule : un record à 23 h 58" && !rot.L.some(x => /Ta série|-\d/.test(x)),
+    ok(rot.meme && new Set(rot.L).size >= 6 && rot.L.every(x => /^(nuit|prog|serie|tot|tard|acharne|g-\w+|parties|roi|or):/.test(x)) && rot.L[0] === "tot:Théo, le lève-tôt : un record à 6 h 42" && rot.L[1] === "tard:Devlin, le noctambule : un record à 23 h 58" && !rot.L.some(x => /Ta série|-\d/.test(x)),
       "⭐ sans événement du jour : une stat du mois qui tourne chaque jour (le 3 : 🌅 lève-tôt, le 4 : 🌙 noctambule…), même jour = même choix, jamais négative" + tag, rot.L);
     // une famille vide disparaît (ici aucun exploit : ni bond, ni progression, ni record de nuit, ni acharné) ; les autres restent
     const vide = await p.evaluate(() => { const z = document.querySelector(".jx-stats"), S0 = AVENT_SRV, H0 = JX_HISTO.h, S = JSON.parse(JSON.stringify(S0));

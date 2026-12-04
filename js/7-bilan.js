@@ -955,6 +955,31 @@ function fermerFenetreOuverte() {
    - « retour » ferme d'abord la fenêtre ouverte, puis Moi › Aujourd'hui, puis l'onglet d'accueil ; sur l'accueil, un petit
      message ; jamais de sortie de l'appli (c'était l'écran blanc), jamais de fermeture forcée ;
    - au retour de veille (page ressortie du cache du navigateur), on redessine : une page restée vide = l'écran blanc. */
+/* v22.07 (Théo, 04/12 : « le bouton retour dans le Podium doit ramener à l'écran précédent, pas à Moi ») · l'historique du Podium :
+   chaque changement d'écran (vue, 🏁 Bourse / 🎮 Jeux / 🗄️ Vitrine, onglet, sous-onglet) qui arrive DANS le Podium note l'écran d'avant ;
+   « retour » dans le Podium revient à cet écran (onglet par onglet, puis la vue d'où l'on venait) ; sans historique, comme avant (l'accueil). */
+const NAV = { pile: [], der: null, refait: false };
+function navEtat() {
+  try { const v = VUE_AFFICHEE || vueActive(), e = { v };
+    if (v === "trophees") { e.p = ETAT.podium; if (typeof jxActif === "function" && jxActif()) { e.m = jxMode(); e.o = jxOnglet(); if (typeof VIT !== "undefined") e.s = VIT.sous; }
+      if (typeof VIT_ONGLET !== "undefined") e.t = VIT_ONGLET; }
+    return JSON.stringify(e); } catch (x) { return null; }
+}
+function navNoter() {
+  if (NAV.refait) return; const n = navEtat(); if (!n) return;
+  if (NAV.der && n !== NAV.der && JSON.parse(n).v === "trophees") { NAV.pile.push(NAV.der); if (NAV.pile.length > 30) NAV.pile.shift(); }
+  if (JSON.parse(n).v !== "trophees") NAV.pile.length = 0;   // hors du Podium, l'historique repart de zéro
+  NAV.der = n;
+}
+function navRetour() {
+  const e = JSON.parse(NAV.pile.pop()); NAV.refait = true;
+  try { if (e.v === "trophees") { if (e.m) jxChoisir(e.m); if (e.o) jxChoisirOnglet(e.o); if (e.s && typeof VIT !== "undefined") { VIT.sous = e.s; VIT.q = ""; VIT.choix = false; } if (e.t && typeof VIT_ONGLET !== "undefined") VIT_ONGLET = e.t;
+      if (e.p) ETAT.podium = e.p; if (typeof ECU_NOUV !== "undefined") ECU_NOUV = null; garder(); if (VUE_AFFICHEE !== "trophees") montrerVue("trophees"); else rendreTrophees(); }
+    else montrerVue(e.v);
+  } finally { NAV.refait = false; NAV.der = navEtat(); }
+}
+["click", "touchend"].forEach(t => document.addEventListener(t, () => setTimeout(navNoter, 60), true));
+setTimeout(() => { NAV.der = navEtat(); }, 0);
 const estGarde = () => { try { return !!(history.state && history.state.vs === "garde"); } catch (e) { return false; } };
 function armerRetour() {
   if (estGarde()) return;
@@ -971,6 +996,7 @@ function armerRetour() {
     else if (fermerFenetreOuverte()) { /* fenêtre fermée */ }
     else if (cur === "moi" && window.Moi && window.Moi.retour && window.Moi.retour()) { /* Moi › Aujourd'hui */ }
     else if (cur === "fiche" && FICHE_RETOUR) retourPodiumFiche();   // v20.71 : fiche ouverte depuis le Podium → retour au Podium
+    else if (VUE_AFFICHEE === "trophees" && (navNoter(), NAV.pile.length)) navRetour();   /* la vue vraiment affichée (l'adresse vient déjà de revenir en arrière) */   // v22.07 : dans le Podium, l'écran précédent
     else if (cur !== acc) montrerVue(acc);
     else toast("Tu es sur l'accueil. Pour quitter, utilise le bouton ou le geste « accueil » du téléphone");
     try { const vv = stock.get(CLES.vue) || acc; if (location.hash !== "#" + vv) history.replaceState(history.state, "", "#" + vv); } catch (x) {}   // l'adresse suit l'onglet affiché

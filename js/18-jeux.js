@@ -499,7 +499,7 @@ function jxObjets() {
 function htmlObjetsJeux() {
   const tete = jxTete("🎖️ Ton butin", "objets et trophées gagnés aux mini-jeux, au calendrier et à la chasse au trésor");
   const vit = typeof vitOn === "function" && vitOn();
-  const pied = '<p class="jx-onote" data-jxb="obj-note">' + (vit ? "🗄️ Tout ce que tu as gagné, jeux et Bourse, est réuni dans 🏁 Bourse › Vitrine." : "🏁 Les objets gagnés à la Bourse sont dans 🏁 Bourse › Écurie.") + " En 2027, chaque mini-jeu apportera les siens ici.</p>";
+  const pied = '<p class="jx-onote" data-jxb="obj-note">' + (vit ? "🗄️ Tout ce que tu as gagné, jeux et Bourse, est réuni dans 🗄️ Vitrine (en haut)." : "🏁 Les objets gagnés à la Bourse sont dans 🏁 Bourse › Écurie.") + " En 2027, chaque mini-jeu apportera les siens ici.</p>";
   if (JX_OBJ.nouv === null) { JX_OBJ.nouv = jxNouvJeux(); if (JX_OBJ.nouv.length) marquerVus(jxNom(), JX_OBJ.nouv); }   // ✨ montrés pendant cette visite, puis vus
   let X; try { X = jxObjets(); } catch (e) { return tete + '<p class="jx-vide" data-jxb="obj-err">Les objets n\'ont pas pu s\'afficher.</p>' + pied; }
   const { moi, L } = X; if (!moi) return tete + '<p class="jx-vide" data-jxb="obj-moi">Choisis ton pilote pour voir tes objets.</p>' + pied;
@@ -810,7 +810,7 @@ function jxGlisserVers(sens) {
   for (let k = 0; k < R.length; k++) { const L = jxRangee(v, R[k]), i = jxActuel(L); if (i < 0) continue; const n = L[i + sens]; if (!n) continue; n.click(); fait = k; break; }
   if (fait < 0) return false;
   if (fait > 0) {   // une rangée du dessus a changé : on arrive au bout de chaque rangée intérieure (le premier en avançant, le dernier en revenant)
-    const R2 = jxRangees(); for (let k = R2.length - 2; k >= 0; k--) { const L = jxRangee(document.querySelector("#v-trophees"), R2[k]); if (!L.length) continue; const c = sens > 0 ? L[0] : L[L.length - 1]; if (jxActuel(L) !== L.indexOf(c)) c.click(); } }
+    const R2 = jxRangees(); for (let k = fait === R.length - 1 ? R2.length - 2 : fait - 1; k >= 0; k--) {   /* seulement les rangées à l'intérieur de celle qui a changé */ const L = jxRangee(document.querySelector("#v-trophees"), R2[k]); if (!L.length) continue; const c = sens > 0 ? L[0] : L[L.length - 1]; if (jxActuel(L) !== L.indexOf(c)) c.click(); } }
   const v2 = document.querySelector("#v-trophees"), m = jxMode();
   if (!reduit && v2) { const z = v2.querySelector(m === "jeux" ? ".jx-stats" : ".saison .s-corps"); if (z) { z.classList.remove("jx-glisse-g", "jx-glisse-d"); void z.offsetWidth; z.classList.add(sens > 0 ? "jx-glisse-g" : "jx-glisse-d");
     setTimeout(() => z.classList.remove("jx-glisse-g", "jx-glisse-d"), 260); } }

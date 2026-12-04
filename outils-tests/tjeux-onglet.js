@@ -768,7 +768,7 @@ async function sauts(b, ancien) {
           const T = (cx, cy) => new Touch({ identifier: 1, target: el, clientX: cx, clientY: cy });
           el.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [T(x, y)], changedTouches: [T(x, y)] })); await new Promise(f => setTimeout(f, ms || 120));
           el.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [T(x + dx, y + dy)] })); await new Promise(f => setTimeout(f, 350));
-          return jxMode() === "jeux" ? jxOnglet() : "bourse:" + ongletPodium(); }, [sel, dx, dy, ms]);
+          return jxMode() === "jeux" ? jxOnglet() : jxMode() === "vitrine" ? "vitrine:" + VIT.sous : "bourse:" + ongletPodium(); }, [sel, dx, dy, ms]);
       const L = [];
       L.push(await gl(".jx-stats", -120, 10));   // → classement
       L.push(await gl(".jx-stats", -120, 0));    // → stats
@@ -782,8 +782,8 @@ async function sauts(b, ancien) {
       await p.evaluate(() => { jxChoisir("bourse"); ETAT.podium = "stand"; rendreTrophees(); }); await p.waitForTimeout(500);
       const bo = await p.evaluate(() => [...document.querySelectorAll("#v-trophees .saison .pod-tabs button")].filter(x => x.offsetParent).map(x => x.dataset.pod).join());
       const B = [await gl("#v-trophees .saison .s-corps", 120, 0), await gl("#v-trophees .saison .pod-tabs", -120, 0)];
-      ok(L.join() === "classement,stats,stats,stats,stats,stats,classement,stats,objets,objets" && /stand/.test(bo) && B[0] === "bourse:gp" && B[1] === "bourse:stand" && !err.length,
-        "👉 glisser : Jouer → Classement → Stats ; rien sur la courbe, ni trop court, ni en faisant défiler, ni trop lent ; ← revient ; au bout rien ; dans 🏁 Bourse aussi (Stand ← Course)", { L, bo, B, err });
+      ok(L.join() === "classement,stats,stats,stats,stats,stats,classement,stats,objets,vitrine:montrer" && /stand/.test(bo) && B[0] === "bourse:gp" && B[1] === "bourse:stand" && !err.length,
+        "👉 glisser : Jouer → Classement → Stats ; rien sur la courbe, ni trop court, ni en faisant défiler, ni trop lent ; ← revient ; au bout des Jeux → 🗄️ Vitrine (v22.07) ; dans 🏁 Bourse aussi (Stand ← Course)", { L, bo, B, err });
       await ctx.close(); }
     { // 👉 un joueur (jeux pas encore ouverts) : aucun glissement, rien ne change pour lui
       const { ctx, p, err } = await page(b, { session: CLEMENT, ouvertes: [1, 2, 3] });

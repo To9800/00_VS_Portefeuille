@@ -14,34 +14,37 @@
   const clamp = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t;
   function alea(s) { return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
 
-  /* ---------- les séquences d'une nuit (90 s), qui tournent en boucle tant qu'il reste des plumes ; t0, t1 = temps dans la nuit ;
-     v = vitesse du défilement de la 1re nuit (unités/s), 0 = la tour (défilement vers le haut) ---------- */
-  const SEGS = [
-    { k: "dehors", t0: 0, t1: 15, v: 125, nom: "🏰 Devant les tours" },
-    { k: "salle", t0: 15, t1: 28, v: 118, nom: "🕯️ La salle des banquets" },
-    { k: "courants", t0: 28, t1: 38, v: 132, nom: "💨 Le vent se lève : les courants d'air t'emportent en boucle" },
-    { k: "tour", t0: 38, t1: 50, v: 0, nom: "🗼 La tour : le vent te pousse de côté, monte par les trous !" },
-    { k: "chene", t0: 50, t1: 63, v: 138, nom: "⛈️ L'orage sur la forêt sombre : gare au vieux chêne et à la foudre" },
-    { k: "lac", t0: 63, t1: 75, v: 145, nom: "🌊 Le lac sous l'orage" },
-    { k: "lune", t0: 75, t1: 90, v: 150, nom: "🌕 Pleine lune : chaque lettre compte double !" }
+  /* ---------- les séquences d'une nuit, qui tournent en boucle tant qu'il reste des plumes ; t0, t1 = temps dans la nuit ; v = vitesse du défilement
+     de base (unités/s), 0 = la tour (défilement vers le haut). 04/12 (Théo : « beaucoup plus dynamique, sans être trop dur au début ») : la 1re nuit
+     dure 60 s (les mêmes séquences, plus courtes : d1), les suivantes 90 s (d) ; et la difficulté monte EN CONTINU, séquence après séquence (montee),
+     au lieu d'un palier par nuit. Le serveur (Hibou.js) connaît les mêmes durées (pleine lune de chaque nuit, pour recalculer les points). ---------- */
+  const SEQ = [
+    { k: "dehors", d: 15, d1: 10, v: 125, nom: "🏰 Devant les tours" },
+    { k: "salle", d: 13, d1: 9, v: 118, nom: "🕯️ La salle des banquets" },
+    { k: "courants", d: 10, d1: 8, v: 132, nom: "💨 Le vent se lève : les courants d'air t'emportent en boucle" },
+    { k: "tour", d: 12, d1: 8, v: 0, nom: "🗼 La tour : le vent te pousse de côté, monte par les trous !" },
+    { k: "chene", d: 13, d1: 9, v: 138, nom: "⛈️ L'orage sur la forêt sombre : gare au vieux chêne et à la foudre" },
+    { k: "lac", d: 12, d1: 7, v: 145, nom: "🌊 Le lac sous l'orage" },
+    { k: "lune", d: 15, d1: 9, v: 150, nom: "🌕 Pleine lune : chaque lettre compte double !" }
   ];
-  { let x = 0; SEGS.forEach((s, i) => { s.i = i; s.x0 = x; x += s.v * (s.t1 - s.t0); s.x1 = x; }); }
-  const SEG = {}; SEGS.forEach(s => { SEG[s.k] = s; });
-  const LONG_NUIT = SEGS[SEGS.length - 1].x1;
-  function segA(tl) { for (let i = SEGS.length - 1; i > 0; i--) if (tl >= SEGS[i].t0) return SEGS[i]; return SEGS[0]; }
-  const nuitDe = t => Math.max(0, Math.floor(t / NUIT)), tNuit = t => t - nuitDe(t) * NUIT;
-  const cielA = tl => tl < 28 ? 0 : tl < 50 ? 1 : tl < 75 ? 2 : 3;   // calme, vent (les courants, la tour), orage (la forêt, le lac), pleine lune
+  const NUIT1 = SEQ.reduce((a, q) => a + q.d1, 0);   // 60 s (la 1re nuit) ; NUIT = 90 s (les suivantes)
+  const debutNuit = k => k > 0 ? NUIT1 + (k - 1) * NUIT : 0, dureeNuit = k => k > 0 ? NUIT : NUIT1;
+  const nuitDe = t => t < NUIT1 ? 0 : 1 + Math.floor((t - NUIT1) / NUIT), tNuit = t => t - debutNuit(nuitDe(t));
+  /** la difficulté (le « niveau ») au temps T de la tournée : rien ne bouge les 15 premières secondes (le temps de prendre le geste), puis elle monte
+   *  sans à-coup d'un niveau par minute (avant : un palier toutes les 90 s). Chaque séquence prend le niveau de son début. */
+  const MONTEE_T0 = 15, MONTEE_T = 50, montee = T => T > MONTEE_T0 ? (T - MONTEE_T0) / MONTEE_T : 0;
+  const cielA = i => i < 2 ? 0 : i < 4 ? 1 : i < 6 ? 2 : 3;   // (par séquence) calme, vent (les courants, la tour), orage (la forêt, le lac), pleine lune
   const PLAFOND = 150, TABLES = 566;
 
-  /** la difficulté de la nuit k (0 = la première, celle du prototype) : TOUT monte à chaque nuit, sans jamais s'arrêter, en s'approchant des
+  /** la difficulté au niveau x (0 = le début, celui du prototype ; x peut être fractionnaire) : TOUT monte, sans jamais s'arrêter, en s'approchant des
    *  limites d'un humain (réaction 0,25 s, un geste toutes les 0,18 s au mieux) sans jamais les franchir :
    *  - la vitesse monte vite puis se rapproche de ×1,5 (225 unités/s : un obstacle reste au moins 1,15 s à l'écran avant d'arriver sur le hibou) ;
    *  - ensuite, c'est surtout la densité qui monte (plus de chauves-souris, de flèches, d'éclairs, des alternances haut/bas) et les fenêtres s'espacent. */
-  const NIVS = [];
-  function niveau(k) {
-    if (NIVS[k]) return NIVS[k];
-    const av = 1 - Math.pow(.7, k), ad = 1 - Math.pow(.88, k);
-    return (NIVS[k] = { k, fv: 1 + .5 * av,   // vitesse du défilement (et de la tour)
+  const NIVS = {};
+  function niveau(x) {
+    if (NIVS[x]) return NIVS[x];
+    const av = 1 - Math.pow(.7, x), ad = 1 - Math.pow(.88, x);
+    return (NIVS[x] = { k: x, fv: 1 + .5 * av,   // vitesse du défilement (et de la tour)
       fd: 1 - .28 * ad,                       // écart entre deux cases du parcours (densité)
       pT: .8 * ad,                            // part des fenêtres « en trop » remplacées par un danger (fenêtres plus espacées)
       pZ: .6 * ad,                            // part des dangers doublés en alternance (une flèche ou un danger haut, puis une chauve-souris en bas)
@@ -51,14 +54,22 @@
       ft: 1 + .2 * av,                        // tour : elle défile un peu plus vite (moins que dehors : il faut le temps d'attendre le trou de la poutre suivante)
       gw: 140 - 34 * ad, fh: 1 - .1 * ad });  // tour : trous des poutres plus étroits, poutres un peu plus rapprochées
   }
-  /** la position de la caméra (abscisse du monde) au temps t : chaque nuit défile un peu plus vite que la précédente */
-  const X0 = [0];
-  function x0Nuit(k) { while (X0.length <= k) { const j = X0.length - 1; X0.push(X0[j] + LONG_NUIT * niveau(j).fv); } return X0[k]; }
-  const wx = (k, xb) => x0Nuit(k) + niveau(k).fv * xb;   // une abscisse de la 1re nuit, portée dans la nuit k
-  function camX(t) { if (t < 0) t = 0; const k = nuitDe(t), tl = t - k * NUIT, s = segA(tl); return wx(k, s.x0 + s.v * (tl - s.t0)); }
+  /** les séquences de la nuit k, toutes calculées une fois : temps (t0, t1), niveau (N, lam), vitesse réelle (v = vb × N.fv) et abscisses du monde (X0, X1) */
+  const NT = [];
+  function segsNuit(k) {
+    if (NT[k]) return NT[k];
+    let X = k ? segsNuit(k - 1).fin : 0, t = 0; const L = [], t0n = debutNuit(k);
+    SEQ.forEach((q, i) => { const d = k ? q.d : q.d1, lam = montee(t0n + t), N = niveau(lam), v = q.v * N.fv;
+      L.push({ k: q.k, i, nom: q.nom, nuit: k, t0: t, t1: t + d, d, vb: q.v, v, fv: N.fv, N, lam, X0: X, X1: X + v * d }); X += v * d; t += d; });
+    L.fin = X; return (NT[k] = L);
+  }
+  function segA(k, tl) { const L = segsNuit(k); for (let i = L.length - 1; i > 0; i--) if (tl >= L[i].t0) return L[i]; return L[0]; }
+  const segAt = t => segA(nuitDe(t), tNuit(t)), tourN = k => segsNuit(k)[3];
+  /** la position de la caméra (abscisse du monde) au temps t */
+  function camX(t) { if (t < 0) t = 0; const k = nuitDe(t), tl = t - debutNuit(k), s = segA(k, tl); return s.X0 + s.v * (tl - s.t0); }
   /** les lieux d'une nuit (pour le dessin) : la salle des banquets, la forêt, l'entrée de la tour */
   const LIEUX = [];
-  function lieux(k) { return LIEUX[k] || (LIEUX[k] = { sa: wx(k, SEG.salle.x0) + HX, sb: wx(k, SEG.salle.x1) + HX, fa: wx(k, SEG.chene.x0) + HX - 60, fb: wx(k, SEG.chene.x1) + HX, tx: wx(k, SEG.tour.x0) + HX }); }
+  function lieux(k) { const L = segsNuit(k); return LIEUX[k] || (LIEUX[k] = { sa: L[1].X0 + HX, sb: L[1].X1 + HX, fa: L[4].X0 + HX - 60, fb: L[4].X1 + HX, tx: L[3].X0 + HX }); }
 
   /* ---------- le parcours (le même pour tous : une graine fixe par nuit ; les records et les fantômes se comparent) ---------- */
   const MOTIFS = { dehors: "LTDLTTLDT", salle: "LFDLFFLDF", courants: "LTDLT", chene: "LTLDTLT", lac: "LTDLTTLD", lune: "LTLTDLTT" };
@@ -79,64 +90,69 @@
   function nouveauP() { return { k: -1, O: [], E: [], A: [], T: {} }; }
   /** ajoute la nuit k au parcours P (les objets sont triés par abscisse ; une nuit est toute entière après la précédente) */
   function ajouterNuit(P, k) {
-    const N = niveau(k), fv = N.fv, r = alea(k ? 2702 + 7919 * k : 2702), rnd = (a, b) => a + r() * (b - a), O = [], E = [], A = [], T = [], t0n = k * NUIT;
+    const LS = segsNuit(k), r = alea(k ? 2702 + 7919 * k : 2702), rnd = (a, b) => a + r() * (b - a), O = [], E = [], A = [], T = [], t0n = debutNuit(k);
+    let N = LS[0].N; const VUS = [];   // le niveau de la séquence en cours de construction ; les fenêtres et lettres déjà placées (les 6 dernières)
+    const fen = (xf, yf) => { VUS.push(xf, yf); if (VUS.length > 12) VUS.splice(0, 2); };
     const lettres = (x, y, n) => { for (let i = 0; i < n; i++) O.push({ k: "lettre", x: x + i * 34, y: y + Math.sin(i * 1.3) * 18, ph: r() * 6, pris: false }); };
     const chauve = (x, y, amp) => ({ k: "chauve", x, y, ph: r() * 6, amp: amp * N.fa, f: 2.4 * N.fo });
     // une gardienne : au-dessus ou en dessous de ce qu'elle garde, à 85 de distance (on peut toujours passer : 85 − 24 − 17 − son battement > 25)
     const garde = (x, y, [ha, ba]) => { const dessus = y - 85 > ha && (y + 85 > ba || r() < .5), yg = dessus ? y - 85 : y + 85; if (yg > ha && yg < ba) O.push(chauve(x, yg, 12)); };
-    for (const s of SEGS) {
+    for (const s of LS) {
       if (s.k === "tour") continue;
-      const v = s.v * fv, X = xb => wx(k, xb);
-      let x = X(s.x0) + HX + 260, n = 0, chap = s.k === "salle" || s.k === "lac";
-      const fin = X(s.x1) + HX - 50, chenes = [], courants = [];
-      if (s.k === "chene") for (let j = 0; j < 3; j++) chenes.push(X(s.x0) + HX + (520 + j * 560) * fv);
-      if (s.k === "courants") for (let j = 0; j < 3; j++) { const cx = X(s.x0) + HX + (420 + j * 390) * fv, cy = 250 + j * 70 % 140;
+      N = s.N; const v = s.v, fv = s.fv, lg = s.vb * s.d, avance = s.lam > 0;   // lg : la longueur de la séquence (à vitesse de base) ; avance : le niveau a commencé à monter
+      let x = s.X0 + HX + 260, n = 0, chap = s.k === "salle" || s.k === "lac";
+      const fin = s.X1 + HX - 50, chenes = [], courants = [];
+      if (s.k === "chene") for (let j = 0; j < 3 && 520 + j * 560 <= lg - 150; j++) chenes.push(s.X0 + HX + (520 + j * 560) * fv);   // 3 vieux chênes (2 la 1re nuit, plus courte)
+      if (s.k === "courants") for (let j = 0; j < 3 && 420 + j * 390 <= lg - 120; j++) { const cx = s.X0 + HX + (420 + j * 390) * fv, cy = 250 + j * 70 % 140;
         const c = { k: "courant", x: cx, y: cy, r: 62, fait: false }; O.push(c); courants.push(c);
         const hf = LH - cy + 50; O.push({ k: "tour", x: cx - 62 - 150, w: 54, h: hf, fen: { y: cy, allumee: true } });   // une fenêtre juste avant la boucle : on vide son sac
         for (let a = 1; a < 6; a++) { const an = Math.PI + a * Math.PI / 3; O.push({ k: "lettre", x: cx + Math.cos(an) * 62, y: cy + Math.sin(an) * 62, ph: a, pris: false, boucle: true }); } }
+      // 04/12 : jamais une fenêtre ou des lettres juste sous une flèche du toit qui arrive moins de 1,2 s après (le piège : on monte les chercher, la flèche tombe dessus)
+      const fleche = (xf, h) => { for (let j = 0; j < VUS.length; j += 2) if (xf - VUS[j] < v * 1.2) h = Math.max(40, Math.min(h, VUS[j + 1] - 82)); return { k: "fleche", x: xf, w: 40, h }; };
       const pres = x2 => courants.some(o => x2 > o.x - 250 * fv && x2 < o.x + 120 * fv) || chenes.some(px => x2 > px - 180 * fv && x2 < px + 60 * fv);
-      const motif = k ? motifNuit(MOTIFS[s.k], N, r) : MOTIFS[s.k];   // une suite de cases : L = lettres, T = tour (fenêtre), F = fenêtre de la salle, D = danger, Z = alternance
+      const motif = avance ? motifNuit(MOTIFS[s.k], N, r) : MOTIFS[s.k];   // une suite de cases : L = lettres, T = tour (fenêtre), F = fenêtre de la salle, D = danger, Z = alternance
       while (x < fin) {
         if (s.k === "courants" && courants.some(o => x > o.x - 250 * fv && x < o.x + 120 * fv)) { x += 60 * fv; continue; }
         if (chenes.some(px => x > px - 180 * fv && x < px + 60 * fv)) { x += 50 * fv; continue; }
         const c = motif[n++ % motif.length], p = r();
-        if (chap && x > (X(s.x0) + X(s.x1)) / 2 + HX) { chap = false; O.push({ k: "chapeau", x, y: 300, ph: 0, pris: false }); }   // un chapeau pointu : une plume de plus
-        else if (c === "L") { const yl = s.k === "salle" ? rnd(220, 480) : rnd(130, 470), nl = p < .6 ? 3 : 2; lettres(x, yl, nl);
-          if (k && r() < N.pG) garde(x + (nl - 1) * 17, yl, s.k === "salle" ? [PLAFOND + 40, TABLES - 40] : [60, LH - 60]); }   // une chauve-souris garde les lettres
+        if (chap && x > (s.X0 + s.X1) / 2 + HX) { chap = false; O.push({ k: "chapeau", x, y: 300, ph: 0, pris: false }); }   // un chapeau pointu : une plume de plus
+        else if (c === "L") { const yl = s.k === "salle" ? rnd(220, 480) : rnd(130, 470), nl = p < .6 ? 3 : 2; lettres(x, yl, nl); fen(x + (nl - 1) * 34, yl - 18);
+          if (avance && r() < N.pG) garde(x + (nl - 1) * 17, yl, s.k === "salle" ? [PLAFOND + 40, TABLES - 40] : [60, LH - 60]); }   // une chauve-souris garde les lettres
 
-        else if (c === "F") O.push({ k: "fenetre", x, y: rnd(260, 470), w: 30, allumee: true });
-        else if (c === "T") { const h = rnd(150, 330), y1 = LH - h + rnd(30, Math.min(90, h - 60)); O.push({ k: "tour", x, w: 54, h, fen: { y: y1, allumee: true } });
-          if (k && r() < N.pG * .6) garde(x + 27, y1, [60, LH - 60]);
-          if (h > 230 && !(k && r() < N.pT)) O.push({ k: "fenetre", x: x + 27, y: Math.min(LH - 90, y1 + rnd(110, 160)), allumee: true }); }   // une haute tour : deux fenêtres (de moins en moins)
+        else if (c === "F") { const o = { k: "fenetre", x, y: rnd(260, 470), w: 30, allumee: true }; O.push(o); fen(x, o.y); }
+        else if (c === "T") { const h = rnd(150, 330), y1 = LH - h + rnd(30, Math.min(90, h - 60)); O.push({ k: "tour", x, w: 54, h, fen: { y: y1, allumee: true } }); fen(x + 27, y1);
+          if (avance && r() < N.pG * .6) garde(x + 27, y1, [60, LH - 60]);
+          if (h > 230 && !(avance && r() < N.pT)) O.push({ k: "fenetre", x: x + 27, y: Math.min(LH - 90, y1 + rnd(110, 160)), allumee: true }); }   // une haute tour : deux fenêtres (de moins en moins)
         else if (c === "Z") {   // l'alternance : un danger en haut, puis 0,65 s plus tard une chauve-souris en bas (il faut redescendre, puis remonter)
           const x2 = x + v * .65;
           if (s.k === "salle") O.push({ k: "lustre", x, y: rnd(225, 300), ph: r() * 6 });
           else if (s.k === "chene") O.push(chauve(x, rnd(150, 200), rnd(15, 25)));
-          else O.push({ k: "fleche", x, w: 40, h: rnd(170, 250) });
+          else O.push(fleche(x, rnd(170, 250)));
           const yb = s.k === "salle" ? rnd(455, 485) : rnd(475, 525), cb = chauve(x2, yb, rnd(14, 24));
           if (!pres(x2)) O.push(cb);
           x = x2;
         }
         else if (s.k === "salle") { if (p < .7) O.push({ k: "lustre", x, y: rnd(225, 320), ph: r() * 6 }); else O.push(chauve(x, rnd(240, 440), rnd(20, 40))); }
-        else if (p < (s.k === "chene" ? 0 : .4)) O.push({ k: "fleche", x, w: 40, h: rnd(80, 190) });
+        else if (p < (s.k === "chene" ? 0 : .4)) O.push(fleche(x, rnd(80, 190)));
         else O.push(chauve(x, rnd(130, 450), rnd(20, 50)));
-        x += rnd(96, 140) * s.v / 125 * fv * N.fd;
+        x += rnd(96, 140) * s.vb / 125 * fv * N.fd;
       }
-      chenes.forEach(px => { const ts = t0n + s.t0 + (px - 215 - X(s.x0)) / v; A.push({ k: "chene", x: px, ts, ta: ts - ANNONCE_CHENE, L: 300, vu: false }); O.push({ k: "chene", x: px, ref: A[A.length - 1] }); });
+      chenes.forEach(px => { const ts = t0n + s.t0 + (px - 215 - s.X0) / v; A.push({ k: "chene", x: px, ts, ta: ts - ANNONCE_CHENE, L: 300, vu: false }); O.push({ k: "chene", x: px, ref: A[A.length - 1] }); });
     }
     O.sort((a, b) => a.x - b.x);
     // la foudre (orage, dehors seulement) : une colonne du ciel jusqu'à une hauteur, annoncée au moins 1,25 s avant de frapper (plus tôt si elle descend
     // plus bas : le temps de redescendre depuis tout en haut) ; jamais près du vieux chêne, et jamais là où une chauve-souris basse ne laisserait plus
     // de place sous l'éclair (deux contraintes incompatibles)
-    for (let t = 51.5; t < 74; t += rnd(1.4, 2.5) * N.fi) { const t1 = t0n + t; if (chenesProches(A, t1)) continue; const ts = t1 + 1.25;
+    for (let t = LS[4].t0 + 1.5; t < LS[5].t1 - 1; t += rnd(1.4, 2.5) * segA(k, t).N.fi) { const t1 = t0n + t; if (chenesProches(A, t1)) continue; const ts = t1 + 1.25;
       const e = { ts, x: camX(ts) + rnd(70, 300), y: rnd(230, 470), vu: false, frappe: false }; e.ta = ts - annonceFoudre(e.y);
       if (placeSousEclair(e, O)) E.push(e); }
     // la tour : poutres (une ouverture chacune), lettres, fenêtres sur les murs ; h = hauteur (monte avec la caméra)
-    for (let h = 450, j = 0; h < TOUR_V * N.ft * 12 - 120; h += rnd(185, 225) * N.fh, j++) {
+    N = LS[3].N;
+    for (let h = 450, j = 0; h < TOUR_V * N.ft * LS[3].d - 120; h += rnd(185, 225) * N.fh, j++) {
       const gw = N.gw, g = j === 0 ? 150 : rnd(50, 310 - gw);   // la 1re poutre laisse le temps d'entrer : son trou est là où le hibou arrive
       T.push({ k: "poutre", h, g, gw });
       T.push({ k: "lettre", x: g + gw / 2, h: h + 70, ph: r() * 6, pris: false });
-      if (!(k && r() < N.pT * .75)) T.push({ k: "fenetre", cote: j % 2, h: h + 100, allumee: true });   // des fenêtres de moins en moins nombreuses
+      if (!(LS[3].lam > 0 && r() < N.pT * .75)) T.push({ k: "fenetre", cote: j % 2, h: h + 100, allumee: true });   // des fenêtres de moins en moins nombreuses
       T.push({ k: "lettre", x: rnd(70, 290), h: h + 115, ph: r() * 6, pris: false });
     }
     for (const o of O) P.O.push(o);
@@ -208,7 +224,7 @@
     return false;
   }
   const bornes = segK => segK === "salle" ? [PLAFOND + 18, TABLES - 10] : [22, LH - 16];
-  const ventA = (t, segK) => cielA(tNuit(t)) === 1 && segK !== "salle" && segK !== "tour" ? Math.sin(t * .9) * 160 : 0;
+  const ventA = (t, segK) => segK === "courants" ? Math.sin(t * .9) * 160 : 0;   // le vent des courants d'air (ni dans la salle, ni dans la tour)
   /** ce qui frappe le hibou placé en (px, y) au temps t, dehors : le nom du danger, ou "" (ne change RIEN : sert au jeu et au pilote « humain parfait »).
    *  tv, m (pilote seulement) : on ne tient compte que de ce qui était déjà visible à l'instant tv ; m = la marge de prudence */
   function danger(P, i0, t, cam, px, y, tv, m) {
@@ -232,19 +248,19 @@
       if (Math.abs(y - sy) < 17 && (px < o.g + 12 || px > o.g + o.gw - 12)) return "une poutre"; }
     return "";
   }
-  const ycTour = t => (tNuit(t) - SEG.tour.t0) * TOUR_V * niveau(nuitDe(t)).ft;
+  const ycTour = t => { const q = tourN(nuitDe(t)); return (tNuit(t) - q.t0) * TOUR_V * q.N.ft; };
   /** un pas de temps (dt = 1/60 s) ; appui = le doigt est posé */
   function etape(S, dt, appui) {
     if (S.fini) return;
     S.t += dt; assurerNuits(S);
     if (S.t >= S.tNext) { S.trace.push(S.px, S.y); S.tNext += TRACE_DT; }
     if (S.inv > 0) S.inv -= dt; if (S.comboT > 0) S.comboT -= dt; else S.combo = 0;
-    const k = nuitDe(S.t), tl = S.t - k * NUIT, sg = segA(tl), N = niveau(k);
+    const k = nuitDe(S.t), tl = S.t - debutNuit(k), sg = segA(k, tl);
     if (k !== S.nuit) { S.nuit = k; S.journal.push(["nuit", S.t, k]); ev(S, "nuit", k, 0); }
     if (sg.i !== S.seg) { S.seg = sg.i; S.segK = sg.k; S.journal.push(["seq", S.t, sg.k]); ev(S, "seq", sg.i, 0);
-      if (sg.k === "tour") { S.tour = true; S.tx = HX; S.tvx = TOUR_VX * N.fv; S.y = 440; S.vy = 0; S.boucle = null; S.px = HX; }
+      if (sg.k === "tour") { S.tour = true; S.tx = HX; S.tvx = TOUR_VX * sg.fv; S.y = 440; S.vy = 0; S.boucle = null; S.px = HX; }
       else if (S.tour) { S.tour = false; S.y = 300; S.vy = 0; S.px = HX; } }
-    const c = cielA(tl); if (c !== S.ciel) { S.ciel = c; ev(S, "ciel", c, 0); }
+    const c = cielA(sg.i); if (c !== S.ciel) { S.ciel = c; ev(S, "ciel", c, 0); }
     S.vent = ventA(S.t, S.segK);
     if (S.tour) return etapeTour(S, dt, appui);
     const cam = camX(S.t), P = S.P;
@@ -279,7 +295,7 @@
   }
   function etapeTour(S, dt, appui) {
     const Yc = ycTour(S.t), T = tourDe(S);
-    if (volTour(S, dt, appui, TOUR_VX * niveau(S.nuit).fv)) toucher(S, "le fond de la tour");
+    if (volTour(S, dt, appui, TOUR_VX * tourN(S.nuit).fv)) toucher(S, "le fond de la tour");
     S.px = S.tx;
     const q = dangerTour(T, Yc, S.px, S.y); if (q) toucher(S, q);
     for (const o of T) {
@@ -361,12 +377,14 @@
     for (const e of S.P.E) { if (e.ta > tv || e.ts + .25 < S.t || e.ts > S.t + 2.5) continue; const x0 = e.x - camX(e.ts) - HX, x1 = e.x - camX(e.ts + .25) - HX;
       if (Math.min(x0, x1) < 40 && Math.max(x0, x1) > -40) c = Math.max(c, Math.min(LH - 60, e.y + 14 + 60)); }
     for (const a of S.P.A) if (a.ta <= tv && a.ts + .45 >= S.t && a.ts < S.t + 2.5) c = Math.min(c, 230);
+    if (!S.tour) { const O = S.P.O, cam = camX(S.t), lim = camX(tv) + LW + 20;   // une flèche du toit déjà visible arrive dans moins d'une seconde : il reste dessous (même si une fenêtre l'attire plus haut)
+      for (let i = S.i0; i < O.length && O[i].x <= lim; i++) { const o = O[i], sx = o.x - cam; if (o.k === "fleche" && sx + o.w > S.px - 30 && sx < S.px + 220) c = Math.max(c, Math.min(LH - 60, o.h + 52)); } }
     return c;
   }
   function planifier(S, cible, react, pasG) {
-    const H_PAS = pasG || H_PAS0, tv = S.t - (react === undefined ? H_REACT : react), P = S.P, k = nuitDe(S.t), tl = S.t - k * NUIT, tour = S.tour, vx = TOUR_VX * niveau(k).fv;
-    const tLim = k * NUIT + (tour ? SEG.tour.t1 : tl < SEG.tour.t0 ? SEG.tour.t0 : (k + 1) * NUIT + SEG.tour.t0) - 1e-6;   // on ne prévoit pas à travers l'entrée ou la sortie de la tour
-    const [haut, bas] = bornes(S.segK), T = tour ? tourDe(S) : null, YcV = tour ? ycTour(Math.max(tv, k * NUIT + SEG.tour.t0)) : 0;
+    const H_PAS = pasG || H_PAS0, tv = S.t - (react === undefined ? H_REACT : react), P = S.P, k = nuitDe(S.t), tl = S.t - debutNuit(k), tour = S.tour, TQ = tourN(k), vx = TOUR_VX * TQ.fv;
+    const tLim = debutNuit(k) + (tour ? TQ.t1 : tl < TQ.t0 ? TQ.t0 : dureeNuit(k) + tourN(k + 1).t0) - 1e-6;   // on ne prévoit pas à travers l'entrée ou la sortie de la tour
+    const [haut, bas] = bornes(S.segK), T = tour ? tourDe(S) : null, YcV = tour ? ycTour(Math.max(tv, debutNuit(k) + TQ.t0)) : 0;
     let meilleur = -Infinity, choix = false;
     const essai = (st, t, d, sc, premier) => {
       for (let ai = 0; ai < 2; ai++) {
@@ -375,7 +393,7 @@
         for (let i = 0; i < H_PAS; i++) {
           tt += PAS; if (tt >= tLim) { fin = true; break; }
           if (tour) { if (volTour(s, PAS, a, vx) || dangerTour(T, ycTour(tt), s.tx, s.y, YcV)) { coup = true; break; } }
-          else { const sk = segA(tNuit(tt)).k, bb = bornes(sk), sol = volPas(s, PAS, a, ventA(tt, sk), bb[0], bb[1]);
+          else { const sk = segAt(tt).k, bb = bornes(sk), sol = volPas(s, PAS, a, ventA(tt, sk), bb[0], bb[1]);
             if (s.retour > 0) { s.px = lerp(s.px, HX, Math.min(1, PAS * 5)); if (Math.abs(s.px - HX) < .5) { s.px = HX; s.retour = 0; } }
             if ((sol && tt > 2.5) || danger(P, S.i0, tt, camX(tt), s.px, s.y, tv, H_MARGE)) { coup = true; break; } }
           v -= Math.abs(s.y - cible) * (1 + d * .15);
@@ -404,7 +422,7 @@
   function extreme(s, dt, haut) { let y = s.y, vy = s.vy; for (let t = 0; t < dt; t += PAS) { vy = clamp(vy + (haut ? -900 : 620) * PAS, -330, 300); y = clamp(y + vy * PAS, 22, LH - 16); } return y; }
   /** une tournée complète simulée (sans dessin), jusqu'à la dernière plume ou tMax secondes : { lettres, trace, chocs, pourquoi, … } */
   function simuler(niv, graine, tMax) {
-    const S = nouvelleS(), p = pilote(niv, graine), fin = tMax || NUIT; let n = 0;
+    const S = nouvelleS(), p = pilote(niv, graine), fin = tMax || NUIT1; let n = 0;
     while (!S.fini && n++ < fin * 60 + 10) { etape(S, PAS, p(S)); S.ev.length = 0; }
     if (!S.fini) finirS(S, "arret");
     return { lettres: S.livrees, trace: coderTrace(S.trace), chocs: S.chocs, pourquoi: S.pourquoi, t: Math.round(S.t * 10) / 10, combo: S.meilleurCombo, livraisons: S.lettres, nuit: S.nuit,
@@ -430,8 +448,8 @@
       const ecart = q - der, ok = [];   // les enchaînements possibles (tolérance d'1/20 s aux bords : 6 s, choc au même instant, pleine lune)
       if (!chocAvant && ecart <= 6 * LIV_Q + 1) ok.push(Math.min(cm + 1, COMBO_MAX));
       if (chocAvant || chocMeme || ambigu || ecart >= 6 * LIV_Q - 1) ok.push(1);
-      const tl = (q % (NUIT * LIV_Q)) / LIV_Q, lunes = [];
-      if (tl >= 75 - .06 || tl < .06) lunes.push(2); if (tl < 75 + .06) lunes.push(1);
+      const n1 = NUIT1 * LIV_Q, kq = q < n1 ? 0 : 1 + Math.floor((q - n1) / (NUIT * LIV_Q)), tl = (q - (kq ? n1 + (kq - 1) * NUIT * LIV_Q : 0)) / LIV_Q, lune = segsNuit(kq)[6].t0, lunes = [];   // la pleine lune de CETTE nuit (51 s la 1re, 75 s ensuite ; en entiers, comme le serveur)
+      if (tl >= lune - .06 || tl < .06) lunes.push(2); if (tl < lune + .06) lunes.push(1);
       let pris = -1; for (const c of ok) for (const l of lunes) if (c * l === g && pris < 0) pris = c;
       if (pris < 0) return -1;
       pts += g; cm = pris; der = q; ambigu = chocMeme;
@@ -449,21 +467,27 @@
   const COUL_AMIS = ["#4C9AFF", "#2BB6A3", "#E0566B", "#F2994A", "#B4E33D"];
   function hexAmi(nom, i) { try { const c = String(couleurReelle(couleur(nom)) || "").trim(); if (/^#[0-9a-f]{6}$/i.test(c)) return c; if (/^#[0-9a-f]{3}$/i.test(c)) return "#" + c.slice(1).split("").map(x => x + x).join(""); } catch (e) { /* hors appli */ } return COUL_AMIS[(i < 0 ? 0 : i) % 5]; }
   const moiNom = () => { try { return typeof moiVrai === "function" ? moiVrai() : (ETAT && ETAT.moi); } catch (e) { return ""; } };
-  let FANT_SRV = [], FANT_T = 0;
-  async function chargerFantomes() {
-    if (window.__HIBOU_SANS_ENVOI || Date.now() - FANT_T < 30000) return; FANT_T = Date.now();
+  let FANT_SRV = [], MON_SRV = null, FANT_T = 0, MON_APERCU = null;
+  async function chargerFantomes(force) {
+    if (window.__HIBOU_SANS_ENVOI || (!force && Date.now() - FANT_T < 30000)) return; FANT_T = Date.now();
     try { const r = typeof posterAdmin === "function" ? await posterAdmin({ action: "hibou", op: "etat", fantomes: 1 }, 15000) : null;
-      if (r && r.ok && Array.isArray(r.fantomes)) FANT_SRV = r.fantomes; } catch (e) { /* sans fantômes */ }
+      if (r && r.ok && Array.isArray(r.fantomes)) { FANT_SRV = r.fantomes; MON_SRV = r.monFantome && r.monFantome.c ? r.monFantome : null; majChoixFant(); } } catch (e) { /* sans fantômes */ }
   }
   let FANT_APERCU = null;
   function fantomesApercu() {   // aperçu admin : trois pilotes INVENTÉS, joués par les pilotes automatiques (aucune vraie donnée)
     if (!FANT_APERCU) FANT_APERCU = [["Pilote A", "bon", 11], ["Pilote B", "moyen", 23], ["Pilote C", "debutant", 5]].map(([nom, niv, g]) => { const s = simuler(niv, g); return { nom, n: s.lettres, dt: s.trace.dt, c: s.trace.c }; });
     return FANT_APERCU;
   }
-  function amisFantomes() {
-    const moi = moiNom(), noms = (typeof D !== "undefined" && D && D.personnes || []).map(p => p.nom), src = window.__HIBOU_SANS_ENVOI ? fantomesApercu() : FANT_SRV;
-    return src.filter(f => f && f.nom && f.nom !== moi).map((f, k) => { const F = decoderTrace(f), i = noms.indexOf(f.nom); return F && F.n > 8 ? { nom: f.nom, n: f.n, F, hex: i < 0 ? COUL_AMIS[k % 5] : hexAmi(f.nom, i) } : null; }).filter(Boolean).slice(0, 6);
+  /** 👻 04/12 (Théo) : les fantômes de la tournée, au choix (comme le ver : « Les 2 · 👑 Le 1er · 👻 Mon record · Aucun », gardé sur l'appareil) :
+      mon record (le serveur le renvoie ; en aperçu, ma meilleure tournée de l'aperçu, jamais gardée) et le 1er du mois s'il me devance */
+  const autresSrc = () => { const moi = moiNom(); return (window.__HIBOU_SANS_ENVOI ? fantomesApercu() : FANT_SRV).filter(f => f && f.nom && f.nom !== moi); };
+  function amisFantomes(tous) {
+    const prep = f => { const F = f && decoderTrace(f); return F && F.n > 8 ? { nom: String(f.nom || "toi"), n: +f.n || 0, F } : null; };
+    const mien = prep(window.__HIBOU_SANS_ENVOI ? MON_APERCU : MON_SRV), autres = autresSrc().map(prep).filter(Boolean);
+    return (typeof mjFantomes === "function" ? mjFantomes(mien, autres, f => f.n, tous) : []).map(a => Object.assign(a, { hex: a.moi ? MJ_FANT_COUL.moi : MJ_FANT_COUL.or }));
   }
+  /** le choix des fantômes sur l'écran d'intro (seulement s'il y a au moins un fantôme à montrer) ; mis à jour quand les fantômes arrivent */
+  function majChoixFant() { const J = JEU, z = J && J.o.querySelector(".hib-intro.on .mj-fant"); if (!z || typeof avFantChoix !== "function") return; try { avFantChoix(z, amisFantomes(true), majChoixFant); J.amis = amisFantomes(); } catch (e) { /* sans choix */ } }
 
   /* ---------- les lutins (dessinés une fois : halos, lettre, bougie) ---------- */
   let LUT = null;
@@ -526,9 +550,10 @@
       '<p class="hib-base">✉️ Attrape les lettres (3 dans le sac) · 🪟 passe devant une fenêtre allumée pour livrer · 🪶 3 plumes</p>' +
       '<p class="hib-base">⭐ Chaque lettre livrée = 1 point ; livre vite après la précédente (moins de 6 s) : ×2, ×3… jusqu\'à ×5 ; sous la pleine lune, tout compte double.</p>' +
       (K.regle && K.regle.length ? "<details class=\"hib-plus\"><summary>La règle complète</summary><ul>" + K.regle.map(l => "<li>" + esc2(l) + "</li>").join("") + "</ul></details>" : "") +
+      '<div class="avj-fant mj-fant" hidden></div>' +
       '<small>' + (rec ? "🏆 Ton record du mois : " + rec + " point" + (rec > 1 ? "s" : "") : "Première tournée du mois") + (window.__HIBOU_SANS_ENVOI ? " · aperçu : rien n'est envoyé" : "") + "</small>" +
       '<button type="button" class="hib-go">▶ S\'envoler</button></div>';
-    el.classList.add("on"); J.etat = "intro";
+    el.classList.add("on"); J.etat = "intro"; majChoixFant();
     el.querySelector(".hib-go").addEventListener("click", () => { el.classList.remove("on"); J.etat = "pret"; J.amis = amisFantomes(); message('👆 Maintiens pour monter<small>lâche pour planer · touche l\'écran pour partir</small>', 99); });
   }
   const esc2 = t => typeof esc === "function" ? esc(t) : String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -592,7 +617,7 @@
       else if (k === "plein") message("🎒 Sac plein : livre d'abord !", 1.2);
       else if (k === "chapeau") { bouffee(J, a, b, "#C9A8FF", 16); message("🧙 Un chapeau pointu : une plume de plus !", 1.4); }
       else if (k === "boucle") message("🌀 Le courant t'emporte !", 1);
-      else if (k === "seq") { const sg = SEGS[a]; if (sg && a > 0) message(sg.nom, 1.8); }
+      else if (k === "seq") { const sg = SEQ[a]; if (sg && a > 0) message(sg.nom, 1.8); }
       else if (k === "nuit") { message("🌙 Nuit " + (a + 1) + " : le vent forcit, le ciel se remplit…<small>plus vite, plus de dangers, des fenêtres plus rares</small>", 2.6); if (J.son) J.son.alerte(); }
       else if (k === "annonce") { message("⚠️ La branche du vieux chêne va frapper : vole haut !", 1.4); if (J.son) J.son.alerte(); }
       else if (k === "foudre") { if (!J.reduit) J.flash = 1; if (J.son) J.son.foudre(); if (!J.foudreVue) { J.foudreVue = true; message("⚡ La foudre tombe dans la colonne rouge : évite-la !", 2.2); } }
@@ -616,7 +641,8 @@
   function finir() {
     const J = JEU, S = J.S; J.etat = "fin"; J.appui = false;
     const n = S.livrees, ancien = +lire(CLE_RECORD) || 0, record = n > ancien || lire(CLE_RECORD) === null; if (record) ecrire(CLE_RECORD, String(Math.max(n, ancien)));
-    const passe = J.amis.filter(a => a.n < n).map(a => a.nom), apercu = !!window.__HIBOU_SANS_ENVOI;
+    const passe = autresSrc().filter(a => +a.n < n).map(a => a.nom), apercu = !!window.__HIBOU_SANS_ENVOI;
+    if (apercu && n > 0 && (!MON_APERCU || n > MON_APERCU.n)) { const tr = coderTrace(S.trace); if (tr) MON_APERCU = { n, dt: tr.dt, c: tr.c }; }   // aperçu : « mon record » le temps de l'aperçu (jamais gardé)
     message('<span class="hib-k">' + (S.pourquoi === "arret" ? "🏁 Tournée arrêtée" : "🪶 Plus de plumes") + "</span><b class=\"hib-n\">⭐ " + n + "</b><span>point" + (n > 1 ? "s" : "") + " · ✉️ " + S.lettres + " lettre" + (S.lettres > 1 ? "s" : "") + " livrée" + (S.lettres > 1 ? "s" : "") + "</span>" +
       "<span>" + (record && n > ancien ? (ancien ? "🏆 Nouveau record ! (avant : " + ancien + " points)" : "🏁 Ta première tournée") : "Record du mois : " + ancien + " points") + "</span>" +
       "<small>🌙 Nuit " + (S.nuit + 1) + " · " + duree(S.t) + " de vol · meilleur enchaînement ×" + Math.max(1, Math.min(COMBO_MAX, S.meilleurCombo)) + (passe.length ? " · tu passes devant " + passe.map(esc2).join(", ") : "") + "</small>" +
@@ -635,7 +661,8 @@
     let r = null;
     try { r = typeof posterAdmin === "function" ? await posterAdmin(Object.assign({ action: "hibou", op: "partie", lettres: S.livrees, mois, liv: coderLiv(S.liv || []), ch: coderChocs(S.chocT || []) }, typeof dep === "string" ? { depart: dep } : {}, tr ? { trace: tr } : {}), 20000) : null; } catch (e) { r = null; }
     const e = el();
-    if (r && r.ok) { if (e) e.textContent = "✅ " + (r.message || "Tournée enregistrée.") + (typeof r.total === "number" && Array.isArray(r.paliers) ? " · ensemble : " + r.total + " / " + r.paliers[r.paliers.length - 1] + " points" : "") + (r.mesEssais > 0 ? " · ✋ " + (typeof texteEssais === "function" ? texteEssais(r.mesEssais) : r.mesEssais + " essais") + " ce mois-ci" : "");   // ✋ mes essais du mois (serveur, Essais.js) FANT_T = 0;
+    if (r && r.ok) { if (r.record) chargerFantomes(true);   // 👻 mon nouveau record devient mon fantôme
+      if (e) e.textContent = "✅ " + (r.message || "Tournée enregistrée.") + (typeof r.total === "number" && Array.isArray(r.paliers) ? " · ensemble : " + r.total + " / " + r.paliers[r.paliers.length - 1] + " points" : "") + (r.mesEssais > 0 ? " · ✋ " + (typeof texteEssais === "function" ? texteEssais(r.mesEssais) : r.mesEssais + " essais") + " ce mois-ci" : "");   // ✋ mes essais du mois (serveur, Essais.js) FANT_T = 0;
       try { if (typeof chargerMJ === "function") chargerMJ(true); } catch (x) { /* la carte se mettra à jour plus tard */ } }
     else if (e) e.textContent = "⚠️ " + (r && r.erreur === "reseau" ? "Pas de réseau : cette tournée n'est pas partie. Rejoue quand le réseau revient." : (r && r.message) || "Le serveur n'a pas reçu cette tournée : rejoue.");
   }
@@ -653,11 +680,11 @@
     for (let i = 0; i < J.parts.length; i++) { const p = J.parts[i]; if (p.v <= 0) continue; g.globalAlpha = p.v; g.fillStyle = p.c; g.fillRect(p.x - 2, p.y - 2, 4, 4); }
     g.globalAlpha = 1;
     // fondu d'entrée / de sortie de la tour
-    if (S) { const tl = tNuit(t), d = Math.min(Math.abs(tl - SEG.tour.t0), Math.abs(tl - SEG.tour.t1)); if (d < .45) { g.fillStyle = "rgba(5,6,15," + (1 - d / .45).toFixed(3) + ")"; g.fillRect(0, 0, LW, LH); } }
+    if (S) { const tl = tNuit(t), TQ = tourN(nuitDe(t)), d = Math.min(Math.abs(tl - TQ.t0), Math.abs(tl - TQ.t1)); if (d < .45) { g.fillStyle = "rgba(5,6,15," + (1 - d / .45).toFixed(3) + ")"; g.fillRect(0, 0, LW, LH); } }
     if (J.flash > 0) { g.fillStyle = "rgba(235,240,255," + (J.flash * .35).toFixed(3) + ")"; g.fillRect(0, 0, LW, LH); }
     if (S && t < 3.5 && J.etat === "vol") { g.font = "700 14px system-ui,sans-serif"; g.textAlign = "center"; g.fillStyle = "rgba(237,234,255,.85)"; g.fillText("Maintiens pour monter · lâche pour planer", LW / 2, 70); }
     // la barre de la nuit (fine, en haut) : elle se remplit jusqu'à la pleine lune, puis la nuit suivante commence
-    if (S) { g.fillStyle = "rgba(255,255,255,.15)"; g.fillRect(0, 0, LW, 3); g.fillStyle = "#F2C14E"; g.fillRect(0, 0, LW * Math.min(1, tNuit(t) / NUIT), 3); }
+    if (S) { g.fillStyle = "rgba(255,255,255,.15)"; g.fillRect(0, 0, LW, 3); g.fillStyle = "#F2C14E"; g.fillRect(0, 0, LW * Math.min(1, tNuit(t) / dureeNuit(nuitDe(t))), 3); }
     // hors de l'aire de jeu (écran très haut ou très large) : le ciel continue au-dessus, le sol en dessous, rien qui compte pour le jeu
     const tourB = S && S.tour, salleB = S && !S.tour && S.segK === "salle", hh = J.oy / J.s + 2, ww = J.ox / J.s + 2;
     g.fillStyle = tourB ? "#12162F" : salleB ? "#15111F" : CIELS[ciel][0]; g.fillRect(-ww, -hh, LW + 2 * ww, hh);
@@ -850,7 +877,7 @@
     for (const a of J.amis) { const F = a.F, q = t / F.dt, i = Math.floor(q); if (i >= F.n - 1) continue; const w = q - i, x = lerp(F.p[i * 2], F.p[i * 2 + 2], w), y = lerp(F.p[i * 2 + 1], F.p[i * 2 + 3], w);
       g.globalAlpha = .4; hibou(g, x, y, tt + a.nom.length, false, a.hex, 0); g.globalAlpha = .85; g.fillStyle = a.hex;
       let ly = y - 22; for (let k = 0; k < nl; k++) if (Math.abs(ETIQ[k * 2] - x) < 56 && Math.abs(ETIQ[k * 2 + 1] - ly) < 12) { ly = ETIQ[k * 2 + 1] - 12; k = -1; }   // les noms ne se chevauchent pas
-      if (nl < 8) { ETIQ[nl * 2] = x; ETIQ[nl * 2 + 1] = ly; nl++; } g.fillText(a.nom, x, ly); }
+      if (nl < 8) { ETIQ[nl * 2] = x; ETIQ[nl * 2 + 1] = ly; nl++; } g.fillText(a.lab || a.nom, x, ly); }
     g.globalAlpha = 1;
   }
   function hibou(g, x, y, t, moi, col, vy, appui) {
@@ -896,7 +923,7 @@
   // (window.__HIB_TEST : seulement hors navigateur — tests en Node — ou sur localhost / 127.0.0.1 ; jamais sur l'adresse publique, même posé depuis la console)
   const testLocal = typeof location === "undefined" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   if (!((typeof navigator !== "undefined" && navigator.webdriver) || (window.__HIB_TEST && testLocal))) return;
-  window.__HIB_TRACE = { coder: coderTrace, decoder: decoderTrace, amis: () => FANT_SRV };
+  window.__HIB_TRACE = { coder: coderTrace, decoder: decoderTrace, amis: () => FANT_SRV, montres: () => (JEU && JEU.amis || []).map(a => ({ lab: a.lab, moi: a.moi, or: a.or, nom: a.nom })) };
   window.__HIB_ENVOYER = envoyer;
   window.__HIB = () => JEU;   // tests seulement : l'état de la tournée
   window.__HIB_SIM = (niv, graine, tMax) => { const r = simuler(niv, graine, tMax); delete r.S; return r; };   // tests seulement : une tournée jouée par un pilote automatique
@@ -904,7 +931,7 @@
   window.__HIB_PARCOURS = parcours;   // tests seulement : le parcours (le même pour tous)
   window.__HIB_FIN = () => { if (JEU && JEU.S && !JEU.S.fini) finirS(JEU.S, "plumes"); };   // tests seulement : la tournée se termine (dernière plume)
   window.__HIB_AVANCE = sec => { const S = JEU && JEU.S; if (!S) return; const p = pilote("humain"), fin = S.t + sec; while (!S.fini && S.t < fin) { etape(S, PAS, p(S)); S.ev.length = 0; } };   // tests : le vol avance d'un coup (humain parfait)
-  window.__HIB_SEGS = SEGS.map(s => ({ k: s.k, t0: s.t0, t1: s.t1 }));
-  window.__HIB_MOTEUR = { nouvelleS, etape, simuler, pilote, niveau, camX, nuitDe, parcours, nouveauP, ajouterNuit, danger, dangerTour, ycTour, segA, tNuit, rejouerTournee, coderLiv, coderChocs,
-    coderTrace, decoderTrace, finirS, planifier, viser, auDela, volPas, ventA, bornes, NIVEAUX, NUIT, PAS, HX, LW, LH, SEGS, TRACE_DT };
+  window.__HIB_SEGS = segsNuit(1).map(s => ({ k: s.k, t0: s.t0, t1: s.t1 }));
+  window.__HIB_MOTEUR = { nouvelleS, etape, simuler, pilote, niveau, montee, segsNuit, camX, nuitDe, debutNuit, dureeNuit, parcours, nouveauP, ajouterNuit, danger, dangerTour, ycTour, segA, segAt, tNuit, rejouerTournee, coderLiv, coderChocs,
+    coderTrace, decoderTrace, finirS, planifier, viser, auDela, volPas, ventA, bornes, NIVEAUX, NUIT, NUIT1, PAS, HX, LW, LH, SEQ, TRACE_DT };
 })();

@@ -331,11 +331,11 @@
   const COUL_AMIS = ["#3D6FB6", "#2B8C7E", "#B83A4E", "#C76A1E", "#6E8F1C"];
   function hexAmi(nom, i) { try { const c = String(couleurReelle(couleur(nom)) || "").trim(); if (/^#[0-9a-f]{6}$/i.test(c)) return c; if (/^#[0-9a-f]{3}$/i.test(c)) return "#" + c.slice(1).split("").map(x => x + x).join(""); } catch (e) { /* hors appli */ } return COUL_AMIS[(i < 0 ? 0 : i) % 5]; }
   const moiNom = () => { try { return typeof moiVrai === "function" ? moiVrai() : (ETAT && ETAT.moi); } catch (e) { return ""; } };
-  let FANT_SRV = [], FANT_T = 0;
-  async function chargerFantomes() {
-    if (window.__CROQUET_SANS_ENVOI || Date.now() - FANT_T < 30000) return; FANT_T = Date.now();
+  let FANT_SRV = [], MON_SRV = null, FANT_T = 0, MON_APERCU = null;
+  async function chargerFantomes(force) {
+    if (window.__CROQUET_SANS_ENVOI || (!force && Date.now() - FANT_T < 30000)) return; FANT_T = Date.now();
     try { const r = typeof posterAdmin === "function" ? await posterAdmin({ action: "croquet", op: "etat", fantomes: 1 }, 15000) : null;
-      if (r && r.ok && Array.isArray(r.fantomes)) { FANT_SRV = r.fantomes; if (JEU) { JEU.amis = amisFantomes(); JEU.fantK = ""; } } } catch (e) { /* sans fantômes */ }
+      if (r && r.ok && Array.isArray(r.fantomes)) { FANT_SRV = r.fantomes; MON_SRV = r.monFantome && r.monFantome.f ? r.monFantome : null; if (JEU && JEU.etat !== "jeu") { JEU.amis = amisFantomes(); JEU.fantK = ""; } majChoixFant(); } } catch (e) { /* sans fantômes */ }
   }
   let FANT_APERCU = null;
   function fantomesApercu() {   // aperçu admin : trois pilotes INVENTÉS, joués par les pilotes automatiques (aucune vraie donnée), 12 trous au plus
@@ -344,10 +344,16 @@
     if (!FANT_APERCU) FANT_APERCU = [["Pilote A", leger(.01), 11], ["Pilote B", leger(.025), 23], ["Pilote C", leger(.05), 5]].map(([nom, niv, g]) => { const s = simuler(niv, g, 10); return { nom, n: s.pts, f: s.fantome }; });
     return FANT_APERCU;
   }
-  function amisFantomes() {
-    const moi = moiNom(), noms = (typeof D !== "undefined" && D && D.personnes || []).map(p => p.nom), src = window.__CROQUET_SANS_ENVOI ? fantomesApercu() : FANT_SRV;
-    return src.filter(f => f && f.nom && f.nom !== moi).map((f, k) => { const F = decoderFantome(f.f), i = noms.indexOf(f.nom); return F && F.some(Boolean) ? { nom: f.nom, n: f.n, F, hex: i < 0 ? COUL_AMIS[k % 5] : hexAmi(f.nom, i) } : null; }).filter(Boolean).slice(0, 6);
+  /** 👻 04/12 (Théo) : les fantômes de la partie, au choix (comme le ver : « Les 2 · 👑 Le 1er · 👻 Mon record · Aucun », gardé sur l'appareil) :
+      mon record (le serveur le renvoie ; en aperçu, ma meilleure partie de l'aperçu, jamais gardée) et le 1er du mois s'il me devance */
+  const autresSrc = () => { const moi = moiNom(); return (window.__CROQUET_SANS_ENVOI ? fantomesApercu() : FANT_SRV).filter(f => f && f.nom && f.nom !== moi); };
+  function amisFantomes(tous) {
+    const prep = f => { const F = f && decoderFantome(f.f); return F && F.some(Boolean) ? { nom: String(f.nom || "toi"), n: +f.n || 0, F } : null; };
+    const mien = prep(window.__CROQUET_SANS_ENVOI ? MON_APERCU : MON_SRV), autres = autresSrc().map(prep).filter(Boolean);
+    return (typeof mjFantomes === "function" ? mjFantomes(mien, autres, f => f.n, tous) : []).map(a => Object.assign(a, { hex: a.moi ? "#5C6B9E" : "#B8860B" }));   // sur l'herbe et le parchemin : bleu ardoise (moi), or foncé (le 1er)
   }
+  /** le choix des fantômes sur l'écran d'intro (seulement s'il y a au moins un fantôme à montrer) ; mis à jour quand les fantômes arrivent */
+  function majChoixFant() { const J = JEU, z = J && J.o.querySelector(".cq-intro.on .mj-fant"); if (!z || typeof avFantChoix !== "function") return; try { avFantChoix(z, amisFantomes(true), majChoixFant); J.amis = amisFantomes(); J.fantK = ""; } catch (e) { /* sans choix */ } }
 
   /* ---------- les dessins (à la manière des gravures anciennes : encre brune, hachures, couleurs passées) ---------- */
   const ENCRE = "#2B1D14", PAPIER = "#F4EAD2", CARTE = "#FBF5E6", ROUGE = "#B3122B", HAIE = "#3E5A2C", HAIE2 = "#577540", HERBE = "#7F9B57";
@@ -537,12 +543,13 @@
     el.innerHTML = '<div class="cq-carte"><b class="cq-titre">' + esc2((K.ico || "🦩") + " " + (K.titre || "")) + "</b>" + (K.accroche ? "<p>" + esc2(K.accroche) + "</p>" : "") +
       '<p class="cq-geste">👆 Pose le doigt, tire vers l\'arrière, lâche : le flamant frappe le hérisson.</p>' +
       '<p class="cq-base">🃏 Passe dans les arceaux (les gardes-cartes pliés en deux). 2 arceaux d\'un coup = 4 points, 3 = 9 ; +1 si tu ne touches aucune haie.</p>' +
-      '<p class="cq-base">❤️ 3 vies : un coup sans arceau en coûte une. Dans les roses aussi : le hérisson revient d\'où il est parti et le coup ne compte pas. Après 2 ratés de suite, le Lapin le remet au départ.</p>' +
+      '<p class="cq-base">❤️ 3 vies : un coup sans arceau en coûte une. Dans les roses aussi : le hérisson revient d\'où il est parti et le coup ne compte pas. Après 2 ratés de suite, le Lapin le replace au point de départ le plus proche d\'un arceau à passer.</p>' +
       '<p class="cq-base">😸 Fais rouler ton hérisson sur le Chat : il te rend une vie. Les soldats font rebondir le hérisson. Chaque trou est un peu plus dur que le précédent.</p>' +
       (K.regle && K.regle.length ? "<details class=\"cq-plus\"><summary>La règle complète</summary><ul>" + K.regle.map(l => "<li>" + esc2(l) + "</li>").join("") + "</ul></details>" : "") +
+      '<div class="avj-fant mj-fant" hidden></div>' +
       '<small>' + (rec ? "🏆 Ton record du mois : " + rec + " point" + (rec > 1 ? "s" : "") : "Première partie du mois") + (window.__CROQUET_SANS_ENVOI ? " · aperçu : rien n'est envoyé" : "") + "</small>" +
       '<button type="button" class="cq-go">🦩 Jouer</button></div>';
-    el.classList.add("on"); J.etat = "intro";
+    el.classList.add("on"); J.etat = "intro"; majChoixFant();
     el.querySelector(".cq-go").addEventListener("click", () => { el.classList.remove("on"); demarrer(); });
   }
   function demarrer() { const J = JEU; J.palier = PALIER(); J.couches = {}; J.S = nouvelleS(); J.etat = "jeu"; J.acc = 0; J.dernier = 0; J.gR = J.gJ = 0; J.moisDepart = moisCourant(); J.amis = amisFantomes(); J.fantK = ""; J.envoye = false; lireEv(J, J.S); maj();
@@ -607,7 +614,7 @@
       else if (k === "arceau") { bouffee(J, a, b, "#FBF5E6", 12); if (J.son) J.son.arceau(); vibrer(12); }
       else if (k === "chat") { bouffee(J, a, b, "#D9A441", 16); if (J.son) J.son.chat(); message(c ? "😸 Le Chat sourit : +2 points !" : "😸 Le Chat te rend une vie !", 1.6); }
       else if (k === "saute") { bouffee(J, a, b, "#B3122B", 10); reine("« Qu'on lui coupe la tête ! » L'arceau a bougé !"); }
-      else if (k === "retour") { const nc = S.coups.length, tr = S.trou; setTimeout(() => { if (JEU === J && J.etat === "jeu" && J.S === S && S.coups.length === nc && S.trou === tr) message("« Par ici, par ici ! » Le Lapin ramène ton hérisson au départ.", 2, false, true); }, 1600); }   // jamais par-dessus le message d'un coup suivant
+      else if (k === "retour") { const nc = S.coups.length, tr = S.trou; setTimeout(() => { if (JEU === J && J.etat === "jeu" && J.S === S && S.coups.length === nc && S.trou === tr) message("« Par ici, par ici ! » Le Lapin replace ton hérisson au départ le plus proche d'un arceau.", 2, false, true); }, 1600); }   // jamais par-dessus le message d'un coup suivant
       else if (k === "deroule") message("🦔 Trop fort ! Le hérisson se déroule et file de travers…", 1.6);
       else if (k === "coup") { if (a > 0) { message((a > 1 ? "🃏 " + a + " arceaux d'un coup : ×" + a + " ! " : "🃏 Arceau ! ") + "+" + b + (b > a * a ? "<small>👑 Coup de maître : aucune haie touchée (+1)</small>" : ""), 1.6); if (a > 1) reine(a > 2 ? "« Hmpf… Bien joué. »" : "« Hmpf… passable. »"); }
         else { if (J.son) J.son.perdu(); vibrer([40, 30, 60]); if (!J.reduit) J.flash = 1; message((b < 0 ? "🌹 Dans les roses ! Ton hérisson revient d'où il est parti, et ce coup ne compte pas" : "❌ Aucun arceau passé") + " · −1 ❤️", b < 0 ? 2.4 : 1.6); reine(REINE_CRIS[S.coups.length % REINE_CRIS.length]); } }
@@ -629,7 +636,8 @@
   function finir() {
     const J = JEU, S = J.S; J.etat = "fin"; J.doigt = null;
     const n = S.pts, ancien = +lire(CLE_RECORD) || 0, record = n > ancien || lire(CLE_RECORD) === null; if (record) ecrire(CLE_RECORD, String(Math.max(n, ancien)));
-    const passe = J.amis.filter(a => a.n < n).map(a => a.nom), apercu = !!window.__CROQUET_SANS_ENVOI;
+    const passe = autresSrc().filter(a => +a.n < n).map(a => a.nom), apercu = !!window.__CROQUET_SANS_ENVOI;
+    if (apercu && n > 0 && (!MON_APERCU || n > MON_APERCU.n)) { const f = coderFantome(S.best); if (f) MON_APERCU = { n, f }; }   // aperçu : « mon record » le temps de l'aperçu (jamais gardé)
     reine(n > ancien && ancien ? "« Hmpf ! Recommence, et plus vite que ça ! »" : "« Qu'on lui coupe la tête ! »");
     message('<span class="cq-k">' + (S.pourquoi === "vies" ? "❤️ Plus de vies" : "🏁 Partie arrêtée") + "</span><b class=\"cq-n\">⭐ " + n + "</b><span>point" + (n > 1 ? "s" : "") + " · ⛳ trou " + S.trou + " atteint</span>" +
       "<span>" + (record && n > ancien ? (ancien ? "🏆 Nouveau record ! (avant : " + ancien + " points)" : "🏁 Ta première partie") : "Record du mois : " + ancien + " points") + "</span>" +
@@ -649,7 +657,8 @@
     let r = null;
     try { r = typeof posterAdmin === "function" ? await posterAdmin({ action: "croquet", op: "partie", points: S.pts, mois: (J && J.moisDepart) || MOIS_K, coups: coderCoups(S.coups), fantome: coderFantome(S.best), depart: typeof dep === "string" ? dep : undefined }, 15000) : null; } catch (e) { r = null; }
     const e = el();
-    if (r && r.ok) { if (e) e.textContent = "✅ " + (r.message || "Partie enregistrée.") + (typeof r.total === "number" && Array.isArray(r.paliers) ? " · ensemble : " + r.total + " / " + r.paliers[r.paliers.length - 1] + " points" : "") + (r.mesEssais > 0 ? " · ✋ " + (typeof texteEssais === "function" ? texteEssais(r.mesEssais) : r.mesEssais + " essais") + " ce mois-ci" : "");   // ✋ mes essais du mois (serveur, Essais.js) FANT_T = 0;
+    if (r && r.ok) { if (r.record) chargerFantomes(true);   // 👻 mon nouveau record devient mon fantôme
+      if (e) e.textContent = "✅ " + (r.message || "Partie enregistrée.") + (typeof r.total === "number" && Array.isArray(r.paliers) ? " · ensemble : " + r.total + " / " + r.paliers[r.paliers.length - 1] + " points" : "") + (r.mesEssais > 0 ? " · ✋ " + (typeof texteEssais === "function" ? texteEssais(r.mesEssais) : r.mesEssais + " essais") + " ce mois-ci" : "");   // ✋ mes essais du mois (serveur, Essais.js) FANT_T = 0;
       try { if (typeof chargerMJ === "function") chargerMJ(true); } catch (x) { /* plus tard */ } }
     else if (e) e.textContent = "⚠️ " + (r && r.erreur === "reseau" ? "Pas de réseau : cette partie n'est pas partie. Rejoue quand le réseau revient." : (r && r.message) || "Le serveur n'a pas reçu cette partie : rejoue.");
   }
@@ -722,11 +731,11 @@
         x.lineCap = "round"; x.setLineDash([2, 6]); x.lineWidth = 4.5; x.strokeStyle = "rgba(251,245,230,.75)"; x.beginPath(); x.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); x.stroke();
         x.lineWidth = 2.6; x.strokeStyle = a.hex; x.stroke(); x.setLineDash([]);
         const ex = p[p.length - 2], ey = p[p.length - 1]; x.fillStyle = a.hex; x.beginPath(); x.arc(ex, ey, 4, 0, 6.283); x.fill();
-        x.font = "700 10px system-ui,sans-serif"; const w = x.measureText(a.nom).width + 10; let lx = clamp(ex, M + w / 2, LW - M - w / 2), ly = ey - 14;
+        x.font = "700 10px system-ui,sans-serif"; const nm = a.lab || a.nom, w = x.measureText(nm).width + 10; let lx = clamp(ex, M + w / 2, LW - M - w / 2), ly = ey - 14;
         for (let k = 0; k < etiq.length; k++) if (Math.abs(etiq[k][0] - lx) < (etiq[k][2] + w) / 2 && Math.abs(etiq[k][1] - ly) < 14) { ly = etiq[k][1] - 15; k = -1; }
         ly = clamp(ly, M + 8, LH - M - 8); etiq.push([lx, ly, w]);
         x.fillStyle = "rgba(251,245,230,.92)"; x.strokeStyle = a.hex; x.lineWidth = 1.2; x.beginPath(); if (x.roundRect) x.roundRect(lx - w / 2, ly - 7, w, 14, 7); else x.rect(lx - w / 2, ly - 7, w, 14); x.fill(); x.stroke();
-        x.fillStyle = ENCRE; x.textAlign = "center"; x.fillText(a.nom, lx, ly + 3.5); });
+        x.fillStyle = ENCRE; x.textAlign = "center"; x.fillText(nm, lx, ly + 3.5); });
     });
   }
 
@@ -752,6 +761,7 @@
       ".cq-carte{display:flex;flex-direction:column;gap:10px;align-items:center;max-width:360px;max-height:100%;overflow-y:auto;background:#F4EAD2;border:2px solid #5A3A1E;outline:1px solid #5A3A1E;outline-offset:-6px;border-radius:6px;padding:20px 18px;text-align:center;box-shadow:0 6px 0 rgba(43,29,20,.3)}" +
       ".cq-titre{font:700 23px/1.2 Georgia,serif;color:#8A1022}.cq-carte p{margin:0;color:#4A3424;font:500 14px/1.4 Georgia,serif}.cq-carte ul{margin:0;padding:0 0 0 18px;text-align:left;display:grid;gap:6px;font:500 14px/1.4 Georgia,serif;color:#4A3424}" +
       ".cq-base{font:600 13.5px/1.4 system-ui,sans-serif!important;color:#2B1D14!important}.cq-plus{text-align:left;color:#4A3424;font:500 13px/1.4 system-ui,sans-serif}.cq-plus summary{cursor:pointer;font-weight:700}" +
+      ".cq-carte .mj-fant{color:#2B1D14;background:rgba(138,16,34,.06);border-color:rgba(90,58,30,.45);font-family:system-ui,sans-serif}.cq-carte .mj-fant button{background:rgba(255,255,255,.55);color:#2B1D14;border-color:rgba(90,58,30,.5)}.cq-carte .mj-fant button[aria-checked=true]{background:#8A1022;color:#FFF6E0;border-color:#8A1022}" +
       ".cq-carte small{color:#6E5A48;font:600 12.5px/1.35 system-ui,sans-serif}.cq-geste{font:700 14px/1.4 system-ui,sans-serif!important;color:#8A1022!important}" +
       ".cq-tourne{position:absolute;inset:0;z-index:8;display:none;align-items:center;justify-content:center;text-align:center;padding:20px;background:rgba(30,22,12,.94);font:800 20px/1.3 system-ui,sans-serif;color:#F4EAD2}" +
       "@media (orientation:landscape) and (pointer:coarse) and (max-height:560px){.cq-tourne{display:flex}}" +
@@ -764,7 +774,7 @@
   // (window.__CQ_TEST : seulement hors navigateur — tests en Node — ou sur localhost / 127.0.0.1 ; jamais sur l'adresse publique, même posé depuis la console)
   const testLocal = typeof location === "undefined" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   if (!((typeof navigator !== "undefined" && navigator.webdriver) || (window.__CQ_TEST && testLocal))) return;
-  window.__CQ_TRACE = { coups: coderCoups, fantome: coderFantome, decoder: decoderFantome, rejouer: rejouerCoups, amis: () => FANT_SRV };
+  window.__CQ_TRACE = { coups: coderCoups, fantome: coderFantome, decoder: decoderFantome, rejouer: rejouerCoups, amis: () => FANT_SRV, montres: () => (JEU && JEU.amis || []).map(a => ({ lab: a.lab, moi: a.moi, or: a.or, nom: a.nom })) };
   window.__CQ = () => JEU;
   window.__CQ_SIM = (niv, graine, max) => { const r = simuler(niv, graine, max); delete r.S; return r; };
   window.__CQ_PILOTE = (niv, graine) => { if (JEU) JEU.auto = niv ? pilote(niv, graine) : null; };

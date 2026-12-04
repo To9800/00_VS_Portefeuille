@@ -217,7 +217,7 @@ function jeuPJ(zone, id, o) {
     if (enJeu) G.fants = avFantFiltre(pjFantomesPartie(id, o.cle, o.apercu));
   }
   const htmlIntro = () => '<span class="avj-ico" aria-hidden="true">' + C.ico + '</span><p class="avj-parcours">🧭 ' + (C.parJoueur ? "Ta grille, de même difficulté pour tous" : "La même partie pour tout le monde") + "</p>" +
-    '<ul class="pj-regles">' + (def.regles || []).map(r => "<li>" + esc(r) + "</li>").join("") + '</ul><p class="avj-rec"></p><div class="avj-fant" hidden></div><button class="btn acc" type="button" data-semj="go">▶ Jouer</button>';
+    '<ul class="pj-regles">' + (def.regles || []).map(r => "<li>" + esc(r) + "</li>").join("") + '</ul><p class="avj-rec"></p><button class="btn acc" type="button" data-semj="go">▶ Jouer</button><div class="avj-fant" hidden></div>';   // « Jouer » avant les fantômes : toujours visible sans faire défiler
   const majRecord = () => { const r = o.apercu ? undefined : semRecords()[o.cle], z = voile.querySelector(".avj-rec"); if (z) z.textContent = r !== undefined ? "🏅 Ton record : " + fmt(r) : ""; };
   function majLegende() { try { avFantChoix(voile.querySelector(".avj-fant"), pjFantomesPartie(id, o.cle, o.apercu), majLegende); } catch (e) { } }
   const direVoile = (b, t) => { let m = voile.querySelector(".avj-pause"); if (!m) { m = document.createElement("p"); m.className = "avj-pause"; m.setAttribute("aria-live", "polite"); b.before(m); } m.textContent = t; };

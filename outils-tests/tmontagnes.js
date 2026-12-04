@@ -12,7 +12,7 @@
    7. si le dépôt privé est à côté (APP_SCRIPTS) : le moteur du serveur est la copie EXACTE de celui de l'appli.
    0 erreur JS partout. Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/tmontagnes.js  (PORT=…, CAPTURES=…, FINAL=dossier des 3 captures, RAPIDE=1 : fluidité et mémoire plus courtes) */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
-const { donnees } = require("./tmj-commun.js");
+const { donnees } = require("./tmj-commun.js"), verifierChoixFantomes = require("./fantomes-choix.js");
 const PORT = process.env.PORT || 8771, OUT = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "montagnes"); fs.mkdirSync(OUT, { recursive: true });
 const FINAL = process.env.FINAL || OUT; fs.mkdirSync(FINAL, { recursive: true });
 const RAPIDE = !!process.env.RAPIDE;
@@ -26,6 +26,8 @@ const mjEtat = (mois, fait, moi, palier) => ({ ok: true, ouvert: true, aujourdhu
     : { mois: 202704, id: "x", univers: "suzuka", type: "choix", contenu: Object.assign({}, CONTENU, { ico: "💍", titre: "EXEMPLE avril" }), recompense: REC, etat: { fait: true, jour: 30, scene: {}, ligne: [], tableau: [] } }, finis: [] });
 const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t + (c || d === undefined ? "" : "  →  " + JSON.stringify(d).slice(0, 300))); };
 let FANT = null;   // les fantômes envoyés par le faux serveur : de vraies parties jouées par les pilotes automatiques (préparées dans la page, une fois)
+/** mon record (Kévin), envoyé à part par le faux serveur ; son score reste sous celui de Clément (le 1er) pour que « Les 2 » montre les deux */
+const MON = () => { const k = FANT.find(f => f.nom === "Kévin"), c = FANT.find(f => f.nom === "Clément"); return { n: Math.min(k.n, c.n - 1), r: k.r, f: k.f }; };
 async function ouvrir(b, o) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", hasTouch: true, isMobile: !!o.mobile, colorScheme: o.sombre ? "dark" : "light" }), p = await ctx.newPage(), err = [];
   const recus = { parties: [], etat: 0, fant: 0, mj: 0, js: 0, debuts: 0 };
@@ -40,7 +42,7 @@ async function ouvrir(b, o) {
     if (c.action === "montagnes") { if (c.op === "debut") { recus.debuts++; return o.departKo ? rep({ ok: false, erreur: "saisie", message: "EXEMPLE départ refusé." }) : rep({ ok: true, debut: true, jeton: "jt" + recus.debuts }); }
       if (c.op === "partie") { recus.parties.push(c); fait = true; moi = c.points; if (o.lent) return setTimeout(() => rep({ ok: true, record: true, message: "EXEMPLE lent enregistré", mois: 202705, total: 1, paliers: [400, 700, 1000] }), o.lent); return rep({ ok: true, record: true, message: "EXEMPLE enregistré", mois: 202705, ouvert: true, total: 300 + c.points, palier: 1, paliers: [400, 700, 1000], meilleurs: [], mesEssais: 4 }); }
       recus.etat++; if (c.fantomes) recus.fant++;
-      return rep({ ok: true, ouvert: true, mois: 202705, meilleurs: [{ nom: "Clément", n: 120 }], total: 300, palier: 1, paliers: [400, 700, 1000], fantomes: c.fantomes ? FANT : undefined }); }
+      return rep({ ok: true, ouvert: true, mois: 202705, meilleurs: [{ nom: "Clément", n: 120 }], total: 300, palier: 1, paliers: [400, 700, 1000], fantomes: c.fantomes ? FANT : undefined, monFantome: c.fantomes ? MON() : undefined }); }
     if (c.action === "tresors") return rep({ ok: true, tresors: [], trouves: [], total: 0 });
     if (c.action === "hibou" || c.action === "croquet") return rep({ ok: true, ouvert: false });
     if (c.action === "ver") return rep({ ok: true, mois: 202701, pvMax: 600, pv: 600, battu: false, coups: [] });
@@ -104,10 +106,11 @@ const arret = p => p.evaluate(() => { __MT().auto = null; });
     ok(intro && /Garde le doigt posé/.test(intro) && /Lâche au bon moment/.test(intro) && /plein centre/.test(intro) && /3 vies/.test(intro) && /repars du dernier rocher/.test(intro) && /Plus la jauge est pleine, plus tu sautes loin/.test(intro) && /Le trait bleu sur le rocher = le centre/.test(intro), "l'intro montre toujours le geste et les points (maintenir, lâcher, jauge pleine = plus loin, trait bleu = centre, 3 vies)", intro && intro.slice(0, 200));
     ok(intro && /Règle EXEMPLE une/.test(intro) && /Jouer/.test(intro), "un toucher : le jeu s'ouvre, l'intro montre aussi la règle envoyée par le serveur", intro && intro.slice(0, 120));
     ok(recus.js === 1 && recus.fant >= 1, "le fichier des montagnes se charge au toucher (une fois) et les fantômes sont demandés au serveur", recus);
+    await verifierChoixFantomes(p, ok, { jeu: "montagnes", intro: ".mt-intro.on", hook: "__MT_FANT", premier: "Clément" });
     await p.click(".mt-go"); await p.waitForTimeout(700);
     ok(recus.debuts === 1, "« Jouer » : le départ est noté par le serveur (une demande)", recus.debuts);
     const amis = await p.evaluate(() => __MT().amis.map(a => a.nom + ":" + a.r));
-    ok(amis.length === 2 && amis[0].startsWith("Clément") && amis[1].startsWith("Devlin"), "les fantômes : Clément et Devlin sautent avec moi, jamais mon propre fantôme (Kévin), même si le serveur l'envoyait", amis);
+    ok(amis.length === 2 && amis[0].startsWith("toi:") && amis[1].startsWith("Clément:"), "les fantômes (« Les 2 ») : mon record (envoyé à part) et Clément, le 1er ; jamais mon fantôme parmi les autres (Kévin), même si le serveur l'envoyait", amis);
     // le vrai geste à la souris : on appuie, la jauge monte puis redescend, on lâche
     const cv = await (await p.$(".mt-cv")).boundingBox();
     await p.mouse.move(cv.x + 200, cv.y + 500); await p.mouse.down(); await p.waitForTimeout(250);
@@ -222,7 +225,7 @@ const arret = p => p.evaluate(() => { __MT().auto = null; });
     if (btn) { await btn.click(); await p.waitForSelector(".mt-intro.on", { timeout: 8000 }).catch(() => null);
       ok(/aperçu : rien n'est envoyé/.test(await p.evaluate(() => document.querySelector(".mt-intro").textContent)), "aperçu : l'intro dit que rien n'est envoyé");
       await p.click(".mt-go"); await p.waitForTimeout(500);
-      const am = await p.evaluate(() => __MT().amis.map(a => a.nom)); ok(am.join() === "Pilote A,Pilote B,Pilote C", "aperçu : les fantômes sont des pilotes inventés (joués par les pilotes automatiques)", am);
+      const am = await p.evaluate(() => __MT().amis.map(a => (a.or ? "1er:" : "") + a.nom)); ok(am.length === 1 && /^1er:Pilote [ABC]$/.test(am[0]), "aperçu : le fantôme est le 1er des pilotes inventés (joués par les pilotes automatiques) ; pas encore de record à moi", am);
       ok(await p.evaluate(() => __MT().palier === 3), "palier 3 (aperçu) : l'arbre lointain brille dans le ciel de tous");
       // paysage sur un téléphone : on demande de tourner, le jeu attend
       await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(600);

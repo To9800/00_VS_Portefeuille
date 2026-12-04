@@ -85,7 +85,7 @@ function embFond(G, c) {
   const V = G.V;
   if (!V.fond) { const g = c.createLinearGradient(0, 0, 0, G.H); g.addColorStop(0, "#3B1C2E"); g.addColorStop(.45, "#B5583A"); g.addColorStop(.7, "#E8A05A"); g.addColorStop(.71, "#D79A5A"); g.addColorStop(1, "#B9773F"); V.fond = g; }
   c.fillStyle = V.fond; c.fillRect(0, 0, G.W, G.H);
-  c.fillStyle = "#FFE2A8"; c.globalAlpha = .9; c.beginPath(); c.arc(60, 70, 18, 0, 7); c.fill(); c.globalAlpha = 1;   // le soleil
+  c.fillStyle = "#FFE2A8"; c.globalAlpha = .9; c.beginPath(); c.arc(262, 98, 18, 0, 7); c.fill(); c.globalAlpha = 1;   // le soleil
   c.fillStyle = "#8E4E35"; c.beginPath(); c.moveTo(0, 292); c.lineTo(36, 262); c.lineTo(70, 276); c.lineTo(118, 244); c.lineTo(160, 270); c.lineTo(212, 250); c.lineTo(262, 274); c.lineTo(320, 256); c.lineTo(320, 400); c.lineTo(0, 400); c.fill();   // la falaise du sietch
   c.fillStyle = "#C98B4E"; c.beginPath(); c.moveTo(0, 318); c.quadraticCurveTo(110, 296, 200, 316); c.quadraticCurveTo(270, 330, 320, 310); c.lineTo(320, 400); c.lineTo(0, 400); c.fill();
 }
@@ -161,8 +161,8 @@ pjEnregistrer("embuscade", {
   moteur: pjMoteurEmbuscade_,
   regles: ["🗡️ Touche le ciel là où l'ornithoptère SERA : ton couteau met ½ seconde à y arriver.",
     "🎯 En plein cœur : 2 points, et le temps ralentit une seconde.",
-    "💨 Plus tard, le vent pousse ton couteau : vise contre le vent (la flèche en haut).",
-    "✗ Couteau perdu ou ornithoptère qui s'échappe = un manqué. 3 d'affilée : une vie (3 vies)."],
+    "💨 Plus tard, le vent pousse ton couteau : vise contre la flèche du haut.",
+    "✗ Couteau perdu ou ornithoptère échappé : un manqué. 3 d'affilée = une vie."],
   dessin: embDessin,
   debut(G) { G.M = PJ_JEUX.embuscade.moteur(); },
   evenement(G, ev) {

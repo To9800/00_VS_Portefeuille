@@ -4027,6 +4027,9 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 /* 03/12 (Théo) · 📊 la carte « Bientôt dans l'appli », pour les joueurs (JX_ADMIN_SEUL), sous le calendrier : discrète, aucune animation */
 .jx-teaser { box-sizing: border-box; width: 100%; margin: -22px 0 0; padding: 7px 11px; border-radius: 12px; border: 1px dashed var(--rule); background: var(--panel); color: var(--ink-2); font-size: 12px; line-height: 1.4; }   /* collée au calendrier (10 px dessous, au lieu des 22 px entre deux blocs de la page) */
 .jx-teaser b { color: var(--ink); }
+.troph-avenir { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 18px 0; padding: 34px 18px; border: 1px dashed var(--rule); border-radius: 16px; background: var(--panel); text-align: center; color: var(--ink-2); }
+.troph-avenir > span { font-size: 44px; line-height: 1; filter: grayscale(.2); }
+.troph-avenir b { font-size: 18px; color: var(--ink); }   /* v22.10 : l'onglet 🏆 Trophées de la chauffe (rien avant le 1er janvier) */
 
 /* ---------- v21.90 · plaques émaillées (directeur artistique, validé par Théo le 03/12/2026 ; js/plaques-email.js) ---------- */
 .pe { --pe-or: linear-gradient(180deg, #FFF3C0 0%, #FFD95C 22%, #C8901E 48%, #FFE79A 62%, #B47A14 84%, #6E4708 100%);

@@ -332,9 +332,9 @@ async function sauts(b, ancien) {
       "⭐ la stat du jour en grand, avec sa phrase entière : « 🏃 Devlin : record +120 % aujourd'hui · 🎁 Les cadeaux du traîneau : de 40 à 88 cadeaux » (le bond du jour), et la tuile 🏃 n'est pas répétée" + tag, { ved: kp.ved, cles });
     ok(kp.fams.map(f => f.titre.toLowerCase()).join("|") === "🏅 exploits|🕐 habitudes|🎁 la bande|🎮 par jeu" && kp.fams.every(f => f.rangs === 1),
       "les 4 familles, dans l'ordre, une rangée chacune avec son petit titre : 🏅 Exploits · 🕐 Habitudes · 🎁 La bande · 🎮 Par jeu" + tag, kp.fams.map(f => f.titre + " " + f.rangs));
-    ok(kp.fams[0].cles.join() === "prog,nuit,acharne" && kp.fams[1].cles.join() === "tot,tard,serie,chouchou" && kp.fams[2].cles.join() === "parties" && kp.fams[3].cles.join() === "g-renne,g-cadeaux" &&
+    ok(kp.fams[0].cles.join() === "prog,premier,nuit,acharne" && kp.fams[1].cles.join() === "tot,serie,tard" && kp.fams[2].cles.join() === "parties,accroche" && kp.fams[3].cles.join() === "g-renne,g-cadeaux" &&
       /📈 \+158\s% Théo · 🦌/.test(T) && /🦉 à 1 h 05 Devlin/.test(T) && /🌅 à 6 h 42 Théo/.test(T) && /🌙 à 23 h 58 Devlin/.test(T) && /🔥 3 jours Théo/.test(T) && /✋ 23 essais Kévin/.test(T) && /🎮 90 parties/.test(T) && /🎁 4\s?321 cadeaux/.test(T) && /🦌 612 trouvés/.test(T),
-      "chaque stat dans sa famille : 🏅 📈 +158 % Théo · 🦌 (l'icône du jeu), 🦉 à 1 h 05 Devlin · 🕐 🌅 à 6 h 42 Théo, 🌙 à 23 h 58 Devlin, 🔥 3 jours, 💛 ton chouchou (🦌 17 parties), ✋ Kévin 23 essais · 🎁 🎮 90 parties · 🎮 Par jeu, le plus récent d'abord : 🦌 612 trouvés, 🎁 4 321 cadeaux" + tag, T);
+      "chaque stat dans sa famille : 🏅 📈 +158 % Théo · 🦌 (l'icône du jeu), 🦉 à 1 h 05 Devlin · 🕐 🌅 à 6 h 42 Théo, 🌙 à 23 h 58 Devlin, 🎯 du premier coup, 🔥 3 jours, ✋ Kévin 23 essais · 🎁 🎮 90 parties, 🔁 le jeu qui accroche · 🎮 Par jeu, le plus récent d'abord : 🦌 612 trouvés, 🎁 4 321 cadeaux" + tag, T);
     ok(kp.fams.every(f => f.visibles === f.tuiles.length && !f.defile && f.rangs === 1 && f.tuiles.length <= 4),
       "(Théo, 03/12) TOUTES les tuiles d'un coup, sans glisser : une rangée par famille, 4 au plus" + tag, kp.fams.map(f => f.visibles + "/" + f.tuiles.length + (f.defile ? " défile" : "")));
     { const c = await p.evaluate(() => [...document.querySelectorAll(".jx-kpi .jx-k b, .jx-kpi .jx-k small")].filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent));
@@ -368,7 +368,7 @@ async function sauts(b, ancien) {
     const rot = await p.evaluate(() => { const X = jxDonnees(), H0 = JX_HISTO.h; JX_HISTO.h = null;
       const jour = d => { const S = Object.assign({}, X.S, { aujourdhui: 20261200 + d }), T = jxTuiles(S, X.C, X.joues), V = jxVedette(S, X.C, X.joues, T); return V ? V.k + ":" + V.t : "—"; };
       const L = [3, 4, 5, 6, 7, 8, 9, 10, 11].map(jour), L2 = [3, 4, 5, 6, 7, 8, 9, 10, 11].map(jour); JX_HISTO.h = H0; return { L, meme: L.join() === L2.join() }; });
-    ok(rot.meme && new Set(rot.L).size >= 6 && rot.L.every(x => /^(nuit|prog|serie|tot|tard|acharne|g-\w+|parties|roi|or):/.test(x)) && rot.L[0] === "tot:Théo, le lève-tôt : un record à 6 h 42" && rot.L[1] === "tard:Devlin, le noctambule : un record à 23 h 58" && !rot.L.some(x => /Ta série|-\d/.test(x)),
+    ok(rot.meme && new Set(rot.L).size >= 6 && rot.L.every(x => /^(nuit|prog|serie|tot|tard|acharne|g-\w+|parties|roi|or|premier|accroche):/.test(x)) && rot.L[0] === "tot:Théo, le lève-tôt : un record à 6 h 42" && rot.L[1] === "tard:Devlin, le noctambule : un record à 23 h 58" && !rot.L.some(x => /Ta série|-\d/.test(x)),
       "⭐ sans événement du jour : une stat du mois qui tourne chaque jour (le 3 : 🌅 lève-tôt, le 4 : 🌙 noctambule…), même jour = même choix, jamais négative" + tag, rot.L);
     // une famille vide disparaît (ici aucun exploit : ni bond, ni progression, ni record de nuit, ni acharné) ; les autres restent
     const vide = await p.evaluate(() => { const z = document.querySelector(".jx-stats"), S0 = AVENT_SRV, H0 = JX_HISTO.h, S = JSON.parse(JSON.stringify(S0));
@@ -410,7 +410,7 @@ async function sauts(b, ancien) {
         return e.scrollWidth <= e.clientWidth + 1 && s.scrollWidth <= s.clientWidth + 1 && r.top >= R.top && r.bottom <= R.bottom ? true : [e.scrollHeight, e.clientHeight, s.scrollWidth, s.clientWidth, e.textContent]; })(), hv: Math.round(document.querySelector(".jx-ved").getBoundingClientRect().height),
       vis: [...document.querySelectorAll(".jx-fam[data-jxb=fam-bande] .jx-k")].filter(x => { const b = x.getBoundingClientRect(), R = x.parentNode.getBoundingClientRect(); return b.left >= R.left - 1 && b.right <= R.right + 1; }).length,
       coupe: [...document.querySelectorAll(".jx-k b")].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent) }));
-    ok(!s360.d.length && s360.vt === true && s360.hv === 66 && s360.vis === 1 && !s360.coupe.length, "📱 360 px : la vedette tient (phrase entière, même hauteur), toutes les tuiles visibles, aucun chiffre coupé, rien ne dépasse" + tag, s360);
+    ok(!s360.d.length && s360.vt === true && s360.hv === 66 && s360.vis === 2 && !s360.coupe.length, "📱 360 px : la vedette tient (phrase entière, même hauteur), toutes les tuiles visibles, aucun chiffre coupé, rien ne dépasse" + tag, s360);
     await p.evaluate(() => document.querySelectorAll(".jx-kpis").forEach(k => { k.scrollLeft = 0; })); await p.waitForTimeout(100);
     await p.evaluate(CACHE); await p.screenshot({ path: DOSSIER + "/32-stats-haut-360" + suf + ".png" }); await p.evaluate(DECACHE);
     await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(250);
@@ -654,10 +654,10 @@ async function sauts(b, ancien) {
         "⏱️ admin · « Ton temps » (Théo, 6 000 + 1 200 s, tout mesuré) : « 2 h », sans « ≈ », dans 🕐 Habitudes" + tag, a.moi);
       ok(a.bande && a.bande.v === "5" + N + "h" + N + "25" && a.bande.lab === "à vous 5" && a.bande.fam === "fam-bande" && !/≈|estimée/.test(a.bande.v + a.bande.txt),
         "👥 admin · « La bande » : 5 h 25 à vous 5 (19 500 s, dont 600 s estimées chez Nicolas : le chiffre tout court, ni « ≈ » ni « estimée », Théo 03/12), dans 🎁 La bande" + tag, a.bande);
-      ok(a.ach && a.ach.v === "2" + N + "h" + N + "30" && a.ach.lab === "Kévin" && !/≈/.test(a.ach.v + a.ach.txt) && a.ach.fam === "fam-bande",
+      ok(a.ach && a.ach.v === "2" + N + "h" + N + "30" && a.ach.lab === "Kévin" && !/≈/.test(a.ach.v + a.ach.txt) && a.ach.fam === "fam-habitudes",
         "⌛ admin · « Le marathonien » : Kévin, 2 h 30 (tout mesuré : pas de « ≈ »)" + tag, a.ach);
-      ok(a.hab[0] === "t-moi" && a.hab.indexOf("t-acharne") < 0 && a.visMoi && a.visAch && a.bd.indexOf("t-bande") === a.bd.indexOf("parties") + 1 && a.bd.indexOf("t-acharne") === a.bd.indexOf("t-bande") + 1 && !a.coupe.length && !a.euro && a.nom === "Théo",
-        "⏱️ en tête des Habitudes ; 👥 juste après 🎮 parties, puis ⌛ le marathonien ; aucun texte coupé à 390 px ; aucun montant" + tag, a);
+      ok(a.hab[0] === "t-moi" && a.hab.indexOf("t-acharne") === 3 && a.visMoi && a.visAch && a.bd.indexOf("t-bande") === a.bd.indexOf("parties") + 1 && a.bd.indexOf("t-acharne") < 0 && !a.coupe.length && !a.euro && a.nom === "Théo",
+        "⏱️ en tête des Habitudes, ⌛ le marathonien en 4e (Théo, 04/12) ; 👥 juste après 🎮 parties ; aucun texte coupé à 390 px ; aucun montant" + tag, a);
       await p.evaluate(() => { document.querySelector(".jx-k[data-jxk='t-moi']").click(); }); await p.waitForTimeout(150);
       const ph = await p.evaluate(() => document.querySelector(".jx-kpi-t").innerText);
       ok(/^⏱️ Ton temps de jeu ce mois-ci : 2\u00a0h, tous jeux de Noël confondus\.$/.test(ph), "un toucher sur ⏱️ : la phrase entière" + tag, ph);

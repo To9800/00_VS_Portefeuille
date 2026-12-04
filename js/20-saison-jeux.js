@@ -11,7 +11,7 @@ const JXS_ADMIN_SEUL = true;
 const JXS = { r: null, t: 0, charge: false, nom: "", regles: false };
 const JXS_DEBUT = 20270101;
 function jxsSaison() { try { return aujNum() >= JXS_DEBUT; } catch (e) { return false; } }
-function jxsVisible() { try { return typeof jxActif === "function" && jxActif() && (!JXS_ADMIN_SEUL || jxsSaison() || (roleAdminServeur() && !vueJoueur())); } catch (e) { return false; } }   // v22.09 (Théo, 04/12) : tout le monde le 1er janvier 2027, tout seul ; avant, l'aperçu (exemple) pour l'admin seul
+function jxsVisible() { try { return typeof jxActif === "function" && jxActif() && (!JXS_ADMIN_SEUL || jxsSaison() || (adminActif() && !vueJoueur())); } catch (e) { return false; } }   // v22.09 (Théo, 04/12) : tout le monde le 1er janvier 2027, tout seul ; avant, l'aperçu (exemple) pour l'admin seul, v22.11 : seulement quand le mode admin est allumé
 /** l'exemple inventé de l'aperçu admin (décembre 2026) : de vrais prénoms, de faux points, et c'est écrit dessus */
 function jxsExemple() {
   const n = (D && D.personnes ? D.personnes.map(p => p.nom) : ["Théo", "Kévin", "Clément", "Devlin"]).slice(0, 5), a = (i) => n[i % n.length];
@@ -51,7 +51,7 @@ function htmlSaisonJeux() {
   if (!R) return '<div class="jx-bloc jxs" data-jxb="jxs">' + tete + '<p class="jx-vide">⏳ Chargement du classement des jeux…</p></div>';
   let moi = ""; try { moi = jxNom(); } catch (e) { }
   const MED = ["🥇", "🥈", "🥉"], tous0 = R.classement.every(x => !x.pts);
-  const L = R.classement.map(x => { const ouv = JXS.nom === x.nom;
+  const L = R.classement.map(x => { const ouv = ex ? JXS.nom !== x.nom : JXS.nom === x.nom;   // v22.11 (Théo) : l'aperçu admin montre tous les détails d'emblée (toucher un nom le replie)
     return '<li class="' + (x.nom === moi ? "moi" : "") + (x.pts ? "" : " zero") + '"><button type="button" class="jxs-l" data-jxs-nom="' + esc(x.nom) + '" aria-expanded="' + ouv + '">' +
       '<span class="jx-p">' + (x.pts ? MED[x.rang - 1] || x.rang + "e" : "–") + (x.exaequo && x.pts ? '<small class="jxs-eq">ex æquo</small>' : "") + '</span><span class="jx-n">' + esc(x.nom) + (x.nom === moi ? " <small>(toi)</small>" : "") +
       '</span><b class="jx-v">' + jxPts(x.pts) + '</b><small class="jx-e">' + (x.victoires ? "🏅 " + x.victoires : "") + "</small></button>" + (ouv ? htmlJxsDetail(R, x.nom) : "") + "</li>"; }).join("");

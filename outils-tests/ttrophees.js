@@ -115,7 +115,7 @@ const course = async (p, vue) => p.evaluate(async vue => {
     await ouvrir(p, "legendes");
     const l = await p.evaluate(() => { const v = document.querySelector("#vit-legendes"), t = v.innerText; return { n: v.querySelectorAll(".lg").length, t, cinq: /5 places|5 tickets|n° [2-5]/.test(t), ticket: !!v.querySelector("#vit-tickets") }; });
     if (process.env.DBG) console.log(JSON.stringify(l));
-    ok(l.n === 4 && /Premier millionnaire/i.test(l.t) && /Premier champion/i.test(l.t) && /Coup de la saison/i.test(l.t) && /un seul ticket d'or/i.test(l.t) && !l.cinq && l.ticket, "💎 Légendes : Millionnaire, Champion, Coup de la saison, Ticket d'or (un seul gagnant, plus « 5 places »)" + tag);
+    ok(l.n === 3 && /Premier millionnaire/i.test(l.t) && /Premier champion/i.test(l.t) && /Coup de la saison/i.test(l.t) && !/ticket d'or/i.test(l.t) && !l.cinq, "💎 Légendes : Millionnaire, Champion, Coup de la saison ; un joueur en juin ne voit pas encore le 🎫 Ticket d'or (v22.14 : seulement à partir d'octobre)" + tag, l);
     deb = await p.evaluate(`(${deborde})()`); ok(!deb.length, "Légendes : rien ne déborde à 390 px " + JSON.stringify(deb) + tag);
     await p.screenshot({ path: DOSSIER + "/legendes-" + (sombre ? "sombre" : "clair") + ".png", fullPage: true });
     // 5 bis. Titres, à part

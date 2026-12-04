@@ -60,6 +60,7 @@ function htmlApercus() {
     return '<button type="button" class="adm-mois' + (m[3] ? " jeu" : "") + '" ' + attr + ' title="Sort le ' + sortieApercu(id) + " · proposé jusqu'au " + finLisible(id) + '"><i aria-hidden="true">' + m[0] + "</i><b>" + m[1] + "</b><small>" + m[2] + "</small></button>"; }).join("") + "</div>";
   if (apercuVisible("sem1")) h += '<div class="adm-etiq">🎯 Petits jeux de la semaine</div>' + admTuile('data-basem="1"', "🎯", "Les 36 petits jeux de 2027", "janvier à décembre, 3 par mois, tous jouables : rien n'est envoyé",
     '<em class="fin">→ ' + sortieApercu("sem1") + "<small>fin " + finLisible("sem1") + "</small></em>");
+  h += '<div class="adm-etiq">🏆 Fin de saison</div>' + admTuile('data-baaw="1"', "🏆", "Versus Awards 2027", "le vote du 15 décembre 2027 : cartes 2D et 3D, petit jeu de l'année ; rien n'est envoyé", '<em class="fin">→ 15/12/27<small>fin 31/12/27</small></em>');
   if (janv.length) h += '<div class="adm-etiq">📅 ' + (avant ? "Avant le 1<sup>er</sup> janvier" : "Sortis en janvier") + "</div>" + janv.map(a => admTuile(a[1] + '="1"', a[2], a[3], a[4],
     '<em class="fin">→ ' + sortieApercu(a[0]) + "<small>fin " + finLisible(a[0]) + "</small></em>")).join("");
   return { html: h || '<p class="info">Plus d\'aperçu en cours : tout est sorti. Les prochains apparaîtront ici.</p>', n: mj.length + janv.length + (apercuVisible("sem1") ? 1 : 0) };
@@ -148,6 +149,7 @@ function brancherBlocAdmin(blk) {
     else if (ds.bafete) admLancer("fete", apercuFeteChauffe);
     else if (ds.bacoupe) admLancer("coupe", apercuCoupe);
     else if (ds.baacc) admLancer("acc", apercuAccessoires);
+    else if (ds.baaw) admLancer("", () => ouvrirAwards({ apercu: true }));   // 🏆 js/22-awards.js
     else if (ds.basem) admLancer("sem1", () => { if (typeof apercuSemaine === "function") apercuSemaine(); });   // 🎯 js/17-semaine.js
     else if (ds.baavent) admLancer("avent", () => { if (typeof apercuAvent === "function") apercuAvent(); });
     else if (ds.batres) admLancer("", ouvrirApercuTresor);

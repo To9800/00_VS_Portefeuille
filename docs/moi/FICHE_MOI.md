@@ -11,6 +11,7 @@ L'onglet **Moi** : le suivi **privé** du portefeuille de chacun (lignes de bour
 - Pas d'export vers l'agenda (« pollution visuelle ») ; « Mes échéances » dans la cloche ; boîte unique « À faire (N) ».
 - Ce n'est **jamais** un conseil en investissement.
 
+- **Clôture d'une enveloppe** (audit B4, tranché le 04/12/2026) : avant de clôturer une enveloppe (PEA, assurance-vie…), Théo prévient Claude, qui note le retrait final à la main ce jour-là (sinon le relevé du soir croit à une perte de 100 %).
 ## Relevé du Versus en % (25/11/2026, Versus V89, fichiers V14, appli v20.53)
 - Chaque fichier calcule lui-même le % du mois (indice jour par jour de son Historique, le même que Moi) et n'envoie au Versus que des % et des oui/non (action `importPct`) : PEA, assurance-vie, les deux ensemble, versement oui/non, % de gain sur le versé, millionnaire oui/non. **Aucun euro** des autres pilotes n'entre plus dans le Sheet Versus (onglet masqué « Relevés % », jamais Data). Théo garde ses euros dans Data Théo.
 - Un versement saisi après le relevé compte dans le relevé suivant (plus de fausse performance). Saisie à la main d'un autre pilote : en % (montants tapés sur le téléphone, jamais envoyés) ; le % du fichier passe devant.

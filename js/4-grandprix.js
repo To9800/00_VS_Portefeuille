@@ -935,13 +935,14 @@ function etiquettesGP(api) {
    Les emplacements ne sont pas dans l'appli : le serveur ne les donne qu'à partir du 1er du mois du circuit (saison 2027),
    à tout le monde, admin compris. L'objet n'apparaît que de très près (zoom faible), superposé au décor ; un toucher le ramasse. ---------- */
 const TRESOR_DEBUT = 20261201, TRESOR_D = 60;   // distance (mètres du décor) en dessous de laquelle l'objet se montre (v16.64 : plus difficile, il faut zoomer au maximum et regarder au ras du sol ; v20.62 (Théo : « un pixel, le bon angle ») : 92 → 60 m)
+let TRESORS_J = 0;   /* v22.08 (chasse le 8, serveur V136) : le jour du dernier chargement ; un nouveau jour = on relit (le trésor du mois ouvre le 8 à 0 h) */
 let TRESORS = null, TRESORS_T = 0, TRESOR_EL = null, TRESOR_APERCU = null;   // v17.35 : TRESOR_APERCU = aperçu admin en cours sur la page Course (exemple inventé, rien n'est envoyé)
 function tresorsOuverts() { return aujNum() >= TRESOR_DEBUT && SOURCE === "api" && !simulation(); }
 async function chargerTresors() {
-  if (TRESOR_APERCU || TRESORS || !tresorsOuverts() || Date.now() - TRESORS_T < 60000) return; TRESORS_T = Date.now();
+  if (TRESOR_APERCU || (TRESORS && TRESORS_J === aujNum()) || !tresorsOuverts() || Date.now() - TRESORS_T < 60000) return; TRESORS_T = Date.now(); TRESORS_J = aujNum();
   const rep = await depuisDemarrage("tresors", () => posterAdmin({ action: "tresors", chrono: 1 }));   // v21.70 : la partie de la grande question d'ouverture, sinon l'appel seul   // v20.74 : « chrono » = cette appli sait lancer la recherche chronométrée (serveur V92)
   if (!rep || !rep.ok) return;
-  const T = { l: rep.tresors || [], trouves: rep.trouves || [], total: rep.total || 0, coupe: rep.coupe || null, decal: typeof rep.maintenant === "number" ? rep.maintenant - Date.now() : 0 };
+  const T = { l: rep.tresors || [], trouves: rep.trouves || [], total: rep.total || 0, coupe: rep.coupe || null, prochain: rep.prochain || null, decal: typeof rep.maintenant === "number" ? rep.maintenant - Date.now() : 0 };
   if (TRESOR_APERCU) { TRESOR_APERCU.sauve.T = T; return; }   // réponse arrivée pendant l'aperçu : remise à la fermeture
   TRESORS = T; poserTresorDOM(document); setTimeout(annoncerVainqueurTresor, 600);   // v20.74 : le vainqueur définitif du mois fini
 }
@@ -1226,7 +1227,7 @@ function htmlRegleTresor() {
         '<ul class="tr-gains">' + gain("m-or", "🎁", "plaque dorée <b>Chercheur de Noël</b> au 1er du classement") + gain("m-plaque", "🎅", "plaque Chercheur de Noël pour chaque trouveur") + "</ul>" +
         '<p class="tr-p">Le 1er du classement gagne. Pas trouvé : rien.</p>') +
     '<p class="tr-k">🧭 Moins tu as d\'aide, plus tu passes devant</p><ol class="tr-paliers"><li><b>1</b><span>Sans indice : devant tout le monde</span></li><li><b>2</b><span>Avec le 💡 2<sup>e</sup> indice</span></li><li><b>3</b><span>Avec le 🔎 3<sup>e</sup> indice</span></li><li><b>4</b><span>Avec la 🌡️ jauge chaud-froid (la dernière aide)</span></li></ol>' +
-      '<p class="tr-p">Les aides sont là <b>quand tu veux</b>, dès le 1<sup>er</sup>, pendant ta recherche. Chaque aide te fait passer <b>derrière ceux qui en ont pris moins</b>, même s\'ils sont plus lents. Puis, dans le même palier, le plus petit temps.</p>' +
+      '<p class="tr-p">Les aides sont là <b>quand tu veux</b>, pendant ta recherche. Chaque aide te fait passer <b>derrière ceux qui en ont pris moins</b>, même s\'ils sont plus lents. Puis, dans le même palier, le plus petit temps.</p>' +
     '<p class="tr-k">⏱️ Quand c\'est décidé</p><p class="tr-p">Dès que les ' + n + " pilotes ont trouvé : tout de suite. Sinon : le dernier soir du mois, à minuit" + (saison ? "" : " (le 31 décembre)") + ". Avant, le classement est provisoire. À égalité, le premier arrivé.</p>" +
     '<p class="tr-k">🤔 Coincé ?</p><p class="tr-p">Pendant ta recherche, les aides se débloquent une par une, si tu n\'y arrives pas : <b>💡 Voir le 2<sup>e</sup> indice</b>, puis <b>🔎 Voir le 3<sup>e</sup> indice</b>, puis en dernier <b>🌡️ Activer la jauge chaud-froid</b>. Avec tout ça, tout le monde finit par trouver ! Ton chrono continue ; une aide demandée ne s\'annule pas.</p></div>';
 }

@@ -146,6 +146,14 @@ const dernier = o => (o.posts || []).slice(-1)[0] || { equip: {} };
     const gl = await p.evaluate(() => { const r = []; const etat = () => jxMode() + "/" + (jxMode() === "jeux" ? jxOnglet() : jxMode() === "vitrine" ? VIT.sous : ETAT.podium);
       r.push(etat()); jxGlisserVers(-1); r.push(etat()); jxGlisserVers(-1); r.push(etat()); jxGlisserVers(1); r.push(etat()); jxGlisserVers(1); r.push(etat()); r.push(String(jxGlisserVers(1))); return r; });
     ok(gl.join() === "vitrine/collection,vitrine/montrer,jeux/objets,vitrine/montrer,vitrine/collection,false", "👉 glisser : Collection › Ma vitrine › (bout) 🎮 Jeux, dernier onglet (Butin) › retour ; au bout de tout, rien" + tag, gl);
+    // 🏎️ v22.14 (Théo, 04/12) : « Modifier mon écurie » tout en bas de Ma vitrine → 🏁 Bourse › Écurie
+    await p.evaluate(() => { jxChoisir("vitrine"); VIT.sous = "montrer"; rendreTrophees(); scrollTo(0, document.documentElement.scrollHeight); }); await p.waitForTimeout(400);
+    const be = await p.evaluate(() => { const b = document.querySelector("#v-trophees [data-vit-ecurie]"), r = b ? b.getBoundingClientRect() : null, apres = b ? [...b.parentElement.children].slice([...b.parentElement.children].indexOf(b) + 1).length : -1; const nav = [...document.querySelectorAll("nav, .tabbar, .barre-bas")].map(x => x.getBoundingClientRect()).filter(x => x.height && x.top > innerHeight / 2)[0], libre = !nav || !r || r.bottom <= nav.top + 1;
+      return { ok: !!b, h: r ? r.height : 0, apres, t: b ? b.textContent : "", libre }; });
+    await p.screenshot({ path: DOSSIER + "/5b-bas-ecurie" + suf + ".png" });
+    await p.evaluate(() => document.querySelector("#v-trophees [data-vit-ecurie]").click()); await p.waitForTimeout(500);
+    const ve = await p.evaluate(() => jxMode() + "/" + ETAT.podium + "/" + !!document.querySelector("#v-trophees .ecu, #v-trophees [data-ecu-cat], #v-trophees .ecurie"));
+    ok(be.ok && be.libre && be.apres === 0 && be.h >= 44 && /Modifier mon écurie/.test(be.t) && ve === "bourse/ecurie/true", "🏎️ « Modifier mon écurie » tout en bas de Ma vitrine (≥ 44 px, pas caché par la barre du bas une fois la page descendue), et il ouvre 🏁 Bourse › Écurie" + tag, { be, ve });
     await p.evaluate(() => { jxChoisir("vitrine"); VIT.sous = "collection"; rendreTrophees(); }); await p.waitForTimeout(300);
     // ⭐ sur la fiche
     await p.evaluate(() => ouvrirFicheDe("Théo")); await p.waitForTimeout(1200);
@@ -156,14 +164,15 @@ const dernier = o => (o.posts || []).slice(-1)[0] || { equip: {} };
     await p.evaluate(() => { jxChoisir("jeux"); jxChoisirOnglet("objets"); allerA("trophees"); }); await p.waitForTimeout(900);
     const bt = await p.evaluate(() => ({ tab: document.querySelector(".jx-tabs [data-jxo=objets]").textContent, t: document.querySelector(".jx-stats").innerText }));
     ok(/🎖️Butin/.test(bt.tab) && /Ton butin/i.test(bt.t) && /Vitrine/.test(bt.t), "🎮 Jeux › 🎖️ Butin (plus « Objets ») ; la note renvoie à la Vitrine" + tag, bt.tab);
+    await p.evaluate(() => { const b = document.querySelector("#v-trophees [data-jx-sous='legendes']"); if (b) b.click(); }); await p.waitForTimeout(450);   // v22.13 : en admin, le Butin est en sous-onglets
     const tro = await p.evaluate(() => ({ mondes: document.querySelectorAll(".jx-stats [data-monde]").length, secret: (document.querySelector(".jx-stats #vit-mondes") || {}).innerText || "", leg: document.querySelector(".jx-stats #vit-legendes-jeux") ? document.querySelector(".jx-stats #vit-legendes-jeux").innerText : "" }));
-    ok(tro.mondes === 0 && tro.secret === "" && !/12 mondes|Château|Pandora/i.test(tro.leg) && !/Ticket d'or/i.test(tro.leg) && /Roi des jeux de Noël/i.test(tro.leg) && /révélés le 25 décembre/.test(tro.leg) && !/Houx|Roi de Noël »/.test(tro.leg), "🎖️ Butin : pas d'encart des 12 Mondes en décembre (v22.10 : seulement Noël), les Légendes des jeux (Roi de Noël, rien de ses objets avant le 25 ; 🎫 Ticket d'or seulement en 2027)" + tag, tro);
+    ok(tro.mondes === 0 && tro.secret === "" && !/12 mondes|Château|Pandora/i.test(tro.leg) && /Ticket d'or/i.test(tro.leg) && /Roi des jeux de Noël/i.test(tro.leg) && /révélés le 25 décembre/.test(tro.leg) && !/Houx|Roi de Noël »/.test(tro.leg), "🎖️ Butin : pas d'encart des 12 Mondes en décembre (v22.10 : seulement Noël), les Légendes des jeux (Roi de Noël, rien de ses objets avant le 25 ; 🎫 Ticket d'or visible de l'admin dès maintenant, v22.14)" + tag, tro);
     await p.evaluate(() => document.querySelector(".jx-stats #vit-legendes-jeux").scrollIntoView({ block: "start" })); await p.waitForTimeout(250);
     await p.screenshot({ path: DOSSIER + "/8-butin-trophees" + suf + ".png" });
     await p.evaluate(() => { jxChoisir("bourse"); ETAT.podium = "defis"; VIT_ONGLET = "mondes"; garder(); rendreTrophees(); }); await p.waitForTimeout(700);
     const tb = await p.evaluate(() => { const d = document.createElement("div"); d.innerHTML = htmlVitrines(); VIT_ONGLET = "legendes"; const d2 = document.createElement("div"); d2.innerHTML = htmlVitrines(); VIT_ONGLET = "mondes";
       return { tabs: [...d.querySelectorAll(".vit-tabs [data-vit]")].map(x => x.dataset.vit).join(), t: (d.querySelector("#vit-succes, #vit-mondes") || {}).id || "", leg: d2.innerText }; });
-    ok(tb.tabs === "succes,gant,legendes" && tb.t === "vit-succes" && /Premier millionnaire/i.test(tb.leg) && !/Ticket d'or/i.test(tb.leg.replace(/Celles des jeux[^.]*\./, "")), "🏆 Trophées (Bourse) : Succès · Gant · Légendes, sans les Mondes ni le Ticket d'or" + tag, tb);
+    ok(tb.tabs === "succes,titres,gant,legendes" && tb.t === "vit-succes" && /Premier millionnaire/i.test(tb.leg) && !/Ticket d'or/i.test(tb.leg.replace(/Celles des jeux[^.]*\./, "")), "🏆 Trophées (Bourse, admin) : Succès · Titres · Gant · Légendes (v22.14), sans les Mondes ni le Ticket d'or" + tag, tb);
     ok(!err.length, "0 erreur JS" + tag, err); await ctx.close(); }
   { // un joueur : tout comme avant (pas de vitrine, ni bulle, l'Écurie garde Plaque)
     const o = { session: CLEMENT, ouvertes: [1, 2, 3, 4], quand: "2026-12-03T10:00:00" };   /* v22.09 : jusqu'au 3/12 ; ouvert à tous dès le 4 (outils-tests/touverture-jeux.js) */

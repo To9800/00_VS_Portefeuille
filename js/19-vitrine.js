@@ -91,7 +91,8 @@ function htmlVitMontrer(qui, e, col) {
     '<h3 class="s-h3">👀 Ce que les autres voient <small>ta ligne au Classement</small></h3>' + ligne +
     '<h3 class="s-h3">🏅 Mes badges <small>à côté de ton nom</small></h3>' + bdg +
     '<h3 class="s-h3">🏷️ Ma plaque <small>sur ta fiche et au Grand Prix</small></h3>' + pl + med +
-    '<p class="info vit-note">La voiture (livrée, casque, traînée…) s\'habille dans 🏎️ Écurie : la vitrine sert à <b>montrer</b>, l\'écurie à <b>habiller</b>.</p>';
+    '<p class="info vit-note">La voiture (livrée, casque, traînée…) s\'habille dans 🏎️ Écurie : la vitrine sert à <b>montrer</b>, l\'écurie à <b>habiller</b>.</p>' +
+    '<button class="btn vit-ecu" type="button" data-vit-ecurie><span aria-hidden="true">🏎️</span> Modifier mon écurie <span aria-hidden="true">›</span></button>';   // v22.14 (Théo, 04/12) : le raccourci, tout en bas
 }
 function htmlVitCollection(qui, e, col) {
   const f = VIT.fam, l = col.filter(k => { const [s, id] = k.split("."); return f === "tout" || familleItem(s, id) === f; });
@@ -123,6 +124,7 @@ function brancherVitrinePerso(v) {
     if (d.vitSous) { VIT.sous = d.vitSous; VIT.q = ""; VIT.choix = false; rendreTrophees(); return; }
     if (d.vitFam) { VIT.fam = d.vitFam; try { stock.set("versus.vitFam", d.vitFam); } catch (e) { } VIT.q = ""; rendreTrophees(); return; }
     if (d.vitMaitreChoisir !== undefined) { VIT.sous = "collection"; VIT.choix = true; VIT.q = ""; rendreTrophees(); return; }
+    if (d.vitEcurie !== undefined) { jxChoisir("bourse"); ETAT.podium = "ecurie"; garder(); rendreTrophees(); try { const t = document.querySelector("#v-trophees"); if (t) t.scrollIntoView({ block: "start" }); else scrollTo(0, 0); } catch (x) { } return; }   // 🏎️ → 🏁 Bourse › Écurie
     if (d.vitPortrait !== undefined) { if (typeof ouvrirPortrait === "function") ouvrirPortrait(); return; }
     if (d.vitMaitreRetirer !== undefined) { garderVitrine({ maitre: "" }, "⭐ Pièce maîtresse retirée"); return; }
     if (d.vitChoixNon !== undefined) { VIT.choix = false; VIT.sous = "montrer"; rendreTrophees(); return; }

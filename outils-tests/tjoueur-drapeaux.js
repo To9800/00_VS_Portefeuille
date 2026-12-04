@@ -83,7 +83,7 @@ const ROUTE = { "**/js/18-jeux.js*": lit("js/18-jeux.js").replace("const JX_ADMI
     { const o = { session: CLEMENT, ouvertes: [1, 2, 3, 4], quand, route: ROUTE };
       const { ctx, p, err } = await page(b, o);
       const t = await p.evaluate(() => { jxChoisir("jeux"); jxChoisirOnglet("objets"); rendreTrophees(); return document.querySelector("#v-trophees").innerText; });
-      ok(/restent secrets/.test(t) && !/Ticket d'or/i.test(t) && !/Château|Pandora|Chocolaterie/.test(t), "🎖️ Butin d'un joueur : ni univers ni 🎫 Ticket d'or" + tag, t.slice(0, 200));
+      ok(!/restent secrets|12 mondes/.test(t) && !/Ticket d'or/i.test(t) && !/Château|Pandora|Chocolaterie/.test(t), "🎖️ Butin d'un joueur : ni univers ni 🎫 Ticket d'or" + tag, t.slice(0, 200));
       /* 2 · un essai d'Écurie, puis 🗄️ Vitrine : le rappel */
       const r = await p.evaluate(async () => { jxChoisir("bourse"); ETAT.podium = "ecurie"; rendreTrophees(); await new Promise(z => setTimeout(z, 400));
         const s = SLOTS.find(([s]) => [...debloques(ECU.nom)].some(k => k.startsWith(s + ".") && k !== s + "." + ECU.e[s])); if (!s) return "pas d'objet à essayer";

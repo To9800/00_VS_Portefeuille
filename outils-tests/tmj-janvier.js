@@ -18,9 +18,9 @@ const { chromium, DOSSIER, ETAT, MJ_ETAT, FINI_JANV, page, allerCourse, allerVit
       await p.click(".mj-rev [data-mj-go]"); await p.waitForTimeout(2200);
       const c = await p.evaluate(() => ({ rev: !!document.querySelector(".mj-rev"), carte: !!document.querySelector(".mj-carte"), dune: !!document.querySelector(".mj-carte svg.mj-deco.mj-d1"), vu: localStorage.getItem("versus.mjRev.202701") }));
       ok(!c.rev && c.carte && c.dune && c.vu === "1", "« C'est parti ! » : page Course, la carte du jour avec son décor ; révélation notée vue" + tag + " " + JSON.stringify(c));
-      await p.locator(".mj-carte").screenshot({ path: DOSSIER + "/carte-jour" + suf + ".png" });
+      await p.locator(".mj-carte:visible").first().screenshot({ path: DOSSIER + "/carte-jour" + suf + ".png" });
       await p.click(".mj-carte [data-mj-opt='a']"); await p.waitForTimeout(900);
-      await p.locator(".mj-carte").screenshot({ path: DOSSIER + "/carte-faite" + suf + ".png" });
+      await p.locator(".mj-carte:visible").first().screenshot({ path: DOSSIER + "/carte-faite" + suf + ".png" });
       const f = await p.evaluate(() => ({ t: (document.querySelector(".mj-carte .mj-fait") || {}).textContent || "", anim: !!document.querySelector(".mj-carte svg.a-1") }));
       ok(/Message inventé/.test(f.t) && f.anim && req.filter(x => x === "mj:geste").length === 1, "geste : le message du serveur, l'animation du jour, une seule demande" + tag);
       const deb = await p.evaluate(deborde(".mj-carte *")); ok(!err.length && !deb.length, "0 erreur JS, rien ne déborde à 390 px " + JSON.stringify([err, deb]) + tag);
@@ -40,8 +40,8 @@ const { chromium, DOSSIER, ETAT, MJ_ETAT, FINI_JANV, page, allerCourse, allerVit
       ok(!!c && /Kévin/.test(c.t) && /Titre d'essai/.test(c.t) && c.plaque && c.ver && /Aucun point/.test(c.t) && !/€/.test(c.t) && c.reduit === reduit, "1/2 : cérémonie de fin vue par " + qui + " (gagnant, titre, objet, le décor, aucun point, jamais d'euros)" + (reduit ? " (animations réduites)" : "") + tag);
       if (!reduit) { await p.waitForTimeout(1600); await p.screenshot({ path: DOSSIER + "/ceremonie" + suf + ".png" }); }
       await p.click(".mj-cer [data-mj-vit]"); await p.waitForTimeout(1200);
-      const v = await p.evaluate(() => ({ cer: !!document.querySelector(".mj-cer"), vit: !!document.querySelector('#vit-mondes [data-monde="m-silverstone"]') && VIT_ONGLET === "mondes", vu: localStorage.getItem("versus.mjFin.202701") }));
-      ok(!err.length && !v.cer && v.vit && v.vu === "1", "« Voir le trophée » : Trophées › 🗺️ Mondes, sur la carte de janvier ; cérémonie notée vue" + tag);
+      const v = await p.evaluate(() => ({ cer: !!document.querySelector(".mj-cer"), vit: (() => { const m = document.querySelector('#vit-mondes [data-monde="m-silverstone"]'); return !!m && !!m.getClientRects().length; })(),   /* v22.09 : visible pour de vrai (🎮 Jeux › Butin avec la vitrine) */ vu: localStorage.getItem("versus.mjFin.202701") }));
+      ok(!err.length && !v.cer && v.vit && v.vu === "1", "« Voir le trophée » : 🎮 Jeux › 🎖️ Butin › 🗺️ Mondes, sur la carte de janvier (visible) ; cérémonie notée vue" + tag);
       if (qui === "Kévin") await p.locator('#vit-mondes [data-monde="m-silverstone"]').screenshot({ path: DOSSIER + "/monde-gagnant" + suf + ".png" });
       await ctx.close(); }
   }
@@ -52,7 +52,7 @@ const { chromium, DOSSIER, ETAT, MJ_ETAT, FINI_JANV, page, allerCourse, allerVit
     await allerCourse(p);
     const c = await p.evaluate(() => ({ ch: !!document.querySelector(".mj-carte svg.mj-d1.e2 .p3 .p4"), ok: !!document.querySelector(".mj-commun.ok") }));
     ok(!err.length && c.ch && c.ok, "objectif commun atteint : le décor suit les réglages du serveur et la jauge « réussi »" + (sombre ? " (sombre)" : " (clair)"));
-    await p.locator(".mj-carte").screenshot({ path: DOSSIER + "/janvier-commun" + (sombre ? "-sombre" : "") + ".png" });
+    await p.locator(".mj-carte:visible").first().screenshot({ path: DOSSIER + "/janvier-commun" + (sombre ? "-sombre" : "") + ".png" });
     await ctx.close(); }
   // 4. la page Course d'un autre mois n'affiche pas la carte de janvier ; l'Écurie de Kévin montre la plaque
   { const { ctx, p, err } = await page(b, { quand: "2027-02-05T09:00:00", revVu: true, session: { role: "perso", nom: "Kévin" }, jusqua: 202701, mj: () => MJ_ETAT(202702, null, [FINI_JANV(["Kévin"])]) });

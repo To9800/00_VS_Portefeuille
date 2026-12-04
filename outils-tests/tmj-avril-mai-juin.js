@@ -21,7 +21,7 @@ const CAS = [
     await allerCourse(p);
     const a = await p.evaluate(sel => { const c = document.querySelector(".mj-carte"); return c ? { ci: document.querySelector("#gp-piste").dataset.circuit, svg: !!c.querySelector(sel), commun: !!c.querySelector(".mj-commun"), pas: !!document.querySelector(".mj-pas") } : null; }, C.svg);
     ok(a && a.ci === C.ci && a.svg && a.commun && a.pas, "la carte sous la piste « " + C.ci + " », son décor, l'objectif commun, la pastille" + tag + " " + JSON.stringify(a));
-    await p.locator(".mj-carte").screenshot({ path: DOSSIER + "/" + C.nom + "-carte" + suf + ".png" });
+    await p.locator(".mj-carte:visible").first().screenshot({ path: DOSSIER + "/" + C.nom + "-carte" + suf + ".png" });
     await C.clic(p); await p.waitForTimeout(900);
     const f = await p.evaluate(() => ({ t: (document.querySelector(".mj-carte .mj-fait") || {}).textContent || "", pas: !!document.querySelector(".mj-pas") }));
     ok(envois.length === 1 && JSON.stringify(envois[0]) === JSON.stringify(C.attendu) && /Message inventé/.test(f.t) && !f.pas, "un seul geste " + JSON.stringify(envois) + ", carte « fait », pastille éteinte" + tag);

@@ -4220,3 +4220,7 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .jxs-det s { color: var(--muted); }
 .jxs-m { color: var(--muted); font-size: 12px; }
 .jxs { scroll-margin-top: 72px; } .jxs h4:focus { outline: none; }
+/* v22.09 · 🗄️ Ma vitrine : « 👤 Modifier mon portrait » sous le nom, « Changer · Retirer » pour la pièce maîtresse */
+.vit-hero .vit-pt { margin-top: 8px; min-height: 36px; padding: 6px 12px; font-size: 13px; }
+.vit-maitre .vit-mb { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.vit-maitre .vit-mb .btn { min-height: 36px; padding: 6px 12px; font-size: 13px; }

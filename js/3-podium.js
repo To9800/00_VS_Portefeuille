@@ -518,7 +518,7 @@ function familleItem(slot, id) { const o = origineItem(slot, id);
   if (o.depart) return "depart";
   if (o.monde || o.ticket || o.mj || o.roi || o.chercheur || o.dore || o.titre === "flair" || (o.souvenir && !o.recrue && !o.titre)) return "jeux";
   return "bourse"; }
-const ECU_FIL_ADMIN_SEUL = true, ECU_FAMILLES = [["tout", "Tout"], ["bourse", "🏁 Bourse"], ["jeux", "🎮 Jeux"]];
+const ECU_FIL_ADMIN_SEUL = false,   /* v22.09 (Théo, 04/12) : avec la vitrine, pour tous */ ECU_FAMILLES = [["tout", "Tout"], ["bourse", "🏁 Bourse"], ["jeux", "🎮 Jeux"]];
 function filtreEcuActif() { try { return !ECU_FIL_ADMIN_SEUL || (roleAdminServeur() && !vueJoueur()); } catch (e) { return false; } }
 function filtreEcu() { if (!filtreEcuActif()) return "tout"; try { const f = stock.get("versus.ecuFam"); return f === "bourse" || f === "jeux" ? f : "tout"; } catch (e) { return "tout"; } }
 function passeFiltreEcu(slot, id) { const f = filtreEcu(); if (f === "tout") return true; const k = familleItem(slot, id); return k === f || (k === "depart" && f === "bourse"); }

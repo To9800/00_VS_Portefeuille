@@ -5,13 +5,13 @@
    Égalité : le plus de victoires (1res places), puis le meilleur total au grand jeu. Le mois en cours est provisoire.
    Tout est calculé par le SERVEUR (V136, JeuxSaison.js, action « jeux ») : l'appli ne fait qu'afficher (jamais un montant).
    Place : 🎮 Jeux › 🏆 Classement, en haut ; à partir de 2027, le roi de Noël part dans « 📜 Mois passés ».
-   🔒 DRAPEAU : JXS_ADMIN_SEUL. Tant qu'il vaut true, seul l'admin (hors « vue joueur ») le voit ; en décembre 2026, l'admin voit un EXEMPLE inventé.
+   🔒 DRAPEAU : JXS_ADMIN_SEUL. Tant qu'il vaut true : en décembre 2026, l'admin seul (hors « vue joueur ») voit un EXEMPLE inventé ; dès le 1er janvier 2027, tout le monde voit le vrai (sans mise à jour).
    ============================================================ */
 const JXS_ADMIN_SEUL = true;
 const JXS = { r: null, t: 0, charge: false, nom: "", regles: false };
 const JXS_DEBUT = 20270101;
 function jxsSaison() { try { return aujNum() >= JXS_DEBUT; } catch (e) { return false; } }
-function jxsVisible() { try { return typeof jxActif === "function" && jxActif() && (!JXS_ADMIN_SEUL || (roleAdminServeur() && !vueJoueur())); } catch (e) { return false; } }
+function jxsVisible() { try { return typeof jxActif === "function" && jxActif() && (!JXS_ADMIN_SEUL || jxsSaison() || (roleAdminServeur() && !vueJoueur())); } catch (e) { return false; } }   // v22.09 (Théo, 04/12) : tout le monde le 1er janvier 2027, tout seul ; avant, l'aperçu (exemple) pour l'admin seul
 /** l'exemple inventé de l'aperçu admin (décembre 2026) : de vrais prénoms, de faux points, et c'est écrit dessus */
 function jxsExemple() {
   const n = (D && D.personnes ? D.personnes.map(p => p.nom) : ["Théo", "Kévin", "Clément", "Devlin"]).slice(0, 5), a = (i) => n[i % n.length];

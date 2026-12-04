@@ -166,10 +166,10 @@ const dernier = o => (o.posts || []).slice(-1)[0] || { equip: {} };
     ok(tb.tabs === "succes,gant,legendes" && tb.t === "vit-succes" && /Premier millionnaire/i.test(tb.leg) && !/Ticket d'or/i.test(tb.leg.replace(/Celles des jeux[^.]*\./, "")), "🏆 Trophées (Bourse) : Succès · Gant · Légendes, sans les Mondes ni le Ticket d'or" + tag, tb);
     ok(!err.length, "0 erreur JS" + tag, err); await ctx.close(); }
   { // un joueur : tout comme avant (pas de vitrine, ni bulle, l'Écurie garde Plaque)
-    const o = { session: CLEMENT, ouvertes: [1, 2, 3, 4], quand: "2026-12-04T10:00:00" };
+    const o = { session: CLEMENT, ouvertes: [1, 2, 3, 4], quand: "2026-12-03T10:00:00" };   /* v22.09 : jusqu'au 3/12 ; ouvert à tous dès le 4 (outils-tests/touverture-jeux.js) */
     const { ctx, p, err } = await page(b, o);
     await p.evaluate(() => { ETAT.podium = "ecurie"; garder(); rendreTrophees(); }); await p.waitForTimeout(1000);
     const j = await p.evaluate(() => ({ vit: !!document.querySelector("[data-pod=vitrine]"), cats: [...document.querySelectorAll("[data-ecu-cat]")].map(x => x.dataset.ecuCat), lien: !!document.querySelector("[data-vit-aller]"), bulle: !!document.querySelector(".nv-bulle") }));
-    ok(!j.vit && j.cats.includes("plaque") && !j.lien && !j.bulle && !err.length, "un joueur (Clément) : pas de Vitrine ni de bulle, l'Écurie garde la Plaque ; 0 erreur JS", { j, err }); await ctx.close(); }
+    ok(!j.vit && j.cats.includes("plaque") && !j.lien && !j.bulle && !err.length, "un joueur (Clément), le 3/12 : pas de Vitrine ni de bulle, l'Écurie garde la Plaque ; 0 erreur JS", { j, err }); await ctx.close(); }
   await b.close(); console.log(ko.length ? "\n" + ko.length + " NON" : "\nTout est OUI"); process.exit(ko.length ? 1 : 0);
 })();

@@ -507,6 +507,19 @@ function origineItem(slot, id) {
   if (OBJETS_RESERVE.some(a)) return { reserve: true };
   return {};
 }
+/* v22.06 (Théo, 04/12 : « on va s'y perdre ») · 🏁 / 🎮 l'origine de chaque objet : gagné à la Bourse (le championnat) ou aux Jeux
+   (mini-jeux, calendrier de l'Avent, chasse au trésor, titre 🔍 Flair) ; « depart » = fourni à tous (rangé avec la Bourse : c'est la voiture de base).
+   Filtre « Tout · 🏁 Bourse · 🎮 Jeux » en haut de la grille de l'Écurie ; 🔒 UN SEUL DRAPEAU : ECU_FIL_ADMIN_SEUL (true = l'admin seul, en essai). */
+function familleItem(slot, id) { const o = origineItem(slot, id);
+  if (o.depart) return "depart";
+  if (o.monde || o.ticket || o.mj || o.roi || o.chercheur || o.dore || o.titre === "flair" || (o.souvenir && !o.recrue && !o.titre)) return "jeux";
+  return "bourse"; }
+const ECU_FIL_ADMIN_SEUL = true, ECU_FAMILLES = [["tout", "Tout"], ["bourse", "🏁 Bourse"], ["jeux", "🎮 Jeux"]];
+function filtreEcuActif() { try { return !ECU_FIL_ADMIN_SEUL || (roleAdminServeur() && !vueJoueur()); } catch (e) { return false; } }
+function filtreEcu() { if (!filtreEcuActif()) return "tout"; try { const f = stock.get("versus.ecuFam"); return f === "bourse" || f === "jeux" ? f : "tout"; } catch (e) { return "tout"; } }
+function passeFiltreEcu(slot, id) { const f = filtreEcu(); if (f === "tout") return true; const k = familleItem(slot, id); return k === f || (k === "depart" && f === "bourse"); }
+function htmlFiltreEcu() { if (!filtreEcuActif()) return ""; const f = filtreEcu();
+  return '<div class="ecu-fil" role="group" aria-label="Montrer les objets gagnés">' + ECU_FAMILLES.map(([k, l]) => '<button type="button" data-ecu-fam="' + k + '" aria-pressed="' + (f === k) + '">' + l + "</button>").join("") + "</div>"; }
 function numeroParDefaut(nom) { const i = D.personnes.findIndex(p => p.nom === nom); return ((i < 0 ? 0 : i) + 1) * 11 % 100 || 7; }
 /** Équipement affiché : un objet qui n'est pas (ou plus) débloqué retombe sur l'objet de base */
 function equipDe(nom) {
@@ -2126,7 +2139,7 @@ function htmlCatsEcu(qui, e, ouverts) {
   const cur = catEcurie(), nv = ECU_NOUV && ECU_NOUV.nom === qui ? ECU_NOUV.l : [];
   return '<div class="chips ecu-cats" role="tablist" aria-label="Catégories de l\'écurie">' + rangsEcurie().map(([s, lib]) => {
     let c = "";
-    if (SLOTS.some(z => z[0] === s)) { const ids = idsSlot(s); c = ids.filter(id => ouverts.has(s + "." + id)).length + " / " + ids.length; }
+    if (SLOTS.some(z => z[0] === s)) { const ids = idsSlot(s).filter(id => passeFiltreEcu(s, id)); c = ids.filter(id => ouverts.has(s + "." + id)).length + " / " + ids.length; }
     else if (s === "numero") c = "#" + e.numero;
     else if (s === "pilote") c = e.pilote === "casque" ? "Casque" : "Tête";
     else if (s === "badges") { const a = badgesChoix(qui).length; c = a + " / " + (a + badgesAGagner(qui).length); }
@@ -2139,7 +2152,7 @@ function htmlEtagere(qui, slot, lib, e, ouverts) {
   const item = SLOTS.some(z => z[0] === slot), ouvert = slot === "pilote" ? ECU_PED : item;
   const valeur = slot === "badges" ? (Array.isArray(e.badges) ? (e.badges.length ? e.badges.length + " / 3 affichés" : "aucun badge affiché") : "choix auto") : slot === "numero" ? "#" + e.numero : slot === "pilote" ? (e.pilote === "casque" ? "Casque" : "Tête") : esc(ITEMS[slot][e[slot]]);
   let ids = [], nv = 0, corps = "", detail = "";
-  if (item) { ids = ordreItems(qui, slot, idsSlot(slot)); nv = ECU_NOUV.l.filter(k => k.split(".")[0] === slot).length; }
+  if (item) { ids = ordreItems(qui, slot, idsSlot(slot).filter(id => passeFiltreEcu(slot, id))); nv = ECU_NOUV.l.filter(k => k.split(".")[0] === slot).length; }
   if (slot === "pilote") {
     corps = '<div class="eta-l eta-g">' + [["tete", "🙂 Ma tête", avatar(qui, Object.assign({}, e, { pilote: "tete", acc: "" }))], ["casque", "🪖 Mon casque", avatar(qui, Object.assign({}, e, { pilote: "casque" }))]].map(([m, t, av]) => { const on = (e.pilote === "casque") === (m === "casque");
       return '<div class="it-w"><button type="button" class="it r-serie' + (on ? " on" : "") + '" data-ecu-pmode="' + m + '"><span class="it-v">' + av + '</span><span class="it-n">' + t + "</span>" + (on ? '<span class="it-ok" aria-hidden="true">✓</span>' : "") + "</button></div>"; }).join("") +
@@ -2152,7 +2165,8 @@ function htmlEtagere(qui, slot, lib, e, ouverts) {
   } else if (slot === "numero") corps = '<div class="num-bloc eta-num"><input id="ecu-num" class="champ-num" inputmode="numeric" maxlength="2" value="' + e.numero + '" aria-label="Numéro de course (1 à 99)"><p class="info">Ton numéro de course, de 1 à 99 : sur le ponton de ta voiture et dans la grille.</p></div>';
   else if (slot === "badges") corps = htmlChoixBadges(qui, e);
   else {
-    corps = '<div class="eta-l eta-g" data-eta-l="' + slot + '">' + ids.map(id => htmlObjetEtagere(qui, slot, id, e, ouverts)).join("") + "</div>" +
+    corps = htmlFiltreEcu() + (ids.length ? "" : '<p class="eta-aide ecu-fil-vide">' + (filtreEcu() === "jeux" ? "🎮 Pas encore d'objet des jeux dans cette catégorie : ils arrivent avec les mini-jeux de 2027." : "Rien ici pour ce choix.") + "</p>") +
+      '<div class="eta-l eta-g" data-eta-l="' + slot + '">' + ids.map(id => htmlObjetEtagere(qui, slot, id, e, ouverts)).join("") + "</div>" +
       (slot === "fond" && e.pilote !== "casque" && decodeTete(e.tete).fond ? '<p class="eta-aide ecu-fdp">🖼️ Ta tête a son propre fond (🙂 Pilote › ✏️ Modifier › Fond). Choisis « Auto » pour voir celui-ci derrière ta tête.</p>' : "");   // v21.38
     if (ouvert) detail = htmlTeintes(qui, slot, e);
   }
@@ -2165,9 +2179,9 @@ function htmlObjetEtagere(qui, slot, id, e, ouverts) {
   const sous = ouvert ? r.lib : org.million ? "👑 Premier millionnaire" : org.champion ? "🌿 Premier champion" : org.monde ? icoMonde(org.monde) + " " + nomMonde(org.monde) : org.succes ? "🏅 " + org.succes.nom : org.gant ? "🧤 Gant de l'infini" : "";
   const ex = org.exclusif ? detenteur(org.exclusif.id) : null;
   const sous2 = !ouvert && org.exclusif ? (ex ? "🔒 À " + ex.nom : "🥇 1er · " + org.exclusif.nom) : sous, nomV = cache ? "???" : ITEMS[slot][id];
-  const lab = nomV + (porte ? " (équipé)" : ouvert ? " (essayer)" : " (à gagner)") + (sous2 ? " · " + sous2 : "") + (nouv ? " · nouveau" : "");
+  const lab = nomV + (porte ? " (équipé)" : ouvert ? " (essayer)" : " (à gagner)") + (sous2 ? " · " + sous2 : "") + (filtreEcuActif() && familleItem(slot, id) === "jeux" ? " · gagné aux jeux" : "") + (nouv ? " · nouveau" : "");
   return '<div class="it-w' + (ECU_Q === slot + "." + id ? " q-on" : "") + (ouvert ? "" : " it-bloque") + (cache ? " it-secret" : "") + (nouv ? " it-nouv" : "") + '"><button type="button" class="it ' + r.cls + (porte ? " on" : "") + (ouvert ? "" : " verrou") + '" data-slot="' + slot + '" data-item="' + id + '" aria-label="' + esc(lab) + '">' +
-    '<span class="it-v">' + (cache ? '<span class="it-emo">?</span>' : vignetteEtagere(slot, id, qui, e)) + (ouvert ? "" : '<span class="it-lock" aria-hidden="true">' + (org.million ? "👑" : org.exclusif ? (ex ? org.exclusif.ico : "🥇") : "🔒") + "</span>") + "</span>" +
+    '<span class="it-v">' + (cache ? '<span class="it-emo">?</span>' : vignetteEtagere(slot, id, qui, e)) + (filtreEcuActif() && filtreEcu() === "tout" && familleItem(slot, id) === "jeux" ? '<span class="it-fam" title="Gagné aux jeux">🎮</span>' : "") + (ouvert ? "" : '<span class="it-lock" aria-hidden="true">' + (org.million ? "👑" : org.exclusif ? (ex ? org.exclusif.ico : "🥇") : "🔒") + "</span>") + "</span>" +
     '<span class="it-n">' + esc(nomV) + "</span>" + (porte ? '<span class="it-ok" aria-hidden="true">✓</span>' : "") + (nouv ? '<span class="it-nv" aria-hidden="true" title="Nouveau">✨</span>' : "") + "</button>" +
     '<button type="button" class="it-q" data-itq="' + slot + "." + id + '" aria-label="D\'où vient ' + esc(cache ? "cet objet" : ITEMS[slot][id]) + ' ?">?</button></div>';
 }
@@ -2231,7 +2245,9 @@ function brancherEtageres(v) {
   if (v.dataset.etageres) return; v.dataset.etageres = "1";
   v.addEventListener("click", ev => {
     const k = ev.target.closest && ev.target.closest("#v-trophees [data-ecu-cat]");
-    if (k && ECU) { choisirCatEcu(k.dataset.ecuCat); ECU_Q = null; ouvrirCatEcu(v); return; }   // v20.96 : une pastille = la grille de sa catégorie
+    if (k && ECU) { choisirCatEcu(k.dataset.ecuCat); ECU_Q = null; ouvrirCatEcu(v); return; }
+    const fm = ev.target.closest && ev.target.closest("#v-trophees [data-ecu-fam]");   // v22.06 : 🏁 / 🎮 le filtre d'origine
+    if (fm && ECU) { try { stock.set("versus.ecuFam", fm.dataset.ecuFam); } catch (e) { } ECU_Q = null; ouvrirCatEcu(v); const b = v.querySelector('[data-ecu-fam="' + fm.dataset.ecuFam + '"]'); if (b) try { b.focus({ preventScroll: true }); } catch (e) { } return; }   // v20.96 : une pastille = la grille de sa catégorie
     const c = ev.target.closest && ev.target.closest("[data-ecu-pmode], [data-ecu-ouvrir], [data-ecu-bdg], [data-ecu-bdgq], #ecu-bdg-auto, #ecu-bdg-aucun, [data-ecu-lutin], [data-itq], .it[data-slot], [data-teinte]");
     if (!c || !ECU || !c.closest(".etageres")) return;
     if (c.dataset.ecuPmode) { ECU.e.pilote = c.dataset.ecuPmode; majEcurie(["pilote", "fond"], c); return; }

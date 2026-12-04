@@ -1687,12 +1687,16 @@ function blocSaison() {
     /* v21.12 (Théo, 26/11) : plus de bandeau « Tour de chauffe » sous le titre (la piste remonte) ; la chauffe reste expliquée dans 📖 Règles (Ce mois-ci, L'essentiel) */
     (standSeul(y) ? '<div class="chauffe-b">🏁 <span><b>Saison 1</b> : le championnat démarre le 1<sup>er</sup> janvier. Jusqu\'au 31 décembre, dans le Stand : pose ta carte, fais ton pronostic (avec ta pole) et choisis ton rival.</span></div>' : "") +
     '<div class="pod-tabs" role="group" aria-label="Saison">' + (standSeul(y) ? "" : b("gp", "<span>" + icoOu("course", "🏁") + "</span>Course")) + b("stand", "<span>" + icoOu("stand", "🃏") + "</span>Stand" + compteCartesTab(y) + (rappelCartes() ? '<i class="pastille" aria-label="à faire"></i>' : "")) + (ecurieOuverte() ? b("ecurie", "<span>" + icoOu("ecurie", "🏎️") + "</span>Écurie" + (o !== "ecurie" && !vitOn() && nouveauxEcurie(quiEcurie()).length ? '<i class="pastille ecu-nb" aria-label="' + nouveauxEcurie(quiEcurie()).length + ' nouvel objet">' + nouveauxEcurie(quiEcurie()).length + "</i>" : "")) : "") +
-    (basesSeules() ? "" : b("defis", "<span>" + icoOu("trophees", "🏆") + "</span>Trophées")) + "</div>" +
-    '<div class="s-corps">' + (o === "ecurie" ? htmlEcurie() : o === "defis" ? htmlVitrines() : o === "stand" ? htmlStand(y) : htmlGrandPrix(yCourseGP(y))) + "</div></section>";   // v21.65 : « Règles et idées en réserve » est dans Réglages › 🛠️ Admin › Archives
+    (basesSeules() && !trophAVenir() ? "" : b("defis", "<span>" + icoOu("trophees", "🏆") + "</span>Trophées")) + "</div>" +
+    '<div class="s-corps">' + (o === "ecurie" ? htmlEcurie() : o === "defis" ? (basesSeules() ? htmlTrophAVenir() : htmlVitrines()) : o === "stand" ? htmlStand(y) : htmlGrandPrix(yCourseGP(y))) + "</div></section>";   // v21.65 : « Règles et idées en réserve » est dans Réglages › 🛠️ Admin › Archives
 }
 /** Onglet du Podium : l'ancien « Championnat » est maintenant dans le Grand Prix */
+/** v22.10 (Théo, 04/12 : « la partie Trophées sera affichée, mais il n'y aura rien dedans : à venir ») · pendant la chauffe, avec la nouvelle
+ *  présentation (🏁 Bourse · 🎮 Jeux · 🗄️ Vitrine), l'onglet 🏆 Trophées est là mais vide : rien n'est dévoilé avant le 1er janvier */
+function trophAVenir() { try { return typeof vitOn === "function" && vitOn(); } catch (e) { return false; } }
+function htmlTrophAVenir() { return '<div class="troph-avenir"><span aria-hidden="true">🏆</span><b>Trophées : à venir</b><small>Ils seront dévoilés bientôt. Patience…</small></div>'; }
 function ongletPodium() {   // v20.44 (règle de Théo) : pendant la chauffe et le Stand de fin décembre, PAS d'onglet Trophées pour les joueurs (révélations du 20/12 et du 1/1) ; l'admin voit tout en « Tout afficher »
-  if (standSeul(saisonCourante())) return ETAT.podium === "ecurie" && ecurieOuverte() ? "ecurie" : "stand"; return (basesSeules() ? (ecurieOuverte() ? ["gp", "stand", "ecurie"] : ["gp", "stand"]) : ["gp", "stand", "ecurie", "defis"]).includes(ETAT.podium) ? ETAT.podium : "gp";   // v20.61 : l'Écurie dès le 1/12
+  if (standSeul(saisonCourante())) return ETAT.podium === "ecurie" && ecurieOuverte() ? "ecurie" : "stand"; return (basesSeules() ? (ecurieOuverte() ? ["gp", "stand", "ecurie"] : ["gp", "stand"]).concat(trophAVenir() ? ["defis"] : []) : ["gp", "stand", "ecurie", "defis"]).includes(ETAT.podium) ? ETAT.podium : "gp";   // v20.61 : l'Écurie dès le 1/12
 }
 /** Détail des points (l'ancien onglet Championnat), replié sous la course */
 function htmlDetailPoints(y, annonces) {   // Théo, 26/11 : la courbe d'abord, puis le bloc champion et les annonces de la page Course, puis le détail

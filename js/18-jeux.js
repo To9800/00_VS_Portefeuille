@@ -26,7 +26,7 @@
    Test : outils-tests/tjeux-onglet.js
    ============================================================ */
 const JX_ADMIN_SEUL = true, JX_POUR_TOUS = 20261204;   // v22.09 (Théo, 04/12 : « dès ce soir ce serait bien d'avoir ouvert Jeux et Vitrine sans le contenu de 2027 ») : à partir du 4/12/2026, tout le monde
-const JX_STATS_ADMIN_SEUL = true;   // 📊 Stats : l'admin seul (Théo, 04/12 : « pour les stats on attend »)
+const JX_STATS_ADMIN_SEUL = false;   // 📊 Stats : l'admin seul (Théo, 04/12 : « pour les stats on attend »)
 function jxStatsOn() { try { return !JX_STATS_ADMIN_SEUL || (roleAdminServeur() && !vueJoueur()); } catch (e) { return false; } }
 /** 🥉 Bien joué / 🥈 Très bien / 🥇 Légende, jeu par jeu : LA table à réajuster (Théo, mi-décembre, sur les vrais scores).
  *  M = médiane de 15 parties du robot « moyen » d'outils-tests/tavent-faisable.js (réaction 0,5 s, imprécision ~10 px) sur le vrai parcours (03/12/2026).
@@ -518,7 +518,7 @@ function htmlObjetsJeux() {
       (x.a ? (porte ? '<span class="jx-oeq jx-oporte">' + (x.slot === "plaque" && vit ? "✓ Ta plaque" : "✓ Porté") + "</span>" : '<button type="button" class="btn acc jx-oeq" data-jx-equip="' + esc(k) + '" aria-label="' + esc((x.slot === "plaque" && vit ? "Mettre " : "Équiper ") + nom) + '">' + (x.slot === "plaque" && vit ? "🏷️ Mettre" : "Équiper") + "</button>") : '<span class="jx-oeq jx-olock" aria-label="à gagner">🔒</span>') + "</li>"; };
   const A = L.filter(x => x.a), B = L.filter(x => !x.a), bloc = (id, t, l) => l.length ? '<div class="jx-bloc" data-jxb="obj-' + id + '"><h4>' + t + " <small>" + l.length + '</small></h4><ul class="jx-ml jx-objs">' + l.map(ligne).join("") + "</ul></div>" : "";
   let tro = "";   // v22.07 (Théo, 04/12) : les trophées des jeux (🗺️ Mondes, 💎 Légendes des jeux) quittent 🏁 Bourse › 🏆 Trophées
-  if (vit) { try { const ap = !saisonJouee(), noms = D.personnes.map(p => p.nom); tro = '<div class="jx-tro" data-jxb="obj-mondes">' + (universVisible() ? htmlMondes(ap, noms, moi) : '<section class="vit" id="vit-mondes"><h3 class="vit-h">🗺️ Les 12 mondes <small>un trophée par mini-jeu du mois · tout le monde peut tout avoir</small></h3><p class="info">🔒 Les 12 univers restent secrets jusqu\'à la fin décembre : leurs trophées et leurs objets apparaîtront ici.</p></section>') + "</div>" + '<div class="jx-tro" data-jxb="obj-legendes">' + htmlLegendes(ap, noms, moi, "jeux") + "</div>"; } catch (e) { tro = ""; } }
+  if (vit) { try { const ap = !saisonJouee(), noms = D.personnes.map(p => p.nom); tro = (universVisible() ? '<div class="jx-tro" data-jxb="obj-mondes">' + htmlMondes(ap, noms, moi) + "</div>" : "") + '<div class="jx-tro" data-jxb="obj-legendes">' + htmlLegendes(ap, noms, moi, "jeux") + "</div>"; } catch (e) { tro = ""; } }
   return tete + (L.length ? bloc("a", "✅ À toi", A) : "") + tro + (L.length ? bloc("b", "🔒 À gagner", B) : '<p class="jx-vide" data-jxb="obj-vide">🎖️ Pas encore d\'objet des jeux : ils arrivent avec les mini-jeux de 2027.</p>') + pied;
 }
 /* ---------- 📜 Archives : les mois figés (Noël 2026 le 25 décembre, puis chaque mois de 2027) ---------- */

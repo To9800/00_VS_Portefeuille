@@ -107,12 +107,6 @@ const allerCourse = p => p.evaluate(async () => { document.querySelectorAll(".re
     await capture(14, "2-salle-des-banquets");
     const m1 = await mesurer(ips0);
     ok(m1.ips >= 50 && m1.lents <= m1.images * .03, "fluidité (processeur normal) : " + m1.ips + " images/s pendant " + m1.secondes + " s, " + m1.coutMs + " ms de calcul par image", m1);
-    // un téléphone moyen : processeur ralenti ×4 (et dessin sans carte graphique, plus dur qu'un vrai téléphone) pendant 30 s
-    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 }); ips0 = await depart();
-    if (!rapide) await p.waitForFunction(() => __HIB().S.t >= 51.5, null, { timeout: 120000 }); else await p.waitForTimeout(10000);
-    const mesure = await mesurer(ips0);
-    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 }); await p.evaluate(() => { const J = __HIB(); J.qual = 1; J.taille(); });   // pleine définition pour les captures
-    ok(mesure.secondes >= (rapide ? 9 : 29) && mesure.ips >= 30 && mesure.lents <= mesure.images * .1, "fluidité (processeur ralenti ×4, téléphone moyen) : " + mesure.ips + " images/s pendant " + mesure.secondes + " s, " + mesure.lents + " images de plus de 50 ms (pire " + mesure.pire + " ms), définition du dessin ×" + mesure.definition, mesure);
     // captures au bon moment : la branche du chene annoncée, un éclair annoncé au-dessus du lac, la pleine lune
     const quand = async (f, nom) => { await p.waitForFunction(f, null, { timeout: 120000, polling: 16 }); await p.screenshot({ path: OUT + "/" + nom + ".png" }); };
     if (!rapide) { await quand(() => { const S = __HIB().S; return S.P.A.some(a => S.t > a.ta + .5 && S.t < a.ts); }, "4-chene");
@@ -125,6 +119,12 @@ const allerCourse = p => p.evaluate(async () => { document.querySelectorAll(".re
     const nuit2 = await p.evaluate(() => ({ nuit: __HIB().S.nuit, etat: __HIB().etat, hud: document.querySelector(".hib-t").textContent, msg: document.querySelector(".hib-msg").textContent, seq: __HIB().S.segK }));
     ok(nuit2.etat === "vol" && nuit2.nuit === 1 && nuit2.hud === "🌙 2" && nuit2.seq === "dehors", "après la pleine lune, rien ne s'arrête : la 2e nuit commence devant les tours (« 🌙 2 » en haut)", nuit2);
     if (!rapide) { await p.waitForTimeout(200); await p.screenshot({ path: OUT + "/6b-nuit-2.png" }); }
+    // un téléphone moyen : processeur ralenti ×4 (et dessin sans carte graphique, plus dur qu'un vrai téléphone) pendant 30 s (au début de la 2e nuit)
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 }); ips0 = await depart();
+    if (!rapide) await p.waitForFunction(() => __HIB().S.t >= 92 || __HIB().etat === "fin", null, { timeout: 120000 }); else await p.waitForTimeout(10000);
+    const mesure = await mesurer(ips0);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 }); await p.evaluate(() => { const J = __HIB(); J.qual = 1; J.taille(); });   // pleine définition pour les captures
+    ok(mesure.secondes >= (rapide ? 9 : 29) && mesure.ips >= 30 && mesure.lents <= mesure.images * .1, "fluidité (processeur ralenti ×4, téléphone moyen) : " + mesure.ips + " images/s pendant " + mesure.secondes + " s, " + mesure.lents + " images de plus de 50 ms (pire " + mesure.pire + " ms), définition du dessin ×" + mesure.definition, mesure);
     ok(recus.debuts === 1 && recus.parties.length === 0, "le départ de la tournée a été noté par le serveur (une demande « debut »), rien d'autre n'est parti en vol", recus);
     await p.evaluate(() => window.__HIB_FIN());   // la dernière plume tombe
     await p.waitForFunction(() => __HIB().etat === "fin", null, { timeout: 120000 });

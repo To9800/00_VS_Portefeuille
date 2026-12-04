@@ -308,8 +308,8 @@ function vsVerMoteur_() {
   const esc2 = t => typeof esc === "function" ? esc(t) : String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const apercu = () => !!window.__VER_SANS_ENVOI;
   /** le record et le fantôme de l'appareil valent pour UN mois (comme le serveur) ; l'aperçu admin a les siens, à part */
-  const cleRecord = () => "versus.verMeilleur." + moisCourant() + (apercu() ? ".apercu" : "");   // le mois de MAINTENANT (l'appli peut rester ouverte d'un mois à l'autre)
-  const cleFantome = () => "versus.verFantome2d." + moisCourant() + (apercu() ? ".apercu" : "");
+  const cleRecord = () => "versus.verMeilleur." + moisCourant() + (apercu() ? ".apercu.v2" : "");   // le mois de MAINTENANT (l'appli peut rester ouverte d'un mois à l'autre)
+  const cleFantome = () => "versus.verFantome2d." + moisCourant() + (apercu() ? ".apercu.v2" : "");
   /** mon meilleur chrono du mois connu : le plus petit entre ce téléphone, mon fantôme gardé au serveur et mon coup au Baron (un nouveau téléphone retrouve le record) */
   function meilleurConnu() {
     const v = [+lire(cleRecord()) || 0];
@@ -522,7 +522,7 @@ function vsVerMoteur_() {
       "<li>🪨 Rocher, falaise, crevasse : seule la <b>tête</b> cogne. Un choc coûte <b>+1 s</b> au début, jusqu'à <b>+2,5 s</b> à la fin.</li>" +
       "<li>🍽️ Chaque proie et ✨ chaque grain d'Épice remplissent ta jauge d'<b>élan</b> (en haut) : le ver accélère. Une proie ≈ 0,5&nbsp;s gagnée, un grain ≈ 0,2&nbsp;s.</li>" +
       "<li>🔥 <b>3 proies d'affilée</b> sans choc : <b>frénésie</b>, le ver fonce ×1,6 pendant 3&nbsp;s (≈ 1&nbsp;s gagnée).</li>" +
-      "<li>🔀 Aux fourches : le <b>chemin sûr</b> (vide) ou le <b>raccourci</b> étroit, plein d'Épice et de moissonneuses (≈ 3&nbsp;s gagnées).</li>" +
+      "<li>🔀 Aux fourches : le <b>chemin sûr</b> (vide) ou le <b>raccourci</b> étroit, plein d'Épice et de moissonneuses (≈ 2&nbsp;s gagnées).</li>" +
       "<li>🪱 Le <b>ver géant</b> traverse le chemin 4 fois : écarte-toi de sa vague. 🌪️ Dans la tempête, le vent pousse ta tête.</li>" +
       "<li>👹 Ton meilleur chrono du mois frappe le Baron Harkonnen : plus tu es rapide, plus tu frappes fort. Ensemble, faites-le tomber pour le trophée.</li>" +
       (moi ? "<li>👻 Le ver argenté « ton record » refait ta meilleure course (" + fmt(moi.t) + ").</li>" : "") +

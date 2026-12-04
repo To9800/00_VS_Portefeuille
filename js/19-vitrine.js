@@ -12,11 +12,11 @@
    les joueurs gardent exactement l'appli d'avant.
    ============================================================ */
 const VIT_ADMIN_SEUL = true;
-function vitrineActive() { try { return ecurieOuverte() && (!VIT_ADMIN_SEUL || (roleAdminServeur() && !vueJoueur())); } catch (e) { return false; } }
+function vitrineActive() { try { return ecurieOuverte() && typeof jxActif === "function" && jxActif() && (!VIT_ADMIN_SEUL || (roleAdminServeur() && !vueJoueur())); } catch (e) { return false; } }   // 3e bouton du haut : 🏁 Bourse · 🎮 Jeux · 🗄️ Vitrine (Théo, 04/12)
 const VIT = { sous: "montrer", q: "", choix: false, fam: "tout", nouv: null };
 const VIT_CAT = { casque: "casque", finition: "finition", fond: "fond d'avatar", livree: "livrée", trainee: "traînée", klaxon: "klaxon", plaque: "plaque", circuit: "filtre de course" };
 function vitNomObjet(slot, id) { const n = ITEMS[slot] && ITEMS[slot][id]; return (VIT_CAT[slot] || slot) + " « " + (n || id) + " »"; }
-function cheminVitrine() { try { return typeof jxActif === "function" && jxActif() ? "Podium › 🏁 Bourse › Vitrine" : "Podium › Vitrine"; } catch (e) { return "Podium › Vitrine"; } }
+function cheminVitrine() { return "Podium › 🗄️ Vitrine"; }
 /** les objets gagnés que l'écurie montre (rien de caché, rien de retiré) */
 function vitCollection(qui) {
   const vis = {};
@@ -37,9 +37,9 @@ function garderVitrine(patch, msg) {
 /** ouvre la vitrine (depuis la bulle, l'Écurie, le Butin, la fiche) */
 function ouvrirVitrine(sous, q) {
   try { document.querySelectorAll(".nv-bulle").forEach(x => x.remove()); } catch (e) { }
-  if (typeof jxActif === "function" && jxActif()) jxChoisir("bourse");
+  jxChoisir("vitrine");
   VIT.sous = sous || "montrer"; VIT.q = q || ""; VIT.choix = false; VIT.nouv = null;
-  ETAT.podium = "vitrine"; ECU_NOUV = null; garder();
+  ECU_NOUV = null; garder();
   if (vueActive() !== "trophees") allerA("trophees"); else rendreTrophees();
   try { window.scrollTo(0, 0); } catch (e) { }
 }
@@ -171,6 +171,10 @@ function annoncerNouveauxObjets() {
     b.querySelector('[data-nv="ok"]').addEventListener("click", () => { b.remove();
       if (!un) { ouvrirVitrine("collection"); return; }
       if (s === "plaque") { ouvrirVitrine("montrer"); garderVitrine({ plaque: id }, "🏷️ Plaque enregistrée"); return; }
-      if (typeof jxActif === "function" && jxActif()) jxChoisir("bourse"); equiperMaintenant(s, id); });
+      equiperMaintenant(s, id); });
   } catch (e) { /* jamais bloquant */ }
 }
+
+/* ---------- depuis sa propre fiche : « ✏️ Modifier ma vitrine » ---------- */
+function htmlBoutonMaVitrine(nom) { try { return vitrineActive() && nom === quiEcurie() ? '<button class="btn ghost vit-modif" type="button" data-vit-ouvrir>✏️ Modifier ma vitrine</button>' : ""; } catch (e) { return ""; } }
+document.addEventListener("click", ev => { const b = ev.target.closest && ev.target.closest("[data-vit-ouvrir]"); if (!b) return; ev.preventDefault(); ouvrirVitrine("montrer"); });

@@ -264,8 +264,8 @@ async function sauts(b, ancien) {
         h: tb ? Math.round(tb.getBoundingClientRect().height) : 0, pod: tb && v.querySelector(".saison .pod-tabs") === null && getComputedStyle(tb.querySelector("button")).borderRadius }; });
     ok(/jx-jeux/.test(s1.cls) && /jxo-jouer/.test(s1.cls) && !s1.saison && s1.ordre && s1.avent !== "none" && s1.mode === "jeux" && s1.vide, "🎮 Jeux : l'interrupteur, puis les sous-onglets, puis le calendrier ; plus de piste ni d'onglets de bourse ; 🎮 Jouer ne montre ni roi ni stats" + tag, s1);
     ok(!(await p.evaluate(() => document.querySelectorAll(".jx-teaser").length)), "📊 la maquette de l'admin n'a pas la carte « Bientôt » (il voit déjà tout)" + tag);
-    ok(s1.tabs.join("|").toLowerCase() === "🎮 jouer:true|🏆 classement:false|📊 stats:false|🎁 objets:false" && s1.h >= 44 && s1.h <= 70 && s1.pod === "14px",
-      "🗂️ 4 sous-onglets « 🎮 Jouer · 🏆 Classement · 📊 Stats · 🎁 Objets » (v22.06), Jouer par défaut, même dessin que Course · Stand · Écurie (tuiles arrondies)" + tag, s1);
+    ok(s1.tabs.join("|").toLowerCase() === "🎮 jouer:true|🏆 classement:false|📊 stats:false|🎖️ butin:false" && s1.h >= 44 && s1.h <= 70 && s1.pod === "14px",
+      "🗂️ 4 sous-onglets « 🎮 Jouer · 🏆 Classement · 📊 Stats · 🎖️ Butin » (v22.07), Jouer par défaut, même dessin que Course · Stand · Écurie (tuiles arrondies)" + tag, s1);
     await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: DOSSIER + "/01-jouer" + suf + ".png" });
     const cal = await p.evaluate(() => { const bl = document.querySelector("#v-trophees > .av-bloc"), l = bl && bl.querySelector(".av-roiligne");
       return { ligne: l ? l.innerText.replace(/\s+/g, " ").trim() : "", exp: l ? l.getAttribute("aria-expanded") : "absent", vert: !!document.querySelector(".av-roicarte"), aria: l ? l.getAttribute("aria-label") : "" }; });

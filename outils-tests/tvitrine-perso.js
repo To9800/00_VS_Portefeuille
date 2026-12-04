@@ -87,9 +87,9 @@ const dernier = o => (o.posts || []).slice(-1)[0] || { equip: {} };
     await p.evaluate(() => { const x = document.querySelector(".nv-bulle"); if (x) x.remove(); allerA("trophees"); }); await p.waitForTimeout(900);
     const vu = await p.evaluate(() => nvBulleVus()["Théo"] || []);
     await p.evaluate(f => { localStorage.setItem("versus.nvBulle", JSON.stringify({ "Théo": f })); }, ["plaque.chercheur", "plaque.hiverdore"]);   // pour essayer « Équiper » juste après
-    const ec = await p.evaluate(() => ({ cats: [...document.querySelectorAll("[data-ecu-cat]")].map(x => x.dataset.ecuCat), lien: !!document.querySelector("[data-vit-aller]"), tabs: [...document.querySelectorAll(".pod-tabs [data-pod]")].map(x => x.dataset.pod + ":" + x.textContent).join("|") }));
+    const ec = await p.evaluate(() => ({ cats: [...document.querySelectorAll("[data-ecu-cat]")].map(x => x.dataset.ecuCat), lien: !!document.querySelector("[data-vit-aller]"), tabs: [...document.querySelectorAll(".jx-switch [data-jx]")].map(x => x.dataset.jx + ":" + x.textContent).join("|"), pod: [...document.querySelectorAll(".pod-tabs [data-pod]")].map(x => x.dataset.pod).join() }));
     ok(!ec.cats.includes("plaque") && !ec.cats.includes("badges") && ec.cats.includes("trainee") && ec.lien, "étape 4 : l'Écurie n'a plus Plaque ni Badges ; lien « 🗄️ Vitrine »" + tag, ec);
-    ok(/vitrine:🗄️Vitrine/.test(ec.tabs), "onglet 🗄️ Vitrine à côté de l'Écurie (avec ✨ s'il y a du nouveau)" + tag, ec.tabs);
+    ok(/^bourse:🏁 Bourse\|jeux:🎮 Jeux\|vitrine:🗄️ Vitrine/.test(ec.tabs) && !/vitrine/.test(ec.pod), "en haut : 🏁 Bourse · 🎮 Jeux · 🗄️ Vitrine (plus d'onglet Vitrine dans la Bourse)" + tag, ec);
     ok(vu.includes("trainee.flocons"), "la bulle est notée comme annoncée" + tag, vu);
     await p.evaluate(() => { ECU_NOUV = null; ETAT.podium = "stand"; garder(); localStorage.removeItem("versus.ecuVus"); allerA("classement"); }); await p.waitForTimeout(1200);
     await clic(p, ".nv-bulle [data-nv=ok]"); await p.waitForTimeout(1200);
@@ -99,13 +99,13 @@ const dernier = o => (o.posts || []).slice(-1)[0] || { equip: {} };
     ok(!(await p.evaluate(() => !!document.querySelector(".nv-bulle"))), "la bulle ne revient pas (annoncée une seule fois)" + tag);
     await p.evaluate(() => { localStorage.removeItem("versus.ecuVus"); allerA("trophees"); }); await p.waitForTimeout(800);
     // 👀 Ma vitrine
-    await clic(p, "[data-pod=vitrine]"); await p.waitForTimeout(900);
+    await clic(p, "[data-jx=vitrine]"); await p.waitForTimeout(900);
     const v1 = await p.evaluate(() => { const z = document.querySelector(".mvit"); return { t: z.innerText.replace(/\s+/g, " "), pls: [...z.querySelectorAll("[data-vit-plaque]")].map(x => x.dataset.vitPlaque), sous: [...z.querySelectorAll("[data-vit-sous]")].map(x => x.textContent).join("|") }; });
     ok(/Ma vitrine/i.test(v1.sous) && /Collection/i.test(v1.sous) && /Ma pièce maîtresse/i.test(v1.t) && /Ce que les autres voient/i.test(v1.t) && /Mes badges/i.test(v1.t) && /Ma plaque/i.test(v1.t), "👀 Ma vitrine : pièce maîtresse, ce que les autres voient, badges, plaque ; sous-onglet 🗄️ Collection" + tag, v1);
     ok(["chercheur", "hiverdore"].every(x => v1.pls.includes(x)) && !v1.pls.some(x => /ticketor|roinoel|epice/.test(x)), "plaques : seulement celles gagnées (rien de 2027, rien du roi)" + tag, v1.pls);
     ok(/Seules les plaques Épique et Légende/.test(v1.t), "médaillon expliqué : le petit rond à côté du nom, seules les plaques Épique et Légende en ont un" + tag, v1.t.slice(0, 50));
     ok(!(await debord(p)).length, "rien ne dépasse à 390 px (Ma vitrine)" + tag, await debord(p));
-    await p.evaluate(() => scrollTo(0, document.querySelector(".pod-tabs").getBoundingClientRect().top + scrollY - 60)); await p.waitForTimeout(250);
+    await p.evaluate(() => scrollTo(0, document.querySelector(".jx-switch").getBoundingClientRect().top + scrollY - 70)); await p.waitForTimeout(250);
     await p.screenshot({ path: DOSSIER + "/2-ma-vitrine-haut" + suf + ".png" });
     // 🏷️ la plaque dorée (médaillon) : enregistrée tout de suite
     await clic(p, "[data-vit-plaque=hiverdore]"); await p.waitForTimeout(900);
@@ -126,7 +126,7 @@ const dernier = o => (o.posts || []).slice(-1)[0] || { equip: {} };
     await clic(p, "[data-vit-q='trainee.flocons']"); await p.waitForTimeout(900);
     const m1 = await p.evaluate(() => ({ sous: VIT.sous, t: (document.querySelector(".vit-maitre") || {}).innerText, e: equipDe("Théo").maitre }));
     ok(dernier(o).equip.maitre === "trainee.flocons" && m1.e === "trainee.flocons" && m1.sous === "montrer" && /Flocons/.test(m1.t), "toucher l'objet : pièce maîtresse enregistrée, retour à Ma vitrine" + tag, { m1, post: dernier(o).equip.maitre });
-    await p.evaluate(() => scrollTo(0, document.querySelector(".pod-tabs").getBoundingClientRect().top + scrollY - 60)); await p.waitForTimeout(250);
+    await p.evaluate(() => scrollTo(0, document.querySelector(".jx-switch").getBoundingClientRect().top + scrollY - 70)); await p.waitForTimeout(250);
     await p.screenshot({ path: DOSSIER + "/5-ma-vitrine-piece" + suf + ".png" });
     // 🗄️ Collection : filtres, détail, Équiper
     await clic(p, "[data-vit-sous=collection]"); await p.waitForTimeout(600);
@@ -140,17 +140,30 @@ const dernier = o => (o.posts || []).slice(-1)[0] || { equip: {} };
     const d1 = await p.evaluate(() => { const x = document.querySelector("#vit-det"); return x ? x.innerText.replace(/\s+/g, " ") : ""; });
     ok(/Chercheur/i.test(d1) && /Mettre/i.test(d1) && /Pièce maîtresse/i.test(d1), "toucher un objet : d'où il vient, « 🏷️ Mettre » et « ⭐ Pièce maîtresse »" + tag, d1);
     ok(!(await debord(p)).length, "rien ne dépasse à 390 px (Collection)" + tag, await debord(p));
-    await p.evaluate(() => scrollTo(0, document.querySelector(".pod-tabs").getBoundingClientRect().top + scrollY - 60)); await p.waitForTimeout(250);
+    await p.evaluate(() => scrollTo(0, document.querySelector(".jx-switch").getBoundingClientRect().top + scrollY - 70)); await p.waitForTimeout(250);
     await p.screenshot({ path: DOSSIER + "/6-collection" + suf + ".png" });
+    // 👉 glisser : Collection ← Ma vitrine, puis le haut (Jeux, dernier sous-onglet), puis retour
+    const gl = await p.evaluate(() => { const r = []; const etat = () => jxMode() + "/" + (jxMode() === "jeux" ? jxOnglet() : jxMode() === "vitrine" ? VIT.sous : ETAT.podium);
+      r.push(etat()); jxGlisserVers(-1); r.push(etat()); jxGlisserVers(-1); r.push(etat()); jxGlisserVers(1); r.push(etat()); jxGlisserVers(1); r.push(etat()); r.push(String(jxGlisserVers(1))); return r; });
+    ok(gl.join() === "vitrine/collection,vitrine/montrer,jeux/objets,vitrine/montrer,vitrine/collection,false", "👉 glisser : Collection › Ma vitrine › (bout) 🎮 Jeux, dernier onglet (Butin) › retour ; au bout de tout, rien" + tag, gl);
+    await p.evaluate(() => { jxChoisir("vitrine"); VIT.sous = "collection"; rendreTrophees(); }); await p.waitForTimeout(300);
     // ⭐ sur la fiche
     await p.evaluate(() => ouvrirFicheDe("Théo")); await p.waitForTimeout(1200);
-    const fi = await p.evaluate(() => { const x = document.querySelector(".f-maitre"); if (x) x.scrollIntoView({ block: "center" }); return x ? x.innerText.replace(/\s+/g, " ") : ""; }); await p.waitForTimeout(250);
-    ok(/Pièce maîtresse/.test(fi) && /Flocons/.test(fi), "sa fiche montre la pièce maîtresse en grand" + tag, fi);
+    const fi = await p.evaluate(() => { const x = document.querySelector(".f-maitre"); if (x) x.scrollIntoView({ block: "center" }); return x ? (x.innerText + " " + (x.nextElementSibling ? x.nextElementSibling.innerText : "")).replace(/\s+/g, " ") : ""; }); await p.waitForTimeout(250);
+    ok(/Pièce maîtresse/i.test(fi) && /Flocons/.test(fi) && /Modifier ma vitrine/i.test(fi), "sa fiche montre la pièce maîtresse en grand, et « ✏️ Modifier ma vitrine »" + tag, fi);
     await p.screenshot({ path: DOSSIER + "/7-fiche-piece" + suf + ".png" });
     // 🎖️ Butin
     await p.evaluate(() => { jxChoisir("jeux"); jxChoisirOnglet("objets"); allerA("trophees"); }); await p.waitForTimeout(900);
     const bt = await p.evaluate(() => ({ tab: document.querySelector(".jx-tabs [data-jxo=objets]").textContent, t: document.querySelector(".jx-stats").innerText }));
-    ok(/🎖️Butin/.test(bt.tab) && /Ton butin/.test(bt.t) && /Vitrine/.test(bt.t), "🎮 Jeux › 🎖️ Butin (plus « Objets ») ; la note renvoie à la Vitrine" + tag, bt.tab);
+    ok(/🎖️Butin/.test(bt.tab) && /Ton butin/i.test(bt.t) && /Vitrine/.test(bt.t), "🎮 Jeux › 🎖️ Butin (plus « Objets ») ; la note renvoie à la Vitrine" + tag, bt.tab);
+    const tro = await p.evaluate(() => ({ mondes: document.querySelectorAll(".jx-stats [data-monde]").length, leg: document.querySelector(".jx-stats #vit-legendes-jeux") ? document.querySelector(".jx-stats #vit-legendes-jeux").innerText : "" }));
+    ok(tro.mondes === 12 && /Ticket d'or/i.test(tro.leg) && /Roi des jeux de Noël/i.test(tro.leg) && /révélés le 25 décembre/.test(tro.leg) && !/Houx|Roi de Noël »/.test(tro.leg), "🎖️ Butin : les 12 Mondes et les Légendes des jeux (Ticket d'or, Roi de Noël, rien de ses objets avant le 25)" + tag, tro);
+    await p.evaluate(() => document.querySelector(".jx-stats #vit-mondes").scrollIntoView({ block: "start" })); await p.waitForTimeout(250);
+    await p.screenshot({ path: DOSSIER + "/8-butin-trophees" + suf + ".png" });
+    await p.evaluate(() => { jxChoisir("bourse"); ETAT.podium = "defis"; VIT_ONGLET = "mondes"; garder(); rendreTrophees(); }); await p.waitForTimeout(700);
+    const tb = await p.evaluate(() => { const d = document.createElement("div"); d.innerHTML = htmlVitrines(); VIT_ONGLET = "legendes"; const d2 = document.createElement("div"); d2.innerHTML = htmlVitrines(); VIT_ONGLET = "mondes";
+      return { tabs: [...d.querySelectorAll(".vit-tabs [data-vit]")].map(x => x.dataset.vit).join(), t: (d.querySelector("#vit-succes, #vit-mondes") || {}).id || "", leg: d2.innerText }; });
+    ok(tb.tabs === "succes,gant,legendes" && tb.t === "vit-succes" && /Premier millionnaire/i.test(tb.leg) && !/Ticket d'or/i.test(tb.leg.replace(/Celles des jeux[^.]*\./, "")), "🏆 Trophées (Bourse) : Succès · Gant · Légendes, sans les Mondes ni le Ticket d'or" + tag, tb);
     ok(!err.length, "0 erreur JS" + tag, err); await ctx.close(); }
   { // un joueur : tout comme avant (pas de vitrine, ni bulle, l'Écurie garde Plaque)
     const o = { session: CLEMENT, ouvertes: [1, 2, 3, 4], quand: "2026-12-04T10:00:00" };

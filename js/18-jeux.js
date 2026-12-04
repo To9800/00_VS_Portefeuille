@@ -58,7 +58,7 @@ function jxActif() {
     return true;
   } catch (e) { return false; }
 }
-function jxMode() { try { return stock.get("versus.podMode") === "jeux" ? "jeux" : "bourse"; } catch (e) { return "bourse"; } }
+function jxMode() { try { const m = stock.get("versus.podMode"); return m === "jeux" ? "jeux" : m === "vitrine" && typeof vitOn === "function" && vitOn() ? "vitrine" : "bourse"; } catch (e) { return "bourse"; } }   // v22.07 : + 🗄️ Vitrine
 function jxChoisir(m) { try { stock.set("versus.podMode", m); } catch (e) { } }
 
 /* ---------- ce qui attend sur « 🎮 Jeux » ---------- */
@@ -72,8 +72,10 @@ function jxAFaire() {
 function htmlSwitchJeux() {
   const m = jxMode(), b = (id, lib, aria) => '<button type="button" data-jx="' + id + '" aria-pressed="' + (m === id) + '" aria-label="' + aria + '">' + lib + "</button>";
   return '<div class="jx-switch" role="group" aria-label="Bourse ou jeux">' + b("bourse", "🏁 Bourse", "Bourse : la course, le stand et l'écurie") +
-    b("jeux", '🎮 Jeux<i class="jx-pas" aria-hidden="true"' + (jxAFaire() ? "" : " hidden") + "></i>", "Jeux : calendrier, mini-jeux et stats") + "</div>";
+    b("jeux", '🎮 Jeux<i class="jx-pas" aria-hidden="true"' + (jxAFaire() ? "" : " hidden") + "></i>", "Jeux : calendrier, mini-jeux et stats") +
+    (typeof vitOn === "function" && vitOn() ? b("vitrine", "🗄️ Vitrine" + (m !== "vitrine" && jxNouvTous() ? '<i class="jx-vnv" aria-hidden="true">✨</i>' : ""), "Ma vitrine : ce que je montre et tout ce que j'ai gagné" + (m !== "vitrine" && jxNouvTous() ? " (du nouveau)" : "")) : "") + "</div>";
 }
+function jxNouvTous() { try { const q = jxNom(); return !!q && nouveauxEcurie(q).length > 0; } catch (e) { return false; } }
 function jxMajPastille() {
   try { const p = document.querySelector("#v-trophees .jx-switch .jx-pas"); if (!p) return; const a = jxAFaire(); if (p.hidden === a) p.hidden = !a;
     const b = p.parentNode; if (b) b.setAttribute("aria-label", "Jeux : calendrier, mini-jeux et stats" + (a ? " (quelque chose à faire)" : ""));
@@ -495,7 +497,7 @@ function jxObjets() {
   return { moi, L };
 }
 function htmlObjetsJeux() {
-  const tete = jxTete("🎖️ Ton butin", "les objets gagnés aux mini-jeux, au calendrier et à la chasse au trésor");
+  const tete = jxTete("🎖️ Ton butin", "objets et trophées gagnés aux mini-jeux, au calendrier et à la chasse au trésor");
   const vit = typeof vitOn === "function" && vitOn();
   const pied = '<p class="jx-onote" data-jxb="obj-note">' + (vit ? "🗄️ Tout ce que tu as gagné, jeux et Bourse, est réuni dans 🏁 Bourse › Vitrine." : "🏁 Les objets gagnés à la Bourse sont dans 🏁 Bourse › Écurie.") + " En 2027, chaque mini-jeu apportera les siens ici.</p>";
   if (JX_OBJ.nouv === null) { JX_OBJ.nouv = jxNouvJeux(); if (JX_OBJ.nouv.length) marquerVus(jxNom(), JX_OBJ.nouv); }   // ✨ montrés pendant cette visite, puis vus
@@ -510,7 +512,9 @@ function htmlObjetsJeux() {
       (ouv && o.p ? '<small class="jx-op">' + esc(o.p) + "</small>" : "") + "</span></button>" +
       (x.a ? (porte ? '<span class="jx-oeq jx-oporte">✓ Porté</span>' : '<button type="button" class="btn acc jx-oeq" data-jx-equip="' + esc(k) + '" aria-label="' + esc("Équiper " + nom) + '">Équiper</button>') : '<span class="jx-oeq jx-olock" aria-label="à gagner">🔒</span>') + "</li>"; };
   const A = L.filter(x => x.a), B = L.filter(x => !x.a), bloc = (id, t, l) => l.length ? '<div class="jx-bloc" data-jxb="obj-' + id + '"><h4>' + t + " <small>" + l.length + '</small></h4><ul class="jx-ml jx-objs">' + l.map(ligne).join("") + "</ul></div>" : "";
-  return tete + (L.length ? bloc("a", "✅ À toi", A) + bloc("b", "🔒 À gagner", B) : '<p class="jx-vide" data-jxb="obj-vide">🎖️ Pas encore d\'objet des jeux : ils arrivent avec les mini-jeux de 2027.</p>') + pied;
+  let tro = "";   // v22.07 (Théo, 04/12) : les trophées des jeux (🗺️ Mondes, 💎 Légendes des jeux) quittent 🏁 Bourse › 🏆 Trophées
+  if (vit) { try { const ap = !saisonJouee(), noms = D.personnes.map(p => p.nom); tro = '<div class="jx-tro" data-jxb="obj-mondes">' + htmlMondes(ap, noms, moi) + '</div><div class="jx-tro" data-jxb="obj-legendes">' + htmlLegendes(ap, noms, moi, "jeux") + "</div>"; } catch (e) { tro = ""; } }
+  return tete + (L.length ? bloc("a", "✅ À toi", A) : "") + tro + (L.length ? bloc("b", "🔒 À gagner", B) : '<p class="jx-vide" data-jxb="obj-vide">🎖️ Pas encore d\'objet des jeux : ils arrivent avec les mini-jeux de 2027.</p>') + pied;
 }
 /* ---------- 📜 Archives : les mois figés (Noël 2026 le 25 décembre, puis chaque mois de 2027) ---------- */
 const JX_ARCH = {};   // mois dépliés à la main (cle → true/false) ; repliés à chaque ouverture des 📜 Archives (Théo préfère les rubriques repliées)
@@ -750,7 +754,7 @@ function jxPlaceSemaine() {
 function jxRanger() {
   const v = document.querySelector("#v-trophees"); if (!v) return;
   const on = jxActif() && !!v.querySelector(".jx-switch"), m = jxMode(), o = jxOnglet();
-  v.classList.toggle("jx-bourse", on && m === "bourse"); v.classList.toggle("jx-jeux", on && m === "jeux");
+  v.classList.toggle("jx-bourse", on && m !== "jeux"); v.classList.toggle("jx-jeux", on && m === "jeux"); v.classList.toggle("jx-vitrine", on && m === "vitrine");   // la vitrine cache ce qui est des jeux, comme la Bourse
   JX_ONGLETS.forEach(t => v.classList.toggle("jxo-" + t[0], on && m === "jeux" && o === t[0]));   // 🗂️ le sous-onglet : ce qui est à côté de la page (calendrier, mini-jeu, petit jeu de la semaine) ne se montre que dans 🎮 Jouer
   if (on) jxMajPastille();
 }
@@ -772,7 +776,7 @@ function jxMajStats() {
     jxQuandCalme(() => { try { const z = document.querySelector("#v-trophees .jx-stats"); if (z && jxActif() && jxMode() === "jeux") jxPatch(z, htmlJeuxOnglet()); } catch (e) { } }); } catch (e) { /* jamais bloquant */ }
 }
 /* ---------- 👉 (Théo, 03/12) glisser à gauche / à droite pour passer au sous-onglet voisin du Podium ----------
-   🎮 Jeux : Jouer › Classement › Stats › Archives ; 🏁 Bourse : Course › Stand › Écurie. Pas de tour complet (au bout, rien ne se passe).
+   🎮 Jeux : Jouer › Classement › Stats › Butin ; 🏁 Bourse : Course › Stand › Écurie (v22.07 : toutes les rangées, voir jxRangees).
    Jamais sur ce qui se glisse déjà : la piste et les dessins (canvas), une courbe qu'on lit au doigt, un champ, une rangée qui défile de côté, une fenêtre ouverte.
    Un vrai glissement seulement : au moins 60 px, nettement plus de côté que vers le bas, en moins de 0,7 s (sinon c'est qu'on fait défiler la page). */
 const JX_GLISSE_NON = "canvas, svg.jx-svg, .nvs, .cg-scene, .gp-outils, input, select, textarea, [contenteditable], .gp-scene, #gp-piste, .av-ov, .mj-ov, [role=dialog], dialog, [data-pas-glisser]";
@@ -789,13 +793,26 @@ function jxBrancherGlisser() {
       if (Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(dy) || performance.now() - D0.t > 700) return;
       jxGlisserVers(dx < 0 ? 1 : -1); } catch (er) { } }, { passive: true });
 }
+/** v22.07 (Théo, 04/12 : « le slide avec le doigt pour tous les onglets et sous-onglets ») · les rangées d'onglets, de la plus intérieure à celle du haut :
+ *  🏁 Bourse : Trophées (Succès › Gant › Légendes › Titres) › Course · Stand · Écurie · Trophées › 🏁 Bourse · 🎮 Jeux · 🗄️ Vitrine
+ *  🎮 Jeux : Jouer · Classement · Stats · Butin › le haut ; 🗄️ Vitrine : Ma vitrine · Collection › le haut.
+ *  Au bout d'une rangée, on passe à la voisine du dessus (fin de la Bourse → les Jeux → la Vitrine), et on arrive sur le premier onglet (ou le dernier, en revenant). Pas de tour complet. */
+function jxRangees() {
+  const m = jxMode(), haut = ".jx-switch [data-jx]";
+  return m === "jeux" ? [".jx-tabs [data-jxo]", haut] : m === "vitrine" ? [".vit-sous [data-vit-sous]", haut] : [".vit-tabs [data-vit], .vit-apart [data-vit]", ".saison .pod-tabs [data-pod]", haut];
+}
+function jxRangee(v, sel) { return [...v.querySelectorAll(sel)].filter(b => b.offsetParent !== null && !b.disabled); }
+function jxActuel(L) { return L.findIndex(b => b.getAttribute("aria-pressed") === "true" || b.getAttribute("aria-selected") === "true"); }
 /** sens 1 = l'onglet suivant (doigt vers la gauche), -1 = le précédent ; rend true si l'onglet a changé */
 function jxGlisserVers(sens) {
-  const v = document.querySelector("#v-trophees"); if (!v || !jxActif()) return false; const jeux = jxMode() === "jeux";
-  const tabs = v.querySelector(jeux ? ".jx-tabs" : ".saison .pod-tabs"); if (!tabs) return false;
-  const L = [...tabs.querySelectorAll("button")].filter(b => b.offsetParent !== null && !b.disabled), i = L.findIndex(b => b.getAttribute("aria-pressed") === "true"), n = i < 0 ? null : L[i + sens];
-  if (!n) return false; n.click();
-  if (!reduit) { const z = v.querySelector(jeux ? ".jx-stats" : ".saison .s-corps"); if (z) { z.classList.remove("jx-glisse-g", "jx-glisse-d"); void z.offsetWidth; z.classList.add(sens > 0 ? "jx-glisse-g" : "jx-glisse-d");
+  const v = document.querySelector("#v-trophees"); if (!v || !jxActif()) return false;
+  const R = jxRangees(); let fait = -1;
+  for (let k = 0; k < R.length; k++) { const L = jxRangee(v, R[k]), i = jxActuel(L); if (i < 0) continue; const n = L[i + sens]; if (!n) continue; n.click(); fait = k; break; }
+  if (fait < 0) return false;
+  if (fait > 0) {   // une rangée du dessus a changé : on arrive au bout de chaque rangée intérieure (le premier en avançant, le dernier en revenant)
+    const R2 = jxRangees(); for (let k = R2.length - 2; k >= 0; k--) { const L = jxRangee(document.querySelector("#v-trophees"), R2[k]); if (!L.length) continue; const c = sens > 0 ? L[0] : L[L.length - 1]; if (jxActuel(L) !== L.indexOf(c)) c.click(); } }
+  const v2 = document.querySelector("#v-trophees"), m = jxMode();
+  if (!reduit && v2) { const z = v2.querySelector(m === "jeux" ? ".jx-stats" : ".saison .s-corps"); if (z) { z.classList.remove("jx-glisse-g", "jx-glisse-d"); void z.offsetWidth; z.classList.add(sens > 0 ? "jx-glisse-g" : "jx-glisse-d");
     setTimeout(() => z.classList.remove("jx-glisse-g", "jx-glisse-d"), 260); } }
   return true;
 }
@@ -814,6 +831,7 @@ function brancherJeux(v) {
       if (b.dataset.jxRejouer) { jxRejouer(b.dataset.jxRejouer, b); return; }   // ▶️ rejouer la course au roi
       if (b.dataset.jxArchv) { JX_ARCHV.on = b.dataset.jxArchv === "1"; if (JX_ARCHV.on) Object.keys(JX_ARCH).forEach(k => delete JX_ARCH[k]); refaire(JX_ARCHV.on ? "[data-jx-archv]" : '[data-jx-archv="1"]'); jxChargerHisto();
         const t = document.querySelector("#v-trophees .jx-tabs"); if (JX_ARCHV.on && t && t.getBoundingClientRect().top < 0) t.scrollIntoView({ block: "start" }); return; }   // 📜 les mois passés
+      if (b.dataset.monde) { ouvrirMonde(b.dataset.monde); return; }   // 🗺️ un monde (🎖️ Butin)
       if (b.dataset.jxObj) { JX_OBJ.q = JX_OBJ.q === b.dataset.jxObj ? "" : b.dataset.jxObj; refaire('[data-jx-obj="' + b.dataset.jxObj + '"]'); return; }   // 🎁 comment l'avoir
       if (b.dataset.jxEquip) { const [sl, id] = b.dataset.jxEquip.split("."); jxChoisir("bourse"); try { if (filtreEcuActif()) stock.set("versus.ecuFam", "jeux"); } catch (e) { } equiperMaintenant(sl, id); return; }   // 🎁 → l'Écurie, objet essayé
       if (b.dataset.jxRegles !== undefined) { JX_REGLES.v = !JX_REGLES.v; refaire("[data-jx-regles]"); return; }   // 👑 les règles du roi
@@ -833,11 +851,13 @@ function brancherJeux(v) {
 }
 if (typeof window.blocSaison === "function") { const f0 = window.blocSaison; window.blocSaison = function () {
   if (!jxActif()) return f0.apply(this, arguments);
-  return htmlSwitchJeux() + (jxMode() === "jeux" ? htmlPageJeux() : f0.apply(this, arguments)); }; }
+  const m = jxMode();
+  return htmlSwitchJeux() + (m === "jeux" ? htmlPageJeux() : m === "vitrine" ? '<section class="saison jx-vitp"><div class="s-corps">' + htmlVitrinePerso() + "</div></section>" : f0.apply(this, arguments)); }; }
 if (typeof window.brancherSaison === "function") { const f0 = window.brancherSaison; window.brancherSaison = function (v) {
   if (!jxActif()) return f0.apply(this, arguments);
   brancherJeux(v);
   if (jxMode() === "bourse") return f0.apply(this, arguments);
+  if (jxMode() === "vitrine") { brancherVitrinePerso(v); setTimeout(annoncerNouveauxObjets, 400); return; }   // v22.07 · 🗄️ Ma vitrine
   jxPoserMJ(); if (typeof chargerAvent === "function") chargerAvent(15000); jxChargerHisto();
 }; }
 if (typeof window.rendreTrophees === "function") { const f0 = window.rendreTrophees; window.rendreTrophees = function () { const r = f0.apply(this, arguments); jxRanger();

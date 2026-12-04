@@ -109,6 +109,14 @@ Ce fichier n'est **pas** lu automatiquement : seulement quand Théo le demande. 
 - Décembre · le Multivers, la finale, plus ambitieux : un « calendrier de l'Avent » façon multivers (chaque jour, une porte ouvre sur un autre univers) ; plaque « Meilleur de décembre » déjà dessinée (le portail en tunnel cyan, magenta, or et l'émail fendu).
 - Deux classements séparés, sans concurrence entre eux : la bourse d'un côté, les mini-jeux de l'autre.
 
+## Décidé et construit (Théo, 04/12) : Butin, Ma vitrine, Trophées (v22.07, admin seul)
+- En haut du Podium : **🏁 Bourse · 🎮 Jeux · 🗄️ Ma vitrine**. Un mot par chose : 🏆 **Trophées** (Bourse : Succès, Gant, Légendes de la Bourse, Titres), 🎖️ **Butin** (Jeux : objets, 🗺️ 12 Mondes, 💎 Légendes des jeux = 🎫 Ticket d'or et 🎅 Roi de Noël), 🗄️ **Ma vitrine** (tout réuni pour montrer).
+- Ma vitrine : 👀 Ma vitrine (pièce maîtresse, ma ligne du Classement, 3 badges, plaque, médaillon à montrer ou cacher) + 🗄️ Collection (Tout / Bourse / Jeux). Chaque choix s'enregistre tout de suite (serveur V135 : `maitre`, `medaillon`).
+- Étape 4 : la plaque et les badges quittent l'Écurie (qui ne sert plus qu'à habiller la voiture).
+- ✨ Bulle « Nouveau » une seule fois par objet gagné (Équiper / Voir), ✨ sur Vitrine et Butin.
+- 👉 Glisser du doigt sur toutes les rangées d'onglets du Podium ; au bout d'une rangée, on passe à la voisine du dessus.
+- Reste : avis de Théo sur les captures, puis ouverture aux joueurs (`VIT_ADMIN_SEUL`, avec `JX_ADMIN_SEUL`).
+
 ## Chantier proposé (Théo, 04/12) : séparer les objets 🏁 Bourse / 🎮 Jeux et créer une vraie « Vitrine » (à valider avec Théo)
 - Constat de Théo : on est perdu et noyé. L'Écurie (139 objets, 8 emplacements + badges + pilote + numéro) mélange tout, et les objets des mini-jeux arrivent en 2027.
 - Avis de Claude : séparer les objets **par origine** (onglet, filtre, étiquette) mais garder **un seul endroit pour s'équiper** (une seule voiture, une seule tête : deux inventaires feraient perdre « qu'est-ce que je porte ? »).
@@ -122,7 +130,7 @@ Ce fichier n'est **pas** lu automatiquement : seulement quand Théo le demande. 
 
 ## Décidé par Théo le 04/12 : 2027 « peu, mais bien » (à appliquer au chantier de janvier)
 - La 3D reste telle qu'elle est en 2027 (fouille dans les décors existants) ; rien de neuf en 3D ; 2D seule à partir de 2028.
-- **Une seule chasse par mois, ouverte le 10** (et non plus chaque semaine) : 1er indice très flou, 2e indice disponible si on le veut, puis le chaud-froid (comme aujourd'hui). Remplace « la chasse ouvre le lundi » du 02/12.
+- **Une seule chasse par mois, ouverte le 8** (avec le premier petit jeu ; Théo, 04/12 : le 8 et non plus le 10) (et non plus chaque semaine) : 1er indice très flou, 2e indice disponible si on le veut, puis le chaud-froid (comme aujourd'hui). Remplace « la chasse ouvre le lundi » du 02/12.
 - **Un mini-jeu par semaine, pas plus** : le grand jeu du mois ouvre le 1er ; un petit jeu le 8, le 15 et le 22 (3 petits jeux, dont les 2 meilleurs comptent).
 - Stats des jeux : on attend encore avant de les ouvrir à tous (« que tout soit nickel »).
 - Cosmétiques : priorité absolue à la clarté (où je les gagne, où je les équipe, je suis prévenu quand j'en gagne un). Maquette « Ma vitrine » A (une page) / B (3 onglets) + bulle « ✨ Nouveau » envoyées le 04/12 ; le nom « 🎁 Objets » est à revoir (pistes : 🎖️ Récompenses, ✨ Cosmétiques, 🧳 Butin).

@@ -4201,3 +4201,7 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 @keyframes nvEntre { from { opacity: 0; transform: translate(-50%, 14px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (prefers-reduced-motion: reduce) { .nv-bulle { animation: none; } }
 .vit-ligne .pq-past { display: inline-block; flex: none; width: 22px; height: 22px; line-height: 0; filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.3)); }
+.jx-switch .jx-vnv { font-style: normal; font-size: 11px; margin-left: 2px; letter-spacing: 0; }
+.vit-modif { margin: 10px 0 0; }
+.jx-tro { margin-top: 4px; }
+.jx-tro .vit { gap: 10px; }

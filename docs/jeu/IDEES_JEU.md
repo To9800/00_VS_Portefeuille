@@ -136,3 +136,21 @@ Ce fichier n'est **pas** lu automatiquement : seulement quand Théo le demande. 
 - **Vidéo globale « Vitrine Bourse + Jeux »** (Théo, 04/12) : une seule vidéo pour présenter la vitrine, le Butin et les Trophées, à construire quand tout sera nickel (après l'ouverture aux joueurs).
 - Cosmétiques : priorité absolue à la clarté (où je les gagne, où je les équipe, je suis prévenu quand j'en gagne un). Maquette « Ma vitrine » A (une page) / B (3 onglets) + bulle « ✨ Nouveau » envoyées le 04/12 ; le nom « 🎁 Objets » est à revoir (pistes : 🎖️ Récompenses, ✨ Cosmétiques, 🧳 Butin).
 - **Épisode 7 à adapter (Théo, 04/12)** : la version « les règles » (01/12, `teasers/ep7-regles`) montre l'ancien « 4e onglet » (Mondes · Succès · Gant · Légendes) et « aucun point, que de la gloire » pour les mini-jeux. À refaire avec : 🏁 Bourse · 🎮 Jeux · 🗄️ Vitrine ; deux classements séparés (🏁 championnat, 🎮 jeux : grand jeu 10·6·4·2, 2 meilleurs petits jeux 5·3·2·1, chasse le 8) ; 🎖️ Butin (Mondes, Ticket d'or, roi de Noël) et 🏆 Trophées (Succès, Gant, Légendes) ; ta vitrine (pièce maîtresse, plaque, médaillon). Attention : elle nomme les univers de janvier et février : à garder seulement si elle sort après la révélation des univers.
+
+## 💎 Nouvelles Légendes des jeux (pistes de Claude, 04/12/2026 — à valider par Théo)
+Trophées uniques (un seul gagnant au monde, pour toujours), durs à aller chercher, rangés dans 🎮 Jeux › 🎖️ Butin › 💎 Légendes :
+- **Le Grand Chelem** : le premier à gagner, le même mois, le grand jeu ET les 3 petits jeux.
+- **Sans une égratignure** : le premier à faire le record d'une semaine sans perdre une seule vie.
+- **Le Maître des variantes** : le premier à être 1er sur un jeu de chaque variante (⚡ vite, 🪞 miroir, 🙃 envers, 🌙 nuit, 🌬️ vent).
+- **Le Touche-à-tout** : le premier sur le podium d'un petit jeu de chacune des 7 mécaniques (attraper, voler, taper, toucher, lâcher, éviter, trier).
+- **La Remontada des jeux** : passer de dernier à premier du classement 🎮 en un seul mois.
+- **Le Gardien de minuit** : le record de la semaine battu dans la dernière heure (23 h – 23 h 59 du dernier jour).
+
+## 🗳️ Les « Versus Awards » du 15/12/2027 (idée de Théo, 04/12/2026, à valider)
+- Le 15 décembre 2027, une annonce s'ouvre : vote pour **la plus belle carte 2D** et **la plus belle carte 3D** de l'année ; résultats dans les Stats après la clôture (le 31).
+- Proposition de Claude : plutôt qu'une liste de 12 cartes (long, on vote pour la première qu'on voit), un **duel** : deux cartes côte à côte, on touche la préférée, 8 à 10 duels, et ça donne un vrai classement de toutes les cartes.
+- Catégories en plus (3 au plus pour rester court) : 🎮 le petit jeu de l'année, 🏁 la course la plus folle, 🃏 la carte (objet) préférée.
+- Le « plus détaillé » : une seule question libre à la fin (« ce que tu as préféré en 2027 »), en option.
+- Une galerie 🎬 « Coulisses » : pour chaque carte, une image avant / après et une phrase sur la façon dont elle a été faite (le travail mis en avant).
+- Récompense : la carte gagnante devient le décor du menu en 2028, ou le circuit de la première course de 2028.
+- Ce qui reste à décider : le vote est-il anonyme (conseillé : oui, seuls les totaux en %), et l'admin vote-t-il ?

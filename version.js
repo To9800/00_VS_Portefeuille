@@ -3,4 +3,4 @@
    À chaque mise en ligne : changer « app » et « date » ici, rien d'autre.
    Lu par index.html (affiché dans Réglages) et par sw.js (nom du cache hors connexion).
    ============================================================ */
-self.VERSUS_VERSION = { app: "22.12", date: "4 décembre 2026" };
+self.VERSUS_VERSION = { app: "22.13", date: "4 décembre 2026" };

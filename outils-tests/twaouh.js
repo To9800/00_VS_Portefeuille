@@ -75,7 +75,7 @@ else {
     "o.tous = {}; for (const id of Object.keys(Piste.TRACES)) { const x = monter(id, 'soleil'); " + attendre + " o.tous[id] = x.waouh(); }" +
     "o.pluieJour = monter('djeddah', 'pluie').waouh(); return o; })()"));
   const r = a.r;
-  ok(r.beau && r.beau.brume && r.beau.sol && r.beau.rayons && r.beau.voile, "Dune (complet) : brume, sols par zones, rayons du soleil et voiles allumés " + JSON.stringify(r.beau));
+  ok(r.beau && r.beau.brume && r.beau.sol && !r.beau.rayons && r.beau.voile, "Dune (complet) : brume, sols par zones et voiles allumés, SANS rayons de soleil (Théo, 04/12) " + JSON.stringify(r.beau));
   // 26/11/2026 (Théo) · plus de météo du marché : quelle que soit l'ancienne météo, exactement le beau temps (même recette, mêmes particules du décor)
   ok(r.meteos.every(([w, n]) => JSON.stringify(w) === JSON.stringify(r.beau) && n === r.pBeau), "Dune : soleil, pluie, orage, neige, nuages = le beau temps, mot pour mot (recette et " + r.pBeau + " grains de sable du décor)");
   ok(r.nuit && !r.nuit.rayons, "Dune avec le filtre de nuit du joueur : pas de rayons");
@@ -83,7 +83,7 @@ else {
   ok(!eteints.length, AV.length + " circuits : recette allumée (brume, sols, ombres ou voiles) " + JSON.stringify(eteints));
   const sansR = Object.keys(r.tous).filter(id => AV.indexOf(id) < 0 && r.tous[id]);
   ok(!sansR.length, "les " + (Object.keys(r.tous).length - AV.length) + " circuits en brouillon : aucune recette au rendu " + JSON.stringify(sansR));
-  ok(r.tous.djeddah.rayons && !r.tous.abudhabi, "rayons du soleil sur le Château (jour) ; l'Atelier de Noël sans recette (sa Visite sans effets est la référence de fluidité)");
+  ok(!r.tous.djeddah.rayons && !r.tous.abudhabi, "plus de rayons du soleil sur le Château (Théo, 04/12) ; l'Atelier de Noël sans recette (sa Visite sans effets est la référence de fluidité)");
   ok(JSON.stringify(r.pluieJour) === JSON.stringify(r.tous.djeddah), "Château « sous la pluie » : exactement le beau temps (plus de météo)");
   const c = await essai(true, new Function("return (async () => {" + F + "return [monter('silverstone', 'soleil').waouh(), monter('melbourne', 'soleil').waouh()]; })()"));
   ok(c.r.every(x => x && x.brume && x.sol), "« réduire les animations » avec Complet choisi : la recette reste (rayons fixes)");

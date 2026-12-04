@@ -804,9 +804,12 @@ const SONS = (() => {
       plus_tard(avant > 0 ? avant : 0, () => { note(880, .45, "square", .16); vibrer(120); });
     },
     /** la course : feux (avant, ms), moteurs ; v17.48 : cle = clé « peint » du circuit, son thème (THEMES_COURSE) joue de « C'est parti » à l'arrivée */
-    course(duree, avant, cle) { AMB.courseJusqua = performance.now() + (avant || 0) + duree + 3000; ambStop(.4);   // v17.59 : l'ambiance s'efface avant les feux (filet : elle revient au plus tard 3 s après l'arrivée prévue)
+    course(duree, avant, cle, o) { AMB.courseJusqua = performance.now() + (avant || 0) + duree + 3000; ambStop(.4);   // v17.59 : l'ambiance s'efface avant les feux (filet : elle revient au plus tard 3 s après l'arrivée prévue)
       arreter(); coursePlan = cle && THEMES_COURSE[cle] ? { cle, debut: performance.now() + (avant || 0), duree } : null;
+      if (o && o.musique) { if (coursePlan && actif()) themeCourse(cle, ((avant || 0) + duree) / 1000 + .3, 0); return; }   // v22.13 (Théo) : la grande course, avec la musique du circuit seule (ni feux, ni moteurs)
       if (!actif() && !vibreOK()) return; API.depart(avant || 0); plus_tard(avant || 0, () => { moteurs(duree / 1000); if (coursePlan) themeCourse(cle, duree / 1000 + .3, 0); }); },
+    /** v22.13 · fin de la grande course : la musique s'efface en fondu, rien d'autre */
+    finMusique() { coursePlan = null; themeStop(1.2); AMB.courseJusqua = performance.now() + 1600; },
     /** ⏸ course en pause : moteurs, thème et bips programmés se taisent (▶ reprendre relance course() pour le temps restant, sans feux) */
     pauseCourse() { arreter(); coursePlan = null; AMB.courseJusqua = performance.now() + 600000; },
     /** ▶ reprise d'une course sans son (le direct), ⏭ arrivée, ou fin : l'ambiance n'est plus retenue par la pause */

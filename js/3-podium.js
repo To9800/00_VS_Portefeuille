@@ -3059,7 +3059,7 @@ function htmlVitrines() {
   return (apercu ? '<div class="chauffe-b">🔥 <span>Aperçu : les trophées démarrent le 1<sup>er</sup> janvier 2027. Voici ce qui t\'attend.</span></div>' : "") +
     (D.premierMillion ? bandeauMillion() : "") +   /* v17.31 (Théo) : le bandeau « Premier millionnaire » n'apparaît qu'une fois le badge gagné, puis pour toujours */
     '<nav class="vit-tabs" role="tablist" aria-label="Trophées">' + OL.map(([id, ico, lib]) => '<button type="button" role="tab" data-vit="' + id + '" aria-selected="' + (o === id) + '"><span aria-hidden="true">' + ico + "</span>" + lib + "</button>").join("") + "</nav>" +
-    '<div class="vit-apart"><small>À part :</small><button type="button" data-vit="titres" aria-pressed="' + (o === "titres") + '">⚔️ Titres</button><button type="button" data-vit-coupe>🏆 Coupe brisée</button></div>' + corps;
+    '<div class="vit-apart"><small>À part :</small><button type="button" data-vit="titres" aria-pressed="' + (o === "titres") + '">⚔️ Titres</button>' + (typeof jxButinOnglets === "function" && jxButinOnglets() ? "" : '<button type="button" data-vit-coupe>🏆 Coupe brisée</button>') + '</div>' + corps;   // v22.13 : en admin, la Coupe brisée (un jeu) est dans 🎮 Jeux › 🎖️ Butin
 }
 /** Ouvrir un succès : sa médaille (selon son palier), l'objectif, les objets, qui l'a réussi (le premier doré, puis les autres) */
 function ouvrirSucces(id, de) {   // v20.83 : « de » = le pilote de la vitrine d'où l'on vient

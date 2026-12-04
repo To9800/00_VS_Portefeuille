@@ -1303,7 +1303,7 @@
     // ---- 9. les 5 pilotes sur la piste (plus gros, contour blanc épais pour rester lisibles)
     COULEURS_5.forEach((c, k) => a.push(K.surPiste(.02 + k * .03, `<g><rect x="-14" y="-8.5" width="28" height="17" rx="4.5" fill="${c}" stroke="#FFFFFF" stroke-width="2.6"/><rect x="2" y="-5.5" width="7.5" height="11" rx="1.6" fill="#BFE0FF"/><circle cx="15" cy="0" r="2.4" fill="#FFF6C8"/></g>`, 44, k * 1.3)));
     const RES = K.fin(`<rect width="${W}" height="${H}" fill="#1A1A2A"/>`, "#1A0A28", .06); RES.portraits = PORTR; RES.failles = FAILLES.map(F => ({ fr: F.fr, vers: F.vers }));
-    RES.lieux = { faille: [DX, Math.round(YT)], demo: [DX, Math.round(HY)], ombre: [DX, Math.round(YT - 60)], cinema: [555, 246], alphabet: [MX, 240], run: [DX, RUNY - 36] }; return RES;
+    RES.lieux = { couture: BY.map(q => [Math.round(q[0]), Math.round(q[1])]), failles: FAILLES.map(F => ({ fr: F.fr, vers: F.vers, x: Math.round(F.x), y: Math.round(F.y) })), faille: [DX, Math.round(YT)], demo: [DX, Math.round(HY)], ombre: [DX, Math.round(YT - 60)], cinema: [555, 246], alphabet: [MX, 240], run: [DX, RUNY - 36] }; return RES;
   }
   /* ---------- Avril · Le Voyage (Terre du Milieu façon carte ancienne : de la Comté à la Montagne du Destin) ---------- */
   function peindreAnneau4(T, Z, def) {
@@ -13788,23 +13788,95 @@
           b.setAttribute("opacity", O.f(q < .7 ? 1 : Math.max(0, 1 - (q - .7) * 6))); }, () => { bosses.remove(); jets.remove(); gueule.remove(); b.remove(); }); } }; },
     /* août · DÉCOR VIVANT : la créature traque la DERNIÈRE voiture. Une liane rouge part de sa gueule et la suit partout (comme en 3D) ;
        quand ce dernier est dans le Monde à l'envers (sous la faille), la gueule s'embrase. Chaque voiture qui traverse la faille fait
-       jaillir un éclair. À mi-course, le monde bascule à l'envers un instant (et revient).
+       jaillir un éclair. v22.10 : à chaque faille passée par la voiture de tête, toute la carte bascule (voir plus bas).
        v20.62 · course calme : pendant la course, la liane attend l'arrivée, la traversée de la faille fait seulement rougeoyer la gueule, et le monde bascule à l'arrivée. */
     envers(x) { const O = outilsEv(x), H = x.lieux.demo, YF = 360; let fait = false, bas = {};
       const li = H ? O.el('<path fill="none" stroke="#1A0E14" stroke-width="13" stroke-linecap="round"/><path fill="none" stroke="#FF2B3D" stroke-width="5" stroke-linecap="round"/><path fill="none" stroke="#FFD0D6" stroke-width="1.6" stroke-linecap="round"/><circle r="10" fill="none" stroke="#FF2B3D" stroke-width="3"/>') : null;
       const gu = H ? O.el('<circle r="46" fill="#FF2B3D" opacity=".35"/><circle r="26" fill="#FF7A86" opacity=".6"/><circle r="11" fill="#FFF4F6" opacity=".9"/>') : null;
       if (li) { li.style.display = "none"; gu.setAttribute("transform", "translate(" + O.f(H[0]) + " " + O.f(H[1]) + ")"); gu.style.transition = "opacity .6s"; gu.style.opacity = "0"; gu.style.pointerEvents = li.style.pointerEvents = "none"; }
       const chasser = (c, en, e) => { const n = O.dernier(c), p = O.voiture(n); if (!li || !p) return;
+        if (!en) { li.style.display = "none"; gu.style.opacity = "0"; return; }   // v22.10 : hors course, la carte reste telle que Théo l'a validée (la liane ne sort qu'à l'arrivée)
         if (O.calme(e, en)) { li.style.display = "none"; Object.keys(c).forEach(m => { const q = O.voiture(m); if (!q) return; const b = q[1] > YF; if (bas[m] !== undefined && bas[m] !== b) { gu.style.opacity = "1"; clearTimeout(gu.__t); gu.__t = setTimeout(() => { gu.style.opacity = "0"; }, 700); } bas[m] = b; }); return; }   // v20.62 · course calme : la liane attend l'arrivée ; une voiture qui traverse la faille fait juste rougeoyer la gueule (plus d'éclair sur la voiture) const t = performance.now() / 1000, ec = Math.hypot(p[0] - H[0], p[1] - H[1]);
+        const t = performance.now() / 1000, ec = Math.hypot(p[0] - H[0], p[1] - H[1]);   // v22.10 : t et ec n'étaient pas définis (la liane de l'arrivée ne s'affichait jamais)
         const mx = (H[0] + p[0]) / 2 + Math.sin(t * 2.3) * ec * .12, my = Math.min(H[1], p[1]) - 50 + Math.cos(t * 1.7) * 26, d = "M" + O.f(H[0]) + " " + O.f(H[1]) + "Q" + O.f(mx) + " " + O.f(my) + " " + O.f(p[0]) + " " + O.f(p[1]);
         li.style.display = ""; li.querySelectorAll("path").forEach(e => e.setAttribute("d", d)); const cc = li.querySelector("circle"); cc.setAttribute("cx", O.f(p[0])); cc.setAttribute("cy", O.f(p[1])); cc.setAttribute("r", O.f(10 + 3 * Math.sin(t * 8)));
         gu.style.opacity = p[1] > YF ? "1" : "0";
         // une voiture traverse la faille : un éclair jaillit sur elle
         Object.keys(c).forEach(m => { const q = O.voiture(m); if (!q) return; const b = q[1] > YF; if (en && x.anime && bas[m] !== undefined && bas[m] !== b) { const z = O.el('<path d="M-6 -60L8 -34L-8 -18L10 6" fill="none" stroke="#FF2B3D" stroke-width="9" opacity=".6"/><path d="M-6 -60L8 -34L-8 -18L10 6" fill="none" stroke="#FFFFFF" stroke-width="3"/><circle r="16" fill="#FF7A86" opacity=".5"/>');
           z.setAttribute("transform", "translate(" + O.f(q[0]) + " " + O.f(q[1]) + ")"); z.style.pointerEvents = "none"; O.fondu(z, 700); } bas[m] = b; }); };
-      return { raz() { fait = false; bas = {}; x.svg.style.transform = ""; x.svg.style.filter = ""; }, maj(e, c, en) { chasser(c, en, e); if (!en || fait || e < .985 || !x.anime) return; fait = true; O.son("envers"); const sv = x.svg;   // v20.62 · course calme : le monde bascule à l'arrivée (plus au milieu de la course)
-        sv.style.transition = "transform .5s ease-in-out, filter .5s"; sv.style.transform = "scaleY(-1)"; sv.style.filter = "hue-rotate(160deg) saturate(1.6) brightness(.8)";
-        setTimeout(() => { sv.style.transform = ""; sv.style.filter = ""; setTimeout(() => { sv.style.transition = ""; const b = O.bulle(540, 360, "On revient de loin…", 26); setTimeout(() => b.remove(), 1600); }, 550); }, 1700); } }; },
+      /* v22.10 (Théo, 04/12 : « qu'elle bascule dans le monde à l'envers dès qu'une voiture traverse la 1re faille, et à la 2e on bascule dans le monde
+         à l'endroit, ainsi de suite ») · LA BASCULE : chaque fois que la voiture de TÊTE passe une faille, toute la carte change de monde. Le monde à
+         l'envers envahit Hawkins (la moitié haute) en partant de la faille traversée : même ville, vidée de ses couleurs (cendre gris-bleu), seules les
+         lumières rouges restent ; des spores montent, des éclairs rouges zèbrent le ciel. À la faille suivante, Hawkins revient de la même façon.
+         Les voitures ne bougent jamais : tout se passe SOUS elles (calque juste au-dessus de la carte peinte ; règle « course calme » respectée).
+         La version « à l'envers » de la carte est calculée une seule fois, sur l'appareil, à partir de la carte peinte (aucune image en plus à télécharger).
+         Animations réduites : la bascule se fait d'un coup, sans spores ni éclairs. */
+      const NS = "http://www.w3.org/2000/svg", KU = x.KU, im0 = x.svg.querySelector("image"), CO = x.lieux.couture || null, uid = "bv" + Math.floor(Math.random() * 1e6);
+      const byC = u => { if (!CO) return YF; for (let k = 1; k < CO.length; k++) if (CO[k][0] >= u) { const [a0, b0] = CO[k - 1], [a1, b1] = CO[k]; return b0 + (b1 - b0) * (u - a0) / ((a1 - a0) || 1); } return YF; };
+      let monde = 0, url = null, prep = false, enCourse = false;   // monde : 0 = à l'endroit, 1 = à l'envers
+      // le calque de la bascule, juste au-dessus de l'image de la carte peinte : sous ses animations (les petites voitures du décor, les lumières),
+      // sous la piste dessinée, les traînées et les voitures
+      const cal = document.createElementNS(NS, "g");
+      cal.setAttribute("class", "p2-bascule"); cal.style.pointerEvents = "none";
+      cal.innerHTML = '<defs>' +
+        '<radialGradient id="' + uid + 'v" cx="540" cy="360" r="700" gradientUnits="userSpaceOnUse"><stop offset=".45" stop-color="#3A0610" stop-opacity="0"/><stop offset="1" stop-color="#3A0610" stop-opacity=".7"/></radialGradient></defs>' +
+        '<g class="mo" style="opacity:0"><image class="inv" x="0" y="0" width="' + (im0 ? im0.getAttribute("width") : 1080) + '" height="' + (im0 ? im0.getAttribute("height") : 720) + '"/>' +
+        '<rect x="-200" y="-200" width="1480" height="1120" fill="url(#' + uid + 'v)"/><g class="sp"></g><g class="ecl"></g></g><circle class="onde" r="0" fill="none" stroke="#FF3B4E" stroke-width="10" opacity="0"/>';
+      if (im0 && im0.parentNode) im0.parentNode.insertBefore(cal, im0.nextSibling);
+      // le voile de cendre, AU-DESSUS des animations du décor mais seulement côté Hawkins (au-dessus de la couture) : les lumières colorées s'éteignent aussi
+      const voile = document.createElementNS(NS, "g"); voile.setAttribute("class", "p2-voile"); voile.style.pointerEvents = "none"; voile.style.opacity = "0";
+      voile.innerHTML = '<clipPath id="' + uid + 'h"><path d="M-200 -200L' + (CO ? CO.map(q => q[0] + " " + q[1]).join("L") : "-200 360L1280 360") + 'L1280 -200Z"/></clipPath><rect clip-path="url(#' + uid + 'h)" x="-200" y="-200" width="1480" height="1120" fill="#2A2F44" opacity=".5"/>';
+      if (im0 && im0.parentNode) im0.parentNode.appendChild(voile);
+      const mo = cal.querySelector(".mo"), onde = cal.querySelector(".onde"), inv = cal.querySelector(".inv");
+      /** la carte à l'envers : la moitié haute (Hawkins) passe en cendre gris-bleu, les rouges vifs restent allumés ; la moitié basse ne change pas */
+      const preparer = () => { if (prep || !im0) return; prep = true; const src = im0.getAttribute("href"); if (!src) return;
+        const deja = (self.__BASCULE || (self.__BASCULE = {}))[src]; if (deja) { url = deja; inv.setAttribute("href", url); if (monde) mo.style.opacity = "1"; return; }   // calculée une fois par carte
+        const I = new Image();
+        I.onload = () => { try { const W = +im0.getAttribute("width") || 1080, H = +im0.getAttribute("height") || 720, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+          const g = cv.getContext("2d"); g.drawImage(I, 0, 0, W, H); const D = g.getImageData(0, 0, W, H), P = D.data, lim = new Float32Array(W);
+          for (let u = 0; u < W; u++) lim[u] = byC(u) + 6;
+          for (let y = 0; y < H; y++) for (let u = 0; u < W; u++) { if (y > lim[u]) continue; const i = (y * W + u) * 4, r = P[i], v = P[i + 1], b = P[i + 2];
+            const l = .3 * r + .59 * v + .11 * b, rouge = Math.max(0, Math.min(1, (r - Math.max(v, b) - 50) / 90)), pres = Math.max(0, 1 - (lim[u] - y) / 260);   // pres : près de la faille, la lueur rouge
+            const ar = l * .55 + 14 + pres * 70, av = l * .6 + 12 + pres * 8, ab = l * .82 + 26 + pres * 14;
+            P[i] = ar + (r - ar) * rouge; P[i + 1] = av + (v - av) * rouge; P[i + 2] = ab + (b - ab) * rouge; }
+          g.putImageData(D, 0, 0); url = self.__BASCULE[src] = cv.toDataURL("image/jpeg", .86); inv.setAttribute("href", url); if (monde) mo.style.opacity = "1"; } catch (e) { url = null; } };
+        I.src = src; };
+      // les spores qui montent et les éclairs rouges (seulement si l'appareil anime)
+      if (x.anime) { let h = ""; for (let k = 0; k < 36; k++) { const u = (k * 97.3) % 1080, y = 40 + (k * 53.7) % 320, d = 7 + (k % 5) * 1.6;
+          h += '<circle cx="' + u.toFixed(0) + '" cy="' + y.toFixed(0) + '" r="' + (1.6 + (k % 3)) + '" fill="#F0DCE0" opacity=".7"><animateTransform attributeName="transform" type="translate" values="0 0;' + ((k % 7) - 3) * 6 + ' -60;0 -110" dur="' + d.toFixed(1) + 's" repeatCount="indefinite"/><animate attributeName="opacity" values="0;.8;0" dur="' + d.toFixed(1) + 's" repeatCount="indefinite"/></circle>'; }
+        cal.querySelector(".sp").innerHTML = h;
+        cal.querySelector(".ecl").innerHTML = [[180, 5.2, 0], [820, 6.4, 2.1], [520, 7.3, 4.4]].map(([u, d, b]) => '<path d="M' + u + ' 0L' + (u - 26) + ' 70L' + (u + 14) + ' 96L' + (u - 18) + ' 170" fill="none" stroke="#FF5A6A" stroke-width="5" stroke-linejoin="round" opacity="0"><animate attributeName="opacity" values="0;0;1;.2;.9;0;0" keyTimes="0;.8;.82;.85;.88;.93;1" dur="' + d + 's" begin="' + b + 's" repeatCount="indefinite"/></path>').join(""); }
+      /** basculer vers le monde m, en partant du point p (là où la voiture de tête a passé la faille) */
+      /** basculer vers le monde m (1 = à l'envers) : la carte fait un demi-tour (le monde à l'envers, peint « tête en bas » sous la faille, se retrouve
+          en haut et à l'endroit) et change d'ambiance ; une onde rouge part de la faille passée (p). Les voitures tournent avec la carte (elles restent
+          sur la piste), leurs couleurs ne changent jamais et leurs numéros se remettent droits (classe p2-retourne, css dans la page). */
+      const sv = x.svg, boite = sv.parentNode;
+      const basculer = (m, p) => { monde = m; if (!url) preparer(); if (enCourse && x.anime) O.son("envers");   // le son : seulement pendant une course
+        const [px, py] = p || [540, YF]; onde.setAttribute("cx", O.f(px)); onde.setAttribute("cy", O.f(py));
+        sv.classList.toggle("p2-retourne", !!m);
+        const droits = () => sv.querySelectorAll(".p2-car > g").forEach(g => { const t = (g.getAttribute("transform") || "").replace(/^rotate\(180\) /, ""); g.setAttribute("transform", (monde ? "rotate(180) " : "") + t); });   // les numéros restent droits
+        if (x.anime) setTimeout(droits, 600); else droits(); if (boite && boite.style) { if (m) { boite.__fond = boite.style.backgroundImage; boite.style.backgroundImage = "none"; } else if (boite.__fond !== undefined) boite.style.backgroundImage = boite.__fond; }
+        if (!x.anime) { sv.style.transform = m ? "rotate(180deg)" : ""; mo.style.transition = voile.style.transition = ""; mo.style.opacity = m && url ? "1" : "0"; voile.style.opacity = m ? "1" : "0"; return; }
+        // le demi-tour : la carte rapetisse en tournant (ses coins ne sortent jamais du cadre) puis reprend sa taille
+        const de = m ? 0 : 180, a = m ? 180 : 360; sv.style.transformOrigin = "50% 50%";
+        try { const A = sv.animate([{ transform: "rotate(" + de + "deg) scale(1)" }, { transform: "rotate(" + (de + 90) + "deg) scale(.6)", offset: .5 }, { transform: "rotate(" + a + "deg) scale(1)" }], { duration: 1300, easing: "cubic-bezier(.65,0,.35,1)" });
+          sv.style.transform = m ? "rotate(180deg)" : ""; A.onfinish = () => { }; } catch (e) { sv.style.transform = m ? "rotate(180deg)" : ""; }
+        mo.style.transition = voile.style.transition = "opacity 1.2s ease-in-out"; mo.style.opacity = m && url ? "1" : "0"; voile.style.opacity = m ? "1" : "0";
+        O.flash(m ? "#FF2B3D" : "#FFF6C8", .22, 500);
+        O.anim(900, q => { q = Math.max(0, q); onde.setAttribute("r", O.f(q * 900)); onde.setAttribute("opacity", O.f((1 - q) * .9)); onde.setAttribute("stroke-width", O.f(16 * (1 - q) + 2)); }, () => onde.setAttribute("opacity", "0")); };
+      if (x.anime && "requestIdleCallback" in window) requestIdleCallback(preparer, { timeout: 2500 }); else setTimeout(preparer, 400);
+      /* QUI déclenche la bascule : la voiture de tête des 5 petites voitures peintes qui font le tour de la carte (K.surPiste : un tour en 44 s,
+         la 5e partie 5,2 s avant la 1re), celle que l'on voit passer les failles. Son avancement se lit sur l'horloge des animations du SVG ;
+         les failles sont aux fractions de piste x.lieux.failles (vers « envers » = elle descend dans le monde à l'envers). Toujours le même
+         monde pour une même position : la carte s'ouvre dans le bon monde, et bascule à chaque faille, en course ou non. */
+      const FA = (x.lieux.failles || []).slice().sort((u, v) => u.fr - v.fr), TOUR = 44, AVANCE = 5.2;
+      const mondeVoulu = fr => { if (!FA.length) return 0; let w = FA[FA.length - 1]; FA.forEach(F => { if (F.fr <= fr) w = F; }); return w.vers === "envers" ? 1 : 0; };
+      const tete = () => { let t = 0; try { t = sv.getCurrentTime(); } catch (e) { } return ((t + AVANCE) / TOUR) % 1; };
+      const faillePres = fr => { let best = FA[0], d = 9; FA.forEach(F => { const k = Math.abs(F.fr - fr); if (k < d) { d = k; best = F; } }); return best ? [best.x, best.y] : null; };
+      if (x.anime && FA.length) { let pret = false, n = 0; const iv = setInterval(() => { n++; if (!sv.isConnected) { if (pret || n > 200) clearInterval(iv); return; } if (document.hidden) return;
+          const fr = tete(), m = mondeVoulu(fr); if (m !== monde) { if (!pret) { x.anime = false; basculer(m); x.anime = true; } else basculer(m, faillePres(fr)); } pret = true; }, 120); }   // la 1re fois : directement dans le bon monde, sans demi-tour
+      return { raz() { fait = false; bas = {}; },
+        maj(e, c, en) { enCourse = !!en && e < 1; chasser(c, en, e); } }; },
     /* décembre · LE MULTIVERS SE BRISE (décor vivant, même mécanique que le décor 3D) : une planète fêlée plane au-dessus du LEADER
        et change de pilote quand la tête change ; ses fêlures grandissent avec la course ; à l'arrivée, elle explose au-dessus du vainqueur. */
     multivers(x) { const O = outilsEv(x); let pl = null, boum = false, p = null, op = 0, dE = 0;
@@ -13976,14 +14048,15 @@
     const ZM = { on: false, z: 1, c: [minx + w / 2, minz + h / 2], pts: new Map(), pinch: null, glisse: false, tap: 0, tapX: 0, tapY: 0, raf: 0 };
     const rec = document.createElement("button"); rec.type = "button"; rec.className = "p2-recentre"; rec.hidden = true; rec.innerHTML = "⌖ Recentrer"; boite.appendChild(rec);
     const echelle = () => { const r = boite.getBoundingClientRect(); return { r, s: Math.min(r.width / w, r.height / h) * ZM.z }; };
-    const versMonde = (px, py) => { const { r, s } = echelle(); return [ZM.c[0] + (px - r.left - r.width / 2) / s, ZM.c[1] + (py - r.top - r.height / 2) / s]; };
+    const sgn = () => svg.classList.contains("p2-retourne") ? -1 : 1;   // v22.10 : carte retournée (bascule du monde à l'envers) → les gestes s'inversent
+    const versMonde = (px, py) => { const { r, s } = echelle(), g = sgn(); return [ZM.c[0] + g * (px - r.left - r.width / 2) / s, ZM.c[1] + g * (py - r.top - r.height / 2) / s]; };
     function appliquerVB() { ZM.raf = 0; const z = ZM.z = clamp(ZM.z, 1, 5), vw = w / z, vh = h / z;
       ZM.c = [clamp(ZM.c[0], minx + vw / 2, minx + w - vw / 2), clamp(ZM.c[1], minz + vh / 2, minz + h - vh / 2)];
       VBc = [ZM.c[0] - vw / 2, ZM.c[1] - vh / 2, vw, vh]; svg.setAttribute("viewBox", VBc[0].toFixed(1) + " " + VBc[1].toFixed(1) + " " + vw.toFixed(1) + " " + vh.toFixed(1)); rec.hidden = z < 1.02; majFond(); if (o.image) o.image(api); }
     const majVB = () => { if (!ZM.raf) ZM.raf = requestAnimationFrame(appliquerVB); };
     /** zoome d'un facteur f en gardant le point (px, py) de l'écran sous le doigt */
     const zoomer = (f, px, py) => { const W0 = versMonde(px, py), { r } = echelle(), z = clamp(ZM.z * f, 1, 5), s = Math.min(r.width / w, r.height / h) * z;
-      ZM.z = z; ZM.c = [W0[0] - (px - r.left - r.width / 2) / s, W0[1] - (py - r.top - r.height / 2) / s]; majVB(); };
+      const g = sgn(); ZM.z = z; ZM.c = [W0[0] - g * (px - r.left - r.width / 2) / s, W0[1] - g * (py - r.top - r.height / 2) / s]; majVB(); };
     const recentrer = () => { ZM.z = 1; ZM.c = [minx + w / 2, minz + h / 2]; majVB(); };
     rec.addEventListener("click", ev => { ev.stopPropagation(); recentrer(); });
     svg.addEventListener("pointerdown", ev => { if (!ZM.on) return; ZM.pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY }); try { svg.setPointerCapture(ev.pointerId); } catch (e) { }
@@ -13992,8 +14065,8 @@
     svg.addEventListener("pointermove", ev => { if (!ZM.on || !ZM.pts.has(ev.pointerId)) return; const p = ZM.pts.get(ev.pointerId), dx = ev.clientX - p.x, dy = ev.clientY - p.y; p.x = ev.clientX; p.y = ev.clientY;
       if (Math.hypot(p.x - p.x0, p.y - p.y0) > 6) ZM.glisse = true;
       if (ZM.pts.size >= 2 && ZM.pinch) { const [a, b] = [...ZM.pts.values()], { r } = echelle(), z = clamp(ZM.pinch.z0 * Math.hypot(a.x - b.x, a.y - b.y) / ZM.pinch.d0, 1, 5), s = Math.min(r.width / w, r.height / h) * z, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-        ZM.z = z; ZM.c = [ZM.pinch.m[0] - (mx - r.left - r.width / 2) / s, ZM.pinch.m[1] - (my - r.top - r.height / 2) / s]; majVB(); }
-      else if (ZM.z > 1.02) { const { s } = echelle(); ZM.c = [ZM.c[0] - dx / s, ZM.c[1] - dy / s]; majVB(); } });
+        const g = sgn(); ZM.z = z; ZM.c = [ZM.pinch.m[0] - g * (mx - r.left - r.width / 2) / s, ZM.pinch.m[1] - g * (my - r.top - r.height / 2) / s]; majVB(); }
+      else if (ZM.z > 1.02) { const { s } = echelle(), g = sgn(); ZM.c = [ZM.c[0] - g * dx / s, ZM.c[1] - g * dy / s]; majVB(); } });
     const lacher = ev => { if (!ZM.pts.has(ev.pointerId)) return; const p = ZM.pts.get(ev.pointerId); ZM.pts.delete(ev.pointerId); if (ZM.pts.size < 2) ZM.pinch = null;
       if (ev.type !== "pointerup" || ZM.glisse || ZM.pts.size) return;
       const t = performance.now(); if (t - ZM.tap < 320 && Math.hypot(p.x - ZM.tapX, p.y - ZM.tapY) < 30) { ZM.tap = 0; ZM.glisse = true; if (ZM.z > 1.05) recentrer(); else zoomer(2.5, p.x, p.y); } else { ZM.tap = t; ZM.tapX = p.x; ZM.tapY = p.y; } };

@@ -169,6 +169,7 @@ async function charger(frais) {
       const er = new Error(json.message || "Réponse inattendue du fichier"); er.serveur = true; throw er;
     }
     ERREUR_SERVEUR = ""; DEMARRAGE = false; D = json; voilerMoisIncomplet(); SOURCE = "api"; EN_CHARGEMENT = false; stock.set(CLES.cache, JSON.stringify(json)); afficherTout();
+    try { if (typeof chargerJxs === "function" && jxsVisible() && jxsSaison()) chargerJxs(); } catch (e) { /* plus tard */ }   // ⚡ v22.14 : le classement des jeux, gardé sur le téléphone pour la prochaine ouverture
     distribuerDemarrage();   // v21.70 : trésor, Avent, mini-jeu du mois, tickets : affichés tout de suite avec la réponse unique (plus d'attente de 2,5 à 3,2 s)
     setTimeout(() => { try { annoncerExclusifs(); } catch (e) { /* rien */ } }, 1200);
     setTimeout(() => { try { bullePortrait(); } catch (e) { /* rien */ } }, 2500);   // V16.26

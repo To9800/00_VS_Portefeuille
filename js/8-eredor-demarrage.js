@@ -650,6 +650,9 @@ montrerVue(vueActive());
   try { D = JSON.parse(c); voilerMoisIncomplet(); SOURCE = "cache"; EN_CHARGEMENT = true; afficherTout(); } catch (e) { D = null; }
 })();
 charger(false);
+/* ⚡ v22.14 (Théo, 04/12) : la copie s'affichait avant que les derniers fichiers (🎮 Jeux, Butin, Awards…) soient lus, d'où des onglets
+   absents jusqu'à la réponse du serveur (6 à 10 s). Dès que tout est lu, on redessine la copie : tout le Podium est là en ~1 s. */
+document.addEventListener("DOMContentLoaded", () => { try { if (SOURCE === "cache" && D) afficherTout(); } catch (e) { /* la réponse du serveur redessinera */ } });
 window.addEventListener("online", () => { if (SOURCE === "cache") charger(false); if (window.Moi && moiConnecte()) window.Moi.rafraichir(false); });   // v16.83 : Moi se relit aussi au retour du réseau
 setTimeout(verifierMiseAJour, 3000);
 window.addEventListener("offline", () => { if (D && SOURCE === "api") { SOURCE = "cache"; afficherTout(); } });

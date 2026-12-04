@@ -9,6 +9,10 @@
    ============================================================ */
 const JXS_ADMIN_SEUL = true;
 const JXS = { r: null, t: 0, charge: false, nom: "", regles: false };
+/* ⚡ v22.14 : la dernière copie du classement des jeux (le mien, sur ce téléphone) s'affiche tout de suite ; le serveur la remplace dès qu'il répond */
+const JXS_COPIE = "versus.jxsCopie";
+try { const c = JSON.parse(stock.get(JXS_COPIE) || "null"); if (c && c.ok && Array.isArray(c.classement)) JXS.r = c; } catch (e) { /* copie illisible : ignorée */ }
+document.addEventListener("DOMContentLoaded", () => { try { if (jxsVisible() && jxsSaison()) chargerJxs(); } catch (e) { /* au premier affichage */ } });   // demandé dès l'ouverture, en même temps que le reste
 const JXS_DEBUT = 20270101;
 function jxsSaison() { try { return aujNum() >= JXS_DEBUT; } catch (e) { return false; } }
 function jxsVisible() { try { return typeof jxActif === "function" && jxActif() && (!JXS_ADMIN_SEUL || jxsSaison() || (adminActif() && !vueJoueur())); } catch (e) { return false; } }   // v22.09 (Théo, 04/12) : tout le monde le 1er janvier 2027, tout seul ; avant, l'aperçu (exemple) pour l'admin seul, v22.11 : seulement quand le mode admin est allumé
@@ -28,7 +32,7 @@ function jxsExemple() {
 async function chargerJxs() {
   if (!jxsSaison() || JXS.charge || (JXS.r && Date.now() - JXS.t < 120000) || typeof posterAdmin !== "function") return;
   JXS.charge = true;
-  try { const r = await posterAdmin({ action: "jeux" }); if (r && r.ok) { JXS.r = r; JXS.t = Date.now(); jxsRedessiner(); } } catch (e) { /* on réessaiera */ } finally { JXS.charge = false; }
+  try { const r = await posterAdmin({ action: "jeux" }); if (r && r.ok) { JXS.r = r; JXS.t = Date.now(); try { stock.set(JXS_COPIE, JSON.stringify(r)); } catch (e) { /* plein : tant pis */ } jxsRedessiner(); } } catch (e) { /* on réessaiera */ } finally { JXS.charge = false; }
 }
 function jxsRedessiner() { try { const z = document.querySelector("#v-trophees .jx-stats"); if (z && typeof jxOnglet === "function" && jxOnglet() === "classement") jxPatch(z, htmlJeuxOnglet()); } catch (e) { } }
 const JXS_MOIS = ["janv.", "févr.", "mars", "avril", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];

@@ -10727,10 +10727,10 @@
     if (sol.o) sol.o.d.length = 0;   // les taches génériques du sol : remplacées par les nôtres
     { const C = 30, X0 = -330, Z0 = -280;
       const carre = (x, z, c) => { const xm = x + c / 2, zm = z + c / 2, d = zm - zf(xm), nord = d < 0, f = clamp(1 - Math.abs(d) / 240, 0, 1), loin = clamp((Math.hypot(xm - T.cx, (zm - T.cz) * 1.3) - 520) / 260, 0, 1), rr = r();
-        let col = nord ? mel(GAZON, v("#24342A"), rr * .7) : mel(v("#3E4258"), v("#4E3A5A"), rr * .7);
+        let col = nord ? mel(v("#2A4232"), v("#36503A"), rr * .7) : mel(v("#3E4258"), v("#4E3A5A"), rr * .7);   // v22.12 : Hawkins, nuit d'été plus claire
         col = nord ? mel(col, v("#3A1820"), Math.pow(f, 5) * .6) : mel(col, v("#7A1A2E"), f * f * .6);
         col = mel(col, v("#1E1A22"), loin * (nord ? 1 : .6));
-        so.quad([x, .03, z], [x + c, .03, z], [x + c, .03, z + c], [x, .03, z + c], col, nord ? .04 : .16 + f * .14, [0, 1, 0]); };
+        so.quad([x, .03, z], [x + c, .03, z], [x + c, .03, z + c], [x, .03, z + c], col, nord ? .2 : .16 + f * .14, [0, 1, 0]); };
       const remplir = (x, z, c, n) => { if (T.dist(x + c / 2, z + c / 2) > DEMI + 7 + c * .72) return carre(x, z, c); if (n >= 2) return; for (let p = 0; p < 2; p++) for (let q = 0; q < 2; q++) remplir(x + p * c / 2, z + q * c / 2, c / 2, n + 1); };
       for (let a = 0; a < 50; a++) for (let b = 0; b < 40; b++) remplir(X0 + a * C, Z0 + b * C, C, 0); }
 
@@ -10958,7 +10958,15 @@
       for (let k = 0; k < n; k++) { const t0 = k / n, t1 = (k + 1) / n, P = t => [a[0] + dx * t, a[1] + dz * t], p0 = P(t0), p1 = P(t1); if (T.dist((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2) < DEMI + 14) continue;
         so.quad([p0[0] + nx * 5, .05, p0[1] + nz * 5], [p1[0] + nx * 5, .05, p1[1] + nz * 5], [p1[0] - nx * 5, .05, p1[1] - nz * 5], [p0[0] - nx * 5, .05, p0[1] - nz * 5], E ? v("#34303E") : ASPH, E ? .12 : .04, [0, 1, 0]);
         if (E && k % 3 === 1) so.quad([p0[0] + nx * 1.5, .07, p0[1] + nz * 1.5], [p1[0] - nx * .5, .07, p1[1] - nz * .5], [p1[0] - nx * 1.2, .07, p1[1] - nz * 1.2], [p0[0] + nx * .8, .07, p0[1] + nz * .8], v("#8A1A2A"), .7, [0, 1, 0]); } };
+    // v22.12 (Théo : « éclaire le côté Hawkins ») · le lampadaire des années 80 : mât, bras, globe chaud, et sa flaque de lumière au sol
+    const lampadaire = (x, z, cap) => { const g = new Geo(), d = tourne([2.2, 0, 0], cap); barre(g, [x, 0, z], [x, 7.6, z], .32, v("#3A3A40")); barre(g, [x, 7.4, z], [x + d[0], 7.6, z + d[2]], .2, v("#3A3A40"));
+      g.boule(x + d[0], 7.2, z + d[2], .55, v("#FFE3A0"), 1, .8); sol.poser(g, 0, 0, 0, 0, 1);
+      for (let k = 0; k < 14; k++) { const a0 = k / 14 * TAU, a1 = (k + 1) / 14 * TAU, cx = x + d[0], cz = z + d[2];
+        so.tri([cx, .06, cz], [cx + Math.cos(a1) * 7.5, .06, cz + Math.sin(a1) * 11], [cx + Math.cos(a0) * 11, .06, cz + Math.sin(a0) * 11], v("#6A6438"), .6, [0, 1, 0]);
+        so.tri([cx, .07, cz], [cx + Math.cos(a1) * 3.5, .07, cz + Math.sin(a1) * 3.5], [cx + Math.cos(a0) * 3.5, .07, cz + Math.sin(a0) * 3.5], v("#8A7A44"), .7, [0, 1, 0]); }
+      lum.push([x + d[0], 6.5, z + d[2], 1, .82, .52, 20]); };
     const maisonsLe = (a, b, E, k0) => { const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), nx = -dz / L, nz = dx / L; rueDroite(a, b, E); let k = k0;
+      if (!E) for (let t = 38; t < L - 10; t += 40) { const x = a[0] + dx * t / L + nx * 6.5, z = a[1] + dz * t / L + nz * 6.5; if (T.dist(x, z) > DEMI + 12) lampadaire(x, z, Math.atan2(nz, -nx)); }
       for (let t = 18; t < L - 10; t += 40) [1, -1].forEach(s => { const x = a[0] + dx * t / L + nx * s * 19, z = a[1] + dz * t / L + nz * s * 19, w = 13 + r() * 3, d = 10;
         if (!ok(x, z, 13, 6)) return; const cap = Math.atan2(-nx * s, -nz * s), B = maison(E, w, d, false, k++); poserBat(B, x, z, cap, 14);
         const pb = tourne([w / 2 + 1, 0, d / 2 + 6.5], cap); sol.boite(x + pb[0], 0, z + pb[2], .15, 1.1, .15, GRIS); sol.boite(x + pb[0], 1.1, z + pb[2], .5, .45, .8, E ? v("#2A2630") : v("#3A4A8A"), 0, cap);
@@ -11067,6 +11075,9 @@
     const eclair = (x, y, z, L) => { const g = new Geo(); let p = [x, y, z]; for (let k = 0; k < 9; k++) { const q = [p[0] + (r() - .5) * L * .5, p[1] - L * (.6 + r() * .3), p[2] + (r() - .5) * L * .3]; barre(g, p, q, 1.4, v("#FFD0D6"), 1); barre(g, p, q, 3.6, ROUGE, 1); if (k === 4) { let b = q; for (let j = 0; j < 3; j++) { const c = [b[0] + L * .5, b[1] - L * .4, b[2]]; barre(g, b, c, 1.6, ROUGE, 1); b = c; } } p = q; } return g; };
     [[200, 300, 820], [700, 260, 900], [-150, 280, -600], [520, 340, -760], [1100, 300, -420]].forEach(([x, y, z], q) => rotors.push({ g: eclair(0, 0, 0, 26), x, y, z, cap: r() * TAU, v: 0, a: { clig: [3.1 + q * .9, .07], ph: q * .31 } }));
 
+    { const pas = Math.max(1, Math.round(55 / T.ds)); for (let i = 0; i < T.N; i += pas) { const p = T.a(i * T.ds, 0), n = [-p.tz, p.tx];
+        [1, -1].forEach(sg => { const x = p.x + n[0] * sg * (DEMI + 9), z = p.z + n[1] * sg * (DEMI + 9); if (z > zf(x) - 15 || T.dist(x, z) < DEMI + 8 || stands.some(o => Math.hypot(x - o[0], z - o[1]) < o[2] + 4) || occupe.some(o => Math.hypot(x - o[0], z - o[1]) < o[2])) return;
+          lampadaire(x, z, Math.atan2(n[1] * sg, -n[0] * sg)); }); } }
     // ================= 10 bis (v22.12). AU-DESSUS DE LA PISTE : les guirlandes de Joyce à Hawkins, les arches de lianes dans le Monde à l'envers =================
     //      ce qu'on voit en vue TV, c'est la piste : on y passe SOUS les deux mondes. Ampoules de 6 couleurs qui clignotent (3 groupes), lianes veinées de rouge.
     { const pas = Math.max(1, Math.round(95 / T.ds)), pres = (x, z, d) => stands.some(o => Math.hypot(x - o[0], z - o[1]) < o[2] + d) || CR.some(F => Math.hypot(F.x - x, F.z - z) < d + 30);
@@ -11160,7 +11171,7 @@
       sol.poser(g, 0, 0, 0, 0, 1); ILES.push([cx, cz, R0]); occupe.push([cx, cz, R0]);
       return { h, R: Rat, cx, cz };
     };
-    const TRO = [268, 420], ITH = [736, 486], CYC = [78, 540], SIR = [286, 160], SCY = [772, 58], CHA = [846, 182], GOD = [468, 300], GAL = [212, 292];
+    const TRO = [268, 420], ITH = [736, 486], CYC = [78, 540], SIR = [286, 160], SCY = [772, 58], CHA = [846, 182], GOD = [468, 300], GAL = [372, 588];   // v22.12 : la galère longe la ligne droite du départ (on la voit en course)
     const iTro = ile(TRO[0], TRO[1], 46, 11, { cols: [SABLE, v("#A89060"), v("#C8A878")], cols2: v("#8A7048") });
     const iIth = ile(ITH[0], ITH[1], 84, 14, { n: 40, etire: t => .22 * Math.max(0, Math.cos(t - .7)), cols: [SABLE, v("#B4B864"), v("#DCC88E")], cols2: v("#8CA654"), roc: .9 });
     const iCyc = ile(CYC[0], CYC[1], 58, 9, { cols: [SABLE, v("#7E9A4A"), v("#9A8E7A")] });
@@ -11291,7 +11302,8 @@
       g.cylindre(-.9, 2.6, 0, .45, 1.8, 6, ROUGE); g.boule(-.9, 5, 0, .5, PEAU); g.boule(-.95, 5.3, 0, .48, v("#5A3A1E"), 0, .6); for (let k = 0; k < 3; k++) g.cylindre(-.4, 3 + k * .6, 0, .62, .14, 6, v("#C9A06A"));
       g.boule(-7, 3.6, .6, 1.3, v("#8A5A2E"), 0, 1.1); g.boule(-7, 4.9, .6, .45, v("#7A4A22"), 0, 1.3); g.cylindre(-7, 4.6, .6, .5, .2, 6, v("#E8EEF4"), .6);
       [[6, -1.2], [6.8, .9], [7.6, -.2]].forEach(([x, z]) => { g.cylindre(x, 2.6, z, .25, .3, 6, v("#B85A2A")); g.boule(x, 3.4, z, .5, v("#C8642A"), 0, 1.2); g.cylindre(x, 3.9, z, .2, .7, 5, v("#B85A2A")); });
-      const cG2 = cap(GOD[0] - GAL[0], GOD[1] - GAL[1]) + .25;
+      const cG2 = cap(-1, -.12);   // elle file vers l'ouest, comme les voitures
+      for (let i = 0; i < g.d.length; i += 10) { g.d[i] *= 1.7; g.d[i + 1] *= 1.7; g.d[i + 2] *= 1.7; }   // v22.12 : la galère en grand, vue de la piste
       rotors.push({ g, x: GAL[0], y: .1, z: GAL[1], cap: cG2, v: 0, a: { osc: [.035, 1.7], bob: [.35, 1.3] } });
       // son sillage d'écume
       const cw = Math.cos(cG2), sw = Math.sin(cG2), W = (lx, lz) => [GAL[0] + lx * cw + lz * sw, .45, GAL[1] - lx * sw + lz * cw];
@@ -11418,6 +11430,22 @@
       sol.poser(g, 0, 0, 0, 0, 1);
       lum.push([...L2W(8, 18, 0), 1, .9, .55, 34]); occupe.push([x0, z0, 80]); }
 
+    // ================= 4 bis (v22.12). LES ROULEAUX : deux vagues géantes dressées le long de la ligne droite du départ, côté large =================
+    //      même dessin que la vague de Poséidon ; elles s'enroulent VERS la piste mais la lèvre retombe à 20 m du bord (jamais sur une voiture, ni sur la caméra)
+    [[175, 80], [265, 60]].forEach(([s0, Lg], w) => { const g = new Geo(), NS = 18;
+      const PROF = [[-17, 0], [-11, .32], [-5, .72], [-1, .94], [3.5, 1], [8, .93], [11, .78], [10.4, .62], [7.6, .66], [5.6, .5], [6.6, .24], [10, 0]];
+      const COLP = [v("#0C2C58"), v("#123E70"), v("#17538A"), v("#2A86AE"), v("#8ADCD8"), ECUME, ECUME, v("#071830"), v("#0E3462"), v("#17538A"), v("#1E6A9A"), v("#0C2C58")];
+      const R = Array.from({ length: NS + 1 }, (_, i) => { const u = i / NS, p = T.a(s0 + (u - .5) * Lg, 0), nx = -p.tz, nz = p.tx, env = Math.pow(Math.sin(PI * u), .7), H = 4 + 30 * env * (1 + .1 * Math.sin(u * 13 + w)), k = 1.25 + .35 * env;
+        const cx = p.x - nx * 46, cz = p.z - nz * 46;   // le pied de la vague, côté sud (la mer ouverte) ; la vague regarde la piste (+n)
+        return PROF.map(([o, y]) => [cx + nx * o * k, y * H, cz + nz * o * k]); });
+      nappe(g, R, (i, j) => { let c = COLP[j]; if (j >= 3 && j <= 6) c = mel(c, v("#FFE6A8"), .25); return c; }, (i, j) => j === 5 || j === 6 ? .35 : 0);
+      bouchon(g, R[0], COLP[1], 0, [-1, 0, 0]); bouchon(g, R[NS], COLP[1], 0, [1, 0, 0]);
+      for (let i = 1; i < NS; i++) { const q = R[i][6], q2 = R[i][7]; g.boule(q[0], q[1] + .5, q[2], 1.8 + r() * 1.4, ECUME, .35, .8, true); if (i % 2) g.boule(q2[0], q2[1] - 1, q2[2], 1.2, ECUME, .3, 1.4, true); }
+      sol.poser(g, 0, 0, 0, 0, 1);
+      for (let i = 3; i < NS - 2; i += 3) { const q = R[i][6]; rotors.push({ g: (() => { const b = new Geo(); b.boule(0, 0, 0, 1.5, ECUME, .45, .8); b.boule(1.1, .4, .4, 1, ECUME, .45, .8); return b; })(), x: q[0], y: q[1], z: q[2], cap: i + w, v: .6,
+        a: { ax: "y", p: 2.4 + (i % 3) * .4, ph: i * .17 + w, h: 5, dx: 0, dz: 0, souffle: true, k0: .6, k1: 1.7 } }); }
+      const pm = T.a(s0, 0); occupe.push([pm.x + pm.tz * 46, pm.z - pm.tx * 46, Lg * .55]); });
+
     // ================= 10. L'ANTRE DU CYCLOPE : Polyphème assis devant sa grotte, sa massue d'olivier, la grosse pierre ronde, ses moutons =================
     { const g = new Geo(), [x0, z0] = CYC, GX = 92, GZ = 528, gy = iCyc.h(GX, GZ), cC = cap(1, -.7);
       // le rocher de la grotte : gros blocs gris, l'entrée sombre qui regarde le nord-est
@@ -11434,7 +11462,7 @@
         tubeV(c, [[.4, 10.6, -3.2], [2.6, 8, -4.4], [5, 6.4, -3.2]], 1, CH, 0, 6); tubeV(c, [[.4, 10.6, 3.2], [2.4, 7.6, 4.4], [4.6, 4.6, 3.6]], 1, CH, 0, 6);
         tubeV(c, bez([[5, 4.4, 3.8], [8, 3, 5], [11, 1.5, 6], [13.6, .6, 6.4]], 5), q => .9 + q * .7, v("#6A5A44"), 0, 6); c.boule(13.8, .9, 6.4, 1.6, v("#6A5A44"), 0, .9);
         c.cylindre(5.2, 6.4, -3.6, .7, 1.6, 6, v("#C8642A")); c.boule(5.2, 8.2, -3.6, .5, v("#C8642A"));   // la jarre de vin
-        { const cx2 = GX + 10, cz2 = GZ + 12; sol.poser(c, cx2, iCyc.h(cx2, cz2) + 1, cz2, cC - .3, 1); } }
+        { const cx2 = GX + 4, cz2 = GZ + 14; sol.poser(c, cx2, iCyc.h(cx2, cz2) + 1, cz2, cap(1, -.25), 2.7); } }   // v22.12 : Polyphème GÉANT (≈ 45 m), face à la ligne droite
       // l'enclos de pierres sèches et les moutons laineux (tête noire)
       const enclos = [GX + 14, GZ - 12]; for (let k = 0; k < 18; k++) { const a = k / 18 * TAU * .78 + 2.6, x = enclos[0] + Math.cos(a) * 9, z = enclos[1] + Math.sin(a) * 7, y = iCyc.h(x, z); if (y < .8) continue; caillou(g, x, y + .2, z, 1.1, .7, 1, v("#B8AE98"), .1); }
       const mouton = (x, z, a, s) => { const y = Math.max(.6, iCyc.h(x, z)); if (y < .9) return; const ca = Math.cos(a), sa = Math.sin(a), P = (lx, ly) => [x + lx * ca * s, y + ly * s, z - lx * sa * s];
@@ -11558,10 +11586,11 @@
     /* ================= 1. LE SOL : la prairie comestible en bandes douces, plus sombre vers le premier plan ================= */
     { const b2 = new Geo(), Zb = [x => 250 + Math.sin(x / 150 + 1.4) * 11, x => 400 + Math.sin(x / 150 + 2.6) * 13, x => 520 + Math.sin(x / 150 + .7) * 10, () => 1100], CB = [v("#86CC80"), v("#6EBE84"), v("#54A87C")];
       // (le fond A.sol = la bande du loin, #D8EBA0 ; puis 3 bandes de plus en plus sombres vers le premier plan, sans se recouvrir)
-      for (let k = 0; k < 3; k++) for (let x = -500; x < 1400; x += 40) b2.quad([x, .02, Zb[k](x)], [x + 40, .02, Zb[k](x + 40)], [x + 40, .02, Zb[k + 1](x + 40)], [x, .02, Zb[k + 1](x)], CB[k], 0, [0, 1, 0]);
-      so.poser(b2, 0, 0, 0, 0, 1); }
+      // v22.12 : dans le sol lui-même (sous la route, qui gagne toujours), plus en surcouche : vue de biais, la surcouche passait devant la route (route verte qui clignotait)
+      for (let k = 0; k < 3; k++) for (let x = -500; x < 1400; x += 40) b2.quad([x, .03, Zb[k](x)], [x + 40, .03, Zb[k](x + 40)], [x + 40, .03, Zb[k + 1](x + 40)], [x, .03, Zb[k + 1](x)], CB[k], 0, [0, 1, 0]);
+      sol.poser(b2, 0, 0, 0, 0, 1); }
     // la tache de lumière dorée sous la verrière, et les taches d'ombre menthe
-    for (let k = 0; k < 40; k++) { const x = -250 + r() * 1350, z = 80 + r() * 700, w = 14 + r() * 26; if (z < zf(x) + 10 || dP(x, z) < DEMI + 10 + w) continue; flaque(so, x, .06, z, w, w * .35, mel(MENTHE2, v("#8FD39A"), .5), 0, 9); }
+    for (let k = 0; k < 40; k++) { const x = -250 + r() * 1350, z = 80 + r() * 700, w = 14 + r() * 26; if (z < zf(x) + 10 || dP(x, z) < DEMI + 10 + w) continue; flaque(sol, x, .06, z, w, w * .35, mel(MENTHE2, v("#8FD39A"), .5), 0, 9); }
 
     /* ================= 2. LA FALAISE DE CHOCOLAT NOIR (fond) et les parois de la salle ================= */
     const falaise = (F, Hf, cascade) => { const g = new Geo(), o = g.ov(), PR = [[0, 0], [-3, .1], [2, .27], [-1, .44], [5, .6], [3, .76], [10, .9], [22, 1], [60, 1.04], [420, 1.08]];
@@ -11828,7 +11857,24 @@
       // les rames (elles plongent ensemble des deux côtés)
       [1, -1].forEach(sd => { const R = new Geo(); [-3, 3].forEach(u => { branche(R, [0, 2.6, u], [sd * 6.4, .1, u + .4], .12, .12, v("#C88A4A")); R.boule(sd * 6.6, 0, u + .4, .8, v("#C88A4A"), .05, .3); });
         rotors.push({ g: R, x: xb, y: .2, z: zb, cap: capB + PI / 2, v: 0, a: { osc: [.22, 3.9], ph: sd > 0 ? 0 : .5 } }); });
-      occupe.push([xb, zb, 16]); }
+      occupe.push([xb, zb, 16]);
+      // v22.12 (Théo : « plus spectaculaire », ce qu'on voit en course) · LE LONG DE LA LIGNE DROITE DU DÉPART : un bras de la rivière de chocolat,
+      //   où file le courant (côté extérieur, 62 m du milieu de la piste ; la copie du bateau, trop lourde et aux rames figées, retirée)
+      { const BR = []; for (let q = 20; q <= 470; q += 15) { const p = T.a(q, -62); BR.push([p.x, 0, p.z]); }
+        const HW = 13, bord = (i, u) => { const a = BR[Math.max(0, i - 1)], b = BR[Math.min(BR.length - 1, i + 1)], dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz) || 1; return [BR[i][0] - dz / l * u * HW, 0, BR[i][2] + dx / l * u * HW]; };
+        const BAND = [[-1.25, -1, CREME, 0, .07], [-1, -.5, LAIT, .04, .08], [-.5, .5, LAIT3, .14, .09], [.5, 1, LAIT, .04, .08], [1, 1.25, CREME, 0, .07]];
+        for (let i = 0; i < BR.length - 1; i++) { const fin = i === 0 || i === BR.length - 2; BAND.forEach(([u0, u1, c, em, y]) => { const P = (k, u) => { const q = bord(k, u * (fin && k === (i === 0 ? 0 : BR.length - 1) ? .2 : 1)); q[1] = y; return q; }; sol.quad(P(i, u0), P(i + 1, u0), P(i + 1, u1), P(i, u1), c, em, [0, 1, 0]); }); }
+        const tr = new Geo(); [[-.4, 0], [.1, 3], [.45, -2]].forEach(([u, d], k) => flaque(tr, u * 10, .16 + k * .01, d, 3, .6, CREME2, .35, 8));
+        for (let q = 0; q < 5; q++) rotors.push({ g: tr, x: 0, y: 0, z: 0, cap: 0, v: 0, a: { p: 30, ph: q / 5, chemin: BR, oriente: true, vis: [.02, .96] } });
+        BR.forEach((p, i) => { if (i % 2 === 0) occupe.push([p[0], p[2], HW + 6]); }); }
+      // v22.12 · L'ALLÉE DE SUCRES D'ORGE : quatre arches rayées rouge et blanc, hautes de 42 m, qui enjambent la piste (au-dessus de l'ascenseur de verre)
+      { const g = new Geo(); [70, 150, 230, 310].forEach((s0, k) => { const p = T.a(s0, 0), nx = -p.tz, nz = p.tx, o = DEMI + 7, P = [];
+          const HJ = 26, pose = (l, y) => P.push([p.x + nx * l, p.y + y, p.z + nz * l]);   // deux jambes droites, puis un demi-cercle : des rayures de 2,6 m partout
+          for (let y = 0; y < HJ; y += 2.6) pose(-o, y); for (let q = 0; q <= 18; q++) { const a = PI - q / 18 * PI; pose(Math.cos(a) * o, HJ + Math.sin(a) * o); } for (let y = HJ - 2.6; y >= 0; y -= 2.6) pose(o, y);
+          tuyau(g, P, 1.5, ROUGE, .12, i => (i + k) % 2 ? BLANC : ROUGE, 8);
+          [0, P.length - 1].forEach(q => { const b = P[q]; g.cylindre(b[0], 0, b[2], 2.4, .8, 8, OR, .25); }); });
+        sol.poser(g, 0, 0, 0, 0, 1); }
+    }
 
     /* ================= 11. LES PETITES CHOSES PARTOUT : herbe de menthe, fleurs en sucre, boules de gomme, sucres d'orge, papillotes, buissons de crème ================= */
     { const g = new Geo(), o = so, N = { herbe: 0 };
@@ -12503,7 +12549,7 @@
      Son brouillon (et ce qui ne servait qu'à lui : paillettes de neige, silhouettes de glaciers au loin) est supprimé. */
   const WAOUH_BROUILLON = {
     // août · le Monde à l'envers : nuit rouge d'orage, brume sang, lueurs rouges au sol sous les lampes, sol de cendre veiné de rouge, forêt morte à l'horizon
-    envers: { brume: { col: "#5A1828", dens: .0022, haut: 30, halo: 0 }, ciel: "#3A2040", rebond: "#601020", rim: .5, etalonnage: [.14, .38],
+    envers: { brume: { col: "#5A1828", dens: .0016, haut: 30, halo: 0 }, ciel: "#3A2040", rebond: "#601020", rim: .5, etalonnage: [.14, .38],
       sol: { echelle: 50, haut: 25, creux: ["#26222C", .41], cretes: ["#4A3A44", .41], roche: ["#3A3036", .54], taches: ["#6A1A2A", .41, .8], grain: .3 },
       ombres: { force: .53, col: "#0A0008" }, flaques: { col: "#FF4040", r: 9, force: .3, max: 80 }, horizon: { type: "foret", col: "#2A1A26", haut: 70 } },
     // septembre · l'Odyssée : aube marine, brume de mer, vagues qui ondulent, îles bleutées au large
@@ -12512,7 +12558,7 @@
       sol: { echelle: 50, haut: 20, creux: ["#1A6A88", .41], cretes: ["#4AA0B8", .41], roche: ["#8A8070", .41], taches: ["#2A90A8", .41, .78], grain: .15, rides: [.3, .06, .8] },
       ombres: { force: .44, col: "#0A2A40" }, horizon: { type: "iles", col: "#7A9AAE", haut: 110 } },
     // octobre · la Chocolaterie : lumière dorée de la verrière en rayons, air sucré, pelouse de sucre semée de bonbons roses, collines de chocolat
-    chocolaterie: { marque: { y: 90, ny: .8, vert: true }, soleil: ["#FFE0B0", .25], brume: { col: "#F0D8C0", dens: .0018, haut: 30, halo: .6 }, ciel: "#E8C8A0", rebond: "#C08860", rim: .35, etalonnage: [.31, .23],
+    chocolaterie: { marque: { y: 90, ny: .8, vert: true, strict: true }, soleil: ["#FFE0B0", .25], brume: { col: "#F0D8C0", dens: .0018, haut: 30, halo: .6 }, ciel: "#E8C8A0", rebond: "#C08860", rim: .35, etalonnage: [.31, .23],
       rayons: { n: 10, long: 520, larg: [4, 26], force: .15, col: "#FFE8C0" },
       sol: { echelle: 50, haut: 25, creux: ["#7CC060", .41], cretes: ["#C8F0A0", .41], roche: ["#8A5A3A", .54], taches: ["#FF9AC8", .41, .8], grain: .15 },
       ombres: { force: .49, col: "#3A1808" }, horizon: { type: "collines", col: "#7A4A2A", haut: 130 } },
@@ -12560,7 +12606,7 @@
   function marquerSolsAuto(g, M) { const ym = M && M.y || 3, nm = M && M.ny || .97, vert = M && M.vert;   // marque: { y, ny, vert } : prairies en relief (seulement le vert : ni toits, ni pierre)
     [g.d, g.o ? g.o.d : null].forEach(d => { if (!d) return; for (let i = 0; i < d.length; i += 30) {
     if (d[i + 9] !== 0 || d[i + 4] < nm || d[i + 1] > ym || d[i + 11] > ym || d[i + 21] > ym) continue; const r = d[i + 6], gg = d[i + 7], b = d[i + 8]; if (b > r + .08 && b > gg) continue;
-    if (vert && !(gg > r * 1.08 && gg > b * 1.1) && (d[i + 1] > 3 || d[i + 11] > 3 || d[i + 21] > 3)) continue;
+    if (vert && !(gg > r * 1.08 && gg > b * 1.1) && (M.strict || d[i + 1] > 3 || d[i + 11] > 3 || d[i + 21] > 3)) continue;   // strict : même au ras du sol, seulement le vert (la route chocolat de la Chocolaterie reste chocolat)
     d[i + 9] = d[i + 19] = d[i + 29] = SOL; } }); }
   /** le décor « vu d'en haut » sur une grille de 11 m : hauteur du sol et du plus haut objet de chaque case, cases de la piste */
   function solGrille(sol, piste, T) {

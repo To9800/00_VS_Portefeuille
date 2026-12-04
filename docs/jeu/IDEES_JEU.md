@@ -119,3 +119,10 @@ Ce fichier n'est **pas** lu automatiquement : seulement quand Théo le demande. 
   4. L'Écurie redevient l'atelier de la voiture seulement ; tout en 2D d'abord (décision 2D seule en 2028).
 - Calendrier proposé : 1 et 2 avant le 1/1/2027 (les objets des mini-jeux arrivent en janvier, avec le classement 🎮) ; 3 en janvier ; 4 ensuite.
 - Moi (emblèmes privés) reste à part : jamais mélangé avec le jeu.
+
+## Décidé par Théo le 04/12 : 2027 « peu, mais bien » (à appliquer au chantier de janvier)
+- La 3D reste telle qu'elle est en 2027 (fouille dans les décors existants) ; rien de neuf en 3D ; 2D seule à partir de 2028.
+- **Une seule chasse par mois, ouverte le 10** (et non plus chaque semaine) : 1er indice très flou, 2e indice disponible si on le veut, puis le chaud-froid (comme aujourd'hui). Remplace « la chasse ouvre le lundi » du 02/12.
+- **Un mini-jeu par semaine, pas plus** : le grand jeu du mois ouvre le 1er ; un petit jeu le 8, le 15 et le 22 (3 petits jeux, dont les 2 meilleurs comptent).
+- Stats des jeux : on attend encore avant de les ouvrir à tous (« que tout soit nickel »).
+- Cosmétiques : priorité absolue à la clarté (où je les gagne, où je les équipe, je suis prévenu quand j'en gagne un). Maquette « Ma vitrine » A (une page) / B (3 onglets) + bulle « ✨ Nouveau » envoyées le 04/12 ; le nom « 🎁 Objets » est à revoir (pistes : 🎖️ Récompenses, ✨ Cosmétiques, 🧳 Butin).

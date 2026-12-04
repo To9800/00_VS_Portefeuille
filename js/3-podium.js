@@ -2081,9 +2081,9 @@ function suivreGarderHaut(v) {
 let ECU_PASSE = false;
 /** on quitte l'écurie (onglet du bas, onglet du Podium, fiche) avec des changements pas enregistrés : petit rappel ; toucher à côté = on reste */
 document.addEventListener("click", ev => {
-  if (ECU_PASSE) return; const t = ev.target.closest && ev.target.closest(".onglet[data-vue], [data-pod], [data-gp-fiche]"); if (!t) return;
+  if (ECU_PASSE) return; const t = ev.target.closest && ev.target.closest(".onglet[data-vue], [data-pod], [data-gp-fiche], .jx-switch [data-jx], [data-vit-ouvrir], .nv-bulle [data-nv=ok]"); if (!t) return;
   try { if (vueActive() !== "trophees" || ongletPodium() !== "ecurie" || !document.querySelector("#v-trophees .etageres") || !ecuModifie()) return; } catch (e) { return; }
-  if ((t.dataset.vue && t.dataset.vue === "trophees") || t.dataset.pod === "ecurie") return;
+  if ((t.dataset.vue && t.dataset.vue === "trophees") || t.dataset.pod === "ecurie" || t.dataset.jx === "bourse") return;
   ev.preventDefault(); ev.stopImmediatePropagation();
   const fiche = t.dataset.gpFiche, pod = t.dataset.pod, vue = t.dataset.vue;   // Enregistrer redessine le Podium : le bouton touché peut ne plus exister (relecture : la fiche ne s'ouvrait pas)
   rappelGarderEcurie(() => { ECU_PASSE = true; try { if (t.isConnected) t.click(); else if (fiche) ouvrirFicheDe(fiche); else if (pod) { ETAT.podium = pod; ECU_NOUV = null; garder(); rendreTrophees(); } else if (vue) allerA(vue); } finally { ECU_PASSE = false; } });
@@ -3022,7 +3022,8 @@ function htmlLegendes(apercu, noms, moi, part) {   // part : "jeux" = 🎫 Ticke
   const ticket = carte("ticket", "🎫", "Ticket d'or", "un seul ticket d'or caché dans les tablettes de la 🍫 Chocolaterie (octobre)", GAINS_TICKET, tk.length ? tk[0].nom : null, tk.length && tk[0].j ? "trouvé dans sa tablette" : "");
   if (jeux) { let roi = null; try { roi = typeof aventRoiNoel === "function" ? aventRoiNoel() : null; } catch (e) { roi = null; }
     const cRoi = carte("roi", "🎅", "Roi des jeux de Noël 2026", "le plus de points aux jeux du calendrier de l'Avent, au 24 décembre", roi ? GAINS_ROI : [], roi || null, roi ? "pour toujours" : "").replace('<span class="lg-o">🎁 </span>', '<span class="lg-o">🎁 des objets uniques, révélés le 25 décembre</span>');   // rien du roi ne fuit avant le 25
-    return '<section class="vit" id="vit-legendes-jeux"><h3 class="vit-h">💎 Les Légendes des jeux <small>un seul gagnant au monde, pour toujours</small></h3><div class="lg-l">' + cRoi + ticket + "</div></section>"; }
+    const tkOk = (() => { try { return saisonJouee() || ticketVisible(); } catch (e) { return false; } })();   /* v22.08 (relecture jeu-code-donnees) : le 🎫 Ticket d'or est une règle de 2027, rien avant l'heure */
+    return '<section class="vit" id="vit-legendes-jeux"><h3 class="vit-h">💎 Les Légendes des jeux <small>un seul gagnant au monde, pour toujours</small></h3><div class="lg-l">' + cRoi + (tkOk ? ticket : "") + "</div></section>"; }
   return '<section class="vit" id="vit-legendes"><h3 class="vit-h">💎 Les Légendes <small>un seul gagnant au monde, pour toujours</small></h3>' +
     '<p class="info">Des objets uniques : une fois gagnés, plus personne ne pourra les avoir.' + (sepa ? " Celles des jeux (🎫 Ticket d'or, 🎅 Roi de Noël) sont dans 🎮 Jeux › 🎖️ Butin." : "") + '</p><div class="lg-l">' +
     carte("million", "👑", "Premier millionnaire", "le premier du groupe à atteindre 1\u00a0000\u00a0000\u00a0€ de patrimoine financier", GAINS_MILLION, pm ? pm.nom : null, pm ? "pour toujours" : "") +
@@ -3201,6 +3202,7 @@ async function garderEcurie(msg) {   // msg : le message de réussite (la vitrin
   const qui = ECU.nom, equip = Object.assign({}, ECU.e), avant = D.ecurie, brut = ((avant || {})[qui] || {}).equip || {};
   delete equip.vignette;
   { const ouv = debloques(qui); SLOTS.forEach(([s]) => { if (equip[s] && !ouv.has(s + "." + equip[s])) { equip[s] = BASE_ECURIE[s]; if (equip.teintes) delete equip.teintes[s]; } }); }   // 26/11 : un objet pas encore gagné ne part jamais au serveur (il retombe sur la série)
+  { const ouv = debloques(qui); if (equip.maitre && !ouv.has(equip.maitre)) equip.maitre = ""; }   // v22.08 : une pièce maîtresse pas gagnée ne part jamais au serveur
   if (equip.teintes) { Object.keys(equip.teintes).forEach(s => { if (equip[s]) equip[s] = ecrireTeinte(s, equip[s], equip.teintes[s]); }); delete equip.teintes; }   // v20.70 · 🎨 « rayures » + or → « rayuresor » (serveur V91 : 2 à 16 lettres)
   let envoi = Object.assign({}, equip);
   if (brut.aura && envoi.aura === undefined) envoi.aura = brut.aura;

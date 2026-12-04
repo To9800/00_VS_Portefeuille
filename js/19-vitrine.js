@@ -13,7 +13,7 @@
    ============================================================ */
 const VIT_ADMIN_SEUL = true;
 function vitrineActive() { try { return ecurieOuverte() && typeof jxActif === "function" && jxActif() && (!VIT_ADMIN_SEUL || (roleAdminServeur() && !vueJoueur())); } catch (e) { return false; } }   // 3e bouton du haut : 🏁 Bourse · 🎮 Jeux · 🗄️ Vitrine (Théo, 04/12)
-const VIT = { sous: "montrer", q: "", choix: false, fam: "tout", nouv: null };
+const VIT = { sous: "montrer", q: "", choix: false, fam: (() => { try { const f = stock.get("versus.vitFam"); return f === "bourse" || f === "jeux" ? f : "tout"; } catch (e) { return "tout"; } })(), nouv: null };   // v22.08 : le filtre gardé sur l'appareil (comme l'Écurie)
 const VIT_CAT = { casque: "casque", finition: "finition", fond: "fond d'avatar", livree: "livrée", trainee: "traînée", klaxon: "klaxon", plaque: "plaque", circuit: "filtre de course" };
 function vitNomObjet(slot, id) { const n = ITEMS[slot] && ITEMS[slot][id]; return (VIT_CAT[slot] || slot) + " « " + (n || id) + " »"; }
 function cheminVitrine() { return "Podium › 🗄️ Vitrine"; }
@@ -120,7 +120,7 @@ function brancherVitrinePerso(v) {
     const b = ev.target.closest("button"); if (!b || !z.contains(b)) return;
     const d = b.dataset, e = equipDe(qui);
     if (d.vitSous) { VIT.sous = d.vitSous; VIT.q = ""; VIT.choix = false; rendreTrophees(); return; }
-    if (d.vitFam) { VIT.fam = d.vitFam; VIT.q = ""; rendreTrophees(); return; }
+    if (d.vitFam) { VIT.fam = d.vitFam; try { stock.set("versus.vitFam", d.vitFam); } catch (e) { } VIT.q = ""; rendreTrophees(); return; }
     if (d.vitMaitreChoisir !== undefined) { VIT.sous = "collection"; VIT.choix = true; VIT.q = ""; rendreTrophees(); return; }
     if (d.vitChoixNon !== undefined) { VIT.choix = false; VIT.sous = "montrer"; rendreTrophees(); return; }
     if (d.vitQ) {

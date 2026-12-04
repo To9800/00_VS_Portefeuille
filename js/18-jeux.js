@@ -100,7 +100,8 @@ function htmlOngletsJeux() {
 }
 function htmlPageJeux() {
   return htmlOngletsJeux() + '<div class="jx-mj"></div><div class="jx-page">' +
-    (jxTresorVisible() ? '<button type="button" class="jx-tresor" data-jx-tresor><span>🗝️ <b>La chasse au trésor du mois</b><small>elle se joue sur la piste, dans 🏁 Bourse › Course</small></span><i aria-hidden="true">›</i></button>' : "") +
+    (jxTresorVisible() && TRESORS.prochain ? '<p class="jx-tresor jx-tresor-bientot"><span>🗝️ <b>La chasse au trésor de ' + esc(MOIS_L[(TRESORS.prochain.mois || 1) - 1]) + " ouvre le " + (TRESORS.prochain.ouvre % 100) + '</b><small>l\'énigme et la cachette arrivent ce jour-là, à 0 h, sur la piste de 🏁 Bourse › Course</small></span></p>' : "") +
+    (jxTresorVisible() && !TRESORS.prochain ? '<button type="button" class="jx-tresor" data-jx-tresor><span>🗝️ <b>La chasse au trésor du mois</b><small>elle se joue sur la piste, dans 🏁 Bourse › Course</small></span><i aria-hidden="true">›</i></button>' : "") +
     '<section class="jx-stats" aria-label="Les jeux de Noël">' + htmlJeuxOnglet() + "</section></div>";
 }
 /** la carte du mini-jeu du mois (2027) : la même que sur la page Course ; rien s'il n'y en a pas ce mois-ci */
@@ -384,7 +385,7 @@ function jxDonnees() {
 /** le contenu du sous-onglet choisi (la section .jx-stats ; vide pour 🎮 Jouer, dont les blocs vivent à côté) */
 function htmlJeuxOnglet() {
   const o = jxOnglet();
-  if (o === "classement") return JX_ARCHV.on ? '<button type="button" class="jx-retour" data-jx-archv="0">‹ Retour au classement</button>' + htmlArchivesJeux() : htmlClassementJeux() + '<button type="button" class="jx-lien" data-jx-archv="1"><span>📜 <b>Mois passés</b><small>les jeux de chaque mois, figés pour toujours</small></span><i aria-hidden="true">›</i></button>';
+  if (o === "classement") return JX_ARCHV.on ? '<button type="button" class="jx-retour" data-jx-archv="0">‹ Retour au classement</button>' + htmlArchivesJeux() : (typeof htmlSaisonJeux === "function" ? htmlSaisonJeux() : "") + (typeof jxsSaison === "function" && jxsSaison() && typeof jxsVisible === "function" && jxsVisible() ? "" : htmlClassementJeux()) +   /* v22.08 : 🎮 la saison 2027 en haut ; en 2027, le roi de Noël est dans 📜 Mois passés */ '<button type="button" class="jx-lien" data-jx-archv="1"><span>📜 <b>Mois passés</b><small>les jeux de chaque mois, figés pour toujours</small></span><i aria-hidden="true">›</i></button>';
   if (o === "stats") return htmlStatsNoel();
   if (o === "objets") return htmlObjetsJeux();
   return "";
@@ -827,6 +828,7 @@ function brancherJeux(v) {
   if (z && !z._jxb) { z._jxb = true;
     const refaire = (sel) => { jxPatch(z, htmlJeuxOnglet()); const n = sel && z.querySelector(sel); if (n) n.focus({ preventScroll: true }); };
     z.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button"); if (!b || !z.contains(b)) return;
+      if (typeof jxsClic === "function") { const q = jxsClic(b); if (q) { refaire(q); return; } }   // 🎮 v22.08 : le classement des jeux de la saison
       if (b.dataset.jxCourbe !== undefined) { jxAllerCourbeRoi(); return; }   // 📈 vers la courbe du roi
       if (b.dataset.jxRejouer) { jxRejouer(b.dataset.jxRejouer, b); return; }   // ▶️ rejouer la course au roi
       if (b.dataset.jxArchv) { JX_ARCHV.on = b.dataset.jxArchv === "1"; if (JX_ARCHV.on) Object.keys(JX_ARCH).forEach(k => delete JX_ARCH[k]); refaire(JX_ARCHV.on ? "[data-jx-archv]" : '[data-jx-archv="1"]'); jxChargerHisto();

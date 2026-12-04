@@ -4210,3 +4210,13 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .vit-quoi { margin: 0 0 2px; }
 /* v22.07 (relecture jeu-joueur) · la plaque émaillée tient entière dans les petites cases (Collection, pièce maîtresse, Butin, Vitrine) */
 .vit-it .pq-pe { zoom: .62; } .vit-mv .pq-pe { zoom: .5; } .jx-ov .pq-pe { zoom: .4; } .vit-pl .pq-pe { zoom: .8; } .nv-v .pq-pe { zoom: .45; }
+/* v22.08 · 🎮 le classement des jeux de la saison 2027 (js/20-saison-jeux.js) */
+.jxs-ol > li { display: block; padding: 0; }
+.jxs-l { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto 44px; align-items: center; gap: 6px; width: 100%; padding: 8px 6px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; min-height: 44px; }
+.jxs-l .jx-p { display: grid; justify-items: center; line-height: 1.1; } .jxs-eq { font-size: 10px; color: var(--muted); }
+.jxs-det { list-style: none; margin: 0 0 8px; padding: 6px 10px; border-radius: 10px; background: var(--panel-2); display: grid; gap: 4px; }
+.jxs-det li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 6px; align-items: baseline; font-size: 13px; }
+.jxs-det .jxs-prov { grid-column: 2 / -1; font-size: 11px; color: var(--muted); margin-top: -2px; }
+.jxs-det s { color: var(--muted); }
+.jxs-m { color: var(--muted); font-size: 12px; }
+.jxs { scroll-margin-top: 72px; } .jxs h4:focus { outline: none; }

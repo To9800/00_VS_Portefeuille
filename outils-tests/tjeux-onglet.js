@@ -279,7 +279,7 @@ async function sauts(b, ancien) {
     const va = await p.evaluate(() => { const r = document.querySelector(".jx-roi"), b = r && r.getBoundingClientRect(); return { top: b ? Math.round(b.top) : -1, vert: !!document.querySelector(".av-roicarte"), y: Math.round(scrollY), focus: document.activeElement && document.activeElement.closest(".jx-roi") ? 1 : 0, o: localStorage.getItem("versus.jxOnglet"), cal: getComputedStyle(document.querySelector("#v-trophees > .av-bloc")).display }; });
     ok(va.top >= 0 && va.top < 200 && !va.vert && va.focus && va.o === "classement" && va.cal === "none", "un toucher sur la ligne du roi : 🏆 Classement s'ouvre, au classement du roi (aucun bloc vert ; le calendrier reste dans 🎮 Jouer)" + tag, va);
     // 🏆 Classement : le roi aux points, puis qui mène chaque jeu, avec la médaille de chacun
-    const t = await p.evaluate(() => document.querySelector(".jx-stats").innerText);
+    const t = await p.evaluate(() => { const x = [...document.querySelectorAll(".jx-stats .jxs")]; x.forEach(e => e.style.display = "none"); const r = document.querySelector(".jx-stats").innerText; x.forEach(e => e.style.display = ""); return r; });   /* v22.08 : sans l'aperçu admin 🎮 (tsaison-jeux.js) */
     ok(/Le roi des jeux de Noël[\s\S]*aux points/.test(t) && /Kévin\s*7 pts\s*⭐ 1[\s\S]*Clément\s*7 pts\s*⭐ 1[\s\S]*Théo \(toi\)\s*6 pts[\s\S]*Devlin\s*2 pts[\s\S]*Nicolas\s*0 pt(?!s)/.test(t) && /5·3·2·1 pts par jeu · égalité : ⭐ puis 2es, 3es, 4es places/.test(t) && !/1er 5 pts · 2e 3/.test(t),
       "👑 roi AUX POINTS : Kévin 7, Clément 7 (⭐ en vitrine), Théo 6 sans aucune 1re place, Devlin 2, Nicolas 0 ; une ligne courte de règle, le détail derrière le « ? »" + tag, t.slice(0, 400));
     await p.click(".jx-roi .jx-q"); await p.waitForTimeout(150);
@@ -737,7 +737,7 @@ async function sauts(b, ancien) {
       const r = await p.evaluate(() => ({ fige: aventFige(), tete: (document.querySelector(".jx-sh") || {}).innerText || "", svg: document.querySelectorAll('[data-jxb="g-roi"] svg').length, att: /arrivent/.test(document.querySelector(".jx-stats").innerText), bond: !!document.querySelector("[data-jxk='bond']"), gbt: (document.querySelector(".jx-gbt") || {}).innerText || "" }));
       ok(r.fige && /résultat final/.test(r.tete) && !/en direct/.test(r.tete) && r.svg === 1 && !r.att && !r.bond && /grand bond/.test(r.gbt) && !err.length, "après le 24/12 : 📊 Stats « résultat final », la course au roi reprise des archives (plus de « courbes arrivent »), pas de bond du jour", r);
       await p.evaluate(() => jxAllerOnglet("classement")); await p.waitForTimeout(300);
-      const c = await p.evaluate(() => (document.querySelector(".jx-sh") || {}).innerText || "");
+      const c = await p.evaluate(() => ([...document.querySelectorAll(".jx-sh")].find(x => !x.closest(".jxs")) || {}).innerText || "");
       ok(/résultat final/.test(c) && !/en direct/.test(c), "après le 24/12 : 🏆 Classement dit « résultat final »", c);
       await ctx.close(); }
     { // (relecture jeu-code-donnees) l'appli démarre sur ses données gardées (hors ligne un instant) : les courbes arrivent quand même dès que le serveur répond
@@ -752,7 +752,7 @@ async function sauts(b, ancien) {
     { // serveur en panne : message neutre dans 📜 Archives, et l'attente double à chaque échec (20 s, 40 s… 10 min au plus)
       const o = { session: ADMIN, ouvertes: [1, 2, 3], adminOn: true, histoEchec: true, ls: { "versus.podMode": "jeux", "versus.jxOnglet": "archives" } }, { ctx, p, err } = await page(b, o);
       await p.waitForTimeout(800);
-      const t = await p.evaluate(() => document.querySelector(".jx-stats").innerText);
+      const t = await p.evaluate(() => { const x = [...document.querySelectorAll(".jx-stats .jxs")]; x.forEach(e => e.style.display = "none"); const r = document.querySelector(".jx-stats").innerText; x.forEach(e => e.style.display = ""); return r; });   /* v22.08 : sans l'aperçu admin 🎮 (tsaison-jeux.js) */
       const n0 = o.nHisto || 0;
       const r = await p.evaluate(() => { const L = []; JX_HISTO.en = false; JX_HISTO.rate = 3;
         JX_HISTO.t = Date.now() - 150000; jxChargerHisto(); L.push(JX_HISTO.en); JX_HISTO.en = false;

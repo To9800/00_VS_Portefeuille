@@ -48,7 +48,7 @@ const cliquer = (p, sel) => p.evaluate(s => { const x = document.querySelector(s
     const E = { lance: false, actif: false, depuis: null, cumul: 0, aide: 1, refus: false, ch: [{ nom: "Clément", j: 20261202, s: 900, pa: 2 }] };
     const devoile = () => ({ aides: true, aide: E.aide, suivante: E.aide < 4 ? E.aide + 1 : 0, indice2: E.actif && E.aide >= 2 ? INDICE : null, indice3: E.actif && E.aide >= 3 ? INDICE3 : null, chaudFroid: E.actif && E.aide >= 4 });
     const serveur = {
-      tresors: (c, maint) => ({ ok: true, maintenant: maint, trouves: [], total: 0, tresors: [Object.assign({ circuit: "abudhabi", saison: 2026, mois: 12, type: "gemme", enigme: E.actif ? ENIGME : "", enigmeCachee: !E.actif, chrono: true, final: false, pilotes: 5,
+      tresors: (c, maint) => ({ ok: true, maintenant: maint, trouves: [], total: 0, tresors: [Object.assign({ circuit: "abudhabi", saison: 2026, mois: 12, type: "exemple", enigme: E.actif ? ENIGME : "", enigmeCachee: !E.actif, chrono: true, final: false, pilotes: 5,
         lance: E.lance, actif: E.actif, depuis: E.depuis, cumul: E.cumul, chercheurs: E.ch }, devoile(), E.actif ? { p: P_FAUX } : {})] }),
       tresorDepart: (c, maint) => { if (!E.actif) Object.assign(E, { lance: true, actif: true, depuis: maint }); return Object.assign({ ok: true, actif: true, depuis: E.depuis, cumul: E.cumul, maintenant: maint, p: P_FAUX, enigme: ENIGME }, devoile()); },
       tresorArret: (c, maint) => { if (E.actif) { E.cumul += (maint - E.depuis) / 1000; Object.assign(E, { actif: false, depuis: null }); } return { ok: true, actif: false, cumul: E.cumul, maintenant: maint }; },
@@ -118,7 +118,7 @@ const cliquer = (p, sel) => p.evaluate(s => { const x = document.querySelector(s
 
   /* ---------- 2. Trésor sans 3e indice écrit : 🌡️ suit 💡 ; aide refusée par le serveur : le message s'affiche, rien ne change ---------- */
   { const serveur = {
-      tresors: (c, maint) => ({ ok: true, maintenant: maint, trouves: [], total: 0, tresors: [{ circuit: "abudhabi", saison: 2026, mois: 12, type: "gemme", enigme: ENIGME, enigmeCachee: false, chrono: true, final: false, pilotes: 5, lance: true, actif: true, depuis: maint - 60000, cumul: 0, chercheurs: [], aides: true, aide: 2, suivante: 4, indice2: INDICE, chaudFroid: false, p: P_FAUX }] }),
+      tresors: (c, maint) => ({ ok: true, maintenant: maint, trouves: [], total: 0, tresors: [{ circuit: "abudhabi", saison: 2026, mois: 12, type: "exemple", enigme: ENIGME, enigmeCachee: false, chrono: true, final: false, pilotes: 5, lance: true, actif: true, depuis: maint - 60000, cumul: 0, chercheurs: [], aides: true, aide: 2, suivante: 4, indice2: INDICE, chaudFroid: false, p: P_FAUX }] }),
       tresorAide: () => ({ ok: false, erreur: "pause", message: "REFUS-EXEMPLE : les aides se demandent pendant ta recherche." }) };
     const { ctx, p, err, req } = await page(b, { quand: "2026-12-05T10:00:00", session: { role: "perso", nom: "Kévin" }, serveur });
     await pageCourse(p); await fermerFenetres(p); await p.waitForFunction(() => !!document.querySelector('.gp-piste [data-aide]'), null, { timeout: 10000 }).catch(() => {});
@@ -142,7 +142,7 @@ const cliquer = (p, sel) => p.evaluate(s => { const x = document.querySelector(s
 
   /* ---------- 4. APERÇU ADMIN sur la course de Noël, déjà trouvée par Théo : le nouveau parcours complet sur l'exemple ---------- */
   for (const [sombre, avecAide] of [[false, 4], [true, 4], [false, 2]]) { const tag = (sombre ? "sombre" : "clair") + "-" + (avecAide === 4 ? "jauge" : "indice");
-    const serveur = { tresors: (c, maint) => ({ ok: true, maintenant: maint, trouves: ["abudhabi"], total: 1, tresors: [{ circuit: "abudhabi", saison: 2026, mois: 12, type: "gemme", enigme: ENIGME, enigmeCachee: false, chrono: true, final: false, pilotes: 5,
+    const serveur = { tresors: (c, maint) => ({ ok: true, maintenant: maint, trouves: ["abudhabi"], total: 1, tresors: [{ circuit: "abudhabi", saison: 2026, mois: 12, type: "exemple", enigme: ENIGME, enigmeCachee: false, chrono: true, final: false, pilotes: 5,
       lance: true, actif: false, cumul: 300, aides: true, aide: 1, indice2: null, chaudFroid: false, chercheurs: [{ nom: "Théo", j: 20261201, s: 300, pa: 1 }] }] }) };
     const { ctx, p, err, req } = await page(b, { quand: "2026-12-03T10:00:00", session: { role: "admin" }, admin: true, sombre, serveur });
     await pageCourse(p); await fermerFenetres(p); await p.waitForTimeout(800);

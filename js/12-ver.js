@@ -520,9 +520,9 @@ function vsVerMoteur_() {
     montrer(J, '<div class="ver-k">🪱 ' + esc2(K.titre || "Chevaucher le ver") + "</div>" + (K.accroche ? "<p>" + esc2(K.accroche) + "</p>" : "") +
       '<ul class="ver-ul"><li>👆 <b>Glisse le doigt</b> sur le désert : la tête du ver le suit.</li>' +
       "<li>🪨 Rocher, falaise, crevasse : seule la <b>tête</b> cogne. Un choc coûte <b>+1 s</b> au début, jusqu'à <b>+2,5 s</b> à la fin.</li>" +
-      "<li>🍽️ Chaque proie avalée te fait gagner du temps (≈ 0,5 s) ; ✨ chaque grain d'Épice aussi (≈ 0,2 s).</li>" +
-      "<li>🔥 <b>3 proies d'affilée</b> sans choc : <b>frénésie</b>, le ver fonce ×1,6 pendant 3 s (≈ 1 s gagnée).</li>" +
-      "<li>🔀 Aux fourches : le <b>chemin sûr</b> (vide) ou le <b>raccourci</b> étroit, plein d'Épice et de moissonneuses (≈ 3 s gagnées).</li>" +
+      "<li>🍽️ Chaque proie et ✨ chaque grain d'Épice remplissent ta jauge d'<b>élan</b> (en haut) : le ver accélère. Une proie ≈ 0,5&nbsp;s gagnée, un grain ≈ 0,2&nbsp;s.</li>" +
+      "<li>🔥 <b>3 proies d'affilée</b> sans choc : <b>frénésie</b>, le ver fonce ×1,6 pendant 3&nbsp;s (≈ 1&nbsp;s gagnée).</li>" +
+      "<li>🔀 Aux fourches : le <b>chemin sûr</b> (vide) ou le <b>raccourci</b> étroit, plein d'Épice et de moissonneuses (≈ 3&nbsp;s gagnées).</li>" +
       "<li>🪱 Le <b>ver géant</b> traverse le chemin 4 fois : écarte-toi de sa vague. 🌪️ Dans la tempête, le vent pousse ta tête.</li>" +
       "<li>👹 Ton meilleur chrono du mois frappe le Baron Harkonnen : plus tu es rapide, plus tu frappes fort. Ensemble, faites-le tomber pour le trophée.</li>" +
       (moi ? "<li>👻 Le ver argenté « ton record » refait ta meilleure course (" + fmt(moi.t) + ").</li>" : "") +
@@ -541,7 +541,7 @@ function vsVerMoteur_() {
   function moisCourant() { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; }
   function demarrer() {
     const J = JEU; cacher(J);
-    J.S = M.nouvelle(); J.accueil = false; J.etat = "jeu"; J.pause = false; J.t = 0; J.acc = 0; J.runs = []; J.cur = null; J.nRun = 0; J.envoye = false; J.test = false; J.textes = []; J.bandeau = null;
+    J.S = M.nouvelle(); J.accueil = false; J.etat = "jeu"; J.pause = false; J.t = 0; J.acc = 0; J.runs = []; J.cur = null; J.nRun = 0; J.envoye = false; J.test = false; J.textes = []; J.bandeau = null; J.etapeApres = null;
     J.secousse = 0; J.bouchee = 0; J.fougue = 0; J.tx = W / 2; J.ty = M.BAS - 40; J.appui = false; J.moisDepart = moisCourant(); J.G = fantomes(); J.geantVu = false; J.frenVue = false;
     J.trace = []; for (let i = 60; i >= 0; i--) J.trace.push({ x: W / 2, s: (H - M.BAS) - i * 6 - 120 });
     for (const p of J.parts) p.v = 0;
@@ -595,26 +595,26 @@ function vsVerMoteur_() {
         if (J.son) J.son.choc(); vibrer([60, 40, 60]); }
       else if (e.k === "epice") { const c = P.epice[e.i]; if (e.risque && !M.fourcheA(c.s)) texte(J, "Épice risquée !", c.x, c.s + 30, "#FFB45C", 15);
         for (let i = 0; i < 8; i++) part(J, c.x, c.s, (Math.random() - .5) * 160, (Math.random() - .5) * 160, 2, "#FFB04A", .7); if (J.son) J.son.epice(); }
-      else if (e.k === "avale") { const p = P.proies[e.i]; J.bouchee = .45; texte(J, (p.type === "moissonneuse" ? "Moissonneuse avalée !" : "Éclaireur avalé !") + (e.serie && e.serie < 3 ? "  " + e.serie + "/3" : ""), e.x, e.s + 40, "#FFF3D6", 16);
+      else if (e.k === "avale") { const p = P.proies[e.i]; J.bouchee = .45; texte(J, (p.type === "moissonneuse" ? "Moissonneuse avalée !" : "Éclaireur avalé !") + (e.serie && e.serie < 3 ? "  🔥 " + e.serie + "/3" : ""), e.x, e.s + 40, "#FFF3D6", 16);
         const nb = J.reduit ? 6 : 24; for (let i = 0; i < nb; i++) { const a = Math.random() * 6.283, v = 60 + Math.random() * 160; part(J, e.x, e.s, Math.cos(a) * v, Math.sin(a) * v, 2 + Math.random() * 3, i % 3 ? "#F0C68A" : "#9E6B42"); }
         if (!J.reduit) J.secousse = Math.max(J.secousse, .3); if (J.son) J.son.croque(); vibrer(20); }
       else if (e.k === "frenesie") { J.frenVue = true;   // le grand « 🔥 FRÉNÉSIE ×1,6 » reste affiché tant qu'elle dure (dessiner)
         if (J.son) J.son.fren(); vibrer([30, 30, 30, 30, 80]); }
-      else if (e.k === "geant") { J.geantVu = true; J.bandeau = { t: "⚠️ Le ver géant traverse !", s: "Écarte-toi de sa vague", v: 2.2, alerte: true }; if (J.son) J.son.geant(); vibrer([120, 60, 120]); }
+      else if (e.k === "geant") { J.geantVu = true; if (J.bandeau && !J.bandeau.alerte && J.bandeau.i != null) J.etapeApres = J.bandeau.i; J.bandeau = { t: "⚠️ Le ver géant traverse !", s: "Écarte-toi de sa vague", v: 2.2, alerte: true }; if (J.son) J.son.geant(); vibrer([120, 60, 120]); }
       else if (e.k === "racc") texte(J, "⚡ Raccourci !", S.hx, M.teteS(S) + 60, "#FFE27A", 17, 1.2);
       else if (e.k === "fin") finir(J);
     }
     S.ev.length = 0;
   }
   /** le bandeau d'une étape (en haut du désert, 2,4 s) */
-  function bandeau(J, i) { const t = ETAPES[i]; if (t) J.bandeau = { t: t[0], s: t[1], v: 2.4, i }; }
+  function bandeau(J, i) { if (J.bandeau && J.bandeau.alerte) { J.etapeApres = i; return; } const t = ETAPES[i]; if (t) J.bandeau = { t: t[0], s: t[1], v: 2.4, i }; }
   function vibrer(p) { try { if (window.SONS && SONS.vibrer) SONS.vibrer(p); else if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* sans vibreur */ } }
   function part(J, x, s, vx, vs, r, c, v) { const p = J.parts[J.np]; J.np = (J.np + 1) % J.parts.length; p.x = x; p.s = s; p.vx = vx; p.vs = vs; p.r = r; p.c = c; p.v = v || 1; }
   function texte(J, t, x, s, c, taille, v) { J.textes.push({ t, x: clamp(x, 90, W - 90), s, c, taille: taille || 18, v: v || 1.2, v0: v || 1.2 }); if (J.textes.length > 8) J.textes.shift(); }
   /** tout ce qui n'est que du dessin : la trace du ver, la poussière, les secousses, le grondement */
   function visuel(J, dt) {
     const S = J.S, hs = M.teteS(S);
-    J.bouchee = Math.max(0, J.bouchee - dt); J.secousse = Math.max(0, J.secousse - dt * 2.5); if (J.bandeau && (J.bandeau.v -= dt) <= 0) J.bandeau = null;
+    J.bouchee = Math.max(0, J.bouchee - dt); J.secousse = Math.max(0, J.secousse - dt * 2.5); if (J.bandeau && (J.bandeau.v -= dt) <= 0) { J.bandeau = null; if (J.etapeApres != null) { const k = J.etapeApres; J.etapeApres = null; bandeau(J, k); } }
     const der = J.trace[J.trace.length - 1];
     if (Math.abs(S.hx - der.x) + Math.abs(hs - der.s) > 4) { J.trace.push({ x: S.hx, s: hs }); if (J.trace.length > 420) J.trace.shift(); }
     J.fougue = J.etat === "jeu" && !J.reduit ? (S.fren > 0 ? 1 : clamp((S.elan - 1.2) / .6, 0, 1) * clamp((S.v - 420) / 120, 0, 1)) : 0;   // frénésie (ou gros élan à pleine vitesse) : le désert gronde, l'écran tremble un peu
@@ -649,7 +649,7 @@ function vsVerMoteur_() {
     const ecart = moi && !J.nouveau && moi.t ? "<span>👻 Ton record gagne de " + String(Math.round((t - moi.t) * 10) / 10).replace(".", ",") + " s.</span>" : "";
     montrer(J, '<div class="ver-k">' + (J.test ? "🏁 Au sietch (essai)" : J.nouveau ? (J.ancien ? "🏆 Nouveau record !" : "🏁 Ton premier chrono") : "🏁 Au sietch !") + '</div><b class="ver-t">' + fmt(t) + "</b>" + ecart +
       (J.nouveau && J.ancien ? "<span>avant : " + fmt(J.ancien) + "</span>" : "") +
-      "<span>🍽️ " + S.manges + " proie" + (S.manges > 1 ? "s" : "") + " · 🔥 " + S.frenesies + " frénésie" + (S.frenesies > 1 ? "s" : "") + " · ✨ " + S.epice + "</span>" +
+      "<span>🍽️ " + S.manges + " proie" + (S.manges > 1 ? "s" : "") + " · 🔥 " + S.frenesies + " frénésie" + (S.frenesies > 1 ? "s" : "") + " · ✨ " + S.epice + " grain" + (S.epice > 1 ? "s" : "") + " d'Épice</span>" +
       "<span>⚡ " + S.racc + " raccourci" + (S.racc > 1 ? "s" : "") + " sur " + P.fourches.length + " · " + (S.chocs ? "🪨 " + S.chocs + " choc" + (S.chocs > 1 ? "s" : "") + " (+" + sec(S.pen) + " s)" : "aucun choc") + "</span>" +
       (bat.length ? "<small>🏜️ Tu passes devant " + bat.map(esc2).join(", ") + "</small>" : "") +
       '<div class="ver-baron">' + window.VER_APRES(rec, true) + "</div>" +
@@ -741,7 +741,7 @@ function vsVerMoteur_() {
     g.globalAlpha = 1;
     if (S.fren > 0 && !S.fin) { const z = J.reduit ? 26 : 26 + Math.sin(J.t * 10) * 2; g.globalAlpha = clamp(S.fren / 40, 0, 1); g.font = "900 " + z.toFixed(1) + "px Nunito, system-ui, sans-serif"; g.lineWidth = 5; g.strokeStyle = "rgba(60,15,5,.8)";
       g.strokeText("🔥 FRÉNÉSIE ×1,6", W / 2, H * .3); g.fillStyle = "#FFB02E"; g.fillText("🔥 FRÉNÉSIE ×1,6", W / 2, H * .3); g.globalAlpha = 1; }
-    if (J.bandeau) { const B = J.bandeau; g.globalAlpha = clamp(B.v * 2, 0, 1); g.fillStyle = "rgba(30,18,28,.8)"; g.strokeStyle = B.alerte ? "#FF6B5E" : "rgba(255,210,150,.6)"; g.lineWidth = 2;
+    if (J.bandeau) { const B = J.bandeau; g.globalAlpha = clamp(B.v * 2, 0, 1); g.fillStyle = "rgba(30,18,28,.55)"; g.strokeStyle = B.alerte ? "#FF6B5E" : "rgba(255,210,150,.6)"; g.lineWidth = 2;
       g.beginPath(); g.roundRect ? g.roundRect(W / 2 - 150, 98, 300, 58, 14) : g.rect(W / 2 - 150, 98, 300, 58); g.fill(); g.stroke();
       g.font = "900 20px Nunito, system-ui, sans-serif"; g.fillStyle = B.alerte ? "#FFD2B0" : "#F4C15D"; g.fillText(B.t, W / 2, 117); g.font = "700 14px Nunito, system-ui, sans-serif"; g.fillStyle = "#FBEFE0"; g.fillText(B.s, W / 2, 140); g.globalAlpha = 1; }
     if (S.etat === "depart" && !J.accueil) { const n = 3 - Math.floor(S.n * PAS / .8); if (n > 0) { g.font = "900 64px Nunito, system-ui, sans-serif"; g.lineWidth = 6; g.strokeStyle = "rgba(40,25,30,.7)"; g.strokeText(n, W / 2, H * .38); g.fillStyle = "#FFF3D6"; g.fillText(n, W / 2, H * .38);

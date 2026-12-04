@@ -94,7 +94,7 @@ const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " :
   ok(R.vEpice >= .08 && R.vEpice <= .35, "un grain d'Épice fait gagner ≈ " + f1(R.vEpice) + " s (les règles disent ≈ 0,2 s)");
   ok(R.vProie >= .3 && R.vProie <= 1, "une proie fait gagner ≈ " + f1(R.vProie) + " s (les règles disent ≈ 0,5 s)");
   ok(R.vFren >= .5 && R.vFren <= 1.8, "une frénésie fait gagner ≈ " + f1(R.vFren) + " s à un bon joueur (les règles disent ≈ 1 s ; ≈ " + f1(R.vFrenR) + " s sur le raccourci, où l'élan est déjà fort)");
-  ok(R.vRacc >= 1.5 && R.vRacc <= 4.5, "un raccourci fait gagner ≈ " + f1(R.vRacc) + " s (les règles disent ≈ 3 s)");
+  ok(R.vRacc >= 1.5 && R.vRacc <= 2.8, "un raccourci fait gagner ≈ " + f1(R.vRacc) + " s (les règles disent ≈ 2 s)");
   ok(S.gourmand.manges > S.parfait.manges && S.gourmand.fren >= 3 && R.proies >= 15 && R.moissonneuses >= 3 && R.epice >= 40, "manger compte : " + R.epice + " grains d'Épice, " + R.proies + " proies (" + R.moissonneuses + " moissonneuses) ; le gourmand avale plus (" + S.gourmand.manges + ") et déclenche " + S.gourmand.fren + " frénésies");
   ok(R.rejoue.every(Boolean) && R.sim2, "mêmes gestes → même chrono, mêmes frénésies et raccourcis, même fantôme (course rejouée, comme le serveur)", R.rejoue);
   // le moteur : aucun calcul qui change d'un navigateur à l'autre

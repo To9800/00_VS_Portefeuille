@@ -490,7 +490,7 @@ function htmlRecordJeu(jeu, l, moi) {
    Les objets dont l'origine est un jeu (familleItem = "jeux" : mini-jeux, calendrier de l'Avent, chasse au trésor, 🔍 Flair) : à toi (bouton « Équiper », qui ouvre
    l'Écurie avec l'objet essayé) puis à gagner (🔒). Mêmes secrets que l'Écurie : on ne montre que ce que l'Écurie montre (idsSlot), ce qu'on a,
    et les souvenirs du calendrier déjà annoncés à tous (plaque Hiver 2026, traînée Flocons, plaque dorée). Toucher une ligne : comment on l'a eu / comment l'avoir. */
-const JX_OBJ = { q: "", nouv: null };
+const JX_OBJ = { q: "", nouv: null, sous: "coupe" };
 /** v22.07 · ✨ les objets des jeux gagnés pas encore vus (avec 🗄️ Ma vitrine, même drapeau) */
 function jxNouvJeux() { try { if (typeof vitOn !== "function" || !vitOn()) return []; const moi = jxNom(); return moi ? nouveauxEcurie(moi).filter(k => { const [s, id] = k.split("."); return familleItem(s, id) === "jeux"; }) : []; } catch (e) { return []; } }
 function jxObjets() {
@@ -519,7 +519,30 @@ function htmlObjetsJeux() {
   const A = L.filter(x => x.a), B = L.filter(x => !x.a), bloc = (id, t, l) => l.length ? '<div class="jx-bloc" data-jxb="obj-' + id + '"><h4>' + t + " <small>" + l.length + '</small></h4><ul class="jx-ml jx-objs">' + l.map(ligne).join("") + "</ul></div>" : "";
   let tro = "";   // v22.07 (Théo, 04/12) : les trophées des jeux (🗺️ Mondes, 💎 Légendes des jeux) quittent 🏁 Bourse › 🏆 Trophées
   if (vit) { try { const ap = !saisonJouee(), noms = D.personnes.map(p => p.nom); tro = (universVisible() ? '<div class="jx-tro" data-jxb="obj-mondes">' + htmlMondes(ap, noms, moi) + "</div>" : "") + '<div class="jx-tro" data-jxb="obj-legendes">' + htmlLegendes(ap, noms, moi, "jeux") + "</div>"; } catch (e) { tro = ""; } }
+  if (vit && jxButinOnglets()) return htmlButinOnglets(tete, L, A, B, bloc, moi, pied);   // v22.13 : sous-onglets (admin d'abord)
   return tete + (L.length ? bloc("a", "✅ À toi", A) : "") + tro + (L.length ? bloc("b", "🔒 À gagner", B) : '<p class="jx-vide" data-jxb="obj-vide">🎖️ Pas encore d\'objet des jeux : ils arrivent avec les mini-jeux de 2027.</p>') + pied;
+}
+/* ---------- v22.13 (Théo, 04/12) · 🎖️ BUTIN EN SOUS-ONGLETS, comme 🏆 Trophées : 🏆 Coupe brisée (un jeu : elle quitte 🏁 Bourse › Trophées), 🗺️ Mondes, 🎁 Objets, 💎 Légendes des jeux.
+   Seulement en mode admin pour l'instant (Théo valide avant les joueurs). ---------- */
+function jxButinOnglets() { return typeof adminActif === "function" && adminActif() && !vueJoueur(); }
+const BUTIN_ONGLETS = [["coupe", "🏆", "Coupe brisée"], ["mondes", "🗺️", "Mondes"], ["objets", "🎁", "Objets"], ["legendes", "💎", "Légendes"]];
+function htmlCoupeButin() {
+  const c = typeof coupeDonnees === "function" ? coupeDonnees() : null, n = c ? c.n || 0 : null;
+  return '<section class="vit jx-coupe" data-jxb="obj-coupe"><h3 class="vit-h">🏆 La Coupe brisée <small>12 éclats, un par trésor de circuit · ' + (n === null ? "toute la saison 2027" : n + " / 12 à toi") + "</small></h3>" +
+    (c && typeof svgCoupe === "function" ? '<div class="jx-cb-svg">' + svgCoupe(c) + "</div>" : "") +
+    '<p class="info">Chaque mois, trouve le trésor caché dans le décor du circuit : il te donne un <b>éclat</b> de la Coupe, gravé d\'un signe. Réunis, les signes désignent un dernier endroit… Le classement compte les éclats de chacun, jamais ce qu\'ils contiennent.</p>' +
+    '<button type="button" class="btn acc jx-cb-go" data-jx-coupe>🏆 Ouvrir la Coupe</button></section>';
+}
+function htmlButinOnglets(tete, L, A, B, bloc, moi, pied) {
+  const o = BUTIN_ONGLETS.some(z => z[0] === JX_OBJ.sous) ? JX_OBJ.sous : "coupe", ap = !saisonJouee(), noms = D.personnes.map(p => p.nom);
+  const nav = '<nav class="vit-tabs jx-butin-tabs" role="tablist" aria-label="Butin">' + BUTIN_ONGLETS.map(([id, ico, lib]) => '<button type="button" role="tab" data-jx-sous="' + id + '" aria-selected="' + (o === id) + '"><span aria-hidden="true">' + ico + "</span>" + lib + "</button>").join("") + "</nav>";
+  let corps = "";
+  try { corps = o === "coupe" ? htmlCoupeButin()
+    : o === "mondes" ? (universVisible() ? '<div class="jx-tro" data-jxb="obj-mondes">' + htmlMondes(ap, noms, moi) + "</div>" : '<p class="jx-vide">🗺️ Les 12 mondes se découvrent en janvier 2027.</p>')
+    : o === "legendes" ? '<div class="jx-tro" data-jxb="obj-legendes">' + htmlLegendes(ap, noms, moi, "jeux") + "</div>"
+    : (L.length ? bloc("a", "✅ À toi", A) + bloc("b", "🔒 À gagner", B) : '<p class="jx-vide" data-jxb="obj-vide">🎖️ Pas encore d\'objet des jeux : ils arrivent avec les mini-jeux de 2027.</p>'); }
+  catch (e) { corps = '<p class="jx-vide">Cette partie n\'a pas pu s\'afficher.</p>'; }
+  return tete + nav + corps + pied;
 }
 /* ---------- 📜 Archives : les mois figés (Noël 2026 le 25 décembre, puis chaque mois de 2027) ---------- */
 const JX_ARCH = {};   // mois dépliés à la main (cle → true/false) ; repliés à chaque ouverture des 📜 Archives (Théo préfère les rubriques repliées)
@@ -838,6 +861,9 @@ function brancherJeux(v) {
       if (b.dataset.jxArchv) { JX_ARCHV.on = b.dataset.jxArchv === "1"; if (JX_ARCHV.on) Object.keys(JX_ARCH).forEach(k => delete JX_ARCH[k]); refaire(JX_ARCHV.on ? "[data-jx-archv]" : '[data-jx-archv="1"]'); jxChargerHisto();
         const t = document.querySelector("#v-trophees .jx-tabs"); if (JX_ARCHV.on && t && t.getBoundingClientRect().top < 0) t.scrollIntoView({ block: "start" }); return; }   // 📜 les mois passés
       if (b.dataset.monde) { ouvrirMonde(b.dataset.monde); return; }   // 🗺️ un monde (🎖️ Butin)
+      if (b.dataset.jxSous) { JX_OBJ.sous = b.dataset.jxSous; refaire('[data-jx-sous="' + b.dataset.jxSous + '"]'); return; }   // 🎖️ v22.13 : sous-onglet du Butin
+      if (b.dataset.jxCoupe !== undefined) { if (typeof coupeDonnees === "function" && coupeDonnees()) { ouvrirCoupe(); return; }   // 🏆 la Coupe brisée (chargée à la demande)
+        if (typeof chargerTresors === "function") chargerTresors().then(() => { if (coupeDonnees()) { ouvrirCoupe(); refaire("[data-jx-coupe]"); } else toast("🏆 La Coupe brisée se reconstitue avec les trésors des circuits : rien à montrer pour l'instant."); }).catch(() => toast("Coupe indisponible pour l'instant.")); return; }
       if (b.dataset.jxObj) { JX_OBJ.q = JX_OBJ.q === b.dataset.jxObj ? "" : b.dataset.jxObj; refaire('[data-jx-obj="' + b.dataset.jxObj + '"]'); return; }   // 🎁 comment l'avoir
       if (b.dataset.jxEquip) { const [sl, id] = b.dataset.jxEquip.split("."); jxChoisir("bourse"); try { if (filtreEcuActif()) stock.set("versus.ecuFam", "jeux"); } catch (e) { } equiperMaintenant(sl, id); return; }   // 🎁 → l'Écurie, objet essayé
       if (b.dataset.jxRegles !== undefined) { JX_REGLES.v = !JX_REGLES.v; refaire("[data-jx-regles]"); return; }   // 👑 les règles du roi

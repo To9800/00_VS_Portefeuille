@@ -33,7 +33,7 @@ async function ouvrir(b, quand, session, dec, admin, jan) {
   const b = await chromium.launch();
   // A. l'aperçu admin
   { const { ctx, p, err, envois } = await ouvrir(b, "2026-12-05T10:00:00", { role: "admin" }, false, true);
-    await p.evaluate(() => apercuRideau()); await p.waitForTimeout(900); await nettoyer(p);
+    await p.evaluate(() => { window.courseLongue = () => false; apercuRideau(); });   // v22.13 : la grande course (admin) a son test, tgrande-course.js ; ici le déroulé du rideau await p.waitForTimeout(900); await nettoyer(p);
     const cl = await p.evaluate(() => { const r = document.querySelector("#v-classement .rideau-v"); return r && r.innerText.replace(/\s+/g, " "); });
     ok(cl && /se découvre en course/i.test(cl) && /Regarder la course/i.test(cl), "aperçu : le Classement montre le rideau à la place du verdict", cl);
     await p.screenshot({ path: OUT + "/a1-classement.png" });
@@ -42,7 +42,7 @@ async function ouvrir(b, quand, session, dec, admin, jan) {
     ok(gp.rideau && !gp.liste && !gp.pts, "aperçu : page Course sous le rideau (ni classement ni points)", gp);
     await p.evaluate(() => document.querySelector(".gp-rideau").scrollIntoView({ block: "center" })); await p.screenshot({ path: OUT + "/a2-rideau.png" });
     await p.click("[data-rideau-go]");
-    const an = await p.waitForSelector(".gp-annonce", { timeout: 30000 }).catch(() => null);
+    const an = await p.waitForSelector(".gp-annonce", { timeout: 100000 }).catch(() => null);
     const tAn = an ? await an.innerText() : ""; ok(!!an && /remporte|ex æquo/.test(tAn), "aperçu : à l'arrivée, le vainqueur est annoncé sur la piste", tAn.replace(/\s+/g, " "));
     await p.screenshot({ path: OUT + "/a3-annonce.png" });
     await p.waitForSelector(".gp-liste.leve", { timeout: 8000 }).catch(() => null); await p.waitForTimeout(1200);

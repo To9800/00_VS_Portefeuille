@@ -217,7 +217,7 @@ function semFantomesPartie(id, cle, apercu) {
   const F = SEM_FANT_SRV[cle]; if (F && F.tr && F.nom && F.nom !== moi) l.push({ tr: F.tr, nom: F.nom, or: true });
   return l;
 }
-function semFantomeInvente(id) { return Int16Array.from({ length: 1800 }, (_, i) => id === "tempete" ? Math.floor(i / 6) : Math.round(160 + 100 * Math.sin(i / 14))); }
+function semFantomeInvente(id) { return Int16Array.from({ length: 1800 }, (_, i) => (id === "tempete" || (SEM_DEFS[id] && SEM_DEFS[id].fantScore)) ? Math.floor(i / 6) : Math.round(160 + 100 * Math.sin(i / 14))); }
 async function chargerFantomeSemaine(cle, apres) {
   try { if (!semEnLigne() || Date.now() - (SEM_FANT_T[cle] || 0) < 60000) return; SEM_FANT_T[cle] = Date.now();
     const rep = await posterAdmin({ action: "semaine", op: "etat", fantome: cle }, 15000);
@@ -294,7 +294,7 @@ function semClassement(cle) {
 /** o = { cle, apercu } */
 function jeuSemaine(zone, id, o) {
   const B = SEM_DEFS[id], base = JEUX_AVENT[B.base], W = 320, H = 400, dpr = Math.min(2, window.devicePixelRatio || 1);
-  const J = { nom: B.nom, ico: B.ico, aide: B.aide, unite: B.unite, vies: true, init: base.init, maj: base.maj, toucher: base.toucher, dessin: B.dessin,
+  const J = { nom: B.nom, ico: B.ico, aide: B.aide, unite: B.unite, vies: true, init: base.init, maj: B.maj || base.maj, toucher: B.toucher || base.toucher, dessin: B.dessin,
     fantDessin: B.fantDessin, fantY: B.fantY, legY: B.legY, fantTxt: B.fantTxt };   // pas de fantX ici : la trace est notée par ce moteur (semTracer), jamais par avPas
   zone.innerHTML = '<div class="avj sem-j"><canvas class="avj-c" width="' + W * dpr + '" height="' + H * dpr + '" aria-label="' + esc(J.nom) + '"></canvas>' +
     '<div class="avj-voile"><span class="avj-ico" aria-hidden="true">' + J.ico + '</span><p class="avj-parcours">🧭 Même parcours pour tout le monde</p><p>' + esc(J.aide) + '</p><p class="avj-rec"></p><div class="avj-fant" hidden></div>' +
@@ -425,14 +425,16 @@ function htmlClassementSemaine(cle, id, apercu) {
 /** ouvre le petit jeu de la semaine cle ; o.apercu = l'aperçu admin (les 3 jeux de janvier, rien n'est envoyé) */
 function ouvrirSemaine(cle, o) {
   o = o || {}; fermerSemaine();
-  const S = semDeCle(cle), id = S.jeu; if (!id || !SEM_DEFS[id]) return null;
+  const S = semDeCle(cle), id = S.jeu || (o.apercu && typeof semJeuApercu === "function" ? semJeuApercu(S.mois, S.s) : null); if (!id || !SEM_DEFS[id]) return null;
   if (!o.apercu && !semVisible()) return null;
   if (!o.apercu) try { stock.del("versus.semNote"); } catch (e) { }
   const B = SEM_DEFS[id], ov = document.createElement("div"); ov.className = "sem-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", B.nom); ov.dataset.cle = cle;
-  const onglets = o.apercu ? '<div class="sem-tabs" role="group" aria-label="Les 3 petits jeux de janvier">' + [2, 3, 4].map(s => { const T = semDe(S.mois, s); return '<button type="button" data-sem-tab="' + T.cle + '" aria-pressed="' + (T.cle === cle) + '">' + SEM_DEFS[T.jeu].ico + " S" + s + "</button>"; }).join("") + "</div>" : "";
+  const jeuAp = (m, s) => typeof semJeuApercu === "function" ? semJeuApercu(m, s) : semDe(m, s).jeu;   // 🎯 v22.14 : l'aperçu montre les 12 mois (js/21-petits-jeux.js)
+  const onglets = o.apercu ? '<div class="sem-mois" role="group" aria-label="Mois">' + SEM_MOIS.map((n, i) => { const m = 202701 + i; return jeuAp(m, 2) ? '<button type="button" data-sem-tab="' + m + '-2" aria-pressed="' + (m === S.mois) + '">' + n.slice(0, 4) + (n.length > 4 ? "." : "") + "</button>" : ""; }).join("") + "</div>" +
+    '<div class="sem-tabs" role="group" aria-label="Les 3 petits jeux du mois">' + [2, 3, 4].map(s => { const T = semDe(S.mois, s), j = jeuAp(S.mois, s); return j ? '<button type="button" data-sem-tab="' + T.cle + '" aria-pressed="' + (T.cle === cle) + '">' + SEM_DEFS[j].ico + " S" + s + "</button>" : ""; }).join("") + "</div>" : "";
   const etat = o.apercu ? "" : semEtatDe(S);
   ov.innerHTML = '<div class="sem-carte"><div class="sem-h"><span class="sem-k">🎯 Petit jeu de la semaine' + (o.apercu ? " · aperçu" : "") + "</span><small>" + esc(semJours(S)) + (etat === "fini" ? " · fini" : "") + '</small><button type="button" class="sem-x" aria-label="Fermer">✕</button></div>' + onglets +
-    '<h3><span aria-hidden="true">' + B.ico + "</span> " + esc(B.nom) + '</h3><div class="sem-jeu"></div><div class="sem-clas">' + htmlClassementSemaine(cle, id, o.apercu) + "</div>" +
+    '<h3><span aria-hidden="true">' + B.ico + "</span> " + esc(B.nom) + "</h3>" + (B.variante ? '<p class="sem-var">' + esc(B.variante) + "</p>" : "") + '<div class="sem-jeu"></div><div class="sem-clas">' + htmlClassementSemaine(cle, id, o.apercu) + "</div>" +
     '<div class="btn-row"><button class="btn ghost" type="button" data-sem-fermer>Fermer</button></div></div>';
   document.body.appendChild(ov);
   const inst = jeuSemaine(ov.querySelector(".sem-jeu"), id, { cle, apercu: !!o.apercu, apres: () => { const z = ov.querySelector(".sem-clas"); if (z) z.innerHTML = htmlClassementSemaine(cle, id, o.apercu); } });

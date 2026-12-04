@@ -91,7 +91,8 @@ async function page(b, o) {
 }
 
 const ko = [], ok = (c, m, d) => { console.log((c ? "OUI " : "NON ") + m + (c ? "" : "  →  " + JSON.stringify(d))); if (!c) ko.push(m); };
-const ONGLET = async (p, o) => { await p.evaluate(o => document.querySelector("#v-trophees .jx-tabs [data-jxo='" + o + "']").click(), o); await p.waitForTimeout(500); };
+const ONGLET = async (p, o) => { await p.evaluate(o => document.querySelector("#v-trophees .jx-tabs [data-jxo='" + o + "']").click(), o); await p.waitForTimeout(500);
+  if (o === "objets") { await p.evaluate(() => { const b = document.querySelector("#v-trophees [data-jx-sous='objets']"); if (b) b.click(); }); await p.waitForTimeout(400); } };   // v22.13 : le Butin admin a des sous-onglets
 (async () => { const b = await chromium.launch(); fs.mkdirSync(DOSSIER, { recursive: true });
   for (const sombre of [false, true]) { const tag = sombre ? " (sombre)" : " (clair)", suf = sombre ? "-sombre" : "-clair";
     const { ctx, p, err } = await page(b, { session: ADMIN, ouvertes: [1, 2, 3], adminOn: true, sombre, dsf: 2, ls: { "versus.podMode": "jeux", "versus.jxOnglet": "jouer" } });

@@ -95,9 +95,9 @@ const jouer = (p, t, finir, ph) => p.evaluate(([t, finir, ph]) => { const ov = d
   { const { ctx, p, err, S } = await page(b, { quand: "2026-12-10 12:00", session: ADMIN, adminOn: true });
     await p.evaluate(() => { ouvrirReglages("regl-adm"); const d = document.getElementById("adm-apercus"); if (d) d.open = true; }); await p.waitForTimeout(300);
     const tuile = await p.evaluate(() => { const t = document.querySelector("[data-basem]"); return t ? t.innerText.replace(/\s+/g, " ") : null; });
-    ok(!!tuile && /Petits jeux de janvier/.test(tuile), "🛠️ Admin › Aperçus : la tuile « 🎯 Petits jeux de janvier » est là (" + tuile + ")");
+    ok(!!tuile && /petits jeux de 2027/i.test(tuile), "🛠️ Admin › Aperçus : la tuile « 🎯 Les 36 petits jeux de 2027 » est là (" + tuile + ")");
     await p.click("[data-basem]"); await p.waitForTimeout(400);
-    const a = await p.evaluate(() => { const ov = document.querySelector(".sem-ov"); return ov ? { tabs: [...ov.querySelectorAll("[data-sem-tab]")].map(x => x.innerText), clas: ov.querySelector(".sem-clas").innerText, h3: ov.querySelector("h3").innerText } : null; });
+    const a = await p.evaluate(() => { const ov = document.querySelector(".sem-ov"); return ov ? { tabs: [...ov.querySelectorAll(".sem-tabs [data-sem-tab]")].map(x => x.innerText), clas: ov.querySelector(".sem-clas").innerText, h3: ov.querySelector("h3").innerText } : null; });
     ok(a && a.tabs.length === 3 && /Pilote A/.test(a.clas) && /GLISSADE/i.test(a.h3), "l'aperçu s'ouvre sur la glissade, avec les 3 onglets et un classement INVENTÉ (Pilote A…)", a);
     const caps = [];
     for (const [cle, nom] of [["202701-2", "glissade"], ["202701-3", "tempete"], ["202701-4", "epice"]]) {

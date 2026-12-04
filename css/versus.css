@@ -4125,3 +4125,83 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 @keyframes jxGlD { from { transform: translateX(-28px); opacity: .35; } to { transform: none; opacity: 1; } }
 .jx-glisse-g { animation: jxGlG .2s ease-out; } .jx-glisse-d { animation: jxGlD .2s ease-out; }
 @media (prefers-reduced-motion: reduce) { .jx-glisse-g, .jx-glisse-d { animation: none; } }
+
+/* ---------- v22.07 · 🗄️ Ma vitrine (js/19-vitrine.js) : montrer (pièce maîtresse, ligne du Classement, badges, plaque, médaillon) et collection ; ✨ bulle « Nouveau » ---------- */
+.mvit { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; width: 100%; min-width: 0; }
+.mvit .s-h3 { margin: 6px 2px 0; }
+.ecu-fil.vit-sous { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
+.vit-nb { font-style: normal; font-size: 11px; margin-left: 2px; }
+.vit-hero { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--rule); border-radius: 16px; background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--c) 22%, transparent), transparent 60%), var(--panel); }
+.vit-hero > :first-child { width: 64px; height: 64px; }
+.vit-nom { display: block; font: italic 800 24px/1.05 var(--f-display, inherit); }
+.vit-hero small { display: block; color: var(--ink-2); font-size: 12.5px; margin-top: 3px; }
+.vit-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.vit-chips span { font: 600 11.5px/1 var(--f-text); padding: 5px 8px; border-radius: 999px; background: var(--panel-2); color: var(--ink-2); }
+.vit-maitre, .vit-med, .vit-det { display: grid; grid-template-columns: 64px 1fr auto; gap: 12px; align-items: center; padding: 12px; border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--rule)); border-radius: 16px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 16%, transparent), color-mix(in srgb, var(--accent) 7%, transparent)), var(--panel); }
+.vit-maitre.vide { border-style: dashed; background: var(--panel); }
+.vit-mv { width: 64px; height: 64px; border-radius: 14px; background: var(--panel-2); display: grid; place-items: center; overflow: hidden; font-size: 30px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 50%, transparent); }
+.vit-mv > * { max-width: 100%; max-height: 100%; }
+.vit-mt { min-width: 0; }
+.vit-mt b { display: block; font-size: 15px; line-height: 1.2; }
+.vit-mt small { display: block; color: var(--ink-2); font-size: 12.5px; line-height: 1.35; margin-top: 2px; }
+.vit-mt .vit-or { color: var(--gold); font-weight: 600; }
+.vit-maitre .btn, .vit-det .btn { white-space: nowrap; }
+.vit-ligne { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px; background: var(--panel); border: 1px solid var(--rule); min-height: 52px; }
+.vit-ligne > :first-child { width: 34px; height: 34px; flex: none; }
+.vit-ln { font: italic 800 18px/1 var(--f-display, inherit); }
+.vit-lb { margin-left: auto; display: flex; gap: 3px; }
+.vit-bdgs { display: flex; flex-wrap: wrap; gap: 6px; }
+.vit-bdg { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 7px 11px; font: 600 13px/1.1 var(--f-text); cursor: pointer; }
+.vit-bdg .ico { font-size: 17px; line-height: 1; display: inline-flex; }
+.vit-bdg .ico svg { width: 18px; height: 18px; }
+.vit-bdg.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+.vit-bdg i { font-style: normal; font-size: 12px; }
+.vit-aide { margin: 0 2px; font-size: 12.5px; color: var(--ink-3); }
+.vit-modes { display: flex; flex-wrap: wrap; gap: 6px; }
+.vit-modes:empty { display: none; }
+.vit-pls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.vit-pl { position: relative; min-height: 64px; border: 1px solid var(--rule); background: var(--panel); border-radius: 12px; display: grid; place-items: center; padding: 6px 4px; overflow: hidden; cursor: pointer; color: var(--ink); }
+.vit-pl > :first-child { max-width: 100%; }
+.vit-pl.on { border: 2px solid var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.vit-plm { position: absolute; right: 3px; top: 3px; font-size: 11px; font-style: normal; }
+.vit-med { grid-template-columns: 52px 1fr auto; }
+.vit-med.sans { border-color: var(--rule); background: var(--panel); grid-template-columns: 40px 1fr; }
+.vit-med.sans .vit-mdi { font-size: 24px; text-align: center; }
+.vit-mdi svg { width: 48px; height: 48px; display: block; }
+.vit-sw { width: 46px; height: 28px; border-radius: 999px; border: 0; padding: 0; background: var(--rule); position: relative; cursor: pointer; flex: none; }
+.vit-sw i { position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: left .18s; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+.vit-sw[aria-checked="true"] { background: var(--accent); }
+.vit-sw[aria-checked="true"] i { left: 21px; }
+.vit-note { margin: 4px 2px 0; }
+.vit-lien { display: flex; justify-content: space-between; gap: 8px; width: 100%; margin: 8px 0 0; padding: 11px 12px; border: 1px dashed var(--rule); border-radius: 12px; background: var(--panel); color: var(--ink); font: 600 13px/1.3 var(--f-text); text-align: left; cursor: pointer; }
+.vit-lien span { color: var(--ink-3); }
+.vit-choix { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--gold) 16%, var(--panel)); border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--rule)); font-weight: 600; font-size: 13.5px; }
+.vit-grille { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.vit-it { position: relative; aspect-ratio: 1; border: 1px solid var(--rule); background: var(--panel-2); border-radius: 12px; display: grid; place-items: center; overflow: hidden; padding: 4px; cursor: pointer; color: var(--ink); }
+.vit-it > :first-child { max-width: 100%; max-height: 100%; }
+.vit-it.on { border: 2px solid var(--accent); }
+.vit-it.maitre { box-shadow: inset 0 0 0 2px var(--gold); }
+.vit-nv, .vit-st { position: absolute; top: 2px; font-style: normal; font-size: 12px; line-height: 1; pointer-events: none; }
+.vit-nv { right: 3px; } .vit-st { left: 3px; }
+.vit-det { grid-template-columns: 64px 1fr; }
+.vit-det-b { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.vit-porte { font: 600 13px/1 var(--f-text); color: var(--ink-2); padding: 8px 4px; }
+.f-maitre { margin: 10px 0 0; grid-template-columns: 64px 1fr; }
+.jx-onew { font-style: normal; font-size: 11px; font-weight: 700; color: var(--gold); }
+.nv-bulle { position: fixed; left: 50%; transform: translateX(-50%); z-index: 61; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); width: min(520px, calc(100% - 24px)); display: flex; align-items: center; gap: 10px;
+  padding: 10px 10px 10px 12px; border-radius: 14px; background: var(--ink); color: var(--bg); border-left: 4px solid var(--accent); box-shadow: 0 10px 28px var(--shade); animation: nvEntre .35s ease-out; }
+.nv-v { width: 46px; height: 46px; flex: none; border-radius: 10px; background: var(--panel); display: grid; place-items: center; overflow: hidden; font-size: 24px; }
+.nv-v > * { max-width: 100%; max-height: 100%; }
+.nv-t { flex: 1; min-width: 0; }
+.nv-t b { display: block; font-size: 14px; line-height: 1.25; }
+.nv-t small { display: block; font-size: 12px; opacity: .75; line-height: 1.3; margin-top: 2px; }
+.nv-bulle .btn { flex: none; white-space: nowrap; }
+.nv-x { flex: none; border: 0; background: rgba(127,127,127,.22); color: inherit; width: 28px; height: 28px; border-radius: 50%; font-size: 13px; padding: 0; cursor: pointer; }
+@keyframes nvEntre { from { opacity: 0; transform: translate(-50%, 14px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (prefers-reduced-motion: reduce) { .nv-bulle { animation: none; } }
+.vit-ligne .pq-past { display: inline-block; flex: none; width: 22px; height: 22px; line-height: 0; filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.3)); }
+.jx-switch .jx-vnv { font-style: normal; font-size: 11px; margin-left: 2px; letter-spacing: 0; }
+.vit-modif { margin: 10px 0 0; }
+.jx-tro { margin-top: 4px; }
+.jx-tro .vit { gap: 10px; }

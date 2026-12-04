@@ -378,6 +378,8 @@ const GAINS_SOUVENIR = [["plaque", "hiver26"], ["trainee", "flocons"]], SOUVENIR
 const GAIN_DORE = ["plaque", "hiverdore"];
 function estGainDore(slot, id) { return slot === GAIN_DORE[0] && id === GAIN_DORE[1]; }
 /** le chemin vers l'Écurie : avec l'interrupteur 🏁 Bourse / 🎮 Jeux (onglet Jeux ouvert), « Podium › 🏁 Bourse › Écurie » (relecture jeu-joueur, 03/12) */
+/** v22.07 · 🗄️ Ma vitrine ouverte pour ce pilote (js/19-vitrine.js, drapeau VIT_ADMIN_SEUL) */
+function vitOn() { try { return typeof vitrineActive === "function" && vitrineActive(); } catch (e) { return false; } }
 function cheminEcurie() { try { return typeof jxActif === "function" && jxActif() ? "Podium › 🏁 Bourse › Écurie" : "Podium › Écurie"; } catch (e) { return "Podium › Écurie"; } }
 /* 🎅 Avent 26/11 (Théo, 26/11) · le ROI DES JEUX DE NOËL (calendrier de l'Avent : le plus de points, 5·3·2·1 par jeu, au 24/12 à 23 h 59) gagne pour toujours
    la plaque « Roi de Noël 2026 », la finition « Houx d'or » (dorée : sur le casque, et sur la tête dessinée partout, en course aussi)
@@ -531,6 +533,8 @@ function equipDe(nom) {
   e.tetes = Array.isArray(brut.tetes) ? brut.tetes.slice(0, 4).map(x => teteValide(x) ? x : "") : [];   // V16.26 : jusqu'à 4 têtes enregistrées
   e.amelio = amelioDe(nom, anneeAmelioPour()).s;
   e.badges = Array.isArray(brut.badges) ? brut.badges.filter(x => typeof x === "string").slice(0, 3) : null;   // null = l'appli choisit
+  e.maitre = typeof brut.maitre === "string" && ouverts.has(brut.maitre) && SLOTS.some(z => z[0] === brut.maitre.split(".")[0]) ? brut.maitre : "";   // v22.07 · 🗄️ la pièce maîtresse (js/19-vitrine.js), seulement si elle est gagnée
+  e.medaillon = brut.medaillon !== false;   // v22.07 · le médaillon de la plaque au Classement (caché seulement si on l'a choisi)
   return e;
 }
 /** Saison des améliorations : celle de l'aperçu, sinon celle qui se joue (décembre prépare la suivante) */
@@ -578,6 +582,7 @@ function plaqueEmail(id, o) { const k = idPlaqueEmail(id); return k ? peHtml(k, 
 const PASTILLE_ADMIN_SEUL = false;   // ouverte à tous (Théo, 03/12)
 function pastillePlaque(nom) {
   try {
+    if (equipDe(nom).medaillon === false) return "";   // v22.07 · 🗄️ caché par son pilote (Ma vitrine)
     if (PASTILLE_ADMIN_SEUL && !(roleAdminServeur() && !vueJoueur())) return "";
     if (!saisonVisible()) return "";
     const p = equipDe(nom).plaque; if (!p || p === "aucune" || objetMystere("plaque", p)) return "";
@@ -925,7 +930,7 @@ function badgesNom(nom, e) {
   if (leaderSaison() === nom) h += '<span class="bdg jaune" data-bdg="🟡 ' + esc(nom) + ' est en tête du championnat de la saison : il porte le liseré or sur son casque, jusqu\'à ce qu\'un autre le dépasse.">🟡</span>';
   const tous = badgesPossedes(nom), vus = badgesAffiches(nom, e), autres = aucunBadge(nom, e) ? [] : tous.filter(b => !vus.some(x => x.id === b.id));   // v21.69 : « aucun badge » = pas de « +N » non plus
   h += vus.map(b => b.html).join("");
-  if (autres.length) h += '<span class="bdg bdg-plus" data-bdg="' + esc(nom + " a aussi : " + autres.map(b => (b.txt || b.ico) + " " + b.nom).join(", ") + ". Chacun choisit les 3 badges affichés sur sa ligne dans " + cheminEcurie() + " › Badges.") + '">+' + autres.length + "</span>";
+  if (autres.length) h += '<span class="bdg bdg-plus" data-bdg="' + esc(nom + " a aussi : " + autres.map(b => (b.txt || b.ico) + " " + b.nom).join(", ") + ". Chacun choisit les 3 badges affichés sur sa ligne dans " + (vitOn() ? cheminVitrine() : cheminEcurie() + " › Badges") + ".") + '">+' + autres.length + "</span>";
   return h;
 }
 /** v21.69 · le pilote a choisi « aucun badge » (liste vide enregistrée) ; null = choix automatique */
@@ -1679,7 +1684,8 @@ function blocSaison() {
     (ys.length > 1 ? '<div class="s-ys">' + ys.map(a => '<button type="button" class="chip-s' + (a === y ? " on" : "") + '" data-saison="' + a + '">' + (estChauffe(a) ? "🔥 Chauffe" : "Saison " + numeroSaison(a)) + "</button>").join("") + "</div>" : "") +
     /* v21.12 (Théo, 26/11) : plus de bandeau « Tour de chauffe » sous le titre (la piste remonte) ; la chauffe reste expliquée dans 📖 Règles (Ce mois-ci, L'essentiel) */
     (standSeul(y) ? '<div class="chauffe-b">🏁 <span><b>Saison 1</b> : le championnat démarre le 1<sup>er</sup> janvier. Jusqu\'au 31 décembre, dans le Stand : pose ta carte, fais ton pronostic (avec ta pole) et choisis ton rival.</span></div>' : "") +
-    '<div class="pod-tabs" role="group" aria-label="Saison">' + (standSeul(y) ? "" : b("gp", "<span>" + icoOu("course", "🏁") + "</span>Course")) + b("stand", "<span>" + icoOu("stand", "🃏") + "</span>Stand" + compteCartesTab(y) + (rappelCartes() ? '<i class="pastille" aria-label="à faire"></i>' : "")) + (ecurieOuverte() ? b("ecurie", "<span>" + icoOu("ecurie", "🏎️") + "</span>Écurie" + (o !== "ecurie" && nouveauxEcurie(quiEcurie()).length ? '<i class="pastille ecu-nb" aria-label="' + nouveauxEcurie(quiEcurie()).length + ' nouvel objet">' + nouveauxEcurie(quiEcurie()).length + "</i>" : "")) : "") + (basesSeules() ? "" : b("defis", "<span>" + icoOu("trophees", "🏆") + "</span>Trophées")) + "</div>" +
+    '<div class="pod-tabs" role="group" aria-label="Saison">' + (standSeul(y) ? "" : b("gp", "<span>" + icoOu("course", "🏁") + "</span>Course")) + b("stand", "<span>" + icoOu("stand", "🃏") + "</span>Stand" + compteCartesTab(y) + (rappelCartes() ? '<i class="pastille" aria-label="à faire"></i>' : "")) + (ecurieOuverte() ? b("ecurie", "<span>" + icoOu("ecurie", "🏎️") + "</span>Écurie" + (o !== "ecurie" && !vitOn() && nouveauxEcurie(quiEcurie()).length ? '<i class="pastille ecu-nb" aria-label="' + nouveauxEcurie(quiEcurie()).length + ' nouvel objet">' + nouveauxEcurie(quiEcurie()).length + "</i>" : "")) : "") +
+    (basesSeules() ? "" : b("defis", "<span>" + icoOu("trophees", "🏆") + "</span>Trophées")) + "</div>" +
     '<div class="s-corps">' + (o === "ecurie" ? htmlEcurie() : o === "defis" ? htmlVitrines() : o === "stand" ? htmlStand(y) : htmlGrandPrix(yCourseGP(y))) + "</div></section>";   // v21.65 : « Règles et idées en réserve » est dans Réglages › 🛠️ Admin › Archives
 }
 /** Onglet du Podium : l'ancien « Championnat » est maintenant dans le Grand Prix */
@@ -1921,7 +1927,9 @@ function btnEquiper(slot, id, cls) {
 }
 function equiperMaintenant(slot, id) {
   const qui = quiEcurie(); if (!qui || !ITEMS[slot] || !ITEMS[slot][id]) return;
-  if (!debloques(qui).has(slot + "." + id)) { toast("🔒 Cet objet n'est pas encore à toi."); return; }   // 26/11 : jamais un objet pas encore gagné (souvenir de l'Avent avant le 24/12, objet de 2027…)
+  if (!debloques(qui).has(slot + "." + id)) { toast("🔒 Cet objet n'est pas encore à toi."); return; }
+  try { if (typeof jxActif === "function" && jxActif() && jxMode() !== "bourse") jxChoisir("bourse"); } catch (e) { }   // v22.07 : l'Écurie est côté 🏁 Bourse
+  if (slot === "plaque" && vitOn()) { ouvrirVitrine("montrer"); garderVitrine({ plaque: id }, "🏷️ Plaque enregistrée"); return; }   // v22.07 (étape 4) : la plaque se pose dans 🗄️ Vitrine   // 26/11 : jamais un objet pas encore gagné (souvenir de l'Avent avant le 24/12, objet de 2027…)
   try { document.querySelectorAll(".av-ov").forEach(x => x.remove()); if (typeof AVENT_APERCU !== "undefined") AVENT_APERCU = false; } catch (e) { }
   ECU = { nom: qui, e: equipDe(qui) }; ECU.e[slot] = id; if (ECU.e.teintes) delete ECU.e.teintes[slot];
   choisirCatEcu(slot); ECU_Q = slot + "." + id; ECU_VOIR = null; ECU_NOUV = null; ETAT.podium = "ecurie"; garder();   // v20.96 : l'écurie s'ouvre sur la bonne catégorie
@@ -2024,7 +2032,8 @@ function htmlEcurie() {
     '<div class="sr-3d" id="sr-3d">' + svgVoiture({ nom: qui, e, reflet: true, idle: true }) + "</div>" +
     '<span class="sr-aide" aria-hidden="true">' + (window.Piste && Piste.supporte() && !ecuVue2D() ? "<em>↔ Tourne-la · 🤏 zoome</em>" : "") + "</span>" + btnVueEcu() + '<button class="sr-klaxon sr-hasard" type="button" id="ecu-hasard">🎲 Au hasard</button><button class="sr-klaxon" type="button" id="ecu-klaxon">📯 Klaxonner</button></div>';   // v20.48 : la voiture de la course, en 3D
   const etageres = htmlCatsEcu(qui, e, ouverts) + '<div class="etageres ecu-v">' + (r ? htmlEtagere(qui, r[0], r[1], e, ouverts) : "") + "</div>" +
-    '<p class="eta-aide">Touche un objet pour l\'essayer sur ta F1, ou « ? » pour savoir d\'où il vient.</p>' + aideVuEcu();
+    '<p class="eta-aide">Touche un objet pour l\'essayer sur ta F1, ou « ? » pour savoir d\'où il vient.</p>' + aideVuEcu() +
+    (vitOn() ? '<button type="button" class="vit-lien" data-vit-aller>🏷️ Ta plaque et 🏅 tes badges sont dans 🗄️ Vitrine <span aria-hidden="true">›</span></button>' : "");   // v22.07 (étape 4)
   return showroom + htmlCollantEcu(qui, e) + htmlHasardEcu(qui, e) + etageres + htmlMesF1(qui, e) +   // v21.38 : « Mes F1 » sous la grille (le premier écran garde catégories et objets)
     '<button class="btn acc plein" type="button" id="ecu-garder">Enregistrer mon écurie</button>' +
     '<p class="info">Ta voiture de course porte ta livrée, ton casque, ta finition, ton numéro et ta traînée. En course, on garde ton visage pour qu\'on te reconnaisse.' + (ecurieDepart() ? " Jusqu'au 31 décembre, les objets de départ ; de nouveaux objets se gagneront tout au long de 2027." : "") + "</p>" +
@@ -2113,7 +2122,7 @@ let ECU_PED = false;
 function rangsEcurie() {
   const base = [["pilote", "Pilote"]].concat(SLOTS, [["numero", "Numéro"]], ecurieDepart() ? [] : [["badges", "Badges"]]);   // Théo 02/12 : pas d'onglet Badges avant janvier (le Lutin se masque dans 🙂 Pilote)
   const o = s => { const i = ECU_CATS_ORDRE.indexOf(s); return i < 0 ? 99 : i; };
-  const l = base.map((x, i) => [x, i]).sort((a, b) => o(a[0][0]) - o(b[0][0]) || a[1] - b[1]).map(x => x[0]);
+  const l = base.map((x, i) => [x, i]).sort((a, b) => o(a[0][0]) - o(b[0][0]) || a[1] - b[1]).map(x => x[0]).filter(x => !(vitOn() && (x[0] === "plaque" || x[0] === "badges")));   // v22.07 (étape 4) : la plaque et les badges sont dans 🗄️ Vitrine
   const nv = catsNouvelles();
   return nv.size ? l.filter(x => nv.has(x[0])).concat(l.filter(x => !nv.has(x[0]))) : l;
 }
@@ -2246,6 +2255,7 @@ function brancherEtageres(v) {
   v.addEventListener("click", ev => {
     const k = ev.target.closest && ev.target.closest("#v-trophees [data-ecu-cat]");
     if (k && ECU) { choisirCatEcu(k.dataset.ecuCat); ECU_Q = null; ouvrirCatEcu(v); return; }
+    if (ev.target.closest && ev.target.closest("#v-trophees [data-vit-aller]")) { if (ecuModifie()) rappelGarderEcurie(() => ouvrirVitrine("montrer")); else ouvrirVitrine("montrer"); return; }   // v22.07 (étape 4) : vers 🗄️ Vitrine
     const fm = ev.target.closest && ev.target.closest("#v-trophees [data-ecu-fam]");   // v22.06 : 🏁 / 🎮 le filtre d'origine
     if (fm && ECU) { try { stock.set("versus.ecuFam", fm.dataset.ecuFam); } catch (e) { } ECU_Q = null; ouvrirCatEcu(v); const b = v.querySelector('[data-ecu-fam="' + fm.dataset.ecuFam + '"]'); if (b) try { b.focus({ preventScroll: true }); } catch (e) { } return; }   // v20.96 : une pastille = la grille de sa catégorie
     const c = ev.target.closest && ev.target.closest("[data-ecu-pmode], [data-ecu-ouvrir], [data-ecu-bdg], [data-ecu-bdgq], #ecu-bdg-auto, #ecu-bdg-aucun, [data-ecu-lutin], [data-itq], .it[data-slot], [data-teinte]");
@@ -2405,7 +2415,7 @@ function enteteFiche(nom) {
   const eq = equipDe(nom), pla = plaqueDe(nom), bd = badgesAffiches(nom);
   return '<div class="f-tete" style="--c:' + couleur(nom) + '">' + avatar(nom) + '<div class="f-tete-t"><b class="f-tete-n"><span' + attrLivree(nom) + ">" + esc(nom) + '</span><span class="f-tete-num">#' + eq.numero + "</span></b>" +
     (pla ? '<div class="vt-plaque">' + pla.replace('class="plaque', 'class="plaque grande').replace(/data-bdg="[^"]*"/, 'role="button" tabindex="0" data-bdg="' + esc(textePlaqueVitrine(nom, eq.plaque, pla)) + '"') + "</div>" : "") +
-    (bd.length ? '<div class="f-tete-b">' + bd.map(b => b.html).join("") + "</div>" : "") + "</div></div>";
+    (bd.length ? '<div class="f-tete-b">' + bd.map(b => b.html).join("") + "</div>" : "") + "</div></div>" + (typeof htmlMaitreFiche === "function" ? htmlMaitreFiche(nom) + htmlBoutonMaVitrine(nom) : "");   // v22.07 · ⭐ la pièce maîtresse
 }
 /** la F1 du pilote : 2D tout de suite (dessin de l'Écurie), la 3D se monte ensuite par-dessus (monterVoitureFiche) */
 function htmlVoitureFiche(nom) {
@@ -2758,6 +2768,8 @@ function svgObjet(slot, id, px) {
    Avant le 1er janvier 2027 l'onglet n'existe pas pour les joueurs (ongletPodium) ; l'aperçu admin le montre sans détenteurs. Aucun montant. */
 let VIT_ONGLET = "mondes";
 const VIT_ONGLETS = [["mondes", "🗺️", "Mondes"], ["succes", "🏅", "Succès"], ["gant", "🧤", "Gant"], ["legendes", "💎", "Légendes"]];
+/** v22.07 (Théo, 04/12) : avec 🎖️ Butin, les Mondes (mini-jeux) et les Légendes des jeux (🎫 Ticket d'or, 🎅 Roi de Noël) passent côté 🎮 Jeux */
+function vitOnglets() { return vitOn() ? VIT_ONGLETS.filter(x => x[0] !== "mondes") : VIT_ONGLETS; }
 /** Couleurs et petit décor de chaque univers (fond des cartes des Mondes) : dessinés par nous, aucune image officielle */
 const PAL_UNIV = {
   silverstone: ["#7A3A12", "#E8B86A", "#FFE2A8"], djeddah: ["#141B33", "#4E5C9A", "#C9D4FF"], melbourne: ["#3B1A5A", "#E77FB8", "#FFD6F5"],
@@ -2997,20 +3009,25 @@ function htmlGant(apercu, noms, moi, y) {
 }
 
 /* ---------- 💎 Les Légendes : un seul gagnant au monde ---------- */
-function htmlLegendes(apercu, noms, moi) {
+function htmlLegendes(apercu, noms, moi, part) {   // part : "jeux" = 🎫 Ticket d'or et 🎅 Roi de Noël seulement (🎖️ Butin) ; sinon, avec la vitrine, tout sauf eux
+  const jeux = part === "jeux", sepa = jeux || vitOn();
   const pm = apercu ? null : D.premierMillion, ch = apercu ? null : detenteur(CHAMPION_EX.id), tk = apercu ? [] : gagnantsTicket().slice(0, 1);
   const votes = apercu ? [] : [...new Set(Object.values(D.votes || {}).flatMap(v => v.gagnants || []))];
   const champions = apercu ? [] : anneesSaison().map(y => { const c = championnat(y); return c.complete && c.classement[0] ? { y, nom: c.classement[0] } : null; }).filter(Boolean);
   const carte = (id, ico, nom, cond, gains, qui, quand, extra) => '<div class="lg lg-' + id + (qui ? " prise" : "") + (qui && qui === moi ? " a-moi" : "") + '"' + (id === "ticket" ? ' id="vit-tickets"' : "") + ">" +
     '<span class="lg-i" aria-hidden="true">' + ico + '</span><div class="lg-t"><b>' + esc(nom) + "</b><small>" + esc(cond) + '</small><span class="lg-o">🎁 ' + esc(libGains(gains)) + "</span>" + (extra || "") + "</div>" +
     '<div class="lg-q">' + (qui ? '<span class="lg-nom" style="--c:' + couleur(qui) + '">' + esc(qui) + "</span><small>" + esc(quand || "pour toujours") + "</small>" : "<small>Un seul gagnant</small>") + "</div></div>";
+  const ticket = carte("ticket", "🎫", "Ticket d'or", "un seul ticket d'or caché dans les tablettes de la 🍫 Chocolaterie (octobre)", GAINS_TICKET, tk.length ? tk[0].nom : null, tk.length && tk[0].j ? "trouvé dans sa tablette" : "");
+  if (jeux) { let roi = null; try { roi = typeof aventRoiNoel === "function" ? aventRoiNoel() : null; } catch (e) { roi = null; }
+    const cRoi = carte("roi", "🎅", "Roi des jeux de Noël 2026", "le plus de points aux jeux du calendrier de l'Avent, au 24 décembre", roi ? GAINS_ROI : [], roi || null, roi ? "pour toujours" : "").replace('<span class="lg-o">🎁 </span>', '<span class="lg-o">🎁 des objets uniques, révélés le 25 décembre</span>');   // rien du roi ne fuit avant le 25
+    return '<section class="vit" id="vit-legendes-jeux"><h3 class="vit-h">💎 Les Légendes des jeux <small>un seul gagnant au monde, pour toujours</small></h3><div class="lg-l">' + cRoi + ticket + "</div></section>"; }
   return '<section class="vit" id="vit-legendes"><h3 class="vit-h">💎 Les Légendes <small>un seul gagnant au monde, pour toujours</small></h3>' +
-    '<p class="info">Des objets uniques : une fois gagnés, plus personne ne pourra les avoir.</p><div class="lg-l">' +
+    '<p class="info">Des objets uniques : une fois gagnés, plus personne ne pourra les avoir.' + (sepa ? " Celles des jeux (🎫 Ticket d'or, 🎅 Roi de Noël) sont dans 🎮 Jeux › 🎖️ Butin." : "") + '</p><div class="lg-l">' +
     carte("million", "👑", "Premier millionnaire", "le premier du groupe à atteindre 1\u00a0000\u00a0000\u00a0€ de patrimoine financier", GAINS_MILLION, pm ? pm.nom : null, pm ? "pour toujours" : "") +
     carte("champion", "🌿", "Premier champion", "remporter la première saison complète", gainsSecret(CHAMPION_EX), ch ? ch.nom : null, ch ? moisLong(ch.k) : "",
       champions.length ? '<span class="lg-x">🏆 ' + champions.map(c => "Saison " + numeroSaison(c.y) + " : " + esc(c.nom)).join(" · ") + "</span>" : "") +
     carte("vote", "🗳️", "Coup de la saison", "élu par les autres pilotes au vote de décembre", [["plaque", "coupsaison"]], votes.length ? votes.join(" et ") : null, "") +
-    carte("ticket", "🎫", "Ticket d'or", "un seul ticket d'or caché dans les tablettes de la 🍫 Chocolaterie (octobre)", GAINS_TICKET, tk.length ? tk[0].nom : null, tk.length && tk[0].j ? "trouvé dans sa tablette" : "") +
+    (sepa ? "" : ticket) +
     "</div></section>";
 }
 function htmlTitres(apercu, y) {
@@ -3030,11 +3047,11 @@ function htmlRideauVitrine() { const k = moisSousRideau(); return '<div class="r
 function htmlVitrines() {
   if (typeof moisSousRideau === "function" && moisSousRideau()) return htmlRideauVitrine();   // v21.44 : rien du mois pas encore couru avant la course
   const apercu = !saisonJouee(), noms = D.personnes.map(p => p.nom), moi = moiPilote(), y = anneesSaison().slice(-1)[0];
-  const o = VIT_ONGLETS.some(z => z[0] === VIT_ONGLET) || VIT_ONGLET === "titres" ? VIT_ONGLET : "mondes";
+  const OL = vitOnglets(), o = OL.some(z => z[0] === VIT_ONGLET) || VIT_ONGLET === "titres" ? VIT_ONGLET : OL[0][0];
   const corps = o === "succes" ? htmlSucces(apercu, noms, moi) : o === "gant" ? htmlGant(apercu, noms, moi, y) : o === "legendes" ? htmlLegendes(apercu, noms, moi) : o === "titres" ? htmlTitres(apercu, y) : htmlMondes(apercu, noms, moi);
   return (apercu ? '<div class="chauffe-b">🔥 <span>Aperçu : les trophées démarrent le 1<sup>er</sup> janvier 2027. Voici ce qui t\'attend.</span></div>' : "") +
     (D.premierMillion ? bandeauMillion() : "") +   /* v17.31 (Théo) : le bandeau « Premier millionnaire » n'apparaît qu'une fois le badge gagné, puis pour toujours */
-    '<nav class="vit-tabs" role="tablist" aria-label="Trophées">' + VIT_ONGLETS.map(([id, ico, lib]) => '<button type="button" role="tab" data-vit="' + id + '" aria-selected="' + (o === id) + '"><span aria-hidden="true">' + ico + "</span>" + lib + "</button>").join("") + "</nav>" +
+    '<nav class="vit-tabs" role="tablist" aria-label="Trophées">' + OL.map(([id, ico, lib]) => '<button type="button" role="tab" data-vit="' + id + '" aria-selected="' + (o === id) + '"><span aria-hidden="true">' + ico + "</span>" + lib + "</button>").join("") + "</nav>" +
     '<div class="vit-apart"><small>À part :</small><button type="button" data-vit="titres" aria-pressed="' + (o === "titres") + '">⚔️ Titres</button><button type="button" data-vit-coupe>🏆 Coupe brisée</button></div>' + corps;
 }
 /** Ouvrir un succès : sa médaille (selon son palier), l'objectif, les objets, qui l'a réussi (le premier doré, puis les autres) */
@@ -3160,9 +3177,9 @@ function vitrineFiche(nom) {
 function textePlaqueVitrine(nom, id, html) {
   const moi = moiPilote(), base = ((html || "").match(/data-bdg="([^"]*)"/) || [, ""])[1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
   let o = null; try { o = moi ? texteOrigineItem(moi, "plaque", id) : null; } catch (e) { o = null; }
-  if (nom === moi) return "🏷️ Ta plaque « " + ITEMS.plaque[id] + " » : " + (o ? o.p : base) + " Tu la changes dans " + cheminEcurie() + ".";
+  if (nom === moi) return "🏷️ Ta plaque « " + ITEMS.plaque[id] + " » : " + (o ? o.p : base) + " Tu la changes dans " + (vitOn() ? cheminVitrine() : cheminEcurie()) + ".";
   const aMoi = moi && debloques(moi).has("plaque." + id);
-  return "🏷️ " + base + (aMoi ? " Tu l'as aussi : tu peux la mettre dans " + cheminEcurie() + "." : o ? " " + (/^Pour l'avoir : /.test(o.p) ? o.p.replace(/^Pour l'avoir : /, "Pour l'avoir toi aussi : ") : "Pour toi : " + o.p) : "");
+  return "🏷️ " + base + (aMoi ? " Tu l'as aussi : tu peux la mettre dans " + (vitOn() ? cheminVitrine() : cheminEcurie()) + "." : o ? " " + (/^Pour l'avoir : /.test(o.p) ? o.p.replace(/^Pour l'avoir : /, "Pour l'avoir toi aussi : ") : "Pour toi : " + o.p) : "");
 }
 /* Animations du showroom : la voiture démarre au klaxon, rebondit quand on change un objet */
 function demarrer(v) {
@@ -3178,7 +3195,7 @@ function popVoiture() {
 }
 /* Enregistrement instantané : l'écurie change tout de suite à l'écran, l'envoi part en arrière-plan,
    et tout revient comme avant (avec un message) si l'API refuse ou ne répond pas */
-async function garderEcurie() {
+async function garderEcurie(msg) {   // msg : le message de réussite (la vitrine a le sien)
   const qui = ECU.nom, equip = Object.assign({}, ECU.e), avant = D.ecurie, brut = ((avant || {})[qui] || {}).equip || {};
   delete equip.vignette;
   { const ouv = debloques(qui); SLOTS.forEach(([s]) => { if (equip[s] && !ouv.has(s + "." + equip[s])) { equip[s] = BASE_ECURIE[s]; if (equip.teintes) delete equip.teintes[s]; } }); }   // 26/11 : un objet pas encore gagné ne part jamais au serveur (il retombe sur la série)
@@ -3195,7 +3212,7 @@ async function garderEcurie() {
   }
   D.ecurie = Object.assign({}, avant, { [qui]: Object.assign({}, (avant || {})[qui], { equip: local }) });
   MEMO_SAISON = { d: null, m: {} }; ECU = null;
-  toast(SOURCE !== "api" ? "Aperçu : écurie gardée sur cet appareil seulement." : simulation() ? "👁️ Simulation : écurie gardée pour voir, rien n'est envoyé." : "Écurie enregistrée 🏎️"); rendreTrophees();
+  toast(SOURCE !== "api" ? "Aperçu : écurie gardée sur cet appareil seulement." : simulation() ? "👁️ Simulation : écurie gardée pour voir, rien n'est envoyé." : msg || "Écurie enregistrée 🏎️"); rendreTrophees();
   if (SOURCE !== "api" || simulation()) return;
   const rep = await posterAdmin({ action: "ecurie", personne: qui, equip: envoi });
   if (rep.ok) { if (rep.ecurie) { D.ecurie = rep.ecurie; MEMO_SAISON = { d: null, m: {} }; } }
@@ -3208,6 +3225,7 @@ function brancherSaison(v) {
   const o = ongletPodium();
   if (typeof majPastilleMJ === "function") majPastilleMJ();   // 🎲 pastille du mini-jeu du jour (js/9-minijeux.js)
   if (o === "defis") brancherVitrines(v);
+  if (typeof annoncerNouveauxObjets === "function") setTimeout(annoncerNouveauxObjets, 400);   // v22.07 · ✨ la bulle « Nouveau »
   if (o === "gp") { const yg = yCourseGP(y); brancherGP(v, yg); const dp = v.querySelector("#pts-det"); dessinerChampionnat(yg); if (dp) dp.addEventListener("toggle", () => { ETAT.ptsOuvert = dp.open ? "1" : "0"; garder(); }); }
   if (o === "stand") brancherStand(v, y);
   v.querySelectorAll("[data-aller-stand]").forEach(b => b.addEventListener("click", () => { const r = rappelCartes(); if (r) choisirSaison(r.y); ETAT.podium = "stand"; garder(); rendreTrophees(); const t = document.querySelector(".pod-tabs"); if (t) t.scrollIntoView({ block: "start", behavior: "smooth" }); }));

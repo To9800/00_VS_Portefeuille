@@ -1,0 +1,180 @@
+/* ============================================================
+   Versus · 🗄️ MA VITRINE (v22.07, Théo 04/12/2026 : mélange des maquettes A et B)
+   Un onglet du Podium, à côté de l'Écurie : l'Écurie sert à HABILLER la voiture, la vitrine à MONTRER.
+   Deux sous-onglets :
+   · 👀 Ma vitrine : la pièce maîtresse (en grand sur ma fiche), ce que les autres voient de moi (ma ligne du Classement),
+     et ce que je montre : 3 badges, ma plaque, le médaillon de ma plaque au Classement (montré ou caché).
+   · 🗄️ Collection : tout ce que j'ai gagné, 🏁 Bourse / 🎮 Jeux ; toucher un objet = d'où il vient, « Équiper », « Pièce maîtresse ».
+   Étape 4 (Théo, 04/12) : la plaque et les badges quittent l'Écurie (ils sont ici).
+   ✨ La bulle « Nouveau » : un objet tout juste gagné s'annonce une fois, partout dans l'appli, jusqu'à ce qu'on la ferme (« Équiper » l'essaie).
+   Chaque choix de la vitrine s'enregistre tout de suite (garderEcurie : même envoi que l'Écurie ; serveur V135 : champs maitre et medaillon).
+   🔒 UN SEUL DRAPEAU : VIT_ADMIN_SEUL. Tant qu'il vaut true, seul l'admin (hors « vue joueur ») a la vitrine, la bulle et l'Écurie sans plaque ni badges ;
+   les joueurs gardent exactement l'appli d'avant.
+   ============================================================ */
+const VIT_ADMIN_SEUL = true;
+function vitrineActive() { try { return ecurieOuverte() && typeof jxActif === "function" && jxActif() && (!VIT_ADMIN_SEUL || (roleAdminServeur() && !vueJoueur())); } catch (e) { return false; } }   // 3e bouton du haut : 🏁 Bourse · 🎮 Jeux · 🗄️ Vitrine (Théo, 04/12)
+const VIT = { sous: "montrer", q: "", choix: false, fam: "tout", nouv: null };
+const VIT_CAT = { casque: "casque", finition: "finition", fond: "fond d'avatar", livree: "livrée", trainee: "traînée", klaxon: "klaxon", plaque: "plaque", circuit: "filtre de course" };
+function vitNomObjet(slot, id) { const n = ITEMS[slot] && ITEMS[slot][id]; return (VIT_CAT[slot] || slot) + " « " + (n || id) + " »"; }
+function cheminVitrine() { return "Podium › 🗄️ Vitrine"; }
+/** les objets gagnés que l'écurie montre (rien de caché, rien de retiré) */
+function vitCollection(qui) {
+  const vis = {};
+  return gagnesDe(qui).filter(k => { const [s, id] = k.split("."); if (!SLOTS.some(z => z[0] === s)) return false; vis[s] = vis[s] || idsSlot(s); return vis[s].includes(id); });
+}
+function vitAGagner(qui) { const own = debloques(qui); let n = 0; SLOTS.forEach(([s]) => idsSlot(s).forEach(id => { if (!own.has(s + "." + id) && !estDepart(s, id) && !objetRetire(s, id)) n++; })); return n; }
+/** le médaillon (le petit rond) d'une plaque : seules les plaques Épique (N3) et Légende (N4) en ont un */
+function medaillonDe(id) {
+  try { if (!id || id === "aucune") return ""; const k = idPlaqueEmail(id), d = k && PE_DEF[k]; if (!d || d.n < 3) return "";
+    return (peHtml(k).match(/<svg[\s\S]*?<\/svg>/) || [""])[0]; } catch (e) { return ""; }
+}
+/** enregistre tout de suite un choix de la vitrine (avec la tenue enregistrée, jamais un essai de l'Écurie pas gardé) */
+function garderVitrine(patch, msg) {
+  const qui = quiEcurie(); if (!qui) return;
+  ECU = { nom: qui, e: Object.assign(equipDe(qui), patch) };
+  garderEcurie(msg || "Vitrine enregistrée 🗄️");
+}
+/** ouvre la vitrine (depuis la bulle, l'Écurie, le Butin, la fiche) */
+function ouvrirVitrine(sous, q) {
+  try { document.querySelectorAll(".nv-bulle").forEach(x => x.remove()); } catch (e) { }
+  jxChoisir("vitrine");
+  VIT.sous = sous || "montrer"; VIT.q = q || ""; VIT.choix = false; VIT.nouv = null;
+  ECU_NOUV = null; garder();
+  if (vueActive() !== "trophees") allerA("trophees"); else rendreTrophees();
+  try { window.scrollTo(0, 0); } catch (e) { }
+}
+
+/* ---------- l'onglet ---------- */
+function htmlVitrinePerso() {
+  const qui = quiEcurie();
+  if (!qui || !D.personnes.some(p => p.nom === qui)) return '<div class="vide">Choisis ton nom dans les réglages pour monter ta vitrine.</div>';
+  const e = equipDe(qui), col = vitCollection(qui);
+  if (!VIT.nouv) { VIT.nouv = nouveauxEcurie(qui); }
+  const sous = '<div class="ecu-fil vit-sous" role="group" aria-label="Ma vitrine">' + [["montrer", "👀 Ma vitrine"], ["collection", "🗄️ Collection"]].map(([k, l]) =>
+    '<button type="button" data-vit-sous="' + k + '" aria-pressed="' + (VIT.sous === k) + '">' + l + (k === "collection" && VIT.nouv.length ? ' <i class="vit-nb">✨' + VIT.nouv.length + "</i>" : "") + "</button>").join("") + "</div>";
+  return '<div class="mvit">' + sous + (VIT.sous === "collection" ? htmlVitCollection(qui, e, col) : htmlVitMontrer(qui, e, col)) + "</div>";
+}
+function htmlVitMontrer(qui, e, col) {
+  const fam = { bourse: 0, jeux: 0 }; col.forEach(k => { const [s, id] = k.split("."); const f = familleItem(s, id); if (fam[f] !== undefined) fam[f]++; });
+  const hero = '<div class="vit-hero" style="--c:' + couleur(qui) + '">' + avatar(qui, Object.assign({}, e, { vignette: true })) +
+    '<div><b class="vit-nom">' + nomLivree(qui, e) + '</b><small>#' + e.numero + " · " + col.length + " objet" + (col.length > 1 ? "s" : "") + " gagné" + (col.length > 1 ? "s" : "") + "</small>" +
+    '<span class="vit-chips"><span>🏁 Bourse ' + fam.bourse + "</span><span>🎮 Jeux " + fam.jeux + "</span></span></div></div>";
+  // ⭐ la pièce maîtresse
+  let m = "";
+  if (e.maitre) { const [s, id] = e.maitre.split("."); let o = { t: "" }; try { o = texteOrigineItem(qui, s, id) || o; } catch (er) { }
+    m = '<div class="vit-maitre"><span class="vit-mv" aria-hidden="true">' + vignetteItem(s, id, qui, e) + '</span><span class="vit-mt"><b>' + esc(ITEMS[s][id]) + "</b><small>" + esc(VIT_CAT[s] + " · " + o.t) + '</small><small class="vit-or">En grand en haut de ta fiche, quand on touche ton nom.</small></span>' +
+      '<button class="btn ghost" type="button" data-vit-maitre-choisir>Changer</button></div>';
+  } else m = '<div class="vit-maitre vide"><span class="vit-mv" aria-hidden="true">⭐</span><span class="vit-mt"><b>Ta pièce maîtresse</b><small>' + (col.length ? "Ton plus bel objet, montré en grand en haut de ta fiche, quand on touche ton nom." : "Gagne ton premier objet (jeux ou Bourse) pour le mettre ici.") + "</small></span>" +
+    (col.length ? '<button class="btn acc" type="button" data-vit-maitre-choisir>Choisir</button>' : "") + "</div>";
+  // 👀 ce que les autres voient : la vraie ligne du Classement (avatar, nom en livrée, médaillon, badges)
+  const ligne = '<div class="vit-ligne" aria-label="Ta ligne au Classement">' + avatar(qui, Object.assign({}, e, { vignette: true })) + '<b class="vit-ln">' + nomLivree(qui, e) + "</b>" + pastillePlaque(qui) + '<span class="vit-lb">' + badgesLigne(qui, e) + "</span></div>";
+  // 🏅 badges
+  const tous = badgesChoix(qui), vus = badgesAffiches(qui, e).map(b => b.id), auto = !Array.isArray(e.badges), aucun = !auto && !e.badges.length;
+  const bdg = tous.length ? '<div class="vit-bdgs" role="group" aria-label="Badges à côté de ton nom">' + tous.map(b => { const on = vus.includes(b.id);
+      return '<button type="button" class="vit-bdg' + (on ? " on" : "") + '" data-vit-bdg="' + esc(b.id) + '" aria-pressed="' + on + '"><span class="ico" aria-hidden="true">' + b.ico + "</span>" + esc(b.nom) + (on ? ' <i aria-hidden="true">📌</i>' : "") + "</button>"; }).join("") + "</div>" +
+      '<p class="vit-aide">' + (aucun ? "Aucun badge affiché." : auto ? "L'appli choisit tes 3 plus beaux badges." : "Jusqu'à 3 badges ; touche-en un pour l'afficher ou le retirer.") + "</p>" +
+      '<div class="vit-modes">' + (aucun ? "" : '<button class="btn ghost" type="button" data-vit-bdg-mode="aucun">🚫 Aucun</button>') + (auto ? "" : '<button class="btn ghost" type="button" data-vit-bdg-mode="auto">✨ L\'appli choisit</button>') + "</div>"
+    : '<p class="vit-aide">Pas encore de badge : ils se gagnent avec les succès de la saison.</p>';
+  // 🏷️ plaques : celles qu'on a (départ compris)
+  const own = debloques(qui), plaques = idsSlot("plaque").filter(id => own.has("plaque." + id));
+  const pl = '<div class="vit-pls">' + plaques.map(id => { const on = e.plaque === id;
+    return '<button type="button" class="vit-pl' + (on ? " on" : "") + '" data-vit-plaque="' + esc(id) + '" aria-pressed="' + on + '" aria-label="' + esc("Plaque " + ITEMS.plaque[id] + (medaillonDe(id) ? ", avec médaillon" : "")) + '">' + vignetteItem("plaque", id, qui, e) +
+      (medaillonDe(id) ? '<i class="vit-plm" aria-hidden="true">🔘</i>' : "") + "</button>"; }).join("") + "</div>";
+  // 🔘 le médaillon : expliqué en une phrase, avec son dessin
+  const md = medaillonDe(e.plaque), on = e.medaillon !== false;
+  const med = md ? '<div class="vit-med"><span class="vit-mdi" aria-hidden="true">' + md + '</span><span class="vit-mt"><b>Le médaillon de ta plaque</b><small>Le petit rond à côté de ton nom au Classement. Il vient de ta plaque « ' + esc(ITEMS.plaque[e.plaque]) + " » : pour en changer, change de plaque.</small></span>" +
+      '<button type="button" class="vit-sw" role="switch" data-vit-medaillon aria-checked="' + on + '" aria-label="Montrer le médaillon au Classement"><i></i></button></div>'
+    : '<div class="vit-med sans"><span class="vit-mdi" aria-hidden="true">🔘</span><span class="vit-mt"><b>Le médaillon de ta plaque</b><small>Le petit rond à côté de ton nom au Classement. ' + (e.plaque === "aucune" ? "Tu n'as pas de plaque." : "Ta plaque « " + esc(ITEMS.plaque[e.plaque]) + " » n'en a pas.") + " Seules les plaques Épique et Légende (🔘 ci-dessus) en ont un.</small></span></div>";
+  return hero +
+    '<h3 class="s-h3">⭐ Ma pièce maîtresse</h3>' + m +
+    '<h3 class="s-h3">👀 Ce que les autres voient <small>ta ligne au Classement</small></h3>' + ligne +
+    '<h3 class="s-h3">🏅 Mes badges <small>à côté de ton nom</small></h3>' + bdg +
+    '<h3 class="s-h3">🏷️ Ma plaque <small>sur ta fiche et au Grand Prix</small></h3>' + pl + med +
+    '<p class="info vit-note">La voiture (livrée, casque, traînée…) s\'habille dans 🏎️ Écurie : la vitrine sert à <b>montrer</b>, l\'écurie à <b>habiller</b>.</p>';
+}
+function htmlVitCollection(qui, e, col) {
+  const f = VIT.fam, l = col.filter(k => { const [s, id] = k.split("."); return f === "tout" || familleItem(s, id) === f; });
+  const nv = new Set(VIT.nouv || []);
+  l.sort((a, b) => (nv.has(b) ? 1 : 0) - (nv.has(a) ? 1 : 0));   // ✨ les nouveaux d'abord
+  const fil = '<div class="ecu-fil" role="group" aria-label="Montrer les objets gagnés">' + ECU_FAMILLES.map(([k, lb]) => '<button type="button" data-vit-fam="' + k + '" aria-pressed="' + (f === k) + '">' + lb + "</button>").join("") + "</div>";
+  const choix = VIT.choix ? '<div class="vit-choix" role="status">⭐ Touche l\'objet à mettre en pièce maîtresse <button class="btn ghost" type="button" data-vit-choix-non>Annuler</button></div>' : "";
+  const grille = l.length ? '<div class="vit-grille">' + l.map(k => { const [s, id] = k.split("."), on = VIT.q === k;
+      return '<button type="button" class="vit-it' + (on ? " on" : "") + (e.maitre === k ? " maitre" : "") + '" data-vit-q="' + esc(k) + '" aria-expanded="' + on + '" aria-label="' + esc(vitNomObjet(s, id) + (nv.has(k) ? ", nouveau" : "") + (e.maitre === k ? ", ta pièce maîtresse" : "")) + '">' + vignetteItem(s, id, qui, e) +
+        (nv.has(k) ? '<i class="vit-nv" aria-hidden="true">✨</i>' : "") + (e.maitre === k ? '<i class="vit-st" aria-hidden="true">⭐</i>' : "") + (f === "tout" && familleItem(s, id) === "jeux" ? '<i class="it-fam" aria-hidden="true">🎮</i>' : "") + "</button>"; }).join("") + "</div>"
+    : '<p class="ecu-fil-vide">' + (f === "jeux" ? "Pas encore d'objet gagné aux jeux : ils arrivent avec les jeux du calendrier et les mini-jeux de 2027." : f === "bourse" ? "Pas encore d'objet gagné à la Bourse : ils arrivent avec les succès de 2027." : "Pas encore d'objet gagné : les premiers arrivent avec les jeux de Noël.") + "</p>";
+  let det = "";
+  if (VIT.q && col.includes(VIT.q) && !VIT.choix) { const [s, id] = VIT.q.split("."); let o = { t: "", p: "" }; try { o = texteOrigineItem(qui, s, id) || o; } catch (er) { }
+    const porte = e[s] === id, maitre = e.maitre === VIT.q;
+    det = '<div class="vit-det" id="vit-det"><span class="vit-mv" aria-hidden="true">' + vignetteItem(s, id, qui, e) + '</span><span class="vit-mt"><b>' + esc(ITEMS[s][id]) + "</b><small>" + esc(VIT_CAT[s] + " · " + o.t) + "</small>" + (o.p ? "<small>" + esc(o.p) + "</small>" : "") + "</span>" +
+      '<div class="vit-det-b">' + (porte ? '<span class="vit-porte">✓ ' + (s === "plaque" ? "Ta plaque" : "Porté") + "</span>" : '<button class="btn acc" type="button" data-vit-equiper="' + esc(VIT.q) + '">' + (s === "plaque" ? "🏷️ Mettre" : "🏎️ Équiper") + "</button>") +
+      (maitre ? '<span class="vit-porte">⭐ Ta pièce maîtresse</span>' : '<button class="btn ghost" type="button" data-vit-maitre="' + esc(VIT.q) + '">⭐ Pièce maîtresse</button>') + "</div></div>";
+  }
+  const reste = vitAGagner(qui);
+  return choix + fil + det + grille + (reste ? '<p class="info vit-note">🔒 Encore ' + reste + " objet" + (reste > 1 ? "s" : "") + " à gagner : aux jeux (🎮 Jeux › 🎖️ Butin) et à la Bourse (🏆 Trophées).</p>" : "");
+}
+function brancherVitrinePerso(v) {
+  const z = v.querySelector(".mvit"); if (!z || z.dataset.br) return; z.dataset.br = "1";
+  const qui = quiEcurie();
+  if (VIT.sous === "collection" && VIT.nouv && VIT.nouv.length) marquerVus(qui, VIT.nouv);   // vus : la bulle et les ✨ ne reviennent plus (ils restent affichés tant qu'on est là)
+  z.addEventListener("click", ev => {
+    const b = ev.target.closest("button"); if (!b || !z.contains(b)) return;
+    const d = b.dataset, e = equipDe(qui);
+    if (d.vitSous) { VIT.sous = d.vitSous; VIT.q = ""; VIT.choix = false; rendreTrophees(); return; }
+    if (d.vitFam) { VIT.fam = d.vitFam; VIT.q = ""; rendreTrophees(); return; }
+    if (d.vitMaitreChoisir !== undefined) { VIT.sous = "collection"; VIT.choix = true; VIT.q = ""; rendreTrophees(); return; }
+    if (d.vitChoixNon !== undefined) { VIT.choix = false; VIT.sous = "montrer"; rendreTrophees(); return; }
+    if (d.vitQ) {
+      if (VIT.choix) { VIT.choix = false; VIT.sous = "montrer"; VIT.q = ""; garderVitrine({ maitre: d.vitQ }, "⭐ Pièce maîtresse enregistrée"); return; }
+      VIT.q = VIT.q === d.vitQ ? "" : d.vitQ; rendreTrophees();
+      if (VIT.q) setTimeout(() => { const x = document.querySelector("#vit-det"); if (x) x.scrollIntoView({ block: "nearest", behavior: reduit ? "auto" : "smooth" }); }, 30);
+      return;
+    }
+    if (d.vitMaitre) { garderVitrine({ maitre: d.vitMaitre }, "⭐ Pièce maîtresse enregistrée"); return; }
+    if (d.vitEquiper) { const [s, id] = d.vitEquiper.split("."); if (s === "plaque") { garderVitrine({ plaque: id }, "🏷️ Plaque enregistrée"); return; } equiperMaintenant(s, id); return; }
+    if (d.vitPlaque) { if (e.plaque !== d.vitPlaque) garderVitrine({ plaque: d.vitPlaque }, "🏷️ Plaque enregistrée"); return; }
+    if (d.vitMedaillon !== undefined) { const on = e.medaillon === false; garderVitrine({ medaillon: on }, on ? "🔘 Médaillon montré au Classement" : "🔘 Médaillon caché au Classement"); return; }
+    if (d.vitBdgMode) { garderVitrine({ badges: d.vitBdgMode === "aucun" ? [] : null }, "🏅 Badges enregistrés"); return; }
+    if (d.vitBdg) {
+      const cur = badgesAffiches(qui, e).map(x => x.id), id = d.vitBdg;
+      let n = cur.includes(id) ? cur.filter(x => x !== id) : cur.concat(id);
+      if (n.length > 3) { toast("🏅 3 badges au plus : retire d'abord un badge 📌."); return; }
+      garderVitrine({ badges: n }, "🏅 Badges enregistrés"); return;
+    }
+  });
+}
+
+/* ---------- ⭐ la pièce maîtresse sur la fiche (sous l'en-tête) ---------- */
+function htmlMaitreFiche(nom) {
+  try { if (!vitrineActive()) return ""; const e = equipDe(nom); if (!e.maitre) return ""; const [s, id] = e.maitre.split(".");
+    if (!ITEMS[s] || !ITEMS[s][id] || objetMystere(s, id)) return "";
+    let o = { t: "" }; try { o = texteOrigineItem(nom, s, id) || o; } catch (er) { }
+    return '<div class="vit-maitre f-maitre"><span class="vit-mv" aria-hidden="true">' + vignetteItem(s, id, nom, e) + '</span><span class="vit-mt"><small class="vit-or">⭐ Pièce maîtresse</small><b>' + esc(ITEMS[s][id]) + "</b><small>" + esc(VIT_CAT[s] + " · " + o.t) + "</small></span></div>";
+  } catch (e) { return ""; }
+}
+
+/* ---------- ✨ la bulle « Nouveau » : un objet tout juste gagné s'annonce une fois, et reste jusqu'à ce qu'on la ferme ---------- */
+function nvBulleVus() { try { const o = JSON.parse(stock.get("versus.nvBulle") || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+function annoncerNouveauxObjets() {
+  try {
+    if (!vitrineActive() || simulation() || apercuSaison()) return;
+    const qui = quiEcurie(); if (!qui || document.querySelector(".nv-bulle")) return;
+    if (document.querySelector(".revel, .regles, .nvs, .av-ov, .av-case, .af3d, .tuto, .lutin-an")) return;   // une autre fenêtre : au prochain affichage
+    const o = nvBulleVus(), vus = new Set(Array.isArray(o[qui]) ? o[qui] : []), l = nouveauxEcurie(qui).filter(k => !vus.has(k)); if (!l.length) return;
+    o[qui] = [...vus].concat(l).slice(-300); stock.set("versus.nvBulle", JSON.stringify(o));   // annoncé une seule fois
+    const [s, id] = l[0].split("."), un = l.length === 1, e = equipDe(qui);
+    let org = ""; try { org = (texteOrigineItem(qui, s, id) || {}).t || ""; } catch (er) { }
+    const b = document.createElement("div"); b.className = "nv-bulle"; b.setAttribute("role", "status");
+    b.innerHTML = '<span class="nv-v" aria-hidden="true">' + (un ? vignetteItem(s, id, qui, e) : "✨") + '</span><span class="nv-t"><b>✨ ' + (un ? "Nouveau : " + esc(vitNomObjet(s, id)) : l.length + " nouveaux objets") + "</b><small>" + esc(un ? org : l.map(k => { const [a, c] = k.split("."); return ITEMS[a][c]; }).join(", ")) + "</small></span>" +
+      '<button class="btn acc" type="button" data-nv="ok">' + (un ? (s === "plaque" ? "Mettre" : "Équiper") : "Voir") + '</button><button class="nv-x" type="button" data-nv="x" aria-label="Fermer">✕</button>';
+    document.body.appendChild(b);
+    b.querySelector('[data-nv="x"]').addEventListener("click", () => b.remove());
+    b.querySelector('[data-nv="ok"]').addEventListener("click", () => { b.remove();
+      if (!un) { ouvrirVitrine("collection"); return; }
+      if (s === "plaque") { ouvrirVitrine("montrer"); garderVitrine({ plaque: id }, "🏷️ Plaque enregistrée"); return; }
+      equiperMaintenant(s, id); });
+  } catch (e) { /* jamais bloquant */ }
+}
+
+/* ---------- depuis sa propre fiche : « ✏️ Modifier ma vitrine » ---------- */
+function htmlBoutonMaVitrine(nom) { try { return vitrineActive() && nom === quiEcurie() ? '<button class="btn ghost vit-modif" type="button" data-vit-ouvrir>✏️ Modifier ma vitrine</button>' : ""; } catch (e) { return ""; } }
+document.addEventListener("click", ev => { const b = ev.target.closest && ev.target.closest("[data-vit-ouvrir]"); if (!b) return; ev.preventDefault(); ouvrirVitrine("montrer"); });

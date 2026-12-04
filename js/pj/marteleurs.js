@@ -91,7 +91,7 @@ MRT.CX = MRT.X + MRT.L / 2;
 function mrtFond(G, c) {
   if (!G.V.fond) { const g = c.createLinearGradient(0, 0, 0, G.H); g.addColorStop(0, "#22152F"); g.addColorStop(.28, "#7A3F45"); g.addColorStop(.42, "#D7864A"); g.addColorStop(.43, "#E9B776"); g.addColorStop(1, "#C98B4E"); G.V.fond = g; }
   c.fillStyle = G.V.fond; c.fillRect(0, 0, G.W, G.H);
-  c.fillStyle = "#FFE7B0"; c.globalAlpha = .85; c.beginPath(); c.arc(262, 44, 13, 0, 7); c.fill(); c.globalAlpha = .5; c.beginPath(); c.arc(288, 28, 6, 0, 7); c.fill(); c.globalAlpha = 1;   // les deux lunes
+  c.fillStyle = "#FFE7B0"; c.globalAlpha = .85; c.beginPath(); c.arc(262, 84, 13, 0, 7); c.fill(); c.globalAlpha = .5; c.beginPath(); c.arc(290, 66, 6, 0, 7); c.fill(); c.globalAlpha = 1;   // les deux lunes
   c.fillStyle = "#B9733F"; c.beginPath(); c.moveTo(0, 176); c.quadraticCurveTo(90, 150, 180, 170); c.quadraticCurveTo(260, 186, 320, 160); c.lineTo(320, 400); c.lineTo(0, 400); c.fill();
   c.fillStyle = "#D9A160"; c.beginPath(); c.moveTo(0, 250); c.quadraticCurveTo(120, 222, 210, 246); c.quadraticCurveTo(280, 262, 320, 240); c.lineTo(320, 400); c.lineTo(0, 400); c.fill();
   c.strokeStyle = "rgba(120,66,26,.22)"; c.lineWidth = 2;
@@ -184,12 +184,12 @@ const MRT_ANNONCES = [[18000, "🤫 Les silences", "un trou : ne tape pas !"], [
 function mrtEclats(G, col, n) { if (reduit) return; for (let i = 0; i < n; i++) G.V.ecl.push({ x: MRT.CX, y: MRT.HIT, vx: (Math.random() - .5) * 220, vy: -60 - Math.random() * 160, v: .5 + Math.random() * .3, col }); }
 pjEnregistrer("marteleurs", {
   moteur: pjMoteurMarteleurs_,
-  regles: ["🥁 Tape (n'importe où) quand un marteleur touche le tambour : regarde-le pulser, il bat la mesure.",
+  regles: ["🥁 Tape n'importe où quand un marteleur touche le tambour (il pulse en mesure).",
     "🔷 Rond doré : sur le temps. Losange bleu : entre deux temps. Un trou : ne tape pas.",
-    "★ Au centre du temps : « parfait », 2 points. Une série de coups justes multiplie tout (jusqu'à ×4).",
+    "★ Pile au centre : « parfait », 2 points. Une série de coups justes multiplie tout (×4 au plus).",
     "🐛 Un marteleur manqué ou un coup de trop : le ver approche. 3 fois, il surgit !"],
   dessin: mrtDessin,
-  debut(G) { G.V.sched = -1; G.V.p = .12; G.V.surgit = 0; },
+  debut(G) { G.V.sched = -1; },
   /** le battement au son, prévu un peu à l'avance et décalé du retard du haut-parleur (rien si le son est coupé) */
   image(G) {
     const t = G.t * 1000, ret = pjRetardSon() * 1000;

@@ -1,6 +1,7 @@
-/* Test (04/12/2026, Théo : « fais-moi l'ensemble des mini-jeux ») · v22.14 · les 33 petits jeux de février à décembre 2027 (js/21-petits-jeux.js), APERÇU ADMIN :
-   chacun s'ouvre depuis l'aperçu (rangée des mois + 3 onglets), se lance, se joue 3 s (touchers et glissés automatiques) sans erreur, dessine son décor
-   (pas une toile vide) ; rien n'est envoyé au serveur ; un joueur ne voit aucun de ces jeux (SEM_JEUX ne contient que janvier).
+/* Test (04/12/2026, Théo : « fais-moi l'ensemble des mini-jeux ») · v22.14 · les 33 petits jeux de février à décembre 2027 (js/21-petits-jeux.js).
+   V139 (04/12, formule « fouille + 2 petits jeux ») : ces 33 jeux sont en RÉSERVE (le fichier n'est plus chargé par l'appli). Ce test le charge à la
+   main et vérifie qu'ils tiennent toujours debout : chacun se lance (jeuSemaine, aperçu), se joue 3 s (touchers et glissés automatiques) sans erreur,
+   dessine son décor (pas une toile vide) ; rien n'est envoyé au serveur ; l'appli ne charge pas la réserve ; SEM_JEUX ne contient que janvier.
    Fausses données (serveurs Google interceptés). Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/tpetits-jeux.js */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
@@ -94,20 +95,23 @@ const ONGLET = async (p, o) => { await p.evaluate(o => document.querySelector("#
 (async () => { const b = await chromium.launch();
   const { ctx, p, err } = await page(b, { session: ADMIN, ouvertes: [1, 2, 3], adminOn: true, sombre: true });
   const envois = []; p.on("request", r => { if (/script\.google/.test(r.url())) { try { const c = JSON.parse(r.postData() || "{}"); if (c.action === "semaine") envois.push(c.op); } catch (e) { } } });
+  ok(await p.evaluate(() => typeof SEM_PREVU === "undefined" && typeof jeuSemaine === "undefined" && ![...document.scripts].some(s => /21-petits-jeux/.test(s.src))), "l'appli ne charge plus la réserve (js/21-petits-jeux.js)", null);
+  await p.addScriptTag({ url: "js/21-petits-jeux.js" }); await p.waitForTimeout(200);
   const L = await p.evaluate(() => Object.keys(SEM_PREVU).flatMap(m => Object.keys(SEM_PREVU[m]).map(s => [m + "-" + s, SEM_PREVU[m][s]])));
   ok(L.length === 33, "33 petits jeux de février à décembre (3 par mois)", L.length);
   ok(await p.evaluate(() => Object.keys(SEM_JEUX).join(",") === "202701"), "chez les joueurs, seuls ceux de janvier existent (SEM_JEUX)", null);
   const ids = new Set(L.map(x => x[1])); ok(ids.size === 33, "33 noms différents", ids.size);
   for (const [cle, id] of L) {
-    await p.evaluate(c => ouvrirSemaine(c, { apercu: true }), cle); await p.waitForTimeout(250);
-    const t = await p.evaluate(() => ({ mois: document.querySelectorAll(".sem-ov .sem-mois button").length, tabs: document.querySelectorAll(".sem-ov .sem-tabs button").length, h: (document.querySelector(".sem-ov h3") || {}).textContent }));
+    await p.evaluate(([c, id]) => { const ov = document.createElement("div"); ov.className = "sem-ov"; ov.innerHTML = '<div class="sem-carte"><h3>' + SEM_DEFS[id].ico + " " + SEM_DEFS[id].nom + '</h3><div class="sem-jeu"></div></div>';
+      document.body.appendChild(ov); ov.jeu = jeuSemaine(ov.querySelector(".sem-jeu"), id, { cle: c, apercu: true }); }, [cle, id]); await p.waitForTimeout(250);
+    const t = await p.evaluate(() => ({ h: (document.querySelector(".sem-ov h3") || {}).textContent }));
     await p.evaluate(() => document.querySelector('.sem-ov [data-semj="go"]').click()); await p.waitForTimeout(200);
     const box = await p.evaluate(() => { const r = document.querySelector(".sem-ov canvas").getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
     for (let k = 0; k < 14; k++) { const x = box.x + box.w * (.2 + .6 * ((k * 37) % 10) / 10), y = box.y + box.h * (.3 + .5 * ((k * 53) % 10) / 10);
       await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + 20, y); await p.mouse.up(); await p.waitForTimeout(180); }
     const g = await p.evaluate(() => { const ov = document.querySelector(".sem-ov"), G = ov.jeu.etat(), c = ov.querySelector("canvas"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
       const coul = new Set(); for (let i = 0; i < d.length; i += 4 * 97) coul.add((d[i] >> 4) + "," + (d[i + 1] >> 4) + "," + (d[i + 2] >> 4)); return { t: G.t, fin: G.fin, couleurs: coul.size }; });
-    ok(t.mois === 12 && t.tabs === 3 && g.t > 0 && g.couleurs > 12, cle + " " + id + " · " + t.h + " : se lance et se dessine", { t, g });
+    ok(g.t > 0 && g.couleurs > 12, cle + " " + id + " · " + t.h + " : se lance et se dessine", { t, g });
     await p.screenshot({ path: DOSSIER + "/" + cle + "-" + id + ".png", clip: { x: box.x, y: box.y - 70, width: box.w, height: box.h + 70 } });
     await p.evaluate(() => fermerSemaine()); }
   ok(!envois.length, "rien n'est envoyé au serveur (aperçu)", envois);

@@ -1,0 +1,70 @@
+/* ============================================================
+   Versus · 🎮 LE CLASSEMENT DES JEUX DE LA SAISON 2027 (v22.08, 04/12/2026 ; décisions de Théo des 02/12 et 03/12, détails tranchés par Claude le 04/12)
+   Deux classements séparés, sans classement général : 🏁 Bourse (inchangé) et 🎮 Jeux (ici). Chaque mois :
+   · 🎮 grand jeu du mois 10 · 6 · 4 · 2 ; · 🎯 petits jeux de la semaine 5 · 3 · 2 · 1, seuls les 2 meilleurs des 3 comptent ; · 🗝️ chasse au trésor 5 · 3 · 2 · 1.
+   Égalité : le plus de victoires (1res places), puis le meilleur total au grand jeu. Le mois en cours est provisoire.
+   Tout est calculé par le SERVEUR (V136, JeuxSaison.js, action « jeux ») : l'appli ne fait qu'afficher (jamais un montant).
+   Place : 🎮 Jeux › 🏆 Classement, en haut ; à partir de 2027, le roi de Noël part dans « 📜 Mois passés ».
+   🔒 DRAPEAU : JXS_ADMIN_SEUL. Tant qu'il vaut true, seul l'admin (hors « vue joueur ») le voit ; en décembre 2026, l'admin voit un EXEMPLE inventé.
+   ============================================================ */
+const JXS_ADMIN_SEUL = true;
+const JXS = { r: null, t: 0, charge: false, nom: "", regles: false };
+const JXS_DEBUT = 20270101;
+function jxsSaison() { try { return aujNum() >= JXS_DEBUT; } catch (e) { return false; } }
+function jxsVisible() { try { return typeof jxActif === "function" && jxActif() && (!JXS_ADMIN_SEUL || (roleAdminServeur() && !vueJoueur())); } catch (e) { return false; } }
+/** l'exemple inventé de l'aperçu admin (décembre 2026) : de vrais prénoms, de faux points, et c'est écrit dessus */
+function jxsExemple() {
+  const n = (D && D.personnes ? D.personnes.map(p => p.nom) : ["Théo", "Kévin", "Clément", "Devlin"]).slice(0, 5), a = (i) => n[i % n.length];
+  const g = {}, p2 = {}, p3 = {}, ch = {}; [10, 6, 4, 2].forEach((v, i) => { g[a(i)] = v; }); [5, 3, 2, 1].forEach((v, i) => { p2[a(i + 1)] = v; p3[a(i + 2)] = v; ch[a(i + 3)] = v; });
+  const petits = [{ cle: "202701-2", jeu: "glissade", pts: p2, prov: false }, { cle: "202701-3", jeu: "tempete", pts: p3, prov: true }];
+  const gardes = {}, total = {}, vic = {};
+  n.forEach(x => { gardes[x] = petits.filter(P => P.pts[x]).map(P => P.cle); total[x] = (g[x] || 0) + (p2[x] || 0) + (p3[x] || 0) + (ch[x] || 0); });
+  [g, p2, p3, ch].forEach(o => { const m = Object.keys(o).find(k => o[k] === Math.max(...Object.values(o))); if (m) vic[m] = (vic[m] || 0) + 1; });
+  const cl = n.map(x => ({ nom: x, pts: total[x] || 0, victoires: vic[x] || 0, grand: g[x] || 0 })).sort((x, y) => y.pts - x.pts || y.victoires - x.victoires || y.grand - x.grand);
+  cl.forEach((x, k) => { x.rang = k + 1; x.exaequo = false; });
+  return { ok: true, exemple: true, ouvert: true, saison: 2027, aujourdhui: 20270118, fini: false, champions: [], classement: cl,
+    mois: [{ mois: 202701, fige: false, grand: { id: "ver", pts: g, prov: true }, petits, gardes, chasse: { circuit: "silverstone", pts: ch, prov: false }, total, victoires: vic }] };
+}
+async function chargerJxs() {
+  if (!jxsSaison() || JXS.charge || (JXS.r && Date.now() - JXS.t < 120000) || typeof posterAdmin !== "function") return;
+  JXS.charge = true;
+  try { const r = await posterAdmin({ action: "jeux" }); if (r && r.ok) { JXS.r = r; JXS.t = Date.now(); jxsRedessiner(); } } catch (e) { /* on réessaiera */ } finally { JXS.charge = false; }
+}
+function jxsRedessiner() { try { const z = document.querySelector("#v-trophees .jx-stats"); if (z && typeof jxOnglet === "function" && jxOnglet() === "classement") jxPatch(z, htmlJeuxOnglet()); } catch (e) { } }
+const JXS_MOIS = ["janv.", "févr.", "mars", "avril", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+/** le détail d'un pilote, mois par mois : 🎮 grand jeu · 🎯 petits jeux (le 3e, qui ne compte pas, barré) · 🗝️ chasse = total */
+function htmlJxsDetail(R, nom) {
+  const lignes = (R.mois || []).map(M => {
+    const g = M.grand ? M.grand.pts[nom] || 0 : null, garde = (M.gardes || {})[nom] || [];
+    const pe = (M.petits || []).map(P => { const v = P.pts[nom] || 0; if (!v) return ""; const ok = garde.includes(P.cle); return ok ? "<b>" + v + "</b>" : '<s title="ne compte pas (seuls les 2 meilleurs)">' + v + "</s>"; }).filter(Boolean);
+    const c = M.chasse ? M.chasse.pts[nom] || 0 : null, t = (M.total || {})[nom] || 0, prov = !M.fige;
+    return '<li><span class="jxs-m">' + JXS_MOIS[M.mois % 100 - 1] + '</span><span class="jxs-d">' + (g === null ? "🎮 –" : "🎮 " + g) + " · 🎯 " + (pe.length ? pe.join(" + ") : "0") + " · 🗝️ " + (c === null ? "–" : c) +
+      '</span><b class="jxs-t">' + jxPts(t) + "</b>" + (prov ? '<small class="jxs-prov">provisoire</small>' : "") + "</li>";
+  });
+  return '<ul class="jxs-det" aria-label="' + esc("Les points de " + nom + ", mois par mois") + '">' + (lignes.join("") || '<li class="jx-vide">Pas encore de mois joué.</li>') + "</ul>";
+}
+function htmlSaisonJeux() {
+  if (!jxsVisible()) return "";
+  const ex = !jxsSaison(), R = ex ? jxsExemple() : JXS.r;
+  if (!ex) chargerJxs();
+  const tete = jxTete("🎮 Saison 2027 des jeux", ex ? "🛠️ aperçu admin · EXEMPLE INVENTÉ (le vrai classement démarre le 1er janvier)" : R && R.fini ? "résultat final" : "en direct · le mois en cours est provisoire");
+  if (!R) return '<div class="jx-bloc jxs" data-jxb="jxs">' + tete + '<p class="jx-vide">⏳ Chargement du classement des jeux…</p></div>';
+  let moi = ""; try { moi = jxNom(); } catch (e) { }
+  const MED = ["🥇", "🥈", "🥉"], tous0 = R.classement.every(x => !x.pts);
+  const L = R.classement.map(x => { const ouv = JXS.nom === x.nom;
+    return '<li class="' + (x.nom === moi ? "moi" : "") + (x.pts ? "" : " zero") + '"><button type="button" class="jxs-l" data-jxs-nom="' + esc(x.nom) + '" aria-expanded="' + ouv + '">' +
+      '<span class="jx-p">' + (x.pts ? MED[x.rang - 1] || x.rang + "e" : "–") + (x.exaequo && x.pts ? '<small class="jxs-eq">ex æquo</small>' : "") + '</span><span class="jx-n">' + esc(x.nom) + (x.nom === moi ? " <small>(toi)</small>" : "") +
+      '</span><b class="jx-v">' + jxPts(x.pts) + '</b><small class="jx-e">' + (x.victoires ? "🏅 " + x.victoires : "") + "</small></button>" + (ouv ? htmlJxsDetail(R, x.nom) : "") + "</li>"; }).join("");
+  const regles = '<div class="jx-regles" id="jxs-regles"' + (JXS.regles ? "" : " hidden") + '><small class="jx-note">Chaque mois : 🎮 grand jeu 1er 10 pts · 2e 6 · 3e 4 · 4e 2 (à égalité, mêmes points) ; 🎯 petits jeux de la semaine (le 8, le 15, le 22) 5 · 3 · 2 · 1, seuls tes 2 meilleurs comptent ; 🗝️ chasse au trésor (le 8) 5 · 3 · 2 · 1, moins d\'aide d\'abord puis le temps ; pas joué = 0. 🏅 = une 1re place. À égalité de points : le plus de 🏅, puis le meilleur total au grand jeu.</small>' +
+    '<small class="jx-note">Un classement à part : il ne change rien au championnat 🏁 Bourse.</small></div>';
+  return '<div class="jx-bloc jxs" data-jxb="jxs">' + tete + '<div class="jx-rh4"><h4 tabindex="-1">🎮 Le champion des jeux <small>points de la saison · touche un nom pour le détail</small></h4>' +
+    '<button type="button" class="jx-q" data-jxs-regles aria-expanded="' + JXS.regles + '" aria-controls="jxs-regles" aria-label="Le barème des jeux">?</button></div>' +
+    (tous0 ? '<p class="jx-vide">Personne n\'a encore de point : 🎮 le grand jeu du mois est ouvert ; 🎯 le 1er petit jeu et 🗝️ la chasse arrivent le 8.</p>' : "") +
+    '<ol class="jx-l jxs-ol">' + L + "</ol>" + regles + "</div>";
+}
+/** les touchers de ce bloc (appelé par l'écouteur de l'onglet 🎮 Jeux) : → le sélecteur à garder sous le doigt, ou null si ce n'est pas pour nous */
+function jxsClic(b) {
+  if (b.dataset.jxsRegles !== undefined) { JXS.regles = !JXS.regles; return "[data-jxs-regles]"; }
+  if (b.dataset.jxsNom) { JXS.nom = JXS.nom === b.dataset.jxsNom ? "" : b.dataset.jxsNom; return '[data-jxs-nom="' + b.dataset.jxsNom + '"]'; }
+  return null;
+}

@@ -967,7 +967,7 @@ function navEtat() {
 }
 function navNoter() {
   if (NAV.refait) return; const n = navEtat(); if (!n) return;
-  if (NAV.der && n !== NAV.der && JSON.parse(n).v === "trophees") { NAV.pile.push(NAV.der); if (NAV.pile.length > 30) NAV.pile.shift(); }
+  if (NAV.der && n !== NAV.der && JSON.parse(n).v === "trophees") { const k = NAV.pile.indexOf(n); if (k >= 0) NAV.pile.length = k; else { NAV.pile.push(NAV.der); if (NAV.pile.length > 30) NAV.pile.shift(); } }   /* v22.08 : déjà vu → on coupe la pile là (plus de « ping-pong » Bourse ⇄ Jeux) */
   if (JSON.parse(n).v !== "trophees") NAV.pile.length = 0;   // hors du Podium, l'historique repart de zéro
   NAV.der = n;
 }

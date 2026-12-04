@@ -96,32 +96,36 @@ const ONGLET = async (p, o) => { await p.evaluate(o => document.querySelector("#
   for (const sombre of [false, true]) { const tag = sombre ? " (sombre)" : " (clair)", suf = sombre ? "-sombre" : "-clair";
     const { ctx, p, err } = await page(b, { session: ADMIN, ouvertes: [1, 2, 3], adminOn: true, sombre, dsf: 2, ls: { "versus.podMode": "jeux", "versus.jxOnglet": "jouer" } });
     // Théo a gagné un objet des jeux (plaque « Chercheur de Noël ») : faux déblocage, pour Équiper
-    await p.evaluate(() => { const d0 = window.debloques; window.debloques = n => { const s = new Set(d0(n)); if (n === "Théo") s.add("plaque.chercheur"); return s; }; });
+    await p.evaluate(() => { const d0 = window.debloques; window.debloques = n => { const s = new Set(d0(n)); if (n === "Théo") { s.add("plaque.chercheur"); s.add("trainee.flocons"); } return s; }; });
     await ONGLET(p, "objets");
     const o = await p.evaluate(() => { const z = document.querySelector(".jx-stats"); return { tabs: [...document.querySelectorAll(".jx-tabs button")].map(x => x.dataset.jxo).join(), t: z.innerText,
       a: [...z.querySelectorAll("[data-jxb=obj-a] [data-jx-obj]")].map(x => x.dataset.jxObj), bl: [...z.querySelectorAll("[data-jxb=obj-b] [data-jx-obj]")].map(x => x.dataset.jxObj),
       deb: [...z.querySelectorAll("*")].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).length }; });
-    ok(o.tabs === "jouer,classement,stats,objets", "4 sous-onglets : Jouer · Classement · Stats · 🎁 Objets (plus d'Archives)" + tag, o.tabs);
-    ok(o.a.join() === "plaque.chercheur" && /Équiper/.test(o.t), "✅ À toi : la plaque « Chercheur de Noël » avec « Équiper »" + tag, o);
-    ok(["plaque.hiver26", "trainee.flocons", "plaque.hiverdore"].every(k => o.bl.includes(k)), "🔒 À gagner : les souvenirs du calendrier annoncés à tous (Hiver 2026, Flocons, Hiver 2026 doré)" + tag, o.bl);
+    ok(o.tabs === "jouer,classement,stats,objets", "4 sous-onglets : Jouer · Classement · Stats · 🎖️ Butin (plus d'Archives)" + tag, o.tabs);
+    ok(o.a.includes("plaque.chercheur") && o.a.includes("trainee.flocons") && /Équiper/.test(o.t), "✅ À toi : la plaque « Chercheur de Noël » et la traînée Flocons, avec « Équiper »" + tag, o);
+    ok(["plaque.hiver26", "plaque.hiverdore"].every(k => o.bl.includes(k)), "🔒 À gagner : les souvenirs du calendrier annoncés à tous (Hiver 2026, Hiver 2026 doré)" + tag, o.bl);
     ok(!o.bl.concat(o.a).some(k => /roinoel|houx|chercheuror|epice|voliere|cheshire|precieux|eywa|kyber|toquedor|joyce|ithaque|bataillon|ticketor/.test(k)), "aucun secret : ni objets du roi de Noël, ni plaque dorée du trésor, ni objets des mini-jeux à venir" + tag, o.bl);
-    ok(!o.deb && /Bourse › Écurie/.test(o.t), "rien ne dépasse à 390 px ; la note renvoie à 🏁 Bourse › Écurie" + tag, o.deb);
+    ok(!o.deb && /Vitrine/.test(o.t), "rien ne dépasse à 390 px ; la note renvoie à la 🗄️ Vitrine" + tag, o.deb);
     await p.evaluate(() => scrollTo(0, document.querySelector(".jx-tabs").getBoundingClientRect().top + scrollY - 70)); await p.waitForTimeout(200);
     await p.screenshot({ path: DOSSIER + "/1-objets" + suf + ".png" });
     await p.evaluate(() => document.querySelector("[data-jx-obj='plaque.hiver26']").click()); await p.waitForTimeout(250);
     ok(await p.evaluate(() => /cadeau de la case du 24|case du 24/.test(document.querySelector("[data-jxb='obj-plaque.hiver26']").innerText)), "toucher une ligne : comment l'avoir (la case du 24)" + tag);
-    await p.evaluate(() => document.querySelector("[data-jx-equip='plaque.chercheur']").click()); await p.waitForTimeout(1500);
-    const e = await p.evaluate(() => ({ mode: localStorage.getItem("versus.podMode"), pod: ETAT.podium, cat: ECU_SLOT, q: ECU_Q, plaque: ECU && ECU.e.plaque, fil: localStorage.getItem("versus.ecuFam"),
+    await p.evaluate(() => document.querySelector("[data-jx-equip='plaque.chercheur']").click()); await p.waitForTimeout(1200);
+    const pv = await p.evaluate(() => ({ mode: jxMode(), sous: VIT.sous }));
+    ok(pv.mode === "vitrine" && pv.sous === "montrer", "« Équiper » une plaque : elle se pose dans 🗄️ Vitrine (étape 4)" + tag, pv);
+    await p.evaluate(() => { jxChoisir("jeux"); rendreTrophees(); }); await p.waitForTimeout(500);
+    await p.evaluate(() => document.querySelector("[data-jx-equip='trainee.flocons']").click()); await p.waitForTimeout(1500);
+    const e = await p.evaluate(() => ({ mode: localStorage.getItem("versus.podMode"), pod: ETAT.podium, cat: ECU_SLOT, q: ECU_Q, plaque: ECU && ECU.e.trainee, fil: localStorage.getItem("versus.ecuFam"),
       fb: [...document.querySelectorAll(".ecu-fil button")].map(x => x.textContent + ":" + x.getAttribute("aria-pressed")).join("|"), ids: [...document.querySelectorAll(".etageres .it[data-item]")].map(x => x.dataset.item) }));
-    ok(e.mode === "bourse" && e.pod === "ecurie" && e.cat === "plaque" && e.plaque === "chercheur" && e.fil === "jeux" && /🎮 Jeux:true/.test(e.fb) && e.ids.includes("chercheur") && !e.ids.includes("aucune"),
-      "« Équiper » : Bourse › Écurie, catégorie Plaque, filtre 🎮 Jeux, la plaque essayée (pas encore enregistrée)" + tag, e);
+    ok(e.mode === "bourse" && e.pod === "ecurie" && e.cat === "trainee" && e.plaque === "flocons" && e.fil === "jeux" && /🎮 Jeux:true/.test(e.fb) && e.ids.includes("flocons") && !e.ids.includes("simple"),
+      "« Équiper » : Bourse › Écurie, catégorie Traînée, filtre 🎮 Jeux, Flocons essayée (pas encore enregistrée)" + tag, e);
     await p.evaluate(() => document.querySelector(".ecu-fil").scrollIntoView({ block: "center" })); await p.waitForTimeout(300); await p.screenshot({ path: DOSSIER + "/2-ecurie-filtre-jeux" + suf + ".png" });
     await p.evaluate(() => document.querySelector("[data-ecu-fam='bourse']").click()); await p.waitForTimeout(400);
-    const f2 = await p.evaluate(() => ({ ids: [...document.querySelectorAll(".etageres .it[data-item]")].map(x => x.dataset.item), c: document.querySelector("[data-ecu-cat='plaque'] small").textContent }));
-    ok(!f2.ids.includes("chercheur") && f2.ids.includes("aucune"), "🏁 Bourse : la plaque des jeux disparaît, la plaque de série reste (compteur « " + f2.c + " »)" + tag, f2);
+    const f2 = await p.evaluate(() => ({ ids: [...document.querySelectorAll(".etageres .it[data-item]")].map(x => x.dataset.item), c: document.querySelector("[data-ecu-cat='trainee'] small").textContent }));
+    ok(!f2.ids.includes("flocons") && f2.ids.includes("simple"), "🏁 Bourse : la traînée des jeux disparaît, la traînée de série reste (compteur « " + f2.c + " »)" + tag, f2);
     await p.evaluate(() => document.querySelector("[data-ecu-fam='tout']").click()); await p.waitForTimeout(400);
     const f3 = await p.evaluate(() => ({ ids: [...document.querySelectorAll(".etageres .it[data-item]")].map(x => x.dataset.item), pip: [...document.querySelectorAll(".etageres .it-fam")].map(x => x.closest(".it").dataset.item) }));
-    ok(f3.ids.includes("chercheur") && f3.ids.includes("aucune") && f3.pip.join() === "chercheur", "Tout : tout revient, et seule la plaque des jeux porte la pastille 🎮" + tag, f3);
+    ok(f3.ids.includes("flocons") && f3.ids.includes("simple") && f3.pip.join() === "flocons", "Tout : tout revient, et seule la traînée des jeux porte la pastille 🎮" + tag, f3);
     await p.evaluate(() => document.querySelector(".ecu-fil").scrollIntoView({ block: "center" })); await p.waitForTimeout(300); await p.screenshot({ path: DOSSIER + "/3-ecurie-tout" + suf + ".png" });
     // 📜 Mois passés, depuis le Classement
     await p.evaluate(() => { ECU = null; jxChoisir("jeux"); rendreTrophees(); }); await p.waitForTimeout(500); await ONGLET(p, "classement");

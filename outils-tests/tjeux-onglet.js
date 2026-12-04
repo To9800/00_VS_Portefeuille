@@ -264,8 +264,8 @@ async function sauts(b, ancien) {
         h: tb ? Math.round(tb.getBoundingClientRect().height) : 0, pod: tb && v.querySelector(".saison .pod-tabs") === null && getComputedStyle(tb.querySelector("button")).borderRadius }; });
     ok(/jx-jeux/.test(s1.cls) && /jxo-jouer/.test(s1.cls) && !s1.saison && s1.ordre && s1.avent !== "none" && s1.mode === "jeux" && s1.vide, "🎮 Jeux : l'interrupteur, puis les sous-onglets, puis le calendrier ; plus de piste ni d'onglets de bourse ; 🎮 Jouer ne montre ni roi ni stats" + tag, s1);
     ok(!(await p.evaluate(() => document.querySelectorAll(".jx-teaser").length)), "📊 la maquette de l'admin n'a pas la carte « Bientôt » (il voit déjà tout)" + tag);
-    ok(s1.tabs.join("|").toLowerCase() === "🎮 jouer:true|🏆 classement:false|📊 stats:false|🎁 objets:false" && s1.h >= 44 && s1.h <= 70 && s1.pod === "14px",
-      "🗂️ 4 sous-onglets « 🎮 Jouer · 🏆 Classement · 📊 Stats · 🎁 Objets » (v22.06), Jouer par défaut, même dessin que Course · Stand · Écurie (tuiles arrondies)" + tag, s1);
+    ok(s1.tabs.join("|").toLowerCase() === "🎮 jouer:true|🏆 classement:false|📊 stats:false|🎖️ butin:false" && s1.h >= 44 && s1.h <= 70 && s1.pod === "14px",
+      "🗂️ 4 sous-onglets « 🎮 Jouer · 🏆 Classement · 📊 Stats · 🎖️ Butin » (v22.07), Jouer par défaut, même dessin que Course · Stand · Écurie (tuiles arrondies)" + tag, s1);
     await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: DOSSIER + "/01-jouer" + suf + ".png" });
     const cal = await p.evaluate(() => { const bl = document.querySelector("#v-trophees > .av-bloc"), l = bl && bl.querySelector(".av-roiligne");
       return { ligne: l ? l.innerText.replace(/\s+/g, " ").trim() : "", exp: l ? l.getAttribute("aria-expanded") : "absent", vert: !!document.querySelector(".av-roicarte"), aria: l ? l.getAttribute("aria-label") : "" }; });
@@ -768,7 +768,7 @@ async function sauts(b, ancien) {
           const T = (cx, cy) => new Touch({ identifier: 1, target: el, clientX: cx, clientY: cy });
           el.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [T(x, y)], changedTouches: [T(x, y)] })); await new Promise(f => setTimeout(f, ms || 120));
           el.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [T(x + dx, y + dy)] })); await new Promise(f => setTimeout(f, 350));
-          return jxMode() === "jeux" ? jxOnglet() : "bourse:" + ongletPodium(); }, [sel, dx, dy, ms]);
+          return jxMode() === "jeux" ? jxOnglet() : jxMode() === "vitrine" ? "vitrine:" + VIT.sous : "bourse:" + ongletPodium(); }, [sel, dx, dy, ms]);
       const L = [];
       L.push(await gl(".jx-stats", -120, 10));   // → classement
       L.push(await gl(".jx-stats", -120, 0));    // → stats
@@ -782,8 +782,8 @@ async function sauts(b, ancien) {
       await p.evaluate(() => { jxChoisir("bourse"); ETAT.podium = "stand"; rendreTrophees(); }); await p.waitForTimeout(500);
       const bo = await p.evaluate(() => [...document.querySelectorAll("#v-trophees .saison .pod-tabs button")].filter(x => x.offsetParent).map(x => x.dataset.pod).join());
       const B = [await gl("#v-trophees .saison .s-corps", 120, 0), await gl("#v-trophees .saison .pod-tabs", -120, 0)];
-      ok(L.join() === "classement,stats,stats,stats,stats,stats,classement,stats,objets,objets" && /stand/.test(bo) && B[0] === "bourse:gp" && B[1] === "bourse:stand" && !err.length,
-        "👉 glisser : Jouer → Classement → Stats ; rien sur la courbe, ni trop court, ni en faisant défiler, ni trop lent ; ← revient ; au bout rien ; dans 🏁 Bourse aussi (Stand ← Course)", { L, bo, B, err });
+      ok(L.join() === "classement,stats,stats,stats,stats,stats,classement,stats,objets,vitrine:montrer" && /stand/.test(bo) && B[0] === "bourse:gp" && B[1] === "bourse:stand" && !err.length,
+        "👉 glisser : Jouer → Classement → Stats ; rien sur la courbe, ni trop court, ni en faisant défiler, ni trop lent ; ← revient ; au bout des Jeux → 🗄️ Vitrine (v22.07) ; dans 🏁 Bourse aussi (Stand ← Course)", { L, bo, B, err });
       await ctx.close(); }
     { // 👉 un joueur (jeux pas encore ouverts) : aucun glissement, rien ne change pour lui
       const { ctx, p, err } = await page(b, { session: CLEMENT, ouvertes: [1, 2, 3] });

@@ -771,6 +771,16 @@ function avFantChoix(z, l, maj) {
   z.querySelectorAll("[data-fant]").forEach(b => b.addEventListener("click", ev => { ev.stopPropagation(); try { stock.set("versus.fantMode", b.dataset.fant); } catch (e) { } maj(); }));
 }
 function avLegendeFantomes(l) { return l.map(f => f.moi ? "👻 ton record" : "👑 " + f.nom + " (1er)").join(" · "); }
+/** 👻 04/12 (Théo) : le même choix pour les grands mini-jeux du mois (🦉 hibou, 🦩 croquet, 💍 Anneau, 🪨 montagnes) : mien = mon record (ou null),
+    autres = les fantômes des autres pilotes, sc(f) = leur score (plus grand = mieux). Au plus deux fantômes : mon record (moi) et le 1er du mois
+    (or), seulement s'il me devance ; filtrés par le choix de l'appareil (versus.fantMode), sauf tous = vrai (pour savoir s'il faut proposer le choix). */
+function mjFantomes(mien, autres, sc, tous) {
+  let un = null; for (const f of autres || []) if (f && (!un || sc(f) > sc(un) || (sc(f) === sc(un) && String(f.nom) < String(un.nom)))) un = f;
+  const l = []; if (mien) l.push(Object.assign(mien, { moi: true, or: false, lab: "👻 toi" }));
+  if (un && !(mien && sc(mien) >= sc(un))) l.push(Object.assign(un, { moi: false, or: true, lab: "👑 " + un.nom }));
+  return tous ? l : avFantFiltre(l);
+}
+const MJ_FANT_COUL = { moi: "#DCE3FF", or: "#F7CF55" };   // mon record : argenté pâle ; le 1er : doré (comme les petits jeux de Noël et le ver)
 /** le fantôme du 1er de ce jeu, demandé au serveur (au plus une fois par minute et par jeu ; jamais en aperçu ni en simulation : aventEnLigne) */
 async function chargerFantomeAvent(id, apres) {
   try { if (!JEUX_AVENT[id] || !JEUX_AVENT[id].fantX || !aventEnLigne() || Date.now() - (AV_FANT_T[id] || 0) < 60000) return; AV_FANT_T[id] = Date.now();

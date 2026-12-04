@@ -19,7 +19,7 @@
     function alea(s) { let a = s >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
     const puis = (b, n) => { let p = 1; for (let k = 0; k < n; k++) p *= b; return p; };   // b à la puissance n (entier) : jamais la fonction puissance du langage, pour un calcul identique partout
     /** la vitesse du voyageur (m/s) : elle monte avec la distance, jusqu'à 21 m/s */
-    const vitesse = x => Math.min(21, 10.5 + x / 300);
+    const vitesse = x => Math.min(21, 12 + x / 260);
     /** la difficulté d'un tronçon : elle monte à chaque tronçon, sans plafond */
     const SEGS = [];
     function segment(i) {
@@ -37,12 +37,12 @@
       if (type === "marais") { let x = x0 + 34; const pas = Math.max(13, 34 - 0.7 * d), rr = Math.min(6.5, 3.6 + 0.08 * d);
         while (x < x1 - 26) { S.P.push({ x: Math.round(x * 10) / 10, r: rr }); x += pas + rnd(0, 10); } }
       // les gardes à lanterne (le camp ; plus loin, aussi dans la tempête)
-      if (type === "gardes" || (type === "tempete" && k >= 1)) { let x = x0 + 46; const pas = Math.max(15, 42 - 0.9 * d) * (type === "gardes" ? 1 : 1.5), R = Math.min(13, 6 + 0.18 * d), lgT = Math.ceil(S.lg * HZ);
+      if (type === "gardes" || type === "tempete") { let x = x0 + 46; const pas = Math.max(15, 42 - 0.9 * d) * (type === "gardes" ? 1 : k >= 1 ? 1.5 : 2.2), R = Math.min(13, 6 + 0.18 * d), lgT = Math.ceil(S.lg * HZ);
         while (x < x1 - 30) { const tours = []; let t = Math.round(rnd(0.3, 1.6) * HZ);
           while (t < tmax + 2 * HZ) { tours.push(t); t += lgT + Math.round(rnd(0.5, 2.2) * Math.max(0.3, puis(0.95, d)) * HZ) + 12; }
           S.G.push({ x: Math.round(x * 10) / 10, R, f0: r() < 0.5 ? -1 : 1, tours, lg: lgT }); x += pas + rnd(0, 12); } }
       // les faisceaux de l'Œil : des passages, chacun annoncé (l'Œil s'ouvre, le rayon apparaît) au moins S.lead secondes avant de toucher le voyageur
-      const nb = { plaine: 1, gardes: k >= 1 ? 1 : 0, pont: 1, marais: 2, deux: 2, tempete: k >= 1 ? 2 : 1 }[type];
+      const nb = { plaine: 1, gardes: 1, pont: 1, marais: 2, deux: 2, tempete: k >= 1 ? 2 : 1 }[type];
       const u = 170 + 7 * d, w = 54 + 2 * d;
       for (let f = 0; f < nb; f++) { let t = Math.round((1.4 + f * 0.9 + rnd(0, 0.8)) * HZ);
         while (t < tmax) { const lead = S.lead + rnd(0, 0.35), dir = r() < 0.5 ? 1 : -1, cov = Math.round((w / 2 + HW) / u * HZ), a = t + Math.ceil(lead * HZ);
@@ -129,19 +129,25 @@
   const moiNom = () => { try { return typeof moiVrai === "function" ? moiVrai() : (ETAT && ETAT.moi); } catch (e) { return ""; } };
   /** « f » : un caractère par tranche de 2 s = les mètres parcourus pendant ces 2 s → positions cumulées */
   function decoderFantome(f) { f = String(f || ""); if (!/^[A-Za-z0-9_-]*$/.test(f)) return null; const p = new Float32Array(f.length + 1); for (let i = 0; i < f.length; i++) p[i + 1] = p[i] + M.B64.indexOf(f[i]); return p; }
-  let FANT_SRV = [], FANT_T = 0;
-  async function chargerFantomes() {
-    if (window.__ANNEAU_SANS_ENVOI || Date.now() - FANT_T < 30000) return; FANT_T = Date.now();
+  let FANT_SRV = [], MON_SRV = null, FANT_T = 0, MON_APERCU = null;
+  async function chargerFantomes(force) {
+    if (window.__ANNEAU_SANS_ENVOI || (!force && Date.now() - FANT_T < 30000)) return; FANT_T = Date.now();
     try { const r = typeof posterAdmin === "function" ? await posterAdmin({ action: "anneau", op: "etat", fantomes: 1 }, 15000) : null;
-      if (r && r.ok && Array.isArray(r.fantomes)) { FANT_SRV = r.fantomes; if (JEU) JEU.amis = amisFantomes(); } } catch (e) { /* sans fantômes */ }
+      if (r && r.ok && Array.isArray(r.fantomes)) { FANT_SRV = r.fantomes; MON_SRV = r.monFantome && r.monFantome.f ? r.monFantome : null; if (JEU && JEU.etat !== "jeu") JEU.amis = amisFantomes(); majChoixFant(); } } catch (e) { /* sans fantômes */ }
   }
   /** aperçu admin : trois pilotes INVENTÉS (leurs marches ont été jouées une fois par les pilotes automatiques des tests : aucune vraie donnée, aucun calcul à l'ouverture) */
   const FANT_APERCU = [{"nom": "Pilote A", "m": 4305, "f": "VVVWVWWWWXWXXXXXYXYYYYWYYXYWZWaXZbaabbbbcbccccdcddedeeeefefffggggghghihiifeggfgjkjlkkllmlmmmnnnnoooopppqqqqqqqqlmllkqqqqqqqqqqqqqqqqq"}, {"nom": "Pilote B", "m": 628, "f": "VVVWVWWWWXWXXXXXYXYYYYVZUYW"}, {"nom": "Pilote C", "m": 1407, "f": "VVVWVWWWWXWXXXXXYXYYYYVYZXXZaUZVaababbbbbccbdccddddedeef"}];
   const fantomesApercu = () => FANT_APERCU;
-  function amisFantomes() {
-    const moi = moiNom(), noms = (typeof D !== "undefined" && D && D.personnes || []).map(p => p.nom), src = window.__ANNEAU_SANS_ENVOI ? fantomesApercu() : FANT_SRV;
-    return src.filter(f => f && f.nom && f.nom !== moi && +f.m > 0).map((f, k) => { const P = decoderFantome(f.f), i = noms.indexOf(f.nom); return P ? { nom: String(f.nom), m: +f.m, P, hex: i < 0 ? COUL_AMIS[k % 5] : hexAmi(f.nom, i) } : null; }).filter(Boolean).slice(0, 6);
+  /** 👻 04/12 (Théo) : les fantômes de la marche, au choix (comme le ver : « Les 2 · 👑 Le 1er · 👻 Mon record · Aucun », gardé sur l'appareil) :
+      mon record (le serveur le renvoie ; en aperçu, ma plus longue marche de l'aperçu, jamais gardée) et le 1er du mois s'il me devance ; un drapeau sur leur record */
+  const autresSrc = () => { const moi = moiNom(); return (window.__ANNEAU_SANS_ENVOI ? fantomesApercu() : FANT_SRV).filter(f => f && f.nom && f.nom !== moi && +f.m > 0); };
+  function amisFantomes(tous) {
+    const prep = f => { const P = f && +f.m > 0 && decoderFantome(f.f); return P ? { nom: String(f.nom || "toi"), m: +f.m, P } : null; };
+    const mien = prep(window.__ANNEAU_SANS_ENVOI ? MON_APERCU : MON_SRV), autres = autresSrc().map(prep).filter(Boolean);
+    return (typeof mjFantomes === "function" ? mjFantomes(mien, autres, f => f.m, tous) : []).map(a => Object.assign(a, { hex: a.moi ? MJ_FANT_COUL.moi : MJ_FANT_COUL.or }));
   }
+  /** le choix des fantômes sur l'écran d'intro (seulement s'il y a au moins un fantôme à montrer) ; mis à jour quand les fantômes arrivent */
+  function majChoixFant() { const J = JEU, z = J && J.o.querySelector(".an-intro.on .mj-fant"); if (!z || typeof avFantChoix !== "function") return; try { avFantChoix(z, amisFantomes(true), majChoixFant); J.amis = amisFantomes(); } catch (e) { /* sans choix */ } }
   const posFantome = (a, n) => { const k = n / (2 * HZ), i = Math.floor(k); if (i >= a.P.length - 1) return null; return a.P[i] + (a.P[i + 1] - a.P[i]) * (k - i); };
 
   /* ---------- les dessins (mis en cache : une fois par taille d'écran) ---------- */
@@ -321,9 +327,10 @@
       '<p class="an-base">🌑 Tant que tu portes l\'Anneau, l\'ombre monte : jauge pleine, −1 ❤️. ✨ Les fioles de lumière la font baisser.</p>' +
       '<p class="an-base">🌫️ Dans le marais, la brume qui frissonne cache un spectre : il ne voit QUE ceux qui portent l\'Anneau. 3 ❤️, et ça devient de plus en plus dur.</p>' +
       (K.regle && K.regle.length ? '<details class="an-plus"><summary>La règle complète</summary><ul>' + K.regle.map(l => "<li>" + esc2(l) + "</li>").join("") + "</ul></details>" : "") +
+      '<div class="avj-fant mj-fant" hidden></div>' +
       "<small>" + (rec ? "🏆 Ta plus longue marche du mois : " + rec + " m" : "Première marche du mois") + (window.__ANNEAU_SANS_ENVOI ? " · aperçu : rien n'est envoyé" : "") + "</small>" +
       '<button type="button" class="an-go">💍 Partir</button></div>';
-    el.classList.add("on"); J.etat = "intro";
+    el.classList.add("on"); J.etat = "intro"; majChoixFant();
     el.querySelector(".an-go").addEventListener("click", () => { el.classList.remove("on"); demarrer(); });
   }
   function demarrer() {
@@ -414,7 +421,8 @@
   function finir() {
     const J = JEU, E = J.E; J.etat = "fin"; J.doigt = false; J.o.classList.remove("porte");
     const m = Math.floor(E.x), ancien = +lire(CLE_RECORD) || 0, record = !J.saute && (m > ancien || lire(CLE_RECORD) === null); if (record) ecrire(CLE_RECORD, String(Math.max(m, ancien)));
-    const passe = J.amis.filter(a => a.m < m).map(a => a.nom), apercu = !!window.__ANNEAU_SANS_ENVOI, S = M.segment(E.seg), dern = E.perdu[E.perdu.length - 1];
+    const passe = autresSrc().filter(a => +a.m < m).map(a => a.nom), apercu = !!window.__ANNEAU_SANS_ENVOI, S = M.segment(E.seg), dern = E.perdu[E.perdu.length - 1];
+    if (apercu && !J.saute && m > 0 && (!MON_APERCU || m > MON_APERCU.m)) { const R = M.rejouer(J.bascules.slice(), E.n); if (R) MON_APERCU = { m: R.m, f: R.fantome }; }   // aperçu : « mon record » le temps de l'aperçu (jamais gardé)
     message('<span class="an-k">' + (E.vies <= 0 ? "🖤 Plus de vies" : "🏁 Marche arrêtée") + '</span><b class="an-n">👣 ' + m + " m</b><span>" + esc2(NOMS_SEG[S.type][0]) + (S.k ? " · " + (S.k + 1) + "e passage" : "") + "</span>" +
       "<span>" + (record && m > ancien ? (ancien ? "🏆 Nouveau record ! (avant : " + ancien + " m)" : "🏁 Ta première marche") : "Ta plus longue marche du mois : " + ancien + " m") + "</span>" +
       "<small>" + (dern ? esc2(DIT_TOUCHE[dern[0]] || "") : "") + " · ✨ " + E.pris + " fiole" + (E.pris > 1 ? "s" : "") + (passe.length ? " · tu passes devant " + passe.map(esc2).join(", ") : "") + "</small>" +
@@ -434,7 +442,8 @@
     let r = null;
     try { r = typeof posterAdmin === "function" ? await posterAdmin({ action: "anneau", op: "partie", depart: typeof depart === "string" ? depart : "", m: Math.floor(E.x), mois, actions: M.coder(bascules), fin: E.n }, 20000) : null; } catch (e) { r = null; }
     const e = el();
-    if (r && r.ok) { if (e) e.textContent = "✅ " + (r.message || "Marche enregistrée.") + (typeof r.total === "number" && Array.isArray(r.paliers) ? " · ensemble : " + nb(r.total) + " / " + nb(r.paliers[r.paliers.length - 1]) + " m" : "") + (r.mesEssais > 0 ? " · ✋ " + (typeof texteEssais === "function" ? texteEssais(r.mesEssais) : r.mesEssais + " essais") + " ce mois-ci" : "");
+    if (r && r.ok) { if (r.record) chargerFantomes(true);   // 👻 mon nouveau record devient mon fantôme
+      if (e) e.textContent = "✅ " + (r.message || "Marche enregistrée.") + (typeof r.total === "number" && Array.isArray(r.paliers) ? " · ensemble : " + nb(r.total) + " / " + nb(r.paliers[r.paliers.length - 1]) + " m" : "") + (r.mesEssais > 0 ? " · ✋ " + (typeof texteEssais === "function" ? texteEssais(r.mesEssais) : r.mesEssais + " essais") + " ce mois-ci" : "");
       FANT_T = 0; try { if (typeof chargerMJ === "function") chargerMJ(true); } catch (x) { /* plus tard */ } }
     else if (e) e.textContent = "⚠️ " + (r && r.erreur === "reseau" ? "Pas de réseau : cette marche n'est pas partie. Repars quand le réseau revient." : (r && r.message) || "Le serveur n'a pas reçu cette marche : repars.");
   }
@@ -594,7 +603,7 @@
   function drapeau(g, x, a) {
     g.strokeStyle = "#D8C8B0"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, GY + 4); g.lineTo(x, GY - 62); g.stroke();
     g.fillStyle = a.hex; g.beginPath(); g.moveTo(x, GY - 62); g.lineTo(x + 22, GY - 55); g.lineTo(x, GY - 48); g.fill();
-    g.font = "700 10px system-ui,sans-serif"; const w = g.measureText(a.nom).width + 10; g.fillStyle = "rgba(18,10,6,.82)"; g.fillRect(x - w / 2, GY - 80, w, 14); g.fillStyle = "#F1E6D8"; g.textAlign = "center"; g.fillText(a.nom, x, GY - 69.5);
+    const nm = a.lab || a.nom; g.font = "700 10px system-ui,sans-serif"; const w = g.measureText(nm).width + 10; g.fillStyle = "rgba(18,10,6,.82)"; g.fillRect(x - w / 2, GY - 80, w, 14); g.fillStyle = "#F1E6D8"; g.textAlign = "center"; g.fillText(nm, x, GY - 69.5);
   }
 
   function styleAnneau() {
@@ -636,6 +645,7 @@
   if (!(ici && ((typeof navigator !== "undefined" && navigator.webdriver) || window.__AN_TEST))) return;
   window.__AN = () => JEU;
   window.__AN_MOTEUR = { M, decoderFantome, vsAnMoteur_ };
+  window.__AN_FANT = { montres: () => (JEU && JEU.amis || []).map(a => ({ lab: a.lab, moi: a.moi, or: a.or, nom: a.nom })) };
   window.__AN_AUTO = f => { if (JEU) JEU.auto = f || null; };
   /** test seulement : saute au tronçon i (la marche n'est alors plus envoyée) */
   window.__AN_ALLER = i => { const J = JEU, E = J && J.E; if (!E) return; J.saute = true; E.x = M.segment(i).x0 + .01; E.seg = i; E.n0 = E.n; E.ev.length = 0; evenements(J, ["seg", i]); };

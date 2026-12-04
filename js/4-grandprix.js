@@ -834,7 +834,7 @@ function htmlStand(y) {
         : "Prochaine ouverture le <b>" + esc(pf.du) + "</b>, pour " + esc(moisLong(pf.k)) + ". En attendant, prépare ta stratégie : ta main est ci-dessous.") + "</small></div>";
   }
   const kRm = k || (m => m && Math.floor(m / 100) === y ? m : null)(moisAMettreEnAvant());
-  return etat + htmlReglesMois(y, kRm) + htmlCartes(y) + htmlCartesDuMois(y) + (regleVisible("niveaux") ? '<div><h3 class="s-h3">' + (regleVisible("atelier") ? "Atelier <small>niveau d\'écurie et améliorations</small>" : "Niveau d\'écurie") + "</h3></div>" + htmlAtelier(qui) : "") + htmlProchainement(false, true) +
+  return (typeof htmlAwards === "function" ? htmlAwards() : "") + etat + htmlReglesMois(y, kRm) + htmlCartes(y) + htmlCartesDuMois(y) + (regleVisible("niveaux") ? '<div><h3 class="s-h3">' + (regleVisible("atelier") ? "Atelier <small>niveau d\'écurie et améliorations</small>" : "Niveau d\'écurie") + "</h3></div>" + htmlAtelier(qui) : "") + htmlProchainement(false, true) +
     '<p class="info">Le Stand regroupe tout ce qui se joue.' + (basesSeules() ? "" : " La Course montre la course, l\'Écurie ton look.") + ' <a href="#" class="lien-regles" data-regles="cartes">Règles des cartes</a></p>';
 }
 function brancherStand(v, y) {

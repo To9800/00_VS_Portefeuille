@@ -145,3 +145,12 @@ Trophées uniques (un seul gagnant au monde, pour toujours), durs à aller cherc
 - **Le Touche-à-tout** : le premier sur le podium d'un petit jeu de chacune des 7 mécaniques (attraper, voler, taper, toucher, lâcher, éviter, trier).
 - **La Remontada des jeux** : passer de dernier à premier du classement 🎮 en un seul mois.
 - **Le Gardien de minuit** : le record de la semaine battu dans la dernière heure (23 h – 23 h 59 du dernier jour).
+
+## 🗳️ Les « Versus Awards » du 15/12/2027 (idée de Théo, 04/12/2026, à valider)
+- Le 15 décembre 2027, une annonce s'ouvre : vote pour **la plus belle carte 2D** et **la plus belle carte 3D** de l'année ; résultats dans les Stats après la clôture (le 31).
+- Proposition de Claude : plutôt qu'une liste de 12 cartes (long, on vote pour la première qu'on voit), un **duel** : deux cartes côte à côte, on touche la préférée, 8 à 10 duels, et ça donne un vrai classement de toutes les cartes.
+- Catégories en plus (3 au plus pour rester court) : 🎮 le petit jeu de l'année, 🏁 la course la plus folle, 🃏 la carte (objet) préférée.
+- Le « plus détaillé » : une seule question libre à la fin (« ce que tu as préféré en 2027 »), en option.
+- Une galerie 🎬 « Coulisses » : pour chaque carte, une image avant / après et une phrase sur la façon dont elle a été faite (le travail mis en avant).
+- Récompense : la carte gagnante devient le décor du menu en 2028, ou le circuit de la première course de 2028.
+- Ce qui reste à décider : le vote est-il anonyme (conseillé : oui, seuls les totaux en %), et l'admin vote-t-il ?

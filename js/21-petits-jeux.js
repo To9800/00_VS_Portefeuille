@@ -201,7 +201,7 @@ const PJ = [
     aide: "Touche l'écran pour remonter : vole entre les montagnes flottantes sans les toucher. 3 vies : chaque choc en coûte une.",
     ciel: ["#0E3A5A", "#4FB3C9"], loin: "flottantes", loinC: "rgba(20,60,60,.6)", fen: "#5FE3C0", hY: 330, col: "#3E6A4A", colCap: "#5FA070", part: { n: 16, col: "#B8FFF0", vx: -10, vy: -6, r: 1.6 },
     e: { joueur: "🐉", cap: "🌿" } }],
-  [202705, 3, "graines", "flocons", { nom: "Les graines de l'Arbre", ico: "🌱", unite: "graines", v: "vent",
+  [202705, 3, "semences", "flocons", { nom: "Les semences de l'Arbre", ico: "🌱", unite: "semences", v: "vent",
     aide: "Les graines sacrées descendent de l'Arbre : touche-les avant qu'elles ne touchent le sol. Les dorées valent 3 ! Le vent les fait dériver. 3 vies.",
     ciel: ["#071A2E", "#123E4A"], etoiles: true, loin: "arbres", loinC: "#0A2A2A", hY: 340, base: "#0E3A2A", part: { n: 22, col: "#7CF7FF", vy: -8, vx: 4, r: 1.8 },
     e: { bon: ["🪼", "🌱"], or: "🌟", base: "🍄" } }],
@@ -317,7 +317,7 @@ PJ.forEach(([mois, s, id, mec, T]) => {
     if (mec === "cheminees" && G.vies < v0) { const S = G.s; if (S.y > G.H - 40 || S.y < 0) { S.y = 200; S.vy = -180; } } };   // 🪶 après un choc au bord, on repart du milieu
   if (T.v === "miroir") B.toucher = (G, x, y, t) => base.toucher(G, 320 - x, y, t);
   if (pos) { const jY = mec === "cadeaux" ? 354 : 104, jS = mec === "cadeaux" ? 50 : 34;
-    Object.assign(B, { fantX: mec === "cadeaux" ? G => pjMiroir(T, G.s.hx) : G => pjMiroir(T, G.s.x), fantY: mec === "cadeaux" ? 318 : 76, legY: mec === "cadeaux" ? 84 : 44,
+    Object.assign(B, { fantX: mec === "cadeaux" ? G => pjMiroir(T, G.s.hx) : G => G.s.x, fantY: mec === "cadeaux" ? 318 : 76, legY: mec === "cadeaux" ? 84 : 44,
       fantTxt: or => or ? "#FFE596" : "#FFFFFF", fantDessin(c, x, or) { pjFantHalo(c, x, jY, or); pjEmo(c, T.e.joueur, x, jY, jS); } }); }
   else Object.assign(B, { fantScore: true, fantX: G => G.score });
   SEM_DEFS[id] = B;

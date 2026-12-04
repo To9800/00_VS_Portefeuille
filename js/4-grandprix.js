@@ -199,7 +199,7 @@ function jouerDemo(y, api, mc, ci) {
     [SC.wTour2, "🏁 Dernier tour !" + (chute && chute.g > 0 ? " · " + chute.n + " cale…" : "")]];
   const SCL = LG ? scenLongue(scen, SC.wTour2, noms) : null, scenJ = SCL ? SCL.scen : scen;
   api.regler({ tour: 1, grille: null }); GP_GRILLE = null; GP_SCEN = Object.assign({}, SC, { scen: scenJ }, SCL ? { wTour2: SCL.wTour2 } : {});
-  const f = api.type === "3d", d = LG ? LONGUE_MS : f ? 17000 : 12000, cleS = (Piste.TRACES[ci] || {}).peint, feux = f ? 3200 : 0;
+  const f = api.type === "3d" && !LG, d = LG ? LONGUE_MS : f ? 17000 : 12000, cleS = (Piste.TRACES[ci] || {}).peint, feux = f ? 3200 : 0;   // la grande course : sans feux (elle commence au dernier tour)
   GP_HORLOGE = { t0: performance.now(), pauses: 0, pause: 0, total: d + feux, feux, cle: cleS, son: true, musique: LG };
   if (window.SONS) SONS.course(d, feux, cleS, LG ? { musique: true } : undefined);
   if (LG) {   // le marché : le dernier mois connu du S&P 500 (vraie donnée publique) ; le reste est inventé, comme le résultat de l'aperçu
@@ -263,7 +263,7 @@ const GPS = {
   melbourne: { gp: "Grand Prix des Merveilles", ville: "Pays des merveilles", drap: "🎩", fx: "petales", piege: "turbo", txt: "On tombe dans un terrier, on boit une fiole, on rétrécit… et le Chapelier sert le thé à toute heure." },
   suzuka: { gp: "Grand Prix de l'Anneau", ville: "Terre de l'Anneau", drap: "💍", fx: "lucioles", piege: "aspiration", txt: "De la Comté à la montagne de feu : un seul anneau, une seule ligne d'arrivée." },
   miami: { gp: "Grand Prix de Pandora", ville: "Pandora", drap: "🌿", fx: "lucioles", piege: "pluie", txt: "Une jungle géante en plein jour, l'Arbre des Âmes au centre et des oiseaux-dragons dans le ciel bleu : on court au cœur de Pandora." },
-  montreal: { gp: "Grand Prix des Étoiles", ville: "Bataille spatiale", drap: "🌌", fx: "neige", piege: "turbo", txt: "Il y a bien longtemps, dans une galaxie lointaine… cinq pilotes ont rejoint l'escadrille." },
+  montreal: { gp: "Grand Prix des Étoiles", ville: "Bataille spatiale", drap: "🌌", piege: "turbo", txt: "Il y a bien longtemps, dans une galaxie lointaine… cinq pilotes ont rejoint l'escadrille." },
   silverstone: { gp: "Grand Prix de la Mer de dunes", ville: "Mer de dunes", drap: "🏜️", fx: "sable", piege: "pari", txt: "Deux soleils, du sable à l'infini et, sous la piste, quelque chose d'immense qui bouge." },
   spa: { gp: "Grand Prix du Monde à l'envers", ville: "Monde à l'envers", drap: "🔦", fx: "brume", piege: "turbo", txt: "Les lumières clignotent, la forêt se retourne : quelque chose rôde de l'autre côté." },
   monza: { gp: "Grand Prix du Multivers", ville: "Le Multivers", drap: "🌀", fx: "eclairs", piege: "pluie", txt: "Des mondes cousus entre eux, des portails qui s'ouvrent, des héros… et un gant qui n'attend que six pierres." },
@@ -1745,11 +1745,11 @@ function commenter(y, i, duree, delai) {
   GP_COM.push(iv);
 }
 /* ---------- v22.13 (Théo, 04/12) · LA GRANDE COURSE DE FIN DE MOIS (aperçu admin d'abord) ----------
-   La course qui dévoile le résultat du mois se regarde en 🚁 Hélico 3D (le décor du mois enfin vu), pendant une bonne minute, au rythme d'une vraie F1
+   La course qui dévoile le résultat du mois se regarde en 🚁 Hélico 3D (le décor du mois enfin vu), pendant 25 secondes, au rythme d'une vraie F1
    (un tour ≈ 30 s), avec un commentateur qui raconte le mois : le marché (S&P 500), la barre de l'indice 🎯, puis chaque dépassement AU MOMENT où il
    se voit à l'écran (calculé sur le scénario), les cartes, le dernier tour, l'arrivée. Jamais un montant : seulement des %.
    Téléphone qui peine (moins de ~14 images/s au départ) : la course repart d'elle-même en 2D (même durée, même commentaire). */
-const LONGUE_MS = 36800;   // v22.13 (Théo, 04/12 : « max 40 s, 10 s pour le 1er tour et 30 s pour le 2e ») : 3,2 s de feux + 36,8 s de course
+const LONGUE_MS = 25000;   // v22.13 (Théo, 04/12, 2e avis : « affiche uniquement le 2nd tour, 25 s max ») : le dernier tour seul, sans feux
 /* ---------- 🏁 v22.13 · la salle d'attente de la grande course (admin) : elle ne part JAMAIS toute seule ; elle se lance en plein écran, téléphone à
    l'horizontale, avec la musique du circuit seule. La 1re fois en 3D (pas de connexion → on attend) ; ensuite, la revoir en 2D ou en 3D. ---------- */
 let GC = null, GC_COURSE = null;   // GC : le choix fait dans la salle d'attente (consommé au départ) ; GC_COURSE : la grande course en train de se jouer
@@ -1760,11 +1760,11 @@ function ouvrirAttenteGC(y, cle, mois, lancer, reprise) {
   const pi = document.getElementById("gp-piste"); if (!pi) return; pi.querySelectorAll(".gc-att").forEach(x => x.remove());
   const vu = gcVus().includes(cle); let mode = vu && stock.get("versus.gcMode") === "2d" ? "2d" : "3d";
   const el = document.createElement("div"); el.className = "gc-att"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "La course de " + mois);
-  const rendre = () => { if (!el.isConnected && el.dataset.on) return; el.dataset.on = "1";
+  const rendre = () => { if (!el.isConnected && el.dataset.on) { window.removeEventListener("online", rendre); return; } el.dataset.on = "1";
     const faible = GP_2D_FORCE && mode === "3d", bloque = mode === "3d" && !GP_2D_FORCE && !gcConnexionOk();
     if (faible) mode = "2d";
     el.innerHTML = '<div class="gc-c"><b class="gc-t">' + (reprise ? "⏸ Course en pause" : "🏁 La course de " + esc(mois)) + "</b>" +
-      (reprise ? "<p>Elle se regarde seulement en plein écran : reprends-la là où elle en était.</p>" : "<p>40 secondes en plein écran, téléphone à l'horizontale 📱↔️, avec la musique du circuit.</p>" +
+      (reprise ? "<p>Elle se regarde seulement en plein écran : reprends-la là où elle en était.</p>" : "<p>Le dernier tour, 25 secondes, en plein écran, téléphone à l'horizontale 📱↔️, avec la musique du circuit.</p>" +
       (vu ? '<div class="gc-modes" role="group" aria-label="La revoir"><button type="button" data-gc-mode="3d" aria-pressed="' + (mode === "3d") + '">🚁 En 3D</button><button type="button" data-gc-mode="2d" aria-pressed="' + (mode === "2d") + '">🗺️ En 2D</button></div>'
         : faible ? '<p class="gc-note">🗺️ Ton téléphone peine en 3D : elle se regarde en 2D.</p>' : '<p class="gc-note">La première fois, elle se regarde en 3D 🚁.</p>')) +
       (bloque && !reprise ? '<p class="gc-attente">📶 Pas assez de connexion pour la course en 3D. Attends un peu : elle t\'attend ici.</p><button type="button" class="btn ghost" data-gc-re>🔄 Réessayer</button>'
@@ -1786,24 +1786,25 @@ function gcAttendrePaysage(fn) {
   const f = () => { if (GP_PLEIN !== P) { mq.removeEventListener("change", f); return; } if (mq.matches) return; mq.removeEventListener("change", f); m.remove(); setTimeout(() => { if (GP_PLEIN === P) fn(); }, 450); };
   mq.addEventListener("change", f); return true;
 }
-/** la course longue a le suspense des grands soirs : 1er tour en 10 s (sur 40), puis le peloton se resserre au 2e tour et les places
- *  s'échangent (rebondissements), avant que l'ordre d'arrivée — le vrai — se dessine dans les derniers mètres. Jamais de marche arrière. */
+/** la grande course : le DERNIER TOUR seul (25 s), avec le suspense des grands soirs : le peloton se resserre, les places s'échangent
+ *  (rebondissements), puis l'ordre d'arrivée — le vrai — se dessine dans les derniers mètres. Jamais de marche arrière. */
 function scenLongue(base, wT, noms) {
-  const lis = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x), warp = u => u < .25 ? wT * u / .25 : wT + (1 - wT) * (u - .25) / .75;
-  const sq = u => 1 - .6 * lis((u - .3) / .2) * (1 - lis((u - .8) / .12)), env = u => lis((u - .32) / .1) * (1 - lis((u - .84) / .08));
+  const lis = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x), warp = u => wT + (1 - wT) * u;
+  const sq = u => 1 - .6 * lis((u - .03) / .2) * (1 - lis((u - .74) / .12)), env = u => lis((u - .1) / .1) * (1 - lis((u - .8) / .08));
   const graine = s => { let h = 7; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) % 9973; return h / 9973; };
   const P = noms.map(n => ({ n, f: 1.2 + graine(n + "f") * 1.6, ph: graine(n + "p") * 6.283 }));
   const brut = u => { const o = base(warp(u)), lead = Math.max(...noms.map(n => o[n])), r = {}; P.forEach(({ n, f, ph }) => { r[n] = lead - (lead - o[n]) * sq(u) + .055 * env(u) * Math.sin(6.283 * f * u + ph); }); return r; };
   const N = 600, tab = []; for (let k = 0; k <= N; k++) { const r = brut(k / N); if (k) noms.forEach(n => { r[n] = Math.max(r[n], tab[k - 1][n]); }); tab.push(r); }
   const fin = base(1);
   const scen = u => { if (u >= 1) return fin; const x = Math.max(0, u) * N, a = Math.floor(x), b = Math.min(N, a + 1), q = x - a, r = {}; noms.forEach(n => { r[n] = tab[a][n] + (tab[b][n] - tab[a][n]) * q; }); return r; };
-  return { scen, wTour2: .25, noms };
+  return { scen, wTour2: 0, noms };
 }
 let GP_2D_FORCE = false;   // la 3D a ramé : jusqu'au rechargement de l'appli, la grande course se joue en 2D
 function courseLongue() { return adminActif() && !vueJoueur(); }   // pour l'instant : seulement en mode admin (Théo valide avant les joueurs)
 /** faut-il d'abord passer en 🚁 Hélico 3D ? (true : la vue change, la course partira sur la nouvelle piste) */
 function passerEnHelico(y, api) {
   if (!courseLongue() || GP_2D_FORCE || (GC && GC.mode === "2d") || !piste3D() || (api.type === "3d" && vueGP(document.getElementById("gp-piste").dataset.circuit) === "poursuite")) return false;
+  if (ETAT.gp2d === "0" && ETAT.gpVue3 === "poursuite" && api.type !== "3d") { GP_2D_FORCE = true; return false; }   // la 3D a déjà été demandée mais n'a pas pu démarrer : on reste en 2D (sinon la page se redessinerait sans fin)
   ETAT.gp2d = "0"; ETAT.gpVue3 = "poursuite"; garder(); rendreTrophees(); return true;
 }
 /** surveille la fluidité pendant les 6 premières secondes d'une grande course en 3D ; trop lent → relance en 2D */
@@ -1830,25 +1831,28 @@ function depassementsScen(scen, noms) {
 }
 /** le déroulé complet du commentaire de la grande course : [[w (0 → 1 de la course, < 0 : pendant les feux), phrase]] */
 function phrasesLongues(o) {   // o = { mois (texte), grille, arr (ordre d'arrivée), iR (S&P du mois ou null), nbBat (pilotes au-dessus de l'indice, ou null), cartes ([phrases]), scen, wTour2, fin }
-  const l = [], mois = o.mois;
-  l.push([-1, ALEA_COM(["🏁 C'est l'heure : " + mois + " se joue maintenant, sur la piste !", "🏁 Fin " + deMois(mois) + " : place à la course qui décide tout !"])]);
-  l.push([0, "🚦 " + o.grille[0] + " s'élance en pole" + (o.grille.length > 1 ? ", " + o.grille[o.grille.length - 1] + " ferme la marche." : ".")]);
+  const l = [], mois = o.mois, seul = o.wTour2 === 0, ESP = seul ? .1 : .075;   // seul : la course ne montre que le dernier tour (25 s)
+  if (seul) { const s0 = o.scen(0), t0 = o.grille.slice().sort((a, b) => s0[b] - s0[a]);
+    l.push([-1, ALEA_COM(["🏁 Fin " + deMois(mois) + " : place au dernier tour, celui qui décide tout !", "🏁 " + mois + " se joue maintenant, sur un seul tour !"])]);
+    l.push([0, "🔔 Dernier tour ! " + t0[0] + " mène" + (t0.length > 1 ? ", " + t0[1] + " dans ses roues…" : ".")]); }
+  else l.push([-1, ALEA_COM(["🏁 C'est l'heure : " + mois + " se joue maintenant, sur la piste !", "🏁 Fin " + deMois(mois) + " : place à la course qui décide tout !"])]);
+  if (!seul) l.push([0, "🚦 " + o.grille[0] + " s'élance en pole" + (o.grille.length > 1 ? ", " + o.grille[o.grille.length - 1] + " ferme la marche." : ".")]);
   if (o.iR !== null && o.iR !== undefined) {
     const r = o.iR, hum = r > .03 ? ALEA_COM(["un très beau mois pour les marchés", "les marchés ont flambé"]) : r > .005 ? ALEA_COM(["un mois plutôt souriant", "les marchés ont monté"]) : r > -.005 ? ALEA_COM(["un mois sans grand relief", "les marchés ont fait du surplace"]) : r > -.03 ? ALEA_COM(["un mois un peu grincheux", "les marchés ont reculé"]) : ALEA_COM(["un mois de tempête", "les marchés ont plongé"]);
-    l.push([.07, "📈 Le S&P 500 a fini " + mois + " à " + pct(r) + " : " + hum + "."]);
-    l.push([.15, "🎯 La barre à battre : " + pct(r) + ". Au-dessus, c'est le point bonus" + (o.nbBat === null || o.nbBat === undefined ? "." : o.nbBat ? " : " + o.nbBat + " pilote" + (o.nbBat > 1 ? "s l'ont" : " l'a") + " fait ce mois-ci…" : " : personne n'y est arrivé ce mois-ci !")]);
+    l.push([seul ? .12 : .07, "📈 Le S&P 500 a fini " + mois + " à " + pct(r) + " : " + hum + "."]);
+    l.push([seul ? .24 : .15, "🎯 La barre à battre : " + pct(r) + ". Au-dessus, c'est le point bonus" + (o.nbBat === null || o.nbBat === undefined ? "." : o.nbBat ? " : " + o.nbBat + " pilote" + (o.nbBat > 1 ? "s l'ont" : " l'a") + " fait ce mois-ci…" : " : personne n'y est arrivé ce mois-ci !")]);
   }
   if (o.wTour2 > .3) l.push([.24, ALEA_COM(["👀 Pour l'instant, chacun tient sa place : le premier tour est une mise en jambes.", "🛞 Premier tour prudent : tout se jouera au deuxième.", "🌄 Profitez du décor : le vrai combat commence au prochain tour."])]);
-  (o.cartes || []).slice(0, 2).forEach((t, k) => l.push([k ? .52 : .2, t]));
-  l.push([o.wTour2, "🔔 Dernier tour ! " + ALEA_COM(["Les positions vont bouger…", "C'est maintenant que tout se décide.", "Accrochez-vous !"])]);
+  (o.cartes || []).slice(0, seul ? 1 : 2).forEach((t, k) => l.push([seul ? .36 : k ? .52 : .2, t]));
+  if (!seul) l.push([o.wTour2, "🔔 Dernier tour ! " + ALEA_COM(["Les positions vont bouger…", "C'est maintenant que tout se décide.", "Accrochez-vous !"])]);
   const dep = depassementsScen(o.scen, o.grille).filter(x => x[0] > o.wTour2 + .02);
   dep.forEach(x => l.push(x));
   if (!dep.length) l.push([o.wTour2 + .12, ALEA_COM(["🧊 Personne ne lâche rien : les positions se figent.", "🤝 Ordre inchangé : la grille avait vu juste."])]);
   l.push([.95, ALEA_COM(["🏁 La ligne approche…", "🏁 Derniers mètres !"])]);
-  l.sort((a, b) => a[0] - b[0]); for (let k = 1; k < l.length; k++) if (l[k][0] >= 0 && l[k][0] - l[k - 1][0] < .075) l[k][0] = l[k - 1][0] + .075;   // au moins ~2,8 s pour lire chaque phrase (40 s de course)
+  l.sort((a, b) => a[0] - b[0]); for (let k = 1; k < l.length; k++) if (l[k][0] >= 0 && l[k][0] - l[k - 1][0] < ESP) l[k][0] = l[k - 1][0] + ESP;   // au moins ~2,8 s pour lire chaque phrase (25 s de course)
   // les blancs du 2e tour : qui mène À CET INSTANT (lu sur la piste : jamais en avance sur l'image)
   const tete = w => { const s = o.scen(w), ord = o.grille.slice().sort((a, b) => s[b] - s[a]); return ord; };
-  for (let k = 1; k < l.length; k++) { const a = l[k - 1][0], b = l[k][0]; if (a > o.wTour2 && b - a > .16 && o.grille.length > 1) { const w = a + (b - a) / 2, t = tete(w);
+  for (let k = 1; k < l.length; k++) { const a = l[k - 1][0], b = l[k][0]; if (a > o.wTour2 + (seul ? .3 : 0) && b - a > (seul ? .22 : .16) && o.grille.length > 1) { const w = a + (b - a) / 2, t = tete(w);
     l.splice(k, 0, [w, ALEA_COM(["🥇 " + t[0] + " mène, " + t[1] + " en embuscade !", "👀 " + t[0] + " en tête, mais " + t[1] + " n'est pas loin…", "🎙️ Le point : " + t.slice(0, 3).join(", ") + "."])]); k++; } }
   return l.filter(x => x[0] < .99);
 }
@@ -1857,7 +1861,7 @@ let GP_FIN_LONG = null;   // la phrase d'arrivée de la grande course (dite par 
 function commenterLong(L) {
   GP_COM.forEach(clearTimeout); GP_COM = []; const H = GP_HORLOGE; if (!H) return; const d = H.total - H.feux;
   const dire = t => { const b = document.querySelector("#gp-piste .gp-com"); if (b) b.innerHTML = t ? '<span class="gp-com-t">' + esc(t) + "</span>" : ""; };
-  const l = L.map(([w, t]) => [w < 0 ? Math.min(300, H.feux) : H.feux + (H.feux ? w : w + .07 * (1 - w)) * d + 150, t]); let k0 = -1;   // sans feux (2D) : la phrase d'ouverture a 2,6 s pour être lue
+  const l = L.map(([w, t]) => [w < 0 ? Math.min(300, H.feux) : H.feux + (H.feux ? w : w + .1 * (1 - w)) * d + 150, t]); let k0 = -1;   // sans feux (2D) : la phrase d'ouverture a 2,6 s pour être lue
   const iv = setInterval(() => { if (GP_HORLOGE !== H) { clearInterval(iv); return; } const t = tempsCourse(H); let k = -1; l.forEach((x, j) => { if (x[0] <= t) k = j; }); if (k > k0) { k0 = k; dire(l[k][1]); } if (t > H.total + 9000) clearInterval(iv); }, 120);
   GP_COM.push(iv);
 }
@@ -2090,7 +2094,7 @@ function brancherGP0(v, y) {
       if (gcAttendrePaysage(() => jouer(feux))) return;
       GC_COURSE = { cle: GC.cle, y, mois: moisLong(et.k), mode: GC.mode, rejouer: () => jouer(feux) }; GC = null; }
     const SCL = LG ? scenLongue(SC.scen, SC.wTour2, SC.noms) : null; if (SCL) GP_SCEN = Object.assign({}, SC, SCL);
-    const f = LG ? api.type === "3d" : feux !== false && i >= 1 && api.type === "3d", d = LG ? LONGUE_MS : SC ? (api.type === "3d" ? 17000 : 12000) : api.type === "3d" ? 6400 : 3000, cleS = (Piste.TRACES[ci] || {}).peint;
+    const f = LG ? false : feux !== false && i >= 1 && api.type === "3d", d = LG ? LONGUE_MS : SC ? (api.type === "3d" ? 17000 : 12000) : api.type === "3d" ? 6400 : 3000, cleS = (Piste.TRACES[ci] || {}).peint;
     GP_HORLOGE = { t0: performance.now(), pauses: 0, pause: 0, total: d + (f ? 3200 : 0), feux: f ? 3200 : 0, cle: cleS, son: true, musique: LG };
     if (LG) { const L = phrasesLonguesManche(y, i, SCL); if (L) commenterLong(L); else commenter(y, i, d + (f ? 3200 : 0), f ? 3200 : 0); surveillerFluidite(api, () => { if (GC_COURSE) GC = { mode: "2d", cle: GC_COURSE.cle }; GC_COURSE = null; ETAT.gp2d = "1"; GP_REJOUER = true; rendreTrophees(); }); }
     else commenter(y, i, d + (f ? 3200 : 0), f ? 3200 : 0); if (window.SONS) SONS.course(d, f ? 3200 : 0, cleS, LG ? { musique: true } : undefined);   // v22.13 : en grande course, la musique du circuit seule   // V16.43 : feux, moteurs ; v17.48 : + le thème du circuit (v20.53 : chaque circuit)

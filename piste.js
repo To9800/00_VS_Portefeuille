@@ -12109,7 +12109,7 @@
       if (A.nuit) lum.push([pp[0] - e.nx * sd * 1.2, pp[1] + 8.8, pp[2] - e.nz * sd * 1.2, 1, .9, .7, 13]);
     }
     // recette waouh : les rayons du soleil (voir WAOUH)
-    if (W && W.rayons) rayonsSoleil(rayons, T, A, W.rayons);
+    if (W && W.rayons && RAYONS_SOLEIL) rayonsSoleil(rayons, T, A, W.rayons);
     if (W) habillerWaouh(W, T, A, sol, piste, voile, lueur, lum, eau);   // recette waouh : ombres de contact, sols, flaques de lumière, nappes de brume, décor lointain
     return { sol, piste, eau, lum, stands: ps, portique: p0, rotors, voile, lueur, rayons };
   }
@@ -12706,6 +12706,8 @@
     }
   }
   /** rayons de soleil : voiles additifs en croix, du ciel (côté soleil) jusqu'au sol ; brillants en haut, effacés au sol et sur les bords */
+  /** v22.13 (Théo, 04/12 : « ces rayons de soleil… dérangeants, dans presque toutes les cartes ») : plus aucun rayon dessiné ; la lumière, la brume et le halo restent */
+  const RAYONS_SOLEIL = false;
   function rayonsSoleil(g, T, A, R) {
     const s = norme(A.soleil), r = alea(4242), col = R.col ? hex(R.col) : mel(A.sCol, [1, 1, 1], .2), n = R.n || 10, Lg = R.long || 500, w0 = (R.larg || [4, 30])[0], w1 = (R.larg || [4, 30])[1];
     const p1 = norme(croix(s, [0, 1, 0])), p2 = norme(croix(s, p1)), loin = (Q, H) => (R.evite || []).every(([x, z, rr]) => {   // distance au segment Q → H (en plan) > rayon gardé + largeur
@@ -12730,7 +12732,7 @@
     if (W.ciel) R.ciel = mel(hex(W.ciel), A.haut, .15); if (W.rebond) R.rebond = mel(hex(W.rebond), A.sol, .1);
     R.rim = (W.rim || 0) * (nuit ? .4 : 1);
     if (W.etalonnage) R.grade = [W.etalonnage[0], W.etalonnage[1]];
-    R.rayons = W.rayons && (!nuit || W.rayons.nuit) && !LGR ? W.rayons.force : 0;   // rayons.nuit : rais de lumière gardés la nuit (lampes, portails)
+    R.rayons = RAYONS_SOLEIL && W.rayons && (!nuit || W.rayons.nuit) && !LGR ? W.rayons.force : 0;   // rayons.nuit : rais de lumière gardés la nuit (lampes, portails)
     if (W.soleil) { const lu = c => c[0] * .299 + c[1] * .587 + c[2] * .114, t = hex(W.soleil[0]), L0 = lu(A.sCol); A.sCol = mel(A.sCol, fois(t, L0 / Math.max(.05, lu(t))), W.soleil[1]); }   // teinte du soleil, à luminosité égale
     if (W.sol) { const s = W.sol, z = x => x ? [...hex(x[0]), x[1]] : [0, 0, 0, 0]; const ri = s.rides || [0, 0, 0];
       R.sol = { A: z(s.creux), B: z(s.cretes), C: z(s.roche), D: z(s.taches), P: [s.echelle || 70, s.haut || 30, s.taches ? s.taches[2] : 2, s.grain || 0], R: [ri[0], ri[1], Math.cos(ri[2]), Math.sin(ri[2])] }; }

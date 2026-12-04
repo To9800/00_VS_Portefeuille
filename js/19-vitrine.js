@@ -11,7 +11,7 @@
    🔒 UN SEUL DRAPEAU : VIT_ADMIN_SEUL. Tant qu'il vaut true, seul l'admin (hors « vue joueur ») a la vitrine, la bulle et l'Écurie sans plaque ni badges ;
    les joueurs gardent exactement l'appli d'avant.
    ============================================================ */
-const VIT_ADMIN_SEUL = true;
+const VIT_ADMIN_SEUL = false;   // v22.09 (Théo, 04/12) : ouverte à tous, sans rien de 2027
 function vitrineActive() { try { return ecurieOuverte() && typeof jxActif === "function" && jxActif() && (!VIT_ADMIN_SEUL || (roleAdminServeur() && !vueJoueur())); } catch (e) { return false; } }   // 3e bouton du haut : 🏁 Bourse · 🎮 Jeux · 🗄️ Vitrine (Théo, 04/12)
 const VIT = { sous: "montrer", q: "", choix: false, fam: (() => { try { const f = stock.get("versus.vitFam"); return f === "bourse" || f === "jeux" ? f : "tout"; } catch (e) { return "tout"; } })(), nouv: null };   // v22.08 : le filtre gardé sur l'appareil (comme l'Écurie)
 const VIT_CAT = { casque: "casque", finition: "finition", fond: "fond d'avatar", livree: "livrée", trainee: "traînée", klaxon: "klaxon", plaque: "plaque", circuit: "filtre de course" };
@@ -58,12 +58,13 @@ function htmlVitMontrer(qui, e, col) {
   const fam = { bourse: 0, jeux: 0 }; col.forEach(k => { const [s, id] = k.split("."); const f = familleItem(s, id); if (fam[f] !== undefined) fam[f]++; });
   const hero = '<div class="vit-hero" style="--c:' + couleur(qui) + '">' + avatar(qui, Object.assign({}, e, { vignette: true })) +
     '<div><b class="vit-nom">' + nomLivree(qui, e) + '</b><small>#' + e.numero + " · " + col.length + " objet" + (col.length > 1 ? "s" : "") + " gagné" + (col.length > 1 ? "s" : "") + "</small>" +
-    '<span class="vit-chips"><span>🏁 Bourse ' + fam.bourse + "</span><span>🎮 Jeux " + fam.jeux + "</span></span></div></div>";
+    '<span class="vit-chips"><span>🏁 Bourse ' + fam.bourse + "</span><span>🎮 Jeux " + fam.jeux + "</span></span>" +
+    '<button class="btn ghost vit-pt" type="button" data-vit-portrait>👤 Modifier mon portrait</button></div></div>';   // v22.09 (Théo, 04/12) : le raccourci vers le portrait ; ✕ ou retour = on revient ici
   // ⭐ la pièce maîtresse
   let m = "";
   if (e.maitre) { const [s, id] = e.maitre.split("."); let o = { t: "" }; try { o = texteOrigineItem(qui, s, id) || o; } catch (er) { }
     m = '<div class="vit-maitre"><span class="vit-mv" aria-hidden="true">' + vignetteItem(s, id, qui, e) + '</span><span class="vit-mt"><b>' + esc(ITEMS[s][id]) + "</b><small>" + esc(VIT_CAT[s] + " · " + o.t) + '</small><small class="vit-or">En grand en haut de ta fiche, quand on touche ton nom.</small></span>' +
-      '<button class="btn ghost" type="button" data-vit-maitre-choisir>Changer</button></div>';
+      '<span class="vit-mb"><button class="btn ghost" type="button" data-vit-maitre-choisir>Changer</button><button class="btn ghost" type="button" data-vit-maitre-retirer>Retirer</button></span></div>';   // v22.09 (Théo, 04/12) : « pouvoir ne mettre aucune pièce maîtresse »
   } else m = '<div class="vit-maitre vide"><span class="vit-mv" aria-hidden="true">⭐</span><span class="vit-mt"><b>Ta pièce maîtresse</b><small>' + (col.length ? "Ton plus bel objet, montré en grand en haut de ta fiche, quand on touche ton nom." : "Gagne ton premier objet (jeux ou Bourse) pour le mettre ici.") + "</small></span>" +
     (col.length ? '<button class="btn acc" type="button" data-vit-maitre-choisir>Choisir</button>' : "") + "</div>";
   // 👀 ce que les autres voient : la vraie ligne du Classement (avatar, nom en livrée, médaillon, badges)
@@ -122,6 +123,8 @@ function brancherVitrinePerso(v) {
     if (d.vitSous) { VIT.sous = d.vitSous; VIT.q = ""; VIT.choix = false; rendreTrophees(); return; }
     if (d.vitFam) { VIT.fam = d.vitFam; try { stock.set("versus.vitFam", d.vitFam); } catch (e) { } VIT.q = ""; rendreTrophees(); return; }
     if (d.vitMaitreChoisir !== undefined) { VIT.sous = "collection"; VIT.choix = true; VIT.q = ""; rendreTrophees(); return; }
+    if (d.vitPortrait !== undefined) { if (typeof ouvrirPortrait === "function") ouvrirPortrait(); return; }
+    if (d.vitMaitreRetirer !== undefined) { garderVitrine({ maitre: "" }, "⭐ Pièce maîtresse retirée"); return; }
     if (d.vitChoixNon !== undefined) { VIT.choix = false; VIT.sous = "montrer"; rendreTrophees(); return; }
     if (d.vitQ) {
       if (VIT.choix) { VIT.choix = false; VIT.sous = "montrer"; VIT.q = ""; garderVitrine({ maitre: d.vitQ }, "⭐ Pièce maîtresse enregistrée"); return; }
@@ -158,6 +161,7 @@ function annoncerNouveauxObjets() {
   try {
     if (!vitrineActive() || simulation() || apercuSaison()) return;
     const qui = quiEcurie(); if (!qui || document.querySelector(".nv-bulle")) return;
+    try { if (VUE_AFFICHEE === "trophees" && jxMode() === "vitrine") return; } catch (e) { }   // v22.09 : déjà dans la Vitrine, pas de bulle par-dessus
     if (document.querySelector(".revel, .regles, .nvs, .av-ov, .av-case, .af3d, .tuto, .lutin-an")) return;   // une autre fenêtre : au prochain affichage
     const o = nvBulleVus(), vus = new Set(Array.isArray(o[qui]) ? o[qui] : []), l = nouveauxEcurie(qui).filter(k => !vus.has(k)); if (!l.length) return;
     o[qui] = [...vus].concat(l).slice(-300); stock.set("versus.nvBulle", JSON.stringify(o));   // annoncé une seule fois

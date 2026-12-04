@@ -39,9 +39,9 @@ const nettoyer = () => document.querySelectorAll(".ecu-rev, .revel, .regles, .tu
   await p.evaluate(nettoyer);
   await p.evaluate(() => { const f = equipDe; window.equipDe = (n, ...a) => n === "Kévin" ? Object.assign({}, f(n, ...a), { plaque: "chercheur" }) : f(n, ...a); });   // Kévin a trouvé le trésor de Noël (sa plaque, comme Théo)
   const v = await p.evaluate(() => ({ avec: voitureEcurie("Kévin", equipDe("Kévin")).plaque, sans: voitureEcurie("Théo", equipDe("Théo")).plaque, gp: voituresGP().find(x => x.nom === "Kévin").plaque }));
-  ok(v.avec && v.avec[0] === "#C8283A" && !v.sans && v.gp && v.gp[0] === "#C8283A", "la plaque « Chercheur de Noël » part sur la F1 de Kévin (vitrine et course) ; Théo sans plaque : rien", v);
+  ok(v.avec && v.avec[0] && !v.sans && v.gp && v.gp[0] === v.avec[0],   /* 03/12 : plaques émaillées, nouvelles couleurs */ "la plaque « Chercheur de Noël » part sur la F1 de Kévin (vitrine et course) ; Théo sans plaque : rien", v);
   await p.evaluate(() => { ETAT.podium = "gp"; garder(); allerA("trophees"); rendreTrophees(); }); await p.waitForTimeout(1500); await p.evaluate(nettoyer);
-  const l = await p.evaluate(() => [...document.querySelectorAll(".gp-liste .gp-l")].map(x => ({ n: (x.querySelector(".gp-nom") || {}).innerText, pla: !!x.querySelector(".plaque.gp-pla") })));
+  const l = await p.evaluate(() => [...document.querySelectorAll(".gp-liste .gp-l")].map(x => ({ n: (x.querySelector(".gp-nom") || {}).innerText, pla: !!x.querySelector(".plaque.gp-pla, .pq-pe") })));
   ok(l.some(x => /kévin/i.test(x.n) && x.pla) && l.filter(x => x.pla).length === 1, "liste de la course : la plaque à côté du nom de Kévin seulement", l);
   await p.evaluate(() => { const g = document.querySelector(".gp-liste"); if (g) g.scrollIntoView({ block: "center" }); }); await p.screenshot({ path: DOSSIER + "/liste.png" });
   const ph = await p.evaluate(() => { try { return Piste.photo(voitureEcurie("Kévin", equipDe("Kévin")), { zoom: 1.12, yaw: 2.6 }); } catch (e) { return "ERR " + e.message; } });

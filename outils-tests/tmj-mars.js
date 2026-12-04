@@ -13,7 +13,7 @@ const ETAT_M = (o) => ETAT(Object.assign({ jour: 5, options: undefined, chasse: 
     await allerCourse(p);
     const a = await p.evaluate(() => { const c = document.querySelector(".mj-carte.mj-t-chasse"); return c ? { ci: document.querySelector("#gp-piste").dataset.circuit, cartes: c.querySelectorAll(".mj-cc").length, a: c.querySelectorAll(".mj-cc.a").length, svg: !!c.querySelector("svg.mj-deco.mj-d3"), pas: !!document.querySelector(".onglet[data-vue='trophees'] .mj-pas"), cache: !!document.querySelector(".mj-cache") } : null; });
     ok(a && a.ci === "melbourne" && a.cartes === 10 && a.a === 3 && a.svg && a.pas && !a.cache, "5/3 : la carte de mars (collection 10 cases, 3 trouvées, décor), pastille ; pas d'objet caché sur la page Course (il est ailleurs)" + tag + " " + JSON.stringify(a));
-    await p.locator(".mj-carte").screenshot({ path: DOSSIER + "/mars-carte" + suf + ".png" });
+    await p.locator(".mj-carte:visible").first().screenshot({ path: DOSSIER + "/mars-carte" + suf + ".png" });
     await p.evaluate(() => montrerVue("classement")); await p.waitForTimeout(1500);
     const s1 = await p.evaluate(() => !!document.querySelector(".mj-cache"));
     await p.evaluate(() => montrerVue("mois")); await p.waitForTimeout(1600);

@@ -25,7 +25,9 @@
    pour un joueur, rien ne change (aucune classe, aucun bloc, aucun écouteur actif). Pour l'ouvrir à tous : JX_ADMIN_SEUL = false.
    Test : outils-tests/tjeux-onglet.js
    ============================================================ */
-const JX_ADMIN_SEUL = true;
+const JX_ADMIN_SEUL = true, JX_POUR_TOUS = 20261204;   // v22.09 (Théo, 04/12 : « dès ce soir ce serait bien d'avoir ouvert Jeux et Vitrine sans le contenu de 2027 ») : à partir du 4/12/2026, tout le monde
+const JX_STATS_ADMIN_SEUL = true;   // 📊 Stats : l'admin seul (Théo, 04/12 : « pour les stats on attend »)
+function jxStatsOn() { try { return !JX_STATS_ADMIN_SEUL || (roleAdminServeur() && !vueJoueur()); } catch (e) { return false; } }
 /** 🥉 Bien joué / 🥈 Très bien / 🥇 Légende, jeu par jeu : LA table à réajuster (Théo, mi-décembre, sur les vrais scores).
  *  M = médiane de 15 parties du robot « moyen » d'outils-tests/tavent-faisable.js (réaction 0,5 s, imprécision ~10 px) sur le vrai parcours (03/12/2026).
  *  Jeux à score : 🥉 ≈ M/2, 🥈 ≈ M, 🥇 ≈ 1,5 × M. Jeux à temps (plus petit = mieux) : 🥉 ≈ 1,5 × M, 🥈 ≈ M, 🥇 ≈ M/1,5. Arrondis à un nombre rond. */
@@ -54,7 +56,7 @@ const JX_PALIERS = [["🥉", "Bien joué"], ["🥈", "Très bien"], ["🥇", "L�
 function jxActif() {
   try {
     if (typeof D === "undefined" || !D || !saisonVisible()) return false;
-    if (JX_ADMIN_SEUL && !(roleAdminServeur() && !vueJoueur())) return false;   // 03/12 (Théo) : l'admin la voit même mode admin éteint ; jamais un joueur
+    if (JX_ADMIN_SEUL && aujNum() < JX_POUR_TOUS && !(roleAdminServeur() && !vueJoueur())) return false;   // 03/12 (Théo) : l'admin la voit même mode admin éteint ; jamais un joueur
     return true;
   } catch (e) { return false; }
 }
@@ -90,11 +92,13 @@ function jxTresorVisible() { try { return typeof TRESORS !== "undefined" && !!TR
 // v22.06 (Théo, 04/12) : 📜 Archives quitte les onglets (un lien « 📜 Mois passés » en bas du 🏆 Classement) ; à sa place 🎁 Objets, les objets gagnés aux jeux
 const JX_ONGLETS = [["jouer", "🎮", "Jouer"], ["classement", "🏆", "Classement"], ["stats", "📊", "Stats"], ["objets", "🎖️", "Butin"]];   // v22.07 (Théo, 04/12) : « 🎖️ Butin » plutôt qu'« objet »
 const JX_ARCHV = { on: false };   // 📜 les mois passés, ouverts depuis le Classement
-function jxOnglet() { try { const o = stock.get("versus.jxOnglet"); if (o === "archives") { JX_ARCHV.on = true; jxChoisirOnglet("classement"); return "classement"; }   /* l'ancien onglet 📜 : on rouvre les mois passés */ return JX_ONGLETS.some(x => x[0] === o) ? o : "jouer"; } catch (e) { return "jouer"; } }
+function jxOnglet() { try { const o = stock.get("versus.jxOnglet"); if (o === "archives") { JX_ARCHV.on = true; jxChoisirOnglet("classement"); return "classement"; }   /* l'ancien onglet 📜 : on rouvre les mois passés */ return jxOngletsVus().some(x => x[0] === o) ? o : "jouer"; } catch (e) { return "jouer"; } }
+/** les sous-onglets montrés (📊 Stats : l'admin seul tant que JX_STATS_ADMIN_SEUL) */
+function jxOngletsVus() { return JX_ONGLETS.filter(t => t[0] !== "stats" || jxStatsOn()); }
 function jxChoisirOnglet(o) { try { stock.set("versus.jxOnglet", o); } catch (e) { } }
 function htmlOngletsJeux() {
   const o = jxOnglet(), pas = jxAFaire() && o !== "jouer";
-  return '<div class="pod-tabs jx-tabs" role="group" aria-label="Les jeux">' + JX_ONGLETS.map(t => '<button type="button" data-jxo="' + t[0] + '" aria-pressed="' + (o === t[0]) + '"><span aria-hidden="true">' + t[1] + "</span>" + t[2] +
+  return '<div class="pod-tabs jx-tabs" role="group" aria-label="Les jeux">' + jxOngletsVus().map(t => '<button type="button" data-jxo="' + t[0] + '" aria-pressed="' + (o === t[0]) + '"><span aria-hidden="true">' + t[1] + "</span>" + t[2] +
     (t[0] === "jouer" ? '<i class="pastille jx-opas" aria-label="à faire"' + (pas ? "" : " hidden") + "></i>" : "") +
     (t[0] === "objets" && o !== "objets" && jxNouvJeux().length ? '<i class="pastille ecu-nb jx-onv" aria-label="nouvel objet">✨</i>' : "") + "</button>").join("") + "</div>";
 }
@@ -406,7 +410,7 @@ function htmlClassementJeux() {
       '</span><b class="jx-v">' + jxPts(x.pts) + "</b><small class=\"jx-e\">" + (x.or ? "⭐ " + x.or : "") + "</small></li>").join("") + "</ol>" +
     (ri >= 0 && R[ri].jeux ? '<p class="jx-rang">' + (fige ? "Ton rang final" : "Ton rang") + " : <b>" + (ri ? ri + 1 + "e" : "1er") + "</b> sur " + R.length + " · " + jxPts(R[ri].pts) + "</p>" : "") +
     (JX_REGLES.v ? "" : '<small class="jx-note">5·3·2·1 pts par jeu · égalité : ⭐ puis 2es, 3es, 4es places</small>') +   // (relecture jeu-joueur) pas en double quand le « ? » est ouvert
-    '<button type="button" class="jx-vcourbe" data-jx-courbe>📈 Voir la course au roi, jour par jour <span aria-hidden="true">›</span></button>' +   // 📈 (03/12, Théo) le lien vers la courbe (📊 Stats)
+    (jxStatsOn() ? '<button type="button" class="jx-vcourbe" data-jx-courbe>📈 Voir la course au roi, jour par jour <span aria-hidden="true">›</span></button>' : "") +   // 📈 (03/12, Théo) le lien vers la courbe (📊 Stats)
 
     '<div class="jx-regles" id="jx-regles"' + (JX_REGLES.v ? "" : " hidden") + '><small class="jx-note">Par jeu : 1er 5 pts · 2e 3 · 3e 2 · 4e 1. À égalité : le plus de ⭐, puis de 2es, de 3es, de 4es places, puis le premier arrivé à son dernier record. Seuls les jeux des cases ouvertes le jour même comptent. Les ⭐ (une par 1re place) restent le trophée de vitrine.</small>' +
     '<small class="jx-note">' + esc(fige ? (roiF ? "🎅 " + roiF + " gagne pour toujours : plaque Roi de Noël 2026, houx d'or, la livrée « Roi de Noël »" : "") : AV_ROI) + "</small></div></div>";

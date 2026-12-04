@@ -15,7 +15,7 @@ const ETAT_F = (jour, o) => ETAT(Object.assign({ jour, groupes: GROUPES(jour), o
     await allerCourse(p);
     const a = await p.evaluate(() => { const c = document.querySelector(".mj-carte.mj-t-formulaire"), b = c && c.querySelector("[data-mj-env]"); return c ? { ci: document.querySelector("#gp-piste").dataset.circuit, g: c.querySelectorAll(".mj-g").length, off: b.disabled, svg: !!c.querySelector("svg.mj-deco.mj-d2"), commun: !!c.querySelector(".mj-commun") } : null; });
     ok(a && a.ci === "djeddah" && a.g === 2 && a.off && a.svg && a.commun, "5/2 : la carte de février sous la piste (2 questions, décor, objectif commun) ; bouton éteint tant que la question obligatoire n'a pas de réponse" + tag + " " + JSON.stringify(a));
-    await p.locator(".mj-carte").screenshot({ path: DOSSIER + "/fevrier-carte" + suf + ".png" });
+    await p.locator(".mj-carte:visible").first().screenshot({ path: DOSSIER + "/fevrier-carte" + suf + ".png" });
     const clic = sel => p.evaluate(x => document.querySelector(x).click(), sel);
     await clic('.mj-g[data-mj-g="q1|4"] [data-mj-v="Clément"]');
     const b1 = await p.evaluate(() => document.querySelector("[data-mj-env]").disabled);
@@ -25,7 +25,7 @@ const ETAT_F = (jour, o) => ETAT(Object.assign({ jour, groupes: GROUPES(jour), o
     await p.evaluate(() => { const x = document.querySelector("[data-mj-env]"); x.click(); x.click(); }); await p.waitForTimeout(900);
     const f = await p.evaluate(() => ({ t: (document.querySelector(".mj-carte .mj-fait") || {}).textContent || "", g: document.querySelectorAll(".mj-carte .mj-g").length }));
     ok(envois.length === 1 && JSON.stringify(envois[0]) === JSON.stringify({ reponses: { "q1|4": "Clément", q2: "7" } }) && /Message inventé du geste/.test(f.t) && !f.g, "un seul geste envoyé (les deux réponses ensemble), puis la carte « fait »" + tag + " " + JSON.stringify(envois));
-    await p.locator(".mj-carte").screenshot({ path: DOSSIER + "/fevrier-fait" + suf + ".png" });
+    await p.locator(".mj-carte:visible").first().screenshot({ path: DOSSIER + "/fevrier-fait" + suf + ".png" });
     const deb = await p.evaluate(deborde(".mj-carte *")); ok(!err.length && !deb.length, "0 erreur JS, rien ne déborde à 390 px " + JSON.stringify([err, deb]) + tag);
     await ctx.close();
   }

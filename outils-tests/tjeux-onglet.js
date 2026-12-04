@@ -232,12 +232,12 @@ async function sauts(b, ancien) {
       const { ctx, p, err } = await page(b, { session: CLEMENT, ouvertes: [1, 2], route: { "**/js/18-jeux.js*": src } }), a = await empreinte(p); await ctx.close();
       ok(a.teaser.n === 1 && a.teaser.apres && a.teaser.html === TEASER_HTML && !a.jx && !err.length, "📊 le jour où JX_TEASER_TOUS = true : un joueur (Clément) voit la carte, sous le calendrier, et rien d'autre de la maquette", a.teaser); }
     // le jour où JX_ADMIN_SEUL passe à false : la carte disparaît d'elle-même (tout le monde a alors les vraies stats)
-    const src = fs.readFileSync(path.join(__dirname, "..", "js", "18-jeux.js"), "utf8").replace("const JX_ADMIN_SEUL = true;", "const JX_ADMIN_SEUL = false;").replace("const JX_TEASER_TOUS = false;", "const JX_TEASER_TOUS = true;");
+    const src = fs.readFileSync(path.join(__dirname, "..", "js", "18-jeux.js"), "utf8").replace("const JX_ADMIN_SEUL = true, JX_POUR_TOUS", "const JX_ADMIN_SEUL = false, JX_POUR_TOUS").replace("const JX_TEASER_TOUS = false;", "const JX_TEASER_TOUS = true;");
     const { ctx, p, err } = await page(b, { session: CLEMENT, ouvertes: [1, 2], route: { "**/js/18-jeux.js*": src } });
     const r = await p.evaluate(() => ({ tz: document.querySelectorAll(".jx-teaser").length, sw: !!document.querySelector(".jx-switch"), seul: JX_ADMIN_SEUL }));
     ok(r.seul === false && r.sw && r.tz === 0 && !err.length, "📊 JX_ADMIN_SEUL = false : un joueur a l'interrupteur 🏁 / 🎮 et la carte « Bientôt » a disparu d'elle-même", r);
     await ctx.close(); }
-  ok(fs.readFileSync(path.join(__dirname, "..", "js", "18-jeux.js"), "utf8").includes("const JX_ADMIN_SEUL = true;"), "un seul drapeau, JX_ADMIN_SEUL = true (réservé à l'admin) : à passer à false pour tout le monde");
+  ok(/const JX_ADMIN_SEUL = true, JX_POUR_TOUS = 20261204;/.test(fs.readFileSync(path.join(__dirname, "..", "js", "18-jeux.js"), "utf8")), "v22.09 (Théo, 04/12) : 🎮 Jeux ouvert à tous dès le 4/12/2026 (JX_POUR_TOUS), l'admin seul avant");
   // 2 → 5 · l'admin, mode allumé
   const CACHE = () => { const s = document.createElement("style"); s.id = "cap-cache"; s.textContent = ".tabbar, .topbar, header, .fab, .pastille-av { visibility: hidden !important; }"; document.head.appendChild(s); };
   const DECACHE = () => { const x = document.getElementById("cap-cache"); if (x) x.remove(); };

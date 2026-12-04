@@ -58,7 +58,7 @@ async function page(b, o) {
     localStorage.setItem("versus.ecuVue", "2d");   // l'Écurie est réglée en 2D : la vitrine doit quand même s'ouvrir en 3D
     window.VERSUS_LEGER = leger;   // la machine de test (sans carte graphique) passerait sinon en mode léger tout seul
     ["2026", "2027"].forEach(y => { localStorage.setItem("versus.gpVu." + y, y + "12"); localStorage.setItem("versus.baVu." + y, y + "12"); }); }, !!o.leger);
-  await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(1200);
+  await p.addInitScript(() => { new MutationObserver(() => document.querySelectorAll(".nv-bulle").forEach(x => x.remove())).observe(document, { childList: true, subtree: true }); });   /* v22.09 : la bulle « nouveaux objets » (testée dans tvitrine-perso) */ await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(1200);
   await p.evaluate(() => {
     document.querySelectorAll(".revel, .regles, .tuto, .bulle-portrait, .ba, .av-ov, .nvs, .af3d").forEach(x => x.remove());
     // compteur des voitures 3D vivantes (chaque Piste.vitrine montée, moins celles arrêtées)
@@ -87,7 +87,7 @@ const ETATV = () => {
     await p.evaluate(() => document.querySelector("#vers-fiches") && document.querySelector("#vers-fiches").click()); await w(p, 900);   // le bouton « 🏆 Vitrines » du Classement
     let e = await p.evaluate(ETATV);
     ok(e.vue === "fiche" && e.fiche === "Kévin", "« 🏆 Vitrines » ouvre MA vitrine " + JSON.stringify([e.vue, e.fiche]));
-    ok(JSON.stringify(e.blocs) === JSON.stringify(["pastilles", "entete", "vitrine", "voiture", "chiffres"]), "ordre des blocs : pastilles, en-tête, vitrine, sa F1, Ses chiffres " + JSON.stringify(e.blocs));
+    ok(JSON.stringify(e.blocs.filter(x => !/vit-modif/.test(x))) === JSON.stringify(["pastilles", "entete", "vitrine", "voiture", "chiffres"]), "ordre des blocs : pastilles, en-tête, vitrine, sa F1, Ses chiffres " + JSON.stringify(e.blocs));
     ok(e.vivantes === 1 && e.canvas === 1 && e.fiche3d && e.fiche3d.nom === "Kévin", "ma vitrine : UNE voiture 3D, la mienne " + JSON.stringify([e.vivantes, e.canvas, e.fiche3d && e.fiche3d.nom]));
     ok(e.ecuVue === "2d" && e.bouton === "✏️ 2D", "ouverte en 3D même si l'Écurie est en 2D, bouton « ✏️ 2D » " + JSON.stringify([e.ecuVue, e.bouton]));
     ok(e.chiffres && !e.chiffres.open && !e.chiffres.hero && /Tes chiffres/.test(e.chiffres.titre), "« 📈 Tes chiffres » replié par défaut sur ma vitrine " + JSON.stringify(e.chiffres));

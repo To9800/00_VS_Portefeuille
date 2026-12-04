@@ -71,7 +71,7 @@ function htmlVitMontrer(qui, e, col) {
   // 🏅 badges
   const tous = badgesChoix(qui), vus = badgesAffiches(qui, e).map(b => b.id), auto = !Array.isArray(e.badges), aucun = !auto && !e.badges.length;
   const bdg = tous.length ? '<div class="vit-bdgs" role="group" aria-label="Badges à côté de ton nom">' + tous.map(b => { const on = vus.includes(b.id);
-      return '<button type="button" class="vit-bdg' + (on ? " on" : "") + '" data-vit-bdg="' + esc(b.id) + '" aria-pressed="' + on + '"><span class="ico" aria-hidden="true">' + b.ico + "</span>" + esc(b.nom) + (on ? ' <i aria-hidden="true">📌</i>' : "") + "</button>"; }).join("") + "</div>" +
+      return '<button type="button" class="vit-bdg' + (on ? " on" : "") + '" data-vit-bdg="' + esc(b.id) + '" aria-pressed="' + on + '"><span class="ico" aria-hidden="true">' + b.ico + "</span>" + esc(b.nom) + (on && !auto ? ' <i aria-hidden="true">📌</i>' : "") + "</button>"; }).join("") + "</div>" +
       '<p class="vit-aide">' + (aucun ? "Aucun badge affiché." : auto ? "L'appli choisit tes 3 plus beaux badges." : "Jusqu'à 3 badges ; touche-en un pour l'afficher ou le retirer.") + "</p>" +
       '<div class="vit-modes">' + (aucun ? "" : '<button class="btn ghost" type="button" data-vit-bdg-mode="aucun">🚫 Aucun</button>') + (auto ? "" : '<button class="btn ghost" type="button" data-vit-bdg-mode="auto">✨ L\'appli choisit</button>') + "</div>"
     : '<p class="vit-aide">Pas encore de badge : ils se gagnent avec les succès de la saison.</p>';
@@ -83,9 +83,9 @@ function htmlVitMontrer(qui, e, col) {
   // 🔘 le médaillon : expliqué en une phrase, avec son dessin
   const md = medaillonDe(e.plaque), on = e.medaillon !== false;
   const med = md ? '<div class="vit-med"><span class="vit-mdi" aria-hidden="true">' + md + '</span><span class="vit-mt"><b>Le médaillon de ta plaque</b><small>Le petit rond à côté de ton nom au Classement. Il vient de ta plaque « ' + esc(ITEMS.plaque[e.plaque]) + " » : pour en changer, change de plaque.</small></span>" +
-      '<button type="button" class="vit-sw" role="switch" data-vit-medaillon aria-checked="' + on + '" aria-label="Montrer le médaillon au Classement"><i></i></button></div>'
+      '<span class="vit-swl"><button type="button" class="vit-sw" role="switch" data-vit-medaillon aria-checked="' + on + '" aria-label="Montrer le médaillon au Classement"><i></i></button><small>' + (on ? "Montré" : "Caché") + "</small></span></div>"
     : '<div class="vit-med sans"><span class="vit-mdi" aria-hidden="true">🔘</span><span class="vit-mt"><b>Le médaillon de ta plaque</b><small>Le petit rond à côté de ton nom au Classement. ' + (e.plaque === "aucune" ? "Tu n'as pas de plaque." : "Ta plaque « " + esc(ITEMS.plaque[e.plaque]) + " » n'en a pas.") + " Seules les plaques Épique et Légende (🔘 ci-dessus) en ont un.</small></span></div>";
-  return hero +
+  return '<p class="vit-aide vit-quoi">👆 C\'est ta vitrine : ce que les autres voient quand ils touchent ton nom au Classement.</p>' + hero +
     '<h3 class="s-h3">⭐ Ma pièce maîtresse</h3>' + m +
     '<h3 class="s-h3">👀 Ce que les autres voient <small>ta ligne au Classement</small></h3>' + ligne +
     '<h3 class="s-h3">🏅 Mes badges <small>à côté de ton nom</small></h3>' + bdg +
@@ -164,7 +164,7 @@ function annoncerNouveauxObjets() {
     const [s, id] = l[0].split("."), un = l.length === 1, e = equipDe(qui);
     let org = ""; try { org = (texteOrigineItem(qui, s, id) || {}).t || ""; } catch (er) { }
     const b = document.createElement("div"); b.className = "nv-bulle"; b.setAttribute("role", "status");
-    b.innerHTML = '<span class="nv-v" aria-hidden="true">' + (un ? vignetteItem(s, id, qui, e) : "✨") + '</span><span class="nv-t"><b>✨ ' + (un ? "Nouveau : " + esc(vitNomObjet(s, id)) : l.length + " nouveaux objets") + "</b><small>" + esc(un ? org : l.map(k => { const [a, c] = k.split("."); return ITEMS[a][c]; }).join(", ")) + "</small></span>" +
+    b.innerHTML = '<span class="nv-v" aria-hidden="true">' + (un ? vignetteItem(s, id, qui, e) : "🎁") + '</span><span class="nv-t"><b>✨ ' + (un ? "Nouveau : " + esc(vitNomObjet(s, id)) : l.length + " nouveaux objets") + "</b><small>" + esc(un ? org : l.map(k => { const [a, c] = k.split("."); return ITEMS[a][c]; }).join(", ")) + "</small></span>" +
       '<button class="btn acc" type="button" data-nv="ok">' + (un ? (s === "plaque" ? "Mettre" : "Équiper") : "Voir") + '</button><button class="nv-x" type="button" data-nv="x" aria-label="Fermer">✕</button>';
     document.body.appendChild(b);
     b.querySelector('[data-nv="x"]').addEventListener("click", () => b.remove());

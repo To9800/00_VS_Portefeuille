@@ -4205,3 +4205,8 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .vit-modif { margin: 10px 0 0; }
 .jx-tro { margin-top: 4px; }
 .jx-tro .vit { gap: 10px; }
+/* v22.07 (relecture jeu-joueur) · l'interrupteur du médaillon dit « Montré » / « Caché » */
+.vit-swl { display: grid; justify-items: center; gap: 2px; } .vit-swl small { font-size: 11px; color: var(--muted); }
+.vit-quoi { margin: 0 0 2px; }
+/* v22.07 (relecture jeu-joueur) · la plaque émaillée tient entière dans les petites cases (Collection, pièce maîtresse, Butin, Vitrine) */
+.vit-it .pq-pe { zoom: .62; } .vit-mv .pq-pe { zoom: .5; } .jx-ov .pq-pe { zoom: .4; } .vit-pl .pq-pe { zoom: .8; } .nv-v .pq-pe { zoom: .45; }

@@ -85,6 +85,10 @@ const tour = async p => p.evaluate(async () => {
     const ids = [...document.querySelectorAll(sel)].map(b => b.dataset[at]);
     for (const id of ids) { const b = document.querySelector(sel.split(",")[0].replace(/\]$/, '="' + id + '"]')); if (b) b.click(); await z(450); regarde("podium:" + m + ":" + id); } }
   if (typeof jxChoisir === "function") jxChoisir("bourse");
+  let regles = "";   // 📖 les règles s'ouvrent aussi, et parlent de 🎖️ Butin / 🗄️ Vitrine quand la vitrine est là
+  try { ouvrirRegles(); await z(500); regles = document.body.innerText; document.querySelectorAll(".regles, .rg-ov, .ov").forEach(x => x.remove()); vu.push("règles"); } catch (e) { vide.push("règles : " + e.message); }
+  const vitrine = typeof vitrineActive === "function" && vitrineActive();
+  if (vitrine && typeof saisonJouee === "function" && saisonJouee() && !/Butin/.test(regles)) vide.push("règles sans Butin");
   return { vide, vu };
 });
 (async () => { const b = await chromium.launch();

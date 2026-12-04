@@ -49,7 +49,7 @@ function htmlAwards() {
   if (!AW_ESSAIS) { AW_ESSAIS = 1; setTimeout(awAnnonceUneFois, 900); }
   const fait = AWS.srv && AWS.srv.monVote;
   return '<div><h3 class="s-h3">🏆 Les Versus Awards <small>' + AW.annee + "</small></h3></div>" +
-    '<div class="c-action aw-carte"><p>Vote pour <b>la plus belle carte 2D</b>, <b>la plus belle carte 3D</b> et <b>le petit jeu de l\'année</b>. 2 minutes, anonyme, jusqu\'au 31 décembre. Résultats le 1<sup>er</sup> janvier.</p>' +
+    '<div class="c-action aw-carte"><p>Vote pour <b>la plus belle carte 2D</b>, <b>la plus belle carte 3D</b> et <b>le petit jeu de l\'année</b>. 3 minutes, anonyme, jusqu\'au 31 décembre. Résultats le 1<sup>er</sup> janvier. <small>(En plus du 🗳️ Coup de la saison, plus bas.)</small></p>' +
     '<button class="btn acc" type="button" data-aw-ouvrir>' + (fait ? "✓ Revoir ou changer mon vote" : "🏆 Voter") + "</button></div>";
 }
 let AW_ESSAIS = 0;
@@ -63,14 +63,14 @@ function awAnnonceUneFois() {
 /* ---------- l'écran ---------- */
 /** o.apercu : aperçu admin (rien n'est envoyé) ; o.annonce : ouverture par l'annonce du 15 décembre ; o.etape : « galerie » ou « res » */
 function ouvrirAwards(o) {
-  o = o || {}; document.querySelectorAll(".aw-ov").forEach(x => x.remove());
+  o = o || {}; document.querySelectorAll(".aw-ov").forEach(x => x._fermer ? x._fermer() : x.remove());
   if (!AWV || AWV.apercu !== !!o.apercu) AWV = { apercu: !!o.apercu, etape: "intro", d2: null, d3: null, j: null, m: "", pile: [] };
-  if (o.etape) AWV.etape = o.etape; else if (AWV.etape === "merci" || AWV.etape === "res" || AWV.etape === "galerie") AWV.etape = "intro";
+  if (o.etape) AWV.etape = o.etape; else if (AWV.etape === "aw_fin" || AWV.etape === "res" || AWV.etape === "galerie") AWV.etape = "intro";
   AWV.annonce = !!o.annonce;
   const ov = document.createElement("div"); ov.className = "regles aw-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "Versus Awards " + AW.annee);
   ov.innerHTML = '<div class="rg-c"><div class="rg-h"><b>🏆 Versus Awards ' + AW.annee + (AWV.apercu ? ' <small class="aw-ap">aperçu</small>' : "") + '</b><button class="icon-btn rg-x" type="button" aria-label="Fermer">✕</button></div><div class="rg-corps aw-corps"></div></div>';
   document.body.appendChild(ov);
-  const fermer = () => { ov.remove(); document.removeEventListener("keydown", clavier); };
+  const fermer = () => { ov.remove(); document.removeEventListener("keydown", clavier); }; ov._fermer = fermer;
   const clavier = ev => { if (ev.key === "Escape") fermer(); };
   document.addEventListener("keydown", clavier);
   ov.querySelector(".rg-x").addEventListener("click", fermer); ov.addEventListener("click", ev => { if (ev.target === ov) fermer(); });
@@ -82,7 +82,7 @@ function ouvrirAwards(o) {
 function awRendre(ov) {
   const c = ov.querySelector(".aw-corps"), e = AWV.etape;
   c.innerHTML = e === "intro" ? awHtmlIntro() : e === "d2" || e === "d3" ? awHtmlDuel(e) : e === "fin2" || e === "fin3" ? awHtmlChamp(e === "fin2" ? "d2" : "d3") :
-    e === "jeu" ? awHtmlJeu() : e === "mot" ? awHtmlMot() : e === "merci" ? awHtmlMerci() : e === "galerie" ? awHtmlGalerie() : e === "res" ? awHtmlResOv() : "";
+    e === "jeu" ? awHtmlJeu() : e === "mot" ? awHtmlMot() : e === "aw_fin" ? awHtmlMerci() : e === "galerie" ? awHtmlGalerie() : e === "res" ? awHtmlResOv() : "";
   c.scrollTop = 0;
   if (e === "d2" || e === "d3") { const T = AWV[e], d = awDuel(T); if (d && T.tour[T.i + 2]) [T.tour[T.i + 2], T.tour[T.i + 3]].filter(Boolean).forEach(x => { const i = new Image(); i.src = awImg(x, e === "d2" ? "2d" : "3d"); }); }
   const f = c.querySelector("[data-aw-focus]"); if (f) try { f.focus({ preventScroll: true }); } catch (x) { /* rien */ }
@@ -91,8 +91,8 @@ function awHtmlIntro() {
   const S = AWS.srv, fait = !AWV.apercu && S && S.monVote, clos = !AWV.apercu && !awOuvert();
   return '<div class="aw-intro">' + (AWV.annonce ? '<p class="aw-tag">📣 Nouveau</p>' : "") +
     "<h4>Les plus belles cartes de l'année, c'est vous qui choisissez</h4>" +
-    '<ol class="aw-etapes"><li><span aria-hidden="true">🗺️</span><b>La plus belle carte 2D</b><small>des duels : touche la carte que tu préfères</small></li>' +
-    '<li><span aria-hidden="true">🌐</span><b>La plus belle carte 3D</b><small>pareil, vue d\'hélicoptère</small></li>' +
+    '<ol class="aw-etapes"><li><span aria-hidden="true">🗺️</span><b>La plus belle carte 2D</b><small>12 duels rapides : touche la carte que tu préfères</small></li>' +
+    '<li><span aria-hidden="true">🌐</span><b>La plus belle carte 3D</b><small>12 duels, vue d\'hélicoptère</small></li>' +
     '<li><span aria-hidden="true">🎮</span><b>Le petit jeu de l\'année</b><small>un seul parmi les 36</small></li>' +
     '<li><span aria-hidden="true">💬</span><b>Un mot, si tu veux</b><small>ce que tu as préféré en ' + AW.annee + "</small></li></ol>" +
     '<p class="info">🤫 Anonyme : personne ne voit ton vote, seulement les totaux en %. ' + (AWV.apercu ? "Aperçu admin : rien n'est envoyé." : "Tu peux revoter jusqu'au 31 décembre. Résultats le 1<sup>er</sup> janvier dans 🎮 Jeux › 📊 Stats.") +
@@ -104,10 +104,10 @@ function awHtmlIntro() {
 }
 function awHtmlDuel(cat) {
   const T = AWV[cat], d = awDuel(T), v = cat === "d2" ? "2d" : "3d", n = T.duels.length + 1;
-  return '<div class="aw-duel-t"><b>' + (cat === "d2" ? "🗺️ La plus belle carte 2D" : "🌐 La plus belle carte 3D") + "</b><small>duel " + n + " / " + AW_NDUELS + "</small></div>" +
+  return '<div class="aw-duel-t" tabindex="-1" data-aw-focus aria-label="' + (cat === "d2" ? "Carte 2D" : "Carte 3D") + ", duel " + n + " sur " + AW_NDUELS + ' : laquelle est la plus belle ?"><b>' + (cat === "d2" ? "🗺️ La plus belle carte 2D" : "🌐 La plus belle carte 3D") + "</b><small>étape " + (cat === "d2" ? 1 : 2) + " / 4 · duel " + n + " / " + AW_NDUELS + "</small></div>" +
     '<div class="aw-barre" aria-hidden="true"><i style="width:' + Math.round(100 * (n - 1) / AW_NDUELS) + '%"></i></div>' +
     '<p class="aw-q">Laquelle est la plus belle ? Touche-la.</p><div class="aw-duo">' +
-    d.map((c, i) => '<button type="button" class="aw-c" data-aw-pick="' + c + '"' + (i ? "" : " data-aw-focus") + ' aria-label="' + esc(awNomCarte(c)) + '"><img src="' + awImg(c, v) + '" alt="" width="960" height="600" decoding="async"><span>' + esc(awNomCarte(c)) + "<small>" + esc(awQuand(c)) + "</small></span></button>").join('<span class="aw-vs" aria-hidden="true">VS</span>') + "</div>" +
+    d.map(c => '<button type="button" class="aw-c" data-aw-pick="' + c + '" aria-label="' + esc(awNomCarte(c)) + '"><img src="' + awImg(c, v) + '" alt="" width="960" height="600" decoding="async"><span>' + esc(awNomCarte(c)) + "<small>" + esc(awQuand(c)) + "</small></span></button>").join('<span class="aw-vs" aria-hidden="true">VS</span>') + "</div>" +
     (AWV.pile.length ? '<button type="button" class="aw-lien" data-aw="annuler">↩︎ Revenir au duel d\'avant</button>' : "");
 }
 function awHtmlChamp(cat) {
@@ -134,29 +134,29 @@ function awHtmlMerci() {
     '<div class="aw-trio">' + [["d2", "2d"], ["d3", "3d"]].map(([k, v]) => '<figure><img src="' + awImg(AWV[k].champ, v) + '" alt="" width="960" height="600"><figcaption>' + v.toUpperCase() + " · " + esc(awNomCarte(AWV[k].champ)) + "</figcaption></figure>").join("") + "</div>" +
     (AWV.j ? '<p>🎮 ' + esc(awNomJeu(AWV.j)) + "</p>" : "") +
     '<p class="info">Résultats le 1<sup>er</sup> janvier ' + (AW.annee + 1) + " dans 🎮 Jeux › 📊 Stats. Tu peux revoter jusqu'au 31 décembre.</p>" +
-    '<button class="btn" type="button" data-aw="galerie" data-aw-focus>🎬 La galerie des cartes</button>' + (AWV.apercu ? '<button class="btn" type="button" data-aw="res">📊 Les résultats (inventés)</button>' : "") + "</div>";
+    '<button class="btn" type="button" data-aw="galerie">🎬 La galerie des cartes</button>' + (AWV.apercu ? '<button class="btn" type="button" data-aw="res">📊 Les résultats (inventés)</button>' : "") + '<button class="btn acc" type="button" data-aw="fermer">Fermer ✓</button></div>';
 }
 function awHtmlGalerie() {
   return '<div class="aw-duel-t"><b>🎬 La galerie des cartes</b><small>' + AW_CARTES.length + " mondes, en 2D et en 3D</small></div>" +
     '<button type="button" class="aw-lien" data-aw="retour" data-aw-focus>‹ Retour</button>' +
     AW_CARTES.map(c => { const G = GPS[c] || {};
       return '<section class="aw-gm"><h5>' + esc(awNomCarte(c)) + " <small>" + esc(awQuand(c)) + "</small></h5>" + (G.txt ? "<p>" + esc(G.txt) + "</p>" : "") +
-        '<div class="aw-gm-i"><figure><img src="' + awImg(c, "2d") + '" alt="" loading="lazy" width="960" height="600"><figcaption>🗺️ Carte 2D</figcaption></figure><figure><img src="' + awImg(c, "3d") + '" alt="" loading="lazy" width="960" height="600"><figcaption>🌐 Hélico 3D</figcaption></figure></div></section>'; }).join("");
+        '<div class="aw-gm-i"><figure><img src="' + awImg(c, "2d") + '" alt="" loading="lazy" width="960" height="600"><figcaption>🗺️ Carte 2D</figcaption></figure><figure><img src="' + awImg(c, "3d") + '" alt="" loading="lazy" width="960" height="600"><figcaption>🌐 Carte 3D</figcaption></figure></div></section>'; }).join("");
 }
 
 /* ---------- les résultats : en % de duels gagnés, et le nombre de fois « championne » (la préférée d'un votant) ---------- */
 function awResInventes() {
   const h = s => { let x = 7; for (const ch of s) x = (x * 31 + ch.charCodeAt(0)) % 9973; return x; };
-  const cat = v => AW_CARTES.map(c => ({ c, pct: 20 + h(c + v) % 75, champ: h(v + c) % 3 })).sort((a, b) => b.pct - a.pct || b.champ - a.champ);
+  const cat = v => AW_CARTES.map(c => ({ c, pct: 20 + h(c + v) % 75, champ: h(v + c) % 3 })).sort((a, b) => b.champ - a.champ || b.pct - a.pct);
   const J = awJeux().flatMap(x => x[1]).slice(0, 36).map(j => ({ j, w: h(j) % 9 })).filter(x => x.w > 6).slice(0, 4), t = J.reduce((s, x) => s + x.w, 0) || 1;
   return { participants: 5, d2: cat("2d"), d3: cat("3d"), jeux: J.map(x => ({ j: x.j, pct: Math.round(100 * x.w / t) })), invente: true };
 }
 function htmlAwRes(r, mots) {
   if (!r || !r.participants) return '<p class="info">Personne n\'a voté.</p>';
   const MED = ["🥇", "🥈", "🥉"], cat = (k, v, t) => { const l = r[k] || []; if (!l.length) return "";
-    return '<div class="aw-rs"><h5>' + t + "</h5>" + '<div class="aw-pod">' + l.slice(0, 3).map((x, i) => '<figure class="p' + (i + 1) + '"><img src="' + awImg(x.c, v) + '" alt="" loading="lazy" width="960" height="600"><figcaption><b>' + MED[i] + " " + esc(awNomCarte(x.c)) + "</b><small>" + x.pct + " % de duels gagnés" + (x.champ ? " · 👑 ×" + x.champ : "") + "</small></figcaption></figure>").join("") + "</div>" +
+    return '<div class="aw-rs"><h5>' + t + "</h5>" + '<div class="aw-pod">' + l.slice(0, 3).map((x, i) => '<figure class="p' + (i + 1) + '"><img src="' + awImg(x.c, v) + '" alt="" loading="lazy" width="960" height="600"><figcaption><b>' + MED[i] + " " + esc(awNomCarte(x.c)) + "</b><small>" + (x.champ ? "👑 préférée de " + x.champ + " pilote" + (x.champ > 1 ? "s" : "") + " · " : "") + x.pct + " % de duels gagnés</small></figcaption></figure>").join("") + "</div>" +
       (l.length > 3 ? "<details><summary>Tout le classement</summary><ol class=\"aw-l\" start=\"4\">" + l.slice(3).map(x => "<li><span>" + esc(awNomCarte(x.c)) + '</span><i style="--p:' + x.pct + '%"></i><b>' + x.pct + " %</b></li>").join("") + "</ol></details>" : "") + "</div>"; };
-  return '<p class="info">' + r.participants + " votant" + (r.participants > 1 ? "s" : "") + " · un tournoi de duels par votant ; 👑 = la préférée d'un votant." + (r.invente ? " <b>Résultats inventés (aperçu).</b>" : "") + "</p>" +
+  return '<p class="info">' + r.participants + " pilote" + (r.participants > 1 ? "s ont" : " a") + " voté ; chacun a fait 12 duels par catégorie. 👑 = la préférée d'un pilote." + (r.invente ? " <b>Résultats inventés (aperçu).</b>" : "") + "</p>" +
     cat("d2", "2d", "🗺️ La plus belle carte 2D") + cat("d3", "3d", "🌐 La plus belle carte 3D") +
     ((r.jeux || []).length ? '<div class="aw-rs"><h5>🎮 Le petit jeu de l\'année</h5><ol class="aw-l">' + r.jeux.map((x, i) => "<li><span>" + (MED[i] || "") + " " + esc(awNomJeu(x.j)) + '</span><i style="--p:' + x.pct + '%"></i><b>' + x.pct + " %</b></li>").join("") + "</ol></div>" : "") +
     (mots && mots.length ? '<div class="aw-rs"><h5>💬 Vos mots <small>admin seul, sans nom</small></h5><ul class="aw-mots">' + mots.map(m => "<li>« " + esc(m) + " »</li>").join("") + "</ul></div>" : "");
@@ -178,10 +178,11 @@ function awStatsCorps(S) { return "<h4>🏆 Versus Awards " + AW.annee + "</h4>"
 function awClic(ev, ov) {
   const b = ev.target.closest("[data-aw], [data-aw-pick], [data-aw-jeu]"); if (!b || !ov.contains(b)) return;
   const a = b.dataset.aw, sauver = () => AWV.pile.push(JSON.stringify({ etape: AWV.etape, d2: AWV.d2, d3: AWV.d3 }));
-  if (b.dataset.awPick) { const cat = AWV.etape; if (cat !== "d2" && cat !== "d3" || b.classList.contains("pris")) return;
+  if (b.dataset.awPick) { const cat = AWV.etape; if (cat !== "d2" && cat !== "d3" || ov.querySelector(".aw-c.pris")) return;   // un seul choix à la fois (double toucher rapide)
     sauver(); b.classList.add("pris"); ov.querySelectorAll(".aw-c").forEach(x => { if (x !== b) x.classList.add("perdu"); });
     setTimeout(() => { awChoisir(AWV[cat], b.dataset.awPick); if (AWV[cat].champ) AWV.etape = cat === "d2" ? "fin2" : "fin3"; awRendre(ov); }, ANIM ? 280 : 0); return; }
-  if (b.dataset.awJeu) { AWV.j = b.dataset.awJeu; awRendre(ov); const s = ov.querySelector('[data-aw-jeu="' + AWV.j + '"]'); if (s) s.scrollIntoView({ block: "nearest" }); return; }
+  if (b.dataset.awJeu) { AWV.j = b.dataset.awJeu; ov.querySelectorAll("[data-aw-jeu]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));   // sans tout redessiner : la puce choisie reste à sa place
+    const ok = ov.querySelector('[data-aw="jeuok"]'); if (ok) { ok.disabled = false; ok.textContent = "Valider ▸"; } return; }
   if (a === "go") { AWV.d2 = awTournoi(); AWV.d3 = awTournoi(); AWV.pile = []; AWV.etape = "d2"; }
   else if (a === "annuler") { const p = AWV.pile.pop(); if (p) { const x = JSON.parse(p); AWV.etape = x.etape; AWV.d2 = x.d2; AWV.d3 = x.d3; } }
   else if (a === "suite") { sauver(); AWV.etape = AWV.etape === "fin2" ? "d3" : "jeu"; }
@@ -190,13 +191,14 @@ function awClic(ev, ov) {
   else if (a === "res") { AWV.retour = AWV.etape; AWV.etape = "res"; }
   else if (a === "retour") AWV.etape = AWV.retour || "intro";
   else if (a === "envoyer") { awEnvoyer(ov, b); return; }
+  else if (a === "fermer") { ov.querySelector(".rg-x").click(); return; }
   awRendre(ov);
 }
 async function awEnvoyer(ov, b) {
-  if (AWV.apercu) { AWV.etape = "merci"; awRendre(ov); return; }
+  if (AWV.apercu) { AWV.etape = "aw_fin"; awRendre(ov); return; }
   b.disabled = true; b.textContent = "Envoi…";
   const r = await posterAdmin({ action: "awards", op: "voter", d2: AWV.d2.duels, d3: AWV.d3.duels, j: AWV.j, m: AWV.m });
-  if (r && r.ok) { if (r.awards) { AWS.srv = r.awards; AWS.t = Date.now(); } toast(r.message || "Vote enregistré."); AWV.etape = "merci"; if (ov.isConnected) awRendre(ov); rendreTrophees(); }
+  if (r && r.ok) { if (r.awards) { AWS.srv = r.awards; AWS.t = Date.now(); } toast(r.message || "Vote enregistré."); AWV.etape = "aw_fin"; if (ov.isConnected) awRendre(ov); rendreTrophees(); }
   else { toast((r && r.message) || "Envoi impossible : réessaie."); b.disabled = false; b.textContent = "🏆 Envoyer mon vote"; }
 }
 document.addEventListener("click", ev => {

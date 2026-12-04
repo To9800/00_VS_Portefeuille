@@ -378,7 +378,7 @@ function htmlTuilesJeux(T, att) {
 }
 /** 🧮 ce que montrent Classement et Stats : les classements de chaque jeu vu (serveur + mon record de l'appareil), ou un texte d'attente */
 function jxDonnees() {
-  const S = typeof AVENT_SRV !== "undefined" ? AVENT_SRV : null, jeux = jxJeuxVus(), moi = jxNom();
+  const S = typeof aventVu === "function" ? aventVu() : null, jeux = jxJeuxVus(), moi = jxNom();
   if (!S) return { attente: "⏳ Les scores de la bande arrivent…" };
   if (!jeux.length) return { attente: "Les stats arrivent avec le premier jeu du calendrier." };
   const C = {}; jeux.forEach(j => { const brut = S.classements && Array.isArray(S.classements[j]) ? S.classements[j] : [];   // + les champs facultatifs du serveur (depuis, premier)

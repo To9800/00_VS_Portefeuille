@@ -58,7 +58,7 @@ function htmlApercus() {
   if (mj.length) h += '<div class="adm-etiq">🎲 Mini-jeux 2027 · un bouton par mois</div><div class="adm-grille">' + mj.map(([m, i]) => {
     const id = "mj" + (i + 1), attr = i === 9 ? 'data-baticket="1"' : 'data-bamj="' + (202701 + i) + '"';
     return '<button type="button" class="adm-mois' + (m[3] ? " jeu" : "") + '" ' + attr + ' title="Sort le ' + sortieApercu(id) + " · proposé jusqu'au " + finLisible(id) + '"><i aria-hidden="true">' + m[0] + "</i><b>" + m[1] + "</b><small>" + m[2] + "</small></button>"; }).join("") + "</div>";
-  if (apercuVisible("sem1")) h += '<div class="adm-etiq">🎯 Petits jeux de la semaine</div>' + admTuile('data-basem="1"', "🎯", "Les 36 petits jeux de 2027", "janvier à décembre, 3 par mois, tous jouables : rien n'est envoyé",
+  if (apercuVisible("sem1")) h += '<div class="adm-etiq">🎯 Petits jeux de la semaine</div>' + admTuile('data-basem="1"', "🎯", "Les petits jeux de 2027", "deux par mois (le 8 et le 19), ceux qui sont prêts, jouables : rien n'est envoyé",
     '<em class="fin">→ ' + sortieApercu("sem1") + "<small>fin " + finLisible("sem1") + "</small></em>");
   h += '<div class="adm-etiq">🏆 Fin de saison</div>' + admTuile('data-baaw="1"', "🏆", "Versus Awards 2027", "le vote du 15 décembre 2027 : cartes 2D et 3D, petit jeu de l'année ; rien n'est envoyé", '<em class="fin">→ 15/12/27<small>fin 31/12/27</small></em>');
   if (janv.length) h += '<div class="adm-etiq">📅 ' + (avant ? "Avant le 1<sup>er</sup> janvier" : "Sortis en janvier") + "</div>" + janv.map(a => admTuile(a[1] + '="1"', a[2], a[3], a[4],

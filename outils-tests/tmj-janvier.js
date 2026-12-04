@@ -12,7 +12,7 @@ const { chromium, DOSSIER, ETAT, MJ_ETAT, FINI_JANV, page, allerCourse, allerVit
         mj: c => c.op === "geste" ? (fait = true, { ok: true, message: "Message inventé : +3.", etat: ETAT({ fait: true, jour: 1, scene: { a: 5, b: 4, anim: 1 } }) }) : MJ_ETAT(202701, ETAT({ fait, jour: 1 })) });
       // d'autres fenêtres du 1er janvier (nouvelles règles…) passent d'abord : la révélation attend qu'elles se ferment
       const avant = await p.evaluate(() => !!document.querySelector(".mj-rev")); await p.evaluate(() => document.querySelectorAll(".tuto, .revel:not(.mj-rev)").forEach(x => x.remove())); await p.waitForTimeout(3600);
-      const r = await p.evaluate(() => { const o = document.querySelector(".mj-rev"); return o ? { t: o.textContent, regle: o.querySelectorAll(".mj-rv-regle li").length, plaque: !!o.querySelector(".plaque.pl-epice, .pq-pe") } : null; });
+      const r = await p.evaluate(() => { const o = document.querySelector(".mj-rev"); return o ? { t: o.textContent, regle: o.querySelectorAll(".mj-rv-regle li").length, plaque: !!o.querySelector(".plaque.pl-epice, .pq-pe, .pe-em-sable") } : null; });
       ok(!avant && !!r && /Jeu d'essai/.test(r.t) && r.regle === 2 && r.plaque && /Aucun point/i.test(r.t), "1/1 : révélation plein écran, après les autres fenêtres du jour (titre, règle, objet à gagner, aucun point)" + tag + " " + JSON.stringify(r && r.regle));
       await p.waitForTimeout(sombre ? 1400 : 1400); await p.screenshot({ path: DOSSIER + "/revelation" + suf + ".png" });
       await p.click(".mj-rev [data-mj-go]"); await p.waitForTimeout(2200);
@@ -36,7 +36,7 @@ const { chromium, DOSSIER, ETAT, MJ_ETAT, FINI_JANV, page, allerCourse, allerVit
     for (const [qui, reduit] of [["Clément", false], ["Kévin", true]]) {
       const { ctx, p, err } = await page(b, { quand: "2027-02-01T09:00:00", sombre, reduit, session: { role: "perso", nom: qui }, jusqua: 202701, mj: () => MJ_ETAT(202702, null, [FINI_JANV(["Kévin"])]) });
       await p.waitForTimeout(1500); await p.evaluate(() => document.querySelectorAll(".tuto, .revel:not(.mj-cer):not(.mj-rev)").forEach(x => x.remove())); await p.waitForTimeout(3600);
-      const c = await p.evaluate(() => { const o = document.querySelector(".mj-cer"); return o ? { t: o.textContent, plaque: !!o.querySelector(".plaque.pl-epice, .pq-pe"), ver: !!o.querySelector(".mj-scene svg.mj-deco"), reduit: o.classList.contains("reduit") } : null; });
+      const c = await p.evaluate(() => { const o = document.querySelector(".mj-cer"); return o ? { t: o.textContent, plaque: !!o.querySelector(".plaque.pl-epice, .pq-pe, .pe-em-sable"), ver: !!o.querySelector(".mj-scene svg.mj-deco"), reduit: o.classList.contains("reduit") } : null; });
       ok(!!c && /Kévin/.test(c.t) && /Titre d'essai/.test(c.t) && c.plaque && c.ver && /Aucun point/.test(c.t) && !/€/.test(c.t) && c.reduit === reduit, "1/2 : cérémonie de fin vue par " + qui + " (gagnant, titre, objet, le décor, aucun point, jamais d'euros)" + (reduit ? " (animations réduites)" : "") + tag);
       if (!reduit) { await p.waitForTimeout(1600); await p.screenshot({ path: DOSSIER + "/ceremonie" + suf + ".png" }); }
       await p.click(".mj-cer [data-mj-vit]"); await p.waitForTimeout(1200);

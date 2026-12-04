@@ -200,16 +200,32 @@ function jxTuiles(S, C, joues) {
     if (se && se.n) T.push({ k: "serie", ico: "🔥", v: jxPl(se.n, "jour"), lab: se.nom, fam: "habitudes", tous: true, txt: "🔥 La plus longue série : " + se.nom + ", " + jxPl(se.n, "jour") + " d'affilée avec la case ouverte le jour même.",
       ved: { t: se.nom + " : " + jxPl(se.n, "jour") + " d'affilée", s: "la case du calendrier ouverte le jour même, sans en rater une" } });
     else { const m = jxSerieMoi(); if (m) T.push({ k: "serie", ico: "🔥", v: jxPl(m, "jour"), lab: "ta série", fam: "habitudes", tous: false, txt: "🔥 Ta série : " + jxPl(m, "jour") + " d'affilée avec la case ouverte le jour même." }); } }   // la mienne : jamais en vedette (pas la même pour tous)
+  // 💛 (Théo, 04/12) ton jeu chouchou : celui où tu as fait le plus de parties (à toi seul, jamais en vedette)
+  { const mo = jxNom(); let c = null; if (mo) joues.forEach(j => { const x = (C[j] || []).find(y => y.nom === mo); if (x && x.essais > 1 && (!c || x.essais > c.n)) c = { n: x.essais, jeu: j }; });
+    if (c) { const J = A(c.jeu); T.push({ k: "chouchou", ico: J.ico, v: jxPl(c.n, "partie"), lab: "ton chouchou", fam: "habitudes", tous: false,
+      txt: "💛 Ton jeu chouchou : « " + J.nom + " » " + J.ico + ", " + jxPl(c.n, "partie") + " jouées par toi." }); } }
   const TP = jxTemps(S);
   if (TP) { const i = T.findIndex(t => t.fam === "habitudes"); T.splice(i < 0 ? T.length : i, 0, ...[TP.moi].filter(Boolean)); }   // ⏱️ en tête des habitudes (visible sans glisser)
   { let a = null; joues.forEach(j => C[j].forEach(x => { if (x.essais && (!a || x.essais > a.n)) a = { n: x.essais, nom: x.nom, jeu: j }; }));
     if (a) T.push({ k: "acharne", ico: "✋", v: jxPl(a.n, "essai"), lab: a.nom, fam: "exploits", tous: true, txt: "✋ L'acharné : " + a.nom + ", " + jxPl(a.n, "essai") + " à « " + A(a.jeu).nom + " » " + A(a.jeu).ico + ".",
       ved: { t: a.nom + ", l'acharné : " + jxPl(a.n, "essai"), s: dans(a.jeu) } }); }
+  // 👑 (Théo, 04/12 : une 4e tuile) le roi des jeux : qui est 1er du plus de jeux (au moins 2 jeux vus ; à égalité, les deux noms, au-delà rien)
+  if (joues.length > 1) { const n1 = {}; joues.forEach(j => { const x = (C[j] || [])[0]; if (x && x.nom) n1[x.nom] = (n1[x.nom] || 0) + 1; });
+    const L = Object.keys(n1).sort((a, b) => n1[b] - n1[a]), m = L.length ? n1[L[0]] : 0, tete = L.filter(n => n1[n] === m);
+    if (m > 1 && tete.length <= 2) { const qui = tete.join(" et "), de = jxPl(m, "jeu").replace(/jeus$/, "jeux");
+      T.push({ k: "roi", ico: "👑", v: m + " × 1er", lab: qui, fam: "exploits", tous: true,
+        txt: "👑 Le roi des jeux : " + qui + (tete.length > 1 ? ", 1ers chacun de " : ", 1er de ") + de + " sur " + joues.length + ".",
+        ved: { t: qui + (tete.length > 1 ? " : 1ers chacun de " : " : 1er de ") + de, s: "sur les " + joues.length + " jeux de Noël déjà ouverts" } }); } }
   // 🎁 La bande
   const parties = joues.reduce((s, j) => s + C[j].reduce((t, x) => t + (x.essais || 0), 0), 0);
   T.push({ k: "parties", ico: "🎮", v: jxFr(parties), lab: "partie" + (parties > 1 ? "s" : ""), fam: "bande", tous: parties > 0, txt: "🎮 La bande a joué " + jxFr(parties) + " partie" + (parties > 1 ? "s" : "") + " en tout, tous jeux confondus.",
     ved: { t: "La bande a joué " + jxFr(parties) + " partie" + (parties > 1 ? "s" : ""), s: "tous jeux confondus, depuis le 1er décembre" } });
-  if (TP) [TP.bande, TP.acharne].filter(Boolean).forEach(t => T.push(t));   // 👥 le temps de toute la bande puis ⌛ le marathonien, juste après les parties
+  if (TP) [TP.bande, TP.acharne].filter(Boolean).forEach(t => T.push(t));
+  // 🥇 (Théo, 04/12) les médailles d'or de la bande : chaque record qui atteint le palier 🥇 de son jeu (un par joueur et par jeu)
+  { let o = 0; joues.forEach(j => { const P = PALIERS_NOEL[j], J = A(j); if (!P || !J) return; C[j].forEach(x => { if (typeof x.score === "number" && x.score > 0 && (J.bas ? x.score <= P[2] : x.score >= P[2])) o++; }); });
+    if (o) T.push({ k: "or", ico: "🥇", v: jxFr(o), lab: "médaille" + (o > 1 ? "s" : "") + " d'or", fam: "bande", tous: true,
+      txt: "🥇 La bande a décroché " + jxFr(o) + " médaille" + (o > 1 ? "s" : "") + " d'or en tout (un record au palier 🥇, par joueur et par jeu).",
+      ved: { t: "La bande a décroché " + jxFr(o) + " médaille" + (o > 1 ? "s" : "") + " d'or", s: "un record au palier 🥇, par joueur et par jeu" } }); }   // 👥 le temps de toute la bande puis ⌛ le marathonien, juste après les parties
   // 🎮 Par jeu (Théo, 03/12) : une tuile par jeu, le plus récent d'abord ; ce que la bande a attrapé (chacun à son record), ou le meilleur temps pour un jeu chronométré
   const G = S.groupe && S.groupe.attrapes;
   joues.slice().reverse().forEach(j => { const J = A(j); if (!J) return;
@@ -291,7 +307,7 @@ function jxBond(S, C, joues) {
  *     et on prend la première qui existe et qui est la même pour tous (« 🎮 0 partie » et « ta série » ne comptent pas).
  *  Jamais une stat négative : seules des stats positives (exploits, habitudes, ce que la bande a fait) peuvent passer en vedette.
  *  Rend { k, ico, t, s, cache: [clés des tuiles à ne pas répéter] } ou null (rien du tout à montrer). */
-const JX_TOURNE = ["nuit", "prog", "serie", "tot", "tard", "acharne", "bande", "parties"];
+const JX_TOURNE = ["nuit", "prog", "serie", "tot", "tard", "acharne", "bande", "parties", "roi", "or"];   // 👑 🥇 (04/12) ajoutés à la fin : l'ordre des autres jours ne bouge pas
 function jxVedette(S, C, joues, T) {
   try {
     const A = jxAuj(S), H = jxHistoCourant(), de = t => ({ k: t.k, ico: t.ico, t: t.ved.t, s: t.ved.s, cache: [t.k] });

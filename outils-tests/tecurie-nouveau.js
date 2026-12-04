@@ -123,8 +123,8 @@ const ouvrirEcurie = (p, slot) => p.evaluate(async s => { document.querySelector
     });
     // le klaxon Damier est aussi un objet de départ ? on vérifie sur l'objet exclusif réel de Premier sang
     const ex = await p.evaluate(() => { const x = SUCCES.find(z => z.id === "premiersang"), [s, id] = x.bonus; return { k: s + "." + id, depart: estDepart(s, id), visKevin: idsSlot(s).includes(id), prisAutre: prisParAutre(s, id, "Kévin") }; });
-    ok(r.n >= 3 && r.ordreOk && r.q && r.essai && /Comment l'obtenir/i.test(r.det) && (ex.depart || (!ex.visKevin && ex.prisAutre)) && r.plaqueCommune && !r.mjAvance.length && !err.length,
-      "2/1/2027 : objets à gagner visibles en dernier (🔒, « ? » bien visible, toucher = « Comment l'obtenir » sans essai) ; exclusif pris par Clément absent chez Kévin ; aucun mini-jeu avant son mois " + JSON.stringify({ r, ex, err: err.slice(0, 3) }) + tag);
+    ok(r.n >= 3 && r.ordreOk && r.q && r.essai && /Comment l'obtenir/i.test(r.det) && (ex.depart || (!ex.visKevin && ex.prisAutre)) && !r.plaqueCommune && !r.mjAvance.length && !err.length,
+      "2/1/2027 : objets à gagner visibles en dernier (🔒, « ? » bien visible, toucher = « Comment l'obtenir » sans essai) ; exclusif pris par Clément absent chez Kévin ; plaque « Premier sang » retirée (plan de collection, Théo 03/12) ; aucun mini-jeu avant son mois " + JSON.stringify({ r, ex, err: err.slice(0, 3) }) + tag);
     await p.evaluate(() => document.querySelectorAll(".ba, .revel, .tuto, .regles, .ere-voile, .mj-rev").forEach(x => x.remove()));
     await p.locator('.eta[data-ecu-slot="casque"]').first().screenshot({ path: DOSSIER + "/bloques-2027" + (sombre ? "-sombre" : "-clair") + ".png" });
     const hz = await p.evaluate(async () => { const ouv = debloques("Kévin"), faux = []; for (let i = 0; i < 30; i++) { document.querySelector("#ecu-hasard").click(); await new Promise(r => setTimeout(r, 20)); SLOTS_HASARD.forEach(s => { if (!ouv.has(s + "." + ECU.e[s])) faux.push(s + "." + ECU.e[s]); }); } return faux; });

@@ -1696,7 +1696,7 @@ function blocSaison() {
 function trophAVenir() { try { return typeof vitOn === "function" && vitOn(); } catch (e) { return false; } }
 function htmlTrophAVenir() { return '<div class="troph-avenir"><span aria-hidden="true">🏆</span><b>Trophées : à venir</b><small>Ils seront dévoilés bientôt. Patience…</small></div>'; }
 function ongletPodium() {   // v20.44 (règle de Théo) : pendant la chauffe et le Stand de fin décembre, PAS d'onglet Trophées pour les joueurs (révélations du 20/12 et du 1/1) ; l'admin voit tout en « Tout afficher »
-  if (standSeul(saisonCourante())) return ETAT.podium === "ecurie" && ecurieOuverte() ? "ecurie" : "stand"; return (basesSeules() ? (ecurieOuverte() ? ["gp", "stand", "ecurie"] : ["gp", "stand"]).concat(trophAVenir() ? ["defis"] : []) : ["gp", "stand", "ecurie", "defis"]).includes(ETAT.podium) ? ETAT.podium : "gp";   // v20.61 : l'Écurie dès le 1/12
+  if (standSeul(saisonCourante())) return ETAT.podium === "ecurie" && ecurieOuverte() ? "ecurie" : ETAT.podium === "defis" && trophAVenir() ? "defis" : "stand"; return (basesSeules() ? (ecurieOuverte() ? ["gp", "stand", "ecurie"] : ["gp", "stand"]).concat(trophAVenir() ? ["defis"] : []) : ["gp", "stand", "ecurie", "defis"]).includes(ETAT.podium) ? ETAT.podium : "gp";   // v20.61 : l'Écurie dès le 1/12
 }
 /** Détail des points (l'ancien onglet Championnat), replié sous la course */
 function htmlDetailPoints(y, annonces) {   // Théo, 26/11 : la courbe d'abord, puis le bloc champion et les annonces de la page Course, puis le détail

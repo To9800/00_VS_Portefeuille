@@ -106,7 +106,7 @@ const ONGLET = async (p, o) => { await p.evaluate(o => document.querySelector("#
     for (let k = 0; k < 14; k++) { const x = box.x + box.w * (.2 + .6 * ((k * 37) % 10) / 10), y = box.y + box.h * (.3 + .5 * ((k * 53) % 10) / 10);
       await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + 20, y); await p.mouse.up(); await p.waitForTimeout(180); }
     const g = await p.evaluate(() => { const ov = document.querySelector(".sem-ov"), G = ov.jeu.etat(), c = ov.querySelector("canvas"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
-      const coul = new Set(); for (let i = 0; i < d.length; i += 4 * 397) coul.add((d[i] >> 4) + "," + (d[i + 1] >> 4) + "," + (d[i + 2] >> 4)); return { t: G.t, fin: G.fin, couleurs: coul.size }; });
+      const coul = new Set(); for (let i = 0; i < d.length; i += 4 * 97) coul.add((d[i] >> 4) + "," + (d[i + 1] >> 4) + "," + (d[i + 2] >> 4)); return { t: G.t, fin: G.fin, couleurs: coul.size }; });
     ok(t.mois === 12 && t.tabs === 3 && g.t > 0 && g.couleurs > 12, cle + " " + id + " · " + t.h + " : se lance et se dessine", { t, g });
     await p.screenshot({ path: DOSSIER + "/" + cle + "-" + id + ".png", clip: { x: box.x, y: box.y - 70, width: box.w, height: box.h + 70 } });
     await p.evaluate(() => fermerSemaine()); }

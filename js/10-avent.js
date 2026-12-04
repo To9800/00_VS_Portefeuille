@@ -1161,7 +1161,7 @@ const REGLE_ROI_PTS = "Le roi : aux points, par jeu 1er 5 · 2e 3 · 3e 2 · 4e 
 function courseRoiAvent() {
   const auxPoints = true;
   let noms = []; try { noms = D.personnes.map(p => p.nom); } catch (e) { }
-  const S = AVENT_SRV, ordre = S && Array.isArray(S.roi) ? S.roi.map(x => x && x.nom) : [], t = {};
+  const S = aventVu(), ordre = S && Array.isArray(S.roi) ? S.roi.map(x => x && x.nom) : [], t = {};
   const ligne = n => t[n] = t[n] || { nom: n, or: 0, argent: 0, bronze: 0, quatre: 0, jeux: 0, essais: 0, pts: 0 };
   noms.forEach(ligne);
   AV_JEUX_CLASSES.forEach(jeu => classementJeuAvent(jeu).forEach((x, k) => { const o = ligne(x.nom); o.jeux++; o.essais += x.essais || 0; o.pts += AV_POINTS_ROI[k] || 0; if (k === 0) o.or++; else if (k === 1) o.argent++; else if (k === 2) o.bronze++; else if (k === 3) o.quatre++; }));   // ✋ essais : la somme des jeux classés
@@ -1305,6 +1305,18 @@ function htmlCadeauAvent() {
 }
 /* ---------- Records de Noël partagés (serveur Versus · Avent.js) : jamais bloquant, jamais en simulation ni en aperçu ---------- */
 let AVENT_SRV = null, AVENT_SRV_T = 0, AVENT_ENVOI = false;
+/* ⚡ v22.14 (Théo, 04/12 : « ça s'affiche au bout d'une seconde ») : la dernière copie des CLASSEMENTS de Noël (scores de la bande, roi, records),
+   gardée sur le téléphone, s'affiche tout de suite à l'ouverture, le temps que le serveur réponde. Seulement pour l'affichage :
+   la pause, la file d'attente des records, les cases et mes records suivent toujours la vraie réponse du serveur (AVENT_SRV). */
+const AVENT_COPIE_CLE = "versus.aventCopie";
+let AVENT_COPIE = null;
+try { const c = JSON.parse(stock.get(AVENT_COPIE_CLE) || "null"); if (c && c.classements && typeof c.classements === "object") AVENT_COPIE = c; } catch (e) { /* illisible : ignorée */ }
+/** ce qui s'AFFICHE : la réponse du serveur, sinon la dernière copie */
+function aventVu() { return AVENT_SRV || AVENT_COPIE; }
+function garderCopieAvent(rep) {
+  try { if (simulation() || aventApercu()) return; AVENT_COPIE = { classements: rep.classements || {}, roi: rep.roi, records: rep.records, fige: rep.fige === true };
+    stock.set(AVENT_COPIE_CLE, JSON.stringify(AVENT_COPIE)); } catch (e) { /* plein : tant pis */ }
+}
 /** v20.62 · un record se met en file pendant le calendrier, sauf en simulation de date ou en aperçu admin (même hors connexion) */
 function aventFile() { try { return !simulation() && !aventApercu() && aventPeriode(); } catch (e) { return false; } }
 /** 02/12 (Théo) · « sans le serveur, ça sert à rien de jouer » : les jeux de Noël sont en pause jusqu'à la remise à zéro du serveur (V121, réponse « repart »).
@@ -1602,7 +1614,7 @@ function recevoirAvent(rep) {
   if (Array.isArray(rep.dores)) garderDoresAvent(rep.dores, rep.doresFinal);
   if (rep.gagnants && typeof rep.gagnants === "object") garderRoiAvent(rep.gagnants);   // 🎅 le roi des jeux de Noël et les ⭐, attribués par le serveur le 25/12 à 0 h
   if (!rep.ouvert) { majVuesAvent(); return; }
-  AVENT_SRV = rep; AVENT_SRV_T = Date.now();
+  AVENT_SRV = rep; AVENT_SRV_T = Date.now(); garderCopieAvent(rep);
   if (Array.isArray(rep.cases)) {   // les cases ouvertes : celles du serveur (+ celles qui attendent de lui être envoyées), jamais deux vérités
     const l = [...new Set(rep.cases.filter(n => Number.isInteger(n) && n >= 1 && n <= 24).concat(fileCases()))].sort((a, b) => a - b);
     if (l.join() !== aventOuvertes().slice().sort((a, b) => a - b).join()) stock.set("versus.avent", JSON.stringify(l));
@@ -1646,7 +1658,7 @@ async function chargerAvent(force) {   // force : true = tout de suite ; un nomb
 }
 /** case 24 : « 🎁 Les cadeaux du traîneau : Clément 42 » pour chaque jeu, et le roi des jeux de Noël (pour rire, aucun point) */
 function htmlRecordsAvent() {
-  const S = AVENT_SRV; if (!S || !Array.isArray(S.records) || !S.records.length) return "";
+  const S = aventVu(); if (!S || !Array.isArray(S.records) || !S.records.length) return "";
   const L = S.records.filter(r => JEUX_AVENT[r.jeu]).map(r => { const J = JEUX_AVENT[r.jeu], f = avFmt(J, Number(r.score));
     return "<li><span>" + J.ico + " " + esc(J.nom) + "</span><b>" + esc([r.nom].concat(r.ex || []).join(" et ")) + " · " + esc(f) + "</b></li>"; }).join("");
   const fige = aventFige() || S.fige === true, pts = true, R0 = courseRoiAvent().filter(x => x.jeux), R = R0.length ? R0 : Array.isArray(S.roi) ? S.roi.filter(x => x && typeof x.nom === "string") : [], or = x => (typeof x.pts === "number" ? " · " + x.pts + " pts" : "") + (Number(x.or) > 0 ? " · ⭐ " + Number(x.or) : "");
@@ -1661,7 +1673,7 @@ function htmlRecordsAvent() {
 /* ---------- 🏆 Avent 26/11 · le classement en direct d'un jeu (dans la carte de la case, sous le jeu) ---------- */
 /** la liste du serveur [{ nom, score }] (meilleur d'abord), avec MON record de l'appareil tout de suite (avant même la réponse du serveur) */
 function classementJeuAvent(jeu) {
-  const S = AVENT_SRV, J = JEUX_AVENT[jeu]; if (!J) return [];
+  const S = aventVu(), J = JEUX_AVENT[jeu]; if (!J) return [];
   const l = (S && S.classements && Array.isArray(S.classements[jeu]) ? S.classements[jeu] : []).filter(x => x && typeof x.nom === "string" && isFinite(Number(x.score))).map(x => ({ nom: x.nom, score: Number(x.score), app: x.app === "o" || x.app === "t" ? x.app : "", essais: Math.floor(Number(x.essais)) || 0 }));
   let moi = ""; try { moi = moiVrai() || ""; } catch (e) { }
   { const m = l.find(x => x.nom === moi); if (m) m.essais = Math.max(m.essais, mesEssaisAvent(jeu), 1); }   // ✋ les miens tout de suite (ceux qui attendent le réseau compris)
@@ -1683,7 +1695,7 @@ function htmlClassementAvent(jeu) {
   const J = JEUX_AVENT[jeu]; if (!J) return "";
   const l = classementJeuAvent(jeu), fige = aventFige(); let moi = ""; try { moi = moiVrai() || ""; } catch (e) { }
   const i = l.findIndex(x => x.nom === moi), MED = ["🥇", "🥈", "🥉"];
-  if (!AVENT_SRV && !fige && moi && aventEnLigne()) {   // 02/12 (Théo) : avant la réponse du serveur, jamais un faux « 1er sur 1 » avec soi seul
+  if (!aventVu() && !fige && moi && aventEnLigne()) {   // 02/12 (Théo) : avant la réponse du serveur, jamais un faux « 1er sur 1 » avec soi seul
     const att = AVENT_ECHEC ? "📶 Classement des autres indisponible pour l'instant (réseau ?) : il revient tout seul." : "⏳ Le classement des autres arrive…";
     return '<div class="av-clas-h"><b>🏆 Classement en direct</b><small>rejoue autant que tu veux jusqu\'au 24 décembre, 23 h 59</small></div><p class="av-rang">' + att + "</p>" +
       (i >= 0 ? '<ol class="av-clas-l"><li class="moi"><span class="av-pl">·</span><span class="av-nm">' + esc(moi) + ' <small>(toi)</small></span><b class="av-sc">' + esc(avFmt(J, l[i].score)) + (l[i].attente ? ' <small title="en route vers le serveur">⏳</small>' : "") + "</b></li></ol>" : "");

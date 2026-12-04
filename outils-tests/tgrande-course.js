@@ -41,7 +41,8 @@ async function ouvrir(b, quand, session, dec, admin, jan) {
     await p.click("[data-rideau-go]"); await p.waitForTimeout(2500);
     const att = await p.evaluate(() => ({ el: !!document.querySelector("#gp-piste .gc-att"), txt: (document.querySelector(".gc-att") || {}).textContent || "", court: !!GP_HORLOGE }));
     ok(att.el && !att.court, "la course ne part pas toute seule : salle d'attente", att);
-    ok(/première fois.*3D/.test(att.txt) && !/En 2D/.test(att.txt), "1re fois : en 3D seulement (pas de choix 2D)", att.txt);
+    const ch = await p.evaluate(() => ({ modes: document.querySelectorAll(".gc-att [data-gc-mode]").length, go: [...document.querySelectorAll(".gc-att [data-gc-go]")].map(b => b.dataset.gcGo).join(",") }));
+    ok(ch.modes === 2 && ch.go === "plein,ici", "1re fois : 🚁 3D ou 🗺️ 2D au choix ; « plein écran » ou « ici, sans plein écran » (v22.14)", ch);
     if (process.env.CAPTURES) await p.screenshot({ path: OUT + "/a-attente.png" });
     await p.evaluate(() => Object.defineProperty(navigator, "onLine", { configurable: true, get: () => false })); await p.evaluate(() => { const r = document.querySelector("[data-gc-re]"); window.dispatchEvent(new Event("online")); });
     const hl = await p.evaluate(() => (document.querySelector(".gc-att") || {}).textContent || "");
@@ -49,7 +50,7 @@ async function ouvrir(b, quand, session, dec, admin, jan) {
     if (process.env.CAPTURES) await p.screenshot({ path: OUT + "/a-connexion.png" });
     await p.evaluate(() => { delete navigator.onLine; window.dispatchEvent(new Event("online")); }); await p.waitForTimeout(300);
     await p.evaluate(() => { Element.prototype.requestFullscreen = null; Element.prototype.webkitRequestFullscreen = null; });   // comme sur iPhone : la couche plein écran, sans le mode natif (le navigateur de test ne se redimensionne plus en plein écran natif)
-    await p.click("[data-gc-go]"); await p.waitForTimeout(2500);
+    await p.click('[data-gc-go="plein"]'); await p.waitForTimeout(2500);
     const tr = await p.evaluate(() => ({ plein: !!GP_PLEIN, tourne: !!document.querySelector(".gc-tourne"), court: !!GP_HORLOGE }));
     ok(tr.plein && tr.tourne && !tr.court, "plein écran ; téléphone en hauteur : « tourne ton téléphone », la course attend", tr);
     if (process.env.CAPTURES) await p.screenshot({ path: OUT + "/a-tourne.png" });
@@ -85,11 +86,18 @@ async function ouvrir(b, quand, session, dec, admin, jan) {
     const d2 = await p.evaluate(() => ({ h: !!GP_HORLOGE, d2: GP_INST && GP_INST.api.type === "2d", plein: !!GP_PLEIN }));
     ok(d2.h && d2.d2 && d2.plein, "revue en 2D, en plein écran", d2);
     await p.evaluate(() => fermerPleinGP()); await p.waitForTimeout(800);
-    const pz = await p.evaluate(() => ({ pause: GP_INST.api.suspendu(), txt: (document.querySelector(".gc-att") || {}).textContent || "" }));
-    ok(pz.pause && /Reprendre en plein écran/.test(pz.txt), "sortie du plein écran : la course se met en pause, « Reprendre en plein écran »", pz);
-    await p.click("[data-gc-go]"); await p.waitForTimeout(800);
-    ok(await p.evaluate(() => !!GP_PLEIN && !GP_INST.api.suspendu()), "« Reprendre » : plein écran, la course repart");
+    const pz = await p.evaluate(() => ({ pause: GP_INST.api.suspendu(), h: !!GP_HORLOGE, att: !!document.querySelector(".gc-att"), plein: !!GP_PLEIN }));
+    ok(!pz.pause && pz.h && !pz.att && !pz.plein, "sortie du plein écran : la course continue sur la page (v22.14 : plus de pause obligée)", pz);
     ok(!err.length, "aperçu admin : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
+  // A1 bis. v22.14 : « Lancer ici, sans plein écran » (en 3D) : la course part sur la page
+  { const { ctx, p, err } = await ouvrir(b, "2026-12-05T10:00:00", { role: "admin" }, false, true);
+    await p.evaluate(() => apercuRideau()); await p.waitForTimeout(900); await nettoyer(p);
+    await p.click("#v-classement [data-rideau-voir]"); await p.waitForTimeout(1500); await nettoyer(p);
+    await p.click("[data-rideau-go]"); await p.waitForTimeout(1500);
+    await p.click('[data-gc-mode="3d"]'); await p.click('[data-gc-go="ici"]'); await p.waitForTimeout(5000);
+    const hi = await p.evaluate(() => ({ h: !!GP_HORLOGE, plein: !!GP_PLEIN, type: GP_INST && GP_INST.api.type, long: GP_HORLOGE && GP_HORLOGE.total }));
+    ok(hi.h && !hi.plein && hi.long >= 20000, "« Lancer ici, sans plein écran » : la grande course part sur la page", hi);
+    ok(!err.length, "sans plein écran : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
   // A2. la 3D est annoncée possible mais ne démarre pas (le circuit retombe en 2D) : la course part quand même en 2D, sans redessiner la page sans fin
   { const { ctx, p, err } = await ouvrir(b, "2026-12-05T10:00:00", { role: "admin" }, false, true);
     await p.evaluate(() => { const m0 = Piste.monter; Piste.monter = (bo, o) => m0(bo, Object.assign({}, o, { mode: "2d" })); window.__rendus = 0; const r0 = rendreTrophees; rendreTrophees = function (...a) { window.__rendus++; return r0.apply(this, a); }; });

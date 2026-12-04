@@ -3042,7 +3042,7 @@ function htmlLegendes(apercu, noms, moi, part) {   // part : "jeux" = 🎫 Ticke
 }
 function htmlTitres(apercu, y) {
   const C = apercu ? {} : etatTitres(y), moi = moiPilote();
-  return '<section class="vit" id="vit-titres"><h3 class="vit-h">⚔️ Les titres <small>à part · ils se volent · gardés en fin de saison</small></h3>' +
+  return '<section class="vit" id="vit-titres"><h3 class="vit-h">⚔️ Les titres <small>' + (vitTitresOnglet() ? "" : "à part · ") + 'ils se volent · gardés en fin de saison</small></h3>' +
     '<p class="info">Recalculés à chaque mois joué. Aucun point : l\'honneur de les tenir, jusqu\'à ce qu\'un autre te les prenne. À la fin de la saison, chaque détenteur garde son titre pour toujours (plaque souvenir « Drapeau ' + TITRES_AN + ' », « Flamme ' + TITRES_AN + ' » ou « Flair ' + TITRES_AN + ' »).</p>' +
     (G0 => Object.keys(G0).length ? '<p class="info titres-gardes">🏛️ Gardés pour toujours, saison ' + TITRES_AN + " : " + TITRES.filter(c => G0[c.id]).map(c => c.ico + " <b>" + esc(G0[c.id]) + "</b>").join(" · ") + "</p>" : "")(titresGardes()) + '<div class="cour-l">' +
     TITRES.map(c => {

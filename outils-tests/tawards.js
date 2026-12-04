@@ -51,7 +51,9 @@ async function duels(p, n, autre) { for (let i = 0; i < n; i++) { await p.click(
     const d1 = await p.evaluate(() => ({ n: document.querySelectorAll(".aw-c").length, t: document.querySelector(".aw-duel-t").innerText, img: [...document.querySelectorAll(".aw-c img")].map(i => i.complete && i.naturalWidth), bas: Math.max(...[...document.querySelectorAll(".aw-c")].map(x => x.getBoundingClientRect().bottom)) }));
     ok(d1.n === 2 && /duel 1 \/ 12/.test(d1.t) && d1.img.every(w => w >= 900) && d1.bas <= 844, "duel 2D : deux photos de cartes, « duel 1 / 12 », les deux visibles sans défiler" + tag, d1);
     await p.screenshot({ path: OUT + "/2-duel" + suf + ".png" });
-    await duels(p, 3); await p.click('[data-aw="annuler"]'); await p.waitForTimeout(200);
+    await p.evaluate(() => { const c = document.querySelectorAll(".aw-c"); c[0].click(); c[1].click(); }); await p.waitForTimeout(400);
+    ok(await p.evaluate(() => AWV.d2.duels.length === 1 && AWV.d2.duels.every(d => d[2] === d[0] || d[2] === d[1])), "double toucher rapide : un seul choix compté" + tag);
+    await duels(p, 2); await p.click('[data-aw="annuler"]'); await p.waitForTimeout(200);
     ok(await p.evaluate(() => AWV.d2.duels.length === 2), "« Revenir au duel d'avant » : un duel en moins" + tag);
     await duels(p, 10, true);
     ok(await etape(p) === "fin2" && await p.evaluate(() => AWV.d2.duels.length === 12 && !!AWV.d2.champ), "12 duels → « 👑 Ta préférée en 2D »" + tag);
@@ -68,7 +70,7 @@ async function duels(p, n, autre) { for (let i = 0; i < n; i++) { await p.click(
     await p.screenshot({ path: OUT + "/5-mot" + suf + ".png" });
     await p.click('[data-aw="envoyer"]'); await p.waitForTimeout(300);
     const mc = await p.evaluate(() => ({ e: AWV.etape, t: document.querySelector(".aw-ov").innerText }));
-    ok(mc.e === "merci" && /rien n.a été envoyé/i.test(mc.t), "merci : les deux préférées et le jeu ; aperçu : rien envoyé" + tag, mc);
+    ok(mc.e === "aw_fin" && /rien n.a été envoyé/i.test(mc.t), "merci : les deux préférées et le jeu ; aperçu : rien envoyé" + tag, mc);
     await p.screenshot({ path: OUT + "/6-merci" + suf + ".png" });
     await p.click('[data-aw="galerie"]'); await p.waitForTimeout(400);
     const g = await p.evaluate(() => ({ n: document.querySelectorAll(".aw-gm").length, img: document.querySelectorAll(".aw-gm img").length }));
@@ -95,7 +97,7 @@ async function duels(p, n, autre) { for (let i = 0; i < n; i++) { await p.click(
     await p.fill("[data-aw-mot]", "Bravo"); await p.click('[data-aw="envoyer"]'); await p.waitForTimeout(800);
     const v = aw.find(x => x.op === "voter"), valide = l => Array.isArray(l) && l.length === 12 && l.every(d => d[0] !== d[1] && (d[2] === d[0] || d[2] === d[1]));
     ok(v && valide(v.d2) && valide(v.d3) && v.j === "glissade" && v.m === "Bravo", "le vote part au serveur : 12 + 12 duels valides, le jeu, le mot", v && { d2: v.d2.length, j: v.j });
-    ok(await etape(p) === "merci", "« Merci ! » après l'envoi");
+    ok(await etape(p) === "aw_fin", "l'écran de fin, vote parti");
     await p.evaluate(() => document.querySelector(".aw-ov .rg-x").click()); await p.evaluate(() => rendreTrophees()); await p.waitForTimeout(1500);
     ok(!(await p.evaluate(() => document.querySelector(".aw-ov"))), "l'annonce ne revient pas une 2e fois");
     ok(!err.length, "vrai vote : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }

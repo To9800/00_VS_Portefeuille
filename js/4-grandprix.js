@@ -181,9 +181,9 @@ function jouerDemo(y, api, mc, ci) {
   const D0 = GP_DEMO; if (!D0 || !GP_INST || GP_INST.api !== api) return;
   const LG = !!APERCU_RIDEAU && courseLongue(); if (!LG) GP_FIN_LONG = null;
   if (LG && !GC) { const cleGC = "apercu-" + APERCU_RIDEAU.k;   // v22.13 : la salle d'attente de l'aperçu (comme la vraie course)
-    ouvrirAttenteGC(y, cleGC, moisLong(APERCU_RIDEAU.k), mode => { GC = { mode, cle: cleGC }; ETAT.gp2d = mode === "2d" ? "1" : "0"; if (mode === "3d") ETAT.gpVue3 = "poursuite"; garder(); ouvrirPleinGP(y); D0.lance = true; rendreTrophees(); }); return; }
+    ouvrirAttenteGC(y, cleGC, moisLong(APERCU_RIDEAU.k), (mode, plein) => { GC = { mode, cle: cleGC, plein }; ETAT.gp2d = mode === "2d" ? "1" : "0"; if (mode === "3d") ETAT.gpVue3 = "poursuite"; garder(); if (plein) ouvrirPleinGP(y); D0.lance = true; rendreTrophees(); }); return; }
   if (LG) { D0.lance = true; if (passerEnHelico(y, api)) return; D0.lance = false;   // l'aperçu de la grande course de fin de mois
-    if (!GP_PLEIN) { GC = null; jouerDemo(y, api, mc, ci); return; }
+    if (!GP_PLEIN && GC.plein) { GC = null; jouerDemo(y, api, mc, ci); return; }   // plein écran refusé ou fermé : retour à la salle d'attente
     if (gcAttendrePaysage(() => jouerDemo(y, api, mc, ci))) return;
     GC_COURSE = { cle: GC.cle, y, mois: moisLong(APERCU_RIDEAU.k), mode: GC.mode }; GC = null; }
   if (vueGP(ci) === "visite" && api.type === "3d") choisirVueGP("poursuite", y);
@@ -1758,21 +1758,20 @@ function gcMarquer(cle) { const l = gcVus(); if (!l.includes(cle)) { l.push(cle)
 function gcConnexionOk() { try { if (navigator.onLine === false) return false; const c = navigator.connection; if (c && /2g$/.test(c.effectiveType || "")) return false; } catch (e) { } return piste3D(); }
 function ouvrirAttenteGC(y, cle, mois, lancer, reprise) {
   const pi = document.getElementById("gp-piste"); if (!pi) return; pi.querySelectorAll(".gc-att").forEach(x => x.remove());
-  const vu = gcVus().includes(cle); let mode = vu && stock.get("versus.gcMode") === "2d" ? "2d" : "3d";
+  let mode = stock.get("versus.gcMode") === "2d" ? "2d" : "3d";   // v22.14 (Théo, 04/12) : 2D ou 3D au choix dès la 1re fois ; plein écran ou pas, au choix
   const el = document.createElement("div"); el.className = "gc-att"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "La course de " + mois);
   const rendre = () => { if (!el.isConnected && el.dataset.on) { window.removeEventListener("online", rendre); return; } el.dataset.on = "1";
     const faible = GP_2D_FORCE && mode === "3d", bloque = mode === "3d" && !GP_2D_FORCE && !gcConnexionOk();
     if (faible) mode = "2d";
     el.innerHTML = '<div class="gc-c"><b class="gc-t">' + (reprise ? "⏸ Course en pause" : "🏁 La course de " + esc(mois)) + "</b>" +
-      (reprise ? "<p>Elle se regarde seulement en plein écran : reprends-la là où elle en était.</p>" : "<p>Le dernier tour, 25 secondes, en plein écran, téléphone à l'horizontale 📱↔️, avec la musique du circuit.</p>" +
-      (vu ? '<div class="gc-modes" role="group" aria-label="La revoir"><button type="button" data-gc-mode="3d" aria-pressed="' + (mode === "3d") + '">🚁 En 3D</button><button type="button" data-gc-mode="2d" aria-pressed="' + (mode === "2d") + '">🗺️ En 2D</button></div>'
-        : faible ? '<p class="gc-note">🗺️ Ton téléphone peine en 3D : elle se regarde en 2D.</p>' : '<p class="gc-note">La première fois, elle se regarde en 3D 🚁.</p>')) +
-      (bloque && !reprise ? '<p class="gc-attente">📶 Pas assez de connexion pour la course en 3D. Attends un peu : elle t\'attend ici.</p><button type="button" class="btn ghost" data-gc-re>🔄 Réessayer</button>'
-        : '<button type="button" class="btn acc gc-go" data-gc-go>▶ ' + (reprise ? "Reprendre" : "Lancer") + " en plein écran</button>") + "</div>"; };
+      (reprise ? "<p>Reprends-la là où elle en était.</p>" : "<p>Le dernier tour, 25 secondes, avec la musique du circuit. En plein écran, téléphone à l'horizontale 📱↔️, c'est encore mieux.</p>" +
+      (faible ? '<p class="gc-note">🗺️ Ton téléphone peine en 3D : elle se regarde en 2D.</p>' : '<div class="gc-modes" role="group" aria-label="2D ou 3D"><button type="button" data-gc-mode="3d" aria-pressed="' + (mode === "3d") + '">🚁 En 3D</button><button type="button" data-gc-mode="2d" aria-pressed="' + (mode === "2d") + '">🗺️ En 2D</button></div>')) +
+      (bloque && !reprise ? '<p class="gc-attente">📶 Pas assez de connexion pour la 3D. Attends un peu, ou choisis la 2D.</p><button type="button" class="btn ghost" data-gc-re>🔄 Réessayer</button>'
+        : '<button type="button" class="btn acc gc-go" data-gc-go="plein">▶ ' + (reprise ? "Reprendre" : "Lancer") + ' en plein écran</button><button type="button" class="btn ghost gc-go" data-gc-go="ici">▶ ' + (reprise ? "Reprendre ici" : "Lancer ici, sans plein écran") + "</button>") + "</div>"; };
   el.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; e.stopPropagation();
     if (b.dataset.gcMode) { mode = b.dataset.gcMode; stock.set("versus.gcMode", mode); rendre(); }
     else if (b.hasAttribute("data-gc-re")) rendre();
-    else if (b.hasAttribute("data-gc-go")) { window.removeEventListener("online", rendre); el.remove(); lancer(mode); } });
+    else if (b.hasAttribute("data-gc-go")) { window.removeEventListener("online", rendre); el.remove(); lancer(mode, b.dataset.gcGo !== "ici"); } });
   window.addEventListener("online", rendre);
   pi.appendChild(el); rendre();
   if (!GP_PLEIN) setTimeout(() => { try { pi.scrollIntoView({ block: "center", behavior: ANIM ? "smooth" : "auto" }); } catch (e) { } }, 60);
@@ -2088,9 +2087,9 @@ function brancherGP0(v, y) {
     if (DR) { const d = api.type === "3d" ? 4200 : 3000; GP_HORLOGE = { t0: performance.now(), pauses: 0, pause: 0, total: d, feux: 0, cle: null, son: false }; api.jouer(DR.dep, DR.pts, d, () => { majPauseGP(); if (window.SONS && SONS.repriseCourse) SONS.repriseCourse(); }, false); majPauseGP(); return; }   // v20.47 : le mois jusqu'à aujourd'hui, en accéléré, sans feux ni moteurs
     const LG = !!SC && courseLongue(); if (!LG) GP_FIN_LONG = null;
     if (LG && !GC) { const cleGC = y + "-" + et.k; if (!api.enCours()) api.placer(pDep);   // v22.13 : la salle d'attente ; la course ne part jamais toute seule
-      ouvrirAttenteGC(y, cleGC, moisLong(et.k), mode => { GC = { mode, cle: cleGC }; ETAT.gp2d = mode === "2d" ? "1" : "0"; if (mode === "3d") ETAT.gpVue3 = "poursuite"; garder(); ouvrirPleinGP(y); GP_REJOUER = true; rendreTrophees(); }); return; }
+      ouvrirAttenteGC(y, cleGC, moisLong(et.k), (mode, plein) => { GC = { mode, cle: cleGC, plein }; ETAT.gp2d = mode === "2d" ? "1" : "0"; if (mode === "3d") ETAT.gpVue3 = "poursuite"; garder(); if (plein) ouvrirPleinGP(y); GP_REJOUER = true; rendreTrophees(); }); return; }
     if (LG) { GP_REJOUER = true; if (passerEnHelico(y, api)) return; GP_REJOUER = false;   // la grande course de fin de mois, en 🚁 Hélico 3D (ou en 2D choisie)
-      if (!GP_PLEIN) { GC = null; jouer(feux); return; }   // plein écran refusé ou fermé : retour à la salle d'attente
+      if (!GP_PLEIN && GC.plein) { GC = null; jouer(feux); return; }   // plein écran refusé ou fermé : retour à la salle d'attente
       if (gcAttendrePaysage(() => jouer(feux))) return;
       GC_COURSE = { cle: GC.cle, y, mois: moisLong(et.k), mode: GC.mode, rejouer: () => jouer(feux) }; GC = null; }
     const SCL = LG ? scenLongue(SC.scen, SC.wTour2, SC.noms) : null; if (SCL) GP_SCEN = Object.assign({}, SC, SCL);
@@ -2243,8 +2242,8 @@ function majTourPlein(cur, force) {
 }
 function fermerPleinGP() {
   const P = GP_PLEIN; if (!P) return; if (P.photo) modePhotoGP(false);
-  const gc = GC_COURSE && GP_INST && GP_INST.api.enCours() ? GC_COURSE : null; if (gc) basculerPauseGP(true);   // v22.13 : la grande course ne se regarde qu'en plein écran
-  else { const t = P.o.querySelector(".gc-tourne"); if (t) { GC = null; GC_COURSE = null; } }
+  const gc = null;   // v22.14 (Théo) : le plein écran n'est plus obligatoire : en le quittant, la grande course continue sur la page
+  { const t = P.o.querySelector(".gc-tourne"); if (t) { GC = null; GC_COURSE = null; } }
   GP_PLEIN = null;
   if (window.SONS && SONS.ambiance) SONS.ambiance(null);   // v17.59 : l'ambiance s'efface en fondu
   const pi = P.o.querySelector(".gp-piste");
@@ -2257,7 +2256,6 @@ function fermerPleinGP() {
   P.o.remove(); document.documentElement.classList.toggle("fige", fen.some(x => x.classList.contains("rgt"))); GP_ETQ = null;
   if (GP_INST && GP_INST.api.zoom2D) GP_INST.api.zoom2D(false);
   if (GP_INST) GP_INST.api.redim();
-  if (gc) setTimeout(() => ouvrirAttenteGC(gc.y, gc.cle, gc.mois, () => { ouvrirPleinGP(gc.y); if (!gcAttendrePaysage(() => basculerPauseGP(false))) basculerPauseGP(false); }, true), 300);
 }
 
 /* ---------- v16.81 · ADMIN : visite des circuits 2027 (2D, hélico 3D, Visite rapprochée), sans attendre le mois ni la saison ---------- */

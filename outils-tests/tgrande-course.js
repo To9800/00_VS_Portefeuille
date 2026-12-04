@@ -1,4 +1,4 @@
-/* Test v22.13 (Théo, 04/12/2026) · la grande course de fin de mois (admin) : 🚁 Hélico 3D, plus d'une minute, commentateur du mois.
+/* Test v22.13 (Théo, 04/12/2026) · la grande course de fin de mois (admin) : salle d'attente, plein écran à l'horizontale, 40 s (10 + 30), 3D la 1re fois puis 2D ou 3D, musique seule, commentateur du mois.
    node outils-tests/tgrande-course.js (serveur local sur 8771) */
 /* (repris de tcourse-rideau.js) Test v21.44 (Théo, 01/12/2026) · 🏁 la course AVANT le résultat :
    A. aperçu admin : le Classement montre le rideau au lieu du verdict → « Regarder la course » → page Course sous le rideau → course de démonstration →
@@ -33,25 +33,62 @@ async function ouvrir(b, quand, session, dec, admin, jan) {
 }
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-  // A. l'aperçu admin de la grande course : 3D hélico, plus d'une minute, commentaire qui raconte le mois
+  // A. l'aperçu admin de la grande course (Théo, 04/12) : jamais de départ tout seul → salle d'attente → plein écran + paysage → 40 s, 3D, musique seule
   { const { ctx, p, err } = await ouvrir(b, "2026-12-05T10:00:00", { role: "admin" }, false, true);
+    await p.evaluate(() => { window.__sons = []; const c0 = SONS.course; SONS.course = function (...a) { window.__sons.push(a[3] || null); return c0.apply(this, a); }; });
     await p.evaluate(() => apercuRideau()); await p.waitForTimeout(900); await nettoyer(p);
     await p.click("#v-classement [data-rideau-voir]"); await p.waitForTimeout(1500); await nettoyer(p);
-    const t0 = Date.now(); await p.click("[data-rideau-go]");
-    const lignes = [], vus = new Set(); let v3 = false, fin = 0;
-    while (Date.now() - t0 < 110000) { await p.waitForTimeout(250);
-      const e = await p.evaluate(() => ({ c: (document.querySelector("#gp-piste .gp-com") || {}).textContent || "", d3: !!(GP_INST && GP_INST.api.type === "3d" && vueGP(document.getElementById("gp-piste").dataset.circuit) === "poursuite"), an: !!document.querySelector(".gp-annonce") }));
-      if (e.d3) v3 = true; if (e.c && !vus.has(e.c)) { vus.add(e.c); lignes.push([Math.round((Date.now() - t0) / 1000), e.c]); }
-      if (e.an) { fin = Date.now() - t0; break; }
+    await p.click("[data-rideau-go]"); await p.waitForTimeout(2500);
+    const att = await p.evaluate(() => ({ el: !!document.querySelector("#gp-piste .gc-att"), txt: (document.querySelector(".gc-att") || {}).textContent || "", court: !!GP_HORLOGE }));
+    ok(att.el && !att.court, "la course ne part pas toute seule : salle d'attente", att);
+    ok(/première fois.*3D/.test(att.txt) && !/En 2D/.test(att.txt), "1re fois : en 3D seulement (pas de choix 2D)", att.txt);
+    if (process.env.CAPTURES) await p.screenshot({ path: OUT + "/a-attente.png" });
+    await p.evaluate(() => Object.defineProperty(navigator, "onLine", { configurable: true, get: () => false })); await p.evaluate(() => { const r = document.querySelector("[data-gc-re]"); window.dispatchEvent(new Event("online")); });
+    const hl = await p.evaluate(() => (document.querySelector(".gc-att") || {}).textContent || "");
+    ok(/Pas assez de connexion/.test(hl), "hors connexion : « pas assez de connexion, attends » et pas de bouton Lancer", hl);
+    if (process.env.CAPTURES) await p.screenshot({ path: OUT + "/a-connexion.png" });
+    await p.evaluate(() => { delete navigator.onLine; window.dispatchEvent(new Event("online")); }); await p.waitForTimeout(300);
+    await p.evaluate(() => { Element.prototype.requestFullscreen = null; Element.prototype.webkitRequestFullscreen = null; });   // comme sur iPhone : la couche plein écran, sans le mode natif (le navigateur de test ne se redimensionne plus en plein écran natif)
+    await p.click("[data-gc-go]"); await p.waitForTimeout(2500);
+    const tr = await p.evaluate(() => ({ plein: !!GP_PLEIN, tourne: !!document.querySelector(".gc-tourne"), court: !!GP_HORLOGE }));
+    ok(tr.plein && tr.tourne && !tr.court, "plein écran ; téléphone en hauteur : « tourne ton téléphone », la course attend", tr);
+    if (process.env.CAPTURES) await p.screenshot({ path: OUT + "/a-tourne.png" });
+    await p.setViewportSize({ width: 844, height: 390 }); const t0 = Date.now();
+    const lignes = [], vus = new Set(); let v3 = false, fin = 0, depart = 0;
+    while (Date.now() - t0 < 90000) { await p.waitForTimeout(250);
+      const e = await p.evaluate(() => ({ c: (document.querySelector("#gp-piste .gp-com") || {}).textContent || "", h: !!GP_HORLOGE, d3: !!(GP_INST && GP_INST.api.type === "3d" && vueGP(document.getElementById("gp-piste").dataset.circuit) === "poursuite"), an: !!document.querySelector(".gp-annonce") }));
+      if (e.h && !depart) depart = Date.now(); if (e.d3) v3 = true; if (e.c && !vus.has(e.c)) { vus.add(e.c); lignes.push([Math.round((Date.now() - (depart || t0)) / 1000), e.c]); }
+      if (e.an) { fin = Date.now() - depart; break; }
       if (process.env.CAPTURES && lignes.length && lignes.length % 3 === 0 && !vus.has("cap" + lignes.length)) { vus.add("cap" + lignes.length); await p.screenshot({ path: OUT + "/g-" + lignes.length + ".png" }); } }
     console.log(lignes.map(x => "   " + x[0] + " s · " + x[1]).join("\n"));
-    ok(v3, "aperçu admin : la course passe d'elle-même en 🚁 Hélico 3D");
-    ok(fin >= 60000, "aperçu admin : la course dure plus d'une minute (" + Math.round(fin / 1000) + " s)", fin);
-    ok(lignes.length >= 7, "aperçu admin : au moins 7 phrases de commentaire (" + lignes.length + ")", lignes.length);
-    ok(lignes.some(x => /S&P 500/.test(x[1])) && lignes.some(x => /Dernier tour/.test(x[1])), "aperçu admin : le marché du mois et le dernier tour sont commentés");
-    ok(!lignes.some(x => /€/.test(x[1])), "aperçu admin : jamais un montant (que des %)");
+    ok(depart && depart - t0 < 3000, "à l'horizontale, la course part toute seule", depart - t0);
+    ok(v3, "la course se regarde en 🚁 Hélico 3D");
+    ok(fin >= 36000 && fin <= 47000, "elle dure 40 s environ (" + Math.round(fin / 1000) + " s)", fin);
+    ok(lignes.length >= 7, "au moins 7 phrases de commentaire (" + lignes.length + ")", lignes.length);
+    ok(lignes.filter(x => /double|tête|devant|Dépassement/.test(x[1])).length >= 2, "du suspense : au moins 2 dépassements commentés", lignes.map(x => x[1]));
+    ok(lignes.some(x => /Dernier tour/.test(x[1]) && x[0] >= 7 && x[0] <= 15), "le 1er tour dure ~10 s (« Dernier tour » vers 12 s après les feux)", lignes.find(x => /Dernier tour/.test(x[1])));
+    ok(lignes.some(x => /S&P 500/.test(x[1])), "le marché du mois est commenté");
+    ok(!lignes.some(x => /€/.test(x[1])), "jamais un montant (que des %)");
+    const s = await p.evaluate(() => window.__sons); ok(s.length && s.every(x => x && x.musique), "le son : la musique du circuit seule (ni feux, ni moteurs)", s);
+    const m = await p.evaluate(() => { const noms = ["A", "B", "C", "D", "E"], SC = scenarioCourse({ grille: noms, avant: {}, arrivee: { A: 1, B: 10, C: 4, D: 6, E: 2 } }), L = scenLongue(SC.scen, SC.wTour2, noms);
+      let mono = true, prev = L.scen(0); for (let k = 1; k <= 400; k++) { const o = L.scen(k / 400); noms.forEach(n => { if (o[n] < prev[n] - 1e-9) mono = false; }); prev = o; }
+      const ordre = o => noms.slice().sort((a, b) => o[b] - o[a]).join(""); return { mono, fin: ordre(L.scen(1)) === ordre(SC.scen(1)) }; });
+    ok(m.mono && m.fin, "jamais de marche arrière, et l'ordre d'arrivée reste le vrai", m);
     await p.waitForSelector(".gp-liste.leve", { timeout: 8000 }).catch(() => null);
-    ok(await p.evaluate(() => document.querySelectorAll(".gp-liste.leve .gp-l").length === 5), "aperçu admin : puis le rideau se lève comme avant");
+    ok(await p.evaluate(() => gcVus().includes("apercu-" + APERCU_RIDEAU.k)), "une fois vue, elle est marquée « vue »");
+    // la revoir : choix 2D ou 3D ; puis sortir du plein écran met en pause, et « Reprendre en plein écran » repart
+    await p.waitForTimeout(4500); await p.evaluate(() => { const b = document.getElementById("gp-demo"); if (b) b.click(); else lancerDemo(); }); await p.waitForTimeout(2500);
+    const rv = await p.evaluate(() => ({ modes: document.querySelectorAll(".gc-att [data-gc-mode]").length, court: !!GP_HORLOGE }));
+    ok(rv.modes === 2 && !rv.court, "la revoir : on choisit 🚁 3D ou 🗺️ 2D, et rien ne part tout seul", rv);
+    if (process.env.CAPTURES) await p.screenshot({ path: OUT + "/a-revoir.png" });
+    await p.click('[data-gc-mode="2d"]'); await p.click("[data-gc-go]"); await p.waitForTimeout(5000);
+    const d2 = await p.evaluate(() => ({ h: !!GP_HORLOGE, d2: GP_INST && GP_INST.api.type === "2d", plein: !!GP_PLEIN }));
+    ok(d2.h && d2.d2 && d2.plein, "revue en 2D, en plein écran", d2);
+    await p.evaluate(() => fermerPleinGP()); await p.waitForTimeout(800);
+    const pz = await p.evaluate(() => ({ pause: GP_INST.api.suspendu(), txt: (document.querySelector(".gc-att") || {}).textContent || "" }));
+    ok(pz.pause && /Reprendre en plein écran/.test(pz.txt), "sortie du plein écran : la course se met en pause, « Reprendre en plein écran »", pz);
+    await p.click("[data-gc-go]"); await p.waitForTimeout(800);
+    ok(await p.evaluate(() => !!GP_PLEIN && !GP_INST.api.suspendu()), "« Reprendre » : plein écran, la course repart");
     ok(!err.length, "aperçu admin : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
   // B. la vraie manche (janvier 2027, décembre clos), en mode admin : le commentaire du vrai mois
   { const { ctx, p, err } = await ouvrir(b, "2027-01-10T10:00:00", { role: "admin", nom: "Théo" }, true, true);

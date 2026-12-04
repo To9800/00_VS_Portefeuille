@@ -33,7 +33,7 @@ async function ouvrir(b, quand, session, dec, admin, jan) {
   const b = await chromium.launch();
   // A. l'aperçu admin
   { const { ctx, p, err, envois } = await ouvrir(b, "2026-12-05T10:00:00", { role: "admin" }, false, true);
-    await p.evaluate(() => apercuRideau()); await p.waitForTimeout(900); await nettoyer(p);
+    await p.evaluate(() => { window.courseLongue = () => false; apercuRideau(); });   // v22.13 : la grande course (admin) a son test, tgrande-course.js ; ici le déroulé du rideau await p.waitForTimeout(900); await nettoyer(p);
     const cl = await p.evaluate(() => { const r = document.querySelector("#v-classement .rideau-v"); return r && r.innerText.replace(/\s+/g, " "); });
     ok(cl && /se découvre en course/i.test(cl) && /Regarder la course/i.test(cl), "aperçu : le Classement montre le rideau à la place du verdict", cl);
     await p.screenshot({ path: OUT + "/a1-classement.png" });

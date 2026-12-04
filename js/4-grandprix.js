@@ -162,7 +162,8 @@ function texteIndice(r, suite, html) {
    Le bouton disparaît le 1er décembre (la course en direct prend le relais). ---------- */
 const DEMO_FIN = new Date(2026, 11, 1).getTime();
 let GP_DEMO = null, GP_GRILLE = null;   // GP_DEMO = { lance, enCours, fini, scen, finir } ; GP_GRILLE = l'ordre de la grille affichée (rang des pastilles avant le départ)
-function demoPossible(et, dir) { if (APERCU_RIDEAU && !APERCU_RIDEAU.leve) return true; return Date.now() < DEMO_FIN && !!et && !et.m && !dir && !apercuSaison(); }
+function demoPossible(et, dir) { if (APERCU_RIDEAU && (!APERCU_RIDEAU.leve || courseLongue())) return true;   // v22.13 : la grande course de l'aperçu se revoit (2D ou 3D)
+  return Date.now() < DEMO_FIN && !!et && !et.m && !dir && !apercuSaison(); }
 function lancerDemo() {
   if (GP_INST && GP_INST.api.enCours()) { try { GP_INST.api.suspendre(false); } catch (e) { } }
   GP_COM.forEach(clearTimeout); GP_COM = []; GP_HORLOGE = null;
@@ -178,9 +179,16 @@ function gainsDemo(noms) {
 }
 function jouerDemo(y, api, mc, ci) {
   const D0 = GP_DEMO; if (!D0 || !GP_INST || GP_INST.api !== api) return;
-  const LG = !!APERCU_RIDEAU && courseLongue(); if (LG) { D0.lance = true; if (passerEnHelico(y, api)) return; D0.lance = false; }   // v22.13 : l'aperçu de la grande course de fin de mois
+  const LG = !!APERCU_RIDEAU && courseLongue(); if (!LG) GP_FIN_LONG = null;
+  if (LG && !GC) { const cleGC = "apercu-" + APERCU_RIDEAU.k;   // v22.13 : la salle d'attente de l'aperçu (comme la vraie course)
+    ouvrirAttenteGC(y, cleGC, moisLong(APERCU_RIDEAU.k), mode => { GC = { mode, cle: cleGC }; ETAT.gp2d = mode === "2d" ? "1" : "0"; if (mode === "3d") ETAT.gpVue3 = "poursuite"; garder(); ouvrirPleinGP(y); D0.lance = true; rendreTrophees(); }); return; }
+  if (LG) { D0.lance = true; if (passerEnHelico(y, api)) return; D0.lance = false;   // l'aperçu de la grande course de fin de mois
+    if (!GP_PLEIN) { GC = null; jouerDemo(y, api, mc, ci); return; }
+    if (gcAttendrePaysage(() => jouerDemo(y, api, mc, ci))) return;
+    GC_COURSE = { cle: GC.cle, y, mois: moisLong(APERCU_RIDEAU.k), mode: GC.mode }; GC = null; }
   if (vueGP(ci) === "visite" && api.type === "3d") choisirVueGP("poursuite", y);
-  const noms = mc.grille.slice(), G = gainsDemo(noms), SC = scenarioCourse({ grille: noms, avant: {}, arrivee: G });
+  const noms = mc.grille.slice(), AR = APERCU_RIDEAU, G = AR && AR.leve && AR.G && Object.keys(AR.G).length ? AR.G : gainsDemo(noms), SC =   // revue après le dévoilement : le même résultat
+    scenarioCourse({ grille: noms, avant: {}, arrivee: G });
   // départ exactement depuis la grille affichée, puis le peloton s'étire (jamais de marche arrière)
   const L = api.T && api.T.L || 1000, g = (api.pasGrille ? api.pasGrille() : 9) / L, base = SC.scen, p0 = noms[0], lis = v => v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v);
   const scen = w => { const o = base(w), B = o[p0], q = lis(B / .35); if (q >= 1) return o; const r = {}; noms.forEach((n, k) => { r[n] = o[n] + (B - o[n] - k * g) * (1 - q); }); return r; };   // au tour 1, o[n] = B − écart : on passe de l'écart de la grille (k × g) à celui de la course
@@ -189,16 +197,16 @@ function jouerDemo(y, api, mc, ci) {
   const lignes = [[0, "🎬 Démo · 🚦 " + noms[0] + " part en pole, " + noms[noms.length - 1] + " ferme la marche."],
     [.24, remonte && remonte.g > 0 ? "🚀 " + remonte.n + " attaque : " + remonte.g + " place" + (remonte.g > 1 ? "s" : "") + " de gagnée" + (remonte.g > 1 ? "s" : "") + " !" : "💨 Le peloton se tient en quelques mètres !"],
     [SC.wTour2, "🏁 Dernier tour !" + (chute && chute.g > 0 ? " · " + chute.n + " cale…" : "")]];
-  api.regler({ tour: 1, grille: null }); GP_GRILLE = null; GP_SCEN = Object.assign({}, SC, { scen });
+  const SCL = LG ? scenLongue(scen, SC.wTour2, noms) : null, scenJ = SCL ? SCL.scen : scen;
+  api.regler({ tour: 1, grille: null }); GP_GRILLE = null; GP_SCEN = Object.assign({}, SC, { scen: scenJ }, SCL ? { wTour2: SCL.wTour2 } : {});
   const f = api.type === "3d", d = LG ? LONGUE_MS : f ? 17000 : 12000, cleS = (Piste.TRACES[ci] || {}).peint, feux = f ? 3200 : 0;
-  GP_HORLOGE = { t0: performance.now(), pauses: 0, pause: 0, total: d + feux, feux, cle: cleS, son: true };
-  if (window.SONS) SONS.course(d, feux, cleS);
-  if (LG && !GP_PLEIN) ouvrirPleinGP(y);
+  GP_HORLOGE = { t0: performance.now(), pauses: 0, pause: 0, total: d + feux, feux, cle: cleS, son: true, musique: LG };
+  if (window.SONS) SONS.course(d, feux, cleS, LG ? { musique: true } : undefined);
   if (LG) {   // le marché : le dernier mois connu du S&P 500 (vraie donnée publique) ; le reste est inventé, comme le résultat de l'aperçu
     const M = (D.marche && D.marche.mois || []).filter(x => ok(x[iRef() + 1])).pop(), iR = M ? M[iRef() + 1] : null;
-    GP_FIN_LONG = null; Object.assign(D0, { enCours: true, fini: false, scen });
-    commenterLong(phrasesLongues({ mois: moisLong(APERCU_RIDEAU.k), grille: noms, scen, wTour2: SC.wTour2, iR, nbBat: null, cartes: [] }));
-    surveillerFluidite(api, () => { ETAT.gp2d = "1"; D0.lance = true; D0.enCours = false; rendreTrophees(); });
+    GP_FIN_LONG = null; Object.assign(D0, { enCours: true, fini: false, scen: scenJ });
+    commenterLong(phrasesLongues({ mois: moisLong(APERCU_RIDEAU.k), grille: noms, scen: scenJ, wTour2: SCL.wTour2, iR, nbBat: null, cartes: [] }));
+    surveillerFluidite(api, () => { if (GC_COURSE) GC = { mode: "2d", cle: GC_COURSE.cle }; GC_COURSE = null; ETAT.gp2d = "1"; D0.lance = true; D0.enCours = false; rendreTrophees(); });
   }
   const dire = t => { const b = document.querySelector("#gp-piste .gp-com"); if (b) b.innerHTML = t ? '<span class="gp-com-t">' + esc(t) + "</span>" : ""; };
   const info = t => { const b = document.querySelector("#gp-piste .gp-st-info"); if (b) b.textContent = t; };
@@ -206,11 +214,12 @@ function jouerDemo(y, api, mc, ci) {
   if (!LG) { const iv = setInterval(() => { if (GP_HORLOGE !== H) { clearInterval(iv); return; } const t = tempsCourse(H); let k = -1; lignes.forEach((x, j) => { if (feux + x[0] * d + 150 <= t) k = j; }); if (k > k0) { k0 = k; dire(lignes[k][1]); } if (t > d + feux + 400) clearInterval(iv); }, 120);
   GP_COM.push(iv); }
   const finir = () => { if (!D0.enCours) return; D0.enCours = false; D0.fini = true; GP_HORLOGE = null; setTimeout(majPauseGP, 0);
-    if (window.SONS) SONS.arrivee("fanfare", v1 === moiPilote(), cleS);
+    const gc = GC_COURSE; if (gc) { gcMarquer(gc.cle); GC_COURSE = null; if (window.SONS && SONS.finMusique) SONS.finMusique(); }
+    else if (window.SONS) SONS.arrivee("fanfare", v1 === moiPilote(), cleS);
     if (APERCU_RIDEAU && !APERCU_RIDEAU.leve) { const tete = arr.filter(n => G[n] === G[v1]); dire("🏁 " + tete.join(" & ") + (tete.length > 1 ? " gagnent" : " gagne") + " · aperçu"); APERCU_RIDEAU.arr = arr; APERCU_RIDEAU.G = G; APERCU_RIDEAU.leve = true; leverRideau(y, APERCU_RIDEAU.k, tete, false); return; }   // v21.44
     dire("🏁 " + v1 + " gagne la course de démo !"); info("🎬 Démo terminée · rien ne compte. Le vrai départ : le 1er décembre."); };
-  Object.assign(D0, { enCours: true, fini: false, scen, finir });
-  api.jouerScenario(scen, d, finir, f); majPauseGP();
+  Object.assign(D0, { enCours: true, fini: false, scen: scenJ, finir });
+  api.jouerScenario(scenJ, d, finir, f); majPauseGP();
 }
 /** la manche i se court-elle en direct (mois en cours, résultats pas connus) ? → { dv, grille, pts } ou null */
 function courseDirect(etapes, i, kGP) {
@@ -1740,12 +1749,61 @@ function commenter(y, i, duree, delai) {
    (un tour ≈ 30 s), avec un commentateur qui raconte le mois : le marché (S&P 500), la barre de l'indice 🎯, puis chaque dépassement AU MOMENT où il
    se voit à l'écran (calculé sur le scénario), les cartes, le dernier tour, l'arrivée. Jamais un montant : seulement des %.
    Téléphone qui peine (moins de ~14 images/s au départ) : la course repart d'elle-même en 2D (même durée, même commentaire). */
-const LONGUE_MS = 62000;
+const LONGUE_MS = 36800;   // v22.13 (Théo, 04/12 : « max 40 s, 10 s pour le 1er tour et 30 s pour le 2e ») : 3,2 s de feux + 36,8 s de course
+/* ---------- 🏁 v22.13 · la salle d'attente de la grande course (admin) : elle ne part JAMAIS toute seule ; elle se lance en plein écran, téléphone à
+   l'horizontale, avec la musique du circuit seule. La 1re fois en 3D (pas de connexion → on attend) ; ensuite, la revoir en 2D ou en 3D. ---------- */
+let GC = null, GC_COURSE = null;   // GC : le choix fait dans la salle d'attente (consommé au départ) ; GC_COURSE : la grande course en train de se jouer
+function gcVus() { try { const l = JSON.parse(stock.get("versus.gcVu") || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+function gcMarquer(cle) { const l = gcVus(); if (!l.includes(cle)) { l.push(cle); stock.set("versus.gcVu", JSON.stringify(l.slice(-40))); } }
+function gcConnexionOk() { try { if (navigator.onLine === false) return false; const c = navigator.connection; if (c && /2g$/.test(c.effectiveType || "")) return false; } catch (e) { } return piste3D(); }
+function ouvrirAttenteGC(y, cle, mois, lancer, reprise) {
+  const pi = document.getElementById("gp-piste"); if (!pi) return; pi.querySelectorAll(".gc-att").forEach(x => x.remove());
+  const vu = gcVus().includes(cle); let mode = vu && stock.get("versus.gcMode") === "2d" ? "2d" : "3d";
+  const el = document.createElement("div"); el.className = "gc-att"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "La course de " + mois);
+  const rendre = () => { if (!el.isConnected && el.dataset.on) return; el.dataset.on = "1";
+    const faible = GP_2D_FORCE && mode === "3d", bloque = mode === "3d" && !GP_2D_FORCE && !gcConnexionOk();
+    if (faible) mode = "2d";
+    el.innerHTML = '<div class="gc-c"><b class="gc-t">' + (reprise ? "⏸ Course en pause" : "🏁 La course de " + esc(mois)) + "</b>" +
+      (reprise ? "<p>Elle se regarde seulement en plein écran : reprends-la là où elle en était.</p>" : "<p>40 secondes en plein écran, téléphone à l'horizontale 📱↔️, avec la musique du circuit.</p>" +
+      (vu ? '<div class="gc-modes" role="group" aria-label="La revoir"><button type="button" data-gc-mode="3d" aria-pressed="' + (mode === "3d") + '">🚁 En 3D</button><button type="button" data-gc-mode="2d" aria-pressed="' + (mode === "2d") + '">🗺️ En 2D</button></div>'
+        : faible ? '<p class="gc-note">🗺️ Ton téléphone peine en 3D : elle se regarde en 2D.</p>' : '<p class="gc-note">La première fois, elle se regarde en 3D 🚁.</p>')) +
+      (bloque && !reprise ? '<p class="gc-attente">📶 Pas assez de connexion pour la course en 3D. Attends un peu : elle t\'attend ici.</p><button type="button" class="btn ghost" data-gc-re>🔄 Réessayer</button>'
+        : '<button type="button" class="btn acc gc-go" data-gc-go>▶ ' + (reprise ? "Reprendre" : "Lancer") + " en plein écran</button>") + "</div>"; };
+  el.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; e.stopPropagation();
+    if (b.dataset.gcMode) { mode = b.dataset.gcMode; stock.set("versus.gcMode", mode); rendre(); }
+    else if (b.hasAttribute("data-gc-re")) rendre();
+    else if (b.hasAttribute("data-gc-go")) { window.removeEventListener("online", rendre); el.remove(); lancer(mode); } });
+  window.addEventListener("online", rendre);
+  pi.appendChild(el); rendre();
+  if (!GP_PLEIN) setTimeout(() => { try { pi.scrollIntoView({ block: "center", behavior: ANIM ? "smooth" : "auto" }); } catch (e) { } }, 60);
+}
+/** en plein écran sur un téléphone en hauteur : on attend qu'il soit tourné (true = en attente ; fn partira une fois à l'horizontale) */
+function gcAttendrePaysage(fn) {
+  const P = GP_PLEIN; if (!P) return false; const mq = matchMedia("(orientation: portrait)"), tactile = matchMedia("(pointer: coarse)").matches;
+  if (!mq.matches || !tactile) return false;
+  const t0 = P.o.querySelector(".gpp-tourne"); if (t0) t0.hidden = true;
+  let m = P.o.querySelector(".gc-tourne"); if (!m) { m = document.createElement("div"); m.className = "gc-tourne"; m.innerHTML = "<b>📱↔️</b>Tourne ton téléphone à l'horizontale<br><small>la course part dès que c'est fait</small>"; P.o.appendChild(m); }
+  const f = () => { if (GP_PLEIN !== P) { mq.removeEventListener("change", f); return; } if (mq.matches) return; mq.removeEventListener("change", f); m.remove(); setTimeout(() => { if (GP_PLEIN === P) fn(); }, 450); };
+  mq.addEventListener("change", f); return true;
+}
+/** la course longue a le suspense des grands soirs : 1er tour en 10 s (sur 40), puis le peloton se resserre au 2e tour et les places
+ *  s'échangent (rebondissements), avant que l'ordre d'arrivée — le vrai — se dessine dans les derniers mètres. Jamais de marche arrière. */
+function scenLongue(base, wT, noms) {
+  const lis = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x), warp = u => u < .25 ? wT * u / .25 : wT + (1 - wT) * (u - .25) / .75;
+  const sq = u => 1 - .6 * lis((u - .3) / .2) * (1 - lis((u - .8) / .12)), env = u => lis((u - .32) / .1) * (1 - lis((u - .84) / .08));
+  const graine = s => { let h = 7; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) % 9973; return h / 9973; };
+  const P = noms.map(n => ({ n, f: 1.2 + graine(n + "f") * 1.6, ph: graine(n + "p") * 6.283 }));
+  const brut = u => { const o = base(warp(u)), lead = Math.max(...noms.map(n => o[n])), r = {}; P.forEach(({ n, f, ph }) => { r[n] = lead - (lead - o[n]) * sq(u) + .055 * env(u) * Math.sin(6.283 * f * u + ph); }); return r; };
+  const N = 600, tab = []; for (let k = 0; k <= N; k++) { const r = brut(k / N); if (k) noms.forEach(n => { r[n] = Math.max(r[n], tab[k - 1][n]); }); tab.push(r); }
+  const fin = base(1);
+  const scen = u => { if (u >= 1) return fin; const x = Math.max(0, u) * N, a = Math.floor(x), b = Math.min(N, a + 1), q = x - a, r = {}; noms.forEach(n => { r[n] = tab[a][n] + (tab[b][n] - tab[a][n]) * q; }); return r; };
+  return { scen, wTour2: .25, noms };
+}
 let GP_2D_FORCE = false;   // la 3D a ramé : jusqu'au rechargement de l'appli, la grande course se joue en 2D
 function courseLongue() { return adminActif() && !vueJoueur(); }   // pour l'instant : seulement en mode admin (Théo valide avant les joueurs)
 /** faut-il d'abord passer en 🚁 Hélico 3D ? (true : la vue change, la course partira sur la nouvelle piste) */
 function passerEnHelico(y, api) {
-  if (!courseLongue() || GP_2D_FORCE || !piste3D() || (api.type === "3d" && vueGP(document.getElementById("gp-piste").dataset.circuit) === "poursuite")) return false;
+  if (!courseLongue() || GP_2D_FORCE || (GC && GC.mode === "2d") || !piste3D() || (api.type === "3d" && vueGP(document.getElementById("gp-piste").dataset.circuit) === "poursuite")) return false;
   ETAT.gp2d = "0"; ETAT.gpVue3 = "poursuite"; garder(); rendreTrophees(); return true;
 }
 /** surveille la fluidité pendant les 6 premières secondes d'une grande course en 3D ; trop lent → relance en 2D */
@@ -1780,18 +1838,18 @@ function phrasesLongues(o) {   // o = { mois (texte), grille, arr (ordre d'arriv
     l.push([.07, "📈 Le S&P 500 a fini " + mois + " à " + pct(r) + " : " + hum + "."]);
     l.push([.15, "🎯 La barre à battre : " + pct(r) + ". Au-dessus, c'est le point bonus" + (o.nbBat === null || o.nbBat === undefined ? "." : o.nbBat ? " : " + o.nbBat + " pilote" + (o.nbBat > 1 ? "s l'ont" : " l'a") + " fait ce mois-ci…" : " : personne n'y est arrivé ce mois-ci !")]);
   }
-  l.push([.24, ALEA_COM(["👀 Pour l'instant, chacun tient sa place : le premier tour est une mise en jambes.", "🛞 Premier tour prudent : tout se jouera au deuxième.", "🌄 Profitez du décor : le vrai combat commence au prochain tour."])]);
-  (o.cartes || []).slice(0, 2).forEach((t, k) => l.push([.32 + k * .08, t]));
+  if (o.wTour2 > .3) l.push([.24, ALEA_COM(["👀 Pour l'instant, chacun tient sa place : le premier tour est une mise en jambes.", "🛞 Premier tour prudent : tout se jouera au deuxième.", "🌄 Profitez du décor : le vrai combat commence au prochain tour."])]);
+  (o.cartes || []).slice(0, 2).forEach((t, k) => l.push([k ? .52 : .2, t]));
   l.push([o.wTour2, "🔔 Dernier tour ! " + ALEA_COM(["Les positions vont bouger…", "C'est maintenant que tout se décide.", "Accrochez-vous !"])]);
   const dep = depassementsScen(o.scen, o.grille).filter(x => x[0] > o.wTour2 + .02);
   dep.forEach(x => l.push(x));
   if (!dep.length) l.push([o.wTour2 + .12, ALEA_COM(["🧊 Personne ne lâche rien : les positions se figent.", "🤝 Ordre inchangé : la grille avait vu juste."])]);
   l.push([.95, ALEA_COM(["🏁 La ligne approche…", "🏁 Derniers mètres !"])]);
-  l.sort((a, b) => a[0] - b[0]); for (let k = 1; k < l.length; k++) if (l[k][0] >= 0 && l[k][0] - l[k - 1][0] < .06) l[k][0] = l[k - 1][0] + .06;   // au moins ~3,7 s pour lire chaque phrase
+  l.sort((a, b) => a[0] - b[0]); for (let k = 1; k < l.length; k++) if (l[k][0] >= 0 && l[k][0] - l[k - 1][0] < .075) l[k][0] = l[k - 1][0] + .075;   // au moins ~2,8 s pour lire chaque phrase (40 s de course)
   // les blancs du 2e tour : qui mène À CET INSTANT (lu sur la piste : jamais en avance sur l'image)
   const tete = w => { const s = o.scen(w), ord = o.grille.slice().sort((a, b) => s[b] - s[a]); return ord; };
-  for (let k = 1; k < l.length; k++) { const a = l[k - 1][0], b = l[k][0]; if (a > o.wTour2 && b - a > .13) { const w = a + (b - a) / 2, t = tete(w);
-    l.splice(k, 0, [w, ALEA_COM(["🥇 " + t[0] + " mène, " + t[1] + " en embuscade !", "👀 " + t[0] + " en tête, mais " + t[1] + " n'est pas loin…", "🎙️ Le point : " + t[0] + ", " + t[1] + ", " + t[2] + "."])]); k++; } }
+  for (let k = 1; k < l.length; k++) { const a = l[k - 1][0], b = l[k][0]; if (a > o.wTour2 && b - a > .16 && o.grille.length > 1) { const w = a + (b - a) / 2, t = tete(w);
+    l.splice(k, 0, [w, ALEA_COM(["🥇 " + t[0] + " mène, " + t[1] + " en embuscade !", "👀 " + t[0] + " en tête, mais " + t[1] + " n'est pas loin…", "🎙️ Le point : " + t.slice(0, 3).join(", ") + "."])]); k++; } }
   return l.filter(x => x[0] < .99);
 }
 let GP_FIN_LONG = null;   // la phrase d'arrivée de la grande course (dite par commenter(…, -1))
@@ -1799,7 +1857,7 @@ let GP_FIN_LONG = null;   // la phrase d'arrivée de la grande course (dite par 
 function commenterLong(L) {
   GP_COM.forEach(clearTimeout); GP_COM = []; const H = GP_HORLOGE; if (!H) return; const d = H.total - H.feux;
   const dire = t => { const b = document.querySelector("#gp-piste .gp-com"); if (b) b.innerHTML = t ? '<span class="gp-com-t">' + esc(t) + "</span>" : ""; };
-  const l = L.map(([w, t]) => [w < 0 ? 300 : H.feux + w * d + 150, t]); let k0 = -1;
+  const l = L.map(([w, t]) => [w < 0 ? Math.min(300, H.feux) : H.feux + (H.feux ? w : w + .07 * (1 - w)) * d + 150, t]); let k0 = -1;   // sans feux (2D) : la phrase d'ouverture a 2,6 s pour être lue
   const iv = setInterval(() => { if (GP_HORLOGE !== H) { clearInterval(iv); return; } const t = tempsCourse(H); let k = -1; l.forEach((x, j) => { if (x[0] <= t) k = j; }); if (k > k0) { k0 = k; dire(l[k][1]); } if (t > H.total + 9000) clearInterval(iv); }, 120);
   GP_COM.push(iv);
 }
@@ -1822,7 +1880,7 @@ function basculerPauseGP(forcer) {
   if (H) { if (p) H.pause = now; else if (H.pause) { H.pauses += now - H.pause; H.pause = 0; } }
   if (window.SONS) { const son = !!(H && H.son);   // la course en direct (sans son) ne bloque jamais l'ambiance
     if (p) { if (son && SONS.pauseCourse) SONS.pauseCourse(); }
-    else if (son) { const t = tempsCourse(H), avant = Math.max(0, H.feux - t), reste = H.total - Math.max(t, H.feux); if (reste > 300) SONS.course(reste, avant, H.cle); else if (SONS.repriseCourse) SONS.repriseCourse(); }
+    else if (son) { const t = tempsCourse(H), avant = Math.max(0, H.feux - t), reste = H.total - Math.max(t, H.feux); if (reste > 300) SONS.course(reste, avant, H.cle, H.musique ? { musique: true } : undefined); else if (SONS.repriseCourse) SONS.repriseCourse(); }
     else if (SONS.repriseCourse) SONS.repriseCourse(); }
   majPauseGP();
 }
@@ -2015,20 +2073,28 @@ function brancherGP0(v, y) {
   const cleVu = "versus.gpVu." + y, vu = +(stock.get(cleVu) || 0);
   // V16.16 : la manche n'est marquée « vue » qu'à l'arrivée (quitter pendant la bande-annonce ou la course ne la fait plus perdre)
   // V16.17 : un seul départ — après la bande-annonce (qui finit sur les 5 feux), la course part sans refaire les feux
-  const finCourse = () => { setTimeout(majPauseGP, 0); if (window.SONS && et.m) { const v1 = et.m.l.slice().sort((a, b) => a.rg - b.rg)[0]; if (v1) SONS.arrivee(saisonVisible() && !estChauffe(y) ? equipDe(v1.nom).klaxon : "fanfare", v1.nom === ETAT.moi, (Piste.TRACES[ci] || {}).peint); }   // V16.43 : la foule et le klaxon du vainqueur
+  const finCourse = () => { setTimeout(majPauseGP, 0); const gc = GC_COURSE;
+    if (gc) { gcMarquer(gc.cle); GC_COURSE = null; if (window.SONS && SONS.finMusique) SONS.finMusique(); }   // v22.13 : la grande course finit sur la musique du circuit, sans foule ni klaxon
+    else if (window.SONS && et.m) { const v1 = et.m.l.slice().sort((a, b) => a.rg - b.rg)[0]; if (v1) SONS.arrivee(saisonVisible() && !estChauffe(y) ? equipDe(v1.nom).klaxon : "fanfare", v1.nom === ETAT.moi, (Piste.TRACES[ci] || {}).peint); }   // V16.43 : la foule et le klaxon du vainqueur
     const sousRideau = !APERCU_RIDEAU && !!document.querySelector(".gp-rideau") && et.m && !et.avenir;   // v21.44 : la course était sous le rideau
     if (et.k && !et.avenir && et.k > +(stock.get(cleVu) || 0)) stock.set(cleVu, String(et.k)); bullesGP(y, i); commenter(y, i, -1);
     if (sousRideau) { const r1 = et.m.l.filter(z => z.rg === 1).map(z => z.nom); leverRideau(y, et.k, r1, et.k === CHAUFFE_K && estChauffe(y)); }
     if (et.k === CHAUFFE_K && estChauffe(y)) setTimeout(() => ereApres(() => verifierFeteChauffe(true), "chauffeFete"), 3200); };   // v17.49 : course de chauffe regardée + manche définitive → le vainqueur à l'honneur
   const jouer = feux => { if (vueGP(ci) === "visite" && api.type === "3d") choisirVueGP("poursuite", y);   // v17.6 : la Visite n'a pas de voitures : la course se regarde en 🚁 Hélico
     if (DR) { const d = api.type === "3d" ? 4200 : 3000; GP_HORLOGE = { t0: performance.now(), pauses: 0, pause: 0, total: d, feux: 0, cle: null, son: false }; api.jouer(DR.dep, DR.pts, d, () => { majPauseGP(); if (window.SONS && SONS.repriseCourse) SONS.repriseCourse(); }, false); majPauseGP(); return; }   // v20.47 : le mois jusqu'à aujourd'hui, en accéléré, sans feux ni moteurs
-    const LG = !!SC && courseLongue(); if (LG) { GP_REJOUER = true; if (passerEnHelico(y, api)) return; GP_REJOUER = false; }   // v22.13 : la grande course de fin de mois, en 🚁 Hélico 3D
-    const f = feux !== false && i >= 1 && api.type === "3d", d = LG ? LONGUE_MS : SC ? (api.type === "3d" ? 17000 : 12000) : api.type === "3d" ? 6400 : 3000, cleS = (Piste.TRACES[ci] || {}).peint;
-    GP_HORLOGE = { t0: performance.now(), pauses: 0, pause: 0, total: d + (f ? 3200 : 0), feux: f ? 3200 : 0, cle: cleS, son: true };
-    if (LG && !GP_PLEIN) ouvrirPleinGP(y);   // la grande course se vit en plein écran
-    if (LG) { const L = phrasesLonguesManche(y, i, SC); if (L) commenterLong(L); else commenter(y, i, d + (f ? 3200 : 0), f ? 3200 : 0); surveillerFluidite(api, () => { ETAT.gp2d = "1"; GP_REJOUER = true; rendreTrophees(); }); }
-    else commenter(y, i, d + (f ? 3200 : 0), f ? 3200 : 0); if (window.SONS) SONS.course(d, f ? 3200 : 0, cleS);   // V16.43 : feux, moteurs ; v17.48 : + le thème du circuit (v20.53 : chaque circuit)
-    if (SC) api.jouerScenario(SC.scen, d, finCourse, f); else api.jouer(mc.depart, mc.arrivee, d, finCourse, f); majPauseGP(); };
+    const LG = !!SC && courseLongue(); if (!LG) GP_FIN_LONG = null;
+    if (LG && !GC) { const cleGC = y + "-" + et.k; if (!api.enCours()) api.placer(pDep);   // v22.13 : la salle d'attente ; la course ne part jamais toute seule
+      ouvrirAttenteGC(y, cleGC, moisLong(et.k), mode => { GC = { mode, cle: cleGC }; ETAT.gp2d = mode === "2d" ? "1" : "0"; if (mode === "3d") ETAT.gpVue3 = "poursuite"; garder(); ouvrirPleinGP(y); GP_REJOUER = true; rendreTrophees(); }); return; }
+    if (LG) { GP_REJOUER = true; if (passerEnHelico(y, api)) return; GP_REJOUER = false;   // la grande course de fin de mois, en 🚁 Hélico 3D (ou en 2D choisie)
+      if (!GP_PLEIN) { GC = null; jouer(feux); return; }   // plein écran refusé ou fermé : retour à la salle d'attente
+      if (gcAttendrePaysage(() => jouer(feux))) return;
+      GC_COURSE = { cle: GC.cle, y, mois: moisLong(et.k), mode: GC.mode, rejouer: () => jouer(feux) }; GC = null; }
+    const SCL = LG ? scenLongue(SC.scen, SC.wTour2, SC.noms) : null; if (SCL) GP_SCEN = Object.assign({}, SC, SCL);
+    const f = LG ? api.type === "3d" : feux !== false && i >= 1 && api.type === "3d", d = LG ? LONGUE_MS : SC ? (api.type === "3d" ? 17000 : 12000) : api.type === "3d" ? 6400 : 3000, cleS = (Piste.TRACES[ci] || {}).peint;
+    GP_HORLOGE = { t0: performance.now(), pauses: 0, pause: 0, total: d + (f ? 3200 : 0), feux: f ? 3200 : 0, cle: cleS, son: true, musique: LG };
+    if (LG) { const L = phrasesLonguesManche(y, i, SCL); if (L) commenterLong(L); else commenter(y, i, d + (f ? 3200 : 0), f ? 3200 : 0); surveillerFluidite(api, () => { if (GC_COURSE) GC = { mode: "2d", cle: GC_COURSE.cle }; GC_COURSE = null; ETAT.gp2d = "1"; GP_REJOUER = true; rendreTrophees(); }); }
+    else commenter(y, i, d + (f ? 3200 : 0), f ? 3200 : 0); if (window.SONS) SONS.course(d, f ? 3200 : 0, cleS, LG ? { musique: true } : undefined);   // v22.13 : en grande course, la musique du circuit seule   // V16.43 : feux, moteurs ; v17.48 : + le thème du circuit (v20.53 : chaque circuit)
+    if (SC) api.jouerScenario((SCL || SC).scen, d, finCourse, f); else api.jouer(mc.depart, mc.arrivee, d, finCourse, f); majPauseGP(); };
   const apresBA = () => { if (GP_INST && GP_INST.api === api && document.body.contains(GP_INST.boite)) jouer(false); };   // v16.27 : piste reconstruite entre-temps : on ne lance rien
   if (GP_REJOUER && i > 0 && !et.avenir) { GP_REJOUER = false; setTimeout(jouer, 150); }
   else if (!et.avenir && et.k && et.k > vu && i > 0) { api.placer(pDep); if (!BA_OUVERTE) setTimeout(() => ereApres(() => { if (!BA_OUVERTE) bandeAnnonce(y, i, apresBA); }, "ba"), 300); }   // v16.93 : ereApres = après la scène du premier million
@@ -2172,7 +2238,10 @@ function majTourPlein(cur, force) {
     l.e.style.order = r; l.rk.textContent = r + 1; l.b.textContent = pt(n); l.s.textContent = r ? "−" + (pT - pt(n)) : "en tête du mois"; });
 }
 function fermerPleinGP() {
-  const P = GP_PLEIN; if (!P) return; if (P.photo) modePhotoGP(false); GP_PLEIN = null;
+  const P = GP_PLEIN; if (!P) return; if (P.photo) modePhotoGP(false);
+  const gc = GC_COURSE && GP_INST && GP_INST.api.enCours() ? GC_COURSE : null; if (gc) basculerPauseGP(true);   // v22.13 : la grande course ne se regarde qu'en plein écran
+  else { const t = P.o.querySelector(".gc-tourne"); if (t) { GC = null; GC_COURSE = null; } }
+  GP_PLEIN = null;
   if (window.SONS && SONS.ambiance) SONS.ambiance(null);   // v17.59 : l'ambiance s'efface en fondu
   const pi = P.o.querySelector(".gp-piste");
   if (pi && P.ancre && P.ancre.isConnected) P.ancre.replaceWith(pi); else if (P.ancre) P.ancre.remove();
@@ -2184,6 +2253,7 @@ function fermerPleinGP() {
   P.o.remove(); document.documentElement.classList.toggle("fige", fen.some(x => x.classList.contains("rgt"))); GP_ETQ = null;
   if (GP_INST && GP_INST.api.zoom2D) GP_INST.api.zoom2D(false);
   if (GP_INST) GP_INST.api.redim();
+  if (gc) setTimeout(() => ouvrirAttenteGC(gc.y, gc.cle, gc.mois, () => { ouvrirPleinGP(gc.y); if (!gcAttendrePaysage(() => basculerPauseGP(false))) basculerPauseGP(false); }, true), 300);
 }
 
 /* ---------- v16.81 · ADMIN : visite des circuits 2027 (2D, hélico 3D, Visite rapprochée), sans attendre le mois ni la saison ---------- */

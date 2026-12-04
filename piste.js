@@ -11586,17 +11586,11 @@
     /* ================= 1. LE SOL : la prairie comestible en bandes douces, plus sombre vers le premier plan ================= */
     { const b2 = new Geo(), Zb = [x => 250 + Math.sin(x / 150 + 1.4) * 11, x => 400 + Math.sin(x / 150 + 2.6) * 13, x => 520 + Math.sin(x / 150 + .7) * 10, () => 1100], CB = [v("#86CC80"), v("#6EBE84"), v("#54A87C")];
       // (le fond A.sol = la bande du loin, #D8EBA0 ; puis 3 bandes de plus en plus sombres vers le premier plan, sans se recouvrir)
-      // v22.12 : les bandes ne passent plus SUR la route (elles la cachaient dans toute la moitié sud) : découpées en carreaux, affinés près de la piste, jamais dessus
-      const carreau = (x0, x1, za0, za1, zb0, zb1, c, n) => { const xm = (x0 + x1) / 2, zm = (za0 + za1 + zb0 + zb1) / 4, t = Math.max(x1 - x0, Math.abs(zb0 - za0)), d = dP(xm, zm);
-        if (d > DEMI + 4 + t * .75) return b2.quad([x0, .02, za0], [x1, .02, za1], [x1, .02, zb1], [x0, .02, zb0], c, 0, [0, 1, 0]);
-        if (t < 3) { if (d > DEMI + 3) b2.quad([x0, .02, za0], [x1, .02, za1], [x1, .02, zb1], [x0, .02, zb0], c, 0, [0, 1, 0]); return; }
-        const X = (x0 + x1) / 2, ma = (za0 + za1) / 2, mb = (zb0 + zb1) / 2, m0 = (za0 + zb0) / 2, m1 = (za1 + zb1) / 2, mm = (ma + mb) / 2;
-        carreau(x0, X, za0, ma, m0, mm, c); carreau(X, x1, ma, za1, mm, m1, c); carreau(x0, X, m0, mm, zb0, mb, c); carreau(X, x1, mm, m1, mb, zb1, c); };
-      for (let k = 0; k < 3; k++) for (let x = -500; x < 1400; x += 20) { const a0 = Zb[k](x), a1 = Zb[k](x + 20), e0 = Zb[k + 1](x), e1 = Zb[k + 1](x + 20), n = Math.max(1, Math.ceil(Math.min(Math.max(e0 - a0, e1 - a1), 900) / 20));
-        for (let q = 0; q < n; q++) { const u0 = q / n, u1 = (q + 1) / n; carreau(x, x + 20, a0 + (e0 - a0) * u0, a1 + (e1 - a1) * u0, a0 + (e0 - a0) * u1, a1 + (e1 - a1) * u1, CB[k]); } }
-      so.poser(b2, 0, 0, 0, 0, 1); }
+      // v22.12 : dans le sol lui-même (sous la route, qui gagne toujours), plus en surcouche : vue de biais, la surcouche passait devant la route (route verte qui clignotait)
+      for (let k = 0; k < 3; k++) for (let x = -500; x < 1400; x += 40) b2.quad([x, .03, Zb[k](x)], [x + 40, .03, Zb[k](x + 40)], [x + 40, .03, Zb[k + 1](x + 40)], [x, .03, Zb[k + 1](x)], CB[k], 0, [0, 1, 0]);
+      sol.poser(b2, 0, 0, 0, 0, 1); }
     // la tache de lumière dorée sous la verrière, et les taches d'ombre menthe
-    for (let k = 0; k < 40; k++) { const x = -250 + r() * 1350, z = 80 + r() * 700, w = 14 + r() * 26; if (z < zf(x) + 10 || dP(x, z) < DEMI + 10 + w) continue; flaque(so, x, .06, z, w, w * .35, mel(MENTHE2, v("#8FD39A"), .5), 0, 9); }
+    for (let k = 0; k < 40; k++) { const x = -250 + r() * 1350, z = 80 + r() * 700, w = 14 + r() * 26; if (z < zf(x) + 10 || dP(x, z) < DEMI + 10 + w) continue; flaque(sol, x, .06, z, w, w * .35, mel(MENTHE2, v("#8FD39A"), .5), 0, 9); }
 
     /* ================= 2. LA FALAISE DE CHOCOLAT NOIR (fond) et les parois de la salle ================= */
     const falaise = (F, Hf, cascade) => { const g = new Geo(), o = g.ov(), PR = [[0, 0], [-3, .1], [2, .27], [-1, .44], [5, .6], [3, .76], [10, .9], [22, 1], [60, 1.04], [420, 1.08]];
@@ -11865,14 +11859,13 @@
         rotors.push({ g: R, x: xb, y: .2, z: zb, cap: capB + PI / 2, v: 0, a: { osc: [.22, 3.9], ph: sd > 0 ? 0 : .5 } }); });
       occupe.push([xb, zb, 16]);
       // v22.12 (Théo : « plus spectaculaire », ce qu'on voit en course) · LE LONG DE LA LIGNE DROITE DU DÉPART : un bras de la rivière de chocolat,
-      //   et le même bateau-bonbon (rameurs compris) qui le descend en accompagnant les voitures (côté extérieur, 62 m du milieu de la piste)
+      //   où file le courant (côté extérieur, 62 m du milieu de la piste ; la copie du bateau, trop lourde et aux rames figées, retirée)
       { const BR = []; for (let q = 20; q <= 470; q += 15) { const p = T.a(q, -62); BR.push([p.x, 0, p.z]); }
         const HW = 13, bord = (i, u) => { const a = BR[Math.max(0, i - 1)], b = BR[Math.min(BR.length - 1, i + 1)], dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz) || 1; return [BR[i][0] - dz / l * u * HW, 0, BR[i][2] + dx / l * u * HW]; };
         const BAND = [[-1.25, -1, CREME, 0, .07], [-1, -.5, LAIT, .04, .08], [-.5, .5, LAIT3, .14, .09], [.5, 1, LAIT, .04, .08], [1, 1.25, CREME, 0, .07]];
-        for (let i = 0; i < BR.length - 1; i++) { const fin = i === 0 || i === BR.length - 2; BAND.forEach(([u0, u1, c, em, y]) => { const P = (k, u) => { const q = bord(k, u * (fin && k === (i === 0 ? 0 : BR.length - 1) ? .2 : 1)); q[1] = y; return q; }; so.quad(P(i, u0), P(i + 1, u0), P(i + 1, u1), P(i, u1), c, em, [0, 1, 0]); }); }
+        for (let i = 0; i < BR.length - 1; i++) { const fin = i === 0 || i === BR.length - 2; BAND.forEach(([u0, u1, c, em, y]) => { const P = (k, u) => { const q = bord(k, u * (fin && k === (i === 0 ? 0 : BR.length - 1) ? .2 : 1)); q[1] = y; return q; }; sol.quad(P(i, u0), P(i + 1, u0), P(i + 1, u1), P(i, u1), c, em, [0, 1, 0]); }); }
         const tr = new Geo(); [[-.4, 0], [.1, 3], [.45, -2]].forEach(([u, d], k) => flaque(tr, u * 10, .16 + k * .01, d, 3, .6, CREME2, .35, 8));
         for (let q = 0; q < 5; q++) rotors.push({ g: tr, x: 0, y: 0, z: 0, cap: 0, v: 0, a: { p: 30, ph: q / 5, chemin: BR, oriente: true, vis: [.02, .96] } });
-        rotors.push({ g: B, x: 0, y: 0, z: 0, cap: 0, v: 0, a: { p: 34, ph: .08, chemin: BR, oriente: true, vis: [.03, .95], bob: [.25, 1.4] } });
         BR.forEach((p, i) => { if (i % 2 === 0) occupe.push([p[0], p[2], HW + 6]); }); }
       // v22.12 · L'ALLÉE DE SUCRES D'ORGE : quatre arches rayées rouge et blanc, hautes de 42 m, qui enjambent la piste (au-dessus de l'ascenseur de verre)
       { const g = new Geo(); [70, 150, 230, 310].forEach((s0, k) => { const p = T.a(s0, 0), nx = -p.tz, nz = p.tx, o = DEMI + 7, P = [];

@@ -3581,6 +3581,63 @@ body:has(.sem-ov) .toast { z-index: 99; }
 .cc-etoile { position: absolute; z-index: 4; top: -15px; left: 50%; transform: translateX(-50%); width: 32px; height: 32px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.38)) drop-shadow(0 0 5px rgba(247,207,85,.45)); }
 @media (prefers-reduced-motion: reduce) { .couronne.cour-leg, .pos.pos-million::after { animation: none !important; } }
 
+/* ---------- v22.14 · 🏆 VERSUS AWARDS 2027 (js/22-awards.js) ---------- */
+.aw-ap { font: 600 11px/1 var(--f-text); letter-spacing: 0; text-transform: none; color: var(--ink-3); margin-left: 6px; }
+.aw-corps { padding-top: 12px; }
+.aw-intro h4, .aw-champ h4 { margin: 4px 0 10px; font: italic 800 21px/1.15 var(--f-display); letter-spacing: .04em; text-transform: uppercase; }
+.aw-tag { display: inline-block; margin: 0 0 4px; padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--gold) 22%, transparent); color: var(--ink); font: 700 12px/1 var(--f-text); }
+.aw-etapes { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+.aw-etapes li { display: grid; grid-template-columns: 34px 1fr; column-gap: 8px; align-items: center; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 14px; background: var(--panel); }
+.aw-etapes li span { grid-row: span 2; font-size: 24px; text-align: center; }
+.aw-etapes li b { font-size: 15px; } .aw-etapes li small { color: var(--ink-3); font-size: 12.5px; }
+.aw-ok { padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--up) 14%, transparent); font-size: 13.5px; }
+.aw-intro .btn, .aw-champ .btn, .aw-pied .btn { display: block; width: 100%; margin: 8px 0 0; }
+.aw-duel-t { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 2px 0 6px; }
+.aw-duel-t b { font: italic 800 17px/1.15 var(--f-display); letter-spacing: .04em; text-transform: uppercase; }
+.aw-duel-t small { color: var(--ink-3); font: 600 12.5px/1 var(--f-text); white-space: nowrap; }
+.aw-barre { height: 5px; border-radius: 99px; background: var(--rule); overflow: hidden; } .aw-barre i { display: block; height: 100%; background: var(--accent); transition: width .3s; }
+.aw-q { margin: 10px 0 8px; color: var(--ink-2); font-size: 14px; }
+.aw-duo { display: grid; gap: 6px; justify-items: stretch; }
+.aw-vs { justify-self: center; font: italic 900 15px/1 var(--f-display); color: var(--ink-3); letter-spacing: .1em; }
+.aw-c { all: unset; box-sizing: border-box; cursor: pointer; position: relative; display: block; border-radius: 16px; overflow: hidden; border: 2px solid var(--rule); background: var(--panel); transition: transform .25s, opacity .25s, border-color .2s; -webkit-tap-highlight-color: transparent; }
+.aw-c img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; }
+.aw-c span { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 12px 8px; background: linear-gradient(transparent, rgba(0,0,0,.72)); color: #fff; font: 700 14px/1.2 var(--f-text); text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.aw-c span small { display: block; font-weight: 500; font-size: 11.5px; opacity: .85; }
+.aw-c:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.aw-c.pris { border-color: var(--gold); transform: scale(1.02); } .aw-c.perdu { opacity: .35; transform: scale(.97); }
+.aw-lien { all: unset; cursor: pointer; display: inline-block; margin: 10px 0 0; color: var(--ink-2); font: 600 13px/1.3 var(--f-text); text-decoration: underline; text-underline-offset: 3px; }
+.aw-lien:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.aw-champ { text-align: center; }
+.aw-champ img, .aw-trio img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 14px; border: 2px solid var(--gold); }
+.aw-champ > small { color: var(--ink-3); }
+.aw-trio { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; } .aw-trio figure, .aw-gm figure, .aw-pod figure { margin: 0; }
+.aw-trio figcaption, .aw-gm figcaption { font-size: 12px; color: var(--ink-2); margin-top: 4px; }
+.aw-mois { display: grid; grid-template-columns: 52px 1fr; gap: 6px; align-items: start; padding: 6px 0; border-bottom: 1px solid var(--rule-2); }
+.aw-mois > span { font: 700 12.5px/30px var(--f-text); color: var(--ink-3); text-transform: uppercase; }
+.aw-mois .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.aw-mois .chip { font-size: 12.5px; padding: 7px 10px; text-align: left; line-height: 1.2; }
+.aw-mois .chip[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--panel)); color: var(--ink); }
+.aw-pied { position: sticky; bottom: -24px; padding: 10px 0 14px; background: linear-gradient(transparent, var(--bg) 30%); }
+.aw-mot { box-sizing: border-box; width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); font: 15px/1.4 var(--f-text); resize: vertical; }
+.aw-n { display: block; text-align: right; color: var(--ink-3); font-size: 12px; }
+.aw-gm { padding: 12px 0; border-bottom: 1px solid var(--rule-2); }
+.aw-gm h5, .aw-rs h5 { margin: 0 0 4px; font: 800 15px/1.2 var(--f-text); } .aw-gm h5 small, .aw-rs h5 small { color: var(--ink-3); font-weight: 600; font-size: 12px; }
+.aw-gm p { margin: 0 0 8px; color: var(--ink-2); font-size: 13.5px; line-height: 1.45; }
+.aw-gm-i { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.aw-gm img, .aw-pod img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 10px; border: 1px solid var(--rule); }
+.aw-rs { margin: 14px 0; }
+.aw-pod { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .aw-pod .p1 { grid-column: 1 / -1; } .aw-pod .p1 img { border: 2px solid var(--gold); }
+.aw-pod figcaption { padding: 4px 2px 0; font-size: 13px; } .aw-pod figcaption small { display: block; color: var(--ink-3); font-size: 12px; }
+.aw-rs details { margin-top: 8px; } .aw-rs summary { cursor: pointer; color: var(--ink-2); font: 600 13px/1.4 var(--f-text); }
+.aw-l { margin: 6px 0 0; padding-left: 22px; display: grid; gap: 6px; }
+.aw-l li { display: grid; grid-template-columns: minmax(0, 1fr) 70px 42px; gap: 8px; align-items: center; font-size: 13px; }
+.aw-l li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aw-l li i { display: block; height: 6px; border-radius: 99px; background: linear-gradient(90deg, var(--accent) var(--p), var(--rule) var(--p)); }
+.aw-l li b { text-align: right; font-variant-numeric: tabular-nums; }
+.aw-mots { margin: 6px 0 0; padding-left: 18px; color: var(--ink-2); font-size: 13.5px; line-height: 1.45; }
+.aw-stats .btn { margin-top: 6px; }
+@media (prefers-reduced-motion: reduce) { .aw-c, .aw-barre i { transition: none; } }
+
 /* ==========================================================================================
    VERSION ORDINATEUR (Théo, 27/11) · grand écran + souris seulement
    Tout ce bloc ne vaut que sous html.ordi : classe posée par js/ordi.js quand

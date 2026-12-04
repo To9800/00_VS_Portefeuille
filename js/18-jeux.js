@@ -85,8 +85,10 @@ function jxTresorVisible() { try { return typeof TRESORS !== "undefined" && !!TR
 /** 🗂️ (03/12, Théo) 4 sous-onglets, sur le modèle des onglets de la Bourse (Course, Stand, Écurie) :
  *  🎮 Jouer (le calendrier, le mini-jeu du mois, le petit jeu de la semaine, la chasse au trésor) · 🏆 Classement (le roi aux points, qui mène chaque jeu)
  *  · 📊 Stats (les tuiles, les courbes, les records et paliers) · 📜 Archives (les mois figés). Le choix est gardé sur l'appareil (versus.jxOnglet). */
-const JX_ONGLETS = [["jouer", "🎮", "Jouer"], ["classement", "🏆", "Classement"], ["stats", "📊", "Stats"], ["archives", "📜", "Archives"]];
-function jxOnglet() { try { const o = stock.get("versus.jxOnglet"); return JX_ONGLETS.some(x => x[0] === o) ? o : "jouer"; } catch (e) { return "jouer"; } }
+// v22.06 (Théo, 04/12) : 📜 Archives quitte les onglets (un lien « 📜 Mois passés » en bas du 🏆 Classement) ; à sa place 🎁 Objets, les objets gagnés aux jeux
+const JX_ONGLETS = [["jouer", "🎮", "Jouer"], ["classement", "🏆", "Classement"], ["stats", "📊", "Stats"], ["objets", "🎁", "Objets"]];
+const JX_ARCHV = { on: false };   // 📜 les mois passés, ouverts depuis le Classement
+function jxOnglet() { try { const o = stock.get("versus.jxOnglet"); if (o === "archives") { JX_ARCHV.on = true; jxChoisirOnglet("classement"); return "classement"; }   /* l'ancien onglet 📜 : on rouvre les mois passés */ return JX_ONGLETS.some(x => x[0] === o) ? o : "jouer"; } catch (e) { return "jouer"; } }
 function jxChoisirOnglet(o) { try { stock.set("versus.jxOnglet", o); } catch (e) { } }
 function htmlOngletsJeux() {
   const o = jxOnglet(), pas = jxAFaire() && o !== "jouer";
@@ -379,9 +381,9 @@ function jxDonnees() {
 /** le contenu du sous-onglet choisi (la section .jx-stats ; vide pour 🎮 Jouer, dont les blocs vivent à côté) */
 function htmlJeuxOnglet() {
   const o = jxOnglet();
-  if (o === "classement") return htmlClassementJeux();
+  if (o === "classement") return JX_ARCHV.on ? '<button type="button" class="jx-retour" data-jx-archv="0">‹ Retour au classement</button>' + htmlArchivesJeux() : htmlClassementJeux() + '<button type="button" class="jx-lien" data-jx-archv="1"><span>📜 <b>Mois passés</b><small>les jeux de chaque mois, figés pour toujours</small></span><i aria-hidden="true">›</i></button>';
   if (o === "stats") return htmlStatsNoel();
-  if (o === "archives") return htmlArchivesJeux();
+  if (o === "objets") return htmlObjetsJeux();
   return "";
 }
 function jxTete(t, s) { return '<div class="jx-sh" data-jxb="tete"><b>' + t + "</b><small>" + s + "</small></div>"; }
@@ -476,6 +478,34 @@ function htmlRecordJeu(jeu, l, moi) {
   const phrase = P ? '<p class="jx-medp">' + esc(jxPhraseMedailles(jeu, l)) + "</p>" : "";
   return '<div class="jx-rec ouvert" data-jxb="rec-' + esc(jeu) + '">' + ligne + '<div class="jx-rdet" id="jx-rd-' + esc(jeu) + '">' + pal + phrase + "</div></div>";
 }
+/* ---------- 🎁 Objets (Théo, 04/12 : séparer les objets des jeux de ceux de la Bourse) ----------
+   Les objets dont l'origine est un jeu (familleItem = "jeux" : mini-jeux, calendrier de l'Avent, chasse au trésor, 🔍 Flair) : à toi (bouton « Équiper », qui ouvre
+   l'Écurie avec l'objet essayé) puis à gagner (🔒). Mêmes secrets que l'Écurie : on ne montre que ce que l'Écurie montre (idsSlot), ce qu'on a,
+   et les souvenirs du calendrier déjà annoncés à tous (plaque Hiver 2026, traînée Flocons, plaque dorée). Toucher une ligne : comment on l'a eu / comment l'avoir. */
+const JX_OBJ = { q: "" };
+function jxObjets() {
+  const moi = jxNom(), own = moi ? debloques(moi) : new Set(), pub = [].concat(GAINS_SOUVENIR, [GAIN_DORE]), L = [];
+  SLOTS.forEach(([slot]) => { let vis = []; try { vis = idsSlot(slot); } catch (e) { }
+    Object.keys(ITEMS[slot]).forEach(id => { if (familleItem(slot, id) !== "jeux") return; const a = own.has(slot + "." + id);
+      if (!a && (!(vis.includes(id) || pub.some(g => g[0] === slot && g[1] === id)) || objetRetire(slot, id))) return;
+      L.push({ slot, id, a }); }); });
+  return { moi, L };
+}
+function htmlObjetsJeux() {
+  const tete = jxTete("🎁 Les objets des jeux", "gagnés aux mini-jeux, au calendrier et à la chasse au trésor");
+  const pied = '<p class="jx-onote" data-jxb="obj-note">🏁 Les objets gagnés à la Bourse sont dans 🏁 Bourse › Écurie. En 2027, chaque mini-jeu apportera les siens ici.</p>';
+  let X; try { X = jxObjets(); } catch (e) { return tete + '<p class="jx-vide" data-jxb="obj-err">Les objets n\'ont pas pu s\'afficher.</p>' + pied; }
+  const { moi, L } = X; if (!moi) return tete + '<p class="jx-vide" data-jxb="obj-moi">Choisis ton pilote pour voir tes objets.</p>' + pied;
+  const eq = equipDe(moi), cat = s => (SLOTS.find(z => z[0] === s) || [, ""])[1];
+  const ligne = x => { const k = x.slot + "." + x.id, cache = !x.a && objetCache(x.slot, x.id), nom = cache ? "???" : ITEMS[x.slot][x.id], ouv = JX_OBJ.q === k, porte = eq[x.slot] === x.id;
+    let o = { t: "", p: "" }; try { o = texteOrigineItem(moi, x.slot, x.id) || o; } catch (e) { }
+    return '<li class="jx-obj' + (x.a ? "" : " bloque") + '" data-jxb="obj-' + esc(k) + '"><button type="button" class="jx-ob" data-jx-obj="' + esc(k) + '" aria-expanded="' + ouv + '">' +
+      '<span class="jx-ov" aria-hidden="true">' + (cache ? '<span class="it-emo">?</span>' : vignetteItem(x.slot, x.id, moi, eq)) + '</span><span class="jx-rt"><span class="jx-rn">' + esc(nom) + "</span><small>" + esc(cat(x.slot) + " · " + o.t) + "</small>" +
+      (ouv && o.p ? '<small class="jx-op">' + esc(o.p) + "</small>" : "") + "</span></button>" +
+      (x.a ? (porte ? '<span class="jx-oeq jx-oporte">✓ Porté</span>' : '<button type="button" class="btn acc jx-oeq" data-jx-equip="' + esc(k) + '" aria-label="' + esc("Équiper " + nom) + '">Équiper</button>') : '<span class="jx-oeq jx-olock" aria-label="à gagner">🔒</span>') + "</li>"; };
+  const A = L.filter(x => x.a), B = L.filter(x => !x.a), bloc = (id, t, l) => l.length ? '<div class="jx-bloc" data-jxb="obj-' + id + '"><h4>' + t + " <small>" + l.length + '</small></h4><ul class="jx-ml jx-objs">' + l.map(ligne).join("") + "</ul></div>" : "";
+  return tete + (L.length ? bloc("a", "✅ À toi", A) + bloc("b", "🔒 À gagner", B) : '<p class="jx-vide" data-jxb="obj-vide">🎁 Pas encore d\'objet des jeux : ils arrivent avec les mini-jeux de 2027.</p>') + pied;
+}
 /* ---------- 📜 Archives : les mois figés (Noël 2026 le 25 décembre, puis chaque mois de 2027) ---------- */
 const JX_ARCH = {};   // mois dépliés à la main (cle → true/false) ; repliés à chaque ouverture des 📜 Archives (Théo préfère les rubriques repliées)
 function htmlArchivesJeux() {
@@ -534,7 +564,7 @@ function jxMoisPropre(m) {
 /** demande l'historique au serveur (seulement pour 📊 Stats et 📜 Archives ; au plus toutes les 2 minutes) */
 function jxChargerHisto(force) {
   try {
-    if (!jxActif() || jxMode() !== "jeux" || !["stats", "archives"].includes(jxOnglet()) || JX_HISTO.en) return;
+    if (!jxActif() || jxMode() !== "jeux" || !(jxOnglet() === "stats" || (jxOnglet() === "classement" && JX_ARCHV.on)) || JX_HISTO.en) return;
     if (!force && JX_HISTO.vieuxSrv) return;   // ancien serveur : on ne réinsiste pas (une nouvelle ouverture de l'appli redemande) ; hors ligne, on redemande dès que le serveur répond
     // (relecture jeu-code-donnees) en cas d'échec, l'attente double à chaque fois : 20 s, 40 s, 80 s… jusqu'à 10 min, pour ne pas marteler le serveur
     const pause = JX_HISTO.etat === "ok" ? 120000 : Math.min(600000, 20000 * Math.pow(2, JX_HISTO.rate));
@@ -722,7 +752,7 @@ function jxRanger() {
 function jxAllerOnglet(o, b) {
   if (jxOnglet() === o) return;
   const tabs = document.querySelector("#v-trophees .jx-tabs"), y0 = tabs ? tabs.getBoundingClientRect().top : -1;
-  jxChoisirOnglet(o); if (o === "archives") Object.keys(JX_ARCH).forEach(k => delete JX_ARCH[k]);
+  jxChoisirOnglet(o); JX_ARCHV.on = false; JX_OBJ.q = "";
   document.querySelectorAll("#v-trophees .jx-tabs [data-jxo]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.jxo === o)));
   jxRanger();
   const z = document.querySelector("#v-trophees .jx-stats"); if (z) jxPatch(z, htmlJeuxOnglet());
@@ -776,6 +806,10 @@ function brancherJeux(v) {
     z.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button"); if (!b || !z.contains(b)) return;
       if (b.dataset.jxCourbe !== undefined) { jxAllerCourbeRoi(); return; }   // 📈 vers la courbe du roi
       if (b.dataset.jxRejouer) { jxRejouer(b.dataset.jxRejouer, b); return; }   // ▶️ rejouer la course au roi
+      if (b.dataset.jxArchv) { JX_ARCHV.on = b.dataset.jxArchv === "1"; if (JX_ARCHV.on) Object.keys(JX_ARCH).forEach(k => delete JX_ARCH[k]); refaire(JX_ARCHV.on ? "[data-jx-archv]" : '[data-jx-archv="1"]'); jxChargerHisto();
+        const t = document.querySelector("#v-trophees .jx-tabs"); if (JX_ARCHV.on && t && t.getBoundingClientRect().top < 0) t.scrollIntoView({ block: "start" }); return; }   // 📜 les mois passés
+      if (b.dataset.jxObj) { JX_OBJ.q = JX_OBJ.q === b.dataset.jxObj ? "" : b.dataset.jxObj; refaire('[data-jx-obj="' + b.dataset.jxObj + '"]'); return; }   // 🎁 comment l'avoir
+      if (b.dataset.jxEquip) { const [sl, id] = b.dataset.jxEquip.split("."); jxChoisir("bourse"); try { if (filtreEcuActif()) stock.set("versus.ecuFam", "jeux"); } catch (e) { } equiperMaintenant(sl, id); return; }   // 🎁 → l'Écurie, objet essayé
       if (b.dataset.jxRegles !== undefined) { JX_REGLES.v = !JX_REGLES.v; refaire("[data-jx-regles]"); return; }   // 👑 les règles du roi
       if (b.dataset.jxPlus) { const f = b.dataset.jxPlus; JX_KPI.plus[f] = !JX_KPI.plus[f]; refaire('[data-jx-plus="' + f + '"]'); return; }   // 📊 Voir plus / Réduire
       const k = b.dataset.jxk; if (k) { JX_KPI.k = JX_KPI.k === k ? "" : k; refaire('[data-jxk="' + k + '"]'); return; }   // 📊 une tuile : sa phrase entière

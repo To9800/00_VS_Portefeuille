@@ -241,7 +241,9 @@ async function sauts(b, ancien) {
   // 2 → 5 · l'admin, mode allumé
   const CACHE = () => { const s = document.createElement("style"); s.id = "cap-cache"; s.textContent = ".tabbar, .topbar, header, .fab, .pastille-av { visibility: hidden !important; }"; document.head.appendChild(s); };
   const DECACHE = () => { const x = document.getElementById("cap-cache"); if (x) x.remove(); };
-  const onglet = async (p, o) => { await p.evaluate(o => document.querySelector("#v-trophees .jx-tabs [data-jxo='" + o + "']").click(), o); await p.waitForTimeout(500); };
+  const onglet = async (p, o) => { if (o === "archives") { await p.evaluate(() => document.querySelector("#v-trophees .jx-tabs [data-jxo='classement']").click()); await p.waitForTimeout(400);   // v22.06 : 📜 Mois passés, en bas du Classement
+      await p.evaluate(() => document.querySelector("#v-trophees [data-jx-archv='1']").click()); await p.waitForTimeout(500); return; }
+    await p.evaluate(o => document.querySelector("#v-trophees .jx-tabs [data-jxo='" + o + "']").click(), o); await p.waitForTimeout(500); };
   const bloc = async (p, sel, nom) => { await p.evaluate(CACHE);   // un bloc remplacé pendant la capture (mise à jour bloc par bloc arrivée à ce moment-là) : on le reprend
     for (let i = 0; i < 3; i++) { const e = await p.$(sel); if (!e) break; try { await e.screenshot({ path: DOSSIER + "/" + nom + ".png" }); break; } catch (x) { if (i === 2) throw x; await p.waitForTimeout(300); } }
     await p.evaluate(DECACHE); };
@@ -262,8 +264,8 @@ async function sauts(b, ancien) {
         h: tb ? Math.round(tb.getBoundingClientRect().height) : 0, pod: tb && v.querySelector(".saison .pod-tabs") === null && getComputedStyle(tb.querySelector("button")).borderRadius }; });
     ok(/jx-jeux/.test(s1.cls) && /jxo-jouer/.test(s1.cls) && !s1.saison && s1.ordre && s1.avent !== "none" && s1.mode === "jeux" && s1.vide, "🎮 Jeux : l'interrupteur, puis les sous-onglets, puis le calendrier ; plus de piste ni d'onglets de bourse ; 🎮 Jouer ne montre ni roi ni stats" + tag, s1);
     ok(!(await p.evaluate(() => document.querySelectorAll(".jx-teaser").length)), "📊 la maquette de l'admin n'a pas la carte « Bientôt » (il voit déjà tout)" + tag);
-    ok(s1.tabs.join("|").toLowerCase() === "🎮 jouer:true|🏆 classement:false|📊 stats:false|📜 archives:false" && s1.h >= 44 && s1.h <= 70 && s1.pod === "14px",
-      "🗂️ 4 sous-onglets « 🎮 Jouer · 🏆 Classement · 📊 Stats · 📜 Archives », Jouer par défaut, même dessin que Course · Stand · Écurie (tuiles arrondies)" + tag, s1);
+    ok(s1.tabs.join("|").toLowerCase() === "🎮 jouer:true|🏆 classement:false|📊 stats:false|🎁 objets:false" && s1.h >= 44 && s1.h <= 70 && s1.pod === "14px",
+      "🗂️ 4 sous-onglets « 🎮 Jouer · 🏆 Classement · 📊 Stats · 🎁 Objets » (v22.06), Jouer par défaut, même dessin que Course · Stand · Écurie (tuiles arrondies)" + tag, s1);
     await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: DOSSIER + "/01-jouer" + suf + ".png" });
     const cal = await p.evaluate(() => { const bl = document.querySelector("#v-trophees > .av-bloc"), l = bl && bl.querySelector(".av-roiligne");
       return { ligne: l ? l.innerText.replace(/\s+/g, " ").trim() : "", exp: l ? l.getAttribute("aria-expanded") : "absent", vert: !!document.querySelector(".av-roicarte"), aria: l ? l.getAttribute("aria-label") : "" }; });
@@ -529,7 +531,7 @@ async function sauts(b, ancien) {
       await p.reload(); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(1000);
       await p.evaluate(() => { document.querySelectorAll(".tuto, .revel, .regles, .av-ov").forEach(x => x.remove()); allerA("trophees"); }); await p.waitForTimeout(500);
       const r = await p.evaluate(() => ({ cls: document.querySelector("#v-trophees").className, jeux: document.querySelector(".jx-switch [data-jx='jeux']").getAttribute("aria-pressed"), o: document.querySelector(".jx-tabs [aria-pressed='true']").dataset.jxo }));
-      ok(/jx-jeux/.test(r.cls) && r.jeux === "true" && r.o === "archives" && /jxo-archives/.test(r.cls), "le dernier choix (Jeux, sous-onglet 📜 Archives) est gardé après rechargement", r);
+      ok(/jx-jeux/.test(r.cls) && r.jeux === "true" && r.o === "classement" && /jxo-classement/.test(r.cls), "le dernier choix (Jeux, sous-onglet 🏆 Classement, d'où l'on ouvre 📜 Mois passés) est gardé après rechargement", r);
       await p.click(".jx-switch [data-jx='bourse']"); await p.waitForTimeout(600);
       const r2 = await p.evaluate(() => ({ cls: document.querySelector("#v-trophees").className, saison: !!document.querySelector("#v-trophees .saison .pod-tabs"), stats: !!document.querySelector(".jx-stats, .jx-tabs"), mode: localStorage.getItem("versus.podMode") }));
       ok(/jx-bourse/.test(r2.cls) && !/jxo-/.test(r2.cls) && r2.saison && !r2.stats && r2.mode === "bourse", "retour à 🏁 Bourse : le Podium de la bourse revient (plus de sous-onglets de jeux)", r2);
@@ -541,7 +543,7 @@ async function sauts(b, ancien) {
     const { ctx, p, err } = await page(b, { session: ADMIN, ouvertes: [1, 2, 3], adminOn: true, ls: { "versus.podMode": "jeux", "versus.jxOnglet": "stats" } });
     await p.evaluate(() => { window.__ls = []; new PerformanceObserver(l => l.getEntries().forEach(e => window.__ls.push(e.value))).observe({ type: "layout-shift", buffered: false }); scrollTo(0, document.querySelector(".jx-tabs").getBoundingClientRect().top + scrollY - 90); });
     await p.waitForTimeout(300); const R = [];
-    for (const o of ["classement", "archives", "jouer", "stats"]) {
+    for (const o of ["classement", "objets", "jouer", "stats"]) {
       const y0 = await p.evaluate(() => document.querySelector(".jx-tabs").getBoundingClientRect().top);
       await p.click(".jx-tabs [data-jxo='" + o + "']"); await p.waitForTimeout(500);
       R.push(await p.evaluate(([o, y0]) => ({ o, dy: Math.round(document.querySelector(".jx-tabs").getBoundingClientRect().top - y0), cls: new RegExp("jxo-" + o).test(document.querySelector("#v-trophees").className), ls: localStorage.getItem("versus.jxOnglet") }), [o, y0]));
@@ -568,7 +570,7 @@ async function sauts(b, ancien) {
       await bloc(p, ".jx-arch", "11-archives-faux-mois-entier" + suf);
       await p.click(".jx-arch .jx-al"); await p.waitForTimeout(200);
       ok(await p.evaluate(() => document.querySelector(".jx-arch .jx-al").getAttribute("aria-expanded") === "false" && !document.querySelector(".jx-arch svg")), "📜 un toucher replie le mois" + tag);
-      await p.click(".jx-arch .jx-al"); await p.waitForTimeout(150); await p.click(".jx-tabs [data-jxo='stats']"); await p.waitForTimeout(200); await p.click(".jx-tabs [data-jxo='archives']"); await p.waitForTimeout(250);
+      await p.click(".jx-arch .jx-al"); await p.waitForTimeout(150); await p.click(".jx-tabs [data-jxo='stats']"); await p.waitForTimeout(200); await onglet(p, "archives"); await p.waitForTimeout(250);
       ok(await p.evaluate(() => document.querySelector(".jx-arch .jx-al").getAttribute("aria-expanded") === "false"), "📜 déplié, puis on revient dans 📜 Archives : il est de nouveau replié (Théo préfère les rubriques repliées)" + tag);
       ok(!(await p.evaluate(deborde)).length && !err.length, "📜 390 px : rien ne déborde, 0 erreur JS" + tag, { d: await p.evaluate(deborde), err });
       await ctx.close();
@@ -780,7 +782,7 @@ async function sauts(b, ancien) {
       await p.evaluate(() => { jxChoisir("bourse"); ETAT.podium = "stand"; rendreTrophees(); }); await p.waitForTimeout(500);
       const bo = await p.evaluate(() => [...document.querySelectorAll("#v-trophees .saison .pod-tabs button")].filter(x => x.offsetParent).map(x => x.dataset.pod).join());
       const B = [await gl("#v-trophees .saison .s-corps", 120, 0), await gl("#v-trophees .saison .pod-tabs", -120, 0)];
-      ok(L.join() === "classement,stats,stats,stats,stats,stats,classement,stats,archives,archives" && /stand/.test(bo) && B[0] === "bourse:gp" && B[1] === "bourse:stand" && !err.length,
+      ok(L.join() === "classement,stats,stats,stats,stats,stats,classement,stats,objets,objets" && /stand/.test(bo) && B[0] === "bourse:gp" && B[1] === "bourse:stand" && !err.length,
         "👉 glisser : Jouer → Classement → Stats ; rien sur la courbe, ni trop court, ni en faisant défiler, ni trop lent ; ← revient ; au bout rien ; dans 🏁 Bourse aussi (Stand ← Course)", { L, bo, B, err });
       await ctx.close(); }
     { // 👉 un joueur (jeux pas encore ouverts) : aucun glissement, rien ne change pour lui

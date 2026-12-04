@@ -1072,7 +1072,7 @@ function poserRappelAvent() {
   try { const v = document.querySelector("#v-classement"); if (!v) return; let r = v.querySelector(":scope > .av-rappel");
     if (!aventPeriode() || typeof D === "undefined" || !D) { if (r) r.remove(); return; }
     const j = aventJour(), t = aventCaseAttend() ? "🎁 La case du " + j + " t'attend dans Podium" : "🎄 Calendrier de l'Avent et " + (avRoiPoints() ? "roi de Noël" : "course au roi") + " : dans Podium";
-    if (!r) { v.insertAdjacentHTML("afterbegin", '<button type="button" class="av-rappel"></button>'); r = v.querySelector(":scope > .av-rappel"); r.addEventListener("click", () => { try { allerA("trophees"); } catch (e) { } }); }
+    if (!r) { v.insertAdjacentHTML("afterbegin", '<button type="button" class="av-rappel"></button>'); r = v.querySelector(":scope > .av-rappel"); r.addEventListener("click", () => { try { if (typeof jxActif === "function" && jxActif()) { jxChoisir("jeux"); jxChoisirOnglet("jouer"); } allerA("trophees"); } catch (e) { } }); }   // v22.03 (Théo, 04/12) : tout droit sur 🎮 Jeux › Jouer (là où est le calendrier), quand l'onglet Jeux existe
     const h = esc(t) + ' <span aria-hidden="true">›</span>'; if (r.innerHTML !== h) r.innerHTML = h; r.setAttribute("aria-label", t + " : aller au Podium");
   } catch (e) { /* jamais bloquant */ }
 }

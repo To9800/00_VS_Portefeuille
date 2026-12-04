@@ -55,7 +55,7 @@ async function ouvrir(b, o) {
   await p.evaluate(() => document.querySelectorAll(".revel, .tuto, .regles, .ba, .nvs, .ere-voile, .av-ov").forEach(x => x.remove()));
   return { ctx, p, err, recus };
 }
-const allerCourse = p => p.evaluate(async () => { document.querySelectorAll(".revel, .regles, .tuto, .bulle-portrait, .ba, .av-ov").forEach(x => x.remove()); ETAT.podium = "gp"; GP_ETAPE = null; garder(); allerA("trophees"); rendreTrophees(); await new Promise(r => setTimeout(r, 1800)); document.querySelectorAll(".revel, .regles, .tuto, .ba, .mj-rev").forEach(x => x.remove()); });
+const allerCourse = p => p.evaluate(async () => { document.querySelectorAll(".revel, .regles, .tuto, .bulle-portrait, .ba, .av-ov").forEach(x => x.remove()); stock.set("versus.podMode", "jeux"); ETAT.podium = "gp"; GP_ETAPE = null; garder(); allerA("trophees"); rendreTrophees(); await new Promise(r => setTimeout(r, 1800)); document.querySelectorAll(".revel, .regles, .tuto, .ba, .mj-rev").forEach(x => x.remove()); });
 const etat = p => p.evaluate(() => { const J = __VER(), S = J && J.S; return S && { etat: J.etat, s: S.etat, n: S.n, nc: S.nc, hx: S.hx, chocs: S.chocs, manges: S.manges, epice: S.epice, elan: S.elan, fren: S.fren, frenesies: S.frenesies, fin: S.fin, chrono: S.chrono, raf: J.raf, dist: S.dist }; });
 
 (async () => {

@@ -346,7 +346,8 @@ function htmlVedette(V, attente) {
  *  (5 au plus par rangée) ; au-delà de 5, les 4 premières + une tuile « ➕ N autres » dont la phrase donne le reste. */
 const JX_PAR_RANG = 4;   // (Théo, 03/12) 4 tuiles par rangée, plus grandes ; au-delà, « Voir plus » déplie la famille (et « Réduire » la replie)
 function htmlTuilesJeux(T, att) {
-  const rangs = JX_FAMILLES.map(F => { const tout = T.filter(t => t.fam === F[0]), ouv = !!JX_KPI.plus[F[0]];
+  // (Théo, 04/12) 4 tuiles au plus par rangée ; seul 🎮 Par jeu a « Voir plus » (les autres familles gardent leurs 4 premières, le reste attend en réserve)
+  const rangs = JX_FAMILLES.map(F => { const tout = T.filter(t => t.fam === F[0]).slice(0, F[0] === "jeux" ? 99 : JX_PAR_RANG), ouv = !!JX_KPI.plus[F[0]];
     return { F, L: ouv ? tout : tout.slice(0, JX_PAR_RANG), n: tout.length, ouv }; });
   const sel = rangs.reduce((a, r) => a || r.L.find(t => t.k === JX_KPI.k), null);
   const fams = rangs.map(({ F, L, n, ouv }) => { if (!L.length && !att) return "";

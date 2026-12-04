@@ -64,7 +64,7 @@ async function page(b, o) {
     for (let m = 202701; m <= 202712; m++) { localStorage.setItem("versus.piegeMois." + m, "1"); localStorage.setItem("versus.mjRev." + m, "1"); } localStorage.setItem("versus.gpVu.2027", "202712"); localStorage.setItem("versus.baVu.2027", "202712");
     if (anim) localStorage.setItem("versus.anim", anim); if (adminOn) sessionStorage.setItem("versus.adminOn", "1"); Object.keys(ls).forEach(k => localStorage.setItem(k, ls[k])); }, [!!o.adminOn, o.anim || "", o.ls || {}]);
   if (o.panneEtat) S.panneEtat = true; if (o.lentEtat) S.lentEtat = o.lentEtat;
-  await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 });
+  await require("./avant-ouverture.js")(p); await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 });
   if (o.installer) await p.clock.runFor(3000); else await p.waitForTimeout(1500);
   await p.evaluate(() => document.querySelectorAll(".tuto, .revel, .regles, .bulle-portrait, .ba, .nvs").forEach(x => x.remove()));
   // l'heure confirmée par le serveur (comme à l'ouverture, par la grande question) : sans elle, la carte ne s'affiche pas (section 9) ; requête non comptée

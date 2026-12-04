@@ -84,6 +84,9 @@ function majPastilleMJ() {
 }
 /** ouvre la page Course et descend jusqu'à la carte du mini-jeu (pastille, révélation « C'est parti ! », fiche d'un monde en cours) */
 function allerCarteMJ() {
+  try { if (typeof jxActif === "function" && jxActif() && MJ && MJ.courant && mjMoisNum() === MJ.courant.mois) {   // v22.09 : avec 🎮 Jeux ouvert, la carte du mini-jeu est dans 🎮 Jeux › Jouer
+    jxChoisir("jeux"); jxChoisirOnglet("jouer"); garder(); if (vueActive() === "trophees") rendreTrophees(); else allerA("trophees");
+    setTimeout(() => { const c = document.querySelector("#v-trophees .jx-mj .mj-carte"); if (c) c.scrollIntoView({ block: "start", behavior: reduit ? "auto" : "smooth" }); }, 500); return; } } catch (e) { /* comme avant */ }
   const vise = () => { const c = document.querySelector(".mj-carte:not(.mj-ap), .gp-tablette:not(.tk-ap)"); if (c) c.scrollIntoView({ block: "start", behavior: reduit ? "auto" : "smooth" }); };
   if (document.querySelector(".mj-carte:not(.mj-ap)") && vueActive() === "trophees" && ongletPodium() === "gp" && GP_ETAPE === null) return vise();
   ETAT.podium = "gp"; GP_ETAPE = null; GP_CHAUFFE = false; garder(); if (vueActive() === "trophees") rendreTrophees(); else allerA("trophees");
@@ -491,7 +494,7 @@ function ceremonieMJ(r, exemple, apres) {
   const fermer = () => { if (!exemple) stock.set("versus.mjFin." + r.mois, "1"); o.remove(); if (apres) apres(); };
   o.querySelector("[data-mj-ok]").addEventListener("click", fermer);
   if (typeof brancherEquiper === "function") brancherEquiper(o, fermer);
-  const v = o.querySelector("[data-mj-vit]"); if (v) v.addEventListener("click", () => { fermer(); ETAT.podium = "defis"; if (typeof VIT_ONGLET !== "undefined") VIT_ONGLET = "mondes"; garder(); if (vueActive() !== "trophees") allerA("trophees"); rendreTrophees(); setTimeout(() => { const s = document.querySelector('#vit-mondes [data-monde="m-' + r.univers + '"]') || document.querySelector("#vit-mondes"); if (s) s.scrollIntoView({ block: "center" }); }, 300); });
+  const v = o.querySelector("[data-mj-vit]"); if (v) v.addEventListener("click", () => { fermer(); ETAT.podium = "defis"; if (typeof VIT_ONGLET !== "undefined") VIT_ONGLET = "mondes"; if (typeof vitOn === "function" && vitOn()) { jxChoisir("jeux"); jxChoisirOnglet("objets"); }   /* v22.09 : avec la vitrine, les 🗺️ Mondes sont dans 🎮 Jeux › 🎖️ Butin */ garder(); if (vueActive() !== "trophees") allerA("trophees"); rendreTrophees(); setTimeout(() => { const s = document.querySelector('#vit-mondes [data-monde="m-' + r.univers + '"]') || document.querySelector("#vit-mondes"); if (s) s.scrollIntoView({ block: "center" }); }, 300); });
   if (g.includes(moi) || (r.commun && r.commun.reussi)) setTimeout(() => { try { confettis("confettis"); } catch (er) { /* sans fête */ } }, reduit ? 0 : 900);
 }
 

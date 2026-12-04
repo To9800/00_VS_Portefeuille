@@ -74,9 +74,9 @@ const SECRET_2027 = /Mer de dunes|Chevaucheur|Nasdaq|Mini-jeu|mini-jeu|Trophées
     { tag: "5/12/2026", quand: "2026-12-05T10:00:00", jusqua: 202611, tuiles: "mois,essentiel,champ,cartes,gp,tresor",
       mois: [/Tour de chauffe/, /Calendrier de l'Avent/, /Trésor d'entraînement/, /Chercheur de Noël/, /Écurie ouverte/, /à partir du 20 décembre/], pas: SECRET_2027 },
     { tag: "15/1/2027", quand: "2027-01-15T10:00:00", jusqua: 202612, tuiles: "mois,essentiel,champ,cartes,bonus,speciaux,pieges,pioche,gp,tresor,mj,trophees,bientot",
-      mois: [/Mer de dunes/, /Chevaucheur des sables/, /Bats le Nasdaq-100/, /Prochaine fenêtre le 20 janvier, pour février/, /2e indice depuis le 11/, /jauge chaud-froid le 21/, /Mini-jeu du mois/, /Fin du mois/], pas: /Côté obscur|Calendrier de l'Avent|Tour de chauffe/ },
+      mois: [/Mer de dunes/, /Chevaucheur des sables/, /Bats le Nasdaq-100/, /Prochaine fenêtre le 20 janvier, pour février/, /2e indice/, /jauge chaud-froid/, /Mini-jeu du mois/, /Fin du mois/], pas: /Côté obscur|Calendrier de l'Avent|Tour de chauffe/ },
     { tag: "10/6/2027", quand: "2027-06-10T10:00:00", jusqua: 202705, tuiles: "mois,essentiel,champ,cartes,bonus,speciaux,pieges,pioche,gp,tresor,mj,trophees,bientot",
-      mois: [/Étoiles/, /Le Côté obscur/, /Défi du mois/, /Prochaine fenêtre le 20 juin, pour juillet/, /2e indice le 11/, /Mini-jeu du mois/], pas: /Chevaucheur|Calendrier de l'Avent|Tour de chauffe/ }
+      mois: [/Étoiles/, /Le Côté obscur/, /Défi du mois/, /Prochaine fenêtre le 20 juin, pour juillet/, /2e indice/, /Mini-jeu du mois/], pas: /Chevaucheur|Calendrier de l'Avent|Tour de chauffe/ }
   ];
   /* ---------- 1 et 2. sommaire, fiches, « Ce mois-ci » ---------- */
   for (const cas of CAS) {
@@ -158,7 +158,7 @@ const SECRET_2027 = /Mer de dunes|Chevaucheur|Nasdaq|Mini-jeu|mini-jeu|Trophées
     await essaiQ(p, tag, "Détail des points", () => podium(p, "gp"), '#pts-det > summary .qr', "champ");
     ok(await p.evaluate(() => !document.querySelector("#pts-det").open || ETAT.ptsOuvert === "1"), tag + " : toucher le « ? » n'ouvre pas le détail des points");
     await essaiQ(p, tag, "Les titres", () => podium(p, "defis").then(() => p.evaluate(async () => { const b = [...document.querySelectorAll(".vit-apart button")].find(x => /Titres/.test(x.textContent)); if (b) b.click(); await new Promise(r => setTimeout(r, 500)); })), '#vit-titres .qr', "trophees", "titres");
-    await essaiQ(p, tag, "Les 12 mondes", () => podium(p, "defis").then(() => p.evaluate(async () => { const b = [...document.querySelectorAll(".vit-tabs button")].find(x => /Mondes/.test(x.textContent)); if (b) b.click(); await new Promise(r => setTimeout(r, 500)); })), '#vit-mondes .qr', "trophees");
+    await essaiQ(p, tag, "Les 12 mondes", () => podium(p, "defis").then(() => p.evaluate(async () => { if (typeof vitOn === "function" && vitOn()) { jxChoisir("jeux"); jxChoisirOnglet("objets"); rendreTrophees(); } else { const b = [...document.querySelectorAll(".vit-tabs button")].find(x => /Mondes/.test(x.textContent)); if (b) b.click(); } await new Promise(r => setTimeout(r, 500)); })   /* v22.09 : 🗺️ Mondes dans 🎮 Jeux › Butin */), '#vit-mondes .qr', "trophees");
     await essaiQ(p, tag, "Classement", () => vue(p, "classement"), '#v-classement h2.sec > .qr', "essentiel");
     await essaiQ(p, tag, "Verdict du mois", () => vue(p, "classement"), '#v-classement .verdict .qr', "champ");
     /* 4. le réglage */

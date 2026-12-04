@@ -27,7 +27,7 @@ async function page(b, sombre) {
     r.fulfill({ contentType: "application/json", body: JSON.stringify(c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : ["ecurie", "tickets"].includes(c.action) ? { ok: true } : donnees({ role: "perso", nom: "Théo" })) }); });
   await p.addInitScript(() => { if (sessionStorage.getItem("init")) return; sessionStorage.setItem("init", "1");
     ["versus.tuto1", "versus.bullePortrait", "versus.chauffe1", "versus.chauffeFete", "versus.saison1", "versus.ecurieTeaser"].forEach(k => localStorage.setItem(k, "1")); localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.q3dAffichette", "1"); });
-  await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 20000 });
+  await require("./avant-ouverture.js")(p); await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 20000 });
   await p.evaluate(G => { const vieux = debloques; debloques = nom => { const s = vieux(nom); (G[nom] || []).forEach(k => s.add(k)); return s; }; }, GAGNES);
   return { ctx, p, err };
 }

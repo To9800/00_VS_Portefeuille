@@ -25,7 +25,7 @@
 const { chromium } = require("playwright");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
 const RAPIDE = !!process.env.RAPIDE, N_MIN = +(process.env.N_MIN || 3), TN = N_MIN * 60, SEUIL = .2, T_DIFF = 60;
-const MOIS = RAPIDE ? [202701, 202707] : Array.from({ length: 12 }, (_, i) => 202701 + i);
+const MOIS = process.env.MOIS ? process.env.MOIS.split(/[ ,]+/).map(Number) : RAPIDE ? [202701, 202707] : Array.from({ length: 12 }, (_, i) => 202701 + i);
 const BASE = { glissade: "luge", tempete: "flocons", epice: "cadeaux" }, MECAS = Object.keys(BASE);
 const NOMS = ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"];
 const ligne = (k, val, r) => [k, String(k).slice(0, 4) + "-" + String(k).slice(4) + "-28", [0, val, 0, 0, null, null, null, null], [50, val, 0, r, 0].concat(Array(20).fill(0))];

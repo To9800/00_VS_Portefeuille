@@ -200,10 +200,6 @@ function jxTuiles(S, C, joues) {
     if (se && se.n) T.push({ k: "serie", ico: "🔥", v: jxPl(se.n, "jour"), lab: se.nom, fam: "habitudes", tous: true, txt: "🔥 La plus longue série : " + se.nom + ", " + jxPl(se.n, "jour") + " d'affilée avec la case ouverte le jour même.",
       ved: { t: se.nom + " : " + jxPl(se.n, "jour") + " d'affilée", s: "la case du calendrier ouverte le jour même, sans en rater une" } });
     else { const m = jxSerieMoi(); if (m) T.push({ k: "serie", ico: "🔥", v: jxPl(m, "jour"), lab: "ta série", fam: "habitudes", tous: false, txt: "🔥 Ta série : " + jxPl(m, "jour") + " d'affilée avec la case ouverte le jour même." }); } }   // la mienne : jamais en vedette (pas la même pour tous)
-  // 💛 (Théo, 04/12) ton jeu chouchou : celui où tu as fait le plus de parties (à toi seul, jamais en vedette)
-  { const mo = jxNom(); let c = null; if (mo) joues.forEach(j => { const x = (C[j] || []).find(y => y.nom === mo); if (x && x.essais > 1 && (!c || x.essais > c.n)) c = { n: x.essais, jeu: j }; });
-    if (c) { const J = A(c.jeu); T.push({ k: "chouchou", ico: J.ico, v: jxPl(c.n, "partie"), lab: "ton chouchou", fam: "habitudes", tous: false,
-      txt: "💛 Ton jeu chouchou : « " + J.nom + " » " + J.ico + ", " + jxPl(c.n, "partie") + " jouées par toi." }); } }
   const TP = jxTemps(S);
   if (TP) { const i = T.findIndex(t => t.fam === "habitudes"); T.splice(i < 0 ? T.length : i, 0, ...[TP.moi].filter(Boolean)); }   // ⏱️ en tête des habitudes (visible sans glisser)
   { let a = null; joues.forEach(j => C[j].forEach(x => { if (x.essais && (!a || x.essais > a.n)) a = { n: x.essais, nom: x.nom, jeu: j }; }));
@@ -234,7 +230,20 @@ function jxTuiles(S, C, joues) {
     if (!G || !(Number(G[j]) > 0)) return;
     T.push({ k: "g-" + j, ico: J.ico, v: jxFr(G[j]), lab: J.unite, fam: "jeux", tous: true, txt: J.ico + " La bande, tous ensemble : " + jxFr(G[j]) + " " + J.unite + " à « " + J.nom + " ».",
       ved: { t: "La bande, tous ensemble : " + jxFr(G[j]) + " " + J.unite, s: dans(j) + ", chacun à son record" } }); });
-  return T;
+  // 🎯 (Théo, 04/12) du premier coup : le meilleur score fait dès sa toute première partie (mesuré au palier 🥈 de chaque jeu, comme 🦉), le talent plutôt que l'acharnement
+  { let b = null; joues.forEach(j => C[j].forEach(x => { const f = jxForce(j, Number(x.premier)); if (f > 0 && (!b || f > b.f)) b = { f, nom: x.nom, jeu: j, v: Number(x.premier) }; }));
+    if (b) { const J = A(b.jeu); T.push({ k: "premier", ico: "🎯", v: jxCourt(J, b.v), lab: b.nom + " · " + J.ico, fam: "exploits", tous: true,
+      txt: "🎯 Du premier coup : " + b.nom + ", " + avFmt(J, b.v) + " dès sa toute première partie à « " + J.nom + " » " + J.ico + ".",
+      ved: { t: b.nom + ", du premier coup : " + avFmt(J, b.v), s: dans(b.jeu) + " · dès sa toute première partie" } }); } }
+  // 🔁 (Théo, 04/12) le jeu qui accroche : le plus de parties par joueur (en moyenne, parmi ceux qui y ont joué ; au moins 2 jeux vus)
+  if (joues.length > 1) { let b = null; joues.forEach(j => { const L = C[j].filter(x => x.essais > 0); if (!L.length) return; const m = L.reduce((t, x) => t + x.essais, 0) / L.length; if (!b || m > b.m) b = { m, jeu: j }; });
+    if (b && b.m >= 2) { const J = A(b.jeu), m = Math.round(b.m); T.push({ k: "accroche", ico: J.ico, v: jxPl(m, "partie"), lab: "par joueur", fam: "bande", tous: true,
+      txt: "🔁 Le jeu qui accroche : « " + J.nom + " » " + J.ico + ", " + jxPl(m, "partie") + " par joueur en moyenne.",
+      ved: { t: "Le jeu qui accroche : " + J.nom, s: J.ico + " " + jxPl(m, "partie") + " par joueur en moyenne" } }); } }
+  // (Théo, 04/12) l'ordre dans chaque rangée : les plus parlantes d'abord (4 au plus s'affichent) ; ⌛ le marathonien passe dans 🕐 Habitudes
+  T.forEach(t => { if (t.k === "t-acharne") t.fam = "habitudes"; });
+  const ORDRE = ["bond", "prog", "premier", "roi", "nuit", "acharne", "t-moi", "tot", "serie", "t-acharne", "tard", "parties", "t-bande", "accroche", "or"], rg = t => { const i = ORDRE.indexOf(t.k); return i < 0 ? 99 : i; };
+  return T.map((t, i) => ({ t, i })).sort((a, b) => rg(a.t) - rg(b.t) || a.i - b.i).map(x => x.t);
 }
 /** ⏱️ une durée en français, à la minute : « 45 min », « 1 h », « 2 h 14 », « moins d'1 min » (espaces insécables) */
 function jxDuree(s) {
@@ -307,7 +316,7 @@ function jxBond(S, C, joues) {
  *     et on prend la première qui existe et qui est la même pour tous (« 🎮 0 partie » et « ta série » ne comptent pas).
  *  Jamais une stat négative : seules des stats positives (exploits, habitudes, ce que la bande a fait) peuvent passer en vedette.
  *  Rend { k, ico, t, s, cache: [clés des tuiles à ne pas répéter] } ou null (rien du tout à montrer). */
-const JX_TOURNE = ["nuit", "prog", "serie", "tot", "tard", "acharne", "bande", "parties", "roi", "or"];   // 👑 🥇 (04/12) ajoutés à la fin : l'ordre des autres jours ne bouge pas
+const JX_TOURNE = ["nuit", "prog", "serie", "tot", "tard", "acharne", "bande", "parties", "roi", "or", "premier", "accroche"];   // 👑 🥇 (04/12) ajoutés à la fin : l'ordre des autres jours ne bouge pas
 function jxVedette(S, C, joues, T) {
   try {
     const A = jxAuj(S), H = jxHistoCourant(), de = t => ({ k: t.k, ico: t.ico, t: t.ved.t, s: t.ved.s, cache: [t.k] });

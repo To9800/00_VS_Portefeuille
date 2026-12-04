@@ -10764,7 +10764,7 @@
       rotors.push({ g: sur, x: 0, y: 0, z: 0, cap: 0, v: 0, a: { vivant: (o, t, C) => { if (!C.V.length) return null; if (!C.V.some(c => Math.hypot(c.x - p.x, c.z - p.z) < 34)) return null; return I4; } } }); });   // v20.62 : surchargé tant qu'une voiture est dessous (plus de clignotement rapide)
 
     // ================= 3. LA CRÉATURE : elle jaillit de la grande faille et plante ses griffes dans la grand-rue =================
-    { const g = new Geo(), PE = v("#2E1E26"), PE2 = v("#4A2632"), cx = FX, cz = FZ, KC = 1.45;   // KC : la créature domine la grand-rue
+    { const g = new Geo(), PE = v("#2E1E26"), PE2 = v("#4A2632"), cx = FX, cz = FZ, KC = 2.7;   // KC : la créature domine toute la carte (v22.12, Théo : « plus spectaculaire », visible de partout)
       // le trou : anneau de terre et de bitume arrachés, cœur rouge
       for (let k = 0; k < 26; k++) { const a = k / 26 * TAU, R = 11 + r() * 2.5, L = 3 + r() * 2, x = Math.cos(a) * R, z = Math.sin(a) * R, h = 1.2 + r() * 2.4, ta = [Math.cos(a), Math.sin(a)], tg = [-Math.sin(a), Math.cos(a)];
         const C = (u, w, y) => [x + ta[0] * u + tg[0] * w, y, z + ta[1] * u + tg[1] * w];
@@ -10976,6 +10976,8 @@
     maisonsLe([210, 2 * 288 - 140], [470, 2 * 288 - 140], true, 1);
     // à l'ouest, hors de la piste : l'allée bordée de maisons
     maisonsLe([30, 60], [30, 250], false, 11);
+    // v22.12 · le long de la ligne droite du départ (ce qu'on voit en course) : une rue du Monde à l'envers, maisons éteintes rougies de l'intérieur
+    { const n0 = lum.length; maisonsLe([270, 600], [560, 585], true, 21); for (let q = n0; q < lum.length; q++) lum[q] = lum[q].slice(0, 3).concat([1, .18, .24, 22]); }
 
     // ================= 7. la piscine municipale (l'eau éclairée, lignes de nage, plongeoir, chaise du maître-nageur) et son double asséché =================
     const piscine = (x0, z0, E) => { if (!ok(x0, z0, 24, 4)) return; const W = 34, Dp = 20;
@@ -11045,10 +11047,19 @@
       for (let q = 0; q <= 10; q++) { const t = q / 10, w = Math.sin(t * 7 + k) * 6 * t; P.push([x0 + Math.cos(a) * L * t - Math.sin(a) * w, .4 + Math.sin(t * PI) * 1.6 + (q % 3 === 1 ? .8 : 0), z0 + Math.sin(a) * L * t + Math.cos(a) * w]); }
       const n = P.findIndex(p => T.dist(p[0], p[2]) < DEMI + 9 || stands.some(o => Math.hypot(p[0] - o[0], p[2] - o[1]) < o[2])); const Q = n < 0 ? P : P.slice(0, n); if (Q.length < 3) continue;
       tub(sol, Q, t => 1.8 - t * 1.3, LIANE, .05, 5); tub(sol, Q.map(p => [p[0], p[1] + 1.2, p[2]]), t => .55 - t * .4, v("#E0283A"), .9, 3); }
-    { const p = 2, px = pixels("RUN", false), W = 17 * p * 1.6, x0 = 425 - W / 2, z0 = 350, NIV = [new Geo(), new Geo(), new Geo()];
-      if (ok(425, 372, 18, 2)) { px.forEach(([c0, c1, row]) => { const L = Math.floor(c0 / 6), xa = x0 + c0 * p * 1.6, xb = x0 + c1 * p * 1.6, za = z0 + row * p * 2.2, zb = za + p * 2.2 - .3;
-          so.quad([xa, .1, za], [xb - .3, .1, za], [xb - .3, .1, zb], [xa, .1, zb], v("#8A0A1E"), .7, [0, 1, 0]); NIV[L].quad([xa - .3, .14, za - .3], [xb, .14, za - .3], [xb, .14, zb + .3], [xa - .3, .14, zb + .3], v("#FF3A50"), 1, [0, 1, 0]); });
-        NIV.forEach((g, q) => rotors.push({ g, x: 0, y: 0, z: 0, cap: 0, v: 0, a: { clig: [3.4, .55 - q * .12], ph: -q * .12 } })); lum.push([425, 3, 372, 1, .15, .2, 40]); prendre(425, 372, 32); } }
+    // v22.12 · R U N en lettres de feu GÉANTES, dressées comme une enseigne au bord du Monde à l'envers (face à la grand-rue), qui clignotent lettre après lettre
+    { const P = 4.6, px = pixels("RUN", false), W = 17 * P, XR = 175, Z0 = 592 + W / 2, Y0 = 7, NIV = [new Geo(), new Geo(), new Geo()], H = 7 * P;
+      // dressée à l'ouest, face à la ligne droite du départ (on fonce vers elle) : les lettres se lisent pour qui vient de l'est
+      if (ok(XR, 592, 30, 4)) { const g = new Geo();
+        [Z0 - 7, Z0 - W + 7].forEach(z => { tub(g, courbe([XR - 5, 0, z - 4], [XR - 3, Y0 * .6, z + 1], [XR - 1.6, Y0 + H * .5, z], 5), t => 2 - t * 1.1, LIANE, .03, 5);
+          tub(g, courbe([XR - 6, 0, z + 5], [XR - 3, Y0 * .5, z + 2], [XR - 1.6, Y0 + H * .3, z], 4), t => 1.3 - t * .7, LIANE, .03, 4); });
+        g.boite(XR - 1.4, Y0 - 2, 592, .6, H + 4, W + 8, v("#140A10"), 0, 0);
+        px.forEach(([c0, c1, row]) => { const L = Math.floor(c0 / 6), za = Z0 - c0 * P, zb = Z0 - c1 * P + .6, yb = Y0 + (6 - row) * P, yh = yb + P - .6;
+          g.bloc([[XR, yb, zb], [XR + 1.2, yb, zb], [XR + 1.2, yb, za], [XR, yb, za], [XR, yh, zb], [XR + 1.2, yh, zb], [XR + 1.2, yh, za], [XR, yh, za]], v("#8A0A1E"), .6);
+          NIV[L].quad([XR + 1.4, yb - .5, zb - .5], [XR + 1.4, yb - .5, za + .5], [XR + 1.4, yh + .5, za + .5], [XR + 1.4, yh + .5, zb - .5], v("#FF4A5E"), 1, [1, 0, 0]); });
+        sol.poser(g, 0, 0, 0, 0, 1);
+        NIV.forEach((n, q) => rotors.push({ g: n, x: 0, y: 0, z: 0, cap: 0, v: 0, a: { clig: [3.4, .6 - q * .12], ph: -q * .14 } }));
+        lum.push([XR + 12, Y0 + H / 2, 592, 1, .18, .24, 110]); prendre(XR, 592, 46); } }
     // spores : petites grappes pâles qui montent lentement (surtout au-dessus de la faille et du Monde à l'envers)
     const spore = n => { const g = new Geo(); for (let k = 0; k < n; k++) { const x = (r() - .5) * 8, y = r() * 6, z = (r() - .5) * 8, s = .12 + r() * .14; g.quad([x - s, y, z], [x, y + s, z], [x + s, y, z], [x, y - s, z], v("#F0E0E8"), .85, [0, 0, 1]); g.quad([x, y, z - s], [x, y + s, z], [x, y, z + s], [x, y - s, z], v("#F0E0E8"), .85, [1, 0, 0]); } return g; };
     for (let q = 0; q < 18; q++) { const x = q < 8 ? FX - 70 + q * 20 : 120 + r() * 640, z = q < 8 ? FZ + (r() - .5) * 10 : zf(x) + 20 + r() * 180; rotors.push({ g: spore(14), x, y: 1, z, cap: r() * TAU, v: .15, a: { ax: "y", p: 9 + r() * 5, ph: r(), h: 16 + r() * 10, dx: (r() - .5) * 6, dz: -4 - r() * 6, souffle: true, k0: .8, k1: 1.2 } }); }
@@ -11056,13 +11067,33 @@
     const eclair = (x, y, z, L) => { const g = new Geo(); let p = [x, y, z]; for (let k = 0; k < 9; k++) { const q = [p[0] + (r() - .5) * L * .5, p[1] - L * (.6 + r() * .3), p[2] + (r() - .5) * L * .3]; barre(g, p, q, 1.4, v("#FFD0D6"), 1); barre(g, p, q, 3.6, ROUGE, 1); if (k === 4) { let b = q; for (let j = 0; j < 3; j++) { const c = [b[0] + L * .5, b[1] - L * .4, b[2]]; barre(g, b, c, 1.6, ROUGE, 1); b = c; } } p = q; } return g; };
     [[200, 300, 820], [700, 260, 900], [-150, 280, -600], [520, 340, -760], [1100, 300, -420]].forEach(([x, y, z], q) => rotors.push({ g: eclair(0, 0, 0, 26), x, y, z, cap: r() * TAU, v: 0, a: { clig: [3.1 + q * .9, .07], ph: q * .31 } }));
 
+    // ================= 10 bis (v22.12). AU-DESSUS DE LA PISTE : les guirlandes de Joyce à Hawkins, les arches de lianes dans le Monde à l'envers =================
+    //      ce qu'on voit en vue TV, c'est la piste : on y passe SOUS les deux mondes. Ampoules de 6 couleurs qui clignotent (3 groupes), lianes veinées de rouge.
+    { const pas = Math.max(1, Math.round(95 / T.ds)), pres = (x, z, d) => stands.some(o => Math.hypot(x - o[0], z - o[1]) < o[2] + d) || CR.some(F => Math.hypot(F.x - x, F.z - z) < d + 30);
+      let k = 0; for (let i = Math.round(pas / 2); i < T.N; i += pas) { const p = T.a(i * T.ds, 0), n = [-p.tz, p.tx], o = DEMI + 3.5; if (pres(p.x, p.z, 12)) continue; k++;
+        const A = [p.x + n[0] * o, 0, p.z + n[1] * o], B = [p.x - n[0] * o, 0, p.z - n[1] * o];
+        if (p.z < zf(p.x) - 10) {   // Hawkins : deux poteaux électriques en bois, deux fils d'ampoules qui se croisent au-dessus de la route
+          const Bt = bati(); Bt.halos = true; const H = 9.5;
+          [A, B].forEach(b => { barre(Bt.g, b, [b[0], H + 1.2, b[2]], .5, v("#5A4030")); barre(Bt.g, [b[0] - p.tx * 1.6, H, b[2] - p.tz * 1.6], [b[0] + p.tx * 1.6, H, b[2] + p.tz * 1.6], .3, v("#5A4030")); });
+          guirlande(Bt, [A[0], H - .2, A[2]], [B[0], H - .2, B[2]], 13, 2.4, k * 2);
+          guirlande(Bt, [A[0] - p.tx * 1.4, H, A[2] - p.tz * 1.4], [B[0] + p.tx * 1.4, H, B[2] + p.tz * 1.4], 13, 1.6, k * 2 + 3);
+          poserBat(Bt, 0, 0, 0, 0); lum.push([A[0], 5, A[2], 1, .78, .45, 14]);
+        } else if (p.z > zf(p.x) + 10) {   // le Monde à l'envers : une grosse liane qui enjambe la route, veines rouges, vrilles qui pendent
+          const M = [p.x + (r() - .5) * 6, 34 + r() * 8, p.z + (r() - .5) * 6], P = courbe([A[0] + n[0] * 3, 0, A[2] + n[1] * 3], M, [B[0] - n[0] * 3, 0, B[2] - n[1] * 3], 12);
+          tub(sol, P, t => 2.6 - Math.sin(t * PI) * 1.5, LIANE, .04, 6); tub(sol, P.map(q => [q[0], q[1] + 1.4 - Math.abs(q[1]) * .02, q[2]]), t => .65 - Math.sin(t * PI) * .3, v("#E0283A"), .95, 4);
+          for (let q = 3; q <= 9; q += 2) { const c = P[q]; if (c[1] < 16) continue; const L = 2.5 + r() * 4; tub(sol, [[c[0], c[1] - 1, c[2]], [c[0] + (r() - .5) * 1.5, c[1] - L * .5, c[2] + (r() - .5) * 1.5], [c[0] + (r() - .5) * 2, c[1] - L, c[2] + (r() - .5) * 2]], t => .35 - t * .25, LIANE, 0, 3);
+            perle(CHASSE[q % 2], c[0], c[1] - L - .3, c[2], .3, v("#FF5A6A"), 1); }
+          lum.push([M[0], M[1] - 2, M[2], 1, .16, .22, 34]); } } }
+
     // ================= 11. l'ombre géante dans le ciel du nord : un corps de fumée noire et de longues pattes qui descendent derrière le bois =================
-    { const g = new Geo(), cx = -60, cy = 260, cz = -620, OM = v("#160C14");
-      [[0, 0, 0, 70], [-60, -10, 20, 46], [60, -14, 10, 50], [-20, 40, -10, 44], [30, 34, 20, 40], [0, -40, 30, 40]].forEach(([x, y, z, R]) => g.boule(cx + x, cy + y, cz + z, R, OM, .02, .7, true));
-      for (let k = 0; k < 8; k++) { const a = (k / 7 - .5) * 2.6, bx = cx + Math.sin(a) * 90, bz = cz + 30, fx = cx + Math.sin(a) * (380 + r() * 120), fz = cz + 140 + r() * 260 - Math.abs(Math.sin(a)) * 60;
-        const P = courbe([bx, cy - 30, bz], [(bx + fx) / 2 + Math.sin(a) * 120, cy + 80 + r() * 60, (bz + fz) / 2], [fx, 0, fz], 7);
-        tub(g, P, t => 16 - t * 13, OM, .02, 5); tub(g, P.map(p => [p[0], p[1] + 5, p[2] + 6]), t => 3.2 - t * 2.6, v("#6A1424"), .55, 3); }
-      sol.poser(g, 0, 0, 0, 0, 1); lum.push([cx, cy - 60, cz + 80, 1, .2, .25, 160]); }
+    { const g = new Geo(), cx = -270, cy = 125, cz = 330, OM = v("#160C14");   // v22.12 : à l'ouest, droit devant la ligne droite du départ ; face tournée vers l'est (la piste)
+      [[0, 0, 0, 74], [-20, -10, -62, 48], [-14, -14, 62, 52], [10, 42, -20, 46], [-20, 36, 30, 42], [30, -42, 0, 42]].forEach(([x, y, z, R]) => g.boule(cx + x, cy + y, cz + z, R, OM, .02, .7, true));
+      for (let k = 0; k < 16; k++) { const a0 = r() * TAU, a1 = a0 + (r() - .5) * 1.6, R0 = 25 + r() * 30, R1 = 55 + r() * 40, h0 = (r() - .5) * 60, h1 = h0 + (r() - .5) * 60;   // veines rouges sur la face qu'on voit
+        tub(g, courbe([cx + 50 + r() * 15, cy + h0, cz + Math.cos(a0) * R0], [cx + 72, cy + (h0 + h1) / 2 + 10, cz + Math.cos((a0 + a1) / 2) * (R0 + R1) * .55], [cx + 58, cy + h1, cz + Math.cos(a1) * R1], 5), t => 2.6 - t * 1.7, v("#E0283A"), .9, 3); }
+      for (let k = 0; k < 8; k++) { const a = PI + (k / 7 - .5) * 2.4, bx = cx + Math.cos(a) * 60, bz = cz + Math.sin(a) * 60, L = 230 + r() * 110, fx = Math.min(-140, cx + Math.cos(a) * L + 120), fz = cz + Math.sin(a) * L * 1.3;   // les pattes, en éventail vers l'ouest, loin de la piste
+        const P = courbe([bx, cy - 30, bz], [(bx + fx) / 2 + 40, cy + 70 + r() * 60, (bz + fz) / 2], [fx, 0, fz], 7);
+        tub(g, P, t => 20 - t * 16, OM, .02, 5); tub(g, P.map(p => [p[0] + 7, p[1] + 5, p[2]]), t => 4 - t * 3.2, v("#B01830"), .8, 3); }
+      sol.poser(g, 0, 0, 0, 0, 1); lum.push([cx + 90, cy - 40, cz, 1, .2, .25, 170]); }
 
     CLIG.forEach((g, k) => rotors.push({ g, x: 0, y: 0, z: 0, cap: 0, v: 0, a: { clig: [1.6, .55], ph: k / 3 } }));
     CHASSE.forEach((g, k) => rotors.push({ g, x: 0, y: 0, z: 0, cap: 0, v: 0, a: { clig: [.8, .5], ph: k / 2 } }));

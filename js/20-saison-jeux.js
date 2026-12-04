@@ -32,7 +32,7 @@ function jxsExemple() {
 async function chargerJxs() {
   if (!jxsSaison() || JXS.charge || (JXS.r && Date.now() - JXS.t < 120000) || typeof posterAdmin !== "function") return;
   JXS.charge = true;
-  try { const r = await posterAdmin({ action: "jeux" }); if (r && r.ok) { JXS.r = r; JXS.t = Date.now(); try { stock.set(JXS_COPIE, JSON.stringify(r)); } catch (e) { /* plein : tant pis */ } jxsRedessiner(); } } catch (e) { /* on réessaiera */ } finally { JXS.charge = false; }
+  try { const r = await posterAdmin({ action: "jeux" }); if (r && r.ok && Array.isArray(r.classement)) { JXS.r = r; JXS.t = Date.now(); try { stock.set(JXS_COPIE, JSON.stringify(r)); } catch (e) { /* plein : tant pis */ } jxsRedessiner(); } } catch (e) { /* on réessaiera */ } finally { JXS.charge = false; }
 }
 function jxsRedessiner() { try { const z = document.querySelector("#v-trophees .jx-stats"); if (z && typeof jxOnglet === "function" && jxOnglet() === "classement") jxPatch(z, htmlJeuxOnglet()); } catch (e) { } }
 const JXS_MOIS = ["janv.", "févr.", "mars", "avril", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];

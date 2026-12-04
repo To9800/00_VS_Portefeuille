@@ -2775,7 +2775,10 @@ function svgObjet(slot, id, px) {
 let VIT_ONGLET = "mondes";
 const VIT_ONGLETS = [["mondes", "🗺️", "Mondes"], ["succes", "🏅", "Succès"], ["gant", "🧤", "Gant"], ["legendes", "💎", "Légendes"]];
 /** v22.07 (Théo, 04/12) : avec 🎖️ Butin, les Mondes (mini-jeux) et les Légendes des jeux (🎫 Ticket d'or, 🎅 Roi de Noël) passent côté 🎮 Jeux */
-function vitOnglets() { return vitOn() ? VIT_ONGLETS.filter(x => x[0] !== "mondes") : VIT_ONGLETS; }
+function vitOnglets() { const l = vitOn() ? VIT_ONGLETS.filter(x => x[0] !== "mondes") : VIT_ONGLETS;
+  if (!vitTitresOnglet()) return l; const i = l.findIndex(x => x[0] === "succes"); return l.slice(0, i + 1).concat([["titres", "⚔️", "Titres"]], l.slice(i + 1)); }   // v22.14 (Théo, 04/12) : ⚔️ Titres juste après 🏅 Succès (admin d'abord)
+/** v22.14 : en admin (Butin en sous-onglets), les Titres deviennent un onglet et la ligne « À part » disparaît (la Coupe brisée est déjà dans 🎮 Jeux) */
+function vitTitresOnglet() { return typeof jxButinOnglets === "function" && jxButinOnglets(); }
 /** Couleurs et petit décor de chaque univers (fond des cartes des Mondes) : dessinés par nous, aucune image officielle */
 const PAL_UNIV = {
   silverstone: ["#7A3A12", "#E8B86A", "#FFE2A8"], djeddah: ["#141B33", "#4E5C9A", "#C9D4FF"], melbourne: ["#3B1A5A", "#E77FB8", "#FFD6F5"],
@@ -3026,7 +3029,7 @@ function htmlLegendes(apercu, noms, moi, part) {   // part : "jeux" = 🎫 Ticke
   const ticket = carte("ticket", "🎫", "Ticket d'or", "un seul ticket d'or caché dans les tablettes de la 🍫 Chocolaterie (octobre)", GAINS_TICKET, tk.length ? tk[0].nom : null, tk.length && tk[0].j ? "trouvé dans sa tablette" : "");
   if (jeux) { let roi = null; try { roi = typeof aventRoiNoel === "function" ? aventRoiNoel() : null; } catch (e) { roi = null; }
     const cRoi = carte("roi", "🎅", "Roi des jeux de Noël 2026", "le plus de points aux jeux du calendrier de l'Avent, au 24 décembre", roi ? GAINS_ROI : [], roi || null, roi ? "pour toujours" : "").replace('<span class="lg-o">🎁 </span>', '<span class="lg-o">🎁 des objets uniques, révélés le 25 décembre</span>');   // rien du roi ne fuit avant le 25
-    const tkOk = (() => { try { return saisonJouee() || ticketVisible(); } catch (e) { return false; } })();   /* v22.08 (relecture jeu-code-donnees) : le 🎫 Ticket d'or est une règle de 2027, rien avant l'heure */
+    const tkOk = (() => { try { return (adminActif() && !vueJoueur()) || ticketVisible(); } catch (e) { return false; } })();   /* v22.14 (Théo, 04/12) : l'admin le voit tout de suite ; les joueurs à partir du mois de la 🍫 Chocolaterie (puis pour toujours : la Légende garde son gagnant) */   /* v22.08 (relecture jeu-code-donnees) : le 🎫 Ticket d'or est une règle de 2027, rien avant l'heure */
     return '<section class="vit" id="vit-legendes-jeux"><h3 class="vit-h">💎 Les Légendes des jeux <small>un seul gagnant au monde, pour toujours</small></h3><div class="lg-l">' + cRoi + (tkOk ? ticket : "") + "</div></section>"; }
   return '<section class="vit" id="vit-legendes"><h3 class="vit-h">💎 Les Légendes <small>un seul gagnant au monde, pour toujours</small></h3>' +
     '<p class="info">Des objets uniques : une fois gagnés, plus personne ne pourra les avoir.' + (sepa ? " Celles des jeux (🎫 Ticket d'or, 🎅 Roi de Noël) sont dans 🎮 Jeux › 🎖️ Butin." : "") + '</p><div class="lg-l">' +
@@ -3034,12 +3037,12 @@ function htmlLegendes(apercu, noms, moi, part) {   // part : "jeux" = 🎫 Ticke
     carte("champion", "🌿", "Premier champion", "remporter la première saison complète", gainsSecret(CHAMPION_EX), ch ? ch.nom : null, ch ? moisLong(ch.k) : "",
       champions.length ? '<span class="lg-x">🏆 ' + champions.map(c => "Saison " + numeroSaison(c.y) + " : " + esc(c.nom)).join(" · ") + "</span>" : "") +
     carte("vote", "🗳️", "Coup de la saison", "élu par les autres pilotes au vote de décembre", [["plaque", "coupsaison"]], votes.length ? votes.join(" et ") : null, "") +
-    (sepa ? "" : ticket) +
+    (sepa || !ticketVisible() ? "" : ticket) +   /* v22.14 (Théo, 04/12) : caché aux joueurs avant le mois de la 🍫 Chocolaterie */
     "</div></section>";
 }
 function htmlTitres(apercu, y) {
   const C = apercu ? {} : etatTitres(y), moi = moiPilote();
-  return '<section class="vit" id="vit-titres"><h3 class="vit-h">⚔️ Les titres <small>à part · ils se volent · gardés en fin de saison</small></h3>' +
+  return '<section class="vit" id="vit-titres"><h3 class="vit-h">⚔️ Les titres <small>' + (vitTitresOnglet() ? "" : "à part · ") + 'ils se volent · gardés en fin de saison</small></h3>' +
     '<p class="info">Recalculés à chaque mois joué. Aucun point : l\'honneur de les tenir, jusqu\'à ce qu\'un autre te les prenne. À la fin de la saison, chaque détenteur garde son titre pour toujours (plaque souvenir « Drapeau ' + TITRES_AN + ' », « Flamme ' + TITRES_AN + ' » ou « Flair ' + TITRES_AN + ' »).</p>' +
     (G0 => Object.keys(G0).length ? '<p class="info titres-gardes">🏛️ Gardés pour toujours, saison ' + TITRES_AN + " : " + TITRES.filter(c => G0[c.id]).map(c => c.ico + " <b>" + esc(G0[c.id]) + "</b>").join(" · ") + "</p>" : "")(titresGardes()) + '<div class="cour-l">' +
     TITRES.map(c => {
@@ -3059,7 +3062,7 @@ function htmlVitrines() {
   return (apercu ? '<div class="chauffe-b">🔥 <span>Aperçu : les trophées démarrent le 1<sup>er</sup> janvier 2027. Voici ce qui t\'attend.</span></div>' : "") +
     (D.premierMillion ? bandeauMillion() : "") +   /* v17.31 (Théo) : le bandeau « Premier millionnaire » n'apparaît qu'une fois le badge gagné, puis pour toujours */
     '<nav class="vit-tabs" role="tablist" aria-label="Trophées">' + OL.map(([id, ico, lib]) => '<button type="button" role="tab" data-vit="' + id + '" aria-selected="' + (o === id) + '"><span aria-hidden="true">' + ico + "</span>" + lib + "</button>").join("") + "</nav>" +
-    '<div class="vit-apart"><small>À part :</small><button type="button" data-vit="titres" aria-pressed="' + (o === "titres") + '">⚔️ Titres</button>' + (typeof jxButinOnglets === "function" && jxButinOnglets() ? "" : '<button type="button" data-vit-coupe>🏆 Coupe brisée</button>') + '</div>' + corps;   // v22.13 : en admin, la Coupe brisée (un jeu) est dans 🎮 Jeux › 🎖️ Butin
+    (vitTitresOnglet() ? "" : '<div class="vit-apart"><small>À part :</small><button type="button" data-vit="titres" aria-pressed="' + (o === "titres") + '">⚔️ Titres</button><button type="button" data-vit-coupe>🏆 Coupe brisée</button></div>') + corps;   // v22.13 : en admin, la Coupe brisée (un jeu) est dans 🎮 Jeux › 🎖️ Butin
 }
 /** Ouvrir un succès : sa médaille (selon son palier), l'objectif, les objets, qui l'a réussi (le premier doré, puis les autres) */
 function ouvrirSucces(id, de) {   // v20.83 : « de » = le pilote de la vitrine d'où l'on vient

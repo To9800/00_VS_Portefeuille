@@ -11171,7 +11171,7 @@
       sol.poser(g, 0, 0, 0, 0, 1); ILES.push([cx, cz, R0]); occupe.push([cx, cz, R0]);
       return { h, R: Rat, cx, cz };
     };
-    const TRO = [268, 420], ITH = [736, 486], CYC = [78, 540], SIR = [286, 160], SCY = [772, 58], CHA = [846, 182], GOD = [468, 300], GAL = [212, 292];
+    const TRO = [268, 420], ITH = [736, 486], CYC = [78, 540], SIR = [286, 160], SCY = [772, 58], CHA = [846, 182], GOD = [468, 300], GAL = [372, 588];   // v22.12 : la galère longe la ligne droite du départ (on la voit en course)
     const iTro = ile(TRO[0], TRO[1], 46, 11, { cols: [SABLE, v("#A89060"), v("#C8A878")], cols2: v("#8A7048") });
     const iIth = ile(ITH[0], ITH[1], 84, 14, { n: 40, etire: t => .22 * Math.max(0, Math.cos(t - .7)), cols: [SABLE, v("#B4B864"), v("#DCC88E")], cols2: v("#8CA654"), roc: .9 });
     const iCyc = ile(CYC[0], CYC[1], 58, 9, { cols: [SABLE, v("#7E9A4A"), v("#9A8E7A")] });
@@ -11302,7 +11302,8 @@
       g.cylindre(-.9, 2.6, 0, .45, 1.8, 6, ROUGE); g.boule(-.9, 5, 0, .5, PEAU); g.boule(-.95, 5.3, 0, .48, v("#5A3A1E"), 0, .6); for (let k = 0; k < 3; k++) g.cylindre(-.4, 3 + k * .6, 0, .62, .14, 6, v("#C9A06A"));
       g.boule(-7, 3.6, .6, 1.3, v("#8A5A2E"), 0, 1.1); g.boule(-7, 4.9, .6, .45, v("#7A4A22"), 0, 1.3); g.cylindre(-7, 4.6, .6, .5, .2, 6, v("#E8EEF4"), .6);
       [[6, -1.2], [6.8, .9], [7.6, -.2]].forEach(([x, z]) => { g.cylindre(x, 2.6, z, .25, .3, 6, v("#B85A2A")); g.boule(x, 3.4, z, .5, v("#C8642A"), 0, 1.2); g.cylindre(x, 3.9, z, .2, .7, 5, v("#B85A2A")); });
-      const cG2 = cap(GOD[0] - GAL[0], GOD[1] - GAL[1]) + .25;
+      const cG2 = cap(-1, -.12);   // elle file vers l'ouest, comme les voitures
+      for (let i = 0; i < g.d.length; i += 10) { g.d[i] *= 1.7; g.d[i + 1] *= 1.7; g.d[i + 2] *= 1.7; }   // v22.12 : la galère en grand, vue de la piste
       rotors.push({ g, x: GAL[0], y: .1, z: GAL[1], cap: cG2, v: 0, a: { osc: [.035, 1.7], bob: [.35, 1.3] } });
       // son sillage d'écume
       const cw = Math.cos(cG2), sw = Math.sin(cG2), W = (lx, lz) => [GAL[0] + lx * cw + lz * sw, .45, GAL[1] - lx * sw + lz * cw];
@@ -11429,6 +11430,22 @@
       sol.poser(g, 0, 0, 0, 0, 1);
       lum.push([...L2W(8, 18, 0), 1, .9, .55, 34]); occupe.push([x0, z0, 80]); }
 
+    // ================= 4 bis (v22.12). LES ROULEAUX : deux vagues géantes dressées le long de la ligne droite du départ, côté large =================
+    //      même dessin que la vague de Poséidon ; elles s'enroulent VERS la piste mais la lèvre retombe à 20 m du bord (jamais sur une voiture, ni sur la caméra)
+    [[175, 80], [265, 60]].forEach(([s0, Lg], w) => { const g = new Geo(), NS = 18;
+      const PROF = [[-17, 0], [-11, .32], [-5, .72], [-1, .94], [3.5, 1], [8, .93], [11, .78], [10.4, .62], [7.6, .66], [5.6, .5], [6.6, .24], [10, 0]];
+      const COLP = [v("#0C2C58"), v("#123E70"), v("#17538A"), v("#2A86AE"), v("#8ADCD8"), ECUME, ECUME, v("#071830"), v("#0E3462"), v("#17538A"), v("#1E6A9A"), v("#0C2C58")];
+      const R = Array.from({ length: NS + 1 }, (_, i) => { const u = i / NS, p = T.a(s0 + (u - .5) * Lg, 0), nx = -p.tz, nz = p.tx, env = Math.pow(Math.sin(PI * u), .7), H = 4 + 30 * env * (1 + .1 * Math.sin(u * 13 + w)), k = 1.25 + .35 * env;
+        const cx = p.x - nx * 46, cz = p.z - nz * 46;   // le pied de la vague, côté sud (la mer ouverte) ; la vague regarde la piste (+n)
+        return PROF.map(([o, y]) => [cx + nx * o * k, y * H, cz + nz * o * k]); });
+      nappe(g, R, (i, j) => { let c = COLP[j]; if (j >= 3 && j <= 6) c = mel(c, v("#FFE6A8"), .25); return c; }, (i, j) => j === 5 || j === 6 ? .35 : 0);
+      bouchon(g, R[0], COLP[1], 0, [-1, 0, 0]); bouchon(g, R[NS], COLP[1], 0, [1, 0, 0]);
+      for (let i = 1; i < NS; i++) { const q = R[i][6], q2 = R[i][7]; g.boule(q[0], q[1] + .5, q[2], 1.8 + r() * 1.4, ECUME, .35, .8, true); if (i % 2) g.boule(q2[0], q2[1] - 1, q2[2], 1.2, ECUME, .3, 1.4, true); }
+      sol.poser(g, 0, 0, 0, 0, 1);
+      for (let i = 3; i < NS - 2; i += 3) { const q = R[i][6]; rotors.push({ g: (() => { const b = new Geo(); b.boule(0, 0, 0, 1.5, ECUME, .45, .8); b.boule(1.1, .4, .4, 1, ECUME, .45, .8); return b; })(), x: q[0], y: q[1], z: q[2], cap: i + w, v: .6,
+        a: { ax: "y", p: 2.4 + (i % 3) * .4, ph: i * .17 + w, h: 5, dx: 0, dz: 0, souffle: true, k0: .6, k1: 1.7 } }); }
+      const pm = T.a(s0, 0); occupe.push([pm.x + pm.tz * 46, pm.z - pm.tx * 46, Lg * .55]); });
+
     // ================= 10. L'ANTRE DU CYCLOPE : Polyphème assis devant sa grotte, sa massue d'olivier, la grosse pierre ronde, ses moutons =================
     { const g = new Geo(), [x0, z0] = CYC, GX = 92, GZ = 528, gy = iCyc.h(GX, GZ), cC = cap(1, -.7);
       // le rocher de la grotte : gros blocs gris, l'entrée sombre qui regarde le nord-est
@@ -11445,7 +11462,7 @@
         tubeV(c, [[.4, 10.6, -3.2], [2.6, 8, -4.4], [5, 6.4, -3.2]], 1, CH, 0, 6); tubeV(c, [[.4, 10.6, 3.2], [2.4, 7.6, 4.4], [4.6, 4.6, 3.6]], 1, CH, 0, 6);
         tubeV(c, bez([[5, 4.4, 3.8], [8, 3, 5], [11, 1.5, 6], [13.6, .6, 6.4]], 5), q => .9 + q * .7, v("#6A5A44"), 0, 6); c.boule(13.8, .9, 6.4, 1.6, v("#6A5A44"), 0, .9);
         c.cylindre(5.2, 6.4, -3.6, .7, 1.6, 6, v("#C8642A")); c.boule(5.2, 8.2, -3.6, .5, v("#C8642A"));   // la jarre de vin
-        { const cx2 = GX + 10, cz2 = GZ + 12; sol.poser(c, cx2, iCyc.h(cx2, cz2) + 1, cz2, cC - .3, 1); } }
+        { const cx2 = GX + 4, cz2 = GZ + 14; sol.poser(c, cx2, iCyc.h(cx2, cz2) + 1, cz2, cap(1, -.25), 2.7); } }   // v22.12 : Polyphème GÉANT (≈ 45 m), face à la ligne droite
       // l'enclos de pierres sèches et les moutons laineux (tête noire)
       const enclos = [GX + 14, GZ - 12]; for (let k = 0; k < 18; k++) { const a = k / 18 * TAU * .78 + 2.6, x = enclos[0] + Math.cos(a) * 9, z = enclos[1] + Math.sin(a) * 7, y = iCyc.h(x, z); if (y < .8) continue; caillou(g, x, y + .2, z, 1.1, .7, 1, v("#B8AE98"), .1); }
       const mouton = (x, z, a, s) => { const y = Math.max(.6, iCyc.h(x, z)); if (y < .9) return; const ca = Math.cos(a), sa = Math.sin(a), P = (lx, ly) => [x + lx * ca * s, y + ly * s, z - lx * sa * s];

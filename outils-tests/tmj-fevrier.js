@@ -39,7 +39,7 @@ const ETAT_F = (jour, o) => ETAT(Object.assign({ jour, groupes: GROUPES(jour), o
   for (const sombre of [false, true]) {
     const { ctx, p, err } = await page(b, { quand: "2027-03-01T09:00:00", sombre, session: { role: "perso", nom: "Clément" }, jusqua: 202702, mj: () => MJ_ETAT(202703, null, [FINI(202702, ["Kévin"], true)]) });
     await p.waitForTimeout(1500); await p.evaluate(() => document.querySelectorAll(".tuto, .revel:not(.mj-cer):not(.mj-rev)").forEach(x => x.remove())); await p.waitForTimeout(3600);
-    const c = await p.evaluate(() => { const o = document.querySelector(".mj-cer"); return o ? { t: o.textContent, ok: !!o.querySelector(".mj-cer-commun.ok"), plaque: !!o.querySelector(".plaque") } : null; });
+    const c = await p.evaluate(() => { const o = document.querySelector(".mj-cer"); return o ? { t: o.textContent, ok: !!o.querySelector(".mj-cer-commun.ok"), plaque: !!o.querySelector(".plaque, .pe") } : null; });
     ok(!err.length && c && c.ok && /pour tout le monde/.test(c.t) && /Kévin/.test(c.t) && c.plaque && /Aucun point/.test(c.t), "1/3 : cérémonie, objectif commun réussi (trophée pour tous), le meilleur et son objet" + (sombre ? " (sombre)" : " (clair)"));
     await p.waitForTimeout(800); await p.screenshot({ path: DOSSIER + "/fevrier-ceremonie" + (sombre ? "-sombre" : "") + ".png" });
     const w = await p.evaluate(() => ({ w: etatMiniJeu("djeddah", "Clément"), rev: window.MINIJEUX_REV, pont: (m => m && !m.aVenir && m.gagne && m.meilleurs.join() === "Kévin" && m.titre === "Titre d'essai")(etatMondeMiniJeu("djeddah", "Clément")) }));

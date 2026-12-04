@@ -108,3 +108,14 @@ Ce fichier n'est **pas** lu automatiquement : seulement quand Théo le demande. 
 - Octobre · la Chocolaterie : un toboggan (ou une cascade) de chocolat à descendre ; plaque « Meilleur d'octobre » déjà dessinée (émail cacao, la coulée en S et la tablette dans sa feuille d'or).
 - Décembre · le Multivers, la finale, plus ambitieux : un « calendrier de l'Avent » façon multivers (chaque jour, une porte ouvre sur un autre univers) ; plaque « Meilleur de décembre » déjà dessinée (le portail en tunnel cyan, magenta, or et l'émail fendu).
 - Deux classements séparés, sans concurrence entre eux : la bourse d'un côté, les mini-jeux de l'autre.
+
+## Chantier proposé (Théo, 04/12) : séparer les objets 🏁 Bourse / 🎮 Jeux et créer une vraie « Vitrine » (à valider avec Théo)
+- Constat de Théo : on est perdu et noyé. L'Écurie (139 objets, 8 emplacements + badges + pilote + numéro) mélange tout, et les objets des mini-jeux arrivent en 2027.
+- Avis de Claude : séparer les objets **par origine** (onglet, filtre, étiquette) mais garder **un seul endroit pour s'équiper** (une seule voiture, une seule tête : deux inventaires feraient perdre « qu'est-ce que je porte ? »).
+- Plan en 4 étapes (à valider) :
+  1. Étiquette d'origine sur chaque objet (🏁 Bourse · 🎮 Jeux · 🎄 Événements · ⭐ Départ) + filtre dans l'Écurie (~1 séance).
+  2. Jeux : sous-onglet « 🎁 Objets » à la place d'Archives (Archives devient un petit lien « 📜 mois passés » dans Classement) : objets à gagner aux mini-jeux, ceux déjà gagnés, comment les avoir, bouton « Équiper » (~1 à 2 séances).
+  3. « Ma vitrine » (toucher sa tête, n'importe où) avec un mode « Modifier » : aperçu « ce que les autres voient de toi » (ligne du Classement, Grand Prix, fiche), pièce maîtresse, 3 badges, plaque, interrupteur « montrer ma plaque au Classement » (~2 à 3 séances).
+  4. L'Écurie redevient l'atelier de la voiture seulement ; tout en 2D d'abord (décision 2D seule en 2028).
+- Calendrier proposé : 1 et 2 avant le 1/1/2027 (les objets des mini-jeux arrivent en janvier, avec le classement 🎮) ; 3 en janvier ; 4 ensuite.
+- Moi (emblèmes privés) reste à part : jamais mélangé avec le jeu.

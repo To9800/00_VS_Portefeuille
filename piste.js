@@ -10727,10 +10727,10 @@
     if (sol.o) sol.o.d.length = 0;   // les taches génériques du sol : remplacées par les nôtres
     { const C = 30, X0 = -330, Z0 = -280;
       const carre = (x, z, c) => { const xm = x + c / 2, zm = z + c / 2, d = zm - zf(xm), nord = d < 0, f = clamp(1 - Math.abs(d) / 240, 0, 1), loin = clamp((Math.hypot(xm - T.cx, (zm - T.cz) * 1.3) - 520) / 260, 0, 1), rr = r();
-        let col = nord ? mel(GAZON, v("#24342A"), rr * .7) : mel(v("#3E4258"), v("#4E3A5A"), rr * .7);
+        let col = nord ? mel(v("#2A4232"), v("#36503A"), rr * .7) : mel(v("#3E4258"), v("#4E3A5A"), rr * .7);   // v22.12 : Hawkins, nuit d'été plus claire
         col = nord ? mel(col, v("#3A1820"), Math.pow(f, 5) * .6) : mel(col, v("#7A1A2E"), f * f * .6);
         col = mel(col, v("#1E1A22"), loin * (nord ? 1 : .6));
-        so.quad([x, .03, z], [x + c, .03, z], [x + c, .03, z + c], [x, .03, z + c], col, nord ? .04 : .16 + f * .14, [0, 1, 0]); };
+        so.quad([x, .03, z], [x + c, .03, z], [x + c, .03, z + c], [x, .03, z + c], col, nord ? .2 : .16 + f * .14, [0, 1, 0]); };
       const remplir = (x, z, c, n) => { if (T.dist(x + c / 2, z + c / 2) > DEMI + 7 + c * .72) return carre(x, z, c); if (n >= 2) return; for (let p = 0; p < 2; p++) for (let q = 0; q < 2; q++) remplir(x + p * c / 2, z + q * c / 2, c / 2, n + 1); };
       for (let a = 0; a < 50; a++) for (let b = 0; b < 40; b++) remplir(X0 + a * C, Z0 + b * C, C, 0); }
 
@@ -10958,7 +10958,15 @@
       for (let k = 0; k < n; k++) { const t0 = k / n, t1 = (k + 1) / n, P = t => [a[0] + dx * t, a[1] + dz * t], p0 = P(t0), p1 = P(t1); if (T.dist((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2) < DEMI + 14) continue;
         so.quad([p0[0] + nx * 5, .05, p0[1] + nz * 5], [p1[0] + nx * 5, .05, p1[1] + nz * 5], [p1[0] - nx * 5, .05, p1[1] - nz * 5], [p0[0] - nx * 5, .05, p0[1] - nz * 5], E ? v("#34303E") : ASPH, E ? .12 : .04, [0, 1, 0]);
         if (E && k % 3 === 1) so.quad([p0[0] + nx * 1.5, .07, p0[1] + nz * 1.5], [p1[0] - nx * .5, .07, p1[1] - nz * .5], [p1[0] - nx * 1.2, .07, p1[1] - nz * 1.2], [p0[0] + nx * .8, .07, p0[1] + nz * .8], v("#8A1A2A"), .7, [0, 1, 0]); } };
+    // v22.12 (Théo : « éclaire le côté Hawkins ») · le lampadaire des années 80 : mât, bras, globe chaud, et sa flaque de lumière au sol
+    const lampadaire = (x, z, cap) => { const g = new Geo(), d = tourne([2.2, 0, 0], cap); barre(g, [x, 0, z], [x, 7.6, z], .32, v("#3A3A40")); barre(g, [x, 7.4, z], [x + d[0], 7.6, z + d[2]], .2, v("#3A3A40"));
+      g.boule(x + d[0], 7.2, z + d[2], .55, v("#FFE3A0"), 1, .8); sol.poser(g, 0, 0, 0, 0, 1);
+      for (let k = 0; k < 14; k++) { const a0 = k / 14 * TAU, a1 = (k + 1) / 14 * TAU, cx = x + d[0], cz = z + d[2];
+        so.tri([cx, .06, cz], [cx + Math.cos(a1) * 7.5, .06, cz + Math.sin(a1) * 11], [cx + Math.cos(a0) * 11, .06, cz + Math.sin(a0) * 11], v("#6A6438"), .6, [0, 1, 0]);
+        so.tri([cx, .07, cz], [cx + Math.cos(a1) * 3.5, .07, cz + Math.sin(a1) * 3.5], [cx + Math.cos(a0) * 3.5, .07, cz + Math.sin(a0) * 3.5], v("#8A7A44"), .7, [0, 1, 0]); }
+      lum.push([x + d[0], 6.5, z + d[2], 1, .82, .52, 20]); };
     const maisonsLe = (a, b, E, k0) => { const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), nx = -dz / L, nz = dx / L; rueDroite(a, b, E); let k = k0;
+      if (!E) for (let t = 38; t < L - 10; t += 40) { const x = a[0] + dx * t / L + nx * 6.5, z = a[1] + dz * t / L + nz * 6.5; if (T.dist(x, z) > DEMI + 12) lampadaire(x, z, Math.atan2(nz, -nx)); }
       for (let t = 18; t < L - 10; t += 40) [1, -1].forEach(s => { const x = a[0] + dx * t / L + nx * s * 19, z = a[1] + dz * t / L + nz * s * 19, w = 13 + r() * 3, d = 10;
         if (!ok(x, z, 13, 6)) return; const cap = Math.atan2(-nx * s, -nz * s), B = maison(E, w, d, false, k++); poserBat(B, x, z, cap, 14);
         const pb = tourne([w / 2 + 1, 0, d / 2 + 6.5], cap); sol.boite(x + pb[0], 0, z + pb[2], .15, 1.1, .15, GRIS); sol.boite(x + pb[0], 1.1, z + pb[2], .5, .45, .8, E ? v("#2A2630") : v("#3A4A8A"), 0, cap);
@@ -11067,6 +11075,9 @@
     const eclair = (x, y, z, L) => { const g = new Geo(); let p = [x, y, z]; for (let k = 0; k < 9; k++) { const q = [p[0] + (r() - .5) * L * .5, p[1] - L * (.6 + r() * .3), p[2] + (r() - .5) * L * .3]; barre(g, p, q, 1.4, v("#FFD0D6"), 1); barre(g, p, q, 3.6, ROUGE, 1); if (k === 4) { let b = q; for (let j = 0; j < 3; j++) { const c = [b[0] + L * .5, b[1] - L * .4, b[2]]; barre(g, b, c, 1.6, ROUGE, 1); b = c; } } p = q; } return g; };
     [[200, 300, 820], [700, 260, 900], [-150, 280, -600], [520, 340, -760], [1100, 300, -420]].forEach(([x, y, z], q) => rotors.push({ g: eclair(0, 0, 0, 26), x, y, z, cap: r() * TAU, v: 0, a: { clig: [3.1 + q * .9, .07], ph: q * .31 } }));
 
+    { const pas = Math.max(1, Math.round(55 / T.ds)); for (let i = 0; i < T.N; i += pas) { const p = T.a(i * T.ds, 0), n = [-p.tz, p.tx];
+        [1, -1].forEach(sg => { const x = p.x + n[0] * sg * (DEMI + 9), z = p.z + n[1] * sg * (DEMI + 9); if (z > zf(x) - 15 || T.dist(x, z) < DEMI + 8 || stands.some(o => Math.hypot(x - o[0], z - o[1]) < o[2] + 4) || occupe.some(o => Math.hypot(x - o[0], z - o[1]) < o[2])) return;
+          lampadaire(x, z, Math.atan2(n[1] * sg, -n[0] * sg)); }); } }
     // ================= 10 bis (v22.12). AU-DESSUS DE LA PISTE : les guirlandes de Joyce à Hawkins, les arches de lianes dans le Monde à l'envers =================
     //      ce qu'on voit en vue TV, c'est la piste : on y passe SOUS les deux mondes. Ampoules de 6 couleurs qui clignotent (3 groupes), lianes veinées de rouge.
     { const pas = Math.max(1, Math.round(95 / T.ds)), pres = (x, z, d) => stands.some(o => Math.hypot(x - o[0], z - o[1]) < o[2] + d) || CR.some(F => Math.hypot(F.x - x, F.z - z) < d + 30);
@@ -12503,7 +12514,7 @@
      Son brouillon (et ce qui ne servait qu'à lui : paillettes de neige, silhouettes de glaciers au loin) est supprimé. */
   const WAOUH_BROUILLON = {
     // août · le Monde à l'envers : nuit rouge d'orage, brume sang, lueurs rouges au sol sous les lampes, sol de cendre veiné de rouge, forêt morte à l'horizon
-    envers: { brume: { col: "#5A1828", dens: .0022, haut: 30, halo: 0 }, ciel: "#3A2040", rebond: "#601020", rim: .5, etalonnage: [.14, .38],
+    envers: { brume: { col: "#5A1828", dens: .0016, haut: 30, halo: 0 }, ciel: "#3A2040", rebond: "#601020", rim: .5, etalonnage: [.14, .38],
       sol: { echelle: 50, haut: 25, creux: ["#26222C", .41], cretes: ["#4A3A44", .41], roche: ["#3A3036", .54], taches: ["#6A1A2A", .41, .8], grain: .3 },
       ombres: { force: .53, col: "#0A0008" }, flaques: { col: "#FF4040", r: 9, force: .3, max: 80 }, horizon: { type: "foret", col: "#2A1A26", haut: 70 } },
     // septembre · l'Odyssée : aube marine, brume de mer, vagues qui ondulent, îles bleutées au large

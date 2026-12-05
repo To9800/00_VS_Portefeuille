@@ -216,7 +216,8 @@ const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector
     await p.locator(".sem-ov .sem-carte").screenshot({ path: DOSSIER + "/3-tasses-4-trouve.png" });
     const pt = await pil;
     ok(!pt.viol.length, "chat sous les tasses : le mot (✓, ✗) toujours sous la table, jamais sur une tasse", pt.viol);
-    ok(pt.fin > 50000 && pt.vies === 0 && pt.score >= 5, "partie finie après " + (pt.fin / 1000).toFixed(1) + " s (le pilote se trompe exprès à 50 s) : " + pt.score + " trouvailles, jusqu'à la manche " + pt.E.k + ", " + pt.gestes + " touchers", pt);
+    // 🎩 05/12/2026 : tasses plus dures dès la 1re manche (manches plus longues) → moins de trouvailles en 50 s, c'est voulu
+    ok(pt.fin > 50000 && pt.vies === 0 && pt.score >= 3, "partie finie après " + (pt.fin / 1000).toFixed(1) + " s (le pilote se trompe exprès à 50 s) : " + pt.score + " trouvailles, jusqu'à la manche " + pt.E.k + ", " + pt.gestes + " touchers", pt);
     await p.waitForFunction(() => /record|enregistré|reste/i.test((document.querySelector(".sem-ov .sem-envoi") || {}).innerText || ""), null, { timeout: 15000 }).catch(() => { });
     const env = reponses.filter(x => x.c.op === "partie").pop(); traceT = env && env.c;
     ok(env && env.rep.ok && env.c.score === pt.score, "chat sous les tasses : rejoué par le serveur (mêmes touchers) et accepté avec le même score (" + pt.score + ", " + (env ? env.c.trace.length : 0) + " caractères de gestes)", env && env.rep.message);

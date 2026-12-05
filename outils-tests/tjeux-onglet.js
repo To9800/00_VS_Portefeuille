@@ -295,6 +295,8 @@ async function sauts(b, ancien) {
       ok(lb && /Voir la course au roi, jour par jour/.test(lb.t) && lb.h >= 40 && lb.l >= 0 && lb.r <= lb.w, "📈 sous le classement du roi : le lien « Voir la course au roi, jour par jour › » (≥ 40 px, dans l'écran)" + tag, lb);
       await bloc(p, ".jx-roi", "06b-lien-courbe" + suf);
       await p.click(".jx-roi .jx-vcourbe"); await p.waitForTimeout(700);
+      // (05/12/2026) au-dessus du roi de Noël, l'aperçu 2027 de l'admin est plus long (courbe + 6 mois inventés) : le défilement doux met plus de 0,7 s ; on attend qu'il s'arrête (3 s au plus)
+      await p.waitForFunction(() => { const y = scrollY, ok = window.__yAv === y; window.__yAv = y; return ok; }, null, { polling: 150, timeout: 3000 }).catch(() => {});
       const vc = await p.evaluate(() => { const g = document.querySelector('[data-jxb="g-roi"]'), r = g && g.getBoundingClientRect(); return { o: jxOnglet(), g: !!g, top: r ? Math.round(r.top) : -1, focus: !!g && g.contains(document.activeElement), tab: (document.querySelector('.jx-tabs [data-jxo="stats"]') || {}).ariaPressed }; });
       ok(vc.o === "stats" && vc.g && vc.top >= -5 && vc.top < 300 && vc.tab === "true", "📈 un toucher sur le lien : 📊 Stats s'ouvre, à la courbe du roi (en haut de l'écran)" + tag, vc);
       await p.evaluate(() => { jxAllerOnglet("classement", document.querySelector('.jx-tabs [data-jxo="classement"]')); scrollTo(0, 0); }); await p.waitForTimeout(300); }

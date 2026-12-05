@@ -27,7 +27,7 @@
 const SEM_DEBUT = 20270101, SEM_TOL_MIN = 5;
 /** le petit jeu de chaque mois : { aaaamm: id } (le même que le serveur, VS_SEM_JEUX ; Théo, 05/12/2026 ; mai → août : les habillages) ; un
     mois sans jeu construit n'a pas de ligne (rien ne s'affiche ce mois-là) */
-const SEM_JEUX = { 202701: "marteleurs", 202702: "sortileges", 202703: "tasses", 202704: "pont", 202705: "arcnavi", 202706: "sabrelance", 202707: "piecemontee", 202708: "lueur" };
+const SEM_JEUX = { 202701: "marteleurs", 202702: "sortileges", 202703: "tasses", 202704: "pont", 202705: "arcnavi", 202706: "sabrelance", 202707: "piecemontee", 202708: "lueur", 202709: "courants", 202710: "bulle", 202711: "nuque" };
 /** ses jours (Théo, 05/12/2026) : du 8 au dernier jour du mois (31 = le dernier jour, même en février ; comme le serveur, VS_SEM_JOURS) */
 const SEM_JOURS = [8, 31];
 /** 🎁 un petit jeu à venir est-il une surprise (ni nom ni icône avant son 1er jour) ? Réglage unique : false (Théo, 05/12/2026 : nom, icône

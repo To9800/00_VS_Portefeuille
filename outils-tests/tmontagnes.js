@@ -86,10 +86,10 @@ const arret = p => p.evaluate(() => { __MT().auto = null; });
     await allerCourse(p);
     const carte = await p.evaluate(() => { const c = document.querySelector(".mj-carte.mj-t-montagnes:not(.mj-ap)"); if (!c) return null; c.scrollIntoView({ block: "center" }); const t = c.querySelector(".mj-tab"); if (t) t.open = true;
       return { bouton: !!c.querySelector("[data-mj-montagnes]"), jauge: !!c.querySelector(".mj-commun .jauge"), marques: c.querySelectorAll(".mj-pal").length, pals: (c.querySelector(".mj-pals") || {}).textContent, tab: !!t, essais: (t || {}).textContent || "",
-        decor: !!c.querySelector(".mj-scene svg.mj-mt"), oiseaux: c.querySelectorAll(".mj-mt-ois").length, deborde: document.documentElement.scrollWidth > innerWidth + 1, large: c.getBoundingClientRect().right <= innerWidth + 1 }; });
+        decor: !!c.querySelector(".mj-scene svg.mj-mt, .mj-scene.mj-photo img"), photo: !!c.querySelector(".mj-scene.mj-photo img"), oiseaux: c.querySelectorAll(".mj-mt-ois").length, deborde: document.documentElement.scrollWidth > innerWidth + 1, large: c.getBoundingClientRect().right <= innerWidth + 1 }; });
     ok(carte && carte.bouton && carte.jauge && carte.marques === 2 && /400 ex1/.test(carte.pals) && /1\s?000 ex3/.test(carte.pals) && carte.tab && carte.decor, "5/05, " + (sombre ? "sombre" : "clair") + " : la carte des montagnes (décor de la lune-jungle, bouton, jauge avec 2 marques de paliers + la liste nommée, tableau)", carte);
     ok(carte && /7 essais/.test(carte.essais) && /1 essai/.test(carte.essais), "le tableau affiche les essais ✋ (« 7 essais », « 1 essai »)", carte && carte.essais.slice(0, 160));
-    ok(carte && carte.oiseaux === (sombre ? 2 : 1), "le décor suit les paliers (palier 2 : deux oiseaux au lieu d’un)", carte && carte.oiseaux);
+    ok(carte && (carte.photo || carte.oiseaux === (sombre ? 2 : 1)), "le décor suit les paliers (palier 2 : deux oiseaux au lieu d’un), ou la vraie image du jeu (v22.18)", carte && carte.oiseaux);
     ok(carte && !carte.deborde && carte.large, "390 px " + (sombre ? "sombre" : "clair") + " : rien ne déborde", carte);
     if (!sombre) ok(await p.evaluate(() => !!document.querySelector(".onglet[data-vue='trophees'] .mj-pas")), "pas encore joué : la pastille du mini-jeu est là");
     if (!sombre) { const rv = await p.evaluate(() => { revelationMJ(MJ.courant, true); const t = (document.querySelector(".mj-rev") || {}).textContent || ""; document.querySelectorAll(".mj-rev").forEach(x => x.remove()); return t; });

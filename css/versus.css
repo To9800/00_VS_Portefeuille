@@ -2544,6 +2544,7 @@ summary.rm-t { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap
 .mj-carte { margin: 12px 0; padding: 12px 14px 12px; border-radius: 16px; border: 1px solid color-mix(in srgb, #E8742A 45%, var(--rule)); background: radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, #E8742A 13%, var(--panel)), var(--panel)); display: grid; gap: 8px; min-width: 0; }
 .mj-carte .mj-h { display: grid; gap: 2px; justify-items: center; text-align: center; } .mj-carte .mj-h b { font: italic 800 16px/1.1 var(--f-display); text-transform: uppercase; letter-spacing: .04em; } .mj-carte .mj-h small { font-size: 12px; color: var(--ink-3); }
 .mj-scene { border-radius: 12px; overflow: hidden; line-height: 0; } .mj-scene svg { width: 100%; height: auto; display: block; }
+.mj-scene.mj-photo img { width: 100%; height: auto; display: block; aspect-ratio: 16 / 10; object-fit: cover; }
 .mj-nuit { margin: 0; font-size: 13px; line-height: 1.4; text-align: center; color: var(--ink-2); }
 .mj-ligne { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; text-align: center; font-size: 14px; font-weight: 700; }
 .mj-cpt { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }

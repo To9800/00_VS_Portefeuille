@@ -151,7 +151,8 @@ function embDessin(G, c, dt) {
   for (let i = V.ecl.length - 1; i >= 0; i--) { const p = V.ecl[i]; p.v -= dt; if (p.v <= 0) { V.ecl.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 200 * dt; c.globalAlpha = Math.min(1, p.v * 2.5); c.fillStyle = p.col; c.fillRect(p.x, p.y, 3, 3); }
   c.globalAlpha = 1;
   if (ralenti) { c.fillStyle = "rgba(120,190,255,.12)"; c.fillRect(0, 0, G.W, G.H); c.fillStyle = "rgba(0,0,0,.5)"; avRond(c, 100, 112, 120, 24, 12); c.fill(); avTexte(c, "⏳ RALENTI", 160, 124, 13, "#BFE6FF"); }
-  if (V.msg && G.horloge - V.msg.h < .7) { const a = 1 - (G.horloge - V.msg.h) / .7; c.globalAlpha = a; avTexte(c, V.msg.txt, V.msg.x, V.msg.y - 26 - (1 - a) * 14, 14, V.msg.col); c.globalAlpha = 1; }
+  if (V.msg && G.horloge - V.msg.h < .7) { const a = 1 - (G.horloge - V.msg.h) / .7, y0 = V.msg.y - 26 < 152 ? V.msg.y + 34 : V.msg.y - 26, y = y0 - (1 - a) * 14, l = V.msg.txt.length * 8 + 18;   // jamais sur « ⏳ RALENTI » (en haut) : dessous l'impact s'il est trop haut
+    c.globalAlpha = a; c.fillStyle = "rgba(0,0,0,.45)"; avRond(c, V.msg.x - l / 2, y - 12, l, 24, 12); c.fill(); avTexte(c, V.msg.txt, V.msg.x, y, 14, V.msg.col); c.globalAlpha = 1; }
   if (G.enJeu || G.fin) { embVent(G, c, v); embManques(G, c); }
   // les bulles d'aide, en bas (sur le sol) pour ne jamais cacher le ciel ; calées sur le temps du MONDE (comme le vent, ralenti compris)
   const bulle = (l1, l2, c1) => { c.fillStyle = "rgba(0,0,0,.6)"; avRond(c, 14, 280, 292, 44, 12); c.fill(); avTexte(c, l1, 160, 295, 12, c1); avTexte(c, l2, 160, 311, 11, "#FFF3DA"); };

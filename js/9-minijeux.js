@@ -155,7 +155,7 @@ function imgMJ(C) { return C && typeof awImgJeu === "function" ? awImgJeu(String
 function coqueMJ(C, E, o, milieu, actions) {
   const K = C.contenu || {}, d = MJ_DECORS[C.univers], k = E.commun;
   return '<div class="mj-carte mj-t-' + esc(C.type) + " mj-u-" + esc(C.univers) + (E.fait ? " fait" : "") + (o.ap ? " mj-ap" : "") + '" data-mois="' + C.mois + '">' +
-    '<div class="mj-h"><b>' + esc(K.ico || "🎲") + " " + esc(K.titre || "Mini-jeu du mois") + (o.ap ? " · aperçu" : "") + "</b><small>🎲 Mini-jeu du mois · jour " + (E.jour || "") + " · aucun point au championnat</small></div>" +
+    '<div class="mj-h"><b>' + esc(K.ico || "🎲") + " " + esc(K.titre || "Mini-jeu du mois") + (o.ap ? " · aperçu" : "") + "</b><small>🎲 Mini-jeu du mois · jour " + (E.jour || "") + (Number(C.mois) >= 202701 ? " · au classement 🎮 des jeux, le 1er gagne 5 points (2e : 3, 3e : 2, 4e : 1)" : " · aucun point au championnat") + "</small></div>" +
     (K.but ? '<p class="mj-but">🎯 ' + esc(K.but.replace(/^Ton but : /, "")) + "</p>" : "") +   // « ton but » en une ligne, envoyé par le serveur
     (imgMJ(C) ? '<div class="mj-scene mj-photo" aria-hidden="true"><img src="' + esc(imgMJ(C)) + '" alt="" decoding="async"></div>' : d ? '<div class="mj-scene" aria-hidden="true">' + d(E.scene || {}, o, "mj" + (++MJ_N)) + "</div>" : "") +   // v22.18 (Théo, 05/12) : la vraie image du grand jeu (celle des Awards) au lieu de l'ancien décor dessiné
     (E.nuit ? '<p class="mj-nuit">' + esc(E.nuit) + "</p>" : "") +

@@ -1,0 +1,41 @@
+/* Versus · ⚠️ LA PRÉPARATION DES JEUX DU CALENDRIER : fichier FABRIQUÉ par outils-tests/preparation.js (ne pas modifier à la main).
+   Pour le 📜 Journal de l'admin (js/journal.js) : chaque jeu prévu (d = aaaammjj), et ce qui lui manque encore (fichier, image, copie serveur, test).
+   L'image floutée de l'annonce est la même image, floutée par l'appli. Relancer l'outil après chaque nouveau jeu. */
+"use strict";
+const PREPA = { jeux: [
+  {"d":20261216,"type":"fouille","id":"abudhabi","ico":"🗝️","nom":"La fouille de décembre","manque":[]},
+  {"d":20270101,"type":"grand","id":"ver","ico":"🪱","nom":"Chevaucher le ver","manque":[]},
+  {"d":20270108,"type":"petit","id":"marteleurs","ico":"🥁","nom":"Les marteleurs","manque":[]},
+  {"d":20270116,"type":"fouille","id":"silverstone","ico":"🗝️","nom":"La fouille de janvier","manque":[]},
+  {"d":20270201,"type":"grand","id":"hibou","ico":"🦉","nom":"Le hibou postal","manque":[]},
+  {"d":20270208,"type":"petit","id":"sortileges","ico":"🪄","nom":"Les sortilèges","manque":[]},
+  {"d":20270216,"type":"fouille","id":"djeddah","ico":"🗝️","nom":"La fouille de février","manque":[]},
+  {"d":20270301,"type":"grand","id":"croquet","ico":"🦩","nom":"Le croquet de la Reine","manque":[]},
+  {"d":20270308,"type":"petit","id":"tasses","ico":"🎩","nom":"Le chat sous les tasses","manque":[]},
+  {"d":20270316,"type":"fouille","id":"melbourne","ico":"🗝️","nom":"La fouille de mars","manque":[]},
+  {"d":20270401,"type":"grand","id":"anneau","ico":"💍","nom":"L'Anneau invisible","manque":[]},
+  {"d":20270408,"type":"petit","id":"pont","ico":"🌉","nom":"Le pont de Khazad-dûm","manque":[]},
+  {"d":20270416,"type":"fouille","id":"suzuka","ico":"🗝️","nom":"La fouille de avril","manque":[]},
+  {"d":20270501,"type":"grand","id":"montagnes","ico":"🪨","nom":"Les montagnes flottantes","manque":[]},
+  {"d":20270508,"type":"petit","id":"arcnavi","ico":"🏹","nom":"L'arc des Na'vi","manque":[]},
+  {"d":20270516,"type":"fouille","id":"miami","ico":"🗝️","nom":"La fouille de mai","manque":[]},
+  {"d":20270601,"type":"grand","id":"etoiles","ico":"🌌","nom":"Le grand jeu de juin","manque":["jeu 2D","image","copie serveur","test"]},
+  {"d":20270608,"type":"petit","id":"sabrelance","ico":"⚔️","nom":"Le sabre lancé","manque":[]},
+  {"d":20270616,"type":"fouille","id":"montreal","ico":"🗝️","nom":"La fouille de juin","manque":[]},
+  {"d":20270701,"type":"grand","id":"petitchef","ico":"🐀","nom":"Le grand jeu de juillet","manque":["jeu 2D","image","copie serveur","test"]},
+  {"d":20270708,"type":"petit","id":"piecemontee","ico":"🎂","nom":"La pièce montée","manque":[]},
+  {"d":20270716,"type":"fouille","id":"bahrein","ico":"🗝️","nom":"La fouille de juillet","manque":[]},
+  {"d":20270801,"type":"grand","id":"envers","ico":"🔦","nom":"Le grand jeu d'août","manque":["jeu 2D","image","copie serveur","test"]},
+  {"d":20270808,"type":"petit","id":"lueur","ico":"🔦","nom":"La lueur dans le noir","manque":[]},
+  {"d":20270816,"type":"fouille","id":"spa","ico":"🗝️","nom":"La fouille de août","manque":[]},
+  {"d":20270901,"type":"grand","id":"odyssee","ico":"⛵","nom":"Le grand jeu de septembre","manque":["jeu 2D","image","copie serveur","test"]},
+  {"d":20270908,"type":"petit","id":"courants","ico":"⛵","nom":"Les courants d'Éole","manque":[]},
+  {"d":20270916,"type":"fouille","id":"lasvegas","ico":"🗝️","nom":"La fouille de septembre","manque":[]},
+  {"d":20271001,"type":"grand","id":"ticket","ico":"🎫","nom":"Le ticket d'or","manque":[]},
+  {"d":20271008,"type":"petit","id":"bulle","ico":"🫧","nom":"La bulle de Violette","manque":[]},
+  {"d":20271016,"type":"fouille","id":"singapour","ico":"🗝️","nom":"La fouille de octobre","manque":[]},
+  {"d":20271101,"type":"grand","id":"titans","ico":"⚡","nom":"Le grand jeu de novembre","manque":["jeu 2D","image","copie serveur","test"]},
+  {"d":20271108,"type":"petit","id":"nuque","ico":"🗡️","nom":"La nuque du Titan","manque":[]},
+  {"d":20271116,"type":"fouille","id":"interlagos","ico":"🗝️","nom":"La fouille de novembre","manque":[]},
+  {"d":20271216,"type":"fouille","id":"monza","ico":"🗝️","nom":"La fouille de décembre","manque":[]}
+] };

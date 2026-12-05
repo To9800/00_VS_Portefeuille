@@ -2,9 +2,9 @@
    Fausses données uniquement : le serveur Google est intercepté, avec des questions INVENTÉES par ce test (jamais les vraies).
    Serveur local ouvert : python3 -m http.server 8884 &  puis  PORT=8884 node outils-tests/tenquete.js   (CAPTURES=… pour les captures)
    Vérifie : ni les vraies questions ni leurs réponses dans l'appli (dépôt public) ; le 21/12 la case 22 reste fermée ; le 22/12 la case 22
-   (à la place de la blague des rennes) ouvre l'enquête : rien avant « Commencer », puis 5 questions, choix → Valider → 🔒 définitive ;
-   jamais la correction avant la 5e réponse ; « Voir la carte 3D » ferme la case et ouvre la piste en 3D (Visite), la pastille garde
-   le chrono et rouvre la case ; à la fin ✅/❌ + bonne réponse, le classement en direct, la phrase « reviendra en 2027 », aucun « rejouer » ;
+   (à la place de la blague des rennes) : la règle et « Lancer » ; puis UNE question à la fois, dans la carte 3D en plein écran, pause seulement entre deux ;
+   jamais la correction avant la 5e réponse ; ⏸️ pause : rien n'est demandé au serveur ; appli rouverte en pleine question : la même
+   question (chrono non relancé) ; à la fin ✅/❌ + bonne réponse, le classement en direct, la phrase « reviendra en 2027 », aucun « rejouer » ;
    la case rouverte montre pareil ; le score rejoint le roi de Noël ; l'exemple admin (questions inventées, rien envoyé) ; la carte
    🔎 de 2027 (🔒 avant le 16) ; rien d'autre sur 2027 ; 0 erreur JS ; 390 px clair et sombre sans débordement. */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
@@ -22,20 +22,24 @@ const donnees = session => ({ ok: true, version: 87, genere: "2026-12-22T10:00:0
 const JOUEUR = { role: "perso", nom: "Clément" }, ADMIN = { role: "admin" };
 /* les questions INVENTÉES du faux serveur (rien à voir avec la carte : c'est un test) */
 const FAUX = [0, 1, 2, 3, 4].map(k => ({ q: "Question de test n° " + (k + 1) + " : quelle lettre est la bonne ?", choix: ["Lettre A", "Lettre B", "Lettre C", "Lettre D", "Lettre E"], bonne: k % 5 }));
-/** faux Enquete.js : même forme de réponse que vsEnqVue_ (avant l'ouverture : rien ; questions seulement après « debut » ; correction seulement une fois fini) */
+/** faux Enquete.js (déroulé du 05/12) : une question à la fois, son texte seulement une fois lancée, n+1 refusée avant la réponse à la n,
+    temps = somme des questions ; la correction seulement une fois fini */
 function fauxEnq(o, c) {
   const E = o.enq, j = +o.quand.slice(0, 10).replace(/-/g, ""), ms = Date.parse(o.quand) + E.tic * 1000; E.tic += 7; E.envois.push(c);
-  const D = E.D, nom = o.session.nom || "Théo";
-  if (c.op === "debut") { if (j < E.ouvre) return { ok: false, erreur: "pasEncore", message: "pas encore" }; if (!D[nom]) D[nom] = { d: ms, r: [null, null, null, null, null] }; }
-  if (c.op === "repondre") { const x = D[nom]; if (!x) return { ok: false, erreur: "saisie", message: "Ouvre d'abord" }; if (x.r[c.q]) return Object.assign({ ok: true, deja: true, message: "Tu as déjà répondu" }, etat()); x.r[c.q] = [c.choix, ms]; }
+  const D = E.D, nom = o.session.nom || "Théo", cour = x => x.q.findIndex((d, i) => d && !x.r[i]);
+  if (c.op === "debut") { if (j < E.ouvre) return { ok: false, erreur: "pasEncore", message: "pas encore" }; const x = D[nom] = D[nom] || { d: ms, q: [0, 0, 0, 0, 0], r: [null, null, null, null, null] };
+    if (cour(x) < 0) { const k = x.r.indexOf(null); if (k >= 0) x.q[k] = ms; } }
+  if (c.op === "repondre") { const x = D[nom]; if (!x) return { ok: false, erreur: "saisie", message: "Lance d'abord" }; if (x.r[c.q]) return Object.assign({ ok: true, deja: true, message: "Tu as déjà répondu" }, etat());
+    if (cour(x) !== c.q) { E.refus = (E.refus || 0) + 1; return { ok: false, erreur: "saisie", message: "Cette question n'est pas en cours." }; } x.r[c.q] = [c.choix, ms]; }
   return Object.assign({ ok: true }, etat());
   function etat() {
     const v = { id: E.id, ouvre: E.ouvre, ferme: E.ferme, n: 5, choix: 5, ouverte: j >= E.ouvre && j <= E.ferme, finie: j > E.ferme }; if (E.avent) v.avent = "enquete";
     if (j >= E.ouvre) { v.titre = "Titre de test"; v.carte = "carte de test"; v.circuit = "abudhabi";
-      const x = D[nom]; if (x) { const fini = x.r.every(Boolean), b = x.r.filter((a, k) => a && a[0] === FAUX[k].bonne).length; v.moi = { debut: x.d, reponses: x.r.map(a => a ? a[0] : null) };
-        if (fini) Object.assign(v.moi, { fini: true, bonnes: b, s: Math.round((Math.max(...x.r.map(a => a[1])) - x.d) / 1000) });
-        v.questions = FAUX.map(Q => ({ q: Q.q, choix: Q.choix.slice() })); if (fini) v.correction = FAUX.map(Q => Q.bonne); }
-      v.classement = [{ nom: "Kévin", bonnes: 5, s: 140, app: "t" }, { nom: "Devlin", bonnes: 4, s: 95 }].concat(x && v.moi.fini ? [{ nom, bonnes: v.moi.bonnes, s: v.moi.s, app: "t" }] : []).sort((a, b) => b.bonnes - a.bonnes || a.s - b.s);
+      const x = D[nom]; let fini = false;
+      if (x) { const n = x.r.filter(Boolean).length, temps = Math.round(x.r.reduce((t, a, k) => t + (a ? a[1] - x.q[k] : 0), 0) / 1000), k = cour(x); fini = n === 5;
+        v.moi = { debut: x.d, n, temps }; if (k >= 0) v.moi.question = { i: k, q: FAUX[k].q, choix: FAUX[k].choix.slice(), depuis: x.q[k] };
+        if (fini) { Object.assign(v.moi, { fini: true, bonnes: x.r.filter((a, i) => a[0] === FAUX[i].bonne).length, s: temps, reponses: x.r.map(a => a[0]) }); v.questions = FAUX.map(Q => ({ q: Q.q, choix: Q.choix.slice() })); v.correction = FAUX.map(Q => Q.bonne); } }
+      v.classement = [{ nom: "Kévin", bonnes: 5, s: 140, app: "t" }, { nom: "Devlin", bonnes: 4, s: 95 }].concat(fini ? [{ nom, bonnes: v.moi.bonnes, s: v.moi.s, app: "t" }] : []).sort((a, b) => b.bonnes - a.bonnes || a.s - b.s);
       v.joueurs = v.classement.length; }
     return { maintenant: ms, aujourdhui: j, enquetes: [v] };
   }
@@ -84,79 +88,90 @@ const corpsCase = () => { const c = document.querySelector(".av-case"); return c
   for (const q of ["2026-12-12T09:00:00", "2026-12-22T09:00:00"]) { const o = { quand: q, session: ADMIN, admin: true, ouvertes: [21], inactive: true }, { ctx, p, err } = await page(b, o);
     await p.evaluate(() => chargerAvent(true)); await p.waitForTimeout(600);
     await p.evaluate(() => { if (!caseOuvrable(22)) AVENT_APERCU = true; ouvrirCaseAvent(22); }); await p.waitForTimeout(1400);   // avant le 22 : l'aperçu admin de l'Avent
-    let t = await p.evaluate(corpsCase); if (process.env.DBG) console.log("DBA", t.slice(0, 400), await p.evaluate(() => { try { return JSON.stringify({ adm: estAdmin(), ap: aventApercu(), ouv: caseOuvrable(22) }); } catch (e) { return e.message; } }));
-    if (/Commencer/.test(t)) { await p.click("[data-enq-go]"); await p.waitForTimeout(300); t = await p.evaluate(corpsCase); }
-    ok(/Enquête de Noël/i.test(t) && /inventée/.test(t) && !/Question de test/.test(t) && !o.enq.envois.some(c => c.op === "debut" || c.op === "repondre"), q.slice(0, 10) + " · admin, case pas encore validée : la nouvelle case avec l'EXEMPLE inventé seulement, jamais les vraies questions");
+    let t = await p.evaluate(corpsCase);
+    const avant = t; if (/Lancer/.test(t)) { await p.click("[data-enq-go]"); await p.waitForTimeout(1500); t = await p.evaluate(() => (document.querySelector(".enq-jeu") || {}).innerText || ""); }
+    ok(/Enquête de Noël/i.test(avant) && /inventée/.test(t) && !/Question de test/.test(t) && !o.enq.envois.some(c => c.op === "debut" || c.op === "repondre"), q.slice(0, 10) + " · admin, case pas encore validée : la nouvelle case avec l'EXEMPLE inventé seulement, jamais les vraies questions");
     if (q.startsWith("2026-12-12")) await p.screenshot({ path: DOSSIER + "/0-admin-exemple-case22.png" });
     ok(!err.length, q.slice(0, 10) + " · 0 erreur JS " + JSON.stringify(err)); await ctx.close(); }
-  // 2 · le 22/12, Clément, clair puis sombre : tout le parcours
+  // 2 · le 22/12, Clément, clair puis sombre : le nouveau déroulé (une question à la fois, dans la carte 3D en plein écran)
+  const jeu = () => { const j = document.querySelector(".enq-jeu"); return j ? { t: j.innerText, plein: !!j.closest(".gp-plein"), ch: j.querySelectorAll(".enq-ch .btn").length, pause: !!j.querySelector("[data-enq-pause]"), suite: !!j.querySelector("[data-enq-suite]"), x: !!j.querySelector(".av-x, .gpp-x") } : null; };
+  const repondre = async (p, i) => { await p.click('.enq-jeu [data-enq-c$=",' + i + '"]'); await p.waitForTimeout(100); await p.click(".enq-jeu [data-enq-ok]"); await p.waitForTimeout(600); };
+  const fermerAnnonces = p => p.evaluate(() => document.querySelectorAll(".revel, .tuto").forEach(x => x.remove()));
   for (const sombre of [false, true]) {
     const tag = sombre ? " (sombre)" : " (clair)", sfx = sombre ? "-sombre" : "", o = { quand: "2026-12-22T09:00:00", session: JOUEUR, sombre, ouvertes: [21] };
     const { ctx, p, err } = await page(b, o);
     await p.evaluate(() => chargerAvent(true)); await p.waitForTimeout(600);
     await p.evaluate(() => ouvrirAvent()); await p.waitForTimeout(400); await p.click('.av-c[data-av="22"]'); await p.waitForTimeout(1600);
-    let t = await p.evaluate(corpsCase); if (process.env.DBG) console.log("DBG", await p.evaluate(() => JSON.stringify({ nv: aventVu() && aventVu().nouveaux, srv: !!AVENT_SRV })));
-    ok(/Enquête de Noël/i.test(t) && /Commencer l'enquête/.test(t) && !/Question de test/.test(t) && /5 questions/.test(t), "22/12 · la case s'ouvre sur la règle et « Commencer » : aucune question avant le départ du chrono" + tag);
-    ok(!o.enq.envois.some(c => c.op === "debut"), "22/12 · ouvrir la case ne lance pas le chrono tout seul" + tag);
-    await p.screenshot({ path: DOSSIER + "/1-regle" + sfx + ".png" });
-    await p.click("[data-enq-go]"); await p.waitForTimeout(700);
-    t = await p.evaluate(corpsCase);
-    const d = await p.evaluate(() => ({ q: document.querySelectorAll(".enq-q > li").length, ch: document.querySelectorAll(".enq-q > li:first-child .enq-ch .btn").length, cor: !!document.querySelector(".enq-cor") }));
-    ok(d.q === 5 && d.ch === 5 && !d.cor && /0\/5 répondue/.test(t) && /Voir la carte 3D/.test(t), "après « Commencer » : 5 questions de 5 choix, le chrono, « Voir la carte 3D », pas de correction " + JSON.stringify(d) + tag);
-    await p.screenshot({ path: DOSSIER + "/2-questions" + sfx + ".png" });
-    await p.click('[data-enq-c="0,0"]'); await p.waitForTimeout(150);
+    let t = await p.evaluate(corpsCase);
+    ok(/Enquête de Noël/i.test(t) && /Lancer l'enquête/.test(t) && !/Question de test/.test(t) && /une à une/.test(t) && t.includes("🔎 Ce type d'enquête reviendra chaque mois de 2027, sur la carte du mois."), "22/12 · la case : la règle (questions une à une, sur la carte 3D), la phrase sur 2027 et « Lancer l'enquête » ; aucune question" + tag);
+    ok(!o.enq.envois.some(c => c.op === "debut"), "22/12 · ouvrir la case ne lance rien" + tag);
+    await p.screenshot({ path: DOSSIER + "/1-case-avant" + sfx + ".png" });
+    await p.click("[data-enq-go]"); await p.waitForTimeout(1500); await fermerAnnonces(p);
+    let j1 = await p.evaluate(jeu);
+    const n1 = await p.evaluate(() => ({ cas: !!document.querySelector(".av-case"), qs: (document.body.innerText.match(/Question de test n° \d/g) || []), gp2d: ETAT.gp2d, v3: ETAT.gpVue3, plein: !!document.querySelector(".gp-plein") }));
+    ok(j1 && /Question 1\/5/.test(j1.t) && j1.ch === 5 && !j1.pause && !j1.suite && !n1.cas && n1.qs.join() === "Question de test n° 1" && n1.gp2d === "0" && n1.v3 === "visite",
+      "« Lancer » : la case se ferme, la carte 3D (Visite) s'ouvre, la question 1 SEULE par-dessus, 5 choix, aucun bouton Pause " + JSON.stringify(Object.assign({}, n1, { j: j1 && j1.t.slice(0, 60) })) + tag);
+    ok(n1.plein && j1.plein, "la question s'affiche dans la carte 3D en plein écran" + tag);
+    { const db = await p.evaluate(() => [...document.querySelectorAll(".enq-jeu *")].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).length); ok(!db, "390 px : le panneau de la question ne déborde pas" + tag); }
+    await p.screenshot({ path: DOSSIER + "/2-question-3d" + sfx + ".png" });
+    await p.click('.enq-jeu [data-enq-c="0,2"]'); await p.waitForTimeout(100);
     ok(!o.enq.envois.some(c => c.op === "repondre"), "un toucher sur un choix ne l'envoie pas encore (il faut valider)" + tag);
-    await p.click("[data-enq-ok]"); await p.waitForTimeout(600);
-    const r1 = await p.evaluate(() => ({ lock: !!document.querySelector(".enq-q > li:first-child .enq-ok"), dis: [...document.querySelectorAll('.enq-q > li:first-child .enq-ch .btn')].every(x => x.disabled), cor: !!document.querySelector(".enq-cor"), t: document.querySelector(".enq-barre").textContent }));
-    ok(r1.lock && r1.dis && !r1.cor && /1\/5/.test(r1.t), "« Valider » : réponse 🔒 définitive (choix grisés), 1/5, toujours pas de correction " + JSON.stringify(r1) + tag);
-    await p.screenshot({ path: DOSSIER + "/3-reponse" + sfx + ".png" });
-    // 🗺️ la carte, puis la pastille
-    await p.click("[data-enq-carte]"); await p.waitForTimeout(900);
-    await p.evaluate(() => document.querySelectorAll(".revel, .tuto").forEach(x => x.remove()));   // une annonce du jour, fermée d'abord
-    const c1 = await p.evaluate(() => ({ cas: !!document.querySelector(".av-case"), pill: (document.querySelector(".enq-pill") || {}).textContent || "", piste: !!document.querySelector("#gp-piste"), vue: vueActive(), gp2d: ETAT.gp2d, v3: ETAT.gpVue3 }));
-    ok(!c1.cas && /Enquête · 1\/5/.test(c1.pill) && c1.piste && c1.gp2d === "0" && c1.v3 === "visite", "« Voir la carte 3D » : la case se ferme, la piste s'ouvre en 3D (Visite), la pastille garde 1/5 et le chrono " + JSON.stringify(c1) + tag);
-    { const db = await p.evaluate(deborde); ok(!db.length, "390 px : la pastille ne déborde pas " + JSON.stringify(db) + tag); }
-    await p.screenshot({ path: DOSSIER + "/4-carte-pastille" + sfx + ".png" });
-    await p.evaluate(() => document.querySelectorAll(".revel, .tuto").forEach(x => x.remove()));   // une annonce du jour, fermée d'abord
-    await p.click(".enq-pill"); await p.waitForTimeout(1600);
-    const r2 = await p.evaluate(() => ({ cas: !!document.querySelector(".av-case .enq"), lock: !!document.querySelector(".enq-q > li:first-child .enq-ok"), go: !!document.querySelector("[data-enq-go]"), pill: !!document.querySelector(".enq-pill") }));
-    ok(r2.cas && r2.lock && !r2.go && !r2.pill, "la pastille rouvre la case : la 1re réponse est toujours là, le chrono n'est pas reparti " + JSON.stringify(r2) + tag);
-    ok(o.enq.envois.filter(c => c.op === "debut").length === 1, "un seul départ de chrono envoyé au serveur" + tag);
-    for (let k = 1; k < 5; k++) { await p.click('[data-enq-c="' + k + "," + (k === 3 ? 0 : k) + '"]'); await p.waitForTimeout(100); await p.click("[data-enq-ok]"); await p.waitForTimeout(500);
-      if (k < 4) { const c = await p.evaluate(() => !!document.querySelector(".enq-cor")); if (c) ok(false, "correction montrée avant la fin (question " + (k + 1) + ")" + tag); } }
+    await p.click('.enq-jeu [data-enq-c="0,0"]'); await p.click(".enq-jeu [data-enq-ok]"); await p.waitForTimeout(600);
+    const j2 = await p.evaluate(jeu);
+    ok(j2 && /Réponse enregistrée · 1\/5/.test(j2.t) && j2.pause && j2.suite && !j2.ch && !/Question de test/.test(j2.t), "réponse validée : écran entre deux questions, « Question suivante » et « ⏸️ Pause », aucune question visible" + tag);
+    await p.screenshot({ path: DOSSIER + "/3-entre-deux-pause" + sfx + ".png" });
+    const avantPause = o.enq.envois.length;
+    await p.click(".enq-jeu [data-enq-pause]"); await p.waitForTimeout(400);
+    const pz = await p.evaluate(() => ({ jeu: !!document.querySelector(".enq-jeu"), pill: (document.querySelector(".enq-pill") || {}).textContent || "" }));
+    ok(!pz.jeu && /en pause · 1\/5/.test(pz.pill) && o.enq.envois.length === avantPause, "⏸️ Pause : le panneau se ferme, la pastille « en pause » reste, rien n'est demandé au serveur (aucun chrono)" + tag);
+    await p.click(".enq-pill"); await p.waitForTimeout(1500); await fermerAnnonces(p);
+    const j3 = await p.evaluate(jeu);
+    ok(j3 && /Question 2\/5/.test(j3.t) && j3.ch === 5 && !j3.pause, "Reprendre : la question 2 s'affiche (son chrono part au serveur)" + tag);
+    // l'appli fermée en pleine question 2, puis rouverte : on retrouve la même question
+    await p.reload(); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await fermerAnnonces(p);
+    await p.waitForFunction(() => !!document.querySelector(".enq-pill"), null, { timeout: 15000 }).catch(() => { });
+    const pr = await p.evaluate(() => (document.querySelector(".enq-pill") || {}).textContent || "");
+    ok(/Question 2 en cours/.test(pr), "appli fermée en pleine question 2 puis rouverte : « Question 2 en cours · Reprendre » " + JSON.stringify(pr) + tag);
+    const dq = o.enq.D.Clément.q[1]; await p.click(".enq-pill"); await p.waitForTimeout(1500); await fermerAnnonces(p);
+    const j4 = await p.evaluate(jeu);
+    ok(j4 && /Question 2\/5/.test(j4.t) && o.enq.D.Clément.q[1] === dq && !o.enq.D.Clément.q[2], "on retrouve la même question 2, sans relancer son chrono ni ouvrir la 3" + tag);
+    await repondre(p, 1);
+    for (let k = 2; k < 5; k++) { await p.click(".enq-jeu [data-enq-suite]"); await p.waitForTimeout(700); const jj = await p.evaluate(jeu);
+      if (!(jj && new RegExp("Question " + (k + 1) + "/5").test(jj.t) && !jj.pause)) ok(false, "question " + (k + 1) + " après « Question suivante » " + JSON.stringify(jj) + tag);
+      await repondre(p, k === 3 ? 0 : k); }
+    ok(!o.enq.refus, "jamais de réponse refusée par le serveur (l'appli ne répond qu'à la question en cours)" + tag);
+    await p.waitForTimeout(1200);
     t = await p.evaluate(corpsCase);
-    const f = await p.evaluate(() => ({ ok: document.querySelectorAll(".enq-cor li.ok").length, ko: document.querySelectorAll(".enq-cor li.ko").length, bonne: (document.querySelector(".enq-cor li.ko .enq-bonne") || {}).textContent || "",
-      clas: document.querySelectorAll(".enq .av-clas-l li").length, moi: (document.querySelector(".enq .av-clas-l li.moi") || {}).textContent || "", rec: recordsAvent().enquete,
-      boutons: [...document.querySelectorAll(".av-case button")].map(x => x.textContent).join(" | ") }));
-    ok(f.ok === 4 && f.ko === 1 && /bonne réponse : Lettre D/.test(f.bonne), "fin : ✅ ×4, ❌ ×1 avec la bonne réponse à côté " + JSON.stringify(f) + tag);
-    ok(/4\/5/.test(t) && f.clas === 3 && /Clément/.test(f.moi) && /Classement en direct/i.test(t), "fin : le résultat et le classement en direct (bonnes réponses puis temps), moi surligné " + tag);
-    ok(t.includes("🔎 Ce type d'enquête reviendra chaque mois de 2027, sur la carte du mois.") && !/(Dune|Château|Goûter|Anneau|Pandora|Multivers|silverstone|djeddah)/i.test(t), "fin : la phrase « reviendra chaque mois de 2027 », et rien d'autre sur 2027" + tag);
-    ok(!/rejou/i.test(f.boutons) && !/rejou/i.test(t), "fin : aucun bouton « rejouer » " + JSON.stringify(f.boutons) + tag);
+    const f = await p.evaluate(() => ({ jeu: !!document.querySelector(".enq-jeu"), plein: !!document.querySelector(".gp-plein"), ok: document.querySelectorAll(".enq-cor li.ok").length, ko: document.querySelectorAll(".enq-cor li.ko").length, bonne: (document.querySelector(".enq-cor li.ko .enq-bonne") || {}).textContent || "",
+      clas: document.querySelectorAll(".enq .av-clas-l li").length, moi: (document.querySelector(".enq .av-clas-l li.moi") || {}).textContent || "", rec: recordsAvent().enquete, boutons: [...document.querySelectorAll(".av-case button")].map(x => x.textContent).join(" | ") }));
+    ok(!f.jeu && !f.plein && f.ok === 4 && f.ko === 1 && /bonne réponse : Lettre D/.test(f.bonne), "après la 5e réponse : le plein écran se ferme, la case montre ✅ ×4, ❌ ×1 avec la bonne réponse " + JSON.stringify(f) + tag);
+    ok(/4\/5/.test(t) && f.clas === 3 && /Clément/.test(f.moi) && /Classement en direct/i.test(t), "fin : le résultat et le classement en direct, moi surligné" + tag);
+    ok(t.includes("🔎 Ce type d'enquête reviendra chaque mois de 2027, sur la carte du mois.") && !/(Dune|Château|Goûter|Anneau|Pandora|Multivers|silverstone|djeddah)/i.test(t), "fin : la phrase sur 2027, rien d'autre sur 2027" + tag);
+    ok(!/rejou|Lancer|Question suivante/i.test(f.boutons), "fin : ni « rejouer » ni « Lancer » " + JSON.stringify(f.boutons) + tag);
     ok(typeof f.rec === "number" && Math.ceil(f.rec / 1e6) === 4, "le score rejoint les records de Noël (le roi le compte comme un jeu) " + f.rec + tag);
-    await p.screenshot({ path: DOSSIER + "/5-fin" + sfx + ".png", fullPage: false });
-    await p.evaluate(() => { const c = document.querySelector(".av-case .av-corps"); if (c) c.parentElement.parentElement.scrollTop = 99999; }); await p.waitForTimeout(200);
-    await p.screenshot({ path: DOSSIER + "/6-fin-classement-phrase" + sfx + ".png" });
+    await p.screenshot({ path: DOSSIER + "/4-fin" + sfx + ".png" });
+    await p.evaluate(() => { const c = document.querySelector(".av-case"); if (c) c.scrollTop = 99999; }); await p.waitForTimeout(200);
+    await p.screenshot({ path: DOSSIER + "/5-fin-classement" + sfx + ".png" });
     { const db = await p.evaluate(deborde); ok(!db.length, "390 px : l'écran de fin ne déborde pas " + JSON.stringify(db) + tag); }
-    // la case rouverte
     await p.evaluate(() => { document.querySelectorAll(".av-case").forEach(x => x.remove()); ouvrirCaseAvent(22); }); await p.waitForTimeout(1200);
-    const g = await p.evaluate(() => ({ ok: document.querySelectorAll(".enq-cor li.ok").length, ko: document.querySelectorAll(".enq-cor li.ko").length, clas: document.querySelectorAll(".enq .av-clas-l li").length, go: !!document.querySelector("[data-enq-go]"), ch: document.querySelectorAll(".enq-ch .btn").length }));
-    ok(g.ok === 4 && g.ko === 1 && g.clas === 3 && !g.go && !g.ch, "la case rouverte : mêmes ✅/❌, le classement à jour, rien à rejouer " + JSON.stringify(g) + tag);
-    await p.screenshot({ path: DOSSIER + "/7-case-rouverte" + sfx + ".png" });
+    const g = await p.evaluate(() => ({ ok: document.querySelectorAll(".enq-cor li.ok").length, ko: document.querySelectorAll(".enq-cor li.ko").length, clas: document.querySelectorAll(".enq .av-clas-l li").length, go: !!document.querySelector("[data-enq-go]") }));
+    ok(g.ok === 4 && g.ko === 1 && g.clas === 3 && !g.go, "la case rouverte : figée, mêmes ✅/❌, le classement à jour, rien à rejouer " + JSON.stringify(g) + tag);
     ok(!err.length, "22/12 · 0 erreur JS " + JSON.stringify(err) + tag);
     await ctx.close();
   }
-  // 3 · 🛠️ l'exemple de l'admin : 2 questions inventées, joué sur l'appareil, rien d'envoyé ; refusé à un joueur
+  // 3 · 🛠️ l'exemple de l'admin : même déroulé, 2 questions inventées, rien n'est envoyé ; refusé à un joueur
   for (const sombre of [false, true]) {
     const tag = sombre ? " (sombre)" : " (clair)", o = { quand: "2026-12-10T09:00:00", session: ADMIN, admin: true, sombre };
     const { ctx, p, err } = await page(b, o);
     await p.evaluate(() => enqExemple()); await p.waitForTimeout(300);
     let t = await p.evaluate(corpsCase);
-    ok(/Exemple/i.test(t) && /admin seul/i.test(t), "exemple admin : la fenêtre s'ouvre" + tag);
-    await p.click("[data-enq-go]"); await p.waitForTimeout(200);
-    const q = await p.evaluate(() => [...document.querySelectorAll(".enq-q > li > p")].map(x => x.textContent));
-    ok(q.length === 2 && q.every(x => /inventée/.test(x)), "exemple : 2 questions, marquées « inventée »" + tag);
-    await p.screenshot({ path: DOSSIER + "/exemple-questions" + (sombre ? "-sombre" : "") + ".png" });
-    await p.click('[data-enq-c="0,1"]'); await p.click("[data-enq-ok]"); await p.waitForTimeout(150); await p.click('[data-enq-c="1,0"]'); await p.click("[data-enq-ok]"); await p.waitForTimeout(200);
+    ok(/Exemple/i.test(t) && /admin seul/i.test(t) && /Lancer/.test(t) && !/inventée/.test(t), "exemple admin : la fenêtre (règle + « Lancer »), aucune question" + tag);
+    await p.click("[data-enq-go]"); await p.waitForTimeout(1500); await fermerAnnonces(p);
+    const j1 = await p.evaluate(jeu);
+    ok(j1 && /Question 1\/2/.test(j1.t) && /inventée/.test(j1.t) && !j1.pause, "exemple : la question 1 inventée, sur la carte, sans pause" + tag);
+    await repondre(p, 1);
+    const j2 = await p.evaluate(jeu); ok(j2 && j2.pause && j2.suite, "exemple : entre deux questions, « Question suivante » et « Pause »" + tag);
+    await p.click(".enq-jeu [data-enq-suite]"); await p.waitForTimeout(500); await repondre(p, 0); await p.waitForTimeout(800);
     const f = await p.evaluate(() => ({ ok: document.querySelectorAll(".enq-cor li.ok").length, ko: document.querySelectorAll(".enq-cor li.ko").length, rec: recordsAvent().enquete }));
     ok(f.ok === 1 && f.ko === 1 && f.rec === undefined, "exemple : la correction ✅/❌, rien dans les records " + JSON.stringify(f) + tag);
     ok(!o.enq.envois.some(c => c.op === "debut" || c.op === "repondre"), "exemple : rien n'est envoyé au serveur" + tag);
@@ -172,7 +187,7 @@ const corpsCase = () => { const c = document.querySelector(".av-case"); return c
     await p.evaluate(() => { try { jxChoisir("jeux"); jxChoisirOnglet("jouer"); rendreTrophees(); } catch (e) { } }); await p.waitForTimeout(1500);
     const r = await p.evaluate(() => { const s = [...document.querySelectorAll(".jxf")].find(x => /enquête/i.test(x.textContent)); return s ? { t: s.textContent, b: !!s.querySelector("[data-jxenq]") } : null; });
     ok(r && (ouvert ? r.b && !/🔒/.test(r.t) : /🔒 ouvre le 16/.test(r.t) && !r.b), q.slice(0, 10) + " · carte « 🔎 L'enquête du mois » " + (ouvert ? "ouverte, bouton « Enquêter »" : "verrouillée jusqu'au 16") + " " + JSON.stringify(r && r.t.slice(0, 160)));
-    if (ouvert && r && r.b) { await p.click("[data-jxenq]"); await p.waitForTimeout(500); const t = await p.evaluate(corpsCase); ok(/Commencer/.test(t) && !/Question de test/.test(t), "2027 · la fenêtre de l'enquête s'ouvre sur « Commencer »"); }
+    if (ouvert && r && r.b) { await p.click("[data-jxenq]"); await p.waitForTimeout(500); const t = await p.evaluate(corpsCase); ok(/Lancer l'enquête/.test(t) && !/Question de test/.test(t), "2027 · la fenêtre de l'enquête s'ouvre sur la règle et « Lancer »"); }
     ok(!err.length, q.slice(0, 10) + " · 0 erreur JS " + JSON.stringify(err)); await ctx.close();
   }
   await b.close();

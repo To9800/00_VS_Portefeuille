@@ -10,7 +10,7 @@
 const { chromium, firefox } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
 const SEUL = process.env.SEUL || "", PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
 const SRV = process.env.SERVEUR || process.env.APP_SCRIPTS || path.join(__dirname, "..", "..", "app_scripts");
-const DOSSIER = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "bulle");
+const DOSSIER = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "bulle-v2");
 try { fs.mkdirSync(DOSSIER, { recursive: true }); } catch (e) { /* déjà là */ }
 const lit = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8"), litS = f => fs.readFileSync(path.join(SRV, f), "utf8");
 const ko = [], ok = (c, m, d) => { console.log((c ? "OUI " : "NON ") + m + (c || d === undefined ? "" : "  →  " + JSON.stringify(d).slice(0, 400))); if (!c) ko.push(m); };
@@ -104,8 +104,8 @@ const avancerVers = (p, o) => p.evaluate(o => { const ov = document.querySelecto
     M.geste(E, [Math.max(E.t, B.T0 + 300), 1]); M.geste(E, [B.tp + Math.ceil(1000 * B.sR / B.v) + 430, 0]); av(E, E.b.tNext); }
   if (o.vies) E.vies = o.vies;
   const B = E.b, T = x => B.tp + Math.ceil(1000 * x / B.v);
-  if (o.quand !== "arrive") M.geste(E, [Math.max(E.t, B.tPret), 1]);
-  let t = o.quand === "arrive" ? B.T0 + 350 : o.quand === "cercle" ? T(M.SMIN * .6) : o.quand === "pale" ? T(Math.floor((B.sP + B.sR) / 2)) : o.quand === "ride" ? T(B.sR) + 60 : o.quand === "tremble" ? T(B.sT) + 20 : o.quand === "boum" ? B.tp + B.hb + 180 : B.tp + 1;
+  if (o.quand !== "arrive" && o.quand !== "palier") M.geste(E, [Math.max(E.t, B.tPret), 1]);
+  let t = o.quand === "arrive" ? B.T0 + 350 : o.quand === "palier" ? B.T0 + 900 : o.quand === "cercle" ? T(B.C * .6) : o.quand === "pale" ? T(Math.floor((B.sP + B.sR) / 2)) : o.quand === "ride" ? T(B.sR) + 60 : o.quand === "tremble" ? T(B.sT) + 20 : o.quand === "boum" ? B.tp + B.hb + 180 : B.tp + 1;
   if (o.quand === "bonus") { M.geste(E, [T(B.sT) + 10, 0]); t = T(B.sT) + 160; }
   av(E, t); E.t = Math.max(E.t, t); G.t = E.t / 1000; G.V.vus = G.V.vus || {}; if (o.aideMyr === false) G.V.vus.myr = true;
   const l = E.ev || []; E.ev = l.filter(e => e.t >= t - 400); return { n: E.b.n, f: E.b.f, s: M.taille(E.b, E.t), sR: E.b.sR, sT: E.b.sT }; }, o);
@@ -275,7 +275,7 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
     const S = sombre ? "-sombre" : "";
     const moments = [[{ n: 0, quand: "arrive" }, "7-arrive"], [{ n: 0, quand: "cercle" }, "7-dans-le-cercle"], [{ n: 0, quand: "pale" }, "7-elle-palit"], [{ n: 0, quand: "ride" }, "7-elle-se-ride"], [{ n: 0, quand: "tremble" }, "7-elle-tremble"],
       [{ n: 1, quand: "bonus" }, "7-bonus"], [{ n: 2, quand: "boum", vies: 2 }, "7-eclatee"], [{ n: 3, quand: "cercle", f: 2 }, "7-myrtille-aide"], [{ n: 3, quand: "ride", f: 2, aideMyr: false }, "7-myrtille-ride"],
-      [{ n: 20, quand: "tremble", f: 0, aideMyr: false }, "7-bulle-21-tremble-discret"], [{ n: 30, quand: "ride", f: 0, aideMyr: false, vies: 1 }, "7-bulle-31-grosse"]];
+      [{ n: 7, quand: "palier", aideMyr: false }, "7-palier-3-annonce"], [{ n: 20, quand: "tremble", f: 0, aideMyr: false }, "7-bulle-21-tremble-discret"], [{ n: 30, quand: "ride", f: 0, aideMyr: false, vies: 1 }, "7-bulle-31-grosse"]];
     const vus = {};
     for (const [o, nom] of moments) {
       await p.evaluate(() => ouvrirSemaine("202710-1", { apercu: true })); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
@@ -297,9 +297,10 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
 
   } // fin de SEUL
   /* ================= 7 · les robots : durées, humain parfait, le meilleur finit par perdre ================= */
-  { const MB = () => sb.VS_PJ.bulle.moteur(), st = o => { const l = []; for (let s = 1; s <= 20; s++) l.push(X.botBulle(MB(), GR, Object.assign({ seed: s }, o)).fin / 1000); l.sort((a, c) => a - c); return Math.round(l[10]); };
-    const d = { debutant: st(X.BOT_BULLE.debutant), moyen: st(X.BOT_BULLE.moyen), bon: st(X.BOT_BULLE.bon) };
-    ok(d.debutant >= 35 && d.debutant <= 50 && d.moyen >= 55 && d.moyen <= 75 && d.bon >= 90 && d.bon <= 150, "durées médianes sur 20 parties : débutant " + d.debutant + " s, moyen " + d.moyen + " s, bon " + d.bon + " s (visé 35-50, 55-75, 90-150)", d);
+  { const MB = () => sb.VS_PJ.bulle.moteur(), st = o => { const l = [], sc = []; for (let s = 1; s <= 60; s++) { const q = X.botBulle(MB(), GR, Object.assign({ seed: s }, o)); l.push(q.fini ? q.fin / 1000 : 1e9); sc.push(q.score); } l.sort((a, c) => a - c); sc.sort((a, c) => a - c); return { d: Math.round(l[30]), s: sc[30], dmax: Math.round(l[59]) }; };
+    const d = { debutant: st(X.BOT_BULLE.debutant), moyen: st(X.BOT_BULLE.moyen), bon: st(X.BOT_BULLE.bon), prudent: st(X.BOT_BULLE.prudent) };
+    ok(d.debutant.d >= 35 && d.debutant.d <= 50 && d.moyen.d >= 55 && d.moyen.d <= 75 && d.bon.d >= 90 && d.bon.d <= 150, "durées médianes sur 60 parties : débutant " + d.debutant.d + " s, moyen " + d.moyen.d + " s, bon " + d.bon.d + " s (visé 35-50, 55-75, 90-150)", d);
+    ok(d.prudent.dmax < 300 && d.prudent.s * 2 <= d.bon.s && d.prudent.s < d.moyen.s, "le prudent (lève le doigt 0,12 s après la sortie du cercle) : " + d.prudent.s + " points en médiane, moins que le moyen (" + d.moyen.s + ") et moins de la moitié du bon (" + d.bon.s + ") ; il finit toujours par perdre (au plus " + d.prudent.dmax + " s)", d);
     let pp = 1e9; const fins = []; for (let k = 0; k < 30; k++) { const q = X.botBulle(MB(), k ? "pj·bulle·essai·" + k : GR, X.BOT_BULLE.parfait); pp = Math.min(pp, q.premPerte); fins.push(Math.round(q.fin / 1000)); }
     ok(pp > 45000 && fins.every(f => f > 0 && f < 200), "humain parfait (0,25 s pour voir + 0,18 s pour lever le doigt, 30 graines) : aucune vie perdue avant " + Math.round(pp / 1000) + " s ; il finit quand même par perdre (" + Math.min(...fins) + " à " + Math.max(...fins) + " s)", { pp, fins }); }
 

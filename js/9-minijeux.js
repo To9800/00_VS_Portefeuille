@@ -167,7 +167,7 @@ function coqueMJ(C, E, o, milieu, actions) {
       (Array.isArray(k.paliers) ? k.paliers.slice(0, -1).map(p => '<b class="mj-pal' + ((+k.val || 0) >= p ? " ok" : "") + '" style="left:' + Math.round(Math.max(0, Math.min(1, p / (+k.objectif || 1))) * 100) + '%"></b>').join("") : "") + "</span>" +
       (Array.isArray(k.paliers) ? '<small class="mj-pals">' + k.paliers.map((p, i) => ((+k.val || 0) >= p ? "✅ " : "🔒 ") + esc(nbMJ(p)) + (Array.isArray(k.palLib) && k.palLib[i] ? " " + esc(k.palLib[i]) : "")).join(" · ") + "</small>" : "") + "</div>" : "") +
     (E.fait ? '<p class="mj-fait" aria-live="polite">✅ ' + esc(o.message || E.message || "Fait pour aujourd'hui. Reviens demain !") + "</p>" : (actions || "")) +
-    (E.tableau && E.tableau.length ? '<details class="mj-tab"><summary>📊 Le tableau</summary><ol>' + E.tableau.map(t => '<li class="' + (t.nom === (o.ap ? "Toi (aperçu)" : moiVrai()) ? "moi" : "") + '"><span class="nmp" style="--c:' + (o.ap ? "var(--accent)" : couleur(t.nom)) + '"><i></i>' + esc(t.nom) + "</span><small>" + esc(t.txt || String(t.val)) + htmlEssais(t.essais) + "</small></li>").join("") + "</ol>" +
+    (E.tableau && E.tableau.length ? '<details class="mj-tab"><summary>📊 Le tableau</summary><ol>' + E.tableau.map(t => '<li class="' + (t.nom === (o.ap ? "Toi (aperçu)" : moiVrai()) ? "moi" : "") + '"><span class="nmp" style="--c:' + (o.ap ? "var(--accent)" : couleur(t.nom)) + '"><i></i>' + esc(t.nom) + "</span><small>" + (typeof htmlAppareil === "function" ? htmlAppareil(t.app) : "") + esc(t.txt || String(t.val)) + htmlEssais(t.essais) + "</small></li>").join("") + "</ol>" +
       (E.tableau.some(t => t.essais > 0) ? '<p class="ess-aide">✋ ' + esc(AIDE_ESSAIS) + "</p>" : "") + "</details>" : "") +
     '<button type="button" class="lien mj-regle" data-mj-regle>📖 La règle du mini-jeu</button></div>';
 }
@@ -486,7 +486,7 @@ function ceremonieMJ(r, exemple, apres) {
     (R.titre && g.length ? '<p class="cbo-grave">Surnom du mois « ' + esc(R.titre) + " »" + (g.includes(moi) ? " : c'est toi !" : "") + "</p>" : "") +
     (r.commun ? '<p class="mj-cer-commun' + (r.commun.reussi ? " ok" : "") + '">' + (r.commun.reussi ? "🤝 " + esc(R.trophee ? R.trophee.ico + " Trophée « " + R.trophee.nom + " » pour tout le monde ! " : "") : "🤝 ") + esc(r.commun.texte || "") + "</p>" : "") +
     (r.texte ? "<p>" + esc(r.texte) + "</p>" : "") +
-    (r.tableau && r.tableau.length ? '<ol class="mj-cer-tab">' + r.tableau.slice(0, 5).map(t => '<li class="' + (g.includes(t.nom) ? "or" : "") + '"><b>' + esc(t.nom) + "</b><small>" + esc(t.txt || String(t.val)) + htmlEssais(t.essais) + "</small></li>").join("") + "</ol>" +
+    (r.tableau && r.tableau.length ? '<ol class="mj-cer-tab">' + r.tableau.slice(0, 5).map(t => '<li class="' + (g.includes(t.nom) ? "or" : "") + '"><b>' + esc(t.nom) + "</b><small>" + (typeof htmlAppareil === "function" ? htmlAppareil(t.app) : "") + esc(t.txt || String(t.val)) + htmlEssais(t.essais) + "</small></li>").join("") + "</ol>" +
       (r.tableau.some(t => t.essais > 0) ? '<p class="ess-aide">✋ ' + esc(AIDE_ESSAIS.replace("ce mois-ci", "pendant le mois")) + "</p>" : "") : "") +
     (R.objet && g.length && typeof vignetteItem === "function" && ITEMS[R.objet[0]] && ITEMS[R.objet[0]][R.objet[1]] ? '<div class="tk-obj"><span>Objet d\'écurie gagné</span>' + vignetteItem(R.objet[0], R.objet[1], exemple ? "" : g[0], e) + "</div>" : "") +
     '<p class="cbo-flair">Aucun point au championnat : seulement la gloire.</p>' +

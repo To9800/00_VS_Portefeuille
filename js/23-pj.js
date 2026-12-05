@@ -130,7 +130,10 @@ const PJ_CAT = {
   vif: { nom: "Le vif d'or", ico: "✨", unite: "points", champs: 2, apercu: [["Pilote B", 3240], ["Pilote A", 2175], ["Pilote C", 812]] },
   // mars 2027 (« Le pays des merveilles ») : js/pj/cartes.js, js/pj/tasses.js
   cartes: { nom: "Le château de cartes", ico: "🃏", unite: "étages", champs: 1, apercu: [["Pilote C", 96], ["Pilote A", 61], ["Pilote B", 27]] },
-  tasses: { nom: "Le chat sous les tasses", ico: "🎩", unite: "trouvailles", champs: 2, apercu: [["Pilote A", 21], ["Pilote B", 14], ["Pilote C", 6]] }
+  tasses: { nom: "Le chat sous les tasses", ico: "🎩", unite: "trouvailles", champs: 2, apercu: [["Pilote A", 21], ["Pilote B", 14], ["Pilote C", 6]] },
+  // avril 2027 (« La Terre du Milieu ») : js/pj/pont.js, js/pj/fleches.js
+  pont: { nom: "Le pont de Khazad-dûm", ico: "🌉", unite: "ponts", champs: 2, apercu: [["Pilote B", 14], ["Pilote A", 9], ["Pilote C", 4]] },
+  fleches: { nom: "Les flèches de l'elfe", ico: "🏹", unite: "points", champs: 1, apercu: [["Pilote C", 88], ["Pilote A", 52], ["Pilote B", 17]] }
 };
 /** le jeu : le catalogue (toujours là), et le jeu complet une fois chargé */
 const PJ_JEUX = {}, PJ_CHARGE = {};

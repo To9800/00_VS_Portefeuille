@@ -22,7 +22,7 @@
 const SEM_DEBUT = 20270101, SEM_TOL_MIN = 5;
 /** les petits jeux, mois par mois : { aaaamm: { 1: petit jeu n°1, 2: petit jeu n°2 } } (les mêmes que le serveur, VS_SEM_JEUX) ;
     un mois sans jeu construit n'a pas de ligne (rien ne s'affiche ce mois-là) */
-const SEM_JEUX = { 202701: { 1: "marteleurs", 2: "embuscade" }, 202702: { 1: "sortileges", 2: "vif" }, 202703: { 1: "cartes", 2: "tasses" } };
+const SEM_JEUX = { 202701: { 1: "marteleurs", 2: "embuscade" }, 202702: { 1: "sortileges", 2: "vif" }, 202703: { 1: "cartes", 2: "tasses" }, 202704: { 1: "pont", 2: "fleches" } };
 /** les jours de chaque petit jeu : n°1 du 8 au 18, n°2 du 19 à la fin du mois (comme le serveur, VS_SEM_JOURS) */
 const SEM_JOURS = [[8, 18], [19, 31]];
 /** 🎁 un petit jeu à venir est-il une surprise (ni nom ni icône avant son 1er jour) ? Réglage unique, À VALIDER PAR THÉO : false = comme avant
@@ -208,7 +208,7 @@ function ouvrirSemaine(cle, o) {
   let onglets = "";
   if (o.apercu) {
     const mois = SEM_MOIS.map((n, i) => 202701 + i).filter(m => semApercuJeu(m, 1) || semApercuJeu(m, 2));
-    onglets = (mois.length > 1 ? '<div class="sem-mois" role="group" aria-label="Mois">' + mois.map(m => { const n = SEM_MOIS[m % 100 - 1], s1 = semApercuJeu(m, 1) ? 1 : 2; return '<button type="button" data-sem-tab="' + m + "-" + s1 + '" aria-pressed="' + (m === S.mois) + '">' + n.slice(0, 4) + (n.length > 4 ? "." : "") + "</button>"; }).join("") + "</div>" : "") +
+    onglets = (mois.length > 1 ? '<div class="sem-mois" role="group" aria-label="Mois">' + mois.map(m => { const s1 = semApercuJeu(m, 1) ? 1 : 2; return '<button type="button" data-sem-tab="' + m + "-" + s1 + '" aria-pressed="' + (m === S.mois) + '">' + MOIS[m % 100 - 1] + "</button>"; }).join("") + "</div>" : "") +
       '<div class="sem-tabs" role="group" aria-label="Les petits jeux du mois">' + [1, 2].map(s => { const T = semDe(S.mois, s), j = semApercuJeu(S.mois, s); return j ? '<button type="button" data-sem-tab="' + T.cle + '" aria-pressed="' + (T.cle === cle) + '">' + semDef(j).ico + " n°" + s + "</button>" : ""; }).join("") + "</div>";
   }
   const etat = o.apercu ? "" : semEtatDe(S);

@@ -1,0 +1,95 @@
+<meta charset="utf-8">
+<title>Grands jeux 2027</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion : une salle d'arcade de poche, un prototype par mois
+   IDEA une borne d'arcade : un écran de jeu, une rangée de cartouches (les mois)
+   PICTURE le jeu lui-même, jouable, au centre
+   COLOUR fond nuit #15112a, borne violette #2a2150, accent or #ffc83d, encre claire
+   TYPE Baloo 2 (titres) + system-ui
+   LAYOUT laptop : cartouches à gauche, borne au centre, fiche à droite ; téléphone : titre, cartouches qui défilent, borne, fiche */
+:root{color-scheme:dark;--bg:#15112a;--borne:#2a2150;--bord:#4a3d86;--ink:#f3f0ff;--doux:#b9b1dd;--or:#ffc83d}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.band{padding-block:20px 32px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:1180px;margin:0 auto}
+h1{font:800 clamp(30px,5vw,44px)/1.05 "Baloo 2",system-ui,sans-serif;margin:0 0 4px;letter-spacing:-.01em}
+.sous{color:var(--doux);margin:0 0 16px}
+.salle{display:grid;grid-template-columns:200px minmax(0,1fr) 300px;gap:20px;align-items:start}
+.carts{display:flex;flex-direction:column;gap:8px}
+.cart{display:flex;gap:10px;align-items:center;text-align:left;background:var(--borne);color:var(--ink);border:2px solid var(--bord);border-radius:14px;padding:10px 12px;font:inherit;cursor:pointer;min-height:48px}
+.cart b{font:800 18px/1.1 "Baloo 2",system-ui,sans-serif;display:block}
+.cart small{color:var(--doux);font-size:13px}
+.cart .ico{font-size:24px}
+.cart[aria-pressed=true]{border-color:var(--or);box-shadow:0 0 0 2px var(--or) inset}
+.cart:hover{border-color:#7a6bc4}
+.cart:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.borne{background:linear-gradient(#3a2d70,var(--borne));border:2px solid var(--bord);border-radius:26px;padding:14px;display:grid;justify-items:center;gap:10px}
+.ecran{width:min(100%,360px);aspect-ratio:360/600;border-radius:12px;overflow:hidden;background:#000;box-shadow:0 0 0 4px #0b0818}
+.ecran canvas{width:100%;height:100%;display:block;touch-action:none}
+.btns{display:flex;gap:8px}
+.btns button{font:600 15px system-ui,sans-serif;color:var(--ink);background:#0b0818;border:2px solid var(--bord);border-radius:999px;padding:8px 16px;min-height:44px;cursor:pointer}
+.btns button:focus-visible{outline:3px solid var(--or)}
+.fiche{background:var(--borne);border:2px solid var(--bord);border-radius:18px;padding:16px}
+.fiche h2{font:800 26px/1.1 "Baloo 2",system-ui,sans-serif;margin:0 0 2px}
+.fiche .mois{color:var(--or);font-weight:600;margin:0 0 10px}
+.fiche h3{font-size:15px;margin:12px 0 2px;color:var(--or)}
+.fiche p{margin:0}
+.note{color:var(--doux);font-size:13px;margin-top:16px}
+.attente{display:grid;place-items:center;height:100%;color:var(--doux);padding:24px;text-align:center}
+@media(max-width:900px){.salle{grid-template-columns:minmax(0,1fr)}.carts{flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}.cart{flex:0 0 auto;scroll-snap-align:start}.fiche{order:3}}
+</style>
+<div class="band">
+  <h1>Grands jeux 2027 · juin → novembre</h1>
+  <p class="sous">Six prototypes jouables. Choisis un mois, touche l'écran pour jouer. C'est une ébauche pour sentir l'idée, pas le jeu fini.</p>
+  <div class="salle">
+    <nav class="carts" id="carts" aria-label="Les six mois"></nav>
+    <div class="borne">
+      <div class="ecran" id="ecran"></div>
+      <div class="btns"><button type="button" id="relancer">↻ Recommencer</button></div>
+    </div>
+    <aside class="fiche" id="fiche" aria-live="polite"></aside>
+  </div>
+  <p class="note">Les autres joueurs (Léa, Max, Sam, Inès) sont inventés pour montrer l'interaction. Dessins originaux, provisoires.</p>
+</div>
+<script src="croiseur.js" charset="utf-8"></script>
+<script src="coupdefeu.js" charset="utf-8"></script>
+<script src="envers.js" charset="utf-8"></script>
+<script src="ulysse.js" charset="utf-8"></script>
+<script src="toboggan.js" charset="utf-8"></script>
+<script src="grappin.js" charset="utf-8"></script>
+<script>
+{
+const JEUX = [
+  { id: "croiseur", ico: "🚀", mois: "Juin · la galaxie", nom: "L'assaut du croiseur", meca: "Tir vertical : ton chasseur suit ton doigt et tire tout seul. Esquive les salves, abîme le croiseur.", inter: "Boss commun : une seule coque pour tout le monde sur le mois. Chaque partie l'abîme, tous gagnent un bonus s'il tombe avant le 31." },
+  { id: "coupdefeu", ico: "🍳", mois: "Juillet · la cuisine", nom: "Le coup de feu", meca: "Les commandes arrivent : touche les ingrédients dans l'ordre, puis le ticket pour servir avant que le client parte.", inter: "Les plats des autres : la recette signature de Léa arrive chez toi en ticket doré, et rapporte double." },
+  { id: "envers", ico: "🔦", mois: "Août · l'Envers", nom: "La fuite dans l'Envers", meca: "Discrétion : avance quand le monstre n'écoute pas, cache-toi, attention à ta lampe.", inter: "Les traces : une croix rouge là où chaque joueur s'est fait prendre. Ta trace restera pour les autres." },
+  { id: "ulysse", ico: "🧭", mois: "Septembre · l'Odyssée", nom: "Le voyage d'Ulysse", meca: "Navigation : oriente ta voile selon le vent, file d'île en île, évite Charybde et les écueils.", inter: "Carte commune : chaque île découverte se révèle pour tout le monde, avec le nom de qui l'a trouvée." },
+  { id: "toboggan", ico: "🍫", mois: "Octobre · la chocolaterie", nom: "Le toboggan de chocolat", meca: "Descente : penche à gauche ou à droite, saute les trous, ramasse les bonbons.", inter: "Fantômes de tous sur la même piste, et une rivière de chocolat que tout le monde remplit ensemble." },
+  { id: "grappin", ico: "🪝", mois: "Novembre · les Titans", nom: "Le grappin", meca: "Appuie pour accrocher le câble, lâche pour être projeté. Passe au ras des nuques pour abattre les géants.", inter: "Le Mur commun : chaque géant abattu, par n'importe qui, répare le Mur. Sa solidité monte au fil du mois." }
+];
+const carts = document.getElementById("carts"), ecran = document.getElementById("ecran"), fiche = document.getElementById("fiche");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+carts.innerHTML = JEUX.map(j => '<button type="button" class="cart" data-id="' + j.id + '" aria-pressed="false"><span class="ico" aria-hidden="true">' + j.ico + '</span><span><b>' + esc(j.nom) + '</b><small>' + esc(j.mois) + '</small></span></button>').join("");
+let actuel = null, jeu = null;
+function lancer(id) {
+  const J = JEUX.find(j => j.id === id) || JEUX[0];
+  if (jeu && jeu.stop) { try { jeu.stop(); } catch (e) { } }
+  jeu = null; actuel = J.id;
+  carts.querySelectorAll(".cart").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.id === J.id)));
+  fiche.innerHTML = '<h2>' + J.ico + ' ' + esc(J.nom) + '</h2><p class="mois">' + esc(J.mois) + '</p><h3>Ce qu\'on fait</h3><p>' + esc(J.meca) + '</p><h3>Avec les autres</h3><p>' + esc(J.inter) + '</p>';
+  const P = window.PROTOS && window.PROTOS[J.id];
+  if (!P) { ecran.innerHTML = '<div class="attente">Ce prototype arrive bientôt.</div>'; return; }
+  ecran.innerHTML = ""; const c = document.createElement("canvas"); ecran.appendChild(c);
+  const d = Math.min(2, window.devicePixelRatio || 1); c.width = 360 * d; c.height = 600 * d;
+  try { jeu = P(c); } catch (e) { ecran.innerHTML = '<div class="attente">Ce prototype a un souci, je le corrige.</div>'; }
+  try { localStorage.setItem("gj27.mois", J.id); } catch (e) { }
+}
+carts.addEventListener("click", e => { const b = e.target.closest(".cart"); if (b) lancer(b.dataset.id); });
+document.getElementById("relancer").addEventListener("click", () => lancer(actuel));
+let dep = null; try { dep = localStorage.getItem("gj27.mois"); } catch (e) { }
+lancer(dep || JEUX[0].id);
+}
+</script>

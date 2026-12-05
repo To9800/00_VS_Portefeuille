@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;background:#111;display:grid;place-items:center;min-height:100vh}canvas{width:min(100vw,360px);aspect-ratio:360/600;touch-action:none;display:block}</style>
+<canvas id="c"></canvas><script>
+const id=new URLSearchParams(location.search).get("j");const s=document.createElement("script");s.src=id+".js";
+s.onload=()=>{const c=document.getElementById("c"),d=Math.min(2,devicePixelRatio||1);c.width=360*d;c.height=600*d;window.JEU=PROTOS[id](c);};document.body.appendChild(s);
+</script>

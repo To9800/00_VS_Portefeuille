@@ -129,9 +129,9 @@ function pjMoteurCourants_() {
 
 /* ---------- 🎨 le dessin (toile 320 × 400) : la mer Égée au crépuscule, la grille de tuiles dans un cadre d'or, le navire d'Ulysse à gauche,
    Ithaque à droite, la tempête qui avance dans la barre du haut ---------- */
-const PJC = { HAUT: 98, BAS: 346, BARRE: 72 };
+const PJCOU = { HAUT: 98, BAS: 346, BARRE: 72 };
 /** la géométrie d'une grille : la taille d'une tuile s (de 48 à 70) et le coin haut-gauche (x0, y0) ; la cible du doigt = la tuile dessinée */
-function courantsGeo(g) { const s = Math.min(70, Math.floor(232 / g.C), Math.floor((PJC.BAS - PJC.HAUT) / g.R)), w = g.C * s, h = g.R * s; return { s, w, h, x0: Math.round(160 - w / 2), y0: Math.round((PJC.HAUT + PJC.BAS) / 2 - h / 2) }; }
+function courantsGeo(g) { const s = Math.min(70, Math.floor(232 / g.C), Math.floor((PJCOU.BAS - PJCOU.HAUT) / g.R)), w = g.C * s, h = g.R * s; return { s, w, h, x0: Math.round(160 - w / 2), y0: Math.round((PJCOU.HAUT + PJCOU.BAS) / 2 - h / 2) }; }
 function courantsFond(G) {
   const dpr = Math.min(2, window.devicePixelRatio || 1), o = document.createElement("canvas"); o.width = G.W * dpr; o.height = G.H * dpr;
   const c = o.getContext("2d"); c.scale(dpr, dpr);
@@ -274,7 +274,7 @@ function courantsDessin(G, c, dt) {
     courantsNavire(c, L.x0 - 24, L.y0 + g.rs * L.s + L.s / 2 + 2, L.s >= 60 ? 1.3 : 1.1, reduit ? 0 : Math.sin(h * 2.2) * .06);
   }
   // la barre de la tempête (en haut) : ce qui reste, de gauche à droite ; la tempête ⛈️ avance depuis la droite
-  { const x0 = 16, w = 288, y = PJC.BARRE, pr = Math.max(0, Math.min(1, p));
+  { const x0 = 16, w = 288, y = PJCOU.BARRE, pr = Math.max(0, Math.min(1, p));
     c.fillStyle = "rgba(0,0,0,.45)"; avRond(c, x0 - 2, y - 2, w + 4, 16, 8); c.fill();
     c.fillStyle = "#3B3358"; avRond(c, x0, y, w, 12, 6); c.fill();
     if (pr > .02) { c.fillStyle = pr > .35 ? "#8FD0FF" : "#FFB04A"; avRond(c, x0, y, Math.max(12, w * pr), 12, 6); c.fill(); }

@@ -546,6 +546,13 @@ button.bt-e { cursor: pointer; color: var(--ink); }
 .gp-t3.ici { box-shadow: 0 0 0 2px var(--accent), 0 2px 8px rgba(0,0,0,.45); z-index: 2; }
 .gp-btns { position: absolute; right: 8px; top: 8px; display: flex; gap: 6px; } .gp-btns .gp-vue { position: static; }
 .gp-t3::after { content: ""; position: absolute; left: 50%; bottom: -4px; margin-left: -4px; border: 4px solid transparent; border-top-color: var(--c); border-bottom: 0; }
+/* v22.18 (Théo, 05/12) · grande course : aucune bulle pendant la course (seulement les voitures à leurs couleurs) ; à l'arrivée, elles apparaissent
+   une à une dans l'ordre d'arrivée, rangées sans se recouvrir (rangerBulles), avec la place ; une bulle écartée de sa voiture perd sa pointe */
+.gp-piste.gc-roule .gp-tags3 { visibility: hidden; }
+.gp-piste.gc-arr .gp-t3 { transition: opacity .35s ease calc(var(--r, 0) * .14s); }
+.gp-piste.gc-arr .gp-t3.dec::after { display: none; }
+.gp-piste.en2d.gc-arr .gp-rg { display: block; }
+@media (prefers-reduced-motion: reduce) { .gp-piste.gc-arr .gp-t3 { transition: none; } .p2-car.ici circle:first-child { animation: none; } }
 .gp-vue { position: absolute; right: 8px; top: 8px; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: rgba(8,10,14,.72); color: #fff; font: 600 11.5px/1.2 var(--f-text); cursor: pointer; }
 /* voiture 3D du showroom */
 .sr-3d { position: relative; margin-top: -4px; }
@@ -3498,7 +3505,7 @@ body.av-page-cachee main { content-visibility: hidden; visibility: hidden; }
 .sem-l li.sem-ouvert { border-color: color-mix(in srgb, #E8791E 60%, var(--rule)); background: color-mix(in srgb, #E8791E 10%, var(--panel-2)); }
 .sem-l li.sem-avenir { opacity: .8; }
 .sem-i { flex: none; font-size: 24px; line-height: 1; }
-/* 🌫️ un petit jeu pas encore ouvert : son image floutée (Théo, 05/12/2026), 🔒 et « ouvre le 8 / le 16 » par-dessus */
+/* 🌫️ un petit jeu pas encore ouvert : son image floutée (Théo, 05/12/2026), 🔒 et « ouvre le 8 » par-dessus */
 .sem-flou { flex: none; position: relative; width: 96px; height: 60px; border-radius: 10px; overflow: hidden; background: color-mix(in srgb, #D49A57 30%, var(--panel-2)); border: 1px solid var(--rule-2); }
 .sem-flou img { position: absolute; inset: -14px; width: calc(100% + 28px); height: calc(100% + 28px); object-fit: cover; filter: blur(10px) saturate(1.15); transform: translateZ(0); }
 .sem-flou-c { position: absolute; inset: auto 0 0 0; padding: 3px 4px; text-align: center; font: 700 11px/1.2 var(--f-text); color: #fff; background: rgba(0, 0, 0, .5); white-space: nowrap; }
@@ -3524,9 +3531,6 @@ body.sem-ouvert > *:not(.sem-ov):not(.toast) { display: none !important; }   /* 
 .sem-mois button { all: unset; flex: none; cursor: pointer; padding: 5px 9px; border-radius: 999px; font: 700 12px/1 var(--f-text); color: #FFE7B0; background: rgba(255,255,255,.06); }
 .sem-mois button[aria-pressed="true"] { background: rgba(232,121,30,.35); color: #fff; }
 .sem-var { margin: -2px 0 6px; text-align: center; font: 700 12px/1.3 var(--f-text); color: #FFD08A; }
-.sem-tabs { display: flex; justify-content: center; gap: 6px; margin: 2px 0 6px; }
-.sem-tabs button { all: unset; cursor: pointer; padding: 6px 12px; border-radius: 999px; font: 700 13px/1 var(--f-text); color: #FFE7B0; background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(233,162,59,.4); }
-.sem-tabs button[aria-pressed="true"] { background: #E8791E; color: #fff; box-shadow: none; }
 .sem-j { box-shadow: 0 0 0 2px rgba(233,162,59,.7); }
 .sem-j .avj-voile { background: rgba(30,16,8,.8); }
 .sem-j .avj-voile b { color: #FFC96B; }

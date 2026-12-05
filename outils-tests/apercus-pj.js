@@ -1,5 +1,5 @@
 /* Outil (05/12/2026, décision de Théo) · 🖼️ LES IMAGES D'APERÇU DES PETITS JEUX : img/pj/<id>.webp
-   Avant l'ouverture d'un petit jeu (du 1er au 7 pour le n°1, du 1er au 15 pour le n°2), la carte « 🎯 Les petits jeux du mois » montre son nom,
+   Avant l'ouverture d'un petit jeu (du 1er au 7 ; un seul petit jeu par mois, ouvert le 8 : Théo, 05/12/2026), la carte « 🎯 Le petit jeu du mois » montre son nom,
    son icône et son image FLOUTÉE (flou CSS, js/17-semaine.js). Le fichier du jeu (js/pj/<id>.js) ne doit JAMAIS être chargé avant son jour
    d'ouverture : l'aperçu est donc une IMAGE FIXE, faite ici une fois pour toutes à partir d'une vraie partie (fausses données).
    Pour chaque jeu de SEM_JEUX : l'appli à 390 px, un faux serveur (le vrai code d'app_scripts/versus dans node), le jeu ouvert un jour où il est
@@ -23,8 +23,8 @@ const donnees = () => ({ ok: true, version: 125, genere: "2027-01-09T10:00:00", 
 (async () => {
   const src = fs.readFileSync(path.join(__dirname, "..", "js", "17-semaine.js"), "utf8"), SEM_JEUX = new Function(src.match(/const SEM_JEUX = (\{[^\n]*\});/)[0] + " return SEM_JEUX;")();
   const voulus = process.argv.slice(2), b = await chromium.launch();
-  for (const mois of Object.keys(SEM_JEUX)) for (const s of [1, 2]) {
-    const id = SEM_JEUX[mois][s]; if (!id || (voulus.length && voulus.indexOf(id) < 0)) continue;
+  for (const mois of Object.keys(SEM_JEUX)) { const s = 1;   // un seul petit jeu par mois (clé « aaaamm-1 ») ; les jeux EN RÉSERVE gardent leur image d'avant
+    const id = SEM_JEUX[mois]; if (!id || (voulus.length && voulus.indexOf(id) < 0)) continue;
     const sb = serveur(); sb.quand(mois.slice(0, 4) + "-" + mois.slice(4) + "-20 10:00");
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: "block" }), p = await ctx.newPage();
     let reel = Date.now();

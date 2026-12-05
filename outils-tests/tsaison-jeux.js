@@ -1,6 +1,6 @@
-/* Test (04/12/2026, chantier de janvier) · 🎮 le classement des jeux de la saison 2027 (js/20-saison-jeux.js, serveur V136 action « jeux ») et 🗝️ « la chasse ouvre le 8 » :
+/* Test (04/12/2026, chantier de janvier) · 🎮 le classement des jeux de la saison 2027 (js/20-saison-jeux.js, serveur V136 action « jeux ») et 🗝️ « la chasse ouvre le 16 » (Théo, 05/12/2026 : petit jeu le 8, chasse le 16) :
    décembre : l'admin voit un EXEMPLE INVENTÉ (marqué), un joueur rien de neuf ; janvier : le vrai classement (faux serveur), détail mois par mois au toucher,
-   barème au « ? », le roi de Noël quitte le Classement ; du 1er au 7 : « la chasse de janvier ouvre le 8 ». Fausses données (serveurs Google interceptés).
+   barème au « ? », le roi de Noël quitte le Classement ; du 1er au 15 : « la chasse de janvier ouvre le 16 ». Fausses données (serveurs Google interceptés).
    Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/tsaison-jeux.js  (PORT=…, CAPTURES=…) */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
@@ -75,12 +75,11 @@ const clic = (p, sel) => p.evaluate(s => { const x = document.querySelector(s); 
 const ko = [], ok = (c, m, d) => { console.log((c ? "OUI " : "NON ") + m + (c ? "" : "  →  " + JSON.stringify(d))); if (!c) ko.push(m); };
 /** la réponse « jeux » du serveur V136, inventée : janvier en cours (provisoire), Théo 1er */
 const JEUX = { ok: true, ouvert: true, saison: 2027, aujourdhui: 20270118, fini: false, champions: [],
-  classement: [{ nom: "Théo", pts: 18, victoires: 3, grand: 5, rang: 1, exaequo: false }, { nom: "Kévin", pts: 14, victoires: 1, grand: 3, rang: 2, exaequo: false },
-    { nom: "Clément", pts: 5, victoires: 0, grand: 2, rang: 3, exaequo: true }, { nom: "Devlin", pts: 5, victoires: 0, grand: 2, rang: 3, exaequo: true }, { nom: "Nicolas", pts: 0, victoires: 0, grand: 0, rang: 5, exaequo: false }],
+  classement: [{ nom: "Théo", pts: 15, victoires: 3, grand: 5, rang: 1, exaequo: false }, { nom: "Kévin", pts: 9, victoires: 0, grand: 3, rang: 2, exaequo: false },
+    { nom: "Clément", pts: 4, victoires: 0, grand: 2, rang: 3, exaequo: true }, { nom: "Devlin", pts: 4, victoires: 0, grand: 2, rang: 3, exaequo: true }, { nom: "Nicolas", pts: 0, victoires: 0, grand: 0, rang: 5, exaequo: false }],
   mois: [{ mois: 202701, fige: false, grand: { id: "ver", pts: { Théo: 5, Kévin: 3, Clément: 2, Devlin: 2 }, prov: true },
-    petits: [{ cle: "202701-1", jeu: "marteleurs", pts: { Théo: 5, Kévin: 3, Clément: 2, Devlin: 1 }, prov: false }, { cle: "202701-2", jeu: "embuscade", pts: { Kévin: 5, Théo: 3, Devlin: 2, Clément: 1 }, prov: true }],
-    gardes: { Théo: ["202701-1", "202701-2"], Kévin: ["202701-2", "202701-1"], Clément: ["202701-1", "202701-2"], Devlin: ["202701-2", "202701-1"] },
-    chasse: { circuit: "silverstone", pts: { Théo: 5, Kévin: 3 }, prov: true }, total: { Théo: 18, Kévin: 14, Clément: 5, Devlin: 5 }, victoires: { Théo: 3, Kévin: 1 } }] };
+    petits: [{ cle: "202701-1", jeu: "marteleurs", pts: { Théo: 5, Kévin: 3, Clément: 2, Devlin: 1 }, prov: true }],   // un seul petit jeu par mois (Théo, 05/12/2026)
+    chasse: { circuit: "silverstone", pts: { Théo: 5, Kévin: 3, Devlin: 1 }, prov: true }, total: { Théo: 15, Kévin: 9, Clément: 4, Devlin: 4 }, victoires: { Théo: 3 } }] };
 const DOSS = DOSSIER;
 const aller = async p => { await p.evaluate(() => { document.querySelectorAll(".nv-bulle").forEach(x => x.remove()); jxChoisir("jeux"); jxChoisirOnglet("classement"); allerA("trophees"); rendreTrophees(); }); await p.waitForTimeout(1200); };
 (async () => { const b = await chromium.launch(); fs.mkdirSync(DOSS, { recursive: true });
@@ -101,26 +100,26 @@ const aller = async p => { await p.evaluate(() => { document.querySelectorAll(".
     { const o = { session: ADMIN, ouvertes: [1, 2, 3, 4], adminOn: true, sombre, dsf: 2, quand: "2027-01-18T10:00:00", ls: { "versus.podMode": "jeux" }, extra: c => c.action === "jeux" ? JEUX : null };
       const { ctx, p, err } = await page(b, o); await aller(p); await p.waitForTimeout(800); await p.evaluate(() => { const z = document.querySelector("#v-trophees .jx-stats"); if (z) jxPatch(z, htmlJeuxOnglet()); }); await p.waitForTimeout(300);
       const t = await p.evaluate(() => (document.querySelector(".jx-stats") || {}).innerText || "");
-      ok(/Saison 2027 des jeux/.test(t) && !/EXEMPLE/.test(t) && /18 pts/.test(t) && /ex æquo/.test(t) && !/roi des jeux de Noël/i.test(t), "janvier : le vrai classement (18 pts, ex æquo), plus le roi de Noël au Classement" + tag, t.slice(0, 400));
+      ok(/Saison 2027 des jeux/.test(t) && !/EXEMPLE/.test(t) && /15 pts/.test(t) && /ex æquo/.test(t) && !/roi des jeux de Noël/i.test(t), "janvier : le vrai classement (15 pts, ex æquo), plus le roi de Noël au Classement" + tag, t.slice(0, 400));
       await p.click('[data-jxs-nom="Théo"]'); await p.waitForTimeout(300);
       const d = await p.evaluate(() => (document.querySelector(".jxs-det") || {}).innerText || "");
-      ok(/janv/.test(d) && /🎮 5/.test(d) && /🗝️ 5/.test(d) && /provisoire/.test(d), "toucher Théo : le détail de janvier (🎮 5 · 🎯 5 + 3 · 🗝️ 5 · provisoire)" + tag, d);
+      ok(/janv/.test(d) && /🎮 5/.test(d) && /🗝️ 5/.test(d) && /provisoire/.test(d), "toucher Théo : le détail de janvier (🎮 5 · 🎯 5 · 🗝️ 5 · provisoire)" + tag, d);
       await p.click("[data-jxs-regles]"); await p.waitForTimeout(250);
-      const r = await p.evaluate(() => { const t = document.querySelector("#jxs-regles").innerText; return !document.querySelector("#jxs-regles").hidden && /tous les jeux valent 5 · 3 · 2 · 1/.test(t) && !/10 pts|10 · 6/.test(t) && /dès le 16|du 16/.test(t) && /les deux comptent/.test(t) && !/2 meilleurs/.test(t); });
+      const r = await p.evaluate(() => { const t = document.querySelector("#jxs-regles").innerText; return !document.querySelector("#jxs-regles").hidden && /tous les jeux valent 5 · 3 · 2 · 1/.test(t) && !/10 pts|10 · 6/.test(t) && /petit jeu \(du 8 à la fin du mois\)/.test(t) && /chasse au trésor \(dès le 16\)/.test(t) && !/n°2|les deux comptent|2 meilleurs/.test(t); });
       await p.locator("#jxs-regles").screenshot({ path: DOSS + "/2b-janvier-bareme" + suf + ".png" });
-      ok(r, "« ? » : le barème (tous les jeux à 5 · 3 · 2 · 1, petit jeu n°2 dès le 16, les deux comptent ; plus de 10 · 6 · 4 · 2)" + tag, r);
+      ok(r, "« ? » : le barème (tous les jeux à 5 · 3 · 2 · 1, 🎯 petit jeu du 8 à la fin du mois, 🗝️ chasse dès le 16 ; plus de 10 · 6 · 4 · 2)" + tag, r);
       const deb = await p.evaluate(() => [...document.querySelectorAll(".jxs *")].filter(e => { const q = e.getBoundingClientRect(); return q.width && (q.right > innerWidth + 1 || q.left < -1); }).length);
       ok(!deb, "rien ne déborde à 390 px" + tag, deb);
       await p.evaluate(() => document.querySelector(".jxs").scrollIntoView({ block: "start" })); await p.screenshot({ path: DOSS + "/2-janvier-classement" + suf + ".png" });
       ok(!err.length, "0 erreur JS (janvier)" + tag, err); await ctx.close(); }
-    /* 4 · le 5 janvier : « la chasse de janvier ouvre le 8 » */
+    /* 4 · le 5 janvier : « la chasse de janvier ouvre le 16 » (le serveur le dit : prochain.ouvre) */
     { const o = { session: ADMIN, ouvertes: [1, 2, 3, 4], adminOn: true, sombre, dsf: 2, quand: "2027-01-05T10:00:00", ls: { "versus.podMode": "jeux", "versus.jxOnglet": "jouer" },
-        extra: c => c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0, maintenant: Date.parse("2027-01-05T09:00:00Z"), prochain: { circuit: "silverstone", saison: 2027, mois: 1, ouvre: 20270108 } } : c.action === "jeux" ? JEUX : null };
+        extra: c => c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0, maintenant: Date.parse("2027-01-05T09:00:00Z"), prochain: { circuit: "silverstone", saison: 2027, mois: 1, ouvre: 20270116 } } : c.action === "jeux" ? JEUX : null };
       const { ctx, p, err } = await page(b, o);
       await p.evaluate(async () => { TRESORS = null; TRESORS_T = 0; await chargerTresors(); jxChoisir("jeux"); jxChoisirOnglet("jouer"); rendreTrophees(); }); await p.waitForTimeout(900);
       const t = await p.evaluate(() => (document.querySelector(".jx-tresor-bientot") || {}).innerText || "");
-      ok(/janvier ouvre le 8/.test(t), "5/01 : « 🗝️ La chasse au trésor de janvier ouvre le 8 »" + tag, t);
-      await p.evaluate(() => { document.querySelectorAll("#v-trophees > .av-bloc, .nv-bulle").forEach(x => x.remove()); const x = document.querySelector(".jx-tresor-bientot"); if (x) x.scrollIntoView({ block: "center" }); });   /* la barre de l'Avent vient du faux serveur (daté du 3/12) : hors sujet ici */ await p.screenshot({ path: DOSS + "/3-chasse-le-8" + suf + ".png" });
+      ok(/janvier ouvre le 16/.test(t) && !/le 8\b/.test(t), "5/01 : « 🗝️ La chasse au trésor de janvier ouvre le 16 »" + tag, t);
+      await p.evaluate(() => { document.querySelectorAll("#v-trophees > .av-bloc, .nv-bulle").forEach(x => x.remove()); const x = document.querySelector(".jx-tresor-bientot"); if (x) x.scrollIntoView({ block: "center" }); });   /* la barre de l'Avent vient du faux serveur (daté du 3/12) : hors sujet ici */ await p.screenshot({ path: DOSS + "/3-chasse-le-16" + suf + ".png" });
       ok(!err.length, "0 erreur JS (5/01)" + tag, err); await ctx.close(); }
   }
   await b.close(); console.log(ko.length ? "\n" + ko.length + " NON" : "\nTout est OUI"); process.exit(ko.length ? 1 : 0);

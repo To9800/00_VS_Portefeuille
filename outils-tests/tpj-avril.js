@@ -1,6 +1,7 @@
-/* Test (05/12/2026) · 🎯 LES PETITS JEUX D'AVRIL 2027 (univers « La Terre du Milieu »), sur la base commune (js/23-pj.js, js/pj/<id>.js).
-   🌉 Le pont de Khazad-dûm (n°1, du 8 à la fin du mois : retenir les dalles, puis traverser) · 🏹 Les flèches de l'elfe (n°2, du 16 à la fin du mois : deux touchers,
-   un tir). Fausses données uniquement : le serveur Google est intercepté et répond avec le VRAI code du serveur (app_scripts/versus).
+/* Test (05/12/2026) · 🎯 LE PETIT JEU D'AVRIL 2027 (univers « La Terre du Milieu »), sur la base commune (js/23-pj.js, js/pj/<id>.js).
+   🌉 Le pont de Khazad-dûm (le petit jeu d'avril, du 8 à la fin du mois : retenir les dalles, puis traverser ; Théo, 05/12/2026 : un seul petit jeu
+   par mois) · 🏹 Les flèches de l'elfe (deux touchers, un tir) : EN RÉSERVE (hors calendrier), son code reste testé en entier en le plaçant pour le
+   test en août 2027. Fausses données uniquement : le serveur Google est intercepté et répond avec le VRAI code du serveur (app_scripts/versus).
    Serveur local ouvert : python3 -m http.server 8771 &  puis  node outils-tests/tpj-avril.js   (PORT=…, SERVEUR=…, CAPTURES=…)
    Vérifie (oui/non) : copies exactes au serveur, entiers seulement ; rien avant le 8/4 ; chaque jeu joué en entier par un pilote, rejoué et
    accepté ; triches refusées ; animations réduites ; fluidité (processeur ×4) ; aperçu admin ; durées des robots ; 0 erreur JS.
@@ -32,6 +33,8 @@ const donnees = session => ({ ok: true, version: 125, genere: "2027-01-09T10:00:
   marche: { indices: ["S&P 500"], mois: [[202611, 0.01], [202612, 0.005]], resume: [], dateComparaison: null, tauxSansRisque: 0.03, libelleDepuis: "" },
   marchesMoi: null, objectifs: [], journal: [], joursModif: 7, ecurie: {}, exclusifs: {}, cartes: {}, duels: {}, pronos: {}, votes: {}, rivaux: {}, etapes: {},
   liaison: { active: true, personnes: [] }, lignes: {}, premierMillion: null, session, monRappel: null, rappelsReleve: {}, mesCartes: {}, mesDuels: {}, mesPronos: {}, monRival: {}, monVote: {} });
+/** un jeu de la réserve placé dans un mois pour le test (le faux serveur ; l'appli : ouvrir(…, { reserve })) */
+const reserveS = (X, mois, jeu) => vm.runInContext("VS_SEM_JEUX[" + mois + "] = " + JSON.stringify(jeu) + ";", X.sb);
 async function ouvrir(b, o) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: o.dsf || 2, serviceWorkers: "block", colorScheme: o.sombre ? "dark" : "light", reducedMotion: o.reduit ? "reduce" : "no-preference", hasTouch: o.tactile !== false }), p = await ctx.newPage(), err = [], req = [];
   p.on("pageerror", e => err.push(e.message + " @ " + String(e.stack || "").split("\n").slice(1, 3).join(" ").trim())); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
@@ -48,6 +51,7 @@ async function ouvrir(b, o) {
   await require("./avant-ouverture.js")(p); await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 });
   await p.waitForTimeout(1200);
   await p.evaluate(() => document.querySelectorAll(".tuto, .revel, .regles, .bulle-portrait, .ba, .nvs").forEach(x => x.remove()));
+  if (o.reserve) { reserveS(X, ...o.reserve); await p.evaluate(([m, j]) => { SEM_JEUX[m] = j; }, o.reserve); }   // un jeu de la réserve placé pour le test
   await p.addScriptTag({ content: DESSINATEUR + "\nwindow.hasardPilote = hasard; window.gaussPilote = gauss;" });
   if (!o.admin) { await p.evaluate(async ms => { SEM_DECAL = ms - Date.now(); await chargerSemaine(0); }, X.sb.vsSemMs_()); await p.waitForTimeout(300); }
   return { ctx, p, err, req };
@@ -131,7 +135,7 @@ const balrogVu = p => p.evaluate(() => {
   const voy = [[vx, vy - 12 * s], [vx, vy - 22 * s], [vx - 3 * s, vy - 6 * s], [vx + 3 * s, vy - 6 * s]].filter(([x, y]) => dif(Math.round(x), Math.round(y))).length;
   return { ok: dalles === 0 && voy === 0 && band > 1500 && q.balrog, dalles, band, voy, pos };
 });
-const graines = { pont: "pj·pont·202704-1", fleches: "pj·fleches·202704-2" };
+const graines = { pont: "pj·pont·202704-1", fleches: "pj·fleches·202708-1" };   // les flèches (réserve) : placées pour le test en août
 /** le contraste (WCAG) entre deux couleurs #rrggbb */
 const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }; const x = L(a), y = L(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
 
@@ -152,7 +156,8 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
   ok(/if \(!\(V\.bul && h - V\.bul\.h < 3\.5\)\)/.test(app.f) && /sa jauge \(sur son dos\) : les flèches qu'il lui faut encore/.test(app.f) && /function flechesJauge/.test(app.f) && /l\.forEach\(q => \{ if \(q\.o\.gros\) flechesJauge/.test(app.f),
     "flèches : la jauge de l'olifant est posée sur son dos, dessinée après tous les ennemis ; l'olifant et le zigzag ont chacun leur bulle, l'une après l'autre (jamais coupées)");
   const jeuxA = (app.sem.match(/const SEM_JEUX = ([^;]+);/) || [])[1].replace(/["'\s]/g, ""), jeuxS = (srv.sem.match(/const VS_SEM_JEUX = ([^;]+);/) || [])[1].replace(/["'\s]/g, "");
-  ok(jeuxA === jeuxS && /202704:\{1:pont,2:fleches\}/.test(jeuxA), "calendrier identique appli / serveur : avril 2027 = 1 le pont, 2 les flèches de l'elfe", { jeuxA, jeuxS });
+  ok(jeuxA === jeuxS && /202704:pont[,}]/.test(jeuxA) && !/fleches/.test(jeuxA), "calendrier identique appli / serveur : avril 2027 = 🌉 le pont (un seul petit jeu) ; 🏹 les flèches de l'elfe en réserve (hors calendrier)", { jeuxA, jeuxS });
+  ok(/EN RÉSERVE/.test(app.f.split("\n")[0]) && /EN RÉSERVE/.test(srv.f.split("\n").slice(0, 4).join(" ")), "🏹 les flèches de l'elfe sont gardées en réserve (code appli et serveur intacts, marqués « EN RÉSERVE »)");
   ok(/pjEnregistrer\("pont"/.test(app.p) && /pjEnregistrer\("fleches"/.test(app.f) && /VS_PJ\.pont\s*=/.test(srv.p) && /VS_PJ\.fleches\s*=/.test(srv.f), "chaque jeu s'enregistre (appli : pjEnregistrer, serveur : VS_PJ)");
   ok(!/js\/pj\//.test(lit("index.html")), "les jeux d'avril ne sont pas dans index.html : chargés à la demande seulement");
   ok(!/#(?:f00|ff0000|0f0|00ff00)\b/i.test(app.p + app.f) && !/vibrer|pjVibrer/.test(app.p + app.f), "couleurs : jamais le rouge pur contre le vert pur ; aucune vibration (réussi / raté : forme et texte ✓ ✗ ★)");
@@ -162,7 +167,8 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
     ok(c.every(v => v >= 3), "contraste (la même toile en clair et en sombre) : lignes ① et ② sur le champ, dalles sur le pont, mots sur leur bulle : tous ≥ 3 (de " + Math.min(...c).toFixed(1) + " à " + Math.max(...c).toFixed(1) + ")", c.map(v => v.toFixed(1))); }
 
   /* ================= le monde ================= */
-  const X = serveur(), sb = X.sb, G1 = sb.pjGraine_("pont", "202704-1", "", false), G2 = sb.pjGraine_("fleches", "202704-2", "", false);
+  // 🏹 les flèches (réserve) se jouent pour le test en août (202708-1) ; leur difficulté se mesure sur leur graine de référence « 202704-2 » (celle de leur réglage)
+  const X = serveur(), sb = X.sb, G1 = sb.pjGraine_("pont", "202704-1", "", false), G2 = sb.pjGraine_("fleches", "202708-1", "", false), G2ref = sb.pjGraine_("fleches", "202704-2", "", false);
   const b = await chromium.launch();
 
   /* ================= 1 · rien avant le 8 : annoncés (surprise à false) ou surprises (à true), rien de chargé ================= */
@@ -170,13 +176,13 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
   { const { ctx, p, err, req } = await ouvrir(b, { X, session: { role: "perso", nom: "Clément" } });
     await podium(p);
     const c0 = await carte(p), pj0 = await p.evaluate(() => [...document.scripts].filter(s => /js\/pj\//.test(s.src)).length);
-    ok(c0 && c0.length === 4 && /pont de Khazad/i.test(c0[2].t) && /ouvre le jeudi 8 avril/.test(c0[2].t) && /flèches de l'elfe/i.test(c0[3].t) && /ouvre le vendredi 16 avril/.test(c0[3].t) && c0.slice(2).every(l => !l.jouer) && !pj0,
-      "le 3 avril (réglage 🎁 surprise à false) : les 2 petits jeux annoncés avec leur nom et « 🔒 ouvre le … », pas jouables, rien de chargé", c0);
+    ok(c0 && c0.length === 2 && /chat sous les tasses/i.test(c0[0].t) && /pont de Khazad/i.test(c0[1].t) && /ouvre le jeudi 8 avril/.test(c0[1].t) && !/flèches/i.test(c0.map(l => l.t).join(" ")) && c0.every(l => !l.jouer) && !pj0,
+      "le 3 avril (réglage 🎁 surprise à false) : 🎩 mars (fini) puis 🌉 le petit jeu d'avril annoncé avec son nom et « 🔒 ouvre le … », pas jouable, rien de chargé", c0);
     await p.locator(".sem-bloc").screenshot({ path: DOSSIER + "/0-carte-3-avril-annonce.png" });
     sb.surprise(true); await p.evaluate(async () => { SEM_SURPRISE = true; await chargerSemaine(0); majVuesSemaine(); }); await p.waitForTimeout(300);
-    const c = await carte(p), r = await p.evaluate(() => ({ ov: !!ouvrirSemaine("202704-1"), ov2: !!ouvrirSemaine("202704-2"), pj: [...document.scripts].filter(s => /js\/pj\//.test(s.src)).length, txt: document.body.innerText }));
-    ok(c && c.length === 4 && c.slice(2).every(l => /Petit jeu surprise/.test(l.t) && !l.jouer) && !/pont|flèches|🌉|🏹/i.test(c.map(l => l.t).join(" ")), "le 3 avril (surprise à true) : les 2 petits jeux d'avril sont des surprises 🎁 (ni nom ni icône)", c);
-    ok(!r.ov && !r.ov2 && !r.pj && !/pont de Khazad|flèches de l'elfe/i.test(r.txt), "le 3 avril (surprise à true) : ils ne s'ouvrent pas (même en forçant), aucun fichier js/pj/ chargé, leur nom n'est nulle part à l'écran", { ov: r.ov, ov2: r.ov2, pj: r.pj });
+    const c = await carte(p), r = await p.evaluate(() => ({ ov: !!ouvrirSemaine("202704-1"), pj: [...document.scripts].filter(s => /js\/pj\//.test(s.src)).length, txt: document.body.innerText }));
+    ok(c && c.length === 2 && /Petit jeu surprise/.test(c[1].t) && !c[1].jouer && !/pont|flèches|🌉|🏹/i.test(c.map(l => l.t).join(" ")), "le 3 avril (surprise à true) : le petit jeu d'avril est une surprise 🎁 (ni nom ni icône)", c);
+    ok(!r.ov && !r.pj && !/pont de Khazad|flèches de l'elfe/i.test(r.txt), "le 3 avril (surprise à true) : il ne s'ouvre pas (même en forçant), aucun fichier js/pj/ chargé, son nom n'est nulle part à l'écran", { ov: r.ov, pj: r.pj });
     ok(!req.some(x => /pont|fleches/.test(JSON.stringify(x))), "le 3 avril : rien n'est demandé au serveur sur ces jeux");
     await p.locator(".sem-bloc").screenshot({ path: DOSSIER + "/0-carte-3-avril-surprises.png" }); sb.surprise(false);
     ok(!err.length, "3 avril : 0 erreur JS", err); await ctx.close(); }
@@ -194,9 +200,8 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
     await podium(p);
     if (sombre) { sb.surprise(true); await p.evaluate(async () => { SEM_SURPRISE = true; await chargerSemaine(0); majVuesSemaine(); }); await p.waitForTimeout(300); }
     const c = await carte(p);
-    ok(c && c.length === 2 && /pont de Khazad/i.test(c[0].t) && /Petit jeu n°1/.test(c[0].t) && /du jeu\. 8 avr\. au ven\. 30 avr\./.test(c[0].t) && c[0].jouer && /ouvre le vendredi 16 avril/.test(c[1].t) && !c[1].jouer &&
-      (sombre ? /Petit jeu surprise/.test(c[1].t) && !/flèches/i.test(c[1].t) : /flèches de l'elfe/i.test(c[1].t)),
-      "le 9 avril (" + (sombre ? "sombre, surprise à true" : "clair, surprise à false") + ") : 🌉 n°1 jouable (du 8 à la fin du mois) ; le n°2 " + (sombre ? "reste une surprise" : "annoncé (🏹)") + " jusqu'au 16", c);
+    ok(c && c.length === 1 && /pont de Khazad/i.test(c[0].t) && !/n°|flèches|surprise/i.test(c[0].t) && /du jeu\. 8 avr\. au ven\. 30 avr\./.test(c[0].t) && c[0].jouer,
+      "le 9 avril (" + (sombre ? "sombre, surprise à true" : "clair, surprise à false") + ") : une seule ligne, 🌉 le pont jouable (du 8 à la fin du mois)", c);
     sb.surprise(false);
     ok(!(await debordement(p)).length, "carte 390 px " + (sombre ? "sombre" : "clair") + " : rien ne déborde", await debordement(p));
     await p.locator(".sem-bloc").screenshot({ path: DOSSIER + "/1-carte-9-avril-" + (sombre ? "sombre" : "clair") + ".png" });
@@ -212,7 +217,7 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
     ok(charges.length === 1 && /^js\/pj\/pont\.js\?v=/.test(charges[0]), "le jeu est chargé à la demande (js/pj/pont.js), et lui seul", charges);
     await p.waitForFunction(() => { const z = document.querySelector(".sem-ov .avj-fant"); return z && !z.hidden && /Aucun/.test(z.innerText); }, null, { timeout: 5000 }).catch(() => { });
     const intro = await p.evaluate(() => { const v = document.querySelector(".sem-ov .avj-voile"); return { h: document.querySelector(".sem-ov .sem-k").innerText, regles: [...v.querySelectorAll(".pj-regles li")].map(x => x.innerText), f: v.querySelector(".avj-fant").innerText.replace(/\s+/g, " ") }; });
-    ok(/Petit jeu n°1 · avril/i.test(intro.h) && intro.regles.length === 4 && intro.regles.every(r => r.length <= 150 && !/\bvous\b/i.test(r)) && intro.regles.some(r => /−1 ❤️/.test(r)), "intro (" + (sombre ? "sombre" : "clair") + ") : « Petit jeu n°1 · avril », 4 règles courtes (≤ 150 caractères), en « tu », « −1 ❤️ » écrit", intro);
+    ok(/Petit jeu d'avril/i.test(intro.h) && !/n°/.test(intro.h) && intro.regles.length === 4 && intro.regles.every(r => r.length <= 150 && !/\bvous\b/i.test(r)) && intro.regles.some(r => /−1 ❤️/.test(r)), "intro (" + (sombre ? "sombre" : "clair") + ") : « Petit jeu d'avril », 4 règles courtes (≤ 150 caractères), en « tu », « −1 ❤️ » écrit", intro);
     if (!sombre) ok(/Kévin/.test(intro.f) && /Aucun/.test(intro.f), "intro : le choix des fantômes (👑 Kévin · Aucun…)", intro.f);
     ok(!(await debordement(p)).length, "intro à 390 px : rien ne déborde", await debordement(p));
     ok(await jouerVisible(p), "intro : « ▶ Jouer » visible sans faire défiler");
@@ -246,22 +251,23 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
     ok(!err.length, "pont : 0 erreur JS", err); await ctx.close();
   }
 
-  /* ================= 2 bis · 🏹 les flèches de l'elfe (le 20 avril), jouées en entier ================= */
-  sb.quand("2027-04-16 09:00");
+  /* ================= 2 bis · 🏹 les flèches de l'elfe (EN RÉSERVE : placées pour le test en août 2027, appli et serveur), jouées en entier ================= */
+  reserveS(X, 202708, "fleches");
+  sb.quand("2027-08-08 09:00");
   { const pk = X.botFleches(G2, { sig: 36, reac: 400, reac2: 300, seed: 4 });
     const d = sb.post("k", { action: "semaine", op: "debut", jeu: "fleches" }); sb.avance(Math.ceil(pk.fin / 1000) + 2);
     const r = sb.post("k", { action: "semaine", op: "partie", jeu: "fleches", jeton: d.jeton, score: pk.score, duree: Math.round(pk.fin / 10) / 100, trace: sb.pjCoder_(pk.g, 1) });
     ok(r.ok, "(préparation) Kévin : une partie honnête des flèches (" + pk.score + " points)", r); }
-  sb.quand("2027-04-20 18:00");
+  sb.quand("2027-08-20 18:00");
   let traceF = null;
   for (const sombre of [true, false]) {
-    const reponses = [], { ctx, p, err } = await ouvrir(b, { X, session: { role: "perso", nom: "Clément" }, reponses, sombre });
+    const reponses = [], { ctx, p, err } = await ouvrir(b, { X, session: { role: "perso", nom: "Clément" }, reponses, sombre, reserve: [202708, "fleches"] });
     await podium(p);
     const c = await carte(p);
-    ok(c && c.length === 2 && c[0].jouer && /Petit jeu n°1/.test(c[0].t) && /flèches de l'elfe/i.test(c[1].t) && c[1].jouer, "le 20 avril : les DEUX se jouent (le n°1 jusqu'à la fin du mois), 🏹 les flèches de l'elfe se jouent", c);
-    await p.click("[data-sem-jouer='202704-2']"); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
+    ok(c && c.length === 1 && /flèches de l'elfe/i.test(c[0].t) && c[0].jouer, "le 20 août (flèches placées pour le test) : une seule ligne, 🏹 les flèches de l'elfe se jouent", c);
+    await p.click("[data-sem-jouer='202708-1']"); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
     const intro = await p.evaluate(() => ({ h: document.querySelector(".sem-ov .sem-k").innerText, regles: [...document.querySelectorAll(".sem-ov .pj-regles li")].map(x => x.innerText) }));
-    ok(/Petit jeu n°2 · avril/i.test(intro.h) && intro.regles.length === 4 && intro.regles.every(r => r.length <= 150 && !/\bvous\b/i.test(r)) && intro.regles.some(r => /−1 ❤️/.test(r)), "intro des flèches (" + (sombre ? "sombre" : "clair") + ") : « Petit jeu n°2 », 4 règles courtes, en « tu », « −1 ❤️ » écrit", intro);
+    ok(/Petit jeu d'août/i.test(intro.h) && intro.regles.length === 4 && intro.regles.every(r => r.length <= 150 && !/\bvous\b/i.test(r)) && intro.regles.some(r => /−1 ❤️/.test(r)), "intro des flèches (" + (sombre ? "sombre" : "clair") + ") : « Petit jeu d'août », 4 règles courtes, en « tu », « −1 ❤️ » écrit", intro);
     ok(!(await debordement(p)).length, "intro à 390 px : rien ne déborde");
     ok(await jouerVisible(p), "intro (flèches) : « ▶ Jouer » visible sans faire défiler");
     await p.locator(".sem-ov .sem-carte").screenshot({ path: DOSSIER + "/3-fleches-1-intro-" + (sombre ? "sombre" : "clair") + ".png" });
@@ -297,8 +303,8 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
 
   /* ================= 2 ter · animations réduites : rien ne tourne ni ne clignote, sans désavantage ================= */
   { sb.quand("2027-04-20 18:00");
-    for (const [cle, jeu, sombre] of [["202704-1", "pont", false], ["202704-1", "pont", true], ["202704-2", "fleches", false]]) {
-      const { ctx, p, err } = await ouvrir(b, { X, session: { role: "admin" }, adminOn: true, admin: true, cle: "t", reduit: true, sombre });
+    for (const [cle, jeu, sombre] of [["202704-1", "pont", false], ["202704-1", "pont", true], ["202708-1", "fleches", false]]) {
+      const { ctx, p, err } = await ouvrir(b, { X, session: { role: "admin" }, adminOn: true, admin: true, cle: "t", reduit: true, sombre, reserve: jeu === "fleches" ? [202708, "fleches"] : null });
       await p.evaluate(c => ouvrirSemaine(c, { apercu: true }), cle); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 }); await p.waitForTimeout(400);
       const img = () => p.evaluate(() => { const v = document.querySelector(".sem-ov .avj-voile"); v.hidden = true; const d = document.querySelector(".sem-ov canvas").toDataURL(); return d.length + ":" + d.slice(-400); });
       const a = await img(); await p.waitForTimeout(700); const b2 = await img(); await p.waitForTimeout(500); const c = await img();
@@ -319,21 +325,21 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
     else { const ctx = await fb.newContext({ viewport: { width: 390, height: 844 } }), p = await ctx.newPage(), err = []; p.on("pageerror", e => err.push(e.message));
       await p.setContent("<!doctype html><meta charset=utf-8><body></body>");
       await p.addScriptTag({ content: bloc(app.base, "PJ-COMMUN") + "\n" + bloc(app.p, "MOTEUR-PONT") + "\n" + bloc(app.f, "MOTEUR-FLECHES") + "\nwindow.R=pjRejouer_;window.L=pjLire_;window.GR=pjGraine_;window.MP=pjMoteurPont_;window.MF=pjMoteurFleches_;" });
-      const ff = await p.evaluate(([tp, tf]) => { const a = R(MP, GR("pont", "202704-1", "", false), L(tp, 2, 9000), 900000), b = R(MF, GR("fleches", "202704-2", "", false), L(tf, 1, 9000), 900000); return { p: [a.score, a.fin], f: [b.score, b.fin] }; }, [traceP ? traceP.trace : "", traceF ? traceF.trace : ""]);
+      const ff = await p.evaluate(([tp, tf]) => { const a = R(MP, GR("pont", "202704-1", "", false), L(tp, 2, 9000), 900000), b = R(MF, GR("fleches", "202708-1", "", false), L(tf, 1, 9000), 900000); return { p: [a.score, a.fin], f: [b.score, b.fin] }; }, [traceP ? traceP.trace : "", traceF ? traceF.trace : ""]);
       const sP = sb.pjRejouer_(sb.VS_PJ.pont.moteur, G1, sb.pjLire_(traceP ? traceP.trace : "", 2, 9000), 900000), sF = sb.pjRejouer_(sb.VS_PJ.fleches.moteur, G2, sb.pjLire_(traceF ? traceF.trace : "", 1, 9000), 900000);
       ok(traceP && traceF && ff.p[0] === sP.score && ff.p[1] === sP.fin && ff.f[0] === sF.score && ff.f[1] === sF.fin, "Firefox et le serveur rejouent les parties du pilote : même score, même milliseconde", { ff, srv: { p: [sP.score, sP.fin], f: [sF.score, sF.fin] } });
       ok(!err.length, "Firefox : 0 erreur JS", err); await ctx.close(); await fb.close(); } }
 
   /* ================= 4 · fluidité : la course du mois roule, processeur ralenti ×4 ================= */
   { sb.quand("2027-04-09 10:00");
-    const { ctx, p, err } = await ouvrir(b, { X, session: { role: "admin" }, adminOn: true, admin: true, cle: "t", dsf: 1, tactile: false });
+    const { ctx, p, err } = await ouvrir(b, { X, session: { role: "admin" }, adminOn: true, admin: true, cle: "t", dsf: 1, tactile: false, reserve: [202708, "fleches"] });
     await p.evaluate(() => { try { ETAT.podium = "gp"; garder(); } catch (e) { } montrerVue("trophees"); rendreTrophees(); }); await p.waitForTimeout(1500);
     await p.evaluate(() => lancerDemo()); await p.waitForSelector(".gc-att [data-gc-go]", { timeout: 15000 }).catch(() => { });
     await p.evaluate(() => { const m = document.querySelector(".gc-att [data-gc-mode='2d']"); if (m) m.click(); }); await p.waitForTimeout(300);
     await p.evaluate(() => { const g = document.querySelector(".gc-att [data-gc-go='ici']"); if (g) g.click(); }); await p.waitForFunction(() => GP_INST && GP_INST.api.enCours(), null, { timeout: 20000 }).catch(() => { });
     ok(await p.evaluate(() => !!(GP_INST && GP_INST.api.enCours() && !enPauseGP())), "(préparation) la course du mois roule sur le Podium");
     const cdp = await ctx.newCDPSession(p); await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
-    for (const [cle, jeu] of [["202704-1", "pont"], ["202704-2", "fleches"]]) {
+    for (const [cle, jeu] of [["202704-1", "pont"], ["202708-1", "fleches"]]) {
       await p.evaluate(c => ouvrirSemaine(c, { apercu: true }), cle); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 15000 });
       const pause = await p.evaluate(() => ({ gp: enPauseGP(), cache: document.body.classList.contains("sem-ouvert") }));
       await p.click(".sem-ov [data-semj='go']"); await p.waitForTimeout(300);
@@ -353,16 +359,16 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
 
   /* ================= 5 · l'aperçu admin (décembre 2026) : avril jouable, rien n'est envoyé ; les moments forts en captures ================= */
   for (const sombre of [false, true]) { sb.quand("2026-12-10 12:00");
-    const { ctx, p, err, req } = await ouvrir(b, { X, session: { role: "admin" }, adminOn: true, admin: true, cle: "t", sombre });
+    const { ctx, p, err, req } = await ouvrir(b, { X, session: { role: "admin" }, adminOn: true, admin: true, cle: "t", sombre, reserve: [202708, "fleches"] });
     await p.evaluate(() => { ouvrirReglages("regl-adm"); const d = document.getElementById("adm-apercus"); if (d) d.open = true; }); await p.waitForTimeout(300);
     await p.click("[data-basem]"); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
     const mois = await p.evaluate(() => [...document.querySelectorAll(".sem-ov .sem-mois [data-sem-tab]")].map(x => x.innerText + "=" + x.dataset.semTab));
     ok(mois.includes("avr.=202704-1"), "l'aperçu montre les mois prêts, avril compris", mois);
     await p.evaluate(() => document.querySelector('[data-sem-tab="202704-1"]').click()); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
-    const a = await p.evaluate(() => { const ov = document.querySelector(".sem-ov"); return { tabs: [...ov.querySelectorAll(".sem-tabs [data-sem-tab]")].map(x => x.innerText), h: ov.querySelector(".sem-k").innerText, clas: ov.querySelector(".sem-clas").innerText }; });
-    ok(a.tabs.join() === "🌉 n°1,🏹 n°2" && /avril · aperçu/i.test(a.h) && /Pilote A/.test(a.clas), "aperçu d'avril (" + (sombre ? "sombre" : "clair") + ") : onglets 🌉 n°1 / 🏹 n°2, classement INVENTÉ", a);
+    const a = await p.evaluate(() => { const ov = document.querySelector(".sem-ov"); return { tabs: ov.querySelectorAll(".sem-tabs").length, h: ov.querySelector(".sem-k").textContent, jeu: ov.querySelector("h3").innerText, clas: ov.querySelector(".sem-clas").innerText }; });
+    ok(!a.tabs && /Petit jeu d'avril · aperçu/i.test(a.h) && /pont de Khazad/i.test(a.jeu) && /Pilote A/.test(a.clas), "aperçu d'avril (" + (sombre ? "sombre" : "clair") + ") : 🌉 le pont seul (plus d'onglets n°1 / n°2), classement INVENTÉ", a);
     if (!sombre) await p.locator(".sem-ov .sem-carte").screenshot({ path: DOSSIER + "/4-apercu-admin-avril.png" });
-    if (!sombre) for (const [cle, jeu] of [["202704-1", "pont"], ["202704-2", "fleches"]]) {
+    if (!sombre) for (const [cle, jeu] of [["202704-1", "pont"], ["202708-1", "fleches"]]) {
       await p.evaluate(c => ouvrirSemaine(c, { apercu: true }), cle); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
       await p.click(".sem-ov [data-semj='go']"); await p.waitForTimeout(150);
       const r = await piloter(p, { jeu, stop: 6, reac: 300, reac2: 250, sig: 20, err: .01, seed: 1 });
@@ -372,7 +378,7 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
     const S = sombre ? "-sombre" : "";
     const moments = [["202704-1", { jeu: "pont", n: 0, quand: "montre" }, "5-pont-retiens"], ["202704-1", { jeu: "pont", n: 0, quand: "faute" }, "5-pont-faute"], ["202704-1", { jeu: "pont", n: 5, quand: "montre" }, "5-pont-4-colonnes"],
       ["202704-1", { jeu: "pont", n: 3, quand: "balrog" }, "5-pont-balrog"], ["202704-1", { jeu: "pont", n: 11, quand: "montre", vies: 1 }, "5-pont-long"], ["202704-1", { jeu: "pont", n: 6, quand: "feu", vies: 1 }, "5-pont-feu"],
-      ["202704-2", { jeu: "fleches", k: 2, dans: 300, fige: true }, "5-fleches-fige"], ["202704-2", { jeu: "fleches", k: 9, dans: 900 }, "5-fleches-zigzag"], ["202704-2", { jeu: "fleches", k: 9, gros: true, dans: 300 }, "5-fleches-olifant"], ["202704-2", { jeu: "fleches", rafale: true, dans: 0 }, "5-fleches-rafale"]];
+      ["202708-1", { jeu: "fleches", k: 2, dans: 300, fige: true }, "5-fleches-fige"], ["202708-1", { jeu: "fleches", k: 9, dans: 900 }, "5-fleches-zigzag"], ["202708-1", { jeu: "fleches", k: 9, gros: true, dans: 300 }, "5-fleches-olifant"], ["202708-1", { jeu: "fleches", rafale: true, dans: 0 }, "5-fleches-rafale"]];
     for (const [cle, o, nom] of moments) {
       await p.evaluate(c => ouvrirSemaine(c, { apercu: true }), cle); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
       await p.click(".sem-ov [data-semj='go']"); await p.waitForTimeout(200);
@@ -398,20 +404,20 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
       "flèches : les mêmes mots dans les règles et les bulles (« Touche n'importe où », « ligne d'or », « rafale de 3 flèches offertes », la jauge de l'olifant)");
     const st = (bot, gr, o) => { const l = []; for (let s = 1; s <= 20; s++) l.push(bot(gr, Object.assign({ seed: s }, o)).fin / 1000); l.sort((a, b) => a - b); return Math.round(l[10]); };
     const d = { pDeb: st(X.botPont, G1, { err: .06, reac: 900 }), pMoy: st(X.botPont, G1, { err: .03, reac: 650 }), pBon: st(X.botPont, G1, { err: .008, reac: 480 }),
-      fDeb: st(X.botFleches, G2, { sig: 70, reac: 500, reac2: 350 }), fMoy: st(X.botFleches, G2, { sig: 36, reac: 400, reac2: 300 }), fBon: st(X.botFleches, G2, { sig: 14, reac: 260, reac2: 250 }) };
+      fDeb: st(X.botFleches, G2ref, { sig: 70, reac: 500, reac2: 350 }), fMoy: st(X.botFleches, G2ref, { sig: 36, reac: 400, reac2: 300 }), fBon: st(X.botFleches, G2ref, { sig: 14, reac: 260, reac2: 250 }) };
     console.log("   durées médianes (s) sur 20 parties : pont débutant " + d.pDeb + ", moyen " + d.pMoy + ", bon " + d.pBon + " · flèches débutant " + d.fDeb + ", moyen " + d.fMoy + ", bon " + d.fBon);
     const R = (a, b, c) => a >= 28 && a <= 50 && b >= 48 && b <= 70 && c >= 82 && c <= 122;   // rythme demandé par Théo (05/12/2026) : ~30-40 s, ~50-65 s, ~85-110 s (tolérance 28-50, 48-70, 82-122)
     ok(R(d.pDeb, d.pMoy, d.pBon) && R(d.fDeb, d.fMoy, d.fBon), "durées : un débutant tient ~30-40 s (pont ~45 s), un moyen ~50-65 s, un bon ~85-110 s, dans les deux jeux", d);
     { // 🏹 la rafale donne toujours ses 3 flèches (tout de suite, ou en réserve sur les ennemis qui entrent ensuite)
       let nr = 0, imm = 0, res = 0, pend = 0, bad = [];
       for (const o of [{ sig: 36, reac: 400, reac2: 300 }, { sig: 14, reac: 260, reac2: 250 }]) for (let k = 1; k <= 20; k++) {
-        const q = X.botFleches(G2, Object.assign({ seed: k, ev: true }, o)), ev = q.E.ev; let att = 0, bon = true;
+        const q = X.botFleches(G2ref, Object.assign({ seed: k, ev: true }, o)), ev = q.E.ev; let att = 0, bon = true;
         for (let i = 0; i < ev.length; i++) { const e = ev[i];
           if (e.k === "rafale") { nr++; imm += e.cibles.length; att += 3 - e.cibles.length; }
           else if (e.k === "entre" && att > 0) { const n = ev[i + 1]; if (!n || n.k !== "reserve" || n.id !== e.id) bon = false; else { att--; res++; } } }
         if (!bon || att !== q.E.reserve) bad.push(k); pend += att; }
       ok(nr > 40 && !bad.length && imm + res + pend === 3 * nr, "flèches : sur 40 parties de robots, chaque rafale donne ses 3 flèches (" + nr + " rafales : " + imm + " tout de suite, " + res + " sur les ennemis suivants, " + pend + " en attente à la fin)", { nr, imm, res, pend, bad }); }
-    const pp = X.botPont(G1, { err: 0, reac: 300, seed: 1 }), fp = X.botFleches(G2, { sig: 0, reac: 150, reac2: 150, seed: 1 });
+    const pp = X.botPont(G1, { err: 0, reac: 300, seed: 1 }), fp = X.botFleches(G2ref, { sig: 0, reac: 150, reac2: 150, seed: 1 });
     ok(pp.fini && fp.fini, "un robot parfait finit lui aussi par perdre : pont " + pp.score + " ponts en " + Math.round(pp.fin / 1000) + " s, flèches " + fp.score + " points en " + Math.round(fp.fin / 1000) + " s (le score ne file pas à l'infini)"); }
 
   console.log("\nCaptures : " + DOSSIER);

@@ -1,22 +1,21 @@
-/* Versus · 🎯 LES PETITS JEUX DU MOIS (formule 2027 « fouille + 2 petits jeux », validée par Théo le 04/12/2026 ; remplace la formule
-   « 3 petits jeux de la semaine » du 02/12)
-   Chaque mois de 2027 : le gros jeu tout le mois, la fouille (chasse au trésor), et DEUX petits jeux à mécanique neuve :
-     · petit jeu n°1 : du 8 au dernier jour du mois ; · petit jeu n°2 : du 16 au dernier jour du mois (Théo, 05/12/2026).
-     Du 16 à la fin du mois, les DEUX sont ouverts en même temps : chacun a sa ligne et son « ▶ Jouer » sur la carte, son classement,
-     ses essais, son fantôme et ses points ; les deux sont figés à la fin du mois.
+/* Versus · 🎯 LE PETIT JEU DU MOIS (Théo, 05/12/2026 : chaque mois de 2027 = 1 grand jeu + la fouille + UN SEUL petit jeu ; remplace la
+   formule « fouille + 2 petits jeux » du 04/12 et les « 3 petits jeux de la semaine » du 02/12)
+   Chaque mois de 2027 : le grand jeu dès le 1er, UN petit jeu à mécanique neuve du 8 au dernier jour du mois, et la fouille (chasse au
+   trésor) dès le 16 (Théo, 05/12/2026 : petit jeu le 8, fouille le 16) ; tous ouverts jusqu'à la fin du mois.
    Heure de Paris, tranchée par le SERVEUR (app_scripts/versus/Semaine.js) : un petit jeu ouvre son 1er jour à 0 h et ferme son dernier jour
    à 23 h 59 ; une partie partie avant minuit compte si elle arrive dans les 5 minutes (+ sa durée). Rejouable à l'infini pendant ses jours.
-   Points au classement 🎮 des jeux : 5 · 3 · 2 · 1 pour CHAQUE petit jeu (les deux comptent).
-   · Ce fichier : le calendrier (SEM_JEUX = { aaaamm: { 1: id, 2: id } }, le même que VS_SEM_JEUX du serveur), la carte « 🎯 Les petits jeux
-     du mois » (🎮 Jeux › Jouer), la fenêtre du jeu, le jeton de départ, l'envoi, la file hors réseau, le classement en direct.
+   Points au classement 🎮 des jeux : 5 · 3 · 2 · 1 (comme le grand jeu et la fouille).
+   · Ce fichier : le calendrier (SEM_JEUX = { aaaamm: id }, le même que VS_SEM_JEUX du serveur), la carte « 🎯 Le petit jeu du mois »
+     (🎮 Jeux › Jouer), la fenêtre du jeu, le jeton de départ, l'envoi, la file hors réseau, le classement en direct.
+   · En réserve (hors calendrier, gardés pour un nouveau décor en mai-août 2027) : embuscade, vif, cartes, fleches (js/pj/<id>.js et PJ_CAT).
    · Les jeux eux-mêmes : js/23-pj.js (la base commune, son interface y est décrite) + un fichier par jeu, js/pj/<id>.js, chargé à la demande.
      Le serveur REJOUE chaque partie à partir des gestes, avec le même moteur (le modèle de l'Anneau invisible).
    · Anti-triche (le serveur tranche) : « Jouer » demande un jeton de départ (valable 2 h, une seule fois) et la partie ne part qu'une fois
      le jeton reçu (« ⏳ Départ… ») ; sans réseau, elle se joue quand même en entraînement (dit clairement, rien n'est envoyé). Serveur
      « occupé » = la partie attend et repart toute seule ; une partie qui ne peut pas compter le dit toujours (jamais perdue en silence).
-   · Du 1er au 7, le classement final des deux petits jeux du mois d'avant reste visible (jusqu'à l'ouverture du suivant, le 8).
-   · Avant son ouverture (du 1er au 7 pour le n°1, du 1er au 15 pour le n°2) : son nom, son icône et son IMAGE FLOUTÉE (img/pj/<id>.webp, une
-     image fixe faite par outils-tests/apercus-pj.js : le fichier du jeu, js/pj/<id>.js, n'est jamais chargé avant son jour) avec « 🔒 ouvre le 8 » ou « le 16 ».
+   · Du 1er au 7, le classement final du petit jeu du mois d'avant reste visible (jusqu'à l'ouverture du suivant, le 8).
+   · Avant son ouverture (du 1er au 7) : son nom, son icône et son IMAGE FLOUTÉE (img/pj/<id>.webp, une image fixe faite par
+     outils-tests/apercus-pj.js : le fichier du jeu, js/pj/<id>.js, n'est jamais chargé avant son jour) avec « 🔒 ouvre le 8 ».
    · SEM_SURPRISE (réglage unique, le même que VS_SEM_SURPRISE au serveur) : false (Théo, 05/12/2026) : un petit jeu à venir montre son nom, son
      icône et son image floutée ; à true, c'est une SURPRISE (« 🎁 Petit jeu surprise · ouvre le … ») qui ne s'ouvre ni ne se charge avant son 1er jour.
    · Rien n'est visible avant le 1/1/2027, sauf l'aperçu admin (🛠️ Admin › Aperçus › 🎯 Les petits jeux de 2027), qui n'envoie RIEN.
@@ -24,18 +23,19 @@
    Test : outils-tests/tsemaine.js (formule, carte, fenêtre) et outils-tests/tpj-janvier.js (les jeux) */
 "use strict";
 const SEM_DEBUT = 20270101, SEM_TOL_MIN = 5;
-/** les petits jeux, mois par mois : { aaaamm: { 1: petit jeu n°1, 2: petit jeu n°2 } } (les mêmes que le serveur, VS_SEM_JEUX) ;
-    un mois sans jeu construit n'a pas de ligne (rien ne s'affiche ce mois-là) */
-const SEM_JEUX = { 202701: { 1: "marteleurs", 2: "embuscade" }, 202702: { 1: "sortileges", 2: "vif" }, 202703: { 1: "cartes", 2: "tasses" }, 202704: { 1: "pont", 2: "fleches" } };
-/** les jours de chaque petit jeu (Théo, 05/12/2026) : n°1 du 8 à la fin du mois, n°2 du 16 à la fin du mois (31 = le dernier jour, même en
-    février ; comme le serveur, VS_SEM_JOURS) */
-const SEM_JOURS = [[8, 31], [16, 31]];
+/** le petit jeu de chaque mois : { aaaamm: id } (le même que le serveur, VS_SEM_JEUX ; Théo, 05/12/2026) ; un mois sans jeu construit n'a pas
+    de ligne (rien ne s'affiche ce mois-là) */
+const SEM_JEUX = { 202701: "marteleurs", 202702: "sortileges", 202703: "tasses", 202704: "pont" };
+/** ses jours (Théo, 05/12/2026) : du 8 au dernier jour du mois (31 = le dernier jour, même en février ; comme le serveur, VS_SEM_JOURS) */
+const SEM_JOURS = [8, 31];
 /** 🎁 un petit jeu à venir est-il une surprise (ni nom ni icône avant son 1er jour) ? Réglage unique : false (Théo, 05/12/2026 : nom, icône
     et image floutée visibles, « 🔒 ouvre le … »). Le même au serveur (VS_SEM_SURPRISE, Semaine.js). `let` : les tests essaient les deux. */
 let SEM_SURPRISE = false;
 /* ⚠️ Pour plus tard, si Théo choisit « surprise » (true) : le nom et l'icône des jeux à venir sont encore dans PJ_CAT (js/23-pj.js) et
    SEM_JEUX, chargés au démarrage (un curieux peut les lire dans le code) ; il faudra les en sortir (ex. catalogue servi par le serveur le jour J). */
 const SEM_MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+/** « de janvier », « d'avril », « d'août » (l'élision devant une voyelle) */
+const semDuMois = (m) => { const n = SEM_MOIS[m % 100 - 1]; return /^[aeiouéè]/.test(n) ? "d'" + n : "de " + n; };
 /* l'horloge : dès le démarrage, l'écart déjà connu avec le serveur (celui de l'Avent, gardé sur l'appareil), puis celui de chaque réponse.
    Relecture (03/12) : un téléphone dont on avance la date ne montre rien. La carte n'apparaît qu'une fois l'heure CONFIRMÉE par le serveur :
    dans cette session (SEM_HEURE), ou, hors connexion / en attendant sa réponse, si le serveur a déjà dit au moins une fois que les petits
@@ -48,22 +48,21 @@ function semNum(ms) {
   try { const p = {}; AV_PARIS.formatToParts(t).forEach(x => { p[x.type] = x.value; }); return +p.year * 10000 + +p.month * 100 + +p.day; }
   catch (e) { return t.getFullYear() * 10000 + (t.getMonth() + 1) * 100 + t.getDate(); }
 }
-/** le petit jeu n°s (1 ou 2) du mois aaaamm : { mois, s, cle « aaaamm-s », debut, fin (aaaammjj), jeu (ou null) } */
-function semDe(mois, s) {
-  const y = Math.floor(mois / 100), m = mois % 100, dern = new Date(y, m, 0).getDate(), J = SEM_JOURS[s - 1] || SEM_JOURS[0], d0 = J[0], d1 = Math.min(J[1], dern);
-  return { mois, s, cle: mois + "-" + s, debut: mois * 100 + d0, fin: mois * 100 + d1, jeu: (SEM_JEUX[mois] || {})[s] || null };
+/** le petit jeu du mois aaaamm : { mois, cle « aaaamm-1 » (la forme des clés du serveur depuis V139), debut, fin (aaaammjj), jeu (ou null) } */
+function semDe(mois) {
+  const y = Math.floor(mois / 100), m = mois % 100, dern = new Date(y, m, 0).getDate();
+  return { mois, cle: mois + "-1", debut: mois * 100 + SEM_JOURS[0], fin: mois * 100 + Math.min(SEM_JOURS[1], dern), jeu: SEM_JEUX[mois] || null };
 }
 /** le catalogue d'un petit jeu (nom, ico, unite…) : la base commune (js/23-pj.js), ou un ancien jeu de la réserve s'il a été chargé */
 function semDef(id) { return (typeof PJ_CAT !== "undefined" && PJ_CAT[id]) || (typeof SEM_DEFS !== "undefined" && SEM_DEFS[id]) || null; }
-function semDeCle(cle) { const [m, s] = String(cle).split("-").map(Number); return semDe(m, s); }
+function semDeCle(cle) { return semDe(Number(String(cle).split("-")[0])); }
 /** 'avenir' (avant son 1er jour), 'ouvert', 'fini' (après son dernier jour et les 5 minutes de tolérance) */
 function semEtatDe(S, ms) { const now = ms === undefined ? Date.now() + SEM_DECAL : ms, j = semNum(now), jt = semNum(now - SEM_TOL_MIN * 60000); return j < S.debut ? "avenir" : jt > S.fin ? "fini" : "ouvert"; }
-/** les petits jeux du mois en cours (heure de Paris) ; [] avant le 1/1/2027. Du 1er au 7, d'abord les deux du mois d'avant (finis le dernier
-    jour) : leur classement final reste visible jusqu'à l'ouverture du petit jeu suivant (le 8) ; comme le serveur (vsSemListe_) */
+/** les petits jeux à montrer (heure de Paris) ; [] avant le 1/1/2027. Du 1er au 7, d'abord celui du mois d'avant (fini le dernier jour) :
+    son classement final reste visible jusqu'à l'ouverture du suivant (le 8) ; puis celui du mois ; comme le serveur (vsSemListe_) */
 function semSemaines() {
-  const j = semNum(); if (j < SEM_DEBUT) return []; const mois = Math.floor(j / 100), l = [];
-  if (j % 100 < SEM_JOURS[0][0]) { const pm = mois % 100 === 1 ? mois - 89 : mois - 1; [1, 2].forEach(s => { const P = semDe(pm, s); if (P.jeu && P.debut >= SEM_DEBUT && semDef(P.jeu)) l.push(P); }); }
-  return l.concat([1, 2].map(s => semDe(mois, s)).filter(S => S.jeu && semDef(S.jeu)));
+  const j = semNum(); if (j < SEM_DEBUT) return []; const mois = Math.floor(j / 100);
+  return [j % 100 < SEM_JOURS[0] ? semDe(mois % 100 === 1 ? mois - 89 : mois - 1) : null, semDe(mois)].filter(S => S && S.jeu && S.debut >= SEM_DEBUT && semDef(S.jeu));
 }
 /** la carte et les envois : seulement pour de vrai (jamais en simulation de date / vue joueur), dès le 1/1/2027 */
 function semVisible() { try { return typeof D !== "undefined" && !!D && !simulation() && semHeureOk() && semNum() >= SEM_DEBUT && semSemaines().length > 0; } catch (e) { return false; } }
@@ -198,19 +197,17 @@ function htmlClassementSemaine(cle, id, apercu) {
 /** un petit jeu à venir, sur la carte, quand SEM_SURPRISE est à true : une surprise jusqu'à son 1er jour (ni son nom ni son icône) */
 const SEM_SURPRISE_CARTE = { nom: "Petit jeu surprise", ico: "🎁", unite: "points" };
 /** 🌫️ l'aperçu flou d'un petit jeu pas encore ouvert : son image fixe (img/pj/<id>.webp, outils-tests/apercus-pj.js), floutée, avec 🔒 et
-    « ouvre le 8 » (ou le 16) ; sans image (jeu ajouté sans elle), un fond uni : rien ne casse */
+    « ouvre le 8 » ; sans image (jeu ajouté sans elle), un fond uni : rien ne casse */
 function semFlou(S) {
   return '<span class="sem-flou" aria-hidden="true"><img src="img/pj/' + encodeURIComponent(S.jeu) + '.webp" alt="" decoding="async" onerror="this.remove()">' +
     '<span class="sem-flou-c">🔒 ouvre le ' + (S.debut % 100) + "</span></span>";
 }
-/** l'étiquette d'un petit jeu : « 🎯 Petit jeu n°1 » */
-const semNo = S => "Petit jeu n°" + S.s;
-/** les mois et petits jeux que montre l'aperçu admin : ceux qui existent (SEM_JEUX), rien d'autre */
-function semApercuJeu(m, s) { const j = semDe(m, s).jeu; return j && semDef(j) ? j : null; }
+/** le petit jeu d'un mois que montre l'aperçu admin : celui du calendrier (SEM_JEUX) s'il existe, rien d'autre */
+function semApercuJeu(m) { const j = semDe(m).jeu; return j && semDef(j) ? j : null; }
 /** ouvre le petit jeu cle (« aaaamm-n ») ; o.apercu = l'aperçu admin (rien n'est envoyé ni gardé) */
 function ouvrirSemaine(cle, o) {
   o = o || {}; fermerSemaine();
-  const S = semDeCle(cle), id = o.apercu ? semApercuJeu(S.mois, S.s) : S.jeu, B = id ? semDef(id) : null; if (!B) return null;
+  const S = semDeCle(cle), id = o.apercu ? semApercuJeu(S.mois) : S.jeu, B = id ? semDef(id) : null; if (!B) return null;
   const pj = typeof PJ_CAT !== "undefined" && !!PJ_CAT[id];
   if (!pj && typeof jeuSemaine !== "function") return null;   // un ancien jeu de la réserve, pas chargé
   if (!o.apercu && (!semVisible() || (SEM_SURPRISE && semEtatDe(S) === "avenir"))) return null;   // 🎁 surprise : un petit jeu à venir ne s'ouvre pas (et ne se charge pas) avant son 1er jour
@@ -218,12 +215,11 @@ function ouvrirSemaine(cle, o) {
   const ov = document.createElement("div"); ov.className = "sem-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", B.nom); ov.dataset.cle = cle;
   let onglets = "";
   if (o.apercu) {
-    const mois = SEM_MOIS.map((n, i) => 202701 + i).filter(m => semApercuJeu(m, 1) || semApercuJeu(m, 2));
-    onglets = (mois.length > 1 ? '<div class="sem-mois" role="group" aria-label="Mois">' + mois.map(m => { const s1 = semApercuJeu(m, 1) ? 1 : 2; return '<button type="button" data-sem-tab="' + m + "-" + s1 + '" aria-pressed="' + (m === S.mois) + '">' + MOIS[m % 100 - 1] + "</button>"; }).join("") + "</div>" : "") +
-      '<div class="sem-tabs" role="group" aria-label="Les petits jeux du mois">' + [1, 2].map(s => { const T = semDe(S.mois, s), j = semApercuJeu(S.mois, s); return j ? '<button type="button" data-sem-tab="' + T.cle + '" aria-pressed="' + (T.cle === cle) + '">' + semDef(j).ico + " n°" + s + "</button>" : ""; }).join("") + "</div>";
+    const mois = SEM_MOIS.map((n, i) => 202701 + i).filter(m => semApercuJeu(m));
+    onglets = mois.length > 1 ? '<div class="sem-mois" role="group" aria-label="Mois">' + mois.map(m => '<button type="button" data-sem-tab="' + semDe(m).cle + '" aria-pressed="' + (m === S.mois) + '">' + MOIS[m % 100 - 1] + "</button>").join("") + "</div>" : "";
   }
   const etat = o.apercu ? "" : semEtatDe(S);
-  ov.innerHTML = '<div class="sem-carte"><div class="sem-h"><span class="sem-k">🎯 ' + semNo(S) + " · " + SEM_MOIS[S.mois % 100 - 1] + (o.apercu ? " · aperçu" : "") + "</span><small>" + esc(semJours(S)) + (etat === "fini" ? " · fini" : "") + '</small><button type="button" class="sem-x" aria-label="Fermer">✕</button></div>' + onglets +
+  ov.innerHTML = '<div class="sem-carte"><div class="sem-h"><span class="sem-k">🎯 Petit jeu ' + semDuMois(S.mois) + (o.apercu ? " · aperçu" : "") + "</span><small>" + esc(semJours(S)) + (etat === "fini" ? " · fini" : "") + '</small><button type="button" class="sem-x" aria-label="Fermer">✕</button></div>' + onglets +
     '<h3><span aria-hidden="true">' + B.ico + "</span> " + esc(B.nom) + "</h3>" + (B.variante ? '<p class="sem-var">' + esc(B.variante) + "</p>" : "") + '<div class="sem-jeu"></div><div class="sem-clas">' + htmlClassementSemaine(cle, id, o.apercu) + "</div>" +
     '<div class="btn-row"><button class="btn ghost" type="button" data-sem-fermer>Fermer</button></div></div>';
   document.body.appendChild(ov);
@@ -269,9 +265,9 @@ function htmlCarteSemaine() {
         (w && w.mesEssais ? " · " + esc(texteEssaisAv(w.mesEssais)) : "");
       if (semJouable(S.cle)) { act = '<button type="button" class="btn acc sem-jouer" data-sem-jouer="' + S.cle + '">▶ Jouer</button>'; if (typeof pjPrecharger === "function") pjPrecharger(S.jeu); } }
     else { const p = l[0]; det = p ? "🏁 Fini · 🥇 " + esc(p.nom) + (i > 0 ? " · toi " + (i + 1) + "e sur " + l.length : i === 0 ? " (toi !)" : " · tu n'as pas joué") : "🏁 Fini · personne n'a joué"; }
-    return '<li class="sem-' + et + '">' + vis + '<span class="sem-t"><b>' + (et === "avenir" && !SEM_SURPRISE ? '<span aria-hidden="true">' + B.ico + "</span> " : "") + esc(B.nom) + "</b><small>" + semNo(S) + (S.mois !== Math.floor(semNum() / 100) ? " de " + SEM_MOIS[S.mois % 100 - 1] : "") + " · " + esc(semJours(S)) + "</small><small class=\"sem-d\">" + det + "</small></span>" + act + "</li>";
+    return '<li class="sem-' + et + '">' + vis + '<span class="sem-t"><b>' + (et === "avenir" && !SEM_SURPRISE ? '<span aria-hidden="true">' + B.ico + "</span> " : "") + esc(B.nom) + "</b><small>" + (S.mois !== Math.floor(semNum() / 100) ? "Le petit jeu " + semDuMois(S.mois) + " · " : "") + esc(semJours(S)) + "</small><small class=\"sem-d\">" + det + "</small></span>" + act + "</li>";
   }).join("");
-  return '<div class="sem-bh"><b>🎯 Les petits jeux du mois</b><small>' + moisTxt + " · deux par mois : le n°1 dès le 8, le n°2 dès le 16, les deux jusqu'au dernier jour du mois, rejouables à l'infini · au classement 🎮 des jeux, le 1er de chacun gagne 5 points (2e : 3, 3e : 2, 4e : 1)</small></div>" +
+  return '<div class="sem-bh"><b>🎯 Le petit jeu du mois</b><small>' + moisTxt + " · un par mois, du 8 au dernier jour du mois, rejouable à l'infini · au classement 🎮 des jeux, le 1er gagne 5 points (2e : 3, 3e : 2, 4e : 1)</small></div>" +
     (note ? '<p class="sem-note" role="status">' + esc(note) + "</p>" : "") + "<ul class=\"sem-l\">" + lignes + "</ul>";
 }
 /** à l'ouverture (js/1-base.js, distribuerDemarrage) : la partie « semaine » de la grande question, prise une fois ; elle confirme l'heure même

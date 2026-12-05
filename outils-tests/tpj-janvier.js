@@ -1,5 +1,6 @@
-/* Test (04/12/2026, V139) · 🎯 LES PETITS JEUX DE JANVIER 2027 et la BASE COMMUNE des petits jeux (js/23-pj.js, js/pj/<id>.js).
-   🥁 Les marteleurs (n°1, du 8 à la fin du mois) · 🗡️ L'embuscade Fremen (n°2, du 16 à la fin du mois ; Théo, 05/12/2026).
+/* Test (04/12/2026, V139 ; un seul petit jeu par mois le 05/12/2026) · 🎯 LE PETIT JEU DE JANVIER 2027 et la BASE COMMUNE des petits jeux (js/23-pj.js, js/pj/<id>.js).
+   🥁 Les marteleurs (petit jeu de janvier, du 8 à la fin du mois ; Théo, 05/12/2026) · 🗡️ L'embuscade Fremen : EN RÉSERVE (hors calendrier),
+   son code reste testé en entier en la plaçant pour le test en mai 2027 (appli et serveur), comme outils/tester-semaine.js.
    Fausses données uniquement : le serveur Google est intercepté et répond avec le VRAI code du serveur (app_scripts/versus, chargé dans node
    avec un faux Apps Script, comme outils/tester-semaine.js) : c'est la preuve que l'appli et le serveur sont d'accord, partie par partie.
    Serveur local ouvert : python3 -m http.server 8771 &  puis  node outils-tests/tpj-janvier.js
@@ -7,11 +8,11 @@
    Vérifie (oui/non) :
    0. le moteur de chaque jeu et la base commune sont des COPIES EXACTES dans le serveur ; ni sin, cos, exp, pow… (même calcul partout) ;
       le calendrier (SEM_JEUX, SEM_JOURS) identique dans l'appli et le serveur ; les jeux chargés à la demande (pas au démarrage).
-   1. la carte « 🎯 Les petits jeux du mois » : les deux jeux, leurs jours (8 au 31, 16 au 31), 5 · 3 · 2 · 1 points chacun ; 390 px clair et sombre.
+   1. la carte « 🎯 Le petit jeu du mois » : le 5 janvier « ouvre le 8 », le 20 jouable (8 au 31), 5 · 3 · 2 · 1 points ; 390 px clair et sombre.
    2. chaque jeu joué EN ENTIER par un pilote automatique (il touche l'écran comme un joueur), envoyé au serveur, REJOUÉ par le serveur et
       accepté avec le même score ; le fantôme du 1er (sa courbe de score) ; captures de l'intro et de deux moments de jeu.
    3. un score trafiqué dans l'appli : refusé par le serveur ; une partie rejouée dans Firefox donne le même score dans le serveur.
-   4. l'aperçu admin : jouable, rien n'est envoyé ; les onglets n°1 / n°2.
+   4. l'aperçu admin : jouable, rien n'est envoyé ; un onglet par mois (janv., févr., mars, avr.).
    5. la montée de la difficulté (tempo, fenêtre, cadence) et les durées de robots moyens et bons.
    0 erreur JS partout. */
 const { chromium, firefox } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
@@ -33,6 +34,8 @@ function serveur() {
   const f = new Function("vm", "fs", "path", "D", "require", src + "\nconst sb = monde();\n" + robots + "\nreturn { sb, botMarteleurs, botEmbuscade };");
   return f(vm, fs, path, D, require);
 }
+/** un jeu de la réserve placé dans un mois pour le test (le faux serveur ; l'appli : ouvrir(…, { reserve })) */
+const reserveS = (X, mois, jeu) => vm.runInContext("VS_SEM_JEUX[" + mois + "] = " + JSON.stringify(jeu) + ";", X.sb);
 
 /* ---------- l'appli à 390 px, le serveur intercepté ---------- */
 const paris = t => Date.parse(t.replace(" ", "T") + ":00+01:00");
@@ -47,7 +50,7 @@ async function ouvrir(b, o) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: o.dsf || 2, serviceWorkers: "block", colorScheme: o.sombre ? "dark" : "light" }), p = await ctx.newPage(), err = [], req = [];
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
   // l'heure du téléphone n'est PAS truquée : l'appli prend celle du serveur (« maintenant », SEM_DECAL) ; une horloge figée figerait aussi les images (requestAnimationFrame)
-  const X = o.X; let reel = Date.now();
+  const X = o.X; let reel = Date.now(); if (o.reserve) reserveS(X, ...o.reserve);
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}");
     if (c.action === "semaine") { req.push(c); if (o.trafic) o.trafic(c);
       X.sb.avance((Date.now() - reel) / 1000); reel = Date.now();   // l'horloge du faux serveur suit le temps réel écoulé (la durée réelle d'une partie est vérifiée)
@@ -60,6 +63,7 @@ async function ouvrir(b, o) {
   await require("./avant-ouverture.js")(p); await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 });
   await p.waitForTimeout(1200);
   await p.evaluate(() => document.querySelectorAll(".tuto, .revel, .regles, .bulle-portrait, .ba, .nvs").forEach(x => x.remove()));
+  if (o.reserve) await p.evaluate(([m, j]) => { SEM_JEUX[m] = j; }, o.reserve);   // un jeu de la réserve placé pour le test (aussi au faux serveur)
   if (!o.admin) { await p.evaluate(async ms => { SEM_DECAL = ms - Date.now(); await chargerSemaine(0); }, X.sb.vsSemMs_()); await p.waitForTimeout(300); }   // l'écart d'horloge déjà connu, puis l'heure confirmée par le serveur
   return { ctx, p, err, req };
 }
@@ -101,50 +105,57 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
   ok(!/Math\.(sin|cos|tan|atan2?|exp|pow|hypot|log|sqrt|cbrt|random)\b|\*\*|Date\.now|performance\./.test(moteurs), "moteurs : ni sin, cos, exp, pow, racine, hasard du système ni heure (le même calcul sur tous les téléphones et au serveur)");
   const jeuxA = (app.s.match(/const SEM_JEUX = ([^;]+);/) || [])[1], jeuxS = (srv.s.match(/const VS_SEM_JEUX = ([^;]+);/) || [])[1];
   const joursA = (app.s.match(/const SEM_JOURS = ([^;]+);/) || [])[1], joursS = (srv.s.match(/const VS_SEM_JOURS = ([^;]+);/) || [])[1];
-  ok(jeuxA && jeuxS && jeuxA.replace(/["'\s]/g, "") === jeuxS.replace(/["'\s]/g, "") && joursA.replace(/\s/g, "") === joursS.replace(/\s/g, "") && /202701:\{1:marteleurs,2:embuscade\}/.test(jeuxA.replace(/["'\s]/g, "")),
-    "calendrier identique appli / serveur : janvier 2027 = 1 marteleurs, 2 embuscade ; jours " + joursA, { jeuxA, jeuxS, joursA, joursS });
+  const jA = (jeuxA || "").replace(/["'\s]/g, "");
+  ok(jeuxA && jeuxS && jA === jeuxS.replace(/["'\s]/g, "") && joursA.replace(/\s/g, "") === joursS.replace(/\s/g, "") && /202701:marteleurs[,}]/.test(jA) && !/embuscade/.test(jA) && joursA.replace(/\s/g, "") === "[8,31]",
+    "calendrier identique appli / serveur : janvier 2027 = marteleurs (un seul petit jeu), l'embuscade en réserve (hors calendrier) ; jours " + joursA, { jeuxA, jeuxS, joursA, joursS });
+  ok(/pjEnregistrer\("embuscade"/.test(app.e) && /embuscade:\s*\{/.test(app.c) && /EN RÉSERVE/.test(app.e.split("\n")[0]) && /EN RÉSERVE/.test(srv.e.split("\n").slice(0, 4).join(" ")), "🗡️ l'embuscade est gardée en réserve (code appli et serveur intacts, marqués « EN RÉSERVE »)");
   const idx = lit("index.html"), sw = lit("sw.js");
   ok(/js\/23-pj\.js/.test(idx) && !/21-petits-jeux/.test(idx) && !/js\/pj\//.test(idx) && /23-pj/.test(sw), "index.html charge la base (js/23-pj.js), pas les 33 anciens petits jeux ; chaque jeu (js/pj/<id>.js) n'est chargé qu'à la demande");
   ok(["marteleurs", "embuscade"].every(id => new RegExp('pjEnregistrer\\("' + id + '"').test(lit("js/pj/" + id + ".js"))) && /VS_PJ\.marteleurs\s*=/.test(srv.m) && /VS_PJ\.embuscade\s*=/.test(srv.e), "chaque jeu s'enregistre (appli : pjEnregistrer, serveur : VS_PJ)");
   ok(!/#(?:f00|ff0000|0f0|00ff00)\b/i.test(app.m + app.e), "couleurs : jamais le rouge pur contre le vert pur (daltoniens) ; juste / raté se distinguent aussi par la forme (★ ✓ ✗)");
   ok(/tambour|battement/i.test(app.m) && !/SONS\.(vibrer|jouer)\(/.test(bloc(app.m, "MOTEUR-MARTELEURS")), "marteleurs : le moteur ne dépend jamais du son (le battement se voit : tambour qui pulse, lignes de mesure)");
 
-  /* ================= le monde : Kévin a déjà joué les deux jeux (parties honnêtes de robots, au serveur) ================= */
+  /* ================= le monde : Kévin a déjà joué aux marteleurs (partie honnête d'un robot, au serveur) ================= */
   const X = serveur(), sb = X.sb;
+  sb.quand("2027-01-07 23:58");
+  { const d = sb.post("k", { action: "semaine", op: "debut", jeu: "marteleurs" });
+    ok(!d.ok, "le 7 janvier à 23 h 58, le serveur refuse un jeton de départ des marteleurs (ouverts le 8)", d); }
   sb.quand("2027-01-08 09:00");
   { const pk = X.botMarteleurs(sb.pjGraine_("marteleurs", "202701-1", "", false), { sig: 30, pente: .2, seed: 4, stop: 30000 });
     const d = sb.post("k", { action: "semaine", op: "debut", jeu: "marteleurs" }); sb.avance(Math.ceil(pk.fin / 1000) + 2);
     const r = sb.post("k", { action: "semaine", op: "partie", jeu: "marteleurs", jeton: d.jeton, score: pk.score, duree: Math.round(pk.fin / 10) / 100, trace: sb.pjCoder_(pk.g, 1) });
     ok(r.ok, "(préparation) Kévin : une partie honnête des marteleurs (" + pk.score + " points) au serveur", r); }
-  sb.quand("2027-01-09 10:00");
+  sb.quand("2027-01-20 10:00");
 
   const b = await chromium.launch();
-  /* ================= 1 · la carte du Podium, 390 px clair et sombre ================= */
-  for (const sombre of [false, true]) {
-    const { ctx, p, err } = await ouvrir(b, { quand: "2027-01-09 10:00", X, session: { role: "perso", nom: "Clément" }, sombre });
+  /* ================= 1 · la carte du Podium, 390 px clair et sombre : le 5 (ouvre le 8) et le 20 (jouable) ================= */
+  for (const [jour, sombre] of [["2027-01-05 10:00", false], ["2027-01-20 10:00", false], ["2027-01-20 10:00", true]]) {
+    sb.quand(jour); const le20 = /-20 /.test(jour), nomC = (le20 ? "le 20" : "le 5") + " janvier (" + (sombre ? "sombre" : "clair") + ")";
+    const { ctx, p, err } = await ouvrir(b, { quand: jour, X, session: { role: "perso", nom: "Clément" }, sombre });
     await podium(p);
     const c = await p.evaluate(() => { const el = document.querySelector(".sem-bloc"); return el ? { h: el.querySelector(".sem-bh").innerText.replace(/\s+/g, " "), l: [...el.querySelectorAll(".sem-l li")].map(li => ({ t: li.innerText.replace(/\s+/g, " "), jouer: !!li.querySelector("[data-sem-jouer]") })) } : null; });
-    ok(c && /petits jeux du mois/i.test(c.h) && /rejouables à l'infini/.test(c.h) && /le 1er de chacun gagne 5 points \(2e : 3, 3e : 2, 4e : 1\)/.test(c.h) && c.l.length === 2 && /marteleurs/i.test(c.l[0].t) && /Petit jeu n°1/.test(c.l[0].t) && /du ven\. 8 janv\. au dim\. 31 janv\./.test(c.l[0].t) && c.l[0].jouer &&
-      /embuscade/i.test(c.l[1].t) && /Petit jeu n°2/.test(c.l[1].t) && /du sam\. 16 janv\. au dim\. 31 janv\./.test(c.l[1].t) && /ouvre le/.test(c.l[1].t) && !c.l[1].jouer, "le 9 janvier (" + (sombre ? "sombre" : "clair") + ") : la carte montre 🥁 n°1 (jouable, du 8 au 31) et 🗡️ n°2 (ouvre le 16)", c);
-    ok(!c || !/3 petits jeux|2 meilleurs|semaine/i.test(c.h + c.l.map(x => x.t).join(" ")), "la carte ne parle plus de « 3 petits jeux », de « 2 meilleurs » ni de « semaine »", c);
-    ok(!(await debordement(p)).length, "390 px " + (sombre ? "sombre" : "clair") + " : rien ne déborde", await debordement(p));
-    await p.locator(".sem-bloc").screenshot({ path: DOSSIER + "/carte-podium-" + (sombre ? "sombre" : "clair") + ".png" });
-    // le classement des jeux (🎮) : le barème dit que les deux petits jeux comptent
+    ok(c && /petit jeu du mois/i.test(c.h) && /rejouable à l'infini/.test(c.h) && /le 1er gagne 5 points \(2e : 3, 3e : 2, 4e : 1\)/.test(c.h) && c.l.length === 1 && /marteleurs/i.test(c.l[0].t) && /du ven\. 8 janv\. au dim\. 31 janv\./.test(c.l[0].t) &&
+      (le20 ? c.l[0].jouer && !/ouvre le/.test(c.l[0].t) : !c.l[0].jouer && /ouvre le 8/.test(c.l[0].t)) && !/embuscade|n°2/i.test(c.l[0].t),
+      nomC + " : la carte montre le SEUL petit jeu du mois, 🥁 les marteleurs (du 8 au 31), " + (le20 ? "jouable" : "« ouvre le 8 »"), c);
+    ok(!c || !/petits jeux|n°1|n°2|2 meilleurs|semaine/i.test(c.h + c.l.map(x => x.t).join(" ")), "la carte ne parle plus de « petits jeux » au pluriel, de « n°1 / n°2 », de « 2 meilleurs » ni de « semaine »", c);
+    ok(!(await debordement(p)).length, nomC + ", 390 px : rien ne déborde", await debordement(p));
+    await p.locator(".sem-bloc").screenshot({ path: DOSSIER + "/carte-podium-" + (le20 ? "20" : "5") + "-" + (sombre ? "sombre" : "clair") + ".png" });
     const bar = await p.evaluate(() => { try { const t = typeof htmlJxsBareme === "function" ? htmlJxsBareme() : document.body.innerText; return t; } catch (e) { return ""; } });
     ok(!/2 meilleurs/.test(bar), "nulle part le barème « 2 meilleurs sur 3 »");
-    ok(!err.length, "carte (" + (sombre ? "sombre" : "clair") + ") : 0 erreur JS", err); await ctx.close();
+    ok(!err.length, "carte, " + nomC + " : 0 erreur JS", err); await ctx.close();
   }
+  sb.quand("2027-01-20 10:00");
 
   /* ================= 2 · 🥁 les marteleurs, joués en entier par le pilote automatique, rejoués par le serveur ================= */
   let partieM = null;
-  { const reponses = [], { ctx, p, err, req } = await ouvrir(b, { quand: "2027-01-09 10:00", X, session: { role: "perso", nom: "Clément" }, reponses });
+  { const reponses = [], { ctx, p, err, req } = await ouvrir(b, { quand: "2027-01-20 10:00", X, session: { role: "perso", nom: "Clément" }, reponses });
     await podium(p);
     const avant = await p.evaluate(() => [...document.scripts].some(s => /js\/pj\//.test(s.src)));
     await p.click("[data-sem-jouer='202701-1']"); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
     const apres = await p.evaluate(() => [...document.scripts].filter(s => /js\/pj\//.test(s.src)).map(s => s.src.replace(/^.*\/js/, "js")));
     ok(apres.some(s => /^js\/pj\/marteleurs\.js\?v=/.test(s)), "le jeu est chargé à la demande (js/pj/marteleurs.js?v=…), avec le numéro de version", { avant, apres });
     const intro = await p.evaluate(() => { const v = document.querySelector(".sem-ov .avj-voile"); return { h: document.querySelector(".sem-ov .sem-k").innerText, regles: [...v.querySelectorAll(".pj-regles li")].map(x => x.innerText), fant: !v.querySelector(".avj-fant").hidden, f: v.querySelector(".avj-fant").innerText.replace(/\s+/g, " "), btn: v.querySelector("[data-semj='go']").innerText }; });
-    ok(/Petit jeu n°1 · janvier/i.test(intro.h) && intro.regles.length >= 3 && intro.regles.length <= 5 && intro.regles.every(r => r.length <= 150) && /Jouer/.test(intro.btn), "intro : « Petit jeu n°1 · janvier », " + intro.regles.length + " règles courtes, bouton ▶ Jouer", intro);
+    ok(/Petit jeu de janvier/i.test(intro.h) && !/n°/.test(intro.h) && intro.regles.length >= 3 && intro.regles.length <= 5 && intro.regles.every(r => r.length <= 150) && /Jouer/.test(intro.btn), "intro : « Petit jeu de janvier », " + intro.regles.length + " règles courtes, bouton ▶ Jouer", intro);
     ok(intro.fant && /Kévin/.test(intro.f) && /Aucun/.test(intro.f), "intro : le choix des fantômes (👑 Kévin le 1er · Aucun…)", intro.f);
     ok(!(await debordement(p)).length, "intro à 390 px : rien ne déborde", await debordement(p));
     ok(await jouerVisible(p), "intro : « ▶ Jouer » visible sans faire défiler");
@@ -177,22 +188,23 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
     ok(!err.length, "marteleurs : 0 erreur JS", err); await ctx.close();
   }
 
-  /* ================= 2 bis · 🗡️ l'embuscade (le 20 janvier), jouée en entier ================= */
-  sb.quand("2027-01-16 09:00");
-  { const pk = X.botEmbuscade(sb.pjGraine_("embuscade", "202701-2", "", false), { tau: 60, seed: 4, stop: 30000 });
+  /* ================= 2 bis · 🗡️ l'embuscade (EN RÉSERVE : placée pour le test en mai 2027, appli et serveur), jouée en entier ================= */
+  reserveS(X, 202705, "embuscade");
+  sb.quand("2027-05-08 09:00");
+  { const pk = X.botEmbuscade(sb.pjGraine_("embuscade", "202705-1", "", false), { tau: 60, seed: 4, stop: 30000 });
     const d = sb.post("k", { action: "semaine", op: "debut", jeu: "embuscade" }); sb.avance(Math.ceil(pk.fin / 1000) + 2);
     const r = sb.post("k", { action: "semaine", op: "partie", jeu: "embuscade", jeton: d.jeton, score: pk.score, duree: Math.round(pk.fin / 10) / 100, trace: sb.pjCoder_(pk.g, 3) });
     ok(r.ok, "(préparation) Kévin : une partie honnête de l'embuscade (" + pk.score + " points)", r); }
-  sb.quand("2027-01-20 18:00");
+  sb.quand("2027-05-20 18:00");
   let gestesE = null;
-  { const reponses = [], { ctx, p, err } = await ouvrir(b, { quand: "2027-01-20 18:00", X, session: { role: "perso", nom: "Clément" }, reponses, sombre: true });
+  { const reponses = [], { ctx, p, err } = await ouvrir(b, { quand: "2027-05-20 18:00", X, session: { role: "perso", nom: "Clément" }, reponses, sombre: true, reserve: [202705, "embuscade"] });
     await podium(p);
     const c = await p.evaluate(() => [...document.querySelectorAll(".sem-l li")].map(li => li.innerText.replace(/\s+/g, " ")));
     const jj = await p.evaluate(() => [...document.querySelectorAll(".sem-l li")].map(li => !!li.querySelector("[data-sem-jouer]")));
-    ok(c.length === 2 && /marteleurs/i.test(c[0]) && /Ton record/.test(c[0]) && /embuscade/i.test(c[1]) && jj[0] && jj[1], "le 20 janvier : les DEUX se jouent (🥁 n°1 jusqu'au 31, avec ton record ; 🗡️ n°2 depuis le 16)", { c, jj });
-    await p.click("[data-sem-jouer='202701-2']"); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
+    ok(c.length === 1 && /embuscade/i.test(c[0]) && jj[0], "le 20 mai (embuscade placée pour le test) : la carte montre une seule ligne, jouable", { c, jj });
+    await p.click("[data-sem-jouer='202705-1']"); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
     const intro = await p.evaluate(() => ({ h: document.querySelector(".sem-ov .sem-k").innerText, regles: [...document.querySelectorAll(".sem-ov .pj-regles li")].map(x => x.innerText) }));
-    ok(/Petit jeu n°2 · janvier/i.test(intro.h) && intro.regles.length >= 3 && intro.regles.length <= 5 && intro.regles.every(r => r.length <= 150), "intro de l'embuscade : « Petit jeu n°2 », " + intro.regles.length + " règles courtes", intro);
+    ok(/Petit jeu de mai/i.test(intro.h) && intro.regles.length >= 3 && intro.regles.length <= 5 && intro.regles.every(r => r.length <= 150), "intro de l'embuscade : « Petit jeu de mai », " + intro.regles.length + " règles courtes", intro);
     ok(!(await debordement(p)).length, "intro (sombre) à 390 px : rien ne déborde");
     ok(await jouerVisible(p), "intro (embuscade) : « ▶ Jouer » visible sans faire défiler");
     await p.locator(".sem-ov .sem-carte").screenshot({ path: DOSSIER + "/embuscade-1-intro.png" });
@@ -220,8 +232,8 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
       await p.setContent("<!doctype html><meta charset=utf-8><body></body>");
       for (const f of ["js/23-pj.js"]) await p.addScriptTag({ content: "var reduit=false,AV_MUET=false;function esc(s){return s}function avRond(){}function avTexte(){}function avCoeur(){}function avBorne(v,a,b){return Math.max(a,Math.min(b,v))}var SONS={actif:()=>false};" + bloc(lit(f), "PJ-COMMUN") + "\nwindow.pjAlea_=pjAlea_;window.pjGraine_=pjGraine_;window.pjCoder_=pjCoder_;window.pjLire_=pjLire_;window.pjRejouer_=pjRejouer_;" });
       await p.addScriptTag({ content: bloc(app.m, "MOTEUR-MARTELEURS") + "\n" + bloc(app.e, "MOTEUR-EMBUSCADE") + "\nwindow.MM=pjMoteurMarteleurs_;window.ME=pjMoteurEmbuscade_;" });
-      const ff = await p.evaluate(([tm, te]) => { const a = pjRejouer_(MM, pjGraine_("marteleurs", "202701-1", "", false), pjLire_(tm, 1, 9000), 900000), e = pjRejouer_(ME, pjGraine_("embuscade", "202701-2", "", false), pjLire_(te, 3, 9000), 900000); return { m: [a.score, a.fin], e: [e.score, e.fin] }; }, ["", gestesE ? gestesE.trace : ""]);
-      const mS = sb.pjRejouer_(sb.VS_PJ.marteleurs.moteur, sb.pjGraine_("marteleurs", "202701-1", "", false), [], 900000), eS = gestesE ? sb.pjRejouer_(sb.VS_PJ.embuscade.moteur, sb.pjGraine_("embuscade", "202701-2", "", false), sb.pjLire_(gestesE.trace, 3, 9000), 900000) : null;
+      const ff = await p.evaluate(([tm, te]) => { const a = pjRejouer_(MM, pjGraine_("marteleurs", "202701-1", "", false), pjLire_(tm, 1, 9000), 900000), e = pjRejouer_(ME, pjGraine_("embuscade", "202705-1", "", false), pjLire_(te, 3, 9000), 900000); return { m: [a.score, a.fin], e: [e.score, e.fin] }; }, ["", gestesE ? gestesE.trace : ""]);
+      const mS = sb.pjRejouer_(sb.VS_PJ.marteleurs.moteur, sb.pjGraine_("marteleurs", "202701-1", "", false), [], 900000), eS = gestesE ? sb.pjRejouer_(sb.VS_PJ.embuscade.moteur, sb.pjGraine_("embuscade", "202705-1", "", false), sb.pjLire_(gestesE.trace, 3, 9000), 900000) : null;
       ok(ff.m[0] === mS.score && ff.m[1] === mS.fin && eS && ff.e[0] === eS.score && ff.e[1] === eS.fin, "Firefox et le serveur rejouent la même partie de l'embuscade (celle du pilote) et une partie sans toucher des marteleurs : même score, même milliseconde (embuscade : " + ff.e.join(" pts, fin ") + " ms)", { ff, serveur: { m: [mS.score, mS.fin], e: eS && [eS.score, eS.fin] } });
       // une partie de robot jouée DANS Firefox, rejouée par le serveur
       const rob = await p.evaluate(() => { const M = MM(), E = M.nouvelle(pjGraine_("marteleurs", "202701-1", "", false)); E.ev = null; const g = []; let k = 0;
@@ -233,7 +245,7 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
       ok(!err.length, "Firefox : 0 erreur JS", err); await ctx.close(); await fb.close(); } }
 
   /* ================= 3 bis · fluidité : le 9/1, la course du mois roule sur le Podium, processeur ralenti ×4 ================= */
-  { const { ctx, p, err } = await ouvrir(b, { quand: "2027-01-09 10:00", X, session: { role: "admin" }, adminOn: true, admin: true, cle: "t", dsf: 1 });
+  { const { ctx, p, err } = await ouvrir(b, { quand: "2027-01-09 10:00", X, session: { role: "admin" }, adminOn: true, admin: true, cle: "t", dsf: 1, reserve: [202705, "embuscade"] });
     await p.evaluate(() => { try { ETAT.podium = "gp"; garder(); } catch (e) { } montrerVue("trophees"); rendreTrophees(); }); await p.waitForTimeout(1500);
     await p.evaluate(() => lancerDemo()); await p.waitForSelector(".gc-att [data-gc-go]", { timeout: 15000 }).catch(() => { });
     await p.evaluate(() => { const m = document.querySelector(".gc-att [data-gc-mode='2d']"); if (m) m.click(); }); await p.waitForTimeout(300);   // la salle d'attente de la grande course : 2D, ici
@@ -241,7 +253,7 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
     const roule = await p.evaluate(() => !!(GP_INST && GP_INST.api.enCours() && !enPauseGP()));
     ok(roule, "(préparation) la course du mois roule sur le Podium");
     const cdp = await ctx.newCDPSession(p); await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
-    for (const [cle, jeu] of [["202701-1", "marteleurs"], ["202701-2", "embuscade"]]) {
+    for (const [cle, jeu] of [["202701-1", "marteleurs"], ["202705-1", "embuscade"]]) {
       await p.evaluate(c => ouvrirSemaine(c, { apercu: true }), cle); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 15000 });
       const pause = await p.evaluate(() => ({ gp: enPauseGP(), cache: document.body.classList.contains("sem-ouvert"), visible: getComputedStyle(document.querySelector("main") || document.body.firstElementChild).display }));
       await p.click(".sem-ov [data-semj='go']"); await p.waitForTimeout(300);
@@ -263,17 +275,20 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
     const tuile = await p.evaluate(() => { const t = document.querySelector("[data-basem]"); return t ? t.innerText.replace(/\s+/g, " ") : null; });
     ok(!!tuile && /Les petits jeux de 2027/.test(tuile) && !/36/.test(tuile), "🛠️ Admin › Aperçus : la tuile s'appelle « Les petits jeux de 2027 » (" + tuile + ")");
     await p.click("[data-basem]"); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
-    const a = await p.evaluate(() => { const ov = document.querySelector(".sem-ov"); return { tabs: [...ov.querySelectorAll(".sem-tabs [data-sem-tab]")].map(x => x.innerText), h: ov.querySelector(".sem-k").innerText, clas: ov.querySelector(".sem-clas").innerText }; });
-    ok(a.tabs.join() === "🥁 n°1,🗡️ n°2" && /aperçu/i.test(a.h) && /Pilote A/.test(a.clas), "l'aperçu s'ouvre sur 🥁 n°1, avec les onglets n°1 / n°2 et un classement INVENTÉ", a);
-    for (const [cle, jeu] of [["202701-1", "marteleurs"], ["202701-2", "embuscade"]]) {
-      await p.evaluate(c => { const t = document.querySelector('[data-sem-tab="' + c + '"]'); if (t) t.click(); }, cle); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
+    const a = await p.evaluate(() => { const ov = document.querySelector(".sem-ov"); return { tabs: [...ov.querySelectorAll("[data-sem-tab]")].map(x => x.innerText.trim()), h: ov.querySelector(".sem-k").textContent, jeu: ov.querySelector("h3").innerText, clas: ov.querySelector(".sem-clas").innerText }; });
+    ok(a.tabs.join() === "janv.,févr.,mars,avr." && /Petit jeu de janvier · aperçu/i.test(a.h) && /marteleurs/i.test(a.jeu) && /Pilote A/.test(a.clas), "l'aperçu s'ouvre sur 🥁 les marteleurs (janvier), un onglet par mois (janv., févr., mars, avr.) et un classement INVENTÉ", a);
+    for (const [cle, jeu] of [["202701-1", "marteleurs"], ["202705-1", "embuscade"]]) {
+      if (jeu === "embuscade") await p.evaluate(() => { SEM_JEUX[202705] = "embuscade"; ouvrirSemaine("202705-1", { apercu: true }); });   // la réserve : placée pour le test
+      else await p.evaluate(c => { const t = document.querySelector('[data-sem-tab="' + c + '"]'); if (t) t.click(); }, cle);
+      await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
       await p.click(".sem-ov [data-semj='go']"); await p.waitForTimeout(150);
       const r = await piloter(p, { jeu, stop: 3, bruit: 0, marques: [] });
       const fin = await p.evaluate(() => (document.querySelector(".sem-ov .sem-envoi") || {}).innerText || "");
       ok(r.fin > 0 && /Aperçu : rien n'est envoyé/.test(fin), "aperçu · " + jeu + " : jouable jusqu'au bout, « rien n'est envoyé ni gardé »", { r, fin });
     }
     if (true) { await p.evaluate(() => { const t = document.querySelector('[data-sem-tab="202701-1"]'); if (t) t.click(); }); await p.waitForTimeout(400);
-      await p.locator(".sem-ov .sem-carte").screenshot({ path: DOSSIER + "/apercu-admin-onglets.png" }); }
+      await p.locator(".sem-ov .sem-carte").screenshot({ path: DOSSIER + "/apercu-admin-onglets.png" });
+      await p.evaluate(() => { delete SEM_JEUX[202705]; }); }
     const loc = await p.evaluate(() => ({ r: localStorage.getItem("versus.semRecords"), f: localStorage.getItem("versus.semFantomes"), q: localStorage.getItem("versus.semFile") }));
     ok(!req.length && !loc.r && !loc.f && !loc.q, "aperçu admin : AUCUNE requête « semaine », rien gardé sur l'appareil", { req: req.length, loc });
     ok(!err.length, "aperçu admin : 0 erreur JS", err); await ctx.close();
@@ -284,6 +299,7 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
   { const M = sb.VS_PJ.marteleurs.moteur(), Mt = [0, 30, 60, 120, 200].map(s => Math.round(60000 / (2 * M.croche(s * 1000))));
     console.log("   marteleurs · battements par minute à 0, 30, 60, 120, 200 s : " + Mt.join(", ") + " · niveaux des motifs : " + [0, 20, 45, 80].map(s => M.niveau(s * 1000)).join(", "));
     ok(Mt.every((v, i) => !i || v >= Mt[i - 1]) && Mt[0] <= 90 && Mt[4] >= 150, "marteleurs : le tempo monte (" + Mt[0] + " → " + Mt[4] + " battements par minute) et les motifs se compliquent (4 niveaux)");
+    // la difficulté de l'embuscade (en réserve) se mesure sur sa graine de référence « 202701-2 » (celle de son réglage, le 05/12/2026)
     const E = sb.VS_PJ.embuscade.moteur(), ge0 = sb.pjGraine_("embuscade", "202701-2", "", false);
     const n30 = E.max(ge0, 30000) / 2, n120 = (E.max(ge0, 120000) - E.max(ge0, 90000)) / 2;   // max = 2 points par ornithoptère parti
     console.log("   embuscade · ornithoptères : " + n30 + " pendant les 30 premières s, " + n120 + " entre 90 et 120 s");

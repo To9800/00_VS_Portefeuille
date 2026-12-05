@@ -62,7 +62,7 @@ Dans `.claude/agents/`, préfixés `moi-` ou `jeu-` (4 au plus par partie). Mét
 
 ### Renforts prévus (seulement au démarrage du chantier, puis retirés)
 - Décors 3D et cartes : un « directeur artistique » (beauté, effet waouh).
-- Teasers vidéo de décembre : adapter les agents vidéo de Chez moi (ton épique).
+- ~~Teasers vidéo~~ : abandonnés (Théo, 05/12/2026).
 - Copilote (Moi) : équipe allocation d'actifs, tendance/levier, test sur l'historique, fiscalité, avocat du diable.
 
 ## À revoir à la fin du tri (décision de Théo, 24/11)

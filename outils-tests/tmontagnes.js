@@ -214,7 +214,7 @@ const arret = p => p.evaluate(() => { __MT().auto = null; });
   { const { ctx, p, err, recus } = await ouvrir(b, { quand: "2027-05-05T10:00:00", session: joueur, jusqua: 202704, mois: 202705, lent: 2000 });
     await allerCourse(p); await p.evaluate(() => document.querySelector(".mj-carte.mj-t-montagnes [data-mj-montagnes]").click()); await p.waitForSelector(".mt-intro.on", { timeout: 8000 });
     await p.click(".mt-go"); await p.waitForTimeout(600); await doigt(p, "rate"); await p.waitForFunction(() => __MT().etat === "fin", null, { timeout: 20000 });
-    await p.waitForSelector(".mt-rejouer", { timeout: 5000 }); await p.click(".mt-rejouer"); await p.waitForTimeout(2600);
+    await p.waitForSelector(".mt-rejouer", { timeout: 5000 }); await p.evaluate(() => { __MT().auto = null; }); await p.click(".mt-rejouer"); await p.waitForTimeout(2600);   // la 2e partie attend (sans pilote : aucun « Raté » ne recouvre le message)
     const m = await p.evaluate(() => document.querySelector(".mt-msg").textContent);
     ok(recus.parties.length === 1 && recus.parties[0].jeton === "jt1" && recus.debuts === 2 && /Partie précédente/.test(m) && /EXEMPLE lent enregistré/.test(m), "relancé avant la réponse : la partie part avec SON jeton (jt1), et sa réponse est signalée (« Partie précédente : … ») pendant la nouvelle partie", { m, debuts: recus.debuts, jeton: recus.parties[0] && recus.parties[0].jeton });
     ok(!err.length, "relance rapide : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }

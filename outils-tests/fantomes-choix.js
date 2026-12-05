@@ -2,7 +2,18 @@
    comme le ver : « Les 2 · 👑 Le 1er · 👻 Mon record · Aucun ».
    Vérifie : le choix est là (« Les 2 » par défaut), il est respecté (les fantômes montrés : mon record envoyé à part par le serveur, le 1er du mois),
    il est gardé sur l'appareil (versus.fantMode), puis remet « Les 2 » pour la suite du test.
+   Captures de l'intro (390 px, ×2, clair et sombre) dans FANT_CAPTURES (par défaut <tmp>/versus-captures/fantomes-choix).
    o = { jeu: "hibou", intro: ".hib-intro.on", hook: "__HIB_TRACE", premier: "Clément" } ; ok(cond, texte, détail) = la fonction du test appelant. */
+const fs = require("fs"), path = require("path"), os = require("os");
+const DOS = process.env.FANT_CAPTURES || path.join(os.tmpdir(), "versus-captures", "fantomes-choix");
+async function captures(p, jeu) {
+  fs.mkdirSync(DOS, { recursive: true });
+  const sombre0 = await p.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches), cdp = await p.context().newCDPSession(p);
+  await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  for (const sch of ["light", "dark"]) { await p.emulateMedia({ colorScheme: sch }); await p.waitForTimeout(400);
+    await p.screenshot({ path: path.join(DOS, jeu + "-intro-" + (sch === "dark" ? "sombre" : "clair") + ".png") }); }
+  await cdp.send("Emulation.clearDeviceMetricsOverride"); await p.emulateMedia({ colorScheme: sombre0 ? "dark" : "light" }); await p.waitForTimeout(300); await cdp.detach();
+}
 module.exports = async function verifierChoixFantomes(p, ok, o) {
   await p.waitForSelector(o.intro + " .mj-fant:not([hidden])", { timeout: 8000 }).catch(() => null);
   const lire = () => p.evaluate(o => {
@@ -14,6 +25,7 @@ module.exports = async function verifierChoixFantomes(p, ok, o) {
   }, o);
   const clic = async v => { await p.click(o.intro + " .mj-fant [data-fant='" + v + "']"); await p.waitForTimeout(80); return lire(); };
   const deux = "moi,1er:" + o.premier;
+  await captures(p, o.jeu);
   let r = await lire();
   ok(r.vis && r.bt === "2*,or,moi,off" && r.m === deux, o.jeu + " · 👻 l'intro propose le choix des fantômes (Les 2 · Le 1er · Mon record · Aucun), « Les 2 » par défaut : mon record (envoyé à part par le serveur) et le 1er du mois", r);
   r = await clic("or"); ok(r.ls === "or" && r.bt === "2,or*,moi,off" && r.m === "1er:" + o.premier && /1er/.test(r.leg), o.jeu + " · 👻 « Le 1er » : seulement le 1er du mois, choix gardé sur l'appareil", r);

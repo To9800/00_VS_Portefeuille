@@ -175,7 +175,7 @@ function pjSon(k, dans) {
   } catch (e) { /* jamais bloquant */ }
 }
 /** 📳 une vibration d'AMBIANCE seulement (jamais une information : rien ne vibre sur iPhone ni sur Firefox) ; coupée avec le son */
-function pjVibrer(ms) { try { if (window.SONS && SONS.actif && SONS.actif() && navigator.vibrate) navigator.vibrate(ms); } catch (e) { } }
+function pjVibrer(ms) { try { if (window.SONS && SONS.vibrer) SONS.vibrer(ms); } catch (e) { } }   // comme les autres jeux : passe par SONS (vibrations coupées par Théo le 24/11)
 /** la couleur du pilote (les variables --p0… du thème, lues une fois) */
 function pjCouleur() {
   try { const i = D.personnes.findIndex(p => p.nom === moiVrai()), v = getComputedStyle(document.documentElement).getPropertyValue("--p" + (i < 0 ? 0 : i % 5)).trim(); return v || "#4C9AFF"; } catch (e) { return "#4C9AFF"; }

@@ -507,9 +507,13 @@ function allerVoirCourse(y) {
   ETAT.podium = "gp"; GP_ETAPE = null; GP_CHAUFFE = false; if (!(GP_INST && GP_INST.api.enCours())) ETAT.gp2d = "1"; garder();
   if (vueActive() !== "trophees") allerA("trophees"); if (vueActive() === "trophees") rendreTrophees();
   const viser = () => { const pi = document.getElementById("gp-piste"); if (!pi) return;
-    const h = document.querySelector("header.top"), haut = h && getComputedStyle(h).position !== "static" ? h.getBoundingClientRect().bottom : 0;
-    window.scrollTo(0, Math.max(0, pi.getBoundingClientRect().top + window.scrollY - haut - 8)); };
-  viser(); setTimeout(viser, 300);   // une 2e fois : la page a pu bouger (images, carte du mini-jeu)
+    const h = document.querySelector("header.top"), haut = h ? Math.max(0, h.getBoundingClientRect().bottom) : 0;   // l'en-tête, seulement s'il reste à l'écran
+    let y = pi.getBoundingClientRect().top + window.scrollY - haut - 8;   // la piste juste sous l'en-tête…
+    const go = document.querySelector("#v-trophees [data-rideau-go]"), nav = document.querySelector('nav[aria-label="Navigation"]');
+    if (go) { const bas = (nav && nav.getBoundingClientRect().top < innerHeight ? nav.getBoundingClientRect().top : innerHeight) - 12, yGo = go.getBoundingClientRect().bottom + window.scrollY - bas;
+      if (yGo > y) y = yGo; }   // …et « ▶ Regarder la course » au-dessus de la barre du bas (la piste reste en grande partie à l'écran)
+    window.scrollTo(0, Math.max(0, y)); };
+  viser(); viser(); setTimeout(viser, 300);   // 2e passe : l'en-tête collant a pu se replier ; 3e : la page a pu bouger (images, carte du mini-jeu)
 }
 document.addEventListener("click", ev => { const b = ev.target.closest && ev.target.closest("[data-rideau-voir], [data-nv-manche]"); if (!b) return;
   allerVoirCourse(+(b.dataset.rideauVoir || b.dataset.nvManche)); });

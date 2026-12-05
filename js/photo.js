@@ -3,7 +3,8 @@
    1. 📸 Phase photos : chacun cadre sa plus belle vue sur la carte 3D et la prend en photo (une seule, remplaçable tant que le vote n'est pas
       ouvert). On voit seulement « 3 photos sur 5 », jamais les photos des autres.
    2. 🗳️ Le vote s'ouvre dès que les 5 photos sont là (« 📸 Les 5 photos sont là : à toi de voter ! »), au plus tard à la date limite des photos
-      (sans les photos manquantes). Vote ANONYME : chacun classe les photos des autres (top 4 à 5 joueurs : 4 · 3 · 2 · 1 pts), jamais la sienne.
+      (sans les photos manquantes). Vote ANONYME : chacun classe les photos des autres (top 4 à 5 joueurs : 5 · 3 · 2 · 1 pts), jamais la sienne.
+   ⚖️ Égalité en tête (Théo, 06/12) : une finale entre les seules photos à égalité ; les autres choisissent leur préférée (une voix) ; encore à égalité : ex aequo.
    3. 🏆 Le résultat se dévoile quand les 5 votes sont faits, ou à la fin de la période de vote ; il faut avoir voté pour gagner. Le gagnant :
       +2 points (Noël : dans la course au roi de Noël). Sa photo devient la carte postale du mois (vitrine › 📸 Cartes postales).
    Noël 2026 : case 13 de l'Avent. La photo se prend sur la carte du Podium (vue 📺 Visite en 3D) : une barre « 📸 Prendre la photo » s'y pose.
@@ -38,10 +39,12 @@ function photoMonter(zone) {
   zone.addEventListener("click", e => photoClic(e, zone));
   return { stop() { } };
 }
+/** une horloge aaaammjjhhmm : « 24 décembre à 20 h » */
+function phHeure(t) { const j = Math.floor(t / 10000), h = Math.floor(t / 100) % 100, m = t % 100; return phDate(j) + " à " + h + " h" + (m ? " " + String(m).padStart(2, "0") : ""); }
 function photoCompteTxt(c, quoi) { return c.n + " " + quoi + (c.n > 1 ? "s" : "") + " sur " + c.sur; }
 function photoRendre(zone, P) {
   if (!P) { zone.innerHTML = '<p class="ph-att">📴 Le concours photo n\'a pas pu se charger : réessaie dans un instant.</p>'; return; }
-  const c = P.compte || { photos: P.nb || 0, votes: 0, sur: 5 }, regle = '<p class="ph-regle">Classement des votes : 1re ' + P.points[0] + " pts · 2e " + P.points[1] + " · 3e " + P.points[2] + " · 4e " + P.points[3] + " · il faut avoir voté pour gagner · 🏆 le gagnant : +" + P.bonus + " points" + (P.avent ? " dans la course au roi de Noël" : "") + ".</p>";
+  const c = P.compte || { photos: P.nb || 0, votes: 0, sur: 5 }, regle = '<p class="ph-regle">Classement des votes : 1re ' + P.points[0] + " pts · 2e " + P.points[1] + " · 3e " + P.points[2] + " · 4e " + P.points[3] + " · il faut avoir voté pour gagner · ⚖️ égalité en tête : une finale entre les photos à égalité (les autres choisissent leur préférée), encore à égalité : ex aequo · 🏆 le gagnant : +" + P.bonus + " points" + (P.avent ? " dans la course au roi de Noël" : "") + ".</p>";
   let h = "";
   if (P.phase === "avant") h = '<p class="ph-t">Le concours photo ouvre le ' + phDate(P.dates.photoDe) + ".</p>";
   else if (P.phase === "photo") {
@@ -51,7 +54,7 @@ function photoRendre(zone, P) {
       (P.peut ? '<div class="btn-row"><button class="btn acc" type="button" data-ph-carte>' + (P.moi ? "🔁 Refaire ma photo" : "📸 Aller prendre ma photo") + "</button></div>"
         : '<p class="ph-t">❄️ Il fallait ouvrir cette case le jour même pour participer.</p>') +
       '<p class="ph-quand">🗳️ Le vote s\'ouvre dès que les ' + c.sur + " photos sont là, au plus tard le " + phDate(P.dates.voteDe) + ".</p>" + regle;
-  } else if (P.phase === "vote" || P.phase === "attente") {
+  } else if (P.phase === "vote") {
     if (PHOTO_VOTE.id !== P.id) { PHOTO_VOTE.id = P.id; PHOTO_VOTE.l = (P.monVote || []).slice(); }
     const autres = (P.photos || []).filter(x => !x.mienne), attendu = Math.min(P.points.length, autres.length), complet = c.photos >= c.sur;
     h = '<p class="ph-banniere">' + (complet ? "📸 Les " + c.sur + " photos sont là : à toi de voter !" : "📸 Le vote est ouvert (" + photoCompteTxt({ n: c.photos, sur: c.sur }, "photo") + ")") + "</p>" +
@@ -61,13 +64,27 @@ function photoRendre(zone, P) {
           '<span class="ph-cadre"><img data-ph-tok="' + esc(x.tok) + '" alt=""></span>' + (x.mienne ? '<i class="ph-badge moi">ta photo</i>' : r >= 0 ? '<i class="ph-badge">' + (r + 1) + "</i>" : "") + "</button>"; }).join("") + "</div>" +
       (P.peut ? '<div class="btn-row"><button class="btn acc" type="button" data-ph-voter' + (PHOTO_VOTE.l.length === attendu && attendu ? "" : " disabled") + ">🗳️ " + (P.aVote ? "Changer mon vote" : "Valider mon vote") + "</button></div>" : "") +
       '<p class="ph-compte" data-ph-compte>🗳️ <b>' + photoCompteTxt({ n: c.votes, sur: c.sur }, "vote") + "</b>" + (P.aVote ? " · ✓ tu as voté" : "") + "</p>" +
-      '<p class="ph-quand">🏆 Le résultat se dévoile quand les ' + c.sur + " votes sont faits, au plus tard le " + phDate(P.dates.resultat) + ".</p>" + regle;
+      '<p class="ph-quand">🏆 Le vote se ferme quand les ' + c.sur + " votes sont faits, au plus tard le " + phDate(P.dates.voteA) + " à 23 h 59" + (P.dates.finaleA ? " ; en cas d'égalité en tête, finale jusqu'au " + phHeure(P.dates.finaleA) : "") + ".</p>" + regle;
+  } else if (P.phase === "finale") {   // ⚖️ la finale : une voix, jamais pour les auteurs en finale
+    const F = P.finale || { photos: [], compte: { n: 0, sur: 0 } }, nf = F.photos.length;
+    if (PHOTO_VOTE.id !== P.id + "/f") { PHOTO_VOTE.id = P.id + "/f"; PHOTO_VOTE.l = F.monChoix ? [F.monChoix] : []; }
+    h = '<p class="ph-banniere ph-finale">' + (F.enFinale ? "⚖️ Égalité ! Ta photo est en finale : les autres départagent" : "⚖️ Égalité ! Finale entre " + nf + " photos : à toi de départager") + "</p>" +
+      '<p class="ph-t">' + (F.peut ? "Touche ta photo préférée parmi les " + nf + " à égalité, puis valide : une seule voix (tu peux changer d'avis jusqu'à la fin). Toujours anonyme." : F.enFinale ? "Les auteurs des photos en finale ne votent pas : on attend le choix des autres. Toujours anonyme." : "❄️ Il fallait ouvrir cette case le jour même pour voter.") + "</p>" +
+      '<div class="ph-grille">' + F.photos.map(x => { const on = PHOTO_VOTE.l[0] === x.tok;
+        return '<button type="button" class="ph-it' + (x.mienne ? " mienne" : "") + (on ? " choisie" : "") + '" ' + (F.peut && !x.mienne ? "" : "disabled ") + 'data-ph-finale="' + esc(x.tok) + '" aria-pressed="' + on + '" aria-label="' + (x.mienne ? "Ta photo, en finale" : on ? "Ta préférée" : "Photo de la finale") + '">' +
+          '<span class="ph-cadre"><img data-ph-tok="' + esc(x.tok) + '" alt=""></span>' + (x.mienne ? '<i class="ph-badge moi">ta photo</i>' : on ? '<i class="ph-badge">❤️</i>' : "") + "</button>"; }).join("") + "</div>" +
+      (F.peut ? '<div class="btn-row"><button class="btn acc" type="button" data-ph-fvoter' + (PHOTO_VOTE.l.length ? "" : " disabled") + ">⚖️ " + (F.monChoix ? "Changer mon choix" : "Valider mon choix") + "</button></div>" : "") +
+      '<p class="ph-compte" data-ph-compte>⚖️ <b>' + photoCompteTxt(F.compte, "voix").replace("voixs", "voix") + "</b>" + (F.monChoix ? " · ✓ tu as choisi" : "") + "</p>" +
+      '<p class="ph-quand">🏆 La finale se ferme quand tous ont choisi, au plus tard le ' + phHeure(P.dates.finaleA) + ". Le plus de voix gagne ; encore à égalité : les photos gagnent ex aequo.</p>";
   } else {
-    const R = P.resultat || [], g = R.find(x => x.gagnant), MED = ["🥇", "🥈", "🥉"];
-    h = '<p class="ph-banniere">' + (g ? "🏆 " + esc(g.nom) + " gagne le concours photo : +" + P.bonus + " points" + (P.avent ? " dans la course au roi de Noël" : "") + " !" : "🏆 Pas de gagnant : personne n'a voté.") + "</p>" +
-      '<ol class="ph-res">' + R.map((x, k) => '<li class="' + (x.gagnant ? "or" : "") + '"><span class="ph-cadre"><img data-ph-tok="' + esc(x.tok) + '" alt="La photo de ' + esc(x.nom) + '"></span><span class="ph-rl"><b>' + (MED[k] || k + 1 + "e") + " " + esc(x.nom) + "</b><small>" + x.pts + " pt" + (x.pts > 1 ? "s" : "") +
-        (x.vote ? "" : " · n'a pas voté : ne peut pas gagner") + "</small></span></li>").join("") + "</ol>" +
-      (g ? '<p class="ph-quand">📸 Sa photo devient la carte postale du mois : Podium › 🗄️ Vitrine.</p>' : "");
+    const R = P.resultat || [], G = R.filter(x => x.gagnant), g = G[0], MED = ["🥇", "🥈", "🥉"], FV = P.finaleRes ? P.finaleRes.voix : null, ou = l => l.length > 1 ? l.slice(0, -1).join(", ") + " et " + l[l.length - 1] : l[0];
+    const roi = P.avent ? " dans la course au roi de Noël" : "";
+    h = '<p class="ph-banniere">' + (G.length > 1 ? "🏆 Ex aequo ! " + esc(ou(G.map(x => x.nom))) + " gagnent le concours photo : +" + P.bonus + " points chacun" + roi + " !"
+        : g ? "🏆 " + esc(g.nom) + " gagne le concours photo" + (FV ? " en finale" : "") + " : +" + P.bonus + " points" + roi + " !" : "🏆 Pas de gagnant : personne n'a voté.") + "</p>" +
+      '<ol class="ph-res">' + R.map((x, k) => '<li class="' + (x.gagnant ? "or" : "") + '"><span class="ph-cadre"><img data-ph-tok="' + esc(x.tok) + '" alt="La photo de ' + esc(x.nom) + '"></span><span class="ph-rl"><b>' + (x.gagnant ? "🥇" : MED[k] || k + 1 + "e") + " " + esc(x.nom) + "</b><small>" + x.pts + " pt" + (x.pts > 1 ? "s" : "") +
+        (FV && x.nom in FV ? " · ⚖️ finale : " + FV[x.nom] + " voix" : "") + (x.vote ? "" : " · n'a pas voté : ne peut pas gagner") + "</small></span></li>").join("") + "</ol>" +
+      (G.length > 1 ? '<p class="ph-quand">⚖️ Toujours à égalité après la finale : ' + G.length + " gagnants. 📸 Leurs photos deviennent toutes cartes postales du mois : Podium › 🗄️ Vitrine.</p>"
+        : g ? '<p class="ph-quand">📸 Sa photo devient la carte postale du mois : Podium › 🗄️ Vitrine.</p>' : "");
   }
   zone.innerHTML = h; photoRemplir(zone, P.id);
 }
@@ -77,6 +94,11 @@ async function photoClic(e, zone) {
   if (b.dataset.phClasser) { const t = b.dataset.phClasser, i = PHOTO_VOTE.l.indexOf(t), P = PHOTO, n = Math.min(P.points.length, (P.photos || []).filter(x => !x.mienne).length);
     if (i >= 0) PHOTO_VOTE.l.splice(i, 1); else if (PHOTO_VOTE.l.length < n) PHOTO_VOTE.l.push(t);
     photoRendre(zone, P); return; }
+  if (b.dataset.phFinale) { PHOTO_VOTE.l = PHOTO_VOTE.l[0] === b.dataset.phFinale ? [] : [b.dataset.phFinale]; photoRendre(zone, PHOTO); return; }
+  if (b.dataset.phFvoter !== undefined) { b.disabled = true;
+    const r = await posterAdmin({ action: "photo", op: "voter", id: PHOTO.id, choix: PHOTO_VOTE.l[0] });
+    if (r && r.ok) { PHOTO = r.photo; PHOTO_T = Date.now(); toast(r.message || "⚖️ Voix enregistrée."); } else { toast("⚠️ " + ((r && r.message) || "Choix impossible pour le moment.")); await photoCharger(true); }
+    if (zone.isConnected) photoRendre(zone, PHOTO); return; }
   if (b.dataset.phVoter !== undefined) { b.disabled = true;
     const r = await posterAdmin({ action: "photo", op: "voter", id: PHOTO.id, ordre: PHOTO_VOTE.l.slice() });
     if (r && r.ok) { PHOTO = r.photo; PHOTO_T = Date.now(); toast(r.message || "🗳️ Vote enregistré."); } else { toast("⚠️ " + ((r && r.message) || "Vote impossible pour le moment.")); await photoCharger(true); }
@@ -133,7 +155,7 @@ async function photoChargerCartes() {
 function htmlCartesPostales() {
   if (PHOTO_CP === null) { if (typeof SOURCE !== "undefined" && SOURCE === "api") photoChargerCartes().then(l => { if (l && l.length && typeof rendreTrophees === "function" && document.querySelector(".mvit")) rendreTrophees(); }); return ""; }
   if (!PHOTO_CP.length) return "";
-  return '<section class="ph-cp" id="ph-cp"><h3 class="s-h3">📸 Cartes postales <small>les photos gagnantes des concours photo</small></h3><div class="ph-cp-l">' + PHOTO_CP.map(c => '<figure class="ph-cp-it"><span class="ph-cadre"><img data-ph-cp="' + esc(c.id) + '" data-ph-tok="' + esc(c.tok) + '" alt="La carte postale de ' + esc(phMois(c.quand)) + '"></span><figcaption><b>' + esc(phMois(c.quand)) + "</b><small>📸 " + esc(c.gagnant) + (c.carte ? " · " + esc(c.carte) : "") + "</small></figcaption></figure>").join("") + "</div></section>";
+  return '<section class="ph-cp" id="ph-cp"><h3 class="s-h3">📸 Cartes postales <small>les photos gagnantes des concours photo</small></h3><div class="ph-cp-l">' + PHOTO_CP.map(c => '<figure class="ph-cp-it"><span class="ph-cadre"><img data-ph-cp="' + esc(c.id) + '" data-ph-tok="' + esc(c.tok) + '" alt="La carte postale de ' + esc(phMois(c.quand)) + '"></span><figcaption><b>' + esc(phMois(c.quand)) + "</b><small>📸 " + esc(c.gagnant) + (c.exaequo ? " · ex aequo" : "") + (c.carte ? " · " + esc(c.carte) : "") + "</small></figcaption></figure>").join("") + "</div></section>";
 }
 function photoRemplirCartes() { document.querySelectorAll("img[data-ph-cp]:not([src])").forEach(async im => { const u = await photoImage(im.dataset.phCp, im.dataset.phTok); if (u && im.isConnected) im.src = u; }); }
 /** le lien discret, en bas des stats du mois */

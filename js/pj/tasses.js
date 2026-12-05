@@ -87,8 +87,9 @@ function tassesFond(G) {
   c.fillStyle = "#D8CCB4"; c.fillRect(-10, 300, 340, 24); c.fillStyle = "#2F5FC4"; c.fillRect(-10, 306, 340, 4); c.fillStyle = "#E0B23C"; c.fillRect(-10, 300, 340, 2);
   for (let x = -6; x < 330; x += 22) { c.fillStyle = "#D8CCB4"; c.beginPath(); c.arc(x + 11, 324, 11, 0, Math.PI); c.fill(); }
   c.fillStyle = "#3A2A4A"; c.fillRect(-10, 335, 340, 70);
-  c.fillStyle = "#C8344A"; c.beginPath(); c.ellipse(36, 226, 15, 12, 0, 0, 7); c.fill(); c.fillRect(48, 218, 12, 4); c.fillStyle = "#E0B23C"; c.fillRect(30, 211, 12, 4); c.beginPath(); c.arc(36, 210, 3, 0, 7); c.fill();   // la théière
-  [[290, 228, "#F2A0AE"], [302, 230, "#FFF0B0"], [278, 230, "#8FB0F0"]].forEach(([x, y, col]) => { c.fillStyle = col; c.fillRect(x - 5, y - 4, 10, 6); c.fillStyle = "#C8344A"; c.fillRect(x - 1, y - 7, 2, 3); });
+  // la théière géante du chapelier, au loin sur la colline (jamais derrière une tasse)
+  c.fillStyle = "#4A3A7A"; c.beginPath(); c.ellipse(70, 192, 22, 16, 0, 0, 7); c.fill(); c.fillRect(88, 183, 20, 5); c.beginPath(); c.moveTo(50, 186); c.quadraticCurveTo(38, 192, 50, 200); c.lineWidth = 4; c.strokeStyle = "#4A3A7A"; c.stroke();
+  c.fillStyle = "#E0B23C"; c.fillRect(62, 174, 16, 4); c.beginPath(); c.arc(70, 172, 3.5, 0, 7); c.fill();
   return o;
 }
 /** une tasse retournée (le bord en bas) : col = indice de couleur ; x, y = le bas du bord ; w = largeur ; s = échelle (devant / derrière) */
@@ -103,6 +104,7 @@ function tassesTasse(c, x, y, w, col, s) {
 }
 /** le chat (rayé bleu et violet, yeux d'or) ; seul = son sourire seulement */
 function tassesChat(c, x, y, a, sourireSeul) {
+  if (sourireSeul) { c.globalAlpha = a * .35; c.fillStyle = "#C8B0F0"; c.beginPath(); c.ellipse(x, y - 8, 22, 13, 0, 0, 7); c.fill(); }   // une lueur, pour qu'on le voie bien
   c.globalAlpha = a;
   if (!sourireSeul) { c.fillStyle = "#5B6FD0"; c.beginPath(); c.ellipse(x, y - 14, 17, 14, 0, 0, 7); c.fill();
     c.beginPath(); c.moveTo(x - 15, y - 22); c.lineTo(x - 12, y - 36); c.lineTo(x - 4, y - 26); c.fill(); c.beginPath(); c.moveTo(x + 15, y - 22); c.lineTo(x + 12, y - 36); c.lineTo(x + 4, y - 26); c.fill();

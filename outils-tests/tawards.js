@@ -13,7 +13,7 @@ const donnees = session => ({ ok: true, version: 108, genere: "2027-12-16T10:00:
   marche: { indices: ["S&P 500"], mois: [[202611, .005]], resume: [], dateComparaison: null, tauxSansRisque: .03, libelleDepuis: "" }, marchesMoi: null, objectifs: [], journal: [],
   ecurie: {}, exclusifs: {}, cartes: {}, duels: {}, pronos: {}, votes: {}, rivaux: {}, etapes: {}, liaison: { active: true, personnes: [] }, lignes: {}, premierMillion: null, session, monRappel: null, rappelsReleve: {},
   mesCartes: {}, mesDuels: {}, mesPronos: {}, monRival: {}, monVote: {} });
-const RES = { participants: 4, d2: [{ c: "monza", pct: 92, champ: 3 }, { c: "spa", pct: 70, champ: 1 }, { c: "miami", pct: 61, champ: 0 }, { c: "djeddah", pct: 40, champ: 0 }], d3: [{ c: "suzuka", pct: 88, champ: 2 }, { c: "abudhabi", pct: 80, champ: 2 }, { c: "spa", pct: 50, champ: 0 }], jeux: [{ j: "glissade", pct: 50 }, { j: "toile", pct: 25 }, { j: "chat", pct: 25 }] };
+const RES = { participants: 4, d2: [{ c: "monza", pct: 92, champ: 3 }, { c: "spa", pct: 70, champ: 1 }, { c: "miami", pct: 61, champ: 0 }, { c: "djeddah", pct: 40, champ: 0 }], d3: [{ c: "suzuka", pct: 88, champ: 2 }, { c: "abudhabi", pct: 80, champ: 2 }, { c: "spa", pct: 50, champ: 0 }], jeux: [{ j: "202703", pts: 11, or: 3, pct: 46 }, { j: "202701", pts: 7, or: 1, pct: 29 }, { j: "202702", pts: 6, or: 0, pct: 25 }] };
 const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t + (c || d === undefined ? "" : "  →  " + JSON.stringify(d).slice(0, 400))); };
 const nettoyer = p => p.evaluate(() => document.querySelectorAll(".revel, .tuto, .ba, .mj-rev, .nvs, .ere-voile, .fc-voile, .bulle-portrait, .av-ov").forEach(x => x.remove()));
 async function ouvrir(b, quand, session, o) {
@@ -116,7 +116,7 @@ async function duels(p, n, autre) { for (let i = 0; i < n; i++) { await p.click(
   // D · résultats dans les Stats, le 2 janvier 2028
   for (const admin of [true, false]) { const { ctx, p, err, aw } = await ouvrir(b, "2028-01-02T10:00:00", admin ? { role: "admin" } : { role: "perso", nom: "Kévin" }, { admin, res: true, ouvert: false });
     const h = await p.evaluate(async () => { const x = htmlAwardsStats(); await new Promise(r => setTimeout(r, 800)); const d = document.createElement("div"); d.innerHTML = htmlAwardsStats(); return d.innerText; });
-    if (admin) ok(/Versus Awards 2027/.test(h) && /92 % de duels gagnés/.test(h) && /Glissade|glissade|🛷/i.test(h) && /Les cartes sont superbes/.test(h), "2/1/2028, admin : résultats dans 📊 Stats (podiums, jeu, les mots sans nom)", h.slice(0, 300));
+    if (admin) ok(/Versus Awards 2027/.test(h) && /92 % de duels gagnés/.test(h) && /🥇 🦩 Le croquet de la Reine/.test(h) && /🥇 de 3 pilotes · 46 % des points/.test(h) && /Les cartes sont superbes/.test(h), "2/1/2028, admin : résultats dans 📊 Stats (podiums, jeu, les mots sans nom)", h.slice(0, 300));
     else ok(h === "" && !aw.length, "2/1/2028, joueur : rien tant que c'est réservé à l'admin", h);
     ok(!err.length, "résultats : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
   await b.close(); console.log(ko.length ? "\n✗ " + ko.length + " NON" : "\n✓ Tout est OUI"); process.exit(ko.length ? 1 : 0);

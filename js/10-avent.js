@@ -220,6 +220,8 @@ const AV_BORNES = { cadeaux: [0, 10000], renne: [0, 1500], pile: [0, 400], boule
 // (outils-tests/tavent-faisable.js, MESURE=1 TMAX=1200) : une vraie longue partie n'est jamais coupée. Mêmes bornes à mettre côté serveur (versus/Avent.js).
 /** Avent 26/11 · les décimales gardées par le serveur (Avent.js, dec ; les autres jeux : entiers) : le score est arrondi PAREIL avant d'être comparé, gardé et envoyé */
 const AV_DEC = { memory: 1, bonshommes: 1, feux: 0 };
+// 🧭 (Théo, 05/12/2026) la course d'orientation (case 9, js/orientation.js) : un temps en secondes, au dixième ; au moins 6 balises × 2 s (serveur : Orientation.js)
+AV_BORNES.orientation = [12, 3600]; AV_DEC.orientation = 1;
 function avArrondi(id, v) { if (typeof v !== "number" || !isFinite(v)) return v; const d = AV_DEC[id]; if (d === undefined) return Math.round(v); const p = Math.pow(10, d); return Math.round(v * p) / p; }
 function scoreValide(id, v) { const b = AV_BORNES[id]; return typeof v === "number" && isFinite(v) && (!b || (v >= b[0] && v <= b[1])); }
 /** « 1 cadeau », « 3 cadeaux » : l'unité s'accorde (rien à faire pour s, ms, m, « sur 5 ») */
@@ -660,6 +662,9 @@ const JEUX_AVENT = {
         if (rt < 100) { avFauxDepart(G, "Faux départ ! (trop tôt pour être humain)"); return; }   // v20.62 : sous 100 ms = faux départ, comme au serveur
         S.es.push(rt); S.txt = Math.round(rt) + " ms !"; G.son("go"); S.ph = "pause"; S.tm = 0; } } }
 };
+/* 🧭 (Théo, 05/12/2026) · la course d'orientation : pas un jeu 2D, une course sur la carte 3D (js/orientation.js) ; « carte » = sa case l'ouvre elle-même */
+JEUX_AVENT.orientation = { nom: "La course d'orientation", ico: "🧭", unite: "s", bas: true, chrono: true, carte: true, fmt: s => (typeof oriDuree === "function" ? oriDuree(s) : s.toFixed(1).replace(".", ",") + " s"),
+  aide: "Six balises numérotées sur la carte 3D de l'Atelier : trouve-les dans l'ordre, le plus vite possible. Aucun indice." };
 aventMigrerVies();   // 02/12 : une fois par appareil (records des jeux passés aux 3 vies)
 function avNouvelleGrille(G) { const S = G.s, n = S.n; S.lim = Math.max(1.5, .53 + .03 * n * n, Math.max(.6 + .04 * n * n - .005 * Math.max(0, G.score - 45), 5 - G.score * .06 - G.t * .01)); S.reste = S.lim; S.d = Math.floor(Math.random() * n * n); S.v = [{ nezBrun: true }, { sansBois: true }, { clair: true }, { sens: true }][Math.floor(Math.random() * 4)]; }   // ✅ plancher du temps par grille selon la taille (3×3 → 8×8 : de 1,5 s à 3,2 s) pour voir, chercher et toucher ; après 45, il baisse doucement jusqu'à la limite humaine (0,25 s + 0,03 s par renne + le geste)
 function avNouvellesChaussettes(G) { const S = G.s, c = S.cordes || 0, nc = c < 15 ? 0 : Math.max(2, 6 - Math.floor((c - 15) / 5)), coul = avMelange([0, 1, 2, 3, 4, 5]).slice(0, nc);
@@ -929,7 +934,8 @@ const CASES_AVENT = {
   2: { type: "jeu", jeu: "cadeaux" }, 3: { type: "jeu", jeu: "renne" }, 4: { type: "jeu", jeu: "pile" },
   5: { type: "texte", ico: "😄", titre: "La blague du paddock", texte: "Pourquoi le traîneau du Père Noël ne prend-il jamais de pénalité ?\n\n… Parce qu'il ne dépasse personne : il survole tout le monde !" },
   6: { type: "jeu", jeu: "boules" }, 7: { type: "jeu", jeu: "memory" }, 8: { type: "jeu", jeu: "cheminees" },
-  9: { type: "texte", ico: "🔧", titre: "Les potins de l'Atelier", texte: "À l'Atelier du Père Noël, les lutins mécaniciens ont un secret de fabrication : ils changent les quatre roues d'un traîneau en moins de temps qu'il n'en faut pour emballer une chaussette.\n\nOn raconte même qu'un renne a déjà tenté de doubler par l'intérieur dans le dernier virage. Il a fini dans un tas de rubans." },
+  9: { type: "orientation", jeu: "orientation", ico: "🧭", titre: "La course d'orientation",
+    ancien: { type: "texte", ico: "🔧", titre: "Les potins de l'Atelier", texte: "À l'Atelier du Père Noël, les lutins mécaniciens ont un secret de fabrication : ils changent les quatre roues d'un traîneau en moins de temps qu'il n'en faut pour emballer une chaussette.\n\nOn raconte même qu'un renne a déjà tenté de doubler par l'intérieur dans le dernier virage. Il a fini dans un tas de rubans." } },   // 🧭 05/12/2026 (Théo) : la course d'orientation (js/orientation.js, serveur versus/Orientation.js) à la place des « potins de l'Atelier » ; bascule VS_AVENT_NOUVEAU_9
   10: { type: "jeu", jeu: "flocons" }, 11: { type: "jeu", jeu: "chaussettes" }, 12: { type: "jeu", jeu: "bonshommes" },
   13: { type: "photo", ico: "📸", titre: "Le concours photo de Noël",
     ancien: { type: "compte", ico: "⏳", titre: "Le compte à rebours", texte: "Le 20 décembre, une annonce t'attend dans l'appli. Les lutins gardent l'enveloppe sous clé d'ici là : pas la peine de les chatouiller." } },   // 📸 05/12/2026 (Théo) : à la place du « compte à rebours » vers l'annonce du 20 ; js/photo.js, serveur versus/Photo.js
@@ -983,7 +989,7 @@ function svgPaquetEntree(jd) {
     '<g transform="rotate(-8 10 28)"><rect x="5" y="24" width="12" height="8.5" rx="2" fill="#FFFDF5"/><text x="11" y="30.7" text-anchor="middle" font-size="7.4" font-weight="800" fill="#6B1420">' + jd + "</text></g></svg>";
 }
 /** la petite ligne au-dessus du titre de la carte */
-function kickerCase(c) { return c.type === "jeu" && JEUX_AVENT[c.jeu].enquete ? "🔎 Enquête de Noël" : c.type === "jeu" ? "🎮 Jeu de Noël" : c.type === "cadeau" ? "🎄 Le cadeau de Noël" : c.type === "photo" ? "📸 Concours photo" : c.type === "annonce" ? "📣 Grand jour" : c.type === "scene" ? "🛷 Premier jour" : "🎁 Surprise"; }
+function kickerCase(c) { return c.type === "jeu" && JEUX_AVENT[c.jeu].enquete ? "🔎 Enquête de Noël" : c.type === "jeu" || c.type === "orientation" ? "🎮 Jeu de Noël" : c.type === "cadeau" ? "🎄 Le cadeau de Noël" : c.type === "photo" ? "📸 Concours photo" : c.type === "annonce" ? "📣 Grand jour" : c.type === "scene" ? "🛷 Premier jour" : "🎁 Surprise"; }
 /** l'en-tête illustré de la carte (ciel, aurore, lune, traîneau, sapins, guirlande) et son sceau doré « 5 DÉC. » ; le 24 : grand sceau et rayons dorés */
 function htmlEnteteCase(n) {
   return '<div class="av-entete"><svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="av-ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B1640"/><stop offset="1" stop-color="#2B4A8F"/></linearGradient>' +
@@ -1286,11 +1292,12 @@ function ouvrirCaseAvent(n, apres, depuis) {
   else if (c.type === "scene") corps = '<div class="av-jeu av-scene"></div><p class="av-t">' + esc(c.texte) + "</p>";
   else if (c.type === "compte") { const r = joursAvantAnnonce(); corps = '<div class="av-rebours"><span>' + (r > 0 ? "J-" + r : "🎉") + "</span><small>" + (r > 1 ? "avant l'annonce du 20 décembre" : r === 1 ? "demain, l'annonce !" : "l'annonce est arrivée") + '</small></div><p class="av-t">' + esc(c.texte) + "</p>"; }
   else if (c.type === "photo") corps = '<div class="ph-zone" aria-live="polite"></div>';   // 📸 le concours photo des cartes 3D (js/photo.js)
+  else if (c.type === "orientation") corps = htmlCaseOrientation(c);   // 🧭 la course se joue sur la carte 3D (js/orientation.js)
   else if (c.type === "cadeau") corps = htmlCadeauAvent() + '<p class="av-t">' + esc(c.texte) + '</p><div class="av-records">' + htmlRecordsAvent() + "</div>";
   else corps = '<p class="av-t">' + esc(c.texte) + "</p>";
   const bouton = c.type === "cadeau" ? '<button class="btn acc" type="button" data-av-ecurie>🏎️ Équiper maintenant</button>' : c.type === "annonce" ? '<button class="btn acc" type="button" data-av-podium>📣 Revoir l\'annonce</button>' : "";   // v20.80 : dans la rangée du bas, sous les 24 points
   o.setAttribute("aria-label", "Case du " + n + " décembre");
-  const demain = n === aventJour() && n < 24 && !aventApercu() && c.type !== "jeu" && c.type !== "annonce";   // la surprise du jour : « À demain ! » ferme aussi
+  const demain = n === aventJour() && n < 24 && !aventApercu() && c.type !== "jeu" && c.type !== "orientation" && c.type !== "annonce";   // la surprise du jour : « À demain ! » ferme aussi
   o.innerHTML = neigeAvent(24) + '<div class="av-carte' + (n === 24 ? " av-24" : "") + '">' + htmlEnteteCase(n) + '<div class="av-corps"><span class="av-k">' + kickerCase(c) + "</span><h3>" + (c.type === "jeu" ? "" : '<span aria-hidden="true">' + c.ico + "</span> ") + esc(titreCase(n)) + "</h3>" + corps +
     htmlSerieAvent(n) + '<div class="btn-row"><button class="btn ' + (demain ? "acc" : "ghost") + '" type="button" data-av-fermer>' + (demain ? "🎄 À demain !" : "Fermer") + "</button>" + bouton + "</div></div></div>";
   document.body.appendChild(o); avToastDessus();
@@ -1299,6 +1306,7 @@ function ouvrirCaseAvent(n, apres, depuis) {
   if (c.type === "jeu") { inst = jeuAvent(o.querySelector(".av-jeu"), c.jeu); chargerAvent(8000); }
   else if (c.type === "scene") inst = sceneTraineau(o.querySelector(".av-scene"));
   else if (c.type === "photo") { inst = typeof photoMonter === "function" ? photoMonter(o.querySelector(".ph-zone")) : null; sonAvent("grelots"); }
+  else if (c.type === "orientation") { brancherCaseOrientation(o, c); chargerAvent(8000); }
   else if (c.type === "cadeau") { chargerAvent(true); try { if (typeof confettis === "function") confettis("confettis"); else sonAvent("fin"); } catch (e) { } }
   else sonAvent("grelots");
   o.jeu = inst;   // v20.62 : l'état de la partie, lisible par les tests

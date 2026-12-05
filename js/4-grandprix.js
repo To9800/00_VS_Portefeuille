@@ -974,6 +974,7 @@ function etiquettesGP(api) {
   if (C.suivi === undefined) C.suivi = [...document.querySelectorAll("[data-suivre]")].map(e => ({ e, n: e.dataset.suivre, v: "" }));
   C.suivi.forEach(o => { const r = 1 + ordre.filter(m => cur[m] > (cur[o.n] || 0) + 1e-9).length, v = String(r); if (o.v !== v) { o.v = v; o.e.style.order = r; o.e.dataset.rg = v; } });
   majTresor(api, pi); majVoituresVisite(api, pi);   // v21.38
+  if (typeof majOrientation === "function") majOrientation(api, pi);   // 🧭 (05/12/2026) la course d'orientation : les balises suivent le décor (js/orientation.js)
 }
 /** v22.18 (Théo, 05/12) · à l'arrivée de la grande course : chaque bulle (30 × 34 px, pointe en bas) trouve sa place, le 1er d'abord :
  *  juste au-dessus de sa voiture si c'est libre, sinon à côté, un cran plus haut ou sous la voiture ; jamais sur une autre bulle ni sur une voiture,

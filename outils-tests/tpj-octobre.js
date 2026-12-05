@@ -10,7 +10,7 @@
 const { chromium, firefox } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
 const SEUL = process.env.SEUL || "", PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
 const SRV = process.env.SERVEUR || process.env.APP_SCRIPTS || path.join(__dirname, "..", "..", "app_scripts");
-const DOSSIER = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "bulle-v2");
+const DOSSIER = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "bulle-v3");
 try { fs.mkdirSync(DOSSIER, { recursive: true }); } catch (e) { /* déjà là */ }
 const lit = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8"), litS = f => fs.readFileSync(path.join(SRV, f), "utf8");
 const ko = [], ok = (c, m, d) => { console.log((c ? "OUI " : "NON ") + m + (c || d === undefined ? "" : "  →  " + JSON.stringify(d).slice(0, 400))); if (!c) ko.push(m); };
@@ -108,7 +108,7 @@ const avancerVers = (p, o) => p.evaluate(o => { const ov = document.querySelecto
   let t = o.quand === "arrive" ? B.T0 + 350 : o.quand === "palier" ? B.T0 + 900 : o.quand === "cercle" ? T(B.C * .6) : o.quand === "pale" ? T(Math.floor((B.sP + B.sR) / 2)) : o.quand === "ride" ? T(B.sR) + 60 : o.quand === "tremble" ? T(B.sT) + 20 : o.quand === "boum" ? B.tp + B.hb + 180 : B.tp + 1;
   if (o.quand === "bonus") { M.geste(E, [T(B.sT) + 10, 0]); t = T(B.sT) + 160; }
   av(E, t); E.t = Math.max(E.t, t); G.t = E.t / 1000; G.V.vus = G.V.vus || {}; if (o.aideMyr === false) G.V.vus.myr = true;
-  const l = E.ev || []; E.ev = l.filter(e => e.t >= t - 400); return { n: E.b.n, f: E.b.f, s: M.taille(E.b, E.t), sR: E.b.sR, sT: E.b.sT }; }, o);
+  const l = E.ev || []; E.ev = l.filter(e => e.t >= t - 400 || (e.k === "bulle" && e.n === E.b.n)); return { n: E.b.n, f: E.b.f, s: M.taille(E.b, E.t), sR: E.b.sR, sT: E.b.sT, sp: E.b.sp, mys: E.b.mys }; }, o);
 /** le contraste (WCAG) entre deux couleurs #rrggbb */
 const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }; const x = L(a), y = L(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
 
@@ -275,7 +275,9 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
     const S = sombre ? "-sombre" : "";
     const moments = [[{ n: 0, quand: "arrive" }, "7-arrive"], [{ n: 0, quand: "cercle" }, "7-dans-le-cercle"], [{ n: 0, quand: "pale" }, "7-elle-palit"], [{ n: 0, quand: "ride" }, "7-elle-se-ride"], [{ n: 0, quand: "tremble" }, "7-elle-tremble"],
       [{ n: 1, quand: "bonus" }, "7-bonus"], [{ n: 2, quand: "boum", vies: 2 }, "7-eclatee"], [{ n: 3, quand: "cercle", f: 2 }, "7-myrtille-aide"], [{ n: 3, quand: "ride", f: 2, aideMyr: false }, "7-myrtille-ride"],
-      [{ n: 7, quand: "palier", aideMyr: false }, "7-palier-3-annonce"], [{ n: 20, quand: "tremble", f: 0, aideMyr: false }, "7-bulle-21-tremble-discret"], [{ n: 30, quand: "ride", f: 0, aideMyr: false, vies: 1 }, "7-bulle-31-grosse"]];
+      [{ n: 7, quand: "palier", aideMyr: false }, "8-palier-3-cercle-dore"], [{ n: 7, quand: "ride", aideMyr: false }, "8-cercle-dore-en-jeu"],
+      [{ n: 11, quand: "palier", aideMyr: false }, "8-palier-4-bulle-parfaite"], [{ n: 11, quand: "pale", aideMyr: false }, "8-bulle-parfaite-attends"], [{ n: 11, quand: "tremble", aideMyr: false }, "8-bulle-parfaite-tremble"],
+      [{ n: 19, quand: "palier", aideMyr: false }, "8-palier-6-mystere"], [{ n: 19, quand: "cercle", aideMyr: false }, "8-mystere-en-jeu"], [{ n: 20, quand: "tremble", f: 0, aideMyr: false }, "7-bulle-21-tremble-discret"], [{ n: 30, quand: "ride", f: 0, aideMyr: false, vies: 1 }, "7-bulle-31-grosse"]];
     const vus = {};
     for (const [o, nom] of moments) {
       await p.evaluate(() => ouvrirSemaine("202710-1", { apercu: true })); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
@@ -283,7 +285,7 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
       vus[nom] = await Promise.race([avancerVers(p, o), new Promise((x, ko) => setTimeout(() => ko(new Error("moment « " + nom + " » : bloqué")), 20000))]); await figer(p); await p.waitForTimeout(o.quand === "bonus" ? 450 : 120);   // le mot du bonus arrive une fois la bulle envolée
       await p.locator(".sem-ov canvas").screenshot({ path: DOSSIER + "/" + nom + S + ".png" }); await libre(p);
     }
-    ok(vus["7-elle-se-ride"].s >= vus["7-elle-se-ride"].sR && vus["7-elle-tremble"].s >= vus["7-elle-tremble"].sT && vus["7-myrtille-aide"].f === 2 && vus["7-bulle-31-grosse"].n >= 30, "captures des moments forts : la bulle qui pâlit, se ride, tremble ; ✨ bonus ; 💥 éclatée ; 🫐 myrtille ; une bulle tardive", vus);
+    ok(vus["7-elle-se-ride"].s >= vus["7-elle-se-ride"].sR && vus["7-elle-tremble"].s >= vus["7-elle-tremble"].sT && vus["7-myrtille-aide"].f === 2 && vus["7-bulle-31-grosse"].n >= 30 && vus["8-cercle-dore-en-jeu"].sp === 1 && vus["8-bulle-parfaite-tremble"].sp === 2 && vus["8-mystere-en-jeu"].mys, "captures des moments forts : la bulle qui pâlit, se ride, tremble ; ✨ bonus ; 💥 éclatée ; 🫐 myrtille ; une bulle tardive", vus);
     if (process.env.APERCU && !sombre) { // 🖼️ l'image floutée de la carte (avant le 8) : une vraie bulle en train de gonfler, le milieu de la toile en webp
       await p.evaluate(() => ouvrirSemaine("202710-1", { apercu: true })); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 }); await p.click(".sem-ov [data-semj='go']"); await p.waitForTimeout(200);
       await avancerVers(p, { n: 5, quand: "pale", f: 0, aideMyr: false }); await figer(p); await p.waitForTimeout(150);

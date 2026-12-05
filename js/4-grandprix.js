@@ -1055,7 +1055,7 @@ function classementTresorHTML(t) {
   const li = (x, i) => { const r = i + 1, ok = dansMoisT(t, x), m = eclats ? (ok ? medailleDe(r) : "pierre") : null;
     const ico = ok && r <= 3 ? '<span class="tc-md" aria-label="' + r + 'e">' + MED_ICO[i] + "</span>" : '<span class="tc-md tc-n' + (m ? " m-" + m : "") + '"' + (m ? ' title="' + texteMedaille(m) + '"' : "") + ">" + r + "</span>";
     return '<li class="' + (x.nom === moi ? "moi" : "") + '">' + ico + '<b class="tc-nom">' + esc(x.nom) + (x.nom === moi ? " (toi)" : "") + "</b>" +
-      '<span class="tc-tps">' + (typeof x.s === "number" ? dureeChrono(x.s) + (palierDe(t, x) ? '<small class="tc-pal p' + palierDe(t, x) + '"> · ' + PALIERS_TXT[palierDe(t, x)] + "</small>" : "") : esc(jour(x))) + "</span>" + (ok ? "" : '<small class="tc-tard">après le mois</small>') + "</li>"; };
+      '<span class="tc-tps">' + (typeof htmlAppareil === "function" ? htmlAppareil(x.app) : "") + (typeof x.s === "number" ? dureeChrono(x.s) + (palierDe(t, x) ? '<small class="tc-pal p' + palierDe(t, x) + '"> · ' + PALIERS_TXT[palierDe(t, x)] + "</small>" : "") : esc(jour(x))) + "</span>" + (ok ? "" : '<small class="tc-tard">après le mois</small>') + "</li>"; };
   return '<div class="tc-cl' + (t.final ? " fin" : "") + '"><b class="tc-t">⏱️ Classement du trésor</b><ol class="tc-l">' + l.map(li).join("") + '</ol><small class="tc-etat">' + (t.chrono ? "Moins d'aide d'abord, puis le temps. " : "") + etat + "</small></div>";
 }
 /** la fenêtre du classement d'un trésor (2D, Coupe) */
@@ -1417,7 +1417,7 @@ async function trouverTresor(t, b) {
   if (!reduit) { const fx = document.createElement("div"); fx.className = "gp-tresor-fx"; fx.style.left = x + "px"; fx.style.top = y + "px";
     fx.innerHTML = Array.from({ length: 14 }, (_, k) => '<i style="--a:' + (k / 14 * 360).toFixed(0) + "deg;--d:" + (26 + (k % 3) * 12) + 'px"></i>').join(""); T.pi.appendChild(fx); setTimeout(() => fx.remove(), 1300); }
   if (window.SONS) { SONS.succes(); setTimeout(() => SONS.klaxon("billets"), 250); SONS.vibrer([40, 50, 120]); }
-  const rep = TRESOR_APERCU ? TRESOR_APERCU.trouver(t) : await posterAdmin({ action: "tresorTrouve", circuit: t.circuit, jeton: t.depuis || null });   // v20.74 : le jeton de la période en cours (un onglet périmé est refusé)   // aperçu : réponse inventée, rien ne part au serveur
+  const rep = TRESOR_APERCU ? TRESOR_APERCU.trouver(t) : await posterAdmin({ action: "tresorTrouve", circuit: t.circuit, jeton: t.depuis || null, app: typeof appareilJeu === "function" ? appareilJeu() : "" });   // 💻 / 📱 l'appareil de la trouvaille (serveur : Appareil.js, Théo 05/12/2026)   // v20.74 : le jeton de la période en cours (un onglet périmé est refusé)   // aperçu : réponse inventée, rien ne part au serveur
   if (rep && rep.ok) { TRESORS.trouves = rep.trouves || TRESORS.trouves.concat([t.circuit]); TRESORS.total = rep.total || TRESORS.trouves.length;
     if (!rep.deja) { const l = TRESORS.l.find(x => x.circuit === t.circuit), n = moiVrai();
       if (l && rep.pilotes) l.pilotes = rep.pilotes;
@@ -1425,7 +1425,7 @@ async function trouverTresor(t, b) {
         if (!TRESOR_APERCU) posterAdmin({ action: "tresors", chrono: 1 }).then(r2 => { if (r2 && r2.ok && r2.coupe && TRESORS) TRESORS.coupe = r2.coupe; }).catch(() => {});   // v20.84 : la Coupe passe en définitif aussi
         setTimeout(annoncerVainqueurTresor, reduit ? 1500 : 3500); }   // v20.84 : le dernier pilote trouve → décidé tout de suite
       if (l && Array.isArray(rep.chercheurs)) l.chercheurs = rep.chercheurs;   // v20.74 : le classement par temps, recalculé par le serveur
-      else if (l && !(l.chercheurs || []).some(x => x.nom === n)) { const d = new Date(); (l.chercheurs = l.chercheurs || []).push({ nom: n, j: d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate() }); } }
+      else if (l && !(l.chercheurs || []).some(x => x.nom === n)) { const d = new Date(); (l.chercheurs = l.chercheurs || []).push({ nom: n, j: d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(), app: typeof appareilJeu === "function" ? appareilJeu() : "" }); } }
     const tps = typeof rep.temps === "number" ? rep.temps : null;
     toast(rep.deja ? "🗝️ Déjà trouvé !" : (tps !== null ? "🗝️ Trouvé en " + dureeChrono(tps) + " · " + PALIERS_TXT[+rep.palier || palierTrouve(t.circuit)] + " · " + (rep.rang === 1 ? "🥇 1er" + (rep.fige ? "" : " pour l'instant") : rangRapide(rep.rang)) + " !" : "🗝️ Trouvé" + (rep.rang === 1 ? " en premier ! 🥇" : rep.rang ? " (" + rep.rang + "e)" : " !")) + " " + TRESORS.total + " trésor" + (TRESORS.total > 1 ? "s" : "") + " dans ta besace.");
     if (rep.eclat && !rep.deja) { noterEclat(rep.eclat, moiVrai(), rep.rang, tps); setTimeout(() => revelerEclat(rep.eclat, rep.rang, tps), reduit ? 300 : 1300); }   // v20.74 : avec un temps, l'éclat normal tout de suite (le doré se joue à la fin du mois)   // refonte des badges : le plus rapide = cérémonie dorée   // v20.42 : l'éclat de la Coupe rendu par ce trésor

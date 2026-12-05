@@ -10,7 +10,8 @@
      un palier toutes les 4 bulles, annoncé (« ⬆️ Palier 3 ! ») et écrit en bas à gauche : le cercle GRANDIT (il faut oser plus gros), la bulle
      gonfle plus vite, les rides arrivent plus tard, les myrtilles sont plus nombreuses. La prudence (lever dès la sortie du cercle) ne
      rapporte presque rien et finit quand même par perdre (les rides des myrtilles arrivent trop tard) ; lire les indices rapporte 2 à 4 fois
-     plus. Un « humain parfait » (0,25 s pour voir, 0,18 s pour lever le doigt) encaisse toujours en lâchant 0,43 s après les rides tant
+     plus. Des SURPRISES s'ajoutent, chacune annoncée à son palier : palier 3 🟡 cercle doré (plus grand, ce qui le dépasse compte double),
+     palier 4 🌟 bulle parfaite (à lâcher seulement pendant le tremblement, sinon −1 ❤️), palier 6 ❓ parfum mystère (caché jusqu'au cercle). Un « humain parfait » (0,25 s pour voir, 0,18 s pour lever le doigt) encaisse toujours en lâchant 0,43 s après les rides tant
      qu'elles arrivent plus de 0,45 s avant l'éclatement (paliers 1 à 8, jamais avant 60 s de jeu même en se pressant) ; ensuite, même le
      meilleur finit par perdre.
    · Le parfum et la limite de chaque bulle sont tirés de la graine du mois, du numéro de la bulle et de la milliseconde du dernier geste :
@@ -199,7 +200,17 @@ const BULLE_AIDE = {
   appuie: ["🫧 Garde le doigt appuyé n'importe où :", "la bulle gonfle. Lève-le pour l'encaisser"],
   cercle: ["⭕ Sors du cercle pointillé :", "seul ce qui le dépasse rapporte des points"],
   indices: ["👀 Elle pâlit, se ride, puis tremble :", "lève le doigt, elle va éclater !"],
-  myrtille: ["🫐 Myrtille : le piège !", "elle se ride dès qu'elle sort du cercle"] };
+  myrtille: ["🫐 Myrtille : le piège !", "elle se ride dès qu'elle sort du cercle"],
+  dore: ["🟡 Cercle doré : dépasse-le !", "ce qui le dépasse compte double"],
+  parf: ["🌟 Bulle parfaite :", "lâche-la seulement quand elle tremble"],
+  mys: ["❓ Parfum mystère :", "le fruit se montre une fois sorti du cercle"] };
+/** le parfum caché (❓ mystère) tant que la bulle n'est pas sortie du cercle */
+const BULLE_MYSTERE = { col: "#D9C7E8", bord: "#7A6890", ico: "❓", nom: "MYSTÈRE", dit: "parfum caché" };
+/** l'annonce d'un palier qui apporte une surprise : [titre, ce qu'il faut faire] (les autres paliers : bullePalierMot) */
+const BULLE_SP = pjMoteurBulle_();
+const bulleSurprise = p => { const M = BULLE_SP; return p === M.SP_DORE ? ["⬆️ Palier " + (p + 1) + " : 🟡 cercle doré !", "Plus grand, mais ce qui le dépasse compte double"]
+  : p === M.SP_PARF ? ["⬆️ Palier " + (p + 1) + " : 🌟 bulle parfaite !", "Lâche-la seulement quand elle tremble, sinon −1 ❤️"]
+  : p === M.SP_MYS ? ["⬆️ Palier " + (p + 1) + " : ❓ parfum mystère !", "Le fruit se montre une fois sorti du cercle"] : null; };
 /** ce qui change au palier p (annoncé pendant la petite pause du palier) */
 const bullePalierMot = p => p >= 11 ? "😬 Les rides arrivent au dernier moment !" : p % 3 === 0 ? "🫐 Le cercle grandit, plus de myrtilles !" : "⭕ Le cercle grandit, la bulle accélère !";
 function bulleDessin(G, c, dt) {
@@ -208,14 +219,14 @@ function bulleDessin(G, c, dt) {
   c.drawImage(V.fond, 0, 0, G.W, G.H);
   // les paillettes de sucre qui flottent (fixes si animations réduites)
   c.fillStyle = "#FFE7B0"; V.ets.forEach(p => { if (!reduit) { p[1] -= (6 + 8 * p[2]) * dt; if (p[1] < 70) p[1] = 330; } c.globalAlpha = .25 + .3 * p[2]; c.fillRect(p[0], p[1], 2, 2); }); c.globalAlpha = 1;
-  const B = enJeu ? E.b : null, P = BULLE_PARFUMS[B ? B.f : 0];
-  // la fenêtre de la machine : le parfum de la bulle (le fruit ET le mot)
-  if (B) { avTexte(c, P.ico + " " + P.nom, 160, 362, 13, P.col); avTexte(c, P.dit, 160, 375, 10, "#FFF3DA"); }
+  const B = enJeu ? E.b : null, s = B && !B.fin ? M.taille(B, t) : 0, C = B ? B.M : M.SMIN, passe = s >= C;
+  const P = B && B.mys && !B.fin && s < B.C ? BULLE_MYSTERE : BULLE_PARFUMS[B ? B.f : 0];
+  // la fenêtre de la machine : le parfum de la bulle (le fruit ET le mot), ou la surprise de la bulle
+  if (B) { avTexte(c, P.ico + " " + P.nom, 160, 362, 13, P.col); avTexte(c, B.sp === 2 ? "🌟 parfaite : au tremblement" : B.sp === 1 ? "🟡 cercle doré : points ×2" : P.dit, 160, 375, 10, B.sp ? "#FFE27A" : "#FFF3DA"); }
   else avTexte(c, "🍓 🍋 🫐", 160, 367, 13, "#FFF3DA");
-  // le cercle pointillé : la taille à dépasser (il grandit à chaque palier : pendant l'annonce, on le voit grandir)
-  const C = B ? B.C : M.SMIN, s = B && !B.fin ? M.taille(B, t) : 0, gonfle = B && !B.fin && B.tp >= 0 && t >= B.tp;
+  // le cercle pointillé : la taille à dépasser (il grandit à chaque palier : pendant l'annonce, on le voit grandir ; 🟡 doré : plus grand)
+  const gonfle = B && !B.fin && B.tp >= 0 && t >= B.tp;
   const uPal = B && B.pal && !reduit ? Math.min(1, Math.max(0, (t - B.T0 - 250) / 500)) : 1, rmin = bulleR(B && B.pal ? M.cercle(B.n - 1) + (C - M.cercle(B.n - 1)) * uPal : C);
-  const passe = s >= C;
   // la boule de chewing-gum qui monte dans la buse (pendant l'arrivée), puis la bulle
   let humeur = 0;
   if (B && !B.fin && !gonfle) { const u = Math.min(1, Math.max(0, (t - B.tPret + M.ARRIVE) / M.ARRIVE)), y = PJB.Y0 + 14 - 22 * u; c.fillStyle = P.col; c.beginPath(); c.arc(160, Math.min(PJB.Y0 - 4, y), 9, 0, 7); c.fill(); c.strokeStyle = P.bord; c.lineWidth = 1.5; c.stroke(); }
@@ -227,11 +238,14 @@ function bulleDessin(G, c, dt) {
     humeur = tremble ? 2 : s >= B.sR ? 1 : 0;
     const R = bulleR(s), amp = tremble && !reduit ? (q >= 7 ? 1.4 : 2.4) : 0, dx = amp ? Math.sin(h * 70) * amp : 0, dy = amp ? Math.cos(h * 53) * amp * .6 : 0;
     bulleDessinBulle(c, 160 + dx, PJB.Y0 - R + dy, R, P, pale, ride, h);
+    if (B.sp === 2) { c.strokeStyle = "#FFD34D"; c.lineWidth = 3.5; c.beginPath(); c.arc(160 + dx, PJB.Y0 - R + dy, R + 1, 0, 7); c.stroke(); }   // 🌟 la bulle parfaite : un bord doré
     if (tremble && reduit) { c.strokeStyle = "#FFE27A"; c.lineWidth = 2; for (const sx of [-1, 1]) { const x0 = 160 + sx * (R + 6); c.beginPath(); c.moveTo(x0, PJB.Y0 - R - 10); c.lineTo(x0 + sx * 5, PJB.Y0 - R - 4); c.lineTo(x0, PJB.Y0 - R + 2); c.lineTo(x0 + sx * 5, PJB.Y0 - R + 8); c.stroke(); } }   // le tremblement, sans mouvement
-    if (passe) avTexte(c, "+" + Math.floor((s - C) / M.DIV), 160, PJB.Y0 - R, Math.min(26, 12 + R / 8), "#2A1238");   // ce qu'elle rapporte si tu lèves le doigt maintenant (ce qui dépasse le cercle)
+    // ce qu'elle rapporte si tu lèves le doigt maintenant (ce qui dépasse le cercle ; ×2 au cercle doré) ; 🌟 tant que la parfaite ne tremble pas
+    if (passe) avTexte(c, B.sp === 2 && !tremble ? "🌟" : "+" + ((B.sp === 1 ? 2 : 1) * Math.floor((s - (B.sp === 1 ? B.M : B.C)) / M.DIV) + (B.sp === 2 ? M.BONUS : 0)), 160, PJB.Y0 - R, Math.min(26, 12 + R / 8), "#2A1238");
   }
   // le cercle par-dessus : net tant qu'elle n'en est pas sortie, à peine visible ensuite
-  c.save(); c.setLineDash([5, 5]); c.lineWidth = 2; c.strokeStyle = passe ? "rgba(255,255,255,.22)" : "rgba(255,243,218,.9)"; c.beginPath(); c.arc(160, PJB.Y0 - rmin, rmin, 0, 7); c.stroke(); c.restore();
+  const dore = B && B.sp === 1;
+  c.save(); c.setLineDash([5, 5]); c.lineWidth = dore ? 3 : 2; c.strokeStyle = dore ? (passe ? "rgba(255,211,77,.35)" : "#FFD34D") : passe ? "rgba(255,255,255,.22)" : "rgba(255,243,218,.9)"; c.beginPath(); c.arc(160, PJB.Y0 - rmin, rmin, 0, 7); c.stroke(); c.restore();
   // la bulle encaissée qui s'envole
   if (V.envol) { const u = (h - V.envol.h) / .3; if (u >= 1 || reduit) V.envol = null; else { const R = V.envol.R * (1 - .5 * u); c.globalAlpha = 1 - u; bulleDessinBulle(c, 160, PJB.Y0 - V.envol.R - 60 * u * u, R, BULLE_PARFUMS[V.envol.f], 0, 0, h); c.globalAlpha = 1; } }
   // les éclats de chewing-gum
@@ -241,15 +255,18 @@ function bulleDessin(G, c, dt) {
   // le palier, toujours écrit en bas à gauche (sur la rive, sous le bas de la bulle : elle n'y va jamais)
   if (B) { c.fillStyle = "rgba(0,0,0,.6)"; avRond(c, 6, 330, 80, 22, 11); c.fill(); avTexte(c, "⬆️ Palier " + (B.p + 1), 46, 341, 12, "#FFE27A"); }
   // l'annonce d'un nouveau palier (pendant sa petite pause : la bulle n'est pas encore là ; au-dessus du cercle)
-  if (G.enJeu && B && B.pal && !B.fin && !gonfle) { c.fillStyle = "rgba(0,0,0,.66)"; avRond(c, 22, 116, 276, 48, 14); c.fill();
-    avTexte(c, "⬆️ Palier " + (B.p + 1) + " !", 160, 132, 17, "#FFE27A"); avTexte(c, bullePalierMot(B.p), 160, 152, 11, "#FFF3DA"); }
+  if (G.enJeu && B && B.pal && !B.fin && !gonfle) { const S = bulleSurprise(B.p); c.fillStyle = "rgba(0,0,0,.66)"; avRond(c, S ? 10 : 22, 116, S ? 300 : 276, 48, 14); c.fill();
+    if (S) { avTexte(c, S[0], 160, 132, 15, "#FFE27A"); avTexte(c, S[1], 160, 152, 11, "#FFF3DA"); }
+    else { avTexte(c, "⬆️ Palier " + (B.p + 1) + " !", 160, 132, 17, "#FFE27A"); avTexte(c, bullePalierMot(B.p), 160, 152, 11, "#FFF3DA"); } }
   // le mot du résultat (au milieu, pendant la pause : la bulle n'est plus là)
   if (V.msg && h >= V.msg.h && h - V.msg.h < 1) { const a = Math.min(1, (1 - (h - V.msg.h)) * 3), l = Math.min(300, V.msg.txt.length * 7.2 + 26);
     c.globalAlpha = a; c.fillStyle = "rgba(0,0,0,.62)"; avRond(c, 160 - l / 2, 196, l, 28, 14); c.fill(); avTexte(c, V.msg.txt, 160, 210, 13, V.msg.col); c.globalAlpha = 1; }
   // les bulles d'aide (en haut, sous la bulle des fantômes ; la bulle n'y monte jamais pendant ces bulles-là)
   const aide = l => { c.fillStyle = "rgba(0,0,0,.66)"; avRond(c, 12, 68, 296, 38, 12); c.fill(); avTexte(c, l[0], 160, 80, 12, "#FFE27A"); avTexte(c, l[1], 160, 95, 11, "#FFF3DA"); };
   if (G.enJeu && B && !B.fin) {
-    if (B.f === 2 && !V.vus.myr) { if (bulleR(s) * 2 < PJB.Y0 - 112) aide(BULLE_AIDE.myrtille); }
+    const pr = V.prem || {}, sp = B.sp === 1 && pr.dore === B.n ? "dore" : B.sp === 2 && pr.parf === B.n ? "parf" : B.mys && pr.mys === B.n && !passe ? "mys" : "";
+    if (sp) { if (bulleR(s) * 2 < PJB.Y0 - 112 && !(B.pal && !gonfle)) aide(BULLE_AIDE[sp]); }   // la 1re bulle de chaque surprise (après son annonce)
+    else if (B.f === 2 && !V.vus.myr) { if (bulleR(s) * 2 < PJB.Y0 - 112) aide(BULLE_AIDE.myrtille); }
     else if (B.n === 0 && !gonfle) aide(BULLE_AIDE.appuie);
     else if (B.n <= 1 && E.bulles === 0 && !passe) aide(BULLE_AIDE.cercle);
     else if (B.n <= 1 && E.bulles === 0 && passe) aide(BULLE_AIDE.indices);
@@ -258,16 +275,17 @@ function bulleDessin(G, c, dt) {
 pjEnregistrer("bulle", {
   moteur: pjMoteurBulle_,
   regles: ["🫧 Garde le doigt appuyé : la bulle gonfle. Lève-le pour l'encaisser, avant qu'elle éclate (sinon −1 ❤️).",
-    "⭕ Seul ce qui dépasse le cercle pointillé rapporte des points. Levée dans le cercle : trop petite, −1 ❤️.",
+    "⭕ Seul ce qui dépasse le cercle pointillé rapporte. Levée dedans : −1 ❤️. 🍓 grosse, 🍋 moyenne, 🫐 myrtille = piège !",
     "👀 Juste avant d'éclater, elle pâlit, se ride, puis tremble. Lever au tremblement = ✨ +10.",
-    "⬆️ À chaque palier, le cercle grandit et la bulle va plus vite. 🍓 grosse, 🍋 moyenne, 🫐 myrtille = piège !"],
+    "⬆️ À chaque palier, le cercle grandit, la bulle accélère, et des surprises arrivent : 🟡 cercle doré, 🌟 bulle parfaite, ❓ mystère."],
   dessin: bulleDessin,
   debut(G) { G.M = PJ_JEUX.bulle.moteur(); },
   poser(G, x, y, stamp) { G.noter([1], stamp); },
   lever(G, x, y, stamp) { G.noter([0], stamp); },
   evenement(G, ev) {
     const V = G.V;
-    if (ev.k === "bulle") { if (ev.f === 2 && ev.n > 2 && V.myr0 === undefined) V.myr0 = ev.n; else if (V.myr0 !== undefined && ev.n > V.myr0) V.vus.myr = true; }
+    if (ev.k === "bulle") { if (ev.f === 2 && ev.n > 2 && V.myr0 === undefined) V.myr0 = ev.n; else if (V.myr0 !== undefined && ev.n > V.myr0) V.vus.myr = true;
+      const pr = V.prem || (V.prem = {}); if (ev.sp === 1 && pr.dore === undefined) pr.dore = ev.n; if (ev.sp === 2 && pr.parf === undefined) pr.parf = ev.n; if (ev.mys && pr.mys === undefined) pr.mys = ev.n; }
     else if (ev.k === "appui") pjSon("lancer");
     else if (ev.k === "encaisse") { V.envol = { R: bulleR(ev.s), f: ev.f, h: G.horloge };
       const hm = G.horloge + (reduit ? 0 : .35);   // le mot arrive quand la bulle encaissée s'est envolée (0,3 s ; jamais l'un sur l'autre)
@@ -276,7 +294,8 @@ pjEnregistrer("bulle", {
     else if (ev.k === "boum") { const R = bulleR(ev.s), P = BULLE_PARFUMS[ev.f];
       for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; V.eclats.push({ x: 160 + Math.cos(a) * R * .8, y: PJB.Y0 - R + Math.sin(a) * R * .8, vx: Math.cos(a) * 140, vy: Math.sin(a) * 140 - 40, r: 3 + (i % 3) * 2, col: P.col, v: .9 }); }
       V.flash = .35; V.msg = { txt: "💥 Éclatée ! Trop gardée : −1 ❤️", col: "#FFB27A", h: G.horloge }; pjSon("boum"); pjSon("rate", .05); }
-    else if (ev.k === "petite") { V.flash = .3; V.msg = { txt: "😝 Trop petite : sors du cercle ! −1 ❤️", col: "#FFB27A", h: G.horloge }; pjSon("rate"); }
+    else if (ev.k === "petite") { V.flash = .3; V.msg = { txt: ev.dore ? "😝 Dépasse le cercle doré ! −1 ❤️" : "😝 Trop petite : sors du cercle ! −1 ❤️", col: "#FFB27A", h: G.horloge }; pjSon("rate"); }
+    else if (ev.k === "tot") { V.flash = .3; V.msg = { txt: "🌟 Trop tôt : attends qu'elle tremble ! −1 ❤️", col: "#FFB27A", h: G.horloge }; pjSon("rate"); }
   },
-  bilan(G) { const E = G.E, pl = n => n > 1 ? "s" : ""; return "⬆️ palier " + (E.palier + 1) + " · 🫧 " + E.bulles + " bulle" + pl(E.bulles) + " encaissée" + pl(E.bulles) + " · ✨ " + E.bonus + " juste avant l'éclatement · 💥 " + E.eclats + " éclatée" + pl(E.eclats) + (E.petites ? " · 😝 " + E.petites + " trop petite" + pl(E.petites) : ""); }
+  bilan(G) { const E = G.E, pl = n => n > 1 ? "s" : ""; return "⬆️ palier " + (E.palier + 1) + " · 🫧 " + E.bulles + " bulle" + pl(E.bulles) + " encaissée" + pl(E.bulles) + " · ✨ " + E.bonus + " juste avant l'éclatement · 💥 " + E.eclats + " éclatée" + pl(E.eclats) + (E.petites ? " · 😝 " + E.petites + " trop petite" + pl(E.petites) : "") + (E.tots ? " · 🌟 " + E.tots + " trop tôt" : ""); }
 });

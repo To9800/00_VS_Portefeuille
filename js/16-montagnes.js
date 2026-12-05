@@ -568,7 +568,7 @@ function vsMtMoteur_() {
     const d = S.depart ? await S.depart : null;
     if (!d || !d.ok) { dire("⚠️ " + (d && d.message ? d.message + " Elle ne compte pas." : "Le départ de cette partie n'a pas été noté (pas de réseau) : elle ne compte pas. Rejoue avec du réseau.")); return; }
     let r = null;
-    try { r = typeof posterAdmin === "function" ? await posterAdmin({ action: "montagnes", op: "partie", points: S.pts, mois: S.mois || MOIS_K, jeton: d.jeton, appuis }, 20000) : null; } catch (e) { r = null; }
+    try { r = typeof posterAdmin === "function" ? await posterAdmin({ action: "montagnes", op: "partie", points: S.pts, mois: S.mois || MOIS_K, jeton: d.jeton, appuis, app: typeof appareilJeu === "function" ? appareilJeu() : "" }, 20000) : null; } catch (e) { r = null; }
     if (r && r.ok) { if (r.record) chargerFantomes(true);   // 👻 mon nouveau record devient mon fantôme
       dire("✅ " + (r.message || "Partie enregistrée.") + (typeof r.total === "number" && Array.isArray(r.paliers) ? " · ensemble : " + r.total + " / " + r.paliers[r.paliers.length - 1] + " points" : "") + (r.mesEssais > 0 ? " · ✋ " + (typeof texteEssais === "function" ? texteEssais(r.mesEssais) : r.mesEssais + " essais") + " ce mois-ci" : ""));
       FANT_T = 0; try { if (typeof chargerMJ === "function") chargerMJ(true); } catch (x) { /* plus tard */ } }

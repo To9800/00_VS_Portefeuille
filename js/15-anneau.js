@@ -441,7 +441,7 @@
     const depart = E.depart ? await E.depart : false;
     if (!depart) { const e0 = el(); if (e0) e0.textContent = "⚠️ Le départ de cette marche n'a pas été noté (pas de réseau) : elle ne compte pas. Repars avec du réseau."; return; }
     let r = null;
-    try { r = typeof posterAdmin === "function" ? await posterAdmin({ action: "anneau", op: "partie", depart: typeof depart === "string" ? depart : "", m: Math.floor(E.x), mois, actions: M.coder(bascules), fin: E.n }, 20000) : null; } catch (e) { r = null; }
+    try { r = typeof posterAdmin === "function" ? await posterAdmin({ action: "anneau", op: "partie", depart: typeof depart === "string" ? depart : "", m: Math.floor(E.x), mois, actions: M.coder(bascules), fin: E.n, app: typeof appareilJeu === "function" ? appareilJeu() : "" }, 20000) : null; } catch (e) { r = null; }
     const e = el();
     if (r && r.ok) { if (r.record) chargerFantomes(true);   // 👻 mon nouveau record devient mon fantôme
       if (e) e.textContent = "✅ " + (r.message || "Marche enregistrée.") + (typeof r.total === "number" && Array.isArray(r.paliers) ? " · ensemble : " + nb(r.total) + " / " + nb(r.paliers[r.paliers.length - 1]) + " m" : "") + (r.mesEssais > 0 ? " · ✋ " + (typeof texteEssais === "function" ? texteEssais(r.mesEssais) : r.mesEssais + " essais") + " ce mois-ci" : "");

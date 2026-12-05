@@ -123,7 +123,7 @@ async function semDemanderJeton(id) {
   }
   return { ok: false };
 }
-/** l'envoi d'une partie finie (p = { jeu, score, duree, trace }) ; dire(texte) = le mot sous le score ; apres() une fois acceptée */
+/** l'envoi d'une partie finie (p = { jeu, score, duree, trace, app : 💻 « o » / 📱 « t », l'appareil de la partie }) ; dire(texte) = le mot sous le score ; apres() une fois acceptée */
 async function semEnvoyerPartie(d, p, cle, dire, apres) {
   const corps = Object.assign({ action: "semaine", op: "partie", jeton: d.jeton }, p);
   let rep = null; try { rep = await posterAdmin(corps, 20000); } catch (e) { rep = null; }
@@ -144,7 +144,7 @@ async function envoyerFileSemaine() {
     semNoter("📴 Une partie gardée sans réseau n'a pas pu partir à temps (plus de 2 h) : elle ne compte pas."); poserSemaine(); }
   const l = semFile(); if (!l.length) { stock.del("versus.semFile"); return; }
   SEM_ENVOI = true;
-  try { for (const p of l) { const rep = await posterAdmin({ action: "semaine", op: "partie", jeu: p.jeu, jeton: p.jeton, score: p.score, duree: p.duree, trace: p.trace }, 20000);
+  try { for (const p of l) { const rep = await posterAdmin({ action: "semaine", op: "partie", jeu: p.jeu, jeton: p.jeton, score: p.score, duree: p.duree, trace: p.trace, app: p.app === "o" || p.app === "t" ? p.app : "" }, 20000);
       if (semAttendre(rep)) { if (rep && rep.erreur === "occupe") semRelancer(8000); break; }
       stock.set("versus.semFile", JSON.stringify(semFileBrute().filter(x => x.jeton !== p.jeton)));
       if (rep.ok) recevoirSemaine(rep);
@@ -177,7 +177,8 @@ function semSrv(cle) { return SEM_SRV && Array.isArray(SEM_SRV.semaines) ? SEM_S
 /** le classement d'un petit jeu : celui du serveur, avec MON record de l'appareil s'il est meilleur (pas encore arrivé) */
 function semClassement(cle) {
   const w = semSrv(cle), l = w && Array.isArray(w.classement) ? w.classement.map(x => Object.assign({}, x)) : []; let moi = ""; try { moi = moiVrai() || ""; } catch (e) { }
-  const r = semRecords()[cle]; if (moi && typeof r === "number") { const x = l.find(y => y.nom === moi); if (!x) l.push({ nom: moi, score: r, attente: true }); else if (r > x.score) { x.score = r; x.attente = true; } }
+  const r = semRecords()[cle]; if (moi && typeof r === "number") { const x = l.find(y => y.nom === moi); const app = typeof appareilJeu === "function" ? appareilJeu() : "";   // mon record de l'appareil : fait sur CET appareil
+    if (!x) l.push({ nom: moi, score: r, attente: true, app }); else if (r > x.score) { x.score = r; x.attente = true; x.app = app; } }
   return l.sort((a, b) => b.score - a.score);
 }
 
@@ -191,7 +192,7 @@ function htmlClassementSemaine(cle, id, apercu) {
   if (!apercu && !w && semEnLigne()) return tete + '<p class="sem-rang">' + (SEM_ECHEC ? "📶 Classement indisponible pour l'instant (réseau ?) : il revient tout seul." : "⏳ Le classement arrive…") + "</p>";
   const i = l.findIndex(x => x.nom === moi);
   const rang = apercu ? "" : '<p class="sem-rang">' + (i >= 0 ? "Ton rang : <b>" + (i ? i + 1 + "e" : "1er") + "</b> sur " + l.length + (i === 0 ? " 👑" : "") : fini ? "Tu n'as pas joué à ce petit jeu." : "Pas encore classé : joue une partie pour entrer au classement !") + "</p>";
-  const L = l.length ? '<ol class="sem-clas-l">' + l.map((x, k) => '<li class="' + (x.nom === moi ? "moi" : "") + '"><span class="pl">' + (MED[k] || k + 1 + "e") + '</span><span class="nm">' + esc(x.nom) + (x.nom === moi ? " <small>(toi)</small>" : "") + '</span><b class="sc">' + esc(avFmt(J, x.score)) + (x.attente ? ' <small title="en route vers le serveur">⏳</small>' : "") + "</b>" +
+  const L = l.length ? '<ol class="sem-clas-l">' + l.map((x, k) => '<li class="' + (x.nom === moi ? "moi" : "") + '"><span class="pl">' + (MED[k] || k + 1 + "e") + '</span><span class="nm">' + esc(x.nom) + (x.nom === moi ? " <small>(toi)</small>" : "") + '</span><b class="sc">' + (typeof htmlAppareil === "function" ? htmlAppareil(x.app) : "") + esc(avFmt(J, x.score)) + (x.attente ? ' <small title="en route vers le serveur">⏳</small>' : "") + "</b>" +
     (x.essais ? '<small class="ess">· ' + esc(texteEssaisAv(x.essais)) + "</small>" : "") + "</li>").join("") + "</ol>" + (l.some(x => x.essais) ? '<p class="sem-ess-aide">✋ essais = parties jouées pendant les jours du jeu</p>' : "")
     : '<p class="sem-vide">Personne n\'a encore de score : sois le premier !</p>';
   return tete + rang + L;

@@ -661,7 +661,7 @@
     const dep = S.depart ? await S.depart : false;   // l'identifiant du départ noté par le serveur (rendu avec la partie : relancer vite n'écrase rien)
     if (!dep) { const e0 = el(); if (e0) e0.textContent = "⚠️ Le départ de cette tournée n'a pas été noté (pas de réseau) : elle ne compte pas. Rejoue avec du réseau."; return; }
     let r = null;
-    try { r = typeof posterAdmin === "function" ? await posterAdmin(Object.assign({ action: "hibou", op: "partie", lettres: S.livrees, mois, liv: coderLiv(S.liv || []), ch: coderChocs(S.chocT || []) }, typeof dep === "string" ? { depart: dep } : {}, tr ? { trace: tr } : {}), 20000) : null; } catch (e) { r = null; }
+    try { r = typeof posterAdmin === "function" ? await posterAdmin(Object.assign({ action: "hibou", op: "partie", lettres: S.livrees, mois, liv: coderLiv(S.liv || []), ch: coderChocs(S.chocT || []), app: typeof appareilJeu === "function" ? appareilJeu() : "" }, typeof dep === "string" ? { depart: dep } : {}, tr ? { trace: tr } : {}), 20000) : null; } catch (e) { r = null; }
     const e = el();
     if (r && r.ok) { if (r.record) chargerFantomes(true);   // 👻 mon nouveau record devient mon fantôme
       if (e) e.textContent = "✅ " + (r.message || "Tournée enregistrée.") + (typeof r.total === "number" && Array.isArray(r.paliers) ? " · ensemble : " + r.total + " / " + r.paliers[r.paliers.length - 1] + " points" : "") + (r.mesEssais > 0 ? " · ✋ " + (typeof texteEssais === "function" ? texteEssais(r.mesEssais) : r.mesEssais + " essais") + " ce mois-ci" : "");   // ✋ mes essais du mois (serveur, Essais.js) FANT_T = 0;

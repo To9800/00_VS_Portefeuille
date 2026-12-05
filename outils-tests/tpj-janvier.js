@@ -1,5 +1,5 @@
 /* Test (04/12/2026, V139) · 🎯 LES PETITS JEUX DE JANVIER 2027 et la BASE COMMUNE des petits jeux (js/23-pj.js, js/pj/<id>.js).
-   🥁 Les marteleurs (n°1, du 8 au 18) · 🗡️ L'embuscade Fremen (n°2, du 19 à la fin du mois).
+   🥁 Les marteleurs (n°1, du 8 à la fin du mois) · 🗡️ L'embuscade Fremen (n°2, du 16 à la fin du mois ; Théo, 05/12/2026).
    Fausses données uniquement : le serveur Google est intercepté et répond avec le VRAI code du serveur (app_scripts/versus, chargé dans node
    avec un faux Apps Script, comme outils/tester-semaine.js) : c'est la preuve que l'appli et le serveur sont d'accord, partie par partie.
    Serveur local ouvert : python3 -m http.server 8771 &  puis  node outils-tests/tpj-janvier.js
@@ -7,7 +7,7 @@
    Vérifie (oui/non) :
    0. le moteur de chaque jeu et la base commune sont des COPIES EXACTES dans le serveur ; ni sin, cos, exp, pow… (même calcul partout) ;
       le calendrier (SEM_JEUX, SEM_JOURS) identique dans l'appli et le serveur ; les jeux chargés à la demande (pas au démarrage).
-   1. la carte « 🎯 Les petits jeux du mois » : les deux jeux, leurs jours (8 au 18, 19 au 31), 5 · 3 · 2 · 1 points chacun ; 390 px clair et sombre.
+   1. la carte « 🎯 Les petits jeux du mois » : les deux jeux, leurs jours (8 au 31, 16 au 31), 5 · 3 · 2 · 1 points chacun ; 390 px clair et sombre.
    2. chaque jeu joué EN ENTIER par un pilote automatique (il touche l'écran comme un joueur), envoyé au serveur, REJOUÉ par le serveur et
       accepté avec le même score ; le fantôme du 1er (sa courbe de score) ; captures de l'intro et de deux moments de jeu.
    3. un score trafiqué dans l'appli : refusé par le serveur ; une partie rejouée dans Firefox donne le même score dans le serveur.
@@ -124,8 +124,8 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
     const { ctx, p, err } = await ouvrir(b, { quand: "2027-01-09 10:00", X, session: { role: "perso", nom: "Clément" }, sombre });
     await podium(p);
     const c = await p.evaluate(() => { const el = document.querySelector(".sem-bloc"); return el ? { h: el.querySelector(".sem-bh").innerText.replace(/\s+/g, " "), l: [...el.querySelectorAll(".sem-l li")].map(li => ({ t: li.innerText.replace(/\s+/g, " "), jouer: !!li.querySelector("[data-sem-jouer]") })) } : null; });
-    ok(c && /petits jeux du mois/i.test(c.h) && /rejouables à l'infini/.test(c.h) && /le 1er de chacun gagne 5 points \(2e : 3, 3e : 2, 4e : 1\)/.test(c.h) && c.l.length === 2 && /marteleurs/i.test(c.l[0].t) && /Petit jeu n°1/.test(c.l[0].t) && /du ven\. 8 janv\. au lun\. 18 janv\./.test(c.l[0].t) && c.l[0].jouer &&
-      /embuscade/i.test(c.l[1].t) && /Petit jeu n°2/.test(c.l[1].t) && /du mar\. 19 janv\. au dim\. 31 janv\./.test(c.l[1].t) && /ouvre le/.test(c.l[1].t) && !c.l[1].jouer, "le 9 janvier (" + (sombre ? "sombre" : "clair") + ") : la carte montre 🥁 n°1 (jouable, du 8 au 18) et 🗡️ n°2 (ouvre le 19)", c);
+    ok(c && /petits jeux du mois/i.test(c.h) && /rejouables à l'infini/.test(c.h) && /le 1er de chacun gagne 5 points \(2e : 3, 3e : 2, 4e : 1\)/.test(c.h) && c.l.length === 2 && /marteleurs/i.test(c.l[0].t) && /Petit jeu n°1/.test(c.l[0].t) && /du ven\. 8 janv\. au dim\. 31 janv\./.test(c.l[0].t) && c.l[0].jouer &&
+      /embuscade/i.test(c.l[1].t) && /Petit jeu n°2/.test(c.l[1].t) && /du sam\. 16 janv\. au dim\. 31 janv\./.test(c.l[1].t) && /ouvre le/.test(c.l[1].t) && !c.l[1].jouer, "le 9 janvier (" + (sombre ? "sombre" : "clair") + ") : la carte montre 🥁 n°1 (jouable, du 8 au 31) et 🗡️ n°2 (ouvre le 16)", c);
     ok(!c || !/3 petits jeux|2 meilleurs|semaine/i.test(c.h + c.l.map(x => x.t).join(" ")), "la carte ne parle plus de « 3 petits jeux », de « 2 meilleurs » ni de « semaine »", c);
     ok(!(await debordement(p)).length, "390 px " + (sombre ? "sombre" : "clair") + " : rien ne déborde", await debordement(p));
     await p.locator(".sem-bloc").screenshot({ path: DOSSIER + "/carte-podium-" + (sombre ? "sombre" : "clair") + ".png" });
@@ -178,7 +178,7 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
   }
 
   /* ================= 2 bis · 🗡️ l'embuscade (le 20 janvier), jouée en entier ================= */
-  sb.quand("2027-01-19 09:00");
+  sb.quand("2027-01-16 09:00");
   { const pk = X.botEmbuscade(sb.pjGraine_("embuscade", "202701-2", "", false), { tau: 60, seed: 4, stop: 30000 });
     const d = sb.post("k", { action: "semaine", op: "debut", jeu: "embuscade" }); sb.avance(Math.ceil(pk.fin / 1000) + 2);
     const r = sb.post("k", { action: "semaine", op: "partie", jeu: "embuscade", jeton: d.jeton, score: pk.score, duree: Math.round(pk.fin / 10) / 100, trace: sb.pjCoder_(pk.g, 3) });
@@ -188,7 +188,8 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
   { const reponses = [], { ctx, p, err } = await ouvrir(b, { quand: "2027-01-20 18:00", X, session: { role: "perso", nom: "Clément" }, reponses, sombre: true });
     await podium(p);
     const c = await p.evaluate(() => [...document.querySelectorAll(".sem-l li")].map(li => li.innerText.replace(/\s+/g, " ")));
-    ok(c.length === 2 && /Fini · 🥇 Clément \(toi !\)/.test(c[0]) && /embuscade/i.test(c[1]), "le 20 janvier : le n°1 est fini (🥇 Clément, toi !), le n°2 se joue", c);
+    const jj = await p.evaluate(() => [...document.querySelectorAll(".sem-l li")].map(li => !!li.querySelector("[data-sem-jouer]")));
+    ok(c.length === 2 && /marteleurs/i.test(c[0]) && /Ton record/.test(c[0]) && /embuscade/i.test(c[1]) && jj[0] && jj[1], "le 20 janvier : les DEUX se jouent (🥁 n°1 jusqu'au 31, avec ton record ; 🗡️ n°2 depuis le 16)", { c, jj });
     await p.click("[data-sem-jouer='202701-2']"); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
     const intro = await p.evaluate(() => ({ h: document.querySelector(".sem-ov .sem-k").innerText, regles: [...document.querySelectorAll(".sem-ov .pj-regles li")].map(x => x.innerText) }));
     ok(/Petit jeu n°2 · janvier/i.test(intro.h) && intro.regles.length >= 3 && intro.regles.length <= 5 && intro.regles.every(r => r.length <= 150), "intro de l'embuscade : « Petit jeu n°2 », " + intro.regles.length + " règles courtes", intro);
@@ -289,9 +290,16 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
     ok(n120 > 2 * n30, "embuscade : la cadence monte (" + n30 + " ornithoptères les 30 premières secondes, " + n120 + " entre 1 min 30 et 2 min)", { n30, n120 });
     const st = (bot, gr, o) => { const l = []; for (let s = 1; s <= 20; s++) l.push(bot(gr, Object.assign({ seed: s }, o)).fin / 1000); l.sort((a, b) => a - b); return Math.round(l[10]); };
     const gm = sb.pjGraine_("marteleurs", "202701-1", "", false), ge = sb.pjGraine_("embuscade", "202701-2", "", false);
-    const d = { mMoy: st(X.botMarteleurs, gm, { sig: 32, pente: .5 }), mBon: st(X.botMarteleurs, gm, { sig: 22, pente: .35 }), eMoy: st(X.botEmbuscade, ge, { tau: 90, vent: .4, reac: 450, doigt: 8 }), eBon: st(X.botEmbuscade, ge, { tau: 55, vent: .25, reac: 320, doigt: 6 }) };
-    console.log("   durées médianes (s) sur 20 parties : marteleurs moyen " + d.mMoy + ", bon " + d.mBon + " · embuscade moyen " + d.eMoy + ", bon " + d.eBon);
-    ok(d.mMoy >= 45 && d.mMoy <= 130 && d.mBon >= 100 && d.mBon <= 200 && d.eMoy >= 45 && d.eMoy <= 130 && d.eBon >= 100 && d.eBon <= 200, "durées : un joueur moyen tient 1 à 2 min, un bon 2 à 3 min, dans les deux jeux", d); }
+    const d = { mDeb: st(X.botMarteleurs, gm, { sig: 80 }), mMoy: st(X.botMarteleurs, gm, { sig: 32, pente: .5 }), mBon: st(X.botMarteleurs, gm, { sig: 22, pente: .35 }),
+      eDeb: st(X.botEmbuscade, ge, { tau: 180, vent: .7, reac: 700, doigt: 14 }), eMoy: st(X.botEmbuscade, ge, { tau: 90, vent: .4, reac: 450, doigt: 8 }), eBon: st(X.botEmbuscade, ge, { tau: 55, vent: .25, reac: 320, doigt: 6 }) };
+    console.log("   durées médianes (s) sur 20 parties : marteleurs débutant " + d.mDeb + ", moyen " + d.mMoy + ", bon " + d.mBon + " · embuscade débutant " + d.eDeb + ", moyen " + d.eMoy + ", bon " + d.eBon);
+    const R = (a, b, c) => a >= 28 && a <= 50 && b >= 48 && b <= 70 && c >= 82 && c <= 122;   // rythme demandé par Théo (05/12/2026) : ~30-40 s, ~50-65 s, ~85-110 s
+    ok(R(d.mDeb, d.mMoy, d.mBon) && R(d.eDeb, d.eMoy, d.eBon), "durées : un débutant tient ~30-40 s, un moyen ~50-65 s, un bon ~85-110 s, dans les deux jeux", d);
+    /* 🗡️ « si le couteau touche À L'ÉCRAN l'ornithoptère, il est abattu » : les vrais dessins tracés sur une fausse toile, à chaque milliseconde */
+    const C = lit("js/23-pj.js"), T = require("./embuscade-touche.js")(app.e, C.slice(C.indexOf("/* <<PJ-COMMUN"), C.indexOf("/* PJ-COMMUN>> */")), { parties: 3, pas: 1 }), Z = sb.VS_PJ.embuscade.moteur().ZONE;
+    console.log("   embuscade · touche à l'écran : " + T.tirs + " lancers, " + T.abattus + " abattus, " + T.nonComptes + " couteau(x) posé(s) sur un ornithoptère sans l'abattre · dessin " + JSON.stringify(T.boite) + " · zone " + JSON.stringify(Z));
+    ok(T.tirs >= 500 && T.nonComptes === 0 && T.perdus === 0, "embuscade : sur " + T.tirs + " lancers (débutant, moyen, bon et au hasard), AUCUN couteau ne recouvre à l'écran un ornithoptère sans l'abattre", T);
+    ok(Z.av >= T.boite.av && Z.ar >= T.boite.ar && Z.bas >= T.boite.bas && Z.haut >= T.boite.haut && Z.k >= 12, "embuscade : la zone de touche contient tout le dessin de l'ornithoptère (ailes comprises), agrandie de la taille du couteau", { Z, boite: T.boite }); }
 
   console.log("\nCaptures : " + DOSSIER);
   console.log(ko.length ? "\n" + ko.length + " NON" : "\nTout est OUI"); process.exit(ko.length ? 1 : 0);

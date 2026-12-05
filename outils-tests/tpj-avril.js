@@ -1,5 +1,5 @@
 /* Test (05/12/2026) · 🎯 LES PETITS JEUX D'AVRIL 2027 (univers « La Terre du Milieu »), sur la base commune (js/23-pj.js, js/pj/<id>.js).
-   🌉 Le pont de Khazad-dûm (n°1, du 8 au 18 : retenir les dalles, puis traverser) · 🏹 Les flèches de l'elfe (n°2, du 19 au 30 : deux touchers,
+   🌉 Le pont de Khazad-dûm (n°1, du 8 à la fin du mois : retenir les dalles, puis traverser) · 🏹 Les flèches de l'elfe (n°2, du 16 à la fin du mois : deux touchers,
    un tir). Fausses données uniquement : le serveur Google est intercepté et répond avec le VRAI code du serveur (app_scripts/versus).
    Serveur local ouvert : python3 -m http.server 8771 &  puis  node outils-tests/tpj-avril.js   (PORT=…, SERVEUR=…, CAPTURES=…)
    Vérifie (oui/non) : copies exactes au serveur, entiers seulement ; rien avant le 8/4 ; chaque jeu joué en entier par un pilote, rejoué et
@@ -170,12 +170,12 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
   { const { ctx, p, err, req } = await ouvrir(b, { X, session: { role: "perso", nom: "Clément" } });
     await podium(p);
     const c0 = await carte(p), pj0 = await p.evaluate(() => [...document.scripts].filter(s => /js\/pj\//.test(s.src)).length);
-    ok(c0 && c0.length === 3 && /pont de Khazad/i.test(c0[1].t) && /ouvre le jeudi 8 avril/.test(c0[1].t) && /flèches de l'elfe/i.test(c0[2].t) && /ouvre le lundi 19 avril/.test(c0[2].t) && c0.slice(1).every(l => !l.jouer) && !pj0,
+    ok(c0 && c0.length === 4 && /pont de Khazad/i.test(c0[2].t) && /ouvre le jeudi 8 avril/.test(c0[2].t) && /flèches de l'elfe/i.test(c0[3].t) && /ouvre le vendredi 16 avril/.test(c0[3].t) && c0.slice(2).every(l => !l.jouer) && !pj0,
       "le 3 avril (réglage 🎁 surprise à false) : les 2 petits jeux annoncés avec leur nom et « 🔒 ouvre le … », pas jouables, rien de chargé", c0);
     await p.locator(".sem-bloc").screenshot({ path: DOSSIER + "/0-carte-3-avril-annonce.png" });
     sb.surprise(true); await p.evaluate(async () => { SEM_SURPRISE = true; await chargerSemaine(0); majVuesSemaine(); }); await p.waitForTimeout(300);
     const c = await carte(p), r = await p.evaluate(() => ({ ov: !!ouvrirSemaine("202704-1"), ov2: !!ouvrirSemaine("202704-2"), pj: [...document.scripts].filter(s => /js\/pj\//.test(s.src)).length, txt: document.body.innerText }));
-    ok(c && c.length === 3 && c.slice(1).every(l => /Petit jeu surprise/.test(l.t) && !l.jouer) && !/pont|flèches|🌉|🏹/i.test(c.map(l => l.t).join(" ")), "le 3 avril (surprise à true) : les 2 petits jeux d'avril sont des surprises 🎁 (ni nom ni icône)", c);
+    ok(c && c.length === 4 && c.slice(2).every(l => /Petit jeu surprise/.test(l.t) && !l.jouer) && !/pont|flèches|🌉|🏹/i.test(c.map(l => l.t).join(" ")), "le 3 avril (surprise à true) : les 2 petits jeux d'avril sont des surprises 🎁 (ni nom ni icône)", c);
     ok(!r.ov && !r.ov2 && !r.pj && !/pont de Khazad|flèches de l'elfe/i.test(r.txt), "le 3 avril (surprise à true) : ils ne s'ouvrent pas (même en forçant), aucun fichier js/pj/ chargé, leur nom n'est nulle part à l'écran", { ov: r.ov, ov2: r.ov2, pj: r.pj });
     ok(!req.some(x => /pont|fleches/.test(JSON.stringify(x))), "le 3 avril : rien n'est demandé au serveur sur ces jeux");
     await p.locator(".sem-bloc").screenshot({ path: DOSSIER + "/0-carte-3-avril-surprises.png" }); sb.surprise(false);
@@ -194,9 +194,9 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
     await podium(p);
     if (sombre) { sb.surprise(true); await p.evaluate(async () => { SEM_SURPRISE = true; await chargerSemaine(0); majVuesSemaine(); }); await p.waitForTimeout(300); }
     const c = await carte(p);
-    ok(c && c.length === 2 && /pont de Khazad/i.test(c[0].t) && /Petit jeu n°1/.test(c[0].t) && /du jeu\. 8 avr\. au dim\. 18 avr\./.test(c[0].t) && c[0].jouer && /ouvre le lundi 19 avril/.test(c[1].t) && !c[1].jouer &&
+    ok(c && c.length === 2 && /pont de Khazad/i.test(c[0].t) && /Petit jeu n°1/.test(c[0].t) && /du jeu\. 8 avr\. au ven\. 30 avr\./.test(c[0].t) && c[0].jouer && /ouvre le vendredi 16 avril/.test(c[1].t) && !c[1].jouer &&
       (sombre ? /Petit jeu surprise/.test(c[1].t) && !/flèches/i.test(c[1].t) : /flèches de l'elfe/i.test(c[1].t)),
-      "le 9 avril (" + (sombre ? "sombre, surprise à true" : "clair, surprise à false") + ") : 🌉 n°1 jouable (du 8 au 18) ; le n°2 " + (sombre ? "reste une surprise" : "annoncé (🏹)") + " jusqu'au 19", c);
+      "le 9 avril (" + (sombre ? "sombre, surprise à true" : "clair, surprise à false") + ") : 🌉 n°1 jouable (du 8 à la fin du mois) ; le n°2 " + (sombre ? "reste une surprise" : "annoncé (🏹)") + " jusqu'au 16", c);
     sb.surprise(false);
     ok(!(await debordement(p)).length, "carte 390 px " + (sombre ? "sombre" : "clair") + " : rien ne déborde", await debordement(p));
     await p.locator(".sem-bloc").screenshot({ path: DOSSIER + "/1-carte-9-avril-" + (sombre ? "sombre" : "clair") + ".png" });
@@ -247,7 +247,7 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
   }
 
   /* ================= 2 bis · 🏹 les flèches de l'elfe (le 20 avril), jouées en entier ================= */
-  sb.quand("2027-04-19 09:00");
+  sb.quand("2027-04-16 09:00");
   { const pk = X.botFleches(G2, { sig: 36, reac: 400, reac2: 300, seed: 4 });
     const d = sb.post("k", { action: "semaine", op: "debut", jeu: "fleches" }); sb.avance(Math.ceil(pk.fin / 1000) + 2);
     const r = sb.post("k", { action: "semaine", op: "partie", jeu: "fleches", jeton: d.jeton, score: pk.score, duree: Math.round(pk.fin / 10) / 100, trace: sb.pjCoder_(pk.g, 1) });
@@ -258,7 +258,7 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
     const reponses = [], { ctx, p, err } = await ouvrir(b, { X, session: { role: "perso", nom: "Clément" }, reponses, sombre });
     await podium(p);
     const c = await carte(p);
-    ok(c && c.length === 2 && /Fini · 🥇/.test(c[0].t) && /flèches de l'elfe/i.test(c[1].t) && c[1].jouer, "le 20 avril : le n°1 est fini (classement final), 🏹 les flèches de l'elfe se jouent", c);
+    ok(c && c.length === 2 && c[0].jouer && /Petit jeu n°1/.test(c[0].t) && /flèches de l'elfe/i.test(c[1].t) && c[1].jouer, "le 20 avril : les DEUX se jouent (le n°1 jusqu'à la fin du mois), 🏹 les flèches de l'elfe se jouent", c);
     await p.click("[data-sem-jouer='202704-2']"); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
     const intro = await p.evaluate(() => ({ h: document.querySelector(".sem-ov .sem-k").innerText, regles: [...document.querySelectorAll(".sem-ov .pj-regles li")].map(x => x.innerText) }));
     ok(/Petit jeu n°2 · avril/i.test(intro.h) && intro.regles.length === 4 && intro.regles.every(r => r.length <= 150 && !/\bvous\b/i.test(r)) && intro.regles.some(r => /−1 ❤️/.test(r)), "intro des flèches (" + (sombre ? "sombre" : "clair") + ") : « Petit jeu n°2 », 4 règles courtes, en « tu », « −1 ❤️ » écrit", intro);
@@ -400,7 +400,8 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
     const d = { pDeb: st(X.botPont, G1, { err: .06, reac: 900 }), pMoy: st(X.botPont, G1, { err: .03, reac: 650 }), pBon: st(X.botPont, G1, { err: .008, reac: 480 }),
       fDeb: st(X.botFleches, G2, { sig: 70, reac: 500, reac2: 350 }), fMoy: st(X.botFleches, G2, { sig: 36, reac: 400, reac2: 300 }), fBon: st(X.botFleches, G2, { sig: 14, reac: 260, reac2: 250 }) };
     console.log("   durées médianes (s) sur 20 parties : pont débutant " + d.pDeb + ", moyen " + d.pMoy + ", bon " + d.pBon + " · flèches débutant " + d.fDeb + ", moyen " + d.fMoy + ", bon " + d.fBon);
-    ok(d.pDeb >= 45 && d.pDeb <= 75 && d.fDeb >= 45 && d.fDeb <= 75 && d.pMoy >= 75 && d.pMoy <= 95 && d.fMoy >= 75 && d.fMoy <= 95 && d.pBon >= 130 && d.pBon <= 180 && d.fBon >= 130 && d.fBon <= 180, "durées : un débutant tient ~1 min, un moyen 75 à 95 s, un bon ~2 min 30, dans les deux jeux", d);
+    const R = (a, b, c) => a >= 28 && a <= 50 && b >= 48 && b <= 70 && c >= 82 && c <= 122;   // rythme demandé par Théo (05/12/2026) : ~30-40 s, ~50-65 s, ~85-110 s (tolérance 28-50, 48-70, 82-122)
+    ok(R(d.pDeb, d.pMoy, d.pBon) && R(d.fDeb, d.fMoy, d.fBon), "durées : un débutant tient ~30-40 s (pont ~45 s), un moyen ~50-65 s, un bon ~85-110 s, dans les deux jeux", d);
     { // 🏹 la rafale donne toujours ses 3 flèches (tout de suite, ou en réserve sur les ennemis qui entrent ensuite)
       let nr = 0, imm = 0, res = 0, pend = 0, bad = [];
       for (const o of [{ sig: 36, reac: 400, reac2: 300 }, { sig: 14, reac: 260, reac2: 250 }]) for (let k = 1; k <= 20; k++) {

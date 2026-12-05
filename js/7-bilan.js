@@ -958,25 +958,48 @@ function fermerFenetreOuverte() {
 /* v22.07 (Théo, 04/12 : « le bouton retour dans le Podium doit ramener à l'écran précédent, pas à Moi ») · l'historique du Podium :
    chaque changement d'écran (vue, 🏁 Bourse / 🎮 Jeux / 🗄️ Vitrine, onglet, sous-onglet) qui arrive DANS le Podium note l'écran d'avant ;
    « retour » dans le Podium revient à cet écran (onglet par onglet, puis la vue d'où l'on venait) ; sans historique, comme avant (l'accueil). */
-const NAV = { pile: [], der: null, refait: false };
+/* (Théo, 05/12 : « depuis la Vitrine, un retour me ramène au Mois ») · la règle du retour dans le Podium, plus simple :
+   1er retour = l'écran d'où l'on venait vraiment (même hors du Podium : Mois, Classement…) ; 2e retour = l'accueil du Podium (🏁 Bourse › Course, la carte) ;
+   sur cet accueil, comme avant (l'onglet d'accueil, puis le petit message ; jamais de sortie de l'appli). Les fenêtres ouvertes se ferment toujours d'abord.
+   Avant : une pile d'écrans « coupée » quand un écran revenait (Bourse ⇄ Vitrine), si bien qu'un retour sautait plusieurs écrans d'un coup. */
+const NAV = { prec: null, der: null, refait: false, versAccueil: false };
 function navEtat() {
   try { const v = VUE_AFFICHEE || vueActive(), e = { v };
     if (v === "trophees") { e.p = ETAT.podium; if (typeof jxActif === "function" && jxActif()) { e.m = jxMode(); e.o = jxOnglet(); if (typeof VIT !== "undefined") e.s = VIT.sous; }
       if (typeof VIT_ONGLET !== "undefined") e.t = VIT_ONGLET; }
     return JSON.stringify(e); } catch (x) { return null; }
 }
+/** un vrai changement d'écran (geste de la personne) : l'écran d'avant devient « l'écran précédent » et la suite des retours repart de zéro */
 function navNoter() {
   if (NAV.refait) return; const n = navEtat(); if (!n) return;
-  if (NAV.der && n !== NAV.der && JSON.parse(n).v === "trophees") { const k = NAV.pile.indexOf(n); if (k >= 0) NAV.pile.length = k; else { NAV.pile.push(NAV.der); if (NAV.pile.length > 30) NAV.pile.shift(); } }   /* v22.08 : déjà vu → on coupe la pile là (plus de « ping-pong » Bourse ⇄ Jeux) */
-  if (JSON.parse(n).v !== "trophees") NAV.pile.length = 0;   // hors du Podium, l'historique repart de zéro
+  if (NAV.der && n !== NAV.der) { NAV.prec = NAV.der; NAV.versAccueil = false; }
   NAV.der = n;
 }
-function navRetour() {
-  const e = JSON.parse(NAV.pile.pop()); NAV.refait = true;
-  try { if (e.v === "trophees") { if (e.m) jxChoisir(e.m); if (e.o) jxChoisirOnglet(e.o); if (e.s && typeof VIT !== "undefined") { VIT.sous = e.s; VIT.q = ""; VIT.choix = false; } if (e.t && typeof VIT_ONGLET !== "undefined") VIT_ONGLET = e.t;
-      if (e.p) ETAT.podium = e.p; if (typeof ECU_NOUV !== "undefined") ECU_NOUV = null; garder(); if (VUE_AFFICHEE !== "trophees") montrerVue("trophees"); else rendreTrophees(); }
+const navOngletAccueil = () => { try { return standSeul(saisonCourante()) ? "stand" : "gp"; } catch (e) { return "gp"; } };
+/** l'accueil du Podium : 🏁 Bourse (quand l'interrupteur est là) › Course */
+function navEstAccueil() {
+  try { return VUE_AFFICHEE === "trophees" && !(typeof jxActif === "function" && jxActif() && jxMode() !== "bourse") && ongletPodium() === navOngletAccueil(); } catch (e) { return false; }
+}
+function navAller(e, accueil) {
+  NAV.refait = true;
+  try { if (e.v === "trophees") { const m0 = typeof jxMode === "function" ? jxMode() : "";
+      if (accueil) { if (typeof jxActif === "function" && jxActif()) jxChoisir("bourse"); ETAT.podium = navOngletAccueil(); }
+      else { if (e.m) jxChoisir(e.m); if (e.o) jxChoisirOnglet(e.o); if (e.s && typeof VIT !== "undefined") { VIT.sous = e.s; VIT.q = ""; VIT.choix = false; } if (e.t && typeof VIT_ONGLET !== "undefined") VIT_ONGLET = e.t; if (e.p) ETAT.podium = e.p; }
+      if (typeof ECU_NOUV !== "undefined") ECU_NOUV = null; garder();
+      if (VUE_AFFICHEE !== "trophees") { if (typeof jxMode === "function" && jxMode() !== m0 && typeof VUES_FAITES !== "undefined") delete VUES_FAITES.trophees; montrerVue("trophees"); }   // 🏁/🎮/🗄️ n'est pas dans ETAT : le Podium gardé serait l'ancien
+      else { rendreTrophees(); window.scrollTo(0, 0); } }
     else montrerVue(e.v);
-  } finally { NAV.refait = false; NAV.der = navEtat(); }
+  } finally { NAV.refait = false; NAV.der = navEtat(); NAV.prec = null; }
+}
+/** le bouton retour, règle du Podium ; rend false quand elle ne s'applique pas (on fait alors comme avant) */
+function navRetourPodium() {
+  navNoter();
+  if (NAV.versAccueil) { NAV.versAccueil = false; if (navEstAccueil()) return false; navAller({ v: "trophees" }, true); return true; }   // 2e retour : l'accueil du Podium
+  if (VUE_AFFICHEE !== "trophees") return false;
+  const prec = NAV.prec ? JSON.parse(NAV.prec) : null;
+  if (navEstAccueil()) { if (prec && prec.v !== "trophees") { navAller(prec); return true; } return false; }   // venu d'ailleurs (Mois, Moi…) : on y retourne ; sinon comme avant
+  if (prec) { navAller(prec); NAV.versAccueil = !navEstAccueil(); return true; }   // 1er retour : l'écran d'où l'on venait
+  navAller({ v: "trophees" }, true); return true;   // rien de noté (appli ouverte sur cet écran) : l'accueil du Podium
 }
 ["click", "touchend"].forEach(t => document.addEventListener(t, () => setTimeout(navNoter, 60), true));
 setTimeout(() => { NAV.der = navEtat(); }, 0);
@@ -994,9 +1017,9 @@ function armerRetour() {
     const cur = stock.get(CLES.vue) || vueActive(), acc = vueAccueil();
     if (typeof retourEcurie === "function" && retourEcurie()) { /* v20.84 : écurie pas enregistrée → rappel (ou rappel fermé) */ }
     else if (fermerFenetreOuverte()) { /* fenêtre fermée */ }
+    else if (!(cur === "fiche" && FICHE_RETOUR) && navRetourPodium()) { /* (05/12) Podium : l'écran précédent, puis l'accueil du Podium (la vue vraiment affichée : l'adresse vient déjà de revenir en arrière) */ }
     else if (cur === "moi" && window.Moi && window.Moi.retour && window.Moi.retour()) { /* Moi › Aujourd'hui */ }
     else if (cur === "fiche" && FICHE_RETOUR) retourPodiumFiche();   // v20.71 : fiche ouverte depuis le Podium → retour au Podium
-    else if (VUE_AFFICHEE === "trophees" && (navNoter(), NAV.pile.length)) navRetour();   /* la vue vraiment affichée (l'adresse vient déjà de revenir en arrière) */   // v22.07 : dans le Podium, l'écran précédent
     else if (cur !== acc) montrerVue(acc);
     else toast("Tu es sur l'accueil. Pour quitter, utilise le bouton ou le geste « accueil » du téléphone");
     try { const vv = stock.get(CLES.vue) || acc; if (location.hash !== "#" + vv) history.replaceState(history.state, "", "#" + vv); } catch (x) {}   // l'adresse suit l'onglet affiché

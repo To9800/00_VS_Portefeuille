@@ -1,5 +1,5 @@
 /* Test (05/12/2026) · 🎯 LES PETITS JEUX DE FÉVRIER 2027 (univers « L'école des sorciers »), sur la base commune (js/23-pj.js, js/pj/<id>.js).
-   🪄 Les sortilèges (n°1, du 8 au 18 : tracer un signe d'un seul trait) · ✨ Le vif d'or (n°2, du 19 au 28 : garder le doigt sur une cible).
+   🪄 Les sortilèges (n°1, du 8 à la fin du mois : tracer un signe d'un seul trait) · ✨ Le vif d'or (n°2, du 16 à la fin du mois : garder le doigt sur une cible).
    Fausses données uniquement : le serveur Google est intercepté et répond avec le VRAI code du serveur (app_scripts/versus, chargé dans node
    avec un faux Apps Script, comme outils/tester-semaine.js) : l'appli et le serveur sont d'accord, partie par partie.
    Serveur local ouvert : python3 -m http.server 8771 &  puis  node outils-tests/tpj-fevrier.js
@@ -8,7 +8,7 @@
    0. les moteurs sont des COPIES EXACTES au serveur ; ni sin, cos, exp, pow, racine, hasard, heure ; le calendrier de février identique ;
       règles courtes (≤ 150 caractères), aucun nom protégé ; jamais le rouge pur contre le vert pur.
    1. rien de jouable ni de chargé avant le 8/2 (réglage 🎁 surprise à false : annoncés avec leur nom ; à true : ni nom ni icône), puis 🪄 seul
-      jusqu'au 18, ✨ le 19 ; la carte à 390 px en clair et en sombre.
+      jusqu'au 15, puis ✨ aussi dès le 16 ; la carte à 390 px en clair et en sombre.
    2. chaque jeu joué EN ENTIER par un pilote automatique qui touche l'écran comme un joueur (traits dessinés au doigt ; doigt qui suit le vif
       et se lève devant un cognard), envoyé au serveur, REJOUÉ et accepté avec le même score ; « ▶ Jouer » visible sans défiler ; captures.
    3. triches refusées (score + 3, geste retouché) ; Firefox rejoue les mêmes parties que le serveur (même score, même milliseconde).
@@ -127,13 +127,13 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
   { const { ctx, p, err, req } = await ouvrir(b, { X, session: { role: "perso", nom: "Clément" } });
     await podium(p);
     const c0 = await carte(p), pj0 = await p.evaluate(() => [...document.scripts].filter(s => /js\/pj\//.test(s.src)).length);
-    ok(c0 && c0.length === 3 && /sortilèges/i.test(c0[1].t) && /ouvre le lundi 8 février/.test(c0[1].t) && /vif d'or/i.test(c0[2].t) && /ouvre le vendredi 19 février/.test(c0[2].t) && c0.slice(1).every(l => !l.jouer) && !pj0,
+    ok(c0 && c0.length === 4 && /sortilèges/i.test(c0[2].t) && /ouvre le lundi 8 février/.test(c0[2].t) && /vif d'or/i.test(c0[3].t) && /ouvre le mardi 16 février/.test(c0[3].t) && c0.slice(2).every(l => !l.jouer) && !pj0,
       "le 3 février (réglage 🎁 surprise à false, comme avant) : les 2 petits jeux annoncés avec leur nom et « 🔒 ouvre le … », pas jouables, rien de chargé", c0);
     await p.locator(".sem-bloc").screenshot({ path: DOSSIER + "/0-carte-3-fevrier-annonce.png" });
     // 🎁 réglage « surprise » à true, des deux côtés
     sb.surprise(true); await p.evaluate(async () => { SEM_SURPRISE = true; await chargerSemaine(0); majVuesSemaine(); }); await p.waitForTimeout(300);
     const c = await carte(p), r = await p.evaluate(() => ({ ov: !!ouvrirSemaine("202702-1"), ov2: !!ouvrirSemaine("202702-2"), pj: [...document.scripts].filter(s => /js\/pj\//.test(s.src)).length, txt: document.body.innerText }));
-    ok(c && c.length === 3 && c.slice(1).every(l => /Petit jeu surprise/.test(l.t) && !l.jouer) && !/sortil|vif d.or|🪄|✨/i.test(c.map(l => l.t).join(" ")), "le 3 février (surprise à true) : les 2 petits jeux de février sont des surprises 🎁 (ni nom ni icône)", c);
+    ok(c && c.length === 4 && c.slice(2).every(l => /Petit jeu surprise/.test(l.t) && !l.jouer) && !/sortil|vif d.or|🪄|✨/i.test(c.map(l => l.t).join(" ")), "le 3 février (surprise à true) : les 2 petits jeux de février sont des surprises 🎁 (ni nom ni icône)", c);
     ok(!r.ov && !r.ov2 && !r.pj && !/sortilèges|vif d'or/i.test(r.txt), "le 3 février (surprise à true) : ils ne s'ouvrent pas (même en forçant), aucun fichier js/pj/ chargé, leur nom n'est nulle part à l'écran", { ov: r.ov, ov2: r.ov2, pj: r.pj });
     ok(!req.some(x => /sortil|vif/.test(JSON.stringify(x))), "le 3 février : rien n'est demandé au serveur sur ces jeux");
     await p.locator(".sem-bloc").screenshot({ path: DOSSIER + "/0-carte-3-fevrier-surprises.png" }); sb.surprise(false);
@@ -152,9 +152,9 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
     await podium(p);
     if (sombre) { sb.surprise(true); await p.evaluate(async () => { SEM_SURPRISE = true; await chargerSemaine(0); majVuesSemaine(); }); await p.waitForTimeout(300); }   // en sombre : le réglage 🎁 surprise à true
     const c = await carte(p);
-    ok(c && c.length === 2 && /sortilèges/i.test(c[0].t) && /Petit jeu n°1/.test(c[0].t) && /du lun\. 8 févr\. au jeu\. 18 févr\./.test(c[0].t) && c[0].jouer && /ouvre le vendredi 19 février/.test(c[1].t) && !c[1].jouer &&
+    ok(c && c.length === 2 && /sortilèges/i.test(c[0].t) && /Petit jeu n°1/.test(c[0].t) && /du lun\. 8 févr\. au dim\. 28 févr\./.test(c[0].t) && c[0].jouer && /ouvre le mardi 16 février/.test(c[1].t) && !c[1].jouer &&
       (sombre ? /Petit jeu surprise/.test(c[1].t) && !/vif/i.test(c[1].t) : /vif d'or/i.test(c[1].t) && !/surprise/i.test(c[1].t)),
-      "le 9 février (" + (sombre ? "sombre, surprise à true" : "clair, surprise à false") + ") : 🪄 n°1 jouable (du 8 au 18) ; le n°2 " + (sombre ? "reste une surprise" : "annoncé (✨ le vif d'or)") + " jusqu'au 19", c);
+      "le 9 février (" + (sombre ? "sombre, surprise à true" : "clair, surprise à false") + ") : 🪄 n°1 jouable (du 8 à la fin du mois) ; le n°2 " + (sombre ? "reste une surprise" : "annoncé (✨ le vif d'or)") + " jusqu'au 16", c);
     sb.surprise(false);
     ok(!(await debordement(p)).length, "carte 390 px " + (sombre ? "sombre" : "clair") + " : rien ne déborde", await debordement(p));
     await p.locator(".sem-bloc").screenshot({ path: DOSSIER + "/1-carte-9-fevrier-" + (sombre ? "sombre" : "clair") + ".png" });
@@ -210,7 +210,7 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
   }
 
   /* ================= 2 bis · ✨ le vif d'or (le 20 février), joué en entier ================= */
-  sb.quand("2027-02-19 09:00");
+  sb.quand("2027-02-16 09:00");
   { const pk = X.botVif(G2, { lag: 200, tau: 140, bruit: 5, esq: .8, seed: 4, stop: 40000 });
     const d = sb.post("k", { action: "semaine", op: "debut", jeu: "vif" }); sb.avance(Math.ceil(pk.fin / 1000) + 2);
     const r = sb.post("k", { action: "semaine", op: "partie", jeu: "vif", jeton: d.jeton, score: pk.score, duree: Math.round(pk.fin / 10) / 100, trace: sb.pjCoder_(pk.g, 2) });
@@ -221,7 +221,7 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
     const reponses = [], { ctx, p, err } = await ouvrir(b, { X, session: { role: "perso", nom: "Clément" }, reponses, sombre });
     await podium(p);
     const c = await carte(p);
-    ok(c && c.length === 2 && /Fini · 🥇/.test(c[0].t) && /vif d'or/i.test(c[1].t) && c[1].jouer, "le 20 février : le n°1 est fini (classement final), ✨ le vif d'or se joue", c);
+    ok(c && c.length === 2 && c[0].jouer && /Petit jeu n°1/.test(c[0].t) && /vif d'or/i.test(c[1].t) && c[1].jouer, "le 20 février : les DEUX se jouent (le n°1 jusqu'à la fin du mois), ✨ le vif d'or se joue", c);
     await p.click("[data-sem-jouer='202702-2']"); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
     const intro = await p.evaluate(() => ({ h: document.querySelector(".sem-ov .sem-k").innerText, regles: [...document.querySelectorAll(".sem-ov .pj-regles li")].map(x => x.innerText) }));
     ok(/Petit jeu n°2 · février/i.test(intro.h) && intro.regles.length >= 3 && intro.regles.length <= 5 && intro.regles.every(r => r.length <= 150), "intro du vif d'or (" + (sombre ? "sombre" : "clair") + ") : « Petit jeu n°2 », " + intro.regles.length + " règles courtes", intro);
@@ -325,7 +325,7 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
   /* ================= 6 · la difficulté monte (20 parties de robots par niveau, les robots de outils/tester-semaine.js) ================= */
   { const M = sb.VS_PJ.sortileges.moteur(), V = sb.VS_PJ.vif.moteur();
     console.log("   sortilèges · ms entre deux spectres à 0, 30, 60, 120 s : " + [0, 30, 60, 120].map(s => M.intervalle(s * 1000)).join(", ") + " · descente : " + [0, 30, 60, 120].map(s => M.descente(s * 1000)).join(", "));
-    ok(M.intervalle(0) > 2 * M.intervalle(120000) && M.descente(0) > 2 * M.descente(150000), "sortilèges : les spectres arrivent de plus en plus souvent et de plus en plus vite");
+    ok(M.intervalle(0) > 3 * M.intervalle(120000) && M.descente(0) >= 1.5 * M.descente(150000) && M.descente(600000) >= 3600, "sortilèges : les spectres arrivent de plus en plus souvent (×3) et de plus en plus vite (×1,5), sans jamais descendre en moins de 3,6 s (le signe reste lisible)");
     const st = (bot, gr, o) => { const l = []; for (let s = 1; s <= 20; s++) l.push(bot(gr, Object.assign({ seed: s }, o)).fin / 1000); l.sort((a, b) => a - b); return Math.round(l[10]); };
     const d = { sDeb: st(X.botSortileges, G1, { vit: 2, niv: 2, reac: 1000, faux: .1 }), sMoy: st(X.botSortileges, G1, { vit: 1.3, niv: 2, reac: 550, faux: .04 }), sBon: st(X.botSortileges, G1, { vit: .95, niv: 1, reac: 350, faux: .02 }),
       vDeb: st(X.botVif, G2, { lag: 350, tau: 260, bruit: 9, esq: .35 }), vMoy: st(X.botVif, G2, { lag: 220, tau: 150, bruit: 6, esq: .7 }), vBon: st(X.botVif, G2, { lag: 150, tau: 100, bruit: 4, esq: .88 }) };
@@ -341,7 +341,8 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
     const boucle = sc(X.botBoucle, { vit: 1, niv: 1 }), moyen = sc(X.botSortileges, { vit: 1.3, niv: 2, reac: 550, faux: .04 });
     console.log("   🔁 les 5 signes en boucle sans viser : " + boucle + " sorts (médiane) ; joueur moyen : " + moyen);
     ok(boucle * 2 <= moyen, "tracer les 5 signes en boucle sans viser ne paie pas (" + boucle + " sorts contre " + moyen + ")", { boucle, moyen });
-    ok(d.sDeb >= 30 && d.vDeb >= 30 && d.sMoy >= 60 && d.sMoy <= 120 && d.vMoy >= 60 && d.vMoy <= 120 && d.sBon >= 115 && d.sBon <= 200 && d.vBon >= 115 && d.vBon <= 200, "durées : un débutant tient 30 s ou plus, un moyen 1 à 2 min, un bon 2 à 3 min, dans les deux jeux", d); }
+    const R = (a, b, c) => a >= 28 && a <= 50 && b >= 48 && b <= 70 && c >= 82 && c <= 122;   // rythme demandé par Théo (05/12/2026) : ~30-40 s, ~50-65 s, ~85-110 s (tolérance 28-50, 48-70, 82-122)
+    ok(R(d.sDeb, d.sMoy, d.sBon) && R(d.vDeb, d.vMoy, d.vBon), "durées : un débutant tient ~30-40 s, un moyen ~50-65 s, un bon ~85-110 s, dans les deux jeux", d); }
 
   console.log("\nCaptures : " + DOSSIER);
   console.log(ko.length ? "\n" + ko.length + " NON" : "\nTout est OUI"); process.exit(ko.length ? 1 : 0);

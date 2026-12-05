@@ -15,7 +15,7 @@
    Le parcours est le même pour tous (graine fixe) ; chaque saut est vérifié faisable à la création du rocher, au pire moment des deux mouvements. */
 function vsMtMoteur_() {
   const PAS = 1 / 120, G = 1500, CX = 0.5403023058681398, SY = -0.8414709848078965, VMIN = 420, VMAX = 780, VIES = 3, GRAINE = 202705;
-  const REACTION = 0.25, W_SOL = 0.07, W_DEBUT = 0.34, VIT_MAX = 1.3, MARGE = 5, CENTRE = 0.22, CHUTE = 1.1, SEUIL_FRAGILE = 18, HW_MIN = 14, HW_MAX = 72;
+  const REACTION = 0.25, W_SOL = 0.045, W_DEBUT = 0.34, VIT_MAX = 2.4, MARGE = 5, CENTRE = 0.22, CHUTE = 1.1, SEUIL_FRAGILE = 12, HW_MIN = 14, HW_MAX = 72, LONG = 200;
   const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   function alea(s) { let a = s | 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   /** une onde douce de période 1, entre −1 et 1 (un polynôme, pas un sinus : le même résultat partout) */
@@ -25,10 +25,15 @@ function vsMtMoteur_() {
   const dyR = (o, t) => o.bouge ? o.bouge * osc(t / o.per + o.ph) : 0;           // monte et descend
   const dxR = (o, t) => o.glisse ? o.glisse * osc(t / o.perG + o.ph2) : 0;       // glisse de gauche à droite
   const hwR = (o, t) => o.tourne ? o.hw * (1 - o.tourne * (.5 + .5 * osc(t / o.perT + o.ph3))) : o.hw;   // tourne sur lui-même : sa largeur change
-  /** la difficulté qui monte avec le numéro du rocher : vitesse de la jauge (plafonnée à la limite humaine), fenêtre de temps visée (jamais sous W_SOL), marge avant l'écroulement */
-  const vitDe = k => Math.min(VIT_MAX, .85 + .008 * k);
-  const fenDe = k => W_SOL + (W_DEBUT - W_SOL) * 30 / (30 + k + k * k / 40);
-  const margeDe = k => .5 + 25 / (25 + k);
+  /** le rythme (05/12/2026, Théo : « au début il ne se passe rien, c'est toujours la même chose ») : les 6 premiers rochers sont calmes (≈ 10 s),
+   *  puis les nouveautés arrivent deux fois plus vite (kN : le rocher 12 a ce qu'avait le rocher 18) et la difficulté de plus en plus vite (kH, cubique) */
+  const kN = k => k <= 6 ? k : 6 + 2 * (k - 6), kH = k => k <= 6 ? k : k + .0006 * (k - 6) * (k - 6) * (k - 6);
+  /** la difficulté qui monte avec le numéro du rocher : vitesse de la jauge (plafonnée), fenêtre de temps visée (jamais sous W_SOL avant le rocher LONG ;
+   *  au-delà, elle se resserre encore lentement jusqu'à 2 pas de temps, et les rochers peuvent rapetisser : même le meilleur finit par tomber), marge avant l'écroulement */
+  const vitDe = k => Math.min(VIT_MAX, .85 + .016 * kH(k));
+  const fenMin = k => k <= LONG ? W_SOL : Math.max(2 * PAS, W_SOL * LONG * LONG / (k * k));
+  const fenDe = k => { const q = kH(k); return fenMin(k) + (W_DEBUT - W_SOL) * 30 / (30 + q + q * q / 40); };
+  const margeDe = k => .5 + 25 / (25 + kH(k));
   /** où l'on retombe (en x, depuis le départ) avec une charge c, pour une arrivée dY plus bas (dY < 0 : plus haut) ; NaN si on n'y arrive pas */
   function portee(c, dY, g, ax) { const v = VMIN + (VMAX - VMIN) * c, vx = v * CX, vy = v * SY, d = vy * vy + 2 * g * dY; if (d < 0) return NaN; const t = (-vy + Math.sqrt(d)) / g; return vx * t + .5 * ax * t * t; }
   function sommetOk(c, dY, g) { const vy = (VMIN + (VMAX - VMIN) * c) * SY; return vy * vy + 2 * g * (dY - 10) >= 0; }
@@ -51,14 +56,14 @@ function vsMtMoteur_() {
   function creer(S, k) {
     const p = S.R[k - 1], r = alea(GRAINE * 7919 + k * 104729), vit = vitDe(k), besoin = fenDe(k) * vit + .002;
     const o = { k, x: 0, y: 0, hw: 60, bouge: 0, glisse: 0, tourne: 0, vent: 0, courant: false, fragile: false, effrite: 0, per: 1, perG: 1, perT: 1, ph: r(), ph2: r(), ph3: r(), lo: 0, hi: 1, vit, d: Math.floor(r() * 1e6) };
-    const u = [r(), r(), r(), r(), r(), r(), r(), r(), r(), r(), r(), r(), r(), r(), r()];
+    const u = [r(), r(), r(), r(), r(), r(), r(), r(), r(), r(), r(), r(), r(), r(), r()], kk = k; k = kN(k);   // k : le rang des nouveautés (kN), kk : le vrai numéro du rocher
     if (k >= 6 && u[0] < Math.min(.6, .25 + .005 * k)) { o.bouge = Math.min(28, 10 + .12 * k) * (.6 + .4 * u[1]); o.per = Math.max(1.1, 3 - .008 * k) * (.85 + .3 * u[2]); }
     if (k >= 25 && u[3] < Math.min(.45, .15 + .003 * (k - 25))) { o.glisse = Math.min(20, 6 + .07 * (k - 25)) * (.6 + .4 * u[4]); o.perG = Math.max(1.3, 3.4 - .007 * k) * (.85 + .3 * u[2]); }
     const tard = k > 150 ? Math.min(1, (k - 150) / 300) : 0;   // après le 150e rocher : le vent et la rotation montent encore un peu (toujours vérifiés faisables)
     if (k >= 40 && u[5] < Math.min(.4 + .1 * tard, .12 + .003 * (k - 40))) { o.tourne = Math.min(.4 + .1 * tard, .18 + .0015 * (k - 40)); o.perT = Math.max(1.3, 3.2 - .007 * k) * (.85 + .3 * u[6]); }
     if (k >= 30 && u[7] < Math.min(.6 + .1 * tard, .15 + .004 * (k - 30))) o.vent = (u[8] < .5 ? -1 : 1) * Math.min(90 + 40 * tard, 30 + .4 * (k - 30)) * (.6 + .4 * u[9]);
     if (k >= 5 && u[10] < .16) o.courant = true;
-    o.fragile = k >= SEUIL_FRAGILE && u[11] < Math.min(.75, .12 + .005 * (k - SEUIL_FRAGILE));
+    o.fragile = kk >= SEUIL_FRAGILE && u[11] < Math.min(.75, .12 + .005 * (k - 18));
     let dx = 150 + Math.min(100, .9 * k) + (u[12] - .5) * 60;
     o.y = borne(p.y + (u[13] - .5) * (80 + Math.min(100, k)), -150, 150); o.x = p.x + dx;
     let F = null;
@@ -66,7 +71,7 @@ function vsMtMoteur_() {
       o.bouge = Math.min(o.bouge, 170 - Math.abs(o.y));
       o.hw = HW_MAX; const f0 = fenetre(p, o);
       if (f0.hi - f0.lo >= besoin) {   // la plus petite largeur qui laisse la fenêtre voulue, puis un peu de variété
-        let a = HW_MIN, b = HW_MAX; o.hw = a; const fa = fenetre(p, o);
+        let a = kk <= LONG ? HW_MIN : Math.max(6, HW_MIN * LONG / kk), b = HW_MAX; o.hw = a; const fa = fenetre(p, o);   // 05/12 : après le rocher LONG, les rochers peuvent aussi rapetisser
         if (fa.hi - fa.lo < besoin) { for (let i = 0; i < 18; i++) { const m = (a + b) / 2; o.hw = m; const fm = fenetre(p, o); if (fm.hi - fm.lo >= besoin) b = m; else a = m; } o.hw = b; }
         o.hw = Math.min(HW_MAX, o.hw * (1 + .3 * u[14] * 20 / (20 + k))); F = fenetre(p, o); break;
       }
@@ -80,7 +85,7 @@ function vsMtMoteur_() {
     }
     o.lo = F.lo; o.hi = F.hi;
     // un rocher fissuré tient le temps d'un saut normal : réaction, montée de la jauge jusqu'au haut de la fenêtre, et une marge humaine
-    if (p.fragile) p.effrite = Math.ceil((REACTION + F.hi / vit + margeDe(k)) / PAS);
+    if (p.fragile) p.effrite = Math.ceil((REACTION + F.hi / vit + margeDe(kk)) / PAS);
     return o;
   }
   function roc(S, k) { while (S.R.length <= k) S.R.push(creer(S, S.R.length)); return S.R[k]; }
@@ -142,7 +147,7 @@ function vsMtMoteur_() {
   /** le fantôme : pour chaque saut, l'instant du départ (écart avec le précédent) et ce qui s'est passé (0 chute, 1 atterri, 2 retombé sur place, 3 écroulé) */
   function fantDeltas(F) { const L = []; let t0 = 0; for (let j = 0; j < F.length; j += 2) { L.push(Math.max(0, F[j] - t0) * 4 + F[j + 1]); t0 = Math.max(t0, F[j]); } return L; }
   function lireFant(s) { const L = lire(s); if (!L) return null; const o = []; let t = 0; for (let j = 0; j < L.length; j++) { t += Math.floor(L[j] / 4); o.push({ t, r: L[j] % 4 }); } return o; }
-  return { PAS, G, CX, SY, VMIN, VMAX, VIES, REACTION, W_SOL, CENTRE, CHUTE, SEUIL_FRAGILE, HW_MIN, HW_MAX, nouvelle, pas, roc, copie, enVol, fenetre, vitDe, fenDe, margeDe, dyR, dxR, hwR, tri, osc,
+  return { PAS, G, CX, SY, VMIN, VMAX, VIES, REACTION, W_SOL, CENTRE, CHUTE, SEUIL_FRAGILE, HW_MIN, HW_MAX, LONG, nouvelle, pas, roc, copie, enVol, fenetre, vitDe, fenDe, fenMin, margeDe, kN, kH, dyR, dxR, hwR, tri, osc,
     coder, lire, rejouer, fantDeltas, lireFant, alea };
 }
 /* MOTEUR-MONTAGNES>> */
@@ -150,7 +155,7 @@ function vsMtMoteur_() {
   const M = vsMtMoteur_(), PAS = M.PAS, VIES = M.VIES;
   const IMG_MAX = .25, PAS_IMG = 32, LENT_MSG = "📵 Appareil trop lent : ferme d'autres applis puis reprends.";   // rattrapage : 0,25 s de jeu au plus par image (au-delà : pause)
   const MOIS_K = (() => { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; })();
-  const CLE_RECORD = "versus.montagnesMeilleur." + MOIS_K;
+  const CLE_RECORD = "versus.montagnesMeilleur." + MOIS_K + ".r2";   // .r2 : le rythme du 05/12/2026 (un record local fait avec l'ancien rythme, dans l'aperçu, est oublié)
   const lire = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, ecrire = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* privé */ } };
   const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 
@@ -196,10 +201,10 @@ function vsMtMoteur_() {
   }
   /** une partie complète simulée (sans dessin) : { pts, rec, appuis (ce que l'appli enverrait), fant, duree, pertes: [{ i, cause, h, vise, ok }] } */
   function simuler(niv, graine, maxS) {
-    const S = M.nouvelle(), p = pilote(niv, graine), runs = [], pertes = []; let cur = false, n = 0;
+    const S = M.nouvelle(), p = pilote(niv, graine), runs = [], pertes = []; let cur = false, n = 0, pl = null;
     while (!S.fin && S.t < (maxS || 600) / PAS) {
       const ap = p(S); if (ap === cur) n++; else { runs.push(n); cur = ap; n = 1; }
-      const v = S.vies, pl = p.plan(); M.pas(S, ap);
+      const v = S.vies; if (p.plan()) pl = p.plan(); M.pas(S, ap);   // (le plan du dernier saut : pendant le vol, le pilote n'en a plus)
       if (S.vies < v) { const reussis = pl && pl.res ? pl.res.map((x, j) => x ? pl.h0 + j : -1).filter(x => x >= 0) : null;
         pertes.push({ i: S.i, cause: S.ev.indexOf("effrite") >= 0 ? "effrite" : "chute", h: pl && pl.h, vise: pl && pl.vise, possible: reussis ? reussis.length : null }); }
       S.ev.length = 0;
@@ -613,6 +618,9 @@ function vsMtMoteur_() {
       if (L.cascade && alpha > .5) { const cxw = x + L.cascade * s * sc, hh = 170 * s, gr = g.createLinearGradient(0, y, 0, y + hh); gr.addColorStop(0, "rgba(190,235,255,.55)"); gr.addColorStop(1, "rgba(190,235,255,0)");
         g.fillStyle = gr; g.fillRect(cxw - 2.5 * s, y + 4 * s, 5 * s, hh); g.strokeStyle = "rgba(240,250,255,.5)"; g.lineWidth = 1; g.setLineDash([6 * s, 9 * s]); g.lineDashOffset = -ts * 60 * s; g.beginPath(); g.moveTo(cxw, y + 6 * s); g.lineTo(cxw, y + hh * .8); g.stroke(); g.setLineDash([]); }
       g.globalAlpha = alpha; g.drawImage(L.c, x - L.ox * s * sc, y - L.oy * s, L.w * s * sc, L.h * s);
+      // animations réduites (05/12) : le rocher fissuré ne tremble pas ; une barre fixe sous lui dit le temps qui reste avant qu'il s'écroule
+      if (J.reduit && k === S.i && o.effrite && (S.etat === "sol" || S.etat === "charge")) { const f = clamp(S.ft / o.effrite, 0, 1), bw = 46 * s, by = y + 26 * s;
+        g.fillStyle = "rgba(20,10,40,.75)"; g.fillRect(x - bw / 2 - 1, by - 1, bw + 2, 6 * s + 2); g.fillStyle = f > .6 ? "#FF6B6B" : "#FFC56B"; g.fillRect(x - bw / 2, by, bw * (1 - f), 6 * s); }
       // le centre du rocher (+1 en s'y posant) : une lentille lumineuse
       if (k > S.i || (k === S.i && S.etat === "vol")) { const cw = M.CENTRE * M.hwR(o, t) * s; g.fillStyle = "rgba(95,242,230,.55)"; g.beginPath(); g.ellipse(x, y - 1, cw, 2.2 * s, 0, 0, 6.283); g.fill(); }
       if (o.tourne) { g.strokeStyle = "rgba(156,123,255,.6)"; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y + 22 * s, 7 * s, ts * 3, ts * 3 + 4.6); g.stroke(); }

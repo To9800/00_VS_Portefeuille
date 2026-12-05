@@ -1,8 +1,9 @@
-/* Versus · 🏹 LES FLÈCHES DE L'ELFE (petit jeu n°2 d'avril 2027, du 19 au 30 · univers « La Terre du Milieu ») · base commune : js/23-pj.js
+/* Versus · 🏹 LES FLÈCHES DE L'ELFE (petit jeu n°2 d'avril 2027, du 16 à la fin du mois · univers « La Terre du Milieu ») · base commune : js/23-pj.js
    Le geste : DEUX TOUCHERS, UN TIR. Deux lignes de visée balaient le champ devant le rempart, à vitesse régulière : le 1er toucher fige la
    ligne horizontale (①), le 2e tire là où la ligne verticale (②) la croise. Les orques avancent vers le rempart.
-   · Montée : des lignes plus rapides, des orques plus vifs et plus nombreux ; dès 8 orques touchés, ils zigzaguent ; tous les 10 orques,
-     un olifant (une jauge de 3 à 6 flèches, sur son dos).
+   · Montée (Théo, 05/12/2026 : plus vite) : le niveau monte avec les coups au but ET avec le temps (12 s tranquilles, puis un niveau
+     toutes les 0,55 s jusqu'au niveau 25, puis toutes les 2,2 s) : des lignes plus rapides, des orques plus vifs et plus nombreux ; dès le
+     niveau 8 (vers 16 s), ils zigzaguent ; tous les 10 orques, un olifant (une jauge de 3 à 6 flèches, sur son dos).
    · Score = tirs au but : 1 point, 2 en plein centre (★). 3 centres d'affilée = une rafale de 3 flèches offertes (les 3 ennemis les plus
      proches du rempart, 1 point chacune ; s'il en manque, les flèches restantes vont en réserve et partent toutes seules sur les
      prochains ennemis qui entrent). Le centre ne compte que sur un tir au but.
@@ -15,11 +16,17 @@
 /* <<MOTEUR-FLECHES · copie EXACTE dans app_scripts/versus/PJ_Fleches.js (test : outils-tests/tpj-avril.js). Que des entiers (ms, px). */
 function pjMoteurFleches_() {
   const VIES = 3, DEBUT = 900, HAUT = 136, MUR = 336, GAUCHE = 26, DROITE = 294, RECHARGE = 650, FINR = 1000, MAXE = 6, RO = 15, RC = 5, RE = 28, REC = 8, RAFALE = 3;
-  const balH = k => Math.max(800, 2100 - 40 * k);             // ms d'un aller de la ligne ① (de haut en bas)
-  const balV = k => Math.max(850, 2300 - 40 * k);             // ms d'un aller de la ligne ② (de gauche à droite)
-  const vitesse = k => Math.min(40, 12 + Math.floor(k / 2));                  // px/s d'un orque
-  const cadence = k => Math.max(1500, 3800 - 40 * k);         // ms entre deux ennemis
-  const zigzag = k => k < 8 ? 0 : Math.min(44, 12 + 2 * (k - 8));   // px d'écart de chaque côté (orques qui zigzaguent)
+  /** le rythme (Théo, 05/12/2026 : « au début il ne se passe rien ») : le NIVEAU monte avec les coups au but (VITE/10 par coup après les
+      CALME premiers), et au moins avec le temps (un niveau toutes les PAS_T ms après CALME_T, jusqu'au niveau N1, puis toutes les PAS_T2 ms) :
+      même sans toucher, ça ne traîne plus */
+  const CALME = 3, VITE = 12, CALME_T = 12000, PAS_T = 550, N1 = 25, PAS_T2 = 2200, ZIGZAG = 8;
+  const niveauT = t => { const u = Math.max(0, t - CALME_T); return u < N1 * PAS_T ? Math.floor(u / PAS_T) : N1 + Math.floor((u - N1 * PAS_T) / PAS_T2); };
+  const niveau = (k, t) => Math.max(k < CALME ? k : CALME + Math.floor((k - CALME) * VITE / 10), niveauT(t));
+  const balH = n => Math.max(800, 2100 - 40 * n);             // ms d'un aller de la ligne ① (de haut en bas), au niveau n
+  const balV = n => Math.max(850, 2300 - 40 * n);             // ms d'un aller de la ligne ② (de gauche à droite)
+  const vitesse = n => Math.min(40, 12 + Math.floor(n / 2));                  // px/s d'un orque
+  const cadence = n => Math.max(1500, 3800 - 40 * n);         // ms entre deux ennemis (jamais moins de 1,5 s : le plafond du serveur compte 1 ennemi par 1,2 s)
+  const zigzag = n => n < ZIGZAG ? 0 : Math.min(44, 12 + 2 * (n - ZIGZAG));   // px d'écart de chaque côté (orques qui zigzaguent)
   const vieOlifant = s => Math.min(6, 3 + Math.floor(s / 30));
   /** un aller-retour régulier (vitesse constante) : 0 → A → 0 en 2 S ms */
   function tri(f, S, A) { const u = f % (2 * S), q = u < S ? u : 2 * S - u; return Math.floor(A * q / S); }
@@ -31,7 +38,7 @@ function pjMoteurFleches_() {
   function arrivee(o) { return o.t0 + Math.floor(((MUR - o.y0) * 1000 + o.vy - 1) / o.vy); }
   /** un ennemi neuf à l'instant ts : où il entre dépend de la graine ET de l'instant du dernier tir */
   function entrer(E, ts) {
-    const s = E.s++, k = E.coups, r = pjAlea_(E.graine + '·ennemi·' + s + '·' + E.dernier), gros = s % 10 === 9;
+    const s = E.s++, k = niveau(E.coups, ts), r = pjAlea_(E.graine + '·ennemi·' + s + '·' + E.dernier), gros = s % 10 === 9;
     if (E.l.length < MAXE) {
       const amp = gros ? 0 : zigzag(k), rr = gros ? RE : RO, x0 = GAUCHE + rr + amp + Math.floor(r() * (DROITE - GAUCHE - 2 * (rr + amp)));
       const hp = gros ? vieOlifant(s) : 1;
@@ -80,7 +87,7 @@ function pjMoteurFleches_() {
       }
     } else { E.serie = 0; if (E.ev) E.ev.push({ k: 'rate', t: t, x: x, y: y }); }
     // les deux lignes repartent d'où elles étaient (à la vitesse du nouveau niveau, sans saut)
-    const k = E.coups, sh = balH(k), sv = balV(k), fv = phiV(E, t) % (2 * E.sv);
+    const k = niveau(E.coups, t), sh = balH(k), sv = balV(k), fv = phiV(E, t) % (2 * E.sv);
     E.hp = Math.floor((E.hp % (2 * E.sh)) * sh / E.sh); E.sh = sh; E.hf = false; E.ht = t;
     E.vp = Math.floor(fv * sv / E.sv); E.sv = sv; E.vt = t; E.rech = t + RECHARGE;
     return true;
@@ -88,7 +95,7 @@ function pjMoteurFleches_() {
   /** le meilleur score possible à t ms : chaque ennemi au plus 2 points (un olifant au plus 6) */
   function max(graine, t) { const s = t < DEBUT + 400 ? 0 : Math.floor((t - DEBUT - 400) / 1200) + 1; return 2 * s + 6 * Math.floor(s / 10); }
   return { nouvelle: nouvelle, avancer: avancer, geste: geste, max: max, ligneH: ligneH, ligneV: ligneV, ennemiX: ennemiX, ennemiY: ennemiY, arrivee: arrivee, vise: vise, RAFALE: RAFALE,
-    balH: balH, balV: balV, vitesse: vitesse, cadence: cadence, zigzag: zigzag,
+    balH: balH, balV: balV, vitesse: vitesse, cadence: cadence, zigzag: zigzag, niveau: niveau, CALME: CALME, CALME_T: CALME_T,
     HAUT: HAUT, MUR: MUR, GAUCHE: GAUCHE, DROITE: DROITE, RECHARGE: RECHARGE, RO: RO, RC: RC, RE: RE, REC: REC, DEBUT: DEBUT };
 }
 /* MOTEUR-FLECHES>> */

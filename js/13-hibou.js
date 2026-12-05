@@ -7,9 +7,9 @@
 (function () {
   "use strict";
   const IMG_MAX = .25, PAS_IMG = 16, LENT_MSG = "📵 Appareil trop lent : ferme d'autres applis puis reprends.";   // rattrapage : 0,25 s de vol au plus par image (au-delà : pause)
-  const COMBO_MAX = 5, LW = 360, LH = 640, NUIT = 90, SAC = 3, PAS = 1 / 60, HX = 100, TRACE_DT = .25, TOUR_V = 95, TOUR_VX = 110, TRACE_MAX = 4000, LIV_Q = 20;
+  const COMBO_MAX = 5, LW = 360, LH = 640, NUIT = 60, SAC = 3, PAS = 1 / 60, HX = 100, TRACE_DT = .25, TOUR_V = 95, TOUR_VX = 110, TRACE_MAX = 4000, LIV_Q = 20;
   const MOIS_K = (() => { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; })();
-  const CLE_RECORD = "versus.hibouMeilleur." + MOIS_K;
+  const CLE_RECORD = "versus.hibouMeilleur." + MOIS_K + ".r2";   // .r2 : le rythme du 05/12/2026 (un record local fait avec l'ancien rythme, dans l'aperçu, est oublié)
   const lire = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, ecrire = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* privé */ } };
   const clamp = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t;
   function alea(s) { return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
@@ -17,41 +17,43 @@
   /* ---------- les séquences d'une nuit, qui tournent en boucle tant qu'il reste des plumes ; t0, t1 = temps dans la nuit ; v = vitesse du défilement
      de base (unités/s), 0 = la tour (défilement vers le haut). 04/12 (Théo : « beaucoup plus dynamique, sans être trop dur au début ») : la 1re nuit
      dure 60 s (les mêmes séquences, plus courtes : d1), les suivantes 90 s (d) ; et la difficulté monte EN CONTINU, séquence après séquence (montee),
-     au lieu d'un palier par nuit. Le serveur (Hibou.js) connaît les mêmes durées (pleine lune de chaque nuit, pour recalculer les points). ---------- */
+     au lieu d'un palier par nuit. 05/12 (Théo : « les jeux commencent trop lentement ») : TOUTES les nuits durent 60 s (d = d1), la difficulté monte dès
+     12 s, d'un niveau toutes les 15 s, et va plus loin. Le serveur (Hibou.js) connaît les mêmes durées (pleine lune de chaque nuit, pour recalculer les points). ---------- */
   const SEQ = [
-    { k: "dehors", d: 15, d1: 10, v: 125, nom: "🏰 Devant les tours" },
-    { k: "salle", d: 13, d1: 9, v: 118, nom: "🕯️ La salle des banquets" },
-    { k: "courants", d: 10, d1: 8, v: 132, nom: "💨 Le vent se lève : les courants d'air t'emportent en boucle" },
-    { k: "tour", d: 12, d1: 8, v: 0, nom: "🗼 La tour : le vent te pousse de côté, monte par les trous !" },
-    { k: "chene", d: 13, d1: 9, v: 138, nom: "⛈️ L'orage sur la forêt sombre : gare au vieux chêne et à la foudre" },
-    { k: "lac", d: 12, d1: 7, v: 145, nom: "🌊 Le lac sous l'orage" },
-    { k: "lune", d: 15, d1: 9, v: 150, nom: "🌕 Pleine lune : chaque lettre compte double !" }
+    { k: "dehors", d: 10, d1: 10, v: 125, nom: "🏰 Devant les tours" },
+    { k: "salle", d: 9, d1: 9, v: 118, nom: "🕯️ La salle des banquets" },
+    { k: "courants", d: 8, d1: 8, v: 132, nom: "💨 Le vent se lève : les courants d'air t'emportent en boucle" },
+    { k: "tour", d: 8, d1: 8, v: 0, nom: "🗼 La tour : le vent te pousse de côté, monte par les trous !" },
+    { k: "chene", d: 9, d1: 9, v: 138, nom: "⛈️ L'orage sur la forêt sombre : gare au vieux chêne et à la foudre" },
+    { k: "lac", d: 7, d1: 7, v: 145, nom: "🌊 Le lac sous l'orage" },
+    { k: "lune", d: 9, d1: 9, v: 150, nom: "🌕 Pleine lune : chaque lettre compte double !" }
   ];
-  const NUIT1 = SEQ.reduce((a, q) => a + q.d1, 0);   // 60 s (la 1re nuit) ; NUIT = 90 s (les suivantes)
+  const NUIT1 = SEQ.reduce((a, q) => a + q.d1, 0);   // 60 s (la 1re nuit) ; NUIT = 60 s aussi (les suivantes ; 90 s avant le 05/12)
   const debutNuit = k => k > 0 ? NUIT1 + (k - 1) * NUIT : 0, dureeNuit = k => k > 0 ? NUIT : NUIT1;
   const nuitDe = t => t < NUIT1 ? 0 : 1 + Math.floor((t - NUIT1) / NUIT), tNuit = t => t - debutNuit(nuitDe(t));
-  /** la difficulté (le « niveau ») au temps T de la tournée : rien ne bouge les 15 premières secondes (le temps de prendre le geste), puis elle monte
-   *  sans à-coup d'un niveau par minute (avant : un palier toutes les 90 s). Chaque séquence prend le niveau de son début. */
-  const MONTEE_T0 = 15, MONTEE_T = 50, montee = T => T > MONTEE_T0 ? (T - MONTEE_T0) / MONTEE_T : 0;
+  /** la difficulté (le « niveau ») au temps T de la tournée : rien ne bouge les 12 premières secondes (le temps de prendre le geste), puis elle monte
+   *  sans à-coup d'un niveau toutes les 15 s (05/12 ; avant : 15 s de calme puis un niveau toutes les 50 s). Chaque séquence prend le niveau de son début. */
+  const MONTEE_T0 = 12, MONTEE_T = 15, montee = T => T > MONTEE_T0 ? (T - MONTEE_T0) / MONTEE_T : 0;
   const cielA = i => i < 2 ? 0 : i < 4 ? 1 : i < 6 ? 2 : 3;   // (par séquence) calme, vent (les courants, la tour), orage (la forêt, le lac), pleine lune
   const PLAFOND = 150, TABLES = 566;
 
   /** la difficulté au niveau x (0 = le début, celui du prototype ; x peut être fractionnaire) : TOUT monte, sans jamais s'arrêter, en s'approchant des
    *  limites d'un humain (réaction 0,25 s, un geste toutes les 0,18 s au mieux) sans jamais les franchir :
-   *  - la vitesse monte vite puis se rapproche de ×1,5 (225 unités/s : un obstacle reste au moins 1,15 s à l'écran avant d'arriver sur le hibou) ;
-   *  - ensuite, c'est surtout la densité qui monte (plus de chauves-souris, de flèches, d'éclairs, des alternances haut/bas) et les fenêtres s'espacent. */
+   *  - la vitesse monte vite jusqu'à ×1,5 (225 unités/s : un obstacle reste 1,15 s à l'écran avant d'arriver sur le hibou), puis (05/12) continue
+   *    lentement (+4 % par niveau au-delà du 4e, ×3 au plus) : même le meilleur finit par perdre ses plumes ;
+   *  - la densité monte aussi (plus de chauves-souris, de flèches, d'éclairs, des alternances haut/bas) et les fenêtres s'espacent. */
   const NIVS = {};
   function niveau(x) {
     if (NIVS[x]) return NIVS[x];
-    const av = 1 - Math.pow(.7, x), ad = 1 - Math.pow(.88, x);
-    return (NIVS[x] = { k: x, fv: 1 + .5 * av,   // vitesse du défilement (et de la tour)
-      fd: 1 - .28 * ad,                       // écart entre deux cases du parcours (densité)
+    const av = 1 - Math.pow(.7, x), ad = 1 - Math.pow(.8, x);
+    return (NIVS[x] = { k: x, fv: Math.min(3, 1 + .5 * av + .04 * Math.max(0, x - 4)),   // vitesse du défilement (et de la tour) ; ×3 au plus
+      fd: 1 - .42 * ad,                       // écart entre deux cases du parcours (densité)
       pT: .8 * ad,                            // part des fenêtres « en trop » remplacées par un danger (fenêtres plus espacées)
-      pZ: .6 * ad,                            // part des dangers doublés en alternance (une flèche ou un danger haut, puis une chauve-souris en bas)
-      pG: .7 * ad,                            // part des paquets de lettres et des fenêtres gardés par une chauve-souris (au-dessus ou en dessous)
-      fo: 1 + .35 * ad, fa: 1 + .3 * ad,      // chauves-souris plus vives et plus amples
+      pZ: .9 * ad,                            // part des dangers doublés en alternance (une flèche ou un danger haut, puis une chauve-souris en bas)
+      pG: .95 * ad,                            // part des paquets de lettres et des fenêtres gardés par une chauve-souris (au-dessus ou en dessous)
+      fo: 1 + .6 * ad, fa: 1 + .5 * ad,      // chauves-souris plus vives et plus amples
       fi: 1 - .4 * ad,                        // éclairs plus fréquents (toujours annoncés 1,25 s avant)
-      ft: 1 + .2 * av,                        // tour : elle défile un peu plus vite (moins que dehors : il faut le temps d'attendre le trou de la poutre suivante)
+      ft: 1 + .4 * av,                        // tour : elle défile un peu plus vite (moins que dehors : il faut le temps d'attendre le trou de la poutre suivante)
       gw: 140 - 34 * ad, fh: 1 - .1 * ad });  // tour : trous des poutres plus étroits, poutres un peu plus rapprochées
   }
   /** les séquences de la nuit k, toutes calculées une fois : temps (t0, t1), niveau (N, lam), vitesse réelle (v = vb × N.fv) et abscisses du monde (X0, X1) */
@@ -102,7 +104,7 @@
       N = s.N; const v = s.v, fv = s.fv, lg = s.vb * s.d, avance = s.lam > 0;   // lg : la longueur de la séquence (à vitesse de base) ; avance : le niveau a commencé à monter
       let x = s.X0 + HX + 260, n = 0, chap = s.k === "salle" || s.k === "lac";
       const fin = s.X1 + HX - 50, chenes = [], courants = [];
-      if (s.k === "chene") for (let j = 0; j < 3 && 520 + j * 560 <= lg - 150; j++) chenes.push(s.X0 + HX + (520 + j * 560) * fv);   // 3 vieux chênes (2 la 1re nuit, plus courte)
+      if (s.k === "chene") for (let j = 0; j < 3 && 520 + j * 560 <= lg - 150; j++) chenes.push(s.X0 + HX + (520 + j * 560) * fv);   // 3 vieux chênes au plus (2 dans une nuit de 60 s)
       if (s.k === "courants") for (let j = 0; j < 3 && 420 + j * 390 <= lg - 120; j++) { const cx = s.X0 + HX + (420 + j * 390) * fv, cy = 250 + j * 70 % 140;
         const c = { k: "courant", x: cx, y: cy, r: 62, fait: false }; O.push(c); courants.push(c);
         const hf = LH - cy + 50; O.push({ k: "tour", x: cx - 62 - 150, w: 54, h: hf, fen: { y: cy, allumee: true } });   // une fenêtre juste avant la boucle : on vide son sac
@@ -448,7 +450,7 @@
       const ecart = q - der, ok = [];   // les enchaînements possibles (tolérance d'1/20 s aux bords : 6 s, choc au même instant, pleine lune)
       if (!chocAvant && ecart <= 6 * LIV_Q + 1) ok.push(Math.min(cm + 1, COMBO_MAX));
       if (chocAvant || chocMeme || ambigu || ecart >= 6 * LIV_Q - 1) ok.push(1);
-      const n1 = NUIT1 * LIV_Q, kq = q < n1 ? 0 : 1 + Math.floor((q - n1) / (NUIT * LIV_Q)), tl = (q - (kq ? n1 + (kq - 1) * NUIT * LIV_Q : 0)) / LIV_Q, lune = segsNuit(kq)[6].t0, lunes = [];   // la pleine lune de CETTE nuit (51 s la 1re, 75 s ensuite ; en entiers, comme le serveur)
+      const n1 = NUIT1 * LIV_Q, kq = q < n1 ? 0 : 1 + Math.floor((q - n1) / (NUIT * LIV_Q)), tl = (q - (kq ? n1 + (kq - 1) * NUIT * LIV_Q : 0)) / LIV_Q, lune = segsNuit(kq)[6].t0, lunes = [];   // la pleine lune de CETTE nuit (51 s dans chaque nuit depuis le 05/12 ; en entiers, comme le serveur)
       if (tl >= lune - .06 || tl < .06) lunes.push(2); if (tl < lune + .06) lunes.push(1);
       let pris = -1; for (const c of ok) for (const l of lunes) if (c * l === g && pris < 0) pris = c;
       if (pris < 0) return -1;

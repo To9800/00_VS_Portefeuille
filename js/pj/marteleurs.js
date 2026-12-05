@@ -1,10 +1,11 @@
-/* Versus · 🥁 LES MARTELEURS (petit jeu n°1 de janvier 2027, du 8 au 18 · univers Dune) · base commune : js/23-pj.js
+/* Versus · 🥁 LES MARTELEURS (petit jeu n°1 de janvier 2027, du 8 à la fin du mois · univers Dune) · base commune : js/23-pj.js
    Le geste : TAPER EN CADENCE. Les marteleurs descendent vers le tambour ; on tape quand ils l'atteignent. Chaque coup juste repousse
    Shai-Hulud, chaque erreur (un marteleur manqué, ou un coup à contretemps) le rapproche : 3 erreurs, il surgit (3 vies).
    · Le battement se VOIT (le tambour pulse à chaque temps, des traits défilent sur la piste) : le son n'est qu'un plus (beaucoup jouent sans,
      et le haut-parleur retarde sur certains téléphones). La vibration (quand le ver est tout près) n'est que de l'ambiance.
-   · Le tempo monte de 84 à 168 battements par minute (vers 3 min 20) ; viennent ensuite les silences (ne pas taper), les contretemps
-     (losanges bleus, entre deux battements), puis les doubles.
+   · Rythme (Théo, 05/12/2026 : « au début il ne se passe rien ») : 10 s de prise en main (84 battements par minute), puis le tempo monte
+     (168 vers 1 min 10, 240 au plus) et la fenêtre se resserre ; les nouveautés arrivent tôt : silences (ne pas taper) à 14 s, contretemps
+     (losanges bleus, entre deux battements) à 26 s, doubles à 40 s, tempo de fou à 70 s (bulle annoncée à chaque fois).
    · Points : coup juste 1, « parfait » (à 55 ms près du centre) 2 ; une série de coups justes multiplie (×2 après 8, ×3 après 16, ×4 après 24).
    · Le moteur se cale tout seul sur le retard de CHAQUE joueur (écran, doigt) : il apprend l'écart moyen de ses coups justes (de −40 à +140 ms).
    · Le serveur rejoue la partie avec les instants des coups (app_scripts/versus/PJ_Marteleurs.js, copie exacte du bloc MOTEUR). */
@@ -20,11 +21,14 @@ function pjMoteurMarteleurs_() {
     ['10101010', '10101000', '10001010', '10101110', '10111010', '10100110', '11101010', '10011010', '00101010'],
     ['10101110', '10111010', '10100110', '11101010', '10011010', '11101110', '10110110', '01101010', '11011010', '10111011', '10001010', '00101011']
   ];
-  /** le demi-temps (ms) d'une mesure qui commence à t : 84 battements par minute au départ, 168 vers 2 min 40 */
-  const croche = t => Math.round(30000 / Math.min(168, 84 + Math.floor(42 * t / 80000)));
-  /** la fenêtre d'un coup juste (± ms) : 160 au départ (débutants), 95 à partir de 78 s ; jamais plus de la moitié de l'écart avec le marteleur voisin */
-  const fenetre = t => Math.max(95, 160 - Math.floor(t / 1200));
-  const niveau = t => t < 18000 ? 0 : t < 40000 ? 1 : t < 70000 ? 2 : 3;
+  /** le rythme (Théo, 05/12/2026 : « au début il ne se passe rien ») : 10 s de prise en main (84 battements par minute, grande fenêtre,
+      des ronds sur chaque temps), puis tout monte vite et ne s'arrête jamais */
+  const CALME = 10000, PALIERS = [14000, 26000, 40000, 70000];   // 🤫 silences, 🔷 contretemps, ⚡ doubles, 🔥 tempo de fou
+  /** le demi-temps (ms) d'une mesure qui commence à t : 84 battements par minute pendant 10 s, 168 vers 1 min 10, 240 au plus (vers 1 min 46) */
+  const croche = t => Math.round(30000 / Math.min(240, 84 + Math.floor(Math.max(0, t - CALME) * 7 / 5000) + Math.floor(Math.max(0, t - 70000) * 3 / 5000)));
+  /** la fenêtre d'un coup juste (± ms) : 160 au départ (débutants), 90 vers 43 s, puis elle se resserre sans fin (20 vers 4 min 10 : même un joueur parfait finit par perdre) ; jamais plus de la moitié de l'écart avec le marteleur voisin */
+  const fenetre = t => Math.max(20, 160 - Math.min(70, Math.floor(Math.max(0, t - CALME) / 470)) - Math.floor(Math.max(0, t - 40000) / 3000));
+  const niveau = t => t < PALIERS[0] ? 0 : t < PALIERS[1] ? 1 : t < PALIERS[2] ? 2 : 3;
   function generer(E, jusqua) {
     while (E.mt <= jusqua) {
       const e = croche(E.mt), L = MOTIFS[niveau(E.mt)];
@@ -84,7 +88,7 @@ function pjMoteurMarteleurs_() {
     for (let i = 0; i < E.notes.length; i++) { if (E.notes[i].t > t - CAL_MIN + 200) break; s += 2 * Math.min(MULT_MAX, 1 + Math.floor(k / SERIE)); k++; }
     return s;
   }
-  return { nouvelle: nouvelle, avancer: avancer, geste: geste, max: max, croche: croche, niveau: niveau, PARFAIT: PARFAIT };
+  return { nouvelle: nouvelle, avancer: avancer, geste: geste, max: max, croche: croche, fenetre: fenetre, niveau: niveau, PARFAIT: PARFAIT, CALME: CALME, PALIERS: PALIERS };
 }
 /* MOTEUR-MARTELEURS>> */
 
@@ -137,15 +141,16 @@ function mrtNote(c, x, y, et, etat, a) {
   c.globalAlpha = 1;
 }
 function mrtPiste(G, c) {
-  const E = G.E, t = G.enJeu || G.fin ? G.t * 1000 : 0, X = MRT.X, L = MRT.L, HIT = MRT.HIT, hautY = MRT.HAUT, pxms = (HIT - hautY) / MRT.VUE;
+  const E = G.E, t = G.enJeu || G.fin ? G.t * 1000 : 0, X = MRT.X, L = MRT.L, HIT = MRT.HIT, hautY = MRT.HAUT,
+    VUE = MRT.VUE * Math.min(1, (G.Mc || (G.Mc = pjMoteurMarteleurs_())).croche(t) * 168 / 30000), pxms = (HIT - hautY) / VUE;   // au-delà de 168 battements par minute, la piste défile plus vite : deux marteleurs collés ne se recouvrent jamais (≥ 30 px)
   c.fillStyle = "rgba(40,22,10,.55)"; avRond(c, X, hautY - 26, L, HIT - hautY + 64, 14); c.fill();
   c.save(); c.beginPath(); c.rect(X, hautY - 26, L, HIT - hautY + 64); c.clip();
   // les traits des battements (épais au début de chaque mesure) : le rythme se voit même sans le son
-  for (const m of E.mes) { if (m[0] > t + MRT.VUE) break; if (m[0] + 8 * m[1] < t - 300) continue;
+  for (const m of E.mes) { if (m[0] > t + VUE) break; if (m[0] + 8 * m[1] < t - 300) continue;
     for (let k = 0; k < 4; k++) { const bt = m[0] + 2 * k * m[1], y = HIT - (bt - t) * pxms; if (y < hautY - 30 || y > HIT + 40) continue;
       c.fillStyle = k ? "rgba(255,231,176,.18)" : "rgba(255,231,176,.42)"; c.fillRect(X + 6, y - (k ? 1 : 1.5), L - 12, k ? 2 : 3); } }
   // les marteleurs qui arrivent
-  for (let i = Math.max(0, E.i - 6); i < E.notes.length; i++) { const n = E.notes[i]; if (n.t > t + MRT.VUE) break;
+  for (let i = Math.max(0, E.i - 6); i < E.notes.length; i++) { const n = E.notes[i]; if (n.t > t + VUE) break;
     if (n.r === 1 || n.r === 2) continue;   // planté : il disparaît dans le tambour (éclats)
     const y = HIT - (n.t - t) * pxms; if (y > HIT + 60) continue;
     mrtNote(c, MRT.CX, y, n.et, n.r, n.r === 3 ? Math.max(0, 1 - (y - HIT) / 60) : y < hautY ? Math.max(0, 1 - (hautY - y) / 26) : 1); }
@@ -183,7 +188,8 @@ function mrtDessin(G, c, dt) {
       c.fillStyle = "rgba(0,0,0,.55)"; avRond(c, 126, 160, 190, 44, 12); c.fill(); avTexte(c, "Attends le 1er rond doré", 221, 175, 12, "#FFD36E"); avTexte(c, "puis tape quand il touche le tambour", 221, 191, 11, "#FFF3DA"); }
     const A = MRT_ANNONCES.find(a => t >= a[0] && t < a[0] + 3200); if (A) { c.fillStyle = "rgba(0,0,0,.6)"; avRond(c, 140, 96, 172, 44, 12); c.fill(); avTexte(c, A[1], 226, 111, 12, "#FFD36E"); avTexte(c, A[2], 226, 127, 11, "#FFF3DA"); } }
 }
-const MRT_ANNONCES = [[18000, "🤫 Les silences", "un trou : ne tape pas !"], [40000, "🔷 Les contretemps", "losange : entre deux temps"], [70000, "⚡ Les doubles", "deux marteleurs collés"], [120000, "🔥 Tempo de fou", "tiens bon, Fremen !"]];
+/** les nouveautés annoncées AU MOMENT où elles arrivent (les paliers du moteur : 14 s, 26 s, 40 s, 70 s) */
+const MRT_ANNONCES = (P => [[P[0], "🤫 Les silences", "un trou : ne tape pas !"], [P[1], "🔷 Les contretemps", "losange : entre deux temps"], [P[2], "⚡ Les doubles", "deux marteleurs collés"], [P[3], "🔥 Tempo de fou", "tiens bon, Fremen !"]])(pjMoteurMarteleurs_().PALIERS);
 function mrtEclats(G, col, n) { if (reduit) return; for (let i = 0; i < n; i++) G.V.ecl.push({ x: MRT.CX, y: MRT.HIT, vx: (Math.random() - .5) * 220, vy: -60 - Math.random() * 160, v: .5 + Math.random() * .3, col }); }
 pjEnregistrer("marteleurs", {
   moteur: pjMoteurMarteleurs_,

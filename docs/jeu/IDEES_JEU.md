@@ -154,3 +154,10 @@ Trophées uniques (un seul gagnant au monde, pour toujours), durs à aller cherc
 - Une galerie 🎬 « Coulisses » : pour chaque carte, une image avant / après et une phrase sur la façon dont elle a été faite (le travail mis en avant).
 - Récompense : la carte gagnante devient le décor du menu en 2028, ou le circuit de la première course de 2028.
 - Ce qui reste à décider : le vote est-il anonyme (conseillé : oui, seuls les totaux en %), et l'admin vote-t-il ?
+
+## 2028 (Théo, 05/12/2026)
+- 24 petits jeux au plus (2 par mois), 2D seulement, même système (base `js/23-pj.js`).
+- Équilibre : 12 jeux de **réflexion** (sans course contre la montre : on compte la justesse, pas la vitesse) et 12 de **rapidité**, ou une 3e famille « interactive ».
+- Pistes « à plusieurs sans jouer en même temps » : plateau commun à la Mario Party, duel contre le fantôme d'un ami (trophées à la Clash Royale), boss commun du mois, duos tirés au sort.
+- Se servir des votes du mois et des Awards 2027 pour choisir ce qu'on garde.
+- Grands jeux de juin à novembre 2027 : à rediscuter avec Théo avant de les construire, avec plus d'interaction.

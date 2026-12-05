@@ -127,7 +127,7 @@ const capture = async (p, nom) => { await p.evaluate(() => { const t = document.
       "Tout afficher : 🎮 grand jeu, 🎯 petit jeu et 🗝️ fouille de janvier 2027, chacun avec son aperçu, AUCUN cadenas" + tag, e.ap);
     await p.evaluate(() => document.querySelector('[data-jxap-mois="202709"]').click()); await p.waitForTimeout(300);
     const s = await jouer(p);
-    ok(s.ap && /Le grand jeu de septembre/.test(s.ap.t) && /Pas de petit jeu de septembre/.test(s.ap.t) && /La fouille de septembre/.test(s.ap.t) && !s.ap.cad, "Tout afficher, septembre : grand jeu, « pas de petit jeu » (aucun n'est prévu), fouille" + tag, s.ap);
+    ok(s.ap && /Le grand jeu de septembre/.test(s.ap.t) && /Le petit jeu de septembre/.test(s.ap.t) && /La fouille de septembre/.test(s.ap.t) && !s.ap.cad, "Tout afficher, septembre : grand jeu, petit jeu (les courants) et fouille" + tag, s.ap);
     await p.evaluate(() => document.querySelector('[data-jxap-mois="202701"]').click()); await p.waitForTimeout(300);
     await p.evaluate(() => { const a = document.querySelector(".jxf-ap"); if (a) a.scrollIntoView({ block: "start" }); }); await p.waitForTimeout(200);
     await p.screenshot({ path: path.join(DOSSIER, "admin-tout-afficher" + (sombre ? "-sombre" : "-clair") + ".png") });

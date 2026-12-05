@@ -122,6 +122,15 @@ const avancerVers = (p, o) => p.evaluate(o => { const ov = document.querySelecto
       M.geste(F, [t, 100, Math.round(cx - ux * 30), Math.round(cy - uy * 30), Math.round(cx), Math.round(cy), Math.round(cx + ux * 30), Math.round(cy + uy * 30)]); return F.score; };
     ok(at(s.r - 1) === 1 && at(s.r + 2) === 0 && /c\.arc\(x, y, r, 0, 7\); c\.stroke\(\)/.test(app.n) && /nuqNuque\(c, M\.nx\(s, t\), s\.y, s\.r, s\.d/.test(app.n) && app.n.indexOf("nuqNuque(c, M.nx(s, t)") > app.n.lastIndexOf("nuqTitan(c, s, x, y, vu, colere)"), "la cible = ce qu'on touche : la zone claire est dessinée au rayon exact de la nuque (" + s.r + " points), par-dessus tous les Titans ; à " + (s.r - 1) + " points du centre on tranche, à " + (s.r + 2) + " non"); }
 
+  { // 🎲 une partie différente à chaque fois (Théo, 05/12/2026) : les vagues sont tirées de la graine du mois ET de l'instant du dernier coup noté
+    ok(!/nuque: \{[^}]*fixe: true/.test(app.base) && /E\.dernier = t/.test(bloc(app.n, "MOTEUR-NUQUE")) && /pjAlea_\(E\.graine \+ '·vague·'/.test(bloc(app.n, "MOTEUR-NUQUE")), "catalogue : la nuque n'est plus « la même partie pour tous » (plus de fixe: true) ; chaque vague est tirée de la graine ET de l'instant du dernier coup");
+    const M = FAB(), vus = gs => { const E = M.nouvelle(G1); E.ev = []; E.vies = 1e9; for (const g of gs) if (g[0] < 40000) M.geste(E, g); M.avancer(E, 40000); return JSON.stringify(E.ev.filter(e => e.k === "titan").map(e => [e.s.c, e.s.y, e.s.o0, e.s.d, e.s.z])); };
+    const pa = R.botNuque(FAB, G1, Object.assign({ seed: 21 }, R.NIVEAUX.moyen)), pb = R.botNuque(FAB, G1, Object.assign({ seed: 22 }, R.NIVEAUX.moyen));
+    ok(vus(pa.g) !== vus(pb.g) && vus(pa.g) === vus(pa.g), "deux parties jouées différemment donnent des Titans et des nuques différents (colonnes, hauteurs, sens, instants) ; les mêmes coups redonnent exactement la même partie");
+    const w = R.monde(); w.quand("2027-11-09 10:00"); const d = w.post("k", { action: "semaine", op: "debut", jeu: "nuque" }); w.avance(Math.ceil(pa.fin / 1000) + 2);
+    const r = w.post("k", { action: "semaine", op: "partie", jeu: "nuque", jeton: d.jeton, score: pa.score, duree: Math.round(pa.fin / 10) / 100, trace: w.pjCoder_(pa.g, 8) }), rj = w.pjRejouer_(w.VS_PJ.nuque.moteur, G1, w.pjLire_(w.pjCoder_(pa.g, 8), 8, 9000), 900000);
+    ok(r.ok && rj.score === pa.score && rj.fin === pa.fin, "la partie (" + pa.score + " nuques, " + (pa.fin / 1000).toFixed(1) + " s) rejouée par le serveur finit pareil (même score, même milliseconde) et est acceptée", { r, rj: [rj.score, rj.fin], p: [pa.score, pa.fin] }); }
+
   const b = await chromium.launch();
 
   /* ================= 1 · le 3 novembre : annoncé (nom, icône, image floutée, « ouvre le 8 »), rien de chargé ================= */
@@ -153,9 +162,10 @@ const avancerVers = (p, o) => p.evaluate(o => { const ov = document.querySelecto
     const charges = await p.evaluate(() => [...document.scripts].filter(s => /js\/pj\//.test(s.src)).map(s => s.src.replace(/^.*\/js/, "js")));
     ok(charges.length === 1 && /^js\/pj\/nuque\.js\?v=/.test(charges[0]), "le jeu est chargé à la demande (js/pj/nuque.js), et lui seul", charges);
     await p.waitForFunction(() => { const z = document.querySelector(".sem-ov .avj-fant"); return z && !z.hidden && /Aucun/.test(z.innerText); }, null, { timeout: 5000 }).catch(() => { });
-    const intro = await p.evaluate(() => { const v = document.querySelector(".sem-ov .avj-voile"); return { h: document.querySelector(".sem-ov .sem-k").innerText, regles: [...v.querySelectorAll(".pj-regles li")].map(x => x.innerText), pictos: v.querySelectorAll("[role=listitem] svg").length, f: v.querySelector(".avj-fant").innerText.replace(/\s+/g, " ") }; });
+    const intro = await p.evaluate(() => { const v = document.querySelector(".sem-ov .avj-voile"); return { h: document.querySelector(".sem-ov .sem-k").innerText, regles: [...v.querySelectorAll(".pj-regles li")].map(x => x.innerText), pictos: v.querySelectorAll("[role=listitem] svg").length, f: v.querySelector(".avj-fant").innerText.replace(/\s+/g, " "), parcours: (document.querySelector(".sem-ov .avj-parcours") || {}).innerText || "" }; });
     ok(/Petit jeu de novembre/i.test(intro.h) && intro.regles.length === 4 && intro.regles.every(r => r.length <= 150 && !/\bvous\b/i.test(r)) && intro.regles.some(r => /−1 ❤️/.test(r)) && intro.pictos === 2,
       "intro (" + (sombre ? "sombre" : "clair") + ") : « Petit jeu de novembre », 4 règles courtes (≤ 150 caractères), en « tu », « −1 ❤️ » écrit, 2 petites images (à couper / à ne pas couper)", intro);
+    ok(/Une partie différente à chaque fois, aussi dure pour tous/.test(intro.parcours), "intro (" + (sombre ? "sombre" : "clair") + ") : « 🧭 Une partie différente à chaque fois, aussi dure pour tous »", intro.parcours);
     if (!sombre) ok(/Kévin/.test(intro.f) && /Aucun/.test(intro.f), "intro : le choix des fantômes (👑 Kévin · Aucun…)", intro.f);
     ok(!(await debordement(p)).length, "intro à 390 px : rien ne déborde", await debordement(p));
     ok(await jouerVisible(p), "intro : « ▶ Jouer » visible sans faire défiler");

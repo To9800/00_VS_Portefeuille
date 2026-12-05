@@ -630,7 +630,9 @@ function htmlObjetsJeux() {
 }
 /* ---------- v22.13 (Théo, 04/12) · 🎖️ BUTIN EN SOUS-ONGLETS, comme 🏆 Trophées : 🏆 Coupe brisée (un jeu : elle quitte 🏁 Bourse › Trophées), 🗺️ Mondes, 🎁 Objets, 💎 Légendes des jeux.
    Seulement en mode admin pour l'instant (Théo valide avant les joueurs). ---------- */
-function jxButinOnglets() { return typeof adminActif === "function" && adminActif() && !vueJoueur(); }
+var BUTIN_ONGLETS_POUR_TOUS = false;   // 🎖️ (Théo, 05/12/2026) : les sous-onglets du Butin pour tous les joueurs ; passe à true après son OK sur captures (l'admin les voit déjà)
+function jxButinOnglets() { try { return BUTIN_ONGLETS_POUR_TOUS === true || (typeof adminActif === "function" && adminActif() && !vueJoueur()); } catch (e) { return false; } }
+const BUTIN_A_VENIR = (ico, txt) => '<p class="jx-vide jx-avenir" data-jxb="obj-avenir">' + ico + " <b>À venir</b>" + (txt ? "<small>" + txt + "</small>" : "") + "</p>";   // un sous-onglet encore vide
 const BUTIN_ONGLETS = [["coupe", "🏆", "Coupe brisée"], ["mondes", "🗺️", "Mondes"], ["objets", "🎁", "Objets"], ["legendes", "💎", "Légendes"]];
 function htmlCoupeButin() {
   const c = typeof coupeDonnees === "function" ? coupeDonnees() : null, n = c ? c.n || 0 : null;
@@ -644,9 +646,9 @@ function htmlButinOnglets(tete, L, A, B, bloc, moi, pied) {
   const nav = '<nav class="vit-tabs jx-butin-tabs" role="tablist" aria-label="Butin">' + BUTIN_ONGLETS.map(([id, ico, lib]) => '<button type="button" role="tab" data-jx-sous="' + id + '" aria-selected="' + (o === id) + '"><span aria-hidden="true">' + ico + "</span>" + lib + "</button>").join("") + "</nav>";
   let corps = "";
   try { corps = o === "coupe" ? htmlCoupeButin()
-    : o === "mondes" ? (universVisible() ? '<div class="jx-tro" data-jxb="obj-mondes">' + htmlMondes(ap, noms, moi) + "</div>" : '<p class="jx-vide">🗺️ Les 12 mondes se découvrent en janvier 2027.</p>')
+    : o === "mondes" ? (universVisible() ? '<div class="jx-tro" data-jxb="obj-mondes">' + htmlMondes(ap, noms, moi) + "</div>" : BUTIN_A_VENIR("🗺️", "les mondes se découvrent avec la saison"))
     : o === "legendes" ? '<div class="jx-tro" data-jxb="obj-legendes">' + htmlLegendes(ap, noms, moi, "jeux") + "</div>"
-    : (L.length ? bloc("a", "✅ À toi", A) + bloc("b", "🔒 À gagner", B) : '<p class="jx-vide" data-jxb="obj-vide">🎖️ Pas encore d\'objet des jeux : ils arrivent avec les mini-jeux de 2027.</p>'); }
+    : (L.length ? bloc("a", "✅ À toi", A) + bloc("b", "🔒 À gagner", B) : BUTIN_A_VENIR("🎁", "les objets se gagnent aux jeux")); }
   catch (e) { corps = '<p class="jx-vide">Cette partie n\'a pas pu s\'afficher.</p>'; }
   return tete + nav + corps + pied;
 }

@@ -1,16 +1,17 @@
 /* Versus · 🎩 LE CHAT SOUS LES TASSES (petit jeu de mars 2027, du 8 à la fin du mois · univers « Le pays des merveilles ») · base commune : js/23-pj.js
    Le geste : SUIVRE DES YEUX, PUIS TOUCHER. Au goûter du chapelier, le chat se cache sous une tasse retournée ; les tasses se mélangent
    (deux à deux, l'une passe devant, l'autre derrière) ; quand elles s'arrêtent, touche la tasse du chat.
-   · Montée (Théo, 05/12/2026 : « au début c'est très très simple » → dur dès le début) : dès la 1re manche, 4 tasses et 6 échanges vifs
-     (0,47 s) entre n'importe quelles tasses ; puis à chaque manche 2 échanges de plus et plus vifs (jusqu'à 20 échanges de 0,28 s, 8e
-     manche) ; 5 tasses dès la manche 3, 6 dès la manche 5 ; dès la manche 2, des tasses changent de couleur en plein mélange (ne te fie pas
-     aux couleurs !) ; dès la manche 3, parfois deux échanges à la fois ; dès la manche 5, le chat s'efface : seul son sourire montre sa
-     tasse au départ ; dès la manche 7, plus rien au départ : son sourire le trahit un instant au premier quart du mélange (tout s'arrête
-     pendant ce temps). Puis, dès la 10e manche (Théo, 05/12/2026 : « un truc de fou, toujours possible »), ça monte encore à chaque
-     manche, sans plafond : un échange de plus par manche, trois échanges à la fois de plus en plus souvent, le sourire plus bref (0,65 s →
-     0,35 s), des couleurs qui changent sans arrêt, en vagues de plusieurs tasses (12e manche) puis toutes d'un coup (15e) ; 7 tasses dès la
-     13e. Les 1res manches de chaque nouveauté : M.PALIERS (les bulles arrivent avec elles).
-   · Jamais d'échange invisible : chaque tasse qui bouge se voit bouger, au moins 0,28 s. Aucun compte à rebours : on touche quand on veut.
+   · Montée (Théo, 06/12/2026 : « trop facile sur les 10 premières manches, impossible dès la 12e ; il faut pouvoir aller jusqu'à 30, 40
+     avec beaucoup de difficulté, mais faisable pour l'œil humain ») : ça se corse dès la 3e manche puis à chaque manche, sans mur :
+     4 tasses (manches 1-2), 5 (3-4), 6 (5-8), 7 dès la 9e ; 6 échanges, puis 2 de plus par manche jusqu'à 14 (5e), puis un de plus toutes les
+     2 manches (20 au plus, 17e) ; deux échanges à la fois dès la 3e, trois dès la 5e, de plus en plus souvent ; le chat s'efface à la 4e (son
+     sourire seul au départ), plus rien au départ dès la 6e (son sourire le trahit un instant en plein mélange, tout arrêté, de 0,65 s à 0,4 s) ;
+     des tasses repeintes dès la 2e, par vagues dès la 7e, toutes d'un coup dès la 10e. Les 1res manches de chaque nouveauté : M.PALIERS.
+   · Toujours faisable à l'œil (contrôle image par image, outils-tests/tpj-mars.js, jusqu'à la manche 40) : une tasse ne file jamais à plus
+     de 780 px/s (un long échange prend le temps qu'il faut), un échange dure au moins 0,28 s, la tasse qui passe devant descend nettement
+     (jamais sur une tasse arrêtée), une repeinture se fait tasses ARRÊTÉES (un court arrêt, l'étincelle ✨, puis la nouvelle couleur), deux
+     tasses n'ont jamais la même couleur, et un à-coup du téléphone ralentit le jeu un instant au lieu de faire sauter les tasses (pasMax).
+     Aucun compte à rebours : on touche quand on veut.
    · Score = trouvailles ; une erreur = une vie (3 vies).
    · Chaque manche (départ du chat ET mélange) dépend de la graine du mois et de l'instant exact (à la milliseconde) de ton toucher
      d'avant (Théo, 05/12/2026 : « c'est toujours le même pattern ») : deux parties ne se ressemblent jamais, et recopier les réponses d'un autre ne sert à rien. Le serveur rejoue la partie avec tes touchers
@@ -216,9 +217,10 @@ function tassesDessin(G, c, dt) {
     const choix = t >= m.Tc, P = PJ_JEUX.tasses.P || (PJ_JEUX.tasses.P = pjMoteurTasses_().PALIERS);   // les nouveautés, annoncées à la manche où elles arrivent
     if (m.k === 0) bulle(choix ? "👆 Touche la tasse du chat" : "Suis des yeux la tasse du chat…", choix ? "prends ton temps : rien ne presse" : "elles vont se mélanger");
     else if (m.k === P.peint && !choix) bulle("✨ Des tasses changent de couleur :", "ne suis pas la couleur, suis la tasse");
+    else if (m.k === P.doubles && !choix) bulle("👀 Deux échanges à la fois :", "suis ta tasse, pas les autres");
     else if (m.k === P.sourire && t < m.Tm) bulle("😺 Le chat s'efface :", "seul son sourire montre sa tasse");
     else if (m.k === P.rien && !choix) bulle("😺 Plus rien au départ :", "son sourire le trahit un instant en plein mélange");
-    else if (m.k === P.triples && !choix) bulle("🔥 Trois échanges à la fois :", "et le sourire passe de plus en plus vite");
+    else if (m.k === P.triples && !choix) bulle("🔥 Trois échanges à la fois :", "ne lâche pas ta tasse des yeux");
     else if (m.k === P.vague && !choix) bulle("🌊 Des vagues de couleurs :", "plusieurs tasses changent d'un coup");
     else if (m.k === P.sept && !choix) bulle("🫖 7 tasses sur la table :", "suis la tasse, pas sa couleur");
     else if (m.k === P.toutes && !choix) bulle("🌈 Toutes les tasses changent de couleur :", "d'un coup ! Ne lâche pas la tienne des yeux");
@@ -232,7 +234,7 @@ pjEnregistrer("tasses", {
   pasMax: .034,   // une image en retard (à-coup du téléphone) n'avance le jeu que de 34 ms : les tasses ralentissent un instant, jamais elles ne sautent
   regles: ["🎩 Le chat se cache sous une tasse, puis les tasses se mélangent : suis-la des yeux, puis touche-la.",
     "⏳ Rien ne presse : touche quand les tasses sont arrêtées. Trouvé = 1 point ; une erreur = une vie (3 vies).",
-    "🫖 Puis plus de tasses, plus vite, deux ou trois échanges à la fois, et des couleurs qui changent, jusqu'à toutes d'un coup.",
+    "🫖 Puis plus de tasses, deux ou trois échanges à la fois, et des couleurs qui changent, jusqu'à toutes d'un coup.",
     "😺 Ensuite le chat s'efface : seul son sourire le trahit, un instant."],
   dessin: tassesDessin,
   debut(G) { },

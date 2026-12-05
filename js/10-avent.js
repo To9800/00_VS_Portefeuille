@@ -467,10 +467,11 @@ const JEUX_AVENT = {
       // le choix de l'abri, lutin ou renne et l'attente suivante viennent de G.rp, aux instants nominaux tn (jamais de l'image ni des touchers)
       while (S.p <= 0) { const tn = G.t + S.p, libres = S.tr.filter(t => !t.type && !(t.res + .45 > tn + 1e-6));   // 06/12 (Théo) : un abri reste vide 0,45 s après son occupant, sinon à grande vitesse un renne surgit pile où l'on tape le lutin qui vient de partir
         // ✅ un lutin n'est lancé que si TOUS les lutins en cours restent touchables (0,25 s pour voir, un geste par 0,18 s) ; sinon c'est un renne (un piège)
-        if (libres.length) { const t = libres[Math.floor(G.rp() * libres.length)], vie = Math.max(.45, 1.4 - tn * .012); let type = G.rp() < Math.min(.6, .2 + tn * .001) ? "renne" : "lutin";
-          if (type === "lutin" && !avFile(S.pl, tn, [tn + .05 + AV_REACTION, tn + vie - .04])) type = "renne";
+        if (libres.length) { const t = libres[Math.floor(G.rp() * libres.length)], vie = Math.max(.6, 1.4 - tn * .012); let type = G.rp() < Math.min(.6, .2 + tn * .001) ? "renne" : "lutin";
+          if (type === "lutin" && (tn - (S.dl ?? -9) < .4 || !avFile(S.pl, tn, [tn + .05 + AV_REACTION, tn + vie - .04]))) type = "renne";   // 06/12 (Théo) : au plus un lutin toutes les 0,4 s (avant : jusqu'à 5 par seconde, injouable vers 60 lutins)
+          if (type === "lutin") S.dl = tn;
           t.type = type; t.res = tn + vie; t.vie = t.res - G.t; t.t0 = tn; t.h = 0; t.touche = false; }
-        S.p += Math.max(.02, .8 - tn * .011) * (.75 + G.rp() * .5); }
+        S.p += Math.max(.3, .8 - tn * .011) * (.75 + G.rp() * .5); }
       S.spl.forEach(s => s.v -= dt); S.spl = S.spl.filter(s => s.v > 0); },
     dessin(G, c) { const S = G.s; avFond(G, c, false); c.fillStyle = "#EAF4FF"; c.fillRect(0, 140, G.W, G.H - 140); avNeige(G, c);
       S.tr.forEach(t => { c.save(); c.beginPath(); c.rect(t.x - 50, t.y - 90, 100, 90); c.clip();

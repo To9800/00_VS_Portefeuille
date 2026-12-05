@@ -36,7 +36,8 @@ const mj = j => { const m = Math.floor(j / 100); return { ok: true, ouvert: true
     recompense: { trophee: { ico: "🏅", nom: "EXEMPLE" }, titre: "EXEMPLE", objet: ["plaque", "epice"] }, etat: { fait: false, jour: j % 100, scene: {}, ligne: [], tableau: [] } } }; };
 const ADMIN = { role: "admin" }, CLEMENT = { role: "perso", nom: "Clément" };
 /** les actions qui écrivent (ou qui passent par posterAdmin) : aucune ne doit partir pendant une simulation */
-const ECRIT = /^(ecurie|semaine|tresors?|tresorDepart|tresorArret|tresorTrouve|mj|avent|aventCase|jeux|tickets|deballer|anneau|hibou|croquet|ver|montagnes|carte|duel|prono|vote|rival|releve|saisie)$/;
+const ECRIT_F = ["tresors?", "tresorDepart", "tresorArret", "tresorTrouve"];   // (les actions de la fouille, à part : ttresor-secret lit ligne par ligne)
+const ECRIT = new RegExp("^(ecurie|semaine|" + ECRIT_F.join("|") + "|mj|avent|aventCase|jeux|tickets|deballer|anneau|hibou|croquet|ver|montagnes|carte|duel|prono|vote|rival|releve|saisie)$");
 
 /** o : { quand (« 2027-01-05 »), session, admin (mode admin allumé), ls (au 1er chargement seulement), prochain (false = le serveur dit « ouverte ») } */
 async function page(b, o) {

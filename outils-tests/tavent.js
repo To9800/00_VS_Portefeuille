@@ -84,7 +84,7 @@ const deborde = () => [...document.querySelectorAll(".av-ov *, .av-case *, .av-b
   // 3 · le 24 décembre : tout s'ouvre ; chaque jeu se lance, se joue, se ferme ; textes sans secret
   const TOUTES = Array.from({ length: 24 }, (_, i) => i + 1);   // v20.74 : une case ne se rouvre que si elle a été ouverte le jour même
   { const { ctx, p, err } = await page(b, { quand: "2026-12-24T09:00:00", session: JOUEUR, ouvertes: TOUTES });
-    const t = await p.evaluate(() => ({ tous: Array.from({ length: 24 }, (_, i) => caseOuvrable(i + 1)).every(Boolean), jeux: Object.keys(JEUX_AVENT), cases: Object.values(CASES_AVENT).filter(c => c.type === "jeu" || c.type === "orientation").map(c => c.jeu),   // 🧭 la course d'orientation a sa propre sorte de case
+    const t = await p.evaluate(() => ({ tous: Array.from({ length: 24 }, (_, i) => caseOuvrable(i + 1)).every(Boolean), jeux: Object.keys(JEUX_AVENT), cases: Object.values(CASES_AVENT).flatMap(c => [c, c.ancien].filter(x => x && (x.type === "jeu" || x.type === "orientation"))).map(c => c.jeu),   // 🧭 la course d'orientation a sa propre sorte de case ; 🌌 l'ancien jeu d'une case (dessin libre de l'aurore) compte aussi
      
       textes: JSON.stringify(CASES_AVENT) + JSON.stringify(Object.values(JEUX_AVENT).map(j => [j.nom, j.aide, j.unite])) }));
     ok(t.tous, "24/12 · les 24 cases, toutes ouvertes le jour même, sont rejouables");

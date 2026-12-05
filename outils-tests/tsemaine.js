@@ -36,6 +36,7 @@ async function ouvrir(b, o) {
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}");
     if (c.action === "semaine") { req.push(c);
       if (P[c.op] === "reseau") return r.abort();
+      if (P[c.op] === "refus") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: false, erreur: "ferme", message: "Aucun petit jeu n'est ouvert en ce moment." }) });
       if (P[c.op] === "occupe" && P.n !== 0) { P.n = (P.n || 1) - 1; return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: false, erreur: "occupe", message: "Le fichier est occupé, réessaie dans un instant." }) }); }
       sb.avance((Date.now() - reel) / 1000); reel = Date.now();
       return r.fulfill({ contentType: "application/json", body: JSON.stringify(sb.doPost({ postData: { contents: JSON.stringify(c) } })) }); }
@@ -83,8 +84,8 @@ const carte = p => p.evaluate(() => { const el = document.querySelector(".sem-bl
     ok(!err.length, "31/12 : 0 erreur JS", err); await ctx.close(); }
   { const { ctx, p, err } = await ouvrir(b, { quand: "2026-12-10 10:00", telephone: "2027-01-10 10:00", decal: null });
     await p.evaluate(() => { rendreTrophees(); }); await p.waitForTimeout(600);
-    const r = await p.evaluate(() => ({ bloc: !!document.querySelector(".sem-bloc"), heure: SEM_HEURE }));
-    ok(!r.bloc && !r.heure, "un téléphone réglé au 10 janvier alors que le serveur dit le 10 décembre : aucune carte", r);
+    const r = await p.evaluate(() => ({ bloc: !!document.querySelector(".sem-bloc"), vis: semVisible() }));
+    ok(!r.bloc && !r.vis, "un téléphone réglé au 10 janvier alors que le serveur dit le 10 décembre : aucune carte (l'heure du serveur fait foi)", r);
     ok(!err.length, "téléphone avancé : 0 erreur JS", err); await ctx.close(); }
 
   /* 3 · du 1er au 7 février : le n°2 de janvier (fini) reste visible ; février n'a pas encore de jeu : rien de cassé */
@@ -108,21 +109,22 @@ const carte = p => p.evaluate(() => { const el = document.querySelector(".sem-bl
     const fin = await p.evaluate(() => (document.querySelector(".sem-ov .sem-envoi") || {}).innerText || "");
     ok(/entraînement/.test(fin) && !req.some(c => c.op === "partie"), "fin de l'entraînement : « c'était un entraînement, ne compte pas » ; rien n'est envoyé", { fin, req: req.map(c => c.op) });
     ok(!err.length, "sans réseau : 0 erreur JS", err); await ctx.close(); }
-  { const { ctx, p, err } = await ouvrir(b, { quand: "2027-01-10 10:00", cle: "zz" });   // une clé inconnue du serveur : départ refusé
+  { const { ctx, p, err } = await ouvrir(b, { quand: "2027-01-10 10:00", panne: { debut: "refus" } });   // le serveur refuse le départ
     await p.evaluate(() => ouvrirSemaine("202701-1")); await p.waitForSelector(".sem-ov [data-semj='go']", { timeout: 8000 });
     await p.click(".sem-ov [data-semj='go']"); await p.waitForTimeout(800);
     const r = await p.evaluate(() => ({ m: (document.querySelector(".sem-ov .avj-pause") || {}).innerText || "", en: !!(document.querySelector(".sem-ov").jeu.etat() || {}).enJeu }));
     ok(!r.en && /⚠️/.test(r.m), "départ refusé par le serveur : pas de partie, le message du serveur est affiché (" + r.m + ")", r);
-    ok(!err.length, "départ refusé : 0 erreur JS", err.filter(e => !/Clé inconnue/.test(e))); await ctx.close(); }
+    ok(!err.length, "départ refusé : 0 erreur JS", err); await ctx.close(); }
 
   /* 5 · serveur occupé à l'envoi : la partie attend et repart toute seule, acceptée */
   { const { ctx, p, err, req, sb } = await ouvrir(b, { quand: "2027-01-10 10:00", panne: { partie: "occupe", n: 1 } });
     await p.evaluate(() => ouvrirSemaine("202701-1")); await p.waitForSelector(".sem-ov [data-semj='go']", { timeout: 8000 });
     await p.click(".sem-ov [data-semj='go']"); await p.waitForFunction(() => { const G = document.querySelector(".sem-ov").jeu.etat(); return G && G.enJeu; }, null, { timeout: 8000 });
     await p.waitForFunction(() => document.querySelector(".sem-ov").jeu.etat().fin, null, { timeout: 40000 });   // sans toucher : les marteleurs passent, 3 erreurs
+    await p.waitForFunction(() => !/Envoi au serveur/.test((document.querySelector(".sem-ov .sem-envoi") || {}).innerText || ""), null, { timeout: 15000 }).catch(() => { });
     const t1 = await p.evaluate(() => (document.querySelector(".sem-ov .sem-envoi") || {}).innerText || "");
     ok(/occupé/.test(t1), "serveur occupé : « ta partie repart toute seule dans un instant »", t1);
-    await p.waitForFunction(() => !localStorage.getItem("versus.semFile") || JSON.parse(localStorage.getItem("versus.semFile")).length === 0, null, { timeout: 20000 }).catch(() => { });
+    for (let k = 0; k < 40 && req.filter(c => c.op === "partie").length < 2; k++) await p.waitForTimeout(500);   // la relance part 5 s plus tard
     const n = req.filter(c => c.op === "partie").length, M = JSON.parse(sb.PROPS["VS_SEM_202701-1"] || "{}");
     ok(n === 2 && M["Clément"] && M["Clément"][0] === 0, "la partie est repartie seule (2 envois) et le serveur l'a acceptée (0 point : on n'a pas tapé)", { n, M });
     ok(!err.length, "serveur occupé : 0 erreur JS", err); await ctx.close(); }

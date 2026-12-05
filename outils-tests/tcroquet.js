@@ -12,7 +12,7 @@
    7. si le dépôt privé est à côté (APP_SCRIPTS) : les règles du serveur (arceaux par trou, trous du Chat) sont celles de l'appli.
    0 erreur JS partout. Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/tcroquet.js  (PORT=…, CAPTURES=…, FINAL=dossier des 3 captures) */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
-const { donnees } = require("./tmj-commun.js");
+const { donnees } = require("./tmj-commun.js"), verifierChoixFantomes = require("./fantomes-choix.js");
 const PORT = process.env.PORT || 8771, OUT = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "croquet"); fs.mkdirSync(OUT, { recursive: true });
 const FINAL = process.env.FINAL || OUT; fs.mkdirSync(FINAL, { recursive: true });
 const CONTENU = { ico: "🦩", titre: "EXEMPLE croquet", but: "Ton but : EXEMPLE", accroche: "Accroche EXEMPLE.", regle: ["Règle EXEMPLE une.", "Règle EXEMPLE deux."], recompense: "EXEMPLE" };
@@ -43,7 +43,7 @@ async function ouvrir(b, o) {
       if (c.op === "partie") { recus.parties.push(c); fait = true; moi = c.points; return rep({ ok: true, record: true, message: "EXEMPLE enregistré", mois: 202703, ouvert: true, total: 130 + c.points, palier: 1, paliers: [100, 225, 400], meilleurs: [] }); }
       recus.cqEtat++; if (c.fantomes) recus.fant++;
       return rep({ ok: true, ouvert: true, mois: 202703, meilleurs: [{ nom: "Clément", n: 70 }], total: 130, palier: 1, paliers: [100, 225, 400],
-        fantomes: c.fantomes ? [{ nom: "Clément", n: 70, f: FANT_C }, { nom: "Kévin", n: 50, f: FANT_K }] : undefined }); }
+        fantomes: c.fantomes ? [{ nom: "Clément", n: 70, f: FANT_C }, { nom: "Kévin", n: 50, f: FANT_K }] : undefined, monFantome: c.fantomes ? { n: 50, f: FANT_K } : undefined }); }
     if (c.action === "tresors") return rep({ ok: true, tresors: [], trouves: [], total: 0 });
     if (c.action === "hibou") return rep({ ok: true, ouvert: false });
     if (c.action === "ver") return rep({ ok: true, mois: 202701, pvMax: 600, pv: 600, battu: false, coups: [] });
@@ -93,11 +93,12 @@ const tirerVers = (p, x, y, plus) => p.evaluate(([x, y, plus]) => { const S = __
     ok(intro && /tire vers l'arrière/.test(intro) && /arceaux/.test(intro) && /3 vies/.test(intro) && /Fais rouler ton hérisson sur le Chat : il te rend une vie/.test(intro) && /4 points/.test(intro) && /revient d'où il est parti/.test(intro) && /soldats font rebondir/.test(intro), "l'intro montre toujours le geste et les points (×2 = 4, ×3 = 9, vies, Chat)", intro && intro.slice(0, 200));
     ok(intro && /Règle EXEMPLE une/.test(intro) && /Jouer/.test(intro), "un toucher : le jeu s'ouvre, l'intro montre aussi la règle envoyée par le serveur", intro && intro.slice(0, 120));
     ok(recus.js === 1 && recus.fant >= 1, "le fichier du croquet se charge au toucher (une fois) et les fantômes sont demandés au serveur", recus);
+    await verifierChoixFantomes(p, ok, { jeu: "croquet", intro: ".cq-intro.on", hook: "__CQ_TRACE", premier: "Clément" });
     await p.click(".cq-go"); await p.waitForTimeout(700);
     ok(recus.debuts === 1, "« Jouer » : le départ est noté par le serveur (une demande)", recus.debuts);
-    const amis = await p.evaluate(() => __CQ().amis.map(a => a.nom));
-    ok(amis.join() === "Clément", "les fantômes : Clément joue avec moi, jamais mon propre fantôme (Kévin), même si le serveur l'envoyait", amis);
-    ok(await p.evaluate(() => !!__CQ().couches.fant && __CQ().fantK === "f1|1"), "trou 1 : le meilleur coup de Clément est tracé en pointillés à son nom");
+    const amis = await p.evaluate(() => __CQ().amis.map(a => (a.moi ? "moi:" : "") + a.nom));
+    ok(amis.join() === "moi:toi,Clément", "les fantômes (« Les 2 ») : mon record (envoyé à part) et Clément, le 1er ; jamais mon fantôme parmi les autres (Kévin), même si le serveur l'envoyait", amis);
+    ok(await p.evaluate(() => !!__CQ().couches.fant && __CQ().fantK === "f1|2"), "trou 1 : mon meilleur coup et celui de Clément sont tracés en pointillés");
     ok(await p.evaluate(() => /Trou 1/.test(document.querySelector(".cq-msg").textContent) && /mes oreilles et mes moustaches/.test(document.querySelector(".cq-msg").textContent) && !!document.querySelector(".cq-msg.lapin img")), "le Lapin blanc annonce le trou (bulle avec son portrait, sa vraie réplique du livre)");
     // la fronde avec la souris (comme le doigt) : on pose, on tire vers le bas, on lâche
     const cv = await (await p.$(".cq-cv")).boundingBox(), J0 = await p.evaluate(() => ({ ox: __CQ().ox, oy: __CQ().oy, s: __CQ().s }));
@@ -220,7 +221,7 @@ const tirerVers = (p, x, y, plus) => p.evaluate(([x, y, plus]) => { const S = __
     await p.evaluate(async () => { apercuMJ(202703); await new Promise(r => setTimeout(r, 1500)); });
     const btn = await p.$(".mj-apercu [data-mj-croquet]"); ok(!!btn, "aperçu admin de mars : la carte du croquet avec son bouton");
     if (btn) { await btn.click(); await p.waitForSelector(".cq-intro.on", { timeout: 8000 }).catch(() => null); await p.click(".cq-go"); await p.waitForTimeout(500);
-      const am = await p.evaluate(() => __CQ().amis.map(a => a.nom)); ok(am.join() === "Pilote A,Pilote B,Pilote C", "aperçu : les fantômes sont des pilotes inventés (joués par les pilotes automatiques)", am);
+      const am = await p.evaluate(() => __CQ().amis.map(a => (a.or ? "1er:" : "") + a.nom)); ok(am.length === 1 && /^1er:Pilote [ABC]$/.test(am[0]), "aperçu : le fantôme est le 1er des pilotes inventés (joués par les pilotes automatiques) ; pas encore de record à moi", am);
       ok(await p.evaluate(() => __CQ().palier === 2 && /data:image/.test(document.querySelector(".cq-rq").src)), "palier 2 (aperçu) : la couronne est tombée de la tête de la Reine, dans le décor de tous");
       // paysage sur un téléphone : on demande de tourner, le jeu attend
       await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(600);

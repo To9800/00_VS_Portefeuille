@@ -73,12 +73,12 @@ const debord = p => p.evaluate(() => [...document.querySelectorAll("#v-trophees 
 const clic = (p, sel) => p.evaluate(s => { const x = document.querySelector(s); if (!x) throw new Error("absent : " + s); x.click(); }, sel);
 
 const JEUX = { ok: true, ouvert: true, saison: 2027, aujourdhui: 20270118, fini: false, champions: [],
-  classement: [{ nom: "Théo", pts: 21, victoires: 2, grand: 10, rang: 1, exaequo: false }, { nom: "Kévin", pts: 14, victoires: 1, grand: 6, rang: 2, exaequo: false },
-    { nom: "Clément", pts: 9, victoires: 0, grand: 4, rang: 3, exaequo: false }, { nom: "Devlin", pts: 9, victoires: 0, grand: 4, rang: 3, exaequo: true }, { nom: "Nicolas", pts: 0, victoires: 0, grand: 0, rang: 5, exaequo: false }],
-  mois: [{ mois: 202701, fige: false, grand: { id: "ver", pts: { Théo: 10, Kévin: 6, Clément: 4, Devlin: 4 }, prov: true },
+  classement: [{ nom: "Théo", pts: 18, victoires: 3, grand: 5, rang: 1, exaequo: false }, { nom: "Kévin", pts: 14, victoires: 1, grand: 3, rang: 2, exaequo: false },
+    { nom: "Clément", pts: 5, victoires: 0, grand: 2, rang: 3, exaequo: true }, { nom: "Devlin", pts: 5, victoires: 0, grand: 2, rang: 3, exaequo: true }, { nom: "Nicolas", pts: 0, victoires: 0, grand: 0, rang: 5, exaequo: false }],
+  mois: [{ mois: 202701, fige: false, grand: { id: "ver", pts: { Théo: 5, Kévin: 3, Clément: 2, Devlin: 2 }, prov: true },
     petits: [{ cle: "202701-1", jeu: "marteleurs", pts: { Théo: 5, Kévin: 3, Clément: 2, Devlin: 1 }, prov: false }, { cle: "202701-2", jeu: "embuscade", pts: { Kévin: 5, Théo: 3, Devlin: 2, Clément: 1 }, prov: true }],
     gardes: { Théo: ["202701-1", "202701-2"], Kévin: ["202701-2", "202701-1"], Clément: ["202701-1", "202701-2"], Devlin: ["202701-2", "202701-1"] },
-    chasse: { circuit: "silverstone", pts: { Théo: 3, Devlin: 2 }, prov: true }, total: { Théo: 21, Kévin: 14, Clément: 7, Devlin: 9 }, victoires: { Théo: 2, Kévin: 1 } }] };
+    chasse: { circuit: "silverstone", pts: { Théo: 5, Kévin: 3 }, prov: true }, total: { Théo: 18, Kévin: 14, Clément: 5, Devlin: 5 }, victoires: { Théo: 3, Kévin: 1 } }] };
 const ko = [], ok = (c, m, d) => { console.log((c ? "OUI " : "NON ") + m + (c ? "" : "  →  " + JSON.stringify(d))); if (!c) ko.push(m); };
 const etat = p => p.evaluate(() => { const v = document.querySelector("#v-trophees");
   return { sw: [...v.querySelectorAll(".jx-switch [data-jx]")].map(b => b.dataset.jx).join(","), tabs: [...v.querySelectorAll(".jx-tabs [data-jxo]")].map(b => b.dataset.jxo).join(","),
@@ -112,6 +112,6 @@ const aller = (p, o) => p.evaluate(o => { document.querySelectorAll(".nv-bulle")
   /* 4 · 1er janvier 2027 : le classement 🎮 apparaît tout seul pour Clément */
   { const { ctx, p, err } = await page(b, { session: CLEMENT, ouvertes: [1, 2, 3, 4], quand: "2027-01-18T10:00:00", extra: c => c.action === "jeux" ? JEUX : null });
     await aller(p, "classement"); await p.waitForTimeout(1200); await aller(p, "classement"); const e = await etat(p);
-    ok(e.jxs && !e.ex && /21 pts/.test(e.txt), "janvier 2027, Clément : le vrai classement 🎮, sans mise à jour", e.txt.slice(0, 300)); ok(!err.length, "0 erreur JS (janvier)", err); await ctx.close(); }
+    ok(e.jxs && !e.ex && /18 pts/.test(e.txt), "janvier 2027, Clément : le vrai classement 🎮, sans mise à jour", e.txt.slice(0, 300)); ok(!err.length, "0 erreur JS (janvier)", err); await ctx.close(); }
   await b.close(); console.log(ko.length ? "\n" + ko.length + " NON" : "\nTout est OUI"); process.exit(ko.length ? 1 : 0);
 })();

@@ -1,5 +1,5 @@
 /* Test (05/12/2026) · 🎯 LES PETITS JEUX DE MARS 2027 (univers « Le pays des merveilles »), sur la base commune (js/23-pj.js, js/pj/<id>.js).
-   🃏 Le château de cartes (n°1, du 8 au 18 : toucher pour lâcher la carte qui se balance) · 🎩 Le chat sous les tasses (n°2, du 19 au 31 :
+   🃏 Le château de cartes (n°1, du 8 à la fin du mois : toucher pour lâcher la carte qui se balance) · 🎩 Le chat sous les tasses (n°2, du 16 à la fin du mois :
    suivre des yeux, puis toucher). Fausses données uniquement : le serveur Google est intercepté et répond avec le VRAI code du serveur
    (app_scripts/versus, chargé dans node avec un faux Apps Script, comme outils/tester-semaine.js).
    Serveur local ouvert : python3 -m http.server 8771 &  puis  node outils-tests/tpj-mars.js
@@ -7,7 +7,7 @@
    Vérifie (oui/non) :
    0. les moteurs sont des COPIES EXACTES au serveur ; ni sin, cos, exp, pow, racine, hasard, heure ; le calendrier de mars identique ;
       règles courtes (≤ 150 caractères), en « tu », aucun nom protégé ; jamais le rouge pur contre le vert pur.
-   1. rien de jouable ni de chargé avant le 8/3 (surprise à false : annoncés ; à true : ni nom ni icône), puis 🃏 seul jusqu'au 18, 🎩 le 19 ;
+   1. rien de jouable ni de chargé avant le 8/3 (surprise à false : annoncés ; à true : ni nom ni icône), puis 🃏 seul jusqu'au 15, 🎩 aussi dès le 16 ;
       la carte à 390 px en clair et en sombre.
    2. chaque jeu joué EN ENTIER par un pilote automatique qui touche l'écran comme un joueur, envoyé au serveur, REJOUÉ et accepté avec le
       même score ; « ▶ Jouer » visible sans défiler ; textes et bulles jamais sur la cible ni hors de la toile ; captures.
@@ -153,12 +153,12 @@ const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector
   { const { ctx, p, err, req } = await ouvrir(b, { X, session: { role: "perso", nom: "Clément" } });
     await podium(p);
     const c0 = await carte(p), pj0 = await p.evaluate(() => [...document.scripts].filter(s => /js\/pj\//.test(s.src)).length);
-    ok(c0 && c0.length === 3 && /château de cartes/i.test(c0[1].t) && /ouvre le lundi 8 mars/.test(c0[1].t) && /chat sous les tasses/i.test(c0[2].t) && /ouvre le vendredi 19 mars/.test(c0[2].t) && c0.slice(1).every(l => !l.jouer) && !pj0,
+    ok(c0 && c0.length === 4 && /château de cartes/i.test(c0[2].t) && /ouvre le lundi 8 mars/.test(c0[2].t) && /chat sous les tasses/i.test(c0[3].t) && /ouvre le mardi 16 mars/.test(c0[3].t) && c0.slice(2).every(l => !l.jouer) && !pj0,
       "le 3 mars (réglage 🎁 surprise à false) : les 2 petits jeux annoncés avec leur nom et « 🔒 ouvre le … », pas jouables, rien de chargé", c0);
     await p.locator(".sem-bloc").screenshot({ path: DOSSIER + "/0-carte-3-mars-annonce.png" });
     sb.surprise(true); await p.evaluate(async () => { SEM_SURPRISE = true; await chargerSemaine(0); majVuesSemaine(); }); await p.waitForTimeout(300);
     const c = await carte(p), r = await p.evaluate(() => ({ ov: !!ouvrirSemaine("202703-1"), ov2: !!ouvrirSemaine("202703-2"), pj: [...document.scripts].filter(s => /js\/pj\//.test(s.src)).length, txt: document.body.innerText }));
-    ok(c && c.length === 3 && c.slice(1).every(l => /Petit jeu surprise/.test(l.t) && !l.jouer) && !/cartes|tasses|🃏|🎩/i.test(c.map(l => l.t).join(" ")), "le 3 mars (surprise à true) : les 2 petits jeux de mars sont des surprises 🎁 (ni nom ni icône)", c);
+    ok(c && c.length === 4 && c.slice(2).every(l => /Petit jeu surprise/.test(l.t) && !l.jouer) && !/cartes|tasses|🃏|🎩/i.test(c.map(l => l.t).join(" ")), "le 3 mars (surprise à true) : les 2 petits jeux de mars sont des surprises 🎁 (ni nom ni icône)", c);
     ok(!r.ov && !r.ov2 && !r.pj && !/château de cartes|chat sous les tasses/i.test(r.txt), "le 3 mars (surprise à true) : ils ne s'ouvrent pas (même en forçant), aucun fichier js/pj/ chargé, leur nom n'est nulle part à l'écran", { ov: r.ov, ov2: r.ov2, pj: r.pj });
     ok(!req.some(x => /cartes|tasses/.test(JSON.stringify(x))), "le 3 mars : rien n'est demandé au serveur sur ces jeux");
     await p.locator(".sem-bloc").screenshot({ path: DOSSIER + "/0-carte-3-mars-surprises.png" }); sb.surprise(false);
@@ -177,9 +177,9 @@ const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector
     await podium(p);
     if (sombre) { sb.surprise(true); await p.evaluate(async () => { SEM_SURPRISE = true; await chargerSemaine(0); majVuesSemaine(); }); await p.waitForTimeout(300); }
     const c = await carte(p);
-    ok(c && c.length === 2 && /château de cartes/i.test(c[0].t) && /Petit jeu n°1/.test(c[0].t) && /du lun\. 8 mars au jeu\. 18 mars/.test(c[0].t) && c[0].jouer && /ouvre le vendredi 19 mars/.test(c[1].t) && !c[1].jouer &&
+    ok(c && c.length === 2 && /château de cartes/i.test(c[0].t) && /Petit jeu n°1/.test(c[0].t) && /du lun\. 8 mars au mer\. 31 mars/.test(c[0].t) && c[0].jouer && /ouvre le mardi 16 mars/.test(c[1].t) && !c[1].jouer &&
       (sombre ? /Petit jeu surprise/.test(c[1].t) && !/tasses/i.test(c[1].t) : /chat sous les tasses/i.test(c[1].t)),
-      "le 9 mars (" + (sombre ? "sombre, surprise à true" : "clair, surprise à false") + ") : 🃏 n°1 jouable (du 8 au 18) ; le n°2 " + (sombre ? "reste une surprise" : "annoncé (🎩)") + " jusqu'au 19", c);
+      "le 9 mars (" + (sombre ? "sombre, surprise à true" : "clair, surprise à false") + ") : 🃏 n°1 jouable (du 8 à la fin du mois) ; le n°2 " + (sombre ? "reste une surprise" : "annoncé (🎩)") + " jusqu'au 16", c);
     sb.surprise(false);
     ok(!(await debordement(p)).length, "carte 390 px " + (sombre ? "sombre" : "clair") + " : rien ne déborde", await debordement(p));
     await p.locator(".sem-bloc").screenshot({ path: DOSSIER + "/1-carte-9-mars-" + (sombre ? "sombre" : "clair") + ".png" });
@@ -220,7 +220,7 @@ const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector
     const env = reponses.filter(x => x.c.op === "partie").pop(); traceC = env && env.c;
     ok(env && env.rep.ok && env.c.score === pc.score && env.rep.semaines.some(w => w.cle === "202703-1" && w.classement.some(x => x.nom === "Clément" && x.score === pc.score)), "envoyée au serveur, REJOUÉE (mêmes instants des touchers) et acceptée avec le même score (" + pc.score + ")", env && { c: { score: env.c.score, duree: env.c.duree, n: (env.c.trace || "").length }, rep: env.rep.message || env.rep });
     const finTxt = await p.evaluate(() => document.querySelector(".sem-ov .avj-voile").innerText.replace(/\s+/g, " "));
-    ok(/Plus de vies/.test(finTxt) && /étages?/.test(finTxt) && /parfaite/.test(finTxt) && /Rejouer/.test(finTxt) && /✅/.test(finTxt), "écran de fin : le score, le bilan (étages, parfaites, royales), le mot du serveur, 🔁 Rejouer", finTxt);
+    ok(/Plus de vies/.test(finTxt) && /étages?/i.test(finTxt) && /parfaite/.test(finTxt) && /Rejouer/.test(finTxt) && /✅/.test(finTxt), "écran de fin : le score, le bilan (étages, parfaites, royales), le mot du serveur, 🔁 Rejouer", finTxt);
     ok(!(await debordement(p)).length, "écran de fin à 390 px : rien ne déborde");
     await p.locator(".sem-ov .sem-carte").screenshot({ path: DOSSIER + "/2-cartes-5-fin.png" });
     const d = sb.post("c", { action: "semaine", op: "debut", jeu: "cartes" }); sb.avance(Math.ceil(env.c.duree) + 2);
@@ -258,7 +258,7 @@ const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector
     ok(!err.length, "⏸️ pause trop longue : 0 erreur JS", err); await ctx.close(); }
 
   /* ================= 2 bis · 🎩 le chat sous les tasses (le 20 mars), joué en entier ================= */
-  sb.quand("2027-03-19 09:00");
+  sb.quand("2027-03-16 09:00");
   { const pk = X.botTasses(G2, { err: .04, sourire: .95, indice: .85, seed: 4 });
     const d = sb.post("k", { action: "semaine", op: "debut", jeu: "tasses" }); sb.avance(Math.ceil(pk.fin / 1000) + 2);
     const r = sb.post("k", { action: "semaine", op: "partie", jeu: "tasses", jeton: d.jeton, score: pk.score, duree: Math.round(pk.fin / 10) / 100, trace: sb.pjCoder_(pk.g, 2) });
@@ -269,7 +269,7 @@ const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector
     const reponses = [], { ctx, p, err } = await ouvrir(b, { X, session: { role: "perso", nom: "Clément" }, reponses, sombre });
     await podium(p);
     const c = await carte(p);
-    ok(c && c.length === 2 && /Fini · 🥇/.test(c[0].t) && /chat sous les tasses/i.test(c[1].t) && c[1].jouer, "le 20 mars : le n°1 est fini (classement final), 🎩 le chat sous les tasses se joue", c);
+    ok(c && c.length === 2 && c[0].jouer && /Petit jeu n°1/.test(c[0].t) && /chat sous les tasses/i.test(c[1].t) && c[1].jouer, "le 20 mars : les DEUX se jouent (le n°1 jusqu'à la fin du mois), 🎩 le chat sous les tasses se joue", c);
     await p.click("[data-sem-jouer='202703-2']"); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
     const intro = await p.evaluate(() => ({ h: document.querySelector(".sem-ov .sem-k").innerText, regles: [...document.querySelectorAll(".sem-ov .pj-regles li")].map(x => x.innerText) }));
     ok(/Petit jeu n°2 · mars/i.test(intro.h) && intro.regles.length >= 3 && intro.regles.length <= 5 && intro.regles.every(r => r.length <= 150 && !/\bvous\b/i.test(r)), "intro du chat sous les tasses (" + (sombre ? "sombre" : "clair") + ") : « Petit jeu n°2 », " + intro.regles.length + " règles courtes, en « tu »", intro);
@@ -401,7 +401,8 @@ const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector
     const d = { cDeb: st(X.botCartes, G1, { sig: 80, reac: 700, vent: .7, lapse: .1 }), cMoy: st(X.botCartes, G1, { sig: 40, reac: 450, vent: .4, lapse: .04 }), cBon: st(X.botCartes, G1, { sig: 20, reac: 350, vent: .2, lapse: .015 }),
       tDeb: st(X.botTasses, G2, { err: .12, sourire: .85, indice: .7 }), tMoy: st(X.botTasses, G2, { err: .04, sourire: .95, indice: .85 }), tBon: st(X.botTasses, G2, { err: .008, sourire: .99, indice: .98 }) };
     console.log("   durées médianes (s) sur 20 parties : château de cartes débutant " + d.cDeb + ", moyen " + d.cMoy + ", bon " + d.cBon + " · chat sous les tasses débutant " + d.tDeb + ", moyen " + d.tMoy + ", bon " + d.tBon);
-    ok(d.cDeb >= 30 && d.tDeb >= 30 && d.cMoy >= 60 && d.cMoy <= 120 && d.tMoy >= 60 && d.tMoy <= 120 && d.cBon >= 120 && d.cBon <= 200 && d.tBon >= 120 && d.tBon <= 200, "durées : un débutant tient 30 s ou plus, un moyen 1 à 2 min, un bon ~2 min 30, dans les deux jeux", d); }
+    const R = (a, b, c) => a >= 28 && a <= 50 && b >= 48 && b <= 70 && c >= 82 && c <= 122;   // rythme demandé par Théo (05/12/2026) : ~30-40 s, ~50-65 s, ~85-110 s (tolérance 28-50, 48-70, 82-122)
+    ok(R(d.cDeb, d.cMoy, d.cBon) && R(d.tDeb, d.tMoy, d.tBon), "durées : un débutant tient ~30-40 s (tasses ~45 s), un moyen ~50-65 s, un bon ~85-110 s (tasses ~2 min), dans les deux jeux", d); }
 
   console.log("\nCaptures : " + DOSSIER);
   console.log(ko.length ? "\n" + ko.length + " NON" : "\nTout est OUI"); process.exit(ko.length ? 1 : 0);

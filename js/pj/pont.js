@@ -1,9 +1,10 @@
-/* Versus · 🌉 LE PONT DE KHAZAD-DÛM (petit jeu n°1 d'avril 2027, du 8 au 18 · univers « La Terre du Milieu ») · base commune : js/23-pj.js
+/* Versus · 🌉 LE PONT DE KHAZAD-DÛM (petit jeu n°1 d'avril 2027, du 8 à la fin du mois · univers « La Terre du Milieu ») · base commune : js/23-pj.js
    Le geste : RETENIR UN CHEMIN, PUIS LE REFAIRE. Sous la montagne, un pont de pierre au-dessus du gouffre : les dalles sûres s'allument une à
    une, de ton bord jusqu'à l'autre ; puis tout s'éteint et tu traverses, rang après rang, en touchant la colonne de la bonne dalle.
-   · Montée : des ponts plus longs (4 → 10 rangs), 4 colonnes au lieu de 3 (6e pont), des dalles montrées plus vite (0,64 s → 0,24 s) ;
-     dès le 4e pont, le Balrog : le pont s'effondre derrière toi, de plus en plus tôt et de plus en plus vite (jamais plus vite qu'un pas
-     au début ; un très bon joueur finit par se faire rattraper vers le 25e pont).
+   · Montée (Théo, 05/12/2026 : plus vite) : 2 ponts tranquilles, puis des ponts plus longs (4 → 10 rangs dès le 7e), 4 colonnes au lieu
+     de 3 (4e pont), des dalles montrées plus vite (0,64 s → 0,24 s, chacune allumée au moins 0,48 s) ; dès le 3e pont, le Balrog : le pont
+     s'effondre derrière toi, de plus en plus tôt et de plus en plus vite (jamais plus vite qu'un pas au début ; même un joueur parfait
+     finit par se faire rattraper).
    · Une mauvaise dalle = −1 ❤️ (la bonne s'allume alors, tu restes où tu es) ; rattrapé par l'effondrement = −1 ❤️ et un nouveau pont.
    · Score = ponts traversés. Au dernier cœur : « Vous ne passerez pas ! » en lettres de feu.
    · La mémoire est juste : chaque dalle reste allumée au moins 0,48 s, rien ne se touche pendant qu'on montre, le doigt ne cache rien.
@@ -14,12 +15,15 @@
 
 /* <<MOTEUR-PONT · copie EXACTE dans app_scripts/versus/PJ_Pont.js (test : outils-tests/tpj-avril.js). Que des entiers (ms, colonnes). */
 function pjMoteurPont_() {
-  const VIES = 3, DEBUT = 900, ALLUME = 500, NOIR = 450, SAUT = 300, REVELE = 1100, FINR = 1000, BALROG = 3;
-  const rangs = n => Math.min(10, 4 + Math.floor(n / 2));              // rangs du pont : 4 → 10 (12e pont)
-  const cols = n => n < 5 ? 3 : 4;                                       // colonnes : 3, puis 4 dès le 6e pont
-  const pas = n => Math.max(240, 640 - 25 * n);                          // ms entre deux dalles montrées (chacune reste allumée 2 pas)
-  const delai = n => Math.max(700, 3200 - 120 * (n - BALROG));           // le Balrog : ms avant que le pont commence à s'effondrer
-  const rythme = n => Math.max(180, 1300 - 40 * (n - BALROG));           // ms par rang effondré
+  const VIES = 3, DEBUT = 900, ALLUME = 500, NOIR = 450, SAUT = 300, REVELE = 1100, FINR = 1000, BALROG = 2;
+  /** le rythme (Théo, 05/12/2026 : « au début il ne se passe rien ») : les CALME premiers ponts tranquilles (≈ 12 s), puis la difficulté
+      avance VITE/10 fois plus vite : q(n) est le « niveau » du pont n */
+  const CALME = 2, VITE = 30, q = n => n < CALME ? n : CALME + Math.floor((n - CALME) * VITE / 10);
+  const rangs = n => Math.min(10, 4 + Math.floor(q(n) / 2));              // rangs du pont : 4 → 10 (niveau 12)
+  const cols = n => q(n) < 5 ? 3 : 4;                                      // colonnes : 3, puis 4 (niveau 5)
+  const pas = n => Math.max(240, 640 - 25 * q(n));                         // ms entre deux dalles montrées (chacune reste allumée 2 pas)
+  const delai = n => Math.max(700, 3200 - 120 * (q(n) - q(BALROG)));       // le Balrog : ms avant que le pont commence à s'effondrer
+  const rythme = n => Math.max(180, 1300 - 40 * (q(n) - q(BALROG)));       // ms par rang effondré
   /** un pont neuf, montré à partir de T0 : les dalles sûres tirées de la graine ET de l'instant du dernier toucher */
   function pont(E, T0) {
     const n = E.score, L = rangs(n), K = cols(n), P = pas(n), r = pjAlea_(E.graine + '·pont·' + E.b + '·' + E.dernier), ch = [];
@@ -62,7 +66,7 @@ function pjMoteurPont_() {
   /** le meilleur score possible à t ms : chaque dalle touchée dès que possible, sans faute */
   function max(graine, t) { let T0 = DEBUT, n = 0; for (let k = 0; k < 100000; k++) { const L = rangs(n), Tc = T0 + ALLUME + (L + 1) * pas(n) + NOIR, fin = Tc + (L - 1) * SAUT; if (fin > t) break; n++; T0 = fin + SAUT + REVELE; } return n; }
   return { nouvelle: nouvelle, avancer: avancer, geste: geste, max: max, rattrape: rattrape, rangs: rangs, cols: cols, pas: pas, delai: delai, rythme: rythme,
-    SAUT: SAUT, REVELE: REVELE, BALROG: BALROG, ALLUME: ALLUME };
+    SAUT: SAUT, REVELE: REVELE, BALROG: BALROG, ALLUME: ALLUME, CALME: CALME };
 }
 /* MOTEUR-PONT>> */
 
@@ -166,7 +170,7 @@ function pontDessin(G, c, dt) {
   if (G.enJeu && t >= p.Tc && E.pos + 1 < L && !E.finA) { const R = pontRang(L, E.pos + 1); c.strokeStyle = "rgba(169,198,255,.8)"; c.lineWidth = 1.5; c.setLineDash([5, 4]); c.strokeRect(CO.x0 - 4, R.y + 1, CO.tot + 8, R.h - 2); c.setLineDash([]); }
   // le front du feu (là où le pont tombe)
   if (chute >= 1 && G.enJeu) { const yb = chute - 2 >= 0 ? pontRang(L, Math.min(L - 1, chute - 2)).y : PJP.BAS; c.fillStyle = "#FF8A2A"; c.globalAlpha = .9; c.fillRect(CO.x0 - 8, yb - 2, CO.tot + 16, 3); c.globalAlpha = 1; }
-  // le Balrog (dès le 4e pont), qui monte avec l'effondrement : devant, mais coupé sous le dernier rang et sur les côtés (jamais sur une dalle), puis le voyageur par-dessus
+  // le Balrog (dès le 3e pont), qui monte avec l'effondrement : devant, mais coupé sous le dernier rang et sur les côtés (jamais sur une dalle), puis le voyageur par-dessus
   const bal = p.balrog && G.enJeu ? (t < p.Tc ? .35 : Math.min(1, .45 + .55 * Math.min(1, (t - p.Tc) / Math.max(1, p.D0)))) : 0;
   if (bal > 0) { c.save(); pontBalrogZone(c, CO); pontBalrog(c, bal, h); c.restore(); }
   // le voyageur : sur sa dalle (ou sur le bord), en train de sauter
@@ -196,7 +200,7 @@ pjEnregistrer("pont", {
   regles: ["👀 Les dalles sûres du pont s'allument une à une : retiens le chemin, de ton bord jusqu'à l'autre.",
     "👣 Puis traverse : touche la colonne de la bonne dalle, rang après rang. Mauvaise dalle = −1 ❤️ (la bonne s'allume).",
     "🧱 Ponts plus longs, plus de colonnes, dalles montrées plus vite. Rien ne presse tant que le Balrog dort.",
-    "🔥 Dès le 4e pont, le Balrog : le pont s'effondre derrière toi. Rattrapé = −1 ❤️ et un nouveau pont."],
+    "🔥 Dès le 3e pont, le Balrog : le pont s'effondre derrière toi. Rattrapé = −1 ❤️ et un nouveau pont."],
   dessin: pontDessin,
   debut(G) { G.M = PJ_JEUX.pont.moteur(); },
   /** un doigt posé : la colonne la plus proche (sous la bande du haut) ; seulement quand on traverse */

@@ -1,8 +1,10 @@
-/* Versus · 🗡️ L'EMBUSCADE FREMEN (petit jeu n°2 de janvier 2027, du 19 à la fin du mois · univers Dune) · base commune : js/23-pj.js
-   Le geste : TIRER LÀ OÙ LA CIBLE SERA. Les ornithoptères Harkonnen traversent le ciel ; on touche l'endroit visé, le couteau (krys) met
-   0,5 s à y arriver : il faut viser devant eux.
-   · Montée : droits d'abord (lents), puis en biais et en courbe, plus rapides, parfois deux à la fois ; dès 50 s, un vent de sable pousse le
-     couteau (la flèche 💨 en haut dit de quel côté et à quelle force : vise contre le vent).
+/* Versus · 🗡️ L'EMBUSCADE FREMEN (petit jeu n°2 de janvier 2027, du 16 à la fin du mois · univers Dune) · base commune : js/23-pj.js
+   Le geste : TOUCHER L'ORNITHOPTÈRE. Les ornithoptères Harkonnen traversent le ciel ; on touche l'un d'eux (ou juste devant lui), le couteau
+   (krys) y vole en 0,3 s ; s'il touche un ornithoptère À L'ÉCRAN, même en chemin, celui-ci tombe (Théo, 05/12/2026). Pas de cible dessinée :
+   l'anticipation fait partie du jeu ; une courte traînée derrière chaque ornithoptère montre seulement d'où il vient.
+   · Rythme (Théo, 05/12/2026 : « au début il ne se passe rien ») : 12 s tranquilles, puis ils accélèrent vite ; en biais et en courbe dès 14 s,
+     parfois deux à la fois dès 30 s ; dès 36 s, un vent de sable courbe le couteau (la flèche 💨 en haut dit de quel côté et à quelle force :
+     vise contre le vent).
    · Points : un ornithoptère abattu 1 ; en plein cœur 2, et le temps ralentit une seconde (tout va deux fois moins vite).
    · Un couteau perdu, ou un ornithoptère qui s'échappe = un manqué ; 3 manqués d'affilée = une vie (3 vies). Un couteau toutes les 0,3 s au plus.
    · Le serveur rejoue la partie avec les instants et les endroits des tirs (app_scripts/versus/PJ_Embuscade.js, copie exacte du bloc MOTEUR). */
@@ -10,52 +12,70 @@
 
 /* <<MOTEUR-EMBUSCADE · copie EXACTE dans app_scripts/versus/PJ_Embuscade.js (test : outils-tests/tpj-janvier.js).
    Le temps du MONDE (w) avance comme le temps de jeu (t), sauf pendant le ralenti (moitié moins vite) ; tous les instants restent des multiples
-   de 0,25 ms (calcul exact, quel que soit le découpage en images). Positions : courbes de Bézier (+ − × seulement). */
+   de 0,25 ms (calcul exact, quel que soit le découpage en images). Positions : courbes de Bézier (+ − × seulement).
+   🎯 Règle de Théo (05/12/2026) : si le couteau touche À L'ÉCRAN un ornithoptère, il est abattu. Le couteau est suivi pendant TOUT son vol
+   (toutes les millisecondes du monde, sur la trajectoire même qui est dessinée : couteau()), et la zone de touche englobe le dessin entier de
+   l'ornithoptère (ailes, ombre de l'aile, pattes : la boîte ZONE) agrandi du dessin du couteau (12,5 px) et de ce qu'il parcourt en 1 ms (2,5 px). */
 function pjMoteurEmbuscade_() {
-  const VIES = 3, MANQUES = 3, VOL = 500, R = 24, RC = 8, RECHARGE = 300, RALENTI = 1000, X0 = 160, Y0 = 350, PLAFOND_Y = 300, VENT_DEBUT = 50000, VENT_PAS = 7000;
-  const intervalle = w => Math.max(600, 1700 - Math.floor(w * 10 / 1000));      // ms entre deux ornithoptères : 1,7 s → 0,6 s (vers 1 min 50)
-  const traversee = w => Math.max(1200, 3400 - Math.floor(w * 16 / 1000));      // ms pour traverser : 3,4 s → 1,2 s (vers 2 min 17)
+  const VIES = 3, MANQUES = 3, VOL = 300, RC = 10, RECHARGE = 300, RALENTI = 1000, X0 = 160, Y0 = 350, PLAFOND_Y = 300, ARC = 100, PAS = 1;
+  const ZONE = { av: 21, ar: 31, haut: 21, bas: 13, k: 15 };   // le dessin de l'ornithoptère (devant / derrière / dessus / dessous) ; k = le couteau
+  const CALME = 12000, COURBES = 14000, DOUBLES = 30000, VENT_DEBUT = 36000, VENT_PAS = 6000;
+  const intervalle = w => Math.max(450, 1400 - Math.floor(Math.max(0, w - CALME) * 27 / 1000));   // ms entre deux ornithoptères : 1,4 s pendant les 12 premières s, puis 0,45 s dès 47 s
+  const traversee = w => w < 36000 ? 3000 - Math.floor(Math.max(0, w - CALME) * 88 / 1000) : Math.max(350, 888 - Math.floor((w - 36000) * 5 / 1000));   // ms pour traverser : 3 s (12 premières s), 0,9 s à 36 s, puis 0,35 s vers 2 min 26 (plus personne ne suit : tout le monde finit par perdre)
   /** le prochain ornithoptère (ou deux) : droit, en biais, puis en courbe, de plus en plus marquée */
   function lancerOrni(E, w) {
     const rp = E.rp, g = rp() < .5, y0 = 70 + Math.floor(rp() * 150), r1 = rp(), r2 = rp(), r3 = rp(), d = traversee(w);
     let y1 = y0, cy = y0;
-    if (w >= 25000) { if (r1 < .5) y1 = Math.max(60, Math.min(240, y0 + Math.floor((r2 - .5) * 120))); else { const am = w < 60000 ? 40 + 50 * r2 : 60 + 70 * r2; cy = Math.max(-20, Math.min(330, y0 + (r3 < .5 ? -am : am) * 2)); y1 = Math.max(60, Math.min(240, y0 + Math.floor((rp() - .5) * 80))); } }
-    E.ornis.push({ id: E.n++, t0: w, d: d, x0: g ? -30 : 350, y0: y0, cx: 160, cy: cy, x1: g ? 350 : -30, y1: y1, mort: -1 });
+    if (w >= COURBES) { if (r1 < .5) y1 = Math.max(60, Math.min(240, y0 + Math.floor((r2 - .5) * 120))); else { const am = w < 45000 ? 40 + 50 * r2 : 60 + 70 * r2; cy = Math.max(-20, Math.min(330, y0 + (r3 < .5 ? -am : am) * 2)); y1 = Math.max(60, Math.min(240, y0 + Math.floor((rp() - .5) * 80))); } }
+    E.ornis.push({ id: E.n++, t0: w, d: d, x0: g ? -30 : 350, y0: y0, cx: 160, cy: cy, x1: g ? 350 : -30, y1: y1, dir: g ? 1 : -1, mort: -1 });
   }
+  /** le moment du prochain ornithoptère (parfois deux presque ensemble, de plus en plus souvent après 30 s) */
+  function suivant(E, w) { return w >= DOUBLES && E.rp() < Math.min(.6, (w - DOUBLES) / 90000) ? w + 350 : w + intervalle(w); }
   function nouvelle(graine) {
     const E = { graine: graine, rp: pjAlea_(graine), rv: pjAlea_(graine + '·vent'), t: 0, w: 0, lent: 0, vies: VIES, manques: 0, score: 0, abattus: 0, coeurs: 0,
-      fini: false, fin: 0, ornis: [], couteaux: [], vents: [], prochain: 1200, dernierTir: -1e9, n: 0, ev: [] };
+      fini: false, fin: 0, ornis: [], couteaux: [], vents: [], prochain: 900, dernierTir: -1e9, n: 0, ev: [] };
     return E;
   }
   /** la position d'un ornithoptère au temps du monde w (null hors de sa traversée) */
   function pos(o, w) { const u = (w - o.t0) / o.d; if (u < 0 || u > 1) return null; const a = (1 - u) * (1 - u), b = 2 * (1 - u) * u, c = u * u; return { x: a * o.x0 + b * o.cx + c * o.x1, y: a * o.y0 + b * o.cy + c * o.y1, u: u }; }
-  /** le vent (px/s) au temps du monde w : par paliers de 7 s, avec 1 s de passage d'un palier à l'autre */
+  /** la position du couteau c au temps du monde w : celle qui est DESSINÉE. Il part du Fremen, monte en léger arc vers l'endroit touché, et le
+      vent le pousse de côté de plus en plus (la courbe se voit) : il arrive à l'endroit touché + la poussée du vent */
+  function couteau(c, w) { const u = (w - c.wl) / VOL; return { x: X0 + (c.xv - X0) * u + c.dv * u * u, y: Y0 + (c.y - Y0) * u - ARC * u * (1 - u), u: u }; }
+  /** le couteau au point (x, y) touche-t-il l'ornithoptère o au point p ? (la boîte du dessin, tournée dans son sens, agrandie de ZONE.k) */
+  function dansZone(o, p, x, y) {
+    const dx = (x - p.x) * o.dir, dy = y - p.y, ex = dx > ZONE.av ? dx - ZONE.av : dx < -ZONE.ar ? -ZONE.ar - dx : 0, ey = dy > ZONE.bas ? dy - ZONE.bas : dy < -ZONE.haut ? -ZONE.haut - dy : 0;
+    return ex * ex + ey * ey <= ZONE.k * ZONE.k;
+  }
+  /** le vent (px/s) au temps du monde w : par paliers de 6 s, avec 1 s de passage d'un palier à l'autre */
   function vent(E, w) {
     if (w < VENT_DEBUT) return 0; const k = Math.floor((w - VENT_DEBUT) / VENT_PAS);
-    while (E.vents.length <= k) { const j = E.vents.length, am = Math.min(80, 30 + j * 5); E.vents.push(Math.round((E.rv() * 2 - 1) * am)); }
+    while (E.vents.length <= k) { const j = E.vents.length, am = Math.min(80, 35 + j * 7); E.vents.push(Math.round((E.rv() * 2 - 1) * am)); }
     const v = E.vents[k], av = k ? E.vents[k - 1] : 0, f = (w - VENT_DEBUT - k * VENT_PAS) / 1000; return f >= 1 ? v : av + (v - av) * f;
   }
   function manque(E, k, x, y) {
     E.manques++; if (E.ev) E.ev.push({ k: k, t: E.t, x: x, y: y, manques: E.manques });
     if (E.manques >= MANQUES) { E.manques = 0; E.vies--; if (E.ev) E.ev.push({ k: 'vie', t: E.t, vies: E.vies }); if (E.vies <= 0) { E.fini = true; E.fin = E.t; } }
   }
-  /** le prochain événement du monde : un couteau qui arrive, un ornithoptère qui s'échappe, un nouveau qui part */
+  /** le prochain événement du monde : un pas d'un couteau en vol, un ornithoptère qui s'échappe, un nouveau qui part */
   function prochain(E) {
     let b = { w: E.prochain, k: 'orni' };
-    for (const c of E.couteaux) if (c.wa < b.w) b = { w: c.wa, k: 'couteau', c: c };
+    for (const c of E.couteaux) if (c.wp < b.w) b = { w: c.wp, k: 'couteau', c: c };
     for (const o of E.ornis) if (o.mort < 0 && o.t0 + o.d < b.w) b = { w: o.t0 + o.d, k: 'fuite', o: o };
     return b;
   }
   function traiter(E, ev) {
-    if (ev.k === 'orni') { lancerOrni(E, ev.w); if (ev.w >= 60000 && E.rp() < Math.min(.6, (ev.w - 60000) / 150000)) E.prochain = ev.w + 350; else E.prochain = ev.w + intervalle(ev.w); return; }
+    if (ev.k === 'orni') { lancerOrni(E, ev.w); E.prochain = suivant(E, ev.w); return; }
     if (ev.k === 'fuite') { ev.o.mort = ev.w; ev.o.fui = 1; manque(E, 'fuite', ev.o.x1, ev.o.y1); return; }
-    const c = ev.c; E.couteaux.splice(E.couteaux.indexOf(c), 1);
-    let best = null, bd = R * R + 1;
-    for (const o of E.ornis) { if (o.mort >= 0) continue; const p = pos(o, ev.w); if (!p) continue; const dx = p.x - c.x, dy = p.y - c.y, d2 = dx * dx + dy * dy; if (d2 < bd) { bd = d2; best = o; } }
-    if (!best) { manque(E, 'perdu', c.x, c.y); return; }
-    const coeur = bd <= RC * RC; best.mort = ev.w; E.manques = 0; E.abattus++; E.score += coeur ? 2 : 1;
-    if (coeur) { E.coeurs++; E.lent = E.t + RALENTI; }
-    if (E.ev) E.ev.push({ k: coeur ? 'coeur' : 'abattu', t: E.t, x: c.x, y: c.y, o: best });
+    const c = ev.c, k = couteau(c, ev.w); let n = 0;
+    for (const o of E.ornis) { if (o.mort >= 0) continue; const p = pos(o, ev.w); if (!p || !dansZone(o, p, k.x, k.y)) continue;
+      // touché ! en plein cœur si l'endroit visé (vent compris) était pile là où l'ornithoptère serait passé à l'arrivée du couteau
+      const q = pos(o, c.wa), coeur = !!q && (q.x - c.xa) * (q.x - c.xa) + (q.y - c.y) * (q.y - c.y) <= RC * RC;
+      o.mort = ev.w; n++; E.abattus++; E.score += coeur ? 2 : 1;
+      if (coeur) { E.coeurs++; E.lent = E.t + RALENTI; }
+      if (E.ev) E.ev.push({ k: coeur ? 'coeur' : 'abattu', t: E.t, x: k.x, y: k.y, o: o }); }
+    if (n) { E.manques = 0; E.couteaux.splice(E.couteaux.indexOf(c), 1); return; }
+    if (c.wp >= c.wa) { E.couteaux.splice(E.couteaux.indexOf(c), 1); manque(E, 'perdu', k.x, k.y); return; }
+    c.wp = Math.min(c.wa, c.wp + PAS);
   }
   function avancer(E, t) {
     while (!E.fini && E.t < t) {
@@ -65,18 +85,19 @@ function pjMoteurEmbuscade_() {
     }
     for (let i = E.ornis.length - 1; i >= 0; i--) if (E.ornis[i].mort >= 0 && E.w - E.ornis[i].mort > 1500) E.ornis.splice(i, 1);   // les vieux s'en vont
   }
-  /** un tir : g = [t, x, y] ; le couteau part du Fremen et arrive 0,5 s (du monde) plus tard, poussé par le vent */
+  /** un tir : g = [t, x, y] ; le couteau part du Fremen vers l'endroit touché et y arrive 0,3 s (du monde) plus tard, poussé par le vent */
   function geste(E, g) {
     if (E.fini) return false; avancer(E, g[0]); if (E.fini) return false;   // après la fin : ignoré
     if (E.t - E.dernierTir < RECHARGE) { if (E.ev) E.ev.push({ k: 'recharge', t: E.t }); return false; }   // ignoré : pas noté dans les gestes
     E.dernierTir = E.t;
-    const y = Math.min(PLAFOND_Y, g[2]), x = g[1] + vent(E, E.w) * VOL / 1000;
-    E.couteaux.push({ wl: E.w, wa: E.w + VOL, x: x, y: y, xv: g[1] });
-    if (E.ev) E.ev.push({ k: 'tir', t: E.t, x: x, y: y });
+    const y = Math.min(PLAFOND_Y, g[2]), xv = Math.min(320, g[1]), dv = vent(E, E.w) * VOL / 1000;
+    E.couteaux.push({ wl: E.w, wa: E.w + VOL, wp: E.w + PAS, xv: xv, dv: dv, xa: xv + dv, y: y });
+    if (E.ev) E.ev.push({ k: 'tir', t: E.t, x: xv + dv, y: y });
   }
   /** le meilleur score possible à t ms : chaque ornithoptère parti d'ici là, abattu en plein cœur (le ralenti ne fait jamais partir plus d'ornithoptères) */
-  function max(graine, t) { const E = nouvelle(graine); let n = 0; while (E.prochain <= t) { const w = E.prochain; lancerOrni(E, w); n++; if (w >= 60000 && E.rp() < Math.min(.6, (w - 60000) / 150000)) E.prochain = w + 350; else E.prochain = w + intervalle(w); } return 2 * n; }
-  return { nouvelle: nouvelle, avancer: avancer, geste: geste, max: max, pos: pos, vent: vent, VOL: VOL, R: R, RC: RC, X0: X0, Y0: Y0, PLAFOND_Y: PLAFOND_Y, RECHARGE: RECHARGE };
+  function max(graine, t) { const E = nouvelle(graine); let n = 0; while (E.prochain <= t) { const w = E.prochain; lancerOrni(E, w); n++; E.prochain = suivant(E, w); } return 2 * n; }
+  return { nouvelle: nouvelle, avancer: avancer, geste: geste, max: max, pos: pos, couteau: couteau, dansZone: dansZone, vent: vent, ZONE: ZONE,
+    VOL: VOL, RC: RC, X0: X0, Y0: Y0, PLAFOND_Y: PLAFOND_Y, RECHARGE: RECHARGE, CALME: CALME, COURBES: COURBES, DOUBLES: DOUBLES, VENT_DEBUT: VENT_DEBUT };
 }
 /* MOTEUR-EMBUSCADE>> */
 
@@ -117,7 +138,7 @@ function embFremen(G, c) {
 }
 /** 💨 la manche à air du vent (en haut au centre) : le sens ET la longueur de la flèche */
 function embVent(G, c, v) {
-  if (!v && G.t * 1000 < 46000) return;
+  if (!v && G.E.w < G.M.VENT_DEBUT - 4000) return;
   const x = 160, y = 82, L = Math.min(54, Math.abs(v) * .7), s = v < 0 ? -1 : 1;
   c.fillStyle = "rgba(0,0,0,.45)"; avRond(c, x - 66, y - 13, 132, 26, 13); c.fill();
   avTexte(c, "💨", x - 50, y, 13, "#fff");
@@ -137,16 +158,16 @@ function embDessin(G, c, dt) {
   embFond(G, c);
   const v = M.vent(E, w);
   c.fillStyle = "rgba(255,225,170,.5)"; V.grains.forEach(g => { if (!reduit) { g[0] += (v * 1.4 + 20) * g[2] * dt * (ralenti ? .5 : 1); if (g[0] > 324) g[0] = -4; if (g[0] < -4) g[0] = 324; } c.fillRect(g[0], g[1], 2.2 * g[2] + (Math.abs(v) > 30 ? 4 : 0), 1.3); });
-  // 🎯 l'aide de départ (les 20 premières secondes) : où sera chaque ornithoptère quand le couteau arrivera
-  for (const o of E.ornis) { if (o.mort >= 0) continue; const p = M.pos(o, w); if (!p) continue;
-    if (G.enJeu && w < 20000) { const q = M.pos(o, w + M.VOL) || M.pos(o, o.t0 + o.d); c.globalAlpha = Math.min(1, (20000 - w) / 4000) * .8; c.strokeStyle = "#FFF3DA"; c.lineWidth = 1.5; c.setLineDash([3, 4]); c.beginPath(); c.arc(q.x, q.y, M.R, 0, 7); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; }
-    const q = M.pos(o, w + 16) || p; embOrni(c, p.x, p.y, q.x >= p.x ? 1 : -1, G.horloge + o.id, ralenti); }
+  // 💨 une courte traînée de poussière DERRIÈRE chaque ornithoptère (d'où il vient : sa direction), jamais une cible
+  c.fillStyle = "rgba(255,236,200,.75)";
+  for (const o of E.ornis) { if (o.mort >= 0) continue; for (let i = 1; i <= 4; i++) { const q = M.pos(o, w - i * 55); if (!q) break; c.globalAlpha = .34 - i * .07; c.beginPath(); c.arc(q.x - o.dir * 24, q.y + 1, 4.2 - i * .6, 0, 7); c.fill(); } }
+  c.globalAlpha = 1;
+  for (const o of E.ornis) { if (o.mort >= 0) continue; const p = M.pos(o, w); if (p) embOrni(c, p.x, p.y, o.dir, G.horloge + o.id, ralenti); }
   for (const o of E.ornis) if (o.mort >= 0 && !o.fui) { const age = (w - o.mort) / 1000, p = M.pos(o, o.mort); if (!p || age > 1.2) continue;   // il tombe en fumée
-    c.globalAlpha = Math.max(0, 1 - age); c.save(); c.translate(p.x, p.y + age * age * 160); c.rotate(age * 3); embOrni(c, 0, 0, 1, 0, true); c.restore();
+    c.globalAlpha = Math.max(0, 1 - age); c.save(); c.translate(p.x, p.y + age * age * 160); c.rotate(age * 3 * o.dir); embOrni(c, 0, 0, o.dir, 0, true); c.restore();
     c.fillStyle = "rgba(60,50,50,.5)"; c.beginPath(); c.arc(p.x - 6, p.y + age * 60, 8 + age * 14, 0, 7); c.fill(); c.globalAlpha = 1; }
-  for (const k of E.couteaux) { const u = (w - k.wl) / M.VOL, x = M.X0 + (k.x - M.X0) * u, y = M.Y0 + (k.y - M.Y0) * u - 40 * u * (1 - u) * 4;
-    c.strokeStyle = "rgba(255,240,210,.5)"; c.lineWidth = 2; c.setLineDash([2, 5]); c.beginPath(); c.arc(k.x, k.y, 5, 0, 7); c.stroke(); c.setLineDash([]);
-    embCouteau(c, x, y, Math.atan2(k.y - M.Y0, k.x - M.X0) + u * 12); }
+  // le couteau, dessiné EXACTEMENT là où le moteur le suit (M.couteau : la même trajectoire, vent compris), jusqu'à l'impact
+  for (const k of E.couteaux) { const p = M.couteau(k, w), a = M.couteau(k, w - 12); embCouteau(c, p.x, p.y, Math.atan2(p.y - a.y, p.x - a.x) + p.u * 9); }
   embFremen(G, c);
   for (let i = V.ecl.length - 1; i >= 0; i--) { const p = V.ecl[i]; p.v -= dt; if (p.v <= 0) { V.ecl.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 200 * dt; c.globalAlpha = Math.min(1, p.v * 2.5); c.fillStyle = p.col; c.fillRect(p.x, p.y, 3, 3); }
   c.globalAlpha = 1;
@@ -156,16 +177,16 @@ function embDessin(G, c, dt) {
   if (G.enJeu || G.fin) { embVent(G, c, v); embManques(G, c); }
   // les bulles d'aide, en bas (sur le sol) pour ne jamais cacher le ciel ; calées sur le temps du MONDE (comme le vent, ralenti compris)
   const bulle = (l1, l2, c1) => { c.fillStyle = "rgba(0,0,0,.6)"; avRond(c, 14, 280, 292, 44, 12); c.fill(); avTexte(c, l1, 160, 295, 12, c1); avTexte(c, l2, 160, 311, 11, "#FFF3DA"); };
-  if (G.enJeu && w < 5000) bulle("Touche le cercle pointillé :", "il SERA là quand ton couteau arrive", "#FFF3DA");
-  else if (G.enJeu && w >= 20000 && w < 24000) bulle("🎯 Plus de cercle", "vise devant lui tout seul", "#FFD36E");
-  else if (G.enJeu && w >= 48000 && w < 53000) bulle("💨 Le vent se lève : il pousse ton couteau", "vise à l'opposé de la flèche (en haut)", "#FFD36E");
+  if (G.enJeu && w < 5000) bulle("🗡️ Touche un ornithoptère", "ton couteau y vole aussitôt", "#FFF3DA");
+  else if (G.enJeu && w >= M.CALME && w < M.CALME + 4000) bulle("⚡ Ils accélèrent !", "touche un peu devant eux, dans leur sens", "#FFD36E");
+  else if (G.enJeu && w >= M.VENT_DEBUT - 1000 && w < M.VENT_DEBUT + 4000) bulle("💨 Le vent se lève : il courbe ton couteau", "vise à l'opposé de la flèche (en haut)", "#FFD36E");
 }
 function embEclats(G, x, y, col, n) { if (reduit) return; for (let i = 0; i < n; i++) G.V.ecl.push({ x, y, vx: (Math.random() - .5) * 240, vy: -40 - Math.random() * 140, v: .5 + Math.random() * .4, col }); }
 pjEnregistrer("embuscade", {
   moteur: pjMoteurEmbuscade_,
-  regles: ["🗡️ Touche le ciel là où l'ornithoptère SERA : ton couteau met ½ seconde à y arriver.",
-    "🎯 En plein cœur : 2 points, et le temps ralentit une seconde.",
-    "💨 Plus tard, le vent pousse ton couteau : vise contre la flèche du haut.",
+  regles: ["🗡️ Touche un ornithoptère : ton couteau y vole. S'il le touche, même en chemin, il tombe.",
+    "🎯 Ils accélèrent vite : touche un peu devant eux. Pile au bon endroit : en plein cœur, 2 points et le temps ralentit.",
+    "💨 Plus tard, le vent courbe ton couteau : vise contre la flèche du haut.",
     "✗ Couteau perdu ou ornithoptère échappé : un couteau se barre en haut à gauche. 3 barrés d'affilée = une vie."],
   dessin: embDessin,
   debut(G) { G.M = PJ_JEUX.embuscade.moteur(); },

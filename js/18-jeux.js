@@ -807,18 +807,30 @@ function jxMajStats() {
    🎮 Jeux : Jouer › Classement › Stats › Butin ; 🏁 Bourse : Course › Stand › Écurie (v22.07 : toutes les rangées, voir jxRangees).
    Jamais sur ce qui se glisse déjà : la piste et les dessins (canvas), une courbe qu'on lit au doigt, un champ, une rangée qui défile de côté, une fenêtre ouverte.
    Un vrai glissement seulement : au moins 60 px, nettement plus de côté que vers le bas, en moins de 0,7 s (sinon c'est qu'on fait défiler la page). */
-const JX_GLISSE_NON = "canvas, svg.jx-svg, .nvs, .cg-scene, .gp-outils, input, select, textarea, [contenteditable], .gp-scene, #gp-piste, .av-ov, .mj-ov, [role=dialog], dialog, [data-pas-glisser]";
+const JX_GLISSE_NON = "canvas, svg.jx-svg, .nvs, .cg-scene, .gp-outils, input, select, textarea, [contenteditable], .av-ov, .mj-ov, [role=dialog], dialog, [data-pas-glisser]";
+/* (Théo, 05/12 : « dans Podium › Bourse, glisser ne fait rien ») · la carte de la course occupait presque tout l'écran et était exclue en entier :
+   en 🗺️ 2D dans la page, elle n'a aucun geste à un doigt (seulement toucher un pilote ; zoom et déplacement seulement en plein écran) → on y glisse comme ailleurs.
+   La 3D (canvas : un doigt fait tourner la caméra), le plein écran et les boutons de la carte (.gp-outils) restent exclus.
+   Et la durée se mesure à l'heure des gestes (e.timeStamp) : pendant que la course s'anime, le téléphone traite le doigt en retard et un glissement rapide
+   passait pour « trop lent » (> 0,7 s). */
+function jxGlisseNon(c) {
+  if (c.closest(JX_GLISSE_NON)) return true;
+  const pi = c.closest("#gp-piste, .gp-scene"); if (!pi) return false;
+  const p = pi.closest("#gp-piste") || pi; return !p.classList.contains("en2d") || !!p.querySelector("canvas") || (typeof GP_PLEIN !== "undefined" && !!GP_PLEIN);   // 3D, ou carte en plein écran : ses gestes à elle
+}
+function jxHeureGeste(e) { const t = e && e.timeStamp, n = performance.now(); return t > 0 && t <= n + 50 && n - t < 5000 ? t : n; }   // l'heure du geste (pas celle où la page a pu le lire)
 function jxBrancherGlisser() {
   const v = document.querySelector("#v-trophees"); if (!v || v._jxg) return; v._jxg = true; let d = null;
   v.addEventListener("touchstart", e => { d = null;
     try { if (!jxActif() || !e.touches || e.touches.length !== 1) return; const c = e.target, t = e.touches[0];
-      if (!c || !c.closest || c.closest(JX_GLISSE_NON)) return;
+      if (!c || !c.closest || jxGlisseNon(c)) return;
       for (let n = c; n && n !== v; n = n.parentElement) if (n.scrollWidth > n.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(n).overflowX)) return;   // elle défile déjà de côté
-      d = { x: t.clientX, y: t.clientY, t: performance.now() }; } catch (er) { d = null; } }, { passive: true });
+      d = { x: t.clientX, y: t.clientY, t: jxHeureGeste(e) }; } catch (er) { d = null; } }, { passive: true });
   v.addEventListener("touchcancel", () => { d = null; }, { passive: true });
   v.addEventListener("touchend", e => { if (!d) return; const D0 = d; d = null;
-    try { const t = e.changedTouches && e.changedTouches[0]; if (!t) return; const dx = t.clientX - D0.x, dy = t.clientY - D0.y;
-      if (Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(dy) || performance.now() - D0.t > 700) return;
+    try { if (e.touches && e.touches.length) return;   // un 2e doigt est resté : c'était un pincement
+      const t = e.changedTouches && e.changedTouches[0]; if (!t) return; const dx = t.clientX - D0.x, dy = t.clientY - D0.y;
+      if (Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(dy) || jxHeureGeste(e) - D0.t > 700) return;
       jxGlisserVers(dx < 0 ? 1 : -1); } catch (er) { } }, { passive: true });
 }
 /** v22.07 (Théo, 04/12 : « le slide avec le doigt pour tous les onglets et sous-onglets ») · les rangées d'onglets, de la plus intérieure à celle du haut :

@@ -15,7 +15,7 @@ const med = a => { const b = a.slice().sort((x, y) => x - y); return b[Math.floo
 // 1. l'humain parfait
 const P = A.simuler("parfait", 1, M.MAX_TICKS);
 ok(P.imp.length === 0, "humain parfait (réaction 0,25 s) : aucune vie perdue sur une situation impossible (" + Math.round(P.s) + " s de marche)", P.imp);
-ok(P.perdu.length === 3 && P.s > 300 && P.s < M.MAX_TICKS / 60, "… mais il finit par perdre ses 3 vies, tard : à " + Math.floor(P.s / 60) + " min " + Math.round(P.s % 60) + " s (" + P.m + " m ; " + P.perdu.map(p => p[0] + " à " + p[2] + " m").join(", ") + ")", P.perdu);
+ok(P.perdu.length === 3 && P.s > 150 && P.s < 300, "… mais il finit TOUJOURS par perdre ses 3 vies (05/12 : la difficulté monte de plus en plus vite), après le très bon joueur : à " + Math.floor(P.s / 60) + " min " + Math.round(P.s % 60) + " s (" + P.m + " m ; " + P.perdu.map(p => p[0] + " à " + p[2] + " m").join(", ") + ")", P.perdu);
 ok(P.rejoue === P.m, "sa marche rejouée (comme au serveur) donne exactement " + P.m + " m");
 // 2. annonces et contraintes
 { let lead = 1e9, lg = 1e9, conflit = 0;
@@ -36,7 +36,7 @@ const N = { debutant: [], moyen: [], tresbon: [] }, D = { debutant: [], moyen: [
 for (const k in N) for (let g = 1; g <= 60; g++) { const r = A.simuler(k, g * 31 + 5); N[k].push(r.m); D[k].push(r.s); imp += r.imp.length; if (r.rejoue !== r.m) rejeu++; }
 const lignes = Object.keys(N).map(k => k + " : " + Math.round(med(D[k])) + " s, " + med(N[k]) + " m (médianes)");
 ok(imp === 0 && rejeu === 0, "180 marches des pilotes automatiques : aucune vie perdue sur une situation impossible, chaque marche rejouée donne la même distance", { imp, rejeu });
-ok(med(D.debutant) >= 30 && med(D.debutant) <= 70 && med(D.moyen) >= 60 && med(D.moyen) <= 130 && med(D.tresbon) >= 120 && med(D.moyen) < med(D.tresbon), "équilibrage : " + lignes.join(" ; "));
+ok(med(D.debutant) >= 35 && med(D.debutant) <= 60 && med(D.moyen) >= 60 && med(D.moyen) <= 95 && med(D.tresbon) >= 115 && med(D.tresbon) <= 160 && med(D.moyen) < med(D.tresbon), "équilibrage (05/12, Théo : débutant ≈ 45 s, moyen ≈ 80 s, bon ≈ 135 s) : " + lignes.join(" ; "));
 // 5. les paliers (dépôt privé)
 { const RAC = process.env.APP_SCRIPTS || path.join(__dirname, "..", "..", "app_scripts"), f = path.join(RAC, "versus", "Anneau.js");
   if (fs.existsSync(f)) { const pp = JSON.parse((/VS_AN_PAR_PILOTE = (\[[^\]]+\])/.exec(fs.readFileSync(f, "utf8")) || [])[1] || "null");

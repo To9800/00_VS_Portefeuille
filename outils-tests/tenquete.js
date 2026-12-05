@@ -47,8 +47,8 @@ async function page(b, o) {
   o.enq = o.enq || { id: o.id || 202612, ouvre: o.ouvre || 20261222, ferme: o.ferme || 20261224, avent: (o.id || 202612) === 202612, D: {}, tic: 0, envois: [] };
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}");
     if (c.action === "enquete") return r.fulfill({ contentType: "application/json", body: JSON.stringify(fauxEnq(o, c)) });
-    if (c.action === "aventCase") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, accepte: true, ouvert: true, mes: {} }) });
-    if (c.action === "avent") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, repart: 1, ouvert: true, cases: o.ouvertes || [], mes: {}, classements: {} }) });
+    if (c.action === "aventCase") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, accepte: true, ouvert: true, repart: 1, cases: (o.ouvertes || []).concat([c.jour]), mes: {}, classements: {}, nouveaux: o.inactive ? [] : [22] }) });
+    if (c.action === "avent") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, repart: 1, ouvert: true, cases: o.ouvertes || [], mes: {}, classements: {}, nouveaux: o.inactive ? [] : [22] }) });
     r.fulfill({ contentType: "application/json", body: JSON.stringify(c.action === "tickets" ? { ok: true, ouvert: false } : c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : donnees(o.session)) }); });
   await p.addInitScript(f => { localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.podMode", "jeux"); localStorage.setItem("versus.jxOnglet", "jouer");
     if (f.ouvertes) localStorage.setItem("versus.avent", JSON.stringify(f.ouvertes)); if (f.admin) sessionStorage.setItem("versus.adminOn", "1"); }, { ouvertes: o.ouvertes, admin: o.admin });
@@ -74,13 +74,29 @@ const corpsCase = () => { const c = document.querySelector(".av-case"); return c
     const r = await p.evaluate(() => { ouvrirCaseAvent(22); return { c: !!document.querySelector(".av-case"), ouv: caseOuvrable(22), cas: CASES_AVENT[22].jeu, titre: titreCase(22) }; });
     ok(!r.c && !r.ouv && r.cas === "enquete" && /enquête/i.test(r.titre), "21/12 · la case 22 (l'enquête, à la place de la blague des rennes) reste fermée " + JSON.stringify(r));
     ok(!err.length, "21/12 · 0 erreur JS " + JSON.stringify(err)); await ctx.close(); }
+  // 1 bis · 🆕 case 22 pas encore validée par Théo (VS_AVENT_NOUVEAU_22 absent) : le joueur garde la blague des rennes, l'admin ne voit que l'exemple inventé
+  { const o = { quand: "2026-12-22T09:00:00", session: JOUEUR, ouvertes: [21], inactive: true }, { ctx, p, err } = await page(b, o);
+    await p.evaluate(() => chargerAvent(true)); await p.waitForTimeout(600);
+    await p.evaluate(() => ouvrirAvent()); await p.waitForTimeout(400); await p.click('.av-c[data-av="22"]'); await p.waitForTimeout(1600);
+    const t = await p.evaluate(corpsCase);
+    ok(/blague des rennes/i.test(t) && !/enquête/i.test(t) && !o.enq.envois.length, "case 22 pas encore validée : le joueur voit toujours la blague des rennes, rien n'est demandé à l'enquête");
+    ok(!err.length, "0 erreur JS " + JSON.stringify(err)); await ctx.close(); }
+  for (const q of ["2026-12-12T09:00:00", "2026-12-22T09:00:00"]) { const o = { quand: q, session: ADMIN, admin: true, ouvertes: [21], inactive: true }, { ctx, p, err } = await page(b, o);
+    await p.evaluate(() => chargerAvent(true)); await p.waitForTimeout(600);
+    await p.evaluate(() => { if (!caseOuvrable(22)) AVENT_APERCU = true; ouvrirCaseAvent(22); }); await p.waitForTimeout(1400);   // avant le 22 : l'aperçu admin de l'Avent
+    let t = await p.evaluate(corpsCase); if (process.env.DBG) console.log("DBA", t.slice(0, 400), await p.evaluate(() => { try { return JSON.stringify({ adm: estAdmin(), ap: aventApercu(), ouv: caseOuvrable(22) }); } catch (e) { return e.message; } }));
+    if (/Commencer/.test(t)) { await p.click("[data-enq-go]"); await p.waitForTimeout(300); t = await p.evaluate(corpsCase); }
+    ok(/Enquête de Noël/i.test(t) && /inventée/.test(t) && !/Question de test/.test(t) && !o.enq.envois.some(c => c.op === "debut" || c.op === "repondre"), q.slice(0, 10) + " · admin, case pas encore validée : la nouvelle case avec l'EXEMPLE inventé seulement, jamais les vraies questions");
+    if (q.startsWith("2026-12-12")) await p.screenshot({ path: DOSSIER + "/0-admin-exemple-case22.png" });
+    ok(!err.length, q.slice(0, 10) + " · 0 erreur JS " + JSON.stringify(err)); await ctx.close(); }
   // 2 · le 22/12, Clément, clair puis sombre : tout le parcours
   for (const sombre of [false, true]) {
     const tag = sombre ? " (sombre)" : " (clair)", sfx = sombre ? "-sombre" : "", o = { quand: "2026-12-22T09:00:00", session: JOUEUR, sombre, ouvertes: [21] };
     const { ctx, p, err } = await page(b, o);
+    await p.evaluate(() => chargerAvent(true)); await p.waitForTimeout(600);
     await p.evaluate(() => ouvrirAvent()); await p.waitForTimeout(400); await p.click('.av-c[data-av="22"]'); await p.waitForTimeout(1600);
-    let t = await p.evaluate(corpsCase);
-    ok(/Enquête de Noël/.test(t) && /Commencer l'enquête/.test(t) && !/Question de test/.test(t) && /5 questions/.test(t), "22/12 · la case s'ouvre sur la règle et « Commencer » : aucune question avant le départ du chrono" + tag);
+    let t = await p.evaluate(corpsCase); if (process.env.DBG) console.log("DBG", await p.evaluate(() => JSON.stringify({ nv: aventVu() && aventVu().nouveaux, srv: !!AVENT_SRV })));
+    ok(/Enquête de Noël/i.test(t) && /Commencer l'enquête/.test(t) && !/Question de test/.test(t) && /5 questions/.test(t), "22/12 · la case s'ouvre sur la règle et « Commencer » : aucune question avant le départ du chrono" + tag);
     ok(!o.enq.envois.some(c => c.op === "debut"), "22/12 · ouvrir la case ne lance pas le chrono tout seul" + tag);
     await p.screenshot({ path: DOSSIER + "/1-regle" + sfx + ".png" });
     await p.click("[data-enq-go]"); await p.waitForTimeout(700);
@@ -96,10 +112,12 @@ const corpsCase = () => { const c = document.querySelector(".av-case"); return c
     await p.screenshot({ path: DOSSIER + "/3-reponse" + sfx + ".png" });
     // 🗺️ la carte, puis la pastille
     await p.click("[data-enq-carte]"); await p.waitForTimeout(900);
+    await p.evaluate(() => document.querySelectorAll(".revel, .tuto").forEach(x => x.remove()));   // une annonce du jour, fermée d'abord
     const c1 = await p.evaluate(() => ({ cas: !!document.querySelector(".av-case"), pill: (document.querySelector(".enq-pill") || {}).textContent || "", piste: !!document.querySelector("#gp-piste"), vue: vueActive(), gp2d: ETAT.gp2d, v3: ETAT.gpVue3 }));
     ok(!c1.cas && /Enquête · 1\/5/.test(c1.pill) && c1.piste && c1.gp2d === "0" && c1.v3 === "visite", "« Voir la carte 3D » : la case se ferme, la piste s'ouvre en 3D (Visite), la pastille garde 1/5 et le chrono " + JSON.stringify(c1) + tag);
     { const db = await p.evaluate(deborde); ok(!db.length, "390 px : la pastille ne déborde pas " + JSON.stringify(db) + tag); }
     await p.screenshot({ path: DOSSIER + "/4-carte-pastille" + sfx + ".png" });
+    await p.evaluate(() => document.querySelectorAll(".revel, .tuto").forEach(x => x.remove()));   // une annonce du jour, fermée d'abord
     await p.click(".enq-pill"); await p.waitForTimeout(1600);
     const r2 = await p.evaluate(() => ({ cas: !!document.querySelector(".av-case .enq"), lock: !!document.querySelector(".enq-q > li:first-child .enq-ok"), go: !!document.querySelector("[data-enq-go]"), pill: !!document.querySelector(".enq-pill") }));
     ok(r2.cas && r2.lock && !r2.go && !r2.pill, "la pastille rouvre la case : la 1re réponse est toujours là, le chrono n'est pas reparti " + JSON.stringify(r2) + tag);
@@ -111,7 +129,7 @@ const corpsCase = () => { const c = document.querySelector(".av-case"); return c
       clas: document.querySelectorAll(".enq .av-clas-l li").length, moi: (document.querySelector(".enq .av-clas-l li.moi") || {}).textContent || "", rec: recordsAvent().enquete,
       boutons: [...document.querySelectorAll(".av-case button")].map(x => x.textContent).join(" | ") }));
     ok(f.ok === 4 && f.ko === 1 && /bonne réponse : Lettre D/.test(f.bonne), "fin : ✅ ×4, ❌ ×1 avec la bonne réponse à côté " + JSON.stringify(f) + tag);
-    ok(/4\/5/.test(t) && f.clas === 3 && /Clément/.test(f.moi) && /Classement en direct/.test(t), "fin : le résultat et le classement en direct (bonnes réponses puis temps), moi surligné " + tag);
+    ok(/4\/5/.test(t) && f.clas === 3 && /Clément/.test(f.moi) && /Classement en direct/i.test(t), "fin : le résultat et le classement en direct (bonnes réponses puis temps), moi surligné " + tag);
     ok(t.includes("🔎 Ce type d'enquête reviendra chaque mois de 2027, sur la carte du mois.") && !/(Dune|Château|Goûter|Anneau|Pandora|Multivers|silverstone|djeddah)/i.test(t), "fin : la phrase « reviendra chaque mois de 2027 », et rien d'autre sur 2027" + tag);
     ok(!/rejou/i.test(f.boutons) && !/rejou/i.test(t), "fin : aucun bouton « rejouer » " + JSON.stringify(f.boutons) + tag);
     ok(typeof f.rec === "number" && Math.ceil(f.rec / 1e6) === 4, "le score rejoint les records de Noël (le roi le compte comme un jeu) " + f.rec + tag);
@@ -133,7 +151,7 @@ const corpsCase = () => { const c = document.querySelector(".av-case"); return c
     const { ctx, p, err } = await page(b, o);
     await p.evaluate(() => enqExemple()); await p.waitForTimeout(300);
     let t = await p.evaluate(corpsCase);
-    ok(/Exemple/.test(t) && /admin seul/.test(t), "exemple admin : la fenêtre s'ouvre" + tag);
+    ok(/Exemple/i.test(t) && /admin seul/i.test(t), "exemple admin : la fenêtre s'ouvre" + tag);
     await p.click("[data-enq-go]"); await p.waitForTimeout(200);
     const q = await p.evaluate(() => [...document.querySelectorAll(".enq-q > li > p")].map(x => x.textContent));
     ok(q.length === 2 && q.every(x => /inventée/.test(x)), "exemple : 2 questions, marquées « inventée »" + tag);

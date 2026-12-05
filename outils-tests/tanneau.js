@@ -73,7 +73,7 @@ const attendre = (p, f, arg, ms) => p.waitForFunction(f, arg, { timeout: ms || 1
     await allerCourse(p);
     const carte = await p.evaluate(() => { const c = document.querySelector(".mj-carte.mj-t-anneau:not(.mj-ap)"); if (!c) return null; c.scrollIntoView({ block: "center" });
       return { bouton: !!c.querySelector("[data-mj-anneau]"), jauge: !!c.querySelector(".mj-commun .jauge"), marques: c.querySelectorAll(".mj-pal").length, pals: (c.querySelector(".mj-pals") || {}).textContent, tab: !!c.querySelector(".mj-tab"),
-        decor: !!c.querySelector(".mj-scene svg"), essais: /4 essais/.test(c.textContent), deborde: document.documentElement.scrollWidth > innerWidth + 1, large: c.getBoundingClientRect().right <= innerWidth + 1 }; });
+        decor: !!c.querySelector(".mj-scene svg, .mj-scene.mj-photo img")   /* v22.18 : la vraie image du jeu remplace le décor dessiné */, essais: /4 essais/.test(c.textContent), deborde: document.documentElement.scrollWidth > innerWidth + 1, large: c.getBoundingClientRect().right <= innerWidth + 1 }; });
     ok(carte && carte.bouton && carte.jauge && carte.marques === 2 && /5.000 ex1/.test(carte.pals) && /12.000 ex3/.test(carte.pals) && carte.tab && carte.decor && carte.essais, "5/04, " + (sombre ? "sombre" : "clair") + " : la carte de l'Anneau (décor, bouton, jauge avec 2 marques de paliers + la liste nommée, tableau avec ✋ essais)", carte);
     ok(carte && !carte.deborde && carte.large, "390 px " + (sombre ? "sombre" : "clair") + " : rien ne déborde", carte);
     if (!sombre) ok(await p.evaluate(() => !!document.querySelector(".onglet[data-vue='trophees'] .mj-pas")), "pas encore parti : la pastille du mini-jeu est là");

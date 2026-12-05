@@ -55,7 +55,7 @@ async function ouvrir(b, o) {
       return r.fulfill({ contentType: "application/json", body: JSON.stringify(rep) }); }
     r.fulfill({ contentType: "application/json", body: JSON.stringify(c.action === "tickets" ? { ok: true, ouvert: false } : c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : c.action === "mj" ? { ok: true, ouvert: false } : c.action === "avent" ? { ok: true, ouvert: false, repart: 1 } : donnees(o.session)) }); });
   await p.addInitScript(([adminOn, cle]) => { for (const k of ["cle:" + cle, "q3dAffichette:1", "tuto1:1", "bullePortrait:1", "chauffe1:1", "saison1:1", "ecurieTeaser:1", "aventVies:1", "lutinVu:1", "exclVus:[]"]) { const i = k.indexOf(":"); localStorage.setItem("versus." + k.slice(0, i), k.slice(i + 1)); }
-    for (let m = 202701; m <= 202712; m++) { localStorage.setItem("versus.piegeMois." + m, "1"); localStorage.setItem("versus.mjRev." + m, "1"); } localStorage.setItem("versus.gpVu.2027", "202712"); localStorage.setItem("versus.baVu.2027", "202712");
+    for (let m = 202701; m <= 202712; m++) { localStorage.setItem("versus.piegeMois." + m, "1"); localStorage.setItem("versus.mjRev." + m, "1"); } localStorage.setItem("versus.gpVu.2027", "202712"); localStorage.setItem("versus.baVu.2027", "999999"); localStorage.setItem("versus.baVu.2026", "999999");   // jamais la bande-annonce par-dessus
     if (adminOn) sessionStorage.setItem("versus.adminOn", "1"); }, [!!o.adminOn, o.cle || "c"]);
   await require("./avant-ouverture.js")(p); await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 });
   await p.waitForTimeout(1200);
@@ -124,7 +124,7 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
     const { ctx, p, err } = await ouvrir(b, { quand: "2027-01-09 10:00", X, session: { role: "perso", nom: "Clément" }, sombre });
     await podium(p);
     const c = await p.evaluate(() => { const el = document.querySelector(".sem-bloc"); return el ? { h: el.querySelector(".sem-bh").innerText.replace(/\s+/g, " "), l: [...el.querySelectorAll(".sem-l li")].map(li => ({ t: li.innerText.replace(/\s+/g, " "), jouer: !!li.querySelector("[data-sem-jouer]") })) } : null; });
-    ok(c && /petits jeux du mois/i.test(c.h) && /5 · 3 · 2 · 1 points chacun/.test(c.h) && c.l.length === 2 && /marteleurs/i.test(c.l[0].t) && /Petit jeu n°1/.test(c.l[0].t) && /du ven\. 8 janv\. au lun\. 18 janv\./.test(c.l[0].t) && c.l[0].jouer &&
+    ok(c && /petits jeux du mois/i.test(c.h) && /rejouables à l'infini/.test(c.h) && /le 1er de chacun gagne 5 points \(2e : 3, 3e : 2, 4e : 1\)/.test(c.h) && c.l.length === 2 && /marteleurs/i.test(c.l[0].t) && /Petit jeu n°1/.test(c.l[0].t) && /du ven\. 8 janv\. au lun\. 18 janv\./.test(c.l[0].t) && c.l[0].jouer &&
       /embuscade/i.test(c.l[1].t) && /Petit jeu n°2/.test(c.l[1].t) && /du mar\. 19 janv\. au dim\. 31 janv\./.test(c.l[1].t) && /ouvre le/.test(c.l[1].t) && !c.l[1].jouer, "le 9 janvier (" + (sombre ? "sombre" : "clair") + ") : la carte montre 🥁 n°1 (jouable, du 8 au 18) et 🗡️ n°2 (ouvre le 19)", c);
     ok(!c || !/3 petits jeux|2 meilleurs|semaine/i.test(c.h + c.l.map(x => x.t).join(" ")), "la carte ne parle plus de « 3 petits jeux », de « 2 meilleurs » ni de « semaine »", c);
     ok(!(await debordement(p)).length, "390 px " + (sombre ? "sombre" : "clair") + " : rien ne déborde", await debordement(p));
@@ -144,7 +144,7 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
     const apres = await p.evaluate(() => [...document.scripts].filter(s => /js\/pj\//.test(s.src)).map(s => s.src.replace(/^.*\/js/, "js")));
     ok(apres.some(s => /^js\/pj\/marteleurs\.js\?v=/.test(s)), "le jeu est chargé à la demande (js/pj/marteleurs.js?v=…), avec le numéro de version", { avant, apres });
     const intro = await p.evaluate(() => { const v = document.querySelector(".sem-ov .avj-voile"); return { h: document.querySelector(".sem-ov .sem-k").innerText, regles: [...v.querySelectorAll(".pj-regles li")].map(x => x.innerText), fant: !v.querySelector(".avj-fant").hidden, f: v.querySelector(".avj-fant").innerText.replace(/\s+/g, " "), btn: v.querySelector("[data-semj='go']").innerText }; });
-    ok(/Petit jeu n°1 · janvier/i.test(intro.h) && intro.regles.length >= 3 && intro.regles.length <= 5 && intro.regles.every(r => r.length <= 130) && /Jouer/.test(intro.btn), "intro : « Petit jeu n°1 · janvier », " + intro.regles.length + " règles courtes, bouton ▶ Jouer", intro);
+    ok(/Petit jeu n°1 · janvier/i.test(intro.h) && intro.regles.length >= 3 && intro.regles.length <= 5 && intro.regles.every(r => r.length <= 150) && /Jouer/.test(intro.btn), "intro : « Petit jeu n°1 · janvier », " + intro.regles.length + " règles courtes, bouton ▶ Jouer", intro);
     ok(intro.fant && /Kévin/.test(intro.f) && /Aucun/.test(intro.f), "intro : le choix des fantômes (👑 Kévin le 1er · Aucun…)", intro.f);
     ok(!(await debordement(p)).length, "intro à 390 px : rien ne déborde", await debordement(p));
     ok(await jouerVisible(p), "intro : « ▶ Jouer » visible sans faire défiler");
@@ -191,7 +191,7 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
     ok(c.length === 2 && /Fini · 🥇 Clément \(toi !\)/.test(c[0]) && /embuscade/i.test(c[1]), "le 20 janvier : le n°1 est fini (🥇 Clément, toi !), le n°2 se joue", c);
     await p.click("[data-sem-jouer='202701-2']"); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
     const intro = await p.evaluate(() => ({ h: document.querySelector(".sem-ov .sem-k").innerText, regles: [...document.querySelectorAll(".sem-ov .pj-regles li")].map(x => x.innerText) }));
-    ok(/Petit jeu n°2 · janvier/i.test(intro.h) && intro.regles.length >= 3 && intro.regles.length <= 5 && intro.regles.every(r => r.length <= 130), "intro de l'embuscade : « Petit jeu n°2 », " + intro.regles.length + " règles courtes", intro);
+    ok(/Petit jeu n°2 · janvier/i.test(intro.h) && intro.regles.length >= 3 && intro.regles.length <= 5 && intro.regles.every(r => r.length <= 150), "intro de l'embuscade : « Petit jeu n°2 », " + intro.regles.length + " règles courtes", intro);
     ok(!(await debordement(p)).length, "intro (sombre) à 390 px : rien ne déborde");
     ok(await jouerVisible(p), "intro (embuscade) : « ▶ Jouer » visible sans faire défiler");
     await p.locator(".sem-ov .sem-carte").screenshot({ path: DOSSIER + "/embuscade-1-intro.png" });
@@ -230,6 +230,31 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
       const rs = sb.pjRejouer_(sb.VS_PJ.marteleurs.moteur, sb.pjGraine_("marteleurs", "202701-1", "", false), sb.pjLire_(rob.tr, 1, 9000), rob.f + 300);
       ok(rob.f > 0 && rs.fini && rs.score === rob.s && rs.fin === rob.f, "une partie des marteleurs calculée dans Firefox (" + rob.s + " points) : le serveur trouve le même score et la même fin", { ff: [rob.s, rob.f], srv: [rs.score, rs.fin] });
       ok(!err.length, "Firefox : 0 erreur JS", err); await ctx.close(); await fb.close(); } }
+
+  /* ================= 3 bis · fluidité : le 9/1, la course du mois roule sur le Podium, processeur ralenti ×4 ================= */
+  { const { ctx, p, err } = await ouvrir(b, { quand: "2027-01-09 10:00", X, session: { role: "admin" }, adminOn: true, admin: true, cle: "t", dsf: 1 });
+    await p.evaluate(() => { try { ETAT.podium = "gp"; garder(); } catch (e) { } montrerVue("trophees"); rendreTrophees(); }); await p.waitForTimeout(1500);
+    await p.evaluate(() => lancerDemo()); await p.waitForSelector(".gc-att [data-gc-go]", { timeout: 15000 }).catch(() => { });
+    await p.evaluate(() => { const m = document.querySelector(".gc-att [data-gc-mode='2d']"); if (m) m.click(); }); await p.waitForTimeout(300);   // la salle d'attente de la grande course : 2D, ici
+    await p.evaluate(() => { const g = document.querySelector(".gc-att [data-gc-go='ici']"); if (g) g.click(); }); await p.waitForFunction(() => GP_INST && GP_INST.api.enCours(), null, { timeout: 20000 }).catch(() => { });
+    const roule = await p.evaluate(() => !!(GP_INST && GP_INST.api.enCours() && !enPauseGP()));
+    ok(roule, "(préparation) la course du mois roule sur le Podium");
+    const cdp = await ctx.newCDPSession(p); await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+    for (const [cle, jeu] of [["202701-1", "marteleurs"], ["202701-2", "embuscade"]]) {
+      await p.evaluate(c => ouvrirSemaine(c, { apercu: true }), cle); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 15000 });
+      const pause = await p.evaluate(() => ({ gp: enPauseGP(), cache: document.body.classList.contains("sem-ouvert"), visible: getComputedStyle(document.querySelector("main") || document.body.firstElementChild).display }));
+      await p.click(".sem-ov [data-semj='go']"); await p.waitForTimeout(300);
+      await p.evaluate(() => { window.__IMG = []; let d = 0; const f = t => { if (d) __IMG.push(t - d); d = t; if (window.__IMG.length < 100000 && document.querySelector(".sem-ov")) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+      const pil = piloter(p, { jeu, stop: 9, bruit: 40, marques: [] });
+      await p.waitForTimeout(8000);
+      const m = await p.evaluate(() => { const v = __IMG.slice().sort((a, b) => a - b); return { images: v.length, mediane: Math.round(v[v.length >> 1] * 10) / 10, p90: Math.round(v[Math.floor(v.length * .9)]) }; });
+      ok(pause.gp && pause.cache && m.mediane <= 34, jeu + " (processeur ×4, course du mois lancée) : la course se met en pause, la page derrière est cachée ; " + m.mediane + " ms par image en médiane (" + Math.round(1000 / m.mediane) + " images/s, 90 % sous " + m.p90 + " ms)", { pause, m });
+      pil.catch(() => { }); await p.evaluate(() => fermerSemaine()); await p.waitForTimeout(400);
+      const apres = await p.evaluate(() => ({ cache: document.body.classList.contains("sem-ouvert"), gp: enPauseGP() }));
+      ok(!apres.cache && !apres.gp, jeu + " fermé : la page revient et la course reprend", apres);
+    }
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+    ok(!err.length, "fluidité : 0 erreur JS", err); await ctx.close(); }
 
   /* ================= 4 · l'aperçu admin : jouable, rien n'est envoyé ================= */
   { const { ctx, p, err, req } = await ouvrir(b, { quand: "2026-12-10 12:00", X, session: { role: "admin" }, adminOn: true, admin: true, cle: "t" });

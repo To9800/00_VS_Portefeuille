@@ -603,7 +603,7 @@ const JEUX_AVENT = {
   gobelets: { nom: "Où est le cadeau ?", ico: "🎅", unite: "manches", aide: "Le cadeau se cache sous un bonnet, puis les bonnets se mélangent. Suis-le des yeux et touche le bon bonnet !",
     // 👁️ 06/12/2026 (contrôle « suivi à l'œil » image par image, comme le chat sous les tasses de mars) : un à-coup du téléphone ralentit le jeu
     // un instant au lieu de faire sauter les bonnets (pasMax) ; l'échange des deux bonnets des bouts prend 1,4 × le temps (jamais plus vite
-    // qu'un échange entre voisins) ; les bonnets qui bougent passent nettement au-dessus / au-dessous de celui du milieu (± 36 px)
+    // qu'un échange entre voisins) ; les bonnets qui bougent passent nettement au-dessus / au-dessous de celui du milieu (± 44 px)
     pasMax: .034,
     init(G) { G.s.r = 0; avNouveauMelange(G); },
     maj(G, dt) { const S = G.s; S.tm += dt;
@@ -613,7 +613,7 @@ const JEUX_AVENT = {
     dessin(G, c) { const S = G.s, X = [70, 160, 250]; avFond(G, c); avNeige(G, c);
       c.fillStyle = "#6B4423"; c.fillRect(20, 268, 280, 12);
       [0, 1, 2].forEach(i => { let x = X[S.pos[i]], y = 250, lev = 0;
-        if (S.ph === "melange" && S.k < S.sw.length && S.sw[S.k].includes(i)) { const [a, b] = S.sw[S.k], f = avBorne(S.tm / avDureeEchange(S, S.k), 0, 1), de = X[S.pos[i]], vers = X[S.pos[i === a ? b : a]]; x = de + (vers - de) * f; y = 250 + Math.sin(f * Math.PI) * (i === a ? -36 : 36); }
+        if (S.ph === "melange" && S.k < S.sw.length && S.sw[S.k].includes(i)) { const [a, b] = S.sw[S.k], f = avBorne(S.tm / avDureeEchange(S, S.k), 0, 1), de = X[S.pos[i]], vers = X[S.pos[i === a ? b : a]]; x = de + (vers - de) * f; y = 250 + Math.sin(f * Math.PI) * (i === a ? -44 : 44); }
         if ((S.ph === "montre") || (S.ph === "rep" && (i === S.cad || i === S.choix))) lev = 46;
         if (i === S.cad && lev) avCadeau(c, x, 254, 30, 26, "#2A9D8F");
         avBonnet(c, x, y - lev, .9, "#C1121F"); });   // v21.71 (chasseur de failles) : les 3 bonnets de la même couleur (la couleur ne trahit plus la réponse)

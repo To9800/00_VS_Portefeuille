@@ -1,4 +1,4 @@
-<title>Plan des grands jeux</title>
+<title>Plan des jeux 2027</title>
 <meta charset="utf-8">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22,7 +22,7 @@ p{margin:0 0 8px;max-width:70ch}
 ul{margin:4px 0 8px;padding-left:1.2em}
 li{margin:2px 0}
 .chapo{color:var(--doux);font-size:17px}
-.frise{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:18px}
+.frise{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:18px}
 .frise a{display:flex;flex-direction:column;gap:2px;text-decoration:none;color:var(--ink);background:var(--u);border-radius:14px;padding:10px;min-height:96px}
 .frise b{font:800 16px/1.1 "Baloo 2",system-ui,sans-serif}
 .frise span{font-size:13px;opacity:.92}
@@ -43,21 +43,41 @@ th{color:var(--doux);font-weight:600}
 td.j{white-space:nowrap;font-weight:700}
 .note{color:var(--doux);font-size:14px}
 .q{border-left:4px solid var(--or);padding-left:12px}
-@media(max-width:860px){.frise{grid-template-columns:repeat(4,minmax(0,1fr))}.cols{grid-template-columns:minmax(0,1fr)}}
+.frise a.fini{opacity:.72}
+.etat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.etat>div{background:var(--carte);border:2px solid var(--bord);border-radius:14px;padding:12px 14px}
+.etat b{font:800 19px/1.1 "Baloo 2",system-ui,sans-serif;display:block;margin-bottom:4px}
+.idee{background:rgba(123,224,160,.08);border:1px dashed rgba(123,224,160,.55);border-radius:14px;padding:10px 14px;margin-top:10px}
+.idee h3{color:var(--ok);margin-top:0}
+.fait{color:var(--ok);font-weight:700}
+.mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(17em,1fr));gap:12px}
+.mini>div{background:rgba(255,255,255,.04);border-radius:14px;padding:12px 14px;border-top:5px solid var(--u)}
+.mini h3{margin-top:0;color:var(--ink)}
+@media(max-width:860px){.frise{grid-template-columns:repeat(4,minmax(0,1fr))}.etat{grid-template-columns:minmax(0,1fr)}.cols{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.frise{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:14px}th,td{padding:6px}}
 </style>
 
 <div class="band">
-  <h1>Plan des grands jeux 2027</h1>
-  <p class="chapo">Les 6 prototypes de juin à novembre sont validés par Théo (5 décembre 2026). Voici, pour chacun, ce qu'il faut construire la semaine du 7 décembre, puis l'idée du calendrier de l'Avent de décembre 2027.</p>
+  <h1>Plan des jeux 2027 · mois par mois</h1>
+  <p class="chapo">Mis à jour le 5 décembre 2026 au soir, après la v22.21. Pour chaque mois : l'univers, le grand jeu (du 1er à la fin du mois), le petit jeu (dès le 8), la fouille (dès le 16) et ce qui reste à faire. Ce qui est fini tient en une ligne. Les 💡 sont des propositions de Claude, <b>à valider par Théo</b>.</p>
+  <div class="etat">
+    <div><b class="fait">✅ Fait</b>Les 11 petits jeux (janvier → novembre) · les 5 grands jeux de janvier à mai · calendrier, classement, stats 2027, 💻 / 📱.</div>
+    <div><b style="color:var(--or)">🔧 En cours</b>Grand rangement du serveur, jauge de remplissage et journal de l'appli (avant les grands jeux).</div>
+    <div><b>⏳ À faire avant le 19/12</b>Les 6 grands jeux de juin à novembre · l'Avent 2027 · relecture des agents et captures.</div>
+  </div>
   <nav class="frise" aria-label="Les mois">
-    <a href="#juin" style="--u:#3b4a8f"><span class="ico">🚀</span><b>Juin</b><span>L'assaut du croiseur</span><em class="tag">même partie pour tous</em></a>
-    <a href="#juillet" style="--u:#a8432c"><span class="ico">🍳</span><b>Juillet</b><span>Le coup de feu</span><em class="tag">aléatoire</em></a>
-    <a href="#aout" style="--u:#7d1f2e"><span class="ico">🔦</span><b>Août</b><span>La fuite dans l'Envers</span><em class="tag">aléatoire</em></a>
-    <a href="#septembre" style="--u:#5a3d9a"><span class="ico">🧭</span><b>Septembre</b><span>Le voyage d'Ulysse</span><em class="tag">carte fixe</em></a>
-    <a href="#octobre" style="--u:#6b3a1f"><span class="ico">🍫</span><b>Octobre</b><span>Le toboggan</span><em class="tag">même partie pour tous</em></a>
-    <a href="#novembre" style="--u:#5f6b2c"><span class="ico">🪝</span><b>Novembre</b><span>Le grappin</span><em class="tag">même parcours</em></a>
-    <a href="#avent" style="--u:#1f6f8b"><span class="ico">🌀</span><b>Décembre</b><span>Avent Secret Wars</span><em class="tag">17 mini-jeux</em></a>
+    <a href="#janmai" class="fini" style="--u:#a5762c"><span class="ico">🪱</span><b>Janvier</b><span>Dune</span><em class="tag">✅ prêt</em></a>
+    <a href="#janmai" class="fini" style="--u:#5b3b7a"><span class="ico">🦉</span><b>Février</b><span>Poudlard</span><em class="tag">✅ prêt</em></a>
+    <a href="#janmai" class="fini" style="--u:#3f6f6a"><span class="ico">🦩</span><b>Mars</b><span>Alice</span><em class="tag">✅ prêt</em></a>
+    <a href="#janmai" class="fini" style="--u:#5a4a2a"><span class="ico">💍</span><b>Avril</b><span>Terre du Milieu</span><em class="tag">✅ prêt</em></a>
+    <a href="#janmai" class="fini" style="--u:#22607a"><span class="ico">🪨</span><b>Mai</b><span>Pandora</span><em class="tag">✅ prêt</em></a>
+    <a href="#juin" style="--u:#3b4a8f"><span class="ico">🚀</span><b>Juin</b><span>L'assaut du croiseur</span><em class="tag">à construire</em></a>
+    <a href="#juillet" style="--u:#a8432c"><span class="ico">🍳</span><b>Juillet</b><span>Le coup de feu</span><em class="tag">à construire</em></a>
+    <a href="#aout" style="--u:#7d1f2e"><span class="ico">🔦</span><b>Août</b><span>La fuite dans l'Envers</span><em class="tag">à construire</em></a>
+    <a href="#septembre" style="--u:#5a3d9a"><span class="ico">🧭</span><b>Septembre</b><span>Le voyage d'Ulysse</span><em class="tag">à construire</em></a>
+    <a href="#octobre" style="--u:#6b3a1f"><span class="ico">🍫</span><b>Octobre</b><span>Le toboggan</span><em class="tag">à construire</em></a>
+    <a href="#novembre" style="--u:#5f6b2c"><span class="ico">🪝</span><b>Novembre</b><span>Le grappin</span><em class="tag">à construire</em></a>
+    <a href="#avent" style="--u:#1f6f8b"><span class="ico">🌀</span><b>Décembre</b><span>Avent Secret Wars</span><em class="tag">17 jeux · à construire</em></a>
   </nav>
 </div>
 
@@ -79,6 +99,24 @@ td.j{white-space:nowrap;font-weight:700}
     </ul>
   </section>
 
+  <section class="socle" aria-labelledby="inc-t">
+    <h2 id="inc-t">💡 L'idée qui relie l'année : les incursions</h2>
+    <p>Chaque grand jeu prévoit déjà <b>une variante par semaine</b>. Proposition : <b>en 4e semaine, un univers voisin fait irruption</b> dans le jeu du mois (un décor, un obstacle, un son, une phrase d'accueil). Mois après mois, les joueurs sentent les mondes se fissurer, et tout explose en décembre avec l'Avent « Secret Wars », où les mondes s'entrechoquent pour de bon. Toujours des clins d'œil dessinés par nous, jamais une copie.</p>
+    <p class="note">Coût : faible pour les 6 grands jeux à construire (prévu dans la variante de la semaine). Pour janvier à mai, déjà faits : ≈ 1 séance pour les 5 (un décor et un obstacle de plus, sans toucher aux règles ni aux records).</p>
+  </section>
+
+  <section class="socle" id="janmai" aria-labelledby="jm-t">
+    <h2 id="jm-t">Janvier → mai : prêts</h2>
+    <p class="note">Grand jeu et petit jeu construits, testés, serveur anti-triche en place. Reste pour tous : la relecture des agents et tes captures avant le 1/1. La fouille de chaque mois s'ouvre le 16, sur la carte.</p>
+    <div class="mini">
+      <div style="--u:#a5762c"><h3>🏜️ Janvier · Dune</h3><p><span class="fait">✅</span> 🪱 Le ver des sables · <span class="fait">✅</span> 🥁 Les marteleurs</p><p>💡 <b>Immersion</b> : le grondement du ver sous le sol avant qu'il surgisse, des tambours qui suivent le rythme du joueur.</p><p>💡 <b>Incursion</b> : une épave de vaisseau de la galaxie à moitié enfouie, que le ver contourne.</p></div>
+      <div style="--u:#5b3b7a"><h3>🏰 Février · Poudlard</h3><p><span class="fait">✅</span> 🦉 Le hibou postal · <span class="fait">✅</span> 🪄 Les sortilèges</p><p>💡 <b>Immersion</b> : les lettres livrées portent le nom des autres joueurs ; des tableaux qui chuchotent au passage.</p><p>💡 <b>Incursion</b> : des montagnes flottantes de Pandora apparaissent au-dessus du lac.</p></div>
+      <div style="--u:#3f6f6a"><h3>🃏 Mars · Alice</h3><p><span class="fait">✅</span> 🦩 Le croquet de la Reine · <span class="fait">✅</span> 🎩 Le chat sous les tasses</p><p>💡 <b>Immersion</b> : la Reine commente chaque coup (« Qu'on lui coupe… le score ! »).</p><p>💡 <b>Incursion</b> : un cuisinier perdu traverse le terrain avec son chariot de gâteaux (un obstacle qui bouge).</p></div>
+      <div style="--u:#5a4a2a"><h3>💍 Avril · Terre du Milieu</h3><p><span class="fait">✅</span> 💍 L'Anneau invisible · <span class="fait">✅</span> 🌉 Le pont de Khazad-dûm</p><p>💡 <b>Immersion</b> : un murmure qui monte quand l'Anneau est porté trop longtemps, l'Œil qui suit plus vite.</p><p>💡 <b>Incursion</b> : la silhouette d'un Titan derrière les montagnes, qui se retourne au loin.</p></div>
+      <div style="--u:#22607a"><h3>🌿 Mai · Pandora</h3><p><span class="fait">✅</span> 🪨 Les montagnes flottantes · <span class="fait">✅</span> 🏹 L'arc des Na'vi</p><p>💡 <b>Immersion</b> : la forêt s'allume sous chaque saut, des graines lumineuses qui suivent le joueur.</p><p>💡 <b>Incursion</b> : des courants marins d'Éole qui poussent les rochers entre deux îles.</p></div>
+    </div>
+  </section>
+
   <section class="fiche" id="juin" style="--u:#3b4a8f">
     <h2>🚀 L'assaut du croiseur</h2><p class="mois">Juin · la galaxie, côté obscur · tir vertical</p>
     <div class="cols"><div>
@@ -92,6 +130,9 @@ td.j{white-space:nowrap;font-weight:700}
       </ul>
       <h3>Objectif commun</h3>
       <ul><li>La coque du croiseur, en 4 blindages (paliers). À chaque blindage tombé, le croiseur <b>change pour tout le monde</b> : nouvelle phase d'armes, nouvelle couleur. La victoire commune, c'est le croiseur qui explose avant le 30 juin.</li></ul>
+          <h3>Le reste du mois</h3>
+      <ul><li><span class="fait">✅</span> Petit jeu du 8 : ⚔️ Le sabre lancé.</li><li>🔎 La fouille dès le 16, sur la carte.</li></ul>
+      <div class="idee"><h3>💡 Pour l'immerger (à valider)</h3><p>Mettre l'ennemi en scène : un commandant masqué qui parle entre les phases, une respiration lourde avant chaque blindage, une musique qui monte d'une note à chaque palier.</p><p><b>Mondes qui s'entrechoquent</b> : Dune × la galaxie : l'assaut a lieu au-dessus d'une planète de sable ; en semaine 4, des vers géants surgissent des dunes et avalent les tirs (un mur qui bouge et protège aussi le joueur).</p></div>
     </div><div class="theo">
       <h3>Ce que Théo a dit</h3>
       <p>« Vraiment cool, j'adore. » La même partie pour tout le monde, pour apprendre les motifs : mitraillettes, bombes, etc. De plus en plus dur, mais toujours faisable.</p>
@@ -112,6 +153,9 @@ td.j{white-space:nowrap;font-weight:700}
       </ul>
       <h3>Objectif commun</h3>
       <ul><li>Le guide gastronomique : le restaurant gagne ses étoiles ensemble (4 paliers, du ⭐ au « ⭐⭐⭐ + toque d'or »). Les tickets dorés « plat de Clément » utilisent les vraies recettes signatures des autres joueurs.</li></ul>
+          <h3>Le reste du mois</h3>
+      <ul><li><span class="fait">✅</span> Petit jeu du 8 : 🎂 La pièce montée.</li><li>🔎 La fouille dès le 16, sur la carte.</li></ul>
+      <div class="idee"><h3>💡 Pour l'immerger (à valider)</h3><p>Un chef grincheux qui note chaque plat, un petit rongeur cuisinier caché sous la toque qui souffle la recette quand on hésite, les bruits de la cuisine (grésillement, clochette du passe).</p><p><b>Mondes qui s'entrechoquent</b> : Cuisine × Alice : un service « thé fou » en semaine 4 ; des gâteaux « mange-moi » rétrécissent les assiettes (il faut servir plus vite) et un chapelier commande n'importe quoi, dans le désordre.</p></div>
     </div><div class="theo">
       <h3>Ce que Théo a dit</h3>
       <p>« Pas mal, j'aime beaucoup. » Les ingrédients un peu cosmopolites. Difficulté qui monte, et surtout aléatoire.</p>
@@ -134,6 +178,9 @@ td.j{white-space:nowrap;font-weight:700}
       </ul>
       <h3>Objectif commun</h3>
       <ul><li>Fermer la faille : chaque partie rapporte des fusibles ; 4 paliers ferment la faille petit à petit. Les traces des autres (où ils se sont fait prendre) sont les vraies traces du serveur.</li></ul>
+          <h3>Le reste du mois</h3>
+      <ul><li><span class="fait">✅</span> Petit jeu du 8 : 🔦 La lueur dans le noir.</li><li>🔎 La fouille dès le 16, sur la carte.</li></ul>
+      <div class="idee"><h3>💡 Pour l'immerger (à valider)</h3><p>Des guirlandes qui épellent des mots pour guider le joueur, un talkie-walkie qui grésille quand le monstre approche, une chanson des années 80 au loin qu'on peut suivre pour trouver la sortie.</p><p><b>Mondes qui s'entrechoquent</b> : L'Envers × Alice : un terrier de lapin sert de portail entre deux salles ; une horloge ancienne sonne et attire le monstre vers elle (on peut s'en servir pour le leurrer).</p></div>
     </div><div class="theo">
       <h3>Ce que Théo a dit</h3>
       <p>« Génial, vraiment incroyable. » Ambitieux : un joystick, la lampe, comme un jeu vidéo. Il faut le rendre super bien.</p>
@@ -154,6 +201,9 @@ td.j{white-space:nowrap;font-weight:700}
       </ul>
       <h3>Objectif commun</h3>
       <ul><li>Découvrir tout l'archipel : une région se lève du brouillard chaque semaine (4 paliers), et Ithaque n'apparaît qu'au dernier. Chaque île garde le nom de qui l'a découverte.</li></ul>
+          <h3>Le reste du mois</h3>
+      <ul><li><span class="fait">✅</span> Petit jeu du 8 : ⛵ Les courants d'Éole.</li><li>🔎 La fouille dès le 16, sur la carte.</li></ul>
+      <div class="idee"><h3>💡 Pour l'immerger (à valider)</h3><p>Une voix de conteur qui annonce chaque île (« Ici dort le géant à l'œil unique… »), une mer qui change de couleur avec l'humeur des dieux, le nom de qui a découvert chaque île.</p><p><b>Mondes qui s'entrechoquent</b> : L'Odyssée × Pandora : une île de montagnes flottantes au milieu de l'archipel ; des bêtes volantes qui portent le vent d'une île à l'autre (un raccourci à mériter).</p></div>
     </div><div class="theo">
       <h3>Ce que Théo a dit</h3>
       <p>« Très bien. » Ambitieux, à faire nickel : de la difficulté, mais aussi des choses sympathiques.</p>
@@ -175,6 +225,9 @@ td.j{white-space:nowrap;font-weight:700}
       </ul>
       <h3>Objectif commun</h3>
       <ul><li>La rivière de chocolat à remplir ensemble, en 4 paliers, avec la règle des 30 % par joueur (le prototype la remplissait trop vite : un joueur seul faisait +18 %).</li></ul>
+          <h3>Le reste du mois</h3>
+      <ul><li><span class="fait">✅</span> Petit jeu du 8 : 🫧 La bulle de Violette.</li><li>🔎 La fouille dès le 16, sur la carte.</li></ul>
+      <div class="idee"><h3>💡 Pour l'immerger (à valider)</h3><p>De petits ouvriers qui chantent quand on rate (gentiment), un ticket doré caché sur la piste à certaines vitesses, une rivière qui fait des vagues quand elle se remplit.</p><p><b>Mondes qui s'entrechoquent</b> : Chocolaterie × Poudlard : des grenouilles en chocolat qui sautent d'un couloir à l'autre (à attraper ou à éviter), et une carte à collectionner dans chaque emballage (les joueurs dessinés).</p></div>
     </div><div class="theo">
       <h3>Ce que Théo a dit</h3>
       <p>« Parfait. » S'inspirer des grandes courses sans fin à 3 couloirs. Le même parcours pour tout le monde, sans aléatoire.</p>
@@ -196,6 +249,9 @@ td.j{white-space:nowrap;font-weight:700}
       </ul>
       <h3>Objectif commun</h3>
       <ul><li>Le Mur à réparer ensemble, en 4 paliers. Il s'abîme un peu chaque jour où personne ne joue.</li></ul>
+          <h3>Le reste du mois</h3>
+      <ul><li><span class="fait">✅</span> Petit jeu du 8 : 🗡️ La nuque du Titan.</li><li>🔎 La fouille dès le 16, sur la carte.</li></ul>
+      <div class="idee"><h3>💡 Pour l'immerger (à valider)</h3><p>Des cloches qui sonnent l'alerte quand un géant approche, la cape qui claque au vent pendant le vol, un capitaine qui crie l'ordre de repli au dernier palier.</p><p><b>Mondes qui s'entrechoquent</b> : Les Titans × Terre du Milieu : en semaine 4, l'aube fige certains géants en pierre (comme les trolls des contes) ; ils deviennent des appuis où accrocher le grappin.</p></div>
     </div><div class="theo">
       <h3>Ce que Théo a dit</h3>
       <p>Ambitieux : rendre le jeu difficile, avec des obstacles.</p>
@@ -205,14 +261,17 @@ td.j{white-space:nowrap;font-weight:700}
   </section>
 
   <section class="socle" aria-labelledby="ordre-t">
-    <h2 id="ordre-t">L'ordre de la semaine du 7 décembre</h2>
+    <h2 id="ordre-t">L'ordre des jours qui viennent</h2>
     <div class="scroll"><table>
       <thead><tr><th>Quand</th><th>Quoi</th><th>Qui</th></tr></thead>
       <tbody>
-        <tr><td class="j">Lundi</td><td>Le socle commun : paliers hebdomadaires, plafond de 30 %, rendement du jour, serveur qui rejoue, fantômes</td><td>Claude</td></tr>
-        <tr><td class="j">Lundi → mardi</td><td>Août (le plus gros) et juin, en parallèle</td><td>2 agents grand jeu + directeur artistique</td></tr>
-        <tr><td class="j">Mercredi</td><td>Octobre et novembre</td><td>2 agents grand jeu</td></tr>
-        <tr><td class="j">Jeudi</td><td>Juillet et septembre</td><td>2 agents grand jeu</td></tr>
+        <tr><td class="j">6-7 déc.</td><td>🧹 Grand rangement du serveur, jauge dans Santé, journal de l'appli (d'abord : sans lui, le serveur risque de saturer en 2027)</td><td>Claude</td></tr>
+        <tr><td class="j">7-8 déc.</td><td>✏️ Croquis des 17 jeux de l'Avent ; le socle commun des grands jeux (paliers, 30 %, rendement du jour, fantômes)</td><td>Claude</td></tr>
+        <tr><td class="j">8-9 déc.</td><td>Août (le plus gros) et juin, en parallèle</td><td>2 agents grand jeu + directeur artistique</td></tr>
+        <tr><td class="j">10-11 déc.</td><td>Octobre et novembre</td><td>2 agents grand jeu</td></tr>
+        <tr><td class="j">12-13 déc.</td><td>Juillet et septembre</td><td>2 agents grand jeu</td></tr>
+        <tr><td class="j">14-16 déc.</td><td>L'Avent 2027 ; annonce du 20, votes</td><td>agents petit jeu</td></tr>
+        <tr><td class="j">16-19 déc.</td><td>Relecture des agents de contrôle, page de captures, ouverture</td><td>agents de contrôle + Théo</td></tr>
         <tr><td class="j">Chaque soir</td><td>Captures et une version pour Théo seul, son avis, les retouches</td><td>Théo</td></tr>
       </tbody>
     </table></div>
@@ -220,38 +279,43 @@ td.j{white-space:nowrap;font-weight:700}
   </section>
 
   <section class="fiche" id="avent" style="--u:#1f6f8b">
-    <h2>🌀 L'Avent « Secret Wars » · décembre 2027</h2><p class="mois">Une proposition à discuter, à construire après les grands jeux</p>
-    <p><b>L'idée</b> : à la fin de 2027, les 12 univers de l'année entrent en collision et forment un seul monde rapiécé. Chaque porte du calendrier est une <b>incursion</b> : deux univers de l'année qui se percutent, et un mini-jeu qui mélange les deux. Tout est dessiné par nous, sans personnage ni logo officiel. La fouille du mois reste à part, sur la carte.</p>
+    <h2>🌀 L'Avent « Secret Wars » · décembre 2027</h2><p class="mois">✅ Validé par Théo le 5/12 · croquis le 7-8/12 · construit après les grands jeux</p>
+    <p><b>Décidé</b> : chaque porte mélange deux mondes, ceux de 2027 et des héros façon Marvel (en clin d'œil, dessinés par nous). Même système que Noël 2026 : 17 jeux et 7 jours de bonus sans jeu, différents de 2026. Ils comptent comme les petits jeux (5 · 3 · 2 · 1) : c'est la finale de l'année. Les cosmétiques se décident à la fin. Ni grand jeu ni petit jeu en décembre ; la fouille reste sur la carte.</p>
+    <p><b>L'histoire</b> : à la fin de 2027, les 12 univers de l'année entrent en collision et forment un seul monde rapiécé. Chaque porte du calendrier est une <b>incursion</b> : deux univers de l'année qui se percutent, et un mini-jeu qui mélange les deux. Tout est dessiné par nous, sans personnage ni logo officiel. La fouille du mois reste à part, sur la carte.</p>
     <p><b>Les jeux</b> : 17 comme à Noël 2026, plus simples que les grands jeux, chacun avec une mécanique jamais vue dans le Versus (ni à Noël, ni dans les 11 petits jeux, ni dans les 11 grands jeux).</p>
     <div class="scroll"><table>
-      <thead><tr><th>Porte</th><th>Mini-jeu</th><th>Mécanique nouvelle</th></tr></thead>
+      <thead><tr><th>Porte</th><th>Mini-jeu</th><th>Mécanique nouvelle</th><th>💡 Héros en clin d'œil</th></tr></thead>
       <tbody>
-        <tr><td class="j">1</td><td>⛳ Le golf des mondes (Pandora × Alice)</td><td>Golf avec gravité : les planètes courbent la balle</td></tr>
-        <tr><td class="j">2</td><td>🐍 Le dévoreur de mondes (Dune × la galaxie)</td><td>Le serpent qui grandit en avalant des planètes</td></tr>
-        <tr><td class="j">3</td><td>🧱 Casse-réalités (chocolaterie × Terre du Milieu)</td><td>Casse-briques</td></tr>
-        <tr><td class="j">4</td><td>💎 Les gemmes du multivers (Poudlard × Pandora)</td><td>Aligner 3 gemmes en les échangeant</td></tr>
-        <tr><td class="j">5</td><td>🧩 Le patchwork (tous les univers)</td><td>Pièces qui tombent, lignes complètes qui disparaissent</td></tr>
-        <tr><td class="j">6</td><td>🔨 Le marteau qui revient (Titans × Odyssée)</td><td>Lancer et rattraper au retour, comme un boomerang</td></tr>
-        <tr><td class="j">7</td><td>🛡️ Le bouclier ricochet (la galaxie × l'Envers)</td><td>Viser par rebonds sur les murs, comme au billard</td></tr>
-        <tr><td class="j">8</td><td>🏒 Le palet cosmique</td><td>Hockey sur table contre un robot</td></tr>
-        <tr><td class="j">9</td><td>🎯 Fléchettes en orbite (Odyssée × la galaxie)</td><td>Viser des cibles qui tournent autour d'une planète</td></tr>
-        <tr><td class="j">10</td><td>🚧 L'embouteillage d'univers</td><td>Faire glisser des blocs pour libérer la sortie</td></tr>
-        <tr><td class="j">11</td><td>📦 Les portails (cuisine × l'Envers)</td><td>Pousser des caisses à travers des portails</td></tr>
-        <tr><td class="j">12</td><td>🕳️ Le trou noir</td><td>Labyrinthe à bascule : le doigt penche le plateau</td></tr>
-        <tr><td class="j">13</td><td>🦾 La pince multiversale</td><td>Machine à pince : attraper un lot</td></tr>
-        <tr><td class="j">14</td><td>🏹 La fronde (Titans × chocolaterie)</td><td>Tirer à la fronde pour faire tomber des tours</td></tr>
-        <tr><td class="j">15</td><td>🪐 Le grand saut (tous les univers)</td><td>Rebondir de plateforme en plateforme vers le haut</td></tr>
-        <tr><td class="j">16</td><td>❓ Le quiz de l'année Versus</td><td>Questions sur 2027 (« qui a gagné le hibou ? ») : seulement des noms et des %</td></tr>
-        <tr><td class="j">24</td><td>🌌 L'incursion finale</td><td>Boss commun pour toute la bande : un enchaînement d'épreuves</td></tr>
+        <tr><td class="j">1</td><td>⛳ Le golf des mondes (Pandora × Alice)</td><td>Golf avec gravité : les planètes courbent la balle</td><td>un sorcier qui ouvre des portails</td></tr>
+        <tr><td class="j">2</td><td>🐍 Le dévoreur de mondes (Dune × la galaxie)</td><td>Le serpent qui grandit en avalant des planètes</td><td>un dévoreur de planètes géant</td></tr>
+        <tr><td class="j">3</td><td>🧱 Casse-réalités (chocolaterie × Terre du Milieu)</td><td>Casse-briques</td><td>un géant vert qui casse tout</td></tr>
+        <tr><td class="j">4</td><td>💎 Les gemmes du multivers (Poudlard × Pandora)</td><td>Aligner 3 gemmes en les échangeant</td><td>une sorcière aux pouvoirs rouges</td></tr>
+        <tr><td class="j">5</td><td>🧩 Le patchwork (tous les univers)</td><td>Pièces qui tombent, lignes complètes qui disparaissent</td><td>le seigneur de fer masqué (le grand méchant)</td></tr>
+        <tr><td class="j">6</td><td>🔨 Le marteau qui revient (Titans × Odyssée)</td><td>Lancer et rattraper au retour, comme un boomerang</td><td>un dieu du tonnerre au marteau</td></tr>
+        <tr><td class="j">7</td><td>🛡️ Le bouclier ricochet (la galaxie × l'Envers)</td><td>Viser par rebonds sur les murs, comme au billard</td><td>un capitaine au bouclier rond</td></tr>
+        <tr><td class="j">8</td><td>🏒 Le palet cosmique</td><td>Hockey sur table contre un robot</td><td>un homme-fourmi qui rapetisse</td></tr>
+        <tr><td class="j">9</td><td>🎯 Fléchettes en orbite (Odyssée × la galaxie)</td><td>Viser des cibles qui tournent autour d'une planète</td><td>une archère qui ne rate rien</td></tr>
+        <tr><td class="j">10</td><td>🚧 L'embouteillage d'univers</td><td>Faire glisser des blocs pour libérer la sortie</td><td>une gardienne qui remonte le temps</td></tr>
+        <tr><td class="j">11</td><td>📦 Les portails (cuisine × l'Envers)</td><td>Pousser des caisses à travers des portails</td><td>un tisseur de toiles qui rebondit</td></tr>
+        <tr><td class="j">12</td><td>🕳️ Le trou noir</td><td>Labyrinthe à bascule : le doigt penche le plateau</td><td>un raton laveur pilote</td></tr>
+        <tr><td class="j">13</td><td>🦾 La pince multiversale</td><td>Machine à pince : attraper un lot</td><td>un arbre géant qui ne dit qu'un mot</td></tr>
+        <tr><td class="j">14</td><td>🏹 La fronde (Titans × chocolaterie)</td><td>Tirer à la fronde pour faire tomber des tours</td><td>une reine guerrière et sa panthère</td></tr>
+        <tr><td class="j">15</td><td>🪐 Le grand saut (tous les univers)</td><td>Rebondir de plateforme en plateforme vers le haut</td><td>un homme en armure volante</td></tr>
+        <tr><td class="j">16</td><td>❓ Le quiz de l'année Versus</td><td>Questions sur 2027 (« qui a gagné le hibou ? ») : seulement des noms et des %</td><td>un gardien qui observe tout</td></tr>
+        <tr><td class="j">24</td><td>🌌 L'incursion finale</td><td>Boss commun pour toute la bande : un enchaînement d'épreuves</td><td>tous les héros contre le seigneur de fer</td></tr>
       </tbody>
     </table></div>
     <p class="note">Portes 17 à 23 : les Awards (votes et résultats), le vote des jeux préférés, des rejouables, des surprises. À répartir avec Théo.</p>
-    <div class="q">
-      <h3>Questions pour Théo</h3>
+    <div class="idee">
+      <h3>💡 Les 7 jours de bonus (portes 17 à 23, à valider)</h3>
       <ul>
-        <li>Le mélange de deux univers par porte te plaît-il, ou un seul thème « mondes qui s'entrechoquent » pour tout ?</li>
-        <li>Garder les mêmes jours que Noël 2026 (17 jeux répartis sur 24 portes), ou un jeu par jour du 1er au 17 puis une semaine de finale ?</li>
-        <li>Lesquels enlever ou remplacer dans la liste ?</li>
+        <li>17 · 🗳️ La coupe des jeux préférés de 2027 (en duels)</li>
+        <li>18 · 🎞️ Le film de ton année : ta courbe et tes meilleurs mois, en %</li>
+        <li>19 · 🔁 Rejouer son grand jeu préféré de l'année (pour le plaisir, sans points)</li>
+        <li>20 · 🗓️ L'annonce de 2028 et du Grand Rallye</li>
+        <li>21 · 🏆 Les Awards, 1re partie (votes)</li>
+        <li>22 · 🧩 Une carte du multivers à recoller ensemble (une pièce par joueur)</li>
+        <li>23 · 🏆 Les Awards : résultats et cérémonie</li>
       </ul>
     </div>
   </section>

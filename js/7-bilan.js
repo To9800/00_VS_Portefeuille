@@ -781,7 +781,7 @@ function restaurerDefil(vue) {
 }
 (function () {
   const m = document.querySelector("main"); if (!m || !window.MutationObserver) return;
-  new MutationObserver(l => { const vues = new Set(); l.forEach(x => { if (x.target.closest && x.target.closest("svg, .gp-scene")) return;   // v20.53 : les dessins qui bougent (carte, course) ne relancent plus ces lectures de mise en page
+  new MutationObserver(l => { const vues = new Set(); l.forEach(x => { if (x.target.closest && x.target.closest("svg, .gp-scene, #gp-piste, .gp-plein")) return;   // v22.18 : ni la piste ni son plein écran (commentaire, tour) : la course ne saccade plus à chaque phrase   // v20.53 : les dessins qui bougent (carte, course) ne relancent plus ces lectures de mise en page
     const v = x.target.closest && x.target.closest("[data-vue]"); if (v) vues.add(v); }); vues.forEach(v => { restaurerDefil(v); if (typeof assurerRappel === "function") assurerRappel(v); assurerBandeauReleve(v); }); })
     .observe(m, { childList: true, subtree: true });
 })();

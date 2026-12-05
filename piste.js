@@ -13502,7 +13502,10 @@
     const anim = (dur, fn, fin) => { const t0 = performance.now(); const pas = now => { if (!x.svg.isConnected) return; const p = Math.min(1, (now - t0) / dur); fn(p); if (p < 1) requestAnimationFrame(pas); else if (fin) fin(); }; requestAnimationFrame(pas); };
     const voiture = n => { const v = x.V[n]; return v ? [v.x * x.KU, v.y * x.KU] : null; };
     // V16.44 · la partie de la carte vraiment visible à l'écran (la carte peut être rognée en haut ou sur les côtés), en unités de la carte
-    const vue = () => { const vb = x.svg.viewBox.baseVal; let r = [vb.x * x.KU, vb.y * x.KU, (vb.x + vb.width) * x.KU, (vb.y + vb.height) * x.KU];
+    let VUE = null;   // v22.18 : la partie visible ne change qu'avec la taille ou le zoom (x.geo.v) : plus de relecture de la page à chaque image
+    const vue = () => { const G = x.geo, now = performance.now(); if (VUE && G && VUE.v === G.v && !(G.vif > now)) { if (now - VUE.t >= 500 && !VUE.att) VUE.att = setTimeout(() => { try { if (x.svg.isConnected) VUE = { v: G.v, t: performance.now(), r: vue0() }; } catch (e) { } }, 0); return VUE.r; }
+      const r0 = vue0(); VUE = G ? { v: G.v, t: now, r: r0 } : null; return r0; };
+    const vue0 = () => { const vb = x.svg.viewBox.baseVal; let r = [vb.x * x.KU, vb.y * x.KU, (vb.x + vb.width) * x.KU, (vb.y + vb.height) * x.KU];
       try { const ctm = x.svg.getScreenCTM(), b = x.svg.getBoundingClientRect(), par = x.svg.parentNode && x.svg.parentNode.getBoundingClientRect ? x.svg.parentNode.getBoundingClientRect() : b;
         if (ctm && b.width > 2) { const l = Math.max(b.left, par.left), t = Math.max(b.top, par.top), rr = Math.min(b.right, par.right), bo = Math.min(b.bottom, par.bottom), inv = ctm.inverse();
           const P = (u, v) => { const p = x.svg.createSVGPoint(); p.x = u; p.y = v; const q = p.matrixTransform(inv); return [q.x * x.KU, q.y * x.KU]; }, a = P(l, t), c = P(rr, bo); if (c[0] > a[0] + 50 && c[1] > a[1] + 50) r = [a[0], a[1], c[0], c[1]]; } } catch (e) { }
@@ -13531,19 +13534,21 @@
        o.el() fabrique le sprite (un <g>, centré, tourné vers la droite), o.k() son échelle, o.long / o.haut sa demi-longueur / demi-hauteur (repère du sprite),
        o.gauche : sprite tourné vers la gauche. Renvoie { maj(c), fin() }. */
     const calme = (e, en) => !!(en && x.anime && e < .985);
-    const passage = o => { let g = null, t0 = 0, y = 0, d = 1, op = 0, tp = 0, tProch = 0, n = 0; const DUR = o.duree || 4500, ENTRE = o.entre || 16000, OP = o.op || .8;
+    const passage = o => { let g = null, on = false, t0 = 0, y = 0, d = 1, op = 0, tp = 0, tProch = 0, n = 0; const DUR = o.duree || 4500, ENTRE = o.entre || 16000, OP = o.op || .8;
       const libre = (c, yy, h, u, w) => Object.keys(c).every(m => { const p = voiture(m); return !p || Math.abs(p[1] - yy) > h || (u !== undefined && Math.abs(p[0] - u) > w); });
-      const fin = () => { if (g) g.remove(); g = null; tProch = 0; };
+      const fin = () => { if (g) g.remove(); g = null; on = false; tProch = 0; };
       const maj = c => { if (!x.anime) return; const now = performance.now(), k = o.k(), V = vue(), Lg = (o.long || 135) * k, H = (o.haut || 40) * k + rp() * 3.6;
         if (!tProch) tProch = now + (o.premier || 4000);
-        if (!g) { if (now < tProch) return; let yy = null;
+        // v22.18 : le sprite est fabriqué une fois (au 1er appel, au départ) puis gardé invisible entre deux passages : l'insérer en pleine course figeait l'image (~0,1 s)
+        if (!g) { g = o.el(); g.style.pointerEvents = "none"; g.setAttribute("opacity", "0"); }
+        if (!on) { if (now < tProch) return; let yy = null;
           for (let q = V[1] + ((o.haut || 40) + 6) * k + 8; q < V[3] - (o.haut || 40) * k; q += 10 * k) if (libre(c, q, H)) { yy = q; break; }
           if (yy === null) { tProch = now + 1500; return; }
-          y = yy; d = n++ % 2 ? -1 : 1; t0 = tp = now; op = 0; g = o.el(); g.style.pointerEvents = "none"; g.setAttribute("opacity", "0"); }
+          y = yy; d = n++ % 2 ? -1 : 1; t0 = tp = now; op = 0; on = true; }
         const q = (now - t0) / DUR, dt = Math.min(100, now - tp), x0 = V[0] - Lg, x1 = V[2] + Lg, u = d > 0 ? x0 + (x1 - x0) * q : x1 - (x1 - x0) * q;
         const li = libre(c, y, H, u, Lg + rp() * 7); tp = now;
         const voulu = li && q < 1 ? OP * Math.max(0, Math.min(1, q / .15, (1 - q) / .15)) : 0; op += (voulu - op) * (1 - Math.exp(-dt / (li ? 160 : 50)));
-        if (q >= 1 || (!li && op < .15)) { if (g) g.remove(); g = null; tProch = now + ENTRE; return; }
+        if (q >= 1 || (!li && op < .15)) { g.setAttribute("opacity", "0"); on = false; tProch = now + ENTRE; return; }
         const sx = (o.gauche ? -d : d) * k;
         g.setAttribute("transform", "translate(" + f(u) + " " + f(y + Math.sin(now / 420) * 2.5 * k) + ") scale(" + f(o.oriente === false ? k : sx) + " " + f(k) + ")"); g.setAttribute("opacity", f(op)); };
       return { maj, fin }; };
@@ -13554,15 +13559,21 @@
      Exceptions : les bulles de texte et ce qui est fait pour entourer une voiture (classe « ev-net » : anneaux du « Changement de place »). */
   function garde2D(gEv, V, actif) {
     const now = performance.now(), els = [...gEv.children];
-    if (!actif) { els.forEach(g => { if (g.__gk !== undefined) { g.style.filter = g.__f0 || ""; g.__gk = undefined; } }); return; }
-    const voit = Object.values(V).map(v => v.g && v.g.getBoundingClientRect()).filter(q => q && q.width);
+    if (!actif) { els.forEach(g => { if (g.__gk !== undefined) { g.style.filter = g.__f0 || ""; g.__gk = undefined; g.__fv = undefined; g.__touche = undefined; } }); return; }
+    /* v22.18 (course saccadée) · mesurer les boîtes (getBoundingClientRect) force le navigateur à recalculer toute la page : on ne mesure plus
+       qu'une image sur ~6 (toutes les 90 ms) et on garde la réponse ; le fondu, lui, continue à chaque image ; le filtre n'est réécrit que s'il change */
+    /* … et la mesure se fait juste APRÈS l'image (setTimeout 0) : la page est alors à jour, la lire ne coûte presque rien ; mesurée pendant l'image
+       (requestAnimationFrame), elle forçait un recalcul complet des styles (~15 ms sur un téléphone moyen, une image sur six) */
+    if (!(gEv.__gm > now - 90) || gEv.__gm > now) { gEv.__gm = now; if (!gEv.__mp) gEv.__mp = setTimeout(() => { gEv.__mp = 0; if (!gEv.isConnected) return;
+      try { const voit = Object.values(V).map(v => v.g && v.g.getBoundingClientRect()).filter(q => q && q.width), m = 10;
+        [...gEv.children].forEach(g => { if (g.style.display === "none" || g.getAttribute("opacity") === "0") return; const q = g.getBoundingClientRect(); if (!q.width || q.width > 1500) { g.__touche = undefined; return; }
+          g.__touche = voit.some(v => Math.min(q.right, v.right + m) - Math.max(q.left, v.left - m) > 0 && Math.min(q.bottom, v.bottom + m) - Math.max(q.top, v.top - m) > 0); }); } catch (e) { } }, 0); }
     els.forEach(g => { if (g.classList.contains("ev-net") || (g.querySelector(":scope > text") && g.querySelector(':scope > rect[fill="#14161C"]'))) return;
       if (g.style.display === "none" || g.getAttribute("opacity") === "0") return;
-      const q = g.getBoundingClientRect(); if (!q.width || q.width > 1500) return; const m = 10;
-      const touche = voit.some(v => Math.min(q.right, v.right + m) - Math.max(q.left, v.left - m) > 0 && Math.min(q.bottom, v.bottom + m) - Math.max(q.top, v.top - m) > 0);
+      if (g.__touche === undefined) return; const touche = g.__touche;
       if (g.__gk === undefined) { g.__gk = 1; g.__f0 = g.style.filter || ""; g.__t = now; }
       const dt = Math.min(250, now - g.__t); g.__t = now; g.__gk += ((touche ? 0 : 1) - g.__gk) * Math.min(1, dt / 60);
-      g.style.filter = (g.__f0 ? g.__f0 + " " : "") + (g.__gk < .995 ? "opacity(" + g.__gk.toFixed(3) + ")" : ""); });
+      const fi = (g.__f0 ? g.__f0 + " " : "") + (g.__gk < .995 ? "opacity(" + g.__gk.toFixed(2) + ")" : ""); if (g.__fv !== fi) { g.style.filter = fi; g.__fv = fi; } });
   }
   const EVENEMENTS = {
     /* avril · l'Œil suit la voiture du DERNIER ; quand le vainqueur passe la ligne, l'anneau s'envole et tombe dans la lave */
@@ -13932,7 +13943,7 @@
       const sv = x.svg, boite = sv.parentNode;
       const basculer = (m, p) => { monde = m; if (!url) preparer(); if (enCourse && x.anime) O.son("envers");   // le son : seulement pendant une course
         const [px, py] = p || [540, YF]; onde.setAttribute("cx", O.f(px)); onde.setAttribute("cy", O.f(py));
-        sv.classList.toggle("p2-retourne", !!m);
+        sv.classList.toggle("p2-retourne", !!m); if (x.geo) { x.geo.v++; x.geo.vif = performance.now() + 1500; }   // v22.18 : pendant le demi-tour, la place à l'écran se relit à chaque image
         const droits = () => sv.querySelectorAll(".p2-car > g").forEach(g => { const t = (g.getAttribute("transform") || "").replace(/^rotate\(180\) /, ""); g.setAttribute("transform", (monde ? "rotate(180) " : "") + t); });   // les numéros restent droits
         if (x.anime) setTimeout(droits, 600); else droits(); if (boite && boite.style) { if (m) { boite.__fond = boite.style.backgroundImage; boite.style.backgroundImage = "none"; } else if (boite.__fond !== undefined) boite.style.backgroundImage = boite.__fond; }
         if (!x.anime) { sv.style.transform = m ? "rotate(180deg)" : ""; mo.style.transition = voile.style.transition = ""; mo.style.opacity = m && url ? "1" : "0"; voile.style.opacity = m ? "1" : "0"; return; }
@@ -14096,15 +14107,26 @@
       const st = boite.style; if (!st.backgroundImage) { st.backgroundColor = CP.couleur; st.backgroundImage = 'url("' + CU + '")'; st.backgroundRepeat = "no-repeat"; }
       st.backgroundSize = px(CP.W / KU * sc) + " " + px(CP.H / KU * sc); st.backgroundPosition = px(ox) + " " + px(oy); }
     const gEv = svg.querySelector(".p2-ev"), EVf = gEv && EVENEMENTS[def.peint];   // V16.35 : événements en course
-    let EV = null; try { EV = EVf ? EVf({ svg, g: gEv, T, KU, V, lieux: (CP && CP.lieux) || {}, anime: ANIM() }) : null; } catch (e) { EV = null; }
+    /* v22.18 (Théo, 05/12 : « la course est un peu saccadée ») · la place du dessin à l'écran (getScreenCTM, getBoundingClientRect) n'est plus relue
+       à chaque image et pour chaque voiture : ces lectures forçaient le navigateur à recalculer la page plusieurs fois par image. On la garde en mémoire
+       (relative à la boîte : le défilement de la page ne la change pas) et on la relit seulement si la taille, le zoom ou la place changent (GEO.v), au plus tard toutes les 0,5 s. */
+    const GEO = { v: 0, m: null };
+    const lireGeo = () => { const ctm = svg.getScreenCTM(), r = boite.getBoundingClientRect(); if (!ctm) return null;
+      return (GEO.m = { v: GEO.v, t: performance.now(), a: ctm.a, b: ctm.b, c: ctm.c, d: ctm.d, e: ctm.e - r.left, f: ctm.f - r.top, w: r.width, h: r.height }); };
+    const geo = () => { const now = performance.now(), G = GEO.m; if (G && G.v === GEO.v && !(GEO.vif > now)) { if (now - G.t >= 500 && !GEO.att) GEO.att = setTimeout(() => { GEO.att = 0; try { lireGeo(); } catch (e) { } }, 0); return G; }   // relue juste après l'image (sans forcer de recalcul)
+      return lireGeo(); };
+    let EV = null; try { EV = EVf ? EVf({ svg, g: gEv, T, KU, V, lieux: (CP && CP.lieux) || {}, anime: ANIM(), geo: GEO }) : null; } catch (e) { EV = null; }
     let raf = 0;
     function poser() {
       const c = cibles(I.pts, o.tour || 25, T.L, I.ordre, o.grille, grille2D());
-      Object.entries(c).forEach(([n, t]) => { const v = V[n]; if (!v) return; const p = T.a(t.s, t.voie * .8); v.x = p.x; v.y = p.z; v.g.setAttribute("transform", "translate(" + p.x.toFixed(1) + " " + p.z.toFixed(1) + ")"); v.t.textContent = t.rang;
+      Object.entries(c).forEach(([n, t]) => { const v = V[n]; if (!v) return; const p = T.a(t.s, t.voie * .8); v.x = p.x; v.y = p.z; const tr = "translate(" + p.x.toFixed(1) + " " + p.z.toFixed(1) + ")"; if (v.trv !== tr) { v.g.setAttribute("transform", tr); v.trv = tr; } if (v.rgv !== t.rang) { if (v.t.firstChild) v.t.firstChild.data = String(t.rang); else v.t.textContent = t.rang; v.rgv = t.rang; }   // v22.18 : rien n'est réécrit s'il n'a pas changé
         v.gs = t.g > .5 && !I.anim ? (t.base < 0 ? -1 : 1) : 0; if (v.gs) { v.nx = -p.tz; v.nz = p.tx; }   // v20.52 : sur la grille, la pastille du pilote se pose de SON côté de la piste
         if (v.tr) majTrainee2D(v, p, k, !!I.anim); });
       // l'ordre d'affichage : le premier dessus
-      Object.entries(c).sort((a, b) => b[1].rang - a[1].rang).forEach(([n]) => V[n] && gV.appendChild(V[n].g));
+      const ord = Object.entries(c).sort((a, b) => b[1].rang - a[1].rang).map(([n]) => n), cleOrd = ord.join("|");
+      // v22.18 (course saccadée) : déplacer une voiture dans la page fait recalculer les styles de TOUTE la page (30 à 100 ms sur un téléphone moyen,
+      // mesuré) : jamais pendant une course (qui passe dessus se voit à peine), seulement à l'arrêt et à l'arrivée (le 1er dessus)
+      if (I.ordAff !== cleOrd && !I.anim) { I.ordAff = cleOrd; ord.forEach(n => V[n] && gV.appendChild(V[n].g)); }
       if (EV) try { EV.maj(I.anim ? I.e : 1, c, !!(I.anim && I.anim.scen)); } catch (e) { }
       if (gEv) try { garde2D(gEv, V, !!(I.anim && I.anim.scen && !I.suspendu) && I.e < .975 && ANIM()); } catch (e) { }   // règle commune « course calme »
       if (o.image) o.image(api);
@@ -14113,15 +14135,15 @@
       raf = 0; if (!svg.isConnected) return; const a = I.anim; if (!a || I.suspendu) return;
       const e = clamp((now - a.t0) / a.duree, 0, 1), k = e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
       I.e = e; if (a.scen) { I.pts = a.scen(e); if (EV && EV.permuter) try { EV.permuter(e, I.pts); } catch (er) { } } else Object.keys(a.a).forEach(n => I.pts[n] = (a.de[n] || 0) + ((a.a[n] || 0) - (a.de[n] || 0)) * k); poser();
-      if (e < 1) raf = requestAnimationFrame(boucle); else { I.anim = null; if (a.fin) a.fin(); }
+      if (e < 1) raf = requestAnimationFrame(boucle); else { I.anim = null; poser(); if (a.fin) a.fin(); }   // v22.18 : à l'arrivée, l'ordre d'affichage final (le 1er dessus) tout de suite
     }
-    function ecran(n) { const v = V[n]; if (!v) return null; const ctm = svg.getScreenCTM(), r = boite.getBoundingClientRect(); if (!ctm) return null; const p = svg.createSVGPoint(); p.x = v.x; p.y = v.y - (v.gs ? 0 : 9 * k); const q = p.matrixTransform(ctm);
+    function ecran(n) { const v = V[n]; if (!v) return null; const G = geo(); if (!G) return null; const px = v.x, py = v.y - (v.gs ? 0 : 9 * k), q = { x: G.a * px + G.c * py + G.e, y: G.b * px + G.d * py + G.f }, r = { left: 0, top: 0, width: G.w, height: G.h }, ctm = G;   // v22.18 : sans relire la page
       if (v.gs) {   // v20.52 (Théo) · grille de départ en quinconce : une pastille d'un côté de la piste, la suivante de l'autre (la place manque au bord : 2e rang du côté libre)
         const cx = q.x - r.left, cy = q.y - r.top, sc = Math.hypot(ctm.a, ctm.b) || 1, R0 = 8 * k * sc + 18, dedans = (a, b) => a > 16 && a < r.width - 16 && b > 20 && b < r.height - 20;
         let d = v.gs, R = R0, X = cx + v.nx * d * R, Y = cy + v.nz * d * R; if (!dedans(X, Y)) { d = -d; R = R0 + 40; X = cx + v.nx * d * R; Y = cy + v.nz * d * R; }
         return { x: X, y: Y, vis: true, centre: true }; }
       return { x: q.x - r.left, y: q.y - r.top, vis: true }; }
-    function ecranMonde(s, lat) { const ctm = svg.getScreenCTM(), r = boite.getBoundingClientRect(); if (!ctm) return null; const t = T.a(s, lat || 0), p = svg.createSVGPoint(); p.x = t.x; p.y = t.z; const q = p.matrixTransform(ctm); return { x: q.x - r.left, y: q.y - r.top, vis: true }; }
+    function ecranMonde(s, lat) { const G = geo(); if (!G) return null; const t = T.a(s, lat || 0); return { x: G.a * t.x + G.c * t.z + G.e, y: G.b * t.x + G.d * t.z + G.f, vis: true }; }
     /* v17.10 (Théo) · en plein écran, la carte 2D se zoome (pincer, molette, double-toucher) et se déplace (glisser), avec un bouton « Recentrer ».
        On change le viewBox du SVG : les voitures, les têtes et les bulles (placées par getScreenCTM) suivent sans rien recalculer d'autre. */
     const ZM = { on: false, z: 1, c: [minx + w / 2, minz + h / 2], pts: new Map(), pinch: null, glisse: false, tap: 0, tapX: 0, tapY: 0, raf: 0 };
@@ -14131,7 +14153,7 @@
     const versMonde = (px, py) => { const { r, s } = echelle(), g = sgn(); return [ZM.c[0] + g * (px - r.left - r.width / 2) / s, ZM.c[1] + g * (py - r.top - r.height / 2) / s]; };
     function appliquerVB() { ZM.raf = 0; const z = ZM.z = clamp(ZM.z, 1, 5), vw = w / z, vh = h / z;
       ZM.c = [clamp(ZM.c[0], minx + vw / 2, minx + w - vw / 2), clamp(ZM.c[1], minz + vh / 2, minz + h - vh / 2)];
-      VBc = [ZM.c[0] - vw / 2, ZM.c[1] - vh / 2, vw, vh]; svg.setAttribute("viewBox", VBc[0].toFixed(1) + " " + VBc[1].toFixed(1) + " " + vw.toFixed(1) + " " + vh.toFixed(1)); rec.hidden = z < 1.02; majFond(); if (o.image) o.image(api); }
+      VBc = [ZM.c[0] - vw / 2, ZM.c[1] - vh / 2, vw, vh]; GEO.v++; svg.setAttribute("viewBox", VBc[0].toFixed(1) + " " + VBc[1].toFixed(1) + " " + vw.toFixed(1) + " " + vh.toFixed(1)); rec.hidden = z < 1.02; majFond(); if (o.image) o.image(api); }
     const majVB = () => { if (!ZM.raf) ZM.raf = requestAnimationFrame(appliquerVB); };
     /** zoome d'un facteur f en gardant le point (px, py) de l'écran sous le doigt */
     const zoomer = (f, px, py) => { const W0 = versMonde(px, py), { r } = echelle(), z = clamp(ZM.z * f, 1, 5), s = Math.min(r.width / w, r.height / h) * z;
@@ -14152,7 +14174,7 @@
     ["pointerup", "pointercancel"].forEach(t => svg.addEventListener(t, lacher));
     svg.addEventListener("wheel", ev => { if (!ZM.on) return; ev.preventDefault(); zoomer(Math.exp(-ev.deltaY * .0015), ev.clientX, ev.clientY); }, { passive: false });
     svg.addEventListener("click", ev => { if (ZM.on && ZM.glisse) return; const r = boite.getBoundingClientRect(); let best = null, bd = 30; Object.keys(V).forEach(n => { const e = ecran(n); if (!e) return; const dd = Math.hypot(e.x + r.left - ev.clientX, e.y + 10 + r.top - ev.clientY); if (dd < bd) { bd = dd; best = n; } }); if (best && o.toucher) o.toucher(best); });
-    const ro = window.ResizeObserver ? new ResizeObserver(() => { const r = boite.getBoundingClientRect(), g0 = taille.w; taille = { w: r.width, h: r.height }; majFond(); if (o.grille && !I.anim && Math.abs(g0 - r.width) > 1) poser(); if (o.image) o.image(api); }) : null; if (ro) ro.observe(boite);
+    const ro = window.ResizeObserver ? new ResizeObserver(() => { GEO.v++; const r = boite.getBoundingClientRect(), g0 = taille.w; taille = { w: r.width, h: r.height }; majFond(); if (o.grille && !I.anim && Math.abs(g0 - r.width) > 1) poser(); if (o.image) o.image(api); }) : null; if (ro) ro.observe(boite);
     const api = {
       type: "2d", T, zones: Z,
       equipes: () => Object.keys(V).map(n => ({ nom: n, livree: V[n].v.livree || null, casque: V[n].v.casqueModele || null, finition: V[n].v.finition || null, trainee: V[n].v.trainee || null, numero: V[n].v.numero || null, pierres: (V[n].v.pierres || []).filter(Boolean).length })),
@@ -14165,7 +14187,7 @@
       suspendu: () => !!(I.anim && I.suspendu),
       jouer(de, a, duree, fin) { if (!ANIM()) { api.placer(a); if (fin) fin(); return; } I.suspendu = null; I.pts = Object.assign({}, de); poser(); I.anim = { de: Object.assign({}, de), a: Object.assign({}, a), t0: performance.now(), duree: Math.min(duree || 2600, 3200), fin }; if (!raf) raf = requestAnimationFrame(boucle); batterieCourse(); },
       jouerScenario(scen, duree, fin) { if (EV && EV.raz) EV.raz(); if (!ANIM()) { api.placer(scen(1)); if (fin) fin(); return; } I.suspendu = null; I.e = 0; I.pts = scen(0); poser(); I.anim = { scen, de: scen(0), a: scen(1), t0: performance.now(), duree, fin }; if (!raf) raf = requestAnimationFrame(boucle); batterieCourse(); },
-      camera() { }, focus() { }, voitures() { }, survol(d, fin) { if (fin) fin(); }, arreterSurvol() { }, ecran, ecranMonde, taille: () => taille, courant: () => Object.assign({}, I.pts), enCours: () => !!I.anim, redim() { if (I.anim && !I.suspendu && !raf) raf = requestAnimationFrame(boucle); if (o.image) o.image(api); }, reveiller() { if (I.anim && !I.suspendu && !raf) raf = requestAnimationFrame(boucle); },   // V16.16 : la course reprend si la piste a été détachée
+      camera() { }, focus() { }, voitures() { }, survol(d, fin) { if (fin) fin(); }, arreterSurvol() { }, ecran, ecranMonde, taille: () => taille, courant: () => Object.assign({}, I.pts), enCours: () => !!I.anim, redim() { GEO.v++; if (I.anim && !I.suspendu && !raf) raf = requestAnimationFrame(boucle); if (o.image) o.image(api); }, reveiller() { if (I.anim && !I.suspendu && !raf) raf = requestAnimationFrame(boucle); },   // V16.16 : la course reprend si la piste a été détachée
       /** v17.10 · zoom et déplacement de la carte (plein écran) : true pour l'activer, false pour l'arrêter et recentrer */
       /** v20.53 · onglet caché (true) : le décor animé (SMIL) s'arrête net, il repart au retour (false) ; la course se suspend côté appli */
       pause(b) { I.cache = !!b; try { if (b) svg.pauseAnimations(); else if (!window.BATTERIE || BATTERIE.eveil2D(svg)) svg.unpauseAnimations(); } catch (e) { } if (!b) api.reveiller(); },   // v21.64 : 🔋 au retour, le décor ne repart que si la règle de la batterie le permet

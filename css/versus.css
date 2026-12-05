@@ -414,6 +414,7 @@ button.bt-e { cursor: pointer; color: var(--ink); }
 .adm-note { margin: 10px 2px 0; }
 .simu-band { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: space-between; margin: 10px 16px 0; padding: 9px 12px; border-radius: 12px; font-size: 12.5px; color: #2A1A03; background: linear-gradient(120deg, #FFE596, #F7CF55); border: 1px solid #C98E22; }
 .simu-band .lien { color: #3B2405; font-weight: 700; }
+.simu-nav { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; } .simu-band .simu-j { min-height: 36px; padding: 4px 2px; }   /* 📅 ◀ la veille · le lendemain ▶ (vue joueur à une date) */
 .bientot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 11px 12px; border-radius: 14px; border: 1px dashed var(--rule); background: var(--panel); }
 .bt-k { width: 100%; font: 700 10.5px/1 var(--f-num); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 2px; }
 .bt-e { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--rule); font-size: 12.5px; }
@@ -548,7 +549,7 @@ button.bt-e { cursor: pointer; color: var(--ink); }
 .gp-t3::after { content: ""; position: absolute; left: 50%; bottom: -4px; margin-left: -4px; border: 4px solid transparent; border-top-color: var(--c); border-bottom: 0; }
 /* v22.18 (Théo, 05/12) · grande course : aucune bulle pendant la course (seulement les voitures à leurs couleurs) ; à l'arrivée, elles apparaissent
    une à une dans l'ordre d'arrivée, rangées sans se recouvrir (rangerBulles), avec la place ; une bulle écartée de sa voiture perd sa pointe */
-.gp-piste.gc-roule .gp-tags3 { visibility: hidden; }
+.gp-piste.gc-roule .gp-tags3 { display: none; }   /* display (et non visibility) : les têtes cachées n'animent plus rien pendant la course */
 .gp-piste.gc-arr .gp-t3 { transition: opacity .35s ease calc(var(--r, 0) * .14s); }
 .gp-piste.gc-arr .gp-t3.dec::after { display: none; }
 .gp-piste.en2d.gc-arr .gp-rg { display: block; }
@@ -3975,6 +3976,24 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .jx-page { display: grid; gap: 14px; min-width: 0; align-content: start; min-height: calc(100vh - 150px); min-height: calc(100dvh - 150px); }   /* les onglets peuvent toujours rester sous le doigt */
 .jx-tresor { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); cursor: pointer; font: inherit; }
 .jx-tresor span { flex: 1; min-width: 0; display: grid; gap: 2px; } .jx-tresor small { color: var(--ink-3); font-size: 12px; } .jx-tresor i { font-style: normal; color: var(--ink-3); font-size: 20px; }
+/* 🗝️ (Théo, 05/12/2026) la fouille du mois sur 🎮 Jouer (cadenas jusqu'au 16), et l'aperçu des jeux de l'admin (js/18-jeux.js) : même dessin que la carte du petit jeu */
+.jxf-zone { display: grid; gap: 12px; min-width: 0; } .jxf-zone:empty { display: none; }
+#v-trophees.jx-jeux:not(.jxo-jouer) .jxf-zone { display: none; }
+.jxf, .jx-semsim { padding: 12px 14px; border-radius: 16px; border: 1px solid color-mix(in srgb, #D49A57 50%, var(--rule)); background: radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, #D49A57 14%, var(--panel)), var(--panel)); display: grid; gap: 8px; min-width: 0; }
+.jxf-h b { display: block; font: italic 800 17px/1.15 var(--f-display); letter-spacing: .04em; text-transform: uppercase; color: var(--ink); }
+.jxf-h small { display: block; margin-top: 2px; font: 500 12px/1.35 var(--f-text); color: var(--ink-2); }
+.jxf-l, .jxf-ul li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, var(--panel-2) 85%, transparent); border: 1px solid var(--rule-2); }
+.jxf-ouvert .jxf-l { border-color: color-mix(in srgb, #E8791E 60%, var(--rule)); background: color-mix(in srgb, #E8791E 10%, var(--panel-2)); }
+.jxf-ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.jxf-i { flex: none; width: 34px; text-align: center; font-size: 26px; line-height: 1; }
+.jxf-t { flex: 1; min-width: 0; display: grid; gap: 2px; } .jxf-t b { font-size: 14.5px; color: var(--ink); overflow-wrap: anywhere; } .jxf-t small { font-size: 12px; color: var(--ink-2); overflow-wrap: anywhere; } .jxf-t .jxf-d { color: var(--ink); font-weight: 600; }
+.jxf-v { flex: none; position: relative; width: 96px; height: 60px; border-radius: 10px; overflow: hidden; display: grid; place-items: center; background: repeating-linear-gradient(135deg, color-mix(in srgb, #D49A57 34%, var(--panel-2)) 0 10px, color-mix(in srgb, #D49A57 22%, var(--panel-2)) 10px 20px); border: 1px solid var(--rule-2); }
+.jxf-v i { font-style: normal; font-size: 30px; line-height: 1; margin-top: -14px; filter: blur(1.5px) grayscale(.3); opacity: .75; }
+.jxf-c { position: absolute; inset: auto 0 0 0; padding: 3px 4px; text-align: center; font: 700 11px/1.2 var(--f-text); color: #fff; background: rgba(0, 0, 0, .5); white-space: nowrap; }
+.jxf-b { flex: none; min-height: 44px; padding: 8px 12px; white-space: nowrap; }
+.jxf-mois { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; } .jxf-mois::-webkit-scrollbar { display: none; } .jxf-mois .chip { flex: none; }
+.jx-semsim .sem-jouer { flex: none; }
+.jxf-ouvert .jxf-b.btn { min-height: 0; padding: 9px 12px; border-radius: 11px; font: 700 14px/1 var(--f-text); background: linear-gradient(180deg, #F08A24, #B5520C); color: #fff; border: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 2px 0 #7A3407; }
 .jx-stats { display: grid; gap: 12px; min-width: 0; align-content: start; }
 .jx-sh { display: grid; gap: 2px; } .jx-sh b { font: italic 800 17px/1.15 var(--f-display); } .jx-sh small, .jx-note, .jx-vide { color: var(--ink-3); font-size: 12px; }
 .jx-vide { margin: 0; }

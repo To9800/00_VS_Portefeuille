@@ -17,7 +17,9 @@ const { chromium, donnees, MJ_ETAT, ETAT: ETAT_MJ, NOMS } = require("./tmj-commu
 const PORT = process.env.PORT || 8771, DELAI = 1500, OUT = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "demarrage"); fs.mkdirSync(OUT, { recursive: true });
 const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t + (c || d === undefined ? "" : "  →  " + JSON.stringify(d).slice(0, 400))); };
 /** lectures sans verrou au serveur (en parallèle) ; tout le reste (écritures, et une action inconnue d'un ancien serveur) passe sous le verrou, en série */
-const LECTURE = (c, ancien) => (["data", "ping", "tresors", "tickets"].includes(c.action) || (c.action === "demarrage" && !ancien)) || (c.action === "mj" && c.op !== "geste") || (c.action === "avent" && c.op !== "score") || (c.action === "semaine" && c.op === "etat")
+// 05/12 : « jeux » (classement 🎮 de la saison, js/20-saison-jeux.js) et « awards » (Versus Awards) sont des lectures à part, demandées après l'ouverture
+const SANS_JEUX = l => l.filter(a => a !== "jeux" && a !== "awards");
+const LECTURE = (c, ancien) => (["data", "ping", "tresors", "tickets", "jeux", "awards"].includes(c.action) || (c.action === "demarrage" && !ancien)) || (c.action === "mj" && c.op !== "geste") || (c.action === "avent" && c.op !== "score") || (c.action === "semaine" && c.op === "etat")
   || (["ver", "hibou", "croquet", "anneau", "montagnes"].includes(c.action) && !["coup", "debut", "partie"].includes(c.op));
 const TRES = (circuit, saison, mois) => ({ ok: true, trouves: [], total: 2, tresors: [{ circuit, saison, mois, type: "trefle", enigme: "", enigmeCachee: true, chrono: true, final: false, lance: false, actif: false, cumul: 0, pilotes: 5, chercheurs: [{ nom: "Clément", j: 20261202, s: 900 }] }] });
 const MJ_VER = () => { const m = MJ_ETAT(202701, ETAT_MJ(), []); m.courant.type = "ver"; m.courant.id = "ver";
@@ -99,7 +101,7 @@ const sec = ms => ms === undefined ? "jamais" : (ms / 1000).toFixed(1).replace("
       const P = await ouvrir(b, sc, { mode, cache }); await veille(P.p); await P.p.waitForTimeout(mode === "nouveau" ? 6000 : 16000);
       const T = await P.p.evaluate(() => window.__T), lect = P.req.filter(x => !x.verrou || x.a === "demarrage");
       if (mode === "nouveau") {
-        ok(P.req.length === 1 && P.req[0].a === "demarrage", tag + " : UNE seule requête au démarrage (la grande question)", P.req.map(x => x.a));
+        ok(SANS_JEUX(P.req.map(x => x.a)).join() === "demarrage" && P.req[0].a === "demarrage", tag + " : UNE seule requête au démarrage (la grande question ; « jeux », le classement 🎮, vient à part)", P.req.map(x => x.a));
         ok(JSON.stringify(P.req[0].c.parts) === JSON.stringify(["data", "tresors", "tickets", "avent", "mj", "ver", "semaine"]) && !P.req[0].c.frais, tag + " : elle demande le classement (sans forcer le cache du serveur) et les 6 morceaux du démarrage (dont le petit jeu de la semaine)");
         if (nom === "decembre") ok(!(await P.p.evaluate(() => !!document.querySelector(".sem-bloc"))), tag + " : décembre : aucune carte du petit jeu de la semaine (le serveur dit « pas ouvert »)");
       } else if (mode === "avant") ok(!P.req.some(x => x.a === "demarrage") && lect.length >= 3, tag + " : l'appli d'avant pose " + lect.length + " questions séparées", P.req.map(x => x.a));
@@ -120,7 +122,7 @@ const sec = ms => ms === undefined ? "jamais" : (ms / 1000).toFixed(1).replace("
   { const P = await ouvrir(b, SC.decembre, { mode: "nouveau", cache: true, panne: ["tresors"] }); await P.p.waitForTimeout(6000); const T = await P.p.evaluate(() => window.__T);
     ok(P.req.map(x => x.a).join() === "demarrage,tresors" && T.tresor && T.avent <= 3000 && T.classement <= 3000, "décembre · partie « trésors » en erreur : seul le trésor est redemandé, le classement et l'Avent arrivent tout de suite", { req: P.req.map(x => x.a), T });
     ok(!P.err.length, "décembre · partie en erreur : 0 erreur JS", P.err.slice(0, 3)); await P.ctx.close(); }
-  { const P = await ouvrir(b, SC.janvier, { mode: "nouveau", cache: true, sans: ["ver", "mj"] }); await veille(P.p); await P.p.waitForTimeout(8000); const T = await P.p.evaluate(() => window.__T), a = P.req.map(x => x.a).sort().join();
+  { const P = await ouvrir(b, SC.janvier, { mode: "nouveau", cache: true, sans: ["ver", "mj"] }); await veille(P.p); await P.p.waitForTimeout(8000); const T = await P.p.evaluate(() => window.__T), a = SANS_JEUX(P.req.map(x => x.a)).sort().join();
     ok(a === "demarrage,mj:etat,ver:etat,ver:etat+f" && T.carte && T.ver, "janvier · parties « mj » et « ver » absentes : leurs appels séparés d'avant, la carte et le ver apparaissent", { req: P.req.map(x => x.a), T });
     ok(!P.err.length, "janvier · parties absentes : 0 erreur JS", P.err.slice(0, 3)); await P.ctx.close(); }
   { const P = await ouvrir(b, SC.decembre, { mode: "nouveau", cache: true, panne: ["data"] }); await P.p.waitForTimeout(6000); const T = await P.p.evaluate(() => window.__T);

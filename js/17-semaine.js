@@ -13,6 +13,8 @@
      le jeton reçu (« ⏳ Départ… ») ; sans réseau, elle se joue quand même en entraînement (dit clairement, rien n'est envoyé). Serveur
      « occupé » = la partie attend et repart toute seule ; une partie qui ne peut pas compter le dit toujours (jamais perdue en silence).
    · Du 1er au 7, le classement final du petit jeu n°2 du mois d'avant reste visible (jusqu'à l'ouverture du suivant, le 8).
+   · SEM_SURPRISE (réglage unique, le même que VS_SEM_SURPRISE au serveur ; À VALIDER PAR THÉO) : à false (aujourd'hui), un petit jeu à venir montre
+     son nom et son icône avec « 🔒 ouvre le … » ; à true, c'est une SURPRISE (« 🎁 Petit jeu surprise · ouvre le … ») qui ne s'ouvre ni ne se charge avant son 1er jour.
    · Rien n'est visible avant le 1/1/2027, sauf l'aperçu admin (🛠️ Admin › Aperçus › 🎯 Les petits jeux de 2027), qui n'envoie RIEN.
    · Les anciens petits jeux (mécaniques de Noël repeintes) sont rangés, désactivés, dans js/21-petits-jeux.js (réserve, plus chargée).
    Test : outils-tests/tsemaine.js (formule, carte, fenêtre) et outils-tests/tpj-janvier.js (les jeux) */
@@ -20,9 +22,12 @@
 const SEM_DEBUT = 20270101, SEM_TOL_MIN = 5;
 /** les petits jeux, mois par mois : { aaaamm: { 1: petit jeu n°1, 2: petit jeu n°2 } } (les mêmes que le serveur, VS_SEM_JEUX) ;
     un mois sans jeu construit n'a pas de ligne (rien ne s'affiche ce mois-là) */
-const SEM_JEUX = { 202701: { 1: "marteleurs", 2: "embuscade" } };
+const SEM_JEUX = { 202701: { 1: "marteleurs", 2: "embuscade" }, 202702: { 1: "sortileges", 2: "vif" } };
 /** les jours de chaque petit jeu : n°1 du 8 au 18, n°2 du 19 à la fin du mois (comme le serveur, VS_SEM_JOURS) */
 const SEM_JOURS = [[8, 18], [19, 31]];
+/** 🎁 un petit jeu à venir est-il une surprise (ni nom ni icône avant son 1er jour) ? Réglage unique, À VALIDER PAR THÉO : false = comme avant
+    (nom et icône visibles, « 🔒 ouvre le … »). Le même au serveur (VS_SEM_SURPRISE, Semaine.js). `let` : les tests essaient les deux. */
+let SEM_SURPRISE = false;
 const SEM_MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 /* l'horloge : dès le démarrage, l'écart déjà connu avec le serveur (celui de l'Avent, gardé sur l'appareil), puis celui de chaque réponse.
    Relecture (03/12) : un téléphone dont on avance la date ne montre rien. La carte n'apparaît qu'une fois l'heure CONFIRMÉE par le serveur :
@@ -183,6 +188,8 @@ function htmlClassementSemaine(cle, id, apercu) {
     : '<p class="sem-vide">Personne n\'a encore de score : sois le premier !</p>';
   return tete + rang + L;
 }
+/** un petit jeu à venir, sur la carte, quand SEM_SURPRISE est à true : une surprise jusqu'à son 1er jour (ni son nom ni son icône) */
+const SEM_SURPRISE_CARTE = { nom: "Petit jeu surprise", ico: "🎁", unite: "points" };
 /** l'étiquette d'un petit jeu : « 🎯 Petit jeu n°1 » */
 const semNo = S => "Petit jeu n°" + S.s;
 /** les mois et petits jeux que montre l'aperçu admin : ceux qui existent (SEM_JEUX), rien d'autre */
@@ -193,7 +200,7 @@ function ouvrirSemaine(cle, o) {
   const S = semDeCle(cle), id = o.apercu ? semApercuJeu(S.mois, S.s) : S.jeu, B = id ? semDef(id) : null; if (!B) return null;
   const pj = typeof PJ_CAT !== "undefined" && !!PJ_CAT[id];
   if (!pj && typeof jeuSemaine !== "function") return null;   // un ancien jeu de la réserve, pas chargé
-  if (!o.apercu && !semVisible()) return null;
+  if (!o.apercu && (!semVisible() || (SEM_SURPRISE && semEtatDe(S) === "avenir"))) return null;   // 🎁 surprise : un petit jeu à venir ne s'ouvre pas (et ne se charge pas) avant son 1er jour
   if (!o.apercu) try { stock.del("versus.semNote"); } catch (e) { }
   const ov = document.createElement("div"); ov.className = "sem-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", B.nom); ov.dataset.cle = cle;
   let onglets = "";
@@ -240,7 +247,7 @@ function majVuesSemaine() {
 function htmlCarteSemaine() {
   const L = semSemaines(), moisTxt = [...new Set(L.map(S => SEM_MOIS[(S.mois % 100) - 1]))].join(" · "), note = semNote(); let moi = ""; try { moi = moiVrai() || ""; } catch (e) { }
   const lignes = L.map(S => {
-    const B = semDef(S.jeu), et = semEtatDe(S), w = semSrv(S.cle), l = semClassement(S.cle), i = l.findIndex(x => x.nom === moi), rec = semRecords()[S.cle];
+    const et = semEtatDe(S), B = SEM_SURPRISE && et === "avenir" ? SEM_SURPRISE_CARTE : semDef(S.jeu), w = semSrv(S.cle), l = semClassement(S.cle), i = l.findIndex(x => x.nom === moi), rec = semRecords()[S.cle];   // 🎁 à venir et SEM_SURPRISE : une surprise (ni nom, ni icône, rien de chargé)
     let det = "", act = "";
     if (et === "avenir") det = "🔒 ouvre le " + esc(semJourTxt(S.debut, true)) + ", 0 h";
     else if (et === "ouvert") { det = (i >= 0 ? "🏅 Ton record : <b>" + esc(avFmt(B, l[i].score)) + "</b> · <b>" + (i ? i + 1 + "e" : "1er") + "</b> sur " + l.length : typeof rec === "number" ? "🏅 Ton record : <b>" + esc(avFmt(B, rec)) + "</b>" : "Pas encore joué : à toi !") +

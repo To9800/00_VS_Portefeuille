@@ -30,7 +30,7 @@
                               courte), et le rejeu donne le même résultat sans lui (avancer ne dépend pas du découpage du temps).
      M.max(graine, t)         le meilleur score possible à t ms (plafond ; refus immédiat au-dessus, sans rejouer).
    La partie se termine quand le moteur met E.fini = true (en général : 0 vie). Un geste = des ENTIERS : t (ms) puis « champs − 1 » valeurs
-   de 0 à 4095 (ex. x et y du doigt sur la toile 320 × 400). PJ_CAT[id].champs = 1 (des instants seulement) ou 3 (instant, x, y).
+   de 0 à 4095 (ex. x et y du doigt sur la toile 320 × 400). PJ_CAT[id].champs = 1 (des instants seulement), 3 (instant, x, y), ou ce que le jeu code (février : 6 pour un trait, 2 pour une case du doigt).
 
    ── LE JEU CÔTÉ APPLI : pjEnregistrer(id, def) ──────────────────────────────────────────────────────────────
      def.moteur               la fabrique du moteur (ci-dessus)
@@ -41,6 +41,9 @@
      def.image(G, dt)         (option) à chaque image pendant la partie (ex. sons calés sur le rythme)
      def.toucher(G, x, y)     (option) réponse visuelle immédiate au doigt
      def.debut(G)             (option) au départ d'une partie
+     def.poser / glisser / lever (G, x, y, stamp, e)   (option, février 2027) les jeux qui SUIVENT le doigt (tracer, garder appuyé) : le
+                              premier doigt posé seulement ; le jeu note lui-même ses gestes avec G.noter([valeurs…], stamp) (false = ignoré).
+                              Avec def.poser, un toucher ne fait plus de geste tout seul et la touche Espace ne sert pas.
    Le moteur commun (jeuPJ) s'occupe du reste, pareil pour tous les jeux : écran d'intro (règles, record, choix des fantômes), jeton de départ,
    3 cœurs et score en haut, fantômes (👑 le 1er et 👻 mon record, montrés comme une bulle de score au même instant de la partie : le serveur
    rejoue la partie du 1er et n'envoie que sa courbe de score, jamais ses gestes), fin de partie, envoi, file hors réseau, aperçu admin.
@@ -114,7 +117,9 @@ function pjCourbeLire_(s) {
    apercu = le classement INVENTÉ de l'aperçu admin (jamais de vrais prénoms). */
 const PJ_CAT = {
   marteleurs: { nom: "Les marteleurs", ico: "🥁", unite: "points", champs: 1, apercu: [["Pilote A", 412], ["Pilote B", 287], ["Pilote C", 133]] },
-  embuscade: { nom: "L'embuscade Fremen", ico: "🗡️", unite: "points", champs: 3, apercu: [["Pilote B", 96], ["Pilote A", 71], ["Pilote C", 38]] }
+  embuscade: { nom: "L'embuscade Fremen", ico: "🗡️", unite: "points", champs: 3, apercu: [["Pilote B", 96], ["Pilote A", 71], ["Pilote C", 38]] },
+  sortileges: { nom: "Les sortilèges", ico: "🪄", unite: "sorts", champs: 6, apercu: [["Pilote A", 131], ["Pilote C", 88], ["Pilote B", 42]] },
+  vif: { nom: "Le vif d'or", ico: "✨", unite: "points", champs: 2, apercu: [["Pilote B", 3240], ["Pilote A", 2175], ["Pilote C", 812]] }
 };
 /** le jeu : le catalogue (toujours là), et le jeu complet une fois chargé */
 const PJ_JEUX = {}, PJ_CHARGE = {};
@@ -215,7 +220,7 @@ function jeuPJ(zone, id, o) {
   const graine = () => pjGraine_(id, o.cle, moi, C.parJoueur);
   function nouveau(enJeu) {
     G = { W, H, t: 0, horloge: G ? G.horloge : 0, ts: 0, enJeu, fin: false, V: {}, E: M.nouvelle(graine()), gestes: [], couleur: pjCouleur(), apercu: !!o.apercu, vies0: 0 };
-    G.vies0 = G.E.vies;
+    G.vies0 = G.E.vies; G.noter = noter;
     if (enJeu) G.fants = avFantFiltre(pjFantomesPartie(id, o.cle, o.apercu));
   }
   const htmlIntro = () => '<span class="avj-ico" aria-hidden="true">' + C.ico + '</span><p class="avj-parcours">🧭 ' + (C.parJoueur ? "Ta grille, de même difficulté pour tous" : "La même partie pour tout le monde") + "</p>" +
@@ -268,17 +273,35 @@ function jeuPJ(zone, id, o) {
       if (G.enJeu && G.depart && !G.depart.ok) { ctx.fillStyle = "rgba(0,0,0,.55)"; avRond(ctx, 60, H - 30, 200, 22, 11); ctx.fill(); avTexte(ctx, "📴 Entraînement : ne compte pas", W / 2, H - 19, 11, "#FFE7B0"); }
     } catch (e) { vivant = false; console.error(e); }
   }
-  /** un toucher : l'instant (rattrapé sur l'horloge du jeu grâce à l'heure de l'événement) et, si le jeu le note, l'endroit */
-  function toucher(x, y, stamp) {
-    if (!G || !G.enJeu || G.fin) return;
+  /** un geste noté : l'instant (rattrapé sur l'horloge du jeu grâce à l'heure de l'événement) puis les valeurs du jeu (entiers) ;
+      renvoie ce que dit le moteur (false = ignoré, pas noté) */
+  function noter(vals, stamp) {
+    if (!G || !G.enJeu || G.fin) return false;
     const now = performance.now(), s = typeof stamp === "number" && stamp > 0 && stamp <= now + 5 && stamp > now - 250 ? stamp : now;
     let t = Math.round((G.t + (G.ts ? (s - G.ts) / 1000 : 0)) * 1000); t = Math.max(t, Math.ceil(G.E.t), 0); t = Math.min(t, Math.ceil(G.E.t) + 250);
-    const g = [t]; if (C.champs >= 3) g.push(Math.round(avBorne(x, 0, W)), Math.round(avBorne(y, 0, H)));
-    try { if (M.geste(G.E, g) !== false) G.gestes.push(g); vider(); if (def.toucher) def.toucher(G, x, y); if (G.E.fini) terminer(); } catch (e) { console.error(e); }
+    const g = [t].concat(vals); let r = false;
+    try { r = M.geste(G.E, g); if (r !== false) G.gestes.push(g); vider(); if (G.E.fini) terminer(); } catch (e) { console.error(e); }
+    return r;
+  }
+  /** un toucher : l'instant et, si le jeu le note, l'endroit */
+  function toucher(x, y, stamp) {
+    if (!G || !G.enJeu || G.fin) return;
+    noter(C.champs >= 3 ? [Math.round(avBorne(x, 0, W)), Math.round(avBorne(y, 0, H))] : [], stamp);
+    try { if (def.toucher && G && !G.fin) def.toucher(G, x, y); } catch (e) { console.error(e); }
   }
   const pos = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
-  cv.addEventListener("pointerdown", e => { e.preventDefault(); if (!G || !G.enJeu) return; const p = pos(e); toucher(p.x, p.y, e.timeStamp); });
-  const clavier = e => { if (!vivant || !cv.isConnected) { document.removeEventListener("keydown", clavier); return; } if (e.repeat || (e.key !== " " && e.code !== "Space") || !G || !G.enJeu) return; e.preventDefault(); toucher(W / 2, H / 2, e.timeStamp); };
+  // 🖐️ février 2027 : les jeux qui suivent le doigt (tracer un signe, garder le doigt sur une cible) reçoivent poser / glisser / lever
+  // (def.poser, def.glisser, def.lever) et notent eux-mêmes leurs gestes (G.noter) ; un seul doigt compte (le premier posé)
+  let doigt = null;
+  const appel = (f, e) => { if (!G || !G.enJeu || G.fin || !def[f]) return; const p = pos(e); try { def[f](G, p.x, p.y, e.timeStamp, e); } catch (x) { console.error(x); } };
+  cv.addEventListener("pointerdown", e => { e.preventDefault(); if (!G || !G.enJeu) return;
+    if (def.poser) { if (doigt !== null && doigt !== e.pointerId) return; doigt = e.pointerId; try { cv.setPointerCapture(e.pointerId); } catch (x) { } appel("poser", e); return; }
+    const p = pos(e); toucher(p.x, p.y, e.timeStamp); });
+  cv.addEventListener("pointermove", e => { if (doigt === null || e.pointerId !== doigt || !def || !def.glisser) return; e.preventDefault();
+    const l = typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : null; if (l && l.length > 1) l.forEach(x => appel("glisser", x)); else appel("glisser", e); });
+  const lacher = e => { if (doigt === null || e.pointerId !== doigt) return; doigt = null; appel("lever", e); };
+  cv.addEventListener("pointerup", lacher); cv.addEventListener("pointercancel", lacher); cv.addEventListener("lostpointercapture", lacher);
+  const clavier = e => { if (!vivant || !cv.isConnected) { document.removeEventListener("keydown", clavier); return; } if (e.repeat || (e.key !== " " && e.code !== "Space") || !G || !G.enJeu || (def && def.poser)) return; e.preventDefault(); toucher(W / 2, H / 2, e.timeStamp); };
   document.addEventListener("keydown", clavier);
   const pret = pjCharger(id).then(d => {
     if (!vivant) return; def = d; M = def.moteur(); nouveau(false);

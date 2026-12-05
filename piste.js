@@ -13326,6 +13326,13 @@
       suivie: () => I.focus, ips: () => Math.round(1000 / Math.max(1, I.ft)),
       /** v21.64 · 🔋 la boucle de rendu tourne-t-elle (mouchard : rien à mesurer quand rien ne bouge) ; images dessinées depuis le montage (tests) */
       anime: () => !!raf && !I.endormi && !I.pause && !I.horsEcran, images: () => I.nImages || 0, horsEcran: () => !!I.horsEcran,
+      /** 📸 (05/12/2026) · concours photo : la vue telle que la caméra la montre, en JPEG réduit (largeur px, ~480) ; dessinée et lue dans la même tâche
+          (sans preserveDrawingBuffer : rien ne ralentit la 3D en temps normal). Sans les étiquettes (elles sont dans la page, pas dans la toile). null si impossible. */
+      photo(largeur, qualite) {
+        try { if (gl.isContextLost()) return null; const now = performance.now(); dessiner((now - I.t0) / 1000, .001);
+          const L = Math.max(160, Math.min(largeur || 480, cv.width)), Hp = Math.max(1, Math.round(cv.height * L / cv.width)), c = document.createElement("canvas"); c.width = L; c.height = Hp;
+          const g = c.getContext("2d"); g.drawImage(cv, 0, 0, L, Hp); reveiller(true); return c.toDataURL("image/jpeg", qualite || .8); } catch (e) { return null; }
+      },
       /** V16.59 · visite guidée (hélico) : un survol de la piste en ~12 s ; un toucher l'arrête */
       survol(dur, fin) { if (I.mode !== "helico" || !ANIM()) { if (fin) fin(); return; } I.survol = { t0: performance.now(), dur: dur || 12000, s0: 0, o0: I.orbite, fin }; reveiller(); },
       arreterSurvol() { if (I.survol) { I.survol = null; I.pan = [0, 0]; I.zoom = 1; I.incl = .72; reveiller(); } },

@@ -152,6 +152,7 @@ function jxHtmlJouer() {
     const j = jxJour(), mois = Math.floor(j / 100), F = jxFouilleDe(mois), sim = jxSimAdmin();
     let h = sim ? jxHtmlGrandSim(mois) + jxHtmlPetitSim() : "";
     if (F && (sim || (typeof tresorsOuverts === "function" && tresorsOuverts()))) h += jxHtmlFouille(F, j);
+    if (typeof enqCarte2027 === "function" && mois >= 202701 && mois <= 202712) { h += enqCarte2027(mois, j); if (!sim && j >= mois * 100 + 16 && typeof enqCharger === "function") enqCharger(); }   // 🔎 l'enquête du mois (du 16 au dernier jour)
     if (jxApercuTout()) h += jxHtmlApercu();
     return h;
   } catch (e) { return ""; }
@@ -201,7 +202,8 @@ function jxHtmlApercu() {
     '<div class="chips adm-chips jxf-mois" role="group" aria-label="Mois de 2027">' + mois + '</div><ul class="jxf-ul">' +
     li(G ? G[0] : "🎮", "🎮 Le grand jeu " + jxDuMois(m) + (G && G[3] ? " · " + esc(G[2]) : ""), du(1), apMJ ? bt('data-jxap-mj="' + m + '"', "▶ Aperçu") : "") +
     (B ? li(B.ico, "🎯 Le petit jeu " + jxDuMois(m) + " · " + esc(B.nom), du(8), bt('data-jxap-sem="' + m + '-1"', "▶ Jouer")) : li("🎯", "🎯 Pas de petit jeu " + jxDuMois(m), "aucun n'est encore prévu ce mois-là", "")) +
-    (F ? li("🗝️", "🗝️ La fouille " + jxDuMois(m), du(F.debut % 100), bt("data-jxap-tres", "🔎 Bac à sable")) : "") + "</ul></section>";
+    (F ? li("🗝️", "🗝️ La fouille " + jxDuMois(m), du(F.debut % 100), bt("data-jxap-tres", "🔎 Bac à sable")) : "") +
+    li("🔎", "🔎 L'enquête " + jxDuMois(m), du(16) + " · exemple : 2 questions inventées", bt("data-jxap-enq", "▶ Exemple")) + "</ul></section>";
 }
 /** redessine la zone (seulement si elle a changé) ; sel = le bouton à garder sous le doigt */
 function jxMajJouer(sel) {
@@ -212,7 +214,9 @@ function jxClicJouer(e) {
   const b = e.target.closest && e.target.closest("button"); if (!b) return; const d = b.dataset;
   if (d.jxfPiste !== undefined) { jxChoisir("bourse"); try { ETAT.podium = "gp"; GP_ETAPE = null; garder(); } catch (x) { } rendreTrophees();   // 🔎 la fouille se joue sur la piste
     setTimeout(() => { const p = document.querySelector("#gp-piste"); if (p) p.scrollIntoView({ block: "center", behavior: reduit ? "auto" : "smooth" }); }, 300); return; }
+  if (d.jxenq !== undefined) { if (typeof enqOuvrir === "function") enqOuvrir(+d.jxenq); return; }   // 🔎 l'enquête du mois
   if (!apercuAutorise()) return;   // 🛠️ tout ce qui suit est réservé à l'admin (double sécurité)
+  if (d.jxapEnq !== undefined) { if (typeof enqExemple === "function") enqExemple(); return; }   // 🔎 l'exemple (questions inventées, rien n'est envoyé)
   if (d.jxSemap) { ouvrirSemaine(d.jxSemap, { apercu: true }); return; }
   if (d.jxapMois) { JX_AP.mois = +d.jxapMois; jxMajJouer('[data-jxap-mois="' + d.jxapMois + '"]'); return; }
   if (d.jxapMj) { const m = +d.jxapMj; if (m === 202710) { if (typeof apercuTicket === "function") apercuTicket(); } else if (typeof apercuMJ === "function") apercuMJ(m); return; }

@@ -136,10 +136,10 @@ function htmlJxsDetail(R, nom) {
   const lignes = (R.mois || []).map(M => {
     const g = M.grand ? M.grand.pts[nom] || 0 : null;
     const pe = (M.petits || []).reduce((s, P) => s + (P.pts[nom] || 0), 0);
-    const c = M.chasse ? M.chasse.pts[nom] || 0 : null, t = (M.total || {})[nom] || 0, prov = !M.fige;
-    if (M.grand) compte(M.grand.pts); (M.petits || []).forEach(P => compte(P.pts)); if (M.chasse) compte(M.chasse.pts);
+    const c = M.chasse ? M.chasse.pts[nom] || 0 : null, q = M.enquete ? M.enquete.pts[nom] || 0 : null, t = (M.total || {})[nom] || 0, prov = !M.fige;
+    if (M.grand) compte(M.grand.pts); (M.petits || []).forEach(P => compte(P.pts)); if (M.chasse) compte(M.chasse.pts); if (M.enquete) compte(M.enquete.pts);
     if (t && (!best || t > best.t)) best = { m: M.mois, t };
-    return '<li><span class="jxs-m">' + JXS_MOIS[M.mois % 100 - 1] + '</span><span class="jxs-d">' + (g === null ? "🎮 –" : "🎮 " + g) + " · 🎯 " + pe + " · 🗝️ " + (c === null ? "–" : c) +
+    return '<li><span class="jxs-m">' + JXS_MOIS[M.mois % 100 - 1] + '</span><span class="jxs-d">' + (g === null ? "🎮 –" : "🎮 " + g) + " · 🎯 " + pe + " · 🗝️ " + (c === null ? "–" : c) + (q === null ? "" : " · 🔎 " + q) +
       '</span><b class="jxs-t">' + jxPts(t) + "</b>" + (prov ? '<small class="jxs-prov">provisoire</small>' : "") + "</li>";
   });
   const pods = [5, 3, 2, 1].filter(v => nb[v]).map(v => JXS_PLACE[v] + " ×" + nb[v]).join(" · ");
@@ -166,7 +166,8 @@ function htmlJxsMois(R, moi) {
     const P = (M.petits || [])[0], B = P && P.jeu && typeof semDef === "function" ? semDef(P.jeu) : null, jd = prov ? (R.aujourdhui || 0) % 100 : 31;
     const ul = '<ul class="jx-ml">' + htmlJxsPodJeu("🎮", "Le grand jeu" + (G ? " · " + G : ""), M.grand ? M.grand.pts : null, moi, k === 9 ? "pas de grand jeu classé ce mois-ci (🎫 le ticket d'or)" : "pas encore classé") +
       htmlJxsPodJeu(B ? B.ico || "🎯" : "🎯", "Le petit jeu" + (B && B.nom ? " · " + B.nom : ""), P ? P.pts : null, moi, prov && jd < 8 ? "🔒 ouvre le 8" : "pas de petit jeu ce mois-ci") +
-      htmlJxsPodJeu("🗝️", "La fouille", M.chasse ? M.chasse.pts : null, moi, prov && jd < 16 ? "🔒 ouvre le 16" : "pas de fouille ce mois-ci") + "</ul>";
+      htmlJxsPodJeu("🗝️", "La fouille", M.chasse ? M.chasse.pts : null, moi, prov && jd < 16 ? "🔒 ouvre le 16" : "pas de fouille ce mois-ci") +
+      htmlJxsPodJeu("🔎", "L'enquête", M.enquete ? M.enquete.pts : null, moi, prov && jd < 16 ? "🔒 ouvre le 16" : "pas d'enquête classée ce mois-ci") + "</ul>";   // 🔎 05/12/2026 : 4e famille
     return '<div class="jx-bloc jx-arch ouvert" data-jxb="jxsm-' + M.mois + '">' + tete + '<div class="jx-adet" id="' + id + '">' + ul + "</div></div>";
   });
   if (!L.length) return "";
@@ -191,7 +192,7 @@ function htmlSaisonJeux() {
   const mi = R.classement.findIndex(x => x.nom === moi), me = R.classement[mi], p1 = R.classement[0];
   const rang = me && me.pts ? '<p class="jx-rang">Ton rang : <b>' + (me.rang > 1 ? me.rang + "e" : "1er") + (me.exaequo ? " ex æquo" : "") + "</b> sur " + R.classement.length + " · " + jxPts(me.pts) +
     (me.rang > 1 ? " · à " + jxPts(p1.pts - me.pts) + " du 1er" : R.classement[1] && R.classement[1].pts < me.pts ? " · " + jxPts(me.pts - R.classement[1].pts) + " d'avance" : "") + "</p>" : "";
-  const regles = '<div class="jx-regles" id="jxs-regles"' + (JXS.regles ? "" : " hidden") + '><small class="jx-note">Chaque mois, tous les jeux valent 5 · 3 · 2 · 1 (1er 5 pts · 2e 3 · 3e 2 · 4e 1) : 🎮 grand jeu (à égalité, mêmes points) ; 🎯 petit jeu (du 8 à la fin du mois) ; 🗝️ chasse au trésor (dès le 16), moins d\'aide d\'abord puis le temps ; pas joué = 0. 🏅 = une 1re place. À égalité de points : le plus de 🏅, puis le meilleur total au grand jeu.</small>' +
+  const regles = '<div class="jx-regles" id="jxs-regles"' + (JXS.regles ? "" : " hidden") + '><small class="jx-note">Chaque mois, tous les jeux valent 5 · 3 · 2 · 1 (1er 5 pts · 2e 3 · 3e 2 · 4e 1) : 🎮 grand jeu (à égalité, mêmes points) ; 🎯 petit jeu (du 8 à la fin du mois) ; 🗝️ chasse au trésor (dès le 16), moins d\'aide d\'abord puis le temps ; 🔎 enquête (dès le 16), le plus de bonnes réponses puis le temps ; pas joué = 0. 🏅 = une 1re place. À égalité de points : le plus de 🏅, puis le meilleur total au grand jeu.</small>' +
     '<small class="jx-note">Un classement à part : il ne change rien au championnat 🏁 Bourse.</small></div>';
   return zone(tete + htmlJxsCourbe(R, !!ex) +
     '<div class="jx-bloc jxs-cl" data-jxb="jxs"><div class="jx-rh4"><h4 tabindex="-1">🎮 Le champion des jeux <small>points de la saison · touche un nom pour le détail</small></h4>' +
@@ -232,7 +233,7 @@ function htmlStatsJeux() {
   const ap = !jxsSaison() && jxsVisible();   // 🛠️ décembre, admin : choisir entre l'aperçu 2027 et Noël
   const bas = ap ? '<div class="chips jx27-vues" data-jxb="jx27-vues" role="group" aria-label="Quelles stats">' + [["2027", "🎮 2027 · aperçu"], ["noel", "🎄 Noël 2026"]].map(v =>
     '<button type="button" class="chip" data-jx27-vue="' + v[0] + '" aria-pressed="' + (JX27.vue === v[0]) + '">' + v[1] + "</button>").join("") + "</div>" : "";
-  return bas + (jx27On() ? htmlStats2027() : htmlStatsNoel());
+  return bas + (jx27On() ? htmlStats2027() : htmlStatsNoel()) + (typeof htmlLienCartesPostales === "function" ? htmlLienCartesPostales() : "");   // 📸 le lien discret vers les cartes postales
 }
 /* ---------- les noms des jeux (jamais un jeu pas encore ouvert : on ne nomme que ce que le serveur a envoyé) ---------- */
 function jx27Grand(m) { const G = typeof ADM_MJ !== "undefined" ? ADM_MJ[m % 100 - 1] : null; return { ico: G ? G[0] : "🎮", nom: "le grand jeu " + jxDuMois(m) + (G && G[3] ? " · " + G[2] : "") }; }
@@ -276,7 +277,7 @@ function jx27Tuiles(R, X, moi) {
   const T = [], sais = X.per === "saison", quand = sais ? "cette saison" : "en " + jx27Mois(X.per), dans = sais ? "de la saison" : jxDuMois(X.per);
   const vic = {}, pod = {}, foun = {}; let nbJeux = 0;
   X.L.forEach(M => { Object.keys(M.victoires || {}).forEach(n => { vic[n] = (vic[n] || 0) + M.victoires[n]; });
-    [M.grand && M.grand.pts, ...(M.petits || []).map(P => P.pts), M.chasse && M.chasse.pts].forEach(p => { if (!p) return; nbJeux++; Object.keys(p).forEach(n => { if (p[n] >= 2) pod[n] = (pod[n] || 0) + 1; }); });
+    [M.grand && M.grand.pts, ...(M.petits || []).map(P => P.pts), M.chasse && M.chasse.pts, M.enquete && M.enquete.pts].forEach(p => { if (!p) return; nbJeux++; Object.keys(p).forEach(n => { if (p[n] >= 2) pod[n] = (pod[n] || 0) + 1; }); });
     if (M.chasse) Object.keys(M.chasse.pts).forEach(n => { if (M.chasse.pts[n] === 5) foun[n] = (foun[n] || 0) + 1; }); });
   const E = []; X.S.forEach(St => (St.jeux || []).forEach(J => E.push(Object.assign({ mois: St.mois }, J))));
   const ess = x => Object.keys(x.ess || {}).reduce((s, n) => s + (Number(x.ess[n]) || 0), 0), tps = {}, Jn = x => jx27Jeu(X.S.find(s => s.mois === x.mois), x.mois, x.jeu);
@@ -346,6 +347,7 @@ function jx27Tuiles(R, X, moi) {
         txt: J.ico + " " + jx27Maj(J.nom) + " : " + (prov ? (t.L.length > 1 ? "mènent pour l'instant : " : "mène pour l'instant : ") : "1er : ") + q + (plus ? " · " + plus : "") + (essN ? " · " + jxPl(essN, "essai") + " en tout" : "") + ".",
         ved: { t: q + (prov ? " mène " : " gagne ") + J.nom.replace(/^le /, "le ").replace(/[«»]/g, "").trim(), s: J.ico + " " + quoi + " " + dm } }); };
     const jG = (St.jeux || []).find(x => x.t === "grand"), jP = (St.jeux || []).find(x => x.t === "petit"), P = (M.petits || [])[0];
+    if (M.enquete) tuile("q", { ico: "🔎", nom: "l'enquête " + dm }, M.enquete.pts, "enquête", 0, M.enquete.prov, St.enq ? jxPl(St.enq, "enquêteur") : "");   // 🔎 05/12/2026
     if (M.chasse) tuile("f", { ico: "🗝️", nom: "la fouille " + dm }, M.chasse.pts, "fouille", 0, M.chasse.prov, St.fo ? jxPl(St.fo, "trouveur") : "");
     if (P) { const J = jx27Petit(P.jeu, M.mois), r = (St.rec || [])[0]; tuile("p", J, P.pts, "petit jeu", jP ? ess(jP) : 0, P.prov, r ? "record " + jxFr(r.s) + " " + J.unite : ""); }
     if (M.grand) tuile("g", jx27Grand(M.mois), M.grand.pts, "grand jeu", jG ? ess(jG) : 0, M.grand.prov, jG && jG.ges ? jxPl(Object.keys(jG.ess).length, "joueur") : ""); });

@@ -214,7 +214,7 @@ function avBiscuit(c, x, y, s, k, a) {
 }
 /** v20.62 · bornes des scores, les MÊMES que le serveur (app_scripts/versus/Avent.js, VS_AVENT_JEUX) : un score hors bornes n'est ni gardé ni envoyé */
 const AV_BORNES = { cadeaux: [0, 10000], renne: [0, 1500], pile: [0, 400], boules: [0, 10000], memory: [4, 900], cheminees: [0, 5000], flocons: [0, 20000], chaussettes: [0, 5000],
-  bonshommes: [2.5, 30], guirlande: [0, 200], livraison: [0, 5000], biscuits: [0, 8000], rennes: [0, 5], luge: [0, 200000], gobelets: [0, 200], feux: [100, 5000] };
+  bonshommes: [2.5, 30], guirlande: [0, 200], livraison: [0, 5000], biscuits: [0, 8000], rennes: [0, 5], luge: [0, 200000], gobelets: [0, 200], feux: [100, 5000], enquete: [-999999, 5e6] };   // 🔎 l'enquête : bonnes × 1 000 000 − secondes (écrit par le serveur seul)
 // v21.71 (chasseur de failles, serveur V127) : bonshommes au moins 2,5 s (30 touchers, un doigt à la fois, au moins 0,06 s entre deux : ~12 par seconde, déjà hors du commun)
 // 02/12 (Théo : pas de durée maximale) : pour les 9 jeux d'adresse et à vies, au moins 2 fois ce que fait l'« humain parfait » automatique en 20 min
 // (outils-tests/tavent-faisable.js, MESURE=1 TMAX=1200) : une vraie longue partie n'est jamais coupée. Mêmes bornes à mettre côté serveur (versus/Avent.js).
@@ -832,6 +832,7 @@ function avBarreLimite(c, reste, total) { const f = avBorne(reste / total, 0, 1)
 
 /* ---------- Le moteur : un canvas, une boucle, un score pour soi seul ---------- */
 function jeuAvent(zone, id) {
+  if (JEUX_AVENT[id] && JEUX_AVENT[id].enquete) return typeof enqPanneau === "function" ? enqPanneau(zone, aventApercu() ? (enqExemple0(), "exemple") : ENQ_NOEL) : { stop() { } };   // 🔎 pas de canvas
   const J = JEUX_AVENT[id], W = 320, H = 400, dpr = Math.min(2, window.devicePixelRatio || 1);
   zone.innerHTML = '<div class="avj"><canvas class="avj-c" width="' + W * dpr + '" height="' + H * dpr + '" aria-label="' + esc(J.nom) + '"></canvas>' +
     '<div class="avj-voile"><span class="avj-ico" aria-hidden="true">' + J.ico + "</span>" + (J.vies ? '<p class="avj-neuf">❤️ Nouveau : 3 vies, plus de chrono</p>' : "") + (J.parcours ? '<p class="avj-parcours">🧭 Même parcours pour tout le monde</p>' : "") + "<p>" + esc(J.aide) + '</p><p class="avj-rec"></p>' + (J.fantX ? '<div class="avj-fant" hidden></div>' : "") + '<button class="btn acc" type="button" data-avj="go">▶ ' + (J.libre ? "Dessiner" : "Jouer") + "</button></div></div>" +
@@ -921,6 +922,8 @@ function jeuAvent(zone, id) {
 
 /* ---------- Les 24 cases ---------- */
 /* surprises : texte seul, ou une petite scène animée (traîneau). Aucun mot sur ce qui arrive, aucun chiffre sur les joueurs. */
+// 🔎 05/12/2026 (Théo) : l'enquête de la carte 3D de Noël (case 22) ; pas de canvas : ses questions, son chrono et sa vérification sont au serveur (js/24-enquete.js)
+JEUX_AVENT.enquete = { nom: "L'enquête de l'Atelier", ico: "🔎", enquete: true, unite: "", aide: "5 questions sur des détails de la carte 3D de Noël, 5 choix, une seule bonne réponse. Le plus de bonnes réponses, puis le plus rapide.", fmt: v => typeof enqFmt === "function" ? enqFmt(v) : String(v) };
 const CASES_AVENT = {
   1: { type: "scene", ico: "🛷", titre: "Bienvenue dans le calendrier !", texte: "Le traîneau vient de décoller de l'Atelier du Père Noël. Chaque jour jusqu'au 24, une case s'ouvre : des petits jeux de Noël, des surprises… et un cadeau le 24 pour chaque pilote.\n\nUne case par jour : à ouvrir le jour même, sinon elle est perdue ❄️\n\n🏅 Ouvre les 24 cases, chacune le jour même : la plaque Hiver 2026 dorée t'attend le 24. Rien ne compte au championnat, tout est pour le plaisir.\n\n🏆 Chaque jeu a son classement en direct : une fois sa case ouverte (le jour même), rejoue autant que tu veux jusqu'au 24 décembre à 23 h 59. 🎅 Le roi des jeux de Noël (aux points : 5 · 3 · 2 · 1 par jeu, à égalité le plus de ⭐, puis de 2es, de 3es, de 4es places) gagne pour toujours : la plaque Roi de Noël 2026, le houx d'or et la livrée « Roi de Noël »." },
   2: { type: "jeu", jeu: "cadeaux" }, 3: { type: "jeu", jeu: "renne" }, 4: { type: "jeu", jeu: "pile" },
@@ -928,13 +931,13 @@ const CASES_AVENT = {
   6: { type: "jeu", jeu: "boules" }, 7: { type: "jeu", jeu: "memory" }, 8: { type: "jeu", jeu: "cheminees" },
   9: { type: "texte", ico: "🔧", titre: "Les potins de l'Atelier", texte: "À l'Atelier du Père Noël, les lutins mécaniciens ont un secret de fabrication : ils changent les quatre roues d'un traîneau en moins de temps qu'il n'en faut pour emballer une chaussette.\n\nOn raconte même qu'un renne a déjà tenté de doubler par l'intérieur dans le dernier virage. Il a fini dans un tas de rubans." },
   10: { type: "jeu", jeu: "flocons" }, 11: { type: "jeu", jeu: "chaussettes" }, 12: { type: "jeu", jeu: "bonshommes" },
-  13: { type: "compte", ico: "⏳", titre: "Le compte à rebours", texte: "Le 20 décembre, une annonce t'attend dans l'appli. Les lutins gardent l'enveloppe sous clé d'ici là : pas la peine de les chatouiller." },
+  13: { type: "photo", ico: "📸", titre: "Le concours photo de Noël" },   // 📸 05/12/2026 (Théo) : à la place du « compte à rebours » vers l'annonce du 20 ; js/photo.js, serveur versus/Photo.js
   14: { type: "jeu", jeu: "guirlande" }, 15: { type: "jeu", jeu: "livraison" },
   16: { type: "jeu", jeu: "biscuits" },   // v20.62 (Théo) : un 17e vrai jeu à la place de « Devine qui… »
   17: { type: "jeu", jeu: "rennes" }, 18: { type: "jeu", jeu: "aurore" }, 19: { type: "jeu", jeu: "luge" },
   20: { type: "annonce", ico: "📣", titre: "L'annonce est arrivée !", texte: "Aujourd'hui, c'est le grand jour : l'annonce t'attend dans l'onglet Podium. Va la voir !" },
   21: { type: "jeu", jeu: "gobelets" },
-  22: { type: "texte", ico: "🦌", titre: "La blague des rennes", texte: "Que dit un renne qui a fini dernier de la course de Noël ?\n\n… « L'an prochain, je mets le nez rouge devant ! »" },
+  22: { type: "jeu", jeu: "enquete" },   // 🔎 05/12/2026 (Théo) : l'enquête de l'Atelier, à la place de « La blague des rennes » (la case bonus sans jeu la plus proche du 20) ; js/24-enquete.js
   23: { type: "jeu", jeu: "feux" },
   24: { type: "cadeau", ico: "🎁", titre: "Joyeux Noël !", texte: "Un souvenir pour chaque pilote du tour de chauffe : la plaque « Hiver 2026 » et la traînée « Flocons ». Ils sont à toi dès aujourd'hui, à poser sur ta voiture. Merci d'avoir roulé ce premier mois ensemble !" }
 };
@@ -970,7 +973,7 @@ function svgPaquetEntree(jd) {
     '<g transform="rotate(-8 10 28)"><rect x="5" y="24" width="12" height="8.5" rx="2" fill="#FFFDF5"/><text x="11" y="30.7" text-anchor="middle" font-size="7.4" font-weight="800" fill="#6B1420">' + jd + "</text></g></svg>";
 }
 /** la petite ligne au-dessus du titre de la carte */
-function kickerCase(c) { return c.type === "jeu" ? "🎮 Jeu de Noël" : c.type === "cadeau" ? "🎄 Le cadeau de Noël" : c.type === "annonce" ? "📣 Grand jour" : c.type === "scene" ? "🛷 Premier jour" : "🎁 Surprise"; }
+function kickerCase(c) { return c.type === "jeu" && JEUX_AVENT[c.jeu].enquete ? "🔎 Enquête de Noël" : c.type === "jeu" ? "🎮 Jeu de Noël" : c.type === "cadeau" ? "🎄 Le cadeau de Noël" : c.type === "photo" ? "📸 Concours photo" : c.type === "annonce" ? "📣 Grand jour" : c.type === "scene" ? "🛷 Premier jour" : "🎁 Surprise"; }
 /** l'en-tête illustré de la carte (ciel, aurore, lune, traîneau, sapins, guirlande) et son sceau doré « 5 DÉC. » ; le 24 : grand sceau et rayons dorés */
 function htmlEnteteCase(n) {
   return '<div class="av-entete"><svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="av-ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B1640"/><stop offset="1" stop-color="#2B4A8F"/></linearGradient>' +
@@ -1163,7 +1166,7 @@ if (typeof window.rendreClassement === "function") { const f0 = window.rendreCla
 /* ---------- 🎄 Avent 26/11 (Théo, 26/11) · la COURSE AU ROI DE NOËL : le classement général des jeux, en direct, en haut du Classement en décembre 2026 ----------
    Les pilotes classés AUX POINTS (5·3·2·1 par jeu), puis ⭐, 2es, 3es, 4es places, puis l'ordre du serveur (le premier à avoir atteint son dernier record). Seulement des places
    et des nombres de jeux, jamais un score d'argent. Un toucher : qui mène chaque jeu. Le 25 : le résultat final et le roi. */
-const AV_JEUX_CLASSES = Object.keys(AV_BORNES);   // les 16 jeux à score (le dessin de l'aurore n'a pas de classement)
+const AV_JEUX_CLASSES = Object.keys(AV_BORNES);   // les 17 jeux à score, enquête comprise (le dessin de l'aurore n'a pas de classement)
 /** ce que gagne tout le monde ; avant le 24, le cadeau du 24 reste une surprise (relecture jeu-joueur) */
 function avPourTous() { return "Pour tous : " + (aventNum() < 20261224 ? "un cadeau le 24" : "le souvenir du 24 (plaque Hiver 2026 + traînée Flocons)") + ", la plaque dorée si 24/24, une ⭐ par jeu gagné"; }
 /* 👑 03/12/2026 (Théo) · LE roi de Noël AUX POINTS : 5·3·2·1 par jeu (1er à 4e), à égalité le plus de ⭐ (1res places), puis de 2es, de 3es, de 4es places.
@@ -1182,6 +1185,7 @@ function courseRoiAvent() {
   const ligne = n => t[n] = t[n] || { nom: n, or: 0, argent: 0, bronze: 0, quatre: 0, jeux: 0, essais: 0, pts: 0 };
   noms.forEach(ligne);
   AV_JEUX_CLASSES.forEach(jeu => classementJeuAvent(jeu).forEach((x, k) => { const o = ligne(x.nom); o.jeux++; o.essais += x.essais || 0; o.pts += AV_POINTS_ROI[k] || 0; if (k === 0) o.or++; else if (k === 1) o.argent++; else if (k === 2) o.bronze++; else if (k === 3) o.quatre++; }));   // ✋ essais : la somme des jeux classés
+  const B = S && S.photoBonus || {}; Object.keys(B).forEach(n => { if (t[n] || noms.indexOf(n) >= 0) { const o = ligne(n); o.pts += B[n]; o.photo = B[n]; } });   // 📸 +2 au gagnant du concours photo (serveur : vsPhotoBonusAvent_)
   const rg = n => { const i = ordre.indexOf(n); return i < 0 ? 99 : i; };
   return Object.values(t).sort((a, b) => (auxPoints ? b.pts - a.pts : 0) || b.or - a.or || b.argent - a.argent || (auxPoints ? b.bronze - a.bronze || b.quatre - a.quatre : 0) || (b.jeux ? 1 : 0) - (a.jeux ? 1 : 0) || rg(a.nom) - rg(b.nom) || noms.indexOf(a.nom) - noms.indexOf(b.nom));
 }
@@ -1191,7 +1195,7 @@ function htmlCourseRoi() {
   const roi = fige ? aventRoiNoel() || (l[0] && l[0].pts ? l[0].nom : null) : null, i = l.findIndex(x => x.nom === moi), n = AV_JEUX_CLASSES.length;
   const tete = fige ? '<span class="avr-h"><b>🎅 Roi des jeux de Noël 2026' + (roi ? " : " + esc(roi) : "") + "</b><small>résultat final · figé le 24 décembre à 23 h 59</small></span>" + REGLE_ROI
     : '<span class="avr-h"><b>🎄 Course au roi de Noël</b><small>en direct · ' + n + " jeux classés · tout se fige le 24 décembre à 23 h 59</small></span>" + REGLE_ROI;
-  const L = '<ol class="avr-l">' + l.map((x, k) => '<li class="' + (x.nom === moi ? "moi" : "") + (x.jeux ? "" : " zero") + '"><span class="avr-p">' + (x.jeux ? MED[k] || k + 1 + "e" : "–") + '</span><span class="avr-n">' + esc(x.nom) + (x.nom === moi ? " <small>(toi)</small>" : "") + (fige && x.nom === roi ? " 🎅" : "") + '</span><span class="avr-s"><b>' + x.pts + " pt" + (x.pts > 1 ? "s" : "") + "</b>" + (x.or ? " · ⭐ " + x.or : "") + '</span><small class="avr-j">' + x.jeux + "/" + n + " jeux" + (x.essais ? '<i class="av-ess">' + esc(texteEssaisAv(x.essais)) + "</i>" : "") + "</small></li>").join("") + "</ol>" +
+  const L = '<ol class="avr-l">' + l.map((x, k) => '<li class="' + (x.nom === moi ? "moi" : "") + (x.jeux ? "" : " zero") + '"><span class="avr-p">' + (x.jeux ? MED[k] || k + 1 + "e" : "–") + '</span><span class="avr-n">' + esc(x.nom) + (x.nom === moi ? " <small>(toi)</small>" : "") + (fige && x.nom === roi ? " 🎅" : "") + (x.photo ? ' <small class="avr-ph" title="Gagnant du concours photo">📸 +' + x.photo + "</small>" : "") + '</span><span class="avr-s"><b>' + x.pts + " pt" + (x.pts > 1 ? "s" : "") + "</b>" + (x.or ? " · ⭐ " + x.or : "") + '</span><small class="avr-j">' + x.jeux + "/" + n + " jeux" + (x.essais ? '<i class="av-ess">' + esc(texteEssaisAv(x.essais)) + "</i>" : "") + "</small></li>").join("") + "</ol>" +
     (l.some(x => x.essais) ? '<small class="av-ess-aide">✋ ' + esc(aideEssaisAv()) + "</small>" : "");
   const rang = i >= 0 && l[i].jeux ? '<span class="avr-rang">' + (fige ? "Ton rang final" : "Ton rang") + " : <b>" + (i ? i + 1 + "e" : "1er") + "</b> sur " + l.length + " · " + l[i].jeux + " jeu" + (l[i].jeux > 1 ? "x" : "") + " sur " + n + " joué" + (l[i].jeux > 1 ? "s" : "") + "</span>"
     : i >= 0 && !fige ? '<span class="avr-rang">Joue à un jeu d\'une case que tu as ouverte pour entrer dans la course</span>' : "";
@@ -1267,9 +1271,11 @@ function ouvrirCaseAvent(n, apres, depuis) {
   document.querySelectorAll(".av-case").forEach(x => { if (x.jeu) x.jeu.stop(); x.remove(); });   // Avent 26/11 : l'ancienne partie s'arrête avec sa case
   const c = CASES_AVENT[n], o = document.createElement("div"); o.className = "av-case"; o.dataset.n = n; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true");
   let corps = "", inst = null;
-  if (c.type === "jeu") corps = '<div class="av-jeu"></div>' + (aventApercu() ? "" : '<div class="av-clas" data-jeu="' + c.jeu + '">' + htmlClassementAvent(c.jeu) + "</div>");   // 🏆 Avent 26/11 : le classement en direct, sous le jeu
+  if (c.type === "jeu" && JEUX_AVENT[c.jeu].enquete) corps = '<div class="av-jeu"></div>';   // 🔎 l'enquête pose elle-même sa correction et son classement (bonnes réponses puis temps)
+  else if (c.type === "jeu") corps = '<div class="av-jeu"></div>' + (aventApercu() ? "" : '<div class="av-clas" data-jeu="' + c.jeu + '">' + htmlClassementAvent(c.jeu) + "</div>");   // 🏆 Avent 26/11 : le classement en direct, sous le jeu
   else if (c.type === "scene") corps = '<div class="av-jeu av-scene"></div><p class="av-t">' + esc(c.texte) + "</p>";
   else if (c.type === "compte") { const r = joursAvantAnnonce(); corps = '<div class="av-rebours"><span>' + (r > 0 ? "J-" + r : "🎉") + "</span><small>" + (r > 1 ? "avant l'annonce du 20 décembre" : r === 1 ? "demain, l'annonce !" : "l'annonce est arrivée") + '</small></div><p class="av-t">' + esc(c.texte) + "</p>"; }
+  else if (c.type === "photo") corps = '<div class="ph-zone" aria-live="polite"></div>';   // 📸 le concours photo des cartes 3D (js/photo.js)
   else if (c.type === "cadeau") corps = htmlCadeauAvent() + '<p class="av-t">' + esc(c.texte) + '</p><div class="av-records">' + htmlRecordsAvent() + "</div>";
   else corps = '<p class="av-t">' + esc(c.texte) + "</p>";
   const bouton = c.type === "cadeau" ? '<button class="btn acc" type="button" data-av-ecurie>🏎️ Équiper maintenant</button>' : c.type === "annonce" ? '<button class="btn acc" type="button" data-av-podium>📣 Revoir l\'annonce</button>' : "";   // v20.80 : dans la rangée du bas, sous les 24 points
@@ -1282,6 +1288,7 @@ function ouvrirCaseAvent(n, apres, depuis) {
     k.style.transformOrigin = Math.round(depuis.left + depuis.width / 2 - r.left) + "px " + Math.round(depuis.top + depuis.height / 2 - r.top) + "px"; k.classList.add("nait"); } catch (e) { } }
   if (c.type === "jeu") { inst = jeuAvent(o.querySelector(".av-jeu"), c.jeu); chargerAvent(8000); }
   else if (c.type === "scene") inst = sceneTraineau(o.querySelector(".av-scene"));
+  else if (c.type === "photo") { inst = typeof photoMonter === "function" ? photoMonter(o.querySelector(".ph-zone")) : null; sonAvent("grelots"); }
   else if (c.type === "cadeau") { chargerAvent(true); try { if (typeof confettis === "function") confettis("confettis"); else sonAvent("fin"); } catch (e) { } }
   else sonAvent("grelots");
   o.jeu = inst;   // v20.62 : l'état de la partie, lisible par les tests

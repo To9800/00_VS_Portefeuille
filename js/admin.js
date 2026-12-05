@@ -74,6 +74,7 @@ function htmlOutils() {
   let h = '<div class="adm-etiq">👁️ Voir comme un joueur, à la date</div><div class="chips adm-chips">' + dates.map(([d, l]) => '<button class="chip" type="button" data-dsim="' + d + '" aria-pressed="' + (vueJoueur() && ds === d) + '">' + esc(l) + "</button>").join("") + "</div>" +
     htmlDateParDate() +
     admTuile('data-batres="1"', "🗝️", "Trésor en bac à sable", "sur la page Course, en 📺 Visite, avec un exemple inventé (rien n'est envoyé)") +
+    admTuile('data-baenq="1"', "🔎", "Exemple d'enquête", "2 questions inventées (jamais celles du vrai jeu) ; rien n'est compté ni envoyé") +
     admTuile('data-baunique="1"', "👑", "Cérémonie « Unique » du millionnaire", "le coffre royal ; aperçu pour toi seul, rien n'est enregistré ni envoyé");   // v21.86
   if (apercuVisible("avent")) h += admTuile('data-baavent="1"', "🎄", "Avent : toutes les cases", "jeux compris ; rien n'est gardé ni envoyé", '<em class="fin">→ ' + sortieApercu("avent") + "</em>");
   if (estAdmin() && typeof etapesJeu === "function") {
@@ -176,6 +177,7 @@ function brancherBlocAdmin(blk) {
     else if (ds.dsim !== undefined) { if (!adminActif()) return; stock.set("versus.apercuSaison", "0"); stock.set("versus.vueJoueur", joueurAdmin()); if (ds.dsim) stock.set("versus.dateSim", ds.dsim); else stock.del("versus.dateSim"); rechargerSurAdmin(); }
     else if (ds.dmois) { if (!adminActif()) return; sesSet("versus.admMois", ds.dmois); const c = blk.querySelector("#adm-corps-outils"); if (c) { c.innerHTML = htmlOutils(); const n = c.querySelector('[data-dmois="' + ds.dmois + '"]'); if (n) n.focus(); } }   // 📅 un autre mois : ses jours clés
     else if (ds.djour) allerDateSim(ds.djour);
+    else if (ds.baenq) { if (adminActif() && typeof enqExemple === "function") enqExemple(); }   // 🔎 js/24-enquete.js
     else if (ds.bamj) admLancer("mj" + (+ds.bamj - 202700), () => apercuMJ(+ds.bamj));   // 🎲 js/9-minijeux.js
     else if (ds.baticket) admLancer("mj10", apercuTicket);
     else if (ds.bacirc) admLancer("circuits", () => ouvrirCircuits2027());

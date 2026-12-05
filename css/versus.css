@@ -3669,6 +3669,31 @@ body.sem-ouvert > *:not(.sem-ov):not(.toast) { display: none !important; }   /* 
 .aw-stats .btn { margin-top: 6px; }
 @media (prefers-reduced-motion: reduce) { .aw-c, .aw-barre i { transition: none; } }
 
+/* 🔎 L'enquête des cartes 3D (05/12/2026, js/24-enquete.js) : mêmes codes que les cases de l'Avent (texte clair sur la nuit bleue) */
+.enq { text-align: left; }
+.enq-intro, .enq-pts, .enq-tease { font: 500 14px/1.45 var(--f-text); color: #E6EDF8; margin: 8px 0; }
+.enq-pts { font-size: 13px; color: #FFE596; }
+.enq-tease { margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); font-weight: 600; }
+.enq-barre { position: sticky; top: -16px; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 -4px 8px; padding: 8px 10px; border-radius: 12px; background: #13224A; box-shadow: 0 4px 14px rgba(0,0,0,.35); font: 600 14px/1.3 var(--f-text); color: #fff; }
+.enq-barre b { color: #FFE596; font-variant-numeric: tabular-nums; }
+.enq-q, .enq-cor { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.enq-q > li, .enq-cor > li { padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); }
+.enq-q p, .enq-cor p { margin: 0 0 8px; font: 500 14.5px/1.4 var(--f-text); color: #fff; }
+.enq-cor p:last-child { margin: 0; }
+.enq-cor li.ok { border-color: rgba(61,220,151,.55); }
+.enq-cor li.ko { border-color: rgba(255,90,110,.55); }
+.enq-bonne b { color: #3DDC97; }
+.enq-ch { display: grid; gap: 6px; }
+.enq-ch .btn { width: 100%; justify-content: flex-start; text-align: left; white-space: normal; min-height: 44px; color: #fff; border-color: rgba(255,255,255,.28); }
+.enq-ch .btn[aria-pressed="true"] { background: rgba(247,207,85,.25); border-color: #F7CF55; box-shadow: inset 0 0 0 1.5px #F7CF55; }
+.enq-ch .btn:disabled { opacity: .55; }
+.enq-ch .btn[aria-pressed="true"]:disabled { opacity: 1; }
+.enq-ok { margin: 8px 0 0 !important; font-size: 13px !important; color: #FFE596 !important; }
+.enq-res { margin: 4px 0 10px; font: 600 16px/1.3 var(--f-text); color: #fff; }
+.enq-res b { color: #FFE596; }
+.enq .av-clas { margin-top: 14px; }
+.enq-pill { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 59; max-width: calc(100% - 32px); padding: 11px 16px; border: 0; border-radius: 999px; background: #13224A; color: #fff; font: 700 14px/1.2 var(--f-text); box-shadow: 0 8px 24px rgba(0,0,0,.4), inset 0 0 0 1.5px #F7CF55; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+
 /* ==========================================================================================
    VERSION ORDINATEUR (Théo, 27/11) · grand écran + souris seulement
    Tout ce bloc ne vaut que sous html.ordi : classe posée par js/ordi.js quand
@@ -4403,3 +4428,53 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .liaison-res .jauge-srv div.jg-barre { display: block; padding: 0; border-top: 1px solid var(--rule); }
 .liaison-res .jauge-srv div.btn-row { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px; border-top: 0; }
 .liaison-res .jauge-srv .jg-fam b { font-family: var(--f-num); }
+
+/* ==========================================================================================
+   📸 LE CONCOURS PHOTO DES CARTES 3D (05/12/2026, js/photo.js) · dans la carte sombre de l'Avent (case 13), la barre de prise de vue, la vitrine
+   ========================================================================================== */
+.ph-zone { text-align: left; margin: 12px 0; color: #E6EDF8; }
+.ph-att, .ph-t { font: 500 15px/1.5 var(--f-text); margin: 0 0 10px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); }
+.ph-banniere { margin: 0 0 10px; padding: 12px 14px; border-radius: 14px; background: linear-gradient(135deg, #F7CF55, #E9A93A); color: #2A1A00; font: 800 16px/1.35 var(--f-text); text-align: center; box-shadow: 0 6px 18px rgba(247,207,85,.25); }
+.ph-compte { margin: 10px 0 4px; font: 600 15px/1.4 var(--f-text); text-align: center; font-variant-numeric: tabular-nums; }
+.ph-compte b { color: #F7CF55; }
+.ph-quand, .ph-regle { margin: 6px 0 0; font: 500 13px/1.45 var(--f-text); color: #B9C6E0; }
+.ph-cadre { display: block; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; background: linear-gradient(110deg, rgba(255,255,255,.06) 30%, rgba(255,255,255,.14) 50%, rgba(255,255,255,.06) 70%) 0 0 / 300% 100%; animation: phCharge 1.4s linear infinite; }
+.ph-cadre.ok, .ph-cadre:has(img[src]) { animation: none; background: #0B1430; }
+.ph-cadre img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ph-cadre img:not([src]) { visibility: hidden; }
+@keyframes phCharge { to { background-position: -300% 0; } }
+@media (prefers-reduced-motion: reduce) { .ph-cadre { animation: none; } }
+.ph-mienne { display: grid; grid-template-columns: 112px 1fr; gap: 10px; align-items: center; margin: 8px 0; }
+.ph-mienne small { font: 500 13px/1.4 var(--f-text); color: #CFE0FF; }
+.ph-grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+.ph-it { position: relative; padding: 0; border: 2px solid rgba(255,255,255,.15); border-radius: 12px; background: none; cursor: pointer; overflow: hidden; }
+.ph-it .ph-cadre { border-radius: 0; }
+.ph-it.choisie { border-color: #F7CF55; box-shadow: 0 0 0 2px rgba(247,207,85,.35); }
+.ph-it.mienne { cursor: default; opacity: .6; border-style: dashed; }
+.ph-it:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.ph-badge { position: absolute; top: 6px; left: 6px; min-width: 30px; height: 30px; padding: 0 8px; border-radius: 15px; display: grid; place-items: center; background: #F7CF55; color: #2A1A00; font: 800 16px/1 var(--f-num); font-style: normal; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
+.ph-badge.moi { background: rgba(10,18,42,.85); color: #fff; font: 700 12px/1 var(--f-text); }
+.ph-res { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 8px; }
+.ph-res li { display: grid; grid-template-columns: 112px 1fr; gap: 10px; align-items: center; padding: 6px; border-radius: 12px; background: rgba(255,255,255,.06); }
+.ph-res li.or { background: rgba(247,207,85,.16); box-shadow: inset 0 0 0 1.5px #F7CF55; }
+.ph-rl b { display: block; font: 700 15px/1.3 var(--f-text); }
+.ph-rl small { font: 500 13px/1.35 var(--f-text); color: #B9C6E0; }
+.ph-barre { position: fixed; left: 12px; right: 12px; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); z-index: 60; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; border-radius: 16px; background: #13224A; color: #fff; box-shadow: 0 10px 28px rgba(0,0,0,.45), inset 0 0 0 1.5px #F7CF55; font: 600 14px/1.35 var(--f-text); }
+.ph-barre > span { flex: 1 1 180px; }
+.ph-barre > div { display: flex; gap: 8px; margin-left: auto; }
+.ph-barre .btn.ghost { color: #fff; border-color: rgba(255,255,255,.4); }
+.ph-apercu { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 16px; background: rgba(5,10,25,.82); }
+.ph-ap-c { width: min(100%, 440px); padding: 16px; border-radius: 18px; background: #16224A; color: #fff; text-align: center; display: grid; gap: 10px; }
+.ph-ap-c b { font: 800 18px/1.2 var(--f-display); }
+.ph-ap-c img { width: 100%; border-radius: 12px; display: block; }
+.ph-ap-c small { color: #CFE0FF; font: 500 13px/1.4 var(--f-text); }
+.ph-ap-c .btn.ghost { color: #fff; border-color: rgba(255,255,255,.4); }
+.avr-ph { color: var(--gold); font-weight: 700; white-space: nowrap; }
+.ph-cp-l { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 8px 0 4px; }
+.ph-cp-it { margin: 0; padding: 6px; border-radius: 14px; background: var(--panel); border: 1px solid var(--rule); }
+.ph-cp-it .ph-cadre { background: var(--panel-2); animation: none; }
+.ph-cp-it figcaption { padding: 6px 2px 2px; display: grid; gap: 2px; }
+.ph-cp-it figcaption b { font: 700 14px/1.3 var(--f-text); color: var(--ink); text-transform: capitalize; }
+.ph-cp-it figcaption small { font: 500 12px/1.35 var(--f-text); color: var(--ink-2); }
+.ph-lien { margin: 14px 0 0; text-align: center; }
+.ph-lien .lien { background: none; border: 0; padding: 8px; color: var(--ink-2); font: 600 14px/1.3 var(--f-text); text-decoration: underline; cursor: pointer; }

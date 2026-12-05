@@ -57,6 +57,15 @@ function etat() {
     if (!tTres) manque.push("test");
     jeux.push({ d: m * 100 + 16, type: "fouille", id: ci, ico: "🗝️", nom: "La fouille de " + MOIS[m % 100 - 1], manque });
   }
+  // 🔎 l'enquête de la carte 3D (Théo, 05/12/2026) : Noël le 22/12 (case de l'Avent), puis chaque mois de 2027 le 16. On ne lit QUE le nombre
+  // de questions écrites au serveur (versus/Enquete.js) : jamais leur texte ni leurs réponses (secret, ce dépôt est public).
+  const ENQ = {}; try { const ctx = {}; vm.runInNewContext(lire(path.join(V, "Enquete.js")) + "\n;this.L = VS_ENQUETES.map(E => [E.id, (E.questions || []).length]);", ctx); ctx.L.forEach(([id, n]) => { ENQ[id] = n; }); } catch (e) { }
+  const tEnq = existe(path.join(S, "outils/tester-enquete.js"));
+  for (let m = 202612; m <= 202712; m = m % 100 === 12 ? m + 89 : m + 1) {
+    const n = ENQ[m] || 0, manque = [];
+    if (n < 5) manque.push(n ? "questions (" + n + "/5)" : "enquête à écrire"); if (!tEnq) manque.push("test");
+    jeux.push({ d: m === 202612 ? 20261222 : m * 100 + 16, type: "enquete", id: String(m), ico: "🔎", nom: "L'enquête " + (m === 202612 ? "de Noël" : (/^[aeiouo]/.test(MOIS[m % 100 - 1]) ? "d'" : "de ") + MOIS[m % 100 - 1]), q: n, manque });
+  }
   return jeux.sort((a, b) => a.d - b.d || a.type.localeCompare(b.type));
 }
 function texte(jeux) {

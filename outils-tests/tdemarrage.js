@@ -34,7 +34,7 @@ const SC = {
     return null; } },
   janvier: { quand: "2027-01-05T10:00:00", jusqua: 202612, ver: true, attendus: ["classement", "tresor", "carte", "ver", "tickets", "semaine"], rep(c) {
     if (c.action === "semaine") return { ok: true, ouvert: true, maintenant: Date.parse("2027-01-05T10:00:00"), aujourdhui: 20270105, mois: 202701,
-      semaines: [[1, "marteleurs", 20270108, 20270131], [2, "embuscade", 20270116, 20270131]].map(([s, jeu, debut, fin]) => ({ s, cle: "202701-" + s, jeu, debut, fin, etat: "avenir" })) };   // V139 : les 2 petits jeux du mois
+      semaines: [[1, "marteleurs", 20270108, 20270131]].map(([s, jeu, debut, fin]) => ({ s, cle: "202701-" + s, jeu, debut, fin, etat: "avenir" })) };   // un seul petit jeu par mois, ouvert le 8 (Théo, 05/12/2026)
     if (c.action === "data") return donnees({ role: "perso", nom: "Kévin" }, 202612);
     if (c.action === "tresors") return TRES("silverstone", 2027, 1);
     if (c.action === "avent") return { ok: true, ouvert: true, repart: 1, fige: true, cases: [1, 2], mes: {}, classements: {}, dores: [], doresFinal: true, gagnants: {}, roi: [] };

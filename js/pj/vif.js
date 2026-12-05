@@ -1,4 +1,4 @@
-/* Versus · ✨ LE VIF D'OR (petit jeu n°2 de février 2027, du 16 à la fin du mois · univers « L'école des sorciers ») · base commune : js/23-pj.js
+/* Versus · ✨ LE VIF D'OR (EN RÉSERVE : petit jeu retiré du calendrier le 05/12/2026, gardé pour un nouveau décor en mai-août 2027 · univers « L'école des sorciers ») · base commune : js/23-pj.js
    Le geste : GARDER LE DOIGT SUR UNE CIBLE QUI ZIGZAGUE. Le vif d'or file au-dessus du terrain ; ton filet d'attrapeur est juste AU-DESSUS
    de ton doigt (le doigt ne cache jamais le vif). Tant que le vif est dans le cercle du filet, la jauge de capture monte ; pleine, c'est une
    capture complète (+100). Lâché trop longtemps, la jauge se vide : le vif s'échappe (une vie).

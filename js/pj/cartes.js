@@ -1,4 +1,4 @@
-/* Versus · 🃏 LE CHÂTEAU DE CARTES (petit jeu n°1 de mars 2027, du 8 à la fin du mois · univers « Le pays des merveilles ») · base commune : js/23-pj.js
+/* Versus · 🃏 LE CHÂTEAU DE CARTES (EN RÉSERVE : petit jeu retiré du calendrier le 05/12/2026, gardé pour un nouveau décor en mai-août 2027 · univers « Le pays des merveilles ») · base commune : js/23-pj.js
    Le geste : TOUCHER POUR LÂCHER la carte qui se balance au bout de son ruban, au-dessus du château de la Reine. Elle tombe tout droit et
    se pose sur l'étage du dessus : la partie qui dépasse est COUPÉE (elle tombe), le château s'amincit à chaque imprécision.
    · Pose parfaite (à 6 px près du milieu) : la carte retrouve toute sa largeur (★).

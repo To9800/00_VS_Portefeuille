@@ -1,7 +1,7 @@
 /* Test (04/12/2026, Théo : « fais-moi l'ensemble des mini-jeux ») · v22.14 · les 33 petits jeux de février à décembre 2027 (js/21-petits-jeux.js).
    V139 (04/12, formule « fouille + 2 petits jeux ») : ces 33 jeux sont en RÉSERVE (le fichier n'est plus chargé par l'appli). Ce test le charge à la
    main et vérifie qu'ils tiennent toujours debout : chacun se lance (jeuSemaine, aperçu), se joue 3 s (touchers et glissés automatiques) sans erreur,
-   dessine son décor (pas une toile vide) ; rien n'est envoyé au serveur ; l'appli ne charge pas la réserve ; SEM_JEUX ne contient que les nouveaux jeux (janvier, février).
+   dessine son décor (pas une toile vide) ; rien n'est envoyé au serveur ; l'appli ne charge pas la réserve ; SEM_JEUX ne contient que les nouveaux jeux (un par mois).
    Fausses données (serveurs Google interceptés). Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/tpetits-jeux.js */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
@@ -99,7 +99,7 @@ const ONGLET = async (p, o) => { await p.evaluate(o => document.querySelector("#
   await p.addScriptTag({ url: "js/21-petits-jeux.js" }); await p.waitForTimeout(200);
   const L = await p.evaluate(() => Object.keys(SEM_PREVU).flatMap(m => Object.keys(SEM_PREVU[m]).map(s => [m + "-" + s, SEM_PREVU[m][s]])));
   ok(L.length === 33, "33 petits jeux de février à décembre (3 par mois)", L.length);
-  ok(await p.evaluate(() => Object.keys(SEM_JEUX).length >= 2 && Object.keys(SEM_JEUX).every(k => /^2027(0[1-9]|1[01])$/.test(k)) && Object.values(SEM_JEUX).every(m => Object.values(m).every(id => typeof PJ_CAT !== "undefined" && PJ_CAT[id]))), "chez les joueurs, seuls les nouveaux petits jeux existent (SEM_JEUX : des mois de 2027, tous de la base commune js/23-pj.js), aucun de la réserve", null);
+  ok(await p.evaluate(() => Object.keys(SEM_JEUX).length >= 2 && Object.keys(SEM_JEUX).every(k => /^2027(0[1-9]|1[01])$/.test(k)) && Object.values(SEM_JEUX).every(id => typeof id === "string" && typeof PJ_CAT !== "undefined" && PJ_CAT[id])), "chez les joueurs, seuls les nouveaux petits jeux existent (SEM_JEUX : des mois de 2027, tous de la base commune js/23-pj.js), aucun de la réserve", null);
   const ids = new Set(L.map(x => x[1])); ok(ids.size === 33, "33 noms différents", ids.size);
   for (const [cle, id] of L) {
     await p.evaluate(([c, id]) => { const ov = document.createElement("div"); ov.className = "sem-ov"; ov.innerHTML = '<div class="sem-carte"><h3>' + SEM_DEFS[id].ico + " " + SEM_DEFS[id].nom + '</h3><div class="sem-jeu"></div></div>';

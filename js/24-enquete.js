@@ -1,24 +1,24 @@
 /* ==========================================================================
    🔎 L'enquête des cartes 3D (Théo, 05/12/2026)
    5 questions sur des détails de la carte 3D, 5 choix, une seule bonne réponse, les mêmes pour tous. Pas d'indice, pas de clavier.
-   Classement : le plus de bonnes réponses, puis le plus rapide. Le chrono part quand on commence ; une réponse validée est définitive.
-   Points 5·3·2·1 (comme un petit jeu). Noël 2026 : case 22 de l'Avent (à la place de la blague des rennes), compte pour le roi de Noël.
-   2027 : chaque mois, du 16 au dernier jour, sur la carte de la fouille du mois (4e famille du classement 🎮 des jeux).
-   🔒 SECRET : les vraies questions et leurs réponses vivent SEULEMENT sur le serveur (app_scripts/versus/Enquete.js, V146) :
-   rien ici. Le serveur n'envoie le texte des questions qu'à qui a lancé son chrono (à partir du jour d'ouverture, admin compris),
-   et la correction seulement à qui a répondu aux 5 (ou une fois l'enquête fermée). Le chrono et la vérification sont au serveur.
-   Où répondre (le plus simple au téléphone) : le panneau des questions (dans la case, ou dans sa fenêtre en 2027) a un bouton
-   « 🗺️ Voir la carte 3D » qui ferme le panneau et ouvre la piste en 📺 Visite ; une pastille flottante « 🔎 Enquête · 2/5 · ⏱️ »
-   rouvre le panneau d'un toucher. Rien ne se perd : le serveur garde le départ du chrono et chaque réponse.
-   L'« Exemple d'enquête » (admin seul, 🛠️ Admin › 🧰 Outils ou Jeux › aperçu) : 2 questions INVENTÉES sur l'appli, jamais dans
-   le vrai jeu, jouées sur l'appareil, rien n'est envoyé ni compté. Tests : outils-tests/tenquete.js
+   Classement : le plus de bonnes réponses, puis le temps. Points 5·3·2·1. Noël 2026 : case 22 de l'Avent (à la place de la blague
+   des rennes), compte pour le roi de Noël. 2027 : chaque mois du 16 au dernier jour, sur la carte de la fouille du mois.
+   ⏱️ DÉROULÉ (Théo, 05/12/2026) : la case ne montre que la règle et « Lancer l'enquête » (comme la fouille). Les questions s'affichent
+   UNE À UNE, seulement dans la carte 3D en plein écran (un panneau par-dessus la vue). Une réponse validée est définitive et la suivante
+   s'affiche aussitôt. Pause possible seulement ENTRE deux questions (« Question suivante » ou « ⏸️ Pause ») : jamais pendant une question.
+   Le chrono ne tourne que pendant les questions (de l'envoi par le serveur à la réponse) ; appli fermée en pleine question : le chrono
+   continue au serveur, on retrouve la même question. Fin : ✅/❌, bonnes réponses, classement en direct, puis dans la case (figée).
+   🔒 SECRET : les vraies questions vivent SEULEMENT sur le serveur (app_scripts/versus/Enquete.js) : rien ici. Le serveur n'envoie
+   que la question en cours, la correction seulement à qui a fini. L'« Exemple d'enquête » (admin seul) : 2 questions INVENTÉES,
+   même déroulé, joué sur l'appareil, rien n'est envoyé ni compté. Tests : outils-tests/tenquete.js
    ========================================================================== */
-const ENQ = { srv: null, t: 0, dec: 0, echec: false, occupe: false, sel: {}, pill: null, ex: null, tic: 0 };
+const ENQ = { srv: null, t: 0, dec: 0, echec: false, occupe: false, sel: {}, ex: null, tic: 0, jeu: null, pause: null };
 const ENQ_NOEL = 202612;
 const ENQ_TEASE = "🔎 Ce type d'enquête reviendra chaque mois de 2027, sur la carte du mois.";
-const ENQ_AIDE = "5 questions sur des détails de la carte 3D (page Course, vue 📺 Visite). Pour chacune, 5 choix et une seule bonne réponse. " +
-  "Le chrono part quand tu commences ; une réponse validée est définitive. Classement : le plus de bonnes réponses, puis le plus rapide. " +
-  "Tu peux aller voir la carte quand tu veux : ton chrono et tes réponses sont gardés.";
+const ENQ_AIDE = "5 questions sur des détails de la carte 3D. Elles s'affichent une à une, sur la carte 3D en plein écran : explore-la pour trouver. " +
+  "Pour chacune, 5 choix et une seule bonne réponse ; une réponse validée est définitive. " +
+  "Le chrono ne tourne que pendant les questions : entre deux, « Question suivante » ou « ⏸️ Pause » (jamais de pause pendant une question). " +
+  "Classement : le plus de bonnes réponses, puis le plus rapide.";
 /** les 2 questions INVENTÉES de l'exemple (admin) : sur l'appli, pas sur une carte ; jamais dans le vrai jeu */
 const ENQ_EX_Q = [
   { q: "Question inventée (exemple) : dans quel onglet se trouve la piste de la course ?", choix: ["📜 Journal", "🏁 Bourse › Course", "⚙️ Réglages", "🎮 Jeux › Objets", "👤 Moi"], bonne: 1 },
@@ -31,6 +31,7 @@ function enqJourTxt(j) { j = +j || 0; return (j % 100 === 1 ? "1er" : String(j %
 function enqScore(b, s) { return b * 1e6 - Math.min(999999, Math.max(0, Math.round(s))); }
 function enqDecode(v) { const b = Math.ceil(v / 1e6); return { b, s: b * 1e6 - v }; }
 function enqFmt(v) { const d = enqDecode(+v || 0); return d.b + "/5 · " + enqDuree(d.s); }
+function enqIdDe(x) { return x === "exemple" ? "exemple" : +x; }
 
 /* ---------- le serveur ---------- */
 function enqDe(id) {
@@ -49,7 +50,7 @@ async function enqCharger(force) {
   if ((typeof simulation === "function" && simulation()) || (!force && Date.now() - ENQ.t < 20000)) return;
   ENQ.t = Date.now();
   try { const r = await posterAdmin({ action: "enquete", op: "etat" }); ENQ.echec = !enqRecevoir(r); } catch (e) { ENQ.echec = true; }
-  enqMaj();
+  enqMaj(); enqReprise();
 }
 /** 🎄 l'enquête de Noël finie : mon score rejoint les records de l'Avent (le roi et les stats de Noël la comptent comme un jeu) */
 function enqNoterAvent() {
@@ -57,67 +58,63 @@ function enqNoterAvent() {
     const R = recordsAvent(), sc = enqScore(v.moi.bonnes, v.moi.s); if (R.enquete !== sc) { R.enquete = sc; stock.set("versus.aventRecords", JSON.stringify(R)); } } catch (e) { }
 }
 async function enqAgir(id, corps) {
-  if (id === "exemple") { enqExAgir(corps); enqMaj(); return; }
-  if (ENQ.occupe) return; ENQ.occupe = true; enqMaj();
+  if (id === "exemple") { enqExAgir(corps); enqApres(id); return true; }
+  if (ENQ.occupe) return false; ENQ.occupe = true; enqDessinerJeu();
   let r = null; try { r = await posterAdmin(Object.assign({ action: "enquete", id }, corps)); } catch (e) { r = null; }
   ENQ.occupe = false;
-  if (r && r.ok) { enqRecevoir(r); if (r.deja && r.message) toast(r.message); const v = enqDe(id); if (v && v.moi && v.moi.fini && v.avent && typeof chargerAvent === "function") chargerAvent(true); }
-  else toast((r && r.message) || "📶 Pas de réponse du serveur : réessaie dans un instant (rien n'est perdu).");
-  enqMaj();
+  if (r && r.ok) { enqRecevoir(r); if (r.deja && r.message) toast(r.message); const v = enqDe(id); if (v && v.moi && v.moi.fini && v.avent && typeof chargerAvent === "function") chargerAvent(true); enqApres(id); return true; }
+  toast((r && r.message) || "📶 Pas de réponse du serveur : réessaie dans un instant (rien n'est perdu)."); enqDessinerJeu(); enqMaj(); return false;
 }
 
-/* ---------- 🛠️ l'exemple (admin seul, rien n'est envoyé) ---------- */
+/* ---------- 🛠️ l'exemple (admin seul, rien n'est envoyé) : même déroulé, sur l'appareil ---------- */
 function enqExVue() {
   const X = ENQ.ex; if (!X) return null;
   const v = { id: "exemple", exemple: true, titre: "Exemple d'enquête", carte: "exemple inventé", n: ENQ_EX_Q.length, choix: 5, ouverte: true, finie: false, ouvre: 0, ferme: 0 };
-  if (X.d) { const rep = X.r.map(a => a ? a[0] : null), fini = X.r.every(a => a), bonnes = X.r.filter((a, k) => a && a[0] === ENQ_EX_Q[k].bonne).length, fin = fini ? Math.max(...X.r.map(a => a[1])) : 0;
-    v.moi = { debut: X.d, reponses: rep }; v.questions = ENQ_EX_Q.map(Q => ({ q: Q.q, choix: Q.choix.slice() }));
-    if (fini) { v.moi.fini = true; v.moi.bonnes = bonnes; v.moi.s = Math.round((fin - X.d) / 1000); v.correction = ENQ_EX_Q.map(Q => Q.bonne);
-      v.classement = [{ nom: enqMoi() || "Toi", bonnes, s: v.moi.s }]; } }
+  if (X.d) { const n = X.r.filter(Boolean).length, temps = Math.round(X.r.reduce((t, a, k) => t + (a ? a[1] - X.q[k] : 0), 0) / 1000), k = X.q.findIndex((d, i) => d && !X.r[i]);
+    v.moi = { debut: X.d, n, temps };
+    if (k >= 0) v.moi.question = { i: k, q: ENQ_EX_Q[k].q, choix: ENQ_EX_Q[k].choix.slice(), depuis: X.q[k] };
+    if (n === ENQ_EX_Q.length) { const bonnes = X.r.filter((a, i) => a[0] === ENQ_EX_Q[i].bonne).length;
+      Object.assign(v.moi, { fini: true, bonnes, s: temps, reponses: X.r.map(a => a[0]) }); v.questions = ENQ_EX_Q.map(Q => ({ q: Q.q, choix: Q.choix.slice() })); v.correction = ENQ_EX_Q.map(Q => Q.bonne);
+      v.classement = [{ nom: enqMoi() || "Toi", bonnes, s: temps }]; } }
   return v;
 }
 function enqExAgir(c) {
-  const X = ENQ.ex; if (!X) return;
-  if (c.op === "debut" && !X.d) X.d = enqMaintenant();
-  else if (c.op === "repondre" && X.d && !X.r[c.q]) X.r[c.q] = [c.choix, enqMaintenant()];
+  const X = ENQ.ex; if (!X) return; const t = enqMaintenant();
+  if (c.op === "debut") { if (!X.d) X.d = t; if (X.q.findIndex((d, i) => d && !X.r[i]) < 0) { const k = X.r.findIndex(a => !a); if (k >= 0) X.q[k] = t; } }
+  else if (c.op === "repondre" && X.q[c.q] && !X.r[c.q]) X.r[c.q] = [c.choix, t];
 }
-function enqExemple0() { if (!ENQ.ex) ENQ.ex = { d: 0, r: ENQ_EX_Q.map(() => null) }; }   // 🎄 aperçu admin de l'Avent : la case 22 joue l'exemple
+function enqExemple0() { if (!ENQ.ex) ENQ.ex = { d: 0, q: ENQ_EX_Q.map(() => 0), r: ENQ_EX_Q.map(() => null) }; }   // 🎄 aperçu admin de l'Avent : la case 22 joue l'exemple
 function enqExemple() {
   if (typeof apercuAutorise === "function" && !apercuAutorise()) return;   // 🛠️ admin seul (double sécurité)
-  ENQ.ex = { d: 0, r: ENQ_EX_Q.map(() => null) }; ENQ.sel = {}; enqOuvrir("exemple");
+  ENQ.ex = null; enqExemple0(); ENQ.sel = {}; enqOuvrir("exemple");
 }
 
-/* ---------- le panneau (dans la case 22, ou dans sa fenêtre) ---------- */
+/* ---------- la case (ou sa fenêtre) : seulement la règle, « Lancer », puis la fin ---------- */
 function enqN(v) { return v.questions ? v.questions.length : v.n || 5; }
-function enqRepondues(v) { return v.moi && Array.isArray(v.moi.reponses) ? v.moi.reponses.filter(x => x !== null && x !== undefined).length : 0; }
-function enqEcoule(v) { return v.moi ? (v.moi.fini ? v.moi.s : Math.max(0, (enqMaintenant() - v.moi.debut) / 1000)) : 0; }
+function enqRepondues(v) { return v.moi ? +v.moi.n || 0 : 0; }
+/** le temps de MES questions : celles répondues + celle en cours (le chrono ne tourne que pendant une question) */
+function enqTemps(v) { if (!v || !v.moi) return 0; if (v.moi.fini) return v.moi.s; const q = v.moi.question; return (+v.moi.temps || 0) + (q && q.depuis ? Math.max(0, (enqMaintenant() - q.depuis) / 1000) : 0); }
 function enqPoints(v) { return v.avent ? "comme un jeu de Noël, pour le roi : 1er 5 pts · 2e 3 · 3e 2 · 4e 1" : v.exemple ? "exemple : rien n'est compté ni envoyé" : "au classement 🎮 des jeux : 1er 5 pts · 2e 3 · 3e 2 · 4e 1"; }
 function enqHtml(id) {
   const v = enqDe(id);
   if (!v) return '<p class="av-rang">' + (ENQ.echec ? "📶 L'enquête n'a pas pu être chargée (réseau ?). Elle revient toute seule." : "⏳ L'enquête arrive…") + "</p>";
-  const tete = '<p class="enq-intro">' + (v.carte ? "🗺️ Sur la carte 3D : <b>" + esc(v.carte) + "</b>. " : "") + esc(ENQ_AIDE) + "</p><p class=\"enq-pts\">🏅 " + esc(enqPoints(v)) + "</p>";
   if (!v.titre) return '<p class="av-rang">🔒 L\'enquête ouvre le ' + esc(enqJourTxt(v.ouvre)) + ".</p>";
-  if (!v.moi) {
-    if (v.finie || !v.ouverte) return '<p class="av-rang">' + (v.finie ? "L'enquête est terminée : tu ne l'as pas faite." : "🔒 L'enquête n'est pas ouverte.") + "</p>" + enqHtmlClas(v) + (v.avent ? '<p class="enq-tease">' + esc(ENQ_TEASE) + "</p>" : "");
-    return tete + (v.avent || v.exemple ? '<p class="enq-tease">' + esc(ENQ_TEASE) + "</p>" : "") + '<div class="btn-row"><button class="btn acc" type="button" data-enq-go' + (ENQ.occupe ? " disabled" : "") + ">🔎 Commencer l'enquête (le chrono part)</button></div>";
-  }
-  const n = enqN(v), fini = !!(v.moi.fini || v.finie), cor = Array.isArray(v.correction) ? v.correction : null;
-  if (fini && cor) {   // ✅ la correction : chaque question, ma réponse (✅ ou ❌ et la bonne réponse), puis le classement en direct
-    const L = (v.questions || []).map((Q, k) => { const r = v.moi.reponses[k], ok = r === cor[k];
+  const tease = v.avent || v.exemple ? '<p class="enq-tease">' + esc(ENQ_TEASE) + "</p>" : "";
+  const regle = '<p class="enq-intro">' + (v.carte ? "🗺️ Sur la carte 3D : <b>" + esc(v.carte) + "</b>. " : "") + esc(ENQ_AIDE) + "</p><p class=\"enq-pts\">🏅 " + esc(enqPoints(v)) + "</p>" + tease;
+  const fini = !!(v.moi && (v.moi.fini || v.finie)), cor = Array.isArray(v.correction) ? v.correction : null;
+  if (v.moi && fini && cor && v.questions) {   // ✅ la correction : chaque question, ma réponse (✅ ou ❌ et la bonne réponse), puis le classement en direct
+    const n = enqN(v), b = v.moi.bonnes || 0, L = v.questions.map((Q, k) => { const r = (v.moi.reponses || [])[k], ok = r === cor[k];
       return '<li class="' + (ok ? "ok" : "ko") + '"><p><b>' + (k + 1) + ".</b> " + esc(Q.q) + "</p><p>" + (r === null || r === undefined ? "❌ pas de réponse" : (ok ? "✅ " : "❌ ") + esc(Q.choix[r])) +
         (ok ? "" : ' <span class="enq-bonne">· bonne réponse : <b>' + esc(Q.choix[cor[k]]) + "</b></span>") + "</p></li>"; }).join("");
-    return '<p class="enq-res">🔎 <b>' + (v.moi.bonnes || 0) + "/" + n + "</b> bonne" + ((v.moi.bonnes || 0) > 1 ? "s" : "") + " réponse" + ((v.moi.bonnes || 0) > 1 ? "s" : "") + " · ⏱️ " + esc(enqDuree(v.moi.s)) + "</p>" +
-      '<ol class="enq-cor">' + L + "</ol>" + enqHtmlClas(v) + (v.avent || v.exemple ? '<p class="enq-tease">' + esc(ENQ_TEASE) + "</p>" : "");
+    return '<p class="enq-res">🔎 <b>' + b + "/" + n + "</b> bonne" + (b > 1 ? "s" : "") + " réponse" + (b > 1 ? "s" : "") + " · ⏱️ " + esc(enqDuree(v.moi.s)) + "</p>" +
+      '<ol class="enq-cor">' + L + "</ol>" + enqHtmlClas(v) + tease;
   }
-  if (fini) return '<p class="av-rang">Enquête terminée.</p>' + enqHtmlClas(v);
-  const Q = (v.questions || []).map((x, k) => { const r = v.moi.reponses[k], deja = r !== null && r !== undefined, s = ENQ.sel[id + ":" + k];
-    return '<li><p><b>' + (k + 1) + ".</b> " + esc(x.q) + '</p><div class="enq-ch" role="group" aria-label="Choix de la question ' + (k + 1) + '">' +
-      x.choix.map((c, i) => '<button type="button" class="btn ghost" data-enq-c="' + k + "," + i + '" aria-pressed="' + (deja ? r === i : s === i) + '"' + (deja || ENQ.occupe ? " disabled" : "") + ">" + esc(c) + "</button>").join("") + "</div>" +
-      (deja ? '<p class="enq-ok">🔒 Réponse validée</p>' : s !== undefined ? '<div class="btn-row"><button type="button" class="btn acc" data-enq-ok="' + k + '"' + (ENQ.occupe ? " disabled" : "") + ">✅ Valider « " + esc(x.choix[s]) + " »</button></div>" : "") + "</li>"; }).join("");
-  return '<div class="enq-barre"><span>⏱️ <b data-enq-t="' + id + '">' + esc(enqDuree(enqEcoule(v))) + "</b> · " + enqRepondues(v) + "/" + n + " répondue" + (enqRepondues(v) > 1 ? "s" : "") + "</span>" +
-    '<button type="button" class="btn ghost" data-enq-carte>🗺️ Voir la carte 3D</button></div><ol class="enq-q">' + Q + "</ol>";
+  if (v.finie || !v.ouverte) return '<p class="av-rang">' + (v.finie ? (v.moi ? "L'enquête est terminée." : "L'enquête est terminée : tu ne l'as pas faite.") : "🔒 L'enquête n'est pas ouverte.") + "</p>" + enqHtmlClas(v) + tease;
+  const enCours = v.moi && !v.moi.fini, q = enCours && v.moi.question;
+  const etat = enCours ? '<p class="enq-res">' + (q ? "⏱️ Question " + (q.i + 1) + " en cours : le chrono tourne !" : "⏸️ En pause") + " · " + enqRepondues(v) + "/" + enqN(v) + " répondue" + (enqRepondues(v) > 1 ? "s" : "") +
+    " · ⏱️ <b data-enq-t=\"" + id + '">' + esc(enqDuree(enqTemps(v))) + "</b></p>" : "";
+  return regle + etat + '<div class="btn-row"><button class="btn acc" type="button" data-enq-go' + (ENQ.occupe ? " disabled" : "") + ">" + (q ? "▶ Retrouver ma question" : enCours ? "▶ Question suivante" : "🔎 Lancer l'enquête") + "</button></div>";
 }
-/** 🏆 le classement en direct (mêmes codes que celui d'un jeu de Noël) : seulement ceux qui ont fini, bonnes réponses puis temps */
 function enqHtmlClas(v) {
   const l = Array.isArray(v.classement) ? v.classement.filter(x => x && typeof x.nom === "string") : [], moi = enqMoi(), i = l.findIndex(x => x.nom === moi), MED = ["🥇", "🥈", "🥉"], P = [5, 3, 2, 1];
   const rang = i >= 0 ? '<p class="av-rang">' + (v.finie ? "Ton rang final" : "Ton rang") + " : <b>" + (i ? i + 1 + "e" : "1er") + "</b> sur " + l.length + (i === 0 ? " 👑" : "") + "</p>" : "";
@@ -127,63 +124,122 @@ function enqHtmlClas(v) {
   return '<div class="av-clas"><div class="av-clas-h"><b>🏆 Classement ' + (v.finie ? "final" : "en direct") + "</b><small>" + (v.finie ? "l'enquête est fermée" : v.exemple ? "exemple" : "jusqu'au " + esc(enqJourTxt(v.ferme)) + ", 23 h 59") + " · le plus de bonnes réponses, puis le plus rapide</small></div>" + rang + L + "</div>";
 }
 /** pose le panneau dans une zone ; renvoie de quoi l'arrêter (comme un jeu de l'Avent) */
+/** pose le panneau de la case dans une zone ; renvoie de quoi l'arrêter (comme un jeu de l'Avent) */
 function enqPanneau(zone, id) {
   zone.classList.add("enq"); zone.dataset.enq = id; zone.innerHTML = enqHtml(id); zone._h = zone.innerHTML;
-  if (!zone._enq) { zone._enq = true; zone.addEventListener("click", e => enqClic(e, zone)); }
-  if (id !== "exemple") enqCharger(!enqDe(id) || enqDe(id).moi ? true : false);
-  enqTic(); enqPill();
-  return { stop() { zone.dataset.enq = ""; enqPill(); }, etat() { return enqDe(id); } };
+  if (!zone._enq) { zone._enq = true; zone.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-enq-go]"); if (b && !b.disabled) enqLancer(enqIdDe(zone.dataset.enq)); }); }
+  if (id !== "exemple") enqCharger(true);
+  enqTic();
+  return { stop() { zone.dataset.enq = ""; }, etat() { return enqDe(id); } };
 }
-function enqClic(e, zone) {
-  const b = e.target.closest && e.target.closest("button"); if (!b || b.disabled) return; const id = zone.dataset.enq === "exemple" ? "exemple" : +zone.dataset.enq, d = b.dataset;
-  if (d.enqGo !== undefined) enqAgir(id, { op: "debut", app: typeof appareilJeu === "function" ? appareilJeu() : "" });
-  else if (d.enqC) { const [q, c] = d.enqC.split(",").map(Number); ENQ.sel[id + ":" + q] = c; enqMaj(); }
-  else if (d.enqOk !== undefined) { const q = +d.enqOk, c = ENQ.sel[id + ":" + q]; if (c === undefined) return; delete ENQ.sel[id + ":" + q]; enqAgir(id, { op: "repondre", q, choix: c }); }
-  else if (d.enqCarte !== undefined) enqVersCarte(id);
-}
-/** redessine les panneaux ouverts (seulement s'ils ont changé) */
+/** redessine les cases ouvertes (seulement si elles ont changé) */
 function enqMaj() {
-  document.querySelectorAll(".enq[data-enq]").forEach(z => { const v = z.dataset.enq; if (!v) return; const h = enqHtml(v === "exemple" ? "exemple" : +v); if (z._h !== h) { z.innerHTML = h; z._h = h; } });
+  document.querySelectorAll(".enq[data-enq]").forEach(z => { const v = z.dataset.enq; if (!v) return; const h = enqHtml(enqIdDe(v)); if (z._h !== h) { z.innerHTML = h; z._h = h; } });
   enqTic(); enqPill();
   try { if (typeof jxMajJouer === "function") jxMajJouer(); } catch (e) { }
 }
-/** ⏱️ le chrono qui tourne (une seule horloge, arrêtée quand plus rien ne l'affiche) */
+/** ⏱️ une seule horloge pour tous les chronos affichés (arrêtée quand plus rien ne tourne) */
 function enqTic() {
   if (ENQ.tic) return;
   ENQ.tic = setInterval(() => {
-    const els = document.querySelectorAll("[data-enq-t]"); let vu = false;
-    els.forEach(x => { const id = x.dataset.enqT, v = enqDe(id === "exemple" ? "exemple" : +id); if (v && v.moi && !v.moi.fini) { vu = true; x.textContent = enqDuree(enqEcoule(v)); } });
+    let vu = false;
+    document.querySelectorAll("[data-enq-t]").forEach(x => { const v = enqDe(enqIdDe(x.dataset.enqT)); if (v && v.moi && v.moi.question) { vu = true; x.textContent = enqDuree(enqTemps(v)); } });
+    if (ENQ.jeu) { vu = true; const o = document.querySelector(".enq-jeu"), h = (typeof GP_PLEIN !== "undefined" && GP_PLEIN && GP_PLEIN.o) || document.body; if (!o || o.parentNode !== h) enqDessinerJeu(); }   // plein écran fermé ou ouvert : le panneau suit
     if (enqPill()) vu = true;
     if (!vu) { clearInterval(ENQ.tic); ENQ.tic = 0; }
   }, 1000);
 }
 
-/* ---------- 🗺️ aller voir la carte, puis revenir ---------- */
-function enqVersCarte(id) {
-  ENQ.pill = id;
+/* ---------- 🗺️ la carte 3D en plein écran, avec la question par-dessus ---------- */
+/** « Lancer » / « Question suivante » / « Retrouver ma question » : le serveur envoie la question (son chrono part), puis la carte en plein écran */
+async function enqLancer(id) {
+  ENQ.pause = null; ENQ.sel = {};
+  const ok = await enqAgir(id, { op: "debut", app: typeof appareilJeu === "function" ? appareilJeu() : "" });
+  if (!ok) return;
+  const v = enqDe(id); if (!v || !v.moi || !v.moi.question) return;
+  ENQ.jeu = { id, etape: "question" }; enqVersCarte(); enqDessinerJeu();
+}
+/** ferme la case et le calendrier, ouvre la piste en 📺 Visite 3D, puis son plein écran */
+function enqVersCarte() {
   document.querySelectorAll(".av-case, .enq-ov").forEach(x => { if (x.jeu) x.jeu.stop(); x.remove(); });
   document.querySelectorAll(".av-ov").forEach(x => x.fermer ? x.fermer() : x.remove());
   try { if (typeof avToastDessus === "function") avToastDessus(); } catch (e) { }
+  if (typeof GP_PLEIN !== "undefined" && GP_PLEIN) return;
   try { if (typeof jxChoisir === "function") jxChoisir("bourse"); ETAT.podium = "gp"; GP_ETAPE = null; ETAT.gp2d = "0"; ETAT.gpVue3 = "visite"; garder(); } catch (e) { }
   try { if (vueActive() === "trophees") rendreTrophees(); else allerA("trophees"); } catch (e) { }
-  setTimeout(() => { const p = document.querySelector("#gp-piste"); if (p) p.scrollIntoView({ block: "center", behavior: typeof reduit !== "undefined" && reduit ? "auto" : "smooth" }); }, 300);
-  enqPill(); enqTic();
+  setTimeout(() => { try { if (!(typeof GP_PLEIN !== "undefined" && GP_PLEIN)) { const b = document.getElementById("gp-plein-gros") || document.getElementById("gp-plein"); if (b) b.click(); } } catch (e) { } enqDessinerJeu(); }, 450);
 }
-/** la pastille flottante « 🔎 Enquête · 2/5 · ⏱️ » : rouvre les questions d'un toucher ; renvoie true si elle est affichée */
+/** le panneau par-dessus la carte : la question (sans pause possible), ou « entre deux questions » (suivante ou pause) */
+function enqDessinerJeu() {
+  const J = ENQ.jeu; let o = document.querySelector(".enq-jeu");
+  if (!J) { if (o) o.remove(); return; }
+  const v = enqDe(J.id); if (!v || !v.moi) { if (o) o.remove(); return; }
+  const hote = (typeof GP_PLEIN !== "undefined" && GP_PLEIN && GP_PLEIN.o) || document.body;   // dans le plein écran (sinon il serait caché)
+  if (!o) { o = document.createElement("div"); o.className = "enq-jeu"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "Enquête"); o.addEventListener("click", enqClicJeu); }
+  if (o.parentNode !== hote) hote.appendChild(o);
+  const q = v.moi.question, n = enqN(v), occ = ENQ.occupe ? " disabled" : "";
+  let h;
+  if (q) { const s = ENQ.sel[J.id + ":" + q.i];
+    h = '<div class="enq-jh"><b>🔎 Question ' + (q.i + 1) + "/" + n + '</b><span>⏱️ <b data-enq-t="' + J.id + '">' + esc(enqDuree(enqTemps(v))) + "</b></span></div>" +
+      '<p class="enq-jq">' + esc(q.q) + '</p><div class="enq-ch" role="group" aria-label="Les 5 choix">' +
+      q.choix.map((c, i) => '<button type="button" class="btn ghost" data-enq-c="' + q.i + "," + i + '" aria-pressed="' + (s === i) + '"' + occ + ">" + esc(c) + "</button>").join("") + "</div>" +
+      '<div class="btn-row"><button type="button" class="btn acc" data-enq-ok="' + q.i + '"' + (s === undefined ? " disabled" : occ) + ">" + (s === undefined ? "Choisis une réponse" : "✅ Valider « " + esc(q.choix[s]) + " »") + "</button></div>" +
+      '<p class="enq-jn">Explore la carte en 3D pour trouver. Une réponse validée est définitive ; pas de pause pendant une question.</p>';
+  } else if (v.moi.fini) { h = ""; }
+  else {
+    h = '<div class="enq-jh"><b>✔️ Réponse enregistrée · ' + enqRepondues(v) + "/" + n + '</b><span>⏱️ ' + esc(enqDuree(enqTemps(v))) + "</span></div>" +
+      '<p class="enq-jn">Le chrono est arrêté. La question suivante s\'affichera aussitôt et son chrono partira tout de suite.</p>' +
+      '<div class="btn-row"><button type="button" class="btn acc" data-enq-suite' + occ + '>Question suivante ›</button><button type="button" class="btn ghost" data-enq-pause' + occ + ">⏸️ Pause</button></div>";
+  }
+  if (!h) { o.remove(); return; }
+  if (o._h !== h) { o.innerHTML = h; o._h = h; }
+  enqTic();
+}
+function enqClicJeu(e) {
+  const b = e.target.closest && e.target.closest("button"); if (!b || b.disabled || !ENQ.jeu) return; const d = b.dataset, id = ENQ.jeu.id;
+  if (d.enqC) { const [q, c] = d.enqC.split(",").map(Number); ENQ.sel[id + ":" + q] = c; enqDessinerJeu(); }
+  else if (d.enqOk !== undefined) { const q = +d.enqOk, c = ENQ.sel[id + ":" + q]; if (c === undefined) return; delete ENQ.sel[id + ":" + q]; enqAgir(id, { op: "repondre", q, choix: c }); }
+  else if (d.enqSuite !== undefined) enqLancer(id);
+  else if (d.enqPause !== undefined) { ENQ.pause = id; ENQ.jeu = null; enqDessinerJeu(); enqPill(); }
+}
+/** après chaque réponse du serveur : la question suivante aussitôt, ou la fin (dans la case) */
+function enqApres(id) {
+  enqMaj();
+  const J = ENQ.jeu; if (!J || J.id !== id) return;
+  const v = enqDe(id);
+  if (v && v.moi && v.moi.fini) { ENQ.jeu = null; enqDessinerJeu(); try { if (typeof fermerPleinGP === "function") fermerPleinGP(); } catch (e) { } enqRouvrir(id); return; }
+  enqDessinerJeu();   // la question suivante si le serveur l'a envoyée ; sinon ✔️ entre deux questions : « Question suivante » ou « ⏸️ Pause »
+}
+/** ⏸️ la pastille « Enquête en pause · Reprendre » (et « Question en cours » si l'appli a été fermée en pleine question) */
 function enqPill() {
-  const id = ENQ.pill, v = id ? enqDe(id) : null, ouvert = !!document.querySelector('.enq[data-enq="' + id + '"]');
-  let p = document.querySelector(".enq-pill");
-  if (!v || !v.moi || v.moi.fini || v.finie || ouvert) { if (p) p.remove(); if (v && (v.moi && v.moi.fini || v.finie)) ENQ.pill = null; return false; }
-  if (!p) { p = document.createElement("button"); p.type = "button"; p.className = "enq-pill"; p.addEventListener("click", () => enqRouvrir(ENQ.pill)); document.body.appendChild(p); }
-  p.textContent = "🔎 Enquête · " + enqRepondues(v) + "/" + enqN(v) + " · ⏱️ " + enqDuree(enqEcoule(v)) + " · Répondre ›";
-  return true;
+  let p = document.querySelector(".enq-pill"), id = ENQ.pause, v = id ? enqDe(id) : null, txt = "";
+  if (!ENQ.jeu) { if (v && v.moi && !v.moi.fini && !v.finie) txt = "🔎 ⏸️ Enquête en pause · " + enqRepondues(v) + "/" + enqN(v) + " · Reprendre ›";
+    else { const l = ENQ.srv && Array.isArray(ENQ.srv.enquetes) ? ENQ.srv.enquetes : [], w = l.find(x => x && x.moi && x.moi.question && !x.finie); if (w) { id = w.id; txt = "🔎 ⏱️ Question " + (w.moi.question.i + 1) + " en cours · Reprendre ›"; } } }
+  if (!txt || document.querySelector(".enq[data-enq]:not([data-enq=''])")) { if (p) p.remove(); return false; }
+  const hote = (typeof GP_PLEIN !== "undefined" && GP_PLEIN && GP_PLEIN.o) || document.body;   // au-dessus du plein écran
+  if (p && p.parentNode !== hote) hote.appendChild(p);
+  if (!p) { p = document.createElement("button"); p.type = "button"; p.className = "enq-pill"; p.addEventListener("click", () => { const i = p.dataset.id; p.remove(); enqLancer(enqIdDe(i)); }); hote.appendChild(p); }
+  p.dataset.id = id; p.textContent = txt; enqTic(); return true;
 }
+/** appli rouverte en pleine question : on la retrouve (même question, le chrono a continué au serveur) */
+function enqReprise() { if (!ENQ.jeu) enqPill(); }
 function enqRouvrir(id) {
   const v = enqDe(id);
   if (v && v.avent && typeof caseOuvrable === "function" && caseOuvrable(22) && typeof ouvrirCaseAvent === "function") { ouvrirCaseAvent(22); return; }
   enqOuvrir(id);
 }
-/** la fenêtre de l'enquête (2027 et l'exemple ; Noël vit dans sa case de l'Avent) : les codes d'une carte de l'Avent, sans la neige */
+/** 🔄 au démarrage, pendant une enquête ouverte (22-24/12, puis du 16 au dernier jour en 2027) : une question laissée en cours est retrouvée */
+setTimeout(() => { try { const d = new Date(), y = d.getFullYear(), m = d.getMonth() + 1, j = d.getDate();
+  if ((y === 2026 && m === 12 && j >= 22 && j <= 24) || (y === 2027 && j >= 16)) enqCharger(); } catch (e) { } }, 5000);
+/* le panneau par-dessus la carte (les autres styles de l'enquête sont dans css/versus.css) */
+(function () { try { const st = document.createElement("style"); st.textContent =
+  ".enq-jeu{position:fixed;left:0;right:0;bottom:0;z-index:2100;max-height:62vh;overflow-y:auto;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));background:rgba(11,22,52,.94);color:#fff;border-top:2px solid #F7CF55;border-radius:18px 18px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}" +
+  ".enq-jh{display:flex;justify-content:space-between;align-items:center;gap:8px;font:700 15px/1.3 var(--f-text);margin-bottom:6px}.enq-jh span b,.enq-jh>span{color:#FFE596;font-variant-numeric:tabular-nums}" +
+  ".enq-jq{margin:0 0 8px;font:600 15.5px/1.4 var(--f-text)}.enq-jn{margin:8px 0 0;font:500 12.5px/1.4 var(--f-text);color:#C9D6F2}" +
+  ".enq-jeu .enq-ch{grid-template-columns:1fr 1fr}.enq-jeu .enq-ch .btn{min-height:40px;padding:8px 10px;background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.3)}" +
+  ".enq-jeu .enq-ch .btn[aria-pressed=true]{background:rgba(247,207,85,.25);border-color:#F7CF55;box-shadow:inset 0 0 0 1.5px #F7CF55}.enq-jeu .enq-ch .btn:disabled{opacity:.55}.enq-jeu .btn-row{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}.enq-jeu .btn-row .btn{flex:1}" +
+  ".gp-plein .enq-pill{z-index:2100}" + "@media (min-width:700px){.enq-jeu{left:50%;right:auto;width:520px;transform:translateX(-50%)}}";
+  document.head.appendChild(st); } catch (e) { } })();
 function enqOuvrir(id) {
   document.querySelectorAll(".enq-ov").forEach(x => { if (x.jeu) x.jeu.stop(); x.remove(); });
   const v = enqDe(id), o = document.createElement("div"); o.className = "av-case enq-ov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true");
@@ -199,16 +255,18 @@ function enqOuvrir(id) {
 }
 
 /* ---------- 🎮 2027 : la carte de 🎮 Jouer (du 16 au dernier jour du mois) ---------- */
+
+/* ---------- 🎮 2027 : la carte de 🎮 Jouer (du 16 au dernier jour du mois) ---------- */
 function enqCarte2027(mois, j) {
   if (!(mois >= 202701 && mois <= 202712)) return "";
   const debut = mois * 100 + 16, nom = "L'enquête " + (typeof jxDuMois === "function" ? jxDuMois(mois) : "du mois"), dern = typeof jxDernier === "function" ? jxDernier(mois) : 28;
   const jours = "du 16 au " + dern + " " + (typeof MOIS !== "undefined" ? MOIS[mois % 100 - 1] : "");
-  const tete = '<div class="jxf-h"><b>🔎 L\'enquête du mois</b><small>5 questions sur la carte 3D du mois, du 16 au dernier jour · le plus de bonnes réponses, puis le plus rapide' + (typeof JX_PTS === "string" ? esc(JX_PTS) : "") + "</small></div>";
+  const tete = '<div class="jxf-h"><b>🔎 L\'enquête du mois</b><small>5 questions sur la carte 3D du mois, une à une, du 16 au dernier jour · le plus de bonnes réponses, puis le plus rapide' + (typeof JX_PTS === "string" ? esc(JX_PTS) : "") + "</small></div>";
   if (j < debut) return '<section class="jxf jxf-avenir" aria-label="' + esc(nom + " : ouvre le 16") + '">' + tete + '<div class="jxf-l"><span class="jxf-v" aria-hidden="true"><i>🔎</i><span class="jxf-c">🔒 ouvre le 16</span></span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) + "</small><small class=\"jxf-d\">🔒 les questions arrivent ce jour-là</small></span></div></section>";
   const v = enqDe(mois); let det = "🔎 Ouverte : 5 questions t'attendent", bt = "🔎 Enquêter";
   if (!v && ENQ.srv) det = "⏳ L'enquête de ce mois arrive bientôt";
   else if (v && v.moi && (v.moi.fini || v.finie)) { const k = (v.classement || []).findIndex(x => x.nom === enqMoi()); det = "✅ Fini : " + (v.moi.bonnes || 0) + "/5 · " + enqDuree(v.moi.s) + (k >= 0 ? " · " + (k ? k + 1 + "e" : "1er") : ""); bt = "Voir"; }
-  else if (v && v.moi) { det = "⏱️ En cours : " + enqRepondues(v) + "/5 répondues"; bt = "Reprendre"; }
+  else if (v && v.moi) { det = (v.moi.question ? "⏱️ Question en cours : " : "⏸️ En pause : ") + enqRepondues(v) + "/5 répondues"; bt = "Reprendre"; }
   else if (v && v.finie) { det = "L'enquête est fermée"; bt = "Voir"; }
   return '<section class="jxf jxf-ouvert" aria-label="' + esc(nom) + '">' + tete + '<div class="jxf-l"><span class="jxf-i" aria-hidden="true">🔎</span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) + '</small><small class="jxf-d">' + esc(det) + "</small></span>" +
     (v ? '<button type="button" class="btn acc jxf-b" data-jxenq="' + mois + '">' + bt + "</button>" : "") + "</div></section>";

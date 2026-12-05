@@ -27,7 +27,7 @@ async function page(b, o) {
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
   await p.clock.setFixedTime(new Date(o.quand || "2026-12-05T10:00:00"));
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}"); posts.push(c);
-    const rep = c.action === "journal" ? SRV_JOURNAL : c.action === "rangement" ? { ok: true, jauge: JAUGE, essai: c.op === "essai" ? { essai: true, n: 0, mois: [] } : undefined }
+    const rep = c.action === "journal" && c.op === "mailExemple" ? { ok: true, mail: { ok: true, sujet: "[Exemple] 📜 Versus : ta semaine du sam. 5 décembre" } } : c.action === "journal" ? SRV_JOURNAL : c.action === "rangement" ? { ok: true, jauge: JAUGE, essai: c.op === "essai" ? { essai: true, n: 0, mois: [] } : undefined }
       : c.action === "tickets" ? { ok: true, ouvert: false } : c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : c.action === "mj" ? { ok: true, ouvert: false }
       : c.action === "avent" && c.op === "historique" ? { ok: true, historique: { courant: null, archives: [] } } : c.action === "avent" ? { ok: true, ouvert: true, cases: [], classements: {}, roi: [], mes: {} }
       : c.action === "demarrage" ? { ok: false, erreur: "format", message: "Action inconnue." } : donnees(o.session);
@@ -58,6 +58,11 @@ let ko = 0; const ok = (c, t, d) => { console.log((c ? "OUI " : "NON ") + t + (c
     ok(j.ordre[0] === "sante" && j.ordre[1] === "journal", th + " · ordre des rubriques : 🩺 Santé puis 📜 Journal", j.ordre);
     ok(/La fouille de décembre/.test(j.t) && /Chevaucher le ver/.test(j.t) && /Annonce des jeux de janvier 2027/.test(j.t) && /Dernier jour de la manche de décembre 2026/.test(j.t) && /Début de la saison 2027/.test(j.t),
       th + " · 🔜 Bientôt : fouille du 16/12, annonce du 20, fin de manche, 1/1 (saison 2027, grand jeu du ver)", j.t.slice(0, 600));
+    // 📧 « M'envoyer le résumé maintenant » : une seule demande au serveur (journal, op mailExemple), message de confirmation
+    const avantMail = posts.length;
+    await p.evaluate(() => { const x = document.querySelector("#jn-zone [data-jn-mail]"); if (x) x.click(); }); await p.waitForTimeout(600);
+    const pm = posts.slice(avantMail).filter(c => c.action === "journal" && c.op === "mailExemple"), tm = await p.evaluate(() => document.getElementById("jn-zone").innerText);
+    ok(pm.length === 1 && /Résumé envoyé/.test(tm) && /Chaque lundi vers 9 h/.test(tm), th + " · 📧 « M'envoyer le résumé maintenant » demande le mail exemple au serveur et le confirme", { n: pm.length, t: (tm.match(/📧[^\n]*|✉️[^\n]*/g) || []) });
     ok(/✅ Les jeux des 30 prochains jours sont prêts/.test(j.t), th + " · le 5/12 : aucun jeu des 30 jours n'est incomplet (✅)");
     ok(/V145/.test(j.t) && /12 %/.test(j.t) && /2 soucis/.test(j.t) && /serveur V145 en ligne/.test(j.t), th + " · 🖥️ le serveur : version, remplissage, mouchard, événements du journal", j.t.slice(-500));
     ok(j.voir.includes("2026-12-16") && j.voir.includes("2027-01-01"), th + " · chaque événement à venir a son ⏩ Voir", j.voir);

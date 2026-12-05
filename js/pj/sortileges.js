@@ -1,84 +1,87 @@
 /* Versus · 🪄 LES SORTILÈGES (petit jeu n°1 de février 2027, du 8 au 18 · univers « L'école des sorciers ») · base commune : js/23-pj.js
    Le geste : DESSINER UN SIGNE D'UN SEUL TRAIT, n'importe où sur l'écran. Des spectres glissent vers les remparts du château ; chacun porte
    un signe ; tracer ce signe repousse le spectre le plus proche des remparts qui le porte.
-   · 5 signes seulement : ○ le cercle, ⚡ l'éclair (zigzag), V, ∿ la vague, @ la spirale. Le sens et le côté ne comptent pas (un V à
-     l'envers reste un V) : c'est la FORME du trait qui compte (des pointes ? des boucles ? des ondulations ?).
+   · 5 signes seulement : ○ le cercle, ⚡ l'éclair (un Z, en pointes : 2 pointes ou plus), V (une pointe), ∿ la vague (des bosses rondes,
+     une ou plus), @ la spirale (au moins 1 tour et demi). Le sens et le côté ne comptent pas (un V à l'envers reste un V) : c'est la
+     FORME du trait qui compte (une boucle ? des pointes nettes ? des bosses rondes ?).
    · Montée : d'abord 3 signes et un spectre à la fois, lents ; puis l'éclair (20 s), la spirale (38 s), plusieurs spectres à la fois, plus
      rapides ; dès 55 s des spectres à DEUX signes (dans l'ordre) ; dès 85 s des signes qui se mélangent (le signe change à mi-chemin).
    · Points : 1 par sort réussi (un signe effacé). 5 sorts réussis d'affilée : le gardien de lumière (un cerf) balaie tous les spectres
      de l'écran (sans points, il protège). Un spectre qui touche les remparts = une vie (3 vies).
+   · Un sort raté (pas reconnu, ou aucun spectre ne porte ce signe) : 💨 pschitt, la baguette se tait 0,8 s, et 3 ratés d'affilée = une vie
+     (tracer les 5 signes en boucle sans viser ne paie pas).
    · Le serveur rejoue la partie avec les instants et les traits (codés en 15 directions) : app_scripts/versus/PJ_Sortileges.js, copie
      exacte du bloc MOTEUR. Le moteur reconnaît le signe lui-même (le même calcul ici et au serveur). */
 "use strict";
 
 /* <<MOTEUR-SORTILEGES · copie EXACTE dans app_scripts/versus/PJ_Sortileges.js (test : outils-tests/tpj-fevrier.js).
-   Un geste = [t, v1…v5] : le trait rééchantillonné en 16 points à égale distance, soit 15 directions (16 directions possibles, de 0 à 15),
-   rangées 3 par valeur (v = d0 × 256 + d1 × 16 + d2). La reconnaissance ne regarde que ces 15 directions : les virages (somme, pointes,
-   changements de sens) et la forme refaite à partir d'elles (une spirale se resserre, un cercle non). Que des + − × ÷ (pas de racine :
-   une racine « à la main » par divisions, pour le codage du trait seulement). */
+   Un geste = [t, v1…v12] : le trait rééchantillonné finement, lissé (le tremblement s'efface, les pointes restent), puis repris en
+   25 points à égale distance, soit 24 directions (32 directions possibles, de 0 à 31), rangées 2 par valeur (v = d0 × 32 + d1).
+   La reconnaissance ne regarde que ces 24 directions, c.-à-d. les virages (en 32es de tour) : une boucle (cercle, spirale) tourne
+   toujours du même côté ; sinon on cherche les COUDES (des virages du même côté à la suite) et leur NETTETÉ : la part du coude prise en
+   deux pas. Une pointe tourne d'un coup (nette), une bosse tourne peu à peu (ronde). Que des + − × ÷ (pas de racine : une racine
+   « à la main » par divisions, pour le codage du trait seulement). */
 function pjMoteurSortileges_() {
-  const VIES = 3, Y0 = 74, YF = 318, LANES = [52, 106, 160, 214, 268], POOL = [0, 2, 3, 1, 4], GARDIEN = 5, PAUSE = 120;
-  const NOMS = ['cercle', 'éclair', 'V', 'vague', 'spirale'];
-  /** les vecteurs des 16 directions (× 100 ; 0 = vers la droite, 4 = vers le bas) : des entiers, le même calcul partout */
-  const CO = [100, 92, 71, 38, 0, -38, -71, -92, -100, -92, -71, -38, 0, 38, 71, 92];
-  const SI = k => CO[(k + 12) % 16];
+  const VIES = 3, Y0 = 120, YF = 318, LANES = [52, 106, 160, 214, 268], POOL = [0, 2, 3, 1, 4], GARDIEN = 5, PAUSE = 120, PSCHITT = 800, RATES_VIE = 3;
+  const NOMS = ['cercle', 'éclair', 'V', 'vague', 'spirale'], NP = 24;
   const intervalle = t => 450 + Math.floor(53750000 / (t + 25000));   // ms entre deux spectres : 2,6 s au départ, 1,5 s à 25 s, 1 s à 70 s, 0,8 s à 2 min
   const descente = t => Math.max(3000, 8000 - Math.floor(t * 34 / 1000));       // ms pour glisser jusqu'aux remparts : 8 s → 3 s (vers 2 min 27)
   const nbSignes = t => t < 20000 ? 3 : t < 38000 ? 4 : 5;
   /** une racine carrée par divisions (Héron) : seulement pour mesurer le trait au codage */
   function racine(v) { if (!(v > 0)) return 0; let r = v > 1 ? v / 2 : 1; for (let i = 0; i < 40; i++) r = (r + v / r) / 2; return r; }
-  /** la direction (0 à 15) d'un petit déplacement, par comparaisons (tan 11,25° ≈ 0,19891 ; 33,75° ≈ 0,66818 ; 56,25° ≈ 1,49661 ; 78,75° ≈ 5,02734) */
-  function dir16(dx, dy) {
-    const ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy;
-    const q = ay <= ax * 0.19891 ? 0 : ay <= ax * 0.66818 ? 1 : ay <= ax * 1.49661 ? 2 : ay <= ax * 5.02734 ? 3 : 4;
-    return dx >= 0 ? (dy >= 0 ? q : (16 - q) % 16) : (dy >= 0 ? 8 - q : 8 + q);
+  /** la direction (0 à 31 ; 0 = vers la droite, 8 = vers le bas) d'un petit déplacement, par comparaisons aux tangentes des bords des secteurs */
+  const TG = [0.098491, 0.303347, 0.534511, 0.820679, 1.218504, 1.870868, 3.296558, 10.15317];
+  function dir32(dx, dy) {
+    const ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy; let q = 0; while (q < 8 && ay > ax * TG[q]) q++;
+    return dx >= 0 ? (dy >= 0 ? q : (32 - q) % 32) : (dy >= 0 ? 16 - q : 16 + q);
   }
-  /** le trait (points [x, y] du doigt) codé en 5 entiers ; null s'il est trop court (un simple toucher) */
+  /** le trait (points [x, y] du doigt) codé en 12 entiers ; null s'il est trop court (un simple toucher) */
   function coder(pts) {
     const p = []; for (const q of pts) { const x = q[0], y = q[1]; if (!p.length || x !== p[p.length - 1][0] || y !== p[p.length - 1][1]) p.push([x, y]); }
     if (p.length < 2) return null;
     const L = [0]; for (let i = 1; i < p.length; i++) { const dx = p[i][0] - p[i - 1][0], dy = p[i][1] - p[i - 1][1]; L.push(L[i - 1] + racine(dx * dx + dy * dy)); }
     const tot = L[L.length - 1]; if (tot < 36) return null;
-    const r = [p[0]]; let j = 1;
-    for (let k = 1; k < 16; k++) { const s = tot * k / 15; while (j < p.length - 1 && L[j] < s) j++;
-      const a = L[j - 1], b = L[j], u = b > a ? (s - a) / (b - a) : 0; r.push([p[j - 1][0] + (p[j][0] - p[j - 1][0]) * u, p[j - 1][1] + (p[j][1] - p[j - 1][1]) * u]); }
-    const d = []; for (let k = 0; k < 15; k++) d.push(dir16(r[k + 1][0] - r[k][0], r[k + 1][1] - r[k][1]));
-    return [d[0] * 256 + d[1] * 16 + d[2], d[3] * 256 + d[4] * 16 + d[5], d[6] * 256 + d[7] * 16 + d[8], d[9] * 256 + d[10] * 16 + d[11], d[12] * 256 + d[13] * 16 + d[14]];
+    const m = NP * 4, q = [p[0]]; let j = 1;   // 97 points à égale distance…
+    for (let k = 1; k <= m; k++) { const s = tot * k / m; while (j < p.length - 1 && L[j] < s) j++;
+      const a = L[j - 1], b = L[j], u = b > a ? (s - a) / (b - a) : 0; q.push([p[j - 1][0] + (p[j][0] - p[j - 1][0]) * u, p[j - 1][1] + (p[j][1] - p[j - 1][1]) * u]); }
+    let z = q; for (let n = 0; n < 8; n++) { const w = z.map(x => x.slice()); for (let k = 1; k < m; k++) { w[k][0] = (z[k - 1][0] + 2 * z[k][0] + z[k + 1][0]) / 4; w[k][1] = (z[k - 1][1] + 2 * z[k][1] + z[k + 1][1]) / 4; } z = w; }   // …lissés…
+    const d = []; for (let k = 0; k < NP; k++) d.push(dir32(z[4 * k + 4][0] - z[4 * k][0], z[4 * k + 4][1] - z[4 * k][1]));   // …puis 24 directions
+    const v = []; for (let k = 0; k < NP; k += 2) v.push(d[k] * 32 + d[k + 1]);
+    return v;
   }
-  /** les 15 directions d'un geste (null si une valeur sort des bornes) */
+  /** les 24 directions d'un geste (null si une valeur sort des bornes) */
   function lire(g) {
-    if (g.length < 6) return null; const d = [];
-    for (let i = 1; i <= 5; i++) { const v = g[i]; if (!(v >= 0 && v < 4096)) return null; d.push(Math.floor(v / 256), Math.floor(v / 16) % 16, v % 16); }
+    if (g.length < 1 + NP / 2) return null; const d = [];
+    for (let i = 1; i <= NP / 2; i++) { const v = g[i]; if (!(v >= 0 && v < 1024)) return null; d.push(Math.floor(v / 32), v % 32); }
     return d;
   }
   /** 🔮 le signe d'un trait : 0 cercle, 1 éclair, 2 V, 3 vague, 4 spirale ; -1 = pas reconnu */
   function reconnaitre(d) {
-    const a = []; for (let i = 0; i < 14; i++) a.push((d[i + 1] - d[i] + 24) % 16 - 8);   // les virages, en seizièmes de tour (de −8 à +7)
+    const n = NP - 1, a = []; for (let i = 0; i < n; i++) a.push((d[i + 1] - d[i] + 48) % 32 - 16);   // les virages, en 32es de tour (de −16 à +15)
     let T = 0, A = 0; for (const v of a) { T += v; A += v < 0 ? -v : v; }
     const aT = T < 0 ? -T : T;
-    // la forme refaite (16 points) : écart au centre du point le plus proche et du plus loin
-    const X = [0], Y = [0]; for (let i = 0; i < 15; i++) { X.push(X[i] + CO[d[i]]); Y.push(Y[i] + SI(d[i])); }
-    let sx = 0, sy = 0; for (let i = 0; i < 16; i++) { sx += X[i]; sy += Y[i]; }
-    let mn = -1, mx = 0; for (let i = 0; i < 16; i++) { const ex = 16 * X[i] - sx, ey = 16 * Y[i] - sy, r = ex * ex + ey * ey; if (mn < 0 || r < mn) mn = r; if (r > mx) mx = r; }
-    // 1. une boucle (presque tous les virages du même côté) : cercle, ou spirale (plus d'un tour et demi, ou qui se resserre)
-    if (aT >= 10 && A - aT <= 7) return aT >= 25 || (aT >= 15 && 9 * mn < mx) ? 4 : 0;
-    // 2. les bouts droits : sur combien de fenêtres de 3 pas le trait va presque tout droit (une ligne brisée en a beaucoup, une vague peu)
-    let droits = 0; for (let i = 0; i + 3 <= 15; i++) { const dx = X[i + 3] - X[i], dy = Y[i + 3] - Y[i]; if (dx * dx + dy * dy >= 81225) droits++; }
-    // les courbes : des virages du même côté à la suite (un zéro isolé entre deux virages du même côté ne coupe pas la courbe)
-    const C = []; let sens = 0, cumul = 0;
-    for (let i = 0; i < 14; i++) { const v = a[i]; if (!v) { if (sens && i < 13 && a[i + 1] * sens > 0) continue; if (cumul) C.push(cumul); sens = 0; cumul = 0; continue; }
-      const s = v > 0 ? 1 : -1; if (s !== sens && cumul) C.push(cumul); if (s !== sens) { sens = s; cumul = 0; } cumul += v * s; }
-    if (cumul) C.push(cumul);
-    // 3. une ligne brisée : ses pointes (un virage d'au moins un quart de tour) ; une pointe = V, deux ou plus = éclair
-    if (droits >= 7) { let p = 0; for (const c of C) if (c >= 4) p++; return p >= 2 ? 1 : p === 1 ? 2 : -1; }
-    // 4. une vague : au moins deux courbes (de sens contraires, puisqu'elles se suivent)
-    let b = 0; for (const c of C) if (c >= 2) b++;
-    if (b >= 2) return 3;
-    return -1;
+    // 1. une boucle (presque tous les virages du même côté, plus de 2/3 de tour) : cercle, ou spirale à partir d'environ 1 tour 1/3 (42/32)
+    if (aT >= 20 && A - aT <= 10) return aT >= 42 ? 4 : 0;
+    // 2. les coudes : des virages du même côté à la suite (les zéros, et un petit virage contraire au milieu d'un coude qui continue, ne le coupent pas)
+    const B = []; let c = null;
+    for (let i = 0; i < n; i++) { const v = a[i]; if (!v) continue; const s = v > 0 ? 1 : -1;
+      if (c && s !== c.s && v * v <= 1) { let j = i + 1; while (j < n && !a[j]) j++; if (j < n && a[j] * c.s > 0) { c.t -= 1; continue; } }
+      if (c && s === c.s) { c.t += v * s; c.f = i; continue; }
+      if (c) B.push(c); c = { s: s, d: i, f: i, t: v * s }; }
+    if (c) B.push(c);
+    // 3. la netteté : pour chaque grand coude (au moins 4/32 de tour), le plus grand virage fait en deux pas, rapporté au coude entier
+    let net = 0, tout = 0, nb = 0;
+    for (const b of B) { if (b.t < 4) continue; let p2 = 0; for (let i = b.d; i <= b.f; i++) { const w = (a[i] + (i < b.f ? a[i + 1] : 0)) * b.s; if (w > p2) p2 = w; } net += p2; tout += b.t; nb++; }
+    if (!nb) return -1;   // presque droit : aucun signe
+    // des pointes (nettes) : une = V, deux ou plus = éclair ; des bosses (rondes), une ou plus = vague. Pour plusieurs coudes, les bouts
+    // tout droits (virage nul) comptent aussi pour les pointes : un zigzag a des traits droits entre ses pointes, une vague ondule sans arrêt
+    let droits = 0; for (const v of a) if (!v) droits++;
+    if (nb >= 2) return 100 * net + 2 * droits * tout >= 88 * tout ? 1 : 3;
+    return 100 * net >= 55 * tout ? 2 : 3;
   }
   function nouvelle(graine) {
     return { graine: graine, rp: pjAlea_(graine), t: 0, vies: VIES, score: 0, serie: 0, serieMax: 0, gardiens: 0, rates: 0, sorts: [0, 0, 0, 0, 0],
-      fini: false, fin: 0, spectres: [], prochain: 1500, lane: 2, dernierSigne: -1, dernier: -1e9, n: 0, ev: [] };
+      fini: false, fin: 0, spectres: [], prochain: 1500, lane: 2, dernierSigne: -1, dernier: -1e9, bloque: 0, ratesSuite: 0, n: 0, ev: [] };
   }
   /** le prochain spectre (à ts ms) : un couloir, un signe (deux plus tard), parfois un signe qui changera à mi-chemin */
   function lancer(E, ts) {
@@ -108,12 +111,16 @@ function pjMoteurSortileges_() {
   /** un trait : g = [t, v1…v5] ; repousse le spectre le plus proche des remparts qui porte ce signe */
   function geste(E, g) {
     if (E.fini) return false; avancer(E, g[0]); if (E.fini) return false;
-    const d = lire(g); if (!d || g[0] - E.dernier < PAUSE) return false;   // illisible, ou deux traits en moins de 0,12 s : ignoré (pas noté)
+    const d = lire(g); if (!d || g[0] - E.dernier < PAUSE || g[0] < E.bloque) return false;   // illisible, deux traits en moins de 0,12 s, ou baguette au repos (pschitt) : ignoré (pas noté)
     E.dernier = g[0]; const t = E.t, k = reconnaitre(d);
     let cible = null; if (k >= 0) for (const s of E.spectres) if (s.mort < 0 && signe(s, t) === k && (!cible || s.t0 + s.d < cible.t0 + cible.d)) cible = s;
-    if (!cible) { E.serie = 0; E.rates++; if (E.ev) E.ev.push({ k: 'rate', t: t, signe: k }); return true; }
+    if (!cible) {   // 💨 un sort raté (pas reconnu, ou aucun spectre ne porte ce signe) : la série tombe, la baguette se tait 0,8 s ; 3 d'affilée = une vie
+      E.serie = 0; E.rates++; E.ratesSuite++; E.bloque = t + PSCHITT; const vie = E.ratesSuite >= RATES_VIE;
+      if (vie) { E.ratesSuite = 0; E.vies--; if (E.vies <= 0) { E.fini = true; E.fin = t; } }
+      if (E.ev) E.ev.push({ k: 'rate', t: t, signe: k, vie: vie, vies: E.vies, suite: vie ? RATES_VIE : E.ratesSuite });
+      return true; }
     if (cible.i === 0 && cible.m && t >= cible.m.t) cible.g[0] = cible.m.g;
-    cible.i++; E.score++; E.serie++; E.sorts[k]++; if (E.serie > E.serieMax) E.serieMax = E.serie;
+    E.ratesSuite = 0; cible.i++; E.score++; E.serie++; E.sorts[k]++; if (E.serie > E.serieMax) E.serieMax = E.serie;
     const fini = cible.i >= cible.g.length; if (fini) { cible.mort = t; cible.fin = 1; }
     if (E.ev) E.ev.push({ k: 'sort', t: t, signe: k, s: cible, repousse: fini, serie: E.serie });
     if (E.serie % GARDIEN === 0) { E.gardiens++; let n = 0; for (const s of E.spectres) if (s.mort < 0 && 2 * (t - s.t0) >= s.d) { s.mort = t; s.fin = 3; n++; } if (E.ev) E.ev.push({ k: 'gardien', t: t, n: n }); }
@@ -122,7 +129,7 @@ function pjMoteurSortileges_() {
   /** le meilleur score possible à t ms : chaque signe de chaque spectre parti d'ici là (le gardien ne donne pas de point) */
   function max(graine, t) { const E = nouvelle(graine); let n = 0; while (E.prochain <= t) n += lancer(E, E.prochain).g.length; return n; }
   return { nouvelle: nouvelle, avancer: avancer, geste: geste, max: max, coder: coder, lire: lire, reconnaitre: reconnaitre, signe: signe, y: y,
-    intervalle: intervalle, descente: descente, NOMS: NOMS, Y0: Y0, YF: YF, GARDIEN: GARDIEN };
+    intervalle: intervalle, descente: descente, NOMS: NOMS, Y0: Y0, YF: YF, GARDIEN: GARDIEN, PSCHITT: PSCHITT, RATES_VIE: RATES_VIE };
 }
 /* MOTEUR-SORTILEGES>> */
 
@@ -217,7 +224,7 @@ function srtDessin(G, c, dt) {
     c.fillStyle = G.couleur; c.beginPath(); c.moveTo(x - 11, y + 26); c.lineTo(x - 2, y - 4); c.lineTo(x - 2, y + 26); c.fill();
     c.fillStyle = "#E9C9A0"; c.beginPath(); c.arc(x, y - 16, 6, 0, 7); c.fill(); c.fillStyle = "#2A1E14"; c.beginPath(); c.arc(x, y - 19, 6, Math.PI, 0); c.fill();
     c.strokeStyle = "#6B4A2E"; c.lineWidth = 2.4; c.beginPath(); c.moveTo(x + 8, y); c.lineTo(x + 22, y - 18); c.stroke();
-    c.fillStyle = "#FFE9A8"; c.globalAlpha = .6 + (reduit ? 0 : .4 * Math.sin(G.horloge * 5)); c.beginPath(); c.arc(x + 23, y - 19, 2.6, 0, 7); c.fill(); c.globalAlpha = 1; }
+    c.fillStyle = t < E.bloque ? "#8A8698" : "#FFE9A8"; c.globalAlpha = .6 + (reduit ? 0 : .4 * Math.sin(G.horloge * 5)); c.beginPath(); c.arc(x + 23, y - 19, 2.6, 0, 7); c.fill(); c.globalAlpha = 1; }
   srtGardien(G, c);
   // le trait en cours (lumière dorée), puis le dernier trait qui s'efface (couleur du signe reconnu, ou gris s'il n'a servi à rien)
   const ligne = (pts, col, w) => { if (!pts || pts.length < 2) return; c.strokeStyle = col; c.lineWidth = w; c.lineCap = "round"; c.lineJoin = "round"; c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.stroke(); };
@@ -227,27 +234,40 @@ function srtDessin(G, c, dt) {
   c.globalAlpha = 1;
   if (V.msg && G.horloge - V.msg.h < .9) { const a = Math.min(1, (1 - (G.horloge - V.msg.h) / .9) * 2), l = V.msg.txt.length * 7.2 + 22;
     c.globalAlpha = a; c.fillStyle = "rgba(0,0,0,.55)"; avRond(c, 160 - l / 2, 284, l, 24, 12); c.fill(); avTexte(c, V.msg.txt, 160, 296, 13, V.msg.col); c.globalAlpha = 1; }
-  // les 5 étoiles de la série (en haut à gauche, sous le score) : pleines = sorts réussis d'affilée ; 5 = le gardien
-  if (G.enJeu || G.fin) { const n = E.serie % M.GARDIEN; c.fillStyle = "rgba(0,0,0,.45)"; avRond(c, 8, 40, 112, 22, 11); c.fill();
-    for (let i = 0; i < M.GARDIEN; i++) avTexte(c, i < n ? "★" : "☆", 22 + i * 15, 51, 13, i < n ? "#FFE9A8" : "rgba(255,243,218,.55)");
-    avTexte(c, "🦌", 106, 51, 11, "#fff"); }
+  // les 5 étoiles de la série (dans la barre du haut, entre le score et les cœurs) : pleines = sorts réussis d'affilée ; 5 = le gardien
+  if (G.enJeu || G.fin) { const n = E.serie % M.GARDIEN; c.fillStyle = "rgba(0,0,0,.45)"; avRond(c, 140, 8, 70, 28, 14); c.fill();
+    for (let i = 0; i < M.GARDIEN; i++) avTexte(c, i < n ? "★" : "☆", 151 + i * 12, 22, 12, i < n ? "#FFE9A8" : "rgba(255,243,218,.55)"); }
+  // 💨 la baguette au repos après un sort raté, et les ratés d'affilée (3 = une vie)
+  if (G.enJeu && E.ratesSuite > 0) avTexte(c, "✗".repeat(E.ratesSuite) + " " + E.ratesSuite + "/" + M.RATES_VIE, 222, 352, 12, "#FFB27A");
+  if (G.enJeu && t < E.bloque) avTexte(c, "💨", 190, 334, 14, "#fff");
   // les bulles d'aide (sur les remparts, jamais sur le ciel)
   const bulle = (l1, l2) => { c.fillStyle = "rgba(0,0,0,.62)"; avRond(c, 12, 334, 296, 44, 12); c.fill(); avTexte(c, l1, 160, 349, 12, "#FFE9A8"); avTexte(c, l2, 160, 365, 11, "#FFF3DA"); };
   if (G.enJeu) {
     if (t < 7000) bulle("Trace le signe du spectre, d'un seul trait,", "n'importe où sur l'écran : il s'enfuit");
-    else if (t >= 20000 && t < 24500) bulle("⚡ Nouveau signe : l'éclair", "un zigzag avec deux pointes");
-    else if (t >= 38000 && t < 42500) bulle("@ Nouveau signe : la spirale", "tourne au moins deux fois en serrant");
+    else if (t >= 20000 && t < 24500) bulle("⚡ Nouveau signe : l'éclair", "un Z, en pointes bien nettes (2 pointes ou plus)");
+    else if (t >= 38000 && t < 42500) bulle("@ Nouveau signe : la spirale", "au moins un tour et demi, en serrant");
     else if (t >= 55000 && t < 59500) bulle("Deux signes sur un spectre :", "trace le grand d'abord, puis le petit");
     else if (t >= 85000 && t < 89500) bulle("↻ Certains signes changent en chemin :", "regarde bien avant de tracer");
   }
 }
 function srtEclats(G, x, y, col, n) { if (reduit) return; for (let i = 0; i < n; i++) G.V.ecl.push({ x, y, vx: (Math.random() - .5) * 200, vy: -30 - Math.random() * 140, v: .45 + Math.random() * .4, col }); }
+/** les 5 signes en petites images, pour l'intro (la forme suffit ; la couleur n'est qu'un plus) */
+function srtPictos() {
+  const d = ["M14 5a9 9 0 1 0 0.01 0", "M17 4 L8 15 L20 13 L11 24", "M5 6 L14 23 L23 6", "M3 14 Q7.5 5 12 14 T21 14 T26 12", ""],
+    ordre = [0, 2, 3, 1, 4];
+  { let p = ""; for (let i = 0; i <= 48; i++) { const u = i / 48, an = u * 2 * 6.283, r = 11 * (1 - .8 * u); p += (i ? " L" : "M") + (14 + Math.cos(an) * r).toFixed(1) + " " + (14 + Math.sin(an) * r).toFixed(1); } d[4] = p; }   // la spirale : 2 tours qui se resserrent
+  return '<div class="srt-pictos" role="list" aria-label="Les 5 signes" style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:2px 0 8px">' + ordre.map(k =>
+    '<span role="listitem" style="display:flex;flex-direction:column;align-items:center;font-size:12px;line-height:1.2;min-width:52px">' +
+    '<svg width="30" height="30" viewBox="0 0 28 28" aria-hidden="true" style="background:#F7EBCF;border-radius:50%"><path d="' + d[k] + '" fill="none" stroke="' + SRT.COUL[k] + '" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+    SRT.NOM[k] + "</span>").join("") + "</div>";
+}
 pjEnregistrer("sortileges", {
   moteur: pjMoteurSortileges_,
   regles: ["🪄 Des spectres descendent vers le château. Trace d'un seul trait, n'importe où, le signe qu'ils portent : ils s'enfuient.",
-    "○ cercle · V · ∿ vague, puis ⚡ éclair (zigzag) et @ spirale (2 tours). Le sens ne compte pas.",
+    "Cercle, V et vague (bosses rondes), puis éclair (un Z, en pointes) et spirale (1 tour et demi). Le sens ne compte pas.",
     "🦌 5 sorts réussis d'affilée : le gardien de lumière chasse les spectres proches du château.",
-    "💔 Un spectre sur les remparts coûte une vie (3 vies). Plus tard : deux signes, et des signes qui changent."],
+    "💨 Un sort raté : ta baguette se tait 0,8 s. 3 ratés d'affilée ou un spectre sur les remparts : une vie de moins (3 vies)."],
+  intro: () => srtPictos(),
   dessin: srtDessin,
   debut(G) { G.M = PJ_JEUX.sortileges.moteur(); },
   poser(G, x, y) { G.V.trait = [[x, y]]; },
@@ -257,14 +277,17 @@ pjEnregistrer("sortileges", {
     const code = G.M.coder(l.map(p => [Math.round(p[0]), Math.round(p[1])]));
     if (!code) return;   // un simple toucher : rien
     G.V.vieux = { pts: l, col: "rgba(200,200,220,.8)", h: G.horloge };
-    G.noter(code, stamp);
+    const pris = G.noter(code, stamp);
+    if (pris === false && G.E && !G.E.fini && G.E.t < G.E.bloque) G.V.msg = { txt: "💨 Baguette au repos : attends un instant", col: "#CFC8E6", h: G.horloge };
   },
   evenement(G, ev) {
     const V = G.V;
     if (ev.k === "sort") { const col = SRT.COUL[ev.signe]; if (V.vieux) V.vieux.col = col;
       V.msg = { txt: "✓ " + SRT.NOM[ev.signe] + (ev.repousse ? "" : " · encore un"), col: "#FFE9A8", h: G.horloge };
       srtEclats(G, ev.s.x, G.M.y(ev.s, ev.t) - 20, "#FFE9A8", ev.repousse ? 16 : 8); pjSon("touche"); }
-    else if (ev.k === "rate") { V.msg = { txt: ev.signe < 0 ? "✗ Signe pas reconnu" : "✗ " + SRT.NOM[ev.signe] + " : aucun spectre ne le porte", col: "#FFB27A", h: G.horloge }; pjSon("rate"); }
+    else if (ev.k === "rate") {
+      if (ev.vie) { V.flash = .35; V.msg = { txt: "💔 3 sorts ratés d'affilée : une vie", col: "#FFB27A", h: G.horloge }; pjSon("boum"); pjVibrer(ev.vies === 1 ? [60, 40, 120] : 40); }
+      else { V.msg = { txt: ev.signe < 0 ? "✗ Pas reconnu : un seul trait, bien net" : "✗ " + SRT.NOM[ev.signe] + " : aucun spectre ne le porte", col: "#FFB27A", h: G.horloge }; pjSon("rate"); } }
     else if (ev.k === "gardien") { V.gardien = G.horloge; V.msg = { txt: "🦌 Le gardien de lumière !", col: "#CFE8FF", h: G.horloge + .3 }; pjSon("ralenti"); }
     else if (ev.k === "remparts") { V.flash = .35; V.msg = { txt: "💔 Un spectre a touché les remparts", col: "#FFB27A", h: G.horloge }; pjSon("boum"); pjVibrer(ev.vies === 1 ? [60, 40, 120] : 40); }
   },

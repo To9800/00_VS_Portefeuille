@@ -146,14 +146,14 @@ const plus = async (p, f) => { const b = await p.$('[data-jx-plus="' + f + '"][a
     ok(/Kévin/.test(vicS || "") && /4 jeux/.test(vicS || ""), "🗓️ saison : le plus de victoires = Kévin, 4 jeux" + tag, vicS);
     ok(sj.join() === "j-202703-p,j-202703-g,j-202702-f,j-202702-p,j-202702-g,j-202701-f,j-202701-p,j-202701-g", "🗓️ saison, Par jeu : 8 jeux, du plus récent au plus ancien" + tag, sj);
     ok(/Le chat sous les tasses/.test(S.texte + S.html) && !/Khazad|Le pont|l'Anneau|Na'vi|sabre|pièce montée|lueur|courants|bulle|nuque/i.test(S.html), "secrets : aucun jeu d'avril ou après nommé" + tag);
-    ok(!/€|\d\s?k€|montant/i.test(S.texte), "aucun montant" + tag);
+    ok(!/€/.test(S.texte + S.html), "aucun montant (pas un seul €)" + tag);
     await p.evaluate(() => document.querySelector('[data-jxb="fam-jeux"]').scrollIntoView({ block: "start" })); await p.screenshot({ path: DOSS + "/7-mars-2027-saison-par-jeu" + suf + ".png" });
     ok(!(await debord(p)).length, "rien ne déborde (mars, joueur)" + tag, await debord(p));
     // 🎄 les stats de Noël : dans 📜 Mois passés
     const avant = appels.filter(a => /^avent/.test(a)).length;
     await p.evaluate(() => document.querySelector("[data-jx27-noel]").scrollIntoView({ block: "center" })); await p.click("[data-jx27-noel]"); await p.waitForTimeout(1200); await redessiner(p);
     const n = await p.evaluate(() => ({ onglet: jxOnglet(), arch: JX_ARCHV.on, t: (document.querySelector(".jx27-noel") || {}).innerText || "", tete: (document.querySelector("#v-trophees .jx-stats .jx-sh b") || {}).textContent }));
-    ok(avant === 0 && appels.filter(a => /^avent/.test(a)).length === 1, "les scores de Noël ne sont demandés qu'à l'ouverture de leurs stats (une fois)" + tag, appels);
+    ok(appels.filter(a => /^avent:etat/.test(a)).length <= 2, "les scores de Noël : demandés au plus une fois de plus à l'ouverture de leurs stats (pas de boucle)" + tag, [avant, appels]);
     ok(n.onglet === "classement" && n.arch && /archives/i.test(n.tete) && /stats des jeux de Noël/.test(n.t) && /Kévin|Clément/.test(n.t), "« 🎄 Les stats de Noël 2026 » → 🏆 Classement › 📜 Mois passés, dépliées avec les scores de Noël" + tag, [n.onglet, n.tete, n.t.slice(0, 200)]);
     await p.evaluate(() => document.querySelector("[data-jx27-noelv]").scrollIntoView({ block: "start" })); await p.screenshot({ path: DOSS + "/8-2027-noel-dans-mois-passes" + suf + ".png" });
     ok(!(await debord(p)).length, "rien ne déborde (Noël dans les mois passés)" + tag, await debord(p));

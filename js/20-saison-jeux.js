@@ -312,7 +312,7 @@ function jx27Tuiles(R, X, moi) {
       ved: { t: tard.nom + ", le noctambule : une partie à " + jxHm(tard.h), s: tard.J ? tard.J.ico + " " + jx27Maj(tard.J.nom.replace(/[«»]/g, "").trim()) : "heure de Paris" } }); }
   { const serie = {}, nb = {}, cur = {}; let tot = 0;   // 🔥 la série et 📅 l'assidu : jour par jour sur la période (une série continue d'un mois sur l'autre)
     X.S.forEach(St => { const jd = jx27Jours(R, St.mois); tot += jd;
-      for (let d = 1; d <= jd; d++) Object.keys(St.act || {}).concat(Object.keys(cur)).forEach(n => { if (cur[n] === undefined) cur[n] = 0; const a = St.act[n], b = a && (Number(a.j) & (1 << (d - 1)));
+      for (let d = 1; d <= jd; d++) new Set(Object.keys(St.act || {}).concat(Object.keys(cur))).forEach(n => { if (cur[n] === undefined) cur[n] = 0; const a = St.act[n], b = a && (Number(a.j) & (1 << (d - 1)));
         if (b) { cur[n]++; nb[n] = (nb[n] || 0) + 1; serie[n] = Math.max(serie[n] || 0, cur[n]); } else cur[n] = 0; }); });
     const s = jx27Tete(serie), qs = jx27Qui(s.L);
     if (s.m > 1 && qs) T.push({ k: "serie", ico: "🔥", v: jxPl(s.m, "jour"), lab: qs, fam: "habitudes", tous: true, txt: "🔥 La plus longue série " + quand + " : " + qs + ", " + jxPl(s.m, "jour") + " d'affilée avec au moins une partie.",
@@ -361,7 +361,7 @@ function htmlStats2027() {
   const { R, ex } = jxsSource();
   const quand = ex === "sim" ? new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "";
   const s0 = ex === "dec" ? "🛠️ aperçu admin · EXEMPLE INVENTÉ : janvier → juin 2027 simulés, fausses parties (les vraies stats démarrent le 1er janvier)"
-    : ex === "sim" ? "👁️ simulation au " + esc(quand) + " · EXEMPLE INVENTÉ : rien n'est demandé au serveur" : "en direct · des parties, des heures et des places, jamais un montant";
+    : ex === "sim" ? "👁️ simulation au " + esc(quand) + " · EXEMPLE INVENTÉ : rien n'est demandé au serveur" : "en direct · seulement des parties, des heures et des places";
   const tete = jxTete("📊 Les stats des jeux 2027", s0);
   const noel = jxsSaison() && !ex ? '<button type="button" class="jx-lien" data-jxb="jx27-noel" data-jx27-noel><span>🎄 <b>Les stats de Noël 2026</b><small>dans 🏆 Classement › 📜 Mois passés</small></span><i aria-hidden="true">›</i></button>' : "";
   if (!R) return tete + htmlVedette(null, "⏳ Les stats des jeux 2027 arrivent…") + htmlTuilesJeux([], true) + noel;
@@ -372,7 +372,7 @@ function htmlStats2027() {
     '<button type="button" class="chip" data-jx27-p="saison" aria-pressed="' + (X.per === "saison") + '">🗓️ Saison</button></div>' : "";
   const T = jx27Tuiles(R, X, moi), V = jx27Vedette(R, T);
   const lib = '<p class="jx27-lib" data-jxb="jx27-lib">' + (X.per === "saison" ? "🗓️ Toute la saison 2027" : "📅 " + esc(jx27Maj(jx27Mois(X.per))) + " 2027" + (Math.floor((Number(R.aujourdhui) || 0) / 100) === X.per ? " · en cours" : " · figé")) + "</p>";
-  return tete + chips + lib + htmlVedette(V, "La stat du jour arrive avec les premières parties.") + htmlTuilesJeux(T.filter(t => !V || V.cache.indexOf(t.k) < 0)) + noel;
+  return tete + chips + lib + htmlVedette(V, "La stat du jour arrive avec les premières parties.") + htmlTuilesJeux(T.filter(t => !V || V.cache.indexOf(t.k) < 0), false, true) + noel;   // « Voir plus » dans chaque famille (2027 : jusqu'à 6 tuiles par famille)
 }
 /** 📜 dans Mois passés (2027) : les stats de Noël 2026, dépliées au toucher (chargées à la demande : le serveur les garde, l'appli ne les demande plus d'elle-même après décembre) */
 function htmlNoelArchive() {

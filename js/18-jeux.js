@@ -771,9 +771,15 @@ function htmlCourbes(id, jours, S, o) {
   const coul = nom => { try { return couleur(nom); } catch (e) { return "var(--p0)"; } };
   let grille = ""; for (let v = lo; v <= hi + pas / 2; v += pas) { const y = Y(v).toFixed(1); grille += '<line x1="' + g + '" x2="' + (W - dr) + '" y1="' + y + '" y2="' + y + '" class="jx-gg"/><text x="' + (g - 5) + '" y="' + y + '" class="jx-gt jx-gy">' + esc(o.axe(Math.round(v * 10) / 10)) + "</text>"; }
   const ecart = Math.max(1, Math.ceil(n / Math.floor((W - g - dr) / 30))), ix = [];   // un jour sur « ecart » (30 px au moins entre deux étiquettes)
-  for (let i = 0; i < n; i += ecart) ix.push(i); if (n > 1 && ix[ix.length - 1] !== n - 1) { if (X(n - 1) - X(ix[ix.length - 1]) < 30) ix.pop(); ix.push(n - 1); }
-  if (ix.length > 1 && X(ix[1]) - X(ix[0]) < 48) ix.splice(1, 1);   // (relecture jeu-joueur) le 1er repère dit le mois (« 2 déc. ») : place pour lui
-  const axeX = ix.map((i, k) => '<text x="' + X(i).toFixed(1) + '" y="' + (H - 5) + '" class="jx-gt jx-gxl' + (k ? "" : " jx-gx0") + '">' + (k ? jours[i] % 100 : esc(jxJourTexte(jours[i]))) + "</text>").join("");
+  if (o.ticks) { o.ticks.forEach(i => { const d = ix.length ? X(i) - X(ix[ix.length - 1]) : 99; if (d >= (ix.length === 1 ? 48 : 30)) ix.push(i); }); }   // 🎮 2027 : les repères choisis (le 1er jeu de chaque mois), 30 px au moins entre deux
+  else { for (let i = 0; i < n; i += ecart) ix.push(i); if (n > 1 && ix[ix.length - 1] !== n - 1) { if (X(n - 1) - X(ix[ix.length - 1]) < 30) ix.pop(); ix.push(n - 1); }
+    if (ix.length > 1 && X(ix[1]) - X(ix[0]) < 48) ix.splice(1, 1); }   // (relecture jeu-joueur) le 1er repère dit le mois (« 2 déc. ») : place pour lui
+  const xCourt = o.xCourt || (i => String(jours[i] % 100)), xLong = o.xLong || (i => jxJourTexte(jours[i]));   // 🎮 2027 : des mois ou des jeux au lieu des jours (par défaut : les jours de Noël)
+  const xLire = o.xLire || (i => "Le " + jxJourTexte(jours[i])), xBond = o.xBond || (i => "le " + jxJourTexte(jours[i]));
+  const axeX = ix.map((i, k) => '<text x="' + X(i).toFixed(1) + '" y="' + (H - 5) + '" class="jx-gt jx-gxl' + (k ? "" : " jx-gx0") + '">' + esc(k ? xCourt(i) : xLong(i)) + "</text>").join("");
+  // 🎮 2027 (Théo, 05/12/2026) : le mois en cours sur fond coloré, marqué « provisoire » (o.prov = l'indice de son 1er point)
+  if (typeof o.prov === "number" && o.prov >= 0 && o.prov < n) { const x0 = Math.max(g, n > 1 ? X(o.prov) - (X(1) - X(0)) / 2 : g);
+    grille += '<rect class="jx-gprov" x="' + x0.toFixed(1) + '" y="' + h + '" width="' + Math.max(2, W - dr - x0).toFixed(1) + '" height="' + (H - h - b) + '"/><text class="jx-gt jx-gprovt" x="' + (W - dr - 3) + '" y="' + (h + 9) + '">provisoire</text>'; }
   const ordre = S.slice().sort((a, c) => (a.nom === moi) - (c.nom === moi));   // « toi » dessiné en dernier (devant)
   // à égalité, les points finaux se superposent : on les étale un peu à la verticale (5 px), pour les voir tous
   const fins = {}, decal = {}; S.forEach(s => { let f = null; s.v.forEach((v, i) => { if (typeof v === "number") f = i; }); if (f === null) return; const k = f + ":" + s.v[f]; (fins[k] = fins[k] || []).push(s.nom); });
@@ -786,15 +792,15 @@ function htmlCourbes(id, jours, S, o) {
   const leg = S.slice().sort(meilleur).map(s => { const v = der(s); return '<li class="' + (s.nom === moi ? "moi" : "") + '"><i style="background:' + coul(s.nom) + '" aria-hidden="true"></i>' + esc(s.nom) + (s.nom === moi ? " (toi)" : "") + (v !== null ? " <b>" + esc(o.fmt(v)) + "</b>" : "") + "</li>"; }).join("");
   // ⚡ le grand bond (03/12, Théo : « montre-moi pour voir ») : sur la course au roi, LE jour où quelqu'un a gagné le plus de points d'un coup (le 1er arrivé à égalité)
   const finDe = nom => { const s = S.find(x => x.nom === nom); let f = -1; if (s) s.v.forEach((v, i) => { if (typeof v === "number") f = i; }); return f; };
-  let gb = null; if (o.roi && JX_GRAND_BOND) S.forEach(s => { for (let i = 1; i < n; i++) { const a = s.v[i - 1], c = s.v[i]; if (typeof a === "number" && typeof c === "number" && c - a > 0 && (!gb || c - a > gb.d || (c - a === gb.d && i < gb.i))) gb = { nom: s.nom, i, d: c - a, v: c }; } });
+  let gb = null; if (o.roi && JX_GRAND_BOND && o.bond !== false) S.forEach(s => { for (let i = 1; i < n; i++) { const a = s.v[i - 1], c = s.v[i]; if (typeof a === "number" && typeof c === "number" && c - a > 0 && (!gb || c - a > gb.d || (c - a === gb.d && i < gb.i))) gb = { nom: s.nom, i, d: c - a, v: c }; } });
   const bond = gb ? '<g class="jx-gbd" style="--c:' + coul(gb.nom) + '"><circle cx="' + X(gb.i).toFixed(1) + '" cy="' + (Y(gb.v) + (gb.i === finDe(gb.nom) ? decal[gb.nom] || 0 : 0)).toFixed(1) + '" r="6"/><text x="' + X(gb.i).toFixed(1) + '" y="' + Math.max(8, Y(gb.v) - 15).toFixed(1) + '">⚡</text></g>' : "";
-  JX_GDATA[id] = { jours, S, fmt: o.fmt, bas: o.bas, X, n, W, roi: !!o.roi };
+  JX_GDATA[id] = { jours, S, fmt: o.fmt, bas: o.bas, X, n, W, roi: !!o.roi, lire: xLire };
   const resume = S.slice().sort(meilleur).map(s => s.nom + " " + (der(s) !== null ? o.fmt(der(s)) : "—")).join(", ");
-  return '<div class="jx-gz"><svg class="jx-svg" data-jxg="' + esc(id) + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc("Courbe jour par jour, du " + jxJourTexte(jours[0]) + " au " + jxJourTexte(jours[n - 1]) + " ; dernier jour : " + resume) + '">' +
+  return '<div class="jx-gz"><svg class="jx-svg" data-jxg="' + esc(id) + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(o.aria ? o.aria + " ; à la fin : " + resume : "Courbe jour par jour, du " + jxJourTexte(jours[0]) + " au " + jxJourTexte(jours[n - 1]) + " ; dernier jour : " + resume) + '">' +
     '<defs><clipPath id="jx-clip-' + esc(id) + '"><rect class="jx-gclip" x="0" y="0" width="' + W + '" height="' + H + '"/></clipPath></defs>' +
     grille + axeX + '<line class="jx-gx" x1="0" x2="0" y1="' + h + '" y2="' + (H - b) + '" visibility="hidden"/><g class="jx-glig" clip-path="url(#jx-clip-' + esc(id) + ')">' + lignes + bond + "</g></svg></div>" +
-    '<ul class="jx-leg">' + leg + '</ul><p class="jx-glu" aria-live="polite">' + (o.note ? esc(o.note) + " · " : "") + "touche la courbe pour lire un jour</p>" +
-    (gb ? '<p class="jx-gbt"><span aria-hidden="true">⚡</span> Le grand bond : <b>' + esc(gb.nom) + "</b>, +" + esc(o.fmt(gb.d)) + " le " + esc(jxJourTexte(jours[gb.i])) + "</p>" : "") +   // ⚡ sous la lecture du jour (qui garde sa place de 2 lignes)
+    '<ul class="jx-leg">' + leg + '</ul><p class="jx-glu" aria-live="polite">' + (o.note ? esc(o.note) + " · " : "") + esc(o.aide || "touche la courbe pour lire un jour") + "</p>" +
+    (gb ? '<p class="jx-gbt"><span aria-hidden="true">⚡</span> Le grand bond : <b>' + esc(gb.nom) + "</b>, +" + esc(o.fmt(gb.d)) + " " + esc(xBond(gb.i)) + "</p>" : "") +   // ⚡ sous la lecture du jour (qui garde sa place de 2 lignes)
     (o.roi && n > 1 ? '<button type="button" class="jx-rejouer" data-jx-rejouer="' + esc(id) + '"><span aria-hidden="true">▶️</span> Rejouer la course</button>' : "");
 }
 /** ⚡ le grand bond sur la courbe du roi : à montrer à Théo avant de le garder (03/12) */
@@ -810,7 +816,7 @@ function jxRejouer(id, btn) {
   if (svg._rejoue) { svg._rejoue = 0; fin(); return; }   // 2e toucher : on arrête
   const tete = i => { const l = D0.S.filter(s => typeof s.v[i] === "number" && s.v[i] > 0).sort((a, c) => c.v[i] - a.v[i]); if (!l.length) return "personne n'a encore de point";
     const ex = l.filter(s => s.v[i] === l[0].v[i]); return (ex.length > 1 ? ex.map(s => s.nom).join(" et ") + " à égalité" : "👑 " + l[0].nom + " en tête") + " · " + D0.fmt(l[0].v[i]); };
-  if (reduit) { fin(); p.textContent = "Le " + jxJourTexte(D0.jours[D0.n - 1]) + " : " + tete(D0.n - 1); return; }
+  if (reduit) { fin(); p.textContent = D0.lire(D0.n - 1) + " : " + tete(D0.n - 1); return; }
   const parJour = Math.min(400, 6000 / D0.n), duree = parJour * D0.n, t0 = performance.now(); let dernier = -1;
   const jeton = svg._rejoue = (svg._jeton = (svg._jeton || 0) + 1); svg.classList.add("rejoue"); JX_GESTE.anim = t0 + duree + 300;
   if (btn) { btn.innerHTML = '<span aria-hidden="true">⏹️</span> Arrêter'; btn.setAttribute("aria-pressed", "true"); }
@@ -819,8 +825,8 @@ function jxRejouer(id, btn) {
     if (!svg.isConnected) { svg._rejoue = 0; JX_GESTE.anim = 0; return; }
     const f = Math.min(1, (now - t0) / duree), i = Math.min(D0.n - 1, Math.floor(f * D0.n));
     rect.setAttribute("width", Math.min(D0.W, D0.X(i) + (D0.n > 1 ? (D0.X(1) - D0.X(0)) * ((f * D0.n) % 1) : 0) + 6).toFixed(1));
-    if (i !== dernier) { dernier = i; p.textContent = "Le " + jxJourTexte(D0.jours[i]) + " : " + tete(i); }
-    if (f < 1) requestAnimationFrame(pas); else { svg._rejoue = 0; fin(); p.textContent = "Le " + jxJourTexte(D0.jours[D0.n - 1]) + " : " + tete(D0.n - 1); }
+    if (i !== dernier) { dernier = i; p.textContent = D0.lire(i) + " : " + tete(i); }
+    if (f < 1) requestAnimationFrame(pas); else { svg._rejoue = 0; fin(); p.textContent = D0.lire(D0.n - 1) + " : " + tete(D0.n - 1); }
   };
   rect.setAttribute("width", "0"); requestAnimationFrame(pas);
 }
@@ -832,7 +838,7 @@ function jxLireCourbe(svg, e) {
   const l = svg.querySelector(".jx-gx"); l.setAttribute("x1", D0.X(i).toFixed(1)); l.setAttribute("x2", D0.X(i).toFixed(1)); l.setAttribute("visibility", "visible");
   const vs = D0.S.filter(s => typeof s.v[i] === "number").sort((a, c) => D0.bas ? a.v[i] - c.v[i] : c.v[i] - a.v[i]);
   const z = svg.closest(".jx-gz"), lg = z && z.nextElementSibling, p = lg && lg.nextElementSibling;
-  if (p) p.textContent = "Le " + jxJourTexte(D0.jours[i]) + " : " + (vs.length ? vs.map(s => s.nom + " " + D0.fmt(s.v[i])).join(" · ") : "personne encore");
+  if (p) p.textContent = D0.lire(i) + " : " + (vs.length ? vs.map(s => s.nom + " " + D0.fmt(s.v[i])).join(" · ") : "personne encore");
 }
 
 /* ---------- 🧘 03/12 (Théo : « des fois ça saute à l'écran ») : ce qui arrive plus tard ne fait plus sauter la page ----------

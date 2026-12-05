@@ -214,12 +214,12 @@ function avBiscuit(c, x, y, s, k, a) {
 }
 /** v20.62 · bornes des scores, les MÊMES que le serveur (app_scripts/versus/Avent.js, VS_AVENT_JEUX) : un score hors bornes n'est ni gardé ni envoyé */
 const AV_BORNES = { cadeaux: [0, 10000], renne: [0, 1500], pile: [0, 400], boules: [0, 10000], memory: [4, 900], cheminees: [0, 5000], flocons: [0, 20000], chaussettes: [0, 5000],
-  bonshommes: [2.5, 30], guirlande: [0, 200], livraison: [0, 5000], biscuits: [0, 8000], rennes: [0, 5], luge: [0, 200000], gobelets: [0, 200], feux: [100, 5000], enquete: [-999999, 5e6] };   // 🔎 l'enquête : bonnes × 1 000 000 − secondes (écrit par le serveur seul)
+  bonshommes: [2.5, 30], guirlande: [0, 200], livraison: [0, 5000], biscuits: [0, 8000], rennes: [0, 5], luge: [0, 200000], gobelets: [0, 200], feux: [100, 5000], enquete: [-999999, 5e6], suisaurore: [0, 100] };   // 🔎 l'enquête : bonnes × 1 000 000 − secondes (écrit par le serveur seul)
 // v21.71 (chasseur de failles, serveur V127) : bonshommes au moins 2,5 s (30 touchers, un doigt à la fois, au moins 0,06 s entre deux : ~12 par seconde, déjà hors du commun)
 // 02/12 (Théo : pas de durée maximale) : pour les 9 jeux d'adresse et à vies, au moins 2 fois ce que fait l'« humain parfait » automatique en 20 min
 // (outils-tests/tavent-faisable.js, MESURE=1 TMAX=1200) : une vraie longue partie n'est jamais coupée. Mêmes bornes à mettre côté serveur (versus/Avent.js).
 /** Avent 26/11 · les décimales gardées par le serveur (Avent.js, dec ; les autres jeux : entiers) : le score est arrondi PAREIL avant d'être comparé, gardé et envoyé */
-const AV_DEC = { memory: 1, bonshommes: 1, feux: 0 };
+const AV_DEC = { memory: 1, bonshommes: 1, feux: 0, suisaurore: 1 };
 // 🧭 (Théo, 05/12/2026) la course d'orientation (case 9, js/orientation.js) : un temps en secondes, au dixième ; au moins 6 balises × 2 s (serveur : Orientation.js)
 AV_BORNES.orientation = [12, 3600]; AV_DEC.orientation = 1;
 function avArrondi(id, v) { if (typeof v !== "number" || !isFinite(v)) return v; const d = AV_DEC[id]; if (d === undefined) return Math.round(v); const p = Math.pow(10, d); return Math.round(v * p) / p; }
@@ -344,6 +344,39 @@ function avCadOk(G, neufs, tn) {
 }
 
 /* ---------- Les jeux : { nom, ico, aide, vies (3 vies, sans chrono, ça accélère sans fin ; sinon jusqu'à l'erreur), unite, bas (plus petit = mieux), fmt, init, maj, dessin, toucher } ---------- */
+/* AURORE-MOTEUR-DEBUT */
+/** 🌌 « Suis l'aurore » (case du 18/12) : LE MOTEUR COMMUN, texte identique dans l'appli (js/10-avent.js) et le serveur (versus/Aurore.js) ; outils/tester-aurore.js
+ *  vérifie qu'ils sont pareils au caractère près. Une lueur glisse le long d'une aurore qui ondule ; le doigt la suit 20 s. Toutes les 0,05 s, on note où est
+ *  le doigt (ou « levé ») ; la ressemblance = la moyenne de exp(−(écart/SIG)²), en %. Le chemin est le même pour tout le monde (aucun hasard). */
+var AURORE_MOTEUR = (function () {
+  var HZ = 20, PREP = 2, DUREE = 20, N = HZ * DUREE, W = 320, H = 400, SIG = 14, SAUT = 80, LEVE = 4095;
+  var B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  /** la hauteur du ruban de l'aurore à l'abscisse x, au temps t (s depuis le début de la partie notée) */
+  function ruban(x, t) { var u = x / W; return 150 + 34 * Math.sin(6.2832 * (u * 1.15 + 0.11 * t)) + 16 * Math.sin(6.2832 * (u * 2.6 - 0.19 * t) + 1.3) + 10 * Math.sin(0.9 * t); }
+  /** la lueur à suivre : [x, y] au temps t */
+  function tete(t) { var x = 160 + 112 * Math.sin(0.62 * t - 1.2) + 26 * Math.sin(1.53 * t + 0.4); return [x, ruban(x, t)]; }
+  /** la note d'un échantillon (0 à 1) : p = [x, y] ou null (doigt levé) */
+  function note(p, k) { if (!p) return 0; var c = tete(k / HZ), dx = p[0] - c[0], dy = p[1] - c[1]; return Math.exp(-(dx * dx + dy * dy) / (SIG * SIG)); }
+  /** la ressemblance (%, au dixième) d'une partie : pts = N échantillons ; un échantillon manquant compte 0 */
+  function noter(pts) { var s = 0; for (var k = 0; k < N; k++) s += note(pts[k], k); return Math.round(1000 * s / N) / 10; }
+  function coder(pts) { var o = ""; for (var k = 0; k < pts.length; k++) { var p = pts[k]; if (!p) { o += "____"; continue; }
+    var x = Math.max(0, Math.min(W, Math.round(p[0]))), y = Math.max(0, Math.min(H, Math.round(p[1]))); o += B64[x >> 6] + B64[x & 63] + B64[y >> 6] + B64[y & 63]; } return o; }
+  /** le tracé lu (ou null s'il est mal formé ou impossible : plus de N échantillons, hors du cadre, ou un doigt qui saute de plus de SAUT entre deux échantillons) */
+  function decoder(s) {
+    if (typeof s !== "string" || s.length % 4 || s.length > 4 * N || !/^[A-Za-z0-9_-]*$/.test(s)) return null;
+    var l = [], av = null;
+    for (var i = 0; i < s.length; i += 4) {
+      var x = B64.indexOf(s[i]) * 64 + B64.indexOf(s[i + 1]), y = B64.indexOf(s[i + 2]) * 64 + B64.indexOf(s[i + 3]);
+      if (x === LEVE && y === LEVE) { l.push(null); av = null; continue; }
+      if (x > W || y > H) return null;
+      if (av && Math.hypot(x - av[0], y - av[1]) > SAUT) return null;
+      av = [x, y]; l.push(av);
+    }
+    return l;
+  }
+  return { HZ: HZ, PREP: PREP, DUREE: DUREE, N: N, W: W, H: H, SIG: SIG, ruban: ruban, tete: tete, note: note, noter: noter, coder: coder, decoder: decoder };
+})();
+/* AURORE-MOTEUR-FIN */
 const JEUX_AVENT = {
   cadeaux: { nom: "Les cadeaux du traîneau", ico: "🎁", vies: true, parcours: true, unite: "cadeaux", aide: "Glisse le doigt pour déplacer la hotte et attrape les cadeaux qui tombent du traîneau. 3 vies : un cadeau qui touche le sol ou un charbon attrapé en coûte une. Ça accélère sans fin !",
     init(G) { G.s.hx = 160; G.s.c = 160; G.s.l = []; G.s.p = .4; G.s.ph = 0; },
@@ -576,6 +609,37 @@ const JEUX_AVENT = {
     toucher(G, x, y, t) { const S = G.s; if (t === "down") { S.tr.push([]); }
       if (t === "up" || !S.tr.length) return; S.h = (S.h + 2.2) % 360; S.tr[S.tr.length - 1].push([x, y, S.h]);
       let n = S.tr.reduce((a, z) => a + z.length, 0); while (n > 1400 && S.tr.length) { n -= S.tr[0].length; S.tr.shift(); } } },
+
+  /* 🌌 (Théo, 05/12/2026) « Suis l'aurore », à la place du dessin libre (case du 18) : l'admin seul tant que VS_AVENT_NOUVEAU_18 ≠ « oui » (les joueurs gardent
+     « Dessine ton aurore boréale »). Score = % de ressemblance (AURORE_MOTEUR, rejoué par le serveur). Pas de 5·3·2·1 : seul le meilleur % gagne +2 au roi (bonus). */
+  suisaurore: { nom: "Suis l'aurore", ico: "🌌", unite: "%", bonus: 2, pasMax: .05, fmt: v => (Math.round(v * 10) / 10).toFixed(1).replace(".", ",") + " %",
+    aide: "Une lueur glisse le long de l'aurore boréale. Pose ton doigt dessus et suis-la 20 secondes sans le lever : plus tu colles à elle, plus ton % de ressemblance monte. Très dur ! Seul le meilleur % gagne +2 points dans la course au roi de Noël.",
+    preuveTrace(G) { return AURORE_MOTEUR.coder(G.s.pts); },
+    init(G) { const S = G.s; S.pts = []; S.doigt = null; S.som = 0; S.trail = []; },
+    maj(G, dt) { const S = G.s, M = AURORE_MOTEUR, tj = G.t - M.PREP;
+      while (tj >= 0 && S.pts.length < M.N && tj >= S.pts.length / M.HZ) { const p = S.doigt ? [Math.round(S.doigt[0]), Math.round(S.doigt[1])] : null; S.som += M.note(p, S.pts.length); S.pts.push(p);
+        if (p) { S.trail.push(p); if (S.trail.length > 16) S.trail.shift(); } else S.trail.length = 0; }
+      G.score = S.pts.length ? Math.round(1000 * S.som / S.pts.length) / 10 : 0;
+      if (S.pts.length >= M.N) { G.score = M.noter(S.pts); G.msg = "🌌 Ta trace ressemble à " + avFmt(G.J, G.score) + " à l'aurore."; G.finir(); } },
+    dessin(G, c) { const S = G.s, M = AURORE_MOTEUR, tj = Math.max(0, G.t - M.PREP), ht = G.enJeu ? tj : G.horloge * .5; avFond(G, c);
+      c.globalCompositeOperation = "lighter";   // le voile de l'aurore : des rayons verticaux qui suivent le ruban, puis le ruban lui-même
+      for (let x = -6; x <= G.W + 6; x += reduit ? 16 : 8) { const y = M.ruban(x, ht), g = c.createLinearGradient(0, y - 70, 0, y + 14), a = .10 + .06 * Math.sin(x * .07 + G.horloge * 1.3);
+        g.addColorStop(0, "rgba(140,90,255,0)"); g.addColorStop(.55, "rgba(90,255,180," + a.toFixed(3) + ")"); g.addColorStop(1, "rgba(60,255,160,0)"); c.fillStyle = g; c.fillRect(x - 5, y - 70, 10, 84); }
+      [[26, "rgba(60,255,170,.10)"], [12, "rgba(110,255,200,.28)"], [3, "rgba(220,255,240,.75)"]].forEach(([l, col]) => { c.strokeStyle = col; c.lineWidth = l; c.lineCap = "round"; c.beginPath();
+        for (let x = 0; x <= G.W; x += 6) { const y = M.ruban(x, ht); if (x) c.lineTo(x, y); else c.moveTo(x, y); } c.stroke(); });
+      c.globalCompositeOperation = "source-over";
+      [[40, 352, 1.4], [92, 360, 1.1], [236, 356, 1.3], [290, 362, 1]].forEach(([x, y, s]) => avSapin(c, x, y, s)); avNeige(G, c);
+      if (!G.enJeu && !G.fin) return;
+      const L = M.tete(tj), pr = G.enJeu && G.t < M.PREP, pul = 1 + .18 * Math.sin(G.horloge * 7);   // la lueur : un halo doré, un anneau plus grand que le doigt
+      const h = c.createRadialGradient(L[0], L[1], 0, L[0], L[1], 30); h.addColorStop(0, "rgba(255,250,210,.95)"); h.addColorStop(.35, "rgba(255,226,120,.55)"); h.addColorStop(1, "rgba(255,200,80,0)");
+      c.fillStyle = h; c.beginPath(); c.arc(L[0], L[1], 30, 0, 7); c.fill();
+      c.strokeStyle = "rgba(255,240,180,.9)"; c.lineWidth = 2; c.beginPath(); c.arc(L[0], L[1], 24 * (pr ? pul : 1), 0, 7); c.stroke();
+      if (S.trail.length > 1) { c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = 3; c.beginPath(); S.trail.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); }
+      if (S.doigt && !pr) { const d = Math.hypot(S.doigt[0] - L[0], S.doigt[1] - L[1]), ok = d < M.SIG, moy = d < 2.2 * M.SIG;   // le retour : vert collé, jaune proche, rouge loin
+        c.strokeStyle = ok ? "#5BFFB0" : moy ? "#FFD25A" : "#FF6B7A"; c.lineWidth = 3; c.beginPath(); c.arc(S.doigt[0], S.doigt[1], 32, 0, 7); c.stroke(); }
+      if (pr) { avTexte(c, "Pose ton doigt sur la lueur", 160, 270, 17); avTexte(c, String(Math.ceil(M.PREP - G.t)), 160, 304, 30, "#FFE58A"); }
+      else if (G.enJeu) { const r = Math.max(0, M.DUREE - tj); c.fillStyle = "rgba(0,0,0,.45)"; avRond(c, 232, 8, 80, 28, 14); c.fill(); avTexte(c, "⏱ " + Math.ceil(r) + " s", 272, 22, 15); } },
+    toucher(G, x, y, t) { const S = G.s; S.doigt = t === "up" ? null : [avBorne(x, 0, AURORE_MOTEUR.W), avBorne(y, 0, AURORE_MOTEUR.H)]; } },
 
   luge: { nom: "La descente en luge", ico: "🛝", parcours: true, unite: "m", aide: "Glisse le doigt à gauche et à droite pour éviter les sapins et les rochers. Va le plus loin possible !",
     init(G) { G.s.x = 160; G.s.c = 160; G.s.o = []; G.s.p = .6; G.s.d = 0; G.s.tr = []; },
@@ -868,8 +932,8 @@ function jeuAvent(zone, id) {
     if (valide && !J.libre && !fige) compterEssaiAvent(id, sc, preuve);   // ✋ (Théo, 02/12) chaque partie finie = un essai, record ou pas (jamais en aperçu ni en simulation : aventFile)
     G.alerte = mieux && !aventApercu() && !J.libre && aventEnLigne(); G.voile = voile; voile.dataset.pid = G.pid || "";   // 🔁 v21.81 (relecture) : le bandeau peut aussi venir après la fin (jeton refusé plus tard)
     const sansJeton = G.alerte && G.jeton === "";   // 🔁 v21.81 (Théo, 03/12) : aucun jeton obtenu à la fin de la partie (réessais en cours) : on prévient
-    const tr = mieux && G.trace && G.trace.length ? avTraceCoder(G.trace) : "";   // 👻 le tracé de ce record (3 premières minutes)
-    if (mieux && !aventApercu()) { R[id] = sc; stock.set("versus.aventRecords", JSON.stringify(R)); if (tr) avGarderFantome(id, sc, tr); mettreEnFileAvent(id, R[id], tr, preuve); majClassementsAvent(); }
+    const tr = !mieux ? "" : J.preuveTrace ? J.preuveTrace(G) : G.trace && G.trace.length ? avTraceCoder(G.trace) : "";   // 🌌 « Suis l'aurore » : la trace du doigt, rejouée par le serveur   // 👻 le tracé de ce record (3 premières minutes)
+    if (mieux && !aventApercu()) { R[id] = sc; stock.set("versus.aventRecords", JSON.stringify(R)); if (tr && J.fantX) avGarderFantome(id, sc, tr); mettreEnFileAvent(id, R[id], tr, preuve); majClassementsAvent(); }
     else if (valide && !J.libre && !fige) majClassementsAvent();
     sonAvent("fin");
     voile.innerHTML = '<span class="avj-ico" aria-hidden="true">' + (mieux ? "🏅" : J.ico) + "</span><b>" + esc(G.nonClasse ? "Non classée" : fmt(G.score)) + "</b>" + (G.msg ? "<p>" + esc(G.msg) + "</p>" : "") +
@@ -941,7 +1005,8 @@ const CASES_AVENT = {
     ancien: { type: "compte", ico: "⏳", titre: "Le compte à rebours", texte: "Le 20 décembre, une annonce t'attend dans l'appli. Les lutins gardent l'enveloppe sous clé d'ici là : pas la peine de les chatouiller." } },   // 📸 05/12/2026 (Théo) : à la place du « compte à rebours » vers l'annonce du 20 ; js/photo.js, serveur versus/Photo.js
   14: { type: "jeu", jeu: "guirlande" }, 15: { type: "jeu", jeu: "livraison" },
   16: { type: "jeu", jeu: "biscuits" },   // v20.62 (Théo) : un 17e vrai jeu à la place de « Devine qui… »
-  17: { type: "jeu", jeu: "rennes" }, 18: { type: "jeu", jeu: "aurore" }, 19: { type: "jeu", jeu: "luge" },
+  17: { type: "jeu", jeu: "rennes" }, 18: { type: "jeu", jeu: "suisaurore", ancien: { type: "jeu", jeu: "aurore" } },   // 🌌 05/12/2026 (Théo) : « Suis l'aurore » (score en %, +2 au meilleur) à la place du dessin libre ; admin seul tant que VS_AVENT_NOUVEAU_18 ≠ « oui »
+  19: { type: "jeu", jeu: "luge" },
   20: { type: "annonce", ico: "📣", titre: "L'annonce est arrivée !", texte: "Aujourd'hui, c'est le grand jour : l'annonce t'attend dans l'onglet Podium. Va la voir !" },
   21: { type: "jeu", jeu: "gobelets" },
   22: { type: "jeu", jeu: "enquete",
@@ -1182,7 +1247,10 @@ if (typeof window.rendreClassement === "function") { const f0 = window.rendreCla
 /* ---------- 🎄 Avent 26/11 (Théo, 26/11) · la COURSE AU ROI DE NOËL : le classement général des jeux, en direct, en haut du Classement en décembre 2026 ----------
    Les pilotes classés AUX POINTS (5·3·2·1 par jeu), puis ⭐, 2es, 3es, 4es places, puis l'ordre du serveur (le premier à avoir atteint son dernier record). Seulement des places
    et des nombres de jeux, jamais un score d'argent. Un toucher : qui mène chaque jeu. Le 25 : le résultat final et le roi. */
-const AV_JEUX_CLASSES = Object.keys(AV_BORNES);   // les 17 jeux à score, enquête comprise (le dessin de l'aurore n'a pas de classement)
+const AV_JEUX_CLASSES = Object.keys(AV_BORNES).filter(j => !(JEUX_AVENT[j] && JEUX_AVENT[j].bonus));   // les 17 jeux à score, enquête comprise (5·3·2·1) ; 🌌 « Suis l'aurore » a un classement mais seulement un bonus (+2 au meilleur)
+/** 🌌 (Théo, 05/12/2026) les jeux « bonus » : pas de 5·3·2·1, seul le 1er (score > 0) gagne J.bonus points au roi ; seulement une fois la case ouverte à tous (comme le serveur) : { nom: pts } */
+function avBonusJeux() { const o = {}; try { Object.keys(JEUX_AVENT).filter(j => JEUX_AVENT[j].bonus).forEach(jeu => { const n = +Object.keys(CASES_AVENT).find(k => CASES_AVENT[k].jeu === jeu);
+  if (CASES_AVENT[n] && CASES_AVENT[n].ancien && !aventNouveauOuvert(n)) return; const c = classementJeuAvent(jeu)[0]; if (c && c.score > 0) o[c.nom] = (o[c.nom] || 0) + JEUX_AVENT[jeu].bonus; }); } catch (e) { } return o; }
 /** ce que gagne tout le monde ; avant le 24, le cadeau du 24 reste une surprise (relecture jeu-joueur) */
 function avPourTous() { return "Pour tous : " + (aventNum() < 20261224 ? "un cadeau le 24" : "le souvenir du 24 (plaque Hiver 2026 + traînée Flocons)") + ", la plaque dorée si 24/24, une ⭐ par jeu gagné"; }
 /* 👑 03/12/2026 (Théo) · LE roi de Noël AUX POINTS : 5·3·2·1 par jeu (1er à 4e), à égalité le plus de ⭐ (1res places), puis de 2es, de 3es, de 4es places.
@@ -1202,6 +1270,7 @@ function courseRoiAvent() {
   noms.forEach(ligne);
   (typeof avJeuxClasses === "function" ? avJeuxClasses() : AV_JEUX_CLASSES).forEach(jeu => classementJeuAvent(jeu).forEach((x, k) => { const o = ligne(x.nom); o.jeux++; o.essais += x.essais || 0; o.pts += AV_POINTS_ROI[k] || 0; if (k === 0) o.or++; else if (k === 1) o.argent++; else if (k === 2) o.bronze++; else if (k === 3) o.quatre++; }));   // ✋ essais : la somme des jeux classés
   const B = S && S.photoBonus || {}; Object.keys(B).forEach(n => { if (t[n] || noms.indexOf(n) >= 0) { const o = ligne(n); o.pts += B[n]; o.photo = B[n]; } });   // 📸 +2 au gagnant du concours photo (serveur : vsPhotoBonusAvent_)
+  const BA = typeof avBonusJeux === "function" ? avBonusJeux() : {}; Object.keys(BA).forEach(n => { if (t[n] || noms.indexOf(n) >= 0) { const o = ligne(n); o.pts += BA[n]; o.aur = BA[n]; } });   // 🌌 +2 au meilleur % de « Suis l'aurore » (serveur : vsAventRoi_)
   const rg = n => { const i = ordre.indexOf(n); return i < 0 ? 99 : i; };
   return Object.values(t).sort((a, b) => (auxPoints ? b.pts - a.pts : 0) || b.or - a.or || b.argent - a.argent || (auxPoints ? b.bronze - a.bronze || b.quatre - a.quatre : 0) || (b.jeux ? 1 : 0) - (a.jeux ? 1 : 0) || rg(a.nom) - rg(b.nom) || noms.indexOf(a.nom) - noms.indexOf(b.nom));
 }
@@ -1211,7 +1280,7 @@ function htmlCourseRoi() {
   const roi = fige ? aventRoiNoel() || (l[0] && l[0].pts ? l[0].nom : null) : null, i = l.findIndex(x => x.nom === moi), n = avJeuxClasses().length;
   const tete = fige ? '<span class="avr-h"><b>🎅 Roi des jeux de Noël 2026' + (roi ? " : " + esc(roi) : "") + "</b><small>résultat final · figé le 24 décembre à 23 h 59</small></span>" + REGLE_ROI
     : '<span class="avr-h"><b>🎄 Course au roi de Noël</b><small>en direct · ' + n + " jeux classés · tout se fige le 24 décembre à 23 h 59</small></span>" + REGLE_ROI;
-  const L = '<ol class="avr-l">' + l.map((x, k) => '<li class="' + (x.nom === moi ? "moi" : "") + (x.jeux ? "" : " zero") + '"><span class="avr-p">' + (x.jeux ? MED[k] || k + 1 + "e" : "–") + '</span><span class="avr-n">' + esc(x.nom) + (x.nom === moi ? " <small>(toi)</small>" : "") + (fige && x.nom === roi ? " 🎅" : "") + (x.photo ? ' <small class="avr-ph" title="Gagnant du concours photo">📸 +' + x.photo + "</small>" : "") + '</span><span class="avr-s"><b>' + x.pts + " pt" + (x.pts > 1 ? "s" : "") + "</b>" + (x.or ? " · ⭐ " + x.or : "") + '</span><small class="avr-j">' + x.jeux + "/" + n + " jeux" + (x.essais ? '<i class="av-ess">' + esc(texteEssaisAv(x.essais)) + "</i>" : "") + "</small></li>").join("") + "</ol>" +
+  const L = '<ol class="avr-l">' + l.map((x, k) => '<li class="' + (x.nom === moi ? "moi" : "") + (x.jeux ? "" : " zero") + '"><span class="avr-p">' + (x.jeux ? MED[k] || k + 1 + "e" : "–") + '</span><span class="avr-n">' + esc(x.nom) + (x.nom === moi ? " <small>(toi)</small>" : "") + (fige && x.nom === roi ? " 🎅" : "") + (x.photo ? ' <small class="avr-ph" title="Gagnant du concours photo">📸 +' + x.photo + "</small>" : "") + (x.aur ? ' <small class="avr-ph" title="Meilleur % de Suis l’aurore">🌌 +' + x.aur + "</small>" : "") + '</span><span class="avr-s"><b>' + x.pts + " pt" + (x.pts > 1 ? "s" : "") + "</b>" + (x.or ? " · ⭐ " + x.or : "") + '</span><small class="avr-j">' + x.jeux + "/" + n + " jeux" + (x.essais ? '<i class="av-ess">' + esc(texteEssaisAv(x.essais)) + "</i>" : "") + "</small></li>").join("") + "</ol>" +
     (l.some(x => x.essais) ? '<small class="av-ess-aide">✋ ' + esc(aideEssaisAv()) + "</small>" : "");
   const rang = i >= 0 && l[i].jeux ? '<span class="avr-rang">' + (fige ? "Ton rang final" : "Ton rang") + " : <b>" + (i ? i + 1 + "e" : "1er") + "</b> sur " + l.length + " · " + l[i].jeux + " jeu" + (l[i].jeux > 1 ? "x" : "") + " sur " + n + " joué" + (l[i].jeux > 1 ? "s" : "") + "</span>"
     : i >= 0 && !fige ? '<span class="avr-rang">Joue à un jeu d\'une case que tu as ouverte pour entrer dans la course</span>' : "";
@@ -1229,6 +1298,10 @@ function ouvrirDetailRoi() {
   const L = vus.map(jeu => { const J = JEUX_AVENT[jeu], c = classementJeuAvent(jeu), k = c.findIndex(x => x.nom === moi), cj = caseDe(jeu);
     return '<li><span class="avd-j">' + J.ico + " " + esc(J.nom) + "<small>case du " + cj + (caseManquee(cj) ? " · ❄️ case manquée" : "") + "</small></span><b>" + (c.length ? "🥇 " + esc(c[0].nom) + " · " + esc(avFmt(J, c[0].score)) + (pts ? " · 5 pts" : "") : "personne") + "</b>" +
       (pts ? "<small>toi : " + (k >= 0 ? (k ? k + 1 + "e" : "1er") + ptsDe(k) : "0 pt") + "</small>" : k > 0 ? "<small>toi : " + (k + 1) + "e</small>" : "") + "</li>"; }).join("") +
+    Object.keys(JEUX_AVENT).filter(jeu => JEUX_AVENT[jeu].bonus && caseDe(jeu) <= jd && (!CASES_AVENT[caseDe(jeu)].ancien || aventNouveauOuvert(caseDe(jeu)))).map(jeu => {   // 🌌 les jeux bonus : seul le 1er gagne +2
+      const J = JEUX_AVENT[jeu], c = classementJeuAvent(jeu).filter(x => x.score > 0), k = c.findIndex(x => x.nom === moi), cj = caseDe(jeu);
+      return '<li><span class="avd-j">' + J.ico + " " + esc(J.nom) + "<small>case du " + cj + " · seul le 1er gagne +" + J.bonus + " pts</small></span><b>" + (c.length ? "🥇 " + esc(c[0].nom) + " · " + esc(avFmt(J, c[0].score)) + " · +" + J.bonus + " pts" : "personne") + "</b>" +
+        "<small>toi : " + (k >= 0 ? (k ? k + 1 + "e · 0 pt" : "1er · +" + J.bonus + " pts") : "0 pt") + "</small></li>"; }).join("") +
     (caches ? '<li class="avd-cache"><span class="avd-j">🎁 ' + caches + " jeu" + (caches > 1 ? "x" : "") + " encore caché" + (caches > 1 ? "s" : "") + "<small>ils arrivent dans les prochaines cases</small></span><b></b></li>" : "");
   o.innerHTML = neigeAvent(18) + '<div class="av-carte"><div class="av-corps avd"><button class="av-x" type="button" aria-label="Fermer">✕</button><span class="av-k">' + (aventFige() ? "🎅 Résultat final" : "🎄 En direct") + "</span><h3>Qui mène chaque jeu</h3>" + (pts ? '<p class="av-roi-r">' + esc(REGLE_ROI_PTS) + "</p>" : "") +
     '<ul class="avd-l">' + L + '</ul><p class="av-roi-r">' + esc(AV_ROI) + "</p>" + htmlRoiFlou() + '<div class="btn-row"><button class="btn ghost" type="button" data-av-fermer>Fermer</button></div></div></div>';
@@ -1525,7 +1598,7 @@ function avGardeTexte(jeu, rec, fmt) {
 function mettreEnFileAvent(id, score, tr, preuve) {   // 👻 tr : le tracé du record (luge, cadeaux), envoyé avec lui   // 🔑 v21.71 preuve : { pid, j (jeton), d (durée) }
   const J = JEUX_AVENT[id]; if (!J || J.libre || !scoreValide(id, score) || !aventFile() || aventFige()) return;   // Avent 26/11 : plus rien ne part après le 24/12 à 23 h 59   // v20.62 : en file même hors connexion ; la connexion se teste à l'envoi
   const f = fileAvent(), d = f[id], ancien = d && J.vies && !d.vies; if (d && !ancien && !(J.bas ? score < d.s : score > d.s)) return;   // 02/12 : un record de l'ancienne version (chronométrée) en file ne bloque pas un score à vies
-  f[id] = { s: score, apres: d && !ancien ? d.apres || 0 : 0, app: appareilJeu() }; if (J.vies) f[id].vies = 1; if (J.fantX && typeof tr === "string" && tr) f[id].tr = tr;
+  f[id] = { s: score, apres: d && !ancien ? d.apres || 0 : 0, app: appareilJeu() }; if (J.vies) f[id].vies = 1; if ((J.fantX || J.preuveTrace) && typeof tr === "string" && tr) f[id].tr = tr;
   if (preuve && typeof preuve === "object") { if (preuve.pid) f[id].pid = preuve.pid; if (preuve.j !== undefined) f[id].j = preuve.j; if (typeof preuve.d === "number") f[id].d = preuve.d;
     for (const k of ["tj", "ej", "jt", "jsr"]) if (typeof preuve[k] === "number" && preuve[k]) f[id][k] = preuve[k]; }   // 🔁 v21.81
   stock.set("versus.aventFile", JSON.stringify(f)); envoyerFileAvent();
@@ -1595,7 +1668,7 @@ async function envoyerFileAvent() {
       if (x.pid && x.j === "" && x.tj && !x.jfin) { const r = await avJetonTardif(jeu, x.pid, x.tj); if (r === "reseau") { avPlanifierJeton(x.pid); break; } AVENT_RELANCE = true; continue; }   // 🔁 v21.81 : pas de jeton au départ : on le redemande (avec le retard) avant d'envoyer ; pas de réseau = plus tard
       if (x.jsr && x.jt) { const J = JEUX_AVENT[jeu], t = x.jt + Math.max(+x.d || 0, J && J.bas ? +x.s || 0 : 0) * 1000 + 3000; if (Date.now() < t) { relancerAventDans(t - Date.now() + 200); continue; } }   // 🔁 v21.81 : jeton tardif d'un serveur d'avant V130 (retard ignoré) : on attend que le temps réel couvre la partie
       const env = avPreuveEnvoi({ action: "avent", op: "score", jeu, score: x.s, app: x.app || appareilJeu(), repart: aventRepart(), jetons: 1 }, x); if (x.vies) env.vies = 1;
-      if (typeof x.tr === "string" && x.tr && JEUX_AVENT[jeu] && JEUX_AVENT[jeu].fantX) env.trace = x.tr;   // 👻 V124 : le tracé part avec le record
+      if (typeof x.tr === "string" && x.tr && JEUX_AVENT[jeu] && (JEUX_AVENT[jeu].fantX || JEUX_AVENT[jeu].preuveTrace)) env.trace = x.tr;   // 👻 V124 : le tracé part avec le record
       const ess = Math.floor(+((fileEssaisAvent()[jeu] || {}).n)) || 0, tps = ess > 0 ? avTempsFile(jeu) : null; if (ess > 0) env.essais = ess; avTempsEnvoi(env, tps);   // ⏱️ v21.82 : et leur temps de jeu   // ✋ les parties de ce jeu partent avec son record   // 02/12 : « vies: 1 » = score fait avec les 3 vies (le serveur refuse les scores chronométrés d'une ancienne version)
       const rep = await posterAdmin(env);
       const f = fileAvent(), y = f[jeu];
@@ -1786,8 +1859,8 @@ function htmlRoiFlou() {
   try { const noms = (D.personnes || []).map(p => p.nom), m = typeof moiVrai === "function" ? moiVrai() : null, nom = m && noms.includes(m) ? m : noms[0];
     if (!nom) return "";
     const eq = Object.assign({}, equipDe(nom), { finition: "houx", livree: "roinoel", plaque: "roinoel26", trainee: "", vignette: true });
-    const bout = (x, lib) => '<span class="av-rf-o"><span class="av-rf-i" aria-hidden="true">' + x + "</span><small>" + lib + "</small></span>";
-    h = bout(avatar(nom, eq), "la couronne") + bout(svgVoiture({ nom, e: eq }), "la livrée") + bout(plaqueEmail("roinoel26", { deux: true, max: 8 }) || '<span class="plaque grande">🎅</span>', "la plaque"); }
+    const bout = (x, lib, k) => '<span class="av-rf-o' + (k ? " " + k : "") + '"><span class="av-rf-i" aria-hidden="true">' + x + "</span><small>" + lib + "</small></span>";
+    h = bout(avatar(nom, eq), "la couronne") + bout(svgVoiture({ nom, e: eq }), "la livrée", "av-rf-v") + bout(plaqueEmail("roinoel26", { deux: true, max: 8 }) || '<span class="plaque grande">🎅</span>', "la plaque"); }
   catch (e) { return ""; }
   return '<div class="av-roi-flou" role="img" aria-label="Aperçu flou de ce que gagnera le roi de Noël : une couronne, une livrée et une plaque"><b>🎅 Ce que gagnera le roi de Noël</b><div class="av-rf-l">' + h + "</div></div>";
 }

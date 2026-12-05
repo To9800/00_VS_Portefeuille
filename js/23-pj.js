@@ -2,7 +2,8 @@
    Versus · 🎯 LA BASE COMMUNE DES PETITS JEUX 2027 (formule « fouille + 2 petits jeux », validée par Théo le 04/12/2026)
    ------------------------------------------------------------------------------------------------------------
    Chaque mois de 2027 : le gros jeu tout le mois, la fouille (chasse au trésor), puis DEUX petits jeux à mécanique neuve :
-     · petit jeu n°1 : du 8 au 18 ; · petit jeu n°2 : du 19 au dernier jour du mois (heure de Paris, le SERVEUR tranche, 5 min de tolérance).
+     · petit jeu n°1 : du 8 au dernier jour du mois ; · petit jeu n°2 : du 16 au dernier jour du mois (Théo, 05/12/2026 : les deux ouverts
+       ensemble du 16 à la fin ; heure de Paris, le SERVEUR tranche, 5 min de tolérance).
    Le calendrier, la carte, la fenêtre, le jeton de départ et l'envoi vivent dans js/17-semaine.js (SEM_JEUX) ; ce fichier-ci est le MOTEUR
    commun des jeux eux-mêmes ; chaque jeu est un fichier à part, js/pj/<id>.js, chargé SEULEMENT quand on ouvre le jeu (ou quand il est
    ouvert ce jour-là, en arrière-plan) : l'ouverture de l'appli ne grossit pas avec les 24 jeux.

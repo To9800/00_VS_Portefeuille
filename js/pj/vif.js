@@ -1,11 +1,11 @@
-/* Versus · ✨ LE VIF D'OR (petit jeu n°2 de février 2027, du 19 à la fin du mois · univers « L'école des sorciers ») · base commune : js/23-pj.js
+/* Versus · ✨ LE VIF D'OR (petit jeu n°2 de février 2027, du 16 à la fin du mois · univers « L'école des sorciers ») · base commune : js/23-pj.js
    Le geste : GARDER LE DOIGT SUR UNE CIBLE QUI ZIGZAGUE. Le vif d'or file au-dessus du terrain ; ton filet d'attrapeur est juste AU-DESSUS
    de ton doigt (le doigt ne cache jamais le vif). Tant que le vif est dans le cercle du filet, la jauge de capture monte ; pleine, c'est une
    capture complète (+100). Lâché trop longtemps, la jauge se vide : le vif s'échappe (une vie).
    · Les cognards (boulets noirs, annoncés par une flèche ⚠ au bord) foncent sur le vif : s'ils touchent ton filet, une vie. Lâche (lève le
      doigt) ou écarte-toi le temps qu'ils passent.
-   · Montée : le vif accélère et tourne de plus en plus sec ; des cognards dès 12 s, de plus en plus souvent ; dès 40 s il disparaît par
-     instants (une lueur seulement) ; la jauge se vide de plus en plus vite.
+   · Montée (Théo, 05/12/2026 : plus vite) : 10 s de prise en main, puis le vif accélère et tourne de plus en plus sec ; des cognards dès
+     11 s, de plus en plus souvent ; dès 24 s il disparaît par instants (une lueur seulement) ; la jauge se vide de plus en plus vite.
    · Points : 1 par vingtième de seconde collé au vif (20 par seconde) + 100 par capture complète. 3 vies.
    · Trajet du vif et des cognards : le même pour tout le monde (graine fixe). Le serveur rejoue la partie avec les positions du doigt notées
      (app_scripts/versus/PJ_Vif.js, copie exacte du bloc MOTEUR). */
@@ -18,18 +18,23 @@
 function pjMoteurVif_() {
   const VIES = 3, PAS = 50, R = 38, RC = 24, J0 = 400, JMAX = 1000, JCAP = 700, GAIN = 6, BONUS = 100, ETOURDI = 700, LEVE = 4095, DEBUT = 1500, CHOC = 350;
   const X0 = 40, X1 = 280, Y0 = 84, Y1 = 296;
-  const dureeSeg = t => Math.max(340, 1400 - Math.floor(t * 6 / 1000));                 // ms d'un zig : 1,4 s → 0,34 s (vers 2 min 57)
-  const biais = t => t < 20000 ? 0.6 : Math.max(-0.7, 0.6 - (t - 20000) / 75000);         // il continue tout droit (+) puis repart en arrière (−)
-  const ecart = t => 45 + Math.min(55, Math.floor(t / 2500));                              // px de hasard à chaque zig
-  const lisse = t => t < 30000 ? 1 : Math.max(0, 1 - (t - 30000) / 90000);                // virages ralentis au début, secs ensuite
-  const declin = t => Math.min(13, 5 + Math.floor(t / 18000));                             // la jauge se vide plus vite
-  const alerte = t => Math.max(600, 950 - Math.floor((t - 12000) / 300));                  // ms d'annonce d'un cognard (la flèche au bord)
-  const traversee = t => Math.max(780, 1500 - Math.floor((t - 12000) * 5 / 1000));        // ms pour traverser l'écran
-  const entreCognards = t => Math.max(2000, 5600 - Math.floor((t - 12000) * 22 / 1000));  // ms entre deux cognards : 5,6 s → 2 s (vers 2 min 56)
+  /** le rythme (Théo, 05/12/2026 : « au début il ne se passe rien ») : 10 s de prise en main, puis l'horloge de la difficulté (dd) tourne
+      3 fois plus vite que le temps de jeu jusqu'à 39 s, puis 0,6 fois ; les cognards arrivent à COGNARDS, le vif disparaît par instants dès INVIS
+      (bulles à ces moments) */
+  const CALME = 10000, VITE = 30, VITE2 = 6, T2 = 39000, COGNARDS = 11000, INVIS = 24000;
+  const dd = t => t <= CALME ? t : t <= T2 ? CALME + Math.floor((t - CALME) * VITE / 10) : CALME + Math.floor((T2 - CALME) * VITE / 10) + Math.floor((t - T2) * VITE2 / 10);
+  const dureeSeg = t => Math.max(340, 1400 - Math.floor(dd(t) * 6 / 1000));                 // ms d'un zig : 1,4 s → 0,34 s
+  const biais = t => dd(t) < 20000 ? 0.6 : Math.max(-0.7, 0.6 - (dd(t) - 20000) / 75000);   // il continue tout droit (+) puis repart en arrière (−)
+  const ecart = t => 45 + Math.min(55, Math.floor(dd(t) / 2500));                            // px de hasard à chaque zig
+  const lisse = t => dd(t) < 30000 ? 1 : Math.max(0, 1 - (dd(t) - 30000) / 90000);          // virages ralentis au début, secs ensuite
+  const declin = t => Math.min(13, 5 + Math.floor(dd(t) / 18000));                           // la jauge se vide plus vite
+  const alerte = t => Math.max(600, 950 - Math.floor(Math.max(0, dd(t) - 12000) / 300));     // ms d'annonce d'un cognard (la flèche au bord), jamais moins de 0,6 s
+  const traversee = t => Math.max(780, 1500 - Math.floor(Math.max(0, dd(t) - 12000) * 5 / 1000));        // ms pour traverser l'écran
+  const entreCognards = t => Math.max(2000, 5600 - Math.floor(Math.max(0, dd(t) - 12000) * 22 / 1000));  // ms entre deux cognards : 5,6 s → 2 s
   function nouvelle(graine) {
     const E = { graine: graine, rv: pjAlea_(graine + '·vif'), rc: pjAlea_(graine + '·cognards'), ri: pjAlea_(graine + '·lueur'), t: 0, k: 0, vies: VIES,
       score: 0, colles: 0, captures: 0, chocs: 0, echappes: 0, jauge: J0, fini: false, fin: 0, v: LEVE, doigt: null, etourdi: 0, colle: false, vis: true,
-      wp: [{ x: 160, y: 190, t: 0 }, { x: 160, y: 190, t: DEBUT }], iw: 0, inv: [], ii: 0, cog: [], cProchain: 12000, n: 0, ev: [] };
+      wp: [{ x: 160, y: 190, t: 0 }, { x: 160, y: 190, t: DEBUT }], iw: 0, inv: [], ii: 0, cog: [], cProchain: COGNARDS, n: 0, ev: [] };
     return E;
   }
   /** le trajet du vif (des zigs), tiré à l'avance jusqu'à t */
@@ -49,11 +54,11 @@ function pjMoteurVif_() {
     const a = E.wp[i], b = E.wp[i + 1], u = (t - a.t) / (b.t - a.t), s = u * u * (3 - 2 * u), k = lisse(a.t), w = k * s + (1 - k) * u;
     return { x: a.x + (b.x - a.x) * w, y: a.y + (b.y - a.y) * w };
   }
-  /** le vif est-il visible à t ? (dès 40 s, il disparaît par instants : 0,4 s, puis jusqu'à 1 s) */
+  /** le vif est-il visible à t ? (dès INVIS, il disparaît par instants : 0,4 s, puis jusqu'à 1 s) */
   function visible(E, t) {
-    if (t < 40000) return true;
-    while (!E.inv.length || E.inv[E.inv.length - 1].a <= t) { const d = E.inv.length ? E.inv[E.inv.length - 1].b : 40000, a = d + 3500 + Math.floor(E.ri() * 3500);
-      E.inv.push({ a: a, b: a + 400 + Math.min(600, Math.floor((a - 40000) / 150)) }); }
+    if (t < INVIS) return true;
+    while (!E.inv.length || E.inv[E.inv.length - 1].a <= t) { const d = E.inv.length ? E.inv[E.inv.length - 1].b : INVIS, a = d + 3500 + Math.floor(E.ri() * 3500);
+      E.inv.push({ a: a, b: a + 400 + Math.min(600, Math.floor((a - INVIS) / 100)) }); }
     while (E.ii < E.inv.length - 1 && E.inv[E.ii].b <= t) E.ii++;
     const w = E.inv[E.ii]; return !(t >= w.a && t < w.b);
   }
@@ -97,7 +102,7 @@ function pjMoteurVif_() {
   /** le meilleur score possible à t ms : collé au vif à chaque pas où il se voit, sans jamais un cognard */
   function max(graine, t) { const E = nouvelle(graine); E.parfait = true; E.ev = null; avancer(E, t); return E.score; }
   return { nouvelle: nouvelle, avancer: avancer, geste: geste, max: max, coder: coder, vif: vif, visible: visible, cognard: cognard, alerte: alerte,
-    R: R, RC: RC, JMAX: JMAX, JCAP: JCAP, LEVE: LEVE, DEBUT: DEBUT, PAS: PAS, BONUS: BONUS };
+    CALME: CALME, COGNARDS: COGNARDS, INVIS: INVIS, R: R, RC: RC, JMAX: JMAX, JCAP: JCAP, LEVE: LEVE, DEBUT: DEBUT, PAS: PAS, BONUS: BONUS };
 }
 /* MOTEUR-VIF>> */
 
@@ -186,8 +191,8 @@ function vifDessin(G, c, dt) {
   const bulle = (l1, l2) => { c.fillStyle = "rgba(0,0,0,.62)"; avRond(c, 12, 74, 296, 44, 12); c.fill(); avTexte(c, l1, 160, 89, 12, "#FFE27A"); avTexte(c, l2, 160, 105, 11, "#FFF3DA"); };
   if (G.enJeu) {
     if (t < 6000) bulle("Pose ton doigt SOUS le vif :", "ton filet (le cercle) est juste au-dessus");
-    else if (t >= 10500 && t < 15500) bulle("⚠ Un cognard s'annonce au bord :", "lève le doigt ou écarte le filet de sa route");
-    else if (t >= 38500 && t < 43500) bulle("✨ Le vif disparaît par instants :", "suis sa lueur, il revient vite");
+    else if (t >= G.M.COGNARDS - 1500 && t < G.M.COGNARDS + 3500) bulle("⚠ Un cognard s'annonce au bord :", "lève le doigt ou écarte le filet de sa route");
+    else if (t >= G.M.INVIS - 1500 && t < G.M.INVIS + 3500) bulle("✨ Le vif disparaît par instants :", "suis sa lueur, il revient vite");
   }
 }
 function vifEclats(G, x, y, col, n) { if (reduit) return; for (let i = 0; i < n; i++) G.V.ecl.push({ x, y, vx: (Math.random() - .5) * 220, vy: (Math.random() - .5) * 220, v: .4 + Math.random() * .4, col }); }

@@ -1,6 +1,6 @@
 /* Test (04/12/2026, Théo : « le bouton retour dans l'onglet Podium ne doit pas amener vers Moi mais plutôt vers l'écran précédent ») ·
-   l'historique du Podium (js/7-bilan.js, NAV) : Classement → Podium → 🎮 Jeux → onglet → 🗄️ Vitrine → Collection, puis « retour » défait chaque pas,
-   jusqu'au Classement (jamais Moi au milieu). Fausses données (serveurs Google interceptés).
+   l'historique du Podium (js/7-bilan.js, NAV) : Classement → Podium → 🎮 Jeux → onglet → 🗄️ Vitrine → Collection, puis « retour » :
+   (05/12) l'écran précédent, puis l'accueil du Podium, puis le Classement (jamais Moi au milieu). Fausses données (serveurs Google interceptés).
    Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/tretour-podium.js  (PORT=…) */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
@@ -90,10 +90,12 @@ const retour = async p => { await p.goBack().catch(() => {}); await p.waitForTim
   await p.click('.vit-sous [data-vit-sous="collection"]'); await p.waitForTimeout(700); pas.push(await ou(p));
   console.log("aller :", pas.join(" → "));
   ok(pas[0] === "classement" && pas[5] === "vitrine:collection", "le parcours aller se fait", pas);
-  const rets = []; for (let i = 0; i < 5; i++) rets.push(await retour(p));
+  const rets = []; for (let i = 0; i < 3; i++) rets.push(await retour(p));
   console.log("retour :", rets.join(" → "));
-  ok(rets.join() === pas.slice(0, 5).reverse().join(), "chaque « retour » ramène à l'écran précédent, jusqu'au Classement", { rets, attendu: pas.slice(0, 5).reverse() });
-  ok(!rets.slice(0, 4).includes("moi"), "jamais Moi au milieu du Podium", rets);
+  /* (Théo, 05/12) nouvelle règle : 1er retour = l'écran précédent, 2e = l'accueil du Podium (🏁 Bourse › Course), puis comme avant (l'onglet d'accueil) ; détail dans tnav-podium.js */
+  const attendu = [pas[4], "bourse:gp", "classement"];
+  ok(rets.join() === attendu.join(), "1er retour : l'écran précédent ; 2e : l'accueil du Podium ; 3e : l'onglet d'accueil (Classement)", { rets, attendu });
+  ok(!rets.slice(0, 2).includes("moi"), "jamais Moi au milieu du Podium", rets);
   /* depuis Moi → Podium : retour → Moi */
   await p.click('.onglet[data-vue="moi"]'); await p.waitForTimeout(900); await p.click('.onglet[data-vue="trophees"]'); await p.waitForTimeout(900);
   ok(await retour(p) === "moi", "venu de Moi, le retour du Podium ramène à Moi", await ou(p));

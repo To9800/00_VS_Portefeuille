@@ -13,18 +13,19 @@
      un test vérifie que les deux blocs sont identiques. Aucun dessin, aucun hasard non reproductible : la même suite de moments où l'Anneau
      est mis et enlevé donne toujours la même marche, au mètre près. Pas de temps fixe : 1/60 s ; seulement + − × ÷ (jamais sin/cos). */
   function vsAnMoteur_() {
-    const HZ = 60, DT = 1 / 60, LW = 360, PX = 108, PPM = 8, HW = 7, VIES = 3, INV = 90, SEG_L = 240, LENT = 0.55, FIOLE = 0.4, APRES = 0.4;
+    const HZ = 60, DT = 1 / 60, LW = 360, PX = 108, PPM = 8, HW = 7, VIES = 3, INV = 90, SEG_L = 150, LENT = 0.55, FIOLE = 0.4, APRES = 0.4;
     const TYPES = ["plaine", "gardes", "pont", "marais", "deux", "tempete"], B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
     const MAX_TICKS = 60 * 60 * HZ;   // une heure de marche au plus (aucune vraie partie n'en approche)
     function alea(s) { let a = s >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
     const puis = (b, n) => { let p = 1; for (let k = 0; k < n; k++) p *= b; return p; };   // b à la puissance n (entier) : jamais la fonction puissance du langage, pour un calcul identique partout
     /** la vitesse du voyageur (m/s) : elle monte avec la distance, jusqu'à 21 m/s */
     const vitesse = x => Math.min(21, 12 + x / 260);
-    /** la difficulté d'un tronçon : elle monte à chaque tronçon, sans plafond */
+    /** la difficulté d'un tronçon : elle monte à chaque tronçon, sans plafond, de plus en plus vite (05/12/2026, Théo : « les jeux commencent trop lentement ») :
+     *  des tronçons de 150 m (avant 240 : la plaine dure ≈ 12 s, puis une nouveauté toutes les 10 s environ) et d = 1,3 i + 0,0105 i³ (avant d = i) */
     const SEGS = [];
     function segment(i) {
       if (SEGS[i]) return SEGS[i];
-      const r = alea(2027 * 7919 + i * 104729), rnd = (a, b) => a + r() * (b - a), d = i, k = Math.floor(i / 6), type = TYPES[i % 6];
+      const r = alea(2027 * 7919 + i * 104729), rnd = (a, b) => a + r() * (b - a), d = 1.3 * i + .0105 * i * i * i, k = Math.floor(i / 6), type = TYPES[i % 6];
       const x0 = i * SEG_L, x1 = x0 + SEG_L, S = { i, type, k, d, x0, x1, F: [], G: [], P: [], fioles: [], tempete: type === "tempete", pont: type === "pont" };
       S.monte = 0.15 * (1 + 0.03 * d) / HZ;          // l'ombre monte (par pas) quand on porte l'Anneau : de plus en plus vite
       S.descend = 0.11 / (1 + 0.02 * d) / HZ;        // et redescend de moins en moins vite quand on l'enlève
@@ -111,7 +112,7 @@
   const M = vsAnMoteur_(), HZ = M.HZ, LW = M.LW, PX = M.PX, PPM = M.PPM, EYE_X = 180, EYE_Y = 96;
   let LH = 640, GY = 452;   // la hauteur visible de la scène et la ligne du sol : réglées à la taille de l'écran (taille())
   const MOIS_K = (() => { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; })();
-  const CLE_RECORD = "versus.anneauMeilleur." + MOIS_K;
+  const CLE_RECORD = "versus.anneauMeilleur." + MOIS_K + ".r2";   // .r2 : le rythme du 05/12/2026 (un record local fait avec l'ancien rythme, dans l'aperçu, est oublié)
   const lire = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, ecrire = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* privé */ } };
   const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
   const nb = n => typeof nbMJ === "function" ? nbMJ(n) : String(n);   // « 12 500 » (espaces des milliers, comme la carte)

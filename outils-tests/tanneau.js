@@ -102,7 +102,7 @@ const attendre = (p, f, arg, ms) => p.waitForFunction(f, arg, { timeout: ms || 1
     ok(await p.evaluate(() => __AN().vu.fantomes >= 1), "la silhouette pâle d'un ami marche à côté de moi");
     // le doigt posé : l'Anneau ; levé : ôté ; la jauge d'ombre monte puis redescend
     const box = await (await p.$(".an-cv")).boundingBox(), cx = box.x + box.width / 2, cy = box.y + box.height * .6;
-    await p.evaluate(() => { const J = __AN(); J.E.inv = 9999; });   // (test) aucune vie perdue pendant ces essais du doigt
+    await p.evaluate(() => { const J = __AN(), E = J.E, S = __AN_MOTEUR.M.segment(E.seg), fx = S.fioles.filter(f => f > E.x - 1 && f < E.x + 25).pop(); J.E.inv = 9999; if (fx) E.x = fx + .5; });   // (test) aucune vie perdue pendant ces essais du doigt ; pas de fiole juste devant (05/12 : tronçons de 150 m, plus serrés)
     await p.mouse.move(cx, cy); await p.mouse.down(); await p.waitForTimeout(900);
     const pose = await p.evaluate(() => ({ an: __AN().E.anneau, ombre: __AN().E.ombre, porte: document.querySelector(".an-ov").classList.contains("porte"), larg: document.querySelector(".an-ombre i").style.width }));
     await p.mouse.up(); await p.waitForTimeout(300);
@@ -116,7 +116,7 @@ const attendre = (p, f, arg, ms) => p.waitForFunction(f, arg, { timeout: ms || 1
     ok(fiole.pris === 1 && fiole.apres < .5 && /Fiole de lumière/.test(fiole.msg), "une fiole de lumière ramassée : l'ombre recule (0,80 → " + fiole.apres.toFixed(2) + ")", fiole);
     // le faisceau : annoncé (l'Œil s'allume, le rayon se voit) avant de toucher ; sans l'Anneau, il coûte une vie
     await p.evaluate(() => { const J = __AN(), E = J.E; E.inv = 0; E.ombre = 0; });
-    const f1 = await p.evaluate(() => { const J = __AN(), E = J.E, M = __AN_MOTEUR.M, S = M.segment(E.seg), t = E.n - E.n0; const f = S.F.find(f => f.o > t + 20); return f ? { o: f.o, a: f.a, t, seg: E.seg } : null; });
+    const f1 = await p.evaluate(() => { const J = __AN(), E = J.E, M = __AN_MOTEUR.M, S = M.segment(E.seg), t = E.n - E.n0; const f = S.F.find(f => f.o > t + 20);   /* 05/12 : tronçons de 150 m : le voyageur est placé là où le faisceau passe avant la fin du tronçon, sans fiole sur le chemin */ if (f) { const dist = (f.a + 40 - t) / 60 * 13, libre = x => x + dist < S.x1 && !S.fioles.some(q => q > x && q <= x + dist); const x = [E.x, S.x0 + 1].concat(S.fioles.map(q => q + .5)).find(libre); if (x !== undefined) E.x = x; } return f ? { o: f.o, a: f.a, t, seg: E.seg } : null; });
     await attendre(p, f => { const E = __AN().E; return E.n - E.n0 >= f.o + 4; }, f1);
     const annonce = await p.evaluate(() => ({ faisceaux: __AN().vu.faisceaux, vies: __AN().E.vies }));
     await attendre(p, f => { const E = __AN().E; return E.n - E.n0 > f.a + 30 || E.seg !== f.seg; }, f1);
@@ -189,9 +189,9 @@ const attendre = (p, f, arg, ms) => p.waitForFunction(f, arg, { timeout: ms || 1
     await p.screenshot({ path: OUT + "/6-fin.png" });
     // une marche arrêtée en cours (✕) compte telle quelle
     await p.click(".an-rejouer"); await p.evaluate(() => { __AN().auto = null; }); await p.waitForTimeout(1500);
-    await p.evaluate(() => localStorage.removeItem("versus.anneauMeilleur." + (new Date().getFullYear() * 100 + new Date().getMonth() + 1)));
+    await p.evaluate(() => localStorage.removeItem("versus.anneauMeilleur." + (new Date().getFullYear() * 100 + new Date().getMonth() + 1) + ".r2"));
     const n1 = recus.parties.length; await p.click(".an-x"); for (let i = 0; i < 20 && recus.parties.length === n1; i++) await p.waitForTimeout(150);
-    const arret = await p.evaluate(() => ({ rec: localStorage.getItem("versus.anneauMeilleur." + (new Date().getFullYear() * 100 + new Date().getMonth() + 1)), toast: /Marche arrêtée : tes \d+ m comptent/.test(document.body.textContent) }));
+    const arret = await p.evaluate(() => ({ rec: localStorage.getItem("versus.anneauMeilleur." + (new Date().getFullYear() * 100 + new Date().getMonth() + 1) + ".r2"), toast: /Marche arrêtée : tes \d+ m comptent/.test(document.body.textContent) }));
     ok(recus.parties.length === n1 + 1 && recus.parties[n1].m > 0 && !(await p.$(".an-ov")) && arret.rec === String(recus.parties[n1].m) && arret.toast, "fermer en pleine marche (✕) : le jeu se ferme, « 🏁 Marche arrêtée : tes … m comptent », record gardé sur l'appareil et marche envoyée", { partie: recus.parties[n1] && recus.parties[n1].m, arret });
     // le bouton retour du téléphone
     await p.evaluate(() => document.querySelector(".mj-carte.mj-t-anneau [data-mj-anneau]").click()); await p.waitForSelector(".an-intro.on", { timeout: 8000 });

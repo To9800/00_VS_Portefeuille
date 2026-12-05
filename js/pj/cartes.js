@@ -1,9 +1,10 @@
-/* Versus · 🃏 LE CHÂTEAU DE CARTES (petit jeu n°1 de mars 2027, du 8 au 18 · univers « Le pays des merveilles ») · base commune : js/23-pj.js
+/* Versus · 🃏 LE CHÂTEAU DE CARTES (petit jeu n°1 de mars 2027, du 8 à la fin du mois · univers « Le pays des merveilles ») · base commune : js/23-pj.js
    Le geste : TOUCHER POUR LÂCHER la carte qui se balance au bout de son ruban, au-dessus du château de la Reine. Elle tombe tout droit et
    se pose sur l'étage du dessus : la partie qui dépasse est COUPÉE (elle tombe), le château s'amincit à chaque imprécision.
    · Pose parfaite (à 6 px près du milieu) : la carte retrouve toute sa largeur (★).
-   · Montée : le balancement accélère (1,5 s par aller → 0,52 s), les cartes rapetissent (120 px → 64 px), dès l'étage 12 le vent de la
-     Reine pousse la carte pendant sa chute (la flèche 💨 en haut dit de quel côté et de combien).
+   · Montée (Théo, 05/12/2026 : plus vite) : 5 cartes tranquilles, puis le balancement accélère vite (1,5 s par aller → 0,7 s à l'étage 16,
+     puis 0,38 s), les cartes rapetissent (120 px → 60 px), dès l'étage 10 le vent de la Reine pousse la carte pendant sa chute (la flèche 💨
+     en haut dit de quel côté et de combien).
    · 👑 Tous les 10 étages, la carte de la Reine tourne sur elle-même : lâchée de face et parfaite, elle compte 3 étages (★ pose royale).
    · Score = étages. Une carte qui ne touche plus le château (ou plus que 3 px) tombe : une vie (3 vies) ; le château, lui, reste.
    · Aucun compte à rebours : on lâche quand on veut. Toucher pendant une chute ne fait rien (ignoré, pas noté).
@@ -14,9 +15,11 @@
    Instants en ms entiers ; la position de la carte est un « aller-retour adouci » (polynôme : + − × ÷ seulement) ; les bords du château sont
    des multiples de 0,5 px (calcul exact partout). */
 function pjMoteurCartes_() {
-  const VIES = 3, DEBUT = 1000, CHUTE = 380, PAUSE = 320, A = 118, X0 = 160, TABLE = 150, TOL = 6, RECOUV = 3, ROYAL = 2, TOUR = 1300, FACE = 0.85, VENT_DEBUT = 12, VENT_PAS = 6;
-  const demi = n => Math.max(560, 1500 - 14 * n);                  // ms d'un aller : 1,5 s → 0,56 s (étage 68)
-  const pleine = n => Math.max(64, 120 - Math.floor(n * 3 / 4));   // la largeur d'une carte neuve : 120 px → 64 px (étage 75)
+  const VIES = 3, DEBUT = 1000, CHUTE = 380, PAUSE = 320, A = 118, X0 = 160, TABLE = 150, TOL = 6, RECOUV = 3, ROYAL = 2, TOUR = 1300, FACE = 0.85, VENT_DEBUT = 10, VENT_PAS = 6;
+  /** le rythme (Théo, 05/12/2026 : « au début il ne se passe rien ») : les CALME premières cartes (≈ 10 s) tranquilles, puis ça accélère vite */
+  const CALME = 5;
+  const demi = n => n < CALME ? 1500 : n < 16 ? 1500 - Math.floor(800 * (n - CALME) / 11) : Math.max(380, 700 - 6 * (n - 16));   // ms d'un aller : 1,5 s (5 cartes) → 0,7 s (étage 16) → 0,38 s (étage 69)
+  const pleine = n => Math.max(60, 120 - Math.max(0, n - CALME));   // la largeur d'une carte neuve : 120 px → 60 px (étage 65)
   const venteux = n => Math.min(34, 10 + (n - VENT_DEBUT));        // px de vent au plus (à l'arrivée de la carte)
   const reine = n => (n + 1) % 10 === 0;
   function nouvelle(graine) {
@@ -59,7 +62,7 @@ function pjMoteurCartes_() {
   }
   /** le meilleur score possible à t ms : une carte lâchée dès qu'elle paraît, toutes parfaites, chaque carte de la Reine royale */
   function max(graine, t) { const n = t < DEBUT + CHUTE ? 0 : Math.floor((t - DEBUT - CHUTE) / (CHUTE + PAUSE)) + 1; return n + ROYAL * Math.floor(n / 10); }
-  return { nouvelle: nouvelle, avancer: avancer, geste: geste, max: max, x: x, face: face, demi: demi, pleine: pleine, reine: reine,
+  return { nouvelle: nouvelle, avancer: avancer, geste: geste, max: max, x: x, face: face, demi: demi, pleine: pleine, reine: reine, CALME: CALME,
     CHUTE: CHUTE, PAUSE: PAUSE, TOL: TOL, A: A, X0: X0, TABLE: TABLE, FACE: FACE, VENT_DEBUT: VENT_DEBUT };
 }
 /* MOTEUR-CARTES>> */

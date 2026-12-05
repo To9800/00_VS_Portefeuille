@@ -3498,6 +3498,11 @@ body.av-page-cachee main { content-visibility: hidden; visibility: hidden; }
 .sem-l li.sem-ouvert { border-color: color-mix(in srgb, #E8791E 60%, var(--rule)); background: color-mix(in srgb, #E8791E 10%, var(--panel-2)); }
 .sem-l li.sem-avenir { opacity: .8; }
 .sem-i { flex: none; font-size: 24px; line-height: 1; }
+/* 🌫️ un petit jeu pas encore ouvert : son image floutée (Théo, 05/12/2026), 🔒 et « ouvre le 8 / le 16 » par-dessus */
+.sem-flou { flex: none; position: relative; width: 96px; height: 60px; border-radius: 10px; overflow: hidden; background: color-mix(in srgb, #D49A57 30%, var(--panel-2)); border: 1px solid var(--rule-2); }
+.sem-flou img { position: absolute; inset: -14px; width: calc(100% + 28px); height: calc(100% + 28px); object-fit: cover; filter: blur(10px) saturate(1.15); transform: translateZ(0); }
+.sem-flou-c { position: absolute; inset: auto 0 0 0; padding: 3px 4px; text-align: center; font: 700 11px/1.2 var(--f-text); color: #fff; background: rgba(0, 0, 0, .5); white-space: nowrap; }
+.sem-l li.sem-avenir:has(.sem-flou) { opacity: 1; }
 .sem-t { flex: 1; min-width: 0; display: grid; gap: 1px; }
 .sem-t b { font: 700 14.5px/1.25 var(--f-text); color: var(--ink); }
 .sem-t small { font: 500 12px/1.35 var(--f-text); color: var(--ink-2); }

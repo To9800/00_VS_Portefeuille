@@ -1,11 +1,12 @@
-/* Versus · 🪄 LES SORTILÈGES (petit jeu n°1 de février 2027, du 8 au 18 · univers « L'école des sorciers ») · base commune : js/23-pj.js
+/* Versus · 🪄 LES SORTILÈGES (petit jeu n°1 de février 2027, du 8 à la fin du mois · univers « L'école des sorciers ») · base commune : js/23-pj.js
    Le geste : DESSINER UN SIGNE D'UN SEUL TRAIT, n'importe où sur l'écran. Des spectres glissent vers les remparts du château ; chacun porte
    un signe ; tracer ce signe repousse le spectre le plus proche des remparts qui le porte.
    · 5 signes seulement : ○ le cercle, ⚡ l'éclair (un Z, en pointes : 2 pointes ou plus), V (une pointe), ∿ la vague (des bosses rondes,
      une ou plus), @ la spirale (au moins 1 tour et demi). Le sens et le côté ne comptent pas (un V à l'envers reste un V) : c'est la
      FORME du trait qui compte (une boucle ? des pointes nettes ? des bosses rondes ?).
-   · Montée : d'abord 3 signes et un spectre à la fois, lents ; puis l'éclair (20 s), la spirale (38 s), plusieurs spectres à la fois, plus
-     rapides ; dès 55 s des spectres à DEUX signes (dans l'ordre) ; dès 85 s des signes qui se mélangent (le signe change à mi-chemin).
+   · Montée (Théo, 05/12/2026 : plus vite) : 10 s avec 3 signes et un spectre à la fois, lents ; puis l'éclair (14 s), la spirale (22 s),
+     plusieurs spectres à la fois, plus rapides ; dès 32 s des spectres à DEUX signes (dans l'ordre) ; dès 46 s des signes qui se mélangent
+     (le signe change à mi-chemin).
    · Points : 1 par sort réussi (un signe effacé). 5 sorts réussis d'affilée : le gardien de lumière (un cerf) balaie tous les spectres
      de l'écran (sans points, il protège). Un spectre qui touche les remparts = une vie (3 vies).
    · Un sort raté (pas reconnu, ou aucun spectre ne porte ce signe) : 💨 pschitt, la baguette se tait 0,8 s, et 3 ratés d'affilée = une vie
@@ -24,9 +25,12 @@
 function pjMoteurSortileges_() {
   const VIES = 3, Y0 = 120, YF = 318, LANES = [52, 106, 160, 214, 268], POOL = [0, 2, 3, 1, 4], GARDIEN = 5, PAUSE = 120, PSCHITT = 800, RATES_VIE = 3;
   const NOMS = ['cercle', 'éclair', 'V', 'vague', 'spirale'], NP = 24;
-  const intervalle = t => 450 + Math.floor(53750000 / (t + 25000));   // ms entre deux spectres : 2,6 s au départ, 1,5 s à 25 s, 1 s à 70 s, 0,8 s à 2 min
-  const descente = t => Math.max(3000, 8000 - Math.floor(t * 34 / 1000));       // ms pour glisser jusqu'aux remparts : 8 s → 3 s (vers 2 min 27)
-  const nbSignes = t => t < 20000 ? 3 : t < 38000 ? 4 : 5;
+  /** le rythme (Théo, 05/12/2026 : « au début il ne se passe rien ») : 10 s de prise en main (3 signes, un spectre lent à la fois), puis les
+      spectres arrivent vite de plus en plus serrés ; les nouveautés arrivent tôt (PALIERS : bulle annoncée à chaque fois) */
+  const CALME = 10000, PALIERS = [14000, 22000, 32000, 46000];   // ⚡ l'éclair, @ la spirale, deux signes sur un spectre, signes qui changent
+  const intervalle = t => 700 + Math.floor(7600000 / (Math.max(0, t - CALME) + 4000));   // ms entre deux spectres : 2,6 s pendant 10 s, 1,2 s à 22 s, 0,9 s à 45 s, 0,8 s à 1 min 30
+  const descente = t => Math.max(3600, 5500 - Math.floor(Math.max(0, t - CALME) * 15 / 1000));   // ms pour glisser jusqu'aux remparts : 5,5 s → 3,6 s (vers 2 min 17), jamais moins (le signe se lit)
+  const nbSignes = t => t < PALIERS[0] ? 3 : t < PALIERS[1] ? 4 : 5;
   /** une racine carrée par divisions (Héron) : seulement pour mesurer le trait au codage */
   function racine(v) { if (!(v > 0)) return 0; let r = v > 1 ? v / 2 : 1; for (let i = 0; i < 40; i++) r = (r + v / r) / 2; return r; }
   /** la direction (0 à 31 ; 0 = vers la droite, 8 = vers le bas) d'un petit déplacement, par comparaisons aux tangentes des bords des secteurs */
@@ -89,8 +93,8 @@ function pjMoteurSortileges_() {
     let l = Math.floor(rp() * 4); if (l >= E.lane) l++; E.lane = l;
     let g1 = POOL[Math.floor(rp() * n)]; if (g1 === E.dernierSigne) g1 = POOL[Math.floor(rp() * n)];
     const s = { id: E.n++, x: LANES[l], t0: ts, d: descente(ts), g: [g1], i: 0, m: null, mort: -1, fin: 0 };
-    if (ts >= 55000 && rp() < Math.min(0.45, (ts - 55000) / 180000)) { let g2 = POOL[Math.floor(rp() * n)]; if (g2 === g1) g2 = POOL[(POOL.indexOf(g1) + 1 + Math.floor(rp() * (n - 1))) % n]; s.g.push(g2); s.d = Math.floor(s.d * 5 / 4); }
-    else if (ts >= 85000 && rp() < Math.min(0.4, (ts - 85000) / 180000)) { let mg = POOL[Math.floor(rp() * n)]; if (mg === g1) mg = POOL[(POOL.indexOf(g1) + 1) % n]; s.m = { t: ts + Math.floor(s.d / 2), g: mg }; }
+    if (ts >= PALIERS[2] && rp() < Math.min(0.45, (ts - PALIERS[2]) / 100000)) { let g2 = POOL[Math.floor(rp() * n)]; if (g2 === g1) g2 = POOL[(POOL.indexOf(g1) + 1 + Math.floor(rp() * (n - 1))) % n]; s.g.push(g2); s.d = Math.floor(s.d * 5 / 4); }
+    else if (ts >= PALIERS[3] && rp() < Math.min(0.4, (ts - PALIERS[3]) / 100000)) { let mg = POOL[Math.floor(rp() * n)]; if (mg === g1) mg = POOL[(POOL.indexOf(g1) + 1) % n]; s.m = { t: ts + Math.floor(s.d / 2), g: mg }; }
     E.dernierSigne = s.g[s.g.length - 1]; E.spectres.push(s); E.prochain = ts + intervalle(ts);
     return s;
   }
@@ -129,7 +133,7 @@ function pjMoteurSortileges_() {
   /** le meilleur score possible à t ms : chaque signe de chaque spectre parti d'ici là (le gardien ne donne pas de point) */
   function max(graine, t) { const E = nouvelle(graine); let n = 0; while (E.prochain <= t) n += lancer(E, E.prochain).g.length; return n; }
   return { nouvelle: nouvelle, avancer: avancer, geste: geste, max: max, coder: coder, lire: lire, reconnaitre: reconnaitre, signe: signe, y: y,
-    intervalle: intervalle, descente: descente, NOMS: NOMS, Y0: Y0, YF: YF, GARDIEN: GARDIEN, PSCHITT: PSCHITT, RATES_VIE: RATES_VIE };
+    intervalle: intervalle, descente: descente, PALIERS: PALIERS, CALME: CALME, NOMS: NOMS, Y0: Y0, YF: YF, GARDIEN: GARDIEN, PSCHITT: PSCHITT, RATES_VIE: RATES_VIE };
 }
 /* MOTEUR-SORTILEGES>> */
 
@@ -243,11 +247,12 @@ function srtDessin(G, c, dt) {
   // les bulles d'aide (sur les remparts, jamais sur le ciel)
   const bulle = (l1, l2) => { c.fillStyle = "rgba(0,0,0,.62)"; avRond(c, 12, 334, 296, 44, 12); c.fill(); avTexte(c, l1, 160, 349, 12, "#FFE9A8"); avTexte(c, l2, 160, 365, 11, "#FFF3DA"); };
   if (G.enJeu) {
+    const P = PJ_JEUX.sortileges.P || (PJ_JEUX.sortileges.P = pjMoteurSortileges_().PALIERS);   // les nouveautés, annoncées AU MOMENT où elles arrivent
     if (t < 7000) bulle("Trace le signe du spectre, d'un seul trait,", "n'importe où sur l'écran : il s'enfuit");
-    else if (t >= 20000 && t < 24500) bulle("⚡ Nouveau signe : l'éclair", "un Z, en pointes bien nettes (2 pointes ou plus)");
-    else if (t >= 38000 && t < 42500) bulle("@ Nouveau signe : la spirale", "au moins un tour et demi, en serrant");
-    else if (t >= 55000 && t < 59500) bulle("Deux signes sur un spectre :", "trace le grand d'abord, puis le petit");
-    else if (t >= 85000 && t < 89500) bulle("↻ Certains signes changent en chemin :", "regarde bien avant de tracer");
+    else if (t >= P[0] && t < P[0] + 4500) bulle("⚡ Nouveau signe : l'éclair", "un Z, en pointes bien nettes (2 pointes ou plus)");
+    else if (t >= P[1] && t < P[1] + 4500) bulle("@ Nouveau signe : la spirale", "au moins un tour et demi, en serrant");
+    else if (t >= P[2] && t < P[2] + 4500) bulle("Deux signes sur un spectre :", "trace le grand d'abord, puis le petit");
+    else if (t >= P[3] && t < P[3] + 4500) bulle("↻ Certains signes changent en chemin :", "regarde bien avant de tracer");
   }
 }
 function srtEclats(G, x, y, col, n) { if (reduit) return; for (let i = 0; i < n; i++) G.V.ecl.push({ x, y, vx: (Math.random() - .5) * 200, vy: -30 - Math.random() * 140, v: .45 + Math.random() * .4, col }); }

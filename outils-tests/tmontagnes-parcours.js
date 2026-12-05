@@ -14,6 +14,7 @@ const SRC = fs.readFileSync(path.join(__dirname, "..", "js", "16-montagnes.js"),
 const charger = () => { const sb = { console, Math, Date, Object, navigator: { webdriver: true } }; sb.window = sb; vm.createContext(sb); vm.runInContext(SRC, sb); return sb; };
 const sb = charger(), M = sb.__MT_MOTEUR, ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t + (c || d === undefined ? "" : "  →  " + JSON.stringify(d).slice(0, 400))); };
 const rapide = !!process.env.RAPIDE, N = rapide ? 220 : 500, MIN = Math.floor(M.W_SOL / M.PAS);
+const minDe = k => Math.min(MIN, Math.floor(M.fenMin(k) / M.PAS + 1e-9));   // 05/12 : au-delà du rocher LONG, la fenêtre sûre se resserre (jusqu'à 2 pas de temps)
 const moteur = SRC.slice(SRC.indexOf("/* ⛰️ <<MOTEUR-MONTAGNES"), SRC.indexOf("/* MOTEUR-MONTAGNES>> */"));
 ok(moteur.length > 1000 && !/Math\.(sin|cos|tan|exp|log|pow|atan|random)\b/.test(moteur.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "")), "le moteur n'utilise que + − × ÷ et la racine : le même calcul sur Chrome, Firefox, Safari et le serveur");
 
@@ -21,9 +22,9 @@ console.log("— 1 et 2. Le pilote « humain parfait », 10 minutes —");
 const ex = sb.__MT_SIM("exact", 7, 600);
 ok(ex.vies === 3 && ex.duree >= 599 && !ex.pertes.length, "sans erreur de la main : 10 minutes de jeu (" + ex.rec + " rochers, " + ex.pts + " points), AUCUNE vie perdue : chaque saut était faisable avec 0,25 s de réaction", { rec: ex.rec, pertes: ex.pertes });
 ok(M.rejouer(ex.appuis, 1e7).pts === ex.pts, "ses appuis rejoués (comme au serveur) redonnent exactement " + ex.pts + " points");
-for (const g of rapide ? [3] : [3, 11]) { const pa = sb.__MT_SIM("parfait", g, 600);
-  ok(pa.duree >= 599 || pa.pertes.length >= 3, "avec l'erreur d'un très bon humain (12 ms) : " + (pa.duree / 60).toFixed(1) + " min, " + pa.rec + " rochers, " + pa.pts + " points, " + pa.pertes.length + " vie(s) perdue(s)");
-  ok(pa.pertes.every(x => x.cause === "chute" && x.possible >= MIN), "chaque vie perdue l'est par sa main : le saut avait au moins " + MIN + " durées d'appui de suite qui atterrissaient (" + pa.pertes.map(x => x.possible).join(", ") + ")", pa.pertes); }
+for (const g of rapide ? [3] : [3, 11]) { const pa = sb.__MT_SIM("parfait", g, 1200);
+  ok(pa.fin && pa.pertes.length >= 3 && pa.duree > 240, "avec l'erreur d'un très bon humain (12 ms) : il finit TOUJOURS par tomber (05/12), bien après un bon joueur : " + (pa.duree / 60).toFixed(1) + " min, " + pa.rec + " rochers, " + pa.pts + " points", { duree: pa.duree, rec: pa.rec });
+  ok(pa.pertes.every(x => x.cause === "chute" && x.possible >= minDe(x.i + 1)), "chaque vie perdue l'est par sa main : le saut avait au moins " + MIN + " durées d'appui de suite qui atterrissaient (2 au-delà du rocher " + M.LONG + ", où la fenêtre se resserre) (" + pa.pertes.map(x => x.possible).join(", ") + ")", pa.pertes); }
 
 console.log("— 3. Force brute : chaque saut, à chaque moment, reste faisable —");
 const base = M.nouvelle(); M.roc(base, N + 3);
@@ -43,19 +44,19 @@ for (let k = 0; k < N; k++) {
     if (best < minRun) minRun = best;
   }
   if (minRun < pire) { pire = minRun; pireK = k; }
-  if (minRun < MIN) serres.push([k, minRun]);
+  if (minRun < minDe(k + 1)) serres.push([k, minRun]);
   if (o.fragile) { const marge = o.effrite * M.PAS - (M.REACTION + n.hi / n.vit); if (marge < fragMarge) fragMarge = marge; }
 }
 { const R = base.R, n = (a, b, f) => R.slice(a, b).filter(f).length, mx = (a, b, f) => Math.max(...R.slice(a, b).map(f));
   ok(mx(400, N, o => Math.abs(o.vent)) > mx(100, 150, o => Math.abs(o.vent)) || N < 400, "après le rocher 150, le vent souffle encore un peu plus fort (" + Math.round(mx(100, 150, o => Math.abs(o.vent))) + " → " + Math.round(mx(Math.min(400, N - 50), N, o => Math.abs(o.vent))) + ") et les rochers tournent davantage (" + mx(100, 150, o => o.tourne).toFixed(2) + " → " + mx(Math.min(400, N - 50), N, o => o.tourne).toFixed(2) + ")"); }
-ok(!serres.length, "rochers 0 à " + N + ", 6 moments de départ chacun : toujours au moins " + MIN + " durées d'appui de suite qui atterrissent (" + Math.round(M.W_SOL * 1000) + " ms) ; le plus serré : " + pire + " (" + Math.round(pire * M.PAS * 1000) + " ms, rocher " + pireK + ")", serres.slice(0, 10));
+ok(!serres.length, "rochers 0 à " + N + ", 6 moments de départ chacun : toujours au moins " + MIN + " durées d'appui de suite qui atterrissent (" + Math.round(M.W_SOL * 1000) + " ms ; au-delà du rocher " + M.LONG + ", la fenêtre se resserre lentement, jamais sous 2 pas) ; le plus serré : " + pire + " (" + Math.round(pire * M.PAS * 1000) + " ms, rocher " + pireK + ")", serres.slice(0, 10));
 ok(fragMarge >= .5, "un rocher fissuré tient toujours : réaction 0,25 s + montée de la jauge + au moins " + fragMarge.toFixed(2) + " s de marge", fragMarge);
 
 console.log("— 4. Le même parcours pour tous ; effritement après le seuil —");
 const autre = charger().__MT_MOTEUR, B = autre.nouvelle(); autre.roc(B, 120);
 ok(JSON.stringify(B.R.slice(0, 120)) === JSON.stringify(base.R.slice(0, 120)), "le parcours est le même pour tous (120 rochers identiques, graine fixe)");
 const pf = base.R.findIndex(o => o.fragile);
-ok(pf >= 15 && pf <= 22 && base.R.slice(0, pf).every(o => !o.fragile), "aucun rocher fissuré avant le n° " + pf + " (seuil " + M.SEUIL_FRAGILE + "), puis de plus en plus : " + [[0, 50], [50, 100], [200, 250]].map(([a, b]) => base.R.slice(a, b).filter(o => o.fragile).length).join(" → ") + " sur 50");
+ok(pf >= 12 && pf <= 18 && base.R.slice(0, pf).every(o => !o.fragile), "aucun rocher fissuré avant le n° " + pf + " (seuil " + M.SEUIL_FRAGILE + "), puis de plus en plus : " + [[0, 50], [50, 100], [200, 250]].map(([a, b]) => base.R.slice(a, b).filter(o => o.fragile).length).join(" → ") + " sur 50");
 
 console.log("— 5. Les autres pilotes (réglage des paliers) —");
 const D = rapide ? { bon: 2, moyen: 4, debutant: 6 } : { bon: 4, moyen: 10, debutant: 16 }, med = a => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };

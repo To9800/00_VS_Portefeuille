@@ -2,9 +2,10 @@
    Le geste : DEUX TOUCHERS, UN TIR. Deux lignes de visée balaient le champ devant le rempart, à vitesse régulière : le 1er toucher fige la
    ligne horizontale (①), le 2e tire là où la ligne verticale (②) la croise. Les orques avancent vers le rempart.
    · Montée : des lignes plus rapides, des orques plus vifs et plus nombreux ; dès 8 orques touchés, ils zigzaguent ; tous les 10 orques,
-     un olifant (une jauge de 3 à 6 flèches, visible au-dessus de lui).
+     un olifant (une jauge de 3 à 6 flèches, sur son dos).
    · Score = tirs au but : 1 point, 2 en plein centre (★). 3 centres d'affilée = une rafale de 3 flèches offertes (les 3 ennemis les plus
-     proches du rempart, 1 point chacune). Le centre ne compte que sur un tir au but.
+     proches du rempart, 1 point chacune ; s'il en manque, les flèches restantes vont en réserve et partent toutes seules sur les
+     prochains ennemis qui entrent). Le centre ne compte que sur un tir au but.
    · Un ennemi qui atteint le rempart = −1 ❤️ (3 vies). Aucun compte à rebours ; un tir raté ne coûte rien. Après un tir, l'arc se
      recharge 0,65 s (un toucher à ce moment ne compte pas ; il ne fige jamais rien en douce).
    · Où arrivent les ennemis dépend de l'instant exact (à la milliseconde) de ton dernier tir : recopier les réponses d'un autre ne sert
@@ -36,12 +37,16 @@ function pjMoteurFleches_() {
       const hp = gros ? vieOlifant(s) : 1;
       const o = { id: s, x0: x0, y0: HAUT, t0: ts, vy: gros ? Math.max(9, Math.floor(vitesse(k) / 2)) : vitesse(k), amp: amp, per: 1400 + Math.floor(r() * 900), ph: Math.floor(r() * 2000), gros: gros, hp: hp, hpMax: hp };
       E.l.push(o); if (E.ev) E.ev.push({ k: 'entre', t: ts, id: s, gros: gros, hp: hp });
+      if (E.reserve > 0) {   // 🏹 une flèche de rafale en réserve part toute seule sur l'ennemi qui entre (1 point)
+        E.reserve--; const mort = blesser(E, o, 1, ts); E.score++; E.coups++;
+        if (E.ev) E.ev.push({ k: 'reserve', t: ts, id: s, x: x0, y: HAUT, gros: gros, mort: mort, hp: o.hp, reste: E.reserve });
+      }
     }
     E.ns = ts + cadence(k);
   }
   function nouvelle(graine) {
     const E = { graine: graine, t: 0, score: 0, vies: VIES, fini: false, fin: 0, finA: 0, dernier: 0, s: 0, l: [], ns: DEBUT + 400,
-      hf: false, hp: 0, ht: DEBUT, vp: 0, vt: DEBUT, sh: balH(0), sv: balV(0), yh: 0, rech: 0, coups: 0, tirs: 0, centres: 0, serie: 0, rafales: 0, abattus: 0, olifants: 0, ev: [] };
+      hf: false, hp: 0, ht: DEBUT, vp: 0, vt: DEBUT, sh: balH(0), sv: balV(0), yh: 0, rech: 0, coups: 0, tirs: 0, centres: 0, serie: 0, rafales: 0, reserve: 0, abattus: 0, olifants: 0, ev: [] };
     E.vp = E.sv; return E;   // la ligne ② part du milieu, la ligne ① du haut
   }
   function avancer(E, t) {
@@ -70,7 +75,8 @@ function pjMoteurFleches_() {
       if (E.serie >= RAFALE) {   // 🏹🏹🏹 la rafale : 3 flèches offertes, sur les ennemis les plus proches du rempart
         E.serie = 0; E.rafales++; const c = E.l.slice().sort((a, b) => ennemiY(b, t) - ennemiY(a, t) || a.id - b.id).slice(0, RAFALE), cibles = [];
         for (const q of c) { cibles.push({ id: q.id, x: ennemiX(q, t), y: ennemiY(q, t), gros: q.gros }); blesser(E, q, 1, t); E.score++; E.coups++; }
-        if (E.ev) E.ev.push({ k: 'rafale', t: t, cibles: cibles });
+        E.reserve += RAFALE - c.length;   // pas assez d'ennemis : le reste attend les prochains (jamais perdu tant que la partie dure)
+        if (E.ev) E.ev.push({ k: 'rafale', t: t, cibles: cibles, reserve: E.reserve });
       }
     } else { E.serie = 0; if (E.ev) E.ev.push({ k: 'rate', t: t, x: x, y: y }); }
     // les deux lignes repartent d'où elles étaient (à la vitesse du nouveau niveau, sans saut)
@@ -81,7 +87,7 @@ function pjMoteurFleches_() {
   }
   /** le meilleur score possible à t ms : chaque ennemi au plus 2 points (un olifant au plus 6) */
   function max(graine, t) { const s = t < DEBUT + 400 ? 0 : Math.floor((t - DEBUT - 400) / 1200) + 1; return 2 * s + 6 * Math.floor(s / 10); }
-  return { nouvelle: nouvelle, avancer: avancer, geste: geste, max: max, ligneH: ligneH, ligneV: ligneV, ennemiX: ennemiX, ennemiY: ennemiY, arrivee: arrivee, vise: vise,
+  return { nouvelle: nouvelle, avancer: avancer, geste: geste, max: max, ligneH: ligneH, ligneV: ligneV, ennemiX: ennemiX, ennemiY: ennemiY, arrivee: arrivee, vise: vise, RAFALE: RAFALE,
     balH: balH, balV: balV, vitesse: vitesse, cadence: cadence, zigzag: zigzag,
     HAUT: HAUT, MUR: MUR, GAUCHE: GAUCHE, DROITE: DROITE, RECHARGE: RECHARGE, RO: RO, RC: RC, RE: RE, REC: REC, DEBUT: DEBUT };
 }
@@ -110,8 +116,6 @@ function flechesEnnemi(c, o, x, y, h) {
     c.fillStyle = "#5A5560"; c.beginPath(); c.ellipse(x, y + 4, 28, 20, 0, 0, 7); c.fill(); c.beginPath(); c.arc(x, y - 12, 13, 0, 7); c.fill();
     c.fillStyle = "#F2E6C8"; c.beginPath(); c.moveTo(x - 7, y - 4); c.quadraticCurveTo(x - 16, y + 8, x - 6, y + 14); c.lineTo(x - 4, y - 2); c.moveTo(x + 7, y - 4); c.quadraticCurveTo(x + 16, y + 8, x + 6, y + 14); c.lineTo(x + 4, y - 2); c.fill();
     c.fillStyle = "#7A4A2A"; c.fillRect(x - 14, y - 24, 28, 8);
-    const w = 52, n = o.hpMax, yy = y - 40; c.fillStyle = "rgba(0,0,0,.6)"; avRond(c, x - w / 2 - 3, yy - 5, w + 6, 10, 5); c.fill();   // 🐘 la jauge : une case par flèche à encaisser
-    for (let i = 0; i < n; i++) { c.fillStyle = i < o.hp ? "#FFD45A" : "rgba(255,255,255,.18)"; c.fillRect(x - w / 2 + i * (w / n) + 1, yy - 3, w / n - 2, 6); }
     return;
   }
   c.fillStyle = "rgba(0,0,0,.3)"; c.beginPath(); c.ellipse(x, y + 13, 11, 3, 0, 0, 7); c.fill();
@@ -120,6 +124,11 @@ function flechesEnnemi(c, o, x, y, h) {
   c.fillStyle = "#2A2630"; c.fillRect(x - 9, y - 15, 18, 4);   // le casque
   c.fillStyle = "#FF9A3C"; c.fillRect(x - 4, y - 8, 2.4, 2); c.fillRect(x + 1.6, y - 8, 2.4, 2);
   c.strokeStyle = "#9A8A70"; c.lineWidth = 2; c.beginPath(); c.moveTo(x + 10, y + 8); c.lineTo(x + 14, y - 12); c.stroke();   // la lance
+}
+/** 🐘 la jauge de l'olifant, posée sur son dos (dessinée après tous les ennemis : rien ne la cache) : une case par flèche encore à encaisser */
+function flechesJauge(c, o, x, y) {
+  const w = 40, n = o.hpMax, yy = y + 4; c.fillStyle = "rgba(0,0,0,.7)"; avRond(c, x - w / 2 - 3, yy - 5, w + 6, 10, 5); c.fill();
+  for (let i = 0; i < n; i++) { c.fillStyle = i < o.hp ? "#FFD45A" : "rgba(255,255,255,.18)"; c.fillRect(x - w / 2 + i * (w / n) + 1, yy - 3, w / n - 2, 6); }
 }
 /** l'elfe sur le rempart (cape bleue, arc doré) ; r = la recharge (0 → 1) */
 function flechesElfe(c, r) {
@@ -136,6 +145,7 @@ function flechesDessin(G, c, dt) {
   // les ennemis (les plus loin d'abord)
   const l = (G.enJeu || G.fin ? E.l : []).map(o => ({ o, x: M.ennemiX(o, t), y: M.ennemiY(o, t) })).sort((a, b) => a.y - b.y);
   l.forEach(q => flechesEnnemi(c, q.o, q.x, q.y, h));
+  l.forEach(q => { if (q.o.gros) flechesJauge(c, q.o, q.x, q.y); });
   // les lignes de visée : ① horizontale (or, pleine une fois figée), ② verticale (bleue) ; leur croisement = le point d'impact
   const yh = G.enJeu ? (E.hf ? E.yh : M.ligneH(E, t)) : 150 + (reduit ? 40 : 60 + Math.sin(h * 1.4) * 60), xv = G.enJeu ? M.ligneV(E, t) : 160 + (reduit ? 0 : Math.sin(h * 1.1) * 110), charge = !G.enJeu || t >= E.rech;
   if (G.enJeu || !G.fin) {
@@ -155,20 +165,22 @@ function flechesDessin(G, c, dt) {
   // en bas : la série vers la rafale (avec sa légende), ou le mot d'un tir
   const pill = (txt, col) => { const w = Math.min(300, txt.length * 7 + 26); c.fillStyle = "rgba(0,0,0,.62)"; avRond(c, 160 - w / 2, 372, w, 24, 12); c.fill(); avTexte(c, txt, 160, 384, 12, col); };
   if (V.msg && h - V.msg.h < 1.1) pill(V.msg.txt, V.msg.col);
-  else if (G.enJeu || G.fin) pill(!charge ? "🏹 L'arc se recharge…" : E.hf ? "② Touche quand la ligne bleue croise l'ennemi" : "★ Centres d'affilée : " + E.serie + "/3 · ① fige la ligne d'or", "#FFF3DA");
+  else if (G.enJeu || G.fin) pill(E.reserve > 0 ? "🏹 Rafale : " + E.reserve + " en réserve" : !charge ? "🏹 L'arc se recharge…" : E.hf ? "② Touche quand la ligne bleue croise l'ennemi" : "★ Centres d'affilée : " + E.serie + "/3 · ① fige la ligne d'or", "#FFF3DA");
   // les bulles d'aide (une par nouveauté, la première fois) : dans la bande du haut, au-dessus du champ
   const bulle = (l1, l2) => { c.fillStyle = "rgba(0,0,0,.66)"; avRond(c, 12, 72, 296, 44, 12); c.fill(); avTexte(c, l1, 160, 87, 12, "#FFE27A"); avTexte(c, l2, 160, 103, 11, "#FFF3DA"); };
   if (G.enJeu && !E.finA) {
     const zig = E.l.some(o => o.amp > 0), gros = E.l.some(o => o.gros);
-    if (E.tirs < 2 && t < 20000) bulle("① Touche pour figer la ligne d'or,", "② touche encore quand la bleue croise l'ennemi");
+    // une nouveauté à la fois : une bulle commencée va au bout (3,5 s) ; la suivante attend son tour
+    const NOUV = { gros: ["🐘 Un olifant : plusieurs flèches !", "sa jauge (sur son dos) : les flèches qu'il lui faut encore"], zig: ["↔️ Les orques zigzaguent maintenant :", "vise là où il sera quand la ligne bleue passe"] };
+    if (!(V.bul && h - V.bul.h < 3.5)) { const k = gros && !V.vus.gros ? "gros" : zig && !V.vus.zig ? "zig" : null; V.bul = k ? { k: k, h: h } : null; if (k) V.vus[k] = h; }
+    if (E.tirs < 2 && t < 20000) bulle("① Touche n'importe où : la ligne d'or se fige,", "② touche encore quand la bleue croise l'ennemi");
+    else if (V.bul) bulle(NOUV[V.bul.k][0], NOUV[V.bul.k][1]);
     else if (V.rafale && h - V.rafale < 2.5) bulle("🏹🏹🏹 3 centres d'affilée :", "une rafale de 3 flèches offertes !");
-    else if (gros && (!V.vus.gros || h - V.vus.gros < 3.5)) { if (!V.vus.gros) V.vus.gros = h; bulle("🐘 Un olifant : plusieurs flèches !", "sa jauge (au-dessus de lui) montre ce qu'il encaisse"); }
-    else if (zig && (!V.vus.zig || h - V.vus.zig < 3.5)) { if (!V.vus.zig) V.vus.zig = h; bulle("↔️ Les orques zigzaguent maintenant :", "vise là où il sera quand la ligne bleue passe"); }
   }
 }
 pjEnregistrer("fleches", {
   moteur: pjMoteurFleches_,
-  regles: ["① Touche pour figer la ligne d'or (horizontale), ② touche encore : la flèche part là où la bleue la croise.",
+  regles: ["① Touche n'importe où pour figer la ligne d'or (horizontale), ② touche encore : la flèche part là où la bleue la croise.",
     "🎯 Tir au but = 1 point, en plein centre (★) = 2. Un ennemi qui atteint le rempart = −1 ❤️ ; un tir raté ne coûte rien.",
     "🏹 3 centres d'affilée = une rafale de 3 flèches offertes. Après chaque tir, l'arc se recharge un instant.",
     "🐘 Puis des lignes plus vives, des orques qui zigzaguent, et des olifants : plusieurs flèches (leur jauge le montre)."],
@@ -177,12 +189,13 @@ pjEnregistrer("fleches", {
   evenement(G, ev) {
     const V = G.V;
     if (ev.k === "fige") pjSon("battement");
-    else if (ev.k === "touche") { V.tirs.push({ x: ev.x, y: ev.y, h: G.horloge, gros: ev.gros, mot: ev.centre ? "★" : "✓", col: ev.centre ? "#FFE27A" : "#BFE6FF" });
+    else if (ev.k === "touche") { V.auBut = (V.auBut || 0) + 1; V.tirs.push({ x: ev.x, y: ev.y, h: G.horloge, gros: ev.gros, mot: ev.centre ? "★" : "✓", col: ev.centre ? "#FFE27A" : "#BFE6FF" });
       V.msg = { txt: ev.gros ? (ev.mort ? "🐘 Olifant abattu ! +" + ev.pts : "🐘 Touché ! +" + ev.pts + " (jauge : " + ev.hp + ")") : ev.centre ? "★ En plein centre : +2" : "✓ Touché : +1", col: ev.centre ? "#FFE27A" : "#BFE6FF", h: G.horloge };
       pjSon(ev.centre ? "parfait" : "touche"); }
-    else if (ev.k === "rafale") { V.rafale = G.horloge; ev.cibles.forEach((q, i) => V.tirs.push({ x: q.x, y: q.y, h: G.horloge + .12 * (i + 1), gros: q.gros, mot: "🏹", col: "#FFE27A" })); V.msg = { txt: "🏹🏹🏹 Rafale : +" + ev.cibles.length, col: "#FFE27A", h: G.horloge + .4 }; pjSon("lancer"); pjSon("lancer", .12); pjSon("lancer", .24); }
+    else if (ev.k === "rafale") { V.rafale = G.horloge; ev.cibles.forEach((q, i) => V.tirs.push({ x: q.x, y: q.y, h: G.horloge + .12 * (i + 1), gros: q.gros, mot: "🏹", col: "#FFE27A" })); V.msg = { txt: "🏹🏹🏹 Rafale : +" + ev.cibles.length + (ev.reserve ? " · " + ev.reserve + " en réserve" : ""), col: "#FFE27A", h: G.horloge + .4 }; pjSon("lancer"); pjSon("lancer", .12); pjSon("lancer", .24); }
+    else if (ev.k === "reserve") { V.tirs.push({ x: ev.x, y: ev.y, h: G.horloge, gros: ev.gros, mot: "🏹", col: "#FFE27A" }); V.msg = { txt: "🏹 Flèche de réserve : +1" + (ev.reste ? " · encore " + ev.reste : ""), col: "#FFE27A", h: G.horloge }; pjSon("lancer"); }
     else if (ev.k === "rate") { V.tirs.push({ x: ev.x, y: ev.y, h: G.horloge, mot: "✗", col: "#FFB27A" }); V.msg = { txt: "✗ Raté (ça ne coûte rien)", col: "#FFB27A", h: G.horloge }; pjSon("lancer"); }
     else if (ev.k === "rempart") { V.flash = .35; V.msg = { txt: (ev.gros ? "🐘" : "🛡️") + " Le rempart est touché : −1 ❤️", col: "#FFB27A", h: G.horloge }; pjSon("boum"); }
   },
-  bilan(G) { const E = G.E, pl = n => n > 1 ? "s" : ""; return "🎯 " + E.tirs + " tir" + pl(E.tirs) + ", " + E.coups + " touché" + pl(E.coups) + " (rafales comprises) · ★ " + E.centres + " centre" + pl(E.centres) + " · 🏹 " + E.rafales + " rafale" + pl(E.rafales) + " · 🐘 " + E.olifants + " olifant" + pl(E.olifants); }
+  bilan(G) { const E = G.E, pl = n => n > 1 ? "s" : "", auBut = G.V.auBut || 0; return "🎯 " + auBut + " au but sur " + E.tirs + " tir" + pl(E.tirs) + " · ★ " + E.centres + " centre" + pl(E.centres) + " · 🏹 " + E.rafales + " rafale" + pl(E.rafales) + " · 🐘 " + E.olifants + " olifant" + pl(E.olifants); }
 });

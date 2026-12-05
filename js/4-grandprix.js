@@ -509,8 +509,9 @@ function allerVoirCourse(y) {
   const viser = () => { const pi = document.getElementById("gp-piste"); if (!pi) return;
     const h = document.querySelector("header.top"), haut = h ? Math.max(0, h.getBoundingClientRect().bottom) : 0;   // l'en-tête, seulement s'il reste à l'écran
     let y = pi.getBoundingClientRect().top + window.scrollY - haut - 8;   // la piste juste sous l'en-tête…
-    const go = document.querySelector("#v-trophees [data-rideau-go]"), nav = document.querySelector('nav[aria-label="Navigation"]');
-    if (go) { const bas = (nav && nav.getBoundingClientRect().top < innerHeight ? nav.getBoundingClientRect().top : innerHeight) - 12, yGo = go.getBoundingClientRect().bottom + window.scrollY - bas;
+    const go = document.querySelector("#v-trophees [data-rideau-go]");
+    if (go) { const bas = Math.min(innerHeight, ...[...document.querySelectorAll('nav[aria-label="Navigation"], .nv-bulle')].map(x => x.getBoundingClientRect().top).filter(t => t > innerHeight / 2)) - 12,   // la barre du bas, la bulle ✨ « Nouveau »
+        yGo = go.getBoundingClientRect().bottom + window.scrollY - bas;
       if (yGo > y) y = yGo; }   // …et « ▶ Regarder la course » au-dessus de la barre du bas (la piste reste en grande partie à l'écran)
     window.scrollTo(0, Math.max(0, y)); };
   viser(); viser(); setTimeout(viser, 300);   // 2e passe : l'en-tête collant a pu se replier ; 3e : la page a pu bouger (images, carte du mini-jeu)

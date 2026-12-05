@@ -601,15 +601,19 @@ const JEUX_AVENT = {
     fantDessin(c, x, or) { c.fillStyle = or ? "#E0A800" : "#5C77B0"; avRond(c, x - 12, 88, 24, 34, 6); c.fill(); c.beginPath(); c.arc(x, 106, 8, 0, 7); c.fillStyle = or ? "#FFF1B8" : "#DCE6FA"; c.fill(); } },
 
   gobelets: { nom: "Où est le cadeau ?", ico: "🎅", unite: "manches", aide: "Le cadeau se cache sous un bonnet, puis les bonnets se mélangent. Suis-le des yeux et touche le bon bonnet !",
+    // 👁️ 06/12/2026 (contrôle « suivi à l'œil » image par image, comme le chat sous les tasses de mars) : un à-coup du téléphone ralentit le jeu
+    // un instant au lieu de faire sauter les bonnets (pasMax) ; l'échange des deux bonnets des bouts prend 1,4 × le temps (jamais plus vite
+    // qu'un échange entre voisins) ; les bonnets qui bougent passent nettement au-dessus / au-dessous de celui du milieu (± 36 px)
+    pasMax: .034,
     init(G) { G.s.r = 0; avNouveauMelange(G); },
     maj(G, dt) { const S = G.s; S.tm += dt;
       if (S.ph === "montre" && S.tm > 1.1) { S.ph = "melange"; S.tm = 0; S.k = 0; }
-      else if (S.ph === "melange") { if (S.tm >= S.dur) { S.tm = 0; const [a, b] = S.sw[S.k]; [S.pos[a], S.pos[b]] = [S.pos[b], S.pos[a]]; S.k++; if (S.k >= S.sw.length) S.ph = "choix"; } }
+      else if (S.ph === "melange") { if (S.tm >= avDureeEchange(S, S.k)) { S.tm = 0; const [a, b] = S.sw[S.k]; [S.pos[a], S.pos[b]] = [S.pos[b], S.pos[a]]; S.k++; if (S.k >= S.sw.length) S.ph = "choix"; } }
       else if (S.ph === "rep" && S.tm > 1.1) { if (S.bon) { S.r++; avNouveauMelange(G); } else G.finir(); } },
     dessin(G, c) { const S = G.s, X = [70, 160, 250]; avFond(G, c); avNeige(G, c);
       c.fillStyle = "#6B4423"; c.fillRect(20, 268, 280, 12);
       [0, 1, 2].forEach(i => { let x = X[S.pos[i]], y = 250, lev = 0;
-        if (S.ph === "melange" && S.k < S.sw.length && S.sw[S.k].includes(i)) { const [a, b] = S.sw[S.k], f = avBorne(S.tm / S.dur, 0, 1), de = X[S.pos[i]], vers = X[S.pos[i === a ? b : a]]; x = de + (vers - de) * f; y = 250 + Math.sin(f * Math.PI) * (i === a ? -28 : 28); }
+        if (S.ph === "melange" && S.k < S.sw.length && S.sw[S.k].includes(i)) { const [a, b] = S.sw[S.k], f = avBorne(S.tm / avDureeEchange(S, S.k), 0, 1), de = X[S.pos[i]], vers = X[S.pos[i === a ? b : a]]; x = de + (vers - de) * f; y = 250 + Math.sin(f * Math.PI) * (i === a ? -36 : 36); }
         if ((S.ph === "montre") || (S.ph === "rep" && (i === S.cad || i === S.choix))) lev = 46;
         if (i === S.cad && lev) avCadeau(c, x, 254, 30, 26, "#2A9D8F");
         avBonnet(c, x, y - lev, .9, "#C1121F"); });   // v21.71 (chasseur de failles) : les 3 bonnets de la même couleur (la couleur ne trahit plus la réponse)
@@ -678,6 +682,8 @@ function avNouvelleManche(G) { const S = G.s; S.m++; const n = 3 + Math.floor(Ma
   S.dur = 1.8 + (G.W + 80) / (v * .85); S.n = n; S.ph = "defile"; S.tm = 0;
   // v21.71 (chasseur de failles) : 3 nombres qui se suivent, la bonne réponse à une place tirée au hasard (plus jamais « toujours celui du milieu ») ; une série qui commencerait à 0 ou moins est décalée vers le haut
   let d0 = n - Math.floor(Math.random() * 3); if (d0 < 1) d0 = 1; S.ch = [d0, d0 + 1, d0 + 2]; }
+/** 🎅 la durée (s) de l'échange n° k : celui des deux bonnets des bouts (2 places) dure 1,4 × plus longtemps (l'œil le suit toujours) */
+function avDureeEchange(S, k) { const [a, b] = S.sw[k]; return S.dur * (Math.abs(S.pos[a] - S.pos[b]) === 2 ? 1.4 : 1); }
 function avNouveauMelange(G) { const S = G.s; S.pos = [0, 1, 2]; S.cad = Math.floor(Math.random() * 3); S.ph = "montre"; S.tm = 0; S.dur = Math.max(.2, .5 - S.r * .05);
   S.sw = Array.from({ length: 4 + S.r * 2 }, () => { const a = Math.floor(Math.random() * 3); return [a, (a + 1 + Math.floor(Math.random() * 2)) % 3]; }); }
 /** 📦 v21.71 (chasseur de failles) · le cadeau suivant de la pile : point de départ et vitesse à ±10 % au hasard (on ne gagne plus « au rythme », sans regarder).
@@ -881,7 +887,8 @@ function jeuAvent(zone, id) {
     if (document.hidden) { last = 0; return; }
     // chasseur de failles 02/12 : un appareil qui rame ne fait plus jouer au ralenti : une grande image est découpée en pas de 0,05 s
     // qui rattrapent le temps réel jusqu'à 0,5 s (au-delà : pause, comme un changement d'onglet, pour ne jamais perdre de vie sur un blocage)
-    const brut = last ? (ts - last) / 1000 : 0, dt = brut > .5 ? 0 : brut; last = ts;
+    // J.pasMax (s, un jeu à suivre des yeux : 🎅 Où est le cadeau ?) : une image en retard n'avance le jeu que de pasMax (ralenti d'un instant, jamais de saut)
+    const brut = last ? (ts - last) / 1000 : 0, dt = brut > .5 ? 0 : J.pasMax ? Math.min(brut, J.pasMax) : brut; last = ts;
     try {
       G.horloge += dt;
       if (G.enJeu && !G.fin) { let r = dt; while (r > 1e-9 && G.enJeu && !G.fin) { const p = Math.min(.05, r); avPas(J, G, p); r -= p; } }

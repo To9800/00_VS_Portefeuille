@@ -48,6 +48,12 @@
                               premier doigt posé seulement ; le jeu note lui-même ses gestes avec G.noter([valeurs…], stamp) (false = ignoré).
                               Avec def.poser, un toucher ne fait plus de geste tout seul et la touche Espace ne sert pas.
      def.intro()              (option) un bout de HTML sous les règles de l'intro (ex. les signes en petites images)
+     def.couteau = true       (option, novembre 2027 : les gestes-couteau, glisser vite) : pendant la partie, la page ne défile plus et ne se
+                              recharge plus en tirant vers le bas (touch-action, overscroll) ; un glissé peut COMMENCER un peu hors de la toile
+                              (48 px autour, jamais sur un bouton) ; un doigt resté « coincé » (aucun signe depuis 0,7 s) laisse la place au
+                              suivant ; changer d'onglet annule le glissé en cours (def.annuler(G)).
+     def.avant(G)             (option) à chaque image, AVANT que le temps du jeu avance (ex. valider un coup déjà fini, sans perdre une image)
+     def.annuler(G)           (option) le glissé en cours est abandonné (onglet caché)
    🛡️ Garde-fou (tous les petits jeux) : quand la trace atteindrait PJ_TRACE_GARDE caractères (8 800, le serveur en accepte 9 000), les
    nouveaux gestes ne sont plus ni joués ni notés : l'appli et le serveur rejouent toujours exactement les mêmes gestes, et une partie
    honnête n'est jamais refusée pour « trace trop longue ».
@@ -268,7 +274,15 @@ function jeuPJ(zone, id, o) {
   const majRecord = () => { const r = o.apercu ? undefined : semRecords()[o.cle], z = voile.querySelector(".avj-rec"); if (z) z.textContent = r !== undefined ? "🏅 Ton record : " + fmt(r) : ""; };
   function majLegende() { try { avFantChoix(voile.querySelector(".avj-fant"), pjFantomesPartie(id, o.cle, o.apercu), majLegende); } catch (e) { } }
   const direVoile = (b, t) => { let m = voile.querySelector(".avj-pause"); if (!m) { m = document.createElement("p"); m.className = "avj-pause"; m.setAttribute("aria-live", "polite"); b.before(m); } m.textContent = t; };
-  function lancer(dep) { pjAudio(); nouveau(true); G.depart = dep; G.parti = Date.now(); voile.hidden = true; last = 0; if (def.debut) try { def.debut(G); } catch (e) { console.error(e); } }
+  function lancer(dep) { pjAudio(); nouveau(true); G.depart = dep; G.parti = Date.now(); voile.hidden = true; last = 0; verrou(true); if (def.debut) try { def.debut(G); } catch (e) { console.error(e); } }
+  /** 🔒 (def.couteau) pendant la partie : rien ne défile, rien ne se recharge en tirant, ni la fenêtre ni le cadre du jeu ; tout revient après */
+  let verrouille = null;
+  function verrou(on) {
+    if (!def || !def.couteau || !!verrouille === !!on) return;
+    const hote = cv.closest(".sem-ov") || zone, l = [[hote, "touchAction"], [hote, "overscrollBehavior"], [document.documentElement, "overscrollBehavior"], [document.body, "overscrollBehavior"]];
+    if (on) { verrouille = l.map(([el, k]) => [el, k, el.style[k]]); for (const [el, k] of l) el.style[k] = "none"; }
+    else { for (const [el, k, v] of verrouille) el.style[k] = v; verrouille = null; }
+  }
   function brancherGo() {
     const b = voile.querySelector('[data-semj="go"]'); if (!b) return;
     b.addEventListener("click", async ev => { ev.stopPropagation(); if (enDepart) return;
@@ -282,7 +296,7 @@ function jeuPJ(zone, id, o) {
       lancer(dep); });
   }
   function terminer() {
-    if (!G || G.fin) return; G.fin = true; G.enJeu = false;
+    if (!G || G.fin) return; G.fin = true; G.enJeu = false; verrou(false); doigt = null;
     const E = G.E, sc = Math.round(E.score), duree = Math.round(E.fin / 10) / 100, code = pjCoder_(G.gestes, C.champs);
     const valide = Number.isInteger(sc) && sc >= 0 && sc <= M.max(graine(), E.fin) && code.length <= 9000;
     const Rr = semRecords(), av = o.apercu ? undefined : Rr[o.cle], dep = G.depart, compte = !o.apercu && valide && !!dep && dep.ok, mieux = compte && (av === undefined || sc > av);
@@ -299,7 +313,7 @@ function jeuPJ(zone, id, o) {
   }
   /** ⏸️ partie laissée en pause trop longtemps (le serveur refuse un départ de plus de 2 h) : finie proprement, sans rien envoyer ni garder */
   function tropLongue() {
-    if (!G || G.fin) return; G.fin = true; G.enJeu = false; voile.classList.add("fin");
+    if (!G || G.fin) return; G.fin = true; G.enJeu = false; verrou(false); doigt = null; voile.classList.add("fin");
     voile.innerHTML = '<span class="avj-ico" aria-hidden="true">⏸️</span><p>Partie trop longue en pause : elle ne compte pas, relance-la.</p><div class="avj-fant" hidden></div><button class="btn acc" type="button" data-semj="go">🔁 Rejouer</button>';
     voile.hidden = false; brancherGo(); majLegende();
   }
@@ -313,6 +327,7 @@ function jeuPJ(zone, id, o) {
     try {
       G.horloge += dt; if (G.V.flash > 0) G.V.flash = Math.max(0, G.V.flash - dt);
       if (G.enJeu && !G.fin && G.depart && G.depart.ok && Date.now() - G.parti > PJ_PAUSE_MAX) { tropLongue(); return; }
+      if (G.enJeu && !G.fin && def.avant) def.avant(G);
       if (G.enJeu && !G.fin) { G.t += dt; G.ts = ts; M.avancer(G.E, Math.round(G.t * 1000)); vider(); if (def.image) def.image(G, dt); if (G.E.fini) terminer(); }
       ctx.clearRect(0, 0, W, H); AV_MUET = !G.enJeu; try { def.dessin(G, ctx, dt); } finally { AV_MUET = false; }
       if (G.enJeu || G.fin) pjHud(G, ctx, fmt);
@@ -342,15 +357,33 @@ function jeuPJ(zone, id, o) {
   const pos = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
   // 🖐️ février 2027 : les jeux qui suivent le doigt (tracer un signe, garder le doigt sur une cible) reçoivent poser / glisser / lever
   // (def.poser, def.glisser, def.lever) et notent eux-mêmes leurs gestes (G.noter) ; un seul doigt compte (le premier posé)
-  let doigt = null;
+  let doigt = null, signe = 0;   // signe = l'heure du dernier événement du doigt suivi (def.couteau : un doigt « coincé » laisse la place)
   const appel = (f, e) => { if (!G || !G.enJeu || G.fin || !def[f]) return; const p = pos(e); try { def[f](G, p.x, p.y, e.timeStamp, e); } catch (x) { console.error(x); } };
+  const prendre = e => { if (doigt !== null && doigt !== e.pointerId) { if (!def.couteau || performance.now() - signe < 700) return false; if (def.annuler) try { def.annuler(G); } catch (x) { } }
+    doigt = e.pointerId; signe = performance.now(); try { cv.setPointerCapture(e.pointerId); } catch (x) { } appel("poser", e); return true; };
   cv.addEventListener("pointerdown", e => { e.preventDefault(); if (!G || !G.enJeu) return;
-    if (def.poser) { if (doigt !== null && doigt !== e.pointerId) return; doigt = e.pointerId; try { cv.setPointerCapture(e.pointerId); } catch (x) { } appel("poser", e); return; }
+    if (def.poser) { prendre(e); return; }
     const p = pos(e); toucher(p.x, p.y, e.timeStamp); });
-  cv.addEventListener("pointermove", e => { if (doigt === null || e.pointerId !== doigt || !def || !def.glisser) return; e.preventDefault();
-    const l = typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : null; if (l && l.length > 1) l.forEach(x => appel("glisser", x)); else appel("glisser", e); });
+  const bouger = e => { if (doigt === null || e.pointerId !== doigt || !def || !def.glisser) return; e.preventDefault(); signe = performance.now();
+    const l = typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : null; if (l && l.length > 1) l.forEach(x => appel("glisser", x)); else appel("glisser", e); };
   const lacher = e => { if (doigt === null || e.pointerId !== doigt) return; doigt = null; appel("lever", e); };
+  cv.addEventListener("pointermove", bouger);
   cv.addEventListener("pointerup", lacher); cv.addEventListener("pointercancel", lacher); cv.addEventListener("lostpointercapture", lacher);
+  // 🗡️ def.couteau : un glissé qui commence un peu HORS de la toile (48 px autour, jamais sur un bouton) compte aussi ; si la toile n'a pas pu
+  // garder le doigt, ses mouvements arrivent ici (sur le cadre) et sont suivis pareil ; changer d'onglet annule le glissé en cours
+  const hote = cv.closest(".sem-ov") || zone, horsToile = e => e.target !== cv && vivant && cv.isConnected && def && def.couteau && G && G.enJeu && !G.fin;
+  hote.addEventListener("pointerdown", e => { if (!horsToile(e) || !def.poser || (e.target.closest && e.target.closest("button, a, input, select, textarea, summary, [role=button]"))) return;
+    const r = cv.getBoundingClientRect(), m = 48; if (e.clientX < r.left - m || e.clientX > r.right + m || e.clientY < r.top - m || e.clientY > r.bottom + m) return;
+    e.preventDefault(); prendre(e); });
+  hote.addEventListener("pointermove", e => { if (horsToile(e)) bouger(e); });
+  for (const k of ["pointerup", "pointercancel"]) hote.addEventListener(k, e => { if (horsToile(e)) lacher(e); });
+  // pendant la partie, un toucher ou un glissé sur le fond du cadre ne ferme JAMAIS le jeu (seuls ✕ et « Fermer » le ferment)
+  const clicFond = e => { if (!vivant || !cv.isConnected) { window.removeEventListener("click", clicFond, true); return; }
+    if (def && def.couteau && G && G.enJeu && !G.fin && hote.contains(e.target) && !(e.target.closest && e.target.closest("button, a, input, select, textarea, summary, [role=button]"))) { e.stopPropagation(); e.preventDefault(); } };
+  window.addEventListener("click", clicFond, true);
+  const cache = () => { if (!vivant || !cv.isConnected) { document.removeEventListener("visibilitychange", cache); return; }
+    if (document.hidden && doigt !== null && def && def.couteau) { doigt = null; if (def.annuler && G) try { def.annuler(G); } catch (x) { } } };
+  document.addEventListener("visibilitychange", cache);
   const clavier = e => { if (!vivant || !cv.isConnected) { document.removeEventListener("keydown", clavier); return; } if (e.repeat || (e.key !== " " && e.code !== "Space") || !G || !G.enJeu || (def && def.poser)) return; e.preventDefault(); toucher(W / 2, H / 2, e.timeStamp); };
   document.addEventListener("keydown", clavier);
   const pret = pjCharger(id).then(d => {
@@ -362,7 +395,7 @@ function jeuPJ(zone, id, o) {
     voile.innerHTML = '<span class="avj-ico" aria-hidden="true">📶</span><p>Le jeu n\'a pas pu se charger (réseau ?).</p><button class="btn acc" type="button" data-pj-re>🔁 Réessayer</button>';
     const b = voile.querySelector("[data-pj-re]"); if (b) b.addEventListener("click", ev => { ev.stopPropagation(); const z = zone; const ov = z.closest(".sem-ov"); const inst = jeuPJ(z, id, o); if (ov) ov.jeu = inst; });
   });
-  return { stop() { vivant = false; cancelAnimationFrame(raf); document.removeEventListener("keydown", clavier); }, demarrer() { if (M) lancer(null); }, etat: () => G, pret, majLegende, majRecord, moteur: () => M, def: () => def, toucher };
+  return { stop() { vivant = false; cancelAnimationFrame(raf); document.removeEventListener("keydown", clavier); document.removeEventListener("visibilitychange", cache); window.removeEventListener("click", clicFond, true); verrou(false); }, demarrer() { if (M) lancer(null); }, etat: () => G, pret, majLegende, majRecord, moteur: () => M, def: () => def, toucher };
 }
 /** le score en haut à gauche, les 3 cœurs en haut à droite (le cœur perdu se vide : forme ET couleur), le flash d'une vie perdue */
 function pjHud(G, c, fmt) {

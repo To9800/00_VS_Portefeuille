@@ -81,7 +81,10 @@ function htmlJournal() {
   h += '<div class="adm-etiq">🖥️ Le serveur</div><div class="adm-boite jn-srv">' + (JN.etat === "attente" && !S ? '<p class="info">⏳ Lecture…</p>' : !S ? '<p class="info">' + esc(JN.etat === "echec" ? "Le serveur n'a pas répondu : réessaie plus tard." : "") + "</p>" :
     "<p>🚀 Version du serveur : <b>V" + esc(S.version) + "</b></p>" +
     (J ? "<p>📏 Remplissage : <b>" + String(J.pct).replace(".", ",") + " %</b> des 500 Ko · " + J.nCles + " clés · dernier rangement : " + esc(J.dernier || "aucun") + "</p>" : "") +
-    (M ? "<p>🩺 Mouchard (7 jours) : " + (M.n ? "<b>" + M.n + " souci" + (M.n > 1 ? "s" : "") + "</b> (" + Object.keys(M.types).map(t => esc(t) + " " + M.types[t]).join(", ") + ")" : "rien à signaler") + "</p>" : "")) + "</div>";
+    (M ? "<p>🩺 Mouchard (7 jours) : " + (M.n ? "<b>" + M.n + " souci" + (M.n > 1 ? "s" : "") + "</b> (" + Object.keys(M.types).map(t => esc(t) + " " + M.types[t]).join(", ") + ")" : "rien à signaler") + "</p>" : "")) +
+    '<p class="info jn-mail-txt">📧 Chaque lundi vers 9 h, le résumé du journal (semaine passée, semaine qui vient) part par mail, à toi seul.</p>' +
+    '<div class="btn-row"><button class="btn ghost" type="button" data-jn-mail="1"' + (JN.mail === "attente" ? " disabled" : "") + ">📧 M'envoyer le résumé maintenant</button></div>" +
+    (JN.mail && JN.mail !== "attente" ? '<p class="info" role="status">' + esc(JN.mail) + "</p>" : "") + "</div>";
   const A = typeof JX_HISTO !== "undefined" && JX_HISTO.h ? JX_HISTO.h.archives || [] : [];
   h += '<div class="adm-etiq">🗄️ Archives</div><div class="jn-arch">' + A.map(m => '<button class="chip" type="button" data-jn-arch="' + esc(m.cle) + '">' + (m.cle === "noel2026" ? "🎄 " : "📅 ") + esc(m.titre) + "</button>").join("") +
     '<button class="chip" type="button" data-jn-stats="1">📊 Stats</button></div>' + (A.length ? "" : '<p class="info">Les mois figés apparaîtront ici (Noël 2026 : le 25 décembre).</p>');
@@ -99,6 +102,14 @@ async function jnOuvrir() {
   if (r && r.ok) { JN.srv = r; JN.t = Date.now(); JN.etat = "ok"; } else JN.etat = "echec";
   jnRendre();
 }
+/** 📧 « M'envoyer le résumé maintenant » : le résumé du lundi, tout de suite, à l'admin seul (sujet « [Exemple] ») ; versus/JournalMail.js */
+async function jnMail() {
+  if (JN.mail === "attente" || typeof posterAdmin !== "function") return;
+  JN.mail = "attente"; jnRendre();
+  let r = null; try { r = await posterAdmin({ action: "journal", op: "mailExemple" }); } catch (e) { r = null; }
+  JN.mail = r && r.ok && r.mail && r.mail.ok ? "✉️ Résumé envoyé : regarde ta boîte mail (sujet « [Exemple] 📜 Versus… »)." : "Le mail n'est pas parti : " + ((r && (r.message || (r.mail && r.mail.message))) || "le serveur n'a pas répondu") + ".";
+  jnRendre();
+}
 /** 📜 un mois figé : 🎮 Jeux › 🏆 Classement › 📜 Archives, ce mois déplié */
 function jnAllerArchives(cle) {
   try { $("#reglages").hidden = true; jxChoisir("jeux"); if (vueActive() !== "trophees") allerA("trophees");
@@ -109,8 +120,9 @@ function jnAllerStats() {
   try { $("#reglages").hidden = true; jxChoisir("jeux"); if (vueActive() !== "trophees") allerA("trophees"); jxChoisirOnglet("stats"); rendreTrophees(); } catch (e) { /* jamais bloquant */ }
 }
 document.addEventListener("click", ev => {
-  const b = ev.target.closest && ev.target.closest("[data-jn-arch], [data-jn-stats], [data-jn-voirau]"); if (!b || !b.closest("#jn-zone")) return;
-  if (b.dataset.jnArch) jnAllerArchives(b.dataset.jnArch);
+  const b = ev.target.closest && ev.target.closest("[data-jn-arch], [data-jn-stats], [data-jn-voirau], [data-jn-mail]"); if (!b || !b.closest("#jn-zone")) return;
+  if (b.dataset.jnMail) jnMail();
+  else if (b.dataset.jnArch) jnAllerArchives(b.dataset.jnArch);
   else if (b.dataset.jnStats) jnAllerStats();
   else if (b.dataset.jnVoirau) { const v = (document.getElementById("jn-date") || {}).value; if (/^\d{4}-\d\d-\d\d$/.test(v || "") && typeof allerDateSim === "function") allerDateSim(v); }
 });

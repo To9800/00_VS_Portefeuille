@@ -5,10 +5,12 @@
    · Le courant qui part du navire est doré : on voit à chaque toucher jusqu'où il va.
    · Montée : 1re grille 3 × 3 (deux tuiles à tourner une fois), puis 3 × 4, 4 × 4 avec des écueils (3e grille), 4 × 5, 5 × 5 ; dès la 5e grille,
      les 🌀 tourbillons : des tuiles du chemin qui tournent toutes seules jusqu'à ce que le courant les atteigne (alors elles s'apaisent).
-     Le temps donné fond : 230 % de celui d'un « joueur parfait » au début (plus 4 s offertes), 110 % au plus serré.
+     Les tourbillons tournent vite (1 quart de tour par seconde, puis presque 2 par seconde).
+     Le temps donné fond : 225 % de celui d'un « joueur parfait » au début (plus 3,5 s offertes), 110 % au plus serré ; APRÈS 3 MIN DE JEU,
+     la tempête accélère (− 1 % toutes les 2 s) : même le joueur parfait finit par sombrer, vers 4 min 30.
    · Port atteint = 10 points + 1 par seconde d'avance sur la tempête. Tempête = −1 ❤️ et une nouvelle grille (du même niveau). 3 cœurs.
    · Équité : chaque grille est tirée À PARTIR DE SA SOLUTION (le chemin d'abord, puis le reste, puis les tuiles tournées au hasard) : toujours
-     soluble ; son temps suffit toujours au « joueur parfait » (0,25 s pour regarder chaque tuile, 0,18 s par quart de tour, 3 quarts de tour par
+     soluble ; pendant les 3 premières minutes, son temps suffit toujours au « joueur parfait » (0,25 s pour regarder chaque tuile, 0,18 s par quart de tour, 3 quarts de tour par
      tourbillon). La 1re grille est la même pour tout le monde ; chaque grille suivante dépend de la milliseconde du toucher qui a relié la
      précédente : recopier les touchers d'un autre ne sert à rien. Le serveur rejoue la partie avec les touchers (app_scripts/versus/PJ_Courants.js,
      copie exacte du bloc MOTEUR). */
@@ -17,6 +19,7 @@
 /* <<MOTEUR-COURANTS · copie EXACTE dans app_scripts/versus/PJ_Courants.js (test : outils-tests/tpj-septembre.js). Que des entiers (ms, cases, quarts de tour). */
 function pjMoteurCourants_() {
   const VIES = 3, DEBUT = 700, ARRIVEE = 450, TRAVERSEE = 1500, NAUFRAGE = 1800, FINR = 1200, PTS = 10, VOIR = 250, TOUR = 180;
+  const PDEB = 1000, PPAS = 60, PMIN = 550, MDEB = 225, MPAS = 12, ODEB = 3500, OPAS = 1500, CALME = 180000, PRESSE = 2000;
   /** une tuile = ses ouvertures : 1 nord, 2 est, 4 sud, 8 ouest ; un quart de tour (sens des aiguilles d'une montre) : N → E → S → O */
   const N = 1, ES = 2, S = 4, O = 8, tourne = m => ((m << 1) | (m >> 3)) & 15;
   /** quarts de tour pour passer de m à la cible (4 = impossible) */
@@ -26,9 +29,11 @@ function pjMoteurCourants_() {
   const dims = n => DIMS[Math.min(n, DIMS.length - 1)];                     // lignes, colonnes
   const ecueils = n => n < 2 ? 0 : Math.min(7, n);                          // écueils (ne tournent pas), dès la 3e grille
   const tourbillons = n => n < 4 ? 0 : Math.min(3, 1 + Math.floor((n - 4) / 3)); // tuiles qui tournent seules (jusqu'à ce que le courant les atteigne), dès la 5e grille
-  const periode = n => Math.max(900, 1700 - 80 * (n - 4));                  // ms entre deux quarts de tour d'un tourbillon
-  const marge = n => Math.max(110, 230 - 12 * n);                           // le temps donné, en % de celui du « joueur parfait »
-  const offert = n => Math.max(0, 4000 - 2000 * n);                          // ms offertes en plus aux premières grilles
+  const periode = n => Math.max(PMIN, PDEB - PPAS * (n - 4));               // ms entre deux quarts de tour d'un tourbillon
+  const marge = n => Math.max(110, MDEB - MPAS * n);                         // le temps donné, en % de celui du « joueur parfait »
+  const offert = n => Math.max(0, ODEB - OPAS * n);                          // ms offertes en plus aux premières grilles
+  /** la tempête accélère après 3 min de jeu (jamais avant : d'ici là, toujours au moins 110 % du « joueur parfait ») : − 1 % de temps toutes les PRESSE ms */
+  const presse = T0 => T0 <= CALME ? 0 : Math.floor((T0 - CALME) / PRESSE);
   /** les cases reliées au navire (le courant qui part du bord gauche) : vu = tableau de 0/1 ; ok = le port est atteint */
   function courant(g) {
     const R = g.R, C = g.C, vu = [], pile = []; for (let i = 0; i < R * C; i++) vu.push(0);
@@ -77,7 +82,7 @@ function pjMoteurCourants_() {
     let vues = 0, aTourner = 0; for (let i = 0; i < K; i++) if (f[i] !== 1) vues++;
     for (let j = 0; j < chemin.length; j++) { const k = chemin[j]; if (f[k] !== 2) aTourner += tours(m[k], sol[k]); }
     const parfait = VOIR * vues + TOUR * (aTourner + 3 * nt0);
-    g.parfait = parfait; g.aTourner = aTourner; g.Tf = g.Ta + Math.floor(parfait * marge(n) / 100) + offert(n); g.Tw = g.Ta + g.per;
+    g.parfait = parfait; g.aTourner = aTourner; g.Tf = g.Ta + Math.floor(parfait * Math.max(30, marge(n) - presse(T0)) / 100) + offert(n); g.Tw = g.Ta + g.per;
     E.g = g; E.b++;
     if (E.ev) E.ev.push({ k: 'grille', t: T0, n: n, R: R, C: C, nt: nt0, ne: Math.min(ecueils(n), libres.length), dernier: E.vies === 1 });
   }
@@ -118,7 +123,7 @@ function pjMoteurCourants_() {
       s += PTS + Math.floor((Math.floor((VOIR * K + TOUR * (3 * K + 3 * tourbillons(n))) * marge(n) / 100) + offert(n)) / 1000); T = ts + TRAVERSEE; }
     return s; }
   return { nouvelle: nouvelle, avancer: avancer, geste: geste, max: max, courant: courant, tourne: tourne, tours: tours, dims: dims, ecueils: ecueils,
-    tourbillons: tourbillons, periode: periode, marge: marge, offert: offert, ARRIVEE: ARRIVEE, TRAVERSEE: TRAVERSEE, NAUFRAGE: NAUFRAGE, VOIR: VOIR, TOUR: TOUR, PTS: PTS };
+    tourbillons: tourbillons, periode: periode, marge: marge, offert: offert, presse: presse, CALME: CALME, ARRIVEE: ARRIVEE, TRAVERSEE: TRAVERSEE, NAUFRAGE: NAUFRAGE, VOIR: VOIR, TOUR: TOUR, PTS: PTS };
 }
 /* MOTEUR-COURANTS>> */
 

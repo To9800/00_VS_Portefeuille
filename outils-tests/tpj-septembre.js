@@ -287,8 +287,10 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
     const st = o => { const d = [], n = []; for (let s = 1; s <= 20; s++) { const q = X.botCourants(M, G1 + (s > 1 ? "·" + s : ""), Object.assign({ seed: s }, o)); d.push(q.fin / 1000); n.push(q.E.n); } return { d: Math.round(med(d)), n: med(n) }; };
     const d = { deb: st(X.BOT_COURANTS.debutant), moy: st(X.BOT_COURANTS.moyen), bon: st(X.BOT_COURANTS.bon) };
     ok(d.deb.d >= 35 && d.deb.d <= 50 && d.moy.d >= 55 && d.moy.d <= 75 && d.bon.d >= 90 && d.bon.d <= 150, "durées (médiane sur 20 parties) : débutant " + d.deb.d + " s (" + d.deb.n + " grille), moyen " + d.moy.d + " s (" + d.moy.n + "), bon " + d.bon.d + " s (" + d.bon.n + ") ; visé 35-50 / 55-75 / 90-150", d);
-    let pertes = 0, prem = 1e9; for (let s = 1; s <= 20; s++) { const q = X.botCourants(M, G1 + "·p" + s, Object.assign({ seed: s, stop: 240000 }, X.BOT_COURANTS.parfait)); pertes += q.pertes.length; }
-    ok(!pertes, "humain parfait (0,25 s pour voir chaque tuile, un quart de tour par 0,18 s) : aucune vie perdue en 4 min, sur 20 parties (jamais de grille impossible ni de temps trop court)", pertes);
+    let pertes = 0; const fins = []; for (let s = 1; s <= 20; s++) { const q = X.botCourants(M, G1 + "·p" + s, Object.assign({ seed: s }, X.BOT_COURANTS.parfait)); pertes += q.pertes.filter(x => x.Tf <= M.CALME).length; fins.push(Math.round(q.fin / 1000)); }
+    fins.sort((a, b) => a - b);
+    ok(!pertes, "humain parfait (0,25 s pour voir chaque tuile, un quart de tour par 0,18 s) : aucune vie perdue avant 3 min, sur 20 parties (jamais de grille impossible ni de temps trop court)", pertes);
+    ok(fins[0] >= 230 && fins[19] <= 300, "puis la tempête accélère : même le parfait sombre entre " + fins[0] + " et " + fins[19] + " s (visé 4-5 min)", fins);
     const q = X.botCourants(M, G1, Object.assign({ seed: 1 }, X.BOT_COURANTS.debutant));
     ok(q.premPerte > 10000, "un débutant a le temps de comprendre : sa 1re vie perdue arrive après " + Math.round(q.premPerte / 1000) + " s (1re grille 3 × 3 : 2 tuiles à tourner une fois)", q.premPerte); }
 

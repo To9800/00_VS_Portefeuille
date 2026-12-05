@@ -2,8 +2,10 @@
    Le geste : TRANCHER D'UN COUP SEC (glisser-couper). Des Titans passent derrière les toits de la ville ; quand l'un se retourne, sa nuque
    apparaît (la zone claire) avec une entaille marquée (un trait fléché) : il faut la trancher d'un glissé RAPIDE qui traverse la nuque, dans
    le sens de la flèche (à 37° près).
-   · Un coup sec à côté (il ne traverse aucune nuque ouverte), dans le mauvais sens, ou sur un soldat allié (cape verte qui passe au grappin)
-     = −1 ❤️ (une seule vie par coup) ; une nuque qui se referme sans être tranchée = −1 ❤️ (3 vies).
+   · (Théo, 05/12/2026 : règle douce) un coup dans le vide ne coûte RIEN ; un coup qui passe à travers une nuque dans le mauvais sens, ou sur
+     un soldat allié (cape verte qui passe au grappin) = −1 ❤️ (une seule vie par coup) ; une nuque qui se referme = −1 ❤️ (3 vies).
+     Le spam ne paie pas : un coup au hasard qui traverse une nuque tombe 4 fois sur 5 dans le mauvais sens. Un coup dans le vide n'est
+     pas noté (la trace ne se remplit pas pour rien).
    · Un glissé lent (plus de 0,45 s) ou trop court (moins de 36 points) n'est pas un coup : il ne compte pas (« plus vite ! »).
    · Montée (Théo, 05/12/2026 : 10-15 s de prise en main, puis vite) : 10 s calmes (un Titan à la fois, grosses nuques, ↓ et → seulement) ;
      puis plusieurs Titans à la fois, nuques plus petites et ouvertes moins longtemps ; 4 sens (10 s), soldats alliés (14 s), diagonales
@@ -45,7 +47,7 @@ function pjMoteurNuque_() {
   }
   function nouvelle(graine) {
     return { graine: graine, rp: pjAlea_(graine), t: 0, vies: VIES, score: 0, serie: 0, serieMax: 0, coups: 0, fini: false, fin: 0,
-      ti: [], al: [], prochain: 900, n: 0, na: 0, fautes: { cote: 0, sens: 0, allie: 0, ferme: 0 }, ev: [] };
+      ti: [], al: [], prochain: 900, n: 0, na: 0, vides: 0, fautes: { sens: 0, allie: 0, ferme: 0 }, ev: [] };
   }
   /** l'écart (−ZIG à +ZIG) d'une nuque d'anormal : un zigzag (triangle) d'une seconde */
   function zig(u) { const p = ((u % 1000) + 1000) % 1000, v = p < 500 ? p : 1000 - p; return Math.floor((v - 250) * ZIG / 250); }
@@ -107,12 +109,17 @@ function pjMoteurNuque_() {
     const dx = g[6] - g[2], dy = g[7] - g[3];
     if (g[1] > DUR_MAX || dx * dx + dy * dy < LONG_MIN * LONG_MIN) return false;   // trop lent ou trop court : ce n'est pas un coup (ignoré, pas noté)
     const t = E.t, tm = t - Math.floor(g[1] / 2), coupes = [], faux = [];
-    E.coups++;
-    for (const s of E.ti) if (s.mort < 0 && !s.ferme && s.o0 <= t && t < s.o1 && traverse(g, nx(s, tm), s.y, s.r)) (bonSens(g, s.d) ? coupes : faux).push(s);
+    for (const s of E.ti) if (s.mort < 0 && !s.ferme && s.o0 <= t && t < s.o1) { const x = nx(s, tm);
+      if (bonSens(g, s.d)) { if (traverse(g, x, s.y, s.r)) coupes.push(s); }
+      else if (traverse(g, x, s.y, Math.floor(s.r * 3 / 5))) faux.push(s); }   // à l'envers : seulement s'il passe bien À TRAVERS (frôler le bord d'une voisine ne coûte rien)
     let allie = null; for (const a of E.al) if (a.a0 <= tm && tm <= a.a1 && traverse(g, ax(a, tm), a.y, RA)) allie = a;
+    // un coup dans le vide (aucune nuque, aucun allié) : rien de gagné, rien de perdu, et il n'est PAS noté (false) : la trace ne se remplit
+    // jamais de coups perdus, et le serveur, qui ne le voit pas, arrive au même état (le temps avance pareil au geste suivant)
+    if (!allie && !faux.length && !coupes.length) { E.vides++; if (E.ev) E.ev.push({ k: 'vide', t: t, x: g[6], y: g[7] }); return false; }
+    E.coups++;
     for (const s of coupes) { s.mort = t; E.score++; E.serie++; if (E.serie > E.serieMax) E.serieMax = E.serie; }
     if (coupes.length && E.ev) E.ev.push({ k: 'coupe', t: t, l: coupes, serie: E.serie });
-    const f = allie ? 'allie' : faux.length ? 'sens' : coupes.length ? '' : 'cote';
+    const f = allie ? 'allie' : faux.length ? 'sens' : '';
     if (f) { E.vies--; E.serie = 0; E.fautes[f]++; if (E.ev) E.ev.push({ k: 'faute', t: t, f: f, a: allie, s: faux[0] || null, vies: E.vies, x: g[6], y: g[7] }); if (E.vies <= 0) { E.fini = true; E.fin = t; } }
     return true;
   }
@@ -231,7 +238,7 @@ function nuqDessin(G, c, dt) {
   c.globalAlpha = 1;
   // la lame : le glissé en cours, puis le dernier coup qui s'efface (blanc, ou orange s'il a coûté une vie)
   const ligne = (pts, col, w) => { if (!pts || pts.length < 2) return; c.strokeStyle = col; c.lineWidth = w; c.lineCap = "round"; c.lineJoin = "round"; c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.stroke(); };
-  if (V.lame) { const u = (h - V.lame.h) / .3; if (u >= 1) V.lame = null; else { c.globalAlpha = 1 - u; ligne(V.lame.pts, V.lame.col === "#FFFFFF" ? "rgba(180,220,255,.45)" : "rgba(255,170,90,.45)", 10); ligne(V.lame.pts, V.lame.col, 3.5); c.globalAlpha = 1; } }
+  if (V.lame) { const u = (h - V.lame.h) / .3; if (u >= 1) V.lame = null; else { c.globalAlpha = 1 - u; ligne(V.lame.pts, V.lame.col === "#FFFFFF" ? "rgba(180,220,255,.45)" : V.lame.col === "#C9C2B8" ? "rgba(200,194,184,.3)" : "rgba(255,170,90,.45)", 10); ligne(V.lame.pts, V.lame.col, 3.5); c.globalAlpha = 1; } }
   if (V.trait) { ligne(V.trait, "rgba(180,220,255,.45)", 10); ligne(V.trait, "#FFFFFF", 3.5); }
   // les marques d'un coup raté (✗ là où le doigt s'est levé)
   for (let i = V.marques.length - 1; i >= 0; i--) { const m = V.marques[i], u = (h - m.h) / .9; if (u >= 1) { V.marques.splice(i, 1); continue; } c.globalAlpha = 1 - u; avTexte(c, m.txt, m.x, m.y - u * 14, 18, m.col); c.globalAlpha = 1; }
@@ -264,7 +271,7 @@ pjEnregistrer("nuque", {
   regles: ["🗡️ Un Titan se retourne : tranche sa nuque d'un coup sec, à travers la zone claire, dans le sens de la flèche.",
     "Ça monte vite : plusieurs Titans, nuques plus petites et plus brèves, tous les sens, un Titan anormal qui zigzague.",
     "🟢 Cape verte = un allié : ne le coupe pas (un coup court et bien centré passe à côté).",
-    "Coup à côté, dans le mauvais sens ou sur un allié, ou nuque refermée : −1 ❤️ (3 vies)."],
+    "Un coup dans le vide ne coûte rien. Mauvais sens, allié coupé ou nuque refermée : −1 ❤️ (3 vies)."],
   intro: () => nuqPictos(),
   dessin: nuqDessin,
   debut(G) { G.M = PJ_JEUX.nuque.moteur(); },
@@ -285,8 +292,9 @@ pjEnregistrer("nuque", {
     if (ev.k === "coupe") { for (const s of ev.l) nuqVapeur(G, M.nx(s, ev.t), s.y, 9);
       V.msg = { txt: ev.l.length > 1 ? "✓ Double coupe ! ★ ×" + ev.serie : "✓ Tranchée !" + (ev.serie >= 2 ? " ★ ×" + ev.serie : ""), col: "#FFE9A8", h: G.horloge }; pjSon("touche"); }
     else if (ev.k === "faute") { V.flash = .35; if (V.lame) V.lame.col = "#FFB27A";
-      V.msg = { txt: ev.f === "allie" ? "✗ Un allié ! −1 ❤️" : ev.f === "sens" ? "✗ Mauvais sens : suis la flèche · −1 ❤️" : "✗ À côté : aucune nuque · −1 ❤️", col: "#FFB27A", h: G.horloge };
+      V.msg = { txt: ev.f === "allie" ? "✗ Un allié ! −1 ❤️" : "✗ Mauvais sens : suis la flèche · −1 ❤️", col: "#FFB27A", h: G.horloge };
       V.marques.push({ txt: "✗", x: avBorne(ev.x, 14, G.W - 14), y: avBorne(ev.y, 50, 300), col: "#FFB27A", h: G.horloge }); pjSon("boum"); }
+    else if (ev.k === "vide") { if (V.lame) V.lame.col = "#C9C2B8"; }   // un coup dans le vide : la lame s'efface en gris, rien d'autre (il ne coûte rien)
     else if (ev.k === "ferme") { V.flash = .35; V.msg = { txt: "💔 Une nuque s'est refermée · −1 ❤️", col: "#FFB27A", h: G.horloge }; pjSon("boum"); }
     else if (ev.k === "titan" && ev.s.z) pjSon("ralenti");
   },

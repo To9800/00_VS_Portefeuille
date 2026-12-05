@@ -155,7 +155,7 @@ const PJ_CAT = {
   // octobre 2027 (« La Chocolaterie ») : js/pj/bulle.js (le pari « jusqu'où j'ose » : gonfler la bulle de chewing-gum)
   bulle: { nom: "La bulle de Violette", ico: "🫧", unite: "points", champs: 2, apercu: [["Pilote C", 812], ["Pilote A", 540], ["Pilote B", 236]] },
   // novembre 2027 (« Le Mur des titans ») : js/pj/nuque.js (trancher d'un coup sec, dans le sens de la flèche)
-  nuque: { nom: "La nuque du Titan", ico: "🗡️", unite: "nuques", champs: 8, fixe: true, apercu: [["Pilote B", 118], ["Pilote A", 74], ["Pilote C", 39]] },
+  nuque: { nom: "La nuque du Titan", ico: "🗡️", unite: "nuques", champs: 8, apercu: [["Pilote B", 118], ["Pilote A", 74], ["Pilote C", 39]] },
   // 🎭 mai → août 2027 : les 4 jeux de la réserve reviennent avec un NOUVEL HABILLAGE (base = le jeu d'origine : même moteur, mêmes gestes,
   // même rythme ; js/pj/<id>.js ne contient que le décor, les textes et les sons ; voir pjHabiller plus bas)
   arcnavi: { nom: "L'arc des Na'vi", ico: "🏹", unite: "points", champs: 1, base: "fleches", apercu: [["Pilote A", 91], ["Pilote C", 47], ["Pilote B", 22]] },            // mai · Pandora

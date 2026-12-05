@@ -47,7 +47,7 @@ Ne lire que la fiche de la partie du chantier en cours. Ancienne fiche et journa
 - Validation (Théo, 21/11) : contrôles oui/non prouvés par test ou capture, pas de notes sur 10. Un seul NON → corriger et revérifier.
 
 ## Agents
-Dans `.claude/agents/`, préfixés `moi-` ou `jeu-` (4 au plus par partie). Méthode (comme le Budget) : besoin réel → rôle en une phrase → points de contrôle validés par Théo → essai avec une erreur cachée.
+Dans `.claude/agents/`, préfixés `moi-` ou `jeu-`. Plus de limite de 4 (Théo, 05/12/2026) : on en crée d'autres si c'est judicieux, et on ne les lance que pour un vrai chantier. Les constructeurs travaillent en parallèle ; Théo valide sur captures sans attendre la fin de chaque étape. Méthode (comme le Budget) : besoin réel → rôle en une phrase → points de contrôle validés par Théo → essai avec une erreur cachée.
 
 | Agent | Rôle | État |
 |---|---|---|
@@ -59,9 +59,12 @@ Dans `.claude/agents/`, préfixés `moi-` ou `jeu-` (4 au plus par partie). Mét
 | `jeu-code-donnees` | rien ne casse, fluide, jamais un montant (seulement des %), aucun secret qui fuit | ✅ essai réussi (24/11) |
 | `jeu-joueur` | une personne au téléphone comprend tout, rien ne se recouvre | ✅ essai réussi (24/11) |
 | `jeu-avocat-du-diable` | conteste chaque idée ou gros changement | ✅ essai réussi (24/11) |
+| `jeu-petit-jeu` | construit un petit jeu (ou un habillage) complet : jeu, serveur anti-triche, robots, image floutée, captures | créé (05/12) |
+| `jeu-grand-jeu` | construit un grand jeu complet : objectif commun, paliers, fantômes, difficulté, image des Awards | créé (05/12) |
+| `jeu-directeur-artistique` | rend un décor ou un écran beau et lisible sans ralentir ni toucher aux règles | créé (05/12) |
+| `jeu-calendrier` | fait défiler l'appli date par date, vérifie ouvertures et secrets, prépare la page de captures à valider | créé (05/12) |
 
 ### Renforts prévus (seulement au démarrage du chantier, puis retirés)
-- Décors 3D et cartes : un « directeur artistique » (beauté, effet waouh).
 - ~~Teasers vidéo~~ : abandonnés (Théo, 05/12/2026).
 - Copilote (Moi) : équipe allocation d'actifs, tendance/levier, test sur l'historique, fiscalité, avocat du diable.
 

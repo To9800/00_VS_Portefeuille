@@ -169,5 +169,5 @@ pjEnregistrer("cartes", {
       if (ev.parfait) { pjSon("parfait"); if (ev.reine) pjSon("ralenti", .08); } else pjSon("touche"); }
     else if (ev.k === "tombe") { cartesDebris(G, ev.ca, ev.cb, yTop - FH, ev.reine, ev.ca + ev.cb > 320 ? 50 : -50); V.flash = .35; V.msg = { txt: "✗ À côté : une vie", col: "#FFB27A", h: G.horloge }; pjSon("rate"); pjSon("boum", .05); pjVibrer(ev.vies === 1 ? [60, 40, 120] : 40); }
   },
-  bilan(G) { const E = G.E; return "🏰 " + E.n + " étage" + (E.n > 1 ? "s" : "") + " · ★ " + E.parfaits + " pose" + (E.parfaits > 1 ? "s" : "") + " parfaite" + (E.parfaits > 1 ? "s" : "") + " · 👑 " + E.royales + " royale" + (E.royales > 1 ? "s" : ""); }
+  bilan(G) { const E = G.E, pl = n => n > 1 ? "s" : ""; return "🏰 " + E.n + " carte" + pl(E.n) + " posée" + pl(E.n) + " · ★ " + E.parfaits + " parfaite" + pl(E.parfaits) + " · 👑 " + E.royales + " royale" + pl(E.royales) + (E.royales ? " (+" + 2 * E.royales + " étages)" : ""); }
 });

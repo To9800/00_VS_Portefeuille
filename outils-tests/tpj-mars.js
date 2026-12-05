@@ -117,7 +117,7 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
 /** ⏩ pour les captures de l'aperçu : la partie avancée d'un coup (poses parfaites / bonnes tasses) jusqu'à un moment fort */
 const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector(".sem-ov").jeu.etat(), E = G.E, M = G.M || document.querySelector(".sem-ov").jeu.moteur();
   if (o.jeu === "cartes") { while (E.n < o.n && !E.fini) { let b = E.tc, bd = 1e9; for (let u = E.tc; u < E.tc + 4000; u++) { const d = Math.abs(M.x(E, u) + E.vent - (E.a + E.b) / 2) + (M.reine(E.n) ? (1 - M.face(E, u)) * 300 : 0); if (d < bd) { bd = d; b = u; } }
-      M.geste(E, [b + (o.decal || 0)]); M.avancer(E, b + M.CHUTE); }
+      M.geste(E, [b + (o.decal || 0)]); M.avancer(E, b + (o.decal || 0) + M.CHUTE); }
     const t = E.tc + (o.dans || 400); E.t = t; G.t = t / 1000; }
   else { while (E.m.k < o.k && !E.finA) { const t = E.m.Tc + 5; M.avancer(E, t); M.geste(E, [t, E.m.place]); }
     const m = E.m, t = o.quand === "indice" ? m.th + 250 : o.quand === "montre" ? m.T0 + 500 : o.quand === "double" ? (m.pas.find(x => x.paires.length > 1) || m.pas[1]).t0 + Math.round(m.D / 2) : m.Tm + Math.round(m.D * 1.5); E.t = t; G.t = t / 1000; }
@@ -222,10 +222,12 @@ const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector
     const d = sb.post("c", { action: "semaine", op: "debut", jeu: "cartes" }); sb.avance(Math.ceil(env.c.duree) + 2);
     const tr = sb.post("c", { action: "semaine", op: "partie", jeu: "cartes", jeton: d.jeton, score: env.c.score + 3, duree: env.c.duree, trace: env.c.trace });
     ok(!tr.ok && /rejouée/.test(tr.message), "la même partie avec 3 étages de plus : refusée par le serveur", tr);
-    const g = sb.pjLire_(env.c.trace, 1, 9000).map((x, k) => k === 6 ? [x[0] + 60] : x);
+    const g0 = sb.pjLire_(env.c.trace, 1, 9000); let g = null;   // un toucher décalé, choisi pour que la partie rejouée change (un décalage sans effet n'est pas une triche)
+    for (let k = 4; k < g0.length - 1 && !g; k++) for (const dec of [40, 70, 110]) { const h = g0.map((x, i) => i === k ? [Math.min(x[0] + dec, g0[k + 1][0] - 1)] : x), R = sb.pjRejouer_(sb.VS_PJ.cartes.moteur, G1, h, 900000); if (R.score !== env.c.score) { g = h; break; } }
+    ok(!!g, "(préparation) un toucher décalé de quelques dizaines de ms change la partie rejouée");
     const d2 = sb.post("c", { action: "semaine", op: "debut", jeu: "cartes" }); sb.avance(Math.ceil(env.c.duree) + 2);
     const tr2 = sb.post("c", { action: "semaine", op: "partie", jeu: "cartes", jeton: d2.jeton, score: env.c.score, duree: env.c.duree, trace: sb.pjCoder_(g, 1) });
-    ok(!tr2.ok, "la même partie avec un toucher retardé de 60 ms (même score annoncé) : refusée", tr2);
+    ok(!tr2.ok, "la même partie avec un toucher retardé de quelques dizaines de ms (même score annoncé) : refusée", tr2);
     ok(!err.length, "château de cartes : 0 erreur JS", err); await ctx.close();
   }
 
@@ -252,7 +254,7 @@ const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector
     await p.click(".sem-ov [data-semj='go']");
     await p.waitForFunction(() => { const G = document.querySelector(".sem-ov").jeu.etat(); return G && G.enJeu; }, null, { timeout: 8000 });
     await p.waitForTimeout(900); await p.locator(".sem-ov .sem-carte").screenshot({ path: DOSSIER + "/3-tasses-2-le-chat.png" });
-    const pil = piloter(p, { jeu: "tasses", stop: 50, reac: 450, err: .02, seed: 6 });
+    const pil = piloter(p, { jeu: "tasses", stop: 50, reac: 450, err: .02, seed: 9 });
     await p.waitForFunction(() => { const E = document.querySelector(".sem-ov").jeu.etat().E, m = E.m; return m.k >= 1 && E.t > m.Tm + m.D * .4 && E.t < m.Tc; }, null, { timeout: 30000 }).catch(() => { });
     await p.locator(".sem-ov .sem-carte").screenshot({ path: DOSSIER + "/3-tasses-3-melange.png" });
     await p.waitForFunction(() => { const E = document.querySelector(".sem-ov").jeu.etat().E; return E.rep && E.t - E.rep.t < 600 && E.t - E.rep.t > 200; }, null, { timeout: 30000 }).catch(() => { });
@@ -328,16 +330,16 @@ const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector
     if (!sombre) await p.locator(".sem-ov .sem-carte").screenshot({ path: DOSSIER + "/4-apercu-admin-mars.png" });
     const S = sombre ? "-sombre" : "";
     // les moments forts (partie avancée d'un coup ; l'aperçu n'envoie rien)
-    const moments = [["202703-1", { jeu: "cartes", n: 13, dans: 500 }, "5-cartes-vent"], ["202703-1", { jeu: "cartes", n: 19, dans: 900 }, "5-cartes-reine"], ["202703-1", { jeu: "cartes", n: 34, decal: 22, dans: 600 }, "5-cartes-etroit"],
+    const moments = [["202703-1", { jeu: "cartes", n: 13, dans: 500 }, "5-cartes-vent"], ["202703-1", { jeu: "cartes", n: 19, dans: 900 }, "5-cartes-reine"], ["202703-1", { jeu: "cartes", n: 34, decal: 12, dans: 600 }, "5-cartes-etroit"],
       ["202703-2", { jeu: "tasses", k: 6, quand: "melange" }, "5-tasses-4-tasses"], ["202703-2", { jeu: "tasses", k: 12, quand: "montre" }, "5-tasses-sourire-depart"], ["202703-2", { jeu: "tasses", k: 16, quand: "double" }, "5-tasses-6-double"], ["202703-2", { jeu: "tasses", k: 20, quand: "indice" }, "5-tasses-sourire-melange"]];
     for (const [cle, o, nom] of moments) {
-      await p.evaluate(c => { const t = document.querySelector('[data-sem-tab="' + c + '"]'); if (t) t.click(); }, cle); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
+      await p.evaluate(c => ouvrirSemaine(c, { apercu: true }), cle); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
       await p.click(".sem-ov [data-semj='go']"); await p.waitForTimeout(200);
-      await avancerVers(p, o); await p.evaluate(() => { const G = document.querySelector(".sem-ov").jeu.etat(); G.V.msg = null; }); await p.waitForTimeout(o.jeu === "cartes" ? 450 : 60);
+      await Promise.race([avancerVers(p, o), new Promise((x, ko) => setTimeout(() => ko(new Error("moment « " + nom + " » : bloqué")), 20000))]); await p.evaluate(() => { const G = document.querySelector(".sem-ov").jeu.etat(); G.V.msg = null; }); await p.waitForTimeout(o.jeu === "cartes" ? 450 : 60);
       await p.locator(".sem-ov canvas").screenshot({ path: DOSSIER + "/" + nom + S + ".png" });
     }
     if (!sombre) for (const [cle, jeu] of [["202703-1", "cartes"], ["202703-2", "tasses"]]) {
-      await p.evaluate(c => { const t = document.querySelector('[data-sem-tab="' + c + '"]'); if (t) t.click(); }, cle); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
+      await p.evaluate(c => ouvrirSemaine(c, { apercu: true }), cle); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
       await p.click(".sem-ov [data-semj='go']"); await p.waitForTimeout(150);
       const r = await piloter(p, { jeu, stop: 6, reac: 300, sig: 25, vent: .2, err: .01, seed: 1 });
       const fin = await p.evaluate(() => (document.querySelector(".sem-ov .sem-envoi") || {}).innerText || "");

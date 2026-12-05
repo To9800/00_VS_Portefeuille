@@ -29,7 +29,7 @@ async function ouvrir(b, o) {
   if (!o.ctx) await p.addInitScript(([adminOn, vue]) => { if (sessionStorage.getItem("init")) return; sessionStorage.setItem("init", "1"); for (let m = 1; m <= 12; m++) localStorage.setItem("versus.piegeMois." + (202700 + m), "1");   // affichette du 1er du mois (tpiege) déjà vue
    
     localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.q3dAffichette", "1"); localStorage.setItem("versus.tuto1", "1"); localStorage.setItem("versus.exclVus", "[]"); localStorage.setItem("versus.bullePortrait", "1");
-    localStorage.setItem("versus.saison1", "1"); localStorage.setItem("versus.gpVu.2027", "202712"); localStorage.setItem("versus.baVu.2027", "202712"); localStorage.setItem("versus.chauffe1", "1");
+    localStorage.setItem("versus.saison1", "1"); localStorage.setItem("versus.gpVu.2027", "202712"); localStorage.setItem("versus.baVu.2027", "202712"); localStorage.setItem("versus.chauffe1", "1"); localStorage.setItem("versus.podMode", "jeux"); localStorage.setItem("versus.jxOnglet", "jouer");   // depuis v22.09, la carte du mini-jeu vit dans 🎮 Jeux › Jouer
     for (let m = 202701; m <= 202712; m++) { localStorage.setItem("versus.mjRev." + m, "1"); localStorage.setItem("versus.mjFin." + m, "1"); }
     localStorage.setItem("versus.etat", JSON.stringify({ podium: "gp", ouverture: vue })); if (adminOn) sessionStorage.setItem("versus.adminOn", "1"); }, [!!o.adminOn, o.vue || "trophees"]);
   // chronomètre : le moment où la carte du mini-jeu apparaît (depuis le début du chargement de la page)
@@ -46,7 +46,7 @@ const s = ms => (ms / 1000).toFixed(2) + " s";
   { const o0 = await ouvrir(b, { session: { role: "perso", nom: "Kévin" }, hash: "#trophees" });   // la veille : l'appli a déjà servi
     await attendre(o0.p, () => window.__mj); await o0.p.waitForTimeout(500); await o0.p.evaluate(() => localStorage.removeItem("versus.mjEtat")); await o0.p.close();   // rien du mini-jeu d'aujourd'hui en mémoire
     const { ctx, p, err } = await ouvrir(b, { ctx: o0.ctx, session: { role: "perso", nom: "Kévin" }, hash: "#trophees" });
-    await attendre(p, () => window.__mj); await p.waitForTimeout(DELAI + 500); const t1 = await p.evaluate(() => window.__mj - window.__t0);
+    await attendre(p, () => window.__mj); await p.evaluate(() => document.querySelectorAll(".tuto, .nvs").forEach(x => x.remove())); await p.waitForTimeout(DELAI + 500); const t1 = await p.evaluate(() => window.__mj - window.__t0);
     // 2. la même personne rouvre l'appli plus tard dans la journée
     await p.close(); const o2 = await ouvrir(b, { ctx, session: { role: "perso", nom: "Kévin" }, hash: "#trophees" });
     await attendre(o2.p, () => window.__mj); const t2 = await o2.p.evaluate(() => window.__mj - window.__t0);
@@ -61,7 +61,7 @@ const s = ms => (ms / 1000).toFixed(2) + " s";
     const { ctx, p, req, err } = await ouvrir(b, { ctx: o1.ctx, session: { role: "perso", nom: "Kévin" }, hash: "#classement" });
     await attendre(p, () => typeof SOURCE !== "undefined" && SOURCE === "api"); await p.waitForTimeout(DELAI * 1.5 + 500);
     const t0 = await p.evaluate(() => { window.__mj = null; ETAT.podium = "gp"; GP_ETAPE = null; garder(); allerA("trophees"); const d = performance.now(); const t = () => { if (!window.__mj && document.querySelector(".mj-carte:not(.mj-ap)")) window.__mj = performance.now(); if (!window.__mj) requestAnimationFrame(t); }; t(); return d; });
-    await attendre(p, () => window.__mj); const t = (await p.evaluate(() => window.__mj)) - t0; R.course = t;
+    await attendre(p, () => window.__mj); await p.evaluate(() => document.querySelectorAll(".tuto, .nvs").forEach(x => x.remove())); const t = (await p.evaluate(() => window.__mj)) - t0; R.course = t;
     console.log("Joueur · toucher « Course » après le démarrage : carte à " + s(t) + " (demandes mj:etat : " + req.filter(x => x.q === "mj:etat").length + ")");
     ok(!err.length && t < 1500, "page Course ouverte après le démarrage : la carte est déjà prête (" + s(t) + ")");
     await ctx.close(); }
@@ -86,7 +86,7 @@ const s = ms => (ms / 1000).toFixed(2) + " s";
     const { ctx, p, err } = await ouvrir(b, { ctx: o0.ctx, session: { role: "perso", nom: "Kévin" }, hash: "#trophees",
       delai: c => c.action === "mj" ? (c.op === "geste" ? 300 : 6000) : DELAI,
       rep: c => c.action === "mj" ? (c.op === "geste" ? (fait = true, { ok: true, message: "Message inventé du geste.", etat: ETAT({ fait: true }) }) : MJ_ETAT(202701, ETAT({ fait: false }))) : null });
-    await attendre(p, () => window.__mj); await p.click(".mj-carte [data-mj-opt='a']"); await p.waitForTimeout(7500);
+    await attendre(p, () => window.__mj); await p.evaluate(() => document.querySelectorAll(".tuto, .nvs").forEach(x => x.remove())); await p.click(".mj-carte [data-mj-opt='a']"); await p.waitForTimeout(7500);
     const r = await p.evaluate(() => ({ fait: !!document.querySelector(".mj-carte:not(.mj-ap) .mj-fait"), actifs: [...document.querySelectorAll(".mj-carte:not(.mj-ap) [data-mj-opt]")].filter(x => !x.disabled).length,
       memoire: (JSON.parse(localStorage.getItem("versus.mjEtat") || "{}").rep || {}).courant.etat.fait, pastille: !!document.querySelector(".mj-pas") }));
     ok(!err.length && fait && r.fait && !r.actifs && r.memoire === true && !r.pastille, "réponse « etat » en retard (partie avant le geste) : ignorée, la carte reste faite, aucun bouton, mémoire « fait » " + JSON.stringify(r));
@@ -97,7 +97,7 @@ const s = ms => (ms / 1000).toFixed(2) + " s";
     const o0 = await ouvrir(b, { session: { role: "perso", nom: "Kévin" }, hash: "#trophees", quand: "2027-02-05T10:00:00", jusqua: 202701, rep: repF });
     await attendre(o0.p, () => window.__mj); await o0.p.waitForTimeout(DELAI + 500); await o0.p.close();
     const { ctx, p, err } = await ouvrir(b, { ctx: o0.ctx, session: { role: "perso", nom: "Kévin" }, hash: "#trophees", quand: "2027-02-05T10:00:00", jusqua: 202701, rep: repF });
-    await attendre(p, () => window.__mj); const avantServeur = await p.evaluate(() => SOURCE === "cache");
+    await attendre(p, () => window.__mj); await p.evaluate(() => document.querySelectorAll(".tuto, .nvs").forEach(x => x.remove())); const avantServeur = await p.evaluate(() => SOURCE === "cache");
     await p.click('.mj-carte [data-mj-g="q2"] [data-mj-v="7"]');
     await attendre(p, () => SOURCE === "api"); await p.waitForTimeout(DELAI + 1000);
     await p.evaluate(async () => { montrerVue("classement"); await new Promise(r => setTimeout(r, 400)); ETAT.podium = "gp"; GP_ETAPE = null; montrerVue("trophees"); rendreTrophees(); await new Promise(r => setTimeout(r, 800)); });

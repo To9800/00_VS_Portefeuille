@@ -12,7 +12,7 @@
 
 /* <<MOTEUR-MARTELEURS · copie EXACTE dans app_scripts/versus/PJ_Marteleurs.js (test : outils-tests/tpj-janvier.js). Que des entiers (ms). */
 function pjMoteurMarteleurs_() {
-  const VIES = 3, CAL0 = 40, CAL_MIN = -40, CAL_MAX = 140, PARFAIT = 55, DOUBLON = 250, SERIE = 8, MULT_MAX = 4, AVANCE = 4000;
+  const VIES = 3, CAL0 = 40, CAL_MIN = -40, CAL_MAX = 140, PARFAIT = 55, DOUBLON = 250, SERIE = 8, MULT_MAX = 4, AVANCE = 4000, RENDRE = 16;
   /** les mesures possibles (8 demi-temps : 1 = un marteleur), par niveau */
   const MOTIFS = [
     ['10101010'],
@@ -20,10 +20,10 @@ function pjMoteurMarteleurs_() {
     ['10101010', '10101000', '10001010', '10101110', '10111010', '10100110', '11101010', '10011010', '00101010'],
     ['10101110', '10111010', '10100110', '11101010', '10011010', '11101110', '10110110', '01101010', '11011010', '10111011', '10001010', '00101011']
   ];
-  /** le demi-temps (ms) d'une mesure qui commence à t : 84 battements par minute au départ, 168 vers 3 min 20 */
-  const croche = t => Math.round(30000 / Math.min(168, 84 + Math.floor(42 * t / 100000)));
-  /** la fenêtre d'un coup juste (± ms) : 135 au départ, 95 à partir de 100 s ; jamais plus de la moitié de l'écart avec le marteleur voisin */
-  const fenetre = t => Math.max(95, 135 - Math.floor(t / 2500));
+  /** le demi-temps (ms) d'une mesure qui commence à t : 84 battements par minute au départ, 168 vers 2 min 40 */
+  const croche = t => Math.round(30000 / Math.min(168, 84 + Math.floor(42 * t / 80000)));
+  /** la fenêtre d'un coup juste (± ms) : 160 au départ (débutants), 95 à partir de 78 s ; jamais plus de la moitié de l'écart avec le marteleur voisin */
+  const fenetre = t => Math.max(95, 160 - Math.floor(t / 1200));
   const niveau = t => t < 18000 ? 0 : t < 40000 ? 1 : t < 70000 ? 2 : 3;
   function generer(E, jusqua) {
     while (E.mt <= jusqua) {
@@ -61,9 +61,11 @@ function pjMoteurMarteleurs_() {
     }
     E.t = E.fini ? Math.max(E.t, E.fin) : t;
   }
+  /** un coup ; renvoie false s'il est ignoré (pas noté : avant le 1er marteleur, pendant le décompte, un coup ne coûte rien ; après la fin non plus) */
   function geste(E, g) {
-    const t = g[0]; if (E.fini) return;
-    avancer(E, t); if (E.fini) return; if (t > E.t) E.t = t;
+    const t = g[0]; if (E.fini) return false;
+    if (E.notes.length && t < E.notes[0].t + E.cal - E.notes[0].w) return false;
+    avancer(E, t); if (E.fini) return false; if (t > E.t) E.t = t;
     let best = null;
     for (let k = E.i; k < E.notes.length && k < E.i + 4; k++) {
       const n = E.notes[k]; if (n.r) continue; const d = t - n.t - E.cal; if (d < -n.w) break;
@@ -74,6 +76,7 @@ function pjMoteurMarteleurs_() {
     n.r = parfait ? 2 : 1; E.serie++; if (E.serie > E.serieMax) E.serieMax = E.serie; E.score += pts; E.justes++; if (parfait) E.parfaits++;
     E.cal = Math.max(CAL_MIN, Math.min(CAL_MAX, E.cal + Math.round(best.d / 6)));
     if (E.ev) E.ev.push({ k: parfait ? 'parfait' : 'juste', t: t, n: n, pts: pts, mult: mult, d: best.d });
+    if (E.serie % RENDRE === 0 && E.vies < VIES) { E.vies++; if (E.ev) E.ev.push({ k: 'coeur', t: t, vies: E.vies }); }   // 16 coups justes d'affilée : un cœur revient
   }
   /** le meilleur score possible à t ms : tous les marteleurs atteignables d'ici là, « parfaits », sans casser la série */
   function max(graine, t) {
@@ -160,7 +163,7 @@ function mrtPiste(G, c) {
   const mult = Math.min(4, 1 + Math.floor(E.serie / 8));
   if (G.enJeu && E.serie >= 4) { c.fillStyle = "rgba(0,0,0,.5)"; avRond(c, X + 4, HIT + 34, L - 8, 20, 10); c.fill(); avTexte(c, "série " + E.serie + (mult > 1 ? " · ×" + mult : ""), MRT.CX, HIT + 44, 11, mult > 1 ? "#FFD36E" : "#FFF3DA"); }
 }
-const MRT_MSG = { parfait: ["★ PARFAIT", "#FFD36E"], juste: ["✓ BIEN", "#9FDCFF"], manque: ["✗ MANQUÉ", "#FFB27A"], contretemps: ["✗ CONTRETEMPS", "#FFB27A"] };
+const MRT_MSG = { parfait: ["★ PARFAIT", "#FFD36E"], juste: ["✓ BIEN", "#9FDCFF"], manque: ["✗ MANQUÉ", "#FFB27A"], contretemps: ["✗ CONTRETEMPS", "#FFB27A"], coeur: ["❤️ UN CŒUR REVIENT", "#FFD36E"] };
 function mrtDessin(G, c, dt) {
   const V = G.V, E = G.E;
   if (V.p === undefined) { V.p = .12; V.coup = 0; V.secousse = 0; V.surgit = 0; V.msg = null; V.ecl = []; }
@@ -172,22 +175,22 @@ function mrtDessin(G, c, dt) {
   mrtFond(G, c); mrtVer(G, c); mrtFremen(G, c); mrtPiste(G, c);
   for (let i = V.ecl.length - 1; i >= 0; i--) { const p = V.ecl[i]; p.v -= dt; if (p.v <= 0) { V.ecl.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; c.globalAlpha = Math.min(1, p.v * 2.5); c.fillStyle = p.col; c.fillRect(p.x, p.y, 3, 3); }
   c.globalAlpha = 1; c.restore();
-  if (V.msg && G.horloge - V.msg.h < .55) { const a = 1 - (G.horloge - V.msg.h) / .55; c.globalAlpha = a; c.fillStyle = "rgba(0,0,0,.55)"; avRond(c, MRT.X - 4, MRT.HIT - 74, MRT.L + 8, 24, 12); c.fill(); avTexte(c, V.msg.txt, MRT.CX, MRT.HIT - 62, 13, V.msg.col); c.globalAlpha = 1; }
+  if (V.msg && G.horloge - V.msg.h < .55) { const a = 1 - (G.horloge - V.msg.h) / .55; c.globalAlpha = a; c.fillStyle = "rgba(0,0,0,.55)"; avRond(c, 150, MRT.HIT - 52, 152, 24, 12); c.fill(); avTexte(c, V.msg.txt, 226, MRT.HIT - 40, 12, V.msg.col); c.globalAlpha = 1; }   // à droite de la piste : jamais sur le marteleur qui arrive
   // le décompte de la première mesure (4 · 3 · 2 · 1), puis les nouveautés annoncées
   if (G.enJeu && E.mes.length) { const t = G.t * 1000, m0 = E.mes[0];
     if (t < m0[0] + 8 * m0[1]) { const k = Math.floor(t / (2 * m0[1])), ph = (t % (2 * m0[1])) / (2 * m0[1]);
       c.globalAlpha = 1 - ph * .6; avTexte(c, String(4 - k), 210, 120, 54, "#FFF3DA"); c.globalAlpha = 1;
-      c.fillStyle = "rgba(0,0,0,.55)"; avRond(c, 140, 160, 172, 44, 12); c.fill(); avTexte(c, "Tape quand un marteleur", 226, 175, 12, "#FFF3DA"); avTexte(c, "touche le tambour", 226, 191, 12, "#FFF3DA"); }
+      c.fillStyle = "rgba(0,0,0,.55)"; avRond(c, 126, 160, 190, 44, 12); c.fill(); avTexte(c, "Attends le 1er rond doré", 221, 175, 12, "#FFD36E"); avTexte(c, "puis tape quand il touche le tambour", 221, 191, 11, "#FFF3DA"); }
     const A = MRT_ANNONCES.find(a => t >= a[0] && t < a[0] + 3200); if (A) { c.fillStyle = "rgba(0,0,0,.6)"; avRond(c, 140, 96, 172, 44, 12); c.fill(); avTexte(c, A[1], 226, 111, 12, "#FFD36E"); avTexte(c, A[2], 226, 127, 11, "#FFF3DA"); } }
 }
 const MRT_ANNONCES = [[18000, "🤫 Les silences", "un trou : ne tape pas !"], [40000, "🔷 Les contretemps", "losange : entre deux temps"], [70000, "⚡ Les doubles", "deux marteleurs collés"], [120000, "🔥 Tempo de fou", "tiens bon, Fremen !"]];
 function mrtEclats(G, col, n) { if (reduit) return; for (let i = 0; i < n; i++) G.V.ecl.push({ x: MRT.CX, y: MRT.HIT, vx: (Math.random() - .5) * 220, vy: -60 - Math.random() * 160, v: .5 + Math.random() * .3, col }); }
 pjEnregistrer("marteleurs", {
   moteur: pjMoteurMarteleurs_,
-  regles: ["🥁 Tape n'importe où quand un marteleur touche le tambour (il pulse en mesure).",
-    "🔷 Rond doré : sur le temps. Losange bleu : entre deux temps. Un trou : ne tape pas.",
-    "★ Pile au centre : « parfait », 2 points. Une série de coups justes multiplie tout (×4 au plus).",
-    "🐛 Un marteleur manqué ou un coup de trop : le ver approche. 3 fois, il surgit !"],
+  regles: ["🥁 Tape n'importe où quand un rond doré (un marteleur) arrive sur le tambour, en bas à gauche.",
+    "🟡 Rond : sur le temps. 🔷 Losange bleu : entre deux temps. Un trou : ne tape pas.",
+    "★ Pile à l'heure : « parfait », 2 points. Une série de coups justes multiplie tout (×4 au plus).",
+    "🐛 Un marteleur manqué ou un coup de trop : le ver approche. 3 fois, il surgit ! 16 coups justes d'affilée le repoussent : un cœur revient."],
   dessin: mrtDessin,
   debut(G) { G.V.sched = -1; },
   /** le battement au son, prévu un peu à l'avance et décalé du retard du haut-parleur (rien si le son est coupé) */
@@ -200,6 +203,7 @@ pjEnregistrer("marteleurs", {
     const V = G.V;
     if (ev.k === "parfait" || ev.k === "juste") { V.msg = { txt: MRT_MSG[ev.k][0] + (ev.mult > 1 ? " ×" + ev.mult : ""), col: MRT_MSG[ev.k][1], h: G.horloge }; mrtEclats(G, ev.k === "parfait" ? "#FFD36E" : "#BFE6FF", ev.k === "parfait" ? 14 : 8); if (ev.k === "parfait") pjSon("parfait", .01); }
     else if (ev.k === "manque" || ev.k === "contretemps") { V.msg = { txt: MRT_MSG[ev.k][0], col: MRT_MSG[ev.k][1], h: G.horloge }; pjSon("rate"); }
+    else if (ev.k === "coeur") { V.msg = { txt: MRT_MSG.coeur[0], col: MRT_MSG.coeur[1], h: G.horloge }; pjSon("parfait", .02); }
     else if (ev.k === "vie") { V.flash = .35; V.secousse = .4; pjSon("ver"); if (ev.vies === 1) pjVibrer([60, 40, 140]); else pjVibrer(40); }
   },
   bilan(G) { const E = G.E; return "★ " + E.parfaits + " parfait" + (E.parfaits > 1 ? "s" : "") + " · ✓ " + E.justes + " coup" + (E.justes > 1 ? "s" : "") + " juste" + (E.justes > 1 ? "s" : "") + " · meilleure série " + E.serieMax; }

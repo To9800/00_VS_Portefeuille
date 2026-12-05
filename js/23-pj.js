@@ -26,6 +26,8 @@
      M.avancer(E, t)          avance jusqu'à t ms (tout ce qui arrive tout seul : un objet raté, une vie perdue…). Le résultat ne dépend QUE
                               des gestes : avancer(E, a) puis avancer(E, b) == avancer(E, b) (l'appli avance image par image, le serveur d'un coup).
      M.geste(E, g)            un geste g = [t, a, b…] (t ≥ E.t, entiers) : avance d'abord jusqu'à t, puis applique le geste.
+                              Renvoie false si le geste est IGNORÉ (recharge, avant le début…) : l'appli ne le note pas (la trace reste
+                              courte), et le rejeu donne le même résultat sans lui (avancer ne dépend pas du découpage du temps).
      M.max(graine, t)         le meilleur score possible à t ms (plafond ; refus immédiat au-dessus, sans rejouer).
    La partie se termine quand le moteur met E.fini = true (en général : 0 vie). Un geste = des ENTIERS : t (ms) puis « champs − 1 » valeurs
    de 0 à 4095 (ex. x et y du doigt sur la toile 320 × 400). PJ_CAT[id].champs = 1 (des instants seulement) ou 3 (instant, x, y).
@@ -272,7 +274,7 @@ function jeuPJ(zone, id, o) {
     const now = performance.now(), s = typeof stamp === "number" && stamp > 0 && stamp <= now + 5 && stamp > now - 250 ? stamp : now;
     let t = Math.round((G.t + (G.ts ? (s - G.ts) / 1000 : 0)) * 1000); t = Math.max(t, Math.ceil(G.E.t), 0); t = Math.min(t, Math.ceil(G.E.t) + 250);
     const g = [t]; if (C.champs >= 3) g.push(Math.round(avBorne(x, 0, W)), Math.round(avBorne(y, 0, H)));
-    try { M.geste(G.E, g); G.gestes.push(g); vider(); if (def.toucher) def.toucher(G, x, y); if (G.E.fini) terminer(); } catch (e) { console.error(e); }
+    try { if (M.geste(G.E, g) !== false) G.gestes.push(g); vider(); if (def.toucher) def.toucher(G, x, y); if (G.E.fini) terminer(); } catch (e) { console.error(e); }
   }
   const pos = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
   cv.addEventListener("pointerdown", e => { e.preventDefault(); if (!G || !G.enJeu) return; const p = pos(e); toucher(p.x, p.y, e.timeStamp); });

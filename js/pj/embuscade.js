@@ -67,8 +67,8 @@ function pjMoteurEmbuscade_() {
   }
   /** un tir : g = [t, x, y] ; le couteau part du Fremen et arrive 0,5 s (du monde) plus tard, poussé par le vent */
   function geste(E, g) {
-    if (E.fini) return; avancer(E, g[0]); if (E.fini) return;
-    if (E.t - E.dernierTir < RECHARGE) { if (E.ev) E.ev.push({ k: 'recharge', t: E.t }); return; }
+    if (E.fini) return false; avancer(E, g[0]); if (E.fini) return false;   // après la fin : ignoré
+    if (E.t - E.dernierTir < RECHARGE) { if (E.ev) E.ev.push({ k: 'recharge', t: E.t }); return false; }   // ignoré : pas noté dans les gestes
     E.dernierTir = E.t;
     const y = Math.min(PLAFOND_Y, g[2]), x = g[1] + vent(E, E.w) * VOL / 1000;
     E.couteaux.push({ wl: E.w, wa: E.w + VOL, x: x, y: y, xv: g[1] });
@@ -153,8 +153,11 @@ function embDessin(G, c, dt) {
   if (ralenti) { c.fillStyle = "rgba(120,190,255,.12)"; c.fillRect(0, 0, G.W, G.H); c.fillStyle = "rgba(0,0,0,.5)"; avRond(c, 100, 112, 120, 24, 12); c.fill(); avTexte(c, "⏳ RALENTI", 160, 124, 13, "#BFE6FF"); }
   if (V.msg && G.horloge - V.msg.h < .7) { const a = 1 - (G.horloge - V.msg.h) / .7; c.globalAlpha = a; avTexte(c, V.msg.txt, V.msg.x, V.msg.y - 26 - (1 - a) * 14, 14, V.msg.col); c.globalAlpha = 1; }
   if (G.enJeu || G.fin) { embVent(G, c, v); embManques(G, c); }
-  if (G.enJeu && E.t < 5000) { c.fillStyle = "rgba(0,0,0,.55)"; avRond(c, 40, 150, 240, 44, 12); c.fill(); avTexte(c, "Touche là où il SERA :", 160, 165, 12, "#FFF3DA"); avTexte(c, "ton couteau met ½ seconde à arriver", 160, 181, 11, "#FFF3DA"); }
-  if (G.enJeu && E.t >= 48000 && E.t < 53000) { c.fillStyle = "rgba(0,0,0,.6)"; avRond(c, 50, 150, 220, 44, 12); c.fill(); avTexte(c, "💨 Le vent se lève", 160, 165, 12, "#FFD36E"); avTexte(c, "il pousse ton couteau : vise contre", 160, 181, 11, "#FFF3DA"); }
+  // les bulles d'aide, en bas (sur le sol) pour ne jamais cacher le ciel ; calées sur le temps du MONDE (comme le vent, ralenti compris)
+  const bulle = (l1, l2, c1) => { c.fillStyle = "rgba(0,0,0,.6)"; avRond(c, 14, 280, 292, 44, 12); c.fill(); avTexte(c, l1, 160, 295, 12, c1); avTexte(c, l2, 160, 311, 11, "#FFF3DA"); };
+  if (G.enJeu && w < 5000) bulle("Touche le cercle pointillé :", "il SERA là quand ton couteau arrive", "#FFF3DA");
+  else if (G.enJeu && w >= 20000 && w < 24000) bulle("🎯 Plus de cercle", "vise devant lui tout seul", "#FFD36E");
+  else if (G.enJeu && w >= 48000 && w < 53000) bulle("💨 Le vent se lève : il pousse ton couteau", "vise à l'opposé de la flèche (en haut)", "#FFD36E");
 }
 function embEclats(G, x, y, col, n) { if (reduit) return; for (let i = 0; i < n; i++) G.V.ecl.push({ x, y, vx: (Math.random() - .5) * 240, vy: -40 - Math.random() * 140, v: .5 + Math.random() * .4, col }); }
 pjEnregistrer("embuscade", {
@@ -162,15 +165,15 @@ pjEnregistrer("embuscade", {
   regles: ["🗡️ Touche le ciel là où l'ornithoptère SERA : ton couteau met ½ seconde à y arriver.",
     "🎯 En plein cœur : 2 points, et le temps ralentit une seconde.",
     "💨 Plus tard, le vent pousse ton couteau : vise contre la flèche du haut.",
-    "✗ Couteau perdu ou ornithoptère échappé : un manqué. 3 d'affilée = une vie."],
+    "✗ Couteau perdu ou ornithoptère échappé : un couteau se barre en haut à gauche. 3 barrés d'affilée = une vie."],
   dessin: embDessin,
   debut(G) { G.M = PJ_JEUX.embuscade.moteur(); },
   evenement(G, ev) {
     const V = G.V;
     if (ev.k === "tir") { V.bras = .18; pjSon("lancer"); }
-    else if (ev.k === "abattu" || ev.k === "coeur") { const c = ev.k === "coeur"; V.msg = { txt: c ? "★ EN PLEIN CŒUR +2" : "✓ +1", col: c ? "#FFD36E" : "#BFE6FF", x: avBorne(ev.x, 60, 260), y: ev.y, h: G.horloge };
+    else if (ev.k === "abattu" || ev.k === "coeur") { const c = ev.k === "coeur"; V.msg = { txt: c ? "★ EN PLEIN CŒUR +2" : "✓ +1", col: c ? "#FFD36E" : "#BFE6FF", x: avBorne(ev.x, 95, 225), y: avBorne(ev.y, 125, 290), h: G.horloge };   // le texte reste dans la toile
       embEclats(G, ev.x, ev.y, c ? "#FFD36E" : "#FFB27A", c ? 18 : 10); pjSon("touche"); pjSon("boum", .05); if (c) pjSon("ralenti", .1); }
-    else if (ev.k === "perdu" || ev.k === "fuite") { V.msg = { txt: ev.k === "fuite" ? "✗ ÉCHAPPÉ" : "✗ MANQUÉ", col: "#FFB27A", x: avBorne(ev.x, 60, 260), y: avBorne(ev.y, 90, 290), h: G.horloge }; pjSon("rate"); }
+    else if (ev.k === "perdu" || ev.k === "fuite") { V.msg = { txt: ev.k === "fuite" ? "✗ ÉCHAPPÉ" : "✗ MANQUÉ", col: "#FFB27A", x: avBorne(ev.x, 95, 225), y: avBorne(ev.y, 125, 290), h: G.horloge }; pjSon("rate"); }
     else if (ev.k === "vie") { V.flash = .35; pjSon("boum"); pjVibrer(ev.vies === 1 ? [60, 40, 120] : 40); }
   },
   bilan(G) { const E = G.E; return "🗡️ " + E.abattus + " ornithoptère" + (E.abattus > 1 ? "s" : "") + " abattu" + (E.abattus > 1 ? "s" : "") + " · ★ " + E.coeurs + " en plein cœur"; }

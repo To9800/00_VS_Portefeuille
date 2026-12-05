@@ -207,6 +207,10 @@ function ouvrirSemaine(cle, o) {
     '<h3><span aria-hidden="true">' + B.ico + "</span> " + esc(B.nom) + "</h3>" + (B.variante ? '<p class="sem-var">' + esc(B.variante) + "</p>" : "") + '<div class="sem-jeu"></div><div class="sem-clas">' + htmlClassementSemaine(cle, id, o.apercu) + "</div>" +
     '<div class="btn-row"><button class="btn ghost" type="button" data-sem-fermer>Fermer</button></div></div>';
   document.body.appendChild(ov);
+  // fluidité (relecture 05/12) : la course du mois se met en pause et la page derrière est retirée de l'affichage (comme le ver, js/12-ver.js) ;
+  // tout est remis à la fermeture (fermerSemaine), y compris la position de la page
+  try { if (typeof basculerPauseGP === "function" && typeof enPauseGP === "function" && typeof GP_INST !== "undefined" && GP_INST && GP_INST.api && GP_INST.api.enCours() && !enPauseGP()) { basculerPauseGP(true); SEM_PAUSE_GP = enPauseGP(); } } catch (e) { /* jamais bloquant */ }
+  SEM_DEFIL = window.scrollY || 0; document.body.classList.add("sem-ouvert");
   const opt = { cle, apercu: !!o.apercu, apres: () => { const z = ov.querySelector(".sem-clas"); if (z) z.innerHTML = htmlClassementSemaine(cle, id, o.apercu); } };
   const inst = pj ? jeuPJ(ov.querySelector(".sem-jeu"), id, opt) : jeuSemaine(ov.querySelector(".sem-jeu"), id, opt);
   ov.jeu = inst; ov.apercu = !!o.apercu; SEM_OV = ov;
@@ -216,7 +220,14 @@ function ouvrirSemaine(cle, o) {
   if (!o.apercu) chargerSemaine(8000);
   return ov;
 }
-function fermerSemaine() { document.querySelectorAll(".sem-ov").forEach(x => { if (x.jeu) x.jeu.stop(); x.remove(); }); SEM_OV = null; poserSemaine(); }
+let SEM_PAUSE_GP = false, SEM_DEFIL = 0;
+function fermerSemaine() {
+  const ouvert = document.body.classList.contains("sem-ouvert");
+  document.querySelectorAll(".sem-ov").forEach(x => { if (x.jeu) x.jeu.stop(); x.remove(); }); SEM_OV = null;
+  if (ouvert) { document.body.classList.remove("sem-ouvert"); try { window.scrollTo(0, SEM_DEFIL); } catch (e) { } }
+  if (SEM_PAUSE_GP) { SEM_PAUSE_GP = false; try { if (enPauseGP()) basculerPauseGP(false); } catch (e) { /* */ } }
+  poserSemaine();
+}
 window.fermerSemaine = fermerSemaine;
 /** 🛠️ l'aperçu admin des petits jeux de 2027 (double sécurité + date : js/admin.js admLancer) : ceux qui existent, rien n'est envoyé ni gardé */
 function apercuSemaine() { if (!apercuAutorise() || !apercuVisible("sem1")) return; ouvrirSemaine("202701-1", { apercu: true }); }
@@ -238,7 +249,7 @@ function htmlCarteSemaine() {
     else { const p = l[0]; det = p ? "🏁 Fini · 🥇 " + esc(p.nom) + (i > 0 ? " · toi " + (i + 1) + "e sur " + l.length : i === 0 ? " (toi !)" : " · tu n'as pas joué") : "🏁 Fini · personne n'a joué"; }
     return '<li class="sem-' + et + '"><span class="sem-i" aria-hidden="true">' + B.ico + '</span><span class="sem-t"><b>' + esc(B.nom) + "</b><small>" + semNo(S) + (S.mois !== Math.floor(semNum() / 100) ? " de " + SEM_MOIS[S.mois % 100 - 1] : "") + " · " + esc(semJours(S)) + "</small><small class=\"sem-d\">" + det + "</small></span>" + act + "</li>";
   }).join("");
-  return '<div class="sem-bh"><b>🎯 Les petits jeux du mois</b><small>' + moisTxt + " · deux par mois, rejouables à l'infini pendant leurs jours · 5 · 3 · 2 · 1 points chacun</small></div>" +
+  return '<div class="sem-bh"><b>🎯 Les petits jeux du mois</b><small>' + moisTxt + " · deux par mois, rejouables à l'infini pendant leurs jours · au classement 🎮 des jeux, le 1er de chacun gagne 5 points (2e : 3, 3e : 2, 4e : 1)</small></div>" +
     (note ? '<p class="sem-note" role="status">' + esc(note) + "</p>" : "") + "<ul class=\"sem-l\">" + lignes + "</ul>";
 }
 /** à l'ouverture (js/1-base.js, distribuerDemarrage) : la partie « semaine » de la grande question, prise une fois ; elle confirme l'heure même

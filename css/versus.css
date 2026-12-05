@@ -1837,6 +1837,7 @@ details.ex-bloc > summary .ex-niv small::after { content: " ▾"; } details.ex-b
 .ori-fin .ori-t { font-size: 15px; margin: 0 0 6px; }
 .ori-fin .btn-row { justify-content: center; margin-top: 10px; }
 .av-corps .ori-rec { margin: 8px 0 0; font-weight: 600; }
+.av-corps .ori-une { margin: 4px auto 8px; padding: 5px 12px; width: fit-content; border-radius: 999px; background: #FFE3B3; color: #6B2C00; font: 700 14px/1.2 var(--f-text); text-align: center; }
 .av-corps .ori-go { justify-content: center; margin: 10px 0 6px; }
 .av-corps .ori-ex { margin: 4px 0 0; font-size: 12px; opacity: .8; }
 @media (prefers-reduced-motion: reduce) { .ori-b .ori-n { transition: none; } .ori-b.non .ori-n { animation: none; } }

@@ -5,7 +5,7 @@
    des rennes), compte pour le roi de Noël. 2027 : chaque mois du 16 au dernier jour, sur la carte de la fouille du mois.
    ⏱️ DÉROULÉ (Théo, 05/12/2026) : la case ne montre que la règle et « Lancer l'enquête » (comme la fouille). Les questions s'affichent
    UNE À UNE, seulement dans la carte 3D en plein écran (un panneau par-dessus la vue). Une réponse validée est définitive et la suivante
-   s'affiche aussitôt. Pause possible seulement ENTRE deux questions (« Question suivante » ou « ⏸️ Pause ») : jamais pendant une question.
+   s'affiche seule après un décompte de 3 s ; « ⏸️ Pause » possible seulement pendant ce décompte, jamais pendant une question.
    Le chrono ne tourne que pendant les questions (de l'envoi par le serveur à la réponse) ; appli fermée en pleine question : le chrono
    continue au serveur, on retrouve la même question. Fin : ✅/❌, bonnes réponses, classement en direct, puis dans la case (figée).
    🔒 SECRET : les vraies questions vivent SEULEMENT sur le serveur (app_scripts/versus/Enquete.js) : rien ici. Le serveur n'envoie
@@ -17,7 +17,7 @@ const ENQ_NOEL = 202612;
 const ENQ_TEASE = "🔎 Ce type d'enquête reviendra chaque mois de 2027, sur la carte du mois.";
 const ENQ_AIDE = "5 questions sur des détails de la carte 3D. Elles s'affichent une à une, sur la carte 3D en plein écran : explore-la pour trouver. " +
   "Pour chacune, 5 choix et une seule bonne réponse ; une réponse validée est définitive. " +
-  "Le chrono ne tourne que pendant les questions : entre deux, « Question suivante » ou « ⏸️ Pause » (jamais de pause pendant une question). " +
+  "Le chrono ne tourne que pendant les questions : entre deux, la suivante arrive seule en 3 s, sauf si tu touches « ⏸️ Pause » (jamais de pause pendant une question). " +
   "Classement : le plus de bonnes réponses, puis le plus rapide.";
 /** les 2 questions INVENTÉES de l'exemple (admin) : sur l'appli, pas sur une carte ; jamais dans le vrai jeu */
 const ENQ_EX_Q = [
@@ -187,9 +187,11 @@ function enqDessinerJeu() {
       '<p class="enq-jn">Explore la carte en 3D pour trouver. Une réponse validée est définitive ; pas de pause pendant une question.</p>';
   } else if (v.moi.fini) { h = ""; }
   else {
-    h = '<div class="enq-jh"><b>✔️ Réponse enregistrée · ' + enqRepondues(v) + "/" + n + '</b><span>⏱️ ' + esc(enqDuree(enqTemps(v))) + "</span></div>" +
-      '<p class="enq-jn">Le chrono est arrêté. La question suivante s\'affichera aussitôt et son chrono partira tout de suite.</p>' +
-      '<div class="btn-row"><button type="button" class="btn acc" data-enq-suite' + occ + '>Question suivante ›</button><button type="button" class="btn ghost" data-enq-pause' + occ + ">⏸️ Pause</button></div>";
+    if (J.reste === undefined) enqDecompte(J);   // ⏩ la question suivante s'affiche seule au bout de 3 s (le chrono ne tourne pas : elle n'est pas encore envoyée)
+    h = '<div class="enq-jh"><b>✅ Réponse enregistrée · ' + enqRepondues(v) + "/" + n + '</b><span>⏱️ ' + esc(enqDuree(enqTemps(v))) + "</span></div>" +
+      '<p class="enq-jd" aria-live="polite">Question ' + (enqRepondues(v) + 1) + " dans <b>" + Math.max(1, J.reste) + "…</b></p>" +
+      '<p class="enq-jn">Le chrono est arrêté. Besoin d\'une pause ? Touche « Pause » avant la fin du décompte.</p>' +
+      '<div class="btn-row"><button type="button" class="btn ghost" data-enq-pause' + occ + ">⏸️ Pause</button></div>";
   }
   if (!h) { o.remove(); return; }
   if (o._h !== h) { o.innerHTML = h; o._h = h; }
@@ -199,8 +201,17 @@ function enqClicJeu(e) {
   const b = e.target.closest && e.target.closest("button"); if (!b || b.disabled || !ENQ.jeu) return; const d = b.dataset, id = ENQ.jeu.id;
   if (d.enqC) { const [q, c] = d.enqC.split(",").map(Number); ENQ.sel[id + ":" + q] = c; enqDessinerJeu(); }
   else if (d.enqOk !== undefined) { const q = +d.enqOk, c = ENQ.sel[id + ":" + q]; if (c === undefined) return; delete ENQ.sel[id + ":" + q]; enqAgir(id, { op: "repondre", q, choix: c }); }
-  else if (d.enqSuite !== undefined) enqLancer(id);
-  else if (d.enqPause !== undefined) { ENQ.pause = id; ENQ.jeu = null; enqDessinerJeu(); enqPill(); }
+  else if (d.enqPause !== undefined) { clearTimeout(ENQ.jeu.minut); ENQ.pause = id; ENQ.jeu = null; enqDessinerJeu(); enqPill(); }
+}
+/** ⏩ entre deux questions : 3… 2… 1… puis la question suivante, sauf si « Pause » a été touché */
+function enqDecompte(J) {
+  J.reste = 3;
+  const pas = () => {
+    if (ENQ.jeu !== J) return;   // pause, fin ou autre enquête : on s'arrête
+    if (--J.reste > 0) { J.minut = setTimeout(pas, 1000); enqDessinerJeu(); return; }
+    enqLancer(J.id).then(() => { if (ENQ.jeu === J) { ENQ.pause = J.id; ENQ.jeu = null; enqDessinerJeu(); enqPill(); } });   // échec réseau : en pause, « Reprendre » relancera
+  };
+  J.minut = setTimeout(pas, 1000);
 }
 /** après chaque réponse du serveur : la question suivante aussitôt, ou la fin (dans la case) */
 function enqApres(id) {
@@ -208,7 +219,7 @@ function enqApres(id) {
   const J = ENQ.jeu; if (!J || J.id !== id) return;
   const v = enqDe(id);
   if (v && v.moi && v.moi.fini) { ENQ.jeu = null; enqDessinerJeu(); try { if (typeof fermerPleinGP === "function") fermerPleinGP(); } catch (e) { } enqRouvrir(id); return; }
-  enqDessinerJeu();   // la question suivante si le serveur l'a envoyée ; sinon ✔️ entre deux questions : « Question suivante » ou « ⏸️ Pause »
+  enqDessinerJeu();   // la question suivante si le serveur l'a envoyée ; sinon ✅ entre deux questions : décompte de 3 s ou « ⏸️ Pause »
 }
 /** ⏸️ la pastille « Enquête en pause · Reprendre » (et « Question en cours » si l'appli a été fermée en pleine question) */
 function enqPill() {
@@ -235,7 +246,7 @@ setTimeout(() => { try { const d = new Date(), y = d.getFullYear(), m = d.getMon
 (function () { try { const st = document.createElement("style"); st.textContent =
   ".enq-jeu{position:fixed;left:0;right:0;bottom:0;z-index:2100;max-height:62vh;overflow-y:auto;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));background:rgba(11,22,52,.94);color:#fff;border-top:2px solid #F7CF55;border-radius:18px 18px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}" +
   ".enq-jh{display:flex;justify-content:space-between;align-items:center;gap:8px;font:700 15px/1.3 var(--f-text);margin-bottom:6px}.enq-jh span b,.enq-jh>span{color:#FFE596;font-variant-numeric:tabular-nums}" +
-  ".enq-jq{margin:0 0 8px;font:600 15.5px/1.4 var(--f-text)}.enq-jn{margin:8px 0 0;font:500 12.5px/1.4 var(--f-text);color:#C9D6F2}" +
+  ".enq-jd{margin:4px 0 2px;font:700 18px/1.3 var(--f-text);color:#FFE596}.enq-jd b{font-variant-numeric:tabular-nums}.enq-jq{margin:0 0 8px;font:600 15.5px/1.4 var(--f-text)}.enq-jn{margin:8px 0 0;font:500 12.5px/1.4 var(--f-text);color:#C9D6F2}" +
   ".enq-jeu .enq-ch{grid-template-columns:1fr 1fr}.enq-jeu .enq-ch .btn{min-height:40px;padding:8px 10px;background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.3)}" +
   ".enq-jeu .enq-ch .btn[aria-pressed=true]{background:rgba(247,207,85,.25);border-color:#F7CF55;box-shadow:inset 0 0 0 1.5px #F7CF55}.enq-jeu .enq-ch .btn:disabled{opacity:.55}.enq-jeu .btn-row{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}.enq-jeu .btn-row .btn{flex:1}" +
   ".gp-plein .enq-pill{z-index:2100}" + "@media (min-width:700px){.enq-jeu{left:50%;right:auto;width:520px;transform:translateX(-50%)}}";

@@ -28,9 +28,14 @@ async function course(b, sombre, nouveaux, role) {
   const th = (sombre ? "sombre" : "clair") + (role === "admin" ? " · admin" : "") + (nouveaux.length ? "" : " · bascule fermée");
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", colorScheme: sombre ? "dark" : "light" }), p = await ctx.newPage(), err = [], envois = [];
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
+  const srv = { t0: 0, mes: {} };   // faux serveur : UNE course par pilote (2e départ = reprise, même jeton, temps écoulé), mon temps après l'arrivée
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}"); envois.push(c);
-    if (c.action === "avent" && c.op === "debut") return p.evaluate(() => ORI_EXEMPLE.abudhabi).then(bal => r.fulfill({ contentType: "application/json", body: JSON.stringify(Object.assign({ ok: true, jeton: "JETON-TEST", balises: bal, circuit: "abudhabi" }, nouveaux.length ? {} : { essai: true })) }));
-    if (c.action === "avent" || c.action === "aventCase") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, repart: 1, ouvert: true, accepte: true, mes: {}, nouveaux }) });
+    if (c.action === "avent" && c.op === "debut") { const ess = !nouveaux.length, rp = !ess && srv.t0 > 0, maint = Date.now();
+      if (!ess && srv.mes.orientation !== undefined) return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: false, erreur: "saisie", message: "Une seule tentative : ta course d'orientation est terminée." }) });
+      if (!ess && !srv.t0) srv.t0 = maint;
+      return p.evaluate(() => ORI_EXEMPLE.abudhabi).then(bal => r.fulfill({ contentType: "application/json", body: JSON.stringify(Object.assign({ ok: true, jeton: "JETON-TEST", balises: bal, circuit: "abudhabi" }, ess ? { essai: true } : {}, rp ? { reprise: true, depuis: (maint - srv.t0) / 1000 } : {})) })); }
+    if (c.action === "avent" && c.op === "score") srv.mes.orientation = c.score;
+    if (c.action === "avent" || c.action === "aventCase") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, repart: 1, ouvert: true, accepte: true, mes: srv.mes, nouveaux }) });
     r.fulfill({ contentType: "application/json", body: JSON.stringify(c.action === "tickets" ? { ok: true, ouvert: false } : c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : donnees(role === "admin" ? { role: "admin" } : { role: "perso", nom: "Kévin" })) }); });
   // le 9/12 à 10 h, mais l'heure avance vraiment (le chrono doit tourner)
   await p.addInitScript(adm => { if (adm) sessionStorage.setItem("versus.adminOn", "1"); const OFF = Date.parse("2026-12-09T10:00:00") - Date.now(), _D = Date;
@@ -53,7 +58,8 @@ async function course(b, sombre, nouveaux, role) {
   const c = await p.evaluate(() => { ouvrirCaseAvent(9); const o = document.querySelector(".av-case");
     return { o: !!o, t: o ? o.innerText : "", bt: !!(o && o.querySelector("[data-ori-partir]")), case9: caseAvent(9).type, fant: !!(o && o.querySelector("[class*=fantome], [data-fantome]")) }; });
   ok(c.o && c.case9 === "orientation", th + " · la case 9 s'ouvre sur la course d'orientation", c.case9);
-  ok(c.bt && /dans l'ordre/i.test(c.t) && /Partir/.test(c.t), th + " · règles (« dans l'ordre ») et bouton « Partir sur la carte »", c.t.slice(0, 200));
+  ok(c.bt && /dans l'ordre/i.test(c.t) && /⚠️ Une seule tentative/.test(c.t) && (role === "admin" && !nouveaux.length ? /Partir \(essai\)/ : /Partir \(une seule fois\)/).test(c.t), th + " · règles (« ⚠️ Une seule tentative », « dans l'ordre ») et bouton « Partir (une seule fois) »", c.t.slice(0, 260));
+  ok(!/Rejoue autant/i.test(c.t), th + " · plus de « rejoue autant que tu veux » dans la case");
   ok(!c.fant && !/fantôme/i.test(c.t), th + " · aucun fantôme");
   if (role === "admin" && !nouveaux.length) ok(/Essai admin/.test(c.t), th + " · l'admin voit la course avec la mention « Essai admin : rien n'est envoyé »", c.t.slice(0, 300));
   await p.waitForTimeout(500); await p.screenshot({ path: path.join(DOSSIER, "1-case-" + th.replace(/ · /g, "-").replace(/ /g, "") + ".png") });
@@ -81,26 +87,45 @@ async function course(b, sombre, nouveaux, role) {
 
   // 4-5. robot : va voir chaque balise ; une fois dans le désordre
   const voir = i => p.evaluate(async i => { const a = GP_INST.api, q = ORI.b[i]; let best = null;
-    for (const orb of [undefined, 1.6, 3.2, 4.8]) { a.viser([q[0], q[2]], .1, .55, orb); a.reveiller && a.reveiller(); await new Promise(r => setTimeout(r, 1400));
+    for (const orb of [undefined, 1.6, 3.2, 4.8]) { a.viser([q[0], q[2]], .06, .55, orb); a.reveiller && a.reveiller(); await new Promise(r => setTimeout(r, 1400));
       const b = document.querySelector('.ori-b[data-ori="' + i + '"]'), r = b && b.getBoundingClientRect();
       best = { vu: b && b.dataset.vu === "1", op: b && +b.style.opacity, num: b && b.classList.contains("num"), pe: b && b.style.pointerEvents, dans: !!r && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, n: b && b.querySelector(".ori-n").textContent };
       if (best.vu && best.num && best.pe === "auto" && best.dans) break; }
     return best; }, i);
+  /** de loin (zoom moyen, juste au-dessus de la balise) : rien */
+  const deLoin = i => p.evaluate(async i => { const a = GP_INST.api, q = ORI.b[i]; a.viser([q[0], q[2]], .25, .55, 0); a.reveiller && a.reveiller(); await new Promise(r => setTimeout(r, 1400));
+    const b = document.querySelector('.ori-b[data-ori="' + i + '"]'); return { vu: b && b.dataset.vu === "1", op: b && +b.style.opacity }; }, i);
   const touche = i => p.evaluate(i => { document.querySelector('.ori-b[data-ori="' + i + '"]').click(); return ORI ? ORI.k : "fin"; }, i);
   const v2 = await voir(1);
   ok(v2.vu && v2.num && v2.n === "2", th + " · de près, la balise n°2 se voit avec son numéro", v2);
   const k0 = await touche(1); const toast1 = await p.evaluate(() => (document.querySelector(".toast") || {}).innerText || "");
   ok(k0 === 0, th + " · balise n°2 touchée avant la n°1 : ne compte pas", { k0, toast1 });
   for (let i = 0; i < 6; i++) {
+    const l = await deLoin(i);
+    ok(!l.vu && !(l.op > 0), th + " · balise n°" + (i + 1) + " invisible de loin (zoom moyen, pile au-dessus d'elle)", l);
     const v = await voir(i);
     ok(v.vu && v.num && v.pe === "auto" && v.dans && v.n === String(i + 1), th + " · balise n°" + (i + 1) + " trouvée par le robot : visible, numérotée, touchable", v);
     if (i === 2) await p.screenshot({ path: path.join(DOSSIER, "2-balise-" + th.split(" ")[0] + ".png") });
     const k = await touche(i); if (i < 5) ok(k === i + 1, th + " · balise n°" + (i + 1) + " validée", k);
+    if (i === 1) {   // ⚠️ on quitte en route : le chrono continue, et on reprend à la balise n°3
+      const avant = await p.evaluate(() => ORI.passes[1]);
+      await p.click(".ori-x"); await p.waitForTimeout(400);
+      const q = await p.evaluate(() => ({ ori: ORI, t: (document.getElementById("toast") || {}).innerText || "" }));
+      ok(q.ori === null && /chrono continue/.test(q.t), th + " · ✕ en route : on quitte la carte, « le chrono continue »", q.t);
+      await p.evaluate(() => { try { if (GP_PLEIN) fermerPleinGP(); } catch (e) { } ouvrirCaseAvent(9); }); await p.waitForTimeout(3500);
+      const cs = await p.evaluate(() => { const o = document.querySelector(".av-case"); return o ? o.innerText : ""; });
+      ok(/Reprendre ma course/.test(cs) && /chrono tourne/.test(cs), th + " · la case propose « Reprendre ma course (le chrono tourne) »", cs.slice(0, 200));
+      await p.click("[data-ori-partir]"); await p.waitForTimeout(5000);
+      const rp = await p.evaluate(() => ({ k: ORI && ORI.k, n: ORI && ORI.passes.length, t: oriEcoule(), j: ORI && ORI.jeton }));
+      ok(rp.k === 2 && rp.n === 2 && rp.t > avant + 3 && rp.j === "JETON-TEST", th + " · reprise : même course (même jeton), balises 1 et 2 gardées, le chrono a continué (" + (rp.t || 0).toFixed(1) + " s)", rp);
+    }
   }
   await p.waitForTimeout(1500);
   const f = await p.evaluate(() => { const o = document.querySelector(".ori-fin"); const ms = window.__oriMs.slice().sort((a, b) => a - b);
     return { fin: !!o, t: o ? o.innerText : "", moy: ms.reduce((s, x) => s + x, 0) / ms.length, p95: ms[Math.floor(ms.length * .95)], n: ms.length }; });
-  ok(f.fin && /Arrivée/.test(f.t) && /Rejouer/.test(f.t), th + " · panneau « Arrivée » avec Rejouer", f.t.slice(0, 200));
+  ok(f.fin && /Arrivée/.test(f.t) && !/Rejouer/.test(f.t) && /Calendrier/.test(f.t), th + " · panneau « Arrivée » : seulement « Calendrier », plus de « Rejouer »", f.t.slice(0, 200));
+  const tst = await p.evaluate(() => { const t = document.getElementById("toast"); return t ? t.hidden || getComputedStyle(t).display === "none" : true; });
+  ok(tst, th + " · à l'arrivée, le message « Balise n°5 ! » ne reste pas affiché derrière");
   const sc = envois.find(e => e.action === "avent" && e.op === "score" && e.jeu === "orientation");
   ok(sc && sc.jeton === "JETON-TEST" && Array.isArray(sc.passes) && sc.passes.length === 6 && sc.passes.every((x, i) => i === 0 || x >= sc.passes[i - 1]) && sc.score === sc.passes[5],
     th + " · score envoyé : jeton, 6 passages croissants, temps = dernier passage", sc && { s: sc.score, n: sc.passes && sc.passes.length });
@@ -113,6 +138,14 @@ async function course(b, sombre, nouveaux, role) {
     a.viser([350, 300], .2, .55); a.reveiller && a.reveiller(); await new Promise(r => setTimeout(r, 3100)); return Math.round(n / 3); });
   ok(ips >= 10, th + " · la Visite reste animée pendant la course (" + ips + " images/s sous le moteur de rendu logiciel du test)", ips);
 
+  // une seule tentative : la case montre le temps et le classement, plus de bouton ; le serveur refuse un départ
+  await p.click("[data-ori-cal]"); await p.waitForTimeout(800);
+  await p.evaluate(() => { document.querySelectorAll(".av-ov, .av-case").forEach(x => x.remove()); ouvrirCaseAvent(9); }); await p.waitForTimeout(1500);
+  const apres = await p.evaluate(() => { const o = document.querySelector(".av-case"); return { t: o ? o.innerText : "", bt: !!(o && o.querySelector("[data-ori-partir]")), clas: !!(o && o.querySelector(".av-clas")) }; });
+  ok(/Course courue/.test(apres.t) && !apres.bt && apres.clas && /une seule course chacun/i.test(apres.t), th + " · après l'arrivée : la case montre « Course courue » + le temps + le classement, plus de départ", apres.t.slice(0, 300));
+  await p.screenshot({ path: path.join(DOSSIER, "4-case-apres-" + th.split(" ")[0] + ".png") });
+  const re = await p.evaluate(() => posterAdmin({ action: "avent", op: "debut", jeu: "orientation" }, 8000).catch(e => ({ erreur: String(e) })));
+  ok(re && re.ok === false && /seule tentative/.test(re.message || ""), th + " · un 2e départ est refusé (une seule tentative)", re);
   ok(err.length === 0, th + " · 0 erreur JS", err.slice(0, 3));
   await ctx.close();
 }

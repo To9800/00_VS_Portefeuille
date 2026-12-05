@@ -364,7 +364,7 @@ const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector
     const S = sombre ? "-sombre" : "";
     // les moments forts (partie avancée d'un coup ; l'aperçu n'envoie rien)
     const moments = [["202707-1", { jeu: "cartes", n: 13, dans: 500 }, "5-cartes-vent"], ["202707-1", { jeu: "cartes", n: 19, dans: 900 }, "5-cartes-reine"], ["202707-1", { jeu: "cartes", n: 19, dans: 900, face: true }, "5-cartes-reine-de-face"], ["202707-1", { jeu: "cartes", n: 34, decal: 12, dans: 600 }, "5-cartes-etroit"],
-      ["202703-1", { jeu: "tasses", k: 6, quand: "melange" }, "5-tasses-4-tasses"], ["202703-1", { jeu: "tasses", k: 12, quand: "montre" }, "5-tasses-sourire-depart"], ["202703-1", { jeu: "tasses", k: 16, quand: "double" }, "5-tasses-6-double"], ["202703-1", { jeu: "tasses", k: 20, quand: "indice" }, "5-tasses-sourire-melange"]];
+      ["202703-1", { jeu: "tasses", k: 0, quand: "melange" }, "5-tasses-manche-1"], ["202703-1", { jeu: "tasses", k: 4, quand: "montre" }, "5-tasses-sourire-depart"], ["202703-1", { jeu: "tasses", k: 8, quand: "double" }, "5-tasses-6-double"], ["202703-1", { jeu: "tasses", k: 10, quand: "indice" }, "5-tasses-sourire-melange"]];
     for (const [cle, o, nom] of moments) {
       await p.evaluate(c => ouvrirSemaine(c, { apercu: true }), cle); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
       await p.click(".sem-ov [data-semj='go']"); await p.waitForTimeout(200);
@@ -403,13 +403,19 @@ const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector
       ok(nd > 1000 && nx === 0 && vraie.every(m => croise(m) === 0), "chat sous les tasses : sur 300 parties inventées (" + nm + " manches, " + nd + " doubles échanges) et la vraie partie de mars, deux tasses de deux échanges différents ne sont jamais au même endroit au même instant (2e échange toujours tout d'un côté du 1er)", { nx, nd });
       ok(rep > 1000 && nc === 0 && vraie.every(m => memeCoul(m) === 0) && MT.COULEURS === 8, "chat sous les tasses : 8 couleurs, une tasse repeinte prend toujours une couleur absente : jamais deux tasses de la même couleur sur la table (" + rep + " tasses repeintes vérifiées)", { nc, rep });
       const v12 = vraie[11]; ok(v12 && croise(v12) === 0 && memeCoul(v12) === 0, "la vraie partie de mars (202703-1), manche 12 : plus de croisement ni de couleur en double", v12 && v12.pas.map(p => p.paires)); }
-    ok(MC.demi(0) > 2 * MC.demi(70) && MC.pleine(0) > 1.5 * MC.pleine(80) && MT.duree(0) > 2 * MT.duree(20) && MT.nbTasses(20) === 6 && MT.nbEch(20) > 3 * MT.nbEch(0), "la montée : la carte se balance de plus en plus vite et rapetisse ; plus de tasses, plus d'échanges, plus vifs");
+    ok(MC.demi(0) > 2 * MC.demi(70) && MC.pleine(0) > 1.5 * MC.pleine(80) && MT.duree(0) > 1.6 * MT.duree(20) && MT.nbTasses(20) === 6 && MT.nbEch(20) >= 3 * MT.nbEch(0), "la montée : la carte se balance de plus en plus vite et rapetisse ; plus de tasses, plus d'échanges, plus vifs");
+    { // 🎩 Théo (05/12/2026) : « il ne faut pas que le jeu commence à devenir intéressant à partir de 30 s » : la 1re manche est déjà vraiment mélangée
+      const m1 = []; for (let i = 0; i < 200; i++) { const E = MT.nouvelle("essai·" + i); m1.push(E.m); }
+      const loin = m1.filter(m => m.pas.some(p => Math.abs(p.paires[0][0] - p.paires[0][1]) > 1)).length, bouge = m1.filter(m => m.place !== m.depart).length;
+      const E = MT.nouvelle(G2); E.ev = null; let t30 = 0; while (E.m.T0 < 30000) { MT.geste(E, [E.m.Tc + 700, E.m.place]); } t30 = E.m.k;
+      ok(MT.nbTasses(0) >= 4 && MT.nbEch(0) >= 5 && MT.duree(0) <= 500 && loin >= 150 && bouge >= 140 && t30 >= 4 && MT.mode(t30) >= 1,
+        "tasses : dès la 1re manche, " + MT.nbTasses(0) + " tasses et " + MT.nbEch(0) + " échanges de " + MT.duree(0) + " ms entre n'importe quelles tasses (" + loin + "/200 manches 1 ont un échange par-dessus une tasse ; le chat change de place dans " + bouge + "/200) ; à 30 s de jeu parfait, déjà la manche " + (t30 + 1) + " (le sourire seul)", { loin, bouge, t30 }); }
     const st = (bot, gr, o) => { const l = []; for (let s = 1; s <= 20; s++) l.push(bot(gr, Object.assign({ seed: s }, o)).fin / 1000); l.sort((a, b) => a - b); return Math.round(l[10]); };
     const d = { cDeb: st(X.botCartes, G1ref, { sig: 80, reac: 700, vent: .7, lapse: .1 }), cMoy: st(X.botCartes, G1ref, { sig: 40, reac: 450, vent: .4, lapse: .04 }), cBon: st(X.botCartes, G1ref, { sig: 20, reac: 350, vent: .2, lapse: .015 }),
       tDeb: st(X.botTasses, G2, { err: .12, sourire: .85, indice: .7 }), tMoy: st(X.botTasses, G2, { err: .04, sourire: .95, indice: .85 }), tBon: st(X.botTasses, G2, { err: .008, sourire: .99, indice: .98 }) };
     console.log("   durées médianes (s) sur 20 parties : château de cartes débutant " + d.cDeb + ", moyen " + d.cMoy + ", bon " + d.cBon + " · chat sous les tasses débutant " + d.tDeb + ", moyen " + d.tMoy + ", bon " + d.tBon);
     const R = (a, b, c) => a >= 28 && a <= 50 && b >= 48 && b <= 70 && c >= 82 && c <= 122;   // rythme demandé par Théo (05/12/2026) : ~30-40 s, ~50-65 s, ~85-110 s (tolérance 28-50, 48-70, 82-122)
-    ok(R(d.cDeb, d.cMoy, d.cBon) && R(d.tDeb, d.tMoy, d.tBon), "durées : un débutant tient ~30-40 s (tasses ~45 s), un moyen ~50-65 s, un bon ~85-110 s (tasses ~2 min), dans les deux jeux", d); }
+    ok(R(d.cDeb, d.cMoy, d.cBon) && R(d.tDeb, d.tMoy, d.tBon), "durées : un débutant tient ~30-40 s, un moyen ~50-65 s, un bon ~85-110 s, dans les deux jeux", d); }
 
   console.log("\nCaptures : " + DOSSIER);
   console.log(ko.length ? "\n" + ko.length + " NON" : "\nTout est OUI"); process.exit(ko.length ? 1 : 0);

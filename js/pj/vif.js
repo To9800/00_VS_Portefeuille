@@ -144,9 +144,9 @@ function vifAlerte(G, c, cg, t, M) {
   const u = (t - cg.ts) / (cg.te - cg.ts); if (u < 0 || u > 1) return;
   const dx = cg.x1 - cg.x0, dy = cg.y1 - cg.y0, L = Math.max(1, Math.hypot(dx, dy)), ux = dx / L, uy = dy / L;
   c.strokeStyle = "rgba(255,190,120,.55)"; c.lineWidth = 2; c.setLineDash([5, 7]); c.beginPath(); c.moveTo(cg.x0, cg.y0); c.lineTo(cg.x0 + ux * 420, cg.y0 + uy * 420); c.stroke(); c.setLineDash([]);
-  const bx = cg.x0 < 0 ? 18 : 302, by = Math.max(70, Math.min(360, cg.y0 + uy * (Math.abs(bx - cg.x0) / Math.max(.2, Math.abs(ux))))), cli = reduit ? 1 : .6 + .4 * Math.sin(G.horloge * 18);
+  const bx = cg.x0 < 0 ? 18 : 302, by = Math.max(84, Math.min(336, cg.y0 + uy * (Math.abs(bx - cg.x0) / Math.max(.2, Math.abs(ux))))), cli = reduit ? 1 : .6 + .4 * Math.sin(G.horloge * 18);
   c.globalAlpha = cli; c.fillStyle = "#FFB000"; c.beginPath(); c.moveTo(bx + ux * 13, by + uy * 13); c.lineTo(bx - uy * 10 - ux * 6, by + ux * 10 - uy * 6); c.lineTo(bx + uy * 10 - ux * 6, by - ux * 10 - uy * 6); c.closePath(); c.fill();
-  c.globalAlpha = 1; avTexte(c, "⚠", bx - ux * 18, by - uy * 18 - 2, 14, "#FFE7B0");
+  c.globalAlpha = 1; avTexte(c, "⚠", bx + ux * 30, by + uy * 30 - 2, 14, "#FFE7B0");   // vers l'intérieur : jamais coupé par le bord
 }
 function vifDessin(G, c, dt) {
   const V = G.V, E = G.E, M = G.M || (G.M = PJ_JEUX.vif.moteur()), t = G.enJeu || G.fin ? E.t : 0, h = G.horloge;
@@ -167,8 +167,8 @@ function vifDessin(G, c, dt) {
   }
   // le vif : visible, ou seulement une lueur quand il disparaît
   if (vis) vifVif(c, P.x, P.y, h, 1, E.t > 60000);
-  else if (!reduit) { c.globalAlpha = .18 + .12 * Math.sin(h * 25); c.fillStyle = "#FFE27A"; c.beginPath(); c.arc(P.x, P.y, 3, 0, 7); c.fill(); c.globalAlpha = 1; }
-  if (G.enJeu && !f && t < 6000) { const k = .5 + .5 * Math.sin(h * 5); c.strokeStyle = "rgba(255,255,255," + (.4 + .5 * k).toFixed(2) + ")"; c.lineWidth = 2; c.beginPath(); c.arc(P.x, P.y + VIF.DECAL, 16 + 6 * k, 0, 7); c.stroke(); avTexte(c, "👆", P.x, P.y + VIF.DECAL + 2, 16, "#fff"); }
+  else { c.globalAlpha = reduit ? .5 : .55 + .1 * Math.sin(h * 25); c.fillStyle = "#FFE27A"; c.beginPath(); c.arc(P.x, P.y, 6, 0, 7); c.fill(); c.globalAlpha = 1; }   // la lueur (fixe avec « animations réduites »)
+  if (G.enJeu && !f && t < 6000) { const k = reduit ? .5 : .5 + .5 * Math.sin(h * 5); c.strokeStyle = "rgba(255,255,255," + (.4 + .5 * k).toFixed(2) + ")"; c.lineWidth = 2; c.beginPath(); c.arc(P.x, P.y + VIF.DECAL, 16 + 6 * k, 0, 7); c.stroke(); avTexte(c, "👆", P.x, P.y + VIF.DECAL + 2, 16, "#fff"); }
   for (let i = V.ecl.length - 1; i >= 0; i--) { const p = V.ecl[i]; p.v -= dt; if (p.v <= 0) { V.ecl.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; c.globalAlpha = Math.min(1, p.v * 2.5); c.fillStyle = p.col; c.fillRect(p.x, p.y, 3, 3); }
   c.globalAlpha = 1;
   // la jauge de capture (en bas) : or ; vide aux trois quarts, elle se met à clignoter et le dit

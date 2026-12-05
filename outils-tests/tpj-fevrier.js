@@ -30,7 +30,7 @@ const sansCommentaires = s => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:
 const TS = litS("outils/tester-semaine.js");
 function serveur() {
   const src = TS.slice(TS.indexOf("const CLES"), TS.indexOf("\nlet ko")), robots = TS.slice(TS.indexOf("function hasard("), TS.indexOf("const BOT ="));
-  return new Function("vm", "fs", "path", "D", "require", src + "\nconst sb = monde();\n" + robots + "\nreturn { sb, botSortileges, botVif, traitHumain, hasard };")(vm, fs, path, path.join(SRV, "versus"), require);
+  return new Function("vm", "fs", "path", "D", "require", src + "\nconst sb = monde();\n" + robots + "\nreturn { sb, botSortileges, botVif, botBoucle, traitHumain, traitForme, SRT_SIGNE, hasard };")(vm, fs, path, path.join(SRV, "versus"), require);
 }
 /** le dessinateur des robots (traitHumain + hasard), pour le pilote DANS la page */
 const DESSINATEUR = TS.slice(TS.indexOf("function hasard("), TS.indexOf("const gauss")) + TS.slice(TS.indexOf("function traitHumain("), TS.indexOf("/** 🪄 un sorcier"));
@@ -59,7 +59,7 @@ async function ouvrir(b, o) {
   await require("./avant-ouverture.js")(p); await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 });
   await p.waitForTimeout(1200);
   await p.evaluate(() => document.querySelectorAll(".tuto, .revel, .regles, .bulle-portrait, .ba, .nvs").forEach(x => x.remove()));
-  await p.addScriptTag({ content: DESSINATEUR + "\nwindow.traitHumain = traitHumain; window.hasardPilote = hasard;" });
+  await p.addScriptTag({ content: DESSINATEUR + "\nwindow.traitHumain = traitHumain; window.traitForme = traitForme; window.hasardPilote = hasard;" });
   if (!o.admin) { await p.evaluate(async ms => { SEM_DECAL = ms - Date.now(); await chargerSemaine(0); }, X.sb.vsSemMs_()); await p.waitForTimeout(300); }
   return { ctx, p, err, req };
 }
@@ -85,7 +85,7 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
           while (trait.i < k) { const q = trait.pts[trait.i++]; ev("pointermove", q[0], q[1]); }
           if (trait.i >= trait.pts.length) { const q = trait.pts[trait.pts.length - 1]; ev("pointerup", q[0], q[1]); trait = null; pause = t + 100 + r() * 120; } }
         else if (joue && t >= pause) { let c = null; for (const s of E.spectres) { if (s.mort >= 0) continue; const vu = s.m && s.i === 0 && t >= s.m.t ? s.m.t : s.t0; if (t - vu < o.reac) continue; if (!c || s.t0 + s.d < c.t0 + c.d) c = s; }
-          if (c) { const k = M.signe(c, t), pts = traitHumain(k, r, 1).map(q => [q[0], q[1] - 30]); trait = { pts, i: 1, t0: t, dur: DUR[k] * o.vit }; ev("pointerdown", pts[0][0], pts[0][1]); } } }
+          if (c) { const k = M.signe(c, t), pts = (k === 1 && o.zig ? traitForme(o.zig, r, 1) : traitHumain(k, r, 1)).map(q => [q[0], q[1] - 30]); trait = { pts, i: 1, t0: t, dur: DUR[k] * o.vit }; ev("pointerdown", pts[0][0], pts[0][1]); } } }
       else {
         const P = M.vif(E, Math.max(0, t - o.lag)), a = Math.min(1, 16 / o.tau); fx += (P.x - fx) * a; fy += (P.y + 56 - fy) * a;
         let danger = false; for (const c of E.cog) { if (t < c.ts + o.lag) continue; if (vus[c.id] === undefined) vus[c.id] = r() < o.esq; if (!vus[c.id]) continue;
@@ -107,6 +107,10 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
   ok(!/Math\.(sin|cos|tan|atan2?|exp|pow|hypot|log|sqrt|cbrt|random)\b|\*\*|Date\.now|performance\./.test(moteurs), "moteurs : ni sin, cos, exp, pow, racine, hasard du système ni heure (le même calcul sur tous les téléphones et au serveur)");
   const jeuxA = (app.sem.match(/const SEM_JEUX = ([^;]+);/) || [])[1].replace(/["'\s]/g, ""), jeuxS = (srv.sem.match(/const VS_SEM_JEUX = ([^;]+);/) || [])[1].replace(/["'\s]/g, "");
   ok(jeuxA === jeuxS && /202702:\{1:sortileges,2:vif\}/.test(jeuxA), "calendrier identique appli / serveur : février 2027 = 1 sortilèges, 2 vif d'or", { jeuxA, jeuxS });
+  const surA = (app.sem.match(/let SEM_SURPRISE = (true|false);/) || [])[1], surS = (srv.sem.match(/let VS_SEM_SURPRISE = (true|false);/) || [])[1];
+  ok(surA && surA === surS, "🎁 le réglage « surprise » a la même valeur dans l'appli et le serveur (SEM_SURPRISE = VS_SEM_SURPRISE = " + surA + ")", { surA, surS });
+  const chA = (app.c.match(/sortileges: \{[^}]*champs: (\d+)/) || [])[1], chS = (srv.s.match(/VS_PJ\.sortileges = \{[^}]*champs: (\d+)/) || [])[1], cvA = (app.c.match(/vif: \{[^}]*champs: (\d+)/) || [])[1], cvS = (srv.v.match(/VS_PJ\.vif = \{[^}]*champs: (\d+)/) || [])[1];
+  ok(chA && chA === chS && cvA === cvS, "nombre de valeurs par geste identique appli / serveur (sortilèges " + chA + ", vif d'or " + cvA + ")", { chA, chS, cvA, cvS });
   ok(/pjEnregistrer\("sortileges"/.test(app.s) && /pjEnregistrer\("vif"/.test(app.v) && /VS_PJ\.sortileges\s*=/.test(srv.s) && /VS_PJ\.vif\s*=/.test(srv.v), "chaque jeu s'enregistre (appli : pjEnregistrer, serveur : VS_PJ)");
   ok(!/js\/pj\//.test(lit("index.html")), "les jeux de février ne sont pas dans index.html : chargés à la demande seulement");
   ok(!/#(?:f00|ff0000|0f0|00ff00)\b/i.test(app.s + app.v), "couleurs : jamais le rouge pur contre le vert pur ; réussi / raté se distinguent aussi par la forme et le texte (✓ ✗ ★)");
@@ -138,7 +142,7 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
   sb.quand("2027-02-08 09:00");
   { const pk = X.botSortileges(G1, { vit: 1.3, niv: 1, reac: 550, seed: 4, stop: 35000 });
     const d = sb.post("k", { action: "semaine", op: "debut", jeu: "sortileges" }); sb.avance(Math.ceil(pk.fin / 1000) + 2);
-    const r = sb.post("k", { action: "semaine", op: "partie", jeu: "sortileges", jeton: d.jeton, score: pk.score, duree: Math.round(pk.fin / 10) / 100, trace: sb.pjCoder_(pk.g, 6) });
+    const r = sb.post("k", { action: "semaine", op: "partie", jeu: "sortileges", jeton: d.jeton, score: pk.score, duree: Math.round(pk.fin / 10) / 100, trace: sb.pjCoder_(pk.g, 13) });
     ok(r.ok, "(préparation) Kévin : une partie honnête des sortilèges (" + pk.score + " sorts) au serveur", r); }
   sb.quand("2027-02-09 10:00");
 
@@ -177,27 +181,30 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
     await p.click(".sem-ov [data-semj='go']");
     await p.waitForFunction(() => { const G = document.querySelector(".sem-ov").jeu.etat(); return G && G.enJeu; }, null, { timeout: 8000 });
     ok(req.some(c => c.op === "debut" && c.jeu === "sortileges"), "« Jouer » demande d'abord un jeton de départ au serveur");
-    const pil = piloter(p, { jeu: "sortileges", stop: 50, reac: 450, vit: 1.1, seed: 5 });
+    const pil = piloter(p, { jeu: "sortileges", stop: 62, reac: 450, vit: 1.1, seed: 5, zig: "zigzag3" });   // ses éclairs : des zigzags à 3 pointes
     await p.waitForFunction(() => { const G = document.querySelector(".sem-ov").jeu.etat(); return G.E.t > 9000 && G.V.trait && G.V.trait.length > 12; }, null, { timeout: 30000 }); await p.locator(".sem-ov .sem-carte").screenshot({ path: DOSSIER + "/2-sortileges-2-trait-9s.png" });
     const m1 = await p.evaluate(() => { const E = document.querySelector(".sem-ov").jeu.etat().E; return { score: E.score, rates: E.rates, vies: E.vies }; });
+    const zz = await p.waitForFunction(() => { const G = document.querySelector(".sem-ov").jeu.etat(), m = G.V.msg; return m && /Éclair/.test(m.txt) && G.horloge - m.h < .3 && G.V.vieux; }, null, { timeout: 40000 }).then(() => true).catch(() => false);
+    await p.locator(".sem-ov .sem-carte").screenshot({ path: DOSSIER + "/2-sortileges-3-zigzag-reconnu.png" });
+    ok(zz, "un zigzag à 3 pointes tracé au doigt est lu « ⚡ Éclair » (capture)");
     await p.waitForFunction(() => { const G = document.querySelector(".sem-ov").jeu.etat(); return G.E.t > 56000 && G.E.spectres.some(s => s.mort < 0 && s.g.length > 1); }, null, { timeout: 60000 }).catch(() => { });
-    await p.locator(".sem-ov .sem-carte").screenshot({ path: DOSSIER + "/2-sortileges-3-deux-signes.png" });
+    await p.locator(".sem-ov .sem-carte").screenshot({ path: DOSSIER + "/2-sortileges-4-deux-signes.png" });
     const ps = await pil;
     ok(m1.score >= 3, "le pilote trace les signes au doigt : à 9 s, " + m1.score + " sorts réussis (" + m1.rates + " ratés)", m1);
-    ok(ps.fin > 50000 && ps.vies === 0 && ps.score >= 25, "partie finie après " + (ps.fin / 1000).toFixed(1) + " s (le pilote arrête de tracer à 50 s) : " + ps.score + " sorts, " + ps.E.gardiens + " fois le gardien, " + ps.gestes + " traits", ps);
+    ok(ps.fin > 60000 && ps.vies === 0 && ps.score >= 25, "partie finie après " + (ps.fin / 1000).toFixed(1) + " s (le pilote arrête de tracer à 62 s) : " + ps.score + " sorts, " + ps.E.gardiens + " fois le gardien, " + ps.gestes + " traits", ps);
     await p.waitForFunction(() => /record|enregistré|reste/i.test((document.querySelector(".sem-ov .sem-envoi") || {}).innerText || ""), null, { timeout: 15000 }).catch(() => { });
     const env = reponses.filter(x => x.c.op === "partie").pop(); traceS = env && env.c;
     ok(env && env.rep.ok && env.c.score === ps.score && env.rep.semaines.some(w => w.cle === "202702-1" && w.classement.some(x => x.nom === "Clément" && x.score === ps.score)), "envoyée au serveur, REJOUÉE (le serveur reconnaît chaque trait avec le même moteur) et acceptée avec le même score (" + ps.score + ")", env && { c: { score: env.c.score, duree: env.c.duree, n: (env.c.trace || "").length }, rep: env.rep.message || env.rep });
     const finTxt = await p.evaluate(() => document.querySelector(".sem-ov .avj-voile").innerText.replace(/\s+/g, " "));
     ok(/Plus de vies/.test(finTxt) && /sorts? réussis?/.test(finTxt) && /gardien/.test(finTxt) && /Rejouer/.test(finTxt) && /✅/.test(finTxt), "écran de fin : le score, le bilan (sorts, série, gardiens), le mot du serveur, 🔁 Rejouer", finTxt);
     ok(!(await debordement(p)).length, "écran de fin à 390 px : rien ne déborde");
-    await p.locator(".sem-ov .sem-carte").screenshot({ path: DOSSIER + "/2-sortileges-4-fin.png" });
+    await p.locator(".sem-ov .sem-carte").screenshot({ path: DOSSIER + "/2-sortileges-5-fin.png" });
     const d = sb.post("c", { action: "semaine", op: "debut", jeu: "sortileges" }); sb.avance(Math.ceil(env.c.duree) + 2);
     const tr = sb.post("c", { action: "semaine", op: "partie", jeu: "sortileges", jeton: d.jeton, score: env.c.score + 3, duree: env.c.duree, trace: env.c.trace });
     ok(!tr.ok && /rejouée/.test(tr.message), "la même partie avec 3 sorts de plus : refusée par le serveur", tr);
-    const g = sb.pjLire_(env.c.trace, 6, 9000), i = g.findIndex((x, k) => k > 3); g[i] = [g[i][0], 0, 0, 0, 0, 0];   // un trait remplacé par une ligne droite
+    const g = sb.pjLire_(env.c.trace, 13, 9000), i = g.findIndex((x, k) => k > 3); g[i] = [g[i][0]].concat(Array(12).fill(0));   // un trait remplacé par une ligne droite
     const d2 = sb.post("c", { action: "semaine", op: "debut", jeu: "sortileges" }); sb.avance(Math.ceil(env.c.duree) + 2);
-    const tr2 = sb.post("c", { action: "semaine", op: "partie", jeu: "sortileges", jeton: d2.jeton, score: env.c.score, duree: env.c.duree, trace: sb.pjCoder_(g, 6) });
+    const tr2 = sb.post("c", { action: "semaine", op: "partie", jeu: "sortileges", jeton: d2.jeton, score: env.c.score, duree: env.c.duree, trace: sb.pjCoder_(g, 13) });
     ok(!tr2.ok, "la même partie avec un trait retouché (même score annoncé) : refusée", tr2);
     ok(!err.length, "sortilèges : 0 erreur JS", err); await ctx.close();
   }
@@ -257,8 +264,8 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
     else { const ctx = await fb.newContext({ viewport: { width: 390, height: 844 } }), p = await ctx.newPage(), err = []; p.on("pageerror", e => err.push(e.message));
       await p.setContent("<!doctype html><meta charset=utf-8><body></body>");
       await p.addScriptTag({ content: bloc(app.c, "PJ-COMMUN") + "\n" + bloc(app.s, "MOTEUR-SORTILEGES") + "\n" + bloc(app.v, "MOTEUR-VIF") + "\nwindow.R=pjRejouer_;window.L=pjLire_;window.GR=pjGraine_;window.MS=pjMoteurSortileges_;window.MV=pjMoteurVif_;" });
-      const ff = await p.evaluate(([ts, tv]) => { const a = R(MS, GR("sortileges", "202702-1", "", false), L(ts, 6, 9000), 900000), b = R(MV, GR("vif", "202702-2", "", false), L(tv, 2, 9000), 900000); return { s: [a.score, a.fin], v: [b.score, b.fin] }; }, [traceS ? traceS.trace : "", traceV ? traceV.trace : ""]);
-      const sS = sb.pjRejouer_(sb.VS_PJ.sortileges.moteur, G1, sb.pjLire_(traceS ? traceS.trace : "", 6, 9000), 900000), sV = sb.pjRejouer_(sb.VS_PJ.vif.moteur, G2, sb.pjLire_(traceV ? traceV.trace : "", 2, 9000), 900000);
+      const ff = await p.evaluate(([ts, tv]) => { const a = R(MS, GR("sortileges", "202702-1", "", false), L(ts, 13, 9000), 900000), b = R(MV, GR("vif", "202702-2", "", false), L(tv, 2, 9000), 900000); return { s: [a.score, a.fin], v: [b.score, b.fin] }; }, [traceS ? traceS.trace : "", traceV ? traceV.trace : ""]);
+      const sS = sb.pjRejouer_(sb.VS_PJ.sortileges.moteur, G1, sb.pjLire_(traceS ? traceS.trace : "", 13, 9000), 900000), sV = sb.pjRejouer_(sb.VS_PJ.vif.moteur, G2, sb.pjLire_(traceV ? traceV.trace : "", 2, 9000), 900000);
       ok(traceS && traceV && ff.s[0] === sS.score && ff.s[1] === sS.fin && ff.v[0] === sV.score && ff.v[1] === sV.fin, "Firefox et le serveur rejouent les parties du pilote : même score, même milliseconde (sortilèges " + ff.s.join(" sorts, fin ") + " ms ; vif d'or " + ff.v.join(" points, fin ") + " ms)", { ff, srv: { s: [sS.score, sS.fin], v: [sV.score, sV.fin] } });
       ok(!err.length, "Firefox : 0 erreur JS", err); await ctx.close(); await fb.close(); } }
 
@@ -293,7 +300,7 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
     await p.evaluate(() => { ouvrirReglages("regl-adm"); const d = document.getElementById("adm-apercus"); if (d) d.open = true; }); await p.waitForTimeout(300);
     await p.click("[data-basem]"); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
     const mois = await p.evaluate(() => [...document.querySelectorAll(".sem-ov .sem-mois [data-sem-tab]")].map(x => x.innerText + "=" + x.dataset.semTab));
-    ok(mois.join() === "janv.=202701-1,févr.=202702-1", "l'aperçu montre les mois prêts : janvier et février", mois);
+    ok(mois.join().startsWith("janv.=202701-1,févr.=202702-1"), "l'aperçu montre les mois prêts : janvier et février (puis les suivants, mars…)", mois);
     await p.evaluate(() => document.querySelector('[data-sem-tab="202702-1"]').click()); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
     const a = await p.evaluate(() => { const ov = document.querySelector(".sem-ov"); return { tabs: [...ov.querySelectorAll(".sem-tabs [data-sem-tab]")].map(x => x.innerText), h: ov.querySelector(".sem-k").innerText, clas: ov.querySelector(".sem-clas").innerText }; });
     ok(a.tabs.join() === "🪄 n°1,✨ n°2" && /février · aperçu/i.test(a.h) && /Pilote A/.test(a.clas), "aperçu de février : onglets 🪄 n°1 / ✨ n°2, classement INVENTÉ", a);
@@ -301,6 +308,11 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
     for (const [cle, jeu] of [["202702-1", "sortileges"], ["202702-2", "vif"]]) {
       await p.evaluate(c => { const t = document.querySelector('[data-sem-tab="' + c + '"]'); if (t) t.click(); }, cle); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
       await p.click(".sem-ov [data-semj='go']"); await p.waitForTimeout(150);
+      if (jeu === "sortileges") {   // 🛡️ le garde-fou de la trace (23-pj.js) : au-delà de 8 800 caractères, un geste n'est ni joué ni noté
+        const gf = await p.evaluate(() => { const G = document.querySelector(".sem-ov").jeu.etat(), v = Array(12).fill(0), n0 = G.gestes.length, r0 = G.E.rates;
+          G.taille = 8790; const a = G.noter(v), n1 = G.gestes.length, r1 = G.E.rates; G.taille = 8700; const b = G.noter(v), n2 = G.gestes.length; G.taille = 0;
+          return { plein: a === false && n1 === n0 && r1 === r0, place: b !== false && n2 === n0 + 1 }; });
+        ok(gf.plein && gf.place, "🛡️ garde-fou : trace presque pleine (8 790 + 26 > 8 800) → le geste n'est ni joué ni noté ; avec de la place, il l'est", gf); }
       const r = await piloter(p, { jeu, stop: 4, reac: 300, vit: 1, lag: 150, tau: 100, esq: 1, seed: 1 });
       const fin = await p.evaluate(() => (document.querySelector(".sem-ov .sem-envoi") || {}).innerText || "");
       ok(r.fin > 0 && /Aperçu : rien n'est envoyé/.test(fin), "aperçu · " + jeu + " : jouable jusqu'au bout, « rien n'est envoyé ni gardé »", { r, fin });
@@ -318,6 +330,17 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
     const d = { sDeb: st(X.botSortileges, G1, { vit: 2, niv: 2, reac: 1000, faux: .1 }), sMoy: st(X.botSortileges, G1, { vit: 1.3, niv: 2, reac: 550, faux: .04 }), sBon: st(X.botSortileges, G1, { vit: .95, niv: 1, reac: 350, faux: .02 }),
       vDeb: st(X.botVif, G2, { lag: 350, tau: 260, bruit: 9, esq: .35 }), vMoy: st(X.botVif, G2, { lag: 220, tau: 150, bruit: 6, esq: .7 }), vBon: st(X.botVif, G2, { lag: 150, tau: 100, bruit: 4, esq: .88 }) };
     console.log("   durées médianes (s) sur 20 parties : sortilèges débutant " + d.sDeb + ", moyen " + d.sMoy + ", bon " + d.sBon + " · vif d'or débutant " + d.vDeb + ", moyen " + d.vMoy + ", bon " + d.vBon);
+    // ✍️ les formes difficiles, lues par le moteur de l'APPLI (js/pj/sortileges.js), à 3 niveaux de tremblement
+    const MA = new Function("pjAlea_", bloc(lit("js/pj/sortileges.js"), "MOTEUR-SORTILEGES") + "\nreturn pjMoteurSortileges_();")(sb.pjAlea_), lu = {};
+    for (const f of ["zigzag3", "zigzag4", "W", "Z", "vague2", "arche", "spirale15", "zigzag2", "V", "vague"]) { let bon = 0, n = 0;
+      for (let nv = 0; nv < 3; nv++) for (let i = 0; i < 150; i++) { const c = MA.coder(X.traitForme(f, X.hasard(31337 * nv + i * 13 + f.length), nv)); if (!c) continue; n++; if (MA.reconnaitre(MA.lire([0].concat(c))) === X.SRT_SIGNE[f]) bon++; }
+      lu[f] = Math.round(1000 * bon / n) / 10; }
+    console.log("   lecture par l'appli (%) : " + Object.keys(lu).map(f => f + " " + lu[f]).join(" · "));
+    ok(Object.values(lu).every(v => v >= 95), "l'appli lit bien les formes difficiles : zigzag à 3-4 pointes et W = éclair, Z tremblé = éclair, ∿ à 1-2 bosses = vague, spirale d'1,5 tour = spirale (≥ 95 % chacune)", lu);
+    const sc = (bot, o) => { const l = []; for (let k = 1; k <= 20; k++) l.push(bot(G1, Object.assign({ seed: k }, o)).score); l.sort((a, b) => a - b); return l[10]; };
+    const boucle = sc(X.botBoucle, { vit: 1, niv: 1 }), moyen = sc(X.botSortileges, { vit: 1.3, niv: 2, reac: 550, faux: .04 });
+    console.log("   🔁 les 5 signes en boucle sans viser : " + boucle + " sorts (médiane) ; joueur moyen : " + moyen);
+    ok(boucle * 2 <= moyen, "tracer les 5 signes en boucle sans viser ne paie pas (" + boucle + " sorts contre " + moyen + ")", { boucle, moyen });
     ok(d.sDeb >= 30 && d.vDeb >= 30 && d.sMoy >= 60 && d.sMoy <= 120 && d.vMoy >= 60 && d.vMoy <= 120 && d.sBon >= 115 && d.sBon <= 200 && d.vBon >= 115 && d.vBon <= 200, "durées : un débutant tient 30 s ou plus, un moyen 1 à 2 min, un bon 2 à 3 min, dans les deux jeux", d); }
 
   console.log("\nCaptures : " + DOSSIER);

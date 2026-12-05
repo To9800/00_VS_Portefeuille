@@ -22,12 +22,14 @@
 const SEM_DEBUT = 20270101, SEM_TOL_MIN = 5;
 /** les petits jeux, mois par mois : { aaaamm: { 1: petit jeu n°1, 2: petit jeu n°2 } } (les mêmes que le serveur, VS_SEM_JEUX) ;
     un mois sans jeu construit n'a pas de ligne (rien ne s'affiche ce mois-là) */
-const SEM_JEUX = { 202701: { 1: "marteleurs", 2: "embuscade" }, 202702: { 1: "sortileges", 2: "vif" } };
+const SEM_JEUX = { 202701: { 1: "marteleurs", 2: "embuscade" }, 202702: { 1: "sortileges", 2: "vif" }, 202703: { 1: "cartes", 2: "tasses" } };
 /** les jours de chaque petit jeu : n°1 du 8 au 18, n°2 du 19 à la fin du mois (comme le serveur, VS_SEM_JOURS) */
 const SEM_JOURS = [[8, 18], [19, 31]];
 /** 🎁 un petit jeu à venir est-il une surprise (ni nom ni icône avant son 1er jour) ? Réglage unique, À VALIDER PAR THÉO : false = comme avant
     (nom et icône visibles, « 🔒 ouvre le … »). Le même au serveur (VS_SEM_SURPRISE, Semaine.js). `let` : les tests essaient les deux. */
 let SEM_SURPRISE = false;
+/* ⚠️ Pour plus tard, si Théo choisit « surprise » (true) : le nom et l'icône des jeux à venir sont encore dans PJ_CAT (js/23-pj.js) et
+   SEM_JEUX, chargés au démarrage (un curieux peut les lire dans le code) ; il faudra les en sortir (ex. catalogue servi par le serveur le jour J). */
 const SEM_MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 /* l'horloge : dès le démarrage, l'écart déjà connu avec le serveur (celui de l'Avent, gardé sur l'appareil), puis celui de chaque réponse.
    Relecture (03/12) : un téléphone dont on avance la date ne montre rien. La carte n'apparaît qu'une fois l'heure CONFIRMÉE par le serveur :

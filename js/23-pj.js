@@ -44,6 +44,10 @@
      def.poser / glisser / lever (G, x, y, stamp, e)   (option, février 2027) les jeux qui SUIVENT le doigt (tracer, garder appuyé) : le
                               premier doigt posé seulement ; le jeu note lui-même ses gestes avec G.noter([valeurs…], stamp) (false = ignoré).
                               Avec def.poser, un toucher ne fait plus de geste tout seul et la touche Espace ne sert pas.
+     def.intro()              (option) un bout de HTML sous les règles de l'intro (ex. les signes en petites images)
+   🛡️ Garde-fou (tous les petits jeux) : quand la trace atteindrait PJ_TRACE_GARDE caractères (8 800, le serveur en accepte 9 000), les
+   nouveaux gestes ne sont plus ni joués ni notés : l'appli et le serveur rejouent toujours exactement les mêmes gestes, et une partie
+   honnête n'est jamais refusée pour « trace trop longue ».
    Le moteur commun (jeuPJ) s'occupe du reste, pareil pour tous les jeux : écran d'intro (règles, record, choix des fantômes), jeton de départ,
    3 cœurs et score en haut, fantômes (👑 le 1er et 👻 mon record, montrés comme une bulle de score au même instant de la partie : le serveur
    rejoue la partie du 1er et n'envoie que sa courbe de score, jamais ses gestes), fin de partie, envoi, file hors réseau, aperçu admin.
@@ -112,14 +116,19 @@ function pjCourbeLire_(s) {
   const o = []; for (let i = 0; i < s.length; i += 3) o.push(PJ_B64_.indexOf(s[i]) * 4096 + PJ_B64_.indexOf(s[i + 1]) * 64 + PJ_B64_.indexOf(s[i + 2])); return o;
 }
 /* PJ-COMMUN>> */
+/** 🛡️ la trace n'atteint jamais la limite du serveur (traceMax 9 000) : au-delà de 8 800 caractères, plus aucun geste n'est joué ni noté (voir noter) */
+const PJ_TRACE_GARDE = 8800;
 
 /* ---------- 📇 LE CATALOGUE : ce qu'il faut savoir d'un jeu AVANT de l'avoir chargé (carte, classement, aperçu) ----------
    apercu = le classement INVENTÉ de l'aperçu admin (jamais de vrais prénoms). */
 const PJ_CAT = {
   marteleurs: { nom: "Les marteleurs", ico: "🥁", unite: "points", champs: 1, apercu: [["Pilote A", 412], ["Pilote B", 287], ["Pilote C", 133]] },
   embuscade: { nom: "L'embuscade Fremen", ico: "🗡️", unite: "points", champs: 3, apercu: [["Pilote B", 96], ["Pilote A", 71], ["Pilote C", 38]] },
-  sortileges: { nom: "Les sortilèges", ico: "🪄", unite: "sorts", champs: 6, apercu: [["Pilote A", 131], ["Pilote C", 88], ["Pilote B", 42]] },
-  vif: { nom: "Le vif d'or", ico: "✨", unite: "points", champs: 2, apercu: [["Pilote B", 3240], ["Pilote A", 2175], ["Pilote C", 812]] }
+  sortileges: { nom: "Les sortilèges", ico: "🪄", unite: "sorts", champs: 13, apercu: [["Pilote A", 131], ["Pilote C", 88], ["Pilote B", 42]] },
+  vif: { nom: "Le vif d'or", ico: "✨", unite: "points", champs: 2, apercu: [["Pilote B", 3240], ["Pilote A", 2175], ["Pilote C", 812]] },
+  // mars 2027 (« Le pays des merveilles ») : js/pj/cartes.js, js/pj/tasses.js
+  cartes: { nom: "Le château de cartes", ico: "🃏", unite: "étages", champs: 1, apercu: [["Pilote C", 96], ["Pilote A", 61], ["Pilote B", 27]] },
+  tasses: { nom: "Le chat sous les tasses", ico: "🎩", unite: "trouvailles", champs: 2, apercu: [["Pilote A", 21], ["Pilote B", 14], ["Pilote C", 6]] }
 };
 /** le jeu : le catalogue (toujours là), et le jeu complet une fois chargé */
 const PJ_JEUX = {}, PJ_CHARGE = {};
@@ -219,12 +228,12 @@ function jeuPJ(zone, id, o) {
   let moi = ""; try { moi = moiVrai() || ""; } catch (e) { }
   const graine = () => pjGraine_(id, o.cle, moi, C.parJoueur);
   function nouveau(enJeu) {
-    G = { W, H, t: 0, horloge: G ? G.horloge : 0, ts: 0, enJeu, fin: false, V: {}, E: M.nouvelle(graine()), gestes: [], couleur: pjCouleur(), apercu: !!o.apercu, vies0: 0 };
+    G = { W, H, t: 0, horloge: G ? G.horloge : 0, ts: 0, enJeu, fin: false, V: {}, E: M.nouvelle(graine()), gestes: [], taille: 0, tDernier: 0, couleur: pjCouleur(), apercu: !!o.apercu, vies0: 0 };
     G.vies0 = G.E.vies; G.noter = noter;
     if (enJeu) G.fants = avFantFiltre(pjFantomesPartie(id, o.cle, o.apercu));
   }
   const htmlIntro = () => '<span class="avj-ico" aria-hidden="true">' + C.ico + '</span><p class="avj-parcours">🧭 ' + (C.parJoueur ? "Ta grille, de même difficulté pour tous" : "La même partie pour tout le monde") + "</p>" +
-    '<ul class="pj-regles">' + (def.regles || []).map(r => "<li>" + esc(r) + "</li>").join("") + '</ul><p class="avj-rec"></p><button class="btn acc" type="button" data-semj="go">▶ Jouer</button><div class="avj-fant" hidden></div>';   // « Jouer » avant les fantômes : toujours visible sans faire défiler
+    '<ul class="pj-regles">' + (def.regles || []).map(r => "<li>" + esc(r) + "</li>").join("") + "</ul>" + (def.intro ? def.intro() : "") + '<p class="avj-rec"></p><button class="btn acc" type="button" data-semj="go">▶ Jouer</button><div class="avj-fant" hidden></div>';   // « Jouer » avant les fantômes : toujours visible sans faire défiler
   const majRecord = () => { const r = o.apercu ? undefined : semRecords()[o.cle], z = voile.querySelector(".avj-rec"); if (z) z.textContent = r !== undefined ? "🏅 Ton record : " + fmt(r) : ""; };
   function majLegende() { try { avFantChoix(voile.querySelector(".avj-fant"), pjFantomesPartie(id, o.cle, o.apercu), majLegende); } catch (e) { } }
   const direVoile = (b, t) => { let m = voile.querySelector(".avj-pause"); if (!m) { m = document.createElement("p"); m.className = "avj-pause"; m.setAttribute("aria-live", "polite"); b.before(m); } m.textContent = t; };
@@ -280,7 +289,9 @@ function jeuPJ(zone, id, o) {
     const now = performance.now(), s = typeof stamp === "number" && stamp > 0 && stamp <= now + 5 && stamp > now - 250 ? stamp : now;
     let t = Math.round((G.t + (G.ts ? (s - G.ts) / 1000 : 0)) * 1000); t = Math.max(t, Math.ceil(G.E.t), 0); t = Math.min(t, Math.ceil(G.E.t) + 250);
     const g = [t].concat(vals); let r = false;
-    try { r = M.geste(G.E, g); if (r !== false) G.gestes.push(g); vider(); if (G.E.fini) terminer(); } catch (e) { console.error(e); }
+    const cout = 2 * C.champs + 2 * Math.floor(Math.max(0, t - G.tDernier) / 4095);   // ce que ce geste ajouterait à la trace (pjCoder_)
+    if (G.taille + cout > PJ_TRACE_GARDE) return false;   // 🛡️ trace presque pleine : le geste n'est ni joué ni noté (l'appli et le serveur restent d'accord)
+    try { r = M.geste(G.E, g); if (r !== false) { G.gestes.push(g); G.taille += cout; G.tDernier = t; } vider(); if (G.E.fini) terminer(); } catch (e) { console.error(e); }
     return r;
   }
   /** un toucher : l'instant et, si le jeu le note, l'endroit */

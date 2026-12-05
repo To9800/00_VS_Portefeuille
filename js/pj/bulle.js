@@ -254,7 +254,7 @@ pjEnregistrer("bulle", {
     if (ev.k === "bulle") { if (ev.f === 2 && ev.n > 2 && V.myr0 === undefined) V.myr0 = ev.n; else if (V.myr0 !== undefined && ev.n > V.myr0) V.vus.myr = true; }
     else if (ev.k === "appui") pjSon("lancer");
     else if (ev.k === "encaisse") { V.envol = { R: bulleR(ev.s), f: ev.f, h: G.horloge };
-      const hm = G.horloge + (reduit ? 0 : .3);   // le mot arrive quand la bulle encaissée s'est envolée (jamais l'un sur l'autre)
+      const hm = G.horloge + (reduit ? 0 : .35);   // le mot arrive quand la bulle encaissée s'est envolée (0,3 s ; jamais l'un sur l'autre)
       V.msg = ev.bonus ? { txt: "✨ Juste avant l'éclatement ! +" + (ev.pts + ev.bonus), col: "#FFE27A", h: hm } : { txt: "✓ Bulle encaissée : +" + ev.pts, col: "#BFE6FF", h: hm };
       if (ev.bonus) { pjSon("parfait"); pjSon("ralenti", .06); } else pjSon("touche"); }
     else if (ev.k === "boum") { const R = bulleR(ev.s), P = BULLE_PARFUMS[ev.f];

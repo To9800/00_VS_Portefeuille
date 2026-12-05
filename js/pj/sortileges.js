@@ -11,6 +11,8 @@
      de l'écran (sans points, il protège). Un spectre qui touche les remparts = une vie (3 vies).
    · Un sort raté (pas reconnu, ou aucun spectre ne porte ce signe) : 💨 pschitt, la baguette se tait 0,8 s, et 3 ratés d'affilée = une vie
      (tracer les 5 signes en boucle sans viser ne paie pas).
+   · Chaque spectre (couloir, signes) est tiré de la graine du mois ET de l'instant du dernier trait (Théo, 05/12/2026) : une partie
+     différente à chaque fois, même difficulté.
    · Le serveur rejoue la partie avec les instants et les traits (codés en 15 directions) : app_scripts/versus/PJ_Sortileges.js, copie
      exacte du bloc MOTEUR. Le moteur reconnaît le signe lui-même (le même calcul ici et au serveur). */
 "use strict";
@@ -84,12 +86,13 @@ function pjMoteurSortileges_() {
     return 100 * net >= 55 * tout ? 2 : 3;
   }
   function nouvelle(graine) {
-    return { graine: graine, rp: pjAlea_(graine), t: 0, vies: VIES, score: 0, serie: 0, serieMax: 0, gardiens: 0, rates: 0, sorts: [0, 0, 0, 0, 0],
+    return { graine: graine, t: 0, vies: VIES, score: 0, serie: 0, serieMax: 0, gardiens: 0, rates: 0, sorts: [0, 0, 0, 0, 0],
       fini: false, fin: 0, spectres: [], prochain: 1500, lane: 2, dernierSigne: -1, dernier: -1e9, bloque: 0, ratesSuite: 0, n: 0, ev: [] };
   }
-  /** le prochain spectre (à ts ms) : un couloir, un signe (deux plus tard), parfois un signe qui changera à mi-chemin */
+  /** le prochain spectre (à ts ms) : un couloir, un signe (deux plus tard), parfois un signe qui changera à mi-chemin ; tirés de la graine ET
+      de l'instant du dernier trait (Théo, 05/12/2026 : une partie différente à chaque fois) */
   function lancer(E, ts) {
-    const rp = E.rp, n = nbSignes(ts);
+    const rp = pjAlea_(E.graine + '·spectre·' + E.n + '·' + E.dernier), n = nbSignes(ts);
     let l = Math.floor(rp() * 4); if (l >= E.lane) l++; E.lane = l;
     let g1 = POOL[Math.floor(rp() * n)]; if (g1 === E.dernierSigne) g1 = POOL[Math.floor(rp() * n)];
     const s = { id: E.n++, x: LANES[l], t0: ts, d: descente(ts), g: [g1], i: 0, m: null, mort: -1, fin: 0 };
@@ -131,7 +134,7 @@ function pjMoteurSortileges_() {
     return true;
   }
   /** le meilleur score possible à t ms : chaque signe de chaque spectre parti d'ici là (le gardien ne donne pas de point) */
-  function max(graine, t) { const E = nouvelle(graine); let n = 0; while (E.prochain <= t) n += lancer(E, E.prochain).g.length; return n; }
+  function max(graine, t) { let w = 1500, n = 0; while (w <= t) { n += w >= PALIERS[2] ? 2 : 1; w += intervalle(w); } return n; }   // au plus : deux signes par spectre dès qu'ils existent (ils dépendent des traits)
   return { nouvelle: nouvelle, avancer: avancer, geste: geste, max: max, coder: coder, lire: lire, reconnaitre: reconnaitre, signe: signe, y: y,
     intervalle: intervalle, descente: descente, PALIERS: PALIERS, CALME: CALME, NOMS: NOMS, Y0: Y0, YF: YF, GARDIEN: GARDIEN, PSCHITT: PSCHITT, RATES_VIE: RATES_VIE };
 }

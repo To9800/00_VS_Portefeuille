@@ -253,9 +253,9 @@ module.exports = async function testerHabillage(H) {
   await b.close();
 
   /* ================= 8 · le rythme du jeu d'origine (20 parties de robots par niveau) et le robot « humain parfait » ================= */
-  { const st = o => { const l = []; for (let s = 1; s <= 20; s++) l.push(X.bot(G, Object.assign({ seed: s }, o)).fin / 1000); l.sort((a, b) => a - b); return Math.round(l[10]); };
+  { const st = o => { const l = []; for (let s = 1; s <= 60; s++) l.push(X.bot(G, Object.assign({ seed: s }, o)).fin / 1000); l.sort((a, b) => a - b); return Math.round(l[30]); };
     const d = { deb: st(B.niv[0]), moy: st(B.niv[1]), bon: st(B.niv[2]) }, maxMoy = H.moyMax || 70;
-    console.log("   durées médianes (s) sur 20 parties, graine " + deMois + " : débutant " + d.deb + ", moyen " + d.moy + ", bon " + d.bon);
+    console.log("   durées médianes (s) sur 60 parties (chaque partie est différente), graine " + deMois + " : débutant " + d.deb + ", moyen " + d.moy + ", bon " + d.bon);
     ok(d.deb >= 28 && d.deb <= 50 && d.moy >= 48 && d.moy <= maxMoy && d.bon >= 82 && d.bon <= 122, "rythme du jeu d'origine gardé : un débutant ~30-50 s, un moyen ~50-" + (maxMoy === 70 ? "65" : maxMoy) + " s, un bon ~85-120 s", d);
     // l'humain parfait (réaction 0,25 s, sans erreur) : rien d'impossible au début (aucune vie perdue avant 45 s), mais il finit par perdre
     const v0 = DEF.moteur().nouvelle(G).vies, perte = [], fins = [];

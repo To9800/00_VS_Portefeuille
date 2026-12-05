@@ -12,7 +12,7 @@
    2. chaque jeu joué EN ENTIER par un pilote automatique (il touche l'écran comme un joueur), envoyé au serveur, REJOUÉ par le serveur et
       accepté avec le même score ; le fantôme du 1er (sa courbe de score) ; captures de l'intro et de deux moments de jeu.
    3. un score trafiqué dans l'appli : refusé par le serveur ; une partie rejouée dans Firefox donne le même score dans le serveur.
-   4. l'aperçu admin : jouable, rien n'est envoyé ; un onglet par mois prêt (janvier → août).
+   4. l'aperçu admin : jouable, rien n'est envoyé ; un onglet par mois prêt (janvier → novembre).
    5. la montée de la difficulté (tempo, fenêtre, cadence) et les durées de robots moyens et bons.
    0 erreur JS partout. */
 const { chromium, firefox } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
@@ -276,7 +276,7 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
     ok(!!tuile && /Les petits jeux de 2027/.test(tuile) && !/36/.test(tuile), "🛠️ Admin › Aperçus : la tuile s'appelle « Les petits jeux de 2027 » (" + tuile + ")");
     await p.click("[data-basem]"); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
     const a = await p.evaluate(() => { const ov = document.querySelector(".sem-ov"); return { tabs: [...ov.querySelectorAll("[data-sem-tab]")].map(x => x.innerText.trim()), h: ov.querySelector(".sem-k").textContent, jeu: ov.querySelector("h3").innerText, clas: ov.querySelector(".sem-clas").innerText }; });
-    ok(a.tabs.join() === "janv.,févr.,mars,avr.,mai,juin,juil.,août" && /Petit jeu de janvier · aperçu/i.test(a.h) && /marteleurs/i.test(a.jeu) && /Pilote A/.test(a.clas), "l'aperçu s'ouvre sur 🥁 les marteleurs (janvier), un onglet par mois prêt (janvier → août) et un classement INVENTÉ", a);
+    ok(a.tabs.join() === "janv.,févr.,mars,avr.,mai,juin,juil.,août,sept.,oct.,nov." && /Petit jeu de janvier · aperçu/i.test(a.h) && /marteleurs/i.test(a.jeu) && /Pilote A/.test(a.clas), "l'aperçu s'ouvre sur 🥁 les marteleurs (janvier), un onglet par mois prêt (janvier → novembre) et un classement INVENTÉ", a);
     for (const [cle, jeu] of [["202701-1", "marteleurs"], ["202705-1", "embuscade"]]) {
       if (jeu === "embuscade") await p.evaluate(() => { SEM_JEUX[202705] = "embuscade"; ouvrirSemaine("202705-1", { apercu: true }); });   // la réserve : placée pour le test
       else await p.evaluate(c => { const t = document.querySelector('[data-sem-tab="' + c + '"]'); if (t) t.click(); }, cle);
@@ -304,11 +304,11 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
     const n30 = E.max(ge0, 30000) / 2, n120 = (E.max(ge0, 120000) - E.max(ge0, 90000)) / 2;   // max = 2 points par ornithoptère parti
     console.log("   embuscade · ornithoptères : " + n30 + " pendant les 30 premières s, " + n120 + " entre 90 et 120 s");
     ok(n120 > 2 * n30, "embuscade : la cadence monte (" + n30 + " ornithoptères les 30 premières secondes, " + n120 + " entre 1 min 30 et 2 min)", { n30, n120 });
-    const st = (bot, gr, o) => { const l = []; for (let s = 1; s <= 20; s++) l.push(bot(gr, Object.assign({ seed: s }, o)).fin / 1000); l.sort((a, b) => a - b); return Math.round(l[10]); };
+    const st = (bot, gr, o) => { const l = []; for (let s = 1; s <= 60; s++) l.push(bot(gr, Object.assign({ seed: s }, o)).fin / 1000); l.sort((a, b) => a - b); return Math.round(l[30]); };
     const gm = sb.pjGraine_("marteleurs", "202701-1", "", false), ge = sb.pjGraine_("embuscade", "202701-2", "", false);
     const d = { mDeb: st(X.botMarteleurs, gm, { sig: 80 }), mMoy: st(X.botMarteleurs, gm, { sig: 32, pente: .5 }), mBon: st(X.botMarteleurs, gm, { sig: 22, pente: .35 }),
       eDeb: st(X.botEmbuscade, ge, { tau: 180, vent: .7, reac: 700, doigt: 14 }), eMoy: st(X.botEmbuscade, ge, { tau: 90, vent: .4, reac: 450, doigt: 8 }), eBon: st(X.botEmbuscade, ge, { tau: 55, vent: .25, reac: 320, doigt: 6 }) };
-    console.log("   durées médianes (s) sur 20 parties : marteleurs débutant " + d.mDeb + ", moyen " + d.mMoy + ", bon " + d.mBon + " · embuscade débutant " + d.eDeb + ", moyen " + d.eMoy + ", bon " + d.eBon);
+    console.log("   durées médianes (s) sur 60 parties (chaque partie est différente) : marteleurs débutant " + d.mDeb + ", moyen " + d.mMoy + ", bon " + d.mBon + " · embuscade débutant " + d.eDeb + ", moyen " + d.eMoy + ", bon " + d.eBon);
     const R = (a, b, c) => a >= 28 && a <= 50 && b >= 48 && b <= 70 && c >= 82 && c <= 122;   // rythme demandé par Théo (05/12/2026) : ~30-40 s, ~50-65 s, ~85-110 s
     ok(R(d.mDeb, d.mMoy, d.mBon) && R(d.eDeb, d.eMoy, d.eBon), "durées : un débutant tient ~30-40 s, un moyen ~50-65 s, un bon ~85-110 s, dans les deux jeux", d);
     /* 🗡️ « si le couteau touche À L'ÉCRAN l'ornithoptère, il est abattu » : les vrais dessins tracés sur une fausse toile, à chaque milliseconde */

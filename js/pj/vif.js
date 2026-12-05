@@ -7,7 +7,8 @@
    · Montée (Théo, 05/12/2026 : plus vite) : 10 s de prise en main, puis le vif accélère et tourne de plus en plus sec ; des cognards dès
      11 s, de plus en plus souvent ; dès 24 s il disparaît par instants (une lueur seulement) ; la jauge se vide de plus en plus vite.
    · Points : 1 par vingtième de seconde collé au vif (20 par seconde) + 100 par capture complète. 3 vies.
-   · Trajet du vif et des cognards : le même pour tout le monde (graine fixe). Le serveur rejoue la partie avec les positions du doigt notées
+   · Trajet du vif et des cognards : tirés de la graine du mois ET du dernier geste, instant et case du doigt (une partie différente à chaque fois, même
+     difficulté). Le serveur rejoue la partie avec les positions du doigt notées
      (app_scripts/versus/PJ_Vif.js, copie exacte du bloc MOTEUR). */
 "use strict";
 
@@ -16,7 +17,7 @@
    (64 colonnes de 5 px × 62 lignes de 6,5 px : v = colonne × 64 + ligne) ou 4095 = doigt levé. L'appli note une case au plus toutes les
    0,1 s (0,125 s après 1 min, 0,16 s après 2 min 30) : le serveur voit exactement le même doigt que l'appli. */
 function pjMoteurVif_() {
-  const VIES = 3, PAS = 50, R = 38, RC = 24, J0 = 400, JMAX = 1000, JCAP = 700, GAIN = 6, BONUS = 100, ETOURDI = 700, LEVE = 4095, DEBUT = 1500, CHOC = 350;
+  const AVANCE = 3000, VIES = 3, PAS = 50, R = 38, RC = 24, J0 = 400, JMAX = 1000, JCAP = 700, GAIN = 6, BONUS = 100, ETOURDI = 700, LEVE = 4095, DEBUT = 1500, CHOC = 350;
   const X0 = 40, X1 = 280, Y0 = 84, Y1 = 296;
   /** le rythme (Théo, 05/12/2026 : « au début il ne se passe rien ») : 10 s de prise en main, puis l'horloge de la difficulté (dd) tourne
       3 fois plus vite que le temps de jeu jusqu'à 39 s, puis 0,6 fois ; les cognards arrivent à COGNARDS, le vif disparaît par instants dès INVIS
@@ -32,15 +33,17 @@ function pjMoteurVif_() {
   const traversee = t => Math.max(780, 1500 - Math.floor(Math.max(0, dd(t) - 12000) * 5 / 1000));        // ms pour traverser l'écran
   const entreCognards = t => Math.max(2000, 5600 - Math.floor(Math.max(0, dd(t) - 12000) * 22 / 1000));  // ms entre deux cognards : 5,6 s → 2 s
   function nouvelle(graine) {
-    const E = { graine: graine, rv: pjAlea_(graine + '·vif'), rc: pjAlea_(graine + '·cognards'), ri: pjAlea_(graine + '·lueur'), t: 0, k: 0, vies: VIES,
+    const E = { graine: graine, dernier: 0, t: 0, k: 0, vies: VIES,
       score: 0, colles: 0, captures: 0, chocs: 0, echappes: 0, jauge: J0, fini: false, fin: 0, v: LEVE, doigt: null, etourdi: 0, colle: false, vis: true,
       wp: [{ x: 160, y: 190, t: 0 }, { x: 160, y: 190, t: DEBUT }], iw: 0, inv: [], ii: 0, cog: [], cProchain: COGNARDS, n: 0, ev: [] };
     return E;
   }
-  /** le trajet du vif (des zigs), tiré à l'avance jusqu'à t */
+  /** le trajet du vif (des zigs), tiré à l'avance jusqu'à t : chaque zig vient de la graine ET de l'instant du dernier geste du doigt (Théo,
+      05/12/2026 : une partie différente à chaque fois). Il n'est tiré qu'au début d'un pas (AVANCE ms d'avance, voir pas) : l'appli et le
+      serveur le tirent donc au même moment de la partie, avec le même dernier geste. */
   function etendre(E, t) {
     while (E.wp[E.wp.length - 1].t < t) {
-      const a = E.wp[E.wp.length - 1], p = E.wp[E.wp.length - 2], b = biais(a.t), e = ecart(a.t), r1 = E.rv(), r2 = E.rv();
+      const a = E.wp[E.wp.length - 1], p = E.wp[E.wp.length - 2], b = biais(a.t), e = ecart(a.t), rv = pjAlea_(E.graine + '·zig·' + E.wp.length + '·' + E.dernier), r1 = rv(), r2 = rv();
       let x = a.x + (a.x - p.x) * b + (r1 * 2 - 1) * e, y = a.y + (a.y - p.y) * b + (r2 * 2 - 1) * e;
       x = x < X0 ? X0 + (X0 - x) / 2 : x > X1 ? X1 - (x - X1) / 2 : x; y = y < Y0 ? Y0 + (Y0 - y) / 2 : y > Y1 ? Y1 - (y - Y1) / 2 : y;
       x = Math.max(X0, Math.min(X1, x)); y = Math.max(Y0, Math.min(Y1, y));
@@ -57,14 +60,14 @@ function pjMoteurVif_() {
   /** le vif est-il visible à t ? (dès INVIS, il disparaît par instants : 0,4 s, puis jusqu'à 1 s) */
   function visible(E, t) {
     if (t < INVIS) return true;
-    while (!E.inv.length || E.inv[E.inv.length - 1].a <= t) { const d = E.inv.length ? E.inv[E.inv.length - 1].b : INVIS, a = d + 3500 + Math.floor(E.ri() * 3500);
+    while (!E.inv.length || E.inv[E.inv.length - 1].a <= t) { const d = E.inv.length ? E.inv[E.inv.length - 1].b : INVIS, a = d + 3500 + Math.floor(pjAlea_(E.graine + '·lueur·' + E.inv.length + '·' + E.dernier)() * 3500);
       E.inv.push({ a: a, b: a + 400 + Math.min(600, Math.floor((a - INVIS) / 100)) }); }
     while (E.ii < E.inv.length - 1 && E.inv[E.ii].b <= t) E.ii++;
     const w = E.inv[E.ii]; return !(t >= w.a && t < w.b);
   }
   /** un cognard : il entre par un bord et passe là où le vif sera au milieu de sa traversée */
   function lancerCognard(E, ts) {
-    const te = ts + alerte(ts), D = traversee(ts), P = vif(E, te + Math.floor(D / 2)), g = E.rc() < 0.5, ye = Math.max(40, Math.min(360, P.y + (E.rc() - 0.5) * 200));
+    const rc = pjAlea_(E.graine + '·cognard·' + E.n + '·' + E.dernier), te = ts + alerte(ts), D = traversee(ts), P = vif(E, te + Math.floor(D / 2)), g = rc() < 0.5, ye = Math.max(40, Math.min(360, P.y + (rc() - 0.5) * 200));
     const ex = g ? -24 : 344; E.cog.push({ id: E.n++, ts: ts, te: te, D: D, x0: ex, y0: ye, x1: 2 * P.x - ex, y1: 2 * P.y - ye, choc: 0 });
     E.cProchain = ts + entreCognards(ts);
   }
@@ -72,7 +75,8 @@ function pjMoteurVif_() {
   function vie(E, T, k) { E.vies--; if (E.ev) E.ev.push({ k: k, t: T, vies: E.vies }); if (E.vies <= 0) { E.fini = true; E.fin = T; } }
   /** un pas de 50 ms */
   function pas(E, T) {
-    const vis = visible(E, T), P = vif(E, T); E.vis = vis;
+    etendre(E, T + AVANCE);   // le trajet tiré d'avance (plus loin que tout ce qu'on lui demande : cognards ≤ 2,5 s, dessin)
+    const vis = E.parfait || visible(E, T), P = vif(E, T); E.vis = vis;
     if (E.parfait) { if (vis) { E.score++; E.jauge += GAIN; if (E.jauge >= JMAX) { E.jauge -= JCAP; E.score += BONUS; } } return; }
     while (E.cProchain <= T) lancerCognard(E, E.cProchain);
     for (let i = E.cog.length - 1; i >= 0; i--) if (T > E.cog[i].te + E.cog[i].D) E.cog.splice(i, 1);
@@ -94,12 +98,12 @@ function pjMoteurVif_() {
   function geste(E, g) {
     if (E.fini) return false; avancer(E, g[0]); if (E.fini) return false;
     const v = g[1]; if (!(v >= 0 && v <= LEVE) || v === E.v) return false;
-    E.v = v; E.doigt = v === LEVE ? null : { x: Math.floor(v / 64) * 5 + 2.5, y: (v % 64) * 6.5 + 3 };
+    E.v = v; E.dernier = g[0] * 4096 + v; E.doigt = v === LEVE ? null : { x: Math.floor(v / 64) * 5 + 2.5, y: (v % 64) * 6.5 + 3 };
     return true;
   }
   /** la case du filet (x, y en px de la toile 320 × 400) */
   function coder(x, y) { return Math.max(0, Math.min(63, Math.round((x - 2.5) / 5))) * 64 + Math.max(0, Math.min(61, Math.round((y - 3) / 6.5))); }
-  /** le meilleur score possible à t ms : collé au vif à chaque pas où il se voit, sans jamais un cognard */
+  /** le meilleur score possible à t ms : collé au vif à chaque pas, sans jamais un cognard (ses disparitions dépendent des gestes : on les oublie, c'est un plafond) */
   function max(graine, t) { const E = nouvelle(graine); E.parfait = true; E.ev = null; avancer(E, t); return E.score; }
   return { nouvelle: nouvelle, avancer: avancer, geste: geste, max: max, coder: coder, vif: vif, visible: visible, cognard: cognard, alerte: alerte,
     CALME: CALME, COGNARDS: COGNARDS, INVIS: INVIS, R: R, RC: RC, JMAX: JMAX, JCAP: JCAP, LEVE: LEVE, DEBUT: DEBUT, PAS: PAS, BONUS: BONUS };

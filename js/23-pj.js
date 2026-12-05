@@ -63,6 +63,12 @@
    rejoue la partie du 1er et n'envoie que sa courbe de score, jamais ses gestes), fin de partie, envoi, file hors réseau, aperçu admin.
    Toucher : un doigt posé = un geste (t = l'instant du toucher, rattrapé sur l'horloge du jeu) ; au clavier (ordinateur), Espace = toucher au centre.
 
+   ── UNE PARTIE DIFFÉRENTE À CHAQUE FOIS (Théo, 05/12/2026 : « si c'est identique, ça va être vite chiant ») ──────────────────
+   Le hasard d'un moteur vient de la graine du mois ET d'un geste déjà joué (son instant à la milliseconde, E.dernier), jamais de la graine
+   seule : chaque partie est différente, le serveur la recalcule depuis la trace, la difficulté (rythme, paliers) ne change pas. Ce qui est
+   tiré d'avance (mesures, trajet…) l'est à un moment fixe de la partie (dans avancer), jamais pendant le dessin. Le plafond M.max ne dépend
+   donc plus du tirage : il compte le plus serré possible. PJ_CAT[id].fixe = true : la même partie pour tous (l'intro le dit).
+
    ── CASSE-TÊTE (une grille par joueur) ─────────────────────────────────────────────────────────────────────
    PJ_CAT[id].parJoueur = true (et VS_PJ.<id>.parJoueur = true) : la graine devient « pj·<id>·<aaaamm-n>·<prénom> » (pjGraine_) : chacun a SA
    grille, toujours la même pour lui. Le moteur doit garantir la même difficulté pour tous à partir de la graine (ex. tirer des grilles jusqu'à en
@@ -149,7 +155,7 @@ const PJ_CAT = {
   // octobre 2027 (« La Chocolaterie ») : js/pj/bulle.js (le pari « jusqu'où j'ose » : gonfler la bulle de chewing-gum)
   bulle: { nom: "La bulle de Violette", ico: "🫧", unite: "points", champs: 2, apercu: [["Pilote C", 812], ["Pilote A", 540], ["Pilote B", 236]] },
   // novembre 2027 (« Le Mur des titans ») : js/pj/nuque.js (trancher d'un coup sec, dans le sens de la flèche)
-  nuque: { nom: "La nuque du Titan", ico: "🗡️", unite: "nuques", champs: 8, apercu: [["Pilote B", 118], ["Pilote A", 74], ["Pilote C", 39]] },
+  nuque: { nom: "La nuque du Titan", ico: "🗡️", unite: "nuques", champs: 8, fixe: true, apercu: [["Pilote B", 118], ["Pilote A", 74], ["Pilote C", 39]] },
   // 🎭 mai → août 2027 : les 4 jeux de la réserve reviennent avec un NOUVEL HABILLAGE (base = le jeu d'origine : même moteur, mêmes gestes,
   // même rythme ; js/pj/<id>.js ne contient que le décor, les textes et les sons ; voir pjHabiller plus bas)
   arcnavi: { nom: "L'arc des Na'vi", ico: "🏹", unite: "points", champs: 1, base: "fleches", apercu: [["Pilote A", 91], ["Pilote C", 47], ["Pilote B", 22]] },            // mai · Pandora
@@ -270,7 +276,7 @@ function jeuPJ(zone, id, o) {
     G.vies0 = G.E.vies; G.noter = noter;
     if (enJeu) G.fants = avFantFiltre(pjFantomesPartie(id, o.cle, o.apercu));
   }
-  const htmlIntro = () => '<span class="avj-ico" aria-hidden="true">' + C.ico + '</span><p class="avj-parcours">🧭 ' + (C.parJoueur ? "Ta grille, de même difficulté pour tous" : "La même partie pour tout le monde") + "</p>" +
+  const htmlIntro = () => '<span class="avj-ico" aria-hidden="true">' + C.ico + '</span><p class="avj-parcours">🧭 ' + (C.parJoueur ? "Ta grille, de même difficulté pour tous" : C.fixe ? "La même partie pour tout le monde" : "Une partie différente à chaque fois, aussi dure pour tous") + "</p>" +
     '<ul class="pj-regles">' + (def.regles || []).map(r => "<li>" + esc(r) + "</li>").join("") + "</ul>" + (def.intro ? def.intro() : "") + '<p class="avj-rec"></p><button class="btn acc" type="button" data-semj="go">▶ Jouer</button><div class="avj-fant" hidden></div>';   // « Jouer » avant les fantômes : toujours visible sans faire défiler
   const majRecord = () => { const r = o.apercu ? undefined : semRecords()[o.cle], z = voile.querySelector(".avj-rec"); if (z) z.textContent = r !== undefined ? "🏅 Ton record : " + fmt(r) : ""; };
   function majLegende() { try { avFantChoix(voile.querySelector(".avj-fant"), pjFantomesPartie(id, o.cle, o.apercu), majLegende); } catch (e) { } }

@@ -64,17 +64,26 @@ const carte = p => p.evaluate(() => { const el = document.querySelector(".sem-bl
         a: at("202701-1", "a"), b: at("202701-1", "b"), c: at("202701-1", "c"), d: at("202701-1", "d"), e: at("202701-1", "e"), f: at("202701-2", "c"), g: at("202701-2", "g"), h: at("202701-2", "h") }; },
       { a: paris("2027-01-07 23:59"), b: paris("2027-01-08 00:00"), c: paris("2027-01-18 23:59"), d: paris("2027-01-19 00:04"), e: paris("2027-01-19 00:06"), g: paris("2027-01-31 23:59"), h: paris("2027-02-01 00:06") });
     ok(JSON.stringify(d.jours) === JSON.stringify([[20270108, 20270118, "marteleurs"], [20270119, 20270131, "embuscade"]]), "janvier : 🥁 les marteleurs du 8 au 18, 🗡️ l'embuscade du 19 au 31", d.jours);
-    ok(d.fev[0] === 20270218 && d.fev[1] === 20270228 && d.fev[2] === null && d.avr === 20270430, "février : n°1 jusqu'au 18, n°2 jusqu'au 28 (pas encore de jeu) ; avril : le n°2 finit le 30", d);
+    ok(d.fev[0] === 20270218 && d.fev[1] === 20270228 && d.fev[2] === "sortileges" && d.avr === 20270430, "février : n°1 (🪄 les sortilèges) jusqu'au 18, n°2 jusqu'au 28 ; avril : le n°2 finit le 30", d);
     ok(d.a === "avenir" && d.b === "ouvert" && d.c === "ouvert" && d.d === "ouvert" && d.e === "fini", "n°1 : à venir le 7 à 23 h 59, ouvert le 8 à 0 h, encore le 18 à 23 h 59 et le 19 à 0 h 04 (tolérance), fini à 0 h 06", d);
     ok(d.f === "avenir" && d.g === "ouvert" && d.h === "fini", "n°2 : à venir le 18, ouvert le 31 à 23 h 59, fini le 1er février à 0 h 06", d);
     const jj = await p.evaluate(ms => { const d0 = SEM_DECAL; SEM_DECAL = ms - Date.now(); const r = { m: semJouable("202701-1"), e: semJouable("202701-2"), em: semEtatDe(semDeCle("202701-1")) }; SEM_DECAL = d0; return r; }, paris("2027-01-19 00:03"));
     ok(jj.em === "ouvert" && !jj.m && jj.e, "le 19 à 0 h 03 : les marteleurs reçoivent encore les parties déjà parties, mais aucune NOUVELLE partie n'y démarre ; l'embuscade, oui", jj);
     const c = await carte(p);
     ok(c && c.length === 2 && c.every(l => /sem-avenir/.test(l.cl) && !l.jouer) && /ouvre le vendredi 8 janvier/.test(c[0].t) && /ouvre le mardi 19 janvier/.test(c[1].t), "le 5 janvier (la fouille) : la carte annonce les 2 petits jeux et leur jour d'ouverture", c);
+    ok(c && /marteleurs/i.test(c[0].t) && /embuscade/i.test(c[1].t) && !/surprise/i.test(c.map(l => l.t).join(" ")), "le 5 janvier (réglage 🎁 surprise à false, comme avant) : les 2 petits jeux à venir montrent leur nom", c);
     await p.evaluate(() => ouvrirSemaine("202701-1")); await p.waitForSelector(".sem-ov [data-semj='go']", { timeout: 8000 });
     await p.click(".sem-ov [data-semj='go']"); await p.waitForTimeout(300);
-    const f = await p.evaluate(() => ({ m: (document.querySelector(".sem-ov .avj-pause") || {}).innerText, en: (document.querySelector(".sem-ov").jeu.etat() || {}).enJeu }));
-    ok(/ouvre le vendredi 8 janvier/.test(f.m || "") && !f.en, "pas encore ouvert : « Jouer » ne démarre rien (" + f.m + ")", f);
+    const f0 = await p.evaluate(() => ({ m: (document.querySelector(".sem-ov .avj-pause") || {}).innerText, en: (document.querySelector(".sem-ov").jeu.etat() || {}).enJeu }));
+    ok(/ouvre le vendredi 8 janvier/.test(f0.m || "") && !f0.en, "pas encore ouvert : « Jouer » ne démarre rien (" + f0.m + ")", f0);
+    await p.evaluate(() => fermerSemaine()); await p.waitForTimeout(300);
+    // 🎁 le même jour, réglage « surprise » à true : ni nom ni icône, ne s'ouvre pas
+    await p.evaluate(() => { SEM_SURPRISE = true; [...document.scripts].filter(s => /js\/pj\//.test(s.src)).forEach(s => s.remove()); majVuesSemaine(); }); await p.waitForTimeout(200);
+    const cs = await carte(p);
+    ok(cs && cs.length === 2 && cs.every(l => /Petit jeu surprise/.test(l.t) && /🎁/.test(l.t) && !/marteleurs|embuscade/i.test(l.t) && !l.jouer), "le 5 janvier (surprise à true) : les 2 petits jeux à venir sont des surprises (🎁, ni nom ni icône du jeu)", cs);
+    const f = await p.evaluate(() => ({ ov: !!ouvrirSemaine("202701-1") }));
+    ok(!f.ov, "surprise à true : le petit jeu à venir ne s'ouvre pas, même en forçant", f);
+    await p.evaluate(() => { SEM_SURPRISE = false; });
     ok(!err.length, "le 5 janvier : 0 erreur JS", err); await ctx.close(); }
 
   /* 2 · avant le 1/1/2027 : rien ; un téléphone à la date avancée, sans l'heure du serveur : rien */
@@ -92,9 +101,15 @@ const carte = p => p.evaluate(() => { const el = document.querySelector(".sem-bl
   { const sb = serveur(); sb.quand("2027-01-25 10:00"); sb.PROPS["VS_SEM_202701-2"] = JSON.stringify({ Kévin: [40, 1], Théo: [31, 2] });
     const { ctx, p, err } = await ouvrir(b, { sb, quand: "2027-02-03 10:00" });
     const c = await carte(p);
-    ok(c && c.length === 1 && /embuscade/i.test(c[0].t) && /de janvier/.test(c[0].t) && /Fini · 🥇 Kévin/.test(c[0].t) && !c[0].jouer, "le 3 février : le n°2 de janvier, fini, reste affiché (🥇 Kévin) ; février n'a pas encore de jeu, rien d'autre", c);
-    const r = await p.evaluate(() => ({ a: ouvrirSemaine("202702-1"), b: semSemaines().map(S => S.cle) }));
-    ok(r.a === null && r.b.join() === "202701-2", "un petit jeu de février (pas encore construit) ne s'ouvre pas : rien de cassé", r);
+    ok(c && c.length === 3 && /embuscade/i.test(c[0].t) && /de janvier/.test(c[0].t) && /Fini · 🥇 Kévin/.test(c[0].t) && !c[0].jouer, "le 3 février : le n°2 de janvier, fini, reste affiché (🥇 Kévin)", c);
+    ok(c && c.slice(1).every(l => /sem-avenir/.test(l.cl) && !l.jouer) && /sortilèges/i.test(c[1].t) && /vif d'or/i.test(c[2].t) && /ouvre le lundi 8 février/.test(c[1].t) && /ouvre le vendredi 19 février/.test(c[2].t), "le 3 février (surprise à false) : les 2 petits jeux de février annoncés avec leur nom (ouvrent le 8 et le 19), pas jouables", c);
+    ok((await p.evaluate(() => semSemaines().map(S => S.cle).join())) === "202701-2,202702-1,202702-2", "la carte du 3 février : le n°2 de janvier, puis les 2 de février");
+    await p.locator(".sem-bloc").screenshot({ path: DOSSIER + "/carte-3-fevrier-annonce.png" });
+    await p.evaluate(() => { SEM_SURPRISE = true; majVuesSemaine(); }); await p.waitForTimeout(200);
+    const cs = await carte(p);
+    ok(cs && cs.length === 3 && cs.slice(1).every(l => /sem-avenir/.test(l.cl) && /Petit jeu surprise/.test(l.t) && !l.jouer && !/sortil|vif/i.test(l.t)) && /ouvre le lundi 8 février/.test(cs[1].t), "le 3 février (surprise à true) : les 2 petits jeux de février sont des surprises, sans leur nom", cs);
+    const r = await p.evaluate(() => ({ a: ouvrirSemaine("202702-1"), pj: [...document.scripts].some(s => /js\/pj\//.test(s.src)) }));
+    ok(r.a === null && !r.pj, "surprise à true : un petit jeu de février à venir ne s'ouvre pas et rien n'est chargé (js/pj/…)", r);
     await p.locator(".sem-bloc").screenshot({ path: DOSSIER + "/carte-3-fevrier.png" });
     ok(!err.length, "3 février : 0 erreur JS", err); await ctx.close(); }
 

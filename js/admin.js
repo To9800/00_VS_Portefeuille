@@ -70,6 +70,7 @@ function htmlOutils() {
   const ds = stock.get("versus.dateSim") || "", auj = maintenantReel();
   const dates = [["", "Aujourd'hui"]].concat(DATES_SIM.filter(([d]) => new Date(d + "T23:59:59").getTime() >= auj));
   let h = '<div class="adm-etiq">👁️ Voir comme un joueur, à la date</div><div class="chips adm-chips">' + dates.map(([d, l]) => '<button class="chip" type="button" data-dsim="' + d + '" aria-pressed="' + (vueJoueur() && ds === d) + '">' + esc(l) + "</button>").join("") + "</div>" +
+    htmlDateParDate() +
     admTuile('data-batres="1"', "🗝️", "Trésor en bac à sable", "sur la page Course, en 📺 Visite, avec un exemple inventé (rien n'est envoyé)") +
     admTuile('data-baunique="1"', "👑", "Cérémonie « Unique » du millionnaire", "le coffre royal ; aperçu pour toi seul, rien n'est enregistré ni envoyé");   // v21.86
   if (apercuVisible("avent")) h += admTuile('data-baavent="1"', "🎄", "Avent : toutes les cases", "jeux compris ; rien n'est gardé ni envoyé", '<em class="fin">→ ' + sortieApercu("avent") + "</em>");
@@ -79,6 +80,34 @@ function htmlOutils() {
       : '<p class="info">Toutes les règles sont déjà annoncées.</p>');
   }
   return h;
+}
+/** 📅 (Théo, 05/12/2026 : « la Vue joueur avec les différentes dates, comme ça je vois à peu près tout ce qui est affiché date par date ») ·
+    un mois au choix, puis ses jours clés : 1er (grand jeu), 7 (veille du petit jeu), 8 (petit jeu), 15 (veille de la fouille), 16 (fouille), 20, dernier jour.
+    Un toucher = vue joueur à cette date (rien n'est envoyé), ouverte sur 🎮 Jeux › Jouer ; ◀ ▶ (veille, lendemain) et « Revenir au réel » dans le
+    bandeau jaune en haut de l'appli (js/8-eredor-demarrage.js, majVueJoueur). Test : outils-tests/tjouer-cadenas.js */
+const ADM_JOURS_CLES = [[1, "1er · 🎮 grand jeu"], [7, "7"], [8, "8 · 🎯 petit jeu"], [15, "15"], [16, "16 · 🗝️ fouille"], [20, "20"], [0, "dernier jour"]];
+const ADM_MOIS_SIM = [202612].concat(Array.from({ length: 12 }, (_, k) => 202701 + k));
+/** le mois montré : celui touché en dernier (cette session), sinon celui de la date simulée, sinon janvier 2027 */
+function admMoisSim() {
+  const s = +(sesGet("versus.admMois") || 0); if (ADM_MOIS_SIM.includes(s)) return s;
+  const m = /^(\d{4})-(\d\d)/.exec(window.DATE_SIM || ""), k = m ? +m[1] * 100 + +m[2] : 0; return ADM_MOIS_SIM.includes(k) ? k : 202701;
+}
+function isoJourSim(m, j) { return Math.floor(m / 100) + "-" + String(m % 100).padStart(2, "0") + "-" + String(j).padStart(2, "0"); }
+function htmlDateParDate() {
+  const m = admMoisSim(), dern = new Date(Math.floor(m / 100), m % 100, 0).getDate(), ds = vueJoueur() ? window.DATE_SIM || "" : "";
+  return '<div class="adm-etiq">📅 Date par date · comme un joueur, sur 🎮 Jeux › Jouer</div>' +
+    '<div class="chips adm-chips" role="group" aria-label="Le mois">' + ADM_MOIS_SIM.map(x => '<button class="chip" type="button" data-dmois="' + x + '" aria-pressed="' + (x === m) + '">' + MOIS[x % 100 - 1] + (x < 202701 ? " 2026" : "") + "</button>").join("") + "</div>" +
+    '<div class="chips adm-chips adm-jours" role="group" aria-label="Le jour">' + ADM_JOURS_CLES.map(([j, l]) => { const d = isoJourSim(m, j || dern);
+      return '<button class="chip" type="button" data-djour="' + d + '" aria-pressed="' + (ds === d) + '">' + esc(j ? l : dern + " · " + l) + "</button>"; }).join("") + "</div>" +
+    '<p class="info adm-txt">Un toucher : l\'appli telle qu\'un joueur la voit ce jour-là, cadenas compris ; rien n\'est envoyé. En haut de l\'appli : ◀ ▶ pour la veille et le lendemain, et « Revenir au réel ».</p>';
+}
+/** vue joueur au jour d (« aaaa-mm-jj »), ouverte sur 🎮 Jeux › Jouer (aussi appelée par ◀ ▶ du bandeau de simulation) */
+function allerDateSim(d) {
+  if (!adminActif() || !apercuAutorise() || !/^\d{4}-\d\d-\d\d$/.test(d)) return;   // double sécurité : un joueur n'a ni ces boutons ni ce pouvoir
+  stock.set("versus.apercuSaison", "0"); stock.set("versus.vueJoueur", joueurAdmin()); stock.set("versus.dateSim", d);
+  sesSet("versus.admMois", d.slice(0, 4) + d.slice(5, 7));
+  try { localStorage.setItem("versus.podMode", "jeux"); localStorage.setItem("versus.jxOnglet", "jouer"); history.replaceState(null, "", location.pathname + location.search + "#trophees"); } catch (e) { /* indisponible */ }
+  location.reload();
 }
 function htmlModes() {
   if (!adminActif()) return '<p class="info adm-txt">Éteint : tu es un joueur comme les autres. Allumé (jusqu\'à la fermeture de l\'appli) : les modes, les aperçus et les outils. La santé et les accès restent toujours là.</p>';
@@ -142,6 +171,8 @@ function brancherBlocAdmin(blk) {
     }
     else if (ds.madm) reglerModeAdmin(ds.madm);
     else if (ds.dsim !== undefined) { if (!adminActif()) return; stock.set("versus.apercuSaison", "0"); stock.set("versus.vueJoueur", joueurAdmin()); if (ds.dsim) stock.set("versus.dateSim", ds.dsim); else stock.del("versus.dateSim"); rechargerSurAdmin(); }
+    else if (ds.dmois) { if (!adminActif()) return; sesSet("versus.admMois", ds.dmois); const c = blk.querySelector("#adm-corps-outils"); if (c) { c.innerHTML = htmlOutils(); const n = c.querySelector('[data-dmois="' + ds.dmois + '"]'); if (n) n.focus(); } }   // 📅 un autre mois : ses jours clés
+    else if (ds.djour) allerDateSim(ds.djour);
     else if (ds.bamj) admLancer("mj" + (+ds.bamj - 202700), () => apercuMJ(+ds.bamj));   // 🎲 js/9-minijeux.js
     else if (ds.baticket) admLancer("mj10", apercuTicket);
     else if (ds.bacirc) admLancer("circuits", () => ouvrirCircuits2027());

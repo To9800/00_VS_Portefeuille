@@ -137,6 +137,12 @@ const PJ_CAT = {
   // avril 2027 (« La Terre du Milieu ») : js/pj/pont.js, js/pj/fleches.js
   pont: { nom: "Le pont de Khazad-dûm", ico: "🌉", unite: "ponts", champs: 2, apercu: [["Pilote B", 14], ["Pilote A", 9], ["Pilote C", 4]] },
   fleches: { nom: "Les flèches de l'elfe", ico: "🏹", unite: "points", champs: 1, apercu: [["Pilote C", 88], ["Pilote A", 52], ["Pilote B", 17]] },
+  // septembre 2027 (« L'Odyssée ») : js/pj/courants.js (tourner des tuiles de mer pour relier le navire d'Ulysse au port d'Ithaque)
+  courants: { nom: "Les courants d'Éole", ico: "⛵", unite: "points", champs: 2, apercu: [["Pilote A", 164], ["Pilote C", 97], ["Pilote B", 38]] },
+  // octobre 2027 (« La Chocolaterie ») : js/pj/bulle.js (le pari « jusqu'où j'ose » : gonfler la bulle de chewing-gum)
+  bulle: { nom: "La bulle de Violette", ico: "🫧", unite: "points", champs: 2, apercu: [["Pilote C", 812], ["Pilote A", 540], ["Pilote B", 236]] },
+  // novembre 2027 (« Le Mur des titans ») : js/pj/nuque.js (trancher d'un coup sec, dans le sens de la flèche)
+  nuque: { nom: "La nuque du Titan", ico: "🗡️", unite: "nuques", champs: 8, apercu: [["Pilote B", 118], ["Pilote A", 74], ["Pilote C", 39]] },
   // 🎭 mai → août 2027 : les 4 jeux de la réserve reviennent avec un NOUVEL HABILLAGE (base = le jeu d'origine : même moteur, mêmes gestes,
   // même rythme ; js/pj/<id>.js ne contient que le décor, les textes et les sons ; voir pjHabiller plus bas)
   arcnavi: { nom: "L'arc des Na'vi", ico: "🏹", unite: "points", champs: 1, base: "fleches", apercu: [["Pilote A", 91], ["Pilote C", 47], ["Pilote B", 22]] },            // mai · Pandora

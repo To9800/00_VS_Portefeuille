@@ -4334,6 +4334,14 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .jxs-det s { color: var(--muted); }
 .jxs-m { color: var(--muted); font-size: 12px; }
 .jxs { scroll-margin-top: 72px; } .jxs h4:focus { outline: none; }
+.jxs { display: grid; gap: 12px; min-width: 0; } .jxs-cl { scroll-margin-top: 72px; }
+/* 05/12/2026 (Théo) · 📈 la course au champion des jeux (même courbe que la course au roi de Noël), le résumé d'un pilote, 📅 mois par mois */
+.jxs-g { scroll-margin-top: 72px; } .jxs-vues { margin: 2px 0 4px; } .jxs-vues .chip { min-height: 38px; }
+.jxs-ex { color: var(--accent); font-weight: 800; text-transform: uppercase; letter-spacing: .02em; }
+.jxs-det li.jxs-som { display: flex; flex-wrap: wrap; gap: 2px 12px; padding-bottom: 4px; border-bottom: 1px solid var(--rule); font-weight: 600; }
+.jxs-mt { margin-top: 6px; }
+.jx-gprov { fill: color-mix(in srgb, var(--accent) 13%, transparent); } .jx-gprovt { text-anchor: end; fill: var(--accent); font-weight: 800; }
+.jxs-provl { display: flex; gap: 8px; align-items: flex-start; } .jxs-provi { flex: 0 0 14px; height: 14px; margin-top: 2px; border-radius: 3px; background: color-mix(in srgb, var(--accent) 22%, transparent); border: 1px solid var(--accent); }
 /* v22.09 · 🗄️ Ma vitrine : « 👤 Modifier mon portrait » sous le nom, « Changer · Retirer » pour la pièce maîtresse */
 .vit-ecu { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin: 14px 0 6px; font-size: 15px; }
 .vit-hero .vit-pt { margin-top: 8px; min-height: 36px; padding: 6px 12px; font-size: 13px; }

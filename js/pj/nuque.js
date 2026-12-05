@@ -266,6 +266,32 @@ function nuqPictos() {
   return '<div role="list" aria-label="À couper, à ne pas couper" style="display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:0 0 6px">' +
     it(nuque, "✓ à couper") + it(allie, "✗ allié : ne pas couper") + "</div>";
 }
+/** ✂️ un glissé fini (points, heures) → un coup : coupé au bord de la toile (un doigt qui sort ou qui entre par le bord garde son vrai sens),
+    sans les temps morts du début et de la fin (doigt posé avant de partir, ou arrêté avant de se lever : seul le mouvement compte), puis
+    jugé par le moteur à l'heure où le mouvement s'est arrêté */
+function nuqJuger(G, l, ts, suite) {
+  const M = G.M, W = G.W, H = G.H, dedans = q => q[0] >= 0 && q[0] <= W && q[1] >= 0 && q[1] <= H;
+  /** le point (et l'heure) où le trait p → q (p dedans, q dehors) passe le bord de la toile */
+  const bord = (p, q, tp, tq) => { let u = 1; const dx = q[0] - p[0], dy = q[1] - p[1];
+    if (dx > 0 && q[0] > W) u = Math.min(u, (W - p[0]) / dx); if (dx < 0 && q[0] < 0) u = Math.min(u, -p[0] / dx);
+    if (dy > 0 && q[1] > H) u = Math.min(u, (H - p[1]) / dy); if (dy < 0 && q[1] < 0) u = Math.min(u, -p[1] / dy);
+    u = Math.max(0, u); return [[p[0] + dx * u, p[1] + dy * u], tp + (tq - tp) * u]; };
+  let i0 = 0, i1 = l.length - 1; while (i0 <= i1 && !dedans(l[i0])) i0++; while (i1 >= i0 && !dedans(l[i1])) i1--;
+  if (i0 > i1) return;   // tout le glissé hors de la toile : rien
+  const P = l.slice(i0, i1 + 1).map(q => [avBorne(q[0], 0, W), avBorne(q[1], 0, H)]), T = ts.slice(i0, i1 + 1);
+  if (i0 > 0) { const [q, t] = bord(l[i0], l[i0 - 1], ts[i0], ts[i0 - 1]); P.unshift(q); T.unshift(t); }   // entré par le bord
+  if (i1 < l.length - 1) { const [q, t] = bord(l[i1], l[i1 + 1], ts[i1], ts[i1 + 1]); P.push(q); T.push(t); }   // sorti par le bord
+  const d2 = (p, q) => (p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1]), n = P.length - 1;
+  let s0 = 0, s1 = n; for (let k = 1; k <= n; k++) if (d2(P[k], P[0]) > 64) { s0 = k - 1; break; } for (let k = n - 1; k >= 0; k--) if (d2(P[k], P[n]) > 64) { s1 = k + 1; break; }
+  if (s1 <= s0) { s0 = 0; s1 = n; }
+  const dur = Math.max(0, Math.round(T[s1] - T[s0])), mi = (T[s0] + T[s1]) / 2;
+  let k = s0; for (let i = s0 + 1; i <= s1; i++) if (Math.abs(T[i] - mi) < Math.abs(T[k] - mi)) k = i;
+  const R = q => [Math.round(avBorne(q[0], 0, W)), Math.round(avBorne(q[1], 0, H))], a = R(P[s0]), m = R(P[k]), b = R(P[s1]), dx = b[0] - a[0], dy = b[1] - a[1], pts = P.slice(s0, s1 + 1);
+  if (dx * dx + dy * dy < M.LONG_MIN * M.LONG_MIN) { if (!suite && (!G.V.aideTap || G.horloge - G.V.aideTap > 4)) { G.V.aideTap = G.horloge; G.V.msg = { txt: "↔ Glisse d'un coup sec, à travers la nuque", col: "#FFE9A8", h: G.horloge }; } return; }
+  if (dur > M.DUR_MAX) { G.V.msg = { txt: "🐢 Trop lent : un coup sec, plus vite !", col: "#FFE9A8", h: G.horloge }; G.V.lame = { pts: pts, col: "#C9C2B8", h: G.horloge }; pjSon("rate"); return; }
+  G.V.lame = { pts: pts, col: "#FFFFFF", h: G.horloge };
+  if (G.noter([Math.min(4095, dur), a[0], a[1], m[0], m[1], b[0], b[1]], T[s1]) !== false) pjSon("lancer");
+}
 pjEnregistrer("nuque", {
   moteur: pjMoteurNuque_,
   regles: ["🗡️ Un Titan se retourne : tranche sa nuque d'un coup sec, à travers la zone claire, dans le sens de la flèche.",
@@ -275,18 +301,17 @@ pjEnregistrer("nuque", {
   intro: () => nuqPictos(),
   dessin: nuqDessin,
   debut(G) { G.M = PJ_JEUX.nuque.moteur(); },
-  poser(G, x, y, stamp) { G.V.trait = [[x, y]]; G.V.temps = [stamp || performance.now()]; },
-  glisser(G, x, y, stamp) { const l = G.V.trait; if (!l || l.length >= 400) return; l.push([x, y]); G.V.temps.push(stamp || performance.now()); },
-  lever(G, x, y, stamp) {
-    const l = G.V.trait, ts = G.V.temps; G.V.trait = null; if (!l) return; l.push([x, y]); ts.push(stamp || performance.now());
-    const M = G.M, dur = Math.max(0, Math.round(ts[ts.length - 1] - ts[0])), mi = (ts[0] + ts[ts.length - 1]) / 2;
-    let k = 0; for (let i = 1; i < ts.length; i++) if (Math.abs(ts[i] - mi) < Math.abs(ts[k] - mi)) k = i;
-    const P = q => [Math.round(avBorne(q[0], 0, G.W)), Math.round(avBorne(q[1], 0, G.H))], a = P(l[0]), m = P(l[k]), b = P(l[l.length - 1]), dx = b[0] - a[0], dy = b[1] - a[1];
-    if (dx * dx + dy * dy < M.LONG_MIN * M.LONG_MIN) { if (!G.V.aideTap || G.horloge - G.V.aideTap > 4) { G.V.aideTap = G.horloge; G.V.msg = { txt: "↔ Glisse d'un coup sec, à travers la nuque", col: "#FFE9A8", h: G.horloge }; } return; }
-    if (dur > M.DUR_MAX) { G.V.msg = { txt: "🐢 Trop lent : un coup sec, plus vite !", col: "#FFE9A8", h: G.horloge }; G.V.lame = { pts: l, col: "#C9C2B8", h: G.horloge }; pjSon("rate"); return; }
-    G.V.lame = { pts: l, col: "#FFFFFF", h: G.horloge };
-    if (G.noter([Math.min(4095, dur), a[0], a[1], m[0], m[1], b[0], b[1]], stamp) !== false) pjSon("lancer");
-  },
+  couteau: true,   // (base commune) la page ne bouge pas pendant la partie ; un glissé peut commencer un peu hors de la toile ; doigt coincé, onglet caché
+  poser(G, x, y, stamp) { G.V.trait = [[x, y]]; G.V.temps = [stamp || performance.now()]; G.V.suite = false; },
+  glisser(G, x, y, stamp) { const l = G.V.trait, ts = G.V.temps; if (!l) return; if (l.length >= 400) { l.splice(0, 200); ts.splice(0, 200); } l.push([x, y]); ts.push(stamp || performance.now()); },
+  // pointerup : le dernier point est celui du doigt levé ; pointercancel / capture perdue : on garde le chemin déjà suivi (les coordonnées
+  // d'un événement d'annulation ne sont pas fiables)
+  lever(G, x, y, stamp, e) { const l = G.V.trait, ts = G.V.temps; G.V.trait = null; if (!l) return; if (!e || e.type === "pointerup") { l.push([x, y]); ts.push(stamp || performance.now()); } nuqJuger(G, l, ts, G.V.suite); },
+  annuler(G) { G.V.trait = null; G.V.temps = null; },
+  // 🖐️ un coup sec suivi d'un doigt qui reste posé : jugé dès que le doigt s'arrête (0,12 s sans bouger), sans attendre qu'il se lève
+  avant(G) { const l = G.V.trait, ts = G.V.temps; if (!l || l.length < 2 || performance.now() - ts[ts.length - 1] < 120) return;
+    const q = l[l.length - 1], dx = q[0] - l[0][0], dy = q[1] - l[0][1], L = G.M.LONG_MIN; if (dx * dx + dy * dy < L * L) return;
+    G.V.trait = [q]; G.V.temps = [ts[ts.length - 1]]; G.V.suite = true; nuqJuger(G, l, ts, false); },
   evenement(G, ev) {
     const V = G.V, M = G.M;
     if (ev.k === "coupe") { for (const s of ev.l) nuqVapeur(G, M.nx(s, ev.t), s.y, 9);

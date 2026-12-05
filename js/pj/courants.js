@@ -298,7 +298,7 @@ pjEnregistrer("courants", {
   moteur: pjMoteurCourants_,
   regles: ["⛵ Relie le navire d'Ulysse (à gauche) au port d'Ithaque 🏝️ (à droite) par un courant sans coupure.",
     "👆 Touche une tuile : elle tourne d'un quart de tour. Le courant doré montre jusqu'où tu es allé.",
-    "⛈️ Fais vite : la tempête avance (barre du haut). Port atteint = 10 points + 1 par seconde d'avance ; tempête = −1 ❤️.",
+    "⛈️ Vite, la tempête avance (barre du haut). Port atteint = 10 points + 1 par seconde d'avance ; tempête = −1 ❤️. Après 3 min, la tempête accélère.",
     "🪨 Ensuite, des écueils qui ne tournent pas et des 🌀 tourbillons qui tournent seuls tant que ton courant ne les atteint pas."],
   dessin: courantsDessin,
   debut(G) { G.M = PJ_JEUX.courants.moteur(); },

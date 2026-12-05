@@ -15,6 +15,9 @@
    3. SEM_JEUX (js/17-semaine.js) ET VS_SEM_JEUX (app_scripts/versus/Semaine.js) : { aaaamm: "<id>" } (un jeu hors calendrier reste en réserve).
    4. app_scripts/versus/PJ_<Nom>.js (serveur) : la COPIE EXACTE du bloc MOTEUR + VS_PJ.<id> = { nom, ico, champs, traceMax, parJoueur?, moteur }.
    Tests : outils-tests/tpj-janvier.js montre comment tester un jeu (pilote automatique, copie identique appli / serveur, partie rejouée).
+   🎭 UN NOUVEAU DÉCOR POUR UN JEU EXISTANT (mai → août 2027) : PJ_CAT[id] avec base: "<jeu d'origine>", js/pj/<id>.js qui appelle
+   pjHabiller(id, base, { regles, skin, evenement, bilan }) (aucun moteur), VS_PJ.<id> au serveur dans le fichier du jeu d'origine (même
+   fabrique de moteur), et la ligne du calendrier. Le dessin du jeu d'origine lit G.skin (ses dessins et ses mots remplaçables).
 
    ── LE MOTEUR (pur : aucun dessin, aucun Math.random, aucune horloge) ──────────────────────────────────────
    Écrit entre deux marques « /* <<MOTEUR-<NOM> » et « /* MOTEUR-<NOM>>> *\/ », copiées À L'IDENTIQUE dans le fichier serveur (le test compare
@@ -133,16 +136,33 @@ const PJ_CAT = {
   tasses: { nom: "Le chat sous les tasses", ico: "🎩", unite: "trouvailles", champs: 2, apercu: [["Pilote A", 21], ["Pilote B", 14], ["Pilote C", 6]] },
   // avril 2027 (« La Terre du Milieu ») : js/pj/pont.js, js/pj/fleches.js
   pont: { nom: "Le pont de Khazad-dûm", ico: "🌉", unite: "ponts", champs: 2, apercu: [["Pilote B", 14], ["Pilote A", 9], ["Pilote C", 4]] },
-  fleches: { nom: "Les flèches de l'elfe", ico: "🏹", unite: "points", champs: 1, apercu: [["Pilote C", 88], ["Pilote A", 52], ["Pilote B", 17]] }
+  fleches: { nom: "Les flèches de l'elfe", ico: "🏹", unite: "points", champs: 1, apercu: [["Pilote C", 88], ["Pilote A", 52], ["Pilote B", 17]] },
+  // 🎭 mai → août 2027 : les 4 jeux de la réserve reviennent avec un NOUVEL HABILLAGE (base = le jeu d'origine : même moteur, mêmes gestes,
+  // même rythme ; js/pj/<id>.js ne contient que le décor, les textes et les sons ; voir pjHabiller plus bas)
+  arcnavi: { nom: "L'arc des Na'vi", ico: "🏹", unite: "points", champs: 1, base: "fleches", apercu: [["Pilote A", 91], ["Pilote C", 47], ["Pilote B", 22]] },            // mai · Pandora
+  sabrelance: { nom: "Le sabre lancé", ico: "⚔️", unite: "points", champs: 3, base: "embuscade", apercu: [["Pilote C", 102], ["Pilote B", 64], ["Pilote A", 31]] },       // juin · Étoiles (le Côté obscur)
+  piecemontee: { nom: "La pièce montée", ico: "🎂", unite: "étages", champs: 1, base: "cartes", apercu: [["Pilote B", 88], ["Pilote A", 55], ["Pilote C", 30]] },       // juillet · Petit Chef
+  lueur: { nom: "La lueur dans le noir", ico: "🔦", unite: "points", champs: 2, base: "vif", apercu: [["Pilote A", 3010], ["Pilote C", 1985], ["Pilote B", 740]] }     // août · Monde à l'envers
 };
 /** le jeu : le catalogue (toujours là), et le jeu complet une fois chargé */
 const PJ_JEUX = {}, PJ_CHARGE = {};
 function pjEnregistrer(id, def) { PJ_JEUX[id] = def; }
-/** charge js/pj/<id>.js une seule fois (Promise du jeu ; refusée si le réseau manque : on peut réessayer) */
+/** 🎭 UN HABILLAGE (Théo, 05/12/2026 : mai → août 2027, les jeux de la réserve reviennent avec un nouveau décor) : PJ_CAT[id].base = le jeu
+    d'origine. Son fichier js/pj/<id>.js est chargé APRÈS celui du jeu d'origine et appelle pjHabiller(id, base, h) : le jeu d'origine, avec
+    h.regles, h.evenement, h.bilan… et h.skin (les dessins et les mots remplacés : le dessin du jeu d'origine lit G.skin). Le MOTEUR n'est
+    jamais remplacé : la partie est exactement celle du jeu d'origine (graine « pj·<id>·<aaaamm-1> » : un autre tirage, même difficulté) et
+    le serveur la rejoue avec le même moteur (VS_PJ.<id>, dans le fichier serveur du jeu d'origine). Classement à part (clé du mois). */
+function pjHabiller(id, base, h) {
+  const B = PJ_JEUX[base]; if (!B) throw new Error("jeu d'origine absent : " + base);
+  pjEnregistrer(id, Object.assign({}, B, h, { moteur: B.moteur, base, skin: Object.assign({}, B.skin, h.skin) }));
+}
+/** charge js/pj/<id>.js une seule fois (Promise du jeu ; refusée si le réseau manque : on peut réessayer) ; un habillage charge d'abord son jeu d'origine */
 function pjCharger(id) {
   if (PJ_JEUX[id]) return Promise.resolve(PJ_JEUX[id]);
   if (!PJ_CAT[id]) return Promise.reject(new Error("jeu inconnu"));
   if (PJ_CHARGE[id]) return PJ_CHARGE[id];
+  const base = PJ_CAT[id].base;
+  if (base && !PJ_JEUX[base]) return pjCharger(base).then(() => pjCharger(id));
   return (PJ_CHARGE[id] = new Promise((ok, ko) => {
     const s = document.createElement("script"), v = (self.VERSUS_VERSION || {}).app || "";
     s.src = "js/pj/" + id + ".js" + (v ? "?v=" + encodeURIComponent(v) : ""); s.async = true;
@@ -233,7 +253,7 @@ function jeuPJ(zone, id, o) {
   let moi = ""; try { moi = moiVrai() || ""; } catch (e) { }
   const graine = () => pjGraine_(id, o.cle, moi, C.parJoueur);
   function nouveau(enJeu) {
-    G = { W, H, t: 0, horloge: G ? G.horloge : 0, ts: 0, enJeu, fin: false, V: {}, E: M.nouvelle(graine()), gestes: [], taille: 0, tDernier: 0, couleur: pjCouleur(), apercu: !!o.apercu, vies0: 0 };
+    G = { W, H, t: 0, horloge: G ? G.horloge : 0, ts: 0, enJeu, fin: false, V: {}, E: M.nouvelle(graine()), gestes: [], taille: 0, tDernier: 0, couleur: pjCouleur(), apercu: !!o.apercu, vies0: 0, skin: def.skin || {} };
     G.vies0 = G.E.vies; G.noter = noter;
     if (enJeu) G.fants = avFantFiltre(pjFantomesPartie(id, o.cle, o.apercu));
   }

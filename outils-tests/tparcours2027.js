@@ -1,6 +1,8 @@
 /* V139 (04/12/2026) : ces 3 mécaniques (glissade, tempête, Épice) sont dans la RÉSERVE (js/21-petits-jeux.js, plus chargé par l'appli ; les
    petits jeux de 2027 sont maintenant ceux de la base commune js/23-pj.js, testés par tpj-janvier.js). Ce test charge la réserve à la main et
-   vérifie toujours ses parcours, mécanique par mécanique, sur toutes les anciennes semaines 2, 3, 4 de 2027 (au cas où on en ressort un).
+   vérifie toujours ses parcours, mécanique par mécanique, sur la clé de chaque mois de 2027 (au cas où on en ressort un).
+   05/12/2026 (Théo : un seul petit jeu par mois) : les clés sont maintenant « aaaamm-1 » (une par mois) ; les anciennes « aaaamm-2/3/4 »
+   n'existent plus au calendrier (le NON connu d'avant, Épice en 202703-2, portait sur une clé qui ne peut plus servir).
    Test (03/12/2026, validé par Théo) · 🧭 LES PARCOURS DES PETITS JEUX DE LA SEMAINE, POUR TOUTE L'ANNÉE 2027. Fausses données uniquement
    (serveur Google intercepté). Chaque petit jeu tire son parcours de avParcours("sem·" + jeu + "·" + semaine) (js/17-semaine.js) ; les jeux de Noël
    de avParcours(jeu) (graine « jeu·2026 »). Le calendrier 2027 (SEM_JEUX) n'a pour l'instant que janvier : pour un mois pas encore défini, le test
@@ -151,9 +153,10 @@ const tri = l => l.slice().sort((a, b) => a.t - b.t);
   await p.addScriptTag({ url: "js/21-petits-jeux.js" }); await p.waitForFunction(() => typeof jeuSemaine === "function", null, { timeout: 5000 });   // V139 : la réserve, chargée à la main
   await p.evaluate(installer);
 
-  // le calendrier 2027 : ce qui est défini (SEM_JEUX) ; pour un mois pas encore défini, les 3 mécaniques sur chaque semaine 2, 3, 4
-  const cal = {};   // V139 : SEM_JEUX ne contient plus ces mécaniques : toutes essayées sur chaque ancienne semaine
-  const parcours = []; MOIS.forEach(m => [2, 3, 4].forEach(s => { const cle = m + "-" + s, def = cal[m] && cal[m][s];
+  // le calendrier 2027 (Théo, 05/12/2026) : UN petit jeu par mois, clé « aaaamm-1 » (celle qui entre dans la graine) ; ces mécaniques n'y sont
+  // plus (V139) : si l'une ressortait, ce serait sous la clé aaaamm-1 d'un mois → toutes essayées sur la clé de chaque mois
+  const cal = {};
+  const parcours = []; MOIS.forEach(m => [1].forEach(s => { const cle = m + "-" + s, def = cal[m] && cal[m][s];
     (def ? [def] : MECAS).forEach(id => parcours.push({ id, cle, officiel: !!def })); }));
   const defini = MOIS.filter(m => cal[m]).map(String), libre = MOIS.filter(m => !cal[m]).map(String);
   console.log("🗓️ " + parcours.length + " parcours de 2027 : " + (defini.length ? "calendrier défini pour " + defini.join(", ") : "aucun mois défini") + (libre.length ? " ; toutes les mécaniques essayées pour " + libre.length + " mois pas encore définis (" + libre[0] + " → " + libre[libre.length - 1] + ")" : "") + (RAPIDE ? " · RAPIDE=1" : ""));

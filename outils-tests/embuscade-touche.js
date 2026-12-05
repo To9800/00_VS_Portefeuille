@@ -1,10 +1,13 @@
 /* 🗡️ « si le couteau touche À L'ÉCRAN l'ornithoptère, il est abattu » : le test, avec les VRAIS dessins (embOrni, embCouteau de js/pj/embuscade.js,
    tracés sur une fausse toile qui note chaque forme remplie ou tracée, transformations comprises).
-   fichierJeu : le texte de js/pj/embuscade.js ; commun : le bloc PJ-COMMUN. Rend { tirs, recouvrements, nonComptes, exemples, … } */
+   fichierJeu : le texte de js/pj/embuscade.js ; commun : le bloc PJ-COMMUN. Rend { tirs, recouvrements, nonComptes, exemples, … }
+   🎭 Un habillage (ex. ⚔️ le sabre lancé, js/pj/sabrelance.js) : o.habillage = le texte de son fichier, o.dessins = { cible: "sabreTie",
+   couteau: "sabreLame" } (les noms de SES fonctions de dessin) : le même test, avec ses dessins à lui. */
 module.exports = function toucheEcran(fichierJeu, commun, o) {
   o = o || {}; const vm = require("vm");
-  const ctx = { console, Math, reduit: false, PJ_JEUX: {}, pjEnregistrer(id, d) { ctx.PJ_JEUX[id] = d; }, avRond() { }, avTexte() { }, avBorne: (v, a, b) => Math.max(a, Math.min(b, v)), pjSon() { }, pjVibrer() { } };
-  vm.createContext(ctx); vm.runInContext(commun + "\n" + fichierJeu + "\nthis.F = { moteur: pjMoteurEmbuscade_, embOrni, embCouteau, pjGraine_ };", ctx);
+  const ctx = { console, Math, reduit: false, PJ_JEUX: {}, pjEnregistrer(id, d) { ctx.PJ_JEUX[id] = d; }, pjHabiller() { }, avRond() { }, avTexte() { }, avBorne: (v, a, b) => Math.max(a, Math.min(b, v)), pjSon() { }, pjVibrer() { } };
+  vm.createContext(ctx); const D = o.dessins || { cible: "embOrni", couteau: "embCouteau" };
+  vm.runInContext(commun + "\n" + fichierJeu + "\n" + (o.habillage || "") + "\nthis.F = { moteur: pjMoteurEmbuscade_, embOrni: " + D.cible + ", embCouteau: " + D.couteau + ", pjGraine_ };", ctx);
   const F = ctx.F;
   /* la fausse toile : chaque fill / fillRect / stroke devient des polygones (coordonnées de l'écran) */
   function toile() {
@@ -44,7 +47,7 @@ module.exports = function toucheEcran(fichierJeu, commun, o) {
   let tirs = 0, recouv = 0, nonComptes = 0, perdus = 0, horsDessin = 0, abattus = 0; const ex = [];
   const tireurs = o.tireurs || [{ tau: 140 }, { tau: 90 }, { tau: 55 }, { hasard: true }];
   for (const T of tireurs) for (let seed = 1; seed <= (o.parties || 5); seed++) {
-    const M = F.moteur(), E = M.nouvelle(F.pjGraine_("embuscade", "202701-2", "", false)), r = hasard(seed * 7 + (T.tau || 3)), vis = {}; E.ev = [];
+    const M = F.moteur(), E = M.nouvelle(o.graine || F.pjGraine_("embuscade", "202701-2", "", false)), r = hasard(seed * 7 + (T.tau || 3)), vis = {}; E.ev = [];
     const vus = new Map(); let t = 0;
     while (!E.fini && t < (o.lim || 150000)) {
       t += o.pas || 1; M.avancer(E, t);

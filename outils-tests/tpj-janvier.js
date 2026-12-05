@@ -12,7 +12,7 @@
    2. chaque jeu joué EN ENTIER par un pilote automatique (il touche l'écran comme un joueur), envoyé au serveur, REJOUÉ par le serveur et
       accepté avec le même score ; le fantôme du 1er (sa courbe de score) ; captures de l'intro et de deux moments de jeu.
    3. un score trafiqué dans l'appli : refusé par le serveur ; une partie rejouée dans Firefox donne le même score dans le serveur.
-   4. l'aperçu admin : jouable, rien n'est envoyé ; un onglet par mois (janv., févr., mars, avr.).
+   4. l'aperçu admin : jouable, rien n'est envoyé ; un onglet par mois prêt (janvier → août).
    5. la montée de la difficulté (tempo, fenêtre, cadence) et les durées de robots moyens et bons.
    0 erreur JS partout. */
 const { chromium, firefox } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
@@ -276,7 +276,7 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
     ok(!!tuile && /Les petits jeux de 2027/.test(tuile) && !/36/.test(tuile), "🛠️ Admin › Aperçus : la tuile s'appelle « Les petits jeux de 2027 » (" + tuile + ")");
     await p.click("[data-basem]"); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
     const a = await p.evaluate(() => { const ov = document.querySelector(".sem-ov"); return { tabs: [...ov.querySelectorAll("[data-sem-tab]")].map(x => x.innerText.trim()), h: ov.querySelector(".sem-k").textContent, jeu: ov.querySelector("h3").innerText, clas: ov.querySelector(".sem-clas").innerText }; });
-    ok(a.tabs.join() === "janv.,févr.,mars,avr." && /Petit jeu de janvier · aperçu/i.test(a.h) && /marteleurs/i.test(a.jeu) && /Pilote A/.test(a.clas), "l'aperçu s'ouvre sur 🥁 les marteleurs (janvier), un onglet par mois (janv., févr., mars, avr.) et un classement INVENTÉ", a);
+    ok(a.tabs.join() === "janv.,févr.,mars,avr.,mai,juin,juil.,août" && /Petit jeu de janvier · aperçu/i.test(a.h) && /marteleurs/i.test(a.jeu) && /Pilote A/.test(a.clas), "l'aperçu s'ouvre sur 🥁 les marteleurs (janvier), un onglet par mois prêt (janvier → août) et un classement INVENTÉ", a);
     for (const [cle, jeu] of [["202701-1", "marteleurs"], ["202705-1", "embuscade"]]) {
       if (jeu === "embuscade") await p.evaluate(() => { SEM_JEUX[202705] = "embuscade"; ouvrirSemaine("202705-1", { apercu: true }); });   // la réserve : placée pour le test
       else await p.evaluate(c => { const t = document.querySelector('[data-sem-tab="' + c + '"]'); if (t) t.click(); }, cle);

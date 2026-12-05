@@ -1,4 +1,4 @@
-/* Versus · 🗡️ L'EMBUSCADE FREMEN (EN RÉSERVE : petit jeu retiré du calendrier le 05/12/2026, gardé pour un nouveau décor en mai-août 2027 · univers Dune) · base commune : js/23-pj.js
+/* Versus · 🗡️ L'EMBUSCADE FREMEN (EN RÉSERVE : hors calendrier depuis le 05/12/2026 · univers Dune ; revient en juin 2027 habillé en ⚔️ « Le sabre lancé », js/pj/sabrelance.js) · base commune : js/23-pj.js
    Le geste : TOUCHER L'ORNITHOPTÈRE. Les ornithoptères Harkonnen traversent le ciel ; on touche l'un d'eux (ou juste devant lui), le couteau
    (krys) y vole en 0,3 s ; s'il touche un ornithoptère À L'ÉCRAN, même en chemin, celui-ci tombe (Théo, 05/12/2026). Pas de cible dessinée :
    l'anticipation fait partie du jeu ; une courte traînée derrière chaque ornithoptère montre seulement d'où il vient.
@@ -137,49 +137,53 @@ function embFremen(G, c) {
   c.save(); c.translate(x + 8, y - 12); c.rotate(-.6 - k * 1.2); c.fillStyle = "#5C5246"; c.fillRect(0, -2.5, 16, 5); c.restore();   // le bras qui lance
 }
 /** 💨 la manche à air du vent (en haut au centre) : le sens ET la longueur de la flèche */
-function embVent(G, c, v) {
+function embVent(G, c, v, T) {
+  T = T || EMB_TXT;
   if (!v && G.E.w < G.M.VENT_DEBUT - 4000) return;
   const x = 160, y = 82, L = Math.min(54, Math.abs(v) * .7), s = v < 0 ? -1 : 1;
   c.fillStyle = "rgba(0,0,0,.45)"; avRond(c, x - 66, y - 13, 132, 26, 13); c.fill();
-  avTexte(c, "💨", x - 50, y, 13, "#fff");
+  avTexte(c, T.ventIco, x - 50, y, 13, "#fff");
   if (L > 3) { c.strokeStyle = "#FFE7B0"; c.lineWidth = 3; c.beginPath(); c.moveTo(x - s * L / 2 + 8, y); c.lineTo(x + s * L / 2 + 8, y); c.stroke(); c.fillStyle = "#FFE7B0"; c.beginPath(); c.moveTo(x + s * (L / 2 + 8) + 8, y); c.lineTo(x + s * L / 2 + 8, y - 6); c.lineTo(x + s * L / 2 + 8, y + 6); c.fill(); }
-  else avTexte(c, "calme", x + 10, y, 11, "#FFE7B0");
+  else avTexte(c, T.calme, x + 10, y, 11, "#FFE7B0");
 }
 /** les 3 couteaux des « manqués d'affilée » (en haut à gauche, sous le score) : plein = pas encore manqué, barré = manqué */
 function embManques(G, c) {
-  const m = G.E.manques; c.fillStyle = "rgba(0,0,0,.45)"; avRond(c, 8, 40, 86, 22, 11); c.fill();
+  const m = G.E.manques, couteau = (G.skin && G.skin.couteau) || embCouteau; c.fillStyle = "rgba(0,0,0,.45)"; avRond(c, 8, 40, 86, 22, 11); c.fill();
   for (let i = 0; i < 3; i++) { const x = 24 + i * 24, y = 51; if (i < m) { c.globalAlpha = .9; c.strokeStyle = "#FFB27A"; c.lineWidth = 2.2; c.beginPath(); c.moveTo(x - 6, y - 6); c.lineTo(x + 6, y + 6); c.moveTo(x + 6, y - 6); c.lineTo(x - 6, y + 6); c.stroke(); c.globalAlpha = 1; }
-    else embCouteau(c, x, y, -.6); }
+    else couteau(c, x, y, -.6, 0); }
 }
+/** les mots et couleurs du dessin (un habillage, js/23-pj.js pjHabiller, peut les remplacer : G.skin.txt) */
+const EMB_TXT = { grains: "rgba(255,225,170,.5)", trainee: "rgba(255,236,200,.75)", fumee: "rgba(60,50,50,.5)", ralenti: "⏳ RALENTI", voile: "rgba(120,190,255,.12)", calme: "calme",
+  aide: ["🗡️ Touche un ornithoptère", "ton couteau y vole aussitôt"], vite: ["⚡ Ils accélèrent !", "touche un peu devant eux, dans leur sens"], vent: ["💨 Le vent se lève : il courbe ton couteau", "vise à l'opposé de la flèche (en haut)"], ventIco: "💨" };
 function embDessin(G, c, dt) {
-  const V = G.V, E = G.E, M = G.M || (G.M = PJ_JEUX.embuscade.moteur()), w = E.w, ralenti = E.lent > E.t;
+  const V = G.V, E = G.E, M = G.M || (G.M = PJ_JEUX.embuscade.moteur()), w = E.w, ralenti = E.lent > E.t, S = G.skin || {}, T = Object.assign({}, EMB_TXT, S.txt), orni = S.cible || embOrni, couteau = S.couteau || embCouteau;
   if (!V.ecl) { V.ecl = []; V.msg = null; V.bras = 0; V.grains = Array.from({ length: 26 }, () => [Math.random() * 320, 90 + Math.random() * 230, .5 + Math.random()]); }
   if (V.bras > 0) V.bras = Math.max(0, V.bras - dt);
-  embFond(G, c);
+  (S.fond || embFond)(G, c);
   const v = M.vent(E, w);
-  c.fillStyle = "rgba(255,225,170,.5)"; V.grains.forEach(g => { if (!reduit) { g[0] += (v * 1.4 + 20) * g[2] * dt * (ralenti ? .5 : 1); if (g[0] > 324) g[0] = -4; if (g[0] < -4) g[0] = 324; } c.fillRect(g[0], g[1], 2.2 * g[2] + (Math.abs(v) > 30 ? 4 : 0), 1.3); });
+  c.fillStyle = T.grains; V.grains.forEach(g => { if (!reduit) { g[0] += (v * 1.4 + 20) * g[2] * dt * (ralenti ? .5 : 1); if (g[0] > 324) g[0] = -4; if (g[0] < -4) g[0] = 324; } c.fillRect(g[0], g[1], 2.2 * g[2] + (Math.abs(v) > 30 ? 4 : 0), 1.3); });
   // 💨 une courte traînée de poussière DERRIÈRE chaque ornithoptère (d'où il vient : sa direction), jamais une cible
-  c.fillStyle = "rgba(255,236,200,.75)";
+  c.fillStyle = T.trainee;
   for (const o of E.ornis) { if (o.mort >= 0) continue; for (let i = 1; i <= 4; i++) { const q = M.pos(o, w - i * 55); if (!q) break; c.globalAlpha = .34 - i * .07; c.beginPath(); c.arc(q.x - o.dir * 24, q.y + 1, 4.2 - i * .6, 0, 7); c.fill(); } }
   c.globalAlpha = 1;
-  for (const o of E.ornis) { if (o.mort >= 0) continue; const p = M.pos(o, w); if (p) embOrni(c, p.x, p.y, o.dir, G.horloge + o.id, ralenti); }
+  for (const o of E.ornis) { if (o.mort >= 0) continue; const p = M.pos(o, w); if (p) orni(c, p.x, p.y, o.dir, G.horloge + o.id, ralenti); }
   for (const o of E.ornis) if (o.mort >= 0 && !o.fui) { const age = (w - o.mort) / 1000, p = M.pos(o, o.mort); if (!p || age > 1.2) continue;   // il tombe en fumée
-    c.globalAlpha = Math.max(0, 1 - age); c.save(); c.translate(p.x, p.y + age * age * 160); c.rotate(age * 3 * o.dir); embOrni(c, 0, 0, o.dir, 0, true); c.restore();
-    c.fillStyle = "rgba(60,50,50,.5)"; c.beginPath(); c.arc(p.x - 6, p.y + age * 60, 8 + age * 14, 0, 7); c.fill(); c.globalAlpha = 1; }
+    c.globalAlpha = Math.max(0, 1 - age); c.save(); c.translate(p.x, p.y + age * age * 160); c.rotate(age * 3 * o.dir); orni(c, 0, 0, o.dir, 0, true); c.restore();
+    c.fillStyle = T.fumee; c.beginPath(); c.arc(p.x - 6, p.y + age * 60, 8 + age * 14, 0, 7); c.fill(); c.globalAlpha = 1; }
   // le couteau, dessiné EXACTEMENT là où le moteur le suit (M.couteau : la même trajectoire, vent compris), jusqu'à l'impact
-  for (const k of E.couteaux) { const p = M.couteau(k, w), a = M.couteau(k, w - 12); embCouteau(c, p.x, p.y, Math.atan2(p.y - a.y, p.x - a.x) + p.u * 9); }
-  embFremen(G, c);
+  for (const k of E.couteaux) { const p = M.couteau(k, w), a = M.couteau(k, w - 12); couteau(c, p.x, p.y, Math.atan2(p.y - a.y, p.x - a.x) + p.u * 9, G.horloge); }
+  (S.tireur || embFremen)(G, c);
   for (let i = V.ecl.length - 1; i >= 0; i--) { const p = V.ecl[i]; p.v -= dt; if (p.v <= 0) { V.ecl.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 200 * dt; c.globalAlpha = Math.min(1, p.v * 2.5); c.fillStyle = p.col; c.fillRect(p.x, p.y, 3, 3); }
   c.globalAlpha = 1;
-  if (ralenti) { c.fillStyle = "rgba(120,190,255,.12)"; c.fillRect(0, 0, G.W, G.H); c.fillStyle = "rgba(0,0,0,.5)"; avRond(c, 100, 112, 120, 24, 12); c.fill(); avTexte(c, "⏳ RALENTI", 160, 124, 13, "#BFE6FF"); }
+  if (ralenti) { c.fillStyle = T.voile; c.fillRect(0, 0, G.W, G.H); c.fillStyle = "rgba(0,0,0,.5)"; avRond(c, 100, 112, 120, 24, 12); c.fill(); avTexte(c, T.ralenti, 160, 124, 13, "#BFE6FF"); }
   if (V.msg && G.horloge - V.msg.h < .7) { const a = 1 - (G.horloge - V.msg.h) / .7, y0 = V.msg.y - 26 < 152 ? V.msg.y + 34 : V.msg.y - 26, y = y0 - (1 - a) * 14, l = V.msg.txt.length * 8 + 18;   // jamais sur « ⏳ RALENTI » (en haut) : dessous l'impact s'il est trop haut
     c.globalAlpha = a; c.fillStyle = "rgba(0,0,0,.45)"; avRond(c, V.msg.x - l / 2, y - 12, l, 24, 12); c.fill(); avTexte(c, V.msg.txt, V.msg.x, y, 14, V.msg.col); c.globalAlpha = 1; }
-  if (G.enJeu || G.fin) { embVent(G, c, v); embManques(G, c); }
+  if (G.enJeu || G.fin) { embVent(G, c, v, T); embManques(G, c); }
   // les bulles d'aide, en bas (sur le sol) pour ne jamais cacher le ciel ; calées sur le temps du MONDE (comme le vent, ralenti compris)
   const bulle = (l1, l2, c1) => { c.fillStyle = "rgba(0,0,0,.6)"; avRond(c, 14, 280, 292, 44, 12); c.fill(); avTexte(c, l1, 160, 295, 12, c1); avTexte(c, l2, 160, 311, 11, "#FFF3DA"); };
-  if (G.enJeu && w < 5000) bulle("🗡️ Touche un ornithoptère", "ton couteau y vole aussitôt", "#FFF3DA");
-  else if (G.enJeu && w >= M.CALME && w < M.CALME + 4000) bulle("⚡ Ils accélèrent !", "touche un peu devant eux, dans leur sens", "#FFD36E");
-  else if (G.enJeu && w >= M.VENT_DEBUT - 1000 && w < M.VENT_DEBUT + 4000) bulle("💨 Le vent se lève : il courbe ton couteau", "vise à l'opposé de la flèche (en haut)", "#FFD36E");
+  if (G.enJeu && w < 5000) bulle(T.aide[0], T.aide[1], "#FFF3DA");
+  else if (G.enJeu && w >= M.CALME && w < M.CALME + 4000) bulle(T.vite[0], T.vite[1], "#FFD36E");
+  else if (G.enJeu && w >= M.VENT_DEBUT - 1000 && w < M.VENT_DEBUT + 4000) bulle(T.vent[0], T.vent[1], "#FFD36E");
 }
 function embEclats(G, x, y, col, n) { if (reduit) return; for (let i = 0; i < n; i++) G.V.ecl.push({ x, y, vx: (Math.random() - .5) * 240, vy: -40 - Math.random() * 140, v: .5 + Math.random() * .4, col }); }
 pjEnregistrer("embuscade", {

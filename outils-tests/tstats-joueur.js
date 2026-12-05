@@ -72,13 +72,12 @@ const stub = p => p.evaluate(g => { const d0 = window.debloques; window.debloque
 const debord = p => p.evaluate(() => [...document.querySelectorAll("#v-trophees *, .nv-bulle *")].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1) && !e.closest(".scroll-x, .jx-car, .pod-tabs"); }).map(e => e.className).slice(0, 5));
 const clic = (p, sel) => p.evaluate(s => { const x = document.querySelector(s); if (!x) throw new Error("absent : " + s); x.click(); }, sel);
 
-const JEUX = { ok: true, ouvert: true, saison: 2027, aujourdhui: 20270118, fini: false, champions: [],
-  classement: [{ nom: "Théo", pts: 21, victoires: 2, grand: 10, rang: 1, exaequo: false }, { nom: "Kévin", pts: 14, victoires: 1, grand: 6, rang: 2, exaequo: false },
-    { nom: "Clément", pts: 9, victoires: 0, grand: 4, rang: 3, exaequo: false }, { nom: "Devlin", pts: 9, victoires: 0, grand: 4, rang: 3, exaequo: true }, { nom: "Nicolas", pts: 0, victoires: 0, grand: 0, rang: 5, exaequo: false }],
+const JEUX = { ok: true, ouvert: true, saison: 2027, aujourdhui: 20270118, fini: false, champions: [],   // un mois de 2027 : le grand jeu, UN petit jeu (aaaamm-1, Théo 05/12/2026), la fouille
+  classement: [{ nom: "Théo", pts: 18, victoires: 2, grand: 10, rang: 1, exaequo: false }, { nom: "Kévin", pts: 9, victoires: 0, grand: 6, rang: 2, exaequo: false },
+    { nom: "Devlin", pts: 7, victoires: 0, grand: 4, rang: 3, exaequo: false }, { nom: "Clément", pts: 6, victoires: 0, grand: 4, rang: 4, exaequo: false }, { nom: "Nicolas", pts: 0, victoires: 0, grand: 0, rang: 5, exaequo: false }],
   mois: [{ mois: 202701, fige: false, grand: { id: "ver", pts: { Théo: 10, Kévin: 6, Clément: 4, Devlin: 4 }, prov: true },
-    petits: [{ cle: "202701-1", jeu: "marteleurs", pts: { Théo: 5, Kévin: 3, Clément: 2, Devlin: 1 }, prov: false }, { cle: "202701-2", jeu: "embuscade", pts: { Kévin: 5, Théo: 3, Devlin: 2, Clément: 1 }, prov: true }],
-    gardes: { Théo: ["202701-1", "202701-2"], Kévin: ["202701-2", "202701-1"], Clément: ["202701-1", "202701-2"], Devlin: ["202701-2", "202701-1"] },
-    chasse: { circuit: "silverstone", pts: { Théo: 3, Devlin: 2 }, prov: true }, total: { Théo: 21, Kévin: 14, Clément: 7, Devlin: 9 }, victoires: { Théo: 2, Kévin: 1 } }] };
+    petits: [{ cle: "202701-1", jeu: "marteleurs", pts: { Théo: 5, Kévin: 3, Clément: 2, Devlin: 1 }, prov: false }],
+    chasse: { circuit: "silverstone", pts: { Théo: 3, Devlin: 2 }, prov: true }, total: { Théo: 18, Kévin: 9, Clément: 6, Devlin: 7 }, victoires: { Théo: 2 } }] };
 const ko = [], ok = (c, m, d) => { console.log((c ? "OUI " : "NON ") + m + (c ? "" : "  →  " + JSON.stringify(d))); if (!c) ko.push(m); };
 const etat = p => p.evaluate(() => { const v = document.querySelector("#v-trophees");
   return { sw: [...v.querySelectorAll(".jx-switch [data-jx]")].map(b => b.dataset.jx).join(","), tabs: [...v.querySelectorAll(".jx-tabs [data-jxo]")].map(b => b.dataset.jxo).join(","),

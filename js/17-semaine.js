@@ -7,7 +7,9 @@
    Points au classement 🎮 des jeux : 5 · 3 · 2 · 1 (comme le grand jeu et la fouille).
    · Ce fichier : le calendrier (SEM_JEUX = { aaaamm: id }, le même que VS_SEM_JEUX du serveur), la carte « 🎯 Le petit jeu du mois »
      (🎮 Jeux › Jouer), la fenêtre du jeu, le jeton de départ, l'envoi, la file hors réseau, le classement en direct.
-   · En réserve (hors calendrier, gardés pour un nouveau décor en mai-août 2027) : embuscade, vif, cartes, fleches (js/pj/<id>.js et PJ_CAT).
+   · Mai → août 2027 (Théo, 05/12/2026) : les 4 jeux de la réserve (fleches, embuscade, cartes, vif) reviennent HABILLÉS d'un nouveau décor
+     (même moteur, mêmes gestes) : 🏹 arcnavi (Pandora), ⚔️ sabrelance (les Étoiles), 🎂 piecemontee (Petit Chef), 🔦 lueur (le Monde à
+     l'envers) ; voir pjHabiller (js/23-pj.js). Les jeux d'origine restent en réserve (hors calendrier).
    · Les jeux eux-mêmes : js/23-pj.js (la base commune, son interface y est décrite) + un fichier par jeu, js/pj/<id>.js, chargé à la demande.
      Le serveur REJOUE chaque partie à partir des gestes, avec le même moteur (le modèle de l'Anneau invisible).
    · Anti-triche (le serveur tranche) : « Jouer » demande un jeton de départ (valable 2 h, une seule fois) et la partie ne part qu'une fois
@@ -23,9 +25,9 @@
    Test : outils-tests/tsemaine.js (formule, carte, fenêtre) et outils-tests/tpj-janvier.js (les jeux) */
 "use strict";
 const SEM_DEBUT = 20270101, SEM_TOL_MIN = 5;
-/** le petit jeu de chaque mois : { aaaamm: id } (le même que le serveur, VS_SEM_JEUX ; Théo, 05/12/2026) ; un mois sans jeu construit n'a pas
-    de ligne (rien ne s'affiche ce mois-là) */
-const SEM_JEUX = { 202701: "marteleurs", 202702: "sortileges", 202703: "tasses", 202704: "pont" };
+/** le petit jeu de chaque mois : { aaaamm: id } (le même que le serveur, VS_SEM_JEUX ; Théo, 05/12/2026 ; mai → août : les habillages) ; un
+    mois sans jeu construit n'a pas de ligne (rien ne s'affiche ce mois-là) */
+const SEM_JEUX = { 202701: "marteleurs", 202702: "sortileges", 202703: "tasses", 202704: "pont", 202705: "arcnavi", 202706: "sabrelance", 202707: "piecemontee", 202708: "lueur" };
 /** ses jours (Théo, 05/12/2026) : du 8 au dernier jour du mois (31 = le dernier jour, même en février ; comme le serveur, VS_SEM_JOURS) */
 const SEM_JOURS = [8, 31];
 /** 🎁 un petit jeu à venir est-il une surprise (ni nom ni icône avant son 1er jour) ? Réglage unique : false (Théo, 05/12/2026 : nom, icône
@@ -223,6 +225,7 @@ function ouvrirSemaine(cle, o) {
     '<h3><span aria-hidden="true">' + B.ico + "</span> " + esc(B.nom) + "</h3>" + (B.variante ? '<p class="sem-var">' + esc(B.variante) + "</p>" : "") + '<div class="sem-jeu"></div><div class="sem-clas">' + htmlClassementSemaine(cle, id, o.apercu) + "</div>" +
     '<div class="btn-row"><button class="btn ghost" type="button" data-sem-fermer>Fermer</button></div></div>';
   document.body.appendChild(ov);
+  { const t = ov.querySelector('.sem-mois [aria-pressed="true"]'); if (t) t.parentNode.scrollLeft = Math.max(0, t.offsetLeft - t.parentNode.offsetLeft - (t.parentNode.clientWidth - t.offsetWidth) / 2); }   // 05/12 : 8 mois et plus, la rangée défile ; l'onglet choisi reste en vue
   // fluidité (relecture 05/12) : la course du mois se met en pause et la page derrière est retirée de l'affichage (comme le ver, js/12-ver.js) ;
   // tout est remis à la fermeture (fermerSemaine), y compris la position de la page
   try { if (typeof basculerPauseGP === "function" && typeof enPauseGP === "function" && typeof GP_INST !== "undefined" && GP_INST && GP_INST.api && GP_INST.api.enCours() && !enPauseGP()) { basculerPauseGP(true); SEM_PAUSE_GP = enPauseGP(); } } catch (e) { /* jamais bloquant */ }

@@ -1,4 +1,4 @@
-/* Versus · 🪄 LES SORTILÈGES (petit jeu n°1 de février 2027, du 8 à la fin du mois · univers « L'école des sorciers ») · base commune : js/23-pj.js
+/* Versus · 🪄 LES SORTILÈGES (petit jeu de février 2027, du 8 à la fin du mois · univers « L'école des sorciers ») · base commune : js/23-pj.js
    Le geste : DESSINER UN SIGNE D'UN SEUL TRAIT, n'importe où sur l'écran. Des spectres glissent vers les remparts du château ; chacun porte
    un signe ; tracer ce signe repousse le spectre le plus proche des remparts qui le porte.
    · 5 signes seulement : ○ le cercle, ⚡ l'éclair (un Z, en pointes : 2 pointes ou plus), V (une pointe), ∿ la vague (des bosses rondes,

@@ -6,13 +6,13 @@
    · les 33 petits jeux de février à décembre (Théo, 04/12/2026 : « tu me les calques avec un skin de chaque univers »), chacun = une mécanique
      des jeux de Noël (js/10-avent.js, jamais modifié) + le décor d'un univers + une variante (⚡ plus rapide, 🪞 miroir, 🙃 à l'envers,
      🌙 nuit, 🌬️ vent). Anciennes semaines : SEM_PREVU[mois][2, 3 ou 4].
-   Pour en ressortir un : le recharger APRÈS js/17-semaine.js (balise script), puis le placer dans SEM_JEUX (js/17-semaine.js : n°1 ou n°2)
+   Pour en ressortir un : le recharger APRÈS js/17-semaine.js (balise script), puis le placer dans SEM_JEUX (js/17-semaine.js : { aaaamm: id }, un petit jeu par mois)
    ET au serveur : attention, le serveur (Semaine.js) ne vérifie plus ces anciens jeux (leurs plafonds et rejeux ont été retirés le 04/12 avec
    la formule V139) : il faudrait les réécrire sur la base commune (js/23-pj.js : gestes notés, partie rejouée au serveur).
    Test : outils-tests/tpetits-jeux.js (charge ce fichier à la main, vérifie que les 33 tiennent toujours debout en aperçu). */
 "use strict";
 /** l'ancienne clé de semaine d'un jeu (plafond demandé sans semaine) */
-function semCleDe(id) { let r = ""; [SEM_JEUX, typeof SEM_PREVU !== "undefined" ? SEM_PREVU : {}].forEach(T => Object.keys(T).forEach(m => Object.keys(T[m]).forEach(s => { if (T[m][s] === id) r = m + "-" + s; }))); return r; }
+function semCleDe(id) { let r = ""; const T = typeof SEM_PREVU !== "undefined" ? SEM_PREVU : {}; Object.keys(T).forEach(m => Object.keys(T[m]).forEach(s => { if (T[m][s] === id) r = m + "-" + s; })); return r; }
 /* ---------- 🗄️ RÉSERVE (04/12/2026) · le moteur des anciens petits jeux « mécaniques de Noël repeintes » (sortis de js/17-semaine.js) ---------- */
 /* ---------- Les dessins de janvier (univers Dune) : rien que des formes, tout dessiné par nous ---------- */
 const SEM_SABLE = ["#F1D19A", "#E6B979", "#D49A57"];
@@ -564,7 +564,7 @@ const PJ = [
     e: { lanceur: "🌀", bon: ["💠", "⭐", "🔷"], mauvais: "💣", joueur: "🕸️" } }]
 ];
 
-/** SEM_PREVU[mois][semaine] = id (aperçu admin seulement) ; janvier reste dans SEM_JEUX (js/17-semaine.js) */
+/** SEM_PREVU[mois][semaine] = id (aperçu admin seulement ; SEM_JEUX, js/17-semaine.js, ne contient que les nouveaux petits jeux) */
 const SEM_PREVU = {};
 PJ.forEach(([mois, s, id, mec, T]) => {
   (SEM_PREVU[mois] = SEM_PREVU[mois] || {})[s] = id;
@@ -585,5 +585,5 @@ PJ.forEach(([mois, s, id, mec, T]) => {
   SEM_DEFS[id] = B;
   SEM_AP_CLAS[id] = [["Pilote A", 0], ["Pilote B", 0], ["Pilote C", 0]].map(([n], i) => [n, Math.round((60 - i * 17) * (mec === "luge" ? 30 : 1))]);
 });
-/** les mois de l'aperçu admin : janvier (SEM_JEUX) puis février → décembre (SEM_PREVU) */
-function semJeuApercu(mois, s) { return ((SEM_JEUX[mois] || {})[s]) || ((SEM_PREVU[mois] || {})[s]) || null; }
+/** les mois de l'aperçu admin de la réserve (SEM_PREVU) */
+function semJeuApercu(mois, s) { return (SEM_PREVU[mois] || {})[s] || null; }

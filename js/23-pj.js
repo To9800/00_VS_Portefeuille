@@ -1,9 +1,8 @@
 /* ============================================================================================================
-   Versus · 🎯 LA BASE COMMUNE DES PETITS JEUX 2027 (formule « fouille + 2 petits jeux », validée par Théo le 04/12/2026)
+   Versus · 🎯 LA BASE COMMUNE DES PETITS JEUX 2027 (Théo, 05/12/2026 : un grand jeu + la fouille + UN petit jeu par mois)
    ------------------------------------------------------------------------------------------------------------
-   Chaque mois de 2027 : le gros jeu tout le mois, la fouille (chasse au trésor), puis DEUX petits jeux à mécanique neuve :
-     · petit jeu n°1 : du 8 au dernier jour du mois ; · petit jeu n°2 : du 16 au dernier jour du mois (Théo, 05/12/2026 : les deux ouverts
-       ensemble du 16 à la fin ; heure de Paris, le SERVEUR tranche, 5 min de tolérance).
+   Chaque mois de 2027 : le grand jeu tout le mois, UN petit jeu à mécanique neuve du 8 au dernier jour du mois, puis la fouille (chasse
+   au trésor) dès le 16 (Théo, 05/12/2026) ; le petit jeu (heure de Paris, le SERVEUR tranche, 5 min de tolérance).
    Le calendrier, la carte, la fenêtre, le jeton de départ et l'envoi vivent dans js/17-semaine.js (SEM_JEUX) ; ce fichier-ci est le MOTEUR
    commun des jeux eux-mêmes ; chaque jeu est un fichier à part, js/pj/<id>.js, chargé SEULEMENT quand on ouvre le jeu (ou quand il est
    ouvert ce jour-là, en arrière-plan) : l'ouverture de l'appli ne grossit pas avec les 24 jeux.
@@ -13,7 +12,7 @@
    ── POUR AJOUTER UN PETIT JEU (février, mars…) : 4 endroits, rien d'autre ─────────────────────────────────
    1. js/pj/<id>.js (appli) : le moteur (bloc MOTEUR, voir plus bas) + le dessin, enregistrés par pjEnregistrer("<id>", { … }).
    2. PJ_CAT ci-dessous : une ligne { nom, ico, unite, champs, parJoueur?, apercu } (ce qu'il faut AVANT d'avoir chargé le jeu).
-   3. SEM_JEUX (js/17-semaine.js) ET VS_SEM_JEUX (app_scripts/versus/Semaine.js) : { aaaamm: { 1: "<id n°1>", 2: "<id n°2>" } }.
+   3. SEM_JEUX (js/17-semaine.js) ET VS_SEM_JEUX (app_scripts/versus/Semaine.js) : { aaaamm: "<id>" } (un jeu hors calendrier reste en réserve).
    4. app_scripts/versus/PJ_<Nom>.js (serveur) : la COPIE EXACTE du bloc MOTEUR + VS_PJ.<id> = { nom, ico, champs, traceMax, parJoueur?, moteur }.
    Tests : outils-tests/tpj-janvier.js montre comment tester un jeu (pilote automatique, copie identique appli / serveur, partie rejouée).
 

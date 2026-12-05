@@ -1,4 +1,4 @@
-/* Versus · 🌉 LE PONT DE KHAZAD-DÛM (petit jeu n°1 d'avril 2027, du 8 à la fin du mois · univers « La Terre du Milieu ») · base commune : js/23-pj.js
+/* Versus · 🌉 LE PONT DE KHAZAD-DÛM (petit jeu d'avril 2027, du 8 à la fin du mois · univers « La Terre du Milieu ») · base commune : js/23-pj.js
    Le geste : RETENIR UN CHEMIN, PUIS LE REFAIRE. Sous la montagne, un pont de pierre au-dessus du gouffre : les dalles sûres s'allument une à
    une, de ton bord jusqu'à l'autre ; puis tout s'éteint et tu traverses, rang après rang, en touchant la colonne de la bonne dalle.
    · Montée (Théo, 05/12/2026 : plus vite) : 2 ponts tranquilles, puis des ponts plus longs (4 → 10 rangs dès le 7e), 4 colonnes au lieu

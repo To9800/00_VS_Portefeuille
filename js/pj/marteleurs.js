@@ -1,4 +1,4 @@
-/* Versus · 🥁 LES MARTELEURS (petit jeu n°1 de janvier 2027, du 8 à la fin du mois · univers Dune) · base commune : js/23-pj.js
+/* Versus · 🥁 LES MARTELEURS (petit jeu de janvier 2027, du 8 à la fin du mois · univers Dune) · base commune : js/23-pj.js
    Le geste : TAPER EN CADENCE. Les marteleurs descendent vers le tambour ; on tape quand ils l'atteignent. Chaque coup juste repousse
    Shai-Hulud, chaque erreur (un marteleur manqué, ou un coup à contretemps) le rapproche : 3 erreurs, il surgit (3 vies).
    · Le battement se VOIT (le tambour pulse à chaque temps, des traits défilent sur la piste) : le son n'est qu'un plus (beaucoup jouent sans,

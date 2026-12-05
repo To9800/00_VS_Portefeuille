@@ -1,4 +1,4 @@
-/* Versus · 🏹 LES FLÈCHES DE L'ELFE (petit jeu n°2 d'avril 2027, du 16 à la fin du mois · univers « La Terre du Milieu ») · base commune : js/23-pj.js
+/* Versus · 🏹 LES FLÈCHES DE L'ELFE (EN RÉSERVE : petit jeu retiré du calendrier le 05/12/2026, gardé pour un nouveau décor en mai-août 2027 · univers « La Terre du Milieu ») · base commune : js/23-pj.js
    Le geste : DEUX TOUCHERS, UN TIR. Deux lignes de visée balaient le champ devant le rempart, à vitesse régulière : le 1er toucher fige la
    ligne horizontale (①), le 2e tire là où la ligne verticale (②) la croise. Les orques avancent vers le rempart.
    · Montée (Théo, 05/12/2026 : plus vite) : le niveau monte avec les coups au but ET avec le temps (12 s tranquilles, puis un niveau

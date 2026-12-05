@@ -1,4 +1,4 @@
-/* Versus · 🗡️ L'EMBUSCADE FREMEN (petit jeu n°2 de janvier 2027, du 16 à la fin du mois · univers Dune) · base commune : js/23-pj.js
+/* Versus · 🗡️ L'EMBUSCADE FREMEN (EN RÉSERVE : petit jeu retiré du calendrier le 05/12/2026, gardé pour un nouveau décor en mai-août 2027 · univers Dune) · base commune : js/23-pj.js
    Le geste : TOUCHER L'ORNITHOPTÈRE. Les ornithoptères Harkonnen traversent le ciel ; on touche l'un d'eux (ou juste devant lui), le couteau
    (krys) y vole en 0,3 s ; s'il touche un ornithoptère À L'ÉCRAN, même en chemin, celui-ci tombe (Théo, 05/12/2026). Pas de cible dessinée :
    l'anticipation fait partie du jeu ; une courte traînée derrière chaque ornithoptère montre seulement d'où il vient.

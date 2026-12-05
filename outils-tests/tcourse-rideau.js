@@ -67,7 +67,13 @@ async function ouvrir(b, quand, session, dec, admin, jan) {
     ok(!mo.some(t => /déc/i.test(t)) && mo.length >= 1, "janvier : l'onglet Mois n'a pas encore la colonne de décembre", mo);
     await p.evaluate(() => allerA("classement")); await p.waitForTimeout(700);
     await p.screenshot({ path: OUT + "/b1-classement.png" });
-    await p.click("#v-classement [data-rideau-voir]"); await p.waitForTimeout(1800); await nettoyer(p);
+    await p.evaluate(() => { localStorage.setItem("versus.podMode", "jeux"); ETAT.gp2d = "0"; garder(); });   // (Théo, 05/12) la dernière visite du Podium était sur 🎮 Jeux, en 3D
+    await p.tap("#v-classement [data-rideau-voir]"); await p.waitForTimeout(1800);
+    const ar = await p.evaluate(() => { const pi = document.getElementById("gp-piste"), r = pi && pi.getBoundingClientRect(), go = document.querySelector("#v-trophees [data-rideau-go]"), gr = go && go.getBoundingClientRect(),
+      bas = Math.min(innerHeight, ...[...document.querySelectorAll('nav[aria-label="Navigation"], .nv-bulle')].map(x => x.getBoundingClientRect().top).filter(t => t > innerHeight / 2));
+      return { vue: vueActive(), mode: jxMode(), onglet: ongletPodium(), en2d: !!(pi && pi.classList.contains("en2d")), piste: !!(r && r.bottom > 120 && r.top < innerHeight / 2), bouton: !!(gr && gr.width && gr.top >= 0 && gr.bottom <= bas) }; });
+    ok(ar.vue === "trophees" && ar.mode === "bourse" && ar.onglet === "gp" && ar.en2d && ar.piste && ar.bouton, "(05/12) toucher « Regarder la course » : 🏁 Bourse › Course (jamais 🎮 Jeux), carte 2D, piste à l'écran et « ▶ Regarder la course » visible sans défiler", ar);
+    await p.screenshot({ path: OUT + "/b1b-arrivee-course.png" }); await nettoyer(p);
     const g = await p.evaluate(() => ({ rideau: !!document.querySelector("#v-trophees .gp-rideau"), liste: !!document.querySelector("#v-trophees .gp-liste"), champ: /remporte/.test((document.querySelector("#v-trophees") || {}).innerText || "") }));
     ok(g.rideau && !g.liste && !g.champ, "janvier : la page Course de décembre est sous le rideau (aucun classement, aucun vainqueur écrit)", g);
     await p.click("#v-trophees [data-rideau-go]"); await p.waitForTimeout(1200); await p.evaluate(() => document.querySelector("#gp-fin").click()); await p.waitForTimeout(400);
@@ -75,6 +81,14 @@ async function ouvrir(b, quand, session, dec, admin, jan) {
     const f = await p.evaluate(() => ({ leve: document.querySelectorAll(".gp-liste.leve .gp-l").length, vu: localStorage.getItem("versus.gpVu.2026") }));
     ok(f.leve === 5 && f.vu === "202612", "à l'arrivée : la manche est vue, le rideau se lève, le classement arrive animé", f);
     await p.screenshot({ path: OUT + "/b2-leve.png" });
+    await p.waitForTimeout(4200); await nettoyer(p);   // RIDEAU_LEVE retombe (la fête de la chauffe s'efface)
+    const rv = await p.evaluate(() => { const b = document.getElementById("gp-rejouer"); return b ? b.textContent.trim() : ""; });
+    ok(/Revoir/.test(rv), "après la course : « ↻ Revoir » est là pour la revoir", rv);
+    await nettoyer(p); await p.evaluate(() => document.getElementById("gp-rejouer").click()); await p.waitForTimeout(900);
+    ok(await p.evaluate(() => !!(GP_INST && GP_INST.api.enCours())), "« ↻ Revoir » relance bien la course");
+    await p.evaluate(() => document.querySelector("#gp-fin").click()); await p.waitForTimeout(600);
+    await p.goBack().catch(() => {}); await p.waitForTimeout(800);
+    ok(await p.evaluate(() => vueActive() === "classement"), "retour du téléphone : on revient au Classement (l'écran d'où l'on venait)", await p.evaluate(() => vueActive()));
     await p.evaluate(() => allerA("classement")); await p.waitForTimeout(800);
     ok(await p.evaluate(() => !document.querySelector("#v-classement .rideau-v") && /\/12\/26/.test((document.querySelector("#v-classement .periode") || {}).textContent || "")), "ensuite : le verdict et le classement de décembre se montrent dans le Classement");
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "390 px : pas de débordement");

@@ -727,7 +727,7 @@ const JEUX_AVENT = {
         S.es.push(rt); S.txt = Math.round(rt) + " ms !"; G.son("go"); S.ph = "pause"; S.tm = 0; } } }
 };
 /* 🧭 (Théo, 05/12/2026) · la course d'orientation : pas un jeu 2D, une course sur la carte 3D (js/orientation.js) ; « carte » = sa case l'ouvre elle-même */
-JEUX_AVENT.orientation = { nom: "La course d'orientation", ico: "🧭", unite: "s", bas: true, chrono: true, carte: true, fmt: s => (typeof oriDuree === "function" ? oriDuree(s) : s.toFixed(1).replace(".", ",") + " s"),
+JEUX_AVENT.orientation = { nom: "La course d'orientation", ico: "🧭", unite: "s", bas: true, chrono: true, carte: true, une: true, fmt: s => (typeof oriDuree === "function" ? oriDuree(s) : s.toFixed(1).replace(".", ",") + " s"),
   aide: "Six balises numérotées sur la carte 3D de l'Atelier : trouve-les dans l'ordre, le plus vite possible. Aucun indice." };
 aventMigrerVies();   // 02/12 : une fois par appareil (records des jeux passés aux 3 vies)
 function avNouvelleGrille(G) { const S = G.s, n = S.n; S.lim = Math.max(1.5, .53 + .03 * n * n, Math.max(.6 + .04 * n * n - .005 * Math.max(0, G.score - 45), 5 - G.score * .06 - G.t * .01)); S.reste = S.lim; S.d = Math.floor(Math.random() * n * n); S.v = [{ nezBrun: true }, { sansBois: true }, { clair: true }, { sens: true }][Math.floor(Math.random() * 4)]; }   // ✅ plancher du temps par grille selon la taille (3×3 → 8×8 : de 1,5 s à 3,2 s) pour voir, chercher et toucher ; après 45, il baisse doucement jusqu'à la limite humaine (0,25 s + 0,03 s par renne + le geste)
@@ -1822,7 +1822,7 @@ function htmlClassementAvent(jeu) {
   const i = l.findIndex(x => x.nom === moi), MED = ["🥇", "🥈", "🥉"];
   if (!AVENT_SRV && !fige && moi && aventEnLigne()) {   // 02/12 (Théo) : avant la réponse du serveur, jamais un faux « 1er sur 1 » avec soi seul
     const att = AVENT_ECHEC ? "📶 Classement des autres indisponible pour l'instant (réseau ?) : il revient tout seul." : "⏳ Le classement des autres arrive…";
-    return '<div class="av-clas-h"><b>🏆 Classement en direct</b><small>rejoue autant que tu veux jusqu\'au 24 décembre, 23 h 59</small></div><p class="av-rang">' + att + "</p>" +
+    return '<div class="av-clas-h"><b>🏆 Classement en direct</b><small>' + (J.une ? "une seule course chacun, jusqu\'au 24 décembre, 23 h 59" : "rejoue autant que tu veux jusqu\'au 24 décembre, 23 h 59") + '</small></div><p class="av-rang">' + att + "</p>" +
       (i >= 0 ? '<ol class="av-clas-l"><li class="moi"><span class="av-pl">·</span><span class="av-nm">' + esc(moi) + ' <small>(toi)</small></span><b class="av-sc">' + esc(avFmt(J, l[i].score)) + (l[i].attente ? ' <small title="en route vers le serveur">⏳</small>' : "") + "</b></li></ol>" : "");
   }
   const rang = i >= 0 ? '<p class="av-rang">' + (fige ? "Ton rang final" : "Ton rang") + " : <b>" + (i ? i + 1 + "e" : "1er") + "</b> sur " + l.length + (i === 0 ? " 👑" : "") + "</p>"
@@ -1830,7 +1830,7 @@ function htmlClassementAvent(jeu) {
   const L = l.length ? '<ol class="av-clas-l">' + l.map((x, k) => '<li class="' + (x.nom === moi ? "moi" : "") + (k < 3 ? " m" + (k + 1) : "") + '"><span class="av-pl">' + (MED[k] || k + 1 + "e") + '</span><span class="av-nm">' + esc(x.nom) + (x.nom === moi ? " <small>(toi)</small>" : "") + '</span><b class="av-sc">' + (x.app ? '<i class="av-app" title="' + (x.app === "o" ? "record fait sur ordinateur" : "record fait sur téléphone") + '">' + (x.app === "o" ? "💻" : "📱") + "</i> " : "") + esc(avFmt(J, x.score)) + (x.attente ? ' <small title="en route vers le serveur">⏳</small>' : "") + "</b>" + (x.essais ? '<small class="av-ess" title="' + esc(texteEssaisAv(x.essais)) + ' ce mois-ci">· ' + esc(texteEssaisAv(x.essais)) + "</small>" : "") + "</li>").join("") + "</ol>" +
     (l.some(x => x.essais) ? '<p class="av-ess-aide">✋ ' + esc(aideEssaisAv()) + "</p>" : "")
     : '<p class="av-vide">Personne n\'a encore de score : sois le premier !</p>';
-  return '<div class="av-clas-h"><b>🏆 Classement ' + (fige ? "final" : "en direct") + "</b><small>" + (fige ? "figé le 24 décembre à 23 h 59" : "rejoue autant que tu veux jusqu'au 24 décembre, 23 h 59") + " · à égalité, le premier arrivé passe devant</small></div>" + rang + L;
+  return '<div class="av-clas-h"><b>🏆 Classement ' + (fige ? "final" : "en direct") + "</b><small>" + (fige ? "figé le 24 décembre à 23 h 59" : J.une ? "une seule course chacun, jusqu'au 24 décembre, 23 h 59" : "rejoue autant que tu veux jusqu'au 24 décembre, 23 h 59") + " · à égalité, le premier arrivé passe devant</small></div>" + rang + L;
 }
 /** après une réponse du serveur ou un nouveau record : les classements ouverts se redessinent (rien d'autre ne bouge, la partie continue) */
 function majClassementsAvent() { try { document.querySelectorAll(".av-case .av-clas[data-jeu]").forEach(z => { const h = htmlClassementAvent(z.dataset.jeu); if (z.innerHTML !== h) z.innerHTML = h; }); } catch (e) { } }

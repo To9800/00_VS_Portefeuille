@@ -118,12 +118,15 @@ const corpsCase = () => { const c = document.querySelector(".av-case"); return c
     ok(!o.enq.envois.some(c => c.op === "repondre"), "un toucher sur un choix ne l'envoie pas encore (il faut valider)" + tag);
     await p.click('.enq-jeu [data-enq-c="0,0"]'); await p.click(".enq-jeu [data-enq-ok]"); await p.waitForTimeout(600);
     const j2 = await p.evaluate(jeu);
-    ok(j2 && /Réponse enregistrée · 1\/5/.test(j2.t) && j2.pause && j2.suite && !j2.ch && !/Question de test/.test(j2.t), "réponse validée : écran entre deux questions, « Question suivante » et « ⏸️ Pause », aucune question visible" + tag);
+    ok(j2 && /Réponse enregistrée · 1\/5/.test(j2.t) && /Question 2 dans 3/.test(j2.t) && j2.pause && !j2.suite && !j2.ch && !/Question de test/.test(j2.t), "réponse validée : « Question 2 dans 3… » avec « ⏸️ Pause », aucune question visible " + JSON.stringify(j2 && j2.t.slice(0, 80)) + tag);
     await p.screenshot({ path: DOSSIER + "/3-entre-deux-pause" + sfx + ".png" });
     const avantPause = o.enq.envois.length;
-    await p.click(".enq-jeu [data-enq-pause]"); await p.waitForTimeout(400);
+    await p.waitForTimeout(1000); const j2b = await p.evaluate(jeu);
+    ok(j2b && /Question 2 dans 2/.test(j2b.t), "le décompte avance (3… 2…)" + tag);
+    ok(!o.enq.D.Clément.q[1], "pendant le décompte, aucun chrono : la question 2 n'est pas encore partie du serveur" + tag);
+    await p.click(".enq-jeu [data-enq-pause]"); await p.waitForTimeout(3500);
     const pz = await p.evaluate(() => ({ jeu: !!document.querySelector(".enq-jeu"), pill: (document.querySelector(".enq-pill") || {}).textContent || "" }));
-    ok(!pz.jeu && /en pause · 1\/5/.test(pz.pill) && o.enq.envois.length === avantPause, "⏸️ Pause : le panneau se ferme, la pastille « en pause » reste, rien n'est demandé au serveur (aucun chrono)" + tag);
+    ok(!pz.jeu && /en pause · 1\/5/.test(pz.pill) && o.enq.envois.length === avantPause, "⏸️ Pause pendant le décompte : il s'arrête (rien après 3,5 s), la pastille « en pause » reste, rien n'est demandé au serveur" + tag);
     await p.click(".enq-pill"); await p.waitForTimeout(1500); await fermerAnnonces(p);
     const j3 = await p.evaluate(jeu);
     ok(j3 && /Question 2\/5/.test(j3.t) && j3.ch === 5 && !j3.pause, "Reprendre : la question 2 s'affiche (son chrono part au serveur)" + tag);
@@ -136,8 +139,9 @@ const corpsCase = () => { const c = document.querySelector(".av-case"); return c
     const j4 = await p.evaluate(jeu);
     ok(j4 && /Question 2\/5/.test(j4.t) && o.enq.D.Clément.q[1] === dq && !o.enq.D.Clément.q[2], "on retrouve la même question 2, sans relancer son chrono ni ouvrir la 3" + tag);
     await repondre(p, 1);
-    for (let k = 2; k < 5; k++) { await p.click(".enq-jeu [data-enq-suite]"); await p.waitForTimeout(700); const jj = await p.evaluate(jeu);
-      if (!(jj && new RegExp("Question " + (k + 1) + "/5").test(jj.t) && !jj.pause)) ok(false, "question " + (k + 1) + " après « Question suivante » " + JSON.stringify(jj) + tag);
+    for (let k = 2; k < 5; k++) { await p.waitForTimeout(3700); const jj = await p.evaluate(jeu);
+      if (!(jj && new RegExp("Question " + (k + 1) + "/5").test(jj.t) && !jj.pause)) ok(false, "question " + (k + 1) + " seule après le décompte de 3 s " + JSON.stringify(jj) + tag);
+      else if (k === 2) ok(true, "sans rien toucher, la question suivante s'affiche seule au bout de 3 s" + tag);
       await repondre(p, k === 3 ? 0 : k); }
     ok(!o.enq.refus, "jamais de réponse refusée par le serveur (l'appli ne répond qu'à la question en cours)" + tag);
     await p.waitForTimeout(1200);
@@ -170,8 +174,8 @@ const corpsCase = () => { const c = document.querySelector(".av-case"); return c
     const j1 = await p.evaluate(jeu);
     ok(j1 && /Question 1\/2/.test(j1.t) && /inventée/.test(j1.t) && !j1.pause, "exemple : la question 1 inventée, sur la carte, sans pause" + tag);
     await repondre(p, 1);
-    const j2 = await p.evaluate(jeu); ok(j2 && j2.pause && j2.suite, "exemple : entre deux questions, « Question suivante » et « Pause »" + tag);
-    await p.click(".enq-jeu [data-enq-suite]"); await p.waitForTimeout(500); await repondre(p, 0); await p.waitForTimeout(800);
+    const j2 = await p.evaluate(jeu); ok(j2 && j2.pause && /Question 2 dans 3/.test(j2.t), "exemple : entre deux questions, décompte et « Pause »" + tag);
+    await p.waitForTimeout(3700); await repondre(p, 0); await p.waitForTimeout(800);
     const f = await p.evaluate(() => ({ ok: document.querySelectorAll(".enq-cor li.ok").length, ko: document.querySelectorAll(".enq-cor li.ko").length, rec: recordsAvent().enquete }));
     ok(f.ok === 1 && f.ko === 1 && f.rec === undefined, "exemple : la correction ✅/❌, rien dans les records " + JSON.stringify(f) + tag);
     ok(!o.enq.envois.some(c => c.op === "debut" || c.op === "repondre"), "exemple : rien n'est envoyé au serveur" + tag);

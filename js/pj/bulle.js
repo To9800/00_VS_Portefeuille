@@ -25,9 +25,15 @@
    Points = ce qui DÉPASSE le cercle (1 point par DIV crans) : une bulle à peine sortie ne rapporte presque rien.
    Les indices : elle pâlit (W2 + 600 ms avant d'éclater), se ride (W2 ms avant), tremble (W3 ms avant : ✨ bonus si on lâche là).
    PALIERS (Théo, 06/12/2026 : « rien n'amène de la difficulté, c'est le plus patient qui gagne ») : 3 bulles pour apprendre, puis un palier
-   toutes les 5 bulles ; à chaque palier le cercle grandit, la bulle gonfle plus vite, les rides arrivent plus tard, les myrtilles sont plus
+   toutes les 4 bulles ; à chaque palier le cercle grandit, la bulle gonfle plus vite, les rides arrivent plus tard, les myrtilles sont plus
    nombreuses ; une petite pause (PAUSE_PAL) annonce le palier. Tout au bout, les rides n'arrivent presque plus avant l'éclatement : même le
-   plus prudent finit par perdre. */
+   plus prudent finit par perdre.
+   LES SURPRISES (Théo, 06/12/2026 : « des petits trucs qui arrivent pour complexifier »), chacune annoncée à son palier (sa 1re bulle l'a) :
+   · palier 3 (index 2) 🟡 CERCLE DORÉ (B.sp = 1) : un cercle doré plus grand (B.M, à G ms de gonflage après le cercle blanc) qu'il faut
+     dépasser, sinon « trop petite » −1 vie ; ce qui le dépasse compte DOUBLE ;
+   · palier 4 (index 3) 🌟 BULLE PARFAITE (B.sp = 2) : ne se lâche QUE pendant le tremblement (fenêtre Z ms qui se resserre), sinon « trop tôt »
+     −1 vie ; ses rides arrivent 430 ms + Z/2 + 20 ms avant l'éclatement : lever 0,43 s après les rides tombe pile dans le tremblement ;
+   · palier 6 (index 5) ❓ PARFUM MYSTÈRE (B.mys) : le fruit n'est montré qu'une fois la bulle sortie du cercle blanc (rien ne change au moteur). */
 function pjMoteurBulle_() {
   const VIES = 3, DEBUT = 700, ARRIVE = 600, PAUSE = 450, PAUSE_BOUM = 750, PAUSE_PAL = 1100, LMAX = 1120, DIV = 20, BONUS = 10, PALE = 600;
   const CALME = 3, PAL = 4, PMAX = 16;
@@ -36,7 +42,7 @@ function pjMoteurBulle_() {
   /** la 1re bulle d'un palier (annoncé) ? */
   const debutPal = n => n >= CALME && (n - CALME) % PAL === 0 && palier(n) <= PMAX && n - CALME < PAL * PMAX;
   const VIT = [330, 380, 430, 480, 530, 580, 630, 690, 750, 810, 870, 930, 990, 1040, 1080, 1100, 1100];   // crans par seconde
-  const RIDE = [900, 700, 640, 590, 545, 505, 470, 440, 400, 350, 290, 230, 170, 120, 80, 50, 30];         // ms entre « elle se ride » et l'éclatement
+  const RIDE = [900, 700, 640, 590, 545, 505, 470, 440, 400, 300, 200, 120, 60, 30, 30, 30, 30];         // ms entre « elle se ride » et l'éclatement
   const vit = n => VIT[palier(n)], ride = n => RIDE[palier(n)];
   const cercle = n => Math.min(620, 300 + 40 * palier(n));                                    // crans : la taille à dépasser
   const tremble = n => Math.min(ride(n), Math.max(40, 260 - 14 * palier(n)));                // ms entre « elle tremble » et l'éclatement (✨ bonus)
@@ -44,23 +50,32 @@ function pjMoteurBulle_() {
   const piegePc = n => n < CALME ? 0 : Math.min(50, 12 + 3 * palier(n));                     // % de myrtilles
   /** les 3 parfums : 0 🍓 fraise (grosse marge), 1 🍋 citron (moyenne), 2 🫐 myrtille (le piège : elle se ride dès qu'elle sort du cercle) */
   const MARGE = [[700, 1100], [300, 600], [0, 90]];
+  /** les surprises : leur palier d'arrivée (index), leur fréquence (%), la fenêtre de la bulle parfaite (ms de tremblement) */
+  const SP_DORE = 2, SP_PARF = 3, SP_MYS = 5;
+  const pcDore = P => Math.min(30, 20 + 2 * (P - SP_DORE)), pcParf = P => Math.min(45, 15 + 5 * (P - SP_PARF)), zoneParf = P => Math.max(80, 360 - 35 * (P - SP_PARF));
   function nouvelle(graine) {
     const E = { graine: graine, t: 0, score: 0, vies: VIES, fini: false, fin: 0, n: 0, b: null, dernier: 0, avance: -1,
-      bulles: 0, bonus: 0, eclats: 0, petites: 0, grosse: 0, palier: 0, ev: [] };
+      bulles: 0, bonus: 0, eclats: 0, petites: 0, tots: 0, grosse: 0, palier: 0, ev: [] };
     bulle(E, DEBUT); return E;
   }
   /** une bulle neuve à T0 : son parfum, sa vitesse, sa limite (tirés de la graine, du numéro et de l'instant du dernier geste) */
   function bulle(E, T0) {
     const n = E.n, r = pjAlea_(E.graine + '·b·' + n + '·' + E.dernier), x = Math.floor(r() * 100), y = Math.floor(r() * 1000);
     const piege = piegePc(n), f = n === 0 ? 0 : n === 1 ? 1 : x < piege ? 2 : x < piege + Math.floor((100 - piege) / 2) ? 0 : 1;
-    const v = vit(n), C = cercle(n), W2 = ride(n), W3 = tremble(n), m = MARGE[f], extra = f === 2 ? m[0] + Math.floor((m[1] - m[0]) * y / 1000) : Math.floor((m[0] + Math.floor((m[1] - m[0]) * y / 1000)) * echelle(n) / 100);
-    const L = Math.max(C + Math.floor(v * W2 / 1000) + 1, Math.min(LMAX, C + Math.floor(v * (W2 + extra) / 1000)));
-    const pal = debutPal(n), P = palier(n);
-    const B = { n: n, f: f, v: v, C: C, L: L, p: P, sR: L - Math.floor(v * W2 / 1000), sT: L - Math.floor(v * W3 / 1000), sP: Math.max(0, L - Math.floor(v * (W2 + PALE) / 1000)),
+    const z = Math.floor(r() * 100), k = Math.floor(r() * 1000), u = Math.floor(r() * 100), pal = debutPal(n), P = palier(n);
+    const v = vit(n), C = cercle(n), m = MARGE[f], extra = f === 2 ? m[0] + Math.floor((m[1] - m[0]) * y / 1000) : Math.floor((m[0] + Math.floor((m[1] - m[0]) * y / 1000)) * echelle(n) / 100);
+    // la surprise de cette bulle : 0 rien, 1 🟡 cercle doré, 2 🌟 bulle parfaite (la 1re bulle de leur palier l'a toujours)
+    let sp = pal && P === SP_DORE ? 1 : pal && P === SP_PARF ? 2 : pal || P < SP_DORE ? 0 : P >= SP_PARF && z < pcParf(P) ? 2 : z >= 50 && z < 50 + pcDore(P) ? 1 : 0;
+    const mys = P >= SP_MYS && (pal ? P === SP_MYS : u < 30);
+    let W2 = ride(n), W3 = tremble(n), M = C;
+    if (sp === 1) { const G = Math.min(250 + Math.floor(200 * k / 1000), Math.floor((LMAX - 1 - C) * 1000 / v) - W2); if (G < 120) sp = 0; else M = C + Math.floor(v * G / 1000); }
+    if (sp === 2) { const Z = zoneParf(P); W3 = Z; W2 = Math.min(430 + Math.floor(Z / 2) + 20, Math.floor((LMAX - 1 - C) * 1000 / v)); if (W3 > W2) W3 = W2; }
+    const L = Math.max(M + Math.floor(v * W2 / 1000) + 1, Math.min(LMAX, M + Math.floor(v * (W2 + extra) / 1000)));
+    const B = { n: n, f: f, v: v, C: C, M: M, sp: sp, mys: mys, L: L, p: P, sR: L - Math.floor(v * W2 / 1000), sT: L - Math.floor(v * W3 / 1000), sP: Math.max(0, L - Math.floor(v * (W2 + PALE) / 1000)),
       hb: Math.floor((1000 * L + v - 1) / v), T0: T0, tPret: T0 + ARRIVE + (pal ? PAUSE_PAL : 0), pal: pal, tp: -1, fin: false, tNext: 0, s: 0, res: '' };
     E.b = B; E.n++; E.palier = P;
     if (E.avance >= 0) { B.tp = B.tPret; E.avance = -1; }   // le doigt posé pendant la pause : la bulle gonfle dès que la boule est prête
-    if (E.ev) { E.ev.push({ k: 'bulle', t: T0, n: n, f: f, p: P }); if (pal) E.ev.push({ k: 'palier', t: T0, p: P }); }
+    if (E.ev) { E.ev.push({ k: 'bulle', t: T0, n: n, f: f, p: P, sp: sp, mys: mys }); if (pal) E.ev.push({ k: 'palier', t: T0, p: P }); }
   }
   /** la taille de la bulle à t (0 avant qu'elle gonfle) */
   function taille(B, t) { return B.tp < 0 || t <= B.tp ? 0 : B.fin ? B.s : Math.min(B.L, Math.floor((t - B.tp) * B.v / 1000)); }
@@ -92,16 +107,17 @@ function pjMoteurBulle_() {
     if (B.tp < 0) return false;
     if (t <= B.tp) { B.tp = -1; return true; }   // lâché avant que la boule soit prête : rien ne s'est passé
     const s = taille(B, t);
-    if (s < B.C) { finir(E, B, t, 'petite', s, PAUSE); if (E.ev) E.ev.push({ k: 'petite', t: t, s: s, vies: E.vies }); return true; }
-    const pts = Math.floor((s - B.C) / DIV), bon = s >= B.sT ? BONUS : 0;
+    if (s < B.M) { finir(E, B, t, 'petite', s, PAUSE); if (E.ev) E.ev.push({ k: 'petite', t: t, s: s, vies: E.vies, dore: s >= B.C }); return true; }
+    if (B.sp === 2 && s < B.sT) { finir(E, B, t, 'tot', s, PAUSE); E.vies--; E.tots++; if (E.vies <= 0) { E.fini = true; E.fin = t; } if (E.ev) E.ev.push({ k: 'tot', t: t, s: s, vies: E.vies }); return true; }
+    const pts = B.sp === 1 ? 2 * Math.floor((s - B.M) / DIV) : Math.floor((s - B.C) / DIV), bon = s >= B.sT ? BONUS : 0;
     finir(E, B, t, bon ? 'bonus' : 'ok', s, PAUSE); E.score += pts + bon; E.bulles++; if (bon) E.bonus++; if (s > E.grosse) E.grosse = s;
     if (E.ev) E.ev.push({ k: 'encaisse', t: t, s: s, pts: pts, bonus: bon, f: B.f, L: B.L });
     return true;
   }
   /** le meilleur score possible à t ms : une bulle aussi vite que possible, chacune énorme et ✨ */
-  function max(graine, t) { const cyc = ARRIVE + PAUSE + Math.floor(1000 * 300 / VIT[PMAX]), n = t < DEBUT ? 0 : Math.floor((t - DEBUT) / cyc) + 1; return n * (Math.floor((LMAX - 300) / DIV) + BONUS); }
+  function max(graine, t) { const cyc = ARRIVE + PAUSE + Math.floor(1000 * 300 / VIT[PMAX]), n = t < DEBUT ? 0 : Math.floor((t - DEBUT) / cyc) + 1; return n * (2 * Math.floor((LMAX - 300) / DIV) + BONUS); }
   return { nouvelle: nouvelle, avancer: avancer, geste: geste, max: max, taille: taille, vit: vit, ride: ride, tremble: tremble, echelle: echelle, cercle: cercle, palier: palier, q: palier,
-    SMIN: 300, LMAX: LMAX, DIV: DIV, BONUS: BONUS, ARRIVE: ARRIVE, PALE: PALE, PAUSE_PAL: PAUSE_PAL, CALME: CALME, PAL: PAL };
+    SP_DORE: SP_DORE, SP_PARF: SP_PARF, SP_MYS: SP_MYS, SMIN: 300, LMAX: LMAX, DIV: DIV, BONUS: BONUS, ARRIVE: ARRIVE, PALE: PALE, PAUSE_PAL: PAUSE_PAL, CALME: CALME, PAL: PAL };
 }
 /* MOTEUR-BULLE>> */
 

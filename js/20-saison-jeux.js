@@ -80,7 +80,7 @@ function jxsSource() {
   if (sim) return { R: jxsExemple(aujNum()), ex: "sim" };
   chargerJxs(); return { R: JXS.r, ex: "" };
 }
-function jxsRedessiner() { try { const z = document.querySelector("#v-trophees .jx-stats"); if (z && typeof jxOnglet === "function" && jxOnglet() === "classement") jxPatch(z, htmlJeuxOnglet()); } catch (e) { } }
+function jxsRedessiner() { try { const z = document.querySelector("#v-trophees .jx-stats"); if (z && typeof jxOnglet === "function" && (jxOnglet() === "classement" || jxOnglet() === "stats")) jxPatch(z, htmlJeuxOnglet()); } catch (e) { } }   // 📊 les stats 2027 viennent de la même réponse
 const JXS_MOIS = ["janv.", "févr.", "mars", "avril", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 /* ---------- 📈 (Théo, 05/12/2026) LA COURSE AU CHAMPION DES JEUX : la même courbe que la course au roi de Noël (htmlCourbes, js/18-jeux.js :
    mêmes couleurs de pilote, « toi » devant, lecture au doigt, ⚡ le grand bond, ▶️ rejouer), en points cumulés de la saison.
@@ -201,10 +201,198 @@ function htmlSaisonJeux() {
 }
 /** les touchers de ce bloc (appelé par l'écouteur de l'onglet 🎮 Jeux) : → le sélecteur à garder sous le doigt, ou null si ce n'est pas pour nous */
 function jxsClic(b) {
+  { const q = typeof jx27Clic === "function" ? jx27Clic(b) : null; if (q) return q; }   // 📊 les stats des jeux 2027 (plus bas)
   if (b.dataset.jxsRegles !== undefined) { JXS.regles = !JXS.regles; return "[data-jxs-regles]"; }
   if (b.dataset.jxsNom) { const n = b.dataset.jxsNom, ouvert = b.getAttribute("aria-expanded") === "true"; JXS.nom = ouvert ? "" : n;
     JXS.ferme = ouvert ? JXS.ferme.concat(n) : JXS.ferme.filter(x => x !== n); return '[data-jxs-nom="' + b.dataset.jxsNom + '"]'; }
   if (b.dataset.jxsVue) { JXS.vue = b.dataset.jxsVue; return '[data-jxs-vue="' + b.dataset.jxsVue + '"]'; }   // 📈 jour par jour / mois par mois
   if (b.dataset.jxsMois) { JXS.mois[b.dataset.jxsMois] = b.getAttribute("aria-expanded") !== "true"; return '[data-jxs-mois="' + b.dataset.jxsMois + '"]'; }   // 📅 un mois
+  return null;
+}
+
+/* ============================================================
+   📊 LES STATS DES JEUX 2027 (Théo, 05/12/2026 : « les statistiques des jeux 2027, qui remplaceront les statistiques de Noël pour les jeux ;
+   les mêmes, réinitialisées ou agrémentées avec les jeux de 2027, et "statistiques par jeu" »)
+   · Même écran que les stats de Noël (js/18-jeux.js : ⭐ la stat du jour + les tuiles htmlTuilesJeux, mêmes 4 familles 🏅 Exploits · 🕐 Habitudes · 🎁 La bande · 🎮 Par jeu,
+     une phrase entière au toucher), recalculé sur les jeux de 2027 : 🎮 le grand jeu (dès le 1er), 🎯 le petit jeu (dès le 8), 🗝️ la fouille (dès le 16).
+   · Période choisie en haut : le mois en cours (par défaut), chaque mois passé (les stats s'archivent mois par mois : figées au serveur, VS_JX_S_<aaaamm>) ou 🗓️ la saison.
+   · Données : l'action « jeux » du serveur (JeuxSaison.js + JeuxStats.js) : stats = { aaaamm: { jeux: essais et temps de jeu, act: jours et heures de jeu,
+     rec: records du petit jeu avec leur heure, fo: trouveurs de la fouille } } + les places de chaque jeu (mois[]). Jamais un montant.
+   · Bascule (sans mise à jour) : avant le 1/1/2027, 📊 Stats = Noël pour tout le monde ; l'admin (mode admin allumé, hors vue joueur) voit un EXEMPLE INVENTÉ de 2027
+     (bouton « 🎄 Noël 2026 » pour revenir à Noël) ; en vue joueur à une date de 2027, l'exemple jusqu'à cette date (rien n'est demandé au serveur).
+     Dès le 1/1/2027 : 📊 Stats = 2027 pour tous ; les stats de Noël 2026 se consultent dans 🏆 Classement › 📜 Mois passés.
+   · Secrets : seuls les mois commencés existent (serveur) ; un jeu n'est nommé que s'il est ouvert (le petit jeu n'arrive au serveur qu'à partir du 8).
+   Test : outils-tests/tstats-2027.js
+   ============================================================ */
+const JX27 = { p: "", vue: "2027", noel: false, nch: false };   // p : la période ("" = le mois en cours, "saison", ou "aaaamm") ; vue : décembre, admin (2027 ou noel) ; noel : les stats de Noël ouvertes dans 📜 Mois passés
+/** 📊 Stats montre-t-il 2027 ? dès le 1/1/2027 pour tous ; avant, l'aperçu de l'admin (comme le classement de la saison) */
+function jx27On() { try { return jxsVisible() && (jxsSaison() || JX27.vue === "2027"); } catch (e) { return false; } }
+/** le contenu de 📊 Stats (appelé par htmlJeuxOnglet, js/18-jeux.js) */
+function htmlStatsJeux() {
+  const ap = !jxsSaison() && jxsVisible();   // 🛠️ décembre, admin : choisir entre l'aperçu 2027 et Noël
+  const bas = ap ? '<div class="chips jx27-vues" data-jxb="jx27-vues" role="group" aria-label="Quelles stats">' + [["2027", "🎮 2027 · aperçu"], ["noel", "🎄 Noël 2026"]].map(v =>
+    '<button type="button" class="chip" data-jx27-vue="' + v[0] + '" aria-pressed="' + (JX27.vue === v[0]) + '">' + v[1] + "</button>").join("") + "</div>" : "";
+  return bas + (jx27On() ? htmlStats2027() : htmlStatsNoel());
+}
+/* ---------- les noms des jeux (jamais un jeu pas encore ouvert : on ne nomme que ce que le serveur a envoyé) ---------- */
+function jx27Grand(m) { const G = typeof ADM_MJ !== "undefined" ? ADM_MJ[m % 100 - 1] : null; return { ico: G ? G[0] : "🎮", nom: "le grand jeu " + jxDuMois(m) + (G && G[3] ? " · " + G[2] : "") }; }
+/** « au grand jeu de mars », « à « Les marteleurs » » */
+function jx27A(J) { return /^le /.test(J.nom) ? "au " + J.nom.slice(3) : "à " + J.nom; }
+function jx27Petit(id, m) { const B = id && typeof semDef === "function" ? semDef(id) : null; return { ico: B ? B.ico : "🎯", nom: B ? "« " + B.nom + " »" : "le petit jeu " + jxDuMois(m), unite: B && B.unite ? B.unite : "points" }; }
+/** le jeu « jeu » (clé des essais) du mois m, d'après les stats du mois */
+function jx27Jeu(St, m, jeu) { const x = St && (St.jeux || []).find(y => y.jeu === jeu); return x && x.t === "petit" ? jx27Petit(jeu, m) : jx27Grand(m); }
+const jx27Mois = m => MOIS_L[m % 100 - 1], jx27Maj = t => t.charAt(0).toUpperCase() + t.slice(1);
+/** les noms à égalité : « Kévin », « Kévin et Théo » ; au-delà de 2, null (rien n'est dit) */
+function jx27Qui(L) { return L.length && L.length <= 2 ? L.join(" et ") : null; }
+function jx27Tete(o, f) { const L = Object.keys(o).filter(n => o[n] > 0), m = L.reduce((a, n) => Math.max(a, o[n]), 0); return { m, L: L.filter(n => o[n] === m).sort((a, b) => f ? f(a, b) : a.localeCompare(b)) }; }
+/** les jours écoulés du mois m (le mois en cours : jusqu'à aujourd'hui) */
+function jx27Jours(R, m) { const dern = jxDernier(m), a = Number(R.aujourdhui) || 0; return Math.floor(a / 100) === m ? Math.min(dern, a % 100) : dern; }
+/** 🎲 l'EXEMPLE INVENTÉ des stats (aperçu admin) : bâti sur l'exemple du classement (jxsExemple), même graine à chaque ouverture */
+function jx27StatsEx(R) {
+  const o = {}, noms = R.classement.map(x => x.nom), hm = (h, m) => String(h % 24).padStart(2, "0") + ":" + String(m).padStart(2, "0");
+  (R.mois || []).forEach(M => {
+    const A = jxsAlea(M.mois * 13 + 5), jd = jx27Jours(R, M.mois), k = M.mois % 100 - 1, G = typeof ADM_MJ !== "undefined" ? ADM_MJ[k] : null, ges = !!G && !G[3], P = (M.petits || [])[0], jeux = [], act = {};
+    const tire = (deb, f) => { const e = {}, t = {}; noms.forEach(n => { if (A() < 0.85) { e[n] = ges && f === "g" ? 1 + Math.floor(A() * Math.max(1, jd - deb)) : 1 + Math.floor(A() * 38); t[n] = Math.round(e[n] * (40 + A() * 50)); } }); return { e, t }; };
+    if (M.grand) { const x = tire(1, "g"); jeux.push(Object.assign({ t: "grand", jeu: G ? "ex-" + (k + 1) : "ex", ess: x.e, tps: ges ? {} : x.t }, ges ? { ges: 1 } : {})); }
+    if (P) { const x = tire(8, "p"); jeux.push({ t: "petit", jeu: P.jeu || "marteleurs", ess: x.e, tps: x.t }); }
+    noms.forEach((n, i) => { let b = 0; for (let d = 1; d <= jd; d++) if (A() < [0.8, 0.55, 0.65, 0.4, 0.3][i % 5]) b |= 1 << (d - 1);
+      if (b) act[n] = { j: b, t: hm(6 + Math.floor(A() * 3), Math.floor(A() * 60)), tj: jeux.length ? jeux[Math.floor(A() * jeux.length)].jeu : "", n: hm(21 + Math.floor(A() * 5), Math.floor(A() * 60)), nj: jeux.length ? jeux[0].jeu : "" }; });
+    const rec = P ? Object.keys(P.pts).sort((a, b) => P.pts[b] - P.pts[a]).map((n, i) => ({ nom: n, s: 400 - i * 60 - Math.floor(A() * 40), h: hm(i === 0 && M.mois % 2 ? 1 : 12 + Math.floor(A() * 10), Math.floor(A() * 60)), d: Math.min(jd, 8 + Math.floor(A() * Math.max(1, jd - 8))) })) : [];
+    o[M.mois] = { mois: M.mois, jeux, act, rec, fo: M.chasse ? Object.keys(M.chasse.pts).length : null };
+  });
+  return o;
+}
+/** la période montrée : { per: "saison" | aaaamm, L: les mois (classement), S: leurs stats, mois: tous les mois commencés } */
+function jx27Periode(R, st) {
+  const tous = (R.mois || []).map(M => M.mois), dernier = tous[tous.length - 1] || 0;
+  let per = JX27.p === "saison" ? "saison" : tous.indexOf(+JX27.p) >= 0 ? +JX27.p : dernier;
+  const L = (R.mois || []).filter(M => per === "saison" || M.mois === per);
+  return { per, L, S: L.map(M => st[M.mois] || { mois: M.mois, jeux: [], act: {}, rec: [], fo: null }), mois: tous };
+}
+/** les tuiles (même forme que celles de Noël : { k, ico, v, lab, txt, fam, tous, ved: { t, s } }) */
+function jx27Tuiles(R, X, moi) {
+  const T = [], sais = X.per === "saison", quand = sais ? "cette saison" : "en " + jx27Mois(X.per), dans = sais ? "de la saison" : jxDuMois(X.per);
+  const vic = {}, pod = {}, foun = {}; let nbJeux = 0;
+  X.L.forEach(M => { Object.keys(M.victoires || {}).forEach(n => { vic[n] = (vic[n] || 0) + M.victoires[n]; });
+    [M.grand && M.grand.pts, ...(M.petits || []).map(P => P.pts), M.chasse && M.chasse.pts].forEach(p => { if (!p) return; nbJeux++; Object.keys(p).forEach(n => { if (p[n] >= 2) pod[n] = (pod[n] || 0) + 1; }); });
+    if (M.chasse) Object.keys(M.chasse.pts).forEach(n => { if (M.chasse.pts[n] === 5) foun[n] = (foun[n] || 0) + 1; }); });
+  const E = []; X.S.forEach(St => (St.jeux || []).forEach(J => E.push(Object.assign({ mois: St.mois }, J))));
+  const ess = x => Object.keys(x.ess || {}).reduce((s, n) => s + (Number(x.ess[n]) || 0), 0), tps = {}, Jn = x => jx27Jeu(X.S.find(s => s.mois === x.mois), x.mois, x.jeu);
+  E.forEach(x => Object.keys(x.tps || {}).forEach(n => { tps[n] = (tps[n] || 0) + (Number(x.tps[n]) || 0); }));
+  // 🏅 Exploits
+  { const t = jx27Tete(vic), q = jx27Qui(t.L); if (t.m && q) T.push({ k: "vic", ico: "🏅", v: t.m + " × 1er", lab: q, fam: "exploits", tous: true,
+    txt: "🏅 Le plus de victoires " + quand + " : " + q + (t.L.length > 1 ? ", 1ers chacun de " : ", 1er de ") + jxPl(t.m, "jeu").replace(/jeus$/, "jeux") + " (grand jeu, petit jeu ou fouille).",
+    ved: { t: q + (t.L.length > 1 ? " : 1ers chacun de " : " : 1er de ") + jxPl(t.m, "jeu").replace(/jeus$/, "jeux"), s: "le plus de victoires " + quand + " · grand jeu, petit jeu ou fouille" } }); }
+  if (nbJeux > 1) { const t = jx27Tete(pod), q = jx27Qui(t.L); if (t.m > 1 && q) T.push({ k: "podium", ico: "🎖️", v: t.m + " / " + nbJeux, lab: q, fam: "exploits", tous: true,
+    txt: "🎖️ Le régulier : " + q + ", sur le podium (3 premiers) de " + t.m + " jeux sur " + nbJeux + " " + quand + ".",
+    ved: { t: q + ", le régulier : " + t.m + " podiums sur " + nbJeux, s: "les 3 premiers de chaque jeu " + quand } }); }
+  { let b = null; X.S.forEach(St => (St.rec || []).forEach(r => { if (/^0[0-4]:/.test(r.h || "") && (!b || St.mois > b.m || (St.mois === b.m && r.s > b.r.s))) b = { m: St.mois, r }; }));
+    if (b) { const J = jx27Petit((X.S.find(s => s.mois === b.m).jeux.find(j => j.t === "petit") || {}).jeu, b.m);
+      T.push({ k: "nuit", ico: "🦉", v: "à " + jxHm(b.r.h), lab: b.r.nom, fam: "exploits", tous: true,
+        txt: "🦉 Record de nuit : " + b.r.nom + ", son record " + jx27A(J) + " " + J.ico + " (" + jxFr(b.r.s) + " " + J.unite + ") fait à " + jxHm(b.r.h) + ", le " + b.r.d + " " + jx27Mois(b.m) + " (heure de Paris).",
+        ved: { t: "Record de nuit : " + b.r.nom + " à " + jxHm(b.r.h), s: J.ico + " " + J.nom.replace(/[«»]/g, "").trim() + " · " + jxFr(b.r.s) + " " + J.unite } }); } }
+  { let a = null; E.forEach(x => { if (x.ges) return; Object.keys(x.ess || {}).forEach(n => { if (!a || x.ess[n] > a.n) a = { n: x.ess[n], nom: n, x }; }); });
+    if (a && a.n > 1) { const J = Jn(a.x); T.push({ k: "acharne", ico: "✋", v: jxPl(a.n, "essai"), lab: a.nom, fam: "exploits", tous: true,
+      txt: "✋ L'acharné : " + a.nom + ", " + jxPl(a.n, "essai") + " " + jx27A(J) + " " + J.ico + (sais ? " (" + jx27Mois(a.x.mois) + ")" : "") + ".",
+      ved: { t: a.nom + ", l'acharné : " + jxPl(a.n, "essai"), s: J.ico + " " + jx27Maj(J.nom.replace(/[«»]/g, "").trim()) } }); } }
+  { const t = jx27Tete(foun), q = jx27Qui(t.L); if (t.m && q) T.push({ k: "limier", ico: "🗝️", v: sais ? t.m + " × 1er" : "1er", lab: q, fam: "exploits", tous: true,
+    txt: "🗝️ Le fin limier : " + q + (sais ? ", 1er à trouver le trésor de " + jxPl(t.m, "fouille") + " cette saison." : ", le premier à trouver le trésor " + dans + "."),
+    ved: { t: q + ", le fin limier", s: sais ? "1er à trouver le trésor de " + jxPl(t.m, "fouille") : "le premier à trouver le trésor " + dans } }); }
+  // 🕐 Habitudes (journée de 5 h à 5 h, heure de Paris, comme à Noël)
+  const mn = h => { const m = /^(\d\d):(\d\d)/.exec(h || ""); return m ? ((+m[1] + 19) % 24) * 60 + +m[2] : null; };
+  if (moi && tps[moi] > 0) T.push({ k: "t-moi", ico: "⏱️", v: jxDuree(tps[moi]), lab: "ton temps", fam: "habitudes", tous: false, txt: "⏱️ Ton temps de jeu " + quand + " : " + jxDuree(tps[moi]) + ", tous jeux de 2027 confondus." });
+  { let tot = null, tard = null;
+    X.S.forEach(St => Object.keys(St.act || {}).forEach(n => { const o = St.act[n], a = mn(o.t), b = mn(o.n);
+      if (a !== null && (!tot || a < tot.v)) tot = { v: a, nom: n, h: o.t, J: o.tj ? jx27Jeu(St, St.mois, o.tj) : null };
+      if (b !== null && (!tard || b > tard.v)) tard = { v: b, nom: n, h: o.n, J: o.nj ? jx27Jeu(St, St.mois, o.nj) : null }; }));
+    const sur = x => x.J ? " (" + x.J.nom + " " + x.J.ico + ", heure de Paris)" : " (heure de Paris)";
+    if (tot) T.push({ k: "tot", ico: "🌅", v: "à " + jxHm(tot.h), lab: tot.nom, fam: "habitudes", tous: true, txt: "🌅 Le lève-tôt : " + tot.nom + ", une partie à " + jxHm(tot.h) + sur(tot) + ".",
+      ved: { t: tot.nom + ", le lève-tôt : une partie à " + jxHm(tot.h), s: tot.J ? tot.J.ico + " " + jx27Maj(tot.J.nom.replace(/[«»]/g, "").trim()) : "heure de Paris" } });
+    if (tard && !(tot && tard.nom === tot.nom && tard.h === tot.h)) T.push({ k: "tard", ico: "🌙", v: "à " + jxHm(tard.h), lab: tard.nom, fam: "habitudes", tous: true, txt: "🌙 Le noctambule : " + tard.nom + ", une partie à " + jxHm(tard.h) + sur(tard) + ".",
+      ved: { t: tard.nom + ", le noctambule : une partie à " + jxHm(tard.h), s: tard.J ? tard.J.ico + " " + jx27Maj(tard.J.nom.replace(/[«»]/g, "").trim()) : "heure de Paris" } }); }
+  { const serie = {}, nb = {}, cur = {}; let tot = 0;   // 🔥 la série et 📅 l'assidu : jour par jour sur la période (une série continue d'un mois sur l'autre)
+    X.S.forEach(St => { const jd = jx27Jours(R, St.mois); tot += jd;
+      for (let d = 1; d <= jd; d++) Object.keys(St.act || {}).concat(Object.keys(cur)).forEach(n => { if (cur[n] === undefined) cur[n] = 0; const a = St.act[n], b = a && (Number(a.j) & (1 << (d - 1)));
+        if (b) { cur[n]++; nb[n] = (nb[n] || 0) + 1; serie[n] = Math.max(serie[n] || 0, cur[n]); } else cur[n] = 0; }); });
+    const s = jx27Tete(serie), qs = jx27Qui(s.L);
+    if (s.m > 1 && qs) T.push({ k: "serie", ico: "🔥", v: jxPl(s.m, "jour"), lab: qs, fam: "habitudes", tous: true, txt: "🔥 La plus longue série " + quand + " : " + qs + ", " + jxPl(s.m, "jour") + " d'affilée avec au moins une partie.",
+      ved: { t: qs + " : " + jxPl(s.m, "jour") + " d'affilée", s: "au moins une partie chaque jour, sans en rater un" } });
+    const a = jx27Tete(nb), qa = jx27Qui(a.L);
+    if (a.m && qa && tot) T.push({ k: "assidu", ico: "📅", v: a.m + " / " + tot + " j", lab: qa, fam: "habitudes", tous: true, txt: "📅 L'assidu : " + qa + ", a joué " + a.m + " jour" + (a.m > 1 ? "s" : "") + " sur " + tot + " " + quand + ".",
+      ved: { t: qa + ", l'assidu : " + a.m + " jours sur " + tot, s: "au moins une partie dans la journée " + quand } }); }
+  { const t = jx27Tete(tps), q = jx27Qui(t.L); if (t.m > 0 && q) T.push({ k: "t-acharne", ico: "⌛", v: jxDuree(t.m), lab: q, fam: "habitudes", tous: true, txt: "⌛ Le marathonien : " + q + ", " + jxDuree(t.m) + " de jeu " + quand + ".",
+    ved: { t: q + ", le marathonien : " + jxDuree(t.m), s: "de jeu " + quand + ", tous jeux de 2027 confondus" } }); }
+  // 🎁 La bande
+  const parties = E.reduce((s, x) => s + ess(x), 0), joueurs = {}; E.forEach(x => Object.keys(x.ess || {}).forEach(n => { joueurs[n] = 1; }));
+  T.push({ k: "parties", ico: "🎮", v: jxFr(parties), lab: "partie" + (parties > 1 ? "s" : ""), fam: "bande", tous: parties > 0, txt: "🎮 La bande a joué " + jxFr(parties) + " partie" + (parties > 1 ? "s" : "") + " " + quand + ", tous jeux de 2027 confondus.",
+    ved: { t: "La bande a joué " + jxFr(parties) + " partie" + (parties > 1 ? "s" : ""), s: "tous jeux de 2027 confondus, " + quand } });
+  { const tb = Object.keys(tps).reduce((s, n) => s + tps[n], 0), nb = Object.keys(tps).filter(n => tps[n] > 0).length, vous = nb > 1 ? "à vous " + nb : "en tout";
+    if (tb > 0) T.push({ k: "t-bande", ico: "👥", v: jxDuree(tb), lab: vous, fam: "bande", tous: true, txt: "👥 La bande a joué " + jxDuree(tb) + " " + vous + " " + quand + ".", ved: { t: "La bande a joué " + jxDuree(tb) + " " + vous, s: "de jeu " + quand } }); }
+  { const L = Object.keys(vic).filter(n => vic[n] > 0); if (L.length > 1) T.push({ k: "gagnants", ico: "🤝", v: String(L.length), lab: "gagnants", fam: "bande", tous: true,
+    txt: "🤝 " + L.length + " pilotes différents ont gagné au moins un jeu " + quand + " : " + L.sort().join(", ") + ".", ved: { t: L.length + " pilotes différents ont déjà gagné", s: "au moins une 1re place " + quand } }); }
+  { const f = X.S.reduce((s, St) => s + (Number(St.fo) || 0), 0); if (f > 0) T.push({ k: "tresor", ico: "🗝️", v: String(f), lab: "trésor" + (f > 1 ? "s" : "") + " trouvé" + (f > 1 ? "s" : ""), fam: "bande", tous: true,
+    txt: sais ? "🗝️ La bande a trouvé le trésor " + f + " fois cette saison (un par pilote et par fouille)." : "🗝️ " + jxPl(f, "pilote") + " " + (f > 1 ? "ont" : "a") + " trouvé le trésor " + dans + ".",
+    ved: { t: sais ? "Le trésor trouvé " + f + " fois" : jxPl(f, "pilote") + " " + (f > 1 ? "ont" : "a") + " trouvé le trésor", s: "🗝️ la fouille " + (sais ? "de chaque mois" : dans) } }); }
+  { let b = null; E.forEach(x => { if (x.ges) return; const L = Object.keys(x.ess || {}); if (!L.length) return; const m = ess(x) / L.length; if (!b || m > b.m) b = { m, x }; });
+    if (b && b.m >= 2 && E.filter(x => !x.ges).length > 1) { const J = Jn(b.x), m = Math.round(b.m); T.push({ k: "accroche", ico: J.ico, v: jxPl(m, "partie"), lab: "par joueur", fam: "bande", tous: true,
+      txt: "🔁 Le jeu qui accroche : " + J.nom + " " + J.ico + ", " + jxPl(m, "partie") + " par joueur en moyenne.", ved: { t: "Le jeu qui accroche : " + jx27Maj(J.nom.replace(/[«»]/g, "").trim()), s: J.ico + " " + jxPl(m, "partie") + " par joueur en moyenne" } }); } }
+  // 🎮 Par jeu (Théo : « statistiques par jeu ») : une tuile par jeu de 2027 déjà ouvert, le plus récent d'abord (fouille du 16, petit jeu du 8, grand jeu du 1er)
+  X.L.slice().reverse().forEach(M => { const St = X.S.find(s => s.mois === M.mois) || {}, court = JXS_MOIS[M.mois % 100 - 1], dm = jxDuMois(M.mois);
+    const tuile = (k, J, pts, quoi, essN, prov, plus) => { const t = pts ? jx27Tete(pts) : { m: 0, L: [] }; if (t.m !== 5) return;
+      const q = jx27Qui(t.L) || t.L.length + " ex æquo";
+      T.push({ k: "j-" + M.mois + "-" + k, ico: J.ico, v: q, lab: court + " · " + quoi, fam: "jeux", tous: true,
+        txt: J.ico + " " + jx27Maj(J.nom) + " : " + (prov ? (t.L.length > 1 ? "mènent pour l'instant : " : "mène pour l'instant : ") : "1er : ") + q + (plus ? " · " + plus : "") + (essN ? " · " + jxPl(essN, "essai") + " en tout" : "") + ".",
+        ved: { t: q + (prov ? " mène " : " gagne ") + J.nom.replace(/^le /, "le ").replace(/[«»]/g, "").trim(), s: J.ico + " " + quoi + " " + dm } }); };
+    const jG = (St.jeux || []).find(x => x.t === "grand"), jP = (St.jeux || []).find(x => x.t === "petit"), P = (M.petits || [])[0];
+    if (M.chasse) tuile("f", { ico: "🗝️", nom: "la fouille " + dm }, M.chasse.pts, "fouille", 0, M.chasse.prov, St.fo ? jxPl(St.fo, "trouveur") : "");
+    if (P) { const J = jx27Petit(P.jeu, M.mois), r = (St.rec || [])[0]; tuile("p", J, P.pts, "petit jeu", jP ? ess(jP) : 0, P.prov, r ? "record " + jxFr(r.s) + " " + J.unite : ""); }
+    if (M.grand) tuile("g", jx27Grand(M.mois), M.grand.pts, "grand jeu", jG ? ess(jG) : 0, M.grand.prov, jG && jG.ges ? jxPl(Object.keys(jG.ess).length, "joueur") : ""); });
+  const ORDRE = ["vic", "nuit", "acharne", "limier", "podium", "t-moi", "tot", "serie", "tard", "assidu", "t-acharne", "parties", "t-bande", "gagnants", "tresor", "accroche"], rg = t => { const i = ORDRE.indexOf(t.k); return i < 0 ? 99 : i; };
+  return T.map((t, i) => ({ t, i })).sort((a, b) => rg(a.t) - rg(b.t) || a.i - b.i).map(x => x.t);
+}
+/** ⭐ la stat du jour 2027 : la même pour tout le monde ce jour-là (ne dépend que du serveur), elle tourne chaque jour dans un ordre fixe */
+const JX27_TOURNE = ["vic", "nuit", "serie", "tot", "tard", "acharne", "limier", "podium", "parties", "gagnants", "assidu", "tresor", "accroche", "t-acharne", "t-bande"];
+function jx27Vedette(R, T) {
+  const ok = T.filter(t => t.tous && t.ved), L = JX27_TOURNE.length, d0 = (Number(R.aujourdhui) || 0) % 100;
+  for (let i = 0; i < L; i++) { const t = ok.find(x => x.k === JX27_TOURNE[(d0 + i) % L]); if (t) return { k: t.k, ico: t.ico, t: t.ved.t, s: t.ved.s, cache: [t.k] }; }
+  const j = ok.find(x => x.fam === "jeux"); return j ? { k: j.k, ico: j.ico, t: j.ved.t, s: j.ved.s, cache: [j.k] } : null;
+}
+function htmlStats2027() {
+  const { R, ex } = jxsSource();
+  const quand = ex === "sim" ? new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "";
+  const s0 = ex === "dec" ? "🛠️ aperçu admin · EXEMPLE INVENTÉ : janvier → juin 2027 simulés, fausses parties (les vraies stats démarrent le 1er janvier)"
+    : ex === "sim" ? "👁️ simulation au " + esc(quand) + " · EXEMPLE INVENTÉ : rien n'est demandé au serveur" : "en direct · des parties, des heures et des places, jamais un montant";
+  const tete = jxTete("📊 Les stats des jeux 2027", s0);
+  const noel = jxsSaison() && !ex ? '<button type="button" class="jx-lien" data-jxb="jx27-noel" data-jx27-noel><span>🎄 <b>Les stats de Noël 2026</b><small>dans 🏆 Classement › 📜 Mois passés</small></span><i aria-hidden="true">›</i></button>' : "";
+  if (!R) return tete + htmlVedette(null, "⏳ Les stats des jeux 2027 arrivent…") + htmlTuilesJeux([], true) + noel;
+  const st = ex ? jx27StatsEx(R) : R.stats && typeof R.stats === "object" ? R.stats : {}, X = jx27Periode(R, st);
+  let moi = ""; try { moi = jxNom(); } catch (e) { }
+  const chips = X.mois.length ? '<div class="chips jx27-per" data-jxb="jx27-per" role="group" aria-label="La période des stats">' +
+    X.mois.map(m => '<button type="button" class="chip" data-jx27-p="' + m + '" aria-pressed="' + (X.per === m) + '">' + JXS_MOIS[m % 100 - 1] + "</button>").join("") +
+    '<button type="button" class="chip" data-jx27-p="saison" aria-pressed="' + (X.per === "saison") + '">🗓️ Saison</button></div>' : "";
+  const T = jx27Tuiles(R, X, moi), V = jx27Vedette(R, T);
+  const lib = '<p class="jx27-lib" data-jxb="jx27-lib">' + (X.per === "saison" ? "🗓️ Toute la saison 2027" : "📅 " + esc(jx27Maj(jx27Mois(X.per))) + " 2027" + (Math.floor((Number(R.aujourdhui) || 0) / 100) === X.per ? " · en cours" : " · figé")) + "</p>";
+  return tete + chips + lib + htmlVedette(V, "La stat du jour arrive avec les premières parties.") + htmlTuilesJeux(T.filter(t => !V || V.cache.indexOf(t.k) < 0)) + noel;
+}
+/** 📜 dans Mois passés (2027) : les stats de Noël 2026, dépliées au toucher (chargées à la demande : le serveur les garde, l'appli ne les demande plus d'elle-même après décembre) */
+function htmlNoelArchive() {
+  try { if (!aventFige()) return ""; } catch (e) { return ""; }
+  const b = '<button type="button" class="jx-al" data-jx27-noelv aria-expanded="' + JX27.noel + '"><span class="jx-ri" aria-hidden="true">📊</span><span class="jx-rt"><span class="jx-rn">Les stats de Noël 2026</span><small>exploits, habitudes, la bande, records et paliers</small></span><span class="jx-rf" aria-hidden="true">' + (JX27.noel ? "▴" : "▾") + "</span></button>";
+  if (JX27.noel) jx27ChargerNoel();
+  return '<div class="jx-bloc jx-arch' + (JX27.noel ? " ouvert" : "") + '" data-jxb="jx27-noelv">' + b + (JX27.noel ? '<div class="jx-adet jx27-noel" data-jxb="jx27-noeld">' + htmlStatsNoel() + "</div>" : "") + "</div>";
+}
+/** les scores de Noël, demandés une fois au serveur quand on ouvre les stats de Noël (après décembre, l'appli ne les charge plus d'elle-même) */
+function jx27ChargerNoel() {
+  try { if (JX27.nch || (typeof aventVu === "function" && aventVu()) || typeof SOURCE === "undefined" || SOURCE !== "api" || simulation() || typeof posterAdmin !== "function") return;
+    JX27.nch = true; posterAdmin({ action: "avent", op: "etat" }).then(r => { if (r && r.ok) { recevoirAvent(r); jxMajStats(); } else JX27.nch = false; }).catch(() => { JX27.nch = false; }); } catch (e) { /* plus tard */ }
+}
+/** les touchers des stats 2027 (appelé par jxsClic) */
+function jx27Clic(b) {
+  const d = b.dataset;
+  if (d.jx27P) { JX27.p = d.jx27P; JX_KPI.k = ""; return '[data-jx27-p="' + d.jx27P + '"]'; }
+  if (d.jx27Vue) { JX27.vue = d.jx27Vue; JX_KPI.k = ""; return '[data-jx27-vue="' + d.jx27Vue + '"]'; }
+  if (d.jx27Noelv !== undefined) { JX27.noel = !JX27.noel; return "[data-jx27-noelv]"; }
+  if (d.jx27Noel !== undefined) { const t = document.querySelector('#v-trophees .jx-tabs [data-jxo="classement"]'); jxAllerOnglet("classement", t); JX_ARCHV.on = true; JX27.noel = true;
+    const z = document.querySelector("#v-trophees .jx-stats"); if (z) { jxPatch(z, htmlJeuxOnglet()); const n = z.querySelector("[data-jx27-noelv]"); if (n) { n.scrollIntoView({ block: "start" }); n.focus({ preventScroll: true }); } } jxChargerHisto(); return "[data-jx27-noelv]"; }
   return null;
 }

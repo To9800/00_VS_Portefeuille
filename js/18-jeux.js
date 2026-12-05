@@ -491,7 +491,7 @@ function jxDonnees() {
 function htmlJeuxOnglet() {
   const o = jxOnglet();
   if (o === "classement") return JX_ARCHV.on ? '<button type="button" class="jx-retour" data-jx-archv="0">‹ Retour au classement</button>' + htmlArchivesJeux() : (typeof htmlSaisonJeux === "function" ? htmlSaisonJeux() : "") + (typeof jxsSaison === "function" && jxsSaison() && typeof jxsVisible === "function" && jxsVisible() ? "" : htmlClassementJeux()) +   /* v22.08 : 🎮 la saison 2027 en haut ; en 2027, le roi de Noël est dans 📜 Mois passés */ '<button type="button" class="jx-lien" data-jx-archv="1"><span>📜 <b>Mois passés</b><small>les jeux de chaque mois, figés pour toujours</small></span><i aria-hidden="true">›</i></button>';
-  if (o === "stats") return (typeof htmlAwardsStats === "function" ? htmlAwardsStats() : "") + htmlStatsNoel();   // v22.14 : 🏆 les résultats des Versus Awards (à partir du 1/1/2028)
+  if (o === "stats") return (typeof htmlAwardsStats === "function" ? htmlAwardsStats() : "") + (typeof htmlStatsJeux === "function" ? htmlStatsJeux() : htmlStatsNoel());   // v22.14 : 🏆 les résultats des Versus Awards (à partir du 1/1/2028) ; 📊 (05/12/2026) dès le 1/1/2027, les stats des jeux 2027 (js/20-saison-jeux.js), Noël dans 📜 Mois passés
   if (o === "objets") return htmlObjetsJeux();
   return "";
 }
@@ -648,7 +648,7 @@ function htmlButinOnglets(tete, L, A, B, bloc, moi, pied) {
 /* ---------- 📜 Archives : les mois figés (Noël 2026 le 25 décembre, puis chaque mois de 2027) ---------- */
 const JX_ARCH = {};   // mois dépliés à la main (cle → true/false) ; repliés à chaque ouverture des 📜 Archives (Théo préfère les rubriques repliées)
 function htmlArchivesJeux() {
-  const tete = jxTete("📜 Les archives des jeux", "chaque mois figé, pour toujours");
+  const tete = jxTete("📜 Les archives des jeux", "chaque mois figé, pour toujours") + (typeof htmlNoelArchive === "function" ? htmlNoelArchive() : "");   // 📊 (05/12/2026) en 2027 : les stats de Noël 2026 ici
   if (JX_HISTO.etat === "" || (JX_HISTO.etat === "attente" && !JX_HISTO.h)) return tete + '<p class="jx-vide jx-arch-vide" data-jxb="att">⏳ Les archives arrivent…</p>';
   if (!JX_HISTO.h && JX_HISTO.etat === "echec") return tete + '<p class="jx-vide jx-arch-vide" data-jxb="err">📶 Les archives n\'ont pas pu se charger pour l\'instant. Reviens un peu plus tard.</p>';   // (relecture jeu-joueur) message neutre si le serveur ne répond pas
   const A = JX_HISTO.h ? JX_HISTO.h.archives : [];

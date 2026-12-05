@@ -51,7 +51,8 @@
      def.couteau = true       (option, novembre 2027 : les gestes-couteau, glisser vite) : pendant la partie, la page ne défile plus et ne se
                               recharge plus en tirant vers le bas (touch-action, overscroll) ; un glissé peut COMMENCER un peu hors de la toile
                               (48 px autour, jamais sur un bouton) ; un doigt resté « coincé » (aucun signe depuis 0,7 s) laisse la place au
-                              suivant ; changer d'onglet annule le glissé en cours (def.annuler(G)).
+                              suivant ; changer d'onglet annule le glissé en cours (def.annuler(G)) ; un toucher sur le fond du cadre ne ferme
+                              jamais le jeu en pleine partie (seuls ✕ et « Fermer »). Test : outils-tests/tpj-novembre.js (section 8).
      def.avant(G)             (option) à chaque image, AVANT que le temps du jeu avance (ex. valider un coup déjà fini, sans perdre une image)
      def.annuler(G)           (option) le glissé en cours est abandonné (onglet caché)
    🛡️ Garde-fou (tous les petits jeux) : quand la trace atteindrait PJ_TRACE_GARDE caractères (8 800, le serveur en accepte 9 000), les

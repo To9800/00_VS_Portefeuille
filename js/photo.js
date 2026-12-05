@@ -97,6 +97,7 @@ function photoBarre() {
   const b = document.createElement("div"); b.className = "ph-barre"; b.setAttribute("role", "region"); b.setAttribute("aria-label", "Prendre la photo du concours");
   b.innerHTML = '<span>📸 Cadre ta plus belle vue : glisse pour tourner, pince pour zoomer.</span><div><button class="btn acc" type="button" data-ph-prendre>📸 Prendre la photo</button><button class="btn ghost" type="button" data-ph-annuler aria-label="Annuler">✕</button></div>';
   document.body.appendChild(b);
+  setTimeout(() => { const sc = document.getElementById("gp-scene"); if (sc) try { sc.scrollIntoView({ block: "start", behavior: "auto" }); window.scrollBy(0, -12); } catch (e) { } }, 400);   // la carte en haut de l'écran, la barre en bas
   b.addEventListener("click", e => { const x = e.target.closest("button"); if (!x) return; if (x.dataset.phAnnuler !== undefined) photoQuitter(); else if (x.dataset.phPrendre !== undefined) photoPrendre(); });
   const veille = setInterval(() => { if (!b.isConnected) { clearInterval(veille); return; } const sc = document.getElementById("gp-scene"); b.hidden = !(sc && sc.getClientRects().length); }, 800);
 }

@@ -931,7 +931,8 @@ const CASES_AVENT = {
   6: { type: "jeu", jeu: "boules" }, 7: { type: "jeu", jeu: "memory" }, 8: { type: "jeu", jeu: "cheminees" },
   9: { type: "texte", ico: "🔧", titre: "Les potins de l'Atelier", texte: "À l'Atelier du Père Noël, les lutins mécaniciens ont un secret de fabrication : ils changent les quatre roues d'un traîneau en moins de temps qu'il n'en faut pour emballer une chaussette.\n\nOn raconte même qu'un renne a déjà tenté de doubler par l'intérieur dans le dernier virage. Il a fini dans un tas de rubans." },
   10: { type: "jeu", jeu: "flocons" }, 11: { type: "jeu", jeu: "chaussettes" }, 12: { type: "jeu", jeu: "bonshommes" },
-  13: { type: "photo", ico: "📸", titre: "Le concours photo de Noël" },   // 📸 05/12/2026 (Théo) : à la place du « compte à rebours » vers l'annonce du 20 ; js/photo.js, serveur versus/Photo.js
+  13: { type: "photo", ico: "📸", titre: "Le concours photo de Noël",
+    ancien: { type: "compte", ico: "⏳", titre: "Le compte à rebours", texte: "Le 20 décembre, une annonce t'attend dans l'appli. Les lutins gardent l'enveloppe sous clé d'ici là : pas la peine de les chatouiller." } },   // 📸 05/12/2026 (Théo) : à la place du « compte à rebours » vers l'annonce du 20 ; js/photo.js, serveur versus/Photo.js
   14: { type: "jeu", jeu: "guirlande" }, 15: { type: "jeu", jeu: "livraison" },
   16: { type: "jeu", jeu: "biscuits" },   // v20.62 (Théo) : un 17e vrai jeu à la place de « Devine qui… »
   17: { type: "jeu", jeu: "rennes" }, 18: { type: "jeu", jeu: "aurore" }, 19: { type: "jeu", jeu: "luge" },
@@ -943,8 +944,16 @@ const CASES_AVENT = {
 };
 /* l'ordre des portes sur le calendrier (mélangé, comme un vrai calendrier) */
 const ORDRE_AVENT = [7, 15, 1, 20, 11, 4, 18, 23, 9, 2, 13, 22, 5, 17, 10, 24, 3, 14, 8, 19, 12, 6, 21, 16];
-function icoCase(n) { const c = CASES_AVENT[n]; return c.type === "jeu" ? JEUX_AVENT[c.jeu].ico : c.ico; }
-function titreCase(n) { const c = CASES_AVENT[n]; return c.type === "jeu" ? JEUX_AVENT[c.jeu].nom : c.titre; }
+/** 🆕 (05/12/2026) LA BASCULE DES NOUVELLES CASES, commune : une case qui a un « ancien » contenu ne montre la nouveauté qu'à l'admin, tant que le serveur
+    ne l'a pas ouverte à tous (propriété VS_AVENT_NOUVEAU_<jour> = « oui », état de l'Avent : nouveaux). Les joueurs gardent l'ancienne case. */
+function aventNouveauVu(n) { try { if (estAdmin()) return true; } catch (e) { } const S = aventVu(); return !!(S && Array.isArray(S.nouveaux) && S.nouveaux.indexOf(+n) >= 0); }
+/** le serveur a-t-il ouvert cette nouvelle case à tous ? (sans l'exception de l'admin) */
+function aventNouveauOuvert(n) { const S = aventVu(); return !!(S && Array.isArray(S.nouveaux) && S.nouveaux.indexOf(+n) >= 0); }
+/** les jeux classés pour le roi : une nouvelle case pas encore ouverte à tous ne compte pas (même nombre que le serveur) */
+function avJeuxClasses() { return AV_JEUX_CLASSES.filter(jeu => { const n = +Object.keys(CASES_AVENT).find(k => CASES_AVENT[k].jeu === jeu); return !(CASES_AVENT[n] && CASES_AVENT[n].ancien) || aventNouveauOuvert(n); }); }
+function caseAvent(n) { const c = CASES_AVENT[n]; return c && c.ancien && !aventNouveauVu(n) ? c.ancien : c; }
+function icoCase(n) { const c = caseAvent(n); return c.type === "jeu" ? JEUX_AVENT[c.jeu].ico : c.ico; }
+function titreCase(n) { const c = caseAvent(n); return c.type === "jeu" ? JEUX_AVENT[c.jeu].nom : c.titre; }
 
 /* ---------- v20.80 · Habillage (maquette du directeur artistique validée par Théo le 26/11) : des CSS et des SVG fixes, aucune image à charger ----------
    Chaque case est un vrai paquet cadeau (papier à motif, ruban doré, nœud, étiquette) ; la carte d'une case a un en-tête illustré et un sceau doré. */
@@ -1269,7 +1278,7 @@ function ouvrirAvent() {
 function ouvrirCaseAvent(n, apres, depuis) {
   if (!caseOuvrable(n)) return;
   document.querySelectorAll(".av-case").forEach(x => { if (x.jeu) x.jeu.stop(); x.remove(); });   // Avent 26/11 : l'ancienne partie s'arrête avec sa case
-  const c = CASES_AVENT[n], o = document.createElement("div"); o.className = "av-case"; o.dataset.n = n; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true");
+  const c = caseAvent(n), o = document.createElement("div"); o.className = "av-case"; o.dataset.n = n; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true");
   let corps = "", inst = null;
   if (c.type === "jeu" && JEUX_AVENT[c.jeu].enquete) corps = '<div class="av-jeu"></div>';   // 🔎 l'enquête pose elle-même sa correction et son classement (bonnes réponses puis temps)
   else if (c.type === "jeu") corps = '<div class="av-jeu"></div>' + (aventApercu() ? "" : '<div class="av-clas" data-jeu="' + c.jeu + '">' + htmlClassementAvent(c.jeu) + "</div>");   // 🏆 Avent 26/11 : le classement en direct, sous le jeu
@@ -1341,7 +1350,7 @@ function aventVu() {   // relecture jeu-code-donnees : jamais une copie d'avant 
   try { return c && !AVENT_ECHEC && Date.now() - (Number(c.t) || 0) < 12 * 3600e3 && (!aventFige() || c.fige) ? c : null; } catch (e) { return null; }
 }
 function garderCopieAvent(rep) {
-  try { if (simulation() || aventApercu()) return; AVENT_COPIE = { classements: rep.classements || {}, roi: rep.roi, records: rep.records, fige: rep.fige === true || aventFige(), t: Date.now() };
+  try { if (simulation() || aventApercu()) return; AVENT_COPIE = { classements: rep.classements || {}, roi: rep.roi, records: rep.records, photoBonus: rep.photoBonus || {}, nouveaux: rep.nouveaux || [], fige: rep.fige === true || aventFige(), t: Date.now() };
     stock.set(AVENT_COPIE_CLE, JSON.stringify(AVENT_COPIE)); } catch (e) { /* plein : tant pis */ }
 }
 /** v20.62 · un record se met en file pendant le calendrier, sauf en simulation de date ou en aperçu admin (même hors connexion) */

@@ -636,9 +636,10 @@ const DATES_SIM = [["2026-12-22", "22 déc. · cartes de janvier"], ["2027-01-21
   ["2027-04-25", "25 avr. · piège des Androïdes"], ["2027-11-21", "21 nov. 2027 · Finale"]];
 function majVueJoueur() {
   const vj = vueJoueur(), band = $("#simu-band"), parts = []; if (!band) return;
-  if (vj) parts.push("👁️ Vue joueur (toi, sans admin)");
-  if (window.DATE_SIM) parts.push("📅 Simulé au " + esc(new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })) + " · rien n'est envoyé");
-  band.hidden = !parts.length;
+  /* 👁️ (Théo, 05/12/2026, avec le 📜 Journal) : « Aperçu au … · rien n'est enregistré », bien en évidence, en premier */
+  if (window.DATE_SIM) parts.push("<b>👁️ Aperçu au " + esc(new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })) + "</b> · rien n'est enregistré");
+  if (vj) parts.push(window.DATE_SIM ? "Vue joueur (toi, sans admin)" : "👁️ Vue joueur (toi, sans admin)");
+  band.hidden = !parts.length; band.classList.toggle("apercu-date", !!window.DATE_SIM);
   /* 📅 (Théo, 05/12/2026) en vue joueur à une date : ◀ la veille · le lendemain ▶ (allerDateSim, js/admin.js : double sécurité, rien n'est envoyé) et « Revenir au réel » */
   let nav = "";
   if (vj && window.DATE_SIM) { const iso = t => { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };

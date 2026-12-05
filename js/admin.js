@@ -31,6 +31,7 @@ function admRub(id, ico, titre, sous, corps, badge) {
 function squeletteAdmin() {
   const sante = '<div id="regl-liaison" class="adm-pile">' +
     admTuile('id="liaison-mouchard"', "🩺", "Santé de l'appli", "erreurs et lenteurs repérées chez chacun", '<em class="fin" id="adm-fin-mouchard">›</em>') +
+    admTuile('id="liaison-rangement"', "🧹", "Rangement du serveur", "remplissage, ce qui part dans « Archives », ranger maintenant") +   // 🧹 (05/12/2026, serveur V145) js/journal.js
     admTuile('id="liaison-sante"', "📋", "État des relevés", "photos, relevé prêt, envoi reçu (jusqu'à 2 min). Rien n'affiche de montant.", '<em class="fin" id="adm-fin-releves">›</em>') +
     '<div class="adm-boite"><b>🔗 Relevés automatiques</b><p class="info" id="liaison-etat"></p><div class="btn-row"><button class="btn ghost" type="button" id="liaison-bascule">Activer</button>' +
     '<button class="btn ghost" type="button" id="liaison-import">Importer maintenant</button></div><p class="info">Ce sont eux qui remplissent chaque mois les relevés du classement depuis les fichiers « Portefeuille &amp; Épargne » reliés. Sans eux, chacun devrait saisir son relevé à la main.</p></div>' +
@@ -43,6 +44,7 @@ function squeletteAdmin() {
   return '<section class="adm" id="regl-adm" aria-labelledby="adm-titre"><div class="adm-h"><h4 id="adm-titre">🛠️ Admin</h4><div class="adm-inter" role="group" aria-label="Mode admin">' +
     '<button type="button" data-admin-on="0">Éteint</button><button type="button" data-admin-on="1">Allumé</button></div></div><div id="adm-modes"></div>' +
     admRub("sante", "🩺", "Santé", "l'appli, les relevés, la liaison", sante, true) +
+    admRub("journal", "📜", "Journal", "ce qui vient, ce qui s'est passé, le serveur", '<div id="jn-zone" class="adm-pile"></div>') +   // 📜 (05/12/2026) js/journal.js
     admRub("apercus", "👁️", "Aperçus", "exemples inventés, rien n'est envoyé", "", true) +
     admRub("outils", "🧰", "Outils", "bac à sable, vue joueur, dates des règles", "") +
     admRub("acces", "🔑", "Accès et réglages communs", "codes, clé admin, taux sans risque", acces) +
@@ -156,7 +158,8 @@ function brancherBlocAdmin(blk) {
   blk.querySelectorAll("details.adm-rub").forEach(d => { d.open = !!o[d.dataset.rub]; d.addEventListener("toggle", () => {
     let x = {}; try { x = JSON.parse(sesGet("versus.admOuverts") || "{}") || {}; } catch (e) { x = {}; }
     x[d.dataset.rub] = d.open; sesSet("versus.admOuverts", JSON.stringify(x));
-    if (d.open && d.dataset.rub === "apercus" && typeof prechargerApercuMJAdmin === "function") prechargerApercuMJAdmin();   // l'aperçu de janvier est prêt avant d'être ouvert
+    if (d.open && d.dataset.rub === "apercus" && typeof prechargerApercuMJAdmin === "function") prechargerApercuMJAdmin();
+    if (d.open && d.dataset.rub === "journal" && typeof jnOuvrir === "function") jnOuvrir();   // 📜 js/journal.js   // l'aperçu de janvier est prêt avant d'être ouvert
   }); });
   new MutationObserver(lireResultatSante).observe(blk.querySelector("#liaison-res"), { childList: true, subtree: true });
   blk.addEventListener("click", ev => {

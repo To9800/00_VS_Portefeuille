@@ -4369,3 +4369,37 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .gc-tourne small { font: 500 13px/1.3 var(--f-text); color: #D9D4C8; }
 @keyframes gcTourne { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
 @media (prefers-reduced-motion: reduce) { .gc-tourne b { animation: none; } }
+
+/* 📜 LE JOURNAL (admin, js/journal.js, 05/12/2026) et 🧹 la jauge du serveur (Réglages › 🩺 Santé) */
+.simu-band.apercu-date { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 62px); z-index: 19; font-size: 13.5px; box-shadow: 0 6px 18px rgba(0,0,0,.28); border-width: 2px; }
+.jn-alerte { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--perime); background: color-mix(in srgb, var(--perime) 14%, transparent); font-size: 13.5px; }
+.jn-alerte ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.jn-ok { margin: 0; font-size: 13.5px; color: var(--up); }
+.jn-voirau { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.jn-voirau label { font: 600 14px/1.25 var(--f-text); flex: 1 1 100%; }
+.jn-voirau input { flex: 1 1 140px; min-height: 40px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--rule); background: var(--panel-2); color: var(--ink); font: inherit; }
+.jn-liste { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; }
+.jn-l { display: grid; grid-template-columns: 64px 22px 1fr auto; gap: 2px 6px; align-items: start; padding: 7px 4px; border-bottom: 1px solid var(--rule); font-size: 13.5px; line-height: 1.35; }
+.jn-l:last-child { border-bottom: 0; }
+.jn-l .jn-d { color: var(--ink-3); font-size: 12px; padding-top: 1px; line-height: 1.25; }
+.jn-l .jn-t { min-width: 0; overflow-wrap: anywhere; color: var(--ink); }
+.jn-l.srv .jn-t { color: var(--ink-2); }
+.jn-l .jn-voir { min-height: 32px; padding: 2px 4px; white-space: nowrap; font-size: 12.5px; }
+.jn-l .jn-voir + .jn-voir { grid-column: 4; }
+.jn-manque { color: var(--perime); font-weight: 600; }
+.jn-h { color: var(--ink-3); }
+.jn-auj { margin: 8px 0; padding: 6px 10px; border-radius: 999px; background: var(--panel-2); border: 1px dashed var(--rule); font: 600 13px/1.3 var(--f-text); text-align: center; }
+.jn-srv p { margin: 0; font-size: 13.5px; }
+.jn-arch { display: flex; flex-wrap: wrap; gap: 6px; }
+.jauge-srv { display: grid; gap: 8px; }
+.jg-barre { height: 14px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--rule); overflow: hidden; }
+.jg-barre i { display: block; height: 100%; min-width: 3px; border-radius: inherit; background: var(--up); }
+.jg-barre.orange i { background: var(--perime); } .jg-barre.rouge i { background: var(--down); }
+.jg-chiffre { margin: 0; font-size: 14px; }
+.jg-fam { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 13px; }
+.jg-fam li { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: baseline; }
+.jg-fam small { color: var(--ink-3); min-width: 52px; text-align: right; }
+.liaison-res div.jauge-srv { display: grid; gap: 8px; padding: 6px 0; justify-content: stretch; }
+.liaison-res .jauge-srv div.jg-barre { display: block; padding: 0; border-top: 1px solid var(--rule); }
+.liaison-res .jauge-srv div.btn-row { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px; border-top: 0; }
+.liaison-res .jauge-srv .jg-fam b { font-family: var(--f-num); }

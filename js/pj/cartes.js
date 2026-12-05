@@ -8,6 +8,8 @@
    · 👑 Tous les 10 étages, la carte de la Reine tourne sur elle-même : lâchée de face et parfaite, elle compte 3 étages (★ pose royale).
    · Score = étages. Une carte qui ne touche plus le château (ou plus que 3 px) tombe : une vie (3 vies) ; le château, lui, reste.
    · Aucun compte à rebours : on lâche quand on veut. Toucher pendant une chute ne fait rien (ignoré, pas noté).
+   · Le côté d'où part chaque carte et le vent sont tirés de la graine du mois ET de l'instant du dernier lâcher (Théo, 05/12/2026) : une
+     partie différente à chaque fois, même difficulté.
    · Le serveur rejoue la partie avec les instants des touchers (app_scripts/versus/PJ_Cartes.js, copie exacte du bloc MOTEUR). */
 "use strict";
 
@@ -23,14 +25,16 @@ function pjMoteurCartes_() {
   const venteux = n => Math.min(34, 10 + (n - VENT_DEBUT));        // px de vent au plus (à l'arrivée de la carte)
   const reine = n => (n + 1) % 10 === 0;
   function nouvelle(graine) {
-    const E = { graine: graine, rv: pjAlea_(graine + '·vent'), rc: pjAlea_(graine + '·cartes'), t: 0, score: 0, vies: VIES, fini: false, fin: 0, n: 0,
+    const E = { graine: graine, dernier: 0, t: 0, score: 0, vies: VIES, fini: false, fin: 0, n: 0,
       parfaits: 0, royales: 0, rates: 0, serie: 0, a: X0 - TABLE / 2, b: X0 + TABLE / 2, w: pleine(0), vent: 0, ventN: -1, tc: 0, cote: 0, P: 0, chute: null, ev: [] };
     carte(E, DEBUT); return E;
   }
-  /** une carte neuve, accrochée à son ruban à l'instant tc (de quel côté elle part, à quelle vitesse ; le vent qui change tous les 6 étages) */
+  /** une carte neuve, accrochée à son ruban à l'instant tc (de quel côté elle part, à quelle vitesse ; le vent qui change tous les 6 étages) ;
+      le côté et le vent sont tirés de la graine ET de l'instant du dernier lâcher (Théo, 05/12/2026 : une partie différente à chaque fois) */
   function carte(E, tc) {
-    E.tc = tc; E.cote = E.rc() < 0.5 ? 0 : 1; E.P = demi(E.n);
-    if (E.n >= VENT_DEBUT && E.ventN !== E.n && (E.n - VENT_DEBUT) % VENT_PAS === 0) { E.ventN = E.n; const m = venteux(E.n), v = Math.round((E.rv() * 2 - 1) * m); E.vent = v < 0 && v > -4 ? -4 : v >= 0 && v < 4 ? 4 : v; if (E.ev) E.ev.push({ k: 'vent', t: tc, v: E.vent }); }
+    const r = pjAlea_(E.graine + '·carte·' + E.n + '·' + E.dernier);
+    E.tc = tc; E.cote = r() < 0.5 ? 0 : 1; E.P = demi(E.n);
+    if (E.n >= VENT_DEBUT && E.ventN !== E.n && (E.n - VENT_DEBUT) % VENT_PAS === 0) { E.ventN = E.n; const m = venteux(E.n), v = Math.round((r() * 2 - 1) * m); E.vent = v < 0 && v > -4 ? -4 : v >= 0 && v < 4 ? 4 : v; if (E.ev) E.ev.push({ k: 'vent', t: tc, v: E.vent }); }
     if (E.ev) E.ev.push({ k: 'carte', t: tc, reine: reine(E.n) });
   }
   /** le centre de la carte qui se balance, à t (t ≥ tc) */
@@ -55,7 +59,7 @@ function pjMoteurCartes_() {
   /** un toucher : g = [t] ; la carte part tout droit (le vent la pousse pendant sa chute) ; ignoré pendant une chute ou avant la carte */
   function geste(E, g) {
     if (E.fini) return false; avancer(E, g[0]); if (E.fini || E.chute || g[0] < E.tc) return false;
-    const t = g[0], rn = reine(E.n), f = rn ? face(E, t) : 1, x0 = x(E, t);
+    const t = g[0], rn = reine(E.n), f = rn ? face(E, t) : 1, x0 = x(E, t); E.dernier = t;
     E.chute = { t0: t, x0: x0, x: Math.round((x0 + E.vent) * 2) / 2, w: rn ? Math.max(4, Math.round(E.w * f * 2) / 2) : E.w, f: f, reine: rn };
     if (E.ev) E.ev.push({ k: 'lache', t: t, x: E.chute.x, x0: x0, w: E.chute.w, reine: rn });
     return true;

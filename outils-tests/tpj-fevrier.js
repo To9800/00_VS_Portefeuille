@@ -334,10 +334,10 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
   { const M = sb.VS_PJ.sortileges.moteur(), V = sb.VS_PJ.vif.moteur();
     console.log("   sortilèges · ms entre deux spectres à 0, 30, 60, 120 s : " + [0, 30, 60, 120].map(s => M.intervalle(s * 1000)).join(", ") + " · descente : " + [0, 30, 60, 120].map(s => M.descente(s * 1000)).join(", "));
     ok(M.intervalle(0) > 3 * M.intervalle(120000) && M.descente(0) >= 1.5 * M.descente(150000) && M.descente(600000) >= 3600, "sortilèges : les spectres arrivent de plus en plus souvent (×3) et de plus en plus vite (×1,5), sans jamais descendre en moins de 3,6 s (le signe reste lisible)");
-    const st = (bot, gr, o) => { const l = []; for (let s = 1; s <= 20; s++) l.push(bot(gr, Object.assign({ seed: s }, o)).fin / 1000); l.sort((a, b) => a - b); return Math.round(l[10]); };
+    const st = (bot, gr, o) => { const l = []; for (let s = 1; s <= 60; s++) l.push(bot(gr, Object.assign({ seed: s }, o)).fin / 1000); l.sort((a, b) => a - b); return Math.round(l[30]); };
     const d = { sDeb: st(X.botSortileges, G1, { vit: 2, niv: 2, reac: 1000, faux: .1 }), sMoy: st(X.botSortileges, G1, { vit: 1.3, niv: 2, reac: 550, faux: .04 }), sBon: st(X.botSortileges, G1, { vit: .95, niv: 1, reac: 350, faux: .02 }),
       vDeb: st(X.botVif, G2ref, { lag: 350, tau: 260, bruit: 9, esq: .35 }), vMoy: st(X.botVif, G2ref, { lag: 220, tau: 150, bruit: 6, esq: .7 }), vBon: st(X.botVif, G2ref, { lag: 150, tau: 100, bruit: 4, esq: .88 }) };
-    console.log("   durées médianes (s) sur 20 parties : sortilèges débutant " + d.sDeb + ", moyen " + d.sMoy + ", bon " + d.sBon + " · vif d'or débutant " + d.vDeb + ", moyen " + d.vMoy + ", bon " + d.vBon);
+    console.log("   durées médianes (s) sur 60 parties (chaque partie est différente) : sortilèges débutant " + d.sDeb + ", moyen " + d.sMoy + ", bon " + d.sBon + " · vif d'or débutant " + d.vDeb + ", moyen " + d.vMoy + ", bon " + d.vBon);
     // ✍️ les formes difficiles, lues par le moteur de l'APPLI (js/pj/sortileges.js), à 3 niveaux de tremblement
     const MA = new Function("pjAlea_", bloc(lit("js/pj/sortileges.js"), "MOTEUR-SORTILEGES") + "\nreturn pjMoteurSortileges_();")(sb.pjAlea_), lu = {};
     for (const f of ["zigzag3", "zigzag4", "W", "Z", "vague2", "arche", "spirale15", "zigzag2", "V", "vague"]) { let bon = 0, n = 0;

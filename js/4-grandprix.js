@@ -497,10 +497,22 @@ function apercuRideau() {
   APERCU_RIDEAU = { leve: false, k: CHAUFFE_K, arr: [], G: {} }; GP_DEMO = null;
   allerA("classement"); setTimeout(() => { const c = document.querySelector(".rideau-v"); if (c) c.scrollIntoView({ block: "center" }); }, 300);
 }
-/* « ▶ Regarder la course » (Classement, vitrines) : la page Course de ce mois, où que soit le bouton */
-document.addEventListener("click", ev => { const b = ev.target.closest && ev.target.closest("[data-rideau-voir]"); if (!b) return;
+/* « ▶ Regarder la course » (Classement, vitrines, bandeau « Nouvelle manche ») : la page Course de ce mois, où que soit le bouton.
+   (Théo, 05/12/2026 : « je clique, ça me met dans l'onglet Jeux ») · on passe TOUJOURS par 🏁 Bourse (le dernier choix 🎮 Jeux / 🗄️ Vitrine gardé
+   sur l'appareil, versus.podMode, l'emportait), en 🗺️ Carte 2D, et la page défile jusqu'à la piste : la piste et « ▶ Regarder la course » à l'écran. */
+function allerVoirCourse(y) {
   if (document.querySelector(".fiche-ov, .vt-ov")) document.querySelectorAll(".fiche-ov, .vt-ov").forEach(x => x.remove());
-  if (!APERCU_RIDEAU) choisirSaison(+b.dataset.rideauVoir); ETAT.podium = "gp"; GP_ETAPE = null; GP_CHAUFFE = false; garder(); allerA("trophees"); if (vueActive() === "trophees") rendreTrophees(); });
+  if (!APERCU_RIDEAU && y) choisirSaison(y);
+  try { if (typeof jxActif === "function" && jxActif()) jxChoisir("bourse"); } catch (e) { /* sans l'interrupteur */ }
+  ETAT.podium = "gp"; GP_ETAPE = null; GP_CHAUFFE = false; if (!(GP_INST && GP_INST.api.enCours())) ETAT.gp2d = "1"; garder();
+  if (vueActive() !== "trophees") allerA("trophees"); if (vueActive() === "trophees") rendreTrophees();
+  const viser = () => { const pi = document.getElementById("gp-piste"); if (!pi) return;
+    const h = document.querySelector("header.top"), haut = h && getComputedStyle(h).position !== "static" ? h.getBoundingClientRect().bottom : 0;
+    window.scrollTo(0, Math.max(0, pi.getBoundingClientRect().top + window.scrollY - haut - 8)); };
+  viser(); setTimeout(viser, 300);   // une 2e fois : la page a pu bouger (images, carte du mini-jeu)
+}
+document.addEventListener("click", ev => { const b = ev.target.closest && ev.target.closest("[data-rideau-voir], [data-nv-manche]"); if (!b) return;
+  allerVoirCourse(+(b.dataset.rideauVoir || b.dataset.nvManche)); });
 function quitterApercuRideau() { APERCU_RIDEAU = null; GP_DEMO = null; RIDEAU_LEVE = 0; if (vueActive() === "trophees") rendreTrophees(); else rendreVue(vueActive()); }
 function htmlGrandPrix(y) {
   if (GP_DEMO && GP_DEMO.fini && !GP_DEMO.lance) GP_DEMO = null;   // v20.52 : une démo finie s'efface au prochain affichage (voitures sur la grille)
@@ -748,7 +760,7 @@ function ouvrirRevelation(r) {
   // V15.9 : un tapotement à côté ne coupe plus la révélation ; il ne ferme qu'une fois toutes les cartes retournées (« Fermer » marche toujours)
   const t0 = Date.now(); o.addEventListener("click", e => { if (e.target === o && Date.now() - t0 > finFlip + 600) fermer(); });
   o.querySelector('[data-rv="fermer"]').addEventListener("click", fermer);
-  o.querySelector('[data-rv="course"]').addEventListener("click", () => { fermer(); choisirSaison(r.y); ETAT.podium = "gp"; garder(); if (vueActive() === "trophees") rendreTrophees(); else allerA("trophees"); });
+  o.querySelector('[data-rv="course"]').addEventListener("click", () => { fermer(); allerVoirCourse(r.y); });   // (05/12) par 🏁 Bourse, jamais 🎮 Jeux
 }
 function verifierRevelation() {
   if (document.querySelector(".tuto, .revel, .regles")) return;

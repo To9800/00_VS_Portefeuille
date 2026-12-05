@@ -118,6 +118,8 @@ function pjCourbeLire_(s) {
 /* PJ-COMMUN>> */
 /** 🛡️ la trace n'atteint jamais la limite du serveur (traceMax 9 000) : au-delà de 8 800 caractères, plus aucun geste n'est joué ni noté (voir noter) */
 const PJ_TRACE_GARDE = 8800;
+/** ⏸️ une partie laissée en pause plus de 1 h 55 (le serveur refuse un départ de plus de 2 h) se termine proprement, sans rien envoyer (voir tropLongue) */
+const PJ_PAUSE_MAX = 115 * 60 * 1000;
 
 /* ---------- 📇 LE CATALOGUE : ce qu'il faut savoir d'un jeu AVANT de l'avoir chargé (carte, classement, aperçu) ----------
    apercu = le classement INVENTÉ de l'aperçu admin (jamais de vrais prénoms). */
@@ -237,7 +239,7 @@ function jeuPJ(zone, id, o) {
   const majRecord = () => { const r = o.apercu ? undefined : semRecords()[o.cle], z = voile.querySelector(".avj-rec"); if (z) z.textContent = r !== undefined ? "🏅 Ton record : " + fmt(r) : ""; };
   function majLegende() { try { avFantChoix(voile.querySelector(".avj-fant"), pjFantomesPartie(id, o.cle, o.apercu), majLegende); } catch (e) { } }
   const direVoile = (b, t) => { let m = voile.querySelector(".avj-pause"); if (!m) { m = document.createElement("p"); m.className = "avj-pause"; m.setAttribute("aria-live", "polite"); b.before(m); } m.textContent = t; };
-  function lancer(dep) { pjAudio(); nouveau(true); G.depart = dep; voile.hidden = true; last = 0; if (def.debut) try { def.debut(G); } catch (e) { console.error(e); } }
+  function lancer(dep) { pjAudio(); nouveau(true); G.depart = dep; G.parti = Date.now(); voile.hidden = true; last = 0; if (def.debut) try { def.debut(G); } catch (e) { console.error(e); } }
   function brancherGo() {
     const b = voile.querySelector('[data-semj="go"]'); if (!b) return;
     b.addEventListener("click", async ev => { ev.stopPropagation(); if (enDepart) return;
@@ -266,6 +268,12 @@ function jeuPJ(zone, id, o) {
     if (compte) semEnvoyerPartie(dep, { jeu: id, score: sc, duree, trace: code }, o.cle, t => { const z = voile.querySelector(".sem-envoi"); if (z && z.isConnected) z.textContent = t; }, () => chargerFantomeSemaine(o.cle, majLegende));
     if (typeof o.apres === "function") try { o.apres(); } catch (e) { }
   }
+  /** ⏸️ partie laissée en pause trop longtemps (le serveur refuse un départ de plus de 2 h) : finie proprement, sans rien envoyer ni garder */
+  function tropLongue() {
+    if (!G || G.fin) return; G.fin = true; G.enJeu = false; voile.classList.add("fin");
+    voile.innerHTML = '<span class="avj-ico" aria-hidden="true">⏸️</span><p>Partie trop longue en pause : elle ne compte pas, relance-la.</p><div class="avj-fant" hidden></div><button class="btn acc" type="button" data-semj="go">🔁 Rejouer</button>';
+    voile.hidden = false; brancherGo(); majLegende();
+  }
   function vider() { const l = G.E.ev; if (!l || !l.length) return; G.E.ev = []; if (def.evenement) for (const ev of l) try { def.evenement(G, ev); } catch (e) { console.error(e); } }
   function boucle(ts) {
     if (!vivant || !cv.isConnected) { vivant = false; return; }
@@ -275,6 +283,7 @@ function jeuPJ(zone, id, o) {
     const brut = last ? (ts - last) / 1000 : 0, dt = brut > .5 ? 0 : brut; last = ts;
     try {
       G.horloge += dt; if (G.V.flash > 0) G.V.flash = Math.max(0, G.V.flash - dt);
+      if (G.enJeu && !G.fin && G.depart && G.depart.ok && Date.now() - G.parti > PJ_PAUSE_MAX) { tropLongue(); return; }
       if (G.enJeu && !G.fin) { G.t += dt; G.ts = ts; M.avancer(G.E, Math.round(G.t * 1000)); vider(); if (def.image) def.image(G, dt); if (G.E.fini) terminer(); }
       ctx.clearRect(0, 0, W, H); AV_MUET = !G.enJeu; try { def.dessin(G, ctx, dt); } finally { AV_MUET = false; }
       if (G.enJeu || G.fin) pjHud(G, ctx, fmt);
@@ -286,6 +295,7 @@ function jeuPJ(zone, id, o) {
       renvoie ce que dit le moteur (false = ignoré, pas noté) */
   function noter(vals, stamp) {
     if (!G || !G.enJeu || G.fin) return false;
+    if (G.depart && G.depart.ok && Date.now() - G.parti > PJ_PAUSE_MAX) { tropLongue(); return false; }
     const now = performance.now(), s = typeof stamp === "number" && stamp > 0 && stamp <= now + 5 && stamp > now - 250 ? stamp : now;
     let t = Math.round((G.t + (G.ts ? (s - G.ts) / 1000 : 0)) * 1000); t = Math.max(t, Math.ceil(G.E.t), 0); t = Math.min(t, Math.ceil(G.E.t) + 250);
     const g = [t].concat(vals); let r = false;

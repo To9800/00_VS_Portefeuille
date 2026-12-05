@@ -37,10 +37,10 @@ function pjMoteurCartes_() {
   /** la carte arrive sur le château : posée (coupée si elle dépasse), parfaite, ou tombée */
   function poser(E) {
     const c = E.chute, T = c.t0 + CHUTE, m = (E.a + E.b) / 2, a0 = E.a, b0 = E.b, ca = c.x - c.w / 2, cb = c.x + c.w / 2; E.chute = null; E.t = Math.max(E.t, T);
-    const ecart = c.x - m, parfait = (ecart < 0 ? -ecart : ecart) <= TOL && (!c.reine || c.f >= FACE);
+    const lo = Math.max(a0, ca), hi = Math.min(b0, cb), ecart = c.x - m, parfait = hi - lo >= RECOUV && (ecart < 0 ? -ecart : ecart) <= TOL && (!c.reine || c.f >= FACE);   // parfait seulement si la carte touche vraiment le château
     if (parfait) { const W = pleine(E.n); E.a = m - W / 2; E.b = m + W / 2; E.w = W; E.n++; E.parfaits++; E.serie++; E.score += 1 + (c.reine ? ROYAL : 0); if (c.reine) E.royales++;
       if (E.ev) E.ev.push({ k: 'pose', t: T, parfait: true, reine: c.reine, a: E.a, b: E.b, ca: ca, cb: cb, n: E.n, serie: E.serie }); }
-    else { const lo = Math.max(a0, ca), hi = Math.min(b0, cb);
+    else {
       if (hi - lo < RECOUV) { E.rates++; E.serie = 0; E.vies--; if (E.ev) E.ev.push({ k: 'tombe', t: T, ca: ca, cb: cb, reine: c.reine, vies: E.vies }); if (E.vies <= 0) { E.fini = true; E.fin = T; return; } }
       else { E.a = lo; E.b = hi; E.w = hi - lo; E.n++; E.serie = 0; E.score++; if (E.ev) E.ev.push({ k: 'pose', t: T, parfait: false, reine: c.reine, a: lo, b: hi, ca: ca, cb: cb, n: E.n }); } }
     carte(E, T + PAUSE);
@@ -99,7 +99,12 @@ function cartesBalance(G, c, cx, y, w, reine, f) {
   const R = PJC.RAIL;
   c.strokeStyle = "rgba(255,230,180,.75)"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(cx, R + 4); c.lineTo(cx - w / 4, y); c.moveTo(cx, R + 4); c.lineTo(cx + w / 4, y); c.stroke();
   c.fillStyle = "#E0B23C"; c.beginPath(); c.arc(cx, R + 3, 4, 0, 7); c.fill();
-  if (reine) { const lw = w * f; cartesCarte(c, cx - lw / 2, cx + lw / 2, y, true, f >= PJ_JEUX.cartes.FACE_VUE); if (lw > 20) avTexte(c, "👑", cx, y - 9, 13, "#fff"); }
+  if (reine) { const lw = w * f, vue = f >= PJ_JEUX.cartes.FACE_VUE; cartesCarte(c, cx - lw / 2, cx + lw / 2, y, true, vue);
+    // 👑 le signe du moment « de face » : une couronne d'or qui brille SEULEMENT pendant cette fenêtre (terne le reste du temps)
+    if (vue) { const p = reduit ? 1 : .8 + .2 * Math.sin(G.horloge * 18), g = c.createRadialGradient(cx, y - 12, 2, cx, y - 12, 22 * p);
+      g.addColorStop(0, "rgba(255,226,122,.95)"); g.addColorStop(1, "rgba(255,200,60,0)"); c.fillStyle = g; c.beginPath(); c.arc(cx, y - 12, 22 * p, 0, 7); c.fill();
+      c.strokeStyle = "#FFE27A"; c.lineWidth = 2; c.beginPath(); c.arc(cx, y - 12, 13, 0, 7); c.stroke(); avTexte(c, "👑", cx, y - 12, 17, "#fff"); }
+    else { c.globalAlpha = .4; avTexte(c, "👑", cx, y - 10, 12, "#fff"); c.globalAlpha = 1; } }
   else cartesCarte(c, cx - w / 2, cx + w / 2, y, false);
 }
 function cartesDessin(G, c, dt) {
@@ -128,7 +133,7 @@ function cartesDessin(G, c, dt) {
   else if (!G.enJeu && !G.fin) cartesBalance(G, c, M.X0 + (reduit ? 0 : Math.sin(h * 1.6) * 70), PJC.SY, E.w, false, 1);
   // les morceaux coupés qui tombent
   for (let i = V.debris.length - 1; i >= 0; i--) { const d = V.debris[i]; d.v -= dt; if (d.v <= 0) { V.debris.splice(i, 1); continue; } d.vy += 520 * dt; d.y += d.vy * dt; d.x += d.vx * dt; d.r += d.vr * dt;
-    c.save(); c.globalAlpha = Math.min(1, d.v * 2); c.translate(d.x + d.w / 2, d.y + FH / 2); c.rotate(d.r); cartesCarte(c, -d.w / 2, d.w / 2, -FH / 2, d.reine); c.restore(); } c.globalAlpha = 1;
+    c.save(); c.globalAlpha = Math.min(1, d.v * 2); c.translate(d.x + d.w / 2, d.y + FH / 2); if (!reduit) c.rotate(d.r); cartesCarte(c, -d.w / 2, d.w / 2, -FH / 2, d.reine); c.restore(); } c.globalAlpha = 1;
   if (G.enJeu || G.fin) cartesVent(G, c, v);
   // le mot d'une pose (★ parfait, ✓, ✗), SOUS le haut du château : jamais sur la carte ni sur l'étage visé
   if (V.msg && h - V.msg.h < .8) { const a = Math.min(1, (1 - (h - V.msg.h) / .8) * 2), l = V.msg.txt.length * 7.6 + 22, y = Math.min(386, haut + 30);
@@ -138,8 +143,8 @@ function cartesDessin(G, c, dt) {
   if (G.enJeu) {
     if (t < 6000 && E.n < 2) bulle("Touche l'écran pour lâcher la carte :", "elle tombe tout droit sur le château");
     else if (E.n === 1 && E.parfaits === 0 && t < 14000) bulle("Ce qui dépasse est coupé et tombe :", "bien au milieu (★), la carte reprend sa largeur");
-    else if (M.reine(E.n) && E.n < 10 && !E.chute) bulle("👑 La carte de la Reine tourne sur elle-même :", "lâche-la de face et au milieu : 3 étages !");
-    else if (E.n >= M.VENT_DEBUT && E.n < M.VENT_DEBUT + 3) bulle("💨 Le vent de la Reine pousse la carte", "pendant sa chute : vise à l'opposé de la flèche");
+    else if (M.reine(E.n) && E.n < 10 && !E.chute) bulle("👑 La carte de la Reine tourne sur elle-même :", "de face = 3 étages ; de profil, elle est étroite");
+    else if (E.n >= M.VENT_DEBUT && E.n < M.VENT_DEBUT + 3) bulle("💨 Le vent de la Reine pousse la carte vers la flèche :", "vise un peu à l'opposé");
   }
 }
 /** 💨 le vent (en haut au centre, entre le score et les cœurs) : le sens ET la longueur de la flèche ; « calme » avant l'étage 12 */
@@ -154,9 +159,9 @@ pjEnregistrer("cartes", {
   moteur: pjMoteurCartes_,
   FACE_VUE: .85,
   regles: ["🃏 Touche l'écran pour lâcher la carte qui se balance : elle tombe tout droit sur ton château.",
-    "✂️ Ce qui dépasse est coupé et tombe. Bien au milieu (★) : la carte reprend toute sa largeur.",
-    "💨 Ça accélère, les cartes rapetissent, puis le vent de la Reine les pousse : vise contre la flèche du haut.",
-    "👑 Tous les 10 étages, la carte de la Reine tourne : lâchée de face et au milieu = 3 étages. Carte à côté = une vie."],
+    "✂️ Ce qui dépasse est coupé et tombe. Bien au milieu (★) : la carte reprend toute sa largeur. Carte qui rate le château = −1 ❤️",
+    "💨 Ça accélère, les cartes rapetissent, puis le vent de la Reine pousse la carte vers la flèche : vise un peu à l'opposé.",
+    "👑 Toutes les 10 cartes, la carte de la Reine tourne : de face et au milieu = 3 étages ; de profil, elle est étroite et ton château aussi."],
   dessin: cartesDessin,
   debut(G) { G.M = PJ_JEUX.cartes.moteur(); },
   evenement(G, ev) {
@@ -167,7 +172,7 @@ pjEnregistrer("cartes", {
       if (!ev.parfait) { if (ev.ca < ev.a) cartesDebris(G, ev.ca, ev.a, y, ev.reine, -60); if (ev.cb > ev.b) cartesDebris(G, ev.b, ev.cb, y, ev.reine, 60); }
       V.msg = ev.parfait ? { txt: ev.reine ? "👑 ★ POSE ROYALE · +3 étages" : "★ PARFAIT : toute sa largeur", col: "#FFE27A", h: G.horloge } : { txt: "✓ +1 étage", col: "#BFE6FF", h: G.horloge };
       if (ev.parfait) { pjSon("parfait"); if (ev.reine) pjSon("ralenti", .08); } else pjSon("touche"); }
-    else if (ev.k === "tombe") { cartesDebris(G, ev.ca, ev.cb, yTop - FH, ev.reine, ev.ca + ev.cb > 320 ? 50 : -50); V.flash = .35; V.msg = { txt: "✗ À côté : une vie", col: "#FFB27A", h: G.horloge }; pjSon("rate"); pjSon("boum", .05); pjVibrer(ev.vies === 1 ? [60, 40, 120] : 40); }
+    else if (ev.k === "tombe") { cartesDebris(G, ev.ca, ev.cb, yTop - FH, ev.reine, ev.ca + ev.cb > 320 ? 50 : -50); V.flash = .35; V.msg = { txt: "✗ À côté du château : −1 ❤️", col: "#FFB27A", h: G.horloge }; pjSon("rate"); pjSon("boum", .05); pjVibrer(ev.vies === 1 ? [60, 40, 120] : 40); }
   },
   bilan(G) { const E = G.E, pl = n => n > 1 ? "s" : ""; return "🏰 " + E.n + " carte" + pl(E.n) + " posée" + pl(E.n) + " · ★ " + E.parfaits + " parfaite" + pl(E.parfaits) + " · 👑 " + E.royales + " royale" + pl(E.royales) + (E.royales ? " (+" + 2 * E.royales + " étages)" : ""); }
 });

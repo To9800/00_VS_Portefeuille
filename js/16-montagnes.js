@@ -26,8 +26,8 @@ function vsMtMoteur_() {
   const dxR = (o, t) => o.glisse ? o.glisse * osc(t / o.perG + o.ph2) : 0;       // glisse de gauche à droite
   const hwR = (o, t) => o.tourne ? o.hw * (1 - o.tourne * (.5 + .5 * osc(t / o.perT + o.ph3))) : o.hw;   // tourne sur lui-même : sa largeur change
   /** la difficulté qui monte avec le numéro du rocher : vitesse de la jauge (plafonnée à la limite humaine), fenêtre de temps visée (jamais sous W_SOL), marge avant l'écroulement */
-  const vitDe = k => Math.min(VIT_MAX, .8 + .007 * k);
-  const fenDe = k => W_SOL + (W_DEBUT - W_SOL) * 12 / (12 + k);
+  const vitDe = k => Math.min(VIT_MAX, .85 + .008 * k);
+  const fenDe = k => W_SOL + (W_DEBUT - W_SOL) * 30 / (30 + k + k * k / 40);
   const margeDe = k => .5 + 25 / (25 + k);
   /** où l'on retombe (en x, depuis le départ) avec une charge c, pour une arrivée dY plus bas (dY < 0 : plus haut) ; NaN si on n'y arrive pas */
   function portee(c, dY, g, ax) { const v = VMIN + (VMAX - VMIN) * c, vx = v * CX, vy = v * SY, d = vy * vy + 2 * g * dY; if (d < 0) return NaN; const t = (-vy + Math.sqrt(d)) / g; return vx * t + .5 * ax * t * t; }
@@ -212,11 +212,11 @@ function vsMtMoteur_() {
   const COUL_AMIS = ["#7FD3FF", "#FF9BD2", "#B9F27A", "#FFC56B", "#C9A2FF"];
   function hexAmi(nom, i) { try { const c = String(couleurReelle(couleur(nom)) || "").trim(); if (/^#[0-9a-f]{6}$/i.test(c)) return c; if (/^#[0-9a-f]{3}$/i.test(c)) return "#" + c.slice(1).split("").map(x => x + x).join(""); } catch (e) { /* hors appli */ } return COUL_AMIS[(i < 0 ? 0 : i) % 5]; }
   const moiNom = () => { try { return typeof moiVrai === "function" ? moiVrai() : (ETAT && ETAT.moi); } catch (e) { return ""; } };
-  let FANT_SRV = [], FANT_T = 0;
-  async function chargerFantomes() {
-    if (window.__MONTAGNES_SANS_ENVOI || Date.now() - FANT_T < 30000) return; FANT_T = Date.now();
+  let FANT_SRV = [], MON_SRV = null, FANT_T = 0, MON_APERCU = null;
+  async function chargerFantomes(force) {
+    if (window.__MONTAGNES_SANS_ENVOI || (!force && Date.now() - FANT_T < 30000)) return; FANT_T = Date.now();
     try { const r = typeof posterAdmin === "function" ? await posterAdmin({ action: "montagnes", op: "etat", fantomes: 1 }, 15000) : null;
-      if (r && r.ok && Array.isArray(r.fantomes)) { FANT_SRV = r.fantomes; if (JEU) JEU.amis = amisFantomes(); } } catch (e) { /* sans fantômes */ }
+      if (r && r.ok && Array.isArray(r.fantomes)) { FANT_SRV = r.fantomes; MON_SRV = r.monFantome && typeof r.monFantome.f === "string" ? r.monFantome : null; if (JEU && JEU.etat !== "jeu") JEU.amis = amisFantomes(); majChoixFant(); } } catch (e) { /* sans fantômes */ }
   }
   let FANT_APERCU = null;
   function fantomesApercu() {   // aperçu admin : trois pilotes INVENTÉS, joués par les pilotes automatiques (aucune vraie donnée), 90 s au plus (calcul court)
@@ -229,11 +229,16 @@ function vsMtMoteur_() {
     for (const e of L) { e.k = k; if (e.r === 1) k++; }
     return L;
   }
-  function amisFantomes() {
-    const moi = moiNom(), noms = (typeof D !== "undefined" && D && D.personnes || []).map(p => p.nom), src = window.__MONTAGNES_SANS_ENVOI ? fantomesApercu() : FANT_SRV;
-    return src.filter(f => f && f.nom && f.nom !== moi && typeof f.f === "string").map((f, j) => { const E = preparerFantome(f.f), i = noms.indexOf(f.nom);
-      return E ? { nom: f.nom, n: +f.n || 0, r: +f.r || E.filter(e => e.r === 1).length, E, j: 0, hex: i < 0 ? COUL_AMIS[j % 5] : hexAmi(f.nom, i) } : null; }).filter(Boolean).slice(0, 6);
+  /** 👻 04/12 (Théo) : les fantômes de la partie, au choix (comme le ver : « Les 2 · 👑 Le 1er · 👻 Mon record · Aucun », gardé sur l'appareil) :
+      mon record (le serveur le renvoie ; en aperçu, ma meilleure partie de l'aperçu, jamais gardée) et le 1er du mois s'il me devance ; un drapeau sur leur plus loin rocher */
+  const autresSrc = () => { const moi = moiNom(); return (window.__MONTAGNES_SANS_ENVOI ? fantomesApercu() : FANT_SRV).filter(f => f && f.nom && f.nom !== moi && typeof f.f === "string"); };
+  function amisFantomes(tous) {
+    const prep = f => { const E = f && typeof f.f === "string" && preparerFantome(f.f); return E ? { nom: String(f.nom || "toi"), n: +f.n || 0, r: +f.r || E.filter(e => e.r === 1).length, E, j: 0 } : null; };
+    const mien = prep(window.__MONTAGNES_SANS_ENVOI ? MON_APERCU : MON_SRV), autres = autresSrc().map(prep).filter(Boolean);
+    return (typeof mjFantomes === "function" ? mjFantomes(mien, autres, f => f.n, tous) : []).map(a => Object.assign(a, { hex: a.moi ? MJ_FANT_COUL.moi : MJ_FANT_COUL.or }));
   }
+  /** le choix des fantômes sur l'écran d'intro (seulement s'il y a au moins un fantôme à montrer) ; mis à jour quand les fantômes arrivent */
+  function majChoixFant() { const J = JEU, z = J && J.o.querySelector(".mt-intro.on .mj-fant"); if (!z || typeof avFantChoix !== "function") return; try { avFantChoix(z, amisFantomes(true), majChoixFant); J.amis = amisFantomes(); } catch (e) { /* sans choix */ } }
   /** où est le fantôme à l'instant T (en pas) : { k, x, y, vol, a (opacité) } ; null s'il est loin devant (rien à calculer) */
   function ouEstFantome(A, S, T, iMoi) {
     const E = A.E; if (A.j > 0 && E[A.j - 1].t > T) A.j = 0;
@@ -437,9 +442,10 @@ function vsMtMoteur_() {
       '<p class="mt-base">❤️ 3 vies : trop court ou trop long, tu tombes dans les nuages et tu repars du dernier rocher.</p>' +
       '<p class="mt-base">🍃 Les courants d\'air portent plus loin. Plus haut, le vent, les rochers qui bougent… et ceux qui s\'effritent. Sans fin.</p>' +
       (K.regle && K.regle.length ? "<details class=\"mt-plus\"><summary>La règle complète</summary><ul>" + K.regle.map(l => "<li>" + esc2(l) + "</li>").join("") + "</ul></details>" : "") +
+      '<div class="avj-fant mj-fant" hidden></div>' +
       '<small>' + (rec ? "🏆 Ton record du mois : " + rec + " point" + (rec > 1 ? "s" : "") : "Première partie du mois") + (window.__MONTAGNES_SANS_ENVOI ? " · aperçu : rien n'est envoyé" : "") + "</small>" +
       '<button type="button" class="mt-go">🪨 Jouer</button></div>';
-    el.classList.add("on"); J.etat = "intro";
+    el.classList.add("on"); J.etat = "intro"; majChoixFant();
     el.querySelector(".mt-go").addEventListener("click", () => { el.classList.remove("on"); demarrer(); });
   }
   function moisCourant() { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; }
@@ -537,7 +543,8 @@ function vsMtMoteur_() {
   function finir() {
     const J = JEU, S = J.S; J.etat = "fin"; J.appui = false; if (J.son) J.son.stop();
     const n = S.pts, ancien = +lire(CLE_RECORD) || 0, record = n > ancien || lire(CLE_RECORD) === null; if (record && !J.test) ecrire(CLE_RECORD, String(Math.max(n, ancien)));
-    const passe = J.amis.filter(a => a.n < n).map(a => a.nom), apercu = !!window.__MONTAGNES_SANS_ENVOI;
+    const passe = autresSrc().filter(a => +a.n < n).map(a => a.nom), apercu = !!window.__MONTAGNES_SANS_ENVOI;
+    if (apercu && !J.test && n > 0 && (!MON_APERCU || n > MON_APERCU.n)) MON_APERCU = { n, r: S.rec, f: M.coder(M.fantDeltas(S.fant)) };   // aperçu : « mon record » le temps de l'aperçu (jamais gardé)
     message('<span class="mt-k">' + (S.fin ? "❤️ Plus de vies" : "🏁 Partie arrêtée") + "</span><b class=\"mt-n\">⭐ " + n + "</b><span>point" + (n > 1 ? "s" : "") + " · 🪨 rocher " + S.rec + " atteint · 🎯 " + S.centres + " centre" + (S.centres > 1 ? "s" : "") + "</span>" +
       "<span>" + (record && n > ancien ? (ancien ? "🏆 Nouveau record ! (avant : " + ancien + " points)" : "🏁 Ta première partie") : "Record du mois : " + ancien + " points") + "</span>" +
       (passe.length ? "<small>🌿 Tu passes devant " + passe.map(esc2).join(", ") + "</small>" : "") +
@@ -557,7 +564,8 @@ function vsMtMoteur_() {
     if (!d || !d.ok) { dire("⚠️ " + (d && d.message ? d.message + " Elle ne compte pas." : "Le départ de cette partie n'a pas été noté (pas de réseau) : elle ne compte pas. Rejoue avec du réseau.")); return; }
     let r = null;
     try { r = typeof posterAdmin === "function" ? await posterAdmin({ action: "montagnes", op: "partie", points: S.pts, mois: S.mois || MOIS_K, jeton: d.jeton, appuis }, 20000) : null; } catch (e) { r = null; }
-    if (r && r.ok) { dire("✅ " + (r.message || "Partie enregistrée.") + (typeof r.total === "number" && Array.isArray(r.paliers) ? " · ensemble : " + r.total + " / " + r.paliers[r.paliers.length - 1] + " points" : "") + (r.mesEssais > 0 ? " · ✋ " + (typeof texteEssais === "function" ? texteEssais(r.mesEssais) : r.mesEssais + " essais") + " ce mois-ci" : ""));
+    if (r && r.ok) { if (r.record) chargerFantomes(true);   // 👻 mon nouveau record devient mon fantôme
+      dire("✅ " + (r.message || "Partie enregistrée.") + (typeof r.total === "number" && Array.isArray(r.paliers) ? " · ensemble : " + r.total + " / " + r.paliers[r.paliers.length - 1] + " points" : "") + (r.mesEssais > 0 ? " · ✋ " + (typeof texteEssais === "function" ? texteEssais(r.mesEssais) : r.mesEssais + " essais") + " ce mois-ci" : ""));
       FANT_T = 0; try { if (typeof chargerMJ === "function") chargerMJ(true); } catch (x) { /* plus tard */ } }
     else dire("⚠️ " + (r && r.erreur === "reseau" ? "Pas de réseau : cette partie n'est pas partie. Rejoue quand le réseau revient." : (r && r.message) || "Le serveur n'a pas reçu cette partie : rejoue."));
   }
@@ -624,10 +632,10 @@ function vsMtMoteur_() {
     for (const A of J.amis) {
       if (A.r >= i0 && A.r <= i1) { const o = M.roc(S, A.r), rg = dejaDrapeau[A.r] = (dejaDrapeau[A.r] || 0) + 1, x = sx(o.x + M.dxR(o, t)) + (o.hw - 10) * s * .8 - (rg - 1) * 26 * s, y = sy(o.y + M.dyR(o, t)) - (rg - 1) * 13 * s;
         g.strokeStyle = "#E9E4FF"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 34 * s); g.stroke(); g.fillStyle = A.hex; g.beginPath(); g.moveTo(x, y - 34 * s); g.lineTo(x + 18 * s, y - 29 * s); g.lineTo(x, y - 23 * s); g.fill();
-        g.font = "700 " + Math.round(10 * s + 1) + "px system-ui,sans-serif"; g.textAlign = "center"; g.fillStyle = "#E9E4FF"; g.fillText(A.nom, x + 4 * s, y - 38 * s); }
+        g.font = "700 " + Math.round(10 * s + 1) + "px system-ui,sans-serif"; g.textAlign = "center"; g.fillStyle = "#E9E4FF"; g.fillText(A.lab || A.nom, x + 4 * s, y - 38 * s); }
       const F = ouEstFantome(A, S, T, S.i); if (!F) continue;
       perso(g, sx(F.x), sy(F.y), s * 1.45, F.vol === 2 ? 3 : F.vol ? 2 : 0, 0, ts, A.hex, .38 * F.a);
-      if (F.vol !== 2) { const rn = dejaNom[F.k] = (dejaNom[F.k] || 0) + 1; g.font = "600 " + Math.round(9 * s + 1) + "px system-ui,sans-serif"; g.textAlign = "center"; g.fillStyle = "rgba(233,228,255,.55)"; g.fillText(A.nom, sx(F.x), sy(F.y) - (56 + (rn - 1) * 12) * s); }
+      if (F.vol !== 2) { const rn = dejaNom[F.k] = (dejaNom[F.k] || 0) + 1; g.font = "600 " + Math.round(9 * s + 1) + "px system-ui,sans-serif"; g.textAlign = "center"; g.fillStyle = "rgba(233,228,255,.55)"; g.fillText(A.lab || A.nom, sx(F.x), sy(F.y) - (56 + (rn - 1) * 12) * s); }
     }
     // la trajectoire, montrée seulement pendant les 3 premiers sauts
     if (S.etat === "charge" && S.i < 3) { const o = S.R[S.i], n = S.R[S.i + 1], v = M.VMIN + (M.VMAX - M.VMIN) * S.c, sa = { x0: o.x + M.dxR(o, t), y0: o.y + M.dyR(o, t), vx: v * M.CX, vy: v * M.SY, ax: n.vent, g: n.courant ? M.G * .8 : M.G };
@@ -686,5 +694,5 @@ function vsMtMoteur_() {
   window.__MT_SIM = (niv, graine, maxS) => simuler(niv, graine, maxS);
   window.__MT_PILOTE = (niv, graine) => { if (JEU) JEU.auto = niv ? pilote(niv, graine) : null; };
   window.__MT_ALLER = k => { const J = JEU, S = J && J.S; if (!S) return; J.test = true; M.roc(S, k + 3); S.i = k; S.rec = Math.max(S.rec, k); S.etat = "sol"; S.ft = 0; S.h = 0; S.c = 0; S.sa = null; J.cx = S.R[k].x; J.cy = S.R[k].y; maj(true); };
-  window.__MT_FANT = { preparer: preparerFantome, ouEst: ouEstFantome, amis: () => FANT_SRV };
+  window.__MT_FANT = { preparer: preparerFantome, ouEst: ouEstFantome, amis: () => FANT_SRV, montres: () => (JEU && JEU.amis || []).map(a => ({ lab: a.lab, moi: a.moi, or: a.or, nom: a.nom })) };
 })();

@@ -298,7 +298,7 @@ const APERCUS = Object.assign({
   avent: { sortie: "2026-12-01", fin: "2026-12-25", lib: "24/12" },
   circuits: { sortie: "2027-01-01" }, rideau: { sortie: "2027-01-01", lib: "janv." }, fete: { sortie: "2027-01-01", lib: "janv." },
   coupe: { sortie: "2027-01-01" }, acc: { sortie: "2027-01-01" },
-  sem1: { sortie: "2027-01-08", lib: "8/1" }   // 🎯 les 3 petits jeux de la semaine de janvier (js/17-semaine.js)
+  sem1: { sortie: "2027-01-08", lib: "8/1" }   // 🎯 les petits jeux de 2027 (js/17-semaine.js, js/23-pj.js)
 }, Object.fromEntries(Array.from({ length: 12 }, (_, i) => ["mj" + (i + 1), { sortie: "2027-" + String(i + 1).padStart(2, "0") + "-01" }])));
 function finApercu(a) { if (a.fin) return new Date(a.fin + "T00:00:00").getTime(); const d = new Date(a.sortie + "T00:00:00"); return new Date(d.getFullYear(), d.getMonth() + 1, d.getDate()).getTime(); }
 /** l'aperçu est-il encore proposé aujourd'hui (heure vraie) ? */

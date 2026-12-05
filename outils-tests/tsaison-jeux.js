@@ -78,8 +78,8 @@ const JEUX = { ok: true, ouvert: true, saison: 2027, aujourdhui: 20270118, fini:
   classement: [{ nom: "Théo", pts: 21, victoires: 2, grand: 10, rang: 1, exaequo: false }, { nom: "Kévin", pts: 14, victoires: 1, grand: 6, rang: 2, exaequo: false },
     { nom: "Clément", pts: 9, victoires: 0, grand: 4, rang: 3, exaequo: false }, { nom: "Devlin", pts: 9, victoires: 0, grand: 4, rang: 3, exaequo: true }, { nom: "Nicolas", pts: 0, victoires: 0, grand: 0, rang: 5, exaequo: false }],
   mois: [{ mois: 202701, fige: false, grand: { id: "ver", pts: { Théo: 10, Kévin: 6, Clément: 4, Devlin: 4 }, prov: true },
-    petits: [{ cle: "202701-2", jeu: "glissade", pts: { Théo: 5, Kévin: 3, Clément: 2, Devlin: 1 }, prov: false }, { cle: "202701-3", jeu: "tempete", pts: { Kévin: 5, Théo: 3, Devlin: 2, Clément: 1 }, prov: true }],
-    gardes: { Théo: ["202701-2", "202701-3"], Kévin: ["202701-3", "202701-2"], Clément: ["202701-2", "202701-3"], Devlin: ["202701-3", "202701-2"] },
+    petits: [{ cle: "202701-1", jeu: "marteleurs", pts: { Théo: 5, Kévin: 3, Clément: 2, Devlin: 1 }, prov: false }, { cle: "202701-2", jeu: "embuscade", pts: { Kévin: 5, Théo: 3, Devlin: 2, Clément: 1 }, prov: true }],
+    gardes: { Théo: ["202701-1", "202701-2"], Kévin: ["202701-2", "202701-1"], Clément: ["202701-1", "202701-2"], Devlin: ["202701-2", "202701-1"] },
     chasse: { circuit: "silverstone", pts: { Théo: 3, Devlin: 2 }, prov: true }, total: { Théo: 21, Kévin: 14, Clément: 7, Devlin: 9 }, victoires: { Théo: 2, Kévin: 1 } }] };
 const DOSS = DOSSIER;
 const aller = async p => { await p.evaluate(() => { document.querySelectorAll(".nv-bulle").forEach(x => x.remove()); jxChoisir("jeux"); jxChoisirOnglet("classement"); allerA("trophees"); rendreTrophees(); }); await p.waitForTimeout(1200); };
@@ -106,8 +106,8 @@ const aller = async p => { await p.evaluate(() => { document.querySelectorAll(".
       const d = await p.evaluate(() => (document.querySelector(".jxs-det") || {}).innerText || "");
       ok(/janv/.test(d) && /🎮 10/.test(d) && /🗝️ 3/.test(d) && /provisoire/.test(d), "toucher Théo : le détail de janvier (🎮 10 · 🎯 5 + 3 · 🗝️ 3 · provisoire)" + tag, d);
       await p.click("[data-jxs-regles]"); await p.waitForTimeout(250);
-      const r = await p.evaluate(() => !document.querySelector("#jxs-regles").hidden && /10 pts/.test(document.querySelector("#jxs-regles").innerText));
-      ok(r, "« ? » : le barème (10 · 6 · 4 · 2 ; 5 · 3 · 2 · 1 ; 2 meilleurs)" + tag, r);
+      const r = await p.evaluate(() => { const t = document.querySelector("#jxs-regles").innerText; return !document.querySelector("#jxs-regles").hidden && /10 pts/.test(t) && /les deux comptent/.test(t) && !/2 meilleurs/.test(t); });
+      ok(r, "« ? » : le barème (10 · 6 · 4 · 2 ; 5 · 3 · 2 · 1 ; petits jeux n°1 et n°2 : les deux comptent)" + tag, r);
       const deb = await p.evaluate(() => [...document.querySelectorAll(".jxs *")].filter(e => { const q = e.getBoundingClientRect(); return q.width && (q.right > innerWidth + 1 || q.left < -1); }).length);
       ok(!deb, "rien ne déborde à 390 px" + tag, deb);
       await p.evaluate(() => document.querySelector(".jxs").scrollIntoView({ block: "start" })); await p.screenshot({ path: DOSS + "/2-janvier-classement" + suf + ".png" });

@@ -13,7 +13,7 @@
    6. aperçu admin (décembre 2026) : fantômes inventés, RIEN n'est envoyé ; paysage : « Tourne ton téléphone » ; fluidité 30 s (normal puis processeur ×4).
    0 erreur JS partout. Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/tanneau.js  (PORT=…, CAPTURES=…, FINAL=dossier des 3 captures) */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
-const { donnees } = require("./tmj-commun.js");
+const { donnees } = require("./tmj-commun.js"), verifierChoixFantomes = require("./fantomes-choix.js");
 const PORT = process.env.PORT || 8771, OUT = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "anneau"); fs.mkdirSync(OUT, { recursive: true });
 const FINAL = process.env.FINAL || OUT; fs.mkdirSync(FINAL, { recursive: true });
 const CONTENU = { ico: "💍", titre: "EXEMPLE anneau", but: "Ton but : EXEMPLE", accroche: "Accroche EXEMPLE.", regle: ["Règle EXEMPLE une.", "Règle EXEMPLE deux."], recompense: "EXEMPLE" };
@@ -41,7 +41,7 @@ async function ouvrir(b, o) {
       if (c.op === "partie") { recus.parties.push(c); fait = true; moi = c.m; return rep({ ok: true, record: true, message: "EXEMPLE enregistré", mois: 202704, ouvert: true, total: 3000 + c.m, palier: 0, paliers: [5000, 9000, 12000], meilleurs: [], mesEssais: 7 }); }
       recus.anEtat++; if (c.fantomes) recus.fant++;
       return rep({ ok: true, ouvert: true, mois: 202704, meilleurs: [{ nom: "Clément", n: 900 }], total: 3000, palier: 0, paliers: [5000, 9000, 12000],
-        fantomes: c.fantomes ? [{ nom: "Clément", m: 900, f: FANT(70) }, { nom: "Kévin", m: 500, f: FANT(40) }, { nom: "Devlin", m: 60, f: FANT(5) }] : undefined }); }
+        fantomes: c.fantomes ? [{ nom: "Clément", m: 900, f: FANT(70) }, { nom: "Kévin", m: 500, f: FANT(40) }, { nom: "Devlin", m: 60, f: FANT(5) }] : undefined, monFantome: c.fantomes ? { m: 500, f: FANT(40) } : undefined }); }
     if (c.action === "tresors") return rep({ ok: true, tresors: [], trouves: [], total: 0 });
     if (c.action === "hibou" || c.action === "croquet") return rep({ ok: true, ouvert: false });
     if (c.action === "ver") return rep({ ok: true, mois: 202701, pvMax: 600, pv: 600, battu: false, coups: [] });
@@ -89,10 +89,11 @@ const attendre = (p, f, arg, ms) => p.waitForFunction(f, arg, { timeout: ms || 1
     ok(intro && /Garde le doigt posé/.test(intro) && /invisible/.test(intro) && /ombre monte/.test(intro) && /fioles/.test(intro) && /spectre/.test(intro) && /« ! »/.test(intro) && /3 ❤️/.test(intro), "l'intro montre toujours le geste et les dangers (Œil, gardes et leur « ! », ombre, fioles, spectres, 3 vies)", intro && intro.slice(0, 200));
     ok(intro && /Règle EXEMPLE une/.test(intro) && /Partir/.test(intro), "un toucher : le jeu s'ouvre, l'intro montre aussi la règle envoyée par le serveur");
     ok(recus.js === 1 && recus.fant >= 1, "le fichier de l'Anneau se charge au toucher (une fois) et les fantômes sont demandés au serveur", recus);
+    await verifierChoixFantomes(p, ok, { jeu: "anneau", intro: ".an-intro.on", hook: "__AN_FANT", premier: "Clément" });
     await p.click(".an-go"); await p.waitForTimeout(700);
     ok(recus.debuts === 1, "« Partir » : le départ est noté par le serveur (une demande)", recus.debuts);
-    const amis = await p.evaluate(() => __AN().amis.map(a => a.nom));
-    ok(amis.join() === "Clément,Devlin", "les fantômes : Clément et Devlin marchent avec moi, jamais mon propre fantôme (Kévin), même si le serveur l'envoyait", amis);
+    const amis = await p.evaluate(() => __AN().amis.map(a => (a.moi ? "moi:" : "") + a.nom));
+    ok(amis.join() === "moi:toi,Clément", "les fantômes (« Les 2 ») : mon record (envoyé à part) et Clément, le 1er ; jamais mon fantôme parmi les autres (Kévin), même si le serveur l'envoyait", amis);
     ok(await p.evaluate(() => /plaine de cendres/.test(document.querySelector(".an-msg").textContent) && document.querySelector(".an-aide.on")), "le départ : le bandeau « La plaine de cendres » et l'aide « Garde le doigt posé »");
     await p.screenshot({ path: OUT + "/0-depart.png" });
     { const bord = await p.evaluate(() => { const c = document.querySelector(".an-sol"), r = c.getBoundingClientRect(), x = c.getContext("2d"), y = Math.round(c.height * .5); return [2, 10, 30].map(px => Array.from(x.getImageData(Math.round((px - r.left) * c.width / r.width), y, 1, 1).data)); });   // le sol immobile est une bande que le navigateur fait glisser
@@ -223,7 +224,7 @@ const attendre = (p, f, arg, ms) => p.waitForFunction(f, arg, { timeout: ms || 1
     if (btn) { await btn.click(); await p.waitForSelector(".an-intro.on", { timeout: 8000 }).catch(() => null);
       ok(await p.evaluate(() => /aperçu : rien n'est envoyé/.test(document.querySelector(".an-intro").textContent)), "aperçu : l'intro le dit (rien n'est envoyé)");
       await p.click(".an-go"); await p.waitForTimeout(500);
-      const am = await p.evaluate(() => __AN().amis.map(a => a.nom)); ok(am.join() === "Pilote A,Pilote B,Pilote C", "aperçu : les fantômes sont des pilotes inventés (joués par les pilotes automatiques)", am);
+      const am = await p.evaluate(() => __AN().amis.map(a => (a.or ? "1er:" : "") + a.nom)); ok(am.join() === "1er:Pilote A", "aperçu : le fantôme est le 1er des pilotes inventés (joués par les pilotes automatiques) ; pas encore de record à moi", am);
       ok(await p.evaluate(() => __AN().palier === 2), "palier 2 (aperçu) : l'Œil fêlé dans le jeu de tous");
       await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(600);
       const pay = await p.evaluate(async () => { const n0 = __AN().E.n; await new Promise(r => setTimeout(r, 800)); return { vis: getComputedStyle(document.querySelector(".an-tourne")).display !== "none", txt: document.querySelector(".an-tourne").textContent, arret: __AN().E.n - n0 < 3 }; });

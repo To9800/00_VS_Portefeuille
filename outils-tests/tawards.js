@@ -1,5 +1,5 @@
 /* Test v22.14 (Théo, 04/12/2026) · 🏆 LES VERSUS AWARDS 2027 (js/22-awards.js), fausses données (serveur Google intercepté).
-   A. aperçu admin (aujourd'hui) : tuile Réglages › Aperçus → intro → 12 duels 2D → la préférée → 12 duels 3D → petit jeu (36) → mot → merci ; « revenir » ; galerie (13 × 2 photos) ;
+   A. aperçu admin (aujourd'hui) : tuile Réglages › Aperçus → intro → 12 duels 2D → la préférée → 12 duels 3D → top 3 des 12 grands jeux → mot → merci ; « revenir » ; galerie (13 × 2 photos) ;
       résultats inventés ; RIEN d'envoyé ; lisible à 390 px en clair et en sombre (captures).
    B. le 16/12/2027, admin : la carte en haut du Stand, l'annonce s'ouvre toute seule UNE fois ; le vote part au serveur (12 + 12 duels valides, le jeu, le mot).
    C. le 16/12/2027, un joueur (Kévin) : rien (ni carte, ni annonce, ni appel au serveur) tant que c'est réservé à l'admin.
@@ -13,7 +13,7 @@ const donnees = session => ({ ok: true, version: 108, genere: "2027-12-16T10:00:
   marche: { indices: ["S&P 500"], mois: [[202611, .005]], resume: [], dateComparaison: null, tauxSansRisque: .03, libelleDepuis: "" }, marchesMoi: null, objectifs: [], journal: [],
   ecurie: {}, exclusifs: {}, cartes: {}, duels: {}, pronos: {}, votes: {}, rivaux: {}, etapes: {}, liaison: { active: true, personnes: [] }, lignes: {}, premierMillion: null, session, monRappel: null, rappelsReleve: {},
   mesCartes: {}, mesDuels: {}, mesPronos: {}, monRival: {}, monVote: {} });
-const RES = { participants: 4, d2: [{ c: "monza", pct: 92, champ: 3 }, { c: "spa", pct: 70, champ: 1 }, { c: "miami", pct: 61, champ: 0 }, { c: "djeddah", pct: 40, champ: 0 }], d3: [{ c: "suzuka", pct: 88, champ: 2 }, { c: "abudhabi", pct: 80, champ: 2 }, { c: "spa", pct: 50, champ: 0 }], jeux: [{ j: "glissade", pct: 50 }, { j: "toile", pct: 25 }, { j: "chat", pct: 25 }] };
+const RES = { participants: 4, d2: [{ c: "monza", pct: 92, champ: 3 }, { c: "spa", pct: 70, champ: 1 }, { c: "miami", pct: 61, champ: 0 }, { c: "djeddah", pct: 40, champ: 0 }], d3: [{ c: "suzuka", pct: 88, champ: 2 }, { c: "abudhabi", pct: 80, champ: 2 }, { c: "spa", pct: 50, champ: 0 }], jeux: [{ j: "202703", pts: 11, or: 3, pct: 46 }, { j: "202701", pts: 7, or: 1, pct: 29 }, { j: "202702", pts: 6, or: 0, pct: 25 }] };
 const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t + (c || d === undefined ? "" : "  →  " + JSON.stringify(d).slice(0, 400))); };
 const nettoyer = p => p.evaluate(() => document.querySelectorAll(".revel, .tuto, .ba, .mj-rev, .nvs, .ere-voile, .fc-voile, .bulle-portrait, .av-ov").forEach(x => x.remove()));
 async function ouvrir(b, quand, session, o) {
@@ -44,7 +44,7 @@ async function duels(p, n, autre) { for (let i = 0; i < n; i++) { await p.click(
     if (!sombre) ok(!!tuile && /Versus Awards 2027/.test(tuile), "Réglages › Aperçus : la tuile « 🏆 Versus Awards 2027 »", tuile);
     await p.waitForTimeout(400);
     const intro = await p.evaluate(() => document.querySelector(".aw-ov").innerText);
-    ok(/plus belle carte 2D/i.test(intro) && /3D/.test(intro) && /petit jeu de l'année/i.test(intro) && /Anonyme/i.test(intro) && /rien n'est envoyé/.test(intro), "intro : 2D, 3D, petit jeu, mot, anonyme, « aperçu : rien n'est envoyé »" + tag);
+    ok(/plus belle carte 2D/i.test(intro) && /3D/.test(intro) && /grand jeu de l'année/i.test(intro) && /top 3/i.test(intro) && /Anonyme/i.test(intro) && /rien n'est envoyé/.test(intro), "intro : 2D, 3D, top 3 des grands jeux, mot, anonyme, « aperçu : rien n'est envoyé »" + tag);
     ok(!(await p.evaluate(deborde)).length, "intro : rien ne déborde à 390 px" + tag, await p.evaluate(deborde));
     await p.screenshot({ path: OUT + "/1-intro" + suf + ".png" });
     await p.click('[data-aw="go"]'); await p.waitForTimeout(300);
@@ -61,10 +61,16 @@ async function duels(p, n, autre) { for (let i = 0; i < n; i++) { await p.click(
     await p.click('[data-aw="suite"]'); await p.waitForTimeout(200); await duels(p, 12);
     ok(await etape(p) === "fin3" && await p.evaluate(() => AWV.d3.duels.length === 12 && new Set(AWV.d3.duels.flatMap(d => [d[0], d[1]])).size === 13), "3D : 12 duels, les 13 cartes vues" + tag);
     await p.click('[data-aw="suite"]'); await p.waitForTimeout(200);
-    const j = await p.evaluate(() => ({ mois: document.querySelectorAll(".aw-mois").length, jeux: document.querySelectorAll("[data-aw-jeu]").length, ok: document.querySelector('[data-aw="jeuok"]').disabled }));
-    ok(j.mois === 12 && j.jeux === 36 && j.ok, "petit jeu : 12 mois, 36 jeux ; « Valider » attend un choix" + tag, j);
-    await p.click('[data-aw-jeu="lumieres"]'); await p.waitForTimeout(150);
-    ok(!(await p.evaluate(deborde)).length, "petit jeu : rien ne déborde" + tag, await p.evaluate(deborde));
+    const j = await p.evaluate(() => ({ jeux: document.querySelectorAll("[data-aw-jeu]").length, img: document.querySelectorAll(".aw-j img").length, ok: document.querySelector('[data-aw="jeuok"]').disabled }));
+    ok(j.jeux === 12 && j.img === 5 && j.ok, "grands jeux : les 12 du mois (5 avec leur image, les autres une carte), « Valider » attend le top 3" + tag, j);
+    for (const k of ["202702", "202705", "202701"]) { await p.click('[data-aw-jeu="' + k + '"]'); await p.waitForTimeout(120); }
+    await p.click('[data-aw-jeu="202705"]'); await p.waitForTimeout(120); const j2 = await p.evaluate(() => ({ top: AWV.j.join(), ok: document.querySelector('[data-aw="jeuok"]').disabled }));
+    await p.click('[data-aw-jeu="202704"]'); await p.waitForTimeout(120);
+    const j3 = await p.evaluate(() => ({ top: AWV.j.join(), med: [...document.querySelectorAll(".aw-j.pris")].map(x => x.dataset.awJeu + x.querySelector(".aw-jm").textContent).join(), ok: document.querySelector('[data-aw="jeuok"]').disabled }));
+    ok(j2.top === "202702,202701" && j2.ok && j3.top === "202702,202701,202704" && j3.med === "202701🥈,202702🥇,202704🥉" && !j3.ok, "top 3 : 🥇 🥈 🥉 dans l'ordre touché ; retoucher enlève (et les suivants remontent) ; « Valider » seulement à 3" + tag, { j2, j3 });
+    ok(!(await p.evaluate(deborde)).length, "grands jeux : rien ne déborde" + tag, await p.evaluate(deborde));
+    const imgs = await p.evaluate(() => Promise.all([...document.querySelectorAll(".aw-j img")].map(i => i.decode().then(() => i.naturalWidth > 0, () => false))));
+    ok(imgs.every(Boolean), "les images des 5 grands jeux existent et s'affichent" + tag, imgs);
     await p.screenshot({ path: OUT + "/4-jeu" + suf + ".png" });
     await p.click('[data-aw="jeuok"]'); await p.waitForTimeout(150); await p.fill("[data-aw-mot]", "Super saison !");
     await p.screenshot({ path: OUT + "/5-mot" + suf + ".png" });
@@ -79,7 +85,7 @@ async function duels(p, n, autre) { for (let i = 0; i < n; i++) { await p.click(
     await p.screenshot({ path: OUT + "/7-galerie" + suf + ".png" });
     await p.click('[data-aw="retour"]'); await p.waitForTimeout(150); await p.click('[data-aw="res"]'); await p.waitForTimeout(500);
     const r = await p.evaluate(() => document.querySelector(".aw-ov").innerText);
-    ok(/inventés/.test(r) && /🥇/.test(r) && /% de duels gagnés/.test(r) && /petit jeu de l'année/i.test(r) && !/€/.test(r), "résultats inventés : podiums 2D et 3D, % de duels, jeu de l'année, aucun montant" + tag);
+    ok(/inventés/.test(r) && /🥇/.test(r) && /% de duels gagnés/.test(r) && /grand jeu de l'année/i.test(r) && /% des points/.test(r) && !/€/.test(r), "résultats inventés : podiums 2D et 3D, % de duels, jeu de l'année, aucun montant" + tag);
     ok(!(await p.evaluate(deborde)).length, "résultats : rien ne déborde" + tag, await p.evaluate(deborde));
     await p.screenshot({ path: OUT + "/8-resultats" + suf + ".png" });
     ok(!aw.length, "aperçu : aucun appel « awards » au serveur" + tag, aw.map(x => x.op));
@@ -93,10 +99,10 @@ async function duels(p, n, autre) { for (let i = 0; i < n; i++) { await p.click(
     ok(s.carte && s.ann && s.vu === "1", "16/12/2027 : la carte « 🏆 Les Versus Awards » au Stand, et l'annonce s'ouvre toute seule", s);
     ok(/Nouveau/.test(await p.evaluate(() => document.querySelector(".aw-ov").innerText)), "l'annonce : « 📣 Nouveau »");
     await p.click('[data-aw="go"]'); await p.waitForTimeout(250); await duels(p, 12); await p.click('[data-aw="suite"]'); await p.waitForTimeout(200); await duels(p, 12, true);
-    await p.click('[data-aw="suite"]'); await p.waitForTimeout(200); await p.click('[data-aw-jeu="glissade"]'); await p.click('[data-aw="jeuok"]'); await p.waitForTimeout(150);
+    await p.click('[data-aw="suite"]'); await p.waitForTimeout(200); for (const k of ["202703", "202701", "202702"]) await p.click('[data-aw-jeu="' + k + '"]'); await p.click('[data-aw="jeuok"]'); await p.waitForTimeout(150);
     await p.fill("[data-aw-mot]", "Bravo"); await p.click('[data-aw="envoyer"]'); await p.waitForTimeout(800);
     const v = aw.find(x => x.op === "voter"), valide = l => Array.isArray(l) && l.length === 12 && l.every(d => d[0] !== d[1] && (d[2] === d[0] || d[2] === d[1]));
-    ok(v && valide(v.d2) && valide(v.d3) && v.j === "glissade" && v.m === "Bravo", "le vote part au serveur : 12 + 12 duels valides, le jeu, le mot", v && { d2: v.d2.length, j: v.j });
+    ok(v && valide(v.d2) && valide(v.d3) && Array.isArray(v.j) && v.j.join() === "202703,202701,202702" && v.m === "Bravo", "le vote part au serveur : 12 + 12 duels valides, le jeu, le mot", v && { d2: v.d2.length, j: v.j });
     ok(await etape(p) === "aw_fin", "l'écran de fin, vote parti");
     await p.evaluate(() => document.querySelector(".aw-ov .rg-x").click()); await p.evaluate(() => rendreTrophees()); await p.waitForTimeout(1500);
     ok(!(await p.evaluate(() => document.querySelector(".aw-ov"))), "l'annonce ne revient pas une 2e fois");
@@ -110,7 +116,7 @@ async function duels(p, n, autre) { for (let i = 0; i < n; i++) { await p.click(
   // D · résultats dans les Stats, le 2 janvier 2028
   for (const admin of [true, false]) { const { ctx, p, err, aw } = await ouvrir(b, "2028-01-02T10:00:00", admin ? { role: "admin" } : { role: "perso", nom: "Kévin" }, { admin, res: true, ouvert: false });
     const h = await p.evaluate(async () => { const x = htmlAwardsStats(); await new Promise(r => setTimeout(r, 800)); const d = document.createElement("div"); d.innerHTML = htmlAwardsStats(); return d.innerText; });
-    if (admin) ok(/Versus Awards 2027/.test(h) && /92 % de duels gagnés/.test(h) && /Glissade|glissade|🛷/i.test(h) && /Les cartes sont superbes/.test(h), "2/1/2028, admin : résultats dans 📊 Stats (podiums, jeu, les mots sans nom)", h.slice(0, 300));
+    if (admin) ok(/Versus Awards 2027/.test(h) && /92 % de duels gagnés/.test(h) && /🥇 🦩 Le croquet de la Reine/.test(h) && /🥇 de 3 pilotes · 46 % des points/.test(h) && /Les cartes sont superbes/.test(h), "2/1/2028, admin : résultats dans 📊 Stats (podiums, jeu, les mots sans nom)", h.slice(0, 300));
     else ok(h === "" && !aw.length, "2/1/2028, joueur : rien tant que c'est réservé à l'admin", h);
     ok(!err.length, "résultats : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
   await b.close(); console.log(ko.length ? "\n✗ " + ko.length + " NON" : "\n✓ Tout est OUI"); process.exit(ko.length ? 1 : 0);

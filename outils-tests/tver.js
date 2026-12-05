@@ -3,8 +3,8 @@
    1. décembre 2026, un joueur : rien du ver (ni fichier chargé, ni carte, ni entrée, ni demande) ; même en forçant, rien ne s'ouvre ;
    2. janvier 2027, Kévin : la carte du mois (bouton, Baron, tableau avec les essais ✋), la pastille, « rejoue autant que tu veux » ; l'entrée du Podium ; 390 px clair et sombre ;
    3. un toucher ouvre le jeu (rien ne tourne sur l'accueil) : le geste, la règle du serveur, les fantômes (mon record venu du serveur, Clément ; jamais moi parmi les amis) ;
-      « Chevaucher le ver » : départ noté, 3·2·1 ; le doigt (la souris) guide la tête ; un rocher = +1,5 s ; une proie avalée = élan, le ver s'allonge et s'épaissit ;
-      l'Épice ; le combo « Combo ×n ! » ; élan plein = secousse et grondement ; le ver géant à mi-course ;
+      « Chevaucher le ver » : départ noté, 3·2·1 ; le doigt (la souris) guide la tête ; un rocher = +1 s (plus en fin de course) ; une proie avalée = élan, le ver s'allonge et s'épaissit ;
+      l'Épice ; 3 proies d'affilée = la frénésie (×1,6, bien visible) ; frénésie = secousse et grondement ; l'alerte du ver géant (ver v2, 04/12/2026) ;
    4. fluidité (processeur normal puis ralenti ×4) pendant une vraie course ; à l'arrivée : le chrono part avec les gestes et le départ, et le moteur rejoue
       EXACTEMENT ce chrono ; la carte est redemandée ; l'écran de fin (record, Baron, ✋ essais) ;
    5. pause quand on quitte l'appli (rien ne tourne), ✕ en pleine course (abandon, rien n'est envoyé), bouton retour, départ refusé, paysage « Tourne ton téléphone » ;
@@ -55,8 +55,8 @@ async function ouvrir(b, o) {
   await p.evaluate(() => document.querySelectorAll(".revel, .tuto, .regles, .ba, .nvs, .ere-voile, .av-ov").forEach(x => x.remove()));
   return { ctx, p, err, recus };
 }
-const allerCourse = p => p.evaluate(async () => { document.querySelectorAll(".revel, .regles, .tuto, .bulle-portrait, .ba, .av-ov").forEach(x => x.remove()); ETAT.podium = "gp"; GP_ETAPE = null; garder(); allerA("trophees"); rendreTrophees(); await new Promise(r => setTimeout(r, 1800)); document.querySelectorAll(".revel, .regles, .tuto, .ba, .mj-rev").forEach(x => x.remove()); });
-const etat = p => p.evaluate(() => { const J = __VER(), S = J && J.S; return S && { etat: J.etat, s: S.etat, n: S.n, nc: S.nc, hx: S.hx, chocs: S.chocs, manges: S.manges, epice: S.epice, elan: S.elan, combo: J.combo && J.combo.n, fin: S.fin, chrono: S.chrono, raf: J.raf, dist: S.dist }; });
+const allerCourse = p => p.evaluate(async () => { document.querySelectorAll(".revel, .regles, .tuto, .bulle-portrait, .ba, .av-ov").forEach(x => x.remove()); stock.set("versus.podMode", "jeux"); ETAT.podium = "gp"; GP_ETAPE = null; garder(); allerA("trophees"); rendreTrophees(); await new Promise(r => setTimeout(r, 1800)); document.querySelectorAll(".revel, .regles, .tuto, .ba, .mj-rev").forEach(x => x.remove()); });
+const etat = p => p.evaluate(() => { const J = __VER(), S = J && J.S; return S && { etat: J.etat, s: S.etat, n: S.n, nc: S.nc, hx: S.hx, chocs: S.chocs, manges: S.manges, epice: S.epice, elan: S.elan, fren: S.fren, frenesies: S.frenesies, fin: S.fin, chrono: S.chrono, raf: J.raf, dist: S.dist }; });
 
 (async () => {
   const b = await chromium.launch({ args: ["--enable-precise-memory-info"] });
@@ -102,7 +102,7 @@ const etat = p => p.evaluate(() => { const J = __VER(), S = J && J.S; return S &
     await p.evaluate(() => document.querySelector(".mj-carte.mj-t-ver [data-mj-ver]").click());
     await p.waitForSelector(".ver-ov .ver-go", { timeout: 8000 }).catch(() => null); await p.waitForTimeout(600);
     const intro = await p.evaluate(() => ({ t: (document.querySelector(".ver-carte") || {}).textContent || "", raf: __VER().raf, amis: __VER().G.map(f => f.lab + ":" + f.t) }));
-    ok(/Glisse le doigt/.test(intro.t) && /1,5 s/.test(intro.t) && /combo/.test(intro.t) && /Épice/.test(intro.t) && /Règle EXEMPLE une/.test(intro.t), "l'accueil : le geste, le choc (+1,5 s), le combo, l'Épice, et la règle envoyée par le serveur", intro.t.slice(0, 200));
+    ok(/Glisse le doigt/.test(intro.t) && /\+1 s/.test(intro.t) && /frénésie/i.test(intro.t) && /raccourci/i.test(intro.t) && /ver géant/i.test(intro.t) && /Épice/.test(intro.t) && /Règle EXEMPLE une/.test(intro.t), "l'accueil : le geste, le choc (dès +1 s), la frénésie, le raccourci, le ver géant, l'Épice, et la règle envoyée par le serveur", intro.t.slice(0, 300));
     ok(intro.raf === 0, "sur l'accueil, rien ne tourne (pas d'animation en boucle)");
     { const best = Math.min(...FANT.amis.map(f => f.t)), qui = FANT.amis.find(f => f.t === best).nom;
       ok(recus.fant >= 1 && intro.amis.length === 1 && intro.amis[0] === "👑 " + qui + " (1er):" + best, "03/12 (Théo) : un seul fantôme d'ami, le 1er du mois (" + qui + ") ; jamais moi parmi les amis (même si le serveur m'envoie)", intro.amis); }
@@ -127,14 +127,19 @@ const etat = p => p.evaluate(() => { const J = __VER(), S = J && J.S; return S &
     const cv = await (await p.$(".ver-cv")).boundingBox(), x0 = (await etat(p)).hx;
     await p.mouse.move(cv.x + cv.width * .5, cv.y + cv.height * .8); await p.mouse.down(); await p.mouse.move(cv.x + cv.width * .85, cv.y + cv.height * .8, { steps: 8 }); await p.waitForTimeout(700); await p.mouse.up();
     const x1 = (await etat(p)).hx; ok(x1 > x0 + 60, "glisser vers la droite : la tête du ver suit le doigt, avec un peu d'inertie (" + Math.round(x0) + " → " + Math.round(x1) + ")");
-    // un rocher droit devant : +1,5 s (le « doigt » est commandé, et ses positions sont notées comme de vrais gestes)
+    // un rocher droit devant : +1 s (+1,0 à +1,1 s au début de la course) (le « doigt » est commandé, et ses positions sont notées comme de vrais gestes)
     await p.evaluate(() => { const J = __VER(), M = __VER_MOTEUR; let cible = null; J.auto = S => { const hs = M.teteS(S); if (!cible || cible.s < hs - 30) cible = M.P.rocs.find(o => o.s > hs + 150); return [Math.round(cible.x), M.BAS]; }; });
     await p.waitForFunction(() => __VER().S.chocs >= 1, null, { timeout: 15000 }).catch(() => null);
-    const ch = await p.evaluate(() => { const J = __VER(), S = J.S; return { chocs: S.chocs, txt: J.textes.map(t => t.t).join(" | "), hud: document.querySelector(".ver-chr").textContent, attendu: S.nc / 120 + S.chocs * 1.5 }; });
-    ok(ch.chocs === 1 && /Rocher ! \+1,5 s/.test(ch.txt), "un rocher heurté de la tête : « 🪨 Rocher ! +1,5 s »", ch);
+    const ch = await p.evaluate(() => { const J = __VER(), S = J.S; return { chocs: S.chocs, txt: J.textes.map(t => t.t).join(" | "), hud: document.querySelector(".ver-chr").textContent, pen: S.pen }; });
+    ok(ch.chocs === 1 && /Rocher ! \+1(,\d)? s/.test(ch.txt) && ch.pen >= 10 && ch.pen <= 12, "un rocher heurté de la tête, au début : « 🪨 Rocher ! +1 s » (le prix monte jusqu'à +2,5 s à la fin)", ch);
     await p.screenshot({ path: OUT + "/2-choc.png" });
-    // puis le pilote « gourmand » prend la main (réaction 0,25 s) : proies, Épice, combo
-    await p.evaluate(() => { window.__VER_PILOTE("gourmand"); window.__FOUGUE = 0; window.__GEANT = false; window.__IPS = []; let d = 0; const f = t => { if (d) __IPS.push(t - d); d = t; const J = __VER(); if (J) { __FOUGUE = Math.max(__FOUGUE, J.fougue); if (J.geantVu) __GEANT = true; requestAnimationFrame(f); } }; requestAnimationFrame(f); });
+    // puis le pilote « gourmand » prend la main (réaction 0,25 s) : proies, Épice, frénésie
+    await p.evaluate(() => { window.__VER_PILOTE("gourmand"); window.__FOUGUE = 0; window.__GEANT = false; window.__IPS = []; let d = 0; const f = t => { if (d) __IPS.push(t - d); d = t; const J = __VER(); if (J) { __FOUGUE = Math.max(__FOUGUE, J.fougue); if (J.geantVu) __GEANT = true; __SUIVI(J); requestAnimationFrame(f); } }; requestAnimationFrame(f);
+      // tout au long de la course : un fantôme est-il passé à l'écran ? les prénoms se chevauchent-ils ? (le fantôme peut être devant ou derrière selon le moment)
+      window.__FVU = []; window.__CHEV = { chevauchements: 0, paires: 0, imagesAvecDeuxPrenoms: 0 };
+      window.__SUIVI = J => { const u = J.S.nc / 120 / .2; for (const F of J.G) { const i = Math.min(F.p.length / 2 - 1, Math.floor(u)), y = 640 - (F.p[2 * i + 1] - J.S.dist); if (y > -60 && y < 700 && !__FVU.includes(F.lab)) __FVU.push(F.lab); }
+        const E = J.etiquettes || []; if (E.length > 2) __CHEV.imagesAvecDeuxPrenoms++;
+        for (let i = 0; i < E.length; i++) for (let j = i + 1; j < E.length; j++) { const a = E[i], c = E[j], ox = Math.min(a.x1, c.x1) - Math.max(a.x0, c.x0), oy = Math.min(a.y1, c.y1) - Math.max(a.y0, c.y0); __CHEV.paires++; if (ox > 0 && oy > 0) __CHEV.chevauchements++; } }; });
     await p.waitForFunction(() => __VER().S.manges >= 1, null, { timeout: 25000 }).catch(() => null);
     const av = await p.evaluate(() => { const J = __VER(); return { manges: J.S.manges, txt: J.textes.map(t => t.t).join(" | "), elan: J.S.elan }; });
     ok(av.manges >= 1 && /avalée? !/.test(av.txt), "une proie Harkonnen avalée : « … avalé ! », de l'élan, le ver s'allonge et s'épaissit", av);
@@ -147,24 +152,22 @@ const etat = p => p.evaluate(() => { const J = __VER(), S = J && J.S; return S &
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
     ok(m2.ips >= 45 && m2.lents <= m2.images * .1, "fluidité (processeur ralenti ×4, téléphone moyen, " + D1 / 1000 + " s) : " + m2.ips + " images/s, " + m2.lents + " images de plus de 50 ms (pire " + m2.pire + " ms), définition ×" + m2.definition, m2);
     console.log("   IPS " + JSON.stringify({ normal: m1.ips, x4: m2.ips }));
-    // le combo, avec les fantômes à l'écran (capture)
-    await p.waitForFunction(() => { const J = __VER(); return J.combo && J.combo.n >= 2 && J.combo.v > 1; }, null, { timeout: 40000 }).catch(() => null);
-    const cb = await p.evaluate(() => { const J = __VER(); return { combo: J.combo && J.combo.n, epice: J.S.epice, manges: J.S.manges }; });
-    await p.screenshot({ path: FINAL + "/2-en-course-fantome-combo-390.png" });
-    const cbt = await p.evaluate(() => { const J = __VER(), t = J.textes.find(x => /^Combo ×/.test(x.t)); return t && { x: t.x, ecart: t.s - __VER_MOTEUR.teteS(J.S) }; });
-    ok(cbt && cbt.ecart < 160, "« Combo ×n ! » s'affiche près de la tête (comme « Moissonneuse avalée ! »), jamais en haut sur les obstacles qui arrivent", cbt);
-    ok(cb.combo >= 2 && cb.epice >= 1, "plusieurs proies d'affilée sans choc : « Combo ×" + cb.combo + " ! » (élan bonus) ; l'Épice ramassée (" + cb.epice + ")", cb);
-    const vis = await p.evaluate(() => { const J = __VER(), u = J.S.nc / 120 / .2; return J.G.map(F => { const i = Math.min(F.p.length / 2 - 1, Math.floor(u)), s = F.p[2 * i + 1], y = 640 - (s - J.S.dist); return F.lab + ":" + Math.round(y); }); });
-    ok(vis.some(v => { const y = +v.split(":")[1]; return y > -60 && y < 700; }), "les fantômes argentés courent avec moi, leur prénom au-dessus (position à l'écran : " + vis.join(", ") + ")", vis);
-    const chev = await p.evaluate(async () => { let pire = 0, vus = 0, n = 0; for (let k = 0; k < 40; k++) { await new Promise(r => requestAnimationFrame(r)); const E = __VER().etiquettes || []; if (E.length > 2) n++;
-        for (let i = 0; i < E.length; i++) for (let j = i + 1; j < E.length; j++) { const a = E[i], b = E[j], ox = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), oy = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0); vus++; if (ox > 0 && oy > 0) pire++; } }
-      return { chevauchements: pire, paires: vus, imagesAvecDeuxPrenoms: n }; });
-    ok(chev.chevauchements === 0 && chev.paires > 0, "le prénom du fantôme ne chevauche jamais rien (ni la tête du ver, ni un autre prénom)", chev);
+    // la frénésie (3 proies d'affilée sans choc), avec les fantômes à l'écran (capture)
+    await p.waitForFunction(() => { const J = __VER(); return J.frenVue && J.S.fren > 60 && J.S.fren < 220; }, null, { timeout: 60000 }).catch(() => null);   // au milieu de la frénésie : le ver a eu le temps d'accélérer
+    const cb = await p.evaluate(() => { const J = __VER(), S = J.S, fr = J.o.querySelector(".ver-fr"), em = J.o.querySelector(".ver-elan em"), r = fr.getBoundingClientRect();
+      return { fren: S.fren, frenesies: S.frenesies, classe: J.o.classList.contains("fren"), points: fr.dataset.n, em: em.textContent, epice: S.epice, manges: S.manges, v: Math.round(S.v), dans: r.left >= 0 && r.right <= innerWidth && r.width > 0 }; });
+    await p.screenshot({ path: FINAL + "/2-en-course-fantome-frenesie-390.png" });
+    ok(cb.fren > 0 && cb.frenesies >= 1 && cb.classe && cb.points === "3" && /×1,6/.test(cb.em), "3 proies d'affilée sans choc : la FRÉNÉSIE se voit (cadre qui pulse, 3 points allumés, « 🔥 ×1,6 » dans la barre d'élan, grand libellé sur le désert)", cb);
+    ok(cb.v > 420 && cb.dans && cb.epice >= 1, "pendant la frénésie le ver fonce (" + cb.v + " u/s) ; les 3 points restent dans l'écran à 390 px ; l'Épice ramassée (" + cb.epice + ")", cb);
+    // les fantômes et leurs prénoms : vérifiés à l'arrivée sur toute la course (__SUIVI, image par image)
     // l'arrivée : le chrono part avec les gestes
     await p.waitForFunction(() => __VER().S.fin, null, { timeout: 90000 }).catch(() => null);
     const fm = await p.evaluate(() => ({ fougue: __FOUGUE, geant: __GEANT }));
-    ok(fm.fougue > .2, "élan plein à pleine vitesse : l'écran tremble et le désert gronde (intensité " + fm.fougue.toFixed(2) + ")");
-    ok(fm.geant, "à mi-course, le ver géant surgit au loin (« Un ver géant, au loin ! »)");
+    const vis = await p.evaluate(() => __FVU.slice()), chev = await p.evaluate(() => __CHEV);
+    ok(vis.length >= 1, "les fantômes argentés courent avec moi, leur prénom au-dessus (vus à l'écran : " + vis.join(", ") + ")", vis);
+    ok(chev.chevauchements === 0 && chev.paires > 0, "le prénom du fantôme ne chevauche jamais rien (ni la tête du ver, ni un autre prénom), sur toute la course", chev);
+    ok(fm.fougue > .2, "frénésie : l'écran tremble et le désert gronde (intensité " + fm.fougue.toFixed(2) + ")");
+    ok(fm.geant, "le ver géant traverse le chemin : l'alerte « ⚠️ Le ver géant traverse ! » s'affiche avant qu'il n'arrive");
     for (let i = 0; i < 40 && !recus.coups.length; i++) await p.waitForTimeout(250);
     const c = recus.coups[0] || {}, S = await etat(p), rej = await p.evaluate(g => { const R = __VER_MOTEUR.rejouer(g || "", 1e7); return R && { chrono: R.chrono, chocs: R.chocs, manges: R.manges }; }, c.gestes);
     ok(recus.coups.length === 1 && c.temps === S.chrono && c.depart === "dep1" && c.mois === 202701 && /^[A-Za-z0-9_-]+$/.test(c.gestes || "") && rej && rej.chrono === c.temps && rej.chocs === S.chocs && rej.manges === S.manges,
@@ -200,7 +203,8 @@ const etat = p => p.evaluate(() => { const J = __VER(), S = J && J.S; return S &
     ok(await p.evaluate(async () => { const n0 = __VER().S.n; await new Promise(r => setTimeout(r, 400)); return __VER().S.n > n0; }), "de nouveau en hauteur : la course repart");
     // ✕ en pleine course : abandon, rien n'est envoyé
     await p.click(".ver-x"); await p.waitForTimeout(400);
-    ok(!(await p.$(".ver-ov")) && recus.coups.length === 0 && /Course abandonnée/.test(await p.evaluate(() => document.body.textContent)) && await p.evaluate(() => !document.body.classList.contains("ver-ouvert") && getComputedStyle(document.querySelector("main") || document.body).display !== "none" && !!document.querySelector(".mj-carte.mj-t-ver").offsetHeight), "✕ en pleine course : le jeu se ferme, « Course abandonnée », rien n'est envoyé, l'appli revient (affichée)");
+    { const ab = { ov: !!(await p.$(".ver-ov")), coups: recus.coups.length, ...(await p.evaluate(() => ({ toast: /Course abandonnée/.test(document.body.textContent), ouvert: document.body.classList.contains("ver-ouvert"), main: getComputedStyle(document.querySelector("main") || document.body).display, carte: !!(document.querySelector(".mj-carte.mj-t-ver") || {}).offsetHeight }))) };
+      ok(!ab.ov && ab.coups === 0 && ab.toast && !ab.ouvert && ab.main !== "none" && ab.carte, "✕ en pleine course : le jeu se ferme, « Course abandonnée », rien n'est envoyé, l'appli revient (affichée)", ab); }
     // le bouton retour du téléphone
     await p.evaluate(() => document.querySelector(".mj-carte.mj-t-ver [data-mj-ver]").click()); await p.waitForSelector(".ver-go", { timeout: 8000 });
     const retour = await p.evaluate(() => { const f = typeof fermerFenetreOuverte === "function" && fermerFenetreOuverte(); return { f, reste: !!document.querySelector(".ver-ov"), jeu: !!__VER() }; });
@@ -244,8 +248,8 @@ const etat = p => p.evaluate(() => { const J = __VER(), S = J && J.S; return S &
   { const { ctx, p, err } = await ouvrir(b, { quand: "2026-12-10T10:00:00", session: { role: "admin" }, jusqua: 202611, admin: true, reduit: true });
     await p.evaluate(async () => { apercuMJ(202701); await new Promise(r => setTimeout(r, 1500)); }); await p.click(".mj-apercu [data-mj-ver]"); await p.waitForSelector(".ver-go", { timeout: 8000 }); await p.click(".ver-go");
     await p.waitForFunction(() => __VER().S.etat === "course", null, { timeout: 6000 });
-    const r = await p.evaluate(async () => { const J = __VER(); J.test = true; let f = 0; for (let i = 0; i < 20; i++) { J.S.elan = 1; J.S.v = 520; await new Promise(r => requestAnimationFrame(r)); f = Math.max(f, J.fougue); } return { reduit: J.reduit, fougue: f, secousse: J.secousse }; });
-    ok(r.reduit && r.fougue === 0 && r.secousse === 0, "« moins d'animations » demandé par l'appareil : à élan plein, ni secousse ni grondement", r);
+    const r = await p.evaluate(async () => { const J = __VER(); J.test = true; let f = 0; for (let i = 0; i < 20; i++) { J.S.elan = 2; J.S.fren = 300; J.S.v = 600; await new Promise(r => requestAnimationFrame(r)); f = Math.max(f, J.fougue); } return { reduit: J.reduit, fougue: f, secousse: J.secousse }; });
+    ok(r.reduit && r.fougue === 0 && r.secousse === 0, "« moins d'animations » demandé par l'appareil : même en frénésie, ni secousse ni grondement", r);
     await p.evaluate(() => fermerVer()); ok(!err.length, "moins d'animations : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
   // 7. chez un joueur (navigateur normal) : aucun accès de test
   { const ctx = await b.newContext(), pg = await ctx.newPage(); await pg.addInitScript(() => { Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false }); });

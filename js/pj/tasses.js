@@ -9,8 +9,8 @@
      pendant ce temps). Les 1res manches de chaque nouveauté : M.PALIERS (les bulles arrivent avec elles).
    · Jamais d'échange invisible : chaque tasse qui bouge se voit bouger, au moins 0,28 s. Aucun compte à rebours : on touche quand on veut.
    · Score = trouvailles ; une erreur = une vie (3 vies).
-   · Les mélanges sont les mêmes pour tout le monde (graine fixe) ; la tasse de DÉPART du chat dépend de l'instant exact (à la milliseconde)
-     de ton toucher d'avant : recopier les réponses d'un autre ne sert à rien. Le serveur rejoue la partie avec tes touchers
+   · Chaque manche (départ du chat ET mélange) dépend de la graine du mois et de l'instant exact (à la milliseconde) de ton toucher
+     d'avant (Théo, 05/12/2026 : « c'est toujours le même pattern ») : deux parties ne se ressemblent jamais, et recopier les réponses d'un autre ne sert à rien. Le serveur rejoue la partie avec tes touchers
      (app_scripts/versus/PJ_Tasses.js, copie exacte du bloc MOTEUR). */
 "use strict";
 
@@ -33,7 +33,7 @@ function pjMoteurTasses_() {
     sourire: premiere(k => mode(k) >= 1), six: premiere(k => nbTasses(k) >= 6), rien: premiere(k => mode(k) >= 2) };
   /** la manche k (0 = la 1re), qui commence à T0 : tout est tiré de la graine, sauf la tasse de départ du chat (l'instant du toucher d'avant) */
   function manche(E, k, T0) {
-    const r = pjAlea_(E.graine + '·manche·' + k), N = nbTasses(k), D = duree(k), K = nbEch(k), md = mode(k), M = montre(k), pos = [], coul = [];
+    const r = pjAlea_(E.graine + '·manche·' + k + '·' + E.dernier), N = nbTasses(k), D = duree(k), K = nbEch(k), md = mode(k), M = montre(k), pos = [], coul = [];
     for (let i = 0; i < N; i++) { pos.push(i); coul.push((i + k) % COULEURS); }
     const depart = (Math.floor(r() * N) + E.dernier) % N, chat = pos[depart], pas = [], h = md === 2 ? Math.floor(K / 4) : -1, nbP = peintures(k), pd = doubles(k);
     let t = T0 + M + BAISSE, peint = 0, th = 0;
@@ -157,7 +157,7 @@ function tassesDessin(G, c, dt) {
     if (revele && q.k === rep.place) avTexte(c, rep.bon ? "✓" : "✗", q.x, q.y - hauteur - PJT.HAUT - 14, 20, rep.bon ? "#FFE27A" : "#FFB27A");
   }
   // 😺 le sourire qui trahit le chat en plein mélange (dès la manche 7 : tout s’arrête un instant)
-  if (!revele && G.enJeu && m.mode === 2 && m.th && t >= m.th && t < m.th + PJ_JEUX.tasses.INDICE_MS) { const k = m.pas[Math.floor(m.pas.length / 2)].avant.indexOf(m.chat), a = Math.min(1, (t - m.th) / 120, (m.th + PJ_JEUX.tasses.INDICE_MS - t) / 120);
+  if (!revele && G.enJeu && m.mode === 2 && m.th && t >= m.th && t < m.th + PJ_JEUX.tasses.INDICE_MS) { const k = m.pas[Math.floor(m.pas.length / 4)].avant.indexOf(m.chat), a = Math.min(1, (t - m.th) / 120, (m.th + PJ_JEUX.tasses.INDICE_MS - t) / 120);
     tassesChat(c, P.x[k], PJT.Y - PJT.HAUT - 6, a, true); }
   // ✨ une tasse repeinte en plein mélange
   if (ST.i > 0 && ST.i <= m.pas.length && !revele) { const p = m.pas[ST.i - 1]; if (p.repeinte >= 0 && t - (p.t0 + m.D) < 350) { const k = (ST.pas ? ST.pas.avant : m.pos).indexOf(p.repeinte); if (k >= 0) avTexte(c, "✨", P.x[k] + w * .35, PJT.Y - PJT.HAUT - 2, 13, "#FFF"); } }

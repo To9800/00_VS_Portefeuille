@@ -4,7 +4,9 @@
    Serveur local ouvert : python3 -m http.server 8771 &  puis  node outils-tests/tpj-novembre.js   (PORT=…, SERVEUR=…, CAPTURES=…)
    Vérifie (oui/non) : copie exacte au serveur, entiers seulement ; rien avant le 8/11 (nom, icône, image floutée) ; le jeu joué en entier par un
    pilote qui glisse vraiment le doigt, rejoué et accepté ; triches refusées ; la zone dessinée = la zone qui compte ; animations réduites ;
-   Firefox = serveur ; fluidité (processeur ×4) ; aperçu admin ; robots (durées, humain parfait : outils/tester-pj-novembre.js) ; 0 erreur JS.
+   Firefox = serveur ; fluidité (processeur ×4) ; aperçu admin ; le GESTE à l'épreuve (vrai toucher de Chrome mobile : pointercancel, doigt qui
+   sort du cadre, deux doigts, glissé commencé hors de la toile, page qui ne bouge pas, glissé très rapide, limite du trop lent, 360 / 390 / 412 px,
+   onglet changé, processeur ×4, souris) ; robots (durées, humain parfait : outils/tester-pj-novembre.js) ; 0 erreur JS.
    Captures (clair + sombre) : /tmp/versus-captures/nuque/ */
 const { chromium, firefox } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
@@ -29,7 +31,7 @@ const donnees = session => ({ ok: true, version: 125, genere: "2027-01-09T10:00:
   marchesMoi: null, objectifs: [], journal: [], joursModif: 7, ecurie: {}, exclusifs: {}, cartes: {}, duels: {}, pronos: {}, votes: {}, rivaux: {}, etapes: {},
   liaison: { active: true, personnes: [] }, lignes: {}, premierMillion: null, session, monRappel: null, rappelsReleve: {}, mesCartes: {}, mesDuels: {}, mesPronos: {}, monRival: {}, monVote: {} });
 async function ouvrir(b, o) {
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: o.dsf || 2, serviceWorkers: "block", colorScheme: o.sombre ? "dark" : "light", reducedMotion: o.reduit ? "reduce" : "no-preference", hasTouch: o.tactile !== false }), p = await ctx.newPage(), err = [], req = [];
+  const ctx = await b.newContext({ viewport: { width: o.largeur || 390, height: o.hauteur || 844 }, deviceScaleFactor: o.dsf || 2, isMobile: !!o.mobile, userAgent: o.mobile ? "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36" : undefined, serviceWorkers: "block", colorScheme: o.sombre ? "dark" : "light", reducedMotion: o.reduit ? "reduce" : "no-preference", hasTouch: o.tactile !== false }), p = await ctx.newPage(), err = [], req = [];
   p.on("pageerror", e => err.push(e.message + " @ " + String(e.stack || "").split("\n").slice(1, 3).join(" ").trim())); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
   let reel = Date.now();
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}");
@@ -267,6 +269,114 @@ const avancerVers = (p, o) => p.evaluate(o => { const ov = document.querySelecto
     ok(!req.length && !loc.r && !loc.f && !loc.q, "aperçu admin (" + (sombre ? "sombre" : "clair") + ") : AUCUNE requête « semaine », rien gardé sur l'appareil", { req: req.length, loc });
     ok(!err.length, "aperçu admin (" + (sombre ? "sombre" : "clair") + ") : 0 erreur JS", err); await ctx.close(); }
   await b.close();
+
+  /* ================= 8 · 🖐️ LE GESTE À L'ÉPREUVE (Théo, 05/12 : « pour ce type de jeu, il faut vraiment faire attention à pas que ça soit buggé ») =================
+     Vrai toucher de Chrome mobile émulé (Input.dispatchTouchEvent : touchStart / touchMove / touchEnd / touchCancel, comme un doigt), sur une
+     nuque ouverte de la partie (aperçu admin : rien n'est envoyé ; vies sans fin pour enchaîner les cas : on compte les FAUTES du geste).
+     Les cas « au chrono » (limite du trop lent, doigt posé avant de partir) passent par des événements du pointeur réglés à la milliseconde
+     dans la page : l'envoi d'un vrai toucher par l'outil de test prend ~40 ms par point, trop imprécis pour un chrono. */
+  {
+    sb.quand("2026-12-10 12:00"); const b2 = await chromium.launch();
+    const attente = ms => new Promise(r => setTimeout(r, ms));
+    /** une partie neuve (aperçu), le jeu lancé ; les événements du pointeur et les défilements sont comptés */
+    const partieNeuve = async p => {
+      await p.evaluate(c => ouvrirSemaine(c, { apercu: true }), CLE); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
+      await p.evaluate(() => { const ov = document.querySelector(".sem-ov"); window.__EV = []; for (const k of ["pointerdown", "pointermove", "pointerup", "pointercancel"]) ov.addEventListener(k, e => __EV.push([k, e.pointerType]), true);
+        window.__SCROLL = 0; addEventListener("scroll", () => __SCROLL++, true); });
+      await p.evaluate(() => document.querySelector(".sem-ov [data-semj='go']").click());
+      await p.waitForFunction(() => { const G = document.querySelector(".sem-ov").jeu.etat(); return G && G.enJeu; }, null, { timeout: 8000 });
+      await p.evaluate(() => { document.querySelector(".sem-ov").jeu.etat().E.vies = 1e6; });
+    };
+    /** la nuque ouverte qui a le plus de temps devant elle (au moins `reste` ms) : son centre et son sens (toile 320 × 400) et la toile à l'écran */
+    const nuque = (p, reste) => p.waitForFunction(reste => { const ov = document.querySelector(".sem-ov"), G = ov.jeu.etat(), E = G.E, M = G.M, t = E.t;
+      const s = E.ti.filter(q => q.mort < 0 && !q.ferme && q.o0 + 60 <= t && q.o1 - t >= reste && !q.z).sort((a, b) => b.o1 - a.o1)[0]; if (!s) return null;
+      const r = ov.querySelector("canvas").getBoundingClientRect(), D = M.DIRS[s.d];
+      return { id: s.id, x: M.nx(s, t), y: s.y, r: s.r, d: s.d, ux: D[0] / 100, uy: D[1] / 100, L: r.left, T: r.top, k: r.width / 320, H: r.height, W: r.width, t, f: E.fautes.sens + E.fautes.allie };
+    }, reste || 900, { timeout: 30000, polling: 16 }).then(h => h.jsonValue());
+    const ecran = (n, x, y) => ({ x: n.L + x * n.k, y: n.T + y * n.k });
+    const trait = (a, b, n) => Array.from({ length: n }, (_, i) => [a.x + (b.x - a.x) * i / (n - 1), a.y + (b.y - a.y) * i / (n - 1)]);
+    const juste = (n, k) => trait(ecran(n, n.x - n.ux * 30, n.y - n.uy * 30), ecran(n, n.x + n.ux * 30, n.y + n.uy * 30), k || 4);
+    /** un VRAI doigt (Chrome mobile) : posé sur pts[0], glissé point par point, levé (ou annulé : o.fin = "cancel") ; o.autre = un 2e doigt en même temps */
+    const doigt = async (cdp, pts, o) => { o = o || {}; const tp = (q, id) => ({ x: q[0], y: q[1], id: id || 1, radiusX: 6, radiusY: 6, force: 1 });
+      const avec = (q, i) => o.autre ? [tp(q, 1), tp(o.autre[Math.min(i, o.autre.length - 1)], 2)] : [tp(q, 1)];
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: avec(pts[0], 0) });
+      for (let i = 1; i < pts.length; i++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: avec(pts[i], i) });
+      if (o.tenir) await attente(o.tenir);
+      if (o.fin === "cancel") await cdp.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
+      else await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: o.autre ? [tp(o.autre[o.autre.length - 1], 2)] : [] });
+      if (o.autre) await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); };
+    /** un glissé AU CHRONO (événements du pointeur dans la page, heures exactes) : posé, `repos` ms immobile, puis n points en `ms` ms, levé */
+    const chrono = (p, pts, ms, repos) => p.evaluate(([pts, ms, repos]) => new Promise(fin => { const cv = document.querySelector(".sem-ov canvas"), t0 = performance.now();
+      const ev = (k, q) => cv.dispatchEvent(new PointerEvent(k, { bubbles: true, cancelable: true, clientX: q[0], clientY: q[1], pointerType: "touch", pointerId: 21, isPrimary: true }));
+      ev("pointerdown", pts[0]); const n = pts.length - 1, depart = t0 + (repos || 0);
+      const pas = i => { if (i > n) { ev("pointerup", pts[n]); return setTimeout(fin, 30); } const h = depart + ms * i / n; const go = () => { if (performance.now() < h) return setTimeout(go, 1); ev("pointermove", pts[i]); pas(i + 1); }; go(); };
+      setTimeout(() => pas(1), Math.max(0, repos || 0)); }), [pts, ms, repos || 0]);
+    const apres = (p, n) => p.evaluate(n => { const G = document.querySelector(".sem-ov").jeu.etat(), E = G.E, s = E.ti.find(q => q.id === n.id);
+      return { coupee: !!(s && s.mort >= 0), fautes: E.fautes.sens + E.fautes.allie - n.f, msg: G.V.msg && G.V.msg.txt, dur: G.gestes.length ? G.gestes[G.gestes.length - 1][1] : null, enJeu: G.enJeu, ov: !!document.querySelector(".sem-ov"),
+        annule: __EV.filter(x => x[0] === "pointercancel").length, types: [...new Set(__EV.map(x => x[1]))], scroll: __SCROLL, top: document.querySelector(".sem-ov").scrollTop, wy: scrollY }; }, n);
+    /** un cas : une nuque, un geste, et ce qu'on attend (tranchée ou non, fautes, message) ; la page ne doit jamais défiler ni se fermer */
+    const cas = async (p, nom, faire, att) => { const n = await nuque(p, att.reste || 900); await p.evaluate(() => { __EV = []; __SCROLL = 0; });
+      const dg = await p.evaluate(() => document.querySelector(".sem-ov").jeu.etat().gestes.length); await faire(n); await attente(att.apres || 160); const r = await apres(p, n);
+      const bon = r.coupee === !!att.coupee && r.fautes === (att.fautes || 0) && r.ov && r.enJeu && !r.scroll && !r.top && !r.wy && (att.annule || !r.annule) && (!att.msg || att.msg.test(r.msg || ""));
+      ok(bon, nom + " → " + (r.coupee ? "tranchée" : "pas tranchée") + (r.fautes ? ", " + r.fautes + " faute(s)" : ", aucune faute") + (r.coupee && r.dur !== null ? " (coup noté : " + r.dur + " ms)" : "") + (r.msg && !r.coupee ? ", « " + r.msg + " »" : "") + " ; la page n'a ni défilé ni fermé", r); return r; };
+
+    for (const [largeur, hauteur] of [[390, 844], [360, 640], [412, 915]]) {
+      const { ctx, p, err } = await ouvrir(b2, { X, session: { role: "admin" }, adminOn: true, admin: true, cle: "t", mobile: true, largeur, hauteur });
+      const cdp = await ctx.newCDPSession(p), L = largeur + " × " + hauteur;
+      await partieNeuve(p);
+      const geo = await p.evaluate(() => { const ov = document.querySelector(".sem-ov"), r = ov.querySelector("canvas").getBoundingClientRect(), cs = e => getComputedStyle(e);
+        return { L: r.left, R: r.right, T: r.top, B: r.bottom, ih: innerHeight, iw: innerWidth, sw: document.documentElement.scrollWidth, ua: navigator.userAgent, touch: navigator.maxTouchPoints,
+          ta: cs(ov).touchAction, ob: [cs(ov).overscrollBehaviorY, cs(document.documentElement).overscrollBehaviorY, cs(document.body).overscrollBehaviorY], cvta: cs(ov.querySelector("canvas")).touchAction }; });
+      ok(geo.B <= geo.ih && geo.T >= 0 && geo.L >= 0 && geo.R <= geo.iw && geo.sw <= geo.iw, L + " : toute la toile est à l'écran pendant la partie (x " + Math.round(geo.L) + "→" + Math.round(geo.R) + ", y " + Math.round(geo.T) + "→" + Math.round(geo.B) + "), rien ne déborde", geo);
+      ok(/Android/.test(geo.ua) && geo.touch > 0 && geo.ta === "none" && geo.cvta === "none" && geo.ob.every(v => v === "none"), L + " : Chrome mobile émulé (écran tactile) ; pendant la partie, ni défilement ni « tirer pour recharger » (touch-action et overscroll-behavior à none)", geo);
+      await cas(p, L + " · un vrai glissé du doigt à travers la nuque, dans le sens", n => doigt(cdp, juste(n)), { coupee: true });
+      if (largeur === 390) {
+        const r0 = await p.evaluate(() => [...new Set(__EV.map(x => x[1]))]); ok(r0.length === 1 && r0[0] === "touch", "les événements reçus sont des « touch » (un doigt, pas une souris)", r0);
+        await cas(p, "un glissé TRÈS rapide : 3 événements seulement (posé, UN mouvement, levé) qui enjambent la nuque : le trait entre deux points compte", n => doigt(cdp, trait(ecran(n, n.x - n.ux * 45, n.y - n.uy * 45), ecran(n, n.x + n.ux * 45, n.y + n.uy * 45), 2)), { coupee: true });
+        await cas(p, "un glissé de 0,40 s (encore un coup sec, au chrono)", n => chrono(p, juste(n, 25), 400), { coupee: true, reste: 1200 });
+        await cas(p, "un glissé de 0,56 s (juste trop lent, au chrono) : ignoré, aucune vie perdue, « 🐢 Trop lent »", n => chrono(p, juste(n, 30), 560), { coupee: false, msg: /Trop lent/, reste: 1300 });
+        await cas(p, "doigt posé 0,4 s AVANT de partir, puis un coup sec de 0,1 s (au chrono) : seul le mouvement compte", n => chrono(p, juste(n, 8), 100, 400), { coupee: true, reste: 1300 });
+        await cas(p, "pareil avec un vrai doigt : posé, 0,4 s immobile, puis le coup", async n => { const l = juste(n); await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: l[0][0], y: l[0][1], id: 1 }] }); await attente(400);
+          for (const q of l.slice(1)) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: q[0], y: q[1], id: 1 }] }); await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); }, { coupee: true, reste: 1300 });
+        await cas(p, "un coup sec puis le doigt reste posé 0,6 s avant de se lever : tranché dès l'arrêt du doigt", n => doigt(cdp, juste(n), { tenir: 600 }), { coupee: true, reste: 700, apres: 60 });
+        await cas(p, "pointercancel en plein glissé (le navigateur annule, ici après la nuque) : le chemin déjà fait compte, rien d'inventé", n => doigt(cdp, juste(n), { fin: "cancel" }), { coupee: true, annule: true });
+        await cas(p, "pointercancel AVANT d'atteindre la nuque : rien (ni coupe, ni faute)", n => doigt(cdp, trait(ecran(n, n.x - n.ux * 90, n.y - n.uy * 90), ecran(n, n.x - n.ux * 45, n.y - n.uy * 45), 3), { fin: "cancel" }), { coupee: false, annule: true });
+        await cas(p, "puis le glissé suivant marche normalement (aucun doigt « coincé »)", n => doigt(cdp, juste(n)), { coupee: true });
+        await cas(p, "le doigt SORT du cadre en plein glissé (et se lève dehors, 60 px plus loin) : tranché, dans le bon sens", n => { const a = ecran(n, n.x - n.ux * 30, n.y - n.uy * 30), k = Math.min(n.ux > 0 ? (320 - n.x) / n.ux : n.ux < 0 ? n.x / -n.ux : 1e9, n.uy > 0 ? (400 - n.y) / n.uy : n.uy < 0 ? n.y / -n.uy : 1e9) + 60 / n.k, b = ecran(n, n.x + n.ux * k, n.y + n.uy * k); return doigt(cdp, trait(a, b, 4)); }, { coupee: true });
+        await cas(p, "un glissé qui COMMENCE hors de la toile (dans la marge, au bord de l'écran) : il compte, et le jeu ne se ferme pas", n => { const k = Math.min(n.ux > 0 ? n.x / n.ux : n.ux < 0 ? (320 - n.x) / -n.ux : 1e9, n.uy > 0 ? n.y / n.uy : n.uy < 0 ? (400 - n.y) / -n.uy : 1e9); const a0 = ecran(n, n.x - n.ux * k, n.y - n.uy * k), a = { x: Math.max(4, Math.min(largeur - 4, a0.x - n.ux * 24)), y: a0.y - n.uy * 24 }; return doigt(cdp, trait(a, ecran(n, n.x + n.ux * 30, n.y + n.uy * 30), 4)); }, { coupee: true });
+        await cas(p, "un toucher sur le fond du cadre en pleine partie : le jeu ne se ferme pas (seuls ✕ et « Fermer » le ferment)", async n => { await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 6, y: n.T + n.H - 20, id: 1 }] }); await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); }, { coupee: false });
+        await cas(p, "deux doigts à la fois : le 1er tranche dans le bon sens, le 2e passe à l'envers sur la même nuque → seul le 1er compte (aucune faute)", n => doigt(cdp, juste(n), { autre: juste(n).slice().reverse() }), { coupee: true });
+        await cas(p, "un pouce resté posé (immobile depuis 0,75 s) n'empêche pas un autre doigt de trancher", async n => { const pouce = ecran(n, 8, 392); await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: pouce.x, y: pouce.y, id: 3 }] }); await attente(750);
+          const l = juste(n), deux = q => [{ x: pouce.x, y: pouce.y, id: 3 }, { x: q[0], y: q[1], id: 4 }]; await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: deux(l[0]) });
+          for (const q of l.slice(1)) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: deux(q) });
+          await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [{ x: pouce.x, y: pouce.y, id: 3 }] }); await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); }, { coupee: true, reste: 1500 });
+        await cas(p, "un coup dans le vide (loin de toute nuque) : rien de perdu", n => { const y0 = n.y > 200 ? 90 : 330; return doigt(cdp, trait(ecran(n, 40, y0), ecran(n, 280, y0), 4)); }, { coupee: false });
+        await cas(p, "un coup à l'envers en plein dans la nuque : une faute (la règle ne change pas)", n => doigt(cdp, juste(n).slice().reverse()), { coupee: false, fautes: 1, msg: /Mauvais sens/ });
+        // l'onglet change en plein glissé : le glissé est abandonné, le temps du jeu s'arrête, puis tout reprend
+        { const n = await nuque(p, 1400), l = juste(n, 6);
+          await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: l[0][0], y: l[0][1], id: 1 }] }); await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: l[1][0], y: l[1][1], id: 1 }] });
+          const t0 = await p.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); document.dispatchEvent(new Event("visibilitychange")); const G = document.querySelector(".sem-ov").jeu.etat(); return { t: G.E.t, trait: !!G.V.trait }; });
+          await attente(1200); const t1 = await p.evaluate(() => document.querySelector(".sem-ov").jeu.etat().E.t);
+          for (const q of l.slice(2)) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: q[0], y: q[1], id: 1 }] });
+          await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+          await p.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event("visibilitychange")); }); await attente(150);
+          const r = await apres(p, n);
+          ok(!t0.trait && t1 - t0.t <= 20 && !r.coupee && !r.fautes && r.enJeu, "l'onglet change en plein glissé : le glissé est abandonné (rien de joué), le temps du jeu s'arrête (" + (t1 - t0.t) + " ms en 1,2 s), aucune faute", { t0, t1, r });
+          await cas(p, "retour sur l'onglet : la partie reprend et le glissé suivant tranche", n => doigt(cdp, juste(n)), { coupee: true }); }
+        await cas(p, "à la souris (ordinateur) : appuyer, glisser, relâcher à travers la nuque", async n => { const l = juste(n); await p.mouse.move(l[0][0], l[0][1]); await p.mouse.down(); for (const q of l.slice(1)) await p.mouse.move(q[0], q[1]); await p.mouse.up(); }, { coupee: true });
+        // processeur ×4 : 10 nuques de suite, chacune visée d'un vrai glissé du doigt : aucune perdue
+        await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+        { await partieNeuve(p); let bien = 0; const rate = []; for (let i = 0; i < 10; i++) { const n = await nuque(p, 700); await doigt(cdp, juste(n)); await attente(200); const r = await apres(p, n); if (r.coupee && !r.fautes) bien++; else rate.push(r); }
+          ok(bien === 10, "processeur ralenti ×4 : 10 nuques visées d'un vrai glissé du doigt → " + bien + " tranchées, aucune coupe perdue, aucune faute", rate); }
+        await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+        await p.evaluate(() => fermerSemaine()); await attente(200);
+        const rendu = await p.evaluate(() => [document.documentElement.style.overscrollBehavior, document.body.style.overscrollBehavior, getComputedStyle(document.documentElement).overscrollBehaviorY]);
+        ok(!rendu[0] && !rendu[1] && rendu[2] !== "none", "jeu fermé : la page retrouve son défilement normal", rendu);
+      }
+      ok(!err.length, L + " : 0 erreur JS", err); await ctx.close();
+    }
+    await b2.close();
+  }
 
   /* ================= 7 · robots : durées et humain parfait (les mêmes robots que outils/tester-pj-novembre.js) ================= */
   { const st = o => { const d = []; for (let s = 1; s <= 20; s++) d.push(R.botNuque(FAB, G1, Object.assign({ seed: s }, o)).fin / 1000); d.sort((a, c) => a - c); return Math.round(d[10]); };

@@ -267,7 +267,8 @@ function nuqPictos() {
     it(nuque, "✓ à couper") + it(allie, "✗ allié : ne pas couper") + "</div>";
 }
 /** ✂️ un glissé fini (points, heures) → un coup : coupé au bord de la toile (un doigt qui sort ou qui entre par le bord garde son vrai sens),
-    sans les temps morts du début et de la fin (doigt posé avant de partir, ou arrêté avant de se lever : seul le mouvement compte), puis
+    sans les temps morts du début et de la fin (doigt posé avant de partir, ou arrêté avant de se lever : seul le mouvement compte, la
+    longueur du coup reste entière), puis
     jugé par le moteur à l'heure où le mouvement s'est arrêté */
 function nuqJuger(G, l, ts, suite) {
   const M = G.M, W = G.W, H = G.H, dedans = q => q[0] >= 0 && q[0] <= W && q[1] >= 0 && q[1] <= H;
@@ -282,16 +283,19 @@ function nuqJuger(G, l, ts, suite) {
   if (i0 > 0) { const [q, t] = bord(l[i0], l[i0 - 1], ts[i0], ts[i0 - 1]); P.unshift(q); T.unshift(t); }   // entré par le bord
   if (i1 < l.length - 1) { const [q, t] = bord(l[i1], l[i1 + 1], ts[i1], ts[i1 + 1]); P.push(q); T.push(t); }   // sorti par le bord
   const d2 = (p, q) => (p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1]), n = P.length - 1;
-  let s0 = 0, s1 = n; for (let k = 1; k <= n; k++) if (d2(P[k], P[0]) > 64) { s0 = k - 1; break; } for (let k = n - 1; k >= 0; k--) if (d2(P[k], P[n]) > 64) { s1 = k + 1; break; }   // doigt immobile (8 points près) au début, à la fin
+  let s0 = 0, s1 = n; for (let k = 1; k <= n; k++) if (d2(P[k], P[0]) > 16) { s0 = k - 1; break; } for (let k = n - 1; k >= 0; k--) if (d2(P[k], P[n]) > 16) { s1 = k + 1; break; }   // doigt immobile (4 points près : il tremble à peine) au début, à la fin
   if (s1 <= s0) { s0 = 0; s1 = n; }
-  const dur = Math.max(0, Math.round(T[s1] - T[s0])), mi = (T[s0] + T[s1]) / 2;
+  // un doigt immobile n'envoie rien : un grand blanc (plus de 60 ms) juste avant le 1er mouvement, ou juste après le dernier, est du repos ;
+  // ce pas-là compte pour une image (17 ms)
+  const t0 = s0 < s1 && T[s0 + 1] - T[s0] > 60 ? T[s0 + 1] - 17 : T[s0], t1 = s1 > s0 && T[s1] - T[s1 - 1] > 60 ? T[s1 - 1] + 17 : T[s1];
+  const dur = Math.max(0, Math.round(t1 - t0)), mi = (t0 + t1) / 2;
   let k = s0; for (let i = s0 + 1; i <= s1; i++) if (Math.abs(T[i] - mi) < Math.abs(T[k] - mi)) k = i;
   // les points : le vrai départ et la vraie arrivée du doigt (rien de perdu en longueur) ; le temps : celui du mouvement seulement
   const R = q => [Math.round(avBorne(q[0], 0, W)), Math.round(avBorne(q[1], 0, H))], a = R(P[0]), m = R(P[k]), b = R(P[n]), dx = b[0] - a[0], dy = b[1] - a[1], pts = P;
   if (dx * dx + dy * dy < M.LONG_MIN * M.LONG_MIN) { if (!suite && (!G.V.aideTap || G.horloge - G.V.aideTap > 4)) { G.V.aideTap = G.horloge; G.V.msg = { txt: "↔ Glisse d'un coup sec, à travers la nuque", col: "#FFE9A8", h: G.horloge }; } return; }
   if (dur > M.DUR_MAX) { G.V.msg = { txt: "🐢 Trop lent : un coup sec, plus vite !", col: "#FFE9A8", h: G.horloge }; G.V.lame = { pts: pts, col: "#C9C2B8", h: G.horloge }; pjSon("rate"); return; }
   G.V.lame = { pts: pts, col: "#FFFFFF", h: G.horloge };
-  if (G.noter([Math.min(4095, dur), a[0], a[1], m[0], m[1], b[0], b[1]], T[s1]) !== false) pjSon("lancer");
+  if (G.noter([Math.min(4095, dur), a[0], a[1], m[0], m[1], b[0], b[1]], t1) !== false) pjSon("lancer");
 }
 pjEnregistrer("nuque", {
   moteur: pjMoteurNuque_,

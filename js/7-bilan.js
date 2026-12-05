@@ -1017,8 +1017,8 @@ function armerRetour() {
     const cur = stock.get(CLES.vue) || vueActive(), acc = vueAccueil();
     if (typeof retourEcurie === "function" && retourEcurie()) { /* v20.84 : écurie pas enregistrée → rappel (ou rappel fermé) */ }
     else if (fermerFenetreOuverte()) { /* fenêtre fermée */ }
+    else if (cur === "moi" && window.Moi && window.Moi.retour && window.Moi.retour()) { NAV.versAccueil = false; /* Moi › Aujourd'hui d'abord (relecture 05/12 : le retour propre à Moi passe avant celui du Podium) */ }
     else if (!(cur === "fiche" && FICHE_RETOUR) && navRetourPodium()) { /* (05/12) Podium : l'écran précédent, puis l'accueil du Podium (la vue vraiment affichée : l'adresse vient déjà de revenir en arrière) */ }
-    else if (cur === "moi" && window.Moi && window.Moi.retour && window.Moi.retour()) { /* Moi › Aujourd'hui */ }
     else if (cur === "fiche" && FICHE_RETOUR) retourPodiumFiche();   // v20.71 : fiche ouverte depuis le Podium → retour au Podium
     else if (cur !== acc) montrerVue(acc);
     else toast("Tu es sur l'accueil. Pour quitter, utilise le bouton ou le geste « accueil » du téléphone");

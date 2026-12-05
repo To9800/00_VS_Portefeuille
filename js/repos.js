@@ -55,6 +55,7 @@
   function eveillee(el, api) {
     if (MODE === "aucune" || document.hidden || !affiche(el) || !visible(el)) return false;
     if (api && api.cachee && api.cachee()) return false;   // onglet quitté (js/7-bilan.js, endormirGP)
+    if (MODE !== "complet" && typeof gcDecorFige === "function" && gcDecorFige(el)) return false;   // v22.18 (Théo, 05/12 : « la course est un peu saccadée ») : pendant la grande course en 2D, le décor reste figé (complet), même en plein écran
     if (MODE === "complet" || el.closest(".gp-plein")) return true;
     return Date.now() < reveil2D || courseRoule(api);
   }

@@ -129,7 +129,8 @@ const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector
     const t = E.tc + (o.dans || 400); E.t = t; G.t = t / 1000; }
   else { while (E.m.k < o.k && !E.finA) { const t = E.m.Tc + 5; M.avancer(E, t); M.geste(E, [t, E.m.place]); }
     const m = E.m, tri = m.pas.find(x => x.paires.length > 2), vg = m.pas.slice().reverse().find(x => (x.peintes || []).length >= (o.toutes ? m.N : 2));
-    const t = o.quand === "triple" && tri ? tri.t0 + Math.round(m.D / 2) : o.quand === "vague" && vg ? vg.t0 + m.D + 120 : o.quand === "indice" ? m.th + Math.min(250, m.ind - 80) : o.quand === "montre" ? m.T0 + 500 : o.quand === "double" ? (m.pas.find(x => x.paires.length > 1) || m.pas[1]).t0 + Math.round(m.D / 2) : m.Tm + Math.round(m.D * 1.5); E.t = t; G.t = t / 1000; }
+    const t = o.quand === "triple" && tri ? tri.t0 + Math.round(m.D / 2) : o.quand === "vague" && vg ? vg.t0 + m.D + 120 : o.quand === "indice" ? m.th + Math.min(250, m.ind - 80) : o.quand === "montre" ? m.T0 + 500 : o.quand === "double" ? (m.pas.find(x => x.paires.length > 1) || m.pas[1]).t0 + Math.round(m.D / 2) : m.Tm + Math.round(m.D * 1.5); E.t = t; G.t = t / 1000;
+    if (o.fige) { const T = G.t; Object.defineProperty(G, "t", { get: () => T, set: () => { }, configurable: true }); } }   // 📸 l'image figée à cet instant (un échange ne dure que 0,28 s : sinon la capture arrive trop tard)
   return true; }, o);
 
 (async () => {
@@ -367,7 +368,7 @@ const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector
     // les moments forts (partie avancée d'un coup ; l'aperçu n'envoie rien)
     const moments = [["202707-1", { jeu: "cartes", n: 13, dans: 500 }, "5-cartes-vent"], ["202707-1", { jeu: "cartes", n: 19, dans: 900 }, "5-cartes-reine"], ["202707-1", { jeu: "cartes", n: 19, dans: 900, face: true }, "5-cartes-reine-de-face"], ["202707-1", { jeu: "cartes", n: 34, decal: 12, dans: 600 }, "5-cartes-etroit"],
       ["202703-1", { jeu: "tasses", k: 0, quand: "melange" }, "5-tasses-manche-1"], ["202703-1", { jeu: "tasses", k: 4, quand: "montre" }, "5-tasses-sourire-depart"], ["202703-1", { jeu: "tasses", k: 8, quand: "double" }, "5-tasses-6-double"], ["202703-1", { jeu: "tasses", k: 10, quand: "indice" }, "5-tasses-sourire-melange"],
-      ["202703-1", { jeu: "tasses", k: 9, quand: "triple" }, "5-tasses-manche-10-trois-echanges"], ["202703-1", { jeu: "tasses", k: 14, quand: "vague", toutes: true }, "5-tasses-manche-15-toutes-repeintes"]];
+      ["202703-1", { jeu: "tasses", k: 9, quand: "triple", fige: true }, "5-tasses-manche-10-trois-echanges"], ["202703-1", { jeu: "tasses", k: 14, quand: "vague", toutes: true, fige: true }, "5-tasses-manche-15-toutes-repeintes"]];
     { // 😺 dès la manche 7 (plus rien au départ) : le sourire dessiné pendant la pause est AU-DESSUS de la tasse où se trouve le chat à cet instant
       const l = [];
       for (const k of [6, 7, 9, 11, 14, 19]) {
@@ -389,6 +390,7 @@ const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector
       await p.evaluate(c => ouvrirSemaine(c, { apercu: true }), cle); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
       await p.click(".sem-ov [data-semj='go']"); await p.waitForTimeout(200);
       await Promise.race([avancerVers(p, o), new Promise((x, ko) => setTimeout(() => ko(new Error("moment « " + nom + " » : bloqué")), 20000))]); await p.evaluate(() => { const G = document.querySelector(".sem-ov").jeu.etat(); G.V.msg = null; }); await p.waitForTimeout(o.jeu === "cartes" ? 450 : 60);
+      if (o.fige) { await p.waitForTimeout(80); await p.evaluate(() => { document.querySelector(".sem-ov").jeu.etat().V.msg = null; }); await p.waitForTimeout(80); }
       if (o.face) { await p.evaluate(() => { const G = document.querySelector(".sem-ov").jeu.etat(), E = G.E, M = G.M; let u = Math.ceil(E.t); while (M.face(E, u) < .99) u++; E.t = u - 40; G.t = E.t / 1000; }); await p.waitForTimeout(40); }   // 👑 pile au moment « de face »
       await p.locator(".sem-ov canvas").screenshot({ path: DOSSIER + "/" + nom + S + ".png" });
     }
@@ -448,10 +450,10 @@ const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector
           if (ici !== m.place || m.D < 280 || (m.mode === 2 && m.ind < 350)) v.faux++;
           MT.avancer(E, m.Tc); MT.geste(E, [m.Tc + 400 + (k * 37 + i) % 300, m.place]); } }
       ok(v.faux === 0 && v.tri > 500 && v.vague > 100 && v.toutes > 50, "tasses : 60 parties de 22 manches (" + v.manches + " manches après la 10e) : " + v.tri + " pas à trois échanges, " + v.vague + " vagues, " + v.toutes + " repeintures de toutes les tasses ; un humain parfait qui suit des yeux trouve TOUJOURS le chat", v); }
-    const st = (bot, gr, o) => { const l = []; for (let s = 1; s <= 20; s++) l.push(bot(gr, Object.assign({ seed: s }, o)).fin / 1000); l.sort((a, b) => a - b); return Math.round(l[10]); };
+    const st = (bot, gr, o) => { const l = []; for (let s = 1; s <= 60; s++) l.push(bot(gr, Object.assign({ seed: s }, o)).fin / 1000); l.sort((a, b) => a - b); return Math.round(l[30]); };
     const d = { cDeb: st(X.botCartes, G1ref, { sig: 80, reac: 700, vent: .7, lapse: .1 }), cMoy: st(X.botCartes, G1ref, { sig: 40, reac: 450, vent: .4, lapse: .04 }), cBon: st(X.botCartes, G1ref, { sig: 20, reac: 350, vent: .2, lapse: .015 }),
       tDeb: st(X.botTasses, G2, { err: .12, sourire: .85, indice: .7 }), tMoy: st(X.botTasses, G2, { err: .04, sourire: .95, indice: .85 }), tBon: st(X.botTasses, G2, { err: .008, sourire: .99, indice: .98 }) };
-    console.log("   durées médianes (s) sur 20 parties : château de cartes débutant " + d.cDeb + ", moyen " + d.cMoy + ", bon " + d.cBon + " · chat sous les tasses débutant " + d.tDeb + ", moyen " + d.tMoy + ", bon " + d.tBon);
+    console.log("   durées médianes (s) sur 60 parties (chaque partie est différente) : château de cartes débutant " + d.cDeb + ", moyen " + d.cMoy + ", bon " + d.cBon + " · chat sous les tasses débutant " + d.tDeb + ", moyen " + d.tMoy + ", bon " + d.tBon);
     const R = (a, b, c) => a >= 28 && a <= 50 && b >= 48 && b <= 70 && c >= 82 && c <= 122;   // rythme demandé par Théo (05/12/2026) : ~30-40 s, ~50-65 s, ~85-110 s (tolérance 28-50, 48-70, 82-122)
     ok(R(d.cDeb, d.cMoy, d.cBon) && R(d.tDeb, d.tMoy, d.tBon), "durées : un débutant tient ~30-40 s, un moyen ~50-65 s, un bon ~85-110 s, dans les deux jeux", d); }
 

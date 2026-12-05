@@ -205,7 +205,7 @@ function jouerDemo(y, api, mc, ci) {
   if (LG) {   // le marché : le dernier mois connu du S&P 500 (vraie donnée publique) ; le reste est inventé, comme le résultat de l'aperçu
     const M = (D.marche && D.marche.mois || []).filter(x => ok(x[iRef() + 1])).pop(), iR = M ? M[iRef() + 1] : null;
     GP_FIN_LONG = null; Object.assign(D0, { enCours: true, fini: false, scen: scenJ });
-    commenterLong(phrasesLongues({ mois: moisLong(APERCU_RIDEAU.k), grille: noms, scen: scenJ, wTour2: SCL.wTour2, iR, nbBat: null, cartes: [] }));
+    commenterLong(phrasesLongues({ mois: moisLong(APERCU_RIDEAU.k), grille: noms, scen: scenJ, wTour2: SCL.wTour2, uLigne: SCL.uLigne, iR, nbBat: null, cartes: [] }));
     surveillerFluidite(api, () => { if (GC_COURSE) GC = { mode: "2d", cle: GC_COURSE.cle }; GC_COURSE = null; ETAT.gp2d = "1"; D0.lance = true; D0.enCours = false; rendreTrophees(); });
   }
   const dire = t => { const b = document.querySelector("#gp-piste .gp-com"); if (b) b.innerHTML = t ? '<span class="gp-com-t">' + esc(t) + "</span>" : ""; };
@@ -1871,7 +1871,7 @@ function depassementsScen(scen, noms) {
 }
 /** le déroulé complet du commentaire de la grande course : [[w (0 → 1 de la course, < 0 : pendant les feux), phrase]] */
 function phrasesLongues(o) {   // o = { mois (texte), grille, arr (ordre d'arrivée), iR (S&P du mois ou null), nbBat (pilotes au-dessus de l'indice, ou null), cartes ([phrases]), scen, wTour2, fin }
-  const l = [], mois = o.mois, seul = o.wTour2 === 0, ESP = seul ? .1 : .075;   // seul : la course ne montre que le dernier tour (25 s)
+  let l = []; const mois = o.mois, seul = o.wTour2 === 0, ESP = seul ? .1 : .075;   // seul : la course ne montre que le dernier tour (25 s)
   if (seul) { const s0 = o.scen(0), t0 = o.grille.slice().sort((a, b) => s0[b] - s0[a]);
     l.push([-1, ALEA_COM(["🏁 Fin " + deMois(mois) + " : place au dernier tour, celui qui décide tout !", "🏁 " + mois + " se joue maintenant, sur un seul tour !"])]);
     l.push([0, "🔔 Dernier tour ! " + t0[0] + " mène" + (t0.length > 1 ? ", " + t0[1] + " dans ses roues…" : ".")]); }
@@ -1888,8 +1888,11 @@ function phrasesLongues(o) {   // o = { mois (texte), grille, arr (ordre d'arriv
   const dep = depassementsScen(o.scen, o.grille).filter(x => x[0] > o.wTour2 + .02);
   dep.forEach(x => l.push(x));
   if (!dep.length) l.push([o.wTour2 + .12, ALEA_COM(["🧊 Personne ne lâche rien : les positions se figent.", "🤝 Ordre inchangé : la grille avait vu juste."])]);
-  l.push([.95, ALEA_COM(["🏁 La ligne approche…", "🏁 Derniers mètres !"])]);
+  const wL = o.uLigne ? (o.uLigne - .1) / .9 : 0;   // v22.19 · la ligne sur l'échelle du commentaire (commenterLong, course sans feux, dit la phrase w à .1 + .9 w de la course)
+  const phL = [wL ? wL - .08 : .95, ALEA_COM(["🏁 La ligne approche…", "🏁 Derniers mètres !"])]; l.push(phL);
   l.sort((a, b) => a[0] - b[0]); for (let k = 1; k < l.length; k++) if (l[k][0] >= 0 && l[k][0] - l[k - 1][0] < ESP) l[k][0] = l[k - 1][0] + ESP;   // au moins ~2,8 s pour lire chaque phrase (25 s de course)
+  // v22.19 · uLigne = le 1er passe la ligne : « derniers mètres » juste avant, et aucune phrase de dépassement repoussée après la ligne (il n'y en a plus à l'écran)
+  if (wL) { phL[0] = Math.min(phL[0], wL - .035); l = l.filter(x => x === phL || x[0] < 0 || x[0] <= phL[0] - .05).sort((a, b) => a[0] - b[0]); }
   // les blancs du 2e tour : qui mène À CET INSTANT (lu sur la piste : jamais en avance sur l'image)
   const tete = w => { const s = o.scen(w), ord = o.grille.slice().sort((a, b) => s[b] - s[a]); return ord; };
   for (let k = 1; k < l.length; k++) { const a = l[k - 1][0], b = l[k][0]; if (a > o.wTour2 + (seul ? .3 : 0) && b - a > (seul ? .22 : .16) && o.grille.length > 1) { const w = a + (b - a) / 2, t = tete(w);
@@ -1916,7 +1919,7 @@ function phrasesLonguesManche(y, i, SC) {
   const cartes = []; m.l.forEach(x => cartesLigne(x).forEach(z => { if (!z.invalide && z.gain) { const cd = carteDef(z.id); if (cd) cartes.push(z.gain > 0 ? cd.ico + " " + x.nom + " avait joué son " + cd.nom + " : ça va payer (+" + z.gain + ")…" : cd.ico + " " + x.nom + " a misé son " + cd.nom + "… raté (" + z.gain + ")."); } }));
   const bat = iR === null ? [] : m.l.filter(x => x.bonus > 0).map(x => x.nom);
   GP_FIN_LONG = (P.fin || "🏁 Arrivée !") + (bat.length ? " 🎯 " + bat.join(", ") + (bat.length > 1 ? " battent" : " bat") + " l'indice." : "");
-  return phrasesLongues({ mois: moisLong(et.k), grille: SC.noms, scen: SC.scen, wTour2: SC.wTour2, iR, nbBat, cartes });
+  return phrasesLongues({ mois: moisLong(et.k), grille: SC.noms, scen: SC.scen, wTour2: SC.wTour2, uLigne: SC.uLigne, iR, nbBat, cartes });
 }
 /* ---------- v20.47 (Théo) · ⏸ Pause / ▶ Reprendre : l'animation, le commentaire et le son s'arrêtent, puis repartent là où ils en étaient ---------- */
 let GP_HORLOGE = null;   // { t0, pauses, pause, total (ms, feux compris), feux, cle }

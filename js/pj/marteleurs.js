@@ -8,6 +8,8 @@
      (losanges bleus, entre deux battements) à 26 s, doubles à 40 s, tempo de fou à 70 s (bulle annoncée à chaque fois).
    · Points : coup juste 1, « parfait » (à 55 ms près du centre) 2 ; une série de coups justes multiplie (×2 après 8, ×3 après 16, ×4 après 24).
    · Le moteur se cale tout seul sur le retard de CHAQUE joueur (écran, doigt) : il apprend l'écart moyen de ses coups justes (de −40 à +140 ms).
+   · Chaque mesure est tirée de la graine du mois ET de l'instant du dernier coup (Théo, 05/12/2026) : une partie différente à chaque fois,
+     même rythme et même difficulté.
    · Le serveur rejoue la partie avec les instants des coups (app_scripts/versus/PJ_Marteleurs.js, copie exacte du bloc MOTEUR). */
 "use strict";
 
@@ -32,7 +34,7 @@ function pjMoteurMarteleurs_() {
   function generer(E, jusqua) {
     while (E.mt <= jusqua) {
       const e = croche(E.mt), L = MOTIFS[niveau(E.mt)];
-      const m = E.nm === 0 ? '00000000' : E.nm === 1 ? '10101010' : L[Math.floor(E.rp() * L.length)];
+      const m = E.nm === 0 ? '00000000' : E.nm === 1 ? '10101010' : L[Math.floor(pjAlea_(E.graine + '·mesure·' + E.nm + '·' + E.dernier)() * L.length)];   // tirée de la graine ET de l'instant du dernier coup (une partie différente à chaque fois)
       E.mes.push([E.mt, e, m]);
       for (let i = 0; i < 8; i++) if (m[i] === '1') {
         const t = E.mt + i * e, p = E.notes.length ? E.notes[E.notes.length - 1] : null, n = { t: t, w: fenetre(t), r: 0, et: i % 2 };
@@ -43,7 +45,7 @@ function pjMoteurMarteleurs_() {
     }
   }
   function nouvelle(graine) {
-    const E = { graine: graine, rp: pjAlea_(graine), t: 0, mt: 0, nm: 0, mes: [], notes: [], i: 0, cal: CAL0, score: 0, serie: 0, serieMax: 0, parfaits: 0, justes: 0,
+    const E = { graine: graine, dernier: 0, t: 0, mt: 0, nm: 0, mes: [], notes: [], i: 0, cal: CAL0, score: 0, serie: 0, serieMax: 0, parfaits: 0, justes: 0,
       vies: VIES, derr: -1e9, fini: false, fin: 0, ev: [] };
     generer(E, AVANCE); return E;
   }
@@ -75,6 +77,7 @@ function pjMoteurMarteleurs_() {
       const n = E.notes[k]; if (n.r) continue; const d = t - n.t - E.cal; if (d < -n.w) break;
       if (d <= n.w && (!best || Math.abs(d) < Math.abs(best.d))) best = { n: n, d: d };
     }
+    E.dernier = t;
     if (!best) { erreur(E, t, null); return; }
     const n = best.n, parfait = Math.abs(best.d) <= PARFAIT, mult = Math.min(MULT_MAX, 1 + Math.floor(E.serie / SERIE)), pts = (parfait ? 2 : 1) * mult;
     n.r = parfait ? 2 : 1; E.serie++; if (E.serie > E.serieMax) E.serieMax = E.serie; E.score += pts; E.justes++; if (parfait) E.parfaits++;
@@ -82,10 +85,18 @@ function pjMoteurMarteleurs_() {
     if (E.ev) E.ev.push({ k: parfait ? 'parfait' : 'juste', t: t, n: n, pts: pts, mult: mult, d: best.d });
     if (E.serie % RENDRE === 0 && E.vies < VIES) { E.vies++; if (E.ev) E.ev.push({ k: 'coeur', t: t, vies: E.vies }); }   // 16 coups justes d'affilée : un cœur revient
   }
-  /** le meilleur score possible à t ms : tous les marteleurs atteignables d'ici là, « parfaits », sans casser la série */
+  /** le meilleur score possible à t ms : tous les marteleurs atteignables d'ici là, « parfaits », sans casser la série. Les mesures dépendent
+      des coups : on compte, pour chaque mesure, le plus de marteleurs qu'une mesure de son niveau peut avoir (sans dépasser les demi-temps
+      déjà passés) */
+  const PLEIN = MOTIFS.map(L => Math.max.apply(null, L.map(m => m.split('1').length - 1)));
   function max(graine, t) {
-    const E = nouvelle(graine); generer(E, t + 1000); let s = 0, k = 0;
-    for (let i = 0; i < E.notes.length; i++) { if (E.notes[i].t > t - CAL_MIN + 200) break; s += 2 * Math.min(MULT_MAX, 1 + Math.floor(k / SERIE)); k++; }
+    const lim = t - CAL_MIN + 200; let mt = 0, nm = 0, s = 0, k = 0;
+    while (mt <= lim) {
+      const e = croche(mt), plein = nm === 0 ? 0 : nm === 1 ? 4 : PLEIN[niveau(mt)];
+      let n = 0; for (let i = 0; i < 8; i++) if (mt + i * e <= lim) n++;
+      for (let j = Math.min(n, plein); j > 0; j--) { s += 2 * Math.min(MULT_MAX, 1 + Math.floor(k / SERIE)); k++; }
+      mt += 8 * e; nm++;
+    }
     return s;
   }
   return { nouvelle: nouvelle, avancer: avancer, geste: geste, max: max, croche: croche, fenetre: fenetre, niveau: niveau, PARFAIT: PARFAIT, CALME: CALME, PALIERS: PALIERS };

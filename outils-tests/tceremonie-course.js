@@ -78,7 +78,8 @@ const aLArrivee = p => p.evaluate(() => { const pi = document.getElementById("gp
     const { ctx, p, err } = await lancer(b, { mode: "2d", scheme, pos: true });
     await attendreT(p, 2000); await cap(p, "2d-390-" + scheme + "-1-debut");
     await attendreT(p, 12500); const m = await enCourse(p); await cap(p, "2d-390-" + scheme + "-2-milieu");
-    await attendreTete(p, 1.93); await cap(p, "2d-390-" + scheme + "-4-avant-ligne"); await attendreTete(p, 2); await cap(p, "2d-390-" + scheme + "-5-ligne");
+    await attendreTete(p, 1.93); await cap(p, "2d-390-" + scheme + "-4-avant-ligne"); await attendreTete(p, 2); const com = await p.evaluate(() => (document.querySelector("#gp-piste .gp-com") || {}).textContent || ""); await cap(p, "2d-390-" + scheme + "-5-ligne");
+    ok(/La ligne approche|Derniers mètres/.test(com), "2D " + scheme + " · au passage de la ligne, le commentaire dit « la ligne approche » (plus aucun dépassement annoncé après la ligne)", com);
     ok(m.roule && m.bulles === 0 && m.tagsCaches, "2D " + scheme + " · pendant la course : aucune bulle de joueur", m);
     ok(m.cars === NOMS.length && m.couleurs === NOMS.length, "2D " + scheme + " · les " + NOMS.length + " voitures, chacune à sa couleur", m);
     await attendreFin(p); await p.waitForTimeout(NOMS.length * 140 + 900); const a = await aLArrivee(p); await cap(p, "2d-390-" + scheme + "-3-arrivee");
@@ -104,7 +105,8 @@ const aLArrivee = p => p.evaluate(() => { const pi = document.getElementById("gp
   // C. 3D : même règle, rien de cassé
   { const { ctx, p, err } = await lancer(b, { mode: "3d", pos: true });
     await attendreT(p, 9000); const m = await enCourse(p); await cap(p, "3d-390-dark-2-milieu");
-    await attendreTete(p, 1.93); await cap(p, "3d-390-dark-4-avant-ligne"); await attendreTete(p, 2); await cap(p, "3d-390-dark-5-ligne");
+    await attendreTete(p, 1.93); await cap(p, "3d-390-dark-4-avant-ligne"); await attendreTete(p, 2); const com = await p.evaluate(() => (document.querySelector("#gp-piste .gp-com") || {}).textContent || ""); await cap(p, "3d-390-dark-5-ligne");
+    ok(/La ligne approche|Derniers mètres/.test(com), "3D" + " · au passage de la ligne, le commentaire dit « la ligne approche » (plus aucun dépassement annoncé après la ligne)", com);
     ok(m.type === "3d" && m.roule && m.bulles === 0 && m.tagsCaches, "3D · pendant la course : aucune bulle de joueur", m);
     await attendreFin(p); await p.waitForTimeout(NOMS.length * 140 + 900); const a = await aLArrivee(p); await cap(p, "3d-390-dark-3-arrivee");
     const lo = await ligneOrdre(p);

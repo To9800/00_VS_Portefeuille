@@ -8,19 +8,19 @@
    · Jamais d'échange invisible : chaque tasse qui bouge se voit bouger, au moins 0,28 s. Aucun compte à rebours : on touche quand on veut.
    · Score = trouvailles ; une erreur = une vie (3 vies).
    · Les mélanges sont les mêmes pour tout le monde (graine fixe) ; la tasse de DÉPART du chat dépend de l'instant exact (à la milliseconde)
-     de ton toucher d'avant : apprendre les réponses par cœur ne sert à rien. Le serveur rejoue la partie avec tes touchers
+     de ton toucher d'avant : recopier les réponses d'un autre ne sert à rien. Le serveur rejoue la partie avec tes touchers
      (app_scripts/versus/PJ_Tasses.js, copie exacte du bloc MOTEUR). */
 "use strict";
 
 /* <<MOTEUR-TASSES · copie EXACTE dans app_scripts/versus/PJ_Tasses.js (test : outils-tests/tpj-mars.js). Que des entiers (ms, places). */
 function pjMoteurTasses_() {
-  const VIES = 3, DEBUT = 800, BAISSE = 350, INDICE = 650, REVELE = 1100, FINR = 1000, COULEURS = 6;
+  const VIES = 3, DEBUT = 800, BAISSE = 350, INDICE = 650, REVELE = 1100, FINR = 1000, COULEURS = 8;
   const nbTasses = k => k < 3 ? 3 : k < 8 ? 4 : k < 16 ? 5 : 6;                     // manches 1 à 3 : 3 tasses ; 4 : 4 ; 9 : 5 ; 17 : 6
   const duree = k => Math.max(280, 680 - 22 * k);                                      // ms d'un échange : 0,68 s → 0,28 s (manche 20)
   const nbEch = k => Math.min(13, 3 + Math.floor(k / 2));                             // échanges par manche : 3 → 13 (manche 21)
   const mode = k => k < 12 ? 0 : k < 20 ? 1 : 2;                                       // 0 le chat se montre, 1 son sourire seul, 2 rien : le sourire en plein mélange
-  const montre = k => k < 12 ? Math.max(800, 1400 - 60 * k) : k < 20 ? 1000 : 600;
-  const doubles = k => k < 6 ? 0 : Math.min(0.6, (k - 5) * 0.06);                     // part des échanges doubles (deux paires à la fois)
+  const montre = k => k < 12 ? Math.max(800, 1400 - 60 * k) : k < 20 ? 800 : 600;     // ms où le chat (ou son sourire) se montre
+  const doubles = k => k < 6 ? 0 : Math.min(0.9, (k - 5) * 0.1);                       // chance de tenter un 2e échange à la fois (gardé seulement s'il est tout d'un côté du 1er)
   const peintures = k => k < 5 ? 0 : Math.min(4, 1 + Math.floor((k - 5) / 4));       // tasses repeintes en plein mélange
   /** la manche k (0 = la 1re), qui commence à T0 : tout est tiré de la graine, sauf la tasse de départ du chat (l'instant du toucher d'avant) */
   function manche(E, k, T0) {
@@ -31,10 +31,11 @@ function pjMoteurTasses_() {
     for (let s = 0; s < K; s++) {
       if (s === h) { th = t; t += INDICE; }
       const a = k < 3 ? Math.floor(r() * (N - 1)) : Math.floor(r() * N), b = k < 3 ? a + 1 : (a + 1 + Math.floor(r() * (N - 1))) % N, paires = [[a, b]];
-      if (N >= 4 && r() < pd) { const reste = []; for (let i = 0; i < N; i++) if (i !== a && i !== b) reste.push(i); const c = reste[Math.floor(r() * reste.length)]; let d = reste[Math.floor(r() * (reste.length - 1))]; if (d === c) d = reste[reste.length - 1]; paires.push([c, d]); }
+      if (N >= 4 && r() < pd) { const reste = []; for (let i = 0; i < N; i++) if (i !== a && i !== b) reste.push(i); const c = reste[Math.floor(r() * reste.length)]; let d = reste[Math.floor(r() * (reste.length - 1))]; if (d === c) d = reste[reste.length - 1];
+        if (Math.max(c, d) < Math.min(a, b) || Math.min(c, d) > Math.max(a, b)) paires.push([c, d]); }   // le 2e échange tout d'un côté du 1er : leurs tasses ne se croisent jamais
       const avant = pos.slice(), cav = coul.slice();
       for (const p of paires) { const x = pos[p[0]]; pos[p[0]] = pos[p[1]]; pos[p[1]] = x; }
-      let repeinte = -1; if (peint < nbP && s > 0 && s < K - 1 && r() < (nbP - peint) / (K - 1 - s)) { repeinte = Math.floor(r() * N); coul[repeinte] = (coul[repeinte] + 1 + Math.floor(r() * (COULEURS - 1))) % COULEURS; peint++; }
+      let repeinte = -1; if (peint < nbP && s > 0 && s < K - 1 && r() < (nbP - peint) / (K - 1 - s)) { repeinte = Math.floor(r() * N); const libres = []; for (let q = 0; q < COULEURS; q++) if (coul.indexOf(q) < 0) libres.push(q); coul[repeinte] = libres[Math.floor(r() * libres.length)]; peint++; }   // toujours une couleur absente de la table
       pas.push({ t0: t, paires: paires, avant: avant, coul: cav, repeinte: repeinte });
       t += D;
     }
@@ -67,7 +68,7 @@ function pjMoteurTasses_() {
 /* MOTEUR-TASSES>> */
 
 /* ---------- 🎨 le dessin (toile 320 × 400) : le goûter sans fin, sous les lampions ; les tasses retournées ; le chat (et son sourire) ---------- */
-const PJT = { Y: 268, HAUT: 46, COUL: [["#2F5FC4", "#8FB0F0"], ["#C8344A", "#F2A0AE"], ["#E0B23C", "#FFF0B0"], ["#F4EBDD", "#C9B9A0"], ["#7A4FB5", "#C8B0F0"], ["#2FA3A0", "#B0EEEA"]] };
+const PJT = { Y: 268, HAUT: 46, COUL: [["#2F5FC4", "#8FB0F0"], ["#C8344A", "#F2A0AE"], ["#C99A1E", "#FFF0B0"], ["#4C9A4A", "#B8E6B0"], ["#7A4FB5", "#C8B0F0"], ["#1F8A9A", "#B0EEEA"], ["#E0702A", "#FFD0A8"], ["#C0428A", "#F7C0E0"]] };   // 8 couleurs bien distinctes, toutes lisibles sur la nappe claire et sur le fond sombre
 /** les places des tasses (x) pour N tasses, et leur largeur */
 function tassesPlaces(N) { const gap = Math.min(86, 300 / N), l = []; for (let i = 0; i < N; i++) l.push(160 + (i - (N - 1) / 2) * gap); return { x: l, w: Math.min(64, gap - 8), gap: gap }; }
 function tassesFond(G) {
@@ -97,6 +98,7 @@ function tassesTasse(c, x, y, w, col, s) {
   const C = PJT.COUL[col] || PJT.COUL[0], W = w * s, H = PJT.HAUT * s, b = W * .32;
   c.fillStyle = "rgba(0,0,0,.18)"; c.beginPath(); c.ellipse(x, y + 2, W * .52, 4 * s, 0, 0, 7); c.fill();
   c.fillStyle = C[0]; c.beginPath(); c.moveTo(x - W / 2, y); c.quadraticCurveTo(x - W / 2, y - H * .9, x - b, y - H); c.lineTo(x + b, y - H); c.quadraticCurveTo(x + W / 2, y - H * .9, x + W / 2, y); c.closePath(); c.fill();
+  c.strokeStyle = "rgba(26,20,48,.6)"; c.lineWidth = 1.2; c.stroke();   // un fin contour sombre : la tasse se détache toujours de la nappe
   c.fillStyle = "#E0B23C"; c.fillRect(x - W / 2 + 1, y - 6 * s, W - 2, 3 * s);   // le liseré d'or
   c.fillStyle = C[1]; c.beginPath(); c.arc(x - W * .14, y - H * .5, 3 * s, 0, 7); c.arc(x + W * .14, y - H * .5, 3 * s, 0, 7); c.fill();   // les pois (la couleur n'est jamais la seule différence : ici elle ne sert à rien)
   c.fillStyle = C[0]; c.fillRect(x - b * .8, y - H - 4 * s, b * 1.6, 4 * s);   // le pied

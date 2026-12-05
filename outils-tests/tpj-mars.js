@@ -45,7 +45,7 @@ const donnees = session => ({ ok: true, version: 125, genere: "2027-01-09T10:00:
   liaison: { active: true, personnes: [] }, lignes: {}, premierMillion: null, session, monRappel: null, rappelsReleve: {}, mesCartes: {}, mesDuels: {}, mesPronos: {}, monRival: {}, monVote: {} });
 async function ouvrir(b, o) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: o.dsf || 2, serviceWorkers: "block", colorScheme: o.sombre ? "dark" : "light", hasTouch: o.tactile !== false }), p = await ctx.newPage(), err = [], req = [];
-  p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
+  p.on("pageerror", e => err.push(e.message + " @ " + String(e.stack || "").split("\n").slice(1, 3).join(" ").trim())); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
   const X = o.X; let reel = Date.now();
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}");
     if (c.action === "semaine") { req.push(c);
@@ -77,9 +77,13 @@ const carte = p => p.evaluate(() => { const el = document.querySelector(".sem-bl
 const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
   const ov = document.querySelector(".sem-ov"), h = ov.jeu, cv = ov.querySelector("canvas"), M = h.moteur(), r = hasardPilote(o.seed || 3), viol = [];
   const ev = (type, x, y) => { const b = cv.getBoundingClientRect(); cv.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, clientX: b.left + x * b.width / 320, clientY: b.top + y * b.height / 400, pointerType: "touch", pointerId: 7, isPrimary: true })); };
-  let plan = null;
+  let plan = null, G0 = null;
   function image() {
-    const G = h.etat(); if (!G) return requestAnimationFrame(image);
+    // la fenêtre fermée (fermerSemaine) ou une autre partie : le pilote s'arrête tout de suite (jamais de toucher dans le vide)
+    if (!ov.isConnected || !cv.isConnected) return fin({ arrete: true, score: -1, fin: 0, gestes: 0, vies: -1, viol: viol.slice(0, 5), E: {} });
+    let G = null; try { G = h.etat(); } catch (e) { G = null; }
+    if (G0 && G !== G0) return fin({ arrete: true, score: -1, fin: 0, gestes: 0, vies: -1, viol: viol.slice(0, 5), E: {} });
+    if (!G || !G.E) return requestAnimationFrame(image); if (G.enJeu) G0 = G;
     if (G.fin) return fin({ score: G.E.score, fin: G.E.fin, gestes: G.gestes.length, vies: G.E.vies, viol: viol.slice(0, 5), E: o.jeu === "cartes" ? { n: G.E.n, parfaits: G.E.parfaits, royales: G.E.royales } : { trouves: G.E.trouves, k: (G.E.prec || G.E.m).k + 1 } });
     if (G.enJeu) { const E = G.E, t = E.t, joue = t < o.stop * 1000, V = G.V;
       if (o.jeu === "cartes") {
@@ -231,6 +235,28 @@ const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector
     ok(!err.length, "château de cartes : 0 erreur JS", err); await ctx.close();
   }
 
+  /* ================= 2 ter · ⏸️ une partie laissée en pause plus de 1 h 55 : finie proprement, rien d'envoyé (le serveur refuserait le départ) ================= */
+  { const reponses = [], { ctx, p, err, req } = await ouvrir(b, { X, session: { role: "perso", nom: "Clément" }, reponses });
+    await podium(p);
+    await p.click("[data-sem-jouer='202703-1']"); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
+    await p.click(".sem-ov [data-semj='go']");
+    await p.waitForFunction(() => { const G = document.querySelector(".sem-ov").jeu.etat(); return G && G.enJeu; }, null, { timeout: 8000 });
+    await p.waitForTimeout(1500); const n0 = req.filter(c => c.op === "partie").length, rec0 = await p.evaluate(() => localStorage.getItem("versus.semRecords"));
+    // l'appli passe en arrière-plan, et revient 1 h 56 plus tard (l'heure de départ notée est reculée d'autant)
+    await p.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); document.dispatchEvent(new Event("visibilitychange")); });
+    await p.waitForTimeout(300);
+    await p.evaluate(() => { const G = document.querySelector(".sem-ov").jeu.etat(); G.parti -= 116 * 60 * 1000; delete document.hidden; document.dispatchEvent(new Event("visibilitychange")); });
+    await p.waitForTimeout(600);
+    const r = await p.evaluate(() => { const G = document.querySelector(".sem-ov").jeu.etat(), v = document.querySelector(".sem-ov .avj-voile"); return { fin: G.fin, enJeu: G.enJeu, voile: !v.hidden, txt: v.innerText.replace(/\s+/g, " "), rec: localStorage.getItem("versus.semRecords") }; });
+    await p.waitForTimeout(800);
+    ok(r.fin && !r.enJeu && r.voile && /⏸️/.test(r.txt) && /Partie trop longue en pause : elle ne compte pas, relance-la/.test(r.txt) && /Rejouer/.test(r.txt) && req.filter(c => c.op === "partie").length === n0 && r.rec === rec0,
+      "⏸️ partie laissée en pause plus de 1 h 55 : au retour, elle finit proprement (« Partie trop longue en pause : elle ne compte pas, relance-la », 🔁 Rejouer), rien d'envoyé ni gardé", r);
+    await p.locator(".sem-ov .sem-carte").screenshot({ path: DOSSIER + "/2-cartes-6-pause-trop-longue.png" });
+    await p.click(".sem-ov [data-semj='go']");
+    const re = await p.waitForFunction(() => { const G = document.querySelector(".sem-ov").jeu.etat(); return G && G.enJeu && !G.fin; }, null, { timeout: 8000 }).then(() => true).catch(() => false);
+    ok(re && req.filter(c => c.op === "debut" && c.jeu === "cartes").length >= 2, "⏸️ puis 🔁 Rejouer : une nouvelle partie part (nouveau départ demandé au serveur)");
+    ok(!err.length, "⏸️ pause trop longue : 0 erreur JS", err); await ctx.close(); }
+
   /* ================= 2 bis · 🎩 le chat sous les tasses (le 20 mars), joué en entier ================= */
   sb.quand("2027-03-19 09:00");
   { const pk = X.botTasses(G2, { err: .04, sourire: .95, indice: .85, seed: 4 });
@@ -310,7 +336,7 @@ const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector
       await p.waitForTimeout(9000);
       const m = await p.evaluate(() => { const v = __IMG.slice().sort((a, b) => a - b); return { images: v.length, mediane: Math.round(v[v.length >> 1] * 10) / 10, p90: Math.round(v[Math.floor(v.length * .9)]) }; });
       ok(pause.gp && pause.cache && m.mediane <= 34, jeu + " (processeur ×4, course du mois lancée, partie avancée au plus chargé) : la course se met en pause, la page derrière est cachée ; " + m.mediane + " ms par image en médiane (90 % sous " + m.p90 + " ms)", { pause, m });
-      pil.catch(() => { }); await p.evaluate(() => fermerSemaine()); await p.waitForTimeout(400);
+      await p.evaluate(() => fermerSemaine()); await Promise.race([pil.catch(() => { }), p.waitForTimeout(3000)]); await p.waitForTimeout(400);   // le pilote s'arrête dès que la fenêtre se ferme
       const apres = await p.evaluate(() => ({ cache: document.body.classList.contains("sem-ouvert"), gp: enPauseGP() }));
       ok(!apres.cache && !apres.gp, jeu + " fermé : la page revient et la course reprend", apres);
     }
@@ -330,12 +356,13 @@ const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector
     if (!sombre) await p.locator(".sem-ov .sem-carte").screenshot({ path: DOSSIER + "/4-apercu-admin-mars.png" });
     const S = sombre ? "-sombre" : "";
     // les moments forts (partie avancée d'un coup ; l'aperçu n'envoie rien)
-    const moments = [["202703-1", { jeu: "cartes", n: 13, dans: 500 }, "5-cartes-vent"], ["202703-1", { jeu: "cartes", n: 19, dans: 900 }, "5-cartes-reine"], ["202703-1", { jeu: "cartes", n: 34, decal: 12, dans: 600 }, "5-cartes-etroit"],
+    const moments = [["202703-1", { jeu: "cartes", n: 13, dans: 500 }, "5-cartes-vent"], ["202703-1", { jeu: "cartes", n: 19, dans: 900 }, "5-cartes-reine"], ["202703-1", { jeu: "cartes", n: 19, dans: 900, face: true }, "5-cartes-reine-de-face"], ["202703-1", { jeu: "cartes", n: 34, decal: 12, dans: 600 }, "5-cartes-etroit"],
       ["202703-2", { jeu: "tasses", k: 6, quand: "melange" }, "5-tasses-4-tasses"], ["202703-2", { jeu: "tasses", k: 12, quand: "montre" }, "5-tasses-sourire-depart"], ["202703-2", { jeu: "tasses", k: 16, quand: "double" }, "5-tasses-6-double"], ["202703-2", { jeu: "tasses", k: 20, quand: "indice" }, "5-tasses-sourire-melange"]];
     for (const [cle, o, nom] of moments) {
       await p.evaluate(c => ouvrirSemaine(c, { apercu: true }), cle); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
       await p.click(".sem-ov [data-semj='go']"); await p.waitForTimeout(200);
       await Promise.race([avancerVers(p, o), new Promise((x, ko) => setTimeout(() => ko(new Error("moment « " + nom + " » : bloqué")), 20000))]); await p.evaluate(() => { const G = document.querySelector(".sem-ov").jeu.etat(); G.V.msg = null; }); await p.waitForTimeout(o.jeu === "cartes" ? 450 : 60);
+      if (o.face) { await p.evaluate(() => { const G = document.querySelector(".sem-ov").jeu.etat(), E = G.E, M = G.M; let u = Math.ceil(E.t); while (M.face(E, u) < .99) u++; E.t = u - 40; G.t = E.t / 1000; }); await p.waitForTimeout(40); }   // 👑 pile au moment « de face »
       await p.locator(".sem-ov canvas").screenshot({ path: DOSSIER + "/" + nom + S + ".png" });
     }
     if (!sombre) for (const [cle, jeu] of [["202703-1", "cartes"], ["202703-2", "tasses"]]) {
@@ -354,6 +381,21 @@ const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector
   { const MC = sb.VS_PJ.cartes.moteur(), MT = sb.VS_PJ.tasses.moteur();
     console.log("   château de cartes · ms d'un aller aux étages 0, 20, 40, 60 : " + [0, 20, 40, 60].map(n => MC.demi(n)).join(", ") + " · largeur : " + [0, 20, 40, 60].map(n => MC.pleine(n)).join(", "));
     console.log("   chat sous les tasses · manches 1, 6, 11, 16, 21 : tasses " + [0, 5, 10, 15, 20].map(k => MT.nbTasses(k)).join(", ") + " · échanges " + [0, 5, 10, 15, 20].map(k => MT.nbEch(k)).join(", ") + " · ms par échange " + [0, 5, 10, 15, 20].map(k => MT.duree(k)).join(", "));
+    { // l'étage de 3 px et une carte de 3 px décalée de 6 px : elle ne touche pas le château → elle tombe (jamais « parfait »)
+    const E = MC.nouvelle(G1); E.ev = []; E.a = 158.5; E.b = 161.5; E.w = 3; E.vent = 0; let u = E.tc; while (Math.abs(Math.round(MC.x(E, u) * 2) / 2 - 166) > .01 && u < E.tc + 5000) u++;
+      MC.geste(E, [u]); MC.avancer(E, u + MC.CHUTE); const ev = E.ev.filter(e => e.k === "pose" || e.k === "tombe");
+      ok(ev.length === 1 && ev[0].k === "tombe" && E.vies === 2 && E.parfaits === 0 && E.n === 0 && E.b - E.a === 3, "château de cartes : un étage de 3 px, une carte de 3 px décalée de 6 px (elle ne le touche pas) : elle tombe (−1 vie), jamais « parfait »", { ev, vies: E.vies, a: E.a, b: E.b }); }
+    { // 🎩 les mélanges : deux tasses d'échanges différents ne se croisent jamais, et jamais deux tasses de la même couleur sur la table
+      const manches = (gr, nb) => { const E = MT.nouvelle(gr), l = []; E.ev = null; for (let k = 0; k < nb && !E.fini; k++) { l.push(E.m); MT.avancer(E, E.m.Tc); MT.geste(E, [E.m.Tc + 300 + (k % 7), E.m.place]); } return l; };
+      const croise = m => { let n = 0; for (const p of m.pas) if (p.paires.length > 1) for (let u = 0; u <= 1.0001; u += .05) {
+          const xs = p.paires.map(q => [q[0] + (q[1] - q[0]) * u, q[1] + (q[0] - q[1]) * u]);   // les deux tasses de chaque échange (en places)
+          for (let i = 0; i < xs.length; i++) for (let j = i + 1; j < xs.length; j++) for (const x of xs[i]) for (const y of xs[j]) if (Math.abs(x - y) < .99) n++; } return n; };
+      const memeCoul = m => m.pas.reduce((n, p) => n + (new Set(p.coul.slice(0, m.N)).size < m.N ? 1 : 0), 0) + (new Set(m.coul).size < m.N ? 1 : 0);
+      let nm = 0, nd = 0, nc = 0, nx = 0, rep = 0; const vraie = manches(G2, 30);
+      for (let i = 0; i < 300; i++) for (const m of manches("essai·" + i, 30)) { nm++; nd += m.pas.filter(p => p.paires.length > 1).length; nx += croise(m); nc += memeCoul(m); rep += m.pas.filter(p => p.repeinte >= 0).length; }
+      ok(nd > 1000 && nx === 0 && vraie.every(m => croise(m) === 0), "chat sous les tasses : sur 300 parties inventées (" + nm + " manches, " + nd + " doubles échanges) et la vraie partie de mars, deux tasses de deux échanges différents ne sont jamais au même endroit au même instant (2e échange toujours tout d'un côté du 1er)", { nx, nd });
+      ok(rep > 1000 && nc === 0 && vraie.every(m => memeCoul(m) === 0) && MT.COULEURS === 8, "chat sous les tasses : 8 couleurs, une tasse repeinte prend toujours une couleur absente : jamais deux tasses de la même couleur sur la table (" + rep + " tasses repeintes vérifiées)", { nc, rep });
+      const v12 = vraie[11]; ok(v12 && croise(v12) === 0 && memeCoul(v12) === 0, "la vraie partie de mars (202703-2), manche 12 : plus de croisement ni de couleur en double", v12 && v12.pas.map(p => p.paires)); }
     ok(MC.demi(0) > 2 * MC.demi(70) && MC.pleine(0) > 1.5 * MC.pleine(80) && MT.duree(0) > 2 * MT.duree(20) && MT.nbTasses(20) === 6 && MT.nbEch(20) > 3 * MT.nbEch(0), "la montée : la carte se balance de plus en plus vite et rapetisse ; plus de tasses, plus d'échanges, plus vifs");
     const st = (bot, gr, o) => { const l = []; for (let s = 1; s <= 20; s++) l.push(bot(gr, Object.assign({ seed: s }, o)).fin / 1000); l.sort((a, b) => a - b); return Math.round(l[10]); };
     const d = { cDeb: st(X.botCartes, G1, { sig: 80, reac: 700, vent: .7, lapse: .1 }), cMoy: st(X.botCartes, G1, { sig: 40, reac: 450, vent: .4, lapse: .04 }), cBon: st(X.botCartes, G1, { sig: 20, reac: 350, vent: .2, lapse: .015 }),

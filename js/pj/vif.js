@@ -1,4 +1,4 @@
-/* Versus · ✨ LE VIF D'OR (EN RÉSERVE : petit jeu retiré du calendrier le 05/12/2026, gardé pour un nouveau décor en mai-août 2027 · univers « L'école des sorciers ») · base commune : js/23-pj.js
+/* Versus · ✨ LE VIF D'OR (EN RÉSERVE : hors calendrier depuis le 05/12/2026 · univers « L'école des sorciers » ; revient en août 2027 habillé en 🔦 « La lueur dans le noir », js/pj/lueur.js) · base commune : js/23-pj.js
    Le geste : GARDER LE DOIGT SUR UNE CIBLE QUI ZIGZAGUE. Le vif d'or file au-dessus du terrain ; ton filet d'attrapeur est juste AU-DESSUS
    de ton doigt (le doigt ne cache jamais le vif). Tant que le vif est dans le cercle du filet, la jauge de capture monte ; pleine, c'est une
    capture complète (+100). Lâché trop longtemps, la jauge se vide : le vif s'échappe (une vie).
@@ -153,26 +153,35 @@ function vifAlerte(G, c, cg, t, M) {
   c.globalAlpha = cli; c.fillStyle = "#FFB000"; c.beginPath(); c.moveTo(bx + ux * 13, by + uy * 13); c.lineTo(bx - uy * 10 - ux * 6, by + ux * 10 - uy * 6); c.lineTo(bx + uy * 10 - ux * 6, by - ux * 10 - uy * 6); c.closePath(); c.fill();
   c.globalAlpha = 1; avTexte(c, "⚠", bx + ux * 30, by + uy * 30 - 2, 14, "#FFE7B0");   // vers l'intérieur : jamais coupé par le bord
 }
+/** les mots et couleurs du dessin (un habillage, js/23-pj.js pjHabiller, peut les remplacer : G.skin.txt) ; dessins remplaçables : G.skin.fond,
+    cible, cognard, filet (c, G, e, R, colle, sonne) */
+const VIF_TXT = { trace: "rgba(255,226,122,.35)", lueur: "#FFE27A", jaugeBas: "⚠ Jauge presque vide : le vif va s'échapper", colle: "✨ Collé au vif : la jauge monte", jauge: "Jauge de capture",
+  aide1: ["Pose ton doigt SOUS le vif :", "ton filet (le cercle) est juste au-dessus"], cognard: ["⚠ Un cognard s'annonce au bord :", "lève le doigt ou écarte le filet de sa route"], invis: ["✨ Le vif disparaît par instants :", "suis sa lueur, il revient vite"] };
+/** le filet : le cercle (la zone qui compte), plein et doré quand le vif est dedans */
+function vifFilet(c, G, e, R, colle, sonne) {
+  const f = G.V.doigt; if (f) { c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = 2; c.beginPath(); c.moveTo(f.x, f.y); c.lineTo(e.x, e.y + R); c.stroke(); }   // le manche, du doigt au filet
+  c.fillStyle = colle ? "rgba(255,214,90,.3)" : "rgba(255,255,255,.08)"; c.beginPath(); c.arc(e.x, e.y, R, 0, 7); c.fill();
+  c.strokeStyle = sonne ? "rgba(170,170,190,.9)" : colle ? "#FFD65A" : "rgba(255,255,255,.85)"; c.lineWidth = colle ? 3.5 : 2.5; c.setLineDash(colle ? [] : [6, 5]); c.beginPath(); c.arc(e.x, e.y, R, 0, 7); c.stroke(); c.setLineDash([]);
+}
 function vifDessin(G, c, dt) {
-  const V = G.V, E = G.E, M = G.M || (G.M = PJ_JEUX.vif.moteur()), t = G.enJeu || G.fin ? E.t : 0, h = G.horloge;
-  if (!V.fond) { V.fond = vifFond(G); V.ecl = []; V.msg = null; V.trace = []; V.sonne = -9; }
+  const V = G.V, E = G.E, M = G.M || (G.M = PJ_JEUX.vif.moteur()), t = G.enJeu || G.fin ? E.t : 0, h = G.horloge, S = G.skin || {}, T = Object.assign({}, VIF_TXT, S.txt);
+  if (!V.fond) { V.fond = (S.fond || vifFond)(G); V.ecl = []; V.msg = null; V.trace = []; V.sonne = -9; }
   c.drawImage(V.fond, 0, 0, G.W, G.H);
   const P = M.vif(E, Math.max(t, E.k ? (E.k - 1) * M.PAS : 0)), vis = E.vis;
   // la traînée dorée du vif (s'il se voit)
-  if (!reduit) { V.trace.push([P.x, P.y]); if (V.trace.length > 10) V.trace.shift(); if (vis) { c.strokeStyle = "rgba(255,226,122,.35)"; c.lineWidth = 3; c.beginPath(); V.trace.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); } }
+  if (!reduit) { V.trace.push([P.x, P.y]); if (V.trace.length > 10) V.trace.shift(); if (vis) { c.strokeStyle = T.trace; c.lineWidth = 3; c.beginPath(); V.trace.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); } }
   // les cognards : annoncés, puis en vol
-  for (const cg of E.cog) { vifAlerte(G, c, cg, t, M); const q = M.cognard(cg, t); if (q) vifCognard(c, q.x, q.y, h); }
+  for (const cg of E.cog) { vifAlerte(G, c, cg, t, M); const q = M.cognard(cg, t); if (q) (S.cognard || vifCognard)(c, q.x, q.y, h); }
   // le filet au-dessus du doigt : un cercle (la zone qui compte) relié au doigt ; plein et doré quand le vif est dedans
   const f = V.doigt, sonne = E.etourdi > t;
   if (f && G.enJeu) {
-    const e = f.eff; c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = 2; c.beginPath(); c.moveTo(f.x, f.y); c.lineTo(e.x, e.y + M.R); c.stroke();
-    c.fillStyle = E.colle ? "rgba(255,214,90,.3)" : "rgba(255,255,255,.08)"; c.beginPath(); c.arc(e.x, e.y, M.R, 0, 7); c.fill();
-    c.strokeStyle = sonne ? "rgba(170,170,190,.9)" : E.colle ? "#FFD65A" : "rgba(255,255,255,.85)"; c.lineWidth = E.colle ? 3.5 : 2.5; c.setLineDash(E.colle ? [] : [6, 5]); c.beginPath(); c.arc(e.x, e.y, M.R, 0, 7); c.stroke(); c.setLineDash([]);
+    const e = f.eff;
+    (S.filet || vifFilet)(c, G, e, M.R, E.colle, sonne);
     if (sonne) avTexte(c, "💫", e.x, e.y - M.R - 8, 14, "#fff");
   }
   // le vif : visible, ou seulement une lueur quand il disparaît
-  if (vis) vifVif(c, P.x, P.y, h, 1, E.t > 60000);
-  else { c.globalAlpha = reduit ? .5 : .55 + .1 * Math.sin(h * 25); c.fillStyle = "#FFE27A"; c.beginPath(); c.arc(P.x, P.y, 6, 0, 7); c.fill(); c.globalAlpha = 1; }   // la lueur (fixe avec « animations réduites »)
+  if (vis) (S.cible || vifVif)(c, P.x, P.y, h, 1, E.t > 60000);
+  else { c.globalAlpha = reduit ? .5 : .55 + .1 * Math.sin(h * 25); c.fillStyle = T.lueur; c.beginPath(); c.arc(P.x, P.y, 6, 0, 7); c.fill(); c.globalAlpha = 1; }   // la lueur (fixe avec « animations réduites »)
   if (G.enJeu && !f && t < 6000) { const k = reduit ? .5 : .5 + .5 * Math.sin(h * 5); c.strokeStyle = "rgba(255,255,255," + (.4 + .5 * k).toFixed(2) + ")"; c.lineWidth = 2; c.beginPath(); c.arc(P.x, P.y + VIF.DECAL, 16 + 6 * k, 0, 7); c.stroke(); avTexte(c, "👆", P.x, P.y + VIF.DECAL + 2, 16, "#fff"); }
   for (let i = V.ecl.length - 1; i >= 0; i--) { const p = V.ecl[i]; p.v -= dt; if (p.v <= 0) { V.ecl.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; c.globalAlpha = Math.min(1, p.v * 2.5); c.fillStyle = p.col; c.fillRect(p.x, p.y, 3, 3); }
   c.globalAlpha = 1;
@@ -180,7 +189,7 @@ function vifDessin(G, c, dt) {
   if (G.enJeu || G.fin) {
     const j = Math.max(0, Math.min(1, E.jauge / M.JMAX)), bas = j < .25 && G.enJeu, x0 = 20, w = 280, y0 = 374;
     c.fillStyle = "rgba(0,0,0,.55)"; avRond(c, x0 - 6, y0 - 22, w + 12, 42, 12); c.fill();
-    avTexte(c, bas ? "⚠ Jauge presque vide : le vif va s'échapper" : E.colle ? "✨ Collé au vif : la jauge monte" : "Jauge de capture", 160, y0 - 11, 11, bas ? "#FFD08A" : "#FFF3DA");
+    avTexte(c, bas ? T.jaugeBas : E.colle ? T.colle : T.jauge, 160, y0 - 11, 11, bas ? "#FFD08A" : "#FFF3DA");
     c.fillStyle = "rgba(255,255,255,.15)"; avRond(c, x0, y0, w, 12, 6); c.fill();
     c.globalAlpha = bas && !reduit ? .65 + .35 * Math.sin(h * 12) : 1; c.fillStyle = bas ? "#FF9F2E" : "#F2C84B"; if (j > 0) { avRond(c, x0, y0, Math.max(12, w * j), 12, 6); c.fill(); } c.globalAlpha = 1;
     c.strokeStyle = "rgba(255,255,255,.5)"; c.lineWidth = 1; c.beginPath(); c.moveTo(x0 + w * .3, y0); c.lineTo(x0 + w * .3, y0 + 12); c.stroke();   // le niveau d'après une capture
@@ -190,9 +199,9 @@ function vifDessin(G, c, dt) {
     c.globalAlpha = a; c.fillStyle = "rgba(0,0,0,.55)"; avRond(c, 160 - l / 2, 300, l, 24, 12); c.fill(); avTexte(c, V.msg.txt, 160, 312, 13, V.msg.col); c.globalAlpha = 1; }
   const bulle = (l1, l2) => { c.fillStyle = "rgba(0,0,0,.62)"; avRond(c, 12, 74, 296, 44, 12); c.fill(); avTexte(c, l1, 160, 89, 12, "#FFE27A"); avTexte(c, l2, 160, 105, 11, "#FFF3DA"); };
   if (G.enJeu) {
-    if (t < 6000) bulle("Pose ton doigt SOUS le vif :", "ton filet (le cercle) est juste au-dessus");
-    else if (t >= G.M.COGNARDS - 1500 && t < G.M.COGNARDS + 3500) bulle("⚠ Un cognard s'annonce au bord :", "lève le doigt ou écarte le filet de sa route");
-    else if (t >= G.M.INVIS - 1500 && t < G.M.INVIS + 3500) bulle("✨ Le vif disparaît par instants :", "suis sa lueur, il revient vite");
+    if (t < 6000) bulle(T.aide1[0], T.aide1[1]);
+    else if (t >= G.M.COGNARDS - 1500 && t < G.M.COGNARDS + 3500) bulle(T.cognard[0], T.cognard[1]);
+    else if (t >= G.M.INVIS - 1500 && t < G.M.INVIS + 3500) bulle(T.invis[0], T.invis[1]);
   }
 }
 function vifEclats(G, x, y, col, n) { if (reduit) return; for (let i = 0; i < n; i++) G.V.ecl.push({ x, y, vx: (Math.random() - .5) * 220, vy: (Math.random() - .5) * 220, v: .4 + Math.random() * .4, col }); }

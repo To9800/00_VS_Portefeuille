@@ -75,12 +75,12 @@ const carte = p => p.evaluate(() => { const el = document.querySelector(".sem-bl
   /* 1 · les jours, calculés par l'appli (heure de Paris), comme le serveur */
   { const { ctx, p, err } = await ouvrir(b, { quand: "2027-01-05 10:00" });
     const d = await p.evaluate(P => { const at = k => semEtatDe(semDeCle("202701-1"), P[k]), S = semDe(202701);
-      return { jan: [S.debut, S.fin, S.jeu, S.cle], cal: JSON.stringify(SEM_JEUX), fev: semDe(202702).fin, avr: semDe(202704).fin, res: ["embuscade", "vif", "cartes", "fleches"].every(id => PJ_CAT[id] && !Object.values(SEM_JEUX).includes(id)),
+      return { jan: [S.debut, S.fin, S.jeu, S.cle], cal: JSON.stringify(SEM_JEUX), fev: semDe(202702).fin, avr: semDe(202704).fin, res: ["embuscade", "vif", "cartes", "fleches"].every(id => PJ_CAT[id] && !Object.values(SEM_JEUX).includes(id)) && ["fleches", "embuscade", "cartes", "vif"].every((b, i) => PJ_CAT[SEM_JEUX[202705 + i]].base === b),
         a: at("a"), b: at("b"), c: at("c"), d: at("d"), e: at("e") }; },
       { a: paris("2027-01-07 23:59"), b: paris("2027-01-08 00:00"), c: paris("2027-01-31 23:59"), d: paris("2027-02-01 00:04"), e: paris("2027-02-01 00:06") });
     ok(JSON.stringify(d.jan) === JSON.stringify([20270108, 20270131, "marteleurs", "202701-1"]), "janvier : 🥁 les marteleurs du 8 au 31, le seul petit jeu du mois (clé 202701-1)", d.jan);
-    ok(d.cal === '{"202701":"marteleurs","202702":"sortileges","202703":"tasses","202704":"pont"}' && d.fev === 20270228 && d.avr === 20270430, "calendrier (le même que le serveur) : marteleurs, sortilèges, tasses, pont, jusqu'au dernier jour du mois (28 février, 30 avril)", d);
-    ok(d.res, "embuscade, vif d'or, château de cartes et flèches : hors calendrier, mais gardés en réserve (PJ_CAT)", d.res);
+    ok(d.cal === '{"202701":"marteleurs","202702":"sortileges","202703":"tasses","202704":"pont","202705":"arcnavi","202706":"sabrelance","202707":"piecemontee","202708":"lueur"}' && d.fev === 20270228 && d.avr === 20270430, "calendrier (le même que le serveur) : marteleurs, sortilèges, tasses, pont, puis les 4 habillages de mai à août (arc des Na'vi, sabre lancé, pièce montée, lueur), jusqu'au dernier jour du mois (28 février, 30 avril)", d);
+    ok(d.res, "embuscade, vif d'or, château de cartes et flèches : hors calendrier sous leur nom, gardés en réserve (PJ_CAT) ; ils reviennent de mai à août habillés (PJ_CAT[id].base)", d.res);
     ok(d.a === "avenir" && d.b === "ouvert" && d.c === "ouvert" && d.d === "ouvert" && d.e === "fini", "à venir le 7 à 23 h 59, ouvert le 8 à 0 h, encore le 31 à 23 h 59 et le 1er février à 0 h 04 (tolérance), fini à 0 h 06", d);
     const jj = await p.evaluate(([a, b, c]) => { const d0 = SEM_DECAL, r = {}; SEM_DECAL = a - Date.now(); r.j7 = semJouable("202701-1"); SEM_DECAL = b - Date.now(); r.j8 = semJouable("202701-1");
       SEM_DECAL = c - Date.now(); r.m = semJouable("202701-1"); r.em = semEtatDe(semDeCle("202701-1")); SEM_DECAL = d0; return r; }, [paris("2027-01-07 23:59"), paris("2027-01-08 00:00"), paris("2027-02-01 00:03")]);

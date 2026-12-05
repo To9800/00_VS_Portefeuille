@@ -1,10 +1,11 @@
 /* Versus · 🎩 LE CHAT SOUS LES TASSES (petit jeu de mars 2027, du 8 à la fin du mois · univers « Le pays des merveilles ») · base commune : js/23-pj.js
    Le geste : SUIVRE DES YEUX, PUIS TOUCHER. Au goûter du chapelier, le chat se cache sous une tasse retournée ; les tasses se mélangent
    (deux à deux, l'une passe devant, l'autre derrière) ; quand elles s'arrêtent, touche la tasse du chat.
-   · Montée (Théo, 05/12/2026 : plus vite) : 3 manches tranquilles à 3 tasses, puis une tasse de plus à chaque manche (4, 5, puis 6 dès la
-     manche 6) ; des échanges plus nombreux (3 → 20) et plus vifs (0,68 s → 0,28 s) ; dès la manche 4, des tasses changent de couleur en plein
-     mélange (ne te fie pas aux couleurs !) et parfois deux échanges à la fois ; dès la manche 5, le chat s'efface : seul son sourire montre sa
-     tasse au départ ; dès la manche 6, plus rien au départ : son sourire le trahit un instant au premier quart du mélange (tout s'arrête
+   · Montée (Théo, 05/12/2026 : « au début c'est très très simple » → dur dès le début) : dès la 1re manche, 4 tasses et 6 échanges vifs
+     (0,47 s) entre n'importe quelles tasses ; puis à chaque manche 2 échanges de plus et plus vifs (jusqu'à 20 échanges de 0,28 s, 8e
+     manche) ; 5 tasses dès la manche 3, 6 dès la manche 5 ; dès la manche 2, des tasses changent de couleur en plein mélange (ne te fie pas
+     aux couleurs !) ; dès la manche 3, parfois deux échanges à la fois ; dès la manche 5, le chat s'efface : seul son sourire montre sa
+     tasse au départ ; dès la manche 7, plus rien au départ : son sourire le trahit un instant au premier quart du mélange (tout s'arrête
      pendant ce temps). Les 1res manches de chaque nouveauté : M.PALIERS (les bulles arrivent avec elles).
    · Jamais d'échange invisible : chaque tasse qui bouge se voit bouger, au moins 0,28 s. Aucun compte à rebours : on touche quand on veut.
    · Score = trouvailles ; une erreur = une vie (3 vies).
@@ -16,16 +17,16 @@
 /* <<MOTEUR-TASSES · copie EXACTE dans app_scripts/versus/PJ_Tasses.js (test : outils-tests/tpj-mars.js). Que des entiers (ms, places). */
 function pjMoteurTasses_() {
   const VIES = 3, DEBUT = 800, BAISSE = 350, INDICE = 650, REVELE = 1100, FINR = 1000, COULEURS = 8;
-  /** le rythme (Théo, 05/12/2026 : « au début il ne se passe rien ») : les CALME premières manches (≈ 12 s) tranquilles, puis la difficulté
-      avance VITE/10 fois plus vite : q(k) est le « niveau » de la manche k */
-  const CALME = 2, VITE = 60, q = k => k < CALME ? k : CALME + Math.floor((k - CALME) * VITE / 10);
-  const nbTasses = k => k <= CALME ? 3 : Math.min(6, k + 1);                         // une tasse de plus à chaque manche : 3 (manches 1 à 3), 4, 5, puis 6 (dès la manche 6)
-  const duree = k => Math.max(280, 680 - 22 * q(k));                                   // ms d'un échange : 0,68 s → 0,28 s (niveau 19), jamais moins (toujours visible)
-  const nbEch = k => Math.min(20, 3 + Math.floor(q(k) / 2));                          // échanges par manche : 3 → 20 (niveau 34)
-  const mode = k => q(k) < 12 ? 0 : q(k) < 20 ? 1 : 2;                                 // 0 le chat se montre, 1 son sourire seul, 2 rien : le sourire en plein mélange
-  const montre = k => q(k) < 12 ? Math.max(800, 1400 - 60 * q(k)) : q(k) < 20 ? 800 : 600;   // ms où le chat (ou son sourire) se montre
-  const doubles = k => q(k) < 6 ? 0 : Math.min(0.9, (q(k) - 5) * 0.1);                 // chance de tenter un 2e échange à la fois (gardé seulement s'il est tout d'un côté du 1er)
-  const peintures = k => q(k) < 5 ? 0 : Math.min(4, 1 + Math.floor((q(k) - 5) / 4));  // tasses repeintes en plein mélange
+  /** le rythme (Théo, 05/12/2026 : « il ne faut pas que le jeu devienne intéressant à partir de 30 s ; au début c'est très très simple ») :
+      dès la 1re manche, 4 tasses et 6 échanges vifs entre n'importe quelles tasses (on comprend la règle en une manche), puis ça monte à
+      chaque manche ; le niveau le plus dur (6 tasses, 20 échanges de 0,28 s, plus rien au départ) arrive à la 8e manche (≈ 50 s) */
+  const nbTasses = k => k < 2 ? 4 : k < 4 ? 5 : 6;                                    // 4 tasses (manches 1 et 2), 5 (manches 3 et 4), puis 6 (dès la manche 5)
+  const duree = k => Math.max(280, 470 - 30 * k);                                      // ms d'un échange : 0,47 s → 0,28 s (manche 8), jamais moins (toujours visible)
+  const nbEch = k => Math.min(20, 6 + 2 * k);                                          // échanges par manche : 6 → 20 (manche 8)
+  const mode = k => k < 4 ? 0 : k < 6 ? 1 : 2;                                         // 0 le chat se montre, 1 son sourire seul, 2 rien : le sourire en plein mélange
+  const montre = k => k < 4 ? 1300 - 120 * k : k < 6 ? 800 : 600;                      // ms où le chat (ou son sourire) se montre (1,3 s à la 1re manche)
+  const doubles = k => k < 2 ? 0 : Math.min(0.9, (k - 1) * 0.15);                      // chance de tenter un 2e échange à la fois (gardé seulement s'il est tout d'un côté du 1er)
+  const peintures = k => k < 1 ? 0 : Math.min(4, 1 + Math.floor((k - 1) / 2));        // tasses repeintes en plein mélange (dès la manche 2)
   /** la 1re manche (0 = la 1re) de chaque nouveauté, pour les bulles : [4 tasses, couleurs qui changent, deux échanges à la fois, 5 tasses, le sourire seul, 6 tasses, plus rien au départ] */
   const premiere = f => { let k = 0; while (k < 200 && !f(k)) k++; return k; };
   const PALIERS = { quatre: premiere(k => nbTasses(k) >= 4), peint: premiere(k => peintures(k) > 0), doubles: premiere(k => doubles(k) > 0), cinq: premiere(k => nbTasses(k) >= 5),
@@ -38,7 +39,7 @@ function pjMoteurTasses_() {
     let t = T0 + M + BAISSE, peint = 0, th = 0;
     for (let s = 0; s < K; s++) {
       if (s === h) { th = t; t += INDICE; }
-      const a = k < 3 ? Math.floor(r() * (N - 1)) : Math.floor(r() * N), b = k < 3 ? a + 1 : (a + 1 + Math.floor(r() * (N - 1))) % N, paires = [[a, b]];
+      const a = Math.floor(r() * N), b = (a + 1 + Math.floor(r() * (N - 1))) % N, paires = [[a, b]];
       if (N >= 4 && r() < pd) { const reste = []; for (let i = 0; i < N; i++) if (i !== a && i !== b) reste.push(i); const c = reste[Math.floor(r() * reste.length)]; let d = reste[Math.floor(r() * (reste.length - 1))]; if (d === c) d = reste[reste.length - 1];
         if (Math.max(c, d) < Math.min(a, b) || Math.min(c, d) > Math.max(a, b)) paires.push([c, d]); }   // le 2e échange tout d'un côté du 1er : leurs tasses ne se croisent jamais
       const avant = pos.slice(), cav = coul.slice();
@@ -155,7 +156,7 @@ function tassesDessin(G, c, dt) {
     tassesTasse(c, q.x, q.y - (montre ? hauteur : 0), w, q.col, q.s);
     if (revele && q.k === rep.place) avTexte(c, rep.bon ? "✓" : "✗", q.x, q.y - hauteur - PJT.HAUT - 14, 20, rep.bon ? "#FFE27A" : "#FFB27A");
   }
-  // 😺 le sourire qui trahit le chat en plein mélange (dès la manche 6 : tout s'arrête un instant)
+  // 😺 le sourire qui trahit le chat en plein mélange (dès la manche 7 : tout s’arrête un instant)
   if (!revele && G.enJeu && m.mode === 2 && m.th && t >= m.th && t < m.th + PJ_JEUX.tasses.INDICE_MS) { const k = m.pas[Math.floor(m.pas.length / 2)].avant.indexOf(m.chat), a = Math.min(1, (t - m.th) / 120, (m.th + PJ_JEUX.tasses.INDICE_MS - t) / 120);
     tassesChat(c, P.x[k], PJT.Y - PJT.HAUT - 6, a, true); }
   // ✨ une tasse repeinte en plein mélange

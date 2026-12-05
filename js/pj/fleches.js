@@ -1,4 +1,4 @@
-/* Versus · 🏹 LES FLÈCHES DE L'ELFE (EN RÉSERVE : petit jeu retiré du calendrier le 05/12/2026, gardé pour un nouveau décor en mai-août 2027 · univers « La Terre du Milieu ») · base commune : js/23-pj.js
+/* Versus · 🏹 LES FLÈCHES DE L'ELFE (EN RÉSERVE : hors calendrier depuis le 05/12/2026 · univers « La Terre du Milieu » ; revient en mai 2027 habillé en 🏹 « L'arc des Na'vi », js/pj/arcnavi.js) · base commune : js/23-pj.js
    Le geste : DEUX TOUCHERS, UN TIR. Deux lignes de visée balaient le champ devant le rempart, à vitesse régulière : le 1er toucher fige la
    ligne horizontale (①), le 2e tire là où la ligne verticale (②) la croise. Les orques avancent vers le rempart.
    · Montée (Théo, 05/12/2026 : plus vite) : le niveau monte avec les coups au but ET avec le temps (12 s tranquilles, puis un niveau
@@ -145,13 +145,18 @@ function flechesElfe(c, r) {
   c.strokeStyle = "#E0B23C"; c.lineWidth = 2.2; c.beginPath(); c.arc(x + 4, y - 8, 11, -1.3, 1.3); c.stroke();
   if (r < 1) { c.strokeStyle = "rgba(255,255,255,.75)"; c.lineWidth = 3; c.beginPath(); c.arc(x, y - 6, 17, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * r); c.stroke(); }   // l'arc se recharge (un anneau qui se remplit)
 }
+/** les mots du dessin (un habillage, js/23-pj.js pjHabiller, peut les remplacer : G.skin.txt) */
+const FLECHES_TXT = { rafale: "🏹 Rafale : ", reserve: " en réserve", recharge: "🏹 L'arc se recharge…", bleue: "② Touche quand la ligne bleue croise l'ennemi", serie: "★ Centres d'affilée : ",
+  aide1: "① Touche n'importe où : la ligne d'or se fige,", aide2: "② touche encore quand la bleue croise l'ennemi",
+  gros: ["🐘 Un olifant : plusieurs flèches !", "sa jauge (sur son dos) : les flèches qu'il lui faut encore"], zig: ["↔️ Les orques zigzaguent maintenant :", "vise là où il sera quand la ligne bleue passe"],
+  rafaleBulle: ["🏹🏹🏹 3 centres d'affilée :", "une rafale de 3 flèches offertes !"], fleche: "#F2E6C8" };
 function flechesDessin(G, c, dt) {
-  const V = G.V, E = G.E, M = G.M || (G.M = PJ_JEUX.fleches.moteur()), h = G.horloge, t = G.enJeu || G.fin ? E.t : 0;
-  if (!V.fond) { V.fond = flechesFond(G); V.msg = null; V.tirs = []; V.vus = {}; }
+  const V = G.V, E = G.E, M = G.M || (G.M = PJ_JEUX.fleches.moteur()), h = G.horloge, t = G.enJeu || G.fin ? E.t : 0, S = G.skin || {}, T = Object.assign({}, FLECHES_TXT, S.txt);
+  if (!V.fond) { V.fond = (S.fond || flechesFond)(G); V.msg = null; V.tirs = []; V.vus = {}; }
   c.drawImage(V.fond, 0, 0, G.W, G.H);
   // les ennemis (les plus loin d'abord)
   const l = (G.enJeu || G.fin ? E.l : []).map(o => ({ o, x: M.ennemiX(o, t), y: M.ennemiY(o, t) })).sort((a, b) => a.y - b.y);
-  l.forEach(q => flechesEnnemi(c, q.o, q.x, q.y, h));
+  l.forEach(q => (S.ennemi || flechesEnnemi)(c, q.o, q.x, q.y, h));
   l.forEach(q => { if (q.o.gros) flechesJauge(c, q.o, q.x, q.y); });
   // les lignes de visée : ① horizontale (or, pleine une fois figée), ② verticale (bleue) ; leur croisement = le point d'impact
   const yh = G.enJeu ? (E.hf ? E.yh : M.ligneH(E, t)) : 150 + (reduit ? 40 : 60 + Math.sin(h * 1.4) * 60), xv = G.enJeu ? M.ligneV(E, t) : 160 + (reduit ? 0 : Math.sin(h * 1.1) * 110), charge = !G.enJeu || t >= E.rech;
@@ -166,23 +171,23 @@ function flechesDessin(G, c, dt) {
   }
   // les flèches en vol (0,15 s), puis la marque de l'impact
   for (let i = V.tirs.length - 1; i >= 0; i--) { const f = V.tirs[i], u = (h - f.h) / .15; if (u > 4) { V.tirs.splice(i, 1); continue; } if (u < 0) continue;
-    const k = Math.min(1, u), x = 160 + (f.x - 160) * k, y = 336 + (f.y - 336) * k; c.strokeStyle = "#F2E6C8"; c.lineWidth = 2; c.beginPath(); c.moveTo(x - (f.x - 160) * .12, y - (f.y - 336) * .12); c.lineTo(x, y); c.stroke();
+    const k = Math.min(1, u), x = 160 + (f.x - 160) * k, y = 336 + (f.y - 336) * k; c.strokeStyle = T.fleche; c.lineWidth = 2; c.beginPath(); c.moveTo(x - (f.x - 160) * .12, y - (f.y - 336) * .12); c.lineTo(x, y); c.stroke();
     if (u >= 1 && u < 3) { const d = f.gros ? 44 : 30; avTexte(c, f.mot, f.x + (f.x > 160 ? -d : d), f.y, 14, f.col); } }   // le mot À CÔTÉ de la cible, jamais dessus
-  flechesElfe(c, charge ? 1 : Math.max(0, 1 - (E.rech - t) / M.RECHARGE));
+  (S.tireur || flechesElfe)(c, charge ? 1 : Math.max(0, 1 - (E.rech - t) / M.RECHARGE), h);
   // en bas : la série vers la rafale (avec sa légende), ou le mot d'un tir
   const pill = (txt, col) => { const w = Math.min(300, txt.length * 7 + 26); c.fillStyle = "rgba(0,0,0,.62)"; avRond(c, 160 - w / 2, 372, w, 24, 12); c.fill(); avTexte(c, txt, 160, 384, 12, col); };
   if (V.msg && h - V.msg.h < 1.1) pill(V.msg.txt, V.msg.col);
-  else if (G.enJeu || G.fin) pill(E.reserve > 0 ? "🏹 Rafale : " + E.reserve + " en réserve" : !charge ? "🏹 L'arc se recharge…" : E.hf ? "② Touche quand la ligne bleue croise l'ennemi" : "★ Centres d'affilée : " + E.serie + "/3 · ① fige la ligne d'or", "#FFF3DA");
+  else if (G.enJeu || G.fin) pill(E.reserve > 0 ? T.rafale + E.reserve + T.reserve : !charge ? T.recharge : E.hf ? T.bleue : T.serie + E.serie + "/3 · ① fige la ligne d'or", "#FFF3DA");
   // les bulles d'aide (une par nouveauté, la première fois) : dans la bande du haut, au-dessus du champ
   const bulle = (l1, l2) => { c.fillStyle = "rgba(0,0,0,.66)"; avRond(c, 12, 72, 296, 44, 12); c.fill(); avTexte(c, l1, 160, 87, 12, "#FFE27A"); avTexte(c, l2, 160, 103, 11, "#FFF3DA"); };
   if (G.enJeu && !E.finA) {
     const zig = E.l.some(o => o.amp > 0), gros = E.l.some(o => o.gros);
     // une nouveauté à la fois : une bulle commencée va au bout (3,5 s) ; la suivante attend son tour
-    const NOUV = { gros: ["🐘 Un olifant : plusieurs flèches !", "sa jauge (sur son dos) : les flèches qu'il lui faut encore"], zig: ["↔️ Les orques zigzaguent maintenant :", "vise là où il sera quand la ligne bleue passe"] };
+    const NOUV = { gros: T.gros, zig: T.zig };
     if (!(V.bul && h - V.bul.h < 3.5)) { const k = gros && !V.vus.gros ? "gros" : zig && !V.vus.zig ? "zig" : null; V.bul = k ? { k: k, h: h } : null; if (k) V.vus[k] = h; }
-    if (E.tirs < 2 && t < 20000) bulle("① Touche n'importe où : la ligne d'or se fige,", "② touche encore quand la bleue croise l'ennemi");
+    if (E.tirs < 2 && t < 20000) bulle(T.aide1, T.aide2);
     else if (V.bul) bulle(NOUV[V.bul.k][0], NOUV[V.bul.k][1]);
-    else if (V.rafale && h - V.rafale < 2.5) bulle("🏹🏹🏹 3 centres d'affilée :", "une rafale de 3 flèches offertes !");
+    else if (V.rafale && h - V.rafale < 2.5) bulle(T.rafaleBulle[0], T.rafaleBulle[1]);
   }
 }
 pjEnregistrer("fleches", {

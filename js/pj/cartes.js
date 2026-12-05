@@ -1,4 +1,4 @@
-/* Versus · 🃏 LE CHÂTEAU DE CARTES (EN RÉSERVE : petit jeu retiré du calendrier le 05/12/2026, gardé pour un nouveau décor en mai-août 2027 · univers « Le pays des merveilles ») · base commune : js/23-pj.js
+/* Versus · 🃏 LE CHÂTEAU DE CARTES (EN RÉSERVE : hors calendrier depuis le 05/12/2026 · univers « Le pays des merveilles » ; revient en juillet 2027 habillé en 🎂 « La pièce montée », js/pj/piecemontee.js) · base commune : js/23-pj.js
    Le geste : TOUCHER POUR LÂCHER la carte qui se balance au bout de son ruban, au-dessus du château de la Reine. Elle tombe tout droit et
    se pose sur l'étage du dessus : la partie qui dépasse est COUPÉE (elle tombe), le château s'amincit à chaque imprécision.
    · Pose parfaite (à 6 px près du milieu) : la carte retrouve toute sa largeur (★).
@@ -97,62 +97,72 @@ function cartesCarte(c, x0, x1, y, reine, eclat) {
   if (w > 8) { c.fillStyle = reine ? "#FFE58A" : "#C8344A"; for (let k = x0 + 5; k < x1 - 4; k += 9) { c.beginPath(); c.moveTo(k, y + h / 2); c.lineTo(k + 3, y + 3); c.lineTo(k + 6, y + h / 2); c.lineTo(k + 3, y + h - 3); c.fill(); } }
   c.strokeStyle = eclat ? "#FFF3B0" : "#D9A93A"; c.lineWidth = eclat ? 2 : 1; c.strokeRect(x0 + .5, y + .5, w - 1, h - 1);
 }
+/** les mots, couleurs et dessins remplaçables (un habillage, js/23-pj.js pjHabiller : G.skin) */
+const CARTES_TXT = { ruban: "rgba(255,230,180,.75)", feuilles: "rgba(240,120,140,.55)", couronne: "👑",
+  aide1: ["Touche l'écran pour lâcher la carte :", "elle tombe tout droit sur le château"], aide2: ["Ce qui dépasse est coupé et tombe :", "bien au milieu (★), la carte reprend sa largeur"],
+  reine: ["👑 La carte de la Reine tourne sur elle-même :", "de face = 3 étages ; de profil, elle est étroite"], vent: ["💨 Le vent de la Reine pousse la carte vers la flèche :", "vise un peu à l'opposé"] };
+/** la table (le pied du château), à la hauteur ty */
+function cartesTable(c, M, ty) {
+  c.fillStyle = "#7A3A2A"; c.fillRect(M.X0 - M.TABLE / 2 - 6, ty, M.TABLE + 12, 8); c.fillStyle = "#E0B23C"; c.fillRect(M.X0 - M.TABLE / 2 - 6, ty, M.TABLE + 12, 2);
+  c.fillStyle = "#5A2A1E"; c.fillRect(M.X0 - 50, ty + 8, 8, 60); c.fillRect(M.X0 + 42, ty + 8, 8, 60);
+}
+/** le fil d'or où glisse le ruban */
+function cartesRail(c, G) { c.fillStyle = "rgba(255,231,176,.55)"; c.fillRect(0, PJC.RAIL, G.W, 2); c.fillStyle = "#E0B23C"; c.fillRect(0, PJC.RAIL - 1, G.W, 1); }
 /** la carte qui se balance (ou qui tourne, la carte de la Reine) au bout de son ruban */
 function cartesBalance(G, c, cx, y, w, reine, f) {
-  const R = PJC.RAIL;
-  c.strokeStyle = "rgba(255,230,180,.75)"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(cx, R + 4); c.lineTo(cx - w / 4, y); c.moveTo(cx, R + 4); c.lineTo(cx + w / 4, y); c.stroke();
+  const R = PJC.RAIL, S = G.skin || {}, T = Object.assign({}, CARTES_TXT, S.txt), carte = S.carte || cartesCarte;
+  c.strokeStyle = T.ruban; c.lineWidth = 1.5; c.beginPath(); c.moveTo(cx, R + 4); c.lineTo(cx - w / 4, y); c.moveTo(cx, R + 4); c.lineTo(cx + w / 4, y); c.stroke();
   c.fillStyle = "#E0B23C"; c.beginPath(); c.arc(cx, R + 3, 4, 0, 7); c.fill();
-  if (reine) { const lw = w * f, vue = f >= PJ_JEUX.cartes.FACE_VUE; cartesCarte(c, cx - lw / 2, cx + lw / 2, y, true, vue);
+  if (reine) { const lw = w * f, vue = f >= PJ_JEUX.cartes.FACE_VUE; carte(c, cx - lw / 2, cx + lw / 2, y, true, vue);
     // 👑 le signe du moment « de face » : une couronne d'or qui brille SEULEMENT pendant cette fenêtre (terne le reste du temps)
     if (vue) { const p = reduit ? 1 : .8 + .2 * Math.sin(G.horloge * 18), g = c.createRadialGradient(cx, y - 12, 2, cx, y - 12, 22 * p);
       g.addColorStop(0, "rgba(255,226,122,.95)"); g.addColorStop(1, "rgba(255,200,60,0)"); c.fillStyle = g; c.beginPath(); c.arc(cx, y - 12, 22 * p, 0, 7); c.fill();
-      c.strokeStyle = "#FFE27A"; c.lineWidth = 2; c.beginPath(); c.arc(cx, y - 12, 13, 0, 7); c.stroke(); avTexte(c, "👑", cx, y - 12, 17, "#fff"); }
-    else { c.globalAlpha = .4; avTexte(c, "👑", cx, y - 10, 12, "#fff"); c.globalAlpha = 1; } }
-  else cartesCarte(c, cx - w / 2, cx + w / 2, y, false);
+      c.strokeStyle = "#FFE27A"; c.lineWidth = 2; c.beginPath(); c.arc(cx, y - 12, 13, 0, 7); c.stroke(); avTexte(c, T.couronne, cx, y - 12, 17, "#fff"); }
+    else { c.globalAlpha = .4; avTexte(c, T.couronne, cx, y - 10, 12, "#fff"); c.globalAlpha = 1; } }
+  else carte(c, cx - w / 2, cx + w / 2, y, false);
 }
 function cartesDessin(G, c, dt) {
-  const V = G.V, E = G.E, M = G.M || (G.M = PJ_JEUX.cartes.moteur()), t = G.enJeu || G.fin ? E.t : 0, h = G.horloge, FH = PJC.FH;
-  if (!V.fond) { V.fond = cartesFond(G); V.etages = []; V.debris = []; V.msg = null; V.cam = 0; V.feuilles = Array.from({ length: 14 }, () => [Math.random() * 320, 140 + Math.random() * 220, .5 + Math.random()]); }
+  const V = G.V, E = G.E, M = G.M || (G.M = PJ_JEUX.cartes.moteur()), t = G.enJeu || G.fin ? E.t : 0, h = G.horloge, FH = PJC.FH, S = G.skin || {}, T = Object.assign({}, CARTES_TXT, S.txt), carte = S.carte || cartesCarte;
+  if (!V.fond) { V.fond = (S.fond || cartesFond)(G); V.etages = []; V.debris = []; V.msg = null; V.cam = 0; V.feuilles = Array.from({ length: 14 }, () => [Math.random() * 320, 140 + Math.random() * 220, .5 + Math.random()]); }
   c.drawImage(V.fond, 0, 0, G.W, G.H);
   // la caméra monte avec le château (le haut reste vers y = 280)
   const cible = Math.max(0, E.n * FH - 62); V.cam += (cible - V.cam) * Math.min(1, dt * 6); if (reduit) V.cam = cible;
   const Y = wy => wy + V.cam, haut = Y(PJC.TABLE_Y - E.n * FH);
   // 🍂 les pétales poussés par le vent de la Reine
-  const v = E.vent || 0; c.fillStyle = "rgba(240,120,140,.55)";
+  const v = E.vent || 0; c.fillStyle = T.feuilles;
   V.feuilles.forEach(p => { if (!reduit) { p[0] += (v * 3 + 8) * p[2] * dt; p[1] += 10 * dt; if (p[0] > 324) p[0] = -4; if (p[0] < -4) p[0] = 324; if (p[1] > 380) p[1] = 140; } c.fillRect(p[0], p[1], 3 * p[2] + 1, 2); });
   // la table (le pied du château) : elle descend avec la caméra
   const ty = Y(PJC.TABLE_Y);
-  if (ty < 410) { c.fillStyle = "#7A3A2A"; c.fillRect(M.X0 - M.TABLE / 2 - 6, ty, M.TABLE + 12, 8); c.fillStyle = "#E0B23C"; c.fillRect(M.X0 - M.TABLE / 2 - 6, ty, M.TABLE + 12, 2);
-    c.fillStyle = "#5A2A1E"; c.fillRect(M.X0 - 50, ty + 8, 8, 60); c.fillRect(M.X0 + 42, ty + 8, 8, 60); }
+  if (ty < 410) (S.table || cartesTable)(c, M, ty);
   // les étages (seulement ceux à l'écran)
   for (let i = Math.max(0, V.etages.length - 40); i < V.etages.length; i++) { const e = V.etages[i], y = Y(PJC.TABLE_Y - (i + 1) * FH); if (y > 404 || y < -14) continue;
     let x0 = e.a, x1 = e.b; if (e.reine && !reduit && G.enJeu) { const k = .82 + .18 * Math.abs(Math.cos(h * 2 + i)); const m = (x0 + x1) / 2; x0 = m - (m - x0) * k; x1 = m + (x1 - m) * k; }   // 👑 l'étage de la Reine tourne doucement sur lui-même
-    cartesCarte(c, x0, x1, y, e.reine, e.parfait && h - e.h < .5); }
+    carte(c, x0, x1, y, e.reine, e.parfait && h - e.h < .5); }
   // la carte : au bout du ruban, ou en train de tomber
-  c.fillStyle = "rgba(255,231,176,.55)"; c.fillRect(0, PJC.RAIL, G.W, 2); c.fillStyle = "#E0B23C"; c.fillRect(0, PJC.RAIL - 1, G.W, 1);   // le fil d'or où glisse le ruban
+  (S.rail || cartesRail)(c, G);
   if (G.enJeu && E.chute) { const u = Math.min(1, (t - E.chute.t0) / M.CHUTE), yy = PJC.SY + (haut - FH - PJC.SY) * u * u, xx = E.chute.x0 + (E.chute.x - E.chute.x0) * u;
-    cartesCarte(c, xx - E.chute.w / 2, xx + E.chute.w / 2, yy, E.chute.reine); }
+    carte(c, xx - E.chute.w / 2, xx + E.chute.w / 2, yy, E.chute.reine); }
   else if (G.enJeu && t >= E.tc) { const rn = M.reine(E.n); cartesBalance(G, c, M.x(E, t), PJC.SY, E.w, rn, rn ? M.face(E, t) : 1); }
   else if (!G.enJeu && !G.fin) cartesBalance(G, c, M.X0 + (reduit ? 0 : Math.sin(h * 1.6) * 70), PJC.SY, E.w, false, 1);
   // les morceaux coupés qui tombent
   for (let i = V.debris.length - 1; i >= 0; i--) { const d = V.debris[i]; d.v -= dt; if (d.v <= 0) { V.debris.splice(i, 1); continue; } d.vy += 520 * dt; d.y += d.vy * dt; d.x += d.vx * dt; d.r += d.vr * dt;
-    c.save(); c.globalAlpha = Math.min(1, d.v * 2); c.translate(d.x + d.w / 2, d.y + FH / 2); if (!reduit) c.rotate(d.r); cartesCarte(c, -d.w / 2, d.w / 2, -FH / 2, d.reine); c.restore(); } c.globalAlpha = 1;
-  if (G.enJeu || G.fin) cartesVent(G, c, v);
+    c.save(); c.globalAlpha = Math.min(1, d.v * 2); c.translate(d.x + d.w / 2, d.y + FH / 2); if (!reduit) c.rotate(d.r); carte(c, -d.w / 2, d.w / 2, -FH / 2, d.reine); c.restore(); } c.globalAlpha = 1;
+  if (G.enJeu || G.fin) cartesVent(G, c, v, T);
   // le mot d'une pose (★ parfait, ✓, ✗), SOUS le haut du château : jamais sur la carte ni sur l'étage visé
   if (V.msg && h - V.msg.h < .8) { const a = Math.min(1, (1 - (h - V.msg.h) / .8) * 2), l = V.msg.txt.length * 7.6 + 22, y = Math.min(386, haut + 30);
     c.globalAlpha = a; c.fillStyle = "rgba(0,0,0,.55)"; avRond(c, 160 - l / 2, y - 12, l, 24, 12); c.fill(); avTexte(c, V.msg.txt, 160, y, 13, V.msg.col); c.globalAlpha = 1; }
   // les bulles d'aide : dans la bande du haut (sous la bulle des fantômes, au-dessus du fil d'or) : jamais sur la carte ni sur le château
   const bulle = (l1, l2) => { c.fillStyle = "rgba(0,0,0,.62)"; avRond(c, 12, 72, 296, 44, 12); c.fill(); avTexte(c, l1, 160, 87, 12, "#FFE27A"); avTexte(c, l2, 160, 103, 11, "#FFF3DA"); };
   if (G.enJeu) {
-    if (t < 6000 && E.n < 2) bulle("Touche l'écran pour lâcher la carte :", "elle tombe tout droit sur le château");
-    else if (E.n === 1 && E.parfaits === 0 && t < 14000) bulle("Ce qui dépasse est coupé et tombe :", "bien au milieu (★), la carte reprend sa largeur");
-    else if (M.reine(E.n) && E.n < 10 && !E.chute) bulle("👑 La carte de la Reine tourne sur elle-même :", "de face = 3 étages ; de profil, elle est étroite");
-    else if (E.n >= M.VENT_DEBUT && E.n < M.VENT_DEBUT + 3) bulle("💨 Le vent de la Reine pousse la carte vers la flèche :", "vise un peu à l'opposé");
+    if (t < 6000 && E.n < 2) bulle(T.aide1[0], T.aide1[1]);
+    else if (E.n === 1 && E.parfaits === 0 && t < 14000) bulle(T.aide2[0], T.aide2[1]);
+    else if (M.reine(E.n) && E.n < 10 && !E.chute) bulle(T.reine[0], T.reine[1]);
+    else if (E.n >= M.VENT_DEBUT && E.n < M.VENT_DEBUT + 3) bulle(T.vent[0], T.vent[1]);
   }
 }
 /** 💨 le vent (en haut au centre, entre le score et les cœurs) : le sens ET la longueur de la flèche ; « calme » avant l'étage 12 */
-function cartesVent(G, c, v) {
-  const x = 175, y = 22; c.fillStyle = "rgba(0,0,0,.45)"; avRond(c, x - 33, y - 12, 66, 24, 12); c.fill(); avTexte(c, "💨", x - 21, y, 11, "#fff");
+function cartesVent(G, c, v, T) {
+  const x = 175, y = 22; T = T || CARTES_TXT; c.fillStyle = "rgba(0,0,0,.45)"; avRond(c, x - 33, y - 12, 66, 24, 12); c.fill(); avTexte(c, "💨", x - 21, y, 11, "#fff");
   const L = Math.min(30, Math.abs(v) * .85), s = v < 0 ? -1 : 1;
   if (L >= 3) { c.strokeStyle = "#FFE7B0"; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x + 8 - s * L / 2, y); c.lineTo(x + 8 + s * L / 2, y); c.stroke(); c.fillStyle = "#FFE7B0"; c.beginPath(); c.moveTo(x + 8 + s * (L / 2 + 6), y); c.lineTo(x + 8 + s * L / 2, y - 5); c.lineTo(x + 8 + s * L / 2, y + 5); c.fill(); }
   else avTexte(c, "calme", x + 8, y, 10, "#FFE7B0");

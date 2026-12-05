@@ -43,7 +43,7 @@ async function ouvrir(b, o) {
   const ctx = await b.newContext(opt), p = await ctx.newPage(), err = [], req = [], sb = o.sb; let reel = Date.now();
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}");
-    if (SERVIS.includes(c.action)) { req.push(JSON.parse(JSON.stringify(c))); if (o.trafic) o.trafic(c);
+    if (SERVIS.includes(c.action)) { if (o.trafic) o.trafic(c); req.push(JSON.parse(JSON.stringify(c)));
       sb.avance((Date.now() - reel) / 1000); reel = Date.now();   // l'horloge du faux serveur suit le temps réel (la durée réelle d'une partie est vérifiée)
       vm.runInContext("VS_TRESORS_MAINTENANT = " + sb.vsSemMs_() + ";", sb);
       return r.fulfill({ contentType: "application/json", body: JSON.stringify(sb.doPost({ postData: { contents: JSON.stringify(c) } })) }); }
@@ -121,15 +121,17 @@ const de = (L, nom) => L.find(x => x.t.includes(nom)) || { ico: "?" };
   sb.vsAppNoter_("croquet", 202703, "Kévin", { app: "o" }); sb.vsAppNoter_("croquet", 202703, "Clément", { app: "t" });
   for (const sombre of [false, true]) {
     const { ctx, p, err } = await ouvrir(b, { sb, session: { role: "perso", nom: "Théo" }, sombre });
-    await p.evaluate(async () => { await chargerMJ(true); }); await podium(p);
-    await p.waitForSelector(".mj-tab", { timeout: 15000 });
-    await p.evaluate(() => { const d = document.querySelector(".mj-tab"); d.open = true; d.scrollIntoView({ block: "center" }); }); await p.waitForTimeout(300);
-    const L = await lignes(p, ".mj-tab li");
+    // la carte du mini-jeu vit sous la piste du circuit du mois (page Course) : ici, la MÊME carte (MJ_PEINTRES, coqueMJ) posée seule en haut de la page
+    await p.evaluate(async () => { AVENT_DECAL = SEM_DECAL; await chargerMJ(true); const C = MJ && MJ.courant; if (!C) return; document.querySelectorAll("body *").forEach(x => { if (getComputedStyle(x).position === "fixed") x.style.display = "none"; }); document.querySelectorAll(".vue, .tabs, header, nav").forEach(x => x.style.display = "none");
+      const z = document.createElement("div"); z.className = "app tappareil"; z.style.padding = "8px 16px"; z.innerHTML = MJ_PEINTRES[C.type].carte(C, C.etat, {}); document.body.prepend(z); });
+    await p.waitForSelector(".tappareil .mj-tab", { timeout: 15000 });
+    await p.evaluate(() => { const d = document.querySelector(".tappareil .mj-tab"); d.open = true; d.scrollIntoView({ block: "center" }); }); await p.waitForTimeout(300);
+    const L = await lignes(p, ".tappareil .mj-tab li");
     ok(de(L, "Kévin").ico === "💻" && de(L, "Clément").ico === "📱" && de(L, "Nicolas").ico === "" && de(L, "Devlin").ico === "",
       "tableau du croquet (" + (sombre ? "sombre" : "clair") + ") : Kévin 💻, Clément 📱, Nicolas (ancien record) et Devlin (pas joué) sans icône", L);
     ok(/💻\s*42/.test(de(L, "Kévin").t), "l'icône est juste avant le score (💻 42)", de(L, "Kévin").t);
-    ok(!(await deborde(p, ".mj-tab *")).length, "390 px (" + (sombre ? "sombre" : "clair") + ") : rien ne déborde", await deborde(p, ".mj-tab *"));
-    await p.locator(".mj-tab").screenshot({ path: DOSSIER + "/grand-jeu-tableau-" + (sombre ? "sombre" : "clair") + ".png" });
+    ok(!(await deborde(p, ".tappareil .mj-tab *")).length, "390 px (" + (sombre ? "sombre" : "clair") + ") : rien ne déborde", await deborde(p, ".tappareil .mj-tab *"));
+    await p.locator(".tappareil .mj-tab").screenshot({ path: DOSSIER + "/grand-jeu-tableau-" + (sombre ? "sombre" : "clair") + ".png" });
     ok(!err.length, "tableau du grand jeu : 0 erreur JS", err); await ctx.close();
   }
   for (const [f, act] of [["js/12-ver.js", "ver"], ["js/13-hibou.js", "hibou"], ["js/14-croquet.js", "croquet"], ["js/15-anneau.js", "anneau"], ["js/16-montagnes.js", "montagnes"]]) {
@@ -141,7 +143,7 @@ const de = (L, nom) => L.find(x => x.t.includes(nom)) || { ico: "?" };
   quand(sb, "2027-01-20 10:00");
   for (const [nom, doigt] of [["Kévin", false], ["Clément", true]]) {
     sb.post(CLE[nom], { action: "tresorDepart", circuit: "silverstone" });   // la recherche lancée (comme « 🔍 Je lance ma recherche »)
-    sb.avance(90);
+    sb.avance(90); vm.runInContext("VS_TRESORS_MAINTENANT = " + sb.vsSemMs_() + ";", sb);
     const { ctx, p, err, req } = await ouvrir(b, { sb, session: { role: "perso", nom }, doigt });
     await p.evaluate(async () => { TRESORS = null; TRESORS_T = 0; await chargerTresors(); });
     const r = await p.evaluate(async () => { const t = TRESORS.l.find(x => x.circuit === "silverstone"); if (!t || !t.depuis) return { pas: true, t };
@@ -162,7 +164,7 @@ const de = (L, nom) => L.find(x => x.t.includes(nom)) || { ico: "?" };
     ok(!err.length, "classement du trésor : 0 erreur JS", err); await ctx.close();
   }
   // un ancien trouveur sans appareil (Devlin, appli d'avant) : rien d'affiché, aucune erreur
-  { sb.post("d", { action: "tresorDepart", circuit: "silverstone" }); sb.avance(60); const t = (sb.post("d", { action: "tresors", chrono: 1 }).tresors || []).find(x => x.circuit === "silverstone");
+  { sb.post("d", { action: "tresorDepart", circuit: "silverstone" }); sb.avance(60); vm.runInContext("VS_TRESORS_MAINTENANT = " + sb.vsSemMs_() + ";", sb); const t = (sb.post("d", { action: "tresors", chrono: 1 }).tresors || []).find(x => x.circuit === "silverstone");
     sb.post("d", { action: "tresorTrouve", circuit: "silverstone", jeton: t && t.depuis });
     const { ctx, p, err } = await ouvrir(b, { sb, session: { role: "perso", nom: "Théo" } });
     await p.evaluate(async () => { TRESORS = null; TRESORS_T = 0; await chargerTresors(); ouvrirClassementTresor("silverstone"); }); await p.waitForSelector(".tc-b .tc-l li", { timeout: 10000 });

@@ -7,8 +7,9 @@
    · Une mauvaise dalle = −1 ❤️ (la bonne s'allume alors, tu restes où tu es) ; rattrapé par l'effondrement = −1 ❤️ et un nouveau pont.
    · Score = ponts traversés. Au dernier cœur : « Vous ne passerez pas ! » en lettres de feu.
    · La mémoire est juste : chaque dalle reste allumée au moins 0,48 s, rien ne se touche pendant qu'on montre, le doigt ne cache rien.
-   · Les dalles de chaque pont dépendent de l'instant exact (à la milliseconde) de ton dernier toucher : recopier les réponses d'un autre
-     ne sert à rien. Le serveur rejoue la partie avec tes touchers (app_scripts/versus/PJ_Pont.js, copie exacte du bloc MOTEUR). */
+   · Le 1er pont est le même pour tout le monde (la partie démarre au « ▶ Jouer », qui n'est pas un geste noté) ; les dalles de chaque
+     pont suivant dépendent de l'instant exact (à la milliseconde) de ton dernier toucher : recopier les réponses d'un autre ne sert à rien.
+     L'écran d'accueil montre un chemin décoratif, jamais les vraies dalles du 1er pont. Le serveur rejoue la partie avec tes touchers (app_scripts/versus/PJ_Pont.js, copie exacte du bloc MOTEUR). */
 "use strict";
 
 /* <<MOTEUR-PONT · copie EXACTE dans app_scripts/versus/PJ_Pont.js (test : outils-tests/tpj-avril.js). Que des entiers (ms, colonnes). */
@@ -105,15 +106,31 @@ function pontVoyageur(c, x, y, s) {
   c.fillStyle = "#3D6FD8"; c.beginPath(); c.moveTo(x - 8 * s, y); c.lineTo(x, y - 24 * s); c.lineTo(x + 8 * s, y); c.closePath(); c.fill();
   c.fillStyle = "#F2D2B0"; c.beginPath(); c.arc(x, y - 22 * s, 4.5 * s, 0, 7); c.fill(); c.fillStyle = "#2A4FA8"; c.beginPath(); c.arc(x, y - 24 * s, 5 * s, Math.PI, 0); c.fill();
 }
-/** le Balrog : une ombre de feu qui monte du gouffre (a = 0 → 1 : sa présence) */
+/** le Balrog (a = 0 → 1 : il approche et monte). Dessiné DEVANT, mais seulement sous le dernier rang de dalles et sur les côtés du pont
+    (le dessin le coupe : pontBalrogZone) : il ne cache jamais une dalle ; le voyageur est dessiné après lui. Animations réduites : rien ne bouge. */
 function pontBalrog(c, a, h) {
-  if (a <= 0) return; const y = 400 - 58 * a, fl = reduit ? 0 : Math.sin(h * 9) * 2;
-  c.globalAlpha = Math.min(1, a * 1.2);
-  const g = c.createRadialGradient(160, y + 30, 6, 160, y + 30, 110); g.addColorStop(0, "rgba(255,140,40,.75)"); g.addColorStop(1, "rgba(255,60,10,0)"); c.fillStyle = g; c.fillRect(40, y - 60, 240, 160);
-  c.fillStyle = "#1A0C08"; c.beginPath(); c.moveTo(160 - 120, y + 10 + fl); c.quadraticCurveTo(120, y - 40, 150, y); c.lineTo(160, y - 22); c.lineTo(170, y); c.quadraticCurveTo(200, y - 40, 280, y + 10 - fl); c.lineTo(250, y + 60); c.lineTo(70, y + 60); c.fill();   // les ailes d'ombre
-  c.fillStyle = "#FFB040"; c.beginPath(); c.arc(153, y - 6, 2.6, 0, 7); c.arc(167, y - 6, 2.6, 0, 7); c.fill();   // les yeux
-  c.fillStyle = "#2A120A"; c.beginPath(); c.moveTo(146, y - 14); c.lineTo(140, y - 28); c.lineTo(152, y - 18); c.moveTo(174, y - 14); c.lineTo(180, y - 28); c.lineTo(168, y - 18); c.fill();   // les cornes
+  if (a <= 0) return; const fl = reduit ? 0 : Math.sin(h * 9) * 3, yH = 366 - 5 * a, ya = PJP.BAS - 40 - 150 * a;   // la tête, le bout des ailes
+  c.globalAlpha = Math.min(1, .45 + .75 * a);
+  const g = c.createRadialGradient(160, yH, 4, 160, yH, 90 + 80 * a); g.addColorStop(0, "rgba(255,140,40,.85)"); g.addColorStop(1, "rgba(255,60,10,0)"); c.fillStyle = g; c.fillRect(0, PJP.HAUT, 320, 400 - PJP.HAUT);
+  // les flammes qui lèchent le bord du pont (coupées net au bas du dernier rang)
+  c.fillStyle = "rgba(255,120,30,.6)"; for (let i = 0; i < 11; i++) { const x = 6 + i * 31, f = reduit ? 0 : Math.sin(h * 7 + i * 1.7) * 3; c.beginPath(); c.moveTo(x - 11, 400); c.lineTo(x, PJP.BAS - 4 - 10 * a + f); c.lineTo(x + 11, 400); c.fill(); }
+  // les ailes d'ombre : elles s'ouvrent de chaque côté, hors des colonnes de dalles
+  c.fillStyle = "#1A0C08";
+  [-1, 1].forEach(d => { c.beginPath(); c.moveTo(160 + 8 * d, yH + 4); c.quadraticCurveTo(160 + 80 * d, yH - 30, 160 + 156 * d, ya + fl * d); c.lineTo(160 + 140 * d, ya + 50); c.quadraticCurveTo(160 + 110 * d, yH + 4, 160 + 50 * d, 400); c.lineTo(160 + 12 * d, 400); c.fill(); });
+  // le corps et la tête, les cornes, les yeux de braise (fixes)
+  c.beginPath(); c.moveTo(147, yH + 6); c.lineTo(173, yH + 6); c.lineTo(186, 400); c.lineTo(134, 400); c.fill();
+  // les cornes : larges, recourbées vers les côtés (elles tiennent sous le dernier rang), bordées de braise
+  c.fillStyle = "#2A120A"; c.strokeStyle = "rgba(255,150,50,.85)"; c.lineWidth = 1.2;
+  [-1, 1].forEach(d => { c.beginPath(); c.moveTo(160 + 6 * d, yH - 8); c.quadraticCurveTo(160 + 22 * d, yH - 14, 160 + 30 * d, yH - 8); c.quadraticCurveTo(160 + 20 * d, yH - 8, 160 + 9 * d, yH - 3); c.closePath(); c.fill(); c.stroke(); });
+  c.fillStyle = "#1A0C08"; c.beginPath(); c.arc(160, yH, 11, 0, 7); c.fill(); c.strokeStyle = "rgba(255,140,40,.9)"; c.lineWidth = 1.6; c.stroke();
+  c.fillStyle = "rgba(255,176,64,.4)"; c.beginPath(); c.arc(155, yH - 1, 5.5, 0, 7); c.arc(165, yH - 1, 5.5, 0, 7); c.fill();   // les yeux de braise (fixes)
+  c.fillStyle = "#FFC050"; c.beginPath(); c.arc(155, yH - 1, 3, 0, 7); c.arc(165, yH - 1, 3, 0, 7); c.fill();
   c.globalAlpha = 1;
+}
+/** où le Balrog a le droit d'être : sous le dernier rang de dalles, et sur les côtés du pont (jamais sur une colonne de dalles) */
+function pontBalrogZone(c, CO) {
+  const g = CO.x0 - 9, d = CO.x0 + CO.tot + 9;
+  c.beginPath(); c.rect(0, PJP.BAS + 1, 320, 400 - PJP.BAS - 1); c.rect(0, PJP.HAUT, g, PJP.BAS + 1 - PJP.HAUT); c.rect(d, PJP.HAUT, 320 - d, PJP.BAS + 1 - PJP.HAUT); c.clip();
 }
 /** « Vous ne passerez pas ! » en lettres de feu (dans la bande du haut, sous les fantômes) */
 function pontFeu(c, a) {
@@ -137,7 +154,7 @@ function pontDessin(G, c, dt) {
     if (tombe) { c.fillStyle = "rgba(255,110,30,.18)"; c.fillRect(CO.x0 - 8, R.y, CO.tot + 16, R.h); continue; }
     for (let k = 0; k < K; k++) {
       let etat = 0; const bon = p.ch[i] === k;
-      if (!G.enJeu && !G.fin) etat = bon && i < 3 && Math.floor(h * 1.5) % 3 === i && !reduit ? 1 : bon && reduit && i < 3 ? 1 : 0;   // l'intro : un petit chemin qui s'allume
+      if (!G.enJeu && !G.fin) { const deco = (i * 2 + 1) % K === k; etat = deco && i < 3 && (reduit || Math.floor(h * 1.5) % 3 === i) ? 1 : 0; }   // l'intro : un chemin DÉCORATIF (jamais les vraies dalles du 1er pont)
       else if (montre && bon && t >= p.Tm + i * p.P && t < p.Tm + (i + 2) * p.P) etat = 1;
       else if (bon && i <= E.pos) etat = 2;
       else if (bon && E.indice === i) etat = 3;
@@ -149,16 +166,19 @@ function pontDessin(G, c, dt) {
   if (G.enJeu && t >= p.Tc && E.pos + 1 < L && !E.finA) { const R = pontRang(L, E.pos + 1); c.strokeStyle = "rgba(169,198,255,.8)"; c.lineWidth = 1.5; c.setLineDash([5, 4]); c.strokeRect(CO.x0 - 4, R.y + 1, CO.tot + 8, R.h - 2); c.setLineDash([]); }
   // le front du feu (là où le pont tombe)
   if (chute >= 1 && G.enJeu) { const yb = chute - 2 >= 0 ? pontRang(L, Math.min(L - 1, chute - 2)).y : PJP.BAS; c.fillStyle = "#FF8A2A"; c.globalAlpha = .9; c.fillRect(CO.x0 - 8, yb - 2, CO.tot + 16, 3); c.globalAlpha = 1; }
+  // le Balrog (dès le 4e pont), qui monte avec l'effondrement : devant, mais coupé sous le dernier rang et sur les côtés (jamais sur une dalle), puis le voyageur par-dessus
+  const bal = p.balrog && G.enJeu ? (t < p.Tc ? .35 : Math.min(1, .45 + .55 * Math.min(1, (t - p.Tc) / Math.max(1, p.D0)))) : 0;
+  if (bal > 0) { c.save(); pontBalrogZone(c, CO); pontBalrog(c, bal, h); c.restore(); }
   // le voyageur : sur sa dalle (ou sur le bord), en train de sauter
-  if (G.enJeu || G.fin) { const pos = E.pos, ou = q => q < 0 ? { x: 160, y: PJP.BAS + 12 } : (() => { const R = pontRang(L, q); return { x: CO.x[p.ch[q]], y: R.y + R.h * .78 }; })();
+  if (G.enJeu || G.fin) { const pos = E.pos, ou = q => q < 0 ? { x: CO.x[0], y: PJP.BAS + 12 } : (() => { const R = pontRang(L, q); return { x: CO.x[p.ch[q]], y: R.y + R.h * .78 }; })();
     let P = ou(pos), s = Math.max(.55, Math.min(1, pontRang(L, 0).h / 40));
     if (V.saut && t < V.saut.t + M.SAUT && V.saut.b === E.b) { const u = Math.max(0, (t - V.saut.t) / M.SAUT), A = ou(V.saut.de); P = { x: A.x + (P.x - A.x) * u, y: A.y + (P.y - A.y) * u - (reduit ? 0 : 10 * 4 * u * (1 - u)) }; }
     if (!(E.finA && E.rattrapes && V.tombe)) pontVoyageur(c, P.x, P.y, pos < 0 ? .9 : s); }
-  // le Balrog (dès le 4e pont), qui monte avec l'effondrement
-  const bal = p.balrog && G.enJeu ? (t < p.Tc ? .35 : Math.min(1, .45 + .55 * Math.min(1, (t - p.Tc) / Math.max(1, p.D0)))) : 0; pontBalrog(c, bal, h);
   // en bas : le pont en cours (avec sa légende), ou le mot d'un pas
   const pill = (txt, col) => { const l = Math.min(300, txt.length * 7 + 26); c.fillStyle = "rgba(0,0,0,.62)"; avRond(c, 160 - l / 2, 372, l, 24, 12); c.fill(); avTexte(c, txt, 160, 384, 12, col); };
-  if (V.msg && h - V.msg.h < 1.1) pill(V.msg.txt, V.msg.col);
+  const feu = G.enJeu && !E.finA && V.feu && h - V.feu < 2.2;
+  if (feu) pill("❤️ Dernier cœur ! · 👀 retiens !", "#FFE27A");   // pendant les lettres de feu : la partie continue
+  else if (V.msg && h - V.msg.h < 1.1) pill(V.msg.txt, V.msg.col);
   else if (G.enJeu || G.fin) pill("🌉 Pont " + (p.n + 1) + " · " + L + " rangs · " + K + " colonnes" + (montre ? " · 👀 retiens !" : ""), "#FFF3DA");
   // les bulles d'aide (une par nouveauté, la première fois) et les lettres de feu : dans la bande du haut, jamais sur le pont
   const bulle = (l1, l2) => { c.fillStyle = "rgba(0,0,0,.66)"; avRond(c, 12, 72, 296, 44, 12); c.fill(); avTexte(c, l1, 160, 87, 12, "#FFE27A"); avTexte(c, l2, 160, 103, 11, "#FFF3DA"); };

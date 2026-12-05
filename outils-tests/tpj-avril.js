@@ -120,6 +120,17 @@ const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector
     if (o.fige) { t = Math.max(t, E.rech); M.geste(E, [t]); t += 300; }
   }
   M.avancer(E, t); E.t = Math.max(E.t, t); G.t = E.t / 1000; if (!o.rafale) G.E.ev = []; else G.E.ev = G.E.ev.filter(e => e.k === "rafale" || e.k === "touche"); return true; }, o);
+/** 🔥 le Balrog dessiné ou non, même instant : rien ne change sur le pont (dalles) ni sur le voyageur ; beaucoup change dessous et sur les côtés */
+const balrogVu = p => p.evaluate(() => {
+  const G = document.querySelector(".sem-ov").jeu.etat(), E = G.E, q = E.p, CO = pontColonnes(q.K), vrai = pontBalrog;
+  const rendu = sans => { const o = document.createElement("canvas"); o.width = 320; o.height = 400; const c = o.getContext("2d"); if (sans) pontBalrog = () => { }; try { pontDessin(G, c, 0); } finally { pontBalrog = vrai; } return c.getImageData(0, 0, 320, 400).data; };
+  const A = rendu(false), B = rendu(true), dif = (x, y) => { const i = (y * 320 + x) * 4; return Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]) > 6; };
+  let dalles = 0, band = 0; for (let y = PJP.HAUT; y < PJP.BAS; y++) for (let x = Math.ceil(CO.x0 - 8); x < CO.x0 + CO.tot + 8; x++) if (dif(x, y)) dalles++;
+  for (let y = PJP.BAS + 1; y < 400; y++) for (let x = 0; x < 320; x++) if (dif(x, y)) band++;
+  const pos = E.pos, R = pos >= 0 ? pontRang(q.L, pos) : null, vx = pos < 0 ? CO.x[0] : CO.x[q.ch[pos]], vy = pos < 0 ? PJP.BAS + 12 : R.y + R.h * .78, s = pos < 0 ? .9 : Math.max(.55, Math.min(1, pontRang(q.L, 0).h / 40));
+  const voy = [[vx, vy - 12 * s], [vx, vy - 22 * s], [vx - 3 * s, vy - 6 * s], [vx + 3 * s, vy - 6 * s]].filter(([x, y]) => dif(Math.round(x), Math.round(y))).length;
+  return { ok: dalles === 0 && voy === 0 && band > 1500 && q.balrog, dalles, band, voy, pos };
+});
 const graines = { pont: "pj·pont·202704-1", fleches: "pj·fleches·202704-2" };
 /** le contraste (WCAG) entre deux couleurs #rrggbb */
 const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }; const x = L(a), y = L(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
@@ -132,6 +143,14 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
   ok(bloc(app.base, "PJ-COMMUN") === bloc(srv.sem, "PJ-COMMUN"), "la base commune reste une copie exacte (Semaine.js)");
   const moteurs = sansCommentaires(bloc(app.p, "MOTEUR-PONT") + "\n" + bloc(app.f, "MOTEUR-FLECHES"));
   ok(!/Math\.(sin|cos|tan|atan2?|exp|pow|hypot|log|sqrt|cbrt|random)\b|\*\*|Date\.now|performance\.|\d\.\d/.test(moteurs), "moteurs : que des entiers (aucun nombre à virgule), ni sin, cos, exp, pow, racine, hasard du système ni heure");
+  { // 🌉 le dessin du pont : le Balrog DERRIÈRE le pont et le voyageur ; au dernier cœur, la barre du bas rassure ; l'accueil ne montre pas les vraies dalles
+    const d = app.p.slice(app.p.indexOf("function pontDessin"), app.p.indexOf("pjEnregistrer(")), iB = d.indexOf("pontBalrog(c,"), iD = d.indexOf("pontDalle(c,"), iV = d.indexOf("pontVoyageur(c,");
+    ok(iB > 0 && iD > 0 && iD < iB && iB < iV && /c\.save\(\); pontBalrogZone\(c, CO\); pontBalrog\(c, bal, h\); c\.restore\(\);/.test(d), "pont : le Balrog est dessiné après les dalles mais coupé (sous le dernier rang, sur les côtés), et le voyageur par-dessus lui");
+    ok(/feu\) pill\("❤️ Dernier cœur ! · 👀 retiens !"/.test(d), "pont : pendant « Vous ne passerez pas ! », la barre du bas dit « ❤️ Dernier cœur ! · 👀 retiens ! » (la partie continue)");
+    const ch = new Function(bloc(app.base, "PJ-COMMUN") + "\n" + bloc(app.p, "MOTEUR-PONT") + "\nreturn pjMoteurPont_().nouvelle('pj·pont·202704-1').p.ch;")(), deco = [0, 1, 2].map(i => (i * 2 + 1) % 3);
+    ok(/const deco = \(i \* 2 \+ 1\) % K === k;/.test(d) && !/!G\.enJeu && !G\.fin\)[^\n]*\bbon\b/.test(d) && deco.every((k, i) => k !== ch[i]), "pont : l'écran d'accueil allume un chemin décoratif (" + deco + "), jamais les vraies dalles du 1er pont (" + ch.slice(0, 3) + ")", { deco, ch }); }
+  ok(/if \(!\(V\.bul && h - V\.bul\.h < 3\.5\)\)/.test(app.f) && /sa jauge \(sur son dos\) : les flèches qu'il lui faut encore/.test(app.f) && /function flechesJauge/.test(app.f) && /l\.forEach\(q => \{ if \(q\.o\.gros\) flechesJauge/.test(app.f),
+    "flèches : la jauge de l'olifant est posée sur son dos, dessinée après tous les ennemis ; l'olifant et le zigzag ont chacun leur bulle, l'une après l'autre (jamais coupées)");
   const jeuxA = (app.sem.match(/const SEM_JEUX = ([^;]+);/) || [])[1].replace(/["'\s]/g, ""), jeuxS = (srv.sem.match(/const VS_SEM_JEUX = ([^;]+);/) || [])[1].replace(/["'\s]/g, "");
   ok(jeuxA === jeuxS && /202704:\{1:pont,2:fleches\}/.test(jeuxA), "calendrier identique appli / serveur : avril 2027 = 1 le pont, 2 les flèches de l'elfe", { jeuxA, jeuxS });
   ok(/pjEnregistrer\("pont"/.test(app.p) && /pjEnregistrer\("fleches"/.test(app.f) && /VS_PJ\.pont\s*=/.test(srv.p) && /VS_PJ\.fleches\s*=/.test(srv.f), "chaque jeu s'enregistre (appli : pjEnregistrer, serveur : VS_PJ)");
@@ -261,7 +280,8 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
     const env = reponses.filter(x => x.c.op === "partie").pop(); traceF = env && env.c;
     ok(env && env.rep.ok && env.c.score === pt.score, "flèches : rejouées par le serveur (mêmes touchers) et acceptées avec le même score (" + pt.score + ", " + (env ? env.c.trace.length : 0) + " caractères de gestes)", env && env.rep.message);
     const finTxt = await p.evaluate(() => document.querySelector(".sem-ov .avj-voile").innerText.replace(/\s+/g, " "));
-    ok(/tirs?, \d+ touchés?/.test(finTxt) && /centre/.test(finTxt) && /Rejouer/.test(finTxt), "écran de fin : tirs, touchés, centres, rafales, olifants, 🔁 Rejouer", finTxt);
+    const ab = (finTxt.match(/(\d+) au but sur (\d+) tirs?/) || []).map(Number);
+    ok(ab.length === 3 && ab[1] <= ab[2] && ab[1] > 0 && /centre/.test(finTxt) && /Rejouer/.test(finTxt), "écran de fin : « N au but sur M tirs » (N ≤ M), centres, rafales, olifants, 🔁 Rejouer", finTxt);
     ok(!(await debordement(p)).length, "écran de fin (sombre) à 390 px : rien ne déborde");
     await p.locator(".sem-ov .sem-carte").screenshot({ path: DOSSIER + "/3-fleches-4-fin.png" });
     const d = sb.post("c", { action: "semaine", op: "debut", jeu: "fleches" }); sb.avance(Math.ceil(env.c.duree) + 2);
@@ -277,8 +297,8 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
 
   /* ================= 2 ter · animations réduites : rien ne tourne ni ne clignote, sans désavantage ================= */
   { sb.quand("2027-04-20 18:00");
-    for (const [cle, jeu] of [["202704-1", "pont"], ["202704-2", "fleches"]]) {
-      const { ctx, p, err } = await ouvrir(b, { X, session: { role: "admin" }, adminOn: true, admin: true, cle: "t", reduit: true });
+    for (const [cle, jeu, sombre] of [["202704-1", "pont", false], ["202704-1", "pont", true], ["202704-2", "fleches", false]]) {
+      const { ctx, p, err } = await ouvrir(b, { X, session: { role: "admin" }, adminOn: true, admin: true, cle: "t", reduit: true, sombre });
       await p.evaluate(c => ouvrirSemaine(c, { apercu: true }), cle); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 }); await p.waitForTimeout(400);
       const img = () => p.evaluate(() => { const v = document.querySelector(".sem-ov .avj-voile"); v.hidden = true; const d = document.querySelector(".sem-ov canvas").toDataURL(); return d.length + ":" + d.slice(-400); });
       const a = await img(); await p.waitForTimeout(700); const b2 = await img(); await p.waitForTimeout(500); const c = await img();
@@ -287,7 +307,10 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
       if (jeu === "pont") { await p.evaluate(() => { document.querySelector(".sem-ov .avj-voile").hidden = false; }); await p.click(".sem-ov [data-semj='go']"); await p.waitForTimeout(300);
         await avancerVers(p, { jeu, n: 3, quand: "balrog" }); await p.waitForTimeout(80); const x = await img(); await p.waitForTimeout(300); const y = await img();
         const srcs = ["pont", "fleches"].map(f => require("fs").readFileSync(__dirname + "/../js/pj/" + f + ".js", "utf8")).join("\n").split("\n").filter(l => /Math\.(sin|cos)/.test(l));
-        ok(srcs.length && srcs.every(l => (l.match(/Math\.(sin|cos)/g) || []).length === (l.match(/reduit \? [^:]+: [^;]*?Math\.(sin|cos)/g) || []).length) && x.length > 0 && y.length > 0, "pont (animations réduites) : le Balrog et l'effondrement sans scintillement (chaque oscillation du décor coupée si animations réduites)", srcs); await p.locator(".sem-ov canvas").screenshot({ path: DOSSIER + "/5-pont-reduit-balrog.png" }); }
+        ok(srcs.length && srcs.every(l => (l.match(/Math\.(sin|cos)/g) || []).length === (l.match(/reduit \? [^:]+: [^;]*?Math\.(sin|cos)/g) || []).length) && x.length > 0 && y.length > 0, "pont (animations réduites) : le Balrog et l'effondrement sans scintillement (chaque oscillation du décor coupée si animations réduites)", srcs); await p.locator(".sem-ov canvas").screenshot({ path: DOSSIER + "/5-pont-reduit-balrog" + (sombre ? "-sombre" : "") + ".png" });
+        const vb = await balrogVu(p); ok(vb.ok, "pont (animations réduites" + (sombre ? ", sombre" : "") + ") : le Balrog se voit (" + vb.band + " points dessinés sous le pont et sur les côtés), ne recouvre aucune dalle ni le voyageur", vb);
+        const e1 = await p.evaluate(() => { const G = document.querySelector(".sem-ov").jeu.etat(), o = document.createElement("canvas"); o.width = 320; o.height = 400; const c = o.getContext("2d"), r = [], m0 = G.V.msg; G.V.msg = null; for (const hh of [1, 1.37, 2.9]) { const h0 = G.horloge; G.horloge = hh; c.clearRect(0, 0, 320, 400); pontDessin(G, c, 0); G.horloge = h0; r.push(Array.from(c.getImageData(0, 346, 320, 54).data).join()); } G.V.msg = m0; return r[0] === r[1] && r[1] === r[2]; });
+        ok(e1, "pont (animations réduites" + (sombre ? ", sombre" : "") + ") : le Balrog, ses yeux et ses flammes restent fixes (même image à des instants différents)"); }
       ok(!err.length, jeu + " (animations réduites) : 0 erreur JS", err); await ctx.close(); } }
 
   /* ================= 3 · Firefox : même moteur, même score que le serveur ================= */
@@ -355,6 +378,7 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
       await p.click(".sem-ov [data-semj='go']"); await p.waitForTimeout(200);
       await Promise.race([avancerVers(p, o), new Promise((x, ko) => setTimeout(() => ko(new Error("moment « " + nom + " » : bloqué")), 20000))]); await p.waitForTimeout(80);
       await p.locator(".sem-ov canvas").screenshot({ path: DOSSIER + "/" + nom + S + ".png" });
+      if (nom === "5-pont-balrog") { const vb = await balrogVu(p); ok(vb.ok, "pont (" + (sombre ? "sombre" : "clair") + ") : le Balrog se voit en entier sous le pont (" + vb.band + " points), ne recouvre aucune dalle (" + vb.dalles + " points changés) ni le voyageur (" + vb.voy + ")", vb); }
     }
     const loc = await p.evaluate(() => ({ r: localStorage.getItem("versus.semRecords"), f: localStorage.getItem("versus.semFantomes"), q: localStorage.getItem("versus.semFile") }));
     ok(!req.length && !loc.r && !loc.f && !loc.q, "aperçu admin (" + (sombre ? "sombre" : "clair") + ") : AUCUNE requête « semaine », rien gardé sur l'appareil", { req: req.length, loc });
@@ -370,13 +394,22 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
     const regle = s => (s.match(/regles: \[([\s\S]*?)\]/) || [])[1] || "";
     ok(/Retiens les dalles/i.test(app.p) && /retiens le chemin/i.test(regle(app.p)) && /Mauvaise dalle = −1 ❤️/.test(regle(app.p)) && /Mauvaise dalle = −1 ❤️/.test(app.p.split("pjEnregistrer")[0]) && /s'effondre derrière toi/.test(regle(app.p)) && /s'effondre derrière toi/.test(app.p.split("pjEnregistrer")[0]),
       "pont : les mêmes mots dans les règles et les bulles (retiens, « Mauvaise dalle = −1 ❤️ », « s'effondre derrière toi »)");
-    ok(/figer la ligne d'or/.test(regle(app.f)) && /figer la ligne d'or/.test(app.f.split("pjEnregistrer")[0]) && /rafale de 3 flèches offertes/.test(regle(app.f)) && /rafale de 3 flèches offertes/.test(app.f.split("pjEnregistrer")[0]) && /jauge/.test(regle(app.f)) && /jauge/.test(app.f.split("pjEnregistrer")[0]),
-      "flèches : les mêmes mots dans les règles et les bulles (« figer la ligne d'or », « rafale de 3 flèches offertes », la jauge de l'olifant)");
+    ok(/Touche n'importe où/.test(regle(app.f)) && /Touche n'importe où/.test(app.f.split("pjEnregistrer")[0]) && /ligne d'or/.test(app.f.split("pjEnregistrer")[0]) && /rafale de 3 flèches offertes/.test(regle(app.f)) && /rafale de 3 flèches offertes/.test(app.f.split("pjEnregistrer")[0]) && /jauge/.test(regle(app.f)) && /jauge/.test(app.f.split("pjEnregistrer")[0]),
+      "flèches : les mêmes mots dans les règles et les bulles (« Touche n'importe où », « ligne d'or », « rafale de 3 flèches offertes », la jauge de l'olifant)");
     const st = (bot, gr, o) => { const l = []; for (let s = 1; s <= 20; s++) l.push(bot(gr, Object.assign({ seed: s }, o)).fin / 1000); l.sort((a, b) => a - b); return Math.round(l[10]); };
     const d = { pDeb: st(X.botPont, G1, { err: .06, reac: 900 }), pMoy: st(X.botPont, G1, { err: .03, reac: 650 }), pBon: st(X.botPont, G1, { err: .008, reac: 480 }),
       fDeb: st(X.botFleches, G2, { sig: 70, reac: 500, reac2: 350 }), fMoy: st(X.botFleches, G2, { sig: 36, reac: 400, reac2: 300 }), fBon: st(X.botFleches, G2, { sig: 14, reac: 260, reac2: 250 }) };
     console.log("   durées médianes (s) sur 20 parties : pont débutant " + d.pDeb + ", moyen " + d.pMoy + ", bon " + d.pBon + " · flèches débutant " + d.fDeb + ", moyen " + d.fMoy + ", bon " + d.fBon);
-    ok(d.pDeb >= 45 && d.pDeb <= 75 && d.fDeb >= 45 && d.fDeb <= 75 && d.pMoy >= 70 && d.pMoy <= 100 && d.fMoy >= 70 && d.fMoy <= 100 && d.pBon >= 130 && d.pBon <= 180 && d.fBon >= 130 && d.fBon <= 180, "durées : un débutant tient ~1 min, un moyen 75 à 95 s, un bon ~2 min 30, dans les deux jeux", d);
+    ok(d.pDeb >= 45 && d.pDeb <= 75 && d.fDeb >= 45 && d.fDeb <= 75 && d.pMoy >= 75 && d.pMoy <= 95 && d.fMoy >= 75 && d.fMoy <= 95 && d.pBon >= 130 && d.pBon <= 180 && d.fBon >= 130 && d.fBon <= 180, "durées : un débutant tient ~1 min, un moyen 75 à 95 s, un bon ~2 min 30, dans les deux jeux", d);
+    { // 🏹 la rafale donne toujours ses 3 flèches (tout de suite, ou en réserve sur les ennemis qui entrent ensuite)
+      let nr = 0, imm = 0, res = 0, pend = 0, bad = [];
+      for (const o of [{ sig: 36, reac: 400, reac2: 300 }, { sig: 14, reac: 260, reac2: 250 }]) for (let k = 1; k <= 20; k++) {
+        const q = X.botFleches(G2, Object.assign({ seed: k, ev: true }, o)), ev = q.E.ev; let att = 0, bon = true;
+        for (let i = 0; i < ev.length; i++) { const e = ev[i];
+          if (e.k === "rafale") { nr++; imm += e.cibles.length; att += 3 - e.cibles.length; }
+          else if (e.k === "entre" && att > 0) { const n = ev[i + 1]; if (!n || n.k !== "reserve" || n.id !== e.id) bon = false; else { att--; res++; } } }
+        if (!bon || att !== q.E.reserve) bad.push(k); pend += att; }
+      ok(nr > 40 && !bad.length && imm + res + pend === 3 * nr, "flèches : sur 40 parties de robots, chaque rafale donne ses 3 flèches (" + nr + " rafales : " + imm + " tout de suite, " + res + " sur les ennemis suivants, " + pend + " en attente à la fin)", { nr, imm, res, pend, bad }); }
     const pp = X.botPont(G1, { err: 0, reac: 300, seed: 1 }), fp = X.botFleches(G2, { sig: 0, reac: 150, reac2: 150, seed: 1 });
     ok(pp.fini && fp.fini, "un robot parfait finit lui aussi par perdre : pont " + pp.score + " ponts en " + Math.round(pp.fin / 1000) + " s, flèches " + fp.score + " points en " + Math.round(fp.fin / 1000) + " s (le score ne file pas à l'infini)"); }
 

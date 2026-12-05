@@ -15,7 +15,7 @@ Tu travailles sur le jeu Versus (`js/*.js`, `piste.js`, `css/versus.css`) : Clas
 4. **Les gestes** : peu d'appuis pour saisir, le bon clavier (chiffres pour un montant), la carte 2D et la course se manipulent au doigt sans gêner le défilement, le plein écran et la rotation marchent, le bouton retour ne fait jamais sortir de l'appli.
 5. **Rien de caché** : une nouveauté se trouve facilement ; pas de doublon trompeur ni de bouton qui fait deux choses.
 6. **Aide à jour** : les « ? » et le mode d'emploi (Réglages) décrivent bien le fonctionnement actuel. Compare chaque texte d'aide touché avec ce que fait vraiment le code.
-7. **Décisions de Théo respectées** : rubriques repliées à chaque ouverture (seuls les filtres sont mémorisés), que des pourcentages (jamais de montants), aucune mention de ce qui arrive avant sa révélation, glisser pour changer d'onglet abandonné, émojis plutôt que les icônes maison, etc.
+7. **Décisions de Théo respectées** : rubriques repliées à chaque ouverture (seuls les filtres sont mémorisés), que des pourcentages (jamais de montants), aucune mention de ce qui arrive avant sa révélation, émojis plutôt que les icônes maison, etc.
 
 Un point que le changement ne peut pas toucher : réponds « non concerné » en une ligne, avec la raison.
 

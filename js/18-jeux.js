@@ -229,7 +229,7 @@ function jxNom() { try { return moiVrai() || ""; } catch (e) { return ""; } }
 /** les jeux à score dont la case est passée (secret : un jeu à venir reste caché) */
 function jxJeuxVus() {
   try { const jd = aventFige() ? 24 : aventJourDec(), caseDe = jeu => +Object.keys(CASES_AVENT).find(n => CASES_AVENT[n].jeu === jeu);
-    return AV_JEUX_CLASSES.filter(jeu => caseDe(jeu) <= jd); } catch (e) { return []; }
+    return (typeof avJeuxClasses === "function" ? avJeuxClasses() : AV_JEUX_CLASSES).filter(jeu => caseDe(jeu) <= jd); } catch (e) { return []; }   // 🆕 une nouvelle case pas encore ouverte à tous reste cachée
 }
 function jxMedaille(jeu, score) {
   const P = PALIERS_NOEL[jeu], J = JEUX_AVENT[jeu]; if (!P || !J || typeof score !== "number") return -1;
@@ -240,7 +240,7 @@ function jxMedaille(jeu, score) {
 function jxRoiPoints() { return courseRoiAvent(true); }
 /** 🏆 records : les jeux dépliés à la main (jeu → true/false) ; sinon seul le jeu du jour est déplié */
 const JX_REC = {};
-function jxJeuDuJour() { try { const c = CASES_AVENT[aventJour()]; return c && c.type === "jeu" ? c.jeu : ""; } catch (e) { return ""; } }
+function jxJeuDuJour() { try { const c = typeof caseAvent === "function" ? caseAvent(aventJour()) : CASES_AVENT[aventJour()]; return c && (c.type === "jeu" || c.type === "orientation") ? c.jeu : ""; } catch (e) { return ""; } }
 function jxRecOuvert(jeu) { return typeof JX_REC[jeu] === "boolean" ? JX_REC[jeu] : jeu === jxJeuDuJour(); }
 /** la ligne « 👑 Roi de Noël : tu es 3e · voir » du calendrier : la page Jeux, puis le classement du roi */
 function jxAllerRoi() {

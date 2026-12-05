@@ -1818,6 +1818,28 @@ details.ex-bloc > summary .ex-niv small::after { content: " ▾"; } details.ex-b
 .gp-piste.v2.en2d .gp-tresor-appel small { display: none; }
 .gp-tresors { white-space: nowrap; opacity: .8; font-size: .92em; }
 @media (prefers-reduced-motion: reduce) { .gp-tresor svg, .gp-tresor.pris svg { animation: none; } .gp-tresor.pris { opacity: 0 !important; } }
+/* 🧭 (Théo, 05/12/2026) · LA COURSE D'ORIENTATION (js/orientation.js) : balises orange et blanc sur la carte 3D, de près seulement ; le bandeau (balise, chrono, ✕) en haut à gauche */
+.ori-hud { position: absolute; left: 10px; bottom: 62px; z-index: 6; display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 10px; border-radius: 12px; background: rgba(8,10,14,.72); color: #FFF4DE; font: 600 14px/1.2 var(--f-text); backdrop-filter: blur(4px); box-shadow: 0 2px 8px rgba(0,0,0,.35); max-width: calc(100% - 16px); }
+.ori-hud .ori-k span, .ori-hud .ori-chr span { font-variant-numeric: tabular-nums; }
+.ori-hud .ori-k { color: #FFB27A; }
+.ori-hud .ori-ap { color: #CFE3FF; font-weight: 500; }
+.ori-x { width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(255,255,255,.16); color: #fff; font: 700 14px/1 var(--f-text); cursor: pointer; }
+.ori-b { position: absolute; left: 0; top: 0; z-index: 4; width: 22px; height: 22px; padding: 0; border: 0; background: none; opacity: 0; pointer-events: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; filter: drop-shadow(0 2px 2px rgba(0,0,0,.55)); }
+.ori-b::before { content: ""; position: absolute; inset: -12px; }   /* zone de toucher plus large que le dessin */
+.ori-b svg { width: 100%; height: 100%; display: block; }
+.ori-b .ori-n { position: absolute; left: 50%; bottom: calc(100% + 3px); transform: translateX(-50%) scale(.6); min-width: 22px; padding: 2px 6px; border-radius: 10px; background: #FF6A13; color: #fff; font: 800 13px/1.1 var(--f-text); text-align: center; opacity: 0; transition: opacity .2s, transform .2s; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+.ori-b.num .ori-n { opacity: 1; transform: translateX(-50%) scale(1); }
+.ori-b.pris { opacity: 0 !important; pointer-events: none !important; }
+.ori-b.non .ori-n { animation: ori-non .35s ease-in-out; background: #7A2E05; }
+@keyframes ori-non { 0%, 100% { margin-left: 0; } 25% { margin-left: -5px; } 75% { margin-left: 5px; } }
+.ori-fin { position: absolute; left: 50%; top: 50%; z-index: 7; transform: translate(-50%,-50%); width: min(300px, calc(100% - 24px)); padding: 14px 16px; border-radius: 16px; background: rgba(10,14,24,.9); color: #F7F1E6; text-align: center; font: 500 13.5px/1.4 var(--f-text); box-shadow: 0 6px 24px rgba(0,0,0,.45); backdrop-filter: blur(6px); }
+.ori-fin h4 { margin: 0 0 4px; font: 800 18px/1.2 var(--f-titre, var(--f-text)); color: #FFD27A; }
+.ori-fin .ori-t { font-size: 15px; margin: 0 0 6px; }
+.ori-fin .btn-row { justify-content: center; margin-top: 10px; }
+.av-corps .ori-rec { margin: 8px 0 0; font-weight: 600; }
+.av-corps .ori-go { justify-content: center; margin: 10px 0 6px; }
+.av-corps .ori-ex { margin: 4px 0 0; font-size: 12px; opacity: .8; }
+@media (prefers-reduced-motion: reduce) { .ori-b .ori-n { transition: none; } .ori-b.non .ori-n { animation: none; } }
 
 /* v16.81 · aperçu admin des circuits 2027 */
 .circ-gal .rg-c { width: min(100%, 760px); }

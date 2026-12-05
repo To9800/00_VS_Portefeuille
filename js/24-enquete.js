@@ -99,7 +99,7 @@ function enqHtml(id) {
   if (!v.titre) return '<p class="av-rang">🔒 L\'enquête ouvre le ' + esc(enqJourTxt(v.ouvre)) + ".</p>";
   if (!v.moi) {
     if (v.finie || !v.ouverte) return '<p class="av-rang">' + (v.finie ? "L'enquête est terminée : tu ne l'as pas faite." : "🔒 L'enquête n'est pas ouverte.") + "</p>" + enqHtmlClas(v) + (v.avent ? '<p class="enq-tease">' + esc(ENQ_TEASE) + "</p>" : "");
-    return tete + '<div class="btn-row"><button class="btn acc" type="button" data-enq-go' + (ENQ.occupe ? " disabled" : "") + ">🔎 Commencer l'enquête (le chrono part)</button></div>";
+    return tete + (v.avent || v.exemple ? '<p class="enq-tease">' + esc(ENQ_TEASE) + "</p>" : "") + '<div class="btn-row"><button class="btn acc" type="button" data-enq-go' + (ENQ.occupe ? " disabled" : "") + ">🔎 Commencer l'enquête (le chrono part)</button></div>";
   }
   const n = enqN(v), fini = !!(v.moi.fini || v.finie), cor = Array.isArray(v.correction) ? v.correction : null;
   if (fini && cor) {   // ✅ la correction : chaque question, ma réponse (✅ ou ❌ et la bonne réponse), puis le classement en direct

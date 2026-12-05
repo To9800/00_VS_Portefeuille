@@ -91,6 +91,7 @@ function htmlVitMontrer(qui, e, col) {
     '<h3 class="s-h3">👀 Ce que les autres voient <small>ta ligne au Classement</small></h3>' + ligne +
     '<h3 class="s-h3">🏅 Mes badges <small>à côté de ton nom</small></h3>' + bdg +
     '<h3 class="s-h3">🏷️ Ma plaque <small>sur ta fiche et au Grand Prix</small></h3>' + pl + med +
+    (typeof htmlCartesPostales === "function" ? htmlCartesPostales() : "") +   // 📸 05/12/2026 (Théo) : les photos gagnantes des concours photo
     '<p class="info vit-note">La voiture (livrée, casque, traînée…) s\'habille dans 🏎️ Écurie : la vitrine sert à <b>montrer</b>, l\'écurie à <b>habiller</b>.</p>' +
     '<button class="btn vit-ecu" type="button" data-vit-ecurie><span aria-hidden="true">🏎️</span> Modifier mon écurie <span aria-hidden="true">›</span></button>';   // v22.14 (Théo, 04/12) : le raccourci, tout en bas
 }

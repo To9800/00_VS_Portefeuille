@@ -27,8 +27,8 @@ function jnAlertes(auj) {
 }
 /** le calendrier : [{ d, ico, txt, voir }] de debut à fin (aaaammjj), les deux inclus */
 function jnCalendrier(debut, fin) {
-  const l = [], TYPE = { grand: "grand jeu du mois", petit: "petit jeu du mois", fouille: "fouille du trésor" };
-  (typeof PREPA !== "undefined" && PREPA.jeux ? PREPA.jeux : []).forEach(j => { if (j.d >= debut && j.d <= fin) l.push({ d: j.d, ico: j.ico, txt: "<b>" + esc(j.nom) + "</b> · " + TYPE[j.type] + " ouvre" + (j.manque && j.manque.length ? ' <span class="jn-manque">⚠️ manque : ' + esc(j.manque.join(", ")) + "</span>" : ""), voir: true }); });
+  const l = [], TYPE = { grand: "grand jeu du mois", petit: "petit jeu du mois", fouille: "fouille du trésor", enquete: "enquête de la carte 3D" };
+  (typeof PREPA !== "undefined" && PREPA.jeux ? PREPA.jeux : []).forEach(j => { if (j.d >= debut && j.d <= fin) l.push({ d: j.d, ico: j.ico, txt: "<b>" + esc(j.nom) + "</b> · " + TYPE[j.type] + " ouvre" + (j.type === "enquete" && j.q >= 5 && !(j.manque && j.manque.length) ? " · enquête prête : " + j.q + " questions" : "") + (j.manque && j.manque.length ? ' <span class="jn-manque">⚠️ manque : ' + esc(j.manque.join(", ")) + "</span>" : ""), voir: true }); });
   for (let k = Math.floor(debut / 100); k <= Math.floor(fin / 100); k = k % 100 === 12 ? k + 89 : k + 1) {
     const a = k * 100 + 20, f = jnDernier(k), s = k % 100 === 12 ? k + 89 : k + 1;
     if (a >= debut && a <= fin && k >= 202612 && k <= 202711) l.push({ d: a, ico: "📣", txt: "Annonce des jeux de <b>" + esc(jnMoisDe(s)) + "</b> (noms et images floutées)", voir: true });

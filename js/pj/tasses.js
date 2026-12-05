@@ -19,24 +19,26 @@
 
 /* <<MOTEUR-TASSES · copie EXACTE dans app_scripts/versus/PJ_Tasses.js (test : outils-tests/tpj-mars.js). Que des entiers (ms, places). */
 function pjMoteurTasses_() {
-  const VIES = 3, DEBUT = 800, BAISSE = 350, INDICE = 650, REVELE = 1100, FINR = 1000, COULEURS = 8;
-  /** le rythme (Théo, 05/12/2026 : « il ne faut pas que le jeu devienne intéressant à partir de 30 s ; au début c'est très très simple ») :
-      dès la 1re manche, 4 tasses et 6 échanges vifs entre n'importe quelles tasses (on comprend la règle en une manche), puis ça monte à
-      chaque manche ; le niveau le plus dur (6 tasses, 20 échanges de 0,28 s, plus rien au départ) arrive à la 8e manche (≈ 50 s) */
-  const nbTasses = k => k < 2 ? 4 : k < 4 ? 5 : k < 12 ? 6 : 7;                        // 4 tasses (manches 1 et 2), 5 (manches 3 et 4), 6 (dès la manche 5), 7 (dès la manche 13)
-  const duree = k => Math.max(280, 470 - 30 * k);                                      // ms d'un échange : 0,47 s → 0,28 s (manche 8), jamais moins (toujours visible)
-  const nbEch = k => k < 9 ? Math.min(20, 6 + 2 * k) : 20 + (k - 8);                    // échanges par manche : 6 → 20 (manche 8), puis un de plus à chaque manche, sans fin (21 à la manche 10)
-  const mode = k => k < 4 ? 0 : k < 6 ? 1 : 2;                                         // 0 le chat se montre, 1 son sourire seul, 2 rien : le sourire en plein mélange
-  const montre = k => k < 4 ? 1300 - 120 * k : k < 6 ? 800 : 600;                      // ms où le chat (ou son sourire) se montre (1,3 s à la 1re manche)
-  const doubles = k => k < 2 ? 0 : Math.min(0.9, (k - 1) * 0.15);                      // chance de tenter un 2e échange à la fois (gardé seulement s'il est tout d'un côté du 1er)
-  const peintures = k => k < 1 ? 0 : k < 9 ? Math.min(4, 1 + Math.floor((k - 1) / 2)) : 4 + (k - 8);   // fois où des tasses sont repeintes en plein mélange (dès la manche 2 ; une de plus à chaque manche dès la 10e)
-  /** 🔥 au-delà de la 10e manche (Théo, 05/12/2026 : « un truc de fou, toujours possible, en complexité constante ») : la difficulté monte
-      encore à chaque manche, sans plafond ; chaque échange reste visible 0,28 s, deux tasses ne sont jamais au même endroit */
-  const triples = k => k < 9 ? 0 : Math.min(0.9, 0.25 + 0.1 * (k - 9));               // chance d'un 3e échange à la fois (dès la manche 10)
-  const vague = k => k < 11 ? 0 : Math.min(0.6, 0.25 + 0.07 * (k - 11));               // une repeinture touche plusieurs tasses d'un coup (dès la manche 12)
-  const toutes = k => k < 14 ? 0 : Math.min(0.5, 0.2 + 0.05 * (k - 14));               // … ou TOUTES les tasses d'un coup (dès la manche 15)
-  const indice = k => k < 9 ? INDICE : Math.max(350, INDICE - 40 * (k - 8));           // ms du sourire en plein mélange : 0,65 s, puis plus bref dès la 10e manche (0,35 s au plus court : le temps de le voir)
-  /** la 1re manche (0 = la 1re) de chaque nouveauté, pour les bulles : [4 tasses, couleurs qui changent, deux échanges à la fois, 5 tasses, le sourire seul, 6 tasses, plus rien au départ] */
+  const VIES = 3, DEBUT = 800, BAISSE = 350, INDICE = 650, REVELE = 1100, FINR = 1000, COULEURS = 8, REPOS = 260;
+  /** la montée (Théo, 06/12/2026 : « trop facile sur les 10 premières manches, impossible dès la 12e ; il faut pouvoir aller jusqu'à 30, 40
+      avec beaucoup de difficulté, mais faisable pour l'œil humain ») : ça se corse dès la 3e manche et ça monte à chaque manche, sans mur ;
+      ce qui rend le suivi IMPOSSIBLE à l'œil est banni à toute manche : une tasse ne file jamais à plus de 780 px/s (sur la toile de 320 px :
+      un long échange prend le temps qu'il faut), un échange dure au moins 0,28 s, et une tasse n'est repeinte que tasses ARRÊTÉES */
+  const nbTasses = k => k < 2 ? 4 : k < 4 ? 5 : k < 8 ? 6 : 7;                         // 4 tasses (manches 1-2), 5 (3-4), 6 (5-8), 7 (dès la 9e)
+  const duree = k => Math.max(280, 460 - 20 * k);                                       // ms du plus court échange (deux voisines) : 0,46 s → 0,28 s (10e manche), jamais moins
+  const vitesse = k => 780;                                                             // px/s au plus vif d'un échange, à toute manche (l'œil suit : à 60 images/s, une tasse avance d'un tiers d'écart par image au plus)
+  const nbEch = k => k < 5 ? 6 + 2 * k : Math.min(20, 14 + Math.floor((k - 4) / 2));    // échanges par manche : 6, 8, 10, 12, 14 (5e), puis un de plus toutes les 2 manches, 20 au plus (17e)
+  const mode = k => k < 3 ? 0 : k < 5 ? 1 : 2;                                          // 0 le chat se montre, 1 son sourire seul (4e manche), 2 rien : le sourire en plein mélange (6e)
+  const montre = k => k < 3 ? 1300 - 120 * k : k < 5 ? 800 : 600;                       // ms où le chat (ou son sourire) se montre au départ
+  const doubles = k => k < 2 ? 0 : Math.min(0.85, 0.3 + 0.07 * (k - 2));                // chance d'un 2e échange à la fois (dès la 3e manche)
+  const triples = k => k < 4 ? 0 : Math.min(0.8, 0.15 + 0.05 * (k - 4));                // chance d'un 3e (dès la 5e)
+  const peintures = k => k < 1 ? 0 : Math.min(6, 1 + Math.floor(k / 3));               // repeintures par manche (dès la 2e) : 1, 2 (4e), 3 (7e)… 6 au plus (16e)
+  const vague = k => k < 6 ? 0 : Math.min(0.5, 0.25 + 0.03 * (k - 6));                 // une repeinture touche plusieurs tasses (dès la 7e)
+  const toutes = k => k < 9 ? 0 : Math.min(0.45, 0.15 + 0.03 * (k - 9));               // … ou toutes d'un coup (dès la 10e)
+  const indice = k => k < 6 ? INDICE : Math.max(400, INDICE - 15 * (k - 5));          // ms du sourire en plein mélange : 0,65 s, puis plus bref (0,4 s au plus court, 22e manche)
+  /** ms d'un échange de d places entre N tasses à la manche k : le plus vif de la course (1,5 × la moyenne) ne dépasse jamais vitesse(k) */
+  const dureeDe = (k, N, d) => Math.max(duree(k), Math.ceil(450000 * d / (N * vitesse(k))));
+  /** la 1re manche (0 = la 1re) de chaque nouveauté, pour les bulles */
   const premiere = f => { let k = 0; while (k < 200 && !f(k)) k++; return k; };
   const PALIERS = { quatre: premiere(k => nbTasses(k) >= 4), peint: premiere(k => peintures(k) > 0), doubles: premiere(k => doubles(k) > 0), cinq: premiere(k => nbTasses(k) >= 5),
     sourire: premiere(k => mode(k) >= 1), six: premiere(k => nbTasses(k) >= 6), rien: premiere(k => mode(k) >= 2),
@@ -49,8 +51,8 @@ function pjMoteurTasses_() {
     for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)), x = pool[i]; pool[i] = pool[j]; pool[j] = x; }
     for (const id of ids) { let j = 0; while (pool[j] === coul[id]) j++; coul[id] = pool[j]; pool.splice(j, 1); }
   }
-  /** les échanges d'un pas, dès la 10e manche : le 1er entre n'importe quelles tasses, puis jusqu'à 2 autres, chacun dans une plage de
-      places libre (jamais à cheval sur un autre échange : leurs tasses ne se croisent jamais) */
+  /** les échanges d'un pas : le 1er entre n'importe quelles tasses, puis jusqu'à 2 autres, chacun dans une plage de places libre
+      (jamais à cheval sur un autre échange : leurs tasses ne se croisent jamais) */
   function paires3(N, k, r) {
     const a = Math.floor(r() * N), b = (a + 1 + Math.floor(r() * (N - 1))) % N, l = [[a, b]], nb = 1 + (r() < doubles(k) ? 1 : 0) + (r() < triples(k) ? 1 : 0);
     while (l.length < nb) {
@@ -63,30 +65,26 @@ function pjMoteurTasses_() {
     }
     return l;
   }
-  /** la manche k (0 = la 1re), qui commence à T0 : tout est tiré de la graine, sauf la tasse de départ du chat (l'instant du toucher d'avant) */
+  /** la manche k (0 = la 1re), qui commence à T0 : tout est tiré de la graine, sauf la tasse de départ du chat (l'instant du toucher d'avant).
+      Chaque pas : ses échanges (en même temps), sa durée d (selon le plus long), puis, s'il y a une repeinture, un arrêt de REPOS ms où les
+      couleurs changent (tasses immobiles) */
   function manche(E, k, T0) {
     const r = pjAlea_(E.graine + '·manche·' + k + '·' + E.dernier), N = nbTasses(k), D = duree(k), K = nbEch(k), md = mode(k), M = montre(k), I = indice(k), pos = [], coul = [];
     for (let i = 0; i < N; i++) { pos.push(i); coul.push((i + k) % COULEURS); }
-    const depart = Math.floor(r() * N), chat = pos[depart], pas = [], h = md === 2 ? Math.floor(K / 4) : -1, nbP = peintures(k), pd = doubles(k);
+    const depart = Math.floor(r() * N), chat = pos[depart], pas = [], h = md === 2 ? Math.floor(K / 4) : -1, nbP = peintures(k);
     let t = T0 + M + BAISSE, peint = 0, th = 0;
     for (let s = 0; s < K; s++) {
       if (s === h) { th = t; t += I; }
-      const vieux = k < 9, a = vieux ? Math.floor(r() * N) : 0, b = vieux ? (a + 1 + Math.floor(r() * (N - 1))) % N : 0, paires = vieux ? [[a, b]] : paires3(N, k, r);
-      if (vieux && N >= 4 && r() < pd) { const reste = []; for (let i = 0; i < N; i++) if (i !== a && i !== b) reste.push(i); const c = reste[Math.floor(r() * reste.length)]; let d = reste[Math.floor(r() * (reste.length - 1))]; if (d === c) d = reste[reste.length - 1];
-        if (Math.max(c, d) < Math.min(a, b) || Math.min(c, d) > Math.max(a, b)) paires.push([c, d]); }   // le 2e échange tout d'un côté du 1er : leurs tasses ne se croisent jamais
-      const avant = pos.slice(), cav = coul.slice();
-      for (const p of paires) { const x = pos[p[0]]; pos[p[0]] = pos[p[1]]; pos[p[1]] = x; }
-      let repeinte = -1, peintes = [];
-      if (peint < nbP && s > 0 && s < K - 1 && r() < (nbP - peint) / (K - 1 - s)) {
-        if (vieux) { repeinte = Math.floor(r() * N); const libres = []; for (let q = 0; q < COULEURS; q++) if (coul.indexOf(q) < 0) libres.push(q); coul[repeinte] = libres[Math.floor(r() * libres.length)]; peintes = [repeinte]; }   // toujours une couleur absente de la table
-        else {   // dès la 10e manche : une tasse, ou une vague de plusieurs (dès la 12e), ou toutes d'un coup (dès la 15e)
-          const u = r(), n = u < toutes(k) ? N : u < toutes(k) + vague(k) ? 2 + Math.floor(r() * (Math.floor(N / 2) - 1)) : 1, ids = [];
-          for (let i = 0; i < N; i++) ids.push(i);
-          for (let i = N - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)), x = ids[i]; ids[i] = ids[j]; ids[j] = x; }
-          peintes = ids.slice(0, n); repeindre(coul, peintes, r); repeinte = peintes[0]; }
-        peint++; }
-      pas.push({ t0: t, paires: paires, avant: avant, coul: cav, repeinte: repeinte, peintes: peintes });
-      t += D;
+      const paires = paires3(N, k, r), avant = pos.slice(), cav = coul.slice();
+      let d = 0; for (const p of paires) { const x = pos[p[0]]; pos[p[0]] = pos[p[1]]; pos[p[1]] = x; d = Math.max(d, dureeDe(k, N, Math.abs(p[0] - p[1]))); }
+      let repeinte = -1, peintes = [], rep = 0;
+      if (peint < nbP && s < K - 1 && r() < (nbP - peint) / (K - 1 - s)) {
+        const u = r(), n = u < toutes(k) ? N : u < toutes(k) + vague(k) ? 2 + Math.floor(r() * (Math.floor(N / 2) - 1)) : 1, ids = [];
+        for (let i = 0; i < N; i++) ids.push(i);
+        for (let i = N - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)), x = ids[i]; ids[i] = ids[j]; ids[j] = x; }
+        peintes = ids.slice(0, n); repeindre(coul, peintes, r); repeinte = peintes[0]; rep = REPOS; peint++; }
+      pas.push({ t0: t, d: d, paires: paires, avant: avant, coul: cav, repeinte: repeinte, peintes: peintes, rep: rep });
+      t += d + rep;
     }
     let fin = 0; for (let i = 0; i < N; i++) if (pos[i] === chat) fin = i;
     return { k: k, N: N, D: D, mode: md, T0: T0, Tb: T0 + M, Tm: T0 + M + BAISSE, pas: pas, th: th, ind: I, Tc: t, chat: chat, depart: depart, place: fin, pos: pos, coul: coul };
@@ -109,11 +107,12 @@ function pjMoteurTasses_() {
     if (E.vies <= 0) E.finA = t + FINR; else E.m = manche(E, m.k + 1, t + REVELE);
     return true;
   }
-  /** le meilleur score possible à t ms : chaque manche trouvée dès que les tasses s'arrêtent */
-  function max(graine, t) { let T = DEBUT, n = 0; for (let k = 0; k < 10000; k++) { const K = nbEch(k), Tc = T + montre(k) + BAISSE + K * duree(k) + (mode(k) === 2 ? indice(k) : 0); if (Tc > t) break; n++; T = Tc + REVELE; } return n; }
-  return { nouvelle: nouvelle, avancer: avancer, geste: geste, max: max, nbTasses: nbTasses, duree: duree, nbEch: nbEch, mode: mode, PALIERS: PALIERS,
-    indice: indice, triples: triples, vague: vague, toutes: toutes, peintures: peintures,
-    BAISSE: BAISSE, INDICE: INDICE, REVELE: REVELE, FINR: FINR, COULEURS: COULEURS };
+  /** le meilleur score possible à t ms : chaque manche trouvée dès que les tasses s'arrêtent (chaque échange au plus court, les arrêts de
+      repeinture comptés : il y en a toujours exactement peintures(k)) */
+  function max(graine, t) { let T = DEBUT, n = 0; for (let k = 0; k < 10000; k++) { const K = nbEch(k), Tc = T + montre(k) + BAISSE + K * duree(k) + Math.min(peintures(k), K - 1) * REPOS + (mode(k) === 2 ? indice(k) : 0); if (Tc > t) break; n++; T = Tc + REVELE; } return n; }
+  return { nouvelle: nouvelle, avancer: avancer, geste: geste, max: max, nbTasses: nbTasses, duree: duree, dureeDe: dureeDe, vitesse: vitesse, nbEch: nbEch, mode: mode, PALIERS: PALIERS,
+    indice: indice, doubles: doubles, triples: triples, vague: vague, toutes: toutes, peintures: peintures,
+    BAISSE: BAISSE, INDICE: INDICE, REVELE: REVELE, FINR: FINR, COULEURS: COULEURS, REPOS: REPOS };
 }
 /* MOTEUR-TASSES>> */
 
@@ -168,17 +167,21 @@ function tassesChat(c, x, y, a, sourireSeul) {
   c.globalAlpha = 1;
 }
 const tLisse = u => u * u * (3 - 2 * u);
-/** l'état des tasses de la manche m à l'instant t : [{ id, x, y, s, col, devant }] (de derrière à devant), et le pas en cours */
+/** l'état des tasses de la manche m à l'instant t : [{ id, x, y, s, col, devant }] (de derrière à devant), et le pas en cours.
+    Chaque pas dure p.d ms (selon son plus long échange) ; une repeinture se fait tasses ARRÊTÉES, au milieu de l'arrêt de p.rep ms qui suit
+    son pas (avant : les anciennes couleurs, après : les nouvelles) ; jamais une tasse ne change de couleur en bougeant */
 function tassesEtat(m, t) {
-  const P = tassesPlaces(m.N), l = [];
-  let i = 0; while (i < m.pas.length && m.pas[i].t0 + m.D <= t) i++;
-  const pas = i < m.pas.length ? m.pas[i] : null, avant = pas ? pas.avant : m.pos, coul = pas ? pas.coul : m.coul, u = pas && t >= pas.t0 ? tLisse(Math.min(1, (t - pas.t0) / m.D)) : 0;
+  const P = tassesPlaces(m.N), l = [], dd = p => p.d || m.D;
+  let i = 0; while (i < m.pas.length && m.pas[i].t0 + dd(m.pas[i]) <= t) i++;
+  const pas = i < m.pas.length ? m.pas[i] : null, av = i > 0 ? m.pas[i - 1] : null, D = pas ? dd(pas) : m.D, avant = pas ? pas.avant : m.pos;
+  // pendant l'arrêt d'une repeinture : les anciennes couleurs jusqu'à son milieu
+  const coul = av && av.rep && t < av.t0 + dd(av) + av.rep / 2 ? av.coul : pas ? pas.coul : m.coul, u = pas && t >= pas.t0 ? tLisse(Math.min(1, (t - pas.t0) / D)) : 0;
   for (let k = 0; k < m.N; k++) l.push({ id: avant[k], x: P.x[k], y: PJT.Y, s: 1, col: coul[avant[k]], z: 0, k: k });
-  if (pas && u > 0) for (const p of pas.paires) { const a = p[0], b = p[1], dx = P.x[b] - P.x[a], arc = (22 + Math.abs(dx) * .18) * 4 * u * (1 - u);
-    l[a].x = P.x[a] + dx * u; l[a].y = PJT.Y + arc * .55; l[a].s = 1 + .1 * 4 * u * (1 - u); l[a].z = 1;     // celle-ci passe DEVANT (plus grande, plus bas)
-    l[b].x = P.x[b] - dx * u; l[b].y = PJT.Y - arc; l[b].s = 1 - .14 * 4 * u * (1 - u); l[b].z = -1; }    // l'autre passe DERRIÈRE (plus petite, plus haut)
+  if (pas && u > 0) for (const p of pas.paires) { const a = p[0], b = p[1], dx = P.x[b] - P.x[a], b4 = 4 * u * (1 - u), arc = (22 + Math.abs(dx) * .18) * b4;
+    l[a].x = P.x[a] + dx * u; l[a].y = PJT.Y + Math.min(30, arc * .85); l[a].s = 1 + .1 * b4; l[a].z = 1;     // celle-ci passe DEVANT (plus grande, nettement plus bas : jamais sur une tasse arrêtée)
+    l[b].x = P.x[b] - dx * u; l[b].y = PJT.Y - arc; l[b].s = 1 - .14 * b4; l[b].z = -1; }                   // l'autre passe DERRIÈRE (plus petite, plus haut)
   l.sort((p, q) => p.z - q.z);
-  return { l: l, P: P, pas: pas, i: i };
+  return { l: l, P: P, pas: pas, i: i, av: av };
 }
 function tassesDessin(G, c, dt) {
   const V = G.V, E = G.E, h = G.horloge, t = G.enJeu || G.fin ? E.t : 0;
@@ -200,8 +203,8 @@ function tassesDessin(G, c, dt) {
   // 😺 le sourire qui trahit le chat en plein mélange (dès la manche 7 : tout s’arrête un instant)
   if (!revele && G.enJeu && m.mode === 2 && m.th && t >= m.th && t < m.th + (m.ind || PJ_JEUX.tasses.INDICE_MS)) { const I = m.ind || PJ_JEUX.tasses.INDICE_MS, k = m.pas[Math.floor(m.pas.length / 4)].avant.indexOf(m.chat), a = Math.min(1, (t - m.th) / 100, (m.th + I - t) / 100);
     tassesChat(c, P.x[k], PJT.Y - PJT.HAUT - 6, a, true); }
-  // ✨ une tasse (ou une vague de tasses) repeinte en plein mélange
-  if (ST.i > 0 && ST.i <= m.pas.length && !revele) { const p = m.pas[ST.i - 1]; if (p.repeinte >= 0 && t - (p.t0 + m.D) < 350) { const av = ST.pas ? ST.pas.avant : m.pos; for (const id of (p.peintes || [p.repeinte])) { const k = av.indexOf(id); if (k >= 0) avTexte(c, "✨", P.x[k] + w * .35, PJT.Y - PJT.HAUT - 2, 13, "#FFF"); } } }
+  // ✨ une tasse (ou une vague de tasses) repeinte : pendant l'arrêt (tasses immobiles), l'étincelle sur chaque tasse repeinte
+  if (!revele && ST.av && ST.av.rep) { const p = ST.av, t1 = p.t0 + (p.d || m.D), e = t - t1; if (e >= 0 && e < p.rep) { const av = ST.pas ? ST.pas.avant : m.pos; for (const id of p.peintes) { const k = av.indexOf(id); if (k >= 0) avTexte(c, "✨", P.x[k] + w * .35, PJT.Y - PJT.HAUT - 2, 13, "#FFF"); } } }
   // le mot de la trouvaille, sous la table (jamais sur les tasses)
   if (V.msg && h - V.msg.h < 1) { const a = Math.min(1, (1 - (h - V.msg.h)) * 2), l = V.msg.txt.length * 7.4 + 22;
     c.globalAlpha = a; c.fillStyle = "rgba(0,0,0,.6)"; avRond(c, 160 - l / 2, 336, l, 24, 12); c.fill(); avTexte(c, V.msg.txt, 160, 348, 13, V.msg.col); c.globalAlpha = 1; }
@@ -226,6 +229,7 @@ const tassesMots = ["Trouvé !", "Bien vu !", "Le voilà !", "Bravo !"];
 pjEnregistrer("tasses", {
   moteur: pjMoteurTasses_,
   REVELE_MS: 1100, BAISSE_MS: 350, INDICE_MS: 650,
+  pasMax: .034,   // une image en retard (à-coup du téléphone) n'avance le jeu que de 34 ms : les tasses ralentissent un instant, jamais elles ne sautent
   regles: ["🎩 Le chat se cache sous une tasse, puis les tasses se mélangent : suis-la des yeux, puis touche-la.",
     "⏳ Rien ne presse : touche quand les tasses sont arrêtées. Trouvé = 1 point ; une erreur = une vie (3 vies).",
     "🫖 Puis plus de tasses, plus vite, deux ou trois échanges à la fois, et des couleurs qui changent, jusqu'à toutes d'un coup.",

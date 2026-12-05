@@ -686,10 +686,11 @@ const ACCESSOIRES_TETE = {
 /** 🎅 Avent 26/11 · la couronne de houx dorée (roi des jeux de Noël 2026) : un cercle d'or sur le front, feuilles de houx dorées, baies rouges, une étoile */
 function COURONNE_HOUX() {
   const fe = (x, y, a) => '<path d="M0-2.3L.8-1.4 1.5-1.6 1.2-.5 1.6.4.8.5 0 2.3-.8.5-1.6.4-1.2-.5-1.5-1.6-.8-1.4Z" transform="translate(' + x + " " + y + ") rotate(" + a + ')" fill="#F2C94C" stroke="#6B4B0C" stroke-width=".35"/>';
-  return { dessus: '<path d="M11 11.4C14.2 7.6 25.8 7.6 29 11.4" stroke="#7A4A0C" stroke-width="1.9" fill="none"/><path d="M11 11.4C14.2 7.6 25.8 7.6 29 11.4" stroke="#F7CF55" stroke-width="1.1" fill="none"/>' +
+  // 👑 (Théo, 05/12/2026 : « c'est le roi de Noël, il faut que ce soit génial pour lui ») couronne agrandie (×1,32, posée au-dessus des sourcils) et étoile qui scintille (CSS, coupée en mode léger)
+  return { dessus: '<g class="hx-grand" transform="translate(20 11.8) scale(1.32) translate(-20 -11.4)"><path d="M11 11.4C14.2 7.6 25.8 7.6 29 11.4" stroke="#7A4A0C" stroke-width="1.9" fill="none"/><path d="M11 11.4C14.2 7.6 25.8 7.6 29 11.4" stroke="#F7CF55" stroke-width="1.1" fill="none"/>' +
     [[12.2, 10.4, -55], [14.6, 8.6, -30], [17.2, 7.7, -12], [22.8, 7.7, 12], [25.4, 8.6, 30], [27.8, 10.4, 55]].map(([x, y, a]) => fe(x, y, a)).join("") +
-    '<circle cx="19.1" cy="7.6" r="1" fill="#E0213A" stroke="#7A0E1C" stroke-width=".3"/><circle cx="20.9" cy="7.6" r="1" fill="#E0213A" stroke="#7A0E1C" stroke-width=".3"/><circle cx="20" cy="6.6" r="1" fill="#E0213A" stroke="#7A0E1C" stroke-width=".3"/>' +
-    '<path d="M20 2.2L20.6 3.9 22.3 4.4 20.6 4.9 20 6.6 19.4 4.9 17.7 4.4 19.4 3.9Z" fill="#FFF6CC" stroke="#9A6716" stroke-width=".3"/>' };
+    '<circle cx="19.1" cy="7.6" r="1" fill="#E0213A" stroke="#7A0E1C" stroke-width=".3"/><circle cx="20.9" cy="7.6" r="1" fill="#E0213A" stroke="#7A0E1C" stroke-width=".3"/><circle cx="20" cy="6.6" r="1" fill="#E0213A" stroke="#7A0E1C" stroke-width=".3"/></g>' +
+    '<g class="houx-scint"><path d="M20 2.2L20.6 3.9 22.3 4.4 20.6 4.9 20 6.6 19.4 4.9 17.7 4.4 19.4 3.9Z" transform="translate(20 2.7) scale(1.15) translate(-20 -4.4)" fill="#FFF6CC" stroke="#9A6716" stroke-width=".3"/></g>' };
 }
 /** Clé de l'accessoire du mois (null = aucun) : bonnet de Noël en décembre 2026, puis celui du circuit du mois, jamais avant le 1er du mois.
  *  Aperçu admin (double sécurité) : « versus.apercuAcc » en mémoire de session, seulement si apercuAutorise(). */

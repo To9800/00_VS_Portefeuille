@@ -17,14 +17,22 @@ const donnees = session => ({ ok: true, version: 87, genere: "2026-12-13T10:00:0
   marche: { indices: ["S&P 500"], mois: [[202610, 0.01], [202611, 0.005]], resume: [], dateComparaison: null, tauxSansRisque: 0.03, libelleDepuis: "" },
   marchesMoi: null, objectifs: [], journal: [], joursModif: 7, ecurie: {}, exclusifs: {}, cartes: {}, duels: {}, pronos: {}, votes: {}, rivaux: {}, etapes: {},
   liaison: { active: true, personnes: [] }, lignes: {}, premierMillion: null, session, monRappel: null, rappelsReleve: {}, mesCartes: {}, mesDuels: {}, mesPronos: {}, monRival: {}, monVote: {} });
-const DATES = { photoDe: 20261213, photoA: 20261219, voteDe: 20261220, voteA: 20261223, resultat: 20261224 };
-const base = o => Object.assign({ id: "noel2026", titre: "Le concours photo de Noël", carte: "l'Atelier du Père Noël", circuit: "abudhabi", avent: 13, dates: DATES, peut: true, points: [4, 3, 2, 1], bonus: 2, aVote: false }, o);
+const DATES = { photoDe: 20261213, photoA: 20261219, voteDe: 20261220, voteA: 20261223, finaleA: 202612242000, resultat: 20261224 };
+const base = o => Object.assign({ id: "noel2026", titre: "Le concours photo de Noël", carte: "l'Atelier du Père Noël", circuit: "abudhabi", avent: 13, dates: DATES, peut: true, points: [5, 3, 2, 1], bonus: 2, aVote: false }, o);
 const TOKS = ["t0aaaa", "t1bbbb", "t2cccc", "t3dddd", "t4eeee"];
 const VUES = {
   photo: base({ phase: "photo", nb: 3, compte: { photos: 3, votes: 0, sur: 5 }, votes: { n: 0, sur: 5 }, moi: { ms: 1, tok: TOKS[0] } }),
   vide: base({ phase: "photo", nb: 0, compte: { photos: 0, votes: 0, sur: 5 }, votes: { n: 0, sur: 5 }, moi: null }),
   vote5: base({ phase: "vote", voteAvant: true, nb: 5, compte: { photos: 5, votes: 2, sur: 5 }, votes: { n: 2, sur: 5 }, moi: { ms: 1, tok: TOKS[0] }, photos: TOKS.map((t, i) => ({ tok: t, mienne: i === 0 })), monVote: [] }),
   filet: base({ phase: "vote", nb: 4, compte: { photos: 4, votes: 0, sur: 5 }, votes: { n: 0, sur: 5 }, moi: { ms: 1, tok: TOKS[0] }, photos: TOKS.slice(0, 4).map((t, i) => ({ tok: t, mienne: i === 0 })), monVote: [] }),
+  finale: base({ phase: "finale", nb: 5, compte: { photos: 5, votes: 5, sur: 5 }, votes: { n: 5, sur: 5 }, aVote: true, moi: { ms: 1, tok: TOKS[0] },
+    finale: { photos: [{ tok: TOKS[2], mienne: false }, { tok: TOKS[1], mienne: false }], compte: { n: 1, sur: 3 }, peut: true, enFinale: false, monChoix: null } }),
+  finaleAuteur: base({ phase: "finale", nb: 5, compte: { photos: 5, votes: 5, sur: 5 }, votes: { n: 5, sur: 5 }, aVote: true, moi: { ms: 1, tok: TOKS[0] },
+    finale: { photos: [{ tok: TOKS[0], mienne: true }, { tok: TOKS[1], mienne: false }], compte: { n: 0, sur: 3 }, peut: false, enFinale: true, monChoix: null } }),
+  exaequo: base({ phase: "resultat", nb: 5, compte: { photos: 5, votes: 5, sur: 5 }, votes: { n: 5, sur: 5 }, aVote: true, moi: { ms: 1, tok: TOKS[0] }, gagnant: null, gagnants: ["Kévin", "Clément"], exaequo: true,
+    finaleRes: { noms: ["Kévin", "Clément"], voix: { "Kévin": 1, "Clément": 1 } },
+    resultat: [{ nom: "Kévin", tok: TOKS[1], pts: 13, voix: 4, vote: true, gagnant: true }, { nom: "Clément", tok: TOKS[2], pts: 13, voix: 4, vote: true, gagnant: true }, { nom: "Devlin", tok: TOKS[3], pts: 8, voix: 4, vote: false },
+      { nom: "Théo", tok: TOKS[0], pts: 7, voix: 3, vote: true }, { nom: "Nicolas", tok: TOKS[4], pts: 0, voix: 0, vote: true }] }),
   resultat: base({ phase: "resultat", nb: 5, compte: { photos: 5, votes: 4, sur: 5 }, votes: { n: 4, sur: 5 }, aVote: true, moi: { ms: 1, tok: TOKS[0] }, gagnant: "Kévin",
     resultat: [{ nom: "Kévin", tok: TOKS[1], pts: 11, voix: 4, vote: true, gagnant: true }, { nom: "Clément", tok: TOKS[2], pts: 11, voix: 4, vote: true }, { nom: "Théo", tok: TOKS[0], pts: 6, voix: 4, vote: true },
       { nom: "Nicolas", tok: TOKS[4], pts: 1, voix: 1, vote: true }, { nom: "Devlin", tok: TOKS[3], pts: 1, voix: 2, vote: false }] })
@@ -43,6 +51,7 @@ async function page(b, o) {
       if (c.op === "image") rep = { ok: true, id: c.id, tok: c.tok, image: IMGS[Math.max(0, TOKS.indexOf(c.tok))] };
       else if (c.op === "cartes") rep = { ok: true, cartes: o.cartes ? [{ id: "noel2026", titre: "Le concours photo de Noël", quand: 202612, carte: "l'Atelier du Père Noël", gagnant: "Kévin", tok: TOKS[1] }] : [] };
       else if (c.op === "envoyer") { const W = JSON.parse(JSON.stringify(VUES.photo)); W.compte.photos = 4; rep = { ok: true, message: "📸 Photo envoyée.", photo: W }; }
+      else if (c.op === "voter" && c.choix) { V.finale.monChoix = c.choix; V.finale.compte.n++; rep = { ok: true, message: "⚖️ Voix enregistrée (" + V.finale.compte.n + " sur 3).", photo: V }; etat.vue = null; etat.apres = V; }
       else if (c.op === "voter") { V.aVote = true; V.monVote = c.ordre; V.compte.votes++; rep = { ok: true, message: "🗳️ Vote enregistré (" + V.compte.votes + " votes sur 5).", photo: V }; etat.vue = null; etat.apres = V; }
       else rep = { ok: true, photo: etat.apres || V };
     } else if (c.action === "avent" && c.op === "historique") rep = { ok: true, historique: { courant: null, archives: [] } };
@@ -110,6 +119,7 @@ const zoneEnBas = p => p.evaluate(() => { const z = document.querySelector(".ph-
       await zoneEnBas(p); await cap(p, "ph-3-phase-photos-" + th); ok(!(await deborde(p)).length, "rien ne déborde à 390 px (phase photos, " + th + ")", await deborde(p)); ok(!err.length, "0 erreur JS", err); await ctx.close(); }
     { const { ctx, p, err, posts } = await page(b, { session: { role: "admin" }, adminOn: true, vue: "vote5", sombre });
       await ouvrir13(p); await p.waitForTimeout(800); const t = await p.textContent(".ph-zone");
+      ok(/1re 5 pts · 2e 3 · 3e 2 · 4e 1/.test(t) && /au plus tard le 23 décembre à 23 h 59 ; en cas d'égalité en tête, finale jusqu'au 24 décembre à 20 h/.test(t), "règle affichée (" + th + ") : barème 5·3·2·1, 1er vote jusqu'au 23 à 23 h 59, finale jusqu'au 24 à 20 h", t.slice(-420));
       ok(/📸 Les 5 photos sont là : à toi de voter !/.test(t) && /2 votes sur 5/.test(t), "vote dès les 5 photos (" + th + ") : le message bien visible et « 2 votes sur 5 »", t.slice(0, 140));
       await zoneEnBas(p); await cap(p, "ph-4-vote-5-photos-" + th);
       ok(await p.$eval('[data-ph-classer="' + TOKS[0] + '"]', e => e.disabled) && await p.$eval("[data-ph-voter]", e => e.disabled), "sa propre photo n'est pas choisissable ; « Valider » attend le top 4");
@@ -132,6 +142,25 @@ const zoneEnBas = p => p.evaluate(() => { const z = document.querySelector(".ph-
       const roi = await p.evaluate(() => htmlCourseRoi());
       ok(/avr-ph[^>]*>📸 \+2/.test(roi) && /Kévin/.test(roi), "course au roi de Noël : « 📸 +2 » à côté de Kévin (bonus du serveur ajouté aux points)");
       ok(!(await deborde(p)).length, "rien ne déborde (résultat, " + th + ")", await deborde(p)); ok(!err.length, "0 erreur JS", err); await ctx.close(); }
+    { const { ctx, p, err, posts } = await page(b, { session: { role: "admin" }, adminOn: true, vue: "finale", sombre });
+      await ouvrir13(p); await p.waitForTimeout(800); const t = await p.textContent(".ph-zone");
+      ok(/⚖️ Égalité ! Finale entre 2 photos : à toi de départager/.test(t) && (await p.$$(".ph-it")).length === 2 && /1 voix sur 3/.test(t) && /24 décembre à 20 h/.test(t), "⚖️ finale (" + th + ") : le message bien visible, les 2 photos à égalité seulement, « 1 voix sur 3 », limite le 24 à 20 h", t.slice(0, 200));
+      ok(!/Kévin|Clément|Devlin|Nicolas|pts/.test(t) && await p.$eval("[data-ph-fvoter]", e => e.disabled), "finale anonyme (aucun nom, aucun point) ; « Valider » attend un choix");
+      await p.click('[data-ph-finale="' + TOKS[1] + '"]'); await p.click('[data-ph-finale="' + TOKS[2] + '"]');
+      ok((await p.$$(".ph-it.choisie")).length === 1 && await p.$eval('[data-ph-finale="' + TOKS[2] + '"]', e => e.classList.contains("choisie")), "une seule photo choisie à la fois (une voix)");
+      await zoneEnBas(p); await cap(p, "ph-9-finale-" + th);
+      await p.click("[data-ph-fvoter]"); await p.waitForTimeout(600); const v = posts.find(c => c.op === "voter");
+      ok(v && v.choix === TOKS[2] && !v.ordre && /2 voix sur 3/.test(await p.textContent(".ph-zone")), "le choix part au serveur (une voix) : « 2 voix sur 3 · ✓ tu as choisi »", v);
+      ok(!(await deborde(p)).length, "rien ne déborde (finale, " + th + ")", await deborde(p)); ok(!err.length, "0 erreur JS", err); await ctx.close(); }
+    { const { ctx, p, err } = await page(b, { session: { role: "admin" }, adminOn: true, vue: "finaleAuteur", sombre });
+      await ouvrir13(p); await p.waitForTimeout(700); const t = await p.textContent(".ph-zone");
+      ok(/Ta photo est en finale : les autres départagent/.test(t) && !(await p.$("[data-ph-fvoter]")) && await p.$$eval(".ph-it", l => l.every(x => x.disabled)), "auteur en finale (" + th + ") : prévenu, aucun bouton pour voter", t.slice(0, 120));
+      await zoneEnBas(p); await cap(p, "ph-10-finale-auteur-" + th); ok(!err.length, "0 erreur JS", err); await ctx.close(); }
+    { const { ctx, p, err } = await page(b, { session: { role: "admin" }, adminOn: true, vue: "exaequo", sombre, bonus: true });
+      await ouvrir13(p); await p.waitForTimeout(800); const t = await p.textContent(".ph-zone");
+      ok(/Ex aequo ! Kévin et Clément gagnent le concours photo : \+2 points chacun/.test(t) && (await p.$$(".ph-res li.or")).length === 2 && /finale : 1 voix/.test(t) && /cartes postales/.test(t), "résultat ex aequo (" + th + ") : les 2 gagnants, +2 chacun, voix de la finale, toutes cartes postales", t.slice(0, 200));
+      await zoneEnBas(p); await cap(p, "ph-11-exaequo-" + th);
+      ok(!(await deborde(p)).length, "rien ne déborde (ex aequo, " + th + ")", await deborde(p)); ok(!err.length, "0 erreur JS", err); await ctx.close(); }
     // la vitrine et le lien des stats
     { const { ctx, p, err } = await page(b, { session: { role: "perso", nom: "Théo" }, nouveaux: [13], cartes: true, sombre });
       await p.evaluate(() => ouvrirVitrine("montrer")); await p.waitForTimeout(1500);

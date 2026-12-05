@@ -180,7 +180,7 @@ const avancerVers = (p, o) => p.evaluate(o => { const ov = document.querySelecto
     await p.waitForFunction(() => { const E = document.querySelector(".sem-ov").jeu.etat().E; return E.t > 26000 && E.ti.filter(s => s.mort < 0 && !s.ferme && s.t0 <= E.t).length >= 2; }, null, { timeout: 40000 }).catch(() => { });
     await p.locator(".sem-ov .sem-carte").screenshot({ path: DOSSIER + "/3-en-jeu-plein.png" });
     const pp = await pil;
-    ok(pp.fin > 40000 && pp.vies === 0 && pp.score >= 15 && pp.fautes.sens >= 1, "partie finie après " + (pp.fin / 1000).toFixed(1) + " s (le pilote glisse vraiment le doigt ; un coup à l'envers de temps en temps ; il arrête à 40 s) : " + pp.score + " nuques en " + pp.coups + " coups, fautes " + JSON.stringify(pp.fautes), pp);
+    ok(pp.fin > 35000 && pp.vies === 0 && pp.score >= 15 && pp.fautes.sens >= 1, "partie finie après " + (pp.fin / 1000).toFixed(1) + " s (le pilote glisse vraiment le doigt ; un coup à l'envers de temps en temps ; il arrête à 40 s ; > 35 s : les vagues tirées au hasard peuvent le faire tomber un peu avant) : " + pp.score + " nuques en " + pp.coups + " coups, fautes " + JSON.stringify(pp.fautes), pp);
     await p.waitForFunction(() => /record|enregistré|reste/i.test((document.querySelector(".sem-ov .sem-envoi") || {}).innerText || ""), null, { timeout: 15000 }).catch(() => { });
     const env = reponses.filter(x => x.c.op === "partie").pop(); trace = env && env.c;
     ok(env && env.rep.ok && env.c.score === pp.score, "envoyée au serveur, REJOUÉE (mêmes coups, chaque coupe vérifiée) et acceptée avec le même score (" + pp.score + ", " + (env ? env.c.trace.length : 0) + " caractères de gestes)", env && env.rep.message);

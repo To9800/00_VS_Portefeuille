@@ -4521,3 +4521,8 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 @media (prefers-reduced-motion: reduce) { .tete .houx-scint { animation: none; } }
 .av-rf-i > svg { width: 112px; max-width: 112px; }
 .av-rf-o small { white-space: nowrap; }
+/* 🎅 (Théo, 05/12/2026) la voiture à la livrée du roi, plus grande et moins floue : on devine une voiture rouge et or */
+.av-rf-l { flex-wrap: wrap; row-gap: 6px; }
+.av-rf-o.av-rf-v { order: -1; flex: 0 0 100%; }
+.av-rf-v .av-rf-i { height: auto; filter: blur(2.2px) saturate(1.35); }
+.av-rf-v .av-rf-i > svg { width: 220px; max-width: 100%; max-height: none; height: auto; }

@@ -465,7 +465,7 @@ const JEUX_AVENT = {
         if (t.vie <= 1e-6) { if (t.type === "lutin" && !t.touche) G.perdre(true); t.type = ""; } });
       // 🧭 même parcours : un abri est « réservé » jusqu'à la fin normale de son occupant (t.res), même si le joueur l'a touché avant ;
       // le choix de l'abri, lutin ou renne et l'attente suivante viennent de G.rp, aux instants nominaux tn (jamais de l'image ni des touchers)
-      while (S.p <= 0) { const tn = G.t + S.p, libres = S.tr.filter(t => !t.type && !(t.res > tn + 1e-6));
+      while (S.p <= 0) { const tn = G.t + S.p, libres = S.tr.filter(t => !t.type && !(t.res + .45 > tn + 1e-6));   // 06/12 (Théo) : un abri reste vide 0,45 s après son occupant, sinon à grande vitesse un renne surgit pile où l'on tape le lutin qui vient de partir
         // ✅ un lutin n'est lancé que si TOUS les lutins en cours restent touchables (0,25 s pour voir, un geste par 0,18 s) ; sinon c'est un renne (un piège)
         if (libres.length) { const t = libres[Math.floor(G.rp() * libres.length)], vie = Math.max(.45, 1.4 - tn * .012); let type = G.rp() < Math.min(.6, .2 + tn * .001) ? "renne" : "lutin";
           if (type === "lutin" && !avFile(S.pl, tn, [tn + .05 + AV_REACTION, tn + vie - .04])) type = "renne";

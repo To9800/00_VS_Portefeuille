@@ -128,7 +128,8 @@ const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector
       M.geste(E, [b + (o.decal || 0)]); M.avancer(E, b + (o.decal || 0) + M.CHUTE); }
     const t = E.tc + (o.dans || 400); E.t = t; G.t = t / 1000; }
   else { while (E.m.k < o.k && !E.finA) { const t = E.m.Tc + 5; M.avancer(E, t); M.geste(E, [t, E.m.place]); }
-    const m = E.m, t = o.quand === "indice" ? m.th + 250 : o.quand === "montre" ? m.T0 + 500 : o.quand === "double" ? (m.pas.find(x => x.paires.length > 1) || m.pas[1]).t0 + Math.round(m.D / 2) : m.Tm + Math.round(m.D * 1.5); E.t = t; G.t = t / 1000; }
+    const m = E.m, tri = m.pas.find(x => x.paires.length > 2), vg = m.pas.slice().reverse().find(x => (x.peintes || []).length >= (o.toutes ? m.N : 2));
+    const t = o.quand === "triple" && tri ? tri.t0 + Math.round(m.D / 2) : o.quand === "vague" && vg ? vg.t0 + m.D + 120 : o.quand === "indice" ? m.th + Math.min(250, m.ind - 80) : o.quand === "montre" ? m.T0 + 500 : o.quand === "double" ? (m.pas.find(x => x.paires.length > 1) || m.pas[1]).t0 + Math.round(m.D / 2) : m.Tm + Math.round(m.D * 1.5); E.t = t; G.t = t / 1000; }
   return true; }, o);
 
 (async () => {
@@ -365,7 +366,25 @@ const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector
     const S = sombre ? "-sombre" : "";
     // les moments forts (partie avancée d'un coup ; l'aperçu n'envoie rien)
     const moments = [["202707-1", { jeu: "cartes", n: 13, dans: 500 }, "5-cartes-vent"], ["202707-1", { jeu: "cartes", n: 19, dans: 900 }, "5-cartes-reine"], ["202707-1", { jeu: "cartes", n: 19, dans: 900, face: true }, "5-cartes-reine-de-face"], ["202707-1", { jeu: "cartes", n: 34, decal: 12, dans: 600 }, "5-cartes-etroit"],
-      ["202703-1", { jeu: "tasses", k: 0, quand: "melange" }, "5-tasses-manche-1"], ["202703-1", { jeu: "tasses", k: 4, quand: "montre" }, "5-tasses-sourire-depart"], ["202703-1", { jeu: "tasses", k: 8, quand: "double" }, "5-tasses-6-double"], ["202703-1", { jeu: "tasses", k: 10, quand: "indice" }, "5-tasses-sourire-melange"]];
+      ["202703-1", { jeu: "tasses", k: 0, quand: "melange" }, "5-tasses-manche-1"], ["202703-1", { jeu: "tasses", k: 4, quand: "montre" }, "5-tasses-sourire-depart"], ["202703-1", { jeu: "tasses", k: 8, quand: "double" }, "5-tasses-6-double"], ["202703-1", { jeu: "tasses", k: 10, quand: "indice" }, "5-tasses-sourire-melange"],
+      ["202703-1", { jeu: "tasses", k: 9, quand: "triple" }, "5-tasses-manche-10-trois-echanges"], ["202703-1", { jeu: "tasses", k: 14, quand: "vague", toutes: true }, "5-tasses-manche-15-toutes-repeintes"]];
+    { // 😺 dès la manche 7 (plus rien au départ) : le sourire dessiné pendant la pause est AU-DESSUS de la tasse où se trouve le chat à cet instant
+      const l = [];
+      for (const k of [6, 7, 9, 11, 14, 19]) {
+        await p.evaluate(c => ouvrirSemaine(c, { apercu: true }), "202703-1"); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
+        await p.click(".sem-ov [data-semj='go']"); await p.waitForTimeout(100);
+        await avancerVers(p, { jeu: "tasses", k, quand: "melange" });
+        l.push(await p.evaluate(() => { const G = document.querySelector(".sem-ov").jeu.etat(), E = G.E, m = E.m, h = Math.floor(m.pas.length / 4);
+          // la place du chat juste avant l'arrêt : son départ, puis les échanges 0 … h−1 appliqués un à un (sans regarder m.pas[h].avant)
+          let ici = m.depart; for (let s = 0; s < h; s++) for (const q of m.pas[s].paires) { if (q[0] === ici) { ici = q[1]; break; } if (q[1] === ici) { ici = q[0]; break; } }
+          const vus = [], av = window.tassesChat; window.tassesChat = function (c, x, y, a, seul) { vus.push({ x, seul }); return av.apply(this, arguments); };
+          const cv = document.createElement("canvas").getContext("2d"), t0 = E.t; E.t = m.th + Math.floor(m.ind / 2); G.V.msg = null;
+          try { PJ_JEUX.tasses.dessin(G, cv, 0); } finally { window.tassesChat = av; E.t = t0; }
+          const P = tassesPlaces(m.N), s = vus.filter(v => v.seul);
+          return { k: m.k, mode: m.mode, h, pause: m.pas[h].t0 - m.th === m.ind && m.ind >= 350, ind: m.ind, ici, dessine: s.length === 1 ? P.x.findIndex(x => Math.abs(x - s[0].x) < .5) : -2, n: s.length }; }));
+        await p.evaluate(() => fermerSemaine()); await p.waitForTimeout(150);
+      }
+      ok(l.every(v => v.mode === 2 && v.pause && v.n === 1 && v.dessine === v.ici), "😺 manches 7, 8, 10, 12, 15, 20 (" + (sombre ? "sombre" : "clair") + ") : pendant la pause, le sourire est dessiné au-dessus de la tasse où est le chat à cet instant (échange n° ⌊K/4⌋), et la pause dure le temps du sourire (≥ 0,35 s)", l); }
     for (const [cle, o, nom] of moments) {
       await p.evaluate(c => ouvrirSemaine(c, { apercu: true }), cle); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
       await p.click(".sem-ov [data-semj='go']"); await p.waitForTimeout(200);
@@ -404,13 +423,31 @@ const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector
       ok(nd > 1000 && nx === 0 && vraie.every(m => croise(m) === 0), "chat sous les tasses : sur 300 parties inventées (" + nm + " manches, " + nd + " doubles échanges) et la vraie partie de mars, deux tasses de deux échanges différents ne sont jamais au même endroit au même instant (2e échange toujours tout d'un côté du 1er)", { nx, nd });
       ok(rep > 1000 && nc === 0 && vraie.every(m => memeCoul(m) === 0) && MT.COULEURS === 8, "chat sous les tasses : 8 couleurs, une tasse repeinte prend toujours une couleur absente : jamais deux tasses de la même couleur sur la table (" + rep + " tasses repeintes vérifiées)", { nc, rep });
       const v12 = vraie[11]; ok(v12 && croise(v12) === 0 && memeCoul(v12) === 0, "la vraie partie de mars (202703-1), manche 12 : plus de croisement ni de couleur en double", v12 && v12.pas.map(p => p.paires)); }
-    ok(MC.demi(0) > 2 * MC.demi(70) && MC.pleine(0) > 1.5 * MC.pleine(80) && MT.duree(0) > 1.6 * MT.duree(20) && MT.nbTasses(20) === 6 && MT.nbEch(20) >= 3 * MT.nbEch(0), "la montée : la carte se balance de plus en plus vite et rapetisse ; plus de tasses, plus d'échanges, plus vifs");
+    ok(MC.demi(0) > 2 * MC.demi(70) && MC.pleine(0) > 1.5 * MC.pleine(80) && MT.duree(0) > 1.6 * MT.duree(20) && MT.nbTasses(20) === 7 && MT.nbEch(20) >= 3 * MT.nbEch(0), "la montée : la carte se balance de plus en plus vite et rapetisse ; plus de tasses, plus d'échanges, plus vifs");
     { // 🎩 Théo (05/12/2026) : « il ne faut pas que le jeu commence à devenir intéressant à partir de 30 s » : la 1re manche est déjà vraiment mélangée
       const m1 = []; for (let i = 0; i < 200; i++) { const E = MT.nouvelle("essai·" + i); m1.push(E.m); }
       const loin = m1.filter(m => m.pas.some(p => Math.abs(p.paires[0][0] - p.paires[0][1]) > 1)).length, bouge = m1.filter(m => m.place !== m.depart).length;
       const E = MT.nouvelle(G2); E.ev = null; let t30 = 0; while (E.m.T0 < 30000) { MT.geste(E, [E.m.Tc + 700, E.m.place]); } t30 = E.m.k;
       ok(MT.nbTasses(0) >= 4 && MT.nbEch(0) >= 5 && MT.duree(0) <= 500 && loin >= 150 && bouge >= 140 && t30 >= 4 && MT.mode(t30) >= 1,
         "tasses : dès la 1re manche, " + MT.nbTasses(0) + " tasses et " + MT.nbEch(0) + " échanges de " + MT.duree(0) + " ms entre n'importe quelles tasses (" + loin + "/200 manches 1 ont un échange par-dessus une tasse ; le chat change de place dans " + bouge + "/200) ; à 30 s de jeu parfait, déjà la manche " + (t30 + 1) + " (le sourire seul)", { loin, bouge, t30 }); }
+    { // 🔥 au-delà de la 10e manche (Théo, 05/12/2026) : ça monte encore à chaque manche, sans plafond, toujours faisable
+      const pal = [9, 11, 14, 19].map(k => ({ manche: k + 1, tasses: MT.nbTasses(k), echanges: MT.nbEch(k), ms: MT.duree(k), sourire: MT.indice(k), triples: MT.triples(k), vagues: MT.vague(k), toutes: MT.toutes(k), peintures: MT.peintures(k) }));
+      console.log("   chat sous les tasses · paliers des manches 10, 12, 15, 20 : " + JSON.stringify(pal));
+      const [a, b, c, e] = pal, P = MT.PALIERS, monte = (f, d) => d.every((x, i) => !i || f(x) >= f(d[i - 1]));
+      ok(P.triples === 9 && P.vague === 11 && P.sept === 12 && P.toutes === 14 && a.echanges === 21 && e.echanges > c.echanges && c.echanges > b.echanges && b.echanges > a.echanges && a.tasses === 6 && c.tasses === 7 && e.tasses === 7 &&
+        pal.every(x => x.ms === 280 && x.sourire >= 350) && a.sourire < 650 && e.sourire < c.sourire && c.sourire < a.sourire && a.triples > 0 && b.vagues > 0 && a.vagues === 0 && c.toutes > 0 && b.toutes === 0 && monte(x => x.triples, pal) && monte(x => x.peintures, pal) && e.peintures > c.peintures,
+        "tasses, paliers : manche 10 trois échanges à la fois et sourire plus bref, 12 vagues de couleurs, 13 sept tasses, 15 toutes repeintes d'un coup ; 20 : encore plus d'échanges, de repeintures, un sourire plus bref (jamais < 0,35 s ni un échange < 0,28 s)", pal);
+      const v = { tri: 0, vague: 0, toutes: 0, manches: 0, faux: 0 };
+      for (let i = 0; i < 60; i++) { const E = MT.nouvelle("dur·" + i); E.ev = null;
+        for (let k = 0; k < 22 && !E.fini; k++) { const m = E.m;
+          if (m.k >= 9) { v.manches++; for (const p of m.pas) { if (p.paires.length > 2) v.tri++; const n = (p.peintes || []).length; if (n >= m.N) v.toutes++; else if (n > 1) v.vague++; } }
+          // ce qu'un humain parfait voit suffit : le chat au départ (ou son sourire à la pause), puis il suit chaque échange de 0,28 s au moins
+          let ici = m.mode === 2 ? -1 : m.depart, h = m.mode === 2 ? Math.floor(m.pas.length / 4) : 0;
+          for (let s = 0; s < m.pas.length; s++) { if (s === h && m.mode === 2) ici = m.pas[s].avant.indexOf(m.chat);
+            if (ici >= 0) for (const q of m.pas[s].paires) { if (q[0] === ici) { ici = q[1]; break; } if (q[1] === ici) { ici = q[0]; break; } } }
+          if (ici !== m.place || m.D < 280 || (m.mode === 2 && m.ind < 350)) v.faux++;
+          MT.avancer(E, m.Tc); MT.geste(E, [m.Tc + 400 + (k * 37 + i) % 300, m.place]); } }
+      ok(v.faux === 0 && v.tri > 500 && v.vague > 100 && v.toutes > 50, "tasses : 60 parties de 22 manches (" + v.manches + " manches après la 10e) : " + v.tri + " pas à trois échanges, " + v.vague + " vagues, " + v.toutes + " repeintures de toutes les tasses ; un humain parfait qui suit des yeux trouve TOUJOURS le chat", v); }
     const st = (bot, gr, o) => { const l = []; for (let s = 1; s <= 20; s++) l.push(bot(gr, Object.assign({ seed: s }, o)).fin / 1000); l.sort((a, b) => a - b); return Math.round(l[10]); };
     const d = { cDeb: st(X.botCartes, G1ref, { sig: 80, reac: 700, vent: .7, lapse: .1 }), cMoy: st(X.botCartes, G1ref, { sig: 40, reac: 450, vent: .4, lapse: .04 }), cBon: st(X.botCartes, G1ref, { sig: 20, reac: 350, vent: .2, lapse: .015 }),
       tDeb: st(X.botTasses, G2, { err: .12, sourire: .85, indice: .7 }), tMoy: st(X.botTasses, G2, { err: .04, sourire: .95, indice: .85 }), tBon: st(X.botTasses, G2, { err: .008, sourire: .99, indice: .98 }) };

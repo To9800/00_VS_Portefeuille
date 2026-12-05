@@ -329,8 +329,10 @@ function jeuPJ(zone, id, o) {
     if (!vivant || !cv.isConnected) { vivant = false; return; }
     raf = requestAnimationFrame(boucle);
     if (document.hidden) { last = 0; return; }
-    // un appareil qui rame ne fait pas jouer au ralenti ; au-delà d'une demi-seconde bloquée : pause (jamais une vie perdue sur un blocage)
-    const brut = last ? (ts - last) / 1000 : 0, dt = brut > .5 ? 0 : brut; last = ts;
+    // un appareil qui rame ne fait pas jouer au ralenti ; au-delà d'une demi-seconde bloquée : pause (jamais une vie perdue sur un blocage).
+    // def.pasMax (s, option d'un jeu à suivre des yeux) : une image en retard n'avance le jeu que de pasMax (le jeu ralentit un instant au
+    // lieu de sauter : jamais une tasse qui « saute » d'une place à l'autre sur un à-coup du téléphone)
+    const brut = last ? (ts - last) / 1000 : 0, dt = brut > .5 ? 0 : def.pasMax ? Math.min(brut, def.pasMax) : brut; last = ts;
     try {
       G.horloge += dt; if (G.V.flash > 0) G.V.flash = Math.max(0, G.V.flash - dt);
       if (G.enJeu && !G.fin && G.depart && G.depart.ok && Date.now() - G.parti > PJ_PAUSE_MAX) { tropLongue(); return; }

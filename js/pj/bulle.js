@@ -222,8 +222,8 @@ function bulleDessin(G, c, dt) {
   for (let i = V.eclats.length - 1; i >= 0; i--) { const d = V.eclats[i]; d.v -= dt; if (d.v <= 0) { V.eclats.splice(i, 1); continue; }
     if (!reduit) { d.vy += 300 * dt; d.x += d.vx * dt; d.y += d.vy * dt; } c.globalAlpha = Math.min(1, d.v * 2); c.fillStyle = d.col; c.beginPath(); c.arc(d.x, d.y, d.r, 0, 7); c.fill(); } c.globalAlpha = 1;
   bulleOuvrier(c, 276, 330, humeur, h);
-  // le palier, toujours écrit en bas à gauche (sur le plancher, loin de la bulle)
-  if (B) { c.fillStyle = "rgba(0,0,0,.55)"; avRond(c, 8, 300, 78, 24, 12); c.fill(); avTexte(c, "⬆️ Palier " + (B.p + 1), 47, 312, 12, "#FFE27A"); }
+  // le palier, toujours écrit en bas à gauche (sur la rive, sous le bas de la bulle : elle n'y va jamais)
+  if (B) { c.fillStyle = "rgba(0,0,0,.6)"; avRond(c, 6, 330, 80, 22, 11); c.fill(); avTexte(c, "⬆️ Palier " + (B.p + 1), 46, 341, 12, "#FFE27A"); }
   // l'annonce d'un nouveau palier (pendant sa petite pause : la bulle n'est pas encore là ; au-dessus du cercle)
   if (G.enJeu && B && B.pal && !B.fin && !gonfle) { c.fillStyle = "rgba(0,0,0,.66)"; avRond(c, 22, 116, 276, 48, 14); c.fill();
     avTexte(c, "⬆️ Palier " + (B.p + 1) + " !", 160, 132, 17, "#FFE27A"); avTexte(c, bullePalierMot(B.p), 160, 152, 11, "#FFF3DA"); }

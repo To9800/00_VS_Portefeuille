@@ -104,8 +104,7 @@ function htmlOngletsJeux() {
 }
 function htmlPageJeux() {
   return htmlOngletsJeux() + '<div class="jx-mj"></div><div class="jx-page">' +
-    (jxTresorVisible() && TRESORS.prochain ? '<p class="jx-tresor jx-tresor-bientot"><span>🗝️ <b>La chasse au trésor de ' + esc(MOIS_L[(TRESORS.prochain.mois || 1) - 1]) + " ouvre le " + (TRESORS.prochain.ouvre % 100) + '</b><small>l\'énigme et la cachette arrivent ce jour-là, à 0 h, sur la piste de 🏁 Bourse › Course</small></span></p>' : "") +
-    (jxTresorVisible() && !TRESORS.prochain ? '<button type="button" class="jx-tresor" data-jx-tresor><span>🗝️ <b>La chasse au trésor du mois</b><small>elle se joue sur la piste, dans 🏁 Bourse › Course</small></span><i aria-hidden="true">›</i></button>' : "") +
+    '<div class="jxf-zone">' + jxHtmlJouer() + "</div>" +   // 🗝️ (Théo, 05/12/2026) la fouille du mois, avec son cadenas jusqu'au 16 ; 🛠️ l'aperçu des jeux de l'admin en simulation
     '<section class="jx-stats" aria-label="Les jeux de Noël">' + htmlJeuxOnglet() + "</section></div>";
 }
 /** la carte du mini-jeu du mois (2027) : la même que sur la page Course ; rien s'il n'y en a pas ce mois-ci */
@@ -117,6 +116,108 @@ function jxPoserMJ() {
     if (z.querySelector(".mj-carte")) return;
     z.insertAdjacentHTML("afterbegin", P.carte(C, C.etat, {})); brancherCarteMJ(z.firstElementChild, C, null);
   } catch (e) { /* jamais bloquant */ }
+}
+
+/* ---------- 🗝️ LA FOUILLE DU MOIS sur 🎮 Jeux › Jouer (Théo, 05/12/2026 : « mettre aussi un cadenas le 16, pour dire que ça arrive également ») ----------
+   Chaque mois de 2027, dans l'ordre : 🎮 le grand jeu dès le 1er · 🎯 le petit jeu le 8 (avant : carte floutée « 🔒 ouvre le 8 », js/17-semaine.js)
+   · 🗝️ la fouille (chasse au trésor) le 16. Avant le 16 : une carte VERROUILLÉE (« 🔒 ouvre le 16 ») qui ne dit RIEN de la fouille (ni énigme,
+   ni lieu, ni indice : le serveur ne les donne pas avant, VS_TRESOR_JOUR_OUVERTURE = 16, app_scripts/versus/Tresors.js) ; dès le 16 : la carte
+   ouverte, qui mène à la piste. Décembre 2026 (tour de chauffe) : ouverte dès le 1er. Pas de fouille après décembre 2027 : pas de carte.
+   Le calendrier est dans l'appli (JX_FOUILLE) ; le serveur a le dernier mot (TRESORS.prochain = encore fermée).
+   🛠️ Admin (double sécurité apercuAutorise : rôle admin du serveur ET mode admin allumé) :
+   · « Vue joueur » à une date : en simulation, rien n'est demandé au serveur ; les 3 jeux du mois sont donc redessinés ici tels qu'un joueur les voit
+     ce jour-là, cadenas compris (la carte du petit jeu est celle de js/17-semaine.js ; « ▶ Jouer » ouvre son aperçu, rien n'est envoyé) ;
+   · « Tout afficher » : un aperçu des jeux de 2027, mois par mois, tout ouvert, avec les boutons des aperçus existants.
+   Test : outils-tests/tjouer-cadenas.js */
+const JX_FOUILLE = { debut: 202612, fin: 202712, jour: 16, des: 202701 };
+const JX_AP = { mois: 202701 };   // le mois montré par l'aperçu « Tout afficher »
+/** aujourd'hui à Paris (aaaammjj), à l'heure du serveur quand elle est connue (la même horloge que le petit jeu) */
+function jxJour() { try { return typeof semNum === "function" ? semNum() : aujNum(); } catch (e) { return aujNum(); } }
+/** « de janvier », « d'avril » */
+function jxDuMois(m) { const n = MOIS_L[m % 100 - 1]; return /^[aeiouéè]/.test(n) ? "d'" + n : "de " + n; }
+/** « sam. 16 janv. » ou « samedi 16 janvier » */
+function jxJ(j, long) { const d = new Date(Math.floor(j / 10000), Math.floor(j / 100) % 100 - 1, j % 100); return d.toLocaleDateString("fr-FR", long ? { weekday: "long", day: "numeric", month: "long" } : { weekday: "short", day: "numeric", month: "short" }); }
+function jxDernier(m) { return new Date(Math.floor(m / 100), m % 100, 0).getDate(); }
+/** la fouille du mois aaaamm : { mois, debut, fin (aaaammjj) } ; null pour un mois sans fouille */
+function jxFouilleDe(mois) {
+  if (!(mois >= JX_FOUILLE.debut && mois <= JX_FOUILLE.fin) || mois % 100 < 1 || mois % 100 > 12) return null;
+  return { mois, debut: mois * 100 + (mois >= JX_FOUILLE.des ? JX_FOUILLE.jour : 1), fin: mois * 100 + jxDernier(mois) };
+}
+/** l'admin regarde l'appli comme un joueur (vue joueur, date simulée) ; « Tout afficher » (aperçu de la saison, pour de vrai) */
+function jxSimAdmin() { try { return simulation() && apercuAutorise(); } catch (e) { return false; } }
+function jxApercuTout() { try { return !simulation() && apercuAutorise() && typeof apercuSaison === "function" && apercuSaison(); } catch (e) { return false; } }
+/** ce que montre la zone « 🗝️ » de 🎮 Jouer (sous le grand jeu et le petit jeu) */
+function jxHtmlJouer() {
+  try {
+    const j = jxJour(), mois = Math.floor(j / 100), F = jxFouilleDe(mois), sim = jxSimAdmin();
+    let h = sim ? jxHtmlGrandSim(mois) + jxHtmlPetitSim() : "";
+    if (F && (sim || (typeof tresorsOuverts === "function" && tresorsOuverts()))) h += jxHtmlFouille(F, j);
+    if (jxApercuTout()) h += jxHtmlApercu();
+    return h;
+  } catch (e) { return ""; }
+}
+function jxTeteCarte(t, s) { return '<div class="jxf-h"><b>' + t + "</b><small>" + s + "</small></div>"; }
+const JX_PTS = " · au classement 🎮 des jeux, le 1er gagne 5 points (2e : 3, 3e : 2, 4e : 1)";
+/** 🗝️ la carte de la fouille : verrouillée avant son jour (rien d'autre que son nom et sa date), ouverte ensuite */
+function jxHtmlFouille(F, j) {
+  let pro = null; try { pro = !simulation() && typeof TRESORS !== "undefined" && TRESORS ? TRESORS.prochain : null; } catch (e) { }
+  const avenir = j < F.debut || !!(pro && Number(pro.saison) * 100 + Number(pro.mois) === F.mois), jd = F.debut % 100, nom = "La fouille " + jxDuMois(F.mois);
+  const jours = "du " + jxJ(F.debut) + " au " + jxJ(F.fin);
+  const tete = jxTeteCarte("🗝️ La fouille du mois", esc(MOIS_L[F.mois % 100 - 1]) + " · la chasse au trésor, " + (jd > 1 ? "du " + jd + " au dernier jour du mois" : "tout le mois") + ", sur la piste de 🏁 Bourse › Course" + (F.mois >= JX_FOUILLE.des ? JX_PTS : ""));
+  if (avenir) return '<section class="jxf jxf-avenir" aria-label="' + esc(nom + " : ouvre le " + jxJ(F.debut, true)) + '">' + tete +
+    '<div class="jxf-l"><span class="jxf-v" aria-hidden="true"><i>🔎</i><span class="jxf-c">🔒 ouvre le ' + jd + '</span></span><span class="jxf-t"><b><span aria-hidden="true">🗝️</span> ' + esc(nom) + "</b><small>" + esc(jours) +
+    '</small><small class="jxf-d">🔒 ouvre le ' + esc(jxJ(F.debut, true)) + ", 0 h · l'énigme arrive ce jour-là</small></span></div></section>";
+  let det = "🔎 Ouverte : l'énigme t'attend sur la piste";
+  try { if (!simulation() && TRESORS && Array.isArray(TRESORS.l)) { const t = TRESORS.l.find(x => Number(x.saison) * 100 + Number(x.mois) === F.mois); if (t && (TRESORS.trouves || []).includes(t.circuit)) det = "✅ Trouvé ! Ton temps et ton rang sont sur la piste"; } } catch (e) { }
+  return '<section class="jxf jxf-ouvert" aria-label="' + esc(nom) + '">' + tete + '<div class="jxf-l"><span class="jxf-i" aria-hidden="true">🗝️</span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) +
+    '</small><small class="jxf-d">' + det + '</small></span><button type="button" class="btn acc jxf-b" data-jxf-piste>🔎 Fouiller</button></div></section>';
+}
+/** 🛠️ vue joueur simulée : le grand jeu du mois (sa vraie carte vient du serveur, qui n'est jamais appelé en simulation : une carte simple à sa place) */
+function jxHtmlGrandSim(mois) {
+  if (mois < 202701 || mois > 202712 || typeof ADM_MJ === "undefined") return "";
+  const G = ADM_MJ[mois % 100 - 1]; if (!G) return "";
+  return '<section class="jxf jxf-ouvert jxf-grand">' + jxTeteCarte("🎮 Le grand jeu du mois", esc(MOIS_L[mois % 100 - 1]) + " · tout le mois, du 1er au dernier jour" + JX_PTS) +
+    '<div class="jxf-l"><span class="jxf-i" aria-hidden="true">' + G[0] + '</span><span class="jxf-t"><b>Le grand jeu ' + jxDuMois(mois) + (G[3] ? " · " + esc(G[2]) : "") + "</b><small>du " + esc(jxJ(mois * 100 + 1)) + " au " + esc(jxJ(mois * 100 + jxDernier(mois))) +
+    '</small><small class="jxf-d">▶ ouvert · 👁️ simulation : sa vraie carte vient du serveur (pas appelé ici)</small></span></div></section>';
+}
+/** 🛠️ vue joueur simulée : la VRAIE carte du petit jeu (js/17-semaine.js), à la date simulée ; « ▶ Jouer » ouvre son aperçu (rien n'est envoyé) */
+function jxHtmlPetitSim() {
+  if (typeof htmlCarteSemaine !== "function" || typeof semSemaines !== "function") return "";
+  const L = semSemaines(); if (!L.length) return "";
+  const t = document.createElement("div"); t.innerHTML = htmlCarteSemaine();
+  t.querySelectorAll(".sem-l > li").forEach((li, i) => { const S = L[i]; if (S && li.classList.contains("sem-ouvert") && !li.querySelector("button"))
+    li.insertAdjacentHTML("beforeend", '<button type="button" class="btn acc sem-jouer" data-jx-semap="' + esc(S.cle) + '">▶ Jouer</button>'); });
+  return '<div class="jx-semsim">' + t.innerHTML + "</div>";
+}
+/** 🛠️ « Tout afficher » : les jeux de 2027, mois par mois, tout ouvert (les aperçus existants : rien n'est envoyé) */
+function jxHtmlApercu() {
+  const m = JX_AP.mois, i = m % 100 - 1, G = typeof ADM_MJ !== "undefined" ? ADM_MJ[i] : null, F = jxFouilleDe(m), dern = jxDernier(m);
+  const pj = typeof semApercuJeu === "function" ? semApercuJeu(m) : null, B = pj && typeof semDef === "function" ? semDef(pj) : null;
+  const du = a => "du " + a + " au " + dern + " " + MOIS[i], bt = (attr, lib) => '<button type="button" class="btn ghost jxf-b" ' + attr + ">" + lib + "</button>";
+  const li = (ico, t, s, b) => '<li><span class="jxf-i" aria-hidden="true">' + ico + '</span><span class="jxf-t"><b>' + t + "</b><small>" + s + "</small></span>" + b + "</li>";
+  const mois = Array.from({ length: 12 }, (_, k) => 202701 + k).map(x => '<button type="button" class="chip" data-jxap-mois="' + x + '" aria-pressed="' + (x === m) + '">' + MOIS[x % 100 - 1] + "</button>").join("");
+  const apMJ = G && (typeof apercuVisible !== "function" || apercuVisible("mj" + (i + 1)));
+  return '<section class="jxf jxf-ap" aria-label="Aperçu admin des jeux de 2027">' + jxTeteCarte("🛠️ Aperçu admin · les jeux de 2027", "Tout afficher : ici tout est ouvert, sans cadenas, et rien n'est envoyé. Les cadenas, date par date : 🛠️ Admin › 🧰 Outils › 📅 Date par date.") +
+    '<div class="chips adm-chips jxf-mois" role="group" aria-label="Mois de 2027">' + mois + '</div><ul class="jxf-ul">' +
+    li(G ? G[0] : "🎮", "🎮 Le grand jeu " + jxDuMois(m) + (G && G[3] ? " · " + esc(G[2]) : ""), du(1), apMJ ? bt('data-jxap-mj="' + m + '"', "▶ Aperçu") : "") +
+    (B ? li(B.ico, "🎯 Le petit jeu " + jxDuMois(m) + " · " + esc(B.nom), du(8), bt('data-jxap-sem="' + m + '-1"', "▶ Jouer")) : li("🎯", "🎯 Pas de petit jeu " + jxDuMois(m), "aucun n'est encore prévu ce mois-là", "")) +
+    (F ? li("🗝️", "🗝️ La fouille " + jxDuMois(m), du(F.debut % 100), bt("data-jxap-tres", "🔎 Bac à sable")) : "") + "</ul></section>";
+}
+/** redessine la zone (seulement si elle a changé) ; sel = le bouton à garder sous le doigt */
+function jxMajJouer(sel) {
+  try { const z = document.querySelector("#v-trophees .jxf-zone"); if (!z) return; const h = jxHtmlJouer(); if (z._h === h) return; z.innerHTML = h; z._h = h;
+    if (sel) { const n = z.querySelector(sel); if (n) n.focus({ preventScroll: true }); } } catch (e) { /* jamais bloquant */ }
+}
+function jxClicJouer(e) {
+  const b = e.target.closest && e.target.closest("button"); if (!b) return; const d = b.dataset;
+  if (d.jxfPiste !== undefined) { jxChoisir("bourse"); try { ETAT.podium = "gp"; GP_ETAPE = null; garder(); } catch (x) { } rendreTrophees();   // 🔎 la fouille se joue sur la piste
+    setTimeout(() => { const p = document.querySelector("#gp-piste"); if (p) p.scrollIntoView({ block: "center", behavior: reduit ? "auto" : "smooth" }); }, 300); return; }
+  if (!apercuAutorise()) return;   // 🛠️ tout ce qui suit est réservé à l'admin (double sécurité)
+  if (d.jxSemap) { ouvrirSemaine(d.jxSemap, { apercu: true }); return; }
+  if (d.jxapMois) { JX_AP.mois = +d.jxapMois; jxMajJouer('[data-jxap-mois="' + d.jxapMois + '"]'); return; }
+  if (d.jxapMj) { const m = +d.jxapMj; if (m === 202710) { if (typeof apercuTicket === "function") apercuTicket(); } else if (typeof apercuMJ === "function") apercuMJ(m); return; }
+  if (d.jxapSem) { ouvrirSemaine(d.jxapSem, { apercu: true }); return; }
+  if (d.jxapTres !== undefined) { jxChoisir("bourse"); try { ETAT.podium = "gp"; GP_ETAPE = null; garder(); } catch (x) { } rendreTrophees(); if (typeof ouvrirApercuTresor === "function") ouvrirApercuTresor(); }
 }
 
 /* ---------- 📊 les stats des jeux de Noël ---------- */
@@ -889,9 +990,7 @@ function brancherJeux(v) {
     z.addEventListener("change", e => { const s = e.target; if (!s || !s.dataset || !s.dataset.jxGsel) return; JX_COURBE[s.dataset.jxGsel] = s.value; refaire('[data-jx-gsel="' + s.dataset.jxGsel + '"]'); });
     const lire = e => { const s = e.target.closest && e.target.closest(".jx-svg"); if (s && z.contains(s)) jxLireCourbe(s, e); };
     z.addEventListener("pointerdown", lire); z.addEventListener("pointermove", e => { if (e.pointerType === "mouse" || e.buttons) lire(e); }); }
-  const t = v.querySelector("[data-jx-tresor]");
-  if (t) t.addEventListener("click", () => { jxChoisir("bourse"); try { ETAT.podium = "gp"; GP_ETAPE = null; garder(); } catch (e) { } rendreTrophees();
-    setTimeout(() => { const p = document.querySelector("#gp-piste"); if (p) p.scrollIntoView({ block: "center", behavior: reduit ? "auto" : "smooth" }); }, 300); });
+  const pg = v.querySelector(".jx-page"); if (pg && !pg._jxf) { pg._jxf = true; pg.addEventListener("click", jxClicJouer); }   // 🗝️ la fouille, 🛠️ l'aperçu des jeux (un seul écouteur : la zone se redessine)
 }
 if (typeof window.blocSaison === "function") { const f0 = window.blocSaison; window.blocSaison = function () {
   if (!jxActif()) return f0.apply(this, arguments);
@@ -908,6 +1007,7 @@ if (typeof window.rendreTrophees === "function") { const f0 = window.rendreTroph
   if (jxActif()) { try { const v = document.querySelector("#v-trophees"); if (v && typeof assurerRappelPortrait === "function") assurerRappelPortrait(v); } catch (e) { } jxPlaceSemaine(); }   // 🧘 la ligne « Fais ton portrait » dans le même dessin (plus de saut)
   return r; }; }
 if (typeof window.poserMJDOM === "function") { const f0 = window.poserMJDOM; window.poserMJDOM = function () { const r = f0.apply(this, arguments); if (jxActif() && jxMode() === "jeux") jxPoserMJ(); return r; }; }
+if (typeof window.poserTresorDOM === "function") { const f0 = window.poserTresorDOM; window.poserTresorDOM = function () { const r = f0.apply(this, arguments); try { if (jxActif() && jxMode() === "jeux") jxMajJouer(); } catch (e) { } return r; }; }   // 🗝️ les trésors sont arrivés : la carte de la fouille se met à jour
 /** 📊 (03/12, Théo) la carte « Bientôt dans l'appli », juste sous le calendrier (là où vivent la course au roi et les records) :
  *  posée dans le même dessin que le calendrier (rien ne saute) ; jamais dans la maquette de l'admin (il voit déjà tout) ;
  *  disparaît d'elle-même le jour où JX_ADMIN_SEUL passe à false (tout le monde a alors les vraies stats). Pas de date.

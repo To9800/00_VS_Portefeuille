@@ -639,8 +639,14 @@ function majVueJoueur() {
   if (vj) parts.push("👁️ Vue joueur (toi, sans admin)");
   if (window.DATE_SIM) parts.push("📅 Simulé au " + esc(new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })) + " · rien n'est envoyé");
   band.hidden = !parts.length;
-  band.innerHTML = parts.length ? "<span>" + parts.join(" · ") + '</span><button class="lien" type="button" id="simu-quitter">Revenir à l\'admin, aujourd\'hui</button>' : "";
-  const q = $("#simu-quitter"); if (q) q.addEventListener("click", () => { stock.del("versus.vueJoueur"); stock.del("versus.dateSim"); location.reload(); });
+  /* 📅 (Théo, 05/12/2026) en vue joueur à une date : ◀ la veille · le lendemain ▶ (allerDateSim, js/admin.js : double sécurité, rien n'est envoyé) et « Revenir au réel » */
+  let nav = "";
+  if (vj && window.DATE_SIM) { const iso = t => { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+    const t0 = new Date(window.DATE_SIM + "T12:00:00").getTime(), court = t => new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+    nav = '<button class="lien simu-j" type="button" data-simj="' + iso(t0 - 864e5) + '" aria-label="La veille, ' + esc(court(t0 - 864e5)) + '">◀ ' + esc(court(t0 - 864e5)) + '</button><button class="lien simu-j" type="button" data-simj="' + iso(t0 + 864e5) + '" aria-label="Le lendemain, ' + esc(court(t0 + 864e5)) + '">' + esc(court(t0 + 864e5)) + " ▶</button>"; }
+  band.innerHTML = parts.length ? "<span>" + parts.join(" · ") + '</span><span class="simu-nav">' + nav + '<button class="lien" type="button" id="simu-quitter">↩︎ Revenir au réel</button></span>' : "";
+  band.querySelectorAll("[data-simj]").forEach(b => b.addEventListener("click", () => { if (typeof allerDateSim === "function") allerDateSim(b.dataset.simj); }));
+  const q = $("#simu-quitter"); if (q) q.addEventListener("click", () => { stock.del("versus.vueJoueur"); stock.del("versus.dateSim"); stock.set("versus.apercuSaison", "0"); location.reload(); });
 }
 /* Lien direct vers le Stand (bouton des e-mails de rappel) : …/#stand */
 if (location.hash === "#stand") { ETAT.podium = "stand"; const ko = moisCarteOuvert(); if (ko) choisirSaison(ko === CHAUFFE_K ? SAISON.premiere - 1 : Math.floor(ko / 100)); garder(); history.replaceState(null, "", location.pathname + location.search + "#trophees"); }

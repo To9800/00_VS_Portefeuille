@@ -118,4 +118,24 @@ const SOUS = async (p, s) => { await p.evaluate(s => document.querySelector("#v-
     const n = await p.evaluate(() => { try { document.querySelector("#v-trophees .jx-tabs [data-jxo='objets']")?.click(); } catch (e) { } return jxButinOnglets() ? 1 : document.querySelectorAll("#v-trophees .jx-butin-tabs").length; });
     ok(n === 0, "un joueur garde le Butin d'avant (pas de sous-onglets)", n);
     ok(!err.length, "0 erreur JS (joueur)", err); await ctx.close(); }
+  // 🎖️ (Théo, 05/12/2026) la bascule ouverte : un JOUEUR voit les 4 sous-onglets, « À venir » quand c'est vide, rien de 2027 dévoilé
+  for (const sombre of [false, true]) { const tag = " (joueur, bascule ouverte" + (sombre ? ", sombre)" : ", clair)"), suf = sombre ? "-sombre" : "-clair";
+    const { ctx, p, err } = await page(b, { session: CLEMENT, quand: "2026-12-06T10:00:00", ouvertes: [1, 2, 3], sombre, dsf: 2, ls: { "versus.podMode": "jeux", "versus.jxOnglet": "jouer" } });
+    const avant = await p.evaluate(() => jxButinOnglets());
+    ok(avant === false, "joueur : bascule fermée = pas de sous-onglets" + tag, avant);
+    await p.evaluate(() => { BUTIN_ONGLETS_POUR_TOUS = true; });
+    await ONGLET(p, "objets");
+    const t = await p.evaluate(() => [...document.querySelectorAll("#v-trophees .jx-butin-tabs [data-jx-sous]")].map(x => x.dataset.jxSous).join(","));
+    ok(t === "coupe,mondes,objets,legendes", "joueur : les 4 sous-onglets, comme les Trophées" + tag, t);
+    await p.screenshot({ path: DOSSIER + "/j1-coupe" + suf + ".png" });
+    for (const s of ["mondes", "objets", "legendes"]) { await SOUS(p, s);
+      const r = await p.evaluate(() => { const z = document.querySelector("#v-trophees"); return { sel: (z.querySelector(".jx-butin-tabs [aria-selected='true']") || {}).dataset?.jxSous, av: !!z.querySelector(".jx-avenir"), txt: z.innerText, large: document.documentElement.scrollWidth <= 391 }; });
+      if (s === "mondes") ok(r.sel === s && r.av, "joueur : « Mondes » (vide avant 2027) affiche « À venir »" + tag, { sel: r.sel, av: r.av });
+      else if (s === "objets") ok(r.sel === s && (r.av || /À gagner|À toi/.test(r.txt)), "joueur : « Objets » range les souvenirs de l'Avent (ou « À venir » si rien)" + tag, { sel: r.sel, av: r.av });
+      else ok(r.sel === s && /roi des jeux de noël/i.test(r.txt), "joueur : « Légendes » montre le roi de Noël" + tag, r.sel);
+      ok(r.large && !/Pandora|Titans|Terre du Milieu|Wonka|Chocolaterie|Envers|janvier 2027/i.test(r.txt), "joueur : « " + s + " » sans débordement ni secret de 2027" + tag, r.txt.slice(0, 160));
+      await p.screenshot({ path: DOSSIER + "/j2-" + s + suf + ".png" }); }
+    const vide = await p.evaluate(() => BUTIN_A_VENIR("🎁", "x"));
+    ok(/À venir/.test(vide) && /jx-avenir/.test(vide), "un sous-onglet vide affiche « À venir »" + tag, vide);
+    ok(!err.length, "0 erreur JS" + tag, err); await ctx.close(); }
   await b.close(); console.log(ko.length ? "\n" + ko.length + " NON" : "\nTout OUI · captures : " + DOSSIER); process.exit(ko.length ? 1 : 0); })();

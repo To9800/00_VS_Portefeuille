@@ -223,5 +223,33 @@ const attendre = ms => new Promise(r => setTimeout(r, ms));
       ok(!e.ov && e.pas === "", q.slice(0, 10) + " : ni ouverture automatique ni pastille " + JSON.stringify(e)); ok(!P.err.length, "0 erreur JS " + JSON.stringify(P.err)); await P.ctx.close(); }
     { const o3 = { quand: "2026-12-03T08:00:00", session: CLEMENT }, P = await page(b, o3); await P.p.waitForTimeout(600); const e = await etat(P.p);
       ok(!e.ov, "sans demande explicite, les robots de test n'ont pas l'ouverture automatique (les autres tests restent tranquilles) " + JSON.stringify(e)); await P.ctx.close(); } }
+  // 7 · 🎅 (Théo, 05/12/2026) l'aperçu FLOU des récompenses du roi dans le calendrier : bascule fermée = rien chez un joueur ; ouverte = couronne, livrée, plaque floutées ; jamais après le 24
+  for (const sombre of [false, true]) { const tag = sombre ? " (sombre)" : " (clair)";
+    const { ctx, p, err } = await page(b, { quand: "2026-12-10T10:00:00", session: CLEMENT, sombre, ouvertes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] });
+    const ferme = await p.evaluate(() => [avRoiFlouVisible(), htmlRoiFlou()]);
+    ok(ferme[0] === false && ferme[1] === "", "7 · joueur, bascule fermée : pas d'aperçu flou" + tag);
+    await p.evaluate(() => { AV_ROI_FLOU_POUR_TOUS = true; ouvrirAvent(); }); await p.waitForTimeout(900);
+    const r = await p.evaluate(() => { const f = document.querySelector(".av-ov .av-roi-flou"); if (!f) return null; const i = [...f.querySelectorAll(".av-rf-i")];
+      return { n: i.length, flou: i.every(x => /blur/.test(getComputedStyle(x).filter)), houx: f.innerHTML.includes("#F2C94C") || f.innerHTML.includes("#F7CF55"), txt: f.innerText, large: document.documentElement.scrollWidth <= 391 }; });
+    ok(r && r.n === 3 && r.flou && r.houx && /Ce que gagnera le roi de Noël/i.test(r.txt) && r.large, "7 · bascule ouverte : couronne, livrée et plaque floutées dans le calendrier, sans débordement" + tag + " " + JSON.stringify(r && { n: r.n, flou: r.flou, houx: r.houx, large: r.large }));
+    await p.screenshot({ path: DOSSIER + "/roi-flou-calendrier" + (sombre ? "-sombre" : "") + ".png" });
+    const apres = await p.evaluate(() => { aventFige = () => true; return htmlRoiFlou(); });
+    ok(apres === "", "7 · après le 24 : plus d'aperçu flou" + tag);
+    ok(!err.length, "7 · 0 erreur JS " + JSON.stringify(err) + tag); await ctx.close(); }
+  // 8 · 👑 (Théo, 05/12/2026) la couronne de houx d'or bien visible + le halo doré du roi, partout où il apparaît ; Clément jamais
+  for (const sombre of [false, true]) { const tag = sombre ? " (sombre)" : " (clair)", COUR = process.env.COURONNE || "apres";
+    const o = { quand: "2027-01-05T10:00:00", session: KEVIN, sombre, ecurie: { Kévin: { equip: { finition: "houx", livree: "roinoel", plaque: "roinoel26" } } }, stock: { "versus.aventRoi": JSON.stringify({ roi: "Kévin", etoiles: { Kévin: 2, Clément: 1 } }), "versus.aventDores": JSON.stringify({ l: [], fin: true }) } };
+    const { ctx, p, err } = await page(b, o);
+    await p.evaluate(() => { document.querySelectorAll(".nvs, .m-fete, .tuto, .revel, .regles, .intro-mois, [class*='intro']").forEach(x => x.remove());
+      const noms = D.personnes.map(x => x.nom), big = h => '<div class="cap-big">' + h + "</div>";
+      document.body.insertAdjacentHTML("beforeend", '<div id="cap" style="position:fixed;inset:0;z-index:2147483647;background:var(--bg,Canvas);color:CanvasText;overflow:auto;padding:16px">' +
+        '<style>#cap .cap-big{display:inline-block;transform:scale(2.4);transform-origin:center;margin:46px}#cap .cap-l{display:grid;gap:8px;margin-top:8px}#cap .cap-r{display:flex;align-items:center;gap:10px;font-weight:700}</style>' +
+        '<b>👑 La couronne de houx d\'or</b><div style="display:flex;justify-content:space-around;align-items:center">' + big(avatar("Kévin")) + big(avatarCourse("Kévin")) + "</div>" +
+        '<b>Dans une liste de 5</b><div class="cap-l">' + noms.map(n => '<div class="cap-r">' + avatar(n) + n + "</div>").join("") + "</div></div>"); });
+    await p.waitForTimeout(700); await p.screenshot({ path: DOSSIER + "/couronne-" + COUR + (sombre ? "-sombre" : "") + ".png" });
+    if (COUR === "apres") { const h = await p.evaluate(() => ({ k: avatar("Kévin"), kc: avatarCourse("Kévin"), c: avatar("Clément"), cc: avatarCourse("Clément") }));
+      ok(/av-roi/.test(h.k) && /av-roi/.test(h.kc) && !/av-roi/.test(h.c) && !/av-roi/.test(h.cc), "8 · halo doré du roi sur Kévin (classement et course), jamais sur Clément" + tag);
+      ok(/houx-scint/.test(h.k) && /hx-grand/.test(h.k) && !/hx-grand/.test(h.c), "8 · couronne agrandie et scintillante sur le roi seulement" + tag); }
+    ok(!err.length, "8 · 0 erreur JS " + JSON.stringify(err) + tag); await ctx.close(); }
   await b.close(); console.log(ko.length ? "\n" + ko.length + " NON" : "\nTout est OUI"); process.exit(ko.length ? 1 : 0);
 })();

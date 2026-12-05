@@ -978,7 +978,7 @@ function rangerBulles(pos, ordre, W, H) {
    Les emplacements ne sont pas dans l'appli : le serveur ne les donne qu'à partir du 1er du mois du circuit (saison 2027),
    à tout le monde, admin compris. L'objet n'apparaît que de très près (zoom faible), superposé au décor ; un toucher le ramasse. ---------- */
 const TRESOR_DEBUT = 20261201, TRESOR_D = 60;   // distance (mètres du décor) en dessous de laquelle l'objet se montre (v16.64 : plus difficile, il faut zoomer au maximum et regarder au ras du sol ; v20.62 (Théo : « un pixel, le bon angle ») : 92 → 60 m)
-let TRESORS_J = 0;   /* v22.08 (chasse le 8, serveur V136) : le jour du dernier chargement ; un nouveau jour = on relit (le trésor du mois ouvre le 8 à 0 h) */
+let TRESORS_J = 0;   /* v22.08 (chasse, serveur V136 ; le 16 depuis V142) : le jour du dernier chargement ; un nouveau jour = on relit (le trésor du mois ouvre le 16 à 0 h) */
 let TRESORS = null, TRESORS_T = 0, TRESOR_EL = null, TRESOR_APERCU = null;   // v17.35 : TRESOR_APERCU = aperçu admin en cours sur la page Course (exemple inventé, rien n'est envoyé)
 function tresorsOuverts() { return aujNum() >= TRESOR_DEBUT && SOURCE === "api" && !simulation(); }
 async function chargerTresors() {

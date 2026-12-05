@@ -1,0 +1,258 @@
+<title>Plan des grands jeux</title>
+<meta charset="utf-8">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion calme : un cahier de chantier de jeux, à relire la semaine prochaine
+   IDEA un « carnet de borne d'arcade » : une fiche par cartouche (un mois), même plan pour chacune
+   PICTURE la frise juin → décembre, chaque mois une cartouche colorée avec son icône, fixe/aléatoire
+   COLOUR nuit violette #15112a, cartouches teintées par univers, or #ffc83d pour les décisions de Théo
+   TYPE Baloo 2 (titres) + system-ui
+   LAYOUT laptop : frise pleine largeur puis fiches en 2 colonnes (texte + encadré) ; téléphone : tout empilé */
+:root{color-scheme:dark;--bg:#15112a;--carte:#221a44;--bord:#3f3478;--ink:#f3f0ff;--doux:#c0b8e6;--or:#ffc83d;--ok:#7be0a0}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.band{padding-block:24px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1180px;margin:0 auto}
+h1{font:800 clamp(32px,5vw,48px)/1.05 "Baloo 2",system-ui,sans-serif;margin:0 0 6px}
+h2{font:800 clamp(26px,3.6vw,34px)/1.1 "Baloo 2",system-ui,sans-serif;margin:0 0 4px}
+h3{font-size:17px;margin:16px 0 4px;color:var(--or)}
+p{margin:0 0 8px;max-width:70ch}
+ul{margin:4px 0 8px;padding-left:1.2em}
+li{margin:2px 0}
+.chapo{color:var(--doux);font-size:17px}
+.frise{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:18px}
+.frise a{display:flex;flex-direction:column;gap:2px;text-decoration:none;color:var(--ink);background:var(--u);border-radius:14px;padding:10px;min-height:96px}
+.frise b{font:800 16px/1.1 "Baloo 2",system-ui,sans-serif}
+.frise span{font-size:13px;opacity:.92}
+.frise .ico{font-size:26px;line-height:1}
+.tag{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px;margin-top:auto;background:rgba(0,0,0,.35);width:max-content}
+.fiche{background:var(--carte);border:2px solid var(--bord);border-radius:20px;padding:20px;margin-top:18px;border-top:8px solid var(--u)}
+.fiche .mois{color:var(--doux);margin:0 0 10px}
+.cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px}
+.theo{background:rgba(255,200,61,.1);border:1px solid rgba(255,200,61,.45);border-radius:14px;padding:12px 14px}
+.theo h3{margin-top:0}
+.socle{background:var(--carte);border:2px solid var(--bord);border-radius:20px;padding:20px;margin-top:18px}
+.grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:14px}
+.grille>div{background:rgba(255,255,255,.04);border-radius:14px;padding:12px 14px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--bord);vertical-align:top}
+th{color:var(--doux);font-weight:600}
+td.j{white-space:nowrap;font-weight:700}
+.note{color:var(--doux);font-size:14px}
+.q{border-left:4px solid var(--or);padding-left:12px}
+@media(max-width:860px){.frise{grid-template-columns:repeat(4,minmax(0,1fr))}.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.frise{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:14px}th,td{padding:6px}}
+</style>
+
+<div class="band">
+  <h1>Plan des grands jeux 2027</h1>
+  <p class="chapo">Les 6 prototypes de juin à novembre sont validés par Théo (5 décembre 2026). Voici, pour chacun, ce qu'il faut construire la semaine du 7 décembre, puis l'idée du calendrier de l'Avent de décembre 2027.</p>
+  <nav class="frise" aria-label="Les mois">
+    <a href="#juin" style="--u:#3b4a8f"><span class="ico">🚀</span><b>Juin</b><span>L'assaut du croiseur</span><em class="tag">même partie pour tous</em></a>
+    <a href="#juillet" style="--u:#a8432c"><span class="ico">🍳</span><b>Juillet</b><span>Le coup de feu</span><em class="tag">aléatoire</em></a>
+    <a href="#aout" style="--u:#7d1f2e"><span class="ico">🔦</span><b>Août</b><span>La fuite dans l'Envers</span><em class="tag">aléatoire</em></a>
+    <a href="#septembre" style="--u:#5a3d9a"><span class="ico">🧭</span><b>Septembre</b><span>Le voyage d'Ulysse</span><em class="tag">carte fixe</em></a>
+    <a href="#octobre" style="--u:#6b3a1f"><span class="ico">🍫</span><b>Octobre</b><span>Le toboggan</span><em class="tag">même partie pour tous</em></a>
+    <a href="#novembre" style="--u:#5f6b2c"><span class="ico">🪝</span><b>Novembre</b><span>Le grappin</span><em class="tag">même parcours</em></a>
+    <a href="#avent" style="--u:#1f6f8b"><span class="ico">🌀</span><b>Décembre</b><span>Avent Secret Wars</span><em class="tag">17 mini-jeux</em></a>
+  </nav>
+</div>
+
+<div class="band">
+  <section class="socle" aria-labelledby="socle-t">
+    <h2 id="socle-t">Ce qui vaut pour les 6 jeux</h2>
+    <div class="grille">
+      <div><h3>Jouer</h3><ul><li>Une partie de 1 à 3 min ; on comprend en 10-15 s.</li><li>La difficulté monte sans arrêt, mais reste <b>toujours faisable</b> : un robot « humain parfait » (0,25 s pour voir, un geste par 0,18 s) le prouve dans les tests.</li><li>Jamais injuste : tout danger s'annonce avant de toucher.</li></ul></div>
+      <div><h3>Même partie ou aléatoire</h3><ul><li><b>Même partie pour tous</b> quand on apprend des motifs ou qu'on fait la course (croiseur, toboggan, grappin) : c'est équitable, on progresse en apprenant.</li><li><b>Aléatoire à chaque partie</b> quand la mémoire tricherait (coup de feu, Envers), comme les tasses.</li></ul></div>
+      <div><h3>Comme les grands jeux de janvier à mai</h3><ul><li>Le serveur rejoue chaque partie depuis les gestes (anti-triche).</li><li>Fantômes (Les 2 / Le 1er / Mon record / Aucun), paliers, image des Awards.</li><li>Classement 🎮 du mois : 5 · 3 · 2 · 1.</li></ul></div>
+    </div>
+    <h3>L'objectif commun : dur, et tout le monde doit participer</h3>
+    <ul>
+      <li><b>4 paliers, un par semaine</b> : le palier 1 s'ouvre le 1er, le 2 le 8, le 3 le 15, le 4 le 22. La barre commune est bloquée au palier de la semaine : impossible de tout finir la première semaine.</li>
+      <li><b>Personne ne porte tout le monde</b> : chacun peut apporter au plus 30 % d'un palier. Il faut donc au moins 4 joueurs actifs pour l'atteindre.</li>
+      <li><b>Rendement qui baisse</b> dans la journée : la meilleure partie du jour compte en entier, les suivantes un peu moins. Revenir chaque jour vaut plus que jouer 2 heures d'un coup.</li>
+      <li><b>Une variante par semaine</b> qui change un peu le jeu (vent, miroir, nuit, boss enragé…) pour que chaque palier ait sa couleur.</li>
+      <li><b>Récompense</b> à chaque palier pour ceux qui ont participé (au moins une partie dans la semaine), et une grande récompense commune au 4e. Laquelle ? À décider (objet, badge, image des Awards en or…).</li>
+    </ul>
+  </section>
+
+  <section class="fiche" id="juin" style="--u:#3b4a8f">
+    <h2>🚀 L'assaut du croiseur</h2><p class="mois">Juin · la galaxie, côté obscur · tir vertical</p>
+    <div class="cols"><div>
+      <h3>À construire</h3>
+      <ul>
+        <li><b>Motifs écrits à la main, les mêmes pour tous</b> : une partition de 3 min, phase par phase, qu'on apprend et qu'on finit par maîtriser. Pas de hasard.</li>
+        <li>Une arme nouvelle toutes les 30 s environ : mitrailleuses en éventail, bombes à retardement (cercle qui se remplit puis explose), lasers qui balaient l'écran (ligne d'avertissement d'abord), mines dérivantes, essaims de chasseurs en formation, puis tout mélangé.</li>
+        <li>Toujours un passage : chaque salve laisse un couloir, vérifié par le robot sur toute la partition.</li>
+        <li>Petite zone de contact du chasseur (on peut frôler les tirs), bonus de « frôlé ».</li>
+        <li>Tourelles qui se détruisent, puis reviennent plus solides.</li>
+      </ul>
+      <h3>Objectif commun</h3>
+      <ul><li>La coque du croiseur, en 4 blindages (paliers). À chaque blindage tombé, le croiseur <b>change pour tout le monde</b> : nouvelle phase d'armes, nouvelle couleur. La victoire commune, c'est le croiseur qui explose avant le 30 juin.</li></ul>
+    </div><div class="theo">
+      <h3>Ce que Théo a dit</h3>
+      <p>« Vraiment cool, j'adore. » La même partie pour tout le monde, pour apprendre les motifs : mitraillettes, bombes, etc. De plus en plus dur, mais toujours faisable.</p>
+      <h3>Point à surveiller</h3>
+      <p>La partition est longue à écrire : prévoir un petit éditeur de vagues dans le code (une liste « à 12 s : éventail de 7 tirs ») pour ajuster vite.</p>
+    </div></div>
+  </section>
+
+  <section class="fiche" id="juillet" style="--u:#a8432c">
+    <h2>🍳 Le coup de feu</h2><p class="mois">Juillet · la cuisine · gestion de commandes</p>
+    <div class="cols"><div>
+      <h3>À construire</h3>
+      <ul>
+        <li><b>Aléatoire à chaque partie</b> : commandes, ordre, tickets dorés.</li>
+        <li><b>Cuisine du monde</b> : chaque service a un pays, avec ses vrais plats et ingrédients dessinés : Italie (pizza, risotto), Japon (sushi, ramen), Mexique (tacos), Inde (curry, naan), France (ratatouille, crêpes), Liban (houmous, falafels).</li>
+        <li>Ça monte : plus de tickets en même temps, recettes de 2 à 6 ingrédients, cuisson à surveiller (un plat à sortir au bon moment), ingrédients à préparer (couper = 2 touches), client VIP pressé.</li>
+        <li>Le geste reste simple : toucher les bacs dans l'ordre, puis le ticket.</li>
+      </ul>
+      <h3>Objectif commun</h3>
+      <ul><li>Le guide gastronomique : le restaurant gagne ses étoiles ensemble (4 paliers, du ⭐ au « ⭐⭐⭐ + toque d'or »). Les tickets dorés « plat de Clément » utilisent les vraies recettes signatures des autres joueurs.</li></ul>
+    </div><div class="theo">
+      <h3>Ce que Théo a dit</h3>
+      <p>« Pas mal, j'aime beaucoup. » Les ingrédients un peu cosmopolites. Difficulté qui monte, et surtout aléatoire.</p>
+      <h3>Point à surveiller</h3>
+      <p>Avec 5 bacs et 4 tickets, l'écran est plein : garder des dessins gros et sans texte dans les bacs.</p>
+    </div></div>
+  </section>
+
+  <section class="fiche" id="aout" style="--u:#7d1f2e">
+    <h2>🔦 La fuite dans l'Envers</h2><p class="mois">Août · l'Envers · discrétion</p>
+    <div class="cols"><div>
+      <h3>À construire, en vrai jeu vidéo</h3>
+      <ul>
+        <li><b>Un joystick virtuel</b> à gauche (là où le pouce se pose) et <b>deux boutons</b> à droite : 🔦 lampe et 🫣 se cacher.</li>
+        <li>Le noir pour de vrai : on ne voit que le halo autour de soi et le cône de la lampe ; les guirlandes s'allument quand on passe et virent au rouge près d'un monstre.</li>
+        <li>Le monstre a 4 humeurs lisibles : patrouille, écoute (ne bouge plus), chasse, recherche (il fouille la dernière cachette).</li>
+        <li><b>Aléatoire</b> : chaque partie assemble des salles tirées au hasard (collège, labo, fête foraine, centre commercial, forêt morte), avec clés, piles et sortie.</li>
+        <li>Plus dur : plusieurs monstres, écoute plus longue, piles plus rares, brume qui monte plus vite.</li>
+        <li>Soigner la fluidité : lumière précalculée, une seule couche d'ombre.</li>
+      </ul>
+      <h3>Objectif commun</h3>
+      <ul><li>Fermer la faille : chaque partie rapporte des fusibles ; 4 paliers ferment la faille petit à petit. Les traces des autres (où ils se sont fait prendre) sont les vraies traces du serveur.</li></ul>
+    </div><div class="theo">
+      <h3>Ce que Théo a dit</h3>
+      <p>« Génial, vraiment incroyable. » Ambitieux : un joystick, la lampe, comme un jeu vidéo. Il faut le rendre super bien.</p>
+      <h3>Point à surveiller</h3>
+      <p>Le plus gros des 6 : le faire en premier, avec l'agent directeur artistique dès le début.</p>
+    </div></div>
+  </section>
+
+  <section class="fiche" id="septembre" style="--u:#5a3d9a">
+    <h2>🧭 Le voyage d'Ulysse</h2><p class="mois">Septembre · l'Odyssée · navigation</p>
+    <div class="cols"><div>
+      <h3>À construire</h3>
+      <ul>
+        <li><b>La carte de l'archipel est la même pour tous</b> (c'est la carte commune) ; les vents et les tempêtes changent à chaque partie.</li>
+        <li>Des épreuves sympas sur certaines îles : les sirènes (tenir le cap malgré l'attirance), le cyclope (passer pendant qu'il dort), Charybde et Scylla (le détroit), le palais d'Éole (un sac de vent à ouvrir au bon moment).</li>
+        <li>Des bonus agréables : port qui répare une coque, marchand de vent, dauphins qui accélèrent.</li>
+        <li>Le vent tourne de plus en plus souvent, les tempêtes s'allongent.</li>
+      </ul>
+      <h3>Objectif commun</h3>
+      <ul><li>Découvrir tout l'archipel : une région se lève du brouillard chaque semaine (4 paliers), et Ithaque n'apparaît qu'au dernier. Chaque île garde le nom de qui l'a découverte.</li></ul>
+    </div><div class="theo">
+      <h3>Ce que Théo a dit</h3>
+      <p>« Très bien. » Ambitieux, à faire nickel : de la difficulté, mais aussi des choses sympathiques.</p>
+      <h3>Point à surveiller</h3>
+      <p>Que ce ne soit jamais lent : galère nerveuse, épreuves courtes.</p>
+    </div></div>
+  </section>
+
+  <section class="fiche" id="octobre" style="--u:#6b3a1f">
+    <h2>🍫 Le toboggan de chocolat</h2><p class="mois">Octobre · la chocolaterie · course sans fin</p>
+    <div class="cols"><div>
+      <h3>À construire, façon course sans fin à 3 couloirs</h3>
+      <ul>
+        <li>3 couloirs ; glisser à gauche ou à droite change de couloir, vers le haut = saut, vers le bas = glissade sous les barres.</li>
+        <li>Obstacles : wagonnets de chocolat, barres de caramel (sauter ou glisser), trous, sucettes géantes ; des toits de wagons où courir.</li>
+        <li>Bonus : aimant à bonbons, super-saut, multiplicateur, bouclier de guimauve.</li>
+        <li><b>Même parcours pour tous</b>, qu'on apprend ; la vitesse monte sans fin.</li>
+        <li>Les fantômes des autres sur la même piste (les vrais, du serveur).</li>
+      </ul>
+      <h3>Objectif commun</h3>
+      <ul><li>La rivière de chocolat à remplir ensemble, en 4 paliers, avec la règle des 30 % par joueur (le prototype la remplissait trop vite : un joueur seul faisait +18 %).</li></ul>
+    </div><div class="theo">
+      <h3>Ce que Théo a dit</h3>
+      <p>« Parfait. » S'inspirer des grandes courses sans fin à 3 couloirs. Le même parcours pour tout le monde, sans aléatoire.</p>
+      <h3>Point à surveiller</h3>
+      <p>Les gestes : distinguer un glissé (changer de couloir) d'un toucher, sans faux saut.</p>
+    </div></div>
+  </section>
+
+  <section class="fiche" id="novembre" style="--u:#5f6b2c">
+    <h2>🪝 Le grappin</h2><p class="mois">Novembre · le Mur des titans · balancement</p>
+    <div class="cols"><div>
+      <h3>À construire</h3>
+      <ul>
+        <li><b>Même parcours pour tous</b> (c'est une course).</li>
+        <li>Des obstacles : cheminées qui crachent de la fumée, cordes à linge qui coupent le câble, volées d'oiseaux, clochers qui s'effondrent après qu'on s'y est accroché.</li>
+        <li>Des géants qui réagissent : l'un bâille (on peut passer dans sa bouche ouverte ?), l'autre donne une claque lente à éviter. Toujours drôles, de la vapeur, pas de sang.</li>
+        <li>Des nuques placées haut, à atteindre en vol en lâchant au bon moment : tapoter au hasard ne doit plus suffire.</li>
+        <li>Toits plus espacés et plus rares avec le temps.</li>
+      </ul>
+      <h3>Objectif commun</h3>
+      <ul><li>Le Mur à réparer ensemble, en 4 paliers. Il s'abîme un peu chaque jour où personne ne joue.</li></ul>
+    </div><div class="theo">
+      <h3>Ce que Théo a dit</h3>
+      <p>Ambitieux : rendre le jeu difficile, avec des obstacles.</p>
+      <h3>Point à surveiller</h3>
+      <p>Le balancement doit rester agréable : la difficulté vient des obstacles, pas d'une physique raide.</p>
+    </div></div>
+  </section>
+
+  <section class="socle" aria-labelledby="ordre-t">
+    <h2 id="ordre-t">L'ordre de la semaine du 7 décembre</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Quand</th><th>Quoi</th><th>Qui</th></tr></thead>
+      <tbody>
+        <tr><td class="j">Lundi</td><td>Le socle commun : paliers hebdomadaires, plafond de 30 %, rendement du jour, serveur qui rejoue, fantômes</td><td>Claude</td></tr>
+        <tr><td class="j">Lundi → mardi</td><td>Août (le plus gros) et juin, en parallèle</td><td>2 agents grand jeu + directeur artistique</td></tr>
+        <tr><td class="j">Mercredi</td><td>Octobre et novembre</td><td>2 agents grand jeu</td></tr>
+        <tr><td class="j">Jeudi</td><td>Juillet et septembre</td><td>2 agents grand jeu</td></tr>
+        <tr><td class="j">Chaque soir</td><td>Captures et une version pour Théo seul, son avis, les retouches</td><td>Théo</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">Les prototypes jouables sont gardés dans le dépôt (docs/jeu/prototypes/) pour que chaque agent parte de ce que Théo a validé.</p>
+  </section>
+
+  <section class="fiche" id="avent" style="--u:#1f6f8b">
+    <h2>🌀 L'Avent « Secret Wars » · décembre 2027</h2><p class="mois">Une proposition à discuter, à construire après les grands jeux</p>
+    <p><b>L'idée</b> : à la fin de 2027, les 12 univers de l'année entrent en collision et forment un seul monde rapiécé. Chaque porte du calendrier est une <b>incursion</b> : deux univers de l'année qui se percutent, et un mini-jeu qui mélange les deux. Tout est dessiné par nous, sans personnage ni logo officiel. La fouille du mois reste à part, sur la carte.</p>
+    <p><b>Les jeux</b> : 17 comme à Noël 2026, plus simples que les grands jeux, chacun avec une mécanique jamais vue dans le Versus (ni à Noël, ni dans les 11 petits jeux, ni dans les 11 grands jeux).</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Porte</th><th>Mini-jeu</th><th>Mécanique nouvelle</th></tr></thead>
+      <tbody>
+        <tr><td class="j">1</td><td>⛳ Le golf des mondes (Pandora × Alice)</td><td>Golf avec gravité : les planètes courbent la balle</td></tr>
+        <tr><td class="j">2</td><td>🐍 Le dévoreur de mondes (Dune × la galaxie)</td><td>Le serpent qui grandit en avalant des planètes</td></tr>
+        <tr><td class="j">3</td><td>🧱 Casse-réalités (chocolaterie × Terre du Milieu)</td><td>Casse-briques</td></tr>
+        <tr><td class="j">4</td><td>💎 Les gemmes du multivers (Poudlard × Pandora)</td><td>Aligner 3 gemmes en les échangeant</td></tr>
+        <tr><td class="j">5</td><td>🧩 Le patchwork (tous les univers)</td><td>Pièces qui tombent, lignes complètes qui disparaissent</td></tr>
+        <tr><td class="j">6</td><td>🔨 Le marteau qui revient (Titans × Odyssée)</td><td>Lancer et rattraper au retour, comme un boomerang</td></tr>
+        <tr><td class="j">7</td><td>🛡️ Le bouclier ricochet (la galaxie × l'Envers)</td><td>Viser par rebonds sur les murs, comme au billard</td></tr>
+        <tr><td class="j">8</td><td>🏒 Le palet cosmique</td><td>Hockey sur table contre un robot</td></tr>
+        <tr><td class="j">9</td><td>🎯 Fléchettes en orbite (Odyssée × la galaxie)</td><td>Viser des cibles qui tournent autour d'une planète</td></tr>
+        <tr><td class="j">10</td><td>🚧 L'embouteillage d'univers</td><td>Faire glisser des blocs pour libérer la sortie</td></tr>
+        <tr><td class="j">11</td><td>📦 Les portails (cuisine × l'Envers)</td><td>Pousser des caisses à travers des portails</td></tr>
+        <tr><td class="j">12</td><td>🕳️ Le trou noir</td><td>Labyrinthe à bascule : le doigt penche le plateau</td></tr>
+        <tr><td class="j">13</td><td>🦾 La pince multiversale</td><td>Machine à pince : attraper un lot</td></tr>
+        <tr><td class="j">14</td><td>🏹 La fronde (Titans × chocolaterie)</td><td>Tirer à la fronde pour faire tomber des tours</td></tr>
+        <tr><td class="j">15</td><td>🪐 Le grand saut (tous les univers)</td><td>Rebondir de plateforme en plateforme vers le haut</td></tr>
+        <tr><td class="j">16</td><td>❓ Le quiz de l'année Versus</td><td>Questions sur 2027 (« qui a gagné le hibou ? ») : seulement des noms et des %</td></tr>
+        <tr><td class="j">24</td><td>🌌 L'incursion finale</td><td>Boss commun pour toute la bande : un enchaînement d'épreuves</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">Portes 17 à 23 : les Awards (votes et résultats), le vote des jeux préférés, des rejouables, des surprises. À répartir avec Théo.</p>
+    <div class="q">
+      <h3>Questions pour Théo</h3>
+      <ul>
+        <li>Le mélange de deux univers par porte te plaît-il, ou un seul thème « mondes qui s'entrechoquent » pour tout ?</li>
+        <li>Garder les mêmes jours que Noël 2026 (17 jeux répartis sur 24 portes), ou un jeu par jour du 1er au 17 puis une semaine de finale ?</li>
+        <li>Lesquels enlever ou remplacer dans la liste ?</li>
+      </ul>
+    </div>
+  </section>
+</div>

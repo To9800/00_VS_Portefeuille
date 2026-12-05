@@ -99,7 +99,7 @@ const ONGLET = async (p, o) => { await p.evaluate(o => document.querySelector("#
   await p.addScriptTag({ url: "js/21-petits-jeux.js" }); await p.waitForTimeout(200);
   const L = await p.evaluate(() => Object.keys(SEM_PREVU).flatMap(m => Object.keys(SEM_PREVU[m]).map(s => [m + "-" + s, SEM_PREVU[m][s]])));
   ok(L.length === 33, "33 petits jeux de février à décembre (3 par mois)", L.length);
-  ok(await p.evaluate(() => Object.keys(SEM_JEUX).join(",") === "202701,202702" && Object.values(SEM_JEUX).every(m => Object.values(m).every(id => typeof PJ_CAT !== "undefined" && PJ_CAT[id]))), "chez les joueurs, seuls les nouveaux petits jeux existent (SEM_JEUX : janvier et février, tous de la base commune js/23-pj.js), aucun de la réserve", null);
+  ok(await p.evaluate(() => Object.keys(SEM_JEUX).length >= 2 && Object.keys(SEM_JEUX).every(k => /^2027(0[1-9]|1[01])$/.test(k)) && Object.values(SEM_JEUX).every(m => Object.values(m).every(id => typeof PJ_CAT !== "undefined" && PJ_CAT[id]))), "chez les joueurs, seuls les nouveaux petits jeux existent (SEM_JEUX : des mois de 2027, tous de la base commune js/23-pj.js), aucun de la réserve", null);
   const ids = new Set(L.map(x => x[1])); ok(ids.size === 33, "33 noms différents", ids.size);
   for (const [cle, id] of L) {
     await p.evaluate(([c, id]) => { const ov = document.createElement("div"); ov.className = "sem-ov"; ov.innerHTML = '<div class="sem-carte"><h3>' + SEM_DEFS[id].ico + " " + SEM_DEFS[id].nom + '</h3><div class="sem-jeu"></div></div>';

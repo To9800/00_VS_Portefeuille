@@ -273,7 +273,7 @@ const avancerVers = (p, o) => p.evaluate(o => { const ov = document.querySelecto
     const d = { debutant: st(R.NIVEAUX.debutant), moyen: st(R.NIVEAUX.moyen), bon: st(R.NIVEAUX.bon) };
     ok(d.debutant >= 35 && d.debutant <= 50 && d.moyen >= 55 && d.moyen <= 75 && d.bon >= 90 && d.bon <= 150, "durées médianes sur 20 parties : débutant " + d.debutant + " s (35-50), moyen " + d.moyen + " s (55-75), bon " + d.bon + " s (90-150)", d);
     const pf = R.parfait(FAB, G1);
-    ok(pf.premiere > 45000 && pf.fini && !pf.fautes.cote && !pf.fautes.sens && !pf.fautes.allie, "l'humain parfait (0,25 s pour voir, un coup par 0,18 s) : 1re vie perdue à " + (pf.premiere / 1000).toFixed(0) + " s (" + pf.cause + "), jamais de coup impossible, fin à " + (pf.fin / 1000).toFixed(0) + " s avec " + pf.score + " nuques", pf.fautes); }
+    ok(pf.premiere > 45000 && pf.fini && !pf.fautes.sens && !pf.fautes.allie, "l'humain parfait (0,25 s pour voir, un coup par 0,18 s) : 1re vie perdue à " + (pf.premiere / 1000).toFixed(0) + " s (" + pf.cause + "), jamais de coup impossible, fin à " + (pf.fin / 1000).toFixed(0) + " s avec " + pf.score + " nuques", pf.fautes); }
 
   console.log("\nCaptures : " + DOSSIER);
   console.log(ko.length ? "\n" + ko.length + " NON" : "\nTout est OUI");

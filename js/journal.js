@@ -129,7 +129,7 @@ function htmlJauge(J, essai, rg) {
     (essai ? '<p class="info">🔍 Essai : ' + (essai.n ? essai.n + " clé(s) partiraient (" + essai.mois.map(m => esc(jnMoisDe(m.mois)) + " : " + m.n).join(", ") + "). Rien n'a été touché." : "rien ne partirait aujourd'hui.") + "</p>" : "") +
     (rg ? '<p class="info">' + esc(rg.message || "") + "</p>" : "") +
     '<div class="btn-row"><button class="btn ghost" type="button" data-jg="essai">🔍 Essai (rien n\'est touché)</button><button class="btn ghost" type="button" data-jg="ranger"' + (J.aRanger.n ? "" : " disabled") + ">🧹 Ranger maintenant</button></div>" +
-    '<p class="info">Chaque jour vers 9 h, les mois finis depuis plus de 7 jours sont copiés dans l\'onglet « Archives » du Sheet, la copie est relue, puis seulement retirée du serveur. Les écrans ne changent pas.</p></div>';
+    '<p class="info">Après un premier « Ranger maintenant » fait à la main, chaque jour vers 9 h, les mois finis depuis plus de 7 jours sont copiés dans l\'onglet « Archives » du Sheet, la copie est relue, puis seulement retirée du serveur. Les écrans ne changent pas.</p></div>';
 }
 async function jgAction(op) {
   const z = $("#liaison-res"); if (!z) return;

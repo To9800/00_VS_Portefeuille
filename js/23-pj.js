@@ -315,7 +315,7 @@ function jeuPJ(zone, id, o) {
     voile.innerHTML = '<span class="avj-ico" aria-hidden="true">' + (mieux ? "🏅" : C.ico) + "</span><b>" + esc(fmt(sc)) + "</b><p>" + esc(msg) + "</p>" + (def.bilan ? '<p class="pj-bilan">' + esc(def.bilan(G)) + "</p>" : "") + '<p class="avj-rec">' +
       (mieux ? (av === undefined ? "Premier score : c'est ton record !" : "Nouveau record !") : av !== undefined ? "🏅 Ton record : " + esc(fmt(av)) : "") + '</p><p class="sem-envoi" aria-live="polite">' + esc(etat) + '</p><div class="avj-fant" hidden></div><button class="btn acc" type="button" data-semj="go">🔁 Rejouer</button>';
     voile.hidden = false; brancherGo(); majLegende();
-    if (compte) semEnvoyerPartie(dep, { jeu: id, score: sc, duree, trace: code }, o.cle, t => { const z = voile.querySelector(".sem-envoi"); if (z && z.isConnected) z.textContent = t; }, () => chargerFantomeSemaine(o.cle, majLegende));
+    if (compte) semEnvoyerPartie(dep, { jeu: id, score: sc, duree, trace: code, app: typeof appareilJeu === "function" ? appareilJeu() : "" }, o.cle, t => { const z = voile.querySelector(".sem-envoi"); if (z && z.isConnected) z.textContent = t; }, () => chargerFantomeSemaine(o.cle, majLegende));
     if (typeof o.apres === "function") try { o.apres(); } catch (e) { }
   }
   /** ⏸️ partie laissée en pause trop longtemps (le serveur refuse un départ de plus de 2 h) : finie proprement, sans rien envoyer ni garder */

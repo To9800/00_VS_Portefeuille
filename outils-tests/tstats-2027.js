@@ -1,7 +1,7 @@
 /* Test (05/12/2026, Théo : « les statistiques des jeux 2027, qui remplaceront les statistiques de Noël ; et "statistiques par jeu" »)
    🎮 Jeux › 📊 Stats (js/20-saison-jeux.js : htmlStatsJeux, htmlStats2027, jx27Tuiles ; mêmes tuiles que Noël, js/18-jeux.js) :
    1. décembre, joueur (Clément) : Noël seulement (rien de 2027, même en forçant le choix « 2027 ») ;
-   2. décembre, admin (mode admin allumé) : l'EXEMPLE INVENTÉ de 2027 (marqué), la période (mois + 🗓️ saison), les 4 familles ; « 🎄 Noël 2026 » ramène Noël ;
+   2. décembre, admin (mode admin allumé) : Noël d'abord ; « 🎮 2027 · aperçu » montre l'EXEMPLE INVENTÉ de 2027 (marqué), la période (mois + 🗓️ saison), les 4 familles ; « 🎄 Noël 2026 » ramène Noël ;
    3. l'admin en vue joueur au 12 mars 2027 : l'exemple jusqu'au 12 mars, marqué « simulation », rien demandé au serveur ;
    4. le 15 mars 2027, joueur (faux serveur « jeux » + stats, jeu de données connu) : chaque tuile attendue avec la bonne valeur (mars, puis 🗓️ saison :
       la série continue de février à mars, les parties de toute la saison) ; Par jeu le plus récent d'abord ; aucun jeu pas encore ouvert nommé ; aucun €
@@ -84,6 +84,9 @@ const plus = async (p, f) => { const b = await p.$('[data-jx-plus="' + f + '"][a
       ok(!err.length, "0 erreur JS (décembre, joueur)" + tag, err); await ctx.close(); }
     /* 2 · décembre, admin : l'aperçu 2027 (exemple inventé) */
     { const { ctx, p, err, appels } = await page(b, { session: ADMIN, adminOn: true, sombre, dsf: 2, quand: "2026-12-05T10:00:00" });
+      const L0 = await lire(p);
+      ok(/jeux de Noël/.test(L0.titre) && /🎮 2027 · aperçu/.test(L0.texte), "décembre, admin : d'abord Noël (il y joue), avec le bouton « 🎮 2027 · aperçu »" + tag, L0.titre);
+      await p.click('[data-jx27-vue="2027"]'); await p.waitForTimeout(200);
       const L = await lire(p), fams = [...new Set(Object.values(L.T).map(t => t.fam))];
       ok(/stats des jeux 2027/.test(L.titre) && /EXEMPLE INVENTÉ/.test(L.texte), "décembre, admin : 📊 Stats = l'aperçu 2027, marqué « EXEMPLE INVENTÉ »" + tag, [L.titre, L.texte.slice(0, 160)]);
       const per = await p.evaluate(() => [...document.querySelectorAll("[data-jx27-p]")].map(x => x.textContent + (x.getAttribute("aria-pressed") === "true" ? "*" : "")));
@@ -115,7 +118,7 @@ const plus = async (p, f) => { const b = await p.$('[data-jx-plus="' + f + '"][a
     await plus(p, "jeux");
     const L = await lire(p), T = L.T, txt = k => (T[k] || {}).txt || "";
     ok(/stats des jeux 2027/.test(L.titre) && /Mars 2027 · en cours/.test(L.texte) && !/EXEMPLE|exemple inventé/i.test(L.texte), "15 mars 2027, Clément : les stats 2027 de mars (en cours), jamais « exemple »" + tag, L.texte.slice(0, 200));
-    ok(L.ved && L.ved.k === "vic" && /Clément et Théo : 1ers chacun de 1 jeu/.test(L.ved.t) && !T.vic, "⭐ stat du jour (le 15 : la 1re de la liste qui tourne) = 🏅 Clément et Théo, 1ers chacun d'un jeu ; pas répétée en tuile" + tag, L.ved);
+    ok(L.ved && L.ved.k === "vic" && /Clément et Théo : 1ers chacun d'un jeu/.test(L.ved.t) && !T.vic, "⭐ stat du jour (le 15 : la 1re de la liste qui tourne) = 🏅 Clément et Théo, 1ers chacun d'un jeu ; pas répétée en tuile" + tag, L.ved);
     ok(T.podium && T.podium.v === "2 / 2" && T.podium.lab === "Clément et Théo", "🎖️ le régulier : Clément et Théo, sur le podium des 2 jeux de mars" + tag, T.podium);
     ok(T.nuit && T.nuit.v === "à 2 h 15" && T.nuit.lab === "Théo" && /Le chat sous les tasses/.test(txt("nuit")) && /42 trouvailles/.test(txt("nuit")), "🦉 record de nuit : Théo à 2 h 15 (« Le chat sous les tasses », 42 trouvailles)" + tag, T.nuit);
     ok(T.acharne && T.acharne.v === "30 essais" && T.acharne.lab === "Kévin" && /grand jeu de mars/.test(txt("acharne")), "✋ l'acharné : Kévin, 30 essais au grand jeu de mars" + tag, T.acharne);
@@ -143,7 +146,7 @@ const plus = async (p, f) => { const b = await p.$('[data-jx-plus="' + f + '"][a
     ok(S.T.serie && S.T.serie.v === "12 jours" && S.T.serie.lab === "Clément", "🗓️ saison : la série continue d'un mois sur l'autre (Clément, 27-28 février + 1er-10 mars = 12 jours)" + tag, S.T.serie);
     ok(S.T.parties && S.T.parties.v === "73" && S.T.tresor && S.T.tresor.v === "5" && S.T.limier && S.T.limier.lab === "Devlin et Kévin", "🗓️ saison : 73 parties, trésor trouvé 5 fois, 🗝️ fins limiers Devlin et Kévin (1er d'une fouille chacun)" + tag, [S.T.parties, S.T.tresor, S.T.limier]);
     const vicS = S.ved && S.ved.k === "vic" ? S.ved.t : (S.T.vic || {}).txt;
-    ok(/Kévin/.test(vicS || "") && /4 jeux/.test(vicS || ""), "🗓️ saison : le plus de victoires = Kévin, 4 jeux" + tag, vicS);
+    ok(/Kévin/.test(vicS || "") && /de 4 jeux/.test(vicS || ""), "🗓️ saison : le plus de victoires = Kévin, 4 jeux" + tag, vicS);
     ok(sj.join() === "j-202703-p,j-202703-g,j-202702-f,j-202702-p,j-202702-g,j-202701-f,j-202701-p,j-202701-g", "🗓️ saison, Par jeu : 8 jeux, du plus récent au plus ancien" + tag, sj);
     ok(/Le chat sous les tasses/.test(S.texte + S.html) && !/Khazad|Le pont|l'Anneau|Na'vi|sabre|pièce montée|lueur|courants|bulle|nuque/i.test(S.html), "secrets : aucun jeu d'avril ou après nommé" + tag);
     ok(!/€/.test(S.texte + S.html), "aucun montant (pas un seul €)" + tag);

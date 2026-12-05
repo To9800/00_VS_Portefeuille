@@ -1711,6 +1711,13 @@ function texteEssaisAv(n) { if (typeof texteEssais === "function") return texteE
 function aideEssaisAv() { return typeof AIDE_ESSAIS === "string" ? AIDE_ESSAIS : "essais = parties jouées ce mois-ci, comptées depuis le 2 décembre"; }
 /** v21.36 (Théo) · l'appareil du record, affiché à côté du score (équité) : o = ordinateur (souris), t = téléphone ou tablette (doigt) */
 function appareilJeu() { try { return matchMedia("(hover: hover) and (pointer: fine)").matches ? "o" : "t"; } catch (e) { return "t"; } }
+/** 🎮 2027 (Théo, 05/12/2026, par équité) · l'appareil du record des jeux de 2027 (petits jeux, grands jeux, fouille), à côté du score :
+    💻 ordinateur, à la souris (« o ») · 📱 téléphone ou tablette, au doigt (« t ») ; rien pour un ancien record sans appareil (serveur : Appareil.js) */
+function htmlAppareil(app) {
+  if (app !== "o" && app !== "t") return "";
+  const t = app === "o" ? "record fait sur ordinateur, à la souris" : "record fait sur téléphone ou tablette, au doigt";
+  return '<i class="av-app" title="' + t + '" aria-label="' + t + '">' + (app === "o" ? "💻" : "📱") + "</i> ";
+}
 function htmlClassementAvent(jeu) {
   const J = JEUX_AVENT[jeu]; if (!J) return "";
   const l = classementJeuAvent(jeu), fige = aventFige(); let moi = ""; try { moi = moiVrai() || ""; } catch (e) { }

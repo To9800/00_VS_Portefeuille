@@ -666,7 +666,7 @@ function vsVerMoteur_() {
     const d = S.depart ? await S.depart : null;
     if (!d || !d.ok) { dire("⚠️ " + (d && d.message ? d.message + " Elle ne compte pas." : "Le départ de cette course n'a pas été noté (pas de réseau) : elle ne compte pas. Rejoue avec du réseau.")); return; }
     let r = null;
-    try { r = typeof posterAdmin === "function" ? await posterAdmin({ action: "ver", op: "coup", temps: S.chrono, gestes, depart: d.id, mois: J.moisDepart }, 20000) : null; } catch (e) { r = null; }
+    try { r = typeof posterAdmin === "function" ? await posterAdmin({ action: "ver", op: "coup", temps: S.chrono, gestes, depart: d.id, mois: J.moisDepart, app: typeof appareilJeu === "function" ? appareilJeu() : "" }, 20000) : null; } catch (e) { r = null; }
     if (r && r.ok) {
       if (Array.isArray(r.coups)) { SRV = r; SRV_T = Date.now(); }
       dire("✅ " + (r.message || "Course enregistrée."));   // les essais ✋ sont dans le bloc du Baron (une seule fois)
@@ -941,7 +941,7 @@ function vsVerMoteur_() {
       const coups = FAUX_COUPS.map(([n, t]) => ({ n, t, d: degats(t) })).concat([{ n: "Toi", t: moi || null, d: degats(moi), moi: true }]), total = coups.reduce((a, c) => a + c.d, 0);
       return { coups, total, pvMax: BARON_PV, pv: Math.max(0, BARON_PV - total), battu: total >= BARON_PV, faux: true, mois: 202701 }; }
     if (SRV) { const nm = moiNom(), mm = SRV.mois === moisCourant() ? moi : 0, coups = SRV.coups.map(c => { const mien = c.nom === nm, local = mien && mm && (!c.t || mm < c.t), t = local ? mm : c.t;
-        return { n: c.nom, t: t || null, d: !local && typeof c.d === "number" ? c.d : degats(t || 0), moi: mien, e: Math.floor(+c.essais) || 0 }; });   // ✋ essais du mois (serveur)
+        return { n: c.nom, t: t || null, d: !local && typeof c.d === "number" ? c.d : degats(t || 0), moi: mien, e: Math.floor(+c.essais) || 0, app: !t ? "" : local ? (typeof appareilJeu === "function" ? appareilJeu() : "") : c.app }; });   // 💻 / 📱 l'appareil du record (Appareil.js) ; mon record pas encore arrivé : CET appareil   // ✋ essais du mois (serveur)
       const total = coups.reduce((a, c) => a + c.d, 0), pvMax = SRV.pvMax || BARON_PV; return { coups, total, pvMax, pv: Math.max(0, pvMax - total), battu: total >= pvMax, direct: true, mois: SRV.mois }; }
     const nm = moiNom(), noms = (typeof D !== "undefined" && D && D.personnes || []).map(p => p.nom), coups = noms.map(n => ({ n, t: n === nm && moi ? moi : null, d: n === nm ? degats(moi) : 0, moi: n === nm }));   // en attendant le serveur : les vrais pilotes, jamais de coups inventés
     const total = coups.reduce((a, c) => a + c.d, 0); return { coups, total, pvMax: BARON_PV, pv: Math.max(0, BARON_PV - total), battu: false, charge: true, mois: moisCourant() };
@@ -966,7 +966,7 @@ function vsVerMoteur_() {
   /** ✋ « 23 essais » (texteEssais : js/9-minijeux.js) */
   const essais = n => typeof texteEssais === "function" ? texteEssais(n) : (n > 0 ? n + " essai" + (n > 1 ? "s" : "") : "");
   function htmlCoups(e) { const avecE = e.direct && e.coups.some(c => c.e > 0);
-    return '<ul class="vb-coups">' + e.coups.slice().sort((a, b) => b.d - a.d).map(c => "<li" + (c.moi ? ' class="moi"' : "") + "><span>" + esc2(c.n) + (e.direct && c.e > 0 ? '<small class="vb-ess">' + essais(c.e) + "</small>" : "") + "</span><span>" + (c.t ? fmt(c.t) : "pas encore couru") + "</span><b>" + (c.d ? "−" + c.d : "—") + "</b></li>").join("") + "</ul><p class=\"vb-note\">" + (e.direct ? "Chacun frappe avec son meilleur chrono du mois (pas la somme de ses courses)." : "Aperçu : les coups des autres pilotes sont inventés. Chacun frappe avec son meilleur chrono du mois.") + "</p>" +
+    return '<ul class="vb-coups">' + e.coups.slice().sort((a, b) => b.d - a.d).map(c => "<li" + (c.moi ? ' class="moi"' : "") + "><span>" + esc2(c.n) + (e.direct && c.e > 0 ? '<small class="vb-ess">' + essais(c.e) + "</small>" : "") + "</span><span>" + (c.t ? (typeof htmlAppareil === "function" ? htmlAppareil(c.app) : "") + fmt(c.t) : "pas encore couru") + "</span><b>" + (c.d ? "−" + c.d : "—") + "</b></li>").join("") + "</ul><p class=\"vb-note\">" + (e.direct ? "Chacun frappe avec son meilleur chrono du mois (pas la somme de ses courses)." : "Aperçu : les coups des autres pilotes sont inventés. Chacun frappe avec son meilleur chrono du mois.") + "</p>" +
     (avecE ? '<p class="vb-note">✋ ' + (typeof AIDE_ESSAIS === "string" ? AIDE_ESSAIS : "essais = parties jouées ce mois-ci") + "</p>" : ""); }
   /** le Baron sur l'écran de fin (n'envoie jamais rien : l'envoi passe par « envoyer », avec les gestes) */
   window.VER_APRES = function (t) {

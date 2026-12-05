@@ -12,6 +12,8 @@
      (22 s), Titan anormal dont la nuque zigzague (30 s), 16 sens (60 s).
    · Toujours faisable : deux nuques ne sont jamais à moins de 42 points l'une de l'autre, un allié ne passe jamais à moins de 44 points
      (en hauteur) d'une nuque ouverte : un coup sec court et bien centré ne touche que la bonne nuque. La fin vient de la vitesse.
+   · Une partie différente à chaque fois (Théo, 05/12/2026) : chaque vague de Titans est tirée de la graine du mois ET de l'instant du
+     dernier coup noté ; le rythme et les paliers ne bougent pas (aussi dure pour tous).
    · Le serveur rejoue la partie avec les coups notés (instant, durée, 3 points entiers) : app_scripts/versus/PJ_Nuque.js, copie exacte du
      bloc MOTEUR. */
 "use strict";
@@ -21,7 +23,9 @@
    départ, le point du milieu (à mi-temps) et le point d'arrivée, en points entiers de la toile 320 × 400. Le coup est jugé à l'instant
    t (la nuque doit être encore ouverte), aux positions de mi-coup (t − dur / 2 : la nuque d'un anormal et les alliés bougent).
    Que des entiers : distances au carré, produits en croix ; le sens est comparé par un produit scalaire (cos ≥ 0,8, soit 37° près).
-   Tout ce qui arrive (Titans, nuques, alliés) ne dépend QUE de la graine et du temps, jamais des coups : le plafond (max) se calcule seul. */
+   Une partie différente à chaque fois (Théo, 05/12/2026) : chaque vague (Titans, nuques, alliés) est tirée de la graine du mois ET de
+   l'instant du dernier coup noté (E.dernier), au moment fixe de la vague (dans avancer) ; le rythme (vagues, fenêtres, paliers) ne dépend que
+   du temps : la difficulté est la même pour tous. Le plafond (max) ne rejoue donc plus le tirage : il compte le cas le plus favorable. */
 function pjMoteurNuque_() {
   const VIES = 3, COLS = [40, 100, 160, 220, 280], HAUTS = [168, 200, 232], RA = 16, ECART = 44, ZIG = 16;
   const MONTE = 450, TOURNE = 300, SORTIE = 450, DUR_MAX = 450, LONG_MIN = 36, ALLIE_MS = 1500;
@@ -37,16 +41,20 @@ function pjMoteurNuque_() {
   const pAllie = t => t < PALIERS[1] ? 0 : Math.min(70, 25 + Math.floor((t - PALIERS[1]) / 2000));                    // % de vagues avec un allié dans le passage
   const pAnormal = t => t < PALIERS[3] ? 0 : Math.min(35, 18 + Math.floor((t - PALIERS[3]) / 6000));                  // % de Titans anormaux (un seul à la fois)
   const sens = t => t < PALIERS[0] ? [4, 0] : t < PALIERS[2] ? [4, 0, 12, 8] : t < PALIERS[4] ? [4, 0, 12, 8, 2, 6, 10, 14] : [4, 0, 12, 8, 2, 6, 10, 14, 1, 3, 5, 7, 9, 11, 13, 15];
+  /** les chances (%) d'un 2e, 3e, 4e Titan dans la vague */
+  const p2 = t => Math.min(55, Math.floor(dt_(t) * 3 / 2000) + 10), p3 = t => Math.min(45, Math.floor(Math.max(0, dt_(t) - 25000) * 3 / 10000)), p4 = t => Math.min(35, Math.floor(Math.max(0, dt_(t) - 70000) * 3 / 10000));
   /** combien de Titans dans la vague (1 à 4) */
   function taille(rp, t) {
-    const d = dt_(t); let k = 1;
-    if (t >= CALME && rp() * 100 < Math.min(55, Math.floor(d * 3 / 2000) + 10)) k++;
-    if (rp() * 100 < Math.min(45, Math.floor(Math.max(0, d - 25000) * 3 / 10000))) k++;
-    if (rp() * 100 < Math.min(35, Math.floor(Math.max(0, d - 70000) * 3 / 10000))) k++;
+    let k = 1;
+    if (t >= CALME && rp() * 100 < p2(t)) k++;
+    if (rp() * 100 < p3(t)) k++;
+    if (rp() * 100 < p4(t)) k++;
     return k;
   }
+  /** au plus combien de Titans dans la vague (le tirage le plus favorable) */
+  const tailleMax = t => 1 + (t >= CALME && p2(t) > 0 ? 1 : 0) + (p3(t) > 0 ? 1 : 0) + (p4(t) > 0 ? 1 : 0);
   function nouvelle(graine) {
-    return { graine: graine, rp: pjAlea_(graine), t: 0, vies: VIES, score: 0, serie: 0, serieMax: 0, coups: 0, fini: false, fin: 0,
+    return { graine: graine, dernier: 0, nv: 0, t: 0, vies: VIES, score: 0, serie: 0, serieMax: 0, coups: 0, fini: false, fin: 0,
       ti: [], al: [], prochain: 900, n: 0, na: 0, vides: 0, fautes: { sens: 0, allie: 0, ferme: 0 }, ev: [] };
   }
   /** l'écart (−ZIG à +ZIG) d'une nuque d'anormal : un zigzag (triangle) d'une seconde */
@@ -55,9 +63,10 @@ function pjMoteurNuque_() {
   function ax(a, t) { return a.x0 + Math.floor((a.x1 - a.x0) * (t - a.a0) / (a.a1 - a.a0)); }
   /** un allié qui vole pendant [u0, u1] à moins de ECART (en hauteur) de y ? */
   function gene(E, y, u0, u1) { for (const a of E.al) if (a.a1 >= u0 && a.a0 <= u1 && (a.y - y < ECART && y - a.y < ECART)) return true; return false; }
-  /** une vague (à l'instant g) : des Titans dans des colonnes libres, chacun à une hauteur que nul allié ne gêne ; parfois un allié dans le passage */
+  /** une vague (à l'instant g) : des Titans dans des colonnes libres, chacun à une hauteur que nul allié ne gêne ; parfois un allié dans le passage.
+      Son tirage vient de la graine, du numéro de la vague ET de l'instant du dernier coup noté (une partie différente à chaque fois) */
   function vague(E, g) {
-    const rp = E.rp, k = taille(rp, g), lead = MONTE + attente(g) + TOURNE, O = fenetre(g), r = rayon(g), S = sens(g), nouveaux = [];
+    const rp = pjAlea_(E.graine + '·vague·' + (E.nv++) + '·' + E.dernier), k = taille(rp, g), lead = MONTE + attente(g) + TOURNE, O = fenetre(g), r = rayon(g), S = sens(g), nouveaux = [];
     let zigOk = rp() * 100 < pAnormal(g); for (const s of E.ti) if (s.z && s.fin > g) zigOk = false;
     for (let i = 0; i < k; i++) {
       const libres = []; for (let c = 0; c < COLS.length; c++) { let ok = true; for (const s of E.ti) if (s.c === c && s.fin > g) ok = false; if (ok) libres.push(c); }
@@ -116,15 +125,26 @@ function pjMoteurNuque_() {
     // un coup dans le vide (aucune nuque, aucun allié) : rien de gagné, rien de perdu, et il n'est PAS noté (false) : la trace ne se remplit
     // jamais de coups perdus, et le serveur, qui ne le voit pas, arrive au même état (le temps avance pareil au geste suivant)
     if (!allie && !faux.length && !coupes.length) { E.vides++; if (E.ev) E.ev.push({ k: 'vide', t: t, x: g[6], y: g[7] }); return false; }
-    E.coups++;
+    E.coups++; E.dernier = t;   // ce coup (noté, rejoué pareil au serveur) change le tirage des vagues suivantes
     for (const s of coupes) { s.mort = t; E.score++; E.serie++; if (E.serie > E.serieMax) E.serieMax = E.serie; }
     if (coupes.length && E.ev) E.ev.push({ k: 'coupe', t: t, l: coupes, serie: E.serie });
     const f = allie ? 'allie' : faux.length ? 'sens' : '';
     if (f) { E.vies--; E.serie = 0; E.fautes[f]++; if (E.ev) E.ev.push({ k: 'faute', t: t, f: f, a: allie, s: faux[0] || null, vies: E.vies, x: g[6], y: g[7] }); if (E.vies <= 0) { E.fini = true; E.fin = t; } }
     return true;
   }
-  /** le meilleur score possible à t ms : chaque nuque ouverte d'ici là (les vagues ne dépendent que de la graine et du temps) */
-  function max(graine, t) { const E = nouvelle(graine); E.ev = null; while (E.prochain <= t) vague(E, E.prochain); let n = 0; for (const s of E.ti) if (s.o0 <= t) n++; return n; }
+  /** le meilleur score possible à t ms, sans rejouer le tirage (il dépend des coups) : les vagues arrivent à des instants qui ne dépendent que
+      du temps ; chacune a au plus tailleMax Titans, chacun dans une colonne libre (5 colonnes, occupée au moins jusqu'à la fin la plus tôt
+      possible : g + montée + attente + retournement + nuque ouverte + sortie) ; on compte ceux dont la nuque s'ouvre au plus tard à t.
+      Les fins croissent avec g : remplir chaque vague au maximum est le cas le plus favorable. */
+  function max(graine, t) {
+    const lib = [0, 0, 0, 0, 0]; let g = 900, n = 0;
+    while (g + MONTE + attente(g) + TOURNE <= t) {
+      let k = tailleMax(g); const f = g + MONTE + attente(g) + TOURNE + fenetre(g) + SORTIE;
+      for (let c = 0; c < lib.length && k > 0; c++) if (lib[c] <= g) { lib[c] = f; n++; k--; }
+      g += intervalle(g);
+    }
+    return n;
+  }
   return { nouvelle: nouvelle, avancer: avancer, geste: geste, max: max, nx: nx, ax: ax, bonSens: bonSens, traverse: traverse,
     attente: attente, fenetre: fenetre, rayon: rayon, intervalle: intervalle, sens: sens, DIRS: DIRS, COLS: COLS, HAUTS: HAUTS, PALIERS: PALIERS, CALME: CALME,
     MONTE: MONTE, TOURNE: TOURNE, SORTIE: SORTIE, RA: RA, ECART: ECART, DUR_MAX: DUR_MAX, LONG_MIN: LONG_MIN, ALLIE_MS: ALLIE_MS };

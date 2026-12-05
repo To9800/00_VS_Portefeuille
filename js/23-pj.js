@@ -378,9 +378,9 @@ function jeuPJ(zone, id, o) {
     e.preventDefault(); prendre(e); });
   hote.addEventListener("pointermove", e => { if (horsToile(e)) bouger(e); });
   for (const k of ["pointerup", "pointercancel"]) hote.addEventListener(k, e => { if (horsToile(e)) lacher(e); });
-  // pendant la partie, un toucher ou un glissé sur le fond du cadre ne ferme JAMAIS le jeu (seuls ✕ et « Fermer » le ferment)
+  // pendant la partie, un toucher ou un glissé sur le fond du cadre ne ferme JAMAIS le jeu (seuls ✕ et « Fermer » le ferment) ; tous les petits jeux (05/12, trouvé sur la nuque)
   const clicFond = e => { if (!vivant || !cv.isConnected) { window.removeEventListener("click", clicFond, true); return; }
-    if (def && def.couteau && G && G.enJeu && !G.fin && hote.contains(e.target) && !(e.target.closest && e.target.closest("button, a, input, select, textarea, summary, [role=button]"))) { e.stopPropagation(); e.preventDefault(); } };
+    if (def && G && G.enJeu && !G.fin && hote.contains(e.target) && !(e.target.closest && e.target.closest("button, a, input, select, textarea, summary, [role=button]"))) { e.stopPropagation(); e.preventDefault(); } };
   window.addEventListener("click", clicFond, true);
   const cache = () => { if (!vivant || !cv.isConnected) { document.removeEventListener("visibilitychange", cache); return; }
     if (document.hidden && doigt !== null && def && def.couteau) { doigt = null; if (def.annuler && G) try { def.annuler(G); } catch (x) { } } };

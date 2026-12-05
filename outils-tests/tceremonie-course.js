@@ -4,6 +4,9 @@
    B. fluidité (2D, processeur ralenti ×4) : la moitié des images en ~16 ms (60 images/s) ; au plus 3 images de plus de 50 ms pendant la course (hors départ et arrivée).
    C. 3D : même règle (pas de bulle pendant la course, bulles à l'arrivée, sans recouvrement), rien de cassé.
    D. « animations réduites » (prefers-reduced-motion) : les bulles arrivent quand même, sans erreur.
+   E. v22.19 (Théo, 05/12 : « des dépassements après la ligne, c'est bizarre ») · mesuré image par image, en 2D (sombre et clair) et en 3D :
+      les voitures passent la ligne dans l'ordre exact du classement final, et après que la 1re l'a passée, plus aucun échange de place jusqu'à l'arrêt.
+      Captures : avant la ligne, au passage de la ligne, à l'arrêt.
    Fausses données (serveur Google intercepté). Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/tceremonie-course.js  (PORT=…, CAPTURES=…) */
 const { chromium } = require("playwright"); const os = require("os"), path = require("path"), OUT = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "ceremonie"); require("fs").mkdirSync(OUT, { recursive: true });
 const PORT = process.env.PORT || 8771;
@@ -34,6 +37,7 @@ async function lancer(b, o) {
   await p.click('[data-gc-mode="' + o.mode + '"]');
   let cdp = null; if (o.cpu) { cdp = await ctx.newCDPSession(p); await cdp.send("Emulation.setCPUThrottlingRate", { rate: o.cpu }); }
   await p.evaluate(() => { window.__f = []; let l = 0; const f = t => { if (GP_HORLOGE) { if (l) window.__f.push([t - GP_HORLOGE.t0, t - l]); } l = t; requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  if (o.pos) await p.evaluate(() => { window.__pos = []; const f = () => { const a = GP_INST && GP_INST.api; if (GP_HORLOGE && a && a.enCours()) window.__pos.push(a.courant()); requestAnimationFrame(f); }; requestAnimationFrame(f); });   // E : les positions (en tours) de chaque voiture, à chaque image
   await p.click('[data-gc-go="ici"]');
   if (o.reduit) await p.waitForFunction(() => document.getElementById("gp-piste").classList.contains("gc-arr"), null, { timeout: 30000 });   // animations réduites : la course saute tout de suite à l'arrivée
   else await p.waitForFunction(() => !!GP_HORLOGE && GP_INST && GP_INST.api.enCours(), null, { timeout: 30000 });
@@ -41,6 +45,17 @@ async function lancer(b, o) {
 }
 const cap = async (p, nom) => { await p.evaluate(() => document.getElementById("gp-piste").scrollIntoView({ block: "center" })); await p.screenshot({ path: OUT + "/" + nom + ".png" }); };
 const attendreT = (p, ms) => p.waitForFunction(m => GP_HORLOGE && performance.now() - GP_HORLOGE.t0 > m, ms, { timeout: 90000 });
+const attendreTete = (p, x) => p.waitForFunction(x => { const a = GP_INST && GP_INST.api; if (!a || !a.enCours()) return true; const c = a.courant(); return Math.max(...Object.values(c)) >= x; }, x, { timeout: 90000 });
+/** E · la ligne, image par image : ordre de passage = classement final ; après le passage du 1er, aucun échange de place jusqu'à l'arrêt */
+const ligneOrdre = p => p.evaluate(() => { const L = TOURS_GP, F = window.__pos || [], G = (APERCU_RIDEAU && APERCU_RIDEAU.G) || {}, noms = Object.keys(F[0] || {});
+  const arr = (APERCU_RIDEAU && APERCU_RIDEAU.arr) || [], passe = {}; let k1 = -1, echanges = 0, ex = null, prec = null;
+  F.forEach((c, k) => { noms.forEach(n => { if (passe[n] === undefined && c[n] >= L) passe[n] = [k, -c[n]]; }); if (k1 < 0 && noms.some(n => c[n] >= L)) k1 = k;
+    const ord = noms.slice().sort((a, b) => c[b] - c[a]);
+    if (k1 >= 0 && prec) { for (let i = 0; i < ord.length; i++) for (let j = i + 1; j < ord.length; j++) { const a = ord[i], b = ord[j]; if (G[a] !== G[b] && prec[b] > prec[a] + 1e-9 && c[a] > c[b] + 1e-9) { echanges++; if (!ex) ex = { image: k, double: a, double2: b }; } } }
+    prec = c; });
+  const ordrePassage = noms.filter(n => passe[n]).sort((a, b) => passe[a][0] - passe[b][0] || passe[a][1] - passe[b][1]);
+  const respecte = ordrePassage.length === noms.length && ordrePassage.every((n, k) => k === 0 || (G[ordrePassage[k - 1]] || 0) >= (G[n] || 0));
+  return { images: F.length, imageLigne: k1, ordrePassage: ordrePassage.join(","), classement: arr.join(","), respecte, echanges, ex }; });
 const attendreFin = p => p.waitForFunction(() => !(GP_INST && GP_INST.api.enCours()), null, { timeout: 120000 });
 /** pendant la course : bulles et voitures */
 const enCourse = p => p.evaluate(() => { const pi = document.getElementById("gp-piste"), tags = pi.querySelector(".gp-tags3");
@@ -60,12 +75,16 @@ const aLArrivee = p => p.evaluate(() => { const pi = document.getElementById("gp
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
   // A. 2D, sombre puis clair, avec les captures (début, milieu, arrivée)
   for (const scheme of ["dark", "light"]) {
-    const { ctx, p, err } = await lancer(b, { mode: "2d", scheme });
+    const { ctx, p, err } = await lancer(b, { mode: "2d", scheme, pos: true });
     await attendreT(p, 2000); await cap(p, "2d-390-" + scheme + "-1-debut");
     await attendreT(p, 12500); const m = await enCourse(p); await cap(p, "2d-390-" + scheme + "-2-milieu");
+    await attendreTete(p, 1.93); await cap(p, "2d-390-" + scheme + "-4-avant-ligne"); await attendreTete(p, 2); await cap(p, "2d-390-" + scheme + "-5-ligne");
     ok(m.roule && m.bulles === 0 && m.tagsCaches, "2D " + scheme + " · pendant la course : aucune bulle de joueur", m);
     ok(m.cars === NOMS.length && m.couleurs === NOMS.length, "2D " + scheme + " · les " + NOMS.length + " voitures, chacune à sa couleur", m);
     await attendreFin(p); await p.waitForTimeout(NOMS.length * 140 + 900); const a = await aLArrivee(p); await cap(p, "2d-390-" + scheme + "-3-arrivee");
+    const lo = await ligneOrdre(p);
+    ok(lo.images > 600 && lo.imageLigne > 0 && lo.respecte, "2D " + scheme + " · les voitures passent la ligne dans l'ordre exact du classement final (image par image)", lo);
+    ok(lo.imageLigne > 0 && lo.echanges === 0, "2D " + scheme + " · après le passage du 1er : aucun échange de place jusqu'à l'arrêt", lo);
     ok(a.arr && !a.roule && a.bulles === NOMS.length && a.places === "1,2,3,4,5", "2D " + scheme + " · à l'arrivée : une bulle par joueur, avec sa place", a);
     ok(a.recouvrements === 0 && a.horsCadre === 0, "2D " + scheme + " · à l'arrivée : aucune bulle n'en recouvre une autre, toutes dans le cadre", a);
     ok(!a.euro, "2D " + scheme + " · jamais un montant (€) sur la piste", a);
@@ -83,10 +102,14 @@ const aLArrivee = p => p.evaluate(() => { const pi = document.getElementById("gp
     ok(!err.length, "fluidité · aucune erreur", err.slice(0, 3));
     await ctx.close(); }
   // C. 3D : même règle, rien de cassé
-  { const { ctx, p, err } = await lancer(b, { mode: "3d" });
+  { const { ctx, p, err } = await lancer(b, { mode: "3d", pos: true });
     await attendreT(p, 9000); const m = await enCourse(p); await cap(p, "3d-390-dark-2-milieu");
+    await attendreTete(p, 1.93); await cap(p, "3d-390-dark-4-avant-ligne"); await attendreTete(p, 2); await cap(p, "3d-390-dark-5-ligne");
     ok(m.type === "3d" && m.roule && m.bulles === 0 && m.tagsCaches, "3D · pendant la course : aucune bulle de joueur", m);
     await attendreFin(p); await p.waitForTimeout(NOMS.length * 140 + 900); const a = await aLArrivee(p); await cap(p, "3d-390-dark-3-arrivee");
+    const lo = await ligneOrdre(p);
+    ok(lo.images > 100 && lo.imageLigne > 0 && lo.respecte, "3D · les voitures passent la ligne dans l'ordre exact du classement final (image par image)", lo);
+    ok(lo.imageLigne > 0 && lo.echanges === 0, "3D · après le passage du 1er : aucun échange de place jusqu'à l'arrêt", lo);
     ok(a.arr && a.bulles >= 1 && a.recouvrements === 0, "3D · à l'arrivée : les bulles des voitures dans le champ de la caméra reviennent, sans recouvrement (les autres sont hors de l'image)", a);
     ok(!err.length, "3D · aucune erreur", err.slice(0, 3));
     await ctx.close(); }

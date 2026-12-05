@@ -1812,17 +1812,24 @@ function gcAttendrePaysage(fn) {
   mq.addEventListener("change", f); return true;
 }
 /** la grande course : le DERNIER TOUR seul (25 s), avec le suspense des grands soirs : le peloton se resserre, les places s'échangent
- *  (rebondissements), puis l'ordre d'arrivée — le vrai — se dessine dans les derniers mètres. Jamais de marche arrière. */
+ *  (rebondissements), puis l'ordre d'arrivée — le vrai — se dessine dans les derniers mètres. Jamais de marche arrière.
+ *  v22.19 (Théo, 05/12 : « des dépassements après la ligne d'arrivée, c'est bizarre ») : les rebondissements et le resserrement étaient réglés
+ *  sur l'horloge (jusqu'à 88 % de la course) alors que le 1er passe la ligne vers 65-70 % : des places changeaient APRÈS la ligne. Désormais tout
+ *  est réglé sur le moment où le 1er passe la ligne (uL) : les échanges s'éteignent ~1 s avant (uF), les écarts réels sont revenus à ce moment-là,
+ *  donc chacun passe la ligne dans l'ordre du classement final, puis ralentit en gardant sa place (aucun dépassement après la ligne). */
 function scenLongue(base, wT, noms) {
   const lis = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x), warp = u => wT + (1 - wT) * u;
-  const sq = u => 1 - .6 * lis((u - .03) / .2) * (1 - lis((u - .74) / .12)), env = u => lis((u - .1) / .1) * (1 - lis((u - .8) / .08));
+  const tete = u => { const o = base(warp(u)); return Math.max(...noms.map(n => o[n])); };
+  let ua = 0, ub = 1; if (tete(1) >= TOURS_GP) for (let k = 0; k < 40; k++) { const m = (ua + ub) / 2; if (tete(m) >= TOURS_GP) ub = m; else ua = m; }
+  const uF = ub - .04;   // ub = le 1er passe la ligne ; uF : plus aucun échange, chacun à sa vraie place
+  const sq = u => 1 - .6 * lis((u - .03) / .2) + .6 * lis((u - (uF - .45)) / .43), env = u => lis((u - .1) / .1) * (1 - lis((u - (uF - .14)) / .14));
   const graine = s => { let h = 7; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) % 9973; return h / 9973; };
   const P = noms.map(n => ({ n, f: 1.2 + graine(n + "f") * 1.6, ph: graine(n + "p") * 6.283 }));
   const brut = u => { const o = base(warp(u)), lead = Math.max(...noms.map(n => o[n])), r = {}; P.forEach(({ n, f, ph }) => { r[n] = lead - (lead - o[n]) * sq(u) + .055 * env(u) * Math.sin(6.283 * f * u + ph); }); return r; };
   const N = 600, tab = []; for (let k = 0; k <= N; k++) { const r = brut(k / N); if (k) noms.forEach(n => { r[n] = Math.max(r[n], tab[k - 1][n]); }); tab.push(r); }
-  const fin = base(1);
-  const scen = u => { if (u >= 1) return fin; const x = Math.max(0, u) * N, a = Math.floor(x), b = Math.min(N, a + 1), q = x - a, r = {}; noms.forEach(n => { r[n] = tab[a][n] + (tab[b][n] - tab[a][n]) * q; }); return r; };
-  return { scen, wTour2: 0, noms };
+  // u ≥ 1 : la dernière ligne du tableau (avant : base(1), qui pouvait reculer d'un cheveu une voiture à la dernière image)
+  const scen = u => { const x = clampN(u, 0, 1) * N, a = Math.floor(x), b = Math.min(N, a + 1), q = x - a, r = {}; noms.forEach(n => { r[n] = tab[a][n] + (tab[b][n] - tab[a][n]) * q; }); return r; };
+  return { scen, wTour2: 0, noms, uLigne: ub };
 }
 let GP_2D_FORCE = false;   // la 3D a ramé : jusqu'au rechargement de l'appli, la grande course se joue en 2D
 function courseLongue() { return adminActif() && !vueJoueur(); }

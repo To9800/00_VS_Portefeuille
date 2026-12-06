@@ -171,3 +171,8 @@ Trophées uniques (un seul gagnant au monde, pour toujours), durs à aller cherc
 - **Décision de principe (Théo, 05/12/2026) : en 2028, PAS de classement des jeux séparé** (un seul jeu par mois). Le jeu donne un bonus dans la bourse : +1 point au vainqueur ou des cartes (à trancher). Le classement des jeux reste en 2027 (plusieurs jeux par mois). Le coopératif s'ajoute à part (à concevoir).
 - **📸 Concours photo en 2027 (05/12/2026, prêt dans le moteur, pas au calendrier)** : chaque mois, photos du 16 au 24, vote du 25 à la fin du mois, résultat le 1er ; +2 au gagnant (à brancher au classement des jeux si Théo le veut) ; carte postale dans la vitrine. Pour l'ouvrir : ajouter le mois dans `VS_PHOTO_MOIS_2027` (app_scripts/versus/Photo.js).
 - **🧭 Course d'orientation en 2027 (05/12/2026)** : le moteur est prêt (`js/orientation.js` : `ORI_PARCOURS`, un jeu = un circuit et ses balises ; serveur `versus/Orientation.js` : `VS_ORI_PARCOURS`, balises secrètes, contrôles des passages). Rien n'est au calendrier 2027 : jour, carte et nombre de balises à décider par Théo après le test de Noël (case 9). Pistes : une course par univers sur sa carte 3D, balises plus dures en fin d'année.
+
+## 🎮 Classement des jeux de Noël : essais et temps de jeu (Théo, 06/12, prochain chantier)
+- Dans « Le roi des jeux de Noël », à côté de chaque nom : le **nombre total d'essais** (tous les jeux de Noël) et le **temps de jeu cumulé** (en heures/minutes).
+- En **petit et discret** (ex. « 🔁 412 · ⏱️ 3 h 10 » en gris sous le nom), sans alourdir la ligne. Les données existent déjà (essais, essaisT envoyés au serveur).
+- Visuel → captures et OK de Théo avant les joueurs.

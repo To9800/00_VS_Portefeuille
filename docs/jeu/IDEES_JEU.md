@@ -179,4 +179,5 @@ Trophées uniques (un seul gagnant au monde, pour toujours), durs à aller cherc
 - ✅ Validé (Théo, 06/12) : une petite 🔥 à côté du joueur le plus acharné (le plus d'essais sur tous les jeux de Noël) dans le classement du roi.
 - ✅ Choisi (Théo, 06/12) : dans « Qui mène chaque jeu », un petit tiroir qui s'ouvre en touchant un jeu (essais et temps de chaque joueur sur ce jeu) ; rien de plus sur la page fermée.
 - ✅ Aussi pour **2027** (Théo, 06/12) : même affichage (essais + temps sous les noms, 🔥 du plus acharné, tiroir par jeu) dans les classements des petits jeux et grands jeux de chaque mois, et sur l'année.
-- Visuel → captures et OK de Théo avant les joueurs.
+- ✅ Awards 2027 (Théo, 06/12) : titre « 🔥 L'acharné de l'année » (le plus de temps de jeu cumulé en 2027), + autres titres libres au choix de Claude (ex. 🎯 le plus régulier, 🧊 le roi du premier essai…).
+- ✅ Théo, 06/12 : **pas besoin de captures ni de validation**, Claude valide seul et publie pour tous (chantier du lundi 22h05).

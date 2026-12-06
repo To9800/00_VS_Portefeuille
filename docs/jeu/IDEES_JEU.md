@@ -175,4 +175,5 @@ Trophées uniques (un seul gagnant au monde, pour toujours), durs à aller cherc
 ## 🎮 Classement des jeux de Noël : essais et temps de jeu (Théo, 06/12, prochain chantier)
 - Dans « Le roi des jeux de Noël », à côté de chaque nom : le **nombre total d'essais** (tous les jeux de Noël) et le **temps de jeu cumulé** (en heures/minutes).
 - En **petit et discret** (ex. « 🔁 412 · ⏱️ 3 h 10 » en gris sous le nom), sans alourdir la ligne. Les données existent déjà (essais, essaisT envoyés au serveur).
+- Pareil dans « 🏆 Qui mène chaque jeu » (juste en dessous) : pour chaque jeu, à côté de chaque nom, ses essais et son temps sur CE jeu, en tout petit (ex. « 🔁 38 · ⏱️ 12 min » en gris sous le score), sans casser la grille à 2 colonnes.
 - Visuel → captures et OK de Théo avant les joueurs.

@@ -178,4 +178,5 @@ Trophées uniques (un seul gagnant au monde, pour toujours), durs à aller cherc
 - Pareil dans « 🏆 Qui mène chaque jeu » (juste en dessous) : pour chaque jeu, à côté de chaque nom, ses essais et son temps sur CE jeu, en tout petit (ex. « 🔁 38 · ⏱️ 12 min » en gris sous le score), sans casser la grille à 2 colonnes.
 - ✅ Validé (Théo, 06/12) : une petite 🔥 à côté du joueur le plus acharné (le plus d'essais sur tous les jeux de Noël) dans le classement du roi.
 - ✅ Choisi (Théo, 06/12) : dans « Qui mène chaque jeu », un petit tiroir qui s'ouvre en touchant un jeu (essais et temps de chaque joueur sur ce jeu) ; rien de plus sur la page fermée.
+- ✅ Aussi pour **2027** (Théo, 06/12) : même affichage (essais + temps sous les noms, 🔥 du plus acharné, tiroir par jeu) dans les classements des petits jeux et grands jeux de chaque mois, et sur l'année.
 - Visuel → captures et OK de Théo avant les joueurs.

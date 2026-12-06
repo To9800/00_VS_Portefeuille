@@ -177,5 +177,5 @@ Trophées uniques (un seul gagnant au monde, pour toujours), durs à aller cherc
 - En **petit et discret** (ex. « 🔁 412 · ⏱️ 3 h 10 » en gris sous le nom), sans alourdir la ligne. Les données existent déjà (essais, essaisT envoyés au serveur).
 - Pareil dans « 🏆 Qui mène chaque jeu » (juste en dessous) : pour chaque jeu, à côté de chaque nom, ses essais et son temps sur CE jeu, en tout petit (ex. « 🔁 38 · ⏱️ 12 min » en gris sous le score), sans casser la grille à 2 colonnes.
 - ✅ Validé (Théo, 06/12) : une petite 🔥 à côté du joueur le plus acharné (le plus d'essais sur tous les jeux de Noël) dans le classement du roi.
-- À montrer en 2 versions : petite ligne toujours visible, ou tiroir qui s'ouvre en touchant un jeu.
+- ✅ Choisi (Théo, 06/12) : dans « Qui mène chaque jeu », un petit tiroir qui s'ouvre en touchant un jeu (essais et temps de chaque joueur sur ce jeu) ; rien de plus sur la page fermée.
 - Visuel → captures et OK de Théo avant les joueurs.

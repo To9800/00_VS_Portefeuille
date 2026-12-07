@@ -630,7 +630,7 @@ function htmlObjetsJeux() {
 }
 /* ---------- v22.13 (Théo, 04/12) · 🎖️ BUTIN EN SOUS-ONGLETS, comme 🏆 Trophées : 🏆 Coupe brisée (un jeu : elle quitte 🏁 Bourse › Trophées), 🗺️ Mondes, 🎁 Objets, 💎 Légendes des jeux.
    Seulement en mode admin pour l'instant (Théo valide avant les joueurs). ---------- */
-var BUTIN_ONGLETS_POUR_TOUS = false;   // 🎖️ (Théo, 05/12/2026) : les sous-onglets du Butin pour tous les joueurs ; passe à true après son OK sur captures (l'admin les voit déjà)
+var BUTIN_ONGLETS_POUR_TOUS = true;    // 🎖️ (Théo, 05/12/2026) : les sous-onglets du Butin pour tous les joueurs ; passe à true après son OK sur captures (l'admin les voit déjà)
 function jxButinOnglets() { try { return BUTIN_ONGLETS_POUR_TOUS === true || (typeof adminActif === "function" && adminActif() && !vueJoueur()); } catch (e) { return false; } }
 const BUTIN_A_VENIR = (ico, txt) => '<p class="jx-vide jx-avenir" data-jxb="obj-avenir">' + ico + " <b>À venir</b>" + (txt ? "<small>" + txt + "</small>" : "") + "</p>";   // un sous-onglet encore vide
 const BUTIN_ONGLETS = [["coupe", "🏆", "Coupe brisée"], ["mondes", "🗺️", "Mondes"], ["objets", "🎁", "Objets"], ["legendes", "💎", "Légendes"]];

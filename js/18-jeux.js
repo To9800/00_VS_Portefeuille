@@ -504,15 +504,52 @@ function jxTete(t, s) { return '<div class="jx-sh" data-jxb="tete"><b>' + t + "<
 const JX_NB = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
 function jxNombre(v) { return JX_NB.format(v); }
 const JX_REGLES = { v: false };   // les règles du roi dépliées (le « ? »)
+/* ---------- 🔁⏱️ (Théo, 06/12/2026) ESSAIS ET TEMPS DE JEU dans les classements des jeux (Noël 2026 et saison 2027) ----------
+   · sous chaque nom, une petite ligne grise « 🔁 412 · ⏱️ 3 h 10 » (essais, temps de jeu cumulé) ; une 🔥 au(x) joueur(s) qui a (ont) le plus d'essais (aucune à 0) ;
+   · « Qui mène chaque jeu » : la page fermée ne change pas ; toucher un jeu ouvre un petit tiroir (essais et temps de chacun sur CE jeu), retoucher le ferme.
+   Données : le serveur (Essais.js : essais et secondes de jeu par jeu et par pilote ; Avent.js op « etat » : classements[].essais, temps, tempsEstime ;
+   JeuxSaison.js action « jeux » : stats[aaaamm].jeux[].ess / tps). Jamais un montant : des essais et des durées. Test : outils-tests/tessais-temps.js */
+const JX_TIR = {};   // les tiroirs ouverts (clé → true) ; tous fermés à l'ouverture
+/** « 🔁 412 · ⏱️ 3 h 10 » ; "" s'il n'y a ni essai ni temps */
+function jxEssTps(e, t) { e = Math.floor(Number(e)) || 0; t = Number(t) || 0; return [e > 0 ? "🔁\u00a0" + jxFr(e) : "", t > 0 ? "⏱️\u00a0" + jxDuree(t) : ""].filter(Boolean).join(" · "); }
+function htmlEssTps(e, t) { const x = jxEssTps(e, t); return x ? '<small class="jx-et">' + esc(x) + "</small>" : ""; }
+/** les noms à 🔥 : le plus d'essais (> 0) ; à égalité, tous les ex aequo */
+function jxFeux(E) { const m = Object.keys(E || {}).reduce((a, n) => Math.max(a, Number(E[n]) || 0), 0); return m > 0 ? Object.keys(E).filter(n => (Number(E[n]) || 0) === m) : []; }
+const JX_FEU = ' <span class="jx-feu" role="img" aria-label="le plus d\'essais" title="le plus d\'essais">🔥</span>';
+/** additionne { nom: v } dans o */
+function jxAjoute(o, x) { Object.keys(x || {}).forEach(n => { const v = Number(x[n]); if (isFinite(v) && v > 0) o[n] = (o[n] || 0) + v; }); return o; }
+/** le tiroir d'un jeu : chaque joueur (le plus d'essais d'abord), ses essais et son temps sur ce jeu */
+function htmlTiroir(cle, ess, tps, moi) {
+  const noms = Object.keys(Object.assign({}, ess, tps)).filter(n => (Number(ess[n]) || 0) > 0 || (Number(tps[n]) || 0) > 0)
+    .sort((a, b) => (ess[b] || 0) - (ess[a] || 0) || (tps[b] || 0) - (tps[a] || 0) || a.localeCompare(b));
+  const L = noms.map(n => '<li' + (n === moi ? ' class="moi"' : "") + '><span class="jx-tn">' + esc(n) + (n === moi ? " <small>(toi)</small>" : "") + "</span><small>" + esc(jxEssTps(ess[n], tps[n])) + "</small></li>").join("");
+  return '<div class="jx-tir" id="jx-tir-' + esc(cle) + '"><div class="jx-tir-i"><ul class="jx-tl">' + (L || '<li class="jx-vide">Pas encore d\'essai compté.</li>') + "</ul></div></div>";
+}
+/** un jeu « à tiroir » : le contenu de la ligne tel quel (rien ne change fermé), un bouton invisible par-dessus, le tiroir dessous une fois ouvert */
+function htmlJeuTiroir(cle, nom, dedans, ess, tps, moi) {
+  const ouv = !!JX_TIR[cle];
+  return '<li class="jx-mn jx-tirable' + (ouv ? " ouvert" : "") + '"><button type="button" class="jx-tb" data-jx-tir="' + esc(cle) + '" aria-expanded="' + ouv + '" aria-controls="jx-tir-' + esc(cle) + '" aria-label="' + esc((ouv ? "Fermer" : "Voir") + " les essais et le temps de chacun à « " + nom + " »") + '"></button>' +
+    dedans.replace(/<\/span>$/, (ouv ? htmlTiroir(cle, ess || {}, tps || {}, moi) : "") + "</span>") + "</li>";
+}
+/** un toucher sur un jeu : son tiroir s'ouvre ou se ferme (en douceur, sauf « réduire les animations ») */
+function jxTirBasculer(b, refaire) {
+  const k = b.dataset.jxTir, ouv = !!JX_TIR[k], fin = () => { if (ouv) delete JX_TIR[k]; else JX_TIR[k] = true; refaire('[data-jx-tir="' + k + '"]'); };
+  let calme = reduit; try { calme = calme || document.documentElement.classList.contains("reduit"); } catch (e) { }
+  const t = ouv && !calme ? b.parentNode.querySelector(".jx-tir") : null;
+  if (t) { t.classList.add("part"); setTimeout(fin, 160); } else fin();
+}
 /* ---------- 🏆 Classement : le roi aux points, puis qui mène chaque jeu (et la médaille de chacun) ---------- */
 function htmlClassementJeux() {
   const X = jxDonnees(), tete = jxTete("🏆 Le classement des jeux de Noël", (aventFige() ? "résultat final" : "en direct") + " · seulement des scores de jeu");
   if (X.attente) return tete + '<p class="jx-vide" data-jxb="att">' + X.attente + "</p>";
   const { C, joues, moi } = X, R = jxRoiPoints(), MED = ["🥇", "🥈", "🥉"], fige = aventFige(), ri = R.findIndex(x => x.nom === moi);
+  // 🔁⏱️ essais (tous les jeux de Noël vus, jeux bonus compris) et temps de jeu (mesuré + estimé, comme les tuiles ⏱️) de chacun
+  const TJ = jxTempsNoel(X.S), ESS = {}; Object.keys(C).concat(jxBonusVus()).forEach(j => (C[j] || classementJeuAvent(j)).forEach(x => { if (x.essais > 0) ESS[x.nom] = (ESS[x.nom] || 0) + x.essais; }));
+  const FEU = jxFeux(ESS);
   const roiF = fige ? aventRoiNoel() || (R[0] && R[0].pts ? R[0].nom : null) : null;
   const roi = '<div class="jx-bloc jx-roi" data-jxb="roi"><div class="jx-rh4"><h4 tabindex="-1">🎅 Le roi des jeux de Noël <small>aux points · ' + (fige ? "résultat final" : "en direct, figé le 24 décembre à 23 h 59") + '</small></h4>' +
     '<button type="button" class="jx-q" data-jx-regles aria-expanded="' + JX_REGLES.v + '" aria-controls="jx-regles" aria-label="Les règles du roi">?</button></div><ol class="jx-l">' +
-    R.map((x, k) => '<li class="' + (x.nom === moi ? "moi" : "") + (x.jeux ? "" : " zero") + '"><span class="jx-p">' + (x.jeux ? MED[k] || k + 1 + "e" : "–") + '</span><span class="jx-n">' + esc(x.nom) + (x.nom === moi ? " <small>(toi)</small>" : "") + (roiF && x.nom === roiF ? " 🎅" : "") +
+    R.map((x, k) => '<li class="' + (x.nom === moi ? "moi" : "") + (x.jeux ? "" : " zero") + '"><span class="jx-p">' + (x.jeux ? MED[k] || k + 1 + "e" : "–") + '</span><span class="jx-n">' + esc(x.nom) + (x.nom === moi ? " <small>(toi)</small>" : "") + (roiF && x.nom === roiF ? " 🎅" : "") + (FEU.indexOf(x.nom) >= 0 ? JX_FEU : "") + htmlEssTps(ESS[x.nom], TJ.tous[x.nom]) +
       '</span><b class="jx-v">' + jxPts(x.pts) + "</b><small class=\"jx-e\">" + (x.or ? "⭐ " + x.or : "") + "</small></li>").join("") + "</ol>" +
     (ri >= 0 && R[ri].jeux ? '<p class="jx-rang">' + (fige ? "Ton rang final" : "Ton rang") + " : <b>" + (ri ? ri + 1 + "e" : "1er") + "</b> sur " + R.length + " · " + jxPts(R[ri].pts) + "</p>" : "") +
     (JX_REGLES.v ? "" : '<small class="jx-note">5·3·2·1 pts par jeu · égalité : ⭐ puis 2es, 3es, 4es places</small>') +   // (relecture jeu-joueur) pas en double quand le « ? » est ouvert
@@ -522,21 +559,28 @@ function htmlClassementJeux() {
     '<small class="jx-note">' + esc(fige ? (roiF ? "🎅 " + roiF + " gagne pour toujours : plaque Roi de Noël 2026, houx d'or, la livrée « Roi de Noël »" : "") : AV_ROI) + "</small></div></div>";
   // 🥇 qui mène chaque jeu = LA BAGARRE ENTRE JOUEURS (03/12, Théo) : un mini-podium par jeu, 🥇🥈🥉 4e = des PLACES (pas des paliers), avec les points 5·3·2·1 ;
   //    puis « toi : 5e · 0 pt » si je ne suis pas dans les 4 premiers. Les paliers (🥉 Bien joué…) vivent dans 📊 Stats, plus ici.
-  const L = joues.map(j => htmlPodiumJeu(j, C[j], moi)).join("");
+  const L = joues.map(j => htmlPodiumJeu(j, C[j], moi, TJ.jeux[j] || {})).join("");
   const mene = '<div class="jx-bloc jx-menent" data-jxb="menent"><h4>🏆 Qui mène chaque jeu <small>les 4 premiers : 5·3·2·1 pts</small></h4><ul class="jx-ml">' + (L || '<li class="jx-vide">Personne n\'a encore joué.</li>') + "</ul></div>";
   return tete + roi + mene;
 }
 /** un score en court, sans l'unité (« 204 », « 1 450 », « 9,3 s ») : pour les mini-podiums */
 function jxCourt(J, v) { return J.fmt ? J.fmt(v) : jxNombre(Math.round(v)); }
 /** 🥇 le mini-podium d'un jeu : les 4 premiers (place, nom, score, points), en 2 colonnes ; ma ligne en plus si je n'y suis pas */
-function htmlPodiumJeu(jeu, l, moi) {
+function htmlPodiumJeu(jeu, l, moi, tps) {
   const J = JEUX_AVENT[jeu], PL = ["🥇", "🥈", "🥉"], k = moi ? l.findIndex(x => x.nom === moi) : -1;
   const pts = i => (AV_POINTS_ROI[i] || 0) + " pt" + ((AV_POINTS_ROI[i] || 0) > 1 ? "s" : ""), place = i => i ? i + 1 + "e" : "1er";
   const cases = l.slice(0, 4).map((x, i) => '<li class="jx-pc' + (x.nom === moi ? " moi" : "") + '" aria-label="' + esc(place(i) + " : " + x.nom + (x.nom === moi ? " (toi)" : "") + ", " + avFmt(J, x.score) + ", " + pts(i)) + '">' +
     '<span class="jx-pp" aria-hidden="true">' + (PL[i] || i + 1 + "e") + '</span><span class="jx-pn" aria-hidden="true">' + esc(x.nom) + '</span><b class="jx-ps" aria-hidden="true">' + esc(jxCourt(J, x.score)) + '</b><small class="jx-pt" aria-hidden="true">' + pts(i) + "</small></li>").join("");
   const toi = moi && k !== 0 && !(k > 0 && k < 4) ? '<p class="jx-ptoi">toi : ' + (k > 0 ? place(k) + " · 0 pt" : "pas encore joué · 0 pt") + "</p>" : "";
-  return '<li class="jx-mn"><span class="jx-rt"><span class="jx-rn"><span aria-hidden="true">' + J.ico + " </span>" + esc(J.nom) + '</span><ol class="jx-pod" aria-label="' + esc("Les 4 premiers à « " + J.nom + " »") + '">' + cases + "</ol>" + toi + "</span></li>";
+  const dedans = '<span class="jx-rt"><span class="jx-rn"><span aria-hidden="true">' + J.ico + " </span>" + esc(J.nom) + '</span><ol class="jx-pod" aria-label="' + esc("Les 4 premiers à « " + J.nom + " »") + '">' + cases + "</ol>" + toi + "</span>";
+  if (!tps) return '<li class="jx-mn">' + dedans + "</li>";
+  const ess = {}; l.forEach(x => { if (x.essais > 0) ess[x.nom] = x.essais; });   // 🔁⏱️ le tiroir de ce jeu
+  return htmlJeuTiroir("n-" + jeu, J.nom, dedans, ess, tps, moi);
 }
+/** ⏱️ le temps de jeu de Noël de chacun (tempsJeuAvent, js/10-avent.js) : { tous: { nom: s }, jeux: { jeu: { nom: s } } } */
+function jxTempsNoel(S) { try { const R = typeof tempsJeuAvent === "function" ? tempsJeuAvent(S) : null; return { tous: (R && R.tous) || {}, jeux: (R && R.jeux) || {} }; } catch (e) { return { tous: {}, jeux: {} }; } }
+/** 🌌 les jeux bonus de Noël dont la case est passée (leurs essais comptent dans « 🔁 ») */
+function jxBonusVus() { try { const jd = aventFige() ? 24 : aventJourDec(); return Object.keys(JEUX_AVENT).filter(j => JEUX_AVENT[j].bonus && +Object.keys(CASES_AVENT).find(n => CASES_AVENT[n].jeu === j) <= jd); } catch (e) { return []; } }
 /** 🏅 une phrase courte sous les paliers, sans nommer personne : « 🥇 Légende : personne · 🥈 Très bien : 2 joueurs · 🥉 Bien joué : 2 joueurs » */
 function jxPhraseMedailles(jeu, l) {
   const n = [0, 0, 0]; l.forEach(x => { const k = jxMedaille(jeu, x.score); if (k >= 0) n[k]++; });
@@ -981,6 +1025,7 @@ function brancherJeux(v) {
   if (z && !z._jxb) { z._jxb = true;
     const refaire = (sel) => { jxPatch(z, htmlJeuxOnglet()); const n = sel && z.querySelector(sel); if (n) n.focus({ preventScroll: true }); };
     z.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button"); if (!b || !z.contains(b)) return;
+      if (b.dataset.jxTir) { jxTirBasculer(b, refaire); return; }   // 🔁⏱️ le tiroir d'un jeu (essais et temps de chacun)
       if (typeof jxsClic === "function") { const q = jxsClic(b); if (q) { refaire(q); return; } }   // 🎮 v22.08 : le classement des jeux de la saison
       if (b.dataset.jxCourbe !== undefined) { jxAllerCourbeRoi(); return; }   // 📈 vers la courbe du roi
       if (b.dataset.jxRejouer) { jxRejouer(b.dataset.jxRejouer, b); return; }   // ▶️ rejouer la course au roi

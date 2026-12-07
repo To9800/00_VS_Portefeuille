@@ -53,7 +53,7 @@ function aventCompte() {
 }
 const AV_REGLE = "Une case par jour : à ouvrir le jour même, sinon elle est perdue ❄️";
 const AV_DOREE = "🏅 Ouvre les 24 cases, chacune le jour même : la plaque Hiver 2026 dorée t'attend le 24";
-const AV_ROI = "🎅 Le roi des jeux de Noël gagne : plaque Roi de Noël 2026, houx d'or, la livrée « Roi de Noël »";
+const AV_ROI = "🎅 Le roi des jeux de Noël gagne : plaque Roi de Noël 2026, la couronne de houx d'or, la livrée « Roi de Noël »";
 /** 🔒 le 25/12 à 0 h (heure de Paris, celle du serveur dès qu'il a répondu) : records et classements figés */
 function aventFige() { return aventNum() > 20261224; }
 /** le message (toast) passe au-dessus du calendrier tant qu'il est ouvert (secours des navigateurs sans :has) */
@@ -614,7 +614,7 @@ const JEUX_AVENT = {
   /* 🌌 (Théo, 05/12/2026) « Suis l'aurore », à la place du dessin libre (case du 18) : l'admin seul tant que VS_AVENT_NOUVEAU_18 ≠ « oui » (les joueurs gardent
      « Dessine ton aurore boréale »). Score = % de ressemblance (AURORE_MOTEUR, rejoué par le serveur). Pas de 5·3·2·1 : seul le meilleur % gagne +2 au roi (bonus). */
   suisaurore: { nom: "Suis l'aurore", ico: "🌌", unite: "%", bonus: 2, pasMax: .05, fmt: v => (Math.round(v * 10) / 10).toFixed(1).replace(".", ",") + " %",
-    aide: "Une lueur glisse le long de l'aurore boréale. Pose ton doigt dessus et suis-la 20 secondes sans le lever : plus tu colles à elle, plus ton % de ressemblance monte. Très dur ! Seul le meilleur % gagne +2 points dans la course au roi de Noël.",
+    aide: "Une lueur glisse le long de l'aurore boréale. Pose ton doigt dessus et suis-la 20 secondes sans le lever : plus tu colles à elle, plus ton % de ressemblance monte. Très dur ! Seul le meilleur % gagne +2 points dans la course au roi de Noël.",
     preuveTrace(G) { return AURORE_MOTEUR.coder(G.s.pts); },
     init(G) { const S = G.s; S.pts = []; S.doigt = null; S.som = 0; S.trail = []; },
     maj(G, dt) { const S = G.s, M = AURORE_MOTEUR, tj = G.t - M.PREP;
@@ -1261,7 +1261,7 @@ function avPourTous() { return "Pour tous : " + (aventNum() < 20261224 ? "un cad
    Le serveur (app_scripts/versus/Avent.js, vsAventRoi_) attribue le roi aux points depuis V134 (03/12). */
 const AV_POINTS_ROI = [5, 3, 2, 1];
 function avRoiPoints() { try { return typeof jxActif === "function" && jxActif(); } catch (e) { return false; } }
-const REGLE_ROI_PTS = "Le roi : aux points, par jeu 1er 5 · 2e 3 · 3e 2 · 4e 1 · à égalité le plus de ⭐ (1res places), puis de 2es, de 3es, de 4es places, puis le premier arrivé · seuls les jeux des cases ouvertes le jour même comptent";
+const REGLE_ROI_PTS = "Le roi : aux points, par jeu 1er 5 · 2e 3 · 3e 2 · 4e 1 · à égalité le plus de ⭐ (1res places), puis de 2es, de 3es, de 4es places, puis le premier arrivé · + 2 pts au gagnant du concours photo et au meilleur % de « Suis l'aurore » · seuls les jeux des cases ouvertes le jour même comptent";
 /** la course au roi, AUX POINTS pour tout le monde (03/12, serveur V134) ; l'argument d'avant (auxPoints) n'a plus d'effet */
 function courseRoiAvent() {
   const auxPoints = true;
@@ -1827,9 +1827,9 @@ function htmlClassementAvent(jeu) {
       (i >= 0 ? '<ol class="av-clas-l"><li class="moi"><span class="av-pl">·</span><span class="av-nm">' + esc(moi) + ' <small>(toi)</small></span><b class="av-sc">' + esc(avFmt(J, l[i].score)) + (l[i].attente ? ' <small title="en route vers le serveur">⏳</small>' : "") + "</b></li></ol>" : "");
   }
   const rang = i >= 0 ? '<p class="av-rang">' + (fige ? "Ton rang final" : "Ton rang") + " : <b>" + (i ? i + 1 + "e" : "1er") + "</b> sur " + l.length + (i === 0 ? " 👑" : "") + "</p>"
-    : '<p class="av-rang">' + (fige ? "Tu n'as pas de score sur ce jeu." : "Pas encore classé : joue une partie pour entrer au classement !") + "</p>";
-  const L = l.length ? '<ol class="av-clas-l">' + l.map((x, k) => '<li class="' + (x.nom === moi ? "moi" : "") + (k < 3 ? " m" + (k + 1) : "") + '"><span class="av-pl">' + (MED[k] || k + 1 + "e") + '</span><span class="av-nm">' + esc(x.nom) + (x.nom === moi ? " <small>(toi)</small>" : "") + '</span><b class="av-sc">' + (x.app ? '<i class="av-app" title="' + (x.app === "o" ? "record fait sur ordinateur" : "record fait sur téléphone") + '">' + (x.app === "o" ? "💻" : "📱") + "</i> " : "") + esc(avFmt(J, x.score)) + (x.attente ? ' <small title="en route vers le serveur">⏳</small>' : "") + "</b>" + (x.essais ? '<small class="av-ess" title="' + esc(texteEssaisAv(x.essais)) + ' ce mois-ci">· ' + esc(texteEssaisAv(x.essais)) + "</small>" : "") + "</li>").join("") + "</ol>" +
-    (l.some(x => x.essais) ? '<p class="av-ess-aide">✋ ' + esc(aideEssaisAv()) + "</p>" : "")
+    : '<p class="av-rang">' + (fige ? "Tu n'as pas de score sur ce jeu." : J.une ? "Pas encore classé : fais ta course pour entrer au classement !" : "Pas encore classé : joue une partie pour entrer au classement !") + "</p>";
+  const L = l.length ? '<ol class="av-clas-l">' + l.map((x, k) => '<li class="' + (x.nom === moi ? "moi" : "") + (k < 3 ? " m" + (k + 1) : "") + '"><span class="av-pl">' + (MED[k] || k + 1 + "e") + '</span><span class="av-nm">' + esc(x.nom) + (x.nom === moi ? " <small>(toi)</small>" : "") + '</span><b class="av-sc">' + (x.app ? '<i class="av-app" title="' + (x.app === "o" ? "record fait sur ordinateur" : "record fait sur téléphone") + '">' + (x.app === "o" ? "💻" : "📱") + "</i> " : "") + esc(avFmt(J, x.score)) + (x.attente ? ' <small title="en route vers le serveur">⏳</small>' : "") + "</b>" + (x.essais && !J.une ? '<small class="av-ess" title="' + esc(texteEssaisAv(x.essais)) + ' ce mois-ci">· ' + esc(texteEssaisAv(x.essais)) + "</small>" : "") + "</li>").join("") + "</ol>" +
+    (!J.une && l.some(x => x.essais) ? '<p class="av-ess-aide">✋ ' + esc(aideEssaisAv()) + "</p>" : "")
     : '<p class="av-vide">Personne n\'a encore de score : sois le premier !</p>';
   return '<div class="av-clas-h"><b>🏆 Classement ' + (fige ? "final" : "en direct") + "</b><small>" + (fige ? "figé le 24 décembre à 23 h 59" : J.une ? "une seule course chacun, jusqu'au 24 décembre, 23 h 59" : "rejoue autant que tu veux jusqu'au 24 décembre, 23 h 59") + " · à égalité, le premier arrivé passe devant</small></div>" + rang + L;
 }
@@ -1861,7 +1861,7 @@ function htmlRoiFlou() {
     if (!nom) return "";
     const eq = Object.assign({}, equipDe(nom), { finition: "houx", livree: "roinoel", plaque: "roinoel26", trainee: "", vignette: true });
     const bout = (x, lib, k) => '<span class="av-rf-o' + (k ? " " + k : "") + '"><span class="av-rf-i" aria-hidden="true">' + x + "</span><small>" + lib + "</small></span>";
-    h = bout(avatar(nom, eq), "la couronne") + bout(svgVoiture({ nom, e: eq }), "la livrée", "av-rf-v") + bout(plaqueEmail("roinoel26", { deux: true, max: 8 }) || '<span class="plaque grande">🎅</span>', "la plaque"); }
+    h = bout(avatar(nom, eq), "la couronne de houx d'or") + bout(svgVoiture({ nom, e: eq }), "la livrée", "av-rf-v") + bout(plaqueEmail("roinoel26", { deux: true, max: 8 }) || '<span class="plaque grande">🎅</span>', "la plaque"); }
   catch (e) { return ""; }
   return '<div class="av-roi-flou" role="img" aria-label="Aperçu flou de ce que gagnera le roi de Noël : une couronne, une livrée et une plaque"><b>🎅 Ce que gagnera le roi de Noël</b><div class="av-rf-l">' + h + "</div></div>";
 }

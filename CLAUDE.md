@@ -16,6 +16,8 @@ Ne lire que la fiche de la partie du chantier en cours. Ancienne fiche et journa
 - GitHub (Théo, 24/11) : Claude fusionne lui-même ses demandes de fusion (PR) une fois les tests passés, sans demander à Théo à chaque fois.
 - Toujours finir par : ce qui est en ligne, **pour qui** (« pour tout le monde » ou qui exactement : Théo seul, Kévin…, sans que Théo ait à le demander ; Théo, 27/11), tests passés, explication courte, et quels agents ont relu et pourquoi.
 
+- **Google AI Studio (Théo, 07/12/2026)** : il travaille **seulement** sur la branche `2028/grand-rallye` (les deux dépôts) ; jamais sur `main`. Avant toute fusion dans `main`, Claude et Théo relisent ensemble ce qu'il a fait (Claude peut reprendre ou refaire ce qui n'est pas bien). Avant de toucher à cette branche : `git fetch origin`, mettre à jour `main` puis `2028/grand-rallye`.
+
 ## Règles à ne jamais enfreindre
 1. Théo ne doit **jamais voir les données financières de Clément, Devlin, Kévin** (ni copie dans un dépôt, une capture, un message). Leurs fichiers ne se lisent que pour une opération technique.
 2. **Aucun identifiant, jeton ou secret** dans GitHub (`~/.clasprc.json` reste sur la machine). Le dépôt est **public**.

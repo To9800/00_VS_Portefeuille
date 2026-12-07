@@ -1638,15 +1638,17 @@ function avTempsEnvoi(env, tp) { if (tp) { env.temps = tp.t; env.essaisT = Math.
 function tempsJeuAvent(srv, file, moi) {
   const S = srv !== undefined ? srv : AVENT_SRV, F = file || fileEssaisAvent(), obj = o => o && typeof o === "object" && !Array.isArray(o) ? o : {};
   if (moi === undefined) { moi = ""; try { moi = moiVrai() || ""; } catch (e) { } }
-  const tot = {}, est = {}, parJeu = {}, parJeuEstime = {}, r1 = v => Math.round(v * 10) / 10, ok = v => { v = Number(v); return isFinite(v) && v > 0 ? v : 0; };
-  const ajouter = (jeu, nom, v, estime) => { if (!v) return; tot[nom] = (tot[nom] || 0) + v; if (estime) est[nom] = (est[nom] || 0) + v;
+  const tot = {}, est = {}, parJeu = {}, parJeuEstime = {}, jeux = {}, r1 = v => Math.round(v * 10) / 10, ok = v => { v = Number(v); return isFinite(v) && v > 0 ? v : 0; };
+  const ajouter = (jeu, nom, v, estime) => { if (!v) return; tot[nom] = (tot[nom] || 0) + v; if (estime) est[nom] = (est[nom] || 0) + v; const o = jeux[jeu] = jeux[jeu] || {}; o[nom] = (o[nom] || 0) + v;
     if (nom === moi) { parJeu[jeu] = (parJeu[jeu] || 0) + v; if (estime) parJeuEstime[jeu] = (parJeuEstime[jeu] || 0) + v; } };
   [[obj(S && S.temps), false], [obj(S && S.tempsEstime), true]].forEach(([T, e]) => Object.keys(T).forEach(jeu => { if (!JEUX_AVENT[jeu]) return; const J = obj(T[jeu]); Object.keys(J).forEach(nom => ajouter(jeu, nom, ok(J[nom]), e)); }));
   if (moi) Object.keys(F).forEach(jeu => { if (JEUX_AVENT[jeu] && F[jeu]) ajouter(jeu, moi, ok(F[jeu].tps), false); });
   [parJeu, parJeuEstime].forEach(o => Object.keys(o).forEach(j => { o[j] = r1(o[j]); }));
   let acharne = null; Object.keys(tot).sort().forEach(n => { if (!acharne || r1(tot[n]) > acharne.total) acharne = { nom: n, total: r1(tot[n]), estime: r1(est[n] || 0) }; });
   const somme = o => r1(Object.keys(o).reduce((t, n) => t + o[n], 0)), d = S && Number(S.tempsDepuis);
-  return { moi: { total: r1(moi ? tot[moi] || 0 : 0), estime: r1(moi ? est[moi] || 0 : 0), parJeu, parJeuEstime }, bande: somme(tot), bandeEstime: somme(est), acharne, depuis: d > 0 ? d : null };
+  const tous = {}; Object.keys(tot).forEach(n => { tous[n] = r1(tot[n]); }); Object.keys(jeux).forEach(j => Object.keys(jeux[j]).forEach(n => { jeux[j][n] = r1(jeux[j][n]); }));
+  return { moi: { total: r1(moi ? tot[moi] || 0 : 0), estime: r1(moi ? est[moi] || 0 : 0), parJeu, parJeuEstime }, bande: somme(tot), bandeEstime: somme(est), acharne, depuis: d > 0 ? d : null,
+    tous, jeux };   // 🔁⏱️ (Théo, 06/12) le temps de chacun (tous : { nom: s }) et jeu par jeu (jeux : { jeu: { nom: s } }), pour le classement des jeux
 }
 /** mes essais d'un jeu : ceux du serveur + ceux qui attendent sur l'appareil */
 function mesEssaisAvent(jeu) { const S = AVENT_SRV, s = S && S.mesEssais && Number(S.mesEssais[jeu]) || 0, f = fileEssaisAvent()[jeu]; return s + (f ? Math.floor(+f.n) || 0 : 0); }

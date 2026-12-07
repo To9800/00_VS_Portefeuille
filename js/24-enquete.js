@@ -100,7 +100,7 @@ function enqHtml(id) {
   if (!v) return '<p class="av-rang">' + (ENQ.echec ? "📶 L'enquête n'a pas pu être chargée (réseau ?). Elle revient toute seule." : "⏳ L'enquête arrive…") + "</p>";
   if (!v.titre) return '<p class="av-rang">🔒 L\'enquête ouvre le ' + esc(enqJourTxt(v.ouvre)) + ".</p>";
   const tease = v.avent || v.exemple ? '<p class="enq-tease">' + esc(ENQ_TEASE) + "</p>" : "";
-  const regle = '<p class="enq-intro">' + (v.carte ? "🗺️ Sur la carte 3D : <b>" + esc(v.carte) + "</b>. " : "") + esc(ENQ_AIDE) + "</p><p class=\"enq-pts\">🏅 " + esc(enqPoints(v)) + "</p>" + tease;
+  const regle = '<p class="ori-une">⚠️ Une seule tentative</p><p class="enq-intro">' + (v.carte ? "🗺️ Sur la carte 3D : <b>" + esc(v.carte) + "</b>. " : "") + esc(ENQ_AIDE) + "</p><p class=\"enq-pts\">🏅 " + esc(enqPoints(v)) + "</p>" + tease;
   const fini = !!(v.moi && (v.moi.fini || v.finie)), cor = Array.isArray(v.correction) ? v.correction : null;
   if (v.moi && fini && cor && v.questions) {   // ✅ la correction : chaque question, ma réponse (✅ ou ❌ et la bonne réponse), puis le classement en direct
     const n = enqN(v), b = v.moi.bonnes || 0, L = v.questions.map((Q, k) => { const r = (v.moi.reponses || [])[k], ok = r === cor[k];
@@ -162,7 +162,7 @@ async function enqLancer(id) {
 /** ferme la case et le calendrier, ouvre la piste en 📺 Visite 3D, puis son plein écran */
 function enqVersCarte() {
   document.querySelectorAll(".av-case, .enq-ov").forEach(x => { if (x.jeu) x.jeu.stop(); x.remove(); });
-  document.querySelectorAll(".av-ov").forEach(x => x.fermer ? x.fermer() : x.remove());
+  document.querySelectorAll(".av-ov, .revel").forEach(x => x.fermer ? x.fermer() : x.remove());   // 07/12 : aussi l'annonce « Ton écurie ouvre ses portes », sinon elle cache la carte pendant le chrono
   try { if (typeof avToastDessus === "function") avToastDessus(); } catch (e) { }
   if (typeof GP_PLEIN !== "undefined" && GP_PLEIN) return;
   try { if (typeof jxChoisir === "function") jxChoisir("bourse"); ETAT.podium = "gp"; GP_ETAPE = null; ETAT.gp2d = "0"; ETAT.gpVue3 = "visite"; garder(); } catch (e) { }

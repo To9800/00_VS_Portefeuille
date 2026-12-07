@@ -10,7 +10,7 @@
    - Le chrono part au départ (le serveur note l'heure du jeton) et s'arrête à la dernière balise. Le serveur vérifie : temps annoncé proche du
      temps qu'il a mesuré, passages dans l'ordre, au moins ORI_GAP_MIN s entre deux balises (un humain doit dézoomer, se déplacer, rezoomer).
    - Noël 2026 : case 9 de l'Avent (à la place des « potins de l'Atelier » ; nouvelle case : seul l'admin la voit tant que Théo n'a pas ouvert la bascule), sur l'Atelier du Père Noël (abudhabi). Compte dans le classement des
-     jeux de Noël comme les autres (meilleur temps, 5·3·2·1). Rejouable autant qu'on veut jusqu'au 24/12 à 23 h 59, comme les autres jeux.
+     jeux de Noël comme les autres (meilleur temps, 5·3·2·1). Une seule tentative jusqu'au 24/12 à 23 h 59, comme les autres jeux.
    - 2027 : le moteur est prêt (ORI_PARCOURS : un jeu = un circuit), mais rien n'est au calendrier 2027 (Théo décidera du jour).
    - Aperçu admin (AVENT_APERCU) : balises d'EXEMPLE inventées (pas les vraies), rien n'est envoyé.
    - ⚠️ UNE SEULE TENTATIVE (Théo, 05/12/2026) : on part une fois. Si on quitte, le chrono du serveur continue ; « Reprendre » rend la même course

@@ -1270,8 +1270,8 @@ function courseRoiAvent() {
   const ligne = n => t[n] = t[n] || { nom: n, or: 0, argent: 0, bronze: 0, quatre: 0, jeux: 0, essais: 0, pts: 0 };
   noms.forEach(ligne);
   (typeof avJeuxClasses === "function" ? avJeuxClasses() : AV_JEUX_CLASSES).forEach(jeu => classementJeuAvent(jeu).forEach((x, k) => { const o = ligne(x.nom); o.jeux++; o.essais += x.essais || 0; o.pts += AV_POINTS_ROI[k] || 0; if (k === 0) o.or++; else if (k === 1) o.argent++; else if (k === 2) o.bronze++; else if (k === 3) o.quatre++; }));   // ✋ essais : la somme des jeux classés
-  const B = S && S.photoBonus || {}; Object.keys(B).forEach(n => { if (t[n] || noms.indexOf(n) >= 0) { const o = ligne(n); o.pts += B[n]; o.photo = B[n]; } });   // 📸 +2 au gagnant du concours photo (serveur : vsPhotoBonusAvent_)
-  const BA = typeof avBonusJeux === "function" ? avBonusJeux() : {}; Object.keys(BA).forEach(n => { if (t[n] || noms.indexOf(n) >= 0) { const o = ligne(n); o.pts += BA[n]; o.aur = BA[n]; } });   // 🌌 +2 au meilleur % de « Suis l'aurore » (serveur : vsAventRoi_)
+  const B = S && S.photoBonus || {}; Object.keys(B).forEach(n => { if (t[n] || noms.indexOf(n) >= 0) { const o = ligne(n); o.pts += B[n]; o.photo = B[n]; o.jeux = Math.max(o.jeux, 1); } });   // 📸 +2 au gagnant du concours photo (serveur : vsPhotoBonusAvent_)
+  const BA = typeof avBonusJeux === "function" ? avBonusJeux() : {}; Object.keys(BA).forEach(n => { if (t[n] || noms.indexOf(n) >= 0) { const o = ligne(n); o.pts += BA[n]; o.aur = BA[n]; o.jeux = Math.max(o.jeux, 1); } });   // 🌌 +2 au meilleur % de « Suis l'aurore » (serveur : vsAventRoi_)
   const rg = n => { const i = ordre.indexOf(n); return i < 0 ? 99 : i; };
   return Object.values(t).sort((a, b) => (auxPoints ? b.pts - a.pts : 0) || b.or - a.or || b.argent - a.argent || (auxPoints ? b.bronze - a.bronze || b.quatre - a.quatre : 0) || (b.jeux ? 1 : 0) - (a.jeux ? 1 : 0) || rg(a.nom) - rg(b.nom) || noms.indexOf(a.nom) - noms.indexOf(b.nom));
 }

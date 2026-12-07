@@ -116,7 +116,7 @@ const SOUS = async (p, s) => { await p.evaluate(s => document.querySelector("#v-
     ok(!err.length, "0 erreur JS" + tag, err); await ctx.close(); }
   { const { ctx, p, err } = await page(b, { session: CLEMENT, ouvertes: [1, 2, 3], ls: { "versus.podMode": "jeux", "versus.jxOnglet": "jouer" } });
     const n = await p.evaluate(() => { try { document.querySelector("#v-trophees .jx-tabs [data-jxo='objets']")?.click(); } catch (e) { } return jxButinOnglets() ? 1 : document.querySelectorAll("#v-trophees .jx-butin-tabs").length; });
-    ok(n === 0, "un joueur garde le Butin d'avant (pas de sous-onglets)", n);
+    ok(n === 1, "un joueur voit les sous-onglets du Butin (ouverts à tous, Théo 05/12)", n);
     ok(!err.length, "0 erreur JS (joueur)", err); await ctx.close(); }
   // 🎖️ (Théo, 05/12/2026) la bascule ouverte : un JOUEUR voit les 4 sous-onglets, « À venir » quand c'est vide, rien de 2027 dévoilé
   for (const sombre of [false, true]) { const tag = " (joueur, bascule ouverte" + (sombre ? ", sombre)" : ", clair)"), suf = sombre ? "-sombre" : "-clair";

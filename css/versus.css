@@ -4403,3 +4403,8 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .liaison-res .jauge-srv div.jg-barre { display: block; padding: 0; border-top: 1px solid var(--rule); }
 .liaison-res .jauge-srv div.btn-row { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px; border-top: 0; }
 .liaison-res .jauge-srv .jg-fam b { font-family: var(--f-num); }
+
+/* Podium 2028 — grille 6 colonnes uniquement quand Admin actif */
+.tabbar nav.adm-nav-6{grid-template-columns:1fr 1fr 56px 1fr 1fr 1fr;}
+.tabbar nav.adm-nav-6 .onglet{font-size:10px;}
+html.ordi .tabbar nav.adm-nav-6{display:flex;}

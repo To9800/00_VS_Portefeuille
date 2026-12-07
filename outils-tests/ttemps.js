@@ -156,10 +156,11 @@ async function attendre(f, ms) { const t = Date.now(); while (Date.now() - t < m
     tempsJeuAvent({ temps: { pile: { "Kévin": 30, "Devlin": 30 } } }, {}, "Clément"),
     tempsJeuAvent(null, {}, "Clément"),
     tempsJeuAvent({ temps: { pile: { "Kévin": "abc", "Devlin": -5, "Théo": null }, cadeaux: "x" }, tempsDepuis: "n" }, { pile: { n: 1, tps: "zz" } }, "Clément")]);
-  ok(JSON.stringify(pur[0]) === JSON.stringify({ moi: { total: 165.5, estime: 40, parJeu: { pile: 160, luge: 5.5 }, parJeuEstime: { pile: 40 } }, bande: 505.8, bandeEstime: 240, acharne: { nom: "Devlin", total: 210, estime: 200 }, depuis: 1797000000000 }),
+  ok(JSON.stringify(pur[0]) === JSON.stringify({ moi: { total: 165.5, estime: 40, parJeu: { pile: 160, luge: 5.5 }, parJeuEstime: { pile: 40 } }, bande: 505.8, bandeEstime: 240, acharne: { nom: "Devlin", total: 210, estime: 200 }, depuis: 1797000000000,
+    tous: { "Clément": 165.5, "Kévin": 130.3, "Devlin": 210 }, jeux: { pile: { "Clément": 160, "Kévin": 50.3, "Devlin": 200 }, cadeaux: { "Kévin": 80, "Devlin": 10 }, luge: { "Clément": 5.5 } } })   /* 🔁⏱️ (06/12) + le temps de chacun, en tout et jeu par jeu */,
     "6 · calcul pur : moi 100 mesurées + 40 estimées + 20 et 5,5 en attente = 165,5 dont 40 estimées ; bande 505,8 dont 240 estimées ; acharné Devlin 210 (dont 200 estimées) ; jeu inconnu ignoré", pur[0]);
   ok(pur[1].acharne.nom === "Devlin" && pur[1].moi.total === 0 && pur[1].bande === 60 && pur[1].depuis === null, "6 · égalité : départagée par l'ordre alphabétique (Devlin) ; moi 0 ; depuis null", pur[1]);
-  const vide = JSON.stringify({ moi: { total: 0, estime: 0, parJeu: {}, parJeuEstime: {} }, bande: 0, bandeEstime: 0, acharne: null, depuis: null });
+  const vide = JSON.stringify({ moi: { total: 0, estime: 0, parJeu: {}, parJeuEstime: {} }, bande: 0, bandeEstime: 0, acharne: null, depuis: null, tous: {}, jeux: {} });
   ok(JSON.stringify(pur[2]) === vide, "6 · sans serveur : tout à 0, acharné null", pur[2]);
   ok(JSON.stringify(pur[3]) === vide, "6 · données abîmées : ignorées, jamais d'erreur", pur[3]);
   ok(!(await p.evaluate(() => /⏱️/.test(document.body.innerText))), "6 · rien de nouveau n'est affiché (pas de ⏱️ à l'écran)");

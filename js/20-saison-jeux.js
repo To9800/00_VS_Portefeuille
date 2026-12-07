@@ -147,14 +147,23 @@ function htmlJxsDetail(R, nom) {
   return '<ul class="jxs-det" aria-label="' + esc("Les points de " + nom + ", mois par mois") + '">' + som + (lignes.join("") || '<li class="jx-vide">Pas encore de mois joué.</li>') + "</ul>";
 }
 /** 📅 MOIS PAR MOIS (comme « Qui mène chaque jeu » à Noël) : chaque mois, le roi du mois, et au toucher les 4 premiers de chaque jeu */
-function htmlJxsPodJeu(ico, titre, pts, moi, vide) {
+function htmlJxsPodJeu(ico, titre, pts, moi, vide, tir) {
   const l = pts ? Object.keys(pts).sort((a, b) => pts[b] - pts[a] || a.localeCompare(b)) : [];
   const cases = l.slice(0, 4).map(x => '<li class="jx-pc' + (x === moi ? " moi" : "") + '" aria-label="' + esc((JXS_PLACE[pts[x]] || "") + " " + x + (x === moi ? " (toi)" : "") + ", " + jxPts(pts[x])) + '">' +
     '<span class="jx-pp" aria-hidden="true">' + (JXS_PLACE[pts[x]] || "") + '</span><span class="jx-pn" aria-hidden="true">' + esc(x) + '</span><b class="jx-ps" aria-hidden="true">' + jxPts(pts[x]) + "</b><small class=\"jx-pt\"></small></li>").join("");
-  return '<li class="jx-mn"><span class="jx-rt"><span class="jx-rn"><span aria-hidden="true">' + ico + " </span>" + esc(titre) + "</span>" +
-    (cases ? '<ol class="jx-pod" aria-label="' + esc("Les 4 premiers : " + titre) + '">' + cases + "</ol>" : '<small>' + esc(pts ? "personne n'a encore de point" : vide) + "</small>") + "</span></li>";
+  const dedans = '<span class="jx-rt"><span class="jx-rn"><span aria-hidden="true">' + ico + " </span>" + esc(titre) + "</span>" +
+    (cases ? '<ol class="jx-pod" aria-label="' + esc("Les 4 premiers : " + titre) + '">' + cases + "</ol>" : '<small>' + esc(pts ? "personne n'a encore de point" : vide) + "</small>") + "</span>";
+  // 🔁⏱️ (Théo, 06/12) le tiroir du jeu : seulement pour un jeu qui a des essais (grand jeu, petit jeu ; pas la fouille ni l'enquête)
+  return tir && typeof htmlJeuTiroir === "function" ? htmlJeuTiroir(tir.cle, titre, dedans, tir.ess, tir.tps, moi) : '<li class="jx-mn">' + dedans + "</li>";
 }
-function htmlJxsMois(R, moi) {
+/** 🔁⏱️ les stats des jeux 2027 que montre le classement : l'exemple inventé (aperçu) ou celles du serveur (action « jeux » → stats) */
+function jxsStats(R, ex) { try { return ex ? jx27StatsEx(R) : R && R.stats && typeof R.stats === "object" ? R.stats : {}; } catch (e) { return {}; } }
+/** le tiroir d'un jeu du mois (t = "grand" | "petit") : { cle, ess, tps } ou null s'il n'a aucun essai */
+function jxsTir(St, mois, t) { const J = St && (St.jeux || []).find(x => x.t === t); return J && Object.keys(J.ess || {}).length ? { cle: t.charAt(0) + "-" + mois, ess: J.ess || {}, tps: J.tps || {} } : null; }
+/** essais et temps de chacun sur toute la saison : { ess: { nom: n }, tps: { nom: s } } */
+function jxsEssTps(st) { const ess = {}, tps = {}; Object.keys(st || {}).forEach(m => ((st[m] && st[m].jeux) || []).forEach(J => { jxAjoute(ess, J.ess); jxAjoute(tps, J.tps); })); return { ess, tps }; }
+function htmlJxsMois(R, moi, st) {
+  st = st || {};
   const L = (R.mois || []).slice().reverse().map((M, i) => {
     const ouv = typeof JXS.mois[M.mois] === "boolean" ? JXS.mois[M.mois] : i === 0, prov = !M.fige, k = M.mois % 100 - 1, id = "jxs-md-" + M.mois;
     const T = M.total || {}, top = Object.keys(T).sort((a, b) => T[b] - T[a]), rois = top.filter(x => T[x] === T[top[0]]);
@@ -164,8 +173,9 @@ function htmlJxsMois(R, moi) {
     if (!ouv) return '<div class="jx-bloc jx-arch" data-jxb="jxsm-' + M.mois + '">' + tete + "</div>";
     const G = typeof ADM_MJ !== "undefined" && ADM_MJ[k] && ADM_MJ[k][3] && M.grand && M.grand.id !== "exemple" ? ADM_MJ[k][2] : "";
     const P = (M.petits || [])[0], B = P && P.jeu && typeof semDef === "function" ? semDef(P.jeu) : null, jd = prov ? (R.aujourdhui || 0) % 100 : 31;
-    const ul = '<ul class="jx-ml">' + htmlJxsPodJeu("🎮", "Le grand jeu" + (G ? " · " + G : ""), M.grand ? M.grand.pts : null, moi, k === 9 ? "pas de grand jeu classé ce mois-ci (🎫 le ticket d'or)" : "pas encore classé") +
-      htmlJxsPodJeu(B ? B.ico || "🎯" : "🎯", "Le petit jeu" + (B && B.nom ? " · " + B.nom : ""), P ? P.pts : null, moi, prov && jd < 8 ? "🔒 ouvre le 8" : "pas de petit jeu ce mois-ci") +
+    const St = st[M.mois];
+    const ul = '<ul class="jx-ml">' + htmlJxsPodJeu("🎮", "Le grand jeu" + (G ? " · " + G : ""), M.grand ? M.grand.pts : null, moi, k === 9 ? "pas de grand jeu classé ce mois-ci (🎫 le ticket d'or)" : "pas encore classé", M.grand ? jxsTir(St, M.mois, "grand") : null) +
+      htmlJxsPodJeu(B ? B.ico || "🎯" : "🎯", "Le petit jeu" + (B && B.nom ? " · " + B.nom : ""), P ? P.pts : null, moi, prov && jd < 8 ? "🔒 ouvre le 8" : "pas de petit jeu ce mois-ci", P ? jxsTir(St, M.mois, "petit") : null) +
       htmlJxsPodJeu("🗝️", "La fouille", M.chasse ? M.chasse.pts : null, moi, prov && jd < 16 ? "🔒 ouvre le 16" : "pas de fouille ce mois-ci") +
       htmlJxsPodJeu("🔎", "L'enquête", M.enquete ? M.enquete.pts : null, moi, prov && jd < 16 ? "🔒 ouvre le 16" : "pas d'enquête classée ce mois-ci") + "</ul>";   // 🔎 05/12/2026 : 4e famille
     return '<div class="jx-bloc jx-arch ouvert" data-jxb="jxsm-' + M.mois + '">' + tete + '<div class="jx-adet" id="' + id + '">' + ul + "</div></div>";
@@ -184,9 +194,10 @@ function htmlSaisonJeux() {
   if (!R) return zone(tete + '<div class="jx-bloc jxs-cl" data-jxb="jxs"><p class="jx-vide">⏳ Chargement du classement des jeux…</p></div>');
   let moi = ""; try { moi = jxNom(); } catch (e) { }
   const MED = ["🥇", "🥈", "🥉"], tous0 = R.classement.every(x => !x.pts), ouvTous = ex === "dec";
+  const st = jxsStats(R, ex), ET = jxsEssTps(st), FEU = jxFeux(ET.ess);   // 🔁⏱️ essais et temps de la saison, 🔥 le plus d'essais
   const L = R.classement.map(x => { const ouv = ouvTous ? JXS.ferme.indexOf(x.nom) < 0 : JXS.nom === x.nom;   // v22.11 (Théo) : l'aperçu admin de décembre montre tous les détails d'emblée (toucher un nom le replie)
     return '<li class="' + (x.nom === moi ? "moi" : "") + (x.pts ? "" : " zero") + '"><button type="button" class="jxs-l" data-jxs-nom="' + esc(x.nom) + '" aria-expanded="' + ouv + '">' +
-      '<span class="jx-p">' + (x.pts ? MED[x.rang - 1] || x.rang + "e" : "–") + (x.exaequo && x.pts ? '<small class="jxs-eq">ex æquo</small>' : "") + '</span><span class="jx-n">' + esc(x.nom) + (x.nom === moi ? " <small>(toi)</small>" : "") +
+      '<span class="jx-p">' + (x.pts ? MED[x.rang - 1] || x.rang + "e" : "–") + (x.exaequo && x.pts ? '<small class="jxs-eq">ex æquo</small>' : "") + '</span><span class="jx-n">' + esc(x.nom) + (x.nom === moi ? " <small>(toi)</small>" : "") + (FEU.indexOf(x.nom) >= 0 ? JX_FEU : "") + htmlEssTps(ET.ess[x.nom], ET.tps[x.nom]) +
       '</span><b class="jx-v">' + jxPts(x.pts) + '</b><small class="jx-e">' + (x.victoires ? "🏅 " + x.victoires : "") + "</small></button>" + (ouv ? htmlJxsDetail(R, x.nom) : "") + "</li>"; }).join("");
   // 🎯 « Ton rang », comme pour le roi de Noël
   const mi = R.classement.findIndex(x => x.nom === moi), me = R.classement[mi], p1 = R.classement[0];
@@ -198,7 +209,7 @@ function htmlSaisonJeux() {
     '<div class="jx-bloc jxs-cl" data-jxb="jxs"><div class="jx-rh4"><h4 tabindex="-1">🎮 Le champion des jeux <small>points de la saison · touche un nom pour le détail</small></h4>' +
     '<button type="button" class="jx-q" data-jxs-regles aria-expanded="' + JXS.regles + '" aria-controls="jxs-regles" aria-label="Le barème des jeux">?</button></div>' +
     (tous0 ? '<p class="jx-vide">Personne n\'a encore de point : 🎮 le grand jeu du mois est ouvert ; 🎯 le petit jeu arrive le 8, 🗝️ la chasse le 16.</p>' : "") +
-    '<ol class="jx-l jxs-ol">' + L + "</ol>" + rang + regles + "</div>" + htmlJxsMois(R, moi));
+    '<ol class="jx-l jxs-ol">' + L + "</ol>" + rang + regles + "</div>" + htmlJxsMois(R, moi, st));
 }
 /** les touchers de ce bloc (appelé par l'écouteur de l'onglet 🎮 Jeux) : → le sélecteur à garder sous le doigt, ou null si ce n'est pas pour nous */
 function jxsClic(b) {

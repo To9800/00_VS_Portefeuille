@@ -226,7 +226,7 @@ const attendre = ms => new Promise(r => setTimeout(r, ms));
   // 7 · 🎅 (Théo, 05/12/2026) l'aperçu FLOU des récompenses du roi dans le calendrier : bascule fermée = rien chez un joueur ; ouverte = couronne, livrée, plaque floutées ; jamais après le 24
   for (const sombre of [false, true]) { const tag = sombre ? " (sombre)" : " (clair)";
     const { ctx, p, err } = await page(b, { quand: "2026-12-10T10:00:00", session: CLEMENT, sombre, ouvertes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] });
-    const ferme = await p.evaluate(() => [avRoiFlouVisible(), htmlRoiFlou()]);
+    const ferme = await p.evaluate(() => { AV_ROI_FLOU_POUR_TOUS = false; return [avRoiFlouVisible(), htmlRoiFlou()]; });
     ok(ferme[0] === false && ferme[1] === "", "7 · joueur, bascule fermée : pas d'aperçu flou" + tag);
     await p.evaluate(() => { AV_ROI_FLOU_POUR_TOUS = true; ouvrirAvent(); }); await p.waitForTimeout(900);
     const r = await p.evaluate(() => { const f = document.querySelector(".av-ov .av-roi-flou"); if (!f) return null; const i = [...f.querySelectorAll(".av-rf-i")];

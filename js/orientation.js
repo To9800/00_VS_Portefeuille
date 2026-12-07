@@ -35,18 +35,18 @@ function oriAide(jeu) { const P = ORI_PARCOURS[jeu] || ORI_PARCOURS.orientation;
     "Si tu quittes en route, le chrono continue : tu reprendras là où tu en étais."; }
 /** la course en cours, gardée sur le téléphone (pour reprendre aux bonnes balises) : { jeu, jeton, k, passes } */
 function oriCourseLue(jeu) { try { const o = JSON.parse(stock.get("versus.oriCourse") || "null"); return o && o.jeu === jeu ? o : null; } catch (e) { return null; } }
-function oriCourseGarder(R) { try { if (R && !R.essai) stock.set("versus.oriCourse", JSON.stringify({ jeu: R.jeu, jeton: R.jeton, k: R.k, passes: R.passes, s: R.fin ? R.passes[R.passes.length - 1] : undefined, fin: !!R.fin, envoye: !!R.envoye })); } catch (e) { } }
+function oriCourseGarder(R) { try { if (R && !R.essai) stock.set("versus.oriCourse", JSON.stringify({ jeu: R.jeu, jeton: R.jeton, k: R.k, passes: R.passes, s: R.fin ? R.passes[R.passes.length - 1] : undefined, fin: !!R.fin, envoye: !!R.envoye, refus: R.refus || undefined })); } catch (e) { } }
 /** mon temps de l'unique course (record reçu du serveur, sinon celui gardé à l'arrivée), ou undefined */
-function oriMonTemps(jeu) { const g = (typeof recordsAvent === "function" ? recordsAvent() : {})[jeu]; if (typeof g === "number") return g; const c = oriCourseLue(jeu); return c && c.fin && c.envoye ? c.s : undefined; }
+function oriMonTemps(jeu) { const g = (typeof recordsAvent === "function" ? recordsAvent() : {})[jeu]; if (typeof g === "number") return g; const c = oriCourseLue(jeu); return c && c.fin && c.envoye && !c.refus ? c.s : undefined; }
 
 /* ---------- la case de l'Avent ---------- */
 function htmlCaseOrientation(c) {
   const J = JEUX_AVENT[c.jeu], essai = aventApercu() || oriFermee(c.jeu), g = essai ? undefined : oriMonTemps(c.jeu), cours = essai ? null : oriCourseLue(c.jeu);
-  const fini = typeof g === "number", attente = !fini && cours && cours.fin;   // arrivé, mais le temps n'est pas encore parti (réseau)
-  const bouton = fini ? "" : attente ? '<button class="btn acc" type="button" data-ori-renvoyer>📤 Envoyer mon temps</button>' :
+  const fini = typeof g === "number", refus = !fini && cours && cours.fin && cours.envoye && cours.refus, attente = !fini && !refus && cours && cours.fin;   // arrivé, mais le temps n'est pas encore parti (réseau)
+  const bouton = fini || refus ? "" : attente ? '<button class="btn acc" type="button" data-ori-renvoyer>📤 Envoyer mon temps</button>' :
     '<button class="btn acc" type="button" data-ori-partir>' + (essai ? "🧭 Partir (essai)" : cours ? "🧭 Reprendre ma course (le chrono tourne)" : "🧭 Partir (une seule fois)") + "</button>";
   return '<p class="ori-une">⚠️ Une seule tentative</p><p class="av-t ori-regle">' + esc(oriAide(c.jeu)) + "</p>" +
-    '<p class="ori-rec">' + (fini ? "✅ Course courue : <b>" + esc(avFmt(J, g)) + "</b>" : attente ? "🏁 Arrivé en <b>" + esc(oriDuree(cours.s)) + "</b>, mais ton temps n'est pas encore parti." :
+    '<p class="ori-rec">' + (fini ? "✅ Course courue : <b>" + esc(avFmt(J, g)) + "</b>" : refus ? "❌ Ton temps (" + esc(oriDuree(cours.s)) + ") a été refusé : " + esc(cours.refus) : attente ? "🏁 Arrivé en <b>" + esc(oriDuree(cours.s)) + "</b>, mais ton temps n'est pas encore parti." :
       cours ? "⏱️ Ta course est lancée : le chrono tourne, reprends-la vite !" : "Tu n'as pas encore couru : prends ton temps avant de partir.") + "</p>" +
     (bouton ? '<div class="btn-row ori-go">' + bouton + "</div>" : "") +
     (!aventApercu() && oriFermee(c.jeu) ? '<p class="ori-ex">🔒 Essai admin : les vraies balises, mais rien n\'est envoyé. Les joueurs voient encore l\'ancienne case.</p>' : "") +
@@ -133,6 +133,7 @@ function toucherBalise(i, b) {
   if (window.SONS) { if (SONS.succes) SONS.succes(); if (SONS.vibrer) SONS.vibrer(40); }
   const pi = ORI.dom, k = pi && pi.querySelector(".ori-k span"); if (k) k.textContent = Math.min(ORI.b.length, ORI.k + 1);
   oriCourseGarder(ORI);
+  if (!ORI.essai && ORI.jeton) try { posterAdmin({ action: "avent", op: "balise", jeu: ORI.jeu, jeton: ORI.jeton, k: ORI.k }, 15000).catch(() => null); } catch (e) { }   // 07/12 : le serveur note l'heure de la balise (un temps renvoyé plus tard comptera)
   if (ORI.k >= ORI.b.length) finirOrientation(); else toast("✅ Balise n°" + (i + 1) + " ! Maintenant la n°" + (ORI.k + 1) + ".");
 }
 function abandonnerOrientation() {
@@ -158,7 +159,7 @@ async function finirOrientation() {
       repart: aventRepart(), jetons: 1, essais: 1, temps: s, essaisT: 1 }, 25000).catch(() => null);
   }
   if (rep && rep.ok) { R.envoye = true; oriCourseGarder(R); try { recevoirAvent(rep); } catch (e) { } }
-  else if (rep && rep.erreur && rep.erreur !== "reseau") { R.envoye = true; oriCourseGarder(R); }   // refusé par le serveur : la course est jouée quand même (une seule tentative)
+  else if (rep && rep.erreur && rep.erreur !== "reseau") { R.envoye = true; R.refus = rep.message || "temps refusé"; oriCourseGarder(R); }   // refusé par le serveur : la course est jouée quand même (une seule tentative)
   afficherArriveeOri(R, s, rep || { erreur: "reseau" });
 }
 /** l'arrivée n'avait pas pu partir (réseau) : on renvoie le temps gardé sur le téléphone */
@@ -167,7 +168,7 @@ async function renvoyerOrientation(jeu, bt) {
   const R = { jeu, jeton: c.jeton, passes: c.passes, k: c.passes.length, fin: true, b: c.passes, dom: null };
   const s = c.s, rep = await posterAdmin({ action: "avent", op: "score", jeu, score: s, duree: s, jeton: c.jeton, passes: c.passes.slice(), app: typeof appareilJeu === "function" ? appareilJeu() : "",
     repart: aventRepart(), jetons: 1, essais: 1, temps: s, essaisT: 1 }, 25000).catch(() => null);
-  if (rep && (rep.ok || rep.erreur)) { R.envoye = true; oriCourseGarder(R); if (rep.ok) try { recevoirAvent(rep); } catch (e) { } }
+  if (rep && (rep.ok || (rep.erreur && rep.erreur !== "reseau"))) { R.envoye = true; if (!rep.ok) R.refus = rep.message || "temps refusé"; oriCourseGarder(R); if (rep.ok) try { recevoirAvent(rep); } catch (e) { } }
   toast(rep && rep.ok ? "🏁 Temps envoyé : " + oriDuree(s) : "🧭 " + (rep && rep.message || "Toujours pas de réseau : réessaie plus tard."));
   if (bt) { bt.disabled = false; bt.textContent = "📤 Envoyer mon temps"; }
   document.querySelectorAll(".av-case").forEach(x => x.remove()); if (typeof ouvrirCaseAvent === "function") { const n = ORI_PARCOURS[jeu] && ORI_PARCOURS[jeu].caseAvent; if (n) ouvrirCaseAvent(n); }

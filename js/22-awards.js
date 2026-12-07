@@ -163,10 +163,28 @@ function awResInventes() {
   const h = s => { let x = 7; for (const ch of s) x = (x * 31 + ch.charCodeAt(0)) % 9973; return x; };
   const cat = v => AW_CARTES.map(c => ({ c, pct: 20 + h(c + v) % 75, champ: h(v + c) % 3 })).sort((a, b) => b.champ - a.champ || b.pct - a.pct);
   const J = awJeux().map(j => ({ j, pts: h(j) % 11, or: h("o" + j) % 3 })).filter(x => x.pts).sort((a, b) => b.pts - a.pts || b.or - a.or), t = J.reduce((s, x) => s + x.pts, 0) || 1;
-  return { participants: 5, d2: cat("2d"), d3: cat("3d"), jeux: J.map(x => ({ j: x.j, pts: x.pts, or: x.or, pct: Math.round(100 * x.pts / t) })), invente: true };
+  const n = (typeof D !== "undefined" && D && D.personnes ? D.personnes.map(p => p.nom) : ["Théo", "Kévin", "Clément"]).slice(0, 3);
+  const titres = [{ k: "acharne", ico: "🔥", titre: "L'acharné de l'année", quoi: "le plus de temps de jeu en 2027", noms: [n[1] || n[0]], s: 151380 },
+    { k: "sniper", ico: "🎯", titre: "Le sniper", quoi: "le plus de points au classement des jeux par partie jouée (au moins 20 parties)", noms: [n[2] || n[0]], pts: 64, essais: 212, par: 0.3 },
+    { k: "nuit", ico: "🦉", titre: "Le noctambule", quoi: "la partie la plus tardive de l'année (heure de Paris)", noms: [n[0]], h: "03:12" }];
+  return { participants: 5, d2: cat("2d"), d3: cat("3d"), jeux: J.map(x => ({ j: x.j, pts: x.pts, or: x.or, pct: Math.round(100 * x.pts / t) })), titres, invente: true };
+}
+/* 🔥 (Théo, 06/12/2026) LES TITRES DE L'ANNÉE (calculés par le serveur, Awards.js vsAwTitres_ : pas votés) : 🔥 l'acharné (temps de jeu), 🎯 le sniper (points par partie), 🦉 le noctambule (la partie la plus tardive) */
+function awDetailTitre(t) {
+  const h = typeof t.h === "string" && /^\d\d:\d\d$/.test(t.h) ? (+t.h.slice(0, 2)) + " h " + t.h.slice(3) : "";
+  if (t.k === "acharne") return (typeof jxDuree === "function" ? jxDuree(t.s) : Math.round((+t.s || 0) / 60) + " min") + " de jeu";
+  if (t.k === "sniper") return t.pts + " pt" + (t.pts > 1 ? "s" : "") + " en " + t.essais + " parties";
+  if (t.k === "nuit") return h ? "une partie à " + h : "";
+  return "";
+}
+function htmlAwTitres(r) {
+  const L = (r && Array.isArray(r.titres) ? r.titres : []).filter(t => t && Array.isArray(t.noms) && t.noms.length);
+  if (!L.length) return "";
+  return '<div class="aw-rs aw-tit"><h5>🏅 Les titres de l\'année <small>calculés avec vos parties, pas votés</small></h5><ul class="aw-tl">' + L.map(t =>
+    '<li><span class="aw-ti" aria-hidden="true">' + esc(t.ico || "🏅") + '</span><span class="aw-tt"><b>' + esc(t.titre) + " : " + esc(t.noms.join(" & ")) + "</b><small>" + esc(awDetailTitre(t)) + (awDetailTitre(t) ? " · " : "") + esc(t.quoi || "") + "</small></span></li>").join("") + "</ul></div>";
 }
 function htmlAwRes(r, mots) {
-  if (!r || !r.participants) return '<p class="info">Personne n\'a voté.</p>';
+  if (!r || !r.participants) return '<p class="info">Personne n\'a voté.</p>' + htmlAwTitres(r);
   const MED = ["🥇", "🥈", "🥉"], cat = (k, v, t) => { const l = r[k] || []; if (!l.length) return "";
     return '<div class="aw-rs"><h5>' + t + "</h5>" + '<div class="aw-pod">' + l.slice(0, 3).map((x, i) => '<figure class="p' + (i + 1) + '"><img src="' + awImg(x.c, v) + '" alt="" loading="lazy" width="960" height="600"><figcaption><b>' + MED[i] + " " + esc(awNomCarte(x.c)) + "</b><small>" + (x.champ ? "👑 préférée de " + x.champ + " pilote" + (x.champ > 1 ? "s" : "") + " · " : "") + x.pct + " % de duels gagnés</small></figcaption></figure>").join("") + "</div>" +
       (l.length > 3 ? "<details><summary>Tout le classement</summary><ol class=\"aw-l\" start=\"4\">" + l.slice(3).map(x => "<li><span>" + esc(awNomCarte(x.c)) + '</span><i style="--p:' + x.pct + '%"></i><b>' + x.pct + " %</b></li>").join("") + "</ol></details>" : "") + "</div>"; };
@@ -175,6 +193,7 @@ function htmlAwRes(r, mots) {
     ((r.jeux || []).length ? '<div class="aw-rs"><h5>🎮 Le grand jeu de l\'année <small>🥇 3 pts · 🥈 2 · 🥉 1</small></h5><div class="aw-pod">' + r.jeux.slice(0, 3).map((x, i) => '<figure class="p' + (i + 1) + ' aw-pj">' + awVignJeu(x.j) +
       "<figcaption><b>" + MED[i] + " " + esc(awNomJeu(x.j)) + "</b><small>" + (x.or ? "🥇 de " + x.or + " pilote" + (x.or > 1 ? "s" : "") + " · " : "") + x.pct + " % des points</small></figcaption></figure>").join("") + "</div>" +
       (r.jeux.length > 3 ? "<details><summary>Tout le classement</summary><ol class=\"aw-l\" start=\"4\">" + r.jeux.slice(3).map(x => "<li><span>" + esc(awNomJeu(x.j)) + '</span><i style="--p:' + x.pct + '%"></i><b>' + x.pct + " %</b></li>").join("") + "</ol></details>" : "") + "</div>" : "") +
+    htmlAwTitres(r) +
     (mots && mots.length ? '<div class="aw-rs"><h5>💬 Vos mots <small>admin seul, sans nom</small></h5><ul class="aw-mots">' + mots.map(m => "<li>« " + esc(m) + " »</li>").join("") + "</ul></div>" : "");
 }
 function awHtmlResOv() {

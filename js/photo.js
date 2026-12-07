@@ -44,7 +44,7 @@ function phHeure(t) { const j = Math.floor(t / 10000), h = Math.floor(t / 100) %
 function photoCompteTxt(c, quoi) { return c.n + " " + quoi + (c.n > 1 ? "s" : "") + " sur " + c.sur; }
 function photoRendre(zone, P) {
   if (!P) { zone.innerHTML = '<p class="ph-att">📴 Le concours photo n\'a pas pu se charger : réessaie dans un instant.</p>'; return; }
-  const c = P.compte || { photos: P.nb || 0, votes: 0, sur: 5 }, regle = '<p class="ph-regle">Classement des votes : 1re ' + P.points[0] + " pts · 2e " + P.points[1] + " · 3e " + P.points[2] + " · 4e " + P.points[3] + " · il faut avoir voté pour gagner · ⚖️ égalité en tête : une finale entre les photos à égalité (les autres choisissent leur préférée), encore à égalité : ex aequo · 🏆 le gagnant : +" + P.bonus + " points" + (P.avent ? " dans la course au roi de Noël" : "") + ".</p>";
+  const c = P.compte || { photos: P.nb || 0, votes: 0, sur: 5 }, regle = '<p class="ph-regle">Chaque vote donne ' + P.points[0] + " pts de vote à sa photo préférée, " + P.points[1] + " à la 2e, " + P.points[2] + " à la 3e, " + P.points[3] + " à la 4e · la photo qui a le plus de pts de vote gagne · il faut avoir voté pour gagner · ⚖️ égalité en tête : une finale entre les photos à égalité (les autres choisissent leur préférée), encore à égalité : ex aequo · 🏆 le gagnant : +" + P.bonus + " points" + (P.avent ? " dans la course au roi de Noël" : "") + ".</p>";
   let h = "";
   if (P.phase === "avant") h = '<p class="ph-t">Le concours photo ouvre le ' + phDate(P.dates.photoDe) + ".</p>";
   else if (P.phase === "photo") {
@@ -135,7 +135,7 @@ function photoPrendre() {
   if (!u) { toast("📺 La photo se prend sur la carte en 3D : choisis la vue « Visite » au-dessus de la carte, puis réessaie."); return; }
   document.querySelectorAll(".ph-apercu").forEach(x => x.remove());
   const o = document.createElement("div"); o.className = "ph-apercu"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Ta photo");
-  o.innerHTML = '<div class="ph-ap-c"><b>📸 Ta photo</b><img alt="Ta photo" src="' + u + '"><small>Une seule photo par personne : celle-ci remplacera la précédente.</small><div class="btn-row"><button class="btn ghost" type="button" data-ph-refaire>🔁 Refaire</button><button class="btn acc" type="button" data-ph-envoyer>✓ Envoyer cette photo</button></div></div>';
+  o.innerHTML = '<div class="ph-ap-c"><b>📸 Ta photo</b><img alt="Ta photo" src="' + u + '"><small>Une seule photo par personne : tu pourras la refaire tant que le vote n’est pas ouvert.</small><div class="btn-row"><button class="btn ghost" type="button" data-ph-refaire>🔁 Refaire</button><button class="btn acc" type="button" data-ph-envoyer>✓ Envoyer cette photo</button></div></div>';
   document.body.appendChild(o);
   o.addEventListener("click", async e => { const x = e.target.closest("button"); if (!x) return;
     if (x.dataset.phRefaire !== undefined) { o.remove(); return; }

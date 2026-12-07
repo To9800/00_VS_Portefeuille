@@ -181,7 +181,7 @@ function afficherArriveeOri(R, s, rep, attente) {
   else if (rep.essai) msg = "👁️ Aperçu : rien n'est envoyé.";
   else if (rep.ok && rep.pasMieux) msg = "Ton record reste <b>" + esc(avFmt(J, +rep.garde)) + "</b>.";
   else if (rep.ok) { const l = classementJeuAvent(R.jeu), moi = moiVrai() || "", r = l.findIndex(x => x.nom === moi) + 1; msg = "✅ Temps enregistré." + (r ? " " + (r === 1 ? "🥇 1er" : r + "e") + " du classement pour l'instant." : ""); }
-  else msg = "⚠️ " + esc(rep.message || "Pas de réseau : ce temps n'a pas pu être envoyé, il ne compte pas.");
+  else msg = "⚠️ " + esc(rep.message || "Pas de réseau : ton temps est gardé sur ton téléphone. Renvoie-le depuis la case du 9 (📤 Envoyer mon temps).");
   pi.insertAdjacentHTML("beforeend", '<div class="ori-fin" role="dialog" aria-label="Arrivée de la course d\'orientation"><h4>🏁 Arrivée !</h4><p class="ori-t">' + N + " balises en <b>" + oriDuree(s) + "</b></p><p>" + msg + "</p>" +
     '<div class="btn-row"><button class="btn acc" type="button" data-ori-cal>🎄 Calendrier</button></div></div>');
   const f = pi.querySelector(".ori-fin");

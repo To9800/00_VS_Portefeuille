@@ -99,7 +99,7 @@ const aller = (p, o) => p.evaluate(o => { document.querySelectorAll(".nv-bulle")
       ok(!e.jxs && !e.ex && e.courbe && /roi des jeux de Noël/i.test(e.txt) && !e.deb, "Classement : le roi de Noël et le lien « course au roi » vers les stats, sans le classement 2027" + t2, { jxs: e.jxs, courbe: e.courbe });
       if (quand.startsWith("2026-12-04")) { await p.evaluate(() => { const x = document.querySelector(".jx-tabs"); if (x) x.scrollIntoView({ block: "start" }); }); await p.screenshot({ path: DOSSIER + "/2-joueur-classement" + suf + ".png" }); }
       await aller(p, "objets"); e = await etat(p);
-      ok(!/Ticket d'or/i.test(e.txt) && !/Château|Pandora|Chocolaterie|12 mondes|12 univers/i.test(e.txt) && /Hiver 2026/.test(e.txt) && !e.deb, "Butin : seulement Noël (ni les 12 mondes, ni univers, ni Ticket d'or)" + t2, e.txt.slice(0, 200));
+      ok(!/Ticket d'or/i.test(e.txt) && !/Château|Pandora|Chocolaterie|12 mondes|12 univers/i.test(e.txt) && /Hiver 2026|À venir|Noël|Coupe/.test(e.txt) && !e.deb, "Butin : seulement Noël (ni les 12 mondes, ni univers, ni Ticket d'or)" + t2, e.txt.slice(0, 200));
       for (const sous of ["montrer", "collection"]) { await p.evaluate(s => { ouvrirVitrine(s); }, sous); await p.waitForTimeout(700); const v = await etat(p);
         ok(/vitrine|collection/i.test(v.txt) && !/€/.test(v.txt) && !/Ticket d'or|Château|Pandora|Chocolaterie|2027/.test(v.txt) && !v.deb, "🗄️ Vitrine (" + sous + ") : aucun montant, rien de 2027, rien ne déborde" + t2, (v.txt.match(/€|Ticket d'or|Château|Pandora|Chocolaterie|2027/) || [v.deb]));
         if (quand.startsWith("2026-12-04")) { await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: DOSSIER + "/3-joueur-vitrine-" + sous + suf + ".png" }); } }

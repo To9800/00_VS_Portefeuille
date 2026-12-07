@@ -162,7 +162,7 @@ async function enqLancer(id) {
 /** ferme la case et le calendrier, ouvre la piste en 📺 Visite 3D, puis son plein écran */
 function enqVersCarte() {
   document.querySelectorAll(".av-case, .enq-ov").forEach(x => { if (x.jeu) x.jeu.stop(); x.remove(); });
-  document.querySelectorAll(".av-ov, .revel").forEach(x => x.fermer ? x.fermer() : x.remove());   // 07/12 : aussi l'annonce « Ton écurie ouvre ses portes », sinon elle cache la carte pendant le chrono
+  document.querySelectorAll(".av-ov, .ecu-rev").forEach(x => x.fermer ? x.fermer() : x.remove());   // 07/12 : aussi l'annonce « Ton écurie ouvre ses portes », sinon elle cache la carte pendant le chrono
   try { if (typeof avToastDessus === "function") avToastDessus(); } catch (e) { }
   if (typeof GP_PLEIN !== "undefined" && GP_PLEIN) return;
   try { if (typeof jxChoisir === "function") jxChoisir("bourse"); ETAT.podium = "gp"; GP_ETAPE = null; ETAT.gp2d = "0"; ETAT.gpVue3 = "visite"; garder(); } catch (e) { }

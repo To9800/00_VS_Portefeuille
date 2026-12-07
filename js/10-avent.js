@@ -1852,7 +1852,7 @@ function aventRoiNoel() { const g = aventGagnants(); return g && typeof g.roi ==
 function aventEtoiles(nom) { const g = aventGagnants(); return g && g.etoiles && Number.isInteger(g.etoiles[nom]) ? g.etoiles[nom] : 0; }
 /** 🎅 (Théo, 05/12/2026) l'aperçu FLOU de ce que gagnera le roi de Noël (couronne de houx d'or, livrée, plaque), dessiné sur TON pilote :
    pour faire envie sans tout dévoiler. Avant le 25 seulement. Admin d'abord : AV_ROI_FLOU_POUR_TOUS passe à true après l'OK de Théo sur captures. */
-var AV_ROI_FLOU_POUR_TOUS = false;
+var AV_ROI_FLOU_POUR_TOUS = true;   // ✅ Théo, 06/12 : ouvert à tous
 function avRoiFlouVisible() { try { return !aventFige() && (AV_ROI_FLOU_POUR_TOUS === true || (adminActif() && !vueJoueur())); } catch (e) { return false; } }
 function htmlRoiFlou() {
   if (!avRoiFlouVisible()) return "";

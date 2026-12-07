@@ -119,7 +119,7 @@ const zoneEnBas = p => p.evaluate(() => { const z = document.querySelector(".ph-
       await zoneEnBas(p); await cap(p, "ph-3-phase-photos-" + th); ok(!(await deborde(p)).length, "rien ne déborde à 390 px (phase photos, " + th + ")", await deborde(p)); ok(!err.length, "0 erreur JS", err); await ctx.close(); }
     { const { ctx, p, err, posts } = await page(b, { session: { role: "admin" }, adminOn: true, vue: "vote5", sombre });
       await ouvrir13(p); await p.waitForTimeout(800); const t = await p.textContent(".ph-zone");
-      ok(/1re 5 pts · 2e 3 · 3e 2 · 4e 1/.test(t) && /au plus tard le 23 décembre à 23 h 59 ; en cas d'égalité en tête, finale jusqu'au 24 décembre à 20 h/.test(t), "règle affichée (" + th + ") : barème 5·3·2·1, 1er vote jusqu'au 23 à 23 h 59, finale jusqu'au 24 à 20 h", t.slice(-420));
+      ok(/5 pts de vote à sa photo préférée, 3 à la 2e, 2 à la 3e, 1 à la 4e/.test(t) && /au plus tard le 23 décembre à 23 h 59 ; en cas d'égalité en tête, finale jusqu'au 24 décembre à 20 h/.test(t), "règle affichée (" + th + ") : barème 5·3·2·1, 1er vote jusqu'au 23 à 23 h 59, finale jusqu'au 24 à 20 h", t.slice(-420));
       ok(/📸 Les 5 photos sont là : à toi de voter !/.test(t) && /2 votes sur 5/.test(t), "vote dès les 5 photos (" + th + ") : le message bien visible et « 2 votes sur 5 »", t.slice(0, 140));
       await zoneEnBas(p); await cap(p, "ph-4-vote-5-photos-" + th);
       ok(await p.$eval('[data-ph-classer="' + TOKS[0] + '"]', e => e.disabled) && await p.$eval("[data-ph-voter]", e => e.disabled), "sa propre photo n'est pas choisissable ; « Valider » attend le top 4");

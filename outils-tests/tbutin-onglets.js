@@ -121,7 +121,7 @@ const SOUS = async (p, s) => { await p.evaluate(s => document.querySelector("#v-
   // 🎖️ (Théo, 05/12/2026) la bascule ouverte : un JOUEUR voit les 4 sous-onglets, « À venir » quand c'est vide, rien de 2027 dévoilé
   for (const sombre of [false, true]) { const tag = " (joueur, bascule ouverte" + (sombre ? ", sombre)" : ", clair)"), suf = sombre ? "-sombre" : "-clair";
     const { ctx, p, err } = await page(b, { session: CLEMENT, quand: "2026-12-06T10:00:00", ouvertes: [1, 2, 3], sombre, dsf: 2, ls: { "versus.podMode": "jeux", "versus.jxOnglet": "jouer" } });
-    const avant = await p.evaluate(() => jxButinOnglets());
+    const avant = await p.evaluate(() => { BUTIN_ONGLETS_POUR_TOUS = false; return jxButinOnglets(); });
     ok(avant === false, "joueur : bascule fermée = pas de sous-onglets" + tag, avant);
     await p.evaluate(() => { BUTIN_ONGLETS_POUR_TOUS = true; });
     await ONGLET(p, "objets");

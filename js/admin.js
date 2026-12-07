@@ -195,7 +195,42 @@ function brancherBlocAdmin(blk) {
   });
 }
 /** monte, met à jour ou retire le bloc (appelée par afficherTout, js/1-base.js) */
+
+function syncOngletPodium2028() {
+  const actif = typeof apercuAutorise === "function" && apercuAutorise();
+  const nav = document.querySelector(".tabbar nav");
+  const exist = document.getElementById("tab-podium2028");
+  if (!nav) return;
+
+  if (actif) {
+    nav.classList.add("adm-nav-6");
+    if (!exist) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "tab-podium2028";
+      btn.className = "onglet";
+      btn.setAttribute("data-aller", "podium2028");
+      btn.setAttribute("aria-label", "Podium 2028");
+      btn.innerHTML =
+        '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>' +
+        '<line x1="4" y1="22" x2="4" y2="15"></line>' +
+        '</svg><span>2028</span>';
+      btn.addEventListener("click", () => {
+        if (typeof allerA === "function") allerA("podium2028");
+      });
+      nav.appendChild(btn);
+    }
+  } else {
+    nav.classList.remove("adm-nav-6");
+    if (exist) exist.remove();
+    const sec = document.getElementById("v-podium2028");
+    if (sec && !sec.hidden && typeof allerA === "function") allerA("classement");
+  }
+}
 function majBlocAdmin() {
+  syncOngletPodium2028();
+
   let blk = document.getElementById("regl-adm");
   if (!roleAdminServeur()) { if (blk) blk.remove(); return; }   // joueur : aucune trace du bloc dans la page
   if (!blk) {

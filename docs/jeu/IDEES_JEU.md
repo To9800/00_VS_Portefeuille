@@ -181,3 +181,7 @@ Trophées uniques (un seul gagnant au monde, pour toujours), durs à aller cherc
 - ✅ Aussi pour **2027** (Théo, 06/12) : même affichage (essais + temps sous les noms, 🔥 du plus acharné, tiroir par jeu) dans les classements des petits jeux et grands jeux de chaque mois, et sur l'année.
 - ✅ Awards 2027 (Théo, 06/12) : titre « 🔥 L'acharné de l'année » (le plus de temps de jeu cumulé en 2027), + autres titres libres au choix de Claude (ex. 🎯 le plus régulier, 🧊 le roi du premier essai…).
 - ✅ Théo, 06/12 : **pas besoin de captures ni de validation**, Claude valide seul et publie pour tous (chantier du lundi 22h05).
+
+## 🏁 2028 (Théo, 07/12/2026) : à faire APRÈS 2026 et 2027, avec un plan fait ensemble
+- Le prototype de Google AI Studio est retiré (« catastrophe »). Tout se refera en code par Claude.
+- À réutiliser : l'essai de carte vivante (neige, aurore, feux, boss qui respire, voitures en éventail, 60 images/s) est dans l'historique Git, commit `f4dad16` (js/rallye2028.js), pour reprendre la technique sans repartir de zéro.

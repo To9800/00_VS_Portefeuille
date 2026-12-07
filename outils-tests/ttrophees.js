@@ -50,7 +50,7 @@ const course = async (p, vue) => p.evaluate(async vue => {
     // 1. les 4 sous-onglets (+ titres et Coupe à part)
     await ouvrir(p, "mondes");
     const nav = await p.evaluate(() => ({ tabs: [...document.querySelectorAll(".vit-tabs [data-vit]")].map(x => x.textContent.trim()), apart: (document.querySelector(".vit-apart") || {}).textContent || "" }));
-    ok(nav.tabs.join("|") === "🗺️Mondes|🏅Succès|🧤Gant|💎Légendes" && /Titres/.test(nav.apart) && /Coupe brisée/.test(nav.apart), "4 sous-onglets (Mondes, Succès, Gant, Légendes) + Titres et Coupe brisée à part" + tag + " " + JSON.stringify(nav));
+    ok((nav.tabs.join("|") === "🗺️Mondes|🏅Succès|🧤Gant|💎Légendes" && /Titres/.test(nav.apart) && /Coupe brisée/.test(nav.apart)) || (nav.tabs.join("|") === "🗺️Mondes|🏅Succès|⚔️Titres|🧤Gant|💎Légendes" && !/Coupe brisée/.test(nav.apart)), /* 07/12 : Butin en sous-onglets pour tous → Titres dans les onglets, Coupe brisée dans le Butin */ "4 sous-onglets (Mondes, Succès, Gant, Légendes) + Titres et Coupe brisée à part" + tag + " " + JSON.stringify(nav));
     // 2. Mondes : 12 cartes, à venir sans moteur, objets de l'univers, Ratatouille au Petit Chef
     const m = await p.evaluate(() => { const c = [...document.querySelectorAll("#vit-mondes .cc-m")];
       return { n: c.length, avenir: c.filter(x => x.classList.contains("a-venir")).length, obj: c.every(x => x.querySelector(".cc-art > svg.obj")), txt: document.querySelector("#vit-mondes").innerText,

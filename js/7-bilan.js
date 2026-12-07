@@ -796,7 +796,7 @@ function toast(t, o) {   // v16.29 : une croix pour fermer tout de suite (il se 
   el.hidden = false; clearTimeout(minuteur); if (!o.reste) minuteur = setTimeout(() => { el.hidden = true; }, Math.max(4200, String(t).length * 50)); }
 
 /* ---------- Navigation ---------- */
-const VUES = ["classement", "mois", "fiche", "trophees", "moi", "podium2028"];
+const VUES = ["classement", "mois", "fiche", "trophees", "moi"];
 function vueActive() {
   const h = location.hash.replace("#", "");
   if (VUES.includes(h)) return h;
@@ -804,29 +804,7 @@ function vueActive() {
   if (/^moi/.test(ETAT.ouverture) || ETAT.ouverture === "fiche") return "moi";
   return stock.get(CLES.vue) || "classement";
 }
-
-let _rallye2028Charge = null;
-function chargerModuleRallye2028(cb) {
-  if (window.Rallye2028 && typeof window.Rallye2028.rendre === "function") { cb(); return; }
-  if (_rallye2028Charge) { _rallye2028Charge.push(cb); return; }
-  _rallye2028Charge = [cb];
-  const s = document.createElement("script");
-  s.src = "js/rallye2028.js?v=22.25";
-  s.onload = () => {
-    const q = _rallye2028Charge || [];
-    _rallye2028Charge = null;
-    q.forEach((fn) => { try { fn(); } catch {} });
-  };
-  s.onerror = () => { _rallye2028Charge = null; };
-  document.head.appendChild(s);
-}
-function rendreVue(v) {
-  if (v === "podium2028") {
-    if (typeof apercuAutorise === "function" && !apercuAutorise()) { allerA("classement"); return; }
-    chargerModuleRallye2028(() => { if (window.Rallye2028) window.Rallye2028.rendre(); });
-    return;
-  }
- ({ classement: rendreClassement, mois: rendreMois, fiche: rendreFiche, trophees: rendreTrophees, moi: rendreMoi })[v](); }
+function rendreVue(v) { ({ classement: rendreClassement, mois: rendreMois, fiche: rendreFiche, trophees: rendreTrophees, moi: rendreMoi })[v](); }
 /* Onglet Moi : module privé chargé à la demande (moi.js), qui lit le fichier personnel depuis l'appareil */
 const MOI_JS = "moi.js";
 function chargerModuleMoi(apres, echec) {

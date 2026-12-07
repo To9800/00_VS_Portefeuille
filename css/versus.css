@@ -4527,7 +4527,3 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .av-rf-o.av-rf-v { order: -1; flex: 0 0 100%; }
 .av-rf-v .av-rf-i { height: auto; filter: blur(2.2px) saturate(1.35); }
 .av-rf-v .av-rf-i > svg { width: 220px; max-width: 100%; max-height: none; height: auto; }
-/* Podium 2028 — grille 6 colonnes uniquement quand Admin actif */
-.tabbar nav.adm-nav-6{grid-template-columns:1fr 1fr 56px 1fr 1fr 1fr;}
-.tabbar nav.adm-nav-6 .onglet{font-size:10px;}
-html.ordi .tabbar nav.adm-nav-6{display:flex;}

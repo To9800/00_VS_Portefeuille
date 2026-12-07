@@ -191,6 +191,190 @@
     return out.join(" ");
   }
 
+  /* ---------- 🌨️ La carte vivante (07/12/2026, Théo : « plus de vie, plus de vivant ») ----------
+     Une couche décorative SOUS la route, les cases et les voitures (elle ne passe jamais devant ce qu'on touche, pointer-events:none) :
+     neige sur 2 profondeurs + une rafale de temps en temps, aurore qui ondule et change de teinte, feux des campements et torches du château qui vacillent,
+     fumée, reflets sur la Nera gelée, feuilles rouges de l'arbre-cœur, lueur froide et yeux bleus au Mur, souffle de givre ; la route « respire ».
+     Uniquement des animations CSS transform/opacity (aucun timer, aucun requestAnimationFrame) : elles s'arrêtent d'elles-mêmes quand la vue
+     est cachée ou l'onglet en arrière-plan. Les positions sont celles du décor peint (image 768×1376, posée en « cover » : x×0,56 ; y×0,56−3,2).
+     « Réduire les animations » (système, ou html.reduit / html.calme) : tout figé, mais beau.
+     Le plateau est redessiné à chaque geste : --t (secondes depuis l'ouverture) recale les animations pour qu'elles ne repartent pas à zéro. */
+  const VIE_T0 = Date.now();
+  const VIE = {
+    torches: [[117.6, 604.3], [246.4, 573.5], [306.8, 608.2], [175.2, 678.8], [263.2, 678.8], [242.4, 614.4], [224, 640.7], [295, 646.3]],
+    feux: [[56, 323], [372.3, 202.8], [347.7, 465]],
+    fumees: [[56, 318, 0], [56, 318, 2.6], [372.3, 198, 1.2], [372.3, 198, 3.9], [347.7, 460, 0.6], [347.7, 460, 3.2], [168, 575, 1.9]],
+    reflets: [[33.6, 260, 0], [112, 237.6, 1.3], [184.8, 251.5, 2.6], [235, 268.4, 0.7], [336, 279.5, 2], [392, 265.6, 3.1], [84, 276.8, 1.8], [212.8, 232, 3.7], [300, 262, 0.3]],
+    feuilles: [[138, 318, 0, 7.5], [162, 300, 2.4, 8.5], [188, 326, 4.6, 7], [150, 340, 1.4, 9], [200, 306, 6, 8]],
+    mur: { x: 284, y: 134, yeux: [282.5, 97] },
+  };
+  /** n unités du plateau (430 de large) en cqw : la couche suit exactement la taille de la carte */
+  function vu(n) { return (n / 4.3).toFixed(3) + "cqw"; }
+  function vieCalme() {
+    try {
+      const h = document.documentElement.classList;
+      return (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) || h.contains("reduit") || h.contains("calme");
+    } catch { return false; }
+  }
+  function vieBox(cls, x, y, w, h, d, extra) {
+    return '<i class="' + cls + ' r28-a" style="left:' + vu(x - w / 2) + ";top:" + vu(y - h / 2) + ";width:" + vu(w) + ";height:" + vu(h) + (d != null ? ";--d:" + (-d).toFixed(2) + "s" : "") + (extra || "") + '"></i>';
+  }
+  function vieCss() {
+    const nf = function (pts, r, c) { return pts.map(function (p) { return "radial-gradient(circle at " + p[0] + "% " + p[1] + "%," + c + " 0 " + r + ",transparent calc(" + r + " + .5px))"; }).join(","); };
+    const loin = nf([[8, 12], [31, 40], [57, 9], [79, 33], [18, 71], [44, 58], [69, 82], [92, 64], [5, 93], [52, 31], [27, 88], [84, 5], [63, 50], [39, 20]], "1px", "rgba(255,255,255,.75)");
+    const pres = nf([[14, 20], [62, 8], [38, 52], [86, 44], [22, 86], [71, 74], [50, 92], [93, 15]], "2.2px", "rgba(255,255,255,.95)");
+    return [
+      ".r28-board-shell{container-type:inline-size}",
+      ".r28-vie{position:absolute;inset:0;overflow:hidden;pointer-events:none}",
+      ".r28-vie i{position:absolute;display:block;pointer-events:none;will-change:transform,opacity}",
+      ".r28-a{animation-delay:calc(var(--d,0s) - var(--t,0s))!important}",
+      /* aurore : 3 voiles qui ondulent ; le vert et le violet se relaient (la teinte change lentement) */
+      ".r28-aur{border-radius:50%;opacity:.55}",
+      ".r28-aur-v{background:radial-gradient(ellipse at 50% 55%,rgba(110,255,170,.7),rgba(60,230,170,.25) 45%,transparent 70%);animation:r28Aur 11s ease-in-out infinite alternate}",
+      ".r28-aur-m{background:radial-gradient(ellipse at 50% 50%,rgba(200,110,255,.65),rgba(150,80,255,.22) 45%,transparent 70%);animation:r28AurB 13s ease-in-out infinite alternate}",
+      ".r28-aur-c{background:radial-gradient(ellipse at 50% 50%,rgba(120,220,255,.45),transparent 68%);animation:r28Aur 9s ease-in-out infinite alternate-reverse}",
+      "@keyframes r28Aur{0%{transform:translateX(-4cqw) scaleY(.8) skewX(-12deg);opacity:.3}50%{opacity:.9}100%{transform:translateX(5cqw) scaleY(1.25) skewX(10deg);opacity:.4}}",
+      "@keyframes r28AurB{0%{transform:translateX(4cqw) scaleY(1.2) skewX(8deg);opacity:.75}50%{opacity:.15}100%{transform:translateX(-5cqw) scaleY(.85) skewX(-10deg);opacity:.7}}",
+      /* lueur froide du Mur, yeux bleus, souffle de givre */
+      ".r28-halo{border-radius:50%;background:radial-gradient(circle,rgba(120,220,255,.85) 0 22%,rgba(40,120,255,.5) 38%,rgba(12,30,90,.32) 56%,transparent 71%);opacity:.8;animation:r28Halo 4.2s ease-in-out infinite}",
+      "@keyframes r28Halo{0%,100%{transform:scale(.85);opacity:.55}50%{transform:scale(1.12);opacity:1}}",
+      ".r28-oeil{border-radius:50%;background:radial-gradient(ellipse,#ffffff 0 16%,#7ff0ff 30%,rgba(30,150,255,.7) 46%,rgba(6,18,50,.55) 62%,transparent 74%);opacity:.75;animation:r28Yeux 7s ease-in-out infinite}",
+      "@keyframes r28Yeux{0%,30%{opacity:0;transform:scaleY(.15)}38%{opacity:1;transform:scaleY(1)}72%{opacity:1;transform:scaleY(1)}75%{opacity:.25;transform:scaleY(.1)}78%{opacity:1;transform:scaleY(1)}92%,100%{opacity:0;transform:scaleY(.15)}}",
+      ".r28-givre{border-radius:50% 50% 45% 45%;transform-origin:50% 0;background:radial-gradient(ellipse at 50% 12%,rgba(200,245,255,.95),rgba(90,190,255,.55) 38%,rgba(60,140,255,.18) 58%,transparent 72%);opacity:0;animation:r28Givre 9s ease-out infinite}",
+      "@keyframes r28Givre{0%,64%{opacity:0;transform:rotate(14deg) scale(.2,.15)}70%{opacity:.85;transform:rotate(14deg) scale(.6,.5)}92%{opacity:0;transform:rotate(18deg) scale(1.25,1.3)}100%{opacity:0;transform:rotate(18deg) scale(1.25,1.3)}}",
+      /* feux et torches */
+      ".r28-feu{border-radius:50%;background:radial-gradient(circle,rgba(255,236,170,.95) 0 14%,rgba(255,160,50,.6) 32%,rgba(255,110,30,.22) 55%,transparent 72%);opacity:.9;animation:r28Feu 1.3s ease-in-out infinite alternate}",
+      "@keyframes r28Feu{0%{opacity:.6;transform:scale(.86)}35%{opacity:1;transform:scale(1.1)}60%{opacity:.72;transform:scale(.95)}100%{opacity:.98;transform:scale(1.14)}}",
+      ".r28-fumee{border-radius:50%;background:radial-gradient(circle,rgba(225,232,242,.55),rgba(200,210,225,.2) 50%,transparent 70%);opacity:.3;transform:translate(0,-4cqw) scale(1)}",
+      ".r28-vie .r28-fumee{animation:r28Fumee 5.2s ease-out infinite}",
+      "@keyframes r28Fumee{0%{opacity:0;transform:translate(0,0) scale(.35)}18%{opacity:.6}100%{opacity:0;transform:translate(2.5cqw,-10cqw) scale(1.7)}}",
+      /* reflets sur la Nera gelée */
+      ".r28-reflet{background:radial-gradient(circle,#fff 0 12%,rgba(190,240,255,.8) 20%,transparent 42%),linear-gradient(90deg,transparent 46%,rgba(255,255,255,.95) 50%,transparent 54%),linear-gradient(0deg,transparent 46%,rgba(255,255,255,.95) 50%,transparent 54%);opacity:.7;transform:scale(.8);animation:r28Reflet 4.4s ease-in-out infinite}",
+      "@keyframes r28Reflet{0%,50%,100%{opacity:0;transform:scale(.2) rotate(0)}66%{opacity:1;transform:scale(1.2) rotate(30deg)}84%{opacity:.3;transform:scale(.55) rotate(70deg)}}",
+      /* feuilles rouges de l'arbre-cœur */
+      ".r28-feuille{border-radius:0 100% 0 100%;background:linear-gradient(135deg,#d0303f,#7d1020);opacity:.9;transform:translate(0,7cqw) rotate(30deg)}",
+      ".r28-vie .r28-feuille{animation:r28Feuille 8s linear infinite}",
+      "@keyframes r28Feuille{0%{opacity:0;transform:translate(0,0) rotate(0)}8%{opacity:.95}30%{transform:translate(2.2cqw,4cqw) rotate(110deg)}55%{transform:translate(-1.6cqw,8.5cqw) rotate(200deg)}80%{opacity:.9;transform:translate(1.4cqw,13cqw) rotate(300deg)}100%{opacity:0;transform:translate(-.5cqw,16.5cqw) rotate(380deg)}}",
+      /* neige : 2 profondeurs (motifs répétés, un seul calque chacun) ; une rafale pousse la neige proche de temps en temps */
+      ".r28-neige{left:-40cqw!important;top:-46cqw!important;width:calc(100% + 40cqw)!important;height:calc(100% + 46cqw)!important;background-repeat:repeat}",
+      ".r28-neige-l{background-image:" + loin + ";background-size:40cqw 46cqw;opacity:.75;animation:r28NeigeL 16s linear infinite}",
+      ".r28-neige-p{background-image:" + pres + ";background-size:40cqw 46cqw;animation:r28NeigeP 8.5s linear infinite}",
+      ".r28-vie .r28-rafale{inset:0;animation:r28Rafale 12s ease-in-out infinite}",
+      "@keyframes r28NeigeL{from{transform:translate(0,0)}to{transform:translate(40cqw,46cqw)}}",
+      "@keyframes r28NeigeP{from{transform:translate(40cqw,0)}to{transform:translate(0,46cqw)}}",
+      "@keyframes r28Rafale{0%,70%,100%{transform:translateX(0)}82%{transform:translateX(-14cqw)}}",
+      /* la route respire : une lueur part du départ et remonte vers le Mur (déplacement précalculé le long du tracé, transform seulement) */
+      ".r28-comete{left:0;top:0;width:" + vu(34) + ";height:" + vu(9) + ";border-radius:50%;background:radial-gradient(ellipse at 70% 50%,#fff 0 12%,rgba(170,245,255,.85) 30%,rgba(94,234,212,.35) 55%,transparent 72%);opacity:0;animation:r28Route 6.5s linear infinite}",
+      ".r28-comete+.r28-comete{width:" + vu(22) + ";opacity:0}",
+      cssComete(),
+      /* voitures : ombre posée sur la neige, léger rebond */
+      ".r28-rebond{animation:r28Rebond .9s ease-in-out infinite alternate}",
+      "@keyframes r28Rebond{from{transform:translateY(0)}to{transform:translateY(-1.6px)}}",
+      /* figé (réduire les animations) : chaque élément garde sa pose de base, déjà jolie */
+      ".r28-calme .r28-a,.r28-calme .r28-rebond{animation:none!important}",
+      ".r28-calme .r28-comete,.r28-calme .r28-givre{display:none}",
+    ].join("\n");
+  }
+  /** la comète de la route : 40 étapes le long du tracé (calculées une fois), du départ au pied du Mur */
+  function cssComete() {
+    const N = 40, L1 = arcDe(94), k = [];
+    k.push("0%{opacity:0;transform:" + cometePose(0) + "}");
+    for (let i = 0; i <= N; i++) {
+      const pc = 4 + (i / N) * 78;
+      k.push(pc.toFixed(2) + "%{" + (i === 2 ? "opacity:.95;" : i === N - 3 ? "opacity:.9;" : "") + "transform:" + cometePose((i / N) * L1) + "}");
+    }
+    k.push("90%,100%{opacity:0;transform:" + cometePose(L1) + "}");
+    return "@keyframes r28Route{" + k.join("") + "}";
+  }
+  function cometePose(L) {
+    const pt = samplePath(progresDe(L));
+    return "translate(" + vu(pt.x - 17) + "," + vu(pt.y - 4.5) + ") rotate(" + (pt.angleDeg - 90).toFixed(1) + "deg)";
+  }
+  function renderVie() {
+    const h = [];
+    h.push(vieBox("r28-aur r28-aur-m", 110, 40, 300, 110, 3));
+    h.push(vieBox("r28-aur r28-aur-v", 320, 46, 320, 120, 0));
+    h.push(vieBox("r28-halo", VIE.mur.x, VIE.mur.y, 104, 104, 0));
+    h.push(vieBox("r28-oeil", VIE.mur.yeux[0] - 7, VIE.mur.yeux[1], 12, 8, 0));
+    h.push(vieBox("r28-oeil", VIE.mur.yeux[0] + 7, VIE.mur.yeux[1], 12, 8, 0));
+    h.push(vieBox("r28-givre", VIE.mur.x + 4, VIE.mur.y + 34, 70, 90, 0));
+    VIE.reflets.forEach(function (r) { h.push(vieBox("r28-reflet", r[0], r[1], 13, 13, r[2])); });
+    VIE.feuilles.forEach(function (f) { h.push(vieBox("r28-feuille", f[0], f[1], 4.5, 4.5, f[2], ";animation-duration:" + f[3] + "s")); });
+    VIE.fumees.forEach(function (f) { h.push(vieBox("r28-fumee", f[0], f[1], 16, 16, f[2])); });
+    VIE.feux.forEach(function (f, i) { h.push(vieBox("r28-feu", f[0], f[1], 30, 30, i * 0.37, ";animation-duration:" + (1.1 + i * 0.23).toFixed(2) + "s")); });
+    VIE.torches.forEach(function (f, i) { h.push(vieBox("r28-feu", f[0], f[1], 20, 20, i * 0.29, ";animation-duration:" + (0.8 + (i % 4) * 0.17).toFixed(2) + "s")); });
+    h.push('<i class="r28-neige r28-neige-l r28-a"></i>');
+    h.push('<i class="r28-rafale r28-a"><i class="r28-neige r28-neige-p r28-a"></i></i>');
+    return '<div class="r28-vie" aria-hidden="true">' + h.join("") + "</div>";
+  }
+
+  /* longueur de la route (pour écarter les voitures le long du tracé) */
+  let ARC = null;
+  function arcTable() {
+    if (ARC) return ARC;
+    const pts = [];
+    let L = 0, prev = samplePath(0);
+    for (let i = 0; i <= 400; i++) {
+      const p = i / 4;
+      const s = samplePath(p);
+      L += Math.hypot(s.x - prev.x, s.y - prev.y);
+      pts.push({ p: p, L: L });
+      prev = s;
+    }
+    ARC = pts;
+    return pts;
+  }
+  function arcDe(p) {
+    const t = arcTable(), i = Math.max(0, Math.min(t.length - 1, Math.round(p * 4)));
+    return t[i].L;
+  }
+  function progresDe(L) {
+    const t = arcTable();
+    if (L <= 0) return 0;
+    for (let i = 1; i < t.length; i++) {
+      if (t[i].L >= L) { const a = t[i - 1], b = t[i]; return a.p + (b.p - a.p) * ((L - a.L) / Math.max(0.001, b.L - a.L)); }
+    }
+    return 100;
+  }
+  /** les voitures au même endroit s'écartent en éventail le long de la route (jamais l'une sur l'autre) ; renvoie {x, y, angleDeg} par pilote */
+  function placerVoitures(pilots) {
+    const ECART = 16, LAT = 8.5;
+    const maxL = arcDe(96) - 31;   // on s'arrête au pied du Mur : la case du Boss reste visible et touchable
+    const items = pilots.map(function (p, idx) { const L = Math.min(maxL, arcDe(p.progress)); return { idx: idx, L: L, L0: L, lat: 0 }; });
+    items.sort(function (a, b) { return b.L0 - a.L0 || a.idx - b.idx; });
+    for (let it = 0; it < 40; it++) {
+      for (let i = 1; i < items.length; i++) {
+        const a = items[i - 1], b = items[i], gap = a.L - b.L;
+        if (gap < ECART) { const m = (ECART - gap) / 2; a.L += m; b.L -= m; }
+      }
+      items.forEach(function (o) { o.L = Math.max(0, Math.min(maxL, o.L)); });
+    }
+    for (let i = 1; i < items.length; i++) items[i].L = Math.min(items[i].L, items[i - 1].L - ECART);   // tassées contre le Mur : la file recule
+    for (let i = items.length - 2; i >= 0; i--) items[i].L = Math.max(items[i].L, items[i + 1].L + ECART);   // tassées au départ : la file avance
+    // en quinconce (éventail) dans chaque groupe de voitures trop proches pour rouler l'une derrière l'autre (une voiture = 28 de long)
+    let g = 0;
+    items.forEach(function (o, i) {
+      const colle = i > 0 && items[i - 1].L - o.L < 30;
+      const suivante = i < items.length - 1 && o.L - items[i + 1].L < 30;
+      g = colle ? g + 1 : 0;
+      o.lat = colle || suivante ? (g % 2 ? LAT : -LAT) : 0;
+    });
+    const out = [];
+    items.forEach(function (o) {
+      const pt = samplePath(progresDe(o.L));
+      const rad = (pt.angleDeg * Math.PI) / 180;
+      out[o.idx] = { x: pt.x + Math.cos(rad) * o.lat, y: pt.y + Math.sin(rad) * o.lat, angleDeg: pt.angleDeg };
+    });
+    return out;
+  }
+  /** le pilote de la personne qui regarde (dessiné par-dessus les autres) */
+  function indexJoueur(pilots) {
+    let nom = null;
+    try { if (typeof moiVrai === "function") nom = moiVrai(); } catch {}
+    const i = nom ? pilots.findIndex(function (p) { return String(p.nom).toLowerCase() === String(nom).toLowerCase(); }) : -1;
+    return i >= 0 ? i : 0;
+  }
+
   function computePilots() {
     const raw = resolvePilots();
     return raw.map(function (p, idx) {
@@ -239,7 +423,7 @@
       ".r28-board-shell{position:relative;width:100%;max-width:420px;margin:0 auto;aspect-ratio:430/764;border-radius:16px;overflow:hidden;border:1px solid var(--rule,rgba(255,255,255,.12));background:linear-gradient(180deg,#08101c,#10243e 55%,#142336);box-shadow:0 18px 40px rgba(0,0,0,.35)}",
       ".r28-board-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}",
       ".r28-board-svg{position:absolute;inset:0;width:100%;height:100%}",
-      ".r28-board-hud{position:absolute;left:10px;right:10px;top:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(13,16,21,.84);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.14);color:#edf0f4;font-size:12px;z-index:3}",
+      ".r28-board-hud{position:absolute;left:10px;right:10px;top:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(13,16,21,.88);border:1px solid rgba(255,255,255,.14);color:#edf0f4;font-size:12px;z-index:3}",
       ".r28-toast{position:absolute;left:12px;right:12px;bottom:14px;padding:9px 12px;border-radius:10px;background:rgba(13,16,21,.92);border:1px solid #5eead4;color:#fff;font-size:12px;font-weight:700;text-align:center;z-index:4}",
       ".r28-card{border:1px solid var(--rule,rgba(255,255,255,.1));border-radius:14px;background:var(--panel,#151921);padding:14px;margin-bottom:12px}",
       ".r28-btn{min-height:44px;border-radius:10px;border:1px solid var(--rule,rgba(255,255,255,.15));background:var(--panel-2,#1e2430);color:var(--ink,#edf0f4);font-size:13px;font-weight:700;padding:8px 14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}",
@@ -257,7 +441,8 @@
       ".r28-plaque-box svg{width:38px;height:38px;display:block}",
       ".r28-modal-bg{position:fixed;inset:0;z-index:120;background:rgba(7,10,16,.78);display:flex;align-items:center;justify-content:center;padding:16px}",
       ".r28-modal{width:100%;max-width:480px;max-height:88vh;overflow-y:auto;border-radius:16px;border:1px solid var(--rule,rgba(255,255,255,.16));background:var(--panel,#151921);color:var(--ink,#fff);padding:18px}",
-      ".r28-canvas{width:100%;max-width:380px;height:210px;display:block;margin:10px auto;border-radius:12px;background:#090d14;border:1px solid rgba(94,234,212,.25);touch-action:manipulation}"
+      ".r28-canvas{width:100%;max-width:380px;height:210px;display:block;margin:10px auto;border-radius:12px;background:#090d14;border:1px solid rgba(94,234,212,.25);touch-action:manipulation}",
+      vieCss()
     ].join("\n");
     document.head.appendChild(style);
   }
@@ -289,7 +474,8 @@
     }
     state.autoPlay = true;
     state.autoTimer = setInterval(function () {
-      if (state.day >= 30) {
+      const vue = document.getElementById("v-podium2028");
+      if (state.day >= 30 || !vue || vue.hidden) {   // vue 2028 quittée : la simulation s'arrête (aucun timer ne tourne derrière)
         state.autoPlay = false;
         clearInterval(state.autoTimer);
         state.autoTimer = null;
@@ -349,21 +535,25 @@
       );
     }).join("");
 
-    const carsHtml = pilots.map(function (p, idx) {
-      const pt = samplePath(p.progress);
-      const laneOffset = (idx - 2) * 10;
-      const rad = (pt.angleDeg * Math.PI) / 180;
-      const cx = pt.x + Math.cos(rad) * laneOffset;
-      const cy = pt.y + Math.sin(rad) * laneOffset;
+    const places = placerVoitures(pilots);
+    const moi = indexJoueur(pilots);
+    const ordre = pilots.map(function (p, idx) { return idx; }).filter(function (i) { return i !== moi; }).concat([moi]);   // le joueur par-dessus
+    const carsHtml = ordre.map(function (idx) {
+      const p = pilots[idx];
+      const pt = places[idx];
       const isSel = idx === state.selectedPilotIdx;
       return (
-        '<g data-r28-pilot="' + idx + '" transform="translate(' + cx.toFixed(1) + ',' + cy.toFixed(1) + ') rotate(' + pt.angleDeg.toFixed(1) + ')" style="cursor:pointer">' +
+        '<g data-r28-pilot="' + idx + '" transform="translate(' + pt.x.toFixed(1) + ',' + pt.y.toFixed(1) + ') rotate(' + pt.angleDeg.toFixed(1) + ')" style="cursor:pointer">' +
+          '<ellipse cx="1.5" cy="2.5" rx="10" ry="15.5" fill="rgba(8,14,28,.38)"/>' +
+          (idx === moi ? '<ellipse cx="0" cy="0" rx="13" ry="18" fill="none" stroke="' + safeEsc(p.color) + '" stroke-width="2" opacity=".55"/>' : '') +
           (isSel ? '<circle cx="0" cy="0" r="19" fill="none" stroke="#ffffff" stroke-width="2" stroke-dasharray="3 2"/>' : '') +
-          '<rect x="-7" y="-14" width="14" height="28" rx="4" fill="' + safeEsc(p.color) + '" stroke="#0b0f17" stroke-width="1.5"/>' +
-          '<rect x="-10" y="-12" width="20" height="4" rx="1.5" fill="#111827"/>' +
-          '<rect x="-9" y="10" width="18" height="4" rx="1.5" fill="#111827"/>' +
-          '<circle cx="0" cy="-1" r="4" fill="#ffffff"/>' +
-          '<text x="0" y="2.2" text-anchor="middle" font-size="6.5" font-weight="900" fill="#0d1015">' + safeEsc(p.number) + '</text>' +
+          '<g class="r28-rebond r28-a" style="--d:' + (-(idx * 0.37)).toFixed(2) + 's">' +
+            '<rect x="-7" y="-14" width="14" height="28" rx="4" fill="' + safeEsc(p.color) + '" stroke="#0b0f17" stroke-width="1.5"/>' +
+            '<rect x="-10" y="-12" width="20" height="4" rx="1.5" fill="#111827"/>' +
+            '<rect x="-9" y="10" width="18" height="4" rx="1.5" fill="#111827"/>' +
+            '<circle cx="0" cy="-1" r="4" fill="#ffffff"/>' +
+            '<text x="0" y="2.2" text-anchor="middle" font-size="6.5" font-weight="900" fill="#0d1015">' + safeEsc(p.number) + '</text>' +
+          '</g>' +
         '</g>'
       );
     }).join("");
@@ -374,6 +564,10 @@
         '<path d="' + roadFull + '" fill="none" stroke="rgba(148,163,184,0.45)" stroke-width="20" stroke-linecap="round"/>' +
         '<path d="' + roadDone + '" fill="none" stroke="#5eead4" stroke-width="6" stroke-linecap="round" opacity="0.9"/>' +
         '<path d="' + roadFull + '" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="2" stroke-dasharray="7 8" stroke-linecap="round"/>' +
+      '</svg>' +
+      // la lueur qui remonte la route : entre la route et les cases (jamais devant ce qu'on touche)
+      '<div class="r28-vie" aria-hidden="true"><i class="r28-comete r28-a"></i><i class="r28-comete r28-a" style="--d:.22s"></i></div>' +
+      '<svg class="r28-board-svg" viewBox="0 0 ' + BOARD_W + ' ' + BOARD_H + '" preserveAspectRatio="xMidYMid slice">' +
         spacesHtml +
         carsHtml +
       '</svg>'
@@ -423,8 +617,9 @@
     return (
       '<div class="r28-grid">' +
         '<div>' +
-          '<div class="r28-board-shell">' +
+          '<div class="r28-board-shell' + (vieCalme() ? " r28-calme" : "") + '" style="--t:' + ((Date.now() - VIE_T0) / 1000).toFixed(2) + 's">' +
             '<img class="r28-board-bg" src="img/cartes/got-rallye-2028.jpg" alt="La Route du Nord 2028" onerror="this.style.display=\'none\'"/>' +
+            renderVie() +
             '<div class="r28-board-hud">' +
               '<div style="display:flex;align-items:center;gap:8px;min-width:0">' +
                 '<img src="img/cartes/got-boss-2028.jpg" alt="Roi de la Nuit" style="width:28px;height:28px;border-radius:999px;object-fit:cover;border:1px solid rgba(255,255,255,.25)" onerror="this.style.display=\'none\'"/>' +

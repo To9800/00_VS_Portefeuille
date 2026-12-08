@@ -305,7 +305,7 @@ span.lv { display: inline-block; padding-right: .12em; }   /* v21.11 : la livré
 .lien-regles { color: var(--accent-ink); font-weight: 600; }
 html.fige, html.fige body { overflow: hidden; }
 .regles { position: fixed; inset: 0; z-index: 97; display: grid; grid-template-columns: minmax(0, 1fr); align-items: end; justify-items: center; background: rgba(5,7,12,.6); backdrop-filter: blur(4px); }
-.rg-c { width: min(560px, 100%); max-height: 88vh; max-height: 88dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); border-radius: 20px 20px 0 0; border: 1px solid var(--rule); box-shadow: 0 -10px 30px rgba(0,0,0,.3); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.rg-c { width: min(560px, 100%); max-height: 88vh; max-height: 88dvh; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; background: var(--bg); color: var(--ink); border-radius: 20px 20px 0 0; border: 1px solid var(--rule); box-shadow: 0 -10px 30px rgba(0,0,0,.3); padding-bottom: env(safe-area-inset-bottom, 0px); }
 .rg-h { flex: none; display: flex; align-items: center; gap: 8px; padding: 14px 14px 10px; border-bottom: 1px solid var(--rule-2); }
 .rg-h b { flex: 1; font: italic 800 20px/1 var(--f-display); letter-spacing: .05em; text-transform: uppercase; }
 .rg-tuto { padding: 8px 12px; font-size: 13px; }
@@ -1104,7 +1104,7 @@ details.ex-bloc > summary .ex-niv small::after { content: " ▾"; } details.ex-b
 
 /* Feuilles (saisie, réglages) */
 .voile { position: fixed; inset: 0; z-index: 40; background: rgba(5, 7, 10, .55); display: grid; align-items: end; }
-.feuille { background: var(--bg); border-radius: 18px 18px 0 0; max-width: 640px; width: 100%; margin: 0 auto; padding: 18px max(16px, env(safe-area-inset-right, 0px)) calc(22px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 16px; max-height: 90vh; overflow-y: auto; }
+.feuille { background: var(--bg); border-radius: 18px 18px 0 0; max-width: 640px; width: 100%; margin: 0 auto; padding: 18px max(16px, env(safe-area-inset-right, 0px)) calc(22px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 16px; max-height: 90vh; max-height: 90dvh; overflow-y: auto; overscroll-behavior: contain; }
 .feuille h3 { margin: 0; font: italic 800 21px/1 var(--f-display); letter-spacing: .06em; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; }
 .champ { display: grid; gap: 6px; min-width: 0; }
 .champ label { font-size: 12.5px; color: var(--ink-2); font-weight: 500; }
@@ -2612,6 +2612,35 @@ summary.rm-t { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap
 .mj-emp { margin: 6px 0 0; padding-left: 18px; font-size: 12px; } .mj-emp code { overflow-wrap: anywhere; }
 .mj-ap-m { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; } .mj-ap-m button { all: unset; cursor: pointer; font-size: 12px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--rule); } .mj-ap-m button[aria-pressed="true"] { background: var(--accent); color: #fff; }
 .mj-ap-b { flex-wrap: wrap; }
+/* 🎲 Aperçu · Grands jeux (Théo, 08/12/2026) : plein écran, défile jusqu'au bout (js/9-minijeux.js, apercuMJ) */
+.regles.mj-apercu { align-items: stretch; justify-items: stretch; background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.mj-apercu .rg-c, html.ordi .mj-apercu .rg-c { width: 100%; max-width: none; height: 100%; max-height: none; border: 0; border-radius: 0; box-shadow: none; padding-bottom: 0; overflow: hidden; }
+.mj-apercu .rg-h { padding-top: calc(env(safe-area-inset-top, 0px) + 12px); padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); }
+.mj-apercu .rg-h b { min-width: 0; font-size: 17px; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mj-apercu .rg-h .mj-ap-attente { font: 600 11px/1 var(--f-text); text-transform: none; letter-spacing: 0; color: var(--ink-3); }
+.mj-apercu .gj-corps { padding: 12px max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 32px) max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 12px; align-content: start; }
+.mj-apercu .gj-corps > * { width: 100%; max-width: 560px; margin: 0 auto; box-sizing: border-box; }
+.mj-apercu .gj-corps .info { margin: 0; }
+.gj-badge { justify-self: center; width: auto !important; margin: 0 auto !important; padding: 4px 11px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 12%, var(--panel-2)); border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--rule)); color: var(--ink-2); font: 700 11.5px/1.2 var(--f-text); }
+.gj-liste { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.gj-t { display: grid; grid-template-columns: 52px minmax(0, 1fr); grid-template-rows: auto auto; align-items: center; column-gap: 9px; row-gap: 4px; padding: 8px; border: 1px solid var(--rule); border-radius: 14px; background: var(--panel-2); color: var(--ink); font: inherit; text-align: left; cursor: pointer; min-height: 72px; }
+.gj-t.pret { border-color: color-mix(in srgb, var(--accent) 55%, var(--rule)); background: color-mix(in srgb, var(--accent) 7%, var(--panel-2)); }
+.gj-t.avenir { cursor: default; opacity: .62; }
+.gj-img { grid-row: 1 / 3; width: 52px; height: 52px; border-radius: 10px; overflow: hidden; display: grid; place-items: center; background: var(--panel); }
+.gj-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gj-ico { font-size: 26px; }
+.gj-tx { display: grid; min-width: 0; }
+.gj-tx b { font: 700 14px/1.2 var(--f-text); }
+.gj-tx small { font-size: 11.5px; color: var(--ink-2); line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gj-etat { justify-self: start; font: 700 11px/1 var(--f-text); font-style: normal; padding: 3px 7px; border-radius: 999px; background: var(--panel); color: var(--ink-3); }
+.gj-t.pret .gj-etat { background: var(--accent); color: #fff; }
+.mj-apercu .mj-ap-carte .mj-carte { margin: 0; }
+.mj-apercu .mj-ap-b { justify-content: center; }
+.gj-note { font-size: 12px; color: var(--ink-3); }
+@media (max-width: 340px) { .gj-liste { grid-template-columns: minmax(0, 1fr); } }
+/* le badge dans le jeu en plein écran : petit, en bas ; ne prend jamais le doigt ; au bout de 4 s, un simple 👁️ dans le coin (rien du jeu caché) */
+.gj-ap-jeu { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 4px); transform: translateX(-50%); z-index: 6; pointer-events: none; padding: 3px 9px; border-radius: 999px; background: rgba(0,0,0,.55); color: #fff; font: 700 10.5px/1.2 system-ui, sans-serif; white-space: nowrap; opacity: .85; transition: opacity .3s; }
+.gj-ap-jeu.petit { left: max(6px, env(safe-area-inset-left, 0px)); transform: none; padding: 2px 4px; opacity: .55; } .gj-ap-jeu.petit .gj-ap-txt { display: none; }
 /* 🎲 mini-jeux : objectif commun, formulaire, chasse, plaques */
 .mj-commun { display: grid; gap: 5px; padding: 8px 10px; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--rule)); background: color-mix(in srgb, var(--accent) 6%, var(--panel)); }
 .mj-commun.ok { border-style: solid; border-color: #3FAF6A; background: color-mix(in srgb, #3FAF6A 12%, var(--panel)); }
@@ -3839,7 +3868,7 @@ html.ordi .ticker { margin-inline: 0; border: 1px solid var(--rule); border-radi
 
 /* --- fenêtres : au centre de l'écran (et non plus en bas), petites bulles au bon endroit --- */
 html.ordi .voile { align-items: center; padding: 28px 28px 28px calc(var(--ordi-menu) + 28px); }
-html.ordi .feuille { border-radius: 18px; max-width: 680px; max-height: calc(100vh - 56px); padding: 22px 24px 24px; box-shadow: 0 24px 60px rgba(0,0,0,.4), 0 0 0 1px var(--rule); }
+html.ordi .feuille { border-radius: 18px; max-width: 680px; max-height: calc(100vh - 56px); max-height: calc(100dvh - 56px); padding: 22px 24px 24px; box-shadow: 0 24px 60px rgba(0,0,0,.4), 0 0 0 1px var(--rule); }
 html.ordi #m-saisie.m-voile-plein { align-items: center; }
 html.ordi .feuille.m-plein { height: auto; min-height: min(640px, calc(100vh - 56px)); }   /* la saisie de Moi : une grande fenêtre, plus l'écran entier */
 html.ordi .toast { left: calc(50% + var(--ordi-menu) / 2); bottom: 28px; }

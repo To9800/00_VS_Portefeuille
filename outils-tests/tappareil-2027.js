@@ -5,7 +5,7 @@
    (SERVEUR=… le dossier app_scripts ; CAPTURES=… le dossier des captures, par défaut /tmp/versus-captures/appareil-2027)
    Vérifie (oui/non) :
    1. un navigateur à la souris dit « o », un téléphone (écran tactile) dit « t » (appareilJeu) ; htmlAppareil : 💻, 📱, rien pour le reste.
-   2. 🎯 petit jeu (🥁 marteleurs, janvier) joué EN VRAI dans l'appli : à la souris → envoyé « o », gardé « o » par le serveur, 💻 au classement ;
+   2. 🎲 petit jeu (🥁 marteleurs, janvier) joué EN VRAI dans l'appli : à la souris → envoyé « o », gardé « o » par le serveur, 💻 au classement ;
       au doigt → « t », 📱 ; une valeur farfelue envoyée (« zz ») est ignorée par le serveur (pas d'icône) ; un ancien record sans appareil : rien, 0 erreur.
    3. 🦩 grand jeu (croquet, mars) : le tableau du mini-jeu montre 💻 / 📱 à côté du score, rien pour l'ancien record ; les 5 grands jeux envoient l'appareil.
    4. 🗝️ la fouille (trésor de janvier) : trouvé dans l'appli à la souris → « o » envoyé et gardé, 💻 dans le classement du trésor ; au doigt → 📱.
@@ -86,7 +86,7 @@ const de = (L, nom) => L.find(x => x.t.includes(nom)) || { ico: "?" };
     await ctx.close();
   }
 
-  /* ================= 2 · 🎯 le petit jeu : joué en vrai, à la souris puis au doigt ================= */
+  /* ================= 2 · 🎲 le petit jeu : joué en vrai, à la souris puis au doigt ================= */
   { const { ctx, p, err, req } = await ouvrir(b, { sb, session: { role: "perso", nom: "Kévin" } });
     const env = await jouerPetitJeu(p, req), A = () => JSON.parse(sb.PROPS["VS_APP_sem_202701-1"] || "{}");
     ok(env && env.app === "o", "Kévin joue à la souris : la partie part avec « app: o »", env && { app: env.app, score: env.score });

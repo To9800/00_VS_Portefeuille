@@ -55,7 +55,7 @@ async function page(b, o) {
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}");
     const rep = c.action === "tickets" || c.action === "mj" || c.action === "semaine" ? { ok: true, ouvert: false } : c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : c.action === "jeux" ? { ok: false } : d;
     r.fulfill({ contentType: "application/json", body: JSON.stringify(rep) }); });
-  await p.addInitScript(a => { for (const k of ["cle:x", "q3dAffichette:1", "tuto1:1", "bullePortrait:1", "chauffe1:1", "saison1:1", "ecurieTeaser:1", "aventVies:1", "lutinVu:1", "exclVus:[]", "revele:209912", "piegeMois.202706:1", "piegeMois.202712:1", "piegeMois.202801:1"]) { const i = k.indexOf(":"); localStorage.setItem("versus." + k.slice(0, i), k.slice(i + 1)); }
+  await p.addInitScript(a => { for (const k of ["cle:x", "q3dAffichette:1", "tuto1:1", "bullePortrait:1", "chauffe1:1", "saison1:1", "ecurieTeaser:1", "aventVies:1", "lutinVu:1", "exclVus:[]", "revele:209912", "piegeMois.202706:1", "piegeMois.202712:1", "piegeMois.202801:1", "legVues:[\"jx.chelem\",\"jx.detective\",\"jx.explorateur\",\"jx.perfection\",\"jx.reforgee\",\"ex.double\",\"ex.comeback\",\"ex.devin\"]"]) { const i = k.indexOf(":"); localStorage.setItem("versus." + k.slice(0, i), k.slice(i + 1)); }
     ["2026", "2027"].forEach(y => { localStorage.setItem("versus.gpVu." + y, y + "12"); localStorage.setItem("versus.baVu." + y, y + "12"); });
     if (a) sessionStorage.setItem("versus.adminOn", "1"); }, !!o.adminOn);
   await require("./avant-ouverture.js")(p);

@@ -1,4 +1,4 @@
-/* Test (05/12/2026) · 🎯 LE PETIT JEU DE MARS 2027 (univers « Le pays des merveilles »), sur la base commune (js/23-pj.js, js/pj/<id>.js).
+/* Test (05/12/2026) · 🎲 LE PETIT JEU DE MARS 2027 (univers « Le pays des merveilles »), sur la base commune (js/23-pj.js, js/pj/<id>.js).
    🎩 Le chat sous les tasses (le petit jeu de mars, du 8 à la fin du mois : suivre des yeux, puis toucher ; Théo, 05/12/2026 : un seul petit jeu
    par mois) · 🃏 Le château de cartes (toucher pour lâcher la carte qui se balance) : EN RÉSERVE (hors calendrier), son code reste testé en entier
    en le plaçant pour le test en juillet 2027. Fausses données uniquement : le serveur Google est intercepté et répond avec le VRAI code du serveur

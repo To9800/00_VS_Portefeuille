@@ -7,7 +7,7 @@
    (PORT=…, CAPTURES=dossier des captures, AVANT=1 : captures seules, sans contrôle, pour comparer avec l'ancienne version). */
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const { chromium, page, compteur, fin, DOSSIER } = require("./tmj-commun.js");
-const AVANT = !!process.env.AVANT, JEUX = ["ver", "hibou", "croquet", "anneau", "montagnes", "croiseur", "fuite", "traversee"];
+const AVANT = !!process.env.AVANT, JEUX = ["ver", "hibou", "croquet", "anneau", "montagnes", "croiseur", "coupdefeu", "fuite", "traversee"];
 
 /** les grands jeux 2027 construits, avec leurs vrais textes (dépôt privé), ou des textes inventés longs */
 function grandsJeux() {

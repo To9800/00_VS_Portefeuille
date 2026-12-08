@@ -119,7 +119,7 @@ function jxPoserMJ() {
 }
 
 /* ---------- 🗝️ LA FOUILLE DU MOIS sur 🎮 Jeux › Jouer (Théo, 05/12/2026 : « mettre aussi un cadenas le 16, pour dire que ça arrive également ») ----------
-   Chaque mois de 2027, dans l'ordre : 🎮 le grand jeu dès le 1er · 🎯 le petit jeu le 8 (avant : carte floutée « 🔒 ouvre le 8 », js/17-semaine.js)
+   Chaque mois de 2027, dans l'ordre : 🎮 le grand jeu dès le 1er · 🎲 le petit jeu le 8 (avant : carte floutée « 🔒 ouvre le 8 », js/17-semaine.js)
    · 🗝️ la fouille (chasse au trésor) le 16. Avant le 16 : une carte VERROUILLÉE (« 🔒 ouvre le 16 ») qui ne dit RIEN de la fouille (ni énigme,
    ni lieu, ni indice : le serveur ne les donne pas avant, VS_TRESOR_JOUR_OUVERTURE = 16, app_scripts/versus/Tresors.js) ; dès le 16 : la carte
    ouverte, qui mène à la piste. Décembre 2026 (tour de chauffe) : ouverte dès le 1er. Pas de fouille après décembre 2027 : pas de carte.
@@ -202,7 +202,7 @@ function jxHtmlApercu() {
   return '<section class="jxf jxf-ap" aria-label="Aperçu admin des jeux de 2027">' + jxTeteCarte("🛠️ Aperçu admin · les jeux de 2027", "Tout afficher : ici tout est ouvert, sans cadenas, et rien n'est envoyé. Les cadenas, date par date : 🛠️ Admin › 🧰 Outils › 📅 Date par date.") +
     '<div class="chips adm-chips jxf-mois" role="group" aria-label="Mois de 2027">' + mois + '</div><ul class="jxf-ul">' +
     li(G ? G[0] : "🎮", "🎮 Le grand jeu " + jxDuMois(m) + (G && G[3] ? " · " + esc(G[2]) : ""), du(1), apMJ ? bt('data-jxap-mj="' + m + '"', "▶ Aperçu") : "") +
-    (B ? li(B.ico, "🎯 Le petit jeu " + jxDuMois(m) + " · " + esc(B.nom), du(8), bt('data-jxap-sem="' + m + '-1"', "▶ Jouer")) : li("🎯", "🎯 Pas de petit jeu " + jxDuMois(m), "aucun n'est encore prévu ce mois-là", "")) +
+    (B ? li(B.ico, "🎲 Le petit jeu " + jxDuMois(m) + " · " + esc(B.nom), du(8), bt('data-jxap-sem="' + m + '-1"', "▶ Jouer")) : li("🎲", "🎲 Pas de petit jeu " + jxDuMois(m), "aucun n'est encore prévu ce mois-là", "")) +
     (F ? li("🗝️", "🗝️ La fouille " + jxDuMois(m), du(F.debut % 100), bt("data-jxap-tres", "🔎 Bac à sable")) : "") +
     li("🔎", "🔎 L'enquête " + jxDuMois(m), du(16) + " · exemple : 2 questions inventées", bt("data-jxap-enq", "▶ Exemple")) + "</ul></section>";
 }
@@ -926,7 +926,7 @@ function jxQuandCalme(f, n) {
   if (n < 40 && (JX_GESTE.doigt > 0 || performance.now() - JX_GESTE.t < 400 || performance.now() < JX_GESTE.anim)) { clearTimeout(jxQuandCalme._t); jxQuandCalme._t = setTimeout(() => jxQuandCalme(f, n + 1), 250); return; }
   f();
 }
-/** 🎯 le petit jeu de la semaine (2027) : sa place est gardée tant que le serveur n'a pas confirmé l'heure (hauteur de la dernière fois, sur l'appareil) */
+/** 🎲 le petit jeu de la semaine (2027) : sa place est gardée tant que le serveur n'a pas confirmé l'heure (hauteur de la dernière fois, sur l'appareil) */
 function jxPlaceSemaine() {
   try { const v = document.querySelector("#v-trophees"); if (!v) return; let r = v.querySelector(":scope > .jx-semres"); const b = v.querySelector(":scope > .sem-bloc");
     if (b && b.offsetHeight) { try { stock.set("versus.jxSemH", String(Math.round(b.offsetHeight))); } catch (e) { } }

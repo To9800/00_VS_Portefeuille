@@ -14,6 +14,7 @@ const ADM_MJ = [["🪱", "Janv.", "le ver", 1], ["🦉", "Févr.", "le hibou", 1
 const ADM_JANV = [["circuits", "data-bacirc", "🗺️", "Circuits 2027", "les 13 circuits en 2D et en 3D"],
   ["rideau", "data-barideau", "🏁", "La course avant le résultat", "classement caché, course, vainqueur"],
   ["coupe", "data-bacoupe", "🏆", "La Coupe brisée", "exemple inventé"],
+  ["coffre", "data-bacoffre", "🗝️", "Le coffre de la Coupe", "la chasse finale de décembre 2027 · exemple inventé, coffre d'exemple sur la Mer de dunes"],
   ["acc", "data-baacc", "🎭", "Les accessoires des 12 univers", "sur vos têtes, mois par mois"]];
 const ADM_SANTE = { dernier: "", mouchard: null, releves: null };
 const jjmm = t => { const d = new Date(t); return d.getDate() + "/" + (d.getMonth() + 1); };
@@ -184,6 +185,7 @@ function brancherBlocAdmin(blk) {
     else if (ds.bacirc) admLancer("circuits", () => ouvrirCircuits2027());
     else if (ds.barideau) admLancer("rideau", apercuRideau);
     else if (ds.bacoupe) admLancer("coupe", apercuCoupe);
+    else if (ds.bacoffre) admLancer("coffre", () => { if (typeof apercuCoffre === "function") apercuCoffre(); });   // 🏆 js/28-coffre.js
     else if (ds.baacc) admLancer("acc", apercuAccessoires);
     else if (ds.bavn) admLancer("votenoel", () => ouvrirVoteNoel({ apercu: true }));   // 🗳️ js/25-vote-noel.js
     else if (ds.baaw) admLancer("", () => ouvrirAwards({ apercu: true }));   // 🏆 js/22-awards.js

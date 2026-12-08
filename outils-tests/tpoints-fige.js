@@ -11,7 +11,10 @@ const { chromium } = require("playwright"), crypto = require("crypto");
 // atout du circuit supprimé le 26/11 par Théo : ancienne empreinte 8fb6c423162e3d158b0ead9f4621d9d8b91939b5b8970e97b9af1761cbcd302c (règles du 25/11).
 // Seuls écarts, les deux +1 d'atout qui disparaissent (aucun bouchon dans cette saison) : septembre (Odyssée, atout Turbo) Devlin Turbo +3→+2, mois 10→9 ;
 // octobre (Chocolaterie, atout Pari) Kévin Pari +3→+2, mois 12→11. Places, 🎯, bonus, victoires et classement inchangés. Totaux : Kévin 118→117, Devlin 75→74, Théo 82, Nicolas 28, Clément 16.
-const EMPREINTE = "40fb08095898ec12fc5b46d417daf059f5f23915ec4ee3d7b62f095555984ea2";
+// barème 2027 changé le 08/12/2026 par Théo (5·3·2·1·0 au lieu de 6·4·2·1·0) : ancienne empreinte 40fb08095898ec12fc5b46d417daf059f5f23915ec4ee3d7b62f095555984ea2 (règles du 26/11).
+// Seuls écarts : les points de place de 24 lignes (mêmes places partout), et une conséquence : en mai, l'🌀 Aspiration de Kévin vaut +2 au lieu de 0
+// (le pilote juste devant lui au championnat n'est plus le même). Totaux : Kévin 117→106, Théo 82→76, Devlin 74→67, Nicolas 28, Clément 16 ; classement inchangé.
+const EMPREINTE = "412bcb679312f63164fe4cedf2b2eb7b32ca561fed11a8fdf6b0e394ef47b6b9";
 const NOMS = ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"];
 const IDX = ["S&P 500", "Nasdaq-100", "Or (non couvert)", "MSCI Monde", "Euro Stoxx 50", "Marchés émergents", "Semi-conducteurs"];
 // générateur fixe (aucun hasard d'une exécution à l'autre)
@@ -68,6 +71,6 @@ function donnees() {
   ok(res.complete && res.mois.length === 12 && res.classement.length === 5, "saison 2027 inventée complète : 12 mois, 5 pilotes classés");
   ok(res.mois.some(m => m.l.some(x => /^pari:/.test(x[5]))) && res.mois.some(m => m.l.some(x => x[6] !== "" && x[6] > 0)) && res.mois[11].l.some(x => x[9]), "la saison joue vraiment les cartes (Paris), les pronostics et le rival");
   ok(!res.mois.find(m => m.k === 202705).l.some(x => x[0] === "Devlin") && !res.mois.find(m => m.k === 202702).l.some(x => x[0] === "Nicolas") && res.mois.find(m => m.k === 202703).l.some(x => x[0] === "Nicolas"), "relevé de mai de Devlin rattrapé par le délai (mois joué sans lui) ; Nicolas entre en mars");
-  ok(EMPREINTE && emp === EMPREINTE, "points identiques au centime à l'empreinte (règles du 26/11, sans atout du circuit) (" + emp.slice(0, 16) + "…)");
+  ok(EMPREINTE && emp === EMPREINTE, "points identiques au centime à l'empreinte (barème 2027 du 08/12/2026) (" + emp.slice(0, 16) + "…)");
   process.exit(ko.length ? 1 : 0);
 })();

@@ -79,14 +79,24 @@ function anneesSaison() {
 }
 function numeroSaison(y) { return Math.max(1, y - SAISON.premiere + 1); }
 
-/* ---------- Championnat : 6 / 4 / 2 / 0 point (V15 : le dernier ne marque plus, prendre trop de risque se paie), +1 si le mois bat le S&P 500 ---------- */
-const BAREME = [6, 4, 2, 0], BAREME5 = [6, 4, 2, 1, 0];   // V16.20 : à 5 pilotes (Nicolas), le 4e garde 1 point (validé par Théo le 19/11)
-/** v20.83 · barème montré dans les règles : celui de la saison (tous les pilotes inscrits), même avant le 1er relevé du 5e ; le calcul des points garde baremeJ() */
+/* ---------- Championnat : points de place du mois (le dernier ne marque pas, V15), +1 si le mois bat le S&P 500 ----------
+   Théo, 08/12/2026 : dès la saison 2027 (janvier 2027 inclus), 5 · 3 · 2 · 1 · 0 à 5 pilotes, comme le classement des jeux ;
+   à 4 pilotes 5 · 3 · 2 · 0 (même logique qu'avant : les 3 premiers comme à 5, le dernier à 0).
+   Le tour de chauffe de décembre 2026 garde l'ancien barème (6 · 4 · 2 · 1 · 0 / 6 · 4 · 2 · 0) : on ne change rien en cours de route. */
+const BAREME = [5, 3, 2, 0], BAREME5 = [5, 3, 2, 1, 0];             // dès janvier 2027
+const BAREME_V1 = [6, 4, 2, 0], BAREME5_V1 = [6, 4, 2, 1, 0];       // jusqu'au tour de chauffe (V16.20 : à 5 pilotes, le 4e garde 1 point, Théo 19/11)
+const BAREME_DEPUIS = 202701;
+/** v20.83 · barème montré dans les règles : celui de la saison 2027 (tous les pilotes inscrits), même avant le 1er relevé du 5e ; le calcul des points garde baremeJ() */
 function baremeAffiche() { try { return baremeJ(D && D.personnes ? D.personnes.length : undefined); } catch (e) { return BAREME5; } }
-function baremeJ(n) { return (n !== undefined ? n : nbPilotesEnJeu()) >= 5 ? BAREME5 : BAREME; }
+/** barème selon le nombre de pilotes et le mois k (AAAAMM) : avant BAREME_DEPUIS, l'ancien ; sans k, celui de la saison 2027 */
+function baremeJ(n, k) { const cinq = (n !== undefined ? n : nbPilotesEnJeu()) >= 5, v1 = k !== undefined && k !== null && k < BAREME_DEPUIS; return v1 ? (cinq ? BAREME5_V1 : BAREME_V1) : (cinq ? BAREME5 : BAREME); }
+/** pendant le tour de chauffe : une ligne pour dire que décembre 2026 garde l'ancien barème (vide dès janvier 2027) */
+function noteBaremeChauffe() { const d = new Date(), k = d.getFullYear() * 100 + d.getMonth() + 1; if (k >= BAREME_DEPUIS) return "";
+  let n; try { n = D && D.personnes ? D.personnes.length : undefined; } catch (e) { }
+  return '<p class="rg-note rg-bar-note">🔥 Tour de chauffe de décembre 2026 : ancien barème (' + baremeJ(n, CHAUFFE_K).join(" · ") + "). Dès janvier 2027 : " + baremeJ(n).join(" · ") + ", comme les jeux.</p>"; }
 /** v20.25 · pilotes déjà en jeu (au moins un relevé avec une valeur) : un nouveau venu ne change le barème affiché qu'une fois lancé */
 function nbPilotesEnJeu() { try { return D.personnes.filter(p => serie(p, 0).some(z => z.val > 0)).length || D.personnes.length; } catch (e) { return 4; } }
-function ptsRang(r, n) { const b = baremeJ(n); return b[r - 1] !== undefined ? b[r - 1] : 0; }
+function ptsRang(r, n, k) { const b = baremeJ(n, k); return b[r - 1] !== undefined ? b[r - 1] : 0; }
 /* ---------- V15 · Défi du mois : un par mois de l'année, annoncé le 20 du mois d'avant ; +1 à chaque pilote qui le réussit ---------- */
 const DEFIS_MOIS = {
   1: { ico: "💻", txt: "Bats le Nasdaq-100", idx: "Nasdaq-100" },
@@ -159,7 +169,8 @@ function championnat(y) {
       const dernier = n >= 3 && rg > 1 && rg === rgMax;
       // 🌑 Côté obscur (v20.52, Théo 25/11, option A) : le dernier du championnat avant juin marque ses points de place ×2, et au moins 2 (dernier du mois : 2 au lieu de 0)
       const cote = !!(spec && spec.id === "monaco" && derniers.includes(x.nom));
-      const mult = spec && (spec.id === "finale" || cote) ? 2 : 1, base = PG && PG.id === "nuit" && dernier ? 2 : ptsRang(rg, n), vainq = spec && spec.id === "silverstone" && rg === 1 ? 2 : 0;
+      // barème du mois (Théo, 08/12/2026) : le tour de chauffe garde l'ancien ; la saison (et sa répétition admin sur 2026) prend celui de 2027
+      const mult = spec && (spec.id === "finale" || cote) ? 2 : 1, base = PG && PG.id === "nuit" && dernier ? 2 : ptsRang(rg, n, ch ? k : Math.max(k, BAREME_DEPUIS)), vainq = spec && spec.id === "silverstone" && rg === 1 ? 2 : 0;
       const plancher = cote && base * mult < 2 ? 2 - base * mult : 0;
       const o = { nom: x.nom, r: x.r, rg, base, mult, vainq, p: base * mult + plancher + bonus + vainq, bonus, dernier, ecart: rg === 1 && n > 1 ? x.rc - du[1].rc : null, niv: J[x.nom] ? J[x.nom].niv : 1, piege: PG ? PG.id : undefined };
       if (plancher) o.plancher = plancher;
@@ -1712,7 +1723,7 @@ function htmlDetailPoints(y, annonces) {   // Théo, 26/11 : la courbe d'abord, 
     (c.complete ? '<div class="bref">🏆 <b>' + (c.chauffe ? premiersChauffe(c).map(esc).join("</b> & <b>") : esc(c.classement[0])) + "</b> " + (c.chauffe ? (premiersChauffe(c).length > 1 ? "remportent ex æquo le tour de chauffe." : "remporte le tour de chauffe.") : "est champion de la saison " + numeroSaison(y) + ".") + "</div>" : "") + annonces +   // v17.66 (Théo) : la courbe du championnat reste toujours visible
     '<details class="pts-det" id="pts-det"' + (ETAT.ptsOuvert === "1" ? " open" : "") + '><summary>📊 Détail des points <small>bilan, mois par mois, barème</small></summary>' +
     '<ul class="pts-bilan">' + bilan + "</ul>" + tab +
-    '<p class="info">Chaque mois : ' + baremeAffiche().join(" · ") + ' points, <b>+1</b> 🎯 si ton mois bat le ' + esc(D.marche.indices[iRef()]) + ", plus les cartes" + (regleVisible("duels") ? " et les duels" : "") + ". Ex æquo : même place, mêmes points. À égalité au total : le plus de victoires, puis la meilleure performance.</p></details>";
+    '<p class="info">' + (c.chauffe ? "Tour de chauffe : " + baremeJ(D.personnes.length, CHAUFFE_K).join(" · ") + " points (dès janvier 2027 : " + baremeAffiche().join(" · ") + ")" : "Chaque mois : " + baremeAffiche().join(" · ") + " points") + ', <b>+1</b> 🎯 si ton mois bat le ' + esc(D.marche.indices[iRef()]) + ", plus les cartes" + (regleVisible("duels") ? " et les duels" : "") + ". Ex æquo : même place, mêmes points. À égalité au total : le plus de victoires, puis la meilleure performance.</p></details>";
 }
 function dessinerChampionnat(y) {
   const box = $("#g-champ"); if (!box) return;

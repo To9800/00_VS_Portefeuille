@@ -44,10 +44,10 @@ async function mesurer(b, avecNicolas) {
   ok(avec.m.dec && !avec.m.dec.du.includes("Nicolas") && !avec.m.dec.manquent.includes("Nicolas") && avec.m.dec.manquent.join() === "Kévin", "décembre (mois d'ouverture) : Nicolas ne compte pas et ne bloque pas le mois");
   ok(JSON.stringify(avec.m.chauffePts) === JSON.stringify(sans.m.chauffePts), "tour de chauffe : mêmes points pour les 4 autres qu'avant son arrivée");
   ok(avec.m.jan && avec.m.jan.complet && avec.m.jan.du.includes("Nicolas") && avec.m.jan.du.length === 5, "janvier (premier mois complet) : Nicolas entre au classement");
-  ok(avec.m.janPts && Object.values(avec.m.janPts).sort((a, b) => b - a).join() === "6,4,2,1,0", "janvier à 5 : barème 6·4·2·1·0 " + JSON.stringify(avec.m.janPts));
+  ok(avec.m.janPts && Object.values(avec.m.janPts).sort((a, b) => b - a).join() === "5,3,2,1,0", "janvier à 5 : barème 2027 5·3·2·1·0 (Théo, 08/12/2026) " + JSON.stringify(avec.m.janPts));
   ok(avec.m.couleur === "var(--p4)" && avec.m.portrait, "couleur --p4 et portrait prêts");
   ok(avec.m.jan.du.includes("Kévin"), "relevé oublié en décembre : Kévin joue quand même janvier");
   ok(avec.m.vicDec === 0 && !avec.m.duelDec, "mois d'ouverture hors victoires et duels");
-  ok(sans.m.bareme === "6·4·2·0", "barème affiché à 4 avant l'arrivée : " + sans.m.bareme);
+  ok(sans.m.bareme === "5·3·2·0", "barème affiché à 4 avant l'arrivée : " + sans.m.bareme);
   process.exit(ko.length ? 1 : 0);
 })();

@@ -198,7 +198,7 @@ async function aller(p, sec, ms, pal, inv) {
     if (btn) { await btn.click(); await p.waitForSelector(".cr-intro.on", { timeout: 8000 }).catch(() => null);
       const it = await T(p, () => document.querySelector(".cr-intro").textContent);
       ok(/aperçu : rien n'est envoyé/.test(it) && /commandant masqué/.test(it) && !/vers des sables|Pilote A/.test(it), "aperçu : l'intro dit que rien n'est envoyé, et propose seulement d'essayer 🎭 le commandant masqué (éteint par défaut) ; ni vers des sables, ni pilotes inventés", it.slice(-200));
-      ok(await T(p, () => __CR_DRAPEAUX.CR_IMMERSION === false && Object.keys(__CR_DRAPEAUX).join() === "CR_IMMERSION" && !document.querySelector("[data-cr-imm]").checked && !document.querySelector("[data-cr-inc]")), "🎭 immersion : éteinte (en attente de Théo) ; plus aucune case des vers");
+      ok(await T(p, () => __CR_DRAPEAUX.CR_IMMERSION === true && Object.keys(__CR_DRAPEAUX).join() === "CR_IMMERSION" && document.querySelector("[data-cr-imm]").checked && !document.querySelector("[data-cr-inc]")), "🎭 immersion : allumée (Théo, 08/12) ; plus aucune case des vers");
       await cap(p, "11-apercu-intro");
       await p.click(".cr-go"); await p.waitForTimeout(500);
       // les 4 blindages : la couleur du croiseur pour tous (palier 1 à 4)
@@ -230,7 +230,7 @@ async function aller(p, sec, ms, pal, inv) {
       await T(p, () => { window.__CR_PILOTE(null); const J = __CR(); J.S.fin = true; }); await p.waitForTimeout(1500);
       const t = await T(p, () => (document.querySelector(".cr-msg.fin") || {}).textContent || "");
       ok(recus.parties.length === 0 && recus.etat === 0 && recus.debuts === 0 && /Aperçu/.test(t), "aperçu : rien n'est envoyé (ni départ, ni score, ni demande au serveur)", { parties: recus.parties.length, etat: recus.etat, debuts: recus.debuts });
-      // 🎭 l'immersion (à valider) : le commandant masqué parle à chaque phase
+      // 🎭 l'immersion (allumée) : le commandant masqué parle à chaque phase
       await p.click(".cr-rejouer"); await p.waitForTimeout(200);
       await T(p, () => { __CR_IMM(true); }); await aller(p, 43.6, 1000);
       const imm = await T(p, () => (document.querySelector(".cr-msg") || {}).innerHTML || "");

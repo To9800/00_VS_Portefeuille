@@ -164,7 +164,7 @@ function htmlPartMJ(k) { return k ? (k.manque ? '<small class="mj-pals mj-manque
 function coqueMJ(C, E, o, milieu, actions) {
   const K = C.contenu || {}, d = MJ_DECORS[C.univers], k = E.commun;
   return '<div class="mj-carte mj-t-' + esc(C.type) + " mj-u-" + esc(C.univers) + (E.fait ? " fait" : "") + (o.ap ? " mj-ap" : "") + '" data-mois="' + C.mois + '">' +
-    '<div class="mj-h"><b>' + esc(K.ico || "🎲") + " " + esc(K.titre || "Mini-jeu du mois") + (o.ap ? " · aperçu" : "") + "</b><small>🎲 Mini-jeu du mois · jour " + (E.jour || "") + (Number(C.mois) >= 202701 ? " · au classement 🎮 des jeux, le 1er gagne 5 points (2e : 3, 3e : 2, 4e : 1)" : " · aucun point au championnat") + "</small></div>" +
+    '<div class="mj-h"><b>' + esc(K.ico || "🎲") + " " + esc(K.titre || "Grand jeu du mois") + (o.ap ? " · aperçu" : "") + "</b><small>🎮 Grand jeu du mois · jour " + (E.jour || "") + (Number(C.mois) >= 202701 ? " · au classement 🎮 des jeux, le 1er gagne 5 points (2e : 3, 3e : 2, 4e : 1)" : " · aucun point au championnat") + "</small></div>" +
     (K.but ? '<p class="mj-but">🎯 ' + esc(K.but.replace(/^Ton but : /, "")) + "</p>" : "") +   // « ton but » en une ligne, envoyé par le serveur
     (imgMJ(C) ? '<div class="mj-scene mj-photo" aria-hidden="true"><img src="' + esc(imgMJ(C)) + '" alt="" decoding="async"></div>' : d ? '<div class="mj-scene" aria-hidden="true">' + d(E.scene || {}, o, "mj" + (++MJ_N)) + "</div>" : "") +   // v22.18 (Théo, 05/12) : la vraie image du grand jeu (celle des Awards) au lieu de l'ancien décor dessiné
     (E.nuit ? '<p class="mj-nuit">' + esc(E.nuit) + "</p>" : "") +
@@ -178,7 +178,7 @@ function coqueMJ(C, E, o, milieu, actions) {
     (E.fait ? '<p class="mj-fait" aria-live="polite">✅ ' + esc(o.message || E.message || "Fait pour aujourd'hui. Reviens demain !") + "</p>" : (actions || "")) +
     (E.tableau && E.tableau.length ? '<details class="mj-tab"><summary>📊 Le tableau</summary><ol>' + E.tableau.map(t => '<li class="' + (t.nom === (o.ap ? "Toi (aperçu)" : moiVrai()) ? "moi" : "") + '"><span class="nmp" style="--c:' + (o.ap ? "var(--accent)" : couleur(t.nom)) + '"><i></i>' + esc(t.nom) + "</span><small>" + (typeof htmlAppareil === "function" ? htmlAppareil(t.app) : "") + esc(t.txt || String(t.val)) + htmlEssais(t.essais) + "</small></li>").join("") + "</ol>" +
       (E.tableau.some(t => t.essais > 0) ? '<p class="ess-aide">✋ ' + esc(AIDE_ESSAIS) + "</p>" : "") + "</details>" : "") +
-    '<button type="button" class="lien mj-regle" data-mj-regle>📖 La règle du mini-jeu</button></div>';
+    '<button type="button" class="lien mj-regle" data-mj-regle>📖 La règle du grand jeu</button></div>';
 }
 /** le décor de la carte du croquet (gravure ancienne : haies taillées, roses, un garde-carte en arceau, le hérisson) ; palier 1 : roses rouges, palier 2 : la couronne tombe */
 function decorCroquet(s, u) {
@@ -467,7 +467,7 @@ function revelationMJ(C, relire, exemple) {
   const K = C.contenu || {}, m = (typeof MOIS_L !== "undefined" ? MOIS_L : MJ_MOIS_NOMS)[C.mois % 100 - 1] || "";   // le mois en entier (« janvier »)
   const o = document.createElement("div"); o.className = "revel mj-rev" + (reduit ? " reduit" : "") + (relire ? " relire" : ""); o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Le mini-jeu du mois");
   const R = C.recompense || {};
-  o.innerHTML = '<div class="rv-c mj-rv-c"><span class="cbo-rayons" aria-hidden="true"></span><span class="tuto-k">🎲 Le mini-jeu de ' + esc(m) + (exemple ? " · aperçu" : "") + "</span>" +
+  o.innerHTML = '<div class="rv-c mj-rv-c"><span class="cbo-rayons" aria-hidden="true"></span><span class="tuto-k">🎮 Le grand jeu de ' + esc(m) + (exemple ? " · aperçu" : "") + "</span>" +
     '<div class="mj-rv-ico" aria-hidden="true">' + esc(K.ico || "🎲") + "</div><h3>" + esc(K.titre || "") + '</h3><p class="cbo-grave">' + esc(K.accroche || "") + "</p>" +
     // en haut, les deux buts en une ligne chacun (relecture jeu-joueur, 25/11) : le sien (le meilleur du mois) et celui du groupe (l'objectif commun)
     (K.but || K.ensemble ? '<div class="mj-rv-buts">' + (K.but ? '<p><b>🎯 Ton but :</b> ' + esc(K.but.replace(/^Ton but : /, "")) + "</p>" : "") +
@@ -489,7 +489,7 @@ function ceremonieMJ(r, exemple, apres) {
   const K = r.contenu || {}, R = r.recompense || {}, moi = exemple ? "Toi (aperçu)" : moiVrai(), d = MJ_DECORS[r.univers], g = r.gagnants || [];
   const o = document.createElement("div"); o.className = "revel mj-cer" + (reduit ? " reduit" : ""); o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Fin du mini-jeu");
   const e = !exemple && typeof equipDe === "function" && g[0] && D.personnes.some(p => p.nom === g[0]) ? equipDe(g[0]) : {};
-  o.innerHTML = '<div class="rv-c mj-cer-c"><span class="cbo-rayons" aria-hidden="true"></span><span class="tuto-k">🎲 Fin du mini-jeu · ' + esc((K.ico || "") + " " + (K.titre || "")) + (exemple ? " · exemple inventé" : "") + "</span>" +
+  o.innerHTML = '<div class="rv-c mj-cer-c"><span class="cbo-rayons" aria-hidden="true"></span><span class="tuto-k">🎮 Fin du grand jeu · ' + esc((K.ico || "") + " " + (K.titre || "")) + (exemple ? " · exemple inventé" : "") + "</span>" +
     (d ? '<div class="mj-scene mj-cer-scene" aria-hidden="true">' + d(r.scene || {}, { fin: true }, "mjc" + (++MJ_N)) + "</div>" : "") +
     "<h3>" + (g.length ? "🥇 " + g.map(n => "<b>" + esc(n) + "</b>").join(" et ") : "Personne en tête cette fois") + "</h3>" +
     (R.titre && g.length ? '<p class="cbo-grave">Surnom du mois « ' + esc(R.titre) + " »" + (g.includes(moi) ? " : c'est toi !" : "") + "</p>" : "") +
@@ -576,46 +576,95 @@ function prechargerApercuMJ(liste, devant) {
 }
 /** appelée quand la barre admin s'affiche : l'aperçu de janvier est prêt avant même d'être ouvert */
 function prechargerApercuMJAdmin() { if (MJ_AP.pre || !apercuAutorise()) return; MJ_AP.pre = 1; setTimeout(() => prechargerApercuMJ([{ mois: 202701, jour: 1 }]), 2500); }
-async function apercuMJ(mois) {
+/* ---------- 🎲 Aperçu · Grands jeux (Théo, 08/12/2026 : « toucher un mois ouvre le grand jeu en plein écran, comme un joueur le jour J ») ----------
+   Avant : une feuille qui montait du bas, coupée en bas sur iPhone (rien ne défilait). Maintenant une page PLEIN ÉCRAN qui défile jusqu'au bout :
+   · la liste des 12 mois (icône, nom du jeu, « ▶ prêt » / « à venir ») ; un mois à venir n'ouvre rien ;
+   · un mois prêt : la carte du grand jeu telle que le joueur la voit le 1er (objectif commun, chiffres, règle, bouton pour jouer) sur des données
+     INVENTÉES par le serveur, puis le jeu en plein écran (même écran d'entrée, choix des fantômes, fantômes d'exemple) avec un petit badge
+     « 👁️ Aperçu · rien n'est envoyé » ; le jeu n'envoie rien (window.__<JEU>_SANS_ENVOI, posé par son peintre quand ap est donné) ;
+   · ✕ : du jeu à la carte (le ✕ du jeu), de la carte à la liste, de la liste à l'appli ; le bouton retour du téléphone fait pareil (.rg-x).
+   Octobre (pas de grand jeu) : l'aperçu du ticket d'or. Double sécurité apercuAutorise ; un mois dont l'aperçu a disparu (apercuVisible) ne s'ouvre plus.
+   Test : outils-tests/tapercu-gj.js */
+/** les 12 mois : { mois, ico, nom, pret, visible, ticket } (ADM_MJ de js/admin.js : 4e case = jeu construit ; AW_GROS de js/22-awards.js : le nom du jeu) */
+function gjListe() {
+  if (typeof ADM_MJ === "undefined") return [];
+  return ADM_MJ.map((m, i) => { const k = 202701 + i, g = typeof AW_GROS !== "undefined" && AW_GROS[k];
+    return { mois: k, ico: m[0], nom: g ? g[1] : i === 9 ? "Le ticket d'or" : "", pret: !!m[3], visible: typeof apercuVisible !== "function" || apercuVisible("mj" + (i + 1)), ticket: i === 9 }; });
+}
+const GJ_OV = ".ver-ov, .hib-ov, .cq-ov, .an-ov, .mt-ov";   // les grands jeux en plein écran (js/12-ver.js … js/16-montagnes.js)
+const GJ_BADGE = "👁️ Aperçu · rien n'est envoyé";
+/** mois = 0 : la liste ; un mois prêt : directement sa carte (la liste reste derrière le ✕) */
+function apercuMJ(mois) {
   if (!apercuAutorise()) return;
-  mois = mois || 202701; if (typeof apercuVisible === "function" && !apercuVisible("mj" + (mois - 202700))) return;   // relecture 02/12 : un mois dont l'aperçu a disparu ne s'ouvre plus
-  const A = { mois, jour: 1, gestes: [] };
-  let tour = 0;
-  const o = document.createElement("div"); o.className = "regles mj-apercu"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Aperçu des mini-jeux");
-  document.body.appendChild(o);
+  document.querySelectorAll(".mj-apercu").forEach(x => x.remove());
+  const A = { mois: 0, jour: 1, gestes: [] }, cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  let tour = 0, guet = 0;
+  const o = document.createElement("div"); o.className = "regles mj-apercu"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Aperçu des grands jeux");
+  document.body.appendChild(o); document.documentElement.classList.add("fige");
+  const fermer = () => { tour++; clearInterval(guet); o.remove(); if (!document.querySelector(".regles")) document.documentElement.classList.remove("fige"); };
   const demander = extra => extra ? posterAdmin(Object.assign({ action: "mj", op: "apercu", mois: A.mois, jour: A.jour, sel: MJ_AP.sel, gestes: A.gestes }, extra)) : demanderApercuMJ(A);
-  const tete = attente => '<div class="rg-h"><b>🎲 Aperçu · mini-jeux' + (attente ? ' <small class="mj-ap-attente" aria-live="polite">⏳ chargement…</small>' : "") + '</b><button class="icon-btn rg-x" type="button" aria-label="Fermer">✕</button></div>';
+  const tete = (titre, x, attente) => '<div class="rg-h"><b>' + titre + (attente ? ' <small class="mj-ap-attente" aria-live="polite">⏳ chargement…</small>' : "") + '</b><button class="icon-btn rg-x" type="button" aria-label="' + x + '">✕</button></div>';
+  const page = (h, corps) => '<div class="rg-c">' + h + '<div class="rg-corps gj-corps">' + corps + "</div></div>";
+  const badge = '<p class="gj-badge">' + GJ_BADGE + "</p>";
+  /* la liste des 12 mois */
+  const liste = () => {
+    tour++; A.mois = 0; delete o.dataset.gjMois;
+    const tuiles = gjListe().map(x => { const pret = x.pret && x.visible, img = pret && typeof awImgJeu === "function" ? awImgJeu(String(x.mois)) : "";
+      return '<button type="button" class="gj-t ' + (pret ? "pret" : "avenir") + '" data-mj-m="' + x.mois + '"' + (pret ? "" : ' aria-disabled="true"') + ">" +
+        (img ? '<span class="gj-img" aria-hidden="true"><img src="' + esc(img) + '" alt="" decoding="async"></span>' : '<span class="gj-img gj-ico" aria-hidden="true">' + esc(x.ico) + "</span>") +
+        '<span class="gj-tx"><b>' + esc(cap(MOIS_L[x.mois % 100 - 1])) + "</b><small>" + esc(x.nom || "le grand jeu") + "</small></span>" +
+        '<em class="gj-etat">' + (pret ? "▶ prêt" : x.pret ? "sorti" : "à venir") + "</em></button>"; }).join("");
+    o.innerHTML = page(tete("🎲 Aperçu · Grands jeux", "Fermer"), badge + '<p class="info gj-aide">Touche un mois prêt : son grand jeu s\'ouvre tel qu\'un joueur le verra le 1<sup>er</sup> du mois, la carte puis le jeu en plein écran.</p><div class="gj-liste">' + tuiles + "</div>");
+  };
+  /* un mois : sa carte (comme le joueur le jour J), puis le jeu */
+  const ouvrirMois = m => {
+    const x = gjListe().find(y => y.mois === m); if (!x || !x.pret || !x.visible) return;   // à venir : rien ne s'ouvre
+    if (x.ticket) { if (typeof apercuTicket === "function") apercuTicket(); return; }      // 🎫 octobre : pas de grand jeu, l'aperçu du ticket d'or
+    A.mois = m; A.jour = 1; A.gestes = []; o.dataset.gjMois = m; rendre();
+  };
+  const titreMois = () => { const x = gjListe().find(y => y.mois === A.mois) || {}; return esc((x.ico || "🎲") + " " + cap(MOIS_L[A.mois % 100 - 1]) + (x.nom ? " · " + x.nom : "")); };
+  /** le badge « rien n'est envoyé » posé dans le jeu dès qu'il s'ouvre (le jeu cache le reste de la page) ; au bout de 4 s il se réduit à un petit 👁️
+      dans le coin en bas à gauche, pour ne rien cacher du jeu (consignes, boutons) ; il ne prend jamais le doigt */
+  const guetterJeu = () => { clearInterval(guet); let n = 0; guet = setInterval(() => { const j = document.querySelector(GJ_OV);
+    if (j && !j.querySelector(".gj-ap-jeu")) { j.insertAdjacentHTML("beforeend", '<div class="gj-ap-jeu" aria-hidden="true"><span>👁️</span><span class="gj-ap-txt"> ' + GJ_BADGE.replace(/^👁️ /, "") + "</span></div>"); clearInterval(guet);
+      const bd = j.querySelector(".gj-ap-jeu"); setTimeout(() => bd.classList.add("petit"), 4000); } else if (++n > 75 || !o.isConnected) clearInterval(guet); }, 200); };
   const rendre = async () => {
-    const t = ++tour, deja = o.querySelector(".mj-ap-carte");
+    const t = ++tour, deja = o.querySelector(".mj-ap-carte .mj-carte");
     // le contenu déjà là reste affiché pendant le chargement (seul un petit « chargement… » s'ajoute) : plus d'écran vide à chaque jour
-    if (deja) { const h = o.querySelector(".rg-h"); if (h && !h.querySelector(".mj-ap-attente")) h.querySelector("b").insertAdjacentHTML("beforeend", ' <small class="mj-ap-attente" aria-live="polite">⏳ chargement…</small>');
+    if (deja) { const h = o.querySelector(".rg-h b"); if (h && !h.querySelector(".mj-ap-attente")) h.insertAdjacentHTML("beforeend", ' <small class="mj-ap-attente" aria-live="polite">⏳ chargement…</small>');
       o.querySelectorAll(".mj-ap-carte button, .mj-ap-b button").forEach(b => { b.disabled = true; }); }   // l'ancienne carte ne se joue plus pendant ce temps
-    else { o.innerHTML = '<div class="rg-c">' + tete(true) + '<p class="info">Chargement…</p></div>'; o.querySelector(".rg-x").addEventListener("click", () => o.remove()); }
+    else o.innerHTML = page(tete(titreMois(), "Revenir à la liste des mois", true), badge + '<p class="info">Chargement…</p>');
     const rep = await demander();
-    if (t !== tour || !o.isConnected) return;   // un autre jour ou un autre mois a été demandé entre-temps
-    const mois12 = '<div class="mj-ap-m">' + MJ_MOIS_NOMS.map((n, i) => (typeof apercuVisible !== "function" || apercuVisible("mj" + (i + 1))) ? '<button type="button" data-mj-m="' + (202701 + i) + '" aria-pressed="' + (A.mois === 202701 + i) + '">' + n + "</button>" : "").join("") + "</div>";
+    if (t !== tour || !o.isConnected) return;   // un autre jour, un autre mois ou la liste a été demandé entre-temps
+    const rejouable = !!rep && MJ_REJOUABLES.indexOf(rep.type) >= 0;
     const corps = !rep || !rep.ok ? '<p class="info">' + esc(rep && rep.message ? rep.message : "Le serveur ne répond pas.") + "</p>"
-      : '<p class="info">Exemple inventé : le serveur rejoue la vraie règle avec un faux tirage et 3 pilotes inventés. Rien n\'est enregistré, le vrai tirage reste secret, même pour toi.</p>' +
-        '<div class="mj-ap-carte"></div><div class="btn-row mj-ap-b"><button class="btn ghost" type="button" data-mj-rev>✨ La révélation</button>' + (A.jour < rep.fin ? '<button class="btn ghost" type="button" data-mj-j>☀️ Jour suivant (' + (A.jour + 1) + ")</button>" : "") + '<button class="btn ghost" type="button" data-mj-fin>🏁 La cérémonie de fin</button></div>';
-    o.innerHTML = '<div class="rg-c">' + tete(false) + mois12 + corps + "</div>";
-    o.querySelector(".rg-x").addEventListener("click", () => o.remove());
-    o.querySelectorAll("[data-mj-m]").forEach(b => b.addEventListener("click", () => { A.mois = +b.dataset.mjM; A.jour = 1; A.gestes = []; rendre(); }));
+      : badge + '<div class="mj-ap-carte"></div><div class="btn-row mj-ap-b">' + (!rejouable && A.jour < rep.fin ? '<button class="btn ghost" type="button" data-mj-j>☀️ Jour suivant (' + (A.jour + 1) + ")</button>" : "") +
+        '<button class="btn ghost" type="button" data-mj-rev>✨ La révélation du 1<sup>er</sup></button><button class="btn ghost" type="button" data-mj-fin>🏁 La cérémonie de fin</button></div>' +
+        '<p class="info gj-note">Exemple inventé : le serveur rejoue la vraie règle avec un faux tirage et des pilotes inventés. Rien n\'est enregistré, le vrai tirage reste secret, même pour toi.</p>';
+    o.innerHTML = page(tete(titreMois(), "Revenir à la liste des mois", false), corps);
     if (!rep || !rep.ok) return;
     const C = { mois: rep.mois, univers: rep.univers, type: rep.type, contenu: rep.contenu, recompense: rep.recompense, etat: rep.etat };
     const P = MJ_PEINTRES[C.type], zone = o.querySelector(".mj-ap-carte");
-    if (P) { zone.innerHTML = P.carte(C, C.etat, { ap: true }); }
-    const lendemain = () => A.jour < rep.fin ? [{ mois: A.mois, jour: A.jour + 1, gestes: A.gestes.slice() }] : [];
+    if (P) zone.innerHTML = P.carte(C, C.etat, { ap: true });
+    const lendemain = () => !rejouable && A.jour < rep.fin ? [{ mois: A.mois, jour: A.jour + 1, gestes: A.gestes.slice() }] : [];
     const ap = { geste: async g => { const r = await demander({ geste: g }); if (r && r.ok) { A.gestes.push({ jour: A.jour, g: r.g || g }); prechargerApercuMJ(lendemain(), true); } return r; } };
     brancherCarteMJ(zone.firstElementChild, C, ap);
+    zone.addEventListener("click", ev => { if (ev.target.closest && ev.target.closest("[data-mj-ver], [data-mj-hibou], [data-mj-croquet], [data-mj-anneau], [data-mj-montagnes]")) guetterJeu(); }, true);
     o.querySelector("[data-mj-rev]").addEventListener("click", () => revelationMJ(C, false, true));
     const j = o.querySelector("[data-mj-j]"); if (j) j.addEventListener("click", () => { A.jour++; rendre(); });
     o.querySelector("[data-mj-fin]").addEventListener("click", async () => { const r = await demanderApercuMJ({ mois: A.mois, jour: 99, gestes: A.gestes.slice() });
       if (r && r.ok && r.resultat) ceremonieMJ(Object.assign({ mois: r.mois, univers: r.univers, contenu: r.contenu, recompense: r.recompense }, r.resultat), true); else toast(r && r.message ? r.message : "Le serveur ne répond pas."); });
-    // d'avance : le jour suivant d'abord, puis le 1er jour des autres mois construits (une demande à la fois)
+    // d'avance : le jour suivant d'abord, puis le 1er jour des autres mois prêts (deux demandes à la fois au plus)
     prechargerApercuMJ(lendemain(), true);
-    prechargerApercuMJ(MJ_MOIS_NOMS.map((n, i) => 202701 + i).filter(m => m !== 202710 && m !== A.mois).map(m => ({ mois: m, jour: 1, gestes: [] })), false);
+    prechargerApercuMJ(gjListe().filter(y => y.pret && y.visible && !y.ticket && y.mois !== A.mois).map(y => ({ mois: y.mois, jour: 1, gestes: [] })), false);
   };
-  rendre();
+  o.addEventListener("click", ev => {
+    const b = ev.target.closest && ev.target.closest("button"); if (!b || !o.contains(b)) return;
+    if (b.classList.contains("rg-x")) { if (A.mois) liste(); else fermer(); return; }
+    if (b.dataset.mjM) ouvrirMois(+b.dataset.mjM);
+  });
+  liste();
+  if (mois) ouvrirMois(+mois);
 }
 
 /* au démarrage (en fin de fichier : les peintres et les décors doivent déjà exister) : tout de suite si une copie du classement est là, sinon dès que le classement arrive ; et au retour dans l'appli (un autre jour, peut-être) */

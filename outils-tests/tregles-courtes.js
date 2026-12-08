@@ -1,5 +1,6 @@
 /* Test · 📖 règles courtes (Théo, 08/12/2026) : la révélation de chaque grand jeu 2027 tient sur un écran de téléphone 390×740
    (repli « 📖 Toute la règle » fermé) et le repli ouvert montre TOUTE la règle (chaque ligne), « Ensemble » et la récompense en entier.
+   + 🏆 (08/12/2026) le bloc « À gagner » : surnom en clair, plaque floue sur le pilote et trophée flou, chacun avec son nom, dans l'écran.
    Les vrais textes sont lus À LA VOLÉE dans le dépôt privé (APP_SCRIPTS/versus/MJ_*.js) et ne sont JAMAIS écrits ni affichés ici
    (le dépôt est public : seuls des oui/non et des longueurs sont imprimés). Sans dépôt privé : textes inventés longs.
    Serveur Google intercepté (fausses données). Lancer : python3 -m http.server 8771 &  puis  node outils-tests/tregles-courtes.js
@@ -28,7 +29,7 @@ function grandsJeux() {
 (async () => {
   const { vrais, L } = grandsJeux(), b = await chromium.launch(), { ok, ko } = compteur();
   console.log((vrais ? "Textes du dépôt privé" : "Textes inventés") + " : " + L.length + " grands jeux (" + L.map(x => x.mois).join(", ") + ")");
-  const CAPT = { 202702: "fevrier-hibou", 202703: "mars-croquet", 202706: "juin-croiseur" };
+  const CAPT = { 202702: "fevrier-hibou", 202703: "mars-croquet", 202704: "avril-anneau", 202706: "juin-croiseur" };
   for (const sombre of [false, true]) {
     const tag = sombre ? " (sombre)" : " (clair)";
     const { ctx, p, err } = await page(b, { quand: "2027-01-10T09:00:00", sombre, revVu: true, session: { role: "perso", nom: "Kévin" }, jusqua: 202612, mj: () => ({ ok: true, ouvert: true, aujourdhui: 20270110, calendrier: [], courant: null, finis: [] }) });
@@ -45,15 +46,22 @@ function grandsJeux() {
           haut: Math.round(c.getBoundingClientRect().height), ecran: o.clientHeight, defile: o.scrollHeight - o.clientHeight, large: o.scrollWidth <= o.clientWidth + 1,
           geste: K.regle && K.regle[0] ? n(vis).includes(n(K.regle[0]).slice(0, 25)) : true, deuxieme: K.regle && K.regle[1] ? !n(vis).includes(n(K.regle[1]).slice(0, 40)) : true,
           boutons: !!o.querySelector("[data-mj-go]") && !!o.querySelector("[data-mj-ok]") };
+        // 🏆 (Théo, 08/12/2026) le bloc « À gagner » : surnom en clair, plaque (sur le pilote) FLOUE avec son nom, trophée FLOU avec son nom ; dans l'écran
+        const g = o.querySelector("[data-mj-gain]"), R = K.R || {}, fl = x => !!x && /blur\(/.test(getComputedStyle(x).filter), gr = g && g.getBoundingClientRect();
+        res.gain = !!g && (!R.titre || n(g.querySelector(".mj-gn-m b").textContent).includes(n(R.titre))) &&
+          (!R.objet || (fl(g.querySelector(".mj-gn-m .mj-gn-i")) && !!g.querySelector(".mj-gn-m .mj-gn-i .av") && n(g.querySelector(".mj-gn-m").innerText).includes(n(ITEMS[R.objet[0]][R.objet[1]])))) &&
+          (!R.trophee || (fl(g.querySelector(".mj-gn-t .mj-gn-i")) && n(g.querySelector(".mj-gn-t b").textContent).includes(n(R.trophee.nom)))) &&
+          /meilleur du mois/i.test(g.innerText) && /objectif commun/i.test(g.innerText) && gr.right <= innerWidth && gr.left >= 0 && gr.width > 0 && g.scrollWidth <= g.clientWidth + 1;
         if (!d) return res;   // AVANT=1 : l'ancienne version, sans repli
         s.click(); const t = n(d.innerText);
         res.ouvert = d.open; res.lignes = d.querySelectorAll("ol.mj-rv-regle li").length; res.attendu = (K.regle || []).length;
         res.tout = (K.regle || []).every(l => t.includes(n(l))) && t.includes(n(K.ensemble.replace(/^Ensemble : /, ""))) && t.includes(n(K.recompense)) && (n(vis).includes(n(K.accroche)) || t.includes(n(K.accroche)));   // l'accroche : en entier, en haut ou dans le repli
-        return res; }, G.contenu);
+        return res; }, Object.assign({ R: G.recompense }, G.contenu));
       const nom = G.mois + " " + G.type;
       if (!AVANT) {
         ok(r.ferme && r.bouton && r.boutons, nom + " : repli « 📖 Toute la règle » fermé d'office, gros bouton (≥ 44 px), boutons inchangés" + tag + " " + JSON.stringify({ ferme: r.ferme, bouton: r.bouton, boutons: r.boutons }));
         ok(r.defile <= 24 && r.large, nom + " : tient sur 390×740 sans défiler (repli fermé : " + r.haut + " px pour " + r.ecran + " px d'écran ; reste " + Math.max(0, r.defile) + " px)" + tag);
+        ok(r.gain, nom + " : bloc « 🏆 À gagner » = surnom en clair, plaque floue sur le pilote avec son nom, trophée flou avec son nom, rien ne dépasse" + tag);
         ok(r.geste && r.deuxieme, nom + " : visible d'office = le geste (1re ligne) seulement, pas la suite de la règle" + tag);
         ok(r.ouvert && r.lignes === r.attendu && r.tout, nom + " : repli ouvert = les " + r.attendu + " lignes de la règle + « Ensemble » et récompense en entier" + tag + " " + JSON.stringify({ lignes: r.lignes, tout: r.tout }));
       }

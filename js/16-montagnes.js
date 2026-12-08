@@ -446,7 +446,7 @@ function vsMtMoteur_() {
       '<p class="mt-base">🪨 Pose-toi sur le rocher suivant : 1 point. Le trait bleu sur le rocher = le centre 🎯 : en plein centre, 1 point de plus.</p>' +
       '<p class="mt-base">❤️ 3 vies : trop court ou trop long, tu tombes dans les nuages et tu repars du dernier rocher.</p>' +
       '<p class="mt-base">🍃 Les courants d\'air portent plus loin. Plus haut, le vent, les rochers qui bougent… et ceux qui s\'effritent. Sans fin.</p>' +
-      (K.regle && K.regle.length ? "<details class=\"mt-plus\"><summary>La règle complète</summary><ul>" + K.regle.map(l => "<li>" + esc2(l) + "</li>").join("") + "</ul></details>" : "") +
+      (K.regle && K.regle.length ? "<details class=\"mt-plus regle-plus\"><summary>📖 Toute la règle</summary><ul>" + K.regle.map(l => "<li>" + esc2(l) + "</li>").join("") + "</ul></details>" : "") +
       '<div class="avj-fant mj-fant" hidden></div>' +
       '<small>' + (rec ? "🏆 Ton record du mois : " + rec + " point" + (rec > 1 ? "s" : "") : "Première partie du mois") + (window.__MONTAGNES_SANS_ENVOI ? " · aperçu : rien n'est envoyé" : "") + "</small>" +
       '<button type="button" class="mt-go">🪨 Jouer</button></div>';

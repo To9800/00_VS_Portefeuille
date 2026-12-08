@@ -519,15 +519,17 @@ function vsVerMoteur_() {
     const moi = J.G.find(f => f.moi), amis = J.G.filter(f => !f.moi);
     montrer(J, '<div class="ver-k">🪱 ' + esc2(K.titre || "Chevaucher le ver") + "</div>" + (K.accroche ? "<p>" + esc2(K.accroche) + "</p>" : "") +
       '<ul class="ver-ul"><li>👆 <b>Glisse le doigt</b> sur le désert : la tête du ver le suit.</li>' +
+      "<li>👹 Ton meilleur chrono du mois frappe le Baron Harkonnen : plus tu es rapide, plus tu frappes fort. Ensemble, faites-le tomber pour le trophée.</li>" +
+      (moi ? "<li>👻 Le ver argenté « ton record » refait ta meilleure course (" + fmt(moi.t) + ").</li>" : "") +
+      (amis.length ? "<li>👑 Le ver argenté de " + amis.map(a => esc2(a.nom)).join(", ") + ", le 1er du mois, court avec toi.</li>" : "") + "</ul>" + choixFant() +
+      // 08/12/2026 (Théo) : l'accueil reste court ; les astuces détaillées et la règle du serveur passent dans le repli « 📖 Toute la règle »
+      '<details class="ver-plus regle-plus"><summary>📖 Toute la règle</summary><ul class="ver-ul">' +
       "<li>🪨 Rocher, falaise, crevasse : seule la <b>tête</b> cogne. Un choc coûte <b>+1 s</b> au début, jusqu'à <b>+2,5 s</b> à la fin.</li>" +
       "<li>🍽️ Chaque proie et ✨ chaque grain d'Épice remplissent ta jauge d'<b>élan</b> (en haut) : le ver accélère. Une proie ≈ 0,5&nbsp;s gagnée, un grain ≈ 0,2&nbsp;s.</li>" +
       "<li>🔥 <b>3 proies d'affilée</b> sans choc : <b>frénésie</b>, le ver fonce ×1,6 pendant 3&nbsp;s (≈ 1&nbsp;s gagnée).</li>" +
       "<li>🔀 Aux fourches : le <b>chemin sûr</b> (vide) ou le <b>raccourci</b> étroit, plein d'Épice et de moissonneuses (≈ 2&nbsp;s gagnées).</li>" +
-      "<li>🪱 Le <b>ver géant</b> traverse le chemin 4 fois : écarte-toi de sa vague. 🌪️ Dans la tempête, le vent pousse ta tête.</li>" +
-      "<li>👹 Ton meilleur chrono du mois frappe le Baron Harkonnen : plus tu es rapide, plus tu frappes fort. Ensemble, faites-le tomber pour le trophée.</li>" +
-      (moi ? "<li>👻 Le ver argenté « ton record » refait ta meilleure course (" + fmt(moi.t) + ").</li>" : "") +
-      (amis.length ? "<li>👑 Le ver argenté de " + amis.map(a => esc2(a.nom)).join(", ") + ", le 1er du mois, court avec toi.</li>" : "") + "</ul>" + choixFant() +
-      (K.regle && K.regle.length ? '<details class="ver-plus"><summary>La règle complète</summary><ul>' + K.regle.map(l => "<li>" + esc2(l) + "</li>").join("") + "</ul></details>" : "") +
+      "<li>🪱 Le <b>ver géant</b> traverse le chemin 4 fois : écarte-toi de sa vague. 🌪️ Dans la tempête, le vent pousse ta tête.</li></ul>" +
+      (K.regle && K.regle.length ? "<ul>" + K.regle.map(l => "<li>" + esc2(l) + "</li>").join("") + "</ul>" : "") + "</details>" +
       "<small>" + (rec ? "🏁 Ton record du mois : " + fmt(rec) : "Première course du mois") + (apercu() ? " · aperçu : rien n'est envoyé" : "") + "</small>" +
       '<button type="button" class="ver-go">🪱 Chevaucher le ver</button>');
     J.carte.querySelector(".ver-go").addEventListener("click", () => demarrer());

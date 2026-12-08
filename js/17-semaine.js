@@ -1,11 +1,11 @@
-/* Versus · 🎯 LE PETIT JEU DU MOIS (Théo, 05/12/2026 : chaque mois de 2027 = 1 grand jeu + la fouille + UN SEUL petit jeu ; remplace la
+/* Versus · 🎲 LE PETIT JEU DU MOIS (Théo, 05/12/2026 : chaque mois de 2027 = 1 grand jeu + la fouille + UN SEUL petit jeu ; remplace la
    formule « fouille + 2 petits jeux » du 04/12 et les « 3 petits jeux de la semaine » du 02/12)
    Chaque mois de 2027 : le grand jeu dès le 1er, UN petit jeu à mécanique neuve du 8 au dernier jour du mois, et la fouille (chasse au
    trésor) dès le 16 (Théo, 05/12/2026 : petit jeu le 8, fouille le 16) ; tous ouverts jusqu'à la fin du mois.
    Heure de Paris, tranchée par le SERVEUR (app_scripts/versus/Semaine.js) : un petit jeu ouvre son 1er jour à 0 h et ferme son dernier jour
    à 23 h 59 ; une partie partie avant minuit compte si elle arrive dans les 5 minutes (+ sa durée). Rejouable à l'infini pendant ses jours.
    Points au classement 🎮 des jeux : 5 · 3 · 2 · 1 (comme le grand jeu et la fouille).
-   · Ce fichier : le calendrier (SEM_JEUX = { aaaamm: id }, le même que VS_SEM_JEUX du serveur), la carte « 🎯 Le petit jeu du mois »
+   · Ce fichier : le calendrier (SEM_JEUX = { aaaamm: id }, le même que VS_SEM_JEUX du serveur), la carte « 🎲 Le petit jeu du mois »
      (🎮 Jeux › Jouer), la fenêtre du jeu, le jeton de départ, l'envoi, la file hors réseau, le classement en direct.
    · Mai → août 2027 (Théo, 05/12/2026) : les 4 jeux de la réserve (fleches, embuscade, cartes, vif) reviennent HABILLÉS d'un nouveau décor
      (même moteur, mêmes gestes) : 🏹 arcnavi (Pandora), ⚔️ sabrelance (les Étoiles), 🎂 piecemontee (Petit Chef), 🔦 lueur (le Monde à
@@ -20,7 +20,7 @@
      outils-tests/apercus-pj.js : le fichier du jeu, js/pj/<id>.js, n'est jamais chargé avant son jour) avec « 🔒 ouvre le 8 ».
    · SEM_SURPRISE (réglage unique, le même que VS_SEM_SURPRISE au serveur) : false (Théo, 05/12/2026) : un petit jeu à venir montre son nom, son
      icône et son image floutée ; à true, c'est une SURPRISE (« 🎁 Petit jeu surprise · ouvre le … ») qui ne s'ouvre ni ne se charge avant son 1er jour.
-   · Rien n'est visible avant le 1/1/2027, sauf l'aperçu admin (🛠️ Admin › Aperçus › 🎯 Les petits jeux de 2027), qui n'envoie RIEN.
+   · Rien n'est visible avant le 1/1/2027, sauf l'aperçu admin (🛠️ Admin › Aperçus › 🎲 Les petits jeux de 2027), qui n'envoie RIEN.
    · Les anciens petits jeux (mécaniques de Noël repeintes) sont rangés, désactivés, dans js/21-petits-jeux.js (réserve, plus chargée).
    Test : outils-tests/tsemaine.js (formule, carte, fenêtre) et outils-tests/tpj-janvier.js (les jeux) */
 "use strict";
@@ -222,7 +222,7 @@ function ouvrirSemaine(cle, o) {
     onglets = mois.length > 1 ? '<div class="sem-mois" role="group" aria-label="Mois">' + mois.map(m => '<button type="button" data-sem-tab="' + semDe(m).cle + '" aria-pressed="' + (m === S.mois) + '">' + MOIS[m % 100 - 1] + "</button>").join("") + "</div>" : "";
   }
   const etat = o.apercu ? "" : semEtatDe(S);
-  ov.innerHTML = '<div class="sem-carte"><div class="sem-h"><span class="sem-k">🎯 Petit jeu ' + semDuMois(S.mois) + (o.apercu ? " · aperçu" : "") + "</span><small>" + esc(semJours(S)) + (etat === "fini" ? " · fini" : "") + '</small><button type="button" class="sem-x" aria-label="Fermer">✕</button></div>' + onglets +
+  ov.innerHTML = '<div class="sem-carte"><div class="sem-h"><span class="sem-k">🎲 Petit jeu ' + semDuMois(S.mois) + (o.apercu ? " · aperçu" : "") + "</span><small>" + esc(semJours(S)) + (etat === "fini" ? " · fini" : "") + '</small><button type="button" class="sem-x" aria-label="Fermer">✕</button></div>' + onglets +
     '<h3><span aria-hidden="true">' + B.ico + "</span> " + esc(B.nom) + "</h3>" + (B.variante ? '<p class="sem-var">' + esc(B.variante) + "</p>" : "") + '<div class="sem-jeu"></div><div class="sem-clas">' + htmlClassementSemaine(cle, id, o.apercu) + "</div>" +
     '<div class="btn-row"><button class="btn ghost" type="button" data-sem-fermer>Fermer</button></div></div>';
   document.body.appendChild(ov);
@@ -256,7 +256,7 @@ function majVuesSemaine() {
   document.querySelectorAll(".sem-ov").forEach(ov => { if (ov.apercu) return; const z = ov.querySelector(".sem-clas"), S = semDeCle(ov.dataset.cle); if (z && S.jeu) z.innerHTML = htmlClassementSemaine(S.cle, S.jeu, false); });
 }
 
-/* ---------- La carte « 🎯 Les petits jeux du mois » (🎮 Jeux › Jouer, juste sous la carte du mini-jeu du mois) ---------- */
+/* ---------- La carte « 🎲 Les petits jeux du mois » (🎮 Jeux › Jouer, juste sous la carte du mini-jeu du mois) ---------- */
 function htmlCarteSemaine() {
   const L = semSemaines(), moisTxt = [...new Set(L.map(S => SEM_MOIS[(S.mois % 100) - 1]))].join(" · "), note = semNote(); let moi = ""; try { moi = moiVrai() || ""; } catch (e) { }
   const lignes = L.map(S => {
@@ -271,7 +271,7 @@ function htmlCarteSemaine() {
     else { const p = l[0]; det = p ? "🏁 Fini · 🥇 " + esc(p.nom) + (i > 0 ? " · toi " + (i + 1) + "e sur " + l.length : i === 0 ? " (toi !)" : " · tu n'as pas joué") : "🏁 Fini · personne n'a joué"; }
     return '<li class="sem-' + et + '">' + vis + '<span class="sem-t"><b>' + (et === "avenir" && !SEM_SURPRISE ? '<span aria-hidden="true">' + B.ico + "</span> " : "") + esc(B.nom) + "</b><small>" + (S.mois !== Math.floor(semNum() / 100) ? "Le petit jeu " + semDuMois(S.mois) + " · " : "") + esc(semJours(S)) + "</small><small class=\"sem-d\">" + det + "</small></span>" + act + "</li>";
   }).join("");
-  return '<div class="sem-bh"><b>🎯 Le petit jeu du mois</b><small>' + moisTxt + " · un par mois, du 8 au dernier jour du mois, rejouable à l'infini · au classement 🎮 des jeux, le 1er gagne 5 points (2e : 3, 3e : 2, 4e : 1)</small></div>" +
+  return '<div class="sem-bh"><b>🎲 Le petit jeu du mois</b><small>' + moisTxt + " · un par mois, du 8 au dernier jour du mois, rejouable à l'infini · au classement 🎮 des jeux, le 1er gagne 5 points (2e : 3, 3e : 2, 4e : 1)</small></div>" +
     (note ? '<p class="sem-note" role="status">' + esc(note) + "</p>" : "") + "<ul class=\"sem-l\">" + lignes + "</ul>";
 }
 /** à l'ouverture (js/1-base.js, distribuerDemarrage) : la partie « semaine » de la grande question, prise une fois ; elle confirme l'heure même

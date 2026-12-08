@@ -343,7 +343,7 @@
     solstice: { sol: "#79A858", bord: "#93C070", piste: "#C9B48A", terre: true, murs: ["#FFFFFF", "#F2B33A"], obj: [["fleurs", 70], ["maison", 50], ["arbre", 60], ["foin", 20]] },
     envers: { sol: "#2B2A2E", bord: "#3B3438", piste: "#2C2E33", kerb: ["#C8102E", "#2C2E33"], murs: ["#E9ECEF", "#C8102E"], obj: [["arbremort", 170], ["pin", 50]] },
     station: { sol: "#14171D", bord: "#2E333C", piste: "#1C1F26", kerb: ["#A8B0BA", "#E9ECEF"], murs: ["#C8D0D8", "#5A626C"], obj: [] },   // juin : la station de combat (vibreurs acier et blanc)
-    multivers: { sol: "#2A2050", bord: "#4A4562", piste: "#363A46", kerb: ["#FF7A1E", "#D2C8DE"], murs: ["#FF8A1E", "#2A2438"], obj: [] },   // septembre · Secret Wars (le décor vient de decorMultivers)
+    multivers: { sol: "#2A2050", bord: "#4A4562", piste: "#363A46", kerb: ["#FF7A1E", "#D2C8DE"], murs: ["#FF8A1E", "#2A2438"], obj: [] },   // septembre · La guerre des Failles (le décor vient de decorMultivers)
     survivants: { sol: "#5D6B44", bord: "#6E7A52", piste: "#45473F", kerb: ["#6B8A42", "#45473F"], murs: ["#E9ECEF", "#9BC53D"], obj: [["ruine", 40], ["champignon", 90], ["arbre", 40]] },
     petitchef: { sol: "#262632", bord: "#3A3440", piste: "#34323C", kerb: ["#C8302A", "#F4F0E6"], murs: ["#F4F0E6", "#C8302A"], obj: [] },   // juillet 2027 · le Petit Chef (le décor vient de decorPetitChef)
     dunes: { sol: "#D3A867", bord: "#C08F50", piste: "#C9A06A", terre: true, murs: ["#E9ECEF", "#D9822B"], obj: [["rocher", 30], ["projecteur", 10, "pres"]] },   // v21.27 : plus de « dunes » génériques (losanges plats et clairs) : le relief sur mesure de Dune les remplace
@@ -14441,6 +14441,10 @@
 
   window.Piste = {
     TRACES, supporte,
+    /** 08/12/2026 · 🗺️ les cartes 2D de 2028 (js/cartes-2028.js, chargé SEULEMENT par l'aperçu admin) : la boîte à outils des cartes peintes,
+        et ajouter(id, tracé, peintre) pour poser un nouveau circuit peint sans toucher aux circuits existants (refusé si l'id ou la clé du dessin existe déjà) */
+    atelier: { kit, polyg, etoile, cadrer, mixHex, alea, KU, ECH, DEMI, COULEURS_5, NOMS_5,
+      ajouter(id, def, peindre) { if (TRACES[id] || PEINTS[def.peint]) return false; TRACES[id] = def; PEINTS[def.peint] = { peindre }; return true; } },
     /** 26/11/2026 · qualité 3D (un seul réglage pour tous les circuits) : niveau() = "complet" | "leger" pour la prochaine vue ; choix() = "auto" | "complet" | "leger" ; raison() en clair */
     qualite: { niveau: niveauQualite, choix: choixQualite, raison: () => Q3D.raison },
     /** v20.53 · réponse sans ouvrir de contexte 3D (boutons, choix de la vue) : le vrai test n'a lieu qu'en montant la 3D */

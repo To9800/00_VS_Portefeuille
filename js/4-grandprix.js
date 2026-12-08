@@ -272,7 +272,7 @@ const GPS = {
   lasvegas: { gp: "Grand Prix de l'Odyssée", ville: "L'Odyssée", drap: "🌊", fx: "eclairs", piege: "pari", txt: "Dix ans pour rentrer chez soi : Cyclope, Sirènes et tempêtes entre Troie et Ithaque. La dernière course de l'année." },
   monaco: { gp: "Grand Prix du Plateau maudit", ville: "Plateau maudit", drap: "🎲", fx: "des", piege: "turbo", txt: "Un jeu de société géant : chaque case peut te faire avancer… ou reculer. Les dés sont pipés." }
 };
-const CAL_GP = ["silverstone", "djeddah", "melbourne", "suzuka", "miami", "montreal", "bahrein", "spa", "lasvegas", "singapour", "interlagos", "monza"];   // V16.55 (Théo) : Dune en janvier (sortie du film), Ratatouille en juillet, l'Odyssée en septembre, Secret Wars en finale (décembre, sortie du film)
+const CAL_GP = ["silverstone", "djeddah", "melbourne", "suzuka", "miami", "montreal", "bahrein", "spa", "lasvegas", "singapour", "interlagos", "monza"];   // V16.55 (Théo) : Dune en janvier (sortie du film), Ratatouille en juillet, l'Odyssée en septembre, la guerre des Failles en finale (décembre)
 /** Circuit d'un mois : le Garage des rêves pour la chauffe, sinon le calendrier (V16.14 : le mois du Côté obscur garde son circuit, la règle s'y ajoute) */
 function circuitDe(k) {
   if (!k || (k === CHAUFFE_K && !apercuSaison())) return "abudhabi";   // v16.84 : en saison simulée (admin), décembre = la Finale du Multivers
@@ -1319,7 +1319,7 @@ function ouvrirAnnonceTresor(t) {
   o.innerHTML = '<div class="rv-c cbo-c"><span class="cbo-rayons" aria-hidden="true"></span><span class="tuto-k">🏆 Trésor de ' + esc(mois) + " · résultat définitif</span>" +
     "<h3>" + (noel ? "🎁 Plaque dorée Chercheur de Noël" : "🏆 Éclat doré de " + esc(mois)) + '</h3><p class="cbo-grave"><b>' + esc(v.nom) + "</b>" + (typeof v.s === "number" ? " en " + dureeChrono(v.s) : "") + (palierDe(t, (t.chercheurs || []).find(x => x.nom === v.nom)) ? " · " + PALIERS_TXT[palierDe(t, (t.chercheurs || []).find(x => x.nom === v.nom))] : "") + "</p>" +
     (t.fige ? '<p class="tv-fige">Les ' + nbPilotesTresor(t) + " pilotes ont trouvé : c'est décidé tout de suite !</p>" : "") +
-    '<p class="cbo-flair">' + (v.nom === moi ? "C'est toi, le 1er du classement ! " + (noel ? "La plaque dorée est à toi pour toujours." : "Ton éclat devient or · 🔍 le Flair est à toi · 🎮 +5 au classement des jeux.") : rgMoi >= 2 && !noel ? "Ton éclat : " + texteMedaille(medailleDe(rgMoi)) + (rgMoi <= 4 ? " · 🎮 +" + [5, 3, 2, 1][rgMoi - 1] + " au classement des jeux." : ".") : "Moins d'aide, puis le plus petit temps : c'est le 1er du classement qui l'emporte. Rendez-vous au prochain trésor !") + "</p>" +
+    '<p class="cbo-flair">' + (v.nom === moi ? "C'est toi, le 1er du classement ! " + (noel ? "La plaque dorée est à toi pour toujours." : "Ton éclat devient or · 🔍 une fouille gagnée de plus pour le Flair · 🎮 +5 au classement des jeux.") : rgMoi >= 2 && !noel ? "Ton éclat : " + texteMedaille(medailleDe(rgMoi)) + (rgMoi <= 4 ? " · 🎮 +" + [5, 3, 2, 1][rgMoi - 1] + " au classement des jeux." : ".") : "Moins d'aide, puis le plus petit temps : c'est le 1er du classement qui l'emporte. Rendez-vous au prochain trésor !") + "</p>" +
     '<div class="btn-row">' + (noel && v.nom === moi && typeof btnEquiper === "function" ? btnEquiper("plaque", "chercheuror") : "") + '<button class="btn ghost" type="button" data-cb-ok>Génial !</button></div></div>';
   hoteFenetre().appendChild(o);
   const t0 = Date.now(), fermer = () => { o.remove(); try { rendreVue(vueActive()); } catch (er) { } };
@@ -1345,7 +1345,7 @@ function htmlRegleTresor() {
     (saison ? '<ul class="tr-gains">' + gain("m-or", "🥇", "or") + gain("m-argent", "🥈", "argent") + gain("m-bronze", "🥉", "bronze") + gain("m-fer", '<i class="tc-md tc-n m-fer">4</i>', "fer") + gain("m-pierre", '<i class="tc-md tc-n m-pierre">5</i>', "pierre") + "</ul>" +
         "<p class=\"tr-p\">Le 1er du classement gagne. Ton éclat de la Coupe selon ta place : 1<sup>er</sup> or, 2<sup>e</sup> argent, 3<sup>e</sup> bronze, 4<sup>e</sup> fer, puis pierre. Pas trouvé : rien.</p>" +
         '<p class="tr-p">🎮 Classement des jeux : 5, 3, 2 et 1 points aux 4 premiers.</p>' +
-        '<p class="tr-p">🔍 <b>Flair</b> = le titre du gagnant de la dernière fouille : il le garde jusqu\'à ce qu\'un autre gagne une fouille (aucun point).</p>'
+        '<p class="tr-p">🔍 <b>Flair</b> = le titre du pilote qui a gagné le plus de fouilles dans l\'année (à égalité : le meilleur temps total sur ces fouilles ; aucun point).</p>'
       : '<p class="tr-noel">🎄 Décembre = <b>entraînement</b> : ne compte pas encore pour 2027.</p>' +
         '<ul class="tr-gains">' + gain("m-or", "🎁", "plaque dorée <b>Chercheur de Noël</b> au 1er du classement") + gain("m-plaque", "🎅", "plaque Chercheur de Noël pour chaque trouveur") + "</ul>" +
         '<p class="tr-p">Le 1er du classement gagne. Pas trouvé : rien.</p>') +
@@ -1592,7 +1592,7 @@ function revelerEclat(e, rang, tps) {
   if (window.SONS && SONS.jingle) try { SONS.jingle("garage", "motif"); } catch (er) { /* sans son */ }
 }
 /** Refonte des badges (Théo, 24/11) · le PLUS RAPIDE (v20.74 ; avant : le premier) à trouver le trésor du mois : grande révélation dorée, son nom gravé ;
- *  le 1er du classement final prend aussi le titre du Flair (Théo, 08/12/2026 : plus de points de chercheur ; la fouille compte au classement 🎮 des jeux). Animations réduites : tout s'affiche d'un coup, sans mouvement. */
+ *  le 1er du classement final compte une fouille gagnée pour le Flair (le plus de fouilles gagnées dans l'année ; Théo, 08/12/2026 : plus de points de chercheur ; la fouille compte au classement 🎮 des jeux). Animations réduites : tout s'affiche d'un coup, sans mouvement. */
 /** v20.62 (Théo) · trésor de décembre 2026 trouvé : la plaque « Chercheur de Noël » (dorée pour le premier). Une ligne, une plaque, rien sur la cachette. */
 function ceremonieChercheurNoel(rang, tps) {
   const chrono = typeof tps === "number", moi = moiVrai() || "", or = rang === 1, id = or && !chrono ? "chercheuror" : "chercheur";   // v20.74 : la version dorée va au PLUS RAPIDE, attribuée le 31/12 à minuit
@@ -1617,7 +1617,7 @@ function ceremonieEclat(e, c, i, tps) {
     "<h3>Éclat de " + esc(e.matiere || "") + "</h3>" + (G ? '<small class="cbo-u">' + G.drap + " " + esc(G.gp) + "</small>" : "") +
     (chrono ? '<p class="cb-tps">⏱️ Trouvé en <b>' + dureeChrono(tps) + "</b> · " + PALIERS_TXT[palierTrouve(e.circuit)] + " · 🥇 1er pour l'instant<small>La place dorée revient au 1er du classement : elle peut changer de main jusqu'à ce que tout le monde ait trouvé, sinon jusqu'à la fin du mois.</small></p>" : "") +
     '<p class="cbo-grave">Gravé à ton nom : <b>' + esc(moi) + "</b></p><p>" + esc(e.texte || "") + "</p>" + (e.symbole ? '<p class="cb-s1">Un signe y est gravé : <b>' + esc(e.symbole) + "</b></p>" : "") +
-    (typeof saisonJouee === "function" && saisonJouee() ? '<p class="cbo-flair">Si tu restes 1er : 🎮 +5 au classement des jeux et 🔍 le titre du Flair · aucun point au championnat</p>' : "") +
+    (typeof saisonJouee === "function" && saisonJouee() ? '<p class="cbo-flair">Si tu restes 1er : 🎮 +5 au classement des jeux et 🔍 une fouille gagnée pour le Flair · aucun point au championnat</p>' : "") +
     '<div class="btn-row">' + (c ? '<button class="btn acc" type="button" data-cb-voir>Voir la Coupe</button>' : "") + '<button class="btn ghost" type="button" data-cb-ok>Génial !</button></div></div>';
   hoteFenetre().appendChild(o);
   const t0 = Date.now(), fermer = () => o.remove();
@@ -2265,7 +2265,7 @@ function brancherGP0(v, y) {
   GP_ETQ = null; majPauseGP();
   if (GP_PLEIN) placerPlein(y);
   chargerTickets(); poserTabletteDOM(document);   // v20.47 : 🎫 la tablette du jour (Chocolaterie, octobre 2027)
-  if (typeof poserMJDOM === "function") { chargerMJ(); poserMJDOM(); majPastilleMJ(); }   // 🎲 la carte du mini-jeu du mois (js/9-minijeux.js)
+  if (typeof poserMJDOM === "function") { chargerMJ(); poserMJDOM(); majPastilleMJ(); }   // 🎮 la carte du mini-jeu du mois (js/9-minijeux.js)
   chargerTresors(); poserTresorDOM(GP_PLEIN ? document : v);   // v17.55 : en plein écran la piste a été déplacée dans la fenêtre (énigme absente en Carte plein écran)
   etiquettesGP(api);
 }
@@ -2417,6 +2417,52 @@ function ouvrirCircuits2027(ci0) {
   o.querySelectorAll("[data-cg]").forEach(b => b.addEventListener("click", () => { ci = b.dataset.cg; monter(); }));
   o.querySelectorAll("[data-cgv]").forEach(b => b.addEventListener("click", () => { vue = b.dataset.cgv; monter(); }));
   const fermer = () => { if (api) { try { api.detruire(); } catch (e) { } } o.remove(); };
+  o.querySelector(".rg-x").addEventListener("click", fermer); o.addEventListener("click", ev => { if (ev.target === o) fermer(); });
+  monter();
+}
+/* ---------- 🗺️ 08/12/2026 · ADMIN : les cartes 2D de 2028 (le modèle : janvier et février). Le dessin est dans js/cartes-2028.js,
+   chargé SEULEMENT ici (après la double sécurité) : aucun joueur ne le télécharge, rien ne change pour 2026-2027. ---------- */
+let CARTES28_CHARGE = null;
+const MOIS_C28 = ["Janv.", "Févr.", "Mars", "Avr.", "Mai", "Juin", "Juil.", "Août", "Sept.", "Oct.", "Nov.", "Déc."];
+function chargerCartes2028() {
+  if (window.CARTES_2028) return Promise.resolve(true);
+  if (CARTES28_CHARGE) return CARTES28_CHARGE;
+  const v = encodeURIComponent(APP_VERSION), charger = src => new Promise((ok, ko) => { const s = document.createElement("script"); s.src = src + "?v=" + v; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
+  return (CARTES28_CHARGE = charger("img/cartes/cartes-2028.js").catch(() => null)   // les fonds cuits (WebP) : sans eux, le dessin se fait sur place
+    .then(() => charger("js/cartes-2028.js")).then(() => !!window.CARTES_2028, () => { CARTES28_CHARGE = null; return false; }));
+}
+async function ouvrirCartes2028(id0) {
+  if (!apercuAutorise()) return;   // double sécurité (en plus du bouton réservé à l'admin)
+  if (!(await chargerCartes2028()) || !window.Piste) { toast("Les cartes 2028 ne se chargent pas : réessaie."); return; }
+  if (!apercuAutorise()) return;
+  const L = window.CARTES_2028, prets = L.filter(c => c.id);
+  let ci = id0 && prets.some(c => c.id === id0) ? id0 : (prets[0] || {}).id, api = null, essai = 0;
+  const o = document.createElement("div"); o.className = "regles circ-gal c28-gal"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Cartes 2028");
+  o.innerHTML = '<div class="rg-c"><div class="rg-h"><b>🗺️ Cartes 2028 · aperçu admin</b><button class="icon-btn rg-x" type="button" aria-label="Fermer">✕</button></div>' +
+    '<div class="cg-chips">' + L.map(c => c.id ? '<button type="button" class="chip" data-c28="' + c.id + '">' + c.drap + " " + MOIS_C28[c.mois - 1] + "</button>"
+      : '<button type="button" class="chip c28-avenir" disabled>' + MOIS_C28[c.mois - 1] + " · à venir</button>").join("") + "</div>" +
+    '<div class="cg-t"></div><p class="c28-txt"></p><div class="cg-vues"><button type="button" class="chip" data-c28-essai>▶ Tour d\'essai</button></div>' +
+    '<div class="cg-scene"></div><p class="info">Aperçu pour toi seul : rien n\'est enregistré ni montré aux joueurs. ' + prets.length + " carte" + (prets.length > 1 ? "s" : "") + " sur 12 dessinées ; carte 2D seulement (2028 n'a plus de 3D).</p></div>";
+  document.body.appendChild(o);
+  const scene = o.querySelector(".cg-scene");
+  const monter = () => {
+    if (api) { try { api.detruire(); } catch (e) { } api = null; } scene.innerHTML = ""; essai++;
+    o.querySelectorAll("[data-c28]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.c28 === ci)));
+    const C = L.find(c => c.id === ci) || {}; o.querySelector(".cg-t").innerHTML = "<b>" + esc((C.drap || "") + " " + (C.nom || "")) + "</b> · " + esc((C.moisNom || "") + " 2028");
+    o.querySelector(".c28-txt").textContent = C.txt || "";
+    const boite = document.createElement("div"); boite.className = "cg-rendu"; scene.appendChild(boite);
+    const vs = voituresGP(), pts = Object.fromEntries(D.personnes.map(p => [p.nom, 0]));
+    api = Piste.monter(boite, { circuit: ci, mode: "2d", tour: 25, voitures: vs, pts, grille: vs.map(v => v.nom), accent: couleurAccent(), titre: C.nom || ci,   // acc: null = pas de bonnet du mois en cours (les accessoires des univers 2028 restent à dessiner)
+      portrait: n => avatar(n, Object.assign({}, equipDe(n), { pilote: "tete", fond: "couleur", acc: null })) });
+    // la boîte prend la forme exacte de la carte (plus de bandes vides en haut et en bas, où le fond cuit se décalait)
+    const vb = (boite.querySelector("svg.p2-svg") || { getAttribute: () => "" }).getAttribute("viewBox").split(" ").map(Number);
+    if (vb.length === 4 && vb[2] > 0 && vb[3] > 0) { scene.style.aspectRatio = (vb[2] / vb[3]).toFixed(3); if (api && api.redim) requestAnimationFrame(() => { try { api.redim(); } catch (e) { } }); }
+  };
+  o.querySelectorAll("[data-c28]").forEach(b => b.addEventListener("click", () => { ci = b.dataset.c28; monter(); }));
+  o.querySelector("[data-c28-essai]").addEventListener("click", () => {   // un tour d'essai : les pilotes partent de la grille et finissent dans un ordre tiré au hasard
+    monter(); const n = essai, noms = D.personnes.map(p => p.nom), de = Object.fromEntries(noms.map(m => [m, 0])), a = Object.fromEntries(noms.map(m => [m, 15 + Math.round(Math.random() * 10)]));
+    setTimeout(() => { if (n === essai && api && api.jouer) api.jouer(de, a, 9000); }, 400); });
+  const fermer = () => { essai++; if (api) { try { api.detruire(); } catch (e) { } } o.remove(); };
   o.querySelector(".rg-x").addEventListener("click", fermer); o.addEventListener("click", ev => { if (ev.target === o) fermer(); });
   monter();
 }

@@ -31,7 +31,7 @@ function etat() {
   const GRANDS = { 202701: ["ver", "🪱", "Chevaucher le ver", "js/12-ver.js", "Ver.js", "tver.js"], 202702: ["hibou", "🦉", "Le hibou postal", "js/13-hibou.js", "Hibou.js", "thibou.js"],
     202703: ["croquet", "🦩", "Le croquet de la Reine", "js/14-croquet.js", "Croquet.js", "tcroquet.js"], 202704: ["anneau", "💍", "L'Anneau invisible", "js/15-anneau.js", "Anneau.js", "tanneau.js"],
     202705: ["montagnes", "🪨", "Les montagnes flottantes", "js/16-montagnes.js", "Montagnes.js", "tmontagnes.js"], 202706: ["croiseur", "🚀", "L'assaut du croiseur", "js/26-croiseur.js", "Croiseur.js", "tcroiseur.js"], 202707: ["coupdefeu", "🍳", "Le coup de feu", "js/27-coup-de-feu.js", "CoupDeFeu.js", "tcoupdefeu.js"],
-    202708: ["fuite", "🔦", "La fuite", "js/28-fuite.js", "Fuite.js", "tfuite.js"], 202709: ["odyssee", "⛵", "Le grand jeu de septembre", "", "", ""],
+    202708: ["fuite", "🔦", "La fuite", "js/28-fuite.js", "Fuite.js", "tfuite.js"], 202709: ["traversee", "⛵", "La traversée", "js/29-traversee.js", "Traversee.js", "ttraversee.js"],
     202710: ["ticket", "🎫", "Le ticket d'or", "js/10-avent.js", "TicketsOr.js", "tticket.js"], 202711: ["titans", "⚡", "Le grand jeu de novembre", "", "", ""] };
   Object.keys(GRANDS).forEach(m => { const [id, ico, nom, client, srv, test] = GRANDS[m], manque = [];
     if (!client || !existe(path.join(R, client))) manque.push("jeu 2D");
@@ -39,15 +39,15 @@ function etat() {
     if (!srv || !existe(path.join(V, srv))) manque.push("copie serveur");
     if (!test || !existe(path.join(R, "outils-tests", test))) manque.push("test");
     jeux.push({ d: +m * 100 + 1, type: "grand", id, ico, nom, manque }); });
-  // 🎯 le petit jeu du 8 : js/pj/<id>.js, img/pj/<id>.webp (nette et floutée), versus/PJ_<Base>.js qui le connaît, un test qui le joue
+  // 🎲 le petit jeu du 8 : js/pj/<id>.js, img/pj/<id>.webp (nette et floutée), versus/PJ_<Base>.js qui le connaît, un test qui le joue
   for (let m = 202701; m <= 202712; m++) {
-    const id = SEM_JEUX[m]; if (!id) { if (m < 202712) jeux.push({ d: m * 100 + 8, type: "petit", id: "", ico: "🎯", nom: "Le petit jeu de " + MOIS[m % 100 - 1], manque: ["jeu choisi"] }); continue; }
+    const id = SEM_JEUX[m]; if (!id) { if (m < 202712) jeux.push({ d: m * 100 + 8, type: "petit", id: "", ico: "🎲", nom: "Le petit jeu de " + MOIS[m % 100 - 1], manque: ["jeu choisi"] }); continue; }
     const c = PJ_CAT[id] || {}, base = c.base || id, manque = [], srv = lire(path.join(V, "PJ_" + Maj(base) + ".js"));
     if (!existe(path.join(R, "js/pj", id + ".js"))) manque.push("fichier du jeu");
     if (!existe(path.join(R, "img/pj", id + ".webp"))) manque.push("image");
     if (!srv || srv.indexOf(id) < 0) manque.push("copie serveur");
     if (!tests.some(t => /pj-|tpj/.test(t) && t.indexOf('"' + id + '"') >= 0 || t.indexOf("'" + id + "'") >= 0)) manque.push("test");
-    jeux.push({ d: m * 100 + 8, type: "petit", id, ico: c.ico || "🎯", nom: c.nom || id, manque });
+    jeux.push({ d: m * 100 + 8, type: "petit", id, ico: c.ico || "🎲", nom: c.nom || id, manque });
   }
   // 🗝️ la fouille du 16 (décembre 2026 → décembre 2027) : le trésor du circuit du mois côté serveur, et son test
   const tresors = lire(path.join(V, "Tresors.js")), tTres = existe(path.join(R, "outils-tests/ttresor-vue.js"));

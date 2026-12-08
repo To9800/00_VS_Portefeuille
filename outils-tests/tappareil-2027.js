@@ -5,7 +5,7 @@
    (SERVEUR=… le dossier app_scripts ; CAPTURES=… le dossier des captures, par défaut /tmp/versus-captures/appareil-2027)
    Vérifie (oui/non) :
    1. un navigateur à la souris dit « o », un téléphone (écran tactile) dit « t » (appareilJeu) ; htmlAppareil : 💻, 📱, rien pour le reste.
-   2. 🎯 petit jeu (🥁 marteleurs, janvier) joué EN VRAI dans l'appli : à la souris → envoyé « o », gardé « o » par le serveur, 💻 au classement ;
+   2. 🎲 petit jeu (🥁 marteleurs, janvier) joué EN VRAI dans l'appli : à la souris → envoyé « o », gardé « o » par le serveur, 💻 au classement ;
       au doigt → « t », 📱 ; une valeur farfelue envoyée (« zz ») est ignorée par le serveur (pas d'icône) ; un ancien record sans appareil : rien, 0 erreur.
    3. 🦩 grand jeu (croquet, mars) : le tableau du mini-jeu montre 💻 / 📱 à côté du score, rien pour l'ancien record ; les 5 grands jeux envoient l'appareil.
    4. 🗝️ la fouille (trésor de janvier) : trouvé dans l'appli à la souris → « o » envoyé et gardé, 💻 dans le classement du trésor ; au doigt → 📱.
@@ -86,7 +86,7 @@ const de = (L, nom) => L.find(x => x.t.includes(nom)) || { ico: "?" };
     await ctx.close();
   }
 
-  /* ================= 2 · 🎯 le petit jeu : joué en vrai, à la souris puis au doigt ================= */
+  /* ================= 2 · 🎲 le petit jeu : joué en vrai, à la souris puis au doigt ================= */
   { const { ctx, p, err, req } = await ouvrir(b, { sb, session: { role: "perso", nom: "Kévin" } });
     const env = await jouerPetitJeu(p, req), A = () => JSON.parse(sb.PROPS["VS_APP_sem_202701-1"] || "{}");
     ok(env && env.app === "o", "Kévin joue à la souris : la partie part avec « app: o »", env && { app: env.app, score: env.score });
@@ -134,7 +134,7 @@ const de = (L, nom) => L.find(x => x.t.includes(nom)) || { ico: "?" };
     await p.locator(".tappareil .mj-tab").screenshot({ path: DOSSIER + "/grand-jeu-tableau-" + (sombre ? "sombre" : "clair") + ".png" });
     ok(!err.length, "tableau du grand jeu : 0 erreur JS", err); await ctx.close();
   }
-  for (const [f, act] of [["js/12-ver.js", "ver"], ["js/13-hibou.js", "hibou"], ["js/14-croquet.js", "croquet"], ["js/15-anneau.js", "anneau"], ["js/16-montagnes.js", "montagnes"], ["js/26-croiseur.js", "croiseur"], ["js/27-coup-de-feu.js", "coupdefeu"], ["js/28-fuite.js", "fuite"]]) {
+  for (const [f, act] of [["js/12-ver.js", "ver"], ["js/13-hibou.js", "hibou"], ["js/14-croquet.js", "croquet"], ["js/15-anneau.js", "anneau"], ["js/16-montagnes.js", "montagnes"], ["js/26-croiseur.js", "croiseur"], ["js/27-coup-de-feu.js", "coupdefeu"], ["js/28-fuite.js", "fuite"], ["js/29-traversee.js", "traversee"]]) {
     const s = lit(f), i = s.indexOf('action: "' + act + '", op: "' + (act === "ver" ? "coup" : "partie") + '"'), bout = i < 0 ? "" : s.slice(i, s.indexOf("\n", i));
     ok(/app: typeof appareilJeu === "function" \? appareilJeu\(\) : ""/.test(bout), f + " : la partie part avec l'appareil (app)", bout.slice(0, 160));
   }

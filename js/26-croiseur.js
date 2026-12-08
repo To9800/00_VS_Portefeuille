@@ -601,7 +601,7 @@ function vsCrMoteur_() {
       '<p class="cr-base">💥 Chaque tir qui touche rapporte 1 point ; une tourelle détruite +25 (elle revient, plus solide).</p>' +
       '<p class="cr-base">❤️ 3 boucliers. Une nouvelle arme toutes les 22 secondes, puis tout à la fois. La partie est la même pour tous : apprends-la !</p>' +
       (pal ? '<p class="cr-pal">🛡️ ' + (pal >= 4 ? "Le croiseur est tombé : bravo à tous ! Il revient pour l'honneur." : pal + " blindage" + (pal > 1 ? "s" : "") + " sur 4 déjà tombé" + (pal > 1 ? "s" : "") + " : le croiseur a changé de couleur.") + "</p>" : "") +
-      (K.regle && K.regle.length ? "<details class=\"cr-plus\"><summary>La règle complète</summary><ul>" + K.regle.map(l => "<li>" + esc2(l) + "</li>").join("") + "</ul></details>" : "") +
+      (K.regle && K.regle.length ? "<details class=\"cr-plus regle-plus\"><summary>📖 Toute la règle</summary><ul>" + K.regle.map(l => "<li>" + esc2(l) + "</li>").join("") + "</ul></details>" : "") +
       (ap ? '<div class="cr-essais"><small>🧪 Aperçu (à valider) :</small><label><input type="checkbox" data-cr-imm' + (J.imm ? " checked" : "") + '> 🎭 commandant masqué</label></div>' : "") +
       '<small>' + (rec ? "🏆 Ton record du mois : " + mille(rec) + " point" + (rec > 1 ? "s" : "") : "Première partie du mois") + (ap ? " · aperçu : rien n'est envoyé" : "") + "</small>" +
       '<button type="button" class="cr-go">🚀 Décoller</button></div>';

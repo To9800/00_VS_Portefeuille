@@ -545,7 +545,7 @@
       '<p class="cq-base">🃏 Passe dans les arceaux (les gardes-cartes pliés en deux). 2 arceaux d\'un coup = 4 points, 3 = 9 ; +1 si tu ne touches aucune haie.</p>' +
       '<p class="cq-base">❤️ 3 vies : un coup sans arceau en coûte une. Dans les roses aussi : le hérisson revient d\'où il est parti et le coup ne compte pas. Après 2 ratés de suite, le Lapin le replace au point de départ le plus proche d\'un arceau à passer.</p>' +
       '<p class="cq-base">😸 Fais rouler ton hérisson sur le Chat : il te rend une vie. Les soldats font rebondir le hérisson. Chaque trou est un peu plus dur que le précédent.</p>' +
-      (K.regle && K.regle.length ? "<details class=\"cq-plus\"><summary>La règle complète</summary><ul>" + K.regle.map(l => "<li>" + esc2(l) + "</li>").join("") + "</ul></details>" : "") +
+      (K.regle && K.regle.length ? "<details class=\"cq-plus regle-plus\"><summary>📖 Toute la règle</summary><ul>" + K.regle.map(l => "<li>" + esc2(l) + "</li>").join("") + "</ul></details>" : "") +
       '<div class="avj-fant mj-fant" hidden></div>' +
       '<small>' + (rec ? "🏆 Ton record du mois : " + rec + " point" + (rec > 1 ? "s" : "") : "Première partie du mois") + (window.__CROQUET_SANS_ENVOI ? " · aperçu : rien n'est envoyé" : "") + "</small>" +
       '<button type="button" class="cq-go">🦩 Jouer</button></div>';

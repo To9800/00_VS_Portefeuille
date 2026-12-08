@@ -10,7 +10,7 @@
    Fluidité : décor, bacs, tickets et ingrédients dessinés une fois puis recopiés (aucun flou ni ombre de canvas), définition qui baisse toute seule si l'appareil peine.
    Immersion (le chef grincheux qui note chaque plat, grésillement et clochette du passe) et incursion
    de la semaine 4 (Cuisine × Pays des merveilles : service « thé fou », gâteaux « mange-moi », chapelier qui commande dans le désordre) : derrière les drapeaux
-   CF_IMMERSION et CF_INCURSION, éteints tant que Théo ne les a pas validés (l'aperçu admin peut les essayer).
+   CF_IMMERSION et CF_INCURSION, allumés (oui de Théo, 08/12) ; l'aperçu admin peut les essayer ou les couper.
    Aucun texte de règle du serveur ici (il arrive par MJ.courant.contenu). Aucun montant, seulement des points. */
 (function () {
   "use strict";
@@ -195,9 +195,9 @@ function vsCfMoteur_() {
 /* MOTEUR-COUPDEFEU>> */
 
   const M = vsCfMoteur_(), PAS = M.PAS, VIES = M.VIES;
-  /* drapeaux à valider par Théo sur captures (éteints) : 🎭 l'immersion (le chef grincheux, grésillement et clochette du passe)
+  /* drapeaux validés par Théo le 08/12 (allumés) : 🎭 l'immersion (le chef grincheux, grésillement et clochette du passe)
      et 🫖 l'incursion de la semaine 4 (Cuisine × Pays des merveilles, à partir du 22) ; le serveur a les siens */
-  const CF_IMMERSION = false, CF_INCURSION = false, CF_INCURSION_JOUR = 22;
+  const CF_IMMERSION = true, CF_INCURSION = true, CF_INCURSION_JOUR = 22;
   const IMG_MAX = .25, PAS_IMG = 15, LENT_MSG = "📵 Appareil trop lent : ferme d'autres applis puis reprends.";
   const MOIS_K = (() => { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; })();
   const CLE_RECORD = "versus.coupdefeuMeilleur." + MOIS_K;
@@ -562,7 +562,7 @@ function vsCfMoteur_() {
       '<p class="cf-base">🎲 Chaque partie est différente : les commandes sont tirées au hasard.</p>' +
       (pal ? '<p class="cf-pal">⭐ ' + (pal >= 4 ? "⭐⭐⭐ et la toque d'or au guide : bravo à tous ! La cuisine reste ouverte pour l'honneur." : "Le restaurant a déjà " + pluriel(pal, "étoile") + " au guide.") + "</p>" : "") +
       (K.regle && K.regle.length ? "<details class=\"cf-plus\"><summary>La règle complète</summary><ul>" + K.regle.map(l => "<li>" + esc2(l) + "</li>").join("") + "</ul></details>" : "") +
-      (ap ? '<div class="cf-essais"><small>🧪 Aperçu (à valider) :</small><label><input type="checkbox" data-cf-imm' + (J.imm ? " checked" : "") + '> 🎭 le chef grincheux</label><label><input type="checkbox" data-cf-inc' + (J.inc ? " checked" : "") + '> 🫖 le thé fou</label></div>' : "") +
+      (ap ? '<div class="cf-essais"><small>🧪 Aperçu, à essayer :</small><label><input type="checkbox" data-cf-imm' + (J.imm ? " checked" : "") + '> 🎭 le chef grincheux</label><label><input type="checkbox" data-cf-inc' + (J.inc ? " checked" : "") + '> 🫖 le thé fou</label></div>' : "") +
       '<small>' + (rec ? "🏆 Ton record du mois : " + mille(rec) + " point" + (rec > 1 ? "s" : "") : "Première partie du mois") + (ap ? " · aperçu : rien n'est envoyé" : "") + "</small>" +
       '<button type="button" class="cf-go">🔔 Ouvrir la cuisine</button></div>';
     el.classList.add("on"); J.etat = "intro";

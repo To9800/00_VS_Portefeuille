@@ -1841,6 +1841,36 @@ details.ex-bloc > summary .ex-niv small::after { content: " ▾"; } details.ex-b
 .av-corps .ori-go { justify-content: center; margin: 10px 0 6px; }
 .av-corps .ori-ex { margin: 4px 0 0; font-size: 12px; opacity: .8; }
 @media (prefers-reduced-motion: reduce) { .ori-b .ori-n { transition: none; } .ori-b.non .ori-n { animation: none; } }
+/* 🧭 08/12/2026 (Théo) : ▶ départ, ⏸ pause (carte couverte), carte 3D indisponible. Toujours sombre sur la carte (clair comme sombre), lisible à 390 px */
+.ori-p { position: relative; width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(255,255,255,.16); color: #fff; font: 700 13px/1 var(--f-text); cursor: pointer; }
+.ori-p small { position: absolute; right: -3px; top: -4px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px; background: #FF6A13; color: #fff; font: 700 10px/14px var(--f-text); }
+.ori-p:disabled { opacity: .4; cursor: default; }
+.ori-dep, .ori-err { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); z-index: 7; transform: translateX(-50%); width: min(360px, calc(100% - 24px)); box-sizing: border-box; padding: 12px 14px; border-radius: 16px; background: rgba(10,14,24,.9); color: #F7F1E6; text-align: center; font: 500 13.5px/1.4 var(--f-text); box-shadow: 0 6px 24px rgba(0,0,0,.45); backdrop-filter: blur(6px); }
+.ori-err { top: 50%; bottom: auto; transform: translate(-50%,-50%); z-index: 9; }
+.ori-dep p, .ori-err p { margin: 6px 0 0; }
+.ori-dep-t, .ori-err b:first-child { display: block; font: 800 17px/1.2 var(--f-titre, var(--f-text)); color: #FFD27A; }
+.ori-dep-c, .ori-err-c { color: #FFB27A; font-weight: 600; }
+.ori-dep-ap { font-size: 12px; color: #CFE3FF; }
+.ori-dep .btn-row, .ori-err .btn-row, .ori-voile .btn-row { justify-content: center; margin-top: 10px; gap: 10px; flex-wrap: wrap; }
+.ori-dep .btn.ghost, .ori-err .btn.ghost { background: rgba(255,255,255,.12); color: #fff; border-color: rgba(255,255,255,.25); }
+.ori-go { position: absolute; left: 50%; top: 40%; z-index: 7; transform: translate(-50%,-50%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 132px; height: 132px; border: 4px solid rgba(255,255,255,.9); border-radius: 50%; background: #FF6A13; color: #fff; font: 800 52px/1 var(--f-text); box-shadow: 0 8px 28px rgba(0,0,0,.45); cursor: pointer; touch-action: manipulation; }
+.ori-go small { font: 800 15px/1.1 var(--f-text); text-align: center; max-width: 110px; }
+.ori-go:disabled { background: rgba(10,14,24,.85); font-size: 34px; cursor: default; }
+.ori-go:disabled small { font-weight: 600; font-size: 12.5px; }
+.ori-go:not(:disabled) { animation: ori-go 1.6s ease-in-out infinite; }
+@keyframes ori-go { 0%, 100% { box-shadow: 0 8px 28px rgba(0,0,0,.45), 0 0 0 0 rgba(255,106,19,.55); } 50% { box-shadow: 0 8px 28px rgba(0,0,0,.45), 0 0 0 16px rgba(255,106,19,0); } }
+@media (orientation: landscape) and (max-height: 500px) { .ori-go { top: 34%; width: 104px; height: 104px; font-size: 40px; } .ori-dep { width: min(520px, calc(100% - 24px)); } }
+@media (prefers-reduced-motion: reduce) { .ori-go:not(:disabled) { animation: none; } }
+.ori-voile { position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 24px; box-sizing: border-box; background: #0B0F18; color: #F7F1E6; text-align: center; font: 500 14px/1.45 var(--f-text); touch-action: none; }
+.ori-voile p { margin: 6px 0 0; max-width: 340px; }
+.ori-voile-t { font: 800 26px/1.2 var(--f-titre, var(--f-text)); color: #FFD27A; }
+.ori-voile-r { font-size: 12.5px; opacity: .85; }
+.ori-voile [data-ori-reprendre] { min-width: 170px; font-size: 17px; }
+.gp-piste.ori-enpause .ori-b, .gp-piste.ori-enpause .ori-hud .ori-p { pointer-events: none !important; }
+.gp-piste.ori-enpause .ori-b { opacity: 0 !important; }
+.gp-piste.ori-enpause .ori-hud { z-index: 9; }
+.gp-piste.ori-erreur :is(.ori-dep, .ori-go) { display: none; }
+.gp-piste.ori-erreur .gp-scene { visibility: hidden; }   /* carte 3D coupée : fond sombre et le message, jamais une page blanche */   /* en pause : le bandeau (chrono figé, ✕) reste par-dessus le voile */
 
 /* v16.81 · aperçu admin des circuits 2027 */
 .circ-gal .rg-c { width: min(100%, 760px); }

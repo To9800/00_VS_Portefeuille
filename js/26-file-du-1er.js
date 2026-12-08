@@ -135,7 +135,7 @@ function f1Blocs(k) {
     const K = (fini && fini.contenu) || {}, R = (fini && fini.recompense) || {}, P = f1Points(M && M.grand ? M.grand.pts : null, moi);
     const g = fini && fini.gagnants && fini.gagnants.length ? fini.gagnants : P.noms, c = fini && fini.commun;
     B.push({ id: "grand", ico: K.ico || "🎮", t: "Le grand jeu", s: K.titre || "",
-      r: c ? '<p class="f1-r' + (c.reussi ? " ok" : " non") + '">' + (c.reussi ? "🤝 Objectif commun réussi" + (R.trophee ? " · " + esc(R.trophee.ico + " trophée « " + R.trophee.nom + " » pour tous") : "") : "🤝 Objectif commun manqué : pas de trophée cette fois") + "</p>" : "",
+      r: c ? '<p class="f1-r' + (c.reussi ? " ok" : " non") + '">' + (c.reussi ? "🤝 Objectif commun réussi" + (R.trophee ? " · " + esc(R.trophee.ico + " trophée « " + R.trophee.nom + " » pour tous") : "") : "🤝 Objectif commun pas atteint : pas de trophée ce mois-ci") + "</p>" : "",
       g, P, voir: fini ? "ceremonie" : "detail", cle: fini ? "versus.mjFin." + k : "" });
   }
   (M && M.petits || []).forEach((x, i) => { const d = typeof semDef === "function" ? semDef(x.jeu) : null, P = f1Points(x.pts, moi);

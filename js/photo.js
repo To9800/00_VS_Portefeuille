@@ -7,7 +7,8 @@
    ⚖️ Égalité en tête (Théo, 06/12) : une finale entre les seules photos à égalité ; les autres choisissent leur préférée (une voix) ; encore à égalité : ex aequo.
    3. 🏆 Le résultat se dévoile quand les 5 votes sont faits, ou à la fin de la période de vote ; il faut avoir voté pour gagner. Le gagnant :
       +2 points (Noël : dans la course au roi de Noël). Sa photo devient la carte postale du mois (vitrine › 📸 Cartes postales).
-   Noël 2026 : case 13 de l'Avent. La photo se prend sur la carte du Podium (vue 📺 Visite en 3D) : une barre « 📸 Prendre la photo » s'y pose.
+   Noël 2026 : case 13 de l'Avent. La photo se prend EN PLEIN ÉCRAN sur la carte 3D (vue 📺 Visite, écran net : seule une petite barre
+   « 📸 Prendre la photo · ✕ »), puis l'aperçu « Ta photo » : 🔁 Refaire ou ✓ Envoyer (Théo, 08/12). Portrait ou paysage, au format de l'écran.
    Jamais un montant ; jamais un nom d'auteur avant le résultat (le serveur ne l'envoie pas).
    ============================================================ */
 let PHOTO = null, PHOTO_ERR = "", PHOTO_T = 0, PHOTO_MODE = null, PHOTO_CP = null, PHOTO_CP_T = 0;
@@ -29,8 +30,12 @@ async function photoImage(id, tok) {
 }
 /** remplit les <img data-ph-tok> d'une zone, une par une */
 function photoRemplir(z, id) {
-  z.querySelectorAll("img[data-ph-tok]:not([src])").forEach(async im => { const u = await photoImage(id, im.dataset.phTok); if (u && im.isConnected) { im.src = u; im.closest(".ph-cadre") && im.closest(".ph-cadre").classList.add("ok"); } });
+  z.querySelectorAll("img[data-ph-tok]:not([src])").forEach(async im => { const u = await photoImage(id, im.dataset.phTok); if (u && im.isConnected) phPoser(im, u); });
 }
+/** pose la photo dans son cadre : entière (portrait ou paysage, jamais déformée), sur un fond flou d'elle-même */
+function phPoser(im, u) { im.src = u; const c = im.closest(".ph-cadre"); if (c) { c.classList.add("ok"); c.style.setProperty("--ph-fond", 'url("' + u + '")'); } }
+/** le style d'un cadre déjà rempli (essai) */
+function phFond(u) { return ' style="--ph-fond:url(&quot;' + u + '&quot;)"'; }
 /* ---------- la case du calendrier ---------- */
 function photoMonter(zone) {
   if (!zone) return null;
@@ -57,7 +62,7 @@ function photoRendre(zone, P) {
     h = '<p class="ph-t">Sur la carte 3D' + (P.carte ? " de " + esc(P.carte) : "") + ", cadre ta plus belle vue (glisse pour tourner, pince pour zoomer) et prends-la en photo. Une seule photo par personne : tu peux la refaire tant que le vote n'est pas ouvert.</p>" +
       '<p class="ph-compte" data-ph-compte>📸 <b>' + photoCompteTxt({ n: c.photos, sur: c.sur }, "photo") + "</b></p>" +
       (P.moi ? '<div class="ph-mienne"><span class="ph-cadre"><img data-ph-tok="' + esc(P.moi.tok) + '" alt="Ta photo"></span><small>✓ Ta photo est envoyée. Les autres ne la verront qu\'au vote.</small></div>' : "") +
-      (P.peut ? '<div class="btn-row"><button class="btn acc" type="button" data-ph-carte>' + (P.moi ? "🔁 Refaire ma photo" : "📸 Aller prendre ma photo") + "</button></div>"
+      (P.peut ? '<div class="btn-row"><button class="btn acc" type="button" data-ph-carte>' + (P.moi ? "🔁 Refaire ma photo" : "📸 Prendre ma photo") + "</button></div>"
         : '<p class="ph-t">❄️ Il fallait ouvrir cette case le jour même pour participer.</p>') +
       '<p class="ph-quand">🗳️ Le vote s\'ouvre dès que les ' + c.sur + " photos sont là, au plus tard le " + phDate(P.dates.voteDe) + ".</p>" + regle;
   } else if (P.phase === "vote") {
@@ -111,46 +116,111 @@ async function photoClic(e, zone) {
     if (r && r.ok) { PHOTO = r.photo; PHOTO_T = Date.now(); toast(r.message || "🗳️ Vote enregistré."); } else { toast("⚠️ " + ((r && r.message) || "Vote impossible pour le moment.")); await photoCharger(true); }
     if (zone.isConnected) photoRendre(zone, PHOTO); }
 }
-/* ---------- la prise de vue sur la carte 3D (Podium, vue 📺 Visite) ---------- */
+/* ---------- 📸 la prise de vue EN PLEIN ÉCRAN (Théo, 08/12/2026, sur iPhone : « cadrer et prendre la photo en plein écran, puis la valider ») ----------
+   « 📸 Prendre ma photo » ouvre la carte 3D (vue 📺 Visite) dans le plein écran de la Course (GP_PLEIN, js/4-grandprix.js : vrai plein écran quand le
+   navigateur le permet, sinon le calque fixe de l'appli, comme sur iPhone), en écran net (classes « net » + « photo », sans le « toucher pour revenir »
+   du mode photo) : rien par-dessus le décor, sauf une petite barre « 📸 Prendre la photo · ✕ » (et, en essai, le petit bandeau 🧪).
+   Glisser pour tourner, pincer pour zoomer : la 3D comme d'habitude. La photo = la toile 3D seule (jamais l'interface), au format de l'écran
+   (portrait ou paysage), réduite et compressée sous la limite du serveur. Puis l'aperçu « Ta photo » : 🔁 Refaire (le plein écran, même cadrage)
+   ou ✓ Envoyer (quitte le plein écran, retour à la case). ✕, Échap ou le retour : on quitte, rien ne part. 3D impossible : un message clair. */
+const PH_LIMITE = 150000;   // caractères du JPEG (le serveur refuse au-delà de VS_PHOTO_MAX = 160 000 : une marge)
+let PH_PP = null;   // la prise de vue en cours : { t0, apercu, veille, P (le plein écran ouvert pour elle) }
 function photoAllerCarte(essai) {
   if (!essai) { PHOTO_ESSAI = null; photoEssaiBandeau(false); PHOTO_MODE = PHOTO ? PHOTO.id : null; if (!PHOTO_MODE) return; }
+  let apercu = false; try { apercu = !!AVENT_APERCU; } catch (er) { }
   document.querySelectorAll(".av-case").forEach(x => { try { if (x.jeu && x.jeu.stop) x.jeu.stop(); } catch (er) { } x.remove(); });
   document.querySelectorAll(".av-ov").forEach(x => { try { x.fermer ? x.fermer() : x.remove(); } catch (er) { x.remove(); } });
   try { AVENT_APERCU = false; } catch (er) { }
+  photoPleinEcran(apercu);
+}
+/** ouvre (ou rouvre, pour « Refaire » depuis l'essai) le plein écran de prise de vue */
+function photoPleinEcran(apercu) {
+  const avant = PH_PP; if (avant) clearInterval(avant.veille);
+  document.querySelectorAll(".ph-barre, .ph-apercu:not(.ph-essai-ov), .ph-pp-err").forEach(x => x.remove());
+  try { if (GP_PLEIN && !GP_PLEIN.phPrise) fermerPleinGP(); } catch (er) { }   // un autre plein écran (course, fouille) : refermé d'abord
+  const R = PH_PP = { t0: performance.now(), apercu: apercu === undefined && avant ? avant.apercu : !!apercu, P: null, clic: -1e9 };
   try { if (typeof jxChoisir === "function") jxChoisir("bourse"); ETAT.podium = "gp"; GP_ETAPE = null; ETAT.gp2d = "0"; ETAT.gpVue3 = "visite"; garder(); } catch (er) { }
   try { if (vueActive() !== "trophees") allerA("trophees"); else rendreTrophees(); } catch (er) { }
-  photoBarre();
+  R.veille = setInterval(() => photoPPVeiller(R), 200);
 }
+function photoPPVeiller(R) {
+  if (PH_PP !== R) { clearInterval(R.veille); return; }
+  const P = typeof GP_PLEIN !== "undefined" ? GP_PLEIN : null, api = typeof GP_INST !== "undefined" && GP_INST && GP_INST.api, en3d = !!(api && api.type === "3d" && typeof api.photo === "function");
+  if (R.P && P !== R.P) { photoQuitter(); return; }   // ✕ du plein écran, Échap, retour, sortie du vrai plein écran : on quitte, rien ne part
+  if (R.pret) return;
+  const no3d = typeof piste3D === "function" && !piste3D();
+  if (no3d || performance.now() - R.t0 > 15000) { photoPPEchec(no3d); return; }
+  const pi = document.getElementById("gp-piste");
+  if (!P) { if (pi && performance.now() - R.clic > 1500) { const b = document.getElementById("gp-plein-gros") || document.getElementById("gp-plein"); if (b) { R.clic = performance.now(); b.click(); } } return; }
+  if (!R.P) { R.P = P; P.phPrise = true; P.o.classList.add("net", "photo", "ph-pp"); }   // le plein écran est le nôtre : net dès son ouverture
+  if (en3d && pi && P.o.contains(pi) && api.taille && api.taille().w > 0) {
+    R.pret = true; R.api = api;
+    try { if (api.fixe) api.fixe(true); } catch (er) { }   // la Visite ne tourne plus toute seule : le cadrage ne bouge que sous le doigt
+    try { api.redim(); requestAnimationFrame(() => GP_INST && GP_INST.api.redim()); } catch (er) { }
+    photoBarre();
+  }
+}
+/** la 3D n'a pas démarré : un message clair (jamais un écran vide), Réessayer ou revenir à la case */
+function photoPPEchec(no3d) {
+  const R = photoPPFermer();
+  const o = document.createElement("div"); o.className = "ph-apercu ph-pp-err"; o.setAttribute("role", "alertdialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "La carte 3D n'a pas démarré");
+  o.innerHTML = '<div class="ph-ap-c"><b>📺 La carte 3D n\'a pas démarré</b><small>' + (no3d ? "Ce navigateur n'affiche pas la 3D, et la photo du concours se prend sur la carte en 3D. Essaie avec un autre navigateur à jour (Safari, Chrome ou Firefox)."
+    : "La 3D met trop de temps à s'ouvrir sur ce téléphone. Ferme les autres applis, puis réessaie.") + '</small><div class="btn-row"><button class="btn ghost" type="button" data-ph-pp-retour>Retour à la case</button><button class="btn acc" type="button" data-ph-pp-reessayer>🔁 Réessayer</button></div></div>';
+  document.body.appendChild(o);
+  o.addEventListener("click", e => { const x = e.target.closest("button"); if (!x) return; o.remove(); const ap = !!(R && R.apercu);
+    if (x.dataset.phPpReessayer !== undefined) photoPleinEcran(ap); else { photoQuitter(); photoRetourCase(ap); } });
+}
+/** le calque où poser la barre, l'aperçu et le bandeau : dans le plein écran (le vrai plein écran ne montre que lui), sinon la page */
+function photoHote() { return (PH_PP && PH_PP.P && PH_PP.P.o && PH_PP.P.o.isConnected && PH_PP.P.o) || document.body; }
 function photoBarre() {
   document.querySelectorAll(".ph-barre").forEach(x => x.remove());
-  const b = document.createElement("div"); b.className = "ph-barre"; b.setAttribute("role", "region"); b.setAttribute("aria-label", "Prendre la photo du concours");
+  const h = photoHote(), b = document.createElement("div"); b.className = "ph-barre ph-pp-barre"; b.setAttribute("role", "region"); b.setAttribute("aria-label", "Prendre la photo du concours");
   b.classList.toggle("essai", !!PHOTO_ESSAI);
-  b.innerHTML = '<span>' + (PHOTO_ESSAI ? "🧪 Essai · " : "") + '📸 Cadre ta plus belle vue : glisse pour tourner, pince pour zoomer.</span><div><button class="btn acc" type="button" data-ph-prendre>📸 Prendre la photo</button><button class="btn ghost" type="button" data-ph-annuler aria-label="Annuler">✕</button></div>';
-  document.body.appendChild(b);
-  setTimeout(() => { const sc = document.getElementById("gp-scene"); if (sc) try { sc.scrollIntoView({ block: "start", behavior: "auto" }); window.scrollBy(0, -12); } catch (e) { } }, 400);   // la carte en haut de l'écran, la barre en bas
-  b.addEventListener("click", e => { const x = e.target.closest("button"); if (!x) return; if (x.dataset.phAnnuler !== undefined) photoQuitter(); else if (x.dataset.phPrendre !== undefined) photoPrendre(); });
-  const veille = setInterval(() => { if (!b.isConnected) { clearInterval(veille); return; } const sc = document.getElementById("gp-scene"); b.hidden = !(sc && sc.getClientRects().length); }, 800);
+  b.innerHTML = '<small class="ph-pp-aide">Glisse pour tourner · pince pour zoomer</small><div><button class="btn acc" type="button" data-ph-prendre>📸 Prendre la photo</button><button class="btn ghost" type="button" data-ph-annuler aria-label="Quitter sans envoyer">✕</button></div>';
+  h.appendChild(b);
+  const band = document.querySelector(".ph-essai-band"); if (band) { band.classList.toggle("pp", h !== document.body); if (band.parentNode !== h) h.appendChild(band); }
+  setTimeout(() => { const a = b.querySelector(".ph-pp-aide"); if (a) a.classList.add("fin"); }, 3500);   // l'aide s'efface : il ne reste que les deux boutons
+  b.addEventListener("click", e => { const x = e.target.closest("button"); if (!x) return;
+    if (x.dataset.phAnnuler !== undefined) { const ap = !!(PH_PP && PH_PP.apercu); photoQuitter(); photoRetourCase(ap); }
+    else if (x.dataset.phPrendre !== undefined) photoPrendre(); });
 }
-function photoQuitter() { PHOTO_MODE = null; PHOTO_ESSAI = null; document.querySelectorAll(".ph-barre, .ph-apercu, .ph-essai-band").forEach(x => x.remove()); }
-/** la vue de la caméra, en JPEG d'environ 480 px (une cinquantaine de Ko) ; null sans 3D */
+/** ferme le plein écran de prise de vue (la barre, l'aperçu) ; le bandeau 🧪 revient dans la page. Rend la prise de vue fermée (ou null) */
+function photoPPFermer() {
+  const R = PH_PP; PH_PP = null; if (R) { clearInterval(R.veille); try { if (R.api && R.api.fixe) R.api.fixe(false); } catch (er) { } }
+  document.querySelectorAll(".ph-barre, .ph-apercu:not(.ph-essai-ov), .ph-pp-err").forEach(x => x.remove());
+  const band = document.querySelector(".ph-essai-band"); if (band) { band.classList.remove("pp"); if (band.parentNode !== document.body) document.body.appendChild(band); }
+  try { if (GP_PLEIN && GP_PLEIN.phPrise) fermerPleinGP(); } catch (er) { }
+  return R;
+}
+function photoQuitter() { photoPPFermer(); PHOTO_MODE = null; PHOTO_ESSAI = null; document.querySelectorAll(".ph-barre, .ph-apercu, .ph-essai-band").forEach(x => x.remove()); }
+/** retour à la case du concours (comme on l'avait laissée : en aperçu admin avant le 13) */
+function photoRetourCase(apercu) {
+  const n = (PHOTO && PHOTO.avent) || 13;
+  setTimeout(() => { try { if (apercu) AVENT_APERCU = true; if (typeof ouvrirCaseAvent === "function") ouvrirCaseAvent(n); } catch (er) { } }, 60);
+}
+/** la vue de la caméra au format de l'écran (portrait ou paysage), en JPEG sous PH_LIMITE : du plus grand au plus léger ; null sans 3D */
 function photoCapturer() {
   const api = typeof GP_INST !== "undefined" && GP_INST && GP_INST.api; if (!api || api.type !== "3d" || typeof api.photo !== "function") return null;
-  let u = api.photo(480, .8); if (u && u.length > 150000) u = api.photo(480, .6); if (u && u.length > 150000) u = api.photo(400, .55);
-  return u && u.length <= 150000 ? u : null;
+  const t = api.taille ? api.taille() : null, r = t && t.w > 0 && t.h > 0 ? t.w / t.h : 4 / 3;
+  for (const [cote, q] of [[1000, .8], [1000, .68], [840, .66], [720, .62], [600, .58], [480, .55], [400, .5]]) {   // cote = le grand côté, en pixels
+    const u = api.photo(Math.round(r >= 1 ? cote : cote * r), q); if (!u) return null; if (u.length <= PH_LIMITE) return u;
+  }
+  return null;
 }
 function photoPrendre() {
   const u = photoCapturer();
-  if (!u) { toast("📺 La photo se prend sur la carte en 3D : choisis la vue « Visite » au-dessus de la carte, puis réessaie."); return; }
-  document.querySelectorAll(".ph-apercu").forEach(x => x.remove());
-  const o = document.createElement("div"); o.className = "ph-apercu"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Ta photo");
+  if (!u) { toast("📺 La photo n'a pas pu être prise : réessaie dans un instant."); return; }
+  const h = photoHote(), barre = document.querySelector(".ph-barre"); if (barre) barre.hidden = true;
+  document.querySelectorAll(".ph-apercu:not(.ph-essai-ov)").forEach(x => x.remove());
+  const o = document.createElement("div"); o.className = "ph-apercu ph-pp-ap"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Ta photo");
   o.innerHTML = '<div class="ph-ap-c"><b>📸 Ta photo</b><img alt="Ta photo" src="' + u + '"><small>Une seule photo par personne : tu pourras la refaire tant que le vote n’est pas ouvert.</small>' + (PHOTO_ESSAI ? '<small class="ph-essai-note">🧪 Essai : « Envoyer » ne part nulle part, la photo reste sur ton téléphone le temps de l’essai.</small>' : "") + '<div class="btn-row"><button class="btn ghost" type="button" data-ph-refaire>🔁 Refaire</button><button class="btn acc" type="button" data-ph-envoyer>✓ Envoyer cette photo</button></div></div>';
-  document.body.appendChild(o);
+  h.appendChild(o);
   o.addEventListener("click", async e => { const x = e.target.closest("button"); if (!x) return;
-    if (x.dataset.phRefaire !== undefined) { o.remove(); return; }
+    if (x.dataset.phRefaire !== undefined) { o.remove(); const b = document.querySelector(".ph-barre"); if (b) b.hidden = false; else if (PH_PP) photoBarre(); return; }   // le plein écran est resté ouvert : même cadrage
     if (x.dataset.phEnvoyer !== undefined && PHOTO_ESSAI) { photoEssaiEnvoye(u); return; }   // 🧪 essai : JAMAIS le serveur
     if (x.dataset.phEnvoyer !== undefined) { x.disabled = true; x.textContent = "Envoi…";
       const r = await posterAdmin({ action: "photo", op: "envoyer", id: PHOTO_MODE || (PHOTO && PHOTO.id), image: u });
-      if (r && r.ok) { PHOTO = r.photo; PHOTO_T = Date.now(); if (PHOTO && PHOTO.moi) PHOTO_IMG[PHOTO.id + "|" + PHOTO.moi.tok] = u; photoQuitter(); toast((r.message || "📸 Photo envoyée.") + " Tu la retrouves dans la case " + (PHOTO && PHOTO.avent ? PHOTO.avent + " du calendrier" : "du concours") + "."); }
+      if (r && r.ok) { PHOTO = r.photo; PHOTO_T = Date.now(); if (PHOTO && PHOTO.moi) PHOTO_IMG[PHOTO.id + "|" + PHOTO.moi.tok] = u; const ap = !!(PH_PP && PH_PP.apercu); photoQuitter(); toast(r.message || "📸 Photo envoyée."); photoRetourCase(ap); }
       else { x.disabled = false; x.textContent = "✓ Envoyer cette photo"; toast("⚠️ " + ((r && r.message) || "Envoi impossible pour le moment, réessaie.")); } } });
 }
 /* ---------- 🧪 LE MODE ESSAI DE L'ADMIN (Théo, 08/12/2026) ----------
@@ -188,8 +258,9 @@ function photoEssaiExemples() {
 }
 const PHE_NOMS = ["Joueur A", "Joueur B", "Joueur C", "Joueur D"];
 function photoEssaiEnvoye(u) {
-  if (!PHOTO_ESSAI) return; PHOTO_ESSAI.moi = u; PHOTO_ESSAI.ordre = []; PHOTO_ESSAI.ex = photoEssaiExemples();
-  document.querySelectorAll(".ph-barre, .ph-apercu").forEach(x => x.remove());
+  if (!PHOTO_ESSAI) return; PHOTO_ESSAI.moi = u; PHOTO_ESSAI.ordre = []; PHOTO_ESSAI.ex = photoEssaiExemples();   // les exemples d'abord, tant que la 3D est là
+  const R = photoPPFermer(); if (R) PHOTO_ESSAI.apercu = R.apercu;   // on quitte le plein écran, comme le vrai « Envoyer »
+  document.querySelectorAll(".ph-barre, .ph-apercu:not(.ph-essai-ov)").forEach(x => x.remove());
   photoEssaiEcran("envoye");
 }
 /** les écrans de l'essai, dans une fenêtre par-dessus l'appli (comme l'aperçu « Ta photo ») */
@@ -199,7 +270,7 @@ function photoEssaiEcran(etape) {
   if (!o) { o = document.createElement("div"); o.className = "ph-apercu ph-essai-ov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Essai du concours photo"); document.body.appendChild(o); o.addEventListener("click", photoEssaiClic); }
   const avant = o.dataset.etape, c0 = o.querySelector(".ph-ap-c"), st = c0 ? c0.scrollTop : 0; o.dataset.etape = etape;
   const regle = '<p class="ph-regle">Chaque vote donne 5 pts de vote à sa photo préférée, 3 à la 2e, 2 à la 3e, 1 à la 4e · la photo qui a le plus de pts de vote gagne · il faut avoir voté pour gagner · 🏆 le gagnant : +2 points dans la course au roi de Noël.</p>';
-  const img = s => '<span class="ph-cadre ok"><img alt="" src="' + s + '"></span>';
+  const img = s => '<span class="ph-cadre ok"' + phFond(s) + '><img alt="" src="' + s + '"></span>';
   let h = "";
   if (etape === "envoye") {
     h = '<b>🧪 Ce que voit un joueur</b><small>Juste après « Envoyer », le joueur lit : « 📸 Photo envoyée. Tu la retrouves dans la case 13 du calendrier. » Puis, dans la case :</small>' +
@@ -230,11 +301,11 @@ function photoEssaiEcran(etape) {
 }
 function photoEssaiClic(e) {
   const x = e.target.closest("button"), E = PHOTO_ESSAI; if (!x || x.disabled || !E) return;
-  if (x.dataset.pheRefaire !== undefined) { document.querySelectorAll(".ph-essai-ov").forEach(o => o.remove()); E.moi = null; E.ordre = []; photoBarre(); return; }
+  if (x.dataset.pheRefaire !== undefined) { document.querySelectorAll(".ph-essai-ov").forEach(o => o.remove()); E.moi = null; E.ordre = []; photoPleinEcran(!!E.apercu); return; }   // retour au plein écran
   if (x.dataset.pheSuite !== undefined) { photoEssaiEcran("vote"); return; }
   if (x.dataset.pheClasser !== undefined) { const k = +x.dataset.pheClasser, i = E.ordre.indexOf(k); if (i >= 0) E.ordre.splice(i, 1); else if (E.ordre.length < 4) E.ordre.push(k); photoEssaiEcran("vote"); return; }
   if (x.dataset.pheVoter !== undefined) { if (E.ordre.length === 4) photoEssaiEcran("resultat"); return; }
-  if (x.dataset.pheFin !== undefined) { photoQuitter(); toast("🧪 Essai terminé : rien n'a été envoyé."); }
+  if (x.dataset.pheFin !== undefined) { const ap = !!E.apercu; photoQuitter(); toast("🧪 Essai terminé : rien n'a été envoyé."); photoRetourCase(ap); }
 }
 /* ---------- 📸 les cartes postales (vitrine) ---------- */
 async function photoChargerCartes() {
@@ -249,7 +320,7 @@ function htmlCartesPostales() {
   if (!PHOTO_CP.length) return "";
   return '<section class="ph-cp" id="ph-cp"><h3 class="s-h3">📸 Cartes postales <small>les photos gagnantes des concours photo</small></h3><div class="ph-cp-l">' + PHOTO_CP.map(c => '<figure class="ph-cp-it"><span class="ph-cadre"><img data-ph-cp="' + esc(c.id) + '" data-ph-tok="' + esc(c.tok) + '" alt="La carte postale de ' + esc(phMois(c.quand)) + '"></span><figcaption><b>' + esc(phMois(c.quand)) + "</b><small>📸 " + esc(c.gagnant) + (c.exaequo ? " · ex aequo" : "") + (c.carte ? " · " + esc(c.carte) : "") + "</small></figcaption></figure>").join("") + "</div></section>";
 }
-function photoRemplirCartes() { document.querySelectorAll("img[data-ph-cp]:not([src])").forEach(async im => { const u = await photoImage(im.dataset.phCp, im.dataset.phTok); if (u && im.isConnected) im.src = u; }); }
+function photoRemplirCartes() { document.querySelectorAll("img[data-ph-cp]:not([src])").forEach(async im => { const u = await photoImage(im.dataset.phCp, im.dataset.phTok); if (u && im.isConnected) phPoser(im, u); }); }
 /** le lien discret, en bas des stats du mois */
 function htmlLienCartesPostales() { if (PHOTO_CP === null && typeof SOURCE !== "undefined" && SOURCE === "api") photoChargerCartes().then(l => { if (l && l.length && typeof rendreTrophees === "function" && vueActive() === "trophees") rendreTrophees(); });
   return PHOTO_CP && PHOTO_CP.length ? '<p class="ph-lien"><button type="button" class="lien" data-ph-cartes>📸 Les cartes postales des concours photo ›</button></p>' : ""; }

@@ -2600,6 +2600,25 @@ summary.rm-t { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap
 @keyframes mjMonte { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
 .mj-rv-regle { margin: 0; padding-left: 20px; text-align: left; display: grid; gap: 6px; font-size: 14px; line-height: 1.4; }
 .mj-rv-gain { margin: 0; font-size: 13px; color: #F7CF55; }
+/* 🏆 (Théo, 08/12/2026) le bloc « À gagner » du grand jeu (htmlGainMJ, js/9-minijeux.js) : surnom en clair, plaque sur ton pilote et trophée FLOUS
+   (comme le roi de Noël) ; flou CSS statique sur une petite image, jamais animé (Firefox Android) ; le flou se lève à la cérémonie de fin du mois */
+.mj-gain { position: relative; display: grid; gap: 5px; margin: 6px 0 0; padding: 12px 8px 8px; border-radius: 12px; background: rgba(247, 207, 85, .10); border: 1px solid rgba(247, 207, 85, .45); text-align: center; min-width: 0; }
+.mj-gn-h { position: absolute; top: 0; left: 50%; transform: translate(-50%, -50%); padding: 1px 10px; border-radius: 99px; background: #F7CF55; color: #2A1D00; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
+.mj-gn-l { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; }
+.mj-gn-l > :only-child { grid-column: 1 / -1; }
+.mj-gn-o { display: grid; justify-items: center; gap: 2px; min-width: 0; }
+.mj-gn-o > small, .mj-gn-o > b { text-wrap: balance; } .mj-gn-o > small { font-size: 11px; line-height: 1.25; opacity: .85; }
+.mj-gn-o > .mj-gn-q { font-weight: 700; opacity: 1; }
+.mj-gn-o > b { font-size: 13px; line-height: 1.2; color: #F7CF55; }
+.mj-gn-i { display: flex; align-items: center; justify-content: center; gap: 4px; height: 38px; max-width: 100%; filter: blur(3px) saturate(1.25); pointer-events: none; user-select: none; }
+.mj-gn-i .av { width: 36px; height: 36px; flex: none; }
+.mj-gn-i .pq-pe { zoom: .6; } .mj-gn-i .plaque { font-size: 11px; padding: 2px 6px; white-space: nowrap; }
+.mj-gn-i > svg { max-height: 38px; max-width: 120px; }
+.mj-gn-tro { font-size: 32px; line-height: 1; }
+.mj-rev .rv-c > .mj-gain { animation-delay: 1.1s; } .mj-rev .rv-c:has(> .mj-gain) { gap: 8px; } .mj-rev .rv-c:has(> .mj-gain) .mj-rv-ico { font-size: 42px; line-height: 1.1; }   /* 8 px au lieu de 10 : la fenêtre tient toujours sur 390×740 */
+.mj-gain-c { background: color-mix(in srgb, var(--gold) 9%, var(--panel)); border-color: color-mix(in srgb, var(--gold) 50%, var(--rule)); color: var(--ink); }
+.mj-gain-c .mj-gn-o > b { color: var(--gold); } .mj-gain-c .mj-gn-h { background: var(--gold); color: #FFF; } .mj-carte .mj-gain-c { margin-top: 8px; }
+.mj-gain-c .mj-gn-o > small { color: var(--ink-2); opacity: 1; }
 /* relecture jeu-joueur (25/11) : les deux buts en haut de la révélation, la pastille « à jouer » de la page Course, un monde manqué, le « 1er » doré */
 .mj-rv-buts { display: grid; gap: 6px; text-align: left; } .mj-rev .rv-c > .mj-rv-buts { animation-delay: .8s; }
 .mj-rv-buts p { margin: 0; padding: 8px 10px; border-radius: 12px; font-size: 14px; line-height: 1.35; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); }

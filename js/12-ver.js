@@ -3,7 +3,7 @@
    dans l'aperçu des grands jeux (rien n'est envoyé : window.__VER_SANS_ENVOI). Remplace l'épreuve en 3D (v21.31 → v21.62, retirée).
    Le doigt guide la tête du ver (avec un peu d'inertie), course au chrono jusqu'au sietch (≈ 1 min à 1 min 15 pour une bonne course).
    v2 (Théo, 04/12) : 5 étapes (le grand erg, le canyon, les crevasses, la prairie, la tempête où le vent pousse la tête), 3 fourches
-   (le chemin sûr, vide, ou le raccourci étroit plein d'Épice et de moissonneuses), le ver géant qui traverse le chemin à 4 endroits fixes,
+   (le 🛡️ chemin sûr, vide, ou le ✨ chemin d'Épice, étroit, plein d'Épice et de moissonneuses), le ver géant qui traverse le chemin à 4 endroits fixes,
    3 proies d'affilée sans choc = 🔥 frénésie (×1,6 pendant 3 s) ; un choc coûte +1 s au début, jusqu'à +2,5 s à la fin.
    Le meilleur chrono du mois de chaque pilote frappe le Baron Harkonnen.
    Le jeu lui-même (le « moteur », sans dessin) est la copie EXACTE de celui du serveur (versus/Ver.js) : le serveur rejoue chaque course
@@ -321,9 +321,9 @@ function vsVerMoteur_() {
   function verTous() { try { return typeof verPourTous === "function" && verPourTous(); } catch (e) { return false; } }
 
   /* ---------- les pilotes automatiques (aperçu admin : fantômes inventés ; tests : « jamais d'impossible », fluidité, équilibre) ----------
-     Un pilote vise ce que le moteur lui conseille (M.guide : le passage sûr ou le raccourci, l'Épice et les proies s'il est gourmand, le ver géant esquivé,
+     Un pilote vise ce que le moteur lui conseille (M.guide : le passage sûr ou le chemin d'Épice, l'Épice et les proies s'il est gourmand, le ver géant esquivé,
      le vent compensé), avec un temps de réaction « reac » (0,25 s pour le « parfait ») ; decale : il roule à côté du centre (moins bon). */
-  const NIVEAUX = { parfait: { reac: .25, look: .45 }, gourmand: { reac: .25, look: .45, gourmand: 1 }, raccourci: { reac: .25, look: .45, gourmand: 1, racc: 1 },
+  const NIVEAUX = { parfait: { reac: .25, look: .45 }, gourmand: { reac: .25, look: .45, gourmand: 1 }, epice: { reac: .25, look: .45, gourmand: 1, racc: 1 },
     bon: { reac: .32, look: .4, gourmand: 1, decale: .15, vent: .8 }, moyen: { reac: .45, look: .3, gourmand: 1, decale: .35, vent: .5 }, debutant: { reac: .6, look: .22, decale: .55, vent: .3 } };
   function pilote(niv) {
     const o = NIVEAUX[niv] || NIVEAUX.bon, q = [], d = Math.round(o.reac * 120);
@@ -527,7 +527,7 @@ function vsVerMoteur_() {
       "<li>🪨 Rocher, falaise, crevasse : seule la <b>tête</b> cogne. Un choc coûte <b>+1 s</b> au début, jusqu'à <b>+2,5 s</b> à la fin.</li>" +
       "<li>🍽️ Chaque proie et ✨ chaque grain d'Épice remplissent ta jauge d'<b>élan</b> (en haut) : le ver accélère. Une proie ≈ 0,5&nbsp;s gagnée, un grain ≈ 0,2&nbsp;s.</li>" +
       "<li>🔥 <b>3 proies d'affilée</b> sans choc : <b>frénésie</b>, le ver fonce ×1,6 pendant 3&nbsp;s (≈ 1&nbsp;s gagnée).</li>" +
-      "<li>🔀 Aux fourches : le <b>chemin sûr</b> (vide) ou le <b>raccourci</b> étroit, plein d'Épice et de moissonneuses (≈ 2&nbsp;s gagnées).</li>" +
+      "<li>🔀 Aux 3 fourches : le <b>🛡️ chemin sûr</b> (vide) ou le <b>✨ chemin d'Épice</b>, étroit : ≈&nbsp;2&nbsp;s gagnées si tu passes sans toucher, une falaise te coûte ≈&nbsp;2&nbsp;s. Plus il y a de ✨ sur le panneau, plus il est difficile.</li>" +
       "<li>🪱 Le <b>ver géant</b> traverse le chemin 4 fois : écarte-toi de sa vague. 🌪️ Dans la tempête, le vent pousse ta tête.</li></ul>" +
       (K.regle && K.regle.length ? "<ul>" + K.regle.map(l => "<li>" + esc2(l) + "</li>").join("") + "</ul>" : "") + "</details>" +
       "<small>" + (rec ? "🏁 Ton record du mois : " + fmt(rec) : "Première course du mois") + (apercu() ? " · aperçu : rien n'est envoyé" : "") + "</small>" +
@@ -544,7 +544,7 @@ function vsVerMoteur_() {
   function demarrer() {
     const J = JEU; cacher(J);
     J.S = M.nouvelle(); J.accueil = false; J.etat = "jeu"; J.pause = false; J.t = 0; J.acc = 0; J.runs = []; J.cur = null; J.nRun = 0; J.envoye = false; J.test = false; J.textes = []; J.bandeau = null; J.etapeApres = null;
-    J.secousse = 0; J.bouchee = 0; J.fougue = 0; J.tx = W / 2; J.ty = M.BAS - 40; J.appui = false; J.moisDepart = moisCourant(); J.G = fantomes(); J.geantVu = false; J.frenVue = false;
+    J.secousse = 0; J.bouchee = 0; J.fougue = 0; J.tx = W / 2; J.ty = M.BAS - 40; J.appui = false; J.moisDepart = moisCourant(); J.G = fantomes(); J.geantVu = false; J.frenVue = false; J.fo = P.fourches.map(() => ({ pris: 0, nch: 0, pen: 0, b: 0 }));
     J.trace = []; for (let i = 60; i >= 0; i--) J.trace.push({ x: W / 2, s: (H - M.BAS) - i * 6 - 120 });
     for (const p of J.parts) p.v = 0;
     if (!J.son && !window.VER_SON_OFF && lire("versus.son") !== "0") J.son = sonVer(J.reduit); else if (J.son) J.son.reprise();
@@ -588,22 +588,39 @@ function vsVerMoteur_() {
   function tropLent(J, reel, jeu) { J.gR = (J.gR || 0) + reel; J.gJ = (J.gJ || 0) + jeu; if (J.gR < 3) return false; const lent = J.gJ < .85 * J.gR; J.gR = J.gJ = 0; return lent; }
   const QUOI = { roc: "🪨 Rocher", crev: "Crevasse", falaise: "⛰️ Falaise", geant: "🪱 Ver géant" };
   const sec = d => String(Math.round(d) / 10).replace(".", ",");   // dixièmes → « 1,3 »
+  /* ---------- 🔀 les fourches (Théo, 08/12/2026 : « chemin d'Épice », difficulté sur le panneau, bilan à l'arrivée) : rien que du dessin et du texte,
+     le moteur n'en sait rien. Mesures (pilotes automatiques) : un chemin d'Épice passé proprement ≈ +1,7 / +2,6 / +1,9 s
+     (seul ou avec les autres) ; un choc de falaise y coûte sa pénalité + ≈ 0,9 s d'élan perdu. Fourche 2 facile (aucun choc sauf débutant), 1 et 3 dures (3 : vent + vitesse). */
+  const FO_DIFF = [2, 1, 3], FO_MOT = ["", "facile", "difficile", "très difficile"], FO_GAIN = [17, 26, 19];   // ✨ par fourche ; gain propre en dixièmes
+  const FO_TOT = P.fourches.map(f => P.epice.filter(c => c.risque && c.s >= f.s0 && c.s <= f.s1).length + 3 * P.proies.filter(q => q.type === "moissonneuse" && q.s >= f.s0 && q.s <= f.s1).length);
+  const etoiles = i => "✨".repeat(FO_DIFF[i] || 1);
+  /** où planter le poteau d'avant la fourche : le plus tôt possible (170 u avant, ≈ 2 s avant l'embranchement), mais jamais sur une crevasse, un rocher ou de l'Épice */
+  const FO_POTEAU = P.fourches.map(f => [170, 160, 150, 140, 130, 120, 110, 100].map(d => f.s0 - d).find(z => P.crev.every(c => c.s < z - 75 || c.s > z + 60) &&
+    P.rocs.concat(P.epice).every(o => o.s < z - 60 || o.s > z + 55)) || f.s0 - 100);
+  /** ce qui arrive dans la zone d'une fourche (s : où) ; dedans : seulement entre ses deux bouts (l'Épice et les moissonneuses du chemin d'Épice) */
+  function suiviFourche(J, s, f, dedans) { if (!J.fo) return; const m = dedans ? 0 : 60; const i = P.fourches.findIndex(q => s >= q.s0 - m && s <= q.s1 + m); if (i >= 0) f(J.fo[i]); }
+  /** le bilan d'une fourche à l'arrivée : ✨ ≈ +1,8 s ✅ / ✨ ≈ −2,4 s 💥 / 🛡️ chemin sûr */
+  function bilanFourche(o, i) {
+    if (!o.pris) return "🛡️ chemin sûr" + (o.nch ? " · 💥 " + o.nch + " choc" + (o.nch > 1 ? "s" : "") : "");
+    const d = Math.round(FO_GAIN[i] * Math.min(1, o.b / (FO_TOT[i] || 1)) - o.pen - 9 * o.nch), v = (Math.abs(d) / 10).toFixed(1).replace(".", ",");
+    return "✨ chemin d'Épice ≈ " + (d >= 0 ? "+" : "−") + v + " s " + (o.nch ? "💥" : "✅");
+  }
   function lireEv(J, S) {
     for (const e of S.ev) {
       if (e.k === "go") { texte(J, "Fonce !", W / 2, M.teteS(S) + 110, "#FFF3D6", 28, 1); bandeau(J, 0); }
       else if (e.k === "phase") bandeau(J, e.i);
-      else if (e.k === "choc") { texte(J, QUOI[e.quoi] + " ! +" + sec(e.pen) + " s", e.x, e.s + 40, "#FF6B5E", 18);
+      else if (e.k === "choc") { suiviFourche(J, e.s, f => { f.nch++; f.pen += e.pen; }); texte(J, QUOI[e.quoi] + " ! +" + sec(e.pen) + " s", e.x, e.s + 40, "#FF6B5E", 18);
         if (!J.reduit) { J.secousse = e.quoi === "geant" ? 1.6 : 1; for (let i = 0; i < 22; i++) part(J, e.x, e.s, (Math.random() - .5) * 260, (Math.random() - .5) * 260, 2 + Math.random() * 3, i % 2 ? "#8A5A3A" : "#F0C68A"); }
         if (J.son) J.son.choc(); vibrer([60, 40, 60]); }
-      else if (e.k === "epice") { const c = P.epice[e.i]; if (e.risque && !M.fourcheA(c.s)) texte(J, "Épice risquée !", c.x, c.s + 30, "#FFB45C", 15);
+      else if (e.k === "epice") { const c = P.epice[e.i]; if (c.risque) suiviFourche(J, c.s, f => { f.b++; }, true); if (e.risque && !M.fourcheA(c.s)) texte(J, "Épice risquée !", c.x, c.s + 30, "#FFB45C", 15);
         for (let i = 0; i < 8; i++) part(J, c.x, c.s, (Math.random() - .5) * 160, (Math.random() - .5) * 160, 2, "#FFB04A", .7); if (J.son) J.son.epice(); }
-      else if (e.k === "avale") { const p = P.proies[e.i]; J.bouchee = .45; texte(J, (p.type === "moissonneuse" ? "Moissonneuse avalée !" : "Éclaireur avalé !") + (e.serie && e.serie < 3 ? "  🔥 " + e.serie + "/3" : ""), e.x, e.s + 40, "#FFF3D6", 16);
+      else if (e.k === "avale") { const p = P.proies[e.i]; if (p.type === "moissonneuse") suiviFourche(J, p.s, f => { f.b += 3; }, true); J.bouchee = .45; texte(J, (p.type === "moissonneuse" ? "Moissonneuse avalée !" : "Éclaireur avalé !") + (e.serie && e.serie < 3 ? "  🔥 " + e.serie + "/3" : ""), e.x, e.s + 40, "#FFF3D6", 16);
         const nb = J.reduit ? 6 : 24; for (let i = 0; i < nb; i++) { const a = Math.random() * 6.283, v = 60 + Math.random() * 160; part(J, e.x, e.s, Math.cos(a) * v, Math.sin(a) * v, 2 + Math.random() * 3, i % 3 ? "#F0C68A" : "#9E6B42"); }
         if (!J.reduit) J.secousse = Math.max(J.secousse, .3); if (J.son) J.son.croque(); vibrer(20); }
       else if (e.k === "frenesie") { J.frenVue = true;   // le grand « 🔥 FRÉNÉSIE ×1,6 » reste affiché tant qu'elle dure (dessiner)
         if (J.son) J.son.fren(); vibrer([30, 30, 30, 30, 80]); }
       else if (e.k === "geant") { J.geantVu = true; if (J.bandeau && !J.bandeau.alerte && J.bandeau.i != null) J.etapeApres = J.bandeau.i; J.bandeau = { t: "⚠️ Le ver géant traverse !", s: "Écarte-toi de sa vague", v: 2.2, alerte: true }; if (J.son) J.son.geant(); vibrer([120, 60, 120]); }
-      else if (e.k === "racc") texte(J, "⚡ Raccourci !", S.hx, M.teteS(S) + 60, "#FFE27A", 17, 1.2);
+      else if (e.k === "racc") { texte(J, "✨ Chemin d'Épice !", S.hx, M.teteS(S) + 60, "#FFE27A", 17, 1.2); if (J.fo) J.fo[e.i].pris = 1; }
       else if (e.k === "fin") finir(J);
     }
     S.ev.length = 0;
@@ -652,7 +669,8 @@ function vsVerMoteur_() {
     montrer(J, '<div class="ver-k">' + (J.test ? "🏁 Au sietch (essai)" : J.nouveau ? (J.ancien ? "🏆 Nouveau record !" : "🏁 Ton premier chrono") : "🏁 Au sietch !") + '</div><b class="ver-t">' + fmt(t) + "</b>" + ecart +
       (J.nouveau && J.ancien ? "<span>avant : " + fmt(J.ancien) + "</span>" : "") +
       "<span>🍽️ " + S.manges + " proie" + (S.manges > 1 ? "s" : "") + " · 🔥 " + S.frenesies + " frénésie" + (S.frenesies > 1 ? "s" : "") + " · ✨ " + S.epice + " grain" + (S.epice > 1 ? "s" : "") + " d'Épice</span>" +
-      "<span>⚡ " + S.racc + " raccourci" + (S.racc > 1 ? "s" : "") + " sur " + P.fourches.length + " · " + (S.chocs ? "🪨 " + S.chocs + " choc" + (S.chocs > 1 ? "s" : "") + " (+" + sec(S.pen) + " s)" : "aucun choc") + "</span>" +
+      "<span>" + (S.chocs ? "🪨 " + S.chocs + " choc" + (S.chocs > 1 ? "s" : "") + " (+" + sec(S.pen) + " s de pénalité)" : "🪨 aucun choc") + "</span>" +
+      (J.fo ? '<div class="ver-fo"><b>🔀 Tes fourches</b> <small>(≈ temps gagné ou perdu)</small><ul>' + J.fo.map((o, i) => "<li><span>Fourche " + (i + 1) + "</span> " + bilanFourche(o, i) + "</li>").join("") + "</ul></div>" : "") +
       (bat.length ? "<small>🏜️ Tu passes devant " + bat.map(esc2).join(", ") + "</small>" : "") +
       '<div class="ver-baron">' + window.VER_APRES(rec, true) + "</div>" +
       '<small class="ver-env">' + (apercu() ? "Aperçu : cette course n'est envoyée nulle part." : J.envoiTxt || "⏳ Envoi de ta course…") + "</small>" +
@@ -720,8 +738,15 @@ function vsVerMoteur_() {
         g.fillStyle = "rgba(255,246,200," + a.toFixed(2) + ")"; g.beginPath(); g.moveTo(sx, sy - zz); g.lineTo(sx + .8, sy - .8); g.lineTo(sx + zz, sy); g.lineTo(sx + .8, sy + .8); g.lineTo(sx, sy + zz); g.lineTo(sx - .8, sy + .8); g.lineTo(sx - zz, sy); g.lineTo(sx - .8, sy - .8); g.closePath(); g.fill(); } } }
     for (let i = 0; i < P.deco.length; i++) { const o = P.deco[i]; if (o.s < bas) continue; if (o.s > haut) break; poserRocher(g, J, o, Y(o.s), false, true); }   // les rochers des falaises (12 formes recopiées)
     for (let i = 0; i < P.rocs.length; i++) { const o = P.rocs[i]; if (o.s < bas) continue; if (o.s > haut) break; poserRocher(g, J, o, Y(o.s), !!S.rt[i], false); }
-    for (const f of P.fourches) { const z = f.s0 + 300, y = Y(z); if (y < -40 || y > H + 40) continue; const p = M.passageA(P.pass, z), q = M.passageA(f.pts, z);   // les deux panneaux de la fourche
-      panneau(g, p.c, y, "🛡️ sûr", "#2E5A3A"); panneau(g, q.c, y, "⚡ raccourci", "#8A3A12"); }
+    J.poteauY = null;
+    P.fourches.forEach((f, i) => {   // 🔀 la fourche : un poteau ≈ 2 s avant (sur le chemin commun : les deux flèches) ; planté là où il n'y a ni rocher, ni Épice, ni crevasse (FO_POTEAU)
+      const za = FO_POTEAU[i], ya = Y(za);
+      if (ya > -70 && ya < H + 70) { J.poteauY = ya; const c = M.passageA(P.pass, za).c, g1 = f.cote > 0;   // cote > 0 : le chemin sûr part à gauche
+        poteau(g, c, ya, (g1 ? "◀ " : "") + "🛡️ chemin sûr" + (g1 ? "" : " ▶"), (g1 ? "" : "◀ ") + etoiles(i) + " chemin d'Épice" + (g1 ? " ▶" : ""), FO_MOT[FO_DIFF[i]], "Fourche " + (i + 1)); }
+    });
+    P.fourches.forEach((f, i) => {   // à l'embranchement : un panneau sur chaque chemin (par-dessus les rochers du bord des falaises, qui ne sont qu'un décor)
+      const z = f.s0 + 400, y = Y(z); if (y < -40 || y > H + 40) return; const p = M.passageA(P.pass, z), q = M.passageA(f.pts, z);
+      panneau(g, p.c, y, "🛡️ chemin sûr", "#2E5A3A"); panneau(g, q.c, y, etoiles(i) + " chemin d'Épice", "#8A3A12"); });
     for (let i = 0; i < P.proies.length; i++) { const p = P.proies[i]; if (p.s < bas) continue; if (p.s > haut) break; if (S.pm[i]) continue; proie(g, J, p, M.proieX(p, S.dist), Y(p.s), S.dist); }
     for (const gg of P.geants) { const y = Y(gg.s), gx = M.geantX(gg, S.dist); if (y < -60 || y > H + 60 || gx < -80 || gx > W + 80) continue;   // la vague du ver géant
       const sp = sprite(J, "geant", spriteGeant), b = J.reduit ? 0 : Math.sin(J.t * 9) * 2; g.save(); g.translate(gx, y + b); if (gg.dir < 0) g.scale(-1, 1); g.drawImage(sp, -70, -55, 140, 110); g.restore(); }
@@ -742,7 +767,8 @@ function vsVerMoteur_() {
       g.lineWidth = 4; g.strokeStyle = "rgba(40,25,30,.75)"; g.strokeText(t.t, x, y); g.fillStyle = t.c; g.fillText(t.t, x, y); }
     g.globalAlpha = 1;
     if (S.fren > 0 && !S.fin) { const z = J.reduit ? 26 : 26 + Math.sin(J.t * 10) * 2; g.globalAlpha = clamp(S.fren / 40, 0, 1); g.font = "900 " + z.toFixed(1) + "px Nunito, system-ui, sans-serif"; g.lineWidth = 5; g.strokeStyle = "rgba(60,15,5,.8)";
-      g.strokeText("🔥 FRÉNÉSIE ×1,6", W / 2, H * .3); g.fillStyle = "#FFB02E"; g.fillText("🔥 FRÉNÉSIE ×1,6", W / 2, H * .3); g.globalAlpha = 1; }
+      const yf = J.poteauY !== null && J.poteauY < 270 ? H * .55 : H * .3;   // jamais sur le poteau d'une fourche
+      g.strokeText("🔥 FRÉNÉSIE ×1,6", W / 2, yf); g.fillStyle = "#FFB02E"; g.fillText("🔥 FRÉNÉSIE ×1,6", W / 2, yf); g.globalAlpha = 1; }
     if (J.bandeau) { const B = J.bandeau; g.globalAlpha = clamp(B.v * 2, 0, 1); g.fillStyle = "rgba(30,18,28,.55)"; g.strokeStyle = B.alerte ? "#FF6B5E" : "rgba(255,210,150,.6)"; g.lineWidth = 2;
       g.beginPath(); g.roundRect ? g.roundRect(W / 2 - 150, 98, 300, 58, 14) : g.rect(W / 2 - 150, 98, 300, 58); g.fill(); g.stroke();
       g.font = "900 20px Nunito, system-ui, sans-serif"; g.fillStyle = B.alerte ? "#FFD2B0" : "#F4C15D"; g.fillText(B.t, W / 2, 117); g.font = "700 14px Nunito, system-ui, sans-serif"; g.fillStyle = "#FBEFE0"; g.fillText(B.s, W / 2, 140); g.globalAlpha = 1; }
@@ -767,8 +793,18 @@ function vsVerMoteur_() {
         for (const B of bords) for (let i = 0; i < B.length; i += 2) i ? g.lineTo(B[i], B[i + 1]) : g.moveTo(B[i], B[i + 1]); g.stroke(); }
     }
   }
-  function panneau(g, x, y, t, fond) {
-    g.font = "800 13px Nunito, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; const w = g.measureText(t).width + 16;
+  /** le poteau d'avant la fourche : « Fourche N », puis deux planches (chemin sûr en vert, chemin d'Épice en roux avec sa difficulté) */
+  function poteau(g, x, y, a, b, mot, titre) {
+    g.textAlign = "center"; g.textBaseline = "middle"; g.font = "800 13px Nunito, system-ui, sans-serif";
+    const wa = g.measureText(a).width + 18, wb = g.measureText(b).width + 18, w = Math.max(wa, wb), xc = clamp(x, w / 2 + 6, W - w / 2 - 6);
+    g.fillStyle = "#5A3A24"; g.fillRect(xc - 3, y - 34, 6, 74);   // le poteau
+    g.font = "900 12px Nunito, system-ui, sans-serif"; g.lineWidth = 4; g.strokeStyle = "rgba(40,25,30,.8)"; g.strokeText("🔀 " + titre, xc, y - 40); g.fillStyle = "#FFF3D6"; g.fillText("🔀 " + titre, xc, y - 40);
+    panneau(g, xc, y - 14, a, "#2E5A3A", w);
+    panneau(g, xc, y + 14, b, "#8A3A12", w);
+    g.font = "800 11.5px Nunito, system-ui, sans-serif"; g.lineWidth = 4; g.strokeStyle = "rgba(40,25,30,.8)"; g.strokeText(mot, xc, y + 36); g.fillStyle = "#FFD9A0"; g.fillText(mot, xc, y + 36);
+  }
+  function panneau(g, x, y, t, fond, w0) {
+    g.font = "800 13px Nunito, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; const w = w0 || g.measureText(t).width + 16; x = clamp(x, w / 2 + 4, W - w / 2 - 4);   // toujours entier dans l'écran
     g.fillStyle = fond; g.strokeStyle = "rgba(255,240,210,.8)"; g.lineWidth = 1.5; g.beginPath(); g.roundRect ? g.roundRect(x - w / 2, y - 12, w, 24, 8) : g.rect(x - w / 2, y - 12, w, 24); g.fill(); g.stroke();
     g.fillStyle = "#FFF6E6"; g.fillText(t, x, y + 1);
   }
@@ -914,6 +950,7 @@ function vsVerMoteur_() {
       ".ver-go:focus-visible,.ver-bts button:focus-visible,.ver-x:focus-visible{outline:3px solid #FBEFE0;outline-offset:3px}" +
       ".ver-t{font:900 44px/1 Nunito,system-ui,sans-serif;font-variant-numeric:tabular-nums}.ver-bts{display:flex;gap:10px;margin-top:2px}.ver-bts .ver-fermer{background:rgba(255,255,255,.1);color:#FBEFE0;border:1px solid rgba(255,230,170,.5)}" +
       ".ver-baron{width:100%}.ver-env{display:block}" +
+      ".ver-fo{align-self:stretch;text-align:left;font-size:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,210,150,.25);border-radius:12px;padding:8px 10px}.ver-fo ul{margin:5px 0 0;padding:0;list-style:none;display:grid;gap:3px}.ver-fo li span{display:inline-block;min-width:74px;color:#F4C15D;font-weight:800}" +
       ".ver-tourne{position:absolute;inset:0;z-index:9;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;background:rgba(10,7,5,.88);font:800 20px/1.3 Nunito,system-ui,sans-serif}" +
       "@media (orientation:landscape) and (pointer:coarse) and (max-height:560px){.ver-tourne{display:flex}}" +
       "@media (max-width:374px){.ver-hud{gap:3px;font-size:12px}.ver-hud span{padding:6px 6px}.ver-elan b{width:56px}}" +

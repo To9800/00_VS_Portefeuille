@@ -1195,6 +1195,7 @@ function majPastillesAvent() {
 let AV_AUTO = false;
 function aventAutoOuvrir() {
   try {
+    if (typeof f1Apres === "function" && f1Apres(aventAutoOuvrir)) return;   // 📬 après la file du 1er
     if (typeof D === "undefined" || !D || SOURCE !== "api" || !aventCaseAttend() || document.querySelector(".av-ov, .av-case")) return;
     if (navigator.webdriver && stock.get("versus.aventAutoTest") !== "1") return;
     const auj = String(aventNum()); if (stock.get("versus.aventAuto") === auj) return;

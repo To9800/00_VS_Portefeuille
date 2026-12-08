@@ -299,7 +299,7 @@ function moisSpecial(y, k, sansFinale) {   // sansFinale : pour l'annonce du 1/1
   if (k % 100 === 12 && !sansFinale && regleActive("finale", k)) return circuitDe(k) === "monza" && regleActive("gpspeciaux", k)
     ? { id: "finale", heros: true, ico: "🦸", nom: "Finale · le Rassemblement des héros", txt: "Points de place doublés pour tout le monde, et le 🎯 vaut +2 au lieu de +1.", bref: "Points de place doublés, et le 🎯 vaut 2 points" }   // V16.55 : Secret Wars en finale
     : { id: "finale", ico: "🏆", nom: "Finale", txt: "Points de place doublés pour tout le monde.", bref: "Tous les points de place sont doublés" };
-  if (k === monacoMois(y) && regleActive("monaco", k)) return { id: "monaco", ico: "🌑", nom: "Le Côté obscur", txt: "Le dernier du championnat avant ce mois marque ses points de place en double, et au moins 2 (ex. 2e : 4 × 2 = 8 ; dernier du mois : 2 au lieu de 0).", bref: "Le dernier du classement marque double (2 points au moins)" };   // v20.52 (Théo, 25/11) : + le plancher de 2
+  if (k === monacoMois(y) && regleActive("monaco", k)) return { id: "monaco", ico: "🌑", nom: "Le Côté obscur", txt: "Le dernier du championnat avant ce mois marque ses points de place en double, et au moins 2 (ex. 2e : 3 × 2 = 6 ; dernier du mois : 2 au lieu de 0).", bref: "Le dernier du classement marque double (2 points au moins)" };   // v20.52 (Théo, 25/11) : + le plancher de 2
   if (circuitDe(k) === "silverstone" && regleActive("gpspeciaux", k)) return { id: "silverstone", ico: "🪱", nom: "Le Chevaucheur des sables", txt: "Le vainqueur du mois marque +2 de plus.", bref: "Le vainqueur du mois gagne 2 points de plus" };
   if (circuitDe(k) === "monza" && regleActive("gpspeciaux", k)) return { id: "monza", ico: "🦸", nom: "Le Rassemblement des héros", txt: "Le 🎯 vaut +2 au lieu de +1.", bref: "Battre l'indice 🎯 rapporte 2 points au lieu d'un" };
   return null;
@@ -954,7 +954,7 @@ function htmlRegles(tout, modeReserve) {
   const schemaMois = '<div class="rg-sch rg-flux" aria-label="Un mois en trois temps">' + etapeSch("🃏", "du 20 au dernier jour du mois", "je pose ma carte" + (vu("prono") ? " et mon pronostic" : "")) + '<span class="rg-fl">→</span>' +
     etapeSch("👀", "le 1<sup>er</sup>", "tout est révélé") + '<span class="rg-fl">→</span>' + etapeSch("📊", "fin du mois", "relevé → points") + "</div>";
   const schemaBareme = '<div class="rg-sch rg-bar" aria-label="Barème">' + baremeAffiche().map((p, i) => '<div class="rg-b"><span style="height:' + (8 + p * 9) + 'px"></span><b>' + p + "</b><small>" + (i + 1) + (i ? "<sup>e</sup>" : "<sup>er</sup>") + "</small></div>").join("") +
-    '<div class="rg-b plus"><span style="height:17px"></span><b>+1</b><small>🎯 bats le ' + idx + "</small></div></div>";
+    '<div class="rg-b plus"><span style="height:17px"></span><b>+1</b><small>🎯 bats le ' + idx + "</small></div></div>" + noteBaremeChauffe();
   const chip = (t, c) => '<span class="rg-ch' + (c ? " " + c : "") + '">' + t + "</span>";
   const schemaCalcul = '<div class="rg-sch rg-calc" aria-label="Calcul d\'un mois">' + chip("Place") + "+" + chip("🎯") + "+" + chip("🃏 carte ≤ +" + PLAFOND_CARTE) + "+" + chip("✨ bonus") + "=" + chip("points du mois", "tot") + "</div>";
   const schemaCartes = '<div class="rg-sch rg-cartes">' + CARTES.map(c => '<div class="rg-ca"><i>' + c.ico + "</i><b>" + esc(c.nom) + "</b><small>" + esc(c.court) + "</small></div>").join("") + "</div>";

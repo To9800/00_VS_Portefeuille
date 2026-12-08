@@ -391,7 +391,7 @@ function grilleSansClassement(k, noms) {
     const du = rendementsDuMois(0, CHAUFFE_K - 1).filter(x => noms.includes(x.nom)).sort((a, b) => b.r - a.r), n = du.length, avant = {};
     if (!n) return null;
     const RG = []; du.forEach((x, j) => { RG[j] = j && du[j - 1].r - x.r < 1e-9 ? RG[j - 1] : j + 1; });
-    noms.forEach(nm => avant[nm] = -1); du.forEach((x, j) => avant[x.nom] = ptsRang(RG[j], n));
+    noms.forEach(nm => avant[nm] = -1); du.forEach((x, j) => avant[x.nom] = ptsRang(RG[j], n, CHAUFFE_K));
     return { avant, de: "novembre" };
   }
   if (k === SAISON.premiere * 100 + 1) {

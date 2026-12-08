@@ -7,8 +7,14 @@
      2 manches (20 au plus, 17e) ; deux échanges à la fois dès la 3e, trois dès la 5e, de plus en plus souvent ; le chat s'efface à la 4e (son
      sourire seul au départ), plus rien au départ dès la 6e (son sourire le trahit un instant en plein mélange, tout arrêté, de 0,65 s à 0,4 s) ;
      des tasses repeintes dès la 2e, par vagues dès la 7e, toutes d'un coup dès la 10e. Les 1res manches de chaque nouveauté : M.PALIERS.
-   · Toujours faisable à l'œil (contrôle image par image, outils-tests/tpj-mars.js, jusqu'à la manche 40) : une tasse ne file jamais à plus
-     de 780 px/s (un long échange prend le temps qu'il faut), un échange dure au moins 0,28 s, la tasse qui passe devant descend nettement
+   · Sans fin plate (Théo, 08/12/2026 : « j'arrive pas à perdre… je suis déjà à 21, c'est toujours la même chose ») : les manches 1 à 17
+     n'ont pas changé ; dès la 18e, TOUT continue de monter à chaque manche : un échange de plus par manche (sans plafond : 21, 22… 43 à la
+     40e), des échanges plus vifs (0,28 s → 0,24 s à la 25e), trois échanges à la fois presque toujours (0,95 dès la 21e), une repeinture de
+     plus toutes les 2 manches, plus souvent toutes d'un coup, et le sourire plus bref (0,41 s à la 22e → 0,3 s dès la 32e ; jamais absent :
+     c'est le seul moyen de savoir où est le chat). Pas de 8e tasse (trop étroites à 390 px, et 8 couleurs ne suffiraient plus) ni de tasses
+     plus rapides (à 30 images/s, elles « sauteraient »).
+   · Toujours faisable à l'œil (contrôle image par image, outils-tests/tpj-mars.js, jusqu'à la manche 45) : une tasse ne file jamais à plus
+     de 780 px/s (un long échange prend le temps qu'il faut), un échange dure au moins 0,28 s (0,24 s dès la 25e), la tasse qui passe devant descend nettement
      (jamais sur une tasse arrêtée), une repeinture se fait tasses ARRÊTÉES (un court arrêt, l'étincelle ✨, puis la nouvelle couleur), deux
      tasses n'ont jamais la même couleur, et un à-coup du téléphone ralentit le jeu un instant au lieu de faire sauter les tasses (pasMax).
      Aucun compte à rebours : on touche quand on veut.
@@ -20,30 +26,33 @@
 
 /* <<MOTEUR-TASSES · copie EXACTE dans app_scripts/versus/PJ_Tasses.js (test : outils-tests/tpj-mars.js). Que des entiers (ms, places). */
 function pjMoteurTasses_() {
-  const VIES = 3, DEBUT = 800, BAISSE = 350, INDICE = 650, REVELE = 1100, FINR = 1000, COULEURS = 8, REPOS = 260;
+  const VIES = 3, DEBUT = 800, BAISSE = 350, INDICE = 650, REVELE = 1100, FINR = 1000, COULEURS = 8, REPOS = 260, DMIN = 240, IMIN = 300;
   /** la montée (Théo, 06/12/2026 : « trop facile sur les 10 premières manches, impossible dès la 12e ; il faut pouvoir aller jusqu'à 30, 40
       avec beaucoup de difficulté, mais faisable pour l'œil humain ») : ça se corse dès la 3e manche et ça monte à chaque manche, sans mur ;
       ce qui rend le suivi IMPOSSIBLE à l'œil est banni à toute manche : une tasse ne file jamais à plus de 780 px/s (sur la toile de 320 px :
-      un long échange prend le temps qu'il faut), un échange dure au moins 0,28 s, et une tasse n'est repeinte que tasses ARRÊTÉES */
+      un long échange prend le temps qu'il faut), un échange dure au moins 0,28 s (0,24 s dès la 25e), et une tasse n'est repeinte que tasses
+      ARRÊTÉES. Théo, 08/12/2026 (« je suis déjà à 21, c'est toujours la même chose ») : manches 1 à 17 inchangées, puis tout continue de
+      monter à chaque manche (échanges sans plafond) */
   const nbTasses = k => k < 2 ? 4 : k < 4 ? 5 : k < 8 ? 6 : 7;                         // 4 tasses (manches 1-2), 5 (3-4), 6 (5-8), 7 (dès la 9e)
-  const duree = k => Math.max(280, 460 - 20 * k);                                       // ms du plus court échange (deux voisines) : 0,46 s → 0,28 s (10e manche), jamais moins
-  const vitesse = k => 780;                                                             // px/s au plus vif d'un échange, à toute manche (l'œil suit : à 60 images/s, une tasse avance d'un tiers d'écart par image au plus)
-  const nbEch = k => k < 5 ? 6 + 2 * k : Math.min(20, 14 + Math.floor((k - 4) / 2));    // échanges par manche : 6, 8, 10, 12, 14 (5e), puis un de plus toutes les 2 manches, 20 au plus (17e)
+  const duree = k => k < 17 ? Math.max(280, 460 - 20 * k) : Math.max(DMIN, 280 - 5 * (k - 16));   // ms du plus court échange (deux voisines) : 0,46 s → 0,28 s (10e manche), puis dès la 18e un peu plus vif à chaque manche, 0,24 s au plus court (25e) ; les longs échanges restent bornés par la vitesse
+  const vitesse = k => 780;                                                             // px/s au plus vif d'un échange, à toute manche (l'œil suit : à 60 images/s, une tasse avance d'un tiers d'écart par image au plus ; plus vite, un téléphone à 30 images/s ferait « sauter » les tasses)
+  const nbEch = k => k < 5 ? 6 + 2 * k : k < 17 ? 14 + Math.floor((k - 4) / 2) : 20 + (k - 16);   // échanges par manche : 6, 8, 10, 12, 14 (5e), puis un de plus toutes les 2 manches (20 à la 17e), puis un de plus à CHAQUE manche, sans plafond
   const mode = k => k < 3 ? 0 : k < 5 ? 1 : 2;                                          // 0 le chat se montre, 1 son sourire seul (4e manche), 2 rien : le sourire en plein mélange (6e)
   const montre = k => k < 3 ? 1300 - 120 * k : k < 5 ? 800 : 600;                       // ms où le chat (ou son sourire) se montre au départ
-  const doubles = k => k < 2 ? 0 : Math.min(0.85, 0.3 + 0.07 * (k - 2));                // chance d'un 2e échange à la fois (dès la 3e manche)
-  const triples = k => k < 4 ? 0 : Math.min(0.8, 0.15 + 0.05 * (k - 4));                // chance d'un 3e (dès la 5e)
-  const peintures = k => k < 1 ? 0 : Math.min(6, 1 + Math.floor(k / 3));               // repeintures par manche (dès la 2e) : 1, 2 (4e), 3 (7e)… 6 au plus (16e)
+  const doubles = k => k < 2 ? 0 : k < 17 ? Math.min(0.85, 0.3 + 0.07 * (k - 2)) : Math.min(0.95, 0.85 + 0.01 * (k - 16));   // chance d'un 2e échange à la fois (dès la 3e manche ; 0,85 à la 10e, puis +0,01 par manche dès la 18e, 0,95 à la 27e)
+  const triples = k => k < 4 ? 0 : Math.min(k < 17 ? 0.8 : 0.95, 0.15 + 0.05 * (k - 4));   // chance d'un 3e (dès la 5e ; 0,8 à la 18e, puis jusqu'à 0,95 à la 21e)
+  const peintures = k => k < 1 ? 0 : k < 17 ? Math.min(6, 1 + Math.floor(k / 3)) : 6 + Math.floor((k - 15) / 2);   // repeintures par manche (dès la 2e) : 1, 2 (4e), 3 (7e)… 6 (16e), puis une de plus toutes les 2 manches (7 à la 18e)
   const vague = k => k < 6 ? 0 : Math.min(0.5, 0.25 + 0.03 * (k - 6));                 // une repeinture touche plusieurs tasses (dès la 7e)
-  const toutes = k => k < 9 ? 0 : Math.min(0.45, 0.15 + 0.03 * (k - 9));               // … ou toutes d'un coup (dès la 10e)
-  const indice = k => k < 6 ? INDICE : Math.max(400, INDICE - 15 * (k - 5));          // ms du sourire en plein mélange : 0,65 s, puis plus bref (0,4 s au plus court, 22e manche)
+  const toutes = k => k < 9 ? 0 : Math.min(k < 17 ? 0.45 : 0.6, 0.15 + 0.03 * (k - 9));   // … ou toutes d'un coup (dès la 10e ; jusqu'à 0,6 à la 25e)
+  const indice = k => k < 6 ? INDICE : k < 22 ? Math.max(400, INDICE - 15 * (k - 5)) : Math.max(IMIN, 400 - 10 * (k - 21));   // ms du sourire en plein mélange : 0,65 s, puis plus bref (0,41 s à la 22e, puis 10 ms de moins par manche, 0,3 s au plus court dès la 32e ; jamais absent : c'est le seul moyen de savoir où est le chat)
   /** ms d'un échange de d places entre N tasses à la manche k : le plus vif de la course (1,5 × la moyenne) ne dépasse jamais vitesse(k) */
   const dureeDe = (k, N, d) => Math.max(duree(k), Math.ceil(450000 * d / (N * vitesse(k))));
   /** la 1re manche (0 = la 1re) de chaque nouveauté, pour les bulles */
   const premiere = f => { let k = 0; while (k < 200 && !f(k)) k++; return k; };
   const PALIERS = { quatre: premiere(k => nbTasses(k) >= 4), peint: premiere(k => peintures(k) > 0), doubles: premiere(k => doubles(k) > 0), cinq: premiere(k => nbTasses(k) >= 5),
     sourire: premiere(k => mode(k) >= 1), six: premiere(k => nbTasses(k) >= 6), rien: premiere(k => mode(k) >= 2),
-    triples: premiere(k => triples(k) > 0), vague: premiere(k => vague(k) > 0), sept: premiere(k => nbTasses(k) >= 7), toutes: premiere(k => toutes(k) > 0) };
+    triples: premiere(k => triples(k) > 0), vague: premiere(k => vague(k) > 0), sept: premiere(k => nbTasses(k) >= 7), toutes: premiere(k => toutes(k) > 0),
+    vif: premiere(k => duree(k) < 280), eclair: premiere(k => indice(k) < 400) };
   /** une repeinture de plusieurs tasses (ids) : chacune prend une couleur qui n'est sur aucune autre tasse et qui n'est pas la sienne
       (8 couleurs, 7 tasses au plus : il en reste toujours au moins une de plus que de tasses repeintes, donc c'est toujours possible) */
   function repeindre(coul, ids, r) {
@@ -224,6 +233,8 @@ function tassesDessin(G, c, dt) {
     else if (m.k === P.vague && !choix) bulle("🌊 Des vagues de couleurs :", "plusieurs tasses changent d'un coup");
     else if (m.k === P.sept && !choix) bulle("🫖 7 tasses sur la table :", "suis la tasse, pas sa couleur");
     else if (m.k === P.toutes && !choix) bulle("🌈 Toutes les tasses changent de couleur :", "d'un coup ! Ne lâche pas la tienne des yeux");
+    else if (m.k === P.vif && !choix) bulle("⚡ Ça s'accélère :", "plus vif, et un échange de plus à chaque manche");
+    else if (m.k === P.eclair && !choix) bulle("😼 Le sourire ne dure plus qu'un éclair :", "guette-le bien en plein mélange");
     else if (choix && m.k < 3) bulle("👆 À toi : touche une tasse", "");
   }
 }
@@ -234,7 +245,7 @@ pjEnregistrer("tasses", {
   pasMax: .034,   // une image en retard (à-coup du téléphone) n'avance le jeu que de 34 ms : les tasses ralentissent un instant, jamais elles ne sautent
   regles: ["🎩 Le chat se cache sous une tasse, puis les tasses se mélangent : suis-la des yeux, puis touche-la.",
     "⏳ Rien ne presse : touche quand les tasses sont arrêtées. Trouvé = 1 point ; une erreur = une vie (3 vies).",
-    "🫖 Puis plus de tasses, deux ou trois échanges à la fois, et des couleurs qui changent, jusqu'à toutes d'un coup.",
+    "🫖 Puis plus de tasses, deux ou trois échanges à la fois, des couleurs qui changent… et ça monte à chaque manche, sans fin.",
     "😺 Ensuite le chat s'efface : seul son sourire le trahit, un instant."],
   dessin: tassesDessin,
   debut(G) { },

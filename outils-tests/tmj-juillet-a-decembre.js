@@ -6,7 +6,7 @@ const { chromium, DOSSIER, ETAT, MJ_ETAT, FINI, page, allerCourse, deborde, comp
 const O3 = (ids, ico) => ids.map((id, i) => ({ id, ico: ico[i], lib: "Option " + (i + 1) + " (inventée)", sous: "" }));
 const G = (id, opts, req) => ({ id, titre: "Question " + id + " (inventée)", options: opts.map(x => ({ id: x, lib: "Choix " + x })), requis: req !== false });
 const CAS = [
-  { mois: 202707, nom: "juillet", ci: "bahrein", svg: "svg.mj-deco.mj-d7", etat: () => ETAT({ jour: 5, options: O3(["0", "1", "2"], ["1️⃣", "2️⃣", "3️⃣"]), scene: { a: true, b: -1 } }), clic: p => p.evaluate(() => document.querySelector('.mj-carte [data-mj-opt="1"]').click()), attendu: { choix: "1" } },
+  { mois: 202707, nom: "juillet", ci: "bahrein", svg: "svg.mj-deco.mj-d7, .mj-scene.mj-photo img", etat: () => ETAT({ jour: 5, options: O3(["0", "1", "2"], ["1️⃣", "2️⃣", "3️⃣"]), scene: { a: true, b: -1 } }), clic: p => p.evaluate(() => document.querySelector('.mj-carte [data-mj-opt="1"]').click()), attendu: { choix: "1" } },
   { mois: 202708, nom: "aout", ci: "spa", svg: "svg.mj-deco.mj-d8", etat: () => ETAT({ jour: 5, options: undefined, groupes: [G("g1", ["c1", "c2", "c3"])], bouton: "Valider (inventé)", scene: { b: 1 } }),
     clic: p => p.evaluate(() => { document.querySelector('[data-mj-v="c2"]').click(); const b = document.querySelector("[data-mj-env]"); b.click(); b.click(); }), attendu: { reponses: { g1: "c2" } } },
   { mois: 202709, nom: "septembre", ci: "lasvegas", svg: "svg.mj-deco.mj-d9", etat: () => ETAT({ jour: 5, options: O3(["opt1", "opt2"], ["1️⃣", "2️⃣"]), scene: { a: 9, b: 26 } }), clic: p => p.evaluate(() => document.querySelector('.mj-carte [data-mj-opt="opt2"]').click()), attendu: { choix: "opt2" } },

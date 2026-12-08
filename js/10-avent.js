@@ -1239,6 +1239,13 @@ function chargerJeuCroiseur(apres) { try { if (window.ouvrirCroiseur) { if (apre
   s.onload = () => { CROISEUR_ATTENTE.splice(0).forEach(f => { try { f(); } catch (e) { } }); };
   s.onerror = () => { window.__croiseurCharge = false; CROISEUR_ATTENTE.length = 0; try { toast("Le croiseur ne répond pas : vérifie ta connexion et réessaie."); } catch (e) { } };
   document.head.appendChild(s); } catch (e) { /* jamais bloquant */ } }
+/* 08/12/2026 · 🍳 le coup de feu (grand jeu de juillet 2027) : même chargement à la demande que le croiseur (au toucher de « Entrer en cuisine ») */
+const COUPDEFEU_ATTENTE = [];
+function chargerJeuCoupDeFeu(apres) { try { if (window.ouvrirCoupDeFeu) { if (apres) apres(); return; } if (apres) COUPDEFEU_ATTENTE.push(apres); if (window.__coupdefeuCharge) return; window.__coupdefeuCharge = true;
+  const s = document.createElement("script"); s.src = "js/27-coup-de-feu.js?v=" + encodeURIComponent((self.VERSUS_VERSION || {}).app || "");
+  s.onload = () => { COUPDEFEU_ATTENTE.splice(0).forEach(f => { try { f(); } catch (e) { } }); };
+  s.onerror = () => { window.__coupdefeuCharge = false; COUPDEFEU_ATTENTE.length = 0; try { toast("La cuisine ne répond pas : vérifie ta connexion et réessaie."); } catch (e) { } };
+  document.head.appendChild(s); } catch (e) { /* jamais bloquant */ } }
 /* 02/12/2026 · 🪨 les montagnes flottantes (mini-jeu de mai 2027) : même chargement à la demande que le croquet (au toucher de « Sauter de rocher en rocher ») */
 const MONTAGNES_ATTENTE = [];
 function chargerJeuMontagnes(apres) { try { if (window.ouvrirMontagnes) { if (apres) apres(); return; } if (apres) MONTAGNES_ATTENTE.push(apres); if (window.__montagnesCharge) return; window.__montagnesCharge = true;

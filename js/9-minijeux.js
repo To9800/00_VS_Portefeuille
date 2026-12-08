@@ -247,6 +247,21 @@ function decorCroiseur(s, u) {
     '<g transform="translate(160 100)"><path d="M0 -10L3 -3 9 3 8 5 3 3 2 6H-2L-3 3 -8 5 -9 3 -3 -3Z" fill="#D9E2F2"/><circle r="1.6" fill="#fff"/><path d="M-1.5 6L0 11 1.5 6Z" fill="#7FE8FF"/></g>' +
     '<path d="M160 88V62" stroke="#7FE8FF" stroke-width="1.4" stroke-dasharray="3 3"/></svg>';
 }
+/** le décor de la carte du coup de feu (le passe et ses tickets, la poêle qui flambe, les toits de Paris par la fenêtre) ;
+ *  les étoiles du guide s'allument une à une (palier 1 à 3), puis la toque d'or (palier 4) */
+function decorCoupDeFeu(s, u) {
+  const p = Math.max(0, Math.min(4, +s.palier || 0));
+  return '<svg class="mj-deco mj-d7 mj-cf" viewBox="0 0 320 120"><defs><linearGradient id="' + u + 'n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B1030"/><stop offset="1" stop-color="#2A2A5A"/></linearGradient>' +
+    '<linearGradient id="' + u + 'i" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EEF2F6"/><stop offset="1" stop-color="#8F98A6"/></linearGradient></defs>' +
+    '<rect width="320" height="120" rx="12" fill="url(#' + u + 'n)"/><path d="M0 60L20 48 44 58V44L80 36 110 46 140 34 170 44V30L210 40 240 30 280 42 320 34V80H0Z" fill="#1A1C3A"/>' +
+    '<path d="M250 70L262 14 274 70M255 44H269M258 28H266" stroke="#5A5A8E" stroke-width="1.6" fill="none"/>' +
+    [[30, 54], [96, 50], [150, 46], [200, 52], [296, 48]].map(([x, y]) => '<rect x="' + x + '" y="' + y + '" width="4" height="6" fill="#FFC85A"/>').join("") +
+    '<rect x="0" y="8" width="320" height="5" fill="#C9D0DA"/>' + [24, 96, 168].map((x, i) => '<g><rect x="' + x + '" y="10" width="56" height="44" rx="3" fill="' + (i === 1 ? "#FFE58A" : "#FFFDF5") + '" stroke="#CDBFA0"/><circle cx="' + (x + 16) + '" cy="30" r="6" fill="#E2412F"/><circle cx="' + (x + 30) + '" cy="30" r="6" fill="' + ["#3E8E3A", "#F4C430", "#9A6A44"][i] + '"/><circle cx="' + (x + 44) + '" cy="30" r="6" fill="#FAFAF5" stroke="#C9C9BE"/><rect x="' + (x + 6) + '" y="44" width="' + [40, 30, 18][i] + '" height="4" rx="2" fill="' + ["#2FB55A", "#F2A21A", "#E8383A"][i] + '"/></g>').join("") +
+    '<rect x="0" y="80" width="320" height="40" fill="url(#' + u + 'i)"/><circle cx="160" cy="98" r="17" fill="#FFFFFF" stroke="#C9CED8"/><circle cx="154" cy="96" r="5" fill="#E2412F"/><circle cx="166" cy="96" r="5" fill="#3E8E3A"/>' +
+    '<g><path d="M252 112l6 -14 6 14 6 -16 6 16z" fill="#FF8A1A"/><circle cx="264" cy="94" r="14" fill="#3A3E48" stroke="#1A1D22" stroke-width="2"/><path d="M276 88l18 -8" stroke="#2A2D34" stroke-width="4" stroke-linecap="round"/></g>' +
+    '<g transform="translate(244 12)">' + [0, 1, 2].map(k => '<path transform="translate(' + (k * 22) + ' 0)" d="M8 0l2.4 5 5.5 .8 -4 3.9 1 5.5 -4.9 -2.6 -4.9 2.6 1 -5.5 -4 -3.9 5.5 -.8z" fill="' + (p > k ? "#FFD84A" : "none") + '" stroke="#FFD84A" stroke-width="1.2"/>').join("") + "</g>" +
+    (p >= 4 ? '<path d="M240 70V62Q232 60 234 54 236 48 242 50 244 44 250 46 256 44 258 50 264 48 266 54 268 60 260 62V70Z" fill="#F7CF55" stroke="#A87A10"/>' : "") + "</svg>";
+}
 const MJ_PEINTRES = {
   /** « choix du jour » : 2 ou 3 gros boutons, un seul toucher */
   choix: {
@@ -327,6 +342,14 @@ MJ_PEINTRES.croiseur = {
   carte: (C, E, o) => coqueMJ(C, E, o, '<button type="button" class="btn acc mj-croiseur" data-mj-croiseur>🚀 Attaquer le croiseur</button>', ""),
   brancher(el, C, ap) { const b = el.querySelector("[data-mj-croiseur]"); if (b) b.addEventListener("click", () => { if (!ap && !croiseurPourTous()) return; b.disabled = true;
     chargerJeuCroiseur(() => { b.disabled = false; window.__CROISEUR_SANS_ENVOI = !!ap; window.__CROISEUR_C = C; if (window.ouvrirCroiseur) window.ouvrirCroiseur(); }); }); }
+};
+/* 08/12/2026 · le peintre « coupdefeu » (🍳 juillet 2027) : comme le croiseur, pas de geste du jour ; le jeu (js/27-coup-de-feu.js, canvas 2D) se charge au toucher,
+   rejouable sans limite ; le serveur rejoue chaque partie (gestes + graine du départ) et garde la meilleure. Aperçu admin : window.__CF_SANS_ENVOI, rien ne part au serveur. */
+function coupdefeuPourTous() { return !!(MJ && MJ.courant && MJ.courant.type === "coupdefeu" && mjMoisNum() === MJ.courant.mois); }
+MJ_PEINTRES.coupdefeu = {
+  carte: (C, E, o) => coqueMJ(C, E, o, '<button type="button" class="btn acc mj-coupdefeu" data-mj-coupdefeu>🍳 Entrer en cuisine</button>', ""),
+  brancher(el, C, ap) { const b = el.querySelector("[data-mj-coupdefeu]"); if (b) b.addEventListener("click", () => { if (!ap && !coupdefeuPourTous()) return; b.disabled = true;
+    chargerJeuCoupDeFeu(() => { b.disabled = false; window.__CF_SANS_ENVOI = !!ap; window.__CF_C = C; if (window.ouvrirCoupDeFeu) window.ouvrirCoupDeFeu(); }); }); }
 };
 const MJ_ONGLETS = { classement: "Classement", mois: "Mois", fiche: "Vitrine", trophees: "Podium" };
 /* ---------- la chasse : l'objet caché (dessin et texte envoyés par le serveur) posé dans l'onglet tiré pour moi, tant qu'il n'est pas attrapé ---------- */
@@ -429,6 +452,7 @@ const MJ_DECORS = {
       '<circle cx="160" cy="50" r="6" fill="#FFFFFF" opacity=".85"/></svg>';
   },
     bahrein(s, o, u) {
+    if (s.coupdefeu) return decorCoupDeFeu(s, u);   // 🍳 juillet 2027 : la cuisine du coup de feu (les étoiles du guide s'allument à chaque palier, la toque d'or au 4e)
     return '<svg class="mj-deco mj-d7' + (s.a ? " e1" : "") + (o.message && s.anim ? " a-" + esc(s.anim) : "") + '" viewBox="0 0 320 120"><rect width="320" height="120" rx="12" fill="#F6E9D2"/>' +
       '<path d="M0 0H320V18H0Z" fill="#2A5DB0"/><path d="M0 18H320" stroke="#fff" stroke-width="2" stroke-dasharray="10 10"/><rect x="0" y="86" width="320" height="34" fill="#8A5A2B"/>' +
       [70, 160, 250].map((x, i) => '<g class="p1' + (s.b === i ? " on" : "") + '"><ellipse cx="' + x + '" cy="80" rx="30" ry="8" fill="#FFFFFF" stroke="#BFA27A"/><path d="M' + (x - 18) + " 78Q" + x + " " + (52 - i * 4) + " " + (x + 18) + ' 78Z" fill="' + ["#D62839", "#F2B705", "#3F8F3A"][i] + '"/>' + (s.b === i ? '<path d="M' + (x - 6) + ' 40l6 -8 6 8z" fill="#2A5DB0"/>' : "") + "</g>").join("") +
@@ -487,7 +511,7 @@ function annoncesMJ() {
   if (C && !stock.get("versus.mjRev." + C.mois)) revelationMJ(C, false);
 }
 /** les mini-jeux qu'on rejoue autant qu'on veut (la meilleure partie compte) : pas de « geste par jour » */
-const MJ_REJOUABLES = ["croiseur", "montagnes", "croquet", "hibou", "anneau", "ver"];
+const MJ_REJOUABLES = ["coupdefeu", "croiseur", "montagnes", "croquet", "hibou", "anneau", "ver"];
 /** 🎮 08/12/2026 (Théo) : les grands jeux de 2027 donnent des points au classement des jeux (à part du championnat de la Bourse) */
 const MJ_PTS_JX = "Au classement des jeux 🎮 : 5·3·2·1 aux 4 premiers.";
 function revelationMJ(C, relire, exemple) {

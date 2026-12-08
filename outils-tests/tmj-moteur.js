@@ -93,7 +93,7 @@ const { chromium, NOMS, ETAT, MJ_ETAT, FINI_JANV, page, allerCourse, allerVitrin
     const a = await p.evaluate(() => { const c = document.querySelector(".mj-carte"), x = document.querySelector(".mj-aller"); return { apres: c && c.previousElementSibling ? c.previousElementSibling.className : "", x: x ? x.textContent : "", haut: !!(x && x.closest(".gp-atouts") && (x.compareDocumentPosition(document.querySelector("#gp-piste")) & 4)) }; });
     await p.click(".mj-aller"); await p.waitForTimeout(1200);
     const vu = await p.evaluate(() => Math.round(document.querySelector(".mj-carte").getBoundingClientRect().top));
-    ok(/gp-vues2/.test(a.apres) && a.x === "🎲 Grand jeu du jour à jouer ↓" && a.haut && vu >= -2 && vu < 300, "pastille « 🎲 Grand jeu du jour à jouer ↓ » en haut, qui descend jusqu'à la carte ; carte sous la barre d'outils de la piste " + JSON.stringify([a, vu]));
+    ok(/gp-vues2/.test(a.apres) && a.x === "🎮 Grand jeu du jour à jouer ↓" && a.haut && vu >= -2 && vu < 300, "pastille « 🎮 Grand jeu du jour à jouer ↓ » en haut, qui descend jusqu'à la carte ; carte sous la barre d'outils de la piste " + JSON.stringify([a, vu]));
     await allerVitrine(p); await p.waitForTimeout(800);
     const m = await p.evaluate(() => [document.querySelector('[data-monde="m-silverstone"] .cc-pied').innerText, document.querySelector('[data-monde="m-djeddah"] .cc-pied').innerText]);
     ok(/✗ Manqué \(80 \/ 120\)/.test(m[0]) && /⏳ En cours · 37 \/ 120/.test(m[1]), "Mondes : « ✗ Manqué (80 / 120) » et « ⏳ En cours · 37 / 120 » " + JSON.stringify(m));
@@ -101,7 +101,7 @@ const { chromium, NOMS, ETAT, MJ_ETAT, FINI_JANV, page, allerCourse, allerVitrin
     const f = await p.evaluate(() => document.querySelector(".mo-ov").innerText);
     await p.click("[data-mo-jouer]"); await p.waitForTimeout(1300);
     const j = await p.evaluate(() => { const c = document.querySelector(".mj-carte"); return c ? Math.round(c.getBoundingClientRect().top) : null; });
-    ok(/Objectif commun : 37 \/ 120, jusqu'au 28 février/.test(f) && j !== null && j >= -2 && j < 300, "fiche du monde en cours : objectif jusqu'au 28 février, « 🎲 Jouer aujourd'hui » mène à la carte " + j);
+    ok(/Objectif commun : 37 \/ 120, jusqu'au 28 février/.test(f) && j !== null && j >= -2 && j < 300, "fiche du monde en cours : objectif jusqu'au 28 février, « 🎮 Jouer aujourd'hui » mène à la carte " + j);
     ok(!err.length, "0 erreur JS " + JSON.stringify(err)); await ctx.close(); }
   { const { ctx, p, err } = await page(b, { quand: "2027-02-01T09:00:00", session: { role: "perso", nom: "Clément" }, jusqua: 202701, mj: () => MJ_ETAT(202702, ETAT({ jour: 1 }), [FINI_JANV(["Kévin"], true)]) });
     await p.evaluate(() => document.querySelectorAll(".tuto, .revel:not(.mj-cer):not(.mj-rev):not(.f1-bil), .regles, .ba").forEach(x => x.remove())); await p.waitForTimeout(5000);

@@ -11,7 +11,7 @@
    6. clé refusée → l'écran de la clé, comme avant ; simulation (vue joueur de l'admin) : jamais la grande question ;
    7. 0 erreur JS.
    v21.73 (serveur V129) : la partie « semaine » (le petit jeu de la semaine) vient aussi de la grande question : en janvier 2027, toujours UNE requête
-   (avant : « demarrage » puis « semaine:etat ») et la carte 🎯 apparaît ; en décembre, { ouvert: false } seulement et rien ne s'affiche.
+   (avant : « demarrage » puis « semaine:etat ») et la carte 🎲 apparaît ; en décembre, { ouvert: false } seulement et rien ne s'affiche.
    Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/tdemarrage.js   (PORT=…, CAPTURES=dossier) */
 const { chromium, donnees, MJ_ETAT, ETAT: ETAT_MJ, NOMS } = require("./tmj-commun.js"), fs = require("fs"), path = require("path"), os = require("os");
 const PORT = process.env.PORT || 8771, DELAI = 1500, OUT = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "demarrage"); fs.mkdirSync(OUT, { recursive: true });
@@ -20,7 +20,7 @@ const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " :
 // 05/12 : « jeux » (classement 🎮 de la saison, js/20-saison-jeux.js) et « awards » (Versus Awards) sont des lectures à part, demandées après l'ouverture
 const SANS_JEUX = l => l.filter(a => a !== "jeux" && a !== "awards");
 const LECTURE = (c, ancien) => (["data", "ping", "tresors", "tickets", "jeux", "awards"].includes(c.action) || (c.action === "demarrage" && !ancien)) || (c.action === "mj" && c.op !== "geste") || (c.action === "avent" && c.op !== "score") || (c.action === "semaine" && c.op === "etat")
-  || (["ver", "hibou", "croquet", "anneau", "montagnes", "croiseur", "coupdefeu", "fuite"].includes(c.action) && !["coup", "debut", "partie"].includes(c.op));
+  || (["ver", "hibou", "croquet", "anneau", "montagnes", "croiseur", "coupdefeu", "fuite", "traversee"].includes(c.action) && !["coup", "debut", "partie"].includes(c.op));
 const TRES = (circuit, saison, mois) => ({ ok: true, trouves: [], total: 2, tresors: [{ circuit, saison, mois, type: "trefle", enigme: "", enigmeCachee: true, chrono: true, final: false, lance: false, actif: false, cumul: 0, pilotes: 5, chercheurs: [{ nom: "Clément", j: 20261202, s: 900 }] }] });
 const MJ_VER = () => { const m = MJ_ETAT(202701, ETAT_MJ(), []); m.courant.type = "ver"; m.courant.id = "ver";
   m.courant.etat = Object.assign(m.courant.etat, { options: undefined, compteurs: [{ ico: "⏱️", lib: "Chrono inventé", val: "—" }], commun: { ico: "👹", lib: "Commun inventé", val: 125, objectif: 600, reussi: false } }); return m; };

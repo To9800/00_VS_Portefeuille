@@ -26,8 +26,9 @@ function serveurCoffre(E) {
     coffreArret: (c, now) => { if (E.actif) { E.cumul += (now - E.depuis) / 1000; Object.assign(E, { actif: false, depuis: null }); } return { ok: true, actif: false, cumul: E.cumul, maintenant: now }; },
     coffreCarte: c => (E.actif ? { ok: true, circuit: c.circuit, p: c.circuit === FAUX_CI ? E.P : null } : { ok: false, erreur: "pause", message: "En pause" }),
     coffreTrouve: (c, now) => { if (!E.actif) return { ok: false, erreur: "pause", message: "En pause" }; if (c.circuit !== FAUX_CI || Number(c.jeton) !== E.depuis) return { ok: false, erreur: "carte", message: "Non" };
-      const s = Math.round(E.cumul + (now - E.depuis) / 1000); E.tr = E.tr.concat([{ nom: "Kévin", j: 20271221, s }]); Object.assign(E, { trouve: true, actif: false, moi: { s, rang: E.tr.length } });
-      return { ok: true, deja: false, temps: s, rang: E.tr.length, premier: E.tr.length === 1, revelation: REV, trouveurs: E.tr, maintenant: now }; } };
+      const s = Math.round(E.cumul + (now - E.depuis) / 1000); E.tr = E.tr.concat([{ nom: "Kévin", j: 20271221, s }]).sort((a, b) => a.s - b.s);   // comme Coffre.js : le plus rapide en tête
+      const rang = E.tr.findIndex(x => x.nom === "Kévin") + 1; Object.assign(E, { trouve: true, actif: false, moi: { s, rang } });
+      return { ok: true, deja: false, temps: s, rang, premier: rang === 1, final: false, enTete: E.tr[0].nom, revelation: REV, trouveurs: E.tr, maintenant: now }; } };
 }
 async function page(b, o) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", colorScheme: o.sombre ? "dark" : "light" }), p = await ctx.newPage(), err = [], req = [];
@@ -84,7 +85,7 @@ const capt = async (p, nom) => { if (!CAP) return; await p.evaluate(() => docume
       const t = await jeux(p);
       ok(/Le coffre de la Coupe/.test(t) && /Pas encore pour toi/.test(t) && /éclat de décembre/.test(t) && !/Je pars/.test(t), "8/12 sans éclat de décembre : carte 🔒 « Pas encore pour toi » (" + sfx + ")", t.slice(0, 200));
       await capt(p, "1-ferme" + sfx); ok(!err.length, "0 erreur JS (" + err.join(" | ") + ")"); await ctx.close(); }
-    const E = { etat: "ouvert", tr: [{ nom: "Clément", j: 20271220, s: 2711 }], lance: false, actif: false, depuis: null, cumul: 0, trouve: false, P: null };
+    const E = { etat: "ouvert", tr: [{ nom: "Clément", j: 20271220, s: 45 }], lance: false, actif: false, depuis: null, cumul: 0, trouve: false, P: null };
     const { ctx, p, err, req } = await page(b, { quand: "2027-12-21T10:00:00", sombre, session: { role: "perso", nom: "Kévin" }, serveur: serveurCoffre(E) });
     let t = await jeux(p);
     ok(/Je pars à la recherche du coffre/.test(t) && !t.includes("ÉNIGME-INVENTÉE") && /Tes signes/.test(t) && /Clément/.test(t), "21/12 : bouton « 🗝️ Je pars à la recherche du coffre », mes signes, Clément l'a ouvert ; pas d'énigme avant", t.slice(0, 260));
@@ -132,11 +133,11 @@ const capt = async (p, nom) => { if (!CAP) return; await p.evaluate(() => docume
     await p.clock.fastForward(30000); await p.clock.runFor(500);
     await p.evaluate(() => { const b = document.querySelector(".gp-piste .t-coffre"); b.style.pointerEvents = "auto"; b.click(); }); await p.waitForTimeout(2200);
     const r4 = await p.evaluate(() => ({ rev: (document.querySelector(".cof-rev") || {}).textContent || "", tr: COFFRE.trouve }));
-    ok(r4.tr && /La Coupe est reforgée/.test(r4.rev) && r4.rev.includes("FIN-INVENTÉE") && /2e/.test(r4.rev), "✅ trouvé : cérémonie « La Coupe est reforgée », fin de l'histoire, 2e (Clément l'avait ouvert avant)", r4.rev.slice(0, 200));
+    ok(r4.tr && /La Coupe est reforgée/.test(r4.rev) && r4.rev.includes("FIN-INVENTÉE") && /2e/.test(r4.rev) && /Clément a été plus rapide \(45 s\)/.test(r4.rev) && /va au plus rapide/.test(r4.rev), "✅ trouvé : cérémonie « La Coupe est reforgée », fin de l'histoire, 2e : « Clément a été plus rapide (45 s) »", r4.rev.slice(0, 260));
     const tq = req.find(c => c.action === "coffreTrouve"); ok(tq && tq.circuit === FAUX_CI && Number(tq.jeton) === E.depuis, "la trouvaille part avec la carte et le jeton de la période en cours");
     await capt(p, "6-ceremonie" + sfx);
     await p.evaluate(() => document.querySelectorAll(".cof-rev").forEach(x => x.remove()));
-    t = await jeux(p); ok(/Coffre ouvert/.test(t) && /La fin/.test(t), "🎮 Jeux : « Coffre ouvert en … · 2e » et « 📜 La fin »", t.slice(0, 200));
+    t = await jeux(p); ok(/Coffre ouvert/.test(t) && /La fin/.test(t) && /Clément a été plus rapide/.test(t) && /en tête \(provisoire\)/.test(t), "🎮 Jeux : « Coffre ouvert en … · 2e », « Clément a été plus rapide », liste « en tête (provisoire) » et « 📜 La fin »", t.slice(0, 300));
     await clic(p, "[data-cof-rev]"); await p.waitForTimeout(300); await capt(p, "7-fin" + sfx);
     ok(await p.evaluate(() => (document.querySelector(".cof-rb") || {}).textContent || "").then(x => x.includes("FIN-INVENTÉE")), "« 📜 La fin » relit la fin de l'histoire");
     ok(!err.length, "0 erreur JS (" + err.join(" | ") + ")");
@@ -147,7 +148,7 @@ const capt = async (p, nom) => { if (!CAP) return; await p.evaluate(() => docume
   { const { ctx, p, err } = await page(b, { quand: "2027-12-21T10:00:00", admin: true, session: { role: "admin" }, serveur: serveurCoffre({ etat: "ouvert", tr: [], cumul: 0 }) });
     const L = await p.evaluate(async () => { const h = htmlLegendes(false, D.personnes.map(x => x.nom), moiVrai(), "jeux"), d = document.createElement("div"); d.innerHTML = h; const c = d.querySelector('[data-lg="reforgee"]');
       return { c: !!c, flou: !!(c && c.querySelector(".lg-flou")), txt: c ? c.textContent : "", ex: (d.querySelector('[data-lg="explorateur"]') || {}).textContent || "" }; });
-    ok(L.c && L.flou && /premier à ouvrir le coffre/.test(L.txt) && /coffre/.test(L.ex), "💎 Légende « 🏆 La Coupe reforgée » (récompense floue) ; 🗺️ Explorateur compte le coffre", L);
+    ok(L.c && L.flou && /plus rapide à ouvrir le coffre/.test(L.txt) && !/premier à ouvrir/.test(L.txt) && /coffre/.test(L.ex), "💎 Légende « 🏆 La Coupe reforgée » (récompense floue) ; 🗺️ Explorateur compte le coffre", L);
     const lg = await p.evaluate(() => { stock.set("versus.podMode", "jeux"); stock.set("versus.jxOnglet", "objets"); JX_OBJ.sous = "legendes"; montrerVue("trophees"); rendreTrophees(); return new Promise(r => setTimeout(() => { const c = document.querySelector('[data-lg="reforgee"]'); if (c) c.scrollIntoView({ block: "center" }); r(!!c); }, 700)); });
     await capt(p, "8-legende-clair"); ok(lg, "la carte de la Légende s'affiche dans 🎖️ Butin › 💎 Légendes (admin)");
     await p.evaluate(() => apercuCoffre()); await p.waitForTimeout(900);
@@ -158,9 +159,22 @@ const capt = async (p, nom) => { if (!CAP) return; await p.evaluate(() => docume
     await p.evaluate(() => { stock.set("versus.podMode", "jeux"); stock.set("versus.jxOnglet", "objets"); JX_OBJ.sous = "legendes"; montrerVue("trophees"); rendreTrophees(); return new Promise(r => setTimeout(() => { const c = document.querySelector('[data-lg="reforgee"]'); if (c) c.scrollIntoView({ block: "center" }); r(); }, 700)); });
     await capt(p, "8-legende-sombre"); await ctx.close(); }
 
+  /* ---------- 3 bis. ⏱️ le plus rapide gagne (Théo, 08/12/2026) : provisoire, puis final ; cérémonie « pour l'instant » ---------- */
+  { const { ctx, p, err } = await page(b, { quand: "2027-12-22T10:00:00", session: { role: "perso", nom: "Devlin" }, serveur: serveurCoffre({ etat: "ouvert", tr: [], cumul: 0 }) });
+    const r = await p.evaluate(() => { const d = document.createElement("div"), tr = [{ nom: "Kévin", j: 20271206, s: 420 }, { nom: "Clément", j: 20271220, s: 60 }, { nom: "Nicolas", j: 20271221, s: 60 }];
+      d.innerHTML = coffreTrouveursHTML({ trouveurs: tr, etat: "ouvert", final: false }); const prov = [...d.querySelectorAll("li")].map(x => x.textContent);
+      d.innerHTML = coffreTrouveursHTML({ trouveurs: tr, etat: "ouvert", final: true }); const fin = [...d.querySelectorAll("li")].map(x => x.textContent);
+      ceremonieCoffre({ rang: 1, temps: 50, final: false, revelation: "FIN-INVENTÉE", trouveurs: [{ nom: "Devlin", s: 50 }, { nom: "Clément", s: 60 }] });
+      const c1 = (document.querySelector(".cof-rev") || {}).textContent || "", eq1 = !!document.querySelector(".cof-rev [data-equiper], .cof-rev .btn.acc"); document.querySelectorAll(".cof-rev").forEach(x => x.remove());
+      return { prov, fin, c1, eq1 }; });
+    ok(/^⏱️Clément/.test(r.prov[0]) && /en tête \(provisoire\)/.test(r.prov[0]) && /^2eNicolas/.test(r.prov[1]) && /^3eKévin/.test(r.prov[2]), "Kévin 7 min puis Clément 1 min : Clément en tête (provisoire) ; à temps égal, le premier arrivé (Clément avant Nicolas)", r.prov);
+    ok(/^🏆Clément/.test(r.fin[0]) && /🏆 gagnant/.test(r.fin[0]) && !r.fin.join().includes("provisoire"), "final : « 🏆 gagnant », plus de « provisoire »", r.fin);
+    ok(/tu es le plus rapide pour l'instant/.test(r.c1) && /Si personne ne fait mieux/.test(r.c1) && !r.eq1, "cérémonie, 1er mais pas final : « tu es le plus rapide pour l'instant », pas encore d'objet à équiper", r.c1.slice(0, 200));
+    ok(!err.length, "0 erreur JS (" + err.join(" | ") + ")"); await ctx.close(); }
+
   /* ---------- 4. fin de la chasse ---------- */
-  { const { ctx, p, err } = await page(b, { quand: "2028-01-01T10:00:00", session: { role: "perso", nom: "Devlin" }, serveur: Object.assign(serveurCoffre({ etat: "fini", tr: [{ nom: "Clément", j: 20271220, s: 2711 }], cumul: 0 }), { coffre: (c, now) => ({ ok: true, maintenant: now, coffre: { etat: "fini", cartes: CAL, trouve: false, lance: false, actif: false, cumul: 0, trouveurs: [{ nom: "Clément", j: 20271220, s: 2711 }], premier: "Clément", revelation: REV } }) }) });
-    const t = await jeux(p); ok(/La chasse est finie/.test(t) && /Clément a ouvert le coffre le premier/.test(t) && /La fin/.test(t), "1/1/2028 : « La chasse est finie », le premier, et la fin pour tous", t.slice(0, 200));
+  { const { ctx, p, err } = await page(b, { quand: "2028-01-01T10:00:00", session: { role: "perso", nom: "Devlin" }, serveur: Object.assign(serveurCoffre({ etat: "fini", tr: [{ nom: "Clément", j: 20271220, s: 2711 }], cumul: 0 }), { coffre: (c, now) => ({ ok: true, maintenant: now, coffre: { etat: "fini", cartes: CAL, trouve: false, lance: false, actif: false, cumul: 0, trouveurs: [{ nom: "Clément", j: 20271220, s: 2711 }], premier: "Clément", final: true, revelation: REV } }) }) });
+    const t = await jeux(p); ok(/La chasse est finie/.test(t) && /Clément a été le plus rapide \(45 min 11 s\)/.test(t) && /🏆 gagnant/.test(t) && !/provisoire/.test(t) && /La fin/.test(t), "1/1/2028 : « La chasse est finie », le plus rapide « 🏆 gagnant », et la fin pour tous", t.slice(0, 260));
     await capt(p, "9-fini-clair"); ok(!err.length, "0 erreur JS (" + err.join(" | ") + ")"); await ctx.close(); }
 
   await b.close();

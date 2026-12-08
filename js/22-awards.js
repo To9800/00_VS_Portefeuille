@@ -22,7 +22,7 @@ function awNomCarte(c) { const G = GPS[c] || {}; return (G.drap ? G.drap + " " :
 function awQuand(c) { const i = CAL_GP.indexOf(c); return i < 0 ? "Chauffe · déc. 2026" : AW_MOIS[i] + " 2027"; }
 /** les 12 grands jeux du mois (un par mois, clé = le mois) : nom et image quand le jeu existe ; sinon « le grand jeu de <mois> » (à compléter quand il sera construit,
  *  avec son image img/awards/jeu-<mois>.webp faite par outils-tests/photos-awards.js). La même liste côté serveur : VS_AW_JEUX (Awards.js). */
-const AW_GROS = { 202701: ["🪱", "Chevaucher le ver"], 202702: ["🦉", "Le hibou postal"], 202703: ["🦩", "Le croquet de la Reine"], 202704: ["💍", "L'Anneau invisible"], 202705: ["🪨", "Les montagnes flottantes"], 202706: ["🚀", "L'assaut du croiseur"], 202707: ["🍳", "Le coup de feu"], 202708: ["🔦", "La fuite"] };
+const AW_GROS = { 202701: ["🪱", "Chevaucher le ver"], 202702: ["🦉", "Le hibou postal"], 202703: ["🦩", "Le croquet de la Reine"], 202704: ["💍", "L'Anneau invisible"], 202705: ["🪨", "Les montagnes flottantes"], 202706: ["🚀", "L'assaut du croiseur"], 202707: ["🍳", "Le coup de feu"], 202708: ["🔦", "La fuite"], 202709: ["⛵", "La traversée"] };
 const AW_MOIS_LONG = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 function awJeux() { return Array.from({ length: 12 }, (_, i) => String(202701 + i)); }
 function awNomJeu(k) { const g = AW_GROS[k], i = Number(k) % 100 - 1; return g ? g[0] + " " + g[1] : "🎮 Le grand jeu de " + (AW_MOIS_LONG[i] || "?"); }

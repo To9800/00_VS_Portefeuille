@@ -62,6 +62,7 @@ function htmlApercus() {
     return '<button type="button" class="adm-mois' + (m[3] ? " jeu" : "") + '" ' + attr + ' title="Sort le ' + sortieApercu(id) + " · proposé jusqu'au " + finLisible(id) + '"><i aria-hidden="true">' + m[0] + "</i><b>" + m[1] + "</b><small>" + m[2] + "</small></button>"; }).join("") + "</div>";
   if (apercuVisible("sem1")) h += '<div class="adm-etiq">🎯 Petit jeu du mois</div>' + admTuile('data-basem="1"', "🎯", "Les petits jeux de 2027", "un par mois (dès le 8), ceux qui sont prêts, jouables : rien n'est envoyé",
     '<em class="fin">→ ' + sortieApercu("sem1") + "<small>fin " + finLisible("sem1") + "</small></em>");
+  if (apercuVisible("votenoel")) h += '<div class="adm-etiq">🎄 Noël 2026</div>' + admTuile('data-bavn="1"', "🗳️", "Le jeu de Noël préféré", "le vote du 25 au 31 décembre : 16 duels entre les 17 jeux de Noël ; rien n'est envoyé", '<em class="fin">→ 25/12<small>résultats 1/1</small></em>');
   h += '<div class="adm-etiq">🏆 Fin de saison</div>' + admTuile('data-baaw="1"', "🏆", "Versus Awards 2027", "le vote du 15 décembre 2027 : cartes 2D et 3D, petit jeu de l'année ; rien n'est envoyé", '<em class="fin">→ 15/12/27<small>fin 31/12/27</small></em>');
   if (janv.length) h += '<div class="adm-etiq">📅 ' + (avant ? "Avant le 1<sup>er</sup> janvier" : "Sortis en janvier") + "</div>" + janv.map(a => admTuile(a[1] + '="1"', a[2], a[3], a[4],
     '<em class="fin">→ ' + sortieApercu(a[0]) + "<small>fin " + finLisible(a[0]) + "</small></em>")).join("");
@@ -185,6 +186,7 @@ function brancherBlocAdmin(blk) {
     else if (ds.bafete) admLancer("fete", apercuFeteChauffe);
     else if (ds.bacoupe) admLancer("coupe", apercuCoupe);
     else if (ds.baacc) admLancer("acc", apercuAccessoires);
+    else if (ds.bavn) admLancer("votenoel", () => ouvrirVoteNoel({ apercu: true }));   // 🗳️ js/25-vote-noel.js
     else if (ds.baaw) admLancer("", () => ouvrirAwards({ apercu: true }));   // 🏆 js/22-awards.js
     else if (ds.basem) admLancer("sem1", () => { if (typeof apercuSemaine === "function") apercuSemaine(); });   // 🎯 js/17-semaine.js
     else if (ds.baavent) admLancer("avent", () => { if (typeof apercuAvent === "function") apercuAvent(); });

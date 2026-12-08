@@ -295,7 +295,7 @@ function roleAdminServeur() { return typeof D !== "undefined" && !!D && !!D.sess
 /** v21.65 · chaque aperçu admin : sa date de sortie (le jour où les joueurs le découvrent) et sa fin. Sans « fin », il disparaît un mois après sa sortie
     (on ne garde pas d'archives longues). mj1…mj12 : le mini-jeu de chaque mois de 2027 (octobre : le ticket d'or). */
 const APERCUS = Object.assign({
-  avent: { sortie: "2026-12-01", fin: "2026-12-25", lib: "24/12" },
+  avent: { sortie: "2026-12-01", fin: "2026-12-25", lib: "24/12" }, votenoel: { sortie: "2026-12-25", fin: "2027-01-08", lib: "25/12" },   // 🗳️ le vote de Noël (js/25-vote-noel.js)
   circuits: { sortie: "2027-01-01" }, rideau: { sortie: "2027-01-01", lib: "janv." }, fete: { sortie: "2027-01-01", lib: "janv." },
   coupe: { sortie: "2027-01-01" }, acc: { sortie: "2027-01-01" },
   sem1: { sortie: "2027-01-08", lib: "8/1" }   // 🎯 les petits jeux de 2027 (js/17-semaine.js, js/23-pj.js)

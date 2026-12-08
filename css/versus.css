@@ -3691,6 +3691,42 @@ body.sem-ouvert > *:not(.sem-ov):not(.toast) { display: none !important; }   /* 
 .aw-mots { margin: 6px 0 0; padding-left: 18px; color: var(--ink-2); font-size: 13.5px; line-height: 1.45; }
 .aw-stats .btn { margin-top: 6px; }
 @media (prefers-reduced-motion: reduce) { .aw-c, .aw-barre i { transition: none; } }
+/* 🗳️ (Théo, 08/12/2026) LE VOTE DE NOËL 2026 (js/25-vote-noel.js) : le bandeau sous le calendrier, le bouton dans le calendrier, les duels de deux jeux, le podium */
+.vn-zone { min-width: 0; margin: 0 0 10px; } .vn-zone:empty { display: none; }
+#v-trophees.jx-jeux > .vn-zone { order: 3; margin: 0; }
+#v-trophees:is(.jx-bourse, .jx-vitrine) > .vn-zone, #v-trophees.jx-jeux:not(.jxo-jouer) > .vn-zone { display: none; }
+.vn-band { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 14px; border: 1px solid #E7C35A;
+  background: radial-gradient(120% 140% at 0% 0%, #1C8A55, #0E5A36 55%, #083A23); color: #fff; -webkit-tap-highlight-color: transparent; }
+.vn-band.fait { background: var(--panel); color: var(--ink); border-color: var(--rule); }
+.vn-band:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.vn-bi { flex: none; font-size: 26px; line-height: 1; }
+.vn-bt { flex: 1; min-width: 0; display: grid; gap: 2px; } .vn-bt b { font-size: 15px; line-height: 1.25; } .vn-bt small { font-size: 12.5px; line-height: 1.3; opacity: .9; }
+.vn-band.fait .vn-bt small { color: var(--ink-3); opacity: 1; }
+.vn-band .rp-f { flex: none; font-size: 22px; opacity: .85; }
+.vn-avent { all: unset; box-sizing: border-box; cursor: pointer; display: block; width: 100%; margin: 8px 0 4px; padding: 10px 12px; border-radius: 12px; text-align: center; background: #FFE596; color: #4A0912; font: 800 14px/1.25 var(--f-text); }
+.vn-avent:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.vn-icos { margin: 0 0 12px; font-size: 22px; line-height: 1.5; text-align: center; letter-spacing: .04em; }
+.vn-duo { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: 4px; }
+.vn-vs { align-self: center; font: italic 900 13px/1 var(--f-display); color: var(--ink-3); letter-spacing: .06em; }
+.vn-c { all: unset; box-sizing: border-box; cursor: pointer; display: block; min-width: 0; border-radius: 14px; overflow: hidden; border: 2px solid var(--rule); background: var(--panel); transition: transform .25s, opacity .25s, border-color .2s; -webkit-tap-highlight-color: transparent; }
+.vn-c img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; background: #14244D; }
+.vn-cn { display: block; min-height: 4.1em; padding: 6px 7px 8px; font: 700 13px/1.25 var(--f-text); color: var(--ink); }
+.vn-cn i { font-style: normal; margin-right: 3px; } .vn-cn small { display: block; margin-top: 2px; font-weight: 500; font-size: 11.5px; color: var(--ink-3); }
+.vn-c:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.vn-c.pris { border-color: var(--gold); transform: scale(1.03); } .vn-c.perdu { opacity: .35; transform: scale(.96); }
+.aw-champ.vn-champ img { width: 62%; max-width: 230px; margin: 6px auto 0; aspect-ratio: 4 / 5; }
+.vn-fin { margin: 6px 0 0; color: var(--ink-2); font-size: 14px; }
+.vn-pod { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 6px; margin: 8px 0 4px; }
+.vn-pod figure { margin: 0; min-width: 0; } .vn-pod .p1 { order: 2; } .vn-pod .p2 { order: 1; } .vn-pod .p3 { order: 3; }
+.vn-pod img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 10px; border: 1px solid var(--rule); background: #14244D; }
+.vn-pod .p1 img { border: 3px solid var(--gold); }
+.vn-pod .p2 img { width: 88%; margin: 0 auto; } .vn-pod .p3 img { width: 80%; margin: 0 auto; }
+.vn-pod figcaption { padding: 4px 1px 0; font-size: 12.5px; line-height: 1.25; text-align: center; overflow-wrap: anywhere; } .vn-pod figcaption b { display: block; }
+.vn-pod figcaption small { display: block; margin-top: 2px; color: var(--ink-3); font-size: 11.5px; }
+.vn-lt { margin: 14px 0 2px; font: 800 14px/1.2 var(--f-text); }
+.vn-stats h4 small { display: block; margin-top: 2px; color: var(--ink-3); font: 600 12px/1.3 var(--f-text); }
+.vn-ferme { display: block; width: 100%; margin-top: 12px; }
+@media (prefers-reduced-motion: reduce) { .vn-c { transition: none; } }
 
 /* 🔎 L'enquête des cartes 3D (05/12/2026, js/24-enquete.js) : mêmes codes que les cases de l'Avent (texte clair sur la nuit bleue) */
 .enq { text-align: left; }

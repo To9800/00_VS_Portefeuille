@@ -69,7 +69,7 @@ function jxSemaineAFaire() {
     return semSemaines().some(S => S.jeu && semEtatDe(S) === "ouvert" && typeof R[S.cle] !== "number"); } catch (e) { return false; }
 }
 function jxAFaire() {
-  try { return (typeof aventCaseAttend === "function" && aventCaseAttend()) || jxSemaineAFaire() || (typeof mjAFaire === "function" && mjAFaire()); } catch (e) { return false; }
+  try { return (typeof aventCaseAttend === "function" && aventCaseAttend()) || jxSemaineAFaire() || (typeof mjAFaire === "function" && mjAFaire()) || (typeof vnAFaire === "function" && vnAFaire()); } catch (e) { return false; }   // 🗳️ + le vote de Noël pas encore fait (25-31/12, js/25-vote-noel.js)
 }
 function htmlSwitchJeux() {
   const m = jxMode(), b = (id, lib, aria) => '<button type="button" data-jx="' + id + '" aria-pressed="' + (m === id) + '" aria-label="' + aria + '">' + lib + "</button>";
@@ -496,7 +496,7 @@ function jxDonnees() {
 function htmlJeuxOnglet() {
   const o = jxOnglet();
   if (o === "classement") return JX_ARCHV.on ? '<button type="button" class="jx-retour" data-jx-archv="0">‹ Retour au classement</button>' + htmlArchivesJeux() : (typeof htmlSaisonJeux === "function" ? htmlSaisonJeux() : "") + (typeof jxsSaison === "function" && jxsSaison() && typeof jxsVisible === "function" && jxsVisible() ? "" : htmlClassementJeux()) +   /* v22.08 : 🎮 la saison 2027 en haut ; en 2027, le roi de Noël est dans 📜 Mois passés */ '<button type="button" class="jx-lien" data-jx-archv="1"><span>📜 <b>Mois passés</b><small>les jeux de chaque mois, figés pour toujours</small></span><i aria-hidden="true">›</i></button>';
-  if (o === "stats") return (typeof htmlAwardsStats === "function" ? htmlAwardsStats() : "") + (typeof htmlStatsJeux === "function" ? htmlStatsJeux() : htmlStatsNoel());   // v22.14 : 🏆 les résultats des Versus Awards (à partir du 1/1/2028) ; 📊 (05/12/2026) dès le 1/1/2027, les stats des jeux 2027 (js/20-saison-jeux.js), Noël dans 📜 Mois passés
+  if (o === "stats") return (typeof htmlVoteNoelStats === "function" ? htmlVoteNoelStats() : "") + (typeof htmlAwardsStats === "function" ? htmlAwardsStats() : "") + (typeof htmlStatsJeux === "function" ? htmlStatsJeux() : htmlStatsNoel()) + (typeof htmlVoteNoelStats === "function" ? htmlVoteNoelStats(true) : "");   // 🗳️ le vote de Noël 2026 : en haut en janvier 2027, en bas ensuite (js/25-vote-noel.js)   // v22.14 : 🏆 les résultats des Versus Awards (à partir du 1/1/2028) ; 📊 (05/12/2026) dès le 1/1/2027, les stats des jeux 2027 (js/20-saison-jeux.js), Noël dans 📜 Mois passés
   if (o === "objets") return htmlObjetsJeux();
   return "";
 }

@@ -7,8 +7,8 @@
    surcharge qui accélère sans fin. Le moteur (sans dessin) est la copie EXACTE de celui du serveur (versus/Croiseur.js) : le serveur rejoue chaque partie
    à partir des seuls gestes (l'endroit visé par le doigt) et trouve le même score (contrôlé par les tests).
    Fluidité : décor, croiseur et tirs dessinés une fois puis recopiés (aucun flou ni ombre de canvas), définition qui baisse toute seule si l'appareil peine.
-   Immersion (commandant masqué, respiration, musique qui monte à chaque blindage) et incursion de la semaine 4 (les vers des sables) : derrière les drapeaux
-   CR_IMMERSION et CR_INCURSION, éteints tant que Théo ne les a pas validés (l'aperçu admin peut les essayer).
+   Immersion (commandant masqué, respiration, musique qui monte à chaque blindage) : derrière le drapeau CR_IMMERSION, éteint tant que Théo ne l'a pas
+   validée (l'aperçu admin peut l'essayer). Pas de fantômes (décision du 05/12/2026 pour les nouveaux jeux).
    Aucun texte de règle du serveur ici (il arrive par MJ.courant.contenu). Aucun montant, aucun point au championnat. */
 (function () {
   "use strict";
@@ -18,7 +18,7 @@
    La partie est la même pour tous : une PARTITION écrite à la main (l'éditeur de vagues, plus bas), puis la surcharge qui accélère sans fin. */
 function vsCrMoteur_() {
   const PAS = 1 / 60, F = 16, W = 360, H = 640, VIES = 3, VJ = 13 * F, RJ = 4 * F, RG = 18 * F, CADENCE = 6, VT = 15 * F, INVUL = 100, RETOUR = 600, NETTOIE = 70 * F;
-  const XMIN = 14 * F, XMAX = 346 * F, YMIN = 250 * F, YMAX = 616 * F, X0 = 180 * F, Y0 = 560 * F, COQUE = 118 * F, TRACE = 12, TRACE_MAX = 4 * 60 * 60;
+  const XMIN = 14 * F, XMAX = 346 * F, YMIN = 250 * F, YMAX = 616 * F, X0 = 180 * F, Y0 = 560 * F, COQUE = 118 * F;
   const PTS = { coque: 1, tourelle: 25, mine: 6, chasseur: 10, frole: 2 };
   /* les 4 tourelles (destructibles : elles reviennent 10 s plus tard, plus solides) et le canon du milieu (indestructible) : x, y en pixels */
   const SOURCES = [[42, 106], [112, 112], [248, 112], [318, 106], [180, 126]];
@@ -180,7 +180,7 @@ function vsCrMoteur_() {
   134.2 essaim forme=1 x=240 n=5 v=210 vx=-30 tir=320 vt=300
   136.6 laser x=40 a=150 w=26 alerte=1 duree=1.3
   136.6 laser x=320 a=210 w=26 alerte=1 duree=1.3
-  138.4 eventail src=4 n=24 ecart=6 trou=10 large=3 v=190 rot=-8 rep=6 tous=0.25
+  138.4 eventail src=4 n=24 ecart=6 trou=10 large=4 v=190 rot=-8 rep=6 tous=0.25
   140.0 mine x=180 v=130 amp=120 per=2.6 rep=3 tous=0.6
   141.4 eventail src=0 n=5 ecart=9 v=260 vise=1 rep=3 tous=0.45
   141.6 eventail src=3 n=5 ecart=9 v=260 vise=1 rep=3 tous=0.45
@@ -199,7 +199,7 @@ function vsCrMoteur_() {
   153.0 essaim forme=3 x=100 n=6 v=250 vx=0 tir=300 vt=320
   153.6 essaim forme=3 x=260 n=6 v=250 vx=0 tir=300 vt=320
   155.4 eventail src=4 n=26 ecart=5 trou=10 large=4 v=190 rot=8 rep=6 tous=0.25
-  157.4 laserh y=200 a=630 trou=-1 tw=74 w=18 alerte=0.9 duree=1.4
+  157.4 laserh y=200 a=630 trou=180 tw=96 w=18 alerte=1.1 duree=1.6
   159.0 fin
   `;
   const TEMPS = { tous: 1, duree: 1, alerte: 1, per: 1 };
@@ -221,17 +221,16 @@ function vsCrMoteur_() {
   const P = lirePartition(PARTITION);
   const SURCHARGE = 14;   // à chaque tour de la surcharge : 14 % de vitesse en plus, annonces plus courtes, rayons plus larges et passages plus étroits (5 px) : même le meilleur finit par tomber
 
-  function nouvelle(o) {
-    o = o || {};
-    const S = { t: 0, x: X0, y: Y0, tx: X0, ty: Y0, vies: VIES, pts: 0, fin: false, inv: 0, ip: 0, tour: 0, base: 0, phase: 0, acc: 100, var: o.variante ? 1 : 0,
-      b: [], p: [], bo: [], la: [], mi: [], ch: [], ve: [], tu: SOURCES.map((s, i) => ({ x: s[0] * F, y: s[1] * F, hp: i < 4 ? 14 : 0, max: i < 4 ? 14 : 0, niv: 0, mort: -1, fixe: i === 4 })),
-      tourelles: 0, mines: 0, chasseurs: 0, frole: 0, touche: 0, coque: 0, ev: [], tr: [], anv: [], leger: false, rj: RJ, nid: 0 };
+  function nouvelle() {
+    const S = { t: 0, x: X0, y: Y0, tx: X0, ty: Y0, vies: VIES, pts: 0, fin: false, inv: 0, ip: 0, tour: 0, base: 0, phase: 0, acc: 100,
+      b: [], p: [], bo: [], la: [], mi: [], ch: [], tu: SOURCES.map((s, i) => ({ x: s[0] * F, y: s[1] * F, hp: i < 4 ? 14 : 0, max: i < 4 ? 14 : 0, niv: 0, mort: -1, fixe: i === 4 })),
+      tourelles: 0, mines: 0, chasseurs: 0, frole: 0, touche: 0, coque: 0, ev: [], leger: false, rj: RJ, nid: 0 };
     return S;
   }
   /** une copie pour essayer un geste sans toucher à la vraie partie */
   function copie(S) {
     const c = a => a.map(o => Object.assign({}, o));
-    return Object.assign({}, S, { b: c(S.b), p: c(S.p), bo: c(S.bo), la: c(S.la), mi: c(S.mi), ch: c(S.ch), ve: c(S.ve), tu: c(S.tu), anv: S.anv.slice(), ev: [], tr: [] });
+    return Object.assign({}, S, { b: c(S.b), p: c(S.p), bo: c(S.bo), la: c(S.la), mi: c(S.mi), ch: c(S.ch), tu: c(S.tu), ev: [] });
   }
   const borne = (x, a, b) => x < a ? a : x > b ? b : x;
   /** la vitesse d'un réglage en tenant compte de la surcharge (entiers) */
@@ -318,8 +317,6 @@ function vsCrMoteur_() {
       if (o.y > (H + 30) * F || o.x < -60 * F || o.x > (W + 60) * F) { S.ch.splice(k, 1); continue; }
       if (o.tir && !o.fait && o.y >= o.tir) { o.fait = 1; tir(S, o.x, o.y + 8 * F, 128, o.vt, 5); }
       const ex = S.x - o.x, ey = S.y - o.y; if (ex * ex + ey * ey <= R2(11 * F, rj)) toucher(S, 'chasseur'); }
-    // 🪱 l'incursion (semaine 4, si elle est allumée) : des vers géants jaillissent des dunes et avalent tous les tirs qui les touchent
-    if (S.var) vers(S);
     if (S.leger) return;
     // les tourelles reviennent, plus solides
     for (let k = 0; k < 4; k++) { const o = S.tu[k]; if (o.hp <= 0 && o.mort >= 0 && S.t >= o.mort + RETOUR) { o.niv++; o.max = 14 + 8 * o.niv; o.hp = o.max; o.mort = -1; S.ev.push('retour:' + k); } }
@@ -332,24 +329,11 @@ function vsCrMoteur_() {
         if (o.hp <= 0) { o.mort = S.t; S.tourelles++; S.pts += PTS.tourelle; S.ev.push('tourelle:' + q); } } }
       for (let q = S.mi.length - 1; q >= 0 && !pris; q--) { const o = S.mi[q], ex = p.x - o.x, ey = p.y - o.y; if (ex * ex + ey * ey <= 15 * 15 * F * F) { pris = true; S.pts += PTS.coque; if (--o.hp <= 0) { S.mi.splice(q, 1); S.mines++; S.pts += PTS.mine; S.ev.push('mine-x'); } } }
       for (let q = S.ch.length - 1; q >= 0 && !pris; q--) { const o = S.ch[q], ex = p.x - o.x, ey = p.y - o.y; if (ex * ex + ey * ey <= 14 * 14 * F * F) { pris = true; S.pts += PTS.coque; if (--o.hp <= 0) { S.ch.splice(q, 1); S.chasseurs++; S.pts += PTS.chasseur; S.ev.push('chasseur-x'); } } }
-      if (!pris && S.var && avale(S, p.x, p.y)) pris = true;
       if (!pris && p.y <= COQUE) { pris = true; S.coque++; S.pts += PTS.coque; }
       if (!pris) gp.push(p);
     }
     S.p = gp;
-    if (S.t % TRACE === 0 && S.t <= TRACE_MAX) S.tr.push(tr(S.x / F / 4), tr(S.y / F / 4));
   }
-  /* 🪱 les vers des dunes (incursion de la semaine 4) : toutes les 12 s, un ver jaillit du bas, décrit une grande arche et replonge ; son corps (14 anneaux) avale les tirs */
-  const VER_T = 720, VER_D = 260, VER_N = 14, VER_R = 24 * F;
-  function teteVer(o, u) { return { x: o.x + tr(o.vx * u), y: (H + 40) * F - tr(o.vy * u) + tr(o.g * u * u / 2) }; }
-  function vers(S) {
-    if (S.t % VER_T === 240) { const k = tr(S.t / VER_T); S.ve.push({ x: (k % 2 ? 330 : 30) * F, vx: (k % 2 ? -1 : 1) * 20, vy: 128, g: 1, n: S.t, id: ++S.nid }); S.ev.push('ver'); }
-    for (let k = S.ve.length - 1; k >= 0; k--) { if (S.t - S.ve[k].n > VER_D + VER_N * 4) S.ve.splice(k, 1); }
-    S.anv = []; for (const o of S.ve) for (const a of anneaux(S, o)) S.anv.push(a);
-    if (S.anv.length) S.b = S.b.filter(b => !avale(S, b.x, b.y));
-  }
-  function anneaux(S, o) { const L = []; for (let j = 0; j < VER_N; j++) { const u = S.t - o.n - j * 4; if (u >= 0 && u <= VER_D) L.push(teteVer(o, u)); } return L; }
-  function avale(S, x, y) { const A = S.anv || []; for (let k = 0; k < A.length; k++) { const ex = x - A[k].x, ey = y - A[k].y; if (ex * ex + ey * ey <= VER_R * VER_R) return true; } return false; }
 
   /* codage compact des gestes : des entiers, 5 bits par caractère (le 6e dit « la suite continue ») ; les écarts sont repliés (0, -1, 1, -2… → 0, 1, 2, 3…) */
   function coder(L) { let s = ''; for (let j = 0; j < L.length; j++) { let n = Math.max(0, Math.floor(L[j])); do { let q = n % 32; n = Math.floor(n / 32); if (n > 0) q += 32; s += B64[q]; } while (n > 0); } return s; }
@@ -359,27 +343,23 @@ function vsCrMoteur_() {
   function coderGestes(runs) { const L = []; let px = 180, py = 560; for (const r of runs) { L.push(r[0], zz(r[1] - px), zz(r[2] - py)); px = r[1]; py = r[2]; } return coder(L); }
   function lireGestes(code) { const L = lire(code); if (!L || !L.length || L.length % 3 || L.length > 90000) return null; const R = []; let px = 180, py = 560;
     for (let j = 0; j < L.length; j += 3) { px += dz(L[j + 1]); py += dz(L[j + 2]); if (L[j] < 1 || px < -50 || px > 410 || py < -50 || py > 700) return null; R.push([L[j], px, py]); } return R; }
-  /** la trace du fantôme : la position toutes les 0,2 s (en pas de 4 px), en écarts repliés */
-  function coderTrace(T) { const L = []; let px = 45, py = 140; for (let j = 0; j < T.length; j += 2) { L.push(zz(T[j] - px), zz(T[j + 1] - py)); px = T[j]; py = T[j + 1]; } return coder(L); }
-  function lireTrace(s) { const L = lire(s); if (!L || L.length % 2) return null; const o = []; let px = 45, py = 140; for (let j = 0; j < L.length; j += 2) { px += dz(L[j]); py += dz(L[j + 1]); o.push([px * 4, py * 4]); } return o; }
   /** une partie rejouée depuis ses gestes → { pts, … } ou null si elle est illisible ou continue après sa fin */
-  function rejouer(code, maxPas, variante) {
+  function rejouer(code, maxPas) {
     const R = lireGestes(code); if (!R) return null;
     let tot = 0; for (const r of R) tot += r[0]; if (tot < 1 || tot > maxPas) return null;
-    const S = nouvelle({ variante: variante });
+    const S = nouvelle();
     for (const r of R) for (let q = 0; q < r[0]; q++) { if (S.fin) return null; pas(S, r[1], r[2]); S.ev.length = 0; }
     return bilan(S);
   }
-  function bilan(S) { return { pts: S.pts, vies: S.vies, fin: S.fin, pas: S.t, duree: S.t * PAS, tourelles: S.tourelles, mines: S.mines, chasseurs: S.chasseurs, frole: S.frole, coque: S.coque, phase: S.phase, tour: S.tour, fant: coderTrace(S.tr) }; }
-  return { PAS, F, W, H, VIES, VJ, RJ, RG, CADENCE, INVUL, RETOUR, SOURCES, PTS, XMIN, XMAX, YMIN, YMAX, COQUE, TRACE, VER_R, P, nouvelle, copie, pas, rejouer, bilan, coder, lire, coderGestes, lireGestes, coderTrace, lireTrace,
-    cosA, sinA, versA, tri, anneaux, lirePartition };
+  function bilan(S) { return { pts: S.pts, vies: S.vies, fin: S.fin, pas: S.t, duree: S.t * PAS, tourelles: S.tourelles, mines: S.mines, chasseurs: S.chasseurs, frole: S.frole, coque: S.coque, phase: S.phase, tour: S.tour }; }
+  return { PAS, F, W, H, VIES, VJ, RJ, RG, CADENCE, INVUL, RETOUR, SOURCES, PTS, XMIN, XMAX, YMIN, YMAX, COQUE, P, nouvelle, copie, pas, rejouer, bilan, coder, lire, coderGestes, lireGestes,
+    cosA, sinA, versA, tri, lirePartition };
 }
 /* MOTEUR-CROISEUR>> */
 
   const M = vsCrMoteur_(), F = M.F, PAS = M.PAS, VIES = M.VIES;
-  /* drapeaux à valider par Théo sur captures (éteints) : 🎭 l'immersion (commandant masqué, respiration lourde, musique qui monte d'une note à chaque blindage)
-     et 🪱 l'incursion de la semaine 4 (Dune × la galaxie : des vers géants jaillissent des dunes et avalent les tirs, à partir du 22) ; le serveur a les siens */
-  const CR_IMMERSION = false, CR_INCURSION = false, CR_INCURSION_JOUR = 22;
+  /* 🎭 l'immersion (commandant masqué, respiration lourde, musique qui monte d'une note à chaque blindage) : allumée (Théo, 08/12/2026 : « vas-y, mets-le ») */
+  const CR_IMMERSION = true;
   const IMG_MAX = .25, PAS_IMG = 15, LENT_MSG = "📵 Appareil trop lent : ferme d'autres applis puis reprends.";   // rattrapage : 0,25 s de jeu au plus par image (au-delà : pause)
   const MOIS_K = (() => { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; })();
   const CLE_RECORD = "versus.croiseurMeilleur." + MOIS_K;
@@ -403,7 +383,7 @@ function vsCrMoteur_() {
   const COULEURS = [{ coque: "#2B3142", fonce: "#141823", lum: "#FF3B3B" }, { coque: "#3A2F2B", fonce: "#1C1512", lum: "#FF8A2B" }, { coque: "#2F2742", fonce: "#151023", lum: "#C266FF" },
     { coque: "#3A3532", fonce: "#1B1816", lum: "#FFE81F" }, { coque: "#2A2A2E", fonce: "#121214", lum: "#7FE8FF" }];
 
-  /* ---------- les pilotes automatiques (aperçu admin : fantômes inventés ; tests : réglage de la difficulté et « toujours un passage ») ----------
+  /* ---------- les pilotes automatiques (tests : réglage de la difficulté et « toujours un passage ») ----------
      Un pilote ne voit un danger que « lat » pas après son apparition (0,25 s pour le « parfait »), change de cible au plus tous les « pas » pas
      (0,18 s pour le « parfait ») et, à chaque décision, essaie quelques endroits où poser le doigt : il rejoue en pensée la suite (moteur léger,
      sans rien de neuf) et garde celui qui tient le plus longtemps sans être touché (avec « marge » px de prudence) ; les moins bons visent moins bien
@@ -443,9 +423,9 @@ function vsCrMoteur_() {
     const f = S => { if (S.t >= prochain) { prochain = S.t + N.pas; cible = choisir(S); } return cible; };
     return f;
   }
-  /** une partie complète simulée (sans dessin) : { pts, duree, gestes (ce que l'appli enverrait), fant, pertes: [instant de chaque vie perdue, s] } */
-  function simuler(niv, graine, maxS, variante) {
-    const S = M.nouvelle({ variante }), p = pilote(niv, graine), runs = [], pertes = [], causes = []; let cur = null, n = 0;
+  /** une partie complète simulée (sans dessin) : { pts, duree, gestes (ce que l'appli enverrait), pertes: [instant de chaque vie perdue, s] } */
+  function simuler(niv, graine, maxS) {
+    const S = M.nouvelle(), p = pilote(niv, graine), runs = [], pertes = [], causes = []; let cur = null, n = 0;
     while (!S.fin && S.t < (maxS || 600) * 60) {
       const c = p(S); if (cur && c[0] === cur[0] && c[1] === cur[1]) n++; else { if (cur) runs.push([n, cur[0], cur[1]]); cur = c; n = 1; }
       const v = S.vies; M.pas(S, c[0], c[1]); if (S.vies < v) { pertes.push(+(S.t / 60).toFixed(2)); causes.push((S.ev.find(e => /^touche/.test(e)) || "").slice(7)); } S.ev.length = 0;
@@ -454,52 +434,21 @@ function vsCrMoteur_() {
     return Object.assign(M.bilan(S), { gestes: M.coderGestes(runs), pertes, causes });
   }
 
-  /* ---------- les fantômes des amis : leur meilleure partie (une position toutes les 0,2 s, calculée par le serveur), en silhouette pâle ---------- */
-  const moiNom = () => { try { return typeof moiVrai === "function" ? moiVrai() : (ETAT && ETAT.moi); } catch (e) { return ""; } };
-  let FANT_SRV = [], MON_SRV = null, FANT_T = 0, MON_APERCU = null, FANT_APERCU = null;
-  async function chargerFantomes(force) {
-    if (window.__CROISEUR_SANS_ENVOI || (!force && Date.now() - FANT_T < 30000)) return; FANT_T = Date.now();
-    try { const r = typeof posterAdmin === "function" ? await posterAdmin({ action: "croiseur", op: "etat", fantomes: 1 }, 15000) : null;
-      if (r && r.ok && Array.isArray(r.fantomes)) { FANT_SRV = r.fantomes; MON_SRV = r.monFantome && typeof r.monFantome.f === "string" ? r.monFantome : null; if (JEU && JEU.etat !== "jeu") JEU.amis = amisFantomes(); majChoixFant(); } } catch (e) { /* sans fantômes */ }
-  }
-  function fantomesApercu() {   // aperçu admin : trois pilotes INVENTÉS, joués par les pilotes automatiques (aucune vraie donnée), 70 s au plus (calcul court)
-    if (!FANT_APERCU) FANT_APERCU = [["Pilote A", "bon", 11], ["Pilote B", "moyen", 23], ["Pilote C", "debutant", 5]].map(([nom, niv, g]) => { const s = simuler(niv, g, 70); return { nom, n: s.pts, d: Math.round(s.duree), f: s.fant }; });
-    return FANT_APERCU;
-  }
-  const autresSrc = () => { const moi = moiNom(); return (window.__CROISEUR_SANS_ENVOI ? fantomesApercu() : FANT_SRV).filter(f => f && f.nom && f.nom !== moi && typeof f.f === "string"); };
-  function amisFantomes(tous) {
-    const prep = f => { const E = f && typeof f.f === "string" && M.lireTrace(f.f); return E && E.length ? { nom: String(f.nom || "toi"), n: +f.n || 0, d: +f.d || E.length * M.TRACE * PAS, E } : null; };
-    const mien = prep(window.__CROISEUR_SANS_ENVOI ? MON_APERCU : MON_SRV), autres = autresSrc().map(prep).filter(Boolean);
-    return (typeof mjFantomes === "function" ? mjFantomes(mien, autres, f => f.n, tous) : []).map(a => Object.assign(a, { hex: a.moi ? MJ_FANT_COUL.moi : MJ_FANT_COUL.or }));
-  }
-  function majChoixFant() { const J = JEU, z = J && J.o.querySelector(".cr-intro.on .mj-fant"); if (!z || typeof avFantChoix !== "function") return; try { avFantChoix(z, amisFantomes(true), majChoixFant); J.amis = amisFantomes(); } catch (e) { /* sans choix */ } }
-  /** où est le fantôme au pas T : { x, y } en pixels du terrain, a (opacité : il s'efface à la fin de sa partie), ou null */
-  function ouEstFantome(A, T) {
-    const E = A.E, u = T / M.TRACE, i = Math.floor(u);
-    if (i >= E.length - 1) { const k = (T - (E.length - 1) * M.TRACE) * PAS; return k < 1.2 && E.length ? { x: E[E.length - 1][0], y: E[E.length - 1][1], a: 1 - k / 1.2, fin: 1 } : null; }
-    const f = u - i, p = E[i], q = E[i + 1]; return { x: p[0] + (q[0] - p[0]) * f, y: p[1] + (q[1] - p[1]) * f, a: 1 };
-  }
-
   /* ---------- les dessins : l'espace du Côté obscur, le croiseur vu d'en dessous, les tirs (tout dessiné une fois puis recopié) ---------- */
   const PALIER = () => { try { const C = window.__CROISEUR_SANS_ENVOI ? window.__CROISEUR_C : (window.MJ || (typeof MJ !== "undefined" ? MJ : null) || {}).courant, s = C && C.etat && C.etat.scene; return clamp(+(s && s.palier) || 0, 0, 4); } catch (e) { return 0; } };
   function toile(w, h, k, f) { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k)); const x = c.getContext("2d"); x.setTransform(k, 0, 0, k, 0, 0); f(x); return c; }
   /** une lueur ronde (cœur blanc, puis la couleur), dessinée une fois par couleur */
   function lueur(J, coul, coeur) { const cle = "l" + coul + (coeur || ""); if (J.lut[cle]) return J.lut[cle];
     return (J.lut[cle] = toile(32, 32, 2, x => { const g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, coeur || "#FFFFFF"); g.addColorStop(.28, coeur || "#FFFFFF"); g.addColorStop(.4, coul); g.addColorStop(.7, coul + "55"); g.addColorStop(1, coul + "00"); x.fillStyle = g; x.fillRect(0, 0, 32, 32); })); }
-  /** le fond : nuit violette du Côté obscur, nébuleuse rouge, planète sombre au liseré, et (incursion) la planète de sable et ses dunes */
-  function fond(J, inc) {
+  /** le fond : nuit violette du Côté obscur, nébuleuse rouge, planète sombre au liseré */
+  function fond(J) {
     return toile(J.W, J.H, J.dpr, x => {
-      const W = J.W, H = J.H, g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#03040A"); g.addColorStop(.55, "#0B0716"); g.addColorStop(1, inc ? "#2A1A10" : "#14081A"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+      const W = J.W, H = J.H, g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#03040A"); g.addColorStop(.55, "#0B0716"); g.addColorStop(1, "#14081A"); x.fillStyle = g; x.fillRect(0, 0, W, H);
       const r = alea(61); for (let i = 0; i < 5; i++) { const cx = W * (.1 + r() * .8), cy = H * (.25 + r() * .5), R = W * (.25 + r() * .3), n = x.createRadialGradient(cx, cy, 0, cx, cy, R);
         n.addColorStop(0, i % 2 ? "rgba(150,20,40,.20)" : "rgba(90,30,140,.18)"); n.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = n; x.fillRect(0, 0, W, H); }
-      if (!inc) {   // une planète sombre en bas à droite, son liseré rouge
-        const R = W * .55, px = W * 1.02, py = H * 1.05; x.fillStyle = "#07060C"; x.beginPath(); x.arc(px, py, R, 0, 6.283); x.fill();
-        x.strokeStyle = "rgba(255,70,70,.35)"; x.lineWidth = 3; x.beginPath(); x.arc(px, py, R, 3.3, 4.75); x.stroke(); x.strokeStyle = "rgba(255,120,90,.12)"; x.lineWidth = 9; x.beginPath(); x.arc(px, py, R + 4, 3.35, 4.7); x.stroke();
-      } else {   // la planète de sable : l'horizon courbe, les dunes en bas
-        const R = W * 2.2, py = H + R - H * .2; const sg = x.createLinearGradient(0, H * .78, 0, H); sg.addColorStop(0, "#C98A4A"); sg.addColorStop(1, "#7A4A22");
-        x.fillStyle = sg; x.beginPath(); x.arc(W / 2, py, R, 0, 6.283); x.fill(); x.strokeStyle = "rgba(255,210,150,.5)"; x.lineWidth = 2; x.beginPath(); x.arc(W / 2, py, R, 3.6, 5.8); x.stroke();
-        x.strokeStyle = "rgba(90,50,20,.45)"; x.lineWidth = 1.5; for (let k = 0; k < 7; k++) { const y = H * (.84 + k * .025); x.beginPath(); x.moveTo(0, y); for (let i = 0; i <= 8; i++) x.quadraticCurveTo(W * (i + .5) / 8, y - 6 - (k % 3) * 2, W * (i + 1) / 8, y); x.stroke(); }
-      }
+      // une planète sombre en bas à droite, son liseré rouge
+      const R = W * .55, px = W * 1.02, py = H * 1.05; x.fillStyle = "#07060C"; x.beginPath(); x.arc(px, py, R, 0, 6.283); x.fill();
+      x.strokeStyle = "rgba(255,70,70,.35)"; x.lineWidth = 3; x.beginPath(); x.arc(px, py, R, 3.3, 4.75); x.stroke(); x.strokeStyle = "rgba(255,120,90,.12)"; x.lineWidth = 9; x.beginPath(); x.arc(px, py, R + 4, 3.35, 4.7); x.stroke();
     });
   }
   /** un champ d'étoiles (une tuile, recopiée en boucle : le chasseur monte vers le croiseur) */
@@ -544,13 +493,12 @@ function vsCrMoteur_() {
     });
   }
   /** le chasseur du joueur (une flèche argentée aux ailes en flèche, réacteur bleu) ; son cœur blanc = la seule zone qui compte */
-  function chasseur(g, X, Y, s, t, alpha, coul) {
+  function chasseur(g, X, Y, s, t, alpha) {
     g.save(); g.translate(X, Y); g.scale(s, s); g.globalAlpha = alpha;
-    const fant = !!coul;
-    if (!fant) { const fl = 6 + Math.sin(t * 40) * 2; g.fillStyle = "rgba(120,220,255,.85)"; g.beginPath(); g.moveTo(-4, 11); g.lineTo(0, 12 + fl); g.lineTo(4, 11); g.fill(); g.fillStyle = "#FFFFFF"; g.beginPath(); g.moveTo(-2, 11); g.lineTo(0, 13 + fl * .5); g.lineTo(2, 11); g.fill(); }
-    g.fillStyle = fant ? coul : "#D9E2F2"; g.strokeStyle = fant ? coul : "#5D6B85"; g.lineWidth = 1;
-    g.beginPath(); g.moveTo(0, -20); g.lineTo(5, -5); g.lineTo(18, 8); g.lineTo(17, 11); g.lineTo(6, 7); g.lineTo(4, 12); g.lineTo(-4, 12); g.lineTo(-6, 7); g.lineTo(-17, 11); g.lineTo(-18, 8); g.lineTo(-5, -5); g.closePath(); g.fill(); if (!fant) g.stroke();
-    if (!fant) { g.fillStyle = "#3BB8FF"; g.beginPath(); g.moveTo(0, -13); g.lineTo(2.6, -5); g.lineTo(-2.6, -5); g.fill(); g.fillStyle = "#FF3B3B"; g.fillRect(15, 7, 3, 2); g.fillRect(-18, 7, 3, 2); }
+    const fl = 6 + Math.sin(t * 40) * 2; g.fillStyle = "rgba(120,220,255,.85)"; g.beginPath(); g.moveTo(-4, 11); g.lineTo(0, 12 + fl); g.lineTo(4, 11); g.fill(); g.fillStyle = "#FFFFFF"; g.beginPath(); g.moveTo(-2, 11); g.lineTo(0, 13 + fl * .5); g.lineTo(2, 11); g.fill();
+    g.fillStyle = "#D9E2F2"; g.strokeStyle = "#5D6B85"; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(0, -20); g.lineTo(5, -5); g.lineTo(18, 8); g.lineTo(17, 11); g.lineTo(6, 7); g.lineTo(4, 12); g.lineTo(-4, 12); g.lineTo(-6, 7); g.lineTo(-17, 11); g.lineTo(-18, 8); g.lineTo(-5, -5); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = "#3BB8FF"; g.beginPath(); g.moveTo(0, -13); g.lineTo(2.6, -5); g.lineTo(-2.6, -5); g.fill(); g.fillStyle = "#FF3B3B"; g.fillRect(15, 7, 3, 2); g.fillRect(-18, 7, 3, 2);
     g.restore();
   }
   /** une tourelle sous la coque : dôme, canon tourné vers le bas, anneaux dorés selon sa solidité (elle revient plus solide) ; détruite : une épave qui fume */
@@ -611,7 +559,7 @@ function vsCrMoteur_() {
   const casque = '<svg class="cr-masque" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3C10 3 6 11 6 20c0 7 3 13 7 16h14c4-3 7-9 7-16C34 11 30 3 20 3Z" fill="#14121A" stroke="#4A4458"/><path d="M10 18h20" stroke="#FF3B3B" stroke-width="3" stroke-linecap="round"/><path d="M15 27h10M15 30h10M15 33h10" stroke="#3A3546" stroke-width="1.5"/></svg>';
   function ouvrirCroiseur() {
     if (JEU) return;
-    styleCroiseur(); chargerFantomes();
+    styleCroiseur();
     const o = document.createElement("div"); o.className = "cr-ov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "L'assaut du croiseur");
     o.innerHTML = '<canvas class="cr-cv" aria-hidden="true"></canvas>' +
       '<div class="cr-hud"><span class="cr-p" aria-live="polite">💥 0</span><span class="cr-ph">🔫 1/6</span><span class="cr-v" aria-label="Boucliers">❤️❤️❤️</span><button type="button" class="cr-x" aria-label="Fermer">✕</button></div>' +
@@ -620,8 +568,8 @@ function vsCrMoteur_() {
     document.body.appendChild(o); document.body.classList.add("cr-ouvert");
     const cv = o.querySelector("canvas"), g = cv.getContext("2d", { alpha: false });
     const J = JEU = { o, cv, g, S: null, raf: 0, dernier: 0, acc: 0, W: 1, H: 1, dpr: 1, s: 1, ox: 0, oy: 0, etat: "intro", pause: false, msgT: 0, flash: 0, secousse: 0,
-      parts: new Array(90), qual: 1, qn: 0, qs: 0, son: window.CR_SON_OFF || lire("versus.son") === "0" ? null : sonCroiseur(), amis: [], moisDepart: MOIS_K, palier: PALIER(),
-      lut: {}, couches: {}, runs: [], cible: [180, 560], voulue: [180, 560], doigt: null, nRun: 0, envoye: false, cout: 0, imm: CR_IMMERSION, inc: false, clav: {} };
+      parts: new Array(90), qual: 1, qn: 0, qs: 0, son: window.CR_SON_OFF || lire("versus.son") === "0" ? null : sonCroiseur(), moisDepart: MOIS_K, palier: PALIER(),
+      lut: {}, couches: {}, runs: [], cible: [180, 560], voulue: [180, 560], doigt: null, nRun: 0, envoye: false, cout: 0, imm: CR_IMMERSION, clav: {} };
     for (let i = 0; i < J.parts.length; i++) J.parts[i] = { x: 0, y: 0, vx: 0, vy: 0, v: 0, c: "#fff", r: 1 };
     try { J.reduit = matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("reduit"); } catch (e) { J.reduit = false; }
     const taille = () => { const r = o.getBoundingClientRect(), memes = r.width === J.W && r.height === J.H; J.dpr = Math.min(1.5, window.devicePixelRatio || 1) * J.qual; J.W = r.width; J.H = r.height; cv.width = Math.round(J.W * J.dpr); cv.height = Math.round(J.H * J.dpr);
@@ -654,26 +602,23 @@ function vsCrMoteur_() {
       '<p class="cr-base">❤️ 3 boucliers. Une nouvelle arme toutes les 22 secondes, puis tout à la fois. La partie est la même pour tous : apprends-la !</p>' +
       (pal ? '<p class="cr-pal">🛡️ ' + (pal >= 4 ? "Le croiseur est tombé : bravo à tous ! Il revient pour l'honneur." : pal + " blindage" + (pal > 1 ? "s" : "") + " sur 4 déjà tombé" + (pal > 1 ? "s" : "") + " : le croiseur a changé de couleur.") + "</p>" : "") +
       (K.regle && K.regle.length ? "<details class=\"cr-plus\"><summary>La règle complète</summary><ul>" + K.regle.map(l => "<li>" + esc2(l) + "</li>").join("") + "</ul></details>" : "") +
-      (ap ? '<div class="cr-essais"><small>🧪 Aperçu (à valider) :</small><label><input type="checkbox" data-cr-imm' + (J.imm ? " checked" : "") + '> 🎭 commandant masqué</label><label><input type="checkbox" data-cr-inc' + (J.inc ? " checked" : "") + '> 🪱 vers des sables</label></div>' : "") +
-      '<div class="avj-fant mj-fant" hidden></div>' +
+      (ap ? '<div class="cr-essais"><small>🧪 Aperçu :</small><label><input type="checkbox" data-cr-imm' + (J.imm ? " checked" : "") + '> 🎭 commandant masqué</label></div>' : "") +
       '<small>' + (rec ? "🏆 Ton record du mois : " + mille(rec) + " point" + (rec > 1 ? "s" : "") : "Première partie du mois") + (ap ? " · aperçu : rien n'est envoyé" : "") + "</small>" +
       '<button type="button" class="cr-go">🚀 Décoller</button></div>';
-    el.classList.add("on"); J.etat = "intro"; majChoixFant();
-    const ci = el.querySelector("[data-cr-imm]"), cn = el.querySelector("[data-cr-inc]");
-    if (ci) ci.addEventListener("change", () => { J.imm = ci.checked; }); if (cn) cn.addEventListener("change", () => { J.inc = cn.checked; J.couches = {}; });
+    el.classList.add("on"); J.etat = "intro";
+    const ci = el.querySelector("[data-cr-imm]");
+    if (ci) ci.addEventListener("change", () => { J.imm = ci.checked; });
     el.querySelector(".cr-go").addEventListener("click", () => { el.classList.remove("on"); demarrer(); });
   }
   function moisCourant() { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; }
-  /** l'incursion de la semaine 4 : seulement si le drapeau est allumé et à partir du 22 (ou essayée dans l'aperçu admin) */
-  function variante(J) { if (window.__CROISEUR_SANS_ENVOI) return J.inc ? 1 : 0; try { return CR_INCURSION && new Date().getDate() >= CR_INCURSION_JOUR ? 1 : 0; } catch (e) { return 0; } }
   function demarrer() {
-    const J = JEU; J.palier = PALIER(); J.couches = {}; J.var = variante(J); J.S = M.nouvelle({ variante: J.var }); J.etat = "jeu"; J.acc = 0; J.dernier = 0; J.gR = J.gJ = 0; J.pause = false; J.attendDoigt = false; J.o.classList.remove("en-pause");
-    J.moisDepart = moisCourant(); J.S.mois = J.moisDepart; J.amis = amisFantomes(); J.envoye = false; J.runs = []; J.nRun = 0; J.cible = [180, 560]; J.voulue = [180, 560]; J.doigt = null; J.test = false; J.vus = {}; J.flash = 0; J.secousse = 0;
+    const J = JEU; J.palier = PALIER(); J.couches = {}; J.S = M.nouvelle(); J.etat = "jeu"; J.acc = 0; J.dernier = 0; J.gR = J.gJ = 0; J.pause = false; J.attendDoigt = false; J.o.classList.remove("en-pause");
+    J.moisDepart = moisCourant(); J.S.mois = J.moisDepart; J.envoye = false; J.runs = []; J.nRun = 0; J.cible = [180, 560]; J.voulue = [180, 560]; J.doigt = null; J.test = false; J.vus = {}; J.flash = 0; J.secousse = 0;
     for (const p of J.parts) p.v = 0;
     maj(true);   // la première bulle (le geste + la 1re arme) vient avec la phase 1, au premier pas
     if (J.son && J.imm) J.son.musique(J.palier);
     if (!window.__CROISEUR_SANS_ENVOI) { const S = J.S;   // le jeton de départ : le serveur note SON heure maintenant (une partie sans départ noté, ou envoyée trop vite, ne compte pas)
-      S.depart = (async () => { try { const r = typeof posterAdmin === "function" ? await posterAdmin({ action: "croiseur", op: "debut", variante: J.var }, 15000) : null; return r && r.ok && r.jeton ? { ok: true, jeton: r.jeton } : { ok: false, message: r && r.erreur !== "reseau" && r.message || "" }; } catch (e) { return { ok: false, message: "" }; } })();
+      S.depart = (async () => { try { const r = typeof posterAdmin === "function" ? await posterAdmin({ action: "croiseur", op: "debut" }, 15000) : null; return r && r.ok && r.jeton ? { ok: true, jeton: r.jeton } : { ok: false, message: r && r.erreur !== "reseau" && r.message || "" }; } catch (e) { return { ok: false, message: "" }; } })();
       S.depart.then(d => { if (!d.ok && JEU === J && J.S === S && J.etat === "jeu") message("⚠️ " + (d.message ? esc2(d.message) + " Cette partie se joue, mais elle ne comptera pas." : "Le départ n'a pas pu être noté (pas de réseau ?) : cette partie se joue, mais elle ne comptera pas."), 4); }); }
   }
   function codeGestes(J) { return M.coderGestes(J.runs.concat(J.nRun ? [[J.nRun, J.cible[0], J.cible[1]]] : [])); }
@@ -711,7 +656,7 @@ function vsCrMoteur_() {
     }
     particules(J, dt); if (J.flash > 0) J.flash -= dt * 2.5; if (J.secousse > 0) J.secousse -= dt * 3;
     dessiner(J, now / 1000, dt);
-    const c = performance.now() - t0; J.cout = J.cout ? J.cout * .95 + c * .05 : c;
+    const c = performance.now() - t0; J.cout = J.cout ? J.cout * .95 + c * .05 : c; if (c > (J.coutMax || 0)) J.coutMax = c;   // le pire calcul d'une image (mesure de fluidité)
     J.raf = requestAnimationFrame(boucle);
   }
   /** la garde : si le jeu avance de moins de 85 % du temps réel pendant 3 s, l'appareil est trop lent : pause */
@@ -732,8 +677,10 @@ function vsCrMoteur_() {
     for (let i = 0; i < E.length; i++) {
       const k = E[i];
       if (k === "phase") { const P = PHASES[S.phase]; if (!P) continue; if (S.phase > 1 && J.son) J.son.alarme();
-        if (J.imm && COMMANDANT[S.phase]) { message('<span class="cr-cmd">' + casque + "<em>« " + esc2(COMMANDANT[S.phase]) + " »</em></span>" + esc2(P.bulle), 3.4); if (J.son) J.son.respire(); }
-        else if (S.phase === 1) message("👆 Glisse le doigt pour piloter : ton chasseur tire tout seul<small>" + esc2(P.bulle) + "</small>", 3.4);
+        const cmd = J.imm && COMMANDANT[S.phase] ? '<span class="cr-cmd">' + casque + "<em>« " + esc2(COMMANDANT[S.phase]) + " »</em></span>" : "";   // 🎭 le commandant masqué (allumé 08/12), AU-DESSUS de la consigne
+        if (cmd && J.son) J.son.respire();
+        if (S.phase === 1) message(cmd + "👆 Glisse le doigt pour piloter : ton chasseur tire tout seul<small>" + esc2(P.bulle) + "</small>", 3.4);
+        else if (cmd) message(cmd + esc2(P.bulle), 3.4);
         else message(esc2(P.bulle), 2.8);
         maj(true); }
       else if (k === "surcharge") { message("⚠️ Surcharge " + S.tour + " : le croiseur tire de plus en plus vite !", 2.4); if (J.son) J.son.alarme(); maj(true); }
@@ -763,13 +710,11 @@ function vsCrMoteur_() {
   function finir() {
     const J = JEU, S = J.S; J.etat = "fin"; J.doigt = null; if (J.son) J.son.silence();
     const n = S.pts, ancien = +lire(CLE_RECORD) || 0, record = n > ancien; if (record && !J.test) ecrire(CLE_RECORD, String(n));
-    const passe = autresSrc().filter(a => +a.n < n).map(a => a.nom), apercu = !!window.__CROISEUR_SANS_ENVOI;
-    if (apercu && !J.test && n > 0 && (!MON_APERCU || n > MON_APERCU.n)) MON_APERCU = { n, d: Math.round(S.t * PAS), f: M.coderTrace(S.tr) };   // aperçu : « mon record » le temps de l'aperçu (jamais gardé)
+    const apercu = !!window.__CROISEUR_SANS_ENVOI;
     const ph = S.tour ? "surcharge " + S.tour : "phase " + Math.max(1, S.phase) + " sur 6";
     message('<span class="cr-k">' + (S.fin ? "❤️ Plus de boucliers" : "🏁 Partie arrêtée") + '</span><b class="cr-n">💥 ' + mille(n) + "</b><span>point" + (n > 1 ? "s" : "") + " · ⏱ " + duree(S.t * PAS) + " · " + ph + "</span>" +
       "<span>🎯 " + S.tourelles + " tourelle" + (S.tourelles > 1 ? "s" : "") + " · ✨ " + S.frole + " frôlé" + (S.frole > 1 ? "s" : "") + (S.chasseurs ? " · 🛩️ " + S.chasseurs : "") + (S.mines ? " · ✴️ " + S.mines : "") + "</span>" +
       "<span>" + (record ? (ancien ? "🏆 Nouveau record ! (avant : " + mille(ancien) + ")" : "🏁 Ta première partie") : "Record du mois : " + mille(ancien) + " points") + "</span>" +
-      (passe.length ? "<small>🚀 Tu passes devant " + passe.map(esc2).join(", ") + "</small>" : "") +
       '<small class="cr-env">' + (apercu ? "Aperçu : cette partie n'est envoyée nulle part." : "⏳ Envoi de ta partie…") + "</small>" +
       '<span class="cr-bts"><button type="button" class="cr-rejouer">↻ Rejouer</button><button type="button" class="cr-fermer">Fermer</button></span>', 999, true);
     J.o.querySelector(".cr-rejouer").addEventListener("click", () => { message("", 0); demarrer(); });
@@ -784,21 +729,21 @@ function vsCrMoteur_() {
     const d = S.depart ? await S.depart : null;
     if (!d || !d.ok) { dire("⚠️ " + (d && d.message ? d.message + " Elle ne compte pas." : "Le départ de cette partie n'a pas été noté (pas de réseau) : elle ne compte pas. Rejoue avec du réseau.")); return; }
     let r = null;
-    try { r = typeof posterAdmin === "function" ? await posterAdmin({ action: "croiseur", op: "partie", points: S.pts, mois: S.mois || MOIS_K, jeton: d.jeton, gestes, variante: S.var, app: typeof appareilJeu === "function" ? appareilJeu() : "" }, 25000) : null; } catch (e) { r = null; }
-    if (r && r.ok) { if (r.record) chargerFantomes(true);
+    try { r = typeof posterAdmin === "function" ? await posterAdmin({ action: "croiseur", op: "partie", points: S.pts, mois: S.mois || MOIS_K, jeton: d.jeton, gestes, app: typeof appareilJeu === "function" ? appareilJeu() : "" }, 25000) : null; } catch (e) { r = null; }
+    if (r && r.ok) {
       dire("✅ " + (r.message || "Partie enregistrée.") + (typeof r.total === "number" && Array.isArray(r.paliers) ? " · coque : " + mille(r.total) + " / " + mille(r.paliers[r.paliers.length - 1]) : "") + (r.manque ? " · " + r.manque : "") + (r.mesEssais > 0 ? " · ✋ " + (typeof texteEssais === "function" ? texteEssais(r.mesEssais) : r.mesEssais + " essais") + " ce mois-ci" : ""));
-      FANT_T = 0; try { if (typeof chargerMJ === "function") chargerMJ(true); } catch (x) { /* plus tard */ } }
+      try { if (typeof chargerMJ === "function") chargerMJ(true); } catch (x) { /* plus tard */ } }
     else dire("⚠️ " + (r && r.erreur === "reseau" ? "Pas de réseau : cette partie n'est pas partie. Rejoue quand le réseau revient." : (r && r.message) || "Le serveur n'a pas reçu cette partie : rejoue."));
   }
 
   /* ---------- le dessin d'une image ---------- */
   function couche(J, cle, f) { let c = J.couches[cle]; if (!c) c = J.couches[cle] = f(); return c; }
   function dessiner(J, ts, dt) {
-    const g = J.g, S = J.S, dpr = J.dpr, W = J.W, H = J.H, s = J.s, pal = J.palier, C = COULEURS[pal], inc = S ? S.var : J.inc;
+    const g = J.g, S = J.S, dpr = J.dpr, W = J.W, H = J.H, s = J.s, pal = J.palier, C = COULEURS[pal];
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const sh = J.secousse > 0 && !J.reduit ? J.secousse * 5 : 0, ox = J.ox + (sh ? (Math.random() - .5) * sh : 0), oy = J.oy + (sh ? (Math.random() - .5) * sh : 0);
     const X = x => ox + x * s, Y = y => oy + y * s, T = S ? S.t : ts * 60, t = T * PAS;
-    g.drawImage(couche(J, "fond" + (inc ? 1 : 0), () => fond(J, inc)), 0, 0, W, H);
+    g.drawImage(couche(J, "fond", () => fond(J)), 0, 0, W, H);
     // les étoiles défilent (deux vitesses) : on fonce vers le croiseur
     for (const [k, v] of [[0, 18], [1, 70]]) { const E = couche(J, "et" + k, () => etoiles(J, k)), off = ((J.reduit ? 0 : t * v) % H + H) % H;
       for (let i = 0; i < E.length; i++) { const e = E[i]; let y = e.y + off; if (y >= H) y -= H; g.fillStyle = e.c; g.fillRect(e.x, y, e.w, e.h); } }
@@ -812,10 +757,6 @@ function vsCrMoteur_() {
     if (!S) return;
     // les tourelles et le canon
     for (let k = 0; k < 5; k++) { const o = S.tu[k]; tourelle(g, J, o, k, X(o.x / F), Y(o.y / F), s, ts, C); }
-    // 🪱 les vers des sables (incursion)
-    if (S.var) for (const o of S.ve) { const A = M.anneaux(S, o); for (let j = A.length - 1; j >= 0; j--) { const a = A[j], R = M.VER_R / F * (j === 0 ? 1.15 : 1 - j * .025);
-        g.fillStyle = j % 2 ? "#B9864A" : "#A8743C"; g.beginPath(); g.arc(X(a.x / F), Y(a.y / F), R * s, 0, 6.283); g.fill(); g.strokeStyle = "rgba(70,40,15,.6)"; g.lineWidth = 2; g.stroke();
-        if (j === 0) { g.fillStyle = "#3A1A0A"; g.beginPath(); g.arc(X(a.x / F), Y(a.y / F), R * .62 * s, 0, 6.283); g.fill(); g.strokeStyle = "#F2E2C0"; g.lineWidth = 1.4; g.setLineDash([2 * s, 3 * s]); g.beginPath(); g.arc(X(a.x / F), Y(a.y / F), R * .55 * s, 0, 6.283); g.stroke(); g.setLineDash([]); } } }
     // les lasers : la ligne d'avertissement (pointillés + la zone balayée), puis le rayon
     for (const o of S.la) {
       const p = T < o.ta ? o.a : T > o.tf ? o.b : o.a + (o.b - o.a) * (T - o.ta) / Math.max(1, o.tf - o.ta), w = o.w / F * s;
@@ -850,14 +791,8 @@ function vsCrMoteur_() {
     for (const b of S.b) { const r = b.r / F * s * 2.1; g.drawImage(L5, X(b.x / F) - r, Y(b.y / F) - r, 2 * r, 2 * r); }
     g.fillStyle = "#7FE8FF"; for (const p of S.p) g.fillRect(X(p.x / F) - 1.5 * s, Y(p.y / F) - 7 * s, 3 * s, 12 * s);
     g.globalCompositeOperation = "source-over";
-    // les fantômes des amis
-    // (leur nom sous la silhouette, ou au-dessus près du bas de l'écran ; deux silhouettes proches : un nom dessous, l'autre dessus, jamais l'un sur l'autre)
-    const vus = [];
-    for (const A of J.amis) { const P = ouEstFantome(A, T); if (!P) continue; chasseur(g, X(P.x), Y(P.y), s, ts, .34 * P.a, A.hex);
-      let haut = P.y > 585; if (vus.some(q => Math.abs(q.x - P.x) < 70 && Math.abs(q.y - P.y) < 40 && q.haut === haut)) haut = !haut; vus.push({ x: P.x, y: P.y, haut });
-      g.font = "700 " + Math.round(10 * s + 1) + "px system-ui,sans-serif"; g.textAlign = "center"; g.fillStyle = "rgba(233,228,255," + (.7 * P.a).toFixed(2) + ")"; g.fillText((A.lab || A.nom) + (P.fin ? " 💥" : ""), X(P.x), Y(P.y) + (haut ? -22 : 30) * s); }
     // le chasseur du joueur (il clignote quand il vient d'être touché) et son cœur blanc : la seule zone qui compte
-    if (!S.fin) { const a = S.inv > 0 && Math.floor(T / 6) % 2 ? .35 : 1, x = X(S.x / F), y = Y(S.y / F); chasseur(g, x, y, s, ts, a, null);
+    if (!S.fin) { const a = S.inv > 0 && Math.floor(T / 6) % 2 ? .35 : 1, x = X(S.x / F), y = Y(S.y / F); chasseur(g, x, y, s, ts, a);
       g.fillStyle = "rgba(127,232,255,.45)"; g.beginPath(); g.arc(x, y, (M.RJ / F + 2.5) * s, 0, 6.283); g.fill(); g.fillStyle = "#FFFFFF"; g.beginPath(); g.arc(x, y, M.RJ / F * s, 0, 6.283); g.fill(); }
     // éclats
     g.globalCompositeOperation = "lighter";
@@ -900,11 +835,10 @@ function vsCrMoteur_() {
   if (!(typeof navigator !== "undefined" && navigator.webdriver)) return;
   window.__CR = () => JEU;
   window.__CR_MOTEUR = M;
-  window.__CR_SIM = (niv, graine, maxS, v) => simuler(niv, graine, maxS, v);
+  window.__CR_SIM = (niv, graine, maxS) => simuler(niv, graine, maxS);
   window.__CR_PILOTE = (niv, graine) => { if (JEU) { JEU.auto = niv ? pilote(niv, graine) : null; JEU.sansGarde = !!niv; } };
   window.__CR_NIVEAUX = NIVEAUX;
   window.__CR_ALLER = sec => { const J = JEU, S = J && J.S; if (!S) return; J.test = true; const p = pilote("exact", 3); while (S.t < sec * 60 && !S.fin) { const c = p(S); M.pas(S, c[0], c[1]); S.ev.length = 0; } S.vies = VIES; S.inv = 0; J.cible = J.voulue = [Math.round(S.x / F), Math.round(S.y / F)]; J.dernier = 0; J.acc = 0; maj(true); };
-  window.__CR_FANT = { amis: () => FANT_SRV, montres: () => (JEU && JEU.amis || []).map(a => ({ lab: a.lab, moi: a.moi, or: a.or, nom: a.nom })), ouEst: ouEstFantome };
-  window.__CR_DRAPEAUX = { CR_IMMERSION, CR_INCURSION };
-  window.__CR_IMM = (imm, inc) => { if (JEU) { JEU.imm = !!imm; JEU.inc = !!inc; JEU.couches = {}; } };
+  window.__CR_DRAPEAUX = { CR_IMMERSION };
+  window.__CR_IMM = imm => { if (JEU) JEU.imm = !!imm; };
 })();

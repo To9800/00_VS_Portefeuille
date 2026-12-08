@@ -298,6 +298,7 @@ const APERCUS = Object.assign({
   avent: { sortie: "2026-12-01", fin: "2026-12-25", lib: "24/12" }, votenoel: { sortie: "2026-12-25", fin: "2027-01-08", lib: "25/12" },   // 🗳️ le vote de Noël (js/25-vote-noel.js)
   circuits: { sortie: "2027-01-01" }, rideau: { sortie: "2027-01-01", lib: "janv." }, fete: { sortie: "2027-01-01", lib: "janv." },
   coupe: { sortie: "2027-01-01" }, acc: { sortie: "2027-01-01" }, coffre: { sortie: "2027-12-05", fin: "2028-01-02", lib: "5/12" },   // 🏆 le coffre de la Coupe (js/28-coffre.js)
+  failles: { sortie: "2027-12-01", fin: "2027-12-25", lib: "1/12" },   // 🌀 la guerre des Failles, Avent 2027 (js/29-failles.js, chargé à la demande)
   sem1: { sortie: "2027-01-08", lib: "8/1" }   // 🎯 les petits jeux de 2027 (js/17-semaine.js, js/23-pj.js)
 }, Object.fromEntries(Array.from({ length: 12 }, (_, i) => ["mj" + (i + 1), { sortie: "2027-" + String(i + 1).padStart(2, "0") + "-01" }])));
 function finApercu(a) { if (a.fin) return new Date(a.fin + "T00:00:00").getTime(); const d = new Date(a.sortie + "T00:00:00"); return new Date(d.getFullYear(), d.getMonth() + 1, d.getDate()).getTime(); }

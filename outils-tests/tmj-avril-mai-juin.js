@@ -35,11 +35,11 @@ const CAS = [
   // cérémonies (objectif commun réussi en mai, manqué en juin) et etatMiniJeu
   for (const [mois, ci, nomF, reussi] of [[202705, "miami", "mai", true], [202706, "montreal", "juin", false]]) {
     const { ctx, p, err } = await page(b, { quand: new Date(Math.floor(mois / 100), mois % 100, 1, 9).toISOString(), session: { role: "perso", nom: "Clément" }, jusqua: mois, mj: () => MJ_ETAT(mois + 1, null, [FINI(mois, ["Clément"], reussi)]) });
-    await p.waitForTimeout(1500); await p.evaluate(() => document.querySelectorAll(".tuto, .revel:not(.mj-cer):not(.mj-rev)").forEach(x => x.remove())); await p.waitForTimeout(3600);
+    await p.waitForTimeout(1500); await p.evaluate(() => document.querySelectorAll(".tuto, .revel:not(.mj-cer):not(.mj-rev):not(.f1-bil)").forEach(x => x.remove())); await p.waitForTimeout(3600); await require("./tmj-commun.js").voirBilan(p);
     const c = await p.evaluate(() => { const o = document.querySelector(".mj-cer"); return o ? { t: o.textContent, ok: !!o.querySelector(".mj-cer-commun.ok") } : null; });
     await p.screenshot({ path: DOSSIER + "/" + nomF + "-ceremonie.png" });
     const w = await p.evaluate(x => etatMiniJeu(x, "Clément"), ci);
-    ok(!err.length && c && c.ok === reussi && /Clément/.test(c.t) && /Aucun point/.test(c.t) && w.etat === "fini" && w.gagne === reussi && w.pourTous.length === (reussi ? 5 : 0) && w.meilleur.nom === "Clément", nomF + " : cérémonie (objectif commun " + (reussi ? "réussi" : "manqué") + "), etatMiniJeu " + JSON.stringify(w));
+    ok(!err.length && c && c.ok === reussi && /Clément/.test(c.t) && /classement des jeux 🎮 : 5·3·2·1/.test(c.t) && !/Aucun point/.test(c.t) && w.etat === "fini" && w.gagne === reussi && w.pourTous.length === (reussi ? 5 : 0) && w.meilleur.nom === "Clément", nomF + " : cérémonie (objectif commun " + (reussi ? "réussi" : "manqué") + "), etatMiniJeu " + JSON.stringify(w));
     await ctx.close(); }
   await b.close(); fin(ko);
 })();

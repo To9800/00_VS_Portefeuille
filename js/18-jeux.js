@@ -1,9 +1,9 @@
 /* ============================================================
    Versus · 🏁 BOURSE / 🎮 JEUX : l'interrupteur en haut du Podium (MAQUETTE, 03/12/2026, validée sur le principe par Théo)
-   - 🏁 Bourse = le Podium d'aujourd'hui (Course, Stand, Écurie ; Trophées en 2027), sans les mini-jeux empilés sur la page Course ;
-   - 🎮 Jeux   = tout ce qui est jeu : l'entrée du calendrier de l'Avent, la carte du mini-jeu du mois, le petit jeu de la semaine,
+   - 🏁 Bourse = le Podium d'aujourd'hui (Course, Stand, Écurie ; Trophées en 2027), sans les grands jeux empilés sur la page Course ;
+   - 🎮 Jeux   = tout ce qui est jeu : l'entrée du calendrier de l'Avent, la carte du grand jeu du mois, le petit jeu de la semaine,
                  un raccourci vers la chasse au trésor (qui reste sur la piste), puis 📊 les stats des jeux de Noël ;
-   - pastille sur « 🎮 Jeux » quand quelque chose attend (case du jour, petit jeu pas joué, geste du mini-jeu du jour) ;
+   - pastille sur « 🎮 Jeux » quand quelque chose attend (case du jour, petit jeu pas joué, geste du grand jeu du jour) ;
    - le dernier choix est gardé sur l'appareil (versus.podMode).
    📊 Stats calculées EN DIRECT à partir de ce que le serveur envoie déjà pour l'Avent (op « etat » : classements { jeu: [{ nom, score, essais }] }),
    jamais un montant ni une donnée de bourse. Champs facultatifs que le serveur n'envoie PAS encore (affichés seulement s'ils arrivent) :
@@ -18,7 +18,7 @@
       en tuiles rangées en 3 familles (🏅 Exploits · 🕐 Habitudes · 🎁 La bande), une rangée chacune, 3 visibles et le reste en glissant ; phrase entière au toucher ;
       🦉 record de nuit (serveur V132 : nuit). Plus de « 🎯 Toi face au 1er » (dans chaque ligne de record).
    🧘 (03/12, Théo : « ça saute ») mises à jour bloc par bloc, seulement quand la page est calme ; voir jxPatch plus bas.
-   🗂️ (03/12, Théo) 4 sous-onglets : 🎮 Jouer (calendrier, mini-jeu du mois, petit jeu de la semaine, trésor) · 🏆 Classement (roi aux points, qui mène chaque jeu :
+   🗂️ (03/12, Théo) 4 sous-onglets : 🎮 Jouer (calendrier, grand jeu du mois, petit jeu de la semaine, trésor) · 🏆 Classement (roi aux points, qui mène chaque jeu :
       un mini-podium 🥇🥈🥉 4e avec les points) · 📊 Stats (tuiles dont 🏃 le plus gros bond du jour, course au roi jour par jour, records et paliers avec une phrase sur les médailles, courbe d'un record)
       · 📜 Archives (les mois figés). Courbes et archives : op « historique » du serveur (app_scripts/versus/Historique.js) ; ancien serveur = « Les courbes arrivent bientôt ».
    🔒 UN SEUL DRAPEAU : JX_ADMIN_SEUL. Tant qu'il vaut true, seul l'admin (mode admin allumé, hors « vue joueur ») voit tout ça ;
@@ -74,13 +74,13 @@ function jxAFaire() {
 function htmlSwitchJeux() {
   const m = jxMode(), b = (id, lib, aria) => '<button type="button" data-jx="' + id + '" aria-pressed="' + (m === id) + '" aria-label="' + aria + '">' + lib + "</button>";
   return '<div class="jx-switch" role="group" aria-label="Bourse ou jeux">' + b("bourse", "🏁 Bourse", "Bourse : la course, le stand et l'écurie") +
-    b("jeux", '🎮 Jeux<i class="jx-pas" aria-hidden="true"' + (jxAFaire() ? "" : " hidden") + "></i>", "Jeux : calendrier, mini-jeux et stats") +
+    b("jeux", '🎮 Jeux<i class="jx-pas" aria-hidden="true"' + (jxAFaire() ? "" : " hidden") + "></i>", "Jeux : calendrier, grands jeux et stats") +
     (typeof vitOn === "function" && vitOn() ? b("vitrine", "🗄️ Vitrine" + (m !== "vitrine" && jxNouvTous() ? '<i class="jx-vnv" aria-hidden="true">✨</i>' : ""), "Ma vitrine : ce que je montre et tout ce que j'ai gagné" + (m !== "vitrine" && jxNouvTous() ? " (du nouveau)" : "")) : "") + "</div>";
 }
 function jxNouvTous() { try { const q = jxNom(); return !!q && nouveauxEcurie(q).length > 0; } catch (e) { return false; } }
 function jxMajPastille() {
   try { const p = document.querySelector("#v-trophees .jx-switch .jx-pas"); if (!p) return; const a = jxAFaire(); if (p.hidden === a) p.hidden = !a;
-    const b = p.parentNode; if (b) b.setAttribute("aria-label", "Jeux : calendrier, mini-jeux et stats" + (a ? " (quelque chose à faire)" : ""));
+    const b = p.parentNode; if (b) b.setAttribute("aria-label", "Jeux : calendrier, grands jeux et stats" + (a ? " (quelque chose à faire)" : ""));
     const q = document.querySelector("#v-trophees .jx-opas"); if (q) { const v = a && jxOnglet() !== "jouer"; if (q.hidden === v) q.hidden = !v; } } catch (e) { }   // 🗂️ et sur le sous-onglet « 🎮 Jouer » quand on est ailleurs
 }
 
@@ -637,7 +637,7 @@ function htmlRecordJeu(jeu, l, moi) {
   return '<div class="jx-rec ouvert" data-jxb="rec-' + esc(jeu) + '">' + ligne + '<div class="jx-rdet" id="jx-rd-' + esc(jeu) + '">' + pal + phrase + "</div></div>";
 }
 /* ---------- 🎁 Objets (Théo, 04/12 : séparer les objets des jeux de ceux de la Bourse) ----------
-   Les objets dont l'origine est un jeu (familleItem = "jeux" : mini-jeux, calendrier de l'Avent, chasse au trésor, 🔍 Flair) : à toi (bouton « Équiper », qui ouvre
+   Les objets dont l'origine est un jeu (familleItem = "jeux" : grands jeux, calendrier de l'Avent, chasse au trésor, 🔍 Flair) : à toi (bouton « Équiper », qui ouvre
    l'Écurie avec l'objet essayé) puis à gagner (🔒). Mêmes secrets que l'Écurie : on ne montre que ce que l'Écurie montre (idsSlot), ce qu'on a,
    et les souvenirs du calendrier déjà annoncés à tous (plaque Hiver 2026, traînée Flocons, plaque dorée). Toucher une ligne : comment on l'a eu / comment l'avoir. */
 const JX_OBJ = { q: "", nouv: null, sous: "coupe" };
@@ -652,9 +652,9 @@ function jxObjets() {
   return { moi, L };
 }
 function htmlObjetsJeux() {
-  const tete = jxTete("🎖️ Ton butin", "objets et trophées gagnés aux mini-jeux, au calendrier et à la chasse au trésor");
+  const tete = jxTete("🎖️ Ton butin", "objets et trophées gagnés aux grands jeux, au calendrier et à la chasse au trésor");
   const vit = typeof vitOn === "function" && vitOn();
-  const pied = '<p class="jx-onote" data-jxb="obj-note">' + (vit ? "🗄️ Tout ce que tu as gagné, jeux et Bourse, est réuni dans 🗄️ Vitrine (en haut)." : "🏁 Les objets gagnés à la Bourse sont dans 🏁 Bourse › Écurie.") + " En 2027, chaque mini-jeu apportera les siens ici.</p>";
+  const pied = '<p class="jx-onote" data-jxb="obj-note">' + (vit ? "🗄️ Tout ce que tu as gagné, jeux et Bourse, est réuni dans 🗄️ Vitrine (en haut)." : "🏁 Les objets gagnés à la Bourse sont dans 🏁 Bourse › Écurie.") + " En 2027, chaque grand jeu apportera les siens ici.</p>";
   if (JX_OBJ.nouv === null) { JX_OBJ.nouv = jxNouvJeux(); if (JX_OBJ.nouv.length) marquerVus(jxNom(), JX_OBJ.nouv); }   // ✨ montrés pendant cette visite, puis vus
   let X; try { X = jxObjets(); } catch (e) { return tete + '<p class="jx-vide" data-jxb="obj-err">Les objets n\'ont pas pu s\'afficher.</p>' + pied; }
   const { moi, L } = X; if (!moi) return tete + '<p class="jx-vide" data-jxb="obj-moi">Choisis ton pilote pour voir tes objets.</p>' + pied;
@@ -670,7 +670,7 @@ function htmlObjetsJeux() {
   let tro = "";   // v22.07 (Théo, 04/12) : les trophées des jeux (🗺️ Mondes, 💎 Légendes des jeux) quittent 🏁 Bourse › 🏆 Trophées
   if (vit) { try { const ap = !saisonJouee(), noms = D.personnes.map(p => p.nom); tro = (universVisible() ? '<div class="jx-tro" data-jxb="obj-mondes">' + htmlMondes(ap, noms, moi) + "</div>" : "") + '<div class="jx-tro" data-jxb="obj-legendes">' + htmlLegendes(ap, noms, moi, "jeux") + "</div>"; } catch (e) { tro = ""; } }
   if (vit && jxButinOnglets()) return htmlButinOnglets(tete, L, A, B, bloc, moi, pied);   // v22.13 : sous-onglets (admin d'abord)
-  return tete + (L.length ? bloc("a", "✅ À toi", A) : "") + tro + (L.length ? bloc("b", "🔒 À gagner", B) : '<p class="jx-vide" data-jxb="obj-vide">🎖️ Pas encore d\'objet des jeux : ils arrivent avec les mini-jeux de 2027.</p>') + pied;
+  return tete + (L.length ? bloc("a", "✅ À toi", A) : "") + tro + (L.length ? bloc("b", "🔒 À gagner", B) : '<p class="jx-vide" data-jxb="obj-vide">🎖️ Pas encore d\'objet des jeux : ils arrivent avec les grands jeux de 2027.</p>') + pied;
 }
 /* ---------- v22.13 (Théo, 04/12) · 🎖️ BUTIN EN SOUS-ONGLETS, comme 🏆 Trophées : 🏆 Coupe brisée (un jeu : elle quitte 🏁 Bourse › Trophées), 🗺️ Mondes, 🎁 Objets, 💎 Légendes des jeux.
    Seulement en mode admin pour l'instant (Théo valide avant les joueurs). ---------- */

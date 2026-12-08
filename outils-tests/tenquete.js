@@ -42,7 +42,7 @@ function fauxEnq(o, c) {
       if (x) { const n = x.r.filter(Boolean).length, temps = Math.round(x.r.reduce((t, a, k) => t + (a ? a[1] - x.q[k] : 0), 0) / 1000), k = cour(x); fini = n === NQ;
         v.moi = { debut: x.d, n, temps }; if (k >= 0) v.moi.question = { i: k, q: FAUX[k].q, choix: FAUX[k].choix.slice(), depuis: x.q[k] };
         if (fini) { Object.assign(v.moi, { fini: true, bonnes: x.r.filter((a, i) => a[0] === FAUX[i].bonne).length, s: temps, reponses: x.r.map(a => a[0]) }); v.questions = FAUX.slice(0, NQ).map(Q => ({ q: Q.q, choix: Q.choix.slice() })); v.correction = FAUX.slice(0, NQ).map(Q => Q.bonne); } }
-      v.classement = [{ nom: "Kévin", bonnes: 5, s: 140, app: "t" }, { nom: "Devlin", bonnes: 4, s: 95 }].concat(fini ? [{ nom, bonnes: v.moi.bonnes, s: v.moi.s, app: "t" }] : []).sort((a, b) => b.bonnes - a.bonnes || a.s - b.s);
+      v.classement = [{ nom: "Kévin", bonnes: NQ, s: 140, app: "t" }, { nom: "Devlin", bonnes: NQ - 1, s: 95 }].concat(fini ? [{ nom, bonnes: v.moi.bonnes, s: v.moi.s, app: "t" }] : []).sort((a, b) => b.bonnes - a.bonnes || a.s - b.s);
       v.joueurs = v.classement.length; }
     return { maintenant: ms, aujourdhui: j, enquetes: [v] };
   }
@@ -51,7 +51,7 @@ async function page(b, o) {
   const ctx = await b.newContext({ viewport: { width: o.w || 390, height: o.h || 844 }, deviceScaleFactor: o.dsf || 1, hasTouch: !!o.dsf, isMobile: !!o.dsf, serviceWorkers: "block", colorScheme: o.sombre ? "dark" : "light" }), p = await ctx.newPage(), err = [];
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
   await p.clock.setFixedTime(new Date(o.quand));
-  o.enq = o.enq || { id: o.id || 202612, ouvre: o.ouvre || 20261222, ferme: o.ferme || 20261224, avent: (o.id || 202612) === 202612, D: {}, tic: 0, envois: [], nq: o.nq };
+  o.enq = o.enq || { id: o.id || 202612, ouvre: o.ouvre || 20261222, ferme: o.ferme || 20261224, avent: (o.id || 202612) === 202612, D: {}, tic: 0, envois: [], nq: o.nq || ((o.id || 202612) === 202612 ? 5 : 3) };   // 🔢 08/12 : 5 à Noël, 3 en 2027
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}");
     if (c.action === "enquete") return r.fulfill({ contentType: "application/json", body: JSON.stringify(fauxEnq(o, c)) });
     if (c.action === "aventCase") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, accepte: true, ouvert: true, repart: 1, cases: (o.ouvertes || []).concat([c.jour]), mes: {}, classements: {}, nouveaux: o.inactive ? [] : [22] }) });
@@ -264,7 +264,16 @@ const corpsCase = () => { const c = document.querySelector(".av-case"); return c
     await p.evaluate(() => { try { jxChoisir("jeux"); jxChoisirOnglet("jouer"); rendreTrophees(); } catch (e) { } }); await p.waitForTimeout(1500);
     const r = await p.evaluate(() => { const s = [...document.querySelectorAll(".jxf")].find(x => /enquête/i.test(x.textContent)); return s ? { t: s.textContent, b: !!s.querySelector("[data-jxenq]") } : null; });
     ok(r && (ouvert ? r.b && !/🔒/.test(r.t) : /🔒 ouvre le 16/.test(r.t) && !r.b), q.slice(0, 10) + " · carte « 🔎 L'enquête du mois » " + (ouvert ? "ouverte, bouton « Enquêter »" : "verrouillée jusqu'au 16") + " " + JSON.stringify(r && r.t.slice(0, 160)));
-    if (ouvert && r && r.b) { await p.click("[data-jxenq]"); await p.waitForTimeout(500); const t = await p.evaluate(corpsCase); ok(/Lancer l'enquête/.test(t) && !/Question de test/.test(t), "2027 · la fenêtre de l'enquête s'ouvre sur la règle et « Lancer »"); }
+    ok(r && /3 questions sur la carte 3D du mois/.test(r.t) && !/5 questions/.test(r.t) && (!ouvert || /3 questions t'attendent/.test(r.t)), q.slice(0, 10) + " · 🔢 la carte 2027 annonce 3 questions (jamais 5) " + JSON.stringify(r && r.t.slice(0, 200)));
+    if (ouvert && r && r.b) { await p.click("[data-jxenq]"); await p.waitForTimeout(500); const t = await p.evaluate(corpsCase); ok(/Lancer l'enquête/.test(t) && !/Question de test/.test(t), "2027 · la fenêtre de l'enquête s'ouvre sur la règle et « Lancer »");
+      ok(/3 questions sur des détails de la carte 3D/.test(t) && !/5 questions/.test(t), "2027 · 🔢 la règle de la fenêtre dit « 3 questions »");
+      await p.screenshot({ path: DOSSIER + "/2027-fenetre-3-questions.png" });
+      await p.click("[data-enq-go]"); await p.waitForTimeout(400); const c = await p.$('.une-conf [data-uc="oui"]'); if (c) { await c.click(); } await p.waitForTimeout(1800); await fermerAnnonces(p);
+      for (let k = 0; k < 3; k++) { const jj = await p.evaluate(jeu); if (!(jj && /Question \d\/3/.test(jj.t))) { ok(false, "2027 · question " + (k + 1) + "/3 attendue " + JSON.stringify(jj && jj.t.slice(0, 80))); break; } await repondre(p, k); if (k < 2) await p.waitForTimeout(3700); }
+      await p.waitForTimeout(1200);
+      const f = await p.evaluate(() => ({ ok: document.querySelectorAll(".enq-cor li.ok").length, ko: document.querySelectorAll(".enq-cor li.ko").length, t: (document.querySelector(".av-case") || {}).innerText || "" }));
+      ok(f.ok + f.ko === 3 && /3\/3/.test(f.t) && !/\/5/.test(f.t) && o.enq.envois.filter(c => c.op === "repondre").length === 3, "2027 · après 3 réponses c'est fini : correction de 3 questions, « 3/3 », jamais « /5 » " + JSON.stringify({ ok: f.ok, ko: f.ko }));
+      await p.screenshot({ path: DOSSIER + "/2027-fin-3-questions.png" }); }
     ok(!err.length, q.slice(0, 10) + " · 0 erreur JS " + JSON.stringify(err)); await ctx.close();
   }
   await b.close();

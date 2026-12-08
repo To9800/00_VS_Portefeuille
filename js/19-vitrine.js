@@ -104,7 +104,7 @@ function htmlVitCollection(qui, e, col) {
   const grille = l.length ? '<div class="vit-grille">' + l.map(k => { const [s, id] = k.split("."), on = VIT.q === k;
       return '<button type="button" class="vit-it' + (on ? " on" : "") + (e.maitre === k ? " maitre" : "") + '" data-vit-q="' + esc(k) + '" aria-expanded="' + on + '" aria-label="' + esc(vitNomObjet(s, id) + (nv.has(k) ? ", nouveau" : "") + (e.maitre === k ? ", ta pièce maîtresse" : "")) + '">' + vignetteItem(s, id, qui, e) +
         (nv.has(k) ? '<i class="vit-nv" aria-hidden="true">✨</i>' : "") + (e.maitre === k ? '<i class="vit-st" aria-hidden="true">⭐</i>' : "") + (f === "tout" && familleItem(s, id) === "jeux" ? '<i class="it-fam" aria-hidden="true">🎮</i>' : "") + "</button>"; }).join("") + "</div>"
-    : '<p class="ecu-fil-vide">' + (f === "jeux" ? "Pas encore d'objet gagné aux jeux : ils arrivent avec les jeux du calendrier et les mini-jeux de 2027." : f === "bourse" ? "Pas encore d'objet gagné à la Bourse : ils arrivent avec les succès de 2027." : "Pas encore d'objet gagné : les premiers arrivent avec les jeux de Noël.") + "</p>";
+    : '<p class="ecu-fil-vide">' + (f === "jeux" ? "Pas encore d'objet gagné aux jeux : ils arrivent avec les jeux du calendrier et les grands jeux de 2027." : f === "bourse" ? "Pas encore d'objet gagné à la Bourse : ils arrivent avec les succès de 2027." : "Pas encore d'objet gagné : les premiers arrivent avec les jeux de Noël.") + "</p>";
   let det = "";
   if (VIT.q && col.includes(VIT.q) && !VIT.choix) { const [s, id] = VIT.q.split("."); let o = { t: "", p: "" }; try { o = texteOrigineItem(qui, s, id) || o; } catch (er) { }
     const porte = e[s] === id, maitre = e.maitre === VIT.q;
@@ -162,6 +162,7 @@ function htmlMaitreFiche(nom) {
 function nvBulleVus() { try { const o = JSON.parse(stock.get("versus.nvBulle") || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
 function annoncerNouveauxObjets() {
   try {
+    if (typeof f1Apres === "function" && f1Apres(annoncerNouveauxObjets)) return;   // 📬 après la file du 1er
     if (!vitrineActive() || simulation() || apercuSaison()) return;
     const qui = quiEcurie(); if (!qui || document.querySelector(".nv-bulle")) return;
     try { if (VUE_AFFICHEE === "trophees" && jxMode() === "vitrine") return; } catch (e) { }   // v22.09 : déjà dans la Vitrine, pas de bulle par-dessus

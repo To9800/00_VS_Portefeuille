@@ -1,6 +1,6 @@
 /* Versus · 🪱 « Chevaucher le ver » (v21.64, 02/12/2026 ; v2 le 04/12/2026), le mini-jeu de JANVIER 2027 : en 2D, vu du dessus (validé par Théo sur le prototype v2).
-   Chargé à la demande (js/10-avent.js, chargerJeuVer) : pour tout le monde le mois où le serveur en fait le mini-jeu, et pour l'administrateur
-   dans l'aperçu des mini-jeux (rien n'est envoyé : window.__VER_SANS_ENVOI). Remplace l'épreuve en 3D (v21.31 → v21.62, retirée).
+   Chargé à la demande (js/10-avent.js, chargerJeuVer) : pour tout le monde le mois où le serveur en fait le grand jeu, et pour l'administrateur
+   dans l'aperçu des grands jeux (rien n'est envoyé : window.__VER_SANS_ENVOI). Remplace l'épreuve en 3D (v21.31 → v21.62, retirée).
    Le doigt guide la tête du ver (avec un peu d'inertie), course au chrono jusqu'au sietch (≈ 1 min à 1 min 15 pour une bonne course).
    v2 (Théo, 04/12) : 5 étapes (le grand erg, le canyon, les crevasses, la prairie, la tempête où le vent pousse la tête), 3 fourches
    (le chemin sûr, vide, ou le raccourci étroit plein d'Épice et de moissonneuses), le ver géant qui traverse le chemin à 4 endroits fixes,
@@ -992,7 +992,7 @@ function vsVerMoteur_() {
       styleVer(); chargerBaron(); chargerFantomes();
       if (!el) { el = document.createElement("div"); el.className = "ver-bloc";
         el.addEventListener("click", ev => { if (ev.target.closest(".ver-entree")) { window.__VER_SANS_ENVOI = false; ouvrirVer(); } else if (ev.target.closest(".vb-entree")) ouvrirCoups(); }); }
-      const h = '<button type="button" class="ver-entree"><span class="ver-ico" aria-hidden="true">🪱</span><span>Chevaucher le ver<small>🎮 Grand jeu du mois · rejoue autant que tu veux</small></span></button>' +
+      const h = '<button type="button" class="ver-entree"><span class="ver-ico" aria-hidden="true">🪱</span><span>Chevaucher le ver<small>🎲 Grand jeu du mois · rejoue autant que tu veux</small></span></button>' +
         '<button type="button" class="vb-entree" aria-label="Le Baron Harkonnen : voir les coups du groupe">' + htmlBaron(etatBaron(), "", true) + "</button>";
       if (el._h !== h) { el.innerHTML = h; el._h = h; }
       const av = v.querySelector(":scope > .av-bloc"); if (av) { if (av.nextSibling !== el) av.after(el); } else if (v.firstChild !== el) v.prepend(el);

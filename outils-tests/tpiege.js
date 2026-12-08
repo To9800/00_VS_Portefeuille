@@ -46,8 +46,10 @@ const fermer = async (p, sel) => { await p.click(sel); await p.waitForTimeout(45
         ok(a.l[0] === "piege" && a.l.length === 1 && c.att.every(r => r.test(a.txt)), j + " : l'affichette d'abord, seule, avec " + c.att.join(" ") + " " + JSON.stringify([a.l, a.txt.replace(/\s+/g, " ")]));
         if (c.un) ok(a.txt.split(c.un).length - 1 === 1, j + " : " + c.un + " une seule fois");
         if (c.m !== 202712) ok(!/Finale/.test(a.txt), j + " : pas de Finale");
+        // 📬 file du 1er (Théo, 08/12) : le grand jeu qui s'ouvre est DANS l'affichette (une seule fenêtre), plus de révélation à part
+        const gj = await p.evaluate(() => { const g = document.querySelector(".pg-aff .f1-gj, .f1-gj"); return g ? g.textContent.replace(/\s+/g, " ") : ""; });
         await fermer(p, '[data-pg="ok"]');
-        const f = await fen(p); ok(!err.length && f.l.join(">") === "piege>mj" && f.max === 1, j + " : puis le mini-jeu, jamais deux fenêtres ensemble " + JSON.stringify([f.l, f.max, err]));
+        const f = await fen(p); ok(!err.length && f.l.join(">") === "piege" && f.max === 1 && /grand jeu/i.test(gj), j + " : le grand jeu dans l'affichette, puis plus rien, jamais deux fenêtres ensemble " + JSON.stringify([f.l, f.max, gj.slice(0, 80), err]));
         // revenir le même mois : plus d'affichette
         const p2 = await ctx.newPage(); await p2.goto("http://localhost:" + (process.env.PORT || 8771) + "/index.html"); await p2.evaluate(SUIVI); await p2.waitForTimeout(5000);
         const g = await fen(p2); ok(!g.l.includes("piege"), j + " : rouvrir l'appli le même mois : plus d'affichette " + JSON.stringify(g.l));

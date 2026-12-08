@@ -2,7 +2,8 @@
    Des photos plutôt que la 3D en direct : deux cartes côte à côte, dix duels de suite, sans faire chauffer le téléphone.
    Prend chaque circuit de la galerie admin (ouvrirCircuits2027), en 2D puis en 3D, et écrit img/awards/<circuit>-2d.webp et -3d.webp (960 × 600).
    À relancer si une carte change avant décembre 2027. Fausses données (serveur Google intercepté).
-   Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/photos-awards.js  (PORT=…) */
+   Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/photos-awards.js  (PORT=…)
+   La photo d'un grand jeu (Awards et carte du grand jeu, 640 × 400) : node outils-tests/photos-awards.js jeu 202706 (voir PHOTOS_JEUX). */
 const { chromium } = require("playwright"); const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");
 const PORT = process.env.PORT || 8771, OUT = path.join(__dirname, "..", "img", "awards"), TMP = path.join(require("os").tmpdir(), "versus-awards"); fs.mkdirSync(OUT, { recursive: true }); fs.mkdirSync(TMP, { recursive: true });
 const NOMS = ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"];
@@ -12,7 +13,31 @@ const donnees = { ok: true, version: 108, genere: "2026-12-04T10:00:00", majText
   marche: { indices: ["S&P 500"], mois: [[202611, .005]], resume: [], dateComparaison: null, tauxSansRisque: .03, libelleDepuis: "" }, marchesMoi: null, objectifs: [], journal: [],
   ecurie: {}, exclusifs: {}, cartes: {}, duels: {}, pronos: {}, votes: {}, rivaux: {}, etapes: {}, liaison: { active: true, personnes: [] }, lignes: {}, premierMillion: null,
   session: { role: "admin", nom: "Théo" }, monRappel: null, rappelsReleve: {}, mesCartes: {}, mesDuels: {}, mesPronos: {}, monRival: {}, monVote: {} };
+/** 🚀 la photo d'un grand jeu (Awards + carte du grand jeu) : node outils-tests/photos-awards.js jeu 202706 → img/awards/jeu-202706.webp (640 × 400).
+ *  Le jeu est ouvert en aperçu (rien n'est envoyé), en plein combat, joué par son pilote automatique ; on cadre le croiseur et le chasseur. */
+const PHOTOS_JEUX = {
+  202706: { js: "js/26-croiseur.js", async faire(p) {
+    await p.evaluate(() => { window.CR_SON_OFF = true; window.__CROISEUR_SANS_ENVOI = true; window.__CROISEUR_C = { type: "croiseur", contenu: { ico: "🚀", titre: "L'assaut du croiseur" }, etat: { scene: { palier: 0 } } }; ouvrirCroiseur(); document.querySelector(".cr-go").click(); });
+    await p.addStyleTag({ content: ".cr-hud,.cr-prog,.cr-msg{display:none!important}" });
+    await p.evaluate(() => { const J = __CR(); __CR_ALLER(117.2); J.S.vies = 99; J.sansGarde = true; let k = 0; J.auto = S => { k++; return [Math.round(180 + 70 * Math.sin(k / 50)), 254]; }; });
+    await p.waitForTimeout(2300);
+    return p.evaluate(() => { const J = __CR(), w = 360 * J.s; return { x: J.ox, y: J.oy + 52 * J.s, width: w, height: w / 1.6 }; }); } }
+};
+async function photoJeu(b, mois) {
+  const J = PHOTOS_JEUX[mois]; if (!J) throw new Error("pas de photo prévue pour " + mois);
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: "block" }), p = await ctx.newPage(), err = [];
+  p.on("pageerror", e => err.push(e.message));
+  await p.route("https://script.google.com/**", r => r.fulfill({ contentType: "application/json", body: JSON.stringify(donnees) }));
+  await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForTimeout(1500);
+  await p.addScriptTag({ url: "http://localhost:" + PORT + "/" + J.js });
+  const clip = await J.faire(p), png = path.join(TMP, "jeu-" + mois + ".png"), webp = path.join(OUT, "jeu-" + mois + ".webp");
+  await p.screenshot({ path: png, clip });
+  execFileSync("python3", ["-I", "-c", "import sys;from PIL import Image;Image.open(sys.argv[1]).convert('RGB').resize((640,400),Image.LANCZOS).save(sys.argv[2],'WEBP',quality=80,method=6)", png, webp]);
+  console.log("✓ jeu " + mois + " (" + Math.round(fs.statSync(webp).size / 1024) + " Ko)" + (err.length ? " ⚠ " + err.slice(0, 2).join(" | ") : ""));
+  await ctx.close();
+}
 (async () => {
+  if (process.argv[2] === "jeu") { const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }); await photoJeu(b, +process.argv[3]); await b.close(); return; }
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
   const ctx = await b.newContext({ viewport: { width: 1000, height: 900 }, serviceWorkers: "block" }), p = await ctx.newPage(), err = [];
   p.on("pageerror", e => err.push(e.message));

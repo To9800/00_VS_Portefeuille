@@ -91,7 +91,7 @@ const etat = p => p.evaluate(() => { const J = __VER(), S = J && J.S; return S &
       ok(/Rejoue autant que tu veux/.test(rv) && !/Un geste par jour/.test(rv), "la révélation du mois : « Rejoue autant que tu veux » (pas « un geste par jour »)", rv.slice(-160));
       await p.evaluate(() => { ETAT.podium = "defis"; garder(); rendreTrophees(); }); await p.waitForTimeout(1200);
       const ent = await p.evaluate(() => { const e = document.querySelector("#v-trophees .ver-bloc"); return e && e.innerText.replace(/\s+/g, " "); });
-      ok(ent && /Chevaucher le ver/.test(ent) && /Mini-jeu du mois/.test(ent) && /355 \/ 480/.test(ent) && /chacun doit apporter au moins 10 %/.test(ent) && !/admin|inventés/.test(ent), "janvier : l'entrée du Podium pour tous (« Mini-jeu du mois ») et la vie du Baron en direct (355 / 480 : 4 pilotes pas encore couru, un seul retiré ; participation minimum du 08/12/2026)", ent);
+      ok(ent && /Chevaucher le ver/.test(ent) && /Grand jeu du mois/.test(ent) && /355 \/ 480/.test(ent) && /chacun doit apporter au moins 10 %/.test(ent) && !/admin|inventés/.test(ent), "janvier : l'entrée du Podium pour tous (« Mini-jeu du mois ») et la vie du Baron en direct (355 / 480 : 4 pilotes pas encore couru, un seul retiré ; participation minimum du 08/12/2026)", ent);
       ok(recus.js === 1, "le fichier du ver se charge une seule fois", recus.js);
     }
     ok(!err.length, "carte " + (sombre ? "sombre" : "clair") + " : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }

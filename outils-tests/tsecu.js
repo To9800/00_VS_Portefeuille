@@ -27,7 +27,8 @@ async function voir(b, session, quand, force) {
     o.traces = [...document.querySelectorAll(T)].map(x => x.id || x.className || x.tagName);
     o.reglTexte = /🛠️ Admin|Codes personnels|Santé de l'appli|Aperçus/i.test(document.querySelector("#reglages").innerText);
     // les aperçus proposés dans le bloc (admin), par date
-    const ap = []; document.querySelectorAll("#regl-adm [data-bamj]").forEach(x => ap.push("mj" + (+x.dataset.bamj - 202700)));
+    // 08/12/2026 : un seul bouton « Aperçu · Grands jeux » ; ses mois proposés (et octobre, le ticket d'or) sont ceux de sa liste (gjListe, js/9-minijeux.js)
+    const ap = []; if (document.querySelector("#regl-adm [data-bamj]") && typeof gjListe === "function") gjListe().filter(x => x.visible).forEach(x => ap.push(x.ticket ? "ticket" : "mj" + (x.mois - 202700)));
     [["baticket", "ticket"], ["bacirc", "circuits"], ["barideau", "rideau"], ["bafete", "fete"], ["bacoupe", "coupe"], ["baacc", "acc"], ["baavent", "avent"], ["batres", "tresor"]].forEach(([a, n]) => { if (document.querySelector("#regl-adm [data-" + a + "]")) ap.push(n); });
     o.apercus = ap; $("#reglages").hidden = true;
     try { ouvrirCircuits2027(); } catch (e) { } await new Promise(r => setTimeout(r, 300)); o.circuits = !!document.querySelector(".circ-gal");

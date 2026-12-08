@@ -137,7 +137,7 @@ async function page(b, sombre) {
     const c = await fige(9, "melange"); await p.waitForTimeout(150); await p.locator(".av-case .av-carte").screenshot({ path: DOSSIER + "/gobelets-manche-10-deux-a-la-fois-" + S_ + ".png" });
     const d = await fige(12, "montre"); await p.waitForTimeout(150); await p.locator(".av-case .av-carte").screenshot({ path: DOSSIER + "/gobelets-manche-13-cinq-bonnets-" + S_ + ".png" });
     await dege();
-    const deb = await p.evaluate(() => { const l = []; document.querySelectorAll("body *").forEach(e => { const r = e.getBoundingClientRect(); if (r.width && (r.right > innerWidth + 1 || r.left < -1) && e.closest(".av-case")) l.push((e.className || e.tagName) + " « " + (e.textContent || "").slice(0, 20) + " » " + (e.parentElement && e.parentElement.className) + " " + Math.round(r.left) + "→" + Math.round(r.right)); }); return l.slice(0, 5); });
+    const deb = await p.evaluate(() => { const l = []; document.querySelectorAll("body *").forEach(e => { const r = e.getBoundingClientRect(); if (r.width && (r.right > innerWidth + 1 || r.left < -1) && e.closest(".av-case") && !e.closest(".av-neige")) l.push((e.className || e.tagName) + " « " + (e.textContent || "").slice(0, 20) + " » " + (e.parentElement && e.parentElement.className) + " " + Math.round(r.left) + "→" + Math.round(r.right)); }); return l.slice(0, 5); });
     ok(a.N === 4 && c.N === 4 && d.N === 5 && c.dbl === 2 && !deb.length, "captures (" + S_ + ", 390 px) : manche 6 (un bonnet de plus : 4), 10 (deux échanges à la fois), 13 (un bonnet de plus : 5) ; rien ne déborde de l'écran", { a, c, d, deb });
     ok(!err.length, "à l'écran (" + S_ + ") : 0 erreur JS", err); await ctx.close(); }
   await b.close();

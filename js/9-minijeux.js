@@ -177,6 +177,7 @@ function coqueMJ(C, E, o, milieu, actions) {
       (Array.isArray(k.paliers) ? k.paliers.slice(0, -1).map(p => '<b class="mj-pal' + ((+k.val || 0) >= p ? " ok" : "") + '" style="left:' + Math.round(Math.max(0, Math.min(1, p / (+k.objectif || 1))) * 100) + '%"></b>').join("") : "") + "</span>" +
       (Array.isArray(k.paliers) ? '<small class="mj-pals">' + k.paliers.map((p, i) => ((+k.val || 0) >= p && (i < k.paliers.length - 1 || k.reussi || !k.manque) ? "✅ " : "🔒 ") + esc(nbMJ(p)) + (Array.isArray(k.palLib) && k.palLib[i] ? " " + esc(k.palLib[i]) : "")).join(" · ") + "</small>" : "") + (k.reussi ? "" : htmlPartMJ(k)) + "</div>" : "") +
     (E.fait ? '<p class="mj-fait" aria-live="polite">✅ ' + esc(o.message || E.message || "Fait pour aujourd'hui. Reviens demain !") + "</p>" : (actions || "")) +
+    htmlGainMJ(C, true) +   // 08/12/2026 (Théo) : le bloc « 🏆 À gagner » (surnom, plaque et trophée flous), comme dans la révélation
     (E.tableau && E.tableau.length ? '<details class="mj-tab"><summary>📊 Le tableau</summary><ol>' + E.tableau.map(t => '<li class="' + (t.nom === (o.ap ? "Toi (aperçu)" : moiVrai()) ? "moi" : "") + '"><span class="nmp" style="--c:' + (o.ap ? "var(--accent)" : couleur(t.nom)) + '"><i></i>' + esc(t.nom) + "</span><small>" + (typeof htmlAppareil === "function" ? htmlAppareil(t.app) : "") + esc(t.txt || String(t.val)) + htmlEssais(t.essais) + "</small></li>").join("") + "</ol>" +
       (E.tableau.some(t => t.essais > 0) ? '<p class="ess-aide">✋ ' + esc(AIDE_ESSAIS) + "</p>" : "") + "</details>" : "") +
     '<button type="button" class="lien mj-regle" data-mj-regle>📖 La règle du grand jeu</button></div>';
@@ -519,19 +520,38 @@ function repliRegleMJ(K) {
   return '<details class="regle-plus mj-rv-plus"><summary>📖 Toute la règle</summary>' + (ac && ac !== accrocheCourteMJ(ac) ? "<p><i>" + esc(ac) + "</i></p>" : "") + ((K.regle || []).length ? '<ol class="mj-rv-regle">' + K.regle.map(l => "<li>" + esc(l) + "</li>").join("") + "</ol>" : "") +
     (K.ensemble ? "<p><b>🤝 Ensemble :</b> " + esc(K.ensemble.replace(/^Ensemble : /, "")) + "</p>" : "") + (K.recompense ? "<p><b>🏆 Récompenses :</b> " + esc(K.recompense) + "</p>" : "") + "</details>";
 }
+/** 🏆 (Théo, 08/12/2026) « plus précis sur la récompense, avec un floutage comme pour Noël » (modèle : htmlRoiFlou, js/10-avent.js).
+ *  Le bloc « À gagner » du mois RÉVÉLÉ seulement (C.recompense, jamais un autre mois) : à gauche, le meilleur du mois (surnom en clair,
+ *  la plaque d'écurie FLOUE posée sous TON pilote, son nom en clair) ; à droite, tout le monde si l'objectif commun est atteint (trophée flou + nom).
+ *  Le flou (CSS statique, petite image, sans animation) se lève à la cérémonie de fin du mois (ceremonieMJ, inchangée).
+ *  carte = version de la page Course (plus serrée) ; ap = aperçu admin (le pilote reste celui de l'admin). "" si le mois n'a pas de récompense. */
+function htmlGainMJ(C, carte) {
+  const R = (C && C.recompense) || {}, ob = Array.isArray(R.objet) && typeof ITEMS !== "undefined" && ITEMS[R.objet[0]] && ITEMS[R.objet[0]][R.objet[1]] ? R.objet : null, tr = R.trophee && R.trophee.nom ? R.trophee : null;
+  if (!R.titre && !ob && !tr) return "";
+  let pil = "", nomOb = "";
+  if (ob) try { const noms = (D && D.personnes || []).map(p => p.nom), m = typeof moiVrai === "function" ? moiVrai() : null, nom = m && noms.includes(m) ? m : noms[0] || "";
+    const eq = nom && typeof equipDe === "function" ? equipDe(nom) : {}, e = Object.assign({}, eq, { [ob[0]]: ob[1], vignette: true });
+    nomOb = (ob[0] === "plaque" ? "plaque" : ((typeof SLOTS !== "undefined" && SLOTS.find(x => x[0] === ob[0])) || [0, "objet"])[1].toLowerCase()) + " « " + ITEMS[ob[0]][ob[1]] + " »";
+    pil = (ob[0] === "plaque" ? avatar(nom, e) : "") + (ob[0] === "livree" ? svgVoiture({ nom, e: Object.assign({}, e, { trainee: "" }) }) : vignetteItem(ob[0], ob[1], nom, e)); }   // la livrée : le dessin 2D (léger), jamais la photo 3D
+  catch (er) { pil = ""; }
+  const cel = (k, qui, img, gros, sous) => '<div class="mj-gn-o ' + k + '"><small class="mj-gn-q">' + qui + "</small>" + (img ? '<span class="mj-gn-i" aria-hidden="true">' + img + "</span>" : "") + "<b>" + gros + "</b>" + (sous ? "<small>" + sous + "</small>" : "") + "</div>";
+  const g = R.titre || ob ? cel("mj-gn-m", "🥇 Le meilleur du mois", pil, R.titre ? "« " + esc(R.titre) + " »" : esc(nomOb), R.titre ? (ob ? "+ " + esc(nomOb) : "le surnom du mois") : "") : "";
+  const t = tr ? cel("mj-gn-t", "🤝 Tous ensemble", '<span class="mj-gn-tro">' + esc(tr.ico || "🏆") + "</span>", "Trophée « " + esc(tr.nom) + " »", "si l'objectif commun est atteint") : "";
+  const lab = "À gagner : " + (R.titre ? "le surnom « " + R.titre + " »" + (ob ? " et la " + nomOb : "") + " pour le meilleur du mois" : nomOb ? "la " + nomOb + " pour le meilleur du mois" : "") + (tr ? (R.titre || ob ? " ; " : "") + "le trophée « " + tr.nom + " » pour tous si l'objectif commun est atteint" : "") + ". Aperçu flou jusqu'à la fin du mois.";
+  return '<div class="mj-gain' + (carte ? " mj-gain-c" : "") + '" role="group" aria-label="' + esc(lab) + '" data-mj-gain><b class="mj-gn-h">🏆 À gagner</b><div class="mj-gn-l">' + g + t + "</div></div>";
+}
 function revelationMJ(C, relire, exemple) {
   const K = C.contenu || {}, m = (typeof MOIS_L !== "undefined" ? MOIS_L : MJ_MOIS_NOMS)[C.mois % 100 - 1] || "";   // le mois en entier (« janvier »)
   const o = document.createElement("div"); o.className = "revel mj-rev" + (reduit ? " reduit" : "") + (relire ? " relire" : ""); o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Le grand jeu du mois");
-  const R = C.recompense || {};
-  o.innerHTML = '<div class="rv-c mj-rv-c"><span class="cbo-rayons" aria-hidden="true"></span><span class="tuto-k">🎲 Le grand jeu de ' + esc(m) + (exemple ? " · aperçu" : "") + "</span>" +
+  o.innerHTML = '<div class="rv-c mj-rv-c"><span class="cbo-rayons" aria-hidden="true"></span><span class="tuto-k">🎲 Le grand jeu ' + esc(typeof deMois === "function" ? deMois(m) : "de " + m) + (exemple ? " · aperçu" : "") + "</span>" +
     '<div class="mj-rv-ico" aria-hidden="true">' + esc(K.ico || "🎲") + "</div><h3>" + esc(K.titre || "") + '</h3><p class="cbo-grave">' + esc(accrocheCourteMJ(K.accroche)) + "</p>" +
     // en haut, les deux buts en une ligne chacun (relecture jeu-joueur, 25/11) : le sien (le meilleur du mois) et celui du groupe (l'objectif commun)
     // 08/12/2026 (Théo) : la révélation tient sur un écran ; le détail (règle numérotée, « Ensemble » et récompense complets) dans le repli « 📖 Toute la règle »
     (K.but || K.ensemble || (K.regle || []).length ? '<div class="mj-rv-buts">' + (K.but ? '<p><b>🎯 Ton but :</b> ' + esc(K.but.replace(/^Ton but : /, "")) + "</p>" : "") +
       ((K.regle || [])[0] ? '<p class="mj-rv-geste"><b>👆 Comment on joue :</b> ' + esc(gesteCourtMJ(K.regle[0])) + "</p>" : "") +
       (K.ensemble ? '<p class="mj-rv-ens"><b>🤝 Ensemble :</b> ' + esc(ensembleCourtMJ(K.ensemble)) + "</p>" : "") + "</div>" : "") +
-    (K.recompense ? '<p class="mj-rv-gain">🏆 <b>À gagner :</b> ' + esc(gainCourtMJ(K.recompense)) + "</p>" : "") +
-    (R.objet && typeof vignetteItem === "function" && ITEMS[R.objet[0]] && ITEMS[R.objet[0]][R.objet[1]] ? '<div class="tk-obj"><span>À gagner</span>' + vignetteItem(R.objet[0], R.objet[1], moiVrai() || "", typeof equipDe === "function" && D && D.personnes.some(p => p.nom === moiVrai()) ? equipDe(moiVrai()) : {}) + "</div>" : "") +
+    // 08/12/2026 (Théo) : « plus précis sur la récompense, avec un floutage comme pour Noël » : surnom, plaque floue sur ton pilote, trophée flou (htmlGainMJ) ; sinon la phrase courte
+    (htmlGainMJ(C) || (K.recompense ? '<p class="mj-rv-gain">🏆 <b>À gagner :</b> ' + esc(gainCourtMJ(K.recompense)) + "</p>" : "")) +
     '<p class="cbo-flair">' + (MJ_REJOUABLES.indexOf(C.type) >= 0 ? "Rejoue autant que tu veux : ta meilleure partie compte. " : "Un geste par jour, sur la page Course. ") + (Number(C.mois) >= 202701 ? MJ_PTS_JX : "Aucun point au championnat.") + '</p>' + repliRegleMJ(K) +   // 08/12 (Théo) : les grands jeux 2027 comptent au classement des jeux 🎮   // jeux rejouables : pas de « geste par jour »
     '<div class="btn-row">' + (relire || exemple ? "" : '<button class="btn acc" type="button" data-mj-go>C\'est parti !</button>') + '<button class="btn ghost" type="button" data-mj-ok>' + (relire || exemple ? "Fermer" : "Plus tard") + "</button></div></div>";
   document.body.appendChild(o);

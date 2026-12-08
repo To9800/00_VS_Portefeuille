@@ -3,7 +3,7 @@
    Prend chaque circuit de la galerie admin (ouvrirCircuits2027), en 2D puis en 3D, et écrit img/awards/<circuit>-2d.webp et -3d.webp (960 × 600).
    À relancer si une carte change avant décembre 2027. Fausses données (serveur Google intercepté).
    Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/photos-awards.js  (PORT=…)
-   La photo d'un grand jeu (Awards et carte du grand jeu, 640 × 400) : node outils-tests/photos-awards.js jeu 202706 (voir PHOTOS_JEUX : 202706, 202707, 202708). */
+   La photo d'un grand jeu (Awards et carte du grand jeu, 640 × 400) : node outils-tests/photos-awards.js jeu 202706 (voir PHOTOS_JEUX : 202706, 202707, 202708, 202711). */
 const { chromium } = require("playwright"); const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");
 const PORT = process.env.PORT || 8771, OUT = path.join(__dirname, "..", "img", "awards"), TMP = path.join(require("os").tmpdir(), "versus-awards"); fs.mkdirSync(OUT, { recursive: true }); fs.mkdirSync(TMP, { recursive: true });
 const NOMS = ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"];
@@ -38,11 +38,23 @@ const PHOTOS_JEUX = {
       J.auto = S => { S.pile = 100; const g = a(S); if (g === M.G_ETEINT) return -1; if (!S.lampe) return M.G_ALLUME; return g; }; });
     await p.waitForFunction(() => { const S = __FU().S; return S.noir && !S.envers && S.lampe && S.obj.some(o => o.k === "c" && o.st === 1 && S.t - o.t1 > 14 && S.t - o.t1 < 30) && S.obj.filter(o => o.k === "c" && !o.st && o.d > 0 && o.d < 420 * 16).length >= 2; }, null, { timeout: 60000, polling: 16 });
     await p.evaluate(() => { const J = __FU(); J.auto = () => -1; J.pause = true; }); await p.waitForTimeout(300);
-    return p.evaluate(() => { const J = __FU(), w = 360 * J.s; return { x: J.ox, y: J.oy + 272 * J.s, width: w, height: w / 1.6 }; }); } }
+    return p.evaluate(() => { const J = __FU(), w = 360 * J.s; return { x: J.ox, y: J.oy + 272 * J.s, width: w, height: w / 1.6 }; }); } },
+  /* 🪝 le grappin : le coureur file au bout de son câble par-dessus la tête d'un Titan, l'anneau suivant brille, le grand Mur (2 pans rebouchés) au fond */
+  202711: { js: "js/31-grappin.js", vue: { width: 640, height: 900 }, async faire(p) {
+    await p.evaluate(() => { window.GRP_SON_OFF = true; window.__GRP_SANS_ENVOI = true; window.__GRP_C = { type: "grappin", contenu: { ico: "🪝", titre: "Le grappin" }, etat: { scene: { palier: 2 } } }; ouvrirGrappin(); document.querySelector(".grp-go").click(); });
+    await p.addStyleTag({ content: ".grp-hud,.grp-msg,.grp-ap,.grp-x{display:none!important}" });
+    await p.evaluate(() => { const J = __GRP(); __GRP_ALLER(12); J.S.vies = 99; __GRP_PILOTE("parfait", 3); });
+    // le moment : accroché, un Titan juste devant (sa tête sous le câble), l'anneau visé encore devant
+    await p.waitForFunction(() => { const J = __GRP(), S = J.S, M = __GRP_MOTEUR, FX = M.FX; if (S.acc < 0 || S.inv > 0) return false; const A = M.P.acc[S.acc];
+      return M.P.titans.some(T => T.x - S.x > 50 * FX && T.x - S.x < 110 * FX && A.x > T.x + 30 * FX && S.y < T.haut - 30 * FX); }, null, { timeout: 90000, polling: 16 });
+    await p.evaluate(() => { const J = __GRP(); J.auto = () => -1; J.pause = true; J.flots.length = 0; for (const q of J.parts) q.v = 0; }); await p.waitForTimeout(400);
+    return p.evaluate(() => { const J = __GRP(), S = J.S, M = __GRP_MOTEUR, FX = M.FX, s = J.s, W = innerWidth, h = W / 1.6, Y0 = 630 - innerHeight / s + J.camY;
+      const T = M.P.titans.find(T => T.x - S.x > 40 * FX && T.x - S.x < 120 * FX), A = M.P.acc[S.acc], haut = Math.min(A.y / FX, S.y / FX - 44) - 18, bas = (T.haut + T.w * 1.5) / FX + 10, cy = ((haut + bas) / 2 - Y0) * s;
+      return { x: 0, y: Math.max(0, Math.round(cy - h * .5)), width: W, height: h }; }); } }
 };
 async function photoJeu(b, mois) {
   const J = PHOTOS_JEUX[mois]; if (!J) throw new Error("pas de photo prévue pour " + mois);
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: "block" }), p = await ctx.newPage(), err = [];
+  const ctx = await b.newContext({ viewport: J.vue || { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: "block" }), p = await ctx.newPage(), err = [];   // (J.vue : une fenêtre plus large pour voir plus de décor)
   p.on("pageerror", e => err.push(e.message));
   await p.route("https://script.google.com/**", r => r.fulfill({ contentType: "application/json", body: JSON.stringify(donnees) }));
   await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForTimeout(1500);

@@ -64,8 +64,18 @@ async function course(b, sombre, nouveaux, role) {
   if (role === "admin" && !nouveaux.length) ok(/Essai admin/.test(c.t), th + " · l'admin voit la course avec la mention « Essai admin : rien n'est envoyé »", c.t.slice(0, 300));
   await p.waitForTimeout(500); await p.screenshot({ path: path.join(DOSSIER, "1-case-" + th.replace(/ · /g, "-").replace(/ /g, "") + ".png") });
 
-  // 2. départ
-  await p.click("[data-ori-partir]"); await p.waitForTimeout(5000);
+  // 2. départ (⚠️ v22.27 : la vraie course demande d'abord confirmation « Une seule tentative » ; l'essai admin part directement)
+  await p.click("[data-ori-partir]"); await p.waitForTimeout(400);
+  const vraie = !(role === "admin" && !nouveaux.length), conf = await p.evaluate(() => { const c = document.querySelector(".une-conf"); return c ? c.innerText : ""; });
+  if (vraie) {
+    ok(/Une seule tentative/i.test(conf) && /pas entre deux réunions/.test(conf) && /Plus tard/i.test(conf) && /Je suis prêt/i.test(conf), th + " · « Partir » ouvre d'abord la confirmation « ⚠️ Une seule tentative » (au calme, pas entre deux réunions)", conf.slice(0, 200));
+    await p.screenshot({ path: path.join(DOSSIER, "1b-confirmation-" + th.replace(/ · /g, "-").replace(/ /g, "") + ".png") });
+    await p.click('.une-conf [data-uc="non"]'); await p.waitForTimeout(300);
+    const rien = await p.evaluate(() => ({ c: !!document.querySelector(".une-conf"), ori: !!ORI }));
+    ok(!rien.c && !rien.ori && !envois.some(e => e.op === "debut"), th + " · « Plus tard » ferme la fenêtre, la course n'est pas lancée", rien);
+    await p.click("[data-ori-partir]"); await p.waitForTimeout(400); await p.click('.une-conf [data-uc="oui"]');
+  } else ok(!conf, th + " · essai admin : pas de confirmation", conf);
+  await p.waitForTimeout(5000);
   const d = await p.evaluate(() => ({ ori: !!ORI, k: ORI && ORI.k, n: ORI && ORI.b.length, hud: !!document.querySelector("#gp-piste .ori-hud"), plein: !!GP_PLEIN, mode: GP_INST.api.mode(), circ: document.getElementById("gp-piste").dataset.circuit,
     hudT: (document.querySelector(".ori-hud") || {}).innerText || "" }));
   ok(envois.some(e => e.action === "avent" && e.op === "debut" && e.jeu === "orientation"), th + " · « Partir » demande le départ au serveur (jeton)");
@@ -116,6 +126,7 @@ async function course(b, sombre, nouveaux, role) {
       const cs = await p.evaluate(() => { const o = document.querySelector(".av-case"); return o ? o.innerText : ""; });
       ok(/Reprendre ma course/.test(cs) && /chrono tourne/.test(cs), th + " · la case propose « Reprendre ma course (le chrono tourne) »", cs.slice(0, 200));
       await p.click("[data-ori-partir]"); await p.waitForTimeout(5000);
+      ok(!(await p.evaluate(() => !!document.querySelector(".une-conf"))), th + " · reprise : pas de nouvelle confirmation");
       const rp = await p.evaluate(() => ({ k: ORI && ORI.k, n: ORI && ORI.passes.length, t: oriEcoule(), j: ORI && ORI.jeton }));
       ok(rp.k === 2 && rp.n === 2 && rp.t > avant + 3 && rp.j === "JETON-TEST", th + " · reprise : même course (même jeton), balises 1 et 2 gardées, le chrono a continué (" + (rp.t || 0).toFixed(1) + " s)", rp);
     }

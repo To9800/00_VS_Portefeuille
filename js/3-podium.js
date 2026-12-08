@@ -92,7 +92,7 @@ function baremeAffiche() { try { return baremeJ(D && D.personnes ? D.personnes.l
 function baremeJ(n, k) { const cinq = (n !== undefined ? n : nbPilotesEnJeu()) >= 5, v1 = k !== undefined && k !== null && k < BAREME_DEPUIS; return v1 ? (cinq ? BAREME5_V1 : BAREME_V1) : (cinq ? BAREME5 : BAREME); }
 /** pendant le tour de chauffe : une ligne pour dire que décembre 2026 garde l'ancien barème (vide dès janvier 2027) */
 function noteBaremeChauffe() { const d = new Date(), k = d.getFullYear() * 100 + d.getMonth() + 1; if (k >= BAREME_DEPUIS) return "";
-  let n; try { n = D && D.personnes ? D.personnes.length : undefined; } catch (e) { }
+  let n; try { n = nbPilotesEnJeu(); } catch (e) { }   // relecture jeu-arbitre (08/12) : les pilotes en jeu, comme le calcul
   return '<p class="rg-note rg-bar-note">🔥 Tour de chauffe de décembre 2026 : ancien barème (' + baremeJ(n, CHAUFFE_K).join(" · ") + "). Dès janvier 2027 : " + baremeJ(n).join(" · ") + ", comme les jeux.</p>"; }
 /** v20.25 · pilotes déjà en jeu (au moins un relevé avec une valeur) : un nouveau venu ne change le barème affiché qu'une fois lancé */
 function nbPilotesEnJeu() { try { return D.personnes.filter(p => serie(p, 0).some(z => z.val > 0)).length || D.personnes.length; } catch (e) { return 4; } }
@@ -1723,7 +1723,7 @@ function htmlDetailPoints(y, annonces) {   // Théo, 26/11 : la courbe d'abord, 
     (c.complete ? '<div class="bref">🏆 <b>' + (c.chauffe ? premiersChauffe(c).map(esc).join("</b> & <b>") : esc(c.classement[0])) + "</b> " + (c.chauffe ? (premiersChauffe(c).length > 1 ? "remportent ex æquo le tour de chauffe." : "remporte le tour de chauffe.") : "est champion de la saison " + numeroSaison(y) + ".") + "</div>" : "") + annonces +   // v17.66 (Théo) : la courbe du championnat reste toujours visible
     '<details class="pts-det" id="pts-det"' + (ETAT.ptsOuvert === "1" ? " open" : "") + '><summary>📊 Détail des points <small>bilan, mois par mois, barème</small></summary>' +
     '<ul class="pts-bilan">' + bilan + "</ul>" + tab +
-    '<p class="info">' + (c.chauffe ? "Tour de chauffe : " + baremeJ(D.personnes.length, CHAUFFE_K).join(" · ") + " points (dès janvier 2027 : " + baremeAffiche().join(" · ") + ")" : "Chaque mois : " + baremeAffiche().join(" · ") + " points") + ', <b>+1</b> 🎯 si ton mois bat le ' + esc(D.marche.indices[iRef()]) + ", plus les cartes" + (regleVisible("duels") ? " et les duels" : "") + ". Ex æquo : même place, mêmes points. À égalité au total : le plus de victoires, puis la meilleure performance.</p></details>";
+    '<p class="info">' + (c.chauffe ? "Tour de chauffe : " + baremeJ(nbPilotesEnJeu(), CHAUFFE_K).join(" · ") + " points (dès janvier 2027 : " + baremeAffiche().join(" · ") + ")" : "Chaque mois : " + baremeAffiche().join(" · ") + " points") + ', <b>+1</b> 🎯 si ton mois bat le ' + esc(D.marche.indices[iRef()]) + ", plus les cartes" + (regleVisible("duels") ? " et les duels" : "") + ". Ex æquo : même place, mêmes points. À égalité au total : le plus de victoires, puis la meilleure performance.</p></details>";
 }
 function dessinerChampionnat(y) {
   const box = $("#g-champ"); if (!box) return;

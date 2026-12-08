@@ -318,12 +318,15 @@
     if (JEU) return;
     styleAnneau(); chargerFantomes();
     const o = document.createElement("div"); o.className = "an-ov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "L'Anneau invisible");
-    o.innerHTML = '<canvas class="an-cv an-fd" aria-hidden="true"></canvas><canvas class="an-couche an-col" aria-hidden="true"></canvas><canvas class="an-couche an-sol" aria-hidden="true"></canvas><canvas class="an-cv" aria-hidden="true"></canvas><canvas class="an-couche an-pp" aria-hidden="true"></canvas><div class="an-brume" aria-hidden="true"></div><canvas class="an-cv an-haut" aria-hidden="true"></canvas><div class="an-voile" aria-hidden="true"></div>' +
+    o.innerHTML = '<canvas class="an-cv" aria-hidden="true"></canvas><div class="an-brume" aria-hidden="true"></div><canvas class="an-cv an-haut" aria-hidden="true"></canvas><div class="an-voile" aria-hidden="true"></div>' +
       '<div class="an-hud"><span class="an-m" aria-live="polite">👣 0 m</span><span class="an-v" aria-label="Vies">❤️❤️❤️</span><button type="button" class="an-x" aria-label="Fermer">✕</button></div>' +
       '<div class="an-ombre" aria-hidden="true"><small>🌑 ombre</small><span><i></i></span></div>' +
       '<div class="an-msg" aria-live="polite"></div><div class="an-intro"></div><div class="an-aide" aria-hidden="true">💍 Garde le doigt posé pour porter l\'Anneau</div><div class="an-tourne" role="status">📱 Tourne ton téléphone en hauteur</div>';
     document.body.appendChild(o); document.body.classList.add("an-ouvert");
-    const cv = o.querySelector(".an-cv:not(.an-fd):not(.an-haut)"), g = cv.getContext("2d"), haut = o.querySelector(".an-haut");   // le ciel (immobile) a sa propre toile, dessinée une fois par taille d'écran
+    const cv = o.querySelector(".an-cv:not(.an-haut)"), g = cv.getContext("2d", { alpha: false }), haut = o.querySelector(".an-haut");
+    // (08/12) UNE seule toile visible : le ciel, les collines, le sol et le premier plan sont dessinés une fois dans des toiles hors écran et recopiés à chaque image.
+    // Avant, chacun avait sa toile à l'écran que le navigateur faisait glisser : mais il renvoyait les 6 toiles au compositeur à CHAQUE image (≈ 6 ms au ralenti ×4) ;
+    // la toile du dessus (annonces dans la tempête) n'est affichée que dans la tempête.
     const J = JEU = { o, cv, g, dessus: haut, gh: haut.getContext("2d"), E: null, raf: 0, dernier: 0, acc: 0, W: 1, H: 1, dpr: 1, s: 1, ox: 0, oy: 0, k: 1, vw: LW, decal: 0, etat: "intro", pause: false, msgT: 0, flash: 0, doigt: false, bascules: [], v: false,
       qual: 1, qn: 0, qs: 0, son: window.AN_SON_OFF || lire("versus.son") === "0" ? null : sonAnneau(), amis: [], moisDepart: MOIS_K, palier: PALIER(), lut: {}, couches: {}, vus: {}, parts: [], ombreK: -1, cendres: null };
     try { J.reduit = matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("reduit"); } catch (e) { J.reduit = false; }
@@ -444,8 +447,11 @@
   let HUD_K = "";
   function maj() {
     const J = JEU, E = J.E; if (!E) return;
-    const m = Math.floor(E.x), k = m + "|" + E.vies; if (k !== HUD_K) { HUD_K = k; const q = s => J.o.querySelector(s);
-      q(".an-m").textContent = "👣 " + m + " m"; q(".an-v").textContent = "❤️".repeat(Math.max(0, E.vies)) + "🖤".repeat(Math.max(0, M.VIES - Math.max(0, E.vies))); }
+    const m = Math.floor(E.x), k = m + "|" + E.vies; if (k !== HUD_K) { HUD_K = k;
+      // (08/12) on change le texte en place (un nœud texte gardé) : pas de nœud remplacé, donc pas de réveil des observateurs de la page plusieurs fois par seconde
+      const txt = s => { const e = J.o.querySelector(s); let n = e.firstChild; if (!n || n.nodeType !== 3 || n.nextSibling) { e.textContent = ""; n = e.appendChild(document.createTextNode("")); } return n; };
+      const tm = J.tM || (J.tM = txt(".an-m")), tv = J.tV || (J.tV = txt(".an-v")), vm = "👣 " + m + " m", vv = "❤️".repeat(Math.max(0, E.vies)) + "🖤".repeat(Math.max(0, M.VIES - Math.max(0, E.vies)));
+      if (tm.data !== vm) tm.data = vm; if (tv.data !== vv) tv.data = vv; }
     const ok = Math.round(E.ombre * 100); if (ok !== J.ombreK) { J.ombreK = ok; const b = J.o.querySelector(".an-ombre"); b.querySelector("i").style.width = ok + "%"; b.classList.toggle("haut", E.ombre > .72); }
     J.o.classList.toggle("porte", E.anneau);
   }
@@ -484,22 +490,23 @@
   function couche(J, cle, f) { let c = J.couches[cle]; if (!c) { c = J.couches[cle] = f(); } return c; }
   function dessiner(J, tt) {
     const g = J.g, dpr = J.dpr, E = J.E, vw = J.vw;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, J.cv.width, J.cv.height);
     { const fw = Math.round(J.W * J.dpr0), fh = Math.round(J.H * J.dpr0), cle = J.palier + "|" + fw + "|" + fh + "|" + J.k;
-    if (J.fondK !== cle) { J.fondK = cle; const fd = J.o.querySelector(".an-fd"); fd.width = fw; fd.height = fh; const x = fd.getContext("2d"); const dpr = J.dpr0; x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = "#0E0705"; x.fillRect(0, 0, J.W, J.H); x.setTransform(dpr * J.s, 0, 0, dpr * J.s, 0, 0); x.drawImage(couche(J, "ciel" + J.palier, () => ciel(J)), 0, 0, vw, LH); } }
-    g.setTransform(dpr * J.s, 0, 0, dpr * J.s, 0, dpr * J.oy);
+    if (J.fondK !== cle) { J.fondK = cle; const fd = J.fond || (J.fond = document.createElement("canvas")); fd.width = fw; fd.height = fh; const x = fd.getContext("2d"); const dpr = J.dpr0; x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = "#0E0705"; x.fillRect(0, 0, J.W, J.H); x.setTransform(dpr * J.s, 0, 0, dpr * J.s, 0, 0); x.drawImage(couche(J, "ciel" + J.palier, () => ciel(J)), 0, 0, vw, LH); } }
     const cam = J.cam = E ? E.x : tt * 6, S = E ? M.segment(E.seg) : M.segment(0), t = E ? E.n - E.n0 : -1;
+    // le ciel (toile hors écran, une fois par taille d'écran) recopié jusqu'au sol (la bande du sol, opaque, couvre le reste) : il remplace aussi l'effacement de l'image d'avant
+    { const yc = Math.min(J.cv.height, Math.ceil(GY * J.s * dpr)), q = dpr / J.dpr0; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(J.fond, 0, 0, J.fond.width, Math.min(J.fond.height, yc / q), 0, 0, J.cv.width, yc); }
+    // les collines (parallaxe) et le sol immobile : des bandes hors écran, recopiées à la bonne place
+    defilants(J, cam);
+    const xg = cam - (PX + J.decal) / PPM, xd = cam + (vw - PX - J.decal) / PPM;
+    bandeSol(J, cam, xg, xd);
+    g.setTransform(dpr * J.s, 0, 0, dpr * J.s, 0, dpr * J.oy);
     // l'Œil : il s'allume quand un faisceau passe ; sa pupille suit le faisceau
     let actifs = []; if (E) for (const f of S.F) { if (f.o > t) break; const p = M.solF(f, t); if (p !== null) actifs.push(p); }
     oeil(g, J, actifs, tt);
     const vu = J.vu = { faisceaux: actifs.length, alertes: 0, brumes: 0, spectres: 0, fantomes: 0, drapeaux: 0, fioles: 0, gardes: 0 };   // ce qui est dessiné (lu par les tests)
-    // les collines (parallaxe)
-    defilants(J, cam);
-    // le sol, tronçon par tronçon (la rivière de lave sous le pont)
-    const xg = cam - (PX + J.decal) / PPM, xd = cam + (vw - PX - J.decal) / PPM;
-    bandeSol(J, cam, xg, xd);
+    // ce qui bouge sur le sol, tronçon par tronçon (les reflets de la lave sous le pont, les feux, les roseaux)
     for (let i = Math.max(-1, Math.floor(xg / M.SEG_L)); i * M.SEG_L < xd; i++) sol(g, J, i, xg, xd, cam, tt);   // (avant 0 m : le sol de la plaine)
-    if (!E) { voyageur(g, J, PX + J.decal, tt, false); return; }
+    if (!E) { voyageur(g, J, PX + J.decal, tt, false); premierPlanImg(J, cam); return; }
     // les faisceaux (derrière le voyageur)
     for (const p of actifs) faisceau(g, J, p + J.decal, S, tt);
     // les drapeaux des records des amis, leurs silhouettes pâles
@@ -515,19 +522,25 @@
     if (S.tempete || J.hautSale) { const h = J.gh; h.setTransform(1, 0, 0, 1, 0, 0); h.clearRect(0, 0, J.dessus.width, J.dessus.height); J.hautSale = false;
       if (S.tempete) { h.setTransform(J.dpr * J.s, 0, 0, J.dpr * J.s, 0, 0); annoncesPardessus(h, J, S, t, tt); J.hautSale = true; } }
     if (J.flash > 0) { g.fillStyle = "rgba(255,60,20," + (J.flash * .28).toFixed(3) + ")"; g.fillRect(0, 0, vw, LH); }
+    premierPlanImg(J, cam);   // le premier plan, tout près, par-dessus le reste
   }
-  /** les collines (au loin) et le premier plan (tout près) : deux longues bandes dessinées une fois, que le navigateur fait glisser
-   *  (translation seulement : rien n'est redessiné à chaque image, c'est le plus léger sur un téléphone) */
+  /** recopie une toile hors écran (faite à l'échelle J.k) sur la toile du jeu, coin haut gauche en (xs, ys) de la scène :
+   *  au pixel près (pas de flou de glissement) et seulement la partie visible */
+  function recopier(J, c, xs, ys) {
+    const g = J.g, q = J.dpr / J.dpr0, X = Math.round(xs * J.s * J.dpr), Y = Math.round(ys * J.s * J.dpr);
+    const a = Math.max(0, -X / q), w = Math.min(c.width - a, (J.cv.width - Math.max(0, X)) / q);
+    if (w > 0) g.drawImage(c, a, 0, w, c.height, Math.max(0, X), Y, w * q, c.height * q);
+  }
+  function premierPlanImg(J, cam) { J.g.setTransform(1, 0, 0, 1, 0, 0); recopier(J, J.ppC, -((cam * PPM * 1.6) % 900), LH - 120); }
+  /** les collines (au loin) et le premier plan (tout près) : deux longues bandes dessinées une fois (hors écran), recopiées à chaque image
+   *  (08/12 : une seule toile à l'écran ; des toiles que le navigateur fait glisser lui coûtaient plus cher, il les renvoyait toutes à chaque image) */
   function defilants(J, cam) {
     const cle = J.vw + "|" + LH + "|" + J.k + "|" + J.s;
-    if (J.defK !== cle) { J.defK = cle;
-      [[".an-col", collines(J), 720, 120, GY - 112], [".an-pp", premierPlan(J), 900, 120, LH - 120]].forEach(([sel, tu, L, h, y]) => {
-        const c = J.o.querySelector(sel), w = J.vw + L; c.width = Math.round(w * J.k); c.height = Math.round(h * J.k); const x = c.getContext("2d");
-        for (let k = 0; k * L < w; k++) x.drawImage(tu, Math.round(k * L * J.k), 0, Math.round(L * J.k), c.height);
-        c.style.width = (w * J.s).toFixed(1) + "px"; c.style.height = (h * J.s).toFixed(1) + "px"; c.style.top = (y * J.s).toFixed(1) + "px"; });
-      J.defX = [null, null]; }
-    [[".an-col", .25, 720], [".an-pp", 1.6, 900]].forEach(([sel, v, L], i) => { const d = -((cam * PPM * v) % L) * J.s, r = Math.round(d * 2) / 2;
-      if (J.defX[i] !== r) { J.defX[i] = r; J.o.querySelector(sel).style.transform = "translate3d(" + r + "px,0,0)"; } });
+    if (J.defK !== cle || !J.colC) { J.defK = cle;
+      [["colC", collines(J), 720, 120], ["ppC", premierPlan(J), 900, 120]].forEach(([nom, tu, L, h]) => {
+        const c = J[nom] || (J[nom] = document.createElement("canvas")), w = J.vw + L; c.width = Math.round(w * J.k); c.height = Math.round(h * J.k); const x = c.getContext("2d");
+        for (let k = 0; k * L < w; k++) x.drawImage(tu, Math.round(k * L * J.k), 0, Math.round(L * J.k), c.height); }); }
+    recopier(J, J.colC, -((cam * PPM * .25) % 720), GY - 112);
   }
   function oeil(g, J, actifs, tt) {
     const x = EYE_X + J.decal, y = EYE_Y, on = actifs.length > 0, pal = J.palier, pul = .5 + .5 * Math.sin(tt * (on ? 9 : 2));
@@ -554,10 +567,10 @@
     if (S.pont) { g.strokeStyle = "rgba(255,230,140,.55)"; g.lineWidth = 1.5; g.beginPath(); for (let k = 0; k < 6; k++) { const yy = GY + 26 + k * 24, o = ((tt * 30 + k * 47) % 80); for (let xx = x1 - 80 + o; xx < x2; xx += 80) { g.moveTo(Math.max(x1, xx), yy); g.lineTo(Math.min(x2, xx + 24), yy + 2); } } g.stroke(); return; }
     if (i >= 0) for (const d of decors(i)) { if (d.x < a - 4 || d.x > b + 4) continue; decor(g, d, sx(J, d.x), tt); }
   }
-  /** le sol immobile (dégradé, cailloux, fissures ; la rivière de lave, le tablier et les piles du pont) : une bande d'environ 200 m, redessinée
-   *  seulement quand on approche de son bout (toutes les 10 s environ) ; le navigateur la fait glisser */
+  /** le sol immobile (dégradé, cailloux, fissures ; la rivière de lave, le tablier et les piles du pont) : une bande d'environ 200 m (hors écran), redessinée
+   *  seulement quand on approche de son bout (toutes les 10 s environ) ; recopiée à chaque image */
   function bandeSol(J, cam, xg, xd) {
-    const c = J.o.querySelector(".an-sol"), cle = J.vw + "|" + LH + "|" + J.k + "|" + J.s, B = J.solB;
+    const c = J.solC || (J.solC = document.createElement("canvas")), cle = J.vw + "|" + LH + "|" + J.k + "|" + J.s, B = J.solB;
     if (!B || B.cle !== cle || xg < B.a || xd > B.b) {
       const a = xg - 4, b = xd + 160, Wl = (b - a) * PPM, H = LH - GY + 4, k = J.k; J.solB = { a, b, cle };
       c.width = Math.round(Wl * k); c.height = Math.round(H * k); const x = c.getContext("2d"); x.setTransform(k, 0, 0, k, 0, 0);
@@ -570,9 +583,8 @@
         const tu = couche(J, "sol" + S.type, () => solTuile(J, SOL[S.type]));
         x.save(); x.beginPath(); x.rect(x1, 4, x2 - x1, H); x.clip(); for (let t = Math.floor(a * PPM / 720) * 720; t < b * PPM; t += 720) x.drawImage(tu, t - a * PPM, 4, 720, H - 4); x.restore();
         if (S.type === "marais") { x.fillStyle = "rgba(70,110,95,.25)"; x.fillRect(x1, 18, x2 - x1, 3); } }
-      c.style.width = (Wl * J.s).toFixed(1) + "px"; c.style.height = (H * J.s).toFixed(1) + "px"; c.style.top = ((GY - 4) * J.s).toFixed(1) + "px"; J.solX = null; }
-    const r = Math.round(((J.solB.a - cam) * PPM + PX + J.decal) * J.s * 2) / 2;
-    if (J.solX !== r) { J.solX = r; c.style.transform = "translate3d(" + r + "px,0,0)"; }
+    }
+    recopier(J, c, (J.solB.a - cam) * PPM + PX + J.decal, GY - 4);
   }
   /** recopie une tuile répétée (720 de large, décalée de d) seulement entre x1 et x2 : des morceaux de l'image, sans découpage (plus léger) */
   function bande(g, J, tu, d, x1, x2) {
@@ -642,7 +654,7 @@
     const s = document.createElement("style"); s.id = "an-style";
     s.textContent = ".an-ov{position:fixed;inset:0;z-index:9000;background:#0E0705;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden;color:#F1E6D8;font-family:system-ui,sans-serif}" +
       ".an-ov.en-pause canvas,.an-ov.en-pause .an-brume,.an-ov.en-pause .an-voile,.an-ov.en-pause .an-ombre{visibility:hidden}.an-compte{display:block;font:800 44px/1 Georgia,serif;color:#FFD27A}.an-rep{margin-top:8px;padding:10px 16px;border-radius:12px;border:0;background:#FFD27A;color:#1E1424;font:800 15px system-ui,sans-serif}" +
-      ".an-cv{position:absolute;inset:0;width:100%;height:100%;display:block}.an-couche{position:absolute;left:0;top:0;display:block;pointer-events:none;will-change:transform}.an-voile{position:absolute;inset:0;background:rgba(30,24,60,.32);opacity:0;pointer-events:none}.an-ov.porte .an-voile{opacity:1}.an-brume{position:absolute;inset:0;display:none;pointer-events:none}.an-ov.tempete .an-brume{display:block}.an-haut{pointer-events:none}" +
+      ".an-cv{position:absolute;inset:0;width:100%;height:100%;display:block}.an-voile{position:absolute;inset:0;background:rgba(30,24,60,.32);opacity:0;pointer-events:none}.an-ov.porte .an-voile{opacity:1}.an-brume{position:absolute;inset:0;display:none;pointer-events:none}.an-ov.tempete .an-brume{display:block}.an-ov .an-haut{pointer-events:none;display:none}.an-ov.tempete .an-haut{display:block}" +
       ".an-hud{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:10px;right:10px;display:flex;align-items:center;gap:6px;pointer-events:none;font:800 14px/1 system-ui,sans-serif;z-index:3}" +
       ".an-hud span{background:rgba(18,10,6,.86);border:1px solid #5A3424;color:#F1E6D8;padding:7px 10px;border-radius:999px;font-variant-numeric:tabular-nums;white-space:nowrap}.an-m{color:#FFD27A!important}.an-v{margin-left:auto}" +
       ".an-x{pointer-events:auto;width:38px;height:38px;flex:none;border-radius:50%;border:1px solid #5A3424;background:rgba(18,10,6,.86);color:#F1E6D8;font-size:15px}" +

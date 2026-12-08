@@ -1,21 +1,26 @@
 /* ---------- 🗳️ LE VOTE DE NOËL 2026 (Théo, 08/12/2026 : « reprendre la structure des Awards 2027 ») ----------
-   « 🎄 Le jeu de Noël préféré » : un petit tournoi de duels parmi les 17 jeux de Noël du calendrier de l'Avent (les 16 jeux classés + 🌌 la case du 18 ;
-   ni l'enquête, ni la course d'orientation, ni le concours photo, qui ne sont pas des jeux de Noël à rejouer). Deux images, on touche le jeu préféré,
-   il passe au tour suivant : 16 duels, ~2 minutes. Même moteur que les Awards (js/22-awards.js : awTournoi, awDuel, awChoisir).
+   « 🎄 Le jeu de Noël préféré » : un petit tournoi de duels parmi les 18 jeux de Noël du calendrier de l'Avent (les 16 jeux classés + 🌌 la case du 18
+   + 🧭 la course d'orientation du 9 ; Théo, 08/12 : seule l'enquête, un quiz, reste écartée ; le concours photo n'est pas un jeu). Deux images, on touche le jeu préféré,
+   il passe au tour suivant : 17 duels, ~2 minutes. Même moteur que les Awards (js/22-awards.js : awTournoi, awDuel, awChoisir).
    Du 25/12/2026 au 31/12/2026 (heure de Paris, celle du serveur : aventNum) : un bandeau « 🗳️ Vote pour ton jeu de Noël préféré » sous le calendrier (🎮 Jeux › Jouer)
    et dans le calendrier, une pastille sur 🎮 Jeux tant qu'on n'a pas voté ; « ✅ Tu as voté » ensuite. On peut revoter (le dernier vote compte). Anonyme.
-   Dès le 1/1/2027 : podium 🥇🥈🥉 + classement en % dans 🎮 Jeux › 📊 Stats, une petite annonce (une fois, jusqu'au 7/1) et le bandeau des résultats jusqu'au 7/1.
+   🏁 (Théo, 08/12) Si TOUS les joueurs ont voté avant le 31/12, le serveur le dit (complet) : le vote se ferme (plus de revote) et les résultats s'annoncent
+   tout de suite, une fois, comme la fouille. Sinon, dès le 1/1/2027 : podium 🥇🥈🥉 + classement en % dans 🎮 Jeux › 📊 Stats, une petite annonce (une fois, jusqu'au 7/1) et le bandeau des résultats jusqu'au 7/1.
    Avant le 25/12 : rien pour les joueurs ; aperçu admin (Réglages › Aperçus), qui n'envoie rien.
-   Images : img/noel/<jeu>.webp (le vrai dessin de chaque jeu, fait par outils-tests/photos-vote-noel.js ; 3 à 10 Ko chacune).
+   Images : img/noel/<jeu>.webp (le vrai dessin de chaque jeu, fait par outils-tests/photos-vote-noel.js ; 2 à 10 Ko ; 🧭 l'orientation : la carte 3D de Noël, 22 Ko).
    Serveur : action « voteNoel » (op « etat » : lecture ; op « voter »), versus/VoteNoel.js. Tests : outils-tests/tvote-noel.js, app_scripts/outils/tester-vote-noel.js */
 const VN = { ouvre: 20261225, ferme: 20261231, resultats: 20270101, annonceFin: 20270107, bandeauFin: 20270107, statsHaut: 20270131 };
-const VN_JEUX = ["cadeaux", "renne", "pile", "boules", "memory", "cheminees", "flocons", "chaussettes", "bonshommes", "guirlande", "livraison", "biscuits", "rennes", "suisaurore", "luge", "gobelets", "feux"];   // = VS_VN_JEUX (serveur)
+const VN_JEUX = ["cadeaux", "renne", "pile", "boules", "memory", "cheminees", "flocons", "chaussettes", "bonshommes", "guirlande", "livraison", "biscuits", "rennes", "suisaurore", "luge", "gobelets", "feux", "orientation"];   // = VS_VN_JEUX (serveur)
 const VN_NDUELS = VN_JEUX.length - 1;
 let VNS = { srv: null, charge: false, t: 0 }, VNV = null;   // VNS : ce que dit le serveur ; VNV : le vote en cours (gardé tant que l'appli est ouverte)
 
 /** aujourd'hui à Paris (heure du serveur dès qu'il a répondu) */
 function vnAuj() { try { return aventNum(); } catch (e) { return aujNum(); } }
-function vnPhase() { const a = vnAuj(); return a < VN.ouvre ? "avant" : a <= VN.ferme ? "vote" : "res"; }
+function vnPhase() { const a = vnAuj(); return a < VN.ouvre ? "avant" : a <= VN.ferme && !vnComplet() ? "vote" : "res"; }
+/** 🏁 tout le monde a voté (le serveur le dit) : vote fermé, résultats tout de suite */
+function vnComplet() { return !!(VNS.srv && VNS.srv.complet && VNS.srv.res); }
+/** « les 5 pilotes » : le nombre de joueurs du championnat */
+function vnNbJoueurs() { const n = (VNS.srv && VNS.srv.joueurs) || (typeof D !== "undefined" && D && Array.isArray(D.personnes) ? D.personnes.length : 0); return n > 1 ? "les " + n + " pilotes" : "tout le monde"; }
 /** le jeu tel que le joueur l'a connu : la case du 18 est « Suis l'aurore » si elle a été ouverte à tous, sinon le dessin libre « Dessine ton aurore boréale » */
 function vnCle(id) {
   if (id !== "suisaurore") return id;
@@ -49,7 +54,7 @@ function vnHtmlBandeau() {
   const ph = vnPhase(), a = vnAuj();
   if (ph === "vote") { const c = vnMonChoix();
     return c ? '<button type="button" class="vn-band fait" data-vn-ouvrir><span class="vn-bi" aria-hidden="true">✅</span><span class="vn-bt"><b>Tu as voté pour ton jeu de Noël préféré</b><small>' + esc(vnIco(c) + " " + vnNom(c)) + " · tu peux changer jusqu'au 31/12</small></span><span class=\"rp-f\" aria-hidden=\"true\">›</span></button>"
-      : '<button type="button" class="vn-band" data-vn-ouvrir><span class="vn-bi" aria-hidden="true">🗳️</span><span class="vn-bt"><b>Vote pour ton jeu de Noël préféré</b><small>16 duels, 2 minutes, anonyme · jusqu\'au 31/12</small></span><span class="rp-f" aria-hidden="true">›</span></button>'; }
+      : '<button type="button" class="vn-band" data-vn-ouvrir><span class="vn-bi" aria-hidden="true">🗳️</span><span class="vn-bt"><b>Vote pour ton jeu de Noël préféré</b><small>' + VN_NDUELS + ' duels, 2 minutes, anonyme · jusqu\'au 31/12</small></span><span class="rp-f" aria-hidden="true">›</span></button>'; }
   if (ph === "res" && a <= VN.bandeauFin) { const r = VNS.srv && VNS.srv.res, g = r && r.jeux && r.jeux[0];
     return '<button type="button" class="vn-band fait" data-vn-res><span class="vn-bi" aria-hidden="true">🗳️</span><span class="vn-bt"><b>Le jeu de Noël préféré : les résultats</b><small>' + (g ? "🥇 " + esc(vnIco(g.j) + " " + vnNom(g.j)) + " · tout le classement" : "le podium et le classement en %") + '</small></span><span class="rp-f" aria-hidden="true">›</span></button>'; }
   return "";
@@ -102,6 +107,7 @@ function vnRendre(ov) {
   const c = ov.querySelector(".vn-corps"), e = VNV.etape;
   c.innerHTML = e === "intro" ? vnHtmlIntro() : e === "duel" ? vnHtmlDuel() : e === "fin" ? vnHtmlChamp() : e === "merci" ? vnHtmlMerci() : e === "res" ? vnHtmlResOv() : "";
   c.scrollTop = 0;
+  if (e === "res" && !VNV.apercu && VNS.srv && VNS.srv.res) try { stock.set("versus.vnRes2026", "1"); } catch (x) { }   // vus : pas d'autre annonce
   if (e === "duel") { const T = VNV.T; [T.tour[T.i + 2], T.tour[T.i + 3]].filter(Boolean).forEach(x => { const i = new Image(); i.src = vnImg(x); }); }   // les deux suivants, d'avance
   const f = c.querySelector("[data-vn-focus]"); if (f) try { f.focus({ preventScroll: true }); } catch (x) { /* rien */ }
 }
@@ -111,7 +117,7 @@ function vnHtmlIntro() {
     '<p class="vn-icos" aria-hidden="true">' + VN_JEUX.map(vnIco).join(" ") + "</p>" +
     '<ol class="aw-etapes"><li><span aria-hidden="true">⚔️</span><b>Deux jeux à la fois</b><small>touche celui que tu as préféré : il passe au tour suivant</small></li>' +
     '<li><span aria-hidden="true">👑</span><b>' + VN_JEUX.length + " jeux, " + VN_NDUELS + " duels</b><small>environ 2 minutes, jusqu'à ton préféré</small></li></ol>" +
-    '<p class="info">🤫 Anonyme : personne ne voit ton vote, seulement les totaux en %. ' + (VNV.apercu ? "Aperçu admin : rien n'est envoyé." : "Tu peux revoter jusqu'au 31 décembre (le dernier vote compte). Résultats le 1<sup>er</sup> janvier dans 🎮 Jeux › 📊 Stats.") +
+    '<p class="info">🤫 Anonyme : personne ne voit ton vote, seulement les totaux en %. ' + (VNV.apercu ? "Aperçu admin : rien n'est envoyé." : "Tu peux revoter jusqu'au 31 décembre (le dernier vote compte). Résultats le 1<sup>er</sup> janvier dans 🎮 Jeux › 📊 Stats, ou dès que " + vnNbJoueurs() + " ont voté (le vote se ferme alors).") +
     (!VNV.apercu && S && S.participants ? " " + S.participants + (S.participants > 1 ? " pilotes ont" : " pilote a") + " déjà voté." : "") + "</p>" +
     (choix ? '<p class="aw-ok">✅ Tu as voté · ton préféré : <b>' + esc(vnIco(choix) + " " + vnNom(choix)) + "</b></p>" : "") +
     (clos ? '<p class="info">Le vote est clos.</p>' : '<button class="btn acc aw-go" type="button" data-vn="go" data-vn-focus>' + (choix ? "Revoter" : "C'est parti") + " ▸</button>") +
@@ -139,6 +145,9 @@ function vnHtmlChamp() {
 }
 function vnHtmlMerci() {
   const c = VNV.T && VNV.T.champ;
+  if (!VNV.apercu && vnComplet()) return '<div class="aw-champ vn-champ"><p class="aw-tag">✅ Tu as voté !</p>' + (c ? '<img src="' + vnImg(c) + '" alt="" width="360" height="450"><h4>' + esc(vnIco(c) + " " + vnNom(c)) + "</h4>" : "") +
+    '<p class="info">🏁 Tu étais le dernier : ' + vnNbJoueurs() + " ont voté, le vote est fermé. Les résultats sont arrivés !</p>" +
+    '<button class="btn acc" type="button" data-vn="res" data-vn-focus>📊 Voir les résultats</button></div>';
   return '<div class="aw-champ vn-champ"><p class="aw-tag">' + (VNV.apercu ? "Fin de l'aperçu" : "✅ Tu as voté !") + "</p>" + (c ? '<img src="' + vnImg(c) + '" alt="" width="360" height="450"><h4>' + esc(vnIco(c) + " " + vnNom(c)) + "</h4>" : "") +
     '<p class="info">' + (VNV.apercu ? "Aperçu : rien n'a été envoyé." : "Ton vote est secret. Tu peux revoter jusqu'au 31 décembre (le dernier compte).") + " Résultats le 1<sup>er</sup> janvier dans 🎮 Jeux › 📊 Stats.</p>" +
     (VNV.apercu ? '<button class="btn" type="button" data-vn="res">📊 Les résultats (inventés)</button>' : "") + '<button class="btn acc" type="button" data-vn="fermer">Fermer ✓</button></div>';
@@ -160,7 +169,7 @@ function htmlVnRes(r) {
 }
 function vnHtmlResOv() {
   const r = VNV.apercu ? vnResInventes() : VNS.srv && VNS.srv.res;
-  return (VNV.annonce ? '<p class="aw-tag">📣 Les résultats sont arrivés</p>' : "") + '<div class="aw-duel-t" tabindex="-1" data-vn-focus><b>📊 Le jeu de Noël préféré</b><small>Noël 2026</small></div>' +
+  return (VNV.annonce ? '<p class="aw-tag">📣 Les résultats sont arrivés' + (vnComplet() && vnAuj() <= VN.ferme ? " : " + vnNbJoueurs() + " ont voté" : "") + "</p>" : "") + '<div class="aw-duel-t" tabindex="-1" data-vn-focus><b>📊 Le jeu de Noël préféré</b><small>Noël 2026</small></div>' +
     (VNV.apercu ? '<button type="button" class="aw-lien" data-vn="retour">‹ Retour</button>' : "") +
     (r ? htmlVnRes(r) : '<p class="info">' + (vnPhase() === "res" ? "Chargement…" : "Les résultats arrivent le 1<sup>er</sup> janvier.") + "</p>") +
     (VNV.apercu ? "" : '<button class="btn acc vn-ferme" type="button" data-vn="fermer">Fermer ✓</button>');
@@ -171,7 +180,7 @@ function htmlVoteNoelStats(bas) {
   const S = VNS.srv; if (!S || !S.res) vnCharger().then(s => { const el = document.getElementById("vn-stats"); if (el && s && s.res) el.innerHTML = vnStatsCorps(s); });
   return '<section class="jx-bloc vn-stats" id="vn-stats">' + (S && S.res ? vnStatsCorps(S) : '<h4>🗳️ Le jeu de Noël préféré</h4><p class="info">Chargement…</p>') + "</section>";
 }
-function vnStatsCorps(S) { return "<h4>🗳️ Le jeu de Noël préféré <small>vote du 25 au 31 décembre 2026</small></h4>" + htmlVnRes(S.res); }
+function vnStatsCorps(S) { return "<h4>🗳️ Le jeu de Noël préféré <small>vote de Noël 2026" + (S.complet && vnAuj() <= VN.ferme ? " · tout le monde a voté" : "") + "</small></h4>" + htmlVnRes(S.res); }
 
 /* ---------- les gestes ---------- */
 function vnClic(ev, ov) {

@@ -3727,6 +3727,8 @@ body.sem-ouvert > *:not(.sem-ov):not(.toast) { display: none !important; }   /* 
 .vn-stats h4 small { display: block; margin-top: 2px; color: var(--ink-3); font: 600 12px/1.3 var(--f-text); }
 .vn-ferme { display: block; width: 100%; margin-top: 12px; }
 @media (prefers-reduced-motion: reduce) { .vn-c { transition: none; } }
+/* 💬 (Théo, 08/12/2026) un message (« Merci ! Ton vote est enregistré »…) ne passe plus sous la bulle « ✨ nouveaux objets » : il monte au-dessus d'elle, devant elle */
+body:has(> .nv-bulle) .toast:not(.av-dessus) { bottom: calc(190px + env(safe-area-inset-bottom, 0px)); z-index: 62; }
 
 /* 🔎 L'enquête des cartes 3D (05/12/2026, js/24-enquete.js) : mêmes codes que les cases de l'Avent (texte clair sur la nuit bleue) */
 .enq { text-align: left; }

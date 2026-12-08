@@ -109,7 +109,7 @@ async function page(b, sombre) {
           while (S.ph === "rep" && S.r === r) avPas(J, G, dt); } }
       out.max60 = +out.max60.toFixed(3); out.max34 = +out.max34.toFixed(3); out.vxMax = Math.round(out.vxMax);
       // 👆 le toucher = le dessin
-      const t = []; for (const r of [0, 5, 10]) { const G = neuf(), S = G.s; S.r = r; avNouveauMelange(G); S.ph = "choix"; const P = avGobPlaces(S.N);
+      const t = []; for (const r of [0, 5, 12]) { const G = neuf(), S = G.s; S.r = r; avNouveauMelange(G); S.ph = "choix"; const P = avGobPlaces(S.N);
         for (let k = 0; k < S.N; k++) { S.ph = "choix"; J.toucher(G, P.x[k] + (k % 2 ? 1 : -1) * (P.g / 2 - 3), 250, "down"); t.push(S.ph === "rep" && S.choix === S.pos.indexOf(k)); }
         for (let k = 0; k < S.N - 1; k++) { S.ph = "choix"; J.toucher(G, (P.x[k] + P.x[k + 1]) / 2, 250, "down"); t.push(S.ph === "choix"); } }
       out.toucher = t; return out; });
@@ -124,7 +124,7 @@ async function page(b, sombre) {
     await p.evaluate(() => { ouvrirAvent(); ouvrirCaseAvent(21); }); await p.waitForSelector(".av-case [data-avj='go']", { timeout: 10000 });
     await p.click(".av-case [data-avj='go']"); await p.waitForTimeout(400);
     const fige = async (r, quoi) => p.evaluate(([r, quoi]) => { const J = JEUX_AVENT.gobelets, G = document.querySelector(".av-case").jeu.etat(), S = G.s; if (!J.majVraie) J.majVraie = J.maj; J.maj = () => { };
-      S.r = r; avNouveauMelange(G); G.score = r; if (quoi === "montre") S.tm = .5; else { const k = Math.max(0, S.sw.findIndex(x => x.length > 1)); S.ph = "melange"; S.k = k; S.tm = avDureeEchange(S, k) * .45; } return { N: S.N, dbl: quoi === "montre" ? 0 : S.sw[S.k].length }; }, [r, quoi]);
+      S.r = r; avNouveauMelange(G); for (let i = 0; i < 50 && quoi !== "montre" && !S.sw.some(x => x.length > 1); i++) avNouveauMelange(G); G.score = r; if (quoi === "montre") S.tm = .5; else { const k = Math.max(0, S.sw.findIndex(x => x.length > 1)); S.ph = "melange"; S.k = k; S.tm = avDureeEchange(S, k) * .45; } return { N: S.N, dbl: quoi === "montre" ? 0 : S.sw[S.k].length }; }, [r, quoi]);
     const dege = () => p.evaluate(() => { const J = JEUX_AVENT.gobelets; if (J.majVraie) { J.maj = J.majVraie; delete J.majVraie; } });
     if (!sombre) { // une vraie partie, au doigt, jusqu'à la 12e manche (5 bonnets)
       const r = await p.evaluate(() => new Promise(fin => { const ov = document.querySelector(".av-case"), cv = ov.querySelector("canvas"); let vu = -1; const t0 = performance.now();
@@ -137,7 +137,7 @@ async function page(b, sombre) {
     const c = await fige(9, "melange"); await p.waitForTimeout(150); await p.locator(".av-case .av-carte").screenshot({ path: DOSSIER + "/gobelets-manche-10-deux-a-la-fois-" + S_ + ".png" });
     const d = await fige(12, "montre"); await p.waitForTimeout(150); await p.locator(".av-case .av-carte").screenshot({ path: DOSSIER + "/gobelets-manche-13-cinq-bonnets-" + S_ + ".png" });
     await dege();
-    const deb = await p.evaluate(() => { const l = []; document.querySelectorAll("body *").forEach(e => { const r = e.getBoundingClientRect(); if (r.width && (r.right > innerWidth + 1 || r.left < -1) && e.closest(".av-case")) l.push(e.className || e.tagName); }); return l.slice(0, 5); });
+    const deb = await p.evaluate(() => { const l = []; document.querySelectorAll("body *").forEach(e => { const r = e.getBoundingClientRect(); if (r.width && (r.right > innerWidth + 1 || r.left < -1) && e.closest(".av-case")) l.push((e.className || e.tagName) + " « " + (e.textContent || "").slice(0, 20) + " » " + (e.parentElement && e.parentElement.className) + " " + Math.round(r.left) + "→" + Math.round(r.right)); }); return l.slice(0, 5); });
     ok(a.N === 4 && c.N === 4 && d.N === 5 && c.dbl === 2 && !deb.length, "captures (" + S_ + ", 390 px) : manche 6 (un bonnet de plus : 4), 10 (deux échanges à la fois), 13 (un bonnet de plus : 5) ; rien ne déborde de l'écran", { a, c, d, deb });
     ok(!err.length, "à l'écran (" + S_ + ") : 0 erreur JS", err); await ctx.close(); }
   await b.close();

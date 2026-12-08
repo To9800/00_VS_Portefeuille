@@ -38,7 +38,7 @@ const CAS = [
   { d: "2026-12-31T22:00:00", jouer: true, caches: true },
   { d: "2027-01-01T10:00:00", jouer: true, caches: false },
   { d: "2027-01-01T10:00:00", jouer: true, caches: false, neuf: true, tout: true },   // v20.96 : un joueur qui n'a rien ouvert le 20/12 : tout le paquet (10 règles + 12 circuits + fin)
-  { d: "2027-01-02T10:00:00", jouer: true, caches: false, cinq: true },   // 5 pilotes : barème 6 · 4 · 2 · 1 · 0
+  { d: "2027-01-02T10:00:00", jouer: true, caches: false, cinq: true },   // 5 pilotes : barème 5 · 3 · 2 · 1 · 0 (saison 2027, Théo 08/12/2026)
   // dates réglées à janvier par l'admin (ou ramenées à janvier par le serveur) : toujours annoncées le 1/1 seulement
   { d: "2026-12-20T09:00:00", jouer: true, caches: true, neuf: true, etapes: { pioche: 202701, monaco: 202701, equipe: 202701, serie: 202701 } },
   { d: "2026-12-31T22:00:00", jouer: true, caches: true, etapes: { pioche: 202701, monaco: 202701, equipe: 202701, serie: 202701 } }
@@ -145,9 +145,10 @@ async function retourEtRegles(p, c) {
     if (c.d.startsWith("2027-01-01") && !c.tout && (/pronostic|défi du mois|rival/i.test(pop.split(/12 circuits dévoilés/i)[0]) || !/rattrapage/i.test(pop))) ko.push("le 1/1, la fenêtre devrait montrer seulement les règles restantes");
     const tuto = (tout.match(/@@TUTO@@([\s\S]*?)@@FIN@@/) || [, "(pas de guide)"])[1];
     if (/ERREUR|pas de guide/.test(tuto)) ko.push("guide « Le Podium en bref » : " + tuto);
-    const bar = c.cinq ? "6 · 4 · 2 · 1 · 0" : "6 · 4 · 2 · 0";
+    const bar = c.cinq ? "5 · 3 · 2 · 1 · 0" : "5 · 3 · 2 · 0";   // le guide montre le barème de la saison 2027 (Théo, 08/12/2026)
     if (!tuto.includes(bar + " points")) ko.push("guide : barème attendu « " + bar + " »");
-    if (c.cinq && tuto.includes("6 · 4 · 2 · 0")) ko.push("guide : ancien barème à 4 alors qu'il y a 5 pilotes");
+    if (c.cinq && tuto.includes("5 · 3 · 2 · 0 points")) ko.push("guide : barème à 4 alors qu'il y a 5 pilotes");
+    if (/6 · 4 · 2/.test(tuto)) ko.push("guide : ancien barème 6 · 4 · 2 (avant 2027)");
     if (!c.jouer) { const m = tuto.match(TUTO_AVANT_20); if (m) ko.push("guide : « " + m[0] + " » cité avant le 20/12"); }
     if (c.caches) { const m = tuto.match(TUTO_AVANT_1); if (m) ko.push("guide : « " + m[0] + " » cité avant le 1/1"); }
     { const m = tuto.match(TUTO_JAMAIS_JANV); if (m) ko.push("guide : « " + m[0] + " » cité avant son annonce (novembre 2027)"); }

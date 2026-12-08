@@ -119,7 +119,7 @@ const appli = p => p.evaluate(() => { MEMO_SAISON = { d: null, m: {} }; MEMO_EXC
   /* 3 · l'affichage : 🏁 Bourse › 🏆 Trophées › 💎 Légendes et 🎮 Jeux › 🎖️ Butin › 💎 Légendes */
   const VIDE = { chelem: null, chelemCompte: { "Kévin": 2, "Théo": 1 }, detective: null, explorateur: null, perfection: null };
   const GAGNE = { chelem: { noms: ["Kévin"], mois: 202705, n: 3 }, chelemCompte: { "Kévin": 3 }, detective: { noms: ["Clément", "Devlin"], bonnes: 41 }, explorateur: { noms: ["Théo"], s: 3725, classes: 2 }, perfection: { noms: ["Nicolas"], total: 1043.5, mois: 11 } };
-  const NOUV_B = ["double", "comeback", "devin"], NOUV_J = ["chelem", "detective", "explorateur", "perfection"];
+  const NOUV_B = ["double", "comeback", "devin"], NOUV_J = ["chelem", "detective", "explorateur", "perfection", "reforgee"];
   for (const sombre of [false, true]) {
     const tag = sombre ? " (sombre)" : " (clair)", sfx = sombre ? "sombre" : "clair";
     // a. en cours de saison (juin 2027), admin : les cartes sont là, personne ne les a, récompense floue
@@ -135,7 +135,7 @@ const appli = p => p.evaluate(() => { MEMO_SAISON = { d: null, m: {} }; MEMO_EXC
       await p.locator("#vit-legendes").screenshot({ path: path.join(CAPT, "legendes-bourse-" + sfx + ".png") });
       await ouvrirJeux(p);
       const cj = await cartes(p, "#vit-legendes-jeux");
-      ok(cj && NOUV_J.every(id => cj.o[id] && !cj.o[id].prise && cj.o[id].flou) && cj.o.roi, "Jeux (admin, juin 2027) : 🎅 + 🎩 🕵️ 🗺️ ⭐, personne, récompense floue" + tag, cj && cj.o);
+      ok(cj && NOUV_J.every(id => cj.o[id] && !cj.o[id].prise && cj.o[id].flou) && cj.o.roi, "Jeux (admin, juin 2027) : 🎅 + 🎩 🕵️ 🗺️ ⭐ 🏆, personne, récompense floue" + tag, cj && cj.o);
       ok(cj && /En course : Kévin 2\/3 · Théo 1\/3/.test(cj.o.chelem.x), "🎩 la course au Grand Chelem : « Kévin 2/3 · Théo 1/3 »" + tag, cj && cj.o.chelem);
       ok(cj && /3 fois dans l'année 2027/.test(cj.txt) && /12 enquêtes de 2027/.test(cj.txt) && /12 fouilles de 2027/.test(cj.txt) && /ramené à 100/.test(cj.txt), "conditions écrites en clair (Chelem, Détective, Explorateur, Perfection)" + tag);
       if (!sombre) for (const w of [360, 390]) { await p.setViewportSize({ width: w, height: 844 }); await ouvrirJeux(p); const dd = await deborde(p, "#vit-legendes-jeux"); ok(!dd.length, "Jeux : rien ne déborde à " + w + " px", dd); }

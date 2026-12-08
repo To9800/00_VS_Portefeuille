@@ -797,36 +797,75 @@ function compteCartesTab(y) {
     const n = D.personnes.filter(p => { const c = carteDe(y, p.nom, k); return !!(c && (basePosee(c) || c.cache && !c.c && !c.b)); }   /* une carte connue qui n'est pas une carte du mois ne compte pas */).length;
     return ' <small class="pod-cc" aria-label="' + n + " carte" + (n > 1 ? "s" : "") + " posée" + (n > 1 ? "s" : "") + " sur " + D.personnes.length + '">' + n + "/" + D.personnes.length + "</small>"; } catch (e) { return ""; }
 }
+/** v22.37 (Théo, 08/12) · le pronostic du mois k compte-t-il (règle annoncée et active, hors tour de chauffe) ? */
+function pronoCompte(k) { return !!k && k !== CHAUFFE_K && regleVisible("prono") && regleActive("prono", k); }
+/** v22.37 · le pronostic de nom pour le mois k est-il complet (vainqueur, +1 %, et la pole quand elle compte) ?
+    Avant la révélation, pour les autres, le serveur ne donne qu'un oui/non (« fait ») : jamais le contenu. */
+function pronoFait(y, nom, k) {
+  const pr = pronoDe(y, nom, k); if (!pr) return false;
+  if (pr.cache) return pr.fait === undefined ? true : !!pr.fait;   // ancien serveur (sans « fait ») : un pronostic enregistré compte
+  return !!(pr.v && pr.i && (!regleActive("pole", k) || typeof pr.p === "number" && isFinite(pr.p)));
+}
+/** une ligne du bandeau : titre, n/total, les avatars ✓/… (qui l'a fait, jamais quoi) */
+function lignePeloton(cls, titre, l, qui, bulle) {
+  const n = l.filter(x => x.ok).length;
+  return '<div class="st-pel' + cls + '"><span class="st-pel-t">' + titre(n === l.length) + " <b>" + n + "/" + l.length + "</b></span>" +
+    '<div class="st-pel-l">' + l.map(x => '<span class="st-pel-p' + (x.ok ? " ok" : "") + (x.nom === qui ? " ici" : "") + '" data-bdg="' + esc(bulle(x)) + '">' +
+      avatar(x.nom) + '<i class="st-pel-c" aria-hidden="true">' + (x.ok ? "✓" : "…") + "</i><small>" + esc(x.nom) + "</small></span>").join("") + "</div></div>";
+}
 function htmlPeloton(y, k, qui) {
   if (!k || !D || !D.personnes || D.personnes.length < 2) return "";
-  const l = D.personnes.map(p => { const c = carteDe(y, p.nom, k); return { nom: p.nom, ok: !!(c && (basePosee(c) || c.cache && !c.c && !c.b)) }; }), n = l.filter(x => x.ok).length;   // la carte du mois (une carte bonus seule ne compte pas)
-  return '<div class="st-pel"><span class="st-pel-t">' + (n === l.length ? "Tout le monde a posé sa carte" : "Cartes posées") + " <b>" + n + "/" + l.length + "</b></span>" +
-    '<div class="st-pel-l">' + l.map(x => '<span class="st-pel-p' + (x.ok ? " ok" : "") + (x.nom === qui ? " ici" : "") + '" data-bdg="' + esc(x.nom + (x.ok ? " : carte posée, face cachée jusqu'à la révélation du 1er " + moisLong(k).replace(/ \d{4}$/, "") + "." : " : pas encore de carte.")) + '">' +
-      avatar(x.nom) + '<i class="st-pel-c" aria-hidden="true">' + (x.ok ? "✓" : "…") + "</i><small>" + esc(x.nom) + "</small></span>").join("") + "</div></div>";
+  const mo = moisLong(k).replace(/ \d{4}$/, "");
+  const l = D.personnes.map(p => { const c = carteDe(y, p.nom, k); return { nom: p.nom, ok: !!(c && (basePosee(c) || c.cache && !c.c && !c.b)) }; });   // la carte du mois (une carte bonus seule ne compte pas)
+  const cartes = lignePeloton("", tout => tout ? "Tout le monde a posé sa carte" : "Cartes posées", l, qui,
+    x => x.nom + (x.ok ? " : carte posée, face cachée jusqu'à la révélation du 1er " + mo + "." : " : pas encore de carte."));
+  if (!pronoCompte(k)) return cartes;
+  // v22.37 (Théo, 08/12) : 2e ligne, le pronostic (avec la pole quand elle compte) : ✓ seulement s'il est complet
+  const avecPole = regleActive("pole", k), lp = D.personnes.map(p => ({ nom: p.nom, ok: pronoFait(y, p.nom, k) }));
+  return cartes + lignePeloton(" st-pel-pr", tout => tout ? "🔮 Tout le monde a fait son pronostic" : "🔮 Pronostics faits", lp, qui,
+    x => x.nom + (x.ok ? " : pronostic fait" + (avecPole ? " (avec la pole)" : "") + ", secret jusqu'à la révélation du 1er " + mo + "."
+      : x.nom === qui && pronoDe(y, qui, k) ? " : pronostic pas complet" + (avecPole ? " (vainqueur, +1 % et pole)" : " (vainqueur et +1 %)") + "." : " : pas encore de pronostic."));
 }
 /* v21.31 (Théo, 01/12) · « on oublie qui a posé quoi » : dans le Stand, les cartes du mois EN COURS de chaque pilote, une fois révélées (le 1er) */
 /* v21.31 · Stand : les cartes révélées ce mois, pour chacun. v21.33 (Théo, 01/12) : en une rangée compacte de tuiles, SOUS « Mes cartes »,
    et l'historique de la saison juste en dessous (replié : un tableau mois × pilote avec l'icône de chaque carte) */
 function tuileCarteMois(y, nom, k) {
   const c = carteDe(y, nom, k), du = regleActive("duels", k) ? duelDe(y, nom, k) : null, b = c && !c.cache ? basePosee(c) : null, bo = c && !c.cache ? bonusPosee(c) : null, cd = b ? carteDef(b) : null, cb = bo ? carteDef(bo) : null;
-  return { cd, cb, cible: c && !c.cache ? c.cible : null, duel: du && du.cible && !du.cache ? du.cible : null, vu: !!(c && (c.c || c.b) && !c.cache) };
+  // v22.37 (Théo, 08/12) : le pronostic, seulement une fois révélé (le serveur le rend public le 1er du mois ; avant, « cache »)
+  const pr0 = pronoCompte(k) && aujNum() >= k * 100 + jourLimite(k) ? pronoDe(y, nom, k) : null, pr = pr0 && !pr0.cache && (pr0.v || pr0.i || typeof pr0.p === "number") ? pr0 : null;
+  return { cd, cb, pr, cible: c && !c.cache ? c.cible : null, duel: du && du.cible && !du.cache ? du.cible : null, vu: !!(c && (c.c || c.b) && !c.cache) };
+}
+/** v22.37 · le pronostic révélé d'un pilote, en court : 🔮 vainqueur · 📈/📉 · 🅿️ chiffre */
+function textePronoCourt(pr) {
+  return ["🔮 " + (pr.v || "—"), pr.i ? (pr.i === "h" ? "📈 oui" : "📉 non") : "", typeof pr.p === "number" ? "🅿️ " + (pr.p > 0 ? "+" : "") + String(pr.p).replace(".", ",") + " %" : ""].filter(Boolean);
+}
+function textePronoLong(nom, pr, pts) {
+  return nom + " : " + (pr.v ? "vainqueur " + pr.v : "pas de vainqueur") + (pr.i ? ", S&P " + (pr.i === "h" ? "plus de +1 %" : "pas plus de +1 %") : "") + (typeof pr.p === "number" ? ", pole " + (pr.p > 0 ? "+" : "") + String(pr.p).replace(".", ",") + " %" : "") + (pts !== null && pts !== undefined ? " → " + (pts < 0 ? "−" + -pts : "+" + pts) + (Math.abs(pts) > 1 ? " points" : " point") : "") + ".";
+}
+/** v22.37 · points du pronostic de nom au mois k, une fois le mois fini (null sinon) */
+function ptsPronoMois(y, nom, k) {
+  try { const m = championnat(y).mois.find(z => z.k === k), x = m && m.l.find(z => z.nom === nom); return x && x.prono ? x.prono.pts : null; } catch (e) { return null; }
 }
 function htmlCartesDuMois(y) {
   try {
     const d = new Date(), kc = d.getFullYear() * 100 + d.getMonth() + 1, yk = kc === CHAUFFE_K ? SAISON.premiere - 1 : Math.floor(kc / 100);
     if (yk !== y || d.getDate() < jourLimite(kc) || apercuSaison()) return "";
     const noms = D.personnes.map(p => p.nom), l = noms.map(n => Object.assign({ nom: n }, tuileCarteMois(y, n, kc)));
-    if (!l.some(x => x.vu)) return "";
+    if (!l.some(x => x.vu || x.pr)) return "";
     const ini = n => esc(String(n).slice(0, 3));
     const tuiles = '<ul class="cm-g">' + l.map(x => "<li>" + avatar(x.nom) + '<b class="cm-n">' + esc(x.nom) + "</b>" +
       (x.cd ? '<span class="cm-ico" aria-hidden="true">' + x.cd.ico + '</span><span class="cm-nc">' + esc(x.cd.nom) + (x.cible ? "<small>→ " + esc(x.cible) + "</small>" : "") + "</span>" : '<span class="cm-vide">—</span>') +
-      (x.cb ? '<span class="cm-plus">+ ' + x.cb.ico + " " + esc(x.cb.nom) + "</span>" : "") + (x.duel ? '<span class="cm-plus">⚔️ ' + esc(x.duel) + "</span>" : "") + "</li>").join("") + "</ul>";
+      (x.cb ? '<span class="cm-plus">+ ' + x.cb.ico + " " + esc(x.cb.nom) + "</span>" : "") + (x.duel ? '<span class="cm-plus">⚔️ ' + esc(x.duel) + "</span>" : "") +
+      (x.pr ? '<span class="cm-pr" aria-label="' + esc(textePronoLong("Pronostic de " + x.nom, x.pr, null)) + '">' + textePronoCourt(x.pr).map(t => "<i>" + esc(t) + "</i>").join("") + "</span>" : "") + "</li>").join("") + "</ul>" +
+      (l.some(x => x.pr) ? '<p class="cm-pr-leg">🔮 vainqueur choisi · 📈 oui / 📉 non : le S&P passe +1 % · 🅿️ chiffre de la pole</p>' : "");
     // l'historique : les mois déjà joués de la saison (avant le mois en cours), du plus récent au plus ancien
     const mois = []; for (let k = kc; ;) { k = k % 100 === 1 ? k - 89 : k - 1; const yy = k === CHAUFFE_K ? SAISON.premiere - 1 : Math.floor(k / 100); if (yy !== y || k < CHAUFFE_K) break; mois.push(k); }
-    const lignes = mois.map(k => { const t = noms.map(n => tuileCarteMois(y, n, k)); if (!t.some(x => x.vu)) return "";
-      return "<tr><th>" + esc(moisCourt(k)) + "</th>" + t.map(x => "<td>" + (x.cd ? '<span title="' + esc(x.cd.nom) + (x.cible ? " → " + esc(x.cible) : "") + '">' + x.cd.ico + (x.cible ? "<small>" + ini(x.cible) + "</small>" : "") + "</span>" : "·") + (x.cb ? " " + x.cb.ico : "") + "</td>").join("") + "</tr>"; }).join("");
+    const lignes = mois.map(k => { const t = noms.map(n => tuileCarteMois(y, n, k)); if (!t.some(x => x.vu || x.pr)) return "";
+      return "<tr><th>" + esc(moisCourt(k)) + "</th>" + t.map((x, j) => { const pts = x.pr ? ptsPronoMois(y, noms[j], k) : null;   // v22.37 : 🔮 et les points du pronostic, une fois le mois fini
+        return "<td>" + (x.cd ? '<span title="' + esc(x.cd.nom) + (x.cible ? " → " + esc(x.cible) : "") + '">' + x.cd.ico + (x.cible ? "<small>" + ini(x.cible) + "</small>" : "") + "</span>" : "·") + (x.cb ? " " + x.cb.ico : "") +
+          (x.pr ? '<b class="cm-pr-pts' + (pts > 0 ? " gagne" : "") + '" title="' + esc(textePronoLong(noms[j], x.pr, pts)) + '">🔮' + (pts === null ? "" : pts < 0 ? "−" + -pts : pts > 0 ? "+" + pts : "0") + "</b>" : "") + "</td>"; }).join("") + "</tr>"; }).join("");
     const hist = lignes ? '<details class="cm-hist"><summary>Historique de la saison</summary><div class="cm-hist-d"><table><thead><tr><th></th>' + noms.map(n => "<th>" + avatar(n) + "</th>").join("") + "</tr></thead><tbody>" + lignes + "</tbody></table></div></details>" : "";
-    return '<div class="cm-bloc"><h3 class="s-h3">Cartes de ' + esc(moisLong(kc)) + " <small>posées par chacun</small></h3>" + tuiles + hist + "</div>";
+    return '<div class="cm-bloc"><h3 class="s-h3">Cartes de ' + esc(moisLong(kc)) + " <small>posées par chacun" + (l.some(x => x.pr) ? " · et pronostics" : "") + "</small></h3>" + tuiles + hist + "</div>";
   } catch (e) { return ""; }
 }
 function htmlStand(y) {

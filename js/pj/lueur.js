@@ -2,7 +2,7 @@
    🎭 Un HABILLAGE du « Vif » (js/pj/vif.js, chargé avant ce fichier) : même moteur, mêmes gestes, même rythme ; seuls le décor, les mots et
    les dessins changent (pjHabiller). La nuit, de l'autre côté : une lueur file dans le noir ; ta lampe torche éclaire le cercle juste
    AU-DESSUS de ton doigt (le doigt ne cache jamais la lueur). Garde la lueur dans la lumière : la jauge monte ; pleine = lueur captée (+100).
-   Les démogorgons (annoncés par une flèche ⚠ au bord) foncent sur la lueur : s'ils touchent ta lumière, ta jauge chute.
+   Les ombres (annoncés par une flèche ⚠ au bord) foncent sur la lueur : s'ils touchent ta lumière, ta jauge chute.
    Le serveur rejoue la partie avec le moteur du vif (app_scripts/versus/PJ_Vif.js, VS_PJ.lueur) ; classement à part (202708-1). */
 "use strict";
 
@@ -37,7 +37,7 @@ function lueurCible(c, x, y, h, a, rapide) {
   c.globalAlpha = a; c.fillStyle = "#FFF6D6"; c.beginPath(); c.arc(x, y, 6.5, 0, 7); c.fill(); c.fillStyle = "#FFFFFF"; c.beginPath(); c.arc(x - 1.6, y - 1.8, 2.4, 0, 7); c.fill();
   c.globalAlpha = 1;
 }
-/** un démogorgon (tête en fleur ouverte, pétales rouges, petites dents) : la même taille que les cognards du jeu d'origine */
+/** une ombre (tête en fleur ouverte, pétales rouges, petites dents) : la même taille que les cognards du jeu d'origine */
 function lueurMonstre(c, x, y, h) {
   const o = reduit ? .5 : .5 + .5 * Math.sin(h * 9);
   c.fillStyle = "rgba(0,0,0,.3)"; c.beginPath(); c.arc(x + 3, y + 4, 12, 0, 7); c.fill();
@@ -57,17 +57,17 @@ function lueurLampe(c, G, e, R, colle, sonne) {
 pjHabiller("lueur", "vif", {
   regles: ["🔦 Pose ton doigt sous la lueur : ta lampe éclaire le cercle juste au-dessus. Garde la lueur dedans, la jauge monte.",
     "🏆 Jauge pleine = lueur captée : +100. Dans la lumière : 20 points par seconde.",
-    "⚠ Un démogorgon s'annonce au bord : lève le doigt ou écarte ta lampe, sinon ta jauge chute.",
+    "⚠ Une ombre s'annonce au bord : lève le doigt ou écarte ta lampe, sinon ta jauge chute.",
     "💔 Jauge vide = la lueur s'échappe : une vie (3 vies). Elle accélère, tourne sec, puis s'éteint par instants."],
   skin: { fond: lueurFond, cible: lueurCible, cognard: lueurMonstre, filet: lueurLampe,
     txt: { trace: "rgba(255,236,170,.3)", lueur: "#FFE9A8", jaugeBas: "⚠ Jauge presque vide : la lueur va s'échapper", colle: "🔦 Dans la lumière : la jauge monte", jauge: "Jauge de lumière",
-      aide1: ["Pose ton doigt SOUS la lueur :", "ta lampe éclaire le cercle juste au-dessus"], cognard: ["⚠ Un démogorgon s'annonce au bord :", "lève le doigt ou écarte ta lampe de sa route"],
+      aide1: ["Pose ton doigt SOUS la lueur :", "ta lampe éclaire le cercle juste au-dessus"], cognard: ["⚠ Une ombre s'annonce au bord :", "lève le doigt ou écarte ta lampe de sa route"],
       invis: ["🌑 La lueur s'éteint par instants :", "suis son reflet, elle revient vite"] } },
   evenement(G, ev) {
     const V = G.V;
     if (ev.k === "capture") { V.msg = { txt: "🔦 LUEUR CAPTÉE ! +100", col: "#FFE27A", h: G.horloge }; vifEclats(G, ev.x, ev.y, "#FFE9A8", 22); pjSon("touche"); pjSon("ralenti", .08); }
-    else if (ev.k === "cognard") { V.msg = { txt: "✗ Un démogorgon ! ta jauge chute", col: "#FFB27A", h: G.horloge }; vifEclats(G, ev.x, ev.y, "#B23A48", 12); pjSon("boum"); pjVibrer(40); }
+    else if (ev.k === "cognard") { V.msg = { txt: "✗ Une ombre ! ta jauge chute", col: "#FFB27A", h: G.horloge }; vifEclats(G, ev.x, ev.y, "#B23A48", 12); pjSon("boum"); pjVibrer(40); }
     else if (ev.k === "echappe") { V.flash = .35; V.msg = { txt: "🌑 La lueur s'échappe : une vie", col: "#FFB27A", h: G.horloge }; pjSon("rate"); pjVibrer([60, 40, 120]); }
   },
-  bilan(G) { const E = G.E, s = Math.round(E.colles * M_VIF_PAS / 100) / 10; return "⏱️ " + String(s).replace(".", ",") + " s dans la lumière · 🔦 " + E.captures + " lueur" + (E.captures > 1 ? "s" : "") + " captée" + (E.captures > 1 ? "s" : "") + " · ✗ " + E.chocs + " démogorgon" + (E.chocs > 1 ? "s" : ""); }
+  bilan(G) { const E = G.E, s = Math.round(E.colles * M_VIF_PAS / 100) / 10; return "⏱️ " + String(s).replace(".", ",") + " s dans la lumière · 🔦 " + E.captures + " lueur" + (E.captures > 1 ? "s" : "") + " captée" + (E.captures > 1 ? "s" : "") + " · ✗ " + E.chocs + " ombre" + (E.chocs > 1 ? "s" : ""); }
 });

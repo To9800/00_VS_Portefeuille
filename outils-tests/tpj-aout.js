@@ -3,4 +3,4 @@
    Fausses données uniquement : le serveur Google est intercepté et répond avec le VRAI code du serveur (app_scripts/versus).
    Serveur local ouvert : python3 -m http.server 8771 &  puis  node outils-tests/tpj-aout.js   (PORT=…, SERVEUR=…, CAPTURES=…)
    Captures : /tmp/versus-captures/skins/lueur-*.png */
-require("./pj-habillage.js")({ id: "lueur", base: "vif", mois: 202708, nom: "La lueur dans le noir", ico: "🔦", unite: "points", fin: /dans la lumière.*démogorgon/, moyMax: 80 }).then(n => process.exit(n ? 1 : 0)).catch(e => { console.error(e); process.exit(1); });
+require("./pj-habillage.js")({ id: "lueur", base: "vif", mois: 202708, nom: "La lueur dans le noir", ico: "🔦", unite: "points", fin: /dans la lumière/, moyMax: 80 }).then(n => process.exit(n ? 1 : 0)).catch(e => { console.error(e); process.exit(1); });

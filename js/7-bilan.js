@@ -598,7 +598,7 @@ function assurerBandeauReleve(vue) {
 }
 function majBandeauReleve() { VUES_BD_RELEVE.forEach(id => assurerBandeauReleve(document.getElementById(id))); }
 function dateHeure(d) { return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + " à " + String(d.getHours()).padStart(2, "0") + " h " + String(d.getMinutes()).padStart(2, "0"); }
-function peutModifier(nom) { return (estAdmin() && !estPrive(nom)) || nom === SESSION.nom; }   // V20.26 : les montants des autres ne sont jamais envoyés, donc pas de saisie pour eux dans l'appli
+function peutModifier(nom) { return nom === moiVrai() || (estAdmin() && !estPrive(nom)) || nom === SESSION.nom; }   // v22.x (08/12) : Théo (admin) est « en % » comme les autres : il saisit toujours SON relevé   // V20.26 : les montants des autres ne sont jamais envoyés, donc pas de saisie pour eux dans l'appli
 function utilisees(p) { return NOMS_ENV.map((_, e) => p.rows.some(r => ok(r[2][2 * e + 1]) || (r[2][2 * e] || 0) !== 0)); }
 function rendreSaisie() {
   if (!peutModifier(R.nom)) R.nom = moiVrai();   // v20.26 : jamais de saisie pour un pilote dont les montants sont privés
@@ -609,7 +609,7 @@ function rendreSaisie() {
     document.querySelectorAll("[data-rp]").forEach(b => b.addEventListener("click", () => { R.nom = b.dataset.rp; choisirMoisParDefaut(); rendreSaisie(); }));
     return;
   }
-  if (p.pct || p.nom !== joueurAdmin()) return rendreSaisiePct(p);   // v20.53 (Théo, 25/11) : tout pilote sauf Théo saisit en % (ses montants ne quittent jamais son téléphone ni son fichier)
+  if (p.pct || p.nom !== joueurAdmin()) return rendreSaisiePct(p);   // v20.53 (Théo, 25/11) : tout pilote saisit en % (ses montants ne quittent jamais son téléphone ni son fichier) ; 08/12 : Théo aussi (le serveur le marque p.pct)
   const idx = p.rows.findIndex(x => x[0] === R.k);
   const prev = idx > 0 ? p.rows[idx - 1] : null;
   const util = utilisees(p);

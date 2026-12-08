@@ -81,37 +81,26 @@ const essai = f => { try { return { r: f() }; } catch (e) { return { err: e }; }
   V.ctx.SpreadsheetApp.openById = () => fichierPerso("Ouvert", "", "À ouvrir", "");
   x = lire(); ok(x.err && x.err.code === "cours", "B2 · PEA ouvert à case vide : lecture refusée");
   V.ctx.SpreadsheetApp.openById = () => fichierPerso("Ouvert", 1234.5, "À ouvrir", "");
-  x = lire(); ok(!x.err && x.r.valeurs[1] === 1234.5 && (x.r.valeurs[3] === 0 || x.r.valeurs[3] === ""), "B2 · PEA lisible + assurance-vie pas encore ouverte (vide) : lu normalement");
+  x = lire(); ok(!x.err && x.r.valeurs === null && x.r.pct.pea.actif && !x.r.pct.av.actif, "B2 · PEA lisible + assurance-vie pas encore ouverte (vide) : lu normalement ; V147 : aucun montant renvoyé, même pour Théo");
   ok(!x.err && Math.abs(x.r.pct.pea.r - 0.2345) < 1e-4 && !x.r.pct.av.actif, "V89 · le même relevé en % (PEA +23,45 % depuis la photo d'octobre, AV vide)");
   const xc = essai(() => V.run("vsLirePatrimoine_")({ personne: "Clément", id: "x" }));
   ok(!xc.err && xc.r.valeurs === null && xc.r.pct.pea.actif, "V89 · fichier d'un autre pilote lu par le Versus : % seulement, aucun montant renvoyé");
   V.ctx.SpreadsheetApp.openById = () => fichierPerso("Clôturé", "—", "Ouvert", 800);
-  x = lire(); ok(!x.err && x.r.valeurs[1] === 0 && x.r.valeurs[3] === 800, "B2 · PEA clôturé sans valeur : compté 0 € (normal)");
+  x = lire(); ok(!x.err && x.r.valeurs === null && !x.r.pct.pea.actif && x.r.pct.av.actif, "B2 · PEA clôturé sans valeur : compte vide (normal), AV lue");
 }
-/* ---------- B2 : contrôle ±25 % à l'écriture ---------- */
+/* ---------- B2 + V147 : import de fin de mois de Théo (fichier lu par le Versus) : en %, contrôle ±25 %, jamais un euro ---------- */
 {
-  const avant = [0, 1000, 0, 500, "", "", "", ""];
-  const cas = [
-    ["PEA tombé à 0 € (cours manquant)", [0, 0, 0, 510, "", "", "", ""], false],
-    ["PEA à +30 % sur le mois", [0, 1300, 0, 510, "", "", "", ""], false],
-    ["PEA à −30 % sur le mois", [0, 700, 0, 510, "", "", "", ""], false],
-    ["mois normal (+5 %, +2 %)", [0, 1050, 0, 510, "", "", "", ""], true],
-    ["gros versement (+1000 €, valeur 2050)", [1000, 2050, 0, 510, "", "", "", ""], true],
-    ["PEA vidé par un retrait", [-1000, 0, 0, 510, "", "", "", ""], true]];
-  for (const [t, vals, attendu] of cas) {
-    const V = versus([data("Théo", [[202610, avant], [202611, vide()]])], {});
-    const x = essai(() => V.run("vsAppliquerImport_")("Théo", { cle: 202611, valeurs: vals.slice(), detail: [] }));
-    const ecrit = V.actif.getSheetByName("Data Théo").d[7].slice(1, 9);
-    if (attendu) ok(!x.err && ecrit[1] === vals[1], "B2 · " + t + " : écrit");
-    else ok(x.err && x.err.code === "anomalie" && ecrit.every(v => v === ""), "B2 · " + t + " : arrêté, rien d'écrit");
-    if (!attendu) ok(x.err && !/\d{3,}\s?€/.test(x.err.message), "V73 · message sans montant : « " + (x.err ? x.err.message : "") + " »");
+  ok(typeof vm.runInContext("typeof vsAppliquerImport_", versus([], {}).ctx) === "string" && vm.runInContext("typeof vsAppliquerImport_", versus([], {}).ctx) === "undefined",
+    "V147 · l'écriture d'euros dans Data (vsAppliquerImport_) n'existe plus");
+  const cas = [["PEA à +30 % sur le mois", 1300, false], ["PEA à −30 % sur le mois", 700, false], ["mois normal (+5 %)", 1050, true]];
+  for (const [t, val, attendu] of cas) {
+    const V = versus([data("Théo", [[202610, vide()], [202611, vide()]])], { F_THEO: fichierPerso("Ouvert", val, "À ouvrir", "") });
+    V.run("vsEcrirePct_")("Théo", 202610, "2026-10-30", { pea: { r: 0.01, actif: true, verse: 0, pv: null }, av: { r: null, actif: false, verse: 0, pv: null }, pf: { r: 0.01, actif: true, verse: 0, pv: null } }, "versus");
+    const x = essai(() => V.run("vsImporter_")({ personne: "Théo", id: "F_THEO" }));
+    const rec = (V.run("vsLirePct_")()["Théo"] || {})[202611], dataVide = V.actif.getSheetByName("Data Théo").d.slice(6).every(l => l.slice(1, 9).every(v => v === "" || v === undefined));
+    if (attendu) ok(!x.err && rec && rec.source === "versus" && Math.abs(rec.pct.pea.r - 0.05) < 1e-6 && dataVide, "B2 · Théo, " + t + " : relevé % écrit (« versus »), Data Théo sans aucun euro", rec);
+    else ok(x.err && x.err.code === "anomalie" && !rec && dataVide && !/\d{3,}\s?€/.test(x.err.message), "B2 · Théo, " + t + " : arrêté, rien d'écrit, message sans montant", x.err && x.err.message);
   }
-  const V = versus([data("Théo", [[202611, vide()]])], {});
-  const x = essai(() => V.run("vsAppliquerImport_")("Théo", { cle: 202611, valeurs: [1000, 1000, "", "", "", "", "", ""], detail: [] }));
-  ok(!x.err, "B2 · premier mois (rien le mois d'avant) : écrit sans contrôle");
-  const V2 = versus([data("Nicolas", [[202611, vide()]])], {});
-  const x2 = essai(() => V2.run("vsAppliquerImport_")("Nicolas", { cle: 202611, valeurs: [1000, 1000, "", "", "", "", "", ""], detail: [] }));
-  ok(x2.err && V2.actif.getSheetByName("Data Nicolas").d[6].slice(1, 9).every(v => v === ""), "V89 · des euros d'un autre pilote que Théo : refusés, rien d'écrit dans Data");
 }
 /* ---------- B2 : relevé ENVOYÉ par un fichier (script figé) avec un PEA à 0 € ---------- */
 {
@@ -133,14 +122,19 @@ const essai = f => { try { return { r: f() }; } catch (e) { return { err: e }; }
   V.props["PUSH_Clément"] = "1";
   const r = V.run("vsImporterTous_")(); if (process.env.DBG) console.log(JSON.stringify(r));
   ok(r.echecs.length === 1 && /Clément/.test(r.echecs[0]), "B2 · « — » chez un joueur qui envoie aussi lui-même : signalé, plus avalé en silence");
-  ok(V.actif.getSheetByName("Data Théo").d[7][2] === 1040, "B2 · les autres joueurs sont importés normalement");
+  const rT = (V.run("vsLirePct_")()["Théo"] || {})[202611];
+  ok(rT && rT.source === "versus" && rT.pct.pea.actif && V.actif.getSheetByName("Data Théo").d[7].slice(1, 9).every(v => v === ""), "B2 · les autres joueurs sont importés normalement (V147 : Théo en %, aucun euro dans Data Théo)", rT);
   ok(V.actif.getSheetByName("Data Clément").d[7].slice(1, 9).every(v => v === ""), "V89 · rien en euros dans Data Clément");
 }
 /* ---------- B8 : contrôle d'arrivée des relevés ---------- */
 {
-  const V = versus([data("Théo", [[202611, [0, 1040, 0, 0, "", "", "", ""]]]), data("Clément", [[202611, vide()]]), data("Kévin", [[202611, vide()]]), data("Devlin", [[202611, vide()]])], {});
+  const V = versus([data("Théo", [[202611, vide()]]), data("Clément", [[202611, vide()]]), data("Kévin", [[202611, vide()]]), data("Devlin", [[202611, vide()]])], { F_THEO: fichierPerso("Ouvert", 1040, "À ouvrir", "") });
   V.props["PUSH_Devlin"] = "1";
   V.run("vsImportFinDeMois")();
+  const rT = (V.run("vsLirePct_")()["Théo"] || {})[202611];
+  ok(rT && rT.source === "versus" && Math.abs(rT.pct.pea.r - 0.04) < 1e-6 && V.actif.getSheetByName("Data Théo").d[6].slice(1, 9).every(v => v === ""),
+    "V147 · import automatique du dernier jour ouvré (vsImportFinDeMois) : Théo reçoit un relevé EN % (+4 %), aucun euro dans Data Théo", rT);
+  ok(!/1040/.test(JSON.stringify(V.actif.getSheetByName("Relevés %").d)) && !/1040/.test(JSON.stringify(V.actif.getSheetByName("Journal app").d)), "V147 · ni « Relevés % » ni le journal ne contiennent un montant");
   ok(V.triggers.some(t => t.getHandlerFunction() === "vsVerifierReleves"), "B8 · l'import de 19 h programme le contrôle d'arrivée (90 min plus tard)");
   V.mails.length = 0;
   const m = V.run("vsVerifierReleves")();
@@ -186,7 +180,7 @@ const essai = f => { try { return { r: f() }; } catch (e) { return { err: e }; }
   const envoi = c => JSON.parse(V.run("doPost")({ postData: { contents: JSON.stringify(c) } }).getContent());
   let r = envoi({ cle: "CODE-C", action: "objectif", personne: "Clément", objectif: 600000 });
   ok(!r.ok && /Objectifs|objectif/i.test(r.message) && V.actif.getSheetByName("Objectifs").d[2][1] === 500000, "V89 (a) · Clément envoie son objectif en euros : refusé, onglet Objectifs inchangé (rien n'est vidé)");
-  ok(JSON.stringify(V.run("vsLireObjectifs_")(V.actif, "Europe/Paris").map(o => o.personne)) === '["Théo"]', "V89 (a) · seule la ligne de Théo est relue dans Objectifs");
+  ok(JSON.stringify(V.run("vsLireObjectifs_")(V.actif, "Europe/Paris")) === "[]", "V147 (a) · plus aucune ligne relue dans Objectifs (Théo compris)");
   r = envoi({ cle: "CODE-C", action: "releve", personne: "Clément", mois: 202611, valeurs: [0, 2100, "", "", "", "", "", ""] });
   ok(!r.ok && /mets l'appli à jour/.test(r.message) && V.actif.getSheetByName("Data Clément").d[7].slice(1, 9).every(v => v === ""), "V89 (b) · ancienne appli : relevé en euros de Clément refusé « mets l'appli à jour », Data intact");
   const P = (r1) => ({ pea: { r: r1, actif: true, verse: 0, pv: null }, av: { r: null, actif: false, verse: 0, pv: null }, pf: { r: r1, actif: true, verse: 0, pv: null } });
@@ -206,14 +200,22 @@ const essai = f => { try { return { r: f() }; } catch (e) { return { err: e }; }
   r = envoi({ cle: "CODE-C", action: "relevePct", personne: "Clément", mois: 202611, pct: P(0.02) });
   ok(!r.ok && r.erreur === "fige", "V89 (c) · plus de 7 jours après la première saisie : figé", r.message);
   V.ctx.Date.now = () => MAINTENANT.getTime();
-  // (d) Théo : % de Moi posé par l'import, puis correction à la main en euros, puis annulation
-  V.run("vsEcrirePct_")("Théo", 202611, "2026-11-30", P(0.011), "versus");
+  // (d) V147 · Théo : plus d'euros à la main ; sa saisie part en %, et le % de son fichier passe devant
   r = envoi({ cle: "admin-x", action: "releve", personne: "Théo", mois: 202611, valeurs: [0, 1050, "", "", "", "", "", ""] });
-  ok(r.ok && !(V.run("vsLirePct_")()["Théo"] || {})[202611] && V.actif.getSheetByName("Data Théo").d[7][2] === 1050, "V89 (d) · Théo corrige à la main : le % du mois devient celui de sa correction (plus celui de l'import)");
-  const js = V.ctx.JRN.filter(x => x.personne === "Théo" && x.action === "Saisie").pop();
-  V.run("vsFeuilleJournal_ = (f => () => { const o = f(); o.getRange = () => ({ getValue: () => 'x', setValue: () => ({ setFontWeight() {} }) }); return o; })(vsFeuilleJournal_)");
-  r = envoi({ cle: "admin-x", action: "annuler", ligne: js.ligne });
-  ok(r.ok && V.actif.getSheetByName("Data Théo").d[7].slice(1, 9).every(v => v === "" || v === null) && !(V.run("vsLirePct_")()["Théo"] || {})[202611], "V89 (d) · Théo annule sa saisie : le mois redevient VIDE (ni euros ni % d'import)", r.message);
+  ok(!r.ok && /mets l'appli à jour/.test(r.message) && V.actif.getSheetByName("Data Théo").d[7].slice(1, 9).every(v => v === ""), "V147 (d) · relevé en euros de Théo (admin) : refusé, Data Théo intact", r.message);
+  r = envoi({ cle: "admin-x", action: "relevePct", personne: "Théo", mois: 202611, pct: P(0.012) });
+  const pT = () => (V.run("vsLirePct_")()["Théo"] || {})[202611];
+  ok(r.ok && pT().source === "saisie" && pT().pct.pea.r === 0.012 && V.actif.getSheetByName("Data Théo").d[7].slice(1, 9).every(v => v === ""), "V147 (d) · Théo saisit à la main EN % : enregistré (« saisie »), rien en euros", r.message);
+  const jt = V.ctx.JRN.filter(x => x.personne === "Théo" && x.action === "Saisie").pop();
+  ok(jt && jt.par === "Théo (admin)" && jt.pct && jt.pct.apres.pea.r === 0.012, "V147 (d) · le journal garde le % (avant / après), jamais un montant");
+  r = envoi({ cle: "admin-x", action: "annuler", ligne: jt.ligne });
+  ok(r.ok && !pT(), "V147 (d) · Théo annule sa saisie en % : le mois redevient vide", r.message);
+  V.run("vsEcrirePct_")("Théo", 202611, "2026-11-30", P(0.011), "versus");
+  r = envoi({ cle: "admin-x", action: "relevePct", personne: "Théo", mois: 202611, pct: P(0.05) });
+  ok(r.ok && r.ignore && pT().pct.pea.r === 0.011, "V147 (d) · une saisie à la main de Théo ne remplace pas le % jour par jour de son fichier", r.message);
+  r = envoi({ cle: "admin-x", action: "objectif", personne: "Théo", objectif: 1200000, dateCible: "2035-12-31", rendement: 0.05 });
+  ok(!r.ok && /Moi/.test(r.message) && V.actif.getSheetByName("Objectifs").d[1][1] === 1000000, "V147 (d) · objectif en euros de Théo : refusé (il reste dans Moi), onglet Objectifs inchangé", r.message);
+  ok(JSON.stringify(V.run("vsLireObjectifs_")(V.actif, "Europe/Paris")) === "[]", "V147 (d) · plus aucun objectif relu par le Versus (Théo compris)");
 }
 /* ---------- V89 · premier millionnaire constaté sur un fichier lu par le Versus (qui n'envoie rien lui-même) ---------- */
 {

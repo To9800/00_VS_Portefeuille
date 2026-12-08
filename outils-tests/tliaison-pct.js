@@ -126,14 +126,16 @@ for (const ind of [false, true]) {
   pers[1].rows[0][3] = [100, 5000, 30, 0.0061, 4800, 100, 5000, 30, 0.0061, 4800, 0, 0, 0, null, 0].concat(Array(10).fill(null));
   const rec = (r1, r2, r3, v) => ({ pea: { r: r1, actif: true, verse: v, pv: 0.12 }, av: { r: r2, actif: true, verse: 0, pv: 0.05 }, pf: { r: r3, actif: true, verse: v, pv: 0.1 } });
   const pct = { "Clément": { 202611: { pct: rec(0.031, -0.004, 0.0222, 1) }, 202612: { pct: rec(-0.012, 0.002, -0.0085, 0) } }, "Théo": { 202611: { pct: rec(0.0074, null, 0.0074, 1) } } };
-  vm.runInContext("vsSurcouchePct_", ctxV)(pers, pct, "Théo");
+  vm.runInContext("vsSurcouchePct_", ctxV)(pers, pct);
   const c = pers[0], cn = c.rows[1], cd = c.rows[2];
-  ok(c.pct === true && !pers[1].pct, "Clément est « en % », Théo (administrateur) garde ses montants");
+  ok(c.pct === true && pers[1].pct === true, "V147 (08/12) : Clément ET Théo sont « en % » (plus aucun pilote avec ses montants)");
   ok(cn[3][3] === 0.0222 && cn[3][8] === 0.031 && cn[3][13] === -0.004 && cd[3][3] === -0.0085, "Les % de Clément (ensemble, PEA, AV) sont repris tels quels", [cn[3][3], cn[3][8], cn[3][13]]);
   ok(cn[3][0] > 0 && cn[3][0] < 1 && cd[3][0] === 0, "Versement : seulement le signe (un centime à l'échelle), rien en novembre → rien en décembre", [cn[3][0], cd[3][0]]);
   ok(pres(cn[3][1], 40000 * 1.0222, 1e-6) && pres(cd[3][1], 40000 * 1.0222 * (1 - 0.0085), 1e-6) && cn[4] === "pct", "Série à l'échelle : valeur = mois d'avant × (1 + %), jamais un vrai montant");
   ok(pres(cn[3][1] / cn[3][4] - 1, 0.1, 1e-9), "% de gain sur ce qui a été versé : redonné exactement (10 %)");
-  ok(pers[1].rows[0][3][3] === 0.0074 && pers[1].rows[0][3][1] === 5000, "Théo : son % du mois devient celui de Moi (+0,74 %), ses montants restent");
+  ok(pers[1].rows[0][3][3] === 0.0074, "Théo (mois qui aurait encore des euros, avant le vidage) : son % du mois devient celui de Moi (+0,74 %)");
+  const oT = vm.runInContext("vsMasquerMontants_", ctxV)({ personnes: JSON.parse(JSON.stringify(pers)), journal: [] }, "Théo");
+  ok(oT.personnes[1].prive === true && oT.personnes[0].prive === true, "V147 · pour Théo lui-même : sa série est masquée aussi (« montants privés »), seuls les % s'affichent");
   // masquage pour l'appli : Clément ne voit pas non plus de faux montant à son nom
   const o = vm.runInContext("vsMasquerMontants_", ctxV)({ personnes: JSON.parse(JSON.stringify(pers)), journal: [] }, "Clément");
   ok(o.personnes[0].prive === true && pres(o.personnes[0].rows[2][3][1], 10000, 1e-6), "Pour Clément lui-même : série masquée (« montants privés »), seuls les % s'affichent");

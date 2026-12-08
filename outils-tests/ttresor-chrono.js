@@ -119,7 +119,7 @@ const lire = p => p.evaluate(() => ({ enig: ((document.querySelector(".gp-piste 
       vainqueur: { nom: "Clément", s: 492 }, chercheurs: [{ nom: "Clément", j: 20261204, s: 492 }, { nom: "Kévin", j: 20261203, s: 754 }] }] }) };
     const { ctx, p, err } = await page(b, { quand: "2027-01-02T10:00:00", session: { role: "perso", nom: "Kévin" }, serveur, sombre });
     const a = await p.evaluate(async () => { const autre = !!document.querySelector(".revel, .regles, .tuto");   // une autre fenêtre (ex. ouverture de la saison) : l'annonce attend son tour
-      document.querySelectorAll(".revel:not(.tv-rev), .regles, .tuto").forEach(x => x.remove()); await new Promise(r => setTimeout(r, 3000));
+      for (let i = 0; i < 20 && !document.querySelector(".tv-rev"); i++) { document.querySelectorAll(".revel:not(.tv-rev), .regles, .tuto").forEach(x => x.remove()); await new Promise(r => setTimeout(r, 300)); }   // 📬 file du 1er (08/12) : les fenêtres passent une par une, on ferme celles d'avant
       if (!document.querySelector(".tv-rev")) { TRESORS = null; TRESORS_T = 0; await chargerTresors(); await new Promise(r => setTimeout(r, 900)); }
       const o = document.querySelector(".tv-rev"), t = o ? o.innerText : ""; return t + (autre ? " [attendait une autre fenêtre]" : ""); });
     ok(/Plaque dorée Chercheur de Noël/i.test(a) && /Clément en 8 min 12 s/i.test(a) && /résultat définitif/i.test(a), "2/1/2027 (" + tag + ") : annonce « 🎁 Plaque dorée Chercheur de Noël : Clément en 8 min 12 s »");

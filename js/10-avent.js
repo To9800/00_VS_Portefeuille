@@ -1008,7 +1008,7 @@ const CASES_AVENT = {
   16: { type: "jeu", jeu: "biscuits" },   // v20.62 (Théo) : un 17e vrai jeu à la place de « Devine qui… »
   17: { type: "jeu", jeu: "rennes" }, 18: { type: "jeu", jeu: "suisaurore", ancien: { type: "jeu", jeu: "aurore" } },   // 🌌 05/12/2026 (Théo) : « Suis l'aurore » (score en %, +2 au meilleur) à la place du dessin libre ; admin seul tant que VS_AVENT_NOUVEAU_18 ≠ « oui »
   19: { type: "jeu", jeu: "luge" },
-  20: { type: "annonce", ico: "📣", titre: "L'annonce est arrivée !", texte: "Aujourd'hui, c'est le grand jour : l'annonce t'attend dans l'onglet Podium. Va la voir !" },
+  20: { type: "annonce", ico: "📣", titre: "L'annonce est arrivée !", texte: "Aujourd'hui, c'est le grand jour : l'annonce s'ouvre toute seule dans l'appli, et tu peux la regarder quand tu veux : touche « Voir l'annonce »." },   // 08/12 (Théo) : l'annonce s'ouvre seule
   21: { type: "jeu", jeu: "gobelets" },
   22: { type: "jeu", jeu: "enquete",
     ancien: { type: "texte", ico: "🦌", titre: "La blague des rennes", texte: "Que dit un renne qui a fini dernier de la course de Noël ?\n\n… « L'an prochain, je mets le nez rouge devant ! »" } },   // 🔎 05/12/2026 (Théo) : l'enquête de l'Atelier, à la place de « La blague des rennes » (la case bonus sans jeu la plus proche du 20) ; js/24-enquete.js
@@ -1173,7 +1173,8 @@ function poserAventEntree() {
 function poserRappelAvent() {
   try { const v = document.querySelector("#v-classement"); if (!v) return; let r = v.querySelector(":scope > .av-rappel");
     if (!aventPeriode() || typeof D === "undefined" || !D) { if (r) r.remove(); return; }
-    const j = aventJour(), t = aventCaseAttend() ? "🎁 La case du " + j + " t'attend dans Podium" : "🎄 Calendrier de l'Avent et " + (avRoiPoints() ? "roi de Noël" : "course au roi") + " : dans Podium";
+    const ou = typeof jxActif === "function" && jxActif() ? "🎮 Jeux" : "le Podium";   // 08/12 (Théo) : le calendrier vit dans 🎮 Jeux (Podium) quand l'onglet existe ; court, sur une ligne à 390 px
+    const j = aventJour(), t = aventCaseAttend() ? "🎁 La case du " + j + " t'attend dans " + ou : "🎄 Calendrier de l'Avent et " + (avRoiPoints() ? "roi de Noël" : "course au roi") + " : dans " + ou;
     if (!r) { v.insertAdjacentHTML("afterbegin", '<button type="button" class="av-rappel"></button>'); r = v.querySelector(":scope > .av-rappel"); r.addEventListener("click", () => { try { if (typeof jxActif === "function" && jxActif()) { jxChoisir("jeux"); jxChoisirOnglet("jouer"); } allerA("trophees"); } catch (e) { } }); }   // v22.03 (Théo, 04/12) : tout droit sur 🎮 Jeux › Jouer (là où est le calendrier), quand l'onglet Jeux existe
     const h = esc(t) + ' <span aria-hidden="true">›</span>'; if (r.innerHTML !== h) r.innerHTML = h; r.setAttribute("aria-label", t + " : aller au Podium");
   } catch (e) { /* jamais bloquant */ }
@@ -1194,6 +1195,7 @@ function majPastillesAvent() {
 let AV_AUTO = false;
 function aventAutoOuvrir() {
   try {
+    if (typeof f1Apres === "function" && f1Apres(aventAutoOuvrir)) return;   // 📬 après la file du 1er
     if (typeof D === "undefined" || !D || SOURCE !== "api" || !aventCaseAttend() || document.querySelector(".av-ov, .av-case")) return;
     if (navigator.webdriver && stock.get("versus.aventAutoTest") !== "1") return;
     const auj = String(aventNum()); if (stock.get("versus.aventAuto") === auj) return;
@@ -1230,6 +1232,13 @@ function chargerJeuAnneau(apres) { try { if (window.ouvrirAnneau) { if (apres) a
   const s = document.createElement("script"); s.src = "js/15-anneau.js?v=" + encodeURIComponent((self.VERSUS_VERSION || {}).app || "");
   s.onload = () => { ANNEAU_ATTENTE.splice(0).forEach(f => { try { f(); } catch (e) { } }); };
   s.onerror = () => { window.__anneauCharge = false; ANNEAU_ATTENTE.length = 0; try { toast("La terre de cendres ne répond pas : vérifie ta connexion et réessaie."); } catch (e) { } };
+  document.head.appendChild(s); } catch (e) { /* jamais bloquant */ } }
+/* 08/12/2026 · 🚀 l'assaut du croiseur (grand jeu de juin 2027) : même chargement à la demande que les montagnes (au toucher de « Attaquer le croiseur ») */
+const CROISEUR_ATTENTE = [];
+function chargerJeuCroiseur(apres) { try { if (window.ouvrirCroiseur) { if (apres) apres(); return; } if (apres) CROISEUR_ATTENTE.push(apres); if (window.__croiseurCharge) return; window.__croiseurCharge = true;
+  const s = document.createElement("script"); s.src = "js/26-croiseur.js?v=" + encodeURIComponent((self.VERSUS_VERSION || {}).app || "");
+  s.onload = () => { CROISEUR_ATTENTE.splice(0).forEach(f => { try { f(); } catch (e) { } }); };
+  s.onerror = () => { window.__croiseurCharge = false; CROISEUR_ATTENTE.length = 0; try { toast("Le croiseur ne répond pas : vérifie ta connexion et réessaie."); } catch (e) { } };
   document.head.appendChild(s); } catch (e) { /* jamais bloquant */ } }
 /* 02/12/2026 · 🪨 les montagnes flottantes (mini-jeu de mai 2027) : même chargement à la demande que le croquet (au toucher de « Sauter de rocher en rocher ») */
 const MONTAGNES_ATTENTE = [];
@@ -1373,7 +1382,7 @@ function ouvrirCaseAvent(n, apres, depuis) {
   else if (c.type === "orientation") corps = htmlCaseOrientation(c);   // 🧭 la course se joue sur la carte 3D (js/orientation.js)
   else if (c.type === "cadeau") corps = htmlCadeauAvent() + '<p class="av-t">' + esc(c.texte) + '</p><div class="av-records">' + htmlRecordsAvent() + "</div>";
   else corps = '<p class="av-t">' + esc(c.texte) + "</p>";
-  const bouton = c.type === "cadeau" ? '<button class="btn acc" type="button" data-av-ecurie>🏎️ Équiper maintenant</button>' : c.type === "annonce" ? '<button class="btn acc" type="button" data-av-podium>📣 Revoir l\'annonce</button>' : "";   // v20.80 : dans la rangée du bas, sous les 24 points
+  const bouton = c.type === "cadeau" ? '<button class="btn acc" type="button" data-av-ecurie>🏎️ Équiper maintenant</button>' : c.type === "annonce" ? '<button class="btn acc" type="button" data-av-podium>📣 Voir l\'annonce</button>' : "";   // v20.80 : dans la rangée du bas, sous les 24 points
   o.setAttribute("aria-label", "Case du " + n + " décembre");
   const demain = n === aventJour() && n < 24 && !aventApercu() && c.type !== "jeu" && c.type !== "orientation" && c.type !== "annonce";   // la surprise du jour : « À demain ! » ferme aussi
   o.innerHTML = neigeAvent(24) + '<div class="av-carte' + (n === 24 ? " av-24" : "") + '">' + htmlEnteteCase(n) + '<div class="av-corps"><span class="av-k">' + kickerCase(c) + "</span><h3>" + (c.type === "jeu" ? "" : '<span aria-hidden="true">' + c.ico + "</span> ") + esc(titreCase(n)) + "</h3>" + corps +

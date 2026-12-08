@@ -213,7 +213,6 @@ const fenetre = () => { if ([...document.querySelectorAll(".voile")].some(v => !
       ["bande-annonce", `allerA("trophees"); setTimeout(() => { const x = document.getElementById("gp-ba"); if (x) x.click(); }, 1500)`, 4000, {}],
       ["guide « Comment ça marche »", `ouvrirTuto()`, 1200, {}],
       ["guide du relevé", `guideReleve()`, 1200, {}],
-      ["fête du tour de chauffe", `feteChauffe(["Kévin", "Théo", "Nicolas"], true)`, 1500, {}],
       ["cérémonie du premier million (répétition)", `ereRepetition("admin")`, 2500, {}],
       ["bilan de l'année", `ouvrirBilan(2026)`, 1500, {}],
       ["calendrier de l'Avent", `ouvrirAvent()`, 1500, {}],
@@ -240,9 +239,9 @@ const fenetre = () => { if ([...document.querySelectorAll(".voile")].some(v => !
       ok(vue1 === vue0, nom + " : la touche 2 ne change pas d'onglet derrière" + tag, { vue0, vue1 });
     }
     // la croix ajoutée fait comme Échap (un clic) ; mots de la souris
-    for (const [nom, js] of [["guide", `ouvrirTuto()`], ["fête", `feteChauffe(["Kévin", "Théo", "Nicolas"], true)`], ["mode photo", `allerA("trophees"); setTimeout(() => { ouvrirPleinGP(saisonCourante() || 2026); setTimeout(() => modePhotoGP(true, saisonCourante() || 2026), 1500); }, 1200)`]]) {
+    for (const [nom, js] of [["guide", `ouvrirTuto()`], ["mode photo", `allerA("trophees"); setTimeout(() => { ouvrirPleinGP(saisonCourante() || 2026); setTimeout(() => modePhotoGP(true, saisonCourante() || 2026), 1500); }, 1200)`]]) {
       await nettoyer(p); await p.evaluate(js); await p.waitForTimeout(nom === "mode photo" ? 4500 : 1500);
-      const mots = await p.evaluate(() => { const o = document.querySelector(".gp-plein, .fc-voile, .tuto"); return o ? o.innerText.replace(/\s+/g, " ") : ""; });
+      const mots = await p.evaluate(() => { const o = document.querySelector(".gp-plein, .tuto"); return o ? o.innerText.replace(/\s+/g, " ") : ""; });
       await p.click(".ordi-x"); await p.waitForTimeout(900);
       const a = await p.evaluate(() => ({ tuto: !!document.querySelector(".tuto"), fete: !!document.querySelector(".fc-voile"), plein: !!GP_PLEIN, photo: !!GP_PLEIN && !!GP_PLEIN.photo }));
       ok(nom === "mode photo" ? a.plein && !a.photo : !a.tuto && !a.fete, "clic sur la croix ajoutée (" + nom + ") : ferme comme Échap" + tag, a);

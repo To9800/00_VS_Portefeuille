@@ -925,6 +925,7 @@ function vueAccueil() { const o = ETAT.ouverture || ""; return /^moi/.test(o) ||
 function fermerFenetreOuverte() {
   { const vb = document.querySelector(".vb-ov"); if (vb) { vb.remove(); return true; } if (document.querySelector(".ver-ov") && typeof fermerVer === "function") { fermerVer(); return true; } }   // v21.28 : prototype du ver et fiche du Baron (admin)
   if (document.querySelector(".hib-ov") && typeof window.fermerHibou === "function") { window.fermerHibou(); return true; }   // 🦉 le hibou postal (février 2027) : le bouton retour ferme le jeu
+  if (document.querySelector(".cr-ov") && typeof window.fermerCroiseur === "function") { window.fermerCroiseur(); return true; }   // 🚀 l'assaut du croiseur (juin 2027) : le bouton retour ferme le jeu (une partie commencée part telle quelle)
   if (document.querySelector(".mt-ov") && typeof window.fermerMontagnes === "function") { window.fermerMontagnes(); return true; }   // 🪨 les montagnes flottantes (mai 2027) : le bouton retour ferme le jeu (une partie commencée part telle quelle)
   if (document.querySelector(".cq-ov") && typeof window.fermerCroquet === "function") { window.fermerCroquet(); return true; }   // 🦩 le croquet de la Reine (mars 2027) : le bouton retour ferme le jeu (une partie commencée part telle quelle)
   if (document.querySelector(".sem-ov") && typeof window.fermerSemaine === "function") { window.fermerSemaine(); return true; }   // 🎯 le petit jeu de la semaine (2027) : le bouton retour ferme le jeu
@@ -936,7 +937,7 @@ function fermerFenetreOuverte() {
   { const c = document.querySelector(".av-case") || document.querySelector(".av-ov");   // v20.62 : calendrier de l'Avent, la case d'abord, puis le calendrier
     if (c) { const x = c.querySelector(".av-x, [data-av-fermer]"); if (x) x.click(); else c.remove(); return true; } }
   { const rv0 = [...document.querySelectorAll(".revel")].pop(), dl0 = [...document.querySelectorAll(".regles, .nvs, .af3d")].pop();   // v21.37 : une cérémonie posée PAR-DESSUS une fenêtre de règles se ferme en premier
-    if (rv0 && dl0 && (dl0.compareDocumentPosition(rv0) & Node.DOCUMENT_POSITION_FOLLOWING)) { const x = rv0.querySelector('[data-cb-ok], [data-tk-ok], [data-mj-ok], [data-cc="ok"], .rg-x, [aria-label="Fermer"]'); if (x) x.click(); else rv0.remove(); return true; } }
+    if (rv0 && dl0 && (dl0.compareDocumentPosition(rv0) & Node.DOCUMENT_POSITION_FOLLOWING)) { const x = rv0.querySelector('[data-cb-ok], [data-tk-ok], [data-mj-ok], [data-f1-ok], [data-cc="ok"], .rg-x, [aria-label="Fermer"]'); if (x) x.click(); else rv0.remove(); return true; } }
   { const a = document.querySelector(".af3d"); if (a) { a.remove(); return true; } }   // v20.80 : l'affichette des décors 3D
   { const nv = document.querySelector(".nvs"); if (nv) { if (nv.fermer) nv.fermer(); else nv.remove(); return true; } }   // v20.96 : les nouvelles règles en cartes
   const dialogues = [...document.querySelectorAll(".regles")]; if (dialogues.length) { const d = dialogues[dialogues.length - 1], x = d.querySelector(".rg-x"); if (x) x.click(); else d.remove(); return true; }

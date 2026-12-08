@@ -79,7 +79,8 @@ let VN_ESSAIS = 0;
 function vnAnnonceUneFois() {
   const k = "versus.vnRes2026";
   if (vnPhase() !== "res" || vnAuj() > VN.annonceFin || stock.get(k) || document.querySelector(".vn-ov") || !(VNS.srv && VNS.srv.res && VNS.srv.res.participants)) return;
-  if (document.querySelector(".revel, .tuto, .regles, .av-ov, .nvs, .mj-rev, .ba, .ere-voile, .fc-voile")) { if (VN_ESSAIS++ < 60) setTimeout(vnAnnonceUneFois, 3000); return; }
+  if (typeof f1Actif === "function" && f1Actif()) { f1Inscrire("vote-noel", 22, () => { if (stock.get(k) || document.querySelector(".vn-ov")) return false; stock.set(k, "1"); ouvrirVoteNoel({ etape: "res", annonce: true }); }); return; }   // 📬 le 1/1/2027 : dans la file du 1er, avant l'affichette
+  if (document.querySelector(".revel, .tuto, .regles, .av-ov, .nvs, .mj-rev, .ba, .ere-voile")) { if (VN_ESSAIS++ < 60) setTimeout(vnAnnonceUneFois, 3000); return; }
   stock.set(k, "1"); ouvrirVoteNoel({ etape: "res", annonce: true });
 }
 

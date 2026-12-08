@@ -2,7 +2,11 @@
    Versus · 🧭 LA COURSE D'ORIENTATION (Théo, 05/12/2026)
    ------------------------------------------------------------
    Six balises numérotées sur la carte 3D (la Visite, vue hélico). Il faut les toucher DANS L'ORDRE (1 → 6), le plus vite possible.
-   Aucun indice, aucun fantôme (Théo : « les fantômes, personne ne les utilise » ; on ne les met plus dans les nouveaux jeux).
+   Aucun fantôme (Théo : « les fantômes, personne ne les utilise » ; on ne les met plus dans les nouveaux jeux).
+   - 💡 Indices automatiques, gratuits (Théo, 08/12/2026 : « c'est compliqué sinon » ; « 1 minute de fouille » d'abord) : pour la balise à chercher, après ORI_IND[0].s s (60) de recherche
+     (depuis la balise précédente ou le ▶, pauses non comptées), un grand cercle au sol (rayon ORI_IND[0].r m) qui la contient sans être centré dessus,
+     puis après ORI_IND[1].s s (120) un petit cercle (ORI_IND[1].r m) dans le grand. Centres décalés au hasard mais fixes (tirés du jeton et du numéro : même
+     dessin en reprise). Rien côté serveur (pas de pénalité). Caché en pause, effacé à la balise touchée. Voir « les indices » plus bas.
    - Une balise ne se voit que DE PRÈS (moins de ORI_VOIR m de la caméra, jamais à travers le décor), son numéro encore plus près (ORI_NUM) :
      depuis la vue d'ensemble, rien ne se voit. Une balise touchée hors de l'ordre ne compte pas, mais on a vu son numéro : il faut s'en souvenir.
    - Les mêmes balises pour tout le monde. Leurs emplacements ne sont PAS dans l'appli : le serveur (Orientation.js, dépôt privé) ne les donne
@@ -34,7 +38,7 @@ function oriFermee(jeu) { const P = ORI_PARCOURS[jeu]; return !!(P && P.caseAven
 function oriEcoule() { if (!ORI || !ORI.t0) return 0; const now = ORI.pause ? ORI.pause.d : Date.now(); return Math.max(0, (now - ORI.t0) / 1000 - (ORI.pc || 0)); }
 function oriAide(jeu) { const P = ORI_PARCOURS[jeu] || ORI_PARCOURS.orientation;
   return P.n + " balises numérotées sont cachées sur la carte 3D de " + P.lieu + ". Trouve-les dans l'ordre, de 1 à " + P.n + ", le plus vite possible. " +
-    "Une balise n'apparaît que de près, son numéro aussi : si ce n'est pas la bonne, retiens où elle est ! Aucun indice. " +
+    "Une balise n'apparaît que de près, son numéro aussi : si ce n'est pas la bonne, retiens où elle est ! Bloqué ? Au bout d'1 minute, une zone s'allume sur la carte, puis une plus petite au bout de 2 minutes. " +
     "La carte s'ouvre en grand : le chrono ne part que quand tu touches ▶ Partir, et s'arrête à la balise n°" + P.n + ". Zoome bien : de loin, on ne voit rien. " +
     "⏸ Pause possible " + ORI_PAUSES + " fois, " + Math.round(ORI_PAUSE_S / 60) + " min en tout : la carte est cachée et le chrono s'arrête ; au-delà, il repart tout seul. " +
     "Si tu quittes en route (ou fermes l'appli pendant une pause), le chrono continue : tu reprendras là où tu en étais."; }
@@ -145,7 +149,8 @@ function oriVeiller() {
   if (ok) { R.pret = R.pret || now; R.coupe = 0; } else { R.pret = 0; if (!R.coupe) R.coupe = now; }
   const err = !ok && (R.t0 ? now - R.coupe > ORI_COUPEE_MS : now - R.ouvert > ORI_CARTE_MS);
   oriEtat(ok && now - R.pret >= 800, err);   // ▶ actif seulement si la carte tient depuis un moment (une 3D coupée juste après sa 1re image ne compte pas)
-  if (R.t0) { const c = R.dom && R.dom.querySelector(".ori-chr span"); if (c) c.textContent = oriDuree(oriEcoule()); }
+  if (R.t0) { const c = R.dom && R.dom.querySelector(".ori-chr span"); if (c) c.textContent = oriDuree(oriEcoule());
+    if (R.zs && oriNiveau() !== R.niv) { const a = GP_INST && GP_INST.api; oriIndices(a, !!R.libre); try { if (a && a.reveiller) a.reveiller(); } catch (e) { } } }   // 💡 l'indice s'allume même si la 3D dort
   if (R.pause && R.pause.ok && !R.pause.envoi) { const reste = Math.max(0, ORI_PAUSE_S - R.ps - (now - R.pause.d) / 1000), v = R.dom && R.dom.querySelector(".ori-voile [data-reste]");
     if (v) v.textContent = oriMinSec(reste);
     if (reste <= 0) repriseOrientation(true); }
@@ -258,7 +263,7 @@ function oriNet(on) {
 }
 function poserOrientationDOM() {
   const pi = document.getElementById("gp-piste"); if (!pi) return;
-  pi.querySelectorAll(".ori-hud, .ori-b, .ori-fin, .ori-dep, .ori-go, .ori-voile, .ori-err").forEach(e => e.remove()); pi.classList.remove("ori-enpause", "ori-erreur");
+  pi.querySelectorAll(".ori-hud, .ori-b, .ori-fin, .ori-dep, .ori-go, .ori-voile, .ori-err, .ori-zone, .ori-ind").forEach(e => e.remove()); pi.classList.remove("ori-enpause", "ori-erreur");
   if (!ORI) return;
   ORI.dom = pi; ORI.m = {};
   if (!ORI.t0) {   // avant ▶ : la carte, et l'encadré du départ en bas
@@ -266,7 +271,8 @@ function poserOrientationDOM() {
     pi.insertAdjacentHTML("beforeend", '<div class="ori-dep" role="dialog" aria-label="Départ de la course d\'orientation"><b class="ori-dep-t">🧭 ' + esc(P.nom) + "</b>" +
       (ORI.reprise ? "<p>⏱️ <b>Ta course est déjà lancée : le chrono tourne depuis ton départ.</b> Touche ▶ pour reprendre là où tu en étais.</p>"
         : "<p>" + P.n + " balises à trouver dans l'ordre. Elles n'apparaissent qu'après le départ, et seulement de près. Glisse pour tourner, pince pour zoomer.</p>" +
-          '<p class="ori-dep-c">⏱️ Le chrono part quand tu touches le gros <b>▶ Partir</b>. ⏸\uFE0F Pause : ' + ORI_PAUSES + " fois, " + Math.round(ORI_PAUSE_S / 60) + " min en tout, carte cachée.</p>") +
+          '<p class="ori-dep-c">⏱️ Le chrono part quand tu touches le gros <b>▶ Partir</b>. ⏸\uFE0F Pause : ' + ORI_PAUSES + " fois, " + Math.round(ORI_PAUSE_S / 60) + " min en tout, carte cachée.</p>" +
+          "<p>💡 Bloqué ? Au bout d'1 minute, une zone s'allume sur la carte.</p>") +
       (ORI.essai ? '<p class="ori-dep-ap">👁️ Essai : ' + (ORI.apercu ? "balises d'exemple, " : "") + "rien n'est envoyé.</p>" : "") +
       '<div class="btn-row"><button class="btn ghost" type="button" data-ori-tard>✕ Plus tard</button></div></div>' +
       '<button class="ori-go" type="button" data-ori-go disabled>⏳ La carte se charge…</button>');
@@ -280,12 +286,14 @@ function poserOrientationDOM() {
   pi.insertAdjacentHTML("beforeend", '<div class="ori-hud" role="status" aria-live="polite"><b class="ori-k">🧭 Balise <span>' + Math.min(N, ORI.k + 1) + "</span>/" + N + '</b><b class="ori-chr">⏱️ <span>' + oriDuree(oriEcoule()) + "</span></b>" +
     '<button class="ori-p" type="button" aria-label="Pause">⏸\uFE0F<small></small></button>' +
     '<button class="ori-x" type="button" aria-label="Quitter la carte (le chrono continue)">✕</button>' + (ORI.essai ? '<small class="ori-ap">👁️ ' + (ORI.apercu ? "aperçu" : "essai") + "</small>" : "") + "</div>" +
+    '<svg class="ori-zone" aria-hidden="true" style="display:none"><path class="ori-z1"/><path class="ori-z2"/></svg><div class="ori-ind" role="status" aria-live="polite" hidden></div>' +
     ORI.b.map((p, i) => '<button class="ori-b' + (i < ORI.k ? " pris" : "") + '" type="button" data-ori="' + i + '" tabindex="-1" aria-label="Balise n°' + (i + 1) + '">' +
       '<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-8 -8H8V8H-8Z" fill="#FFFFFF" stroke="#7A2E05" stroke-width="1.2"/><path d="M-8 -8L8 8V-8Z" fill="#FF6A13"/><path d="M-8 -8H8V8H-8Z" fill="none" stroke="#7A2E05" stroke-width="1.2"/></svg>' +
       '<span class="ori-n">' + (i + 1) + "</span></button>").join(""));
   pi.querySelector(".ori-x").addEventListener("click", ev => { ev.stopPropagation(); abandonnerOrientation(); });
   pi.querySelector(".ori-p").addEventListener("click", ev => { ev.stopPropagation(); pauseOrientation(); });
   pi.querySelectorAll(".ori-b").forEach(b => b.addEventListener("click", ev => { ev.stopPropagation(); toucherBalise(+b.dataset.ori, b); }));
+  { const z = pi.querySelector(".ori-zone"); ORI.zs = { svg: z, p1: z.querySelector(".ori-z1"), p2: z.querySelector(".ori-z2"), ind: pi.querySelector(".ori-ind") }; ORI.niv = -1; ORI.zcle = ""; }
   poserVoileOri();
   if (GP_INST && GP_INST.api) majOrientation(GP_INST.api, pi);
 }
@@ -298,6 +306,7 @@ function majOrientation(api, pi) {
   if (!pi.querySelector(".ori-hud")) { poserOrientationDOM(); return; }   // la piste a été redessinée (autre vue, plein écran) : on repose tout
   const now = Date.now(); if (!ORI.tc || now - ORI.tc > 100) { ORI.tc = now; const c = pi.querySelector(".ori-chr span"); if (c) c.textContent = oriDuree(oriEcoule()); }
   const libre = !ORI.pause && api.type === "3d" && api.projeter && api.mode() === "helico" && !api.enCours() && !(api.survolEnCours && api.survolEnCours()) && !pi.classList.contains("en2d");
+  ORI.libre = libre; oriIndices(api, libre);   // 💡 les cercles de l'indice (léger : rien ne se recalcule si la caméra n'a pas bougé)
   const rc = api.recul ? api.recul() : 1;
   pi.querySelectorAll(".ori-b").forEach(b => {
     const i = +b.dataset.ori, p = ORI.b[i];
@@ -322,14 +331,54 @@ function toucherBalise(i, b) {
   ORI.k++; b.classList.add("pris"); b.style.pointerEvents = "none";
   if (window.SONS) { if (SONS.succes) SONS.succes(); if (SONS.vibrer) SONS.vibrer(40); }
   const pi = ORI.dom, k = pi && pi.querySelector(".ori-k span"); if (k) k.textContent = Math.min(ORI.b.length, ORI.k + 1);
+  oriIndices(GP_INST && GP_INST.api, !!ORI.libre);   // 💡 l'indice de cette balise s'efface tout de suite (la suivante repart de zéro)
   oriCourseGarder(ORI);
   if (!ORI.essai && ORI.jeton) try { posterAdmin({ action: "avent", op: "balise", jeu: ORI.jeu, jeton: ORI.jeton, k: ORI.k }, 15000).catch(() => null); } catch (e) { }   // 07/12 : le serveur note l'heure de la balise (un temps renvoyé plus tard comptera)
   if (ORI.k >= ORI.b.length) finirOrientation(); else toast("✅ Balise n°" + (i + 1) + " ! Maintenant la n°" + (ORI.k + 1) + ".");
 }
+/* ---------- 💡 les indices (Théo, 08/12/2026 : « pour les balises, peut-être mettre quelques indices, non ? Car c'est compliqué sinon ») ----------
+   Gratuits et automatiques, rien n'est envoyé (le serveur n'a rien à vérifier). Calculés sur le téléphone à partir des balises reçues au ▶.
+   Temps de recherche de la balise n°k = chrono de la course (pauses non comptées) − passage de la balise précédente (ou 0) : juste aussi en reprise.
+   Dessin : deux anneaux au sol (SVG par-dessus la carte, sous les balises), points du cercle calculés UNE fois par balise ; à chaque image, seulement
+   leur projection à l'écran, et seulement si la caméra a bougé. Visibles de loin (vue d'ensemble), pas en pause, ni hors de la Visite hélico. */
+const ORI_IND = [{ s: 60, r: 90, n: 48 }, { s: 120, r: 40, n: 32 }];   // Théo (08/12) : « 1 minute de fouille » avant le premier indice
+/** secondes passées à chercher la balise en cours (0 avant ▶, en fin de course) */
+function oriRecherche() { const R = ORI; if (!R || !R.t0 || R.fin || !R.b || R.k >= R.b.length) return 0; return Math.max(0, oriEcoule() - (R.passes.length ? R.passes[R.passes.length - 1] : 0)); }
+/** 0 = pas d'indice, 1 = le grand cercle, 2 = + le petit (jamais en pause) */
+function oriNiveau() { if (!ORI || ORI.pause || ORI.fin) return 0; const s = oriRecherche(); return s >= ORI_IND[1].s ? 2 : s >= ORI_IND[0].s ? 1 : 0; }
+/** les deux cercles de la balise k : centres décalés « au hasard » mais toujours les mêmes pour cette course (graine = jeton + numéro + position) ;
+    la balise est dans le grand (à 25-55 m de son centre, rayon 90) et dans le petit (à 10-24 m, rayon 40), le petit tout entier dans le grand */
+function oriZones(k) {
+  const R = ORI, Z = R.z || (R.z = {}); if (Z[k]) return Z[k];
+  const p = R.b[k]; let h = 2166136261; const g = (R.jeton || "exemple") + "|" + R.jeu + "|" + k + "|" + p.join(",");
+  for (let i = 0; i < g.length; i++) { h ^= g.charCodeAt(i); h = Math.imul(h, 16777619); }
+  const rnd = () => { h = (h + 0x6D2B79F5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const a1 = rnd() * Math.PI * 2, d1 = 25 + rnd() * 30, a2 = a1 + (rnd() - .5) * Math.PI / 2, d2 = 10 + rnd() * 14;
+  const c1 = [p[0] + Math.cos(a1) * d1, p[2] + Math.sin(a1) * d1], c2 = [p[0] + Math.cos(a2) * d2, p[2] + Math.sin(a2) * d2], y = p[1] - 1.2;
+  const cercle = (c, I) => Array.from({ length: I.n + 1 }, (_, i) => { const a = i / I.n * Math.PI * 2; return [c[0] + Math.cos(a) * I.r, y, c[1] + Math.sin(a) * I.r]; });
+  return (Z[k] = { c: [c1, c2], y, pts: [cercle(c1, ORI_IND[0]), cercle(c2, ORI_IND[1])] });
+}
+/** un cercle du sol → tracé SVG à l'écran (un bout derrière la caméra coupe le trait au lieu de le tordre) */
+function oriTrace(api, pts) { let d = "", up = false; for (const q of pts) { const e = api.projeter(q); if (!e || e.x === undefined) { up = false; continue; } d += (up ? "L" : "M") + e.x.toFixed(1) + " " + e.y.toFixed(1); up = true; } return d; }
+/** le bandeau et les cercles (chaque image depuis majOrientation, et toutes les 250 ms depuis oriVeiller quand le niveau change) */
+function oriIndices(api, libre) {
+  const R = ORI, z = R && R.zs; if (!z || !z.svg || !z.svg.isConnected) return;
+  const niv = R.t0 ? oriNiveau() : 0;
+  if (niv !== R.niv || R.k !== R.nivK) { R.niv = niv; R.nivK = R.k; R.zcle = ""; z.svg.dataset.niv = niv;
+    if (niv) { z.ind.innerHTML = niv === 1 ? "💡 <b>Indice</b> : la balise n°" + (R.k + 1) + " est dans le <b class=\"ori-i1\">cercle jaune</b>" : "💡 <b>Plus près</b> : la n°" + (R.k + 1) + " est dans le <b class=\"ori-i2\">cercle orange</b>"; z.ind.hidden = false; }
+    else { z.ind.hidden = true; z.ind.textContent = ""; } }
+  if (!niv || !libre || !api || !api.projeter) { if (z.svg.style.display !== "none") { z.svg.style.display = "none"; R.zcle = ""; } return; }
+  const Z = oriZones(R.k), a = api.projeter(Z.pts[0][0]), b = api.projeter(Z.pts[0][12]);
+  const cle = R.k + "|" + niv + "|" + (a && a.x !== undefined ? a.x.toFixed(1) + "," + a.y.toFixed(1) : "-") + "|" + (b && b.x !== undefined ? b.x.toFixed(1) + "," + b.y.toFixed(1) : "-") + "|" + (api.taille ? api.taille().w : 0);
+  if (cle === R.zcle) return;   // la caméra n'a pas bougé : rien à redessiner
+  R.zcle = cle;
+  z.p1.setAttribute("d", oriTrace(api, Z.pts[0])); z.p2.setAttribute("d", niv >= 2 ? oriTrace(api, Z.pts[1]) : "");
+  if (z.svg.style.display) z.svg.style.display = "";
+}
 /** avant ▶ (ou carte impossible) : on referme sans rien envoyer ; plein = fermer aussi le plein écran */
 function oriFermer(plein) {
   const R = ORI; if (!R) return; if (R.veille) clearInterval(R.veille); ORI = null; oriNet(false);
-  const pi = R.dom || document.getElementById("gp-piste"); if (pi) { pi.querySelectorAll(".ori-hud, .ori-b, .ori-fin, .ori-dep, .ori-go, .ori-voile, .ori-err").forEach(e => e.remove()); pi.classList.remove("ori-enpause", "ori-erreur"); }
+  const pi = R.dom || document.getElementById("gp-piste"); if (pi) { pi.querySelectorAll(".ori-hud, .ori-b, .ori-fin, .ori-dep, .ori-go, .ori-voile, .ori-err, .ori-zone, .ori-ind").forEach(e => e.remove()); pi.classList.remove("ori-enpause", "ori-erreur"); }
   if (plein) try { if (GP_PLEIN) fermerPleinGP(); } catch (e) { }
 }
 function abandonnerOrientation() {
@@ -341,7 +390,7 @@ function abandonnerOrientation() {
 async function finirOrientation() {
   const R = ORI; if (!R) return; R.fin = true; if (R.veille) clearInterval(R.veille); oriNet(false);   // l'arrivée : la barre du haut et son ✕ reviennent
   const s = R.passes[R.passes.length - 1], pi = R.dom;
-  if (pi) { pi.querySelectorAll(".ori-b, .ori-hud .ori-p").forEach(e => e.remove()); const h = pi.querySelector(".ori-hud .ori-chr span"); if (h) h.textContent = oriDuree(s); }
+  if (pi) { pi.querySelectorAll(".ori-b, .ori-hud .ori-p, .ori-zone, .ori-ind").forEach(e => e.remove()); const h = pi.querySelector(".ori-hud .ori-chr span"); if (h) h.textContent = oriDuree(s); }
   { const t = document.getElementById("toast"); if (t) t.hidden = true; }   // le dernier « ✅ Balise n°5 ! » ne reste pas derrière l'arrivée
   oriCourseGarder(R);
   if (window.SONS && SONS.klaxon) setTimeout(() => SONS.klaxon("billets"), 250);
@@ -381,5 +430,5 @@ function afficherArriveeOri(R, s, rep, attente) {
   pi.insertAdjacentHTML("beforeend", '<div class="ori-fin" role="dialog" aria-label="Arrivée de la course d\'orientation"><h4>🏁 Arrivée !</h4><p class="ori-t">' + N + " balises en <b>" + oriDuree(s) + "</b></p><p>" + msg + "</p>" +
     '<div class="btn-row"><button class="btn acc" type="button" data-ori-cal>🎄 Calendrier</button></div></div>');
   const f = pi.querySelector(".ori-fin");
-  f.querySelector("[data-ori-cal]").addEventListener("click", ev => { ev.stopPropagation(); ORI = null; pi.querySelectorAll(".ori-hud, .ori-fin").forEach(e => e.remove()); try { if (GP_PLEIN) fermerPleinGP(); } catch (e) { } if (typeof ouvrirAvent === "function") ouvrirAvent(); });
+  f.querySelector("[data-ori-cal]").addEventListener("click", ev => { ev.stopPropagation(); ORI = null; pi.querySelectorAll(".ori-hud, .ori-fin, .ori-zone, .ori-ind").forEach(e => e.remove()); try { if (GP_PLEIN) fermerPleinGP(); } catch (e) { } if (typeof ouvrirAvent === "function") ouvrirAvent(); });
 }

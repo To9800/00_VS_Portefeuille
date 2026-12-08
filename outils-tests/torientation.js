@@ -14,7 +14,10 @@
    5. une balise touchée dans le désordre ne compte pas ;
    6. les 6 balises dans l'ordre → panneau « Arrivée », le score envoyé porte le jeton, 6 passages croissants, temps = dernier passage ;
    7. fluidité : le calcul des balises à chaque image reste léger, et la Visite garde sa cadence avec la course ;
-   8. 0 erreur JS. Captures : la case, une balise de près, l'arrivée. */
+   8. 0 erreur JS. Captures : la case, une balise de près, l'arrivée.
+   9. 💡 indices (Théo, 08/12/2026), dans l'aperçu (balises d'exemple) : rien avant 60 s de recherche ; à 60 s, grand cercle jaune qui contient la balise
+      (sans être centré dessus) + bandeau ; à 120 s, petit cercle orange dedans qui la contient aussi ; rien en pause ; tout s'efface à la balise touchée ;
+      mêmes cercles en reprise (tirés du jeton) ; le temps de recherche repart du dernier passage. Le temps est avancé en reculant ORI.t0 (pas d'attente). */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const PORT = process.env.PORT || 8898, URL = "http://localhost:" + PORT + "/index.html";
 const DOSSIER = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "orientation");
@@ -148,6 +151,51 @@ async function course(b, sombre, nouveaux, role, vp, opt) {
   if (role === "admin" && (!nouveaux.length || opt.apercu)) {
     const e = await p.evaluate(() => ({ essai: ORI && ORI.essai, ap: !!document.querySelector(".ori-ap") }));
     ok(e.essai && e.ap, th + " · l'essai de l'admin est marqué « aperçu / essai » : son temps ne sera pas envoyé", e);
+    if (opt.apercu) {   // 💡 9. les indices
+      const etat = () => p.evaluate(() => { const z = document.querySelector(".ori-zone"), ind = document.querySelector(".ori-ind"), a = GP_INST.api, k = ORI.k, q = ORI.b[k], e = a.projeter(q);
+        const p1 = z && z.querySelector(".ori-z1"), p2 = z && z.querySelector(".ori-z2"), vis = !!(z && getComputedStyle(z).display !== "none");
+        const dans = (pp) => !!(pp && pp.getAttribute("d") && e && e.x !== undefined && pp.isPointInFill(new DOMPoint(e.x, e.y)));
+        const Zs = ORI.z && ORI.z[k], dist = c => c ? Math.hypot(q[0] - c[0], q[2] - c[1]) : -1;
+        const r = ind && !ind.hidden ? ind.getBoundingClientRect() : null;
+        return { k, s: oriRecherche(), vis, ind: ind && !ind.hidden && getComputedStyle(ind).display !== "none" ? ind.innerText : "", indDans: !!(r && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && r.top >= 0),
+          d1: p1 ? (p1.getAttribute("d") || "").length : 0, d2: p2 ? (p2.getAttribute("d") || "").length : 0, dans1: dans(p1), dans2: dans(p2),
+          c1: Zs ? dist(Zs.c[0]) : -1, c2: Zs ? dist(Zs.c[1]) : -1, cc: Zs ? Math.hypot(Zs.c[0][0] - Zs.c[1][0], Zs.c[0][1] - Zs.c[1][1]) : -1 }; });
+      const avancer = s => p.evaluate(s => { ORI.t0 -= s * 1000; if (typeof cameraAuDepart === "function") cameraAuDepart(); GP_INST.api.reveiller && GP_INST.api.reveiller(); }, s);
+      const z0 = await etat();
+      ok(z0.s < 60 && !z0.vis && !z0.ind, th + " · 💡 pas d'indice avant 1 minute de recherche (" + z0.s.toFixed(1) + " s)", z0);
+      await avancer(50 - z0.s); await p.waitForTimeout(800); { const z = await etat(); ok(!z.vis && !z.ind, th + " · 💡 toujours rien à 50 s de recherche", z); }
+      await avancer(11); await p.waitForTimeout(1500);
+      const z1 = await etat();
+      ok(z1.vis && z1.d1 > 50 && !z1.d2 && /Indice/.test(z1.ind) && /n°1/.test(z1.ind) && /cercle jaune/.test(z1.ind) && z1.indDans, th + " · 💡 à 1 minute : grand cercle jaune au sol + bandeau « Indice : la balise n°1 est dans le cercle jaune »", z1);
+      ok(z1.dans1 && z1.c1 >= 20 && z1.c1 <= 60, th + " · 💡 la balise est DANS le grand cercle (à l'écran), sans être au centre (" + z1.c1.toFixed(0) + " m du centre, rayon 90)", z1);
+      await p.screenshot({ path: path.join(DOSSIER, "indice-1-grand-cercle-" + th.split(" ")[0] + ".png") });
+      await avancer(50); await p.waitForTimeout(800); { const z = await etat(); ok(z.vis && !z.d2, th + " · 💡 à 1 min 50 : toujours le grand cercle seul", z); }
+      await avancer(10); await p.waitForTimeout(1500);
+      const z2 = await etat();
+      ok(z2.vis && z2.d1 > 50 && z2.d2 > 50 && /Plus près/.test(z2.ind) && /n°1 est dans le cercle orange/.test(z2.ind), th + " · 💡 à 2 minutes : petit cercle orange en plus, bandeau « Plus près »", z2);
+      ok(z2.dans2 && z2.dans1 && z2.c2 >= 8 && z2.c2 <= 26 && z2.cc + 40 <= 90, th + " · 💡 la balise est DANS le petit cercle (" + z2.c2.toFixed(0) + " m du centre, rayon 40), lui-même dans le grand", z2);
+      await p.screenshot({ path: path.join(DOSSIER, "indice-2-petit-cercle-" + th.split(" ")[0] + ".png") });
+      { const fl = await p.evaluate(async () => { const f = window.majOrientation, ms = []; window.majOrientation = (a, pi) => { const t = performance.now(); f(a, pi); ms.push(performance.now() - t); };
+          const a = GP_INST.api, q = ORI.b[0]; for (const [z, o] of [[.6, .5], [.3, 1.5], [.15, 2.5], [1, 3.5]]) { a.viser([q[0], q[2]], z, .6, o); a.reveiller && a.reveiller(); await new Promise(r => setTimeout(r, 700)); }
+          window.majOrientation = f; cameraAuDepart(); ms.sort((x, y) => x - y); return { n: ms.length, moy: ms.reduce((s, x) => s + x, 0) / Math.max(1, ms.length), p95: ms[Math.floor(ms.length * .95)] || 0 }; });
+        await p.waitForTimeout(800);
+        ok(fl.n > 20 && fl.moy < 1.5 && fl.p95 < 4, th + " · 💡 fluidité avec les deux cercles pendant que la caméra bouge (moyenne " + fl.moy.toFixed(2) + " ms, 95 % sous " + fl.p95.toFixed(2) + " ms, " + fl.n + " images)", fl); }
+      { const fixe = await p.evaluate(() => { const a = JSON.stringify(oriZones(0).c); delete ORI.z; return a === JSON.stringify(oriZones(0).c); });
+        ok(fixe, th + " · 💡 les cercles d'une balise sont toujours les mêmes (recalculés à l'identique, donc aussi en reprise)"); }
+      await p.click(".ori-p"); await p.waitForTimeout(800);
+      const zp = await p.evaluate(() => { const z = document.querySelector(".ori-zone"), ind = document.querySelector(".ori-ind"); return { z: !!z && getComputedStyle(z).display !== "none", ind: !!ind && !ind.hidden && getComputedStyle(ind).display !== "none", pause: !!ORI.pause }; });
+      ok(zp.pause && !zp.z && !zp.ind, th + " · 💡 en pause : ni cercle ni bandeau d'indice", zp);
+      await p.click("[data-ori-reprendre]"); await p.waitForTimeout(800);
+      const zr = await etat();
+      ok(zr.vis && zr.d2 > 50 && /Plus près/.test(zr.ind), th + " · 💡 après la pause, l'indice revient", zr);
+      await p.evaluate(() => { const b = document.querySelector('.ori-b[data-ori="0"]'); toucherBalise(0, b); }); await p.waitForTimeout(500);
+      const zt = await etat();
+      ok(zt.k === 1 && !zt.vis && !zt.ind && zt.s < 3, th + " · 💡 balise touchée : l'indice disparaît, la recherche de la n°2 repart de zéro (" + zt.s.toFixed(1) + " s)", zt);
+      await avancer(61); await p.waitForTimeout(1200);
+      const zk = await etat();
+      ok(zk.vis && /n°2/.test(zk.ind) && zk.dans1, th + " · 💡 balise n°2 : 1 minute plus tard, son propre grand cercle (qui la contient)", zk);
+      await p.evaluate(() => { const b = document.querySelector('.ori-b[data-ori="1"]'); toucherBalise(1, b); }); await p.waitForTimeout(300);
+    }
     await p.click(".ori-p"); await p.waitForTimeout(1500);
     const pz = await p.evaluate(() => ({ v: !!document.querySelector(".ori-voile"), ok: !!(ORI.pause && ORI.pause.ok), t: oriEcoule() }));
     await p.click("[data-ori-reprendre]"); await p.waitForTimeout(400);
@@ -159,6 +207,7 @@ async function course(b, sombre, nouveaux, role, vp, opt) {
     ok(err.length === 0, th + " · 0 erreur JS", err.slice(0, 3)); await ctx.close(); return; }
   // 3. vue d'ensemble : rien de visible
   const vis0 = await p.evaluate(() => [...document.querySelectorAll(".ori-b")].filter(b => +b.style.opacity > 0).length);
+  { const ac = await p.evaluate(() => ({ t: oriAide("orientation"), a: JEUX_AVENT.orientation.aide })); ok(/Au bout d'1 minute, une zone s'allume sur la carte, puis une plus petite au bout de 2 minutes/.test(ac.t) && /Au bout d'1 minute/.test(ac.a) && !/Aucun indice/.test(ac.t + ac.a), th + " · 💡 règles : « Bloqué ? Au bout d'1 minute, une zone s'allume… » (plus de « Aucun indice »)", ac); }
   ok(vis0 === 0, th + " · vue d'ensemble : aucune balise visible", vis0);
 
   // fluidité : coût du calcul des balises à chaque image (mesuré pendant les déplacements du robot)
@@ -230,6 +279,8 @@ async function course(b, sombre, nouveaux, role, vp, opt) {
       { const n = await p.evaluate(net); ok(n && n.net && !n.barre && n.hud, th + " · 🧹 reprise : de nouveau l'écran net", n); }
       const rp = await p.evaluate(() => ({ k: ORI && ORI.k, n: ORI && ORI.passes.length, t: oriEcoule(), j: ORI && ORI.jeton }));
       ok(rp.k === 2 && rp.n === 2 && rp.t > avant + 3 && rp.j === "JETON-TEST", th + " · reprise : même course (même jeton), balises 1 et 2 gardées, le chrono a continué (" + (rp.t || 0).toFixed(1) + " s)", rp);
+      { const rs = await p.evaluate(() => ({ s: oriRecherche(), t: oriEcoule(), d: ORI.passes[1] }));
+        ok(Math.abs(rs.s - (rs.t - rs.d)) < .3 && rs.s > 3, th + " · 💡 reprise : le temps de recherche de la n°3 compte depuis la balise n°2 (" + rs.s.toFixed(1) + " s, l'indice reprend où il en était)", rs); }
     }
   }
   await p.waitForTimeout(1500);

@@ -917,7 +917,7 @@ function vsVerMoteur_() {
       "@media (max-width:374px){.ver-hud{gap:3px;font-size:12px}.ver-hud span{padding:6px 6px}.ver-elan b{width:56px}}" +
       ".vb-proto{opacity:.7!important;font-size:11px!important}.vb-proto b{opacity:1;color:#FFC67E}.vb{display:flex;gap:10px;align-items:center;text-align:left;width:100%}.vb-img{flex:none;width:54px;height:54px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4));animation:vb-flotte 3s ease-in-out infinite}.vb-img svg{width:100%;height:100%}" +
       "@keyframes vb-flotte{50%{transform:translateY(-3px)}}@media (prefers-reduced-motion:reduce){.vb-img{animation:none}}" +
-      ".vb-c{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}.vb-c b{font:800 14px system-ui,sans-serif}.vb-c small{font:500 12px system-ui,sans-serif;opacity:.85}.vb-coup{font:700 13px system-ui,sans-serif;font-style:normal;color:#FFC67E}" +
+      ".vb-c{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}.vb-c b{font:800 14px system-ui,sans-serif}.vb-c small{font:500 12px system-ui,sans-serif;opacity:.85}.vb-coup{font:700 13px system-ui,sans-serif;font-style:normal;color:#FFC67E}.vb-c .vb-manque b{font:700 12.5px system-ui,sans-serif;color:#FFC67E}" +
       ".vb-bar{display:block;height:9px;border-radius:9px;background:rgba(0,0,0,.35);overflow:hidden;border:1px solid rgba(255,255,255,.15)}.vb-bar i{display:block;height:100%;background:linear-gradient(90deg,#8B1A1A,#E0402F);border-radius:9px;transition:width .8s}" +
       ".vb-entree{all:unset;box-sizing:border-box;display:block;width:100%;margin-top:8px;padding:10px 12px;border-radius:14px;cursor:pointer;background:linear-gradient(100deg,#15131A,#3A1E24);color:#F4E6E0;box-shadow:0 2px 10px rgba(0,0,0,.18)}.vb-entree:focus-visible{outline:2px solid var(--accent,#4C9AFF);outline-offset:2px}" +
       ".vb-ov{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;background:rgba(10,8,14,.72);padding:16px}.vb-fiche{width:min(100%,400px);background:#1E1820;color:#F4E6E0;border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}" +
@@ -935,16 +935,21 @@ function vsVerMoteur_() {
     if (apercu() || (!force && Date.now() - SRV_T < 60000)) return; SRV_T = Date.now();
     try { const r = typeof posterAdmin === "function" ? await (typeof depuisDemarrage === "function" ? depuisDemarrage : (n, f) => f())("ver", () => posterAdmin({ action: "ver", op: "etat" }, 15000)) : null; if (r && r.ok && Array.isArray(r.coups)) { SRV = r; poserEntreeVer(); } } catch (e) { /* plus tard */ }
   }
+  /** 08/12/2026 (Théo) · participation minimum (= vsMjParticipation_ du serveur, participationMJ de js/9-minijeux.js) : la vie du Baron vaut
+   *  120 par pilote qui compte (600 à 5, jamais moins de 4 : 480) ; il tombe quand les coups font sa vie ET que chacun a enlevé au moins 10 % */
+  const BARON_PAR = 120;
+  const partB = (coups, mois) => { const a = {}; coups.forEach(c => { a[c.n] = c.d; }); if (typeof participationMJ !== "function") { const t = coups.reduce((x, c) => x + c.d, 0); return { P: { total: t, objectif: BARON_PV, reussi: t >= BARON_PV }, regle: "", manque: "" }; }
+    const P = participationMJ(a, coups.map(c => c.n), BARON_PAR, mois), T = participationTextesMJ(P, mois); return { P, regle: T.regle, manque: T.manque }; };
   function etatBaron() {
     const moi = meilleurConnu();
     if (apercu()) {   // aperçu admin : les coups des autres sont inventés (c'est écrit), le mien est celui de l'aperçu
-      const coups = FAUX_COUPS.map(([n, t]) => ({ n, t, d: degats(t) })).concat([{ n: "Toi", t: moi || null, d: degats(moi), moi: true }]), total = coups.reduce((a, c) => a + c.d, 0);
-      return { coups, total, pvMax: BARON_PV, pv: Math.max(0, BARON_PV - total), battu: total >= BARON_PV, faux: true, mois: 202701 }; }
+      const coups = FAUX_COUPS.map(([n, t]) => ({ n, t, d: degats(t) })).concat([{ n: "Toi", t: moi || null, d: degats(moi), moi: true }]), B = partB(coups, 202701), total = B.P.total;
+      return { coups, total, pvMax: B.P.objectif, pv: Math.max(0, B.P.objectif - total), battu: B.P.reussi, regle: B.regle, manque: B.manque, faux: true, mois: 202701 }; }
     if (SRV) { const nm = moiNom(), mm = SRV.mois === moisCourant() ? moi : 0, coups = SRV.coups.map(c => { const mien = c.nom === nm, local = mien && mm && (!c.t || mm < c.t), t = local ? mm : c.t;
         return { n: c.nom, t: t || null, d: !local && typeof c.d === "number" ? c.d : degats(t || 0), moi: mien, e: Math.floor(+c.essais) || 0, app: !t ? "" : local ? (typeof appareilJeu === "function" ? appareilJeu() : "") : c.app }; });   // 💻 / 📱 l'appareil du record (Appareil.js) ; mon record pas encore arrivé : CET appareil   // ✋ essais du mois (serveur)
-      const total = coups.reduce((a, c) => a + c.d, 0), pvMax = SRV.pvMax || BARON_PV; return { coups, total, pvMax, pv: Math.max(0, pvMax - total), battu: total >= pvMax, direct: true, mois: SRV.mois }; }
+      const B = partB(coups, SRV.mois), total = B.P.total, pvMax = B.P.objectif; return { coups, total, pvMax, pv: Math.max(0, pvMax - total), battu: B.P.reussi, regle: B.regle, manque: B.manque, direct: true, mois: SRV.mois }; }
     const nm = moiNom(), noms = (typeof D !== "undefined" && D && D.personnes || []).map(p => p.nom), coups = noms.map(n => ({ n, t: n === nm && moi ? moi : null, d: n === nm ? degats(moi) : 0, moi: n === nm }));   // en attendant le serveur : les vrais pilotes, jamais de coups inventés
-    const total = coups.reduce((a, c) => a + c.d, 0); return { coups, total, pvMax: BARON_PV, pv: Math.max(0, BARON_PV - total), battu: false, charge: true, mois: moisCourant() };
+    const B = partB(coups, moisCourant()), total = B.P.total; return { coups, total, pvMax: B.P.objectif, pv: Math.max(0, B.P.objectif - total), battu: false, regle: B.regle, manque: B.manque, charge: true, mois: moisCourant() };
   }
   /** le trophée du monde (envoyé par le serveur avec le mini-jeu du mois ; rien d'écrit en dur ici) */
   function trophee() { try { const C = window.__VER_C || (MJ && MJ.courant), t = C && C.recompense && C.recompense.trophee; if (t && t.nom) return "Trophée " + (t.ico || "🏆") + " « " + t.nom + " »"; } catch (e) { /* */ } return "Le trophée du monde"; }
@@ -961,6 +966,7 @@ function vsVerMoteur_() {
     return '<div class="vb">' + '<span class="vb-img">' + SVG_BARON + "</span><span class=\"vb-c\"><b>" + (e.battu ? "👹 Le Baron est vaincu !" : "👹 Le Baron Harkonnen") + "</b>" +
       '<span class="vb-bar" role="progressbar" aria-label="Vie du Baron" aria-valuemin="0" aria-valuemax="' + (e.pvMax || BARON_PV) + '" aria-valuenow="' + e.pv + '"><i style="width:' + (part * 100).toFixed(1) + '%"></i></span>' +
       "<small>" + (e.battu ? trophee() + " pour tout le groupe 🏆" : e.pv + " / " + (e.pvMax || BARON_PV) + " points de vie · ensemble, faites-le tomber d'ici le " + (e.mois ? finMois(e.mois) : "31 janvier")) + "</small>" +
+      (!e.battu && e.manque ? '<small class="vb-manque"><b>' + esc2(e.manque) + "</b></small>" : "") + (!e.battu && e.regle ? "<small>👥 " + esc2(e.regle) + "</small>" : "") +   // 08/12/2026 : participation minimum (textes = serveur)
       '<small class="vb-proto">' + (e.direct ? "En direct · le meilleur chrono du mois de chacun" : e.charge ? "Chargement des coups du groupe…" : "Aperçu : coups des autres inventés") + (voir ? " · <b>› Voir les coups</b>" : "") + "</small>" + (coupMoi || "") + "</span></div>";
   }
   /** ✋ « 23 essais » (texteEssais : js/9-minijeux.js) */

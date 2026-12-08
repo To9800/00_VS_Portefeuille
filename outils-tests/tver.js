@@ -42,7 +42,7 @@ async function ouvrir(b, o) {
       if (c.op === "coup") { recus.coups.push(c); fait = true; moi = o.srvRecord ? Math.min(o.srvRecord, c.temps) : c.temps; return rep({ ok: true, record: moi === c.temps, message: moi === c.temps ? "EXEMPLE enregistré" : "EXEMPLE ton meilleur reste", chrono: c.temps, mois: 202701, ouvert: true, pvMax: 600, pv: 300, battu: false, mesEssais: 4,
         coups: NOMS.map(n => ({ nom: n, t: n === "Clément" ? 75 : n === "Kévin" ? moi : null, d: n === "Clément" ? 125 : n === "Kévin" ? Math.round(Math.min(200, Math.max(20, (100 - moi) * 5))) : 0, essais: n === "Kévin" ? 4 : n === "Clément" ? 7 : 0 })) }); }
       recus.etat++; if (c.fantomes) recus.fant++;
-      return rep({ ok: true, ouvert: true, mois: 202701, pvMax: 600, pv: 475, battu: false, mesEssais: fait ? 4 : 3, coups: NOMS.map(n => ({ nom: n, t: n === "Clément" ? 75 : n === "Kévin" && o.srvRecord ? o.srvRecord : null, d: n === "Clément" ? 125 : n === "Kévin" && o.srvRecord ? 200 : 0, essais: n === "Clément" ? 7 : 0 })),
+      return rep({ ok: true, ouvert: true, mois: 202701, pvMax: 480, pv: 355, battu: false, mesEssais: fait ? 4 : 3, coups: NOMS.map(n => ({ nom: n, t: n === "Clément" ? 75 : n === "Kévin" && o.srvRecord ? o.srvRecord : null, d: n === "Clément" ? 125 : n === "Kévin" && o.srvRecord ? 200 : 0, essais: n === "Clément" ? 7 : 0 })),
         fantomes: c.fantomes ? FANT.amis : undefined, monFantome: c.fantomes && o.srvRecord ? Object.assign({}, FANT.moi, { t: o.srvRecord }) : undefined }); }
     if (c.action === "tresors") return rep({ ok: true, tresors: [], trouves: [], total: 0 });
     if (["hibou", "croquet", "anneau", "montagnes"].includes(c.action)) return rep({ ok: true, ouvert: false });
@@ -91,7 +91,7 @@ const etat = p => p.evaluate(() => { const J = __VER(), S = J && J.S; return S &
       ok(/Rejoue autant que tu veux/.test(rv) && !/Un geste par jour/.test(rv), "la révélation du mois : « Rejoue autant que tu veux » (pas « un geste par jour »)", rv.slice(-160));
       await p.evaluate(() => { ETAT.podium = "defis"; garder(); rendreTrophees(); }); await p.waitForTimeout(1200);
       const ent = await p.evaluate(() => { const e = document.querySelector("#v-trophees .ver-bloc"); return e && e.innerText.replace(/\s+/g, " "); });
-      ok(ent && /Chevaucher le ver/.test(ent) && /Mini-jeu du mois/.test(ent) && /475 \/ 600/.test(ent) && !/admin|inventés/.test(ent), "janvier : l'entrée du Podium pour tous (« Mini-jeu du mois ») et la vie du Baron en direct (475 / 600)", ent);
+      ok(ent && /Chevaucher le ver/.test(ent) && /Mini-jeu du mois/.test(ent) && /355 \/ 480/.test(ent) && /chacun doit apporter au moins 10 %/.test(ent) && !/admin|inventés/.test(ent), "janvier : l'entrée du Podium pour tous (« Mini-jeu du mois ») et la vie du Baron en direct (355 / 480 : 4 pilotes pas encore couru, un seul retiré ; participation minimum du 08/12/2026)", ent);
       ok(recus.js === 1, "le fichier du ver se charge une seule fois", recus.js);
     }
     ok(!err.length, "carte " + (sombre ? "sombre" : "clair") + " : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }

@@ -1,7 +1,10 @@
 /* Test (05/12/2026) · 📸 le concours photo des cartes 3D (js/photo.js ; serveur app_scripts/versus/Photo.js, testé par outils/tester-photo.js).
    Fausses données uniquement ; le serveur (https://script.google.com/**) est intercepté.
    Vérifie : 🆕 la bascule (un joueur garde « Le compte à rebours » tant que la case 13 n'est pas ouverte à tous, l'admin voit le concours) ;
-   la photo se prend VRAIMENT sur la carte 3D (vue Visite) et part au serveur en JPEG ; phase photos (« 3 photos sur 5 », sa photo seule, jamais
+   📸 (08/12, Théo) la photo se prend EN PLEIN ÉCRAN sur la carte 3D (vue Visite) : plein écran natif ou calque de l'appli (iPhone), écran net (rien
+   que la petite barre « 📸 Prendre la photo · ✕ »), glisser/zoomer, photo au format de l'écran (portrait ET paysage) sous la limite du serveur,
+   aperçu « Ta photo », Refaire (même cadrage), Envoyer (part au serveur, retour à la case), ✕ et Échap (rien ne part), sans 3D (message clair) ;
+   photos portrait ET paysage au vote, au résultat et dans la vitrine sans déformation (object-fit: contain) ; phase photos (« 3 photos sur 5 », sa photo seule, jamais
    celles des autres) ; vote dès les 5 photos (« 📸 Les 5 photos sont là : à toi de voter ! ») ; filet de sécurité (« 4 photos sur 5 ») ; le vote
    (top 4, pas sa photo, « n votes sur 5 ») ; le résultat ; +2 dans la course au roi ; la carte postale dans la vitrine et le lien des stats ;
    aucun montant ; rien ne déborde à 390 px, clair et sombre ; 0 erreur JS.
@@ -11,6 +14,17 @@ const PORT = process.env.PORT || 8881, URL = "http://localhost:" + PORT + "/inde
 const DOSSIER = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures");
 try { fs.mkdirSync(DOSSIER, { recursive: true }); } catch (e) { /* déjà là */ }
 const NOMS = ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"];
+/** la limite du serveur (app_scripts/versus/Photo.js, VS_PHOTO_MAX), lue s'il est là */
+const VS_PHOTO_MAX = (() => { try { const m = fs.readFileSync(path.join(__dirname, "../../app_scripts/versus/Photo.js"), "utf8").match(/VS_PHOTO_MAX = (\d+)/) || fs.readFileSync("/home/user/app_scripts/versus/Photo.js", "utf8").match(/VS_PHOTO_MAX = (\d+)/); return m ? +m[1] : 160000; } catch (e) { return 160000; } })();
+/** tout ce qui se voit par-dessus le décor du plein écran (hors la toile 3D, la petite barre et le bandeau 🧪) : [] = écran net */
+const interfaceVisible = () => { const P = GP_PLEIN; if (!P) return ["pas de plein écran"]; const cv = P.o.querySelector(".gp-scene canvas"), bad = [];
+  for (const e of P.o.querySelectorAll("*")) { if (e.closest(".ph-barre, .ph-essai-band") || e === cv || e.contains(cv) || e.closest(".gp-scene") && e.tagName === "CANVAS") continue;
+    if (e.checkVisibility && !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue; const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.right <= 0 || r.bottom <= 0 || r.left >= innerWidth || r.top >= innerHeight) continue;
+    const cs = getComputedStyle(e), txt = [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()), fond = cs.backgroundColor !== "rgba(0, 0, 0, 0)" || cs.backgroundImage !== "none" || cs.borderStyle !== "none" && parseFloat(cs.borderWidth) > 0;
+    if (txt || fond || /^(IMG|svg|BUTTON|INPUT)$/.test(e.tagName)) bad.push((e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className) + " " + e.tagName + " « " + (e.textContent || "").trim().slice(0, 24) + " »"); }
+  const st = document.createElement("style"); st.textContent = "*{pointer-events:auto!important}"; document.head.appendChild(st);   // et rien de la page au-dessus du calque
+  for (let i = 1; i < 10; i++) for (let j = 1; j < 16; j++) { const e = document.elementFromPoint(innerWidth * i / 10, innerHeight * j / 16); if (e && !P.o.contains(e)) bad.push("dessus : " + e.className + " " + e.tagName); }
+  st.remove(); return [...new Set(bad)].slice(0, 12); };
 const ligne = (k, val, r) => [k, String(k).slice(0, 4) + "-" + String(k).slice(4) + "-28", [0, val, 0, 0, null, null, null, null], [50, val, 0, r, 0].concat(Array(20).fill(0))];
 const donnees = session => ({ ok: true, version: 87, genere: "2026-12-13T10:00:00", majTexte: "", enveloppes: ["Portefeuille", "PEA", "Assurance vie", "CTO", "Crypto"],
   personnes: NOMS.map((n, i) => ({ nom: n, rows: [ligne(202610, 990, 0.01), ligne(202611, 1000, 0.004 + i / 1000)] })),
@@ -40,7 +54,7 @@ const VUES = {
 let ko = 0; const ok = (c, t, d) => { console.log((c ? "OUI " : "NON ") + t + (c || d === undefined ? "" : "  →  " + JSON.stringify(d).slice(0, 300))); if (!c) ko++; };
 let IMGS = [];
 async function page(b, o) {
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, serviceWorkers: "block", colorScheme: o.sombre ? "dark" : "light" }), p = await ctx.newPage(), err = [], posts = [];
+  const ctx = await b.newContext({ viewport: o.paysage ? { width: 844, height: 390 } : { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: "block", colorScheme: o.sombre ? "dark" : "light" }), p = await ctx.newPage(), err = [], posts = [];
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource|WebGL|GPU stall|GL Driver/.test(m.text())) err.push(m.text()); });
   await p.clock.setFixedTime(new Date(o.quand || "2026-12-13T10:00:00"));
   const etat = { vue: o.vue === undefined ? "photo" : o.vue };
@@ -63,7 +77,8 @@ async function page(b, o) {
     else rep = donnees(o.session);
     r.fulfill({ contentType: "application/json", body: JSON.stringify(rep) }); });
   await p.addInitScript(f => { for (const k of ["cle:x", "q3dAffichette:1", "tuto1:1", "bullePortrait:1", "chauffe1:1", "saison1:1", "ecurieTeaser:1", "aventVies:1", "lutinVu:1", "exclVus:[]"]) { const [a, v] = k.split(/:(.*)/); localStorage.setItem("versus." + a, v); }
-    localStorage.setItem("versus.api", "https://script.google.com/macros/s/faux/exec"); if (f.adminOn) sessionStorage.setItem("versus.adminOn", "1"); }, { adminOn: !!o.adminOn });
+    localStorage.setItem("versus.api", "https://script.google.com/macros/s/faux/exec"); if (f.adminOn) sessionStorage.setItem("versus.adminOn", "1");
+    if (f.sansNatif) { delete Element.prototype.requestFullscreen; delete Element.prototype.webkitRequestFullscreen; } }, { adminOn: !!o.adminOn, sansNatif: !!o.sansNatif });   // comme l'iPhone : pas de plein écran natif d'un élément
   await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 20000 }); await p.waitForTimeout(1200);
   await p.evaluate(() => document.querySelectorAll(".tuto, .revel, .regles, .bulle-portrait, .ba, .nvs, .av-ov, .av-case").forEach(x => x.remove()));
   await p.evaluate(() => typeof chargerAvent === "function" && chargerAvent(true)).catch(() => { }); await p.waitForTimeout(600);
@@ -72,14 +87,19 @@ async function page(b, o) {
 const deborde = p => p.evaluate(() => { const W = document.documentElement.clientWidth; return [...document.querySelectorAll(".av-case *, .ph-barre *, .ph-apercu *, .ph-cp *")].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > W + 1 || r.left < -1); }).map(e => e.className || e.tagName).slice(0, 5); });
 const cap = async (p, nom) => { await p.screenshot({ path: path.join(DOSSIER, nom + ".png") }); };
 async function ouvrir13(p) { await p.evaluate(() => { document.querySelectorAll(".av-case").forEach(x => x.remove()); ouvrirCaseAvent(13); }); await p.waitForTimeout(900); }
+/** les photos d'une liste : entières (contain), jamais étirées, cadre rempli ; combien en portrait / en paysage */
+const sansDeformation = sel => { const l = [...document.querySelectorAll(sel + " .ph-cadre img[src]")].map(i => { const cs = getComputedStyle(i), c = i.closest(".ph-cadre"), rc = c.getBoundingClientRect(), ri = i.getBoundingClientRect();
+    return { fit: cs.objectFit, nat: i.naturalWidth / i.naturalHeight, rempli: Math.abs(ri.width - rc.width) < 2 && Math.abs(ri.height - rc.height) < 2, fond: /url\(/.test(c.style.getPropertyValue("--ph-fond")) }; });
+  return { n: l.length, portrait: l.filter(x => x.nat < 1).length, paysage: l.filter(x => x.nat > 1).length, ok: l.length > 0 && l.every(x => x.fit === "contain" && x.rempli && x.fond), l: l.filter(x => !(x.fit === "contain" && x.rempli && x.fond)).slice(0, 2) }; };
 const zoneEnBas = p => p.evaluate(() => { const z = document.querySelector(".ph-zone"); if (z) z.scrollIntoView({ block: "start" }); });
 
 (async () => {
   const b = await pw[NAV].launch();
   // de fausses photos JPEG (dessinées dans un navigateur, jamais une vraie photo)
   { const ctx = await b.newContext(), p = await ctx.newPage();
-    IMGS = await p.evaluate(() => ["#2B4A8F", "#B4372E", "#2E7D4F", "#C98A1B", "#6A3FA0"].map((c, i) => { const v = document.createElement("canvas"); v.width = 480; v.height = 360; const g = v.getContext("2d");
-      const gr = g.createLinearGradient(0, 0, 0, 360); gr.addColorStop(0, "#0B1640"); gr.addColorStop(1, c); g.fillStyle = gr; g.fillRect(0, 0, 480, 360); g.fillStyle = "#fff"; g.font = "bold 90px sans-serif"; g.fillText(["🎄", "🛷", "⛄", "🎁", "⭐"][i], 180, 220); return v.toDataURL("image/jpeg", .8); }));
+    IMGS = await p.evaluate(() => ["#2B4A8F", "#B4372E", "#2E7D4F", "#C98A1B", "#6A3FA0"].map((c, i) => { const v = document.createElement("canvas"), pt = i % 2 === 1; v.width = pt ? 360 : 780; v.height = pt ? 780 : 360; const g = v.getContext("2d");   // 1 et 3 en portrait, les autres en paysage (photos plein écran)
+      const gr = g.createLinearGradient(0, 0, 0, v.height); gr.addColorStop(0, "#0B1640"); gr.addColorStop(1, c); g.fillStyle = gr; g.fillRect(0, 0, v.width, v.height); g.strokeStyle = "#fff"; g.lineWidth = 8; g.beginPath(); g.arc(v.width / 2, v.height / 2, 120, 0, 7); g.stroke();   // un rond : déformé, il deviendrait ovale
+      g.fillStyle = "#fff"; g.font = "bold 90px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(["🎄", "🛷", "⛄", "🎁", "⭐"][i], v.width / 2, v.height / 2); return v.toDataURL("image/jpeg", .8); }));
     await ctx.close(); }
 
   // 1 · 🆕 la bascule : un joueur garde l'ancienne case tant que la case 13 n'est pas ouverte à tous
@@ -91,25 +111,74 @@ const zoneEnBas = p => p.evaluate(() => { const z = document.querySelector(".ph-
     await ouvrir13(p); const t = await p.evaluate(() => document.querySelector(".av-case h3").textContent);
     ok(/concours photo/.test(t), "bascule ouverte (nouveaux: [13]) : le joueur voit le concours photo", t); ok(!err.length, "0 erreur JS (joueur, bascule ouverte)", err); await ctx.close(); }
 
-  // 2 · la photo sur la carte 3D (admin, clair)
-  { const { ctx, p, err, posts, etat } = await page(b, { session: { role: "admin" }, adminOn: true, vue: "vide" });
-    await ouvrir13(p); await cap(p, "ph-0-case-vide-clair");
-    ok(/Aller prendre ma photo/.test(await p.textContent(".ph-zone")), "admin (avant validation) : la case 13 montre le concours et le bouton « 📸 Aller prendre ma photo »");
-    await p.click("[data-ph-carte]"); await p.waitForTimeout(2500);
-    const ok3d = await p.waitForFunction(() => typeof GP_INST !== "undefined" && GP_INST && GP_INST.api && GP_INST.api.type === "3d", null, { timeout: 15000 }).then(() => true).catch(() => false);
-    ok(ok3d && !(await p.$(".av-case")) && await p.isVisible(".ph-barre"), "le bouton ferme le calendrier, ouvre la carte 3D (vue Visite) et pose la barre « 📸 Prendre la photo »", { ok3d });
-    await p.waitForTimeout(1500); await cap(p, "ph-1-cadrage-clair");
-    await p.click("[data-ph-prendre]"); await p.waitForSelector(".ph-apercu img", { timeout: 5000 }).catch(() => { });
+  // 2 · 📸 la prise de vue EN PLEIN ÉCRAN (Théo, 08/12) : iPhone (pas de plein écran natif : le calque de l'appli) en portrait, plein écran natif en paysage, clair et sombre
+  for (const [nomCas, o2] of [["iPhone portrait, clair", { sansNatif: true }], ["natif paysage, sombre", { paysage: true, sombre: true }]]) {
+    const { ctx, p, err, posts } = await page(b, Object.assign({ session: { role: "admin" }, adminOn: true, vue: "vide" }, o2));
+    await ouvrir13(p); if (!o2.sombre) await cap(p, "ph-0-case-vide-clair");
+    ok(/📸 Prendre ma photo/.test(await p.textContent(".ph-zone")), "case 13 (" + nomCas + ") : le bouton « 📸 Prendre ma photo »");
+    await p.click("[data-ph-carte]");
+    const pret = await p.waitForSelector(".gp-plein.ph-pp .ph-barre", { timeout: 20000 }).then(() => true).catch(() => false);
+    const info = await p.evaluate(() => { const P = GP_PLEIN, r = P && P.o.getBoundingClientRect(), cv = P && P.o.querySelector(".gp-scene canvas"), c = cv && cv.getBoundingClientRect();
+      return { plein: !!P, net: !!P && P.o.classList.contains("net"), natif: !!document.fullscreenElement, r: r && [r.left, r.top, r.width, r.height], cv: c && [Math.round(c.width), Math.round(c.height)], vw: innerWidth, vh: innerHeight, en3d: !!(GP_INST && GP_INST.api.type === "3d"), vue: ETAT.gpVue3, cas: !!document.querySelector(".av-case") }; });
+    ok(pret && info.plein && info.net && info.en3d && info.vue === "visite" && !info.cas && info.r[2] === info.vw && info.r[3] === info.vh && Math.abs(info.cv[0] - info.vw) <= 2 && Math.abs(info.cv[1] - info.vh) <= 2 && info.natif === !o2.sansNatif,
+      "le plein écran s'ouvre (" + nomCas + ") : carte 3D Visite, toile " + (info.cv || []).join("×") + " = l'écran, " + (info.natif ? "plein écran natif" : "calque de l'appli (comme sur iPhone)"), info);
+    await p.waitForTimeout(4200);   // l'aide « Glisse pour tourner » s'efface
+    const rien = await p.evaluate(interfaceVisible);
+    ok(!rien.length, "écran net (" + nomCas + ") : rien par-dessus le décor, sauf la petite barre « 📸 Prendre la photo · ✕ »", rien);
+    const bar = await p.evaluate(() => { const b = document.querySelector(".ph-barre"), r = b.getBoundingClientRect(); return { txt: b.innerText.replace(/\s+/g, " ").trim(), surf: r.width * r.height / (innerWidth * innerHeight), dedans: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight }; });
+    ok(/^📸 Prendre la photo ✕$/.test(bar.txt) && bar.surf < .06 && bar.dedans, "la barre est petite (" + Math.round(bar.surf * 100) + " % de l'écran) : « 📸 Prendre la photo » et « ✕ »", bar);
+    // glisser pour tourner, la molette (le pincement de l'ordinateur) pour zoomer
+    const cam0 = await p.evaluate(() => [GP_INST.api.orbite(), GP_INST.api.zoom()]);
+    await p.mouse.move(info.vw / 2, info.vh / 3); await p.mouse.down(); await p.mouse.move(info.vw / 2 + 120, info.vh / 3, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(300);
+    await p.mouse.move(info.vw / 2, info.vh / 3); await p.mouse.wheel(0, -400); await p.waitForTimeout(500);
+    const cam1 = await p.evaluate(() => [GP_INST.api.orbite(), GP_INST.api.zoom()]);
+    ok(Math.abs(cam1[0] - cam0[0]) > .05 && Math.abs(cam1[1] - cam0[1]) > .01 && await p.$(".gp-plein.ph-pp"), "glisser tourne la carte, zoomer zoome, et le plein écran reste ouvert", { cam0, cam1 });
+    await cap(p, "pp-1-cadrage-" + (o2.paysage ? "paysage" : "portrait") + (o2.sombre ? "-sombre" : "-clair"));
+    // la photo
+    await p.click("[data-ph-prendre]"); await p.waitForSelector(".gp-plein .ph-apercu img", { timeout: 5000 }).catch(() => { });
     const src = await p.evaluate(() => { const i = document.querySelector(".ph-apercu img"); return i ? i.src : ""; });
-    const vide = await p.evaluate(s => new Promise(res => { const im = new Image(); im.onload = () => { const c = document.createElement("canvas"); c.width = 40; c.height = 30; const g = c.getContext("2d"); g.drawImage(im, 0, 0, 40, 30);
-      const d = g.getImageData(0, 0, 40, 30).data; let mn = 255, mx = 0; for (let k = 0; k < d.length; k += 4) { const v = d[k] + d[k + 1] + d[k + 2]; mn = Math.min(mn, v); mx = Math.max(mx, v); } res(mx - mn); }; im.onerror = () => res(-1); im.src = s; }), src);
-    ok(/^data:image\/jpeg/.test(src) && src.length > 2000 && src.length <= 150000 && vide > 40, "📸 la photo est prise sur la carte 3D : un JPEG de " + Math.round(src.length / 1000) + " k caractères, pas une image vide (écart de lumière " + vide + ")");
-    await cap(p, "ph-2-apercu-clair");
-    await p.click("[data-ph-envoyer]"); await p.waitForTimeout(800);
+    const dim = await p.evaluate(s => new Promise(res => { const im = new Image(); im.onload = () => { const c = document.createElement("canvas"); c.width = 40; c.height = 30; const g = c.getContext("2d"); g.drawImage(im, 0, 0, 40, 30);
+      const d = g.getImageData(0, 0, 40, 30).data; let mn = 765, mx = 0; for (let k = 0; k < d.length; k += 4) { const v = d[k] + d[k + 1] + d[k + 2]; mn = Math.min(mn, v); mx = Math.max(mx, v); } res({ w: im.naturalWidth, h: im.naturalHeight, ecart: mx - mn }); }; im.onerror = () => res(null); im.src = s; }), src);
+    const rEcran = info.vw / info.vh, rPhoto = dim ? dim.w / dim.h : 0;
+    ok(/^data:image\/jpeg/.test(src) && dim && Math.abs(rPhoto / rEcran - 1) < .02 && Math.max(dim.w, dim.h) >= 400 && src.length >= 2000 && src.length <= 150000 && src.length < VS_PHOTO_MAX && dim.ecart > 40,
+      "📸 la photo a le format du plein écran (" + (dim ? dim.w + "×" + dim.h : "?") + " pour un écran " + info.vw + "×" + info.vh + ", " + (rPhoto < 1 ? "portrait" : "paysage") + "), réduite sous la limite (" + Math.round(src.length / 1000) + " k caractères ≤ 150 k < " + VS_PHOTO_MAX / 1000 + " k du serveur), pas vide", dim);
+    ok(await p.isVisible(".gp-plein .ph-apercu [data-ph-refaire]") && await p.isVisible("[data-ph-envoyer]") && /Ta photo/.test(await p.textContent(".ph-apercu")) && !(await p.isVisible(".ph-barre")), "l'aperçu « Ta photo » s'ouvre, avec « 🔁 Refaire » et « ✓ Envoyer cette photo » (la barre se cache)");
+    const apImg = await p.$eval(".ph-apercu .ph-ap-c > img", i => { const r = i.getBoundingClientRect(); return { r: r.width / r.height, nat: i.naturalWidth / i.naturalHeight, bas: r.bottom <= innerHeight, bout: document.querySelector("[data-ph-envoyer]").getBoundingClientRect().bottom <= innerHeight }; });
+    ok(Math.abs(apImg.r / apImg.nat - 1) < .03 && apImg.bout, "l'aperçu montre la photo entière, sans déformation, et « Envoyer » reste à l'écran", apImg);
+    await cap(p, "pp-2-apercu-" + (o2.paysage ? "paysage" : "portrait") + (o2.sombre ? "-sombre" : "-clair"));
+    ok(!(await deborde(p)).length, "rien ne déborde (aperçu, " + nomCas + ")", await deborde(p));
+    // Refaire : le plein écran, même cadrage
+    await p.click("[data-ph-refaire]"); await p.waitForTimeout(400);
+    const cam2 = await p.evaluate(() => [GP_INST.api.orbite(), GP_INST.api.zoom()]);
+    ok(!(await p.$(".ph-apercu")) && await p.isVisible(".gp-plein.ph-pp .ph-barre") && Math.abs(cam2[0] - cam1[0]) < 1e-6 && Math.abs(cam2[1] - cam1[1]) < 1e-6 && !(await p.evaluate(interfaceVisible)).length,
+      "« 🔁 Refaire » revient au plein écran net, au même cadrage", { cam1, cam2 });
+    ok(!posts.some(c => c.op === "envoyer"), "rien n'est parti tant qu'on n'a pas touché « Envoyer »");
+    await p.click("[data-ph-prendre]"); await p.waitForSelector(".ph-apercu img"); const src2 = await p.$eval(".ph-apercu img", i => i.src);
+    await p.click("[data-ph-envoyer]"); await p.waitForTimeout(1200);
     const env = posts.find(c => c.action === "photo" && c.op === "envoyer");
-    ok(env && env.id === "noel2026" && env.image === src && !(await p.$(".ph-apercu")) && !(await p.$(".ph-barre")), "« Envoyer » : la photo part au serveur, l'aperçu et la barre se ferment", env && { id: env.id, n: (env.image || "").length });
-    ok(!err.length, "0 erreur JS (prise de vue, " + NAV + ")", err); await ctx.close(); }
-
+    ok(env && env.id === "noel2026" && env.image === src2 && !(await p.$(".gp-plein")) && !(await p.$(".ph-apercu, .ph-barre")) && await p.isVisible(".av-case .ph-zone"),
+      "« Envoyer » : la photo part au serveur, le plein écran se ferme et on revient à la case 13", env && { id: env.id, n: (env.image || "").length });
+    ok(!err.length, "0 erreur JS (prise de vue, " + nomCas + ", " + NAV + ")", err); await ctx.close();
+  }
+  // ✕ et Échap (le retour de l'ordinateur) : on quitte sans rien envoyer
+  { const { ctx, p, err, posts } = await page(b, { session: { role: "admin" }, adminOn: true, vue: "vide", sansNatif: true });
+    await ouvrir13(p); await p.click("[data-ph-carte]"); await p.waitForSelector(".gp-plein.ph-pp .ph-barre", { timeout: 20000 });
+    await p.click("[data-ph-annuler]"); await p.waitForTimeout(600);
+    ok(!(await p.$(".gp-plein, .ph-barre, .ph-apercu")) && await p.isVisible(".av-case .ph-zone") && !posts.some(c => c.op === "envoyer"), "✕ : le plein écran se ferme, retour à la case, rien n'est parti");
+    await p.click("[data-ph-carte]"); await p.waitForSelector(".gp-plein.ph-pp .ph-barre", { timeout: 20000 }); await p.click("[data-ph-prendre]"); await p.waitForSelector(".ph-apercu img");
+    await p.keyboard.press("Escape"); await p.waitForTimeout(600);
+    ok(!(await p.$(".gp-plein, .ph-barre, .ph-apercu")) && !posts.some(c => c.op === "envoyer") && await p.evaluate(() => PH_PP === null && PHOTO_MODE === null), "Échap (ou le retour) même pendant l'aperçu : on quitte, rien n'est parti");
+    ok(!err.length, "0 erreur JS (✕ et Échap)", err); await ctx.close(); }
+  // la 3D ne démarre pas : un message clair, pas un écran vide
+  { const { ctx, p, err, posts } = await page(b, { session: { role: "admin" }, adminOn: true, vue: "vide", sansNatif: true });
+    await p.evaluate(() => { Piste.supporteVite = () => false; Piste.supporte = () => false; });
+    await ouvrir13(p); await p.click("[data-ph-carte]"); await p.waitForSelector(".ph-pp-err", { timeout: 8000 }).catch(() => { });
+    const t = await p.textContent(".ph-pp-err").catch(() => "");
+    ok(/La carte 3D n'a pas démarré/.test(t) && await p.isVisible("[data-ph-pp-reessayer]") && !(await p.$(".gp-plein, .ph-barre")), "sans 3D : « 📺 La carte 3D n'a pas démarré », la raison, « Réessayer » et « Retour à la case »", t.slice(0, 160));
+    await cap(p, "pp-9-sans-3d");
+    await p.click("[data-ph-pp-retour]"); await p.waitForTimeout(500);
+    ok(await p.isVisible(".av-case .ph-zone") && !posts.some(c => c.op === "envoyer"), "« Retour à la case » : la case 13 revient, rien n'est parti");
+    ok(!err.length, "0 erreur JS (sans 3D)", err); await ctx.close(); }
   // 3 · les phases, en clair et en sombre
   for (const sombre of [false, true]) { const th = sombre ? "sombre" : "clair";
     { const { ctx, p, err, posts } = await page(b, { session: { role: "admin" }, adminOn: true, vue: "photo", sombre });
@@ -121,6 +190,9 @@ const zoneEnBas = p => p.evaluate(() => { const z = document.querySelector(".ph-
       await ouvrir13(p); await p.waitForTimeout(800); const t = await p.textContent(".ph-zone");
       ok(/5 pts de vote à sa photo préférée, 3 à la 2e, 2 à la 3e, 1 à la 4e/.test(t) && /au plus tard le 23 décembre à 23 h 59 ; en cas d'égalité en tête, finale jusqu'au 24 décembre à 20 h/.test(t), "règle affichée (" + th + ") : barème 5·3·2·1, 1er vote jusqu'au 23 à 23 h 59, finale jusqu'au 24 à 20 h", t.slice(-420));
       ok(/📸 Les 5 photos sont là : à toi de voter !/.test(t) && /2 votes sur 5/.test(t), "vote dès les 5 photos (" + th + ") : le message bien visible et « 2 votes sur 5 »", t.slice(0, 140));
+      await p.waitForFunction(() => document.querySelectorAll(".ph-it img[src]").length === 5, null, { timeout: 6000 }).catch(() => { });
+      const fo = await p.evaluate(sansDeformation, ".ph-it");
+      ok(fo.n === 5 && fo.portrait >= 2 && fo.paysage >= 2 && fo.ok, "vote (" + th + ") : photos portrait (" + fo.portrait + ") ET paysage (" + fo.paysage + ") entières, sans déformation (object-fit: contain, fond flou)", fo);
       await zoneEnBas(p); await cap(p, "ph-4-vote-5-photos-" + th);
       ok(await p.$eval('[data-ph-classer="' + TOKS[0] + '"]', e => e.disabled) && await p.$eval("[data-ph-voter]", e => e.disabled), "sa propre photo n'est pas choisissable ; « Valider » attend le top 4");
       for (const t2 of [TOKS[2], TOKS[4], TOKS[1], TOKS[3]]) await p.click('[data-ph-classer="' + t2 + '"]');
@@ -138,6 +210,9 @@ const zoneEnBas = p => p.evaluate(() => { const z = document.querySelector(".ph-
     { const { ctx, p, err } = await page(b, { session: { role: "admin" }, adminOn: true, vue: "resultat", sombre, bonus: true });
       await ouvrir13(p); await p.waitForTimeout(800); const t = await p.textContent(".ph-zone");
       ok(/Kévin gagne le concours photo : \+2 points/.test(t) && /n'a pas voté : ne peut pas gagner/.test(t) && (await p.$$(".ph-res li")).length === 5, "résultat (" + th + ") : le gagnant, +2, et « Devlin n'a pas voté : ne peut pas gagner »", t.slice(0, 160));
+      await p.waitForFunction(() => document.querySelectorAll(".ph-res img[src]").length === 5, null, { timeout: 6000 }).catch(() => { });
+      const fr = await p.evaluate(sansDeformation, ".ph-res li");
+      ok(fr.n === 5 && fr.portrait && fr.paysage && fr.ok, "résultat (" + th + ") : portrait et paysage sans déformation", fr);
       await zoneEnBas(p); await cap(p, "ph-7-resultat-" + th);
       const roi = await p.evaluate(() => htmlCourseRoi());
       ok(/avr-ph[^>]*>📸 \+2/.test(roi) && /Kévin/.test(roi), "course au roi de Noël : « 📸 +2 » à côté de Kévin (bonus du serveur ajouté aux points)");
@@ -166,6 +241,8 @@ const zoneEnBas = p => p.evaluate(() => { const z = document.querySelector(".ph-
       await p.evaluate(() => ouvrirVitrine("montrer")); await p.waitForTimeout(1500);
       const ok1 = await p.waitForSelector("#ph-cp img[src]", { timeout: 6000 }).then(() => true).catch(() => false);
       ok(ok1 && /Kévin/.test(await p.textContent("#ph-cp")) && /décembre 2026/i.test(await p.textContent("#ph-cp")), "vitrine (" + th + ") : la rubrique « 📸 Cartes postales » (décembre 2026, photo de Kévin)");
+      const fv = await p.evaluate(sansDeformation, ".ph-cp-it");
+      ok(fv.n === 1 && fv.portrait === 1 && fv.ok, "vitrine (" + th + ") : la carte postale en portrait, entière et sans déformation", fv);
       await p.$eval("#ph-cp", e => e.scrollIntoView({ block: "start" })); await cap(p, "ph-8-vitrine-" + th);
       ok(/data-ph-cartes/.test(await p.evaluate(() => htmlLienCartesPostales())), "le lien discret « 📸 Les cartes postales » est prêt pour le bas des stats");
       ok(!(await deborde(p)).length, "rien ne déborde (vitrine, " + th + ")", await deborde(p)); ok(!err.length, "0 erreur JS", err); await ctx.close(); }

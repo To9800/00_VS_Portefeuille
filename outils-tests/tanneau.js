@@ -96,8 +96,8 @@ const attendre = (p, f, arg, ms) => p.waitForFunction(f, arg, { timeout: ms || 1
     ok(amis.join() === "moi:toi,Clément", "les fantômes (« Les 2 ») : mon record (envoyé à part) et Clément, le 1er ; jamais mon fantôme parmi les autres (Kévin), même si le serveur l'envoyait", amis);
     ok(await p.evaluate(() => /plaine de cendres/.test(document.querySelector(".an-msg").textContent) && document.querySelector(".an-aide.on")), "le départ : le bandeau « La plaine de cendres » et l'aide « Garde le doigt posé »");
     await p.screenshot({ path: OUT + "/0-depart.png" });
-    { const bord = await p.evaluate(() => { const c = document.querySelector(".an-sol"), r = c.getBoundingClientRect(), x = c.getContext("2d"), y = Math.round(c.height * .5); return [2, 10, 30].map(px => Array.from(x.getImageData(Math.round((px - r.left) * c.width / r.width), y, 1, 1).data)); });   // le sol immobile est une bande que le navigateur fait glisser
-      ok(bord.every(([r, g, b, a]) => a > 200 && !(r > 120 && g < 60)), "au départ, le sol continue à gauche (pas de bande vide avant 0 m)", bord); }
+    { const bord = await p.evaluate(() => { const J = __AN(), c = J.cv, r = c.getBoundingClientRect(), x = c.getContext("2d"), y = Math.round(c.height * .82); return [2, 10, 30].map(px => Array.from(x.getImageData(Math.round(px * c.width / r.width), y, 1, 1).data)); });   // (08/12) le sol est recopié dans la toile du jeu (une seule toile à l'écran) : on lit la toile, à 82 % de la hauteur (sur le sol, au-dessus du premier plan)
+      ok(bord.every(([r, g, b, a]) => a > 200 && r + g + b > 20 && !(r > 120 && g < 60)), "au départ, le sol continue à gauche (pas de bande vide avant 0 m)", bord); }
     await p.waitForTimeout(1200);
     ok(await p.evaluate(() => __AN().vu.fantomes >= 1), "la silhouette pâle d'un ami marche à côté de moi");
     // le doigt posé : l'Anneau ; levé : ôté ; la jauge d'ombre monte puis redescend

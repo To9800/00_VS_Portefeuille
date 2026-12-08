@@ -174,10 +174,18 @@ function cartesNouveautes(l) {
     return { id: e.id, vis: f.v || e.ico, t: (revele && f.tR) || f.t || (revele && e.nomRevele) || e.nom, ph: (revele && f.phR) || f.ph || mots.slice(0, 9).join(" ") + (mots.length > 9 ? "…" : ""), g: f.g || "", q: f.q || "", regle: e.regle }; });
   if (lotVingt && !revele) c.push(   // v21.38 (Théo, 01/12) : deux cartes pour que personne ne soit perdu en janvier (deux phrases chacune, le détail reste dans 📖 Règles)
     { id: "coupe", vis: "🏆", t: "La Coupe brisée", ph: "Chaque trésor trouvé te donne un éclat de la Coupe.", q: "Réunis les 12 : ensemble, ils cachent une dernière énigme." },
-    { id: "minijeux", vis: "🎲", t: "Grand jeu du mois", ph: "Chaque univers a son jeu, dévoilé le 1er du mois.", q: "5·3·2·1 au classement des jeux 🎮, plus des trophées, des surnoms du mois, des objets d'écurie." });
+    { id: "minijeux", vis: "🎲", t: "Grand jeu du mois", ph: "Chaque univers a son jeu, dévoilé le 1er du mois.", q: "5·3·2·1 au classement des jeux 🎮, plus des trophées, des surnoms du mois, des objets d'écurie.",
+      // v22.37 (Théo, 08/12) : le calendrier du mois, en clair
+      cal: [["1er", "🎮", "le grand jeu"], ["8", "🎲", "le petit jeu"], ["16", "🔎", "la fouille et l'enquête"]], calFin: "Tout reste ouvert jusqu'à la fin du mois." });
   if (lotPremier) c.push({ id: "circuits", y });
   c.push({ id: "fin", promesse: lotVingt && !revele, lancement: lotVingt || lotPremier });
   return { c, lotPremier };
+}
+/** v22.37 · le calendrier d'un mois de jeux (carte « Grand jeu du mois ») : « Le 1er le grand jeu, le 8 le petit jeu, le 16 la fouille et l'enquête · tout reste ouvert jusqu'à la fin du mois. » */
+function htmlCalNv(c) {
+  const phrase = c.cal.map(x => "Le " + x[0] + " " + x[2]).join(", ") + " · " + c.calFin.charAt(0).toLowerCase() + c.calFin.slice(1);
+  return '<div class="nvs-cal" role="group" aria-label="' + esc(phrase) + '"><ol>' + c.cal.map(x => '<li><b>Le ' + esc(x[0]) + '</b><i aria-hidden="true">' + x[1] + "</i><small>" + esc(x[2]) + "</small></li>").join("") + "</ol>" +
+    '<p class="nvs-cal-fin">⏳ ' + esc(c.calFin) + "</p></div>";
 }
 function htmlCarteNv(c, i, n) {
   const h = "nvs-carte";
@@ -197,7 +205,7 @@ function htmlCarteNv(c, i, n) {
   }
   const teinte = [265, 200, 330, 150, 20, 290, 175, 45, 230, 0][i % 10];
   return '<article class="' + h + '" data-nvs-carte="' + c.id + '" style="--nvs-h:' + teinte + '"><div class="nvs-vis"><i class="nvs-emo" aria-hidden="true">' + c.vis + "</i>" + (c.g ? '<b class="nvs-gain">' + esc(c.g) + "</b>" : "") + "</div>" +
-    '<h3 class="nvs-t">' + esc(c.t) + '</h3><p class="nvs-ph">' + esc(c.ph) + "</p>" + (c.q ? '<p class="nvs-q">' + esc(c.q) + "</p>" : "") + "</article>";
+    '<h3 class="nvs-t">' + esc(c.t) + '</h3><p class="nvs-ph">' + esc(c.ph) + "</p>" + (c.cal ? htmlCalNv(c) : "") + (c.q ? '<p class="nvs-q">' + esc(c.q) + "</p>" : "") + "</article>";
 }
 function ouvrirNouveautes(l) {
   if (!l || !l.length) return;

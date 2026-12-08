@@ -5,7 +5,7 @@
      🔮 Le Devin : 3 pronostics parfaits d'affilée → oui ; 2 parfaits puis un raté (pole fausse d'un dixième) → non ; un mois sans S&P 500 = neutre ;
      un seul gagnant pour toujours (le premier) ; rien avant la fin de la saison (Remontada, Doublé).
    🎮 Jeux (calculées et figées par le serveur, versus/Legendes.js, testé par outils/tester-legendes.js) : l'appli montre ce que dit le serveur,
-     rien avant l'heure (« Un seul gagnant », récompense floue), le gagnant ensuite (récompense nette, objets débloqués pour lui seul).
+     rien avant l'heure (« Encore ouverte » ou la série, récompense floue), le gagnant ensuite (récompense nette, objets débloqués pour lui seul).
    Les 7 nouvelles cartes : admin seulement tant que LEG_NOUV_JOUEURS = false. Plus de 🗳️ Coup de la saison. 0 erreur JS, rien ne déborde à 360 et 390 px.
    Lancer depuis la racine du dépôt, serveur local ouvert : python3 -m http.server 8771 &  puis  node outils-tests/tlegendes.js
    (PORT=… ; APP_SCRIPTS=… dossier du dépôt serveur ; CAPTURES=dossier des captures) */
@@ -127,9 +127,9 @@ const appli = p => p.evaluate(() => { MEMO_SAISON = { d: null, m: {} }; MEMO_EXC
       await avecJeux(p, VIDE);
       await ouvrirBourse(p);
       const cb = await cartes(p, "#vit-legendes");
-      ok(cb && NOUV_B.every(id => cb.o[id] && !cb.o[id].prise && cb.o[id].flou && /Un seul gagnant/.test(cb.o[id].q)) && cb.o.million && cb.o.champion, "Bourse (admin, juin 2027) : 👑 🌿 + 🥇 🔥 🔮, personne, récompense floue" + tag, cb && cb.o);
+      ok(cb && NOUV_B.every(id => cb.o[id] && !cb.o[id].prise && cb.o[id].flou && !cb.o[id].q && /Encore ouverte|Ta série : \d\/3|Encore possible/.test(cb.o[id].x)) && cb.o.million && cb.o.champion, "Bourse (admin, juin 2027) : 👑 🌿 + 🥇 🔥 🔮, personne, récompense floue" + tag, cb && cb.o);
       ok(cb && !/Coup de la saison|🗳️/.test(cb.txt), "plus de 🗳️ Coup de la saison" + tag);
-      ok(cb && /dernier du championnat 🏁 Bourse à la fin juin/.test(cb.txt) && /3 pronostics parfaits d'affilée/.test(cb.txt) && /ET le classement 🎮 des jeux/.test(cb.txt), "conditions écrites en clair (Doublé, Remontada, Devin)" + tag);
+      ok(cb && /dernier du championnat 🏁 Bourse fin juin/.test(cb.txt) && /3 pronostics parfaits d'affilée/.test(cb.txt) && /ET le classement 🎮 des jeux/.test(cb.txt), "conditions écrites en clair (Doublé, Remontada, Devin)" + tag);
       if (!sombre) for (const w of [360, 390]) { await p.setViewportSize({ width: w, height: 844 }); await ouvrirBourse(p); const dd = await deborde(p, "#vit-legendes"); ok(!dd.length, "Bourse : rien ne déborde à " + w + " px", dd); }
       await p.setViewportSize({ width: 390, height: 844 }); await ouvrirBourse(p);
       await p.locator("#vit-legendes").screenshot({ path: path.join(CAPT, "legendes-bourse-" + sfx + ".png") });
@@ -137,19 +137,19 @@ const appli = p => p.evaluate(() => { MEMO_SAISON = { d: null, m: {} }; MEMO_EXC
       const cj = await cartes(p, "#vit-legendes-jeux");
       ok(cj && NOUV_J.every(id => cj.o[id] && !cj.o[id].prise && cj.o[id].flou) && cj.o.roi, "Jeux (admin, juin 2027) : 🎅 + 🎩 🕵️ 🗺️ ⭐, personne, récompense floue" + tag, cj && cj.o);
       ok(cj && /En course : Kévin 2\/3 · Théo 1\/3/.test(cj.o.chelem.x), "🎩 la course au Grand Chelem : « Kévin 2/3 · Théo 1/3 »" + tag, cj && cj.o.chelem);
-      ok(cj && /3 fois dans l'année 2027/.test(cj.txt) && /12 enquêtes de 2027/.test(cj.txt) && /12 fouilles de 2027/.test(cj.txt) && /ramené à 100/.test(cj.txt), "conditions écrites en clair (Chelem, Détective, Explorateur, Perfection)" + tag);
+      ok(cj && /3 fois dans l'année 2027/.test(cj.txt) && /12 enquêtes de 2027/.test(cj.txt) && /12 fouilles de 2027/.test(cj.txt) && /le meilleur score vaut 100/.test(cj.txt) && /octobre ne compte pas/.test(cj.txt), "conditions écrites en clair (Chelem, Détective, Explorateur, Perfection)" + tag);
       if (!sombre) for (const w of [360, 390]) { await p.setViewportSize({ width: w, height: 844 }); await ouvrirJeux(p); const dd = await deborde(p, "#vit-legendes-jeux"); ok(!dd.length, "Jeux : rien ne déborde à " + w + " px", dd); }
       await p.setViewportSize({ width: 390, height: 844 }); await ouvrirJeux(p);
       await p.locator("#vit-legendes-jeux").screenshot({ path: path.join(CAPT, "legendes-jeux-" + sfx + ".png") });
       // vue joueur de l'admin : pas encore les nouvelles cartes
-      const vj = await p.evaluate(async () => { stock.set("versus.vueJoueur", "1"); rendreTrophees(); await new Promise(r => setTimeout(r, 300)); const n = document.querySelectorAll("#vit-legendes-jeux .lg-chelem, #vit-legendes-jeux .lg-perfection").length; stock.set("versus.vueJoueur", ""); return n; });
-      ok(vj === 0, "« vue joueur » de l'admin : les nouvelles cartes restent cachées (LEG_NOUV_JOUEURS = false)" + tag);
+      const vj = await p.evaluate(async () => { stock.set("versus.vueJoueur", "1"); rendreTrophees(); await new Promise(r => setTimeout(r, 300)); const n = document.querySelectorAll(".lg-chelem, .lg-perfection").length; stock.set("versus.vueJoueur", ""); return n; });
+      ok(vj >= 2, "« vue joueur » de l'admin : les nouvelles cartes se voient (LEG_NOUV_JOUEURS = true, Théo 08/12/2026)" + tag);
       errs.push(...err); await ctx.close(); }
     // b. joueur : il ne voit pas encore les 7 nouvelles cartes (Théo valide d'abord)
     if (!sombre) { const { ctx, p, err } = await page(b, { session: { role: "perso", nom: "Kévin" }, ordre: "A", fin: 202705, quand: "2027-06-15T10:00:00" });
       await avecJeux(p, VIDE); await ouvrirBourse(p);
       const cb = await cartes(p, "#vit-legendes"); await ouvrirJeux(p); const cj = await cartes(p, "#vit-legendes-jeux");
-      ok(cb && cb.o.champion && NOUV_B.every(id => !cb.o[id]) && (!cj || NOUV_J.every(id => !cj.o[id])), "joueur : les nouvelles cartes ne se voient pas encore (avant l'OK de Théo)", { b: cb && Object.keys(cb.o), j: cj && Object.keys(cj.o) });
+      ok(cb && cb.o.champion && NOUV_B.every(id => cb.o[id]) && NOUV_J.every(id => (cj && cj.o[id]) || cb.o[id]), "joueur : il voit toutes les Légendes (ouvertes à tous, Théo 08/12/2026)", { b: cb && Object.keys(cb.o), j: cj && Object.keys(cj.o) });
       errs.push(...err); await ctx.close(); }
     // c. fin de saison (janvier 2028), admin, vu par Clément : Légendes gagnées
     { const { ctx, p, err } = await page(b, { session: ADMIN, adminOn: true, sombre, ordre: "A", fin: 202712, quand: FIN, jeuxChampions: { 2027: ["Clément"] }, pronos: P1 });

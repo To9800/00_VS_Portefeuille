@@ -491,7 +491,7 @@ function gainsSecret(x) { return [x.gain].concat(x.bonus ? [x.bonus] : []); }
 function libGains(l) {
   l = l.filter(([s, id]) => typeof objetRetire !== "function" || !objetRetire(s, id));   // v21.90 : objets retirés ou fondus (plan de collection)
   const vus = l.filter(([s, id]) => !objetMystere(s, id)), n = l.length - vus.length;   // v21.89 : les objets du millionnaire restent secrets (objetMystere)
-  return vus.map(([s, id]) => (SLOTS.find(z => z[0] === s) || [, "Objet"])[1] + " « " + ITEMS[s][id] + " »").concat(n ? [(n > 1 ? n + " récompenses secrètes" : "une récompense secrète") + " (on ne les découvre qu'en les gagnant)"] : []).join(" + ");
+  return vus.map(([s, id]) => (SLOTS.find(z => z[0] === s) || [, "Objet"])[1] + "\u00a0«\u00a0" + ITEMS[s][id] + "\u00a0»").concat(n ? [(n > 1 ? n + " récompenses secrètes" : "une récompense secrète") + " (on ne les découvre qu'en les gagnant)"] : []).join(" + ");
 }
 /** Un univers (circuit de la saison) : { cle, drap, nom } ; nom court tiré du Grand Prix (« Mer de dunes », « Château »…) */
 function univers(cle) { const g = typeof GPS !== "undefined" && GPS[cle]; return g ? { cle, drap: g.drap, nom: g.gp.replace(/^Grand Prix (de la |de l'|du |des |de )/, "").replace(/^./, c => c.toUpperCase()) } : null; }
@@ -686,8 +686,8 @@ const EXCLUSIFS = [
   /* 💎 v22.41 (Théo, 08/12/2026) · trois Légendes de la Bourse en plus, calculées ici ET au serveur (PodiumCommun.js), figées par le serveur comme le Premier champion.
      Plusieurs le même mois : chacun (règle des exclusifs du 05/11/2026). Récompense : une plaque à leur nom + une traînée exclusive, visible en course. */
   { id: "double", niv: 4, legende: true, ico: "🥇", nom: "Le Doublé", def: "gagner le championnat 🏁 Bourse ET le classement 🎮 des jeux la même saison", gain: ["plaque", "doublee"], bonus: ["trainee", "doublor"] },
-  { id: "comeback", niv: 4, legende: true, ico: "🔥", nom: "Remontada", def: "être dernier du championnat 🏁 Bourse à la fin juin, puis champion en fin de saison", gain: ["plaque", "comeback"], bonus: ["trainee", "brasier"] },
-  { id: "devin", niv: 4, legende: true, ico: "🔮", nom: "Le Devin", def: "le premier à réussir 3 pronostics parfaits d'affilée : bon vainqueur, bon sens du S&P 500 (+1 %) et pole juste au dixième près", gain: ["plaque", "devin"], bonus: ["trainee", "oracle"] },
+  { id: "comeback", niv: 4, legende: true, ico: "🔥", nom: "Remontada", def: "être dernier du championnat 🏁 Bourse fin juin, puis champion en fin de saison", gain: ["plaque", "comeback"], bonus: ["trainee", "brasier"] },
+  { id: "devin", niv: 4, legende: true, ico: "🔮", nom: "Le Devin", def: "le premier à réussir 3 pronostics parfaits d'affilée : bon vainqueur, bon pari sur le S&P 500 (plus ou moins de +1 %) et pole juste au dixième près", gain: ["plaque", "devin"], bonus: ["trainee", "oracle"] },
   { id: "mur25", niv: 4, ico: "🪐", nom: "Le mur des 25 %", def: "atteindre +25 % cumulés depuis le départ de la saison 1", gain: ["livree", "galaxie"], saison: 2028 },
   { id: "marathon", niv: 4, ico: "🌈", nom: "Marathonien", def: "verser 24 mois d'affilée", gain: ["trainee", "arcenciel"], saison: 2028 },
   { id: "mur50", niv: 4, ico: "🌹", nom: "Le mur des 50 %", def: "atteindre +50 % cumulés depuis le départ de la saison 1", gain: ["livree", "orrose"], saison: 2028 },
@@ -709,9 +709,9 @@ const LEGENDES_BOURSE = EXCLUSIFS.filter(x => x.legende && x.id !== "champion");
    De l'enquête, jamais une question ni une réponse : seulement le nombre de bonnes réponses du gagnant, en fin d'année. */
 const LEGENDES_JEUX = [
   { id: "chelem", ico: "🎩", nom: "Grand Chelem", def: "finir 1er du grand jeu ET 1er du petit jeu le même mois, 3 fois dans l'année 2027 (le premier à y arriver)", gains: [["plaque", "chelem"], ["trainee", "filantes"]] },
-  { id: "detective", ico: "🕵️", nom: "Détective 2027", def: "le plus de bonnes réponses aux 12 enquêtes de 2027 (décidé le 1er janvier 2028 ; égalité : ex æquo, chacun)", gains: [["plaque", "detective27"], ["trainee", "empreintes"]] },
-  { id: "explorateur", ico: "🗺️", nom: "Explorateur", def: "le meilleur temps cumulé sur les 12 fouilles de 2027 ; pour être classé, il faut les avoir toutes trouvées, chacune pendant son mois", gains: [["plaque", "explorateur"], ["trainee", "sentier"]] },
-  { id: "perfection", ico: "⭐", nom: "La Perfection", def: "le meilleur total sur les grands jeux de 2027, chacun ramené à 100 (100 = le meilleur score du mois, les autres au prorata ; pas joué = 0)", gains: [["plaque", "perfection"], ["trainee", "parfaite"]] }];
+  { id: "detective", ico: "🕵️", nom: "Détective 2027", def: "le plus de bonnes réponses aux 12 enquêtes de 2027 (résultat le 1er janvier 2028 ; en cas d'égalité, chacun la gagne)", gains: [["plaque", "detective27"], ["trainee", "empreintes"]] },
+  { id: "explorateur", ico: "🗺️", nom: "Explorateur", def: "le moins de temps au total pour les 12 fouilles de 2027 ; il faut avoir trouvé chaque trésor pendant son mois", gains: [["plaque", "explorateur"], ["trainee", "sentier"]] },
+  { id: "perfection", ico: "⭐", nom: "La Perfection", def: "le meilleur total sur les grands jeux de 2027 (octobre ne compte pas) : chaque mois, le meilleur score vaut 100 et les autres en proportion (jeu au chrono : meilleur temps ÷ ton temps × 100 ; pas joué = 0)", gains: [["plaque", "perfection"], ["trainee", "parfaite"]] }];
 /** la Légende des jeux décidée par le serveur : { noms, … } ou null (rien avant l'heure, rien dans l'aperçu admin) */
 function legendeJeux(id) {
   try { if (typeof apercuSaison === "function" && apercuSaison()) return null;
@@ -723,6 +723,17 @@ const RESERVE_2028 = EXCLUSIFS.filter(x => x.saison === 2028);
 /** Objets d'écurie gardés pour 2028 (plus gagnables cette saison : retirés de l'écurie), sauf ceux repris par un succès 2027 */
 function objetReserve(slot, id) { const a = g => g && g[0] === slot && g[1] === id; return (RESERVE_2028.some(x => a(x.gain)) || OBJETS_RESERVE.some(a)) && !SUCCES.some(x => a(x.gain) || a(x.bonus)) && !TROPHEES_MONDES.some(t => t.gain.some(a)) && !GANT.gain.some(a) && !GAINS_MILLION.some(a); }
 let MEMO_EXCL = { d: null, cle: "", v: null };
+let SERIE_DEVIN = {};   // 🔮 série en cours de chaque pilote (remplie par premiersExclusifs)
+/** 💎 état d'une Légende encore libre (jamais un montant) : « Ta série : 2/3 », « Encore possible : … » ou « Encore ouverte » */
+function etatLegende(id, moi) {
+  try {
+    if (id === "devin" && moi) { const n = Math.min(2, SERIE_DEVIN[moi] || 0); return "Ta série : " + n + "/3"; }
+    if (id === "comeback") { const ys = anneesSaison(), y = ys[ys.length - 1], c = y ? championnat(y) : null, jn = c && c.mois.find(m => m.k === y * 100 + 6);
+      if (jn && !c.complete) { const pl = Object.values(jn.places); if (pl.length >= 2) { const mx = Math.max(...pl), l = Object.keys(jn.places).filter(n => jn.places[n] === mx);
+        return "Encore possible : " + l.join(" et ") + " seulement (dernier fin juin)"; } } }
+  } catch (e) {}
+  return "Encore ouverte";
+}
 /** Pour chaque exclusif : { nom, k, score } du premier (calcul), ou null */
 function premiersExclusifs() {
   const ys = anneesSaison(), cle = ys.join(",");
@@ -783,6 +794,7 @@ function premiersExclusifs() {
         dv[p.nom] = ok ? (dv[p.nom] || 0) + 1 : 0;
         if (dv[p.nom] >= 3) note("devin", p.nom, m.k, dv[p.nom]); });
     }));
+    SERIE_DEVIN = dv;
     const debut = (ys[0] - 1) * 100 + 12, finPf = finGlobale(D, 0);
     D.personnes.forEach(p => {
       let run = 0, prec = null;
@@ -3082,7 +3094,7 @@ function htmlGant(apercu, noms, moi, y) {
    Le 🗳️ Coup de la saison est supprimé (Théo : « ça alourdit l'appli pour pas grand-chose »). Chaque carte : nom, condition, ce qu'elle rapporte (aperçu FLOU
    tant qu'elle n'est pas gagnée, comme la récompense du grand jeu), et le gagnant (sinon « Un seul gagnant »).
    🔒 UN SEUL DRAPEAU : LEG_NOUV_JOUEURS. Tant qu'il vaut false, les 7 nouvelles cartes ne se voient que de l'admin (hors « vue joueur ») ; true après l'OK de Théo sur captures. */
-const LEG_NOUV_JOUEURS = false;
+const LEG_NOUV_JOUEURS = true;
 function legNouvVisible() { try { return LEG_NOUV_JOUEURS || (adminActif() && !vueJoueur()); } catch (e) { return false; } }
 /** l'aperçu de la récompense : la plaque émaillée et la traînée, floues tant que la Légende n'a pas de gagnant */
 function htmlGainLegende(gains, pris, moi) {
@@ -3096,14 +3108,14 @@ function htmlLegendes(apercu, noms, moi, part) {   // part : "jeux" = les Légen
   const jeux = part === "jeux", sepa = jeux || vitOn(), nouv = legNouvVisible();
   const pm = apercu ? null : D.premierMillion, ch = apercu ? null : detenteur(CHAMPION_EX.id), tk = apercu ? [] : gagnantsTicket().slice(0, 1);
   const champions = apercu ? [] : anneesSaison().map(y => { const c = championnat(y); return c.complete && c.classement[0] ? { y, nom: c.classement[0] } : null; }).filter(Boolean);
-  const carte = (id, ico, nom, cond, gains, qui, quand, extra, apercuGain) => { const noms = qui ? String(qui).split(" et ") : [];
+  const carte = (id, ico, nom, cond, gains, qui, quand, extra, apercuGain, etat) => { const noms = qui ? String(qui).split(" et ") : [];
     return '<div class="lg lg-' + id + (qui ? " prise" : "") + (moi && noms.includes(moi) ? " a-moi" : "") + '" data-lg="' + id + '"' + (id === "ticket" ? ' id="vit-tickets"' : "") + ">" +
-    '<span class="lg-i" aria-hidden="true">' + ico + '</span><div class="lg-t"><b>' + esc(nom) + "</b><small>" + esc(cond) + '</small><span class="lg-o">🎁 ' + esc(libGains(gains)) + "</span>" + (extra || "") + "</div>" +
-    '<div class="lg-q">' + (qui ? noms.map(n => '<span class="lg-nom" style="--c:' + couleur(n) + '">' + esc(n) + "</span>").join("") + "<small>" + esc(quand || "pour toujours") + "</small>" : "<small>Un seul gagnant</small>") + "</div>" +
+    '<span class="lg-i" aria-hidden="true">' + ico + '</span><div class="lg-t"><b>' + esc(nom) + "</b><small>" + esc(cond) + '</small><span class="lg-o">🎁 ' + esc(libGains(gains)) + "</span>" + (extra || (!qui && etat ? '<span class="lg-x lg-et">' + esc(etat) + "</span>" : "")) + "</div>" +
+    '<div class="lg-q">' + (qui ? noms.map(n => '<span class="lg-nom" style="--c:' + couleur(n) + '">' + esc(n) + "</span>").join("") + "<small>" + esc(quand || "pour toujours") + "</small>" : "") + "</div>" +
     (apercuGain || "") + "</div>"; };
   /* les Légendes de la Bourse en plus du Premier champion (EXCLUSIFS légendaires, figées par le serveur) */
   const cBourse = () => LEGENDES_BOURSE.map(x => { const d = apercu ? null : detenteur(x.id), g = gainsSecret(x);
-    return carte(x.id, x.ico, x.nom, x.def, g, d ? d.nom : null, d ? moisLong(d.k) : "", "", htmlGainLegende(g, !!d, moi)); }).join("");
+    return carte(x.id, x.ico, x.nom, x.def, g, d ? d.nom : null, d ? moisLong(d.k) : "", "", htmlGainLegende(g, !!d, moi), apercu ? "" : etatLegende(x.id, moi)); }).join("");
   /* les Légendes des jeux (serveur : Legendes.js) */
   const cJeux = () => LEGENDES_JEUX.map(x => { const v = apercu ? null : legendeJeux(x.id);
     const quand = !v ? "" : x.id === "chelem" ? "3e chelem en " + moisLong(v.mois) : x.id === "detective" ? v.bonnes + " bonne" + (v.bonnes > 1 ? "s" : "") + " réponse" + (v.bonnes > 1 ? "s" : "") + " en 2027"
@@ -3111,7 +3123,7 @@ function htmlLegendes(apercu, noms, moi, part) {   // part : "jeux" = les Légen
     let extra = "";
     if (x.id === "chelem" && !v && !apercu) { const C = (typeof JXS !== "undefined" && JXS.r && !JXS.r.exemple && JXS.r.legendes && JXS.r.legendes.chelemCompte) || {}, l = Object.keys(C).filter(n => C[n] > 0).sort((a, b) => C[b] - C[a]);
       if (l.length) extra = '<span class="lg-x">En course : ' + l.map(n => esc(n) + " " + C[n] + "/3").join(" · ") + "</span>"; }
-    return carte(x.id, x.ico, x.nom, x.def, x.gains, v ? v.noms.join(" et ") : null, quand, extra, htmlGainLegende(x.gains, !!v, moi)); }).join("");
+    return carte(x.id, x.ico, x.nom, x.def, x.gains, v ? v.noms.join(" et ") : null, quand, extra, htmlGainLegende(x.gains, !!v, moi), apercu ? "" : "Encore ouverte"); }).join("");
   const ticket = carte("ticket", "🎫", "Ticket d'or", "un seul ticket d'or caché dans les tablettes de la 🍫 Chocolaterie (octobre)", GAINS_TICKET, tk.length ? tk[0].nom : null, tk.length && tk[0].j ? "trouvé dans sa tablette" : "");
   const tkOk = (() => { try { return (adminActif() && !vueJoueur()) || ticketVisible(); } catch (e) { return false; } })();   /* v22.14 (Théo, 04/12) : l'admin le voit tout de suite ; les joueurs à partir du mois de la 🍫 Chocolaterie (puis pour toujours : la Légende garde son gagnant) */   /* v22.08 (relecture jeu-code-donnees) : le 🎫 Ticket d'or est une règle de 2027, rien avant l'heure */
   if (jeux) { let roi = null; try { roi = typeof aventRoiNoel === "function" ? aventRoiNoel() : null; } catch (e) { roi = null; }

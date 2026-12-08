@@ -213,6 +213,7 @@ const RG_AIDES = [
   ['#v-trophees .gp-h h3.gp-titre', "gp", "beforeend"],
   ['#v-trophees .gp-met .gp-tresors', "tresor", "afterend"],
   ['#vit-titres > h3.vit-h', "trophees#titres", "titre"],
+  ['#vit-legendes-jeux > h3.vit-h', "butin", "titre"],
   ['#vit-mondes > h3.vit-h, #vit-succes > h3.vit-h, #vit-gant > h3.vit-h, #vit-legendes > h3.vit-h', "trophees", "titre"],
   ['#v-classement h2.sec > .h-boutons', "essentiel", "beforebegin"],
   ['#v-classement .verdict .v-h > span', "champ", "beforeend"]

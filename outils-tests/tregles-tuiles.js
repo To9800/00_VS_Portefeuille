@@ -72,11 +72,11 @@ const SECRET_2027 = /Mer de dunes|Chevaucheur|Nasdaq|Mini-jeu|mini-jeu|Trophées
   const b = await chromium.launch(), ko = [], ok = (c, t) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t); };
   const CAS = [
     { tag: "5/12/2026", quand: "2026-12-05T10:00:00", jusqua: 202611, tuiles: "mois,essentiel,champ,cartes,gp,tresor",
-      mois: [/Tour de chauffe/, /Calendrier de l'Avent/, /Trésor d'entraînement/, /Chercheur de Noël/, /Écurie ouverte/, /à partir du 20 décembre/], pas: SECRET_2027 },
+      mois: [/Tour de chauffe/, /Calendrier de l'Avent/, /La fouille de décembre/, /Chercheur de Noël/, /Écurie ouverte/, /à partir du 20 décembre/], pas: SECRET_2027 },
     { tag: "15/1/2027", quand: "2027-01-15T10:00:00", jusqua: 202612, tuiles: "mois,essentiel,champ,cartes,bonus,speciaux,pieges,pioche,gp,tresor,mj,trophees,bientot",
-      mois: [/Mer de dunes/, /Chevaucheur des sables/, /Bats le Nasdaq-100/, /Prochaine fenêtre le 20 janvier, pour février/, /2e indice/, /jauge chaud-froid/, /Mini-jeu du mois/, /Fin du mois/], pas: /Côté obscur|Calendrier de l'Avent|Tour de chauffe/ },
+      mois: [/Mer de dunes/, /Chevaucheur des sables/, /Bats le Nasdaq-100/, /Prochaine fenêtre le 20 janvier, pour février/, /2e indice/, /jauge chaud-froid/, /Grand jeu du mois/, /Fin du mois/], pas: /Côté obscur|Calendrier de l'Avent|Tour de chauffe/ },
     { tag: "10/6/2027", quand: "2027-06-10T10:00:00", jusqua: 202705, tuiles: "mois,essentiel,champ,cartes,bonus,speciaux,pieges,pioche,gp,tresor,mj,trophees,bientot",
-      mois: [/Étoiles/, /Le Côté obscur/, /Défi du mois/, /Prochaine fenêtre le 20 juin, pour juillet/, /2e indice/, /Mini-jeu du mois/], pas: /Chevaucheur|Calendrier de l'Avent|Tour de chauffe/ }
+      mois: [/Étoiles/, /Le Côté obscur/, /Défi du mois/, /Prochaine fenêtre le 20 juin, pour juillet/, /2e indice/, /Grand jeu du mois/], pas: /Chevaucheur|Calendrier de l'Avent|Tour de chauffe/ }
   ];
   /* ---------- 1 et 2. sommaire, fiches, « Ce mois-ci » ---------- */
   for (const cas of CAS) {

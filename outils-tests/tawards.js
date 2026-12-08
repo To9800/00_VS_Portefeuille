@@ -6,6 +6,8 @@
    D. le 2/1/2028 : admin : les résultats dans 🎮 Jeux › 📊 Stats (avec les mots) ; joueur : rien.
    node outils-tests/tawards.js  (serveur local sur 8771 ; CAPTURES=dossier) */
 const { chromium } = require("playwright"); const os = require("os"), path = require("path"), OUT = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "awards"); require("fs").mkdirSync(OUT, { recursive: true });
+/** les grands jeux qui ont déjà leur image (AW_GROS de js/22-awards.js : img/awards/jeu-<aaaamm>.webp) */
+const AW_GROS_T = require("vm").runInNewContext("(" + /const AW_GROS = (\{[^\n]*\});/.exec(require("fs").readFileSync(path.join(__dirname, "..", "js", "22-awards.js"), "utf8"))[1] + ")");
 const PORT = process.env.PORT || 8771, NOMS = ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"];
 const ligne = (k, d, val, r) => [k, d, [0, val, 0, 0, null, null, null, null], [50, val, 0, r, 0].concat(Array(20).fill(0))];
 const donnees = session => ({ ok: true, version: 108, genere: "2027-12-16T10:00:00", majTexte: "", enveloppes: ["Portefeuille"],
@@ -62,7 +64,7 @@ async function duels(p, n, autre) { for (let i = 0; i < n; i++) { await p.click(
     ok(await etape(p) === "fin3" && await p.evaluate(() => AWV.d3.duels.length === 12 && new Set(AWV.d3.duels.flatMap(d => [d[0], d[1]])).size === 13), "3D : 12 duels, les 13 cartes vues" + tag);
     await p.click('[data-aw="suite"]'); await p.waitForTimeout(200);
     const j = await p.evaluate(() => ({ jeux: document.querySelectorAll("[data-aw-jeu]").length, img: document.querySelectorAll(".aw-j img").length, ok: document.querySelector('[data-aw="jeuok"]').disabled }));
-    ok(j.jeux === 12 && j.img === 5 && j.ok, "grands jeux : les 12 du mois (5 avec leur image, les autres une carte), « Valider » attend le top 3" + tag, j);
+    ok(j.jeux === 12 && j.img === Object.keys(AW_GROS_T).length && j.ok, "grands jeux : les 12 du mois (" + Object.keys(AW_GROS_T).length + " avec leur image, les autres une carte), « Valider » attend le top 3" + tag, j);
     for (const k of ["202702", "202705", "202701"]) { await p.click('[data-aw-jeu="' + k + '"]'); await p.waitForTimeout(120); }
     await p.click('[data-aw-jeu="202705"]'); await p.waitForTimeout(120); const j2 = await p.evaluate(() => ({ top: AWV.j.join(), ok: document.querySelector('[data-aw="jeuok"]').disabled }));
     await p.click('[data-aw-jeu="202704"]'); await p.waitForTimeout(120);

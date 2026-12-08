@@ -481,7 +481,7 @@ function htmlListeApercu() {
 /** l'arrivée d'une course qui était sous le rideau : le vainqueur à l'écran, puis le rideau se lève (classement animé) */
 function leverRideau(y, k, vainqueurs, chauffe) {
   const pi = document.getElementById("gp-piste"), duo = vainqueurs.length > 1;
-  if (pi && !chauffe && vainqueurs.length) {   // la chauffe a déjà sa grande fête (verifierFeteChauffe)
+  if (pi && !chauffe && vainqueurs.length) {   // la chauffe : le vainqueur est montré par la cérémonie de fin de course
     const a = document.createElement("div"); a.className = "gp-annonce"; a.setAttribute("role", "status");
     a.innerHTML = '<div class="gp-an-c"><span class="gp-an-k">🏁 ' + esc(moisLong(k)) + '</span><div class="gp-an-t">' + vainqueurs.map(n => '<span class="gp-an-v" style="--c:' + couleur(n) + '">' + avatarCourse(n, { vignette: true }) + "</span>").join("") + "</div><b>" + vainqueurs.map(esc).join(" & ") + "</b><small>" + (duo ? "remportent la manche, ex æquo !" : "remporte la manche !") + "</small></div>";
     pi.appendChild(a); if (typeof confettis === "function" && ANIM) try { confettis(); } catch (e) { /* sans fête */ }
@@ -768,6 +768,7 @@ function ouvrirRevelation(r) {
   o.querySelector('[data-rv="course"]').addEventListener("click", () => { fermer(); allerVoirCourse(r.y); });   // (05/12) par 🏁 Bourse, jamais 🎮 Jeux
 }
 function verifierRevelation() {
+  if (typeof f1Actif === "function" && f1Actif()) { f1Calculer(); return; }   // 📬 2027 : la file du 1er (js/26-file-du-1er.js) ; les cartes révélées restent dans le Podium
   if (document.querySelector(".tuto, .revel, .regles")) return;
   const r = revelationAVoir(); if (r) { ouvrirRevelation(r); return; }
   const n = nouveautesAVoir(); if (n.length && stock.get("versus.tuto1")) { ouvrirNouveautes(n); return; }
@@ -843,7 +844,8 @@ function htmlStand(y) {
     const d = new Date(), kc = d.getFullYear() * 100 + d.getMonth() + 1, revele = d.getDate() >= jourLimite(kc) && Math.floor(kc / 100) === y && regleActive("duels", kc);
     const recus = revele ? D.personnes.map(p => p.nom).filter(n => n !== qui && ((duelDe(y, n, kc) || {}).cible === qui)) : [];
     const paris = d.getDate() >= jourLimite(kc) && Math.floor(kc / 100) === y ? D.personnes.map(p => p.nom).filter(n => { const c = n !== qui && carteDe(y, n, kc); return c && c.c === "pari" && c.cible === qui && !c.cache; }) : [];
-    etat = '<div class="st-etat"><div class="st-h"><span class="st-feu ferme"></span><b>Fenêtre fermée</b></div>' +
+    etat = (autre ? '<div class="st-etat ouvert"><div class="st-h"><span class="st-feu"></span><b>Fenêtre ouverte<small>pour ' + esc(moisLong(autre)) + "</small></b></div>"   // 08/12 (Théo) : le 20/12, la fenêtre de janvier (autre saison) est ouverte : pas « Fenêtre fermée »
+      : '<div class="st-etat"><div class="st-h"><span class="st-feu ferme"></span><b>Fenêtre fermée</b></div>') +
       (recus.length ? '<p class="duel-recu">⚔️ ' + recus.map(esc).join(" et ") + " t'" + (recus.length > 1 ? "ont" : "a") + " défié pour " + esc(moisLong(kc)) + " : le meilleur du mois prend 1 point à l'autre.</p>" : "") +
       (paris.length ? '<p class="duel-recu">🎲 ' + paris.map(esc).join(" et ") + " t'" + (paris.length > 1 ? "ont" : "a") + " lancé un Pari pour " + esc(moisLong(kc)) + " : finis devant et " + (paris.length > 1 ? "ils perdent" : "il perd") + " 1 point ; sinon, +2 pour " + (paris.length > 1 ? "eux" : "lui") + ".</p>" : "") + "<small>" +
       (estChauffe(y) && Date.now() < CHAUFFE_OUVRE ? "Les cartes du tour de chauffe s'ouvrent samedi 21 novembre à 9 h." : estChauffe(y) ? "Les cartes du tour de chauffe se posaient jusqu'au 30 novembre." + (autre ? ' <button class="lien" type="button" data-saison="' + SAISON.premiere + '">Poser ma carte de janvier ›</button>' : " Celles de janvier se poseront du 20 au 31 décembre.")
@@ -1002,6 +1004,7 @@ function tresorsOuverts() { return aujNum() >= TRESOR_DEBUT && SOURCE === "api" 
 async function chargerTresors() {
   if (TRESOR_APERCU || (TRESORS && TRESORS_J === aujNum()) || !tresorsOuverts() || Date.now() - TRESORS_T < 60000) return; TRESORS_T = Date.now(); TRESORS_J = aujNum();
   const rep = await depuisDemarrage("tresors", () => posterAdmin({ action: "tresors", chrono: 1 }));   // v21.70 : la partie de la grande question d'ouverture, sinon l'appel seul   // v20.74 : « chrono » = cette appli sait lancer la recherche chronométrée (serveur V92)
+  chargerTresors.essai = true;   // 📬 file du 1er : la réponse est arrivée (même vide), inutile de l'attendre
   if (!rep || !rep.ok) return;
   const T = { l: rep.tresors || [], trouves: rep.trouves || [], total: rep.total || 0, coupe: rep.coupe || null, prochain: rep.prochain || null, decal: typeof rep.maintenant === "number" ? rep.maintenant - Date.now() : 0 };
   if (TRESOR_APERCU) { TRESOR_APERCU.sauve.T = T; return; }   // réponse arrivée pendant l'aperçu : remise à la fermeture
@@ -1251,8 +1254,14 @@ function annoncerVainqueurTresor() {
   const kAuj = Math.floor(aujNum() / 100), kPrec = (k => k % 100 === 1 ? k - 89 : k - 1)(kAuj);
   const t = TRESORS.l.find(x => x.chrono && x.final && x.vainqueur && (x.saison * 100 + x.mois === kPrec || (x.fige && x.saison * 100 + x.mois === kAuj))); if (!t) return;
   const cle = "versus.tresorVainqueur." + t.circuit; if (stock.get(cle)) return;
+  if (typeof f1Actif === "function" && f1Actif()) {   // 📬 2027 : dans la file du 1er ; le trésor du mois passé est dans le bilan des jeux
+    if (f1DansBilan(t.saison * 100 + t.mois)) { f1Calculer(); return; }
+    f1Inscrire("tresor-" + t.circuit, 25, () => { if (stock.get(cle)) return false; stock.set(cle, "1"); return ouvrirAnnonceTresor(t); }); return; }
   if ([...document.querySelectorAll(".revel, .regles, .tuto, [aria-modal=true]")].some(x => x.getClientRects().length)) { setTimeout(annoncerVainqueurTresor, 2500); return; }   // v20.74 : une fenêtre à la fois (on attend qu'elle se ferme)
-  stock.set(cle, "1");
+  stock.set(cle, "1"); ouvrirAnnonceTresor(t);
+}
+/** la fenêtre de l'annonce (aussi « Voir » depuis le bilan des jeux, js/26-file-du-1er.js) ; aucune mémoire ici */
+function ouvrirAnnonceTresor(t) {
   const kT = t.saison * 100 + t.mois, dansMois = (t.chercheurs || []).filter(x => !x.j || Math.floor(x.j / 100) <= kT), rgMoi = dansMois.findIndex(x => x.nom === (moiVrai() || "")) + 1;
   const v = t.vainqueur, moi = moiVrai() || "", noel = typeof TRESOR_NOEL !== "undefined" && t.circuit === TRESOR_NOEL, mois = MOIS_L ? MOIS_L[t.mois - 1] : "";
   const o = document.createElement("div"); o.className = "revel cb-or tv-rev" + (reduit ? " reduit" : ""); o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "1er du classement du trésor");
@@ -1267,6 +1276,7 @@ function annoncerVainqueurTresor() {
   o.querySelector("[data-cb-ok]").addEventListener("click", fermer);
   if (typeof brancherEquiper === "function") brancherEquiper(o, () => o.remove());
   if (v.nom === moi) try { confettis("trophees"); } catch (er) { /* sans fête */ }
+  return o;
 }
 /** v20.84 (Théo, 26/11) · la règle en IMAGES, pas une longue liste : 4 étapes, ce que tu gagnes, quand c'est décidé, coincé ?
  *  Décembre 2026 (tour de chauffe) : la plaque dorée Chercheur de Noël seulement, rien de 2027 (aucun mot sur les récompenses de la saison). */
@@ -2150,7 +2160,7 @@ function brancherGP0(v, y) {
     const sousRideau = !APERCU_RIDEAU && !!document.querySelector(".gp-rideau") && et.m && !et.avenir;   // v21.44 : la course était sous le rideau
     if (et.k && !et.avenir && et.k > +(stock.get(cleVu) || 0)) stock.set(cleVu, String(et.k)); bullesGP(y, i); commenter(y, i, -1);
     if (sousRideau) { const r1 = et.m.l.filter(z => z.rg === 1).map(z => z.nom); leverRideau(y, et.k, r1, et.k === CHAUFFE_K && estChauffe(y)); }
-    if (et.k === CHAUFFE_K && estChauffe(y)) setTimeout(() => ereApres(() => verifierFeteChauffe(true), "chauffeFete"), 3200); };   // v17.49 : course de chauffe regardée + manche définitive → le vainqueur à l'honneur
+    };
   const jouer = feux => { if (vueGP(ci) === "visite" && api.type === "3d") choisirVueGP("poursuite", y);   // v17.6 : la Visite n'a pas de voitures : la course se regarde en 🚁 Hélico
     if (DR) { const d = api.type === "3d" ? 4200 : 3000; GP_HORLOGE = { t0: performance.now(), pauses: 0, pause: 0, total: d, feux: 0, cle: null, son: false }; api.jouer(DR.dep, DR.pts, d, () => { majPauseGP(); if (window.SONS && SONS.repriseCourse) SONS.repriseCourse(); }, false); majPauseGP(); return; }   // v20.47 : le mois jusqu'à aujourd'hui, en accéléré, sans feux ni moteurs
     const LG = !!SC && courseLongue(); if (!LG) GP_FIN_LONG = null;
@@ -2359,69 +2369,7 @@ function ouvrirCircuits2027(ci0) {
   o.querySelector(".rg-x").addEventListener("click", fermer); o.addEventListener("click", ev => { if (ev.target === o) fermer(); });
   monter();
 }
-/* ---------- v17.49 · 🎅 Le vainqueur du tour de chauffe : une mini-cérémonie, une fois par appareil ----------
-   Quand : la manche de décembre 2026 (l'Atelier du Père Noël) est DÉFINITIVE = tous les relevés de décembre saisis, puis 48 h après le dernier
-   (heure lue dans le journal ; jamais avant le dernier jour ouvré de décembre + 48 h). Avant : provisoire, pas de cérémonie.
-   Le résultat reste caché jusqu'à la course : si la course n'a pas encore été regardée sur cet appareil, la cérémonie attend son arrivée.
-   Ce qu'on voit (≤ 5 s, un toucher ferme) : neige, la tête du vainqueur avec un bonnet, son nom, le podium des 3 premiers ; grelots si le son est activé.
-   Rien d'autre : pas de points, pas de chiffres, rien sur la suite. Calculé avec les données déjà reçues (aucun appel serveur). */
-const FETE_CH = { cle: "versus.chauffeFete", fin: new Date(SAISON.premiere, 1, 1).getTime(), ouverte: null };
-/** la manche de chauffe est-elle définitive ? → { podium: [noms dans l'ordre] } ou null */
-function chauffeDefinitive() {
-  if (typeof D === "undefined" || !D || !D.personnes || apercuSaison()) return null;
-  const y = SAISON.premiere - 1; if (!estChauffe(y)) return null;
-  const c = championnat(y), m = c.complete ? c.mois.find(x => x.k === CHAUFFE_K) : null; if (!m || c.classement.length < 2) return null;
-  let t = jourReleve(Math.floor(CHAUFFE_K / 100), CHAUFFE_K % 100).getTime();
-  m.l.forEach(x => { const j = typeof derniereSaisie === "function" ? derniereSaisie(x.nom, CHAUFFE_K) : null, tj = j ? new Date(j.t).getTime() : NaN; if (tj > t) t = tj; });
-  const rang = {}; m.l.forEach(x => { rang[x.nom] = x.rg; });   // v17.53 : ex æquo en tête → tous à l'honneur
-  return Date.now() >= t + 48 * 3600e3 ? { podium: c.classement.slice(0, 3), rang } : null;
-}
-/** à l'ouverture (ou à l'arrivée de la course de chauffe) : la cérémonie, si elle est due et pas encore vue ici */
-function verifierFeteChauffe(apresCourse) {
-  if (FETE_CH.ouverte || Date.now() >= FETE_CH.fin || stock.get(FETE_CH.cle) === String(CHAUFFE_K)) return;
-  if (+(stock.get("versus.gpVu." + (SAISON.premiere - 1)) || 0) < CHAUFFE_K) return;   // course pas encore vue : on ne gâche pas le résultat
-  if (document.querySelector(".tuto, .revel, .regles, .ba, .ere-voile" + (apresCourse ? "" : ", .gp-plein"))) return;   // une cérémonie à la fois : ce sera pour la prochaine ouverture
-  const def = chauffeDefinitive(); if (!def) return;
-  stock.set(FETE_CH.cle, String(CHAUFFE_K)); feteChauffe(def.podium, false, def.rang);
-}
-/** aperçu admin : la vraie si la manche est définitive, sinon un exemple inventé (ordre fixe tiré des prénoms, aucun chiffre) ; rien n'est gardé */
-function apercuFeteChauffe() {
-  if (!apercuAutorise()) return;   // v20.40 : double sécurité
-  const def = chauffeDefinitive(); feteChauffe(def ? def.podium : fauxVerdict(CHAUFFE_K).du.map(x => x.nom).slice(0, 3), !def, def ? def.rang : null);
-}
-const BONNET_SVG = '<svg class="fc-bonnet" viewBox="0 0 64 48" aria-hidden="true"><path d="M8 38C10 20 22 7 38 6C47 6 54 12 57 22C52 18 47 17 44 20C45 27 46 33 46 38Z" fill="#D62839"/><path d="M38 6C47 6 54 12 57 22C52 18 47 17 44 20" fill="#A51C2B"/><rect x="4" y="34" width="46" height="10" rx="5" fill="#F7F4EE"/><circle cx="57" cy="23" r="6" fill="#F7F4EE"/></svg>';
-function feteChauffe(podium, apercu, rang) {
-  if (FETE_CH.ouverte || !podium || !podium.length) return;
-  const rg = n => rang && rang[n] ? rang[n] : podium.indexOf(n) + 1;   // v17.53 (Théo) : ex æquo en tête = tous à l'honneur
-  const vs = podium.filter(n => rg(n) === 1); if (!vs.length) vs.push(podium[0]);
-  const v = vs.map(n => n).join(" & "), moi = moiPilote(), bravo = vs.includes(moi), duo = vs.length > 1, G = GPS.abudhabi || {}, tete = n => avatarCourse(n, { vignette: true });
-  const o = document.createElement("div"); o.className = "fc-voile" + (ANIM ? "" : " fixe"); o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true");
-  o.setAttribute("aria-label", bravo ? (duo ? "Bravo, tu partages la victoire du tour de chauffe" : "Bravo, tu remportes le tour de chauffe") : v + (duo ? " remportent ex æquo le tour de chauffe" : " remporte le tour de chauffe"));
-  const marche = (n, r) => n ? (r = Math.min(3, rg(n)), '<div class="fc-m fc-m' + r + (n === moi ? " moi" : "") + '" style="--c:' + couleur(n) + '">' + tete(n) + "<b>" + esc(n) + "</b>" + (n === moi && !bravo ? "<small>toi</small>" : "") + '<i class="fc-socle">' + r + "</i></div>") : "";
-  o.innerHTML = '<canvas class="fc-neige" aria-hidden="true"></canvas><div class="fc-c">' + (apercu ? '<span class="fc-apercu">Aperçu admin · exemple inventé</span>' : "") +
-    '<span class="fc-k">' + esc((G.drap || "🎅") + " " + (G.gp || "L'Atelier du Père Noël")) + "</span>" +
-    '<div class="fc-herosx' + (duo ? " duo" : "") + '">' + vs.map(n => '<div class="fc-heros" style="--c:' + couleur(n) + '"><i class="fc-halo"></i>' + avatarCourse(n, { vignette: true, skin: "noel" }) + "</div>") /* v18.3 : bonnet dessiné sur la tête */.join("") + "</div>" +
-    (bravo ? '<h3 class="fc-t">Bravo&nbsp;!</h3><p class="fc-s">' + (duo ? "Tu partages la victoire du tour de chauffe" : "Tu remportes le tour de chauffe") + "</p>"
-      : '<h3 class="fc-t">' + esc(v) + '</h3><p class="fc-s">' + (duo ? "Vainqueurs ex æquo du tour de chauffe" : "Vainqueur du tour de chauffe") + "</p>") +
-    '<div class="fc-podium">' + marche(podium[1], 2) + marche(podium[0], 1) + marche(podium[2], 3) + "</div>" +
-    '<small class="fc-passer">Touche pour continuer</small></div>';
-  document.body.appendChild(o); FETE_CH.ouverte = o;
-  let raf = 0, fini = false;
-  const fermer = () => { if (fini) return; fini = true; clearTimeout(tAuto); o.classList.add("sort"); document.removeEventListener("keydown", clavier); setTimeout(() => { cancelAnimationFrame(raf); o.remove(); if (FETE_CH.ouverte === o) FETE_CH.ouverte = null; }, 260); };
-  const clavier = e => { if (e.key === "Escape" || e.key === "Enter" || e.key === " ") fermer(); };
-  o.addEventListener("click", fermer); document.addEventListener("keydown", clavier);
-  const tAuto = 0;   // v17.53 (Théo) : plus de fermeture automatique, on touche l'écran pour passer
-  requestAnimationFrame(() => o.classList.add("on"));
-  if (window.SONS) { setTimeout(() => { if (!fini) { SONS.jingle("garage", "motif"); SONS.vibrer(bravo ? [60, 50, 60, 50, 180] : 40); } }, 450); setTimeout(() => { if (!fini) SONS.jingle("garage", "accord"); }, 1650); }
-  if (!ANIM) return;
-  const cv = o.querySelector(".fc-neige"), cx = cv.getContext("2d"), dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight;
-  cv.width = W * dpr; cv.height = H * dpr; cx.scale(dpr, dpr);
-  const fl = Array.from({ length: Math.round(Math.min(90, W * H / 6000)) }, () => ({ x: Math.random() * W, y: Math.random() * H - H, r: 1 + Math.random() * 2.6, v: .5 + Math.random() * 1.3, p: Math.random() * 6.28 }));
-  const pas = () => { cx.clearRect(0, 0, W, H); cx.fillStyle = "rgba(255,255,255,.85)"; cx.beginPath();
-    fl.forEach(f => { f.y += f.v; f.p += .02; f.x += Math.sin(f.p) * .4; if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; } cx.moveTo(f.x + f.r, f.y); cx.arc(f.x, f.y, f.r, 0, 6.283); });
-    cx.fill(); if (!fini) raf = requestAnimationFrame(pas); };
-  raf = requestAnimationFrame(pas);
-}
+/* (Théo, 08/12/2026) · la mini-cérémonie « 🎅 Le vainqueur du tour de chauffe » est supprimée : la cérémonie de fin de course montre déjà le vainqueur. */
 
 /* ---------- 🎫 v20.47 · Le ticket d'or (mécanique du circuit de la Chocolaterie, octobre 2027) ----------
    Du 1er au 31 octobre 2027, sur la page Course de la Chocolaterie, chaque pilote déballe UNE tablette par jour.

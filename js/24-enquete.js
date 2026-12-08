@@ -1,6 +1,7 @@
 /* ==========================================================================
    🔎 L'enquête des cartes 3D (Théo, 05/12/2026)
-   5 questions sur des détails de la carte 3D, 5 choix, une seule bonne réponse, les mêmes pour tous. Pas d'indice, pas de clavier.
+   Des questions sur des détails de la carte 3D (5 pour Noël 2026 ; 3 par mois à partir de janvier 2027, Théo 08/12/2026), 5 choix,
+   une seule bonne réponse, les mêmes pour tous. Pas d'indice, pas de clavier. Le nombre affiché vient du serveur (v.n).
    Classement : le plus de bonnes réponses, puis le temps. Points 5·3·2·1. Noël 2026 : case 22 de l'Avent (à la place de la blague
    des rennes), compte pour le roi de Noël. 2027 : chaque mois du 16 au dernier jour, sur la carte de la fouille du mois.
    ⏱️ DÉROULÉ (Théo, 05/12/2026) : la case ne montre que la règle et « Lancer l'enquête » (comme la fouille). Les questions s'affichent
@@ -14,8 +15,10 @@
    ========================================================================== */
 const ENQ = { srv: null, t: 0, dec: 0, echec: false, occupe: false, sel: {}, ex: null, tic: 0, jeu: null, pause: null };
 const ENQ_NOEL = 202612;
+/** 🔢 08/12/2026 (Théo) : 5 questions pour Noël 2026, 3 par mois en 2027 (le serveur envoie aussi v.n) */
+const ENQ_N_NOEL = 5, ENQ_N_2027 = 3;
 const ENQ_TEASE = "🔎 Ce type d'enquête reviendra chaque mois de 2027, sur la carte du mois.";
-const ENQ_AIDE = "5 questions sur des détails de la carte 3D. Elles s'affichent une à une, sur la carte 3D en plein écran : explore-la pour trouver. " +
+const ENQ_AIDE = "{N} questions sur des détails de la carte 3D. Elles s'affichent une à une, sur la carte 3D en plein écran : explore-la pour trouver. " +
   "Pour chacune, 5 choix et une seule bonne réponse ; une réponse validée est définitive. " +
   "Le chrono ne tourne que pendant les questions : entre deux, la suivante arrive seule en 3 s, sauf si tu touches « ⏸️ Pause » (jamais de pause pendant une question). " +
   "Classement : le plus de bonnes réponses, puis le plus rapide.";
@@ -90,7 +93,9 @@ function enqExemple() {
 }
 
 /* ---------- la case (ou sa fenêtre) : seulement la règle, « Lancer », puis la fin ---------- */
-function enqN(v) { return v.questions ? v.questions.length : v.n || 5; }
+function enqN(v) { return v.questions ? v.questions.length : +v.n || (v.id === ENQ_NOEL ? ENQ_N_NOEL : ENQ_N_2027); }
+/** la règle avec le bon nombre de questions (5 à Noël, 3 en 2027, 2 pour l'exemple inventé) */
+function enqAide(v) { return ENQ_AIDE.replace("{N}", enqN(v)); }
 function enqRepondues(v) { return v.moi ? +v.moi.n || 0 : 0; }
 /** le temps de MES questions : celles répondues + celle en cours (le chrono ne tourne que pendant une question) */
 function enqTemps(v) { if (!v || !v.moi) return 0; if (v.moi.fini) return v.moi.s; const q = v.moi.question; return (+v.moi.temps || 0) + (q && q.depuis ? Math.max(0, (enqMaintenant() - q.depuis) / 1000) : 0); }
@@ -100,7 +105,7 @@ function enqHtml(id) {
   if (!v) return '<p class="av-rang">' + (ENQ.echec ? "📶 L'enquête n'a pas pu être chargée (réseau ?). Elle revient toute seule." : "⏳ L'enquête arrive…") + "</p>";
   if (!v.titre) return '<p class="av-rang">🔒 L\'enquête ouvre le ' + esc(enqJourTxt(v.ouvre)) + ".</p>";
   const tease = v.avent || v.exemple ? '<p class="enq-tease">' + esc(ENQ_TEASE) + "</p>" : "";
-  const regle = '<p class="ori-une">⚠️ Une seule tentative</p><p class="enq-intro">' + (v.carte ? "🗺️ Sur la carte 3D : <b>" + esc(v.carte) + "</b>. " : "") + esc(ENQ_AIDE) + "</p><p class=\"enq-pts\">🏅 " + esc(enqPoints(v)) + "</p>" + tease;
+  const regle = '<p class="ori-une">⚠️ Une seule tentative</p><p class="enq-intro">' + (v.carte ? "🗺️ Sur la carte 3D : <b>" + esc(v.carte) + "</b>. " : "") + esc(enqAide(v)) + "</p><p class=\"enq-pts\">🏅 " + esc(enqPoints(v)) + "</p>" + tease;
   const fini = !!(v.moi && (v.moi.fini || v.finie)), cor = Array.isArray(v.correction) ? v.correction : null;
   if (v.moi && fini && cor && v.questions) {   // ✅ la correction : chaque question, ma réponse (✅ ou ❌ et la bonne réponse), puis le classement en direct
     const n = enqN(v), b = v.moi.bonnes || 0, L = v.questions.map((Q, k) => { const r = (v.moi.reponses || [])[k], ok = r === cor[k];
@@ -176,7 +181,7 @@ const ENQ_LETTRES = "ABCDEFGHIJ";
 /** 📌 le panneau replié (une barre fine) ou déplié : gardé d'une question à l'autre (et d'une ouverture à l'autre) */
 function enqPlie() { if (ENQ.plie === undefined) { try { ENQ.plie = stock.get("versus.enqPlie") === "1"; } catch (e) { ENQ.plie = false; } } return ENQ.plie; }
 /** le panneau de la carte (08/12, capture de Théo en paysage : la question cachait la carte) : couché ou ordinateur, sur le côté droit ;
-    debout, un bandeau en bas. Replié : une barre fine (🔎 Q2/5, chrono, A B C D E, ✓ Valider, « Revoir la question »).
+    debout, un bandeau en bas. Replié : une barre fine (🔎 Q2/3, chrono, A B C D E, ✓ Valider, « Revoir la question »).
     La question (sans pause possible), ou « entre deux questions » (suivante ou pause) */
 /** 🧹 écran net (Théo, 08/12/2026, comme la fouille) : pendant une question, la carte seule (ni barre du haut, ni ✕, ni pastilles des pilotes,
     ni ligne d'état) ; tout revient entre deux questions et à la fin. Classe « net » sur le plein écran (js/4-grandprix.js ne la touche pas) */
@@ -288,9 +293,9 @@ function enqCarte2027(mois, j) {
   if (!(mois >= 202701 && mois <= 202712)) return "";
   const debut = mois * 100 + 16, nom = "L'enquête " + (typeof jxDuMois === "function" ? jxDuMois(mois) : "du mois"), dern = typeof jxDernier === "function" ? jxDernier(mois) : 28;
   const jours = "du 16 au " + dern + " " + (typeof MOIS !== "undefined" ? MOIS[mois % 100 - 1] : "");
-  const tete = '<div class="jxf-h"><b>🔎 L\'enquête du mois</b><small>5 questions sur la carte 3D du mois, une à une, du 16 au dernier jour · le plus de bonnes réponses, puis le plus rapide' + (typeof JX_PTS === "string" ? esc(JX_PTS) : "") + "</small></div>";
+  const tete = '<div class="jxf-h"><b>🔎 L\'enquête du mois</b><small>' + ENQ_N_2027 + ' questions sur la carte 3D du mois, une à une, du 16 au dernier jour · le plus de bonnes réponses, puis le plus rapide' + (typeof JX_PTS === "string" ? esc(JX_PTS) : "") + "</small></div>";
   if (j < debut) return '<section class="jxf jxf-avenir" aria-label="' + esc(nom + " : ouvre le 16") + '">' + tete + '<div class="jxf-l"><span class="jxf-v" aria-hidden="true"><i>🔎</i><span class="jxf-c">🔒 ouvre le 16</span></span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) + "</small><small class=\"jxf-d\">🔒 les questions arrivent ce jour-là</small></span></div></section>";
-  const v = enqDe(mois); let det = "🔎 Ouverte : 5 questions t'attendent", bt = "🔎 Enquêter";
+  const v = enqDe(mois); let det = "🔎 Ouverte : " + (v ? enqN(v) : ENQ_N_2027) + " questions t'attendent", bt = "🔎 Enquêter";
   if (!v && ENQ.srv) det = "⏳ L'enquête de ce mois arrive bientôt";
   else if (v && v.moi && (v.moi.fini || v.finie)) { const k = (v.classement || []).findIndex(x => x.nom === enqMoi()); det = "✅ Fini : " + (v.moi.bonnes || 0) + "/" + enqN(v) + " · " + enqDuree(v.moi.s) + (k >= 0 ? " · " + (k ? k + 1 + "e" : "1er") : ""); bt = "Voir"; }
   else if (v && v.moi) { det = (v.moi.question ? "⏱️ Question en cours : " : "⏸️ En pause : ") + enqRepondues(v) + "/" + enqN(v) + " répondues"; bt = "Reprendre"; }

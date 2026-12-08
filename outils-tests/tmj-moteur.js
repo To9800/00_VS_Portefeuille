@@ -83,7 +83,7 @@ const { chromium, NOMS, ETAT, MJ_ETAT, FINI_JANV, page, allerCourse, allerVitrin
       const j2 = await p.evaluate(() => document.querySelectorAll(".mj-apercu [data-mj-opt]").length);
       await p.evaluate(() => document.querySelector(".mj-apercu [data-mj-fin]").click()); await p.waitForTimeout(900);
       const c = await p.evaluate(() => (document.querySelector(".mj-cer") || {}).textContent || "");
-      ok(/Geste d'aperçu inventé/.test(g) && j2 === 2 && /exemple inventé/.test(c) && /Aucun point/.test(c) && !req.includes("mj:geste") && !req.includes("mj:etat"), "aperçu : on joue, jour suivant, cérémonie d'exemple ; seulement des demandes « aperçu » (jamais un vrai geste) " + JSON.stringify(req.filter(x => x.startsWith("mj"))));
+      ok(/Geste d'aperçu inventé/.test(g) && j2 === 2 && /exemple inventé/.test(c) && /classement des jeux 🎮 : 5·3·2·1/.test(c) && !/Aucun point/.test(c) && !req.includes("mj:geste") && !req.includes("mj:etat"), "aperçu : on joue, jour suivant, cérémonie d'exemple ; seulement des demandes « aperçu » (jamais un vrai geste) " + JSON.stringify(req.filter(x => x.startsWith("mj"))));
     }
     await ctx.close(); }
   // 9. relecture jeu-joueur (25/11) : pastille « à jouer » en haut de la page Course, carte sous la barre d'outils ; Mondes « ✗ Manqué » / « ⏳ En cours » ;
@@ -93,7 +93,7 @@ const { chromium, NOMS, ETAT, MJ_ETAT, FINI_JANV, page, allerCourse, allerVitrin
     const a = await p.evaluate(() => { const c = document.querySelector(".mj-carte"), x = document.querySelector(".mj-aller"); return { apres: c && c.previousElementSibling ? c.previousElementSibling.className : "", x: x ? x.textContent : "", haut: !!(x && x.closest(".gp-atouts") && (x.compareDocumentPosition(document.querySelector("#gp-piste")) & 4)) }; });
     await p.click(".mj-aller"); await p.waitForTimeout(1200);
     const vu = await p.evaluate(() => Math.round(document.querySelector(".mj-carte").getBoundingClientRect().top));
-    ok(/gp-vues2/.test(a.apres) && a.x === "🎲 Mini-jeu du jour à jouer ↓" && a.haut && vu >= -2 && vu < 300, "pastille « 🎲 Mini-jeu du jour à jouer ↓ » en haut, qui descend jusqu'à la carte ; carte sous la barre d'outils de la piste " + JSON.stringify([a, vu]));
+    ok(/gp-vues2/.test(a.apres) && a.x === "🎲 Grand jeu du jour à jouer ↓" && a.haut && vu >= -2 && vu < 300, "pastille « 🎲 Grand jeu du jour à jouer ↓ » en haut, qui descend jusqu'à la carte ; carte sous la barre d'outils de la piste " + JSON.stringify([a, vu]));
     await allerVitrine(p); await p.waitForTimeout(800);
     const m = await p.evaluate(() => [document.querySelector('[data-monde="m-silverstone"] .cc-pied').innerText, document.querySelector('[data-monde="m-djeddah"] .cc-pied').innerText]);
     ok(/✗ Manqué \(80 \/ 120\)/.test(m[0]) && /⏳ En cours · 37 \/ 120/.test(m[1]), "Mondes : « ✗ Manqué (80 / 120) » et « ⏳ En cours · 37 / 120 » " + JSON.stringify(m));
@@ -104,11 +104,12 @@ const { chromium, NOMS, ETAT, MJ_ETAT, FINI_JANV, page, allerCourse, allerVitrin
     ok(/Objectif commun : 37 \/ 120, jusqu'au 28 février/.test(f) && j !== null && j >= -2 && j < 300, "fiche du monde en cours : objectif jusqu'au 28 février, « 🎲 Jouer aujourd'hui » mène à la carte " + j);
     ok(!err.length, "0 erreur JS " + JSON.stringify(err)); await ctx.close(); }
   { const { ctx, p, err } = await page(b, { quand: "2027-02-01T09:00:00", session: { role: "perso", nom: "Clément" }, jusqua: 202701, mj: () => MJ_ETAT(202702, ETAT({ jour: 1 }), [FINI_JANV(["Kévin"], true)]) });
-    await p.evaluate(() => document.querySelectorAll(".tuto, .revel:not(.mj-cer):not(.mj-rev), .regles, .ba").forEach(x => x.remove())); await p.waitForTimeout(5000);
-    const avant = !!(await p.$(".mj-cer"));
+    await p.evaluate(() => document.querySelectorAll(".tuto, .revel:not(.mj-cer):not(.mj-rev):not(.f1-bil), .regles, .ba").forEach(x => x.remove())); await p.waitForTimeout(5000);
+    const avant = !!(await p.$(".mj-cer, .f1-bil"));   // 📬 file du 1er (08/12) : dès 2027, la cérémonie est dans « 🎮 Le bilan des jeux »
     await p.mouse.click(195, 20); await p.waitForTimeout(300); await p.goBack(); await p.waitForTimeout(1500);
-    const st = await p.evaluate(() => ({ cer: !!document.querySelector(".mj-cer"), vu: localStorage.getItem("versus.mjFin.202701"), ici: /index\.html/.test(location.href) }));
-    await p.waitForTimeout(2500); const rev = !!(await p.$(".mj-rev"));
+    const st = await p.evaluate(() => ({ cer: !!document.querySelector(".mj-cer, .f1-bil"), vu: localStorage.getItem("versus.mjFin.202701"), ici: /index\.html/.test(location.href) }));
+    for (let i = 0; i < 20 && !(await p.$(".mj-rev")); i++) { await p.evaluate(() => document.querySelectorAll(".tuto").forEach(x => x.remove())); await p.waitForTimeout(300); }   // 📬 file du 1er : les nouvelles règles du jour passent avant
+    const rev = !!(await p.$(".mj-rev"));
     ok(avant && !st.cer && st.vu === "1" && st.ici && rev && !err.length, "bouton retour pendant la cérémonie : fermée, notée vue, on reste dans l'appli, puis la révélation de février " + JSON.stringify([avant, st, rev]));
     await ctx.close(); }
   await b.close(); fin(ko);

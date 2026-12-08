@@ -29,12 +29,12 @@ async function voir(b, session, quand, force) {
     // les aperçus proposés dans le bloc (admin), par date
     // 08/12/2026 : un seul bouton « Aperçu · Grands jeux » ; ses mois proposés (et octobre, le ticket d'or) sont ceux de sa liste (gjListe, js/9-minijeux.js)
     const ap = []; if (document.querySelector("#regl-adm [data-bamj]") && typeof gjListe === "function") gjListe().filter(x => x.visible).forEach(x => ap.push(x.ticket ? "ticket" : "mj" + (x.mois - 202700)));
-    [["baticket", "ticket"], ["bacirc", "circuits"], ["barideau", "rideau"], ["bafete", "fete"], ["bacoupe", "coupe"], ["baacc", "acc"], ["baavent", "avent"], ["batres", "tresor"]].forEach(([a, n]) => { if (document.querySelector("#regl-adm [data-" + a + "]")) ap.push(n); });
+    [["baticket", "ticket"], ["bacirc", "circuits"], ["barideau", "rideau"], ["bacoupe", "coupe"], ["baacc", "acc"], ["baavent", "avent"], ["batres", "tresor"]].forEach(([a, n]) => { if (document.querySelector("#regl-adm [data-" + a + "]")) ap.push(n); });
     o.apercus = ap; $("#reglages").hidden = true;
     try { ouvrirCircuits2027(); } catch (e) { } await new Promise(r => setTimeout(r, 300)); o.circuits = !!document.querySelector(".circ-gal");
     document.querySelectorAll(".circ-gal").forEach(x => x.remove());
     try { apercuAccessoires(); } catch (e) { } await new Promise(r => setTimeout(r, 200)); o.accessoires = !!document.querySelector(".acc-gal"); document.querySelectorAll(".acc-gal").forEach(x => x.remove());   // v20.59 : planche des accessoires du mois
-    try { apercuFeteChauffe(); } catch (e) { } try { ouvrirApercuTresor(); } catch (e) { } await new Promise(r => setTimeout(r, 300));
+    try { ouvrirApercuTresor(); } catch (e) { } await new Promise(r => setTimeout(r, 300));
     o.tresor = typeof TRESOR_APERCU !== "undefined" && !!TRESOR_APERCU; o.texte = /aperçu admin|🛠️ Admin/.test(document.body.innerText); return o; }, TRACES_ADMIN);
   await ctx.close(); return Object.assign(r, { err });
 }
@@ -51,7 +51,7 @@ async function voir(b, session, quand, force) {
   const c = await voir(b, { role: "admin" }, "2026-11-25T10:00:00", false);
   ok(!c.barre && !c.circuits && !c.accessoires && !c.apercus.length, "admin, mode admin éteint : ni barre ni aperçu (comme un joueur) ; le bloc ne garde que la gestion " + JSON.stringify(c));
   /* v21.65 · chaque aperçu à sa date (heure vraie) */
-  const tous = ["mj1", "mj2", "mj3", "mj4", "mj5", "mj6", "mj7", "mj8", "mj9", "mj11", "mj12", "ticket", "circuits", "rideau", "fete", "coupe", "acc"];
+  const tous = ["mj1", "mj2", "mj3", "mj4", "mj5", "mj6", "mj7", "mj8", "mj9", "mj11", "mj12", "ticket", "circuits", "rideau", "coupe", "acc"];
   const attendu = {
     "2026-12-02T10:00:00": tous.concat(["avent", "tresor"]),
     "2027-01-01T10:00:00": tous.concat(["tresor"]),

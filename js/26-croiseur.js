@@ -358,8 +358,8 @@ function vsCrMoteur_() {
 /* MOTEUR-CROISEUR>> */
 
   const M = vsCrMoteur_(), F = M.F, PAS = M.PAS, VIES = M.VIES;
-  /* drapeau à valider par Théo sur captures (éteint) : 🎭 l'immersion (commandant masqué, respiration lourde, musique qui monte d'une note à chaque blindage) */
-  const CR_IMMERSION = false;
+  /* 🎭 l'immersion (commandant masqué, respiration lourde, musique qui monte d'une note à chaque blindage) : allumée (Théo, 08/12/2026 : « vas-y, mets-le ») */
+  const CR_IMMERSION = true;
   const IMG_MAX = .25, PAS_IMG = 15, LENT_MSG = "📵 Appareil trop lent : ferme d'autres applis puis reprends.";   // rattrapage : 0,25 s de jeu au plus par image (au-delà : pause)
   const MOIS_K = (() => { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; })();
   const CLE_RECORD = "versus.croiseurMeilleur." + MOIS_K;
@@ -602,7 +602,7 @@ function vsCrMoteur_() {
       '<p class="cr-base">❤️ 3 boucliers. Une nouvelle arme toutes les 22 secondes, puis tout à la fois. La partie est la même pour tous : apprends-la !</p>' +
       (pal ? '<p class="cr-pal">🛡️ ' + (pal >= 4 ? "Le croiseur est tombé : bravo à tous ! Il revient pour l'honneur." : pal + " blindage" + (pal > 1 ? "s" : "") + " sur 4 déjà tombé" + (pal > 1 ? "s" : "") + " : le croiseur a changé de couleur.") + "</p>" : "") +
       (K.regle && K.regle.length ? "<details class=\"cr-plus\"><summary>La règle complète</summary><ul>" + K.regle.map(l => "<li>" + esc2(l) + "</li>").join("") + "</ul></details>" : "") +
-      (ap ? '<div class="cr-essais"><small>🧪 Aperçu (à valider) :</small><label><input type="checkbox" data-cr-imm' + (J.imm ? " checked" : "") + '> 🎭 commandant masqué</label></div>' : "") +
+      (ap ? '<div class="cr-essais"><small>🧪 Aperçu :</small><label><input type="checkbox" data-cr-imm' + (J.imm ? " checked" : "") + '> 🎭 commandant masqué</label></div>' : "") +
       '<small>' + (rec ? "🏆 Ton record du mois : " + mille(rec) + " point" + (rec > 1 ? "s" : "") : "Première partie du mois") + (ap ? " · aperçu : rien n'est envoyé" : "") + "</small>" +
       '<button type="button" class="cr-go">🚀 Décoller</button></div>';
     el.classList.add("on"); J.etat = "intro";

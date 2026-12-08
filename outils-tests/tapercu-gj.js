@@ -1,4 +1,4 @@
-/* Test (08/12/2026, Théo : « l'aperçu des mini-jeux est coupé en bas sur iPhone, vraiment bizarre ») · 🎲 Aperçu · Grands jeux (js/9-minijeux.js, apercuMJ).
+/* Test (08/12/2026, Théo : « l'aperçu des mini-jeux est coupé en bas sur iPhone, vraiment bizarre ») · 🎮 Aperçu · Grands jeux (js/9-minijeux.js, apercuMJ).
    Fausses données uniquement (serveur Google intercepté, textes INVENTÉS : jamais les vraies règles, qui vivent dans le dépôt privé).
    1. admin, mode admin allumé : Réglages › 👁️ Aperçus › « Aperçu · Grands jeux » ouvre une page PLEIN ÉCRAN : 12 mois, « ▶ prêt » / « à venir » ;
    2. chaque mois prêt (janvier → juillet) : sa carte du grand jeu en plein écran (badge « rien n'est envoyé »), qui défile jusqu'au bout à 390 × 844 ;
@@ -66,8 +66,8 @@ const signature = (p, ov) => p.evaluate(s => { const l = [...document.querySelec
     const L = await p.evaluate(() => ({ titre: document.querySelector(".mj-apercu .rg-h b").textContent, badge: !!document.querySelector(".mj-apercu .gj-badge"), reglages: !document.querySelector("#reglages") || document.querySelector("#reglages").hidden,
       tuiles: [...document.querySelectorAll(".mj-apercu .gj-t")].map(t => [t.dataset.mjM, t.classList.contains("pret") ? "prêt" : "à venir", t.querySelector(".gj-tx small").textContent]) }));
     const prets = L.tuiles.filter(t => t[1] === "prêt").map(t => +t[0]);
-    ok(L.titre === "🎲 Aperçu · Grands jeux" && L.badge && L.reglages && L.tuiles.length === 12 && prets.join() === "202701,202702,202703,202704,202705,202706,202707,202708,202710" && L.tuiles[0][2] === "Chevaucher le ver",
-      T + "la liste : titre « 🎲 Aperçu · Grands jeux », badge, 12 mois (janvier → août et octobre prêts, le reste à venir), noms des jeux", L);
+    ok(L.titre === "🎮 Aperçu · Grands jeux" && L.badge && L.reglages && L.tuiles.length === 12 && prets.join() === "202701,202702,202703,202704,202705,202706,202707,202708,202710" && L.tuiles[0][2] === "Chevaucher le ver",
+      T + "la liste : titre « 🎮 Aperçu · Grands jeux », badge, 12 mois (janvier → août et octobre prêts, le reste à venir), noms des jeux", L);
     const pe = await pleinEcran(p); ok(pe && pe.x === 0 && pe.y === 0 && pe.w === 390 && pe.h === 844, T + "la liste occupe tout l'écran (plus une feuille qui monte du bas)", pe);
     const bl = await basAtteint(p, ".mj-apercu .gj-corps", ".gj-liste"); ok(bl.ok, T + "liste : le bas est atteignable à 390 × 844", bl);
     if (!sombre) await p.screenshot({ path: path.join(OUT, "1-liste.png") }); else await p.screenshot({ path: path.join(OUT, "1-liste-sombre.png") });

@@ -674,7 +674,7 @@ function htmlCartes(y) {
     // Théo, 26/11 : plus de paragraphe d'explication sous « Mes cartes » : le petit « ? » du titre ouvre la fiche « Les cartes » (reste seulement la note de l'aperçu admin)
     (ap ? '<p class="info">Aperçu : choisis le mois avec les puces ci-dessous ; rien n\'est envoyé.</p>' : "") +
     (ap ? '<div class="gp-mois">' + etapesGP(y).slice(1).map(x => '<button type="button" data-gpcible="' + x.k + '" aria-pressed="' + (x.k === kOuvert) + '">' + esc(moisCourt(x.k)) + "</button>").join("") + "</div>" : "") +
-    '<div class="main-cartes">' + main.map(tuile).join("") + "</div>" + action + htmlProno(y, kOuvert) + htmlRival(y, kOuvert) + htmlVote(y);
+    '<div class="main-cartes">' + main.map(tuile).join("") + "</div>" + action + htmlProno(y, kOuvert) + htmlRival(y, kOuvert);
 }
 /* ---------- Rappels : tant que ta carte du mois n'est pas posée, on te le dit partout ---------- */
 function aujNum() { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
@@ -927,8 +927,6 @@ function brancherStand(v, y) {
     if (Number.isNaN(pole)) { toast("Pole position : saisis un nombre entre −50 et +50 (ex. 1,8)."); return; }
     PRONO_V = null; PRONO_I = null; PRONO_P = null; envoyerProno(y, kOuvert(), vv, ii, pole); });
   v.querySelectorAll("[data-rs]").forEach(b => b.addEventListener("click", () => { RIVAL_CHOIX = b.dataset.rs; rendreTrophees(); }));
-  v.querySelectorAll("[data-vote]").forEach(b => b.addEventListener("click", () => { VOTE_CHOIX = b.dataset.vote; rendreTrophees(); }));
-  const vk = v.querySelector("#vote-ok"); if (vk) vk.addEventListener("click", () => { const c = VOTE_CHOIX || ((D.monVote || {})[y] || {}).c; VOTE_CHOIX = null; if (c) envoyerVote(y, c); });
   const rk = v.querySelector("#rival-ok"); if (rk) rk.addEventListener("click", () => { const r = RIVAL_CHOIX; RIVAL_CHOIX = null; if (r) choisirRival(y, r); });
   const an = v.querySelector("#c-annuler"); if (an) an.addEventListener("click", () => { CARTE_CHOIX = null; GP_RIVAL = null; rendreTrophees(); });
   const re = v.querySelector("#c-reprendre"); if (re) re.addEventListener("click", () => poserCarte(y, kOuvert(), null, null, "base"));

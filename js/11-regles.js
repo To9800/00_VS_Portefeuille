@@ -38,7 +38,7 @@ function rgPrendre(sec, sel, copie) { const e = sec && sec.querySelector(sel); i
 /** une ligne d'une liste courte : icône + texte */
 const rgL = (ico, h, qa, ancre) => '<li' + (qa ? ' data-qa="' + qa + '"' : "") + (ancre ? ' data-ancre="' + ancre + '"' : "") + '><i aria-hidden="true">' + ico + "</i><span>" + h + "</span></li>";
 /** les lignes du tableau (bonus, mois spéciaux) en pastilles : nom + points, et l'explication en petit dessous */
-const RG_QA = { "🏁": "defi", "🔮": "prono", "🅿️": "pole", "🤝": "equipe", "🔥": "serie", "😈": "rival", "🛡️": "regularite", "🗳️": "vote" };
+const RG_QA = { "🏁": "defi", "🔮": "prono", "🅿️": "pole", "🤝": "equipe", "🔥": "serie", "😈": "rival", "🛡️": "regularite" };
 function rgPastilles(sec) {
   const l = sec ? [...sec.querySelectorAll(".rg-tab > div")] : [];
   l.forEach(d => { const b = d.querySelector("b"), k = b && Object.keys(RG_QA).find(e => b.textContent.trim().startsWith(e)); if (k) d.dataset.qa = RG_QA[k]; });
@@ -130,7 +130,7 @@ function rgFiches(tout) {
       return "<p>Chaque mois, une <b>énigme</b> (" + (saison ? "dès le 16" : "dès le 1<sup>er</sup>") + ") et un <b>objet caché</b> dans le décor de la Visite 3D. Touche <b>🔍 Je lance ma recherche</b> quand tu es prêt : le chrono part.</p>" + sch +
         "<p>" + (saison ? "<b>Le 1<sup>er</sup> du classement gagne</b> (moins d'aide d'abord, puis le temps)." : "En décembre, c'est l'<b>entraînement</b> : le 1<sup>er</sup> du classement (moins d'aide d'abord, puis le temps) gagne la plaque dorée Chercheur de Noël.") + " Coincé ? 💡 2<sup>e</sup> indice, 🔎 3<sup>e</sup> indice (certains mois), puis 🌡️ jauge chaud-froid, une par une, quand tu veux : chaque aide te fait passer derrière ceux qui en ont pris moins.</p>"; },
     mj: () => "<p>Chaque univers a sa <b>surprise</b>, dévoilée le 1<sup>er</sup> du mois sur la page Course.</p><p>Un geste par jour au plus, <b>aucun point</b> : des trophées, des surnoms du mois et des objets d'écurie.</p><p>Les tirages sont faits d'avance (chaque mois a son empreinte, dans le détail).</p>",
-    trophees: s => (typeof vitOn === "function" && vitOn()) ? '<ul class="rgt-l">' + rgL("🏆", "<b>Trophées</b> (🏁 Bourse) : 🏅 Succès, 🧤 Gant de l'infini, 💎 Légendes.") + rgL("🎖️", "<b>Butin</b> (🎮 Jeux) : objets des grands jeux, 🗺️ Mondes, 🎫 ticket d'or, 🎅 roi de Noël.") + rgL("🗄️", "<b>Vitrine</b> : tout ce que tu as gagné, ta pièce maîtresse, ta plaque et ses badges.") + rgL("⚔️", "<b>Titres</b> : on se les vole chaque mois (aucun point).", "titres") + "</ul>" : '<ul class="rgt-l">' + rgL("🗺️", "<b>Mondes</b>, 🏅 <b>Succès</b>, 🧤 <b>Gant de l'infini</b>, 💎 <b>Légendes</b> : des trophées et des objets d'écurie, acquis pour toujours.") +
+    trophees: s => (typeof vitOn === "function" && vitOn()) ? '<ul class="rgt-l">' + rgL("🏆", "<b>Trophées</b> (🏁 Bourse) : 🏅 Succès, 🧤 Gant de l'infini, 💎 Légendes" + (typeof legNouvVisible === "function" && legNouvVisible() ? " (👑 millionnaire, 🌿 champion, 🥇 Doublé, 🔥 Remontada, 🔮 Devin)" : "") + ".") + rgL("🎖️", "<b>Butin</b> (🎮 Jeux) : objets des grands jeux, 🗺️ Mondes, 🎫 ticket d'or, 🎅 roi de Noël" + (typeof legNouvVisible === "function" && legNouvVisible() ? ", 🎩 Grand Chelem, 🕵️ Détective, 🗺️ Explorateur, ⭐ Perfection" : "") + ".") + rgL("🗄️", "<b>Vitrine</b> : tout ce que tu as gagné, ta pièce maîtresse, ta plaque et ses badges.") + rgL("⚔️", "<b>Titres</b> : on se les vole chaque mois (aucun point).", "titres") + "</ul>" : '<ul class="rgt-l">' + rgL("🗺️", "<b>Mondes</b>, 🏅 <b>Succès</b>, 🧤 <b>Gant de l'infini</b>, 💎 <b>Légendes</b> : des trophées et des objets d'écurie, acquis pour toujours.") +
       rgL("⚔️", "<b>Titres</b> : on se les vole chaque mois (aucun point).", "titres") + (s.querySelector("#rg-ticket") ? rgL("🎫", "<b>Ticket d'or</b> : en octobre 2027, à la Chocolaterie.") : "") + "</ul>",
     bientot: s => rgPrendre(s, ":scope > ul")
   };
@@ -202,7 +202,6 @@ const RG_AIDES = [
   ['#v-trophees h3.s-h3', "bonus#prono", "beforeend", /Pronostic/],
   ['#v-trophees h3.s-h3', "bonus#defi", "beforeend", /Défi du mois/],
   ['#v-trophees h3.s-h3', "bonus#rival", "beforeend", /Rival/],
-  ['#v-trophees h3.s-h3', "speciaux#vote", "beforeend", /coup de la saison/],
   ['#v-trophees h3.s-h3', "niveaux", "beforeend", /^(Atelier|Niveau d)/],
   ['#v-trophees .ligne-champ > #prono-pole', "bonus#pole", "parent"],
   ['#v-trophees .st-etat .st-h > b', "mois", "titre"],

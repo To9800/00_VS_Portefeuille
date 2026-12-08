@@ -26,7 +26,6 @@ const ETAPES = [
   { id: "defi", jouer: true, ico: "🏁", nom: "Le défi du mois", ouvre: 202701, regle: "championnat", resume: "Chaque mois a son défi (battre le Nasdaq, faire mieux que l'or, finir positif…), annoncé le 20 du mois d'avant : +1 à chaque pilote qui le réussit." },
   { id: "rival", jouer: true, ico: "😈", nom: "Le rival de la saison", ouvre: 202701, regle: "championnat", resume: "Entre le 20 et le 31 décembre, choisis un rival secret. Fin décembre, si tu finis devant lui au championnat : +3. Révélé en décembre." },
   { id: "regularite", ico: "🛡️", nom: "Le trophée de la régularité", ouvre: 202712, regle: "speciaux", resume: "Fin de saison : +3 au pilote qui a fini le moins souvent dernier (départage : le plus de mois positifs)." },
-  { id: "vote", ico: "🗳️", nom: "Le vote de fin de saison", ouvre: 202712, regle: "speciaux", resume: "Du 1er au 31 décembre, vote pour « le coup de la saison » (pas pour toi). Résultat le 1er janvier : le gagnant reçoit la plaque « Coup de la saison »." },
   { id: "equipe", ico: "🤝", nom: "Le bonus d'équipe", ouvre: 202701, regle: "championnat", resume: "Si tous les pilotes battent le S&P 500 le même mois : +1 pour chacun." },
   { id: "serie", ico: "🔥", nom: "La série", ouvre: 202701, regle: "championnat", resume: "+1 à chaque 3e mois d'affilée sans finir dernier (3 mois, 6 mois…). La série repart de zéro dès que tu finis dernier ou que tu n'as pas de relevé ce mois-là." },
   { id: "finale", ico: "🏆", nom: "La Finale", ouvre: 202712, regle: "speciaux", resume: "Décembre, dernier mois de la saison : les points de place comptent double pour tout le monde." },
@@ -151,7 +150,6 @@ const NV_CARTES = {
   equipe: { t: "Le bonus d'équipe", ph: "Tout le monde bat le S&P le même mois", g: "+1 chacun" },
   serie: { t: "La série", ph: "Trois mois d'affilée sans finir dernier", g: "+1" },
   regularite: { t: "La régularité", ph: "Le moins souvent dernier de la saison", g: "+3" },
-  vote: { t: "Le vote", ph: "Élis le coup de la saison (pas toi)", g: "🏅" },
   finale: { t: "La Finale", ph: "Décembre : les points de place comptent double", g: "×2" },
   duels: { t: "Les duels", ph: "Défie un rival : le meilleur lui prend un point", g: "+1" },
   niveaux: { t: "Les niveaux", ph: "Tes points donnent de l'XP, puis des cartes", g: "⭐" },
@@ -401,30 +399,9 @@ async function choisirRival(y, r) {
   else toast(rep.message || "Choix impossible.");
   rendreTrophees();
 }
-let PRONO_V = null, PRONO_I = null, PRONO_P = null, RIVAL_CHOIX = null, VOTE_CHOIX = null;
-/* ---------- 🗳️ Vote de fin de saison (V13.9) ---------- */
-function voteOuvert(y) { const a = aujNum(); return a >= y * 10000 + 1201 && a <= y * 10000 + 1231; }   // Théo (26/11) : dès le 1er décembre (avant : le 2)
-function htmlVote(y) {
-  const qui = moiPilote(); if (!qui || estChauffe(y) || !regleVisible("vote") || !regleActive("vote", y * 100 + 12)) return "";
-  const res = (D.votes || {})[y] || {}, mon = apercuSaison() ? (JSON.parse(stock.get("versus.voteApercu") || "{}"))[y] : ((D.monVote || {})[y]);
-  if (res.gagnants && res.gagnants.length) return '<p class="info">🗳️ <b>Coup de la saison ' + y + "</b> : " + res.gagnants.map(n => "<b>" + esc(n) + "</b> (" + res.voix[n] + " voix)").join(" et ") + ". Plaque « Coup de la saison » débloquée.</p>";
-  if (!voteOuvert(y)) return "";
-  const c = VOTE_CHOIX || (mon && mon.c) || null, autres = D.personnes.map(p => p.nom).filter(n => n !== qui);
-  return '<div><h3 class="s-h3">🗳️ Le coup de la saison <small>' + y + "</small></h3></div>" +
-    '<div class="c-action duel"><p>Qui a fait <b>le plus beau coup</b> de la saison (la plus belle remontée, le Pari le plus osé…) ? Vote pour un autre pilote, jusqu\'au 31 décembre. Secret jusqu\'au 1<sup>er</sup> janvier ; le gagnant reçoit la plaque <b>« Coup de la saison »</b>.' + (res.participants ? " " + res.participants + " vote" + (res.participants > 1 ? "s" : "") + " déjà." : "") + "</p>" +
-    '<div class="chips" role="group" aria-label="Coup de la saison">' + autres.map(n => '<button class="chip" type="button" data-vote="' + esc(n) + '" aria-pressed="' + (c === n) + '">' + esc(n) + "</button>").join("") + "</div>" +
-    (mon && mon.c && !VOTE_CHOIX ? "<p>✓ Tu as voté pour <b>" + esc(mon.c) + "</b>.</p>" : '<button class="btn acc" type="button" id="vote-ok"' + (c ? "" : " disabled") + ">Voter" + (c ? " pour " + esc(c) : "") + "</button>") + "</div>";
-}
-async function envoyerVote(y, c) {
-  const qui = moiPilote();
-  if (apercuSaison()) { const a = JSON.parse(stock.get("versus.voteApercu") || "{}"); a[y] = { c }; stock.set("versus.voteApercu", JSON.stringify(a)); toast("Aperçu : vote enregistré sur cet appareil."); rendreTrophees(); return; }
-  if (SOURCE !== "api") { toast("Vote indisponible hors connexion."); return; }
-  if (simulation()) { toast(MSG_SIMULATION); return; }
-  const rep = await posterAdmin({ action: "vote", personne: qui, saison: y, cible: c });
-  if (rep.ok) { D.monVote = D.monVote || {}; D.monVote[y] = rep.monVote; if (rep.votes) D.votes = rep.votes; toast(rep.message || "Vote enregistré."); }
-  else toast(rep.message || "Vote impossible.");
-  rendreTrophees();
-}
+let PRONO_V = null, PRONO_I = null, PRONO_P = null, RIVAL_CHOIX = null;
+/* 🗳️ Le vote de fin de saison (« le coup de la saison », V13.9) est SUPPRIMÉ (Théo, 08/12/2026 : « ça alourdit l'appli pour pas grand-chose ») ;
+   personne ne l'avait gagné. Côté serveur, l'action « vote » reste en place, inutilisée. */
 /** 🏁 Défi du mois (V15) : affiché dès l'ouverture de la fenêtre (le 20 du mois d'avant) */
 function htmlDefi(y, kOuvert) {
   if (!kOuvert || estChauffe(y) || !regleVisible("defi") || !regleActive("defi", kOuvert)) return "";
@@ -950,7 +927,7 @@ function htmlRegles(tout, modeReserve) {
   const vu = id => !secret && (modeReserve || (tout && !enReserve(etape(id))) || regleVisible(id));
   const vP = vu("pioche"), vN = vu("niveaux"), vA = vu("atelier"), vM = vu("monaco"), vF = vu("finale"), vS = vu("gpspeciaux");
   const vB = ["prono", "pole", "defi", "rival", "equipe", "serie", "regularite"].some(vu), bientot = tout || modeReserve || (!saisonJouee() && !estAdmin()) ? [] : etapesJeu().filter(e => !regleVisible(e.id));   // v17.8 (Théo) : rien de « Bientôt » pour les joueurs avant la saison
-  const base = !tout && !modeReserve && basesSeules(), ecuDec = base && typeof ecurieOuverte === "function" && ecurieOuverte(), vSp = vM || vS || vF || vu("vote");   // V16.23 : pendant la chauffe, les règles ne montrent que les bases
+  const base = !tout && !modeReserve && basesSeules(), ecuDec = base && typeof ecurieOuverte === "function" && ecurieOuverte(), vSp = vM || vS || vF;   // V16.23 : pendant la chauffe, les règles ne montrent que les bases
   // v17.5 · univers 2027 gardés secrets jusqu'au 31/12 23:59 : seulement janvier (à partir du 20/12) ; l'admin (« tout », réserve, aperçu) voit tout
   const univ = tout || modeReserve || saisonJouee(), univJanv = univ || (janvierAnnonce() && !secret);
   const sommaire = [["essentiel", "L'essentiel"], ["champ", "Points"], ["cartes", "Cartes"]].concat(vB ? [["bonus", "Bonus"]] : [], vSp ? [["speciaux", "Mois spéciaux"]] : [], vu("pieges") ? [["pieges", "Pièges"]] : [], vP ? [["pioche", "Rattrapage"]] : [], vN ? [["niveaux", "Niveaux"]] : [], [["gp", base ? "La course" : "Course et trophées"]], bientot.length ? [["bientot", "🎁 Bientôt"]] : []);
@@ -987,7 +964,7 @@ function htmlRegles(tout, modeReserve) {
       (vS && univJanv ? "<div><b>🪱 Le Chevaucheur des sables</b><span>janvier : le vainqueur du mois</span><em>+2</em></div>" : "") + (vS && univ ? "<div><b>🦸 Le Rassemblement des héros</b><span>décembre (avec la Finale) : le 🎯</span><em>vaut +2</em></div>" : "") +   // v20.24 : rien sur la Finale avant la saison
       (vM && !univ ? "<div><b>🌑 L'éclipse</b><span>un mois de la saison : le dernier du championnat (2 points de place au moins)</span><em>place ×2</em></div>" : "") +
       (vF ? "<div><b>🏆 Finale</b><span>décembre : tout le monde</span><em>place ×2</em></div>" : "") +
-      (vu("vote") ? "<div><b>🗳️ Vote</b><span>1er → 31 décembre : « le coup de la saison » (pas pour soi)</span><em>plaque</em></div>" : "") + "</div>")) +
+      "</div>")) +
     (vu("pieges") ? s("pieges", "🪤", "Les pièges des circuits", "<p>Les autres mois, le circuit a son <b>piège</b> : une petite règle qui ne vaut que ce mois-là. Il s'affiche dès le 20 du mois d'avant (Stand et Classement).</p>" +
       '<div class="rg-tab">' + CAL_GP.filter((id, i) => PIEGES[id] && (univ || (univJanv && i === 0))).map(id => "<div" + (cNow && circuitDe(kNow) === id && !cNow.spe ? ' class="actuel"' : "") + "><b>" + GPS[id].drap + " " + esc(GPS[id].ville) + "</b><span>" + PIEGES[id].ico + " <b>" + esc(PIEGES[id].nom) + "</b> : " + esc(PIEGES[id].txt) + "</span><em>" + esc(moisCourt(y * 100 + CAL_GP.indexOf(id) + 1).replace(/ \d+$/, "")) + "</em></div>").join("") + "</div>" +
       (univ ? '<p class="rg-note">Le Côté obscur tombe en juin, sur la Bataille spatiale.</p>' : '<p class="rg-note">Janvier n\'a pas de piège : c\'est un mois spécial (le vainqueur du mois marque +2). Les autres circuits et leurs pièges se dévoilent plus tard.</p>')) : "") +
@@ -999,7 +976,7 @@ function htmlRegles(tout, modeReserve) {
       "<ul><li><b>Course</b> : une manche par mois sur un circuit à thème, départ dans l'ordre du championnat, le meilleur du mois boucle le tour.</li>" +
       (typeof svgSchemaCourse === "function" ? '<li class="rg-schema"><b>📐 Pendant le mois, en direct</b>' + svgSchemaCourse() + "</li>" : "") +   // v20.47 (Théo) : un schéma plutôt qu'un pavé
       (base ? (ecuDec ? '<li id="rg-ecurie"><b>Écurie</b> (ouverte depuis le ' + jourEcurie(true) + ') : casque, livrée, traînée, numéro… purement cosmétique, ta voiture les porte en course. Jusqu\'au 31 décembre, les objets de départ ; de nouveaux objets se gagneront tout au long de 2027.</li>' : "") + (typeof regleTresor === "function" ? regleTresor() : "") + "</ul>" : '<li id="rg-ecurie"><b>Écurie</b> : casque, livrée, klaxon… purement cosmétique (ta voiture la porte en course), débloqué par les mondes, les succès, le Gant et les légendes (touche « ? » sur un objet pour savoir d\'où il vient).</li>' +
-      (typeof vitOn === "function" && vitOn() ? '<li id="rg-defis"><b>🏆 Trophées</b> (🏁 Bourse) : 🏅 <b>Succès</b> (12 objectifs visibles : l\'objet pour chacun qui réussit, l\'exclusif doré pour le premier), 🧤 <b>Gant de l\'infini</b> (6 pierres, qui brillent aussi sur ta voiture), 💎 <b>Légendes</b> (un seul gagnant : 👑 premier millionnaire, montant jamais montré ; 🌿 premier champion ; 🗳️ coup de la saison). À part : ⚔️ <b>titres</b> qu\'on se vole chaque mois (aucun point).</li>' + '<li id="rg-butin"><b>🎖️ Butin</b> (🎮 Jeux) : les objets des grands jeux, 🗺️ <b>Mondes</b> (un par univers : réussissez ensemble l\'objectif commun du grand jeu du mois et chacun gagne le trophée et ses objets ; le meilleur du mois gagne son surnom du mois et un objet exclusif doré) et 💎 <b>Légendes des jeux</b> (🎫 ticket d\'or, 🎅 roi des jeux de Noël).</li>' + '<li id="rg-vitrine"><b>🗄️ Vitrine</b> : tout ce que tu as gagné, réuni ; ta ⭐ pièce maîtresse (en grand sur ta fiche), ta plaque et son médaillon (le petit rond à côté de ton nom), tes badges. Tout reste acquis pour toujours, sauf les titres.</li>' : '<li id="rg-defis"><b>Trophées</b> : 🗺️ <b>Mondes</b> (un par univers : réussissez ensemble l\'objectif commun du grand jeu du mois et chacun gagne le trophée et ses objets ; le meilleur du mois gagne son surnom du mois et un objet exclusif doré), 🏅 <b>Succès</b> (12 objectifs visibles : l\'objet pour chacun qui réussit, l\'exclusif doré pour le premier), 🧤 <b>Gant de l\'infini</b> (6 pierres, qui brillent aussi sur ta voiture), 💎 <b>Légendes</b> (un seul gagnant : 👑 premier millionnaire, montant jamais montré ; 🌿 premier champion ; 🗳️ coup de la saison ; 🎫 ticket d\'or). À part : ⚔️ <b>titres</b> qu\'on se vole chaque mois (aucun point). Tout reste acquis pour toujours, sauf les titres.</li>') + (typeof regleTresor === "function" ? regleTresor() : "") + (typeof regleTicket === "function" ? regleTicket() : "") + (typeof regleMJ === "function" ? regleMJ() : "") + '</ul>')) +
+      (typeof vitOn === "function" && vitOn() ? '<li id="rg-defis"><b>🏆 Trophées</b> (🏁 Bourse) : 🏅 <b>Succès</b> (12 objectifs visibles : l\'objet pour chacun qui réussit, l\'exclusif doré pour le premier), 🧤 <b>Gant de l\'infini</b> (6 pierres, qui brillent aussi sur ta voiture), 💎 <b>Légendes</b> (un seul gagnant : 👑 premier millionnaire, montant jamais montré ; 🌿 premier champion" + (typeof legNouvVisible === "function" && legNouvVisible() ? " ; 🥇 le Doublé (Bourse et jeux la même saison) ; 🔥 Remontada (dernier fin juin, champion en décembre) ; 🔮 le Devin (3 pronostics parfaits d\'affilée)" : "") + "). À part : ⚔️ <b>titres</b> qu\'on se vole chaque mois (aucun point).</li>' + '<li id="rg-butin"><b>🎖️ Butin</b> (🎮 Jeux) : les objets des grands jeux, 🗺️ <b>Mondes</b> (un par univers : réussissez ensemble l\'objectif commun du grand jeu du mois et chacun gagne le trophée et ses objets ; le meilleur du mois gagne son surnom du mois et un objet exclusif doré) et 💎 <b>Légendes des jeux</b> (🎫 ticket d\'or, 🎅 roi des jeux de Noël" + (typeof legNouvVisible === "function" && legNouvVisible() ? ", 🎩 Grand Chelem, 🕵️ Détective 2027, 🗺️ Explorateur, ⭐ la Perfection" : "") + ").</li>' + '<li id="rg-vitrine"><b>🗄️ Vitrine</b> : tout ce que tu as gagné, réuni ; ta ⭐ pièce maîtresse (en grand sur ta fiche), ta plaque et son médaillon (le petit rond à côté de ton nom), tes badges. Tout reste acquis pour toujours, sauf les titres.</li>' : '<li id="rg-defis"><b>Trophées</b> : 🗺️ <b>Mondes</b> (un par univers : réussissez ensemble l\'objectif commun du grand jeu du mois et chacun gagne le trophée et ses objets ; le meilleur du mois gagne son surnom du mois et un objet exclusif doré), 🏅 <b>Succès</b> (12 objectifs visibles : l\'objet pour chacun qui réussit, l\'exclusif doré pour le premier), 🧤 <b>Gant de l\'infini</b> (6 pierres, qui brillent aussi sur ta voiture), 💎 <b>Légendes</b> (un seul gagnant : 👑 premier millionnaire, montant jamais montré ; 🌿 premier champion" + (typeof legNouvVisible === "function" && legNouvVisible() ? " ; 🥇 le Doublé (Bourse et jeux la même saison) ; 🔥 Remontada (dernier fin juin, champion en décembre) ; 🔮 le Devin (3 pronostics parfaits d\'affilée)" : "") + " ; 🎫 ticket d\'or). À part : ⚔️ <b>titres</b> qu\'on se vole chaque mois (aucun point). Tout reste acquis pour toujours, sauf les titres.</li>') + (typeof regleTresor === "function" ? regleTresor() : "") + (typeof regleTicket === "function" ? regleTicket() : "") + (typeof regleMJ === "function" ? regleMJ() : "") + '</ul>')) +
     (bientot.length ? s("bientot", "🎁", "Bientôt", "<ul>" + bientot.map(e => "<li>" + (estAdmin() ? '<button type="button" class="lien" data-etape="' + e.id + '">🔒 ' + esc(e.nom) + "</button>" : e.ico + " <b>" + esc(e.nom) + "</b>") + " · " + esc(moisEtape(e)) + "</li>").join("") + "</ul>") : "");
 }
 /* ouvrirRegles (sommaire en tuiles, fiches courtes, « ? » d'aide) : voir js/11-regles.js */

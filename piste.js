@@ -13487,11 +13487,14 @@
     const pal = { sabre: [[1, .16, .22], [1, .86, .86]], pointilles: [c, mel(c, W, .5)], ruban: [c, mel(c, W, .55)], fumee: [[.72, .75, .79], [.86, .88, .9]], glitch: [[1, .23, .83], [.23, .91, 1]],
       flammes: [[1, .45, .1], [1, .85, .25]], turbo: [[.35, .72, 1], [.8, .95, 1]], arcenciel: [[1, .35, .37], [.3, .6, 1]], comete: [c, mel(c, W, .6)], supernova: [[.62, .52, 1], [1, 1, 1]],
       etincelles: [[1, .85, .3], [1, 1, .7]], flocons: [[.8, .92, 1], [1, 1, 1]], halo: [c, mel(c, W, .3)], cables: [[.62, .68, .76], [.86, .9, .96]], double: [c, mel(c, W, .3)],
+      // 💎 v22.41 · les traînées des nouvelles Légendes (Théo, 08/12/2026) : uniques, bien visibles en course
+      doublor: [[1, .78, .25], [1, .95, .7]], brasier: [[1, .3, .06], [1, .82, .3]], oracle: [[.55, .36, 1], [.6, .95, 1]], filantes: [[1, .9, .45], [1, 1, 1]],
+      empreintes: [[.18, .77, .71], [.86, 1, .97]], sentier: [[.84, .16, .22], [1, .9, .75]], parfaite: [[.85, .92, 1], [1, 1, 1]],
       simple: [mel(base, W, .2), mel(base, W, .65)] }[t] || [c, mel(c, W, .4)];
-    const larg = { simple: .3, comete: .66, supernova: .66, fumee: .66, sabre: .28, pointilles: .3, ruban: .46, cables: .1, double: .15 }[t] || .46;
-    const alpha = { simple: .42, sabre: .95, pointilles: .8, ruban: .7, fumee: .26, cables: .85, double: .65 }[t] || .62;
-    const long = { simple: .8, comete: 1.4, supernova: 1.3, fumee: 1.2, sabre: 1.1 }[t] || 1;
-    const brins = t === "cables" ? [-.7, .7] : t === "double" ? [-.5, .5] : [0];
+    const larg = { simple: .3, comete: .66, supernova: .66, fumee: .66, sabre: .28, pointilles: .3, ruban: .46, cables: .1, double: .15, doublor: .16, brasier: .72, oracle: .52, filantes: .3, empreintes: .18, sentier: .22, parfaite: .12 }[t] || .46;
+    const alpha = { simple: .42, sabre: .95, pointilles: .8, ruban: .7, fumee: .26, cables: .85, double: .65, doublor: .9, brasier: .78, oracle: .72, filantes: .9, empreintes: .82, sentier: .86, parfaite: .95 }[t] || .62;
+    const long = { simple: .8, comete: 1.4, supernova: 1.3, fumee: 1.2, sabre: 1.1, doublor: 1.25, brasier: 1.45, oracle: 1.3, filantes: 1.35, parfaite: 1.6 }[t] || 1;
+    const brins = t === "cables" ? [-.7, .7] : t === "double" || t === "doublor" ? [-.5, .5] : t === "empreintes" ? [-.4, .4] : [0];
     return { t, a: pal[0], b: pal[1], larg, alpha, long, brins };
   }
 
@@ -14277,7 +14280,15 @@
     sabre: [["#FF2A3A", 7, .3], ["#FF4A55", 3.2, .95], ["#FFFFFF", 1.2, 1]], glitch: [["#FF3BD4", 2.6, .85, "4 3", -2.4], ["#3BE8FF", 2.6, .85, "3 4", 2.4], ["#F7F24A", 1.3, .9, "2 6"]],
     flocons: [["#BFE6FF", 5, .35], ["#FFFFFF", 3.2, .95, "0.1 5.5"]],
     pointilles: [["c", 3.6, .95, "0.1 5"]], double: [["c", 1.7, .9, null, -2.6], ["c", 1.7, .9, null, 2.6]], ruban: [["c", 5.2, .5, "8 3"], ["#FFFFFF", 1.1, .75, "8 3"]],
-    fumee: [["#AEB5BE", 8, .22], ["#D9DEE4", 4, .3]] };   // v20.68 · traînées de départ   // v20.61 · Sabre lumineux, Faille ; Flocons (souvenir du tour de chauffe)
+    fumee: [["#AEB5BE", 8, .22], ["#D9DEE4", 4, .3]],
+    // 💎 v22.41 · les traînées des nouvelles Légendes (Théo, 08/12/2026)
+    doublor: [["#F7CF55", 2.2, .95, null, -2.6], ["#F7CF55", 2.2, .95, null, 2.6], ["#FFF6CC", .9, 1, null, -2.6], ["#FFF6CC", .9, 1, null, 2.6]],
+    brasier: [["#C8200A", 8.4, .35], ["#FF5A1F", 5, .8], ["#FFD23F", 2, .95]],
+    oracle: [["#8A5CFF", 7.4, .32], ["#B9F3FF", 2.6, .95, "0.1 5"]],
+    filantes: [["#FFE27A", 3.2, .5], ["#FFFFFF", 3.6, .95, "0.1 6"]],
+    empreintes: [["#2EC4B6", 3, .9, "2 5", -2], ["#2EC4B6", 3, .9, "2 5", 2]],
+    sentier: [["#FFE8C8", 4.2, .5], ["#D62839", 2.2, .95, "5 4"]],
+    parfaite: [["#DDE8FF", 5.4, .35], ["#FFFFFF", 1.5, 1]] };   // v20.68 · traînées de départ   // v20.61 · Sabre lumineux, Faille ; Flocons (souvenir du tour de chauffe)
   function traineeSvg2D(v, k, parent) {
     const S = v.ecurie && TR_2D[v.trainee]; if (!S) return null;
     return S.map(([col, w, op, dash, dec], i) => { const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("fill", "none"); p.setAttribute("stroke", col === "c" ? v.couleur : col); p.setAttribute("stroke-width", (w * k).toFixed(2));

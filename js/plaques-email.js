@@ -81,7 +81,7 @@ const PE_EMB = {
     '<path d="M6 13H34V17.4A2.6 2.6 0 0 0 34 22.6V27H6V22.6A2.6 2.6 0 0 0 6 17.4Z" fill="' + m + '" stroke="' + k + '" stroke-width=".6"/>' +
     '<path d="M12 13.6V26.4" stroke="' + k + '" stroke-width=".7" stroke-dasharray="1.2 1"/><rect x="14.4" y="15.4" width="17.4" height="9.2" rx=".8" fill="none" stroke="' + k + '" stroke-width=".45" opacity=".8"/>' +
     '<path d="' + peEtoile(23.1, 20, 3.6, 1.5, 5) + '" fill="#FFF6D0" stroke="' + k + '" stroke-width=".4"/><path d="M8 16.6V23.4" stroke="#FFF6D0" stroke-width=".5" opacity=".7"/></g>' },
-  /* Coup de la saison · couronne de lauriers ouverte et l'éclair du coup de génie */
+  /* 🥇 Le Doublé (v22.41 ; avant : le Coup de la saison, supprimé) · couronne de lauriers ouverte et l'éclair */
   laurier: { dessin: (u, m, k) => {
     let s = ""; const feuille = (x, y, a) => '<path d="M0 0C1.2-1.6 3.6-1.8 4.8 0 3.6 1.8 1.2 1.6 0 0Z" transform="translate(' + peF(x) + " " + peF(y) + ") rotate(" + a + ')" fill="' + m + '" stroke="' + k + '" stroke-width=".35"/>';
     let g = ""; for (let i = 0; i < 7; i++) { const t = 104 + i * 19, r = t * Math.PI / 180, x = 20 + 11.6 * Math.cos(r), y = 21 + 11.6 * Math.sin(r);
@@ -228,6 +228,35 @@ const PE_EMB = {
     let s = '<circle cx="20" cy="20" r="10" fill="none" stroke="' + k + '" stroke-width="3.4" opacity=".55"/><circle cx="20" cy="20" r="10" fill="none" stroke="' + m + '" stroke-width="2.4"/>';
     for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5 - Math.PI / 2; s += '<path d="M20 20L' + peF(20 + 9 * Math.cos(a)) + " " + peF(20 + 9 * Math.sin(a)) + '" stroke="' + m + '" stroke-width="1.6"/>'; }
     return s + '<circle cx="20" cy="20" r="2.6" fill="' + m + '" stroke="' + k + '" stroke-width=".5"/>'; } },
+  /* 💎 v22.41 (Théo, 08/12/2026) · les emblèmes des nouvelles Légendes */
+  /* 🔥 Remontada : la flèche qui remonte du fond, jusqu'au sommet */
+  fleche: { dessin: (u, m, k) =>
+    '<path d="M9 31C13 31 15 27 17 22S21 13 26 11" fill="none" stroke="' + k + '" stroke-width="4.2" stroke-linecap="round" opacity=".5" transform="translate(.5 .7)"/>' +
+    '<path d="M9 31C13 31 15 27 17 22S21 13 26 11" fill="none" stroke="url(#' + u + 'fr)" stroke-width="3" stroke-linecap="round"/>' +
+    '<path d="M22.6 7.6 31.6 9.4 26.8 17.2Z" fill="' + m + '" stroke="' + k + '" stroke-width=".6" stroke-linejoin="round"/><circle cx="9" cy="31" r="2.2" fill="' + m + '" stroke="' + k + '" stroke-width=".5"/>',
+    defs: u => peLg(u, "fr", [[0, "#B8300A"], [.5, "#FF8A1A"], [1, "#FFE38A"]], 'x1="0" y1="1" x2="1" y2="0"') },
+  /* 🔮 Le Devin : la boule de cristal sur son socle, une étoile qui y brille */
+  cristal: { dessin: (u, m, k) =>
+    '<path d="M12.4 30.6H27.6L25.6 26.4H14.4Z" fill="' + m + '" stroke="' + k + '" stroke-width=".6" stroke-linejoin="round"/><path d="M11 33H29" stroke="' + m + '" stroke-width="2.2" stroke-linecap="round"/>' +
+    '<circle cx="20" cy="17.6" r="9.6" fill="url(#' + u + 'cb)" stroke="' + k + '" stroke-width=".7"/><path d="' + peEtoile(20, 18, 3.6, 1.3, 4, -90) + '" fill="#FFF6D0"/>' +
+    '<path d="M14 13.4C15.4 10.6 18 9.4 20.6 9.6" stroke="#fff" stroke-width="1" fill="none" stroke-linecap="round" opacity=".85"/>',
+    defs: u => peRg(u, "cb", [[0, "#E8DCFF"], [.55, "#8A5CFF"], [1, "#2A0E6E"]]) },
+  /* 🎩 Grand Chelem : le haut-de-forme et son ruban */
+  chapeau: { dessin: (u, m, k) =>
+    '<path d="M8 28.4C12 31.2 28 31.2 32 28.4 31 26.6 9 26.6 8 28.4Z" fill="' + m + '" stroke="' + k + '" stroke-width=".6"/>' +
+    '<path d="M13 27.4V12.2C16 10.6 24 10.6 27 12.2V27.4C24 28.6 16 28.6 13 27.4Z" fill="url(#' + u + 'ch)" stroke="' + k + '" stroke-width=".6"/>' +
+    '<path d="M13 22.6C16 24 24 24 27 22.6V25.4C24 26.8 16 26.8 13 25.4Z" fill="' + m + '" stroke="' + k + '" stroke-width=".5"/><path d="M15 13.4V21" stroke="#fff" stroke-width=".8" opacity=".35"/>',
+    defs: u => peLg(u, "ch", [[0, "#4A505C"], [.5, "#1A1D24"], [1, "#05060A"]], 'x1="0" y1="0" x2="1" y2="0"') },
+  /* 🕵️ Détective : la loupe sur une empreinte */
+  loupe: { dessin: (u, m, k) =>
+    [[13.2, 26, 1.6], [12, 22.6, 1.1], [14.6, 22.2, 1.1], [16.6, 23.4, 1]].map(([x, y, r]) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + m + '" opacity=".7"/>').join("") +
+    '<path d="M24.4 24.4 31.4 31.4" stroke="' + k + '" stroke-width="4.6" stroke-linecap="round"/><path d="M24.4 24.4 31.4 31.4" stroke="' + m + '" stroke-width="3" stroke-linecap="round"/>' +
+    '<circle cx="19.4" cy="19.4" r="7.4" fill="url(#' + u + 'lp)" stroke="' + m + '" stroke-width="2.2"/><path d="M15.6 16.6C16.6 14.8 18.4 14 20.2 14.2" stroke="#fff" stroke-width=".9" fill="none" stroke-linecap="round"/>',
+    defs: u => peRg(u, "lp", [[0, "#E9FFFB", .9], [1, "#9FE3D8", .55]]) },
+  /* ⭐ La Perfection : l'étoile à cinq branches, pleine, et son éclat */
+  parfaite: { dessin: (u, m, k) =>
+    '<path d="' + peEtoile(20.5, 21.3, 12, 5, 5) + '" fill="' + k + '" opacity=".5"/><path d="' + peEtoile(20, 20.6, 12, 5, 5) + '" fill="' + m + '" stroke="' + k + '" stroke-width=".6" stroke-linejoin="round"/>' +
+    '<path d="' + peEtoile(20, 20.6, 5.4, 2.2, 5) + '" fill="#FFFFFF" opacity=".85"/>' },
   /* recrue : deux chevrons */
   chevrons: { dessin: (u, m, k) => '<path d="M11 19 20 13 29 19M11 26 20 20 29 26" fill="none" stroke="' + k + '" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" opacity=".5" transform="translate(.4 .6)"/><path d="M11 19 20 13 29 19M11 26 20 20 29 26" fill="none" stroke="' + m + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' }
 };
@@ -290,7 +319,14 @@ const PE_DEF = {
   hiverdore: { n: 3, metal: "or", disque: "glace", emb: "flocon", email: "glace", nom: "Hiver 2026", or: true },
   roinoel26: { n: 4, metal: "or", disque: "rubis", emb: "sapin", email: "rubis", nom: "Roi de Noël 2026" },
   ticketor: { n: 4, metal: "or", disque: "choco", emb: "ticket", email: "choco", nom: "Ticket d'or" },
-  coupsaison: { n: 4, metal: "or", disque: "amethyste", emb: "laurier", email: "amethyste", nom: "Coup de la saison" },
+  /* 💎 v22.41 (Théo, 08/12/2026) · les plaques des nouvelles Légendes (n4 : or massif). Le 🗳️ Coup de la saison est supprimé (personne ne l'avait). */
+  doublee: { n: 4, metal: "or", disque: "amethyste", emb: "laurier", email: "amethyste", nom: "Le Doublé" },
+  comeback: { n: 4, metal: "or", disque: "braise", emb: "fleche", email: "braise", nom: "Remontada", serre: true },
+  devin: { n: 4, metal: "or", disque: "nuitbleue", emb: "cristal", email: "nuitbleue", nom: "Le Devin", l2: true },
+  chelem: { n: 4, metal: "or", disque: "rubis", emb: "chapeau", email: "rubis", nom: "Grand Chelem" },
+  detective27: { n: 4, metal: "or", disque: "sarcelle", emb: "loupe", email: "sarcelle", nom: "Détective 2027" },
+  explorateur: { n: 4, metal: "or", disque: "parchemin", emb: "carte", email: "sapin", nom: "Explorateur", serre: true },
+  perfection: { n: 4, metal: "or", disque: "azur", emb: "parfaite", email: "azur", nom: "La Perfection" },
   /* 🎲 « Meilleur du mois » : une plaque, douze émaux (un par mini-jeu, MJ_OBJETS de js/9-minijeux.js ; les identifiants d'avant restent ses variantes) */
   epice: { n: 3, metal: "or", disque: "sable", emb: "dune", email: "sable", nom: "Meilleur de janvier" },
   voliere: { n: 3, metal: "or", disque: "nuitbleue", emb: "chouette", email: "nuitbleue", nom: "Meilleur de février" },
@@ -324,7 +360,7 @@ function peHtml(id, o) {
   o = o || {}; const d = PE_DEF[id]; if (!d) return "";
   const u = "pe" + (++PE_UID), dd = Object.assign({}, d, { disque: PE_DISQUE[d.disque] || PE_DISQUE.acier });
   const med = d.sceau ? peSceau(u, d) : peMedaillon(u, dd, Object.assign({}, PE_EMB[d.emb], { dessin: (uu, m, k) => PE_EMB[d.emb].dessin(uu, m, k, d.or) }));
-  const cls = "pe pe-n" + d.n + " pe-" + d.metal + " pe-em-" + d.email + (d.or ? " pe-dor" : "") + (o.deux && ((o.nom || d.nom).length > (o.max || 10) || d.tag) ? " pe-2l" : "") + (o.cls ? " " + o.cls : "");
+  const cls = "pe pe-n" + d.n + " pe-" + d.metal + " pe-em-" + d.email + (d.or ? " pe-dor" : "") + (o.deux && ((o.nom || d.nom).length > (o.max || 10) || d.tag || d.l2) ? " pe-2l" : "") + (d.serre && !o.nom ? " pe-serre" : "") + (o.cls ? " " + o.cls : "");
   return '<span class="' + cls + '">' + med + '<span class="pe-cadre"><span class="pe-champ"><span class="pe-nom">' + peEsc(o.nom || d.nom) + "</span>" +
     (d.tag ? '<span class="pe-tag">' + peEsc(d.tag) + "</span>" : "") + "</span></span></span>";
 }

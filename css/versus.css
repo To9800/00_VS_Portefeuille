@@ -2871,6 +2871,22 @@ details.regle-plus p { text-align: left; }
 .lg.prise { border-color: #E2B13C; background: radial-gradient(90% 90% at 0% 0%, rgba(245,197,66,.2), transparent 70%), var(--panel); }
 .lg.prise .lg-i { background: linear-gradient(135deg, #7A4A0C, #F5C542); }
 .lg.a-moi { box-shadow: 0 0 0 2px #F5C542 inset, 0 4px 14px rgba(245,197,66,.3); }
+/* 💎 v22.41 · l'aperçu de la récompense (plaque + traînée), flou tant que la Légende n'a pas de gagnant (comme la récompense du grand jeu) */
+.lg-q .lg-nom + .lg-nom { margin-top: 2px; }
+.lg-gn { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; min-width: 0; padding: 6px 4px 0; border-top: 1px dashed color-mix(in srgb, #B49BFF 35%, var(--rule)); }
+.lg-gn.lg-flou { filter: blur(3px) saturate(1.25); pointer-events: none; user-select: none; }
+.lg-gi { display: flex; align-items: center; min-width: 0; max-width: 100%; }
+.lg-gi .pq-pe { zoom: .72; max-width: 100%; }
+.lg-gi .vg-trainee { width: 96px; height: 38px; display: block; }
+/* 💎 v22.41 · les vignettes des traînées des nouvelles Légendes */
+.fx-doublor { stroke: #F7CF55 !important; stroke-width: 2.4; opacity: .95; transform: translateY(-4.5px); filter: drop-shadow(0 0 3px #FFD84A); }
+.fx-brasier { stroke: #FF5A1F !important; stroke-width: 10; opacity: .8; filter: drop-shadow(0 0 5px #FF3A1A); animation: fxSabre .5s steps(2) infinite; }
+.fx-oracle { stroke: #8A5CFF !important; stroke-width: 9; opacity: .6; stroke-dasharray: 10 3; filter: drop-shadow(0 0 5px #B9F3FF); animation: fxDefile 1.8s linear infinite; }
+.fx-filantes { stroke: #FFE27A !important; stroke-width: 5; stroke-linecap: round; stroke-dasharray: .1 9; opacity: .95; filter: drop-shadow(0 0 3px #FFF6CC); animation: fxDefile 1.1s linear infinite; }
+.fx-empreintes { stroke: #2EC4B6 !important; stroke-width: 6; stroke-dasharray: 3 7; opacity: .9; }
+.fx-sentier { stroke: #D62839 !important; stroke-width: 3.4; stroke-dasharray: 7 5; opacity: .95; animation: fxDefile 2.4s linear infinite; }
+.fx-parfaite { stroke: #FFFFFF !important; stroke-width: 2.6; opacity: 1; filter: drop-shadow(0 0 4px #9FC4FF) drop-shadow(0 0 2px #FFFFFF); }
+@media (prefers-reduced-motion: reduce) { .fx-brasier, .fx-oracle, .fx-filantes, .fx-sentier { animation: none !important; } }
 /* 🧤 le Gant de cristal, agrandi */
 .gant .gant-h { align-items: center; }
 .gant .gant-svg.gant-C { width: 124px; flex: none; filter: drop-shadow(0 6px 10px rgba(30,10,80,.35)); overflow: visible; }
@@ -4386,6 +4402,7 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .pe-2l .pe-nom { white-space: normal; text-wrap: balance; line-height: .98; letter-spacing: .04em; }
 .pe-2l .pe-champ { padding-top: .32em; padding-bottom: .28em; }
 .pe-2l .pe-champ { flex-wrap: wrap; row-gap: .22em; } .pe-2l .pe-tag { font-size: .72em; }
+.ecu-v .it-v .pe.pe-serre { max-width: 100%; }   /* v22.41 : un seul mot long (Remontada, Explorateur) : la case de l'écurie se cale sur la plaque, sans lui retirer 6 px (le nom restait coupé) */
 
 /* émaux */
 .pe-em-acier { --e1: #E9EDF1; --e2: #A9B1BA; }

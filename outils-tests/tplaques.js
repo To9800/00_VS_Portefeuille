@@ -1,7 +1,7 @@
 /* Test (v21.90, Théo 03/12/2026) · plaques émaillées et plan de collection des plaques.
    Fausses données uniquement (serveur Google intercepté). Serveur local ouvert : python3 -m http.server 8771 &  puis  node outils-tests/tplaques.js
    Vérifie : STYLE_PLAQUE = "B" (la boussole) ; RÈGLE D'HONNEUR : chaque ancien identifiant gagné et équipé (chercheur, chercheuror, hiver26, hiverdore, recrue,
-   roinoel26, ticketor, coupsaison, les 10 plaques des mini-jeux, drapeau/flamme/flair2027) s'affiche sous sa nouvelle forme, nom en entier ;
+   roinoel26, ticketor, les 10 plaques des mini-jeux, drapeau/flamme/flair2027) s'affiche sous sa nouvelle forme, nom en entier ;
    les 10 plaques retirées et la finition « Feuille d'or » ne sont plus proposées (sauf celle qu'on porte déjà : elle reste) ;
    « Meilleur du mois » : seulement les émaux gagnés + celui du mois en cours ; aucun nom coupé (écurie, grille, vitrine) ; 0 erreur JS ; 390 px clair et sombre. */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
@@ -39,14 +39,14 @@ const ouvrirEcurie = p => p.evaluate(async () => { document.querySelectorAll(".e
   for (const sombre of [false, true]) {
     const { ctx, p, err } = await page(b, sombre), mode = sombre ? "sombre" : "clair";
     const r = await p.evaluate(() => {
-      const anciens = ["chercheur", "chercheuror", "hiver26", "hiverdore", "recrue", "roinoel26", "ticketor", "coupsaison", "epice", "voliere", "cheshire", "precieux", "eywa", "kyber", "toquedor", "joyce", "ithaque", "bataillon", "drapeau2027", "flamme2027", "flair2027"];
+      const anciens = ["chercheur", "chercheuror", "hiver26", "hiverdore", "recrue", "roinoel26", "ticketor", "epice", "voliere", "cheshire", "precieux", "eywa", "kyber", "toquedor", "joyce", "ithaque", "bataillon", "drapeau2027", "flamme2027", "flair2027"];
       const honneur = anciens.map(id => { const k = idPlaqueEmail(id), h = plaqueEmail(id); return { id, k, ok: !!k && h.includes("pe-nom") && h.includes(PE_DEF[k].nom.replace("'", "&#39;").replace(/&#39;/, "'")) }; });
       return { style: STYLE_PLAQUE, chercheur: idPlaqueEmail("chercheur"), chercheurOr: idPlaqueEmail("chercheuror"), honneur: honneur.filter(x => !x.ok).map(x => x.id),
         kevin: plaqueDe("Kévin"), clement: plaqueDe("Clément"), devlin: plaqueDe("Devlin"), nicolas: plaqueDe("Nicolas"), theo: plaqueDe("Théo"),
         eqTheo: equipDe("Théo"), retires: PLAQUES_RETIREES.slice() };
     });
     ok(r.style === "B" && r.chercheur === "chB" && r.chercheurOr === "chBor", "STYLE_PLAQUE = B : Chercheur de Noël = la boussole (normale et dorée) · " + mode);
-    ok(r.honneur.length === 0, "règle d'honneur : les 21 anciens identifiants ont tous leur nouvelle plaque, nom en entier " + JSON.stringify(r.honneur));
+    ok(r.honneur.length === 0, "règle d'honneur : les 20 anciens identifiants (v22.41 : coupsaison supprimé, personne ne l'avait) ont tous leur nouvelle plaque, nom en entier " + JSON.stringify(r.honneur));
     ok(r.kevin.includes("pq-pe") && r.kevin.includes("Meilleur de janvier"), "Kévin porte l'ancienne « Yeux de l'Épice » (epice) → « Meilleur de janvier », émail Dune");
     ok(r.clement.includes("pq-pe") && r.clement.includes("Hiver 2026") && r.clement.includes("Recrue"), "Clément porte l'ancienne « Recrue 2026 » → Hiver 2026 avec la mention Recrue");
     ok(r.devlin.includes("pe-or") && r.devlin.includes("Hiver 2026"), "Devlin porte l'ancienne « Hiver 2026 doré » → Hiver 2026 dorée");

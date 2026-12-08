@@ -2,18 +2,18 @@
    Fausses données uniquement (serveur Google intercepté, textes INVENTÉS : jamais les vraies règles, qui vivent dans le dépôt privé).
    1. 31/05/2027, un joueur : rien du croiseur (ni fichier chargé, ni carte, ni demande) ;
    2. 5/06/2027, Kévin : la carte « croiseur » (bouton, jauge à 4 blindages, tableau avec les essais ✋), la pastille ; 390 px clair et sombre ;
-   3. un toucher ouvre le jeu : règles de base + règle du serveur, choix des fantômes (jamais le mien parmi les autres) ;
+   3. un toucher ouvre le jeu : règles de base + règle du serveur ; aucun fantôme (décision du 05/12/2026) ;
    4. le vrai geste à la souris (comme le doigt) : glisser = le chasseur suit le MOUVEMENT ; il tire tout seul ; une phase nouvelle toutes les 22 s
       avec sa bulle ; touché = −1 ❤️ et la cause ; tourelle détruite +25 ;
-   5. une vraie partie finie : elle part au serveur (points, gestes que le moteur rejoue = points, mois de départ, variante 0), la carte est redemandée ;
+   5. une vraie partie finie : elle part au serveur (points, gestes que le moteur rejoue = points, mois de départ), la carte est redemandée ;
       une partie arrêtée (✕) part aussi ; le bouton retour ferme le jeu ; départ non noté = rien n'est envoyé ; relance rapide ;
-   6. aperçu admin (décembre 2026) : fantômes inventés, RIEN n'est envoyé ; les 4 couleurs des blindages ; 🎭 immersion et 🪱 vers des sables (cases à cocher,
-      éteints par défaut) ; paysage : « Tourne ton téléphone » ; fluidité 30 s (normal puis processeur ×4) ; une longue partie sans fuite de mémoire ;
+   6. aperçu admin (décembre 2026) : RIEN n'est envoyé ; les 4 couleurs des blindages ; 🎭 immersion (case à cocher,
+      éteinte par défaut ; plus de vers des sables) ; paysage : « Tourne ton téléphone » ; fluidité 30 s (normal puis processeur ×4) ; une longue partie sans fuite de mémoire ;
    7. si le dépôt privé est à côté (APP_SCRIPTS) : le moteur du serveur est la copie EXACTE de celui de l'appli.
-   Captures (CAPTURES, par défaut <tmp>/versus-captures/croiseur) : carte clair/sombre, intro, début, chaque phase, surcharge, blindages, fin, immersion, vers.
+   Captures (CAPTURES, par défaut <tmp>/versus-captures/croiseur) : carte clair/sombre, intro, début, chaque phase, surcharge, blindages, fin, immersion.
    0 erreur JS partout. Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/tcroiseur.js  (PORT=…, CAPTURES=…, RAPIDE=1 : fluidité et mémoire plus courtes) */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
-const { donnees } = require("./tmj-commun.js"), verifierChoixFantomes = require("./fantomes-choix.js");
+const { donnees } = require("./tmj-commun.js");
 const PORT = process.env.PORT || 8771, OUT = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "croiseur"); fs.mkdirSync(OUT, { recursive: true });
 const RAPIDE = !!process.env.RAPIDE;
 const CONTENU = { ico: "🚀", titre: "EXEMPLE croiseur", but: "Ton but : EXEMPLE", accroche: "Accroche EXEMPLE.", regle: ["Règle EXEMPLE une.", "Règle EXEMPLE deux."], recompense: "EXEMPLE" };
@@ -26,8 +26,6 @@ const mjEtat = (mois, fait, moi, palier) => ({ ok: true, ouvert: true, aujourdhu
   courant: mois === 202706 ? { mois: 202706, id: "croiseur", univers: "montreal", type: "croiseur", contenu: CONTENU, recompense: REC, etat: etatCr(fait, moi, palier) }
     : { mois: 202705, id: "x", univers: "miami", type: "choix", contenu: Object.assign({}, CONTENU, { ico: "🪨", titre: "EXEMPLE mai" }), recompense: REC, etat: { fait: true, jour: 31, scene: {}, ligne: [], tableau: [] } }, finis: [] });
 const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t + (c || d === undefined ? "" : "  →  " + JSON.stringify(d).slice(0, 300))); };
-let FANT = null;
-const MON = () => { const k = FANT.find(f => f.nom === "Kévin"), c = FANT.find(f => f.nom === "Clément"); return { n: Math.min(k.n, c.n - 1), d: k.d, f: k.f }; };
 async function ouvrir(b, o) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", hasTouch: true, isMobile: !!o.mobile, colorScheme: o.sombre ? "dark" : "light", reducedMotion: o.reduit ? "reduce" : "no-preference" }), p = await ctx.newPage(), err = [];
   const recus = { parties: [], etat: 0, fant: 0, mj: 0, js: 0, debuts: 0 };
@@ -37,12 +35,12 @@ async function ouvrir(b, o) {
   let fait = false, moi = null;
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}"), rep = x => r.fulfill({ contentType: "application/json", body: JSON.stringify(x) });
     if (c.action === "mj") { recus.mj++;
-      if (c.op === "apercu") return rep({ ok: true, mois: 202706, id: "croiseur", univers: "montreal", type: "croiseur", contenu: CONTENU, recompense: REC, apercu: true, jour: c.jour || 1, fin: 30, etat: Object.assign(etatCr(false, null, o.palier || 0), { tableau: [{ nom: "Pilote A", val: 880, txt: "880 EXEMPLE" }] }) });
+      if (c.op === "apercu") return rep({ ok: true, mois: 202706, id: "croiseur", univers: "montreal", type: "croiseur", contenu: CONTENU, recompense: REC, apercu: true, jour: c.jour || 1, fin: 30, etat: Object.assign(etatCr(false, null, o.palier || 0), { tableau: [{ nom: "EXEMPLE", val: 880, txt: "880 EXEMPLE" }] }) });
       return rep(o.mois ? mjEtat(o.mois, fait, moi, o.palier) : { ok: true, ouvert: false }); }
     if (c.action === "croiseur") { if (c.op === "debut") { recus.debuts++; return o.departKo ? rep({ ok: false, erreur: "saisie", message: "EXEMPLE départ refusé." }) : rep({ ok: true, debut: true, jeton: "jt" + recus.debuts }); }
       if (c.op === "partie") { recus.parties.push(c); fait = true; moi = c.points; if (o.lent) return setTimeout(() => rep({ ok: true, record: true, message: "EXEMPLE lent enregistré", mois: 202706, total: 1, paliers: PALS }), o.lent); return rep({ ok: true, record: true, message: "EXEMPLE enregistré", mois: 202706, total: 2100, paliers: PALS, mesEssais: 4 }); }
       recus.etat++; if (c.fantomes) recus.fant++;
-      return rep({ ok: true, ouvert: true, mois: 202706, meilleurs: [{ nom: "Clément", n: 1200 }], total: 2100, palier: 1, paliers: PALS, fantomes: c.fantomes ? FANT : undefined, monFantome: c.fantomes ? MON() : undefined }); }
+      return rep({ ok: true, ouvert: true, mois: 202706, meilleurs: [{ nom: "Clément", n: 1200 }], total: 2100, palier: 1, paliers: PALS }); }
     if (c.action === "tresors") return rep({ ok: true, tresors: [], trouves: [], total: 0 });
     if (c.action === "hibou" || c.action === "croquet" || c.action === "montagnes" || c.action === "anneau") return rep({ ok: true, ouvert: false });
     if (c.action === "ver") return rep({ ok: true, mois: 202701, pvMax: 600, pv: 600, battu: false, coups: [] });
@@ -68,10 +66,6 @@ async function aller(p, sec, ms, pal, inv) {
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--enable-precise-memory-info", "--js-flags=--expose-gc"] });
   const joueur = { role: "perso", nom: "Kévin" };
-  // les fantômes du faux serveur : de vraies parties jouées par les pilotes automatiques (Clément, Devlin) + une de Kévin (que l'appli doit ignorer parmi les autres)
-  { const pg = await (await b.newContext()).newPage(); await pg.goto("http://localhost:" + PORT + "/index.html"); await pg.addScriptTag({ url: "http://localhost:" + PORT + "/js/26-croiseur.js" });
-    FANT = await pg.evaluate(() => [["Clément", "bon", 9], ["Devlin", "debutant", 4], ["Kévin", "moyen", 2]].map(([nom, niv, g]) => { const s = __CR_SIM(niv, g, 120); return { nom, n: s.pts, d: Math.round(s.duree * 10) / 10, f: s.fant }; }));
-    await pg.context().close(); }
   // 1. avant l'ouverture : rien du croiseur
   { const { ctx, p, err, recus } = await ouvrir(b, { quand: "2027-05-31T23:30:00", session: joueur, jusqua: 202704, mois: 202705 });
     await allerCourse(p);
@@ -112,13 +106,11 @@ async function aller(p, sec, ms, pal, inv) {
     const intro = await T(p, () => { const e = document.querySelector(".cr-intro.on"); return e && e.textContent; });
     ok(intro && /Glisse le doigt n'importe où/.test(intro) && /tire tout seul/.test(intro) && /cœur blanc/.test(intro) && /3 boucliers/.test(intro) && /22 secondes/.test(intro) && /même pour tous/.test(intro), "l'intro dit toujours le geste, la zone qui compte (le cœur blanc), les points et le rythme", intro && intro.slice(0, 300));
     ok(intro && /Règle EXEMPLE une/.test(intro) && /Décoller/.test(intro) && !/Aperçu \(à valider\)/.test(intro), "l'intro montre aussi la règle envoyée par le serveur ; pas de cases d'essai chez un joueur", intro && intro.slice(0, 120));
-    ok(recus.js === 1 && recus.fant >= 1, "le fichier du croiseur se charge au toucher (une fois) et les fantômes sont demandés au serveur", recus);
-    await verifierChoixFantomes(p, ok, { jeu: "croiseur", intro: ".cr-intro.on", hook: "__CR_FANT", premier: "Clément" });
+    ok(recus.js === 1 && recus.fant === 0, "le fichier du croiseur se charge au toucher (une fois) ; aucun fantôme demandé au serveur", recus);
+    ok(await T(p, () => !document.querySelector(".cr-intro .mj-fant, .cr-intro .avj-fant") && !/fantôme|Pilote A/i.test(document.querySelector(".cr-intro").textContent) && typeof window.__CR_FANT === "undefined"), "pas de fantômes : ni choix dans l'intro, ni « Pilote A »");
     await cap(p, "1-intro-clair");
     await p.click(".cr-go"); await p.waitForTimeout(700);
     ok(recus.debuts === 1, "« Décoller » : le départ est noté par le serveur (une demande)", recus.debuts);
-    const amis = await T(p, () => __CR().amis.map(a => (a.moi ? "toi" : a.nom)));
-    ok(amis.length === 2 && amis.includes("toi") && amis.includes("Clément") && !amis.includes("Kévin"), "les fantômes (« Les 2 ») : mon record (envoyé à part) et Clément, le 1er ; jamais mon fantôme parmi les autres", amis);
     const deb = await T(p, () => ({ msg: document.querySelector(".cr-msg").textContent, hud: document.querySelector(".cr-hud").textContent, x: __CR().S.x / 16 }));
     ok(/Glisse le doigt pour piloter/.test(deb.msg) && /éventail/.test(deb.msg) && /💥 \d/.test(deb.hud) && /1\/6/.test(deb.hud) && /❤️❤️❤️/.test(deb.hud), "au départ : la bulle « 👆 Glisse le doigt pour piloter » avec la 1re arme (🔫 éventail), le haut de l'écran montre 💥 points, 🔫 1/6, ❤️❤️❤️", deb);
     await p.waitForTimeout(600); await cap(p, "2-debut-clair");
@@ -154,13 +146,13 @@ async function aller(p, sec, ms, pal, inv) {
     await p.waitForSelector(".cr-rejouer", { timeout: 5000 }); await p.click(".cr-rejouer"); await p.waitForTimeout(300);
     await p.waitForFunction(() => __CR().etat === "fin", null, { timeout: 60000 }).catch(() => null);
     for (let i = 0; i < 40 && recus.parties.length < n0 + 1; i++) await p.waitForTimeout(250);
-    const c = recus.parties[recus.parties.length - 1] || {}, rejoue = await T(p, ([g, v]) => { const R = __CR_MOTEUR.rejouer(g, 1e7, v); return R && { pts: R.pts, fin: R.fin }; }, [c.gestes || "", c.variante]);
-    ok(recus.parties.length === n0 + 1 && c.points > 0 && c.mois === 202706 && /^jt\d+$/.test(c.jeton) && c.variante === 0 && /^[A-Za-z0-9_-]+$/.test(c.gestes) && rejoue && rejoue.pts === c.points && rejoue.fin,
-      "la partie part au serveur une fois : " + c.points + " points, mois de départ, sans les vers (variante 0), les gestes que le moteur rejoue pour retrouver exactement le même score", { n: recus.parties.length - n0, points: c.points, rejoue, gestes: (c.gestes || "").length });
+    const c = recus.parties[recus.parties.length - 1] || {}, rejoue = await T(p, ([g, v]) => { const R = __CR_MOTEUR.rejouer(g, 1e7); return R && { pts: R.pts, fin: R.fin }; }, [c.gestes || ""]);
+    ok(recus.parties.length === n0 + 1 && c.points > 0 && c.mois === 202706 && /^jt\d+$/.test(c.jeton) && c.variante === undefined && /^[A-Za-z0-9_-]+$/.test(c.gestes) && rejoue && rejoue.pts === c.points && rejoue.fin,
+      "la partie part au serveur une fois : " + c.points + " points, mois de départ, les gestes que le moteur rejoue pour retrouver exactement le même score", { n: recus.parties.length - n0, points: c.points, rejoue, gestes: (c.gestes || "").length });
     for (let i = 0; i < 40 && recus.mj < 3; i++) await p.waitForTimeout(250);
     ok(recus.mj >= 2, "après la partie, la carte du mini-jeu est redemandée", recus.mj);
     const fin = await T(p, () => (document.querySelector(".cr-msg.fin") || {}).textContent || "");
-    ok(/Plus de boucliers/.test(fin) && /💥 \d/.test(fin) && /⏱/.test(fin) && /phase \d sur 6/.test(fin) && /🎯 \d+ tourelle/.test(fin) && /✨ \d+ frôlé/.test(fin) && /EXEMPLE enregistré/.test(fin) && /coque : 2\s?100 \/ 6\s?500/.test(fin) && /✋ 4 essais/.test(fin) && /Rejouer/.test(fin),
+    ok(/Plus de boucliers/.test(fin) && /💥 \d/.test(fin) && /⏱/.test(fin) && /phase \d sur 6/.test(fin) && /🎯 \d+ tourelle/.test(fin) && /✨ \d+ frôlé/.test(fin) && /EXEMPLE enregistré/.test(fin) && !/passes devant/.test(fin) && /coque : 2\s?100 \/ 6\s?500/.test(fin) && /✋ 4 essais/.test(fin) && /Rejouer/.test(fin),
       "l'écran de fin résume : 💥 points, ⏱ durée, la phase atteinte, 🎯 tourelles · ✨ frôlés, la partie enregistrée, la coque du groupe et mes essais ✋", fin.slice(0, 300));
     await cap(p, "10-fin-clair");
     // une partie arrêtée en cours (✕) compte telle quelle
@@ -199,18 +191,16 @@ async function aller(p, sec, ms, pal, inv) {
     const m = await T(p, () => document.querySelector(".cr-msg").textContent);
     ok(recus.parties.length === 1 && recus.parties[0].jeton === "jt1" && recus.debuts === 2 && /Partie précédente/.test(m) && /EXEMPLE lent enregistré/.test(m), "relancé avant la réponse : la partie part avec SON jeton (jt1), et sa réponse est signalée (« Partie précédente : … ») pendant la nouvelle partie", { m, debuts: recus.debuts });
     ok(!err.length, "relance rapide : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
-  // 6. aperçu admin (décembre 2026) : rien n'est envoyé ; blindages ; immersion ; vers ; paysage ; fluidité ; mémoire
+  // 6. aperçu admin (décembre 2026) : rien n'est envoyé ; blindages ; immersion ; paysage ; fluidité ; mémoire
   { const { ctx, p, err, recus } = await ouvrir(b, { quand: "2026-12-10T10:00:00", mobile: true, session: { role: "admin" }, jusqua: 202611, admin: true, palier: 0 });
     await T(p, async () => { apercuMJ(202706); await new Promise(r => setTimeout(r, 1500)); });
     const btn = await p.$(".mj-apercu [data-mj-croiseur]"); ok(!!btn, "aperçu admin de juin : la carte du croiseur avec son bouton");
     if (btn) { await btn.click(); await p.waitForSelector(".cr-intro.on", { timeout: 8000 }).catch(() => null);
       const it = await T(p, () => document.querySelector(".cr-intro").textContent);
-      ok(/aperçu : rien n'est envoyé/.test(it) && /commandant masqué/.test(it) && /vers des sables/.test(it), "aperçu : l'intro dit que rien n'est envoyé, et propose d'essayer 🎭 le commandant masqué et 🪱 les vers des sables (éteints par défaut)", it.slice(-200));
-      ok(await T(p, () => __CR_DRAPEAUX.CR_IMMERSION === false && __CR_DRAPEAUX.CR_INCURSION === false && !document.querySelector("[data-cr-imm]").checked && !document.querySelector("[data-cr-inc]").checked), "🎭 immersion et 🪱 vers des sables : éteints (en attente de Théo)");
+      ok(/aperçu : rien n'est envoyé/.test(it) && /commandant masqué/.test(it) && !/vers des sables|Pilote A/.test(it), "aperçu : l'intro dit que rien n'est envoyé, et propose seulement d'essayer 🎭 le commandant masqué (éteint par défaut) ; ni vers des sables, ni pilotes inventés", it.slice(-200));
+      ok(await T(p, () => __CR_DRAPEAUX.CR_IMMERSION === false && Object.keys(__CR_DRAPEAUX).join() === "CR_IMMERSION" && !document.querySelector("[data-cr-imm]").checked && !document.querySelector("[data-cr-inc]")), "🎭 immersion : éteinte (en attente de Théo) ; plus aucune case des vers");
       await cap(p, "11-apercu-intro");
       await p.click(".cr-go"); await p.waitForTimeout(500);
-      const am = await T(p, () => __CR().amis.map(a => (a.or ? "1er:" : "") + a.nom)); ok(am.length === 1 && /^1er:Pilote [ABC]$/.test(am[0]), "aperçu : le fantôme est le 1er des pilotes inventés (joués par les pilotes automatiques)", am);
-      ok(await T(p, () => __CR().S.var === 0), "aperçu, case non cochée : pas de vers");
       // les 4 blindages : la couleur du croiseur pour tous (palier 1 à 4)
       for (const k of [1, 2, 3, 4]) { await aller(p, 70 + k * 9, 900, k); await T(p, () => document.querySelector(".cr-msg").classList.remove("on")); await cap(p, "12-blindage-" + k); }
       ok(await T(p, () => __CR().palier === 4), "les blindages : le croiseur change de couleur (captures 12-blindage-1 à 4)");
@@ -224,33 +214,28 @@ async function aller(p, sec, ms, pal, inv) {
       // très simple (un va-et-vient) pour ne mesurer que le jeu lui-même (le pilote automatique calcule beaucoup : il fausserait la mesure)
       await T(p, () => { __CR_ALLER(108); const J = __CR(); J.S.vies = 999; J.sansGarde = true; J.auto = S => [Math.round(180 + 110 * Math.sin(S.t / 70)), 540]; window.__IPS = []; let d = 0; const f = t => { if (d) __IPS.push(t - d); d = t; if (__CR()) requestAnimationFrame(f); }; requestAnimationFrame(f); });
       const mesurer = t0 => T(p, t0 => { const v = __IPS.slice(), d = (performance.now() - t0) / 1000, lents = v.filter(x => x > 50).length;
-        return { images: v.length, secondes: +d.toFixed(1), ips: +(v.length / d).toFixed(1), lents, pire: Math.round(Math.max(...v)), definition: __CR().qual, coutMs: +__CR().cout.toFixed(2), t: Math.round(__CR().S.t / 60) }; }, t0);
-      const depart = () => T(p, () => (__IPS.length = 0, performance.now()));
+        return { images: v.length, secondes: +d.toFixed(1), ips: +(v.length / d).toFixed(1), lents, pire: Math.round(Math.max(...v)), definition: __CR().qual, coutMs: +__CR().cout.toFixed(2), pireCalculMs: +(__CR().coutMax || 0).toFixed(1), t: Math.round(__CR().S.t / 60) }; }, t0);
+      const depart = () => T(p, () => (__IPS.length = 0, __CR().coutMax = 0, performance.now()));
       const D1 = RAPIDE ? 10000 : 30000;
       let t0 = await depart(); await p.waitForTimeout(D1); const m1 = await mesurer(t0);
       ok(m1.ips >= 50 && m1.lents <= m1.images * .03, "fluidité (processeur normal, " + D1 / 1000 + " s de jeu, phases 6 puis surcharge) : " + m1.ips + " images/s, " + m1.coutMs + " ms de calcul par image", m1);
       const cdp = await ctx.newCDPSession(p); await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 }); t0 = await depart(); await p.waitForTimeout(D1); const m2 = await mesurer(t0);
       await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+      ok(m2.pireCalculMs < 25, "processeur ×4 : le calcul du jeu pour une image ne dépasse jamais 25 ms (pire " + m2.pireCalculMs + " ms) ; une image de plus de 50 ms ne vient donc pas du jeu", m2);
       ok(m2.secondes >= D1 / 1000 - 1 && m2.ips >= 45 && m2.lents <= Math.max(2, m2.images * .002), "fluidité (processeur ralenti ×4, téléphone moyen, " + D1 / 1000 + " s) : " + m2.ips + " images/s, " + m2.lents + " images de plus de 50 ms (pire " + m2.pire + " ms), définition ×" + m2.definition, m2);
       // une longue partie : la mémoire ne grossit pas
-      const mem = async () => { await cdp.send("HeapProfiler.collectGarbage"); const h = await cdp.send("Runtime.getHeapUsage"); const J = await T(p, () => ({ t: Math.round(__CR().S.t / 60), lut: Object.keys(__CR().lut).length, couches: Object.keys(__CR().couches).length, tr: __CR().S.tr.length })); return Object.assign({ mo: +(h.usedSize / 1048576).toFixed(1) }, J); };
+      const mem = async () => { await cdp.send("HeapProfiler.collectGarbage"); const h = await cdp.send("Runtime.getHeapUsage"); const J = await T(p, () => ({ t: Math.round(__CR().S.t / 60), lut: Object.keys(__CR().lut).length, couches: Object.keys(__CR().couches).length })); return Object.assign({ mo: +(h.usedSize / 1048576).toFixed(1) }, J); };
       await cdp.send("HeapProfiler.enable"); const a0 = await mem(); await p.waitForTimeout(RAPIDE ? 30000 : 90000); const a1 = await mem();
       ok(a1.t - a0.t >= (RAPIDE ? 25 : 80) && a1.lut <= 40 && a1.couches <= 12 && a1.mo - a0.mo < 8, "longue partie (" + (RAPIDE ? 30 : 90) + " s de plus, " + a0.t + " → " + a1.t + " s de jeu) : mémoire " + a0.mo + " → " + a1.mo + " Mo, " + a1.lut + " dessins gardés (pas de fuite)", { a0, a1 });
       await T(p, () => { window.__CR_PILOTE(null); const J = __CR(); J.S.fin = true; }); await p.waitForTimeout(1500);
       const t = await T(p, () => (document.querySelector(".cr-msg.fin") || {}).textContent || "");
-      ok(recus.parties.length === 0 && recus.etat === 0 && recus.debuts === 0 && /Aperçu/.test(t), "aperçu : rien n'est envoyé (ni départ, ni score, ni demande de fantômes)", { parties: recus.parties.length, etat: recus.etat, debuts: recus.debuts });
+      ok(recus.parties.length === 0 && recus.etat === 0 && recus.debuts === 0 && /Aperçu/.test(t), "aperçu : rien n'est envoyé (ni départ, ni score, ni demande au serveur)", { parties: recus.parties.length, etat: recus.etat, debuts: recus.debuts });
       // 🎭 l'immersion (à valider) : le commandant masqué parle à chaque phase
       await p.click(".cr-rejouer"); await p.waitForTimeout(200);
-      await T(p, () => { __CR_IMM(true, false); }); await aller(p, 43.6, 1000);
+      await T(p, () => { __CR_IMM(true); }); await aller(p, 43.6, 1000);
       const imm = await T(p, () => (document.querySelector(".cr-msg") || {}).innerHTML || "");
       ok(/cr-cmd/.test(imm) && /Allumez les rayons/.test(imm), "🎭 immersion cochée : le commandant masqué parle à chaque phase (« Assez joué. Allumez les rayons. »)", imm.slice(0, 200));
       await cap(p, "13-immersion");
-      // 🪱 les vers des sables (à valider) : la planète de sable, les vers avalent les tirs
-      await T(p, () => { __CR_IMM(false, true); const J = __CR(); J.S.fin = true; }); await p.waitForTimeout(400); await p.click(".cr-rejouer"); await p.waitForTimeout(200);
-      ok(await T(p, () => __CR().S.var === 1), "🪱 vers des sables cochés (aperçu) : la partie se joue avec les vers");
-      await aller(p, 15.9, 1500); const vers = await T(p, () => ({ v: __CR().S.ve.length }));
-      await cap(p, "14-vers-des-sables");
-      ok(vers.v >= 1, "🪱 un ver des sables surgit et traverse l'écran", vers);
       await T(p, () => fermerCroiseur()); ok(recus.parties.length === 0, "aperçu : fermer n'envoie rien non plus"); }
     ok(!err.length, "aperçu : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
   // 6 bis. animations réduites : pas de secousse ni de flash

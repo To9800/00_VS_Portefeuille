@@ -68,4 +68,6 @@ const allerVitrine = p => p.evaluate(async () => { document.querySelectorAll(".r
 const deborde = sel => `[...document.querySelectorAll(${JSON.stringify(sel)})].filter(x => { const r = x.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1) && !x.closest(".cbo-rayons") && !x.classList.contains("cbo-rayons"); }).map(x => x.className.baseVal !== undefined ? x.tagName : x.className).slice(0, 5)`;
 function compteur() { const ko = [], ok = (c, t) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t); }; return { ko, ok }; }
 function fin(ko) { console.log(ko.length ? "\n" + ko.length + " NON" : "\nTout est OUI."); process.exit(ko.length ? 1 : 0); }
-module.exports = { chromium, DOSSIER, donnees, NOMS, CONTENU, REC, ETAT, MJ_ETAT, FINI_JANV, FINI, MOIS_T, EMP, page, allerCourse, allerVitrine, deborde, compteur, fin };
+/** 📬 file du 1er (08/12/2026) : dès 2027, le 1er du mois, la cérémonie du grand jeu est dans « 🎮 Le bilan des jeux » ; « Voir » l'ouvre */
+async function voirBilan(p) { if (await p.$(".f1-bil [data-f1-voir='grand']")) { await p.click(".f1-bil [data-f1-voir='grand']"); await p.waitForTimeout(1200); } }
+module.exports = { voirBilan, chromium, DOSSIER, donnees, NOMS, CONTENU, REC, ETAT, MJ_ETAT, FINI_JANV, FINI, MOIS_T, EMP, page, allerCourse, allerVitrine, deborde, compteur, fin };

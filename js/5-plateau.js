@@ -8,7 +8,7 @@
 const CARTES_BONUS = [
   { id: "undercut", ico: "✂️", nom: "Undercut", def: "Si ton mois est positif : +1 ; s'il dépasse +2 % : +2.", court: "+1 / +2 si ton mois monte", bonus: true },
   { id: "jaune", ico: "🟨", nom: "Drapeau jaune", def: "Si tu finis dernier du mois : +2 pour limiter la casse.", court: "+2 si tu finis dernier", bonus: true },
-  { id: "safety", ico: "🚨", nom: "Safety car", def: "Si tu es à 6 points ou plus du leader avant ce mois : +2. Inactive en janvier (pas encore de classement).", court: "+2 si tu es loin du leader", bonus: true },
+  { id: "safety", ico: "🚨", nom: "Safety car", def: "Si tu es à 5 points ou plus du leader avant ce mois : +2. Inactive en janvier (pas encore de classement).", court: "+2 si tu es loin du leader", bonus: true },
   { id: "arret", ico: "⏱️", nom: "Arrêt éclair", def: "Si tu finis mieux classé ce mois-ci que le mois d'avant : +2. Inactive en janvier (pas de mois d'avant).", court: "+2 si tu progresses", bonus: true }
 ];
 /* ---------- Nouveautés au goutte-à-goutte : chaque règle s'ouvre à sa date ----------

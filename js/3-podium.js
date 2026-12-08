@@ -2605,7 +2605,7 @@ function etatGant(y) {
 const TITRES = [
   { id: "drapeau", ico: "🚩", c: "#E5484D", nom: "Le Drapeau de tête", court: "en tête du championnat", def: "Au pilote en tête du championnat. À égalité : celui qui le tient le garde, sinon le mieux classé au championnat." },
   { id: "flamme", ico: "🔥", c: "#FF7A1A", nom: "La Flamme", court: "la plus longue série sans finir dernier", def: "À la plus longue série en cours de mois sans finir dernier. À égalité : celui qui la tient la garde, sinon le mieux classé." },
-  { id: "flair", ico: "🔍", c: "#2EC4B6", nom: "Le Flair", court: "meilleur chercheur de trésors", def: "Meilleur chercheur de trésors : 3, 2, 1 points aux 3 premiers de chaque trésor. À égalité : le détenteur le garde, sinon le plus de victoires." }   // v20.84 (Théo) : définition courte ; le détail du chrono est dans les Règles
+  { id: "flair", ico: "🔍", c: "#2EC4B6", nom: "Le Flair", court: "gagnant de la dernière fouille", def: "Gagnant de la dernière fouille : il le garde jusqu'à ce qu'un autre gagne une fouille." }   // Théo, 08/12/2026 : plus de score 3·2·1 (la fouille compte déjà au classement 🎮 des jeux)
 ];
 /** L'emblème d'un titre, dessiné par nous (même rendu sur tous les téléphones) */
 function emblemeTitre(id) {
@@ -2650,25 +2650,20 @@ function etatTitres(y) {
   }
   return Object.assign({}, base, { flair: flairSaison(y) });
 }
-/** Le Flair : 3 / 2 / 1 points aux trois premiers du classement de chaque trésor de la saison (TRESORS.l[].chercheurs ; v20.74 : classés par temps par le serveur V92) ; null sans trésors chargés */
+/** Le Flair (Théo, 08/12/2026) : au gagnant (1er du classement) de la DERNIÈRE fouille terminée de la saison y (or attribué : tresorFinal,
+ *  le 1er du mois suivant ou dès que tous ont trouvé) ; il passe à chaque nouveau gagnant, aucun point (la fouille compte déjà au classement 🎮 des jeux).
+ *  Le gagnant : t.vainqueur (serveur V92), sinon le 1er des chercheurs trouvés dans le mois. Une fouille sans gagnant ne change rien. null sans trésors chargés */
 function flairSaison(y) {
   const T = typeof TRESORS !== "undefined" && TRESORS && TRESORS.l; if (!T || !T.length) return null;
-  const dansMois = t => !t.chrono || !t.saison || !t.mois ? t.chercheurs : t.chercheurs.filter(x => !x.j || Math.floor(x.j / 100) <= t.saison * 100 + t.mois);   // v20.74 : trouvé après le mois = pas de points
-  const tr = T.filter(t => CAL_GP.includes(t.circuit) && (!t.saison || t.saison === y) && (t.chercheurs || []).length && (!t.chrono || t.final)).map(t => ({ k: y * 100 + CAL_GP.indexOf(t.circuit) + 1, ch: dansMois(t) })).sort((a, b) => a.k - b.k);   // v20.74 : un trésor chronométré compte le 1er du mois suivant (classement définitif, par temps)
-  const pts = {}; let f = null;
-  tr.forEach(t => {
-    t.ch.slice(0, 3).forEach((x, i) => { pts[x.nom] = (pts[x.nom] || 0) + [3, 2, 1][i]; });
-    const mx = Math.max(...Object.values(pts)), cands = Object.keys(pts).filter(n => pts[n] === mx);
-    if (f && cands.includes(f.nom)) { f.val = mx; return; }   // à égalité, il reste au détenteur
-    // v20.84 (Théo, 26/11) : sans détenteur parmi les ex æquo : le plus de 1res places (éclats d'or), puis le meilleur temps total sur les trésors
-    // trouvés en COMMUN (avec un temps), puis le mieux classé au général (après le mois du trésor), puis l'ordre alphabétique (jamais de trou)
-    const faits = tr.filter(z => z.k <= t.k), ors = n => faits.filter(z => z.ch[0] && z.ch[0].nom === n).length;
-    const communs = faits.filter(z => cands.every(n => z.ch.some(x => x.nom === n && typeof x.s === "number")));
-    const tps = n => communs.reduce((a, z) => a + z.ch.find(x => x.nom === n).s, 0);
-    let pl = {}; try { const cm = championnat(y), mm = cm && cm.mois.filter(z => z.k <= t.k).pop(); pl = mm ? mm.places : {}; } catch (e) { /* sans championnat */ }
-    f = { nom: cands.sort((a, b) => ors(b) - ors(a) || tps(a) - tps(b) || (pl[a] || 99) - (pl[b] || 99) || a.localeCompare(b))[0], depuis: t.k, val: mx };
-  });
-  return f ? Object.assign(f, { txt: f.val + " points de chercheur" }) : null;
+  const dansMois = t => !t.chrono || !t.saison || !t.mois ? t.chercheurs : t.chercheurs.filter(x => !x.j || Math.floor(x.j / 100) <= t.saison * 100 + t.mois);   // v20.74 : trouvé après le mois = ne gagne pas
+  const tr = T.filter(t => CAL_GP.includes(t.circuit) && (!t.saison || t.saison === y) && (t.chercheurs || []).length && (!t.chrono || t.final))
+    .map(t => ({ k: y * 100 + CAL_GP.indexOf(t.circuit) + 1, v: (t.vainqueur && t.vainqueur.nom) || ((dansMois(t) || [])[0] || {}).nom })).filter(t => t.v).sort((a, b) => a.k - b.k);
+  let f = null;
+  tr.forEach(t => { if (f && f.nom === t.v) f.der = t.k; else f = { nom: t.v, depuis: t.k, der: t.k }; });   // il le garde tant qu'il gagne
+  if (!f) return null;
+  // compteur de prestige (Théo, 08/12/2026, aucun point) : le nombre de fouilles gagnées par le détenteur dans la saison (même celles d'avant qu'on le lui vole)
+  const n = tr.filter(t => t.v === f.nom).length;
+  return Object.assign(f, { val: n, txt: n + (n > 1 ? " fouilles gagnées" : " fouille gagnée") });   // court : la carte du titre affiche déjà « depuis … »
 }
 /* Une carte de collection (HTML + SVG) ; taille « m » (route), « g » (grande, ouverte) */
 function htmlCarteColl(id, taille, detenteurs) {

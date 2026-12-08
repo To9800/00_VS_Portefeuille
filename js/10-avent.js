@@ -1231,6 +1231,13 @@ function chargerJeuAnneau(apres) { try { if (window.ouvrirAnneau) { if (apres) a
   s.onload = () => { ANNEAU_ATTENTE.splice(0).forEach(f => { try { f(); } catch (e) { } }); };
   s.onerror = () => { window.__anneauCharge = false; ANNEAU_ATTENTE.length = 0; try { toast("La terre de cendres ne répond pas : vérifie ta connexion et réessaie."); } catch (e) { } };
   document.head.appendChild(s); } catch (e) { /* jamais bloquant */ } }
+/* 08/12/2026 · 🚀 l'assaut du croiseur (grand jeu de juin 2027) : même chargement à la demande que les montagnes (au toucher de « Attaquer le croiseur ») */
+const CROISEUR_ATTENTE = [];
+function chargerJeuCroiseur(apres) { try { if (window.ouvrirCroiseur) { if (apres) apres(); return; } if (apres) CROISEUR_ATTENTE.push(apres); if (window.__croiseurCharge) return; window.__croiseurCharge = true;
+  const s = document.createElement("script"); s.src = "js/26-croiseur.js?v=" + encodeURIComponent((self.VERSUS_VERSION || {}).app || "");
+  s.onload = () => { CROISEUR_ATTENTE.splice(0).forEach(f => { try { f(); } catch (e) { } }); };
+  s.onerror = () => { window.__croiseurCharge = false; CROISEUR_ATTENTE.length = 0; try { toast("Le croiseur ne répond pas : vérifie ta connexion et réessaie."); } catch (e) { } };
+  document.head.appendChild(s); } catch (e) { /* jamais bloquant */ } }
 /* 02/12/2026 · 🪨 les montagnes flottantes (mini-jeu de mai 2027) : même chargement à la demande que le croquet (au toucher de « Sauter de rocher en rocher ») */
 const MONTAGNES_ATTENTE = [];
 function chargerJeuMontagnes(apres) { try { if (window.ouvrirMontagnes) { if (apres) apres(); return; } if (apres) MONTAGNES_ATTENTE.push(apres); if (window.__montagnesCharge) return; window.__montagnesCharge = true;

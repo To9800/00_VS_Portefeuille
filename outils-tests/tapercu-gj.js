@@ -1,7 +1,7 @@
 /* Test (08/12/2026, Théo : « l'aperçu des mini-jeux est coupé en bas sur iPhone, vraiment bizarre ») · 🎲 Aperçu · Grands jeux (js/9-minijeux.js, apercuMJ).
    Fausses données uniquement (serveur Google intercepté, textes INVENTÉS : jamais les vraies règles, qui vivent dans le dépôt privé).
    1. admin, mode admin allumé : Réglages › 👁️ Aperçus › « Aperçu · Grands jeux » ouvre une page PLEIN ÉCRAN : 12 mois, « ▶ prêt » / « à venir » ;
-   2. chaque mois prêt (janvier → juin) : sa carte du grand jeu en plein écran (badge « rien n'est envoyé »), qui défile jusqu'au bout à 390 × 844 ;
+   2. chaque mois prêt (janvier → juillet) : sa carte du grand jeu en plein écran (badge « rien n'est envoyé »), qui défile jusqu'au bout à 390 × 844 ;
       le bouton pour jouer ouvre le jeu en plein écran (écran d'entrée, badge), le bouton de départ est atteignable, le jeu tourne (l'image bouge) ;
       ✕ du jeu → la carte ; ✕ de la carte → la liste ; aucun envoi de partie (ni départ, ni score : seulement des demandes « mj · apercu ») ;
    3. octobre : l'aperçu du ticket d'or (fenêtre qui défile jusqu'au bout) ; un mois « à venir » n'ouvre rien ; ✕ de la liste ferme tout ;
@@ -19,7 +19,8 @@ const JEUX = { 202701: ["ver", "silverstone", "[data-mj-ver]", ".ver-ov", ".ver-
   202703: ["croquet", "melbourne", "[data-mj-croquet]", ".cq-ov", ".cq-go", ".cq-x", "__CROQUET_SANS_ENVOI"],
   202704: ["anneau", "suzuka", "[data-mj-anneau]", ".an-ov", ".an-go", ".an-x", "__ANNEAU_SANS_ENVOI"],
   202705: ["montagnes", "miami", "[data-mj-montagnes]", ".mt-ov", ".mt-go", ".mt-x", "__MONTAGNES_SANS_ENVOI"],
-  202706: ["croiseur", "montreal", "[data-mj-croiseur]", ".cr-ov", ".cr-go", ".cr-x", "__CROISEUR_SANS_ENVOI"] };
+  202706: ["croiseur", "montreal", "[data-mj-croiseur]", ".cr-ov", ".cr-go", ".cr-x", "__CROISEUR_SANS_ENVOI"],
+  202707: ["coupdefeu", "bahrein", "[data-mj-coupdefeu]", ".cf-ov", ".cf-go", ".cf-x", "__CF_SANS_ENVOI"] };
 const CONTENU = t => ({ ico: "🎲", titre: "EXEMPLE " + t, but: "Ton but : EXEMPLE", ensemble: "Ensemble : EXEMPLE", accroche: "Accroche EXEMPLE.", regle: ["Règle EXEMPLE une.", "Règle EXEMPLE deux."], recompense: "EXEMPLE" });
 const ETAT = { fait: false, jour: 1, scene: {}, ligne: ["EXEMPLE ligne une.", "EXEMPLE ligne deux."], compteurs: [{ ico: "⏱️", lib: "EXEMPLE", val: "—" }, { ico: "✋", lib: "EXEMPLE", val: 0 }],
   commun: { ico: "🤝", lib: "EXEMPLE commun", val: 125, objectif: 600, reussi: false, paliers: [200, 400, 600] },
@@ -40,7 +41,7 @@ async function ouvrir(b, o) {
   await p.addInitScript(([adminOn]) => { ["versus.tuto1", "versus.bullePortrait", "versus.chauffe1", "versus.chauffeFete", "versus.q3dAffichette", "versus.ecurieTeaser", "versus.saison1", "versus.portraitOu"].forEach(k => localStorage.setItem(k, "1"));
     for (let m = 202612; m <= 202712; m++) { localStorage.setItem("versus.piegeMois." + m, "1"); localStorage.setItem("versus.mjFin." + m, "1"); localStorage.setItem("versus.mjRev." + m, "1"); }
     localStorage.setItem("versus.gpVu.2027", "202712"); localStorage.setItem("versus.baVu.2027", "202712"); localStorage.setItem("versus.exclVus", "[]"); localStorage.setItem("versus.cle", "x");
-    window.VER_SON_OFF = true; window.MT_SON_OFF = true; window.CQ_SON_OFF = true; window.HIB_SON_OFF = true; window.AN_SON_OFF = true; window.CR_SON_OFF = true; if (adminOn) sessionStorage.setItem("versus.adminOn", "1"); }, [!!o.adminOn]);
+    window.VER_SON_OFF = true; window.MT_SON_OFF = true; window.CQ_SON_OFF = true; window.HIB_SON_OFF = true; window.AN_SON_OFF = true; window.CR_SON_OFF = true; window.CF_SON_OFF = true; if (adminOn) sessionStorage.setItem("versus.adminOn", "1"); }, [!!o.adminOn]);
   await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes && typeof SOURCE !== "undefined" && SOURCE === "api", null, { timeout: 15000 }); await p.waitForTimeout(1500);
   await p.evaluate(() => document.querySelectorAll(".revel, .tuto, .regles, .ba, .nvs, .ere-voile, .av-ov").forEach(x => x.remove()));
   return { ctx, p, err, req };
@@ -59,20 +60,20 @@ const signature = (p, ov) => p.evaluate(s => { const l = [...document.querySelec
     const { ctx, p, err, req } = await ouvrir(b, { session: { role: "admin" }, adminOn: true, sombre, capt: true });
     // 1. Réglages › Aperçus : un seul bouton, la page des 12 mois
     const tuile = await p.evaluate(() => { try { ouvrirReglages("regl-adm"); } catch (e) { } const d = document.querySelector("#adm-apercus"); if (d) d.open = true; const t = document.querySelector("#regl-adm [data-bamj]"); return t ? t.innerText : ""; });
-    ok(/Aperçu · Grands jeux/.test(tuile) && /7 prêts/.test(tuile), T + "Réglages › Aperçus : un bouton « Aperçu · Grands jeux » (prêts comptés)", tuile);
+    ok(/Aperçu · Grands jeux/.test(tuile) && /8 prêts/.test(tuile), T + "Réglages › Aperçus : un bouton « Aperçu · Grands jeux » (prêts comptés)", tuile);
     await p.click("#regl-adm [data-bamj]"); await p.waitForSelector(".mj-apercu .gj-liste", { timeout: 5000 });
     const L = await p.evaluate(() => ({ titre: document.querySelector(".mj-apercu .rg-h b").textContent, badge: !!document.querySelector(".mj-apercu .gj-badge"), reglages: !document.querySelector("#reglages") || document.querySelector("#reglages").hidden,
       tuiles: [...document.querySelectorAll(".mj-apercu .gj-t")].map(t => [t.dataset.mjM, t.classList.contains("pret") ? "prêt" : "à venir", t.querySelector(".gj-tx small").textContent]) }));
     const prets = L.tuiles.filter(t => t[1] === "prêt").map(t => +t[0]);
-    ok(L.titre === "🎲 Aperçu · Grands jeux" && L.badge && L.reglages && L.tuiles.length === 12 && prets.join() === "202701,202702,202703,202704,202705,202706,202710" && L.tuiles[0][2] === "Chevaucher le ver",
-      T + "la liste : titre « 🎲 Aperçu · Grands jeux », badge, 12 mois (janvier → juin et octobre prêts, le reste à venir), noms des jeux", L);
+    ok(L.titre === "🎲 Aperçu · Grands jeux" && L.badge && L.reglages && L.tuiles.length === 12 && prets.join() === "202701,202702,202703,202704,202705,202706,202707,202710" && L.tuiles[0][2] === "Chevaucher le ver",
+      T + "la liste : titre « 🎲 Aperçu · Grands jeux », badge, 12 mois (janvier → juillet et octobre prêts, le reste à venir), noms des jeux", L);
     const pe = await pleinEcran(p); ok(pe && pe.x === 0 && pe.y === 0 && pe.w === 390 && pe.h === 844, T + "la liste occupe tout l'écran (plus une feuille qui monte du bas)", pe);
     const bl = await basAtteint(p, ".mj-apercu .gj-corps", ".gj-liste"); ok(bl.ok, T + "liste : le bas est atteignable à 390 × 844", bl);
     if (!sombre) await p.screenshot({ path: path.join(OUT, "1-liste.png") }); else await p.screenshot({ path: path.join(OUT, "1-liste-sombre.png") });
     await p.evaluate(() => { const c = document.querySelector(".mj-apercu .gj-corps"); c.scrollTop = 0; });
     // un mois à venir n'ouvre rien
-    await p.click('.mj-apercu [data-mj-m="202707"]', { force: true }); await p.waitForTimeout(400);
-    ok(await p.evaluate(() => !document.querySelector(".mj-apercu").dataset.gjMois && !!document.querySelector(".mj-apercu .gj-liste") && document.querySelectorAll(".regles").length === 1), T + "juillet (à venir) : rien ne s'ouvre");
+    await p.click('.mj-apercu [data-mj-m="202708"]', { force: true }); await p.waitForTimeout(400);
+    ok(await p.evaluate(() => !document.querySelector(".mj-apercu").dataset.gjMois && !!document.querySelector(".mj-apercu .gj-liste") && document.querySelectorAll(".regles").length === 1), T + "août (à venir) : rien ne s'ouvre");
     // 2. chaque mois prêt
     for (const m of (sombre ? [202701, 202704] : Object.keys(JEUX).map(Number))) {
       const [nom, , btn, ov, go, x, drap] = JEUX[m], N = T + nom + " · ";

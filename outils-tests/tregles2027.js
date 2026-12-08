@@ -16,8 +16,8 @@ const SP = { 202701: 0, 202704: 0 };   // S&P 500 du mois (0 en janvier et avril
 // rendements de janvier à mai : Théo devant, Kévin, Devlin, Clément dernier du championnat
 const BASE = { Théo: 0.03, Kévin: 0.01, Devlin: -0.02, Clément: -0.03 };
 const SCENES = {
-  premier: { juin: { Clément: 0.05 } },                 // le dernier du championnat gagne juin : 6 × 2 = 12
-  deuxieme: { juin: { Clément: 0.02 } },                // 2e : 4 × 2 = 8
+  premier: { juin: { Clément: 0.05 } },                 // le dernier du championnat gagne juin : 5 × 2 = 10 (barème 2027, Théo 08/12/2026)
+  deuxieme: { juin: { Clément: 0.02 } },                // 2e : 3 × 2 = 6
   troisieme: { juin: { Clément: 0.00 } },               // 3e : 2 × 2 = 4
   dernier: { juin: { Clément: -0.05 } },                // dernier du mois : 0 × 2 = 0 → 2
   egalClement: { egal: true, fevD: -0.010, fevC: -0.011, juin: { Clément: -0.05 } },   // Devlin et Clément à égalité de points et de victoires : Clément a la moins bonne perf cumulée → c'est lui
@@ -79,13 +79,13 @@ function serveur(sc) {
   const avantJuin = n => { const pl = mois(n, 202705).places; return Object.keys(pl).filter(z => pl[z] === Math.max(...Object.values(pl))); };
   ok(avantJuin("premier").join() === "Clément", "fin mai : Clément est le dernier du championnat (" + JSON.stringify(mois("premier", 202705).places) + ")");
   const cl = n => x(n, 202706, "Clément");
-  ok(cl("premier").rg === 1 && cl("premier").p === 12 && cl("premier").mult === 2, "🌑 dernier du championnat qui gagne juin : 6 × 2 = 12 (" + cl("premier").p + ")");
-  ok(cl("deuxieme").rg === 2 && cl("deuxieme").p === 8, "🌑 dernier du championnat 2e en juin : 4 × 2 = 8 (" + cl("deuxieme").p + ")");
+  ok(cl("premier").rg === 1 && cl("premier").p === 10 && cl("premier").mult === 2, "🌑 dernier du championnat qui gagne juin : 5 × 2 = 10 (" + cl("premier").p + ")");
+  ok(cl("deuxieme").rg === 2 && cl("deuxieme").p === 6, "🌑 dernier du championnat 2e en juin : 3 × 2 = 6 (" + cl("deuxieme").p + ")");
   ok(cl("troisieme").rg === 3 && cl("troisieme").p === 4 && !cl("troisieme").plancher, "🌑 3e en juin : 2 × 2 = 4, pas de plancher (" + cl("troisieme").p + ")");
   ok(cl("dernier").rg === 4 && cl("dernier").base === 0 && cl("dernier").plancher === 2 && cl("dernier").p === 2, "🌑 dernier du championnat ET dernier de juin : 2 points au lieu de 0 (" + cl("dernier").p + ")");
   ok(R.dernier.dec["Clément"] === "0×2 → 2 de place = 2 pts", "🌑 le décompte l'explique : « " + R.dernier.dec["Clément"] + " »");
   ok(["premier", "deuxieme", "troisieme", "dernier"].every(n => mois(n, 202706).l.filter(z => z.mult === 2).length === 1), "🌑 un seul pilote doublé en juin (les autres : points normaux)");
-  ok(["Théo", "Kévin", "Devlin"].every(n => { const z = x("dernier", 202706, n); return z.mult === 1 && !z.plancher && z.base === [6, 4, 2][z.rg - 1]; }), "🌑 les autres pilotes de juin gardent leurs points de place normaux (6, 4, 2 ; sans ×2 ni plancher)");
+  ok(["Théo", "Kévin", "Devlin"].every(n => { const z = x("dernier", 202706, n); return z.mult === 1 && !z.plancher && z.base === [5, 3, 2][z.rg - 1]; }), "🌑 les autres pilotes de juin gardent leurs points de place normaux (5, 3, 2 ; sans ×2 ni plancher)");
   // ---- égalité au championnat avant juin
   const f1 = mois("egalClement", 202702).l, fD = f1.find(z => z.nom === "Devlin"), fC = f1.find(z => z.nom === "Clément");
   ok(fD.rg === fC.rg && fD.p === fC.p, "🚪 février : Devlin −1,0 % et Clément −1,1 % (0,1 point d'écart) partagent la même place et les mêmes points (" + fD.rg + "e, " + fD.p + " pts)");
@@ -97,8 +97,8 @@ function serveur(sc) {
   // ---- avril
   const av = mois("premier", 202704);
   ok(textes.pgAvril === "mille", "💍 avril 2027 : le piège est « L'œil de l'archer elfe » (id mille)");
-  ok(x("premier", 202704, "Kévin").bonus === 2 && x("premier", 202704, "Kévin").p === 4 + 2, "🏹 avril sans Turbo : Kévin bat le S&P 500 → 🎯 +2 (4 de place + 2 = " + x("premier", 202704, "Kévin").p + ")");
-  ok(x("premier", 202704, "Théo").bonus === 2 && x("premier", 202704, "Théo").carte === "turbo:2" && x("premier", 202704, "Théo").p === 6 + 4, "🏹 avril avec Turbo : 🎯 +2 et Turbo +2 = +4 (6 + 4 = " + x("premier", 202704, "Théo").p + ")");
+  ok(x("premier", 202704, "Kévin").bonus === 2 && x("premier", 202704, "Kévin").p === 3 + 2, "🏹 avril sans Turbo : Kévin bat le S&P 500 → 🎯 +2 (3 de place + 2 = " + x("premier", 202704, "Kévin").p + ")");
+  ok(x("premier", 202704, "Théo").bonus === 2 && x("premier", 202704, "Théo").carte === "turbo:2" && x("premier", 202704, "Théo").p === 5 + 4, "🏹 avril avec Turbo : 🎯 +2 et Turbo +2 = +4 (5 + 4 = " + x("premier", 202704, "Théo").p + ")");
   ok(x("premier", 202701, "Théo").bonus === 1 && x("premier", 202701, "Théo").carte === "turbo:2", "🎯 hors avril, inchangé : janvier, 🎯 +1 et Turbo +2 = +3");
   ok(av.l.find(z => z.nom === "Devlin").bonus === 0, "🏹 avril : sous le S&P 500, pas de 🎯 (Devlin 0)");
   ok(av.l.map(z => z.nom).join() === "Théo,Kévin,Devlin,Clément" && av.l.every((z, i) => z.rg === i + 1), "💍 avril : les places se jouent sur avril seul (plus de cumul avec mars)");
@@ -110,7 +110,7 @@ function serveur(sc) {
   // ---- février
   ok(textes.fev.txt === "À moins de 0,2 point d'écart avec le pilote juste devant toi (ex. 3,1 % et 3,2 %), vous partagez la même place et les mêmes points.", "🚪 février, texte : « " + textes.fev.txt + " »");
   // ---- juin (textes) et règles de l'appli
-  ok(/au moins 2/.test(textes.juin.txt) && /4 × 2 = 8/.test(textes.juin.txt) && /au moins 2/.test(textes.eclipse), "🌑 textes du Côté obscur (mois spécial et annonce de l'éclipse) : « " + textes.juin.txt + " »");
+  ok(/au moins 2/.test(textes.juin.txt) && /3 × 2 = 6/.test(textes.juin.txt) && /au moins 2/.test(textes.eclipse), "🌑 textes du Côté obscur (mois spécial et annonce de l'éclipse) : « " + textes.juin.txt + " »");
   const rg = textes.regles;
   ok(/L'œil de l'archer elfe/.test(rg) && /La forêt endormie/.test(rg) && /3,1 % et 3,2 %/.test(rg) && /2 points de place au moins/.test(rg), "📖 les règles de l'appli montrent les nouveaux textes");
   ok(!/aller et retour/i.test(rg) && !/graines sacrées/i.test(rg) && !/deux mois cumulés/.test(rg), "📖 plus aucune trace d'« Un aller et retour » ni des « graines sacrées » dans les règles");

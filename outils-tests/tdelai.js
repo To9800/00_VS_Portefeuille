@@ -23,6 +23,6 @@ const data = { ok: true, version: 75, genere: "2027-02-10T10:00:00", majTexte: "
   ok(!a.err.length && !z.err.length, "0 erreur JS");
   ok(a.attente === 202701 && !a.jan, "le 3/02 (5 jours après le relevé du 29/01), janvier attend encore Kévin : aucun point");
   ok(!z.attente && z.jan && z.jan.length === 3 && !z.jan.some(x => x[0] === "Kévin"), "le 10/02 (délai passé), janvier se joue sans Kévin : " + JSON.stringify(z.jan));
-  ok(z.jan && z.jan.map(x => x[1]).join() === "6,4,2", "barème normal pour les présents (6·4·2), rien pour l'absent");
+  ok(z.jan && z.jan.map(x => x[1]).join() === "5,3,2", "barème 2027 pour les présents (5·3·2, Théo 08/12/2026), rien pour l'absent");
   ok(z.serieKevin === 0, "absent en janvier : sa série de victoires en cours est cassée (série " + z.serieKevin + ", record gardé " + z.recordKevin + ")");
   process.exit(ko.length ? 1 : 0); })();

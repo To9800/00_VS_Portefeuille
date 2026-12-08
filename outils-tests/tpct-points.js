@@ -55,7 +55,7 @@ async function championnat(fabrique) {
   console.log("Classement final (relevés en %) : " + c.res.classement.map(n => n + " " + c.res.tot[n].pts + " pts").join(" · "));
   ok(!c.err.length, "0 erreur JS", c.err.slice(0, 3));
   ok(c.emp === EMPREINTE, "Championnat 2027 identique au centime (même empreinte que tpoints-fige)", c.emp);
-  ok(JSON.stringify(c.vus.prive.sort()) === JSON.stringify(["Clément", "Devlin", "Kévin", "Nicolas"]), "Les 4 autres pilotes : montants privés (seulement des %)", c.vus.prive);
+  ok(JSON.stringify(c.vus.prive.sort()) === JSON.stringify(["Clément", "Devlin", "Kévin", "Nicolas", "Théo"]), "V147 : les 5 pilotes, Théo compris : montants privés (seulement des %)", c.vus.prive);
   console.log(ko.length ? "\n✗ " + ko.length + " NON" : "\n✓ Tout est OUI");
   process.exit(ko.length ? 1 : 0);
 })();

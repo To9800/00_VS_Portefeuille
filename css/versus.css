@@ -4640,3 +4640,17 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .gp-plein.net .gp-piste.v2 { --st: 0px; padding-bottom: 0; }
 .gp-plein.net .ori-hud { bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); left: calc(env(safe-area-inset-left, 0px) + 10px); }
 @media (orientation: landscape) { .gp-plein.net .enq-jeu { max-height: calc(100vh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); } }
+
+/* 🧪 essai photo (Théo, 08/12/2026) · js/photo.js : le mode essai de l'admin (rien n'est envoyé) */
+.ph-essai-z { margin: 14px 0 0; padding: 12px 14px; border-radius: 14px; border: 1.5px dashed rgba(247,207,85,.6); background: rgba(247,207,85,.07); }
+.ph-essai-z p { margin: 0 0 10px; font: 500 14px/1.45 var(--f-text); color: #E6EDF8; }
+.ph-essai-z .btn.ghost { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,.45); width: 100%; }
+.ph-essai-band { position: fixed; top: calc(8px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); z-index: 95; max-width: calc(100% - 24px); padding: 7px 14px; border-radius: 999px; background: #F7CF55; color: #2A1A00; font: 800 14px/1.3 var(--f-text); text-align: center; box-shadow: 0 6px 18px rgba(0,0,0,.35); pointer-events: none; }
+.ph-barre.essai { box-shadow: 0 10px 28px rgba(0,0,0,.45), inset 0 0 0 2px #F7CF55; }
+.ph-essai-ov { padding-top: calc(52px + env(safe-area-inset-top, 0px)); }
+.ph-essai-ov .ph-ap-c { max-height: calc(100vh - 68px - env(safe-area-inset-top, 0px)); max-height: calc(100dvh - 68px - env(safe-area-inset-top, 0px)); overflow-y: auto; overscroll-behavior: contain; }
+.ph-essai-ov .ph-zone { margin: 0; }
+.ph-essai-ov .ph-ap-c .ph-cadre img { border-radius: 0; height: 100%; }
+.ph-essai-note { display: block; color: #F7CF55 !important; font-weight: 600 !important; }
+.ph-essai-ov .ph-compte b { font: inherit; }
+.ph-essai-ov .ph-rl b { font: 700 15px/1.3 var(--f-text); }

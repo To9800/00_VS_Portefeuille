@@ -178,10 +178,17 @@ function enqPlie() { if (ENQ.plie === undefined) { try { ENQ.plie = stock.get("v
 /** le panneau de la carte (08/12, capture de Théo en paysage : la question cachait la carte) : couché ou ordinateur, sur le côté droit ;
     debout, un bandeau en bas. Replié : une barre fine (🔎 Q2/5, chrono, A B C D E, ✓ Valider, « Revoir la question »).
     La question (sans pause possible), ou « entre deux questions » (suivante ou pause) */
+/** 🧹 écran net (Théo, 08/12/2026, comme la fouille) : pendant une question, la carte seule (ni barre du haut, ni ✕, ni pastilles des pilotes,
+    ni ligne d'état) ; tout revient entre deux questions et à la fin. Classe « net » sur le plein écran (js/4-grandprix.js ne la touche pas) */
+function enqNet(on) {
+  const P = typeof GP_PLEIN !== "undefined" && GP_PLEIN; if (!P || !P.o || P.o.classList.contains("net") === !!on) return;
+  P.o.classList.toggle("net", !!on);
+  try { if (typeof GP_INST !== "undefined" && GP_INST && GP_INST.api && GP_INST.api.redim) { GP_INST.api.redim(); requestAnimationFrame(() => GP_INST && GP_INST.api.redim()); } } catch (e) { }
+}
 function enqDessinerJeu() {
   const J = ENQ.jeu; let o = document.querySelector(".enq-jeu");
-  if (!J) { if (o) o.remove(); return; }
-  const v = enqDe(J.id); if (!v || !v.moi) { if (o) o.remove(); return; }
+  if (!J) { if (o) o.remove(); enqNet(false); return; }
+  const v = enqDe(J.id); if (!v || !v.moi) { if (o) o.remove(); enqNet(false); return; }
   const hote = (typeof GP_PLEIN !== "undefined" && GP_PLEIN && GP_PLEIN.o) || document.body;   // dans le plein écran (sinon il serait caché)
   if (!o) { o = document.createElement("div"); o.className = "enq-jeu"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "Enquête"); o.addEventListener("click", enqClicJeu); }
   if (o.parentNode !== hote) hote.appendChild(o);
@@ -207,6 +214,7 @@ function enqDessinerJeu() {
       '<p class="enq-jn">Le chrono est arrêté. Besoin d\'une pause ? Touche « Pause » avant la fin du décompte.</p>' +
       '<div class="btn-row"><button type="button" class="btn ghost" data-enq-pause' + occ + ">⏸️ Pause</button></div>";
   }
+  enqNet(!!h && !!q);
   if (!h) { o.remove(); return; }
   o.classList.toggle("plie", !!(q && plie)); o.classList.toggle("entre", !q);
   if (o._h !== h) { o.innerHTML = h; o._h = h; }

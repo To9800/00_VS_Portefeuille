@@ -12,8 +12,8 @@
    à l'autre ; nombre de questions lu de v.n (essai à 3). Captures du panneau : CAPTURES_PANNEAU=… (sinon dans le dossier des captures). */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
 const PORT = process.env.PORT || 8884, URL = "http://localhost:" + PORT + "/index.html";
-const DOSSIER = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "enquete"), DOSSIER_P = process.env.CAPTURES_PANNEAU || DOSSIER;
-try { fs.mkdirSync(DOSSIER, { recursive: true }); fs.mkdirSync(DOSSIER_P, { recursive: true }); } catch (e) { /* déjà là */ }
+const DOSSIER = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "enquete"), DOSSIER_P = process.env.CAPTURES_PANNEAU || DOSSIER, DOSSIER_N = process.env.CAPTURES_NET || DOSSIER;
+try { [DOSSIER, DOSSIER_P, DOSSIER_N].forEach(d => fs.mkdirSync(d, { recursive: true })); } catch (e) { /* déjà là */ }
 const R = path.join(__dirname, ".."), S = process.env.APP_SCRIPTS || path.join(R, "..", "app_scripts");
 const NOMS = ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"];
 const ligne = (k, val, r) => [k, String(k).slice(0, 4) + "-" + String(k).slice(4) + "-28", [0, val, 0, 0, null, null, null, null], [50, val, 0, r, 0].concat(Array(20).fill(0))];
@@ -162,7 +162,8 @@ const corpsCase = () => { const c = document.querySelector(".av-case"); return c
     ok(t.includes("🔎 Ce type d'enquête reviendra chaque mois de 2027, sur la carte du mois.") && !/(Dune|Château|Goûter|Anneau|Pandora|Multivers|silverstone|djeddah)/i.test(t), "fin : la phrase sur 2027, rien d'autre sur 2027" + tag);
     ok(!/rejou|Lancer|Question suivante/i.test(f.boutons), "fin : ni « rejouer » ni « Lancer » " + JSON.stringify(f.boutons) + tag);
     ok(typeof f.rec === "number" && Math.ceil(f.rec / 1e6) === 4, "le score rejoint les records de Noël (le roi le compte comme un jeu) " + f.rec + tag);
-    await p.screenshot({ path: DOSSIER + "/4-fin" + sfx + ".png" });
+    await p.screenshot({ path: DOSSIER + "/4-fin" + sfx + ".png" }); await p.screenshot({ path: DOSSIER_N + "/enquete-fin" + sfx + ".png" });
+    { const n = await p.evaluate(() => ({ net: !!document.querySelector(".gp-plein.net"), x: [...document.querySelectorAll(".av-case .av-x")].some(e => e.getClientRects().length > 0) })); ok(!n.net && n.x, "🧹 fin : plus d'écran net, la case de fin a son ✕ pour revenir " + JSON.stringify(n) + tag); }
     await p.evaluate(() => { const c = document.querySelector(".av-case"); if (c) c.scrollTop = 99999; }); await p.waitForTimeout(200);
     await p.screenshot({ path: DOSSIER + "/5-fin-classement" + sfx + ".png" });
     { const db = await p.evaluate(deborde); ok(!db.length, "390 px : l'écran de fin ne déborde pas " + JSON.stringify(db) + tag); }
@@ -182,6 +183,10 @@ const corpsCase = () => { const c = document.querySelector(".av-case"); return c
       centre: dans(W / 2, H / 2) || dans(W * 0.4, H * 0.45), barre: !!(rb && rb.width && r.left < rb.right && r.right > rb.left && r.top < rb.bottom && r.bottom > rb.top),
       okVu: !!(ro && ro.width && ro.top >= 0 && ro.bottom <= H + 1), hors, t2: j.innerText, lettres: [...j.querySelectorAll(".enq-jl [data-enq-c]")].map(x => x.textContent.trim()).join(""),
       pref: [...j.querySelectorAll(".enq-ch [data-enq-c] .enq-jlet")].map(x => x.textContent.trim()).join(" "), q: !!j.querySelector(".enq-jq") }; };
+  /** 🧹 écran net (08/12) : pendant une question, ni barre du haut ni ✕, ni pastilles des pilotes, ni ligne d'état ; la carte reçoit les gestes */
+  const net = () => { const P = typeof GP_PLEIN !== "undefined" && GP_PLEIN, o = P && P.o, vu = s => [...(o ? o.querySelectorAll(s) : [])].some(e => e.getClientRects().length > 0);
+    const e = document.elementFromPoint(innerWidth * 0.3, innerHeight * 0.5);
+    return o ? { net: o.classList.contains("net"), barre: vu(".gpp-bar"), x: vu(".gpp-fermer"), pastilles: vu(".gp-tags3"), etat: vu(".gp-st"), carte: !!(e && e.closest(".gp-scene")), mode: GP_INST && GP_INST.api.mode() } : null; };
   for (const [nom, w, h] of [["paysage", 844, 390], ["portrait", 390, 844]]) for (const sombre of [false, true]) {
     const nq = nom === "portrait" && sombre ? 3 : 5, tag = " (" + nom + " " + w + "×" + h + (sombre ? ", sombre" : ", clair") + (nq !== 5 ? ", " + nq + " questions" : "") + ")", sfx = "-" + (sombre ? "sombre" : "clair");
     const o = { quand: "2026-12-22T09:00:00", session: JOUEUR, sombre, ouvertes: [21], w, h, dsf: 2, nq };
@@ -195,6 +200,8 @@ const corpsCase = () => { const c = document.querySelector(".av-case"); return c
     if (nom === "paysage") ok(g && g.l >= g.W / 2 && g.w <= 345 && !g.centre && !g.barre && g.okVu && !g.hors, "couché : le panneau est sur le côté droit (≤ 340 px), le centre de la carte reste libre, sous la barre des vues, « Valider » visible " + JSON.stringify(g && { l: g.l, w: g.w, t: g.t, b: g.b, centre: g.centre, barre: g.barre }) + tag);
     else ok(g && g.l <= 0 && g.r >= g.W && g.b >= g.H - 1 && g.h <= g.H / 2 + 1 && !g.barre && g.okVu && !g.hors && !g.centre, "debout : bandeau compact en bas (≤ la moitié de l'écran), le centre de la carte reste libre, « Valider » visible " + JSON.stringify(g && { t: g.t, h: g.h, centre: g.centre }) + tag);
     await p.screenshot({ path: DOSSIER_P + "/" + nom + "-deplie" + sfx + ".png" });
+    { const n = await p.evaluate(net); ok(n && n.net && !n.barre && !n.x && !n.pastilles && !n.etat && n.carte && n.mode === "helico", "🧹 écran net pendant la question : ni barre du haut ni ✕, ni pastilles des pilotes, ni ligne d'état ; la carte (Visite, libre) reçoit les gestes " + JSON.stringify(n) + tag); }
+    if (nom === "paysage") await p.screenshot({ path: DOSSIER_N + "/enquete-paysage-deplie" + sfx + ".png" });
     // replier
     await p.click('.enq-jeu [data-enq-plie="1"]'); await p.waitForTimeout(250);
     g = await p.evaluate(geo);
@@ -205,15 +212,20 @@ const corpsCase = () => { const c = document.querySelector(".av-case"); return c
     g = await p.evaluate(geo);
     ok(g && /Valider B/.test(g.t2) && o.enq.envois.filter(c => c.op === "repondre").length === envoisAvant && (await p.evaluate(() => document.querySelector('.enq-jl [data-enq-c="0,1"]').getAttribute("aria-pressed"))) === "true", "replié : toucher « B » le sélectionne sans rien envoyer" + tag);
     await p.screenshot({ path: DOSSIER_P + "/" + nom + "-replie" + sfx + ".png" });
+    if (nom === "paysage") await p.screenshot({ path: DOSSIER_N + "/enquete-paysage-replie" + sfx + ".png" });
+    { const n = await p.evaluate(net); ok(n && n.net && !n.barre && !n.x && n.carte, "🧹 replié aussi : écran net, la carte reçoit les gestes" + tag); }
     await p.click(".enq-jeu [data-enq-ok]"); await p.waitForTimeout(600);
     const env = o.enq.envois.filter(c => c.op === "repondre");
     ok(env.length === envoisAvant + 1 && env[env.length - 1].q === 0 && env[env.length - 1].choix === 1 && o.enq.D.Clément.r[0] && o.enq.D.Clément.r[0][0] === 1, "replié : « ✓ Valider » envoie la réponse B à la question 1 (définitive)" + tag);
     const j2 = await p.evaluate(jeu);
     ok(j2 && new RegExp("Réponse enregistrée · 1/" + nq).test(j2.t) && /Question 2 dans/.test(j2.t) && j2.pause, "après la réponse depuis la barre : le décompte et « ⏸️ Pause » (pause seulement entre deux questions)" + tag);
+    { const n = await p.evaluate(net); ok(n && !n.net && n.barre && n.x, "🧹 entre deux questions : la barre du haut et son ✕ reviennent " + JSON.stringify(n) + tag); }
+    if (nom === "paysage") await p.screenshot({ path: DOSSIER_N + "/enquete-paysage-entre-deux" + sfx + ".png" });
     await p.waitForTimeout(3700); await fermerAnnonces(p);
     g = await p.evaluate(geo);
     ok(g && g.plie && new RegExp("Q2/" + nq).test(g.t2) && g.lettres === "ABCDE" && /✓ Valider/.test(g.t2) && !/Valider [A-E]/.test(g.t2), "la question 2 arrive seule, toujours repliée (l'état est gardé), aucun choix présélectionné " + JSON.stringify(g && g.t2.replace(/\n/g, " ")) + tag);
     ok(!(await p.evaluate(() => !!document.querySelector(".enq-jeu [data-enq-pause]"))), "pendant la question, aucune pause possible (même repliée)" + tag);
+    { const n = await p.evaluate(net); ok(n && n.net && !n.barre && !n.x, "🧹 question 2 : de nouveau l'écran net" + tag); }
     // déplier : la question 2 complète
     await p.click('.enq-jeu [data-enq-plie="0"]'); await p.waitForTimeout(250);
     g = await p.evaluate(geo);

@@ -58,7 +58,6 @@ Posée face cachée dans le Stand (modifiable jusqu'au dernier jour du mois pré
 | 🌑 Le Côté obscur (juin, Bataille spatiale) | le dernier du championnat avant juin : points de place ×2, et **au moins 2** (ex. 2e du mois : 3 × 2 = 6 ; 3e : 2 × 2 = 4 ; dernier du mois : 2 au lieu de 0). Égalité au championnat : le départage habituel (le moins de victoires, puis la moins bonne performance cumulée) désigne un seul dernier |
 | 🪱 Le Chevaucheur des sables (janvier, Mer de dunes) | le vainqueur du mois : +2 |
 | 🏆🦸 Finale et Rassemblement des héros (décembre, le Multivers) | points de place ×2 pour tout le monde, et le 🎯 vaut +2 |
-| 🗳️ Vote (1er → 31 déc.) | « le coup de la saison » (pas pour soi) : plaque pour le gagnant |
 
 ## 🪤 Les pièges des circuits (dès janvier 2027)
 

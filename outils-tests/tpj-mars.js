@@ -368,7 +368,9 @@ const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector
     // les moments forts (partie avancée d'un coup ; l'aperçu n'envoie rien)
     const moments = [["202707-1", { jeu: "cartes", n: 13, dans: 500 }, "5-cartes-vent"], ["202707-1", { jeu: "cartes", n: 19, dans: 900 }, "5-cartes-reine"], ["202707-1", { jeu: "cartes", n: 19, dans: 900, face: true }, "5-cartes-reine-de-face"], ["202707-1", { jeu: "cartes", n: 34, decal: 12, dans: 600 }, "5-cartes-etroit"],
       ["202703-1", { jeu: "tasses", k: 0, quand: "melange" }, "5-tasses-manche-1"], ["202703-1", { jeu: "tasses", k: 4, quand: "montre" }, "5-tasses-sourire-depart"], ["202703-1", { jeu: "tasses", k: 8, quand: "double" }, "5-tasses-6-double"], ["202703-1", { jeu: "tasses", k: 10, quand: "indice" }, "5-tasses-sourire-melange"],
-      ["202703-1", { jeu: "tasses", k: 9, quand: "triple", fige: true }, "5-tasses-manche-10-trois-echanges"], ["202703-1", { jeu: "tasses", k: 14, quand: "vague", toutes: true, fige: true }, "5-tasses-manche-15-toutes-repeintes"]];
+      ["202703-1", { jeu: "tasses", k: 9, quand: "triple", fige: true }, "5-tasses-manche-10-trois-echanges"], ["202703-1", { jeu: "tasses", k: 14, quand: "vague", toutes: true, fige: true }, "5-tasses-manche-15-toutes-repeintes"],
+      ["202703-1", { jeu: "tasses", k: 17, quand: "double", fige: true }, "5-tasses-manche-18-ca-accelere"], ["202703-1", { jeu: "tasses", k: 22, quand: "indice", fige: true }, "5-tasses-manche-23-sourire-eclair"],
+      ["202703-1", { jeu: "tasses", k: 24, quand: "triple", fige: true }, "5-tasses-manche-25-trois-echanges"]];   // Théo, 08/12/2026 : la montée continue après la 17e
     { // 😺 dès la manche 7 (plus rien au départ) : le sourire dessiné pendant la pause est AU-DESSUS de la tasse où se trouve le chat à cet instant
       const l = [];
       for (const k of [6, 7, 9, 11, 14, 19]) {
@@ -456,26 +458,27 @@ const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector
       ok(MT.nbTasses(0) >= 4 && MT.nbEch(0) >= 5 && MT.duree(0) <= 500 && loin >= 150 && bouge >= 140 && t30 >= 4 && MT.mode(t30) >= 1,
         "tasses : dès la 1re manche, " + MT.nbTasses(0) + " tasses et " + MT.nbEch(0) + " échanges de " + MT.duree(0) + " ms entre n'importe quelles tasses (" + loin + "/200 manches 1 ont un échange par-dessus une tasse ; le chat change de place dans " + bouge + "/200) ; à 30 s de jeu parfait, déjà la manche " + (t30 + 1) + " (le sourire seul)", { loin, bouge, t30 }); }
     { // 🔥 la montée (Théo, 06/12/2026 : « trop facile sur les 10 premières manches, impossible dès la 12e ; jusqu'à 30, 40 avec beaucoup de difficulté, mais faisable pour l'œil »)
-      const pal = [0, 2, 4, 9, 11, 14, 19, 29, 39].map(k => ({ manche: k + 1, tasses: MT.nbTasses(k), echanges: MT.nbEch(k), ms: MT.duree(k), doubles: MT.doubles(k), triples: MT.triples(k), peintures: MT.peintures(k), vagues: MT.vague(k), toutes: MT.toutes(k), sourire: MT.mode(k) === 2 ? MT.indice(k) : 0 }));
+      const pal = [0, 2, 4, 9, 11, 14, 17, 19, 24, 29, 39, 44].map(k => ({ manche: k + 1, tasses: MT.nbTasses(k), echanges: MT.nbEch(k), ms: MT.duree(k), doubles: MT.doubles(k), triples: MT.triples(k), peintures: MT.peintures(k), vagues: MT.vague(k), toutes: MT.toutes(k), sourire: MT.mode(k) === 2 ? MT.indice(k) : 0 }));
       console.log("   chat sous les tasses · la montée : " + JSON.stringify(pal));
       const P = MT.PALIERS, d = k => MT.nbTasses(k) * 1000 + MT.nbEch(k) * 10 + MT.doubles(k) + MT.triples(k) + MT.peintures(k) + MT.vague(k) + MT.toutes(k) + MT.mode(k) * 100 - MT.duree(k) - MT.indice(k) / 10;   // la difficulté d'une manche (pour vérifier qu'elle ne baisse jamais)
-      let monte = true, nouveaute = 0; for (let k = 1; k < 40; k++) { if (d(k) < d(k - 1)) monte = false; if (k >= 2 && k <= 12 && d(k) > d(k - 1)) nouveaute++; }
-      ok(P.doubles === 2 && P.sourire === 3 && P.triples === 4 && P.rien === 5 && P.vague === 6 && P.sept === 8 && P.toutes === 9 && monte && nouveaute === 11 && MT.duree(39) >= 280 && MT.indice(39) >= 400 && MT.nbEch(39) <= 20 && MT.vitesse(39) <= 780,
-        "tasses, la montée : dès la 3e manche deux échanges à la fois, 4e le sourire seul, 5e trois échanges, 6e plus rien au départ, 7e vagues de couleurs, 9e sept tasses, 10e toutes repeintes ; plus dure à CHAQUE manche de la 3e à la 13e, jamais plus facile jusqu'à la 40e ; jamais un échange < 0,28 s, un sourire < 0,4 s, une tasse > 780 px/s", pal);
+      let monte = true, nouveaute = 0, sansFin = 0; for (let k = 1; k < 45; k++) { if (d(k) < d(k - 1)) monte = false; if (k >= 2 && k <= 12 && d(k) > d(k - 1)) nouveaute++; if (k >= 17 && d(k) > d(k - 1)) sansFin++; }
+      ok(P.doubles === 2 && P.sourire === 3 && P.triples === 4 && P.rien === 5 && P.vague === 6 && P.sept === 8 && P.toutes === 9 && P.vif === 17 && P.eclair === 22 && monte && nouveaute === 11 && sansFin === 28 && MT.nbEch(44) > MT.nbEch(34) && MT.nbEch(34) > MT.nbEch(24) && MT.nbEch(24) > MT.nbEch(16)
+        && [...Array(60).keys()].every(k => MT.duree(k) >= (k < 17 ? 280 : 240) && MT.indice(k) >= 300 && MT.vitesse(k) <= 780),
+        "tasses, la montée : dès la 3e manche deux échanges à la fois, 4e le sourire seul, 5e trois échanges, 6e plus rien au départ, 7e vagues de couleurs, 9e sept tasses, 10e toutes repeintes ; plus dure à CHAQUE manche de la 3e à la 13e, puis encore à CHAQUE manche de la 18e à la 45e (Théo, 08/12/2026 : « je suis déjà à 21, c'est toujours la même chose » : un échange de plus par manche, sans plafond ; bulles ⚡ à la 18e et 😼 à la 23e), jamais plus facile ; jamais un échange < 0,28 s (0,24 s après la 17e), un sourire < 0,3 s, une tasse > 780 px/s", pal);
       // un très bon joueur ne joue pas sans fin : jeu parfait (0,7 s pour toucher) jusqu'à la 40e manche
       const E0 = MT.nouvelle(G2); E0.ev = null; while (E0.m.k < 39) { const t = E0.m.Tc + 700; MT.avancer(E0, t); MT.geste(E0, [t, E0.m.place]); }
       const t40 = Math.round(E0.m.T0 / 1000), t30 = (() => { const E = MT.nouvelle(G2); E.ev = null; while (E.m.k < 29) { const t = E.m.Tc + 700; MT.avancer(E, t); MT.geste(E, [t, E.m.place]); } return Math.round(E.m.T0 / 1000); })();
-      ok(t30 < 330 && t40 < 450, "tasses : même sans jamais se tromper, la 30e manche arrive à " + t30 + " s et la 40e à " + t40 + " s (une très longue partie reste sous 7 min 30)", { t30, t40 }); }
+      ok(t30 < 330 && t40 < 540, "tasses : même sans jamais se tromper, la 30e manche arrive à " + t30 + " s et la 40e à " + t40 + " s (une très longue partie reste sous 9 min)", { t30, t40 }); }
     { // 👁️ SUIVI À L'ŒIL, image par image (Théo, 06/12/2026 : « j'ai l'impression qu'il y a un cut ») : les positions DESSINÉES (tassesEtat, la vraie
       // fonction de dessin), une image toutes les 16,7 ms (60 i/s) puis toutes les 34 ms (un téléphone à 30 i/s, ou un à-coup : pasMax) ; un
-      // suiveur qui ne regarde QUE la tasse la plus proche de celle qu'il suivait à l'image d'avant retrouve toujours le chat, jusqu'à la 40e manche
+      // suiveur qui ne regarde QUE la tasse la plus proche de celle qu'il suivait à l'image d'avant retrouve toujours le chat, jusqu'à la 45e manche
       const ctxD = { window: {}, Math, JSON, console, PJ_JEUX: { tasses: {} }, pjEnregistrer: () => { } }; vm.createContext(ctxD);
       vm.runInContext(bloc(app.base, "PJ-COMMUN") + "\n" + app.t.replace(/^"use strict";/m, "") + "\nthis.EtatT = tassesEtat;", ctxD);
       const H = 46, ctr = q => [q.x, q.y - H * q.s / 2], dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
       const v = { manches: 0, images: 0, perdu: [], saut60: 0, saut34: 0, coulEnMvt: 0, doublon: 0, court: 0, vif: 0, tri: 0, toutes: 0 };
       for (let g = 0; g < 30; g++) { const E = MT.nouvelle("oeil·" + g); E.ev = null;
-        for (let k = 0; k < 40 && !E.fini; k++) { const m = E.m; v.manches++;
-          for (const p of m.pas) { if (p.d < 280) v.court++; for (const q of p.paires) if (1.5 * Math.abs(q[0] - q[1]) * 300 / m.N / p.d * 1000 > 781) v.vif++; if (p.paires.length > 2) v.tri++; if (p.peintes.length >= m.N) v.toutes++; }
+        for (let k = 0; k < 45 && !E.fini; k++) { const m = E.m; v.manches++;
+          for (const p of m.pas) { if (p.d < (k < 17 ? 280 : 240)) v.court++; for (const q of p.paires) if (1.5 * Math.abs(q[0] - q[1]) * 300 / m.N / p.d * 1000 > 781) v.vif++; if (p.paires.length > 2) v.tri++; if (p.peintes.length >= m.N) v.toutes++; }
           for (const pasI of [1000 / 60, 34]) { let suivi = null, prev = null, lost = false; const t0 = m.mode === 2 ? m.th + 1 : m.Tm;
             for (let t = m.Tm; ; t = Math.min(m.Tc, t + pasI)) { const S = ctxD.EtatT(m, t), c = S.l.find(q => q.id === m.chat); v.images++;
               if (new Set(S.l.map(q => q.col)).size < m.N) v.doublon++;
@@ -486,13 +489,18 @@ const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector
             if (lost && v.perdu.length < 5) v.perdu.push({ g, manche: k + 1, pas: Math.round(pasI) }); }
           const tt = m.Tc + 400 + (k * 37 + g) % 300; MT.avancer(E, tt); MT.geste(E, [tt, m.place]); } }
       ok(!v.perdu.length && !v.saut60 && !v.saut34 && !v.coulEnMvt && !v.doublon && !v.court && !v.vif && v.tri > 2000 && v.toutes > 300,
-        "👁️ suivi à l'œil, images dessinées : 30 parties × 40 manches (" + v.images + " images, à 60 i/s et à 30 i/s) : le suiveur « tasse la plus proche » ne perd JAMAIS le chat ; la tasse du chat avance au plus 0,35 écart par image à 60 i/s (0,65 à 30 i/s) ; jamais de couleur qui change pendant un mouvement ; jamais deux tasses de même couleur ; chaque échange ≥ 0,28 s et ≤ 780 px/s (" + v.tri + " pas à trois échanges, " + v.toutes + " repeintures de toutes les tasses)", v); }
+        "👁️ suivi à l'œil, images dessinées : 30 parties × 45 manches (" + v.images + " images, à 60 i/s et à 30 i/s) : le suiveur « tasse la plus proche » ne perd JAMAIS le chat ; la tasse du chat avance au plus 0,35 écart par image à 60 i/s (0,65 à 30 i/s) ; jamais de couleur qui change pendant un mouvement ; jamais deux tasses de même couleur ; chaque échange ≥ 0,28 s (0,24 s après la 17e) et ≤ 780 px/s (" + v.tri + " pas à trois échanges, " + v.toutes + " repeintures de toutes les tasses)", v); }
     const st = (bot, gr, o) => { const l = []; for (let s = 1; s <= 60; s++) l.push(bot(gr, Object.assign({ seed: s }, o)).fin / 1000); l.sort((a, b) => a - b); return Math.round(l[30]); };
     const d = { cDeb: st(X.botCartes, G1ref, { sig: 80, reac: 700, vent: .7, lapse: .1 }), cMoy: st(X.botCartes, G1ref, { sig: 40, reac: 450, vent: .4, lapse: .04 }), cBon: st(X.botCartes, G1ref, { sig: 20, reac: 350, vent: .2, lapse: .015 }),
       tDeb: st(X.botTasses, G2, { err: .12, sourire: .85, indice: .7 }), tMoy: st(X.botTasses, G2, { err: .04, sourire: .95, indice: .85 }), tBon: st(X.botTasses, G2, { err: .008, sourire: .99, indice: .98 }) };
     console.log("   durées médianes (s) sur 60 parties (chaque partie est différente) : château de cartes débutant " + d.cDeb + ", moyen " + d.cMoy + ", bon " + d.cBon + " · chat sous les tasses débutant " + d.tDeb + ", moyen " + d.tMoy + ", bon " + d.tBon);
     const R = (a, b, c) => a >= 28 && a <= 50 && b >= 48 && b <= 70 && c >= 82 && c <= 122;   // rythme demandé par Théo (05/12/2026) : ~30-40 s, ~50-65 s, ~85-110 s (tolérance 28-50, 48-70, 82-122)
-    ok(R(d.cDeb, d.cMoy, d.cBon) && R(d.tDeb, d.tMoy, d.tBon), "durées : un débutant tient ~30-40 s, un moyen ~50-65 s, un bon ~85-110 s, dans les deux jeux", d); }
+    ok(R(d.cDeb, d.cMoy, d.cBon) && R(d.tDeb, d.tMoy, d.tBon), "durées : un débutant tient ~30-40 s, un moyen ~50-65 s, un bon ~85-110 s, dans les deux jeux", d); 
+    { // 🔥 Théo (08/12/2026 : « j'arrive pas à perdre… je suis déjà à 21 ») : même un œil presque parfait finit par perdre, rarement au-delà de la 40e
+      const mk = o => { const l = []; for (let s = 1; s <= 40; s++) { const r = X.botTasses(s % 2 ? G2 : G2 + "·" + s, Object.assign({ seed: s }, o)); l.push((r.E.prec || r.E.m).k + 1); } l.sort((a, b) => a - b); return { med: l[20], p90: l[36], max: l[39], au40: l.filter(x => x > 40).length }; };
+      const ex = mk({ err: .003, sourire: 1, indice: .995 }), oe = mk({ err: .0012, sourire: 1, indice: 1, reac: 250 });
+      console.log("   chat sous les tasses · manche de perte (40 parties) : excellent " + JSON.stringify(ex) + " · œil presque parfait " + JSON.stringify(oe));
+      ok(ex.med >= 15 && ex.med <= 24 && ex.max <= 40 && oe.med >= 22 && oe.med <= 32 && oe.au40 <= 4, "tasses : un robot excellent perd vers la " + ex.med + "e manche (médiane), un œil presque parfait vers la " + oe.med + "e, au-delà de la 40e " + oe.au40 + " fois sur 40", { ex, oe }); } }
 
   console.log("\nCaptures : " + DOSSIER);
   console.log(ko.length ? "\n" + ko.length + " NON" : "\nTout est OUI"); process.exit(ko.length ? 1 : 0);

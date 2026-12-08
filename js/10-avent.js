@@ -667,26 +667,30 @@ const JEUX_AVENT = {
     fantX: G => G.s.x, fantY: 76, legY: 44, fantTxt: or => or ? "#9A6B00" : "#33508A",
     fantDessin(c, x, or) { c.fillStyle = or ? "#E0A800" : "#5C77B0"; avRond(c, x - 12, 88, 24, 34, 6); c.fill(); c.beginPath(); c.arc(x, 106, 8, 0, 7); c.fillStyle = or ? "#FFF1B8" : "#DCE6FA"; c.fill(); } },
 
-  gobelets: { nom: "Où est le cadeau ?", ico: "🎅", unite: "manches", aide: "Le cadeau se cache sous un bonnet, puis les bonnets se mélangent. Suis-le des yeux et touche le bon bonnet !",
+  gobelets: { nom: "Où est le cadeau ?", ico: "🎅", unite: "manches", aide: "Le cadeau se cache sous un bonnet, puis les bonnets se mélangent. Suis-le des yeux et touche le bon bonnet ! Puis de plus en plus de bonnets, de plus en plus vite.",
     // 👁️ 06/12/2026 (contrôle « suivi à l'œil » image par image, comme le chat sous les tasses de mars) : un à-coup du téléphone ralentit le jeu
     // un instant au lieu de faire sauter les bonnets (pasMax) ; l'échange des deux bonnets des bouts prend 1,4 × le temps (jamais plus vite
     // qu'un échange entre voisins) ; les bonnets qui bougent passent nettement au-dessus / au-dessous de celui du milieu (± 44 px)
+    // 🔥 08/12/2026 (Théo : « j'arrive pas à perdre… c'est toujours la même chose ») : les 5 premières manches n'ont pas changé ; puis un 4e bonnet
+    // (6e manche), un 5e (13e), deux échanges à la fois de temps en temps (dès la 10e, de plus en plus souvent), des échanges un peu plus vifs
+    // (0,2 s → 0,15 s de la 7e à la 20e ; version douce choisie par Théo le 08/12) et toujours 2 échanges de plus par manche. Toujours suivi à l'œil : aucun bonnet ne file à plus de
+    // 650 px/s (le plus vif d'avant), deux échanges à la fois ne se croisent jamais (outils-tests/tavent-gobelets.js, image par image)
     pasMax: .034,
     init(G) { G.s.r = 0; avNouveauMelange(G); },
     maj(G, dt) { const S = G.s; S.tm += dt;
       if (S.ph === "montre" && S.tm > 1.1) { S.ph = "melange"; S.tm = 0; S.k = 0; }
-      else if (S.ph === "melange") { if (S.tm >= avDureeEchange(S, S.k)) { S.tm = 0; const [a, b] = S.sw[S.k]; [S.pos[a], S.pos[b]] = [S.pos[b], S.pos[a]]; S.k++; if (S.k >= S.sw.length) S.ph = "choix"; } }
+      else if (S.ph === "melange") { if (S.tm >= avDureeEchange(S, S.k)) { S.tm = 0; for (const [a, b] of S.sw[S.k]) { const ia = S.pos.indexOf(a), ib = S.pos.indexOf(b); S.pos[ia] = b; S.pos[ib] = a; } S.k++; if (S.k >= S.sw.length) S.ph = "choix"; } }
       else if (S.ph === "rep" && S.tm > 1.1) { if (S.bon) { S.r++; avNouveauMelange(G); } else G.finir(); } },
-    dessin(G, c) { const S = G.s, X = [70, 160, 250]; avFond(G, c); avNeige(G, c);
+    dessin(G, c) { const S = G.s, P = avGobPlaces(S.N); avFond(G, c); avNeige(G, c);
       c.fillStyle = "#6B4423"; c.fillRect(20, 268, 280, 12);
-      [0, 1, 2].forEach(i => { let x = X[S.pos[i]], y = 250, lev = 0;
-        if (S.ph === "melange" && S.k < S.sw.length && S.sw[S.k].includes(i)) { const [a, b] = S.sw[S.k], f = avBorne(S.tm / avDureeEchange(S, S.k), 0, 1), de = X[S.pos[i]], vers = X[S.pos[i === a ? b : a]]; x = de + (vers - de) * f; y = 250 + Math.sin(f * Math.PI) * (i === a ? -44 : 44); }
+      avGobEtat(S).forEach(({ i, x, y }) => { let lev = 0;
         if ((S.ph === "montre") || (S.ph === "rep" && (i === S.cad || i === S.choix))) lev = 46;
         if (i === S.cad && lev) avCadeau(c, x, 254, 30, 26, "#2A9D8F");
-        avBonnet(c, x, y - lev, .9, "#C1121F"); });   // v21.71 (chasseur de failles) : les 3 bonnets de la même couleur (la couleur ne trahit plus la réponse)
-      avTexte(c, S.ph === "choix" ? "Où est le cadeau ?" : S.ph === "rep" ? (S.bon ? "Trouvé !" : "Raté…") : S.ph === "montre" ? "Regarde bien…" : "", 160, 120, 20);
-      avTexte(c, "Manche " + (S.r + 1), 160, 56, 13, "rgba(255,255,255,.85)"); },
-    toucher(G, x, y, t) { const S = G.s; if (t !== "down" || S.ph !== "choix") return; const X = [70, 160, 250], slot = X.findIndex(px => Math.abs(px - x) < 44); if (slot < 0 || y < 170 || y > 300) return;
+        avBonnet(c, x, y - lev, P.s, "#C1121F"); });   // v21.71 (chasseur de failles) : tous les bonnets de la même couleur (la couleur ne trahit plus la réponse)
+      const neuf = S.r === 5 || S.r === 12 ? "Un bonnet de plus ! Regarde bien…" : "Regarde bien…", double = S.r === AV_GOB_DOUBLE && S.ph === "melange" && S.sw.some(p => p.length > 1);
+      avTexte(c, S.ph === "choix" ? "Où est le cadeau ?" : S.ph === "rep" ? (S.bon ? "Trouvé !" : "Raté…") : S.ph === "montre" ? neuf : double ? "👀 Deux échanges à la fois !" : "", 160, 120, S.ph === "montre" && neuf.length > 15 ? 17 : 20);
+      avTexte(c, "Manche " + (S.r + 1) + (S.N > 3 ? " · " + S.N + " bonnets" : ""), 160, 56, 13, "rgba(255,255,255,.85)"); },
+    toucher(G, x, y, t) { const S = G.s; if (t !== "down" || S.ph !== "choix") return; const P = avGobPlaces(S.N), slot = P.x.findIndex(px => Math.abs(px - x) < P.g / 2 - (S.N === 3 ? 1 : 0)); if (slot < 0 || y < 170 || y > 300) return;
       S.choix = S.pos.indexOf(slot); S.bon = S.choix === S.cad; if (S.bon) { G.score = S.r + 1; G.son("ok"); } else G.son("rate"); S.ph = "rep"; S.tm = 0; } },
 
   // v20.62 (Théo, 25/11) · 17e jeu, à la place de « Devine qui… » : trier les biscuits qui sortent du four (bonshommes à gauche, sapins à droite)
@@ -752,10 +756,30 @@ function avNouvelleManche(G) { const S = G.s; S.m++; const n = 3 + Math.floor(Ma
   S.dur = 1.8 + (G.W + 80) / (v * .85); S.n = n; S.ph = "defile"; S.tm = 0;
   // v21.71 (chasseur de failles) : 3 nombres qui se suivent, la bonne réponse à une place tirée au hasard (plus jamais « toujours celui du milieu ») ; une série qui commencerait à 0 ou moins est décalée vers le haut
   let d0 = n - Math.floor(Math.random() * 3); if (d0 < 1) d0 = 1; S.ch = [d0, d0 + 1, d0 + 2]; }
-/** 🎅 la durée (s) de l'échange n° k : celui des deux bonnets des bouts (2 places) dure 1,4 × plus longtemps (l'œil le suit toujours) */
-function avDureeEchange(S, k) { const [a, b] = S.sw[k]; return S.dur * (Math.abs(S.pos[a] - S.pos[b]) === 2 ? 1.4 : 1); }
-function avNouveauMelange(G) { const S = G.s; S.pos = [0, 1, 2]; S.cad = Math.floor(Math.random() * 3); S.ph = "montre"; S.tm = 0; S.dur = Math.max(.2, .5 - S.r * .05);
-  S.sw = Array.from({ length: 4 + S.r * 2 }, () => { const a = Math.floor(Math.random() * 3); return [a, (a + 1 + Math.floor(Math.random() * 2)) % 3]; }); }
+/** 🎅 « Où est le cadeau ? » · la montée (08/12/2026, Théo : « j'arrive pas à perdre ») : r = la manche (0 = la 1re). 3 bonnets (manches 1-5),
+ *  4 (6-12), 5 dès la 13e ; 4 + 2r échanges ; le plus court (deux voisins) : 0,5 s → 0,2 s (7e manche), puis 4 ms de moins par manche, 0,15 s au plus
+ *  court (20e) ; deux échanges à la fois de temps en temps dès la 10e (15 %, puis +3 % par manche, 45 % au plus, 20e) — version douce (Théo, 08/12) */
+const AV_GOB_DOUBLE = 9, AV_GOB_VMAX = 650;
+function avGobN(r) { return r < 5 ? 3 : r < 12 ? 4 : 5; }
+function avGobDuree(r) { return r < 7 ? Math.max(.2, .5 - r * .05) : Math.max(.15, .2 - .004 * (r - 6)); }
+function avGobDoubles(r) { return r < AV_GOB_DOUBLE ? 0 : Math.min(.45, .15 + .03 * (r - AV_GOB_DOUBLE)); }
+/** les places (x) des N bonnets, leur écart g et leur taille s (3 bonnets : 70, 160, 250 comme avant) */
+function avGobPlaces(N) { const g = N === 3 ? 90 : N === 4 ? 72 : 60, x = []; for (let i = 0; i < N; i++) x.push(160 + (i - (N - 1) / 2) * g); return { x, g, s: N === 3 ? .9 : N === 4 ? .8 : .7 }; }
+/** 🎅 la durée (s) du pas n° k : celle de son plus long échange ; un échange de d places dure (1 + 0,4 (d − 1)) × le plus court (celui des deux
+ *  bonnets des bouts, à 3 bonnets : 1,4 ×), et jamais un bonnet ne file à plus de AV_GOB_VMAX px/s (l'œil le suit toujours) */
+function avDureeEchange(S, k) { const g = avGobPlaces(S.N || 3).g; let d = 0; for (const [a, b] of S.sw[k]) { const n = Math.abs(a - b); d = Math.max(d, S.dur * (1 + .4 * (n - 1)), n * g / AV_GOB_VMAX); } return d; }
+/** un pas : un échange de deux places (a, b), parfois un 2e, tout entier d'un côté du 1er (jamais ils ne se croisent) */
+function avGobPas(N, dbl) { const a = Math.floor(Math.random() * N), b = (a + 1 + Math.floor(Math.random() * (N - 1))) % N, l = [[a, b]];
+  if (dbl && Math.random() < dbl) { const lo = Math.min(a, b), hi = Math.max(a, b), z = []; if (lo >= 2) z.push([0, lo - 1]); if (N - 1 - hi >= 2) z.push([hi + 1, N - 1]);
+    if (z.length) { const [u, v] = z[Math.floor(Math.random() * z.length)], n = v - u + 1, c = u + Math.floor(Math.random() * n), e = u + (c - u + 1 + Math.floor(Math.random() * (n - 1))) % n; l.push([c, e]); } }
+  return l; }
+/** où est chaque bonnet à cet instant : [{ i, x, y }] (le 1er de chaque échange passe au-dessus, l'autre au-dessous) — le dessin ET le test « suivi à l'œil » */
+function avGobEtat(S) { const P = avGobPlaces(S.N || 3), pas = S.ph === "melange" && S.k < S.sw.length ? S.sw[S.k] : null, f = pas ? avBorne(S.tm / avDureeEchange(S, S.k), 0, 1) : 0;
+  return S.pos.map((p, i) => { let x = P.x[p], y = 250;
+    if (pas) for (const [a, b] of pas) if (p === a || p === b) { const vers = p === a ? b : a; x = P.x[p] + (P.x[vers] - P.x[p]) * f; y = 250 + Math.sin(f * Math.PI) * (p === a ? -44 : 44); }
+    return { i, x, y }; }); }
+function avNouveauMelange(G) { const S = G.s, N = avGobN(S.r); S.N = N; S.pos = []; for (let i = 0; i < N; i++) S.pos.push(i); S.cad = Math.floor(Math.random() * N); S.ph = "montre"; S.tm = 0; S.dur = avGobDuree(S.r);
+  const dbl = avGobDoubles(S.r); S.sw = Array.from({ length: 4 + S.r * 2 }, () => avGobPas(N, dbl)); }
 /** 📦 v21.71 (chasseur de failles) · le cadeau suivant de la pile : point de départ et vitesse à ±10 % au hasard (on ne gagne plus « au rythme », sans regarder).
  *  La pile n'a pas de parcours commun (pas de G.rp) : Math.random convient. d = sens (1 : part de la gauche). */
 function avPileCadeau(G, d, w) { const S = G.s, bord = d > 0 ? 20 + w / 2 : 300 - w / 2, amp = .1 * Math.max(0, 292 - w);

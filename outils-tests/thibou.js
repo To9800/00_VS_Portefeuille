@@ -175,8 +175,8 @@ const allerCourse = p => p.evaluate(async () => { document.querySelectorAll(".re
       await p.evaluate(() => { window.__HIB_PILOTE(null); const J = __HIB(); J.qual = 1; J.taille(); });
       const cdpM = await ctx.newCDPSession(p), tas = async () => { await cdpM.send("HeapProfiler.collectGarbage"); return (await cdpM.send("Runtime.getHeapUsage")).usedSize; };
       const mem0 = await tas();
-      await p.evaluate(() => window.__HIB_AVANCE(600 - __HIB().S.t));
-      await p.evaluate(() => { window.__HIB_PILOTE("humain"); window.__IPS2 = []; let d = 0; const f = t => { if (d) __IPS2.push(t - d); d = t; if (__HIB() && __HIB().etat === "vol") requestAnimationFrame(f); }; requestAnimationFrame(f); });
+      await p.evaluate(() => window.__HIB_AVANCE(600 - __HIB().S.t, { humain: true, react: 0, clair: true }));   // 08/12 : le pilote « sans faute » (l'humain parfait tombe vers 6 min)
+      await p.evaluate(() => { window.__HIB_PILOTE({ humain: true, react: 0, clair: true }); window.__IPS2 = []; let d = 0; const f = t => { if (d) __IPS2.push(t - d); d = t; if (__HIB() && __HIB().etat === "vol") requestAnimationFrame(f); }; requestAnimationFrame(f); });
       const tL = await p.evaluate(() => performance.now()); await p.waitForTimeout(process.env.RAPIDE ? 8000 : 20000);
       const long = await p.evaluate(t0 => { const v = __IPS2.slice(), d = (performance.now() - t0) / 1000, J = __HIB(), S = J.S;
         return { etat: J.etat, nuit: S.nuit + 1, t: Math.round(S.t), ips: +(v.length / d).toFixed(1), lents: v.filter(x => x > 50).length, images: v.length, objets: S.P.O.length, eclairs: S.P.E.length, tours: Object.keys(S.P.T).length, couches: Object.keys(J.couches || {}).length, trace: S.trace.length, coutMs: +J.cout.toFixed(2) }; }, tL);

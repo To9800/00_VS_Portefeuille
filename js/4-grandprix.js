@@ -62,7 +62,7 @@ function effetCarte(c, x, l, avant, iR, ctx) {
   if (c.c === "pari" && c.cible) { const xc = l.find(z => z.nom === c.cible); const av = pg && pg.id === "averse"; return xc ? (x.r > xc.r + 1e-12 ? (av ? 3 : 2) : xc.r > x.r + 1e-12 ? (av ? -2 : -1) : 0) : 0; }   // égalité parfaite : 0, comme un duel
   if (c.c === "undercut") return x.r > 0.02 ? 2 : x.r > 0 ? 1 : 0;
   if (c.c === "jaune") return x.dernier ? 2 : 0;
-  if (c.c === "safety") { const cu = ctx && ctx.cumAvant; if (!cu || cu[x.nom] === undefined) return 0; return Math.max(...Object.values(cu)) - cu[x.nom] >= 6 ? 2 : 0; }
+  if (c.c === "safety") { const cu = ctx && ctx.cumAvant; if (!cu || cu[x.nom] === undefined) return 0; return Math.max(...Object.values(cu)) - cu[x.nom] >= 5 ? 2 : 0; }   // Théo 08/12/2026 : écart de 5 (une victoire vaut 5 dès 2027)
   if (c.c === "arret") { const px = ctx && ctx.prev && ctx.prev.find(z => z.nom === x.nom); return px && x.rg < px.rg ? 2 : 0; }
   return 0;
 }

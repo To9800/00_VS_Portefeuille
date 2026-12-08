@@ -231,6 +231,22 @@ function decorMontagnes(s, u) {
     '<g transform="translate(160 74)"><path d="M-2 0L-3 8M2 0L3 8" stroke="#2C2A5A" stroke-width="2"/><ellipse cx="0" cy="-5" rx="4" ry="5.5" fill="#2C2A5A"/><circle cx="1" cy="-13" r="3.4" fill="#E9E4FF"/><path d="M-1 -10Q-6 -10 -9 -7" stroke="#5FF2E6" stroke-width="1.6" fill="none"/></g>' +
     '<path d="M0 104Q80 94 160 104T320 102V120H0Z" fill="#8C82D8" opacity=".35"/></svg>';
 }
+/** le décor de la carte du croiseur (l'espace du Côté obscur, la coque vue d'en dessous, ses tourelles, le petit chasseur qui monte à l'assaut) ;
+ *  la couleur des lumières change à chaque blindage tombé (palier 1 à 4) ; au 4e, la coque se fend */
+function decorCroiseur(s, u) {
+  const p = Math.max(0, Math.min(4, +s.palier || 0)), lum = ["#FF3B3B", "#FF8A2B", "#C266FF", "#FFE81F", "#7FE8FF"][p];
+  return '<svg class="mj-deco mj-d6 mj-cr" viewBox="0 0 320 120"><defs><linearGradient id="' + u + 'n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#03040A"/><stop offset="1" stop-color="#170A1E"/></linearGradient>' +
+    '<linearGradient id="' + u + 'c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141823"/><stop offset=".8" stop-color="#2B3142"/><stop offset="1" stop-color="#141823"/></linearGradient></defs>' +
+    '<rect width="320" height="120" rx="12" fill="url(#' + u + 'n)"/>' + [[30, 70], [70, 100], [120, 84], [210, 96], [262, 76], [300, 104], [160, 108]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="1" fill="#E6EBFF"/>').join("") +
+    '<path d="M0 0H320V34Q240 52 160 56Q80 52 0 34Z" fill="url(#' + u + 'c)" stroke="' + lum + '" stroke-opacity=".7" stroke-width="1.2"/>' +
+    [20, 60, 100, 140, 180, 220, 260, 300].map(x => '<rect x="' + (x - 14) + '" y="6" width="28" height="12" fill="none" stroke="#000" stroke-opacity=".4"/><rect x="' + (x - 6) + '" y="24" width="3" height="2" fill="' + lum + '"/>').join("") +
+    [52, 112, 208, 268].map((x, i) => '<circle cx="' + x + '" cy="' + (44 + (i % 3 ? 3 : 0)) + '" r="6" fill="#3A4050" stroke="' + lum + '" stroke-width="1"/><rect x="' + (x - 1.2) + '" y="' + (48 + (i % 3 ? 3 : 0)) + '" width="2.4" height="6" fill="#0E1016"/>').join("") +
+    '<circle cx="160" cy="54" r="9" fill="#141823" stroke="' + lum + '" stroke-width="1.4"/><circle cx="160" cy="54" r="3.5" fill="' + lum + '"/>' +
+    (p >= 4 ? '<path d="M150 0L158 26 148 40 166 56" fill="none" stroke="#7FE8FF" stroke-width="2"/>' : "") +
+    '<g fill="#FF5A4A">' + [[100, 70], [130, 82], [190, 78], [220, 66]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="2"/>').join("") + "</g>" +
+    '<g transform="translate(160 100)"><path d="M0 -10L3 -3 9 3 8 5 3 3 2 6H-2L-3 3 -8 5 -9 3 -3 -3Z" fill="#D9E2F2"/><circle r="1.6" fill="#fff"/><path d="M-1.5 6L0 11 1.5 6Z" fill="#7FE8FF"/></g>' +
+    '<path d="M160 88V62" stroke="#7FE8FF" stroke-width="1.4" stroke-dasharray="3 3"/></svg>';
+}
 const MJ_PEINTRES = {
   /** « choix du jour » : 2 ou 3 gros boutons, un seul toucher */
   choix: {
@@ -303,6 +319,14 @@ MJ_PEINTRES.montagnes = {
   carte: (C, E, o) => coqueMJ(C, E, o, '<button type="button" class="btn acc mj-montagnes" data-mj-montagnes>🪨 Sauter de rocher en rocher</button>', ""),
   brancher(el, C, ap) { const b = el.querySelector("[data-mj-montagnes]"); if (b) b.addEventListener("click", () => { if (!ap && !montagnesPourTous()) return; b.disabled = true;
     chargerJeuMontagnes(() => { b.disabled = false; window.__MONTAGNES_SANS_ENVOI = !!ap; window.__MONTAGNES_C = C; if (window.ouvrirMontagnes) window.ouvrirMontagnes(); }); }); }
+};
+/* 08/12/2026 · le peintre « croiseur » (🚀 juin 2027) : comme les montagnes, pas de geste du jour ; le jeu (js/26-croiseur.js, canvas 2D) se charge au toucher,
+   rejouable sans limite ; le serveur rejoue chaque partie et garde la meilleure. Aperçu admin : window.__CROISEUR_SANS_ENVOI, rien ne part au serveur. */
+function croiseurPourTous() { return !!(MJ && MJ.courant && MJ.courant.type === "croiseur" && mjMoisNum() === MJ.courant.mois); }
+MJ_PEINTRES.croiseur = {
+  carte: (C, E, o) => coqueMJ(C, E, o, '<button type="button" class="btn acc mj-croiseur" data-mj-croiseur>🚀 Attaquer le croiseur</button>', ""),
+  brancher(el, C, ap) { const b = el.querySelector("[data-mj-croiseur]"); if (b) b.addEventListener("click", () => { if (!ap && !croiseurPourTous()) return; b.disabled = true;
+    chargerJeuCroiseur(() => { b.disabled = false; window.__CROISEUR_SANS_ENVOI = !!ap; window.__CROISEUR_C = C; if (window.ouvrirCroiseur) window.ouvrirCroiseur(); }); }); }
 };
 const MJ_ONGLETS = { classement: "Classement", mois: "Mois", fiche: "Vitrine", trophees: "Podium" };
 /* ---------- la chasse : l'objet caché (dessin et texte envoyés par le serveur) posé dans l'onglet tiré pour moi, tant qu'il n'est pas attrapé ---------- */
@@ -395,6 +419,7 @@ const MJ_DECORS = {
       (s.c >= 0 ? '<path class="p2" d="M' + [254, 182, 270][s.c] + " " + [104, 64, 34][s.c] + 'q-8 -10 0 -20q8 10 0 20z" fill="#FF7A2B"/>' : "") + "</svg>";
   },
     montreal(s, o, u) {
+    if (s.croiseur) return decorCroiseur(s, u);   // 🚀 juin 2027 : le croiseur vu d'en dessous (sa couleur change à chaque blindage tombé, il se fend au 4e)
     const c = s.a === 2 ? "#FF3B3B" : s.a === 1 ? "#3BA8FF" : "#C9D2DE";
     return '<svg class="mj-deco mj-d6' + (o.message && s.anim ? " a-" + esc(s.anim) : "") + '" viewBox="0 0 320 120"><rect width="320" height="120" rx="12" fill="#090C14"/>' +
       [[40, 30], [90, 14], [250, 22], [290, 60], [200, 12], [130, 40]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="1" fill="#DDE6FF"/>').join("") +
@@ -462,7 +487,7 @@ function annoncesMJ() {
   if (C && !stock.get("versus.mjRev." + C.mois)) revelationMJ(C, false);
 }
 /** les mini-jeux qu'on rejoue autant qu'on veut (la meilleure partie compte) : pas de « geste par jour » */
-const MJ_REJOUABLES = ["montagnes", "croquet", "hibou", "anneau", "ver"];
+const MJ_REJOUABLES = ["croiseur", "montagnes", "croquet", "hibou", "anneau", "ver"];
 function revelationMJ(C, relire, exemple) {
   const K = C.contenu || {}, m = (typeof MOIS_L !== "undefined" ? MOIS_L : MJ_MOIS_NOMS)[C.mois % 100 - 1] || "";   // le mois en entier (« janvier »)
   const o = document.createElement("div"); o.className = "revel mj-rev" + (reduit ? " reduit" : "") + (relire ? " relire" : ""); o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Le mini-jeu du mois");

@@ -1,5 +1,5 @@
 /* ---------- 🎲 Les mini-jeux d'univers (saison 2027) : moteur générique de l'appli ----------
-   Un mini-jeu par mois, un geste par jour, AUCUN point au championnat, jamais un montant.
+   Un grand jeu par mois, un geste par jour, AUCUN point au championnat, jamais un montant.
    SECRET : ce dépôt est public. Ici, aucun texte de règle : titres, règles, options du jour, messages et résultats
    viennent du serveur (action « mj »), qui ne les envoie qu'à partir du 1er du mois concerné (ou en aperçu à l'admin).
    L'appli ne garde que : le moteur (chargement, carte du jour, pastille, révélation, cérémonie ; l'onglet Trophées › Mondes lit etatMiniJeu),
@@ -68,7 +68,7 @@ function majPastilleMJ() {
   const a = mjAFaire();
   document.querySelectorAll(".onglet[data-vue='trophees'], .pod-tabs [data-pod='gp']").forEach(b => {
     let p = b.querySelector(".mj-pas");
-    if (a && !p) { p = document.createElement("span"); p.className = b.classList.contains("onglet") ? "pastille-nav mj-pas" : "pastille mj-pas"; p.setAttribute("aria-label", "Mini-jeu du jour à jouer"); b.style.position = b.style.position || "relative"; b.appendChild(p); }
+    if (a && !p) { p = document.createElement("span"); p.className = b.classList.contains("onglet") ? "pastille-nav mj-pas" : "pastille mj-pas"; p.setAttribute("aria-label", "Grand jeu du jour à jouer"); b.style.position = b.style.position || "relative"; b.appendChild(p); }
     if (!a && p) p.remove();
   });
   // page Course : « 🎲 Mini-jeu du jour à jouer ↓ » en haut, sous le titre (relecture jeu-joueur, 25/11), qui descend jusqu'à la carte
@@ -76,7 +76,7 @@ function majPastilleMJ() {
   let b = document.querySelector(".mj-aller");
   if (!(a && carte && pi)) { if (b) { const z = b.parentNode; b.remove(); if (z && z.classList.contains("mj-aller-z") && !z.children.length) z.remove(); } return; }
   if (b) return;
-  b = document.createElement("button"); b.type = "button"; b.className = "mj-aller"; b.textContent = "🎲 Mini-jeu du jour à jouer ↓";
+  b = document.createElement("button"); b.type = "button"; b.className = "mj-aller"; b.textContent = "🎲 Grand jeu du jour à jouer ↓";
   b.addEventListener("click", () => allerCarteMJ());
   const ancre = document.querySelector(".gp-ancre") || pi, av = ancre.previousElementSibling;
   if (av && av.classList.contains("gp-atouts")) av.appendChild(b);
@@ -164,7 +164,7 @@ function htmlPartMJ(k) { return k ? (k.manque ? '<small class="mj-pals mj-manque
 function coqueMJ(C, E, o, milieu, actions) {
   const K = C.contenu || {}, d = MJ_DECORS[C.univers], k = E.commun;
   return '<div class="mj-carte mj-t-' + esc(C.type) + " mj-u-" + esc(C.univers) + (E.fait ? " fait" : "") + (o.ap ? " mj-ap" : "") + '" data-mois="' + C.mois + '">' +
-    '<div class="mj-h"><b>' + esc(K.ico || "🎲") + " " + esc(K.titre || "Mini-jeu du mois") + (o.ap ? " · aperçu" : "") + "</b><small>🎲 Mini-jeu du mois · jour " + (E.jour || "") + (Number(C.mois) >= 202701 ? " · au classement 🎮 des jeux, le 1er gagne 5 points (2e : 3, 3e : 2, 4e : 1)" : " · aucun point au championnat") + "</small></div>" +
+    '<div class="mj-h"><b>' + esc(K.ico || "🎲") + " " + esc(K.titre || "Grand jeu du mois") + (o.ap ? " · aperçu" : "") + "</b><small>🎲 Grand jeu du mois · jour " + (E.jour || "") + (Number(C.mois) >= 202701 ? " · au classement 🎮 des jeux, le 1er gagne 5 points (2e : 3, 3e : 2, 4e : 1)" : " · aucun point au championnat") + "</small></div>" +
     (K.but ? '<p class="mj-but">🎯 ' + esc(K.but.replace(/^Ton but : /, "")) + "</p>" : "") +   // « ton but » en une ligne, envoyé par le serveur
     (imgMJ(C) ? '<div class="mj-scene mj-photo" aria-hidden="true"><img src="' + esc(imgMJ(C)) + '" alt="" decoding="async"></div>' : d ? '<div class="mj-scene" aria-hidden="true">' + d(E.scene || {}, o, "mj" + (++MJ_N)) + "</div>" : "") +   // v22.18 (Théo, 05/12) : la vraie image du grand jeu (celle des Awards) au lieu de l'ancien décor dessiné
     (E.nuit ? '<p class="mj-nuit">' + esc(E.nuit) + "</p>" : "") +
@@ -178,7 +178,7 @@ function coqueMJ(C, E, o, milieu, actions) {
     (E.fait ? '<p class="mj-fait" aria-live="polite">✅ ' + esc(o.message || E.message || "Fait pour aujourd'hui. Reviens demain !") + "</p>" : (actions || "")) +
     (E.tableau && E.tableau.length ? '<details class="mj-tab"><summary>📊 Le tableau</summary><ol>' + E.tableau.map(t => '<li class="' + (t.nom === (o.ap ? "Toi (aperçu)" : moiVrai()) ? "moi" : "") + '"><span class="nmp" style="--c:' + (o.ap ? "var(--accent)" : couleur(t.nom)) + '"><i></i>' + esc(t.nom) + "</span><small>" + (typeof htmlAppareil === "function" ? htmlAppareil(t.app) : "") + esc(t.txt || String(t.val)) + htmlEssais(t.essais) + "</small></li>").join("") + "</ol>" +
       (E.tableau.some(t => t.essais > 0) ? '<p class="ess-aide">✋ ' + esc(AIDE_ESSAIS) + "</p>" : "") + "</details>" : "") +
-    '<button type="button" class="lien mj-regle" data-mj-regle>📖 La règle du mini-jeu</button></div>';
+    '<button type="button" class="lien mj-regle" data-mj-regle>📖 La règle du grand jeu</button></div>';
 }
 /** le décor de la carte du croquet (gravure ancienne : haies taillées, roses, un garde-carte en arceau, le hérisson) ; palier 1 : roses rouges, palier 2 : la couronne tombe */
 function decorCroquet(s, u) {
@@ -463,11 +463,13 @@ function annoncesMJ() {
 }
 /** les mini-jeux qu'on rejoue autant qu'on veut (la meilleure partie compte) : pas de « geste par jour » */
 const MJ_REJOUABLES = ["montagnes", "croquet", "hibou", "anneau", "ver"];
+/** 🎮 08/12/2026 (Théo) : les grands jeux de 2027 donnent des points au classement des jeux (à part du championnat de la Bourse) */
+const MJ_PTS_JX = "Au classement des jeux 🎮 : 5·3·2·1 aux 4 premiers.";
 function revelationMJ(C, relire, exemple) {
   const K = C.contenu || {}, m = (typeof MOIS_L !== "undefined" ? MOIS_L : MJ_MOIS_NOMS)[C.mois % 100 - 1] || "";   // le mois en entier (« janvier »)
-  const o = document.createElement("div"); o.className = "revel mj-rev" + (reduit ? " reduit" : "") + (relire ? " relire" : ""); o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Le mini-jeu du mois");
+  const o = document.createElement("div"); o.className = "revel mj-rev" + (reduit ? " reduit" : "") + (relire ? " relire" : ""); o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Le grand jeu du mois");
   const R = C.recompense || {};
-  o.innerHTML = '<div class="rv-c mj-rv-c"><span class="cbo-rayons" aria-hidden="true"></span><span class="tuto-k">🎲 Le mini-jeu de ' + esc(m) + (exemple ? " · aperçu" : "") + "</span>" +
+  o.innerHTML = '<div class="rv-c mj-rv-c"><span class="cbo-rayons" aria-hidden="true"></span><span class="tuto-k">🎲 Le grand jeu de ' + esc(m) + (exemple ? " · aperçu" : "") + "</span>" +
     '<div class="mj-rv-ico" aria-hidden="true">' + esc(K.ico || "🎲") + "</div><h3>" + esc(K.titre || "") + '</h3><p class="cbo-grave">' + esc(K.accroche || "") + "</p>" +
     // en haut, les deux buts en une ligne chacun (relecture jeu-joueur, 25/11) : le sien (le meilleur du mois) et celui du groupe (l'objectif commun)
     (K.but || K.ensemble ? '<div class="mj-rv-buts">' + (K.but ? '<p><b>🎯 Ton but :</b> ' + esc(K.but.replace(/^Ton but : /, "")) + "</p>" : "") +
@@ -475,7 +477,7 @@ function revelationMJ(C, relire, exemple) {
     '<ol class="mj-rv-regle">' + (K.regle || []).map(l => "<li>" + esc(l) + "</li>").join("") + "</ol>" +
     (K.recompense ? '<p class="mj-rv-gain">🏆 ' + esc(K.recompense) + "</p>" : "") +
     (R.objet && typeof vignetteItem === "function" && ITEMS[R.objet[0]] && ITEMS[R.objet[0]][R.objet[1]] ? '<div class="tk-obj"><span>À gagner</span>' + vignetteItem(R.objet[0], R.objet[1], moiVrai() || "", typeof equipDe === "function" && D && D.personnes.some(p => p.nom === moiVrai()) ? equipDe(moiVrai()) : {}) + "</div>" : "") +
-    '<p class="cbo-flair">' + (MJ_REJOUABLES.indexOf(C.type) >= 0 ? "Rejoue autant que tu veux : ta meilleure partie compte. Aucun point au championnat." : "Un geste par jour, sur la page Course. Aucun point au championnat.") + '</p>' +   // jeux rejouables : pas de « geste par jour »
+    '<p class="cbo-flair">' + (MJ_REJOUABLES.indexOf(C.type) >= 0 ? "Rejoue autant que tu veux : ta meilleure partie compte. " : "Un geste par jour, sur la page Course. ") + (Number(C.mois) >= 202701 ? MJ_PTS_JX : "Aucun point au championnat.") + '</p>' +   // 08/12 (Théo) : les grands jeux 2027 comptent au classement des jeux 🎮   // jeux rejouables : pas de « geste par jour »
     '<div class="btn-row">' + (relire || exemple ? "" : '<button class="btn acc" type="button" data-mj-go>C\'est parti !</button>') + '<button class="btn ghost" type="button" data-mj-ok>' + (relire || exemple ? "Fermer" : "Plus tard") + "</button></div></div>";
   document.body.appendChild(o);
   const vu = () => { if (!relire && !exemple) stock.set("versus.mjRev." + C.mois, "1"); }, fermer = () => { vu(); o.remove(); };
@@ -487,9 +489,9 @@ function revelationMJ(C, relire, exemple) {
 let MJ_EQ = "";
 function ceremonieMJ(r, exemple, apres) {
   const K = r.contenu || {}, R = r.recompense || {}, moi = exemple ? "Toi (aperçu)" : moiVrai(), d = MJ_DECORS[r.univers], g = r.gagnants || [];
-  const o = document.createElement("div"); o.className = "revel mj-cer" + (reduit ? " reduit" : ""); o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Fin du mini-jeu");
+  const o = document.createElement("div"); o.className = "revel mj-cer" + (reduit ? " reduit" : ""); o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Fin du grand jeu");
   const e = !exemple && typeof equipDe === "function" && g[0] && D.personnes.some(p => p.nom === g[0]) ? equipDe(g[0]) : {};
-  o.innerHTML = '<div class="rv-c mj-cer-c"><span class="cbo-rayons" aria-hidden="true"></span><span class="tuto-k">🎲 Fin du mini-jeu · ' + esc((K.ico || "") + " " + (K.titre || "")) + (exemple ? " · exemple inventé" : "") + "</span>" +
+  o.innerHTML = '<div class="rv-c mj-cer-c"><span class="cbo-rayons" aria-hidden="true"></span><span class="tuto-k">🎲 Fin du grand jeu · ' + esc((K.ico || "") + " " + (K.titre || "")) + (exemple ? " · exemple inventé" : "") + "</span>" +
     (d ? '<div class="mj-scene mj-cer-scene" aria-hidden="true">' + d(r.scene || {}, { fin: true }, "mjc" + (++MJ_N)) + "</div>" : "") +
     "<h3>" + (g.length ? "🥇 " + g.map(n => "<b>" + esc(n) + "</b>").join(" et ") : "Personne en tête cette fois") + "</h3>" +
     (R.titre && g.length ? '<p class="cbo-grave">Surnom du mois « ' + esc(R.titre) + " »" + (g.includes(moi) ? " : c'est toi !" : "") + "</p>" : "") +
@@ -498,7 +500,7 @@ function ceremonieMJ(r, exemple, apres) {
     (r.tableau && r.tableau.length ? '<ol class="mj-cer-tab">' + r.tableau.slice(0, 5).map(t => '<li class="' + (g.includes(t.nom) ? "or" : "") + '"><b>' + esc(t.nom) + "</b><small>" + (typeof htmlAppareil === "function" ? htmlAppareil(t.app) : "") + esc(t.txt || String(t.val)) + htmlEssais(t.essais) + "</small></li>").join("") + "</ol>" +
       (r.tableau.some(t => t.essais > 0) ? '<p class="ess-aide">✋ ' + esc(AIDE_ESSAIS.replace("ce mois-ci", "pendant le mois")) + "</p>" : "") : "") +
     (R.objet && g.length && typeof vignetteItem === "function" && ITEMS[R.objet[0]] && ITEMS[R.objet[0]][R.objet[1]] ? '<div class="tk-obj"><span>Objet d\'écurie gagné</span>' + vignetteItem(R.objet[0], R.objet[1], exemple ? "" : g[0], e) + "</div>" : "") +
-    '<p class="cbo-flair">Aucun point au championnat : seulement la gloire.</p>' +
+    '<p class="cbo-flair">' + (Number(r.mois) >= 202701 ? MJ_PTS_JX : "Aucun point au championnat : seulement la gloire.") + "</p>" +
     '<div class="btn-row">' + (MJ_EQ = (exemple || typeof btnEquiper !== "function" ? "" : R.objet && g.includes(moi) ? btnEquiper(R.objet[0], R.objet[1]) : r.commun && r.commun.reussi && typeof TROPHEES_MONDES !== "undefined" && (TROPHEES_MONDES.find(t => t.univers === r.univers) || {}).gain ? btnEquiper(...TROPHEES_MONDES.find(t => t.univers === r.univers).gain[0]) : "")) + (exemple ? "" : '<button class="btn ' + (MJ_EQ ? "ghost" : "acc") + '" type="button" data-mj-vit>Voir le trophée</button>') +   // v20.70 · 🏎️ Équiper maintenant
     '<button class="btn ghost" type="button" data-mj-ok>Génial !</button></div></div>';
   document.body.appendChild(o);
@@ -552,7 +554,7 @@ function regleMJ() {
   const C = MJ && MJ.courant;
   const emp = MJ && MJ.calendrier ? '<ol class="mj-emp">' + MJ.calendrier.filter(c => c.empreinte).map(c => { const r = (MJ.finis || []).find(x => x.mois === c.mois), dp = String(c.depuis || "");
     return "<li>" + MJ_MOIS_NOMS[c.mois % 100 - 1] + ' <code class="tk-emp">' + esc(c.empreinte) + "</code>" + (dp.length === 8 ? " (publiée le " + (+dp.slice(6)) + "/" + (+dp.slice(4, 6)) + "/" + dp.slice(0, 4) + ")" : "") + (r && r.revele && r.revele.graine ? ' · graine dévoilée <code class="tk-emp">' + esc(r.revele.graine) + "</code>" : "") + "</li>"; }).join("") + "</ol>" : '<span class="tk-emp attente">(empreintes en chargement…)</span>';
-  return '<li id="rg-mj"><b>🎲 Mini-jeux du mois</b> : chaque univers a sa surprise, dévoilée le 1<sup>er</sup> du mois sur la page Course. Un geste par jour au plus, aucun point au championnat : des trophées, des surnoms du mois et des objets d\'écurie. <b>À égalité</b> dans la compétition du mois, tous les ex æquo gagnent. Les tirages sont faits à l\'avance par le serveur. Chaque mois a son <b>empreinte</b> (ci-dessous) : un code qui prouve que le tirage était fait d\'avance, donc que personne n\'y touche en cours de route. La « graine » du tirage est dévoilée à la fin du mois : on peut alors vérifier qu\'elle donne bien la même empreinte.' +
+  return '<li id="rg-mj"><b>🎲 Grands jeux du mois</b> : chaque univers a sa surprise, dévoilée le 1<sup>er</sup> du mois sur la page Course. Au <b>classement des jeux 🎮</b> : 5·3·2·1 aux 4 premiers ; en plus, des trophées, des surnoms du mois et des objets d\'écurie. <b>À égalité</b> dans la compétition du mois, tous les ex æquo gagnent. Les tirages sont faits à l\'avance par le serveur. Chaque mois a son <b>empreinte</b> (ci-dessous) : un code qui prouve que le tirage était fait d\'avance, donc que personne n\'y touche en cours de route. La « graine » du tirage est dévoilée à la fin du mois : on peut alors vérifier qu\'elle donne bien la même empreinte.' +
     (C && C.contenu ? '<div class="mj-rg-c"><b>' + esc(C.contenu.ico + " Ce mois-ci : " + C.contenu.titre) + "</b><ul>" + (C.contenu.regle || []).map(l => "<li>" + esc(l) + "</li>").join("") + "</ul></div>" : "") + emp + "</li>";
 }
 

@@ -499,7 +499,7 @@ function origineItem(slot, id) {
   if (titreDeGain(slot, id)) return { souvenir: true, titre: titreDeGain(slot, id) };
   if (estGainDore(slot, id)) return { souvenir: true, dore: true };
   if (GAINS_SOUVENIR.some(g => g[0] === slot && g[1] === id)) return { souvenir: true };
-  if (estGainChercheur(slot, id)) return { souvenir: true, chercheur: true, exclusif: id === GAIN_CHERCHEUR_OR[1] ? { id: "chercheuror", nom: "1er du classement du trésor de Noël", ico: "🥇" } : null };
+  if (estGainChercheur(slot, id)) return { souvenir: true, chercheur: true, exclusif: id === GAIN_CHERCHEUR_OR[1] ? { id: "chercheuror", nom: "1er du classement de la fouille de décembre", ico: "🥇" } : null };
   { const m = typeof mjOrigine === "function" && mjOrigine(slot, id); if (m) return m; }   // 🎲 plaque du meilleur d'un mini-jeu (js/9-minijeux.js) : exclusif doré
   const a = (g => !!g && g[0] === slot && g[1] === id);
   const sc = SUCCES.find(x => a(x.gain) || a(x.bonus)); if (sc) return { succes: sc, exclusif: a(sc.bonus) ? sc : null };
@@ -512,7 +512,7 @@ function origineItem(slot, id) {
   return {};
 }
 /* v22.06 (Théo, 04/12 : « on va s'y perdre ») · 🏁 / 🎮 l'origine de chaque objet : gagné à la Bourse (le championnat) ou aux Jeux
-   (mini-jeux, calendrier de l'Avent, chasse au trésor, titre 🔍 Flair) ; « depart » = fourni à tous (rangé avec la Bourse : c'est la voiture de base).
+   (grands jeux, calendrier de l'Avent, chasse au trésor, titre 🔍 Flair) ; « depart » = fourni à tous (rangé avec la Bourse : c'est la voiture de base).
    Filtre « Tout · 🏁 Bourse · 🎮 Jeux » en haut de la grille de l'Écurie ; 🔒 UN SEUL DRAPEAU : ECU_FIL_ADMIN_SEUL (true = l'admin seul, en essai). */
 function familleItem(slot, id) { const o = origineItem(slot, id);
   if (o.depart) return "depart";
@@ -553,8 +553,8 @@ function plaqueDe(nom) {
   if (!saisonVisible()) return "";
   const p = equipDe(nom).plaque;
   if (p === "aucune") return "";
-  const o = origineItem("plaque", p), quoi = o.roi ? "titre de 🎅 roi des jeux de Noël 2026 (le plus de points aux jeux du calendrier de l'Avent)" : o.dore ? "calendrier de l'Avent ouvert 24 jours sur 24" : o.chercheur ? "trésor de l'Atelier du Père Noël" + (p === GAIN_CHERCHEUR_OR[1] ? " (1er du classement)" : "") : o.titre ? "titre " + TITRES.find(c => c.id === o.titre).ico + " " + TITRES.find(c => c.id === o.titre).nom + " de la saison " + TITRES_AN + " (gardé pour toujours)" : o.exclusif ? "succès doré « " + o.exclusif.nom + " » (le premier)" : o.succes ? "succès « " + o.succes.nom + " »" : o.monde ? "trophée du monde « " + nomMonde(o.monde) + " »" : o.gant ? "Gant de l'infini complet" : "";
-  const bdg = esc("Plaque « " + ITEMS.plaque[p] + " » de " + nom + (quoi ? ", gagnée avec le " + quoi : o.ticket ? ", gagnée avec le 🎫 ticket d'or de la Chocolaterie" : o.mj ? ", gagnée comme 🥇 meilleur du mini-jeu " + (/^[aeiou]/.test(MOIS_L[o.mj % 100 - 1]) ? "d'" : "de ") + MOIS_L[o.mj % 100 - 1] : o.souvenir ? ", souvenir du tour de chauffe (décembre 2026)" : "") + ".");
+  const o = origineItem("plaque", p), quoi = o.roi ? "titre de 🎅 roi des jeux de Noël 2026 (le plus de points aux jeux du calendrier de l'Avent)" : o.dore ? "calendrier de l'Avent ouvert 24 jours sur 24" : o.chercheur ? "trésor de la fouille de décembre" + (p === GAIN_CHERCHEUR_OR[1] ? " (1er du classement)" : "") : o.titre ? "titre " + TITRES.find(c => c.id === o.titre).ico + " " + TITRES.find(c => c.id === o.titre).nom + " de la saison " + TITRES_AN + " (gardé pour toujours)" : o.exclusif ? "succès doré « " + o.exclusif.nom + " » (le premier)" : o.succes ? "succès « " + o.succes.nom + " »" : o.monde ? "trophée du monde « " + nomMonde(o.monde) + " »" : o.gant ? "Gant de l'infini complet" : "";
+  const bdg = esc("Plaque « " + ITEMS.plaque[p] + " » de " + nom + (quoi ? ", gagnée avec le " + quoi : o.ticket ? ", gagnée avec le 🎫 ticket d'or de la Chocolaterie" : o.mj ? ", gagnée comme 🥇 meilleur du grand jeu " + (/^[aeiou]/.test(MOIS_L[o.mj % 100 - 1]) ? "d'" : "de ") + MOIS_L[o.mj % 100 - 1] : o.souvenir ? ", souvenir du tour de chauffe (décembre 2026)" : "") + ".");
   const pe = plaqueEmail(p); if (pe) return '<span class="pq-pe" data-bdg="' + bdg + '">' + pe + "</span> ";   // v21.89 · plaque émaillée (si STYLE_PLAQUE est choisi)
   return '<span class="plaque' + classePlaque(p) + '" data-bdg="' + bdg + '">' + iconePlaque(p) + esc(ITEMS.plaque[p]) + "</span> ";
 }
@@ -997,18 +997,18 @@ function texteOrigineItem(qui, slot, id) {
   }
   if (org.monde) {
     const t = org.monde, o = (etatTropheesMondes()[t.id] || {})[qui] || { ok: false, p: 0, c: 1 }, mois = MOIS_L[t.mois - 1];
-    return ouvert ? { t: "🗺️ Monde · " + icoMonde(t) + " " + nomMonde(t), p: "Gagné avec le trophée du monde : l'objectif commun du mini-jeu " + deMois(mois) + " a été réussi." }
-      : { t: "🗺️ Monde · " + icoMonde(t) + " " + nomMonde(t), p: "Réussissez ensemble l'objectif commun du mini-jeu " + deMois(mois) + " : chacun gagne alors le trophée et cet objet.", prog: o.c ? o.p / o.c : 0, pt: o.txt || "" };
+    return ouvert ? { t: "🗺️ Monde · " + icoMonde(t) + " " + nomMonde(t), p: "Gagné avec le trophée du monde : l'objectif commun du grand jeu " + deMois(mois) + " a été réussi." }
+      : { t: "🗺️ Monde · " + icoMonde(t) + " " + nomMonde(t), p: "Réussissez ensemble l'objectif commun du grand jeu " + deMois(mois) + " : chacun gagne alors le trophée et cet objet.", prog: o.c ? o.p / o.c : 0, pt: o.txt || "" };
   }
   if (org.gant) { const y = anneesSaison().slice(-1)[0], n = y ? (etatGant(y)[qui] || { n: 0 }).n : 0;
     return ouvert ? { t: "🧤 Gant de l'infini", p: "Gagné en allumant les 6 pierres du Gant dans une saison." } : { t: "🧤 Gant de l'infini", p: "Allume les 6 pierres du Gant dans la saison (Trophées › 🧤 Gant).", prog: n / 6, pt: n + " / 6 pierres" }; }
   if (org.ticket) { const g = gagnantsTicket(); return { t: "💎 Légende · 🎫 Ticket d'or", p: g.some(x => x.nom === qui) ? "À toi : tu as trouvé LE ticket d'or dans ta tablette." : "Un seul ticket d'or pour toute la saison, caché dans une tablette de la 🍫 Chocolaterie." + (g.length ? " Trouvé par " + g[0].nom + "." : "") }; }
   if (org.mj) { const g = typeof gagnantsMJ === "function" ? gagnantsMJ(org.mj) : [], mois = MOIS_L[org.mj % 100 - 1];
-    return { t: "🥇 Exclusif · 🗺️ mini-jeu " + deMois(mois), p: g.includes(qui) ? "À toi : tu as été le meilleur du mini-jeu " + deMois(mois) + " (surnom du mois et plaque dorée)." : g.length ? "Gagné par " + g.join(" et ") + ", meilleur" + (g.length > 1 ? "s" : "") + " du mini-jeu de " + mois + "." : "Réservé au meilleur du mini-jeu " + deMois(mois) + " (page Course), avec son surnom du mois. Aucun point au championnat." }; }
+    return { t: "🥇 Exclusif · 🗺️ grand jeu " + deMois(mois), p: g.includes(qui) ? "À toi : tu as été le meilleur du grand jeu " + deMois(mois) + " (surnom du mois et plaque dorée)." : g.length ? "Gagné par " + g.join(" et ") + ", meilleur" + (g.length > 1 ? "s" : "") + " du grand jeu de " + mois + "." : "Réservé au meilleur du grand jeu " + deMois(mois) + " (page Course), avec son surnom du mois. Aucun point au championnat." }; }
   if (org.chercheur) { const ch = chercheursNoel(), i = ch.findIndex(x => x.nom === qui), j = i >= 0 ? ch[i].j : 0, jour = j ? (j % 100) + "/12" : "", or = id === GAIN_CHERCHEUR_OR[1], fin = noelFinal();
     const tps = x => x && typeof x.s === "number" && typeof dureeChrono === "function" ? " (" + dureeChrono(x.s) + ")" : "";   // v20.74 : la dorée va au plus rapide, attribuée le 31/12 à minuit
-    return { t: "🎁 Souvenir · trésor de l'Atelier du Père Noël" + (or ? " · 🥇" : ""), p: or ? (i === 0 && fin ? "À toi : trouvé le trésor de l'Atelier du Père Noël" + (jour ? " le " + jour : "") + ", 🥇 1er du classement" + tps(ch[0]) + "." : ch.length ? (fin ? "Attribuée au 1er du classement du trésor de l'Atelier du Père Noël : " : "Pour le 1er du classement, attribuée dès que tout le monde a trouvé, sinon le 31 décembre à minuit · 1er pour l'instant : ") + ch[0].nom + tps(ch[0]) + "." : "Pour le 1er du classement du trésor de l'Atelier du Père Noël (décembre 2026, chrono lancé avec 🔍), attribuée dès que tout le monde a trouvé, sinon le 31 décembre à minuit.")
-      : i >= 0 ? "Trouvé le trésor de l'Atelier du Père Noël" + (jour ? " le " + jour : "") + tps(ch[i]) + (i === 0 ? (fin ? " · 🥇 1er du classement" : " · 🥇 1er pour l'instant") : "") + "." : "Pour chaque pilote qui trouve le trésor de l'Atelier du Père Noël (décembre 2026)." }; }
+    return { t: "🎁 Souvenir · la fouille de décembre" + (or ? " · 🥇" : ""), p: or ? (i === 0 && fin ? "À toi : trouvé le trésor de la fouille de décembre" + (jour ? " le " + jour : "") + ", 🥇 1er du classement" + tps(ch[0]) + "." : ch.length ? (fin ? "Attribuée au 1er du classement de la fouille de décembre : " : "Pour le 1er du classement, attribuée dès que tout le monde a trouvé, sinon le 31 décembre à minuit · 1er pour l'instant : ") + ch[0].nom + tps(ch[0]) + "." : "Pour le 1er du classement de la fouille de décembre (décembre 2026, chrono lancé avec 🔍), attribuée dès que tout le monde a trouvé, sinon le 31 décembre à minuit.")
+      : i >= 0 ? "Trouvé le trésor de la fouille de décembre" + (jour ? " le " + jour : "") + tps(ch[i]) + (i === 0 ? (fin ? " · 🥇 1er du classement" : " · 🥇 1er pour l'instant") : "") + "." : "Pour chaque pilote qui trouve le trésor de la fouille de décembre (décembre 2026)." }; }
   if (org.roi) { const r = typeof aventRoiNoel === "function" ? aventRoiNoel() : null;
     return { t: "💎 Légende du tour de chauffe · 🎅 Roi de Noël 2026", p: r === qui ? "À toi pour toujours : tu as été le roi des jeux de Noël du calendrier de l'Avent, avec le plus de points (5·3·2·1 par jeu ; " + etoilesNoel(qui) + " ⭐) au 24 décembre 2026 à 23 h 59. Un seul exemplaire." : r ? "Réservé à " + r + ", roi des jeux de Noël 2026." : "Pour le roi des jeux de Noël : le plus de points (5·3·2·1 par jeu) aux jeux du calendrier de l'Avent au 24 décembre 2026 à 23 h 59." }; }
   if (org.dore) return { t: "🏅 Souvenir · calendrier de l'Avent, 24 sur 24", p: ouvert ? "À toi : tu as ouvert les 24 cases du calendrier de l'Avent, chacune le jour même. Elle est à toi pour toujours, aucun point." : "Pour chaque pilote qui ouvre les 24 cases du calendrier de l'Avent (décembre 2026), chacune le jour même." };
@@ -2180,7 +2180,7 @@ function htmlEtagere(qui, slot, lib, e, ouverts) {
   } else if (slot === "numero") corps = '<div class="num-bloc eta-num"><input id="ecu-num" class="champ-num" inputmode="numeric" maxlength="2" value="' + e.numero + '" aria-label="Numéro de course (1 à 99)"><p class="info">Ton numéro de course, de 1 à 99 : sur le ponton de ta voiture et dans la grille.</p></div>';
   else if (slot === "badges") corps = htmlChoixBadges(qui, e);
   else {
-    corps = htmlFiltreEcu() + (ids.length ? "" : '<p class="eta-aide ecu-fil-vide">' + (filtreEcu() === "jeux" ? "🎮 Pas encore d'objet des jeux dans cette catégorie : ils arrivent avec les mini-jeux de 2027." : "Rien ici pour ce choix.") + "</p>") +
+    corps = htmlFiltreEcu() + (ids.length ? "" : '<p class="eta-aide ecu-fil-vide">' + (filtreEcu() === "jeux" ? "🎮 Pas encore d'objet des jeux dans cette catégorie : ils arrivent avec les grands jeux de 2027." : "Rien ici pour ce choix.") + "</p>") +
       '<div class="eta-l eta-g" data-eta-l="' + slot + '">' + ids.map(id => htmlObjetEtagere(qui, slot, id, e, ouverts)).join("") + "</div>" +
       (slot === "fond" && e.pilote !== "casque" && decodeTete(e.tete).fond ? '<p class="eta-aide ecu-fdp">🖼️ Ta tête a son propre fond (🙂 Pilote › ✏️ Modifier › Fond). Choisis « Auto » pour voir celui-ci derrière ta tête.</p>' : "");   // v21.38
     if (ouvert) detail = htmlTeintes(qui, slot, e);
@@ -2521,7 +2521,7 @@ const DECORS = {
 };
 /* 🗺️ Les 12 MONDES (Trophées v2, Théo 25/11) : un trophée par univers = le mini-jeu du mois (moteur : js/9-minijeux.js, construit à part).
    Tout le monde peut l'avoir ; le meilleur du mois a la feuille d'or (sans objet en plus). gain = objets d'écurie de l'univers (carte de référence du 25/11).
-   Aucune règle de mini-jeu ici (dépôt public) : l'état de chaque monde ne se lit que par etatMondeMiniJeu(). */
+   Aucune règle de grand jeu ici (dépôt public) : l'état de chaque monde ne se lit que par etatMondeMiniJeu(). */
 const TROPHEES_MONDES = [
   { id: "m-silverstone", univers: "silverstone", mois: 1, gain: [["livree", "ver"], ["circuit", "desert"]] },
   { id: "m-djeddah", univers: "djeddah", mois: 2, gain: [["casque", "eclair"], ["trainee", "etincelles"], ["finition", "ailee"]] },
@@ -2764,7 +2764,7 @@ function svgObjet(slot, id, px) {
   return `<svg class="obj" viewBox="0 0 64 64" width="${sz}" height="${sz}" aria-hidden="true"><defs>${g}${motif}</defs><ellipse cx="32" cy="58" rx="18" ry="2.6" fill="#000" opacity=".18"/>${b}</svg>`;
 }
 /* ================= Trophées v2 (Théo, 25/11) : l'onglet Trophées en 4 sous-onglets =================
-   🗺️ Mondes (12 cartes à collectionner, une par mini-jeu du mois) · 🏅 Succès (12 objectifs VISIBLES, dessin selon la difficulté)
+   🗺️ Mondes (12 cartes à collectionner, une par grand jeu du mois) · 🏅 Succès (12 objectifs VISIBLES, dessin selon la difficulté)
    · 🧤 Gant (cristal cosmique, 6 pierres) · 💎 Légendes (un seul gagnant au monde). À part, sans objet : ⚔️ Titres et 🏆 Coupe brisée.
    Avant le 1er janvier 2027 l'onglet n'existe pas pour les joueurs (ongletPodium) ; l'aperçu admin le montre sans détenteurs. Aucun montant. */
 let VIT_ONGLET = "mondes";
@@ -2957,13 +2957,13 @@ function htmlCaseMonde(t, apercu, noms, moi) {
     (st === "exclusif" ? '<span class="cc-projo" aria-hidden="true"></span><span class="cc-socle" aria-hidden="true"></span>' : '<span class="cc-halo" aria-hidden="true"></span>') +
     '<span class="cc-ecu">' + icoMonde(t) + '</span><span class="cc-mois">' + esc(MOIS[t.mois - 1]) + '</span><span class="cc-petits">' + t.gain.slice(1).map(([s, i]) => svgObjet(s, i, 20)).join("") + "</span>" + svgObjet(s0, i0, 70) +
     (st === "exclusif" ? LAURIERS : "") + "</span>" +
-    '<span class="cc-ruban">' + esc(nomMonde(t)) + '</span><span class="cc-txt"><small>' + (o && o.trophee && !aVenir ? esc(o.trophee.ico + " " + o.trophee.nom) + " · objectif commun" : "Objectif commun du mini-jeu " + esc(deMois(mois))) + '</small><span class="cc-pied">' + pied + "</span></span></span>" +
+    '<span class="cc-ruban">' + esc(nomMonde(t)) + '</span><span class="cc-txt"><small>' + (o && o.trophee && !aVenir ? esc(o.trophee.ico + " " + o.trophee.nom) + " · objectif commun" : "Objectif commun du grand jeu " + esc(deMois(mois))) + '</small><span class="cc-pied">' + pied + "</span></span></span>" +
     (st === "moi" ? '<span class="cc-coche">✓</span>' : "") + (st === "exclusif" ? etoileCC() : "") + "</button>";
 }
 function htmlMondes(apercu, noms, moi) {
   const TM = apercu ? null : etatTropheesMondes(), mes = TM && moi ? TROPHEES_MONDES.filter(t => TM[t.id][moi] && TM[t.id][moi].ok).length : 0;
-  return '<section class="vit" id="vit-mondes"><h3 class="vit-h">🗺️ Les 12 mondes <small>un trophée par mini-jeu du mois · tout le monde peut tout avoir' + (TM && moi ? " · " + mes + " / 12 à toi" : "") + "</small></h3>" +
-    '<p class="info">Chaque mois, réussissez <b>ensemble</b> l\'objectif commun du mini-jeu de l\'univers : chacun gagne son trophée et ses objets d\'écurie. Le <b>meilleur du mois</b> gagne en plus son <b>surnom du mois</b> et un <b>objet exclusif doré</b> 🌟.</p>' +
+  return '<section class="vit" id="vit-mondes"><h3 class="vit-h">🗺️ Les 12 mondes <small>un trophée par grand jeu du mois · tout le monde peut tout avoir' + (TM && moi ? " · " + mes + " / 12 à toi" : "") + "</small></h3>" +
+    '<p class="info">Chaque mois, réussissez <b>ensemble</b> l\'objectif commun du grand jeu de l\'univers : chacun gagne son trophée et ses objets d\'écurie. Le <b>meilleur du mois</b> gagne en plus son <b>surnom du mois</b> et un <b>objet exclusif doré</b> 🌟.</p>' +
     '<div class="cc-grille">' + TROPHEES_MONDES.map(t => htmlCaseMonde(t, apercu, noms, moi)).join("") + "</div></section>";
 }
 
@@ -3113,10 +3113,10 @@ function ouvrirMonde(id) {
   const ov = document.createElement("div"); ov.className = "revel cc-ov mo-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
   ov.innerHTML = '<div class="rv-c cc-c mo-c"><span class="tuto-k">🗺️ Monde de ' + esc(MOIS_L[t.mois - 1]) + (u ? " · " + u.drap + " " + esc(u.nom) : "") + "</span>" +
     '<div class="mo-carte">' + htmlCaseMonde(t, apercu, noms, moi) + "</div>" +
-    '<p class="cc-cond">' + (e0.trophee && !aVenir ? "Trophée " + esc(e0.trophee.ico + " « " + e0.trophee.nom + " »") + " : r" : "R") + "éussissez <b>ensemble</b> l'objectif commun du <b>mini-jeu</b> de " + esc(MOIS_L[t.mois - 1]) + " : le trophée est alors à chacun.</p>" +
+    '<p class="cc-cond">' + (e0.trophee && !aVenir ? "Trophée " + esc(e0.trophee.ico + " « " + e0.trophee.nom + " »") + " : r" : "R") + "éussissez <b>ensemble</b> l'objectif commun du <b>grand jeu</b> de " + esc(MOIS_L[t.mois - 1]) + " : le trophée est alors à chacun.</p>" +
     '<ul class="sc-gains"><li>🎁 <b>Objets du monde, pour chacun :</b> ' + esc(libGains(t.gain)) + "</li><li>🌟 <b>Le meilleur du mois</b> : " + (e0.titre && !aVenir ? "le surnom du mois « " + esc(e0.titre) + " »" : "son surnom du mois") + (ex ? " et l'exclusif doré " + esc(libGains([ex])) : " et la feuille d'or sur sa carte") + ".</li></ul>" +
     (!aVenir && e0.etat === "en-cours" ? '<p class="cc-cond mo-encours">🤝 <b>Objectif commun : ' + esc(e0.c > 1 ? e0.p + " / " + e0.c : e0.txt || "en cours") + "</b>, jusqu'au " + new Date(new Date().getFullYear(), t.mois, 0).getDate() + " " + esc(MOIS_L[t.mois - 1]) + ".</p>" : "") +
-    (aVenir ? '<p class="cc-cond">🔒 Le mini-jeu se dévoile en ' + esc(MOIS_L[t.mois - 1]) + ".</p>"
+    (aVenir ? '<p class="cc-cond">🔒 Le grand jeu se dévoile en ' + esc(MOIS_L[t.mois - 1]) + ".</p>"
       : '<p class="cc-cond">' + (qui.length ? "✓ Déjà réussi par " + esc(qui.join(", ")) : "Personne ne l'a encore réussi") + (best ? " · 🌟 meilleur du mois : " + esc(best.nom) + (best.txt ? " (« " + esc(best.txt) + " »)" : "") : "") + ".</p>") +
     '<div class="btn-row">' + (jouer ? '<button class="btn acc" type="button" data-mo-jouer>🎲 Jouer aujourd\'hui</button>' : "") + (!aVenir && qui.includes(moi) ? btnEquiper(...t.gain[0], jouer ? "ghost" : "acc") : "") + '<button class="btn ' + (jouer ? "ghost" : "acc") + '" type="button" data-cc="ok">Fermer</button></div></div>';
   document.body.appendChild(ov);
@@ -3157,7 +3157,7 @@ function vitrineFiche(nom) {
   const ep = new Set(badgesAffiches(nom).map(b => b.id)), pin = id => ep.has(id) ? '<i class="vt-pin" aria-hidden="true">📌</i>' : "", pinT = id => ep.has(id) ? " 📌 Affiché à côté de son nom au Classement." : "";
   const il = soi ? "Tu en as " : nom + " en a ";
   const puce = (c, txt, bdg, id, cls) => '<span' + (cls ? ' class="' + cls + '"' : "") + ' style="--mc:' + c + '" data-bdg="' + esc(bdg + pinT(id)) + '">' + txt + pin(id) + "</span>";
-  const puces = [puce("#B9C3CE", "🗺️ " + nT + " / 12 mondes", "🗺️ Mondes : chaque mois a son monde et son mini-jeu. Quand le groupe réussit ENSEMBLE l'objectif commun du mini-jeu, chacun gagne le trophée du monde et ses objets d'écurie. " + il + nT + " sur 12."),
+  const puces = [puce("#B9C3CE", "🗺️ " + nT + " / 12 mondes", "🗺️ Mondes : chaque mois a son monde et son grand jeu. Quand le groupe réussit ENSEMBLE l'objectif commun du grand jeu, chacun gagne le trophée du monde et ses objets d'écurie. " + il + nT + " sur 12."),
     puce("#9B6BFF", "🧤 " + g + " / 6 pierres", "🧤 Pierres du Gant de l'infini : 6 exploits à réussir dans la saison, une pierre chacun (liste dans Trophées › 🧤 Gant). Les 6 allumées = le badge 🧤 Gant de l'infini et ses objets. " + il + g + " sur 6.", "gant")]
     .concat(ne === null ? [] : [puce("#E8B640", "🏆 " + ne + " / 12 éclats", "🏆 Éclats de la Coupe brisée : un éclat par trésor de circuit trouvé dans la saison (chasse au trésor de la page Course). " + il + ne + " sur 12.", null, "vt-eclats")])
     .concat(TITRES.filter(c => C[c.id] && C[c.id].nom === nom).map(c => puce(c.c, c.ico + " " + esc(c.nom), c.ico + " " + c.nom + " : " + c.def + " " + (soi ? "Tu le tiens" : nom + " le tient") + " depuis " + moisLong(C[c.id].depuis) + ". Il se vole chaque mois, sans point ni objet.", "t-" + c.id)))

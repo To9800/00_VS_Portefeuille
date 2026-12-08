@@ -20,15 +20,27 @@
     const puis = (b, n) => { let p = 1; for (let k = 0; k < n; k++) p *= b; return p; };   // b à la puissance n (entier) : jamais la fonction puissance du langage, pour un calcul identique partout
     /** la vitesse du voyageur (m/s) : elle monte avec la distance, jusqu'à 21 m/s */
     const vitesse = x => Math.min(21, 12 + x / 260);
-    /** la difficulté d'un tronçon : elle monte à chaque tronçon, sans plafond, de plus en plus vite (05/12/2026, Théo : « les jeux commencent trop lentement ») :
-     *  des tronçons de 150 m (avant 240 : la plaine dure ≈ 12 s, puis une nouveauté toutes les 10 s environ) et d = 1,3 i + 0,0105 i³ (avant d = i) */
-    const SEGS = [];
+    /** la difficulté d'un tronçon : elle monte à chaque tronçon, sans plafond (05/12/2026, Théo : « les jeux commencent trop lentement ») :
+     *  des tronçons de 150 m (avant 240 : la plaine dure ≈ 12 s, puis une nouveauté toutes les 10 s environ) et d = 1,3 i + 0,0105 i³ (avant d = i).
+     *  08/12/2026 (Théo : « oui pour l'anneau ») : les tronçons 0 à 12 (≈ 2 min) ne changent pas ; ensuite d ne monte plus qu'en ligne droite (1,3 par
+     *  tronçon), l'ombre ne se remplit jamais en moins de 2,5 s ni ne met plus de 15 s à se vider (avant, elle n'avait pas de plafond : un mur vers
+     *  2 900 m que personne ne passait), et la difficulté monte par NOUVEAUTÉS, une à chaque tour des six tronçons (NOUV, annoncées par une bulle). */
+    const SEGS = [], I_CALME = 12, COUT_MAX = 0.9, D_CALME = 1.3 * I_CALME + .0105 * I_CALME * I_CALME * I_CALME;
+    /** les nouveautés : au tronçon i, celles dont le tour (k = i ÷ 6) est arrivé ; un tour de six tronçons ≈ 43 s ; « type » : le tronçon où elle
+     *  apparaît (une bulle l'annonce à son entrée) : vers 2 min 45, 3 min 40, 4 min 10 et 5 min 25 */
+    const NOUV = [
+      { k: 3, type: "plaine", cle: "regard", txt: "👁️ Nouveau : l'Œil ne lâche plus la plaine", sous: "deux faisceaux à la fois, aussi dans la plaine" },
+      { k: 4, type: "pont", cle: "renforts", txt: "🏮 Nouveau : des gardes sur le pont", sous: "avec l'Anneau, tu y avances moins vite : guette leur «\u00a0!\u00a0»" },
+      { k: 5, type: "plaine", cle: "fioles", txt: "🧪 Nouveau : les fioles se font rares", sous: "plus aucune dans la plaine ni le marais : porte l'Anneau le moins possible" },
+      { k: 6, type: "deux", cle: "triple", txt: "👁️ Nouveau : le triple regard", sous: "trois faisceaux à la fois au lieu de deux" }];
+    const nouv = (k, cle) => { for (let j = 0; j < NOUV.length; j++) if (NOUV[j].cle === cle) return k >= NOUV[j].k; return false; };
     function segment(i) {
       if (SEGS[i]) return SEGS[i];
-      const r = alea(2027 * 7919 + i * 104729), rnd = (a, b) => a + r() * (b - a), d = 1.3 * i + .0105 * i * i * i, k = Math.floor(i / 6), type = TYPES[i % 6];
+      const r = alea(2027 * 7919 + i * 104729), rnd = (a, b) => a + r() * (b - a), d = i <= I_CALME ? 1.3 * i + .0105 * i * i * i : D_CALME + 0.6 * Math.max(0, i - 41), k = Math.floor(i / 6), type = TYPES[i % 6];
       const x0 = i * SEG_L, x1 = x0 + SEG_L, S = { i, type, k, d, x0, x1, F: [], G: [], P: [], fioles: [], tempete: type === "tempete", pont: type === "pont" };
       S.monte = 0.15 * (1 + 0.03 * d) / HZ;          // l'ombre monte (par pas) quand on porte l'Anneau : de plus en plus vite
       S.descend = 0.11 / (1 + 0.02 * d) / HZ;        // et redescend de moins en moins vite quand on l'enlève
+      if (i > I_CALME) { S.monte = Math.min(S.monte, 0.4 / HZ); S.descend = Math.max(S.descend, 1 / 15 / HZ); }   // pleine en 2,5 s au plus vite, vide en 15 s au plus lent
       S.lead = Math.max(0.42, 0.85 - 0.04 * d);       // l'avance minimale d'une annonce (s) : jamais moins de 0,42 s
       S.lg = Math.max(0.42, 0.85 - 0.04 * d);         // l'avance du « ! » des gardes (s)
       // le temps (pas) depuis l'entrée du tronçon → la position (sans l'Anneau sur le pont : partout ailleurs, la vitesse ne dépend que de la distance)
@@ -38,24 +50,32 @@
       if (type === "marais") { let x = x0 + 34; const pas = Math.max(13, 34 - 0.7 * d), rr = Math.min(6.5, 3.6 + 0.08 * d);
         while (x < x1 - 26) { S.P.push({ x: Math.round(x * 10) / 10, r: rr }); x += pas + rnd(0, 10); } }
       // les gardes à lanterne (le camp ; plus loin, aussi dans la tempête)
-      if (type === "gardes" || type === "tempete") { let x = x0 + 46; const pas = Math.max(15, 42 - 0.9 * d) * (type === "gardes" ? 1 : k >= 1 ? 1.5 : 2.2), R = Math.min(13, 6 + 0.18 * d), lgT = Math.ceil(S.lg * HZ);
+      if (type === "gardes" || type === "tempete" || (type === "pont" && i > I_CALME && nouv(k, "renforts"))) { let x = x0 + 46; const pas = Math.max(15, 42 - 0.9 * d) * (type === "gardes" ? 1 : type === "pont" ? 2.4 : k >= 1 ? 1.5 : 2.2), R = Math.min(13, 6 + 0.18 * d), lgT = Math.ceil(S.lg * HZ);
         while (x < x1 - 30) { const tours = []; let t = Math.round(rnd(0.3, 1.6) * HZ);
           while (t < tmax + 2 * HZ) { tours.push(t); t += lgT + Math.round(rnd(0.5, 2.2) * Math.max(0.3, puis(0.95, d)) * HZ) + 12; }
           S.G.push({ x: Math.round(x * 10) / 10, R, f0: r() < 0.5 ? -1 : 1, tours, lg: lgT }); x += pas + rnd(0, 12); } }
       // les faisceaux de l'Œil : des passages, chacun annoncé (l'Œil s'ouvre, le rayon apparaît) au moins S.lead secondes avant de toucher le voyageur
-      const nb = { plaine: 1, gardes: 1, pont: 1, marais: 2, deux: 2, tempete: k >= 1 ? 2 : 1 }[type];
+      const nb = { plaine: i > I_CALME && nouv(k, "regard") ? 2 : 1, gardes: 1, pont: 1, marais: 2, deux: i > I_CALME && nouv(k, "triple") ? 3 : 2, tempete: k >= 1 ? 2 : 1 }[type];
       const u = 170 + 7 * d, w = 54 + 2 * d;
       for (let f = 0; f < nb; f++) { let t = Math.round((1.4 + f * 0.9 + rnd(0, 0.8)) * HZ);
         while (t < tmax) { const lead = S.lead + rnd(0, 0.35), dir = r() < 0.5 ? 1 : -1, cov = Math.round((w / 2 + HW) / u * HZ), a = t + Math.ceil(lead * HZ);
           const c = a + cov, duree = 2 * (c - t);   // le rayon touche le voyageur du pas a au pas b, il passe sur lui au pas c
           S.F.push({ o: t, dir, u, w, c, duree, a, b: c + cov });
-          t += duree + Math.round(rnd(0.7, 2.1) * Math.max(0.22, puis(0.93, d)) * HZ * (nb === 2 ? 1.6 : 1)); } }
+          t += duree + Math.round(rnd(0.7, 2.1) * Math.max(0.22, puis(0.93, d)) * HZ * (nb === 3 ? 2.4 : nb === 2 ? 1.6 : 1)); } }
       // jamais deux contraintes incompatibles : un passage du faisceau ne tombe jamais près d'un spectre (0,4 s d'écart au moins, de chaque côté)
       if (S.P.length) { const G = Math.round(0.4 * HZ) + 2, zone = n => S.P.some(p => Math.abs(X[Math.min(n, X.length - 1)] - p.x) < p.r);
         S.F = S.F.filter(f => { for (let n = Math.max(0, f.a - G); n <= f.b + G; n++) if (zone(n)) return false; return true; }); }
       S.F.sort((a, b) => a.o - b.o);
       // les fioles de lumière : de plus en plus rares
-      { let x = x0 + rnd(20, 50); const pas = 62 * (1 + 0.04 * d); while (x < x1 - 10) { S.fioles.push(Math.round(x * 10) / 10); x += pas + rnd(0, 24); } }
+      { let x = x0 + rnd(20, 50); const pas = 62 * (1 + 0.04 * d), rare = i > I_CALME && nouv(k, "fioles") && i % 3 === 0; while (x < x1 - 10) { if (!rare) S.fioles.push(Math.round(x * 10) / 10); x += pas + rnd(0, 24); } }
+      // 08/12 : après le tronçon 12, jamais un tronçon qui, à lui seul, remplirait l'ombre : on rejoue le tronçon en portant l'Anneau juste quand
+      // on serait vu (ombre vide au départ, fioles ramassées) ; si l'ombre y monte au-delà de COUT_MAX, on retire des gardes (le dernier d'abord),
+      // puis des passages de l'Œil (le dernier d'abord)
+      if (i > I_CALME) { const cout = () => { let x = x0, t = 0, o = 0, h = 0, f = 0;
+          while (x < x1 && t < 60 * HZ) { const on = voit(S, t, x) !== "", xa = x; x += vitesse(x) * (on && S.pont ? LENT : 1) * DT; t++;
+            o = Math.max(0, o + (on ? S.monte : -S.descend)); while (f < S.fioles.length && S.fioles[f] <= x) { if (S.fioles[f] > xa) o = Math.max(0, o - FIOLE); f++; } if (o > h) h = o; }
+          return h; };
+        while (cout() > COUT_MAX && (S.G.length || S.F.length > 1)) { if (S.G.length) S.G.pop(); else S.F.pop(); } }
       return (SEGS[i] = S);
     }
     /** le faisceau f au pas t du tronçon : position au sol (px de l'écran, le voyageur est à PX) ou null s'il est éteint */
@@ -105,7 +125,7 @@
       if (E.n !== fin || k < bascules.length) return null;   // une partie finie (3 vies perdues) s'arrête là : rien après
       return { m: Math.floor(E.x), n: E.n, vies: E.vies, fantome: f };
     }
-    return { HZ, DT, LW, PX, PPM, HW, VIES, INV, SEG_L, LENT, TYPES, B64, MAX_TICKS, vitesse, segment, solF, sens, voitG, voit, spectre, nouvelle, pas, coder, decoder, rejouer };
+    return { HZ, DT, LW, PX, PPM, HW, VIES, INV, SEG_L, LENT, TYPES, B64, MAX_TICKS, I_CALME, NOUV, nouv, vitesse, segment, solF, sens, voitG, voit, spectre, nouvelle, pas, coder, decoder, rejouer };
   }
   /* ANNEAU-MOTEUR-FIN */
   const IMG_MAX = .25, LENT_MSG = "📵 Appareil trop lent : ferme d'autres applis puis reprends.";   // rattrapage : 0,25 s de marche au plus par image (au-delà : pause)
@@ -123,6 +143,14 @@
     marais: ["🌫️ Le marais des spectres", "Là où la brume frissonne, un spectre guette : il ne voit QUE celui qui porte l'Anneau"],
     deux: ["👁️ Le double regard", "Deux faisceaux à la fois"],
     tempete: ["🌪️ La tempête de cendres", "On voit moins loin, mais l'Œil et les gardes s'annoncent toujours"] };
+  /** le nom et la phrase d'un tronçon, nouveautés comprises (08/12 : le double regard devient triple, la plaine a deux faisceaux, des gardes sur le pont) */
+  function nomSeg(S) {
+    const N = NOMS_SEG[S.type], nv = c => S.i > M.I_CALME && M.nouv(S.k, c);
+    if (S.type === "deux" && nv("triple")) return ["👁️ Le triple regard", "Trois faisceaux à la fois"];
+    if (S.type === "plaine" && nv("regard")) return [N[0], "Le grand Œil balaie la plaine de deux faisceaux : passe l'Anneau quand l'un d'eux arrive"];
+    if (S.type === "pont" && nv("renforts")) return [N[0], "Étroit et gardé : avec l'Anneau, tu avances moins vite"];
+    return N;
+  }
 
   /* ---------- les fantômes des amis : leur meilleure marche (position toutes les 2 s, calculée par le serveur en rejouant la partie) ---------- */
   const COUL_AMIS = ["#5FB0FF", "#4FD1B5", "#FF7A8A", "#FFB45C", "#B6E05A"];
@@ -355,16 +383,18 @@
     document.removeEventListener("keydown", J.clavier); document.removeEventListener("keyup", J.clavier); document.removeEventListener("visibilitychange", J.visib);
     if (J.son) J.son.fin(); J.o.remove(); document.body.classList.remove("an-ouvert"); JEU = null;
   }
-  function message(html, duree, fin) { const J = JEU; if (!J) return; const m = J.o.querySelector(".an-msg"); m.className = "an-msg" + (html ? " on" : "") + (fin ? " fin" : ""); m.innerHTML = "<span>" + html + "</span>"; J.msgT = duree || 1.4; }
+  /** niveau : 2 = la bulle d'une nouveauté (les petites bulles ne la cachent pas tant qu'elle dure), 1 = importante (une vie perdue) */
+  function message(html, duree, fin, niveau) { const J = JEU; if (!J) return; if (html && !fin && !niveau && (duree || 1.4) < 90 && J.msgN === 2 && J.msgT > 0) return; J.msgN = niveau || 0; const m = J.o.querySelector(".an-msg"); m.className = "an-msg" + (html ? " on" : "") + (fin ? " fin" : ""); m.innerHTML = "<span>" + html + "</span>"; J.msgT = duree || 1.4; }
   function vibrer(p) { try { if (window.SONS && SONS.vibrer) SONS.vibrer(p); else if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* sans vibreur */ } }
   const DIT_TOUCHE = { oeil: "👁️ L'Œil t'a vu", garde: "🏮 Un garde t'a vu", spectre: "👻 Un spectre t'a saisi : il voit ceux qui portent l'Anneau", ombre: "🌑 L'ombre t'a rattrapé : l'Anneau tombe. Lève le doigt et repose-le pour le remettre" };
   function evenements(J, ev) {
     for (let i = 0; i < ev.length; i += 2) { const k = ev[i], a = ev[i + 1];
-      if (k === "seg") { const S = M.segment(a), N = NOMS_SEG[S.type]; if (J.son) { J.son.seg(); J.son.tempete(S.tempete); } message("<b>" + esc2(N[0]) + (S.k ? " · " + (S.k + 1) + "e passage, plus dur" : "") + "</b><small>" + esc2(N[1]) + "</small>", a === 0 ? 3.4 : 2.6); }
+      if (k === "seg") { const S = M.segment(a), N = nomSeg(S), nv = a > M.I_CALME ? M.NOUV.find(n => n.k === S.k && n.type === S.type) : null; if (J.son) { J.son.seg(); J.son.tempete(S.tempete); }
+        if (nv) message('<i class="an-nouv">' + esc2(N[0]) + " · " + (S.k + 1) + "e passage</i><b>" + esc2(nv.txt) + "</b><small>" + esc2(nv.sous) + "</small>", 3.8, false, 2); else message("<b>" + esc2(N[0]) + (S.k ? " · " + (S.k + 1) + "e passage, plus dur" : "") + "</b><small>" + esc2(N[1]) + "</small>", a === 0 ? 3.4 : 2.6); }
       else if (k === "met") { if (J.son) J.son.met(); vibrer(8); }
       else if (k === "ote") { if (J.son) J.son.ote(); }
       else if (k === "fiole") { if (J.son) J.son.fiole(); bouffee(J, PX, GY - 26, "#DDF1FF", 12); message("✨ Fiole de lumière : l'ombre recule", 1.1); }
-      else if (k === "touche") { if (J.son) J.son.touche(); vibrer([50, 40, 80]); if (!J.reduit) J.flash = 1; message(esc2(DIT_TOUCHE[a] || "Repéré") + " · −1 ❤️", a === "ombre" ? 2.6 : 1.8); if (a === "ombre") { J.aideT = 2.5; J.o.querySelector(".an-aide").classList.add("on"); } }
+      else if (k === "touche") { if (J.son) J.son.touche(); vibrer([50, 40, 80]); if (!J.reduit) J.flash = 1; message(esc2(DIT_TOUCHE[a] || "Repéré") + " · −1 ❤️", a === "ombre" ? 2.6 : 1.8, false, 1); if (a === "ombre") { J.aideT = 2.5; J.o.querySelector(".an-aide").classList.add("on"); } }
     }
   }
   function bouffee(J, x, y, c, n) { if (J.reduit) n = Math.min(n, 4); for (let i = 0; i < n; i++) { if (J.parts.length > 60) J.parts.shift(); J.parts.push({ x, y, vx: (Math.random() * 2 - 1) * 80, vy: -Math.random() * 110, v: 1, c }); } }
@@ -424,7 +454,7 @@
     const m = Math.floor(E.x), ancien = +lire(CLE_RECORD) || 0, record = !J.saute && (m > ancien || lire(CLE_RECORD) === null); if (record) ecrire(CLE_RECORD, String(Math.max(m, ancien)));
     const passe = autresSrc().filter(a => +a.m < m).map(a => a.nom), apercu = !!window.__ANNEAU_SANS_ENVOI, S = M.segment(E.seg), dern = E.perdu[E.perdu.length - 1];
     if (apercu && !J.saute && m > 0 && (!MON_APERCU || m > MON_APERCU.m)) { const R = M.rejouer(J.bascules.slice(), E.n); if (R) MON_APERCU = { m: R.m, f: R.fantome }; }   // aperçu : « mon record » le temps de l'aperçu (jamais gardé)
-    message('<span class="an-k">' + (E.vies <= 0 ? "🖤 Plus de vies" : "🏁 Marche arrêtée") + '</span><b class="an-n">👣 ' + m + " m</b><span>" + esc2(NOMS_SEG[S.type][0]) + (S.k ? " · " + (S.k + 1) + "e passage" : "") + "</span>" +
+    message('<span class="an-k">' + (E.vies <= 0 ? "🖤 Plus de vies" : "🏁 Marche arrêtée") + '</span><b class="an-n">👣 ' + m + " m</b><span>" + esc2(nomSeg(S)[0]) + (S.k ? " · " + (S.k + 1) + "e passage" : "") + "</span>" +
       "<span>" + (record && m > ancien ? (ancien ? "🏆 Nouveau record ! (avant : " + ancien + " m)" : "🏁 Ta première marche") : "Ta plus longue marche du mois : " + ancien + " m") + "</span>" +
       "<small>" + (dern ? esc2(DIT_TOUCHE[dern[0]] || "") : "") + " · ✨ " + E.pris + " fiole" + (E.pris > 1 ? "s" : "") + (passe.length ? " · tu passes devant " + passe.map(esc2).join(", ") : "") + "</small>" +
       '<small class="an-env">' + (apercu ? "Aperçu : cette marche n'est envoyée nulle part." : "⏳ Envoi de ta marche…") + "</small>" +
@@ -623,6 +653,7 @@
       ".an-msg{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 70px);transform:translate(-50%,0) scale(.94);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:4;text-align:center;width:min(92vw,380px);" +
       "font:700 15px/1.3 system-ui,sans-serif;color:#F1E6D8;background:rgba(18,10,6,.9);border:1.5px solid #8A4A22;border-radius:12px;padding:8px 12px;box-shadow:0 3px 14px rgba(0,0,0,.4)}" +
       ".an-msg.on{opacity:1;transform:translate(-50%,0) scale(1)}.an-msg:not(.on){visibility:hidden}.an-msg small{display:block;margin-top:3px;font:600 12.5px/1.35 system-ui,sans-serif;color:#D9C2AA}.an-msg b{color:#FFD27A}" +
+      ".an-nouv{display:block;width:max-content;max-width:100%;margin:0 auto 5px;padding:2px 10px;border-radius:999px;background:#FFD27A;color:#2A1206;font:800 11.5px/1.5 system-ui,sans-serif;font-style:normal}" +
       ".an-msg.fin{top:50%;bottom:auto;transform:translate(-50%,-50%)!important;pointer-events:auto;padding:18px 16px;max-height:calc(100% - 80px);overflow-y:auto}.an-msg.fin>span{display:flex;flex-direction:column;gap:7px;align-items:center}" +
       ".an-k{font:800 12px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#FF9A5A}.an-n{font:800 46px/1 Georgia,serif;color:#FFD27A!important}.an-env{color:#C9B9A8!important}" +
       ".an-bts{display:flex!important;flex-direction:row!important;gap:10px;margin-top:6px}.an-bts button,.an-go{min-width:110px;padding:12px 16px;border-radius:12px;border:1.5px solid #8A4A22;background:#2A170E;color:#F1E6D8;font:800 15px system-ui,sans-serif}" +

@@ -551,7 +551,7 @@
       '<p class="hib-geste">👆 Maintiens pour monter · lâche pour planer</p>' +
       '<p class="hib-base">✉️ Attrape les lettres (3 dans le sac) · 🪟 passe devant une fenêtre allumée pour livrer · 🪶 3 plumes</p>' +
       '<p class="hib-base">⭐ Chaque lettre livrée = 1 point ; livre vite après la précédente (moins de 6 s) : ×2, ×3… jusqu\'à ×5 ; sous la pleine lune, tout compte double.</p>' +
-      (K.regle && K.regle.length ? "<details class=\"hib-plus\"><summary>La règle complète</summary><ul>" + K.regle.map(l => "<li>" + esc2(l) + "</li>").join("") + "</ul></details>" : "") +
+      (K.regle && K.regle.length ? "<details class=\"hib-plus regle-plus\"><summary>📖 Toute la règle</summary><ul>" + K.regle.map(l => "<li>" + esc2(l) + "</li>").join("") + "</ul></details>" : "") +
       '<div class="avj-fant mj-fant" hidden></div>' +
       '<small>' + (rec ? "🏆 Ton record du mois : " + rec + " point" + (rec > 1 ? "s" : "") : "Première tournée du mois") + (window.__HIBOU_SANS_ENVOI ? " · aperçu : rien n'est envoyé" : "") + "</small>" +
       '<button type="button" class="hib-go">▶ S\'envoler</button></div>';

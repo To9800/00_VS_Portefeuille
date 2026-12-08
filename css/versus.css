@@ -2591,7 +2591,23 @@ summary.rm-t { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap
 /* relecture jeu-joueur (25/11) : les deux buts en haut de la révélation, la pastille « à jouer » de la page Course, un monde manqué, le « 1er » doré */
 .mj-rv-buts { display: grid; gap: 6px; text-align: left; } .mj-rev .rv-c > .mj-rv-buts { animation-delay: .8s; }
 .mj-rv-buts p { margin: 0; padding: 8px 10px; border-radius: 12px; font-size: 14px; line-height: 1.35; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); }
-.mj-rv-buts p:last-child { background: rgba(61,220,151,.10); border-color: rgba(61,220,151,.35); }
+.mj-rv-buts p.mj-rv-ens { background: rgba(61,220,151,.10); border-color: rgba(61,220,151,.35); }
+.mj-rv-buts p.mj-rv-geste { background: rgba(232,116,42,.10); border-color: rgba(232,116,42,.35); }
+.mj-rev .rv-c > .mj-rv-plus { animation-delay: 1.2s; } .mj-rev .rv-c { gap: 10px; } .mj-rev .mj-rv-ico { font-size: 52px; } .mj-rev .tk-obj { margin: 0; } .mj-rev .tk-obj > span { display: none; }   /* « À gagner » déjà écrit juste au-dessus */ .mj-rv-gain b { color: inherit; }
+/* 08/12/2026 (Théo) : le repli commun « 📖 Toute la règle » (révélation des grands jeux, écrans d'accueil des jeux, page Règles).
+   Couleurs tirées du texte autour (currentColor) : marche sur fond clair, sombre, parchemin. Gros bouton facile à toucher. */
+details.regle-plus { align-self: stretch; width: 100%; box-sizing: border-box; text-align: left; border-radius: 14px; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); background: color-mix(in srgb, currentColor 6%, transparent); }
+details.regle-plus > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; box-sizing: border-box; padding: 10px 14px; font-weight: 800; font-size: 15px; line-height: 1.25; -webkit-tap-highlight-color: transparent; user-select: none; }
+details.regle-plus > summary::-webkit-details-marker { display: none; }
+details.regle-plus > summary::after { content: "▾"; font-size: 18px; line-height: 1; opacity: .8; transition: transform .2s ease; }
+details.regle-plus[open] > summary::after { transform: rotate(180deg); }
+details.regle-plus[open] > summary { border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent); }
+details.regle-plus > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 14px; }
+details.regle-plus > :not(summary) { margin: 0 14px 10px; font-size: 14px; line-height: 1.45; }
+details.regle-plus > summary + * { margin-top: 10px; }
+details.regle-plus > ol, details.regle-plus > ul { padding-left: 18px; display: grid; gap: 6px; text-align: left; }
+details.regle-plus p { text-align: left; }
+@media (prefers-reduced-motion: reduce) { details.regle-plus > summary::after { transition: none; } }
 .mj-aller { all: unset; box-sizing: border-box; cursor: pointer; padding: 5px 10px; border-radius: 999px; font: 700 12.5px/1.2 var(--f-text); color: #FFB07A; border: 1px solid color-mix(in srgb, #E8742A 60%, transparent); background: color-mix(in srgb, #E8742A 14%, transparent); animation: mjAller 2.4s ease-in-out infinite; }
 .mj-aller:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 :root[data-theme="light"] .mj-aller { color: #B4500F; }
@@ -2608,7 +2624,7 @@ summary.rm-t { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap
 /* vitrine */
 .sec-t.sec-2028 { cursor: default; opacity: .55; filter: grayscale(1); }
 .plaque.pl-epice { color: #FFF1DC; background: linear-gradient(180deg, #C97A34, #8A4A1E); border: 1px solid #5B3418; box-shadow: inset 0 0 0 1.5px #F3C27A, 0 0 5px rgba(47,123,255,.35); }
-.mj-rg-c { margin: 6px 0; padding: 6px 10px; border-radius: 10px; background: var(--panel-2); } .mj-rg-c ul { margin: 4px 0 0; padding-left: 18px; }
+.mj-rg-c { margin: 6px 0; padding: 6px 10px; border-radius: 10px; background: var(--panel-2); } .mj-rg-c ul { margin: 4px 0 0; padding-left: 18px; } .mj-rg-c > p { margin: 4px 0 8px; }
 .mj-emp { margin: 6px 0 0; padding-left: 18px; font-size: 12px; } .mj-emp code { overflow-wrap: anywhere; }
 .mj-ap-m { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; } .mj-ap-m button { all: unset; cursor: pointer; font-size: 12px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--rule); } .mj-ap-m button[aria-pressed="true"] { background: var(--accent); color: #fff; }
 .mj-ap-b { flex-wrap: wrap; }

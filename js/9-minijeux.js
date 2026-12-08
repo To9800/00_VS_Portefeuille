@@ -502,19 +502,37 @@ function f1AnnoncesMJ() {
 const MJ_REJOUABLES = ["croiseur", "montagnes", "croquet", "hibou", "anneau", "ver"];
 /** 🎮 08/12/2026 (Théo) : les grands jeux de 2027 donnent des points au classement des jeux (à part du championnat de la Bourse) */
 const MJ_PTS_JX = "Au classement des jeux 🎮 : 5·3·2·1 aux 4 premiers.";
+/** 08/12/2026 (Théo) : « moins long et clair, plus de détails mais cachés ». Coupes faites ici, sur les textes du serveur (jamais modifiés) */
+function phrasesMJ(t) { return String(t || "").trim().split(/(?<=[.!?])\s+(?=[A-ZÀ-ÝŒ«])/); }
+/** « Ensemble » : la 1re phrase ; si elle reste longue, sans les parenthèses (« (soit 5 400 en tout à 5) ») */
+function ensembleCourtMJ(t) { let p = phrasesMJ(String(t || "").replace(/^Ensemble : /, ""))[0] || ""; if (p.length > 110) p = p.replace(/\s*\([^()]*\)/g, "").replace(/\s+([,.:])/g, "$1"); return p; }
+/** le geste : la 1re ligne de la règle, réduite à sa 1re phrase si elle est longue */
+function gesteCourtMJ(t) { t = String(t || ""); return t.length <= 120 ? t : phrasesMJ(t)[0]; }
+/** la récompense : la phrase du meilleur (surnom, plaque), sans les paliers ni le classement des jeux (redit plus bas) */
+function gainCourtMJ(t) { const L = phrasesMJ(t).filter(x => !/^Au classement des jeux/.test(x)); return (L.find(x => /surnom/.test(x) && x.length <= 140) || L[0] || "").replace(/\s*\([^()]*\)/g, "").replace(/\s+([,.:])/g, "$1"); }
+/** l'accroche : sa 1re phrase (le reste est en tête du repli) */
+function accrocheCourteMJ(t) { return phrasesMJ(t)[0] || ""; }
+/** le repli commun « 📖 Toute la règle » (classe .regle-plus, versus.css) : la règle numérotée, « Ensemble » et la récompense en entier */
+function repliRegleMJ(K) {
+  if (!(K.regle || []).length && !K.ensemble && !K.recompense) return "";
+  const ac = String(K.accroche || "").trim();
+  return '<details class="regle-plus mj-rv-plus"><summary>📖 Toute la règle</summary>' + (ac && ac !== accrocheCourteMJ(ac) ? "<p><i>" + esc(ac) + "</i></p>" : "") + ((K.regle || []).length ? '<ol class="mj-rv-regle">' + K.regle.map(l => "<li>" + esc(l) + "</li>").join("") + "</ol>" : "") +
+    (K.ensemble ? "<p><b>🤝 Ensemble :</b> " + esc(K.ensemble.replace(/^Ensemble : /, "")) + "</p>" : "") + (K.recompense ? "<p><b>🏆 Récompenses :</b> " + esc(K.recompense) + "</p>" : "") + "</details>";
+}
 function revelationMJ(C, relire, exemple) {
   const K = C.contenu || {}, m = (typeof MOIS_L !== "undefined" ? MOIS_L : MJ_MOIS_NOMS)[C.mois % 100 - 1] || "";   // le mois en entier (« janvier »)
   const o = document.createElement("div"); o.className = "revel mj-rev" + (reduit ? " reduit" : "") + (relire ? " relire" : ""); o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Le grand jeu du mois");
   const R = C.recompense || {};
   o.innerHTML = '<div class="rv-c mj-rv-c"><span class="cbo-rayons" aria-hidden="true"></span><span class="tuto-k">🎲 Le grand jeu de ' + esc(m) + (exemple ? " · aperçu" : "") + "</span>" +
-    '<div class="mj-rv-ico" aria-hidden="true">' + esc(K.ico || "🎲") + "</div><h3>" + esc(K.titre || "") + '</h3><p class="cbo-grave">' + esc(K.accroche || "") + "</p>" +
+    '<div class="mj-rv-ico" aria-hidden="true">' + esc(K.ico || "🎲") + "</div><h3>" + esc(K.titre || "") + '</h3><p class="cbo-grave">' + esc(accrocheCourteMJ(K.accroche)) + "</p>" +
     // en haut, les deux buts en une ligne chacun (relecture jeu-joueur, 25/11) : le sien (le meilleur du mois) et celui du groupe (l'objectif commun)
-    (K.but || K.ensemble ? '<div class="mj-rv-buts">' + (K.but ? '<p><b>🎯 Ton but :</b> ' + esc(K.but.replace(/^Ton but : /, "")) + "</p>" : "") +
-      (K.ensemble ? '<p><b>🤝 Ensemble :</b> ' + esc(K.ensemble.replace(/^Ensemble : /, "")) + "</p>" : "") + "</div>" : "") +
-    '<ol class="mj-rv-regle">' + (K.regle || []).map(l => "<li>" + esc(l) + "</li>").join("") + "</ol>" +
-    (K.recompense ? '<p class="mj-rv-gain">🏆 ' + esc(K.recompense) + "</p>" : "") +
+    // 08/12/2026 (Théo) : la révélation tient sur un écran ; le détail (règle numérotée, « Ensemble » et récompense complets) dans le repli « 📖 Toute la règle »
+    (K.but || K.ensemble || (K.regle || []).length ? '<div class="mj-rv-buts">' + (K.but ? '<p><b>🎯 Ton but :</b> ' + esc(K.but.replace(/^Ton but : /, "")) + "</p>" : "") +
+      ((K.regle || [])[0] ? '<p class="mj-rv-geste"><b>👆 Comment on joue :</b> ' + esc(gesteCourtMJ(K.regle[0])) + "</p>" : "") +
+      (K.ensemble ? '<p class="mj-rv-ens"><b>🤝 Ensemble :</b> ' + esc(ensembleCourtMJ(K.ensemble)) + "</p>" : "") + "</div>" : "") +
+    (K.recompense ? '<p class="mj-rv-gain">🏆 <b>À gagner :</b> ' + esc(gainCourtMJ(K.recompense)) + "</p>" : "") +
     (R.objet && typeof vignetteItem === "function" && ITEMS[R.objet[0]] && ITEMS[R.objet[0]][R.objet[1]] ? '<div class="tk-obj"><span>À gagner</span>' + vignetteItem(R.objet[0], R.objet[1], moiVrai() || "", typeof equipDe === "function" && D && D.personnes.some(p => p.nom === moiVrai()) ? equipDe(moiVrai()) : {}) + "</div>" : "") +
-    '<p class="cbo-flair">' + (MJ_REJOUABLES.indexOf(C.type) >= 0 ? "Rejoue autant que tu veux : ta meilleure partie compte. " : "Un geste par jour, sur la page Course. ") + (Number(C.mois) >= 202701 ? MJ_PTS_JX : "Aucun point au championnat.") + '</p>' +   // 08/12 (Théo) : les grands jeux 2027 comptent au classement des jeux 🎮   // jeux rejouables : pas de « geste par jour »
+    '<p class="cbo-flair">' + (MJ_REJOUABLES.indexOf(C.type) >= 0 ? "Rejoue autant que tu veux : ta meilleure partie compte. " : "Un geste par jour, sur la page Course. ") + (Number(C.mois) >= 202701 ? MJ_PTS_JX : "Aucun point au championnat.") + '</p>' + repliRegleMJ(K) +   // 08/12 (Théo) : les grands jeux 2027 comptent au classement des jeux 🎮   // jeux rejouables : pas de « geste par jour »
     '<div class="btn-row">' + (relire || exemple ? "" : '<button class="btn acc" type="button" data-mj-go>C\'est parti !</button>') + '<button class="btn ghost" type="button" data-mj-ok>' + (relire || exemple ? "Fermer" : "Plus tard") + "</button></div></div>";
   document.body.appendChild(o);
   const vu = () => { if (!relire && !exemple) stock.set("versus.mjRev." + C.mois, "1"); }, fermer = () => { vu(); o.remove(); };
@@ -592,7 +610,7 @@ function regleMJ() {
   const emp = MJ && MJ.calendrier ? '<ol class="mj-emp">' + MJ.calendrier.filter(c => c.empreinte).map(c => { const r = (MJ.finis || []).find(x => x.mois === c.mois), dp = String(c.depuis || "");
     return "<li>" + MJ_MOIS_NOMS[c.mois % 100 - 1] + ' <code class="tk-emp">' + esc(c.empreinte) + "</code>" + (dp.length === 8 ? " (publiée le " + (+dp.slice(6)) + "/" + (+dp.slice(4, 6)) + "/" + dp.slice(0, 4) + ")" : "") + (r && r.revele && r.revele.graine ? ' · graine dévoilée <code class="tk-emp">' + esc(r.revele.graine) + "</code>" : "") + "</li>"; }).join("") + "</ol>" : '<span class="tk-emp attente">(empreintes en chargement…)</span>';
   return '<li id="rg-mj"><b>🎲 Grands jeux du mois</b> : chaque univers a sa surprise, dévoilée le 1<sup>er</sup> du mois sur la page Course. Au <b>classement des jeux 🎮</b> : 5·3·2·1 aux 4 premiers ; en plus, des trophées, des surnoms du mois et des objets d\'écurie. <b>À égalité</b> dans la compétition du mois, tous les ex æquo gagnent. Les tirages sont faits à l\'avance par le serveur. Chaque mois a son <b>empreinte</b> (ci-dessous) : un code qui prouve que le tirage était fait d\'avance, donc que personne n\'y touche en cours de route. La « graine » du tirage est dévoilée à la fin du mois : on peut alors vérifier qu\'elle donne bien la même empreinte.' +
-    (C && C.contenu ? '<div class="mj-rg-c"><b>' + esc(C.contenu.ico + " Ce mois-ci : " + C.contenu.titre) + "</b><ul>" + (C.contenu.regle || []).map(l => "<li>" + esc(l) + "</li>").join("") + "</ul></div>" : "") + emp + "</li>";
+    (C && C.contenu ? '<div class="mj-rg-c"><b>' + esc(C.contenu.ico + " Ce mois-ci : " + C.contenu.titre) + "</b>" + ((C.contenu.regle || [])[0] ? "<p>👆 " + esc(gesteCourtMJ(C.contenu.regle[0])) + "</p>" + repliRegleMJ(C.contenu) : "") + "</div>" : "")   // 08/12/2026 : le geste visible, tout le reste dans le repli + emp + "</li>";
 }
 
 /* ---------- 🎲 aperçu admin (double sécurité apercuAutorise) : le mini-jeu joué sur des données INVENTÉES par le serveur ----------

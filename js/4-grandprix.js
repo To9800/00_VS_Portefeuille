@@ -837,7 +837,7 @@ function tuileCarteMois(y, nom, k) {
 }
 /** v22.37 · le pronostic révélé d'un pilote, en court : 🔮 vainqueur · 📈/📉 · 🅿️ chiffre */
 function textePronoCourt(pr) {
-  return ["🔮 " + (pr.v || "—"), pr.i ? (pr.i === "h" ? "📈 oui" : "📉 non") : "", typeof pr.p === "number" ? "🅿️ " + (pr.p > 0 ? "+" : "") + String(pr.p).replace(".", ",") + " %" : ""].filter(Boolean);
+  return ["🔮 " + (pr.v || "—"), pr.i ? (pr.i === "h" ? "📈 +1 % oui" : "📉 +1 % non") : "", typeof pr.p === "number" ? "🅿️ " + (pr.p > 0 ? "+" : pr.p < 0 ? "−" : "") + String(Math.abs(pr.p)).replace(".", ",") + " %" : ""].filter(Boolean);
 }
 function textePronoLong(nom, pr, pts) {
   return nom + " : " + (pr.v ? "vainqueur " + pr.v : "pas de vainqueur") + (pr.i ? ", S&P " + (pr.i === "h" ? "plus de +1 %" : "pas plus de +1 %") : "") + (typeof pr.p === "number" ? ", pole " + (pr.p > 0 ? "+" : "") + String(pr.p).replace(".", ",") + " %" : "") + (pts !== null && pts !== undefined ? " → " + (pts < 0 ? "−" + -pts : "+" + pts) + (Math.abs(pts) > 1 ? " points" : " point") : "") + ".";
@@ -853,11 +853,26 @@ function htmlCartesDuMois(y) {
     const noms = D.personnes.map(p => p.nom), l = noms.map(n => Object.assign({ nom: n }, tuileCarteMois(y, n, kc)));
     if (!l.some(x => x.vu || x.pr)) return "";
     const ini = n => esc(String(n).slice(0, 3));
+    // v22.38 (Théo, 08/12) : dès qu'un pronostic est révélé, une ligne par pilote (sa carte, puis son pronostic) : lisible même à 360 px
+    if (l.some(x => x.pr)) return htmlCartesProno(y, kc, l, noms, ini);
     const tuiles = '<ul class="cm-g">' + l.map(x => "<li>" + avatar(x.nom) + '<b class="cm-n">' + esc(x.nom) + "</b>" +
       (x.cd ? '<span class="cm-ico" aria-hidden="true">' + x.cd.ico + '</span><span class="cm-nc">' + esc(x.cd.nom) + (x.cible ? "<small>→ " + esc(x.cible) + "</small>" : "") + "</span>" : '<span class="cm-vide">—</span>') +
       (x.cb ? '<span class="cm-plus">+ ' + x.cb.ico + " " + esc(x.cb.nom) + "</span>" : "") + (x.duel ? '<span class="cm-plus">⚔️ ' + esc(x.duel) + "</span>" : "") +
-      (x.pr ? '<span class="cm-pr" aria-label="' + esc(textePronoLong("Pronostic de " + x.nom, x.pr, null)) + '">' + textePronoCourt(x.pr).map(t => "<i>" + esc(t) + "</i>").join("") + "</span>" : "") + "</li>").join("") + "</ul>" +
-      (l.some(x => x.pr) ? '<p class="cm-pr-leg">🔮 vainqueur choisi · 📈 oui / 📉 non : le S&P passe +1 % · 🅿️ chiffre de la pole</p>' : "");
+      "</li>").join("") + "</ul>";
+    return '<div class="cm-bloc"><h3 class="s-h3">Cartes de ' + esc(moisLong(kc)) + " <small>posées par chacun</small></h3>" + tuiles + htmlHistCartes(y, kc, noms, ini) + "</div>";
+  } catch (e) { return ""; }
+}
+/** v22.38 · cartes ET pronostics du mois kc : une ligne par pilote */
+function htmlCartesProno(y, kc, l, noms, ini) {
+  const lignes = '<ul class="cm-l">' + l.map(x => '<li><span class="cm-l-av">' + avatar(x.nom) + '</span><div class="cm-l-d"><div class="cm-l-h"><b class="cm-n">' + esc(x.nom) + "</b>" +
+      (x.cd ? '<span class="cm-l-c">' + x.cd.ico + " " + esc(x.cd.nom) + (x.cible ? " <small>→ " + esc(x.cible) + "</small>" : "") + "</span>" : '<span class="cm-l-c vide">pas de carte</span>') +
+      (x.cb ? '<span class="cm-plus">+ ' + x.cb.ico + " " + esc(x.cb.nom) + "</span>" : "") + (x.duel ? '<span class="cm-plus">⚔️ ' + esc(x.duel) + "</span>" : "") + "</div>" +
+      (x.pr ? '<span class="cm-pr" aria-label="' + esc(textePronoLong("Pronostic de " + x.nom, x.pr, null)) + '">' + textePronoCourt(x.pr).map(t => "<i>" + esc(t) + "</i>").join("") + "</span>" : '<span class="cm-pr vide">🔮 pas de pronostic</span>') + "</div></li>").join("") + "</ul>" +
+    '<p class="cm-pr-leg">🔮 qui gagne le mois · 📈 / 📉 le S&P passe-t-il +1 % ? · 🅿️ son chiffre (pole)</p>';
+  return '<div class="cm-bloc"><h3 class="s-h3">' + esc(moisLong(kc)) + " <small>cartes et pronostics de chacun</small></h3>" + lignes + htmlHistCartes(y, kc, noms, ini) + "</div>";
+}
+/** l'historique replié des mois déjà joués de la saison (cartes et, v22.37, points du pronostic) */
+function htmlHistCartes(y, kc, noms, ini) {
     // l'historique : les mois déjà joués de la saison (avant le mois en cours), du plus récent au plus ancien
     const mois = []; for (let k = kc; ;) { k = k % 100 === 1 ? k - 89 : k - 1; const yy = k === CHAUFFE_K ? SAISON.premiere - 1 : Math.floor(k / 100); if (yy !== y || k < CHAUFFE_K) break; mois.push(k); }
     const lignes = mois.map(k => { const t = noms.map(n => tuileCarteMois(y, n, k)); if (!t.some(x => x.vu || x.pr)) return "";
@@ -865,8 +880,7 @@ function htmlCartesDuMois(y) {
         return "<td>" + (x.cd ? '<span title="' + esc(x.cd.nom) + (x.cible ? " → " + esc(x.cible) : "") + '">' + x.cd.ico + (x.cible ? "<small>" + ini(x.cible) + "</small>" : "") + "</span>" : "·") + (x.cb ? " " + x.cb.ico : "") +
           (x.pr ? '<b class="cm-pr-pts' + (pts > 0 ? " gagne" : "") + '" title="' + esc(textePronoLong(noms[j], x.pr, pts)) + '">🔮' + (pts === null ? "" : pts < 0 ? "−" + -pts : pts > 0 ? "+" + pts : "0") + "</b>" : "") + "</td>"; }).join("") + "</tr>"; }).join("");
     const hist = lignes ? '<details class="cm-hist"><summary>Historique de la saison</summary><div class="cm-hist-d"><table><thead><tr><th></th>' + noms.map(n => "<th>" + avatar(n) + "</th>").join("") + "</tr></thead><tbody>" + lignes + "</tbody></table></div></details>" : "";
-    return '<div class="cm-bloc"><h3 class="s-h3">Cartes de ' + esc(moisLong(kc)) + " <small>posées par chacun" + (l.some(x => x.pr) ? " · et pronostics" : "") + "</small></h3>" + tuiles + hist + "</div>";
-  } catch (e) { return ""; }
+    return hist;
 }
 function htmlStand(y) {
   const qui = moiPilote();

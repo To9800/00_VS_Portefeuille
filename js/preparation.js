@@ -37,7 +37,7 @@ const PREPA = { jeux: [
   {"d":20270808,"type":"petit","id":"lueur","ico":"🔦","nom":"La lueur dans le noir","manque":[]},
   {"d":20270816,"type":"enquete","id":"202708","ico":"🔎","nom":"L'enquête d'août","q":0,"manque":["enquête à écrire"]},
   {"d":20270816,"type":"fouille","id":"spa","ico":"🗝️","nom":"La fouille de août","manque":[]},
-  {"d":20270901,"type":"grand","id":"odyssee","ico":"⛵","nom":"Le grand jeu de septembre","manque":["jeu 2D","image","copie serveur","test"]},
+  {"d":20270901,"type":"grand","id":"traversee","ico":"⛵","nom":"La traversée","manque":[]},
   {"d":20270908,"type":"petit","id":"courants","ico":"⛵","nom":"Les courants d'Éole","manque":[]},
   {"d":20270916,"type":"enquete","id":"202709","ico":"🔎","nom":"L'enquête de septembre","q":0,"manque":["enquête à écrire"]},
   {"d":20270916,"type":"fouille","id":"lasvegas","ico":"🗝️","nom":"La fouille de septembre","manque":[]},

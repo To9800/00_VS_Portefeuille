@@ -3,7 +3,7 @@
    Prend chaque circuit de la galerie admin (ouvrirCircuits2027), en 2D puis en 3D, et écrit img/awards/<circuit>-2d.webp et -3d.webp (960 × 600).
    À relancer si une carte change avant décembre 2027. Fausses données (serveur Google intercepté).
    Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/photos-awards.js  (PORT=…)
-   La photo d'un grand jeu (Awards et carte du grand jeu, 640 × 400) : node outils-tests/photos-awards.js jeu 202706 (voir PHOTOS_JEUX : 202706, 202707). */
+   La photo d'un grand jeu (Awards et carte du grand jeu, 640 × 400) : node outils-tests/photos-awards.js jeu 202706 (voir PHOTOS_JEUX : 202706, 202707, 202709). */
 const { chromium } = require("playwright"); const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");
 const PORT = process.env.PORT || 8771, OUT = path.join(__dirname, "..", "img", "awards"), TMP = path.join(require("os").tmpdir(), "versus-awards"); fs.mkdirSync(OUT, { recursive: true }); fs.mkdirSync(TMP, { recursive: true });
 const NOMS = ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"];
@@ -29,7 +29,23 @@ const PHOTOS_JEUX = {
     await p.evaluate(() => { const J = __CF(); J.S.g = __CF_MOTEUR.semer("photo"); __CF_ALLER(60); J.S.vies = 99; __CF_PILOTE("moyen", 4); });
     await p.waitForFunction(() => { const S = __CF().S; return S.places.filter(Boolean).length >= 4 && S.ass.length >= 2 && S.places.some(c => c && c.dore) && S.places.some(c => c && c.vip); }, null, { timeout: 60000, polling: 50 });
     await p.evaluate(() => __CF_PILOTE(null)); await p.waitForTimeout(400);
-    return p.evaluate(() => { const J = __CF(), w = 360 * J.s; return { x: J.ox, y: J.oy - 66 * J.s, width: w, height: w / 1.6 }; }); } }
+    return p.evaluate(() => { const J = __CF(), w = 360 * J.s; return { x: J.ox, y: J.oy - 66 * J.s, width: w, height: w / 1.6 }; }); } },
+  /* ⛵ la traversée : une scène posée (comme une affiche) dans le détroit : la galère voile hissée, un tourbillon de Charybde, le rocher des Sirènes et leur chant,
+     un rocher du Cyclope qui tombe (son ombre et son cercle), les écueils ; la mer vient du vrai moteur (graine fixe), le jeu est arrêté pour la photo */
+  202709: { js: "js/29-traversee.js", async faire(p) {
+    await p.evaluate(() => { window.TR_SON_OFF = true; window.__TR_SANS_ENVOI = true; window.__TR_C = { type: "traversee", contenu: { ico: "⛵", titre: "La traversée" }, etat: { scene: { palier: 0 } } }; ouvrirTraversee(); document.querySelector(".tr-go").click(); });
+    await p.addStyleTag({ content: ".tr-hud,.tr-l2,.tr-msg{display:none!important}" });
+    await p.evaluate(() => { const J = __TR(); J.S.g = __TR_MOTEUR.semer("photo"); __TR_ILE(13); J.S.vies = 99; J.touche = true; __TR_PILOTE("parfait", 4); });
+    await p.waitForTimeout(1500);
+    await p.evaluate(() => { const J = __TR(), S = J.S, M = __TR_MOTEUR, U = M.U, px = (x, dy) => ({ x: x * U, y: S.y + dy * U });
+      J.etat = "photo"; J.auto = null; J.doigt = false; S.doigt = 1; S.inv = 0; S.x = 176 * U; S.dx = -2 * U; S.tirs = []; S.vent = null; J.sillage = []; J.flots = []; for (const q of J.parts) q.v = 0;
+      S.ob = S.ob.filter(o => o.k === "roc" && (o.y < S.y - 30 * U || o.y > S.y + 220 * U || Math.abs(o.x / U - 176) > 150) && !(o.x / U < 140 && o.y > S.y + 60 * U && o.y < S.y + 220 * U) && !(o.x / U > 280 && o.y > S.y + 100 * U && o.y < S.y + 220 * U));
+      const T = px(84, 150), R = px(334, 118), I = px(-60, -10); S.ob.push(Object.assign(T, { k: "tourb", r: 20 * U }), Object.assign(R, { k: "sirene", r: 26 * U, cote: 1 }), Object.assign(I, { k: "ile", n: 6, r: 118 * U }));
+      [[150, 205, 13], [246, 150, 15], [286, 196, 12], [112, 40, 14], [300, 40, 17]].forEach(([x, dy, r]) => S.ob.push(Object.assign(px(x, dy), { k: "roc", r: r * U })));
+      S.plans[S.iles] = Object.assign({}, S.plans[S.iles], { sir: { y0: S.y + 40 * U, y1: S.y + 400 * U, cote: 1, f: 30 } });
+      S.tirs = [{ x: 200 * U, y: S.y + 60 * U, t0: S.t - 50, t1: S.t + 9, r: 16 * U, cote: 1 }]; S.cyT = S.t + 400; });
+    await p.waitForTimeout(500);
+    return p.evaluate(() => { const J = __TR(), w = 360 * J.s; return { x: J.ox, y: J.oy + 282 * J.s, width: w, height: w / 1.6 }; }); } }
 };
 async function photoJeu(b, mois) {
   const J = PHOTOS_JEUX[mois]; if (!J) throw new Error("pas de photo prévue pour " + mois);

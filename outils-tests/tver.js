@@ -45,7 +45,7 @@ async function ouvrir(b, o) {
       return rep({ ok: true, ouvert: true, mois: 202701, pvMax: 480, pv: 355, battu: false, mesEssais: fait ? 4 : 3, coups: NOMS.map(n => ({ nom: n, t: n === "Clément" ? 75 : n === "Kévin" && o.srvRecord ? o.srvRecord : null, d: n === "Clément" ? 125 : n === "Kévin" && o.srvRecord ? 200 : 0, essais: n === "Clément" ? 7 : 0 })),
         fantomes: c.fantomes ? FANT.amis : undefined, monFantome: c.fantomes && o.srvRecord ? Object.assign({}, FANT.moi, { t: o.srvRecord }) : undefined }); }
     if (c.action === "tresors") return rep({ ok: true, tresors: [], trouves: [], total: 0 });
-    if (["hibou", "croquet", "anneau", "montagnes", "croiseur", "coupdefeu"].includes(c.action)) return rep({ ok: true, ouvert: false });
+    if (["hibou", "croquet", "anneau", "montagnes", "croiseur", "coupdefeu", "traversee"].includes(c.action)) return rep({ ok: true, ouvert: false });
     rep(c.action === "tickets" || c.action === "avent" || c.action === "bug" || c.action === "mouchard" ? { ok: true } : donnees(o.session, o.jusqua)); });
   await p.addInitScript(([admin]) => { ["versus.tuto1", "versus.bullePortrait", "versus.chauffe1", "versus.chauffeFete", "versus.q3dAffichette", "versus.ecurieTeaser", "versus.saison1", "versus.portraitOu"].forEach(k => localStorage.setItem(k, "1"));
     for (let m = 202701; m <= 202712; m++) { localStorage.setItem("versus.piegeMois." + m, "1"); localStorage.setItem("versus.mjFin." + m, "1"); }

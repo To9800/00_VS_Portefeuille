@@ -11,7 +11,7 @@
    6. clé refusée → l'écran de la clé, comme avant ; simulation (vue joueur de l'admin) : jamais la grande question ;
    7. 0 erreur JS.
    v21.73 (serveur V129) : la partie « semaine » (le petit jeu de la semaine) vient aussi de la grande question : en janvier 2027, toujours UNE requête
-   (avant : « demarrage » puis « semaine:etat ») et la carte 🎯 apparaît ; en décembre, { ouvert: false } seulement et rien ne s'affiche.
+   (avant : « demarrage » puis « semaine:etat ») et la carte 🎲 apparaît ; en décembre, { ouvert: false } seulement et rien ne s'affiche.
    Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/tdemarrage.js   (PORT=…, CAPTURES=dossier) */
 const { chromium, donnees, MJ_ETAT, ETAT: ETAT_MJ, NOMS } = require("./tmj-commun.js"), fs = require("fs"), path = require("path"), os = require("os");
 const PORT = process.env.PORT || 8771, DELAI = 1500, OUT = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "demarrage"); fs.mkdirSync(OUT, { recursive: true });

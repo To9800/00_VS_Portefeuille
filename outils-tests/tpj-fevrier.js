@@ -1,4 +1,4 @@
-/* Test (05/12/2026) · 🎯 LE PETIT JEU DE FÉVRIER 2027 (univers « L'école des sorciers »), sur la base commune (js/23-pj.js, js/pj/<id>.js).
+/* Test (05/12/2026) · 🎲 LE PETIT JEU DE FÉVRIER 2027 (univers « L'école des sorciers »), sur la base commune (js/23-pj.js, js/pj/<id>.js).
    🪄 Les sortilèges (le petit jeu de février, du 8 à la fin du mois : tracer un signe d'un seul trait ; Théo, 05/12/2026 : un seul petit jeu par mois)
    · ✨ Le vif d'or (garder le doigt sur une cible) : EN RÉSERVE (hors calendrier), son code reste testé en entier en le plaçant pour le test en juin 2027.
    Fausses données uniquement : le serveur Google est intercepté et répond avec le VRAI code du serveur (app_scripts/versus, chargé dans node

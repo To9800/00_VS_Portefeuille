@@ -1031,7 +1031,7 @@ function vsVerMoteur_() {
       styleVer(); chargerBaron(); chargerFantomes();
       if (!el) { el = document.createElement("div"); el.className = "ver-bloc";
         el.addEventListener("click", ev => { if (ev.target.closest(".ver-entree")) { window.__VER_SANS_ENVOI = false; ouvrirVer(); } else if (ev.target.closest(".vb-entree")) ouvrirCoups(); }); }
-      const h = '<button type="button" class="ver-entree"><span class="ver-ico" aria-hidden="true">🪱</span><span>Chevaucher le ver<small>🎲 Grand jeu du mois · rejoue autant que tu veux</small></span></button>' +
+      const h = '<button type="button" class="ver-entree"><span class="ver-ico" aria-hidden="true">🪱</span><span>Chevaucher le ver<small>🎮 Grand jeu du mois · rejoue autant que tu veux</small></span></button>' +
         '<button type="button" class="vb-entree" aria-label="Le Baron Harkonnen : voir les coups du groupe">' + htmlBaron(etatBaron(), "", true) + "</button>";
       if (el._h !== h) { el.innerHTML = h; el._h = h; }
       const av = v.querySelector(":scope > .av-bloc"); if (av) { if (av.nextSibling !== el) av.after(el); } else if (v.firstChild !== el) v.prepend(el);

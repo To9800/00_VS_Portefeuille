@@ -1,5 +1,5 @@
 /* Test (05/12/2026, Théo : « pour la fouille, mettre aussi un cadenas le 16 » ; « en mode admin, Tout afficher = tout affiché, ou la Vue joueur date par date »)
-   🎮 Jeux › Jouer, dans l'ordre : 🎮 grand jeu (dès le 1er) · 🎯 petit jeu (🔒 ouvre le 8) · 🗝️ fouille (🔒 ouvre le 16) ; js/18-jeux.js, js/admin.js,
+   🎮 Jeux › Jouer, dans l'ordre : 🎮 grand jeu (dès le 1er) · 🎲 petit jeu (🔒 ouvre le 8) · 🗝️ fouille (🔒 ouvre le 16) ; js/18-jeux.js, js/admin.js,
    bandeau de simulation (js/8-eredor-demarrage.js). Fausses données uniquement (serveurs Google interceptés, textes « EXEMPLE »).
    1. un joueur (Clément) les 1, 7, 8, 15, 16 et 31 janvier 2027, puis le 1er février : cadenas présents / absents, ordre chronologique,
       rien de la fouille dans la page avant le 16 (ni énigme, ni indice, ni objet, ni lieu : lus dans le dépôt privé, jamais affichés ici) ;
@@ -96,7 +96,7 @@ const capture = async (p, nom) => { await p.evaluate(() => { const t = document.
     const lPetit = e.petit ? e.petit.t : "", lFou = e.fouille ? e.fouille.t : "";
     ok(!!e.grand && /grand jeu/i.test(e.grand.t) && !e.grand.cad, "🎮 le grand jeu est là, jouable (sans cadenas)" + tag, e.grand);
     const petitOk = pe === "avenir" ? /🔒 ouvre le 8/.test(lPetit) && !e.petit.b.some(x => /Jouer/.test(x)) : /▶ Jouer/.test(lPetit) && !/🔒 ouvre le 8\b/.test(lPetit.replace(/Le petit jeu de janvier[^·]*· du[^·]*·?/, ""));
-    ok(!!e.petit && petitOk, "🎯 petit jeu : " + (pe === "avenir" ? "🔒 ouvre le 8 (pas de « Jouer »)" : "« ▶ Jouer »") + tag, e.petit);
+    ok(!!e.petit && petitOk, "🎲 petit jeu : " + (pe === "avenir" ? "🔒 ouvre le 8 (pas de « Jouer »)" : "« ▶ Jouer »") + tag, e.petit);
     ok(!!e.fouille && (fo === "avenir" ? /🔒 ouvre le 16/.test(lFou) && /La fouille d(e |')\S+/.test(lFou) && !e.fouille.b.length : /🔎 Fouiller/.test(lFou) && !e.fouille.cad),
       "🗝️ fouille : " + (fo === "avenir" ? "🔒 ouvre le 16, aucun bouton" : "ouverte, « 🔎 Fouiller », plus de cadenas") + tag, e.fouille);
     ok(e.grand && e.petit && e.fouille && e.grand.y < e.petit.y && e.petit.y < e.fouille.y, "ordre chronologique : grand jeu, puis petit jeu, puis fouille" + tag, e.grand && e.petit && e.fouille ? [e.grand.y, e.petit.y, e.fouille.y] : null);
@@ -124,7 +124,7 @@ const capture = async (p, nom) => { await p.evaluate(() => { const t = document.
     const { ctx, p, err, req } = await page(b, { quand: "2026-12-05", session: ADMIN, admin: true, sombre, dsf: 2, ls: { "versus.apercuSaison": "1" } });
     const e = await jouer(p), tag = sombre ? " (sombre)" : " (clair)";
     ok(e.ap && /Le grand jeu de janvier/.test(e.ap.t) && /Le petit jeu de janvier/.test(e.ap.t) && /La fouille de janvier/.test(e.ap.t) && !e.ap.cad && e.ap.b.filter(x => /Aperçu|Jouer|Bac à sable/.test(x)).length === 3,
-      "Tout afficher : 🎮 grand jeu, 🎯 petit jeu et 🗝️ fouille de janvier 2027, chacun avec son aperçu, AUCUN cadenas" + tag, e.ap);
+      "Tout afficher : 🎮 grand jeu, 🎲 petit jeu et 🗝️ fouille de janvier 2027, chacun avec son aperçu, AUCUN cadenas" + tag, e.ap);
     await p.evaluate(() => document.querySelector('[data-jxap-mois="202709"]').click()); await p.waitForTimeout(300);
     const s = await jouer(p);
     ok(s.ap && /Le grand jeu de septembre/.test(s.ap.t) && /Le petit jeu de septembre/.test(s.ap.t) && /La fouille de septembre/.test(s.ap.t) && !s.ap.cad, "Tout afficher, septembre : grand jeu, petit jeu (les courants) et fouille" + tag, s.ap);

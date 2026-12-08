@@ -54,7 +54,7 @@ const debordement = p => p.evaluate(() => { const l = []; if (document.documentE
   document.querySelectorAll(".sem-bloc *, .sem-ov *").forEach(e => { const r = e.getBoundingClientRect(); if (r.width && (r.right > innerWidth + 1 || r.left < -1)) l.push(e.className || e.tagName); }); return l.slice(0, 6); });
 const carte = p => p.evaluate(() => { const el = document.querySelector(".sem-bloc"); return el ? [...el.querySelectorAll(".sem-l li")].map(li => ({ t: li.innerText.replace(/\s+/g, " "), jouer: !!li.querySelector("[data-sem-jouer]") })) : null; });
 
-/** la carte « 🎯 Le petit jeu du mois » en capture : amenée à l'écran ; un décor posé par-dessus (fixe) est caché le temps de la photo (signalé) */
+/** la carte « 🎲 Le petit jeu du mois » en capture : amenée à l'écran ; un décor posé par-dessus (fixe) est caché le temps de la photo (signalé) */
 const capCarte = async (p, f) => { const cache = await p.evaluate(() => { const el = document.querySelector(".sem-bloc"); el.scrollIntoView({ block: "center" }); const r = el.getBoundingClientRect(), l = [];
     for (let i = 0; i < 6; i++) { const x = document.elementFromPoint(r.left + r.width / 2, r.top + 10 + i * Math.max(1, r.height - 20) / 5); if (x && !el.contains(x)) { let y = x; while (y.parentElement && y.parentElement !== document.body) y = y.parentElement; if (!y.dataset.capCache) { y.dataset.capCache = y.style.visibility || "-"; y.style.visibility = "hidden"; l.push(y.className || y.tagName); } } }
     return l; });

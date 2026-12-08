@@ -1,4 +1,4 @@
-/* Test (04/12/2026, V139 ; un seul petit jeu par mois le 05/12/2026) · 🎯 LE PETIT JEU DE JANVIER 2027 et la BASE COMMUNE des petits jeux (js/23-pj.js, js/pj/<id>.js).
+/* Test (04/12/2026, V139 ; un seul petit jeu par mois le 05/12/2026) · 🎲 LE PETIT JEU DE JANVIER 2027 et la BASE COMMUNE des petits jeux (js/23-pj.js, js/pj/<id>.js).
    🥁 Les marteleurs (petit jeu de janvier, du 8 à la fin du mois ; Théo, 05/12/2026) · 🗡️ L'embuscade Fremen : EN RÉSERVE (hors calendrier),
    son code reste testé en entier en la plaçant pour le test en mai 2027 (appli et serveur), comme outils/tester-semaine.js.
    Fausses données uniquement : le serveur Google est intercepté et répond avec le VRAI code du serveur (app_scripts/versus, chargé dans node
@@ -8,7 +8,7 @@
    Vérifie (oui/non) :
    0. le moteur de chaque jeu et la base commune sont des COPIES EXACTES dans le serveur ; ni sin, cos, exp, pow… (même calcul partout) ;
       le calendrier (SEM_JEUX, SEM_JOURS) identique dans l'appli et le serveur ; les jeux chargés à la demande (pas au démarrage).
-   1. la carte « 🎯 Le petit jeu du mois » : le 5 janvier « ouvre le 8 », le 20 jouable (8 au 31), 5 · 3 · 2 · 1 points ; 390 px clair et sombre.
+   1. la carte « 🎲 Le petit jeu du mois » : le 5 janvier « ouvre le 8 », le 20 jouable (8 au 31), 5 · 3 · 2 · 1 points ; 390 px clair et sombre.
    2. chaque jeu joué EN ENTIER par un pilote automatique (il touche l'écran comme un joueur), envoyé au serveur, REJOUÉ par le serveur et
       accepté avec le même score ; le fantôme du 1er (sa courbe de score) ; captures de l'intro et de deux moments de jeu.
    3. un score trafiqué dans l'appli : refusé par le serveur ; une partie rejouée dans Firefox donne le même score dans le serveur.

@@ -4594,3 +4594,11 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .av-rf-o.av-rf-v { order: -1; flex: 0 0 100%; }
 .av-rf-v .av-rf-i { height: auto; filter: blur(2.2px) saturate(1.35); }
 .av-rf-v .av-rf-i > svg { width: 220px; max-width: 100%; max-height: none; height: auto; }
+
+/* 🧹 écran net (Théo, 08/12/2026) : pendant une question de l'enquête et pendant la course d'orientation, comme la fouille (.recherche) :
+   la carte seule (ni barre du haut ni son ✕, ni pastilles des pilotes, ni ligne d'état) + le panneau de la question ou le bandeau balise/chrono.
+   Classe .net posée par js/24-enquete.js (enqNet) et js/orientation.js (oriNet) ; tout revient entre deux questions et à la fin. */
+.gp-plein.net :is(.gpp-bar, .gp-st, .gp-tags3, .gp-suivi, .p2-recentre, .gpp-tourne, .gp-tablette, .gp-zones, .gp-pops, .gpp-tour, .gpp-mois) { display: none !important; }
+.gp-plein.net .gp-piste.v2 { --st: 0px; padding-bottom: 0; }
+.gp-plein.net .ori-hud { bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); left: calc(env(safe-area-inset-left, 0px) + 10px); }
+@media (orientation: landscape) { .gp-plein.net .enq-jeu { max-height: calc(100vh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); } }

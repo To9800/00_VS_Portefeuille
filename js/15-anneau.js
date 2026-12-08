@@ -327,7 +327,7 @@
       '<p class="an-base">🚶 Ton voyageur avance tout seul. 👁️ Le faisceau de l\'Œil et 🏮 les gardes à lanterne te font perdre une ❤️ s\'ils te voient (le « ! » prévient avant qu\'un garde se retourne).</p>' +
       '<p class="an-base">🌑 Tant que tu portes l\'Anneau, l\'ombre monte : jauge pleine, −1 ❤️. ✨ Les fioles de lumière la font baisser.</p>' +
       '<p class="an-base">🌫️ Dans le marais, la brume qui frissonne cache un spectre : il ne voit QUE ceux qui portent l\'Anneau. 3 ❤️, et ça devient de plus en plus dur.</p>' +
-      (K.regle && K.regle.length ? '<details class="an-plus"><summary>La règle complète</summary><ul>' + K.regle.map(l => "<li>" + esc2(l) + "</li>").join("") + "</ul></details>" : "") +
+      (K.regle && K.regle.length ? '<details class="an-plus regle-plus"><summary>📖 Toute la règle</summary><ul>' + K.regle.map(l => "<li>" + esc2(l) + "</li>").join("") + "</ul></details>" : "") +
       '<div class="avj-fant mj-fant" hidden></div>' +
       "<small>" + (rec ? "🏆 Ta plus longue marche du mois : " + rec + " m" : "Première marche du mois") + (window.__ANNEAU_SANS_ENVOI ? " · aperçu : rien n'est envoyé" : "") + "</small>" +
       '<button type="button" class="an-go">💍 Partir</button></div>';

@@ -172,6 +172,7 @@ async function charger(frais) {
     try { if (typeof chargerJxs === "function" && jxsVisible() && jxsSaison()) chargerJxs(); } catch (e) { /* plus tard */ }   // ⚡ v22.14 : le classement des jeux, gardé sur le téléphone pour la prochaine ouverture
     distribuerDemarrage();   // v21.70 : trésor, Avent, mini-jeu du mois, tickets : affichés tout de suite avec la réponse unique (plus d'attente de 2,5 à 3,2 s)
     setTimeout(() => { try { annoncerExclusifs(); } catch (e) { /* rien */ } }, 1200);
+    setTimeout(() => { try { if (typeof annoncerLegendes === "function") annoncerLegendes(); } catch (e) { /* rien */ } }, 2600);   // ✨ 08/12 : une Légende décrochée (js/3-podium.js)
     setTimeout(() => { try { bullePortrait(); } catch (e) { /* rien */ } }, 2500);   // V16.26
     setTimeout(() => { try { teaserEcurie(); } catch (e) { /* rien */ } }, 1800);
     setTimeout(() => { try { affichette3D(); } catch (e) { /* rien */ } }, 6000);   // v20.80 : l'affichette des décors 3D, une fois, après les autres annonces
@@ -232,7 +233,7 @@ function distribuerDemarrage() {
   try { if (typeof chargerAvent === "function" && typeof aventEnLigne === "function" && aventEnLigne() && !AVENT_SRV_T) chargerAvent(true); } catch (e) { /* plus tard */ }
   try { if (typeof chargerMJ === "function" && typeof mjOuvert === "function" && mjOuvert()) chargerMJ(); } catch (e) { /* plus tard */ }
   try { if (typeof chargerTickets === "function") chargerTickets(); } catch (e) { /* plus tard */ }
-  try { if (typeof semDemarrage === "function") semDemarrage(); } catch (e) { /* plus tard */ }   // v21.73 : 🎯 le petit jeu de la semaine (serveur V129)
+  try { if (typeof semDemarrage === "function") semDemarrage(); } catch (e) { /* plus tard */ }   // v21.73 : 🎲 le petit jeu de la semaine (serveur V129)
 }
 let EN_CHARGEMENT = false;
 let ERREUR_SERVEUR = "";
@@ -298,7 +299,7 @@ const APERCUS = Object.assign({
   avent: { sortie: "2026-12-01", fin: "2026-12-25", lib: "24/12" }, votenoel: { sortie: "2026-12-25", fin: "2027-01-08", lib: "25/12" },   // 🗳️ le vote de Noël (js/25-vote-noel.js)
   circuits: { sortie: "2027-01-01" }, rideau: { sortie: "2027-01-01", lib: "janv." }, fete: { sortie: "2027-01-01", lib: "janv." },
   coupe: { sortie: "2027-01-01" }, acc: { sortie: "2027-01-01" }, coffre: { sortie: "2027-12-05", fin: "2028-01-02", lib: "5/12" },   // 🏆 le coffre de la Coupe (js/28-coffre.js)
-  sem1: { sortie: "2027-01-08", lib: "8/1" }   // 🎯 les petits jeux de 2027 (js/17-semaine.js, js/23-pj.js)
+  sem1: { sortie: "2027-01-08", lib: "8/1" }   // 🎲 les petits jeux de 2027 (js/17-semaine.js, js/23-pj.js)
 }, Object.fromEntries(Array.from({ length: 12 }, (_, i) => ["mj" + (i + 1), { sortie: "2027-" + String(i + 1).padStart(2, "0") + "-01" }])));
 function finApercu(a) { if (a.fin) return new Date(a.fin + "T00:00:00").getTime(); const d = new Date(a.sortie + "T00:00:00"); return new Date(d.getFullYear(), d.getMonth() + 1, d.getDate()).getTime(); }
 /** l'aperçu est-il encore proposé aujourd'hui (heure vraie) ? */

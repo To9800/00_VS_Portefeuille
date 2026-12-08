@@ -28,7 +28,7 @@ const duMois = m => { const n = MOIS_L[m % 100 - 1]; return /^[aeiouéè]/.test(
 const iso = (y, m, d) => y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0");
 let DATES = [["2026-12-20", "annonce"], ["2026-12-25", "Noël"], ["2026-12-31", "veille de la bascule"]];
 for (let m = 1; m <= 12; m++) { const der = new Date(2027, m, 0).getDate();
-  DATES.push([iso(2027, m, 1), "🎮 grand jeu"], [iso(2027, m, 7), "veille du petit jeu"], [iso(2027, m, 8), "🎯 petit jeu"], [iso(2027, m, 15), "veille de la fouille"], [iso(2027, m, 16), "🗝️ fouille"], [iso(2027, m, der), "dernier jour"]); }
+  DATES.push([iso(2027, m, 1), "🎮 grand jeu"], [iso(2027, m, 7), "veille du petit jeu"], [iso(2027, m, 8), "🎲 petit jeu"], [iso(2027, m, 15), "veille de la fouille"], [iso(2027, m, 16), "🗝️ fouille"], [iso(2027, m, der), "dernier jour"]); }
 if (process.env.DATES) { const l = process.env.DATES.split(","); DATES = DATES.filter(d => l.includes(d[0])); }
 const SOMBRE = new Set(["2026-12-20", "2027-01-01", "2027-01-08", "2027-01-16", "2027-05-07", "2027-08-31", "2027-12-31"]);
 
@@ -134,10 +134,10 @@ function controler(d, A, e, err, reel) {
     else ok(e.grand && e.grand.t.includes(nomG) && e.grand.t.includes(A.G[0]) && !e.grand.cad, "🎮 " + nomG + " (" + A.G[0] + (A.G[3] ? " " + A.G[2] : "") + ") ouvert dès le 1er, sans cadenas", e.grand);
     const lc = e.lignesPetit.find(l => A.pjNom && l.t.includes(A.pjNom));
     if (A.pj) {
-      if (A.jour < 8) ok(lc && /sem-avenir/.test(lc.cl) && /🔒 ouvre le/.test(lc.t) && !lc.jouer, "🎯 « " + A.pjNom + " » : 🔒 ouvre le 8, pas de « Jouer »", e.lignesPetit);
-      else ok(lc && /sem-ouvert/.test(lc.cl) && lc.jouer && !/🔒/.test(lc.t), "🎯 « " + A.pjNom + " » ouvert, bouton « ▶ Jouer »", e.lignesPetit);
+      if (A.jour < 8) ok(lc && /sem-avenir/.test(lc.cl) && /🔒 ouvre le/.test(lc.t) && !lc.jouer, "🎲 « " + A.pjNom + " » : 🔒 ouvre le 8, pas de « Jouer »", e.lignesPetit);
+      else ok(lc && /sem-ouvert/.test(lc.cl) && lc.jouer && !/🔒/.test(lc.t), "🎲 « " + A.pjNom + " » ouvert, bouton « ▶ Jouer »", e.lignesPetit);
       if (A.jour < 8 && lc) ok(e.petit.imgs.filter(i => i.src === "img/pj/" + A.pj + ".webp").every(i => i.dansFlou && i.flou), "🌫️ son image est floutée avant le 8", e.petit.imgs);
-    } else { constr = "petit jeu " + duMois(A.mois) + " en construction"; ok(!e.lignesPetit.some(l => /sem-(avenir|ouvert)/.test(l.cl)), "🎯 aucun petit jeu " + duMois(A.mois) + " ouvert ou annoncé (" + constr + ")", e.lignesPetit); }
+    } else { constr = "petit jeu " + duMois(A.mois) + " en construction"; ok(!e.lignesPetit.some(l => /sem-(avenir|ouvert)/.test(l.cl)), "🎲 aucun petit jeu " + duMois(A.mois) + " ouvert ou annoncé (" + constr + ")", e.lignesPetit); }
     if (A.jour < 8 && A.pjPrec) ok(e.lignesPetit.some(l => l.t.includes(A.pjPrecNom) && /sem-fini/.test(l.cl) && !l.jouer), "🏁 le petit jeu du mois d'avant (« " + A.pjPrecNom + " ») est fini, plus jouable", e.lignesPetit);
     if (A.jour >= 8) ok(!e.lignesPetit.some(l => A.pjPrecNom && l.t.includes(A.pjPrecNom)), "le petit jeu du mois d'avant a disparu", e.lignesPetit);
     if (A.jour < 16) ok(e.fouille && /🔒 ouvre le 16/.test(e.fouille.t) && !e.fouille.b.length && e.fouille.t.includes("La fouille " + duMois(A.mois)), "🗝️ la fouille " + duMois(A.mois) + " : 🔒 « ouvre le 16 », aucun bouton", e.fouille);

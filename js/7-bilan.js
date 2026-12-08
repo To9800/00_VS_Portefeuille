@@ -930,7 +930,7 @@ function fermerFenetreOuverte() {
   if (document.querySelector(".cr-ov") && typeof window.fermerCroiseur === "function") { window.fermerCroiseur(); return true; }   // 🚀 l'assaut du croiseur (juin 2027) : le bouton retour ferme le jeu (une partie commencée part telle quelle)
   if (document.querySelector(".mt-ov") && typeof window.fermerMontagnes === "function") { window.fermerMontagnes(); return true; }   // 🪨 les montagnes flottantes (mai 2027) : le bouton retour ferme le jeu (une partie commencée part telle quelle)
   if (document.querySelector(".cq-ov") && typeof window.fermerCroquet === "function") { window.fermerCroquet(); return true; }   // 🦩 le croquet de la Reine (mars 2027) : le bouton retour ferme le jeu (une partie commencée part telle quelle)
-  if (document.querySelector(".sem-ov") && typeof window.fermerSemaine === "function") { window.fermerSemaine(); return true; }   // 🎯 le petit jeu de la semaine (2027) : le bouton retour ferme le jeu
+  if (document.querySelector(".sem-ov") && typeof window.fermerSemaine === "function") { window.fermerSemaine(); return true; }   // 🎲 le petit jeu de la semaine (2027) : le bouton retour ferme le jeu
   if (document.querySelector(".an-ov") && typeof window.fermerAnneau === "function") { window.fermerAnneau(); return true; }   // 💍 l'Anneau invisible (avril 2027) : le bouton retour ferme le jeu (une marche commencée part telle quelle)
   if (typeof fermerBulleVitrine === "function" && fermerBulleVitrine()) return true;   // v20.83 : la bulle d'explication de la vitrine d'abord
   { const f = document.querySelectorAll(".m-fete"), d = f[f.length - 1]; if (d) { const c = d.querySelector("[data-continuer]"); if (c) c.click(); else d.remove(); return true; } }   // v16.83 : la fête de palier de Moi

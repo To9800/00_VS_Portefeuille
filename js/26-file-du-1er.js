@@ -139,12 +139,12 @@ function f1Blocs(k) {
       g, P, voir: fini ? "ceremonie" : "detail", cle: fini ? "versus.mjFin." + k : "" });
   }
   (M && M.petits || []).forEach((x, i) => { const d = typeof semDef === "function" ? semDef(x.jeu) : null, P = f1Points(x.pts, moi);
-    B.push({ id: "petit" + i, ico: (d && d.ico) || "🎯", t: "Le petit jeu", s: (d && d.nom) || "", g: P.noms, P, voir: "detail" }); });
+    B.push({ id: "petit" + i, ico: (d && d.ico) || "🎲", t: "Le petit jeu", s: (d && d.nom) || "", g: P.noms, P, voir: "detail" }); });
   if (T || (M && M.chasse)) {
     const P = f1Points(M && M.chasse ? M.chasse.pts : null, moi), y = Math.floor(k / 100);
     if (T && !P.moi) { const i = (T.chercheurs || []).filter(x => !x.j || Math.floor(x.j / 100) <= k).findIndex(x => x.nom === moi); if (i >= 0 && i < 4) P.moi = { rang: i + 1, pts: [5, 3, 2, 1][i] }; }
     let fl = ""; try { const f = typeof flairSaison === "function" ? flairSaison(y) : null;
-      if (f && f.nom) { const n = TRESORS.l.filter(t => t.chrono && t.final && t.vainqueur && t.vainqueur.nom === f.nom && t.saison === y).length; fl = '<p class="f1-r f1-flair">🔍 Flair : <b>' + esc(f.nom) + "</b> · " + n + " fouille" + (n > 1 ? "s" : "") + " gagnée" + (n > 1 ? "s" : "") + "</p>"; } } catch (e) { }
+      if (f && f.nom) { const n = f.val || 0; /* le Flair : le plus de fouilles gagnées dans l'année (flairSaison) */ fl = '<p class="f1-r f1-flair">🔍 Flair : <b>' + esc(f.nom) + "</b> · " + n + " fouille" + (n > 1 ? "s" : "") + " gagnée" + (n > 1 ? "s" : "") + "</p>"; } } catch (e) { }
     B.push({ id: "fouille", ico: "🗝️", t: "La fouille", s: T && typeof dureeChrono === "function" && typeof T.vainqueur.s === "number" ? "1er en " + dureeChrono(T.vainqueur.s) : "", r: fl,
       g: T ? [T.vainqueur.nom] : P.noms, P, voir: T ? "tresor" : "detail", cle: T ? "versus.tresorVainqueur." + T.circuit : "", T });
   }

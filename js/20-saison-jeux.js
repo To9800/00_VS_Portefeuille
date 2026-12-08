@@ -2,7 +2,7 @@
    Versus · 🎮 LE CLASSEMENT DES JEUX DE LA SAISON 2027 (v22.08, 04/12/2026 ; décisions de Théo des 02/12 et 03/12, détails tranchés par Claude le 04/12)
    Deux classements séparés, sans classement général : 🏁 Bourse (inchangé) et 🎮 Jeux (ici). Chaque mois :
    · tous les jeux du mois valent 5 · 3 · 2 · 1 (Théo, 05/12/2026 ; avant, grand jeu 10 · 6 · 4 · 2) : · 🎮 grand jeu du mois ; · 🗝️ chasse au trésor ;
-     · 🎯 le petit jeu du mois (un seul, du 8 à la fin du mois ; Théo, 05/12/2026) ; la chasse ouvre le 16.
+     · 🎲 le petit jeu du mois (un seul, du 8 à la fin du mois ; Théo, 05/12/2026) ; la chasse ouvre le 16.
    Égalité : le plus de victoires (1res places), puis le meilleur total au grand jeu. Le mois en cours est provisoire.
    Tout est calculé par le SERVEUR (V136, JeuxSaison.js, action « jeux ») : l'appli ne fait qu'afficher (jamais un montant).
    Place : 🎮 Jeux › 🏆 Classement, en haut ; à partir de 2027, le roi de Noël part dans « 📜 Mois passés ».
@@ -34,7 +34,7 @@ function jxsClasser(mois, n) {
 }
 /** 🛠️ L'EXEMPLE INVENTÉ (aperçu admin) : de vrais prénoms, de FAUX points, et c'est écrit dessus. Une saison crédible jusqu'au jour « jour » (aaaammjj),
  *  JOUR PAR JOUR (Théo, 05/12/2026 : « la courbe doit évoluer pendant le mois ») : chaque mois, 🎮 le grand jeu dès le 1er (pas en octobre : le ticket d'or),
- *  🎯 le petit jeu dès le 8, 🗝️ la fouille dès le 16 ; les joueurs arrivent au fil des jours, les places provisoires bougent puis se figent le dernier jour.
+ *  🎲 le petit jeu dès le 8, 🗝️ la fouille dès le 16 ; les joueurs arrivent au fil des jours, les places provisoires bougent puis se figent le dernier jour.
  *  Même format que le serveur (mois, jours = le carnet du jour, classement). Décembre 2026 : janvier → 20 juin 2027 simulés ; en vue joueur à une date de 2027 : jusqu'à cette date. */
 const JXS_EX_FIN = 20270620;
 function jxsExemple(jour) {
@@ -71,7 +71,7 @@ function jxsExemple(jour) {
 async function chargerJxs() {
   if (!jxsSaison() || JXS.charge || (JXS.r && Date.now() - JXS.t < 120000) || typeof posterAdmin !== "function") return;
   JXS.charge = true;
-  try { const r = await posterAdmin({ action: "jeux" }); if (r && r.ok && Array.isArray(r.classement)) { JXS.r = r; JXS.t = Date.now(); try { stock.set(JXS_COPIE, JSON.stringify(r)); } catch (e) { /* plein : tant pis */ } jxsRedessiner(); try { if (typeof f1Calculer === "function") f1Calculer(); } catch (e) { } } } catch (e) { /* on réessaiera */ } finally { JXS.charge = false; JXS.essai = true; }
+  try { const r = await posterAdmin({ action: "jeux" }); if (r && r.ok && Array.isArray(r.classement)) { JXS.r = r; JXS.t = Date.now(); try { stock.set(JXS_COPIE, JSON.stringify(r)); } catch (e) { /* plein : tant pis */ } jxsRedessiner(); try { if (typeof f1Calculer === "function") f1Calculer(); } catch (e) { } setTimeout(() => { try { if (typeof annoncerLegendes === "function") annoncerLegendes(); } catch (e) { } }, 1500); } } catch (e) { /* on réessaiera */ } finally { JXS.charge = false; JXS.essai = true; }
 }
 /** ce que montre le bloc : { R, ex: "" | "dec" (aperçu de décembre) | "sim" (vue joueur à une date de 2027 : rien n'est demandé au serveur) } */
 function jxsSource() {
@@ -111,7 +111,7 @@ function htmlJxsCourbe(R, ex) {
     '<button type="button" class="chip" data-jxs-vue="' + v[0] + '" aria-pressed="' + (vue === v[0]) + '">' + v[1] + "</button>").join("") + "</div>";
   const tete = '<h4>📈 La course au champion des jeux <small>points cumulés de la saison, ' + (vue === "jour" ? "jour après jour" : "mois après mois") + (ex ? ' · <b class="jxs-ex">exemple inventé</b>' : "") + "</small></h4>";
   const bloc = c => '<div class="jx-bloc jx-graph jxs-g" data-jxb="jxs-g">' + tete + c + "</div>";
-  if (n < 2 || E.S.every(s => !s.v.some(Boolean))) return bloc(htmlCourbeAttente("📈 La course se dessine dès les premiers points : 🎮 le grand jeu dès le 1er, 🎯 le petit jeu le 8, 🗝️ la fouille le 16.", true));
+  if (n < 2 || E.S.every(s => !s.v.some(Boolean))) return bloc(htmlCourbeAttente("📈 La course se dessine dès les premiers points : 🎮 le grand jeu dès le 1er, 🎲 le petit jeu le 8, 🗝️ la fouille le 16.", true));
   const P = i => E.pas[i], nomL = m => MOIS_L[m % 100 - 1], maj = t => t.charAt(0).toUpperCase() + t.slice(1), estProv = i => E.prov >= 0 && i >= E.prov;
   const ticks = E.pas.map((p, i) => i > 0 && (vue === "mois" || p.d === 1) ? i : -1).filter(i => i >= 0);   // un repère au 1er de chaque mois
   const o = { min0: true, roi: true, fmt: jxPts, axe: v => String(v), ticks, prov: E.prov,
@@ -124,12 +124,12 @@ function htmlJxsCourbe(R, ex) {
   let chef = "", chg = 0; for (let i = 1; i < n; i++) { const l = E.S.slice().sort((a, b) => b.v[i] - a.v[i]); if (!l[0].v[i] || (l[1] && l[1].v[i] === l[0].v[i])) continue; if (chef && l[0].nom !== chef) chg++; chef = l[0].nom; }
   const fait = chef ? '<p class="jx-gbt jxs-chg"><span aria-hidden="true">🔀</span> ' + (chg ? "La tête a changé de mains " + chg + " fois" : "<b>" + esc(chef) + "</b> mène depuis le début") + "</p>" : "";
   const mp = E.prov >= 0 ? P(E.prov).m : 0, dm = mp ? new Date(Math.floor(mp / 100), mp % 100, 0).getDate() : 0;
-  const prov = mp ? '<p class="jx-gbt jxs-provl"><i class="jxs-provi" aria-hidden="true"></i><span><b>' + esc(maj(nomL(mp))) + " : provisoire</b> · les places du mois en cours (🎮 grand jeu, 🎯 petit jeu, 🗝️ fouille) bougent jusqu'au " + dm + " " + esc(nomL(mp)) + ", puis se figent</span></p>" : "";
+  const prov = mp ? '<p class="jx-gbt jxs-provl"><i class="jxs-provi" aria-hidden="true"></i><span><b>' + esc(maj(nomL(mp))) + " : provisoire</b> · les places du mois en cours (🎮 grand jeu, 🎲 petit jeu, 🗝️ fouille) bougent jusqu'au " + dm + " " + esc(nomL(mp)) + ", puis se figent</span></p>" : "";
   return bloc(chips + htmlCourbes("jxs-" + vue, E.pas.map((p, i) => i), E.S, o) + prov + fait);
 }
 /** 🥇 places d'après les points (le barème est le même pour tous les jeux : 5 = 1er, 3 = 2e, 2 = 3e, 1 = 4e) */
 const JXS_PLACE = { 5: "🥇", 3: "🥈", 2: "🥉", 1: "4e" };
-/** le détail d'un pilote : ses podiums, son meilleur mois, puis mois par mois 🎮 grand jeu · 🎯 petit jeu · 🗝️ chasse = total */
+/** le détail d'un pilote : ses podiums, son meilleur mois, puis mois par mois 🎮 grand jeu · 🎲 petit jeu · 🗝️ chasse = total */
 function htmlJxsDetail(R, nom) {
   const nb = { 5: 0, 3: 0, 2: 0, 1: 0 }, compte = p => { const v = p && p[nom]; if (nb[v] !== undefined) nb[v]++; };
   let best = null;
@@ -139,7 +139,7 @@ function htmlJxsDetail(R, nom) {
     const c = M.chasse ? M.chasse.pts[nom] || 0 : null, q = M.enquete ? M.enquete.pts[nom] || 0 : null, t = (M.total || {})[nom] || 0, prov = !M.fige;
     if (M.grand) compte(M.grand.pts); (M.petits || []).forEach(P => compte(P.pts)); if (M.chasse) compte(M.chasse.pts); if (M.enquete) compte(M.enquete.pts);
     if (t && (!best || t > best.t)) best = { m: M.mois, t };
-    return '<li><span class="jxs-m">' + JXS_MOIS[M.mois % 100 - 1] + '</span><span class="jxs-d">' + (g === null ? "🎮 –" : "🎮 " + g) + " · 🎯 " + pe + " · 🗝️ " + (c === null ? "–" : c) + (q === null ? "" : " · 🔎 " + q) +
+    return '<li><span class="jxs-m">' + JXS_MOIS[M.mois % 100 - 1] + '</span><span class="jxs-d">' + (g === null ? "🎮 –" : "🎮 " + g) + " · 🎲 " + pe + " · 🗝️ " + (c === null ? "–" : c) + (q === null ? "" : " · 🔎 " + q) +
       '</span><b class="jxs-t">' + jxPts(t) + "</b>" + (prov ? '<small class="jxs-prov">provisoire</small>' : "") + "</li>";
   });
   const pods = [5, 3, 2, 1].filter(v => nb[v]).map(v => JXS_PLACE[v] + " ×" + nb[v]).join(" · ");
@@ -175,7 +175,7 @@ function htmlJxsMois(R, moi, st) {
     const P = (M.petits || [])[0], B = P && P.jeu && typeof semDef === "function" ? semDef(P.jeu) : null, jd = prov ? (R.aujourdhui || 0) % 100 : 31;
     const St = st[M.mois];
     const ul = '<ul class="jx-ml">' + htmlJxsPodJeu("🎮", "Le grand jeu" + (G ? " · " + G : ""), M.grand ? M.grand.pts : null, moi, k === 9 ? "pas de grand jeu classé ce mois-ci (🎫 le ticket d'or)" : "pas encore classé", M.grand ? jxsTir(St, M.mois, "grand") : null) +
-      htmlJxsPodJeu(B ? B.ico || "🎯" : "🎯", "Le petit jeu" + (B && B.nom ? " · " + B.nom : ""), P ? P.pts : null, moi, prov && jd < 8 ? "🔒 ouvre le 8" : "pas de petit jeu ce mois-ci", P ? jxsTir(St, M.mois, "petit") : null) +
+      htmlJxsPodJeu(B ? B.ico || "🎲" : "🎲", "Le petit jeu" + (B && B.nom ? " · " + B.nom : ""), P ? P.pts : null, moi, prov && jd < 8 ? "🔒 ouvre le 8" : "pas de petit jeu ce mois-ci", P ? jxsTir(St, M.mois, "petit") : null) +
       htmlJxsPodJeu("🗝️", "La fouille", M.chasse ? M.chasse.pts : null, moi, (jf => prov && jd < jf ? "🔒 ouvre le " + jf : "pas de fouille ce mois-ci")(typeof jxFouilleDe === "function" && jxFouilleDe(M.mois) ? jxFouilleDe(M.mois).debut % 100 : 16)) +
       htmlJxsPodJeu("🔎", "L'enquête", M.enquete ? M.enquete.pts : null, moi, prov && jd < 16 ? "🔒 ouvre le 16" : "pas d'enquête classée ce mois-ci") + "</ul>";   // 🔎 05/12/2026 : 4e famille
     return '<div class="jx-bloc jx-arch ouvert" data-jxb="jxsm-' + M.mois + '">' + tete + '<div class="jx-adet" id="' + id + '">' + ul + "</div></div>";
@@ -203,12 +203,12 @@ function htmlSaisonJeux() {
   const mi = R.classement.findIndex(x => x.nom === moi), me = R.classement[mi], p1 = R.classement[0];
   const rang = me && me.pts ? '<p class="jx-rang">Ton rang : <b>' + (me.rang > 1 ? me.rang + "e" : "1er") + (me.exaequo ? " ex æquo" : "") + "</b> sur " + R.classement.length + " · " + jxPts(me.pts) +
     (me.rang > 1 ? " · à " + jxPts(p1.pts - me.pts) + " du 1er" : R.classement[1] && R.classement[1].pts < me.pts ? " · " + jxPts(me.pts - R.classement[1].pts) + " d'avance" : "") + "</p>" : "";
-  const regles = '<div class="jx-regles" id="jxs-regles"' + (JXS.regles ? "" : " hidden") + '><small class="jx-note">Chaque mois, tous les jeux valent 5 · 3 · 2 · 1 (1er 5 pts · 2e 3 · 3e 2 · 4e 1) : 🎮 grand jeu (à égalité, mêmes points) ; 🎯 petit jeu (du 8 à la fin du mois) ; 🗝️ chasse au trésor (dès le 16), moins d\'aide d\'abord puis le temps ; 🔎 enquête (dès le 16), le plus de bonnes réponses puis le temps ; pas joué = 0. 🏅 = une 1re place. À égalité de points : le plus de 🏅, puis le meilleur total au grand jeu.</small>' +
+  const regles = '<div class="jx-regles" id="jxs-regles"' + (JXS.regles ? "" : " hidden") + '><small class="jx-note">Chaque mois, tous les jeux valent 5 · 3 · 2 · 1 (1er 5 pts · 2e 3 · 3e 2 · 4e 1) : 🎮 grand jeu (à égalité, mêmes points) ; 🎲 petit jeu (du 8 à la fin du mois) ; 🗝️ chasse au trésor (dès le 16), moins d\'aide d\'abord puis le temps ; 🔎 enquête (dès le 16), le plus de bonnes réponses puis le temps ; pas joué = 0. 🏅 = une 1re place. À égalité de points : le plus de 🏅, puis le meilleur total au grand jeu.</small>' +
     '<small class="jx-note">Un classement à part : il ne change rien au championnat 🏁 Bourse.</small></div>';
   return zone(tete + htmlJxsCourbe(R, !!ex) +
     '<div class="jx-bloc jxs-cl" data-jxb="jxs"><div class="jx-rh4"><h4 tabindex="-1">🎮 Le champion des jeux <small>points de la saison · touche un nom pour le détail</small></h4>' +
     '<button type="button" class="jx-q" data-jxs-regles aria-expanded="' + JXS.regles + '" aria-controls="jxs-regles" aria-label="Le barème des jeux">?</button></div>' +
-    (tous0 ? '<p class="jx-vide">Personne n\'a encore de point : 🎮 le grand jeu du mois est ouvert ; 🎯 le petit jeu arrive le 8, 🗝️ la chasse le 16.</p>' : "") +
+    (tous0 ? '<p class="jx-vide">Personne n\'a encore de point : 🎮 le grand jeu du mois est ouvert ; 🎲 le petit jeu arrive le 8, 🗝️ la chasse le 16.</p>' : "") +
     '<ol class="jx-l jxs-ol">' + L + "</ol>" + rang + regles + "</div>" + htmlJxsMois(R, moi, st));
 }
 /** les touchers de ce bloc (appelé par l'écouteur de l'onglet 🎮 Jeux) : → le sélecteur à garder sous le doigt, ou null si ce n'est pas pour nous */
@@ -226,7 +226,7 @@ function jxsClic(b) {
    📊 LES STATS DES JEUX 2027 (Théo, 05/12/2026 : « les statistiques des jeux 2027, qui remplaceront les statistiques de Noël pour les jeux ;
    les mêmes, réinitialisées ou agrémentées avec les jeux de 2027, et "statistiques par jeu" »)
    · Même écran que les stats de Noël (js/18-jeux.js : ⭐ la stat du jour + les tuiles htmlTuilesJeux, mêmes 4 familles 🏅 Exploits · 🕐 Habitudes · 🎁 La bande · 🎮 Par jeu,
-     une phrase entière au toucher), recalculé sur les jeux de 2027 : 🎮 le grand jeu (dès le 1er), 🎯 le petit jeu (dès le 8), 🗝️ la fouille (dès le 16).
+     une phrase entière au toucher), recalculé sur les jeux de 2027 : 🎮 le grand jeu (dès le 1er), 🎲 le petit jeu (dès le 8), 🗝️ la fouille (dès le 16).
    · Période choisie en haut : le mois en cours (par défaut), chaque mois passé (les stats s'archivent mois par mois : figées au serveur, VS_JX_S_<aaaamm>) ou 🗓️ la saison.
    · Données : l'action « jeux » du serveur (JeuxSaison.js + JeuxStats.js) : stats = { aaaamm: { jeux: essais et temps de jeu, act: jours et heures de jeu,
      rec: records du petit jeu avec leur heure, fo: trouveurs de la fouille } } + les places de chaque jeu (mois[]). Jamais un montant.
@@ -252,7 +252,7 @@ function jx27Grand(m) { const G = typeof ADM_MJ !== "undefined" ? ADM_MJ[m % 100
 function jx27De(m) { return m === 1 ? "d'un jeu" : "de " + m + " jeux"; }
 /** « au grand jeu de mars », « à « Les marteleurs » » */
 function jx27A(J) { return /^le /.test(J.nom) ? "au " + J.nom.slice(3) : "à " + J.nom; }
-function jx27Petit(id, m) { const B = id && typeof semDef === "function" ? semDef(id) : null; return { ico: B ? B.ico : "🎯", nom: B ? "« " + B.nom + " »" : "le petit jeu " + jxDuMois(m), unite: B && B.unite ? B.unite : "points" }; }
+function jx27Petit(id, m) { const B = id && typeof semDef === "function" ? semDef(id) : null; return { ico: B ? B.ico : "🎲", nom: B ? "« " + B.nom + " »" : "le petit jeu " + jxDuMois(m), unite: B && B.unite ? B.unite : "points" }; }
 /** le jeu « jeu » (clé des essais) du mois m, d'après les stats du mois */
 function jx27Jeu(St, m, jeu) { const x = St && (St.jeux || []).find(y => y.jeu === jeu); return x && x.t === "petit" ? jx27Petit(jeu, m) : jx27Grand(m); }
 const jx27Mois = m => MOIS_L[m % 100 - 1], jx27Maj = t => t.charAt(0).toUpperCase() + t.slice(1);

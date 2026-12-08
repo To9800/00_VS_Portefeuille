@@ -25,7 +25,7 @@ const PREPA = { jeux: [
   {"d":20270508,"type":"petit","id":"arcnavi","ico":"🏹","nom":"L'arc des Na'vi","manque":[]},
   {"d":20270516,"type":"enquete","id":"202705","ico":"🔎","nom":"L'enquête de mai","q":0,"manque":["enquête à écrire"]},
   {"d":20270516,"type":"fouille","id":"miami","ico":"🗝️","nom":"La fouille de mai","manque":[]},
-  {"d":20270601,"type":"grand","id":"etoiles","ico":"🌌","nom":"Le grand jeu de juin","manque":["jeu 2D","image","copie serveur","test"]},
+  {"d":20270601,"type":"grand","id":"croiseur","ico":"🚀","nom":"L'assaut du croiseur","manque":[]},
   {"d":20270608,"type":"petit","id":"sabrelance","ico":"⚔️","nom":"Le sabre lancé","manque":[]},
   {"d":20270616,"type":"enquete","id":"202706","ico":"🔎","nom":"L'enquête de juin","q":0,"manque":["enquête à écrire"]},
   {"d":20270616,"type":"fouille","id":"montreal","ico":"🗝️","nom":"La fouille de juin","manque":[]},

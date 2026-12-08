@@ -109,6 +109,7 @@ async function lancerOrientation(jeu, bt) {
   if (ORI && ORI.veille) clearInterval(ORI.veille);
   ORI = { jeu, circuit: P.circuit, b: null, k: 0, passes: [], t0: 0, jeton: "", essai, apercu, fin: false, vus: [], np: 0, ps: 0, pc: 0, pause: null, ouvert: Date.now(), reprise: !essai && !!oriCourseLue(jeu) };
   oriOuvrirCarte();
+  if (!ORI) return;   // 🩹 08/12 : la carte n'était pas affichée, oriOuvrirCarte a déjà tout refermé et prévenu (plus de plantage « veille »)
   ORI.veille = setInterval(oriVeiller, 250);
   if (window.SONS && SONS.clic) SONS.clic();
 }

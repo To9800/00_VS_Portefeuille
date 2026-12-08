@@ -1,4 +1,4 @@
-/* Test (04/12/2026, V139 ; 05/12/2026 : UN petit jeu par mois, décision de Théo) · 🎯 LE PETIT JEU DU MOIS : le calendrier et la carte
+/* Test (04/12/2026, V139 ; 05/12/2026 : UN petit jeu par mois, décision de Théo) · 🎲 LE PETIT JEU DU MOIS : le calendrier et la carte
    (js/17-semaine.js), autour des jeux eux-mêmes (testés par tpj-janvier.js…). Remplace le test des « 3 petits jeux de la semaine » (V129).
    Fausses données uniquement : le serveur Google est intercepté ; les réponses « semaine » viennent du VRAI code du serveur (app_scripts/versus,
    chargé dans node avec un faux Apps Script), avec des pannes simulées (pas de réseau, serveur occupé, départ refusé).
@@ -94,7 +94,7 @@ const carte = p => p.evaluate(() => { const el = document.querySelector(".sem-bl
     ok(c && /marteleurs/i.test(c[0].t) && !/surprise|embuscade|n°/i.test(c[0].t), "le 5 janvier (réglage 🎁 surprise à false, comme avant) : le petit jeu à venir montre son nom (sans « n°1 / n°2 »)", c);
     await p.evaluate(() => ouvrirSemaine("202701-1")); await p.waitForSelector(".sem-ov [data-semj='go']", { timeout: 8000 });
     const tete = await p.evaluate(() => (document.querySelector(".sem-ov .sem-k") || {}).textContent || "");
-    ok(/Petit jeu de janvier/.test(tete) && !/n°/.test(tete), "la fenêtre du jeu : « 🎯 Petit jeu de janvier »", tete);
+    ok(/Petit jeu de janvier/.test(tete) && !/n°/.test(tete), "la fenêtre du jeu : « 🎲 Petit jeu de janvier »", tete);
     await p.click(".sem-ov [data-semj='go']"); await p.waitForTimeout(300);
     const f0 = await p.evaluate(() => ({ m: (document.querySelector(".sem-ov .avj-pause") || {}).innerText, en: (document.querySelector(".sem-ov").jeu.etat() || {}).enJeu }));
     ok(/ouvre le vendredi 8 janvier/.test(f0.m || "") && !f0.en, "pas encore ouvert : « Jouer » ne démarre rien (" + f0.m + ")", f0);

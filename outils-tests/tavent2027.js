@@ -142,9 +142,8 @@ const med = l => { const t = l.slice().sort((a, b) => a - b); return t[Math.floo
     const tous = []; const parc = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => { const q = path.join(d, e.name); if (e.isDirectory()) { if (!/^(node_modules|\.git|\.claude)$/.test(e.name)) parc(q); } else if (/\.(js|html|css|md|json|txt|webmanifest)$/.test(e.name)) tous.push(q); });
     parc(".");
     const a = f => interdit.some(m => fs.readFileSync(f, "utf8").toLowerCase().includes(m));
-    const miens = ["js/29-failles.js", "outils-tests/tavent2027.js", "js/admin.js", "js/1-base.js", "index.html", "sw.js", "docs/jeu/FICHE_JEU.md"], f1 = miens.filter(a), avant = tous.filter(a);
-    ok(!f1.length, "le nom de code privé du projet n'apparaît dans aucun fichier des Failles (jeu, test, tuile admin, aperçus, fiche du jeu)", f1);
-    if (avant.length) console.log("    ⚠️ (déjà là avant les Failles, à trancher par Théo) " + avant.length + " fichier(s) du dépôt public le citent encore : " + avant.join(", "));
+    const f1 = tous.filter(a);
+    ok(!f1.length, "le nom de code privé du projet n'apparaît dans aucun fichier du dépôt public (" + tous.length + " fichiers lus)", f1);
     const src = fs.readFileSync("js/29-failles.js", "utf8").toLowerCase(), f2 = heros.filter(h => new RegExp("\\b" + h + "\\b").test(src));
     ok(!f2.length, "js/29-failles.js : aucun nom de héros ou de saga connus (héros originaux)", f2.length + " nom(s)");
     const idx = fs.readFileSync("index.html", "utf8"), sw = fs.readFileSync("sw.js", "utf8");

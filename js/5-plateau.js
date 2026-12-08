@@ -172,7 +172,7 @@ function cartesNouveautes(l) {
     return { id: e.id, vis: f.v || e.ico, t: (revele && f.tR) || f.t || (revele && e.nomRevele) || e.nom, ph: (revele && f.phR) || f.ph || mots.slice(0, 9).join(" ") + (mots.length > 9 ? "…" : ""), g: f.g || "", q: f.q || "", regle: e.regle }; });
   if (lotVingt && !revele) c.push(   // v21.38 (Théo, 01/12) : deux cartes pour que personne ne soit perdu en janvier (deux phrases chacune, le détail reste dans 📖 Règles)
     { id: "coupe", vis: "🏆", t: "La Coupe brisée", ph: "Chaque trésor trouvé te donne un éclat de la Coupe.", q: "Réunis les 12 : ensemble, ils cachent une dernière énigme." },
-    { id: "minijeux", vis: "🎲", t: "Grand jeu du mois", ph: "Chaque univers a son jeu, dévoilé le 1er du mois.", q: "5·3·2·1 au classement des jeux 🎮, plus des trophées, des surnoms du mois, des objets d'écurie.",
+    { id: "minijeux", vis: "🎮", t: "Grand jeu du mois", ph: "Chaque univers a son jeu, dévoilé le 1er du mois.", q: "5·3·2·1 au classement des jeux 🎮, plus des trophées, des surnoms du mois, des objets d'écurie.",
       // v22.37 (Théo, 08/12) : le calendrier du mois, en clair
       cal: [["1er", "🎮", "le grand jeu"], ["8", "🎲", "le petit jeu"], ["16", "🔎", "la fouille et l'enquête"]], calFin: "Tout reste ouvert jusqu'à la fin du mois." });
   if (lotPremier) c.push({ id: "circuits", y });
@@ -303,7 +303,7 @@ function monacoMois(y) { return y * 100 + 6; }   // V16.22 : le Côté obscur es
 function moisSpecial(y, k, sansFinale) {   // sansFinale : pour l'annonce du 1/1, la Finale n'est pas encore dévoilée (annoncée le 20 novembre)
   if (!k) return null;
   if (k % 100 === 12 && !sansFinale && regleActive("finale", k)) return circuitDe(k) === "monza" && regleActive("gpspeciaux", k)
-    ? { id: "finale", heros: true, ico: "🦸", nom: "Finale · le Rassemblement des héros", txt: "Points de place doublés pour tout le monde, et le 🎯 vaut +2 au lieu de +1.", bref: "Points de place doublés, et le 🎯 vaut 2 points" }   // V16.55 : Secret Wars en finale
+    ? { id: "finale", heros: true, ico: "🦸", nom: "Finale · le Rassemblement des héros", txt: "Points de place doublés pour tout le monde, et le 🎯 vaut +2 au lieu de +1.", bref: "Points de place doublés, et le 🎯 vaut 2 points" }   // V16.55 : la guerre des Failles en finale
     : { id: "finale", ico: "🏆", nom: "Finale", txt: "Points de place doublés pour tout le monde.", bref: "Tous les points de place sont doublés" };
   if (k === monacoMois(y) && regleActive("monaco", k)) return { id: "monaco", ico: "🌑", nom: "Le Côté obscur", txt: "Le dernier du championnat avant ce mois marque ses points de place en double, et au moins 2 (ex. 2e : 3 × 2 = 6 ; dernier du mois : 2 au lieu de 0).", bref: "Le dernier du classement marque double (2 points au moins)" };   // v20.52 (Théo, 25/11) : + le plancher de 2
   if (circuitDe(k) === "silverstone" && regleActive("gpspeciaux", k)) return { id: "silverstone", ico: "🪱", nom: "Le Chevaucheur des sables", txt: "Le vainqueur du mois marque +2 de plus.", bref: "Le vainqueur du mois gagne 2 points de plus" };

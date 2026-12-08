@@ -191,4 +191,12 @@ Trophées uniques (un seul gagnant au monde, pour toujours), durs à aller cherc
 - **Noël 2028** : un « patchwork » des jeux de 2026 et 2027 (Avent fait de jeux déjà construits).
 - **2029** : pareil, 12 univers choisis, carte 2D seulement.
 - But : presque rien à construire, se concentrer sur le suivi de la bourse entre amis sur le long terme. Le Grand Rallye (route infinie, plateau) est abandonné pour l'instant.
-- Avant tout ça : finir 2027 (grands jeux, chasse au coffre, Secret Wars), puis relecture complète de l'appli.
+- Avant tout ça : finir 2027 (grands jeux, chasse au coffre, la guerre des Failles), puis relecture complète de l'appli.
+
+## 🗺️ 2028-2030 : les 36 cartes 2D (validé par Théo, 08/12/2026)
+Chaque mois = la bourse (même moteur, même championnat) + la carte 2D d'un nouvel univers ; même qualité que les cartes 2026-2027 ; 3 paquets de 12 (2028 d'abord, validé sur captures). Modèle : `js/cartes-2028.js` (janvier et février faits, aperçu admin). Reste : brancher 2028 sur le championnat (`circuitDe`/`CAL_GP`, PodiumCommun, serveur, `sw.js`), accessoires de tête par univers. Noms évocateurs dans l'appli, sans personnage copié.
+- 2028 : royaume des champignons · Égypte des pharaons · fabrique de monstres · île aux dinosaures · Japon des samouraïs · Coupe du monde de foot · Tour de France · pirates des Caraïbes · festival rock · chasseurs de fantômes à New York · monstres de poche · Vikings.
+- 2029 : monde en cubes · chambre des jouets · labyrinthe des fantômes gloutons · savane du roi · JO de la Grèce antique · hérisson supersonique · premier pas sur la Lune · profondeurs de l'océan · disco des années 70 · fête foraine et cirque · Londres dans le brouillard · royaume des dragons et du mur de glace.
+- 2030 : ville graffiti du rap · grand casse de la banque · forêt du héros vert · village gaulois · île des animaux · île du dernier survivant · Far West · machine à remonter le temps · années 80 au néon · labo du génie du mal · ville jaune · monde en briques.
+- Réserve : pluie de blocs (devenue un jeu de l'Avent 2027, case 23), grande finale de la chanson, reporter à la houppe, petits imposteurs.
+- Avent 2027 (« La guerre des Failles ») : taille complète ; seul son classement final compte au classement des jeux 2027, double (10 · 6 · 4 · 2) ; construit du plus simple au plus compliqué, en aperçu admin.

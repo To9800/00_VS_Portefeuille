@@ -1,4 +1,4 @@
-/* Test (05/12/2026) · 🎯 LE PETIT JEU D'AVRIL 2027 (univers « La Terre du Milieu »), sur la base commune (js/23-pj.js, js/pj/<id>.js).
+/* Test (05/12/2026) · 🎲 LE PETIT JEU D'AVRIL 2027 (univers « La Terre du Milieu »), sur la base commune (js/23-pj.js, js/pj/<id>.js).
    🌉 Le pont de Khazad-dûm (le petit jeu d'avril, du 8 à la fin du mois : retenir les dalles, puis traverser ; Théo, 05/12/2026 : un seul petit jeu
    par mois) · 🏹 Les flèches de l'elfe (deux touchers, un tir) : EN RÉSERVE (hors calendrier), son code reste testé en entier en le plaçant pour le
    test en août 2027. Fausses données uniquement : le serveur Google est intercepté et répond avec le VRAI code du serveur (app_scripts/versus).

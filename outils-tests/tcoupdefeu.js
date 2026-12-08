@@ -218,14 +218,30 @@ const G = () => ({ bac: k => [6 + k * 72 + 32, 458 + 85], tk: j => [6 + j * 88 +
     const m = await T(p, () => document.querySelector(".cf-msg").textContent);
     ok(recus.parties.length === 1 && recus.parties[0].jeton === "jt1abcdef0123" && recus.debuts === 2 && /Partie précédente/.test(m) && /EXEMPLE lent enregistré/.test(m), "relancé avant la réponse : la partie part avec SON jeton (jt1…), et sa réponse est signalée (« Partie précédente : … ») pendant la nouvelle partie", { m, debuts: recus.debuts });
     ok(!err.length, "relance rapide : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
+  // 5 ter. allumés (Théo, 08/12) : le 5 juillet, le chef grincheux mais pas le thé fou ; le 25 juillet, le thé fou (variante 1 annoncée au serveur)
+  for (const [quand, v] of [["2027-07-05T10:00:00", 0], ["2027-07-25T10:00:00", 1]]) {
+    const { ctx, p, err, recus } = await ouvrir(b, { quand, session: joueur, jusqua: 202706, mois: 202707, sombre: v === 1 });
+    await allerCourse(p); await T(p, () => document.querySelector(".mj-carte.mj-t-coupdefeu [data-mj-coupdefeu]").click()); await p.waitForSelector(".cf-intro.on", { timeout: 8000 });
+    ok(await T(p, () => !document.querySelector("[data-cf-imm]") && !document.querySelector("[data-cf-inc]")), quand.slice(0, 10) + " : le joueur n'a pas de cases à cocher (seulement l'aperçu admin)");
+    await p.click(".cf-go"); await p.waitForTimeout(800);
+    const e = await T(p, () => ({ imm: __CF().imm, v: __CF().S.var }));
+    ok(e.imm === true && e.v === v, quand.slice(0, 10) + " : 🎭 le chef grincheux est là ; 🫖 thé fou " + (v ? "servi (à partir du 22)" : "pas encore (il arrive le 22)"), e);
+    if (v) { await T(p, () => { __CF_ALLER(8); }); await p.waitForTimeout(1500); await cap(p, "15-joueur-the-fou-25-juillet");
+      await T(p, () => { __CF().S.fin = true; }); await p.waitForSelector(".cf-rejouer", { timeout: 5000 }); await p.click(".cf-rejouer"); await p.waitForTimeout(300);
+      ok(await T(p, () => __CF().S.var === 1), "25 juillet, « Rejouer » : toujours le thé fou");
+      await p.waitForFunction(() => __CF().etat === "fin", null, { timeout: 120000 }).catch(() => null);
+      for (let i = 0; i < 40 && !recus.parties.length; i++) await p.waitForTimeout(250);
+      const c = recus.parties[recus.parties.length - 1] || {};
+      ok(c.variante === 1 && await T(p, ([g, j, pts]) => __CF_MOTEUR.rejouer(g, 1e7, 1, j).pts === pts, [c.gestes, c.jeton, c.points]), "25 juillet : la partie part au serveur avec le thé fou (variante 1) et le moteur la rejoue au même score", { variante: c.variante, points: c.points }); }
+    ok(!err.length, quand.slice(0, 10) + " : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
   // 6. aperçu admin (décembre 2026) : rien n'est envoyé ; paliers ; immersion ; thé fou ; paysage ; fluidité ; mémoire
   { const { ctx, p, err, recus } = await ouvrir(b, { quand: "2026-12-10T10:00:00", mobile: true, session: { role: "admin" }, jusqua: 202611, admin: true, palier: 0 });
     await T(p, async () => { apercuMJ(202707); await new Promise(r => setTimeout(r, 1500)); });
     const btn = await p.$(".mj-apercu [data-mj-coupdefeu]"); ok(!!btn, "aperçu admin de juillet : la carte du coup de feu avec son bouton");
     if (btn) { await btn.click(); await p.waitForSelector(".cf-intro.on", { timeout: 8000 }).catch(() => null);
       const it = await T(p, () => document.querySelector(".cf-intro").textContent);
-      ok(/aperçu : rien n'est envoyé/.test(it) && /chef grincheux/.test(it) && /thé fou/.test(it), "aperçu : l'intro dit que rien n'est envoyé, et propose d'essayer 🎭 le chef grincheux et 🫖 le thé fou (éteints par défaut)", it.slice(-200));
-      ok(await T(p, () => __CF_DRAPEAUX.CF_IMMERSION === false && __CF_DRAPEAUX.CF_INCURSION === false && !document.querySelector("[data-cf-imm]").checked && !document.querySelector("[data-cf-inc]").checked), "🎭 chef grincheux et 🫖 thé fou : éteints (en attente de Théo)");
+      ok(/aperçu : rien n'est envoyé/.test(it) && /chef grincheux/.test(it) && /thé fou/.test(it), "aperçu : l'intro dit que rien n'est envoyé, et propose d'essayer 🎭 le chef grincheux et 🫖 le thé fou", it.slice(-200));
+      ok(await T(p, () => __CF_DRAPEAUX.CF_IMMERSION === true && __CF_DRAPEAUX.CF_INCURSION === true && document.querySelector("[data-cf-imm]").checked && !document.querySelector("[data-cf-inc]").checked), "🎭 chef grincheux et 🫖 thé fou : allumés (oui de Théo, 08/12) ; dans l'aperçu, le chef grincheux est coché, le thé fou se coche à la main");
       await cap(p, "11-apercu-intro");
       await p.click(".cf-go"); await p.waitForTimeout(500);
       ok(await T(p, () => __CF().S.var === 0), "aperçu, case non cochée : pas de thé fou");

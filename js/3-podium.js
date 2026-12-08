@@ -259,7 +259,7 @@ function championnat(y) {
 
 /* ---------- Anciens défis (4 familles × 4 niveaux) et anciens secrets : RETIRÉS à la refonte des badges (Théo, 24/11), ni affichés ni comptés.
    Leurs objets d'écurie sont redistribués aux trophées des mondes, au Gant et aux secrets dorés. Gardés ici pour mémoire (et pour 2028). ---------- */
-const NIVEAUX = ["", "Bronze", "Argent", "Or", "Légendaire"], MEDAILLES = ["", "🥉", "🥈", "🥇", "💎"];
+const NIVEAUX = ["", "Bronze", "Argent", "Or", "Diamant"], MEDAILLES = ["", "🥉", "🥈", "🥇", "💎"];
 const DEFIS = [
   { id: "perf1", fam: "Performance", niv: 1, nom: "Chasseur d'indice", def: "battre le S&P 500 sur 3 mois de la saison", gain: [["trainee", "halo"]] },
   { id: "perf2", fam: "Performance", niv: 2, nom: "Six de rang", def: "devant le S&P 500 sur 6 mois consécutifs, cumulés", gain: [["casque", "eclair"], ["fond", "aurore"]] },
@@ -651,7 +651,7 @@ function iconePlaque(id) {
    Calculé à partir des relevés publics (mêmes règles pour tous), puis figé dans le Versus (propriété EXCLUSIFS)
    dès qu'il est décroché : même si un relevé change ensuite, l'objet reste à son premier propriétaire.
    À égalité dans le même mois : la meilleure valeur du critère l'emporte. */
-const NIV_EX = ["", "Facile", "Intermédiaire", "Difficile", "Légendaire"], MED_EX = ["", "🥉", "🥈", "🥇", "💎"];
+const NIV_EX = ["", "Facile", "Intermédiaire", "Difficile", "Diamant"], MED_EX = ["", "🥉", "🥈", "🥇", "💎"];
 /* Trophées v2 (Théo, 25/11) : 12 de ces exploits deviennent les SUCCÈS de la saison, VISIBLES (objectif écrit, plus de secret muet) et sans lien avec les univers.
    Chacun qui réussit gagne le badge + l'objet commun (gain) ; le PREMIER gagne en plus l'objet exclusif (bonus), la version dorée et la cérémonie.
    palier = difficulté réelle (1 bronze, 2 argent, 3 or, 4 légendaire) : le dessin de la case monte avec (matière, cadre, ornement, éclat).
@@ -691,7 +691,7 @@ const PALIERS = [null,
   { id: "bronze", nom: "Bronze", ico: "🥉", txt: "à la portée de tous" },
   { id: "argent", nom: "Argent", ico: "🥈", txt: "demande de la régularité" },
   { id: "or", nom: "Or", ico: "🥇", txt: "difficile" },
-  { id: "legende", nom: "Légendaire", ico: "💎", txt: "très rare" }];
+  { id: "legende", nom: "Diamant", ico: "💎", txt: "très rare" }];
 /** Les 12 succès de la saison (du plus simple au légendaire), le Premier champion (Légendes) et la réserve pour 2028 */
 const SUCCES = EXCLUSIFS.filter(x => !x.saison && !x.legende).sort((a, b) => a.palier - b.palier);
 const CHAMPION_EX = EXCLUSIFS.find(x => x.id === "champion");

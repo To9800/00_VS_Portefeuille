@@ -7,7 +7,7 @@
    LE CONTENU NE CHANGE PAS : tout le texte vient de htmlRegles() (js/5-plateau.js), découpé ici par sections (#rg-…) ;
    les fiches courtes reprennent les mêmes règles en moins de mots, et seulement si la section existe (donc visible à la date :
    regleVisible, saisonJouee, rien de 2027 avant l'heure). Le trésor : la règle de regleTresor() / htmlRegleTresor() (js/4-grandprix.js).
-   Aucun secret (énigmes, mini-jeux : rien n'est dévoilé ici), aucun montant. */
+   Aucun secret (énigmes, grands jeux : rien n'est dévoilé ici), aucun montant. */
 "use strict";
 
 /* ---------- les tuiles : ordre du sommaire ; « court » = la fiche courte, construite à partir de la section détaillée ---------- */
@@ -22,7 +22,7 @@ const RG_TUILES = [
   { id: "niveaux", ico: "🔧", t: "Les niveaux", sous: "ton écurie progresse" },
   { id: "gp", ico: "🏎️", t: "La course", sous: "une manche par mois" },
   { id: "tresor", ico: "🗝️", t: "Le trésor", sous: "une chasse par mois" },
-  { id: "mj", ico: "🎲", t: "Le mini-jeu", sous: "la surprise du mois" },
+  { id: "mj", ico: "🎲", t: "Le grand jeu", sous: "la surprise du mois" },
   { id: "trophees", ico: "🏆", t: "Trophées et titres", sous: "pour toujours" },
   { id: "bientot", ico: "🎁", t: "Bientôt", sous: "ce qui arrive" }
 ];
@@ -71,7 +71,7 @@ function rgLignesMois(dispo) {
   if (k < SAISON.premiere * 100 + 1) {   // décembre 2026 : le tour de chauffe (rien de 2027)
     L.push(rgL("🔥", "<b>Tour de chauffe</b> : tout marche, rien ne compte. Le championnat démarre le 1<sup>er</sup> janvier.", a("essentiel")));
     if (typeof aventPeriode === "function" && aventPeriode() && j <= AVENT.derniere) L.push(rgL("🎄", "<b>Calendrier de l'Avent</b> : une case par jour jusqu'au 24, à ouvrir le jour même (" + (typeof jxActif === "function" && jxActif() ? "Podium › 🎮 Jeux" : "en haut du Podium") + "). Aucun point au championnat ; les jeux comptent pour le roi de Noël (5·3·2·1 pts par jeu).", ""));
-    if (dispo.includes("tresor")) L.push(rgL("🗝️", "<b>Trésor d'entraînement</b> : une énigme et un objet caché dans la Visite 3D. Le 1<sup>er</sup> du classement gagne la plaque dorée Chercheur de Noël (résultat au plus tard le 31 décembre à minuit).", "tresor"));
+    if (dispo.includes("tresor")) L.push(rgL("🗝️", "<b>La fouille de décembre</b> : une énigme et un objet caché dans la Visite 3D. Le 1<sup>er</sup> du classement gagne la plaque dorée Chercheur de Noël (résultat au plus tard le 31 décembre à minuit).", "tresor"));
     if (typeof ecurieOuverte === "function" && ecurieOuverte()) L.push(rgL("🏎️", "<b>Écurie ouverte</b> depuis le " + (typeof jourEcurie === "function" ? jourEcurie(true) : "1<sup>er</sup> décembre") + " : casque, livrée, numéro… purement cosmétique.", a("gp")));
     L.push(rgL("🃏", j < 20 ? "Les cartes de janvier se poseront à partir du <b>20 décembre</b> (Stand, onglet Saison 1)." : "<b>Fenêtre ouverte</b> : pose ta carte de janvier (Stand, onglet Saison 1) ; révélation le " + rv(kN) + " janvier.", a("cartes")));
     if (janvierAnnonce()) L.push(rgL("📣", "<b>Janvier est annoncé</b> : ses règles sont dans ce sommaire.", ""));
@@ -91,7 +91,7 @@ function rgLignesMois(dispo) {
   const nb = rgBonusEnMain(y);
   if (nb) L.push(rgL("🎴", "Tu as <b>" + nb + " carte" + (nb > 1 ? "s" : "") + " bonus</b> en main : une par mois au plus, à jouer <b>en plus</b> de ta carte du mois (Stand).", a("pioche")));
   if (dispo.includes("tresor")) L.push(rgL("🗝️", "<b>Trésor</b> : la chasse du mois est sur la page Course. Coincé ? Pendant ta recherche, les aides se débloquent une par une, quand tu veux : 💡 2<sup>e</sup> indice, 🔎 3<sup>e</sup> indice (certains mois), puis 🌡️ jauge chaud-froid. Chaque aide te fait passer derrière ceux qui en ont pris moins." + (j >= 21 ? " Résultat au plus tard le dernier soir du mois, à minuit." : ""), "tresor"));   // v21.50 (Théo, 01/12) : aides à la demande, plus selon la date
-  if (dispo.includes("mj")) L.push(rgL("🎲", "<b>Mini-jeu du mois</b> : il t'attend sur la page Course (un geste par jour au plus).", "mj"));
+  if (dispo.includes("mj")) L.push(rgL("🎲", "<b>Grand jeu du mois</b> : il t'attend sur la page Course (un geste par jour au plus).", "mj"));
   if (typeof jxsVisible === "function" && jxsVisible()) L.push(rgL("🎮", "<b>Classement des jeux</b> (Podium › 🎮 Jeux › 🏆 Classement), à part du championnat : chaque mois, tous les jeux valent 5 · 3 · 2 · 1 aux 4 premiers : le grand jeu (tout le mois), le petit jeu du mois (dès le 8) et la chasse au trésor (dès le 16), tous jusqu'à la fin du mois.", ""));   // v22.08 ; Théo, 05/12/2026 : tout à 5 · 3 · 2 · 1, un seul petit jeu par mois
   if (j >= 20) { const yN = Math.floor(kN / 100), rN = reglesDuMois(yN, kN), gN = GPS[circuitDe(kN)];
     if (gN && (yN > y || rN)) L.push(rgL("🔭", "<b>Le mois prochain</b> : " + gN.drap + " " + esc(gN.ville) + (rN && (rN.spe || rN.pg) ? " · " + (rN.spe ? "mois spécial" : "piège") + " : " + esc((rN.spe || rN.pg).nom) : "") + (rN && rN.df ? " · défi : " + esc(rN.df.txt) : "") + ".", rN && rN.spe ? a("speciaux") : rN && rN.pg ? a("pieges") : "", "prochain")); }
@@ -110,7 +110,7 @@ function rgFiches(tout) {
   const tresor = li("tresor"), mj = li("mj"), defis = li("defis"), ticket = li("ticket");
   const enSection = (id, ico, t, l) => l.filter(Boolean).length ? rgEl('<section class="rg-s" id="rg-' + id + '"><h4>' + ico + " " + t + "</h4><ul>" + l.filter(Boolean).map(e => e.outerHTML).join("") + "</ul></section>").firstChild : null;
   const S = { essentiel: sec("essentiel"), champ: sec("champ"), cartes: sec("cartes"), bonus: sec("bonus"), speciaux: sec("speciaux"), pieges: sec("pieges"), pioche: sec("pioche"), niveaux: sec("niveaux"), gp,
-    tresor: enSection("t-tresor", "🗝️", "Chasse au trésor", [tresor]), mj: enSection("t-mj", "🎲", "Mini-jeux du mois", [mj]), trophees: enSection("t-trophees", "🏆", "Trophées et titres", [defis, ticket]), bientot: sec("bientot") };
+    tresor: enSection("t-tresor", "🗝️", "Chasse au trésor", [tresor]), mj: enSection("t-mj", "🎲", "Grands jeux du mois", [mj]), trophees: enSection("t-trophees", "🏆", "Trophées et titres", [defis, ticket]), bientot: sec("bientot") };
   const idx = esc(D.marche.indices[iRef()]), saison = saisonJouee(), chauffe = new Date().getFullYear() * 100 + new Date().getMonth() + 1 < SAISON.premiere * 100 + 1 && !saison;
   const court = {
     essentiel: s => "<p>Chaque mois, les pilotes sont classés sur la <b>performance en %</b> de leur PEA et de leur assurance-vie (versements neutralisés).</p>" + rgPrendre(s, ".rg-flux") +
@@ -130,7 +130,7 @@ function rgFiches(tout) {
       return "<p>Chaque mois, une <b>énigme</b> (" + (saison ? "dès le 16" : "dès le 1<sup>er</sup>") + ") et un <b>objet caché</b> dans le décor de la Visite 3D. Touche <b>🔍 Je lance ma recherche</b> quand tu es prêt : le chrono part.</p>" + sch +
         "<p>" + (saison ? "<b>Le 1<sup>er</sup> du classement gagne</b> (moins d'aide d'abord, puis le temps)." : "En décembre, c'est l'<b>entraînement</b> : le 1<sup>er</sup> du classement (moins d'aide d'abord, puis le temps) gagne la plaque dorée Chercheur de Noël.") + " Coincé ? 💡 2<sup>e</sup> indice, 🔎 3<sup>e</sup> indice (certains mois), puis 🌡️ jauge chaud-froid, une par une, quand tu veux : chaque aide te fait passer derrière ceux qui en ont pris moins.</p>"; },
     mj: () => "<p>Chaque univers a sa <b>surprise</b>, dévoilée le 1<sup>er</sup> du mois sur la page Course.</p><p>Un geste par jour au plus, <b>aucun point</b> : des trophées, des surnoms du mois et des objets d'écurie.</p><p>Les tirages sont faits d'avance (chaque mois a son empreinte, dans le détail).</p>",
-    trophees: s => (typeof vitOn === "function" && vitOn()) ? '<ul class="rgt-l">' + rgL("🏆", "<b>Trophées</b> (🏁 Bourse) : 🏅 Succès, 🧤 Gant de l'infini, 💎 Légendes.") + rgL("🎖️", "<b>Butin</b> (🎮 Jeux) : objets des mini-jeux, 🗺️ Mondes, 🎫 ticket d'or, 🎅 roi de Noël.") + rgL("🗄️", "<b>Vitrine</b> : tout ce que tu as gagné, ta pièce maîtresse, ta plaque et ses badges.") + rgL("⚔️", "<b>Titres</b> : on se les vole chaque mois (aucun point).", "titres") + "</ul>" : '<ul class="rgt-l">' + rgL("🗺️", "<b>Mondes</b>, 🏅 <b>Succès</b>, 🧤 <b>Gant de l'infini</b>, 💎 <b>Légendes</b> : des trophées et des objets d'écurie, acquis pour toujours.") +
+    trophees: s => (typeof vitOn === "function" && vitOn()) ? '<ul class="rgt-l">' + rgL("🏆", "<b>Trophées</b> (🏁 Bourse) : 🏅 Succès, 🧤 Gant de l'infini, 💎 Légendes.") + rgL("🎖️", "<b>Butin</b> (🎮 Jeux) : objets des grands jeux, 🗺️ Mondes, 🎫 ticket d'or, 🎅 roi de Noël.") + rgL("🗄️", "<b>Vitrine</b> : tout ce que tu as gagné, ta pièce maîtresse, ta plaque et ses badges.") + rgL("⚔️", "<b>Titres</b> : on se les vole chaque mois (aucun point).", "titres") + "</ul>" : '<ul class="rgt-l">' + rgL("🗺️", "<b>Mondes</b>, 🏅 <b>Succès</b>, 🧤 <b>Gant de l'infini</b>, 💎 <b>Légendes</b> : des trophées et des objets d'écurie, acquis pour toujours.") +
       rgL("⚔️", "<b>Titres</b> : on se les vole chaque mois (aucun point).", "titres") + (s.querySelector("#rg-ticket") ? rgL("🎫", "<b>Ticket d'or</b> : en octobre 2027, à la Chocolaterie.") : "") + "</ul>",
     bientot: s => rgPrendre(s, ":scope > ul")
   };

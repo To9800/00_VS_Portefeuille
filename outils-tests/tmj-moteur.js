@@ -83,7 +83,7 @@ const { chromium, NOMS, ETAT, MJ_ETAT, FINI_JANV, page, allerCourse, allerVitrin
       const j2 = await p.evaluate(() => document.querySelectorAll(".mj-apercu [data-mj-opt]").length);
       await p.evaluate(() => document.querySelector(".mj-apercu [data-mj-fin]").click()); await p.waitForTimeout(900);
       const c = await p.evaluate(() => (document.querySelector(".mj-cer") || {}).textContent || "");
-      ok(/Geste d'aperçu inventé/.test(g) && j2 === 2 && /exemple inventé/.test(c) && /Aucun point/.test(c) && !req.includes("mj:geste") && !req.includes("mj:etat"), "aperçu : on joue, jour suivant, cérémonie d'exemple ; seulement des demandes « aperçu » (jamais un vrai geste) " + JSON.stringify(req.filter(x => x.startsWith("mj"))));
+      ok(/Geste d'aperçu inventé/.test(g) && j2 === 2 && /exemple inventé/.test(c) && /classement des jeux 🎮 : 5·3·2·1/.test(c) && !/Aucun point/.test(c) && !req.includes("mj:geste") && !req.includes("mj:etat"), "aperçu : on joue, jour suivant, cérémonie d'exemple ; seulement des demandes « aperçu » (jamais un vrai geste) " + JSON.stringify(req.filter(x => x.startsWith("mj"))));
     }
     await ctx.close(); }
   // 9. relecture jeu-joueur (25/11) : pastille « à jouer » en haut de la page Course, carte sous la barre d'outils ; Mondes « ✗ Manqué » / « ⏳ En cours » ;
@@ -93,7 +93,7 @@ const { chromium, NOMS, ETAT, MJ_ETAT, FINI_JANV, page, allerCourse, allerVitrin
     const a = await p.evaluate(() => { const c = document.querySelector(".mj-carte"), x = document.querySelector(".mj-aller"); return { apres: c && c.previousElementSibling ? c.previousElementSibling.className : "", x: x ? x.textContent : "", haut: !!(x && x.closest(".gp-atouts") && (x.compareDocumentPosition(document.querySelector("#gp-piste")) & 4)) }; });
     await p.click(".mj-aller"); await p.waitForTimeout(1200);
     const vu = await p.evaluate(() => Math.round(document.querySelector(".mj-carte").getBoundingClientRect().top));
-    ok(/gp-vues2/.test(a.apres) && a.x === "🎲 Mini-jeu du jour à jouer ↓" && a.haut && vu >= -2 && vu < 300, "pastille « 🎲 Mini-jeu du jour à jouer ↓ » en haut, qui descend jusqu'à la carte ; carte sous la barre d'outils de la piste " + JSON.stringify([a, vu]));
+    ok(/gp-vues2/.test(a.apres) && a.x === "🎲 Grand jeu du jour à jouer ↓" && a.haut && vu >= -2 && vu < 300, "pastille « 🎲 Grand jeu du jour à jouer ↓ » en haut, qui descend jusqu'à la carte ; carte sous la barre d'outils de la piste " + JSON.stringify([a, vu]));
     await allerVitrine(p); await p.waitForTimeout(800);
     const m = await p.evaluate(() => [document.querySelector('[data-monde="m-silverstone"] .cc-pied').innerText, document.querySelector('[data-monde="m-djeddah"] .cc-pied').innerText]);
     ok(/✗ Manqué \(80 \/ 120\)/.test(m[0]) && /⏳ En cours · 37 \/ 120/.test(m[1]), "Mondes : « ✗ Manqué (80 / 120) » et « ⏳ En cours · 37 / 120 » " + JSON.stringify(m));

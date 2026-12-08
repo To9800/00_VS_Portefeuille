@@ -1008,7 +1008,7 @@ const CASES_AVENT = {
   16: { type: "jeu", jeu: "biscuits" },   // v20.62 (Théo) : un 17e vrai jeu à la place de « Devine qui… »
   17: { type: "jeu", jeu: "rennes" }, 18: { type: "jeu", jeu: "suisaurore", ancien: { type: "jeu", jeu: "aurore" } },   // 🌌 05/12/2026 (Théo) : « Suis l'aurore » (score en %, +2 au meilleur) à la place du dessin libre ; admin seul tant que VS_AVENT_NOUVEAU_18 ≠ « oui »
   19: { type: "jeu", jeu: "luge" },
-  20: { type: "annonce", ico: "📣", titre: "L'annonce est arrivée !", texte: "Aujourd'hui, c'est le grand jour : l'annonce t'attend dans l'onglet Podium. Va la voir !" },
+  20: { type: "annonce", ico: "📣", titre: "L'annonce est arrivée !", texte: "Aujourd'hui, c'est le grand jour : l'annonce s'ouvre toute seule dans l'appli. Tu veux la revoir ? Touche « Revoir l'annonce »." },   // 08/12 (Théo) : l'annonce s'ouvre seule
   21: { type: "jeu", jeu: "gobelets" },
   22: { type: "jeu", jeu: "enquete",
     ancien: { type: "texte", ico: "🦌", titre: "La blague des rennes", texte: "Que dit un renne qui a fini dernier de la course de Noël ?\n\n… « L'an prochain, je mets le nez rouge devant ! »" } },   // 🔎 05/12/2026 (Théo) : l'enquête de l'Atelier, à la place de « La blague des rennes » (la case bonus sans jeu la plus proche du 20) ; js/24-enquete.js
@@ -1173,7 +1173,8 @@ function poserAventEntree() {
 function poserRappelAvent() {
   try { const v = document.querySelector("#v-classement"); if (!v) return; let r = v.querySelector(":scope > .av-rappel");
     if (!aventPeriode() || typeof D === "undefined" || !D) { if (r) r.remove(); return; }
-    const j = aventJour(), t = aventCaseAttend() ? "🎁 La case du " + j + " t'attend dans Podium" : "🎄 Calendrier de l'Avent et " + (avRoiPoints() ? "roi de Noël" : "course au roi") + " : dans Podium";
+    const ou = typeof jxActif === "function" && jxActif() ? "🎮 Jeux" : "le Podium";   // 08/12 (Théo) : le calendrier vit dans 🎮 Jeux (Podium) quand l'onglet existe ; court, sur une ligne à 390 px
+    const j = aventJour(), t = aventCaseAttend() ? "🎁 La case du " + j + " t'attend dans " + ou : "🎄 Calendrier de l'Avent et " + (avRoiPoints() ? "roi de Noël" : "course au roi") + " : dans " + ou;
     if (!r) { v.insertAdjacentHTML("afterbegin", '<button type="button" class="av-rappel"></button>'); r = v.querySelector(":scope > .av-rappel"); r.addEventListener("click", () => { try { if (typeof jxActif === "function" && jxActif()) { jxChoisir("jeux"); jxChoisirOnglet("jouer"); } allerA("trophees"); } catch (e) { } }); }   // v22.03 (Théo, 04/12) : tout droit sur 🎮 Jeux › Jouer (là où est le calendrier), quand l'onglet Jeux existe
     const h = esc(t) + ' <span aria-hidden="true">›</span>'; if (r.innerHTML !== h) r.innerHTML = h; r.setAttribute("aria-label", t + " : aller au Podium");
   } catch (e) { /* jamais bloquant */ }

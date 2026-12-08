@@ -56,7 +56,7 @@ const course = async (p, vue) => p.evaluate(async vue => {
       return { n: c.length, avenir: c.filter(x => x.classList.contains("a-venir")).length, obj: c.every(x => x.querySelector(".cc-art > svg.obj")), txt: document.querySelector("#vit-mondes").innerText,
         rata: TROPHEES_MONDES.find(t => t.gain.some(g => g.join(".") === "plaque.ratatouille")).univers, anciens: /pronostic|pole|verser|défis du mois/i.test(document.querySelector("#vit-mondes").innerText) }; });
     if (process.env.DBG) console.log(JSON.stringify({ n: m.n, av: m.avenir, obj: m.obj, t: m.txt.slice(0, 300) }));
-    ok(m.n === 12 && m.avenir === 12 && m.obj && /mini-jeu de janvier/.test(m.txt) && /objets à gagner/.test(m.txt) && /Petit Chef/i.test(m.txt), "🗺️ 12 cartes de mondes (une par univers, son objet), « à venir » tant que le moteur des mini-jeux n'est pas là" + tag);
+    ok(m.n === 12 && m.avenir === 12 && m.obj && /grand jeu de janvier/.test(m.txt) && /objets à gagner/.test(m.txt) && /Petit Chef/i.test(m.txt), "🗺️ 12 cartes de mondes (une par univers, son objet), « à venir » tant que le moteur des mini-jeux n'est pas là" + tag);
     ok(m.rata === "bahrein" && !m.anciens, "plaque Ratatouille au Petit Chef ; plus aucune ancienne condition (pronostic, pole, verser…)" + tag);
     let deb = await p.evaluate(`(${deborde})()`); ok(!deb.length, "Mondes : rien ne déborde à 390 px " + JSON.stringify(deb) + tag);
     await p.screenshot({ path: DOSSIER + "/mondes-" + (sombre ? "sombre" : "clair") + ".png", fullPage: true });

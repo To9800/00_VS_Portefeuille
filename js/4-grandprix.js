@@ -2265,7 +2265,7 @@ function brancherGP0(v, y) {
   GP_ETQ = null; majPauseGP();
   if (GP_PLEIN) placerPlein(y);
   chargerTickets(); poserTabletteDOM(document);   // v20.47 : 🎫 la tablette du jour (Chocolaterie, octobre 2027)
-  if (typeof poserMJDOM === "function") { chargerMJ(); poserMJDOM(); majPastilleMJ(); }   // 🎲 la carte du mini-jeu du mois (js/9-minijeux.js)
+  if (typeof poserMJDOM === "function") { chargerMJ(); poserMJDOM(); majPastilleMJ(); }   // 🎮 la carte du mini-jeu du mois (js/9-minijeux.js)
   chargerTresors(); poserTresorDOM(GP_PLEIN ? document : v);   // v17.55 : en plein écran la piste a été déplacée dans la fenêtre (énigme absente en Carte plein écran)
   etiquettesGP(api);
 }

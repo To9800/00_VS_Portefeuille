@@ -172,7 +172,7 @@ function cartesNouveautes(l) {
     return { id: e.id, vis: f.v || e.ico, t: (revele && f.tR) || f.t || (revele && e.nomRevele) || e.nom, ph: (revele && f.phR) || f.ph || mots.slice(0, 9).join(" ") + (mots.length > 9 ? "…" : ""), g: f.g || "", q: f.q || "", regle: e.regle }; });
   if (lotVingt && !revele) c.push(   // v21.38 (Théo, 01/12) : deux cartes pour que personne ne soit perdu en janvier (deux phrases chacune, le détail reste dans 📖 Règles)
     { id: "coupe", vis: "🏆", t: "La Coupe brisée", ph: "Chaque trésor trouvé te donne un éclat de la Coupe.", q: "Réunis les 12 : ensemble, ils cachent une dernière énigme." },
-    { id: "minijeux", vis: "🎲", t: "Grand jeu du mois", ph: "Chaque univers a son jeu, dévoilé le 1er du mois.", q: "5·3·2·1 au classement des jeux 🎮, plus des trophées, des surnoms du mois, des objets d'écurie.",
+    { id: "minijeux", vis: "🎮", t: "Grand jeu du mois", ph: "Chaque univers a son jeu, dévoilé le 1er du mois.", q: "5·3·2·1 au classement des jeux 🎮, plus des trophées, des surnoms du mois, des objets d'écurie.",
       // v22.37 (Théo, 08/12) : le calendrier du mois, en clair
       cal: [["1er", "🎮", "le grand jeu"], ["8", "🎲", "le petit jeu"], ["16", "🔎", "la fouille et l'enquête"]], calFin: "Tout reste ouvert jusqu'à la fin du mois." });
   if (lotPremier) c.push({ id: "circuits", y });

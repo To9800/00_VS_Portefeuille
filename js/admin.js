@@ -57,9 +57,9 @@ function htmlApercus() {
   const janv = ADM_JANV.filter(a => apercuVisible(a[0]));
   const avant = maintenantReel() < new Date(2027, 0, 1).getTime();
   let h = "";
-  // 🎲 (Théo, 08/12/2026) un seul bouton : la page plein écran des 12 mois (js/9-minijeux.js, apercuMJ) ; octobre (le ticket d'or) y est aussi
+  // 🎮 (Théo, 08/12/2026) un seul bouton : la page plein écran des 12 mois (js/9-minijeux.js, apercuMJ) ; octobre (le ticket d'or) y est aussi
   if (mj.length) { const prets = typeof gjListe === "function" ? gjListe().filter(x => x.pret && x.visible).length : 0;
-    h += '<div class="adm-etiq">🎮 Grands jeux 2027</div>' + admTuile('data-bamj="0"', "🎲", "Aperçu · Grands jeux", "les 12 mois en plein écran, comme un joueur le 1<sup>er</sup> du mois ; rien n'est envoyé",
+    h += '<div class="adm-etiq">🎮 Grands jeux 2027</div>' + admTuile('data-bamj="0"', "🎮", "Aperçu · Grands jeux", "les 12 mois en plein écran, comme un joueur le 1<sup>er</sup> du mois ; rien n'est envoyé",
       '<em class="fin">' + prets + " prêt" + (prets > 1 ? "s" : "") + "<small>›</small></em>"); }
   if (apercuVisible("sem1")) h += '<div class="adm-etiq">🎲 Petit jeu du mois</div>' + admTuile('data-basem="1"', "🎲", "Les petits jeux de 2027", "un par mois (dès le 8), ceux qui sont prêts, jouables : rien n'est envoyé",
     '<em class="fin">→ ' + sortieApercu("sem1") + "<small>fin " + finLisible("sem1") + "</small></em>");
@@ -181,7 +181,7 @@ function brancherBlocAdmin(blk) {
     else if (ds.dmois) { if (!adminActif()) return; sesSet("versus.admMois", ds.dmois); const c = blk.querySelector("#adm-corps-outils"); if (c) { c.innerHTML = htmlOutils(); const n = c.querySelector('[data-dmois="' + ds.dmois + '"]'); if (n) n.focus(); } }   // 📅 un autre mois : ses jours clés
     else if (ds.djour) allerDateSim(ds.djour);
     else if (ds.baenq) { if (adminActif() && typeof enqExemple === "function") enqExemple(); }   // 🔎 js/24-enquete.js
-    else if (ds.bamj !== undefined) admLancer("", () => apercuMJ(+ds.bamj || 0));   // 🎲 js/9-minijeux.js : la liste des 12 mois (un mois : directement sa carte)
+    else if (ds.bamj !== undefined) admLancer("", () => apercuMJ(+ds.bamj || 0));   // 🎮 js/9-minijeux.js : la liste des 12 mois (un mois : directement sa carte)
     else if (ds.baticket) admLancer("mj10", apercuTicket);
     else if (ds.bacirc) admLancer("circuits", () => ouvrirCircuits2027());
     else if (ds.barideau) admLancer("rideau", apercuRideau);

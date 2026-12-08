@@ -482,7 +482,7 @@ function debloques(nom) {
   LEGENDES_BOURSE.forEach(x => { if (possede(x.id, nom)) gainsSecret(x).forEach(g => o.add(g.join("."))); });   // 💎 v22.41 · 🥇 Doublé, 🔥 Remontada, 🔮 Devin (figés par le serveur, PodiumCommun.js)
   LEGENDES_JEUX.forEach(x => { if (gagnantLegendeJeux(x.id, nom)) x.gains.forEach(g => o.add(g.join("."))); });   // 💎 v22.41 · 🎩 🕵️ 🗺️ ⭐ (serveur : Legendes.js, action « jeux »)
   if (gagnantsTicket().some(g => g.nom === nom)) GAINS_TICKET.forEach(g => o.add(g.join(".")));
-  if (typeof mjDebloques === "function") mjDebloques(nom).forEach(k => o.add(k));   // 🎲 mini-jeux du mois   // 🎫 Ticket d'or
+  if (typeof mjDebloques === "function") mjDebloques(nom).forEach(k => o.add(k));   // 🎮 mini-jeux du mois   // 🎫 Ticket d'or
   return o;
 }
 /** Objets du PREMIER à réussir un succès : l'objet commun + l'exclusif (bonus) */
@@ -511,7 +511,7 @@ function origineItem(slot, id) {
   if (estGainDore(slot, id)) return { souvenir: true, dore: true };
   if (GAINS_SOUVENIR.some(g => g[0] === slot && g[1] === id)) return { souvenir: true };
   if (estGainChercheur(slot, id)) return { souvenir: true, chercheur: true, exclusif: id === GAIN_CHERCHEUR_OR[1] ? { id: "chercheuror", nom: "1er du classement de la fouille de décembre", ico: "🥇" } : null };
-  { const m = typeof mjOrigine === "function" && mjOrigine(slot, id); if (m) return m; }   // 🎲 plaque du meilleur d'un mini-jeu (js/9-minijeux.js) : exclusif doré
+  { const m = typeof mjOrigine === "function" && mjOrigine(slot, id); if (m) return m; }   // 🎮 plaque du meilleur d'un mini-jeu (js/9-minijeux.js) : exclusif doré
   const a = (g => !!g && g[0] === slot && g[1] === id);
   const sc = SUCCES.find(x => a(x.gain) || a(x.bonus)); if (sc) return { succes: sc, exclusif: a(sc.bonus) ? sc : null };
   const t = TROPHEES_MONDES.find(z => z.gain.some(a)); if (t) return { monde: t };
@@ -3310,7 +3310,7 @@ function ouvrirMonde(id) {
   const noms = D.personnes.map(p => p.nom), apercu = !saisonJouee(), moi = moiPilote(), T = apercu ? null : etatTropheesMondes(), u = univers(t.univers);
   const qui = T ? noms.filter(n => T[t.id][n].ok) : [], best = T ? noms.map(n => T[t.id][n].meilleur).find(Boolean) : null, aVenir = !T || T[t.id][noms[0]].aVenir;
   const e0 = T ? T[t.id][moi] || T[t.id][noms[0]] : {}, ex = e0.objet && ITEMS[e0.objet[0]] && ITEMS[e0.objet[0]][e0.objet[1]] ? e0.objet : null;
-  const jouer = !aVenir && e0.etat === "en-cours" && typeof allerCarteMJ === "function";   // 🎲 le monde du mois : on va jouer (page Course, sur la carte)
+  const jouer = !aVenir && e0.etat === "en-cours" && typeof allerCarteMJ === "function";   // 🎮 le monde du mois : on va jouer (page Course, sur la carte)
   const ov = document.createElement("div"); ov.className = "revel cc-ov mo-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
   ov.innerHTML = '<div class="rv-c cc-c mo-c"><span class="tuto-k">🗺️ Monde de ' + esc(MOIS_L[t.mois - 1]) + (u ? " · " + u.drap + " " + esc(u.nom) : "") + "</span>" +
     '<div class="mo-carte">' + htmlCaseMonde(t, apercu, noms, moi) + "</div>" +
@@ -3319,7 +3319,7 @@ function ouvrirMonde(id) {
     (!aVenir && e0.etat === "en-cours" ? '<p class="cc-cond mo-encours">🤝 <b>Objectif commun : ' + esc(e0.c > 1 ? e0.p + " / " + e0.c : e0.txt || "en cours") + "</b>, jusqu'au " + new Date(new Date().getFullYear(), t.mois, 0).getDate() + " " + esc(MOIS_L[t.mois - 1]) + ".</p>" : "") +
     (aVenir ? '<p class="cc-cond">🔒 Le grand jeu se dévoile en ' + esc(MOIS_L[t.mois - 1]) + ".</p>"
       : '<p class="cc-cond">' + (qui.length ? "✓ Déjà réussi par " + esc(qui.join(", ")) : "Personne ne l'a encore réussi") + (best ? " · 🌟 meilleur du mois : " + esc(best.nom) + (best.txt ? " (« " + esc(best.txt) + " »)" : "") : "") + ".</p>") +
-    '<div class="btn-row">' + (jouer ? '<button class="btn acc" type="button" data-mo-jouer>🎲 Jouer aujourd\'hui</button>' : "") + (!aVenir && qui.includes(moi) ? btnEquiper(...t.gain[0], jouer ? "ghost" : "acc") : "") + '<button class="btn ' + (jouer ? "ghost" : "acc") + '" type="button" data-cc="ok">Fermer</button></div></div>';
+    '<div class="btn-row">' + (jouer ? '<button class="btn acc" type="button" data-mo-jouer>🎮 Jouer aujourd\'hui</button>' : "") + (!aVenir && qui.includes(moi) ? btnEquiper(...t.gain[0], jouer ? "ghost" : "acc") : "") + '<button class="btn ' + (jouer ? "ghost" : "acc") + '" type="button" data-cc="ok">Fermer</button></div></div>';
   document.body.appendChild(ov);
   ov.addEventListener("click", e => { if (e.target === ov) ov.remove(); });
   ov.querySelector('[data-cc="ok"]').addEventListener("click", () => ov.remove());
@@ -3432,7 +3432,7 @@ function brancherSaison(v) {
   v.querySelectorAll("[data-saison]").forEach(b => b.addEventListener("click", () => { GP_CHAUFFE = false; choisirSaison(+b.dataset.saison); rendreTrophees(); }));
   const y = saisonCourante();
   const o = ongletPodium();
-  if (typeof majPastilleMJ === "function") majPastilleMJ();   // 🎲 pastille du mini-jeu du jour (js/9-minijeux.js)
+  if (typeof majPastilleMJ === "function") majPastilleMJ();   // 🎮 pastille du mini-jeu du jour (js/9-minijeux.js)
   if (o === "defis") brancherVitrines(v);
   if (typeof annoncerNouveauxObjets === "function") setTimeout(annoncerNouveauxObjets, 400);   // v22.07 · ✨ la bulle « Nouveau »
   if (o === "gp") { const yg = yCourseGP(y); brancherGP(v, yg); const dp = v.querySelector("#pts-det"); dessinerChampionnat(yg); if (dp) dp.addEventListener("toggle", () => { ETAT.ptsOuvert = dp.open ? "1" : "0"; garder(); }); }

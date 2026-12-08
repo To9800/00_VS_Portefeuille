@@ -205,7 +205,7 @@ function f1OuvrirAffichette(k) {
     stock.set("versus.mjRev." + k, "1");   // le grand jeu est annoncé ici : pas de seconde fenêtre
     const K = C.contenu || {}, row = box.querySelector(".btn-row");
     const d = document.createElement("div"); d.className = "f1-gj";
-    d.innerHTML = '<span class="f1-gj-k">🎮 Le grand jeu s\'ouvre</span><div class="f1-gj-l"><span class="f1-gj-i" aria-hidden="true">' + esc(K.ico || "🎲") + "</span><span><b>" + esc(K.titre || "Le grand jeu du mois") + "</b>" + (K.accroche ? "<small>" + esc(K.accroche) + "</small>" : "") + "</span></div>" +
+    d.innerHTML = '<span class="f1-gj-k">🎮 Le grand jeu s\'ouvre</span><div class="f1-gj-l"><span class="f1-gj-i" aria-hidden="true">' + esc(K.ico || "🎮") + "</span><span><b>" + esc(K.titre || "Le grand jeu du mois") + "</b>" + (K.accroche ? "<small>" + esc(K.accroche) + "</small>" : "") + "</span></div>" +
       '<div class="f1-gj-b"><button type="button" class="lien" data-f1-gj="regles">Ses règles</button><button type="button" class="btn acc" data-f1-gj="go">🎮 Jouer</button></div>';
     box.insertBefore(d, row);
     d.querySelector('[data-f1-gj="regles"]').addEventListener("click", () => { f1VoirPardessus(o, () => revelationMJ(C, true)); });

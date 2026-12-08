@@ -71,7 +71,7 @@ function jxsExemple(jour) {
 async function chargerJxs() {
   if (!jxsSaison() || JXS.charge || (JXS.r && Date.now() - JXS.t < 120000) || typeof posterAdmin !== "function") return;
   JXS.charge = true;
-  try { const r = await posterAdmin({ action: "jeux" }); if (r && r.ok && Array.isArray(r.classement)) { JXS.r = r; JXS.t = Date.now(); try { stock.set(JXS_COPIE, JSON.stringify(r)); } catch (e) { /* plein : tant pis */ } jxsRedessiner(); } } catch (e) { /* on réessaiera */ } finally { JXS.charge = false; }
+  try { const r = await posterAdmin({ action: "jeux" }); if (r && r.ok && Array.isArray(r.classement)) { JXS.r = r; JXS.t = Date.now(); try { stock.set(JXS_COPIE, JSON.stringify(r)); } catch (e) { /* plein : tant pis */ } jxsRedessiner(); try { if (typeof f1Calculer === "function") f1Calculer(); } catch (e) { } } } catch (e) { /* on réessaiera */ } finally { JXS.charge = false; JXS.essai = true; }
 }
 /** ce que montre le bloc : { R, ex: "" | "dec" (aperçu de décembre) | "sim" (vue joueur à une date de 2027 : rien n'est demandé au serveur) } */
 function jxsSource() {

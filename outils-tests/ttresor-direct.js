@@ -174,6 +174,7 @@ const sansPos = req => req.every(c => !("p" in c) && !JSON.stringify(c).includes
   for (const quand of ["2027-06-10T10:00:00", "2028-01-02T10:00:00"]) {
     const { ctx, p, err } = await page(b, { quand, session: { role: "perso", nom: "Kévin" } });
     const r = await p.evaluate(() => {
+      premiersExclusifs();   // 📬 file du 1er (08/12) : l'annonce des exclusifs (qui remplissait ce cache à l'ouverture) attend la fin de la file ; on le remplit ici avec le vrai championnat
       const ancien = championnat, out = {};
       const moisDe = (k, places, cumul, derniers) => ({ k, places, cumul, l: Object.keys(places).map(nom => ({ nom, dernier: derniers.includes(nom) })) });
       const avec = (mois, complete, f) => { championnat = y => y === 2027 ? { y, chauffe: false, mois, complete, classement: Object.keys(mois[mois.length - 1].places).sort((a, b) => mois[mois.length - 1].places[a] - mois[mois.length - 1].places[b]) } : ancien(y); MEMO_TITRES = { d: null, m: {} }; try { return f(); } finally { championnat = ancien; MEMO_TITRES = { d: null, m: {} }; } };

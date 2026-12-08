@@ -51,7 +51,7 @@ async function ouvrir(b, quand, data, o) {
     localStorage.setItem("versus.feteChauffe", "202612"); }, [o.vu || 202712, o.d3 ? "0" : "1"]);
   await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(1000);
   await p.evaluate(async d3 => { document.querySelectorAll(".revel, .regles, .tuto, .bulle-portrait, .ba").forEach(x => x.remove()); ETAT.podium = "gp"; ETAT.gp2d = d3 ? "0" : "1"; GP_ETAPE = null; garder(); montrerVue("trophees"); rendreTrophees();
-    await new Promise(r => setTimeout(r, 1500)); document.querySelectorAll(".revel, .ba, .ere-voile").forEach(x => x.remove()); }, !!o.d3);
+    await new Promise(r => setTimeout(r, 1500)); document.querySelectorAll(".revel, .ba, .ere-voile, .tuto, .regles").forEach(x => x.remove()); }, !!o.d3);   // 📬 file du 1er (08/12) : les fenêtres du jour arrivent une par une, un peu plus tard
   return { p, ctx, err, req };
 }
 const etat = p => p.evaluate(() => { const ys = saisonCourante(), y = ys || 2027, et = etapesGP(y), i = GP_ETAPE !== null ? GP_ETAPE : etapeParDefaut(et, y), c = championnat(y), kGP = et[i].k || (c.chauffe ? CHAUFFE_K : y * 100 + 1);

@@ -63,6 +63,7 @@ function htmlAwards() {
 }
 let AW_ESSAIS = 0;
 function awAnnonceUneFois() {
+  if (typeof f1Apres === "function" && f1Apres(awAnnonceUneFois)) return;   // 📬 après la file du 1er
   const k = "versus.awAnnonce." + AW.annee;
   if (!awVisible() || !awOuvert() || stock.get(k) || document.querySelector(".aw-ov")) return;
   if (document.querySelector(".revel, .tuto, .regles")) { if (AW_ESSAIS++ < 40) setTimeout(awAnnonceUneFois, 3000); return; }   // une autre fenêtre est ouverte : on attend qu'elle se ferme

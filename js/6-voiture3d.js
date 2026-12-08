@@ -12,7 +12,7 @@ const V3D = { inst: null };
 /** ce que la voiture du pilote porte (showroom et course) */
 /* v21.48 (Théo) : la plaque gagnée se voit aussi SUR la F1, sur les deux dérives de l'aileron arrière (couleurs de son émail ; le métal pour les autres) */
 const PLAQUE_3D = { ratatouille: ["#2A5DB0", "#FFFFFF"], ticketor: ["#F7CF55", "#7A4A0C"], epice: ["#C97A34", "#F3C27A"], voliere: ["#3E3F73", "#C9B79C"], cheshire: ["#9B5CC9", "#E2CCF5"], precieux: ["#4A1E14", "#C98E22"],
-  eywa: ["#1B3A6B", "#7CF7FF"], kyber: ["#2A3040", "#7FD3FF"], toquedor: ["#FFFFFF", "#F7CF55"], joyce: ["#4A3426", "#B8203A"], ithaque: ["#2E7DB8", "#C9A86A"], bataillon: ["#5A4A3A", "#2A4A8A"], carredas: ["#1F7A4A", "#C9A227"],
+  eywa: ["#1B3A6B", "#7CF7FF"], kyber: ["#2A3040", "#7FD3FF"], toquedor: ["#FFFFFF", "#F7CF55"], joyce: ["#4A3426", "#B8203A"], ithaque: ["#2E7DB8", "#C9A86A"], chocolat: ["#4A200C", "#E3A83A"], bataillon: ["#5A4A3A", "#2A4A8A"], carredas: ["#1F7A4A", "#C9A227"],
   cheval: ["#9A6A30", "#2A6FB0"], hiverdore: ["#F7CF55", "#9ED8FF"], hiver26: ["#3A8FD0", "#CFEFFF"], chercheur: ["#C8283A", "#F7CF55"], chercheuror: ["#F7CF55", "#2E8B57"], drapeau2027: ["#5A1F24", "#E5484D"],
   flamme2027: ["#5C2C0C", "#FF7A1A"], flair2027: ["#164A46", "#2EC4B6"], recrue: ["#34424F", "#9FE3C4"], roinoel26: ["#C8142A", "#F7CF55"] };
 function plaque3D(e) { const p = e && e.plaque; if (!p || p === "aucune" || typeof saisonVisible === "function" && !saisonVisible()) return null;

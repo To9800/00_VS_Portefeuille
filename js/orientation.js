@@ -108,6 +108,13 @@ async function lancerOrientation(jeu, bt) {
 }
 
 /* ---------- l'affichage pendant la course ---------- */
+/** 🧹 écran net (Théo, 08/12/2026, comme la fouille) : pendant la course, la carte seule + le bandeau balise/chrono (et son ✕) ;
+    la barre du haut et son ✕ reviennent à l'arrivée ou si on quitte. Classe « net » sur le plein écran (js/4-grandprix.js ne la touche pas) */
+function oriNet(on) {
+  const P = typeof GP_PLEIN !== "undefined" && GP_PLEIN; if (!P || !P.o || P.o.classList.contains("net") === !!on) return;
+  P.o.classList.toggle("net", !!on);
+  try { if (GP_INST && GP_INST.api && GP_INST.api.redim) { GP_INST.api.redim(); requestAnimationFrame(() => GP_INST && GP_INST.api.redim()); } } catch (e) { }
+}
 function poserOrientationDOM() {
   const pi = document.getElementById("gp-piste"); if (!pi) return;
   pi.querySelectorAll(".ori-hud, .ori-b, .ori-fin").forEach(e => e.remove());
@@ -126,6 +133,7 @@ function poserOrientationDOM() {
 /** à chaque image (js/4-grandprix.js, à côté du trésor) : chaque balise suit le décor, seulement en Visite 3D (hélico), de près et sans décor devant */
 function majOrientation(api, pi) {
   if (!ORI || ORI.fin) return;
+  oriNet(true);   // le plein écran s'ouvre un peu après le départ : posé dès qu'il est là (ne fait rien s'il l'est déjà)
   if (!pi.querySelector(".ori-hud")) { poserOrientationDOM(); return; }   // la piste a été redessinée (autre vue, plein écran) : on repose tout
   const now = Date.now(); if (!ORI.tc || now - ORI.tc > 100) { ORI.tc = now; const c = pi.querySelector(".ori-chr span"); if (c) c.textContent = oriDuree(oriEcoule()); }
   const libre = api.type === "3d" && api.projeter && api.mode() === "helico" && !api.enCours() && !(api.survolEnCours && api.survolEnCours()) && !pi.classList.contains("en2d");
@@ -158,14 +166,14 @@ function toucherBalise(i, b) {
   if (ORI.k >= ORI.b.length) finirOrientation(); else toast("✅ Balise n°" + (i + 1) + " ! Maintenant la n°" + (ORI.k + 1) + ".");
 }
 function abandonnerOrientation() {
-  if (!ORI) return; const pi = ORI.dom, essai = ORI.essai; ORI = null;
+  if (!ORI) return; const pi = ORI.dom, essai = ORI.essai; ORI = null; oriNet(false);
   if (pi) pi.querySelectorAll(".ori-hud, .ori-b, .ori-fin").forEach(e => e.remove());
   toast(essai ? "🧭 Essai arrêté." : "⏸️ Tu quittes la carte, mais le chrono continue ! Reprends ta course depuis la case du 9.", essai ? undefined : { reste: true });
 }
 
 /* ---------- l'arrivée ---------- */
 async function finirOrientation() {
-  const R = ORI; if (!R) return; R.fin = true;
+  const R = ORI; if (!R) return; R.fin = true; oriNet(false);   // l'arrivée : la barre du haut et son ✕ reviennent
   const s = R.passes[R.passes.length - 1], pi = R.dom;
   if (pi) { pi.querySelectorAll(".ori-b").forEach(e => e.remove()); const h = pi.querySelector(".ori-hud .ori-chr span"); if (h) h.textContent = oriDuree(s); }
   { const t = document.getElementById("toast"); if (t) t.hidden = true; }   // le dernier « ✅ Balise n°5 ! » ne reste pas derrière l'arrivée

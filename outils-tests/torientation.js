@@ -15,7 +15,12 @@
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const PORT = process.env.PORT || 8882, URL = "http://localhost:" + PORT + "/index.html";
 const DOSSIER = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "orientation");
-try { fs.mkdirSync(DOSSIER, { recursive: true }); } catch (e) { /* déjà là */ }
+const DOSSIER_N = process.env.CAPTURES_NET || DOSSIER;
+try { fs.mkdirSync(DOSSIER, { recursive: true }); fs.mkdirSync(DOSSIER_N, { recursive: true }); } catch (e) { /* déjà là */ }
+/** 🧹 écran net (08/12) : pendant la course, ni barre du haut ni son ✕, ni pastilles des pilotes, ni ligne d'état ; le bandeau balise + chrono et son ✕ restent */
+const net = () => { const P = typeof GP_PLEIN !== "undefined" && GP_PLEIN, o = P && P.o, vu = s => [...(o ? o.querySelectorAll(s) : [])].some(e => e.getClientRects().length > 0);
+  const h = o && o.querySelector(".ori-hud"), r = h && h.getBoundingClientRect(), e = document.elementFromPoint(innerWidth * 0.5, innerHeight * 0.4);
+  return o ? { net: o.classList.contains("net"), barre: vu(".gpp-bar"), x: vu(".gpp-fermer"), pastilles: vu(".gp-tags3"), etat: vu(".gp-st"), hud: !!(r && r.width && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight), oriX: vu(".ori-x"), carte: !!(e && e.closest(".gp-scene, .ori-b")) } : null; };
 const NOMS = ["Théo", "Kévin", "Clément", "Devlin"];
 const donnees = session => ({ ok: true, version: 84, genere: "2026-12-13T10:00:00", majTexte: "", enveloppes: ["PEA"], personnes: NOMS.map(nom => ({ nom, rows: [] })),
   marche: { indices: ["S&P 500"], mois: [], resume: [], dateComparaison: null, tauxSansRisque: 0.03, libelleDepuis: "" }, marchesMoi: null, objectifs: [], journal: [], joursModif: 7,
@@ -24,9 +29,9 @@ const donnees = session => ({ ok: true, version: 84, genere: "2026-12-13T10:00:0
 let nOk = 0, nKo = 0;
 const ok = (c, m, d) => { if (c) { nOk++; console.log("OUI " + m); } else { nKo++; console.log("NON " + m + (d !== undefined ? " → " + JSON.stringify(d).slice(0, 300) : "")); } };
 
-async function course(b, sombre, nouveaux, role) {
-  const th = (sombre ? "sombre" : "clair") + (role === "admin" ? " · admin" : "") + (nouveaux.length ? "" : " · bascule fermée");
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", colorScheme: sombre ? "dark" : "light" }), p = await ctx.newPage(), err = [], envois = [];
+async function course(b, sombre, nouveaux, role, vp) {
+  const th = (sombre ? "sombre" : "clair") + (role === "admin" ? " · admin" : "") + (nouveaux.length ? "" : " · bascule fermée") + (vp ? " · paysage " + vp.w + "×" + vp.h : "");
+  const ctx = await b.newContext({ viewport: { width: vp ? vp.w : 390, height: vp ? vp.h : 844 }, deviceScaleFactor: vp ? 2 : 1, serviceWorkers: "block", colorScheme: sombre ? "dark" : "light" }), p = await ctx.newPage(), err = [], envois = [];
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
   const srv = { t0: 0, mes: {} };   // faux serveur : UNE course par pilote (2e départ = reprise, même jeton, temps écoulé), mon temps après l'arrivée
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}"); envois.push(c);
@@ -81,6 +86,7 @@ async function course(b, sombre, nouveaux, role) {
   ok(envois.some(e => e.action === "avent" && e.op === "debut" && e.jeu === "orientation"), th + " · « Partir » demande le départ au serveur (jeton)");
   ok(d.ori && d.hud && d.n === 6 && d.k === 0 && d.mode === "helico" && d.circ === "abudhabi", th + " · Visite 3D de l'Atelier du Père Noël, bandeau « Balise 1/6 » + chrono", d);
   ok(/Balise\s*1\s*\/6/.test(d.hudT.replace(/\n/g, " ")), th + " · le bandeau dit Balise 1/6", d.hudT);
+  { const n = await p.evaluate(net); ok(n && n.net && !n.barre && !n.x && !n.pastilles && !n.etat && n.hud && n.oriX && n.carte, th + " · 🧹 écran net pendant la course : ni barre du haut ni ✕ du plein écran, ni pastilles, ni ligne d'état ; le bandeau balise + chrono et son ✕ restent, la carte reçoit les gestes", n); }
 
   if (role === "admin" && !nouveaux.length) {
     const e = await p.evaluate(() => ({ essai: ORI && ORI.essai, ap: !!document.querySelector(".ori-ap") }));
@@ -115,18 +121,20 @@ async function course(b, sombre, nouveaux, role) {
     ok(!l.vu && !(l.op > 0), th + " · balise n°" + (i + 1) + " invisible de loin (zoom moyen, pile au-dessus d'elle)", l);
     const v = await voir(i);
     ok(v.vu && v.num && v.pe === "auto" && v.dans && v.n === String(i + 1), th + " · balise n°" + (i + 1) + " trouvée par le robot : visible, numérotée, touchable", v);
-    if (i === 2) await p.screenshot({ path: path.join(DOSSIER, "2-balise-" + th.split(" ")[0] + ".png") });
+    if (i === 2) { await p.screenshot({ path: path.join(DOSSIER, "2-balise-" + th.split(" ")[0] + ".png") }); await p.screenshot({ path: path.join(DOSSIER_N, "orientation-course-" + (vp ? "paysage-" : "portrait-") + th.split(" ")[0] + ".png") }); }
     const k = await touche(i); if (i < 5) ok(k === i + 1, th + " · balise n°" + (i + 1) + " validée", k);
     if (i === 1) {   // ⚠️ on quitte en route : le chrono continue, et on reprend à la balise n°3
       const avant = await p.evaluate(() => ORI.passes[1]);
       await p.click(".ori-x"); await p.waitForTimeout(400);
       const q = await p.evaluate(() => ({ ori: ORI, t: (document.getElementById("toast") || {}).innerText || "" }));
       ok(q.ori === null && /chrono continue/.test(q.t), th + " · ✕ en route : on quitte la carte, « le chrono continue »", q.t);
+      { const n = await p.evaluate(net); ok(!n || (!n.net && n.barre && n.x), th + " · 🧹 course quittée : la barre du haut et son ✕ reviennent", n); }
       await p.evaluate(() => { try { if (GP_PLEIN) fermerPleinGP(); } catch (e) { } ouvrirCaseAvent(9); }); await p.waitForTimeout(3500);
       const cs = await p.evaluate(() => { const o = document.querySelector(".av-case"); return o ? o.innerText : ""; });
       ok(/Reprendre ma course/.test(cs) && /chrono tourne/.test(cs), th + " · la case propose « Reprendre ma course (le chrono tourne) »", cs.slice(0, 200));
       await p.click("[data-ori-partir]"); await p.waitForTimeout(5000);
       ok(!(await p.evaluate(() => !!document.querySelector(".une-conf"))), th + " · reprise : pas de nouvelle confirmation");
+      { const n = await p.evaluate(net); ok(n && n.net && !n.barre && n.hud, th + " · 🧹 reprise : de nouveau l'écran net", n); }
       const rp = await p.evaluate(() => ({ k: ORI && ORI.k, n: ORI && ORI.passes.length, t: oriEcoule(), j: ORI && ORI.jeton }));
       ok(rp.k === 2 && rp.n === 2 && rp.t > avant + 3 && rp.j === "JETON-TEST", th + " · reprise : même course (même jeton), balises 1 et 2 gardées, le chrono a continué (" + (rp.t || 0).toFixed(1) + " s)", rp);
     }
@@ -135,13 +143,14 @@ async function course(b, sombre, nouveaux, role) {
   const f = await p.evaluate(() => { const o = document.querySelector(".ori-fin"); const ms = window.__oriMs.slice().sort((a, b) => a - b);
     return { fin: !!o, t: o ? o.innerText : "", moy: ms.reduce((s, x) => s + x, 0) / ms.length, p95: ms[Math.floor(ms.length * .95)], n: ms.length }; });
   ok(f.fin && /Arrivée/.test(f.t) && !/Rejouer/.test(f.t) && /Calendrier/.test(f.t), th + " · panneau « Arrivée » : seulement « Calendrier », plus de « Rejouer »", f.t.slice(0, 200));
+  { const n = await p.evaluate(net); ok(n && !n.net && n.barre && n.x, th + " · 🧹 arrivée : la barre du haut et son ✕ reviennent", n); }
   const tst = await p.evaluate(() => { const t = document.getElementById("toast"); return t ? t.hidden || getComputedStyle(t).display === "none" : true; });
   ok(tst, th + " · à l'arrivée, le message « Balise n°5 ! » ne reste pas affiché derrière");
   const sc = envois.find(e => e.action === "avent" && e.op === "score" && e.jeu === "orientation");
   ok(sc && sc.jeton === "JETON-TEST" && Array.isArray(sc.passes) && sc.passes.length === 6 && sc.passes.every((x, i) => i === 0 || x >= sc.passes[i - 1]) && sc.score === sc.passes[5],
     th + " · score envoyé : jeton, 6 passages croissants, temps = dernier passage", sc && { s: sc.score, n: sc.passes && sc.passes.length });
   ok(f.n > 50 && f.moy < 1.5 && f.p95 < 4, th + " · fluidité : calcul des balises léger à chaque image (moyenne " + (f.moy || 0).toFixed(2) + " ms, 95 % sous " + (f.p95 || 0).toFixed(2) + " ms, " + f.n + " images)", f);
-  await p.screenshot({ path: path.join(DOSSIER, "3-arrivee-" + th.split(" ")[0] + ".png") });
+  await p.screenshot({ path: path.join(DOSSIER, "3-arrivee-" + th.split(" ")[0] + ".png") }); await p.screenshot({ path: path.join(DOSSIER_N, "orientation-arrivee-" + (vp ? "paysage-" : "portrait-") + th.split(" ")[0] + ".png") });
 
   // 7 bis. cadence de la Visite avec la course (rejouer, puis mesurer les images pendant un déplacement)
   const ips = await p.evaluate(async () => { const a = GP_INST.api; a.camera("helico"); await new Promise(r => setTimeout(r, 800));
@@ -166,6 +175,7 @@ async function course(b, sombre, nouveaux, role) {
   await course(b, false, [], "perso"); await course(b, true, [], "perso");   // bascule fermée : un joueur garde les potins
   await course(b, false, [], "admin");                                     // bascule fermée : l'admin fait un essai
   await course(b, false, [9], "perso"); await course(b, true, [9], "perso"); // bascule ouverte : la vraie course
+  await course(b, false, [9], "perso", { w: 844, h: 390 }); await course(b, true, [9], "perso", { w: 844, h: 390 });   // 🧹 08/12 : en paysage, écran net
   await b.close();
   console.log(nKo ? "\n✗ " + nKo + " contrôle(s) en échec" : "\n✓ Tout est OUI (" + nOk + " contrôles). Captures : " + DOSSIER);
   process.exit(nKo ? 1 : 0);

@@ -31,7 +31,7 @@ function etat() {
   const GRANDS = { 202701: ["ver", "🪱", "Chevaucher le ver", "js/12-ver.js", "Ver.js", "tver.js"], 202702: ["hibou", "🦉", "Le hibou postal", "js/13-hibou.js", "Hibou.js", "thibou.js"],
     202703: ["croquet", "🦩", "Le croquet de la Reine", "js/14-croquet.js", "Croquet.js", "tcroquet.js"], 202704: ["anneau", "💍", "L'Anneau invisible", "js/15-anneau.js", "Anneau.js", "tanneau.js"],
     202705: ["montagnes", "🪨", "Les montagnes flottantes", "js/16-montagnes.js", "Montagnes.js", "tmontagnes.js"], 202706: ["croiseur", "🚀", "L'assaut du croiseur", "js/26-croiseur.js", "Croiseur.js", "tcroiseur.js"], 202707: ["coupdefeu", "🍳", "Le coup de feu", "js/27-coup-de-feu.js", "CoupDeFeu.js", "tcoupdefeu.js"],
-    202708: ["envers", "🔦", "Le grand jeu d'août", "", "", ""], 202709: ["odyssee", "⛵", "Le grand jeu de septembre", "", "", ""],
+    202708: ["envers", "🔦", "Le grand jeu d'août", "", "", ""], 202709: ["traversee", "⛵", "La traversée", "js/29-traversee.js", "Traversee.js", "ttraversee.js"],
     202710: ["ticket", "🎫", "Le ticket d'or", "js/10-avent.js", "TicketsOr.js", "tticket.js"], 202711: ["titans", "⚡", "Le grand jeu de novembre", "", "", ""] };
   Object.keys(GRANDS).forEach(m => { const [id, ico, nom, client, srv, test] = GRANDS[m], manque = [];
     if (!client || !existe(path.join(R, client))) manque.push("jeu 2D");

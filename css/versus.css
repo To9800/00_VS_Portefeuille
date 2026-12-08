@@ -1853,14 +1853,14 @@ details.ex-bloc > summary .ex-niv small::after { content: " ▾"; } details.ex-b
 .ori-dep-ap { font-size: 12px; color: #CFE3FF; }
 .ori-dep .btn-row, .ori-err .btn-row, .ori-voile .btn-row { justify-content: center; margin-top: 10px; gap: 10px; flex-wrap: wrap; }
 .ori-dep .btn.ghost, .ori-err .btn.ghost { background: rgba(255,255,255,.12); color: #fff; border-color: rgba(255,255,255,.25); }
-.ori-go { position: absolute; left: 50%; top: 40%; z-index: 7; transform: translate(-50%,-50%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 132px; height: 132px; border: 4px solid rgba(255,255,255,.9); border-radius: 50%; background: #FF6A13; color: #fff; font: 800 52px/1 var(--f-text); box-shadow: 0 8px 28px rgba(0,0,0,.45); cursor: pointer; touch-action: manipulation; }
-.ori-go small { font: 800 15px/1.1 var(--f-text); text-align: center; max-width: 110px; }
-.ori-go:disabled { background: rgba(10,14,24,.85); font-size: 34px; cursor: default; }
-.ori-go:disabled small { font-weight: 600; font-size: 12.5px; }
-.ori-go:not(:disabled) { animation: ori-go 1.6s ease-in-out infinite; }
+button.ori-go { position: absolute; left: 50%; top: 40%; z-index: 7; transform: translate(-50%,-50%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 132px; height: 132px; border: 4px solid rgba(255,255,255,.9); border-radius: 50%; background: #FF6A13; color: #fff; font: 800 52px/1 var(--f-text); box-shadow: 0 8px 28px rgba(0,0,0,.45); cursor: pointer; touch-action: manipulation; }
+button.ori-go small { font: 800 15px/1.1 var(--f-text); text-align: center; max-width: 110px; }
+button.ori-go:disabled { background: rgba(10,14,24,.85); font-size: 34px; cursor: default; }
+button.ori-go:disabled small { font-weight: 600; font-size: 12.5px; }
+button.ori-go:not(:disabled) { animation: ori-go 1.6s ease-in-out infinite; }
 @keyframes ori-go { 0%, 100% { box-shadow: 0 8px 28px rgba(0,0,0,.45), 0 0 0 0 rgba(255,106,19,.55); } 50% { box-shadow: 0 8px 28px rgba(0,0,0,.45), 0 0 0 16px rgba(255,106,19,0); } }
-@media (orientation: landscape) and (max-height: 500px) { .ori-go { top: 34%; width: 104px; height: 104px; font-size: 40px; } .ori-dep { width: min(520px, calc(100% - 24px)); } }
-@media (prefers-reduced-motion: reduce) { .ori-go:not(:disabled) { animation: none; } }
+@media (orientation: landscape) and (max-height: 500px) { button.ori-go { top: 34%; width: 104px; height: 104px; font-size: 40px; } .ori-dep { width: min(520px, calc(100% - 24px)); } }
+@media (prefers-reduced-motion: reduce) { button.ori-go:not(:disabled) { animation: none; } }
 .ori-voile { position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 24px; box-sizing: border-box; background: #0B0F18; color: #F7F1E6; text-align: center; font: 500 14px/1.45 var(--f-text); touch-action: none; }
 .ori-voile p { margin: 6px 0 0; max-width: 340px; }
 .ori-voile-t { font: 800 26px/1.2 var(--f-titre, var(--f-text)); color: #FFD27A; }
@@ -1869,6 +1869,18 @@ details.ex-bloc > summary .ex-niv small::after { content: " ▾"; } details.ex-b
 .gp-piste.ori-enpause .ori-b, .gp-piste.ori-enpause .ori-hud .ori-p { pointer-events: none !important; }
 .gp-piste.ori-enpause .ori-b { opacity: 0 !important; }
 .gp-piste.ori-enpause .ori-hud { z-index: 9; }
+/* 💡 08/12/2026 (Théo) · les indices : grand cercle jaune au sol (30 s de recherche), puis petit cercle orange (75 s) ; bandeau au-dessus du bandeau balise/chrono ; rien en pause */
+.ori-zone { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 3; overflow: visible; pointer-events: none; }
+.ori-zone path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.ori-zone .ori-z1 { fill: rgba(255,214,77,.13); stroke: #FFD24D; stroke-width: 3; stroke-dasharray: 10 7; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); animation: ori-zp 2.4s ease-in-out infinite; }
+.ori-zone .ori-z2 { fill: rgba(255,106,19,.18); stroke: #FF6A13; stroke-width: 3.5; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); animation: ori-zp 1.8s ease-in-out infinite; }
+@keyframes ori-zp { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+.ori-ind { position: absolute; left: 10px; bottom: 104px; z-index: 6; max-width: calc(100% - 20px); box-sizing: border-box; padding: 6px 10px; border-radius: 12px; background: rgba(8,10,14,.78); color: #FFF4DE; font: 600 13.5px/1.3 var(--f-text); box-shadow: 0 2px 8px rgba(0,0,0,.35); pointer-events: none; }
+.ori-ind .ori-i1 { color: #FFD24D; }
+.ori-ind .ori-i2 { color: #FF9A55; }
+.gp-plein.net .ori-ind { bottom: calc(env(safe-area-inset-bottom, 0px) + 54px); left: calc(env(safe-area-inset-left, 0px) + 10px); }
+.gp-piste.ori-enpause :is(.ori-zone, .ori-ind) { display: none !important; }
+@media (prefers-reduced-motion: reduce) { .ori-zone path { animation: none !important; } }
 .gp-piste.ori-erreur :is(.ori-dep, .ori-go) { display: none; }
 .gp-piste.ori-erreur .gp-scene { visibility: hidden; }   /* carte 3D coupée : fond sombre et le message, jamais une page blanche */   /* en pause : le bandeau (chrono figé, ✕) reste par-dessus le voile */
 

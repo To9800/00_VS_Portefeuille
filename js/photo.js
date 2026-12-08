@@ -10,15 +10,15 @@
    Noël 2026 : case 13 de l'Avent. La photo se prend sur la carte du Podium (vue 📺 Visite en 3D) : une barre « 📸 Prendre la photo » s'y pose.
    Jamais un montant ; jamais un nom d'auteur avant le résultat (le serveur ne l'envoie pas).
    ============================================================ */
-let PHOTO = null, PHOTO_T = 0, PHOTO_MODE = null, PHOTO_CP = null, PHOTO_CP_T = 0;
+let PHOTO = null, PHOTO_ERR = "", PHOTO_T = 0, PHOTO_MODE = null, PHOTO_CP = null, PHOTO_CP_T = 0;
 const PHOTO_IMG = {}, PHOTO_VOTE = { id: "", l: [] };
 const PH_MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 function phDate(j) { return (j % 100 === 1 ? "1er" : j % 100) + " " + PH_MOIS[Math.floor(j / 100) % 100 - 1]; }
 function phMois(m) { return PH_MOIS[m % 100 - 1] + " " + Math.floor(m / 100); }
 async function photoCharger(force) {
   if (!force && PHOTO && Date.now() - PHOTO_T < 15000) return PHOTO;
-  const r = await posterAdmin({ action: "photo", op: "etat" }).catch(() => null);
-  if (r && r.ok) { PHOTO = r.photo || null; PHOTO_T = Date.now(); }
+  const r = await posterAdmin({ action: "photo", op: "etat" }, 15000).catch(e => ({ ok: false, message: e && e.message }));   // 08/12 (Théo : « chargement infini ») : 15 s au plus, et la vraie cause gardée
+  if (r && r.ok) { PHOTO = r.photo || null; PHOTO_T = Date.now(); PHOTO_ERR = ""; } else PHOTO_ERR = (r && r.message) || "";
   return PHOTO;
 }
 async function photoImage(id, tok) {
@@ -34,16 +34,22 @@ function photoRemplir(z, id) {
 /* ---------- la case du calendrier ---------- */
 function photoMonter(zone) {
   if (!zone) return null;
-  zone.innerHTML = '<p class="ph-att">📸 Chargement du concours…</p>';
-  photoCharger(true).then(P => { if (zone.isConnected) photoRendre(zone, P); });
-  zone.addEventListener("click", e => photoClic(e, zone));
+  const charger = () => {   // 08/12 (Théo : « chargement infini ») : jamais bloqué sur « Chargement » ; l'essai admin est là tout de suite (il n'a pas besoin du serveur)
+    zone.innerHTML = '<p class="ph-att">📸 Chargement du concours…</p>' + htmlPhotoEssai();
+    photoCharger(true).then(P => { if (zone.isConnected) photoRendre(zone, P); }).catch(e => {
+      if (zone.isConnected) zone.innerHTML = '<p class="ph-att">📴 Le concours photo n\'a pas pu s\'afficher.</p><p class="ph-quand"><button class="btn ghost" type="button" data-ph-reessayer>🔁 Réessayer</button></p>' + htmlPhotoEssai();
+      setTimeout(() => { throw e; }, 0);   // 🩺 le mouchard la voit
+    });
+  };
+  charger();
+  zone.addEventListener("click", e => { if (e.target.closest("[data-ph-reessayer]")) { charger(); return; } photoClic(e, zone); });
   return { stop() { } };
 }
 /** une horloge aaaammjjhhmm : « 24 décembre à 20 h » */
 function phHeure(t) { const j = Math.floor(t / 10000), h = Math.floor(t / 100) % 100, m = t % 100; return phDate(j) + " à " + h + " h" + (m ? " " + String(m).padStart(2, "0") : ""); }
 function photoCompteTxt(c, quoi) { return c.n + " " + quoi + (c.n > 1 ? "s" : "") + " sur " + c.sur; }
 function photoRendre(zone, P) {
-  if (!P) { zone.innerHTML = '<p class="ph-att">📴 Le concours photo n\'a pas pu se charger : réessaie dans un instant.</p>' + htmlPhotoEssai(); return; }
+  if (!P) { zone.innerHTML = '<p class="ph-att">📴 Le concours photo n\'a pas pu se charger.' + (PHOTO_ERR ? " " + esc(PHOTO_ERR) : "") + '</p><p class="ph-quand"><button class="btn ghost" type="button" data-ph-reessayer>🔁 Réessayer</button></p>' + htmlPhotoEssai(); return; }
   const c = P.compte || { photos: P.nb || 0, votes: 0, sur: 5 }, regle = '<p class="ph-regle">Chaque vote donne ' + P.points[0] + " pts de vote à sa photo préférée, " + P.points[1] + " à la 2e, " + P.points[2] + " à la 3e, " + P.points[3] + " à la 4e · la photo qui a le plus de pts de vote gagne · il faut avoir voté pour gagner · ⚖️ égalité en tête : une finale entre les photos à égalité (les autres choisissent leur préférée), encore à égalité : ex aequo · 🏆 le gagnant : +" + P.bonus + " points" + (P.avent ? " dans la course au roi de Noël" : "") + ".</p>";
   let h = "";
   if (P.phase === "avant") h = '<p class="ph-t">Le concours photo ouvre le ' + phDate(P.dates.photoDe) + ".</p>";

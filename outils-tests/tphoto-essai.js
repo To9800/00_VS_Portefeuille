@@ -32,6 +32,8 @@ async function page(b, o) {
       if (c.op === "image") rep = { ok: true, id: c.id, tok: c.tok, image: VRAIE };
       else if (c.op === "cartes") rep = { ok: true, cartes: [] };
       else if (c.op === "envoyer" || c.op === "voter") rep = { ok: false, message: "NE DEVAIT PAS PARTIR" };
+      else if (o.panne) rep = { ok: false, message: "Serveur occupé." };
+      else if (o.lent) { setTimeout(() => r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, photo: VUES.avant }) }).catch(() => { }), 17000); return; }
       else rep = { ok: true, photo: JSON.parse(JSON.stringify(VUES[o.vue || "avant"])) };
     } else if (c.action === "avent" && c.op === "historique") rep = { ok: true, historique: { courant: null, archives: [] } };
     else if (c.action === "avent") rep = { ok: true, ouvert: true, aujourdhui: +(o.quand || "2026-12-08").slice(0, 10).replace(/-/g, ""), cases: o.ouverte ? [13] : [], classements: {}, roi: [], mes: {}, photoBonus: {}, nouveaux: o.nouveaux || [] };
@@ -120,6 +122,16 @@ const serveurTouche = posts => posts.filter(c => c.action === "photo" && (c.op =
     const apres = await p.evaluate(() => JSON.stringify({ id: PHOTO.id, moi: PHOTO.moi, img: Object.keys(PHOTO_IMG) }));
     ok(avant === apres && !serveurTouche(posts).length, "après un essai complet : vraie photo et cache intacts, aucun « envoyer »/« voter » parti", { avant, apres });
     ok(!err.length, "0 erreur JS (essai après le 13)", err); await ctx.close(); }
+  // 3 · jamais « Chargement… » à l'infini (Théo, 08/12) : serveur en panne, puis serveur trop lent (> 15 s)
+  { const { ctx, p, err } = await page(b, { session: { role: "admin" }, adminOn: true, panne: true });
+    await ouvrir13(p, true); const t = await p.textContent(".ph-zone");
+    ok(!/Chargement/.test(t) && /pas pu se charger/.test(t) && /Serveur occupé/.test(t) && await p.isVisible("[data-ph-reessayer]") && await p.isVisible("[data-ph-essai]"), "serveur en panne : la cause, « 🔁 Réessayer » et l'essai admin (plus de chargement infini)", t.slice(0, 200));
+    ok(!err.length, "0 erreur JS (panne)", err); await ctx.close(); }
+  { const { ctx, p } = await page(b, { session: { role: "admin" }, adminOn: true, lent: true });
+    await ouvrir13(p, true); ok(await p.isVisible("[data-ph-essai]"), "pendant le chargement : l'essai admin est déjà là");
+    await p.waitForTimeout(16500); const t = await p.textContent(".ph-zone");
+    ok(!/Chargement/.test(t) && /Délai dépassé/.test(t) && await p.isVisible("[data-ph-reessayer]"), "serveur trop lent : au bout de 15 s, « Délai dépassé » et « Réessayer »", t.slice(0, 200));
+    await ctx.close(); }
   await b.close();
   console.log(ko ? "\n✗ " + ko + " NON" : "\nTout est OUI (" + NAV + ")");
   process.exit(ko ? 1 : 0);

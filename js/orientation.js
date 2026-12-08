@@ -53,8 +53,29 @@ function htmlCaseOrientation(c) {
     (aventApercu() ? '<p class="ori-ex">👁️ Aperçu : balises d\'exemple inventées, rien n\'est envoyé.</p>' : '<div class="av-clas" data-jeu="' + c.jeu + '">' + htmlClassementAvent(c.jeu) + "</div>");
 }
 function brancherCaseOrientation(o, c) {
-  const b = o.querySelector("[data-ori-partir]"); if (b) b.addEventListener("click", () => lancerOrientation(c.jeu, b));
+  const b = o.querySelector("[data-ori-partir]"); if (b) b.addEventListener("click", async () => {
+    const premier = !(aventApercu() || oriFermee(c.jeu)) && !oriCourseLue(c.jeu);   // ⚠️ la vraie course, pas encore partie : on confirme d'abord
+    if (premier && !(await confirmerUneSeule({ quoi: "une fois parti, ta course compte, même si tu t'arrêtes en route.", chrono: "Le chrono ne s'arrête qu'à la dernière balise : impossible de le mettre en pause.", oui: "🧭 Je suis prêt, je pars" }))) return;
+    lancerOrientation(c.jeu, b); });
   const r = o.querySelector("[data-ori-renvoyer]"); if (r) r.addEventListener("click", () => renvoyerOrientation(c.jeu, r));
+}
+
+/* ---------- ⚠️ la confirmation avant un jeu à une seule tentative (orientation, enquête) : résout true (je pars) ou false ---------- */
+function confirmerUneSeule(A) {
+  return new Promise(ok => {
+    document.querySelectorAll(".une-conf").forEach(x => x.remove());
+    const o = document.createElement("div"); o.className = "regles aide-conf une-conf"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Une seule tentative");
+    o.innerHTML = '<div class="rg-c"><div class="rg-h"><b>⚠️ Une seule tentative</b><button class="icon-btn rg-x" type="button" aria-label="Fermer">✕</button></div><div class="rg-corps">' +
+      '<p class="uc-fort">Pas de deuxième chance : ' + A.quoi + "</p>" +
+      '<ul class="uc-l"><li>⏱️ ' + A.chrono + "</li><li>🧘 Mets-toi au calme : pas entre deux réunions, pas dans le métro.</li><li>📶 Vérifie ton réseau et ta batterie.</li></ul>" +
+      '<div class="btn-row"><button class="btn ghost" type="button" data-uc="non">⏳ Plus tard</button><button class="btn acc" type="button" data-uc="oui">' + A.oui + "</button></div></div></div>";
+    hoteFenetre().appendChild(o);
+    let fini = false; const fin = v => { if (fini) return; fini = true; o.remove(); ok(v); };
+    o.querySelector(".rg-x").addEventListener("click", () => fin(false)); o.addEventListener("click", ev => { if (ev.target === o) fin(false); });
+    o.addEventListener("keydown", ev => { if (ev.key === "Escape") fin(false); });
+    o.querySelector('[data-uc="non"]').addEventListener("click", () => fin(false)); o.querySelector('[data-uc="oui"]').addEventListener("click", () => fin(true));
+    o.querySelector('[data-uc="non"]').focus();
+  });
 }
 
 /* ---------- le départ ---------- */

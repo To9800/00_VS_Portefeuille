@@ -185,3 +185,10 @@ Trophées uniques (un seul gagnant au monde, pour toujours), durs à aller cherc
 ## 🏁 2028 (Théo, 07/12/2026) : à faire APRÈS 2026 et 2027, avec un plan fait ensemble
 - Le prototype de Google AI Studio est retiré (« catastrophe »). Tout se refera en code par Claude.
 - À réutiliser : l'essai de carte vivante (neige, aurore, feux, boss qui respire, voitures en éventail, 60 images/s) est dans l'historique Git, commit `f4dad16` (js/rallye2028.js), pour reprendre la technique sans repartir de zéro.
+
+## 🏁 2028-2029 : version légère (Théo, 08/12/2026, remplace le Grand Rallye)
+- **Décision** : on garde ce qui marche (onglets 🏁 Bourse et 🎮 Jeux, règles de la bourse inchangées). Chaque mois : la bourse + **une carte 2D d'un nouvel univers** choisi ensemble. **Pas de mini-jeux** (au pire plus tard, en reprenant des jeux déjà faits avec un autre habillage, si des idées peu coûteuses arrivent).
+- **Noël 2028** : un « patchwork » des jeux de 2026 et 2027 (Avent fait de jeux déjà construits).
+- **2029** : pareil, 12 univers choisis, carte 2D seulement.
+- But : presque rien à construire, se concentrer sur le suivi de la bourse entre amis sur le long terme. Le Grand Rallye (route infinie, plateau) est abandonné pour l'instant.
+- Avant tout ça : finir 2027 (grands jeux, chasse au coffre, Secret Wars), puis relecture complète de l'appli.

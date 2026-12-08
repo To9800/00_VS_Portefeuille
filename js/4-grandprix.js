@@ -1259,7 +1259,7 @@ function annoncerVainqueurTresor() {
   o.innerHTML = '<div class="rv-c cbo-c"><span class="cbo-rayons" aria-hidden="true"></span><span class="tuto-k">🏆 Trésor de ' + esc(mois) + " · résultat définitif</span>" +
     "<h3>" + (noel ? "🎁 Plaque dorée Chercheur de Noël" : "🏆 Éclat doré de " + esc(mois)) + '</h3><p class="cbo-grave"><b>' + esc(v.nom) + "</b>" + (typeof v.s === "number" ? " en " + dureeChrono(v.s) : "") + (palierDe(t, (t.chercheurs || []).find(x => x.nom === v.nom)) ? " · " + PALIERS_TXT[palierDe(t, (t.chercheurs || []).find(x => x.nom === v.nom))] : "") + "</p>" +
     (t.fige ? '<p class="tv-fige">Les ' + nbPilotesTresor(t) + " pilotes ont trouvé : c'est décidé tout de suite !</p>" : "") +
-    '<p class="cbo-flair">' + (v.nom === moi ? "C'est toi, le 1er du classement ! " + (noel ? "La plaque dorée est à toi pour toujours." : "Ton éclat devient or · 🔍 +3 au Flair.") : rgMoi >= 2 && !noel ? "Ton éclat : " + texteMedaille(medailleDe(rgMoi)) + (rgMoi <= 3 ? " · 🔍 +" + (4 - rgMoi) + " au Flair." : ".") : "Moins d'aide, puis le plus petit temps : c'est le 1er du classement qui l'emporte. Rendez-vous au prochain trésor !") + "</p>" +
+    '<p class="cbo-flair">' + (v.nom === moi ? "C'est toi, le 1er du classement ! " + (noel ? "La plaque dorée est à toi pour toujours." : "Ton éclat devient or · 🔍 le Flair est à toi · 🎮 +5 au classement des jeux.") : rgMoi >= 2 && !noel ? "Ton éclat : " + texteMedaille(medailleDe(rgMoi)) + (rgMoi <= 4 ? " · 🎮 +" + [5, 3, 2, 1][rgMoi - 1] + " au classement des jeux." : ".") : "Moins d'aide, puis le plus petit temps : c'est le 1er du classement qui l'emporte. Rendez-vous au prochain trésor !") + "</p>" +
     '<div class="btn-row">' + (noel && v.nom === moi && typeof btnEquiper === "function" ? btnEquiper("plaque", "chercheuror") : "") + '<button class="btn ghost" type="button" data-cb-ok>Génial !</button></div></div>';
   hoteFenetre().appendChild(o);
   const t0 = Date.now(), fermer = () => { o.remove(); try { rendreVue(vueActive()); } catch (er) { } };
@@ -1283,7 +1283,8 @@ function htmlRegleTresor() {
     '<p class="tr-k">🏆 Ce que tu gagnes</p>' +
     (saison ? '<ul class="tr-gains">' + gain("m-or", "🥇", "or") + gain("m-argent", "🥈", "argent") + gain("m-bronze", "🥉", "bronze") + gain("m-fer", '<i class="tc-md tc-n m-fer">4</i>', "fer") + gain("m-pierre", '<i class="tc-md tc-n m-pierre">5</i>', "pierre") + "</ul>" +
         "<p class=\"tr-p\">Le 1er du classement gagne. Ton éclat de la Coupe selon ta place : 1<sup>er</sup> or, 2<sup>e</sup> argent, 3<sup>e</sup> bronze, 4<sup>e</sup> fer, puis pierre. Pas trouvé : rien.</p>" +
-        '<p class="tr-p">🔍 <b>Flair</b> = meilleur chercheur de la saison : 3, 2 et 1 points aux 3 premiers de chaque trésor.</p>'
+        '<p class="tr-p">🎮 Classement des jeux : 5, 3, 2 et 1 points aux 4 premiers.</p>' +
+        '<p class="tr-p">🔍 <b>Flair</b> = le titre du gagnant de la dernière fouille : il le garde jusqu\'à ce qu\'un autre gagne une fouille (aucun point).</p>'
       : '<p class="tr-noel">🎄 Décembre = <b>entraînement</b> : ne compte pas encore pour 2027.</p>' +
         '<ul class="tr-gains">' + gain("m-or", "🎁", "plaque dorée <b>Chercheur de Noël</b> au 1er du classement") + gain("m-plaque", "🎅", "plaque Chercheur de Noël pour chaque trouveur") + "</ul>" +
         '<p class="tr-p">Le 1er du classement gagne. Pas trouvé : rien.</p>') +
@@ -1530,7 +1531,7 @@ function revelerEclat(e, rang, tps) {
   if (window.SONS && SONS.jingle) try { SONS.jingle("garage", "motif"); } catch (er) { /* sans son */ }
 }
 /** Refonte des badges (Théo, 24/11) · le PLUS RAPIDE (v20.74 ; avant : le premier) à trouver le trésor du mois : grande révélation dorée, son nom gravé ;
- *  la trouvaille compte aussi pour le titre du Flair (3 points au plus rapide). Animations réduites : tout s'affiche d'un coup, sans mouvement. */
+ *  le 1er du classement final prend aussi le titre du Flair (Théo, 08/12/2026 : plus de points de chercheur ; la fouille compte au classement 🎮 des jeux). Animations réduites : tout s'affiche d'un coup, sans mouvement. */
 /** v20.62 (Théo) · trésor de décembre 2026 trouvé : la plaque « Chercheur de Noël » (dorée pour le premier). Une ligne, une plaque, rien sur la cachette. */
 function ceremonieChercheurNoel(rang, tps) {
   const chrono = typeof tps === "number", moi = moiVrai() || "", or = rang === 1, id = or && !chrono ? "chercheuror" : "chercheur";   // v20.74 : la version dorée va au PLUS RAPIDE, attribuée le 31/12 à minuit
@@ -1555,7 +1556,7 @@ function ceremonieEclat(e, c, i, tps) {
     "<h3>Éclat de " + esc(e.matiere || "") + "</h3>" + (G ? '<small class="cbo-u">' + G.drap + " " + esc(G.gp) + "</small>" : "") +
     (chrono ? '<p class="cb-tps">⏱️ Trouvé en <b>' + dureeChrono(tps) + "</b> · " + PALIERS_TXT[palierTrouve(e.circuit)] + " · 🥇 1er pour l'instant<small>La place dorée revient au 1er du classement : elle peut changer de main jusqu'à ce que tout le monde ait trouvé, sinon jusqu'à la fin du mois.</small></p>" : "") +
     '<p class="cbo-grave">Gravé à ton nom : <b>' + esc(moi) + "</b></p><p>" + esc(e.texte || "") + "</p>" + (e.symbole ? '<p class="cb-s1">Un signe y est gravé : <b>' + esc(e.symbole) + "</b></p>" : "") +
-    (typeof saisonJouee === "function" && saisonJouee() ? '<p class="cbo-flair">🔍 +3 au score de chercheur (titre du Flair) · aucun point au championnat</p>' : "") +
+    (typeof saisonJouee === "function" && saisonJouee() ? '<p class="cbo-flair">Si tu restes 1er : 🎮 +5 au classement des jeux et 🔍 le titre du Flair · aucun point au championnat</p>' : "") +
     '<div class="btn-row">' + (c ? '<button class="btn acc" type="button" data-cb-voir>Voir la Coupe</button>' : "") + '<button class="btn ghost" type="button" data-cb-ok>Génial !</button></div></div>';
   hoteFenetre().appendChild(o);
   const t0 = Date.now(), fermer = () => o.remove();

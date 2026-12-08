@@ -5,7 +5,7 @@
    - janvier : Kévin +6 % (1er), Théo +2 %, Clément +1 %, Devlin +0,5 %, Nicolas −3 % (dernier)
    - février : Nicolas +7 % (1er, avec un 🎲 Pari gagné contre Kévin, leader au départ du mois), Clément +5,5 %, Théo +1 %, Kévin 0 %, Devlin −2 % (dernier)
    → « Décollage » (+5 % en un mois) : Kévin doré (figé par le serveur), Nicolas et Clément argentés ; Nicolas a 4 pierres du Gant ;
-     la Flamme reste à Kévin (série commencée en janvier, il garde à égalité) ; le Flair à Clément (trésors). */
+     la Flamme reste à Kévin (série commencée en janvier, il garde à égalité) ; le Flair à Théo (gagnant de la dernière fouille ; Théo, 08/12/2026). */
 const { chromium } = require("playwright"), fs = require("fs");
 const DOSSIER = process.env.CAPTURES || require("path").join(require("os").tmpdir(), "versus-badges");
 try { fs.mkdirSync(DOSSIER, { recursive: true }); } catch (e) { /* déjà là */ }
@@ -67,7 +67,7 @@ const deborde = () => [...document.querySelectorAll("#v-trophees *")].filter(x =
     ok(r.nSec === 12 && !r.secretMuet, "12 succès, tous visibles (plus de « secret » muet)" + tag);
     ok(/Kévin/.test(r.decTxt) && r.decRangs[0] === "Kévin" && r.decRangs[1] === "Nicolas,Clément", "« Décollage » réussi par 3 pilotes : Kévin le premier, puis Nicolas et Clément " + JSON.stringify([r.decTxt, r.decRangs]) + tag);
     ok(r.gantCalc === 4 && /Nicolas 4\s*\/6/.test(r.gantNico), "le Gant de Nicolas (construit pour 4 pierres) montre 4 / 6 " + JSON.stringify(r.gantNico) + tag);
-    ok(r.drapeau === r.leader && r.flamme === "Kévin" && r.flair === "Clément", "le Drapeau de tête au leader (" + r.leader + "), la Flamme à Kévin, le Flair à Clément " + JSON.stringify([r.drapeau, r.flamme, r.flair]) + tag);
+    ok(r.drapeau === r.leader && r.flamme === "Kévin" && r.flair === "Théo", "le Drapeau de tête au leader (" + r.leader + "), la Flamme à Kévin, le Flair à Théo (gagnant de la dernière fouille, Djeddah) " + JSON.stringify([r.drapeau, r.flamme, r.flair]) + tag);
     ok(r.titres && /⚔️ Les titres/i.test(r.titres.txt) && /ils se volent/.test(r.titres.txt) && /Drapeau de tête/i.test(r.titres.txt) && r.titres.svg === 3 && !/👑|couronne/i.test(r.titres.txt + r.titres.nav), "« ⚔️ Les titres » (à part) : 3 emblèmes dessinés (🚩 🔥 🔍), aucun 👑 ni « couronne » (réservés au Premier millionnaire)" + tag);
     ok(!r.orphelins.length, "chaque objet de l'écurie se gagne quelque part (monde, succès, Gant, légende ou réserve 2028) " + JSON.stringify(r.orphelins) + tag);
     { const U = Object.fromEntries(r.univ4), A = { singapour: ["livree.chocolat", "klaxon.ouvriers"], interlagos: ["casque.eclaireur", "trainee.cables"], bahrein: ["casque.toque", "plaque.ratatouille"], melbourne: ["livree.carte", "fond.chat"] };

@@ -4,13 +4,14 @@
    viennent du serveur (action « mj »), qui ne les envoie qu'à partir du 1er du mois concerné (ou en aperçu à l'admin).
    L'appli ne garde que : le moteur (chargement, carte du jour, pastille, révélation, cérémonie ; l'onglet Trophées › Mondes lit etatMiniJeu),
    des « peintres » d'écran par type de jeu (MJ_PEINTRES) et des décors dessinés par univers (MJ_DECORS), sans mots.
-   Le ticket d'or d'octobre (js/4-grandprix.js) reste à part : etatMiniJeu("singapour") lit seulement ses gagnants et ses carrés dorés. */
+   Le ticket d'or d'octobre (js/4-grandprix.js) reste à part ; depuis le 08/12/2026, octobre a aussi son grand jeu (🍬 la chaîne de la chocolaterie) :
+   etatMiniJeu("singapour") lit le grand jeu quand le serveur en a un (sinon le ticket d'or seul), et le trophée du monde va à tous si l'un des deux objectifs communs est réussi. */
 let MJ = null, MJ_T = 0, MJ_N = 0, MJ_EN_COURS = null, MJ_GESTE_T = 0, MJ_CARTE = null;   // MJ_GESTE_T : heure du dernier geste réussi ; MJ_CARTE : la carte posée (même détachée par un redessin)
 const MJ_DEBUT = new Date(2027, 0, 1);
 const MJ_MOIS_NOMS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 /** objets d'écurie gagnés par un mini-jeu : « emplacement.id » → mois (aaaamm) ; l'objet reste caché tant que son mois n'a pas commencé */
-const MJ_OBJETS = { "plaque.epice": 202701, "plaque.voliere": 202702, "plaque.cheshire": 202703, "plaque.precieux": 202704, "plaque.eywa": 202705, "plaque.kyber": 202706, "plaque.toquedor": 202707, "plaque.joyce": 202708, "plaque.ithaque": 202709, "plaque.bataillon": 202711 };
-// octobre (Chocolaterie) et décembre (Multivers) : « plaque.chocolat »: 202710 et « plaque.multivers »: 202712, émaux déjà dessinés (js/plaques-email.js) ; à brancher avec le mini-jeu (pas avant : la plaque serait proposée sans jeu pour la gagner).
+const MJ_OBJETS = { "plaque.epice": 202701, "plaque.voliere": 202702, "plaque.cheshire": 202703, "plaque.precieux": 202704, "plaque.eywa": 202705, "plaque.kyber": 202706, "plaque.toquedor": 202707, "plaque.joyce": 202708, "plaque.ithaque": 202709, "plaque.chocolat": 202710, "plaque.bataillon": 202711 };
+// décembre (Multivers) : « plaque.multivers »: 202712, émail déjà dessiné (js/plaques-email.js) ; à brancher avec le mini-jeu (pas avant : la plaque serait proposée sans jeu pour la gagner).
 
 /* vitesse (26/11) : la demande part dès l'ouverture de l'appli (copie du classement à l'écran), en même temps que le classement, sans attendre sa réponse */
 function mjOuvert() { return Date.now() + (typeof AVENT_DECAL === "number" ? AVENT_DECAL : 0) >= MJ_DEBUT.getTime() && typeof SOURCE !== "undefined" && (SOURCE === "api" || SOURCE === "cache") && typeof D !== "undefined" && !!D && !simulation(); }
@@ -281,6 +282,27 @@ function decorFuite(s, u) {
     '<g transform="translate(166 104)"><path d="M-4 0L-5 9M4 0L5 9" stroke="#2E3E6A" stroke-width="3"/><rect x="-6" y="-12" width="12" height="13" rx="4" fill="#C8403A"/><rect x="-4" y="-10" width="8" height="8" rx="2" fill="#2F6A5A"/><circle cy="-15" r="4" fill="#6A3A22"/><circle cx="-1" cy="-8" r="1.6" fill="#FFF6C8"/></g>' +
     '<g fill="#FF7A2A"><circle cx="150" cy="76" r="1.3"/><circle cx="155" cy="76" r="1.3"/></g>' + (p < 4 ? '<g fill="#FF3A6A"><circle cx="300" cy="96" r="1.5"/><circle cx="306" cy="96" r="1.5"/></g>' : "") + "</svg>";
 }
+/** le décor de la carte de la chaîne de la chocolaterie (l'atelier : la machine à bonbons et son hublot, les tubes de verre, les aiguillages dorés,
+ *  quatre boîtes de couleur, la rivière de chocolat) ; les deux vitrines ont 4 étagères : une se remplit à chaque palier commun,
+ *  et au 4e une guirlande s'allume au-dessus de la vitrine pleine */
+function decorChocolaterie(s, u) {
+  const p = Math.max(0, Math.min(4, +s.palier || 0)), C = ["#FF5FA2", "#9A5530", "#2FCB92", "#FFD030", "#6E7BFF"];
+  const etagere = (x, y, n) => '<path d="M' + x + " " + y + "h56" + '" stroke="#7A4A22" stroke-width="2.4"/>' + (p > n ? [0, 1, 2, 3].map(k => '<rect x="' + (x + 3 + k * 13.5) + '" y="' + (y - 11 - (k % 2) * 3) + '" width="10" height="' + (11 + (k % 2) * 3) + '" rx="1.5" fill="' + C[(k + n) % 5] + '" stroke="#2A1208" stroke-width=".6"/>').join("") : "");
+  const vitrine = (x, a) => '<rect x="' + x + '" y="8" width="64" height="74" rx="6" fill="#4A1C12" stroke="' + (p >= 4 ? "#FFD27A" : "#9A6A2A") + '" stroke-width="1.6"/><rect x="' + (x + 4) + '" y="12" width="56" height="66" rx="4" fill="#FFF0DC" fill-opacity=".07"/>' +
+    etagere(x + 4, 44, a) + etagere(x + 4, 74, a + 1) + '<path d="M' + (x + 10) + " 16L" + (x + 22) + ' 70" stroke="#FFF" stroke-opacity=".18" stroke-width="1.4"/>';
+  const tube = "M160 46V62M160 62L112 84M160 62L208 84M112 84L88 98M112 84L136 98M208 84L184 98M208 84L232 98";
+  return '<svg class="mj-deco mj-d10 mj-cho" viewBox="0 0 320 120"><defs><linearGradient id="' + u + 'm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A1430"/><stop offset="1" stop-color="#1E0A16"/></linearGradient>' +
+    '<linearGradient id="' + u + 'r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7A3E1C"/><stop offset="1" stop-color="#3E1A0A"/></linearGradient></defs>' +
+    '<rect width="320" height="120" rx="12" fill="url(#' + u + 'm)"/>' + vitrine(6, 0) + vitrine(250, 2) +
+    (p >= 4 ? '<g>' + Array.from({ length: 16 }, (_, i) => '<circle cx="' + (10 + i * 4 + (i >= 8 ? 212 : 0)) + '" cy="' + (5 + (i % 2)) + '" r="1.4" fill="' + ["#FFD27A", "#FF7AB0", "#7AFFC8", "#8A9CFF"][i % 4] + '"/>').join("") + "</g>" : "") +
+    '<rect x="128" y="6" width="64" height="40" rx="9" fill="#8A2463" stroke="#E3A83A" stroke-width="1.6"/><circle cx="160" cy="25" r="12" fill="#C9902E"/><circle cx="160" cy="25" r="9" fill="#1A0A1E"/>' +
+    '<path d="M154 25a6 6 0 1 0 12 0a6 6 0 1 0 -12 0z" fill="' + C[0] + '" stroke="#A8235E"/><path d="M150 25l-4 -3v6zM170 25l4 -3v6z" fill="#FFD7E8"/>' +
+    '<path d="' + tube + '" stroke="#EBE1FF" stroke-opacity=".22" stroke-width="9" stroke-linecap="round" fill="none"/><path d="' + tube + '" stroke="#1E0C1E" stroke-opacity=".6" stroke-width="6" stroke-linecap="round" fill="none"/>' +
+    '<path d="M160 46V62L208 84L232 98" stroke="#FFE7A0" stroke-opacity=".8" stroke-width="2" fill="none"/>' +
+    [[160, 62], [112, 84], [208, 84]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="5.5" fill="#D9A23A" stroke="#8A5A14"/>').join("") +
+    [88, 136, 184, 232].map((x, i) => '<rect x="' + (x - 17) + '" y="98" width="34" height="16" rx="3" fill="' + C[[0, 3, 1, 2][i]] + '" stroke="#2A1208" stroke-width="1"/><rect x="' + (x - 14) + '" y="100" width="28" height="4" rx="2" fill="#2A1208"/>').join("") +
+    '<path d="M0 114H320V120H0Z" fill="url(#' + u + 'r)"/><path d="M20 116q6 -2 12 0M120 117q6 -2 12 0M250 116q6 -2 12 0" stroke="#FFCE96" stroke-opacity=".4" fill="none"/>' + "</svg>";
+}
 const MJ_PEINTRES = {
   /** « choix du jour » : 2 ou 3 gros boutons, un seul toucher */
   choix: {
@@ -361,6 +383,14 @@ MJ_PEINTRES.croiseur = {
   carte: (C, E, o) => coqueMJ(C, E, o, '<button type="button" class="btn acc mj-croiseur" data-mj-croiseur>🚀 Attaquer le croiseur</button>', ""),
   brancher(el, C, ap) { const b = el.querySelector("[data-mj-croiseur]"); if (b) b.addEventListener("click", () => { if (!ap && !croiseurPourTous()) return; b.disabled = true;
     chargerJeuCroiseur(() => { b.disabled = false; window.__CROISEUR_SANS_ENVOI = !!ap; window.__CROISEUR_C = C; if (window.ouvrirCroiseur) window.ouvrirCroiseur(); }); }); }
+};
+/* 08/12/2026 · le peintre « chocolaterie » (🍬 octobre 2027) : comme la fuite, pas de geste du jour ; le jeu (js/29-chocolaterie.js, canvas 2D) se charge au toucher,
+   rejouable sans limite ; le serveur rejoue chaque partie (gestes + graine du départ) et garde la meilleure. Aperçu admin : window.__CHO_SANS_ENVOI, rien ne part au serveur. */
+function chocolateriePourTous() { return !!(MJ && MJ.courant && MJ.courant.type === "chocolaterie" && mjMoisNum() === MJ.courant.mois); }
+MJ_PEINTRES.chocolaterie = {
+  carte: (C, E, o) => coqueMJ(C, E, o, '<button type="button" class="btn acc mj-chocolaterie" data-mj-cho>🍬 Lancer la chaîne</button>', ""),
+  brancher(el, C, ap) { const b = el.querySelector("[data-mj-cho]"); if (b) b.addEventListener("click", () => { if (!ap && !chocolateriePourTous()) return; b.disabled = true;
+    chargerJeuChocolaterie(() => { b.disabled = false; window.__CHO_SANS_ENVOI = !!ap; window.__CHO_C = C; if (window.ouvrirChocolaterie) window.ouvrirChocolaterie(); }); }); }
 };
 /* 08/12/2026 · le peintre « fuite » (🔦 août 2027) : comme le coup de feu, pas de geste du jour ; le jeu (js/28-fuite.js, canvas 2D) se charge au toucher,
    rejouable sans limite ; le serveur rejoue chaque course (gestes + graine du départ) et garde la plus longue. Aperçu admin : window.__FU_SANS_ENVOI, rien ne part au serveur. */
@@ -495,6 +525,7 @@ const MJ_DECORS = {
       '<path d="M0 120V90Q80 80 160 92T320 88V120Z" fill="#170F14"/><path class="p2" d="M150 120Q160 98 156 86Q170 96 168 120Z" fill="#B8203A" opacity=".8"/>' +
       (s.a ? '<g class="p3" stroke="#4A6B3A" stroke-width="2" fill="none"><path d="M120 120q10 -20 30 -18"/><path d="M200 120q-12 -16 -36 -14"/></g>' : "") + "</svg>";
   },
+    singapour(s, o, u) { return decorChocolaterie(s, u); },   // 🍬 octobre 2027 : l'atelier de la chaîne (une étagère de la vitrine se remplit à chaque palier)
     lasvegas(s, o, u) {
     const x = 30 + Math.min(1, (s.a || 0) / (s.b || 26)) * 236;
     return '<svg class="mj-deco mj-d9' + (s.c ? " e1" : "") + (o.message && s.anim ? " a-" + esc(s.anim) : "") + '" viewBox="0 0 320 120"><defs><linearGradient id="' + u + 'm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7FC8F0"/><stop offset=".55" stop-color="#2E7DB8"/><stop offset="1" stop-color="#14466E"/></linearGradient></defs>' +
@@ -550,7 +581,7 @@ function f1AnnoncesMJ() {
   f1Calculer();
 }
 /** les mini-jeux qu'on rejoue autant qu'on veut (la meilleure partie compte) : pas de « geste par jour » */
-const MJ_REJOUABLES = ["fuite", "coupdefeu", "croiseur", "montagnes", "croquet", "hibou", "anneau", "ver"];
+const MJ_REJOUABLES = ["chocolaterie", "fuite", "coupdefeu", "croiseur", "montagnes", "croquet", "hibou", "anneau", "ver"];
 /** 🎮 08/12/2026 (Théo) : les grands jeux de 2027 donnent des points au classement des jeux (à part du championnat de la Bourse) */
 const MJ_PTS_JX = "Au classement des jeux 🎮 : 5·3·2·1 aux 4 premiers.";
 /** 08/12/2026 (Théo) : « moins long et clair, plus de détails mais cachés ». Coupes faites ici, sur les textes du serveur (jamais modifiés) */
@@ -638,7 +669,6 @@ function ceremonieMJ(r, exemple, apres) {
 
 /* ---------- les meilleurs du mois (titre + objet exclusif doré) ; la vitrine, c'est l'onglet Trophées › 🗺️ Mondes (js/3-podium.js) ---------- */
 function gagnantsMJ(mois) {
-  if (mois === 202710) return typeof gagnantsTicket === "function" ? gagnantsTicket().map(g => g.nom) : [];
   const r = MJ && (MJ.finis || []).find(x => x.mois === mois); return r ? r.gagnants || [] : [];
 }
 /* ---------- pour l'onglet Trophées (sous-onglet « Mondes » : etatMondeMiniJeu dans js/3-podium.js appelle celle-ci) ----------
@@ -655,8 +685,12 @@ function etatMiniJeu(univers, nom) {
   const forme = (etat, ok, g, titre, k, R) => { const pourTous = ok ? tous.slice() : [];
     return { etat, gagne: pourTous.includes(nom), pourTous, meilleur: g && g.length ? { nom: g.join(" et "), txt: titre || "" } : null, meilleurs: g && g.length ? g.slice() : [],
       progression: k && k.objectif ? { p: +k.val || 0, c: +k.objectif, txt: k.txt || (k.val + " / " + k.objectif) } : null, trophee: (R && R.trophee) || null, titre: titre || null, objet: (R && R.objet) || null }; };
-  if (univers === "singapour") {   // octobre : le ticket d'or (TicketsOr.js) et ses carrés dorés
-    const T = typeof TICKETS !== "undefined" ? TICKETS : null; if (!T) return null;
+  if (univers === "singapour") {   // octobre : le grand jeu (🍬 la chaîne) s'il y en a un, et le ticket d'or (TicketsOr.js) avec ses carrés dorés
+    const T = typeof TICKETS !== "undefined" ? TICKETS : null, tk = !!(T && T.carres && T.carres.reussi);
+    const r = MJ && (MJ.finis || []).find(x => x.univers === univers), C = MJ && MJ.courant && MJ.courant.univers === univers ? MJ.courant : null;
+    if (r) { const R = r.recompense || {}; return forme("fini", tk || !!(r.commun && r.commun.reussi), r.gagnants || [], R.titre, r.commun, R); }
+    if (C) { const R = C.recompense || {}, k = (C.etat || {}).commun || null; return forme("en-cours", tk || !!(k && k.reussi), [], R.titre, k, R); }
+    if (!T) return null;
     const k = T.carres;
     return forme(T.fini ? "fini" : T.enCours ? "en-cours" : "a-venir", !!(k && k.reussi), (T.gagnants || []).map(x => x.nom), "Ticket d'or",
       k ? { val: k.total, objectif: k.objectif, txt: k.total + " / " + k.objectif + " carrés dorés" } : null, { trophee: { ico: "🍫", nom: "La Chocolaterie" }, objet: ["plaque", "ticketor"] });
@@ -710,15 +744,15 @@ function prechargerApercuMJAdmin() { if (MJ_AP.pre || !apercuAutorise()) return;
      INVENTÉES par le serveur, puis le jeu en plein écran (même écran d'entrée, choix des fantômes, fantômes d'exemple) avec un petit badge
      « 👁️ Aperçu · rien n'est envoyé » ; le jeu n'envoie rien (window.__<JEU>_SANS_ENVOI, posé par son peintre quand ap est donné) ;
    · ✕ : du jeu à la carte (le ✕ du jeu), de la carte à la liste, de la liste à l'appli ; le bouton retour du téléphone fait pareil (.rg-x).
-   Octobre (pas de grand jeu) : l'aperçu du ticket d'or. Double sécurité apercuAutorise ; un mois dont l'aperçu a disparu (apercuVisible) ne s'ouvre plus.
+   Octobre : le grand jeu (🍬 la chaîne de la chocolaterie) ; l'aperçu du ticket d'or reste dans Réglages (son propre bouton). Double sécurité apercuAutorise ; un mois dont l'aperçu a disparu (apercuVisible) ne s'ouvre plus.
    Test : outils-tests/tapercu-gj.js */
 /** les 12 mois : { mois, ico, nom, pret, visible, ticket } (ADM_MJ de js/admin.js : 4e case = jeu construit ; AW_GROS de js/22-awards.js : le nom du jeu) */
 function gjListe() {
   if (typeof ADM_MJ === "undefined") return [];
   return ADM_MJ.map((m, i) => { const k = 202701 + i, g = typeof AW_GROS !== "undefined" && AW_GROS[k];
-    return { mois: k, ico: m[0], nom: g ? g[1] : i === 9 ? "Le ticket d'or" : "", pret: !!m[3], visible: typeof apercuVisible !== "function" || apercuVisible("mj" + (i + 1)), ticket: i === 9 }; });
+    return { mois: k, ico: m[0], nom: g ? g[1] : i === 9 ? "Le ticket d'or" : "", pret: !!m[3], visible: typeof apercuVisible !== "function" || apercuVisible("mj" + (i + 1)), ticket: i === 9 && !g }; });
 }
-const GJ_OV = ".ver-ov, .hib-ov, .cq-ov, .an-ov, .mt-ov, .cr-ov, .cf-ov, .fu-ov";   // les grands jeux en plein écran (js/12-ver.js … js/16-montagnes.js, js/26-croiseur.js, js/27-coup-de-feu.js)
+const GJ_OV = ".ver-ov, .hib-ov, .cq-ov, .an-ov, .mt-ov, .cr-ov, .cf-ov, .fu-ov, .cho-ov";   // les grands jeux en plein écran (js/12-ver.js … js/16-montagnes.js, js/26-croiseur.js, js/27-coup-de-feu.js)
 const GJ_BADGE = "👁️ Aperçu · rien n'est envoyé";
 /** mois = 0 : la liste ; un mois prêt : directement sa carte (la liste reste derrière le ✕) */
 function apercuMJ(mois) {
@@ -746,7 +780,7 @@ function apercuMJ(mois) {
   /* un mois : sa carte (comme le joueur le jour J), puis le jeu */
   const ouvrirMois = m => {
     const x = gjListe().find(y => y.mois === m); if (!x || !x.pret || !x.visible) return;   // à venir : rien ne s'ouvre
-    if (x.ticket) { if (typeof apercuTicket === "function") apercuTicket(); return; }      // 🎫 octobre : pas de grand jeu, l'aperçu du ticket d'or
+    if (x.ticket) { if (typeof apercuTicket === "function") apercuTicket(); return; }      // 🎫 octobre sans grand jeu (AW_GROS sans 202710) : l'aperçu du ticket d'or
     A.mois = m; A.jour = 1; A.gestes = []; o.dataset.gjMois = m; rendre();
   };
   const titreMois = () => { const x = gjListe().find(y => y.mois === A.mois) || {}; return esc((x.ico || "🎲") + " " + cap(MOIS_L[A.mois % 100 - 1]) + (x.nom ? " · " + x.nom : "")); };
@@ -776,7 +810,7 @@ function apercuMJ(mois) {
     const lendemain = () => !rejouable && A.jour < rep.fin ? [{ mois: A.mois, jour: A.jour + 1, gestes: A.gestes.slice() }] : [];
     const ap = { geste: async g => { const r = await demander({ geste: g }); if (r && r.ok) { A.gestes.push({ jour: A.jour, g: r.g || g }); prechargerApercuMJ(lendemain(), true); } return r; } };
     brancherCarteMJ(zone.firstElementChild, C, ap);
-    zone.addEventListener("click", ev => { if (ev.target.closest && ev.target.closest("[data-mj-ver], [data-mj-hibou], [data-mj-croquet], [data-mj-anneau], [data-mj-montagnes], [data-mj-croiseur], [data-mj-coupdefeu], [data-mj-fuite]")) guetterJeu(); }, true);
+    zone.addEventListener("click", ev => { if (ev.target.closest && ev.target.closest("[data-mj-ver], [data-mj-hibou], [data-mj-croquet], [data-mj-anneau], [data-mj-montagnes], [data-mj-croiseur], [data-mj-coupdefeu], [data-mj-fuite], [data-mj-cho]")) guetterJeu(); }, true);
     o.querySelector("[data-mj-rev]").addEventListener("click", () => revelationMJ(C, false, true));
     const j = o.querySelector("[data-mj-j]"); if (j) j.addEventListener("click", () => { A.jour++; rendre(); });
     o.querySelector("[data-mj-fin]").addEventListener("click", async () => { const r = await demanderApercuMJ({ mois: A.mois, jour: 99, gestes: A.gestes.slice() });

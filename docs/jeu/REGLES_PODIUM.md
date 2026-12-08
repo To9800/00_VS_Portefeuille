@@ -16,9 +16,11 @@ Chaque mois, les pilotes sont classés sur la **performance de leur portefeuille
 
 ## 🏁 Les points du mois
 
-| Place | 1er | 2e | 3e | 4e | 🎯 tu bats le S&P 500 |
-|---|---|---|---|---|---|
-| Points | **6** | **4** | **2** | **0** | **+1** |
+| Place (5 pilotes) | 1er | 2e | 3e | 4e | 5e | 🎯 tu bats le S&P 500 |
+|---|---|---|---|---|---|---|
+| Points | **5** | **3** | **2** | **1** | **0** | **+1** |
+
+À 4 pilotes : **5 · 3 · 2 · 0** (le dernier ne marque pas). **Barème de la saison 2027 (Théo, 08/12/2026)** : le même que le classement des jeux, valable dès janvier 2027. Le tour de chauffe de décembre 2026 garde l'ancien barème (6 · 4 · 2 · 1 · 0 à 5 ; 6 · 4 · 2 · 0 à 4) : on ne change rien en cours de route.
 
 **Points du mois = place + 🎯 + carte du mois (≤ +4) + carte bonus éventuelle (≤ +4) + bonus.** Ex æquo : mêmes points. Un mois ne descend jamais sous 0. Nouveau pilote : il entre en jeu à son premier mois complet (le mois d'ouverture ou du premier versement ne compte pas ; décision de Théo, 24/11/2026). Égalité au championnat : le plus de victoires, puis la meilleure performance cumulée.
 
@@ -53,7 +55,7 @@ Posée face cachée dans le Stand (modifiable jusqu'au dernier jour du mois pré
 
 | Mois | Règle |
 |---|---|
-| 🌑 Le Côté obscur (juin, Bataille spatiale) | le dernier du championnat avant juin : points de place ×2, et **au moins 2** (ex. 2e du mois : 4 × 2 = 8 ; 3e : 2 × 2 = 4 ; dernier du mois : 2 au lieu de 0). Égalité au championnat : le départage habituel (le moins de victoires, puis la moins bonne performance cumulée) désigne un seul dernier |
+| 🌑 Le Côté obscur (juin, Bataille spatiale) | le dernier du championnat avant juin : points de place ×2, et **au moins 2** (ex. 2e du mois : 3 × 2 = 6 ; 3e : 2 × 2 = 4 ; dernier du mois : 2 au lieu de 0). Égalité au championnat : le départage habituel (le moins de victoires, puis la moins bonne performance cumulée) désigne un seul dernier |
 | 🪱 Le Chevaucheur des sables (janvier, Mer de dunes) | le vainqueur du mois : +2 |
 | 🏆🦸 Finale et Rassemblement des héros (décembre, le Multivers) | points de place ×2 pour tout le monde, et le 🎯 vaut +2 |
 | 🗳️ Vote (1er → 31 déc.) | « le coup de la saison » (pas pour soi) : plaque pour le gagnant |

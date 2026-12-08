@@ -115,7 +115,7 @@ function rgFiches(tout) {
   const court = {
     essentiel: s => "<p>Chaque mois, les pilotes sont classés sur la <b>performance en %</b> de leur PEA et de leur assurance-vie (versements neutralisés).</p>" + rgPrendre(s, ".rg-flux") +
       "<p>Saison de janvier à décembre : <b>le plus de points gagne</b>.</p>" + (chauffe ? '<p class="rg-note">🔥 Décembre 2026 = tour de chauffe : tout marche, rien ne compte.</p>' : ""),
-    champ: s => rgPrendre(s, ".rg-bar") + "<p>Ta <b>place du mois</b> donne tes points, <b>+1 🎯</b> si tu bats le " + idx + ". Ta carte et les bonus s'ajoutent.</p>" + rgPrendre(s, ".rg-calc") + "<p>Un mois ne descend jamais sous 0.</p>",
+    champ: s => rgPrendre(s, ".rg-bar") + rgPrendre(s, ".rg-bar-note") + "<p>Ta <b>place du mois</b> donne tes points, <b>+1 🎯</b> si tu bats le " + idx + ". Ta carte et les bonus s'ajoutent.</p>" + rgPrendre(s, ".rg-calc") + "<p>Un mois ne descend jamais sous 0.</p>",
     cartes: s => rgPrendre(s, ".rg-cartes") + rgPrendre(s, ":scope > ul"),   // les règles de htmlRegles telles quelles (dates, carte bonus en plus)
     bonus: s => "<p>Des points en plus de ta place :</p>" + rgPastilles(s),
     speciaux: s => "<p>Certains mois, un <b>mois spécial</b> remplace le piège :</p>" + rgPastilles(s),

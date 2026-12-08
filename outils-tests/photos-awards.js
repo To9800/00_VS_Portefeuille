@@ -3,7 +3,7 @@
    Prend chaque circuit de la galerie admin (ouvrirCircuits2027), en 2D puis en 3D, et écrit img/awards/<circuit>-2d.webp et -3d.webp (960 × 600).
    À relancer si une carte change avant décembre 2027. Fausses données (serveur Google intercepté).
    Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/photos-awards.js  (PORT=…)
-   La photo d'un grand jeu (Awards et carte du grand jeu, 640 × 400) : node outils-tests/photos-awards.js jeu 202706 (voir PHOTOS_JEUX : 202706, 202707, 202708). */
+   La photo d'un grand jeu (Awards et carte du grand jeu, 640 × 400) : node outils-tests/photos-awards.js jeu 202706 (voir PHOTOS_JEUX : 202706, 202707, 202708, 202710). */
 const { chromium } = require("playwright"); const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");
 const PORT = process.env.PORT || 8771, OUT = path.join(__dirname, "..", "img", "awards"), TMP = path.join(require("os").tmpdir(), "versus-awards"); fs.mkdirSync(OUT, { recursive: true }); fs.mkdirSync(TMP, { recursive: true });
 const NOMS = ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"];
@@ -38,7 +38,16 @@ const PHOTOS_JEUX = {
       J.auto = S => { S.pile = 100; const g = a(S); if (g === M.G_ETEINT) return -1; if (!S.lampe) return M.G_ALLUME; return g; }; });
     await p.waitForFunction(() => { const S = __FU().S; return S.noir && !S.envers && S.lampe && S.obj.some(o => o.k === "c" && o.st === 1 && S.t - o.t1 > 14 && S.t - o.t1 < 30) && S.obj.filter(o => o.k === "c" && !o.st && o.d > 0 && o.d < 420 * 16).length >= 2; }, null, { timeout: 60000, polling: 16 });
     await p.evaluate(() => { const J = __FU(); J.auto = () => -1; J.pause = true; }); await p.waitForTimeout(300);
-    return p.evaluate(() => { const J = __FU(), w = 360 * J.s; return { x: J.ox, y: J.oy + 272 * J.s, width: w, height: w / 1.6 }; }); } }
+    return p.evaluate(() => { const J = __FU(), w = 360 * J.s; return { x: J.ox, y: J.oy + 272 * J.s, width: w, height: w / 1.6 }; }); } },
+  /* 🍬 la chaîne de la chocolaterie : en pleine vague (graine fixe), les 4 boîtes de couleur, les aiguillages dorés et leurs flèches, plusieurs bonbons dans les tubes dont un doré */
+  202710: { js: "js/29-chocolaterie.js", async faire(p) {
+    await p.evaluate(() => { window.CHO_SON_OFF = true; window.__CHO_SANS_ENVOI = true; window.__CHO_C = { type: "chocolaterie", contenu: { ico: "🍬", titre: "La chaîne à bonbons" }, etat: { scene: { palier: 2 } } }; ouvrirChocolaterie(); document.querySelector(".cho-go").click(); });
+    await p.addStyleTag({ content: ".cho-hud,.cho-msg,.gj-ap-jeu{display:none!important}" });
+    await p.evaluate(() => { const J = __CHO(), M = __CHO_MOTEUR; J.S.g = M.semer("photo"); __CHO_ALLER(80); J.S.vies = 99; __CHO_PILOTE("parfait", 3); const a = J.auto; J.auto = S => { if (S.suiv && !S.bonbons.some(b => b.k === 1 && !b.st)) S.suiv.k = 1; return a(S); }; });
+    await p.waitForFunction(() => { const S = __CHO().S, M = __CHO_MOTEUR, L = S.bonbons.filter(b => !b.st && b.d > M.LA - 40 * 16);
+      return L.filter(b => b.k !== 1 && b.d > M.LAB - 40 * 16).length >= 1 && L.some(b => b.k === 1 && b.d > M.LAB + 10 * 16 && b.d < M.LT - 25 * 16); }, null, { timeout: 150000, polling: 16 });
+    await p.evaluate(() => { const J = __CHO(); J.auto = () => -1; J.pause = true; J.flots = []; }); await p.waitForTimeout(300);
+    return p.evaluate(() => { const J = __CHO(), w = 360 * J.s; return { x: J.ox, y: J.oy + 386 * J.s, width: w, height: w / 1.6 }; }); } }
 };
 async function photoJeu(b, mois) {
   const J = PHOTOS_JEUX[mois]; if (!J) throw new Error("pas de photo prévue pour " + mois);

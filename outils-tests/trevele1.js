@@ -83,7 +83,7 @@ if (srvOk) {
   ok(er && /Trop tard : le choix du rival de janvier 2027 se jouait jusqu'au 31 décembre inclus\./.test(er.message), "rival refusé le 1/1/2027 à 0 h : « " + (er && er.message) + " »");
   const rp = iso => a(iso, () => S("vsRivauxPublics_", S("vsLireParSaison_", "RIVAUX")));
   ok(rp("2027-11-30T23:59:00+01:00")["2027"]["Kévin"].cache === true && rp("2027-12-01T00:00:00+01:00")["2027"]["Kévin"].r === "Théo", "rival : secret jusqu'au 30/11/2027, révélé le 1/12/2027 à 0 h (révélation de la Finale)");
-  // vote du « coup de la saison » : du 1er au 31 décembre (Théo, 26/11 ; avant : du 2)
+  // vote du « coup de la saison » (serveur seul depuis v22.41 : retiré de l'appli, action gardée inutilisée) : du 1er au 31 décembre (Théo, 26/11 ; avant : du 2)
   const VOTE = [["2027-11-30", "23:59", false], ["2027-12-01", "00:00", true], ["2027-12-31", "23:59", true], ["2028-01-01", "00:00", false]];
   ok(VOTE.every(([j, h, att]) => a(new VraiDate(paris(j, h)).toISOString(), () => S("vsVoteOuvert_", 2027)) === att), "serveur : vote de 2027 fermé le 30/11 à 23 h 59, ouvert du 1/12 à 0 h au 31/12 à 23 h 59, fermé le 1/1");
   const ev = essai(new VraiDate(paris("2027-11-30", "23:59")).toISOString(), () => S("vsVoter_", { personne: "Kévin", saison: 2027, cible: "Théo" }));
@@ -166,11 +166,7 @@ const PERIMES = [/révélées? le 2\b/, /révélé le 2\b/, /du 20 au 1er/, /jus
         if (JSON.stringify(srvO) !== JSON.stringify(appO) || JSON.stringify(srvR) !== JSON.stringify(app.r)) desaccords.push(new VraiDate(inst).toISOString() + " appli " + JSON.stringify([appO, app.r]) + " serveur " + JSON.stringify([srvO, srvR]));
       }
     }
-    const voteKo = [];
-    for (const [j, h, att] of [["2027-11-30", "23:59", false], ["2027-12-01", "00:00", true], ["2027-12-31", "23:59", true], ["2028-01-01", "00:00", false]]) {
-      await p.clock.setFixedTime(new VraiDate(paris(j, h))); NOW = paris(j, h);
-      const v = await p.evaluate(() => voteOuvert(2027)); if (v !== att || ctx.vsVoteOuvert_(2027) !== att) voteKo.push(j + " " + h + " appli " + v + " serveur " + ctx.vsVoteOuvert_(2027)); }
-    ok(!voteKo.length, "vote : appli = serveur, ouvert du 1er au 31 décembre " + voteKo.join(" | "));
+    // v22.41 (Théo, 08/12/2026) : le 🗳️ Coup de la saison est supprimé de l'appli (le serveur garde son action, inutilisée) : plus de contrôle du vote ici
     ok(!desaccords.length, "appli = serveur sur " + n + " instants (23 h 59 et 0 h, heure de Paris, nov. 2026 → mars 2028, février 28 et 29 jours) " + desaccords.slice(0, 3).join(" | "));
     ok(!err.length, "boucle : 0 erreur JS " + JSON.stringify(err)); await c.close();
   }

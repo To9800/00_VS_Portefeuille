@@ -58,7 +58,7 @@ function htmlAwards() {
   if (!AW_ESSAIS) { AW_ESSAIS = 1; setTimeout(awAnnonceUneFois, 900); }
   const fait = AWS.srv && AWS.srv.monVote;
   return '<div><h3 class="s-h3">🏆 Les Versus Awards <small>' + AW.annee + "</small></h3></div>" +
-    '<div class="c-action aw-carte"><p>Vote pour <b>la plus belle carte 2D</b>, <b>la plus belle carte 3D</b> et ton <b>top 3 des grands jeux de l\'année</b>. 3 minutes, anonyme, jusqu\'au 31 décembre. Résultats le 1<sup>er</sup> janvier. <small>(En plus du 🗳️ Coup de la saison, plus bas.)</small></p>' +
+    '<div class="c-action aw-carte"><p>Vote pour <b>la plus belle carte 2D</b>, <b>la plus belle carte 3D</b> et ton <b>top 3 des grands jeux de l\'année</b>. 3 minutes, anonyme, jusqu\'au 31 décembre. Résultats le 1<sup>er</sup> janvier.</p>' +
     '<button class="btn acc" type="button" data-aw-ouvrir>' + (fait ? "✓ Revoir ou changer mon vote" : "🏆 Voter") + "</button></div>";
 }
 let AW_ESSAIS = 0;

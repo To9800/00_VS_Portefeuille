@@ -677,8 +677,10 @@ function vsCrMoteur_() {
     for (let i = 0; i < E.length; i++) {
       const k = E[i];
       if (k === "phase") { const P = PHASES[S.phase]; if (!P) continue; if (S.phase > 1 && J.son) J.son.alarme();
-        if (J.imm && COMMANDANT[S.phase]) { message('<span class="cr-cmd">' + casque + "<em>« " + esc2(COMMANDANT[S.phase]) + " »</em></span>" + esc2(P.bulle), 3.4); if (J.son) J.son.respire(); }
-        else if (S.phase === 1) message("👆 Glisse le doigt pour piloter : ton chasseur tire tout seul<small>" + esc2(P.bulle) + "</small>", 3.4);
+        const cmd = J.imm && COMMANDANT[S.phase] ? '<span class="cr-cmd">' + casque + "<em>« " + esc2(COMMANDANT[S.phase]) + " »</em></span>" : "";   // 🎭 le commandant masqué (allumé 08/12), AU-DESSUS de la consigne
+        if (cmd && J.son) J.son.respire();
+        if (S.phase === 1) message(cmd + "👆 Glisse le doigt pour piloter : ton chasseur tire tout seul<small>" + esc2(P.bulle) + "</small>", 3.4);
+        else if (cmd) message(cmd + esc2(P.bulle), 3.4);
         else message(esc2(P.bulle), 2.8);
         maj(true); }
       else if (k === "surcharge") { message("⚠️ Surcharge " + S.tour + " : le croiseur tire de plus en plus vite !", 2.4); if (J.son) J.son.alarme(); maj(true); }

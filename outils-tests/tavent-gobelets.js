@@ -1,7 +1,8 @@
 /* Test (08/12/2026) · 🎅 « Où est le cadeau ? » (case du 21 décembre) : la montée continue. Fausses données uniquement.
    Théo (08/12/2026) : « j'arrive pas à perdre… c'est toujours la même chose » (3 bonnets, échanges au plancher dès la 7e manche).
-   Désormais : les 5 premières manches inchangées, puis 4 bonnets (6e manche), 5 (11e), deux échanges à la fois de temps en temps (dès la 9e),
-   des échanges un peu plus vifs (0,2 s → 0,15 s de la 7e à la 17e) et toujours 2 échanges de plus par manche.
+   Désormais (version douce choisie par Théo le 08/12) : les 5 premières manches inchangées, puis 4 bonnets (6e manche), 5 (13e), deux échanges
+   à la fois de temps en temps (dès la 10e : 15 %, +3 % par manche, 45 % au plus), des échanges un peu plus vifs (0,2 s → 0,15 s de la 7e à la 20e)
+   et toujours 2 échanges de plus par manche.
    Contrôles :
    1. 👁️ suivi à l'œil, image par image (le vrai code : avPas + avGobEtat, la fonction du dessin), à 60 i/s et à 30 i/s (pasMax) : un suiveur qui
       ne regarde QUE le bonnet le plus proche de celui qu'il suivait à l'image d'avant retrouve TOUJOURS le cadeau, jusqu'à la 30e manche ;
@@ -10,8 +11,8 @@
    3. 🤖 robots (le même modèle « suivre des yeux » que le chat sous les tasses, calé sur les bonnets) : manche de perte médiane de chacun.
    4. 🔑 le serveur (versus/Avent.js, vsAventDureeMin_) ne refuse jamais une vraie partie : la durée minimale qu'il exige reste sous la partie
       la plus rapide possible (jeu parfait, réaction nulle), jusqu'à 40 manches.
-   5. 📸 captures 390 px, clair et sombre : manche 6 (un bonnet de plus) et manches 11 et 15 (5 bonnets, deux échanges à la fois) ; une vraie partie
-      jouée au doigt jusqu'à la 12e manche ; 0 erreur JS.
+   5. 📸 captures 390 px, clair et sombre : manches 6 et 13 (un bonnet de plus) et 10 (deux échanges à la fois) ; une vraie partie
+      jouée au doigt jusqu'à la 13e manche ; 0 erreur JS.
    Serveur local ouvert : python3 -m http.server 8771 &  puis  node outils-tests/tavent-gobelets.js   (PORT=… ; SRV=…/app_scripts/versus ; CAPTURES=…) */
 const { chromium } = require("playwright");
 const vm = require("vm"), fs = require("fs"), path = require("path"), os = require("os");
@@ -51,28 +52,31 @@ async function page(b, sombre) {
   vm.runInContext("const avBorne = (v, a, b) => Math.max(a, Math.min(b, v));\n" + SRC.slice(SRC.indexOf("const AV_GOB_DOUBLE"), SRC.indexOf("/** 📦 v21.71 (chasseur de failles) · le cadeau suivant")) +
     "\nthis.F = { avGobN, avGobDuree, avGobDoubles, avGobPlaces, avGobPas, avDureeEchange, avNouveauMelange };", ctxN);
   const F = ctxN.F, manche = (r, rnd) => { ctxN.Math.random = rnd; const G = { s: { r } }; F.avNouveauMelange(G); const S = G.s; return { S, N: S.N, g: F.avGobPlaces(S.N).g, dur: S.dur, pas: S.sw, d: S.sw.map((_, k) => F.avDureeEchange(S, k)), cad: S.cad }; };
-  { const l = [0, 4, 5, 6, 8, 9, 10, 16, 20, 30].map(r => ({ manche: r + 1, bonnets: F.avGobN(r), echanges: 4 + 2 * r, plusCourt: F.avGobDuree(r), deuxALaFois: F.avGobDoubles(r) }));
+  { const l = [0, 4, 5, 6, 9, 12, 15, 19, 25, 30].map(r => ({ manche: r + 1, bonnets: F.avGobN(r), echanges: 4 + 2 * r, plusCourt: F.avGobDuree(r), deuxALaFois: F.avGobDoubles(r) }));
     console.log("   la montée : " + JSON.stringify(l));
-    ok(F.avGobN(4) === 3 && F.avGobN(5) === 4 && F.avGobN(9) === 4 && F.avGobN(10) === 5 && F.avGobDoubles(7) === 0 && F.avGobDoubles(8) > 0 && Math.abs(F.avGobDuree(6) - .2) < 1e-9 && Math.abs(F.avGobDuree(16) - .15) < 1e-9 && Math.abs(F.avGobDuree(60) - .15) < 1e-9 && F.avGobDuree(60) >= .15 - 1e-9
+    ok(F.avGobN(4) === 3 && F.avGobN(5) === 4 && F.avGobN(11) === 4 && F.avGobN(12) === 5 && F.avGobDoubles(8) === 0 && Math.abs(F.avGobDoubles(9) - .15) < 1e-9 && Math.abs(F.avGobDoubles(40) - .45) < 1e-9 && Math.abs(F.avGobDuree(6) - .2) < 1e-9 && F.avGobDuree(18) > .15 + 1e-9 && Math.abs(F.avGobDuree(19) - .15) < 1e-9 && [7, 10, 14, 18].every(r => F.avGobDuree(r) < F.avGobDuree(r - 1)) && Math.abs(F.avGobDuree(60) - .15) < 1e-9 && F.avGobDuree(60) >= .15 - 1e-9
       && [0, 1, 2, 3, 4].every(r => F.avGobDuree(r) === Math.max(.2, .5 - r * .05)) && F.avGobPlaces(3).x.join() === "70,160,250",
-      "la montée : 3 bonnets (manches 1-5, comme avant : 70, 160, 250), 4 dès la 6e, 5 dès la 11e ; deux échanges à la fois dès la 9e ; le plus court échange 0,2 s (7e) puis 0,15 s (17e), jamais moins", l); }
+      "la montée : 3 bonnets (manches 1-5, comme avant : 70, 160, 250), 4 dès la 6e, 5 dès la 13e ; deux échanges à la fois dès la 10e (15 % puis +3 %/manche, 45 % au plus) ; le plus court échange 0,2 s (7e) puis un peu plus vif à chaque manche jusqu'à 0,15 s (20e), jamais moins", l); }
   { // les mélanges : deux échanges à la fois jamais à cheval ; 5 bonnets au plus ; chaque échange entre deux places différentes
     let nd = 0, bad = 0; for (let i = 0; i < 300; i++) { const rnd = hasard(i + 1); for (let r = 0; r < 30; r++) { const m = manche(r, rnd);
       for (const P of m.pas) { for (const q of P) if (q[0] === q[1] || q[0] < 0 || q[1] >= m.N) bad++;
         if (P.length > 1) { nd++; const [a, b] = P; if (!(Math.max(a[0], a[1]) < Math.min(b[0], b[1]) || Math.max(b[0], b[1]) < Math.min(a[0], a[1]))) bad++; } } } }
     ok(nd > 3000 && bad === 0, "mélanges (300 parties × 30 manches) : " + nd + " pas à deux échanges, jamais à cheval l'un sur l'autre (ils ne se croisent jamais)", { nd, bad }); }
   { // 🤖 robots : à chaque échange où passe « son » bonnet, il le perd avec une probabilité qui grandit avec le nombre de bonnets, la vitesse et les échanges doubles
-    const partie = (o, seed) => { const r = hasard(seed), jeu = hasard(seed * 7919 + 13); let t = 0;
-      for (let k = 0; k < 400; k++) { const m = manche(k, jeu), x = .25 * (.2 / m.dur) ** 1.5 * (m.N - 2) ** 2; let b = m.cad, vrai = m.cad; t += 1.1;
+    // ⚠️ combien un bonnet de plus gêne l'œil n'est pas mesuré : deux modèles, « linéaire » (4 bonnets = 2 × plus d'erreurs, 5 = 3 ×) et « prudent » (4 = 4 ×, 5 = 9 ×)
+    const partie = (o, seed, ex) => { const r = hasard(seed), jeu = hasard(seed * 7919 + 13); let t = 0;
+      for (let k = 0; k < 400; k++) { const m = manche(k, jeu), x = .25 * (.2 / m.dur) ** 1.5 * (m.N - 2) ** ex; let b = m.cad, vrai = m.cad; t += 1.1;
         for (let s = 0; s < m.pas.length; s++) { const P = m.pas[s]; t += m.d[s];
           for (const q of P) if (q[0] === b || q[1] === b) { if (r() >= o.err * x * (P.length > 1 ? 1.5 : 1)) b = q[0] === b ? q[1] : q[0]; break; }
           for (const q of P) if (q[0] === vrai || q[1] === vrai) { vrai = q[0] === vrai ? q[1] : q[0]; break; } }
         t += (o.reac || .6) + r() * .3 + 1.1; if (b !== vrai) return { manche: k + 1, t }; }
       return { manche: 401, t }; };
-    const st = o => { const l = [], d = []; for (let s = 1; s <= 60; s++) { const R = partie(o, s); l.push(R.manche); d.push(R.t); } l.sort((a, b) => a - b); d.sort((a, b) => a - b); return { med: l[30], p90: l[54], max: l[59], s: Math.round(d[30]), au25: l.filter(x => x > 25).length }; };
-    const R = { debutant: st({ err: .12 }), moyen: st({ err: .04 }), bon: st({ err: .008 }), excellent: st({ err: .003 }), oeil: st({ err: .0012, reac: .25 }) };
-    console.log("   robots (manche de perte, 60 parties) : " + JSON.stringify(R));
-    ok(R.debutant.med <= 8 && R.moyen.med <= 10 && R.bon.med >= 8 && R.bon.med <= 14 && R.excellent.max <= 40 && R.oeil.med >= 14 && R.oeil.med <= 25 && R.oeil.au25 <= 20,
+    const st = (o, ex) => { const l = [], d = []; for (let s = 1; s <= 60; s++) { const R = partie(o, s, ex); l.push(R.manche); d.push(R.t); } l.sort((a, b) => a - b); d.sort((a, b) => a - b); return { med: l[30], p90: l[54], max: l[59], s: Math.round(d[30]), au25: l.filter(x => x > 25).length }; };
+    const tous = ex => ({ debutant: st({ err: .12 }, ex), moyen: st({ err: .04 }, ex), bon: st({ err: .008 }, ex), excellent: st({ err: .003 }, ex), oeil: st({ err: .0012, reac: .25 }, ex) });
+    const R = tous(1), Rp = tous(2);
+    console.log("   robots (manche de perte, 60 parties), modèle linéaire : " + JSON.stringify(R) + "\n   modèle prudent : " + JSON.stringify(Rp));
+    ok(R.debutant.med <= 8 && R.moyen.med >= 7 && R.moyen.med <= 11 && R.bon.med >= 13 && R.bon.med <= 18 && R.excellent.med >= 18 && R.excellent.med <= 27 && R.oeil.med >= 26 && R.oeil.max < 400
+      && Rp.debutant.med <= 8 && Rp.bon.med >= 9 && Rp.oeil.med >= 16 && Rp.oeil.max < 400,
       "robots : un débutant perd vers la " + R.debutant.med + "e manche, un moyen vers la " + R.moyen.med + "e, un bon vers la " + R.bon.med + "e, un excellent vers la " + R.excellent.med + "e, un œil presque parfait vers la " + R.oeil.med + "e (au-delà de la 25e : " + R.oeil.au25 + "/60) : plus personne ne joue sans fin", R); }
   { // 🔑 le serveur : la durée minimale qu'il exige pour s manches reste sous la partie la plus rapide possible
     const t = fs.readFileSync(path.join(SRV, "Avent.js"), "utf8"), a = t.indexOf("const VS_AVENT_VITESSE"), b = t.indexOf("function vsAventJetonsLire_");
@@ -125,16 +129,16 @@ async function page(b, sombre) {
     if (!sombre) { // une vraie partie, au doigt, jusqu'à la 12e manche (5 bonnets)
       const r = await p.evaluate(() => new Promise(fin => { const ov = document.querySelector(".av-case"), cv = ov.querySelector("canvas"); let vu = -1; const t0 = performance.now();
         const ev = (type, x, y) => { const b = cv.getBoundingClientRect(); cv.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, clientX: b.left + x * b.width / 320, clientY: b.top + y * b.height / 400, pointerType: "touch", pointerId: 3, isPrimary: true })); };
-        (function image() { const G = ov.jeu.etat(), S = G.s; if (S.r >= 11 || G.fin || performance.now() - t0 > 150000) return fin({ r: S.r, score: G.score, fin: !!G.fin, N: S.N });
+        (function image() { const G = ov.jeu.etat(), S = G.s; if (S.r >= 12 || G.fin || performance.now() - t0 > 200000) return fin({ r: S.r, score: G.score, fin: !!G.fin, N: S.N });
           if (S.ph === "choix" && vu !== S.r) { vu = S.r; const P = avGobPlaces(S.N), x = P.x[S.pos[S.cad]]; ev("pointerdown", x, 240); ev("pointerup", x, 240); }
           requestAnimationFrame(image); })(); }));
-      ok(r.r === 11 && r.score === 11 && !r.fin && r.N === 5, "une vraie partie au doigt (vraie boucle, 390 px) : 11 manches trouvées, la 12e se joue à 5 bonnets", r); }
+      ok(r.r === 12 && r.score === 12 && !r.fin && r.N === 5, "une vraie partie au doigt (vraie boucle, 390 px) : 12 manches trouvées, la 13e se joue à 5 bonnets", r); }
     const a = await fige(5, "montre"); await p.waitForTimeout(150); await p.locator(".av-case .av-carte").screenshot({ path: DOSSIER + "/gobelets-manche-6-un-bonnet-de-plus-" + S_ + ".png" });
-    const c = await fige(10, "melange"); await p.waitForTimeout(150); await p.locator(".av-case .av-carte").screenshot({ path: DOSSIER + "/gobelets-manche-11-cinq-bonnets-" + S_ + ".png" });
-    const d = await fige(14, "melange"); await p.waitForTimeout(150); await p.locator(".av-case .av-carte").screenshot({ path: DOSSIER + "/gobelets-manche-15-deux-a-la-fois-" + S_ + ".png" });
+    const c = await fige(9, "melange"); await p.waitForTimeout(150); await p.locator(".av-case .av-carte").screenshot({ path: DOSSIER + "/gobelets-manche-10-deux-a-la-fois-" + S_ + ".png" });
+    const d = await fige(12, "montre"); await p.waitForTimeout(150); await p.locator(".av-case .av-carte").screenshot({ path: DOSSIER + "/gobelets-manche-13-cinq-bonnets-" + S_ + ".png" });
     await dege();
     const deb = await p.evaluate(() => { const l = []; document.querySelectorAll("body *").forEach(e => { const r = e.getBoundingClientRect(); if (r.width && (r.right > innerWidth + 1 || r.left < -1) && e.closest(".av-case")) l.push(e.className || e.tagName); }); return l.slice(0, 5); });
-    ok(a.N === 4 && c.N === 5 && d.N === 5 && c.dbl === 2 && !deb.length, "captures (" + S_ + ", 390 px) : manche 6 (4 bonnets), 11 et 15 (5 bonnets) ; rien ne déborde de l'écran", { a, c, d, deb });
+    ok(a.N === 4 && c.N === 4 && d.N === 5 && c.dbl === 2 && !deb.length, "captures (" + S_ + ", 390 px) : manche 6 (un bonnet de plus : 4), 10 (deux échanges à la fois), 13 (un bonnet de plus : 5) ; rien ne déborde de l'écran", { a, c, d, deb });
     ok(!err.length, "à l'écran (" + S_ + ") : 0 erreur JS", err); await ctx.close(); }
   await b.close();
   console.log("\nCaptures : " + DOSSIER);

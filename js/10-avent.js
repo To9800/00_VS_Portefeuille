@@ -672,8 +672,8 @@ const JEUX_AVENT = {
     // un instant au lieu de faire sauter les bonnets (pasMax) ; l'échange des deux bonnets des bouts prend 1,4 × le temps (jamais plus vite
     // qu'un échange entre voisins) ; les bonnets qui bougent passent nettement au-dessus / au-dessous de celui du milieu (± 44 px)
     // 🔥 08/12/2026 (Théo : « j'arrive pas à perdre… c'est toujours la même chose ») : les 5 premières manches n'ont pas changé ; puis un 4e bonnet
-    // (6e manche), un 5e (11e), deux échanges à la fois de temps en temps (dès la 9e, de plus en plus souvent), des échanges un peu plus vifs
-    // (0,2 s → 0,15 s de la 7e à la 17e) et toujours 2 échanges de plus par manche. Toujours suivi à l'œil : aucun bonnet ne file à plus de
+    // (6e manche), un 5e (13e), deux échanges à la fois de temps en temps (dès la 10e, de plus en plus souvent), des échanges un peu plus vifs
+    // (0,2 s → 0,15 s de la 7e à la 20e ; version douce choisie par Théo le 08/12) et toujours 2 échanges de plus par manche. Toujours suivi à l'œil : aucun bonnet ne file à plus de
     // 650 px/s (le plus vif d'avant), deux échanges à la fois ne se croisent jamais (outils-tests/tavent-gobelets.js, image par image)
     pasMax: .034,
     init(G) { G.s.r = 0; avNouveauMelange(G); },
@@ -687,7 +687,7 @@ const JEUX_AVENT = {
         if ((S.ph === "montre") || (S.ph === "rep" && (i === S.cad || i === S.choix))) lev = 46;
         if (i === S.cad && lev) avCadeau(c, x, 254, 30, 26, "#2A9D8F");
         avBonnet(c, x, y - lev, P.s, "#C1121F"); });   // v21.71 (chasseur de failles) : tous les bonnets de la même couleur (la couleur ne trahit plus la réponse)
-      const neuf = S.r === 5 || S.r === 10 ? "Un bonnet de plus ! Regarde bien…" : "Regarde bien…", double = S.r === AV_GOB_DOUBLE && S.ph === "melange" && S.sw.some(p => p.length > 1);
+      const neuf = S.r === 5 || S.r === 12 ? "Un bonnet de plus ! Regarde bien…" : "Regarde bien…", double = S.r === AV_GOB_DOUBLE && S.ph === "melange" && S.sw.some(p => p.length > 1);
       avTexte(c, S.ph === "choix" ? "Où est le cadeau ?" : S.ph === "rep" ? (S.bon ? "Trouvé !" : "Raté…") : S.ph === "montre" ? neuf : double ? "👀 Deux échanges à la fois !" : "", 160, 120, S.ph === "montre" && neuf.length > 15 ? 17 : 20);
       avTexte(c, "Manche " + (S.r + 1) + (S.N > 3 ? " · " + S.N + " bonnets" : ""), 160, 56, 13, "rgba(255,255,255,.85)"); },
     toucher(G, x, y, t) { const S = G.s; if (t !== "down" || S.ph !== "choix") return; const P = avGobPlaces(S.N), slot = P.x.findIndex(px => Math.abs(px - x) < P.g / 2 - (S.N === 3 ? 1 : 0)); if (slot < 0 || y < 170 || y > 300) return;
@@ -757,12 +757,12 @@ function avNouvelleManche(G) { const S = G.s; S.m++; const n = 3 + Math.floor(Ma
   // v21.71 (chasseur de failles) : 3 nombres qui se suivent, la bonne réponse à une place tirée au hasard (plus jamais « toujours celui du milieu ») ; une série qui commencerait à 0 ou moins est décalée vers le haut
   let d0 = n - Math.floor(Math.random() * 3); if (d0 < 1) d0 = 1; S.ch = [d0, d0 + 1, d0 + 2]; }
 /** 🎅 « Où est le cadeau ? » · la montée (08/12/2026, Théo : « j'arrive pas à perdre ») : r = la manche (0 = la 1re). 3 bonnets (manches 1-5),
- *  4 (6-10), 5 dès la 11e ; 4 + 2r échanges ; le plus court (deux voisins) : 0,5 s → 0,2 s (7e manche), puis 5 ms de moins par manche, 0,15 s au plus
- *  court (17e) ; deux échanges à la fois de temps en temps dès la 9e (20 %, puis +4 % par manche, 60 % au plus, 19e) */
-const AV_GOB_DOUBLE = 8, AV_GOB_VMAX = 650;
-function avGobN(r) { return r < 5 ? 3 : r < 10 ? 4 : 5; }
-function avGobDuree(r) { return r < 7 ? Math.max(.2, .5 - r * .05) : Math.max(.15, .2 - .005 * (r - 6)); }
-function avGobDoubles(r) { return r < AV_GOB_DOUBLE ? 0 : Math.min(.6, .2 + .04 * (r - AV_GOB_DOUBLE)); }
+ *  4 (6-12), 5 dès la 13e ; 4 + 2r échanges ; le plus court (deux voisins) : 0,5 s → 0,2 s (7e manche), puis 4 ms de moins par manche, 0,15 s au plus
+ *  court (20e) ; deux échanges à la fois de temps en temps dès la 10e (15 %, puis +3 % par manche, 45 % au plus, 20e) — version douce (Théo, 08/12) */
+const AV_GOB_DOUBLE = 9, AV_GOB_VMAX = 650;
+function avGobN(r) { return r < 5 ? 3 : r < 12 ? 4 : 5; }
+function avGobDuree(r) { return r < 7 ? Math.max(.2, .5 - r * .05) : Math.max(.15, .2 - .004 * (r - 6)); }
+function avGobDoubles(r) { return r < AV_GOB_DOUBLE ? 0 : Math.min(.45, .15 + .03 * (r - AV_GOB_DOUBLE)); }
 /** les places (x) des N bonnets, leur écart g et leur taille s (3 bonnets : 70, 160, 250 comme avant) */
 function avGobPlaces(N) { const g = N === 3 ? 90 : N === 4 ? 72 : 60, x = []; for (let i = 0; i < N; i++) x.push(160 + (i - (N - 1) / 2) * g); return { x, g, s: N === 3 ? .9 : N === 4 ? .8 : .7 }; }
 /** 🎅 la durée (s) du pas n° k : celle de son plus long échange ; un échange de d places dure (1 + 0,4 (d − 1)) × le plus court (celui des deux

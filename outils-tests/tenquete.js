@@ -6,11 +6,14 @@
    jamais la correction avant la 5e réponse ; ⏸️ pause : rien n'est demandé au serveur ; appli rouverte en pleine question : la même
    question (chrono non relancé) ; à la fin ✅/❌ + bonne réponse, le classement en direct, la phrase « reviendra en 2027 », aucun « rejouer » ;
    la case rouverte montre pareil ; le score rejoint le roi de Noël ; l'exemple admin (questions inventées, rien envoyé) ; la carte
-   🔎 de 2027 (🔒 avant le 16) ; rien d'autre sur 2027 ; 0 erreur JS ; 390 px clair et sombre sans débordement. */
+   🔎 de 2027 (🔒 avant le 16) ; rien d'autre sur 2027 ; 0 erreur JS ; 390 px clair et sombre sans débordement.
+   08/12 · le panneau de la carte : couché (844×390) sur le côté droit sans cacher le centre de la carte ; debout (390×844) bandeau en bas ;
+   replié = barre fine (🔎 Q2/5, chrono, A B C D E, ✓ Valider, « Revoir la question »), répondre depuis la barre, l'état gardé d'une question
+   à l'autre ; nombre de questions lu de v.n (essai à 3). Captures du panneau : CAPTURES_PANNEAU=… (sinon dans le dossier des captures). */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
 const PORT = process.env.PORT || 8884, URL = "http://localhost:" + PORT + "/index.html";
-const DOSSIER = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "enquete");
-try { fs.mkdirSync(DOSSIER, { recursive: true }); } catch (e) { /* déjà là */ }
+const DOSSIER = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "enquete"), DOSSIER_P = process.env.CAPTURES_PANNEAU || DOSSIER;
+try { fs.mkdirSync(DOSSIER, { recursive: true }); fs.mkdirSync(DOSSIER_P, { recursive: true }); } catch (e) { /* déjà là */ }
 const R = path.join(__dirname, ".."), S = process.env.APP_SCRIPTS || path.join(R, "..", "app_scripts");
 const NOMS = ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"];
 const ligne = (k, val, r) => [k, String(k).slice(0, 4) + "-" + String(k).slice(4) + "-28", [0, val, 0, 0, null, null, null, null], [50, val, 0, r, 0].concat(Array(20).fill(0))];
@@ -26,29 +29,29 @@ const FAUX = [0, 1, 2, 3, 4].map(k => ({ q: "Question de test n° " + (k + 1) + 
     temps = somme des questions ; la correction seulement une fois fini */
 function fauxEnq(o, c) {
   const E = o.enq, j = +o.quand.slice(0, 10).replace(/-/g, ""), ms = Date.parse(o.quand) + E.tic * 1000; E.tic += 7; E.envois.push(c);
-  const D = E.D, nom = o.session.nom || "Théo", cour = x => x.q.findIndex((d, i) => d && !x.r[i]);
-  if (c.op === "debut") { if (j < E.ouvre) return { ok: false, erreur: "pasEncore", message: "pas encore" }; const x = D[nom] = D[nom] || { d: ms, q: [0, 0, 0, 0, 0], r: [null, null, null, null, null] };
+  const D = E.D, nom = o.session.nom || "Théo", cour = x => x.q.findIndex((d, i) => d && !x.r[i]), NQ = E.nq || 5;
+  if (c.op === "debut") { if (j < E.ouvre) return { ok: false, erreur: "pasEncore", message: "pas encore" }; const x = D[nom] = D[nom] || { d: ms, q: Array(NQ).fill(0), r: Array(NQ).fill(null) };
     if (cour(x) < 0) { const k = x.r.indexOf(null); if (k >= 0) x.q[k] = ms; } }
   if (c.op === "repondre") { const x = D[nom]; if (!x) return { ok: false, erreur: "saisie", message: "Lance d'abord" }; if (x.r[c.q]) return Object.assign({ ok: true, deja: true, message: "Tu as déjà répondu" }, etat());
     if (cour(x) !== c.q) { E.refus = (E.refus || 0) + 1; return { ok: false, erreur: "saisie", message: "Cette question n'est pas en cours." }; } x.r[c.q] = [c.choix, ms]; }
   return Object.assign({ ok: true }, etat());
   function etat() {
-    const v = { id: E.id, ouvre: E.ouvre, ferme: E.ferme, n: 5, choix: 5, ouverte: j >= E.ouvre && j <= E.ferme, finie: j > E.ferme }; if (E.avent) v.avent = "enquete";
+    const v = { id: E.id, ouvre: E.ouvre, ferme: E.ferme, n: NQ, choix: 5, ouverte: j >= E.ouvre && j <= E.ferme, finie: j > E.ferme }; if (E.avent) v.avent = "enquete";
     if (j >= E.ouvre) { v.titre = "Titre de test"; v.carte = "carte de test"; v.circuit = "abudhabi";
       const x = D[nom]; let fini = false;
-      if (x) { const n = x.r.filter(Boolean).length, temps = Math.round(x.r.reduce((t, a, k) => t + (a ? a[1] - x.q[k] : 0), 0) / 1000), k = cour(x); fini = n === 5;
+      if (x) { const n = x.r.filter(Boolean).length, temps = Math.round(x.r.reduce((t, a, k) => t + (a ? a[1] - x.q[k] : 0), 0) / 1000), k = cour(x); fini = n === NQ;
         v.moi = { debut: x.d, n, temps }; if (k >= 0) v.moi.question = { i: k, q: FAUX[k].q, choix: FAUX[k].choix.slice(), depuis: x.q[k] };
-        if (fini) { Object.assign(v.moi, { fini: true, bonnes: x.r.filter((a, i) => a[0] === FAUX[i].bonne).length, s: temps, reponses: x.r.map(a => a[0]) }); v.questions = FAUX.map(Q => ({ q: Q.q, choix: Q.choix.slice() })); v.correction = FAUX.map(Q => Q.bonne); } }
+        if (fini) { Object.assign(v.moi, { fini: true, bonnes: x.r.filter((a, i) => a[0] === FAUX[i].bonne).length, s: temps, reponses: x.r.map(a => a[0]) }); v.questions = FAUX.slice(0, NQ).map(Q => ({ q: Q.q, choix: Q.choix.slice() })); v.correction = FAUX.slice(0, NQ).map(Q => Q.bonne); } }
       v.classement = [{ nom: "Kévin", bonnes: 5, s: 140, app: "t" }, { nom: "Devlin", bonnes: 4, s: 95 }].concat(fini ? [{ nom, bonnes: v.moi.bonnes, s: v.moi.s, app: "t" }] : []).sort((a, b) => b.bonnes - a.bonnes || a.s - b.s);
       v.joueurs = v.classement.length; }
     return { maintenant: ms, aujourdhui: j, enquetes: [v] };
   }
 }
 async function page(b, o) {
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", colorScheme: o.sombre ? "dark" : "light" }), p = await ctx.newPage(), err = [];
+  const ctx = await b.newContext({ viewport: { width: o.w || 390, height: o.h || 844 }, deviceScaleFactor: o.dsf || 1, hasTouch: !!o.dsf, isMobile: !!o.dsf, serviceWorkers: "block", colorScheme: o.sombre ? "dark" : "light" }), p = await ctx.newPage(), err = [];
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
   await p.clock.setFixedTime(new Date(o.quand));
-  o.enq = o.enq || { id: o.id || 202612, ouvre: o.ouvre || 20261222, ferme: o.ferme || 20261224, avent: (o.id || 202612) === 202612, D: {}, tic: 0, envois: [] };
+  o.enq = o.enq || { id: o.id || 202612, ouvre: o.ouvre || 20261222, ferme: o.ferme || 20261224, avent: (o.id || 202612) === 202612, D: {}, tic: 0, envois: [], nq: o.nq };
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}");
     if (c.action === "enquete") return r.fulfill({ contentType: "application/json", body: JSON.stringify(fauxEnq(o, c)) });
     if (c.action === "aventCase") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, accepte: true, ouvert: true, repart: 1, cases: (o.ouvertes || []).concat([c.jour]), mes: {}, classements: {}, nouveaux: o.inactive ? [] : [22] }) });
@@ -169,6 +172,58 @@ const corpsCase = () => { const c = document.querySelector(".av-case"); return c
     ok(!err.length, "22/12 · 0 erreur JS " + JSON.stringify(err) + tag);
     await ctx.close();
   }
+  // 2 bis · 🗺️ le panneau de la carte (08/12) : couché sur le côté droit, debout en bandeau ; replié = barre fine, réponse depuis la barre
+  const geo = () => { const j = document.querySelector(".enq-jeu"); if (!j) return null; const r = j.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+    const dans = (x, y) => { const e = document.elementFromPoint(x, y); return !!(e && e.closest(".enq-jeu")); };
+    const bar = document.querySelector(".gp-plein .gpp-bar"), rb = bar ? bar.getBoundingClientRect() : null;
+    const ok = j.querySelector("[data-enq-ok]"), ro = ok ? ok.getBoundingClientRect() : null;
+    const hors = [...j.querySelectorAll("*")].filter(e => { const q = e.getBoundingClientRect(); return q.width && (q.right > W + 1 || q.left < -1 || q.bottom > H + 1); }).length;
+    return { W, H, l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), b: Math.round(r.bottom), w: Math.round(r.width), h: Math.round(r.height), plie: j.classList.contains("plie"),
+      centre: dans(W / 2, H / 2) || dans(W * 0.4, H * 0.45), barre: !!(rb && rb.width && r.left < rb.right && r.right > rb.left && r.top < rb.bottom && r.bottom > rb.top),
+      okVu: !!(ro && ro.width && ro.top >= 0 && ro.bottom <= H + 1), hors, t2: j.innerText, lettres: [...j.querySelectorAll(".enq-jl [data-enq-c]")].map(x => x.textContent.trim()).join(""),
+      pref: [...j.querySelectorAll(".enq-ch [data-enq-c] .enq-jlet")].map(x => x.textContent.trim()).join(" "), q: !!j.querySelector(".enq-jq") }; };
+  for (const [nom, w, h] of [["paysage", 844, 390], ["portrait", 390, 844]]) for (const sombre of [false, true]) {
+    const nq = nom === "portrait" && sombre ? 3 : 5, tag = " (" + nom + " " + w + "×" + h + (sombre ? ", sombre" : ", clair") + (nq !== 5 ? ", " + nq + " questions" : "") + ")", sfx = "-" + (sombre ? "sombre" : "clair");
+    const o = { quand: "2026-12-22T09:00:00", session: JOUEUR, sombre, ouvertes: [21], w, h, dsf: 2, nq };
+    const { ctx, p, err } = await page(b, o);
+    await p.evaluate(() => chargerAvent(true)); await p.waitForTimeout(600);
+    await p.evaluate(() => ouvrirCaseAvent(22)); await p.waitForTimeout(1500);
+    await p.click("[data-enq-go]"); await p.waitForTimeout(400); await p.click('.une-conf [data-uc="oui"]'); await p.waitForTimeout(2200); await fermerAnnonces(p);
+    await p.click('.enq-jeu [data-enq-c="0,2"]'); await p.waitForTimeout(250);
+    let g = await p.evaluate(geo);
+    ok(g && !g.plie && g.q && g.pref === "A. B. C. D. E." && new RegExp("Question 1/" + nq).test(g.t2) && /Replier/.test(g.t2), "déplié : la question complète, les choix préfixés A. B. C. D. E., « Replier », « Question 1/" + nq + " » " + JSON.stringify(g && { pref: g.pref, t: g.t2.slice(0, 40) }) + tag);
+    if (nom === "paysage") ok(g && g.l >= g.W / 2 && g.w <= 345 && !g.centre && !g.barre && g.okVu && !g.hors, "couché : le panneau est sur le côté droit (≤ 340 px), le centre de la carte reste libre, sous la barre des vues, « Valider » visible " + JSON.stringify(g && { l: g.l, w: g.w, t: g.t, b: g.b, centre: g.centre, barre: g.barre }) + tag);
+    else ok(g && g.l <= 0 && g.r >= g.W && g.b >= g.H - 1 && g.h <= g.H / 2 + 1 && !g.barre && g.okVu && !g.hors && !g.centre, "debout : bandeau compact en bas (≤ la moitié de l'écran), le centre de la carte reste libre, « Valider » visible " + JSON.stringify(g && { t: g.t, h: g.h, centre: g.centre }) + tag);
+    await p.screenshot({ path: DOSSIER_P + "/" + nom + "-deplie" + sfx + ".png" });
+    // replier
+    await p.click('.enq-jeu [data-enq-plie="1"]'); await p.waitForTimeout(250);
+    g = await p.evaluate(geo);
+    ok(g && g.plie && !g.q && g.lettres === "ABCDE" && new RegExp("Q1/" + nq).test(g.t2) && /⏱️/.test(g.t2) && /Revoir la question/.test(g.t2) && /Valider C/.test(g.t2) && !g.centre && !g.barre && g.okVu && !g.hors && g.h <= (nom === "paysage" ? 64 : 130),
+      "replié : une barre fine « 🔎 Q1/" + nq + " », le chrono, A B C D E (le choix gardé : « Valider C »), « Revoir la question », sans la question " + JSON.stringify(g && { h: g.h, l: g.l, lettres: g.lettres, t: g.t2.replace(/\n/g, " ") }) + tag);
+    const envoisAvant = o.enq.envois.filter(c => c.op === "repondre").length;
+    await p.click('.enq-jeu .enq-jl [data-enq-c="0,1"]'); await p.waitForTimeout(250);
+    g = await p.evaluate(geo);
+    ok(g && /Valider B/.test(g.t2) && o.enq.envois.filter(c => c.op === "repondre").length === envoisAvant && (await p.evaluate(() => document.querySelector('.enq-jl [data-enq-c="0,1"]').getAttribute("aria-pressed"))) === "true", "replié : toucher « B » le sélectionne sans rien envoyer" + tag);
+    await p.screenshot({ path: DOSSIER_P + "/" + nom + "-replie" + sfx + ".png" });
+    await p.click(".enq-jeu [data-enq-ok]"); await p.waitForTimeout(600);
+    const env = o.enq.envois.filter(c => c.op === "repondre");
+    ok(env.length === envoisAvant + 1 && env[env.length - 1].q === 0 && env[env.length - 1].choix === 1 && o.enq.D.Clément.r[0] && o.enq.D.Clément.r[0][0] === 1, "replié : « ✓ Valider » envoie la réponse B à la question 1 (définitive)" + tag);
+    const j2 = await p.evaluate(jeu);
+    ok(j2 && new RegExp("Réponse enregistrée · 1/" + nq).test(j2.t) && /Question 2 dans/.test(j2.t) && j2.pause, "après la réponse depuis la barre : le décompte et « ⏸️ Pause » (pause seulement entre deux questions)" + tag);
+    await p.waitForTimeout(3700); await fermerAnnonces(p);
+    g = await p.evaluate(geo);
+    ok(g && g.plie && new RegExp("Q2/" + nq).test(g.t2) && g.lettres === "ABCDE" && /✓ Valider/.test(g.t2) && !/Valider [A-E]/.test(g.t2), "la question 2 arrive seule, toujours repliée (l'état est gardé), aucun choix présélectionné " + JSON.stringify(g && g.t2.replace(/\n/g, " ")) + tag);
+    ok(!(await p.evaluate(() => !!document.querySelector(".enq-jeu [data-enq-pause]"))), "pendant la question, aucune pause possible (même repliée)" + tag);
+    // déplier : la question 2 complète
+    await p.click('.enq-jeu [data-enq-plie="0"]'); await p.waitForTimeout(250);
+    g = await p.evaluate(geo);
+    ok(g && !g.plie && g.q && /Question de test n° 2/.test(g.t2) && g.pref === "A. B. C. D. E." && (await p.evaluate(() => localStorage.getItem("versus.enqPlie"))) === "0", "« Revoir la question » redéplie : la question 2 complète, A. B. C. D. E." + tag);
+    ok(!err.length, "panneau · 0 erreur JS " + JSON.stringify(err) + tag);
+    await ctx.close();
+  }
+  // le nombre de questions n'est jamais écrit en dur dans le panneau
+  { const src = fs.readFileSync(path.join(R, "js/24-enquete.js"), "utf8"), a = src.indexOf("function enqDessinerJeu"), z = src.indexOf("function enqClicJeu"), corps = src.slice(a, z);
+    ok(a > 0 && z > a && !/["']\/5|5 choix|Les 5/.test(corps), "le panneau lit le nombre de questions et de choix (v.n, q.choix), aucun « 5 » écrit en dur"); }
   // 3 · 🛠️ l'exemple de l'admin : même déroulé, 2 questions inventées, rien n'est envoyé ; refusé à un joueur
   for (const sombre of [false, true]) {
     const tag = sombre ? " (sombre)" : " (clair)", o = { quand: "2026-12-10T09:00:00", session: ADMIN, admin: true, sombre };

@@ -257,6 +257,13 @@ const PE_EMB = {
   parfaite: { dessin: (u, m, k) =>
     '<path d="' + peEtoile(20.5, 21.3, 12, 5, 5) + '" fill="' + k + '" opacity=".5"/><path d="' + peEtoile(20, 20.6, 12, 5, 5) + '" fill="' + m + '" stroke="' + k + '" stroke-width=".6" stroke-linejoin="round"/>' +
     '<path d="' + peEtoile(20, 20.6, 5.4, 2.2, 5) + '" fill="#FFFFFF" opacity=".85"/>' },
+  /* 🏆 La Coupe reforgée : la coupe à anses, et la soudure dorée qui la traverse (là où elle était brisée) */
+  coupe: { dessin: (u, m, k) =>
+    '<path d="M12.6 13.2C8.4 12.6 7.8 19.6 13.4 20.6M27.4 13.2C31.6 12.6 32.2 19.6 26.6 20.6" fill="none" stroke="' + k + '" stroke-width="3" stroke-linecap="round" opacity=".5"/>' +
+    '<path d="M12.6 13.2C8.4 12.6 7.8 19.6 13.4 20.6M27.4 13.2C31.6 12.6 32.2 19.6 26.6 20.6" fill="none" stroke="' + m + '" stroke-width="1.9" stroke-linecap="round"/>' +
+    '<path d="M11.6 10.6H28.4V14.2C28.4 20.8 24.8 24.6 20 24.6C15.2 24.6 11.6 20.8 11.6 14.2Z" fill="' + m + '" stroke="' + k + '" stroke-width=".7"/>' +
+    '<path d="M18.6 24.4H21.4L21 28.4H19Z" fill="' + m + '" stroke="' + k + '" stroke-width=".5"/><path d="M14.2 31.6H25.8L24.6 28.2H15.4Z" fill="' + m + '" stroke="' + k + '" stroke-width=".6"/>' +
+    '<path d="M16.8 10.8 18.8 14.8 17.4 17.8 20.6 22.4" fill="none" stroke="#FFF6CC" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.6 12.6Q14 17.6 16.6 20.6" fill="none" stroke="#fff" stroke-width=".8" opacity=".45" stroke-linecap="round"/>' },
   /* recrue : deux chevrons */
   chevrons: { dessin: (u, m, k) => '<path d="M11 19 20 13 29 19M11 26 20 20 29 26" fill="none" stroke="' + k + '" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" opacity=".5" transform="translate(.4 .6)"/><path d="M11 19 20 13 29 19M11 26 20 20 29 26" fill="none" stroke="' + m + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' }
 };
@@ -327,6 +334,7 @@ const PE_DEF = {
   detective27: { n: 4, metal: "or", disque: "sarcelle", emb: "loupe", email: "sarcelle", nom: "Détective 2027" },
   explorateur: { n: 4, metal: "or", disque: "parchemin", emb: "carte", email: "sapin", nom: "Explorateur", serre: true },
   perfection: { n: 4, metal: "or", disque: "azur", emb: "parfaite", email: "azur", nom: "La Perfection" },
+  reforgee: { n: 4, metal: "or", disque: "multivers", emb: "coupe", email: "multivers", nom: "La Coupe reforgée", serre: true },   // 🏆 Théo, 08/12/2026 : le premier à ouvrir le coffre de la Coupe
   /* 🎲 « Meilleur du mois » : une plaque, douze émaux (un par mini-jeu, MJ_OBJETS de js/9-minijeux.js ; les identifiants d'avant restent ses variantes) */
   epice: { n: 3, metal: "or", disque: "sable", emb: "dune", email: "sable", nom: "Meilleur de janvier" },
   voliere: { n: 3, metal: "or", disque: "nuitbleue", emb: "chouette", email: "nuitbleue", nom: "Meilleur de février" },

@@ -176,7 +176,7 @@ function htmlJxsMois(R, moi, st) {
     const St = st[M.mois];
     const ul = '<ul class="jx-ml">' + htmlJxsPodJeu("🎮", "Le grand jeu" + (G ? " · " + G : ""), M.grand ? M.grand.pts : null, moi, k === 9 ? "pas de grand jeu classé ce mois-ci (🎫 le ticket d'or)" : "pas encore classé", M.grand ? jxsTir(St, M.mois, "grand") : null) +
       htmlJxsPodJeu(B ? B.ico || "🎯" : "🎯", "Le petit jeu" + (B && B.nom ? " · " + B.nom : ""), P ? P.pts : null, moi, prov && jd < 8 ? "🔒 ouvre le 8" : "pas de petit jeu ce mois-ci", P ? jxsTir(St, M.mois, "petit") : null) +
-      htmlJxsPodJeu("🗝️", "La fouille", M.chasse ? M.chasse.pts : null, moi, prov && jd < 16 ? "🔒 ouvre le 16" : "pas de fouille ce mois-ci") +
+      htmlJxsPodJeu("🗝️", "La fouille", M.chasse ? M.chasse.pts : null, moi, (jf => prov && jd < jf ? "🔒 ouvre le " + jf : "pas de fouille ce mois-ci")(typeof jxFouilleDe === "function" && jxFouilleDe(M.mois) ? jxFouilleDe(M.mois).debut % 100 : 16)) +
       htmlJxsPodJeu("🔎", "L'enquête", M.enquete ? M.enquete.pts : null, moi, prov && jd < 16 ? "🔒 ouvre le 16" : "pas d'enquête classée ce mois-ci") + "</ul>";   // 🔎 05/12/2026 : 4e famille
     return '<div class="jx-bloc jx-arch ouvert" data-jxb="jxsm-' + M.mois + '">' + tete + '<div class="jx-adet" id="' + id + '">' + ul + "</div></div>";
   });

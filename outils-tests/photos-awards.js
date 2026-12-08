@@ -3,7 +3,7 @@
    Prend chaque circuit de la galerie admin (ouvrirCircuits2027), en 2D puis en 3D, et écrit img/awards/<circuit>-2d.webp et -3d.webp (960 × 600).
    À relancer si une carte change avant décembre 2027. Fausses données (serveur Google intercepté).
    Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/photos-awards.js  (PORT=…)
-   La photo d'un grand jeu (Awards et carte du grand jeu, 640 × 400) : node outils-tests/photos-awards.js jeu 202706 (voir PHOTOS_JEUX : 202706, 202707). */
+   La photo d'un grand jeu (Awards et carte du grand jeu, 640 × 400) : node outils-tests/photos-awards.js jeu 202706 (voir PHOTOS_JEUX : 202706, 202707, 202708). */
 const { chromium } = require("playwright"); const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");
 const PORT = process.env.PORT || 8771, OUT = path.join(__dirname, "..", "img", "awards"), TMP = path.join(require("os").tmpdir(), "versus-awards"); fs.mkdirSync(OUT, { recursive: true }); fs.mkdirSync(TMP, { recursive: true });
 const NOMS = ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"];
@@ -29,7 +29,16 @@ const PHOTOS_JEUX = {
     await p.evaluate(() => { const J = __CF(); J.S.g = __CF_MOTEUR.semer("photo"); __CF_ALLER(60); J.S.vies = 99; __CF_PILOTE("moyen", 4); });
     await p.waitForFunction(() => { const S = __CF().S; return S.places.filter(Boolean).length >= 4 && S.ass.length >= 2 && S.places.some(c => c && c.dore) && S.places.some(c => c && c.vip); }, null, { timeout: 60000, polling: 50 });
     await p.evaluate(() => __CF_PILOTE(null)); await p.waitForTimeout(400);
-    return p.evaluate(() => { const J = __CF(), w = 360 * J.s; return { x: J.ox, y: J.oy - 66 * J.s, width: w, height: w / 1.6 }; }); } }
+    return p.evaluate(() => { const J = __CF(), w = 360 * J.s; return { x: J.ox, y: J.oy - 66 * J.s, width: w, height: w / 1.6 }; }); } },
+  /* 🔦 la fuite : dans la nuit noire (graine fixe), la lampe allumée fait fuir la créature du couloir du coureur, les autres attendent dans le noir */
+  202708: { js: "js/28-fuite.js", async faire(p) {
+    await p.evaluate(() => { window.FU_SON_OFF = true; window.__FU_SANS_ENVOI = true; window.__FU_C = { type: "fuite", contenu: { ico: "🔦", titre: "La fuite" }, etat: { scene: { palier: 2 } } }; ouvrirFuite(); document.querySelector(".fu-go").click(); });
+    await p.addStyleTag({ content: ".fu-hud,.fu-msg,.fu-ap{display:none!important}" });
+    await p.evaluate(() => { const J = __FU(), M = __FU_MOTEUR; J.S.g = M.semer("photo"); __FU_ALLER(25); J.S.vies = 99; __FU_PILOTE("parfait", 3); const a = J.auto;
+      J.auto = S => { S.pile = 100; const g = a(S); if (g === M.G_ETEINT) return -1; if (!S.lampe) return M.G_ALLUME; return g; }; });
+    await p.waitForFunction(() => { const S = __FU().S; return S.noir && !S.envers && S.lampe && S.obj.some(o => o.k === "c" && o.st === 1 && S.t - o.t1 > 14 && S.t - o.t1 < 30) && S.obj.filter(o => o.k === "c" && !o.st && o.d > 0 && o.d < 420 * 16).length >= 2; }, null, { timeout: 60000, polling: 16 });
+    await p.evaluate(() => { const J = __FU(); J.auto = () => -1; J.pause = true; }); await p.waitForTimeout(300);
+    return p.evaluate(() => { const J = __FU(), w = 360 * J.s; return { x: J.ox, y: J.oy + 272 * J.s, width: w, height: w / 1.6 }; }); } }
 };
 async function photoJeu(b, mois) {
   const J = PHOTOS_JEUX[mois]; if (!J) throw new Error("pas de photo prévue pour " + mois);

@@ -9,7 +9,7 @@
 "use strict";
 /** les 12 mini-jeux de 2027 (octobre : le ticket d'or) : icône, mois, sous-titre, mis en avant (jeu construit) ou simple */
 const ADM_MJ = [["🪱", "Janv.", "le ver", 1], ["🦉", "Févr.", "le hibou", 1], ["🦩", "Mars", "croquet", 1], ["💍", "Avr.", "l'Anneau", 1], ["🪨", "Mai", "montagnes", 1],
-  ["🚀", "Juin", "croiseur", 1], ["🐀", "Juil.", "simple"], ["🔦", "Août", "simple"], ["⛵", "Sept.", "simple"], ["🎫", "Oct.", "ticket d'or", 1], ["⚡", "Nov.", "simple"], ["🌀", "Déc.", "simple"]];
+  ["🚀", "Juin", "croiseur", 1], ["🍳", "Juil.", "coup de feu", 1], ["🔦", "Août", "simple"], ["⛵", "Sept.", "simple"], ["🎫", "Oct.", "ticket d'or", 1], ["⚡", "Nov.", "simple"], ["🌀", "Déc.", "simple"]];
 /** les aperçus « avant le 1er janvier » : id (APERCUS), attribut du bouton, icône, titre, sous-titre */
 const ADM_JANV = [["circuits", "data-bacirc", "🗺️", "Circuits 2027", "les 13 circuits en 2D et en 3D"],
   ["rideau", "data-barideau", "🏁", "La course avant le résultat", "classement caché, course, vainqueur"],

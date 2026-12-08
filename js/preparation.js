@@ -29,7 +29,7 @@ const PREPA = { jeux: [
   {"d":20270608,"type":"petit","id":"sabrelance","ico":"⚔️","nom":"Le sabre lancé","manque":[]},
   {"d":20270616,"type":"enquete","id":"202706","ico":"🔎","nom":"L'enquête de juin","q":0,"manque":["enquête à écrire"]},
   {"d":20270616,"type":"fouille","id":"montreal","ico":"🗝️","nom":"La fouille de juin","manque":[]},
-  {"d":20270701,"type":"grand","id":"petitchef","ico":"🐀","nom":"Le grand jeu de juillet","manque":["jeu 2D","image","copie serveur","test"]},
+  {"d":20270701,"type":"grand","id":"coupdefeu","ico":"🍳","nom":"Le coup de feu","manque":[]},
   {"d":20270708,"type":"petit","id":"piecemontee","ico":"🎂","nom":"La pièce montée","manque":[]},
   {"d":20270716,"type":"enquete","id":"202707","ico":"🔎","nom":"L'enquête de juillet","q":0,"manque":["enquête à écrire"]},
   {"d":20270716,"type":"fouille","id":"bahrein","ico":"🗝️","nom":"La fouille de juillet","manque":[]},

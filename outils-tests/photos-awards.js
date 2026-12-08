@@ -3,7 +3,7 @@
    Prend chaque circuit de la galerie admin (ouvrirCircuits2027), en 2D puis en 3D, et écrit img/awards/<circuit>-2d.webp et -3d.webp (960 × 600).
    À relancer si une carte change avant décembre 2027. Fausses données (serveur Google intercepté).
    Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/photos-awards.js  (PORT=…)
-   La photo d'un grand jeu (Awards et carte du grand jeu, 640 × 400) : node outils-tests/photos-awards.js jeu 202706 (voir PHOTOS_JEUX). */
+   La photo d'un grand jeu (Awards et carte du grand jeu, 640 × 400) : node outils-tests/photos-awards.js jeu 202706 (voir PHOTOS_JEUX : 202706, 202707). */
 const { chromium } = require("playwright"); const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");
 const PORT = process.env.PORT || 8771, OUT = path.join(__dirname, "..", "img", "awards"), TMP = path.join(require("os").tmpdir(), "versus-awards"); fs.mkdirSync(OUT, { recursive: true }); fs.mkdirSync(TMP, { recursive: true });
 const NOMS = ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"];
@@ -21,7 +21,15 @@ const PHOTOS_JEUX = {
     await p.addStyleTag({ content: ".cr-hud,.cr-prog,.cr-msg{display:none!important}" });
     await p.evaluate(() => { const J = __CR(); __CR_ALLER(117.2); J.S.vies = 99; J.sansGarde = true; let k = 0; J.auto = S => { k++; return [Math.round(180 + 70 * Math.sin(k / 50)), 254]; }; });
     await p.waitForTimeout(2300);
-    return p.evaluate(() => { const J = __CR(), w = 360 * J.s; return { x: J.ox, y: J.oy + 52 * J.s, width: w, height: w / 1.6 }; }); } }
+    return p.evaluate(() => { const J = __CR(), w = 360 * J.s; return { x: J.ox, y: J.oy + 52 * J.s, width: w, height: w / 1.6 }; }); } },
+  /* 🍳 le coup de feu : en plein service (graine fixe), la plaque du guide et ses 3 étoiles à gagner, 4 tickets au passe dont un doré et un client pressé, joués par le pilote « moyen » */
+  202707: { js: "js/27-coup-de-feu.js", async faire(p) {
+    await p.evaluate(() => { window.CF_SON_OFF = true; window.__CF_SANS_ENVOI = true; window.__CF_C = { type: "coupdefeu", contenu: { ico: "🍳", titre: "Le coup de feu" }, etat: { scene: { palier: 0 } } }; ouvrirCoupDeFeu(); document.querySelector(".cf-go").click(); });
+    await p.addStyleTag({ content: ".cf-hud,.cf-l2,.cf-msg{display:none!important}" });
+    await p.evaluate(() => { const J = __CF(); J.S.g = __CF_MOTEUR.semer("photo"); __CF_ALLER(60); J.S.vies = 99; __CF_PILOTE("moyen", 4); });
+    await p.waitForFunction(() => { const S = __CF().S; return S.places.filter(Boolean).length >= 4 && S.ass.length >= 2 && S.places.some(c => c && c.dore) && S.places.some(c => c && c.vip); }, null, { timeout: 60000, polling: 50 });
+    await p.evaluate(() => __CF_PILOTE(null)); await p.waitForTimeout(400);
+    return p.evaluate(() => { const J = __CF(), w = 360 * J.s; return { x: J.ox, y: J.oy - 66 * J.s, width: w, height: w / 1.6 }; }); } }
 };
 async function photoJeu(b, mois) {
   const J = PHOTOS_JEUX[mois]; if (!J) throw new Error("pas de photo prévue pour " + mois);

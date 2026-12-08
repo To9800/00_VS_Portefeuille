@@ -264,6 +264,23 @@ function decorCoupDeFeu(s, u) {
     '<g transform="translate(244 12)">' + [0, 1, 2].map(k => '<path transform="translate(' + (k * 22) + ' 0)" d="M8 0l2.4 5 5.5 .8 -4 3.9 1 5.5 -4.9 -2.6 -4.9 2.6 1 -5.5 -4 -3.9 5.5 -.8z" fill="' + (p > k ? "#FFD84A" : "none") + '" stroke="#FFD84A" stroke-width="1.2"/>').join("") + "</g>" +
     (p >= 4 ? '<path d="M240 70V62Q232 60 234 54 236 48 242 50 244 44 250 46 256 44 258 50 264 48 266 54 268 60 260 62V70Z" fill="#F7CF55" stroke="#A87A10"/>' : "") + "</svg>";
 }
+/** le décor de la carte de la fuite (une rue la nuit, vue de face : la ville au loin, 4 lampadaires, le coureur et sa lampe, des yeux dans le noir) ;
+ *  un lampadaire se rallume à chaque palier commun (1 à 3), et au 4e toute la ville s'allume */
+function decorFuite(s, u) {
+  const p = Math.max(0, Math.min(4, +s.palier || 0)), L = [[38, 0], [104, 1], [216, 2], [282, 3]];
+  return '<svg class="mj-deco mj-d8 mj-fu" viewBox="0 0 320 120"><defs><linearGradient id="' + u + 'n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#060A1C"/><stop offset="1" stop-color="#1C2244"/></linearGradient>' +
+    '<radialGradient id="' + u + 'l"><stop offset="0" stop-color="#FFD27A" stop-opacity=".55"/><stop offset="1" stop-color="#FFD27A" stop-opacity="0"/></radialGradient>' +
+    '<linearGradient id="' + u + 'f" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FFF0B0" stop-opacity=".55"/><stop offset="1" stop-color="#FFF0B0" stop-opacity="0"/></linearGradient></defs>' +
+    '<rect width="320" height="120" rx="12" fill="url(#' + u + 'n)"/>' + [[20, 14], [64, 26], [120, 8], [250, 18], [300, 30], [180, 22]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="1" fill="#E6ECFF"/>').join("") +
+    '<path d="M0 62H22V48H40V58H58V40H80V56H96V46H118V60H202V44H222V54H240V38H262V52H280V44H300V58H320V70H0Z" fill="' + (p >= 4 ? "#28305A" : "#121630") + '"/>' +
+    [[28, 52], [46, 60], [66, 46], [86, 60], [106, 52], [208, 50], [228, 58], [248, 44], [268, 56], [290, 50]].map(([x, y], i) => '<rect x="' + x + '" y="' + y + '" width="3" height="4" fill="' + (p >= 4 || i % 5 < p ? "#FFD27A" : "#2A3058") + '"/>').join("") +
+    '<path d="M0 120L138 66H182L320 120Z" fill="#222838"/><path d="M160 70V120" stroke="#C9CED8" stroke-opacity=".45" stroke-width="2" stroke-dasharray="6 8"/>' +
+    L.map(([x, i]) => { const on = p > i, hx = x + (x < 160 ? 12 : -12); return (on ? '<ellipse cx="' + x + '" cy="104" rx="30" ry="9" fill="url(#' + u + 'l)"/>' : "") + '<path d="M' + x + ' 106V62H' + hx + '" stroke="#0E1020" stroke-width="2.4" fill="none"/>' +
+      '<ellipse cx="' + hx + '" cy="63" rx="4.5" ry="2.4" fill="' + (on ? "#FFF0B0" : "#3A3A48") + '"/>' + (on ? '<circle cx="' + hx + '" cy="63" r="9" fill="url(#' + u + 'l)"/>' : ""); }).join("") +
+    '<path d="M165 98L150 70H178Z" fill="url(#' + u + 'f)"/>' +
+    '<g transform="translate(166 104)"><path d="M-4 0L-5 9M4 0L5 9" stroke="#2E3E6A" stroke-width="3"/><rect x="-6" y="-12" width="12" height="13" rx="4" fill="#C8403A"/><rect x="-4" y="-10" width="8" height="8" rx="2" fill="#2F6A5A"/><circle cy="-15" r="4" fill="#6A3A22"/><circle cx="-1" cy="-8" r="1.6" fill="#FFF6C8"/></g>' +
+    '<g fill="#FF7A2A"><circle cx="150" cy="76" r="1.3"/><circle cx="155" cy="76" r="1.3"/></g>' + (p < 4 ? '<g fill="#FF3A6A"><circle cx="300" cy="96" r="1.5"/><circle cx="306" cy="96" r="1.5"/></g>' : "") + "</svg>";
+}
 const MJ_PEINTRES = {
   /** « choix du jour » : 2 ou 3 gros boutons, un seul toucher */
   choix: {
@@ -344,6 +361,14 @@ MJ_PEINTRES.croiseur = {
   carte: (C, E, o) => coqueMJ(C, E, o, '<button type="button" class="btn acc mj-croiseur" data-mj-croiseur>🚀 Attaquer le croiseur</button>', ""),
   brancher(el, C, ap) { const b = el.querySelector("[data-mj-croiseur]"); if (b) b.addEventListener("click", () => { if (!ap && !croiseurPourTous()) return; b.disabled = true;
     chargerJeuCroiseur(() => { b.disabled = false; window.__CROISEUR_SANS_ENVOI = !!ap; window.__CROISEUR_C = C; if (window.ouvrirCroiseur) window.ouvrirCroiseur(); }); }); }
+};
+/* 08/12/2026 · le peintre « fuite » (🔦 août 2027) : comme le coup de feu, pas de geste du jour ; le jeu (js/28-fuite.js, canvas 2D) se charge au toucher,
+   rejouable sans limite ; le serveur rejoue chaque course (gestes + graine du départ) et garde la plus longue. Aperçu admin : window.__FU_SANS_ENVOI, rien ne part au serveur. */
+function fuitePourTous() { return !!(MJ && MJ.courant && MJ.courant.type === "fuite" && mjMoisNum() === MJ.courant.mois); }
+MJ_PEINTRES.fuite = {
+  carte: (C, E, o) => coqueMJ(C, E, o, '<button type="button" class="btn acc mj-fuite" data-mj-fuite>🔦 Prendre la fuite</button>', ""),
+  brancher(el, C, ap) { const b = el.querySelector("[data-mj-fuite]"); if (b) b.addEventListener("click", () => { if (!ap && !fuitePourTous()) return; b.disabled = true;
+    chargerJeuFuite(() => { b.disabled = false; window.__FU_SANS_ENVOI = !!ap; window.__FU_C = C; if (window.ouvrirFuite) window.ouvrirFuite(); }); }); }
 };
 /* 08/12/2026 · le peintre « coupdefeu » (🍳 juillet 2027) : comme le croiseur, pas de geste du jour ; le jeu (js/27-coup-de-feu.js, canvas 2D) se charge au toucher,
    rejouable sans limite ; le serveur rejoue chaque partie (gestes + graine du départ) et garde la meilleure. Aperçu admin : window.__CF_SANS_ENVOI, rien ne part au serveur. */
@@ -462,6 +487,7 @@ const MJ_DECORS = {
       (s.a ? '<g class="p3"><rect x="16" y="34" width="22" height="46" rx="4" fill="#1A1A2A"/><circle cx="27" cy="28" r="8" fill="#E8D9C4"/><path d="M19 22h16" stroke="#1A1A2A" stroke-width="3"/></g>' : "") + "</svg>";
   },
     spa(s, o, u) {
+    if (s.fuite) return decorFuite(s, u);   // 🔦 août 2027 : la rue de la fuite (un lampadaire se rallume à chaque palier, toute la ville au 4e)
     const c = ["#FF3B3B", "#3BD16F", "#3B8BFF"];
     return '<svg class="mj-deco mj-d8' + (s.a ? " e1" : "") + '" viewBox="0 0 320 120"><rect width="320" height="120" rx="12" fill="#2A1E1A"/><rect x="0" y="0" width="320" height="60" fill="#4A3426"/>' +
       '<path d="M10 22Q160 46 310 22" fill="none" stroke="#1A1A1A" stroke-width="1.6"/>' + Array.from({ length: 12 }, (_, i) => { const x = 22 + i * 25, y = 22 + Math.sin((i + .5) / 12 * Math.PI) * 13;
@@ -524,7 +550,7 @@ function f1AnnoncesMJ() {
   f1Calculer();
 }
 /** les mini-jeux qu'on rejoue autant qu'on veut (la meilleure partie compte) : pas de « geste par jour » */
-const MJ_REJOUABLES = ["coupdefeu", "croiseur", "montagnes", "croquet", "hibou", "anneau", "ver"];
+const MJ_REJOUABLES = ["fuite", "coupdefeu", "croiseur", "montagnes", "croquet", "hibou", "anneau", "ver"];
 /** 🎮 08/12/2026 (Théo) : les grands jeux de 2027 donnent des points au classement des jeux (à part du championnat de la Bourse) */
 const MJ_PTS_JX = "Au classement des jeux 🎮 : 5·3·2·1 aux 4 premiers.";
 /** 08/12/2026 (Théo) : « moins long et clair, plus de détails mais cachés ». Coupes faites ici, sur les textes du serveur (jamais modifiés) */
@@ -692,7 +718,7 @@ function gjListe() {
   return ADM_MJ.map((m, i) => { const k = 202701 + i, g = typeof AW_GROS !== "undefined" && AW_GROS[k];
     return { mois: k, ico: m[0], nom: g ? g[1] : i === 9 ? "Le ticket d'or" : "", pret: !!m[3], visible: typeof apercuVisible !== "function" || apercuVisible("mj" + (i + 1)), ticket: i === 9 }; });
 }
-const GJ_OV = ".ver-ov, .hib-ov, .cq-ov, .an-ov, .mt-ov, .cr-ov, .cf-ov";   // les grands jeux en plein écran (js/12-ver.js … js/16-montagnes.js, js/26-croiseur.js, js/27-coup-de-feu.js)
+const GJ_OV = ".ver-ov, .hib-ov, .cq-ov, .an-ov, .mt-ov, .cr-ov, .cf-ov, .fu-ov";   // les grands jeux en plein écran (js/12-ver.js … js/16-montagnes.js, js/26-croiseur.js, js/27-coup-de-feu.js)
 const GJ_BADGE = "👁️ Aperçu · rien n'est envoyé";
 /** mois = 0 : la liste ; un mois prêt : directement sa carte (la liste reste derrière le ✕) */
 function apercuMJ(mois) {
@@ -750,7 +776,7 @@ function apercuMJ(mois) {
     const lendemain = () => !rejouable && A.jour < rep.fin ? [{ mois: A.mois, jour: A.jour + 1, gestes: A.gestes.slice() }] : [];
     const ap = { geste: async g => { const r = await demander({ geste: g }); if (r && r.ok) { A.gestes.push({ jour: A.jour, g: r.g || g }); prechargerApercuMJ(lendemain(), true); } return r; } };
     brancherCarteMJ(zone.firstElementChild, C, ap);
-    zone.addEventListener("click", ev => { if (ev.target.closest && ev.target.closest("[data-mj-ver], [data-mj-hibou], [data-mj-croquet], [data-mj-anneau], [data-mj-montagnes], [data-mj-croiseur], [data-mj-coupdefeu]")) guetterJeu(); }, true);
+    zone.addEventListener("click", ev => { if (ev.target.closest && ev.target.closest("[data-mj-ver], [data-mj-hibou], [data-mj-croquet], [data-mj-anneau], [data-mj-montagnes], [data-mj-croiseur], [data-mj-coupdefeu], [data-mj-fuite]")) guetterJeu(); }, true);
     o.querySelector("[data-mj-rev]").addEventListener("click", () => revelationMJ(C, false, true));
     const j = o.querySelector("[data-mj-j]"); if (j) j.addEventListener("click", () => { A.jour++; rendre(); });
     o.querySelector("[data-mj-fin]").addEventListener("click", async () => { const r = await demanderApercuMJ({ mois: A.mois, jour: 99, gestes: A.gestes.slice() });

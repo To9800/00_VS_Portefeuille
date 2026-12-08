@@ -129,7 +129,7 @@ function jxPoserMJ() {
      ce jour-là, cadenas compris (la carte du petit jeu est celle de js/17-semaine.js ; « ▶ Jouer » ouvre son aperçu, rien n'est envoyé) ;
    · « Tout afficher » : un aperçu des jeux de 2027, mois par mois, tout ouvert, avec les boutons des aperçus existants.
    Test : outils-tests/tjouer-cadenas.js */
-const JX_FOUILLE = { debut: 202612, fin: 202712, jour: 16, des: 202701 };
+const JX_FOUILLE = { debut: 202612, fin: 202712, jour: 16, des: 202701, jours: { 202712: 5 } };   // Théo (08/12/2026) : la fouille de décembre 2027 (le 12e éclat, qui ouvre le coffre de la Coupe) ouvre le 5 (serveur : VS_TRESOR_JOUR_MOIS)
 const JX_AP = { mois: 202701 };   // le mois montré par l'aperçu « Tout afficher »
 /** aujourd'hui à Paris (aaaammjj), à l'heure du serveur quand elle est connue (la même horloge que le petit jeu) */
 function jxJour() { try { return typeof semNum === "function" ? semNum() : aujNum(); } catch (e) { return aujNum(); } }
@@ -141,7 +141,7 @@ function jxDernier(m) { return new Date(Math.floor(m / 100), m % 100, 0).getDate
 /** la fouille du mois aaaamm : { mois, debut, fin (aaaammjj) } ; null pour un mois sans fouille */
 function jxFouilleDe(mois) {
   if (!(mois >= JX_FOUILLE.debut && mois <= JX_FOUILLE.fin) || mois % 100 < 1 || mois % 100 > 12) return null;
-  return { mois, debut: mois * 100 + (mois >= JX_FOUILLE.des ? JX_FOUILLE.jour : 1), fin: mois * 100 + jxDernier(mois) };
+  return { mois, debut: mois * 100 + (mois >= JX_FOUILLE.des ? JX_FOUILLE.jours[mois] || JX_FOUILLE.jour : 1), fin: mois * 100 + jxDernier(mois) };
 }
 /** l'admin regarde l'appli comme un joueur (vue joueur, date simulée) ; « Tout afficher » (aperçu de la saison, pour de vrai) */
 function jxSimAdmin() { try { return simulation() && apercuAutorise(); } catch (e) { return false; } }
@@ -152,6 +152,7 @@ function jxHtmlJouer() {
     const j = jxJour(), mois = Math.floor(j / 100), F = jxFouilleDe(mois), sim = jxSimAdmin();
     let h = sim ? jxHtmlGrandSim(mois) + jxHtmlPetitSim() : "";
     if (F && (sim || (typeof tresorsOuverts === "function" && tresorsOuverts()))) h += jxHtmlFouille(F, j);
+    if (typeof coffreCarteJeux === "function") h += coffreCarteJeux(j);   // 🏆 le coffre de la Coupe (décembre 2027, js/28-coffre.js), juste sous la fouille
     if (typeof enqCarte2027 === "function" && mois >= 202701 && mois <= 202712) { h += enqCarte2027(mois, j); if (!sim && j >= mois * 100 + 16 && typeof enqCharger === "function") enqCharger(); }   // 🔎 l'enquête du mois (du 16 au dernier jour)
     if (jxApercuTout()) h += jxHtmlApercu();
     return h;

@@ -64,11 +64,13 @@ function htmlApercus() {
   if (apercuVisible("sem1")) h += '<div class="adm-etiq">🎲 Petit jeu du mois</div>' + admTuile('data-basem="1"', "🎲", "Les petits jeux de 2027", "un par mois (dès le 8), ceux qui sont prêts, jouables : rien n'est envoyé",
     '<em class="fin">→ ' + sortieApercu("sem1") + "<small>fin " + finLisible("sem1") + "</small></em>");
   if (apercuVisible("votenoel")) h += '<div class="adm-etiq">🎄 Noël 2026</div>' + admTuile('data-bavn="1"', "🗳️", "Le jeu de Noël préféré", "le vote du 25 au 31 décembre : 16 duels entre les 17 jeux de Noël ; rien n'est envoyé", '<em class="fin">→ 25/12<small>résultats 1/1</small></em>');
+  if (apercuVisible("cartes2028")) h += '<div class="adm-etiq">🗺️ 2028</div>' + admTuile('data-ba2028="1"', "🗺️", "Cartes 2028 · le modèle", "les cartes 2D des nouveaux univers (janvier et février pour commencer) ; rien n'est envoyé",
+    '<em class="fin">→ ' + sortieApercu("cartes2028") + "</em>");   // 08/12/2026 : js/cartes-2028.js, chargé seulement à l'ouverture
   h += '<div class="adm-etiq">🏆 Fin de saison</div>' + admTuile('data-baaw="1"', "🏆", "Versus Awards 2027", "le vote du 15 décembre 2027 : cartes 2D et 3D, petit jeu de l'année ; rien n'est envoyé", '<em class="fin">→ 15/12/27<small>fin 31/12/27</small></em>') +
     admTuile('data-baleg="1"', "✨", "Annonce d'une Légende", "ce que voit chaque joueur quand quelqu'un décroche une Légende (et la version « C'est toi ! ») ; exemple inventé", '<em class="fin">dès la 1<sup>re</sup><small>›</small></em>');
   if (janv.length) h += '<div class="adm-etiq">📅 ' + (avant ? "Avant le 1<sup>er</sup> janvier" : "Sortis en janvier") + "</div>" + janv.map(a => admTuile(a[1] + '="1"', a[2], a[3], a[4],
     '<em class="fin">→ ' + sortieApercu(a[0]) + "<small>fin " + finLisible(a[0]) + "</small></em>")).join("");
-  return { html: h || '<p class="info">Plus d\'aperçu en cours : tout est sorti. Les prochains apparaîtront ici.</p>', n: (mj.length ? 1 : 0) + janv.length + (apercuVisible("sem1") ? 1 : 0) };
+  return { html: h || '<p class="info">Plus d\'aperçu en cours : tout est sorti. Les prochains apparaîtront ici.</p>', n: (mj.length ? 1 : 0) + janv.length + (apercuVisible("sem1") ? 1 : 0) + (apercuVisible("cartes2028") ? 1 : 0) };
 }
 /** 🧰 Outils : vue joueur aux dates encore à venir, trésor en bac à sable, Avent (jusqu'au 24/12), dates des nouvelles règles */
 function htmlOutils() {
@@ -184,6 +186,7 @@ function brancherBlocAdmin(blk) {
     else if (ds.bamj !== undefined) admLancer("", () => apercuMJ(+ds.bamj || 0));   // 🎮 js/9-minijeux.js : la liste des 12 mois (un mois : directement sa carte)
     else if (ds.baticket) admLancer("mj10", apercuTicket);
     else if (ds.bacirc) admLancer("circuits", () => ouvrirCircuits2027());
+    else if (ds.ba2028) admLancer("cartes2028", () => ouvrirCartes2028());   // 🗺️ js/4-grandprix.js (le dessin : js/cartes-2028.js)
     else if (ds.barideau) admLancer("rideau", apercuRideau);
     else if (ds.bacoupe) admLancer("coupe", apercuCoupe);
     else if (ds.bacoffre) admLancer("coffre", () => { if (typeof apercuCoffre === "function") apercuCoffre(); });   // 🏆 js/28-coffre.js

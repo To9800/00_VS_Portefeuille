@@ -2887,6 +2887,7 @@ details.regle-plus p { text-align: left; }
 .fx-empreintes { stroke: #2EC4B6 !important; stroke-width: 6; stroke-dasharray: 3 7; opacity: .9; }
 .fx-sentier { stroke: #D62839 !important; stroke-width: 3.4; stroke-dasharray: 7 5; opacity: .95; animation: fxDefile 2.4s linear infinite; }
 .fx-parfaite { stroke: #FFFFFF !important; stroke-width: 2.6; opacity: 1; filter: drop-shadow(0 0 4px #9FC4FF) drop-shadow(0 0 2px #FFFFFF); }
+.fx-forge { stroke: #F7B23B !important; stroke-width: 3; opacity: 1; filter: drop-shadow(0 0 3px #FF7A14); }
 @media (prefers-reduced-motion: reduce) { .fx-brasier, .fx-oracle, .fx-filantes, .fx-sentier { animation: none !important; } }
 /* 🧤 le Gant de cristal, agrandi */
 .gant .gant-h { align-items: center; }
@@ -4218,6 +4219,26 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .jx-tresor { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); cursor: pointer; font: inherit; }
 .jx-tresor span { flex: 1; min-width: 0; display: grid; gap: 2px; } .jx-tresor small { color: var(--ink-3); font-size: 12px; } .jx-tresor i { font-style: normal; color: var(--ink-3); font-size: 20px; }
 /* 🗝️ (Théo, 05/12/2026) la fouille du mois sur 🎮 Jouer (cadenas jusqu'au 16), et l'aperçu des jeux de l'admin (js/18-jeux.js) : même dessin que la carte du petit jeu */
+/* 🏆 le coffre de la Coupe (js/28-coffre.js, Théo 08/12/2026) */
+.cof { border-color: color-mix(in srgb, #E8B640 75%, var(--rule)); background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, #F7CF55 24%, var(--panel)), var(--panel)); }
+.cof-regle { margin: 0; font: 500 13.5px/1.45 var(--f-text); color: var(--ink); }
+.cof-go { width: 100%; min-height: 54px; border: 0; border-radius: 14px; font: 800 16px/1.2 var(--f-text); color: #3A2404; background: linear-gradient(180deg, #FFE38A, #F2B53A 55%, #C9861C); box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 3px 0 #8A5A10; }
+.cof-go.arme { background: linear-gradient(180deg, #FFB070, #E8701E); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 3px 0 #8A3A06; }
+.cof-sg { margin: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, var(--panel-2) 85%, transparent); border: 1px dashed color-mix(in srgb, #E8B640 65%, var(--rule)); }
+.cof-sg span { font: 700 11px/1 var(--f-text); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+.cof-sg b { font-size: 22px; letter-spacing: 4px; line-height: 1.2; } .cof-sg small { font-size: 12px; color: var(--ink-2); }
+.cof-per { font-size: 12.5px; color: var(--ink-2); }
+.cof-tr { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.cof-tr li { display: flex; gap: 8px; align-items: baseline; font-size: 13.5px; color: var(--ink); } .cof-tr li span { flex: none; width: 26px; text-align: center; font-weight: 800; } .cof-tr li small { margin-left: auto; color: var(--ink-2); white-space: nowrap; } .cof-tr li.moi b { color: var(--accent-ink); }
+.cof-run { display: flex; align-items: center; gap: 10px; } .cof-chr { flex: 1; font: 800 22px/1 var(--f-text); color: var(--ink); font-variant-numeric: tabular-nums; } .cof-pause { min-height: 44px; }
+.cof-en { margin: 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, #F7CF55 12%, var(--panel-2)); border-left: 4px solid #E8B640; font: 500 14px/1.5 var(--f-text); color: var(--ink); }
+.cof-k { margin: 0; font: 700 14px/1.3 var(--f-text); color: var(--ink); } .cof-k small { display: block; margin-top: 2px; font-weight: 500; font-size: 12px; color: var(--ink-2); }
+.cof-cartes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.cof-cartes button { min-height: 52px; padding: 6px 4px; border-radius: 10px; border: 1px solid var(--rule); background: var(--panel-2); color: var(--ink); font: 700 12.5px/1.2 var(--f-text); display: grid; gap: 3px; place-items: center; text-align: center; }
+.cof-cartes button small { font: 600 10.5px/1 var(--f-text); color: var(--ink-2); text-transform: uppercase; letter-spacing: .05em; }
+.cof-rv { font: italic 500 15px/1.55 var(--f-text); color: var(--ink); } .revel .cof-rv { color: inherit; }
+.cof-ap { flex-wrap: wrap; } .cof-ok .jxf-i { color: #2E9A55; }
+.gp-piste .cof-bar .cof-x { margin-top: 6px; }
 .jxf-zone { display: grid; gap: 12px; min-width: 0; } .jxf-zone:empty { display: none; }
 #v-trophees.jx-jeux:not(.jxo-jouer) .jxf-zone { display: none; }
 .jxf, .jx-semsim { padding: 12px 14px; border-radius: 16px; border: 1px solid color-mix(in srgb, #D49A57 50%, var(--rule)); background: radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, #D49A57 14%, var(--panel)), var(--panel)); display: grid; gap: 8px; min-width: 0; }

@@ -78,7 +78,7 @@ Janvier (Mer de dunes), juin (Bataille spatiale) et décembre (le Multivers, Fin
 
 ## 🎴 Le rattrapage
 
-Dernier d'un mois → **1 carte bonus**, jouable dès le mois suivant, une fois par saison, **à jouer EN PLUS de ta carte du mois** (décision de Théo, 26/11/2026 ; avant : à sa place). Une seule carte bonus par mois (une bonus + la carte du mois), au plus +4 chacune : ✂️ Undercut (+1 si ton mois monte, +2 au-delà de +2 %) · 🟨 Drapeau jaune (+2 si tu finis dernier) · 🚨 Safety car (+2 si 6 pts ou plus de retard sur le leader) · ⏱️ Arrêt éclair (+2 si tu fais mieux que ta place du mois d'avant).
+Dernier d'un mois → **1 carte bonus**, jouable dès la prochaine fenêtre (ouverte le 20) (Théo, 08/12/2026 : la fenêtre du mois suivant ferme avant les résultats ; la carte du dernier de M sert donc à partir de la fenêtre ouverte le 20 de M+1), une fois par saison, **à jouer EN PLUS de ta carte du mois** (décision de Théo, 26/11/2026 ; avant : à sa place). Une seule carte bonus par mois (une bonus + la carte du mois), au plus +4 chacune : ✂️ Undercut (+1 si ton mois monte, +2 au-delà de +2 %) · 🟨 Drapeau jaune (+2 si tu finis dernier) · 🚨 Safety car (+2 si 6 pts ou plus de retard sur le leader) · ⏱️ Arrêt éclair (+2 si tu fais mieux que ta place du mois d'avant).
 
 ## 🏎️ Course, écurie et trophées
 

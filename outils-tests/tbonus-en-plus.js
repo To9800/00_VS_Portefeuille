@@ -1,5 +1,5 @@
 /* Test · décision de Théo (26/11/2026) : la CARTE BONUS du rattrapage se joue EN PLUS de la carte du mois (avant : à sa place).
-   Règles gardées : piochée quand on finit dernier d'un mois, jouable dès le mois suivant, une fois par saison chacune, +4 au plus par carte,
+   Règles gardées : piochée quand on finit dernier d'un mois, jouable dès la prochaine fenêtre (ouverte le 20 ; calcul : z.k < k, inchangé), une fois par saison chacune, +4 au plus par carte,
    une seule carte bonus par mois (une bonus + la carte du mois), une carte de base ne se rejoue pas deux mois de suite.
    1. Points (saison 2027 inventée, 4 pilotes) : Théo dernier en janvier → pioche 🚨 Safety car ; en février il pose 🌧️ Pneus pluie + 🚨 Safety car :
       les deux comptent (chacune son gain, plafonnée à +4) ; rejouée en mars → sans effet (une fois par saison) ; une bonus jamais piochée → sans effet ;

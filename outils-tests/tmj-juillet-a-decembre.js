@@ -7,7 +7,7 @@ const O3 = (ids, ico) => ids.map((id, i) => ({ id, ico: ico[i], lib: "Option " +
 const G = (id, opts, req) => ({ id, titre: "Question " + id + " (inventée)", options: opts.map(x => ({ id: x, lib: "Choix " + x })), requis: req !== false });
 const CAS = [
   { mois: 202707, nom: "juillet", ci: "bahrein", svg: "svg.mj-deco.mj-d7, .mj-scene.mj-photo img", etat: () => ETAT({ jour: 5, options: O3(["0", "1", "2"], ["1️⃣", "2️⃣", "3️⃣"]), scene: { a: true, b: -1 } }), clic: p => p.evaluate(() => document.querySelector('.mj-carte [data-mj-opt="1"]').click()), attendu: { choix: "1" } },
-  { mois: 202708, nom: "aout", ci: "spa", svg: "svg.mj-deco.mj-d8", etat: () => ETAT({ jour: 5, options: undefined, groupes: [G("g1", ["c1", "c2", "c3"])], bouton: "Valider (inventé)", scene: { b: 1 } }),
+  { mois: 202708, nom: "aout", ci: "spa", svg: "svg.mj-deco.mj-d8, .mj-scene.mj-photo img", etat: () => ETAT({ jour: 5, options: undefined, groupes: [G("g1", ["c1", "c2", "c3"])], bouton: "Valider (inventé)", scene: { b: 1 } }),
     clic: p => p.evaluate(() => { document.querySelector('[data-mj-v="c2"]').click(); const b = document.querySelector("[data-mj-env]"); b.click(); b.click(); }), attendu: { reponses: { g1: "c2" } } },
   { mois: 202709, nom: "septembre", ci: "lasvegas", svg: "svg.mj-deco.mj-d9", etat: () => ETAT({ jour: 5, options: O3(["opt1", "opt2"], ["1️⃣", "2️⃣"]), scene: { a: 9, b: 26 } }), clic: p => p.evaluate(() => document.querySelector('.mj-carte [data-mj-opt="opt2"]').click()), attendu: { choix: "opt2" } },
   { mois: 202711, nom: "novembre", ci: "interlagos", svg: "svg.mj-deco.mj-d11", etat: () => ETAT({ jour: 5, options: O3(["opt1", "opt2", "opt3"], ["1️⃣", "2️⃣", "3️⃣"]), scene: { a: 3 } }), clic: p => p.evaluate(() => document.querySelector('.mj-carte [data-mj-opt="opt2"]').click()), attendu: { choix: "opt2" } },
@@ -33,7 +33,7 @@ const CAS = [
   // août : un autre jour, une seule question obligatoire (et un réglage du décor)
   { const envois = []; const { ctx, p, err } = await page(b, { quand: "2027-08-06T09:00:00", revVu: true, session: { role: "perso", nom: "Devlin" }, jusqua: 202707,
       mj: c => { if (c.op === "geste") { envois.push(c.geste); return { ok: true, message: "Réponse notée (inventée).", etat: ETAT({ jour: 6, fait: true, options: undefined }) }; } return MJ_ETAT(202708, ETAT({ jour: 6, options: undefined, groupes: [G("g4", ["Théo", "Kévin", "Clément"])], bouton: "Valider (inventé)", scene: { a: true, b: 0 } })); } });
-    await allerCourse(p); const off = await p.evaluate(() => document.querySelector("[data-mj-env]").disabled), lianes = !!(await p.$("svg.mj-d8.e1 .p3"));
+    await allerCourse(p); const off = await p.evaluate(() => document.querySelector("[data-mj-env]").disabled), lianes = !!(await p.$("svg.mj-d8.e1 .p3, .mj-scene.mj-photo img"));   // (depuis la fuite, août montre la photo du grand jeu)
     await p.evaluate(() => { document.querySelector('[data-mj-v="Kévin"]').click(); document.querySelector("[data-mj-env]").click(); }); await p.waitForTimeout(700);
     ok(!err.length && off && envois.length === 1 && envois[0].reponses.g4 === "Kévin" && lianes, "août, autre jour : une seule question obligatoire (bouton éteint avant), le décor suit son réglage"); await ctx.close(); }
   // septembre : un jour sans geste (le serveur le dit) : pas de bouton, pas de pastille

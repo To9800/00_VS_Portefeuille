@@ -42,7 +42,7 @@ const CAS = [
     ok(!err.length && !r.b && !r.pas, "septembre, jour sans geste : pas de bouton, pas de pastille"); await ctx.close(); }
   // novembre fini : cérémonie et etatMiniJeu
   { const { ctx, p, err } = await page(b, { quand: "2027-12-01T09:00:00", session: { role: "perso", nom: "Théo" }, jusqua: 202711, mj: () => MJ_ETAT(202712, null, [FINI(202711, ["Nicolas"], true)]) });
-    await p.waitForTimeout(1500); await p.evaluate(() => document.querySelectorAll(".tuto, .revel:not(.mj-cer):not(.mj-rev)").forEach(x => x.remove())); await p.waitForTimeout(3600);
+    await p.waitForTimeout(1500); await p.evaluate(() => document.querySelectorAll(".tuto, .revel:not(.mj-cer):not(.mj-rev):not(.f1-bil)").forEach(x => x.remove())); await p.waitForTimeout(3600); await require("./tmj-commun.js").voirBilan(p);
     const c = await p.evaluate(() => { const o = document.querySelector(".mj-cer"); return o ? { t: o.textContent, ok: !!o.querySelector(".mj-cer-commun.ok"), mur: !!o.querySelector("svg.mj-d11") } : null; });
     await p.screenshot({ path: DOSSIER + "/novembre-ceremonie.png" });
     const w = await p.evaluate(() => etatMiniJeu("interlagos", "Théo"));
@@ -51,7 +51,7 @@ const CAS = [
   // décembre fini : la cérémonie s'affiche bien en janvier 2028 (écart en mois, pas 202801 − 202712)
   { const fini = Object.assign(FINI(202711, ["Clément"], true), { mois: 202712, univers: "monza", type: "formulaire" });
     const { ctx, p, err } = await page(b, { quand: "2028-01-02T09:00:00", session: { role: "perso", nom: "Théo" }, jusqua: 202712, mj: () => Object.assign(MJ_ETAT(202801, null, [fini]), { courant: null }) });
-    await p.waitForTimeout(1500); await p.evaluate(() => document.querySelectorAll(".tuto, .revel:not(.mj-cer):not(.mj-rev)").forEach(x => x.remove())); await p.waitForTimeout(3600);
+    await p.waitForTimeout(1500); await p.evaluate(() => document.querySelectorAll(".tuto, .revel:not(.mj-cer):not(.mj-rev):not(.f1-bil)").forEach(x => x.remove())); await p.waitForTimeout(3600); await require("./tmj-commun.js").voirBilan(p);
     const c = await p.evaluate(() => { const o = document.querySelector(".mj-cer"); return o ? { t: o.textContent, portails: !!o.querySelector("svg.mj-d12") } : null; });
     ok(!err.length && c && c.portails && /Clément/.test(c.t), "2 janvier 2028 : la cérémonie de décembre s'affiche (décor, le meilleur)"); await ctx.close(); }
   await b.close(); fin(ko);

@@ -35,7 +35,7 @@ const { chromium, DOSSIER, ETAT, MJ_ETAT, FINI_JANV, page, allerCourse, allerVit
     // 3. le 1er février : la cérémonie de fin, une seule fois (gagnant : Kévin, vu par Clément), objet d'écurie, aucun point
     for (const [qui, reduit] of [["Clément", false], ["Kévin", true]]) {
       const { ctx, p, err } = await page(b, { quand: "2027-02-01T09:00:00", sombre, reduit, session: { role: "perso", nom: qui }, jusqua: 202701, mj: () => MJ_ETAT(202702, null, [FINI_JANV(["Kévin"])]) });
-      await p.waitForTimeout(1500); await p.evaluate(() => document.querySelectorAll(".tuto, .revel:not(.mj-cer):not(.mj-rev)").forEach(x => x.remove())); await p.waitForTimeout(3600);
+      await p.waitForTimeout(1500); await p.evaluate(() => document.querySelectorAll(".tuto, .revel:not(.mj-cer):not(.mj-rev):not(.f1-bil)").forEach(x => x.remove())); await p.waitForTimeout(3600); await require("./tmj-commun.js").voirBilan(p);
       const c = await p.evaluate(() => { const o = document.querySelector(".mj-cer"); return o ? { t: o.textContent, plaque: !!o.querySelector(".plaque.pl-epice, .pq-pe, .pe-em-sable"), ver: !!o.querySelector(".mj-scene svg.mj-deco"), reduit: o.classList.contains("reduit") } : null; });
       ok(!!c && /Kévin/.test(c.t) && /Titre d'essai/.test(c.t) && c.plaque && c.ver && /classement des jeux 🎮 : 5·3·2·1/.test(c.t) && !/Aucun point/.test(c.t) && !/€/.test(c.t) && c.reduit === reduit, "1/2 : cérémonie de fin vue par " + qui + " (gagnant, titre, objet, le décor, aucun point, jamais d'euros)" + (reduit ? " (animations réduites)" : "") + tag);
       if (!reduit) { await p.waitForTimeout(1600); await p.screenshot({ path: DOSSIER + "/ceremonie" + suf + ".png" }); }

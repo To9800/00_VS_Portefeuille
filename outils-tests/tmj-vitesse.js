@@ -72,8 +72,11 @@ const s = ms => (ms / 1000).toFixed(2) + " s";
     const pret = () => !!document.querySelector(".mj-apercu .mj-ap-carte .mj-carte") && !document.querySelector(".mj-apercu .mj-ap-attente");
     const a1 = await chrono(() => { apercuMJ(202701); return performance.now(); }, pret);
     const a2 = await chrono(() => { document.querySelector(".mj-apercu [data-mj-j]").click(); return performance.now(); }, () => /jour 2\b/.test((document.querySelector(".mj-apercu .mj-carte .mj-h small") || {}).textContent || "") && !document.querySelector(".mj-apercu .mj-ap-attente"));
-    const a3 = await chrono(() => { document.querySelector('.mj-apercu [data-mj-m="202702"]').click(); return performance.now(); }, () => document.querySelector('.mj-apercu [data-mj-m="202702"][aria-pressed="true"]') && !!document.querySelector(".mj-apercu .mj-ap-carte .mj-carte") && !document.querySelector(".mj-apercu .mj-ap-attente"));
-    const a4 = await chrono(() => { document.querySelector('.mj-apercu [data-mj-m="202701"]').click(); return performance.now(); }, () => document.querySelector('.mj-apercu [data-mj-m="202701"][aria-pressed="true"]') && !!document.querySelector(".mj-apercu .mj-ap-carte .mj-carte") && !document.querySelector(".mj-apercu .mj-ap-attente"));
+    // 08/12/2026 : un autre mois = ✕ (retour à la liste des 12 mois) puis sa tuile
+    const a3 = await chrono(() => { document.querySelector(".mj-apercu .rg-x").click(); document.querySelector('.mj-apercu [data-mj-m="202702"]').click(); return performance.now(); },
+      () => !!document.querySelector('.mj-apercu[data-gj-mois="202702"] .mj-ap-carte .mj-carte') && !document.querySelector(".mj-apercu .mj-ap-attente"));
+    const a4 = await chrono(() => { document.querySelector(".mj-apercu .rg-x").click(); document.querySelector('.mj-apercu [data-mj-m="202701"]').click(); return performance.now(); },
+      () => !!document.querySelector('.mj-apercu[data-gj-mois="202701"] .mj-ap-carte .mj-carte') && !document.querySelector(".mj-apercu .mj-ap-attente"));
     Object.assign(R, { a1, a2, a3, a4 });
     console.log("Admin · aperçu : ouverture " + s(a1) + " · jour suivant " + s(a2) + " · autre mois " + s(a3) + " · retour au 1er mois " + s(a4) + " (demandes : " + req.filter(x => /^mj:apercu/.test(x.q)).map(x => x.q.slice(10)).join(", ") + ")");
     ok(!err.length && a1 < DELAI && a2 < DELAI, "aperçu admin : ouverture et « jour suivant » sans attendre le serveur (préchargés) " + s(a1) + " / " + s(a2));

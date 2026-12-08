@@ -354,9 +354,9 @@ const ITEMS = {
   fond: { couleur: "Couleur", carbone: "Carbone", aurore: "Aurore", flammes: "Flammes", neon: "Néon", damier: "Damier", or: "Or", galaxie: "Galaxie", chat: "Chat qui sourit", pandora: "Forêt luminescente", ampoules: "Guirlande d'ampoules", portails: "Portails", degrade: "Dégradé", rayures: "Rayures", etoile: "Étoilé" },
   finition: { aucune: "Aucune", argent: "Liseré argent", or: "Liseré or", neon: "Liseré néon", diamant: "Diamant", lauriers: "Lauriers", etoilee: "Étoilée", soleil: "Soleil", ailee: "Balle ailée", elfique: "Cape elfique", biolum: "Bioluminescence", feuilledor: "Feuille d'or", houx: "Houx d'or", lisblanc: "Liseré blanc", lisnoir: "Liseré noir", mat: "Mat", brillant: "Brillant" },
   livree: { couleur: "Couleur", chrome: "Chrome", or: "Or", neon: "Néon", arcenciel: "Prisme", oranime: "Or vivant", platine: "Platine", rubis: "Rubis", galaxie: "Galaxie", orrose: "Or rose", chocolat: "Chocolat fondant", roinoel: "Roi de Noël", carte: "Carte à jouer", ver: "Peau des sables", rayures: "Rayures", damier: "Damier", bicolore: "Bicolore", flammes: "Flammes" },
-  trainee: { simple: "Simple", halo: "Halo", flammes: "Flammes", etincelles: "Étincelles", comete: "Comète", supernova: "Supernova", turbo: "Turbo", arcenciel: "Arc-en-ciel", cables: "Câbles d'acier", flocons: "Flocons", sabre: "Sabre lumineux", glitch: "Faille", pointilles: "Pointillés", double: "Double", ruban: "Ruban", fumee: "Fumée" },
+  trainee: { simple: "Simple", halo: "Halo", flammes: "Flammes", etincelles: "Étincelles", comete: "Comète", supernova: "Supernova", turbo: "Turbo", arcenciel: "Arc-en-ciel", cables: "Câbles d'acier", flocons: "Flocons", sabre: "Sabre lumineux", glitch: "Faille", pointilles: "Pointillés", double: "Double", ruban: "Ruban", fumee: "Fumée", doublor: "Double or", brasier: "Brasier", oracle: "Brume d'oracle", filantes: "Étoiles filantes", empreintes: "Empreintes", sentier: "Sentier au trésor", parfaite: "Ligne parfaite" },
   klaxon: { confettis: "Confettis", damier: "Damier", feu: "Feu d'artifice", parade: "Parade", billets: "Pluie de billets", fanfare: "Fanfare royale", cibles: "Dans le mille", fusees: "Décollage", trophees: "Pluie de trophées", ouvriers: "Fanfare des petits ouvriers", pouet: "Pouet", trompette: "Trompette", sifflet: "Sifflet" },
-  plaque: { aucune: "Aucune", metronome: "Le Métronome", bouclier: "Bouclier", contre: "Contre-attaque", remontada: "Roi de la remontée", premiersang: "Premier sang", fidele: "Fidèle au poste", vingt: "Pointeur", coupsaison: "Coup de la saison", ratatouille: "Ratatouille", ticketor: "Ticket d'or", carredas: "Carré d'as", epice: "Meilleur de janvier", voliere: "Meilleur de février", cheshire: "Meilleur de mars", precieux: "Meilleur d'avril", eywa: "Meilleur de mai", kyber: "Meilleur de juin", toquedor: "Meilleur de juillet", joyce: "Meilleur d'août", ithaque: "Meilleur de septembre", bataillon: "Meilleur de novembre", cheval: "Cheval de bois", hiver26: "Hiver 2026", hiverdore: "Hiver 2026 doré", roinoel26: "Roi de Noël 2026", chercheur: "Chercheur de Noël", chercheuror: "Chercheur de Noël d'or", recrue: "Hiver 2026 Recrue", drapeau2027: "Drapeau 2027", flamme2027: "Flamme 2027", flair2027: "Flair 2027" }
+  plaque: { aucune: "Aucune", metronome: "Le Métronome", bouclier: "Bouclier", contre: "Contre-attaque", remontada: "Roi de la remontée", premiersang: "Premier sang", fidele: "Fidèle au poste", vingt: "Pointeur", ratatouille: "Ratatouille", ticketor: "Ticket d'or", carredas: "Carré d'as", epice: "Meilleur de janvier", voliere: "Meilleur de février", cheshire: "Meilleur de mars", precieux: "Meilleur d'avril", eywa: "Meilleur de mai", kyber: "Meilleur de juin", toquedor: "Meilleur de juillet", joyce: "Meilleur d'août", ithaque: "Meilleur de septembre", bataillon: "Meilleur de novembre", cheval: "Cheval de bois", hiver26: "Hiver 2026", hiverdore: "Hiver 2026 doré", roinoel26: "Roi de Noël 2026", chercheur: "Chercheur de Noël", chercheuror: "Chercheur de Noël d'or", recrue: "Hiver 2026 Recrue", drapeau2027: "Drapeau 2027", flamme2027: "Flamme 2027", flair2027: "Flair 2027", doublee: "Le Doublé", comeback: "Remontada", devin: "Le Devin", chelem: "Grand Chelem", detective27: "Détective 2027", explorateur: "Explorateur", perfection: "La Perfection" }
 };
 const BASE_ECURIE = { casque: "uni", circuit: "classique", fond: "couleur", finition: "aucune", livree: "couleur", trainee: "simple", klaxon: "confettis", plaque: "aucune" };
 /* v20.61 (Théo, 25/11) · objets de DÉPART en plus de la série : à tout le monde, dès l'ouverture de l'écurie (1/12/2026). Les objets génériques
@@ -479,9 +479,10 @@ function debloques(nom) {
   succesDe(nom).forEach(x => o.add(x.gain.join(".")));                      // 🏅 l'objet commun : pour chacun qui réussit
   exclusifsDe(nom).forEach(x => gainsSecret(x).forEach(g => o.add(g.join("."))));   // 🥇 + l'exclusif : pour le premier
   if (possede(CHAMPION_EX.id, nom)) gainsSecret(CHAMPION_EX).forEach(g => o.add(g.join(".")));   // 💎 Légende : le premier champion
-  if (Object.values(D.votes || {}).some(v => (v.gagnants || []).includes(nom))) o.add("plaque.coupsaison");
+  LEGENDES_BOURSE.forEach(x => { if (possede(x.id, nom)) gainsSecret(x).forEach(g => o.add(g.join("."))); });   // 💎 v22.41 · 🥇 Doublé, 🔥 Remontada, 🔮 Devin (figés par le serveur, PodiumCommun.js)
+  LEGENDES_JEUX.forEach(x => { if (gagnantLegendeJeux(x.id, nom)) x.gains.forEach(g => o.add(g.join("."))); });   // 💎 v22.41 · 🎩 🕵️ 🗺️ ⭐ (serveur : Legendes.js, action « jeux »)
   if (gagnantsTicket().some(g => g.nom === nom)) GAINS_TICKET.forEach(g => o.add(g.join(".")));
-  if (typeof mjDebloques === "function") mjDebloques(nom).forEach(k => o.add(k));   // 🎲 mini-jeux du mois   // 🎫 Ticket d'or   // V13.9 : gagnant d'un vote de fin de saison
+  if (typeof mjDebloques === "function") mjDebloques(nom).forEach(k => o.add(k));   // 🎲 mini-jeux du mois   // 🎫 Ticket d'or
   return o;
 }
 /** Objets du PREMIER à réussir un succès : l'objet commun + l'exclusif (bonus) */
@@ -500,9 +501,8 @@ function deMois(m) { return (/^[aeiouéh]/i.test(m) ? "d'" : "de ") + m; }
 function universVisible() { return saisonJouee(); }
 function htmlUnivers(cle, court) { const u = univers(cle); if (!u) return ""; return universVisible() ? '<span class="univ">' + u.drap + (court ? "" : " " + esc(u.nom)) + "</span>" : '<span class="univ cache">🔒' + (court ? "" : " univers secret") + "</span>"; }
 /** D'où vient un objet (Trophées v2) : { monde (🗺️ trophée du mini-jeu), succes + exclusif (🏅 commun pour chacun / 🥇 exclusif du 1er), gant,
- *  million / champion / vote / ticket (💎 Légendes), reserve (2028) } */
+ *  million / champion / legendeBourse / legendeJeux / ticket / roi (💎 Légendes), reserve (2028) } */
 function origineItem(slot, id) {
-  if (slot === "plaque" && id === "coupsaison") return { vote: true, legende: true };
   if (estGainTicket(slot, id)) return { ticket: true, legende: true };
   if (estGainRoi(slot, id)) return { roi: true, legende: true };
   if (estDepart(slot, id)) return { depart: true };
@@ -518,6 +518,8 @@ function origineItem(slot, id) {
   if (GANT.gain.some(a)) return { gant: true };
   if (GAINS_MILLION.some(a)) return { million: true, legende: true };
   if (gainsSecret(CHAMPION_EX).some(a)) return { champion: true, legende: true };
+  { const L = LEGENDES_BOURSE.find(x => gainsSecret(x).some(a)); if (L) return { legendeBourse: L, legende: true }; }   // 💎 v22.41
+  { const L = LEGENDES_JEUX.find(x => x.gains.some(a)); if (L) return { legendeJeux: L, legende: true }; }
   const r = RESERVE_2028.find(x => a(x.gain)); if (r) return { reserve: r };
   if (OBJETS_RESERVE.some(a)) return { reserve: true };
   return {};
@@ -527,7 +529,7 @@ function origineItem(slot, id) {
    Filtre « Tout · 🏁 Bourse · 🎮 Jeux » en haut de la grille de l'Écurie ; 🔒 UN SEUL DRAPEAU : ECU_FIL_ADMIN_SEUL (true = l'admin seul, en essai). */
 function familleItem(slot, id) { const o = origineItem(slot, id);
   if (o.depart) return "depart";
-  if (o.monde || o.ticket || o.mj || o.roi || o.chercheur || o.dore || o.titre === "flair" || (o.souvenir && !o.recrue && !o.titre)) return "jeux";
+  if (o.monde || o.ticket || o.mj || o.roi || o.legendeJeux || o.chercheur || o.dore || o.titre === "flair" || (o.souvenir && !o.recrue && !o.titre)) return "jeux";
   return "bourse"; }
 const ECU_FIL_ADMIN_SEUL = false,   /* v22.09 (Théo, 04/12) : avec la vitrine, pour tous */ ECU_FAMILLES = [["tout", "Tout"], ["bourse", "🏁 Bourse"], ["jeux", "🎮 Jeux"]];
 function filtreEcuActif() { try { return !ECU_FIL_ADMIN_SEUL || (roleAdminServeur() && !vueJoueur()); } catch (e) { return false; } }
@@ -681,6 +683,11 @@ const EXCLUSIFS = [
   { id: "centurion", niv: 3, ico: "🎺", nom: "Soixante", def: "atteindre 60 points de championnat, toutes saisons confondues", gain: ["klaxon", "fanfare"], saison: 2028 },
   // Légende : le premier champion (le serveur le fige comme avant)
   { id: "champion", niv: 4, legende: true, ico: "🌿", nom: "Premier champion", def: "remporter une saison complète", gain: ["finition", "lauriers"], bonus: ["klaxon", "parade"] },
+  /* 💎 v22.41 (Théo, 08/12/2026) · trois Légendes de la Bourse en plus, calculées ici ET au serveur (PodiumCommun.js), figées par le serveur comme le Premier champion.
+     Plusieurs le même mois : chacun (règle des exclusifs du 05/11/2026). Récompense : une plaque à leur nom + une traînée exclusive, visible en course. */
+  { id: "double", niv: 4, legende: true, ico: "🥇", nom: "Le Doublé", def: "gagner le championnat 🏁 Bourse ET le classement 🎮 des jeux la même saison", gain: ["plaque", "doublee"], bonus: ["trainee", "doublor"] },
+  { id: "comeback", niv: 4, legende: true, ico: "🔥", nom: "Remontada", def: "être dernier du championnat 🏁 Bourse à la fin juin, puis champion en fin de saison", gain: ["plaque", "comeback"], bonus: ["trainee", "brasier"] },
+  { id: "devin", niv: 4, legende: true, ico: "🔮", nom: "Le Devin", def: "le premier à réussir 3 pronostics parfaits d'affilée : bon vainqueur, bon sens du S&P 500 (+1 %) et pole juste au dixième près", gain: ["plaque", "devin"], bonus: ["trainee", "oracle"] },
   { id: "mur25", niv: 4, ico: "🪐", nom: "Le mur des 25 %", def: "atteindre +25 % cumulés depuis le départ de la saison 1", gain: ["livree", "galaxie"], saison: 2028 },
   { id: "marathon", niv: 4, ico: "🌈", nom: "Marathonien", def: "verser 24 mois d'affilée", gain: ["trainee", "arcenciel"], saison: 2028 },
   { id: "mur50", niv: 4, ico: "🌹", nom: "Le mur des 50 %", def: "atteindre +50 % cumulés depuis le départ de la saison 1", gain: ["livree", "orrose"], saison: 2028 },
@@ -695,6 +702,23 @@ const PALIERS = [null,
 /** Les 12 succès de la saison (du plus simple au légendaire), le Premier champion (Légendes) et la réserve pour 2028 */
 const SUCCES = EXCLUSIFS.filter(x => !x.saison && !x.legende).sort((a, b) => a.palier - b.palier);
 const CHAMPION_EX = EXCLUSIFS.find(x => x.id === "champion");
+/** 💎 v22.41 · les Légendes de la Bourse qui s'ajoutent au Premier champion (même mécanique : EXCLUSIFS, figées par le serveur) */
+const LEGENDES_BOURSE = EXCLUSIFS.filter(x => x.legende && x.id !== "champion");
+/* 💎 v22.41 (Théo, 08/12/2026) · les Légendes des JEUX : calculées et figées par le SERVEUR (Legendes.js), reçues avec le classement des jeux (action « jeux » :
+   JXS.r.legendes, js/20-saison-jeux.js). Rien avant l'heure : 🎩 dès qu'un pilote a ses 3 chelems (mois définitifs) ; 🕵️ 🗺️ ⭐ après le 31/12/2027.
+   De l'enquête, jamais une question ni une réponse : seulement le nombre de bonnes réponses du gagnant, en fin d'année. */
+const LEGENDES_JEUX = [
+  { id: "chelem", ico: "🎩", nom: "Grand Chelem", def: "finir 1er du grand jeu ET 1er du petit jeu le même mois, 3 fois dans l'année 2027 (le premier à y arriver)", gains: [["plaque", "chelem"], ["trainee", "filantes"]] },
+  { id: "detective", ico: "🕵️", nom: "Détective 2027", def: "le plus de bonnes réponses aux 12 enquêtes de 2027 (décidé le 1er janvier 2028 ; égalité : ex æquo, chacun)", gains: [["plaque", "detective27"], ["trainee", "empreintes"]] },
+  { id: "explorateur", ico: "🗺️", nom: "Explorateur", def: "le meilleur temps cumulé sur les 12 fouilles de 2027 ; pour être classé, il faut les avoir toutes trouvées, chacune pendant son mois", gains: [["plaque", "explorateur"], ["trainee", "sentier"]] },
+  { id: "perfection", ico: "⭐", nom: "La Perfection", def: "le meilleur total sur les grands jeux de 2027, chacun ramené à 100 (100 = le meilleur score du mois, les autres au prorata ; pas joué = 0)", gains: [["plaque", "perfection"], ["trainee", "parfaite"]] }];
+/** la Légende des jeux décidée par le serveur : { noms, … } ou null (rien avant l'heure, rien dans l'aperçu admin) */
+function legendeJeux(id) {
+  try { if (typeof apercuSaison === "function" && apercuSaison()) return null;
+    const L = typeof JXS !== "undefined" && JXS.r && !JXS.r.exemple && JXS.r.legendes, v = L && L[id];
+    return v && Array.isArray(v.noms) && v.noms.length ? v : null; } catch (e) { return null; }
+}
+function gagnantLegendeJeux(id, nom) { const v = legendeJeux(id); return !!(nom && v && v.noms.includes(nom)); }
 const RESERVE_2028 = EXCLUSIFS.filter(x => x.saison === 2028);
 /** Objets d'écurie gardés pour 2028 (plus gagnables cette saison : retirés de l'écurie), sauf ceux repris par un succès 2027 */
 function objetReserve(slot, id) { const a = g => g && g[0] === slot && g[1] === id; return (RESERVE_2028.some(x => a(x.gain)) || OBJETS_RESERVE.some(a)) && !SUCCES.some(x => a(x.gain) || a(x.bonus)) && !TROPHEES_MONDES.some(t => t.gain.some(a)) && !GANT.gain.some(a) && !GAINS_MILLION.some(a); }
@@ -739,9 +763,26 @@ function premiersExclusifs() {
       if (c.complete && c.classement[0]) {
         const n = c.classement[0]; titres[n] = (titres[n] || 0) + 1;
         note("champion", n, c.f, c.tot[n].pts);
+        // 💎 v22.41 · 🥇 Le Doublé : champion de la Bourse ET des jeux la même saison (champions des jeux figés par le serveur, D.jeuxChampions)
+        if ((((D.jeuxChampions || {})[y]) || []).includes(n)) note("double", n, c.f, c.tot[n].pts);
+        // 💎 v22.41 · 🔥 Remontada : dernier du championnat à la fin juin (classement après juin, au moins 2 pilotes classés), champion en décembre
+        const jn = c.mois.find(m => m.k === y * 100 + 6), pl = jn ? Object.values(jn.places) : [];
+        if (pl.length >= 2 && jn.places[n] === Math.max(...pl)) note("comeback", n, c.f, c.tot[n].pts);
         if (titres[n] >= 2) note("doublechampion", n, c.f, c.tot[n].pts);
       }
     });
+    // 💎 v22.41 · 🔮 Le Devin : 3 pronostics PARFAITS d'affilée (bon vainqueur, bon sens du S&P 500 « plus de +1 % », pole juste au dixième : ton chiffre = le S&P 500 du mois
+    //  arrondi au dixième). Un mois où la pole ne compte pas (règle pas encore ouverte, S&P 500 inconnu) est NEUTRE : il ne compte pas et ne casse pas la série
+    //  (Claude, 08/12/2026 : sans pole, un « parfait » ne vaut plus le même exploit). Pas de pronostic, ou absent du mois : la série repart de zéro.
+    const dv = {};
+    ys.forEach(y => championnat(y).mois.forEach(m => {
+      if (estChauffe(y) || !regleActive("prono", m.k) || !regleActive("pole", m.k) || m.iR === null) return;
+      const poleJuste = Math.round(m.iR * 1000) / 10;
+      D.personnes.forEach(p => { const x = m.l.find(z => z.nom === p.nom), pr = x && x.prono;
+        const ok = !!(pr && pr.v && m.l.some(z => z.nom === pr.v && z.rg === 1) && pr.i && (pr.i === "h") === (m.iR > 0.01) && typeof pr.p === "number" && Math.abs(pr.p - poleJuste) < 1e-6);
+        dv[p.nom] = ok ? (dv[p.nom] || 0) + 1 : 0;
+        if (dv[p.nom] >= 3) note("devin", p.nom, m.k, dv[p.nom]); });
+    }));
     const debut = (ys[0] - 1) * 100 + 12, finPf = finGlobale(D, 0);
     D.personnes.forEach(p => {
       let run = 0, prec = null;
@@ -797,7 +838,9 @@ function histoireSecret(id, o) {
     massue: () => pts(s) + " devant le " + idx + " sur le mois", cinqetoiles: () => s + "e mois devant le " + idx, stratege: () => "4e carte de base qui marque, " + p(s) + " sur le mois",
     mur10: () => p(s - 1) + " cumulés depuis le départ", phenix: () => "record de cumul battu après la chute : " + p(s - 1) + " cumulés",
     maillot: () => "6e mois en tête du championnat (" + Math.round(s) + " points)", grandchelem: () => "5e victoire de la saison, " + p(s) + " sur le mois",
-    champion: () => "champion de la saison avec " + Math.round(s) + " points"
+    champion: () => "champion de la saison avec " + Math.round(s) + " points",
+    double: () => "champion de la Bourse et des jeux avec " + Math.round(s) + " points en Bourse", comeback: () => "dernier fin juin, champion avec " + Math.round(s) + " points",
+    devin: () => s + " pronostics parfaits d'affilée"
   }[id] || (() => ""))();
 }
 /** La ligne racontée d'un secret pour un pilote : « Mois de feu · mars 2027 · +11,2 % sur le mois » */
@@ -1029,7 +1072,8 @@ function texteOrigineItem(qui, slot, id) {
     return { t: "⚔️ Souvenir · " + nm + " " + TITRES_AN + " · pour toujours", p: f === qui ? "À toi : tu tenais le titre « " + T.nom + " » à la fin de la saison " + TITRES_AN + " (" + T.court + "). Il est à toi pour toujours." : f ? "Gardé pour toujours par " + f + ", " + T.court + " à la fin de la saison " + TITRES_AN + "." : "Pour le pilote qui tiendra le titre « " + T.nom + " » à la fin de la saison " + TITRES_AN + " : il le garde pour toujours (attribué le 1er janvier " + (TITRES_AN + 1) + ")." }; }
   if (org.recrue) return { t: "🔰 Souvenir · Recrue 2026", p: ouvert ? "À toi : tu as joué le tour de chauffe de décembre 2026. Elle est à toi pour toujours, aucun point." : "Offerte à chaque pilote qui a joué le tour de chauffe de décembre 2026." };
   if (org.souvenir) return { t: "🎄 Souvenir du tour de chauffe", p: "Offert à chaque pilote du tour de chauffe : le cadeau de la case du 24 décembre 2026, dans le calendrier de l'Avent." };
-  if (org.vote) return { t: "💎 Légende · 🗳️ Coup de la saison", p: "Gagné au vote de fin de saison : les autres pilotes t'élisent pour le coup de la saison." };
+  if (org.legendeBourse) { const x = org.legendeBourse, d = detenteur(x.id); return { t: "💎 Légende · " + x.ico + " " + x.nom, p: d ? (d.noms.includes(qui) ? "À toi pour toujours : " + x.def + " (" + moisLong(d.k) + ")." : "Réservé à " + d.nom + " : plus personne ne pourra l'avoir.") : "Un seul gagnant au monde : " + x.def + "." }; }   // 💎 v22.41
+  if (org.legendeJeux) { const x = org.legendeJeux, v = legendeJeux(x.id); return { t: "💎 Légende des jeux · " + x.ico + " " + x.nom, p: v ? (v.noms.includes(qui) ? "À toi pour toujours : " + x.def + "." : "Réservé à " + v.noms.join(" et ") + " : plus personne ne pourra l'avoir.") : "Un seul gagnant au monde : " + x.def + "." }; }
   if (org.champion) { const d = detenteur(CHAMPION_EX.id); return { t: "💎 Légende · 🌿 Premier champion", p: d ? (d.noms.includes(qui) ? "À toi : tu as remporté la première saison." : "Réservé à " + d.nom + ", premier champion.") : "Réservé au vainqueur de la première saison complète." }; }
   if (org.million) return { t: "💎 Légende · 👑 Premier millionnaire", p: D.premierMillion ? (D.premierMillion.nom === qui ? "À toi : premier millionnaire du groupe." : "Réservé à " + D.premierMillion.nom + ", premier millionnaire du groupe.") : "Réservé au premier du groupe qui atteindra 1 000 000 €. Récompense secrète : on ne découvre à quoi elle ressemble qu'en la gagnant." };
   if (org.reserve) return { t: "🔒 Saison 2028", p: "Cet objet se gagnera à partir de la saison 2." };
@@ -1918,7 +1962,6 @@ function prisParAutre(slot, id, moi) {
   try { const k = slot + "." + id; if (!moi || debloques(moi).has(k)) return false;
     const o = origineItem(slot, id), autres = D.personnes.map(p => p.nom).filter(n => n !== moi);
     if (!(o.exclusif || o.legende || o.mj)) return false;
-    if (o.vote) return false;   // le Coup de la saison se rejoue à chaque fin de saison
     return autres.some(n => debloques(n).has(k)); } catch (e) { return false; }
 }
 /* ---------- v20.70 (Théo, 25/11) · ✨ objets gagnés mis en avant ----------
@@ -2719,7 +2762,12 @@ const OBJ_TEINTES = {
   ver: ["#F6DCAA", "#D9A35A", "#6B3A12"], ailee: ["#FFFDF2", "#F7CF55", "#7A5300"], anneau: ["#FFF3B8", "#F7CF55", "#3A2A1A"], elfique: ["#DFF2E2", "#4E9A5C", "#1E3A26"],
   pandora: ["#9AFFF6", "#1C6E8A", "#071A3A"], biolum: ["#E6FFFC", "#5CF2E6", "#0B5A6E"], rebelle: ["#FFD2B0", "#F57A2E", "#7A2A06"], sabre: ["#FFF1F1", "#FF3A48", "#6E0A12"],
   ampoules: ["#F4EBD6", "#B9A57A", "#4A3A24"], hoplite: ["#F8DA98", "#C98E3E", "#5A3412"], cheval: ["#E8C08A", "#B9813F", "#5A3412"],
-  fracture: ["#FFC6F4", "#3A2F5C", "#07060F"], glitch: ["#FFFFFF", "#FF3BD4", "#3BE8FF"], portails: ["#FFE08A", "#FF8A1F", "#2A0E06"], coupsaison: ["#E1ECFF", "#7A5CFF", "#2B1A6E"], ratatouille: ["#DCE8FF", "#2A5DB0", "#12305A"]
+  fracture: ["#FFC6F4", "#3A2F5C", "#07060F"], glitch: ["#FFFFFF", "#FF3BD4", "#3BE8FF"], portails: ["#FFE08A", "#FF8A1F", "#2A0E06"], ratatouille: ["#DCE8FF", "#2A5DB0", "#12305A"],
+  // v22.41 · 💎 les objets des nouvelles Légendes (Théo, 08/12/2026)
+  doublee: ["#FFF6CC", "#E8B640", "#5E6874"], doublor: ["#FFF6CC", "#F7CF55", "#7A4A0C"], comeback: ["#FFE3BF", "#FF5A1F", "#6E0D12"], brasier: ["#FFE08A", "#FF4A1A", "#5A0A06"],
+  devin: ["#F0E2FF", "#8A5CFF", "#24104F"], oracle: ["#E6FBFF", "#8A5CFF", "#1A0E4A"], chelem: ["#FFFFFF", "#2E3440", "#0B0D11"], filantes: ["#FFF6CC", "#FFE27A", "#3A2A8F"],
+  detective27: ["#DFF7F3", "#17736A", "#0B2A26"], empreintes: ["#DFF7F3", "#2EC4B6", "#0B3A37"], explorateur: ["#FFE8C8", "#C9853A", "#4A2A0C"], sentier: ["#FFE8C8", "#D62839", "#4A2A0C"],
+  perfection: ["#FFFFFF", "#F2F6FF", "#8A9BC0"], parfaite: ["#FFFFFF", "#DDE8FF", "#6E8FB5"]
 };
 function svgObjet(slot, id, px) {
   if (objetMystere(slot, id)) { const z = px || 64; return '<svg class="ob-mystere" width="' + z + '" height="' + z + '" viewBox="0 0 64 64" role="img" aria-label="Récompense secrète"><circle cx="32" cy="32" r="28" fill="#2A2E35" stroke="#8A8F98" stroke-width="2"/><text x="32" y="43" text-anchor="middle" style="font:800 32px var(--f-display, sans-serif);fill:#E6E8EB">?</text></svg>'; }   // v21.89
@@ -3029,26 +3077,55 @@ function htmlGant(apercu, noms, moi, y) {
 }
 
 /* ---------- 💎 Les Légendes : un seul gagnant au monde ---------- */
-function htmlLegendes(apercu, noms, moi, part) {   // part : "jeux" = 🎫 Ticket d'or et 🎅 Roi de Noël seulement (🎖️ Butin) ; sinon, avec la vitrine, tout sauf eux
-  const jeux = part === "jeux", sepa = jeux || vitOn();
+/* v22.41 (Théo, 08/12/2026) · 🏁 Bourse : 👑 Premier millionnaire · 🌿 Premier champion · 🥇 Le Doublé · 🔥 Remontada · 🔮 Le Devin ;
+   🎮 Jeux (🎖️ Butin) : 🎅 Roi de Noël 2026 · 🎫 Ticket d'or (caché jusqu'à octobre) · 🎩 Grand Chelem · 🕵️ Détective 2027 · 🗺️ Explorateur · ⭐ La Perfection.
+   Le 🗳️ Coup de la saison est supprimé (Théo : « ça alourdit l'appli pour pas grand-chose »). Chaque carte : nom, condition, ce qu'elle rapporte (aperçu FLOU
+   tant qu'elle n'est pas gagnée, comme la récompense du grand jeu), et le gagnant (sinon « Un seul gagnant »).
+   🔒 UN SEUL DRAPEAU : LEG_NOUV_JOUEURS. Tant qu'il vaut false, les 7 nouvelles cartes ne se voient que de l'admin (hors « vue joueur ») ; true après l'OK de Théo sur captures. */
+const LEG_NOUV_JOUEURS = false;
+function legNouvVisible() { try { return LEG_NOUV_JOUEURS || (adminActif() && !vueJoueur()); } catch (e) { return false; } }
+/** l'aperçu de la récompense : la plaque émaillée et la traînée, floues tant que la Légende n'a pas de gagnant */
+function htmlGainLegende(gains, pris, moi) {
+  let h = "";
+  try { const nom = moi || (D.personnes[0] || {}).nom || "", e = nom ? equipDe(nom) : {};
+    gains.forEach(([sl, id]) => { h += '<span class="lg-gi lg-gi-' + sl + '">' + (sl === "plaque" ? '<span class="pq-pe">' + plaqueEmail(id, { deux: true, max: 9 }) + "</span>" : vignetteItem(sl, id, nom, e)) + "</span>"; }); }
+  catch (er) { h = ""; }
+  return h ? '<span class="lg-gn' + (pris ? "" : " lg-flou") + '"' + (pris ? "" : ' title="Aperçu flou : il se dévoile à son gagnant"') + ' aria-hidden="true">' + h + "</span>" : "";
+}
+function htmlLegendes(apercu, noms, moi, part) {   // part : "jeux" = les Légendes des jeux (🎖️ Butin) ; sinon, avec la vitrine, celles de la Bourse
+  const jeux = part === "jeux", sepa = jeux || vitOn(), nouv = legNouvVisible();
   const pm = apercu ? null : D.premierMillion, ch = apercu ? null : detenteur(CHAMPION_EX.id), tk = apercu ? [] : gagnantsTicket().slice(0, 1);
-  const votes = apercu ? [] : [...new Set(Object.values(D.votes || {}).flatMap(v => v.gagnants || []))];
   const champions = apercu ? [] : anneesSaison().map(y => { const c = championnat(y); return c.complete && c.classement[0] ? { y, nom: c.classement[0] } : null; }).filter(Boolean);
-  const carte = (id, ico, nom, cond, gains, qui, quand, extra) => '<div class="lg lg-' + id + (qui ? " prise" : "") + (qui && qui === moi ? " a-moi" : "") + '"' + (id === "ticket" ? ' id="vit-tickets"' : "") + ">" +
+  const carte = (id, ico, nom, cond, gains, qui, quand, extra, apercuGain) => { const noms = qui ? String(qui).split(" et ") : [];
+    return '<div class="lg lg-' + id + (qui ? " prise" : "") + (moi && noms.includes(moi) ? " a-moi" : "") + '" data-lg="' + id + '"' + (id === "ticket" ? ' id="vit-tickets"' : "") + ">" +
     '<span class="lg-i" aria-hidden="true">' + ico + '</span><div class="lg-t"><b>' + esc(nom) + "</b><small>" + esc(cond) + '</small><span class="lg-o">🎁 ' + esc(libGains(gains)) + "</span>" + (extra || "") + "</div>" +
-    '<div class="lg-q">' + (qui ? '<span class="lg-nom" style="--c:' + couleur(qui) + '">' + esc(qui) + "</span><small>" + esc(quand || "pour toujours") + "</small>" : "<small>Un seul gagnant</small>") + "</div></div>";
+    '<div class="lg-q">' + (qui ? noms.map(n => '<span class="lg-nom" style="--c:' + couleur(n) + '">' + esc(n) + "</span>").join("") + "<small>" + esc(quand || "pour toujours") + "</small>" : "<small>Un seul gagnant</small>") + "</div>" +
+    (apercuGain || "") + "</div>"; };
+  /* les Légendes de la Bourse en plus du Premier champion (EXCLUSIFS légendaires, figées par le serveur) */
+  const cBourse = () => LEGENDES_BOURSE.map(x => { const d = apercu ? null : detenteur(x.id), g = gainsSecret(x);
+    return carte(x.id, x.ico, x.nom, x.def, g, d ? d.nom : null, d ? moisLong(d.k) : "", "", htmlGainLegende(g, !!d, moi)); }).join("");
+  /* les Légendes des jeux (serveur : Legendes.js) */
+  const cJeux = () => LEGENDES_JEUX.map(x => { const v = apercu ? null : legendeJeux(x.id);
+    const quand = !v ? "" : x.id === "chelem" ? "3e chelem en " + moisLong(v.mois) : x.id === "detective" ? v.bonnes + " bonne" + (v.bonnes > 1 ? "s" : "") + " réponse" + (v.bonnes > 1 ? "s" : "") + " en 2027"
+      : x.id === "explorateur" ? (typeof dureeChrono === "function" ? dureeChrono(v.s) : Math.round(v.s / 60) + " min") + " pour les 12 fouilles" : x.id === "perfection" ? String(v.total).replace(".", ",") + " points sur " + (v.mois || 11) * 100 : "";
+    let extra = "";
+    if (x.id === "chelem" && !v && !apercu) { const C = (typeof JXS !== "undefined" && JXS.r && !JXS.r.exemple && JXS.r.legendes && JXS.r.legendes.chelemCompte) || {}, l = Object.keys(C).filter(n => C[n] > 0).sort((a, b) => C[b] - C[a]);
+      if (l.length) extra = '<span class="lg-x">En course : ' + l.map(n => esc(n) + " " + C[n] + "/3").join(" · ") + "</span>"; }
+    return carte(x.id, x.ico, x.nom, x.def, x.gains, v ? v.noms.join(" et ") : null, quand, extra, htmlGainLegende(x.gains, !!v, moi)); }).join("");
   const ticket = carte("ticket", "🎫", "Ticket d'or", "un seul ticket d'or caché dans les tablettes de la 🍫 Chocolaterie (octobre)", GAINS_TICKET, tk.length ? tk[0].nom : null, tk.length && tk[0].j ? "trouvé dans sa tablette" : "");
+  const tkOk = (() => { try { return (adminActif() && !vueJoueur()) || ticketVisible(); } catch (e) { return false; } })();   /* v22.14 (Théo, 04/12) : l'admin le voit tout de suite ; les joueurs à partir du mois de la 🍫 Chocolaterie (puis pour toujours : la Légende garde son gagnant) */   /* v22.08 (relecture jeu-code-donnees) : le 🎫 Ticket d'or est une règle de 2027, rien avant l'heure */
   if (jeux) { let roi = null; try { roi = typeof aventRoiNoel === "function" ? aventRoiNoel() : null; } catch (e) { roi = null; }
     const cRoi = carte("roi", "🎅", "Roi des jeux de Noël 2026", "le plus de points aux jeux du calendrier de l'Avent, au 24 décembre", roi ? GAINS_ROI : [], roi || null, roi ? "pour toujours" : "").replace('<span class="lg-o">🎁 </span>', '<span class="lg-o">🎁 des objets uniques, révélés le 25 décembre</span>');   // rien du roi ne fuit avant le 25
-    const tkOk = (() => { try { return (adminActif() && !vueJoueur()) || ticketVisible(); } catch (e) { return false; } })();   /* v22.14 (Théo, 04/12) : l'admin le voit tout de suite ; les joueurs à partir du mois de la 🍫 Chocolaterie (puis pour toujours : la Légende garde son gagnant) */   /* v22.08 (relecture jeu-code-donnees) : le 🎫 Ticket d'or est une règle de 2027, rien avant l'heure */
-    return '<section class="vit" id="vit-legendes-jeux"><h3 class="vit-h">💎 Les Légendes des jeux <small>un seul gagnant au monde, pour toujours</small></h3><div class="lg-l">' + cRoi + (tkOk ? ticket : "") + "</div></section>"; }
+    return '<section class="vit" id="vit-legendes-jeux"><h3 class="vit-h">💎 Les Légendes des jeux <small>un seul gagnant au monde, pour toujours</small></h3>' +
+      (nouv ? '<p class="info">Des objets uniques : une fois gagnés, plus personne ne pourra les avoir. Leur récompense reste <b>floue</b> jusqu\'à ce qu\'un pilote la gagne.</p>' : "") +
+      '<div class="lg-l">' + cRoi + (tkOk ? ticket : "") + (nouv ? cJeux() : "") + "</div></section>"; }
   return '<section class="vit" id="vit-legendes"><h3 class="vit-h">💎 Les Légendes <small>un seul gagnant au monde, pour toujours</small></h3>' +
-    '<p class="info">Des objets uniques : une fois gagnés, plus personne ne pourra les avoir.' + (sepa ? " Celles des jeux (🎫 Ticket d'or, 🎅 Roi de Noël) sont dans 🎮 Jeux › 🎖️ Butin." : "") + '</p><div class="lg-l">' +
-    carte("million", "👑", "Premier millionnaire", "le premier du groupe à atteindre 1\u00a0000\u00a0000\u00a0€ de patrimoine financier", GAINS_MILLION, pm ? pm.nom : null, pm ? "pour toujours" : "") +
+    '<p class="info">Des objets uniques : une fois gagnés, plus personne ne pourra les avoir.' + (nouv ? " Leur récompense reste <b>floue</b> jusqu'à ce qu'un pilote la gagne." : "") + (sepa ? " Celles des jeux (🎅 Roi de Noël" + (nouv ? ", 🎩 Grand Chelem, 🕵️ Détective, 🗺️ Explorateur, ⭐ Perfection" : "") + (tkOk ? ", 🎫 Ticket d'or" : "") + ") sont dans 🎮 Jeux › 🎖️ Butin." : "") + '</p><div class="lg-l">' +
+    carte("million", "👑", "Premier millionnaire", "le premier du groupe à atteindre 1 000 000 € de patrimoine financier", GAINS_MILLION, pm ? pm.nom : null, pm ? "pour toujours" : "") +
     carte("champion", "🌿", "Premier champion", "remporter la première saison complète", gainsSecret(CHAMPION_EX), ch ? ch.nom : null, ch ? moisLong(ch.k) : "",
       champions.length ? '<span class="lg-x">🏆 ' + champions.map(c => "Saison " + numeroSaison(c.y) + " : " + esc(c.nom)).join(" · ") + "</span>" : "") +
-    carte("vote", "🗳️", "Coup de la saison", "élu par les autres pilotes au vote de décembre", [["plaque", "coupsaison"]], votes.length ? votes.join(" et ") : null, "") +
-    (sepa || !ticketVisible() ? "" : ticket) +   /* v22.14 (Théo, 04/12) : caché aux joueurs avant le mois de la 🍫 Chocolaterie */
+    (nouv ? cBourse() : "") +
+    (sepa ? "" : (ticketVisible() ? ticket : "") + (nouv ? cJeux() : "")) +   /* v22.14 (Théo, 04/12) : le ticket caché aux joueurs avant le mois de la 🍫 Chocolaterie */
     "</div></section>";
 }
 function htmlTitres(apercu, y) {
@@ -3184,6 +3261,8 @@ function vitrineFiche(nom) {
   const spe = (id, ico, t) => '<button type="button" class="vt-med vt-spe" data-bdg="' + esc(t + pinT(id)) + '" aria-label="' + esc(t) + '"><span class="cc-emo">' + ico + "</span>" + pin(id) + "</button>";
   const autres = (a("titre") ? spe("titre", "🏆", "🏆 " + nTit + " : " + (soi ? "tu as" : nom + " a") + " fini 1er du championnat à la fin d'une saison. Chaque saison, le 1er du classement final le gagne.") : "") +
     (a(CHAMPION_EX.id) ? spe(CHAMPION_EX.id, CHAMPION_EX.ico, "💎 " + CHAMPION_EX.ico + " Premier champion · Légende : " + (soi ? "tu as" : nom + " a") + " remporté la toute première saison. Un seul gagnant au monde : plus personne ne pourra l'avoir.") : "") +
+    LEGENDES_BOURSE.filter(x => possede(x.id, nom)).map(x => spe(x.id, x.ico, "💎 " + x.ico + " " + x.nom + " · Légende, " + (soi ? "à toi" : "à " + nom) + " pour toujours (" + x.def + "). Un seul gagnant au monde : plus personne ne pourra l'avoir.")).join("") +   // 💎 v22.41
+    LEGENDES_JEUX.filter(x => gagnantLegendeJeux(x.id, nom)).map(x => spe(x.id, x.ico, "💎 " + x.ico + " " + x.nom + " · Légende des jeux : " + (soi ? "à toi" : "à " + nom) + " pour toujours (" + x.def + "). Un seul gagnant au monde.")).join("") +
     (roiNoel(nom) ? spe("roinoel", "🎅", "💎 🎅 Roi de Noël 2026 · Légende du tour de chauffe : " + (soi ? "tu as" : nom + " a") + " eu le plus de points aux jeux du calendrier de l'Avent (décembre 2026). Un seul roi : plaque, Houx d'or et livrée « Roi de Noël » exclusives, pour toujours.") : "") +
     (etoilesNoel(nom) ? spe("etoiles", "⭐", "⭐ Étoiles de Noël : ×" + etoilesNoel(nom) + " jeu" + (etoilesNoel(nom) > 1 ? "x" : "") + " gagné" + (etoilesNoel(nom) > 1 ? "s" : "") + " au calendrier de l'Avent 2026 (1re place finale au classement du jeu, figé le 24 décembre à 23 h 59).").replace('<span class="cc-emo">⭐</span>', '<span class="cc-emo">⭐</span><small class="vt-n">×' + etoilesNoel(nom) + "</small>") : "") +
     (a("ticket") ? spe("ticket", "🎫", "💎 🎫 Ticket d'or · Légende : " + (soi ? "tu as" : nom + " a") + " trouvé LE ticket d'or dans sa tablette de la 🍫 Chocolaterie. Un seul dans toute la saison : plus personne ne pourra l'avoir.") : "");

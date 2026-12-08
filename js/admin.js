@@ -13,7 +13,6 @@ const ADM_MJ = [["🪱", "Janv.", "le ver", 1], ["🦉", "Févr.", "le hibou", 1
 /** les aperçus « avant le 1er janvier » : id (APERCUS), attribut du bouton, icône, titre, sous-titre */
 const ADM_JANV = [["circuits", "data-bacirc", "🗺️", "Circuits 2027", "les 13 circuits en 2D et en 3D"],
   ["rideau", "data-barideau", "🏁", "La course avant le résultat", "classement caché, course, vainqueur"],
-  ["fete", "data-bafete", "🎅", "Le vainqueur de la chauffe", "la mini-cérémonie de début janvier"],
   ["coupe", "data-bacoupe", "🏆", "La Coupe brisée", "exemple inventé"],
   ["acc", "data-baacc", "🎭", "Les accessoires des 12 univers", "sur vos têtes, mois par mois"]];
 const ADM_SANTE = { dernier: "", mouchard: null, releves: null };
@@ -183,7 +182,6 @@ function brancherBlocAdmin(blk) {
     else if (ds.baticket) admLancer("mj10", apercuTicket);
     else if (ds.bacirc) admLancer("circuits", () => ouvrirCircuits2027());
     else if (ds.barideau) admLancer("rideau", apercuRideau);
-    else if (ds.bafete) admLancer("fete", apercuFeteChauffe);
     else if (ds.bacoupe) admLancer("coupe", apercuCoupe);
     else if (ds.baacc) admLancer("acc", apercuAccessoires);
     else if (ds.bavn) admLancer("votenoel", () => ouvrirVoteNoel({ apercu: true }));   // 🗳️ js/25-vote-noel.js

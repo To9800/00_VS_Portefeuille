@@ -119,6 +119,8 @@ function blocDuel(env, deb, fin) {
 
 /* ---------- Confettis : une seule fois quand tu es champion du mois ---------- */
 function feterChampion(v) {
+  if (v === undefined) v = feterChampion.v;
+  if (typeof f1Apres === "function" && f1Apres(feterChampion)) { feterChampion.v = v; return; }   // 📬 la fête du champion du mois passe après la file du 1er
   if (typeof ereEnCours === "function" && ereEnCours()) { ereApres(() => feterChampion(v), "champion"); return; }   // v16.93 : après la scène du premier million
   if (!v || !v.complet || v.env !== 0 || !v.champion.seul || v.champion.nom !== ETAT.moi) return;
   const cle = "versus.confettis", deja = stock.get(cle);

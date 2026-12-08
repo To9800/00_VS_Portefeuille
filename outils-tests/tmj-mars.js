@@ -40,7 +40,7 @@ const ETAT_M = (o) => ETAT(Object.assign({ jour: 5, options: undefined, chasse: 
     await ctx.close(); }
   // le 1er avril : cérémonie (objectif commun manqué) et etatMiniJeu pour le meilleur
   { const { ctx, p, err } = await page(b, { quand: "2027-04-01T09:00:00", session: { role: "perso", nom: "Kévin" }, jusqua: 202703, mj: () => MJ_ETAT(202704, null, [FINI(202703, ["Kévin"], false)]) });
-    await p.waitForTimeout(1500); await p.evaluate(() => document.querySelectorAll(".tuto, .revel:not(.mj-cer):not(.mj-rev)").forEach(x => x.remove())); await p.waitForTimeout(3600);
+    await p.waitForTimeout(1500); await p.evaluate(() => document.querySelectorAll(".tuto, .revel:not(.mj-cer):not(.mj-rev):not(.f1-bil)").forEach(x => x.remove())); await p.waitForTimeout(3600); await require("./tmj-commun.js").voirBilan(p);
     const c = await p.evaluate(() => { const o = document.querySelector(".mj-cer"); return o ? { t: o.textContent, ok: !!o.querySelector(".mj-cer-commun.ok"), commun: !!o.querySelector(".mj-cer-commun") } : null; });
     await p.screenshot({ path: DOSSIER + "/mars-ceremonie.png" });
     const w = await p.evaluate(() => etatMiniJeu("melbourne", "Kévin"));

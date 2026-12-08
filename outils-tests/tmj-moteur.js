@@ -104,11 +104,12 @@ const { chromium, NOMS, ETAT, MJ_ETAT, FINI_JANV, page, allerCourse, allerVitrin
     ok(/Objectif commun : 37 \/ 120, jusqu'au 28 février/.test(f) && j !== null && j >= -2 && j < 300, "fiche du monde en cours : objectif jusqu'au 28 février, « 🎲 Jouer aujourd'hui » mène à la carte " + j);
     ok(!err.length, "0 erreur JS " + JSON.stringify(err)); await ctx.close(); }
   { const { ctx, p, err } = await page(b, { quand: "2027-02-01T09:00:00", session: { role: "perso", nom: "Clément" }, jusqua: 202701, mj: () => MJ_ETAT(202702, ETAT({ jour: 1 }), [FINI_JANV(["Kévin"], true)]) });
-    await p.evaluate(() => document.querySelectorAll(".tuto, .revel:not(.mj-cer):not(.mj-rev), .regles, .ba").forEach(x => x.remove())); await p.waitForTimeout(5000);
-    const avant = !!(await p.$(".mj-cer"));
+    await p.evaluate(() => document.querySelectorAll(".tuto, .revel:not(.mj-cer):not(.mj-rev):not(.f1-bil), .regles, .ba").forEach(x => x.remove())); await p.waitForTimeout(5000);
+    const avant = !!(await p.$(".mj-cer, .f1-bil"));   // 📬 file du 1er (08/12) : dès 2027, la cérémonie est dans « 🎮 Le bilan des jeux »
     await p.mouse.click(195, 20); await p.waitForTimeout(300); await p.goBack(); await p.waitForTimeout(1500);
-    const st = await p.evaluate(() => ({ cer: !!document.querySelector(".mj-cer"), vu: localStorage.getItem("versus.mjFin.202701"), ici: /index\.html/.test(location.href) }));
-    await p.waitForTimeout(2500); const rev = !!(await p.$(".mj-rev"));
+    const st = await p.evaluate(() => ({ cer: !!document.querySelector(".mj-cer, .f1-bil"), vu: localStorage.getItem("versus.mjFin.202701"), ici: /index\.html/.test(location.href) }));
+    for (let i = 0; i < 20 && !(await p.$(".mj-rev")); i++) { await p.evaluate(() => document.querySelectorAll(".tuto").forEach(x => x.remove())); await p.waitForTimeout(300); }   // 📬 file du 1er : les nouvelles règles du jour passent avant
+    const rev = !!(await p.$(".mj-rev"));
     ok(avant && !st.cer && st.vu === "1" && st.ici && rev && !err.length, "bouton retour pendant la cérémonie : fermée, notée vue, on reste dans l'appli, puis la révélation de février " + JSON.stringify([avant, st, rev]));
     await ctx.close(); }
   await b.close(); fin(ko);

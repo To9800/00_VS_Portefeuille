@@ -925,6 +925,7 @@ function vueAccueil() { const o = ETAT.ouverture || ""; return /^moi/.test(o) ||
 function fermerFenetreOuverte() {
   { const vb = document.querySelector(".vb-ov"); if (vb) { vb.remove(); return true; } if (document.querySelector(".ver-ov") && typeof fermerVer === "function") { fermerVer(); return true; } }   // v21.28 : prototype du ver et fiche du Baron (admin)
   if (document.querySelector(".hib-ov") && typeof window.fermerHibou === "function") { window.fermerHibou(); return true; }   // 🦉 le hibou postal (février 2027) : le bouton retour ferme le jeu
+  if (document.querySelector(".cf-ov") && typeof window.fermerCoupDeFeu === "function") { window.fermerCoupDeFeu(); return true; }   // 🍳 le coup de feu (juillet 2027) : le bouton retour ferme le jeu (une partie commencée part telle quelle)
   if (document.querySelector(".cr-ov") && typeof window.fermerCroiseur === "function") { window.fermerCroiseur(); return true; }   // 🚀 l'assaut du croiseur (juin 2027) : le bouton retour ferme le jeu (une partie commencée part telle quelle)
   if (document.querySelector(".mt-ov") && typeof window.fermerMontagnes === "function") { window.fermerMontagnes(); return true; }   // 🪨 les montagnes flottantes (mai 2027) : le bouton retour ferme le jeu (une partie commencée part telle quelle)
   if (document.querySelector(".cq-ov") && typeof window.fermerCroquet === "function") { window.fermerCroquet(); return true; }   // 🦩 le croquet de la Reine (mars 2027) : le bouton retour ferme le jeu (une partie commencée part telle quelle)

@@ -1,6 +1,6 @@
 /* Outil (Théo, 08/12/2026) · 🗳️ LE VOTE DE NOËL 2026 : les images fixes des jeux de Noël pour les duels (js/25-vote-noel.js).
    Une image par jeu = le vrai dessin du jeu (sa fonction dessin, sans le score ni les cœurs), pris quelques secondes après le départ.
-   Rien n'est joué pour de vrai : la partie avance hors écran (avPas), rien n'est envoyé. Écrit img/noel/<jeu>.webp (360 × 450, léger).
+   Rien n'est joué pour de vrai : la partie avance hors écran (avPas), rien n'est envoyé. Écrit img/noel/<jeu>.webp (360 × 450, léger) ; 🧭 l'orientation : la carte 3D de Noël recadrée.
    À relancer seulement si le dessin d'un jeu de Noël change. Fausses données (serveur Google intercepté).
    Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/photos-vote-noel.js  (PORT=…) */
 const { chromium } = require("playwright"); const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");
@@ -49,5 +49,9 @@ const PLAN = {
     execFileSync("python3", ["-I", "-c", "import sys;from PIL import Image;Image.open(sys.argv[1]).convert('RGB').resize((360,450),Image.LANCZOS).save(sys.argv[2],'WEBP',quality=74,method=6)", png, webp]);
     console.log("✓ " + id + " (" + Math.round(fs.statSync(webp).size / 1024) + " Ko)");
   }
+  // 🧭 la course d'orientation (case 9) n'est pas un jeu en 2D : sa photo = la carte 3D de l'Atelier du Père Noël, là où elle se court (photo des Awards, recadrée en portrait)
+  execFileSync("python3", ["-I", "-c", "import sys;from PIL import Image;i=Image.open(sys.argv[1]).convert('RGB');w,h=i.size;c=int(h*4/5);x=(w-c)//2;i.crop((x,0,x+c,h)).resize((360,450),Image.LANCZOS).save(sys.argv[2],'WEBP',quality=74,method=6)",
+    path.join(__dirname, "..", "img", "awards", "abudhabi-3d.webp"), path.join(OUT, "orientation.webp")]);
+  console.log("✓ orientation (" + Math.round(fs.statSync(path.join(OUT, "orientation.webp")).size / 1024) + " Ko, carte 3D de Noël)");
   console.log(err.length ? "⚠ erreurs : " + err.slice(0, 3).join(" | ") : "0 erreur JS"); await b.close();
 })();

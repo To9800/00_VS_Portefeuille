@@ -1,6 +1,7 @@
 /* Test (02/12/2026) · 💍 l'Anneau invisible : le parcours et l'équilibrage, sans navigateur (le moteur et les pilotes automatiques de js/15-anneau.js).
    1. « humain parfait » (réaction 0,25 s, aucune erreur) : il ne perd JAMAIS une vie sur une situation impossible (danger annoncé trop tard,
-      ou faisceau qui oblige à porter l'Anneau pile quand un spectre l'interdit) ; mais il finit par perdre (la difficulté monte sans plafond) ;
+      ou faisceau qui oblige à porter l'Anneau pile quand un spectre l'interdit) ; mais il finit par perdre, vers 5 à 6 minutes (08/12 : les nouveautés) ;
+      plus de mur : chaque tronçon, pris seul avec une ombre vide, se traverse sans perdre de vie, et les « presque parfaits » tombent à des endroits différents ;
    2. chaque annonce laisse au moins 0,42 s, et aucun passage du faisceau ne tombe sur un spectre (120 tronçons) ;
    3. les tronçons s'enchaînent dans l'ordre (plaine, gardes, pont, marais, double regard, tempête), puis recommencent en plus dur, sans palier ;
    4. les pilotes automatiques : débutant, moyen, très bon (durées et distances), chaque marche rejouée donne exactement la même distance ;
@@ -15,8 +16,14 @@ const med = a => { const b = a.slice().sort((x, y) => x - y); return b[Math.floo
 // 1. l'humain parfait
 const P = A.simuler("parfait", 1, M.MAX_TICKS);
 ok(P.imp.length === 0, "humain parfait (réaction 0,25 s) : aucune vie perdue sur une situation impossible (" + Math.round(P.s) + " s de marche)", P.imp);
-ok(P.perdu.length === 3 && P.s > 150 && P.s < 300, "… mais il finit TOUJOURS par perdre ses 3 vies (05/12 : la difficulté monte de plus en plus vite), après le très bon joueur : à " + Math.floor(P.s / 60) + " min " + Math.round(P.s % 60) + " s (" + P.m + " m ; " + P.perdu.map(p => p[0] + " à " + p[2] + " m").join(", ") + ")", P.perdu);
+ok(P.perdu.length === 3 && P.s >= 300 && P.s <= 400, "… mais il finit TOUJOURS par perdre ses 3 vies (08/12 : vers 5 à 6 minutes ; avant, un mur vers 2 min 55 que personne ne passait), bien après le très bon joueur : à " + Math.floor(P.s / 60) + " min " + Math.round(P.s % 60) + " s (" + P.m + " m ; " + P.perdu.map(p => p[0] + " à " + p[2] + " m").join(", ") + ")", P.perdu);
 ok(P.rejoue === P.m, "sa marche rejouée (comme au serveur) donne exactement " + P.m + " m");
+{ let perdus = []; for (let i = 0; i < 120; i++) { const S = M.segment(i), E = M.nouvelle(); E.x = S.x0; E.seg = i; const p = PIL.pilote(M, "parfait", 1);
+    while (!E.fini && E.seg === i && !E.perdu.length) { M.pas(E, p(E)); E.ev.length = 0; } if (E.perdu.length) perdus.push(i + " " + S.type); }
+  ok(perdus.length === 0, "plus de mur (08/12) : chacun des 120 premiers tronçons, pris seul avec une ombre vide, se traverse sans perdre de vie", perdus);
+  const F = []; for (const on of [1, 2, 3]) for (const off of [0, 1, 2]) { const r = A.simuler(Object.assign({}, PIL.NIVEAUX.parfait, { on, off }), 1); F.push(r.m); }
+  const dif = new Set(F.map(m => Math.round(m / 100))).size;
+  ok(dif >= 3 && Math.min(...F) > 3000, "les « presque parfaits » (Anneau mis 1 à 3 pas trop tôt, ôté 0 à 2 pas trop tard) tombent à des endroits différents (" + F.join(", ") + " m ; avant : tous entre 2 650 et 2 920 m)", F); }
 // 2. annonces et contraintes
 { let lead = 1e9, lg = 1e9, conflit = 0;
   for (let i = 0; i < 120; i++) { const s = M.segment(i); s.F.forEach(f => { lead = Math.min(lead, (f.a - f.o) / M.HZ); }); s.G.forEach(g => { lg = Math.min(lg, g.lg / M.HZ); });
@@ -27,7 +34,11 @@ ok(P.rejoue === P.m, "sa marche rejouée (comme au serveur) donne exactement " +
 { const t = []; for (let i = 0; i < 12; i++) t.push(M.segment(i).type);
   ok(t.join() === "plaine,gardes,pont,marais,deux,tempete,plaine,gardes,pont,marais,deux,tempete", "les séquences dans l'ordre : plaine, camp des gardes, pont de lave, marais des spectres, double regard, tempête, puis on recommence", t);
   const m = [], d = [], f = [], v = []; for (let i = 0; i < 150; i++) { const s = M.segment(i); m.push(s.monte); d.push(s.descend); f.push(s.fioles.length); v.push(M.vitesse(s.x0)); }
-  ok(m.every((x, i) => !i || x > m[i - 1]) && d.every((x, i) => !i || x < d[i - 1]), "la difficulté ne cesse jamais de monter : à chaque tronçon l'ombre monte plus vite et redescend moins vite (150 tronçons, aucun palier)");
+  ok(m.every((x, i) => !i || x > m[i - 1] || (i > 12 && x >= m[i - 1])) && d.every((x, i) => !i || x < d[i - 1] || (i > 12 && (x <= d[i - 1] || x * M.HZ <= 1 / 15 + 1e-9))), "la difficulté ne baisse jamais : jusqu'au tronçon 12, l'ombre monte plus vite et redescend moins vite à chaque tronçon ; ensuite elle ne bouge plus pendant les nouveautés, puis repart (150 tronçons)");
+  ok(m.every((x, i) => i <= 12 || x * M.HZ <= 0.4 + 1e-9) && d.every((x, i) => i <= 12 || x * M.HZ >= 1 / 15 - 1e-9) && m[149] > m[41], "08/12 : après le tronçon 12, l'ombre ne se remplit jamais en moins de 2,5 s (ici " + (1 / (m[13] * M.HZ)).toFixed(1) + " s) ni ne met plus de 15 s à se vider");
+  { const L = M.NOUV.map(n => { const i = n.k * 6 + M.TYPES.indexOf(n.type); return n.cle + " au tronçon " + i; });
+    ok(M.NOUV.length === 4 && M.segment(18).F.length > M.segment(12).F.length && M.segment(26).G.length > 0 && M.segment(20).G.length === 0 && M.segment(30).fioles.length === 0 && M.segment(24).fioles.length > 0 && M.segment(40).F.length > M.segment(34).F.length,
+      "une nouveauté par tour de six tronçons, chacune annoncée par une bulle : " + L.join(", "), L); }
   const gardes = k => M.segment(6 * k + 1).G.length, spec = k => M.segment(6 * k + 3).P.length, fl = k => M.segment(6 * k).fioles.length + M.segment(6 * k + 2).fioles.length;
   ok(gardes(4) > gardes(0) && spec(4) > spec(0) && fl(12) < fl(0) && M.segment(30).F.length >= M.segment(0).F.length, "plus loin : plus de gardes (" + gardes(0) + " → " + gardes(4) + "), plus de spectres (" + spec(0) + " → " + spec(4) + "), moins de fioles (" + fl(0) + " → " + fl(12) + ")");
   ok(M.segment(4).tempete === false && M.segment(5).tempete === true && M.segment(2).pont && M.segment(3).P.length > 0 && M.segment(4).F.length > M.segment(0).F.length, "le pont, le marais (spectres), le double regard (plus de faisceaux) et la tempête sont bien là"); }

@@ -7,7 +7,10 @@
      depuis la vue d'ensemble, rien ne se voit. Une balise touchée hors de l'ordre ne compte pas, mais on a vu son numéro : il faut s'en souvenir.
    - Les mêmes balises pour tout le monde. Leurs emplacements ne sont PAS dans l'appli : le serveur (Orientation.js, dépôt privé) ne les donne
      qu'au départ (« avent » op « debut »), seulement à partir du jour de la case et à qui l'a ouverte ce jour-là.
-   - Le chrono part au départ (le serveur note l'heure du jeton) et s'arrête à la dernière balise. Le serveur vérifie : temps annoncé proche du
+   - 08/12 (Théo, iPhone : « écran vide ») : « 🧭 Partir » ouvre DIRECTEMENT la carte 3D en plein écran (écran net) ; le chrono ne part qu'au ▶ Partir
+     (confirmation « une seule tentative » à ce moment-là). ⏸ Pause : carte couverte, balises éteintes, chrono arrêté et compté par le serveur
+     (3 pauses, 15 min en tout ; pause jamais reprise = chrono qui a continué). Carte 3D coupée par le téléphone → message + « ↻ Réessayer ».
+   - Le chrono part au ▶ (le serveur note l'heure du jeton) et s'arrête à la dernière balise. Le serveur vérifie : temps annoncé proche du
      temps qu'il a mesuré, passages dans l'ordre, au moins ORI_GAP_MIN s entre deux balises (un humain doit dézoomer, se déplacer, rezoomer).
    - Noël 2026 : case 9 de l'Avent (à la place des « potins de l'Atelier » ; nouvelle case : seul l'admin la voit tant que Théo n'a pas ouvert la bascule), sur l'Atelier du Père Noël (abudhabi). Compte dans le classement des
      jeux de Noël comme les autres (meilleur temps, 5·3·2·1). Une seule tentative jusqu'au 24/12 à 23 h 59, comme les autres jeux.
@@ -27,12 +30,14 @@ let ORI = null;   // la course en cours : { jeu, circuit, b: [[x,y,z]…], k (pr
 function oriDuree(s) { s = Math.max(0, +s || 0); const m = Math.floor(s / 60), r = s - m * 60; return (m ? m + " min " + String(Math.floor(r)).padStart(2, "0") : Math.floor(r)) + "," + Math.floor((r * 10) % 10) + " s"; }
 /** bascule pas encore ouverte (seul l'admin voit la case) : l'admin fait un essai sur les vraies balises, rien n'est envoyé ni compté */
 function oriFermee(jeu) { const P = ORI_PARCOURS[jeu]; return !!(P && P.caseAvent && typeof aventNouveauOuvert === "function" && !aventNouveauOuvert(P.caseAvent)); }
-function oriEcoule() { return ORI ? Math.max(0, (Date.now() - ORI.t0) / 1000) : 0; }
+/** secondes de course : depuis ▶ (ou le départ noté par le serveur, en reprise), moins les pauses comptées ; figé pendant une pause */
+function oriEcoule() { if (!ORI || !ORI.t0) return 0; const now = ORI.pause ? ORI.pause.d : Date.now(); return Math.max(0, (now - ORI.t0) / 1000 - (ORI.pc || 0)); }
 function oriAide(jeu) { const P = ORI_PARCOURS[jeu] || ORI_PARCOURS.orientation;
   return P.n + " balises numérotées sont cachées sur la carte 3D de " + P.lieu + ". Trouve-les dans l'ordre, de 1 à " + P.n + ", le plus vite possible. " +
     "Une balise n'apparaît que de près, son numéro aussi : si ce n'est pas la bonne, retiens où elle est ! Aucun indice. " +
-    "Le chrono part quand tu touches « Partir » et s'arrête à la balise n°" + P.n + ". Zoome bien : de loin, on ne voit rien. " +
-    "Si tu quittes en route, le chrono continue : tu reprendras là où tu en étais."; }
+    "La carte s'ouvre en grand : le chrono ne part que quand tu touches ▶ Partir, et s'arrête à la balise n°" + P.n + ". Zoome bien : de loin, on ne voit rien. " +
+    "⏸ Pause possible " + ORI_PAUSES + " fois, " + Math.round(ORI_PAUSE_S / 60) + " min en tout : la carte est cachée et le chrono s'arrête ; au-delà, il repart tout seul. " +
+    "Si tu quittes en route (ou fermes l'appli pendant une pause), le chrono continue : tu reprendras là où tu en étais."; }
 /** la course en cours, gardée sur le téléphone (pour reprendre aux bonnes balises) : { jeu, jeton, k, passes } */
 function oriCourseLue(jeu) { try { const o = JSON.parse(stock.get("versus.oriCourse") || "null"); return o && o.jeu === jeu ? o : null; } catch (e) { return null; } }
 function oriCourseGarder(R) { try { if (R && !R.essai) stock.set("versus.oriCourse", JSON.stringify({ jeu: R.jeu, jeton: R.jeton, k: R.k, passes: R.passes, s: R.fin ? R.passes[R.passes.length - 1] : undefined, fin: !!R.fin, envoye: !!R.envoye, refus: R.refus || undefined })); } catch (e) { } }
@@ -54,8 +59,13 @@ function htmlCaseOrientation(c) {
 }
 function brancherCaseOrientation(o, c) {
   const b = o.querySelector("[data-ori-partir]"); if (b) b.addEventListener("click", async () => {
-    const premier = !(aventApercu() || oriFermee(c.jeu)) && !oriCourseLue(c.jeu);   // ⚠️ la vraie course, pas encore partie : on confirme d'abord
-    if (premier && !(await confirmerUneSeule({ quoi: "une fois parti, ta course compte, même si tu t'arrêtes en route.", chrono: "Le chrono ne s'arrête qu'à la dernière balise : impossible de le mettre en pause.", oui: "🧭 Je suis prêt, je pars" }))) return;
+    // 08/12 (Théo) : sans couture : « Partir » → confirmation (sauf reprise d'une course lancée) → la carte 3D en plein écran TOUT DE SUITE → gros ▶ au centre → chrono.
+    // La tentative n'est consommée qu'au ▶ (c'est là que le serveur note le départ). L'essai admin passe par les mêmes écrans (rien n'est envoyé).
+    const essai = aventApercu() || oriFermee(c.jeu);
+    if (!oriCourseLue(c.jeu) && !(await confirmerUneSeule({ quoi: essai ? "pour les joueurs, une fois partis, leur course compte, même s'ils s'arrêtent en route. (👁️ Essai : rien n'est envoyé.)" : "une fois parti, ta course compte, même si tu t'arrêtes en route.",
+      plein: "📱 La course se joue en plein écran : la carte s'ouvre tout de suite, et le chrono ne part que quand tu touches le gros ▶ Partir.",
+      chrono: "Le chrono s'arrête à la dernière balise. ⏸\uFE0F Pause possible " + ORI_PAUSES + " fois, " + Math.round(ORI_PAUSE_S / 60) + " min en tout (la carte est cachée pendant la pause). Si tu quittes, le chrono continue.",
+      oui: essai ? "🧭 Oui, je pars (essai)" : "🧭 Oui, je pars" }))) return;
     lancerOrientation(c.jeu, b); });
   const r = o.querySelector("[data-ori-renvoyer]"); if (r) r.addEventListener("click", () => renvoyerOrientation(c.jeu, r));
 }
@@ -67,7 +77,7 @@ function confirmerUneSeule(A) {
     const o = document.createElement("div"); o.className = "regles aide-conf une-conf"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Une seule tentative");
     o.innerHTML = '<div class="rg-c"><div class="rg-h"><b>⚠️ Une seule tentative</b><button class="icon-btn rg-x" type="button" aria-label="Fermer">✕</button></div><div class="rg-corps">' +
       '<p class="uc-fort">Pas de deuxième chance : ' + A.quoi + "</p>" +
-      '<ul class="uc-l"><li>⏱️ ' + A.chrono + "</li><li>🧘 Mets-toi au calme : pas entre deux réunions, pas dans le métro.</li><li>📶 Vérifie ton réseau et ta batterie.</li></ul>" +
+      '<ul class="uc-l">' + (A.plein ? "<li>" + A.plein + "</li>" : "") + "<li>⏱️ " + A.chrono + "</li><li>🧘 Mets-toi au calme : pas entre deux réunions, pas dans le métro.</li><li>📶 Vérifie ton réseau et ta batterie.</li></ul>" +
       '<div class="btn-row"><button class="btn ghost" type="button" data-uc="non">⏳ Plus tard</button><button class="btn acc" type="button" data-uc="oui">' + A.oui + "</button></div></div></div>";
     hoteFenetre().appendChild(o);
     let fini = false; const fin = v => { if (fini) return; fini = true; o.remove(); ok(v); };
@@ -78,37 +88,168 @@ function confirmerUneSeule(A) {
   });
 }
 
-/* ---------- le départ ---------- */
+/* ---------- l'ouverture : la carte en plein écran, rien ne part avant ▶ (Théo, 08/12/2026) ----------
+   « 🧭 Partir » (la case) ouvre DIRECTEMENT la carte 3D en plein écran, écran net. Un encadré en bas : ▶ Partir (le chrono part là, pas avant ;
+   les balises ne sont demandées au serveur qu'à ce moment-là), ✕ Plus tard. Le ▶ n'est actif qu'une fois la carte 3D vraiment dessinée.
+   🩹 Écran vide sur iPhone (08/12) : le navigateur peut couper la 3D (contexte WebGL perdu : mémoire, trop de 3D ouvertes) ; la page Course ne la relançait
+   que 2 fois par session (GP_RELANCES) et le plein écran restait blanc. Ici, on surveille : carte pas prête au bout de ORI_CARTE_MS, ou coupée en route
+   → message clair + « ↻ Réessayer » (qui relance la 3D), jamais un écran vide. */
+const ORI_CARTE_MS = 12000, ORI_COUPEE_MS = 3000;
 async function lancerOrientation(jeu, bt) {
   const P = ORI_PARCOURS[jeu]; if (!P) return;
-  const apercu = typeof aventApercu === "function" && aventApercu(); let essai = apercu || oriFermee(jeu), depuis = 0;
+  const apercu = typeof aventApercu === "function" && aventApercu(), essai = apercu || oriFermee(jeu);
   if (!apercu && !(typeof aventEnLigne === "function" && aventEnLigne())) { toast("📶 La course d'orientation demande du réseau au départ."); return; }
-  const lib = bt ? bt.innerHTML : ""; if (bt) { bt.disabled = true; bt.innerHTML = "⏱️ Départ…"; }
-  let b = null, jeton = "";
-  if (apercu) b = (ORI_EXEMPLE[P.circuit] || []).map(p => p.slice());
-  else { const rep = await posterAdmin({ action: "avent", op: "debut", jeu }, 25000).catch(() => null);
-    if (!rep || !rep.ok || !Array.isArray(rep.balises)) { if (bt) { bt.disabled = false; bt.innerHTML = lib; } toast(rep && rep.message ? "🧭 " + rep.message : "📶 Départ impossible (réseau ?) : réessaie dans un instant."); return; }
-    b = rep.balises; jeton = typeof rep.jeton === "string" ? rep.jeton : ""; essai = essai || rep.essai === true;
-    if (rep.reprise && typeof rep.depuis === "number" && isFinite(rep.depuis)) depuis = Math.max(0, rep.depuis); }
-  if (bt) { bt.disabled = false; bt.innerHTML = lib; }
-  // la case et le calendrier se referment : la course se joue sur la page Course, en Visite 3D
+  // la case et le calendrier se referment : la course se joue sur la carte de la page Course, en Visite 3D, en plein écran
   document.querySelectorAll(".av-case").forEach(x => { if (x.jeu) x.jeu.stop(); x.remove(); });
   document.querySelectorAll(".av-ov").forEach(x => x.fermer ? x.fermer() : x.remove());
+  if (ORI && ORI.veille) clearInterval(ORI.veille);
+  ORI = { jeu, circuit: P.circuit, b: null, k: 0, passes: [], t0: 0, jeton: "", essai, apercu, fin: false, vus: [], np: 0, ps: 0, pc: 0, pause: null, ouvert: Date.now(), reprise: !essai && !!oriCourseLue(jeu) };
+  oriOuvrirCarte();
+  ORI.veille = setInterval(oriVeiller, 250);
+  if (window.SONS && SONS.clic) SONS.clic();
+}
+/** la page Course, la Visite 3D, le plein écran (rappelé par « ↻ Réessayer ») */
+function oriOuvrirCarte(relancer) {
+  const P = ORI && ORI_PARCOURS[ORI.jeu]; if (!P) return;
   try { if (typeof vueActive === "function" && vueActive() !== "trophees") allerA("trophees"); if (saisonVisible() && ongletPodium() !== "gp") { ETAT.podium = "gp"; garder(); rendreTrophees(); } } catch (e) { }
   const pi = document.getElementById("gp-piste");
-  if (!pi || pi.dataset.circuit !== P.circuit) { toast("🧭 La course se court sur la carte de " + P.lieu + " : elle n'est pas affichée sur la page Course."); return; }
-  ORI = { jeu, circuit: P.circuit, b, k: 0, passes: [], t0: Date.now() - depuis * 1000, jeton, essai, fin: false, vus: b.map(() => false) };
-  if (!essai) { const c = oriCourseLue(jeu);   // ⚠️ reprise : les balises déjà prises de CETTE course (même jeton), jamais au-delà du temps écoulé
-    if (c && c.jeton === jeton && Array.isArray(c.passes) && c.passes.length < b.length && c.passes.every(x => typeof x === "number" && x <= depuis + 1)) { ORI.passes = c.passes.slice(); ORI.k = c.passes.length; }
-    oriCourseGarder(ORI); if (depuis) toast("⏱️ Course reprise : le chrono a continué (" + oriDuree(depuis) + "). Cherche la balise n°" + (ORI.k + 1) + "."); }
-  try { if (vuesV2(P.circuit)) choisirVueGP("visite"); else if (piste3D()) { ETAT.gp2d = "0"; garder(); rendreTrophees(); } } catch (e) { }
+  if (!pi || pi.dataset.circuit !== P.circuit) { const R = ORI; oriFermer(); toast("🧭 La course se court sur la carte de " + P.lieu + " : elle n'est pas affichée sur la page Course."); return R; }
+  const avant = SANS_AIDE_VUE; SANS_AIDE_VUE = true;   // pas la longue bulle d'aide de la Visite : l'encadré du départ dit l'essentiel
+  try {
+    if (relancer) { GP_RELANCES = 0; if (GP_INST) { try { GP_INST.api.detruire(); } catch (e) { } try { GP_INST.boite.remove(); } catch (e) { } GP_INST = null; } }
+    ETAT.gp2d = "0"; if (vuesV2(P.circuit)) choisirVueGP("visite"); else { garder(); rendreTrophees(); }
+    if (relancer && GP_INST === null) rendreTrophees();
+  } catch (e) { } finally { SANS_AIDE_VUE = avant; }
   const pl = document.getElementById("gp-plein-gros") || document.getElementById("gp-plein"); if (pl && !GP_PLEIN) pl.click();   // en grand : la carte entière à l'écran
-  setTimeout(() => { if (typeof cameraAuDepart === "function") cameraAuDepart(); poserOrientationDOM(); }, 60);
+  oriNet(true);
+  ORI.ouvert = Date.now(); ORI.pret = 0; ORI.img = null;
+  setTimeout(() => { if (ORI && ORI.t0 && typeof cameraAuDepart === "function") cameraAuDepart(); poserOrientationDOM(); }, 60);
+}
+/** la carte 3D est-elle vraiment là ? (3D montée, dans la page, pas coupée par le navigateur, au moins une image dessinée) */
+function oriCarteOk() {
+  const pi = document.getElementById("gp-piste"), a = GP_INST && GP_INST.api;
+  if (!pi || !a || a.type !== "3d" || pi.classList.contains("en2d") || !GP_INST.boite || !GP_INST.boite.isConnected) return false;
+  const cv = GP_INST.boite.querySelector("canvas"); if (!cv || !cv.width || !cv.clientWidth) return false;
+  if (!cv.oriEcoute) { cv.oriEcoute = 1; cv.addEventListener("webglcontextlost", () => { cv.oriPerdu = 1; }); cv.addEventListener("webglcontextrestored", () => { cv.oriPerdu = 0; }); }
+  if (cv.oriGl === undefined) try { cv.oriGl = cv.getContext("webgl2") || cv.getContext("webgl") || null; } catch (e) { cv.oriGl = null; }   // la toile a déjà son contexte : on le relit, rien n'est créé
+  if (cv.oriGl && cv.oriGl.isContextLost && cv.oriGl.isContextLost()) return false;   // coupé avant qu'on écoute
+  return !cv.oriPerdu && !!ORI && ORI.img === GP_INST;
+}
+/** toutes les 250 ms : chrono, carte prête ou non, limite de pause (indépendant des images : la 3D s'endort quand rien ne bouge) */
+function oriVeiller() {
+  const R = ORI; if (!R) return; if (R.fin) { clearInterval(R.veille); return; }
+  if (!GP_PLEIN && !R.t0 && Date.now() - R.ouvert > 1500) { oriFermer(); return; }   // plein écran refermé avant le départ (bouton retour…) : rien n'est parti
+  const pi = document.getElementById("gp-piste"); if (pi && (pi !== R.dom || !pi.querySelector(".ori-hud, .ori-dep"))) poserOrientationDOM();
+  if (GP_PLEIN) oriNet(true);
+  const ok = oriCarteOk(), now = Date.now();
+  if (ok) { R.pret = R.pret || now; R.coupe = 0; } else { R.pret = 0; if (!R.coupe) R.coupe = now; }
+  const err = !ok && (R.t0 ? now - R.coupe > ORI_COUPEE_MS : now - R.ouvert > ORI_CARTE_MS);
+  oriEtat(ok && now - R.pret >= 800, err);   // ▶ actif seulement si la carte tient depuis un moment (une 3D coupée juste après sa 1re image ne compte pas)
+  if (R.t0) { const c = R.dom && R.dom.querySelector(".ori-chr span"); if (c) c.textContent = oriDuree(oriEcoule()); }
+  if (R.pause && R.pause.ok && !R.pause.envoi) { const reste = Math.max(0, ORI_PAUSE_S - R.ps - (now - R.pause.d) / 1000), v = R.dom && R.dom.querySelector(".ori-voile [data-reste]");
+    if (v) v.textContent = oriMinSec(reste);
+    if (reste <= 0) repriseOrientation(true); }
+}
+function oriMinSec(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + " min " + String(s % 60).padStart(2, "0"); }
+/** l'encadré du départ (▶ actif seulement carte prête) et le message « carte indisponible » */
+function oriEtat(ok, err) {
+  const R = ORI, pi = R && R.dom; if (!pi) return;
+  const go = pi.querySelector("[data-ori-go]");
+  if (go && !go.dataset.envoi) { const v = ok ? "1" : "0"; if (go.dataset.pret !== v) { go.dataset.pret = v; go.disabled = !ok; go.innerHTML = ok ? (R.reprise ? "▶<small>Reprendre ma course</small>" : "▶<small>Partir</small>") : "⏳<small>La carte se charge…</small>"; } }
+  const e = pi.querySelector(".ori-err");
+  if (pi.classList.contains("ori-erreur") !== !!(err || (e && !ok))) pi.classList.toggle("ori-erreur", !!(err || (e && !ok)));   // la carte morte (blanche ou figée) est cachée derrière le message
+  if (err && !e) {
+    pi.insertAdjacentHTML("beforeend", '<div class="ori-err" role="alertdialog" aria-label="Carte 3D indisponible"><b>🗺️ La carte 3D ne s\'affiche pas</b>' +
+      "<p>Ton téléphone n'a pas réussi à dessiner la carte (mémoire pleine, ou trop d'applis ouvertes). Ferme les autres applis puis réessaie.</p>" +
+      "<p class=\"ori-err-c\">" + (R.t0 && !R.essai ? "⏱️ Attention : ton chrono continue pendant ce temps." : "⏱️ Rien n'est parti : ton chrono n'a pas démarré.") + "</p>" +
+      '<div class="btn-row"><button class="btn ghost" type="button" data-ori-errx>✕ Fermer</button><button class="btn acc" type="button" data-ori-re>↻ Réessayer</button></div></div>');
+    const x = pi.querySelector(".ori-err");
+    x.querySelector("[data-ori-re]").addEventListener("click", ev => { ev.stopPropagation(); x.remove(); oriOuvrirCarte(true); });
+    x.querySelector("[data-ori-errx]").addEventListener("click", ev => { ev.stopPropagation(); if (ORI && ORI.t0) abandonnerOrientation(); else oriFermer(true); });
+  } else if (!err && e && ok) e.remove();
+}
+
+/* ---------- ▶ le vrai départ ---------- */
+async function partirOrientation(bt) {
+  const R = ORI; if (!R || R.t0 || !oriCarteOk()) return;
+  const P = ORI_PARCOURS[R.jeu];   // la confirmation « une seule tentative » a été donnée dans la case, juste avant d'ouvrir la carte
+  const lib = bt ? bt.innerHTML : ""; if (bt) { bt.disabled = true; bt.dataset.envoi = "1"; bt.innerHTML = "⏱️ Départ…"; }
+  let b = null, jeton = "", depuis = 0, pz = null;
+  if (R.apercu) b = (ORI_EXEMPLE[P.circuit] || []).map(p => p.slice());
+  else { const rep = await posterAdmin({ action: "avent", op: "debut", jeu: R.jeu }, 25000).catch(() => null);
+    if (ORI !== R) return;
+    if (!rep || !rep.ok || !Array.isArray(rep.balises)) { if (bt) { delete bt.dataset.envoi; bt.dataset.pret = ""; bt.disabled = false; bt.innerHTML = lib; } toast(rep && rep.message ? "🧭 " + rep.message : "📶 Départ impossible (réseau ?) : réessaie dans un instant."); return; }
+    b = rep.balises; jeton = typeof rep.jeton === "string" ? rep.jeton : ""; R.essai = R.essai || rep.essai === true;
+    if (rep.reprise && typeof rep.depuis === "number" && isFinite(rep.depuis)) depuis = Math.max(0, rep.depuis);
+    if (rep.pauses && typeof rep.pauses === "object") pz = rep.pauses; }
+  Object.assign(R, { b, jeton, t0: Date.now() - depuis * 1000, vus: b.map(() => false), k: 0, passes: [], np: pz ? +pz.n || 0 : 0, ps: pz ? +pz.s || 0 : 0, pc: 0 });
+  if (!R.essai) { const c = oriCourseLue(R.jeu);   // ⚠️ reprise : les balises déjà prises de CETTE course (même jeton), jamais au-delà du temps écoulé
+    if (c && c.jeton === jeton && Array.isArray(c.passes) && c.passes.length < b.length && c.passes.every(x => typeof x === "number" && x <= depuis + 1)) { R.passes = c.passes.slice(); R.k = c.passes.length; }
+    oriCourseGarder(R); if (depuis) toast("⏱️ Course reprise : le chrono a continué (" + oriDuree(depuis) + "). Cherche la balise n°" + (R.k + 1) + "."); }
+  if (typeof cameraAuDepart === "function") cameraAuDepart();
+  poserOrientationDOM();
   if (window.SONS && SONS.clic) SONS.clic();
 }
 
+/* ---------- ⏸ la pause (Théo, 08/12/2026) : aucun avantage ----------
+   La carte est COUVERTE (voile opaque) et les balises éteintes : impossible de repérer pendant la pause. Le chrono s'arrête : le serveur note l'heure
+   de la pause et de la reprise (ops « pause » / « reprise », Orientation.js), et retire ce temps, au plus ORI_PAUSES pauses et ORI_PAUSE_S s en tout ;
+   au-delà, le chrono repart tout seul. Une pause jamais reprise (appli fermée) ne compte pas : le chrono a continué, comme quand on quitte.
+   Le temps retiré ici est celui que le serveur a compté (jamais plus) : sans réponse du serveur, la pause ne compte pas et on le dit. */
+const ORI_PAUSES = 3, ORI_PAUSE_S = 900;
+async function pauseOrientation() {
+  const R = ORI; if (!R || !R.t0 || R.fin || R.pause) return;
+  if (R.np >= ORI_PAUSES || R.ps >= ORI_PAUSE_S - 1) { toast("⏸ Plus de pause possible : " + ORI_PAUSES + " pauses ou " + Math.round(ORI_PAUSE_S / 60) + " min au plus par course."); return; }
+  const x = R.pause = { d: Date.now(), ok: !!R.essai }; R.np++;
+  { const t = document.getElementById("toast"); if (t) t.hidden = true; }   // rien par-dessus le voile
+  poserVoileOri();
+  if (window.SONS && SONS.clic) SONS.clic();
+  if (R.essai) return;
+  const rep = await posterAdmin({ action: "avent", op: "pause", jeu: R.jeu, jeton: R.jeton }, 15000).catch(() => null);
+  if (ORI !== R || R.pause !== x) return;
+  if (rep && rep.ok && rep.pause) { x.ok = true; if (typeof rep.n === "number") R.np = rep.n; if (typeof rep.s === "number") R.ps = rep.s; poserVoileOri(); return; }
+  R.pause = null; R.np = Math.max(0, R.np - 1); poserVoileOri();
+  toast(rep && rep.message ? "⏸ " + rep.message + " Le chrono continue." : "📶 Pause pas enregistrée (réseau ?) : le chrono continue.");
+}
+async function repriseOrientation(auto) {
+  const R = ORI, x = R && R.pause; if (!x || !x.ok || x.envoi) return;
+  const local = Math.max(0, (Date.now() - x.d) / 1000), compte = Math.min(local, Math.max(0, ORI_PAUSE_S - R.ps));
+  let credit = compte;
+  if (!R.essai) { x.envoi = true; poserVoileOri();
+    let rep = null; for (let n = 0; n < 3 && !(rep && rep.ok); n++) { if (n) await new Promise(r => setTimeout(r, 1500)); rep = await posterAdmin({ action: "avent", op: "reprise", jeu: R.jeu, jeton: R.jeton }, 15000).catch(() => null); }
+    if (ORI !== R) return;
+    credit = rep && rep.ok && typeof rep.credit === "number" && isFinite(rep.credit) ? Math.max(0, Math.min(rep.credit, local)) : 0;   // jamais plus que ce que le serveur a compté
+    if (rep && rep.ok && typeof rep.s === "number") R.ps = rep.s; else R.ps += credit;
+    if (!(rep && rep.ok)) toast("📶 Reprise pas enregistrée (réseau ?) : cette pause ne compte pas, le chrono a continué.");
+  } else R.ps += credit;
+  R.pc += credit; R.pause = null; poserVoileOri();
+  if (auto) toast("⏱️ Pause terminée (" + Math.round(ORI_PAUSE_S / 60) + " min au plus) : le chrono repart.");
+  if (window.SONS && SONS.clic) SONS.clic();
+}
+/** le voile de la pause (opaque : on ne voit plus la carte) et le bouton ⏸ du bandeau */
+function poserVoileOri() {
+  const R = ORI, pi = R && R.dom; if (!pi) return;
+  const v = pi.querySelector(".ori-voile"), x = R.pause;
+  const bp = pi.querySelector(".ori-p"); if (bp) { const reste = Math.max(0, ORI_PAUSES - R.np), fini = !reste || R.ps >= ORI_PAUSE_S - 1; bp.disabled = fini || !!x;
+    bp.setAttribute("aria-label", fini ? "Plus de pause possible" : "Pause (" + reste + " restante" + (reste > 1 ? "s" : "") + ")"); const n = bp.querySelector("small"); if (n) n.textContent = reste; }
+  if (!x) { if (v) v.remove(); pi.classList.remove("ori-enpause"); return; }
+  pi.classList.add("ori-enpause");
+  const reste = Math.max(0, ORI_PAUSE_S - R.ps - (Date.now() - x.d) / 1000), resteN = Math.max(0, ORI_PAUSES - R.np);
+  const html = "<b class=\"ori-voile-t\">⏸\uFE0F En pause</b>" +
+    (x.ok ? "<p>⏱️ Chrono arrêté à <b>" + oriDuree(oriEcoule()) + "</b>. La carte est cachée : pas de repérage pendant la pause.</p>" +
+      "<p class=\"ori-voile-r\">Le chrono repart tout seul dans <b data-reste>" + oriMinSec(reste) + "</b>. " + (resteN ? "Encore " + resteN + " pause" + (resteN > 1 ? "s" : "") + " après celle-ci." : "C'était ta dernière pause.") + "</p>" +
+      (!R.essai ? "<p class=\"ori-voile-r\">Si tu fermes l'appli pendant la pause, elle ne compte pas : le chrono continue.</p>" : "")
+      : "<p>⏳ Mise en pause…</p>") +
+    '<div class="btn-row"><button class="btn acc" type="button" data-ori-reprendre' + (x.ok && !x.envoi ? "" : " disabled") + ">" + (x.envoi ? "⏳ Reprise…" : "▶ Reprendre") + "</button></div>";
+  if (!v) { pi.insertAdjacentHTML("beforeend", '<div class="ori-voile" role="dialog" aria-modal="true" aria-label="Course en pause">' + html + "</div>");
+    const w = pi.querySelector(".ori-voile"); ["pointerdown", "pointermove", "wheel", "touchstart", "touchmove", "click", "dblclick"].forEach(t => w.addEventListener(t, ev => { ev.stopPropagation(); if (t !== "click" && t !== "pointerdown" && t !== "touchstart" && ev.cancelable) ev.preventDefault(); }, { passive: false }));
+    w.addEventListener("click", ev => { if (ev.target.closest("[data-ori-reprendre]")) repriseOrientation(false); }); }
+  else v.innerHTML = html;
+  pi.querySelectorAll(".ori-b").forEach(b => { b.style.opacity = "0"; b.style.pointerEvents = "none"; b.dataset.vu = "0"; });
+}
+
 /* ---------- l'affichage pendant la course ---------- */
-/** 🧹 écran net (Théo, 08/12/2026, comme la fouille) : pendant la course, la carte seule + le bandeau balise/chrono (et son ✕) ;
+/** 🧹 écran net (Théo, 08/12/2026, comme la fouille) : la carte seule + le bandeau balise/chrono (et ses ⏸ ✕) ;
     la barre du haut et son ✕ reviennent à l'arrivée ou si on quitte. Classe « net » sur le plein écran (js/4-grandprix.js ne la touche pas) */
 function oriNet(on) {
   const P = typeof GP_PLEIN !== "undefined" && GP_PLEIN; if (!P || !P.o || P.o.classList.contains("net") === !!on) return;
@@ -117,26 +258,46 @@ function oriNet(on) {
 }
 function poserOrientationDOM() {
   const pi = document.getElementById("gp-piste"); if (!pi) return;
-  pi.querySelectorAll(".ori-hud, .ori-b, .ori-fin").forEach(e => e.remove());
+  pi.querySelectorAll(".ori-hud, .ori-b, .ori-fin, .ori-dep, .ori-go, .ori-voile, .ori-err").forEach(e => e.remove()); pi.classList.remove("ori-enpause", "ori-erreur");
   if (!ORI) return;
+  ORI.dom = pi; ORI.m = {};
+  if (!ORI.t0) {   // avant ▶ : la carte, et l'encadré du départ en bas
+    const P = ORI_PARCOURS[ORI.jeu];
+    pi.insertAdjacentHTML("beforeend", '<div class="ori-dep" role="dialog" aria-label="Départ de la course d\'orientation"><b class="ori-dep-t">🧭 ' + esc(P.nom) + "</b>" +
+      (ORI.reprise ? "<p>⏱️ <b>Ta course est déjà lancée : le chrono tourne depuis ton départ.</b> Touche ▶ pour reprendre là où tu en étais.</p>"
+        : "<p>" + P.n + " balises à trouver dans l'ordre. Elles n'apparaissent qu'après le départ, et seulement de près. Glisse pour tourner, pince pour zoomer.</p>" +
+          '<p class="ori-dep-c">⏱️ Le chrono part quand tu touches le gros <b>▶ Partir</b>. ⏸\uFE0F Pause : ' + ORI_PAUSES + " fois, " + Math.round(ORI_PAUSE_S / 60) + " min en tout, carte cachée.</p>") +
+      (ORI.essai ? '<p class="ori-dep-ap">👁️ Essai : ' + (ORI.apercu ? "balises d'exemple, " : "") + "rien n'est envoyé.</p>" : "") +
+      '<div class="btn-row"><button class="btn ghost" type="button" data-ori-tard>✕ Plus tard</button></div></div>' +
+      '<button class="ori-go" type="button" data-ori-go disabled>⏳ La carte se charge…</button>');
+    const d = pi.querySelector(".ori-dep"), g = pi.querySelector(".ori-go"); [d, g].forEach(x => ["pointerdown", "touchstart", "wheel"].forEach(t => x.addEventListener(t, ev => ev.stopPropagation(), { passive: true })));
+    g.addEventListener("click", ev => { ev.stopPropagation(); partirOrientation(ev.currentTarget); });
+    d.querySelector("[data-ori-tard]").addEventListener("click", ev => { ev.stopPropagation(); oriFermer(true); });
+    oriEtat(false, false);
+    return;
+  }
   const N = ORI.b.length;
   pi.insertAdjacentHTML("beforeend", '<div class="ori-hud" role="status" aria-live="polite"><b class="ori-k">🧭 Balise <span>' + Math.min(N, ORI.k + 1) + "</span>/" + N + '</b><b class="ori-chr">⏱️ <span>' + oriDuree(oriEcoule()) + "</span></b>" +
-    '<button class="ori-x" type="button" aria-label="Quitter la carte (le chrono continue)">✕</button>' + (ORI.essai ? '<small class="ori-ap">👁️ aperçu</small>' : "") + "</div>" +
+    '<button class="ori-p" type="button" aria-label="Pause">⏸\uFE0F<small></small></button>' +
+    '<button class="ori-x" type="button" aria-label="Quitter la carte (le chrono continue)">✕</button>' + (ORI.essai ? '<small class="ori-ap">👁️ ' + (ORI.apercu ? "aperçu" : "essai") + "</small>" : "") + "</div>" +
     ORI.b.map((p, i) => '<button class="ori-b' + (i < ORI.k ? " pris" : "") + '" type="button" data-ori="' + i + '" tabindex="-1" aria-label="Balise n°' + (i + 1) + '">' +
       '<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-8 -8H8V8H-8Z" fill="#FFFFFF" stroke="#7A2E05" stroke-width="1.2"/><path d="M-8 -8L8 8V-8Z" fill="#FF6A13"/><path d="M-8 -8H8V8H-8Z" fill="none" stroke="#7A2E05" stroke-width="1.2"/></svg>' +
       '<span class="ori-n">' + (i + 1) + "</span></button>").join(""));
   pi.querySelector(".ori-x").addEventListener("click", ev => { ev.stopPropagation(); abandonnerOrientation(); });
+  pi.querySelector(".ori-p").addEventListener("click", ev => { ev.stopPropagation(); pauseOrientation(); });
   pi.querySelectorAll(".ori-b").forEach(b => b.addEventListener("click", ev => { ev.stopPropagation(); toucherBalise(+b.dataset.ori, b); }));
-  ORI.dom = pi; ORI.m = {};
+  poserVoileOri();
   if (GP_INST && GP_INST.api) majOrientation(GP_INST.api, pi);
 }
 /** à chaque image (js/4-grandprix.js, à côté du trésor) : chaque balise suit le décor, seulement en Visite 3D (hélico), de près et sans décor devant */
 function majOrientation(api, pi) {
   if (!ORI || ORI.fin) return;
+  if (api && api.type === "3d") ORI.img = GP_INST;   // une image dessinée : la carte est là
   oriNet(true);   // le plein écran s'ouvre un peu après le départ : posé dès qu'il est là (ne fait rien s'il l'est déjà)
+  if (!ORI.t0) { if (!pi.querySelector(".ori-dep")) poserOrientationDOM(); return; }
   if (!pi.querySelector(".ori-hud")) { poserOrientationDOM(); return; }   // la piste a été redessinée (autre vue, plein écran) : on repose tout
   const now = Date.now(); if (!ORI.tc || now - ORI.tc > 100) { ORI.tc = now; const c = pi.querySelector(".ori-chr span"); if (c) c.textContent = oriDuree(oriEcoule()); }
-  const libre = api.type === "3d" && api.projeter && api.mode() === "helico" && !api.enCours() && !(api.survolEnCours && api.survolEnCours()) && !pi.classList.contains("en2d");
+  const libre = !ORI.pause && api.type === "3d" && api.projeter && api.mode() === "helico" && !api.enCours() && !(api.survolEnCours && api.survolEnCours()) && !pi.classList.contains("en2d");
   const rc = api.recul ? api.recul() : 1;
   pi.querySelectorAll(".ori-b").forEach(b => {
     const i = +b.dataset.ori, p = ORI.b[i];
@@ -153,7 +314,7 @@ function majOrientation(api, pi) {
   });
 }
 function toucherBalise(i, b) {
-  if (!ORI || ORI.fin) return;
+  if (!ORI || ORI.fin || !ORI.t0 || ORI.pause) return;   // ⏸ en pause : aucune balise
   if (i !== ORI.k) { if (window.SONS && SONS.vibrer) SONS.vibrer(30); b.classList.remove("non"); void b.offsetWidth; b.classList.add("non");
     toast("🧭 Balise n°" + (i + 1) + " : pas encore. Cherche la n°" + (ORI.k + 1) + (i > ORI.k ? ", et retiens où est celle-ci !" : ".")); return; }
   const t = Math.round(oriEcoule() * 10) / 10, avant = ORI.passes.length ? ORI.passes[ORI.passes.length - 1] : 0;
@@ -165,17 +326,22 @@ function toucherBalise(i, b) {
   if (!ORI.essai && ORI.jeton) try { posterAdmin({ action: "avent", op: "balise", jeu: ORI.jeu, jeton: ORI.jeton, k: ORI.k }, 15000).catch(() => null); } catch (e) { }   // 07/12 : le serveur note l'heure de la balise (un temps renvoyé plus tard comptera)
   if (ORI.k >= ORI.b.length) finirOrientation(); else toast("✅ Balise n°" + (i + 1) + " ! Maintenant la n°" + (ORI.k + 1) + ".");
 }
+/** avant ▶ (ou carte impossible) : on referme sans rien envoyer ; plein = fermer aussi le plein écran */
+function oriFermer(plein) {
+  const R = ORI; if (!R) return; if (R.veille) clearInterval(R.veille); ORI = null; oriNet(false);
+  const pi = R.dom || document.getElementById("gp-piste"); if (pi) { pi.querySelectorAll(".ori-hud, .ori-b, .ori-fin, .ori-dep, .ori-go, .ori-voile, .ori-err").forEach(e => e.remove()); pi.classList.remove("ori-enpause", "ori-erreur"); }
+  if (plein) try { if (GP_PLEIN) fermerPleinGP(); } catch (e) { }
+}
 function abandonnerOrientation() {
-  if (!ORI) return; const pi = ORI.dom, essai = ORI.essai; ORI = null; oriNet(false);
-  if (pi) pi.querySelectorAll(".ori-hud, .ori-b, .ori-fin").forEach(e => e.remove());
-  toast(essai ? "🧭 Essai arrêté." : "⏸️ Tu quittes la carte, mais le chrono continue ! Reprends ta course depuis la case du 9.", essai ? undefined : { reste: true });
+  if (!ORI) return; const essai = ORI.essai, parti = !!ORI.t0; oriFermer(false);
+  if (parti) toast(essai ? "🧭 Essai arrêté." : "✕ Tu quittes la carte, mais le chrono continue ! Reprends ta course depuis la case du 9.", essai ? undefined : { reste: true });
 }
 
 /* ---------- l'arrivée ---------- */
 async function finirOrientation() {
-  const R = ORI; if (!R) return; R.fin = true; oriNet(false);   // l'arrivée : la barre du haut et son ✕ reviennent
+  const R = ORI; if (!R) return; R.fin = true; if (R.veille) clearInterval(R.veille); oriNet(false);   // l'arrivée : la barre du haut et son ✕ reviennent
   const s = R.passes[R.passes.length - 1], pi = R.dom;
-  if (pi) { pi.querySelectorAll(".ori-b").forEach(e => e.remove()); const h = pi.querySelector(".ori-hud .ori-chr span"); if (h) h.textContent = oriDuree(s); }
+  if (pi) { pi.querySelectorAll(".ori-b, .ori-hud .ori-p").forEach(e => e.remove()); const h = pi.querySelector(".ori-hud .ori-chr span"); if (h) h.textContent = oriDuree(s); }
   { const t = document.getElementById("toast"); if (t) t.hidden = true; }   // le dernier « ✅ Balise n°5 ! » ne reste pas derrière l'arrivée
   oriCourseGarder(R);
   if (window.SONS && SONS.klaxon) setTimeout(() => SONS.klaxon("billets"), 250);

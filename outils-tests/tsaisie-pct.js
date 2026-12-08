@@ -1,13 +1,14 @@
 /* Test v20.53 (25/11/2026) · relevé saisi à la main EN % (P3) et avertissement « versement saisi après le relevé » (P1).
    Clément (code perso) ouvre « + › Relevé » : le formulaire lui demande ses montants, mais l'appli n'envoie au Versus QUE des %
-   (action relevePct) ; Théo (admin) garde son formulaire en euros. Fausses données ; serveur Google intercepté.
+   (action relevePct) ; V147 (08/12/2026) : Théo (admin) aussi, en %, comme tout le monde. Fausses données ; serveur Google intercepté.
    Lancer depuis la racine, serveur local ouvert : python3 -m http.server 8771 &  puis  node outils-tests/tsaisie-pct.js
    (CAPTURES=dossier : enregistre le formulaire en clair et en sombre à 390 px) */
 const { chromium } = require("playwright");
 const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t + (d === undefined ? "" : "  →  " + JSON.stringify(d))); };
 const ligne = (k, val) => [k, String(k).slice(0, 4) + "-" + String(k).slice(4) + "-30", [0, val, 0, 0, null, null, null, null], [0, val, 0, 0.01, val].concat([0, val, 0, 0.01, val], Array(15).fill(0))];
 function donnees(session) {
-  const p = n => ({ nom: n, rows: [ligne(202609, 1000), ligne(202610, 1010), [202611, "2026-11-30", Array(8).fill(null), Array(25).fill(null)]] });
+  // V147 : le serveur marque TOUS les pilotes en % et privés (Théo compris, même pour lui)
+  const p = n => ({ nom: n, pct: true, prive: true, rows: [ligne(202609, 1000), ligne(202610, 1010), [202611, "2026-11-30", Array(8).fill(null), Array(25).fill(null)]] });
   return { ok: true, version: 88, genere: "2026-11-30T20:00:00", majTexte: "", enveloppes: ["Portefeuille", "PEA", "Assurance vie", "CTO", "Crypto"],
     personnes: ["Théo", "Clément"].map(p), marche: { indices: ["S&P 500"], mois: [[202609, 0.01], [202610, 0.02]], resume: [], dateComparaison: null, tauxSansRisque: 0.03, libelleDepuis: "" },
     marchesMoi: null, objectifs: [], journal: [], joursModif: 7, ecurie: {}, exclusifs: {}, cartes: {}, duels: {}, pronos: {}, votes: {}, rivaux: {}, etapes: {},
@@ -48,7 +49,11 @@ async function ouvrir(b, session, theme) {
   }
   { const x = await ouvrir(b, { role: "admin" }), p = x.p;
     await p.evaluate(() => { ouvrirSaisie(); }); await p.waitForSelector("#r-c0", { timeout: 5000 });
-    ok(!(await p.$("#r-d0")) && !!(await p.$("#r-v0")), "Théo (admin) : formulaire en euros inchangé (ses montants restent dans son Versus)");
+    ok(!!(await p.$("#r-d0")) && !!(await p.$("#r-c1")), "V147 · Théo (admin) : formulaire en % comme tout le monde (fin du mois dernier, versé, fin de ce mois)");
+    await p.fill("#r-d0", "1000"); await p.fill("#r-v0", "0"); await p.fill("#r-c0", "1030");
+    await p.click("#r-envoyer"); await p.waitForTimeout(800);
+    { const c = x.envois[0] || {}, txt = JSON.stringify(c);
+      ok(c.action === "relevePct" && c.personne === "Théo" && Math.abs(c.pct.pea.r - 0.03) < 1e-9 && !("valeurs" in c) && !/1030|1000/.test(txt), "V147 · Théo (admin) : son relevé part EN % (relevePct), aucun montant envoyé", txt.slice(0, 160)); }
     // P1 : la date d'un versement avant le dernier relevé (30/11 19 h passé) → avertissement dans Moi
     await p.addScriptTag({ url: "http://localhost:8771/moi.js" }).catch(() => {}); await p.waitForFunction(() => window.Moi && typeof Moi.dernierReleveVersus === "function", null, { timeout: 8000 });
     const r = await p.evaluate(() => [Moi.dernierReleveVersus(new Date(2026, 10, 30, 20)), Moi.dernierReleveVersus(new Date(2026, 10, 30, 18)), Moi.dernierReleveVersus(new Date(2026, 11, 2, 9)), Moi.dernierReleveVersus(new Date(2027, 0, 1, 9))]);

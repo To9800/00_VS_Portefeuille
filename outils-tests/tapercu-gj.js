@@ -4,7 +4,7 @@
    2. chaque mois prêt (janvier → juillet) : sa carte du grand jeu en plein écran (badge « rien n'est envoyé »), qui défile jusqu'au bout à 390 × 844 ;
       le bouton pour jouer ouvre le jeu en plein écran (écran d'entrée, badge), le bouton de départ est atteignable, le jeu tourne (l'image bouge) ;
       ✕ du jeu → la carte ; ✕ de la carte → la liste ; aucun envoi de partie (ni départ, ni score : seulement des demandes « mj · apercu ») ;
-   3. octobre : l'aperçu du ticket d'or (fenêtre qui défile jusqu'au bout) ; un mois « à venir » n'ouvre rien ; ✕ de la liste ferme tout ;
+   3. octobre : son grand jeu (🍬 la chaîne) comme les autres ; l'aperçu du ticket d'or (son propre bouton) défile jusqu'au bout ; un mois « à venir » n'ouvre rien ; ✕ de la liste ferme tout ;
    4. les fenêtres admin de ce genre (Circuits 2027, accessoires, ticket d'or) : le bas est atteignable (plus de bas coupé) ;
    5. un joueur (même en forçant, mode admin allumé) et l'admin mode éteint : rien ne s'ouvre, aucun bouton ;
    6. 0 erreur JS, en clair et en sombre ; captures (deviceScaleFactor 2) dans CAPTURES.
@@ -21,7 +21,8 @@ const JEUX = { 202701: ["ver", "silverstone", "[data-mj-ver]", ".ver-ov", ".ver-
   202705: ["montagnes", "miami", "[data-mj-montagnes]", ".mt-ov", ".mt-go", ".mt-x", "__MONTAGNES_SANS_ENVOI"],
   202706: ["croiseur", "montreal", "[data-mj-croiseur]", ".cr-ov", ".cr-go", ".cr-x", "__CROISEUR_SANS_ENVOI"],
   202707: ["coupdefeu", "bahrein", "[data-mj-coupdefeu]", ".cf-ov", ".cf-go", ".cf-x", "__CF_SANS_ENVOI"],
-  202708: ["fuite", "spa", "[data-mj-fuite]", ".fu-ov", ".fu-go", ".fu-x", "__FU_SANS_ENVOI"] };
+  202708: ["fuite", "spa", "[data-mj-fuite]", ".fu-ov", ".fu-go", ".fu-x", "__FU_SANS_ENVOI"],
+  202710: ["chocolaterie", "singapour", "[data-mj-cho]", ".cho-ov", ".cho-go", ".cho-x", "__CHO_SANS_ENVOI"] };
 const CONTENU = t => ({ ico: "🎲", titre: "EXEMPLE " + t, but: "Ton but : EXEMPLE", ensemble: "Ensemble : EXEMPLE", accroche: "Accroche EXEMPLE.", regle: ["Règle EXEMPLE une.", "Règle EXEMPLE deux."], recompense: "EXEMPLE" });
 const ETAT = { fait: false, jour: 1, scene: {}, ligne: ["EXEMPLE ligne une.", "EXEMPLE ligne deux."], compteurs: [{ ico: "⏱️", lib: "EXEMPLE", val: "—" }, { ico: "✋", lib: "EXEMPLE", val: 0 }],
   commun: { ico: "🤝", lib: "EXEMPLE commun", val: 125, objectif: 600, reussi: false, paliers: [200, 400, 600] },
@@ -115,9 +116,9 @@ const signature = (p, ov) => p.evaluate(s => { const l = [...document.querySelec
       const li = await p.evaluate(() => ({ tuiles: document.querySelectorAll(".mj-apercu .gj-t").length, mois: document.querySelector(".mj-apercu").dataset.gjMois || "" }));
       ok(li.tuiles === 12 && !li.mois, N + "✕ de la carte : retour à la liste des mois", li);
     }
-    // 3. octobre : le ticket d'or ; la fenêtre défile jusqu'au bout
+    // 3. le ticket d'or (octobre a maintenant son grand jeu : l'aperçu du ticket garde son propre bouton) ; la fenêtre défile jusqu'au bout
     if (!sombre) {
-      await p.click('.mj-apercu [data-mj-m="202710"]'); await p.waitForSelector(".tk-apercu .rg-c", { timeout: 5000 });
+      await p.evaluate(() => apercuTicket()); await p.waitForSelector(".tk-apercu .rg-c", { timeout: 5000 });
       const bt = await basAtteint(p, ".tk-apercu .rg-c"); ok(bt.ok, T + "octobre : l'aperçu du ticket d'or s'ouvre, son bas est atteignable", bt);
       await p.click(".tk-apercu .rg-x"); await p.waitForTimeout(200);
     }

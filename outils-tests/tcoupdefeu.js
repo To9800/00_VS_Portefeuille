@@ -226,7 +226,9 @@ const G = () => ({ bac: k => [6 + k * 72 + 32, 458 + 85], tk: j => [6 + j * 88 +
     await p.click(".cf-go"); await p.waitForTimeout(800);
     const e = await T(p, () => ({ imm: __CF().imm, v: __CF().S.var }));
     ok(e.imm === true && e.v === v, quand.slice(0, 10) + " : 🎭 le chef grincheux est là ; 🫖 thé fou " + (v ? "servi (à partir du 22)" : "pas encore (il arrive le 22)"), e);
-    if (v) { await T(p, () => { __CF_ALLER(8); }); await p.waitForTimeout(1500); await cap(p, "15-joueur-the-fou-25-juillet");
+    if (v) { await T(p, () => { __CF_ALLER(28); }); await p.waitForTimeout(2500);
+      ok(await T(p, () => __CF().S.pays === 6), "25 juillet : le 2e service est la cuisine du thé fou");
+      await T(p, () => { __CF_ALLER(34); __CF_PILOTE("parfait", 3); }); await p.waitForTimeout(1200); await cap(p, "15-joueur-the-fou-25-juillet"); await T(p, () => __CF_PILOTE(null));
       await T(p, () => { __CF().S.fin = true; }); await p.waitForSelector(".cf-rejouer", { timeout: 5000 }); await p.click(".cf-rejouer"); await p.waitForTimeout(300);
       ok(await T(p, () => __CF().S.var === 1), "25 juillet, « Rejouer » : toujours le thé fou");
       await p.waitForFunction(() => __CF().etat === "fin", null, { timeout: 120000 }).catch(() => null);
@@ -278,7 +280,7 @@ const G = () => ({ bac: k => [6 + k * 72 + 32, 458 + 85], tk: j => [6 + j * 88 +
       await p.waitForFunction(() => /cf-cmd/.test((document.querySelector(".cf-msg") || {}).innerHTML || ""), null, { timeout: 15000 }).catch(() => null);
       const imm = await T(p, () => (document.querySelector(".cf-msg") || {}).innerHTML || "");
       ok(/cf-cmd/.test(imm) && /«/.test(imm), "🎭 immersion cochée : le chef grincheux note chaque plat servi (« … »)", imm.slice(0, 200));
-      await cap(p, "13-chef-grincheux");
+      await p.waitForTimeout(300); await cap(p, "13-chef-grincheux");
       // 🐭 le petit chef caché sous la toque, en sombre : après 2 s d'hésitation, il montre le prochain bac
       await p.emulateMedia({ colorScheme: "dark" }); await T(p, () => { __CF_PILOTE(null); }); await p.waitForTimeout(4200); await cap(p, "13b-petit-chef-sombre"); await p.emulateMedia({ colorScheme: "light" });
       // 🫖 le thé fou (à valider) : un service de plus, le chapelier commande dans le désordre, les gâteaux « mange-moi »

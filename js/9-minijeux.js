@@ -654,7 +654,7 @@ function gjListe() {
   return ADM_MJ.map((m, i) => { const k = 202701 + i, g = typeof AW_GROS !== "undefined" && AW_GROS[k];
     return { mois: k, ico: m[0], nom: g ? g[1] : i === 9 ? "Le ticket d'or" : "", pret: !!m[3], visible: typeof apercuVisible !== "function" || apercuVisible("mj" + (i + 1)), ticket: i === 9 }; });
 }
-const GJ_OV = ".ver-ov, .hib-ov, .cq-ov, .an-ov, .mt-ov, .cr-ov";   // les grands jeux en plein écran (js/12-ver.js … js/16-montagnes.js, js/26-croiseur.js)
+const GJ_OV = ".ver-ov, .hib-ov, .cq-ov, .an-ov, .mt-ov, .cr-ov, .cf-ov";   // les grands jeux en plein écran (js/12-ver.js … js/16-montagnes.js, js/26-croiseur.js, js/27-coup-de-feu.js)
 const GJ_BADGE = "👁️ Aperçu · rien n'est envoyé";
 /** mois = 0 : la liste ; un mois prêt : directement sa carte (la liste reste derrière le ✕) */
 function apercuMJ(mois) {
@@ -712,7 +712,7 @@ function apercuMJ(mois) {
     const lendemain = () => !rejouable && A.jour < rep.fin ? [{ mois: A.mois, jour: A.jour + 1, gestes: A.gestes.slice() }] : [];
     const ap = { geste: async g => { const r = await demander({ geste: g }); if (r && r.ok) { A.gestes.push({ jour: A.jour, g: r.g || g }); prechargerApercuMJ(lendemain(), true); } return r; } };
     brancherCarteMJ(zone.firstElementChild, C, ap);
-    zone.addEventListener("click", ev => { if (ev.target.closest && ev.target.closest("[data-mj-ver], [data-mj-hibou], [data-mj-croquet], [data-mj-anneau], [data-mj-montagnes], [data-mj-croiseur]")) guetterJeu(); }, true);
+    zone.addEventListener("click", ev => { if (ev.target.closest && ev.target.closest("[data-mj-ver], [data-mj-hibou], [data-mj-croquet], [data-mj-anneau], [data-mj-montagnes], [data-mj-croiseur], [data-mj-coupdefeu]")) guetterJeu(); }, true);
     o.querySelector("[data-mj-rev]").addEventListener("click", () => revelationMJ(C, false, true));
     const j = o.querySelector("[data-mj-j]"); if (j) j.addEventListener("click", () => { A.jour++; rendre(); });
     o.querySelector("[data-mj-fin]").addEventListener("click", async () => { const r = await demanderApercuMJ({ mois: A.mois, jour: 99, gestes: A.gestes.slice() });

@@ -101,13 +101,15 @@ const aller = async p => { await p.evaluate(() => { document.querySelectorAll(".
       const { ctx, p, err } = await page(b, o); await aller(p); await p.waitForTimeout(800); await p.evaluate(() => { const z = document.querySelector("#v-trophees .jx-stats"); if (z) jxPatch(z, htmlJeuxOnglet()); }); await p.waitForTimeout(300);
       const t = await p.evaluate(() => (document.querySelector(".jx-stats") || {}).innerText || "");
       ok(/Saison 2027 des jeux/.test(t) && !/EXEMPLE/.test(t) && /15 pts/.test(t) && /ex æquo/.test(t) && !/roi des jeux de Noël/i.test(t), "janvier : le vrai classement (15 pts, ex æquo), plus le roi de Noël au Classement" + tag, t.slice(0, 400));
+      await p.evaluate(() => document.querySelectorAll(".nvs, .tuto, .revel").forEach(x => x.remove()));   // 08/12 : le paquet « Nouvelles règles » du mois couvrait la ligne
       await p.click('[data-jxs-nom="Théo"]'); await p.waitForTimeout(300);
       const d = await p.evaluate(() => (document.querySelector(".jxs-det") || {}).innerText || "");
-      ok(/janv/.test(d) && /🎮 5/.test(d) && /🗝️ 5/.test(d) && /provisoire/.test(d), "toucher Théo : le détail de janvier (🎮 5 · 🎯 5 · 🗝️ 5 · provisoire)" + tag, d);
+      await p.evaluate(() => { const x = document.querySelector(".jxs-det"); if (x) x.scrollIntoView({ block: "center" }); }); await p.screenshot({ path: DOSS + "/2a-detail-pilote" + suf + ".png" });   // 🎲 le petit jeu (plus 🎯)
+      ok(/janv/.test(d) && /🎮 5/.test(d) && /🎲 5/.test(d) && !d.includes("🎯") && /🗝️ 5/.test(d) && /provisoire/.test(d), "toucher Théo : le détail de janvier (🎮 5 · 🎲 5 · 🗝️ 5 · provisoire ; plus de 🎯 pour le petit jeu)" + tag, d);
       await p.click("[data-jxs-regles]"); await p.waitForTimeout(250);
       const r = await p.evaluate(() => { const t = document.querySelector("#jxs-regles").innerText; return !document.querySelector("#jxs-regles").hidden && /tous les jeux valent 5 · 3 · 2 · 1/.test(t) && !/10 pts|10 · 6/.test(t) && /petit jeu \(du 8 à la fin du mois\)/.test(t) && /chasse au trésor \(dès le 16\)/.test(t) && !/n°2|les deux comptent|2 meilleurs/.test(t); });
       await p.locator("#jxs-regles").screenshot({ path: DOSS + "/2b-janvier-bareme" + suf + ".png" });
-      ok(r, "« ? » : le barème (tous les jeux à 5 · 3 · 2 · 1, 🎯 petit jeu du 8 à la fin du mois, 🗝️ chasse dès le 16 ; plus de 10 · 6 · 4 · 2)" + tag, r);
+      ok(r, "« ? » : le barème (tous les jeux à 5 · 3 · 2 · 1, 🎲 petit jeu du 8 à la fin du mois, 🗝️ chasse dès le 16 ; plus de 10 · 6 · 4 · 2)" + tag, r);
       const deb = await p.evaluate(() => [...document.querySelectorAll(".jxs *")].filter(e => { const q = e.getBoundingClientRect(); return q.width && (q.right > innerWidth + 1 || q.left < -1); }).length);
       ok(!deb, "rien ne déborde à 390 px" + tag, deb);
       await p.evaluate(() => document.querySelector(".jxs").scrollIntoView({ block: "start" })); await p.screenshot({ path: DOSS + "/2-janvier-classement" + suf + ".png" });

@@ -334,7 +334,7 @@ const PE_DEF = {
   detective27: { n: 4, metal: "or", disque: "sarcelle", emb: "loupe", email: "sarcelle", nom: "Détective 2027" },
   explorateur: { n: 4, metal: "or", disque: "parchemin", emb: "carte", email: "sapin", nom: "Explorateur", serre: true },
   perfection: { n: 4, metal: "or", disque: "azur", emb: "parfaite", email: "azur", nom: "La Perfection" },
-  reforgee: { n: 4, metal: "or", disque: "multivers", emb: "coupe", email: "multivers", nom: "La Coupe reforgée", serre: true },   // 🏆 Théo, 08/12/2026 : le premier à ouvrir le coffre de la Coupe
+  reforgee: { n: 4, metal: "or", disque: "multivers", emb: "coupe", email: "multivers", nom: "La Coupe reforgée", serre: true },   // 🏆 Théo, 08/12/2026 : le plus rapide à ouvrir le coffre de la Coupe
   /* 🎲 « Meilleur du mois » : une plaque, douze émaux (un par mini-jeu, MJ_OBJETS de js/9-minijeux.js ; les identifiants d'avant restent ses variantes) */
   epice: { n: 3, metal: "or", disque: "sable", emb: "dune", email: "sable", nom: "Meilleur de janvier" },
   voliere: { n: 3, metal: "or", disque: "nuitbleue", emb: "chouette", email: "nuitbleue", nom: "Meilleur de février" },

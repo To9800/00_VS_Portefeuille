@@ -70,7 +70,7 @@
     [/glisse pour tourner, pince pour zoomer\. De près, glisse pour te déplacer, ou utilise le joystick \([^)]*\)\./g, "glisse avec la souris pour tourner, molette pour zoomer. De près, glisse pour te déplacer (clic droit + glisser pour tourner)."],
     [/glisse pour tourner, vers le haut ou le bas pour incliner, pince pour zoomer, deux doigts pour te déplacer\./g, "glisse avec la souris pour tourner et incliner, molette pour zoomer ; de près, glisse pour te déplacer et clic droit + glisser pour tourner."],
     [/\bpince pour zoomer\b/g, "molette pour zoomer"], [/Tourne-la · 🤏 zoome/g, "Glisse pour la tourner · molette pour zoomer"]];
-  const ZONES_MOTS = "main, .voile, .tuto, .toast, .regles, .revel, .gp-plein, .ba, .fc-voile, .av-ov, .av-case, .wr, .m-fete, .m-folle";
+  const ZONES_MOTS = "main, .voile, .tuto, .toast, .regles, .revel, .gp-plein, .ba, .av-ov, .av-case, .wr, .m-fete, .m-folle";
   const mots0 = new Map();   // nœud de texte → texte d'origine
   function motsSouris(racine) {
     if (!actif || !racine) return;
@@ -210,7 +210,7 @@
       : m.oldValue !== m.target.getAttribute(m.attributeName));
   }
   /* tout ce qui couvre la page : fenêtres, pleins écrans, cérémonies, guides, jeux */
-  const FENETRES = ".voile:not([hidden]), .regles, .revel, .tuto, .gp-plein, .av-ov, .av-case, .wr, .fc-voile, .ba, .m-fete, .m-folle, .ere-voile, .ver-ov, .vb-ov, .af3d";
+  const FENETRES = ".voile:not([hidden]), .regles, .revel, .tuto, .gp-plein, .av-ov, .av-case, .wr, .ba, .m-fete, .m-folle, .ere-voile, .ver-ov, .vb-ov, .af3d";
   const visible = el => !el.hidden && el.getClientRects().length > 0 && getComputedStyle(el).display !== "none" && getComputedStyle(el).visibility !== "hidden";
   function fenetreOuverte() {   // quelque chose couvre la page (fenêtre, plein écran, cérémonie, mini-jeu…) ?
     if ([...document.querySelectorAll(".voile")].some(v => !v.hidden && getComputedStyle(v).display !== "none")) return true;
@@ -224,7 +224,7 @@
 
   /* ---------- v21.34 · ordinateur : une croix ✕ en haut à droite là où il n'y en a pas (pas de bouton retour sur un ordinateur) ----------
      Une seule croix, posée dans la couche du dessus (elle suit donc le vrai plein écran du navigateur) ; elle fait exactement comme Échap. */
-  const SANS_CROIX = ".tuto:not(.nvs), .fc-voile, .ba, .ere-voile, .m-fete, .m-folle, .revel, .gp-plein.photo";
+  const SANS_CROIX = ".tuto:not(.nvs), .ba, .ere-voile, .m-fete, .m-folle, .revel, .gp-plein.photo";
   let croix = null, croixRaf = 0;
   function aSaCroix(o) {   // une croix (✕ / Fermer) visible en haut à droite de l'écran ?
     return [...o.querySelectorAll("button, [role=button]")].some(b => {

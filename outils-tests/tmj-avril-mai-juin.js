@@ -39,7 +39,7 @@ const CAS = [
     const c = await p.evaluate(() => { const o = document.querySelector(".mj-cer"); return o ? { t: o.textContent, ok: !!o.querySelector(".mj-cer-commun.ok") } : null; });
     await p.screenshot({ path: DOSSIER + "/" + nomF + "-ceremonie.png" });
     const w = await p.evaluate(x => etatMiniJeu(x, "Clément"), ci);
-    ok(!err.length && c && c.ok === reussi && /Clément/.test(c.t) && /Aucun point/.test(c.t) && w.etat === "fini" && w.gagne === reussi && w.pourTous.length === (reussi ? 5 : 0) && w.meilleur.nom === "Clément", nomF + " : cérémonie (objectif commun " + (reussi ? "réussi" : "manqué") + "), etatMiniJeu " + JSON.stringify(w));
+    ok(!err.length && c && c.ok === reussi && /Clément/.test(c.t) && /classement des jeux 🎮 : 5·3·2·1/.test(c.t) && !/Aucun point/.test(c.t) && w.etat === "fini" && w.gagne === reussi && w.pourTous.length === (reussi ? 5 : 0) && w.meilleur.nom === "Clément", nomF + " : cérémonie (objectif commun " + (reussi ? "réussi" : "manqué") + "), etatMiniJeu " + JSON.stringify(w));
     await ctx.close(); }
   await b.close(); fin(ko);
 })();

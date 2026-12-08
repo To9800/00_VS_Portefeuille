@@ -102,7 +102,7 @@ const etat = p => p.evaluate(() => { const J = __VER(), S = J && J.S; return S &
     await p.evaluate(() => document.querySelector(".mj-carte.mj-t-ver [data-mj-ver]").click());
     await p.waitForSelector(".ver-ov .ver-go", { timeout: 8000 }).catch(() => null); await p.waitForTimeout(600);
     const intro = await p.evaluate(() => ({ t: (document.querySelector(".ver-carte") || {}).textContent || "", raf: __VER().raf, amis: __VER().G.map(f => f.lab + ":" + f.t) }));
-    ok(/Glisse le doigt/.test(intro.t) && /\+1 s/.test(intro.t) && /frénésie/i.test(intro.t) && /raccourci/i.test(intro.t) && /ver géant/i.test(intro.t) && /Épice/.test(intro.t) && /Règle EXEMPLE une/.test(intro.t), "l'accueil : le geste, le choc (dès +1 s), la frénésie, le raccourci, le ver géant, l'Épice, et la règle envoyée par le serveur", intro.t.slice(0, 300));
+    ok(/Glisse le doigt/.test(intro.t) && /\+1 s/.test(intro.t) && /frénésie/i.test(intro.t) && /🛡️ chemin sûr/.test(intro.t) && /✨ chemin d'Épice/.test(intro.t) && /2\ss gagnées si tu passes sans toucher/.test(intro.t) && /falaise te coûte ≈\s2\ss/.test(intro.t) && !/raccourci/i.test(intro.t) && /ver géant/i.test(intro.t) && /Épice/.test(intro.t) && /Règle EXEMPLE une/.test(intro.t), "l'accueil : le geste, le choc (dès +1 s), la frénésie, les fourches (🛡️ chemin sûr ou ✨ chemin d'Épice : le gain ET le risque, plus jamais « raccourci »), le ver géant, l'Épice, et la règle envoyée par le serveur", intro.t.slice(0, 300));
     ok(intro.raf === 0, "sur l'accueil, rien ne tourne (pas d'animation en boucle)");
     { const best = Math.min(...FANT.amis.map(f => f.t)), qui = FANT.amis.find(f => f.t === best).nom;
       ok(recus.fant >= 1 && intro.amis.length === 1 && intro.amis[0] === "👑 " + qui + " (1er):" + best, "03/12 (Théo) : un seul fantôme d'ami, le 1er du mois (" + qui + ") ; jamais moi parmi les amis (même si le serveur m'envoie)", intro.amis); }
@@ -177,6 +177,8 @@ const etat = p => p.evaluate(() => { const J = __VER(), S = J && J.S; return S &
     ok(recus.mj >= 2, "après la course, la carte du mini-jeu est redemandée", recus.mj);
     const fin = await p.evaluate(() => { const e = document.querySelector(".ver-carte.fin"), r = e && e.getBoundingClientRect(); return { t: e ? e.innerText.replace(/\s+/g, " ") : "", dans: r && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth, raf: __VER().raf }; });
     ok(/premier chrono|Nouveau record|Au sietch/.test(fin.t) && /Baron/.test(fin.t) && /Ton coup/.test(fin.t) && /EXEMPLE enregistré/.test(fin.t) && /✋ 4 essais ce mois-ci/.test(fin.t) && fin.t.split("essais ce mois-ci").length === 2 && /Rejouer/.test(fin.t), "l'écran de fin : le chrono, le Baron et mon coup, la course enregistrée, mes essais ✋", fin.t.slice(0, 260));
+    ok(/Tes fourches/.test(fin.t) && [1, 2, 3].every(i => new RegExp("Fourche " + i + " (🛡️ chemin sûr|✨ chemin d'Épice ≈ [+−]\\d+,\\d s (✅|💥))").test(fin.t)) && !/raccourci/i.test(fin.t),
+      "l'écran de fin : un bilan par fourche (🛡️ chemin sûr, ou ✨ chemin d'Épice ≈ +x,x s ✅ / −x,x s 💥), plus jamais « raccourci »", fin.t.slice(0, 400));
     ok(fin.dans && fin.raf === 0, "l'écran de fin tient dans l'écran à 390 px, et plus rien ne tourne", fin);
     await p.screenshot({ path: FINAL + "/3-fin-de-course-390.png" });
     ok(await p.evaluate(() => +localStorage.getItem("versus.verMeilleur.202701") > 0 && !!JSON.parse(localStorage.getItem("versus.verFantome2d.202701")).f), "le record et son fantôme sont aussi gardés sur l'appareil");

@@ -6,9 +6,11 @@
       s'espacent, les trous des poutres rétrécissent ; le même parcours pour tous (deux constructions identiques) ;
    2. jamais deux contraintes incompatibles : sous chaque éclair qui peut toucher le hibou, au moins 60 de haut libres ; chaque éclair est annoncé
       assez tôt pour redescendre depuis tout en haut (0,25 s de réaction compris) ; presque toujours une fenêtre entre deux paquets de lettres ;
-   3. le pilote « humain parfait » (réaction 0,25 s, un geste toutes les 0,18 s au mieux, il ne voit que ce qui est à l'écran) vole 7 minutes
-      sans perdre une seule plume (rien d'impossible), puis finit TOUJOURS par perdre (05/12) ; le score recalculé depuis le carnet de vol (ce que fait le serveur) est exactement le score ;
-   4. une très longue tournée (jusqu'à la chute de l'humain parfait) : la mémoire ne grossit pas (le parcours passé est oublié), le chemin envoyé reste sous 8 000 caractères ;
+   3. le pilote « humain parfait » (réaction 0,25 s, un geste toutes les 0,18 s au mieux, il ne voit que ce qui est à l'écran) vole les 4 premières minutes
+      sans perdre une seule plume, puis les nouveautés (08/12 : la brume à 4 min, l'orage à 6, les chauves-souris en paire à 8, les flèches doubles à 10)
+      le font tomber vers 6 minutes ; le pilote « sans faute » (sans temps de réaction, il voit à travers la brume) prouve que rien n'est impossible ;
+      le score recalculé depuis le carnet de vol (ce que fait le serveur) est exactement le score ;
+   4. une très longue tournée (le pilote « sans faute ») : la mémoire ne grossit pas (le parcours passé est oublié), le chemin envoyé reste sous 8 000 caractères ;
    5. si le dépôt privé est à côté (APP_SCRIPTS) : le serveur recalcule les mêmes points et trouve le chemin cohérent, pour l'humain parfait et les pilotes ;
    6. les paliers communs (pilotes automatiques bon / moyen / débutant) : une tournée chacun → palier 2, la meilleure de 3 à 4 → le trophée.
    Lancer : node outils-tests/thibou-parcours.js   (RAPIDE=1 : sans la très longue tournée ni les paliers) */
@@ -38,7 +40,7 @@ console.log("   nuit | vitesse | dangers | éclairs | fenêtres | trou des poutr
 ok(N[0].v === 1 && N.every((x, i) => !i || x.v > N[i - 1].v || x.v === 3) && Math.max(...N.map(x => x.v)) <= 3 && N[2].v >= 1.5, "la vitesse monte à chaque nuit (×1 → ×" + f2(N[2].v) + " à la 3e, ×" + f2(N[6].v) + " à la 7e), jusqu'à ×3 au plus (05/12 : au-delà de ×1,5, même le meilleur finit par perdre)", N.map(x => f2(x.v)).slice(0, 10));
 const NV = i => E.segsNuit(i)[0].N;
 ok(N.every((x, i) => !i || (NV(i).fd < NV(i - 1).fd && NV(i).pT > NV(i - 1).pT && NV(i).gw < NV(i - 1).gw)), "la densité, la part de fenêtres remplacées par des dangers et le rétrécissement des poutres montent à CHAQUE nuit (jamais de plafond)");
-ok(moy(0, 2, x => x.dangers) * 2 < moy(10, 20, x => x.dangers) && moy(10, 20, x => x.dangers) < moy(25, 40, x => x.dangers), "de plus en plus de dangers : " + f2(moy(0, 2, x => x.dangers)) + " par nuit au début, " + f2(moy(10, 20, x => x.dangers)) + " vers la 15e nuit, " + f2(moy(25, 40, x => x.dangers)) + " au-delà");
+ok(moy(0, 2, x => x.dangers) * 2 < moy(10, 20, x => x.dangers) && moy(10, 20, x => x.dangers) <= 1.05 * moy(25, 40, x => x.dangers), "de plus en plus de dangers (08/12 : avec les paires de chauves-souris et les flèches doubles dès la 11e nuit, puis ça ne baisse plus) : " + f2(moy(0, 2, x => x.dangers)) + " par nuit au début, " + f2(moy(10, 20, x => x.dangers)) + " vers la 15e nuit, " + f2(moy(25, 40, x => x.dangers)) + " au-delà");
 ok(moy(0, 1, x => x.eclairs) < moy(10, 40, x => x.eclairs), "de plus en plus d'éclairs : " + N[0].eclairs + " la 1re nuit, " + f2(moy(10, 40, x => x.eclairs)) + " ensuite");
 const espace = x => (E.camX(E.debutNuit(x.k + 1)) - E.camX(E.debutNuit(x.k))) / x.fen;
 ok(moy(0, 2, espace) * 1.3 < moy(10, 40, espace) && moy(10, 40, x => x.fen) <= 1.1 * moy(1, 3, x => x.fen), "les fenêtres s'espacent : une tous les " + Math.round(moy(0, 2, espace)) + " de parcours au début, tous les " + Math.round(moy(10, 40, espace)) + " ensuite (et pas plus nombreuses par nuit : " + f2(moy(1, 3, x => x.fen)) + " → " + f2(moy(10, 40, x => x.fen)) + ")");
@@ -67,27 +69,41 @@ const sansFenetre = N.map(x => { const O = x.O.filter(o => (o.k === "lettre" && 
 ok(sansFenetre.every(x => x.sans <= .3 * x.groupes), "le plus souvent une fenêtre entre deux paquets de lettres (au plus 3 paquets sur 10 sans fenêtre avant le suivant, comme la 1re nuit : " + sansFenetre[0].sans + " sur " + sansFenetre[0].groupes + ")", sansFenetre.map(x => x.sans + "/" + x.groupes).join(" "));
 ok(N.every(x => x.T.filter(o => o.k === "poutre").every((o, i, a) => !i || o.h - a[i - 1].h >= 185 * .9 - 1) && x.trou >= 105), "la tour : des poutres jamais plus rapprochées que 166, un trou jamais plus étroit que 105 (le hibou y passe à l'aise)");
 
-// 3. le pilote « humain parfait », 7 minutes sans faute (05/12 : avant, 10 minutes ; il finit maintenant par perdre, voir 4.)
+// 3. le pilote « humain parfait » (08/12, Théo : « oui pour les chouettes ») : les 4 premières minutes (inchangées) sans perdre une plume ;
+//    puis les nouveautés (la brume à 4 min…) le font tomber vers 6 minutes (avant : 11). Le pilote « sans faute » (aucun temps de réaction,
+//    il voit à travers la brume) prouve que rien n'est impossible : dehors, il ne perd AUCUNE plume pendant 12 minutes (toutes les nouveautés).
 const t0 = Date.now(), S = E.nouvelleS(), hp = E.pilote("humain"); let pas = 0;
-const parNuit = {}; let dernier = 0;
-while (!S.fini && S.t < 420) { E.etape(S, E.PAS, hp(S)); S.ev.length = 0; pas++; const k = E.nuitDe(S.t); if (k !== dernier) { parNuit[dernier] = S.livrees; dernier = k; } }
-const fin = S.t, pts = S.livrees, chocs = S.journal.filter(j => j[0] === "choc").map(j => [Math.round(j[1]), j[2]]);
-console.log("   humain parfait, 7 minutes : " + pts + " points, " + S.lettres + " lettres livrées, " + (S.nuit + 1) + " nuits, " + S.chocs + " plume(s) perdue(s), calcul " + ((Date.now() - t0) / 1000).toFixed(1) + " s");
-ok(fin >= 420 && !S.fini && S.nuit >= 6, "le pilote « humain parfait » vole 7 minutes sans finir : " + (S.nuit + 1) + " nuits traversées, " + pts + " points", { fin, nuit: S.nuit });
-ok(S.chocs === 0, "rien n'est impossible : en 7 minutes (jusqu'à la " + (S.nuit + 1) + "e nuit, ×" + f2(E.segsNuit(S.nuit)[0].fv) + "), l'humain parfait ne perd AUCUNE plume", chocs);
-const liv = E.coderLiv(S.liv), ch = E.coderChocs(S.chocT); E.finirS(S, "arret");
+while (!S.fini && S.t < 1800) { E.etape(S, E.PAS, hp(S)); S.ev.length = 0; pas++; }
+const fin = S.t, pts = S.livrees, chocs = S.journal.filter(j => j[0] === "choc").map(j => [Math.round(j[1]), j[2]]), c1 = chocs.length ? chocs[0][0] : fin;
+console.log("   humain parfait : " + pts + " points, " + S.lettres + " lettres livrées, " + (S.nuit + 1) + " nuits, " + Math.round(fin) + " s de vol, 1re plume perdue à " + c1 + " s, calcul " + ((Date.now() - t0) / 1000).toFixed(1) + " s");
+ok(c1 >= 240, "les 4 premières minutes (rien n'y change) : l'humain parfait ne perd AUCUNE plume (la 1re à " + c1 + " s, après l'arrivée de la brume)", chocs);
+ok(S.fini && S.pourquoi === "plumes" && fin >= 300 && fin <= 420, "08/12 : même l'humain parfait finit par perdre, vers 6 minutes (" + Math.round(fin) + " s ; avant : ≈ 651 s)", chocs);
+{ const V = []; for (const react of [.22, .28]) for (const marge of [24, 36]) { const r = E.simuler({ humain: true, react, marge }, 1, 1800); V.push(Math.round(r.t)); }
+  ok(V.every(t => t >= 300 && t <= 500), "ses variantes (réaction 0,22 à 0,28 s, prudence 24 à 36) tombent aussi entre 5 et 8 minutes : " + V.join(", ") + " s", V); }
+const liv = E.coderLiv(S.liv), ch = E.coderChocs(S.chocT);
 ok(E.rejouerTournee(liv, ch) === pts && E.rejouerTournee(liv.slice(0, -1) + "Z", ch) === -1, "le score recalculé depuis le carnet de vol (comme le serveur) = " + pts + " ; un gain trafiqué est rejeté");
-const tr = E.coderTrace(S.trace); ok(tr && tr.dt === .25 && tr.c.length <= 8000 && tr.c.length / 2 * tr.dt >= 419, "son chemin (7 min) : " + tr.c.length + " caractères, une position par " + tr.dt + " s", tr && tr.c.length);
-const rythme = pts / 420; ok(rythme < 2.7 / 1.5, "son rythme : " + f2(rythme) + " point par seconde, loin du maximum accepté par le serveur (2,7)");
+const tr = E.coderTrace(S.trace); ok(tr && tr.dt === .25 && tr.c.length <= 8000 && tr.c.length / 2 * tr.dt >= fin - 1, "son chemin (" + Math.round(fin) + " s) : " + tr.c.length + " caractères, une position par " + tr.dt + " s", tr && tr.c.length);
+const rythme = pts / fin; ok(rythme < 2.7 / 1.5, "son rythme : " + f2(rythme) + " point par seconde, loin du maximum accepté par le serveur (2,7)");
+{ const NV = [4, 6, 8, 10].map(k => { const P = E.nouveauP(); for (let j = 0; j <= k; j++) E.ajouterNuit(P, j); const O = P.O.filter(o => o.x >= E.camX(E.debutNuit(k)));
+    const duos = O.filter(o => o.k === "chauve" && o.duo).length / 2, doubles = O.filter(o => o.k === "fleche" && o.double).length;
+    return { k, duos, doubles, eclairs: P.E.filter(e => e.ts >= E.debutNuit(k) && e.ts < E.debutNuit(k + 1)).length }; });
+  const av = (() => { const P = E.nouveauP(); for (let j = 0; j <= 3; j++) E.ajouterNuit(P, j); return P.E.filter(e => e.ts >= E.debutNuit(3)).length; })();
+  ok(E.NOUV.map(n => n.nuit).join() === "4,6,8,10" && E.vue(239) === E.LW + 20 && E.vue(250) === 330 && E.vue(300) < 300 && E.vue(900) === 235,
+    "une nouveauté toutes les 2 nuits après 4 minutes (nuits " + E.NOUV.map(n => n.nuit + 1).join(", ") + ") : 🌫️ la brume (on voit jusqu'à 330 sur 360 à 4 min 10, " + Math.round(E.vue(300)) + " à 5 min, 235 au plus près)", E.NOUV.map(n => n.cle));
+  ok(NV[1].eclairs > 1.5 * av && NV[2].duos >= 4 && NV[3].doubles >= 2 && NV[0].duos === 0, "⚡ l'orage s'étend (nuit 7 : " + NV[1].eclairs + " éclairs, nuit 4 : " + av + ") ; 🦇 chauves-souris en paire (nuit 9 : " + NV[2].duos + ") ; 🏹 flèches doubles (nuit 11 : " + NV[3].doubles + ")", NV); }
+{
+  ok(E.NOUV.every(n => n.nuit >= 4) && E.vue(240) === E.LW + 20 && [0, 1, 2, 3].every(k => !E.nouvDe(k)), "les 4 premières minutes ne changent pas : ni brume, ni nouveauté avant la 5e nuit"); }
+{ const sf = { humain: true, react: 0, clair: true }, R = E.simuler(sf, 1, 720), dehors = R.S.journal.filter(j => j[0] === "choc" && !/poutre|fond de la tour/.test(j[2]));
+  console.log("   pilote « sans faute » : " + Math.round(R.t) + " s, chocs : " + JSON.stringify(R.S.journal.filter(j => j[0] === "choc").map(j => [Math.round(j[1]), j[2]])));
+  ok(R.t >= 719 && dehors.length === 0, "rien n'est impossible : le pilote « sans faute » (aucun temps de réaction, il voit à travers la brume) vole 12 minutes et ne perd AUCUNE plume dehors, avec toutes les nouveautés (la tour n'a pas changé)", dehors); }
 
-// 4. une très longue tournée (jusqu'à sa chute) : l'humain parfait finit TOUJOURS par perdre (05/12), et la mémoire ne grossit pas
-if (!rapide) { const L = E.nouvelleS(), pl = E.pilote("humain"); let maxO = 0, maxE = 0, maxT = 0, m0 = 0;
-  while (!L.fini && L.t < 1800) { E.etape(L, E.PAS, pl(L)); L.ev.length = 0; maxO = Math.max(maxO, L.P.O.length); maxE = Math.max(maxE, L.P.E.length); maxT = Math.max(maxT, Object.keys(L.P.T).length); if (!m0 && L.t > 300) m0 = L.P.O.length; }
+// 4. une très longue tournée (le pilote « sans faute », 20 minutes) : la mémoire ne grossit pas, le chemin envoyé reste sous 8 000 caractères
+if (!rapide) { const L = E.nouvelleS(), pl = E.pilote({ humain: true, react: 0, clair: true }); let maxO = 0, maxE = 0, maxT = 0;
+  while (!L.fini && L.t < 1200) { E.etape(L, E.PAS, pl(L)); L.ev.length = 0; maxO = Math.max(maxO, L.P.O.length); maxE = Math.max(maxE, L.P.E.length); maxT = Math.max(maxT, Object.keys(L.P.T).length); }
   const trL = E.coderTrace(L.trace);
-  console.log("   humain parfait, jusqu'à sa chute : " + L.livrees + " points, " + (L.nuit + 1) + " nuits, " + L.chocs + " plume(s) perdue(s)" + (L.fini ? " (fini : " + L.pourquoi + ")" : ""));
-  const c1 = (L.journal.find(j => j[0] === "choc") || [0, 0])[1];
-  ok(L.fini && L.pourquoi === "plumes" && L.t > 480 && L.t < 1800 && c1 > 420, "même l'humain parfait finit par perdre (05/12) : 1re plume perdue à " + Math.round(c1) + " s, dernière à " + Math.round(L.t) + " s (" + (L.nuit + 1) + " nuits)", L.journal.filter(j => j[0] === "choc").map(j => [Math.round(j[1]), j[2]]));
-  ok(maxO < 1200 && maxE < 40 && maxT <= 3, "la mémoire ne grossit pas : au plus " + maxO + " objets, " + maxE + " éclairs et " + maxT + " tours gardés à la fois (le parcours passé est oublié)", { maxO, maxE, maxT });
+  console.log("   pilote « sans faute », 20 minutes : " + L.livrees + " points, " + (L.nuit + 1) + " nuits, " + L.chocs + " plume(s) perdue(s)" + (L.fini ? " (fini : " + L.pourquoi + ")" : ""));
+  ok(L.t >= 600, "une très longue tournée (" + Math.round(L.t) + " s) pour contrôler la mémoire", L.t);
+  ok(maxO < 1200 && maxE < 60 && maxT <= 3, "la mémoire ne grossit pas : au plus " + maxO + " objets, " + maxE + " éclairs et " + maxT + " tours gardés à la fois (le parcours passé est oublié)", { maxO, maxE, maxT });
   ok(trL.c.length <= 8000 && (trL.dt === .25 || trL.dt === .5) && E.rejouerTournee(E.coderLiv(L.liv), E.coderChocs(L.chocT)) === L.livrees, "le chemin de toute la tournée reste court (une position par " + trL.dt + " s, " + trL.c.length + " caractères) ; le carnet tombe juste (" + L.livrees + ")"); }
 
 // 5. le serveur (dépôt privé à côté) : mêmes points, chemin cohérent
@@ -96,7 +112,7 @@ if (!rapide) { const L = E.nouvelleS(), pl = E.pilote("humain"); let maxO = 0, m
     const essais = [["humain", 1, 600]].concat(["bon", "moyen", "debutant"].map((n, i) => [n, 3 + i, 1800])), res = [];
     for (const [niv, g, tm] of essais) { const r = E.simuler(niv, g, tm), R = srv.R(r.liv, r.ch), T = srv.Tr(r.trace); res.push({ niv, pts: r.lettres, srv: R && R.pts, coh: T ? srv.Co(T) : "illisible", nuit: R && R.parNuit, d: T && T.c.length / 2 * T.dt }); }
     ok(res.every(x => x.srv === x.pts && x.coh === "" && x.nuit <= srv.LIV && x.pts <= srv.RY * x.d), "le serveur recalcule exactement les mêmes points et trouve le chemin cohérent (humain parfait, bon, moyen, débutant)", res);
-    ok(srv.MAX >= 3 * pts, "le plafond absolu du serveur (" + srv.MAX + ") vaut au moins 3 fois ce que fait l'humain parfait en 7 minutes (" + pts + ")"); }
+    ok(srv.MAX >= 10 * pts, "le plafond absolu du serveur (" + srv.MAX + ") vaut au moins 10 fois ce que fait l'humain parfait (" + pts + ")"); }
   else console.log("IGNORÉ : dépôt privé introuvable, serveur non comparé"); }
 
 // 6. les paliers communs (pilotes automatiques ; le serveur : VS_HIB_PAR_PILOTE par pilote, ×5 ; 05/12 : 45 / 85 / 108, soit 225 / 425 / 540 à cinq)

@@ -32,6 +32,7 @@ async function chargerMJ(force) {
   MJ_T = Date.now();
   MJ_EN_COURS = (async () => {
     const parti = Date.now(), rep = await depuisDemarrage("mj", () => posterAdmin({ action: "mj", op: "etat" }));   // v21.70 : la partie de la grande question d'ouverture, sinon l'appel seul
+    chargerMJ.essai = true;   // 📬 file du 1er : la réponse est arrivée (même vide), inutile de l'attendre
     if (!rep || !rep.ok) { MJ_T = Date.now() - 50000; return; }   // pas de réponse : on réessaie dans 10 s au plus tôt
     if (!rep.ouvert) return;
     if (parti <= MJ_GESTE_T) return;   // relecture jeu-code-donnees : réponse partie AVANT le dernier geste réussi, elle ne sait pas qu'il a eu lieu
@@ -448,6 +449,7 @@ const MJ_DECORS = {
 let MJ_ATTENTE = 0;
 function annoncesMJ() {
   if (!MJ) return;
+  if (typeof f1Actif === "function" && f1Actif()) { f1AnnoncesMJ(); return; }   // 📬 2027 : la file du 1er (js/26-file-du-1er.js)
   // une autre fenêtre est ouverte (révélation de la saison, règles, tuto…) : on attend qu'elle se ferme (au plus 10 min)
   if (document.querySelector(".revel, .regles, .tuto, .ba")) { if (++MJ_ATTENTE < 200) setTimeout(annoncesMJ, 3000); return; }
   MJ_ATTENTE = 0;
@@ -460,6 +462,16 @@ function annoncesMJ() {
   if (P) return ouvrirPiegeDuMois(P, () => setTimeout(annoncesMJ, 400));
   const C = MJ.courant;
   if (C && !stock.get("versus.mjRev." + C.mois)) revelationMJ(C, false);
+}
+/** 📬 la file du 1er : la cérémonie du mois passé est dans le bilan des jeux ; une plus ancienne (pas vue) garde sa fenêtre ;
+ *  le grand jeu du nouveau mois s'annonce dans l'affichette, ou seul s'il arrive après elle (ou le 1/1, après la révélation de la saison) */
+function f1AnnoncesMJ() {
+  const ecart = (a, b) => (Math.floor(a / 100) * 12 + a % 100) - (Math.floor(b / 100) * 12 + b % 100);
+  (MJ.finis || []).forEach(r => { if (stock.get("versus.mjFin." + r.mois) || ecart(mjMoisNum(), r.mois) > 2 || f1DansBilan(r.mois)) return;
+    f1Inscrire("mjfin-" + r.mois, 29, () => { if (stock.get("versus.mjFin." + r.mois)) return false; ceremonieMJ(r, false); }); });
+  const C = MJ.courant;
+  if (C && !stock.get("versus.mjRev." + C.mois)) f1Inscrire("mjrev-" + C.mois, 45, () => { if (stock.get("versus.mjRev." + C.mois)) return false; revelationMJ(C, false); });
+  f1Calculer();
 }
 /** les mini-jeux qu'on rejoue autant qu'on veut (la meilleure partie compte) : pas de « geste par jour » */
 const MJ_REJOUABLES = ["montagnes", "croquet", "hibou", "anneau", "ver"];

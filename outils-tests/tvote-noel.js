@@ -1,0 +1,189 @@
+/* Test (Théo, 08/12/2026) · 🗳️ LE VOTE DE NOËL 2026 (js/25-vote-noel.js, serveur versus/VoteNoel.js), fausses données (serveur Google intercepté).
+   A. aperçu admin (8/12) : tuile Réglages › Aperçus → intro → 16 duels → le préféré → « Terminer » → merci ; résultats inventés ; RIEN n'est envoyé ; clair et sombre.
+   B. le 24/12 (joueur, puis admin) : rien (ni bandeau, ni bouton dans le calendrier, ni pastille, ni appel « voteNoel », ni bloc dans 📊 Stats).
+   C. le 25/12 (joueur) : bandeau « 🗳️ Vote pour ton jeu de Noël préféré » sous le calendrier (🎮 Jeux › Jouer), pastille 🎮, bouton dans le calendrier ;
+      16 duels (deux images qui s'affichent, les deux visibles sans défiler, un seul choix par double toucher, « revenir ») → le préféré → envoi (16 duels valides) → « ✅ Tu as voté » ;
+      revote → un 2e envoi ; la case du 18 suit ce que le joueur a connu (« Dessine ton aurore boréale » si la nouveauté n'a pas été ouverte).
+   D. le 31/12 (joueur qui a voté, le serveur le dit) : « ✅ Tu as voté », pas de pastille.
+   E. le 1/1/2027 (joueur) : l'annonce s'ouvre une fois (podium 🥇🥈🥉, % seulement), le bandeau des résultats, 📊 Stats ; recharger : pas de 2e annonce ; aucun montant ni nom de votant.
+   Partout : 390 px, clair et sombre, rien ne déborde, 0 erreur JS. Captures dans CAPTURES (par défaut /tmp/versus-captures/vote-noel).
+   Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/tvote-noel.js  (PORT=…, CAPTURES=…) */
+const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
+const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html", OUT = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "vote-noel");
+fs.mkdirSync(OUT, { recursive: true });
+const NOMS = ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"];
+const JEUX = ["cadeaux", "renne", "pile", "boules", "memory", "cheminees", "flocons", "chaussettes", "bonshommes", "guirlande", "livraison", "biscuits", "rennes", "suisaurore", "luge", "gobelets", "feux"];
+const ligne = (k, val, r) => [k, String(k).slice(0, 4) + "-" + String(k).slice(4) + "-28", [0, val, 0, 0, null, null, null, null], [50, val, 0, r, 0].concat(Array(20).fill(0))];
+const donnees = session => ({ ok: true, version: 87, genere: "2026-12-03T10:00:00", majTexte: "", enveloppes: ["Portefeuille"],
+  personnes: NOMS.map((n, i) => ({ nom: n, rows: [ligne(202610, 990, 0.01), ligne(202611, 1000, 0.004 + i / 1000)] })),
+  marche: { indices: ["S&P 500"], mois: [[202610, 0.01], [202611, 0.005]], resume: [], dateComparaison: null, tauxSansRisque: 0.03, libelleDepuis: "" },
+  marchesMoi: null, objectifs: [], journal: [], joursModif: 7, ecurie: {}, exclusifs: {}, cartes: {}, duels: {}, pronos: {}, votes: {}, rivaux: {}, etapes: {},
+  liaison: { active: true, personnes: [] }, lignes: {}, premierMillion: null, session, monRappel: null, rappelsReleve: {}, mesCartes: {}, mesDuels: {}, mesPronos: {}, monRival: {}, monVote: {} });
+const aaaammjj = q => { const d = new Date(q); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+const avent = (quand, nouveaux) => ({ ok: true, ouvert: true, repart: 1, aujourdhui: aaaammjj(quand), maintenant: Date.parse(quand), fige: aaaammjj(quand) > 20261224, cases: [1, 2, 3], mes: {}, nouveaux,
+  classements: { cadeaux: [{ nom: "Kévin", score: 212, essais: 23 }, { nom: "Théo", score: 175, essais: 14 }] }, roi: [{ nom: "Kévin", or: 1, argent: 0, bronze: 0, jeux: 1, essais: 23 }], gagnants: [] });
+/** un tournoi comme celui de l'appli (pour le « monVote » du serveur) */
+const tournoi = l => { let t = l.slice(), d = []; while (t.length > 1) { const s = []; for (let i = 0; i + 1 < t.length; i += 2) { d.push([t[i], t[i + 1], t[i]]); s.push(t[i]); } if (t.length % 2) s.push(t[t.length - 1]); t = s; } return d; };
+const RES = { participants: 5, jeux: [{ j: "luge", pct: 91, champ: 3 }, { j: "feux", pct: 80, champ: 1 }, { j: "cadeaux", pct: 74, champ: 1 }].concat(JEUX.filter(j => !/^(luge|feux|cadeaux)$/.test(j)).map((j, i) => ({ j, pct: 66 - i * 4, champ: 0 }))) };
+const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t + (c || d === undefined ? "" : "  →  " + JSON.stringify(d).slice(0, 400))); };
+
+async function ouvrir(b, quand, session, o) {
+  o = o || {};
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", hasTouch: true, colorScheme: o.sombre ? "dark" : "light" }), p = await ctx.newPage(), err = [], vn = [];
+  p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
+  await p.clock.setFixedTime(new Date(quand));
+  const S = o.serveur || {};
+  await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}");
+    if (c.action === "voteNoel") { vn.push(c); const a = aaaammjj(quand), vis = a >= 20261225 || session.role === "admin";
+      if (c.op === "voter") { S.mon = c.d; return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, message: "Merci ! Ton vote est enregistré 🗳️", voteNoel: { ok: true, visible: true, ouvert: true, participants: 2, monVote: { d: c.d } } }) }); }
+      return r.fulfill({ contentType: "application/json", body: JSON.stringify(!vis ? { ok: true, visible: false } : { ok: true, visible: true, ouvert: a >= 20261225 && a <= 20261231, participants: 2, monVote: S.mon ? { d: S.mon } : null, res: a >= 20270101 ? RES : undefined }) }); }
+    if (c.action === "avent" || c.action === "aventCase") return r.fulfill({ contentType: "application/json", body: JSON.stringify(c.op === "historique" ? { ok: true, historique: { courant: null, archives: [] } } : avent(quand, o.nouveaux || [9, 13, 18, 22])) });
+    r.fulfill({ contentType: "application/json", body: JSON.stringify(c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : /^(semaine|tickets|mj|jeux|awards|photo|enquete|orientation)$/.test(c.action) ? { ok: true, ouvert: false } : donnees(session)) }); });
+  await p.addInitScript(a => { if (sessionStorage.getItem("init")) return; sessionStorage.setItem("init", "1");
+    ["versus.tuto1", "versus.bullePortrait", "versus.chauffe1", "versus.chauffeFete", "versus.saison1", "versus.q3dAffichette", "versus.ecurieTeaser", "versus.portraitOu", "versus.baVu.2026", "versus.baVu.2027", "versus.chauffeFete2026", "versus.aventVies", "versus.lutinVu"].forEach(k => localStorage.setItem(k, "1"));
+    localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.avent", "[1,2,3]"); localStorage.setItem("versus.podMode", "jeux"); localStorage.setItem("versus.jxOnglet", a.onglet || "jouer");
+    if (a.admin) sessionStorage.setItem("versus.adminOn", "1"); window.VER_SON_OFF = true; }, { admin: !!o.admin, onglet: o.onglet });
+  await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(1200);
+  await nettoyer(p);
+  await p.evaluate(() => { try { allerA("trophees"); } catch (e) { } }); await p.waitForTimeout(2900);
+  await p.evaluate(() => { try { rendreTrophees(); } catch (e) { } }); await p.waitForTimeout(600);
+  return { ctx, p, err, vn, S };
+}
+const nettoyer = p => p.evaluate(() => document.querySelectorAll(".revel, .tuto, .ba, .mj-rev, .nvs, .ere-voile, .fc-voile, .bulle-portrait, .av-ov, .regles:not(.vn-ov)").forEach(x => x.remove()));
+const deborde = sel => p => p.evaluate(s => { const W = document.documentElement.clientWidth; return [...document.querySelectorAll(s + " *")].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > W + 1 || r.left < -1); }).slice(0, 4).map(e => e.className || e.tagName); }, sel);
+const etape = p => p.evaluate(() => VNV && VNV.etape);
+async function duels(p, n, autre) { for (let i = 0; i < n; i++) { await p.click(".vn-c >> nth=" + (autre && i % 2 ? 1 : 0)); await p.waitForTimeout(320); } }
+const imgsOk = p => p.evaluate(() => Promise.all([...document.querySelectorAll(".vn-ov img, .vn-stats img")].map(i => i.decode().then(() => i.naturalWidth > 0, () => false))));
+
+(async () => {
+  const b = await chromium.launch();
+  // ---------- A · aperçu admin ----------
+  for (const sombre of [false, true]) { const tag = sombre ? " (sombre)" : " (clair)", suf = sombre ? "-sombre" : "-clair";
+    const { ctx, p, err, vn } = await ouvrir(b, "2026-12-08T10:00:00", { role: "admin" }, { admin: true, sombre });
+    await p.evaluate(() => { document.querySelector("#reglages").hidden = false; if (typeof rendreAdmin === "function") rendreAdmin(); });
+    const tuile = await p.evaluate(() => { const t = document.querySelector('[data-bavn="1"]'); return t ? t.textContent : null; });
+    if (!sombre) ok(!!tuile && /jeu de Noël préféré/.test(tuile), "admin, 8/12 : Réglages › Aperçus › « 🗳️ Le jeu de Noël préféré »", tuile);
+    if (tuile) await p.evaluate(() => document.querySelector('[data-bavn="1"]').click()); else await p.evaluate(() => ouvrirVoteNoel({ apercu: true }));
+    await p.waitForTimeout(400);
+    const intro = await p.evaluate(() => document.querySelector(".vn-ov").innerText);
+    ok(/Quel jeu de Noël as-tu préféré/i.test(intro) && /17 jeux, 16 duels/.test(intro) && /Anonyme/.test(intro) && /rien n'est envoyé/.test(intro), "aperçu : intro (17 jeux, 16 duels, anonyme, rien n'est envoyé)" + tag, intro);
+    await p.click('[data-vn="go"]'); await p.waitForTimeout(300);
+    const d1 = await p.evaluate(() => ({ n: document.querySelectorAll(".vn-c").length, t: document.querySelector(".aw-duel-t").innerText, bas: Math.max(...[...document.querySelectorAll(".vn-c")].map(x => x.getBoundingClientRect().bottom)) }));
+    ok(d1.n === 2 && /duel 1 \/ 16/.test(d1.t) && d1.bas <= 844, "aperçu : duel 1 / 16, deux jeux visibles sans défiler" + tag, d1);
+    await duels(p, 16, true);
+    ok(await etape(p) === "fin" && await p.evaluate(() => VNV.T.duels.length === 16 && new Set(VNV.T.duels.flatMap(d => [d[0], d[1]])).size === 17), "aperçu : 16 duels, les 17 jeux vus → le préféré" + tag);
+    await p.click('[data-vn="envoyer"]'); await p.waitForTimeout(300);
+    ok(await etape(p) === "merci" && /rien n'a été envoyé/.test(await p.evaluate(() => document.querySelector(".vn-ov").innerText)), "aperçu : « Fin de l'aperçu », rien envoyé" + tag);
+    await p.click('[data-vn="res"]'); await p.waitForTimeout(300);
+    const res = await p.evaluate(() => ({ pod: document.querySelectorAll(".vn-pod figure").length, l: document.querySelectorAll(".vn-l li").length, t: document.querySelector(".vn-ov").innerText }));
+    ok(res.pod === 3 && res.l === 14 && /inventés/.test(res.t) && /%/.test(res.t), "aperçu : résultats inventés (podium + 14 lignes en %)" + tag, res);
+    ok(!vn.some(c => c.op === "voter"), "aperçu : aucun vote envoyé au serveur" + tag, vn);
+    ok(!err.length, "aperçu : 0 erreur JS" + tag, err);
+    await ctx.close();
+  }
+  // ---------- B · le 24/12 : rien ----------
+  for (const [qui, session, admin] of [["joueur", { role: "perso", nom: "Kévin" }, false], ["admin", { role: "admin" }, true]]) {
+    const { ctx, p, err, vn } = await ouvrir(b, "2026-12-24T22:00:00", session, { admin });
+    await p.evaluate(() => { try { ouvrirAvent(); } catch (e) { } }); await p.waitForTimeout(500);
+    const r = await p.evaluate(() => ({ band: !!document.querySelector(".vn-zone, .vn-band"), cal: !!document.querySelector(".vn-avent"), pas: typeof vnAFaire === "function" && vnAFaire(), txt: /vote de Noël|jeu de Noël préféré/i.test(document.body.innerText) }));
+    await p.evaluate(() => { document.querySelectorAll(".av-ov").forEach(x => x.remove()); jxChoisirOnglet("stats"); rendreTrophees(); }); await p.waitForTimeout(400);
+    const st = await p.evaluate(() => ({ stats: !!document.querySelector(".vn-stats"), txt: /jeu de Noël préféré/i.test(document.body.innerText) }));
+    ok(!r.band && !r.cal && !r.pas && !r.txt && !st.stats && !st.txt, "24/12, " + qui + " : rien (ni bandeau, ni bouton dans le calendrier, ni pastille, ni Stats)", { r, st });
+    ok(!vn.length, "24/12, " + qui + " : aucun appel « voteNoel » au serveur", vn);
+    ok(!err.length, "24/12, " + qui + " : 0 erreur JS", err);
+    await ctx.close();
+  }
+  // ---------- C · le 25/12 : voter ----------
+  for (const sombre of [false, true]) { const tag = sombre ? " (sombre)" : " (clair)", suf = sombre ? "-sombre" : "-clair";
+    const { ctx, p, err, vn, S } = await ouvrir(b, "2026-12-25T09:30:00", { role: "perso", nom: "Kévin" }, { sombre });
+    const e = await p.evaluate(() => { const z = document.querySelector("#v-trophees > .vn-zone"), r = z && z.getBoundingClientRect(), av = document.querySelector("#v-trophees > .av-bloc");
+      return { z: !!z, vis: !!r && r.height > 30 && r.top < innerHeight, t: z ? z.innerText : "", apres: !!(av && z && (av.compareDocumentPosition(z) & 4)), pas: !!document.querySelector(".jx-switch .jx-pas:not([hidden])") }; });
+    ok(e.z && e.vis && /Vote pour ton jeu de Noël préféré/.test(e.t) && /2 minutes/.test(e.t) && e.apres && e.pas, "25/12 : bandeau « 🗳️ Vote pour ton jeu de Noël préféré » sous le calendrier, visible, pastille sur 🎮 Jeux" + tag, e);
+    ok(!(await deborde("#v-trophees")(p)).length, "25/12 : rien ne déborde dans 🎮 Jeux" + tag, await deborde("#v-trophees")(p));
+    await p.screenshot({ path: OUT + "/1-entree" + suf + ".png" });
+    if (!sombre) { await p.evaluate(() => ouvrirAvent()); await p.waitForTimeout(600);
+      const cal = await p.evaluate(() => { const x = document.querySelector(".av-ov .vn-avent"); return x ? x.textContent : ""; });
+      ok(/Vote pour ton jeu de Noël préféré/.test(cal), "25/12 : le bouton du vote dans le calendrier de l'Avent", cal);
+      await p.screenshot({ path: OUT + "/1b-calendrier" + suf + ".png" });
+      await p.click(".av-ov .vn-avent"); await p.waitForTimeout(400);
+      ok(await p.evaluate(() => !document.querySelector(".av-ov") && !!document.querySelector(".vn-ov")), "le bouton du calendrier ferme le calendrier et ouvre le vote");
+      await p.evaluate(() => document.querySelector(".vn-ov .rg-x").click()); }
+    await p.click("#v-trophees .vn-band"); await p.waitForTimeout(500);
+    const intro = await p.evaluate(() => document.querySelector(".vn-ov").innerText);
+    ok(/Quel jeu de Noël as-tu préféré/i.test(intro) && /revoter jusqu'au 31 décembre/.test(intro) && /2 pilotes ont déjà voté/.test(intro), "intro : règle, revote jusqu'au 31/12, participants" + tag, intro);
+    ok(!(await deborde(".vn-ov")(p)).length, "intro : rien ne déborde" + tag, await deborde(".vn-ov")(p));
+    await p.screenshot({ path: OUT + "/2-intro" + suf + ".png" });
+    await p.click('[data-vn="go"]'); await p.waitForTimeout(400);
+    const d1 = await p.evaluate(() => ({ n: document.querySelectorAll(".vn-c").length, noms: [...document.querySelectorAll(".vn-cn")].map(x => x.innerText), bas: Math.max(...[...document.querySelectorAll(".vn-c")].map(x => x.getBoundingClientRect().bottom)), l: [...document.querySelectorAll(".vn-c")].map(x => Math.round(x.getBoundingClientRect().width)) }));
+    ok(d1.n === 2 && d1.bas <= 844 && d1.l.every(w => w >= 150) && d1.noms.every(t => /case du \d+ déc\./.test(t)), "duel : deux jeux (image, nom, case), assez grands (≥ 150 px), visibles sans défiler" + tag, d1);
+    const im = await imgsOk(p); ok(im.length === 2 && im.every(Boolean), "duel : les deux images s'affichent" + tag, im);
+    ok(!(await deborde(".vn-ov")(p)).length, "duel : rien ne déborde" + tag, await deborde(".vn-ov")(p));
+    await p.screenshot({ path: OUT + "/3-duel" + suf + ".png" });
+    await p.evaluate(() => { const c = document.querySelectorAll(".vn-c"); c[0].click(); c[1].click(); }); await p.waitForTimeout(400);
+    ok(await p.evaluate(() => VNV.T.duels.length === 1), "double toucher rapide : un seul choix compté" + tag);
+    await duels(p, 2); await p.click('[data-vn="annuler"]'); await p.waitForTimeout(200);
+    ok(await p.evaluate(() => VNV.T.duels.length === 2), "« Revenir au duel d'avant » : un duel en moins" + tag);
+    await duels(p, 14, true);
+    const ch = await p.evaluate(() => ({ e: VNV.etape, n: VNV.T.duels.length, t: document.querySelector(".vn-ov").innerText }));
+    ok(ch.e === "fin" && ch.n === 16 && /Ton jeu de Noël préféré/.test(ch.t) && /Juste derrière/.test(ch.t) && /Envoyer mon vote/.test(ch.t), "16 duels → « 👑 Ton jeu de Noël préféré », le 2e, « Envoyer mon vote »" + tag, ch);
+    ok((await imgsOk(p)).every(Boolean), "le préféré : son image s'affiche" + tag);
+    await p.screenshot({ path: OUT + "/4-prefere" + suf + ".png" });
+    await p.click('[data-vn="envoyer"]'); await p.waitForTimeout(500);
+    const v = vn.filter(c => c.op === "voter");
+    ok(v.length === 1 && Array.isArray(v[0].d) && v[0].d.length === 16 && new Set(v[0].d.flatMap(d => [d[0], d[1]])).size === 17 && v[0].d.every(d => d[2] === d[0] || d[2] === d[1]) && !("nom" in v[0]), "envoi : 16 duels valides, aucun nom dans la demande (la clé suffit)" + tag, v);
+    const m = await p.evaluate(() => ({ e: VNV.etape, t: document.querySelector(".vn-ov").innerText }));
+    ok(m.e === "merci" && /Tu as voté/.test(m.t), "merci : « ✅ Tu as voté ! »" + tag, m);
+    await p.screenshot({ path: OUT + "/5-fin" + suf + ".png" });
+    await p.click('[data-vn="fermer"]'); await p.waitForTimeout(400);
+    const apres = await p.evaluate(() => ({ t: document.querySelector("#v-trophees .vn-band").innerText, pas: !!document.querySelector(".jx-switch .jx-pas:not([hidden])") }));
+    ok(/Tu as voté/.test(apres.t) && !apres.pas, "après : « ✅ Tu as voté » dans le bandeau, plus de pastille" + tag, apres);
+    if (!sombre) { await p.screenshot({ path: OUT + "/6-a-vote" + suf + ".png" });
+      await p.click("#v-trophees .vn-band"); await p.waitForTimeout(400);
+      ok(/Revoter/.test(await p.evaluate(() => document.querySelector(".vn-ov").innerText)), "revote : « Revoter » et le préféré rappelé");
+      await p.click('[data-vn="go"]'); await p.waitForTimeout(300); await duels(p, 16); await p.click('[data-vn="envoyer"]'); await p.waitForTimeout(500);
+      ok(vn.filter(c => c.op === "voter").length === 2, "revote : un 2e vote envoyé (le serveur garde le dernier)"); }
+    ok(!err.length, "25/12 : 0 erreur JS" + tag, err);
+    await ctx.close();
+  }
+  { // la case du 18 telle que le joueur l'a connue
+    const { ctx, p, err } = await ouvrir(b, "2026-12-26T09:30:00", { role: "perso", nom: "Kévin" }, { nouveaux: [9, 13, 22] });
+    const n = await p.evaluate(() => [vnNom("suisaurore"), vnImg("suisaurore")]);
+    ok(n[0] === "Dessine ton aurore boréale" && /aurore\.webp$/.test(n[1]), "case du 18 pas ouverte à tous : le joueur vote pour « Dessine ton aurore boréale » (son image)", n);
+    ok(!err.length, "26/12 : 0 erreur JS", err); await ctx.close();
+  }
+  // ---------- D · le 31/12 : déjà voté (le serveur le dit) ----------
+  { const { ctx, p, err } = await ouvrir(b, "2026-12-31T22:30:00", { role: "perso", nom: "Clément" }, { serveur: { mon: tournoi(JEUX) } });
+    const r = await p.evaluate(() => ({ t: (document.querySelector("#v-trophees .vn-band") || {}).innerText || "", pas: !!document.querySelector(".jx-switch .jx-pas:not([hidden])") }));
+    ok(/Tu as voté/.test(r.t) && /Les cadeaux du traîneau/.test(r.t) && !r.pas, "31/12 : le serveur dit « déjà voté » → « ✅ Tu as voté » (avec le préféré), pas de pastille", r);
+    ok(!err.length, "31/12 : 0 erreur JS", err); await ctx.close(); }
+  // ---------- E · le 1/1/2027 : résultats ----------
+  for (const sombre of [false, true]) { const tag = sombre ? " (sombre)" : " (clair)", suf = sombre ? "-sombre" : "-clair";
+    const { ctx, p, err, vn } = await ouvrir(b, "2027-01-01T10:00:00", { role: "perso", nom: "Devlin" }, { sombre });
+    await p.evaluate(() => { document.querySelectorAll(".revel, .tuto, .regles:not(.vn-ov), .nvs, .ba").forEach(x => x.remove()); vnAnnonceUneFois(); }); await p.waitForTimeout(3500);
+    await p.evaluate(() => { document.querySelectorAll(".revel, .tuto, .regles:not(.vn-ov), .nvs, .ba").forEach(x => x.remove()); }); await p.waitForTimeout(3500);
+    const a = await p.evaluate(() => { const o = document.querySelector(".vn-ov"); return o ? { t: o.innerText, pod: o.querySelectorAll(".vn-pod figure").length, l: o.querySelectorAll(".vn-l li").length } : null; });
+    ok(!!a && /résultats sont arrivés/.test(a.t) && a.pod === 3 && a.l === 14 && /🥇/.test(a.t) && /91 %/.test(a.t) && /préféré de 3 pilotes/.test(a.t), "1/1 : l'annonce s'ouvre (podium 🥇🥈🥉 + 14 lignes en %)" + tag, a);
+    ok(a && !/Théo|Kévin|Clément|Nicolas|€/.test(a.t.replace(/Devlin/g, "")), "1/1 : aucun nom de votant, aucun montant" + tag);
+    ok((await imgsOk(p)).every(Boolean), "1/1 : les images du podium s'affichent" + tag);
+    ok(!(await deborde(".vn-ov")(p)).length, "1/1 : rien ne déborde" + tag, await deborde(".vn-ov")(p));
+    await p.screenshot({ path: OUT + "/7-resultat" + suf + ".png" });
+    await p.evaluate(() => document.querySelector(".vn-ov .rg-x").click()); await p.waitForTimeout(300);
+    const band = await p.evaluate(() => (document.querySelector("#v-trophees .vn-band") || {}).innerText || "");
+    ok(/les résultats/.test(band) && /🥇/.test(band), "1/1 : bandeau des résultats sous le calendrier" + tag, band);
+    await p.evaluate(() => { jxChoisirOnglet("stats"); rendreTrophees(); }); await p.waitForTimeout(800);
+    const st = await p.evaluate(() => { const s = document.querySelector("#vn-stats"); return s ? { t: s.innerText, pod: s.querySelectorAll(".vn-pod figure").length, haut: s.getBoundingClientRect().top < innerHeight } : null; });
+    ok(!!st && st.pod === 3 && /jeu de Noël préféré/.test(st.t) && st.haut, "1/1 : 🎮 Jeux › 📊 Stats : le podium et le classement en %, en haut" + tag, st);
+    ok(!(await deborde("#v-trophees")(p)).length, "1/1 : Stats, rien ne déborde" + tag, await deborde("#v-trophees")(p));
+    await p.evaluate(() => { const s = document.querySelector("#vn-stats"); if (s) s.scrollIntoView({ block: "start" }); }); await p.waitForTimeout(200);
+    await p.screenshot({ path: OUT + "/8-stats" + suf + ".png" });
+    if (!sombre) { await p.reload(); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes); await p.waitForTimeout(1500);
+      await p.evaluate(() => { document.querySelectorAll(".revel, .tuto, .regles:not(.vn-ov), .nvs, .ba").forEach(x => x.remove()); try { allerA("trophees"); rendreTrophees(); } catch (e) { } }); await p.waitForTimeout(4000);
+      ok(!(await p.evaluate(() => !!document.querySelector(".vn-ov"))), "1/1, rechargé : pas de 2e annonce"); }
+    ok(!vn.some(c => c.op === "voter"), "1/1 : rien d'envoyé" + tag);
+    ok(!err.length, "1/1 : 0 erreur JS" + tag, err);
+    await ctx.close();
+  }
+  await b.close();
+  console.log(ko.length ? "\n" + ko.length + " NON :\n- " + ko.join("\n- ") : "\nTout est OUI · captures : " + OUT);
+  process.exit(ko.length ? 1 : 0);
+})();

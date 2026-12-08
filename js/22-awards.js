@@ -31,7 +31,8 @@ function awImgJeu(k) { return AW_GROS[k] ? "img/awards/jeu-" + k + ".webp" : "";
 function awVignJeu(k) { const u = awImgJeu(k); return u ? '<img src="' + u + '" alt="" loading="lazy" width="640" height="400">' : '<span class="aw-jv" aria-hidden="true">' + awNomJeu(k).split(" ")[0] + "</span>"; }
 
 /* ---------- le tournoi : 13 cartes mélangées, deux par deux ; la carte seule passe au tour suivant ; 12 duels jusqu'à la préférée ---------- */
-function awTournoi() { const l = AW_CARTES.slice(); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return awAvancer({ tour: l, i: 0, suivants: [], duels: [], champ: null }); }
+function awTournoi(liste) { const l = (liste || AW_CARTES).slice();   // liste : les candidats (🗳️ le vote de Noël 2026 passe ses 17 jeux, js/25-vote-noel.js)
+  for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return awAvancer({ tour: l, i: 0, suivants: [], duels: [], champ: null }); }
 function awAvancer(T) {
   for (;;) { if (T.champ) return T;
     if (T.i + 1 < T.tour.length) return T;   // un duel à jouer

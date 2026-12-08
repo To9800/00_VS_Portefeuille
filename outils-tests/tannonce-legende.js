@@ -24,9 +24,9 @@ async function page(b, o) {
     if (c.action === "jeux") return json(jeuxRep(o.legendes || {}));
     if (["tickets", "mj", "avent", "semaine", "demarrage", "tresors", "coffre"].includes(c.action)) return json({ ok: true });
     json(fausses(o.session, o.quand || "2027-03-05T10:00:00", o.exclusifs)); });
-  await p.addInitScript(a => { try { localStorage.setItem("versus.cle", "x"); ["versus.q3dAffichette", "versus.tuto1", "versus.tresorAide", "versus.saison1"].forEach(k => localStorage.setItem(k, "1"));
+  await p.addInitScript(a => { try { if (!a.verrou) window.LEG_ANN_TEST = true; localStorage.setItem("versus.cle", "x"); ["versus.q3dAffichette", "versus.tuto1", "versus.tresorAide", "versus.saison1"].forEach(k => localStorage.setItem(k, "1"));
     if (a.vues) localStorage.setItem("versus.legVues", a.vues); if (a.admin) sessionStorage.setItem("versus.adminOn", "1"); } catch (e) { }
-    if (a.bloque) { Storage.prototype.getItem = () => { throw new Error("bloqué"); }; Storage.prototype.setItem = () => { throw new Error("bloqué"); }; } }, { admin: !!o.admin, vues: o.vues || "", bloque: !!o.bloque });
+    if (a.bloque) { Storage.prototype.getItem = () => { throw new Error("bloqué"); }; Storage.prototype.setItem = () => { throw new Error("bloqué"); }; } }, { admin: !!o.admin, vues: o.vues || "", bloque: !!o.bloque, verrou: !!o.verrou });
   await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 20000 });
   return { ctx, p, err };
 }
@@ -87,6 +87,14 @@ const CHELEM_K = { chelem: { noms: ["Kévin"], mois: 202703, n: 3, date: 2027030
     const r = await attendre(p, 6000); const v = await p.evaluate(() => localStorage.getItem("versus.legVues") || "");
     ok(!r && /jx\.chelem/.test(v), "Légende figée il y a plus de 45 jours (nouvel appareil) : pas de fenêtre, notée vue");
     ok(!err.length, "0 erreur JS", err); await ctx.close(); }
+
+  /* 0. 🔒 verrou (LEG_ANN_JOUEURS = false) : un joueur ne voit RIEN tant que Théo n'a pas validé */
+  { const { ctx, p, err } = await page(b, { verrou: true, session: { role: "perso", nom: "Devlin" }, legendes: CHELEM_K });
+    await p.clock.runFor(4000);
+    await p.evaluate(() => { document.querySelectorAll(".revel, .regles, .tuto, .nvs").forEach(x => x.remove()); annoncerLegendes(); });
+    await p.clock.runFor(3000);
+    const v = await p.evaluate(() => !![...document.querySelectorAll(".revel")].find(x => /décroche/.test(x.textContent)));
+    ok(!v && !err.length, "verrou : un joueur ne voit pas l'annonce tant que LEG_ANN_JOUEURS = false", { v, err }); await ctx.close(); }
 
   /* 6. stockage local bloqué : l'annonce s'affiche, sans erreur */
   { const { ctx, p, err } = await page(b, { session: { role: "perso", nom: "Devlin" }, legendes: {} });

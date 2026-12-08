@@ -994,10 +994,13 @@ function legendesFigees() {
 function legVues() { try { const v = JSON.parse(stock.get("versus.legVues") || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
 function legRecente(x) { if (!x.j) return true; try { const a = aujNum(), d = n => new Date(Math.floor(n / 10000), Math.floor(n / 100) % 100 - 1, n % 100).getTime(); return (d(a) - d(x.j)) / 864e5 <= LEG_ANN_JOURS; } catch (e) { return true; } }
 let LEG_ANN_ESSAIS = 0;
+/* 🔒 08/12/2026 : l'annonce ne s'affiche qu'à l'admin (vrai admin) tant que Théo n'a pas validé les captures ; true après son OK */
+const LEG_ANN_JOUEURS = false;
 /** à l'ouverture (après les données et le classement des jeux) : les Légendes pas encore annoncées sur cet appareil */
 function annoncerLegendes() {
   try { if (typeof f1Apres === "function" && f1Apres(annoncerLegendes)) return;   // 📬 après la file du 1er
     if (!D || simulation() || apercuSaison() || (typeof basesSeules === "function" && basesSeules())) return;
+    if (!LEG_ANN_JOUEURS && !window.LEG_ANN_TEST && !(typeof vraiAdmin === "function" && vraiAdmin())) return;   // LEG_ANN_TEST : seulement les tests
     const vus = legVues(), nouv = legendesFigees().filter(x => !vus.includes(x.id) && x.noms.length);
     if (!nouv.length) return;
     if (document.querySelector(".revel, .regles, .nvs, .av-ov, .av-case, .af3d, .sem-ov, .mj-ov, .tuto") || (typeof BA_OUVERTE !== "undefined" && BA_OUVERTE)) {   // une autre fenêtre : on réessaie un peu plus tard

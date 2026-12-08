@@ -1008,7 +1008,7 @@ const CASES_AVENT = {
   16: { type: "jeu", jeu: "biscuits" },   // v20.62 (Théo) : un 17e vrai jeu à la place de « Devine qui… »
   17: { type: "jeu", jeu: "rennes" }, 18: { type: "jeu", jeu: "suisaurore", ancien: { type: "jeu", jeu: "aurore" } },   // 🌌 05/12/2026 (Théo) : « Suis l'aurore » (score en %, +2 au meilleur) à la place du dessin libre ; admin seul tant que VS_AVENT_NOUVEAU_18 ≠ « oui »
   19: { type: "jeu", jeu: "luge" },
-  20: { type: "annonce", ico: "📣", titre: "L'annonce est arrivée !", texte: "Aujourd'hui, c'est le grand jour : l'annonce s'ouvre toute seule dans l'appli. Tu veux la revoir ? Touche « Revoir l'annonce »." },   // 08/12 (Théo) : l'annonce s'ouvre seule
+  20: { type: "annonce", ico: "📣", titre: "L'annonce est arrivée !", texte: "Aujourd'hui, c'est le grand jour : l'annonce s'ouvre toute seule dans l'appli, et tu peux la regarder quand tu veux : touche « Voir l'annonce »." },   // 08/12 (Théo) : l'annonce s'ouvre seule
   21: { type: "jeu", jeu: "gobelets" },
   22: { type: "jeu", jeu: "enquete",
     ancien: { type: "texte", ico: "🦌", titre: "La blague des rennes", texte: "Que dit un renne qui a fini dernier de la course de Noël ?\n\n… « L'an prochain, je mets le nez rouge devant ! »" } },   // 🔎 05/12/2026 (Théo) : l'enquête de l'Atelier, à la place de « La blague des rennes » (la case bonus sans jeu la plus proche du 20) ; js/24-enquete.js
@@ -1382,7 +1382,7 @@ function ouvrirCaseAvent(n, apres, depuis) {
   else if (c.type === "orientation") corps = htmlCaseOrientation(c);   // 🧭 la course se joue sur la carte 3D (js/orientation.js)
   else if (c.type === "cadeau") corps = htmlCadeauAvent() + '<p class="av-t">' + esc(c.texte) + '</p><div class="av-records">' + htmlRecordsAvent() + "</div>";
   else corps = '<p class="av-t">' + esc(c.texte) + "</p>";
-  const bouton = c.type === "cadeau" ? '<button class="btn acc" type="button" data-av-ecurie>🏎️ Équiper maintenant</button>' : c.type === "annonce" ? '<button class="btn acc" type="button" data-av-podium>📣 Revoir l\'annonce</button>' : "";   // v20.80 : dans la rangée du bas, sous les 24 points
+  const bouton = c.type === "cadeau" ? '<button class="btn acc" type="button" data-av-ecurie>🏎️ Équiper maintenant</button>' : c.type === "annonce" ? '<button class="btn acc" type="button" data-av-podium>📣 Voir l\'annonce</button>' : "";   // v20.80 : dans la rangée du bas, sous les 24 points
   o.setAttribute("aria-label", "Case du " + n + " décembre");
   const demain = n === aventJour() && n < 24 && !aventApercu() && c.type !== "jeu" && c.type !== "orientation" && c.type !== "annonce";   // la surprise du jour : « À demain ! » ferme aussi
   o.innerHTML = neigeAvent(24) + '<div class="av-carte' + (n === 24 ? " av-24" : "") + '">' + htmlEnteteCase(n) + '<div class="av-corps"><span class="av-k">' + kickerCase(c) + "</span><h3>" + (c.type === "jeu" ? "" : '<span aria-hidden="true">' + c.ico + "</span> ") + esc(titreCase(n)) + "</h3>" + corps +

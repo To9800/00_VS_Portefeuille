@@ -171,7 +171,13 @@ function enqVersCarte() {
   try { if (vueActive() === "trophees") rendreTrophees(); else allerA("trophees"); } catch (e) { }
   setTimeout(() => { try { if (!(typeof GP_PLEIN !== "undefined" && GP_PLEIN)) { const b = document.getElementById("gp-plein-gros") || document.getElementById("gp-plein"); if (b) b.click(); } } catch (e) { } enqDessinerJeu(); }, 450);
 }
-/** le panneau par-dessus la carte : la question (sans pause possible), ou « entre deux questions » (suivante ou pause) */
+/** 🔤 A. B. C. D. E. : la lettre de chaque choix (la même déplié et replié, pour retrouver la correspondance) */
+const ENQ_LETTRES = "ABCDEFGHIJ";
+/** 📌 le panneau replié (une barre fine) ou déplié : gardé d'une question à l'autre (et d'une ouverture à l'autre) */
+function enqPlie() { if (ENQ.plie === undefined) { try { ENQ.plie = stock.get("versus.enqPlie") === "1"; } catch (e) { ENQ.plie = false; } } return ENQ.plie; }
+/** le panneau de la carte (08/12, capture de Théo en paysage : la question cachait la carte) : couché ou ordinateur, sur le côté droit ;
+    debout, un bandeau en bas. Replié : une barre fine (🔎 Q2/5, chrono, A B C D E, ✓ Valider, « Revoir la question »).
+    La question (sans pause possible), ou « entre deux questions » (suivante ou pause) */
 function enqDessinerJeu() {
   const J = ENQ.jeu; let o = document.querySelector(".enq-jeu");
   if (!J) { if (o) o.remove(); return; }
@@ -179,29 +185,38 @@ function enqDessinerJeu() {
   const hote = (typeof GP_PLEIN !== "undefined" && GP_PLEIN && GP_PLEIN.o) || document.body;   // dans le plein écran (sinon il serait caché)
   if (!o) { o = document.createElement("div"); o.className = "enq-jeu"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "Enquête"); o.addEventListener("click", enqClicJeu); }
   if (o.parentNode !== hote) hote.appendChild(o);
-  const q = v.moi.question, n = enqN(v), occ = ENQ.occupe ? " disabled" : "";
+  const q = v.moi.question, n = enqN(v), occ = ENQ.occupe ? " disabled" : "", plie = enqPlie();
+  const chrono = t => '<span class="enq-jt">⏱️ <b' + (t ? ' data-enq-t="' + J.id + '"' : "") + ">" + esc(enqDuree(enqTemps(v))) + "</b></span>";
   let h;
-  if (q) { const s = ENQ.sel[J.id + ":" + q.i];
-    h = '<div class="enq-jh"><b>🔎 Question ' + (q.i + 1) + "/" + n + '</b><span>⏱️ <b data-enq-t="' + J.id + '">' + esc(enqDuree(enqTemps(v))) + "</b></span></div>" +
-      '<p class="enq-jq">' + esc(q.q) + '</p><div class="enq-ch" role="group" aria-label="Les 5 choix">' +
-      q.choix.map((c, i) => '<button type="button" class="btn ghost" data-enq-c="' + q.i + "," + i + '" aria-pressed="' + (s === i) + '"' + occ + ">" + esc(c) + "</button>").join("") + "</div>" +
-      '<div class="btn-row"><button type="button" class="btn acc" data-enq-ok="' + q.i + '"' + (s === undefined ? " disabled" : occ) + ">" + (s === undefined ? "Choisis une réponse" : "✅ Valider « " + esc(q.choix[s]) + " »") + "</button></div>" +
-      '<p class="enq-jn">Explore la carte en 3D pour trouver. Une réponse validée est définitive ; pas de pause pendant une question.</p>';
+  if (q) { const s = ENQ.sel[J.id + ":" + q.i], L = i => ENQ_LETTRES[i] || String(i + 1);
+    const valider = court => '<button type="button" class="btn acc enq-jv" data-enq-ok="' + q.i + '"' + (s === undefined ? " disabled" : occ) + ">" +
+      (s === undefined ? (court ? "✓ Valider" : "Choisis une réponse") : court ? "✓ Valider " + L(s) : "✓ Valider « " + L(s) + ". " + esc(q.choix[s]) + " »") + "</button>";
+    if (plie) h = '<div class="enq-jbar"><div class="enq-jb1"><b class="enq-jk">🔎 Q' + (q.i + 1) + "/" + n + "</b>" + chrono(1) +
+      '<button type="button" class="btn ghost enq-jrevoir" data-enq-plie="0" aria-expanded="false">▴ Revoir la question</button></div>' +
+      '<div class="enq-jb2"><div class="enq-jl" role="group" aria-label="Les ' + q.choix.length + ' choix">' + q.choix.map((c, i) => '<button type="button" class="btn ghost" data-enq-c="' + q.i + "," + i + '" aria-pressed="' + (s === i) + '" aria-label="' + L(i) + ". " + esc(c) + '" title="' + esc(c) + '"' + occ + ">" + L(i) + "</button>").join("") + "</div>" + valider(true) + "</div></div>";
+    else h = '<div class="enq-jh"><b>🔎 Question ' + (q.i + 1) + "/" + n + "</b>" + chrono(1) + '<button type="button" class="btn ghost enq-jplier" data-enq-plie="1" aria-expanded="true" aria-label="Replier la question (voir la carte)">▾ Replier</button></div>' +
+      '<div class="enq-jc"><p class="enq-jq">' + esc(q.q) + '</p><div class="enq-ch" role="group" aria-label="Les ' + q.choix.length + ' choix">' +
+      q.choix.map((c, i) => '<button type="button" class="btn ghost" data-enq-c="' + q.i + "," + i + '" aria-pressed="' + (s === i) + '"' + occ + '><b class="enq-jlet">' + L(i) + ".</b> " + esc(c) + "</button>").join("") + "</div>" +
+      '<p class="enq-jn">Explore la carte en 3D pour trouver ; « Replier » libère la vue. Une réponse validée est définitive.</p></div>' +
+      '<div class="btn-row">' + valider(false) + "</div>";
   } else if (v.moi.fini) { h = ""; }
   else {
     if (J.reste === undefined) enqDecompte(J);   // ⏩ la question suivante s'affiche seule au bout de 3 s (le chrono ne tourne pas : elle n'est pas encore envoyée)
-    h = '<div class="enq-jh"><b>✅ Réponse enregistrée · ' + enqRepondues(v) + "/" + n + '</b><span>⏱️ ' + esc(enqDuree(enqTemps(v))) + "</span></div>" +
+    h = '<div class="enq-jh"><b>✅ Réponse enregistrée · ' + enqRepondues(v) + "/" + n + "</b>" + chrono(0) + "</div>" +
       '<p class="enq-jd" aria-live="polite">Question ' + (enqRepondues(v) + 1) + " dans <b>" + Math.max(1, J.reste) + "…</b></p>" +
       '<p class="enq-jn">Le chrono est arrêté. Besoin d\'une pause ? Touche « Pause » avant la fin du décompte.</p>' +
       '<div class="btn-row"><button type="button" class="btn ghost" data-enq-pause' + occ + ">⏸️ Pause</button></div>";
   }
   if (!h) { o.remove(); return; }
+  o.classList.toggle("plie", !!(q && plie)); o.classList.toggle("entre", !q);
   if (o._h !== h) { o.innerHTML = h; o._h = h; }
   enqTic();
 }
 function enqClicJeu(e) {
   const b = e.target.closest && e.target.closest("button"); if (!b || b.disabled || !ENQ.jeu) return; const d = b.dataset, id = ENQ.jeu.id;
-  if (d.enqC) { const [q, c] = d.enqC.split(",").map(Number); ENQ.sel[id + ":" + q] = c; enqDessinerJeu(); }
+  if (d.enqPlie !== undefined) { ENQ.plie = d.enqPlie === "1"; try { stock.set("versus.enqPlie", ENQ.plie ? "1" : "0"); } catch (x) { } enqDessinerJeu();
+    const f = document.querySelector(ENQ.plie ? ".enq-jeu .enq-jrevoir" : ".enq-jeu .enq-jplier"); if (f) try { f.focus({ preventScroll: true }); } catch (x) { } }
+  else if (d.enqC) { const [q, c] = d.enqC.split(",").map(Number); ENQ.sel[id + ":" + q] = c; enqDessinerJeu(); }
   else if (d.enqOk !== undefined) { const q = +d.enqOk, c = ENQ.sel[id + ":" + q]; if (c === undefined) return; delete ENQ.sel[id + ":" + q]; enqAgir(id, { op: "repondre", q, choix: c }); }
   else if (d.enqPause !== undefined) { clearTimeout(ENQ.jeu.minut); ENQ.pause = id; ENQ.jeu = null; enqDessinerJeu(); enqPill(); }
 }
@@ -244,15 +259,6 @@ function enqRouvrir(id) {
 /** 🔄 au démarrage, pendant une enquête ouverte (22-24/12, puis du 16 au dernier jour en 2027) : une question laissée en cours est retrouvée */
 setTimeout(() => { try { const d = new Date(), y = d.getFullYear(), m = d.getMonth() + 1, j = d.getDate();
   if ((y === 2026 && m === 12 && j >= 22 && j <= 24) || (y === 2027 && j >= 16)) enqCharger(); } catch (e) { } }, 5000);
-/* le panneau par-dessus la carte (les autres styles de l'enquête sont dans css/versus.css) */
-(function () { try { const st = document.createElement("style"); st.textContent =
-  ".enq-jeu{position:fixed;left:0;right:0;bottom:0;z-index:2100;max-height:62vh;overflow-y:auto;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));background:rgba(11,22,52,.94);color:#fff;border-top:2px solid #F7CF55;border-radius:18px 18px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}" +
-  ".enq-jh{display:flex;justify-content:space-between;align-items:center;gap:8px;font:700 15px/1.3 var(--f-text);margin-bottom:6px}.enq-jh span b,.enq-jh>span{color:#FFE596;font-variant-numeric:tabular-nums}" +
-  ".enq-jd{margin:4px 0 2px;font:700 18px/1.3 var(--f-text);color:#FFE596}.enq-jd b{font-variant-numeric:tabular-nums}.enq-jq{margin:0 0 8px;font:600 15.5px/1.4 var(--f-text)}.enq-jn{margin:8px 0 0;font:500 12.5px/1.4 var(--f-text);color:#C9D6F2}" +
-  ".enq-jeu .enq-ch{grid-template-columns:1fr 1fr}.enq-jeu .enq-ch .btn{min-height:40px;padding:8px 10px;background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.3)}" +
-  ".enq-jeu .enq-ch .btn[aria-pressed=true]{background:rgba(247,207,85,.25);border-color:#F7CF55;box-shadow:inset 0 0 0 1.5px #F7CF55}.enq-jeu .enq-ch .btn:disabled{opacity:.55}.enq-jeu .btn-row{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}.enq-jeu .btn-row .btn{flex:1}" +
-  ".gp-plein .enq-pill{z-index:2100}" + "@media (min-width:700px){.enq-jeu{left:50%;right:auto;width:520px;transform:translateX(-50%)}}";
-  document.head.appendChild(st); } catch (e) { } })();
 function enqOuvrir(id) {
   document.querySelectorAll(".enq-ov").forEach(x => { if (x.jeu) x.jeu.stop(); x.remove(); });
   const v = enqDe(id), o = document.createElement("div"); o.className = "av-case enq-ov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true");
@@ -278,8 +284,8 @@ function enqCarte2027(mois, j) {
   if (j < debut) return '<section class="jxf jxf-avenir" aria-label="' + esc(nom + " : ouvre le 16") + '">' + tete + '<div class="jxf-l"><span class="jxf-v" aria-hidden="true"><i>🔎</i><span class="jxf-c">🔒 ouvre le 16</span></span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) + "</small><small class=\"jxf-d\">🔒 les questions arrivent ce jour-là</small></span></div></section>";
   const v = enqDe(mois); let det = "🔎 Ouverte : 5 questions t'attendent", bt = "🔎 Enquêter";
   if (!v && ENQ.srv) det = "⏳ L'enquête de ce mois arrive bientôt";
-  else if (v && v.moi && (v.moi.fini || v.finie)) { const k = (v.classement || []).findIndex(x => x.nom === enqMoi()); det = "✅ Fini : " + (v.moi.bonnes || 0) + "/5 · " + enqDuree(v.moi.s) + (k >= 0 ? " · " + (k ? k + 1 + "e" : "1er") : ""); bt = "Voir"; }
-  else if (v && v.moi) { det = (v.moi.question ? "⏱️ Question en cours : " : "⏸️ En pause : ") + enqRepondues(v) + "/5 répondues"; bt = "Reprendre"; }
+  else if (v && v.moi && (v.moi.fini || v.finie)) { const k = (v.classement || []).findIndex(x => x.nom === enqMoi()); det = "✅ Fini : " + (v.moi.bonnes || 0) + "/" + enqN(v) + " · " + enqDuree(v.moi.s) + (k >= 0 ? " · " + (k ? k + 1 + "e" : "1er") : ""); bt = "Voir"; }
+  else if (v && v.moi) { det = (v.moi.question ? "⏱️ Question en cours : " : "⏸️ En pause : ") + enqRepondues(v) + "/" + enqN(v) + " répondues"; bt = "Reprendre"; }
   else if (v && v.finie) { det = "L'enquête est fermée"; bt = "Voir"; }
   return '<section class="jxf jxf-ouvert" aria-label="' + esc(nom) + '">' + tete + '<div class="jxf-l"><span class="jxf-i" aria-hidden="true">🔎</span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) + '</small><small class="jxf-d">' + esc(det) + "</small></span>" +
     (v ? '<button type="button" class="btn acc jxf-b" data-jxenq="' + mois + '">' + bt + "</button>" : "") + "</div></section>";

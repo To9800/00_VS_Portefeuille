@@ -658,7 +658,7 @@
     try { r = typeof posterAdmin === "function" ? await posterAdmin({ action: "croquet", op: "partie", points: S.pts, mois: (J && J.moisDepart) || MOIS_K, coups: coderCoups(S.coups), fantome: coderFantome(S.best), depart: typeof dep === "string" ? dep : undefined, app: typeof appareilJeu === "function" ? appareilJeu() : "" }, 15000) : null; } catch (e) { r = null; }
     const e = el();
     if (r && r.ok) { if (r.record) chargerFantomes(true);   // 👻 mon nouveau record devient mon fantôme
-      if (e) e.textContent = "✅ " + (r.message || "Partie enregistrée.") + (typeof r.total === "number" && Array.isArray(r.paliers) ? " · ensemble : " + r.total + " / " + r.paliers[r.paliers.length - 1] + " points" : "") + (r.mesEssais > 0 ? " · ✋ " + (typeof texteEssais === "function" ? texteEssais(r.mesEssais) : r.mesEssais + " essais") + " ce mois-ci" : "");   // ✋ mes essais du mois (serveur, Essais.js) FANT_T = 0;
+      if (e) e.textContent = "✅ " + (r.message || "Partie enregistrée.") + (typeof r.total === "number" && Array.isArray(r.paliers) ? " · ensemble : " + r.total + " / " + r.paliers[r.paliers.length - 1] + " points" : "") + (r.manque ? " · " + r.manque : "") + (r.mesEssais > 0 ? " · ✋ " + (typeof texteEssais === "function" ? texteEssais(r.mesEssais) : r.mesEssais + " essais") + " ce mois-ci" : "");   // ✋ mes essais du mois (serveur, Essais.js) FANT_T = 0;
       try { if (typeof chargerMJ === "function") chargerMJ(true); } catch (x) { /* plus tard */ } }
     else if (e) e.textContent = "⚠️ " + (r && r.erreur === "reseau" ? "Pas de réseau : cette partie n'est pas partie. Rejoue quand le réseau revient." : (r && r.message) || "Le serveur n'a pas reçu cette partie : rejoue.");
   }

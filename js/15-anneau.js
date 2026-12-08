@@ -444,7 +444,7 @@
     try { r = typeof posterAdmin === "function" ? await posterAdmin({ action: "anneau", op: "partie", depart: typeof depart === "string" ? depart : "", m: Math.floor(E.x), mois, actions: M.coder(bascules), fin: E.n, app: typeof appareilJeu === "function" ? appareilJeu() : "" }, 20000) : null; } catch (e) { r = null; }
     const e = el();
     if (r && r.ok) { if (r.record) chargerFantomes(true);   // 👻 mon nouveau record devient mon fantôme
-      if (e) e.textContent = "✅ " + (r.message || "Marche enregistrée.") + (typeof r.total === "number" && Array.isArray(r.paliers) ? " · ensemble : " + nb(r.total) + " / " + nb(r.paliers[r.paliers.length - 1]) + " m" : "") + (r.mesEssais > 0 ? " · ✋ " + (typeof texteEssais === "function" ? texteEssais(r.mesEssais) : r.mesEssais + " essais") + " ce mois-ci" : "");
+      if (e) e.textContent = "✅ " + (r.message || "Marche enregistrée.") + (typeof r.total === "number" && Array.isArray(r.paliers) ? " · ensemble : " + nb(r.total) + " / " + nb(r.paliers[r.paliers.length - 1]) + " m" : "") + (r.manque ? " · " + r.manque : "") + (r.mesEssais > 0 ? " · ✋ " + (typeof texteEssais === "function" ? texteEssais(r.mesEssais) : r.mesEssais + " essais") + " ce mois-ci" : "");
       FANT_T = 0; try { if (typeof chargerMJ === "function") chargerMJ(true); } catch (x) { /* plus tard */ } }
     else if (e) e.textContent = "⚠️ " + (r && r.erreur === "reseau" ? "Pas de réseau : cette marche n'est pas partie. Repars quand le réseau revient." : (r && r.message) || "Le serveur n'a pas reçu cette marche : repars.");
   }

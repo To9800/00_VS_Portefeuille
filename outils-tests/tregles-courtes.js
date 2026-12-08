@@ -7,7 +7,7 @@
    (PORT=…, CAPTURES=dossier des captures, AVANT=1 : captures seules, sans contrôle, pour comparer avec l'ancienne version). */
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const { chromium, page, compteur, fin, DOSSIER } = require("./tmj-commun.js");
-const AVANT = !!process.env.AVANT, JEUX = ["ver", "hibou", "croquet", "anneau", "montagnes", "croiseur"];
+const AVANT = !!process.env.AVANT, JEUX = ["ver", "hibou", "croquet", "anneau", "montagnes", "croiseur", "fuite"];
 
 /** les grands jeux 2027 construits, avec leurs vrais textes (dépôt privé), ou des textes inventés longs */
 function grandsJeux() {
@@ -29,7 +29,7 @@ function grandsJeux() {
 (async () => {
   const { vrais, L } = grandsJeux(), b = await chromium.launch(), { ok, ko } = compteur();
   console.log((vrais ? "Textes du dépôt privé" : "Textes inventés") + " : " + L.length + " grands jeux (" + L.map(x => x.mois).join(", ") + ")");
-  const CAPT = { 202702: "fevrier-hibou", 202703: "mars-croquet", 202704: "avril-anneau", 202706: "juin-croiseur" };
+  const CAPT = { 202702: "fevrier-hibou", 202703: "mars-croquet", 202704: "avril-anneau", 202706: "juin-croiseur", 202708: "aout-fuite" };
   for (const sombre of [false, true]) {
     const tag = sombre ? " (sombre)" : " (clair)";
     const { ctx, p, err } = await page(b, { quand: "2027-01-10T09:00:00", sombre, revVu: true, session: { role: "perso", nom: "Kévin" }, jusqua: 202612, mj: () => ({ ok: true, ouvert: true, aujourdhui: 20270110, calendrier: [], courant: null, finis: [] }) });

@@ -1271,6 +1271,13 @@ function chargerJeuCoupDeFeu(apres) { try { if (window.ouvrirCoupDeFeu) { if (ap
   s.onload = () => { COUPDEFEU_ATTENTE.splice(0).forEach(f => { try { f(); } catch (e) { } }); };
   s.onerror = () => { window.__coupdefeuCharge = false; COUPDEFEU_ATTENTE.length = 0; try { toast("La cuisine ne répond pas : vérifie ta connexion et réessaie."); } catch (e) { } };
   document.head.appendChild(s); } catch (e) { /* jamais bloquant */ } }
+/* 08/12/2026 · 🔦 la fuite (grand jeu d'août 2027) : même chargement à la demande que le coup de feu (au toucher de « Prendre la fuite ») */
+const FUITE_ATTENTE = [];
+function chargerJeuFuite(apres) { try { if (window.ouvrirFuite) { if (apres) apres(); return; } if (apres) FUITE_ATTENTE.push(apres); if (window.__fuiteCharge) return; window.__fuiteCharge = true;
+  const s = document.createElement("script"); s.src = "js/28-fuite.js?v=" + encodeURIComponent((self.VERSUS_VERSION || {}).app || "");
+  s.onload = () => { FUITE_ATTENTE.splice(0).forEach(f => { try { f(); } catch (e) { } }); };
+  s.onerror = () => { window.__fuiteCharge = false; FUITE_ATTENTE.length = 0; try { toast("La rue ne répond pas : vérifie ta connexion et réessaie."); } catch (e) { } };
+  document.head.appendChild(s); } catch (e) { /* jamais bloquant */ } }
 /* 02/12/2026 · 🪨 les montagnes flottantes (mini-jeu de mai 2027) : même chargement à la demande que le croquet (au toucher de « Sauter de rocher en rocher ») */
 const MONTAGNES_ATTENTE = [];
 function chargerJeuMontagnes(apres) { try { if (window.ouvrirMontagnes) { if (apres) apres(); return; } if (apres) MONTAGNES_ATTENTE.push(apres); if (window.__montagnesCharge) return; window.__montagnesCharge = true;

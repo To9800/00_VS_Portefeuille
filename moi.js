@@ -5507,6 +5507,8 @@ function preRemplir(f) {
     const tenus = r.detenu.filter(d => d.env === f.env && d.qte > 1e-9).map(d => d.code);
     const der = j.find(o => o.type === f.type && o.enveloppe === f.env && o.actif && (f.type === "Achat" || tenus.includes(o.actif)) && r.actifs.some(a => a.code === o.actif));
     f.actif = der ? der.actif : tenus.length === 1 || (tenus.length && f.type !== "Achat") ? tenus[0] : "";
+    // 08/12/2026 (Théo) : premier achat sur un compte (rien acheté ni détenu) → le dernier actif ajouté dans « Mes actifs » (Paramètres), celui qu'on vient de choisir
+    if (!f.actif && f.type === "Achat" && !tenus.length && !j.some(o => o.type === "Achat" && o.enveloppe === f.env) && r.actifs.length) f.actif = r.actifs[r.actifs.length - 1].code;
     f.actifAuto = !!f.actif;
   }
   if (f.type === "Apport" && !String(f.montant || "").trim() && ETAT.discret !== "oui") {   // en mode discret, rien ne s'affiche tout seul (bouton « montant habituel »)

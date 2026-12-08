@@ -14441,6 +14441,10 @@
 
   window.Piste = {
     TRACES, supporte,
+    /** 08/12/2026 · 🗺️ les cartes 2D de 2028 (js/cartes-2028.js, chargé SEULEMENT par l'aperçu admin) : la boîte à outils des cartes peintes,
+        et ajouter(id, tracé, peintre) pour poser un nouveau circuit peint sans toucher aux circuits existants (refusé si l'id ou la clé du dessin existe déjà) */
+    atelier: { kit, polyg, etoile, cadrer, mixHex, alea, KU, ECH, DEMI, COULEURS_5, NOMS_5,
+      ajouter(id, def, peindre) { if (TRACES[id] || PEINTS[def.peint]) return false; TRACES[id] = def; PEINTS[def.peint] = { peindre }; return true; } },
     /** 26/11/2026 · qualité 3D (un seul réglage pour tous les circuits) : niveau() = "complet" | "leger" pour la prochaine vue ; choix() = "auto" | "complet" | "leger" ; raison() en clair */
     qualite: { niveau: niveauQualite, choix: choixQualite, raison: () => Q3D.raison },
     /** v20.53 · réponse sans ouvrir de contexte 3D (boutons, choix de la vue) : le vrai test n'a lieu qu'en montant la 3D */

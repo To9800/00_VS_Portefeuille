@@ -106,7 +106,13 @@ const corpsCase = () => { const c = document.querySelector(".av-case"); return c
     ok(/Enquête de Noël/i.test(t) && /Lancer l'enquête/.test(t) && !/Question de test/.test(t) && /une à une/.test(t) && t.includes("🔎 Ce type d'enquête reviendra chaque mois de 2027, sur la carte du mois."), "22/12 · la case : la règle (questions une à une, sur la carte 3D), la phrase sur 2027 et « Lancer l'enquête » ; aucune question" + tag);
     ok(!o.enq.envois.some(c => c.op === "debut"), "22/12 · ouvrir la case ne lance rien" + tag);
     await p.screenshot({ path: DOSSIER + "/1-case-avant" + sfx + ".png" });
-    await p.click("[data-enq-go]"); await p.waitForTimeout(1500); await fermerAnnonces(p);
+    await p.click("[data-enq-go]"); await p.waitForTimeout(400);   // ⚠️ v22.27 : la confirmation « Une seule tentative » d'abord
+    const conf = await p.evaluate(() => { const c = document.querySelector(".une-conf"); return c ? c.innerText : ""; });
+    ok(/Une seule tentative/i.test(conf) && /définitive/.test(conf) && /pas entre deux réunions/.test(conf), "22/12 · « Lancer » ouvre d'abord la confirmation « ⚠️ Une seule tentative »" + tag, conf.slice(0, 200));
+    await p.screenshot({ path: DOSSIER + "/1b-confirmation" + sfx + ".png" });
+    await p.click('.une-conf [data-uc="non"]'); await p.waitForTimeout(400);
+    ok(!o.enq.envois.some(c => c.op === "debut") && !(await p.evaluate(() => !!document.querySelector(".une-conf"))), "22/12 · « Plus tard » : rien n'est lancé" + tag);
+    await p.click("[data-enq-go]"); await p.waitForTimeout(400); await p.click('.une-conf [data-uc="oui"]'); await p.waitForTimeout(1500); await fermerAnnonces(p);
     let j1 = await p.evaluate(jeu);
     const n1 = await p.evaluate(() => ({ cas: !!document.querySelector(".av-case"), qs: (document.body.innerText.match(/Question de test n° \d/g) || []), gp2d: ETAT.gp2d, v3: ETAT.gpVue3, plein: !!document.querySelector(".gp-plein") }));
     ok(j1 && /Question 1\/5/.test(j1.t) && j1.ch === 5 && !j1.pause && !j1.suite && !n1.cas && n1.qs.join() === "Question de test n° 1" && n1.gp2d === "0" && n1.v3 === "visite",

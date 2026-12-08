@@ -127,7 +127,9 @@ function enqHtmlClas(v) {
 /** pose le panneau de la case dans une zone ; renvoie de quoi l'arrêter (comme un jeu de l'Avent) */
 function enqPanneau(zone, id) {
   zone.classList.add("enq"); zone.dataset.enq = id; zone.innerHTML = enqHtml(id); zone._h = zone.innerHTML;
-  if (!zone._enq) { zone._enq = true; zone.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-enq-go]"); if (b && !b.disabled) enqLancer(enqIdDe(zone.dataset.enq)); }); }
+  if (!zone._enq) { zone._enq = true; zone.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-enq-go]"); if (!b || b.disabled) return; const id = enqIdDe(zone.dataset.enq), v = enqDe(id);
+    if (v && !v.moi && !v.exemple && typeof confirmerUneSeule === "function") { confirmerUneSeule({ quoi: "une réponse validée est définitive et l'enquête ne se recommence pas.", chrono: "Le chrono tourne pendant chaque question (pause possible seulement entre deux).", oui: "🔎 Je suis prêt, je lance" }).then(oui => { if (oui) enqLancer(id); }); return; }
+    enqLancer(id); }); }
   if (id !== "exemple") enqCharger(true);
   enqTic();
   return { stop() { zone.dataset.enq = ""; }, etat() { return enqDe(id); } };

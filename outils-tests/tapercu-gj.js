@@ -21,7 +21,8 @@ const JEUX = { 202701: ["ver", "silverstone", "[data-mj-ver]", ".ver-ov", ".ver-
   202705: ["montagnes", "miami", "[data-mj-montagnes]", ".mt-ov", ".mt-go", ".mt-x", "__MONTAGNES_SANS_ENVOI"],
   202706: ["croiseur", "montreal", "[data-mj-croiseur]", ".cr-ov", ".cr-go", ".cr-x", "__CROISEUR_SANS_ENVOI"],
   202707: ["coupdefeu", "bahrein", "[data-mj-coupdefeu]", ".cf-ov", ".cf-go", ".cf-x", "__CF_SANS_ENVOI"],
-  202708: ["fuite", "spa", "[data-mj-fuite]", ".fu-ov", ".fu-go", ".fu-x", "__FU_SANS_ENVOI"] };
+  202708: ["fuite", "spa", "[data-mj-fuite]", ".fu-ov", ".fu-go", ".fu-x", "__FU_SANS_ENVOI"],
+  202709: ["traversee", "lasvegas", "[data-mj-traversee]", ".tr-ov", ".tr-go", ".tr-x", "__TR_SANS_ENVOI"] };
 const CONTENU = t => ({ ico: "🎲", titre: "EXEMPLE " + t, but: "Ton but : EXEMPLE", ensemble: "Ensemble : EXEMPLE", accroche: "Accroche EXEMPLE.", regle: ["Règle EXEMPLE une.", "Règle EXEMPLE deux."], recompense: "EXEMPLE" });
 const ETAT = { fait: false, jour: 1, scene: {}, ligne: ["EXEMPLE ligne une.", "EXEMPLE ligne deux."], compteurs: [{ ico: "⏱️", lib: "EXEMPLE", val: "—" }, { ico: "✋", lib: "EXEMPLE", val: 0 }],
   commun: { ico: "🤝", lib: "EXEMPLE commun", val: 125, objectif: 600, reussi: false, paliers: [200, 400, 600] },
@@ -61,20 +62,20 @@ const signature = (p, ov) => p.evaluate(s => { const l = [...document.querySelec
     const { ctx, p, err, req } = await ouvrir(b, { session: { role: "admin" }, adminOn: true, sombre, capt: true });
     // 1. Réglages › Aperçus : un seul bouton, la page des 12 mois
     const tuile = await p.evaluate(() => { try { ouvrirReglages("regl-adm"); } catch (e) { } const d = document.querySelector("#adm-apercus"); if (d) d.open = true; const t = document.querySelector("#regl-adm [data-bamj]"); return t ? t.innerText : ""; });
-    ok(/Aperçu · Grands jeux/.test(tuile) && /9 prêts/.test(tuile), T + "Réglages › Aperçus : un bouton « Aperçu · Grands jeux » (prêts comptés)", tuile);
+    ok(/Aperçu · Grands jeux/.test(tuile) && /10 prêts/.test(tuile), T + "Réglages › Aperçus : un bouton « Aperçu · Grands jeux » (prêts comptés)", tuile);
     await p.click("#regl-adm [data-bamj]"); await p.waitForSelector(".mj-apercu .gj-liste", { timeout: 5000 });
     const L = await p.evaluate(() => ({ titre: document.querySelector(".mj-apercu .rg-h b").textContent, badge: !!document.querySelector(".mj-apercu .gj-badge"), reglages: !document.querySelector("#reglages") || document.querySelector("#reglages").hidden,
       tuiles: [...document.querySelectorAll(".mj-apercu .gj-t")].map(t => [t.dataset.mjM, t.classList.contains("pret") ? "prêt" : "à venir", t.querySelector(".gj-tx small").textContent]) }));
     const prets = L.tuiles.filter(t => t[1] === "prêt").map(t => +t[0]);
-    ok(L.titre === "🎲 Aperçu · Grands jeux" && L.badge && L.reglages && L.tuiles.length === 12 && prets.join() === "202701,202702,202703,202704,202705,202706,202707,202708,202710" && L.tuiles[0][2] === "Chevaucher le ver",
-      T + "la liste : titre « 🎲 Aperçu · Grands jeux », badge, 12 mois (janvier → août et octobre prêts, le reste à venir), noms des jeux", L);
+    ok(L.titre === "🎲 Aperçu · Grands jeux" && L.badge && L.reglages && L.tuiles.length === 12 && prets.join() === "202701,202702,202703,202704,202705,202706,202707,202708,202709,202710" && L.tuiles[0][2] === "Chevaucher le ver",
+      T + "la liste : titre « 🎲 Aperçu · Grands jeux », badge, 12 mois (janvier → octobre prêts, le reste à venir), noms des jeux", L);
     const pe = await pleinEcran(p); ok(pe && pe.x === 0 && pe.y === 0 && pe.w === 390 && pe.h === 844, T + "la liste occupe tout l'écran (plus une feuille qui monte du bas)", pe);
     const bl = await basAtteint(p, ".mj-apercu .gj-corps", ".gj-liste"); ok(bl.ok, T + "liste : le bas est atteignable à 390 × 844", bl);
     if (!sombre) await p.screenshot({ path: path.join(OUT, "1-liste.png") }); else await p.screenshot({ path: path.join(OUT, "1-liste-sombre.png") });
     await p.evaluate(() => { const c = document.querySelector(".mj-apercu .gj-corps"); c.scrollTop = 0; });
     // un mois à venir n'ouvre rien
-    await p.click('.mj-apercu [data-mj-m="202709"]', { force: true }); await p.waitForTimeout(400);
-    ok(await p.evaluate(() => !document.querySelector(".mj-apercu").dataset.gjMois && !!document.querySelector(".mj-apercu .gj-liste") && document.querySelectorAll(".regles").length === 1), T + "septembre (à venir) : rien ne s'ouvre");
+    await p.click('.mj-apercu [data-mj-m="202711"]', { force: true }); await p.waitForTimeout(400);
+    ok(await p.evaluate(() => !document.querySelector(".mj-apercu").dataset.gjMois && !!document.querySelector(".mj-apercu .gj-liste") && document.querySelectorAll(".regles").length === 1), T + "novembre (à venir) : rien ne s'ouvre");
     // 2. chaque mois prêt
     for (const m of (sombre ? [202701, 202704] : Object.keys(JEUX).map(Number))) {
       const [nom, , btn, ov, go, x, drap] = JEUX[m], N = T + nom + " · ";

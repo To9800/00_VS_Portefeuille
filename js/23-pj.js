@@ -1,5 +1,5 @@
 /* ============================================================================================================
-   Versus · 🎯 LA BASE COMMUNE DES PETITS JEUX 2027 (Théo, 05/12/2026 : un grand jeu + la fouille + UN petit jeu par mois)
+   Versus · 🎲 LA BASE COMMUNE DES PETITS JEUX 2027 (Théo, 05/12/2026 : un grand jeu + la fouille + UN petit jeu par mois)
    ------------------------------------------------------------------------------------------------------------
    Chaque mois de 2027 : le grand jeu tout le mois, UN petit jeu à mécanique neuve du 8 au dernier jour du mois, puis la fouille (chasse
    au trésor) dès le 16 (Théo, 05/12/2026) ; le petit jeu (heure de Paris, le SERVEUR tranche, 5 min de tolérance).

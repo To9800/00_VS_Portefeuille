@@ -1,5 +1,5 @@
 /* Outil (05/12/2026, décision de Théo) · 🖼️ LES IMAGES D'APERÇU DES PETITS JEUX : img/pj/<id>.webp
-   Avant l'ouverture d'un petit jeu (du 1er au 7 ; un seul petit jeu par mois, ouvert le 8 : Théo, 05/12/2026), la carte « 🎯 Le petit jeu du mois » montre son nom,
+   Avant l'ouverture d'un petit jeu (du 1er au 7 ; un seul petit jeu par mois, ouvert le 8 : Théo, 05/12/2026), la carte « 🎲 Le petit jeu du mois » montre son nom,
    son icône et son image FLOUTÉE (flou CSS, js/17-semaine.js). Le fichier du jeu (js/pj/<id>.js) ne doit JAMAIS être chargé avant son jour
    d'ouverture : l'aperçu est donc une IMAGE FIXE, faite ici une fois pour toutes à partir d'une vraie partie (fausses données).
    Pour chaque jeu de SEM_JEUX : l'appli à 390 px, un faux serveur (le vrai code d'app_scripts/versus dans node), le jeu ouvert un jour où il est

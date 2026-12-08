@@ -22,7 +22,7 @@ const RG_TUILES = [
   { id: "niveaux", ico: "🔧", t: "Les niveaux", sous: "ton écurie progresse" },
   { id: "gp", ico: "🏎️", t: "La course", sous: "une manche par mois" },
   { id: "tresor", ico: "🗝️", t: "Le trésor", sous: "une chasse par mois" },
-  { id: "mj", ico: "🎲", t: "Le grand jeu", sous: "la surprise du mois" },
+  { id: "mj", ico: "🎮", t: "Le grand jeu", sous: "la surprise du mois" },
   { id: "trophees", ico: "🏆", t: "Trophées et titres", sous: "pour toujours" },
   { id: "bientot", ico: "🎁", t: "Bientôt", sous: "ce qui arrive" }
 ];
@@ -91,7 +91,7 @@ function rgLignesMois(dispo) {
   const nb = rgBonusEnMain(y);
   if (nb) L.push(rgL("🎴", "Tu as <b>" + nb + " carte" + (nb > 1 ? "s" : "") + " bonus</b> en main : une par mois au plus, à jouer <b>en plus</b> de ta carte du mois (Stand).", a("pioche")));
   if (dispo.includes("tresor")) L.push(rgL("🗝️", "<b>Trésor</b> : la chasse du mois est sur la page Course. Coincé ? Pendant ta recherche, les aides se débloquent une par une, quand tu veux : 💡 2<sup>e</sup> indice, 🔎 3<sup>e</sup> indice (certains mois), puis 🌡️ jauge chaud-froid. Chaque aide te fait passer derrière ceux qui en ont pris moins." + (j >= 21 ? " Résultat au plus tard le dernier soir du mois, à minuit." : ""), "tresor"));   // v21.50 (Théo, 01/12) : aides à la demande, plus selon la date
-  if (dispo.includes("mj")) L.push(rgL("🎲", "<b>Grand jeu du mois</b> : il t'attend sur la page Course (un geste par jour au plus).", "mj"));
+  if (dispo.includes("mj")) L.push(rgL("🎮", "<b>Grand jeu du mois</b> : il t'attend sur la page Course (un geste par jour au plus).", "mj"));
   if (typeof jxsVisible === "function" && jxsVisible()) L.push(rgL("🎮", "<b>Classement des jeux</b> (Podium › 🎮 Jeux › 🏆 Classement), à part du championnat : chaque mois, tous les jeux valent 5 · 3 · 2 · 1 aux 4 premiers : le grand jeu (tout le mois), le petit jeu du mois (dès le 8) et la chasse au trésor (dès le 16), tous jusqu'à la fin du mois.", ""));   // v22.08 ; Théo, 05/12/2026 : tout à 5 · 3 · 2 · 1, un seul petit jeu par mois
   if (j >= 20) { const yN = Math.floor(kN / 100), rN = reglesDuMois(yN, kN), gN = GPS[circuitDe(kN)];
     if (gN && (yN > y || rN)) L.push(rgL("🔭", "<b>Le mois prochain</b> : " + gN.drap + " " + esc(gN.ville) + (rN && (rN.spe || rN.pg) ? " · " + (rN.spe ? "mois spécial" : "piège") + " : " + esc((rN.spe || rN.pg).nom) : "") + (rN && rN.df ? " · défi : " + esc(rN.df.txt) : "") + ".", rN && rN.spe ? a("speciaux") : rN && rN.pg ? a("pieges") : "", "prochain")); }
@@ -110,7 +110,7 @@ function rgFiches(tout) {
   const tresor = li("tresor"), mj = li("mj"), defis = li("defis"), ticket = li("ticket");
   const enSection = (id, ico, t, l) => l.filter(Boolean).length ? rgEl('<section class="rg-s" id="rg-' + id + '"><h4>' + ico + " " + t + "</h4><ul>" + l.filter(Boolean).map(e => e.outerHTML).join("") + "</ul></section>").firstChild : null;
   const S = { essentiel: sec("essentiel"), champ: sec("champ"), cartes: sec("cartes"), bonus: sec("bonus"), speciaux: sec("speciaux"), pieges: sec("pieges"), pioche: sec("pioche"), niveaux: sec("niveaux"), gp,
-    tresor: enSection("t-tresor", "🗝️", "Chasse au trésor", [tresor]), mj: enSection("t-mj", "🎲", "Grands jeux du mois", [mj]), trophees: enSection("t-trophees", "🏆", "Trophées et titres", [defis, ticket]), bientot: sec("bientot") };
+    tresor: enSection("t-tresor", "🗝️", "Chasse au trésor", [tresor]), mj: enSection("t-mj", "🎮", "Grands jeux du mois", [mj]), trophees: enSection("t-trophees", "🏆", "Trophées et titres", [defis, ticket]), bientot: sec("bientot") };
   const idx = esc(D.marche.indices[iRef()]), saison = saisonJouee(), chauffe = new Date().getFullYear() * 100 + new Date().getMonth() + 1 < SAISON.premiere * 100 + 1 && !saison;
   const court = {
     essentiel: s => "<p>Chaque mois, les pilotes sont classés sur la <b>performance en %</b> de leur PEA et de leur assurance-vie (versements neutralisés).</p>" + rgPrendre(s, ".rg-flux") +
@@ -190,7 +190,7 @@ function ouvrirRegles(section, tout, ancre) {
   o.querySelector("#rg-x").addEventListener("click", fermer);
   retour.addEventListener("click", () => { if (courant) montrer(""); else fermer(); });   // bouton retour du téléphone : fiche → sommaire → fermé
   majRetour(); if (id && F[id]) montrer(id, ancre);
-  // v20.47 · 🎫 l'empreinte du tirage du ticket d'or et 🎲 celles des mini-jeux (dès le 1/1/2027) : chargées à l'ouverture si besoin
+  // v20.47 · 🎫 l'empreinte du tirage du ticket d'or et 🎮 celles des mini-jeux (dès le 1/1/2027) : chargées à l'ouverture si besoin
   if (o.querySelector("#rg-mj .attente") && typeof chargerMJ === "function") chargerMJ(true).then(() => { const l = o.querySelector("#rg-mj"); if (l && MJ) l.outerHTML = regleMJ(); }).catch(() => {});
   if (o.querySelector("#rg-ticket .attente") && typeof chargerTickets === "function") chargerTickets(true).then(() => { const l = o.querySelector("#rg-ticket"); if (l && TICKETS && TICKETS.empreinte) l.outerHTML = regleTicket(); }).catch(() => {});
 }

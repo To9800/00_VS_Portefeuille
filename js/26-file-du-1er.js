@@ -139,12 +139,12 @@ function f1Blocs(k) {
       g, P, voir: fini ? "ceremonie" : "detail", cle: fini ? "versus.mjFin." + k : "" });
   }
   (M && M.petits || []).forEach((x, i) => { const d = typeof semDef === "function" ? semDef(x.jeu) : null, P = f1Points(x.pts, moi);
-    B.push({ id: "petit" + i, ico: (d && d.ico) || "🎯", t: "Le petit jeu", s: (d && d.nom) || "", g: P.noms, P, voir: "detail" }); });
+    B.push({ id: "petit" + i, ico: (d && d.ico) || "🎲", t: "Le petit jeu", s: (d && d.nom) || "", g: P.noms, P, voir: "detail" }); });
   if (T || (M && M.chasse)) {
     const P = f1Points(M && M.chasse ? M.chasse.pts : null, moi), y = Math.floor(k / 100);
     if (T && !P.moi) { const i = (T.chercheurs || []).filter(x => !x.j || Math.floor(x.j / 100) <= k).findIndex(x => x.nom === moi); if (i >= 0 && i < 4) P.moi = { rang: i + 1, pts: [5, 3, 2, 1][i] }; }
     let fl = ""; try { const f = typeof flairSaison === "function" ? flairSaison(y) : null;
-      if (f && f.nom) { const n = TRESORS.l.filter(t => t.chrono && t.final && t.vainqueur && t.vainqueur.nom === f.nom && t.saison === y).length; fl = '<p class="f1-r f1-flair">🔍 Flair : <b>' + esc(f.nom) + "</b> · " + n + " fouille" + (n > 1 ? "s" : "") + " gagnée" + (n > 1 ? "s" : "") + "</p>"; } } catch (e) { }
+      if (f && f.nom) { const n = f.val || 0; /* le Flair : le plus de fouilles gagnées dans l'année (flairSaison) */ fl = '<p class="f1-r f1-flair">🔍 Flair : <b>' + esc(f.nom) + "</b> · " + n + " fouille" + (n > 1 ? "s" : "") + " gagnée" + (n > 1 ? "s" : "") + "</p>"; } } catch (e) { }
     B.push({ id: "fouille", ico: "🗝️", t: "La fouille", s: T && typeof dureeChrono === "function" && typeof T.vainqueur.s === "number" ? "1er en " + dureeChrono(T.vainqueur.s) : "", r: fl,
       g: T ? [T.vainqueur.nom] : P.noms, P, voir: T ? "tresor" : "detail", cle: T ? "versus.tresorVainqueur." + T.circuit : "", T });
   }
@@ -205,7 +205,7 @@ function f1OuvrirAffichette(k) {
     stock.set("versus.mjRev." + k, "1");   // le grand jeu est annoncé ici : pas de seconde fenêtre
     const K = C.contenu || {}, row = box.querySelector(".btn-row");
     const d = document.createElement("div"); d.className = "f1-gj";
-    d.innerHTML = '<span class="f1-gj-k">🎮 Le grand jeu s\'ouvre</span><div class="f1-gj-l"><span class="f1-gj-i" aria-hidden="true">' + esc(K.ico || "🎲") + "</span><span><b>" + esc(K.titre || "Le grand jeu du mois") + "</b>" + (K.accroche ? "<small>" + esc(K.accroche) + "</small>" : "") + "</span></div>" +
+    d.innerHTML = '<span class="f1-gj-k">🎮 Le grand jeu s\'ouvre</span><div class="f1-gj-l"><span class="f1-gj-i" aria-hidden="true">' + esc(K.ico || "🎮") + "</span><span><b>" + esc(K.titre || "Le grand jeu du mois") + "</b>" + (K.accroche ? "<small>" + esc(K.accroche) + "</small>" : "") + "</span></div>" +
       '<div class="f1-gj-b"><button type="button" class="lien" data-f1-gj="regles">Ses règles</button><button type="button" class="btn acc" data-f1-gj="go">🎮 Jouer</button></div>';
     box.insertBefore(d, row);
     d.querySelector('[data-f1-gj="regles"]').addEventListener("click", () => { f1VoirPardessus(o, () => revelationMJ(C, true)); });

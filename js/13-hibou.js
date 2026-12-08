@@ -42,6 +42,20 @@
    *  - la vitesse monte vite jusqu'à ×1,5 (225 unités/s : un obstacle reste 1,15 s à l'écran avant d'arriver sur le hibou), puis (05/12) continue
    *    lentement (+4 % par niveau au-delà du 4e, ×3 au plus) : même le meilleur finit par perdre ses plumes ;
    *  - la densité monte aussi (plus de chauves-souris, de flèches, d'éclairs, des alternances haut/bas) et les fenêtres s'espacent. */
+  /** 08/12/2026 (Théo : « oui pour les chouettes ») : les 4 premières minutes ne changent pas ; ensuite, au lieu de seulement accélérer, une NOUVEAUTÉ
+   *  toutes les 2 nuits (nuits 5, 7, 9 et 11 : à 4, 6, 8 et 10 minutes), annoncée par une bulle, qui s'ajoute aux précédentes. La brume suffit à faire
+   *  tomber le pilote « humain parfait » vers 6 minutes (avant : 11) ; les autres gênent les vrais joueurs sans rien rendre impossible : le pilote
+   *  « sans faute » (aucun temps de réaction, il voit à travers la brume) passe tout jusqu'à la 10e nuit (outils-tests/thibou-parcours.js). */
+  const NOUV = [
+    { nuit: 4, cle: "brume", txt: "🌫️ Nouveau : la brume monte du lac", sous: "tu vois venir les dangers moins loin" },
+    { nuit: 6, cle: "orage", txt: "⚡ Nouveau : la foudre tombe partout", sous: "aussi devant les tours et sous la lune" },
+    { nuit: 8, cle: "paire", txt: "🦇 Nouveau : les chauves-souris volent en paire", sous: "passe au-dessus, en dessous ou entre les deux" },
+    { nuit: 10, cle: "fleches", txt: "🏹 Nouveau : les flèches tombent deux par deux", sous: "la 2e descend plus bas : reste en dessous" }];
+  const nouv = (k, cle) => NOUV.some(n => n.cle === cle && k >= n.nuit), nouvDe = k => NOUV.find(n => n.nuit === k) || null;
+  /** 🌫️ la brume (nuit 5, à 4 min) : au-delà de l'abscisse vue(t) à l'écran (360 de large), on ne voit plus rien venir. Elle monte en 10 s jusqu'à 330,
+   *  puis gagne 2 par seconde jusqu'à 235 (vers 5 min ; un danger qui en sort arrive alors sur le hibou en ≈ 0,5 s). Les pilotes n'y voient pas plus loin. */
+  const BRUME_T = 240, BRUME_V0 = 330, BRUME_MIN = 235;
+  const vue = t => t <= BRUME_T ? LW + 20 : Math.max(BRUME_MIN, LW + 20 - Math.min(1, (t - BRUME_T) / 10) * (LW + 20 - BRUME_V0) - Math.max(0, t - BRUME_T - 10) * 2);
   const NIVS = {};
   function niveau(x) {
     if (NIVS[x]) return NIVS[x];
@@ -98,6 +112,8 @@
     const lettres = (x, y, n) => { for (let i = 0; i < n; i++) O.push({ k: "lettre", x: x + i * 34, y: y + Math.sin(i * 1.3) * 18, ph: r() * 6, pris: false }); };
     const chauve = (x, y, amp) => ({ k: "chauve", x, y, ph: r() * 6, amp: amp * N.fa, f: 2.4 * N.fo });
     // une gardienne : au-dessus ou en dessous de ce qu'elle garde, à 85 de distance (on peut toujours passer : 85 − 24 − 17 − son battement > 25)
+    // 🦇 (nuit 9 et après) deux chauves-souris qui battent ensemble, l'une 170 sous l'autre : on passe au-dessus, entre les deux (≈ 136 libres) ou en dessous
+    const paire = nouv(k, "paire"), doubles = nouv(k, "fleches"), duo = (x, y) => { const a = chauve(x, y, 12), b = chauve(x, y + 170, 12); b.ph = a.ph; a.duo = b.duo = true; O.push(a, b); };
     const garde = (x, y, [ha, ba]) => { const dessus = y - 85 > ha && (y + 85 > ba || r() < .5), yg = dessus ? y - 85 : y + 85; if (yg > ha && yg < ba) O.push(chauve(x, yg, 12)); };
     for (const s of LS) {
       if (s.k === "tour") continue;
@@ -129,13 +145,15 @@
           const x2 = x + v * .65;
           if (s.k === "salle") O.push({ k: "lustre", x, y: rnd(225, 300), ph: r() * 6 });
           else if (s.k === "chene") O.push(chauve(x, rnd(150, 200), rnd(15, 25)));
-          else O.push(fleche(x, rnd(170, 250)));
+          else { O.push(fleche(x, rnd(170, 250))); if (doubles) O.push(Object.assign(fleche(x + v * .3, rnd(170, 250)), { double: true })); }   // 🏹 la 2e flèche, 0,3 s après
           const yb = s.k === "salle" ? rnd(455, 485) : rnd(475, 525), cb = chauve(x2, yb, rnd(14, 24));
-          if (!pres(x2)) O.push(cb);
+          if (!pres(x2)) { O.push(cb); if (paire) { const cu = chauve(x2, yb - 170, 12); cb.amp = cu.amp; cu.ph = cb.ph; cu.duo = cb.duo = true; O.push(cu); } }   // 🦇 sa jumelle, 170 au-dessus, du même battement : on passe entre les deux
           x = x2;
         }
-        else if (s.k === "salle") { if (p < .7) O.push({ k: "lustre", x, y: rnd(225, 320), ph: r() * 6 }); else O.push(chauve(x, rnd(240, 440), rnd(20, 40))); }
-        else if (p < (s.k === "chene" ? 0 : .4)) O.push(fleche(x, rnd(80, 190)));
+        else if (s.k === "salle") { if (p < .7) O.push({ k: "lustre", x, y: rnd(225, 320), ph: r() * 6 }); else if (paire) duo(x, rnd(235, 265)); else O.push(chauve(x, rnd(240, 440), rnd(20, 40))); }
+        else if (p < (s.k === "chene" ? 0 : .4)) { O.push(fleche(x, rnd(80, 190)));
+          if (doubles) { const x2 = x + v * .4; O.push(Object.assign(fleche(x2, rnd(150, 230)), { double: true })); x = x2; } }   // 🏹 la 2e flèche, 0,4 s après la 1re, descend plus bas
+        else if (paire) duo(x, rnd(140, 300));
         else O.push(chauve(x, rnd(130, 450), rnd(20, 50)));
         x += rnd(96, 140) * s.vb / 125 * fv * N.fd;
       }
@@ -148,6 +166,11 @@
     for (let t = LS[4].t0 + 1.5; t < LS[5].t1 - 1; t += rnd(1.4, 2.5) * segA(k, t).N.fi) { const t1 = t0n + t; if (chenesProches(A, t1)) continue; const ts = t1 + 1.25;
       const e = { ts, x: camX(ts) + rnd(70, 300), y: rnd(230, 470), vu: false, frappe: false }; e.ta = ts - annonceFoudre(e.y);
       if (placeSousEclair(e, O)) E.push(e); }
+    // ⚡ (nouveauté) l'orage s'étend : la foudre tombe aussi devant les tours et sous la pleine lune (mêmes règles : annoncée, de la place dessous)
+    if (nouv(k, "orage")) for (const [a, b] of [[LS[0].t0 + 1, LS[0].t1 - 1.5], [LS[6].t0 + .5, LS[6].t1 - 1.5]])
+      for (let t = a; t < b; t += rnd(1.4, 2.5) * segA(k, t).N.fi) { const ts = t0n + t + 1.25;
+        const e = { ts, x: camX(ts) + rnd(70, 300), y: rnd(230, 470), vu: false, frappe: false }; e.ta = ts - annonceFoudre(e.y);
+        if (placeSousEclair(e, O)) E.push(e); }
     // la tour : poutres (une ouverture chacune), lettres, fenêtres sur les murs ; h = hauteur (monte avec la caméra)
     N = LS[3].N;
     for (let h = 450, j = 0; h < TOUR_V * N.ft * LS[3].d - 120; h += rnd(185, 225) * N.fh, j++) {
@@ -172,6 +195,7 @@
     if (xb < c0 + HX - 40 || xa > c1 + HX + 40) return true;   // la colonne ne passe jamais sur le hibou
     let libres = [[e.y + 14 + 6, LH - 16 - 6]];
     for (const o of O) { if (o.k !== "chauve" || o.x < xa - 30 || o.x > xb + 30) continue;
+      if (o.duo) return false;   // jamais un éclair sur une paire de chauves-souris (deux contraintes serrées à la fois)
       const h1 = o.y - o.amp - 20, h2 = o.y + o.amp + 20, nv = [];
       for (const [a, b] of libres) { if (h2 <= a || h1 >= b) nv.push([a, b]); else { if (h1 > a) nv.push([a, h1]); if (h2 < b) nv.push([h2, b]); } }
       libres = nv; }
@@ -229,9 +253,9 @@
   const ventA = (t, segK) => segK === "courants" ? Math.sin(t * .9) * 160 : 0;   // le vent des courants d'air (ni dans la salle, ni dans la tour)
   /** ce qui frappe le hibou placé en (px, y) au temps t, dehors : le nom du danger, ou "" (ne change RIEN : sert au jeu et au pilote « humain parfait »).
    *  tv, m (pilote seulement) : on ne tient compte que de ce qui était déjà visible à l'instant tv ; m = la marge de prudence */
-  function danger(P, i0, t, cam, px, y, tv, m) {
+  function danger(P, i0, t, cam, px, y, tv, m, clair) {
     m = m || 0;
-    const O = P.O, lim = tv === undefined ? Infinity : camX(tv) + LW + 20;
+    const O = P.O, lim = tv === undefined ? Infinity : camX(tv) + (clair ? LW + 20 : vue(tv));   // le pilote ne voit pas à travers la brume (sauf le pilote « sans faute »)
     for (let i = i0; i < O.length; i++) { const o = O[i], sx = o.x - cam; if (sx > px + 90 || o.x > lim) break;
       if (o.k === "fleche") { if (px > sx - 4 && px < sx + o.w + 4 && y < o.h + 22 + m * .3 - Math.abs(px - sx - o.w / 2) * .6) return "une flèche du toit"; }
       else if (o.k === "chauve") { if (Math.abs(sx - px) < 20 && Math.abs(o.y + Math.sin(t * o.f + o.ph) * o.amp - y) < 17 + m * .2) return "une chauve-souris"; }
@@ -313,6 +337,7 @@
     debutant: { regard: 100, k: .26, bruit: 60, pas: .22, boucle: 0 } };
   function pilote(niv, graine) {
     if (niv === "humain") return piloteHumain();
+    if (niv && niv.humain) return piloteHumain(niv);
     const r = alea(graine || 7), N = typeof niv === "string" ? NIVEAUX[niv] : niv; let cible = 330, tDec = -1, appui = false, err = 0;
     return S => {
       if (S.tour && N.tour) { if (S.t >= tDec) { tDec = S.t + Math.round(N.tour.geste / PAS) * PAS - 1e-9; appui = planifier(S, Math.min(330, viser(S, N, true)), N.tour.reaction, Math.round(N.tour.geste / PAS)); } return appui; }
@@ -337,7 +362,8 @@
     }
     const cam = camX(S.t), O = S.P.O; let goal = null, gd = 1e9;
     const haut = S.segK === "salle" ? PLAFOND + 30 : 40, bas = S.segK === "salle" ? TABLES - 34 : LH - 50;
-    for (let i = S.i0; i < O.length; i++) { const o = O[i], sx = o.x - cam; if (sx > S.px + N.regard) break; if (sx < S.px - 4) continue;
+    const loin = Math.min(S.px + N.regard, vue(S.t));   // 🌫️ on ne vise pas ce que la brume cache
+    for (let i = S.i0; i < O.length; i++) { const o = O[i], sx = o.x - cam; if (sx > loin) break; if (sx < S.px - 4) continue;
       let y = null;
       if (o.k === "lettre" && !o.pris && S.sac < SAC && !(o.boucle && N.boucle >= .5)) y = o.y;
       else if (o.k === "tour" && o.fen.allumee && S.sac > 0) y = o.fen.y;
@@ -364,26 +390,26 @@
      0,18 s au mieux. À chaque décision, il essaie tous les enchaînements de gestes sur 1,3 s (7 gestes) avec ce qu'il a déjà vu, et garde le plus sûr
      qui va vers les lettres et les fenêtres. S'il survit nuit après nuit, c'est que rien n'est impossible pour un humain très fort. ---------- */
   const H_REACT = .25, H_GESTE = .18, H_PROF = 7, H_MARGE = 30, H_PAS0 = Math.round(H_GESTE / PAS);
-  function piloteHumain() {
-    let tDec = -1, appui = false;
+  function piloteHumain(o) {
+    let tDec = -1, appui = false; o = o || {};
     return S => {
       if (S.t + 1e-9 < tDec) return appui;
       tDec = S.t + H_PAS0 * PAS - 1e-9;
-      appui = S.boucle || S.fini ? false : planifier(S, S.tour ? Math.min(330, viser(S, NIVEAUX.bon, true)) : prudent(S, viser(S, NIVEAUX.bon, true)));   // dans la tour, il reste au milieu : le temps de voir venir la poutre suivante
+      appui = S.boucle || S.fini ? false : planifier(S, S.tour ? Math.min(330, viser(S, NIVEAUX.bon, true)) : prudent(S, viser(S, NIVEAUX.bon, true), o), o.react, 0, o);   // dans la tour, il reste au milieu : le temps de voir venir la poutre suivante
       return appui;
     };
   }
   /** un humain prudent : un éclair annoncé qui tombera sur lui bientôt, il reste dessous d'avance ; le vieux chêne annoncé, il monte d'avance */
-  function prudent(S, c) {
-    const tv = S.t - H_REACT;
+  function prudent(S, c, o) {
+    const tv = S.t - (o && o.react !== undefined ? o.react : H_REACT);
     for (const e of S.P.E) { if (e.ta > tv || e.ts + .25 < S.t || e.ts > S.t + 2.5) continue; const x0 = e.x - camX(e.ts) - HX, x1 = e.x - camX(e.ts + .25) - HX;
       if (Math.min(x0, x1) < 40 && Math.max(x0, x1) > -40) c = Math.max(c, Math.min(LH - 60, e.y + 14 + 60)); }
     for (const a of S.P.A) if (a.ta <= tv && a.ts + .45 >= S.t && a.ts < S.t + 2.5) c = Math.min(c, 230);
-    if (!S.tour) { const O = S.P.O, cam = camX(S.t), lim = camX(tv) + LW + 20;   // une flèche du toit déjà visible arrive dans moins d'une seconde : il reste dessous (même si une fenêtre l'attire plus haut)
+    if (!S.tour) { const O = S.P.O, cam = camX(S.t), lim = camX(tv) + (o && o.clair ? LW + 20 : vue(tv));   // une flèche du toit déjà visible arrive dans moins d'une seconde : il reste dessous (même si une fenêtre l'attire plus haut)
       for (let i = S.i0; i < O.length && O[i].x <= lim; i++) { const o = O[i], sx = o.x - cam; if (o.k === "fleche" && sx + o.w > S.px - 30 && sx < S.px + 220) c = Math.max(c, Math.min(LH - 60, o.h + 52)); } }
     return c;
   }
-  function planifier(S, cible, react, pasG) {
+  function planifier(S, cible, react, pasG, o) {
     const H_PAS = pasG || H_PAS0, tv = S.t - (react === undefined ? H_REACT : react), P = S.P, k = nuitDe(S.t), tl = S.t - debutNuit(k), tour = S.tour, TQ = tourN(k), vx = TOUR_VX * TQ.fv;
     const tLim = debutNuit(k) + (tour ? TQ.t1 : tl < TQ.t0 ? TQ.t0 : dureeNuit(k) + tourN(k + 1).t0) - 1e-6;   // on ne prévoit pas à travers l'entrée ou la sortie de la tour
     const [haut, bas] = bornes(S.segK), T = tour ? tourDe(S) : null, YcV = tour ? ycTour(Math.max(tv, debutNuit(k) + TQ.t0)) : 0;
@@ -397,7 +423,7 @@
           if (tour) { if (volTour(s, PAS, a, vx) || dangerTour(T, ycTour(tt), s.tx, s.y, YcV)) { coup = true; break; } }
           else { const sk = segAt(tt).k, bb = bornes(sk), sol = volPas(s, PAS, a, ventA(tt, sk), bb[0], bb[1]);
             if (s.retour > 0) { s.px = lerp(s.px, HX, Math.min(1, PAS * 5)); if (Math.abs(s.px - HX) < .5) { s.px = HX; s.retour = 0; } }
-            if ((sol && tt > 2.5) || danger(P, S.i0, tt, camX(tt), s.px, s.y, tv, H_MARGE)) { coup = true; break; } }
+            if ((sol && tt > 2.5) || danger(P, S.i0, tt, camX(tt), s.px, s.y, tv, o && o.marge !== undefined ? o.marge : H_MARGE, o && o.clair)) { coup = true; break; } }
           v -= Math.abs(s.y - cible) * (1 + d * .15);
         }
         if (coup) { const w = -1e9 + (tt - S.t) * 1e6; if (w > meilleur) { meilleur = w; choix = p0; } continue; }
@@ -582,7 +608,8 @@
     document.removeEventListener("keydown", J.clavier); document.removeEventListener("keyup", J.clavier); document.removeEventListener("visibilitychange", J.visib);
     if (J.son) J.son.fin(); J.o.remove(); document.body.classList.remove("hib-ouvert"); JEU = null;
   }
-  function message(txt, duree, fin) { const J = JEU; if (!J) return; const m = J.o.querySelector(".hib-msg"); m.className = "hib-msg" + (txt ? " on" : "") + (fin ? " fin" : ""); m.innerHTML = txt; J.msgT = duree || 1.4; }
+  /** niveau : 2 = la bulle d'une nouveauté (les petites bulles ne la cachent pas tant qu'elle dure), 1 = importante (un choc, une annonce) */
+  function message(txt, duree, fin, niveau) { const J = JEU; if (!J) return; if (txt && !fin && !niveau && (duree || 1.4) < 90 && J.msgN === 2 && J.msgT > 0) return; J.msgN = niveau || 0; const m = J.o.querySelector(".hib-msg"); m.className = "hib-msg" + (txt ? " on" : "") + (fin ? " fin" : ""); m.innerHTML = txt; J.msgT = duree || 1.4; }
   function boucle(now) {
     const J = JEU; if (!J) return; const t0 = performance.now();
     if (!J.dernier) J.grace = 6; else if (J.grace > 0) J.grace--;   // 6 images de grâce après un départ ou une reprise (la 1re image prépare les dessins)
@@ -615,13 +642,16 @@
       const k = E[i], a = E[i + 1], b = E[i + 2];
       if (k === "lettre") { bouffee(J, a, b, "#FFE7A3", 8); if (J.son) J.son.lettre(); }
       else if (k === "livre") { bouffee(J, a, b, "#6EE78C", 14); if (J.son) J.son.livre(); vibrer(15); message(S.combo >= 2 ? "✉️ Livrée ! Enchaînement ×" + Math.min(S.combo, COMBO_MAX) + (S.ciel === 3 ? " (et ×2 sous la lune)" : "") : S.ciel === 3 ? "✉️ Livrée ! ×2 sous la lune" : "✉️ Livrée !", 1); }
-      else if (k === "choc") { bouffee(J, S.px, S.y, "#FF6B7D", 14); if (J.son) J.son.choc(); vibrer([40, 30, 60]); message("💥 Touché : " + a + " !", 1.3); }
+      else if (k === "choc") { bouffee(J, S.px, S.y, "#FF6B7D", 14); if (J.son) J.son.choc(); vibrer([40, 30, 60]); message("💥 Touché : " + a + " !", 1.3, false, 1); }
       else if (k === "plein") message("🎒 Sac plein : livre d'abord !", 1.2);
       else if (k === "chapeau") { bouffee(J, a, b, "#C9A8FF", 16); message("🧙 Un chapeau pointu : une plume de plus !", 1.4); }
       else if (k === "boucle") message("🌀 Le courant t'emporte !", 1);
       else if (k === "seq") { const sg = SEQ[a]; if (sg && a > 0) message(sg.nom, 1.8); }
-      else if (k === "nuit") { message("🌙 Nuit " + (a + 1) + " : le vent forcit, le ciel se remplit…<small>plus vite, plus de dangers, des fenêtres plus rares</small>", 2.6); if (J.son) J.son.alerte(); }
-      else if (k === "annonce") { message("⚠️ La branche du vieux chêne va frapper : vole haut !", 1.4); if (J.son) J.son.alerte(); }
+      else if (k === "nuit") { const nv = nouvDe(a);   // 08/12 : les nuits 5, 7, 9 et 11 apportent une nouveauté (bulle plus longue, avec une étiquette)
+        if (nv) message('<span class="hib-nouv">🌙 Nuit ' + (a + 1) + "</span>" + nv.txt + "<small>" + nv.sous + "</small>", 3.6, false, 2);
+        else message("🌙 Nuit " + (a + 1) + " : le vent forcit, le ciel se remplit…<small>plus vite, plus de dangers, des fenêtres plus rares</small>", 2.6);
+        if (J.son) J.son.alerte(); }
+      else if (k === "annonce") { message("⚠️ La branche du vieux chêne va frapper : vole haut !", 1.4, false, 1); if (J.son) J.son.alerte(); }
       else if (k === "foudre") { if (!J.reduit) J.flash = 1; if (J.son) J.son.foudre(); if (!J.foudreVue) { J.foudreVue = true; message("⚡ La foudre tombe dans la colonne rouge : évite-la !", 2.2); } }
       else if (k === "annonceF") { if (J.son) J.son.alerte(); }
     }
@@ -738,18 +768,9 @@
     const tx = LX.tx - cam; if (tx < LW + 20 && tx > -260) { g.fillStyle = "#232A52"; g.fillRect(tx - 10, 0, 280, LH); g.fillStyle = "#0B0E22"; g.beginPath(); g.moveTo(tx, LH); g.lineTo(tx, 220); g.quadraticCurveTo(tx + 60, 120, tx + 120, 220); g.lineTo(tx + 120, LH); g.fill();
       g.strokeStyle = "#3A4374"; g.lineWidth = 2; for (let y = 30; y < LH; y += 26) { g.beginPath(); g.moveTo(tx + 130, y); g.lineTo(tx + 270, y); g.stroke(); } }
     if (!S) { hibou(g, HX, 330 + Math.sin(tt * 2) * 10, tt, false, null, 0); return; }
-    // la foudre annoncée (colonne qui clignote jusqu'à sa hauteur), puis l'éclair
-    for (const e of S.P.E) { if (t < e.ta || t > e.ts + .3) continue; const sx = e.x - cam;
-      if (t < e.ts && sx - 26 > LW - 14) {   // pas encore à l'écran : un liseré rouge au bord droit, à la hauteur où l'éclair descendra (on le voit venir)
-        g.fillStyle = "rgba(255,107,125," + (.35 + (Math.sin(t * 22) > 0 ? .35 : 0)).toFixed(2) + ")"; g.fillRect(LW - 9, 0, 9, e.y + 14); g.fillRect(LW - 22, e.y + 11, 22, 4);
-        g.font = "800 16px system-ui,sans-serif"; g.textAlign = "center"; g.fillStyle = "#FFD27A"; g.fillText("⚡", LW - 18, Math.min(LH - 30, e.y + 36)); }
-      else if (t < e.ts) { g.fillStyle = "rgba(255,107,125," + (.12 + (Math.sin(t * 22) > 0 ? .2 : 0)).toFixed(2) + ")"; g.fillRect(sx - 26, 0, 52, e.y + 14); g.strokeStyle = "rgba(255,140,150,.9)"; g.lineWidth = 2; g.beginPath(); g.moveTo(sx - 18, e.y + 14); g.lineTo(sx + 18, e.y + 14); g.stroke(); }
-      else { g.strokeStyle = "#F4F7FF"; g.lineWidth = 4; g.beginPath(); let y = 0, x = sx; g.moveTo(x, y); for (let k = 0; y < e.y + 14; k++) { y += 28; x = sx + ((k * 37) % 23) - 11; g.lineTo(x, Math.min(y, e.y + 14)); } g.stroke(); g.globalAlpha = .5; g.drawImage(L.halo, sx - 40, e.y - 26, 80, 80); g.globalAlpha = 1; } }
-    // le vieux chêne : la zone de la branche rougit et l'arbre tremble avant le coup
-    for (const a of S.P.A) { const px = a.x - cam; if (px < -340 || px > LW + 340) continue; chene(g, px, a, t); }
     // les objets
-    const O = S.P.O;
-    for (let i = Math.max(0, S.i0 - 4); i < O.length; i++) { const o = O[i], sx = o.x - cam; if (sx > LW + 90) break; if (sx < -90) continue;
+    const O = S.P.O, vb = vue(t), loin = Math.min(LW + 90, vb + 90);   // derrière la brume opaque, rien à dessiner
+    for (let i = Math.max(0, S.i0 - 4); i < O.length; i++) { const o = O[i], sx = o.x - cam; if (sx > loin) break; if (sx < -90) continue;
       if (o.k === "tour") { g.fillStyle = "#262E5A"; g.fillRect(sx, LH - o.h, o.w, o.h); g.fillStyle = "#3A4580"; g.beginPath(); g.moveTo(sx - 8, LH - o.h); g.lineTo(sx + o.w / 2, LH - o.h - 46); g.lineTo(sx + o.w + 8, LH - o.h); g.fill();
         g.fillStyle = "#1A2046"; g.fillRect(sx + 4, LH - o.h + 6, o.w - 8, 4);
         const f = o.fen; if (f.allumee) { g.drawImage(L.halo, sx + o.w / 2 - 34, f.y - 34, 68, 68); }
@@ -767,9 +788,27 @@
         for (let k = -2; k <= 2; k++) g.drawImage(L.bougie, sx + k * 11 - 5, cy - 26, 10, 26); g.globalAlpha = .6; g.drawImage(L.halo, sx - 40, cy - 50, 80, 80); g.globalAlpha = 1; }
       else if (o.k === "chapeau" && !o.pris) { const cy = 300 + Math.sin(t * 2) * 10; g.drawImage(L.haloP, sx - 26, cy - 26, 52, 52); g.drawImage(L.chapeau, sx - 22, cy - 26); }
       else if (o.k === "courant") courant(g, sx, o, t); }
+    if (vb < LW + 20) brume(J, g, vb, tt);   // 🌫️ la brume (5e nuit et après) cache ce qui vient de loin ; la foudre et le vieux chêne restent visibles par-dessus
+    // la foudre annoncée (colonne qui clignote jusqu'à sa hauteur), puis l'éclair
+    for (const e of S.P.E) { if (t < e.ta || t > e.ts + .3) continue; const sx = e.x - cam;
+      if (t < e.ts && sx - 26 > LW - 14) {   // pas encore à l'écran : un liseré rouge au bord droit, à la hauteur où l'éclair descendra (on le voit venir)
+        g.fillStyle = "rgba(255,107,125," + (.35 + (Math.sin(t * 22) > 0 ? .35 : 0)).toFixed(2) + ")"; g.fillRect(LW - 9, 0, 9, e.y + 14); g.fillRect(LW - 22, e.y + 11, 22, 4);
+        g.font = "800 16px system-ui,sans-serif"; g.textAlign = "center"; g.fillStyle = "#FFD27A"; g.fillText("⚡", LW - 18, Math.min(LH - 30, e.y + 36)); }
+      else if (t < e.ts) { g.fillStyle = "rgba(255,107,125," + (.12 + (Math.sin(t * 22) > 0 ? .2 : 0)).toFixed(2) + ")"; g.fillRect(sx - 26, 0, 52, e.y + 14); g.strokeStyle = "rgba(255,140,150,.9)"; g.lineWidth = 2; g.beginPath(); g.moveTo(sx - 18, e.y + 14); g.lineTo(sx + 18, e.y + 14); g.stroke(); }
+      else { g.strokeStyle = "#F4F7FF"; g.lineWidth = 4; g.beginPath(); let y = 0, x = sx; g.moveTo(x, y); for (let k = 0; y < e.y + 14; k++) { y += 28; x = sx + ((k * 37) % 23) - 11; g.lineTo(x, Math.min(y, e.y + 14)); } g.stroke(); g.globalAlpha = .5; g.drawImage(L.halo, sx - 40, e.y - 26, 80, 80); g.globalAlpha = 1; } }
+    // le vieux chêne : la zone de la branche rougit et l'arbre tremble avant le coup
+    for (const a of S.P.A) { const px = a.x - cam; if (px < -340 || px > LW + 340) continue; chene(g, px, a, t); }
     fantomes(J, g, t, tt);
     if (!(S.inv > 0 && Math.floor(S.inv * 10) % 2)) hibou(g, S.px, S.y, tt, true, null, S.vy, J.appui);
     for (let i = 0; i < S.sac; i++) g.drawImage(L.lettre, S.px - 24 + i * 15, S.y + 16, 14, 10);
+  }
+  /** 🌫️ la brume : un fondu de 60 avant vue(t), opaque au-delà ; des nappes plus claires qui ondulent (tout est pré-dessiné, aucun flou) */
+  function brume(J, g, vb, tt) {
+    const C = "86,95,145", f = couche(J, "brumeF", 120, 64, x => { const d = x.createLinearGradient(0, 0, 120, 0); d.addColorStop(0, "rgba(" + C + ",0)"); d.addColorStop(.5, "rgba(" + C + ",.8)"); d.addColorStop(.75, "rgba(" + C + ",1)"); x.fillStyle = d; x.fillRect(0, 0, 120, 64); });
+    const n = couche(J, "brumeN", 160, 80, x => { x.scale(1, .5); const d = x.createRadialGradient(80, 80, 0, 80, 80, 80); d.addColorStop(0, "rgba(196,204,240,.5)"); d.addColorStop(1, "rgba(196,204,240,0)"); x.fillStyle = d; x.fillRect(0, 0, 160, 160); });
+    const x0 = vb - 60, a = J.reduit ? 0 : tt;
+    g.drawImage(f, x0, 0, 120, LH); g.fillStyle = "rgb(" + C + ")"; g.fillRect(x0 + 119, 0, LW + 40 - x0, LH);
+    for (let i = 0; i < 5; i++) g.drawImage(n, x0 + 10 + ((i * 47 + a * 9) % 110), 40 + i * 120 + Math.sin(a * .7 + i) * 14, 170, 85);
   }
   const TOURS_LOIN = [[20, 210, 40], [80, 260, 52], [150, 190, 34], [205, 300, 46], [270, 230, 30], [330, 330, 40], [420, 240, 50], [500, 280, 38], [560, 200, 44], [640, 250, 36]];
   function chateauLoin(J, g, cam, tt, pal) {
@@ -904,6 +943,7 @@
       ".hib-msg{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 58px);transform:translate(-50%,0) scale(.92);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:4;text-align:center;width:min(90vw,380px);" +
       "font:800 16px/1.3 system-ui,sans-serif;color:#FFE7A3;background:rgba(18,17,42,.82);border:1px solid #3A3768;border-radius:14px;padding:9px 12px}.hib-msg.on{opacity:1;transform:translate(-50%,0) scale(1)}.hib-msg:not(.on){visibility:hidden}" +
       ".hib-msg small{display:block;margin-top:4px;font:600 13px/1.35 system-ui,sans-serif;color:#C9D4FF}" +
+      ".hib-nouv{display:block;width:max-content;margin:0 auto 5px;padding:1px 10px;border-radius:999px;background:#2B2560;border:1px solid #F2C14E;color:#FFE7A3;font:800 12.5px/1.5 system-ui,sans-serif}" +
       ".hib-msg.fin{top:50%;transform:translate(-50%,-50%)!important;pointer-events:auto;display:flex;flex-direction:column;gap:7px;align-items:center;padding:18px 16px;color:#EDEAFF;max-height:calc(100% - 80px);overflow-y:auto}" +
       ".hib-k{font:700 12px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#F2C14E}.hib-n{font:800 54px/1 Georgia,serif;color:#FFE7A3}.hib-env{color:#C9D4FF}" +
       ".hib-bts{display:flex;gap:10px;margin-top:6px}.hib-bts button,.hib-go,.hib-rep{min-width:110px;padding:12px 16px;border-radius:12px;border:1px solid rgba(242,193,78,.6);background:rgba(255,255,255,.06);color:#EDEAFF;font:800 15px system-ui,sans-serif}" +
@@ -932,8 +972,8 @@
   window.__HIB_PILOTE = (niv, graine) => { if (JEU) JEU.auto = niv ? pilote(niv, graine) : null; };   // tests seulement : le pilote automatique prend les commandes
   window.__HIB_PARCOURS = parcours;   // tests seulement : le parcours (le même pour tous)
   window.__HIB_FIN = () => { if (JEU && JEU.S && !JEU.S.fini) finirS(JEU.S, "plumes"); };   // tests seulement : la tournée se termine (dernière plume)
-  window.__HIB_AVANCE = sec => { const S = JEU && JEU.S; if (!S) return; const p = pilote("humain"), fin = S.t + sec; while (!S.fini && S.t < fin) { etape(S, PAS, p(S)); S.ev.length = 0; } };   // tests : le vol avance d'un coup (humain parfait)
+  window.__HIB_AVANCE = (sec, niv) => { const S = JEU && JEU.S; if (!S) return; const p = pilote(niv || "humain"), fin = S.t + sec; while (!S.fini && S.t < fin) { etape(S, PAS, p(S)); S.ev.length = 0; } };   // tests : le vol avance d'un coup (humain parfait)
   window.__HIB_SEGS = segsNuit(1).map(s => ({ k: s.k, t0: s.t0, t1: s.t1 }));
   window.__HIB_MOTEUR = { nouvelleS, etape, simuler, pilote, niveau, montee, segsNuit, camX, nuitDe, debutNuit, dureeNuit, parcours, nouveauP, ajouterNuit, danger, dangerTour, ycTour, segA, segAt, tNuit, rejouerTournee, coderLiv, coderChocs,
-    coderTrace, decoderTrace, finirS, planifier, viser, auDela, volPas, ventA, bornes, NIVEAUX, NUIT, NUIT1, PAS, HX, LW, LH, SEQ, TRACE_DT };
+    coderTrace, decoderTrace, finirS, planifier, viser, auDela, volPas, ventA, bornes, NIVEAUX, NUIT, NUIT1, PAS, HX, LW, LH, SEQ, TRACE_DT, NOUV, nouvDe, vue };
 })();

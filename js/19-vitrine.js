@@ -162,6 +162,7 @@ function htmlMaitreFiche(nom) {
 function nvBulleVus() { try { const o = JSON.parse(stock.get("versus.nvBulle") || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
 function annoncerNouveauxObjets() {
   try {
+    if (typeof f1Apres === "function" && f1Apres(annoncerNouveauxObjets)) return;   // 📬 après la file du 1er
     if (!vitrineActive() || simulation() || apercuSaison()) return;
     const qui = quiEcurie(); if (!qui || document.querySelector(".nv-bulle")) return;
     try { if (VUE_AFFICHEE === "trophees" && jxMode() === "vitrine") return; } catch (e) { }   // v22.09 : déjà dans la Vitrine, pas de bulle par-dessus

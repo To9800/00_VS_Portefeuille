@@ -795,6 +795,7 @@ function ligneHistoire(x, o) { const h = histoireSecret(x.id, o); return x.nom +
 let EXCL_ENVOI = false;
 /** V22 : annonce une fois les exclusifs que le serveur vient de t'attribuer */
 function annoncerExclusifs() {
+  if (typeof f1Apres === "function" && f1Apres(annoncerExclusifs)) return;   // 📬 après la file du 1er
   if (!D || !D.exclusifs || simulation() || apercuSaison() || basesSeules()) return;
   const moi = moiVrai(); if (!moi) return;
   let vus = []; try { vus = JSON.parse(stock.get("versus.exclVus") || "[]"); } catch (e) { vus = []; }
@@ -878,7 +879,8 @@ function distribuerLutin(rp) {
 /** une seule fois par appareil, à la première apparition : la fenêtre d'annonce (même fenêtre que les succès dorés, « revel excl-an »).
  *  Jamais en simulation ni en aperçu admin ; attend qu'aucune autre fenêtre ne soit ouverte (calendrier, cérémonie, règles). Le bouton retour la ferme (fermerFenetreOuverte). */
 function annoncerLutin() {
-  try { if (!lutinOffert() || simulation() || apercuSaison() || (typeof aventApercu === "function" && aventApercu()) || stock.get("versus.lutinVu")) return;
+  try { if (typeof f1Apres === "function" && f1Apres(annoncerLutin)) return;   // 📬 après la file du 1er
+    if (!lutinOffert() || simulation() || apercuSaison() || (typeof aventApercu === "function" && aventApercu()) || stock.get("versus.lutinVu")) return;
     if (document.querySelector(".revel, .regles, .nvs, .av-ov, .av-case, .af3d") || (typeof BA_OUVERTE !== "undefined" && BA_OUVERTE)) return;   // une autre fenêtre : ce sera au prochain affichage du Classement
     stock.set("versus.lutinVu", "1");
     const o = document.createElement("div"); o.className = "revel excl-an lutin-an"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Nouveau départ des jeux de Noël");
@@ -1764,6 +1766,7 @@ function ouvrirPortrait() {
 /* V16.26 · la bulle « Fais ton portrait ! » : une seule fois, pour qui n'a jamais réglé sa tête, à partir du lancement */
 function bullePortrait(essai) {
   try {
+    if (typeof f1Apres === "function" && f1Apres(bullePortrait)) return;   // 📬 après la file du 1er
     if (SOURCE !== "api" || podiumCache() || stock.get("versus.bullePortrait") || document.querySelector(".bulle-portrait")) return;
     const qui = quiEcurie(); if (!qui || !D) return;
     const brut = ((D.ecurie || {})[qui] || {}).equip || {}; if (brut.tete) { stock.set("versus.bullePortrait", "1"); return; }
@@ -1970,6 +1973,7 @@ function tenueAuHasard(qui, e, alea) {
    La porte du garage se lève sur la voiture du pilote ; un toucher ferme. Rien de 2027 : seulement ce qu'on peut faire pendant le tour de chauffe. */
 function teaserEcurie(essai) {
   try {
+    if (typeof f1Apres === "function" && f1Apres(teaserEcurie)) return;   // 📬 après la file du 1er
     if (SOURCE !== "api" || !ecurieOuverte() || saisonJouee() || stock.get("versus.ecurieTeaser") || document.querySelector(".ecu-rev")) return;
     if (typeof podiumCache === "function" && podiumCache()) return;
     const qui = quiEcurie(); if (!qui || !D || !D.personnes.some(p => p.nom === qui)) return;
@@ -1993,6 +1997,7 @@ function teaserEcurie(essai) {
    d'ouverture (sinon : à la prochaine ouverture de l'appli). Rien si le choix est déjà fait à la main ou sans 3D. */
 function affichette3D(essai, libre) {
   try {
+    if (!essai && typeof f1Apres === "function" && f1Apres(affichette3D)) return;   // 📬 après la file du 1er
     essai = essai || 0;
     if (SOURCE !== "api" || stock.get("versus.q3dAffichette") || !window.Piste || !Piste.qualite || document.querySelector(".af3d")) return;
     if (Piste.qualite.choix() !== "auto") { stock.set("versus.q3dAffichette", "1"); return; }   // déjà choisi dans les Réglages : rien à annoncer

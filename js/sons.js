@@ -576,7 +576,7 @@ const SONS = (() => {
   const AMB = { cle: null, calme: 180000, dernier: performance.now(), courseJusqua: 0, pos: {}, chaleur: -1, iv: null };
   const ambBloquee = () => !AMB.cle || !AMBIANCES[AMB.cle] || !actif() || document.visibilityState === "hidden" || performance.now() - AMB.dernier > AMB.calme ||
     performance.now() < AMB.courseJusqua || !!theme || !!moteur || !!(mus && !mus.fini) ||
-    !!document.querySelector(".fc-voile, .ba, .ere-voile");   // une cérémonie (fête de la chauffe, bande-annonce, premier million) a son propre son : l'ambiance attend qu'elle se ferme
+    !!document.querySelector(".ba, .ere-voile");   // une cérémonie (bande-annonce, premier million) a son propre son : l'ambiance attend qu'elle se ferme
   function ambStop(f) {
     if (!amb) return; const M = amb; amb = null; clearInterval(M.iv);
     try { const T = AMBIANCES[M.cle], L = T.longueur * 60 / T.tempo, ici = ((M.c.currentTime - M.t0) + M.depuis) % L, b = 60 / T.tempo;   // la partie suivante, pour la reprise

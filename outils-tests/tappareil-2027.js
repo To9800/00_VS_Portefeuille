@@ -134,7 +134,7 @@ const de = (L, nom) => L.find(x => x.t.includes(nom)) || { ico: "?" };
     await p.locator(".tappareil .mj-tab").screenshot({ path: DOSSIER + "/grand-jeu-tableau-" + (sombre ? "sombre" : "clair") + ".png" });
     ok(!err.length, "tableau du grand jeu : 0 erreur JS", err); await ctx.close();
   }
-  for (const [f, act] of [["js/12-ver.js", "ver"], ["js/13-hibou.js", "hibou"], ["js/14-croquet.js", "croquet"], ["js/15-anneau.js", "anneau"], ["js/16-montagnes.js", "montagnes"], ["js/26-croiseur.js", "croiseur"], ["js/27-coup-de-feu.js", "coupdefeu"]]) {
+  for (const [f, act] of [["js/12-ver.js", "ver"], ["js/13-hibou.js", "hibou"], ["js/14-croquet.js", "croquet"], ["js/15-anneau.js", "anneau"], ["js/16-montagnes.js", "montagnes"], ["js/26-croiseur.js", "croiseur"], ["js/27-coup-de-feu.js", "coupdefeu"], ["js/28-fuite.js", "fuite"]]) {
     const s = lit(f), i = s.indexOf('action: "' + act + '", op: "' + (act === "ver" ? "coup" : "partie") + '"'), bout = i < 0 ? "" : s.slice(i, s.indexOf("\n", i));
     ok(/app: typeof appareilJeu === "function" \? appareilJeu\(\) : ""/.test(bout), f + " : la partie part avec l'appareil (app)", bout.slice(0, 160));
   }

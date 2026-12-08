@@ -16,6 +16,7 @@
    Lancer depuis la racine : python3 -m http.server 9001 &  PORT=9001 node outils-tests/tavent2027.js   (APP_SCRIPTS=… pour comparer au serveur) */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), vm = require("vm");
 const SECTIONS = process.env.SECTIONS ? process.env.SECTIONS.split(",").map(Number) : null, faire = n => !SECTIONS || SECTIONS.includes(n);
+const SEULS = process.env.JEUXR ? process.env.JEUXR.split(",") : null;   // JEUXR=portails : les robots d'un seul jeu
 const PORT = process.env.PORT || 9001, CAP = process.env.CAPTURES || "", PARTIES = +(process.env.PARTIES || 8);
 const FA_CHRONO = ["poing", "ecussons"];
 const JEUX = { portails: 2, marteau: 7, fragments: 13, poing: 14, ecussons: 15, gemme: 18, sequence: 19, toile: 21 };
@@ -159,15 +160,15 @@ const med = l => { const t = l.slice().sort((a, b) => a - b); return t[Math.floo
   /* ---------- 1. les robots ---------- */
   if (faire(1)) { const { ctx, p, err } = await page(b, { quand: "2026-12-08T20:00:00", session: { role: "perso", nom: "Kévin" } });
     await charger(p); await p.evaluate(installer);
-    for (const id of ["portails", "fragments", "toile"]) {
+    for (const id of ["portails", "fragments", "toile"].filter(j => !SEULS || SEULS.includes(j))) {
       const r = []; for (let g = 1; g <= PARTIES * 2; g++) r.push(await p.evaluate(([id, g]) => simFa(id, "parfait", g, 60, true), [id, g]));
       const pertes = r.filter(x => x.perte !== null && x.perte < 45);
       ok(!pertes.length, "🤖 " + id + " : l'humain parfait (0,25 s pour voir, un geste par 0,18 s) ne perd aucune vie avant 45 s (" + r.length + " parties, parcours variés)", pertes.slice(0, 3)); }
     const tab = []; let fini = true; const pasFini = [];
-    for (const id of Object.keys(JEUX)) { const lig = [id];
+    for (const id of Object.keys(JEUX).filter(j => !SEULS || SEULS.includes(j))) { const lig = [id];
       for (const pr of ["debutant", "moyen", "bon", "parfait"]) { const r = []; for (let g = 1; g <= PARTIES; g++) r.push(await p.evaluate(([id, pr, g]) => simFa(id, pr, g, 900, false), [id, pr, g]));
         if (pr !== "parfait" && r.some(x => !x.fin)) { fini = false; pasFini.push(id + "/" + pr + " : " + r.filter(x => !x.fin).map(x => x.t + " s, " + x.score).join(" ; ")); }
-        lig.push(med(r.map(x => x.t)) + " s → " + med(r.map(x => x.score))); }
+        lig.push(med(r.map(x => x.t)) + " s → " + med(r.map(x => x.score)) + (pr === "parfait" ? "" : " (max " + Math.max(...r.map(x => x.t)) + " s)")); }
       tab.push(lig); }
     console.log("\n  jeu        | débutant (durée → score) | moyen | bon | parfait   (médianes de " + PARTIES + " parties)");
     tab.forEach(l => console.log("  " + l[0].padEnd(10) + " | " + l.slice(1).join(" | ")));

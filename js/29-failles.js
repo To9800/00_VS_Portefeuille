@@ -258,9 +258,27 @@ function faEcuToucher(G, x, y, t) { if (t !== "down") return; const S = G.s; if 
     if (a.id === b.id) { a.ok = b.ok = true; S.sel = []; G.son("ok"); if (S.k.every(z => z.ok)) { G.score = avChrono(G); G.finir(); } } else S.att = .7; } }
 
 const FA_FMT_S = s => s.toFixed(1).replace(".", ",") + " s";
+/** 🌀 les portails : le moteur des boules de neige de Noël 2026 (même parcours, même garantie « toujours faisable »), mais qui ne plafonne plus après
+ *  1 min (08/12/2026, coordination : un bon joueur doit finir par perdre, vers 1 min 30 - 2 min 30) : les intrus restent de moins en moins longtemps
+ *  dehors et sortent de plus en plus souvent. Avant 60 s : exactement le jeu de Noël. Un intrus n'est lancé que s'il reste touchable par un humain
+ *  parfait (0,25 s pour voir, un geste par 0,18 s ; avFile) : sinon c'est le chat. L'Avent 2026 (JEUX_AVENT.boules) ne change pas. */
+const FA_PORT = { t0: 60, vieMin: .4, vieK: .006, gapMin: .26, gapK: .004 };
+function faPortVie(tn) { return tn < FA_PORT.t0 ? Math.max(.6, 1.4 - tn * .012) : Math.max(FA_PORT.vieMin, .68 - (tn - FA_PORT.t0) * FA_PORT.vieK); }
+function faPortEcart(tn) { return tn < FA_PORT.t0 ? .4 : Math.max(FA_PORT.gapMin, .4 - (tn - FA_PORT.t0) * FA_PORT.gapK); }
+function faPortailsMaj(G, dt) { const S = G.s; S.p -= dt;
+  S.tr.forEach(t => { if (!t.type) return; t.vie -= dt; t.h = avBorne(t.vie > .15 ? t.h + dt * 6 : t.h - dt * 6, 0, 1);
+    if (t.vie <= 1e-6) { if (t.type === "lutin" && !t.touche) G.perdre(true); t.type = ""; } });
+  while (S.p <= 0) { const tn = G.t + S.p, libres = S.tr.filter(t => !t.type && !(t.res + .45 > tn + 1e-6));
+    if (libres.length) { const t = libres[Math.floor(G.rp() * libres.length)], vie = faPortVie(tn); let type = G.rp() < Math.min(.6, .2 + tn * .001) ? "renne" : "lutin";
+      if (type === "lutin" && (tn - (S.dl ?? -9) < faPortEcart(tn) || !avFile(S.pl, tn, [tn + .05 + AV_REACTION, tn + vie - .04]))) type = "renne";
+      if (type === "lutin") S.dl = tn;
+      t.type = type; t.res = tn + vie; t.vie = t.res - G.t; t.t0 = tn; t.h = 0; t.touche = false; }
+    S.p += Math.max(tn < FA_PORT.t0 ? .3 : .24, (tn < FA_PORT.t0 ? .8 - tn * .011 : .3 - (tn - FA_PORT.t0) * .0006)) * (.75 + G.rp() * .5); }
+  S.spl.forEach(s => s.v -= dt); S.spl = S.spl.filter(s => s.v > 0); }
 const FA_DEFS = {
   portails: { base: "boules", nom: "Les portails", ico: "🌀", unite: "intrus", fmt: v => Math.round(v) + " intrus", vies: true, parcours: true, monde: 2,
     regle: "Touche les intrus qui sortent des portails, jamais le chat.",
+    maj: faPortailsMaj,
     aide: "Touche les intrus avant qu'ils ne repartent. 3 vies : un intrus qui s'échappe ou le chat touché en coûte une. Ça accélère !",
     dessin(G, c, dt) { const S = G.s; faFond(G, c, "portails");
       S.tr.forEach((t, i) => {

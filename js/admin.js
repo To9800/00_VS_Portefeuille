@@ -64,6 +64,7 @@ function htmlApercus() {
   if (apercuVisible("sem1")) h += '<div class="adm-etiq">🎯 Petit jeu du mois</div>' + admTuile('data-basem="1"', "🎯", "Les petits jeux de 2027", "un par mois (dès le 8), ceux qui sont prêts, jouables : rien n'est envoyé",
     '<em class="fin">→ ' + sortieApercu("sem1") + "<small>fin " + finLisible("sem1") + "</small></em>");
   if (apercuVisible("votenoel")) h += '<div class="adm-etiq">🎄 Noël 2026</div>' + admTuile('data-bavn="1"', "🗳️", "Le jeu de Noël préféré", "le vote du 25 au 31 décembre : 16 duels entre les 17 jeux de Noël ; rien n'est envoyé", '<em class="fin">→ 25/12<small>résultats 1/1</small></em>');
+  if (apercuVisible("failles")) h += '<div class="adm-etiq">🌀 Avent 2027</div>' + admTuile('data-bafailles="1"', "🌀", "La guerre des Failles", "le calendrier de décembre 2027 et les jeux déjà construits, jouables : rien n'est envoyé", '<em class="fin">→ ' + sortieApercu("failles") + "<small>fin " + finLisible("failles") + "</small></em>");   // js/29-failles.js
   h += '<div class="adm-etiq">🏆 Fin de saison</div>' + admTuile('data-baaw="1"', "🏆", "Versus Awards 2027", "le vote du 15 décembre 2027 : cartes 2D et 3D, petit jeu de l'année ; rien n'est envoyé", '<em class="fin">→ 15/12/27<small>fin 31/12/27</small></em>');
   if (janv.length) h += '<div class="adm-etiq">📅 ' + (avant ? "Avant le 1<sup>er</sup> janvier" : "Sortis en janvier") + "</div>" + janv.map(a => admTuile(a[1] + '="1"', a[2], a[3], a[4],
     '<em class="fin">→ ' + sortieApercu(a[0]) + "<small>fin " + finLisible(a[0]) + "</small></em>")).join("");
@@ -191,6 +192,7 @@ function brancherBlocAdmin(blk) {
     else if (ds.baaw) admLancer("", () => ouvrirAwards({ apercu: true }));   // 🏆 js/22-awards.js
     else if (ds.basem) admLancer("sem1", () => { if (typeof apercuSemaine === "function") apercuSemaine(); });   // 🎯 js/17-semaine.js
     else if (ds.baavent) admLancer("avent", () => { if (typeof apercuAvent === "function") apercuAvent(); });
+    else if (ds.bafailles) admLancer("failles", () => chargerFailles(() => apercuFailles()));   // 🌀 js/29-failles.js (chargé à la demande)
     else if (ds.batres) admLancer("", ouvrirApercuTresor);
     else if (ds.baunique) admLancer("", () => ceremonieUnique({ nom: (D.premierMillion && D.premierMillion.nom) || moiVrai() || "Toi", apercu: true }));   // v21.86 · 👑 js/8-eredor-demarrage.js
     else if (ds.etape) $("#reglages").hidden = true;   // la fenêtre de la règle s'ouvre ensuite (js/5-plateau.js, écouteur de la page)
@@ -229,3 +231,9 @@ function majBlocAdmin() {
   if (r) setTimeout(() => ouvrirReglages("regl-adm"), 300);   // après un changement de mode : on revient sur le bloc (données du serveur arrivées)
 }
 if (typeof D !== "undefined" && D) majBlocAdmin();   // la copie locale s'est affichée avant le chargement de ce fichier
+/** 🌀 la guerre des Failles (Avent 2027) : son fichier se charge à la demande (jamais au démarrage, jamais chez un joueur avant son ouverture) */
+function chargerFailles(apres) { try { if (typeof faOuvrir === "function") { apres(); return; } if (window.__faCharge) return; window.__faCharge = true;
+  const s = document.createElement("script"); s.src = "js/29-failles.js?v=" + encodeURIComponent((self.VERSUS_VERSION || {}).app || "");
+  s.onload = () => { try { apres(); } catch (e) { console.error(e); } };
+  s.onerror = () => { window.__faCharge = false; try { toast("La guerre des Failles ne répond pas : vérifie ta connexion et réessaie."); } catch (e) { } };
+  document.head.appendChild(s); } catch (e) { /* jamais bloquant */ } }

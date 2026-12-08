@@ -1,0 +1,681 @@
+/* Versus · 🌀 LA GUERRE DES FAILLES : le calendrier de l'Avent de décembre 2027 (Théo, 08/12/2026 : taille complète, construit du plus simple au
+   plus compliqué, publié petit à petit en APERÇU ADMIN, Théo valide au fur et à mesure ; visuel « Les Failles v2 » validé).
+   ------------------------------------------------------------------------------------------------------------
+   · 24 failles du 1er au 24 décembre 2027 ; chaque faille s'ouvre le jour même (le serveur tranche, heure de Paris), derrière : un monde et son défi.
+     Chaque faille ouverte fissure le masque du Fléau (notre grand méchant, dessiné par nous) ; le 24, il se réveille (combat final, à construire).
+   · Héros et décors ORIGINAUX, dessinés ici (aucun personnage, nom, logo ni costume d'un film ou d'une BD).
+   · Ce fichier est chargé À LA DEMANDE (chargerFailles, js/admin.js) : rien au démarrage de l'appli, rien chez un joueur.
+   · Les jeux rejouables des étapes 1 et 2 sont des HABILLAGES des jeux de Noël 2026 (JEUX_AVENT, js/10-avent.js, jamais modifié) : même moteur
+     (init, maj, toucher, même difficulté, même « toujours faisable »), nouveau dessin et nouveaux mots. Quatre jeux ont leur propre petit
+     moteur reprenant celui de Noël : le poing (la course des bonshommes, autres mots), les écussons (memory à 8 paires au lieu de 6).
+   · Anti-triche comme l'Avent 2026 (serveur app_scripts/versus/Failles.js) : jeton de départ au toucher de « Jouer », record envoyé avec sa
+     durée, bornes et vitesse plausibles vérifiées au serveur. FA_JEUX_CASES = les jeux et leur case, les mêmes qu'au serveur (VS_FA_JEUX, testé).
+   · Ouvert aux joueurs seulement quand FA_JOUEURS = true (après l'OK de Théo sur captures) ET en décembre 2027. Avant : aperçu admin
+     (double sécurité apercuAutorise + apercuVisible("failles")), toutes les failles construites jouables, rien n'est gardé ni envoyé.
+   Tests : outils-tests/tavent2027.js ; serveur : app_scripts/outils/tester-failles.js */
+"use strict";
+const FA = { debut: 20271201, fin: 20271231, derniere: 24 };
+let FA_JOUEURS = false;   // ⚠️ false tant que Théo n'a pas validé sur captures (comme AW_JOUEURS)
+let FA_APERCU = false;
+/** les jeux construits et leur case (le même tableau qu'au serveur, VS_FA_JEUX ; contrôlé par app_scripts/outils/tester-failles.js) */
+const FA_JEUX_CASES = { portails: 2, marteau: 7, fragments: 13, poing: 14, ecussons: 15, gemme: 18, sequence: 19, toile: 21 };
+/** les jours des événements cosmiques (cadre or et rouge ; proposés 4 · 8 · 12 · 16 · 20, et le 24 : à confirmer par Théo) */
+const FA_EVTS = [4, 8, 12, 16, 20];
+/** le monde de chaque faille : [nom, couleur du filet] (toutes différentes) */
+const FA_MONDES = [null, ["glace", "#6FD3FF"], ["désert", "#F5B041"], ["jungle", "#2FD06A"], ["néon", "#FF3DCB"], ["lave", "#FF4B1F"], ["océan", "#2E9BFF"],
+  ["cosmos", "#B57BFF"], ["ville néon", "#FF5FD8"], ["marais", "#A6D83C"], ["cristal", "#7FFFE0"], ["braise", "#FF8A3D"], ["aurore", "#5CFFB0"],
+  ["givre", "#CFEFFF"], ["corail", "#FF6F91"], ["sable rouge", "#E0703F"], ["orage", "#8FA0FF"], ["toxique", "#C6FF3A"], ["améthyste", "#D06BFF"],
+  ["abysse", "#22D3D3"], ["soleil", "#FFE14A"], ["rouille", "#D08850"], ["plasma", "#FF7BF2"], ["émeraude", "#18D48A"], ["nuit polaire", "#6F8FFF"]];
+/** l'ordre des 23 portails dans la grille (le 24 est à part, en bas) : celui de la maquette validée */
+const FA_ORDRE = [7, 15, 1, 20, 11, 4, 18, 23, 9, 2, 13, 22, 5, 17, 10, 14, 8, 3, 19, 21, 12, 6, 16];
+const FA_JEU_DU = Object.fromEntries(Object.entries(FA_JEUX_CASES).map(([id, n]) => [n, id]));
+
+/* ---------- l'heure (celle du serveur dès qu'il a répondu, comme l'Avent et les petits jeux) ---------- */
+function faNum() { try { if (typeof semNum === "function") return semNum(); } catch (e) { } return typeof aventNum === "function" ? aventNum() : 0; }
+function faPeriode() { const n = faNum(); return n >= FA.debut && n <= FA.fin; }
+function faJourDec() { return faPeriode() ? faNum() % 100 : 0; }
+function faJour() { const j = faJourDec(); return j >= 1 && j <= FA.derniere ? j : 0; }
+function faFige() { return faNum() > 20271224; }
+function faApercu() { try { return FA_APERCU && apercuVisible("failles") && apercuAutorise(); } catch (e) { return false; } }
+function faPourJoueurs() { return FA_JOUEURS === true && faPeriode(); }
+function faLire(k, def) { try { const v = JSON.parse(stock.get(k) || "null"); return v && typeof v === "object" ? v : def; } catch (e) { return def; } }
+function faOuvertes() { const l = (faLire("versus.faOuvertes", []) || []).filter(n => Number.isInteger(n) && n >= 1 && n <= 24);
+  (FA_SRV && Array.isArray(FA_SRV.cases) ? FA_SRV.cases : []).forEach(n => { if (!l.includes(n)) l.push(n); }); return l; }
+/** jouable : en aperçu, toute faille construite ; sinon la faille du jour, ou une faille déjà ouverte (rejouable jusqu'au 24) */
+function faOuvrable(n) { return n >= 1 && n <= 24 && (faApercu() ? !!FA_JEU_DU[n] : faPeriode() && (n === faJour() || faOuvertes().includes(n))); }
+function faManquee(n) { return !faApercu() && n >= 1 && n <= 24 && n < faJourDec() && !faOuvertes().includes(n); }
+function faRecords() { return faLire("versus.faRecords", {}) || {}; }
+
+/* ---------- le serveur (Failles.js) : jamais en aperçu ni en simulation ---------- */
+let FA_SRV = null;
+function faEnLigne() { try { return !faApercu() && !simulation() && faPourJoueurs() && SOURCE === "api"; } catch (e) { return false; } }
+async function faCharger() {
+  if (!faEnLigne()) return; let r = null; try { r = await posterAdmin({ action: "failles", op: "etat" }, 15000); } catch (e) { r = null; }
+  if (r && r.ok && r.ouvert) { FA_SRV = r; faCalerRecords(r); faEnvoyerFile(); faRedessiner(); }
+}
+/** mes records = ceux du serveur (il tranche) */
+function faCalerRecords(r) { if (!r || !r.mes) return; const R = faRecords(); Object.keys(r.mes).forEach(k => { if (FA_DEFS[k]) R[k] = r.mes[k]; }); stock.set("versus.faRecords", JSON.stringify(R)); }
+function faRedessiner() { document.querySelectorAll(".fa-ov").forEach(o => { if (o.redessiner) o.redessiner(); }); document.querySelectorAll(".fa-case .fa-clas[data-jeu]").forEach(z => { z.innerHTML = faHtmlClassement(z.dataset.jeu); }); }
+/** la faille du jour ouverte : le serveur la note (le jour même seulement) */
+async function faNoterCase(n) {
+  const l = faLire("versus.faOuvertes", []); if (!l.includes(n)) { l.push(n); stock.set("versus.faOuvertes", JSON.stringify(l)); }
+  if (!faEnLigne()) return; let r = null; try { r = await posterAdmin({ action: "failles", op: "case", jour: n }, 15000); } catch (e) { r = null; }
+  if (r && r.ok && r.ouvert !== false) { FA_SRV = r; faRedessiner(); if (r.accepte === false && r.message) try { toast(r.message); } catch (e) { } }
+}
+/** les records pas encore arrivés (pas de réseau à la fin de la partie) repartent tout seuls */
+async function faEnvoyerFile() {
+  const F = faLire("versus.faFile", {}); for (const id of Object.keys(F)) { const x = F[id]; if (!x || !FA_DEFS[id]) { delete F[id]; continue; }
+    const r = await faPoster(id, x); if (r.ok || r.refus) delete F[id]; else break; }
+  stock.set("versus.faFile", JSON.stringify(F));
+}
+async function faPoster(id, x) {
+  let r = null; try { r = await posterAdmin({ action: "failles", op: "score", jeu: id, score: x.score, jeton: x.jeton, duree: x.duree }, 20000); } catch (e) { r = null; }
+  if (r && r.ok) { FA_SRV = r; faCalerRecords(r); faRedessiner(); return { ok: true, message: r.message }; }
+  if (!r || r.erreur === "reseau" || r.erreur === "occupe" || !r.erreur) return { ok: false };
+  return { refus: true, message: r.message || "Score refusé par le serveur." };
+}
+
+/* ---------- 🎨 les dessins (canvas 320 × 400, tout à nous : formes simples, aucun flou ni ombre à chaque image) ---------- */
+const FA_TOILES = {};
+/** un fond fixe (dégradé, nébuleuses, étoiles) dessiné UNE fois hors écran, puis recopié à chaque image */
+function faFondCache(k, dessin) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1), cle = k + "@" + dpr; if (FA_TOILES[cle]) return FA_TOILES[cle];
+  const cv = document.createElement("canvas"); cv.width = 320 * dpr; cv.height = 400 * dpr; const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); dessin(c); return (FA_TOILES[cle] = cv);
+}
+function faAlea(g) { let a = g >>> 0 || 1; return () => { a = (Math.imul(a, 1664525) + 1013904223) >>> 0; return a / 4294967296; }; }
+function faCosmos(c, haut, bas, neb) {
+  const g = c.createLinearGradient(0, 0, 0, 400); g.addColorStop(0, haut); g.addColorStop(1, bas); c.fillStyle = g; c.fillRect(0, 0, 320, 400);
+  (neb || []).forEach(([x, y, r, col]) => { const n = c.createRadialGradient(x, y, 0, x, y, r); n.addColorStop(0, col); n.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = n; c.fillRect(x - r, y - r, 2 * r, 2 * r); });
+  const r = faAlea(77); for (let i = 0; i < 70; i++) { const x = r() * 320, y = r() * 400, s = .5 + r() * 1.2; c.globalAlpha = .35 + r() * .6; c.fillStyle = r() < .2 ? "#9AF0FF" : r() < .3 ? "#FFB8EE" : "#fff"; c.beginPath(); c.arc(x, y, s, 0, 7); c.fill(); }
+  c.globalAlpha = 1;
+}
+/** quelques étoiles qui scintillent par-dessus le fond (rien si « réduire les animations ») */
+function faScintille(G, c) { if (reduit) return; const r = faAlea(5); for (let i = 0; i < 10; i++) { const x = r() * 320, y = r() * 300, p = r() * 6; c.globalAlpha = .25 + .55 * (.5 + .5 * Math.sin(G.horloge * 2.2 + p)); c.fillStyle = "#fff"; c.fillRect(x - .9, y - .9, 1.8, 1.8); } c.globalAlpha = 1; }
+function faFond(G, c, k) {
+  const F = {
+    portails: () => faFondCache("portails", x => { faCosmos(x, "#12062E", "#2A0F4F", [[60, 60, 140, "rgba(255,61,203,.22)"], [270, 110, 120, "rgba(52,230,255,.16)"]]);
+      const s = x.createLinearGradient(0, 140, 0, 400); s.addColorStop(0, "#2A1458"); s.addColorStop(1, "#140A30"); x.fillStyle = s; x.fillRect(0, 140, 320, 260);
+      x.strokeStyle = "rgba(52,230,255,.22)"; x.lineWidth = 1; for (let i = 0; i < 9; i++) { const y = 140 + Math.pow(i / 8, 1.8) * 260; x.beginPath(); x.moveTo(0, y); x.lineTo(320, y); x.stroke(); }
+      for (let i = -8; i <= 8; i++) { x.beginPath(); x.moveTo(160 + i * 12, 140); x.lineTo(160 + i * 70, 400); x.stroke(); }
+      x.strokeStyle = "rgba(255,61,203,.55)"; x.lineWidth = 2; x.beginPath(); x.moveTo(0, 140); x.lineTo(320, 140); x.stroke();
+      // le fond des 6 portails (fixes) est dessiné une fois pour toutes : plus de dégradé recréé à chaque image (fluidité, Firefox Android)
+      [[60, 200], [160, 200], [260, 200], [60, 320], [160, 320], [260, 320]].forEach(([px, py], i) => faPortailSol(x, px, py + 4, 46, 15, i, false)); }),
+    fragments: () => faFondCache("fragments", x => { faCosmos(x, "#05030F", "#1A0830", [[160, 360, 220, "rgba(255,61,203,.18)"], [60, 80, 120, "rgba(110,60,220,.18)"]]); }),
+    toile: () => faFondCache("toile", x => { faCosmos(x, "#1A0636", "#3A0B3E", [[160, 40, 160, "rgba(52,230,255,.14)"], [40, 300, 140, "rgba(255,61,203,.2)"]]);
+      const r = faAlea(9); x.fillStyle = "#12042A"; for (let i = 0; i < 12; i++) { const w = 18 + r() * 22, h = 40 + r() * 110, px = i * 28 - 6; x.fillRect(px, 400 - h, w, h); }
+      x.fillStyle = "rgba(52,230,255,.5)"; for (let i = 0; i < 60; i++) x.fillRect(r() * 320, 300 + r() * 100, 2, 2); }),
+    poing: () => faFondCache("poing", x => { faCosmos(x, "#160A30", "#2B1450", [[280, 220, 160, "rgba(255,61,203,.2)"]]);
+      x.fillStyle = "rgba(255,255,255,.05)"; x.fillRect(0, 100, 320, 250); }),
+    ecussons: () => faFondCache("ecussons", x => { faCosmos(x, "#0E0826", "#22124A", [[160, 200, 220, "rgba(181,123,255,.16)"]]); }),
+    gemme: () => faFondCache("gemme", x => { faCosmos(x, "#100726", "#2A0F48", [[160, 250, 170, "rgba(208,107,255,.22)"]]);
+      x.fillStyle = "#3A2A5C"; x.fillRect(14, 268, 292, 14); x.fillStyle = "#5A4686"; x.fillRect(14, 266, 292, 4); x.fillStyle = "#24183C"; x.fillRect(30, 282, 12, 80); x.fillRect(278, 282, 12, 80); }),
+    sequence: () => faFondCache("sequence", x => { faCosmos(x, "#03101C", "#0C2A3A", [[160, 110, 150, "rgba(34,211,211,.2)"]]); }),
+    marteau: () => faFondCache("marteau", x => { faCosmos(x, "#1C0A14", "#3A1410", [[160, 420, 260, "rgba(255,120,40,.28)"], [250, 60, 110, "rgba(255,61,203,.14)"]]); })
+  };
+  c.drawImage(F[k](), 0, 0, 320, 400); faScintille(G, c);
+}
+/** un portail ovale au sol : le bord arrière (avant ce qui en sort) ou le bord avant (après) */
+function faPortailSol(c, x, y, rx, ry, phase, avant, t) {
+  if (!avant) { const g = c.createRadialGradient(x, y, 2, x, y, rx); g.addColorStop(0, "#FFFFFF"); g.addColorStop(.25, "#B57BFF"); g.addColorStop(.7, "#3A0F6E"); g.addColorStop(1, "#12062A");
+    c.fillStyle = g; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fill(); }
+  c.lineWidth = 4; c.strokeStyle = avant ? "#34E6FF" : "#FF3DCB"; c.beginPath(); c.ellipse(x, y, rx, ry, 0, avant ? 0 : Math.PI, avant ? Math.PI : 2 * Math.PI); c.stroke();
+  if (avant && !reduit) { c.strokeStyle = "rgba(255,201,74,.9)"; c.lineWidth = 2; const a = (t || 0) * 2 + phase; c.beginPath(); c.ellipse(x, y, rx + 4, ry + 3, 0, a, a + .9); c.stroke(); }
+}
+/** 👾 un intrus d'un autre monde : corps d'ombre violet, cornes, un grand œil jaune, sourire pointu */
+function faIntrus(c, x, y, s, k) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = "#FF3DCB"; c.beginPath(); c.moveTo(-14, -14); c.lineTo(-20, -30); c.lineTo(-6, -19); c.moveTo(14, -14); c.lineTo(20, -30); c.lineTo(6, -19); c.fill();
+  c.fillStyle = k % 2 ? "#5B2A9E" : "#4A1F86"; c.beginPath(); c.ellipse(0, 0, 19, 22, 0, 0, 7); c.fill();
+  c.fillStyle = "#7A45C8"; c.beginPath(); c.ellipse(0, 9, 11, 10, 0, 0, 7); c.fill();
+  c.strokeStyle = "#2A0F55"; c.lineWidth = 4; c.lineCap = "round"; c.beginPath(); c.moveTo(-17, 4); c.lineTo(-26, -6); c.moveTo(17, 4); c.lineTo(26, -6); c.stroke();
+  c.fillStyle = "#FFE14A"; c.beginPath(); c.ellipse(0, -6, 9, 8, 0, 0, 7); c.fill();
+  c.fillStyle = "#1A0A2E"; c.beginPath(); c.ellipse(0, -6, 2.2, 6, 0, 0, 7); c.fill();
+  c.fillStyle = "#fff"; c.beginPath(); c.moveTo(-8, 8); for (let i = 0; i < 4; i++) { c.lineTo(-6 + i * 4, 13); c.lineTo(-4 + i * 4, 8); } c.closePath(); c.fill();
+  c.restore();
+}
+/** 🐈 le chat de la passeuse de portails (ne jamais le toucher) : tête ronde orange, oreilles, museau blanc, yeux verts */
+function faChat(c, x, y, s) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = "#F08A2C"; c.beginPath(); c.moveTo(-16, -8); c.lineTo(-14, -28); c.lineTo(-3, -16); c.moveTo(16, -8); c.lineTo(14, -28); c.lineTo(3, -16); c.fill();
+  c.beginPath(); c.ellipse(0, -2, 19, 17, 0, 0, 7); c.fill();
+  c.fillStyle = "#FFC2D6"; c.beginPath(); c.moveTo(-12, -14); c.lineTo(-12, -23); c.lineTo(-6, -15); c.moveTo(12, -14); c.lineTo(12, -23); c.lineTo(6, -15); c.fill();
+  c.fillStyle = "#C25E12"; c.fillRect(-3, -18, 2, 7); c.fillRect(1, -18, 2, 7);
+  c.fillStyle = "#FFF4E6"; c.beginPath(); c.ellipse(0, 7, 10, 7, 0, 0, 7); c.fill();
+  c.fillStyle = "#2EC46B"; c.beginPath(); c.ellipse(-7, -4, 3.4, 4.2, 0, 0, 7); c.ellipse(7, -4, 3.4, 4.2, 0, 0, 7); c.fill();
+  c.fillStyle = "#111"; c.fillRect(-7.6, -7, 1.4, 6); c.fillRect(6.4, -7, 1.4, 6);
+  c.fillStyle = "#FF6F91"; c.beginPath(); c.moveTo(-2.5, 3); c.lineTo(2.5, 3); c.lineTo(0, 6); c.fill();
+  c.strokeStyle = "rgba(60,30,10,.7)"; c.lineWidth = 1; c.beginPath(); [-1, 1].forEach(d => { c.moveTo(d * 6, 6); c.lineTo(d * 20, 3); c.moveTo(d * 6, 8); c.lineTo(d * 20, 9); }); c.stroke();
+  c.restore();
+}
+/** 💠 un fragment de monde (cristal à facettes) ; col = une des 3 couleurs */
+const FA_CRISTAUX = [["#34E6FF", "#B6F7FF", "#0A6F8A"], ["#FF3DCB", "#FFB8EE", "#8A0F68"], ["#B57BFF", "#E2CCFF", "#4A2390"]];
+function faCristal(c, x, y, r, k, a) {
+  const C = FA_CRISTAUX[k % 3]; c.save(); c.translate(x, y); c.rotate(a || 0);
+  c.globalAlpha = .28; c.fillStyle = C[0]; c.beginPath(); c.arc(0, 0, r * 1.45, 0, 7); c.fill(); c.globalAlpha = 1;
+  c.fillStyle = C[0]; c.beginPath(); c.moveTo(0, -r * 1.15); c.lineTo(r * .75, 0); c.lineTo(0, r * 1.15); c.lineTo(-r * .75, 0); c.closePath(); c.fill();
+  c.fillStyle = C[1]; c.beginPath(); c.moveTo(0, -r * 1.15); c.lineTo(r * .75, 0); c.lineTo(0, -r * .1); c.closePath(); c.fill();
+  c.fillStyle = C[2]; c.beginPath(); c.moveTo(0, r * 1.15); c.lineTo(-r * .75, 0); c.lineTo(0, r * .1); c.closePath(); c.fill();
+  c.strokeStyle = "#fff"; c.lineWidth = 1.4; c.beginPath(); c.moveTo(0, -r * 1.15); c.lineTo(r * .75, 0); c.lineTo(0, r * 1.15); c.lineTo(-r * .75, 0); c.closePath(); c.stroke();
+  c.restore();
+}
+/** ⭐ une étoile d'or (vaut 3) */
+function faEtoile(c, x, y, r, a) {
+  c.save(); c.translate(x, y); c.rotate(a || 0);
+  c.globalAlpha = .3; c.fillStyle = "#FFC94A"; c.beginPath(); c.arc(0, 0, r * 1.5, 0, 7); c.fill(); c.globalAlpha = 1;
+  c.fillStyle = "#FFC94A"; c.strokeStyle = "#FFF4C2"; c.lineWidth = 1.6; c.beginPath();
+  for (let i = 0; i < 10; i++) { const rr = i % 2 ? r * .48 : r * 1.12, t = i * Math.PI / 5 - Math.PI / 2; c.lineTo(Math.cos(t) * rr, Math.sin(t) * rr); } c.closePath(); c.fill(); c.stroke();
+  c.restore();
+  c.fillStyle = "#7A4A00"; c.font = "900 " + Math.round(r * .9) + "px Saira, system-ui, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("3", x, y + 1);
+}
+/** 💣 une bombe du Fléau : sphère noire, cœur rouge, mèche qui crépite */
+function faBombe(c, x, y, r, t) {
+  c.fillStyle = "#16101F"; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+  c.strokeStyle = "#FF3B4E"; c.lineWidth = 2; c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke();
+  c.fillStyle = "#FF3B4E"; c.beginPath(); c.moveTo(x - 4, y - 2); c.lineTo(x + 4, y - 2); c.lineTo(x, y + 5); c.closePath(); c.fill();
+  c.strokeStyle = "#C9A86A"; c.lineWidth = 2; c.beginPath(); c.moveTo(x + r * .6, y - r * .7); c.quadraticCurveTo(x + r, y - r * 1.4, x + r * 1.3, y - r * 1.2); c.stroke();
+  c.fillStyle = (Math.floor((t || 0) * 12) % 2) ? "#FFE14A" : "#FF8A3D"; c.beginPath(); c.arc(x + r * 1.3, y - r * 1.2, 3, 0, 7); c.fill();
+}
+/** 🛡️ un écusson de héros (memory) : 8 symboles et 8 couleurs, jamais la couleur seule (daltoniens : la forme change aussi) */
+const FA_ECUS = [["#4C9AFF", "étoile"], ["#FF8A3D", "marteau"], ["#B57BFF", "toile"], ["#E63946", "poing"], ["#2FD3FF", "spirale"], ["#F4B400", "éclair"], ["#FF4FC8", "flamme"], ["#2EC46B", "aile"]];
+function faEcusson(c, x, y, s, k) {
+  const [col] = FA_ECUS[k]; c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = col; c.strokeStyle = "#12062A"; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-22, -24); c.lineTo(22, -24); c.lineTo(22, 2); c.quadraticCurveTo(20, 20, 0, 28); c.quadraticCurveTo(-20, 20, -22, 2); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = "rgba(255,255,255,.25)"; c.fillRect(-20, -22, 40, 8);
+  c.fillStyle = "#fff"; c.strokeStyle = "#fff"; c.lineWidth = 3.4; c.lineCap = "round"; c.lineJoin = "round"; c.beginPath();
+  if (k === 0) { for (let i = 0; i < 10; i++) { const r = i % 2 ? 5 : 12, t = i * Math.PI / 5 - Math.PI / 2; c.lineTo(Math.cos(t) * r, Math.sin(t) * r + 2); } c.closePath(); c.fill(); }
+  else if (k === 1) { c.fillRect(-11, -10, 22, 9); c.fillRect(-2, -2, 4, 18); }
+  else if (k === 2) { c.lineWidth = 1.8; for (let i = 0; i < 6; i++) { const t = i * Math.PI / 3; c.moveTo(0, 2); c.lineTo(Math.cos(t) * 13, Math.sin(t) * 13 + 2); } c.stroke(); c.beginPath(); c.arc(0, 2, 6, 0, 7); c.moveTo(11, 2); c.arc(0, 2, 11, 0, 7); c.stroke(); }
+  else if (k === 3) { if (c.roundRect) c.roundRect(-10, -8, 20, 18, 5); else c.rect(-10, -8, 20, 18); c.fill(); c.fillStyle = col; c.fillRect(-9, -2, 18, 1.6); c.fillRect(-3, -8, 1.6, 6); c.fillRect(3, -8, 1.6, 6); }
+  else if (k === 4) { c.lineWidth = 3; c.arc(0, 2, 2, 0, 7); for (let a = 0; a < 12; a += .3) c.lineTo(Math.cos(a) * a, Math.sin(a) * a + 2); c.stroke(); }
+  else if (k === 5) { c.moveTo(3, -14); c.lineTo(-8, 4); c.lineTo(0, 4); c.lineTo(-3, 18); c.lineTo(9, -2); c.lineTo(1, -2); c.closePath(); c.fill(); }
+  else if (k === 6) { c.moveTo(0, -14); c.quadraticCurveTo(12, 0, 7, 12); c.quadraticCurveTo(0, 18, -7, 12); c.quadraticCurveTo(-12, 0, 0, -14); c.fill(); }
+  else { c.moveTo(-12, 10); c.quadraticCurveTo(-8, -12, 12, -12); c.quadraticCurveTo(4, -6, 8, -2); c.quadraticCurveTo(0, 0, 4, 4); c.quadraticCurveTo(-4, 6, -12, 10); c.fill(); }
+  c.restore();
+}
+/** ⛑️ un casque de héros (gemme) : tous pareils (la couleur ne trahit jamais la réponse) */
+function faCasque(c, x, y, s) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = "#5B4B8A"; c.strokeStyle = "#1A1033"; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-32, 16); c.lineTo(-32, -6); c.quadraticCurveTo(-30, -42, 0, -44); c.quadraticCurveTo(30, -42, 32, -6); c.lineTo(32, 16); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = "#7C6AB5"; c.beginPath(); c.moveTo(-4, -44); c.lineTo(4, -44); c.lineTo(3, -54); c.lineTo(-3, -54); c.closePath(); c.fill();
+  c.fillStyle = "#1A1033"; c.fillRect(-26, -12, 52, 11);
+  c.fillStyle = "#34E6FF"; c.fillRect(-22, -9, 44, 5);
+  c.fillStyle = "rgba(255,255,255,.22)"; c.beginPath(); c.ellipse(-14, -28, 8, 5, -.5, 0, 7); c.fill();
+  c.fillStyle = "#FFC94A"; c.fillRect(-32, 10, 64, 6);
+  c.restore();
+}
+/** 💎 la gemme */
+function faGemme(c, x, y, r) {
+  c.globalAlpha = .35; c.fillStyle = "#FF8AE0"; c.beginPath(); c.arc(x, y, r * 1.5, 0, 7); c.fill(); c.globalAlpha = 1;
+  c.fillStyle = "#FF3DCB"; c.beginPath(); c.moveTo(x - r, y - r * .3); c.lineTo(x - r * .5, y - r * .8); c.lineTo(x + r * .5, y - r * .8); c.lineTo(x + r, y - r * .3); c.lineTo(x, y + r); c.closePath(); c.fill();
+  c.fillStyle = "#FFB8EE"; c.beginPath(); c.moveTo(x - r * .5, y - r * .8); c.lineTo(x + r * .5, y - r * .8); c.lineTo(x + r * .3, y - r * .3); c.lineTo(x - r * .3, y - r * .3); c.closePath(); c.fill();
+  c.strokeStyle = "#fff"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x - r, y - r * .3); c.lineTo(x + r, y - r * .3); c.moveTo(x - r * .3, y - r * .3); c.lineTo(x, y + r); c.lineTo(x + r * .3, y - r * .3); c.stroke();
+}
+/** 🦸 un héros vu de profil (poing géant) : tête, cape, bras tendu jusqu'au poing en x ; col = sa couleur */
+function faHeros(c, y, x, col, s, moi) {
+  const hx = 22; c.lineCap = "round";
+  c.strokeStyle = "rgba(0,0,0,.35)"; c.lineWidth = 10 * s; c.beginPath(); c.moveTo(hx + 6, y + 2); c.lineTo(x - 8, y + 2); c.stroke();
+  c.strokeStyle = col; c.lineWidth = 8 * s; c.beginPath(); c.moveTo(hx + 6, y); c.lineTo(x - 8, y); c.stroke();
+  c.fillStyle = "#1A1033"; c.beginPath(); c.moveTo(hx - 4, y - 6 * s); c.lineTo(hx - 16 * s, y + 18 * s); c.lineTo(hx + 8, y + 14 * s); c.closePath(); c.fill();
+  c.fillStyle = col; c.beginPath(); c.ellipse(hx, y + 4 * s, 9 * s, 13 * s, 0, 0, 7); c.fill();
+  c.fillStyle = "#F2D0B0"; c.beginPath(); c.arc(hx, y - 14 * s, 8 * s, 0, 7); c.fill();
+  c.fillStyle = col; c.fillRect(hx - 8 * s, y - 17 * s, 16 * s, 5 * s);
+  const fs = (moi ? 15 : 12) * s; c.fillStyle = col; c.strokeStyle = "#12062A"; c.lineWidth = 2; c.beginPath(); if (c.roundRect) c.roundRect(x - fs, y - fs * .85, fs * 2, fs * 1.7, fs * .5); else c.rect(x - fs, y - fs * .85, fs * 2, fs * 1.7); c.fill(); c.stroke();
+  c.strokeStyle = "rgba(18,6,42,.7)"; c.lineWidth = 1.5; c.beginPath(); for (let i = -1; i <= 1; i++) { c.moveTo(x + fs * .55, y + i * fs * .45); c.lineTo(x + fs, y + i * fs * .45); } c.stroke();
+}
+/** 🔶 la plaque forgée (marteau) : métal, bord chaud */
+function faPlaque(c, x, y, w, h, chaud, k) {
+  const g = c.createLinearGradient(0, y - h / 2, 0, y + h / 2); g.addColorStop(0, chaud ? "#FFB347" : k % 2 ? "#8E97B5" : "#A9B2CF"); g.addColorStop(1, chaud ? "#D2461E" : k % 2 ? "#4D5578" : "#5E6790");
+  c.fillStyle = g; avRond(c, x - w / 2, y - h / 2, w, h, 4); c.fill();
+  c.strokeStyle = chaud ? "#FFE0A0" : "#1A1430"; c.lineWidth = 1.5; avRond(c, x - w / 2, y - h / 2, w, h, 4); c.stroke();
+  if (!chaud) { c.fillStyle = "rgba(255,170,80,.55)"; c.fillRect(x - w / 2 + 2, y - h / 2 + 1, w - 4, 2); }
+  if (w > 26) { c.fillStyle = chaud ? "#7A2A0A" : "#2A2F4A"; [-1, 1].forEach(d => { c.beginPath(); c.arc(x + d * (w / 2 - 8), y, 2.2, 0, 7); c.fill(); }); }
+}
+/** 🔨 le marteau de la forgeronne qui frappe (en haut à droite de la plaque) */
+function faMarteauFrappe(c, x, y, f) {
+  c.save(); c.translate(x + 26, y - 20); c.rotate(-.9 + f * 1.1);
+  c.fillStyle = "#8A5A2B"; c.fillRect(-3, -4, 6, 46);
+  c.fillStyle = "#C9D2E6"; c.strokeStyle = "#1A1430"; c.lineWidth = 2; avRond(c, -16, -18, 32, 16, 3); c.fill(); c.stroke();
+  c.restore();
+}
+
+/* ---------- 🎮 les 8 jeux (étapes 1 et 2 du plan) ---------- */
+/** le poing géant : la course des bonshommes de Noël (même rythme : un doigt à la fois, 0,06 s entre deux touchers, 30 touchers), autres mots */
+function faPoingInit(G) { G.s.b = [0, 1, 2].map(() => ({ d: 0, v: 44 + Math.random() * 14 })); G.s.d = 0; G.s.arr = 0; }
+function faPoingMaj(G, dt) { const S = G.s; S.b.forEach(b => { if (b.d < 250) { b.d += b.v * dt * (.8 + Math.random() * .4); if (b.d >= 250) S.arr++; } }); if (S.pouf > 0) S.pouf -= dt;
+  if (avChrono(G) > 30) { G.score = 30; G.msg = "Les autres héros t'attendent encore au mur !"; G.finir(); } }
+function faPoingToucher(G, x, y, t) { if (t !== "down") return; const S = G.s, mt = performance.now();
+  if (S.der && G.t - S.der.t < AV_BONS_ECART && mt - S.der.r < AV_BONS_ECART * 1000) return;
+  S.der = { t: G.t, r: mt }; S.d = Math.min(250, S.d + 8.5); S.pouf = .12;
+  if (S.d >= 250) { const place = S.arr + 1; G.score = avChrono(G); G.msg = place === 1 ? "🥇 Ton poing brise le mur le premier !" : place + "e sur 4 : les autres héros ont frappé avant toi."; G.son("ok"); avEclats(G, 290, 318, "#FF8AE0"); G.finir(); } }
+/** les écussons : le memory de Noël, à 8 paires (4 × 4) */
+function faEcuInit(G) { G.s.k = avMelange([0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7]).map(id => ({ id, vu: false, ok: false })); G.s.sel = []; G.s.att = 0; }
+function faEcuMaj(G, dt) { const S = G.s; G.score = avChrono(G); if (S.att > 0) { S.att -= dt; if (S.att <= 0) { S.sel.forEach(i => S.k[i].vu = false); S.sel = []; } } }
+const FA_ECU = { x0: 10, y0: 58, w: 70, h: 78, gx: 6, gy: 8 };
+function faEcuCase(x, y) { const E = FA_ECU, i = Math.floor((x - E.x0 + E.gx / 2) / (E.w + E.gx)), j = Math.floor((y - E.y0 + E.gy / 2) / (E.h + E.gy)); return i < 0 || i > 3 || j < 0 || j > 3 ? -1 : j * 4 + i; }
+function faEcuToucher(G, x, y, t) { if (t !== "down") return; const S = G.s; if (S.att > 0 || S.sel.length >= 2) return;
+  const n = faEcuCase(x, y), k = S.k[n]; if (!k || k.vu || k.ok) return; k.vu = true; S.sel.push(n); G.son("pop");
+  if (S.sel.length === 2) { const [a, b] = S.sel.map(z => S.k[z]);
+    if (a.id === b.id) { a.ok = b.ok = true; S.sel = []; G.son("ok"); if (S.k.every(z => z.ok)) { G.score = avChrono(G); G.finir(); } } else S.att = .7; } }
+
+const FA_FMT_S = s => s.toFixed(1).replace(".", ",") + " s";
+const FA_DEFS = {
+  portails: { base: "boules", nom: "Les portails", ico: "🌀", unite: "intrus", fmt: v => Math.round(v) + " intrus", vies: true, parcours: true, monde: 2,
+    regle: "Touche les intrus qui sortent des portails, jamais le chat.",
+    aide: "Touche les intrus avant qu'ils ne repartent. 3 vies : un intrus qui s'échappe ou le chat touché en coûte une. Ça accélère !",
+    dessin(G, c, dt) { const S = G.s; faFond(G, c, "portails");
+      S.tr.forEach((t, i) => {
+        if (t.type) { c.save(); c.beginPath(); c.rect(t.x - 50, t.y - 96, 100, 100); c.clip(); const yy = t.y + 30 - t.h * 58;
+          if (t.type === "lutin") faIntrus(c, t.x, yy, 1.25, i); else faChat(c, t.x, yy + 4, 1.2); c.restore(); }
+        faPortailSol(c, t.x, t.y + 4, 46, 15, i, true, G.horloge); });
+      S.spl.forEach(s => { c.globalAlpha = Math.min(1, s.v * 2.5); c.strokeStyle = "#B6F7FF"; c.lineWidth = 3; c.beginPath(); for (let k = 0; k < 8; k++) { const a = k * .785; c.moveTo(s.x + Math.cos(a) * 6, s.y + Math.sin(a) * 6); c.lineTo(s.x + Math.cos(a) * (14 + (.4 - s.v) * 30), s.y + Math.sin(a) * (14 + (.4 - s.v) * 30)); } c.stroke(); c.globalAlpha = 1; });
+      avTexte(c, "Touche les intrus · jamais le chat 🐈", 160, 124, 13, "rgba(255,255,255,.88)"); } },
+  marteau: { base: "pile", nom: "Le marteau de la forgeronne", ico: "🔨", unite: "plaques", monde: 7,
+    regle: "Touche pour fixer la plaque qui glisse : ce qui dépasse est tranché.",
+    aide: "Touche au bon moment : la forgeronne fixe la plaque sur la tour. Ce qui dépasse tombe : monte la tour le plus haut possible !",
+    toucher(G, x, y, t) { const n = G.s.p.length; JEUX_AVENT.pile.toucher(G, x, y, t); if (t === "down" && G.s.p.length > n) { const b = G.s.p[G.s.p.length - 1]; G.s.coup = { x: b.x + b.w / 2, y: G.H - 44 + G.s.cam - (G.s.p.length - 1) * 26, v: .22 }; avEclats(G, b.x, G.H - 44 + G.s.cam - (G.s.p.length - 1) * 26 - 12, "#FFB347"); } },
+    dessin(G, c, dt) { const S = G.s, base = G.H - 44 + S.cam; faFond(G, c, "marteau");
+      c.fillStyle = "#2A1A20"; c.fillRect(70, base + 12, 180, 40); c.fillStyle = "#3D2630"; c.fillRect(56, base + 8, 208, 8);
+      S.p.forEach((b, i) => faPlaque(c, b.x, base - i * 26, b.w, 24, false, i));
+      if (!G.fin) faPlaque(c, S.c.x, base - S.p.length * 26 - 34, S.c.w, 24, true, 0);
+      S.ch.forEach(o => faPlaque(c, o.x, o.y, o.w, 24, false, 1));
+      if (S.coup && S.coup.v > 0) { S.coup.v -= dt; faMarteauFrappe(c, S.coup.x, S.coup.y, Math.min(1, (.22 - S.coup.v) / .08)); }
+      avMajEclats(G, c, dt); } },
+  fragments: { base: "flocons", nom: "Les fragments du multivers", ico: "💠", unite: "fragments", vies: true, parcours: true, monde: 13,
+    regle: "Touche les fragments avant qu'ils ne tombent dans la faille ; les étoiles d'or valent 3.",
+    aide: "Le multivers se brise : touche les fragments avant la faille du bas. Étoile d'or = 3 points. 3 vies : chaque fragment perdu en coûte une.",
+    dessin(G, c, dt) { faFond(G, c, "fragments");
+      const y = G.H - 26; c.strokeStyle = "rgba(255,61,203,.45)"; c.lineWidth = 9; c.beginPath(); c.moveTo(0, y + 6); for (let x = 0; x <= 320; x += 20) c.lineTo(x, y + 6 + ((x / 20) % 2 ? -5 : 5)); c.stroke();
+      c.strokeStyle = "#FFE0F7"; c.lineWidth = 2; c.stroke();
+      G.s.f.forEach(f => f.or ? faEtoile(c, f.x, f.y, f.r + 2, reduit ? 0 : G.t * .8 + f.w) : faCristal(c, f.x, f.y, f.r, Math.floor(f.w * 10), reduit ? 0 : Math.sin(G.t * 2 + f.w) * .3));
+      avMajEclats(G, c, dt); } },
+  poing: { nom: "Le poing géant", ico: "👊", unite: "s", bas: true, chrono: true, fmt: FA_FMT_S, unDoigt: true, monde: 14,
+    regle: "Tapote le plus vite possible : ton poing doit briser le mur avant ceux des 3 autres héros.",
+    aide: "Tapote l'écran le plus vite possible : ton poing géant (en bas, à ta couleur) avance à chaque toucher. Un doigt à la fois.",
+    init: faPoingInit, maj: faPoingMaj, toucher: faPoingToucher,
+    dessin(G, c) { const S = G.s; faFond(G, c, "poing");
+      for (let i = 0; i < 4; i++) { c.strokeStyle = "rgba(255,255,255,.18)"; c.setLineDash([6, 6]); c.lineWidth = 1; c.beginPath(); c.moveTo(0, 152 + i * 62); c.lineTo(G.W, 152 + i * 62); c.stroke(); c.setLineDash([]); }
+      c.fillStyle = "rgba(52,230,255,.12)"; c.fillRect(0, 290, 320, 56);
+      const fend = S.d >= 250 || (G.fin && S.d >= 250);
+      for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? "#B57BFF" : "#7A3FD0"; c.beginPath(); c.moveTo(290, 100 + i * 31); c.lineTo(306, 104 + i * 31); c.lineTo(304, 131 + i * 31); c.lineTo(288, 127 + i * 31); c.closePath(); c.fill(); }
+      c.strokeStyle = "#E2CCFF"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(297, 100); c.lineTo(297, 348); c.stroke();
+      if (fend) { c.strokeStyle = "#fff"; c.lineWidth = 2.5; c.beginPath(); c.moveTo(296, 300); c.lineTo(286, 318); c.lineTo(300, 330); c.moveTo(296, 318); c.lineTo(310, 308); c.stroke(); }
+      const COUL = ["#F4B400", "#2FD3FF", "#2EC46B"];
+      S.b.forEach((b, i) => faHeros(c, 128 + i * 62, 40 + Math.min(250, b.d), COUL[i], .9, false));
+      faHeros(c, 318, 40 + S.d + (S.pouf > 0 && !reduit ? 3 : 0), G.couleur, 1.15, true);
+      avTexte(c, "toi", 24, 350, 12, "#fff"); avTexte(c, "MUR", 297, 90, 12, "#E2CCFF"); } },
+  ecussons: { nom: "Le memory des écussons", ico: "🃏", unite: "s", bas: true, chrono: true, fmt: FA_FMT_S, monde: 15,
+    regle: "Retrouve les 8 paires d'écussons de nos héros, le plus vite possible.",
+    aide: "Retourne deux cartes à la fois et retrouve les 8 paires d'écussons. Le chrono compte : le plus rapide gagne.",
+    init: faEcuInit, maj: faEcuMaj, toucher: faEcuToucher,
+    dessin(G, c) { const S = G.s, E = FA_ECU; faFond(G, c, "ecussons");
+      S.k.forEach((k, n) => { const x = E.x0 + (n % 4) * (E.w + E.gx), y = E.y0 + Math.floor(n / 4) * (E.h + E.gy);
+        if (k.ok) { c.fillStyle = "rgba(255,255,255,.07)"; avRond(c, x, y, E.w, E.h, 10); c.fill(); c.globalAlpha = .45; faEcusson(c, x + E.w / 2, y + E.h / 2 - 2, .95, k.id); c.globalAlpha = 1; return; }
+        if (k.vu) { c.fillStyle = "#F4EEFF"; avRond(c, x, y, E.w, E.h, 10); c.fill(); faEcusson(c, x + E.w / 2, y + E.h / 2 - 2, 1.05, k.id); return; }
+        c.fillStyle = "#3A1F70"; avRond(c, x, y, E.w, E.h, 10); c.fill(); c.strokeStyle = "#FFC94A"; c.lineWidth = 2; avRond(c, x + 4, y + 4, E.w - 8, E.h - 8, 7); c.stroke();
+        c.strokeStyle = "rgba(52,230,255,.75)"; c.lineWidth = 2; c.beginPath(); c.ellipse(x + E.w / 2, y + E.h / 2, 16, 20, 0, 0, 7); c.stroke();
+        c.strokeStyle = "rgba(255,61,203,.75)"; c.beginPath(); c.ellipse(x + E.w / 2, y + E.h / 2, 9, 12, 0, 0, 7); c.stroke(); }); } },
+  gemme: { base: "gobelets", nom: "Où est la gemme ?", ico: "💎", unite: "manches", pasMax: .034, monde: 18,
+    regle: "Suis des yeux la gemme cachée sous un casque, puis touche le bon casque.",
+    aide: "Une gemme se cache sous un casque, puis les casques se mélangent : suis-la des yeux et touche le bon. De plus en plus de casques, de plus en plus vite.",
+    dessin(G, c) { const S = G.s, P = avGobPlaces(S.N); faFond(G, c, "gemme");
+      avGobEtat(S).forEach(({ i, x, y }) => { let lev = 0;
+        if (S.ph === "montre" || (S.ph === "rep" && (i === S.cad || i === S.choix))) lev = 46;
+        if (i === S.cad && lev) faGemme(c, x, 252, 15);
+        faCasque(c, x, y - lev, P.s); });
+      const neuf = S.r === 5 || S.r === 12 ? "Un casque de plus ! Regarde bien…" : "Regarde bien…", double = S.r === AV_GOB_DOUBLE && S.ph === "melange" && S.sw.some(p => p.length > 1);
+      avTexte(c, S.ph === "choix" ? "Où est la gemme ?" : S.ph === "rep" ? (S.bon ? "Trouvée !" : "Raté…") : S.ph === "montre" ? neuf : double ? "👀 Deux échanges à la fois !" : "", 160, 120, S.ph === "montre" && neuf.length > 15 ? 17 : 20);
+      avTexte(c, "Manche " + (S.r + 1) + (S.N > 3 ? " · " + S.N + " casques" : ""), 160, 56, 13, "rgba(255,255,255,.85)"); } },
+  sequence: { base: "guirlande", nom: "La séquence du portail", ico: "💡", unite: "lumières", monde: 19,
+    regle: "Regarde l'ordre des lumières du portail, puis touche-les dans le même ordre.",
+    aide: "Le portail allume ses lumières dans un ordre : refais-le. Une lumière de plus à chaque tour, 2 secondes au plus pour chacune (la petite barre).",
+    maj(G, dt) { JEUX_AVENT.guirlande.maj(G, dt); if (G.msg && /ampoule/.test(G.msg)) G.msg = "⏱️ Trop lent : 2 secondes au plus pour chaque lumière !"; },
+    dessin(G, c) { const S = G.s, P = [[56, 220], [128, 250], [192, 250], [264, 220]], C = ["#FF4FC8", "#2EC46B", "#F4B400", "#2FD3FF"]; faFond(G, c, "sequence");
+      const on = S.on >= 0 ? C[S.on] : "#22D3D3";
+      c.lineWidth = 10; c.strokeStyle = "rgba(34,211,211,.18)"; c.beginPath(); c.ellipse(160, 160, 132, 118, 0, Math.PI * .02, Math.PI * .98); c.stroke();
+      c.lineWidth = 3; c.strokeStyle = on; c.beginPath(); c.ellipse(160, 160, 132, 118, 0, Math.PI * .02, Math.PI * .98); c.stroke();
+      if (S.on >= 0) { c.globalAlpha = .3; c.fillStyle = on; c.beginPath(); c.ellipse(160, 140, 64, 56, 0, 0, 7); c.fill(); c.globalAlpha = 1; }
+      [[64, 56, on], [44, 38, "rgba(255,255,255,.35)"], [24, 20, on]].forEach(([a, b2, col]) => { c.strokeStyle = col; c.lineWidth = 2.5; c.beginPath(); c.ellipse(160, 140, a, b2, 0, 0, 7); c.stroke(); });
+      P.forEach(([x, y], i) => { const allume = S.on === i;
+        if (allume) { c.fillStyle = C[i]; c.globalAlpha = .35; c.beginPath(); c.arc(x, y, 44, 0, 7); c.fill(); c.globalAlpha = 1; }
+        c.fillStyle = allume ? C[i] : "#0A1C28"; c.strokeStyle = C[i]; c.lineWidth = 4; c.beginPath();
+        if (i === 0) { c.moveTo(x, y - 28); c.lineTo(x + 26, y + 18); c.lineTo(x - 26, y + 18); c.closePath(); }
+        else if (i === 1) c.arc(x, y, 25, 0, 7);
+        else if (i === 2) { c.moveTo(x, y - 29); c.lineTo(x + 25, y); c.lineTo(x, y + 29); c.lineTo(x - 25, y); c.closePath(); }
+        else { c.rect(x - 22, y - 22, 44, 44); }
+        c.fill(); c.stroke(); });
+      avTexte(c, S.ph === "joue" ? "À toi ! (" + S.i + " / " + S.seq.length + ")" : "Regarde bien…", 160, 330, 18, "#fff");
+      if (S.ph === "joue" && G.enJeu) avBarreLimite(c, S.reste, AV_GUIR_LIM); } },
+  toile: { base: "cadeaux", nom: "La toile entre les mondes", ico: "🕸️", unite: "fragments", vies: true, parcours: true, monde: 21, miroir: true,
+    regle: "Glisse pour déplacer la toile : attrape les fragments, évite les bombes. En miroir !",
+    aide: "Attrape les fragments avec la toile, évite les bombes du Fléau. 🪞 Miroir : ton doigt va à droite, la toile part à gauche. 3 vies.",
+    toucher(G, x, y, t) { JEUX_AVENT.cadeaux.toucher(G, 320 - x, y, t); G.s.doigt = t === "up" ? null : x; },
+    dessin(G, c, dt) { const S = G.s; faFond(G, c, "toile");
+      const tx = S.tx || 160; c.fillStyle = "rgba(52,230,255,.25)"; c.beginPath(); c.ellipse(tx, 52, 34, 16, 0, 0, 7); c.fill();
+      c.fillStyle = "#12042A"; c.beginPath(); c.ellipse(tx, 52, 26, 10, 0, 0, 7); c.fill(); c.strokeStyle = "#34E6FF"; c.lineWidth = 3; c.stroke();
+      c.strokeStyle = "#FF3DCB"; c.lineWidth = 1.5; c.beginPath(); c.ellipse(tx, 52, 31, 13, 0, 0, 7); c.stroke();
+      S.l.forEach(o => o.ch ? faBombe(c, o.x, o.y, 13, G.horloge) : faCristal(c, o.x, o.y, 12, AV_COUL.indexOf(o.col) % 3, 0));
+      const x = S.hx, y0 = 344, y1 = 378;
+      c.strokeStyle = "#E8E2FF"; c.lineWidth = 3; c.beginPath(); c.moveTo(x - 40, y0); c.lineTo(x - 30, y1); c.moveTo(x + 40, y0); c.lineTo(x + 30, y1); c.stroke();
+      c.lineWidth = 1.6; c.beginPath(); c.moveTo(x - 40, y0); c.quadraticCurveTo(x, y0 + 18, x + 40, y0); c.moveTo(x - 36, y0 + 12); c.quadraticCurveTo(x, y0 + 28, x + 36, y0 + 12); c.moveTo(x - 31, y1 - 2); c.quadraticCurveTo(x, y1 + 6, x + 31, y1 - 2);
+      for (let i = -3; i <= 3; i++) { c.moveTo(x + i * 12, y0 + 6 - Math.abs(i)); c.lineTo(x + i * 9, y1 + 2); } c.stroke();
+      c.fillStyle = G.couleur; c.beginPath(); c.arc(x - 40, y0, 4.5, 0, 7); c.arc(x + 40, y0, 4.5, 0, 7); c.fill();
+      if (S.doigt !== null && S.doigt !== undefined && G.enJeu) { c.strokeStyle = "rgba(255,255,255,.4)"; c.setLineDash([4, 5]); c.lineWidth = 1.5; c.beginPath(); c.arc(S.doigt, 392, 9, 0, 7); c.stroke(); c.setLineDash([]); }
+      avTexte(c, "🪞 miroir", 270, 392, 12, "rgba(255,255,255,.75)");
+      avMajEclats(G, c, dt); } }
+};
+/** les bornes de l'appli = celles du serveur (Failles.js) : un score hors bornes ne part pas */
+const FA_BORNES = { portails: [0, 10000], marteau: [0, 400], fragments: [0, 20000], poing: [2.5, 30], ecussons: [4, 900], gemme: [0, 200], sequence: [0, 200], toile: [0, 10000] };
+function faArrondi(id, v) { return FA_DEFS[id].bas ? Math.round(v * 10) / 10 : Math.round(v); }
+function faFmt(id, v) { return avFmt(FA_DEFS[id], v); }
+
+/* ---------- le moteur d'une partie : un canvas, une boucle (celui de l'Avent 2026, avec son jeton et son envoi à part) ---------- */
+function jeuFailles(zone, id, o) {
+  o = o || {}; const J = FA_DEFS[id], B = J.base ? JEUX_AVENT[J.base] : {}, W = 320, H = 400, dpr = Math.min(2, window.devicePixelRatio || 1);
+  const M = { init: J.init || B.init, maj: J.maj || B.maj, toucher: J.toucher || B.toucher };
+  const apercu = !!o.apercu, fmt = v => faFmt(id, v);
+  zone.innerHTML = '<div class="avj fa-j"><canvas class="avj-c" width="' + W * dpr + '" height="' + H * dpr + '" aria-label="' + esc(J.nom) + '"></canvas>' +
+    '<div class="avj-voile"><span class="avj-ico" aria-hidden="true">' + J.ico + '</span><p class="fa-regle">' + esc(J.aide) + '</p><p class="avj-rec"></p>' +
+    '<button class="btn acc" type="button" data-faj="go">▶ Jouer</button></div></div>';
+  const cv = zone.querySelector("canvas"), ctx = cv.getContext("2d"), voile = zone.querySelector(".avj-voile");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  let G = null, raf = 0, last = 0, vivant = true, appui = false; const doigts = new Set();
+  const majRecord = () => { const r = apercu ? undefined : faRecords()[id], z = voile.querySelector(".avj-rec"); if (z) z.textContent = r !== undefined ? "🏅 Ton record : " + fmt(r) : apercu ? "👁️ Aperçu admin : rien n'est gardé ni envoyé." : ""; };
+  function nouveau(enJeu) {
+    G = { W, H, t: 0, horloge: G ? G.horloge : 0, score: 0, fin: false, enJeu, s: {}, msg: "", vies: J.vies ? AV_VIES : 0, inv: 0, rouge: 0,
+      couleur: (() => { try { return couleur(moiVrai()); } catch (e) { return "#4C9AFF"; } })(), rp: J.parcours ? avParcours("failles·" + id + "·2027") : null };
+    G.son = (k, i) => { if (G && G.enJeu) sonAvent(k, i); }; G.perdre = r => avPerdre(G, r); G.finir = () => terminer(); G.J = M;
+    doigts.clear();
+    if (enJeu) { G.t0 = performance.now(); G.cache = 0; G.cacheDe = document.hidden ? G.t0 : 0; G.tj = Date.now(); }
+    M.init(G);
+  }
+  function terminer() {
+    if (!G || G.fin) return; G.fin = true; G.enJeu = false;
+    const sc = faArrondi(id, G.score), b = FA_BORNES[id], valide = !G.nonClasse && sc >= b[0] && sc <= b[1], R = faRecords(), av = apercu ? undefined : R[id];
+    const fige = faFige() && !apercu, mieux = valide && !fige && (av === undefined || (J.bas ? sc < av : sc > av));
+    if (J.vies && !G.msg) G.msg = "💔 Plus de vies ! Tu as tenu " + avDuree(G.t) + ".";
+    if (!valide) G.msg = "Score hors des limites du jeu : il ne compte pas.";
+    const duree = Math.round(G.t * 100) / 100;
+    let etat = "";
+    if (apercu) etat = "👁️ Aperçu admin : rien n'est gardé ni envoyé.";
+    else if (fige) etat = "🔒 Classement figé le 24 décembre à 23 h 59 : ce score est pour le plaisir.";
+    else if (mieux && !G.jeton) etat = "📴 Pas de réseau au départ : cette partie ne peut pas compter.";
+    else if (mieux) { R[id] = sc; stock.set("versus.faRecords", JSON.stringify(R)); etat = "⏳ Envoi du record…";
+      const x = { score: sc, jeton: G.jeton, duree }, dire = t => { const z = voile.querySelector(".fa-envoi"); if (z && z.isConnected) z.textContent = t; };
+      faPoster(id, x).then(r => { if (r.ok) dire("✅ Record envoyé : il compte au classement."); else if (r.refus) { dire("⚠️ " + r.message); const R2 = faRecords(); if (av === undefined) delete R2[id]; else R2[id] = av; stock.set("versus.faRecords", JSON.stringify(R2)); }
+        else { const F = faLire("versus.faFile", {}); F[id] = x; stock.set("versus.faFile", JSON.stringify(F)); dire("📶 Pas de réseau : le record repartira tout seul."); } }); }
+    sonAvent("fin");
+    const unit = J.bas ? "⏱️ " + fmt(sc) : "🎯 " + fmt(sc), rec = mieux && !apercu ? (av === undefined ? "★ Premier score : c'est ton record !" : "★ Nouveau record !") : av !== undefined ? "★ Ton record : " + fmt(av) : "";
+    voile.innerHTML = '<span class="avj-ico" aria-hidden="true">' + (mieux && !apercu ? "🏅" : J.ico) + "</span><b>" + esc(G.nonClasse ? "Non classée" : unit) + "</b>" + (G.msg ? "<p>" + esc(G.msg) + "</p>" : "") +
+      '<p class="avj-rec">' + esc(rec) + '</p><p class="fa-envoi" aria-live="polite">' + esc(etat) + '</p><button class="btn acc" type="button" data-faj="go">🔁 Rejouer</button>';
+    voile.classList.add("fin"); voile.hidden = false; brancherGo();
+    if (typeof o.apres === "function") try { o.apres(); } catch (e) { }
+  }
+  function brancherGo() { const b = voile.querySelector('[data-faj="go"]'); if (!b) return; b.addEventListener("click", ev => { ev.stopPropagation(); if (b.dataset.attente) return;
+    const lancer = jeton => { nouveau(true); G.jeton = jeton || ""; voile.hidden = true; last = 0; };
+    if (apercu || !faEnLigne()) { lancer(""); return; }
+    // 🔑 le jeton de départ D'ABORD (le serveur note son heure) ; 3 s au plus d'attente, puis la partie part quand même (un jeton tardif est encore pris)
+    b.dataset.attente = "1"; const txt = b.innerHTML; b.textContent = "⏳ Départ…";
+    const dem = posterAdmin({ action: "failles", op: "debut", jeu: id }, 25000).catch(() => null);
+    let parti = false; const go = r => { if (parti) { if (r && r.ok && r.jeton && G && !G.fin && !G.jeton) G.jeton = r.jeton; return; } parti = true;
+      try { b.innerHTML = txt; delete b.dataset.attente; } catch (e) { } if (vivant && voile.isConnected) lancer(r && r.ok ? r.jeton : ""); };
+    dem.then(go); setTimeout(() => go(null), 3000); }); }
+  function boucle(ts) {
+    if (!vivant || !cv.isConnected) { vivant = false; return; }
+    raf = requestAnimationFrame(boucle);
+    if (document.hidden) { last = 0; return; }
+    const brut = last ? (ts - last) / 1000 : 0, dt = brut > .5 ? 0 : J.pasMax ? Math.min(brut, J.pasMax) : brut; last = ts;
+    try {
+      G.horloge += dt;
+      if (G.enJeu && !G.fin) { let r = dt; while (r > 1e-9 && G.enJeu && !G.fin) { const p = Math.min(.05, r); avPas(M, G, p); r -= p; } }
+      ctx.clearRect(0, 0, W, H); AV_MUET = !G.enJeu; try { J.dessin(G, ctx, dt); } finally { AV_MUET = false; }
+      if (G.enJeu) {
+        ctx.fillStyle = "rgba(0,0,0,.5)"; avRond(ctx, 8, 8, 132, 28, 14); ctx.fill();
+        avTexte(ctx, J.chrono ? fmt(avChrono(G)) : fmt(G.score), 20, 22, 15, "#fff", "left");
+        if (J.vies) avDessinVies(G, ctx);
+      }
+    } catch (e) { vivant = false; console.error(e); }
+  }
+  const pos = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
+  const envoyer = (e, t) => { if (!G || !G.enJeu || G.fin || !M.toucher) return; const p = pos(e); try { M.toucher(G, p.x, p.y, t); } catch (er) { console.error(er); } };
+  cv.addEventListener("pointerdown", e => { e.preventDefault();
+    if (J.unDoigt) { const autre = doigts.size > 0; doigts.add(e.pointerId); if (autre) { try { cv.setPointerCapture(e.pointerId); } catch (er) { } return; } }
+    appui = true; try { cv.setPointerCapture(e.pointerId); } catch (er) { } envoyer(e, "down"); });
+  cv.addEventListener("pointermove", e => { if (appui) envoyer(e, "move"); });
+  const lacher = e => { doigts.delete(e.pointerId); if (!appui) return; if (J.unDoigt && doigts.size) return; appui = false; envoyer(e, "up"); };
+  cv.addEventListener("pointerup", lacher); cv.addEventListener("pointercancel", lacher);
+  const vis = () => { if (!vivant || !cv.isConnected) { document.removeEventListener("visibilitychange", vis); return; } if (!G || !G.t0) return; const now = performance.now();
+    if (document.hidden) { if (!G.cacheDe) G.cacheDe = now; } else if (G.cacheDe) { G.cache += now - G.cacheDe; G.cacheDe = 0; } };
+  document.addEventListener("visibilitychange", vis);
+  nouveau(false); majRecord(); brancherGo(); raf = requestAnimationFrame(boucle);
+  return { stop() { vivant = false; cancelAnimationFrame(raf); document.removeEventListener("visibilitychange", vis); }, demarrer() { nouveau(true); voile.hidden = true; }, etat: () => G, M };
+}
+
+/* ---------- 🗓️ le calendrier : héros (le Fléau), progression, grille des 24 failles, Roi des Failles ---------- */
+const FA_SVG_DEFS = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' +
+  '<radialGradient id="faRift" cx="50%" cy="38%" r="55%"><stop offset="0" stop-color="#FF3DCB" stop-opacity=".75"/><stop offset=".45" stop-color="#7A22C8" stop-opacity=".35"/><stop offset="1" stop-color="#34E6FF" stop-opacity="0"/></radialGradient>' +
+  '<linearGradient id="faArmure" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3B2F62"/><stop offset="1" stop-color="#120B26"/></linearGradient>' +
+  '<linearGradient id="faMasqueG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8A7FB0"/><stop offset=".45" stop-color="#4B4170"/><stop offset="1" stop-color="#1E1838"/></linearGradient>' +
+  '<linearGradient id="faCristalG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB8EE"/><stop offset=".35" stop-color="#9A2FD0"/><stop offset="1" stop-color="#1E0B40"/></linearGradient>' +
+  '<linearGradient id="faFente" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF3DCB"/><stop offset=".5" stop-color="#FFFFFF"/><stop offset="1" stop-color="#34E6FF"/></linearGradient>' +
+  '<linearGradient id="faOr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF1B8"/><stop offset=".5" stop-color="#E8B341"/><stop offset="1" stop-color="#9A6716"/></linearGradient>' +
+  '<symbol id="faMasque" viewBox="120 60 120 160">' +
+  '<path d="M180 72L222 90L228 140L214 186L180 210L146 186L132 140L138 90Z" fill="url(#faMasqueG)" stroke="#0B0618" stroke-width="3" stroke-linejoin="round"/>' +
+  '<path d="M138 112L180 124L222 112" fill="none" stroke="#0B0618" stroke-width="3"/><path d="M140 94L180 78L220 94" fill="none" stroke="#B9AEDD" stroke-width="2" opacity=".55"/>' +
+  '<g class="fa-yeux"><ellipse cx="160" cy="135" rx="20" ry="10" fill="#34E6FF" opacity=".35"/><ellipse cx="200" cy="135" rx="20" ry="10" fill="#34E6FF" opacity=".35"/></g>' +
+  '<path d="M146 127L174 135L172 142L149 135Z" fill="#B6F7FF"/><path d="M214 127L186 135L188 142L211 135Z" fill="#B6F7FF"/>' +
+  '<path d="M180 72L178 100L183 125L177 150L182 178L180 210" fill="none" stroke="#FF3DCB" stroke-width="9" opacity=".35" stroke-linejoin="round"/>' +
+  '<path d="M180 72L178 100L183 125L177 150L182 178L180 210" fill="none" stroke="url(#faFente)" stroke-width="3" stroke-linejoin="round"/>' +
+  '<g fill="none" stroke-linejoin="round" stroke-linecap="round" style="opacity:var(--f1,0)"><path d="M178 100L194 93L206 98M182 178L166 172L157 184M183 125L198 130" stroke="#FF3DCB" stroke-width="5" opacity=".4"/><path d="M178 100L194 93L206 98M182 178L166 172L157 184M183 125L198 130" stroke="#FFE0F7" stroke-width="1.8"/></g>' +
+  '<g fill="none" stroke-linejoin="round" stroke-linecap="round" style="opacity:var(--f2,0)"><path d="M198 130L212 122L222 128M177 150L160 150L145 160M179 86L192 80L203 84M180 200L194 196L204 186" stroke="#34E6FF" stroke-width="5" opacity=".4"/><path d="M198 130L212 122L222 128M177 150L160 150L145 160M179 86L192 80L203 84M180 200L194 196L204 186" stroke="#E0FCFF" stroke-width="1.8"/></g>' +
+  '<g style="opacity:var(--f3,0)"><path d="M206 98L222 104L226 128L212 122Z" fill="#FFE0F7"/><path d="M145 160L135 146L140 172L157 184Z" fill="#B6F7FF"/><path d="M178 100L160 96L142 104M182 178L198 184L208 198M166 172L150 176" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/></g>' +
+  '</symbol>' +
+  '<symbol id="faFleau" viewBox="0 0 360 320"><ellipse class="fa-lueur" cx="180" cy="130" rx="190" ry="170" fill="url(#faRift)"/>' +
+  '<path d="M0 320L0 252Q40 206 112 200L150 216H210L248 200Q320 206 360 252V320Z" fill="url(#faArmure)" stroke="#05020F" stroke-width="2"/>' +
+  '<path d="M0 252Q40 206 112 200" fill="none" stroke="#FF3DCB" stroke-width="2.5" opacity=".85"/><path d="M248 200Q320 206 360 252" fill="none" stroke="#34E6FF" stroke-width="2.5" opacity=".85"/>' +
+  '<path d="M58 214L22 166L96 202Z" fill="url(#faArmure)" stroke="#FF3DCB" stroke-width="2" stroke-linejoin="round"/><path d="M302 214L338 166L264 202Z" fill="url(#faArmure)" stroke="#34E6FF" stroke-width="2" stroke-linejoin="round"/>' +
+  '<path d="M86 224L60 196L112 212Z M274 224L300 196L248 212Z" fill="#241B44"/>' +
+  '<path d="M120 238L98 146L144 196Z" fill="#1E163A" stroke="#FF3DCB" stroke-width="1.5" stroke-linejoin="round"/><path d="M240 238L262 146L216 196Z" fill="#1E163A" stroke="#34E6FF" stroke-width="1.5" stroke-linejoin="round"/>' +
+  '<path d="M150 216L180 250L210 216L180 232Z" fill="#0B0618"/>' +
+  '<g stroke-linejoin="round" stroke-width="2"><path d="M126 88L96 40L138 74Z" fill="url(#faCristalG)" stroke="#FF8AE0"/><path d="M234 88L264 40L222 74Z" fill="url(#faCristalG)" stroke="#8AF2FF"/><path d="M142 70L130 14L160 58Z" fill="url(#faCristalG)" stroke="#FF8AE0"/><path d="M218 70L230 14L200 58Z" fill="url(#faCristalG)" stroke="#8AF2FF"/><path d="M168 56L180 0L192 56Z" fill="url(#faCristalG)" stroke="#FFFFFF"/></g>' +
+  '<path d="M180 42L234 68L246 140L228 200L180 230L132 200L114 140L126 68Z" fill="url(#faArmure)" stroke="#05020F" stroke-width="3" stroke-linejoin="round"/>' +
+  '<path d="M126 68L114 140L132 200" fill="none" stroke="#FF3DCB" stroke-width="2.5" opacity=".9"/><path d="M234 68L246 140L228 200" fill="none" stroke="#34E6FF" stroke-width="2.5" opacity=".9"/>' +
+  '<use href="#faMasque" x="120" y="60" width="120" height="160"/></symbol>' +
+  '<symbol id="faEclair" viewBox="0 0 24 30"><path d="M14 1L3 17H11L8 29L21 11H13Z" fill="#FFC94A" stroke="#2A0612" stroke-width="2" stroke-linejoin="round"/></symbol>' +
+  '<symbol id="faSceau" viewBox="0 0 126 126"><circle cx="63" cy="63" r="60" fill="#1A0410" stroke="#FFC94A" stroke-width="3"/><circle cx="63" cy="63" r="52" fill="none" stroke="#D7263D" stroke-width="2" stroke-dasharray="6 5"/><circle cx="63" cy="63" r="45" fill="#3A0A1C"/>' +
+  '<use href="#faMasque" x="29" y="17" width="68" height="91" style="--f1:1"/><path d="M8 40L118 86M8 86L118 40" stroke="#9C93AD" stroke-width="5" stroke-dasharray="9 4" opacity=".9"/>' +
+  '<rect x="51" y="86" width="24" height="20" rx="4" fill="url(#faOr)" stroke="#2A0612" stroke-width="2"/><path d="M56 86v-6a7 7 0 0 1 14 0v6" fill="none" stroke="#C9A86A" stroke-width="3"/><circle cx="63" cy="95" r="3" fill="#2A0612"/></symbol>' +
+  '</defs></svg>';
+function faH(a, b) { const x = Math.sin(a * 127.1 + (b || 0) * 311.7) * 43758.5453; return x - Math.floor(x); }
+/** le filet de couleur d'une faille fermée (une fissure propre à chaque jour) */
+function faFilet(j) {
+  const c = FA_MONDES[j][1]; let x = 14 + faH(j) * 12; const pts = [[x, 4]];
+  for (let y = 9; y <= 31; y += 5.5) { x = Math.max(9, Math.min(31, x + (faH(j, y) - .5) * 13)); pts.push([x, y]); }
+  const d = "M" + pts.map(p => p[0].toFixed(1) + " " + p[1]).join("L"), gx = (pts[3][0] / 40 * 100).toFixed(0);
+  return '<svg viewBox="0 0 40 40" preserveAspectRatio="none" aria-hidden="true"><defs><radialGradient id="faFg' + j + '" cx="' + gx + '%" cy="45%" r="55%"><stop offset="0" stop-color="' + c + '" stop-opacity=".42"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient></defs>' +
+    '<g class="fa-filet"><rect width="40" height="40" fill="url(#faFg' + j + ')"/><path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="3" stroke-opacity=".3" stroke-linejoin="round"/><path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="1.15" stroke-linejoin="round"/></g></svg>';
+}
+/** combien de fissures sur le masque : selon les failles ouvertes (aperçu : une) */
+function faFissures() { const n = faApercu() ? 8 : faOuvertes().length; return "--f1:" + (n >= 6 ? 1 : 0) + ";--f2:" + (n >= 12 ? 1 : 0) + ";--f3:" + (n >= 20 ? 1 : 0); }
+function faHtmlCase(j) {
+  const id = FA_JEU_DU[j], ev = FA_EVTS.includes(j), auj = !faApercu() && j === faJour(), ouv = faOuvrable(j), vu = faOuvertes().includes(j), man = faManquee(j);
+  const etat = man ? "rate" : auj && !vu ? "jour" : ouv ? "ouv" : "ferme", m = FA_MONDES[j];
+  let in_ = "", lab = "";
+  if (etat === "ferme") { in_ = '<span class="fa-portail">' + (ev ? "" : faFilet(j)) + "</span>" + (ev ? '<svg class="fa-eclair" viewBox="0 0 24 30" aria-hidden="true"><use href="#faEclair"/></svg>' : "") +
+      ""; lab = (ev ? "Événement cosmique" : "Faille fermée, monde " + m[0]) + " du " + j + " décembre" + (faApercu() ? " (pas encore construite)" : ""); }
+  else if (etat === "jour") { in_ = '<span class="fa-portail"><span class="fa-coeur"></span></span><span class="fa-anneau"></span><span class="fa-tag">Ouvre-moi</span>'; lab = "Faille du jour, le " + j + " décembre : à ouvrir"; }
+  else { const d = id ? FA_DEFS[id] : null; in_ = '<span class="fa-portail" style="--c:' + m[1] + '"><span class="fa-ico">' + (d ? d.ico : "🌀") + "</span></span>" + (man ? '<span class="fa-tag">Manquée</span>' : "");
+    lab = man ? "Faille du " + j + " décembre, manquée : elle ne s'ouvrait que ce jour-là" : (d ? d.nom : "Faille") + ", le " + j + " décembre"; }
+  return '<button type="button" class="fa-c ' + etat + (ev ? " ev" : "") + '" data-fa="' + j + '" aria-label="' + esc(lab) + '">' + in_ + '<span class="fa-n">' + j + "</span></button>";
+}
+const FA_REVEIL = '<div class="fa-reveil" aria-label="Le 24 : le Réveil du Fléau, scellé jusqu\'au 24"><span class="fa-chaine"></span><span class="fa-chaine b"></span><span class="fa-pulse"></span>' +
+  '<svg class="fa-sceau" viewBox="0 0 126 126" aria-hidden="true"><use href="#faSceau"/></svg><div class="fa-txt"><div class="fa-j24">24</div><div class="fa-t">Le Réveil du Fléau</div><div class="fa-s">Combat final, tous ensemble.<br><b>Scellé jusqu\'au 24</b></div></div></div>';
+/** le classement d'un jeu (sous le jeu) : en direct au serveur ; en aperçu, inventé */
+function faApercuClas(id) { const d = FA_DEFS[id], v = d.bas ? [d.chrono && id === "poing" ? 4.3 : 18.6, id === "poing" ? 5.1 : 24.2, id === "poing" ? 6.8 : 31.5] : id === "gemme" || id === "sequence" ? [14, 11, 7] : id === "marteau" ? [31, 22, 12] : [86, 54, 23];
+  return ["Pilote A", "Pilote B", "Pilote C"].map((nom, i) => ({ nom, score: v[i] })); }
+function faHtmlClassement(id) {
+  const l = faApercu() ? faApercuClas(id) : (FA_SRV && FA_SRV.classements && FA_SRV.classements[id]) || [];
+  let moi = ""; try { moi = moiVrai() || ""; } catch (e) { }
+  if (!l.length) return '<p class="fa-vide">Personne n\'a encore de score : le premier record sera en tête.</p>';
+  return '<ol class="fa-liste">' + l.map((x, i) => '<li class="' + (x.nom === moi ? "moi" : "") + '"><span class="r">' + (["🥇", "🥈", "🥉"][i] || i + 1 + "e") + "</span><span class=\"nm\">" + esc(x.nom) + '</span><b>' + esc(faFmt(id, x.score)) + "</b></li>").join("") + "</ol>";
+}
+function faHtmlRoi() {
+  const l = faApercu() ? [{ nom: "Pilote A", pts: 21, or: 3 }, { nom: "Pilote B", pts: 15, or: 2 }, { nom: "Pilote C", pts: 9, or: 1 }] : (FA_SRV && FA_SRV.roi) || [];
+  return '<section class="fa-roi"><h3>👑 Le Roi des Failles</h3><p class="fa-mut">Par jeu : 1er 5 points · 2e 3 · 3e 2 · 4e 1.' + (faApercu() ? " (Classement inventé de l'aperçu.)" : "") + "</p>" +
+    (l.length ? '<ol class="fa-liste">' + l.map((x, i) => '<li><span class="r">' + (["🥇", "🥈", "🥉"][i] || i + 1 + "e") + '</span><span class="nm">' + esc(x.nom) + "</span><b>" + x.pts + " pts</b></li>").join("") + "</ol>" : '<p class="fa-vide">Pas encore de points : le premier record ouvre la course.</p>') + "</section>";
+}
+let FA_DEFIL = 0, FA_PAUSE_GP = false;
+function faOuvrir(apercu) {
+  if (apercu) { if (!apercuAutorise() || !apercuVisible("failles")) return; FA_APERCU = true; }
+  else if (!faPourJoueurs()) return;
+  faStyle(); document.querySelectorAll(".fa-ov").forEach(x => x.remove());
+  // la page derrière est retirée de l'affichage (fluidité, comme les petits jeux) ; la course du Podium se met en pause et reprend à la fermeture
+  if (!document.body.classList.contains("fa-ouvert")) { FA_DEFIL = window.scrollY || 0; document.body.classList.add("fa-ouvert"); }
+  try { if (!FA_PAUSE_GP && typeof basculerPauseGP === "function" && GP_INST && GP_INST.api && GP_INST.api.enCours() && !enPauseGP()) { basculerPauseGP(true); FA_PAUSE_GP = enPauseGP(); } } catch (e) { }
+  const o = document.createElement("div"); o.className = "fa-ov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "La guerre des Failles");
+  const dessiner = () => {
+    const j = faJour(), n = faApercu() ? Object.keys(FA_JEUX_CASES).length : faOuvertes().length, aOuvrir = !faApercu() && j && !faOuvertes().includes(j) ? j : 0;
+    o.innerHTML = FA_SVG_DEFS + '<div class="fa-page"><header class="fa-heros"><span class="fa-etoiles"></span>' +
+      '<svg class="fa-fleau" viewBox="0 0 360 320" role="img" aria-label="Le Fléau, tyran cosmique masqué : chaque faille ouverte fissure son masque"><use href="#faFleau" style="' + faFissures() + '"/></svg><span class="fa-voile"></span>' +
+      '<button class="fa-x" type="button" aria-label="Fermer">✕</button><div class="fa-bas"><span class="fa-surt">Avent 2027</span><h2 class="fa-titre">La guerre<br>des Failles</h2>' +
+      '<p class="fa-menace">Chaque faille ouverte fissure le masque du <b>Fléau</b>. Le 24, il se réveille.</p>' +
+      (faApercu() ? '<span class="fa-puce">👁️ Aperçu admin · rien n\'est envoyé</span>' : aOuvrir ? '<button type="button" class="fa-puce" data-fa-jour="' + aOuvrir + '">Faille du ' + aOuvrir + " à ouvrir</button>" : "") + "</div></header>" +
+      '<section class="fa-sec"><div class="fa-prog"><b>🌀 ' + n + "/24 " + (faApercu() ? "jeux prêts" : "failles ouvertes") + '</b><span class="fa-jauge"><i style="width:' + Math.round(n / 24 * 100) + '%"></i></span></div>' +
+      '<p class="fa-regle-cal">Une faille par jour, à ouvrir le jour même. Derrière : un monde et son défi, à rejouer jusqu\'au 24 : ton meilleur score compte. <span class="ev">⚡ = événement cosmique.</span></p>' +
+      '<div class="fa-grille">' + FA_ORDRE.map(faHtmlCase).join("") + FA_REVEIL + "</div>" +
+      '<div class="fa-legende"><span><i class="ic a"></i>fermée</span><span><i class="ic b"></i>ouverte</span><span><i class="ic c"></i>aujourd\'hui</span><span><i class="ic d"></i>⚡ événement</span>' + "</div>" +
+      faHtmlRoi() + "</section></div>";
+    o.querySelector(".fa-x").addEventListener("click", fermer);
+    o.querySelectorAll("[data-fa]").forEach(b => b.addEventListener("click", () => toucher(+b.dataset.fa)));
+    const pj = o.querySelector("[data-fa-jour]"); if (pj) pj.addEventListener("click", () => toucher(+pj.dataset.faJour));
+  };
+  const fermer = () => { document.querySelectorAll(".fa-case").forEach(x => { try { if (x.jeu) x.jeu.stop(); } catch (e) { } x.remove(); }); o.remove(); FA_APERCU = false;
+    document.body.classList.remove("fa-ouvert"); try { window.scrollTo(0, FA_DEFIL); } catch (e) { }
+    if (FA_PAUSE_GP) { FA_PAUSE_GP = false; try { if (enPauseGP()) basculerPauseGP(false); } catch (e) { } } };
+  const toucher = n => {
+    if (!faOuvrable(n)) { try { toast(faApercu() ? "🚧 Cette faille n'est pas encore construite." : faManquee(n) ? "Faille manquée : elle ne s'ouvrait que le " + n + " décembre." : "Patience : cette faille s'ouvre le " + n + " décembre."); } catch (e) { } return; }
+    if (!faApercu() && n === faJour()) faNoterCase(n);
+    faOuvrirCase(n, dessiner);
+  };
+  o.redessiner = dessiner; dessiner(); document.body.appendChild(o);
+  if (!faApercu()) faCharger();
+}
+/** une faille ouverte : son jeu, sa règle, son classement */
+function faOuvrirCase(n, apres) {
+  const id = FA_JEU_DU[n]; if (!id) return; const d = FA_DEFS[id], m = FA_MONDES[n];
+  document.querySelectorAll(".fa-case").forEach(x => x.remove());
+  const o = document.createElement("div"); o.className = "fa-case"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", d.nom);
+  o.innerHTML = '<div class="fa-boite" style="--c:' + m[1] + '"><button class="fa-x" type="button" aria-label="Fermer">✕</button>' +
+    '<div class="fa-kick">Faille du ' + n + " décembre" + '</div><h3 class="fa-h">' + d.ico + " " + esc(d.nom) + '</h3><p class="fa-r1">' + esc(d.regle) + "</p>" +
+    '<div class="fa-zone"></div><h4 class="fa-h4">🏆 Classement</h4><div class="fa-clas" data-jeu="' + id + '">' + faHtmlClassement(id) + "</div>" +
+    '<button class="btn ghost fa-retour" type="button">← Les failles</button></div>';
+  document.body.appendChild(o);
+  const cal = document.querySelector(".fa-ov"); if (cal) cal.style.visibility = "hidden";
+  { const t = document.getElementById("toast"); if (t) t.hidden = true; }   // un vieux message (« pas encore construite »…) ne reste pas sur le jeu   // le calendrier (et ses animations) ne se dessine plus derrière le jeu
+  const jeu = jeuFailles(o.querySelector(".fa-zone"), id, { apercu: faApercu(), apres: () => { const z = o.querySelector(".fa-clas"); if (z) z.innerHTML = faHtmlClassement(id); } });
+  const fermer = () => { try { jeu.stop(); } catch (e) { } o.remove(); if (cal) cal.style.visibility = ""; if (apres) apres(); };
+  o.querySelector(".fa-x").addEventListener("click", fermer); o.querySelector(".fa-retour").addEventListener("click", fermer);
+  o.addEventListener("click", e => { if (e.target === o) { const G = jeu.etat(); if (!G || !G.enJeu) fermer(); } });   // un toucher à côté ne ferme jamais une partie en cours
+  o.jeu = jeu;
+}
+/** 👁️ aperçu admin (double sécurité) : toutes les failles construites jouables, rien n'est gardé ni envoyé */
+function apercuFailles() { faOuvrir(true); }
+function ouvrirFailles() { faOuvrir(false); }
+
+/* ---------- le style (gardé ici : le fichier n'est chargé qu'à la demande) ---------- */
+function faStyle() {
+  if (document.getElementById("fa-style")) return; const s = document.createElement("style"); s.id = "fa-style";
+  s.textContent = `
+.fa-ov, .fa-case { --fa-bg: #0A0618; --fa-ink: #F1EBFF; --fa-mut: #C3B8E4; --fa-pan: #170E33; --fa-rule: #34245E; --fa-mag: #FF7ADF;
+  position: fixed; inset: 0; z-index: 97; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; background: var(--fa-bg); color: var(--fa-ink); font: 600 15px/1.45 var(--f-text); }
+:root[data-theme="light"] .fa-ov, :root[data-theme="light"] .fa-case { --fa-bg: #EEE8FA; --fa-ink: #1B1035; --fa-mut: #4A3F66; --fa-pan: #FFFFFF; --fa-rule: #CFC3EC; --fa-mag: #B0107F; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .fa-ov, :root:not([data-theme="dark"]) .fa-case { --fa-bg: #EEE8FA; --fa-ink: #1B1035; --fa-mut: #4A3F66; --fa-pan: #FFFFFF; --fa-rule: #CFC3EC; --fa-mag: #B0107F; } }
+.fa-case { z-index: 98; padding: 12px 10px 28px; }
+.fa-page { max-width: 460px; margin: 0 auto; padding-bottom: 32px; }
+.fa-heros { position: relative; height: 380px; overflow: hidden; isolation: isolate; color: #F4EEFF; background: radial-gradient(120% 70% at 50% 28%, #3A1170 0%, #170735 55%, #08031A 100%); }
+.fa-etoiles { position: absolute; inset: 0; z-index: -2; background: radial-gradient(circle at 8% 12%, #fff 0 1px, transparent 1.6px), radial-gradient(circle at 72% 8%, #fff 0 1.2px, transparent 1.8px), radial-gradient(circle at 36% 30%, #9AF0FF 0 1px, transparent 1.6px), radial-gradient(circle at 90% 40%, #fff 0 1px, transparent 1.6px), radial-gradient(circle at 16% 60%, #FFB8EE 0 1.2px, transparent 1.8px); background-size: 160px 180px; }
+.fa-fleau { position: absolute; left: 50%; top: 10px; width: 360px; height: 320px; margin-left: -180px; z-index: -1; }
+.fa-voile { position: absolute; left: 0; right: 0; bottom: 0; height: 200px; z-index: -1; background: linear-gradient(180deg, rgba(8,3,26,0), rgba(8,3,26,.85) 50%, rgba(8,3,26,.97)); }
+.fa-x { position: absolute; top: 10px; right: 10px; z-index: 3; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(8,3,26,.7); color: #fff; font: 800 20px/1 var(--f-text); box-shadow: 0 0 0 1.5px rgba(255,255,255,.35); cursor: pointer; }
+.fa-bas { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; padding: 0 14px; }
+.fa-surt { display: block; font: 900 12px/1 var(--f-text); letter-spacing: .22em; text-transform: uppercase; color: #FFE7A6; }
+.fa-titre { margin: 6px 0 6px; font: italic 800 44px/.95 var(--f-display); letter-spacing: .02em; text-transform: uppercase; color: #fff; text-shadow: 0 3px 0 #3A0F6E, 0 0 2px #3A0F6E; }
+.fa-titre::first-line { color: #FF9BEA; }
+.fa-menace { margin: 0 0 10px; font: 700 14.5px/1.35 var(--f-text); color: #E9DEFF; }
+.fa-menace b { color: #FF8AE0; }
+.fa-puce { display: inline-block; padding: 9px 16px; border: 0; border-radius: 999px; font: 900 14px/1 var(--f-text); letter-spacing: .03em; background: #FFC94A; color: #1B1035; box-shadow: 0 0 0 2px #1B1035, 0 0 0 4px #FF3DCB; }
+button.fa-puce { cursor: pointer; min-height: 40px; }
+.fa-sec { padding: 0 12px; }
+.fa-prog { display: flex; align-items: center; gap: 10px; margin: 14px 0 4px; font: 900 15.5px/1 var(--f-text); }
+.fa-prog b { white-space: nowrap; }
+.fa-jauge { flex: 1; height: 14px; border-radius: 99px; background: var(--fa-pan); box-shadow: inset 0 0 0 1.5px var(--fa-rule); overflow: hidden; }
+.fa-jauge i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #FF3DCB, #B57BFF 55%, #34E6FF); }
+.fa-regle-cal { text-align: center; margin: 10px 4px 14px; font: 700 14.5px/1.4 var(--f-text); }
+.fa-regle-cal .ev { color: #D7263D; font-weight: 900; }
+:root[data-theme="dark"] .fa-regle-cal .ev { color: #FFC94A; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .fa-regle-cal .ev { color: #FFC94A; } }
+.fa-grille { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 8px; grid-auto-flow: dense; }
+.fa-c { position: relative; aspect-ratio: 1 / 1.08; border: 0; padding: 0; background: none; cursor: pointer; color: inherit; font: inherit; }
+.fa-portail { position: absolute; inset: 0; border-radius: 50% / 46%; overflow: hidden; display: grid; place-items: center; }
+.fa-portail svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fa-n { position: absolute; left: 50%; transform: translateX(-50%); bottom: 4px; min-width: 30px; height: 25px; padding: 0 6px; border-radius: 8px; display: grid; place-items: center; font: 900 18px/1 var(--f-text); z-index: 2; }
+.fa-c.ferme .fa-portail { background: radial-gradient(circle at 50% 45%, #2A1A55, #140A30 72%); box-shadow: inset 0 0 0 2px rgba(255,255,255,.12); }
+.fa-c.ferme .fa-n { color: #fff; text-shadow: 0 1px 3px #000; }
+.fa-c.ouv .fa-portail, .fa-c.rate .fa-portail { inset: 3px; background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--c) 70%, #fff), color-mix(in srgb, var(--c) 55%, #12062A) 70%); box-shadow: 0 0 0 2.5px #FFC94A, 0 0 0 5px #FF3DCB; }
+.fa-ico { font-size: 30px; line-height: 1; margin-top: -14px; }
+.fa-c.ouv .fa-n, .fa-c.rate .fa-n { background: rgba(7,3,26,.86); color: #FFE7A6; }
+.fa-c.rate .fa-portail { box-shadow: 0 0 0 2.5px #8D86A3; filter: grayscale(1); }
+.fa-c .fa-tag { position: absolute; left: 6%; right: 6%; top: 26%; text-align: center; z-index: 2; padding: 4px 0; border-radius: 6px; font: 900 11px/1 var(--f-text); text-transform: uppercase; background: rgba(7,3,26,.88); color: #fff; }
+.fa-c.ev .fa-portail { inset: 3px; box-shadow: 0 0 0 2.5px #FFC94A, 0 0 0 5.5px #D7263D; }
+.fa-c.ev.ferme .fa-portail { background: radial-gradient(circle at 50% 42%, #6B1230, #2A0716 75%); }
+.fa-eclair { position: absolute; left: 50%; top: 14%; width: 36%; margin-left: -18%; z-index: 1; }
+.fa-bientot { position: absolute; top: -2px; right: -2px; z-index: 3; font-size: 15px; }
+.fa-c.jour { grid-column: span 2; aspect-ratio: auto; min-height: 96px; }
+.fa-c.jour .fa-portail { border-radius: 50%; background: radial-gradient(closest-side, #fff 0 10%, #FFC94A 22%, #FF3DCB 48%, #3A0F6E 78%, #0A0618); }
+.fa-anneau { position: absolute; inset: -6px; border-radius: 50%; background: repeating-conic-gradient(#34E6FF 0 8deg, transparent 8deg 20deg, #FFC94A 20deg 25deg, transparent 25deg 38deg); -webkit-mask: radial-gradient(closest-side, transparent 82%, #000 85%, #000 95%, transparent 98%); mask: radial-gradient(closest-side, transparent 82%, #000 85%, #000 95%, transparent 98%); animation: faTourne 7s linear infinite; }
+.fa-c.jour .fa-tag { background: none; font: italic 800 24px/1 var(--f-display); text-transform: uppercase; text-shadow: 0 2px 0 #3A0F6E, 0 0 6px #3A0F6E; }
+.fa-c.jour .fa-n { background: #FFC94A; color: #1B1035; box-shadow: 0 0 0 2px #1B1035; }
+.fa-reveil { position: relative; grid-column: 1 / -1; height: 150px; border-radius: 18px; overflow: hidden; isolation: isolate; color: #FFF1F4; margin-top: 4px; background: radial-gradient(90% 120% at 22% 50%, #6B0F24 0%, #2A0612 55%, #10030A 100%); box-shadow: 0 0 0 2.5px #FFC94A, 0 0 0 5.5px #D7263D; }
+.fa-chaine { position: absolute; z-index: -1; left: -20px; width: 175px; height: 12px; top: 50%; margin-top: -6px; background: repeating-linear-gradient(90deg, #9C93AD 0 14px, transparent 14px 18px); border-radius: 6px; opacity: .8; transform: rotate(-14deg); }
+.fa-chaine.b { transform: rotate(14deg); }
+.fa-pulse { position: absolute; inset: 0; z-index: -1; background: radial-gradient(60% 90% at 22% 50%, rgba(255,40,80,.55), transparent 70%); }
+.fa-sceau { position: absolute; left: 12px; top: 12px; width: 126px; height: 126px; }
+.fa-txt { position: absolute; left: 148px; right: 12px; top: 50%; transform: translateY(-50%); }
+.fa-j24 { font: italic 800 48px/.85 var(--f-display); color: #FFC94A; }
+.fa-t { font: italic 800 24px/1 var(--f-display); text-transform: uppercase; margin: 2px 0 4px; color: #fff; }
+.fa-s { font: 800 13px/1.3 var(--f-text); color: #FFD6DE; }
+.fa-s b { display: inline-block; margin-top: 4px; padding: 3px 8px; border-radius: 6px; background: #FFC94A; color: #2A0612; font-weight: 900; text-transform: uppercase; font-size: 11.5px; }
+.fa-legende { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; margin: 14px 0 0; padding: 10px 12px; border-radius: 14px; background: var(--fa-pan); box-shadow: inset 0 0 0 1.5px var(--fa-rule); font: 800 13.5px/1.25 var(--f-text); }
+.fa-legende > span { display: flex; align-items: center; gap: 8px; }
+.fa-legende .large { grid-column: 1 / -1; }
+.fa-legende .ic { flex: none; width: 22px; height: 22px; border-radius: 50%; }
+.fa-legende .ic.a { background: radial-gradient(circle at 45% 60%, #4CFF9A 0 18%, #1E1145 45%); }
+.fa-legende .ic.b { background: linear-gradient(#8FE0F7, #1667A8); box-shadow: 0 0 0 2px #FFC94A, 0 0 0 3.5px #FF3DCB; }
+.fa-legende .ic.c { background: radial-gradient(circle, #fff, #FFC94A 30%, #FF3DCB 70%); }
+.fa-legende .ic.d { background: #6B1230; box-shadow: 0 0 0 2px #FFC94A, 0 0 0 4px #D7263D; }
+.fa-roi { margin-top: 16px; padding: 12px 14px; border-radius: 16px; background: var(--fa-pan); box-shadow: inset 0 0 0 1.5px var(--fa-rule); }
+.fa-roi h3, .fa-h4 { margin: 0 0 4px; font: italic 800 22px/1.1 var(--f-display); text-transform: uppercase; }
+.fa-mut { margin: 0 0 8px; font: 700 13.5px/1.35 var(--f-text); color: var(--fa-mut); }
+.fa-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.fa-liste li { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, var(--fa-ink) 6%, transparent); font: 800 15px/1.2 var(--f-text); }
+.fa-liste li.moi { box-shadow: inset 0 0 0 2px #FF3DCB; }
+.fa-liste .r { text-align: center; font-size: 17px; }
+.fa-liste .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fa-vide { margin: 4px 0; color: var(--fa-mut); font-weight: 700; }
+.fa-boite { position: relative; max-width: 420px; margin: 0 auto; padding: 14px 12px 16px; border-radius: 20px; background: var(--fa-pan); box-shadow: inset 0 0 0 1.5px var(--fa-rule), 0 0 0 3px color-mix(in srgb, var(--c) 60%, transparent); }
+.fa-boite .fa-x { top: 8px; right: 8px; }
+.fa-kick { font: 900 12px/1.2 var(--f-text); letter-spacing: .12em; text-transform: uppercase; color: var(--fa-mag); padding-right: 50px; }
+.fa-h { margin: 6px 0 4px; font: italic 800 28px/1.02 var(--f-display); text-transform: uppercase; padding-right: 44px; }
+.fa-r1 { margin: 0 0 10px; font: 700 15px/1.4 var(--f-text); }
+.fa-zone .avj { max-width: 360px; box-shadow: 0 0 0 2px #FF3DCB, 0 0 0 4px #34E6FF; }
+.fa-j .avj-voile { background: rgba(10,4,28,.84); }
+.fa-j .avj-voile b { color: #FFE7A6; font-size: 26px; }
+.fa-j .fa-regle { font: 800 16px/1.35 var(--f-text); color: #fff; }
+.fa-j .fa-envoi { font-weight: 700; color: #FFE7A6; }
+.fa-h4 { margin-top: 14px; font-size: 20px; }
+.fa-retour { margin-top: 14px; width: 100%; min-height: 46px; color: var(--fa-ink); }
+body.fa-ouvert > *:not(.fa-ov):not(.fa-case):not(.toast):not(script):not(style) { display: none !important; }
+body.fa-ouvert .toast { z-index: 99; }
+@keyframes faTourne { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .fa-ov *, .fa-case * { animation: none !important; } }`;
+  document.head.appendChild(s);
+}

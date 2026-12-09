@@ -56,7 +56,8 @@
   }
 
   /* ---------- mots de l'écran tactile → mots de la souris (seulement en version ordinateur ; remis à l'identique en sortant) ---------- */
-  const MOTS = [[/\bTouche (un|une|deux|le|la|les) /g, "Clique sur $1 "], [/\bTouche l'/g, "Clique sur l'"], [/\bTouche encore\b/g, "Clique encore"],
+  const MOTS = [[/\bune touche pour\b/g, "un clic pour"], [/\b([Tt])ouche un peu\b/g, (m, t) => maj(t, "clique un peu")],   // (09/12/2026) avant les règles plus larges
+    [/\bTouche (un|une|deux|le|la|les) /g, "Clique sur $1 "], [/\bTouche l'/g, "Clique sur l'"], [/\bTouche encore\b/g, "Clique encore"],
     [/Toucher long : un marché seul/g, "Clic droit : un marché seul"], [/\bToucher pour\b/g, "Cliquer pour"],
     [/le bouton retour du téléphone revient/g, "Échap revient"], [/\bce téléphone\b/g, "cet appareil"], [/\bCe téléphone\b/g, "Cet appareil"], [/\bton téléphone\b/g, "ton appareil"],
     /* v21.34 · ordinateur : pleins écrans, cérémonies, Visite 3D et jeux */
@@ -65,11 +66,27 @@
     [/\bTouche pour\b/g, "Clique pour"], [/\btouche pour\b/g, "clique pour"], [/\bTouche ou glisse\b/g, "Clique ou ← →"],
     [/\bGlisse le doigt\b/g, "Glisse la souris"], [/\bglisse le doigt\b/g, "glisse la souris"],
     [/\bTouche-le\b/g, "Clique dessus"], [/\btouche-les\b/g, "clique dessus"], [/\btouche-la\b/g, "clique dessus"],
-    [/\btouche (un|une|deux|le|la|les) /g, "clique sur $1 "], [/\btouche à (gauche|droite)/g, "clique à $1"],
+    [/\btouche à (gauche|droite)/g, "clique à $1"],
     [/\bTouche à droite pour avancer, à gauche pour revenir/g, "Clique à droite (ou →) pour avancer, à gauche (ou ←) pour revenir"], [/\bTouche à (gauche|droite)/g, "Clique à $1"], [/\bTouche Auto\b/g, "Clique sur Auto"], [/: touche !/g, ": clique !"],
     [/glisse pour tourner, pince pour zoomer\. De près, glisse pour te déplacer, ou utilise le joystick \([^)]*\)\./g, "glisse avec la souris pour tourner, molette pour zoomer. De près, glisse pour te déplacer (clic droit + glisser pour tourner)."],
     [/glisse pour tourner, vers le haut ou le bas pour incliner, pince pour zoomer, deux doigts pour te déplacer\./g, "glisse avec la souris pour tourner et incliner, molette pour zoomer ; de près, glisse pour te déplacer et clic droit + glisser pour tourner."],
-    [/\bpince pour zoomer\b/g, "molette pour zoomer"], [/Tourne-la · 🤏 zoome/g, "Glisse pour la tourner · molette pour zoomer"]];
+    [/\bpince pour zoomer\b/g, "molette pour zoomer"], [/Tourne-la · 🤏 zoome/g, "Fais glisser à la souris pour la tourner · molette pour zoomer"],
+    /* 09/12/2026 (Théo) : les formes qui restaient (« Touche-la », « Touche l’… » à l'apostrophe courbe, « Glisse pour tourner », « touche ton nom »…).
+       « touche » n'est changé que s'il dit au joueur quoi faire : jamais après « qui », « il », « on », « le »… (« un cadeau qui touche le sol » reste tel quel) */
+    [/\bTouche-moi\b/g, "Clique-moi"], [/\b([Tt])ouche-(le|la|les)\b/g, imp(t => maj(t, "clique dessus"))], [/\b([Tt])ouche-en un\b/g, imp(t => maj(t, "clique sur l'un d'eux"))],
+    [/\b([Tt])ouche n(['’])importe où/g, (m, t, a) => maj(t, "clique n" + a + "importe où")], [/Toucher encore un jeu/g, "Cliquer encore sur un jeu"],
+    [/\b([Tt])ouche (l['’]|ton |ta |tes |son |sa |ses |ce |cet |cette |ces |celui |celle |un |une |deux |le |la |les |« |▶|🗝️)/g, imp((t, x) => maj(t, "clique sur ") + x)],
+    [/\b([Tt])ouche (vite|encore|tout de suite|quand|avant|au bon moment)\b/g, imp((t, x) => maj(t, "clique ") + x)], [/\b([Tt])ouche à (GAUCHE|DROITE)/g, (m, t, x) => maj(t, "clique à ") + x],
+    [/\b([Tt])oucher (encore|trop tôt|pour)\b/g, (m, t, x) => maj(t, "cliquer ") + x], [/\bTapote l['’]écran\b/g, "Clique"],
+    [/\b([Gg])lisse pour (la )?tourner\b/g, (m, g, la) => maj(g, "fais glisser à la souris pour ") + (la || "") + "tourner"],
+    [/\bGlisse à gauche ou à droite\b/g, "Glisse la souris à gauche ou à droite (ou ← →)"], [/\bGlisse pour changer de couloir\b/g, "Glisse la souris (ou ← →) pour changer de couloir"],
+    [/\bglisse toujours à gauche ou à droite/g, "glisse toujours la souris à gauche ou à droite"], [/\bGlisse pour déplacer\b/g, "Glisse la souris pour déplacer"], [/\bGlisse d(['’])un coup sec/g, "Glisse la souris d$1un coup sec"],
+    [/\bgarde le doigt appuyé/g, "garde le bouton de la souris appuyé (ou Espace)"], [/\b([Tt])ape quand\b/g, (m, t) => maj(t, "clique quand")], [/\bPose ton doigt dessus et suis-la (\d+) secondes sans le lever/g, "Garde le bouton de la souris appuyé dessus et suis-la $1 secondes sans le relâcher"]];
+  function maj(t, s) { return t === t.toUpperCase() ? s[0].toUpperCase() + s.slice(1) : s; }   // « Touche » → « Clique », « touche » → « clique »
+  /** remplacement seulement quand « touche » s'adresse au joueur (pas « qui touche », « il le touche », « on touche »…) */
+  function imp(f) { return function (m) { const a = [].slice.call(arguments), s = a[a.length - 1], off = a[a.length - 2];
+    if (/(?:^|[\s'’])(?:qui|ne|il|elle|on|le|la|les|lui|doigt|tir|n)['’\s]*$/i.test(s.slice(Math.max(0, off - 12), off)) && !/[.!?:;·]\s*$/.test(s.slice(Math.max(0, off - 3), off))) return m;
+    return f.apply(null, a.slice(1, -2)); }; }
   const ZONES_MOTS = "main, .voile, .tuto, .toast, .regles, .revel, .gp-plein, .ba, .av-ov, .av-case, .wr, .m-fete, .m-folle" +
     // 09/12/2026 (tour téléphone + ordinateur) : les jeux de 2027, leurs aperçus, l'enquête, le vote de Noël et les Failles (posés à part sur la page) disaient encore « Touche… »
     ", .ver-ov, .hib-ov, .cq-ov, .an-ov, .mt-ov, .cr-ov, .cf-ov, .fu-ov, .tr-ov, .cho-ov, .grp-ov, .sem-ov, .fa-ov, .fa-case, .mj-apercu, .enq-ov, .enq-jeu, .vn-ov, .aw-ov";
@@ -78,7 +95,7 @@
     if (!actif || !racine) return;
     const w = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT); let n;
     while ((n = w.nextNode())) {
-      const t = n.nodeValue; if (!/ouche|éléphone|ape l|lisse|ince|ourne-la/.test(t)) continue;
+      const t = n.nodeValue; if (!/ouche|éléphone|ape l|apote|lisse|ince|ourne-la|oigt/.test(t)) continue;
       if (!n.parentElement || !n.parentElement.closest(ZONES_MOTS)) continue;
       let u = t; MOTS.forEach(([a, b]) => { u = u.replace(a, b); });
       if (u !== t) { if (!mots0.has(n)) mots0.set(n, t); n.nodeValue = u; }

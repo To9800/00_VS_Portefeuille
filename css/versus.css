@@ -1762,7 +1762,7 @@ details.ex-bloc > summary .ex-niv small::after { content: " ▾"; } details.ex-b
 .gp-indice { display: none; margin-top: 3px; font-weight: 700; color: #FFE08A; } .gp-chercheurs { display: none; margin-top: 3px; opacity: .85; font-size: 11px; }
 .gp-enigme.ouverte .gp-indice, .gp-enigme.ouverte .gp-chercheurs { display: block; }
 .gp-enigme.cache, .gp-piste.en2d .gp-enigme, .gp-piste.en2d .gp-tresor { display: none; }
-/* v20.74 · ⏱️ chasse chronométrée : « 🔍 Je lance ma recherche » en tête de l'encadré, puis le chrono qui tourne (l'encadré est toujours sombre) */
+/* v20.74 · ⏱️ chasse chronométrée : « 🗝️ Je lance ma recherche » en tête de l'encadré, puis le chrono qui tourne (l'encadré est toujours sombre) */
 .gp-lance { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 1px 0 5px; white-space: normal; cursor: default; }
 .gp-lance small { flex: 1 1 100%; min-width: 0; font-size: 10.5px; line-height: 1.25; opacity: .82; }
 .gp-lance b { white-space: nowrap; }
@@ -2110,7 +2110,7 @@ html.sans-qm .qm, html.sans-qm .qm-b { display: none !important; }
 .gp-plein .gp-enigme .gp-indice { display: block; }   /* trésor compact, 26/11 : le classement, lui, attend qu'on déplie l'encadré */
 .gp-plein .gp-piste.en2d .gp-enigme:not(.cache) { display: block; }
 .gp-plein .gp-piste.en2d .gp-tresor-appel { bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 56px); }
-/* trésor compact, 26/11 (Théo : « encombré, ça cache la course ») · l'encadré du trésor REPLIÉ par défaut : une pastille « 🗝️ Trésor · 🔍 Lancer » (ou ⏱️ le chrono, ou ⏸️ la pause) ;
+/* trésor compact, 26/11 (Théo : « encombré, ça cache la course ») · l'encadré du trésor REPLIÉ par défaut : une pastille « 🗝️ Trésor · 🗝️ Lancer » (ou ⏱️ le chrono, ou ⏸️ la pause) ;
    un toucher la déplie (explication courte, classement, « ❔ Comment ça marche »), un autre la replie. Pendant la recherche, l'énigme et les indices restent lisibles,
    repliés compris, mais l'encadré s'arrête avant le centre de la piste. */
 .gp-enigme { right: auto; max-width: calc(100% - 16px); white-space: normal; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }

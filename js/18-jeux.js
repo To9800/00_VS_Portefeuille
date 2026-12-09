@@ -167,12 +167,12 @@ function jxHtmlFouille(F, j) {
   const jours = "du " + jxJ(F.debut) + " au " + jxJ(F.fin);
   const tete = jxTeteCarte("🗝️ La fouille du mois", esc(MOIS_L[F.mois % 100 - 1]) + " · la chasse au trésor, " + (jd > 1 ? "du " + jd + " au dernier jour du mois" : "tout le mois") + ", sur la piste de 🏁 Bourse › Course" + (F.mois >= JX_FOUILLE.des ? JX_PTS : ""));
   if (avenir) return '<section class="jxf jxf-avenir" aria-label="' + esc(nom + " : ouvre le " + jxJ(F.debut, true)) + '">' + tete +
-    '<div class="jxf-l"><span class="jxf-v" aria-hidden="true"><i>🔎</i><span class="jxf-c">🔒 ouvre le ' + jd + '</span></span><span class="jxf-t"><b><span aria-hidden="true">🗝️</span> ' + esc(nom) + "</b><small>" + esc(jours) +
+    '<div class="jxf-l"><span class="jxf-v" aria-hidden="true"><i>🗝️</i><span class="jxf-c">🔒 ouvre le ' + jd + '</span></span><span class="jxf-t"><b><span aria-hidden="true">🗝️</span> ' + esc(nom) + "</b><small>" + esc(jours) +
     '</small><small class="jxf-d">🔒 ouvre le ' + esc(jxJ(F.debut, true)) + ", 0 h · l'énigme arrive ce jour-là</small></span></div></section>";
-  let det = "🔎 Ouverte : l'énigme t'attend sur la piste";
+  let det = "🗝️ Ouverte : l'énigme t'attend sur la piste";
   try { if (!simulation() && TRESORS && Array.isArray(TRESORS.l)) { const t = TRESORS.l.find(x => Number(x.saison) * 100 + Number(x.mois) === F.mois); if (t && (TRESORS.trouves || []).includes(t.circuit)) det = "✅ Trouvé ! Ton temps et ton rang sont sur la piste"; } } catch (e) { }
   return '<section class="jxf jxf-ouvert" aria-label="' + esc(nom) + '">' + tete + '<div class="jxf-l"><span class="jxf-i" aria-hidden="true">🗝️</span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) +
-    '</small><small class="jxf-d">' + det + '</small></span><button type="button" class="btn acc jxf-b" data-jxf-piste>🔎 Fouiller</button></div></section>';
+    '</small><small class="jxf-d">' + det + '</small></span><button type="button" class="btn acc jxf-b" data-jxf-piste>🗝️ Fouiller</button></div></section>';
 }
 /** 🛠️ vue joueur simulée : le grand jeu du mois (sa vraie carte vient du serveur, qui n'est jamais appelé en simulation : une carte simple à sa place) */
 function jxHtmlGrandSim(mois) {
@@ -203,7 +203,7 @@ function jxHtmlApercu() {
     '<div class="chips adm-chips jxf-mois" role="group" aria-label="Mois de 2027">' + mois + '</div><ul class="jxf-ul">' +
     li(G ? G[0] : "🎮", "🎮 Le grand jeu " + jxDuMois(m) + (G && G[3] ? " · " + esc(G[2]) : ""), du(1), apMJ ? bt('data-jxap-mj="' + m + '"', "▶ Aperçu") : "") +
     (B ? li(B.ico, "🎲 Le petit jeu " + jxDuMois(m) + " · " + esc(B.nom), du(8), bt('data-jxap-sem="' + m + '-1"', "▶ Jouer")) : li("🎲", "🎲 Pas de petit jeu " + jxDuMois(m), "aucun n'est encore prévu ce mois-là", "")) +
-    (F ? li("🗝️", "🗝️ La fouille " + jxDuMois(m), du(F.debut % 100), bt("data-jxap-tres", "🔎 Bac à sable")) : "") +
+    (F ? li("🗝️", "🗝️ La fouille " + jxDuMois(m), du(F.debut % 100), bt("data-jxap-tres", "🗝️ Bac à sable")) : "") +
     li("🔎", "🔎 L'enquête " + jxDuMois(m), du(16) + " · exemple : 2 questions inventées", bt("data-jxap-enq", "▶ Exemple")) + "</ul></section>";
 }
 /** redessine la zone (seulement si elle a changé) ; sel = le bouton à garder sous le doigt */
@@ -213,7 +213,7 @@ function jxMajJouer(sel) {
 }
 function jxClicJouer(e) {
   const b = e.target.closest && e.target.closest("button"); if (!b) return; const d = b.dataset;
-  if (d.jxfPiste !== undefined) { jxChoisir("bourse"); try { ETAT.podium = "gp"; GP_ETAPE = null; garder(); } catch (x) { } rendreTrophees();   // 🔎 la fouille se joue sur la piste
+  if (d.jxfPiste !== undefined) { jxChoisir("bourse"); try { ETAT.podium = "gp"; GP_ETAPE = null; garder(); } catch (x) { } rendreTrophees();   // 🗝️ la fouille se joue sur la piste
     setTimeout(() => { const p = document.querySelector("#gp-piste"); if (p) p.scrollIntoView({ block: "center", behavior: reduit ? "auto" : "smooth" }); }, 300); return; }
   if (d.jxenq !== undefined) { if (typeof enqOuvrir === "function") enqOuvrir(+d.jxenq); return; }   // 🔎 l'enquête du mois
   if (!apercuAutorise()) return;   // 🛠️ tout ce qui suit est réservé à l'admin (double sécurité)

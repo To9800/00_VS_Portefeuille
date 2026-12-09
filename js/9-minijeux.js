@@ -753,6 +753,11 @@ function etatMiniJeu(univers, nom) {
     return forme(T.fini ? "fini" : T.enCours ? "en-cours" : "a-venir", !!(k && k.reussi), (T.gagnants || []).map(x => x.nom), "Ticket d'or",
       k ? { val: k.total, objectif: k.objectif, txt: k.total + " / " + k.objectif + " carrés dorés" } : null, { trophee: { ico: "🍫", nom: "La Chocolaterie" }, objet: ["plaque", "ticketor"] });
   }
+  if (univers === "monza") {   // 🌀 (Théo, 09/12/2026) le monde de décembre 2027 = battre le Fléau TOUS ENSEMBLE à la finale du 24 (la guerre des Failles) : ses 3 objets vont à tous
+    const f = typeof faFinaleReussie === "function" ? faFinaleReussie() : null, R = { trophee: { ico: "🌀", nom: "Le Fléau vaincu" }, objet: null }, d = new Date(), k = d.getFullYear() * 100 + d.getMonth() + 1;
+    if (f === true || f === false) return forme("fini", f, [], null, null, R);   // serveur : vsFaFinaleReussie_ (RoiFailles.js), qui refuse ces objets tant que ce n'est pas true
+    return forme(k >= 202712 ? "en-cours" : "a-venir", false, [], null, k >= 202712 ? { val: 0, objectif: 1, txt: "Battre le Fléau le 24 décembre" } : null, R);
+  }
   if (!MJ) return null;
   const r = (MJ.finis || []).find(x => x.univers === univers);
   if (r) { const R = r.recompense || {}; return forme("fini", !!(r.commun && r.commun.reussi), r.gagnants || [], R.titre, r.commun, R); }

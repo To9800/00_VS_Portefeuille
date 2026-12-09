@@ -4790,6 +4790,32 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .av-rf-i .av { width: 44px; height: 44px; }
 .av-rf-i > svg { max-height: 46px; }
 .av-rf-i .pq-pe, .av-rf-i .plaque { transform: scale(.8); }
+/* 👑 Roi des Failles 2027 · 🎁 « À gagner » (Théo, 09/12/2026) : les mêmes aperçus flous (CSS statique), NETS chez qui les a gagnés ; rien d'animé sous un flou */
+.av-rf-o.net .av-rf-i, .fa-ag.net .av-rf-i { filter: none; pointer-events: auto; }
+.fa-ag .av-rf-i *, .fa-flou * { animation: none !important; transition: none !important; }
+.fa-ag { flex-wrap: wrap; gap: 8px 14px; }
+.fa-ag .av-rf-i > svg, .fa-ag .av-rf-i > img { max-height: 46px; max-width: 92px; }
+.fa-ag .av-rf-o.net small, .fa-ag.net small { font-weight: 800; opacity: 1; }
+.fa-agagner { margin-top: 12px; }
+.fa-ag-g { display: grid; gap: 3px; padding: 8px 0 2px; border-top: 1px dashed rgba(247, 207, 85, .45); }
+.fa-ag-g:first-of-type { border-top: 0; }
+.fa-ag-g > b { font-size: 13.5px; }
+.fa-ag-g > small { font-size: 11.5px; opacity: .85; }
+.fa-ag-et { font-size: 30px; line-height: 1; }
+.fa-flou { display: inline-block; filter: blur(3.5px) saturate(1.2); pointer-events: none; user-select: none; }
+.fa-titre-roi, .fa-tenant { margin: 0 0 6px; font: 800 14px/1.3 var(--f-text); }
+.fa-et-case { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font: 700 13px/1.3 var(--f-text); color: var(--fa-mut, inherit); }
+.fa-et-case .fa-ag-et { font-size: 22px; }
+.cf-svg { display: block; overflow: visible; }
+.vt-spe .cc-emo .cf-svg { margin: 2px auto 0; }
+.lg-gr { grid-column: 1 / -1; padding-top: 6px; border-top: 1px dashed color-mix(in srgb, #B49BFF 35%, var(--rule)); }
+/* l'annonce « 👑 Le Roi des Failles 2027 est … » (une seule fois) */
+.fa-roi-an .fra-p { display: grid; place-items: center; margin: 4px 0 2px; }
+.fa-roi-an .fra-p .av { width: 112px; height: 112px; }
+.fa-roi-an .fra-t { margin: 4px 0; font: italic 800 22px/1.15 var(--f-display); }
+.fa-roi-an .fra-t b { box-shadow: inset 0 -.34em 0 color-mix(in srgb, var(--c) 45%, transparent); }
+.fa-roi-an .fra-s, .fa-roi-an .fra-et { margin: 4px 0; font-size: 13.5px; line-height: 1.35; }
+.fa-roi-an .fa-ag { margin: 8px auto 4px; }
 
 /* 👑 (Théo, 05/12/2026) le roi de Noël : halo doré chaud autour de son avatar (partout : classement, course, écurie, vitrine), au-dessus du liseré du leader ;
    l'étoile de sa couronne de houx scintille (CSS léger, coupé en mode fixe et en mouvement réduit) */

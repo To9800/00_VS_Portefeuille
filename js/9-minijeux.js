@@ -321,6 +321,27 @@ function decorChocolaterie(s, u) {
     [88, 136, 184, 232].map((x, i) => '<rect x="' + (x - 17) + '" y="98" width="34" height="16" rx="3" fill="' + C[[0, 3, 1, 2][i]] + '" stroke="#2A1208" stroke-width="1"/><rect x="' + (x - 14) + '" y="100" width="28" height="4" rx="2" fill="#2A1208"/>').join("") +
     '<path d="M0 114H320V120H0Z" fill="url(#' + u + 'r)"/><path d="M20 116q6 -2 12 0M120 117q6 -2 12 0M250 116q6 -2 12 0" stroke="#FFCE96" stroke-opacity=".4" fill="none"/>' + "</svg>";
 }
+/** le décor de la carte du grappin (le soir au pied du grand Mur : sa brèche, les toits, un mât et son anneau qui brille, le coursier au bout de son câble) ;
+ *  un pan de la brèche est rebouché à chaque palier commun ; au 4e le Mur est entier et pavoisé (et le Titan curieux n'a plus de trou où passer la tête) */
+function decorGrappin(s, u) {
+  const p = Math.max(0, Math.min(4, +s.palier || 0)), pans = [[196, 50], [212, 64], [228, 58], [244, 46]];
+  return '<svg class="mj-deco mj-d11 mj-grp" viewBox="0 0 320 120"><defs><linearGradient id="' + u + 'c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A2C4A"/><stop offset=".55" stop-color="#9C5E58"/><stop offset="1" stop-color="#E9A764"/></linearGradient>' +
+    '<radialGradient id="' + u + 'h"><stop offset="0" stop-color="#FFD54A" stop-opacity=".8"/><stop offset="1" stop-color="#FFD54A" stop-opacity="0"/></radialGradient></defs>' +
+    '<rect width="320" height="120" rx="12" fill="url(#' + u + 'c)"/><circle cx="96" cy="40" r="11" fill="#FFE8C4" opacity=".85"/>' +
+    (p < 4 ? '<g><circle cx="' + (204 + Math.min(3, p) * 16) + '" cy="40" r="9" fill="#E2AE8C"/><path d="M' + (195 + Math.min(3, p) * 16) + ' 38a9 7 0 0 1 18 0z" fill="#4A2A1A"/><circle cx="' + (201 + Math.min(3, p) * 16) + '" cy="40" r="2.2" fill="#fff"/><circle cx="' + (208 + Math.min(3, p) * 16) + '" cy="40" r="2.2" fill="#fff"/><circle cx="' + (201.6 + Math.min(3, p) * 16) + '" cy="40.4" r="1" fill="#2A1A12"/><circle cx="' + (208.6 + Math.min(3, p) * 16) + '" cy="40.4" r="1" fill="#2A1A12"/></g>' : "") +
+    '<path d="M0 30H320V96H0Z" fill="#9A8C8A"/>' + Array.from({ length: 20 }, (_, i) => '<rect x="' + (i * 16 + 2) + '" y="25" width="9" height="6" fill="#857A7A"/>').join("") +
+    '<rect x="40" y="18" width="26" height="78" fill="#8C8082"/><rect x="270" y="18" width="26" height="78" fill="#8C8082"/>' +
+    pans.map(([x, d], k) => p > k ? '<rect x="' + x + '" y="30" width="16" height="' + d + '" fill="#B9ADA6"/>' + (p < 4 ? '<path d="M' + (x + 2) + ' 96V24M' + (x + 14) + ' 96V24M' + (x + 2) + ' 50H' + (x + 14) + '" stroke="#7A5A3A" stroke-width="1.2"/>' : "")
+      : '<path d="M' + x + ' 29V' + (30 + d - 8) + 'L' + (x + 8) + ' ' + (30 + d) + 'L' + (x + 16) + ' ' + (30 + d - 10) + 'V29Z" fill="url(#' + u + 'c)"/>').join("") +
+    (p >= 4 ? [60, 150, 230, 286].map(x => '<path d="M' + x + ' 24V8" stroke="#3A2A20" stroke-width="1.2"/><path d="M' + x + ' 8l12 4 -12 4z" fill="#C8402E"/>').join("") : "") +
+    '<path d="M0 96H320V120H0Z" fill="#E9A764" opacity=".35"/>' +
+    '<g><rect x="0" y="86" width="92" height="34" fill="#E6D5B5"/><rect x="0" y="86" width="92" height="4" fill="#5A4234"/><rect x="0" y="86" width="92" height="1.6" fill="#F2D9B0"/>' +
+    '<rect x="214" y="80" width="106" height="40" fill="#DCC6A2"/><rect x="214" y="80" width="106" height="4" fill="#5A4234"/><rect x="214" y="80" width="106" height="1.6" fill="#F2D9B0"/>' +
+    [12, 40, 68, 228, 256, 284, 308].map((x, i) => '<rect x="' + x + '" y="' + (i < 3 ? 96 : 90) + '" width="8" height="11" fill="' + (i % 3 ? "#FFCB6E" : "#3E3A48") + '"/>').join("") + "</g>" +
+    '<path d="M150 120V52" stroke="#4A3020" stroke-width="2.4"/><path d="M150 56l-10 3 10 3z" fill="#2E6AA8"/><circle cx="150" cy="48" r="13" fill="url(#' + u + 'h)"/><circle cx="150" cy="48" r="5" fill="none" stroke="#24242C" stroke-width="3.6"/><circle cx="150" cy="48" r="5" fill="none" stroke="#FFD54A" stroke-width="2"/>' +
+    '<path d="M150 48L118 70" stroke="#E8DCC0" stroke-width="1.2"/>' +
+    '<g transform="translate(114 82) rotate(-28)"><path d="M-2 -18q-8 -2 -14 3l1 3q6 -4 13 -3z" fill="#F2C230"/><path d="M-3 -6l-4 7M2 -6l3 7" stroke="#2E3A55" stroke-width="2.6"/><rect x="-4" y="-17" width="8" height="11" rx="2.5" fill="#D9482B"/><circle cy="-21" r="3.6" fill="#F0C6A0"/><path d="M-3.6 -22a3.8 3.8 0 0 1 7.2 0z" fill="#3A2418"/><path d="M3 -15l6 -4" stroke="#B83C22" stroke-width="2.2"/></g></svg>';
+}
 const MJ_PEINTRES = {
   /** « choix du jour » : 2 ou 3 gros boutons, un seul toucher */
   choix: {
@@ -417,6 +438,15 @@ MJ_PEINTRES.fuite = {
   carte: (C, E, o) => coqueMJ(C, E, o, '<button type="button" class="btn acc mj-fuite" data-mj-fuite>🔦 Prendre la fuite</button>', ""),
   brancher(el, C, ap) { const b = el.querySelector("[data-mj-fuite]"); if (b) b.addEventListener("click", () => { if (!ap && !fuitePourTous()) return; b.disabled = true;
     chargerJeuFuite(() => { b.disabled = false; window.__FU_SANS_ENVOI = !!ap; window.__FU_C = C; if (window.ouvrirFuite) window.ouvrirFuite(); }); }); }
+};
+/* 08/12/2026 · le peintre « grappin » (🪝 novembre 2027) : comme la fuite, pas de geste du jour ; le jeu (js/31-grappin.js, canvas 2D) se charge au toucher,
+   rejouable sans limite ; le serveur rejoue chaque course (ses seuls gestes : le parcours est le même pour tous) et garde la plus longue.
+   Aperçu admin : window.__GRP_SANS_ENVOI, rien ne part au serveur. */
+function grappinPourTous() { return !!(MJ && MJ.courant && MJ.courant.type === "grappin" && mjMoisNum() === MJ.courant.mois); }
+MJ_PEINTRES.grappin = {
+  carte: (C, E, o) => coqueMJ(C, E, o, '<button type="button" class="btn acc mj-grappin" data-mj-grappin>🪝 Lancer le grappin</button>', ""),
+  brancher(el, C, ap) { const b = el.querySelector("[data-mj-grappin]"); if (b) b.addEventListener("click", () => { if (!ap && !grappinPourTous()) return; b.disabled = true;
+    chargerJeuGrappin(() => { b.disabled = false; window.__GRP_SANS_ENVOI = !!ap; window.__GRP_C = C; if (window.ouvrirGrappin) window.ouvrirGrappin(); }); }); }
 };
 /* 08/12/2026 · le peintre « coupdefeu » (🍳 juillet 2027) : comme le croiseur, pas de geste du jour ; le jeu (js/27-coup-de-feu.js, canvas 2D) se charge au toucher,
    rejouable sans limite ; le serveur rejoue chaque partie (gestes + graine du départ) et garde la meilleure. Aperçu admin : window.__CF_SANS_ENVOI, rien ne part au serveur. */
@@ -563,7 +593,8 @@ const MJ_DECORS = {
       (s.c ? '<g fill="#F7CF55" opacity=".8">' + [100, 140, 180].map(x2 => '<path d="M' + x2 + ' 50q4 -8 8 0t8 0"/>').join("") + "</g>" : "") + "</svg>";
   },
     interlagos(s, o, u) {
-    const f = Math.min(12, s.a || 0), fis = [];
+    if (s.grappin) return decorGrappin(s, u);   // 🪝 novembre 2027 : le grand Mur et sa brèche (un pan rebouché à chaque palier, le Mur pavoisé au 4e)
+    const f =Math.min(12, s.a || 0), fis = [];
     for (let i = 0; i < f; i++) fis.push('<path d="M' + (40 + (i * 53) % 240) + " " + (40 + (i * 17) % 30) + "l6 8 -4 6 7 10" + '" stroke="#2A1A14" stroke-width="1.6" fill="none"/>');
     return '<svg class="mj-deco mj-d11' + (o.message && s.anim ? " a-" + esc(s.anim) : "") + '" viewBox="0 0 320 120"><rect width="320" height="120" rx="12" fill="#C9B8A2"/>' +
       '<rect x="10" y="30" width="300" height="80" fill="#9A8A74" stroke="#5A4A3A"/>' + Array.from({ length: 5 }, (_, r) => '<path d="M10 ' + (46 + r * 16) + 'H310" stroke="#7A6A54" stroke-width="1"/>').join("") +
@@ -608,7 +639,7 @@ function f1AnnoncesMJ() {
   f1Calculer();
 }
 /** les mini-jeux qu'on rejoue autant qu'on veut (la meilleure partie compte) : pas de « geste par jour » */
-const MJ_REJOUABLES = ["chocolaterie", "fuite", "traversee", "coupdefeu", "croiseur", "montagnes", "croquet", "hibou", "anneau", "ver"];
+const MJ_REJOUABLES = ["grappin", "chocolaterie", "fuite", "traversee", "coupdefeu", "croiseur", "montagnes", "croquet", "hibou", "anneau", "ver"];
 /** 🎮 08/12/2026 (Théo) : les grands jeux de 2027 donnent des points au classement des jeux (à part du championnat de la Bourse) */
 const MJ_PTS_JX = "Au classement des jeux 🎮 : 5·3·2·1 aux 4 premiers.";
 /** 08/12/2026 (Théo) : « moins long et clair, plus de détails mais cachés ». Coupes faites ici, sur les textes du serveur (jamais modifiés) */
@@ -779,7 +810,7 @@ function gjListe() {
   return ADM_MJ.map((m, i) => { const k = 202701 + i, g = typeof AW_GROS !== "undefined" && AW_GROS[k];
     return { mois: k, ico: m[0], nom: g ? g[1] : i === 9 ? "Le ticket d'or" : "", pret: !!m[3], visible: typeof apercuVisible !== "function" || apercuVisible("mj" + (i + 1)), ticket: i === 9 && !g }; });
 }
-const GJ_OV = ".ver-ov, .hib-ov, .cq-ov, .an-ov, .mt-ov, .cr-ov, .cf-ov, .fu-ov, .tr-ov, .cho-ov";   // les grands jeux en plein écran (js/12-ver.js … js/16-montagnes.js, js/26-croiseur.js, js/27-coup-de-feu.js, js/28-fuite.js, js/29-traversee.js, js/29-chocolaterie.js)
+const GJ_OV = ".ver-ov, .hib-ov, .cq-ov, .an-ov, .mt-ov, .cr-ov, .cf-ov, .fu-ov, .tr-ov, .cho-ov, .grp-ov";   // les grands jeux en plein écran (js/12-ver.js … js/16-montagnes.js, js/26-croiseur.js, js/27-coup-de-feu.js, js/28-fuite.js, js/29-traversee.js, js/29-chocolaterie.js, js/31-grappin.js)
 const GJ_BADGE = "👁️ Aperçu · rien n'est envoyé";
 /** mois = 0 : la liste ; un mois prêt : directement sa carte (la liste reste derrière le ✕) */
 function apercuMJ(mois) {
@@ -837,7 +868,7 @@ function apercuMJ(mois) {
     const lendemain = () => !rejouable && A.jour < rep.fin ? [{ mois: A.mois, jour: A.jour + 1, gestes: A.gestes.slice() }] : [];
     const ap = { geste: async g => { const r = await demander({ geste: g }); if (r && r.ok) { A.gestes.push({ jour: A.jour, g: r.g || g }); prechargerApercuMJ(lendemain(), true); } return r; } };
     brancherCarteMJ(zone.firstElementChild, C, ap);
-    zone.addEventListener("click", ev => { if (ev.target.closest && ev.target.closest("[data-mj-ver], [data-mj-hibou], [data-mj-croquet], [data-mj-anneau], [data-mj-montagnes], [data-mj-croiseur], [data-mj-coupdefeu], [data-mj-fuite], [data-mj-traversee], [data-mj-cho]")) guetterJeu(); }, true);
+    zone.addEventListener("click", ev => { if (ev.target.closest && ev.target.closest("[data-mj-ver], [data-mj-hibou], [data-mj-croquet], [data-mj-anneau], [data-mj-montagnes], [data-mj-croiseur], [data-mj-coupdefeu], [data-mj-fuite], [data-mj-traversee], [data-mj-cho], [data-mj-grappin]")) guetterJeu(); }, true);
     o.querySelector("[data-mj-rev]").addEventListener("click", () => revelationMJ(C, false, true));
     const j = o.querySelector("[data-mj-j]"); if (j) j.addEventListener("click", () => { A.jour++; rendre(); });
     o.querySelector("[data-mj-fin]").addEventListener("click", async () => { const r = await demanderApercuMJ({ mois: A.mois, jour: 99, gestes: A.gestes.slice() });

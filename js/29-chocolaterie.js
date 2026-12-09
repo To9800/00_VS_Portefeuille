@@ -5,9 +5,10 @@
    (aucun nom, aucun personnage ni aucun lieu tiré d'un film ou d'un livre).
    Un seul geste : TOUCHER UN AIGUILLAGE (il bascule à gauche ou à droite). Chaque bonbon doit tomber dans la boîte de sa couleur ; le chemin doré montre
    où ira le prochain bonbon, le hublot de la machine montre celui qui attend.
-   Les nouveautés arrivent une à une : la 3e boîte et un 2e aiguillage (10 s), la 4e boîte et un 3e aiguillage (22 s), les commandes qui changent
-   (une boîte pleine part, une autre couleur prend sa place, 34 s), le bonbon doré (46 s), les bonbons emballés (60 s), les vagues (80 s) ;
-   la chaîne accélère jusqu'à ce que même le meilleur se trompe de boîte.
+   La chaîne part LENTEMENT (le temps de tout régler) et la difficulté vient surtout des nouveautés, une à une : la 3e boîte et un 2e aiguillage (12 s),
+   la 4e boîte et un 3e aiguillage (26 s), les commandes qui changent (une boîte pleine part, une autre couleur prend sa place, 38 s), le bloc de chocolat qui
+   coince un aiguillage (un toucher par carreau pour le casser, 50 s), le bonbon doré (62 s), les bonbons emballés (72 s), les gros blocs (84 s), les vagues (100 s),
+   les blocs partout (120 s) ; la chaîne accélère doucement jusqu'à ce que même le meilleur se trompe de boîte.
    CHAQUE PARTIE EST DIFFÉRENTE : les bonbons sont tirés d'une graine donnée par le serveur au départ (le jeton) ; le moteur (sans dessin) est la copie EXACTE
    de celui du serveur (versus/Chocolaterie.js) : le serveur rejoue chaque partie à partir des seuls gestes et de cette graine (contrôlé par les tests).
    Fluidité : l'atelier, les tubes, les boîtes et les bonbons sont dessinés une fois puis recopiés (aucun flou ni ombre de canvas, aucun mélange de calques),
@@ -20,19 +21,22 @@
    (le jeton de départ donné par le serveur), tirée par un générateur en entiers (mulberry32) : chaque partie est différente, le serveur la retrouve.
    Les premiers bonbons sont les mêmes pour tous (le temps que le jeton arrive) : le hasard ne sert qu'ensuite.
    La chaîne : les bonbons sortent de la machine (en haut), descendent dans un tube, et chaque AIGUILLAGE les envoie à gauche ou à droite, jusqu'aux boîtes.
-   Aiguillages : 0 = celui du haut (gauche / droite), 1 = celui de gauche (en bas), 2 = celui de droite (en bas) ; les boîtes : 4 places (0 et 1 à gauche, 2 et 3 à droite). */
+   Aiguillages : 0 = celui du haut (gauche / droite), 1 = celui de gauche (en bas), 2 = celui de droite (en bas) ; les boîtes : 4 places (0 et 1 à gauche, 2 et 3 à droite).
+   Rythme (retour de Théo, 09/12/2026 : « trop rapide au début, mieux vaut des blocs que de la vitesse ») : la chaîne part LENTEMENT et accélère doucement,
+   la difficulté vient surtout des BLOCS DE CHOCOLAT qui tombent sur les aiguillages (un toucher par carreau pour les casser avant de pouvoir basculer). */
 function vsChoMoteur_() {
   const PAS = 1 / 60, VIES = 3, FX = 16;
   /* les gestes : 0, 1, 2 = toucher l'aiguillage 0, 1 ou 2 (il bascule), 3 = fin de la partie (rien) */
   const G_HAUT = 0, G_GAUCHE = 1, G_DROITE = 2, G_FIN = 3;
   /* le tube : de la machine à l'aiguillage du haut (LA), puis à un aiguillage du bas (LB), puis à la boîte (LC) ; un bonbon emballé montre sa couleur en REVELE */
   const LA = 150 * FX, LB = 150 * FX, LC = 120 * FX, LAB = LA + LB, LT = LA + LB + LC, REVELE = 40 * FX;
-  /* la vitesse (1/16 px par pas) monte de 1 tous les ACC pas */
-  const V0 = 40, VMAX = 132, ACC = 150;
+  /* la vitesse (1/16 px par pas) monte de 1 tous les ACC pas, jusqu'à VMAX */
+  const V0 = 30, VMAX = 104, ACC = 240;
   const BESOIN = 4, NCOUL = 5, DORE = 5;
-  /* les nouveautés, une à la fois (en pas) : la menthe et l'aiguillage de droite, le citron et celui de gauche, les commandes qui changent (la myrtille),
-     le bonbon doré, les bonbons emballés, les vagues */
-  const T_MENTHE = 600, T_CITRON = 1320, T_COMMANDE = 2040, T_DORE = 2760, T_EMBALLE = 3600, T_VAGUE = 4800, T_HASARD = 780;
+  /* les nouveautés, une à la fois (en pas) : la menthe et l'aiguillage de droite (12 s), le citron et celui de gauche (26 s), les commandes qui changent (38 s),
+     le premier bloc de chocolat sur un aiguillage (50 s), le bonbon doré (62 s), les bonbons emballés (72 s), les gros blocs à 2 carreaux (84 s), les vagues (100 s),
+     les blocs partout (jusqu'à 2 à la fois, 2 ou 3 carreaux, 120 s) ; T_HASARD : les premiers bonbons sont les mêmes pour tous */
+  const T_MENTHE = 720, T_CITRON = 1560, T_COMMANDE = 2280, T_BLOC = 3000, T_DORE = 3720, T_EMBALLE = 4320, T_DUR = 5040, T_VAGUE = 6000, T_DEUX = 7200, T_HASARD = 900;
   /* le joueur « de référence » qui garantit qu'aucune situation n'est impossible : il voit un bonbon LAT pas après son arrivée dans la fenêtre de la machine
      (ou après qu'il est déballé) et fait un geste tous les P pas ; P baisse doucement avec le temps (au bout, même le meilleur ne suit plus) */
   const LAT = 15;
@@ -47,35 +51,38 @@ function vsChoMoteur_() {
     o = o || {};
     return { t: 0, g: o.graine === undefined || o.graine === null ? null : semer(o.graine), sansGraine: 0, vies: VIES, fin: false, v: V0,
       sw: [0, 0, 0], act: [1, 0, 0], bx: [{ c: 0, n: 0, k: 0 }, null, { c: 1, n: 0, k: 0 }, null], bonbons: [], nid: 0, kOuv: 0,
-      suiv: { c: 0, k: 0, t0: 0 }, prochain: 50, ref: { der: -999, s1: 0, s2: [0, 0], p1: -999, p2: [-999, -999] }, vague: 0, vagueF: 0, vagueD: T_VAGUE,
+      suiv: { c: 0, k: 0, t0: 0 }, prochain: 50, ref: { der: -999, s1: 0, s2: [0, 0], p1: -999, p2: [-999, -999], ga: [-999, -999, -999] },
+      vague: 0, vagueF: 0, vagueD: T_VAGUE, blk: [0, 0, 0], blkT: [0, 0, 0], blocD: T_BLOC, dur1: 0, casses: 0,
       dor1: 0, emb1: 0, grace: 1, score: 0, ranges: 0, livrees: 0, dores: 0, erreurs: 0, ev: [] };
   }
   const vitesse = t => Math.min(VMAX, V0 + tr(t / ACC));
-  /** l'écart de base entre deux bonbons (en pas) : 1,6 s au début, puis de plus en plus serré */
-  const ecart = t => { const r = rythme(t); return Math.max(r + Math.min(8, r), 100 - tr(t / 30)); };
+  /** l'écart de base entre deux bonbons (en pas) : 2,5 s au début (le temps de tout régler), puis il se resserre doucement : une ligne brisée (pas, écart) */
+  const ECART = [[0, 150], [1560, 126], [2400, 104], [3600, 88], [4800, 76], [7200, 64], [10800, 56], [18000, 48], [27000, 36], [36000, 8]];
+  const brisee = (L, t) => { for (let i = 1; i < L.length; i++) { const a = L[i - 1], b = L[i]; if (t < b[0]) return a[1] + tr((b[1] - a[1]) * (t - a[0]) / (b[0] - a[0])); } return L[L.length - 1][1]; };
+  const ecart = t => { const r = rythme(t); return Math.max(r + Math.min(8, r), brisee(ECART, t)); };
   /** le rythme de gestes que la chaîne exige au plus (en pas entre deux gestes), de 0,8 s au début à 0,07 s très loin : une ligne brisée (pas, rythme) */
   const RYTHME = [[0, 48], [2100, 35], [3600, 29], [6600, 20], [18000, 11], [24000, 5], [28800, 1]];
-  function rythme(t) { for (let i = 1; i < RYTHME.length; i++) { const a = RYTHME[i - 1], b = RYTHME[i]; if (t < b[0]) return a[1] + tr((b[1] - a[1]) * (t - a[0]) / (b[0] - a[0])); } return RYTHME[RYTHME.length - 1][1]; }
+  function rythme(t) { return brisee(RYTHME, t); }
   /** la place (0..3) de la boîte d'une couleur, ou −1 */
   function place(S, c) { for (let k = 0; k < 4; k++) if (S.bx[k] && S.bx[k].c === c) return k; return -1; }
   const coupe = (S, cote) => !!S.bx[2 * cote + 1];
   /** les bonbons d'une couleur encore en route (et celui qui attend dans la machine) */
   function enRoute(S, c) { let n = S.suiv && S.suiv.k !== 1 && S.suiv.c === c ? 1 : 0; for (const b of S.bonbons) if (!b.st && b.k !== 1 && b.c === c) n++; return n; }
-  /** les nouveautés présentes au pas t */
-  const phase = t => t >= T_VAGUE ? 6 : t >= T_EMBALLE ? 5 : t >= T_DORE ? 4 : t >= T_COMMANDE ? 3 : t >= T_CITRON ? 2 : t >= T_MENTHE ? 1 : 0;
+  /** les nouveautés présentes au pas t (0 à 9, dans l'ordre où elles arrivent) */
+  const phase = t => t >= T_DEUX ? 9 : t >= T_VAGUE ? 8 : t >= T_DUR ? 7 : t >= T_EMBALLE ? 6 : t >= T_DORE ? 5 : t >= T_BLOC ? 4 : t >= T_COMMANDE ? 3 : t >= T_CITRON ? 2 : t >= T_MENTHE ? 1 : 0;
   /** le pas où un bonbon parti au pas te passe la distance d (vitesse prise un peu plus haute : on se trompe toujours du côté prudent) */
   const passe = (te, d, v) => te + tr((d + v - 1) / v);
   /** choisir le bonbon suivant (il attend dans la fenêtre de la machine) et l'heure de son départ : le joueur de référence doit toujours pouvoir le ranger */
   function choisir(S) {
-    const t = S.t, ph = phase(t);
+    const t = S.t;
     let c = 0, k = 0;
     if (S.kOuv < OUVERTURE.length) { c = OUVERTURE[S.kOuv++]; if (place(S, c) < 0) c = 0; }
     else {
       const ok = [];
-      for (let q = 0; q < 4; q++) { const b = S.bx[q]; if (!b) continue; if (ph < 3 || BESOIN - b.n - enRoute(S, b.c) > 0) ok.push(b.c); }
-      if (ph >= 4 && (!S.dor1 || alea(S, 100) < 7)) { k = 1; S.dor1 = 1; }   // (le premier doré arrive tout de suite, pour le présenter)
+      for (let q = 0; q < 4; q++) { const b = S.bx[q]; if (!b) continue; if (t < T_COMMANDE || BESOIN - b.n - enRoute(S, b.c) > 0) ok.push(b.c); }
+      if (t >= T_DORE && (!S.dor1 || alea(S, 100) < 7)) { k = 1; S.dor1 = 1; }   // (le premier doré arrive tout de suite, pour le présenter)
       else if (!ok.length) k = 1;
-      else { c = ok[alea(S, ok.length)]; if (ph >= 5 && (!S.emb1 || alea(S, 100) < Math.min(40, 22 + tr((t - T_EMBALLE) / 600)))) { k = 2; S.emb1 = 1; } }
+      else { c = ok[alea(S, ok.length)]; if (t >= T_EMBALLE && (!S.emb1 || alea(S, 100) < Math.min(40, 22 + tr((t - T_EMBALLE) / 600)))) { k = 2; S.emb1 = 1; } }
       ok.length = 0;
     }
     return { c: c, k: k, t0: t };
@@ -83,7 +90,7 @@ function vsChoMoteur_() {
   /** l'heure de départ du bonbon B (déjà choisi), après le précédent (parti au pas t) : assez d'écart, et un plan de gestes possible pour la référence */
   function depart(S, B, t) {
     const R = S.ref;
-    let te = t + Math.max(4, tr(ecart(t) * (S.vague ? 65 : 100) / 100));
+    let te = t + Math.max(4, tr(ecart(t) * (S.vague ? 75 : 100) / 100));
     if (B.k === 1) return te;   // le doré va dans n'importe quelle boîte : aucun geste à prévoir
     const q = place(S, B.c), cote = q >> 1, sous = q & 1, deux = q >= 0 && coupe(S, cote);
     if (q < 0) return te;
@@ -95,23 +102,40 @@ function vsChoMoteur_() {
       // quand une nouvelle boîte s'installe, aucun bonbon ne doit être plus bas que l'aiguillage du haut
       const p1 = passe(te, LA, v), fin = passe(te, LT, vl) + 4;
       if ((p1 < T_MENTHE && fin >= T_MENTHE) || (p1 < T_CITRON && fin >= T_CITRON)) continue;
-      let der = R.der, okk = true;
-      if (cote !== R.s1) { const g = Math.max(der + P, vu + LAT, R.p1 + 1); if (g > p1 - 2) { okk = false; } else der = g; }
-      if (okk && deux && sous !== R.s2[cote]) { const p2 = passe(te, LAB, v), g = Math.max(der + P, vu + LAT, R.p2[cote] + 1); if (g > p2 - 2) okk = false; else der = g; }
+      let der = R.der, okk = true, g0 = -1, g2 = -1;
+      if (cote !== R.s1) { const g = Math.max(der + P, vu + LAT, R.p1 + 1); if (g > p1 - 2) { okk = false; } else der = g0 = g; }
+      if (okk && deux && sous !== R.s2[cote]) { const p2 = passe(te, LAB, v), g = Math.max(der + P, vu + LAT, R.p2[cote] + 1); if (g > p2 - 2) okk = false; else der = g2 = g; }
       if (!okk) continue;
+      if (g0 >= 0) R.ga[0] = g0; if (g2 >= 0) R.ga[1 + cote] = g2;
       R.der = der; R.s1 = cote; R.p1 = passe(te, LA, vl) + 1; if (deux) { R.s2[cote] = sous; R.p2[cote] = passe(te, LAB, vl) + 1; }
       return te;
     }
     return te;
   }
-  /** les nouvelles boîtes et les vagues */
+  /** les nouvelles boîtes, les blocs de chocolat et les vagues */
   function chaine(S) {
-    const t = S.t;
+    const t = S.t, R = S.ref;
     if (t === T_MENTHE) { S.bx[3] = { c: 2, n: 0, k: 0 }; S.act[2] = 1; S.sw[2] = 0; S.ev.push('boite:3'); }
     if (t === T_CITRON) { S.bx[1] = { c: 3, n: 0, k: 0 }; S.act[1] = 1; S.sw[1] = 0; S.ev.push('boite:1'); }
+    /* un bloc de chocolat tombe sur un aiguillage (jamais sur un aiguillage que la référence doit encore basculer : son plan reste possible ;
+       elle casse le bloc juste après ses gestes déjà prévus, un geste par carreau, et ne prévoit les suivants qu'après) ;
+       un seul à la fois, puis deux (qui tombent ensemble) à partir de T_DEUX ; 1 carreau, puis 2 (le premier gros bloc en a 2), puis 2 ou 3 */
+    if (t >= S.blocD) {
+      let n = 0; const L = [];
+      for (let a = 0; a < 3; a++) { if (S.blk[a]) n++; else if (S.act[a] && R.ga[a] < t) L.push(a); }
+      // à partir de T_DEUX, deux blocs tombent ensemble (la première fois toujours, ensuite une fois sur deux)
+      let nb = Math.min(L.length, (t >= T_DEUX ? 2 : 1) - n); if (nb > 1 && S.deux1 && alea(S, 2)) nb = 1;
+      for (let j = 0; j < nb; j++) {
+        const i = alea(S, L.length), a = L[i], h = t < T_DUR ? 1 : !S.dur1 ? 2 : t < T_DEUX ? 1 + alea(S, 2) : 2 + alea(S, 2);
+        L.splice(i, 1); S.blk[a] = h; S.blkT[a] = t; if (h > 1) S.dur1 = 1; if (j) S.deux1 = 1;
+        let x = Math.max(R.der, t + LAT - rythme(t)); for (let k = 0; k < h; k++) x += rythme(t); R.der = R.ga[a] = x; S.ev.push('bloc:' + a + ':' + h);
+        S.blocD = t + (t < T_DUR ? 600 + alea(S, 300) : t < T_DEUX ? 480 + alea(S, 300) : 360 + alea(S, 300));
+      }
+      L.length = 0;
+    }
     if (t >= T_VAGUE) {
-      if (!S.vague && t >= S.vagueD) { S.vague = 1; S.vagueF = t + 360 + alea(S, 120); S.ev.push('vague'); }
-      else if (S.vague && t >= S.vagueF) { S.vague = 0; S.vagueD = t + 900 + alea(S, 480); S.ev.push('calme'); }
+      if (!S.vague && t >= S.vagueD) { S.vague = 1; S.vagueF = t + 300 + alea(S, 120); S.ev.push('vague'); }
+      else if (S.vague && t >= S.vagueF) { S.vague = 0; S.vagueD = t + 1200 + alea(S, 480); S.ev.push('calme'); }
     }
   }
   function livrer(S, b) {
@@ -130,6 +154,7 @@ function vsChoMoteur_() {
   function geste(S, g) {
     if (g < 0 || g > 2) return;
     if (!S.act[g]) { S.ev.push('rien'); return; }
+    if (S.blk[g]) { S.blk[g]--; S.casses++; S.ev.push('casse:' + g + ':' + S.blk[g]); if (!S.blk[g] && S.blocD < S.t + 120) S.blocD = S.t + 120; return; }   // un carreau du bloc saute (l'aiguillage ne bouge pas)
     S.sw[g] = 1 - S.sw[g]; S.ev.push('aiguille:' + g);
   }
   /** un pas de temps (1/60 s) ; g = le geste de ce pas (−1 : aucun) */
@@ -173,9 +198,9 @@ function vsChoMoteur_() {
     if (k !== n) return null;
     return bilan(S);
   }
-  function bilan(S) { return { n: points(S), vies: S.vies, fin: S.fin, pas: S.t, duree: S.t * PAS, ranges: S.ranges, livrees: S.livrees, dores: S.dores, erreurs: S.erreurs, sansGraine: S.sansGraine }; }
+  function bilan(S) { return { n: points(S), vies: S.vies, fin: S.fin, pas: S.t, duree: S.t * PAS, ranges: S.ranges, livrees: S.livrees, dores: S.dores, erreurs: S.erreurs, casses: S.casses, sansGraine: S.sansGraine }; }
   return { PAS, VIES, FX, G_HAUT, G_GAUCHE, G_DROITE, G_FIN, LA, LB, LC, LAB, LT, REVELE, V0, VMAX, BESOIN, NCOUL, DORE, LAT,
-    T_MENTHE, T_CITRON, T_COMMANDE, T_DORE, T_EMBALLE, T_VAGUE, T_HASARD, nouvelle, pas, geste, place, coupe, vue, phase, vitesse, ecart, rythme, points, rejouer, bilan, coder, lire, coderGestes, lireGestes, semer };
+    T_MENTHE, T_CITRON, T_COMMANDE, T_BLOC, T_DORE, T_EMBALLE, T_DUR, T_VAGUE, T_DEUX, T_HASARD, nouvelle, pas, geste, place, coupe, vue, phase, vitesse, ecart, rythme, points, rejouer, bilan, coder, lire, coderGestes, lireGestes, semer };
 }
 /* MOTEUR-CHOCOLATERIE>> */
 
@@ -215,20 +240,27 @@ function vsChoMoteur_() {
   /* ---------- les pilotes automatiques (tests : réglage de la difficulté et « toujours faisable ») ----------
      Un pilote ne connaît la couleur d'un bonbon que « lat » pas après qu'elle se voit (dans le hublot de la machine, ou une fois déballé ; parfois plus tard
      s'il est distrait : « err »), fait au plus un geste tous les « pas » pas (0,18 s pour le « parfait ») et bascule d'abord l'aiguillage le plus pressé,
-     seulement quand le prochain bonbon qui doit le passer le demande (jamais pour un bonbon qu'il n'a pas encore vu). */
+     seulement quand le prochain bonbon qui doit le passer le demande (jamais pour un bonbon qu'il n'a pas encore vu) ; quand rien ne presse, il casse les blocs
+     de chocolat qu'il a vus tomber. */
   const NIVEAUX = {
     exact: { lat: 0, pas: 6, err: 0, jit: 0 },
     parfait: { lat: 15, pas: 11, err: 0, jit: 0 },
-    bon: { lat: 22, pas: 17, err: .05, jit: 6, dist: 22 },
-    moyen: { lat: 28, pas: 24, err: .10, jit: 10, dist: 30 },
-    debutant: { lat: 34, pas: 30, err: .16, jit: 14, dist: 40 } };
+    bon: { lat: 22, pas: 17, err: .05, jit: 6, dist: 22, conf: .012 },
+    moyen: { lat: 28, pas: 24, err: .10, jit: 10, dist: 30, conf: .03 },
+    debutant: { lat: 34, pas: 30, err: .16, jit: 14, dist: 40, conf: .06 } };
   function alea(s) { let a = s | 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function pilote(niv, graine) {
     const N = typeof niv === "string" ? NIVEAUX[niv] : niv, r = alea(graine || 7), vu = {}, retard = {}; let prochain = 0;
-    const voir = (id, t) => { if (vu[id] === undefined) { vu[id] = t; retard[id] = N.err && r() < N.err ? Math.floor(r() * N.dist) + 8 : 0; } };
+    /* « conf » : plus il y a de choses à surveiller (aiguillages, blocs, vague), plus il risque de se tromper de boîte en lisant un bonbon ;
+       il s'en rend compte un peu plus tard (« dist ») et corrige s'il en a encore le temps */
+    const faux = {}, corrige = {};
+    const voir = (id, t, S, c) => { if (vu[id] === undefined) { vu[id] = t; retard[id] = N.err && r() < N.err ? Math.floor(r() * N.dist) + 8 : 0;
+      if (N.conf && c !== undefined) { let k = S.vague; for (let a = 0; a < 3; a++) k += S.act[a] + (S.blk[a] ? 1 : 0); k--;
+        if (r() < N.conf * k) { const L = []; for (let q = 0; q < 4; q++) if (S.bx[q] && S.bx[q].c !== c) L.push(q); if (L.length) { faux[id] = L[Math.floor(r() * L.length)]; corrige[id] = t + N.lat + retard[id] + 20 + Math.floor(r() * N.dist * 3); } } } } };
     const connu = (id, t) => vu[id] !== undefined && t - vu[id] >= N.lat + retard[id];
+    const ou = (id, c, S) => faux[id] !== undefined && S.t < corrige[id] && S.bx[faux[id]] ? faux[id] : M.place(S, c);
     /** ce qu'il voit, à chaque pas : le hublot de la machine (le prochain bonbon), puis les bonbons du tube */
-    function regarder(S) { if (S.suiv && S.suiv.k !== 2) voir(S.nid + 1, S.t); for (const b of S.bonbons) if (!b.st && M.vue(b)) voir(b.id, S.t); }
+    function regarder(S) { if (S.suiv && S.suiv.k !== 2) voir(S.nid + 1, S.t, S, S.suiv.k ? undefined : S.suiv.c); for (const b of S.bonbons) if (!b.st && M.vue(b)) voir(b.id, S.t, S, b.k === 1 ? undefined : b.c); }
     function choisir(S) {
       const L = [];
       for (const b of S.bonbons) { if (b.st) continue; L.push({ id: b.id, c: b.c, k: b.k, d: b.d, b1: b.b1 }); }
@@ -239,13 +271,15 @@ function vsChoMoteur_() {
         let le = null, ld = 1e9;
         for (const b of L) { if (b.k === 1) continue;
           const lim = a === 0 ? M.LA : M.LAB; if (b.d >= lim) continue;
-          const conn = connu(b.id, S.t), q = conn ? M.place(S, b.c) : -1;
+          const conn = connu(b.id, S.t), q = conn ? ou(b.id, b.c, S) : -1;
           // l'aiguillage du bas ne concerne que les bonbons qui iront de son côté
           if (a > 0) { const cote = a - 1, s1 = b.d >= M.LA ? b.b1 : (conn ? q >> 1 : -1); if (s1 !== cote && !(s1 === -1 && !conn)) continue; if (!M.coupe(S, cote)) continue; }
           const dt = (lim - b.d) / S.v; if (dt < ld) { ld = dt; le = { conn, q }; } }
         if (!le || !le.conn || le.q < 0) continue;
         const veut = a === 0 ? le.q >> 1 : le.q & 1;
         if (S.sw[a] !== veut && ld < bt) { bt = ld; best = a; } }
+      // rien de pressé : il casse un bloc de chocolat qu'il a vu tomber (un toucher par carreau)
+      if (best < 0) for (let a = 0; a < 3; a++) if (S.blk[a] && S.t - S.blkT[a] >= N.lat) { best = a; break; }
       return best;
     }
     return S => { regarder(S); if (S.t < prochain) return -1; const g = choisir(S); if (g >= 0) prochain = S.t + N.pas + Math.floor(r() * (N.jit + 1)); return g; };
@@ -317,6 +351,18 @@ function vsChoMoteur_() {
   function fleche(J) { return toile(60, 60, J.k, x => { x.translate(30, 30); x.lineJoin = "round";
     x.beginPath(); x.moveTo(-9, -5); x.lineTo(6, -5); x.lineTo(6, -11); x.lineTo(19, 0); x.lineTo(6, 11); x.lineTo(6, 5); x.lineTo(-9, 5); x.closePath();
     x.fillStyle = "#FFF4D0"; x.fill(); x.strokeStyle = "#B8860B"; x.lineWidth = 1.6; x.stroke(); rond(x, -9, 0, 4, "#FF5F6A", "#7A1020", 1); }); }
+  /** un bloc de chocolat (h carreaux) posé sur un aiguillage : une tablette, un carreau par toucher ; liseré crème pour bien se voir sur le cadran doré */
+  /*  (plus grande que le bonbon chocolat, et emballée de papier d'or déchiré : on ne la confond pas avec lui) */
+  const BK_C = 25, BK_G = 3, bkW = h => h * BK_C + (h - 1) * BK_G + 14, BK_H = BK_C + 14;
+  function blocChoco(J, h) { const w = bkW(h); return toile(w + 6, BK_H + 10, J.k, x => { x.translate(3, 3);
+    rr(x, 0, 3, w, BK_H, 8); x.fillStyle = "#1A0A06"; x.fill();   // l'ombre portée (dessinée, pas de flou)
+    rr(x, 0, 0, w, BK_H, 8); x.fillStyle = "#E3A83A"; x.fill(); x.strokeStyle = "#FFF1C8"; x.lineWidth = 2.4; x.stroke();   // le papier d'or
+    x.fillStyle = "#4A200C"; rr(x, 4, 4, w - 8, BK_H - 8, 5); x.fill();
+    for (let i = 0; i < h; i++) { const u = 7 + i * (BK_C + BK_G);
+      rr(x, u, 7, BK_C, BK_C, 4); x.fillStyle = "#8A4A22"; x.fill(); x.strokeStyle = "#2A0E04"; x.lineWidth = 1.4; x.stroke();
+      x.fillStyle = "rgba(255,214,170,.5)"; x.fillRect(u + 3, 10, BK_C - 6, 3); x.fillRect(u + 3, 10, 3, BK_C - 6); }
+    // le papier d'or déchiré sur un coin
+    x.fillStyle = "#F7CF55"; x.beginPath(); x.moveTo(w - 16, 0); x.lineTo(w, 0); x.lineTo(w, 14); x.lineTo(w - 5, 8); x.lineTo(w - 9, 11); x.closePath(); x.fill(); }); }
   /** un engrenage de cuivre (il tourne pendant la partie) */
   function engrenage(J) { return toile(40, 40, J.k, x => { x.translate(20, 20); x.beginPath(); for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12, r = i % 2 ? 15 : 18.5; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.closePath();
     x.fillStyle = "#C27A3A"; x.fill(); x.strokeStyle = "#5A2E10"; x.lineWidth = 1.2; x.stroke(); rond(x, 0, 0, 7, "#3A160E", "#E3A83A", 1.4); rond(x, 0, 0, 2.2, "#E3A83A"); }); }
@@ -388,6 +434,8 @@ function vsChoMoteur_() {
     const GAMME = [523, 587, 659, 784, 880];
     return {
       aiguille() { note(1400, 900, .04, "square", .025); },
+      bloc() { note(160, 70, .16, "triangle", .07); },
+      casse(fin) { note(fin ? 900 : 600, fin ? 300 : 260, .07, "square", .03); },
       range(c) { note(GAMME[c % 5], GAMME[c % 5] * 1.5, .09, "triangle", .05); },
       dore() { [0, .06, .12].forEach((t, i) => note(1046 * (1 + i * .26), 1046 * (1 + i * .26), .1, "triangle", .045, t)); },
       erreur() { note(180, 90, .28, "sawtooth", .06); },
@@ -414,12 +462,12 @@ function vsChoMoteur_() {
     const cv = o.querySelector("canvas"), g = cv.getContext("2d", { alpha: false });
     const J = JEU = { o, cv, g, S: null, raf: 0, dernier: 0, acc: 0, W: 1, H: 1, dpr: 1, s: 1, k: 1, ox: 0, oy: 0, etat: "intro", pause: false, msgT: 0, flash: 0, secousse: 0,
       parts: new Array(80), qual: 1, qn: 0, qs: 0, son: window.CHO_SON_OFF || lire("versus.son") === "0" ? null : sonAtelier(), palier: PALIER(),
-      couches: {}, file: [], gestes: [], envoye: false, cout: 0, flots: [], vu: {}, msgFile: [], ang: [0, 0, 0], flashSw: [0, 0, 0], eff: {}, bxV: [-1, -1, -1, -1], bxA: [0, 0, 0, 0], bxX: [BX2[0], BX4[1], BX2[1], BX4[3]], bxErr: [0, 0, 0, 0],
+      couches: {}, file: [], gestes: [], envoye: false, cout: 0, flots: [], vu: {}, msgFile: [], ang: [0, 0, 0], flashSw: [0, 0, 0], blkA: [0, 0, 0], eff: {}, bxV: [-1, -1, -1, -1], bxA: [0, 0, 0, 0], bxX: [BX2[0], BX4[1], BX2[1], BX4[3]], bxErr: [0, 0, 0, 0],
       nG: 0, rot: 0, riv: 0, vague: 0, S0: M.nouvelle({ graine: "decor" }) };
     for (let i = 0; i < J.parts.length; i++) J.parts[i] = { x: 0, y: 0, vx: 0, vy: 0, v: 0, c: "#fff", r: 1, g: 0 };
     try { J.reduit = matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("reduit"); } catch (e) { J.reduit = false; }
     const taille = () => { const r = o.getBoundingClientRect(), memes = r.width === J.W && r.height === J.H; J.dpr = Math.min(1.5, window.devicePixelRatio || 1) * J.qual; J.W = r.width; J.H = r.height; cv.width = Math.round(J.W * J.dpr); cv.height = Math.round(J.H * J.dpr);
-      const haut = 100, s = Math.min(J.W / 360, (J.H - haut - 6) / 640); J.ox = (J.W - 360 * s) / 2; J.oy = J.H - 6 - 640 * s; if (Math.abs(s - J.s) > .001 || !memes) J.couches = {}; J.s = s; J.k = Math.min(2.25, Math.min(1.5, window.devicePixelRatio || 1) * s);
+      const haut = J.W > 700 ? 132 : 100, s = Math.min(J.W / 360, (J.H - haut - 6) / 640); J.ox = (J.W - 360 * s) / 2; J.oy = J.H - 6 - 640 * s; if (Math.abs(s - J.s) > .001 || !memes) J.couches = {}; J.s = s; J.k = Math.min(2.25, Math.min(1.5, window.devicePixelRatio || 1) * s);
       const m = o.querySelector(".cho-msg"); if (m) { m.style.top = "calc(env(safe-area-inset-top,0px) + 54px)"; m.style.maxWidth = Math.round(Math.min(380, 352 * s)) + "px"; } };
     taille(); J.taille = taille; addEventListener("resize", taille);
     // le geste : toucher un aiguillage (le plus proche du doigt) ; ailleurs, une petite astuce
@@ -445,7 +493,7 @@ function vsChoMoteur_() {
     el.innerHTML = '<div class="cho-carte"><b class="cho-titre">' + esc2((K.ico || "🍬") + " " + (K.titre || "La chaîne à bonbons")) + "</b>" + (K.accroche ? "<p>" + esc2(K.accroche) + "</p>" : "") +
       '<p class="cho-geste">👆 Touche un aiguillage (un rond doré) : il envoie les bonbons à gauche ou à droite.</p>' +
       '<p class="cho-geste">🎯 Chaque bonbon dans la boîte de sa couleur. Le chemin doré montre où ira le prochain, le hublot de la machine montre celui qui attend.</p>' +
-      '<p class="cho-base">❤️ 3 vies : une mauvaise boîte en coûte une. La chaîne accélère, et elle garde des surprises : nouvelles boîtes, commandes qui changent, bonbons dorés, bonbons emballés…</p>' +
+      '<p class="cho-base">❤️ 3 vies : une mauvaise boîte en coûte une. La chaîne part doucement, puis elle se complique : nouvelles boîtes, commandes qui changent, blocs de chocolat à casser, bonbons dorés, bonbons emballés…</p>' +
       '<p class="cho-base">🎲 Chaque partie est différente.</p>' +
       (pal ? '<p class="cho-pal">🍬 ' + (pal >= 4 ? "La vitrine est pleine : bravo à tous ! La chaîne reste ouverte pour l'honneur." : "Déjà " + pluriel(pal, "étagère") + " de la vitrine remplie" + (pal > 1 ? "s" : "") + " sur 4.") + "</p>" : "") +
       (K.regle && K.regle.length ? "<details class=\"cho-plus\"><summary>📖 Toute la règle</summary><ul>" + K.regle.map(l => "<li>" + esc2(l) + "</li>").join("") + "</ul></details>" : "") +
@@ -461,7 +509,7 @@ function vsChoMoteur_() {
     J.S = M.nouvelle({ graine: window.__CHO_SANS_ENVOI ? "apercu" + Date.now() + Math.random() : null });
     J.etat = "jeu"; J.acc = 0; J.dernier = 0; J.gR = J.gJ = 0; J.pause = false; J.attendDoigt = false; J.o.classList.remove("en-pause");
     J.moisDepart = moisCourant(); J.S.mois = J.moisDepart; J.envoye = false; J.file = []; J.gestes = []; J.test = false; J.vu = {}; J.flash = 0; J.secousse = 0; J.flots = []; J.msgFile = [];
-    J.ang = [angleSw(J.S, 0, 0), angleSw(J.S, 1, 0), angleSw(J.S, 2, 0)]; J.flashSw = [0, 0, 0]; J.eff = {}; J.bxV = [-1, -1, -1, -1]; J.bxA = [0, 0, 0, 0]; J.bxErr = [0, 0, 0, 0]; J.bxX = [BX2[0], BX4[1], BX2[1], BX4[3]];
+    J.ang = [angleSw(J.S, 0, 0), angleSw(J.S, 1, 0), angleSw(J.S, 2, 0)]; J.flashSw = [0, 0, 0]; J.blkA = [0, 0, 0]; J.eff = {}; J.bxV = [-1, -1, -1, -1]; J.bxA = [0, 0, 0, 0]; J.bxErr = [0, 0, 0, 0]; J.bxX = [BX2[0], BX4[1], BX2[1], BX4[3]];
     J.record = +lire(CLE_RECORD) || 0; J.recordPasse = false; J.nG = 0; J.vague = 0;
     for (const p of J.parts) p.v = 0;
     maj(true);
@@ -557,6 +605,13 @@ function vsChoMoteur_() {
       else if (ty === "sort") { if (a[1] === "emballe" && J.son) J.son.emballe(); }
       else if (ty === "vague") { J.vague = 1; if (J.son) J.son.vague(); if (!J.vu.vague) { J.vu.vague = 1; annoncer(J, "⚡ Une vague de commandes !<small>Les bonbons se suivent de près pendant quelques secondes</small>", 3); } else astuce("⚡ Vague !", 1.2); }
       else if (ty === "calme") J.vague = 0;
+      else if (ty === "bloc") { const w = +a[1], h = +a[2], P = SW_POS[w]; J.blkA[w] = 1; if (J.son) J.son.bloc(); if (!J.reduit) eclats(J, P[0], P[1] + 12, "#8A4A22", 6, 70); vibrer(20);
+        let n = 0; for (let k = 0; k < 3; k++) if (S.blk[k]) n++;
+        if (!J.vu.bloc) { J.vu.bloc = 1; annoncer(J, "🧱 Un bloc de chocolat !<small>Il coince l'aiguillage : touche-le pour le casser, un toucher par carreau</small>", 3.6); }
+        else if (h > 1 && !J.vu.gros) { J.vu.gros = 1; annoncer(J, "🧱 Un gros bloc !<small>" + h + " carreaux : touche " + h + " fois pour libérer l'aiguillage</small>", 3.2); }
+        else if (n > 1 && !J.vu.deux) { J.vu.deux = 1; annoncer(J, "🧱🧱 Des blocs partout !<small>Deux à la fois, jusqu'à 3 carreaux : casse-les avant d'en avoir besoin</small>", 3.4); } }
+      else if (ty === "casse") { const w = +a[1], fin = a[2] === "0", P = SW_POS[w]; J.flashSw[w] = .3; J.nG++; if (J.son) J.son.casse(fin); eclats(J, P[0], P[1], fin ? "#FFE3B0" : "#8A4A22", fin ? 12 : 7, fin ? 140 : 100);
+        if (fin) flot(J, "✔", P[0], P[1] - 26, "#FFE3B0"); }
     }
     E2.length = 0;
   }
@@ -598,7 +653,7 @@ function vsChoMoteur_() {
 
   /* ---------- le dessin d'une image ---------- */
   /** tout ce qui se dessine une fois (pendant l'écran d'accueil : une petite image par image, jamais tout d'un coup) */
-  const A_PREPARER = [["fond", fond], ["t00", J => tubes(J, 0, 0)], ["t01", J => tubes(J, 0, 1)], ["t11", J => tubes(J, 1, 1)], ["riv", riviere], ["cad", cadran], ["fl", fleche], ["eng", engrenage],
+  const A_PREPARER = [["fond", fond], ["t00", J => tubes(J, 0, 0)], ["t01", J => tubes(J, 0, 1)], ["t11", J => tubes(J, 1, 1)], ["riv", riviere], ["cad", cadran], ["fl", fleche], ["eng", engrenage], ["bk1", J => blocChoco(J, 1)], ["bk2", J => blocChoco(J, 2)], ["bk3", J => blocChoco(J, 3)],
     ["d", J => bonbon(J, 0, 1)], ["e", J => bonbon(J, 0, 2)]].concat([0, 1, 2, 3, 4].map(c => ["c" + c, J => bonbon(J, c, 0)]), [0, 1, 2, 3, 4].map(c => ["b" + c + "0", J => boite(J, c, 0)]), [0, 1, 2, 3, 4].map(c => ["b" + c + "1", J => boite(J, c, 1)]));
   function prechauffer(J) { for (const [cle, f] of A_PREPARER) if (!J.couches[cle]) { J.couches[cle] = f(J); return; } }
   const img = (J, cle) => { let c = J.couches[cle]; if (!c) { const a = A_PREPARER.find(x => x[0] === cle); c = J.couches[cle] = a[1](J); } return c; };
@@ -641,6 +696,8 @@ function vsChoMoteur_() {
     for (let a = 0; a < 3; a++) { if (!S.act[a]) continue; const P = SW_POS[a], cible = angleSw(S, a, S.sw[a]); let da = cible - J.ang[a]; J.ang[a] += J.reduit ? da : clamp(da, -dt * 16, dt * 16);
       g.drawImage(img(J, "cad"), P[0] - 30, P[1] - 30, 60, 60);
       g.save(); g.translate(P[0], P[1]); g.rotate(J.ang[a]); g.drawImage(img(J, "fl"), -30, -30, 60, 60); g.restore();
+      if (S.blk[a]) { const h = Math.min(3, S.blk[a]), w = bkW(h), c = J.blkA[a] > 0 ? (J.blkA[a] -= dt * 4) : 0, dy = J.reduit || c <= 0 ? 0 : -c * c * 90;
+        g.drawImage(img(J, "bk" + h), P[0] - w / 2 - 3, P[1] - BK_H / 2 - 3 + dy, w + 6, BK_H + 10); }
       if (J.flashSw[a] > 0) { J.flashSw[a] -= dt; rond(g, P[0], P[1], SW_R + 4 + (1 - J.flashSw[a] / .3) * 10, null, "rgba(255,240,180," + (J.flashSw[a] * 3).toFixed(2) + ")", 3); } }
     // les bonbons : dans le tube, puis ils tombent dans leur boîte (ou rebondissent, en rouge, s'ils se sont trompés de boîte)
     for (const b of S.bonbons) {
@@ -703,6 +760,6 @@ function vsChoMoteur_() {
   /** saute au temps « sec » (pilote « exact », partie marquée « de test » : jamais envoyée) */
   window.__CHO_ALLER = sec => { const J = JEU, S = J && J.S; if (!S) return; J.test = true; if (S.g === null) S.g = M.semer("test"); const p = pilote("exact", 3); while (S.t < sec * 60 && !S.fin) { const g = p(S); M.pas(S, g); lireEv(J, S); } S.vies = VIES;
     J.msgFile = []; J.flots = []; for (const q of J.parts) q.v = 0; message("", 0); J.dernier = 0; J.acc = 0; J.bxA = [0, 0, 0, 0]; J.bxErr = [0, 0, 0, 0]; for (let q = 0; q < 4; q++) if (S.bx[q]) J.bxX[q] = boxX(S, q);
-    J.ang = [0, 1, 2].map(a => angleSw(S, a, S.sw[a])); J.vu.dore = J.vu.dore || S.dor1; J.vu.emballe = J.vu.emballe || S.emb1; J.nG = 1; J.recordPasse = M.points(S) > J.record; maj(true); };
+    J.ang = [0, 1, 2].map(a => angleSw(S, a, S.sw[a])); J.vu.dore = J.vu.dore || S.dor1; J.vu.emballe = J.vu.emballe || S.emb1; J.blkA = [0, 0, 0]; J.nG = 1; J.recordPasse = M.points(S) > J.record; maj(true); };
   window.__CHO_GEO = { E, S1, S2, YB, BX4, BX2, SW_POS, TOUCHE_R, HUBLOT };
 })();

@@ -64,7 +64,8 @@ function htmlApercus() {
   if (apercuVisible("sem1")) h += '<div class="adm-etiq">🎲 Petit jeu du mois</div>' + admTuile('data-basem="1"', "🎲", "Les petits jeux de 2027", "un par mois (dès le 8), ceux qui sont prêts, jouables : rien n'est envoyé",
     '<em class="fin">→ ' + sortieApercu("sem1") + "<small>fin " + finLisible("sem1") + "</small></em>");
   if (apercuVisible("votenoel")) h += '<div class="adm-etiq">🎄 Noël 2026</div>' + admTuile('data-bavn="1"', "🗳️", "Le jeu de Noël préféré", "le vote du 25 au 31 décembre : 16 duels entre les 17 jeux de Noël ; rien n'est envoyé", '<em class="fin">→ 25/12<small>résultats 1/1</small></em>');
-  if (apercuVisible("failles")) h += '<div class="adm-etiq">🌀 Avent 2027</div>' + admTuile('data-bafailles="1"', "🌀", "La guerre des Failles", "le calendrier de décembre 2027 et les jeux déjà construits, jouables : rien n'est envoyé", '<em class="fin">→ ' + sortieApercu("failles") + "<small>fin " + finLisible("failles") + "</small></em>");   // js/29-failles.js
+  if (apercuVisible("failles")) h += '<div class="adm-etiq">🌀 Avent 2027</div>' + admTuile('data-bafailles="1"', "🌀", "La guerre des Failles", "le calendrier de décembre 2027 et les jeux déjà construits, jouables : rien n'est envoyé", '<em class="fin">→ ' + sortieApercu("failles") + "<small>fin " + finLisible("failles") + "</small></em>") +
+    admTuile('data-baroifa="1"', "👑", "Annonce du Roi des Failles 2027", "ce que voit chaque joueur le 25/12/2027 (et la version « C'est toi ! ») ; exemple, rien n'est noté", '<em class="fin">le 25/12/2027<small>›</small></em>');   // js/29-failles.js ; 👑 js/3-podium.js
   if (apercuVisible("cartes2028")) h += '<div class="adm-etiq">🗺️ 2028</div>' + admTuile('data-ba2028="1"', "🗺️", "Cartes 2028 · le modèle", "les cartes 2D des 12 nouveaux univers et leur accessoire de tête ; rien n'est envoyé",
     '<em class="fin">→ ' + sortieApercu("cartes2028") + "</em>");   // 08/12/2026 : js/cartes-2028.js, chargé seulement à l'ouverture
   if (apercuVisible("cartes2028")) h += admTuile('data-ba2029="1"', "🗺️", "Cartes 2029 · les 12 univers", "les cartes 2D de 2029 et leur accessoire de tête (même galerie : choix de l'année en haut) ; rien n'est envoyé", '<em class="fin">→ 2029</em>');   // 09/12/2026 : js/cartes-2029.js
@@ -203,6 +204,7 @@ function brancherBlocAdmin(blk) {
     else if (ds.baleg) admLancer("", () => { if (typeof apercuAnnonceLegende === "function") apercuAnnonceLegende(false); });   // ✨ js/3-podium.js   // 🏆 js/22-awards.js
     else if (ds.basem) admLancer("sem1", () => { if (typeof apercuSemaine === "function") apercuSemaine(); });   // 🎲 js/17-semaine.js
     else if (ds.baavent) admLancer("avent", () => { if (typeof apercuAvent === "function") apercuAvent(); });
+    else if (ds.baroifa) admLancer("", () => { if (typeof apercuAnnonceRoiFailles === "function") apercuAnnonceRoiFailles(false); });   // 👑 js/3-podium.js
     else if (ds.bafailles) admLancer("failles", () => chargerFailles(() => apercuFailles()));   // 🌀 js/29-failles.js (chargé à la demande)
     else if (ds.batres) admLancer("", ouvrirApercuTresor);
     else if (ds.baunique) admLancer("", () => ceremonieUnique({ nom: (D.premierMillion && D.premierMillion.nom) || moiVrai() || "Toi", apercu: true }));   // v21.86 · 👑 js/8-eredor-demarrage.js

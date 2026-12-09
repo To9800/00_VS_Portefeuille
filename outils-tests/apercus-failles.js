@@ -13,7 +13,7 @@ const donnees = { ok: true, version: 160, genere: "2026-12-08T21:00:00", majText
   session: { role: "admin", nom: "Théo" }, monRappel: null, rappelsReleve: {}, mesCartes: {}, mesDuels: {}, mesPronos: {}, monRival: {}, monVote: {} };
 // le temps de jeu avant la photo (les jeux à manches : au bon moment)
 const ATTENTE = { decollage: 2600, compte: 2300, gemme: 3000, sequence: 2500, soucoupe: 3200, reacteurs: 5500, suisfaille: 5200, pluie: 45000 };   // pluie : quand plusieurs blocs tombent à la fois
-const HAUT = { pluie: .45 };   // le haut de la photo (part de la hauteur) : .25 = le milieu de la toile
+const HAUT = { pluie: .45, marteau: .5, reacteurs: .5 };   // marteau (09/12) : la pile de plaques est en bas de la toile   // le haut de la photo (part de la hauteur) : .25 = le milieu de la toile
 (async () => {
   const src = fs.readFileSync(path.join(__dirname, "..", "js", "29-failles.js"), "utf8"), CASES = new Function(src.match(/const FA_JEUX_CASES = [^;]*;/)[0] + " return FA_JEUX_CASES;")();
   const voulus = process.argv.slice(2), b = await chromium.launch();

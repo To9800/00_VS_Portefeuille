@@ -1192,7 +1192,7 @@ $("#enregistrer-api").addEventListener("click", () => {
 $("#oublier-cle").addEventListener("click", () => { stock.del(CLES.cle); $("#reglages").hidden = true; if (apiUrl()) ouvrirCle(""); });
 /** v21.65 · les boutons de gestion vivent dans le bloc 🛠️ Admin, monté plus tard et seulement pour l'admin (js/admin.js) :
     on les écoute depuis la page (mêmes identifiants, même code), pour qu'ils marchent dès que le bloc apparaît */
-function surClicAdmin(sel, fn) { document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(sel); if (b && b.closest("#regl-adm, #rg-codes")) fn(e); }); }   // 09/12 : les codes et la clé admin sont aussi dans 🔐 Connexion (js/reglages.js, admin seul)
+function surClicAdmin(sel, fn) { document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(sel); if (b && (b.closest("#regl-adm") || (b.closest("#rg-codes") && roleAdminServeur()))) fn(e); }); }   // 09/12 : les codes et la clé admin sont aussi dans 🔐 Connexion (js/reglages.js, admin seul)
 surClicAdmin("#changer-cle", async () => {
   const n = $("#champ-nouvelle-cle").value.trim();
   if (simulation()) { $("#etat-source").textContent = MSG_SIMULATION; return; }

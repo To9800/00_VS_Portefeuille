@@ -220,7 +220,7 @@ function jxClicJouer(e) {
   if (d.jxapEnq !== undefined) { if (typeof enqExemple === "function") enqExemple(); return; }   // 🔎 l'exemple (questions inventées, rien n'est envoyé)
   if (d.jxSemap) { ouvrirSemaine(d.jxSemap, { apercu: true }); return; }
   if (d.jxapMois) { JX_AP.mois = +d.jxapMois; jxMajJouer('[data-jxap-mois="' + d.jxapMois + '"]'); return; }
-  if (d.jxapMj) { const m = +d.jxapMj; if (m === 202710) { if (typeof apercuTicket === "function") apercuTicket(); } else if (typeof apercuMJ === "function") apercuMJ(m); return; }
+  if (d.jxapMj) { const m = +d.jxapMj; if (m === 202710 && !(typeof AW_GROS !== "undefined" && AW_GROS[m])) { if (typeof apercuTicket === "function") apercuTicket(); } else if (typeof apercuMJ === "function") apercuMJ(m); return; }   // 🍬 octobre a son grand jeu depuis le 08/12/2026 (sinon, le ticket d'or)
   if (d.jxapSem) { ouvrirSemaine(d.jxapSem, { apercu: true }); return; }
   if (d.jxapTres !== undefined) { jxChoisir("bourse"); try { ETAT.podium = "gp"; GP_ETAPE = null; garder(); } catch (x) { } rendreTrophees(); if (typeof ouvrirApercuTresor === "function") ouvrirApercuTresor(); }
 }

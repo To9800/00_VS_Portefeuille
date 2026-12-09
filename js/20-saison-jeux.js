@@ -33,7 +33,7 @@ function jxsClasser(mois, n) {
   return l;
 }
 /** 🛠️ L'EXEMPLE INVENTÉ (aperçu admin) : de vrais prénoms, de FAUX points, et c'est écrit dessus. Une saison crédible jusqu'au jour « jour » (aaaammjj),
- *  JOUR PAR JOUR (Théo, 05/12/2026 : « la courbe doit évoluer pendant le mois ») : chaque mois, 🎮 le grand jeu dès le 1er (pas en octobre : le ticket d'or),
+ *  JOUR PAR JOUR (Théo, 05/12/2026 : « la courbe doit évoluer pendant le mois ») : chaque mois, 🎮 le grand jeu dès le 1er (octobre aussi depuis le 08/12/2026 : 🍬 la chaîne de la chocolaterie),
  *  🎲 le petit jeu dès le 8, 🗝️ la fouille dès le 16 ; les joueurs arrivent au fil des jours, les places provisoires bougent puis se figent le dernier jour.
  *  Même format que le serveur (mois, jours = le carnet du jour, classement). Décembre 2026 : janvier → 20 juin 2027 simulés ; en vue joueur à une date de 2027 : jusqu'à cette date. */
 const JXS_EX_FIN = 20270620;
@@ -57,7 +57,7 @@ function jxsExemple(jour) {
       const v = l.map(x => ({ nom: x.nom, val: Math.round((x.v + x.b * f) * G.ech) })).sort((a, b) => b.val - a.val);
       return jxsPoints(G.type === "g" ? jxsRangs(v, x => x.val) : v.map((x, i) => ({ nom: x.nom, rang: i + 1 })));
     };
-    const G = m !== 202710 ? jeu(1, 0.92, "g") : null, P = jeu(8, 0.85, "p"), C = jeu(16, 0.7, "c");
+    const G = jeu(1, 0.92, "g"), P = jeu(8, 0.85, "p"), C = jeu(16, 0.7, "c");
     const totalJour = d => { const t = {}; [G, P, C].forEach(X => { const p = ptsJour(X, d); if (p) Object.keys(p).forEach(x => { t[x] = (t[x] || 0) + p[x]; }); }); return t; };
     const carnet = {}; for (let d = 1; d <= jd; d++) carnet[d] = totalJour(d); jours[m] = carnet;
     const g = ptsJour(G, jd), p = ptsJour(P, jd), c = ptsJour(C, jd), vic = {};
@@ -174,7 +174,7 @@ function htmlJxsMois(R, moi, st) {
     const G = typeof ADM_MJ !== "undefined" && ADM_MJ[k] && ADM_MJ[k][3] && M.grand && M.grand.id !== "exemple" ? ADM_MJ[k][2] : "";
     const P = (M.petits || [])[0], B = P && P.jeu && typeof semDef === "function" ? semDef(P.jeu) : null, jd = prov ? (R.aujourdhui || 0) % 100 : 31;
     const St = st[M.mois];
-    const ul = '<ul class="jx-ml">' + htmlJxsPodJeu("🎮", "Le grand jeu" + (G ? " · " + G : ""), M.grand ? M.grand.pts : null, moi, k === 9 ? "pas de grand jeu classé ce mois-ci (🎫 le ticket d'or)" : "pas encore classé", M.grand ? jxsTir(St, M.mois, "grand") : null) +
+    const ul = '<ul class="jx-ml">' + htmlJxsPodJeu("🎮", "Le grand jeu" + (G ? " · " + G : ""), M.grand ? M.grand.pts : null, moi, "pas encore classé", M.grand ? jxsTir(St, M.mois, "grand") : null) +
       htmlJxsPodJeu(B ? B.ico || "🎲" : "🎲", "Le petit jeu" + (B && B.nom ? " · " + B.nom : ""), P ? P.pts : null, moi, prov && jd < 8 ? "🔒 ouvre le 8" : "pas de petit jeu ce mois-ci", P ? jxsTir(St, M.mois, "petit") : null) +
       htmlJxsPodJeu("🗝️", "La fouille", M.chasse ? M.chasse.pts : null, moi, (jf => prov && jd < jf ? "🔒 ouvre le " + jf : "pas de fouille ce mois-ci")(typeof jxFouilleDe === "function" && jxFouilleDe(M.mois) ? jxFouilleDe(M.mois).debut % 100 : 16)) +
       htmlJxsPodJeu("🔎", "L'enquête", M.enquete ? M.enquete.pts : null, moi, prov && jd < 16 ? "🔒 ouvre le 16" : "pas d'enquête classée ce mois-ci") + "</ul>";   // 🔎 05/12/2026 : 4e famille

@@ -1,4 +1,4 @@
-/* Test (08/12/2026, étendu le 09/12 aux 12 cartes et à leurs accessoires de tête) · 🗺️ les cartes 2D de 2028 (js/cartes-2028.js) : de janvier (Le royaume des champignons)
+/* Test (08/12/2026, étendu le 09/12 aux 12 cartes et à leurs accessoires de tête, puis aux coiffes en grand et au titre « Le Tour de France ») · 🗺️ les cartes 2D de 2028 (js/cartes-2028.js) : de janvier (Le royaume des champignons)
    à décembre (Les Vikings), et l'accessoire de tête de chaque univers (window.ACCESSOIRES_2028).
    Fausses données uniquement (serveur Google intercepté).
    A. sans navigateur : chaque carte se peint ; 5 places à portrait (k 0..4), dans la partie visible de la carte, sans chevauchement, jamais sur la piste ;
@@ -6,18 +6,21 @@
       chaque univers a son accessoire (12, mêmes clés que les cartes), dessiné dans le cercle de la tête, sans rien d'animé ni de script ;
    B. admin, mode admin allumé : Réglages › 👁️ Aperçus › « Cartes 2028 · le modèle » ouvre la galerie ; chaque carte s'affiche (fond cuit, couche vivante,
       5 portraits, 5 voitures) et ses portraits portent l'accessoire de l'univers, répété en grand sous la carte (5 têtes) ; aucun mois « à venir » ;
+      🎩 la coiffe EN GRAND sur chaque portrait (au moins 11 px et 60 % du portrait, jamais sur les yeux d'un pilote, ne dépasse du cadre que vers le haut
+      et un peu sur les côtés) et sur chaque pastille de la course (au-dessus du numéro, jamais dessus) ; juillet s'appelle « Le Tour de France » ;
       le tour d'essai fait rouler les voitures ; 0 erreur JS ; captures 390 px clair et sombre ;
    C. fluidité : tour d'essai avec le processeur ralenti ×4 (images > 50 ms comptées), comparé à une carte de 2027 (même mesure) ;
    D. joueur (même en forçant) et admin mode éteint : aucun bouton, rien ne s'ouvre, js/cartes-2028.js n'est JAMAIS téléchargé ; à l'ouverture normale de l'appli
       (admin compris), le fichier n'est pas chargé non plus.
-   Lancer depuis la racine : python3 -m http.server 8991 &  puis  PORT=8991 node outils-tests/tcartes-2028.js   (CAPTURES=dossier pour les images) */
+   Lancer depuis la racine : python3 -m http.server 8991 &  puis  PORT=8991 node outils-tests/tcartes-2028.js   (CAPTURES=dossier pour les images ;
+   FLUIDITE_SEULE=1 : seulement C ; SANS_COIFFE=1 : C mesuré sans les coiffes en grand, pour comparer) */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const { donnees } = require("./tmj-commun.js");
 const PORT = process.env.PORT || 8991, OUT = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "cartes-2028"); fs.mkdirSync(OUT, { recursive: true });
 const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t + (c || d === undefined ? "" : "  →  " + JSON.stringify(d).slice(0, 500))); };
 const IDS = ["royaume28", "egypte28", "monstres28", "dinos28", "japon28", "foot28", "velo28", "pirates28", "rock28", "fantomes28", "poche28", "vikings28"];
 const NOMS = ["Le royaume des champignons", "L'Égypte des pharaons", "La fabrique de monstres", "L'île aux dinosaures", "Le Japon des samouraïs", "La Coupe du monde de foot",
-  "La Grande Boucle", "Les pirates des Caraïbes", "Le festival rock", "Les chasseurs de fantômes à New York", "Les monstres de poche", "Les Vikings"];
+  "Le Tour de France", "Les pirates des Caraïbes", "Le festival rock", "Les chasseurs de fantômes à New York", "Les monstres de poche", "Les Vikings"];
 const RE_FICHIERS = new RegExp("cartes-2028|" + IDS.join("|"));
 
 /* ---------- A. sans navigateur ---------- */
@@ -40,7 +43,13 @@ const RE_FICHIERS = new RegExp("cartes-2028|" + IDS.join("|"));
       const hors = P.filter(([x, y]) => Math.hypot(x - 20, y - 20) > 21.5);
       if (hors.length) pb.push(id + " : déborde du cercle " + JSON.stringify(hors.slice(0, 4)));
       [...tout.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/g)].forEach(m => { if (Math.hypot(m[1] - 20, m[2] - 20) + +m[3] > 21.5) pb.push(id + " : rond hors du cercle " + m[0]); }); });
-    ok(!pb.length, "les 12 accessoires de tête : un par univers (même clé que la carte), dans le cercle de la tête, ni animation ni script", pb); }
+    ok(!pb.length, "les 12 accessoires de tête : un par univers (même clé que la carte), dans le cercle de la tête, ni animation ni script", pb);
+    /* la coiffe en grand : chaque partie s'agrandit (×1,5 au moins) autour de son point d'appui ; rien d'animé */
+    const pc = []; IDS.forEach(id => { const a = A[id] || {}, P = a.parts || [];
+      if (!P.length || P.some(q => !(q.s >= 1.5) || !Array.isArray(q.a) || q.a.length !== 2 || typeof q.d !== "function")) pc.push(id + " : parties " + JSON.stringify(P.map(q => [q.a, q.s])));
+      const g = typeof window.COIFFE_2028 === "function" ? window.COIFFE_2028(id, "#4C9AFF") : "", m = typeof window.COIFFE_2028 === "function" ? window.COIFFE_2028(id, "#4C9AFF", true) : "";
+      if (g.length < 80 || m.length < 80 || /<script|<animate|on\w+=|href=/i.test(g + m)) pc.push(id + " : coiffe vide ou animée"); });
+    ok(!pc.length, "les 12 coiffes en grand : agrandies ×1,5 à ×3 autour du bas de la coiffe, pour les portraits et les pastilles, ni animation ni script", pc); }
   ok(IDS.every(id => !X.avant.split(",").includes(id)) && X.avant.split(",").every(id => X.TRACES[id].an !== 2028), "les cartes 2028 ont des ids neufs : aucun circuit de 2026-2027 n'est remplacé");
   for (const id of IDS) {
     const def = X.TRACES[id], T = X.echantillonner(def), C = dessin(def, false), Cr = dessin(def, true), P = C.portraits || [];
@@ -85,7 +94,7 @@ const mesurer = async (p, ms) => { await p.evaluate(() => { const F = window.__f
 
 (async () => {
   const b = await chromium.launch();
-  for (const sombre of [false, true]) {
+  for (const sombre of process.env.FLUIDITE_SEULE ? [] : [false, true]) {   // FLUIDITE_SEULE=1 : seulement la mesure C (machine chargée : la relancer seule)
     const T = sombre ? "sombre · " : "clair · ";
     const { ctx, p, err, charges } = await ouvrir(b, { session: { role: "admin" }, adminOn: true, sombre, capt: true });
     ok(!charges.length && await p.evaluate(() => !window.CARTES_2028), T + "admin, appli ouverte : les cartes 2028 ne sont pas chargées tant qu'on n'ouvre pas l'aperçu", charges);
@@ -96,6 +105,34 @@ const mesurer = async (p, ms) => { await p.evaluate(() => { const F = window.__f
     for (const id of IDS) {
       if (id !== IDS[0]) { await p.click('.c28-gal [data-c28="' + id + '"]'); await p.waitForTimeout(1500); }
       const e = await etatCarte(p);
+      if (id === "velo28") ok(/Le Tour de France/.test(e && e.titre || "") && !/Grande Boucle/.test(e && e.titre || ""), T + "juillet : le titre affiché est « Le Tour de France »", e && e.titre);
+      /* 🎩 la coiffe en grand sur les portraits : taille, yeux libres, cadre */
+      const cf = await p.evaluate(() => { const g = document.querySelector(".c28-gal"), F = [...g.querySelectorAll("svg.p2-svg foreignObject")].filter(f => f.querySelector(".p2-portrait")),
+        C = [...g.querySelectorAll("svg.p2-svg .c28-coiffe")], pb = [], tailles = [];
+        if (C.length !== 5 || F.length !== 5) pb.push("coiffes " + C.length + " / portraits " + F.length);
+        const rf = F.map(f => f.getBoundingClientRect());
+        C.forEach((c, i) => { const r = c.getBoundingClientRect(), f = rf.find(q => Math.abs(q.left - r.left - r.width / 2 + q.width / 2) < q.width * .6) || rf[0];
+          tailles.push(Math.round(r.width));
+          if (Math.max(r.width, r.height) < Math.max(11, f.width * .6)) pb.push("coiffe " + i + " trop petite (" + r.width.toFixed(1) + " × " + r.height.toFixed(1) + " px pour un portrait de " + f.width.toFixed(1) + ")");
+          if (r.left < f.left - f.width * .3 || r.right > f.right + f.width * .3 || r.top < f.top - f.height * .7 || r.bottom > f.bottom + 1) pb.push("coiffe " + i + " sort trop du cadre"); });
+        // les yeux de chaque pilote (16,6 et 23,4 ; 16,9 dans le repère 40 × 40 de la tête) : aucune coiffe dessus, la petite (dans la tête) bien cachée
+        C.forEach(c => c.style.pointerEvents = "auto");   // (les coiffes ne prennent pas le toucher : rendu « touchable » le temps de la mesure seulement)
+        rf.forEach((f, i) => [16.6, 23.4].forEach(x => { const X = f.left + x / 40 * f.width, Y = f.top + 16.9 / 40 * f.height;
+          if (document.elementsFromPoint(X, Y).some(el => el.closest && el.closest(".c28-coiffe"))) pb.push("une coiffe sur les yeux du portrait " + i); }));
+        // contre-épreuve : en balayant la boîte de chaque coiffe, la mesure la touche bien (sinon le contrôle des yeux ne voudrait rien dire)
+        C.forEach((c, i) => { const r = c.getBoundingClientRect(); let vu = false; for (let a = 1; a < 8 && !vu; a++) for (let b = 1; b < 8 && !vu; b++) vu = document.elementsFromPoint(r.left + r.width * a / 8, r.top + r.height * b / 8).some(el => el.closest && el.closest(".c28-coiffe") === c);
+          if (!vu) pb.push("la mesure ne voit pas la coiffe " + i); });
+        C.forEach(c => c.style.pointerEvents = "");
+        if ([...g.querySelectorAll(".p2-portrait .acc28-cf")].some(x => getComputedStyle(x).display !== "none")) pb.push("la petite coiffe reste visible sous la grande");
+        // les pastilles de la course (sur la grille de départ) : une coiffe sur chacune, au-dessus du numéro
+        const P = [...g.querySelectorAll(".p2-car")];
+        P.forEach((v, i) => { const c = v.querySelector(".c28-casq"), t = v.querySelector("text"); if (!c) { pb.push("pastille " + i + " sans coiffe"); return; }
+          const rc = c.getBoundingClientRect(), rt = t.getBoundingClientRect(), rd = v.querySelector("circle:not(.c28-casq circle)").getBoundingClientRect();
+          if (rc.width < 7) pb.push("pastille " + i + " : coiffe trop petite (" + rc.width.toFixed(1) + " px)");
+          if (rt.height && rc.bottom > rt.top + rt.height * .3) pb.push("pastille " + i + " : la coiffe touche le numéro");
+          if (rc.bottom < rd.top - 2) pb.push("pastille " + i + " : la coiffe flotte au-dessus du rond"); });
+        return { pb, tailles, portrait: rf.map(f => Math.round(f.width)) }; });
+      ok(!cf.pb.length, T + id + " : la coiffe en grand sur les 5 portraits (" + cf.tailles.join(", ") + " px de large pour des portraits de " + cf.portrait.join(", ") + " px), yeux libres, et sur les 5 pastilles, au-dessus du numéro", cf);
       ok(e && e.image === "img/cartes/" + id + ".webp" && e.portraits === 5 && e.voitures === 5 && e.anime > 5 && e.scene[2] >= 340 && /webp/.test(e.fond), T + id + " : la carte s'affiche (fond cuit, couche vivante, 5 portraits, 5 voitures)", e);
       ok(e && e.accs === id && e.sous && e.sous.n === 5 && e.sous.acc === 5 && e.sous.t.length > 4 && e.sous.l <= 390, T + id + " : les 5 portraits portent l'accessoire de l'univers, répété en grand sous la carte (« " + (e && e.sous && e.sous.t) + " »)", e && { accs: e.accs, sous: e.sous });
       await p.evaluate(() => document.querySelector(".c28-gal .rg-c").scrollTop = 0);
@@ -118,17 +155,19 @@ const mesurer = async (p, ms) => { await p.evaluate(() => { const F = window.__f
     ok(!err.length, T + "0 erreur JS", err);
     await ctx.close();
   }
-  /* C. fluidité ×4 : tour d'essai de chaque carte 2028, et la course de démonstration d'une carte 2027 (même boîte, même nombre de voitures) */
+  /* C. fluidité ×4 : tour d'essai de chaque carte 2028 (avec ses coiffes en grand sur les portraits et les pastilles, comme dans l'aperçu ; SANS_COIFFE=1 pour mesurer
+        sans elles), et la course de démonstration d'une carte 2027 (même boîte, même nombre de voitures) */
   {
     const { ctx, p, err } = await ouvrir(b, { session: { role: "admin" }, adminOn: true });
     const cdp = await ctx.newCDPSession(p);
     const M = {};
-    await p.evaluate(async () => { await chargerCartes2028(); ouvrirCircuits2027("silverstone"); }); await p.waitForSelector(".circ-gal .cg-scene svg.p2-svg"); await p.waitForTimeout(1000);
+    await p.evaluate(async sans => { await chargerCartes2028(); window.__sansCoiffe = sans; const A = window.ACCESSOIRES_2028 || {}; Object.keys(A).forEach(k => { if (!ACCESSOIRES_TETE[k]) ACCESSOIRES_TETE[k] = A[k].f; });
+      ouvrirCircuits2027("silverstone"); }, !!process.env.SANS_COIFFE); await p.waitForSelector(".circ-gal .cg-scene svg.p2-svg"); await p.waitForTimeout(1000);
     /* chaque carte est montée dans la même boîte (390 px), avec les mêmes 5 voitures et portraits ; 2 s de repos, puis processeur ×4 et tour de 9 s */
     for (const id of ["silverstone", ...IDS]) {
-      await p.evaluate(ci => { const box = document.querySelector(".circ-gal .cg-rendu"); if (window.__a) try { window.__a.detruire(); } catch (e) { } box.innerHTML = ""; box.removeAttribute("style"); const vs = voituresGP();
+      await p.evaluate(ci => { const box = document.querySelector(".circ-gal .cg-rendu"); if (window.__a) try { window.__a.detruire(); } catch (e) { } box.innerHTML = ""; box.removeAttribute("style"); const vs = voituresGP(), acc = /28$/.test(ci) && !window.__sansCoiffe ? ci : null;
         window.__a = Piste.monter(box, { circuit: ci, mode: "2d", tour: 25, voitures: vs, pts: Object.fromEntries(D.personnes.map(q => [q.nom, 0])), grille: vs.map(v => v.nom), titre: ci,
-          portrait: n => avatar(n, Object.assign({}, equipDe(n), { pilote: "tete", fond: "couleur" })) }); }, id);
+          portrait: n => avatar(n, Object.assign({}, equipDe(n), { pilote: "tete", fond: "couleur" }, acc ? { acc } : {})) }); if (acc) poserCoiffes28(box, acc, vs); }, id);
       await p.waitForTimeout(2000); await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
       await p.evaluate(() => { const n = D.personnes.map(q => q.nom); window.__a.jouer(Object.fromEntries(n.map(m => [m, 0])), Object.fromEntries(n.map((m, i) => [m, 15 + i * 2])), 9000); });
       M[id === "silverstone" ? "silverstone2027" : id] = await mesurer(p, 8000); await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
@@ -139,7 +178,7 @@ const mesurer = async (p, ms) => { await p.evaluate(() => { const F = window.__f
     await ctx.close();
   }
   /* D. joueur (même en forçant) et admin mode éteint */
-  for (const [session, adminOn, nom] of [[{ role: "perso", nom: "Clément" }, true, "joueur (mode admin forcé)"], [{ role: "admin" }, false, "admin, mode admin éteint"]]) {
+  for (const [session, adminOn, nom] of process.env.FLUIDITE_SEULE ? [] : [[{ role: "perso", nom: "Clément" }, true, "joueur (mode admin forcé)"], [{ role: "admin" }, false, "admin, mode admin éteint"]]) {
     const { ctx, p, err, charges } = await ouvrir(b, { session, adminOn });
     const r = await p.evaluate(async () => { try { ouvrirReglages("regl-adm"); } catch (e) { } const tuile = !!document.querySelector("[data-ba2028]"); document.querySelectorAll("#reglages").forEach(x => x.hidden = true);
       try { await ouvrirCartes2028("royaume28"); } catch (e) { } await new Promise(q => setTimeout(q, 800));

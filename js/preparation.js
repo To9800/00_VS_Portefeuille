@@ -45,7 +45,7 @@ const PREPA = { jeux: [
   {"d":20271008,"type":"petit","id":"bulle","ico":"🫧","nom":"La bulle de Violette","manque":[]},
   {"d":20271016,"type":"enquete","id":"202710","ico":"🔎","nom":"L'enquête d'octobre","q":3,"manque":["questions (3/5)"]},
   {"d":20271016,"type":"fouille","id":"singapour","ico":"🗝️","nom":"La fouille d'octobre","manque":[]},
-  {"d":20271101,"type":"grand","id":"titans","ico":"⚡","nom":"Le grand jeu de novembre","manque":["jeu 2D","image","copie serveur","test"]},
+  {"d":20271101,"type":"grand","id":"grappin","ico":"🪝","nom":"Le grappin","manque":[]},
   {"d":20271108,"type":"petit","id":"nuque","ico":"🗡️","nom":"La nuque du Titan","manque":[]},
   {"d":20271116,"type":"enquete","id":"202711","ico":"🔎","nom":"L'enquête de novembre","q":3,"manque":["questions (3/5)"]},
   {"d":20271116,"type":"fouille","id":"interlagos","ico":"🗝️","nom":"La fouille de novembre","manque":[]},

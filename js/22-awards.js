@@ -14,7 +14,7 @@
    Les photos des cartes sont fixes (img/awards/, faites par outils-tests/photos-awards.js) : rien de lourd à charger pendant les duels.
    Pour l'instant réservé à l'admin (AW_JOUEURS = false, et pareil côté serveur : Awards.js, VS_AW_JOUEURS) ; l'aperçu admin n'envoie rien.
    Serveur : action « awards » (op « etat » : lecture ; op « voter »). Test : outils-tests/tawards.js */
-const AW_JOUEURS = false;
+let AW_JOUEURS = false;   // let : la « vue joueur, verrous ouverts » de l'admin peut l'ouvrir pour sa session (js/1-base.js, ouvrirVerrous)
 const AW = { annee: 2027, ouvre: 20271210, ferme: 20271231, resultats: 20280101, annonceFin: 20280107, bandeauFin: 20280107 };
 const AW_CARTES = ["abudhabi", "silverstone", "djeddah", "melbourne", "suzuka", "miami", "montreal", "bahrein", "spa", "lasvegas", "singapour", "interlagos", "monza"];
 const AW_MOIS = ["janv.", "févr.", "mars", "avril", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];

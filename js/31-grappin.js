@@ -225,7 +225,7 @@ function vsGrpMoteur_() {
     }
     function essai(S, k, g, H) {
       const C = M.copier(S);
-      for (const A of M.P.acc) if (A.x > S.x - VUE_AR * FX && A.x < S.x + 2000 * FX && !(vu[A.id] !== undefined && S.t - vu[A.id] >= N.lat)) C.casses[A.id] = -1;   // ce qu'il n'a pas encore vu : il ne le vise pas
+      for (let i = M.depuis(M.P.acc, S.x - VUE_AR * FX + 1, "x"); i < M.P.acc.length && M.P.acc[i].x < S.x + 2000 * FX; i++) { const A = M.P.acc[i]; if (!(vu[A.id] !== undefined && S.t - vu[A.id] >= N.lat)) C.casses[A.id] = -1; }   // ce qu'il n'a pas encore vu : il ne le vise pas (seulement les anneaux de la fenêtre : la liste est rangée par x)
       const v0 = C.vies, st = { proch: 0 }, xVu = S.x + VUE_AV * FX;   // (il n'imagine pas plus loin que ce qu'il voit à l'écran)
       for (let i = 0; i < H && !C.fin && C.x < xVu; i++) { let x = -1;
         if (i === k) { x = g; st.proch = C.t + 1 + N.pas; } else if (i > k) { x = defaut(C, st); if (x >= 0) st.proch = C.t + 1 + N.pas; }
@@ -627,7 +627,7 @@ function vsGrpMoteur_() {
     if (!V.titan) { const i = M.depuis(M.P.titans, x, "x"); if (i < M.P.titans.length && M.P.titans[i].x < devant) { V.titan = 1; annoncer(J, "😮 Un Titan dans la rue !<small>Ne le touche pas : passe par-dessus sa tête</small>", 3.4); } }
     if (!V.gaz && x >= (M.D_GAZ - 60) * FX) { V.gaz = 1; J.o.querySelector(".grp-gaz").classList.remove("off"); annoncer(J, "⛽ Le gaz !<small>Chaque tir en coûte, même raté. Les bonbonnes bleues, pendues aux anneaux, le remplissent</small>", 4); }
     if (!V.vent) { const v = M.vent(S); if (v) { V.vent = 1; annoncer(J, v < 0 ? "💨 Vent de face !<small>En l'air, il te freine : vise un peu plus tôt</small>" : "💨 Vent dans le dos !<small>En l'air, il te pousse en avant</small>", 3.4); } }
-    if (!V.mur) { const i = M.P.toits.findIndex(T => T.k === 2); if (i >= 0 && M.P.toits[i].x0 - 800 * FX < devant) { V.mur = 1; annoncer(J, "🧱 Le grand Mur !<small>Grimpe l'échafaudage d'anneau en anneau jusqu'en haut</small>", 4); } }
+    if (!V.mur && M.P.mur) { const i = M.P.toits.findIndex(T => T.k === 2); if (i >= 0 && M.P.toits[i].x0 - 800 * FX < devant) { V.mur = 1; annoncer(J, "🧱 Le grand Mur !<small>Grimpe l'échafaudage d'anneau en anneau jusqu'en haut</small>", 4); } }
     if (!V.casse) { const i = M.depuis(M.P.acc, x, "x"); for (let k = i; k < M.P.acc.length && M.P.acc[k].x < devant; k++) if (M.P.acc[k].c === 1) { V.casse = 1; annoncer(J, "⚠️ Anneaux rouillés !<small>Ils cassent vite : touche tout de suite pour le suivant</small>", 3.6); break; } }
     if (!V.vite && x >= (M.D_VITE + 10000) * FX) { V.vite = 1; annoncer(J, "⚡ Ça accélère !<small>Tiens bon…</small>", 2.4); }
     const m = M.metres(S);
@@ -657,9 +657,12 @@ function vsGrpMoteur_() {
   function maj(force) {
     const J = JEU, S = J.S; if (!S) return;
     const m = M.metres(S), k = m + "|" + S.vies + "|" + (S.gaz >> 4); if (k === HUD_K && !force) return; HUD_K = k;
-    const q = s => J.o.querySelector(s);
-    q(".grp-m").textContent = "🪝 " + mille(m) + " m"; q(".grp-v").textContent = "❤️".repeat(Math.max(0, S.vies)) + "🤍".repeat(Math.max(0, VIES - Math.max(0, S.vies)));
-    const p = q(".grp-gaz"); p.classList.toggle("bas", S.gaz < M.TIR * 2); q(".grp-jauge i").style.transform = "scaleX(" + (S.gaz / M.GAZ_MAX).toFixed(3) + ")";
+    const E = J.hud && J.hud.o === J.o && J.hud.m.isConnected ? J.hud : (J.hud = { o: J.o, m: J.o.querySelector(".grp-m"), v: J.o.querySelector(".grp-v"), p: J.o.querySelector(".grp-gaz"), i: J.o.querySelector(".grp-jauge i") });   // (cherchés une fois)
+    const tm = "🪝 " + mille(m) + " m", tv = "❤️".repeat(Math.max(0, S.vies)) + "🤍".repeat(Math.max(0, VIES - Math.max(0, S.vies))), bas = S.gaz < M.TIR * 2;
+    if (force || E.tm !== tm) E.m.textContent = E.tm = tm;   // (le texte ne change que s'il a changé : moins de mise en page)
+    if (force || E.tv !== tv) E.v.textContent = E.tv = tv;
+    if (force || E.bas !== bas) E.p.classList.toggle("bas", E.bas = bas);
+    E.i.style.transform = "scaleX(" + (S.gaz / M.GAZ_MAX).toFixed(3) + ")";
   }
   function finir() {
     const J = JEU, S = J.S; J.etat = "fin"; J.file = [];
@@ -696,6 +699,7 @@ function vsGrpMoteur_() {
   const img = (J, cle) => { let c = J.couches[cle]; if (!c) { const a = A_PREPARER.find(x => x[0] === cle); c = J.couches[cle] = a[1](J); } return c; };
   /** la toile d'une maison (ou du grand Mur) : faite quand elle approche, oubliée quand elle est loin derrière */
   function toileToit(J, T) { let c = J.maisons[T.id]; if (!c) c = J.maisons[T.id] = T.k === 2 ? grandMur(J, T) : maison(J, T); return c; }
+  const FANIONS = ["#C8402E", "#2E6AA8", "#E8B23A"], VQ = { x: 0 };   // (réutilisés à chaque image : rien de neuf à ramasser)
   function dessiner(J, ts, dt) {
     const g = J.g, S = J.S || J.S0, dpr = J.dpr, s = J.s, W = J.W, H = J.H;
     // la caméra : le coursier à HX de l'écran ; elle monte avec lui quand il grimpe (le Mur), sinon la rue reste en bas de l'écran
@@ -705,7 +709,8 @@ function vsGrpMoteur_() {
     const cy = J.camY, sh = J.secousse > 0 && !J.reduit ? J.secousse * 5 : 0;
     const X0 = hx - W * HX / s, X1 = hx + W * (1 - HX) / s, Y0 = haut + cy;   // ce que l'on voit du monde
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.drawImage(img(J, "ciel"), 0, 0, W, H);
+    { const yC = Math.max(1, Math.min(H, Math.ceil(((50 + cy * .7) - Y0 + 300) * s)));   // le ciel seulement là où le Mur au loin ne le cache pas (plus bas, tout est opaque : moins à peindre)
+      g.drawImage(img(J, "ciel"), 0, 0, 8, 400 * yC / H, 0, 0, W, yC); }
     g.drawImage(img(J, "soleil"), W * .62 - 80 * s, H * .30 - 80 * s - cy * s * .05, 160 * s, 160 * s);
     // au loin (lent), puis la ville (moins lent) : en pixels d'écran, posés sur l'horizon du monde
     const toEcrY = y => (y - Y0) * s;
@@ -714,26 +719,35 @@ function vsGrpMoteur_() {
     { const V = img(J, "ville"), vw = 900 * s, off = -((hx * .35) % 900) * s, y = toEcrY(380 + cy * .4); for (let x = off; x < W; x += vw) g.drawImage(V, x, y, vw, 240 * s);
       if (y + 239 * s < H) { g.fillStyle = "#7E5C56"; g.fillRect(0, y + 239 * s, W, H); } }
     // les cendres qui tombent (jamais avec « animations réduites »)
-    if (!J.reduit) { g.fillStyle = "rgba(255,214,180,.55)"; for (const c of J.cendres) { c.y += dt * .035 * c.v; c.x -= dt * .02 * c.v; if (c.y > 1) { c.y = 0; c.x = Math.random(); } if (c.x < 0) c.x += 1; g.fillRect(c.x * W, c.y * H, c.r * s, c.r * s); } }
+    if (!J.reduit) { g.fillStyle = "rgba(255,214,180,.55)"; g.beginPath(); for (const c of J.cendres) { c.y += dt * .035 * c.v; c.x -= dt * .02 * c.v; if (c.y > 1) { c.y = 0; c.x = Math.random(); } if (c.x < 0) c.x += 1; g.rect(c.x * W, c.y * H, c.r * s, c.r * s); } g.fill(); }   // (un seul tracé pour toutes)
     // le monde
     g.setTransform(dpr * s, 0, 0, dpr * s, dpr * (W * HX - hx * s + (sh ? (Math.random() - .5) * sh : 0)), dpr * (-Y0 * s + (sh ? (Math.random() - .5) * sh : 0)));
     const P = M.P;
     // l'échafaudage du Mur et le Mur lui-même
-    const iMur = P.toits.findIndex(T => T.k === 2), Mur = iMur >= 0 ? P.toits[iMur] : null;
+    if (!(J.iMur >= 0)) J.iMur = P.mur ? P.toits.findIndex(T => T.k === 2) : -1;   // (cherché une fois : le Mur ne bouge plus)
+    const Mur = J.iMur >= 0 ? P.toits[J.iMur] : null;
     if (Mur && Mur.x0 / FX > X0 - 900 && Mur.x0 / FX - 760 < X1) { const e0 = Mur.x0 / FX - 740; let E = J.couches.echa; if (!E) E = J.couches.echa = echafaudage(J, 720, -260); g.drawImage(E, e0, -260, 720, Y_SOL + 20 + 260); }
     // les mâts des anneaux (derrière les Titans), avec leur fanion (il montre le vent)
     const ia = M.depuis(P.acc, (X0 - 40) * FX, "x");
     g.lineCap = "butt";
-    for (let i = ia; i < P.acc.length && P.acc[i].x / FX < X1 + 40; i++) { const A = P.acc[i], ax = A.x / FX, ay = A.y / FX; if (Mur && ax > Mur.x0 / FX - 760 && ax < Mur.x0 / FX - 20) continue;   // (ceux du Mur sont sur l'échafaudage)
-      const casse = S.casses[A.id] !== undefined && S.casses[A.id] >= 0, base = Mur && ax >= Mur.x0 / FX - 20 && ax <= Mur.x1 / FX ? Mur.y / FX : Y_SOL;
-      g.fillStyle = "#4A3020"; g.fillRect(ax - 2.5, ay + (casse ? 30 : 8), 5, base - ay); g.fillStyle = "#7A5636"; g.fillRect(ax - 1, ay + (casse ? 30 : 8), 1.5, base - ay);
-      if (!casse) { const v = M.vent({ x: A.x }) || 0, dir = v ? Math.sign(v) : -1, fl = J.reduit ? 0 : Math.sin(ts * (v ? 14 : 5) + A.id) * (v ? 3 : 2);
-        g.fillStyle = ["#C8402E", "#2E6AA8", "#E8B23A"][A.id % 3]; g.beginPath(); g.moveTo(ax, ay + 12); g.lineTo(ax + dir * (v ? 20 : 14), ay + 16 + fl); g.lineTo(ax, ay + 21); g.fill(); } }
+    // (dessinés ensemble : tous les poteaux, puis tous les filets, puis les fanions couleur par couleur ; moins d'appels par image)
+    const mats = J.mats || (J.mats = []); mats.length = 0;
+    for (let i = ia; i < P.acc.length && P.acc[i].x / FX < X1 + 40; i++) { const A = P.acc[i], ax = A.x / FX; if (Mur && ax > Mur.x0 / FX - 760 && ax < Mur.x0 / FX - 20) continue;   // (ceux du Mur sont sur l'échafaudage)
+      mats.push(A); }
+    if (mats.length) {
+      const casse = A => S.casses[A.id] !== undefined && S.casses[A.id] >= 0, base = A => { const ax = A.x / FX; return Mur && ax >= Mur.x0 / FX - 20 && ax <= Mur.x1 / FX ? Mur.y / FX : Y_SOL; };
+      g.fillStyle = "#4A3020"; g.beginPath(); for (const A of mats) { const ay = A.y / FX; g.rect(A.x / FX - 2.5, ay + (casse(A) ? 30 : 8), 5, base(A) - ay); } g.fill();
+      g.fillStyle = "#7A5636"; g.beginPath(); for (const A of mats) { const ay = A.y / FX; g.rect(A.x / FX - 1, ay + (casse(A) ? 30 : 8), 1.5, base(A) - ay); } g.fill();
+      for (let c = 0; c < 3; c++) { let n = 0; g.beginPath();
+        for (const A of mats) { if (A.id % 3 !== c || casse(A)) continue; const ax = A.x / FX, ay = A.y / FX;
+          VQ.x = A.x; const v = M.vent(VQ) || 0, dir = v ? Math.sign(v) : -1, fl = J.reduit ? 0 : Math.sin(ts * (v ? 14 : 5) + A.id) * (v ? 3 : 2);
+          g.moveTo(ax, ay + 12); g.lineTo(ax + dir * (v ? 20 : 14), ay + 16 + fl); g.lineTo(ax, ay + 21); g.closePath(); n++; }
+        if (n) { g.fillStyle = FANIONS[c]; g.fill(); } } }
     // les Titans (dans les rues) : leurs yeux suivent le coursier
     for (let i = M.depuis(P.titans, (X0 - 60) * FX, "x"); i < P.titans.length && P.titans[i].x / FX < X1 + 60; i++) { const T = P.titans[i], tx = T.x / FX, th = T.haut / FX, w = T.w / FX, k = w / TW;
       g.drawImage(img(J, "t" + T.s), tx - (TW + 4) * k, th, (2 * TW + 8) * k, TH * k);
       const r = TR * k, dx = hx - tx, dy = hy - 14 - (th + r), d = Math.hypot(dx, dy) || 1;
-      g.fillStyle = "#2B1A12"; for (const e of TIT[T.s].yeux) { const pr = Math.max(1.6, e[2] * .38) * k, m = (e[2] * k - pr) * .75; g.beginPath(); g.arc(tx + e[0] * k + dx / d * m, th + r + e[1] * k + dy / d * m, pr, 0, 6.2832); g.fill(); } }
+      g.fillStyle = "#2B1A12"; g.beginPath(); for (const e of TIT[T.s].yeux) { const pr = Math.max(1.6, e[2] * .38) * k, m = (e[2] * k - pr) * .75, ex = tx + e[0] * k + dx / d * m, ey = th + r + e[1] * k + dy / d * m; g.moveTo(ex + pr, ey); g.arc(ex, ey, pr, 0, 6.2832); } g.fill(); }
     // les toits (maisons) et le Mur
     for (let i = Math.max(0, M.depuis(P.toits, (X0 - 600) * FX, "x0") - 1); i < P.toits.length && P.toits[i].x0 / FX < X1 + 20; i++) { const T = P.toits[i]; if (T.x1 / FX < X0 - 10) continue;
       const c = toileToit(J, T), w = (T.x1 - T.x0) / FX, y = T.y / FX; if (T.k === 2) g.drawImage(c, T.x0 / FX, y - 70, w, Y_SOL + 20 - y + 70); else g.drawImage(c, T.x0 / FX, y, w, Y_SOL + 20 - y); }

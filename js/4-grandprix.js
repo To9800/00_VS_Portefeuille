@@ -2431,6 +2431,18 @@ function chargerCartes2028() {
   return (CARTES28_CHARGE = charger("img/cartes/cartes-2028.js").catch(() => null)   // les fonds cuits (WebP) : sans eux, le dessin se fait sur place
     .then(() => charger("js/cartes-2028.js")).then(() => !!window.CARTES_2028, () => { CARTES28_CHARGE = null; return false; }));
 }
+/** 🎩 09/12/2026 (Théo : « les accessoires sont trop petits sur les cartes ») · la coiffe de l'univers EN GRAND : sur chaque portrait de la carte
+    (elle dépasse un peu du cadre par le haut, jamais sur les yeux ; la petite, dans la tête, est cachée par le CSS) et sur chaque pastille de la course
+    (posée sur le rond, au-dessus du numéro). Dessin fixe, posé une fois au montage : rien de plus à calculer pendant la course. */
+function poserCoiffes28(boite, acc, vs) {
+  const svg = boite.querySelector("svg.p2-svg"), C = window.COIFFE_2028; if (!svg || !acc || typeof C !== "function") return;
+  const NS = "http://www.w3.org/2000/svg", fos = [...svg.querySelectorAll("foreignObject")].filter(f => f.querySelector(".p2-portrait")), der = fos[fos.length - 1];
+  fos.slice().reverse().forEach(fo => { const av = fo.querySelector(".av"), c = (av && av.style.getPropertyValue("--c").trim()) || "#888", g = document.createElementNS(NS, "g");
+    g.setAttribute("class", "c28-coiffe"); g.setAttribute("transform", "translate(" + fo.getAttribute("x") + " " + fo.getAttribute("y") + ") scale(" + (+fo.getAttribute("width") / 40).toFixed(4) + ")");
+    g.innerHTML = C(acc, c); der.parentNode.insertBefore(g, der.nextSibling); });   // toutes après le dernier portrait : un portrait voisin ne cache jamais une coiffe
+  svg.querySelectorAll(".p2-car").forEach((car, i) => { const v = (vs || [])[i], dedans = car.firstElementChild; if (!v || !dedans) return; const g = document.createElementNS(NS, "g");
+    g.setAttribute("class", "c28-casq"); g.setAttribute("transform", "translate(0 -5.6) scale(.36)"); g.innerHTML = C(acc, v.couleur, true); dedans.appendChild(g); });
+}
 async function ouvrirCartes2028(id0) {
   if (!apercuAutorise()) return;   // double sécurité (en plus du bouton réservé à l'admin)
   if (!(await chargerCartes2028()) || !window.Piste) { toast("Les cartes 2028 ne se chargent pas : réessaie."); return; }
@@ -2457,6 +2469,7 @@ async function ouvrirCartes2028(id0) {
     const acc = ACC28[ci] && ACCESSOIRES_TETE[ci] ? ci : null;   // l'accessoire de l'univers (jamais le bonnet du mois en cours)
     api = Piste.monter(boite, { circuit: ci, mode: "2d", tour: 25, voitures: vs, pts, grille: vs.map(v => v.nom), accent: couleurAccent(), titre: C.nom || ci,
       portrait: n => avatar(n, Object.assign({}, equipDe(n), { pilote: "tete", fond: "couleur", acc })) });
+    poserCoiffes28(boite, acc, vs);
     // 🎭 sous la carte : l'accessoire de l'univers, en grand, sur la tête de chaque pilote
     o.querySelector(".c28-acc").innerHTML = acc ? '<b>🎭 ' + esc(ACC28[ci].nom.charAt(0).toUpperCase() + ACC28[ci].nom.slice(1)) + "</b>" +
       '<span class="c28-acc-h">' + D.personnes.map(p => avatar(p.nom, Object.assign({}, equipDe(p.nom), { pilote: "tete", acc, vignette: true }))).join("") + "</span>" : "";

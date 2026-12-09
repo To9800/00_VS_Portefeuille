@@ -1061,7 +1061,7 @@ function legVues() { try { const v = JSON.parse(stock.get("versus.legVues") || "
 function legRecente(x) { if (!x.j) return true; try { const a = aujNum(), d = n => new Date(Math.floor(n / 10000), Math.floor(n / 100) % 100 - 1, n % 100).getTime(); return (d(a) - d(x.j)) / 864e5 <= LEG_ANN_JOURS; } catch (e) { return true; } }
 let LEG_ANN_ESSAIS = 0;
 /* 🔒 08/12/2026 : l'annonce ne s'affiche qu'à l'admin (vrai admin) tant que Théo n'a pas validé les captures ; true après son OK */
-const LEG_ANN_JOUEURS = false;
+let LEG_ANN_JOUEURS = false;   // let : ouvrable par la « vue joueur, verrous ouverts » de l'admin (js/1-base.js)
 /** à l'ouverture (après les données et le classement des jeux) : les Légendes pas encore annoncées sur cet appareil */
 function annoncerLegendes() {
   try { if (typeof f1Apres === "function" && f1Apres(annoncerLegendes)) return;   // 📬 après la file du 1er

@@ -8,7 +8,7 @@ const APP_VERSION = (self.VERSUS_VERSION || {}).app || "?", APP_DATE = (self.VER
 const maintenantReel = Date.now.bind(Date);
 (function () {
   /* Le mode admin ne dure que jusqu'à la fermeture de l'appli (sessionStorage) : à l'ouverture suivante, plus d'admin ni de simulation */
-  try { if (sessionStorage.getItem("versus.adminOn") !== "1") ["versus.adminOn", "versus.vueJoueur", "versus.dateSim", "versus.apercuSaison"].forEach(k => localStorage.removeItem(k)); } catch (e) { /* stockage indisponible */ }
+  try { if (sessionStorage.getItem("versus.adminOn") !== "1" && sessionStorage.getItem("versus.vraiJoueur") !== "1") ["versus.adminOn", "versus.vueJoueur", "versus.dateSim", "versus.apercuSaison"].forEach(k => localStorage.removeItem(k)); } catch (e) { /* stockage indisponible */ }
   let s = null; try { s = localStorage.getItem("versus.dateSim"); } catch (e) { return; }
   const cible = s ? new Date(s + "T10:00:00").getTime() : NaN; if (!cible) return;
   const D0 = Date, decal = cible - D0.now();
@@ -25,7 +25,28 @@ const API_URL = "https://script.google.com/macros/s/AKfycbxVNsHSYTTqolDYjZX18ECA
 const CLES = { api: "versus.api", cle: "versus.cle", theme: "versus.theme", cache: "versus.cache", vue: "versus.vue", etat: "versus.etat" };
 /* En simulation (date simulée ou vue joueur de l'admin), ce qui est « vu » (révélation, annonces, paliers, clôture…), l'état des onglets
    et les choix privés de Moi vivent dans une mémoire de session : le vrai stockage reste intact, et on retrouve tout en revenant à l'admin. */
-const SIMULATION = (() => { try { return !!window.DATE_SIM || !!localStorage.getItem("versus.vueJoueur"); } catch (e) { return !!window.DATE_SIM; } })();
+const SIMULATION = (() => { try { return !!window.DATE_SIM || !!localStorage.getItem("versus.vueJoueur") || sessionStorage.getItem("versus.vraiJoueur") === "1"; } catch (e) { return !!window.DATE_SIM; } })();   // 🎮 vrai joueur : ce qui est « vu » reste aussi en mémoire de session
+/* 🎮 VRAI JOUEUR (Théo, 09/12/2026, après le bug de la course d'orientation qui marchait en admin mais pas chez un joueur) : depuis Réglages › 🛠️ Admin ›
+   👁️ Voir comme un joueur. L'appli oublie le rôle admin que le serveur a donné (D.session.role devient « perso » à chaque réponse : estAdmin, vraiAdmin,
+   adminActif, apercuAutorise, gestionAdmin sont faux partout, le bloc admin n'est pas construit), jusqu'à « Revenir à l'admin » (bandeau en haut).
+   Option « ouvrir les verrous » : chaque drapeau *_JOUEURS encore à false passe à true sur ce téléphone, pour cette session seulement, et SEULEMENT si le
+   serveur a bien dit « admin » (VJ_ADMIN) ; verrous ouverts = rien n'est envoyé au serveur (simulation). Test : outils-tests/tadmin-themes.js */
+const VRAI_JOUEUR = (() => { try { return sessionStorage.getItem("versus.vraiJoueur") === "1"; } catch (e) { return false; } })();
+let VJ_ADMIN = false;
+/** les verrous connus ; la liste complète est relue dans les fichiers de l'appli à l'ouverture de « Voir comme un joueur » (admVerrousScanner, js/admin.js) */
+const VERROUS_CONNUS = ["FA_JOUEURS", "FA_ROI_JOUEURS", "AW_JOUEURS", "LEG_ANN_JOUEURS", "VA27_JOUEURS", "LEG_NOUV_JOUEURS", "RACC_ACC_JOUEURS", "ACC_PROFIL_JOUEURS"];
+function vraiJoueurActif() { return VRAI_JOUEUR && VJ_ADMIN; }
+function verrousDemandes() { try { return VRAI_JOUEUR && sessionStorage.getItem("versus.verrous") === "1"; } catch (e) { return false; } }
+function verrousListe() { let l = []; try { l = JSON.parse(sessionStorage.getItem("versus.verrousListe") || "[]"); } catch (e) { l = []; } return [...new Set(VERROUS_CONNUS.concat(Array.isArray(l) ? l : []))].filter(n => /^[A-Z][A-Z0-9_]*_JOUEURS$/.test(n)); }
+/** le drapeau existe (déjà chargé) et vaut false */
+function verrouFerme(n) { try { return /^[A-Z][A-Z0-9_]*_JOUEURS$/.test(n) && new Function("return typeof " + n + " !== 'undefined' && " + n + " === false")(); } catch (e) { return false; } }
+/** ouvre les verrous (appelé à chaque affichage et après le chargement d'un fichier à la demande, ex. les Failles) */
+function ouvrirVerrous() { if (!vraiJoueurActif() || !verrousDemandes()) return; verrousListe().forEach(n => { if (verrouFerme(n)) try { new Function(n + " = true")(); } catch (e) { /* drapeau constant : reste fermé */ } }); }
+function masquerAdmin() {
+  if (!VRAI_JOUEUR || typeof D === "undefined" || !D || !D.session) return;
+  if (D.session.role === "admin") { VJ_ADMIN = true; D.session = Object.assign({}, D.session, { role: "perso", vraiJoueur: true }); if (!D.session.nom) D.session.nom = joueurAdmin(); }
+  ouvrirVerrous();
+}
 const CLES_SIM = /^versus\.(accVu|etat|tuto1|revele|nouveaute\.|piegeMois\.|gpVu\.|bilanJeux\.|chauffe1|chauffeFete|saison1|ecurieTeaser|recapVu|ecuVus|rappelMasque|mesCartes|mesDuels|avent|moi\.(?!api$|cle$))/;   // v16.83 : tous les choix privés de Moi, sauf l'adresse et la clé du fichier
 const MEM_SIM = {};
 const stock = {
@@ -309,7 +330,7 @@ function apercuVisible(id) { const a = APERCUS[id]; return !!a && maintenantReel
 /** « → 1/1 » : la date de sortie, courte */
 function sortieApercu(id) { const a = APERCUS[id]; if (!a) return ""; if (a.lib) return a.lib; const d = new Date(a.sortie + "T00:00:00"); return d.getDate() + "/" + (d.getMonth() + 1); }
 /** Simulation : date simulée ou vue joueur. Rien ne part vers l'API, rien de « vu » n'est gardé. */
-function simulation() { return !!window.DATE_SIM || vueJoueur(); }
+function simulation() { return !!window.DATE_SIM || vueJoueur() || (vraiJoueurActif() && verrousDemandes()); }
 const MSG_SIMULATION = "👁️ Simulation : rien n'est envoyé. Repasse en admin, aujourd'hui, pour agir pour de vrai.";
 function afficherTout() {
   try { if (!(Number.isInteger(ETAT.i1) && ETAT.i1 >= 0 && ETAT.i1 < D.marche.indices.length)) ETAT.i1 = 0; } catch (e) { ETAT.i1 = 0; }   // lot47 : indice mémorisé disparu → le premier
@@ -321,6 +342,7 @@ function afficherTout() {
   if (!(ETAT.i2 >= 0 && ETAT.i2 < nbIdx)) ETAT.i2 = Math.min(1, nbIdx - 1);
   if (ETAT.i2c === undefined || ETAT.i2c === null) ETAT.i2c = ok(ETAT.i2) ? ETAT.i2 : -1;
   if (ETAT.i2c >= nbIdx) ETAT.i2c = -1;
+  masquerAdmin();   // 🎮 vrai joueur : le rôle admin du serveur est oublié avant tout le reste
   SESSION = D.session || { role: "perso" };   // V16.25 : sans session renvoyée par le serveur, jamais de droits admin par défaut
   if (vueJoueur()) SESSION = { role: "perso", nom: joueurAdmin(), simule: true };   // vue joueur = toi, sans tes droits d'admin (jamais un autre joueur)
   else if (vraiAdmin() && !adminActif()) SESSION = { role: "perso", nom: joueurAdmin(), adminCoupe: true };

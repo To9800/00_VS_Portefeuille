@@ -40,7 +40,7 @@ async function page(b, o) {
 }
 const ouvrirReglages = p => p.evaluate(() => { document.getElementById("btn-reglages").click(); });
 const ouvrirRub = (p, id) => p.evaluate(i => { const d = document.getElementById("adm-" + i); if (!d) return false; d.open = true; d.scrollIntoView({ block: "start" }); return true; }, id);
-const debord = p => p.evaluate(() => [...document.querySelectorAll("#regl-adm *, #simu-band *")].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).map(e => e.className || e.tagName).slice(0, 5));
+const debord = p => p.evaluate(() => [...document.querySelectorAll("#regl-adm *, #simu-band *")].filter(e => { if (e.closest(".adm-onglets")) return false; /* la ligne des sous-onglets défile : normal */ const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).map(e => e.className || e.tagName).slice(0, 5));
 let ko = 0; const ok = (c, t, d) => { console.log((c ? "OUI " : "NON ") + t + (c || d === undefined ? "" : "  →  " + JSON.stringify(d).slice(0, 400))); if (!c) ko++; };
 
 (async () => {
@@ -55,7 +55,7 @@ let ko = 0; const ok = (c, t, d) => { console.log((c ? "OUI " : "NON ") + t + (c
     ok(await ouvrirRub(p, "journal"), th + " · admin : la rubrique 📜 Journal est dans Réglages, sous 🩺 Santé");
     await p.waitForTimeout(1800);
     const j = await p.evaluate(() => { const z = document.getElementById("jn-zone"); return { t: z.innerText, voir: [...z.querySelectorAll("[data-djour]")].map(x => x.dataset.djour), ordre: [...document.querySelectorAll("#regl-adm details.adm-rub")].map(d => d.dataset.rub) }; });
-    ok(j.ordre[0] === "sante" && j.ordre[1] === "journal", th + " · ordre des rubriques : 🩺 Santé puis 📜 Journal", j.ordre);
+    ok(j.ordre.includes("sante") && j.ordre.indexOf("journal") === j.ordre.indexOf("sante") + 1, th + " · 📜 Journal dans le sous-onglet 🩺 Santé, juste après la santé", j.ordre);
     ok(/La fouille de décembre/.test(j.t) && /Chevaucher le ver/.test(j.t) && /Annonce des jeux de janvier 2027/.test(j.t) && /Dernier jour de la manche de décembre 2026/.test(j.t) && /Début de la saison 2027/.test(j.t),
       th + " · 🔜 Bientôt : fouille du 16/12, annonce du 20, fin de manche, 1/1 (saison 2027, grand jeu du ver)", j.t.slice(0, 600));
     // 📧 « M'envoyer le résumé maintenant » : une seule demande au serveur (journal, op mailExemple), message de confirmation

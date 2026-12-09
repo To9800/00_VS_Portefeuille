@@ -2907,6 +2907,7 @@ details.regle-plus p { text-align: left; }
 .lg-et { color: #8A63FF; font-weight: 700; }
 .lg-gn { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; min-width: 0; padding: 6px 4px 0; border-top: 1px dashed color-mix(in srgb, #B49BFF 35%, var(--rule)); }
 .lg-gn.lg-flou { filter: blur(3px) saturate(1.25); pointer-events: none; user-select: none; }
+.lg-gn.lg-flou.lg-tres-flou { filter: blur(6px) saturate(1.5) brightness(1.35); }   /* 👑 09/12 (Théo) : le millionnaire, très très flou */
 .lg-gi { display: flex; align-items: center; min-width: 0; max-width: 100%; }
 .lg-gi .pq-pe { zoom: .72; max-width: 100%; }
 .lg-gi .vg-trainee { width: 96px; height: 38px; display: block; }

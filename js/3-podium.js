@@ -418,7 +418,7 @@ function couleurDouble(nom) {
    serveur le 25/12/2027 à 0 h 02 (app_scripts/versus/RoiFailles.js), gagne pour toujours : la plaque « Roi des Failles 2027 », la livrée « Roi des Failles »,
    le badge Légende de la vitrine et l'accessoire de tête exclusif « 👑 La couronne fracturée » (js/5-plateau.js : un seul roi au monde, le serveur la
    refuse à tout autre). ⭐ une étoile des Failles par jeu gagné (1re place finale). Il commence l'Avent suivant « tenant du titre ».
-   🌀 Les 3 objets du monde de décembre (TROPHEES_MONDES m-monza) vont à TOUS si le groupe bat le Fléau ensemble à la finale du 24 (faFinaleReussie).
+   🌀 Les 3 objets du monde de décembre (TROPHEES_MONDES m-monza) vont à TOUS si le groupe bat le Fléau ensemble au combat final du 21 au 23 (faFinaleReussie, connu le 24).
    Les infos arrivent avec la réponse « jeux » (JXS.r.failles, même réponse pour tous, chargée à l'ouverture) et avec l'état des Failles (FA_SRV) ;
    gardées sur l'appareil (versus.faRoi). Jamais un montant : des noms, des nombres de 1res places, un oui / non.
    🔒 UN SEUL DRAPEAU : FA_ROI_JOUEURS. Tant qu'il vaut false, seul l'admin (hors « vue joueur ») voit le roi, ses objets et l'annonce ; true après l'OK de Théo. */
@@ -450,7 +450,7 @@ function faInfo() {
 function faRoiNom() { try { const g = faRoiOuvert() && faInfo().gagnants; return g && g.roi || null; } catch (e) { return null; } }
 function roiFailles(nom) { return !!nom && faRoiNom() === nom; }
 function etoilesFailles(nom) { try { const g = faRoiOuvert() && faInfo().gagnants; return g && nom && g.etoiles[nom] || 0; } catch (e) { return 0; } }
-/** 🌀 la finale du 24 contre le Fléau : null (pas encore jouée), true (battu tous ensemble), false */
+/** 🌀 le combat final contre le Fléau (21-23/12, résultat le 24) : null (pas encore jouée), true (battu tous ensemble), false */
 function faFinaleReussie() { try { return faInfo().finale; } catch (e) { return null; } }
 function roiNoel(nom) { try { return !!nom && typeof aventRoiNoel === "function" && aventRoiNoel() === nom; } catch (e) { return false; } }
 function etoilesNoel(nom) { try { return typeof aventEtoiles === "function" ? aventEtoiles(nom) : 0; } catch (e) { return 0; } }
@@ -1272,8 +1272,8 @@ function texteOrigineItem(qui, slot, id) {
     if (d.noms.includes(qui)) return { t: "🥇 Exclusif du succès · " + x.ico + " " + x.nom, p: (d.noms.length > 1 ? "À toi, avec " + d.noms.filter(n => n !== qui).join(" et ") + " (le même mois)" : "À toi seul") + " : tu as été le premier à " + obj + " (" + moisLong(d.k) + ")." };
     return { t: "🥇 Exclusif du succès · " + x.ico + " " + x.nom, p: d.nom + " l'" + (d.noms.length > 1 ? "ont" : "a") + " décroché en premier en " + moisLong(d.k) + " : plus personne ne pourra avoir cet objet" + (moiOk ? " (toi, tu as le badge et l'objet commun du succès)." : " ; les suivants gagnent le badge et l'objet commun du succès.") };
   }
-  if (org.monde && org.monde.univers === "monza") return ouvert ? { t: "🌀 Monde de décembre · Le Fléau vaincu", p: "Gagné tous ensemble : le groupe a battu le Fléau à la finale du 24 décembre 2027 (la guerre des Failles)." }   // 🌀 Théo, 09/12/2026
-    : { t: "🌀 Monde de décembre · La guerre des Failles", p: faFinaleReussie() === false ? "Le Fléau a résisté à la finale du 24 décembre 2027 : cet objet n'a pas été gagné." : "Battez le Fléau tous ensemble le 24 décembre 2027, à la finale de la guerre des Failles : chaque pilote gagne alors cet objet." };
+  if (org.monde && org.monde.univers === "monza") return ouvert ? { t: "🌀 Monde de décembre · Le Fléau vaincu", p: "Gagné tous ensemble : le groupe a battu le Fléau au combat final du 21 au 23 décembre 2027 (la guerre des Failles)." }   // 🌀 Théo, 09/12/2026
+    : { t: "🌀 Monde de décembre · La guerre des Failles", p: faFinaleReussie() === false ? "Le Fléau a résisté au combat final du 21 au 23 décembre 2027 : cet objet n'a pas été gagné." : "Battez le Fléau tous ensemble du 21 au 23 décembre 2027, au combat final de la guerre des Failles : chaque pilote gagne alors cet objet." };
   if (org.monde) {
     const t = org.monde, o = (etatTropheesMondes()[t.id] || {})[qui] || { ok: false, p: 0, c: 1 }, mois = MOIS_L[t.mois - 1];
     return ouvert ? { t: "🗺️ Monde · " + icoMonde(t) + " " + nomMonde(t), p: "Gagné avec le trophée du monde : l'objectif commun du grand jeu " + deMois(mois) + " a été réussi." }

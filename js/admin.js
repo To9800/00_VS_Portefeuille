@@ -250,6 +250,8 @@ function chargerFailles(apres) { try { if (typeof faOuvrir === "function") { apr
   const ko = () => { window.__faCharge = false; try { toast("La guerre des Failles ne répond pas : vérifie ta connexion et réessaie."); } catch (e) { } };
   // ⚡ puis ses 5 événements (js/30-failles-evts.js), juste après
   s.onload = () => { const s2 = document.createElement("script"); s2.src = "js/30-failles-evts.js?v=" + encodeURIComponent((self.VERSUS_VERSION || {}).app || "");
-    s2.onload = () => { try { apres(); } catch (e) { console.error(e); } }; s2.onerror = ko; document.head.appendChild(s2); };
+    // 💀 puis la grande finale, le Réveil du Fléau (js/33-failles-finale.js)
+    s2.onload = () => { const s3 = document.createElement("script"); s3.src = "js/33-failles-finale.js?v=" + encodeURIComponent((self.VERSUS_VERSION || {}).app || "");
+      s3.onload = () => { try { apres(); } catch (e) { console.error(e); } }; s3.onerror = ko; document.head.appendChild(s3); }; s2.onerror = ko; document.head.appendChild(s2); };
   s.onerror = ko;
   document.head.appendChild(s); } catch (e) { /* jamais bloquant */ } }

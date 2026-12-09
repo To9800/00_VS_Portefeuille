@@ -684,10 +684,29 @@ function COURONNE_HOUX() {
  *  Aperçu admin (double sécurité) : « versus.apercuAcc » en mémoire de session, seulement si apercuAutorise(). */
 function accessoireDuMois(quand) {
   try { if (!quand && apercuAutorise() && !simulation() && apercuVisible("acc")) { const a = sessionStorage.getItem("versus.apercuAcc"); if (a && ACCESSOIRES_TETE[a]) return a; } } catch (e) { /* stockage indisponible */ }
-  const d = quand ? new Date(quand) : new Date(), k = d.getFullYear() * 100 + d.getMonth() + 1;
-  if (k < 202612) return null;
-  return k === 202612 ? "noel" : MOIS_ACCESSOIRE[d.getMonth()];
+  const d = quand ? new Date(quand) : new Date();
+  return accessoireDeMoisK(d.getFullYear() * 100 + d.getMonth() + 1);
 }
+/* 🎭 (Théo, 09/12/2026 : « Nicolas voulait enlever le bonnet de Noël et ne pouvait pas ») · L'ACCESSOIRE CHOISI, dans « Mon portrait ».
+   Chaque mois sort un accessoire, offert à tous (gagnant ou pas) : on peut garder « celui du mois » (automatique, par défaut), n'en mettre « aucun »,
+   ou remettre un accessoire DÉJÀ SORTI. Jamais celui d'un mois à venir (secret). Enregistré avec l'écurie (champ « accessoire » : absent = automatique,
+   "aucun", ou la clé), donc tout le monde le voit, partout où la tête est dessinée (svgTete). Le serveur (versus/API.js, vsAccessoiresSortis_) refait la même liste.
+   Plus tard (2028…) : ajouter le mois dans ACC_PAR_MOIS (aaaamm → clé), son dessin dans ACCESSOIRES_TETE et son nom dans ACC_NOMS (et pareil au serveur). */
+const ACC_PAR_MOIS = { 202612: "noel" };
+function accessoireDeMoisK(k) { if (k < 202612) return null; return ACC_PAR_MOIS[k] || MOIS_ACCESSOIRE[k % 100 - 1] || null; }
+const ACC_NOMS = { noel: "Bonnet de Noël", dunes: "Chèche des sables", chateau: "Écharpe de maison", terrier: "Chapeau du Chapelier", anneau: "Cape elfique", pandora: "Natte perlée",
+  etoiles: "Casque de chasseur", ratatouille: "Toque et petit rat", envers: "Bandeau des années 80", odyssee: "Couronne de laurier", chocolat: "Chapeau violet", titans: "Cape du bataillon", multivers: "Éclat cosmique" };
+let MEMO_ACC_SORTIS = null;
+/** les accessoires déjà sortis (vraie date, jamais l'aperçu admin), du plus ancien au plus récent : [{ k: clé, m: aaaamm de sa sortie }] */
+function accessoiresObtenus() {
+  const d = new Date(), fin = d.getFullYear() * 100 + d.getMonth() + 1;
+  if (MEMO_ACC_SORTIS && MEMO_ACC_SORTIS.fin === fin) return MEMO_ACC_SORTIS.l;
+  const l = [];
+  for (let k = 202612; k <= fin; k = k % 100 === 12 ? k + 89 : k + 1) { const a = accessoireDeMoisK(k); if (a && ACCESSOIRES_TETE[a] && !l.some(x => x.k === a)) l.push({ k: a, m: k }); }
+  MEMO_ACC_SORTIS = { fin, l }; return l;
+}
+/** le choix enregistré, s'il est valable : "" = celui du mois (automatique), "aucun", ou un accessoire déjà sorti (un accessoire à venir retombe sur l'automatique) */
+function accessoireChoisi(v) { if (v === "aucun") return "aucun"; return typeof v === "string" && v && accessoiresObtenus().some(x => x.k === v) ? v : ""; }
 /** v20.60 · ADMIN : la planche des accessoires (12 univers + bonnet) sur les têtes de tous, et « porter partout » le temps de la session */
 function apercuAccessoires() {
   if (!apercuAutorise()) return;   // double sécurité (en plus du bouton réservé à l'admin)
@@ -760,10 +779,13 @@ function corpsTeteEnPlus(st, T, ten, des, peau, sombre, u) {
 }
 function svgTete(nom, eq, statique) {
   const t = decodeTete(eq.tete || presetTete(nom)), u = "tt" + (++NSVG);
-  const SK = eq.skin && SKINS_TETE[eq.skin] ? SKINS_TETE[eq.skin](couleur(nom)) : null;   // V16.35 : accessoire du thème (cartes 2D)
-  const houx = !SK && eq.finition === "houx";   // 🎅 Avent 26/11 : la couronne de houx dorée du roi de Noël 2026, portée partout (classement, course, écurie) à la place de l'accessoire du mois
-  const kAc = SK || houx ? null : eq.acc !== undefined ? eq.acc : accessoireDuMois(), AC = houx ? COURONNE_HOUX() : kAc && ACCESSOIRES_TETE[kAc] ? ACCESSOIRES_TETE[kAc](couleur(nom), TETE.cheveux[t.cheveux], u) : null;   // v20.59 : accessoire du mois
-  const dore = !!AC && !houx && (eq.dore !== undefined ? !!eq.dore : eq.acc === undefined && leadersSaison().includes(nom)), neuf = !!AC && eq.acc === undefined && !statique && accessoireNeuf(kAc);   // v20.59 : doré du leader, scintillement du nouveau mois
+  // 🎭 09/12 · le choix de « Mon portrait » (eq.accessoire) : « aucun » enlève tout de la tête (accessoire du mois, costume mérité, couronne de houx) ;
+  // un accessoire choisi passe devant les autres ; un acc explicite (aperçu admin, éditeur, carte sans bonnet) reste prioritaire
+  const choix = eq.acc === undefined ? accessoireChoisi(eq.accessoire) : "", aucun = choix === "aucun", choisi = choix && !aucun ? choix : null;
+  const SK = !choix && eq.skin && SKINS_TETE[eq.skin] ? SKINS_TETE[eq.skin](couleur(nom)) : null;   // V16.35 : accessoire du thème (cartes 2D)
+  const houx = !SK && !choix && eq.finition === "houx";   // 🎅 Avent 26/11 : la couronne de houx dorée du roi de Noël 2026, portée partout (classement, course, écurie) à la place de l'accessoire du mois
+  const kAc = SK || houx || aucun ? null : eq.acc !== undefined ? eq.acc : choisi || accessoireDuMois(), AC = houx ? COURONNE_HOUX() : kAc && ACCESSOIRES_TETE[kAc] ? ACCESSOIRES_TETE[kAc](couleur(nom), TETE.cheveux[t.cheveux], u) : null;   // v20.59 : accessoire du mois
+  const dore = !!AC && !houx && (eq.dore !== undefined ? !!eq.dore : eq.acc === undefined && leadersSaison().includes(nom)), neuf = !!AC && eq.acc === undefined && !choisi && !statique && accessoireNeuf(kAc);   // v20.59 : doré du leader, scintillement du nouveau mois
   const acF = dore ? ' filter="url(#' + u + 'or)"' : "", defOr = dore ? '<filter id="' + u + 'or" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="table" tableValues=".36 .78 .97 1"/><feFuncG type="table" tableValues=".2 .52 .8 .97"/><feFuncB type="table" tableValues=".03 .1 .3 .72"/></feComponentTransfer></filter>' : "";
   const peau = TETE.peau[t.peau], ch = TETE.cheveux[t.cheveux], bc = TETE.cheveux[t.barbeC], ten = t.style === 5 ? couleur(nom) : TETE.tenues[t.couleur], des = TETE.tenues[t.dessous];
   const lead = !statique && saisonVisible() && leaderSaison() === nom, expr = lead ? 1 : t.expr, retard = -((hashTxt(nom) % 37) / 10).toFixed(1);
@@ -909,6 +931,7 @@ function htmlPilote(qui, e) {
       [0, 1, 2, 3].map(i => { const tt = (e.tetes || [])[i]; return tt ? '<span class="tp-slot"><button type="button" class="tp-mini" data-slot-mettre="' + i + '" aria-label="Mettre la tête ' + (i + 1) + '">' + avatar(qui, Object.assign({}, e, { tete: tt, pilote: "tete", vignette: true, acc: "" })) + '</button><button type="button" class="tp-sv" data-slot-garder="' + i + '" aria-label="Remplacer par la tête actuelle">💾</button></span>'
         : '<button type="button" class="tp-slot vide" data-slot-garder="' + i + '" aria-label="Enregistrer la tête actuelle">＋<small>garder</small></button>'; }).join("") + "</div></div>" +
     (portraitsDe(qui) && portraitsDe(qui).length > 1 ? '<div class="tp-l"><span class="tp-k">Mes portraits</span><div class="tp-o">' + portraitsDe(qui).map(([lib, v]) => '<button type="button" class="tp-b tp-por" data-portrait="' + v + '" aria-pressed="' + (e.tete === v) + '">' + avatar(qui, Object.assign({}, e, { pilote: "tete", tete: v, vignette: true, acc: "" })) + esc(lib) + "</button>").join("") + "</div></div>" : "") +
+    htmlChoixAccessoire(qui, e) +
     ligne("peau", "Peau", TETE.peau, true) + ligne("forme", "Visage", TETE.formes) + ligne("coupe", "Coupe", TETE.coupes) + ligne("cheveux", "Cheveux", TETE.cheveux, true) + ligne("barbe", "Barbe", TETE.barbes) +
     (t.barbe ? ligne("barbeC", "Couleur de barbe", TETE.cheveux, true) : "") +
     ligne("lunettes", "Lunettes", TETE.lunettes) + ligne("style", "Tenue", TETE.styles) +
@@ -917,6 +940,20 @@ function htmlPilote(qui, e) {
     fonds(["auto", "uni"], "Fond") + fonds(["deg"], "Fond dégradé") + fonds(["motif"], "Fond à motif") +
     '<small class="tp-note">Auto = le fond « Avatar » de ton écurie. En course, chacun garde le fond de sa couleur pour qu\'on le reconnaisse.</small>' +
     "</div>";
+}
+
+/** 🎭 09/12 · la rubrique « Accessoire » de Mon portrait : Du mois (automatique) · Aucun · chaque accessoire déjà sorti (le plus récent d'abord).
+ *  Chaque bouton montre ta tête avec cet accessoire ; rien avant le bonnet de Noël (décembre 2026), jamais un accessoire à venir. */
+function htmlChoixAccessoire(qui, e) {
+  const sortis = accessoiresObtenus(); if (!sortis.length) return "";
+  const ch = accessoireChoisi(e.accessoire), mois = accessoireDuMois();
+  const MOIS_C = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+  const b = (v, lib, acc, sous) => '<button type="button" class="tp-b tp-por tp-acc" data-acc-choix="' + v + '" aria-pressed="' + (ch === v) + '">' +
+    avatar(qui, Object.assign({}, e, { pilote: "tete", vignette: true, acc })) + '<span class="tp-acc-t">' + esc(lib) + (sous ? "<small>" + esc(sous) + "</small>" : "") + "</span></button>";
+  return '<div class="tp-l tp-accs"><span class="tp-k">🎭 Accessoire</span><div class="tp-o">' +
+    b("", "Du mois", mois || null, "automatique") + b("aucun", "Aucun", null, "on voit tes cheveux") +
+    sortis.slice().reverse().map(x => b(x.k, ACC_NOMS[x.k] || x.k, x.k, MOIS_C[x.m % 100 - 1] + " " + String(Math.floor(x.m / 100)).slice(2))).join("") + "</div>" +
+    '<small class="tp-note">Tout le monde voit ton choix, partout (classement, course, cartes…). « Du mois » change tout seul chaque 1er du mois ; chaque nouvel accessoire s\'ajoute ici, pour tous.</small></div>';
 }
 
 /* ---------- Règles : toujours accessibles (bouton 📖 du Podium et réglages) · V15 : réécrites, courtes, avec schémas ---------- */

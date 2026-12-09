@@ -84,6 +84,7 @@ async function course(b, sombre, nouveaux, role, vp, opt) {
     ok(err.length === 0, th + " · 0 erreur JS", err.slice(0, 3)); await ctx.close(); return; }
 
   // 1. la case 9
+  if (opt.ailleurs) await p.evaluate(() => { try { jxChoisir("jeux"); GP_ETAPE = 1; GP_CHAUFFE = false; ETAT.gp2d = "1"; garder(); rendreTrophees(); } catch (e) { } });   // 🩹 09/12 (Kévin) : Podium laissé sur 🎮 Jeux, une autre manche, en 2D
   if (opt.apercu) { await p.evaluate(() => apercuAvent()); await p.waitForTimeout(600); }
   const c = await p.evaluate(() => { ouvrirCaseAvent(9); const o = document.querySelector(".av-case");
     return { o: !!o, t: o ? o.innerText : "", bt: !!(o && o.querySelector("[data-ori-partir]")), case9: caseAvent(9).type, fant: !!(o && o.querySelector("[class*=fantome], [data-fantome]")) }; });
@@ -302,7 +303,7 @@ async function course(b, sombre, nouveaux, role, vp, opt) {
   const ips = await p.evaluate(async () => { const a = GP_INST.api; a.camera("helico"); await new Promise(r => setTimeout(r, 800));
     let n = 0, t0 = performance.now(); const tick = () => { n++; if (performance.now() - t0 < 3000) requestAnimationFrame(tick); }; requestAnimationFrame(tick);
     a.viser([350, 300], .2, .55); a.reveiller && a.reveiller(); await new Promise(r => setTimeout(r, 3100)); return Math.round(n / 3); });
-  ok(ips >= 10, th + " · la Visite reste animée pendant la course (" + ips + " images/s sous le moteur de rendu logiciel du test)", ips);
+  ok(ips >= (vp && vp.w >= 1100 ? 5 : 10), th + " · la Visite reste animée pendant la course (" + ips + " images/s sous le moteur de rendu logiciel du test)", ips);   // sur grand écran (1366 px), le rendu logiciel du test dessine 4× plus de pixels : 5 images/s suffisent à prouver que ça tourne
 
   // une seule tentative : la case montre le temps et le classement, plus de bouton ; le serveur refuse un départ
   await p.click("[data-ori-cal]"); await p.waitForTimeout(800);
@@ -323,6 +324,7 @@ async function course(b, sombre, nouveaux, role, vp, opt) {
   await course(b, false, [9], "admin", null, { apercu: true }); await course(b, true, [9], "admin", null, { apercu: true });   // 👁️ aperçu admin (balises d'exemple) : rien n'est envoyé
   await course(b, false, [9], "perso", null, { perdu: true });            // 📱 la 3D coupée par le téléphone : message + Réessayer
   await course(b, false, [9], "perso"); await course(b, true, [9], "perso"); // bascule ouverte : la vraie course
+  await course(b, false, [9], "perso", { w: 1366, h: 768 }, { ailleurs: true });   // 🩹 09/12 (Kévin, PC) : la page Course laissée ailleurs → la course retrouve quand même la carte de l'Atelier
   await course(b, false, [9], "perso", { w: 844, h: 390 }); await course(b, true, [9], "perso", { w: 844, h: 390 });   // 🧹 08/12 : en paysage, écran net
   await b.close();
   console.log(nKo ? "\n✗ " + nKo + " contrôle(s) en échec" : "\n✓ Tout est OUI (" + nOk + " contrôles). Captures : " + DOSSIER);

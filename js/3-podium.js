@@ -426,7 +426,7 @@ function recrueChauffe(nom) {
   try { const B = typeof D_BRUT !== "undefined" && D_BRUT && D_BRUT.personnes && D_BRUT.personnes.some(x => x.nom === nom) ? D_BRUT : D, p = B.personnes.find(x => x.nom === nom); if (!p) return false;
     const s = serie(p, 0); return s.some(z => z.k === CHAUFFE_K && typeof z.r === "number") && s.some(z => z.k < CHAUFFE_K && z.val > 0); } catch (e) { return false; }
 }
-/* v20.84 (Théo, 26/11) · ⚔️ les 3 titres (🚩 Drapeau, 🔥 Flamme, 🔍 Flair) bougent de mois en mois ; à la fin de la saison, leur détenteur les GARDE
+/* v20.84 (Théo, 26/11) · ⚔️ les 3 titres (🚩 Drapeau, 🔥 Flamme, 🗝️ Flair) bougent de mois en mois ; à la fin de la saison, leur détenteur les GARDE
    POUR TOUJOURS : plaques souvenirs exclusives « Drapeau 2027 », « Flamme 2027 », « Flair 2027 », attribuées le 1/1 de l'année suivante
    (Drapeau et Flamme : une fois la saison complète, dernier relevé compris ; Flair : trésors tous définitifs, au pilote qui a gagné le plus de fouilles de l'année, ex æquo possible). Déduites des titres (etatTitres), aucun point. */
 const TITRES_AN = 2027, GAINS_TITRES = { drapeau: ["plaque", "drapeau2027"], flamme: ["plaque", "flamme2027"], flair: ["plaque", "flair2027"] };
@@ -525,7 +525,7 @@ function origineItem(slot, id) {
   return {};
 }
 /* v22.06 (Théo, 04/12 : « on va s'y perdre ») · 🏁 / 🎮 l'origine de chaque objet : gagné à la Bourse (le championnat) ou aux Jeux
-   (grands jeux, calendrier de l'Avent, chasse au trésor, titre 🔍 Flair) ; « depart » = fourni à tous (rangé avec la Bourse : c'est la voiture de base).
+   (grands jeux, calendrier de l'Avent, chasse au trésor, titre 🗝️ Flair) ; « depart » = fourni à tous (rangé avec la Bourse : c'est la voiture de base).
    Filtre « Tout · 🏁 Bourse · 🎮 Jeux » en haut de la grille de l'Écurie ; 🔒 UN SEUL DRAPEAU : ECU_FIL_ADMIN_SEUL (true = l'admin seul, en essai). */
 function familleItem(slot, id) { const o = origineItem(slot, id);
   if (o.depart) return "depart";
@@ -644,7 +644,7 @@ function iconePlaque(id) {
     [0, 60, 120].map(a => '<path d="M10 4.2V15.8M10 6 8.6 4.8M10 6 11.4 4.8M10 14 8.6 15.2M10 14 11.4 15.2" transform="rotate(' + a + ' 10 10)"/>').join("") + '</g><circle cx="10" cy="10" r="1.6" fill="#FFF6CC" stroke="#1E4E8C" stroke-width=".6"/><path d="M15.6 2.2l.5 1.2 1.2.5-1.2.5-.5 1.2-.5-1.2-1.2-.5 1.2-.5Z" fill="#fff"/></svg>';
   if (id === "drapeau2027") return '<svg class="pl-ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.4V18" stroke="#C9D0D8" stroke-width="1.6" stroke-linecap="round"/><path d="M5.8 3.4C9 2 11.4 4.6 14.6 3.4S17.6 3 18 3.4V10.6C17 10 16 10 14.6 10.6S9 9.4 5.8 10.6Z" fill="#E5484D" stroke="#7E1A20" stroke-width=".7"/></svg>';   // v20.84 · 🚩 Drapeau 2027
   if (id === "flamme2027") return '<svg class="pl-ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18.4C5.4 18.4 3.4 15.2 4 11.6 4.6 8.4 7.2 6.8 7.2 3.6 9.2 5.2 9.8 7.4 9.2 9.4 10.8 8.4 11.8 5.8 11.2 2 15.4 4.6 16.8 9.6 16.2 12.8 15.6 16 13.6 18.4 10 18.4Z" fill="#FF7A1A" stroke="#8E2E06" stroke-width=".8"/></svg>';   // v20.84 · 🔥 Flamme 2027
-  if (id === "flair2027") return '<svg class="pl-ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.4" cy="8.4" r="5.4" fill="#0F3A37" stroke="#2EC4B6" stroke-width="1.8"/><path d="M12.4 12.4 17.6 17.6" stroke="#2EC4B6" stroke-width="2.6" stroke-linecap="round"/><path d="M5.8 6.8C6.4 5.6 7.6 5 8.8 5.2" stroke="#BFF3EC" stroke-width="1" fill="none" stroke-linecap="round"/></svg>';   // v20.84 · 🔍 Flair 2027
+  if (id === "flair2027") return '<svg class="pl-ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="6.2" cy="10" r="4.2" fill="#0F3A37" stroke="#2EC4B6" stroke-width="1.8"/><circle cx="6.2" cy="10" r="1.3" fill="#2EC4B6"/><path d="M10.2 10H18.2M15.4 10V13.4M17.8 10V12.6" stroke="#2EC4B6" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M4.4 7.8C5 7 5.8 6.7 6.6 6.8" stroke="#BFF3EC" stroke-width=".9" fill="none" stroke-linecap="round"/></svg>';   // v20.84 · 🗝️ Flair 2027 (une clé, 09/12/2026 : la loupe reste à l'enquête)
   if (id === "recrue") return '<svg class="pl-ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.4 17 4V9.6C17 13.8 14 16.9 10 18.6 6 16.9 3 13.8 3 9.6V4Z" fill="#26313C" stroke="#9FE3C4" stroke-width="1"/>' +   // v20.70 · 🔰 Recrue 2026 : un écusson, deux chevrons de recrue
     '<path d="M6 9.4 10 6.6 14 9.4M6 12.8 10 10 14 12.8" fill="none" stroke="#9FE3C4" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="15.2" r=".9" fill="#E9EEF3"/></svg>';
   if (id === "ticketor") return '<svg class="pl-ico" viewBox="0 0 24 16" aria-hidden="true"><path d="M1 2H23V6A2 2 0 0 0 23 10V14H1V10A2 2 0 0 0 1 6Z" fill="#F7CF55" stroke="#7A4A0C" stroke-width="1"/><path d="M6 2.5V13.5" stroke="#7A4A0C" stroke-width=".7" stroke-dasharray="1.2 1"/><path d="M14 4.6L15 7 17.6 7.2 15.6 8.8 16.2 11.4 14 10 11.8 11.4 12.4 8.8 10.4 7.2 13 7Z" fill="#FFF6CC" stroke="#9A6716" stroke-width=".5"/></svg>';
@@ -2760,11 +2760,11 @@ function etatGant(y) {
   return out;
 }
 /* ⚔️ Les titres : 3 badges qu'on se vole, recalculés à chaque mois joué, aucun point (v20.45, Théo : rien qui ressemble au 👑 du Premier millionnaire).
-   c = couleur du titre (jamais l'or du millionnaire) ; embleme() = son dessin à nous (fanion, flamme, loupe) */
+   c = couleur du titre (jamais l'or du millionnaire) ; embleme() = son dessin à nous (fanion, flamme, clé) */
 const TITRES = [
   { id: "drapeau", ico: "🚩", c: "#E5484D", nom: "Le Drapeau de tête", court: "en tête du championnat", def: "Au pilote en tête du championnat. À égalité : celui qui le tient le garde, sinon le mieux classé au championnat." },
   { id: "flamme", ico: "🔥", c: "#FF7A1A", nom: "La Flamme", court: "la plus longue série sans finir dernier", def: "À la plus longue série en cours de mois sans finir dernier. À égalité : celui qui la tient la garde, sinon le mieux classé." },
-  { id: "flair", ico: "🔍", c: "#2EC4B6", nom: "Le Flair", court: "le plus de fouilles gagnées dans l'année", def: "Au pilote qui a gagné le plus de fouilles dans l'année. À égalité : le meilleur temps total sur ces fouilles, sinon ex æquo." }   // Théo, 08/12/2026 (le soir) : plus « le gagnant de la dernière fouille » ; aucun point (la fouille compte déjà au classement 🎮 des jeux)
+  { id: "flair", ico: "🗝️", c: "#2EC4B6", nom: "Le Flair", court: "le plus de fouilles gagnées dans l'année", def: "Au pilote qui a gagné le plus de fouilles dans l'année. À égalité : le meilleur temps total sur ces fouilles, sinon ex æquo." }   // Théo, 08/12/2026 (le soir) : plus « le gagnant de la dernière fouille » ; aucun point (la fouille compte déjà au classement 🎮 des jeux)
 ];
 /** L'emblème d'un titre, dessiné par nous (même rendu sur tous les téléphones) */
 function emblemeTitre(id) {
@@ -2774,8 +2774,9 @@ function emblemeTitre(id) {
     '<path d="M11.5 7C17 4.5 22 9.5 28 7S34 6 35 7V12C33 11 31 11 28 12S17 9.5 11.5 12Z" fill="#fff" opacity=".18"/><path d="M19 10.5L20.6 13.6 24 14 21.5 16.3 22.2 19.6 19 18 15.8 19.6 16.5 16.3 14 14 17.4 13.6Z" fill="#fff"/>');
   if (id === "flamme") return svg('<path class="ti-flamme" d="M20 36C11 36 7 30 8 23 9 17 14 14 14 8 18 11 19 15 18 19 21 17 23 12 22 5 30 10 33 19 32 25 31 31 27 36 20 36Z" fill="#FF5A1F" stroke="#9A2A06" stroke-width="1"/>' +
     '<path d="M20 35C15 35 13 31 14 27 15 24 18 22 18 19 21 21 22 24 21.5 27 23 26 24 24 24 22 27 25 27 29 26 31 25 34 22.5 35 20 35Z" fill="#FFC23D"/><path d="M20 34C18 34 17 32 17.6 30 18.2 28.6 19.6 27.8 20 26.6 21.6 28 22.6 30 22 32 21.6 33.4 20.8 34 20 34Z" fill="#FFF6D6"/>');
-  return svg('<circle cx="17" cy="17" r="10" fill="#2EC4B6" fill-opacity=".18" stroke="#2EC4B6" stroke-width="3.4"/><path d="M11.5 13.5C12.5 10.5 15 9.5 17 9.5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/>' +
-    '<path d="M24.5 24.5L34 34" stroke="#155E57" stroke-width="5.4" stroke-linecap="round"/><path d="M24.5 24.5L34 34" stroke="#2EC4B6" stroke-width="2.6" stroke-linecap="round"/>');
+  // 🗝️ le Flair : une clé (Théo, 09/12/2026 : la loupe reste à l'enquête)
+  return svg('<path d="M19 20H35M30 20V26.5M34.5 20V25" stroke="#155E57" stroke-width="5.4" stroke-linecap="round" fill="none"/><path d="M19 20H35M30 20V26.5M34.5 20V25" stroke="#2EC4B6" stroke-width="2.6" stroke-linecap="round" fill="none"/>' +
+    '<circle cx="12" cy="20" r="8" fill="#2EC4B6" fill-opacity=".18" stroke="#2EC4B6" stroke-width="3.4"/><circle cx="12" cy="20" r="2.6" fill="#2EC4B6"/><path d="M7.4 16.4C8.4 14 10.2 13.2 12 13.2" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/>');
 }
 let MEMO_TITRES = { d: null, m: {} };
 /** Qui détient chaque titre (saison y) : { drapeau|flamme|flair: { nom, depuis (mois), val, txt } | null } */

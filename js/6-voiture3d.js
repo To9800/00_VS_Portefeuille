@@ -20,6 +20,7 @@ function plaque3D(e) { const p = e && e.plaque; if (!p || p === "aucune" || type
   return PLAQUE_3D[p] || ["#C9CED6", "#4A5060"]; }
 function voitureEcurie(nom, e) {
   if (e && e.livree === "double27" && typeof couleurDouble === "function") return Object.assign(voitureEcurie(nom, Object.assign({}, e, { livree: "neon" })), { couleur: couleurDouble(nom) });   // ⚡ 👥 Ton double 2027 : néon, couleur inversée
+  if (e && e.livree === "roifailles") return voitureEcurie(nom, Object.assign({}, e, { livree: "galaxie" }));   // 👑 Roi des Failles 2027 : la nuit violette étoilée en 3D (le dessin 2D a ses failles d'or)
   return { nom, couleur: couleurReelle(couleur(nom)), casque: couleurReelle(couleurCasque(nom, e)), casqueModele: e.casque, livree: e.livree, finition: e.finition, trainee: e.trainee, numero: e.numero, plaque: plaque3D(e), teintes: teintesHex(nom, e), orVivant: MILLION_GRANDIOSE && e.livree === "oranime" };   // v20.70 · 🎨 couleurs choisies (rayures, casque, liseré)
 }
 /** Monte la voiture 3D dans un conteneur (remplace le dessin 2D) ; l'angle de vue est gardé d'un rendu à l'autre */

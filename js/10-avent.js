@@ -1043,9 +1043,13 @@ const CASES_AVENT = {
 const ORDRE_AVENT = [7, 15, 1, 20, 11, 4, 18, 23, 9, 2, 13, 22, 5, 17, 10, 24, 3, 14, 8, 19, 12, 6, 21, 16];
 /** 🆕 (05/12/2026) LA BASCULE DES NOUVELLES CASES, commune : une case qui a un « ancien » contenu ne montre la nouveauté qu'à l'admin, tant que le serveur
     ne l'a pas ouverte à tous (propriété VS_AVENT_NOUVEAU_<jour> = « oui », état de l'Avent : nouveaux). Les joueurs gardent l'ancienne case. */
-function aventNouveauVu(n) { try { if (estAdmin()) return true; } catch (e) { } const S = aventVu(); return !!(S && Array.isArray(S.nouveaux) && S.nouveaux.indexOf(+n) >= 0); }
+/** 09/12/2026 (Théo : « pourquoi les potins aujourd'hui ? ») : tant que le serveur n'a pas répondu (ou copie trop vieille), on suit la liste par défaut du serveur
+ *  (VS_AVENT_NOUVEAUX_DEFAUT de versus/Avent.js : cases 9, 13, 18, 22 ouvertes à tous), pas l'ancien contenu ; dès que le serveur répond, c'est lui qui décide */
+const AV_NOUVEAUX_DEFAUT = [9, 13, 18, 22];
+function avNouveauxListe() { const S = aventVu(); return S && Array.isArray(S.nouveaux) ? S.nouveaux : AV_NOUVEAUX_DEFAUT; }
+function aventNouveauVu(n) { try { if (estAdmin()) return true; } catch (e) { } return avNouveauxListe().indexOf(+n) >= 0; }
 /** le serveur a-t-il ouvert cette nouvelle case à tous ? (sans l'exception de l'admin) */
-function aventNouveauOuvert(n) { const S = aventVu(); return !!(S && Array.isArray(S.nouveaux) && S.nouveaux.indexOf(+n) >= 0); }
+function aventNouveauOuvert(n) { return avNouveauxListe().indexOf(+n) >= 0; }
 /** les jeux classés pour le roi : une nouvelle case pas encore ouverte à tous ne compte pas (même nombre que le serveur) */
 function avJeuxClasses() { return AV_JEUX_CLASSES.filter(jeu => { const n = +Object.keys(CASES_AVENT).find(k => CASES_AVENT[k].jeu === jeu); return !(CASES_AVENT[n] && CASES_AVENT[n].ancien) || aventNouveauOuvert(n); }); }
 function caseAvent(n) { const c = CASES_AVENT[n]; return c && c.ancien && !aventNouveauVu(n) ? c.ancien : c; }

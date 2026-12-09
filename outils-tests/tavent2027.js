@@ -1,9 +1,11 @@
 /* Test (08/12/2026) · 🌀 LA GUERRE DES FAILLES, l'Avent de décembre 2027 (js/29-failles.js ; serveur app_scripts/versus/Failles.js).
    Étapes 1 et 2 du plan : 8 jeux rejouables, habillages des jeux de Noël 2026 (portails, marteau, fragments, poing, écussons, gemme, séquence, toile).
+   Étape 3 (09/12/2026) : 8 de plus (décollage, sbire, mondes, lessive, compte, réacteurs, surf, soucoupe), mêmes contrôles, et pour les jeux d'adresse
+   l'« humain parfait » ne perd rien avant 45 s (ni vie, ni la partie pour surf et soucoupe).
    FAUX serveur, fausses données. Vérifie :
    0. rien d'interdit dans le dépôt public (le nom de code privé du projet, des noms de héros connus) ; appli et serveur d'accord (jeux, cases, bornes) ;
-   1. robots : l'« humain parfait » (0,25 s pour voir, un geste par 0,18 s) ne perd aucune vie avant 45 s (portails, fragments, toile) ; durées et
-      scores des robots débutant / moyen / bon pour les 8 jeux (tableau) ;
+   1. robots : l'« humain parfait » (0,25 s pour voir, un geste par 0,18 s) ne perd aucune vie avant 45 s (portails, fragments, toile, sbire, mondes,
+      lessive, réacteurs, surf, soucoupe) ; durées et scores des robots débutant / moyen / bon pour les 16 jeux (tableau) ;
    2. un joueur ne voit rien (ni carte, ni requête « failles », ni fichier chargé ; l'aperçu lui est refusé), même en décembre 2027 tant que
       FA_JOUEURS = false ;
    3. aperçu admin à 390 px, clair et sombre : le calendrier (Fléau, 24 failles, le 24 scellé, Roi des Failles), les 8 jeux s'ouvrent, se jouent,
@@ -18,8 +20,9 @@ const { chromium } = require("playwright"), fs = require("fs"), path = require("
 const SECTIONS = process.env.SECTIONS ? process.env.SECTIONS.split(",").map(Number) : null, faire = n => !SECTIONS || SECTIONS.includes(n);
 const SEULS = process.env.JEUXR ? process.env.JEUXR.split(",") : null;   // JEUXR=portails : les robots d'un seul jeu
 const PORT = process.env.PORT || 9001, CAP = process.env.CAPTURES || "", PARTIES = +(process.env.PARTIES || 8);
-const FA_CHRONO = ["poing", "ecussons"];
-const JEUX = { portails: 2, marteau: 7, fragments: 13, poing: 14, ecussons: 15, gemme: 18, sequence: 19, toile: 21 };
+const FA_CHRONO = ["poing", "ecussons"], FA_FINIS = ["poing", "ecussons", "decollage", "compte"];   // ces jeux finissent seuls (jamais forcés)
+const JEUX = { decollage: 1, portails: 2, sbire: 3, mondes: 5, lessive: 6, marteau: 7, compte: 9, reacteurs: 10, surf: 11, fragments: 13, poing: 14, ecussons: 15, soucoupe: 17, gemme: 18, sequence: 19, toile: 21 };
+const ADRESSE = ["portails", "fragments", "toile", "sbire", "mondes", "lessive", "reacteurs", "surf", "soucoupe"];   // l'humain parfait ne perd rien avant 45 s
 const NOMS = ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"];
 const fausses = (session, genere) => ({ ok: true, version: 157, genere, majTexte: "", enveloppes: ["PEA"], personnes: NOMS.map(nom => ({ nom, rows: [] })),
   marche: { indices: ["S&P 500"], mois: [], resume: [], dateComparaison: null, tauxSansRisque: 0.03, libelleDepuis: "" }, marchesMoi: null, objectifs: [], journal: [], joursModif: 7,
@@ -50,10 +53,10 @@ const deborde = p => p.evaluate(() => [...document.querySelectorAll(".fa-ov *, .
 /* ---------- Dans la page : les robots (ils ne lisent que ce qu'un joueur voit, avec son temps de réaction), sur le VRAI moteur du jeu ---------- */
 function installer() {
   window.PROF = {
-    parfait: { lat: .25, pas: .18, err: 0, bruit: 0, marge: 0, tape: 12, vise: 1, mem: 1 },
-    bon: { lat: .35, pas: .24, err: .01, bruit: 5, marge: 6, jit: .2, tape: 8.5, vise: 5, mem: .9 },
-    moyen: { lat: .5, pas: .32, err: .05, bruit: 10, marge: 10, jit: .3, tape: 7, vise: 9, mem: .75 },
-    debutant: { lat: .75, pas: .5, err: .1, bruit: 14, marge: 14, jit: .45, tape: 5.5, vise: 14, mem: .55 } };
+    parfait: { lat: .25, pas: .18, err: 0, bruit: 0, marge: 0, tape: 12, vise: 1, mem: 1, fouille: .03, sigma: 0 },
+    bon: { lat: .35, pas: .24, err: .01, bruit: 5, marge: 6, jit: .2, tape: 8.5, vise: 5, mem: .9, fouille: .04, sigma: .03 },
+    moyen: { lat: .5, pas: .32, err: .05, bruit: 10, marge: 10, jit: .3, tape: 7, vise: 9, mem: .75, fouille: .05, sigma: .045 },
+    debutant: { lat: .75, pas: .5, err: .1, bruit: 14, marge: 14, jit: .45, tape: 5.5, vise: 14, mem: .55, fouille: .07, sigma: .07 } };
   const viable = (x0, x1, pas, vmax, t0, t1, dt, bloque) => {
     const n = Math.floor((x1 - x0) / pas) + 1, k = Math.max(1, Math.floor(vmax * dt / pas)); let cur = new Uint8Array(n).fill(1); bloque(t1, cur);
     for (let t = t1 - dt; t >= t0 - 1e-9; t -= dt) { const nx = new Uint8Array(n); for (let i = 0; i < n; i++) { let o = 0; for (let j = Math.max(0, i - k); j <= Math.min(n - 1, i + k) && !o; j++) o = cur[j]; nx[i] = o; } bloque(t, nx); cur = nx; }
@@ -109,6 +112,74 @@ function installer() {
         if (decide !== L + ":" + S.i) { decide = L + ":" + S.i; }
         let k = S.seq[S.i]; if (S.i === 0 && L > cap * (.7 + rnd() * .6)) k = (k + 1) % 4;
         M.toucher(G, Pt[k][0], Pt[k][1], "down"); pret = G.t + P.pas + (S.i === 0 ? P.lat : 0); }; },
+    // ---- étape 3 : les pilotes des jeux de Noël (outils-tests/tavent-faisable.js), branchés sur le moteur de la faille (M) ----
+    // 🚀 décollage : réagit P.lat après l'extinction ; de temps en temps (P.err × 2) touche trop tôt, pendant l'attente
+    decollage(G, P, rnd, M) { let cle = null, faux = -1, go = null, quand = 0;
+      return () => { const S = G.s;
+        if (S.ph === "feux") { if (cle !== S.lum) { cle = S.lum; faux = rnd() < P.err * 2 ? S.lum[4] + rnd() * S.att : -1; } if (faux >= 0 && S.tm >= faux) { faux = -1; M.toucher(G, 160, 200, "down"); } return; }
+        if (S.ph === "go") { if (go !== S.t0) { go = S.t0; quand = G.t + P.lat * (1 + (P.jit ? (rnd() - .5) * P.jit : 0)); } if (G.t >= quand) M.toucher(G, 160, 200, "down"); } }; },
+    sbire(G, P, rnd, M) { let cle = null, quand = 0;
+      return () => { const S = G.s, n = S.n;
+        if (S.v !== cle || S.dd !== S.d) { cle = S.v; S.dd = S.d; quand = G.t + P.lat + P.fouille * n * n * (P.sigma ? .5 + rnd() : 1); }
+        if (G.t < quand) return; let i = S.d; if (rnd() < P.err) i = (S.d + 1 + Math.floor(rnd() * (n * n - 1))) % (n * n);
+        const z = 300 / n; M.toucher(G, 10 + (i % n + .5) * z, 58 + (Math.floor(i / n) + .5) * z, "down"); quand = G.t + P.pas; }; },
+    mondes(G, P, rnd, M) { let cle = null, quand = 0, cote = 0;
+      return () => { const b = G.s.b; if (!b || b.c !== null) return;
+        if (b !== cle) { cle = b; quand = G.t + P.lat * (P.jit ? 1 + (rnd() - .5) * P.jit : 1); cote = rnd() < P.err ? 1 - b.k : b.k; }
+        if (G.t >= quand) M.toucher(G, cote ? 250 : 70, 250, "down"); }; },
+    lessive(G, P, rnd, M) { let cle = null, quand = 0;
+      return () => { const S = G.s; if (S.nv) return;
+        if (S.l !== cle) { cle = S.l; quand = G.t + P.lat; }
+        if (G.t < quand) return;
+        const reste = S.l.map((z, i) => ({ z, i })).filter(o => !o.z.ok); if (!reste.length) return; let i;
+        if (S.sel === null) { i = reste[0].i; quand = G.t + P.pas + P.fouille * reste.length; }
+        else { const a = S.l[S.sel], bon = reste.find(o => o.i !== S.sel && o.z.c === a.c && o.z.m === a.m); i = bon.i;
+          if (rnd() < P.err) { const mal = reste.find(o => o.i !== S.sel && !(o.z.c === a.c && o.z.m === a.m)); if (mal) i = mal.i; } quand = G.t + P.pas; }
+        M.toucher(G, 35 + (i % 6) * 50, i < 6 ? 150 : 290, "down"); }; },
+    // 🔢 compter : le parfait ne se trompe jamais ; les autres se trompent d'un, plus souvent quand la troupe est grande et rapide
+    compte(G, P, rnd, M) { let cle = null, quand = 0;
+      return () => { const S = G.s; if (S.ph !== "choix") { cle = null; return; } if (cle !== S.l) { cle = S.l; quand = G.t + P.lat * 2; } if (G.t < quand) return;
+        const pE = P === PROF.parfait ? 0 : Math.min(.85, P.err * 2 + (S.n * .025 + S.m * .03) * (P.vise / 5));
+        let v = S.n; if (rnd() < pE) v = S.n + (rnd() < .5 ? -1 : 1); let i = S.ch.indexOf(v); if (i < 0) i = S.ch.indexOf(S.n) === 0 ? 1 : 0;
+        M.toucher(G, 60 + i * 100, 230, "down"); quand = 1e9; }; },
+    reacteurs(G, P, rnd, M) { const vise = new WeakSet(), jit = new WeakMap(), vu = new WeakMap(); let pret = 0;
+      return () => { const S = G.s, v = avLivV(G.t);
+        S.m.forEach(m => { if (!vu.has(m) && m.x + m.cx < G.W) vu.set(m, G.t); if (vise.has(m) || m.servie || m.ratee || G.t < pret || !vu.has(m) || G.t - vu.get(m) < P.lat) return;
+          if (!jit.has(m)) jit.set(m, (rnd() - .5) * 2 * P.sigma + (rnd() < P.err ? (rnd() < .5 ? -1 : 1) * .25 : 0));
+          const top = G.H - 40 - m.h - 26, T = Math.sqrt(2 * (top - 84) / 520) + 1 / 120, cx = m.x + m.cx;
+          if ((cx - 80) / v - T <= jit.get(m) && S.c.length < 2) { vise.add(m); M.toucher(G, 160, 200, "down"); pret = G.t + P.pas; } }); }; },
+    surf(G, P, rnd, M) { const vu = new WeakMap(); let doigt = 160;
+      return () => { const S = G.s, now = G.t; S.o.forEach(o => { if (!vu.has(o) && o.y < G.H) vu.set(o, now); });
+        const con = S.o.filter(o => vu.has(o) && now - vu.get(o) >= P.lat && o.y > 104 - o.r - 16);
+        const yA = (o, t) => { let y = o.y, s = now; while (s < t - 1e-9) { const h = Math.min(.01, t - s); y -= avLugeV(s) * h; s += h; } return y; };
+        if (con.length) { let t1 = now; while (con.some(o => yA(o, t1) > 104 - o.r - 16) && t1 < now + 3) t1 += .02;
+          const traj = con.map(o => ({ o, ys: [] })); for (let t = now, i = 0; t <= t1 + 1e-9; t += .02, i++) traj.forEach(z => z.ys.push(yA(z.o, t)));
+          const B = viable(40, 280, 3, 300, now + .02, t1, .02, (t, m) => { const i = Math.round((t - now) / .02); traj.forEach(z => { const y = z.ys[Math.min(i, z.ys.length - 1)], dy = y - 104, R = z.o.r + 12 + (P.marge || 3); if (Math.abs(dy) < R) { const h = Math.sqrt(R * R - dy * dy); for (let k = 0; k < m.length; k++) if (Math.abs(40 + k * 3 - z.o.x) < h) m[k] = 0; } }); });
+          const c = proche(B, 40, 3, S.x); if (c !== null) doigt = avBorne(S.x + 3 * (c + (P.bruit ? (rnd() - .5) * P.bruit : 0) - S.x), 16, 304); }
+        M.toucher(G, doigt, 300, "move"); }; },
+    soucoupe(G, P, rnd, M) { const vu = new WeakMap(); let pret = 0, decal = 0;
+      return () => { const S = G.s; S.o.forEach(o => { if (!vu.has(o) && o.x < G.W) vu.set(o, G.t); });
+        if (rnd() < .02) decal = rnd() * P.bruit;
+        if (G.t < pret) return;
+        const v = avChemV(G.t), vus = S.o.filter(z => vu.has(z) && G.t - vu.get(z) >= P.lat), h = 1 / 60, H = 1.2, marge = 2 + decal;
+        const borne = dt => { let lo = -10 + 11, hi = G.H - 30 - 11, dur = false, n = null;
+          vus.forEach(z => { const x = z.x - v * dt; if (x - 28 < 98 && x + 28 > 62) { dur = true; lo = Math.max(lo, z.cy - z.gap / 2 + 11); hi = Math.min(hi, z.cy + z.gap / 2 - 11); } else if (x + 28 > 62 && (!n || x < n[1])) n = [z, x]; });
+          const mou = dur ? [lo, hi] : n ? [n[0].cy - n[0].gap / 2 + 11, n[0].cy + n[0].gap / 2 - 11] : [150, 240];
+          return [lo + marge, hi - marge, mou[0], mou[1]]; };
+        const B = []; for (let i = 0; i <= H / h + 1; i++) B.push(borne(i * h));
+        const memo = new Map();
+        const meilleur = (i, y, vy, libre) => {
+          if (i * h >= H) return [H, -1e9];
+          const cle = i + ":" + Math.round(y / 3) + ":" + Math.round(vy / 25) + ":" + (libre > 0 ? Math.ceil(libre / .05) : 0); if (memo.has(cle)) return memo.get(cle);
+          const essai = tape => { let yy = y, v2 = tape ? -255 : vy, l2 = tape ? P.pas : libre, m = 1e9;
+            for (let k = 0; k < 3; k++) { const j = i + k + 1; v2 += 720 * h; yy += v2 * h; l2 -= h; if (yy < B[j][0] || yy > B[j][1]) return [j * h, 999]; m = Math.min(m, yy - B[j][2], B[j][3] - yy); }
+            const r = meilleur(i + 3, yy, v2, l2); return [r[0], Math.max(-m, r[1])]; };
+          const a = essai(false), b = libre <= 1e-9 ? essai(true) : [-1, 0], r = (b[0] > a[0] || (b[0] === a[0] && b[1] < a[1])) ? b : a;
+          memo.set(cle, r); return r; };
+        const debut = tape => { memo.clear(); let yy = S.y, v2 = tape ? -255 : S.vy, m = 1e9; for (let k = 0; k < 3; k++) { v2 += 720 * h; yy += v2 * h; if (yy < B[k + 1][0] || yy > B[k + 1][1]) return [(k + 1) * h, 999]; m = Math.min(m, yy - B[k + 1][2], B[k + 1][3] - yy); }
+          const r = meilleur(3, yy, v2, tape ? P.pas - 3 * h : 0); return [r[0], Math.max(-m, r[1])]; };
+        const sans = debut(false), avec = debut(true);
+        if (avec[0] > sans[0] || (avec[0] === sans[0] && avec[1] < sans[1] - 4)) { M.toucher(G, 160, 200, "down"); pret = G.t + P.pas + (P.sigma ? rnd() * P.sigma * 4 : 0); } }; },
     // 🔨 frapper quand la plaque passe au-dessus de la tour : erreur de visée P.vise px (au hasard), plus le temps de réaction
     marteau(G, P, rnd, M) { let cible = null;
       return () => { const S = G.s, h = S.p[S.p.length - 1], c = S.c; if (!c) return;
@@ -128,7 +199,8 @@ function installer() {
       G.t0 = 0; performance.now = () => G.t * 1000;   // le chrono suit le temps du jeu (le robot joue plus vite que le temps réel)
       const pil = PIL[id](G, PROF[profil], rnd, M); let v0 = G.vies, perte = null;
       while (!G.fin && G.t < tmax) { pil(); avPas(M, G, 1 / 60); if (J.vies && G.vies < v0 && perte === null) { perte = G.t; if (jusquaPerte) break; } }
-      return { t: Math.round(G.t * 10) / 10, score: Math.round((J.bas ? avChrono(G) : G.score) * 10) / 10, fin: G.fin, perte: perte === null ? null : Math.round(perte * 10) / 10 };
+      if (!J.vies && G.fin && perte === null && !FA_DEFS[id].bas && id !== "compte") perte = G.t;   // surf, soucoupe : la partie perdue compte comme une perte
+      return { t: Math.round(G.t * 10) / 10, score: Math.round((J.chrono ? avChrono(G) : G.score) * 10) / 10, fin: G.fin, perte: perte === null ? null : Math.round(perte * 10) / 10 };
     } finally { Math.random = mr; performance.now = pn; }
   };
 }
@@ -154,16 +226,16 @@ const med = l => { const t = l.slice().sort((a, b) => a - b); return t[Math.floo
       const app = {}; vm.createContext(app); const a = fs.readFileSync("js/29-failles.js", "utf8");
       vm.runInContext(a.match(/const FA_JEUX_CASES = [^;]*;/)[0] + a.match(/const FA_BORNES = [^;]*;/)[0] + "this.C = FA_JEUX_CASES; this.B = FA_BORNES;", app);
       const diff = Object.keys(Object.assign({}, ctx.J, app.C)).filter(k => !ctx.J[k] || !app.C[k] || ctx.J[k].jour !== app.C[k] || (ctx.J[k].min || 0) !== app.B[k][0] || ctx.J[k].max !== app.B[k][1]);
-      ok(!diff.length && Object.keys(app.C).length === 8, "appli et serveur d'accord : 8 jeux, mêmes cases, mêmes bornes", diff); }
+      ok(!diff.length && Object.keys(app.C).length === 16, "appli et serveur d'accord : 16 jeux, mêmes cases, mêmes bornes", diff); }
     else console.log("(dépôt du serveur absent : comparaison sautée ; APP_SCRIPTS=…)"); }
 
   /* ---------- 1. les robots ---------- */
   if (faire(1)) { const { ctx, p, err } = await page(b, { quand: "2026-12-08T20:00:00", session: { role: "perso", nom: "Kévin" } });
     await charger(p); await p.evaluate(installer);
-    for (const id of ["portails", "fragments", "toile"].filter(j => !SEULS || SEULS.includes(j))) {
+    for (const id of ADRESSE.filter(j => !SEULS || SEULS.includes(j))) {
       const r = []; for (let g = 1; g <= PARTIES * 2; g++) r.push(await p.evaluate(([id, g]) => simFa(id, "parfait", g, 60, true), [id, g]));
       const pertes = r.filter(x => x.perte !== null && x.perte < 45);
-      ok(!pertes.length, "🤖 " + id + " : l'humain parfait (0,25 s pour voir, un geste par 0,18 s) ne perd aucune vie avant 45 s (" + r.length + " parties, parcours variés)", pertes.slice(0, 3)); }
+      ok(!pertes.length, "🤖 " + id + " : l'humain parfait (0,25 s pour voir, un geste par 0,18 s) ne perd " + (["surf", "soucoupe"].includes(id) ? "pas la partie" : "aucune vie") + " avant 45 s (" + r.length + " parties, parcours variés)", pertes.slice(0, 3)); }
     const tab = []; let fini = true; const pasFini = [];
     for (const id of Object.keys(JEUX).filter(j => !SEULS || SEULS.includes(j))) { const lig = [id];
       for (const pr of ["debutant", "moyen", "bon", "parfait"]) { const r = []; for (let g = 1; g <= PARTIES; g++) r.push(await p.evaluate(([id, pr, g]) => simFa(id, pr, g, 900, false), [id, pr, g]));
@@ -195,15 +267,15 @@ const med = l => { const t = l.slice().sort((a, b) => a - b); return t[Math.floo
     await p.click("[data-bafailles]"); await p.waitForSelector(".fa-ov .fa-grille", { timeout: 10000 }); await p.waitForTimeout(400);
     const cal = await p.evaluate(() => ({ titre: document.querySelector(".fa-titre").innerText.replace(/\s+/g, " "), cases: document.querySelectorAll(".fa-c").length, ouv: [...document.querySelectorAll(".fa-c.ouv")].map(c => +c.dataset.fa).sort((a, b) => a - b),
       reveil: !!document.querySelector(".fa-reveil"), roi: /Roi des Failles/i.test(document.querySelector(".fa-roi").innerText), cache: document.body.classList.contains("fa-ouvert") }));
-    ok(/LA GUERRE DES FAILLES/i.test(cal.titre) && cal.cases === 23 && cal.ouv.join() === "2,7,13,14,15,18,19,21" && cal.reveil && cal.roi && cal.cache,
-      th + " · le calendrier : titre, 23 portails + le 24 scellé, les 8 jeux prêts ouverts, le Roi des Failles ; la page derrière est retirée de l'affichage", cal);
+    ok(/LA GUERRE DES FAILLES/i.test(cal.titre) && cal.cases === 23 && cal.ouv.join() === "1,2,3,5,6,7,9,10,11,13,14,15,17,18,19,21" && cal.reveil && cal.roi && cal.cache,
+      th + " · le calendrier : titre, 23 portails + le 24 scellé, les 16 jeux prêts ouverts, le Roi des Failles ; la page derrière est retirée de l'affichage", cal);
     const db = await deborde(p); ok(!db.length, th + " · calendrier : rien ne déborde à 390 px", db);
     await capt(p, "calendrier-haut-" + th);
     await p.evaluate(() => document.querySelector(".fa-ov").scrollTo(0, 400)); await p.waitForTimeout(200); await capt(p, "calendrier-grille-" + th);
     await p.evaluate(() => document.querySelector(".fa-ov").scrollTo(0, 99999)); await p.waitForTimeout(200); await capt(p, "calendrier-bas-" + th);
-    await p.evaluate(() => document.querySelector('.fa-c[data-fa="1"]').click()); await p.waitForTimeout(200);
+    await p.evaluate(() => document.querySelector('.fa-c[data-fa="22"]').click()); await p.waitForTimeout(200);
     const tst = await p.evaluate(() => { const t = document.getElementById("toast"); return t ? t.innerText : ""; }); await p.evaluate(() => { const t = document.getElementById("toast"); if (t) t.classList.remove("on", "vu", "show"); });
-    ok(!(await p.$(".fa-case")) && /pas encore construite/.test(tst), th + " · une faille pas encore construite (le 1er) ne s'ouvre pas, et le dit", tst);
+    ok(!(await p.$(".fa-case")) && /pas encore construite/.test(tst), th + " · une faille pas encore construite (le 22) ne s'ouvre pas, et le dit", tst);
     for (const [id, n] of Object.entries(JEUX)) {
       await p.evaluate(n => { document.querySelector(".fa-ov").scrollTo(0, 400); document.querySelector('.fa-c[data-fa="' + n + '"]').click(); }, n); await p.waitForSelector(".fa-case canvas", { timeout: 5000 }); await p.waitForTimeout(400);
       const intro = await p.evaluate(() => ({ h: document.querySelector(".fa-h").innerText, r: document.querySelector(".fa-r1").innerText, apercu: /Aperçu admin/.test(document.querySelector(".fa-case .avj-voile").innerText), clas: document.querySelectorAll(".fa-case .fa-liste li").length }));
@@ -213,25 +285,32 @@ const med = l => { const t = l.slice().sort((a, b) => a - b); return t[Math.floo
       await p.evaluate(() => document.querySelector('.fa-case [data-faj="go"]').click());
       // d'abord de VRAIS touchers à la souris, là où l'objet est dessiné (le toucher correspond au dessin) ; puis le robot « bon » joue sur le vrai moteur
       const bx = await p.locator(".fa-case canvas").boundingBox(); let vise = 0;
-      if (["portails", "fragments", "ecussons", "toile"].includes(id)) for (let i = 0; i < 10 && !vise; i++) {
+      const TOUCHE = ["portails", "fragments", "ecussons", "toile", "sbire", "mondes", "lessive", "reacteurs", "surf", "soucoupe"];
+      if (TOUCHE.includes(id)) for (let i = 0; i < 10 && !vise; i++) {
         const z = await p.evaluate(id => { const G = document.querySelector(".fa-case").jeu.etat(), S = G.s; if (!G || G.fin) return null;
           if (id === "portails") { const t = S.tr.find(q => q.type === "lutin" && q.h > .6 && q.vie > .3); return t ? [t.x, t.y - 30, G.score] : null; }
           if (id === "fragments") { const f = S.f.filter(f => f.y > 40).sort((a, b) => b.y - a.y)[0]; return f ? [f.x + f.v * .03, f.y + f.v * .05, G.score] : null; }
           if (id === "ecussons") return [10 + 35, 58 + 39, S.k[0].vu ? 1 : 0];
-          if (id === "toile") return [60, 300, S.hx]; }, id);
+          if (id === "toile") return [60, 300, S.hx];
+          if (id === "sbire") { const n = S.n, z = 300 / n; return [10 + (S.d % n + .5) * z, 58 + (Math.floor(S.d / n) + .5) * z, G.score]; }
+          if (id === "mondes") return S.b && S.b.c === null && S.b.y > 100 ? [S.b.k ? 250 : 70, 250, G.score] : null;
+          if (id === "lessive") return [35, 150, 0];
+          if (id === "reacteurs") return G.t > .5 ? [160, 200, 0] : null;
+          if (id === "surf") return [260, 300, S.c];
+          if (id === "soucoupe") return [160, 200, S.vy]; }, id);
         if (!z) { await p.waitForTimeout(120); continue; }
         await p.mouse.click(bx.x + z[0] * bx.width / 320, bx.y + z[1] * bx.height / 400); await p.waitForTimeout(80);
         vise = await p.evaluate(([id, av]) => { const G = document.querySelector(".fa-case").jeu.etat(), S = G.s;
-          return id === "ecussons" ? +S.k[0].vu || +S.k[0].ok : id === "toile" ? +(S.hx > av + 20) : +(G.score > av); }, [id, z[2]]); }
-      if (["portails", "fragments", "ecussons", "toile"].includes(id)) ok(vise, th + " · " + id + " : un vrai toucher là où c'est dessiné agit" + (id === "toile" ? " (doigt à gauche → toile à droite : le miroir)" : ""));
+          return id === "ecussons" ? +S.k[0].vu || +S.k[0].ok : id === "toile" ? +(S.hx > av + 20) : id === "lessive" ? +(S.sel === 0) : id === "reacteurs" ? +(S.c.length > 0 || G.score > 0) : id === "surf" ? +(S.c > 250) : id === "soucoupe" ? +(S.vy < -150) : id === "mondes" ? +(G.score > av || (S.b && S.b.c !== null)) : +(G.score > av); }, [id, z[2]]); }
+      if (TOUCHE.includes(id)) ok(vise, th + " · " + id + " : un vrai toucher là où c'est dessiné agit" + (id === "toile" ? " (doigt à gauche → toile à droite : le miroir)" : ""));
       await p.evaluate(installer);
       await p.evaluate(id => { const o = document.querySelector(".fa-case"), G = o.jeu.etat(), M = o.jeu.M; let s = 7; const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
         const pil = PILF[id](G, PROF.bon, rnd, M); window.__stopPil = false; const f = () => { if (!o.isConnected || G.fin || window.__stopPil) return; try { pil(); } catch (e) { console.error(e); } requestAnimationFrame(f); }; requestAnimationFrame(f); }, id);
-      await p.waitForTimeout(id === "poing" ? 1800 : id === "gemme" ? 4200 : 5000); await capt(p, id + "-2-jeu-" + th);
+      await p.waitForTimeout(id === "poing" ? 1800 : id === "gemme" ? 4200 : id === "compte" ? 2600 : id === "decollage" ? 3400 : 5000); await capt(p, id + "-2-jeu-" + th);
       const enJeu = await p.evaluate(() => { const G = document.querySelector(".fa-case").jeu.etat(); return { t: G.t, fin: G.fin, score: G.score }; });
       // les jeux au chrono finissent seuls (le robot gagne) ; les autres : encore quelques secondes, puis la dernière vie (ou la fin) est forcée
-      for (let k = 0; k < 40 && !(await p.evaluate(() => document.querySelector(".fa-case").jeu.etat().fin)); k++) {
-        await p.waitForTimeout(250); if (k === 24 && !FA_CHRONO.includes(id)) await p.evaluate(() => { window.__stopPil = true; const G = document.querySelector(".fa-case").jeu.etat(); if (!G.fin) { if (G.vies) { G.vies = 1; G.inv = 0; G.perdre(true); } else G.finir(); } }); }
+      for (let k = 0; k < (FA_FINIS.includes(id) ? 120 : 40) && !(await p.evaluate(() => document.querySelector(".fa-case").jeu.etat().fin)); k++) {
+        await p.waitForTimeout(250); if (k === 24 && !FA_FINIS.includes(id)) await p.evaluate(() => { window.__stopPil = true; const G = document.querySelector(".fa-case").jeu.etat(); if (!G.fin) { if (G.vies) { G.vies = 1; G.inv = 0; G.perdre(true); } else G.finir(); } }); }
       await p.waitForTimeout(400);
       const fin = await p.evaluate(() => document.querySelector(".fa-case .avj-voile").innerText.replace(/\s+/g, " "));
       ok(enJeu.t > 1 && /🎯|⏱️|Non classée/.test(fin) && /Rejouer/.test(fin) && /Aperçu admin/.test(fin), th + " · " + id + " : la partie avance (" + Math.round(enJeu.t) + " s), l'écran de fin résume (🎯 / ⏱️, Rejouer), rien n'est envoyé" + (FA_CHRONO.includes(id) ? " ; le robot finit seul en " + (fin.match(/[\d,]+ s/i) || [""])[0].toLowerCase() : ""), fin);
@@ -277,10 +356,10 @@ const med = l => { const t = l.slice().sort((a, b) => a - b); return t[Math.floo
   if (faire(5)) { const { ctx, p, err } = await page(b, { quand: "2026-12-08T21:00:00", session: { role: "admin", nom: "Théo" }, admin: true, sombre: true });
     await charger(p); await p.evaluate(() => apercuFailles()); await p.waitForSelector(".fa-ov .fa-grille");
     const cdp = await ctx.newCDPSession(p); await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
-    for (const id of (process.env.FLU ? process.env.FLU.split(",") : ["portails", "fragments", "toile", "poing", "marteau", "gemme"])) {
+    for (const id of (process.env.FLU ? process.env.FLU.split(",") : ["portails", "fragments", "toile", "poing", "marteau", "gemme", "sbire", "mondes", "lessive", "reacteurs", "surf", "soucoupe"])) {
       await p.evaluate(n => document.querySelector('.fa-c[data-fa="' + n + '"]').click(), JEUX[id]); await p.waitForSelector(".fa-case canvas");
       await p.evaluate(() => document.querySelector('.fa-case [data-faj="go"]').click());
-      await p.evaluate(() => { const G = document.querySelector(".fa-case").jeu.etat(); G.vies = 99; });   // la partie dure toute la mesure
+      await p.evaluate(() => { const G = document.querySelector(".fa-case").jeu.etat(); G.vies = 99; G.finir = () => { }; });   // la partie dure toute la mesure (surf, soucoupe : un choc ne l'arrête pas)
       await p.waitForTimeout(1500);
       await p.evaluate(() => { window.__IMG = []; window.__LENT = window.__LENT || []; let d = 0, n = 0;   /* les 3 premières images (le temps que la mesure s'installe) ne comptent pas */ const f = t => { const oc = document.querySelector(".fa-case"); if (!oc) return; if (d && ++n > 3) { __IMG.push(t - d); if (t - d > 50) { const G = oc.jeu.etat(); __LENT.push({ ms: Math.round(t - d), t: Math.round(G.t * 10) / 10, quoi: G.s.tr ? G.s.tr.map(q => q.type[0] || "-").join("") : "" }); } } d = t; if (__IMG.length < 600 && document.querySelector(".fa-case")) requestAnimationFrame(f); }; requestAnimationFrame(f); });
       await p.waitForTimeout(6000);

@@ -8,6 +8,8 @@
    · Les jeux rejouables des étapes 1 et 2 sont des HABILLAGES des jeux de Noël 2026 (JEUX_AVENT, js/10-avent.js, jamais modifié) : même moteur
      (init, maj, toucher, même difficulté, même « toujours faisable »), nouveau dessin et nouveaux mots. Quatre jeux ont leur propre petit
      moteur reprenant celui de Noël : le poing (la course des bonshommes, autres mots), les écussons (memory à 8 paires au lieu de 6).
+     Étape 3 (09/12/2026) : 8 habillages de plus (décollage = feux, sbire = renne, mondes = biscuits, lessive = chaussettes, compte = rennes,
+     réacteurs = livraison, surf = luge, soucoupe = cheminées), moteurs de Noël inchangés.
    · Anti-triche comme l'Avent 2026 (serveur app_scripts/versus/Failles.js) : jeton de départ au toucher de « Jouer », record envoyé avec sa
      durée, bornes et vitesse plausibles vérifiées au serveur. FA_JEUX_CASES = les jeux et leur case, les mêmes qu'au serveur (VS_FA_JEUX, testé).
    · Ouvert aux joueurs seulement quand FA_JOUEURS = true (après l'OK de Théo sur captures) ET en décembre 2027. Avant : aperçu admin
@@ -18,7 +20,7 @@ const FA = { debut: 20271201, fin: 20271231, derniere: 24 };
 let FA_JOUEURS = false;   // ⚠️ false tant que Théo n'a pas validé sur captures (comme AW_JOUEURS)
 let FA_APERCU = false;
 /** les jeux construits et leur case (le même tableau qu'au serveur, VS_FA_JEUX ; contrôlé par app_scripts/outils/tester-failles.js) */
-const FA_JEUX_CASES = { portails: 2, marteau: 7, fragments: 13, poing: 14, ecussons: 15, gemme: 18, sequence: 19, toile: 21 };
+const FA_JEUX_CASES = { decollage: 1, portails: 2, sbire: 3, mondes: 5, lessive: 6, marteau: 7, compte: 9, reacteurs: 10, surf: 11, fragments: 13, poing: 14, ecussons: 15, soucoupe: 17, gemme: 18, sequence: 19, toile: 21 };
 /** les jours des événements cosmiques (cadre or et rouge ; proposés 4 · 8 · 12 · 16 · 20, et le 24 : à confirmer par Théo) */
 const FA_EVTS = [4, 8, 12, 16, 20];
 /** le monde de chaque faille : [nom, couleur du filet] (toutes différentes) */
@@ -112,7 +114,7 @@ function faFond(G, c, k) {
     sequence: () => faFondCache("sequence", x => { faCosmos(x, "#03101C", "#0C2A3A", [[160, 110, 150, "rgba(34,211,211,.2)"]]); }),
     marteau: () => faFondCache("marteau", x => { faCosmos(x, "#1C0A14", "#3A1410", [[160, 420, 260, "rgba(255,120,40,.28)"], [250, 60, 110, "rgba(255,61,203,.14)"]]); })
   };
-  c.drawImage(F[k](), 0, 0, 320, 400); faScintille(G, c);
+  c.drawImage((F[k] || FA_FONDS_PLUS[k])(), 0, 0, 320, 400); faScintille(G, c);
 }
 /** un portail ovale au sol : le bord arrière (avant ce qui en sort) ou le bord avant (après) */
 function faPortailSol(c, x, y, rx, ry, phase, avant, t) {
@@ -381,9 +383,266 @@ const FA_DEFS = {
       avTexte(c, "🪞 miroir", 270, 392, 12, "rgba(255,255,255,.75)");
       avMajEclats(G, c, dt); } }
 };
+/* ---------- 🎮 étape 3 (09/12/2026) : 8 jeux de plus, du plus simple au plus dur (1 décollage, 3 sbire, 5 mondes, 6 lessive, 9 compte, 10 réacteurs,
+   11 surf, 17 soucoupe). Toujours des HABILLAGES des jeux de Noël 2026 (JEUX_AVENT, js/10-avent.js, jamais modifié) : même moteur, même difficulté,
+   même garantie « toujours faisable » (outils-tests/tavent-faisable.js) ; seuls le dessin et les mots changent. Ce qu'on touche = ce qui est dessiné :
+   chaque dessin suit la géométrie du moteur (cases, cordes, cheminées, rayon des obstacles, largeur des colonnes). ---------- */
+/** les fonds fixes de l'étape 3 (dessinés une fois hors écran, comme les autres) */
+const FA_FONDS_PLUS = {
+  decollage: () => faFondCache("decollage", x => { faCosmos(x, "#04101F", "#0E3A5C", [[80, 80, 150, "rgba(111,211,255,.22)"], [260, 260, 140, "rgba(255,61,203,.12)"]]);
+    x.fillStyle = "#123E63"; [[0, 330, 40, 250], [40, 330, 70, 280], [250, 330, 285, 270], [285, 330, 320, 240]].forEach(([a, b, m, h]) => { x.beginPath(); x.moveTo(a, b); x.lineTo(m, h); x.lineTo(a + (m - a) * 2, b); x.fill(); });
+    const g = x.createLinearGradient(0, 330, 0, 400); g.addColorStop(0, "#CFF1FF"); g.addColorStop(1, "#6FB6E0"); x.fillStyle = g; x.beginPath(); x.moveTo(0, 340); x.quadraticCurveTo(160, 318, 320, 340); x.lineTo(320, 400); x.lineTo(0, 400); x.fill();
+    x.strokeStyle = "rgba(20,70,120,.45)"; x.lineWidth = 1.5; x.beginPath(); x.moveTo(30, 360); x.lineTo(60, 372); x.lineTo(52, 390); x.moveTo(250, 356); x.lineTo(270, 375); x.lineTo(300, 380); x.stroke();
+    x.fillStyle = "#2B3F5C"; avRond(x, 112, 330, 96, 14, 5); x.fill(); x.fillStyle = "#FFC94A"; for (let i = 0; i < 6; i++) x.fillRect(118 + i * 15, 335, 8, 3); }),
+  sbire: () => faFondCache("sbire", x => { faCosmos(x, "#04140B", "#0E2C1C", [[60, 330, 180, "rgba(47,208,106,.2)"], [270, 60, 120, "rgba(255,61,203,.12)"]]);
+    x.fillStyle = "rgba(10,40,22,.9)"; for (let i = 0; i < 9; i++) { x.beginPath(); x.ellipse(i * 40, 396, 34, 22, 0, 0, 7); x.fill(); } }),
+  mondes: () => faFondCache("mondes", x => {
+    const gl = x.createLinearGradient(0, 0, 0, 400); gl.addColorStop(0, "#071A33"); gl.addColorStop(1, "#1E5C8C"); x.fillStyle = gl; x.fillRect(0, 0, 160, 400);
+    const lv = x.createLinearGradient(0, 0, 0, 400); lv.addColorStop(0, "#2A0705"); lv.addColorStop(1, "#8A2508"); x.fillStyle = lv; x.fillRect(160, 0, 160, 400);
+    const r = faAlea(31); x.fillStyle = "rgba(255,255,255,.7)"; for (let i = 0; i < 40; i++) { x.beginPath(); x.arc(r() * 150, r() * 400, .6 + r() * 1.4, 0, 7); x.fill(); }
+    x.fillStyle = "rgba(255,170,60,.75)"; for (let i = 0; i < 34; i++) x.fillRect(165 + r() * 150, r() * 400, 2, 2);
+    x.strokeStyle = "rgba(255,120,40,.45)"; x.lineWidth = 2; x.beginPath(); for (let i = 0; i < 5; i++) { const y0 = 140 + i * 45; x.moveTo(200 + r() * 40, y0); x.lineTo(240 + r() * 40, y0 + 18); x.lineTo(290 + r() * 25, y0 + 10); } x.stroke();
+    [[70, "#6FD3FF", "#0B3A66"], [250, "#FF8A3D", "#5A1404"]].forEach(([px, bord, fond]) => { const g = x.createRadialGradient(px, 340, 2, px, 340, 60); g.addColorStop(0, "#FFFFFF"); g.addColorStop(.3, bord); g.addColorStop(1, fond);
+      x.fillStyle = g; x.beginPath(); x.ellipse(px, 340, 60, 18, 0, 0, 7); x.fill(); x.strokeStyle = bord; x.lineWidth = 3; x.stroke(); }); }),
+  lessive: () => faFondCache("lessive", x => { faCosmos(x, "#030C22", "#0A2B52", [[250, 70, 120, "rgba(46,155,255,.2)"]]);
+    x.fillStyle = "#EAF6FF"; x.beginPath(); x.arc(262, 62, 18, 0, 7); x.fill(); x.fillStyle = "#0A2246"; x.beginPath(); x.arc(270, 56, 15, 0, 7); x.fill();
+    const g = x.createLinearGradient(0, 340, 0, 400); g.addColorStop(0, "#1462A8"); g.addColorStop(1, "#06264A"); x.fillStyle = g; x.fillRect(0, 344, 320, 56);
+    x.strokeStyle = "rgba(160,220,255,.55)"; x.lineWidth = 2; for (let k = 0; k < 3; k++) { x.beginPath(); for (let i = 0; i <= 320; i += 10) x.lineTo(i, 350 + k * 16 + Math.sin(i * .07 + k * 2) * 3); x.stroke(); }
+    x.fillStyle = "#5A3A1C"; x.fillRect(2, 96, 6, 250); x.fillRect(312, 96, 6, 250); }),
+  compte: () => faFondCache("compte", x => { faCosmos(x, "#07120C", "#1A2A12", [[160, 220, 200, "rgba(166,216,60,.14)"]]);
+    const b = x.createLinearGradient(0, 160, 0, 250); b.addColorStop(0, "rgba(166,216,60,0)"); b.addColorStop(.5, "rgba(166,216,60,.1)"); b.addColorStop(1, "rgba(166,216,60,0)"); x.fillStyle = b; x.fillRect(0, 160, 320, 90);
+    x.fillStyle = "#14240E"; x.fillRect(0, 340, 320, 60); x.fillStyle = "#1E3A16"; x.beginPath(); x.moveTo(0, 340); for (let i = 0; i <= 320; i += 16) x.lineTo(i, 336 + (i / 16 % 2) * 6); x.lineTo(320, 400); x.lineTo(0, 400); x.fill();
+    x.strokeStyle = "#2E5A20"; x.lineWidth = 2; const r = faAlea(12); for (let i = 0; i < 26; i++) { const px = r() * 320; x.beginPath(); x.moveTo(px, 344); x.quadraticCurveTo(px + 4, 320, px + (r() - .5) * 10, 300 + r() * 20); x.stroke(); } }),
+  reacteurs: () => faFondCache("reacteurs", x => { faCosmos(x, "#060A22", "#122E48", [[90, 120, 160, "rgba(127,255,224,.14)"], [270, 60, 110, "rgba(255,61,203,.12)"]]);
+    x.fillStyle = "rgba(20,40,70,.8)"; const r = faAlea(8); for (let i = 0; i < 14; i++) { const w = 16 + r() * 18, h = 30 + r() * 70; x.fillRect(i * 24 - 4, 360 - h, w, h); }
+    x.fillStyle = "#1A2238"; x.fillRect(0, 360, 320, 40); x.fillStyle = "#7FFFE0"; for (let i = 0; i < 16; i++) x.fillRect(i * 20 + 4, 364, 10, 2); }),
+  surf: () => faFondCache("surf", x => { faCosmos(x, "#14040A", "#3A0E08", [[60, 300, 190, "rgba(255,138,61,.2)"], [280, 120, 140, "rgba(255,61,203,.14)"]]); }),
+  soucoupe: () => faFondCache("soucoupe", x => { faCosmos(x, "#041006", "#14300C", [[160, 380, 220, "rgba(198,255,58,.18)"], [60, 60, 110, "rgba(52,230,255,.12)"]]);
+    x.fillStyle = "#0E2208"; x.fillRect(0, 370, 320, 30); x.fillStyle = "#C6FF3A"; x.globalAlpha = .55; x.fillRect(0, 368, 320, 3); x.globalAlpha = 1; })
+};
+/** 🚀 la fusée des héros (décollage) ; h = hauteur de vol (0 au sol), feu = flamme */
+function faFusee(c, x, y, s, feu, t) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  if (feu) { const f = reduit ? 1 : .8 + .25 * Math.sin((t || 0) * 40); c.fillStyle = "#FF8A3D"; c.beginPath(); c.moveTo(-10, 30); c.quadraticCurveTo(0, 30 + 46 * f, 10, 30); c.fill(); c.fillStyle = "#FFE14A"; c.beginPath(); c.moveTo(-5, 30); c.quadraticCurveTo(0, 30 + 26 * f, 5, 30); c.fill(); }
+  c.fillStyle = "#E63946"; c.strokeStyle = "#12062A"; c.lineWidth = 2; c.beginPath(); c.moveTo(-14, 12); c.lineTo(-26, 34); c.lineTo(-12, 30); c.closePath(); c.moveTo(14, 12); c.lineTo(26, 34); c.lineTo(12, 30); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = "#F2F6FF"; c.beginPath(); c.moveTo(0, -44); c.quadraticCurveTo(18, -22, 14, 30); c.lineTo(-14, 30); c.quadraticCurveTo(-18, -22, 0, -44); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = "#E63946"; c.beginPath(); c.moveTo(0, -44); c.quadraticCurveTo(10, -32, 11, -24); c.lineTo(-11, -24); c.quadraticCurveTo(-10, -32, 0, -44); c.fill();
+  c.fillStyle = "#34E6FF"; c.beginPath(); c.arc(0, -6, 7, 0, 7); c.fill(); c.strokeStyle = "#12062A"; c.stroke();
+  c.fillStyle = "rgba(255,255,255,.7)"; c.beginPath(); c.arc(-2, -8, 2.4, 0, 7); c.fill();
+  c.restore();
+}
+/** 🤖 un sbire du Fléau : casque, visière à un œil, antenne ; v = { nezBrun: œil orange, sansBois: sans antenne, clair: plus pâle, sens: regarde de l'autre côté } */
+function faSbire(c, x, y, s, v) {
+  v = v || {}; c.save(); c.translate(x, y); c.scale(v.sens ? -s : s, s);
+  if (!v.sansBois) { c.strokeStyle = "#C9D2E6"; c.lineWidth = 3; c.beginPath(); c.moveTo(2, -18); c.lineTo(10, -30); c.stroke(); c.fillStyle = "#FF3DCB"; c.beginPath(); c.arc(10, -31, 4.5, 0, 7); c.fill(); }
+  c.fillStyle = v.clair ? "#B9A8F0" : "#4E3A8E"; c.strokeStyle = "#140A2E"; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-20, 18); c.lineTo(-20, -2); c.quadraticCurveTo(-19, -22, 0, -22); c.quadraticCurveTo(19, -22, 20, -2); c.lineTo(20, 18); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = "#140A2E"; avRond(c, -16, -10, 32, 14, 6); c.fill();
+  c.fillStyle = v.nezBrun ? "#FF8A3D" : "#34E6FF"; c.beginPath(); c.ellipse(6, -3, 8, 5.5, 0, 0, 7); c.fill();
+  c.fillStyle = "#fff"; c.beginPath(); c.arc(11, -4, 2.6, 0, 7); c.fill();
+  c.fillStyle = "rgba(20,10,46,.75)"; for (let i = 0; i < 3; i++) c.fillRect(3 + i * 5, 9, 3, 6);
+  c.restore();
+}
+/** 🧊 / 🔥 un morceau de monde (k = 0 glace : cristal à 6 pans et flocon ; k = 1 lave : roche ronde, fissures rouges et flamme) — formes différentes, pas seulement la couleur */
+function faMorceau(c, x, y, s, k, a) {
+  c.save(); c.translate(x, y); c.rotate(a || 0); c.scale(s, s); c.lineJoin = "round";
+  if (!k) { c.fillStyle = "#BFEFFF"; c.strokeStyle = "#0B4F7A"; c.lineWidth = 2.5; c.beginPath(); for (let i = 0; i < 6; i++) { const t = i * Math.PI / 3 - Math.PI / 2; c.lineTo(Math.cos(t) * 22, Math.sin(t) * 22); } c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = "#E8FAFF"; c.beginPath(); c.moveTo(0, -22); c.lineTo(19, -11); c.lineTo(0, 0); c.closePath(); c.fill();
+    avFlocon(c, 0, 0, 11, "#1C7FC0"); }
+  else { c.fillStyle = "#FFB020"; c.beginPath(); c.moveTo(-8, -14); c.quadraticCurveTo(-6, -30, 2, -34); c.quadraticCurveTo(0, -24, 8, -16); c.closePath(); c.fill();
+    c.fillStyle = "#3A1A12"; c.strokeStyle = "#140604"; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-20, 4); c.quadraticCurveTo(-22, -16, -4, -18); c.quadraticCurveTo(18, -20, 21, -2); c.quadraticCurveTo(24, 18, 2, 20); c.quadraticCurveTo(-18, 22, -20, 4); c.closePath(); c.fill(); c.stroke();
+    c.strokeStyle = "#FF5A1F"; c.lineWidth = 3; c.lineCap = "round"; c.beginPath(); c.moveTo(-12, -6); c.lineTo(-2, 0); c.lineTo(-6, 10); c.moveTo(-2, 0); c.lineTo(10, -4); c.lineTo(14, 8); c.stroke();
+    c.strokeStyle = "#FFE14A"; c.lineWidth = 1.2; c.stroke(); }
+  c.restore();
+}
+/** 🦸 une cape de héros pendue au fil (pince en haut) ; col = couleur, m = motif (0 uni, 1 rayures, 2 pois, 3 étoile, 4 éclair, 5 ceinture) */
+function faCape(c, x, y, s, col, m) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = col; c.strokeStyle = "#0A1430"; c.lineWidth = 2; c.beginPath(); c.moveTo(-11, -24); c.lineTo(11, -24); c.lineTo(18, 18); c.quadraticCurveTo(12, 24, 6, 18); c.quadraticCurveTo(0, 25, -6, 18); c.quadraticCurveTo(-12, 24, -18, 18); c.closePath(); c.fill();
+  c.save(); c.clip(); c.fillStyle = "rgba(255,255,255,.9)"; c.strokeStyle = "rgba(255,255,255,.95)";
+  if (m === 1) for (let i = 0; i < 4; i++) c.fillRect(-20, -14 + i * 9, 40, 3.5);
+  else if (m === 2) for (let i = 0; i < 9; i++) { c.beginPath(); c.arc(-9 + (i % 3) * 9, -12 + Math.floor(i / 3) * 10, 2, 0, 7); c.fill(); }
+  else if (m === 3) { c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 4 : 10, t = i * Math.PI / 5 - Math.PI / 2; c.lineTo(Math.cos(t) * r, Math.sin(t) * r + 1); } c.closePath(); c.fill(); }
+  else if (m === 4) { c.beginPath(); c.moveTo(3, -14); c.lineTo(-7, 3); c.lineTo(0, 3); c.lineTo(-3, 16); c.lineTo(8, -2); c.lineTo(1, -2); c.closePath(); c.fill(); }
+  else if (m === 5) c.fillRect(-20, -2, 40, 7);
+  c.restore();
+  c.strokeStyle = "#0A1430"; c.lineWidth = 2; c.beginPath(); c.moveTo(-11, -24); c.lineTo(11, -24); c.lineTo(18, 18); c.quadraticCurveTo(12, 24, 6, 18); c.quadraticCurveTo(0, 25, -6, 18); c.quadraticCurveTo(-12, 24, -18, 18); c.closePath(); c.stroke();
+  c.fillStyle = "#D9B27C"; c.fillRect(-3, -32, 6, 11); c.fillStyle = "#8A6A3A"; c.fillRect(-1, -31, 2, 9);
+  c.restore();
+}
+/** 🏃 un héros qui court vers la droite (compte les héros) : cape au vent, masque, jambes qui bougent */
+const FA_COUL_HEROS = ["#E63946", "#2FD3FF", "#F4B400", "#2EC46B", "#FF8A3D", "#4C9AFF"];
+function faCoureur(c, x, y, s, col, ph) {
+  c.save(); c.translate(x, y); c.scale(s, s); c.lineCap = "round";
+  c.fillStyle = "#C1121F"; c.beginPath(); c.moveTo(-4, -12); c.quadraticCurveTo(-22, -6 + Math.sin(ph) * 3, -26, 6); c.lineTo(-6, 4); c.closePath(); c.fill();
+  c.strokeStyle = "#1A1033"; c.lineWidth = 4; c.beginPath(); c.moveTo(-2, 6); c.lineTo(-2 + Math.sin(ph) * 7, 18); c.moveTo(2, 6); c.lineTo(2 - Math.sin(ph) * 7, 18); c.stroke();
+  c.fillStyle = col; c.beginPath(); c.ellipse(0, -3, 8, 11, 0, 0, 7); c.fill();
+  c.strokeStyle = col; c.lineWidth = 3.5; c.beginPath(); c.moveTo(3, -6); c.lineTo(13, -10 + Math.cos(ph) * 2); c.stroke();
+  c.fillStyle = "#F2D0B0"; c.beginPath(); c.arc(2, -19, 7, 0, 7); c.fill();
+  c.fillStyle = "#1A1033"; c.fillRect(-4, -22, 13, 4); c.fillStyle = "#fff"; c.fillRect(5, -21, 2.5, 2);
+  c.restore();
+}
+/** 🔋 une pile d'énergie (réacteurs) : 16 × 14, comme le cadeau du moteur */
+function faPile(c, x, y) {
+  c.fillStyle = "#2EC46B"; c.strokeStyle = "#0A2A14"; c.lineWidth = 1.5; avRond(c, x - 8, y - 7, 16, 14, 3); c.fill(); c.stroke();
+  c.fillStyle = "#C6FF3A"; c.fillRect(x - 8, y - 7, 16, 4); c.fillStyle = "#0A2A14"; c.fillRect(x - 3, y - 10, 6, 3);
+  c.fillStyle = "#fff"; c.fillRect(x - 3.5, y + 1, 7, 1.6); c.fillRect(x - .8, y - 1.6, 1.6, 7);
+}
+/** 🛰️ le cargo des héros (réacteurs) : la trappe est sous lui, en (x, y + 14) */
+function faCargo(c, x, y, t) {
+  c.save(); c.translate(x, y);
+  if (!reduit) { c.fillStyle = "rgba(52,230,255,.6)"; c.beginPath(); c.moveTo(-30, -4); c.lineTo(-44 - Math.sin(t * 30) * 4, 0); c.lineTo(-30, 4); c.fill(); }
+  c.fillStyle = "#C9D2E6"; c.strokeStyle = "#12062A"; c.lineWidth = 2; c.beginPath(); c.moveTo(-30, -8); c.lineTo(18, -10); c.quadraticCurveTo(34, -4, 30, 6); c.lineTo(-30, 8); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = "#34E6FF"; c.beginPath(); c.ellipse(16, -4, 8, 4.5, 0, 0, 7); c.fill();
+  c.fillStyle = "#5B4B8A"; c.fillRect(-22, -2, 28, 4); c.fillStyle = "#FFC94A"; c.fillRect(-6, 8, 12, 4);
+  c.restore();
+}
+/** 🏄 le surfeur vu de dessus (surf) : planche, tête à ta couleur ; la zone qui compte est un rond de 10 px autour de (x, y) */
+function faSurfeur(c, x, y, a, col) {
+  c.save(); c.translate(x, y); c.rotate(a);
+  c.fillStyle = "#FFC94A"; c.strokeStyle = "#3A1A00"; c.lineWidth = 2; c.beginPath(); c.ellipse(0, 0, 10, 22, 0, 0, 7); c.fill(); c.stroke();
+  c.fillStyle = "#FF3DCB"; c.fillRect(-1.5, -20, 3, 40);
+  c.fillStyle = "#C1121F"; c.beginPath(); c.moveTo(-8, -2); c.lineTo(8, -2); c.lineTo(6, -16); c.lineTo(-6, -16); c.closePath(); c.fill();
+  c.fillStyle = col || "#4C9AFF"; c.beginPath(); c.arc(0, 2, 8.5, 0, 7); c.fill(); c.strokeStyle = "#12062A"; c.lineWidth = 1.5; c.stroke();
+  c.fillStyle = "#1A1033"; c.fillRect(-7, 4, 14, 3.5);
+  c.restore();
+}
+/** ☄️ un astéroïde (rayon r = la zone qui compte) */
+function faAsteroide(c, x, y, r) {
+  c.fillStyle = "#4A3A36"; c.strokeStyle = "#FF8A3D"; c.lineWidth = 2; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke();
+  c.fillStyle = "#2E2220"; c.beginPath(); c.arc(x - r * .35, y - r * .2, r * .28, 0, 7); c.arc(x + r * .3, y + r * .3, r * .2, 0, 7); c.fill();
+  c.fillStyle = "rgba(255,200,140,.35)"; c.beginPath(); c.arc(x + r * .25, y - r * .4, r * .25, 0, 7); c.fill();
+}
+/** 💎 un pic de cristal (rayon r = la zone qui compte) : trois pointes dans le rond */
+function faPic(c, x, y, r) {
+  c.strokeStyle = "#FFE0F7"; c.lineWidth = 1.6; c.lineJoin = "round";
+  [[-.55, .7, "#9A2FD0"], [.55, .75, "#C23CA8"], [0, 1, "#FF3DCB"]].forEach(([dx, h, col]) => { c.fillStyle = col; c.beginPath(); c.moveTo(x + dx * r - r * .45, y + r * .8); c.lineTo(x + dx * r, y - r * h); c.lineTo(x + dx * r + r * .45, y + r * .8); c.closePath(); c.fill(); c.stroke(); });
+  c.fillStyle = "#4A1A5A"; c.beginPath(); c.ellipse(x, y + r * .8, r, r * .28, 0, 0, 7); c.fill();
+}
+/** 🛸 la soucoupe (36 × 22, exactement la zone qui compte) */
+function faSoucoupe(c, x, y, a, col, t) {
+  c.save(); c.translate(x, y); c.rotate(a);
+  c.fillStyle = "rgba(180,240,255,.55)"; c.beginPath(); c.ellipse(0, -3, 9, 8, 0, Math.PI, 0); c.fill();
+  c.fillStyle = col || "#4C9AFF"; c.beginPath(); c.arc(0, -3, 4.5, 0, 7); c.fill();
+  c.fillStyle = "#C9D2E6"; c.strokeStyle = "#12062A"; c.lineWidth = 2; c.beginPath(); c.ellipse(0, 3, 18, 7, 0, 0, 7); c.fill(); c.stroke();
+  c.fillStyle = "#5B4B8A"; c.fillRect(-18, 2, 36, 2.5);
+  for (let i = 0; i < 4; i++) { c.fillStyle = (Math.floor((t || 0) * 6) + i) % 2 && !reduit ? "#FFE14A" : "#C6FF3A"; c.beginPath(); c.arc(-11 + i * 7.3, 6, 1.8, 0, 7); c.fill(); }
+  c.restore();
+}
+/** une colonne d'un monde brisé (soucoupe) : large de 56 px, de y0 à y1 ; haut = elle pend du plafond */
+function faColonne(c, x, y0, y1, haut) {
+  if (y1 - y0 < 1) return;
+  c.fillStyle = "#1E3A14"; c.fillRect(x - 28, y0, 56, y1 - y0);
+  c.fillStyle = "#2E5A1C"; c.fillRect(x - 28, y0, 12, y1 - y0); c.fillStyle = "#132A0C"; c.fillRect(x + 16, y0, 12, y1 - y0);
+  c.fillStyle = "rgba(198,255,58,.45)"; for (let k = 0; k < 12; k++) { const yy = haut ? y1 - 18 - k * 34 : y0 + 18 + k * 34; if (yy < y0 + 4 || yy > y1 - 8) continue; c.fillRect(x - 6 + (k % 2) * 10, yy, 3, 12); }
+  c.strokeStyle = "rgba(0,0,0,.3)"; c.lineWidth = 1; c.beginPath(); const p = haut ? y1 : y0; for (let k = 1; k < 30; k++) { const yy = haut ? p - k * 22 : p + k * 22; if (yy < y0 || yy > y1) break; c.moveTo(x - 28, yy); c.lineTo(x + 28, yy); } c.stroke();
+  const bord = haut ? y1 - 6 : y0; c.fillStyle = "#C6FF3A"; c.fillRect(x - 28, bord, 56, 6); c.fillStyle = "#0E2208"; c.fillRect(x - 28, haut ? bord - 2 : bord + 6, 56, 2);
+}
+/** une tour aux réacteurs (livraison) : la maison du moteur, 70 px de large ; le réacteur = la cheminée (22 px, ouverture en haut) */
+const FA_TOURS = { "#3557A8": ["#2A3F7A", "#4C6AC8"], "#2A9D8F": ["#1F5E66", "#2FA8A0"], "#8C5A2B": ["#4A3A6A", "#7A64B0"], "#B5523B": ["#5A2A4A", "#A04A7A"] };
+function faTour(c, m, H) {
+  const y = H - 40 - m.h, T = FA_TOURS[m.col] || ["#2A3F7A", "#4C6AC8"];
+  c.fillStyle = T[0]; c.fillRect(m.x, y, 70, m.h + 10); c.fillStyle = T[1]; c.fillRect(m.x, y, 70, 5); c.fillRect(m.x, y, 6, m.h + 10);
+  c.fillStyle = m.servie ? "#C6FF3A" : m.ratee ? "#2A2F3A" : "rgba(127,255,224,.35)";
+  for (let r = 0; r < Math.min(4, Math.floor((m.h - 6) / 22)); r++) { c.fillRect(m.x + 14, y + 12 + r * 22, 12, 9); c.fillRect(m.x + 44, y + 12 + r * 22, 12, 9); }
+}
+function faReacteur(c, m, H, t) {
+  const y = H - 40 - m.h, x = m.x + m.cx, haut = y - 26;
+  c.fillStyle = "#3A4258"; c.fillRect(x - 11, haut, 22, 28); c.fillStyle = "#59627E"; c.fillRect(x - 11, haut, 5, 28);
+  c.fillStyle = "#12182A"; c.fillRect(x - 15, haut - 4, 30, 7);
+  const on = m.servie ? "#C6FF3A" : m.ratee ? "#4A4F5A" : "#7FFFE0"; c.strokeStyle = on; c.lineWidth = 2.5; c.beginPath(); c.ellipse(x, haut - .5, 11, 3.5, 0, 0, 7); c.stroke();
+  if (!m.servie && !m.ratee && !reduit) { c.globalAlpha = .35 + .25 * Math.sin(t * 6 + m.p); c.fillStyle = on; c.beginPath(); c.ellipse(x, haut - .5, 9, 2.5, 0, 0, 7); c.fill(); c.globalAlpha = 1; }
+}
+/** les runes de départ (décollage) : allumées en rouge une à une ; éteintes = on part */
+function faRune(c, x, y, on, i) {
+  c.fillStyle = on ? "#FF2E3B" : "#232A3C"; c.strokeStyle = on ? "#FFD0D4" : "#56607A"; c.lineWidth = 2.5; c.beginPath(); c.arc(x, y, 20, 0, 7); c.fill(); c.stroke();
+  if (on) { c.globalAlpha = .3; c.fillStyle = "#FF2E3B"; c.beginPath(); c.arc(x, y, 27, 0, 7); c.fill(); c.globalAlpha = 1; }
+  c.strokeStyle = on ? "#fff" : "#6A7590"; c.lineWidth = 2.2; c.lineCap = "round"; c.beginPath();
+  if (i === 0) { c.moveTo(x, y - 10); c.lineTo(x, y + 10); c.moveTo(x - 7, y - 3); c.lineTo(x + 7, y + 3); }
+  else if (i === 1) { c.moveTo(x - 8, y + 8); c.lineTo(x, y - 9); c.lineTo(x + 8, y + 8); }
+  else if (i === 2) { c.arc(x, y, 8, 0, 7); c.moveTo(x, y - 12); c.lineTo(x, y + 12); }
+  else if (i === 3) { c.moveTo(x - 8, y - 8); c.lineTo(x + 8, y + 8); c.moveTo(x + 8, y - 8); c.lineTo(x - 8, y + 8); }
+  else { c.moveTo(x - 9, y); c.lineTo(x, y - 9); c.lineTo(x + 9, y); c.lineTo(x, y + 9); c.closePath(); }
+  c.stroke();
+}
+Object.assign(FA_DEFS, {
+  decollage: { base: "feux", nom: "Le décollage", ico: "🚀", unite: "ms", bas: true, dec: 0, ms: true, fmt: s => Math.round(s) + " ms", monde: 1, exemple: [212, 248, 305],
+    hud: G => G.s.es && G.s.es.length ? "Meilleur : " + Math.round(Math.min(...G.s.es)) + " ms" : "3 essais",
+    regle: "Quand les 5 runes s'éteignent, touche vite : ton meilleur temps de réaction sur 3 essais compte.",
+    aide: "Les 5 runes s'allument une à une. Dès qu'elles s'éteignent toutes : touche ! 3 essais, ton meilleur temps compte. Toucher trop tôt = essai perdu ; deux fois, la partie s'arrête.",
+    dessin(G, c) { const S = G.s; faFond(G, c, "decollage");
+      c.fillStyle = "rgba(8,16,36,.82)"; avRond(c, 14, 112, 292, 82, 16); c.fill(); c.strokeStyle = "#6FD3FF"; c.lineWidth = 2; avRond(c, 14, 112, 292, 82, 16); c.stroke();
+      for (let i = 0; i < 5; i++) faRune(c, 48 + i * 56, 153, S.ph === "feux" && i < S.n, i);
+      const vole = S.ph === "pause" && S.txt && /ms/.test(S.txt), h = vole ? Math.min(150, S.tm * S.tm * 190) : 0;
+      faFusee(c, 160, 296 - h, 1, vole || S.ph === "go", G.horloge);
+      avTexte(c, S.ph === "go" ? "TOUCHE !" : S.txt || "", 160, 218, S.ph === "go" ? 24 : 19, S.ph === "go" ? "#FFE14A" : "#fff");
+      avTexte(c, "Essai " + Math.min(3, S.es.length + S.fx + (S.ph === "pause" ? 0 : 1)) + " / 3", 160, 92, 14, "rgba(255,255,255,.85)");
+      const l = S.es.map(v => Math.round(v) + " ms").concat(Array(S.fx).fill("trop tôt")); if (l.length) avTexte(c, l.join(" · "), 160, 384, 14, "#0B2A4A"); } },
+  sbire: { base: "renne", nom: "Le sbire différent", ico: "🤖", unite: "trouvés", vies: true, monde: 3, exemple: [64, 41, 22],
+    regle: "Un sbire du Fléau n'est pas comme les autres : touche-le avant la fin de la petite barre.",
+    aide: "Un sbire est différent : couleur de l'œil, sans antenne, plus pâle, ou il regarde de l'autre côté. Touche-le avant la fin de la barre. 3 vies : une erreur ou trop lent en coûte une.",
+    dessin(G, c) { const S = G.s; faFond(G, c, "sbire"); const n = S.n, z = 300 / n;
+      for (let i = 0; i < n * n; i++) { const cx = 10 + (i % n + .5) * z, cy = 58 + (Math.floor(i / n) + .5) * z;
+        c.fillStyle = "rgba(255,255,255,.07)"; avRond(c, cx - z / 2 + 3, cy - z / 2 + 3, z - 6, z - 6, 8); c.fill();
+        faSbire(c, cx, cy + z * .1, z / 68, i === S.d ? S.v : null); }
+      if (G.enJeu) avBarreLimite(c, S.reste, S.lim); } },
+  mondes: { base: "biscuits", nom: "Chacun son monde", ico: "🌗", unite: "morceaux", vies: true, parcours: true, monde: 5, exemple: [118, 76, 41],
+    regle: "Un morceau de monde tombe : touche à gauche pour la glace, à droite pour la lave.",
+    aide: "La faille crache des morceaux de deux mondes. Glace (cristal bleu) : touche à GAUCHE. Lave (roche en feu) : touche à DROITE. 3 vies : un mauvais tri ou un morceau qui tombe au fond en coûte une.",
+    dessin(G, c, dt) { const S = G.s; faFond(G, c, "mondes");
+      c.fillStyle = "#12062A"; c.beginPath(); c.ellipse(160, 74, 52, 20, 0, 0, 7); c.fill(); c.strokeStyle = "#FF3DCB"; c.lineWidth = 3; c.stroke(); c.strokeStyle = "#34E6FF"; c.lineWidth = 1.5; c.beginPath(); c.ellipse(160, 74, 44, 15, 0, 0, 7); c.stroke();
+      c.setLineDash([5, 7]); c.strokeStyle = "rgba(255,255,255,.4)"; c.lineWidth = 2; c.beginPath(); c.moveTo(160, 100); c.lineTo(160, 322); c.stroke(); c.setLineDash([]);
+      avTexte(c, "❄️ GLACE", 70, 376, 15, "#DDF4FF"); avTexte(c, "LAVE 🔥", 250, 376, 15, "#FFE0C8");
+      [[70, 0], [250, 1]].forEach(([x, k]) => { for (let i = 0; i < Math.min(5, S.ok[k]); i++) faMorceau(c, x - 24 + i * 12, 334 - i * 2, .32, k, 0); });
+      if (S.brule) { c.globalAlpha = Math.min(1, S.brule.v * 2.5); faMorceau(c, S.brule.x, S.brule.y, 1, S.brule.k, S.brule.a); c.fillStyle = "rgba(20,0,30,.7)"; c.beginPath(); c.arc(S.brule.x, S.brule.y, 24, 0, 7); c.fill(); c.globalAlpha = 1; }
+      if (S.b) faMorceau(c, S.b.x, S.b.y, 1, S.b.k, S.b.a);
+      avMajEclats(G, c, dt); } },
+  lessive: { base: "chaussettes", nom: "La lessive des héros", ico: "🧺", unite: "paires", vies: true, monde: 6, exemple: [96, 61, 30],
+    regle: "Touche deux capes identiques pour faire une paire, et vide le fil avant la fin de la barre.",
+    aide: "Les capes des héros sèchent sur le fil. Touche deux capes identiques (même couleur, même motif) pour les ranger. Vide le fil avant la fin de la barre. 3 vies.",
+    dessin(G, c) { const S = G.s; faFond(G, c, "lessive");
+      [150, 290].forEach(y => { c.strokeStyle = "#E8D8B0"; c.lineWidth = 2; c.beginPath(); c.moveTo(4, y - 34); c.quadraticCurveTo(160, y - 18, 316, y - 34); c.stroke(); });
+      S.l.forEach((z, i) => { if (z.ok) return; const x = 35 + (i % 6) * 50 + (S.sh > 0 && S.err && S.err.includes(i) && !reduit ? Math.sin(G.horloge * 60) * 3 : 0), y = i < 6 ? 150 : 290;
+        if (S.sel === i) { c.fillStyle = "rgba(255,201,74,.4)"; avRond(c, x - 22, y - 34, 44, 62, 8); c.fill(); c.strokeStyle = "#FFC94A"; c.lineWidth = 2; avRond(c, x - 22, y - 34, 44, 62, 8); c.stroke(); }
+        faCape(c, x, y, 1, AV_COUL[z.c], z.m); });
+      if (G.enJeu) avBarreLimite(c, S.nv ? S.lim : S.reste, S.lim); } },
+  compte: { base: "rennes", nom: "Compte les héros", ico: "🔢", unite: "sur 5", monde: 9, exemple: [5, 4, 3],
+    regle: "Compte seulement les héros qui passent en courant (pas les intrus), puis touche le bon nombre.",
+    aide: "Une troupe traverse le marais à toute vitesse, avec des intrus violets pour te piéger. Compte seulement les héros à cape, puis touche le bon nombre. 5 manches.",
+    dessin(G, c) { const S = G.s; faFond(G, c, "compte");
+      if (S.ph === "defile") S.l.forEach((o, k) => { const x = -40 + (S.tm - o.d) * o.v; if (x > -40 && x < G.W + 40) { if (o.lutin) faIntrus(c, x, o.y, .62, k); else faCoureur(c, x, o.y, 1.05, FA_COUL_HEROS[k % 6], S.tm * 14 + k); } });
+      else { avTexte(c, S.ph === "rep" ? (S.bon ? "Bravo ! " : "Raté : ") + S.n + " héros" : "Combien de héros ?", 160, 120, 20);
+        S.ch.forEach((v, i) => { const x = 60 + i * 100, y = 230, on = S.ph === "rep" && v === S.n;
+          c.fillStyle = on ? "#2EC46B" : "rgba(255,255,255,.14)"; c.beginPath(); c.arc(x, y, 38, 0, 7); c.fill(); c.strokeStyle = "#A6D83C"; c.lineWidth = 2.5; c.stroke(); avTexte(c, String(v), x, y + 1, 30); }); }
+      avTexte(c, "Manche " + Math.min(5, S.m) + " / 5", 160, 56, 13, "rgba(255,255,255,.85)"); } },
+  reacteurs: { base: "livraison", nom: "Les réacteurs", ico: "🔋", unite: "piles", vies: true, parcours: true, monde: 10, exemple: [88, 52, 27],
+    regle: "Le cargo survole les tours : touche pour lâcher une pile d'énergie dans chaque réacteur.",
+    aide: "Le cargo survole la ville : touche l'écran pour lâcher une pile, elle doit tomber dans le réacteur (le tube lumineux sur le toit). 3 vies : un réacteur oublié en coûte une. Ça accélère !",
+    dessin(G, c, dt) { const S = G.s; faFond(G, c, "reacteurs");
+      S.m.forEach(m => faTour(c, m, G.H)); S.m.forEach(m => faReacteur(c, m, G.H, G.horloge));
+      S.c.forEach(o => faPile(c, o.x, o.y));
+      faCargo(c, 80, 70 + (reduit ? 0 : Math.sin(G.horloge * 3) * 4), G.horloge); avMajEclats(G, c, dt); } },
+  surf: { base: "luge", nom: "Le surf des failles", ico: "🏄", unite: "m", parcours: true, monde: 11, exemple: [2480, 1530, 760],
+    regle: "Glisse le doigt à gauche et à droite pour éviter astéroïdes et cristaux : va le plus loin possible.",
+    aide: "Tu surfes dans la faille : glisse le doigt à gauche et à droite pour éviter les astéroïdes et les pics de cristal. Un seul choc et c'est fini. Ça va de plus en plus vite !",
+    finMsg: G => "💥 Choc à " + G.score + " m !",
+    dessin(G, c) { const S = G.s; faFond(G, c, "surf");
+      if (!reduit) { c.strokeStyle = "rgba(255,190,140,.28)"; c.lineWidth = 2; c.beginPath(); for (let i = 0; i < 12; i++) { const x = (i * 83) % 320 + 10, y = ((i * 61 - S.d * .9) % 440 + 440) % 440 - 20; c.moveTo(x, y); c.lineTo(x, y + 26); } c.stroke(); }
+      c.strokeStyle = "rgba(255,61,203,.5)"; c.lineWidth = 3; c.beginPath(); S.tr.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke();
+      c.strokeStyle = "rgba(52,230,255,.6)"; c.lineWidth = 1.2; c.stroke();
+      S.o.forEach(o => o.roc ? faAsteroide(c, o.x, o.y, o.r) : faPic(c, o.x, o.y, o.r));
+      faSurfeur(c, S.x, 104, avBorne((S.c - S.x) / 120, -.5, .5), G.couleur); } },
+  soucoupe: { base: "cheminees", nom: "Le vol de la soucoupe", ico: "🛸", unite: "passages", parcours: true, monde: 17, exemple: [74, 41, 18],
+    regle: "Touche l'écran pour faire monter la soucoupe : passe entre les colonnes, sans rien toucher.",
+    aide: "Chaque toucher fait monter la soucoupe, elle retombe toute seule. Passe dans les trous entre les colonnes des mondes brisés, sans toucher ni le haut ni le sol. Un seul choc et c'est fini.",
+    finMsg: G => "💥 Choc après " + G.score + " passage" + (G.score > 1 ? "s" : "") + " !",
+    dessin(G, c) { const S = G.s; faFond(G, c, "soucoupe");
+      S.o.forEach(o => { faColonne(c, o.x, 0, o.cy - o.gap / 2, true); faColonne(c, o.x, o.cy + o.gap / 2, G.H - 30, false); });
+      faSoucoupe(c, 80, S.y, avBorne(S.vy / 900, -.4, .5), G.couleur, G.horloge); } }
+});
 /** les bornes de l'appli = celles du serveur (Failles.js) : un score hors bornes ne part pas */
-const FA_BORNES = { portails: [0, 10000], marteau: [0, 400], fragments: [0, 20000], poing: [2.5, 30], ecussons: [4, 900], gemme: [0, 200], sequence: [0, 200], toile: [0, 10000] };
-function faArrondi(id, v) { return FA_DEFS[id].bas ? Math.round(v * 10) / 10 : Math.round(v); }
+const FA_BORNES = { portails: [0, 10000], marteau: [0, 400], fragments: [0, 20000], poing: [2.5, 30], ecussons: [4, 900], gemme: [0, 200], sequence: [0, 200], toile: [0, 10000],
+  decollage: [100, 5000], sbire: [0, 1500], mondes: [0, 8000], lessive: [0, 5000], compte: [0, 5], reacteurs: [0, 5000], surf: [0, 200000], soucoupe: [0, 5000] };   // étape 3 : celles des mêmes jeux de Noël (AV_BORNES)
+function faArrondi(id, v) { const d = FA_DEFS[id].dec !== undefined ? FA_DEFS[id].dec : FA_DEFS[id].bas ? 1 : 0, p = Math.pow(10, d); return Math.round(v * p) / p; }
 function faFmt(id, v) { return avFmt(FA_DEFS[id], v); }
 
 /* ---------- le moteur d'une partie : un canvas, une boucle (celui de l'Avent 2026, avec son jeton et son envoi à part) ---------- */
@@ -411,6 +670,7 @@ function jeuFailles(zone, id, o) {
     const sc = faArrondi(id, G.score), b = FA_BORNES[id], valide = !G.nonClasse && sc >= b[0] && sc <= b[1], R = faRecords(), av = apercu ? undefined : R[id];
     const fige = faFige() && !apercu, mieux = valide && !fige && (av === undefined || (J.bas ? sc < av : sc > av));
     if (J.vies && !G.msg) G.msg = "💔 Plus de vies ! Tu as tenu " + avDuree(G.t) + ".";
+    if (J.finMsg && !G.msg) G.msg = J.finMsg(G);
     if (!valide) G.msg = "Score hors des limites du jeu : il ne compte pas.";
     const duree = Math.round(G.t * 100) / 100;
     let etat = "";
@@ -448,7 +708,7 @@ function jeuFailles(zone, id, o) {
       ctx.clearRect(0, 0, W, H); AV_MUET = !G.enJeu; try { J.dessin(G, ctx, dt); } finally { AV_MUET = false; }
       if (G.enJeu) {
         ctx.fillStyle = "rgba(0,0,0,.5)"; avRond(ctx, 8, 8, 132, 28, 14); ctx.fill();
-        avTexte(ctx, J.chrono ? fmt(avChrono(G)) : fmt(G.score), 20, 22, 15, "#fff", "left");
+        avTexte(ctx, J.hud ? J.hud(G) : J.chrono ? fmt(avChrono(G)) : fmt(G.score), 20, 22, 15, "#fff", "left");
         if (J.vies) avDessinVies(G, ctx);
       }
     } catch (e) { vivant = false; console.error(e); }
@@ -528,7 +788,7 @@ function faHtmlCase(j) {
 const FA_REVEIL = '<div class="fa-reveil" aria-label="Le 24 : le Réveil du Fléau, scellé jusqu\'au 24"><span class="fa-chaine"></span><span class="fa-chaine b"></span><span class="fa-pulse"></span>' +
   '<svg class="fa-sceau" viewBox="0 0 126 126" aria-hidden="true"><use href="#faSceau"/></svg><div class="fa-txt"><div class="fa-j24">24</div><div class="fa-t">Le Réveil du Fléau</div><div class="fa-s">Combat final, tous ensemble.<br><b>Scellé jusqu\'au 24</b></div></div></div>';
 /** le classement d'un jeu (sous le jeu) : en direct au serveur ; en aperçu, inventé */
-function faApercuClas(id) { const d = FA_DEFS[id], v = d.bas ? [d.chrono && id === "poing" ? 4.3 : 18.6, id === "poing" ? 5.1 : 24.2, id === "poing" ? 6.8 : 31.5] : id === "gemme" || id === "sequence" ? [14, 11, 7] : id === "marteau" ? [31, 22, 12] : [86, 54, 23];
+function faApercuClas(id) { const d = FA_DEFS[id], v = d.exemple ? d.exemple : d.bas ? [d.chrono && id === "poing" ? 4.3 : 18.6, id === "poing" ? 5.1 : 24.2, id === "poing" ? 6.8 : 31.5] : id === "gemme" || id === "sequence" ? [14, 11, 7] : id === "marteau" ? [31, 22, 12] : [86, 54, 23];
   return ["Pilote A", "Pilote B", "Pilote C"].map((nom, i) => ({ nom, score: v[i] })); }
 function faHtmlClassement(id) {
   const l = faApercu() ? faApercuClas(id) : (FA_SRV && FA_SRV.classements && FA_SRV.classements[id]) || [];

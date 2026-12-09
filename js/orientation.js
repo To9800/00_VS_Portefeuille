@@ -119,7 +119,11 @@ async function lancerOrientation(jeu, bt) {
 /** la page Course, la Visite 3D, le plein écran (rappelé par « ↻ Réessayer ») */
 function oriOuvrirCarte(relancer) {
   const P = ORI && ORI_PARCOURS[ORI.jeu]; if (!P) return;
-  try { if (typeof vueActive === "function" && vueActive() !== "trophees") allerA("trophees"); if (saisonVisible() && ongletPodium() !== "gp") { ETAT.podium = "gp"; garder(); rendreTrophees(); } } catch (e) { }
+  // 🩹 09/12/2026 (Kévin, sur PC : « la course se joue sur la carte de l'Atelier… ») : comme l'enquête et la photo, on remet d'abord la page Course
+  //    sur la carte du mois (mode 🏁 Bourse, manche par défaut, 3D en Visite), quel que soit l'endroit où le joueur l'avait laissée (🎮 Jeux, autre manche, 2D)
+  try { if (typeof jxChoisir === "function") jxChoisir("bourse"); ETAT.podium = "gp"; GP_ETAPE = null; ETAT.gp2d = "0"; ETAT.gpVue3 = "visite"; garder(); } catch (e) { }
+  try { if (typeof vueActive === "function" && vueActive() !== "trophees") allerA("trophees"); else rendreTrophees(); } catch (e) { }
+  try { let pi0 = document.getElementById("gp-piste"); if (pi0 && pi0.dataset.circuit !== P.circuit && typeof GP_CHAUFFE !== "undefined" && !GP_CHAUFFE) { GP_CHAUFFE = true; GP_ETAPE = null; rendreTrophees(); } } catch (e) { }
   const pi = document.getElementById("gp-piste");
   if (!pi || pi.dataset.circuit !== P.circuit) { const R = ORI; oriFermer(); toast("🧭 La course se court sur la carte de " + P.lieu + " : elle n'est pas affichée sur la page Course."); return R; }
   const avant = SANS_AIDE_VUE; SANS_AIDE_VUE = true;   // pas la longue bulle d'aide de la Visite : l'encadré du départ dit l'essentiel

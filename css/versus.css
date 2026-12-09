@@ -4945,3 +4945,77 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
   .ph-pp-ap .ph-ap-c { width: min(100%, 760px); grid-template-columns: auto minmax(200px, 1fr); align-items: center; text-align: left; }
   .ph-pp-ap .ph-ap-c > img { grid-row: 1 / span 4; max-height: calc(100vh - 64px); max-height: calc(100dvh - 64px); max-width: 58vw; }
 }
+
+/* ============================================================
+   RÉGLAGES RANGÉS (09/12/2026, Théo : « tout est là mais mal rangé ») · bloc à part, ne touche pas au bloc 🛠️ Admin (.adm)
+   4 cartes 👤 Moi · 🎛️ Confort · 🏠 Mon appli · 🔐 Connexion (repliée), même famille que la carte .adm : panneau, coins 16 px,
+   titre en capitales italiques + petite phrase. 📋 Mon relevé du mois en tête du bloc Moi (js/reglages.js).
+   ============================================================ */
+#reglages .regl.rg-bloc { gap: 14px; padding: 14px; border: 1px solid var(--rule); border-radius: 16px; background: var(--panel); min-width: 0; }
+#reglages .regl.rg-bloc > h4 { display: flex; align-items: center; gap: 10px; font: inherit; letter-spacing: 0; text-transform: none; color: var(--ink); }
+#reglages .rg-ico { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; font-size: 18px; line-height: 1;
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel-2)); }
+#reglages .rg-t { flex: 1; min-width: 0; display: grid; gap: 2px; }
+#reglages .rg-t b { font: italic 800 16px/1.1 var(--f-display); letter-spacing: .09em; text-transform: uppercase; }
+#reglages .rg-t small { font: 400 12.5px/1.35 var(--f-text); color: var(--ink-3); }
+/* dans une carte : les réglages un peu plus séparés, chaque libellé bien lisible */
+#reglages .rg-bloc .champ { gap: 8px; }
+#reglages .rg-bloc .champ + .champ { padding-top: 12px; border-top: 1px solid var(--rule-2); }
+#reglages .rg-bloc .champ > label { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+#reglages .rg-bloc .champ > label small { font-weight: 400; color: var(--ink-3); }
+#reglages .rg-bloc .chip { background: var(--panel-2); }
+#reglages .rg-bloc .chip[aria-pressed="true"] { background: var(--ink); }
+#reglages .rg-bloc .btn.ghost { background: var(--panel-2); }
+#reglages .rg-bloc .portrait-b { margin: 0; }
+#reglages .rg-bloc #son-test { justify-self: start; }
+#reglages .rg-bloc .aides-l { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+#reglages .rg-bloc .aides-l > span { font-size: 13px; color: var(--ink-2); }
+/* 🔐 Connexion : discrète (bord pointillé, titre plus pâle), repliée par défaut ; ses deux parties séparées */
+#reglages .regl.rg-connexion { background: transparent; border-style: dashed; }
+#reglages .regl.rg-connexion > h4 .rg-ico { background: var(--panel-2); filter: grayscale(.4); }
+#reglages .regl.rg-connexion > h4 .rg-t b { color: var(--ink-2); }
+#reglages .regl.rg-connexion.ferme { padding-bottom: 14px; }
+#reglages .regl.rg-connexion > h4[role="button"]::after { color: var(--ink-3); }
+#reglages .rg-sous { display: grid; gap: 10px; min-width: 0; }
+#reglages .rg-sous + .rg-sous { padding-top: 14px; border-top: 1px solid var(--rule-2); }
+#reglages .rg-st { margin: 0; font: 600 13.5px/1.2 var(--f-text); color: var(--ink); }
+#reglages .rg-sous .btn-row .btn { flex: 1 1 auto; }
+/* 📋 Mon relevé du mois : une carte d'état, couleur selon l'état (jamais un montant) */
+#reglages .rg-releve { display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--rule); background: var(--panel-2); min-width: 0; }
+#reglages .rg-releve[hidden] { display: none; }
+#reglages .rg-releve .rg-r-ico { flex: none; font-size: 20px; line-height: 1.2; }
+#reglages .rg-releve > div { min-width: 0; display: grid; gap: 3px; }
+#reglages .rg-releve b { font: 600 14px/1.3 var(--f-text); overflow-wrap: anywhere; }
+#reglages .rg-releve small { font-size: 12.5px; line-height: 1.4; color: var(--ink-2); }
+#reglages .rg-r-l { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; font-size: 12.5px; line-height: 1.4; color: var(--ink-3); }
+#reglages .rg-releve.ok { border-color: color-mix(in srgb, var(--up) 45%, var(--rule)); background: color-mix(in srgb, var(--up) 9%, var(--panel-2)); }
+#reglages .rg-releve.ok b { color: var(--up); }
+#reglages .rg-releve.attente { border-color: color-mix(in srgb, var(--perime) 45%, var(--rule)); background: color-mix(in srgb, var(--perime) 8%, var(--panel-2)); }
+#reglages .rg-releve.rouge { border-color: color-mix(in srgb, var(--down) 50%, var(--rule)); background: color-mix(in srgb, var(--down) 8%, var(--panel-2)); }
+#reglages .rg-releve.rouge b { color: var(--down); }
+#reglages .rg-releve.neutre b { font-weight: 500; color: var(--ink-2); }
+/* ordinateur (js/ordi.js) : Confort et Mon appli côte à côte serait trop serré dans 680 px ; on garde une colonne, plus d'air */
+html.ordi #reglages .regl.rg-bloc { padding: 16px 18px; }
+/* 👥 codes des joueurs (admin seul) dans 🔐 Connexion */
+#reglages #rg-codes .codes .code-l:first-child { border-top: 0; }
+#reglages #rg-codes .code-l { border-top-color: var(--rule-2); }
+#reglages #rg-codes #bloc-nouvelle-cle { padding-top: 12px; border-top: 1px solid var(--rule-2); }
+#reglages #rg-codes #changer-cle { justify-self: start; }
+/* codes masqués (« MWFA-•••• ») et petit bouton 👁️ Afficher / Masquer */
+.code-l .c { display: inline-flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.code-l .c.masque { color: var(--ink-2); user-select: none; }
+.code-l .code-oeil { font: 600 12px/1 var(--f-text); letter-spacing: 0; white-space: nowrap; }
+/* 📅 Mon année : un résumé de ma saison, chaque ligne mène au bon écran (js/reglages.js) */
+#reglages .rg-annee { display: grid; gap: 6px; padding: 12px 12px 6px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--rule)); background: color-mix(in srgb, var(--accent) 7%, var(--panel-2)); min-width: 0; }
+#reglages .rg-annee[hidden] { display: none; }
+#reglages .rg-an-h { display: flex; align-items: center; gap: 8px; }
+#reglages .rg-an-h b { font: italic 800 15px/1.1 var(--f-display); letter-spacing: .08em; text-transform: uppercase; color: var(--accent-ink); }
+#reglages .rg-an-vide { margin: 0 0 6px; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+#reglages .rg-an-l { list-style: none; margin: 0; padding: 0; display: grid; }
+#reglages .rg-an-l li + li { border-top: 1px solid var(--rule-2); }
+#reglages .rg-an-b { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 2px; cursor: pointer; font: 500 13.5px/1.35 var(--f-text); color: var(--ink); -webkit-tap-highlight-color: transparent; }
+#reglages .rg-an-b > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#reglages .rg-an-i { flex: none; width: 22px; text-align: center; font-size: 16px; }
+#reglages .rg-an-f { flex: none; color: var(--ink-3); font-size: 18px; line-height: 1; }
+#reglages .rg-an-b:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+html.ordi #reglages .rg-an-b:hover { color: var(--accent-ink); }

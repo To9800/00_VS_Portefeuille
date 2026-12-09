@@ -1059,20 +1059,27 @@ document.addEventListener("click", ev => { const t = ev.target.closest && ev.tar
 document.addEventListener("keydown", ev => { const t = ev.target.closest && ev.target.closest("[data-gp-fiche]"); if (!t || (ev.key !== "Enter" && ev.key !== " ")) return; ev.preventDefault(); ouvrirFicheDe(t.dataset.gpFiche); });
 /* ---------- Réglages ---------- */
 function ouvrirReglages(section) {
-  $("#champ-api").value = stock.get(CLES.api) || API_URL; aRevoquer = null; $("#reglages").hidden = false; chargerCodes(); majMoiReglages();
+  $("#champ-api").value = stock.get(CLES.api) || API_URL; aRevoquer = null; if (typeof CODES_VUS !== "undefined") CODES_VUS.clear(); $("#reglages").hidden = false; if (typeof majCodesConnexion === "function") majCodesConnexion(); chargerCodes(); majMoiReglages();
   { const tv = document.getElementById("moi-tester-versus"), te = document.getElementById("moi-versus-etat");   // v17.96 (Théo) : seulement pour un fichier qui envoie lui-même son relevé (après un transfert)
     const voir = !!(window.Moi && window.Moi.envoieSeul && window.Moi.envoieSeul()); if (tv) tv.parentElement.hidden = !voir; if (te) te.hidden = !voir; }   // V16.56 : Mon portrait à partir du samedi 21/11, 11 h
   { const lv = document.getElementById("moi-livrets");   // 26/11 (Théo) : « 🔗 Synchroniser mes livrets » seulement si SON fichier le permet (drapeau lienLivrets envoyé par le fichier)
     if (lv) lv.hidden = !(moiConnecte() && window.Moi && window.Moi.lienLivrets && window.Moi.lienLivrets()); }
   { const ce = document.querySelector('[data-accent-choix="ecurie"]'); if (ce) ce.style.display = ecurieOuverte() ? "" : "none"; }   // v17.5 : pas de couleur « Mon écurie » avant la Saison 1 (tour de chauffe = bases seulement)
-  if (section) { const s = document.getElementById(section); if (s && s.matches("section.regl")) plierRegl(s, false);
-    if (s) for (let d = s.closest("details"); d; d = d.parentElement && d.parentElement.closest("details")) d.open = true;   // v21.65 : une rubrique du bloc 🛠️ Admin (ex. regl-liaison) se déplie
-    if (s) setTimeout(() => { s.scrollIntoView({ block: "start" }); const i = s.matches("section.regl") && s.querySelector("input"); if (i && !i.value) i.focus(); }, 30); }
+  const s = section ? document.getElementById(section) : null;
+  { const cx = document.getElementById("regl-connexion");   // 09/12/2026 (Théo) : 🔐 Connexion repliée à chaque ouverture, sauf si on y est envoyé (ex. « regl-moi » depuis l'onglet Moi)
+    if (cx) plierRegl(cx, !(s && cx.contains(s))); }
+  if (s) { const sec = s.closest("section.regl"); if (sec && sec.querySelector(':scope > h4[role="button"]')) plierRegl(sec, false);   // 09/12 : « Mon fichier » (regl-moi) est rangé DANS 🔐 Connexion : on déplie le bloc qui le contient
+    for (let d = s.closest("details"); d; d = d.parentElement && d.parentElement.closest("details")) d.open = true;   // v21.65 : une rubrique du bloc 🛠️ Admin (ex. regl-liaison) se déplie
+    setTimeout(() => { s.scrollIntoView({ block: "start" }); const i = (s.matches("section.regl") || s.matches(".rg-sous")) && s.querySelector("input"); if (i && !i.value) i.focus(); }, 30); }
+  if (typeof majMonAnnee === "function") majMonAnnee();   // 📅 09/12 : mon année en un coup d'œil (js/reglages.js)
+  if (typeof majMonReleve === "function") majMonReleve();   // 📋 09/12 : l'état de MON relevé du mois (js/reglages.js)
 }
 $("#btn-reglages").addEventListener("click", () => ouvrirReglages());
 if (document.querySelector(".diag")) document.querySelector(".diag").addEventListener("toggle", e => { if (e.target.open) { let l = []; try { l = JSON.parse(localStorage.getItem("versus.diag") || "[]"); } catch (x) {} $("#diag-txt").textContent = l.join("\n") || "(vide)"; } });
 if ($("#diag-vider")) $("#diag-vider").addEventListener("click", () => { try { localStorage.removeItem("versus.diag"); } catch (e) {} $("#diag-txt").textContent = "(vide)"; });
-/* V15.2 : Réglages rangés en rubriques repliables (touche le titre) ; seule « Affichage » est ouverte au départ, le choix reste sur l'appareil */
+/* V15.2 : Réglages rangés en rubriques repliables (touche le titre) ; seule « Affichage » est ouverte au départ, le choix reste sur l'appareil
+   09/12/2026 (Théo) : 4 blocs 👤 Moi · 🎛️ Confort · 🏠 Mon appli · 🔐 Connexion. Les trois premiers restent toujours ouverts (plus rien de caché) ;
+   seul 🔐 Connexion (classe rg-connexion) se replie, et il est replié à chaque ouverture des Réglages (ouvrirReglages). */
 function plierRegl(sec, ferme) {
   sec.classList.toggle("ferme", ferme); const h = sec.querySelector(":scope > h4"); if (h) h.setAttribute("aria-expanded", String(!ferme));
   const id = sec.id || "regl-affichage"; let o = {}; try { o = JSON.parse(stock.get("versus.reglOuverts") || "{}") || {}; } catch (e) { o = {}; }
@@ -1082,7 +1089,8 @@ function plierRegl(sec, ferme) {
   let o = {}; try { o = JSON.parse(stock.get("versus.reglOuverts") || "{}") || {}; } catch (e) { o = {}; }
   document.querySelectorAll("#reglages section.regl").forEach((sec, i) => {
     const h = sec.querySelector(":scope > h4"); if (!h) return;
-    const id = sec.id || "regl-affichage", ouvert = id in o ? o[id] : i === 0;
+    if (sec.classList.contains("rg-bloc") && !sec.classList.contains("rg-connexion")) { sec.classList.remove("ferme"); return; }   // 09/12 : bloc toujours ouvert
+    const id = sec.id || "regl-affichage", ouvert = sec.classList.contains("rg-connexion") ? false : id in o ? o[id] : i === 0;
     h.setAttribute("role", "button"); h.tabIndex = 0; sec.classList.toggle("ferme", !ouvert); h.setAttribute("aria-expanded", String(ouvert));
     const bas = () => plierRegl(sec, !sec.classList.contains("ferme"));
     h.addEventListener("click", bas); h.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); bas(); } });
@@ -1184,7 +1192,7 @@ $("#enregistrer-api").addEventListener("click", () => {
 $("#oublier-cle").addEventListener("click", () => { stock.del(CLES.cle); $("#reglages").hidden = true; if (apiUrl()) ouvrirCle(""); });
 /** v21.65 · les boutons de gestion vivent dans le bloc 🛠️ Admin, monté plus tard et seulement pour l'admin (js/admin.js) :
     on les écoute depuis la page (mêmes identifiants, même code), pour qu'ils marchent dès que le bloc apparaît */
-function surClicAdmin(sel, fn) { document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(sel); if (b && b.closest("#regl-adm")) fn(e); }); }
+function surClicAdmin(sel, fn) { document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(sel); if (b && b.closest("#regl-adm, #rg-codes")) fn(e); }); }   // 09/12 : les codes et la clé admin sont aussi dans 🔐 Connexion (js/reglages.js, admin seul)
 surClicAdmin("#changer-cle", async () => {
   const n = $("#champ-nouvelle-cle").value.trim();
   if (simulation()) { $("#etat-source").textContent = MSG_SIMULATION; return; }

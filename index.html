@@ -82,28 +82,26 @@
   <div class="feuille" role="dialog" aria-modal="true" aria-labelledby="titre-reglages">
     <h3 id="titre-reglages">Réglages <button class="icon-btn" type="button" id="fermer-reglages" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></h3>
     <p class="info" id="ligne-session"></p>
-    <button class="btn ghost portrait-b" type="button" id="ouvrir-portrait">👤 Mon portrait <small>la tête qui te représente partout dans l'appli</small></button>
-    <section class="regl">
-      <h4>Affichage (cet appareil)</h4>
+    <!-- 09/12/2026 (Théo : « tout est là mais mal rangé ») : 4 blocs, du plus utile au plus technique. Le HTML de chaque réglage est déplacé tel quel
+         (mêmes id, mêmes data-*) ; seul 🔐 Connexion se replie (fermé à chaque ouverture des Réglages). Style : bloc « RÉGLAGES RANGÉS » de css/versus.css -->
+    <section class="regl rg-bloc" id="regl-profil" aria-labelledby="rg-t-profil">
+      <h4 id="rg-t-profil"><span class="rg-ico" aria-hidden="true">👤</span><span class="rg-t"><b>Moi</b><small>Ton année, ton relevé du mois, et qui tu es dans l'appli.</small></span></h4>
+      <div class="rg-annee" id="mon-annee" hidden></div>
+      <div class="rg-releve" id="mon-releve" role="status" aria-live="polite" hidden></div>
+      <button class="btn ghost portrait-b" type="button" id="ouvrir-portrait">👤 Mon portrait <small>la tête qui te représente partout dans l'appli</small></button>
       <div class="champ" id="bloc-moi"><label>Je suis</label><div class="chips" id="choix-moi"></div></div>
+      <div class="champ"><label>Couleur de l'appli</label>
+        <div class="chips" id="choix-accent"><button class="chip acc-chip" type="button" data-accent-choix="violet" style="--sw:#9B87FF"><i></i>Violet</button><button class="chip acc-chip" type="button" data-accent-choix="bleu" style="--sw:#4C9AFF"><i></i>Bleu</button><button class="chip acc-chip" type="button" data-accent-choix="turquoise" style="--sw:#2FD1C0"><i></i>Turquoise</button><button class="chip acc-chip" type="button" data-accent-choix="vert" style="--sw:#3DDC84"><i></i>Vert</button><button class="chip acc-chip" type="button" data-accent-choix="or" style="--sw:#F5C542"><i></i>Or</button><button class="chip acc-chip" type="button" data-accent-choix="orange" style="--sw:#FF8A3D"><i></i>Orange</button><button class="chip acc-chip" type="button" data-accent-choix="rose" style="--sw:#F25C9A"><i></i>Rose</button><button class="chip acc-chip" type="button" data-accent-choix="rouge" style="--sw:#FF4D4D"><i></i>Rouge F1</button><button class="chip acc-chip" type="button" data-accent-choix="glace" style="--sw:#B9D7EA"><i></i>Glace</button><button class="chip acc-chip" type="button" data-accent-choix="ecurie" style="--sw:var(--accent-perso, var(--p0))"><i></i>Mon écurie</button></div>
+      </div>
+    </section>
+    <section class="regl rg-bloc" id="regl-confort" aria-labelledby="rg-t-confort">
+      <h4 id="rg-t-confort"><span class="rg-ico" aria-hidden="true">🎛️</span><span class="rg-t"><b>Confort</b><small>Ce que tu vois et entends sur ce téléphone.</small></span></h4>
       <div class="champ"><label>Thème</label>
         <div class="chips" id="choix-theme">
           <button class="chip" type="button" data-theme-choix="auto">Système</button>
           <button class="chip" type="button" data-theme-choix="dark">Sombre</button>
           <button class="chip" type="button" data-theme-choix="light">Clair</button>
         </div>
-      </div>
-      <div class="champ" id="regl-aides-jeu"><label>Petits « ? » d'aide</label>
-        <div class="aides-l"><span>dans Moi <small>(TRI, TWR…)</small></span><div class="chips"><button class="chip" type="button" data-aides-choix="1">Oui</button><button class="chip" type="button" data-aides-choix="0">Non</button></div></div>
-        <div class="aides-l"><span>dans le jeu <small>(cartes, pronostic, points…)</small></span><div class="chips"><button class="chip" type="button" data-qr-choix="1">Oui</button><button class="chip" type="button" data-qr-choix="0">Non</button></div></div>
-      </div>
-      <div class="champ"><button class="btn ghost" type="button" id="son-test">🔔 Tester le son</button><p class="info" id="son-diag" hidden></p></div>
-      <div class="champ"><label>Couleur de l'appli</label>
-        <div class="chips" id="choix-accent"><button class="chip acc-chip" type="button" data-accent-choix="violet" style="--sw:#9B87FF"><i></i>Violet</button><button class="chip acc-chip" type="button" data-accent-choix="bleu" style="--sw:#4C9AFF"><i></i>Bleu</button><button class="chip acc-chip" type="button" data-accent-choix="turquoise" style="--sw:#2FD1C0"><i></i>Turquoise</button><button class="chip acc-chip" type="button" data-accent-choix="vert" style="--sw:#3DDC84"><i></i>Vert</button><button class="chip acc-chip" type="button" data-accent-choix="or" style="--sw:#F5C542"><i></i>Or</button><button class="chip acc-chip" type="button" data-accent-choix="orange" style="--sw:#FF8A3D"><i></i>Orange</button><button class="chip acc-chip" type="button" data-accent-choix="rose" style="--sw:#F25C9A"><i></i>Rose</button><button class="chip acc-chip" type="button" data-accent-choix="rouge" style="--sw:#FF4D4D"><i></i>Rouge F1</button><button class="chip acc-chip" type="button" data-accent-choix="glace" style="--sw:#B9D7EA"><i></i>Glace</button><button class="chip acc-chip" type="button" data-accent-choix="ecurie" style="--sw:var(--accent-perso, var(--p0))"><i></i>Mon écurie</button></div>
-      </div>
-      <div class="champ"><label>Décors 3D <small>(Complet : tout le décor et les effets de lumière · Léger : décor allégé, plus fluide)</small></label>
-        <div class="chips"><button class="chip" type="button" data-q3d="auto">Auto</button><button class="chip" type="button" data-q3d="complet">Complet</button><button class="chip" type="button" data-q3d="leger">Léger</button></div>
-        <p class="info" id="q3d-info"></p>
       </div>
       <div class="champ" id="regl-anim"><label>🔋 Animations<button type="button" class="r-aide" data-anim-aide aria-expanded="false" aria-controls="anim-aide" aria-label="Aide : animations">?</button></label>
         <div class="chips">
@@ -112,6 +110,30 @@
           <button class="chip" type="button" data-anim="aucune">Aucune</button>
         </div>
         <p class="info" id="anim-aide" hidden>Économie (conseillé) : le décor de la course bouge 10 secondes quand tu arrives sur la course ou quand tu touches la piste, puis il se fige, tout reste affiché ; la batterie dure bien plus longtemps. Toutes : tout bouge tout le temps. Aucune : tout le décor reste immobile. Les jeux restent toujours fluides.</p>
+      </div>
+      <div class="champ"><label>Décors 3D <small>(Complet : tout le décor et les effets de lumière · Léger : décor allégé, plus fluide)</small></label>
+        <div class="chips"><button class="chip" type="button" data-q3d="auto">Auto</button><button class="chip" type="button" data-q3d="complet">Complet</button><button class="chip" type="button" data-q3d="leger">Léger</button></div>
+        <p class="info" id="q3d-info"></p>
+      </div>
+      <div class="champ"><button class="btn ghost" type="button" id="son-test">🔔 Tester le son</button><p class="info" id="son-diag" hidden></p></div>
+      <div class="champ" id="regl-aides-jeu"><label>Petits « ? » d'aide</label>
+        <div class="aides-l"><span>dans Moi <small>(TRI, TWR…)</small></span><div class="chips"><button class="chip" type="button" data-aides-choix="1">Oui</button><button class="chip" type="button" data-aides-choix="0">Non</button></div></div>
+        <div class="aides-l"><span>dans le jeu <small>(cartes, pronostic, points…)</small></span><div class="chips"><button class="chip" type="button" data-qr-choix="1">Oui</button><button class="chip" type="button" data-qr-choix="0">Non</button></div></div>
+      </div>
+    </section>
+    <section class="regl rg-bloc" id="regl-appli" aria-labelledby="rg-t-appli">
+      <h4 id="rg-t-appli"><span class="rg-ico" aria-hidden="true">🏠</span><span class="rg-t"><b>Mon appli</b><small>Comment l'appli s'ouvre et ce qu'elle montre.</small></span></h4>
+      <div class="champ"><label>Écran à l'ouverture</label>
+        <div class="chips">
+          <button class="chip" type="button" data-ouverture="classement">Classement</button>
+          <button class="chip" type="button" data-ouverture="mois">Mois</button>
+          <button class="chip" type="button" data-ouverture="moi-jour">Moi · Aujourd'hui</button>
+          <button class="chip" type="button" data-ouverture="moi-patrimoine">Moi · Patrimoine</button>
+          <button class="chip" type="button" data-ouverture="moi-stats">Moi · Stats</button>
+          <button class="chip" type="button" data-ouverture="moi-missions">Moi · Missions</button>
+          <button class="chip" type="button" data-ouverture="trophees">Podium</button>
+          <button class="chip" type="button" data-ouverture="dernier">Dernier écran vu</button>
+        </div>
       </div>
       <div class="champ"><label>Bandeau des marchés</label>
         <div class="chips">
@@ -127,54 +149,45 @@
         </div>
         <p class="info">Le mode discret masque les montants et garde les pourcentages : pratique pour montrer l'écran. Les montants des autres pilotes restent toujours privés : tu ne vois que leurs %.</p>
       </div>
-      <div class="champ"><label>Écran à l'ouverture</label>
-        <div class="chips">
-          <button class="chip" type="button" data-ouverture="classement">Classement</button>
-          <button class="chip" type="button" data-ouverture="mois">Mois</button>
-          <button class="chip" type="button" data-ouverture="moi-jour">Moi · Aujourd'hui</button>
-          <button class="chip" type="button" data-ouverture="moi-patrimoine">Moi · Patrimoine</button>
-          <button class="chip" type="button" data-ouverture="moi-stats">Moi · Stats</button>
-          <button class="chip" type="button" data-ouverture="moi-missions">Moi · Missions</button>
-          <button class="chip" type="button" data-ouverture="trophees">Podium</button>
-          <button class="chip" type="button" data-ouverture="dernier">Dernier écran vu</button>
-        </div>
-      </div>
     </section>
-    <section class="regl" id="regl-moi">
-      <h4>Mon fichier (privé)</h4>
-      <p class="info">Relie l'onglet Moi à ton fichier « Portefeuille &amp; Épargne » : colle l'adresse de sa web app (finit par /exec) et sa clé. Les deux restent sur cet appareil ; l'onglet Moi lit ton fichier directement, rien ne passe par le fichier Versus partagé.</p>
-      <div class="champ"><label for="moi-api">Adresse de ton fichier</label><input id="moi-api" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec"></div>
-      <div class="champ"><label for="moi-cle">Clé de ton fichier</label><input id="moi-cle" type="password" autocomplete="off" placeholder="Clé d'accès"></div>
-      <div class="btn-row">
-        <button class="btn ghost" type="button" id="moi-enregistrer">Enregistrer</button>
-        <button class="btn ghost" type="button" id="moi-tester">Tester</button>
-        <button class="lien danger" type="button" id="moi-oublier">Déconnecter ce fichier</button>
-      </div>
-      <p class="info" id="moi-etat"></p>
-      <div class="btn-row"><button class="btn ghost" type="button" id="moi-fichier">📁 Mon fichier : valeurs, actifs, alertes</button></div>
-      <div class="btn-row"><button class="btn ghost" type="button" id="moi-tester-versus">🔗 Tester l'envoi du relevé au Versus</button></div>
-      <p class="info" id="moi-versus-etat">Vérifie, sans rien envoyer, que ton fichier pourra transmettre ton relevé de fin de mois.</p>
-      <div id="moi-livrets" hidden>
-        <div class="btn-row"><button class="btn ghost" type="button" id="moi-sync-livrets">🔗 Synchroniser mes livrets</button></div>
-        <p class="info">Récupère tout de suite tes mouvements de Livret A, LDDS et LEP saisis dans le Budget (sinon c'est automatique toutes les heures).</p>
-        <div class="info" id="moi-livrets-etat" role="status" aria-live="polite"></div>
-      </div>
-    </section>
-    <section class="regl">
-      <h4>Accès au Versus</h4>
-      <div class="champ">
-        <label for="champ-api">Adresse de l'API (web app Apps Script)</label>
-        <input id="champ-api" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec">
-      </div>
-      <div class="btn-row">
-        <button class="btn ghost" type="button" id="enregistrer-api">Enregistrer l'adresse</button>
-        <button class="btn ghost" type="button" id="oublier-cle">Saisir une autre clé</button>
-      </div>
-    </section>
-    <section class="regl" id="regl-or" hidden>
-      <h4>👑 Premier millionnaire</h4>
+    <section class="regl rg-bloc" id="regl-or" hidden>
+      <h4><span class="rg-ico" aria-hidden="true">👑</span><span class="rg-t"><b>Premier millionnaire</b><small>Ta récompense, visible ou masquée pour tous.</small></span></h4>
       <p class="info">Ta récompense se voit dans toute l'appli, chez tout le monde. Tu peux la masquer pour tous, et la remettre quand tu veux.</p>
       <div class="chips" id="choix-or"><button class="chip" type="button" data-or="">Visible par tous</button><button class="chip" type="button" data-or="off">Masquée</button></div>
+    </section>
+    <section class="regl rg-bloc rg-connexion" id="regl-connexion" aria-labelledby="rg-t-connexion">
+      <h4 id="rg-t-connexion"><span class="rg-ico" aria-hidden="true">🔐</span><span class="rg-t"><b>Connexion</b><small>Seulement à l'installation : ton fichier et l'accès au Versus.</small></span></h4>
+      <div class="rg-sous" id="regl-moi">
+        <h5 class="rg-st">📁 Mon fichier (privé)</h5>
+        <p class="info">Relie l'onglet Moi à ton fichier « Portefeuille &amp; Épargne » : colle l'adresse de sa web app (finit par /exec) et sa clé. Les deux restent sur cet appareil ; l'onglet Moi lit ton fichier directement, rien ne passe par le fichier Versus partagé.</p>
+        <div class="champ"><label for="moi-api">Adresse de ton fichier</label><input id="moi-api" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec"></div>
+        <div class="champ"><label for="moi-cle">Clé de ton fichier</label><input id="moi-cle" type="password" autocomplete="off" placeholder="Clé d'accès"></div>
+        <div class="btn-row">
+          <button class="btn ghost" type="button" id="moi-enregistrer">Enregistrer</button>
+          <button class="btn ghost" type="button" id="moi-tester">Tester</button>
+          <button class="lien danger" type="button" id="moi-oublier">Déconnecter ce fichier</button>
+        </div>
+        <p class="info" id="moi-etat"></p>
+        <div class="btn-row"><button class="btn ghost" type="button" id="moi-fichier">📁 Mon fichier : valeurs, actifs, alertes</button></div>
+        <div class="btn-row"><button class="btn ghost" type="button" id="moi-tester-versus">🔗 Tester l'envoi du relevé au Versus</button></div>
+        <p class="info" id="moi-versus-etat">Vérifie, sans rien envoyer, que ton fichier pourra transmettre ton relevé de fin de mois.</p>
+        <div id="moi-livrets" hidden>
+          <div class="btn-row"><button class="btn ghost" type="button" id="moi-sync-livrets">🔗 Synchroniser mes livrets</button></div>
+          <p class="info">Récupère tout de suite tes mouvements de Livret A, LDDS et LEP saisis dans le Budget (sinon c'est automatique toutes les heures).</p>
+          <div class="info" id="moi-livrets-etat" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+      <div class="rg-sous" id="regl-acces">
+        <h5 class="rg-st">🔑 Accès au Versus</h5>
+        <div class="champ">
+          <label for="champ-api">Adresse de l'API (web app Apps Script)</label>
+          <input id="champ-api" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec">
+        </div>
+        <div class="btn-row">
+          <button class="btn ghost" type="button" id="enregistrer-api">Enregistrer l'adresse</button>
+          <button class="btn ghost" type="button" id="oublier-cle">Saisir une autre clé</button>
+        </div>
+      </div>
     </section>
     <!-- v21.65 : le bloc 🛠️ Admin (mode, santé, aperçus, outils, accès, archives) est construit ici par js/admin.js, seulement si le serveur donne le rôle admin -->
     <p class="info" id="etat-source"></p>
@@ -228,6 +241,7 @@
 <script src="js/26-file-du-1er.js"></script>
 <script src="js/11-regles.js"></script>
 <script src="js/admin.js"></script>
+<script src="js/reglages.js"></script>
 <script src="js/preparation.js"></script>
 <script src="js/journal.js"></script>
 <script src="js/photo.js"></script>

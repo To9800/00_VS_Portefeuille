@@ -205,3 +205,7 @@ Chaque mois = la bourse (même moteur, même championnat) + la carte 2D d'un nou
 - Même déroulé que le 1/1/2027 (file du 1er : bilan, affichette…), avec le championnat **remis à zéro**.
 - En plus : une diapo/cinématique « Nouvelle année, nouveau championnat » (la carte 2027 se replie, la carte du royaume des champignons se déplie, pilotes avec leur accessoire de tête).
 - Chaque année, la carte de l'année qui finit se replie et la carte de janvier de la nouvelle année se déplie. À faire au moment de brancher 2028 sur le vrai championnat (après les 12 cartes), de façon réutilisable pour 2029 et 2030.
+
+## 🗳️ Vote des jeux préférés (Théo, 09/12/2026)
+- Garder les petites images des jeux des Failles (`img/failles/`) ET des jeux de Noël 2026 (`img/noel/`) pour un futur vote des jeux préférés (même moteur de duels que le vote de Noël et les Awards). Ne jamais les supprimer.
+- Événement du 12 décembre 2027 « Le Miroir » (une seconde chance sur une faille manquée) : à remplacer (tout le monde ouvre chaque jour, il ne servirait à rien). Proposition : un jeu déjà joué revient « en miroir » (écran retourné), seul le meilleur gagne un bonus.

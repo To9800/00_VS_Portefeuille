@@ -146,8 +146,8 @@ Trophées uniques (un seul gagnant au monde, pour toujours), durs à aller cherc
 - **La Remontada des jeux** : passer de dernier à premier du classement 🎮 en un seul mois.
 - **Le Gardien de minuit** : le record de la semaine battu dans la dernière heure (23 h – 23 h 59 du dernier jour).
 
-## 🗳️ Les « Versus Awards » du 15/12/2027 (idée de Théo, 04/12/2026 ; CONSTRUIT en v22.14 pour l'admin, voir la fiche ; reste ci-dessous : récompense et catégories en plus)
-- Le 15 décembre 2027, une annonce s'ouvre : vote pour **la plus belle carte 2D** et **la plus belle carte 3D** de l'année ; résultats dans les Stats après la clôture (le 31).
+## 🗳️ Les « Versus Awards » du 25/12/2027 (date du 15 changée pour le 25 par Théo le 09/12/2026) (idée de Théo, 04/12/2026 ; CONSTRUIT en v22.14 pour l'admin, voir la fiche ; reste ci-dessous : récompense et catégories en plus)
+- Le 25 décembre 2027, une annonce s'ouvre : vote pour **la plus belle carte 2D** et **la plus belle carte 3D** de l'année ; résultats dans les Stats après la clôture (le 31).
 - Proposition de Claude : plutôt qu'une liste de 12 cartes (long, on vote pour la première qu'on voit), un **duel** : deux cartes côte à côte, on touche la préférée, 8 à 10 duels, et ça donne un vrai classement de toutes les cartes.
 - Catégories en plus (3 au plus pour rester court) : 🎮 le petit jeu de l'année, 🏁 la course la plus folle, 🃏 la carte (objet) préférée.
 - Le « plus détaillé » : une seule question libre à la fin (« ce que tu as préféré en 2027 »), en option.

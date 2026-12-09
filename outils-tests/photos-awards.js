@@ -1,4 +1,4 @@
-/* Outil (Théo, 04/12/2026) · 🏆 VERSUS AWARDS : les photos fixes des cartes (2D et 🚁 Hélico 3D) pour les duels du vote du 15/12/2027.
+/* Outil (Théo, 04/12/2026) · 🏆 VERSUS AWARDS : les photos fixes des cartes (2D et 🚁 Hélico 3D) pour les duels du vote du 25/12/2027.
    Des photos plutôt que la 3D en direct : deux cartes côte à côte, dix duels de suite, sans faire chauffer le téléphone.
    Prend chaque circuit de la galerie admin (ouvrirCircuits2027), en 2D puis en 3D, et écrit img/awards/<circuit>-2d.webp et -3d.webp (960 × 600).
    À relancer si une carte change avant décembre 2027. Fausses données (serveur Google intercepté).

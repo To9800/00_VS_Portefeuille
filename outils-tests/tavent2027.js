@@ -312,13 +312,13 @@ const med = l => { const t = l.slice().sort((a, b) => a - b); return t[Math.floo
     await p.click("[data-bafailles]"); await p.waitForSelector(".fa-ov .fa-grille", { timeout: 10000 }); await p.waitForTimeout(400);
     const cal = await p.evaluate(() => ({ titre: document.querySelector(".fa-titre").innerText.replace(/\s+/g, " "), cases: document.querySelectorAll(".fa-c").length, ouv: [...document.querySelectorAll(".fa-c.ouv")].map(c => +c.dataset.fa).sort((a, b) => a - b),
       reveil: !!document.querySelector(".fa-reveil"), roi: /Roi des Failles/i.test(document.querySelector(".fa-roi").innerText), cache: document.body.classList.contains("fa-ouvert") }));
-    ok(/LA GUERRE DES FAILLES/i.test(cal.titre) && cal.cases === 23 && cal.ouv.join() === "1,2,3,5,6,7,9,10,11,13,14,15,17,18,19,21,22,23" && cal.reveil && cal.roi && cal.cache,
-      th + " · le calendrier : titre, 23 portails + le 24 scellé, les 18 jeux prêts ouverts, le Roi des Failles ; la page derrière est retirée de l'affichage", cal);
+    ok(/LA GUERRE DES FAILLES/i.test(cal.titre) && cal.cases === 23 && cal.ouv.filter(n => ![4, 8, 12, 16, 20].includes(n)).join() === "1,2,3,5,6,7,9,10,11,13,14,15,17,18,19,21,22,23" && cal.reveil && cal.roi && cal.cache,
+      th + " · le calendrier : titre, 23 portails + le 24 scellé, les 18 jeux prêts ouverts (+ les 5 événements ⚡, tfailles-evts.js), le Roi des Failles ; la page derrière est retirée de l'affichage", cal);
     const db = await deborde(p); ok(!db.length, th + " · calendrier : rien ne déborde à 390 px", db);
     await capt(p, "calendrier-haut-" + th);
     await p.evaluate(() => document.querySelector(".fa-ov").scrollTo(0, 400)); await p.waitForTimeout(200); await capt(p, "calendrier-grille-" + th);
     await p.evaluate(() => document.querySelector(".fa-ov").scrollTo(0, 99999)); await p.waitForTimeout(200); await capt(p, "calendrier-bas-" + th);
-    const libre = [...Array(23)].map((_, i) => i + 1).find(n => !Object.values(JEUX).includes(n));   // la 1re faille sans jeu (un jour d'événement, tant qu'il n'est pas construit)
+    const libre = [...Array(23)].map((_, i) => i + 1).find(n => !Object.values(JEUX).includes(n) && ![4, 8, 12, 16, 20].includes(n));   // (09/12 : tout est construit sauf le 24 → plus rien à tester ici)   // la 1re faille sans jeu (un jour d'événement, tant qu'il n'est pas construit)
     if (libre) { await p.evaluate(n => document.querySelector('.fa-c[data-fa="' + n + '"]').click(), libre); await p.waitForTimeout(200);
     const tst = await p.evaluate(() => { const t = document.getElementById("toast"); return t ? t.innerText : ""; }); await p.evaluate(() => { const t = document.getElementById("toast"); if (t) t.classList.remove("on", "vu", "show"); });
     ok(!(await p.$(".fa-case")) && /pas encore construite/.test(tst), th + " · une faille pas encore construite (le " + libre + ") ne s'ouvre pas, et le dit", tst); }

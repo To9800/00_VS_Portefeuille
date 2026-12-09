@@ -239,6 +239,9 @@ if (typeof D !== "undefined" && D) majBlocAdmin();   // la copie locale s'est af
 /** 🌀 la guerre des Failles (Avent 2027) : son fichier se charge à la demande (jamais au démarrage, jamais chez un joueur avant son ouverture) */
 function chargerFailles(apres) { try { if (typeof faOuvrir === "function") { apres(); return; } if (window.__faCharge) return; window.__faCharge = true;
   const s = document.createElement("script"); s.src = "js/29-failles.js?v=" + encodeURIComponent((self.VERSUS_VERSION || {}).app || "");
-  s.onload = () => { try { apres(); } catch (e) { console.error(e); } };
-  s.onerror = () => { window.__faCharge = false; try { toast("La guerre des Failles ne répond pas : vérifie ta connexion et réessaie."); } catch (e) { } };
+  const ko = () => { window.__faCharge = false; try { toast("La guerre des Failles ne répond pas : vérifie ta connexion et réessaie."); } catch (e) { } };
+  // ⚡ puis ses 5 événements (js/30-failles-evts.js), juste après
+  s.onload = () => { const s2 = document.createElement("script"); s2.src = "js/30-failles-evts.js?v=" + encodeURIComponent((self.VERSUS_VERSION || {}).app || "");
+    s2.onload = () => { try { apres(); } catch (e) { console.error(e); } }; s2.onerror = ko; document.head.appendChild(s2); };
+  s.onerror = ko;
   document.head.appendChild(s); } catch (e) { /* jamais bloquant */ } }

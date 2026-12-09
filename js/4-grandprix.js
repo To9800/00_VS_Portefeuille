@@ -2422,20 +2422,23 @@ function ouvrirCircuits2027(ci0) {
 }
 /* ---------- 🗺️ 08/12/2026 · ADMIN : les cartes 2D de 2028 (les 12 univers, 09/12 : et l'accessoire de tête de chacun). Le dessin est dans js/cartes-2028.js,
    chargé SEULEMENT ici (après la double sécurité) : aucun joueur ne le télécharge, rien ne change pour 2026-2027. ---------- */
-let CARTES28_CHARGE = null;
+const CARTES_CHARGE = {};
 const MOIS_C28 = ["Janv.", "Févr.", "Mars", "Avr.", "Mai", "Juin", "Juil.", "Août", "Sept.", "Oct.", "Nov.", "Déc."];
-function chargerCartes2028() {
-  if (window.CARTES_2028) return Promise.resolve(true);
-  if (CARTES28_CHARGE) return CARTES28_CHARGE;
+/** 🗺️ 09/12/2026 · les années que montre l'aperçu (sélecteur en haut de la galerie) : chacune a son dessin js/cartes-<an>.js et ses fonds cuits img/cartes/cartes-<an>.js */
+const CARTES_ANS = [2028, 2029];
+function chargerCartesAn(an) {
+  if (window["CARTES_" + an]) return Promise.resolve(true);
+  if (CARTES_CHARGE[an]) return CARTES_CHARGE[an];
   const v = encodeURIComponent(APP_VERSION), charger = src => new Promise((ok, ko) => { const s = document.createElement("script"); s.src = src + "?v=" + v; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
-  return (CARTES28_CHARGE = charger("img/cartes/cartes-2028.js").catch(() => null)   // les fonds cuits (WebP) : sans eux, le dessin se fait sur place
-    .then(() => charger("js/cartes-2028.js")).then(() => !!window.CARTES_2028, () => { CARTES28_CHARGE = null; return false; }));
+  return (CARTES_CHARGE[an] = charger("img/cartes/cartes-" + an + ".js").catch(() => null)   // les fonds cuits (WebP) : sans eux, le dessin se fait sur place
+    .then(() => charger("js/cartes-" + an + ".js")).then(() => !!window["CARTES_" + an], () => { CARTES_CHARGE[an] = null; return false; }));
 }
+function chargerCartes2028() { return chargerCartesAn(2028); }
 /** 🎩 09/12/2026 (Théo : « les accessoires sont trop petits sur les cartes ») · la coiffe de l'univers EN GRAND : sur chaque portrait de la carte
     (elle dépasse un peu du cadre par le haut, jamais sur les yeux ; la petite, dans la tête, est cachée par le CSS) et sur chaque pastille de la course
     (posée sur le rond, au-dessus du numéro). Dessin fixe, posé une fois au montage : rien de plus à calculer pendant la course. */
 function poserCoiffes28(boite, acc, vs) {
-  const svg = boite.querySelector("svg.p2-svg"), C = window.COIFFE_2028; if (!svg || !acc || typeof C !== "function") return;
+  const svg = boite.querySelector("svg.p2-svg"), C = window["COIFFE_20" + String(acc).slice(-2)] || window.COIFFE_2028; if (!svg || !acc || typeof C !== "function") return;
   const NS = "http://www.w3.org/2000/svg", fos = [...svg.querySelectorAll("foreignObject")].filter(f => f.querySelector(".p2-portrait")), der = fos[fos.length - 1];
   fos.slice().reverse().forEach(fo => { const av = fo.querySelector(".av"), c = (av && av.style.getPropertyValue("--c").trim()) || "#888", g = document.createElementNS(NS, "g");
     g.setAttribute("class", "c28-coiffe"); g.setAttribute("transform", "translate(" + fo.getAttribute("x") + " " + fo.getAttribute("y") + ") scale(" + (+fo.getAttribute("width") / 40).toFixed(4) + ")");
@@ -2443,26 +2446,28 @@ function poserCoiffes28(boite, acc, vs) {
   svg.querySelectorAll(".p2-car").forEach((car, i) => { const v = (vs || [])[i], dedans = car.firstElementChild; if (!v || !dedans) return; const g = document.createElementNS(NS, "g");
     g.setAttribute("class", "c28-casq"); g.setAttribute("transform", "translate(0 -5.6) scale(.36)"); g.innerHTML = C(acc, v.couleur, true); dedans.appendChild(g); });
 }
-async function ouvrirCartes2028(id0) {
+async function ouvrirCartes2028(id0, an) {   // an : 2028 par défaut, ou une autre année de CARTES_ANS (déduite aussi de l'id : « cubes29 » → 2029)
+  const anId = id0 ? 2000 + +String(id0).slice(-2) : 0; an = CARTES_ANS.includes(+an) ? +an : CARTES_ANS.includes(anId) ? anId : 2028;
   if (!apercuAutorise()) return;   // double sécurité (en plus du bouton réservé à l'admin)
-  if (!(await chargerCartes2028()) || !window.Piste) { toast("Les cartes 2028 ne se chargent pas : réessaie."); return; }
+  if (!(await chargerCartesAn(an)) || !window.Piste) { toast("Les cartes " + an + " ne se chargent pas : réessaie."); return; }
   if (!apercuAutorise()) return;
-  // 🎭 09/12/2026 · les accessoires de tête des univers 2028 (js/cartes-2028.js) rejoignent ceux du jeu, le temps de l'aperçu (jamais un accessoire existant remplacé)
-  const ACC28 = window.ACCESSOIRES_2028 || {}; Object.keys(ACC28).forEach(k => { if (!ACCESSOIRES_TETE[k]) ACCESSOIRES_TETE[k] = ACC28[k].f; });
-  const L = window.CARTES_2028, prets = L.filter(c => c.id);
+  // 🎭 09/12/2026 · les accessoires de tête des univers de l'année (js/cartes-<an>.js) rejoignent ceux du jeu, le temps de l'aperçu (jamais un accessoire existant remplacé)
+  const ACC28 = window["ACCESSOIRES_" + an] || {}; Object.keys(ACC28).forEach(k => { if (!ACCESSOIRES_TETE[k]) ACCESSOIRES_TETE[k] = ACC28[k].f; });
+  const L = window["CARTES_" + an], prets = L.filter(c => c.id);
   let ci = id0 && prets.some(c => c.id === id0) ? id0 : (prets[0] || {}).id, api = null, essai = 0;
-  const o = document.createElement("div"); o.className = "regles circ-gal c28-gal"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Cartes 2028");
-  o.innerHTML = '<div class="rg-c"><div class="rg-h"><b>🗺️ Cartes 2028 · aperçu admin</b><button class="icon-btn rg-x" type="button" aria-label="Fermer">✕</button></div>' +
+  const o = document.createElement("div"); o.className = "regles circ-gal c28-gal"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Cartes " + an);
+  o.innerHTML = '<div class="rg-c"><div class="rg-h"><b>🗺️ Cartes ' + an + ' · aperçu admin</b><button class="icon-btn rg-x" type="button" aria-label="Fermer">✕</button></div>' +
+    (CARTES_ANS.length > 1 ? '<div class="cg-chips c28-ans">' + CARTES_ANS.map(x => '<button type="button" class="chip" data-c28an="' + x + '" aria-pressed="' + (x === an) + '">' + x + "</button>").join("") + "</div>" : "") +
     '<div class="cg-chips">' + L.map(c => c.id ? '<button type="button" class="chip" data-c28="' + c.id + '">' + c.drap + " " + MOIS_C28[c.mois - 1] + "</button>"
       : '<button type="button" class="chip c28-avenir" disabled>' + MOIS_C28[c.mois - 1] + " · à venir</button>").join("") + "</div>" +
     '<div class="cg-t"></div><p class="c28-txt"></p><div class="cg-vues"><button type="button" class="chip" data-c28-essai>▶ Tour d\'essai</button></div>' +
-    '<div class="cg-scene"></div><div class="c28-acc"></div><p class="info">Aperçu pour toi seul : rien n\'est enregistré ni montré aux joueurs. ' + prets.length + " carte" + (prets.length > 1 ? "s" : "") + " sur 12 dessinées ; carte 2D seulement (2028 n'a plus de 3D).</p></div>";
+    '<div class="cg-scene"></div><div class="c28-acc"></div><p class="info">Aperçu pour toi seul : rien n\'est enregistré ni montré aux joueurs. ' + prets.length + " carte" + (prets.length > 1 ? "s" : "") + " sur 12 dessinées ; carte 2D seulement (plus de 3D dès 2028).</p></div>";
   document.body.appendChild(o);
   const scene = o.querySelector(".cg-scene");
   const monter = () => {
     if (api) { try { api.detruire(); } catch (e) { } api = null; } scene.innerHTML = ""; essai++;
     o.querySelectorAll("[data-c28]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.c28 === ci)));
-    const C = L.find(c => c.id === ci) || {}; o.querySelector(".cg-t").innerHTML = "<b>" + esc((C.drap || "") + " " + (C.nom || "")) + "</b> · " + esc((C.moisNom || "") + " 2028");
+    const C = L.find(c => c.id === ci) || {}; o.querySelector(".cg-t").innerHTML = "<b>" + esc((C.drap || "") + " " + (C.nom || "")) + "</b> · " + esc((C.moisNom || "") + " " + an);
     o.querySelector(".c28-txt").textContent = C.txt || "";
     const boite = document.createElement("div"); boite.className = "cg-rendu"; scene.appendChild(boite);
     const vs = voituresGP(), pts = Object.fromEntries(D.personnes.map(p => [p.nom, 0]));
@@ -2478,6 +2483,7 @@ async function ouvrirCartes2028(id0) {
     if (vb.length === 4 && vb[2] > 0 && vb[3] > 0) { scene.style.aspectRatio = (vb[2] / vb[3]).toFixed(3); if (api && api.redim) requestAnimationFrame(() => { try { api.redim(); } catch (e) { } }); }
   };
   o.querySelectorAll("[data-c28]").forEach(b => b.addEventListener("click", () => { ci = b.dataset.c28; monter(); }));
+  o.querySelectorAll("[data-c28an]").forEach(b => b.addEventListener("click", () => { if (+b.dataset.c28an !== an) { fermer(); ouvrirCartes2028(null, +b.dataset.c28an); } }));   // changer d'année
   o.querySelector("[data-c28-essai]").addEventListener("click", () => {   // un tour d'essai : les pilotes partent de la grille et finissent dans un ordre tiré au hasard
     monter(); const n = essai, noms = D.personnes.map(p => p.nom), de = Object.fromEntries(noms.map(m => [m, 0])), a = Object.fromEntries(noms.map(m => [m, 15 + Math.round(Math.random() * 10)]));
     setTimeout(() => { if (n === essai && api && api.jouer) api.jouer(de, a, 9000); }, 400); });

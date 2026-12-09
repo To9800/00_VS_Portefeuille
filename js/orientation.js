@@ -31,13 +31,9 @@ const ORI_VOIR = 46, ORI_NUM = 38, ORI_GAP_MIN = 2;   // mètres du décor (dist
 const ORI_EXEMPLE = { abudhabi: [[180, 1.5, 300], [400, 1.5, 215], [560, 1.5, 330], [350, 1.5, 455], [262, 1.5, 205], [470, 1.5, 430]] };
 let ORI = null;   // la course en cours : { jeu, circuit, b: [[x,y,z]…], k (prochaine, 0 = n°1), passes: [s…], t0 (ms, horloge de l'appareil), jeton, essai, fin, vus: [] }
 
-/** 09/12 (Théo) : un temps affiché (classement, case, arrivée) à la seconde ; le dixième seulement si un autre coureur a la même seconde
+/** 09/12 (Théo) : un temps affiché (classement, case, arrivée) uniquement à la seconde, même à égalité de seconde
     (le classement, lui, reste calculé au dixième). Le chrono en direct garde ses dixièmes (oriDuree). */
-let ORI_SECONDE_JOUEURS = false;   // false = aperçu admin seul, en attendant l'OK de Théo sur capture
-function oriTempsCourt(s, jeu) { s = Math.max(0, +s || 0); const sec = Math.floor(s);
-  try { if (!ORI_SECONDE_JOUEURS && !(typeof vraiAdmin === "function" && vraiAdmin())) return oriDuree(s); } catch (e) { return oriDuree(s); }
-  try { const l = typeof classementJeuAvent === "function" ? classementJeuAvent(jeu || "orientation") : []; if (l.some(x => typeof x.score === "number" && Math.floor(x.score) === sec && Math.abs(x.score - s) > 1e-6)) return oriDuree(s); } catch (e) { }
-  const m = Math.floor(sec / 60), r = sec - m * 60; return m ? m + " min " + String(r).padStart(2, "0") + " s" : r + " s"; }
+function oriTempsCourt(s) { const sec = Math.floor(Math.max(0, +s || 0)), m = Math.floor(sec / 60), r = sec - m * 60; return m ? m + " min " + String(r).padStart(2, "0") + " s" : r + " s"; }
 function oriDuree(s) { s = Math.max(0, +s || 0); const m = Math.floor(s / 60), r = s - m * 60; return (m ? m + " min " + String(Math.floor(r)).padStart(2, "0") : Math.floor(r)) + "," + Math.floor((r * 10) % 10) + " s"; }
 /** bascule pas encore ouverte (seul l'admin voit la case) : l'admin fait un essai sur les vraies balises, rien n'est envoyé ni compté */
 function oriFermee(jeu) { const P = ORI_PARCOURS[jeu]; return !!(P && P.caseAvent && typeof aventNouveauOuvert === "function" && !aventNouveauOuvert(P.caseAvent)); }

@@ -1197,7 +1197,7 @@
       pts: polyg([[40, 206], [320, 206], [324, 132], [262, 122], [236, 40], [124, 40], [98, 122], [36, 132]], 18), peindre: peindreJapon },
     { mois: 6, id: "foot28", nom: "La Coupe du monde de foot", drap: "⚽", txt: "Soir de finale dans le grand stade : la piste rouge fait le tour de la pelouse, la coupe brille et l'écran géant annonce l'équipe.",
       pts: polyg(ovale(40, 62, 320, 200, 52), 6), peindre: peindreFoot },
-    { mois: 7, id: "velo28", nom: "La Grande Boucle", drap: "🚴", txt: "Le tour de France à vélo : la route grimpe au col en lacets, au-dessus des tournesols ; cinq maillots sèchent sur le fil.",
+    { mois: 7, id: "velo28", nom: "Le Tour de France", drap: "🚴", txt: "La Grande Boucle à vélo : la route grimpe au col en lacets, au-dessus des tournesols ; cinq maillots sèchent sur le fil.",
       pts: polyg([[36, 206], [324, 206], [324, 132], [272, 132], [244, 104], [268, 90], [226, 66], [186, 42], [150, 62], [112, 104], [80, 132], [36, 132]], 10), peindre: peindreVelo },
     { mois: 8, id: "pirates28", nom: "Les pirates des Caraïbes", drap: "🏴‍☠️", txt: "Mer turquoise, coffre au trésor et perroquet : le ponton fait le tour du trois-mâts, cinq pilotes guettent par les hublots.",
       pts: polyg([[40, 204], [180, 214], [320, 204], [326, 124], [300, 50], [180, 38], [60, 50], [34, 124]], 30), peindre: peindrePirates },
@@ -1223,58 +1223,74 @@
      même format que ACCESSOIRES_TETE : f(c = couleur du pilote, ch = cheveux, u = identifiant unique) → { fond?, cache?, dessus }.
      Tout reste dans le cercle de la tête (rayon 20 autour de 20,20) pour ne pas être coupé ; rien ne cache les yeux ni la bouche.
      L'aperçu admin les ajoute à ACCESSOIRES_TETE à l'ouverture ; aucun joueur ne les télécharge.
+     09/12/2026 (Théo : « trop petits sur les cartes ») · chaque accessoire est rangé en deux : ce qui colle au visage (reste : pans, joues, boucle d'oreille…)
+     et la COIFFE (parts : le chapeau, les cornes…), chacune avec son point d'appui a (le bas de la coiffe, sur la tête) et son agrandissement s.
+     Sur les portraits des cartes et sur les pastilles de la course, l'aperçu dessine la coiffe EN GRAND par-dessus le cadre (window.COIFFE_2028) :
+     elle s'agrandit autour de son point d'appui, donc elle monte au-dessus de la tête et ne descend jamais sur les yeux.
      ===================================================================== */
   const MIROIR = x => `<g transform="matrix(-1 0 0 1 40 0)">${x}</g>`;
-  window.ACCESSOIRES_2028 = {
+  const ACC = {
     // janvier · le chapeau-champignon rouge à pois blancs
-    royaume28: { nom: "le chapeau-champignon", f: () => ({ dessus: '<path d="M8.4 11.8C8.2 4.2 13.6 .6 20 .6S31.8 4.2 31.6 11.8Q20 9.2 8.4 11.8Z" fill="#E8302A" stroke="#7A1010" stroke-width=".6"/>' +
+    royaume28: { nom: "le chapeau-champignon", parts: [{ a: [20, 12.6], s: 1.9, d: () => '<path d="M8.4 11.8C8.2 4.2 13.6 .6 20 .6S31.8 4.2 31.6 11.8Q20 9.2 8.4 11.8Z" fill="#E8302A" stroke="#7A1010" stroke-width=".6"/>' +
       [[15, 5, 2.3], [22.6, 3.4, 1.9], [27.2, 7.8, 1.7], [11.8, 8.6, 1.5], [19.6, 8.4, 1.4]].map(([x, y, R]) => `<ellipse cx="${x}" cy="${y}" rx="${R}" ry="${(R * .85).toFixed(2)}" fill="#FFF8EC" stroke="#7A1010" stroke-width=".3"/>`).join("") +
-      '<path d="M8.4 11.8Q20 9.2 31.6 11.8Q20 14 8.4 11.8Z" fill="#F6E6C4" stroke="#B8956A" stroke-width=".4"/><path d="M12 6.2Q14 3.2 17.6 2.2" stroke="#FFFFFF" stroke-width=".8" fill="none" opacity=".55" stroke-linecap="round"/>' }) },
-    // février · le némès rayé bleu et or, et le petit serpent d'or sur le front
-    egypte28: { nom: "le némès du pharaon", f: () => { const pan = '<path d="M11.4 12.8L9 29.6H13.6L13.2 14.2Z" fill="#F2BE3A" stroke="#6A4A10" stroke-width=".45"/><path d="M10.6 17.4H13.3M10.1 21.4H13.4M9.6 25.4H13.5" stroke="#2A4A9A" stroke-width="1.5"/>';
-      return { cache: true, dessus: '<path d="M10.4 13.2C10 6.4 14.4 3.2 20 3.2S30 6.4 29.6 13.2C26.4 11.4 13.6 11.4 10.4 13.2Z" fill="#F2BE3A" stroke="#6A4A10" stroke-width=".5"/>' +
-        '<path d="M11.2 9.8C14.6 7.6 25.4 7.6 28.8 9.8M12.6 6.6C15.6 4.8 24.4 4.8 27.4 6.6" stroke="#2A4A9A" stroke-width="1.4" fill="none"/>' + pan + MIROIR(pan) +
-        '<path d="M10.6 12.8C14 11 26 11 29.4 12.8L29.4 14.4C26 12.6 14 12.6 10.6 14.4Z" fill="#2A4A9A"/><path d="M19.2 12.4C19 10.4 19.6 9.4 20.6 9.6C21.4 9.8 21.2 11 20.6 12.4Z" fill="#F2BE3A" stroke="#6A4A10" stroke-width=".35"/>' }; } },
-    // mars · le serre-tête à cornes de monstre et son œil sur ressort
-    monstres28: { nom: "les cornes de monstre", f: () => { const corne = '<path d="M13.4 8C11.8 5.4 12.2 2.8 13.9 1.8C14.2 4 15.2 5.4 16.6 6.4Z" fill="#9A5AF0" stroke="#1E1030" stroke-width=".5"/><path d="M13.6 6.4Q13.2 4.6 13.9 3.2" stroke="#E0C8FF" stroke-width=".5" fill="none"/>';
-      return { dessus: '<path d="M11 13.6C11.4 6.6 15 4.6 20 4.6S28.6 6.6 29 13.6" fill="none" stroke="#3A2470" stroke-width="1.5"/>' + corne + MIROIR(corne) +
-        '<path d="M20 4.8Q18.8 4 20 3.2Q21.2 2.4 20 1.8" fill="none" stroke="#3A2470" stroke-width=".6"/><circle cx="20" cy="2.6" r="2" fill="#FFFFFF" stroke="#1E1030" stroke-width=".45"/><circle cx="20.4" cy="2.8" r=".9" fill="#2EB85A"/><circle cx="20.5" cy="2.9" r=".42" fill="#1E1030"/>' }; } },
+      '<path d="M8.4 11.8Q20 9.2 31.6 11.8Q20 14 8.4 11.8Z" fill="#F6E6C4" stroke="#B8956A" stroke-width=".4"/><path d="M12 6.2Q14 3.2 17.6 2.2" stroke="#FFFFFF" stroke-width=".8" fill="none" opacity=".55" stroke-linecap="round"/>' }] },
+    // février · le némès rayé bleu et or, et le petit serpent d'or sur le front (les pans restent le long du visage)
+    egypte28: { nom: "le némès du pharaon", cache: true, reste: () => { const pan = '<path d="M11.4 12.8L9 29.6H13.6L13.2 14.2Z" fill="#F2BE3A" stroke="#6A4A10" stroke-width=".45"/><path d="M10.6 17.4H13.3M10.1 21.4H13.4M9.6 25.4H13.5" stroke="#2A4A9A" stroke-width="1.5"/>'; return pan + MIROIR(pan); },
+      parts: [{ a: [20, 14.2], s: 1.9, d: () => '<path d="M10.4 13.2C10 6.4 14.4 3.2 20 3.2S30 6.4 29.6 13.2C26.4 11.4 13.6 11.4 10.4 13.2Z" fill="#F2BE3A" stroke="#6A4A10" stroke-width=".5"/>' +
+        '<path d="M11.2 9.8C14.6 7.6 25.4 7.6 28.8 9.8M12.6 6.6C15.6 4.8 24.4 4.8 27.4 6.6" stroke="#2A4A9A" stroke-width="1.4" fill="none"/>' +
+        '<path d="M10.6 12.8C14 11 26 11 29.4 12.8L29.4 14.4C26 12.6 14 12.6 10.6 14.4Z" fill="#2A4A9A"/><path d="M19.2 12.4C19 10.4 19.6 9.4 20.6 9.6C21.4 9.8 21.2 11 20.6 12.4Z" fill="#F2BE3A" stroke="#6A4A10" stroke-width=".35"/>' }] },
+    // mars · le serre-tête à cornes de monstre et son œil sur ressort (en grand : les cornes et l'œil)
+    monstres28: { nom: "les cornes de monstre", reste: () => '<path d="M11 13.6C11.4 6.6 15 4.6 20 4.6S28.6 6.6 29 13.6" fill="none" stroke="#3A2470" stroke-width="1.5"/>',
+      parts: [{ a: [20, 6.6], s: 2.2, d: () => { const corne = '<path d="M13.4 8C11.8 5.4 12.2 2.8 13.9 1.8C14.2 4 15.2 5.4 16.6 6.4Z" fill="#9A5AF0" stroke="#1E1030" stroke-width=".5"/><path d="M13.6 6.4Q13.2 4.6 13.9 3.2" stroke="#E0C8FF" stroke-width=".5" fill="none"/>';
+        return corne + MIROIR(corne) + '<path d="M20 4.8Q18.8 4 20 3.2Q21.2 2.4 20 1.8" fill="none" stroke="#3A2470" stroke-width=".6"/><circle cx="20" cy="2.6" r="2" fill="#FFFFFF" stroke="#1E1030" stroke-width=".45"/><circle cx="20.4" cy="2.8" r=".9" fill="#2EB85A"/><circle cx="20.5" cy="2.9" r=".42" fill="#1E1030"/>'; } }] },
     // avril · la capuche de petit dinosaure (crête orange, dents blanches)
-    dinos28: { nom: "la capuche de dinosaure", f: () => ({ cache: true, fond: '<path d="M8.6 30C7.6 16 10 4.6 20 3.6C30 4.6 32.4 16 31.4 30Z" fill="#3E9A6A"/>',
-      dessus: '<path d="M14 4.6L15.8 .9L17.4 4ZM18.4 3.6L20 .2L21.6 3.6ZM22.6 4L24.2 .9L26 4.6Z" fill="#FF9A3A" stroke="#7A3A0A" stroke-width=".45" stroke-linejoin="round"/>' +
+    dinos28: { nom: "la capuche de dinosaure", cache: true, fond: '<path d="M8.6 30C7.6 16 10 4.6 20 3.6C30 4.6 32.4 16 31.4 30Z" fill="#3E9A6A"/>',
+      parts: [{ a: [20, 13], s: 1.7, d: () => '<path d="M14 4.6L15.8 .9L17.4 4ZM18.4 3.6L20 .2L21.6 3.6ZM22.6 4L24.2 .9L26 4.6Z" fill="#FF9A3A" stroke="#7A3A0A" stroke-width=".45" stroke-linejoin="round"/>' +
         '<path d="M9.4 17.4C9.6 8.2 14 3.8 20 3.8S30.4 8.2 30.6 17.4C29.4 12.8 26 10.6 20 10.6S10.6 12.8 9.4 17.4Z" fill="#5ACB7A" stroke="#1E5A30" stroke-width=".5"/>' +
-        '<path d="M13.4 12.2L14.4 14L15.4 11.6ZM18.6 10.8L19.6 12.8L20.6 10.8ZM24.4 11.6L25.4 14L26.4 12.2Z" fill="#FFFFFF" stroke="#1E5A30" stroke-width=".3"/><circle cx="14.6" cy="6.6" r=".9" fill="#2E8A4E"/><circle cx="25.2" cy="7" r=".8" fill="#2E8A4E"/><circle cx="20" cy="5.6" r=".7" fill="#2E8A4E"/>' }) },
-    // mai · le casque de samouraï laqué, son croissant d'or
-    japon28: { nom: "le casque de samouraï", f: () => { const cote = '<path d="M10 13.8L8 21.4L11.6 20.6L12 15Z" fill="#2A2A3A" stroke="#000" stroke-width=".4"/><path d="M9.6 16.4L11.8 16M9 18.8L11.6 18.4" stroke="#C8302A" stroke-width=".7"/>', corne = '<path d="M17.8 5.6C14.6 5 12.6 3.6 12.6 2.2C14.4 3.4 16.4 3.8 18.4 4.2Z" fill="#F2C43C" stroke="#8A5A0A" stroke-width=".4"/>';
-      return { cache: true, dessus: '<path d="M10.6 13.6C10 6.2 14.4 3.4 20 3.4S30 6.2 29.4 13.6Z" fill="#2A2A3A" stroke="#000" stroke-width=".5"/><path d="M13 6.4C15 4.8 17 4.4 19 4.3" stroke="#6A6A80" stroke-width=".7" fill="none" stroke-linecap="round"/>' + cote + MIROIR(cote) +
-        '<path d="M9.2 13.2H30.8L30 15H10Z" fill="#A81E22" stroke="#000" stroke-width=".4"/>' + corne + MIROIR(corne) + '<circle cx="20" cy="5.8" r="1.7" fill="#F2C43C" stroke="#8A5A0A" stroke-width=".4"/>' }; } },
-    // juin · le bandeau et les joues peintes du supporter (à sa couleur), un petit ballon
-    foot28: { nom: "la tenue de supporter", f: c => ({ dessus: '<path d="M11 10.8C14.4 8.6 25.6 8.6 29 10.8L29 13C25.6 10.8 14.4 10.8 11 13Z" fill="#FFFFFF" stroke="#8A8A94" stroke-width=".4"/><path d="M11 11.7C14.4 9.5 25.6 9.5 29 11.7" stroke="' + c + '" stroke-width=".9" fill="none"/>' +
-      '<path d="M13.2 19.8L16.4 19.2M13.4 21.4L16.6 20.8M26.8 19.8L23.6 19.2M26.6 21.4L23.4 20.8" stroke="' + c + '" stroke-width="1.1" stroke-linecap="round"/>' +
-      '<circle cx="29.2" cy="10" r="2.4" fill="#FFFFFF" stroke="#14161A" stroke-width=".4"/><path d="M29.2 8.9L30.2 9.6L29.8 10.8H28.6L28.2 9.6Z" fill="#14161A"/>' }) },
+        '<path d="M13.4 12.2L14.4 14L15.4 11.6ZM18.6 10.8L19.6 12.8L20.6 10.8ZM24.4 11.6L25.4 14L26.4 12.2Z" fill="#FFFFFF" stroke="#1E5A30" stroke-width=".3"/><circle cx="14.6" cy="6.6" r=".9" fill="#2E8A4E"/><circle cx="25.2" cy="7" r=".8" fill="#2E8A4E"/><circle cx="20" cy="5.6" r=".7" fill="#2E8A4E"/>' }] },
+    // mai · le casque de samouraï laqué, son croissant d'or (les protège-joues restent le long du visage)
+    japon28: { nom: "le casque de samouraï", cache: true, reste: () => { const cote = '<path d="M10 13.8L8 21.4L11.6 20.6L12 15Z" fill="#2A2A3A" stroke="#000" stroke-width=".4"/><path d="M9.6 16.4L11.8 16M9 18.8L11.6 18.4" stroke="#C8302A" stroke-width=".7"/>'; return cote + MIROIR(cote); },
+      parts: [{ a: [20, 15], s: 1.85, d: () => { const corne = '<path d="M17.8 5.6C14.6 5 12.6 3.6 12.6 2.2C14.4 3.4 16.4 3.8 18.4 4.2Z" fill="#F2C43C" stroke="#8A5A0A" stroke-width=".4"/>';
+        return '<path d="M10.6 13.6C10 6.2 14.4 3.4 20 3.4S30 6.2 29.4 13.6Z" fill="#2A2A3A" stroke="#000" stroke-width=".5"/><path d="M13 6.4C15 4.8 17 4.4 19 4.3" stroke="#6A6A80" stroke-width=".7" fill="none" stroke-linecap="round"/>' +
+          '<path d="M9.2 13.2H30.8L30 15H10Z" fill="#A81E22" stroke="#000" stroke-width=".4"/>' + corne + MIROIR(corne) + '<circle cx="20" cy="5.8" r="1.7" fill="#F2C43C" stroke="#8A5A0A" stroke-width=".4"/>'; } }] },
+    // juin · le bandeau et les joues peintes du supporter (à sa couleur) ; en grand : le ballon posé sur la tête
+    foot28: { nom: "la tenue de supporter", reste: c => '<path d="M11 10.8C14.4 8.6 25.6 8.6 29 10.8L29 13C25.6 10.8 14.4 10.8 11 13Z" fill="#FFFFFF" stroke="#8A8A94" stroke-width=".4"/><path d="M11 11.7C14.4 9.5 25.6 9.5 29 11.7" stroke="' + c + '" stroke-width=".9" fill="none"/>' +
+      '<path d="M13.2 19.8L16.4 19.2M13.4 21.4L16.6 20.8M26.8 19.8L23.6 19.2M26.6 21.4L23.4 20.8" stroke="' + c + '" stroke-width="1.1" stroke-linecap="round"/>',
+      parts: [{ a: [29.2, 12.4], s: 5.6, d: () => '<circle cx="29.2" cy="10" r="2.4" fill="#FFFFFF" stroke="#14161A" stroke-width=".4"/><path d="M29.2 8.9L30.2 9.6L29.8 10.8H28.6L28.2 9.6Z" fill="#14161A"/>' +
+        '<path d="M29.2 8.9V7.6M30.2 9.6L31.5 9.2M29.8 10.8L30.6 11.9M28.6 10.8L27.8 11.9M28.2 9.6L26.9 9.2" stroke="#14161A" stroke-width=".25"/>' }] },
     // juillet · la casquette de cycliste à sa couleur, visière relevée
-    velo28: { nom: "la casquette de cycliste", f: c => ({ cache: true, dessus: '<path d="M11 12.8C10.6 6.6 14.6 4 20 4S29.4 6.6 29 12.8C25.4 11.4 14.6 11.4 11 12.8Z" fill="' + c + '" stroke="rgba(0,0,0,.45)" stroke-width=".5"/>' +
-      '<path d="M15.4 5.4V11.6M20 4.2V11.2M24.6 5.4V11.6" stroke="#FFFFFF" stroke-width="1.1"/><path d="M14.2 11.6L15.2 7.6Q20 6.4 24.8 7.6L25.8 11.6Q20 10.2 14.2 11.6Z" fill="#FFFFFF" stroke="rgba(0,0,0,.45)" stroke-width=".45"/><path d="M16.6 9.6H23.4" stroke="' + c + '" stroke-width=".9"/>' }) },
-    // août · le bandana de pirate (rouge à pois blancs, nœud sur le côté) et l'anneau d'or à l'oreille
-    pirates28: { nom: "le bandana de pirate", f: () => ({ cache: true, dessus: '<path d="M10.6 14.2C10.2 7 14.6 3.6 20 3.6S29.8 7 29.4 14.2C26 12 14 12 10.6 14.2Z" fill="#D8302A" stroke="#6A1010" stroke-width=".5"/>' +
-      [[14.6, 7.6], [19.4, 5.6], [24.6, 7.2], [17, 10.6], [22.8, 10.4], [27.4, 11.2], [12.6, 11.4]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".85" fill="#FFFFFF"/>`).join("") +
-      '<path d="M28.6 12.2L33.2 15.4L31.6 17.6ZM29 13.2L31.8 19.4L29.8 19.8Z" fill="#D8302A" stroke="#6A1010" stroke-width=".45"/><circle cx="29.4" cy="12.6" r="1.3" fill="#B8201A" stroke="#6A1010" stroke-width=".4"/>' +
-      '<circle cx="11.8" cy="21.2" r="1.3" fill="none" stroke="#F2C43C" stroke-width=".7"/>' }) },
+    velo28: { nom: "la casquette de cycliste", cache: true, parts: [{ a: [20, 12.8], s: 2, d: c => '<path d="M11 12.8C10.6 6.6 14.6 4 20 4S29.4 6.6 29 12.8C25.4 11.4 14.6 11.4 11 12.8Z" fill="' + c + '" stroke="rgba(0,0,0,.45)" stroke-width=".5"/>' +
+      '<path d="M15.4 5.4V11.6M20 4.2V11.2M24.6 5.4V11.6" stroke="#FFFFFF" stroke-width="1.1"/><path d="M14.2 11.6L15.2 7.6Q20 6.4 24.8 7.6L25.8 11.6Q20 10.2 14.2 11.6Z" fill="#FFFFFF" stroke="rgba(0,0,0,.45)" stroke-width=".45"/><path d="M16.6 9.6H23.4" stroke="' + c + '" stroke-width=".9"/>' }] },
+    // août · le bandana de pirate (rouge à pois blancs, nœud et pans qui flottent sur le côté) et l'anneau d'or à l'oreille
+    pirates28: { nom: "le bandana de pirate", cache: true, reste: () => '<circle cx="11.8" cy="21.2" r="1.3" fill="none" stroke="#F2C43C" stroke-width=".7"/>',
+      parts: [{ a: [20, 13.6], s: 1.85, d: () => '<path d="M10.6 14.2C10.2 7 14.6 3.6 20 3.6S29.8 7 29.4 14.2C26 12 14 12 10.6 14.2Z" fill="#D8302A" stroke="#6A1010" stroke-width=".5"/>' +
+        [[14.6, 7.6], [19.4, 5.6], [24.6, 7.2], [17, 10.6], [22.8, 10.4], [27.4, 11.2], [12.6, 11.4]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".85" fill="#FFFFFF"/>`).join("") +
+        '<path class="acc28-pans" d="M28.6 12.2L33.2 15.4L31.6 17.6ZM29 13.2L31.8 19.4L29.8 19.8Z" fill="#D8302A" stroke="#6A1010" stroke-width=".45"/><circle cx="29.4" cy="12.6" r="1.3" fill="#B8201A" stroke="#6A1010" stroke-width=".4"/>' }] },
     // septembre · la crête de rockeur à sa couleur, et un anneau d'argent
-    rock28: { nom: "la crête de rockeur", f: c => ({ dessus: '<path d="M15.8 10.2L14.8 3.2L17.4 6L18.2 1.2L20.2 5L21.6 .8L22.6 5.4L25 2.4L24.4 10.2Q20 8.8 15.8 10.2Z" fill="' + c + '" stroke="rgba(0,0,0,.55)" stroke-width=".5" stroke-linejoin="round"/>' +
-      '<path d="M17.6 8.6L17.8 5M20.8 8L21.4 3.4" stroke="#FFFFFF" stroke-width=".5" opacity=".5"/><circle cx="28.2" cy="21" r="1.2" fill="none" stroke="#D0D4DC" stroke-width=".7"/>' }) },
-    // octobre · la lampe frontale du chasseur… et un petit fantôme (inventé) sur l'épaule
-    fantomes28: { nom: "la lampe frontale", f: () => ({ dessus: '<path d="M10.8 11.8C14.4 9.6 25.6 9.6 29.2 11.8L29.2 13.6C25.6 11.4 14.4 11.4 10.8 13.6Z" fill="#2A2A3A"/>' +
-      '<rect x="16.6" y="7.4" width="6.8" height="5" rx="1.2" fill="#3A3A48" stroke="#14141E" stroke-width=".4"/><circle cx="20" cy="9.9" r="4.4" fill="#FFF6A0" opacity=".35"/><circle cx="20" cy="9.9" r="1.9" fill="#FFF6A0" stroke="#C8B040" stroke-width=".4"/>' +
-      '<path d="M30.8 24.4C33 24.4 33.8 26.4 33.6 28.4C33.4 30 32.8 31 34.4 31.6C32.6 32.4 30.6 32 29.8 30.6C28.8 29 28.6 24.4 30.8 24.4Z" fill="#F4F8FF" stroke="#6A7A9A" stroke-width=".4"/><circle cx="30.4" cy="27" r=".45" fill="#14141E"/><circle cx="32.2" cy="27" r=".45" fill="#14141E"/>' }) },
+    rock28: { nom: "la crête de rockeur", reste: () => '<circle cx="28.2" cy="21" r="1.2" fill="none" stroke="#D0D4DC" stroke-width=".7"/>',
+      parts: [{ a: [20, 9.8], s: 3, d: c => '<path d="M15.8 10.2L14.8 3.2L17.4 6L18.2 1.2L20.2 5L21.6 .8L22.6 5.4L25 2.4L24.4 10.2Q20 8.8 15.8 10.2Z" fill="' + c + '" stroke="rgba(0,0,0,.55)" stroke-width=".5" stroke-linejoin="round"/>' +
+        '<path d="M17.6 8.6L17.8 5M20.8 8L21.4 3.4" stroke="#FFFFFF" stroke-width=".5" opacity=".5"/>' }] },
+    // octobre · la lampe frontale du chasseur… et un petit fantôme (inventé) sur l'épaule ; en grand : la lampe et le fantôme
+    fantomes28: { nom: "la lampe frontale", reste: () => '<path d="M10.8 11.8C14.4 9.6 25.6 9.6 29.2 11.8L29.2 13.6C25.6 11.4 14.4 11.4 10.8 13.6Z" fill="#2A2A3A"/>',
+      parts: [{ a: [20, 12.2], s: 3, d: () => '<rect x="16.6" y="7.4" width="6.8" height="5" rx="1.2" fill="#3A3A48" stroke="#14141E" stroke-width=".4"/><circle class="acc28-lueur" cx="20" cy="9.9" r="3.3" fill="#FFF6A0" opacity=".4"/><circle cx="20" cy="9.9" r="1.9" fill="#FFF6A0" stroke="#C8B040" stroke-width=".4"/>' },
+        { a: [31.2, 31.4], s: 2.2, d: () => '<path d="M30.8 24.4C33 24.4 33.8 26.4 33.6 28.4C33.4 30 32.8 31 34.4 31.6C32.6 32.4 30.6 32 29.8 30.6C28.8 29 28.6 24.4 30.8 24.4Z" fill="#F4F8FF" stroke="#6A7A9A" stroke-width=".4"/><circle cx="30.4" cy="27" r=".45" fill="#14141E"/><circle cx="32.2" cy="27" r=".45" fill="#14141E"/>' }] },
     // novembre · la petite créature-nuage (inventée) qui dort sur la tête, sa pousse de feuille
-    poche28: { nom: "la créature-nuage", f: () => ({ dessus: '<circle cx="16.2" cy="7" r="3.1" fill="#CFEFFF" stroke="#3A7AA8" stroke-width=".5"/><circle cx="23.8" cy="7" r="3.1" fill="#CFEFFF" stroke="#3A7AA8" stroke-width=".5"/><circle cx="20" cy="5.6" r="4.3" fill="#CFEFFF" stroke="#3A7AA8" stroke-width=".5"/>' +
+    poche28: { nom: "la créature-nuage", parts: [{ a: [20, 9.6], s: 2.6, d: () => '<circle cx="16.2" cy="7" r="3.1" fill="#CFEFFF" stroke="#3A7AA8" stroke-width=".5"/><circle cx="23.8" cy="7" r="3.1" fill="#CFEFFF" stroke="#3A7AA8" stroke-width=".5"/><circle cx="20" cy="5.6" r="4.3" fill="#CFEFFF" stroke="#3A7AA8" stroke-width=".5"/>' +
       '<path d="M14.6 8.4Q20 10.4 25.4 8.4" fill="#CFEFFF"/><path d="M18 6q.8 .9 1.6 0M20.6 6q.8 .9 1.6 0" stroke="#1A3A5A" stroke-width=".5" fill="none" stroke-linecap="round"/><circle cx="17.4" cy="7.4" r=".7" fill="#FF9AB8" opacity=".7"/><circle cx="22.8" cy="7.4" r=".7" fill="#FF9AB8" opacity=".7"/>' +
-      '<path d="M20 1.4V2.4M20 1.6Q22 .2 23.6 1.2Q22 2.8 20 1.6Z" stroke="#2E8A3A" stroke-width=".4" fill="#5ACB4A"/>' }) },
-    // décembre · le casque viking à cornes, son nasal
-    vikings28: { nom: "le casque à cornes", f: () => { const corne = '<path d="M11.2 10C8.4 9.6 6.8 7.8 7.2 5.4C8.4 7 9.8 7.4 11.8 7.4Z" fill="#F4ECD0" stroke="#8A7A5A" stroke-width=".5"/><path d="M8.4 7.6L9.6 7.2M9.6 8.6L10.6 8" stroke="#C8B890" stroke-width=".4"/>';
-      return { cache: true, dessus: corne + MIROIR(corne) + '<path d="M10.8 13.6C10.4 6.4 14.6 3.4 20 3.4S29.6 6.4 29.2 13.6Z" fill="#9AA4B0" stroke="#3A4450" stroke-width=".5"/><path d="M20 3.6V12.4" stroke="#6A747E" stroke-width="1.2"/><path d="M13.2 6.6Q15.4 4.6 18 4.2" stroke="#E0E6EE" stroke-width=".7" fill="none" stroke-linecap="round"/>' +
-        '<path d="M10.4 12.4H29.6V14.2H10.4Z" fill="#6A747E" stroke="#3A4450" stroke-width=".4"/>' + [12.6, 16.2, 23.8, 27.4].map(x => `<circle cx="${x}" cy="13.3" r=".45" fill="#D0D6DE"/>`).join("") +
-        '<path d="M19 14H21V18.4L20 19.4L19 18.4Z" fill="#9AA4B0" stroke="#3A4450" stroke-width=".4"/>' }; } }
+      '<path d="M20 1.4V2.4M20 1.6Q22 .2 23.6 1.2Q22 2.8 20 1.6Z" stroke="#2E8A3A" stroke-width=".4" fill="#5ACB4A"/>' }] },
+    // décembre · le casque viking à cornes (le nasal reste sur le nez)
+    vikings28: { nom: "le casque à cornes", cache: true, reste: () => '<path d="M19 14H21V18.4L20 19.4L19 18.4Z" fill="#9AA4B0" stroke="#3A4450" stroke-width=".4"/>',
+      parts: [{ a: [20, 14.2], s: 1.85, d: () => { const corne = '<path d="M11.2 10C8.4 9.6 6.8 7.8 7.2 5.4C8.4 7 9.8 7.4 11.8 7.4Z" fill="#F4ECD0" stroke="#8A7A5A" stroke-width=".5"/><path d="M8.4 7.6L9.6 7.2M9.6 8.6L10.6 8" stroke="#C8B890" stroke-width=".4"/>';
+        return corne + MIROIR(corne) + '<path d="M10.8 13.6C10.4 6.4 14.6 3.4 20 3.4S29.6 6.4 29.2 13.6Z" fill="#9AA4B0" stroke="#3A4450" stroke-width=".5"/><path d="M20 3.6V12.4" stroke="#6A747E" stroke-width="1.2"/><path d="M13.2 6.6Q15.4 4.6 18 4.2" stroke="#E0E6EE" stroke-width=".7" fill="none" stroke-linecap="round"/>' +
+          '<path d="M10.4 12.4H29.6V14.2H10.4Z" fill="#6A747E" stroke="#3A4450" stroke-width=".4"/>' + [12.6, 16.2, 23.8, 27.4].map(x => `<circle cx="${x}" cy="13.3" r=".45" fill="#D0D6DE"/>`).join(""); } }] }
   };
+  /** l'accessoire complet, en petit, dans la tête (format de ACCESSOIRES_TETE) : ce qui colle au visage, puis la coiffe (marquée acc28-cf : sur les cartes, elle est redessinée en grand) */
+  window.ACCESSOIRES_2028 = Object.fromEntries(Object.entries(ACC).map(([k, A]) => [k, { nom: A.nom, parts: A.parts,
+    f: c => ({ fond: A.fond, cache: !!A.cache, dessus: (A.reste ? A.reste(c) : "") + '<g class="acc28-cf">' + A.parts.map(P => P.d(c)).join("") + "</g>" }) }]));
+  /** 🎩 la coiffe EN GRAND, pour un cadre rond de 40 × 40 (le repère de la tête) : chaque partie grandit autour de son point d'appui ; dessous, sa silhouette
+      sombre un peu plus épaisse (le contour qui la détache de n'importe quel décor, sans flou ni ombre). mini = pastille de la course : la coiffe seule, posée sur le rond. */
+  window.COIFFE_2028 = (k, c, mini) => { const A = ACC[k]; if (!A) return "";
+    const g = P => { const [x, y] = P.a, s = mini ? P.s * .9 : P.s; return '<g transform="translate(' + x + " " + y + ") scale(" + s + ") translate(" + (-x) + " " + (-y) + ')">' + P.d(c) + "</g>"; };
+    const tout = (mini ? A.parts.slice(0, 1) : A.parts).map(g).join(""), o = '<g class="c28-cf-ombre">' + tout + "</g>" + tout;
+    return mini ? '<g transform="translate(' + (-A.parts[0].a[0]) + " " + (-A.parts[0].a[1]) + ')">' + o + "</g>" : o; };   // mini : l'origine est le point d'appui de la coiffe
 })();

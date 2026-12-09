@@ -35,7 +35,7 @@ async function ouvrir(b, quand, o) {
     localStorage.setItem("versus.exclVus", "[]"); localStorage.setItem("versus.deJanvier", "1"); localStorage.setItem("versus.feteChauffe", "202612"); localStorage.setItem("versus.aideVisite", "1"); localStorage.setItem("versus.portraitOu", "1"); });
   await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(1200);
   await p.evaluate(() => document.querySelectorAll(".revel, .regles, .tuto, .bulle-portrait, .ba, .ere-voile, .f1-file, .bulle-nouv").forEach(x => x.remove()));
-  if (!o.verrou) await p.evaluate(() => { ACC_PROFIL_JOUEURS = true; });   // le test vérifie la rubrique telle que les joueurs l'auront
+  await p.evaluate(v => { ACC_PROFIL_JOUEURS = !v; RACC_ACC_JOUEURS = !v; }, !!o.verrou);   // le test vérifie la rubrique telle que les joueurs l'auront
   return { p, ctx, err, envois };
 }
 /** enlève les fenêtres qui s'ouvrent toutes seules (révélations, bulles) avant une capture */
@@ -130,6 +130,20 @@ const rubrique = p => p.evaluate(() => { const r = document.querySelector(".regl
   const fut = await M.p.evaluate(() => { D.ecurie["Nicolas"].equip.accessoire = "anneau"; return [equipDe("Nicolas").accessoire, avatar("Nicolas")]; });
   ok(fut[0] === "" && (await accDe(M.p, fut[1])) === "terrier", "un accessoire d'avril (à venir) forcé dans les données retombe sur celui du mois");
   errs.push(...M.err); await M.ctx.close();
+  // 5. Les raccourcis 🎭 (Théo, 09/12) : depuis ma fiche (toucher mon nom) et depuis Podium › 🗄️ Vitrine, on arrive sur le choix de l'accessoire
+  for (const sombre of [false, true]) {
+    const R = await ouvrir(b, "2026-12-09T10:00:00", { sombre }), suf = sombre ? "-sombre" : "";
+    await R.p.evaluate(async () => { ETAT.fiche = "Nicolas"; garder(); allerA("fiche"); await new Promise(r => setTimeout(r, 600)); document.querySelectorAll(".revel, .tuto, .ba").forEach(x => x.remove()); scrollTo(0, 0); });
+    ok(await R.p.evaluate(() => !!document.querySelector("[data-racc-acc]")), "ma fiche : bouton 🎭 Mon accessoire" + suf);
+    await R.p.screenshot({ path: DOSSIER + "/raccourci-fiche" + suf + ".png" });
+    await R.p.click("[data-racc-acc]"); await R.p.waitForTimeout(500);
+    const vis = await R.p.evaluate(() => { const r = document.querySelector(".regles.portrait .tp-accs"); if (!r) return false; const b = r.getBoundingClientRect(); return b.top >= 0 && b.top < innerHeight; });
+    ok(vis, "toucher 🎭 ouvre Mon portrait sur la rubrique Accessoire, visible à l'écran" + suf);
+    await R.p.screenshot({ path: DOSSIER + "/raccourci-ouvert" + suf + ".png" });
+    const autre = await R.p.evaluate(async () => { document.querySelectorAll(".regles").forEach(x => x.remove()); ETAT.fiche = "Kévin"; garder(); allerA("fiche"); await new Promise(r => setTimeout(r, 500)); return !!document.querySelector("[data-racc-acc]"); });
+    ok(!autre, "la fiche d'un autre pilote n'a pas le bouton" + suf);
+    errs.push(...R.err); await R.ctx.close();
+  }
   ok(!errs.length, "0 erreur JS " + JSON.stringify(errs.slice(0, 3)));
   await b.close();
   console.log(ko.length ? "\n" + ko.length + " NON" : "\nTout est OUI"); process.exit(ko.length ? 1 : 0);

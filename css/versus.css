@@ -3846,6 +3846,12 @@ body.sem-ouvert > *:not(.sem-ov):not(.toast) { display: none !important; }   /* 
 .vn-band .rp-f { flex: none; font-size: 22px; opacity: .85; }
 .vn-avent { all: unset; box-sizing: border-box; cursor: pointer; display: block; width: 100%; margin: 8px 0 4px; padding: 10px 12px; border-radius: 12px; text-align: center; background: #FFE596; color: #4A0912; font: 800 14px/1.25 var(--f-text); }
 .vn-avent:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+/* 🏆 (Théo, 09/12/2026) le bandeau des Versus Awards 2027 (js/22-awards.js), comme celui du vote de Noël : 🎮 Jeux › Jouer seulement */
+.aw-zone { min-width: 0; margin: 0 0 10px; } .aw-zone:empty { display: none; }
+#v-trophees.jx-jeux > .aw-zone { order: 3; margin: 0; }
+#v-trophees:is(.jx-bourse, .jx-vitrine) > .aw-zone, #v-trophees.jx-jeux:not(.jxo-jouer) > .aw-zone { display: none; }
+.vn-band.aw-band:not(.fait) { border-color: #E7C35A; background: radial-gradient(120% 140% at 0% 0%, #5B3FB0, #33206E 55%, #1D1242); }
+.aw-tit-att { margin-top: 10px; }
 .vn-icos { margin: 0 0 12px; font-size: 22px; line-height: 1.5; text-align: center; letter-spacing: .04em; }
 .vn-duo { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: 4px; }
 .vn-vs { align-self: center; font: italic 900 13px/1 var(--f-display); color: var(--ink-3); letter-spacing: .06em; }

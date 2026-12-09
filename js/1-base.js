@@ -370,7 +370,8 @@ function afficherTout() {
   $("#bloc-moi").hidden = true;   // plus de « Je suis » : chacun est lui-même
   majVueJoueur();
   majVersion();
-  if (typeof majBlocAdmin === "function") majBlocAdmin();   // v21.65 : le bloc 🛠️ Admin (js/admin.js), monté seulement pour le rôle admin donné par le serveur
+  if (typeof majBlocAdmin === "function") majBlocAdmin();
+  if (typeof majCodesConnexion === "function") majCodesConnexion();   // 09/12 : 👥 codes des joueurs dans 🔐 Connexion, admin seul (js/reglages.js)   // v21.65 : le bloc 🛠️ Admin (js/admin.js), monté seulement pour le rôle admin donné par le serveur
   majChipsAffichage();
   $("#ligne-session").textContent = estAdmin() ? (SOURCE === "api" ? "Connecté avec la clé d'administration : tu vois et modifies tout, et tu gères les réglages communs." : "")
     : "Connecté en tant que " + SESSION.nom + " : tu vois tout le classement, et tu modifies ton relevé." + (SESSION.adminCoupe ? " Mode admin désactivé (aperçus des nouveautés masqués) ; la gestion (codes, relevés automatiques, réglages communs) reste plus bas." : "");
@@ -410,18 +411,24 @@ async function copier(texte, btn) {
   catch (e) { btn.textContent = "Sélectionne le code pour le copier"; }
   setTimeout(() => { btn.textContent = lib; }, 1800);
 }
+/* 09/12/2026 (Théo) · codes masqués par défaut : « MWFA-•••• », 👁️ Afficher / Masquer par code ; tout se remasque à chaque ouverture des Réglages
+   (CODES_VUS vidé dans ouvrirReglages). Le code complet reste dans CODES (donnée interne) : « Copier le message » le copie sans l'afficher. */
+let CODES_VUS = new Set();
+function codeMasque(code) { const s = String(code || ""); return s.slice(0, 4) + (s.length > 4 ? "-••••" : ""); }
 function rendreCodes() {
   const autres = CODES.filter(c => c.personne !== ETAT.moi);
-  $("#liste-codes").innerHTML = autres.map((c, i) => '<div class="code-l"><span class="n"><i style="background:' + couleur(c.personne) + '"></i>' + esc(c.personne) + "</span>" +
-    '<span class="c' + (c.code ? "" : " aucun") + '">' + (c.code ? esc(c.code) : "pas de code") + "</span>" +
+  $("#liste-codes").innerHTML = autres.map((c, i) => { const vu = CODES_VUS.has(c.personne); return '<div class="code-l"><span class="n"><i style="background:' + couleur(c.personne) + '"></i>' + esc(c.personne) + "</span>" +
+    '<span class="c' + (c.code ? "" : " aucun") + (c.code && !vu ? " masque" : "") + '">' + (c.code ? esc(vu ? c.code : codeMasque(c.code)) : "pas de code") +
+    (c.code ? '<button class="lien code-oeil" type="button" data-cv="' + i + '" aria-pressed="' + vu + '" aria-label="' + (vu ? "Masquer" : "Afficher") + " le code de " + esc(c.personne) + '">👁️ ' + (vu ? "Masquer" : "Afficher") + "</button>" : "") + "</span>" +
     '<div class="a">' + (c.code ? '<button class="lien" type="button" data-cc="' + i + '">Copier le message à envoyer</button>' : "") +
     '<button class="lien" type="button" data-cg="' + i + '">' + (c.code ? "Nouveau code" : "Créer un code") + "</button>" +
-    (c.code ? '<button class="lien danger" type="button" data-cr="' + i + '">' + (aRevoquer === c.personne ? "Confirmer la révocation" : "Révoquer") + "</button>" : "") + "</div></div>").join("");
+    (c.code ? '<button class="lien danger" type="button" data-cr="' + i + '">' + (aRevoquer === c.personne ? "Confirmer la révocation" : "Révoquer") + "</button>" : "") + "</div></div>"; }).join("");
+  document.querySelectorAll("[data-cv]").forEach(b => b.addEventListener("click", () => { const n = autres[+b.dataset.cv].personne; if (CODES_VUS.has(n)) CODES_VUS.delete(n); else CODES_VUS.add(n); rendreCodes(); }));
   document.querySelectorAll("[data-cc]").forEach(b => b.addEventListener("click", () => copier(messageCode(autres[+b.dataset.cc]), b)));
   document.querySelectorAll("[data-cg]").forEach(b => b.addEventListener("click", async () => {
     b.disabled = true; b.textContent = "Création…";
     const rep = await posterAdmin({ action: "genererCode", personne: autres[+b.dataset.cg].personne });
-    if (rep.ok) { CODES.find(x => x.personne === rep.personne).code = rep.code; toast(rep.message); } else toast(rep.message || "Création impossible.");
+    if (rep.ok) { CODES.find(x => x.personne === rep.personne).code = rep.code; CODES_VUS.delete(rep.personne); toast("Nouveau code créé pour " + rep.personne + " : touche 👁️ pour le voir"); } else toast(rep.message || "Création impossible.");
     aRevoquer = null; rendreCodes();
   }));
   document.querySelectorAll("[data-cr]").forEach(b => b.addEventListener("click", async () => {

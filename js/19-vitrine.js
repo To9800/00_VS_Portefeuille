@@ -59,8 +59,8 @@ function htmlVitMontrer(qui, e, col) {
   const hero = '<div class="vit-hero" style="--c:' + couleur(qui) + '">' + avatar(qui, Object.assign({}, e, { vignette: true })) +
     '<div><b class="vit-nom">' + nomLivree(qui, e) + '</b><small>#' + e.numero + " · " + col.length + " objet" + (col.length > 1 ? "s" : "") + " gagné" + (col.length > 1 ? "s" : "") + "</small>" +
     '<span class="vit-chips"><span>🏁 Bourse ' + fam.bourse + "</span><span>🎮 Jeux " + fam.jeux + "</span></span>" +
-    ((RACC_ACC_JOUEURS || (typeof estAdmin === "function" && estAdmin())) && typeof htmlChoixAccessoire === "function" && htmlChoixAccessoire(qui, e)
-      ? '<span class="vit-pts"><button class="btn ghost vit-pt" type="button" data-vit-portrait>👤 Mon portrait</button><button class="btn ghost vit-pt" type="button" data-vit-acc>🎭 Mon accessoire</button></span>'   // 🎭 09/12 (Théo) : le raccourci vers le choix de l'accessoire
+    (raccAccOk() && typeof htmlChoixAccessoire === "function" && htmlChoixAccessoire(qui, e)
+      ? '<span class="vit-pts"><button class="btn ghost vit-pt" type="button" data-vit-portrait>👤 Portrait</button><button class="btn ghost vit-pt" type="button" data-vit-acc>🎭 Accessoire</button><button class="btn ghost vit-pt" type="button" data-vit-ecurie>🏎️ Écurie</button></span>'   // 🎭 09/12 (Théo) : portrait, accessoire et écurie, en haut et en compact
       : '<button class="btn ghost vit-pt" type="button" data-vit-portrait>👤 Modifier mon portrait</button>') + "</div></div>";   // v22.09 (Théo, 04/12) : le raccourci vers le portrait ; ✕ ou retour = on revient ici
   // ⭐ la pièce maîtresse
   let m = "";
@@ -187,10 +187,12 @@ function annoncerNouveauxObjets() {
 }
 
 /* ---------- depuis sa propre fiche : « ✏️ Modifier ma vitrine » ---------- */
-let RACC_ACC_JOUEURS = false;   // 🎭 09/12 · le bouton « Mon accessoire » de ma fiche : admin seul tant que Théo n'a pas validé les captures
+let RACC_ACC_JOUEURS = false;   // 🎭 09/12 · les raccourcis « Accessoire » / « Écurie » en haut : admin seul tant que Théo n'a pas validé les captures
+/** vraiAdmin : Théo, même quand le mode admin est coupé sur son téléphone (estAdmin est alors faux : c'est pour ça qu'il ne voyait pas le bouton) */
+function raccAccOk() { try { return RACC_ACC_JOUEURS || (typeof vraiAdmin === "function" && vraiAdmin() && !(typeof vueJoueur === "function" && vueJoueur())); } catch (e) { return false; } }
 function htmlBoutonMaVitrine(nom) { try { if (nom !== quiEcurie()) return "";
   const v = vitrineActive() ? '<button class="btn ghost vit-modif" type="button" data-vit-ouvrir>✏️ Modifier ma vitrine</button>' : "";
-  const a = (RACC_ACC_JOUEURS || (typeof estAdmin === "function" && estAdmin())) && typeof htmlChoixAccessoire === "function" && htmlChoixAccessoire(nom, equipDe(nom)) ? '<button class="btn ghost vit-modif" type="button" data-racc-acc>🎭 Mon accessoire</button>' : "";   // 🎭 09/12 (Théo) : le raccourci, à côté de « Modifier ma vitrine »
+  const a = raccAccOk() && typeof htmlChoixAccessoire === "function" && htmlChoixAccessoire(nom, equipDe(nom)) ? '<button class="btn ghost vit-modif" type="button" data-racc-acc>🎭 Mon accessoire</button>' : "";   // 🎭 09/12 (Théo) : le raccourci, à côté de « Modifier ma vitrine »
   return v && a ? '<div class="vit-modifs">' + v + a + "</div>" : v + a; } catch (e) { return ""; } }
 document.addEventListener("click", ev => { const b = ev.target.closest && ev.target.closest("[data-vit-ouvrir]"); if (!b) return; ev.preventDefault(); ouvrirVitrine("montrer"); });
 

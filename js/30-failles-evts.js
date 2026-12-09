@@ -103,7 +103,7 @@ function faeHtmlInvasion(E) {
   return '<div class="fae-inv">' + intrus + '</div><div class="fa-prog"><b>👾 ' + (I.repousses || 0) + " / " + I.palier + ' repoussés</b><span class="fa-jauge"><i style="width:' + pct + '%"></i></span></div>' +
     (I.atteint ? faeEtatLigne("🎉", "Invasion repoussée ! " + (I.gagne ? "La plaque <b>« Invasion 2027 »</b> est dans ton écurie, pour toujours." : "La plaque va à chaque pilote qui a ouvert cette faille le 8."), "ok")
       : faeEtatLigne(I.fini ? "💨" : "🎯", I.fini ? "Les intrus ont tenu : le défi n'est pas réussi." : "Objectif : " + I.palier + " intrus repoussés aujourd'hui, tous ensemble. Va battre un record !")) +
-    '<div class="fae-gain"><span class="fae-gain-t">🎁 La récompense, pour chacun</span>' + (pl || '<span class="plaque">👾 Invasion 2027</span>') + "</div>";
+    '<div class="fae-gain"><span class="fae-gain-t">🎁 La récompense, pour chacun</span><span class="' + (I.gagne ? "" : "fa-flou") + '">' + (pl || '<span class="plaque">👾 Invasion 2027</span>') + "</span></div>";   // 🎁 floue tant qu'elle n'est pas gagnée (Théo, 09/12/2026)
 }
 function faeHtmlProphetie(E, jour) {
   const P = E.prophetie || {}, liste = E.pilotes || [];
@@ -118,7 +118,7 @@ function faeHtmlDouble(E) {
   const moi = faeMoi() || ((E.pilotes || [])[0]) || "Théo", D2 = E.double || {};
   let v1 = "", v2 = "";
   try { const e = equipDe(moi); v1 = svgVoiture({ nom: moi, e }); v2 = svgVoiture({ nom: moi, e: Object.assign({}, e, { livree: "double27" }) }); } catch (er) { }
-  return '<div class="fae-voit"><figure><div class="fae-v">' + v1 + '</div><figcaption>Ta voiture</figcaption></figure><figure class="dbl"><div class="fae-v">' + v2 + "</div><figcaption>👥 Son double</figcaption></figure></div>" +
+  return '<div class="fae-voit"><figure><div class="fae-v">' + v1 + '</div><figcaption>Ta voiture</figcaption></figure><figure class="dbl"><div class="fae-v' + (D2.gagne ? "" : " fa-flou") + '">' + v2 + "</div><figcaption>👥 Son double</figcaption></figure></div>" +
     (D2.gagne ? faeEtatLigne("🎁", "La livrée <b>« Ton double 2027 »</b> est à toi pour toujours : Écurie › Livrée.", "ok") : faeEtatLigne("🔒", "Elle se gagne en ouvrant cette faille le 20 décembre, le jour même."));
 }
 

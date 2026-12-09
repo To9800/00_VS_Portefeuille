@@ -413,6 +413,45 @@ function couleurDouble(nom) {
   h = (h + 180) % 360; const f = k => { const a = (k + h / 30) % 12, v = .6 - .4 * Math.max(-1, Math.min(a - 3, 9 - a, 1)); return Math.round(v * 255).toString(16).padStart(2, "0"); };
   return "#" + f(0) + f(8) + f(4);
 }
+/* 👑 Avent 2027 · LE ROI DES FAILLES 2027 (Théo, 09/12/2026). Une course à part : elle ne compte PAS au classement 🎮 des jeux de l'année.
+   Le 1er du classement du Roi des Failles (5·3·2·1 par jeu + bonus des événements ; à égalité les mêmes règles que le Roi de Noël 2026), FIGÉ par le
+   serveur le 25/12/2027 à 0 h 02 (app_scripts/versus/RoiFailles.js), gagne pour toujours : la plaque « Roi des Failles 2027 », la livrée « Roi des Failles »,
+   le badge Légende de la vitrine et l'accessoire de tête exclusif « 👑 La couronne fracturée » (js/5-plateau.js : un seul roi au monde, le serveur la
+   refuse à tout autre). ⭐ une étoile des Failles par jeu gagné (1re place finale). Il commence l'Avent suivant « tenant du titre ».
+   🌀 Les 3 objets du monde de décembre (TROPHEES_MONDES m-monza) vont à TOUS si le groupe bat le Fléau ensemble à la finale du 24 (faFinaleReussie).
+   Les infos arrivent avec la réponse « jeux » (JXS.r.failles, même réponse pour tous, chargée à l'ouverture) et avec l'état des Failles (FA_SRV) ;
+   gardées sur l'appareil (versus.faRoi). Jamais un montant : des noms, des nombres de 1res places, un oui / non.
+   🔒 UN SEUL DRAPEAU : FA_ROI_JOUEURS. Tant qu'il vaut false, seul l'admin (hors « vue joueur ») voit le roi, ses objets et l'annonce ; true après l'OK de Théo. */
+let FA_ROI_JOUEURS = false;
+function faRoiOuvert() { try { return FA_ROI_JOUEURS === true || (adminActif() && !vueJoueur()); } catch (e) { return false; } }
+ITEMS.plaque.roifailles27 = "Roi des Failles 2027"; ITEMS.livree.roifailles = "Roi des Failles";
+const GAINS_ROI_FA = [["plaque", "roifailles27"], ["livree", "roifailles"]], FA_ROI_ACC = "fracturee";
+function estGainRoiFa(slot, id) { return GAINS_ROI_FA.some(g => g[0] === slot && g[1] === id); }
+/** { gagnants: { roi, etoiles, date, annee } | null, finale: true | false | null } : nettoyé (rien d'autre ne passe) */
+function faInfoPropre(s) {
+  const G = s && s.gagnants && typeof s.gagnants === "object" ? s.gagnants : null, et = {};
+  if (G && G.etoiles && typeof G.etoiles === "object") Object.keys(G.etoiles).forEach(n => { const v = G.etoiles[n]; if (Number.isInteger(v) && v > 0 && v <= 24) et[n] = v; });
+  return { gagnants: G ? { roi: typeof G.roi === "string" && G.roi ? G.roi : null, etoiles: et, date: Number(G.date) || 0, annee: Number(G.annee) || 2027 } : null, finale: s && (s.finale === true || s.finale === false) ? s.finale : null };
+}
+let FA_INFO = { a: undefined, b: undefined, v: null };
+function faInfo() {
+  const a = typeof JXS !== "undefined" ? JXS.r : null, b = typeof FA_SRV !== "undefined" ? FA_SRV : null;
+  if (FA_INFO.v && FA_INFO.a === a && FA_INFO.b === b) return FA_INFO.v;
+  let s = null, garde = null;
+  try { if (a && !a.exemple && a.failles && typeof a.failles === "object") s = a.failles; } catch (e) { }
+  try { if (b && b.ouvert && (b.gagnants || b.finale !== undefined)) s = Object.assign({}, s || {}, b.gagnants ? { gagnants: b.gagnants } : {}, b.finale !== undefined ? { finale: b.finale } : {}); } catch (e) { }
+  try { garde = faInfoPropre(JSON.parse(stock.get("versus.faRoi") || "null") || {}); } catch (e) { garde = faInfoPropre({}); }
+  let v = garde;
+  if (s) { v = faInfoPropre(s); if (!v.gagnants && garde.gagnants) v.gagnants = garde.gagnants;   // figés pour toujours : une vieille réponse ne les efface pas
+    const t = JSON.stringify(v); if (t !== JSON.stringify(garde)) { try { stock.set("versus.faRoi", t); } catch (e) { } setTimeout(() => { try { if (typeof mjChange === "function") mjChange(); if (faRoiOuvert() && typeof rendreVue === "function" && !document.querySelector(".fa-ov, .fa-case")) rendreVue(vueActive()); } catch (e) { } }, 0); } }   // une nouvelle (le roi couronné, la finale) : la page se redessine une fois (couronne, objets)
+  FA_INFO = { a, b, v }; return v;
+}
+/** 👑 le Roi des Failles 2027 (null avant le 25/12/2027 à 0 h 02, ou tant que le verrou est fermé) */
+function faRoiNom() { try { const g = faRoiOuvert() && faInfo().gagnants; return g && g.roi || null; } catch (e) { return null; } }
+function roiFailles(nom) { return !!nom && faRoiNom() === nom; }
+function etoilesFailles(nom) { try { const g = faRoiOuvert() && faInfo().gagnants; return g && nom && g.etoiles[nom] || 0; } catch (e) { return 0; } }
+/** 🌀 la finale du 24 contre le Fléau : null (pas encore jouée), true (battu tous ensemble), false */
+function faFinaleReussie() { try { return faInfo().finale; } catch (e) { return null; } }
 function roiNoel(nom) { try { return !!nom && typeof aventRoiNoel === "function" && aventRoiNoel() === nom; } catch (e) { return false; } }
 function etoilesNoel(nom) { try { return typeof aventEtoiles === "function" ? aventEtoiles(nom) : 0; } catch (e) { return 0; } }
 function aventDore(nom) { try { return !!nom && typeof aventDores === "function" && aventDores().includes(nom); } catch (e) { return false; } }
@@ -487,6 +526,7 @@ function debloques(nom) {
   if (souvenirOuvert()) GAINS_SOUVENIR.forEach(g => o.add(g.join(".")));
   { const ch = chercheursNoel(), i = ch.findIndex(x => x.nom === nom); if (i >= 0) { o.add(GAIN_CHERCHEUR.join(".")); if (i === 0 && noelFinal()) o.add(GAIN_CHERCHEUR_OR.join(".")); } }   // 🎁 Chercheur de Noël   // 🎄 souvenir du tour de chauffe, pour tous (dès le 24/12/2026)
   if (roiNoel(nom)) GAINS_ROI.forEach(g => o.add(g.join(".")));   // 🎅 roi des jeux de Noël 2026 (serveur, dès le 25/12/2026)
+  if (roiFailles(nom)) GAINS_ROI_FA.forEach(g => o.add(g.join(".")));   // 👑 Roi des Failles 2027 (serveur, dès le 25/12/2027 à 0 h 02 ; verrou FA_ROI_JOUEURS)
   faEvtGains(nom).forEach(k => o.add(k));   // ⚡ guerre des Failles 2027 : plaque Invasion, livrée Ton double (serveur, gardés sur l'appareil)
   if (aventDore(nom)) o.add(GAIN_DORE.join("."));   // 🏅 Hiver 2026 doré : 24 cases sur 24, le jour même (liste du serveur)
   if (recrueChauffe(nom)) o.add(GAIN_RECRUE.join("."));
@@ -522,6 +562,7 @@ function origineItem(slot, id) {
   if (estGainTicket(slot, id)) return { ticket: true, legende: true };
   if (estGainRoi(slot, id)) return { roi: true, legende: true };
   if (estGainFaEvt(slot, id)) return { faEvt: true };   // ⚡ Failles 2027
+  if (estGainRoiFa(slot, id)) return { roiFa: true, legende: true };   // 👑 Roi des Failles 2027
   if (estDepart(slot, id)) return { depart: true };
   if (estGainRecrue(slot, id)) return { souvenir: true, recrue: true };
   if (titreDeGain(slot, id)) return { souvenir: true, titre: titreDeGain(slot, id) };
@@ -546,7 +587,7 @@ function origineItem(slot, id) {
    Filtre « Tout · 🏁 Bourse · 🎮 Jeux » en haut de la grille de l'Écurie ; 🔒 UN SEUL DRAPEAU : ECU_FIL_ADMIN_SEUL (true = l'admin seul, en essai). */
 function familleItem(slot, id) { const o = origineItem(slot, id);
   if (o.depart) return "depart";
-  if (o.monde || o.ticket || o.mj || o.roi || o.faEvt || o.legendeJeux || o.chercheur || o.dore || o.titre === "flair" || (o.souvenir && !o.recrue && !o.titre)) return "jeux";
+  if (o.monde || o.ticket || o.mj || o.roi || o.roiFa || o.faEvt || o.legendeJeux || o.chercheur || o.dore || o.titre === "flair" || (o.souvenir && !o.recrue && !o.titre)) return "jeux";
   return "bourse"; }
 const ECU_FIL_ADMIN_SEUL = false,   /* v22.09 (Théo, 04/12) : avec la vitrine, pour tous */ ECU_FAMILLES = [["tout", "Tout"], ["bourse", "🏁 Bourse"], ["jeux", "🎮 Jeux"]];
 function filtreEcuActif() { try { return !ECU_FIL_ADMIN_SEUL || (roleAdminServeur() && !vueJoueur()); } catch (e) { return false; } }
@@ -567,7 +608,7 @@ function equipDe(nom) {
   e.badges = Array.isArray(brut.badges) ? brut.badges.filter(x => typeof x === "string").slice(0, 3) : null;   // null = l'appli choisit
   e.maitre = typeof brut.maitre === "string" && ouverts.has(brut.maitre) && SLOTS.some(z => z[0] === brut.maitre.split(".")[0]) ? brut.maitre : "";   // v22.07 · 🗄️ la pièce maîtresse (js/19-vitrine.js), seulement si elle est gagnée
   e.medaillon = brut.medaillon !== false;   // v22.07 · le médaillon de la plaque au Classement (caché seulement si on l'a choisi)
-  e.accessoire = typeof accessoireChoisi === "function" ? accessoireChoisi(brut.accessoire) : "";   // 🎭 09/12 · l'accessoire de la tête (Mon portrait) : "" = celui du mois, "aucun", ou un accessoire déjà sorti
+  e.accessoire = typeof accessoireChoisi === "function" ? accessoireChoisi(brut.accessoire, nom) : "";   // 🎭 09/12 · l'accessoire de la tête (Mon portrait) : "" = celui du mois, "aucun", ou un accessoire déjà sorti
   return e;
 }
 /** Saison des améliorations : celle de l'aperçu, sinon celle qui se joue (décembre prépare la suivante) */
@@ -584,7 +625,7 @@ function plaqueDe(nom) {
   if (!saisonVisible()) return "";
   const p = equipDe(nom).plaque;
   if (p === "aucune") return "";
-  const o = origineItem("plaque", p), quoi = o.roi ? "titre de 🎅 roi des jeux de Noël 2026 (le plus de points aux jeux du calendrier de l'Avent)" : o.dore ? "calendrier de l'Avent ouvert 24 jours sur 24" : o.chercheur ? "trésor de la fouille de décembre" + (p === GAIN_CHERCHEUR_OR[1] ? " (1er du classement)" : "") : o.titre ? "titre " + TITRES.find(c => c.id === o.titre).ico + " " + TITRES.find(c => c.id === o.titre).nom + " de la saison " + TITRES_AN + " (gardé pour toujours)" : o.exclusif ? "succès doré « " + o.exclusif.nom + " » (le premier)" : o.succes ? "succès « " + o.succes.nom + " »" : o.monde ? "trophée du monde « " + nomMonde(o.monde) + " »" : o.gant ? "Gant de l'infini complet" : "";
+  const o = origineItem("plaque", p), quoi = o.roi ? "titre de 🎅 roi des jeux de Noël 2026 (le plus de points aux jeux du calendrier de l'Avent)" : o.roiFa ? "titre de 👑 Roi des Failles 2027 (le plus de points aux jeux de la guerre des Failles)" : o.dore ? "calendrier de l'Avent ouvert 24 jours sur 24" : o.chercheur ? "trésor de la fouille de décembre" + (p === GAIN_CHERCHEUR_OR[1] ? " (1er du classement)" : "") : o.titre ? "titre " + TITRES.find(c => c.id === o.titre).ico + " " + TITRES.find(c => c.id === o.titre).nom + " de la saison " + TITRES_AN + " (gardé pour toujours)" : o.exclusif ? "succès doré « " + o.exclusif.nom + " » (le premier)" : o.succes ? "succès « " + o.succes.nom + " »" : o.monde ? "trophée du monde « " + nomMonde(o.monde) + " »" : o.gant ? "Gant de l'infini complet" : "";
   const bdg = esc("Plaque « " + ITEMS.plaque[p] + " » de " + nom + (quoi ? ", gagnée avec le " + quoi : o.ticket ? ", gagnée avec le 🎫 ticket d'or de la Chocolaterie" : o.mj ? ", gagnée comme 🥇 meilleur du grand jeu " + (/^[aeiou]/.test(MOIS_L[o.mj % 100 - 1]) ? "d'" : "de ") + MOIS_L[o.mj % 100 - 1] : o.souvenir ? ", souvenir du tour de chauffe (décembre 2026)" : "") + ".");
   const pe = plaqueEmail(p); if (pe) return '<span class="pq-pe" data-bdg="' + bdg + '">' + pe + "</span> ";   // v21.89 · plaque émaillée (si STYLE_PLAQUE est choisi)
   return '<span class="plaque' + classePlaque(p) + '" data-bdg="' + bdg + '">' + iconePlaque(p) + esc(ITEMS.plaque[p]) + "</span> ";
@@ -604,6 +645,7 @@ function objetPropose(slot, id, moi) {
     if (moi && equipDe(moi)[slot] === id) return true;
     if (objetRetire(slot, id)) return false;
     if (estGainFaEvt(slot, id)) return debloques(moi || "").has(slot + "." + id);   // ⚡ Failles 2027 : seulement chez qui l'a gagné
+    if (estGainRoiFa(slot, id)) return debloques(moi || "").has(slot + "." + id);   // 👑 Roi des Failles 2027 : seulement chez le roi
     const m = slot === "plaque" && typeof MJ_OBJETS !== "undefined" ? MJ_OBJETS["plaque." + id] : 0;
     if (m) return debloques(moi || "").has("plaque." + id) || (typeof mjMoisNum === "function" && mjMoisNum() === m);
     return true;
@@ -626,7 +668,7 @@ function pastillePlaque(nom) {
   } catch (e) { return ""; }
 }
 /** v20.46 · plaques émaillées à part : Ratatouille (plaque de rue parisienne, bleue), Ticket d'or (feuille d'or), Carré d'as, et les plaques des mini-jeux ; les autres restent en métal */
-function classePlaque(id) { return ["ratatouille", "ticketor", "carredas", "epice", "voliere", "cheshire", "precieux", "eywa", "kyber", "toquedor", "joyce", "ithaque", "chocolat", "bataillon", "cheval", "hiver26", "hiverdore", "roinoel26", "chercheur", "chercheuror", "recrue", "drapeau2027", "flamme2027", "flair2027"].includes(id) ? " pl-" + id : ""; }
+function classePlaque(id) { return ["ratatouille", "ticketor", "carredas", "epice", "voliere", "cheshire", "precieux", "eywa", "kyber", "toquedor", "joyce", "ithaque", "chocolat", "bataillon", "cheval", "hiver26", "hiverdore", "roinoel26", "roifailles27", "chercheur", "chercheuror", "recrue", "drapeau2027", "flamme2027", "flair2027"].includes(id) ? " pl-" + id : ""; }
 /** leur petit dessin, à nous : un tian de légumes en rosace (Ratatouille), un ticket doré (Ticket d'or) */
 function iconePlaque(id) {
   if (id === "roinoel26" && STYLES_LEGENDE.plaqueRoi) return iconeRoiNoel(STYLES_LEGENDE.plaqueRoi);   // v21.83 · plus de couronne (réservée au millionnaire)
@@ -1073,6 +1115,67 @@ function apercuAnnonceLegende(toi) {
   const moi = moiVrai() || "Théo", autre = ((D && D.personnes) || []).map(p => p.nom).find(x => x !== moi) || "Pilote A";
   ouvrirAnnonceLegendes([{ id: "ex.apercu", ico: "🎩", nom: "Grand Chelem", court: LEG_COURT.chelem, gains: [], noms: [toi ? moi : autre], j: 0 }], moi, { apercu: true });
 }
+/* ---------- 👑 LE ROI DES FAILLES 2027 : ses récompenses en aperçu, et l'annonce (une seule fois) ---------- */
+/** la couronne fracturée sur la tête du pilote, la livrée, la plaque : FLOUES tant qu'il n'est pas couronné (CSS statique, rien d'animé dessous), nettes chez le roi */
+function htmlGainsRoiFa(nom, pris) {
+  let h = "";
+  try { const n = nom || (D.personnes[0] || {}).nom || "", e = n ? equipDe(n) : {};
+    const bout = (x, lib, c) => '<span class="av-rf-o' + (c ? " " + c : "") + '"><span class="av-rf-i" aria-hidden="true">' + x + "</span><small>" + lib + "</small></span>";
+    h = bout(avatar(n, Object.assign({}, e, { pilote: "tete", acc: FA_ROI_ACC, vignette: true })), "la couronne fracturée") +
+      bout(svgVoiture({ nom: n, e: Object.assign({}, e, { livree: "roifailles", trainee: "" }) }), "la livrée", "av-rf-v") +
+      bout(plaqueEmail("roifailles27", { deux: true, max: 8 }) || '<span class="plaque grande">👑</span>', "la plaque"); }
+  catch (er) { return ""; }
+  return '<div class="av-rf-l fa-ag' + (pris ? " net" : "") + '"' + (pris ? "" : ' title="Aperçu flou : il se dévoile au Roi des Failles"') + ">" + h + "</div>";
+}
+const FA_ROI_ANN = "versus.faRoiAnn";
+let FA_ROI_ANN_ESSAIS = 0;
+/** à l'ouverture (classement des jeux ou état des Failles reçus) : « 👑 Le Roi des Failles 2027 est … », une seule fois par appareil, après la file du 1er
+ *  et sans jamais passer devant une autre fenêtre (Awards, vote de Noël, calendrier…) : on réessaie toutes les 3 s */
+function annoncerRoiFailles() {
+  try { if (typeof f1Apres === "function" && f1Apres(annoncerRoiFailles)) return;   // 📬 après la file du 1er
+    if (!D || simulation() || apercuSaison() || !faRoiOuvert()) return;
+    const g = faInfo().gagnants; if (!g || !g.roi) return;
+    const k = String(g.annee || 2027); if (stock.get(FA_ROI_ANN) === k) return;
+    if (document.querySelector(".revel, .tuto, .regles, .nvs, .av-ov, .av-case, .fa-ov, .fa-case, .sem-ov, .mj-ov, .vn-ov, .aw-ov, .enq-ov, .af3d, .ba, .ere-voile, .gp-plein") || (typeof BA_OUVERTE !== "undefined" && BA_OUVERTE)) {
+      if (FA_ROI_ANN_ESSAIS++ < 60) setTimeout(annoncerRoiFailles, 3000); return; }
+    stock.set(FA_ROI_ANN, k);
+    if (aujNum() > 20280131) return;   // trop ancienne : notée vue, sans fenêtre
+    ouvrirAnnonceRoiFailles(g, moiVrai() || "");
+  } catch (e) { /* jamais bloquant */ }
+}
+/** la fenêtre (vraie ou aperçu) ; o.apercu : exemple, rien n'est noté */
+function ouvrirAnnonceRoiFailles(g, moi, o) {
+  o = o || {};
+  document.querySelectorAll(".fa-roi-an").forEach(x => x.remove());
+  const roi = g.roi, toi = roi === moi, et = g.etoiles || {}, l = Object.keys(et).sort((a, b) => et[b] - et[a]);
+  let portrait = ""; try { portrait = avatar(roi, Object.assign({}, equipDe(roi), { pilote: "tete", acc: FA_ROI_ACC })); } catch (e) { portrait = ""; }
+  const ov = document.createElement("div"); ov.className = "revel excl-an fa-roi-an" + (toi ? " leg-toi" : ""); ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "Le Roi des Failles 2027");
+  ov.innerHTML = '<div class="rv-c">' + (o.apercu ? '<small class="leg-ap">👁️ Aperçu admin · exemple, rien n\'est noté</small>' : "") +
+    '<span class="tuto-k">🌀 La guerre des Failles · Avent 2027</span>' + (toi ? '<p class="leg-hourra">🎉 C\'est toi !</p>' : "") +
+    '<div class="fra-p" aria-hidden="true">' + portrait + "</div>" +
+    '<h3 class="fra-t">👑 Le Roi des Failles 2027 est <b style="--c:' + couleur(roi) + '">' + esc(roi) + "</b></h3>" +
+    '<p class="fra-s">Le plus de points aux jeux de la guerre des Failles (5·3·2·1 par jeu, plus les bonus des événements), au 24 décembre à 23 h 59. Une course à part : elle ne compte pas au classement 🎮 des jeux.</p>' +
+    htmlGainsRoiFa(roi, toi) +
+    '<small class="leg-gain">🎁 Pour toujours : la couronne fracturée (un seul roi au monde), la plaque et la livrée « Roi des Failles ».</small>' +
+    (l.length ? '<p class="fra-et">⭐ Étoiles des Failles (jeux gagnés) : ' + l.map(n => "<b>" + esc(n) + "</b> ×" + et[n]).join(" · ") + "</p>" : "") +
+    '<div class="btn-row">' + (toi && !o.apercu && typeof btnEquiper === "function" ? btnEquiper("plaque", "roifailles27") : "") +
+      (o.apercu ? '<button class="btn acc" type="button" data-fra="autre">' + (toi ? "Voir la version d'un autre pilote" : "Voir la version « C'est toi ! »") + "</button>" : "") +
+      '<button class="btn ghost" type="button" data-fra="ok">' + (toi ? "Génial !" : "Bravo !") + "</button></div></div>";
+  hoteFenetre().appendChild(ov);
+  const t0 = Date.now(), fermer = () => ov.remove();
+  ov.addEventListener("click", e => { if (e.target === ov && Date.now() - t0 > 1500) fermer(); });
+  ov.addEventListener("keydown", e => { if (e.key === "Escape") fermer(); });
+  ov.querySelector('[data-fra="ok"]').addEventListener("click", fermer);
+  if (typeof brancherEquiper === "function") brancherEquiper(ov, fermer);
+  const a = ov.querySelector('[data-fra="autre"]'); if (a) a.addEventListener("click", () => { fermer(); apercuAnnonceRoiFailles(!toi); });
+  if (toi) { try { confettis("trophees"); } catch (e) { } }
+}
+/** 🛠️ aperçu admin : un exemple (un autre pilote ou toi), rien n'est noté ni envoyé */
+function apercuAnnonceRoiFailles(toi) {
+  if (typeof apercuAutorise === "function" && !apercuAutorise()) return;
+  const moi = moiVrai() || "Théo", autre = ((D && D.personnes) || []).map(p => p.nom).find(x => x !== moi) || "Pilote A", roi = toi ? moi : autre;
+  ouvrirAnnonceRoiFailles({ roi, etoiles: { [roi]: 3, [toi ? autre : moi]: 1 }, annee: 2027 }, moi, { apercu: true });
+}
 /** Petits badges à côté du nom (classement) : leader, titres de champion, exclusifs */
 /** V16.3 · badges possédés (titres de saison puis exclusifs, du plus prestigieux au moins) : [{ id, ico, nom, html }] */
 function badgesPossedes(nom) {
@@ -1169,6 +1272,8 @@ function texteOrigineItem(qui, slot, id) {
     if (d.noms.includes(qui)) return { t: "🥇 Exclusif du succès · " + x.ico + " " + x.nom, p: (d.noms.length > 1 ? "À toi, avec " + d.noms.filter(n => n !== qui).join(" et ") + " (le même mois)" : "À toi seul") + " : tu as été le premier à " + obj + " (" + moisLong(d.k) + ")." };
     return { t: "🥇 Exclusif du succès · " + x.ico + " " + x.nom, p: d.nom + " l'" + (d.noms.length > 1 ? "ont" : "a") + " décroché en premier en " + moisLong(d.k) + " : plus personne ne pourra avoir cet objet" + (moiOk ? " (toi, tu as le badge et l'objet commun du succès)." : " ; les suivants gagnent le badge et l'objet commun du succès.") };
   }
+  if (org.monde && org.monde.univers === "monza") return ouvert ? { t: "🌀 Monde de décembre · Le Fléau vaincu", p: "Gagné tous ensemble : le groupe a battu le Fléau à la finale du 24 décembre 2027 (la guerre des Failles)." }   // 🌀 Théo, 09/12/2026
+    : { t: "🌀 Monde de décembre · La guerre des Failles", p: faFinaleReussie() === false ? "Le Fléau a résisté à la finale du 24 décembre 2027 : cet objet n'a pas été gagné." : "Battez le Fléau tous ensemble le 24 décembre 2027, à la finale de la guerre des Failles : chaque pilote gagne alors cet objet." };
   if (org.monde) {
     const t = org.monde, o = (etatTropheesMondes()[t.id] || {})[qui] || { ok: false, p: 0, c: 1 }, mois = MOIS_L[t.mois - 1];
     return ouvert ? { t: "🗺️ Monde · " + icoMonde(t) + " " + nomMonde(t), p: "Gagné avec le trophée du monde : l'objectif commun du grand jeu " + deMois(mois) + " a été réussi." }
@@ -1188,6 +1293,7 @@ function texteOrigineItem(qui, slot, id) {
   if (org.dore) return { t: "🏅 Souvenir · calendrier de l'Avent, 24 sur 24", p: ouvert ? "À toi : tu as ouvert les 24 cases du calendrier de l'Avent, chacune le jour même. Elle est à toi pour toujours, aucun point." : "Pour chaque pilote qui ouvre les 24 cases du calendrier de l'Avent (décembre 2026), chacune le jour même." };
   if (org.titre) { const T = TITRES.find(c => c.id === org.titre), f = titresGardes()[org.titre], nm = T.ico + " " + T.nom.replace(/^(Le|La) /, "");
     return { t: "⚔️ Souvenir · " + nm + " " + TITRES_AN + " · pour toujours", p: f === qui ? "À toi : tu tenais le titre « " + T.nom + " » à la fin de la saison " + TITRES_AN + " (" + T.court + "). Il est à toi pour toujours." : f ? "Gardé pour toujours par " + f + ", " + T.court + " à la fin de la saison " + TITRES_AN + "." : "Pour le pilote qui tiendra le titre « " + T.nom + " » à la fin de la saison " + TITRES_AN + " : il le garde pour toujours (attribué le 1er janvier " + (TITRES_AN + 1) + ")." }; }
+  if (org.roiFa) { const r = faRoiNom(); return { t: "💎 Légende · 👑 Roi des Failles 2027", p: r === qui ? "À toi pour toujours : tu as été le Roi des Failles 2027, le plus de points aux jeux de la guerre des Failles (5·3·2·1 par jeu et bonus des événements ; " + etoilesFailles(qui) + " ⭐) au 24 décembre 2027 à 23 h 59. Un seul exemplaire, avec la couronne fracturée." : r ? "Réservé à " + r + ", Roi des Failles 2027." : "Pour le Roi des Failles 2027 : le plus de points aux jeux de la guerre des Failles (Avent 2027), au 24 décembre à 23 h 59. Un seul exemplaire." }; }
   if (org.faEvt) return id === "double27" ? { t: "⚡ La guerre des Failles · 👥 Ton double", p: ouvert ? "À toi pour toujours : tu as ouvert la faille du 20 décembre 2027 le jour même. Ta voiture d'un autre monde." : "Pour chaque pilote qui ouvre la faille du 20 décembre 2027, le jour même." }
     : { t: "⚡ La guerre des Failles · 👾 L'Invasion", p: ouvert ? "À toi pour toujours : l'invasion du 8 décembre 2027 a été repoussée, tous ensemble." : "Défi commun du 8 décembre 2027 : 12 records battus par le groupe, et la plaque va à chaque pilote qui a ouvert la faille." };
   if (org.recrue) return { t: "🔰 Souvenir · Recrue 2026", p: ouvert ? "À toi : tu as joué le tour de chauffe de décembre 2026. Elle est à toi pour toujours, aucun point." : "Offerte à chaque pilote qui a joué le tour de chauffe de décembre 2026." };
@@ -1237,13 +1343,16 @@ function defsMotif(u, motif, c) {
   if (motif === "anneau") return lg([[0, "#5A4E44"], [.3, "#2E2722"], [.7, "#1A1512"], [1, "#0B0907"]]) + "</linearGradient>";
   if (motif === "rebelle") return lg([[0, "#FFB27A"], [.3, "#F57A2E"], [.65, "#E0601C"], [1, "#9A3A0A"]]) + "</linearGradient>";
   if (motif === "hoplite") return lg([[0, "#F8DA98"], [.22, "#D39A48"], [.5, "#8A5320"], [.66, "#E6B064"], [1, "#5A3412"]]) + "</linearGradient>";
+  if (motif === "roifailles") return '<pattern id="' + u + 'm" width="34" height="34" patternUnits="userSpaceOnUse"><rect width="34" height="34" fill="#1A0D38"/><rect width="34" height="17" fill="#3E1F7E" opacity=".5"/>' +   // 👑 Roi des Failles 2027 : nuit violette fendue de failles d'or et de lumière
+    '<path d="M0 10 7 13 11 6 18 11 23 4 34 9" fill="none" stroke="#F7CF55" stroke-width="1.3" stroke-linejoin="bevel"/><path d="M3 27 10 22 15 29 22 23 29 28 34 25" fill="none" stroke="#3FE0FF" stroke-width=".8" opacity=".85"/>' +
+    '<path d="M18 11 17 17 20 20" fill="none" stroke="#FF3FD2" stroke-width=".7" opacity=".8"/><circle cx="28" cy="16" r=".7" fill="#FFF6CC"/><circle cx="6" cy="19" r=".5" fill="#fff"/></pattern>';
   if (motif === "fracture") return lg([[0, "#3A2F5C"], [.45, "#171230"], [1, "#07060F"]]) + "</linearGradient>";
   if (motif === "holo" || motif === "arcenciel") return '<linearGradient id="' + u + 'm" x1="0" y1="0" x2="1" y2=".35" spreadMethod="reflect">' +
     [["#FF6B9A", 0], ["#FFC15E", .2], ["#E9F27A", .38], ["#5CF0B5", .55], ["#5AB8FF", .72], ["#B98CFF", .88], ["#FF6B9A", 1]].map(([col, o]) => '<stop offset="' + o + '" stop-color="' + col + '"/>').join("") +
     (ANIM ? '<animateTransform attributeName="gradientTransform" type="translate" values="0 0;1 0" dur="5s" repeatCount="indefinite"/>' : "") + "</linearGradient>";
   return "";
 }
-const MOTIFS_PLEINS = ["carbone", "damier", "tortue", "chrome", "or", "couronne", "oranime", "holo", "arcenciel", "foudre", "phenix", "platine", "glace", "rubis", "orrose", "empereur", "galaxie", "eclaireur", "toque", "chocolat", "roinoel", "carte", "ver", "anneau", "rebelle", "hoplite", "fracture"];
+const MOTIFS_PLEINS = ["carbone", "damier", "tortue", "chrome", "or", "couronne", "oranime", "holo", "arcenciel", "foudre", "phenix", "platine", "glace", "rubis", "orrose", "empereur", "galaxie", "eclaireur", "toque", "chocolat", "roinoel", "carte", "ver", "anneau", "rebelle", "hoplite", "fracture", "roifailles"];
 /** livrées claires : numéro et inscriptions en noir */
 const LIVREES_CLAIRES = ["chrome", "or", "oranime", "platine", "orrose", "carte"];
 function remplissage(u, motif, c) { return MOTIFS_PLEINS.includes(motif) ? "fill:url(#" + u + "m)" : "fill:" + c; }
@@ -1686,7 +1795,7 @@ function svgVoiture(o) {
   const haut = avecDrapeau ? 92 : 10, sol = haut + 150, H = sol + (o.reflet ? 46 : 10);
   const neon = lv === "neon" || lv === "double27", claire = LIVREES_CLAIRES.includes(lv) && !(lv === "oranime" && STYLES_LEGENDE.oranime === "C");   // v21.83 : l'Or vivant « néon » est noir
   const peinture = neon ? "fill:#0a0c11" : remplissage(u, lv === "couleur" || lv === "damier" ? "" : lv, c);   // v20.68 : la livrée Damier = une bande, pas toute la caisse
-  const filet = neon ? c : lv === "oranime" && STYLES_LEGENDE.oranime === "C" ? "#FFD84A" : lv === "or" || lv === "oranime" ? "#3B2405" : lv === "chrome" || lv === "platine" || lv === "orrose" ? "#11151B" : lv === "rubis" ? "#FFD1DC" : lv === "galaxie" ? "#FFB8F0" : lv === "chocolat" ? "#E8B07A" : lv === "roinoel" ? "#F7CF55" : lv === "carte" ? "#D62839" : lv === "ver" ? "#F6DCAA" : "#ffffff";
+  const filet = neon ? c : lv === "oranime" && STYLES_LEGENDE.oranime === "C" ? "#FFD84A" : lv === "or" || lv === "oranime" ? "#3B2405" : lv === "chrome" || lv === "platine" || lv === "orrose" ? "#11151B" : lv === "rubis" ? "#FFD1DC" : lv === "galaxie" ? "#FFB8F0" : lv === "chocolat" ? "#E8B07A" : lv === "roinoel" || lv === "roifailles" ? "#F7CF55" : lv === "carte" ? "#D62839" : lv === "ver" ? "#F6DCAA" : "#ffffff";
   const CORPS = "M36 112L40 98C70 94 110 88 140 82C156 76 178 56 196 48L210 48C213 58 215 72 216 86L262 86C276 88 300 92 330 96L420 104C440 106 452 110 458 114L456 119C420 121 380 121 330 122L120 124L40 124Z";
   const PONTON = "M118 123C124 106 148 97 184 95L298 94C305 94 309 98 309 104V122Z";
   const traineeFx = {
@@ -2899,7 +3008,8 @@ const OBJ_TEINTES = {
   devin: ["#F0E2FF", "#8A5CFF", "#24104F"], oracle: ["#E6FBFF", "#8A5CFF", "#1A0E4A"], chelem: ["#FFFFFF", "#2E3440", "#0B0D11"], filantes: ["#FFF6CC", "#FFE27A", "#3A2A8F"],
   detective27: ["#DFF7F3", "#17736A", "#0B2A26"], empreintes: ["#DFF7F3", "#2EC4B6", "#0B3A37"], explorateur: ["#FFE8C8", "#C9853A", "#4A2A0C"], sentier: ["#FFE8C8", "#D62839", "#4A2A0C"],
   perfection: ["#FFFFFF", "#F2F6FF", "#8A9BC0"], parfaite: ["#FFFFFF", "#DDE8FF", "#6E8FB5"],
-  reforgee: ["#FFF6CC", "#F7CF55", "#7A4A0C"], forge: ["#FFE08A", "#F28C28", "#5A2A06"]
+  reforgee: ["#FFF6CC", "#F7CF55", "#7A4A0C"], forge: ["#FFE08A", "#F28C28", "#5A2A06"],
+  roifailles27: ["#FFF6CC", "#F7CF55", "#2A1660"], roifailles: ["#C9B6FF", "#3E1F7E", "#1A0D38"]   // 👑 Roi des Failles 2027
 };
 function svgObjet(slot, id, px) {
   if (objetMystere(slot, id)) { const z = px || 64; return '<svg class="ob-mystere" width="' + z + '" height="' + z + '" viewBox="0 0 64 64" role="img" aria-label="Récompense secrète"><circle cx="32" cy="32" r="28" fill="#2A2E35" stroke="#8A8F98" stroke-width="2"/><text x="32" y="43" text-anchor="middle" style="font:800 32px var(--f-display, sans-serif);fill:#E6E8EB">?</text></svg>'; }   // v21.89
@@ -3250,9 +3360,13 @@ function htmlLegendes(apercu, noms, moi, part) {   // part : "jeux" = les Légen
   const tkOk = (() => { try { return (adminActif() && !vueJoueur()) || ticketVisible(); } catch (e) { return false; } })();   /* v22.14 (Théo, 04/12) : l'admin le voit tout de suite ; les joueurs à partir du mois de la 🍫 Chocolaterie (puis pour toujours : la Légende garde son gagnant) */   /* v22.08 (relecture jeu-code-donnees) : le 🎫 Ticket d'or est une règle de 2027, rien avant l'heure */
   if (jeux) { let roi = null; try { roi = typeof aventRoiNoel === "function" ? aventRoiNoel() : null; } catch (e) { roi = null; }
     const cRoi = carte("roi", "🎅", "Roi des jeux de Noël 2026", "le plus de points aux jeux du calendrier de l'Avent, au 24 décembre", roi ? GAINS_ROI : [], roi || null, roi ? "pour toujours" : "").replace('<span class="lg-o">🎁 </span>', '<span class="lg-o">🎁 des objets uniques, révélés le 25 décembre</span>');   // rien du roi ne fuit avant le 25
-    return '<section class="vit" id="vit-legendes-jeux"><h3 class="vit-h">💎 Les Légendes des jeux <small>un seul gagnant au monde, pour toujours</small></h3>' +
+    let cRoiFa = "";   // 👑 Roi des Failles 2027 (Théo, 09/12/2026) : récompenses floues tant qu'il n'est pas couronné (verrou FA_ROI_JOUEURS)
+    if (faRoiOuvert()) { const rf = apercu ? null : faRoiNom();
+      cRoiFa = carte("roifailles", typeof svgCouronneFracturee === "function" ? svgCouronneFracturee(30) : "👑", "Roi des Failles 2027", "le plus de points aux jeux de la guerre des Failles (Avent 2027), au 24 décembre 2027 à 23 h 59", GAINS_ROI_FA, rf, rf ? "pour toujours" : "", "",
+        '<div class="lg-gr">' + htmlGainsRoiFa(rf || moi, !!rf) + "</div>", apercu ? "" : "Décembre 2027").replace('<span class="lg-o">🎁 ', '<span class="lg-o">🎁 Couronne fracturée + '); }
+          return '<section class="vit" id="vit-legendes-jeux"><h3 class="vit-h">💎 Les Légendes des jeux <small>un seul gagnant au monde, pour toujours</small></h3>' +
       (nouv ? '<p class="info">Des objets uniques : une fois gagnés, plus personne ne pourra les avoir. Leur récompense reste <b>floue</b> jusqu\'à ce qu\'un pilote la gagne.</p>' : "") +
-      '<div class="lg-l">' + cRoi + (tkOk ? ticket : "") + (nouv ? cJeux() : "") + "</div></section>"; }
+'<div class="lg-l">' + cRoi + cRoiFa + (tkOk ? ticket : "") + (nouv ? cJeux() : "") + "</div></section>"; }
   return '<section class="vit" id="vit-legendes"><h3 class="vit-h">💎 Les Légendes <small>un seul gagnant au monde, pour toujours</small></h3>' +
     '<p class="info">Des objets uniques : une fois gagnés, plus personne ne pourra les avoir.' + (nouv ? " Leur récompense reste <b>floue</b> jusqu'à ce qu'un pilote la gagne." : "") + (sepa ? " Celles des jeux (🎅 Roi de Noël" + (nouv ? ", 🎩 Grand Chelem, 🕵️ Détective, 🗺️ Explorateur, ⭐ Perfection, 🏆 Coupe reforgée" : "") + (tkOk ? ", 🎫 Ticket d'or" : "") + ") sont dans 🎮 Jeux › 🎖️ Butin." : "") + '</p><div class="lg-l">' +
     carte("million", "👑", "Premier millionnaire", "le premier du groupe à atteindre 1 000 000 € de patrimoine financier", GAINS_MILLION, pm ? pm.nom : null, pm ? "pour toujours" : "") +
@@ -3399,6 +3513,8 @@ function vitrineFiche(nom) {
     LEGENDES_JEUX.filter(x => gagnantLegendeJeux(x.id, nom)).map(x => spe(x.id, x.ico, "💎 " + x.ico + " " + x.nom + " · Légende des jeux : " + (soi ? "à toi" : "à " + nom) + " pour toujours (" + x.def + "). Un seul gagnant au monde.")).join("") +
     (roiNoel(nom) ? spe("roinoel", "🎅", "💎 🎅 Roi de Noël 2026 · Légende du tour de chauffe : " + (soi ? "tu as" : nom + " a") + " eu le plus de points aux jeux du calendrier de l'Avent (décembre 2026). Un seul roi : plaque, Houx d'or et livrée « Roi de Noël » exclusives, pour toujours.") : "") +
     (etoilesNoel(nom) ? spe("etoiles", "⭐", "⭐ Étoiles de Noël : ×" + etoilesNoel(nom) + " jeu" + (etoilesNoel(nom) > 1 ? "x" : "") + " gagné" + (etoilesNoel(nom) > 1 ? "s" : "") + " au calendrier de l'Avent 2026 (1re place finale au classement du jeu, figé le 24 décembre à 23 h 59).").replace('<span class="cc-emo">⭐</span>', '<span class="cc-emo">⭐</span><small class="vt-n">×' + etoilesNoel(nom) + "</small>") : "") +
+    (roiFailles(nom) ? spe("roifailles", svgCouronneFracturee(22), "💎 👑 Roi des Failles 2027 · Légende : " + (soi ? "tu as" : nom + " a") + " eu le plus de points aux jeux de la guerre des Failles (décembre 2027). Un seul roi au monde : la couronne fracturée, la plaque et la livrée « Roi des Failles », pour toujours.") : "") +   // 👑 Théo, 09/12/2026
+    (etoilesFailles(nom) ? spe("etoilesfa", "🌠", "⭐ Étoiles des Failles : ×" + etoilesFailles(nom) + " jeu" + (etoilesFailles(nom) > 1 ? "x" : "") + " gagné" + (etoilesFailles(nom) > 1 ? "s" : "") + " à la guerre des Failles 2027 (1re place finale au classement du jeu, figé le 24 décembre à 23 h 59).").replace('<span class="cc-emo">🌠</span>', '<span class="cc-emo">🌠</span><small class="vt-n">×' + etoilesFailles(nom) + "</small>") : "") +
     (a("ticket") ? spe("ticket", "🎫", "💎 🎫 Ticket d'or · Légende : " + (soi ? "tu as" : nom + " a") + " trouvé LE ticket d'or dans sa tablette de la 🍫 Chocolaterie. Un seul dans toute la saison : plus personne ne pourra l'avoir.") : "");
   const nB = ors.length + suiv.length + (pm && pm.nom === nom ? 1 : 0) + (autres ? autres.split("vt-spe").length - 1 : 0);
   return '<div class="vitrine">' +   // Théo, 26/11 : la plaque est montée dans l'en-tête de la vitrine (enteteFiche)

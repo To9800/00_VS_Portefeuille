@@ -4,13 +4,15 @@
    2. 5/10/2027, Kévin : la carte « chocolaterie » (bouton, jauge à 4 paliers, tableau avec les essais ✋, l'image du jeu), la pastille ; 390 px clair et sombre ;
    3. un toucher ouvre le jeu : le geste, les vies, les surprises + la règle du serveur ; AUCUN fantôme ;
    4. les vrais gestes au doigt : toucher un aiguillage le fait basculer (celui du haut, puis ceux de gauche et de droite quand ils arrivent), toucher ailleurs = l'astuce ;
-      les nouveautés arrivent une à une avec leur bulle (3e boîte, 4e boîte, nouvelle commande, bonbon doré, bonbon emballé, vague) ; une mauvaise boîte = −1 ❤️ ;
+      les nouveautés arrivent une à une avec leur bulle (3e boîte, 4e boîte, nouvelle commande, bloc de chocolat, bonbon doré, bonbon emballé, gros bloc, vague) ;
+      un bloc de chocolat sur un aiguillage se casse au doigt (un toucher par carreau), puis l'aiguillage bascule ; une mauvaise boîte = −1 ❤️ ;
    5. une vraie partie finie : elle part au serveur (bonbons, gestes que le moteur rejoue AVEC LE JETON = bonbons, mois de départ), la carte est redemandée ;
       une partie arrêtée (✕) part aussi ; le bouton retour ferme le jeu ; départ non noté = rien n'est envoyé ; relance rapide ;
    6. aperçu admin (décembre 2026) : RIEN n'est envoyé ; la vitrine se remplit au fil des paliers (0 à 4) ; paysage : « Tourne ton téléphone » ;
       fluidité 30 s (normal puis processeur ×4) ; une longue partie sans fuite de mémoire ; animations réduites (ni secousse, ni flash) ;
    7. si le dépôt privé est à côté (APP_SCRIPTS) : le moteur du serveur est la copie EXACTE de celui de l'appli.
    Captures (CAPTURES, par défaut <tmp>/versus-captures/chocolaterie) : carte clair/sombre, intro, début, chaque nouveauté, erreur, vitrine 0 à 4, fin.
+   8. ordinateur 1366 × 768 : la bulle de départ tient entre le haut et la machine (elle la recouvrait de 13 px avant le 09/12/2026).
    0 erreur JS partout. Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/tchocolaterie.js  (PORT=…, CAPTURES=…, RAPIDE=1 : fluidité et mémoire plus courtes) */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const { donnees } = require("./tmj-commun.js");
@@ -130,17 +132,22 @@ async function toucher(p, xy) { await p.mouse.move(xy[0], xy[1]); await p.mouse.
     ok(/Touche un aiguillage/.test(as) && await T(p, () => __CHO().S.sw[0] === 0), "toucher loin des aiguillages : rien ne bascule, l'astuce le rappelle (« " + as + " »)", as);
     // les nouveautés, une à une (le pilote « humain parfait » joue ; partie marquée « de test » : jamais envoyée)
     await T(p, () => { __CHO().test = true; __CHO_PILOTE("parfait", 3); });
-    const NV = [["menthe", /Une 3e boîte/], ["citron", /Une 4e boîte/], ["commande", /Nouvelle commande/], ["dore", /Un bonbon doré/], ["emballe", /Un bonbon emballé/], ["vague", /Une vague de commandes/]], vus = {};
-    for (let i = 0; i < 1200 && Object.keys(vus).length < NV.length; i++) {
+    const NV = [["menthe", /Une 3e boîte/], ["citron", /Une 4e boîte/], ["commande", /Nouvelle commande/], ["bloc", /Un bloc de chocolat/], ["dore", /Un bonbon doré/], ["emballe", /Un bonbon emballé/], ["gros", /Un gros bloc/], ["vague", /Une vague de commandes/]], vus = {};
+    for (let i = 0; i < 1800 && Object.keys(vus).length < NV.length; i++) {
       const e = await T(p, () => ({ m: (document.querySelector(".cho-msg.on") || {}).textContent || "", t: +(__CHO().S.t / 60).toFixed(1) }));
       for (const [k, re] of NV) if (!vus[k] && re.test(e.m)) { vus[k] = e.t; await p.waitForTimeout(250); await cap(p, "3-" + (Object.keys(vus).length) + "-" + k); }
       await p.waitForTimeout(100); }
-    ok(NV.every(([k]) => vus[k] !== undefined) && vus.menthe < 12 && vus.citron < 24 && vus.commande < 48 && vus.dore < 50 && vus.emballe < 64 && vus.vague < 84 && NV.every(([k], i) => !i || vus[k] >= vus[NV[i - 1][0]]),
+    ok(NV.every(([k]) => vus[k] !== undefined) && vus.menthe < 14 && vus.citron < 28 && vus.commande < 52 && vus.bloc < 56 && vus.dore < 70 && vus.emballe < 80 && vus.gros < 92 && vus.vague < 104 && NV.every(([k], i) => !i || vus[k] >= vus[NV[i - 1][0]]),
       "chaque nouveauté a sa bulle, une à une, dans l'ordre : " + NV.map(([k]) => k + " " + vus[k] + " s").join(", "), vus);
     // les aiguillages du bas, au doigt
-    await T(p, () => __CHO_PILOTE(null)); await p.waitForTimeout(200);
+    await T(p, () => { __CHO_PILOTE(null); const S = __CHO().S; S.blk = [0, 0, 0]; S.blocD = 1e9; }); await p.waitForTimeout(200);   // (plus de bloc pendant ces touchers)
     const g0 = await T(p, () => __CHO().S.sw.slice()); await toucher(p, await ecran(p, 1)); await toucher(p, await ecran(p, 2)); const g1 = await T(p, () => __CHO().S.sw.slice());
     ok(g1[1] === 1 - g0[1] && g1[2] === 1 - g0[2] && g1[0] === g0[0], "toucher l'aiguillage de gauche, puis celui de droite : chacun bascule, celui du haut ne bouge pas", { g0, g1 });
+    // un bloc de 2 carreaux sur l'aiguillage de droite : 2 touchers le cassent (l'aiguillage ne bouge pas), le 3e le bascule
+    await T(p, () => { const S = __CHO().S; S.blk[2] = 2; S.blkT[2] = S.t; }); await p.waitForTimeout(150); await cap(p, "3-9-bloc-gros");
+    const D = await ecran(p, 2), bk = [await T(p, () => [__CHO().S.blk[2], __CHO().S.sw[2]])];
+    for (let i = 0; i < 3; i++) { await toucher(p, D); bk.push(await T(p, () => [__CHO().S.blk[2], __CHO().S.sw[2]])); }
+    ok(bk[0][0] === 2 && bk[1][0] === 1 && bk[2][0] === 0 && bk[1][1] === bk[0][1] && bk[2][1] === bk[0][1] && bk[3][1] === 1 - bk[0][1], "un bloc de chocolat à 2 carreaux sur un aiguillage : 1er toucher → 1 carreau, 2e → cassé (l'aiguillage n'a pas bougé), 3e → il bascule", bk);
     // une mauvaise boîte : −1 ❤️, la bulle le dit
     const ch = await T(p, async () => { const J = __CHO(); J.S.vies = 3; for (let i = 0; i < 1500 && J.S.vies === 3; i++) await new Promise(r => setTimeout(r, 20));
       return { v: J.S.vies, msg: (document.querySelector(".cho-msg.on") || {}).textContent || "", hud: document.querySelector(".cho-v").textContent }; });
@@ -152,7 +159,7 @@ async function toucher(p, xy) { await p.mouse.move(xy[0], xy[1]); await p.mouse.
     ok(n0 === 0, "une partie modifiée par le test (temps sauté, pilote) n'est jamais envoyée", n0);
     await p.waitForSelector(".cho-rejouer", { timeout: 5000 }); await p.click(".cho-rejouer"); await p.waitForTimeout(300);
     await T(p, () => __CHO_PILOTE("debutant", 4));
-    await p.waitForFunction(() => __CHO().etat === "fin", null, { timeout: 150000 }).catch(() => null);
+    await p.waitForFunction(() => __CHO().etat === "fin", null, { timeout: 240000 }).catch(() => null);
     for (let i = 0; i < 40 && recus.parties.length < n0 + 1; i++) await p.waitForTimeout(250);
     const c = recus.parties[recus.parties.length - 1] || {}, rejoue = await T(p, ([g, j]) => { const R = __CHO_MOTEUR.rejouer(g, 1e7, j); return R && { n: R.n, fin: R.fin, sansGraine: R.sansGraine }; }, [c.gestes || "", c.jeton]);
     ok(recus.parties.length === n0 + 1 && c.bonbons > 0 && c.mois === 202710 && /^jt\d+abcdef0123$/.test(c.jeton) && /^[A-Za-z0-9_-]+$/.test(c.gestes) && rejoue && rejoue.n === c.bonbons && rejoue.fin && !rejoue.sansGraine,
@@ -183,7 +190,7 @@ async function toucher(p, xy) { await p.mouse.move(xy[0], xy[1]); await p.mouse.
     const m = await T(p, () => document.querySelector(".cho-msg").textContent);
     await p.waitForTimeout(2500); await cap(p, "2-debut-sombre");
     await T(p, () => __CHO_PILOTE("moyen", 2)); await p.waitForTimeout(25000); await cap(p, "3-atelier-sombre");
-    await p.waitForFunction(() => __CHO().etat === "fin", null, { timeout: 150000 }); await p.waitForTimeout(800);
+    await p.waitForFunction(() => __CHO().etat === "fin", null, { timeout: 240000 }); await p.waitForTimeout(800);
     const fin = await T(p, () => (document.querySelector(".cho-msg.fin .cho-env") || {}).textContent || "");
     ok(/EXEMPLE départ refusé/.test(m) && /ne comptera pas/.test(m) && /ne compte pas/.test(fin) && recus.parties.length === 0, "départ refusé par le serveur : on joue quand même, le message du serveur dit pourquoi, la partie ne comptera pas, et rien n'est envoyé", { m, fin, parties: recus.parties.length });
     await cap(p, "9-fin-sombre");
@@ -245,11 +252,23 @@ async function toucher(p, xy) { await p.mouse.move(xy[0], xy[1]); await p.mouse.
   // 6 bis. animations réduites : pas de secousse ni de flash, les boîtes arrivent d'un coup
   { const { ctx, p, err } = await ouvrir(b, { quand: "2026-12-10T10:00:00", mobile: true, session: { role: "admin" }, jusqua: 202611, admin: true, reduit: true });
     await T(p, async () => { apercuMJ(202710); await new Promise(r => setTimeout(r, 1500)); }); await p.click(".mj-apercu [data-mj-cho]"); await p.waitForSelector(".cho-intro.on", { timeout: 8000 }); await p.click(".cho-go"); await p.waitForTimeout(300);
-    const r = await T(p, async () => { const J = __CHO(); __CHO_ALLER(12); J.S.vies = 3; const v0 = J.S.vies; let max = 0; for (let i = 0; i < 1500 && J.S.vies === v0; i++) { await new Promise(r => setTimeout(r, 20)); max = Math.max(max, J.secousse, J.flash); } await new Promise(r => setTimeout(r, 100)); return { reduit: J.reduit, perdu: J.S.vies < v0, max: Math.max(max, J.secousse, J.flash) }; });
+    const r = await T(p, async () => { const J = __CHO(); __CHO_ALLER(14); J.S.vies = 3; const v0 = J.S.vies; let max = 0; for (let i = 0; i < 1500 && J.S.vies === v0; i++) { await new Promise(r => setTimeout(r, 20)); max = Math.max(max, J.secousse, J.flash); } await new Promise(r => setTimeout(r, 100)); return { reduit: J.reduit, perdu: J.S.vies < v0, max: Math.max(max, J.secousse, J.flash) }; });
     ok(r.reduit && r.perdu && r.max <= 0, "« animations réduites » : une mauvaise boîte sans secousse ni flash", r);
-    const f = await T(p, async () => { const J = __CHO(); __CHO_PILOTE("exact", 3); const t0 = J.S.t; while (J.S.t < 22 * 60 + 30) await new Promise(r => requestAnimationFrame(r)); await new Promise(r => requestAnimationFrame(r)); return { anim: J.bxA.slice(), ang: J.ang.map((a, i) => J.S.act[i] ? Math.abs(a - Math.atan2(1, 1)) >= 0 : true) }; });
+    const f = await T(p, async () => { const J = __CHO(); __CHO_PILOTE("exact", 3); const t0 = J.S.t; while (J.S.t < 26 * 60 + 30) await new Promise(r => requestAnimationFrame(r)); await new Promise(r => requestAnimationFrame(r)); return { anim: J.bxA.slice(), ang: J.ang.map((a, i) => J.S.act[i] ? Math.abs(a - Math.atan2(1, 1)) >= 0 : true) }; });
     ok(f.anim.every(x => x === 0), "« animations réduites » : la 4e boîte apparaît d'un coup (aucune montée)", f);
     ok(!err.length, "animations réduites : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
+  // 8. ordinateur 1366 × 768 (souris) : la bulle de départ ne recouvre pas la machine
+  { const ctx = await b.newContext({ viewport: { width: 1366, height: 768 }, serviceWorkers: "block", colorScheme: "light" }), p = await ctx.newPage(), err = [];
+    p.on("pageerror", e => err.push(e.message));
+    await p.route("https://script.google.com/**", r => r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: false }) }));
+    await p.goto("http://localhost:" + PORT + "/index.html"); await p.addScriptTag({ url: "http://localhost:" + PORT + "/js/29-chocolaterie.js" });
+    await p.evaluate(() => { window.CHO_SON_OFF = true; window.__CHO_SANS_ENVOI = true; window.__CHO_C = { type: "chocolaterie", contenu: { ico: "🍬", titre: "La chaîne à bonbons" }, etat: { scene: { palier: 1 } } }; ouvrirChocolaterie(); document.querySelector(".cho-go").click(); });
+    await p.waitForTimeout(900);
+    const rec = await T(p, () => { const m = document.querySelector(".cho-msg").getBoundingClientRect(), J = __CHO(), hautMachine = J.cv.getBoundingClientRect().top + J.oy + 14 * J.s, hud = document.querySelector(".cho-hud").getBoundingClientRect(); return { on: document.querySelector(".cho-msg").classList.contains("on"), bas: Math.round(m.bottom), machine: Math.round(hautMachine), hudBas: Math.round(hud.bottom), haut: Math.round(m.top), basTerrain: Math.round(J.oy + 640 * J.s) }; });
+    ok(rec.on && rec.bas <= rec.machine + 2 && rec.haut >= rec.hudBas && rec.basTerrain <= 768, "ordinateur 1366 × 768 : la bulle de départ tient entre le haut et la machine (bas de la bulle " + rec.bas + " px, haut de la machine " + rec.machine + " px), l'atelier tient en entier", rec);
+    await cap(p, "8-pc-debut");
+    await T(p, () => { __CHO_ALLER(56); __CHO_PILOTE("parfait", 3); }); await p.waitForTimeout(1500); await T(p, () => { const S = __CHO().S; if (!S.blk.some(x => x)) { S.blk[1] = 2; S.blkT[1] = S.t; } }); await p.waitForTimeout(300); await cap(p, "8-pc-bloc");
+    ok(!err.length, "ordinateur : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
   // 7. le moteur du serveur est celui de l'appli (dépôt privé à côté)
   { const RAC = process.env.APP_SCRIPTS || path.join(__dirname, "..", "..", "app_scripts"), f = path.join(RAC, "versus", "Chocolaterie.js");
     if (fs.existsSync(f)) { const bloc = t => { const a = t.indexOf("/* 🍬 <<MOTEUR-CHOCOLATERIE"), z = t.indexOf("/* MOTEUR-CHOCOLATERIE>> */"); return a >= 0 && z > a ? t.slice(a, z) : null; };

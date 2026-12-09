@@ -944,7 +944,9 @@ function htmlPilote(qui, e) {
 
 /** 🎭 09/12 · la rubrique « Accessoire » de Mon portrait : Du mois (automatique) · Aucun · chaque accessoire déjà sorti (le plus récent d'abord).
  *  Chaque bouton montre ta tête avec cet accessoire ; rien avant le bonnet de Noël (décembre 2026), jamais un accessoire à venir. */
+let ACC_PROFIL_JOUEURS = false;   // 🎭 09/12 · aperçu admin seul tant que Théo n'a pas validé les captures ; true = pour tout le monde
 function htmlChoixAccessoire(qui, e) {
+  if (!ACC_PROFIL_JOUEURS && !(typeof estAdmin === "function" && estAdmin())) return "";
   const sortis = accessoiresObtenus(); if (!sortis.length) return "";
   const ch = accessoireChoisi(e.accessoire), mois = accessoireDuMois();
   const MOIS_C = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];

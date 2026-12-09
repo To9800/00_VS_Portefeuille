@@ -35,6 +35,7 @@ async function ouvrir(b, quand, o) {
     localStorage.setItem("versus.exclVus", "[]"); localStorage.setItem("versus.deJanvier", "1"); localStorage.setItem("versus.feteChauffe", "202612"); localStorage.setItem("versus.aideVisite", "1"); localStorage.setItem("versus.portraitOu", "1"); });
   await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(1200);
   await p.evaluate(() => document.querySelectorAll(".revel, .regles, .tuto, .bulle-portrait, .ba, .ere-voile, .f1-file, .bulle-nouv").forEach(x => x.remove()));
+  if (!o.verrou) await p.evaluate(() => { ACC_PROFIL_JOUEURS = true; });   // le test vérifie la rubrique telle que les joueurs l'auront
   return { p, ctx, err, envois };
 }
 /** enlève les fenêtres qui s'ouvrent toutes seules (révélations, bulles) avant une capture */
@@ -46,6 +47,10 @@ const rubrique = p => p.evaluate(() => { const r = document.querySelector(".regl
 
 (async () => {
   const b = await chromium.launch(), ko = [], ok = (c, t) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t); }, errs = [];
+  // 0. Tant que Théo n'a pas validé : la rubrique n'existe pas pour un joueur
+  { const V = await ouvrir(b, "2026-12-09T10:00:00", { verrou: true });
+    ok(await V.p.evaluate(() => htmlChoixAccessoire("Nicolas", equipDe("Nicolas")) === ""), "verrou : pas de rubrique « Accessoire » pour un joueur tant qu'ACC_PROFIL_JOUEURS est faux");
+    errs.push(...V.err); await V.ctx.close(); }
   // 1. Le 9/12/2026, Nicolas (« aucun ») : rien sur sa tête, partout ; les autres gardent le bonnet ; Devlin (accessoire à venir) retombe sur le bonnet
   const A = await ouvrir(b, "2026-12-09T10:00:00");
   const eqs = await A.p.evaluate(() => Object.fromEntries(["Nicolas", "Clément", "Devlin", "Kévin"].map(n => [n, equipDe(n).accessoire])));

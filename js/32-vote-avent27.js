@@ -12,7 +12,7 @@
    Les noms et icônes sont recopiés ici (js/29-failles.js n'est chargé qu'à la demande) : outils-tests/tvote-avent27.js vérifie qu'ils restent les mêmes que FA_DEFS.
    Images fixes : img/failles/<id>.webp (320 × 200, outils-tests/apercus-failles.js).
    Serveur : action « voteAvent » (op « etat » : lecture ; op « voter »), versus/VoteAvent27.js. Tests : outils-tests/tvote-avent27.js, app_scripts/outils/tester-vote-avent27.js */
-let VA27_JOUEURS = false;   // ⚠️ false tant que Théo n'a pas validé (comme AW_JOUEURS)
+let VA27_JOUEURS = true;   // validé par Théo le 09/12 : pour tout le monde (ne s'ouvre que le 25/12/2027)
 const VA = { ouvre: 20271225, ferme: 20271231, resultats: 20280101, annonceFin: 20280107, bandeauFin: 20280107, statsHaut: 20280131 };
 /** les 18 jeux, dans l'ordre des cases : [id, icône, nom, case] (= FA_DEFS / FA_JEUX_CASES ; = VS_VA27_JEUX au serveur) */
 const VA_JEUX_L = [["decollage", "🚀", "Le décollage", 1], ["portails", "🌀", "Les portails", 2], ["sbire", "🤖", "Le sbire différent", 3], ["mondes", "🌗", "Chacun son monde", 5],

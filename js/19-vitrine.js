@@ -187,7 +187,7 @@ function annoncerNouveauxObjets() {
 }
 
 /* ---------- depuis sa propre fiche : « ✏️ Modifier ma vitrine » ---------- */
-let RACC_ACC_JOUEURS = false;   // 🎭 09/12 · les raccourcis « Accessoire » / « Écurie » en haut : admin seul tant que Théo n'a pas validé les captures
+let RACC_ACC_JOUEURS = true;    // 🎭 09/12 · les raccourcis « Accessoire » / « Écurie » en haut : validé par Théo le 09/12 : pour tout le monde
 /** vraiAdmin : Théo, même quand le mode admin est coupé sur son téléphone (estAdmin est alors faux : c'est pour ça qu'il ne voyait pas le bouton) */
 function raccAccOk() { try { return RACC_ACC_JOUEURS || (typeof vraiAdmin === "function" && vraiAdmin() && !(typeof vueJoueur === "function" && vueJoueur())); } catch (e) { return false; } }
 function htmlBoutonMaVitrine(nom) { try { if (nom !== quiEcurie()) return "";

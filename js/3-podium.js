@@ -550,6 +550,7 @@ function equipDe(nom) {
   e.badges = Array.isArray(brut.badges) ? brut.badges.filter(x => typeof x === "string").slice(0, 3) : null;   // null = l'appli choisit
   e.maitre = typeof brut.maitre === "string" && ouverts.has(brut.maitre) && SLOTS.some(z => z[0] === brut.maitre.split(".")[0]) ? brut.maitre : "";   // v22.07 · 🗄️ la pièce maîtresse (js/19-vitrine.js), seulement si elle est gagnée
   e.medaillon = brut.medaillon !== false;   // v22.07 · le médaillon de la plaque au Classement (caché seulement si on l'a choisi)
+  e.accessoire = typeof accessoireChoisi === "function" ? accessoireChoisi(brut.accessoire) : "";   // 🎭 09/12 · l'accessoire de la tête (Mon portrait) : "" = celui du mois, "aucun", ou un accessoire déjà sorti
   return e;
 }
 /** Saison des améliorations : celle de l'aperçu, sinon celle qui se joue (décembre prépare la suivante) */
@@ -3478,6 +3479,7 @@ function brancherPilote(v) {
   const dlg = tp.closest(".regles.portrait");
   const maj = dlg ? () => majPortrait(dlg) : () => majEcurie(["pilote", "fond"], tp, true);   // v20.84 : la ligne Pilote (et l'éditeur) et les avatars ; pas la voiture, pour rester fluide
   tp.querySelectorAll("[data-pmode]").forEach(b => b.addEventListener("click", () => { ECU.e.pilote = b.dataset.pmode; maj(); }));
+  tp.querySelectorAll("[data-acc-choix]").forEach(b => b.addEventListener("click", () => { ECU.e.accessoire = b.dataset.accChoix; maj(); }));   // 🎭 09/12
   tp.querySelectorAll("[data-portrait]").forEach(b => b.addEventListener("click", () => { ECU.e.tete = b.dataset.portrait; ECU.e.pilote = "tete"; maj(); }));
   tp.querySelectorAll("[data-tp]").forEach(b => b.addEventListener("click", () => { const t = decodeTete(ECU.e.tete); if (b.dataset.tp === "cheveux" && t.barbeC === t.cheveux) t.barbeC = +b.dataset.v; t[b.dataset.tp] = +b.dataset.v; ECU.e.tete = encodeTete(t); if (ECU.e.pilote !== "tete") ECU.e.pilote = "tete"; maj(); }));
   const r = tp.querySelector("#tp-reset"); if (r) r.addEventListener("click", () => { if (!confirm("Remettre ta tête par défaut ? (ta voiture ne change pas)")) return; ECU.e.tete = presetTete(ECU.nom); ECU.e.pilote = "tete"; maj(); });

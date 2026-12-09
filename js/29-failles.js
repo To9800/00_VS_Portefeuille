@@ -10,6 +10,8 @@
      moteur reprenant celui de Noël : le poing (la course des bonshommes, autres mots), les écussons (memory à 8 paires au lieu de 6).
      Étape 3 (09/12/2026) : 8 habillages de plus (décollage = feux, sbire = renne, mondes = biscuits, lessive = chaussettes, compte = rennes,
      réacteurs = livraison, surf = luge, soucoupe = cheminées), moteurs de Noël inchangés.
+     Retouches (Théo, 09/12/2026) : réacteurs qui accélèrent après 1 min, soucoupe plus douce au début (faReacMaj, faSoucMaj : 2027 seulement) ;
+     case 22 « Suis la faille », variante plus dure de « Suis l'aurore » (bloc FAILLE-MOTEUR, trace rejouée par le serveur).
    · Anti-triche comme l'Avent 2026 (serveur app_scripts/versus/Failles.js) : jeton de départ au toucher de « Jouer », record envoyé avec sa
      durée, bornes et vitesse plausibles vérifiées au serveur. FA_JEUX_CASES = les jeux et leur case, les mêmes qu'au serveur (VS_FA_JEUX, testé).
    · Ouvert aux joueurs seulement quand FA_JOUEURS = true (après l'OK de Théo sur captures) ET en décembre 2027. Avant : aperçu admin
@@ -20,7 +22,7 @@ const FA = { debut: 20271201, fin: 20271231, derniere: 24 };
 let FA_JOUEURS = false;   // ⚠️ false tant que Théo n'a pas validé sur captures (comme AW_JOUEURS)
 let FA_APERCU = false;
 /** les jeux construits et leur case (le même tableau qu'au serveur, VS_FA_JEUX ; contrôlé par app_scripts/outils/tester-failles.js) */
-const FA_JEUX_CASES = { decollage: 1, portails: 2, sbire: 3, mondes: 5, lessive: 6, marteau: 7, compte: 9, reacteurs: 10, surf: 11, fragments: 13, poing: 14, ecussons: 15, soucoupe: 17, gemme: 18, sequence: 19, toile: 21 };
+const FA_JEUX_CASES = { decollage: 1, portails: 2, sbire: 3, mondes: 5, lessive: 6, marteau: 7, compte: 9, reacteurs: 10, surf: 11, fragments: 13, poing: 14, ecussons: 15, soucoupe: 17, gemme: 18, sequence: 19, toile: 21, suisfaille: 22 };
 /** les jours des événements cosmiques (cadre or et rouge ; proposés 4 · 8 · 12 · 16 · 20, et le 24 : à confirmer par Théo) */
 const FA_EVTS = [4, 8, 12, 16, 20];
 /** le monde de chaque faille : [nom, couleur du filet] (toutes différentes) */
@@ -71,7 +73,7 @@ async function faEnvoyerFile() {
   stock.set("versus.faFile", JSON.stringify(F));
 }
 async function faPoster(id, x) {
-  let r = null; try { r = await posterAdmin({ action: "failles", op: "score", jeu: id, score: x.score, jeton: x.jeton, duree: x.duree }, 20000); } catch (e) { r = null; }
+  let r = null; try { r = await posterAdmin(Object.assign({ action: "failles", op: "score", jeu: id, score: x.score, jeton: x.jeton, duree: x.duree }, x.trace ? { trace: x.trace } : {}), 20000); } catch (e) { r = null; }
   if (r && r.ok) { FA_SRV = r; faCalerRecords(r); faRedessiner(); return { ok: true, message: r.message }; }
   if (!r || r.erreur === "reseau" || r.erreur === "occupe" || !r.erreur) return { ok: false };
   return { refus: true, message: r.message || "Score refusé par le serveur." };
@@ -417,6 +419,9 @@ const FA_FONDS_PLUS = {
     x.fillStyle = "rgba(20,40,70,.8)"; const r = faAlea(8); for (let i = 0; i < 14; i++) { const w = 16 + r() * 18, h = 30 + r() * 70; x.fillRect(i * 24 - 4, 360 - h, w, h); }
     x.fillStyle = "#1A2238"; x.fillRect(0, 360, 320, 40); x.fillStyle = "#7FFFE0"; for (let i = 0; i < 16; i++) x.fillRect(i * 20 + 4, 364, 10, 2); }),
   surf: () => faFondCache("surf", x => { faCosmos(x, "#14040A", "#3A0E08", [[60, 300, 190, "rgba(255,138,61,.2)"], [280, 120, 140, "rgba(255,61,203,.14)"]]); }),
+  suisfaille: () => faFondCache("suisfaille", x => { faCosmos(x, "#12031C", "#2A0836", [[70, 90, 150, "rgba(255,123,242,.2)"], [270, 300, 160, "rgba(52,230,255,.12)"]]);
+    const r = faAlea(22); x.fillStyle = "#1A0628"; for (let i = 0; i < 5; i++) { const cx = 20 + i * 72 + r() * 20, w = 34 + r() * 26, y = 362 + r() * 14; x.beginPath(); x.moveTo(cx - w, y); x.lineTo(cx + w, y); x.lineTo(cx + w * .4, y + 26); x.lineTo(cx - w * .2, y + 38); x.closePath(); x.fill(); }
+    x.fillStyle = "rgba(255,123,242,.5)"; for (let i = 0; i < 5; i++) x.fillRect(20 + i * 72 - 20, 361, 40, 2); }),
   soucoupe: () => faFondCache("soucoupe", x => { faCosmos(x, "#041006", "#14300C", [[160, 380, 220, "rgba(198,255,58,.18)"], [60, 60, 110, "rgba(52,230,255,.12)"]]);
     x.fillStyle = "#0E2208"; x.fillRect(0, 370, 320, 30); x.fillStyle = "#C6FF3A"; x.globalAlpha = .55; x.fillRect(0, 368, 320, 3); x.globalAlpha = 1; })
 };
@@ -564,6 +569,111 @@ function faRune(c, x, y, on, i) {
   else { c.moveTo(x - 9, y); c.lineTo(x, y - 9); c.lineTo(x + 9, y); c.lineTo(x, y + 9); c.closePath(); }
   c.stroke();
 }
+/* ---------- 🔋 les réacteurs, 2027 seulement (Théo, 09/12/2026 : « trop long pour un bon joueur », ~4 min) ----------
+   Avant 60 s : exactement la livraison de Noël 2026 (JEUX_AVENT.livraison, inchangée). Ensuite le cargo accélère, comme les portails :
+   +0,1 px/s chaque seconde, 250 px/s au plus (atteint vers 9 min). Pour rester TOUJOURS faisable (0,25 s pour voir, un geste par 0,18 s),
+   un réacteur trop bas (pile trop longue à tomber) est relevé : chaque réacteur est à l'écran au moins 0,27 s avant l'instant où il faut lâcher
+   (240 px d'écran devant le cargo). Mêmes règles que Noël pour le reste (2 piles en l'air au plus, 0,2 s entre deux lâchers). */
+const FA_REAC = { t0: 60, a: .1, vmax: 250, voir: .27 };
+function faReacV(t) { return t < FA_REAC.t0 ? avLivV(t) : Math.min(FA_REAC.vmax, 200 + FA_REAC.a * (t - FA_REAC.t0)); }
+/** l'instant où le réacteur passe sous le cargo (x 80) : l'inverse du chemin parcouru (avLivTau avant 60 s) */
+function faReacTau(m) { const R = FA_REAC, T1 = 600 / 11, d0 = 80 * T1 + 1.1 * T1 * T1 + 200 * (R.t0 - T1), u2 = (R.vmax - 200) / R.a, d2 = d0 + 200 * u2 + R.a / 2 * u2 * u2, q = Math.max(0, m.p + m.cx - 80);
+  if (q <= d0) return avLivTau(m); if (q <= d2) return R.t0 + (-200 + Math.sqrt(40000 + 2 * R.a * (q - d0))) / R.a; return R.t0 + u2 + (q - d2) / R.vmax; }
+function faReacEcart(l, m) { const a = l[l.length - 1], b = l[l.length - 2], lache = z => faReacTau(z) - avLivChute(z);
+  for (let i = 0; i < 400 && ((a && lache(m) - lache(a) < AV_GESTE + .02) || (b && lache(m) < faReacTau(b) + .1)); i++) m.p += 4; }
+/** le réacteur relevé s'il le faut (jamais avant 60 s) ; sa hauteur garde son tirage (même parcours pour tous). Le relever ne rend jamais un lâcher
+    plus serré : la pile tombe moins longtemps, donc on lâche plus tard. */
+function faReacHausse(m, te) { const T = 240 / faReacV(faReacTau(m)) - FA_REAC.voir, hmin = 250 - 260 * T * T;
+  const u = Math.max(0, (te || 0) - 600 / 11), lo = Math.max(30, 50 - .1 * u), hi = Math.min(140, 110 + .15 * u); if (hmin <= lo) return;
+  m.h = hmin + avBorne((m.h - lo) / (hi - lo), 0, 1) * Math.max(40, hi - hmin); }
+function faReacMaj(G, dt) { const S = G.s, v = faReacV(G.t); S.d += v * dt; S.m.forEach(m => m.x = m.p - S.d); S.m = S.m.filter(m => m.x > -80);
+  for (let der = S.m[S.m.length - 1]; !der || der.x < 400; der = S.m[S.m.length - 1]) { const te = der ? faReacTau(der) : G.t, m = avMaison((der ? der.p : 300 + S.d) + 150 + G.rp() * 50, G.rp, te); faReacEcart(S.m, m); faReacHausse(m, te); m.x = m.p - S.d; S.m.push(m); }
+  S.c.forEach(o => { o.vy += 520 * dt; o.y += o.vy * dt;
+    S.m.forEach(m => { const cx = m.x + m.cx, top = G.H - 40 - m.h - 26; if (!o.fin && !m.servie && o.y >= top && o.y - o.vy * dt < top && Math.abs(o.x - cx) < 13) { o.fin = 1; m.servie = true; G.score++; G.son("ok"); avEclats(G, cx, top); } });
+    if (!o.fin) { const m = S.m.find(z => o.x > z.x - 2 && o.x < z.x + 72); const sol = m ? G.H - 40 - m.h - 6 : G.H - 40; if (o.y >= sol) { o.fin = 2; G.son("pop"); } } });
+  S.c = S.c.filter(o => !o.fin);
+  S.m.forEach(m => { if (!m.servie && !m.ratee && m.x + m.cx < 80 - 14) { m.ratee = true; G.perdre(true); } }); }
+
+/* ---------- 🛸 la soucoupe, 2027 seulement (Théo, 09/12/2026 : « trop dure pour un débutant ») ----------
+   Les 20 premières secondes, c'est plus doux, puis ça redevient peu à peu le traîneau de Noël 2026 (exactement lui dès 35 s) :
+   · trous plus larges (+60 px ; le surplus fond de 20 à 35 s). Les hauteurs des trous restent celles de Noël (avChemEcart, calculées avec le
+     trou normal) : un trou plus large autour du même milieu contient toujours le trou normal, donc tout reste faisable ;
+   · deux trous qui se suivent ne changent pas de hauteur de plus de 50 px (puis de plus en plus) : on rapproche seulement le trou de celui
+     d'avant, ce qui reste dans ce que Noël juge faisable ;
+   · chaque toucher porte un peu plus (315 au départ, de moins en moins jusqu'à 255, la poussée de Noël, à 35 s) : il suffit de toucher toutes
+     les 0,87 s pour garder sa hauteur au départ (0,71 s à Noël). Mesuré : les trous seuls ne suffisaient pas (un débutant qui touche moins
+     d'1,4 fois par seconde coule doucement, quel que soit le trou). */
+const FA_SOUC = { t: 20, fin: 35, plus: 60, tape: 60, saut: 50 };
+/** le plus grand écart de hauteur entre deux trous qui se suivent : 50 px les 20 premières secondes, puis de plus en plus, sans limite dès 35 s (Noël) */
+function faSoucSaut(t) { const S = FA_SOUC; return t < S.t ? S.saut : t < S.fin ? S.saut + (t - S.t) * 20 : 1e9; }
+function faSoucPlus(t) { const S = FA_SOUC; return t < S.t ? S.plus : t < S.fin ? S.plus * (S.fin - t) / (S.fin - S.t) : 0; }
+/** la vitesse donnée par un toucher (vers le haut) : −315 au départ, −255 (Noël) dès 35 s */
+function faSoucTape(t) { return -(255 + (t < FA_SOUC.fin ? FA_SOUC.tape * (FA_SOUC.fin - t) / FA_SOUC.fin : 0)); }
+function faSoucMaj(G, dt) { const S = G.s, v = avChemV(G.t); S.vy += 720 * dt; S.y += S.vy * dt; S.d += v * dt;
+  for (let der = S.o[S.o.length - 1]; !der || der.p - S.d < G.W + 30 + 201; der = S.o[S.o.length - 1]) {
+    const i = S.i++; let cy = 110 + G.rp() * 170, p = G.W + 30 + 78, gap = avChemGap(.6), tv = .6; if (!der) cy = avBorne(cy, 170 - faSoucSaut(0), 170 + faSoucSaut(0));
+    if (der) { const e = avChemEcart(der, cy); p = e.p; cy = e.cy; gap = e.gap; tv = avChemT(p - 350); const J = faSoucSaut(tv); cy = avBorne(cy, der.cy - J, der.cy + J); }
+    S.o.push({ p, x: p - S.d, gap: gap + faSoucPlus(tv), cy, i }); }
+  S.o.forEach(o => { o.x = o.p - S.d; if (!o.ok && o.x + 28 < 62) { o.ok = true; G.score++; G.son("pop"); }
+    if (o.x - 28 < 98 && o.x + 28 > 62 && (S.y + 11 > o.cy + o.gap / 2 || S.y - 11 < o.cy - o.gap / 2)) G.finir(); });
+  S.o = S.o.filter(o => o.x > -50); if (S.y > G.H - 30 || S.y < -10) G.finir(); }
+
+/* ---------- ⚡ « Suis la faille » (case du 22) : variante plus dure de « Suis l'aurore » (Noël 2026, js/10-avent.js, jamais modifié) ----------
+   Une étincelle file le long d'une faille en zigzag qui ondule, plus vite que la lueur de l'aurore, et plonge 4 fois dans la faille (0,6 s sans la
+   voir : on continue sur la fissure). Le serveur REJOUE la trace du doigt avec le même moteur (bloc FAILLE-MOTEUR, copié au caractère près dans
+   app_scripts/versus/Failles.js ; outils/tester-failles.js le vérifie) et refuse un % qui ne lui correspond pas. */
+/* FAILLE-MOTEUR-DEBUT */
+/** ⚡ « Suis la faille » (case du 22/12/2027) : LE MOTEUR COMMUN, texte identique dans l'appli (js/29-failles.js) et le serveur (versus/Failles.js).
+ *  Toutes les 0,05 s, on note où est le doigt (ou « levé ») ; la ressemblance = la moyenne de exp(−(écart/SIG)²), en %, au dixième.
+ *  Le chemin est le même pour tout le monde (aucun hasard). Une trace = 4 caractères par 0,05 s (x et y entiers, base64url). */
+var FAILLE_MOTEUR = (function () {
+  var HZ = 20, PREP = 2, DUREE = 20, N = HZ * DUREE, W = 320, H = 400, SIG = 13, SAUT = 80, LEVE = 4095;
+  var B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  /** les 4 plongées dans la faille (s depuis le début de la partie notée) : l'étincelle n'est pas dessinée, elle continue son chemin */
+  var CACHE = [[5.4, 6], [10.2, 10.8], [14.4, 15], [17.6, 18.2]];
+  function zig(u) { var f = u - Math.floor(u); return f < 0.5 ? 4 * f - 1 : 3 - 4 * f; }
+  /** la hauteur de la faille à l'abscisse x, au temps t : un zigzag qui glisse, plus deux ondulations */
+  function faille(x, t) { var u = x / W; return 205 + 46 * zig(u * 1.7 + 0.12 * t) + 16 * Math.sin(6.2832 * (u * 2.8 - 0.2 * t) + 1.3) + 12 * Math.sin(1.05 * t); }
+  /** l'étincelle à suivre : [x, y] au temps t (plus rapide que la lueur de l'aurore, et elle change d'allure) */
+  function tete(t) { var x = 160 + 116 * Math.sin(0.78 * t - 1.2 + 0.3 * Math.sin(0.41 * t)) + 26 * Math.sin(1.9 * t + 0.4); return [x, faille(x, t)]; }
+  function cachee(t) { for (var i = 0; i < CACHE.length; i++) if (t >= CACHE[i][0] && t < CACHE[i][1]) return true; return false; }
+  /** la note d'un échantillon (0 à 1) : p = [x, y] ou null (doigt levé) */
+  function note(p, k) { if (!p) return 0; var c = tete(k / HZ), dx = p[0] - c[0], dy = p[1] - c[1]; return Math.exp(-(dx * dx + dy * dy) / (SIG * SIG)); }
+  /** la ressemblance (%, au dixième) d'une partie : pts = N échantillons ; un échantillon manquant compte 0 */
+  function noter(pts) { var s = 0; for (var k = 0; k < N; k++) s += note(pts[k], k); return Math.round(1000 * s / N) / 10; }
+  function coder(pts) { var o = ""; for (var k = 0; k < pts.length; k++) { var p = pts[k]; if (!p) { o += "____"; continue; }
+    var x = Math.max(0, Math.min(W, Math.round(p[0]))), y = Math.max(0, Math.min(H, Math.round(p[1]))); o += B64[x >> 6] + B64[x & 63] + B64[y >> 6] + B64[y & 63]; } return o; }
+  /** la trace lue (ou null si elle est mal formée ou impossible : plus de N échantillons, hors du cadre, ou un doigt qui saute de plus de SAUT en 0,05 s) */
+  function decoder(s) {
+    if (typeof s !== "string" || s.length % 4 || s.length > 4 * N || !/^[A-Za-z0-9_-]*$/.test(s)) return null;
+    var l = [], av = null;
+    for (var i = 0; i < s.length; i += 4) {
+      var x = B64.indexOf(s[i]) * 64 + B64.indexOf(s[i + 1]), y = B64.indexOf(s[i + 2]) * 64 + B64.indexOf(s[i + 3]);
+      if (x === LEVE && y === LEVE) { l.push(null); av = null; continue; }
+      if (x > W || y > H) return null;
+      if (av && Math.hypot(x - av[0], y - av[1]) > SAUT) return null;
+      av = [x, y]; l.push(av);
+    }
+    return l;
+  }
+  return { HZ: HZ, PREP: PREP, DUREE: DUREE, N: N, W: W, H: H, SIG: SIG, faille: faille, tete: tete, cachee: cachee, note: note, noter: noter, coder: coder, decoder: decoder };
+})();
+/* FAILLE-MOTEUR-FIN */
+/** le halo de l'étincelle, dessiné UNE fois hors écran (aucun dégradé recréé à chaque image : Firefox Android) */
+let FA_ETINCELLE = null;
+function faEtincelleHalo() {
+  if (FA_ETINCELLE) return FA_ETINCELLE; const dpr = Math.min(2, window.devicePixelRatio || 1), cv = document.createElement("canvas"); cv.width = cv.height = 64 * dpr;
+  const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(.25, "rgba(255,200,250,.85)"); g.addColorStop(.6, "rgba(255,90,220,.3)"); g.addColorStop(1, "rgba(255,60,200,0)");
+  c.fillStyle = g; c.fillRect(0, 0, 64, 64); return (FA_ETINCELLE = cv);
+}
+/** ⚡ l'étincelle : halo, étoile à 4 branches, anneau (le rond = là où poser le doigt) */
+function faEtincelle(c, x, y, t, r) {
+  c.drawImage(faEtincelleHalo(), x - 30, y - 30, 60, 60);
+  const a = reduit ? 0 : t * 3; c.fillStyle = "#FFFFFF"; c.beginPath();
+  for (let i = 0; i < 8; i++) { const rr = i % 2 ? 3 : 11, an = a + i * Math.PI / 4; c.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); } c.closePath(); c.fill();
+  c.strokeStyle = "rgba(255,230,250,.95)"; c.lineWidth = 2; c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke();
+}
 Object.assign(FA_DEFS, {
   decollage: { base: "feux", nom: "Le décollage", ico: "🚀", unite: "ms", bas: true, dec: 0, ms: true, fmt: s => Math.round(s) + " ms", monde: 1, exemple: [212, 248, 305],
     hud: G => G.s.es && G.s.es.length ? "Meilleur : " + Math.round(Math.min(...G.s.es)) + " ms" : "3 essais",
@@ -615,6 +725,7 @@ Object.assign(FA_DEFS, {
           c.fillStyle = on ? "#2EC46B" : "rgba(255,255,255,.14)"; c.beginPath(); c.arc(x, y, 38, 0, 7); c.fill(); c.strokeStyle = "#A6D83C"; c.lineWidth = 2.5; c.stroke(); avTexte(c, String(v), x, y + 1, 30); }); }
       avTexte(c, "Manche " + Math.min(5, S.m) + " / 5", 160, 56, 13, "rgba(255,255,255,.85)"); } },
   reacteurs: { base: "livraison", nom: "Les réacteurs", ico: "🔋", unite: "piles", vies: true, parcours: true, monde: 10, exemple: [88, 52, 27],
+    maj: faReacMaj,   // 2027 : accélère après 1 min (Noël inchangé)
     regle: "Le cargo survole les tours : touche pour lâcher une pile d'énergie dans chaque réacteur.",
     aide: "Le cargo survole la ville : touche l'écran pour lâcher une pile, elle doit tomber dans le réacteur (le tube lumineux sur le toit). 3 vies : un réacteur oublié en coûte une. Ça accélère !",
     dessin(G, c, dt) { const S = G.s; faFond(G, c, "reacteurs");
@@ -635,13 +746,40 @@ Object.assign(FA_DEFS, {
     regle: "Touche l'écran pour faire monter la soucoupe : passe entre les colonnes, sans rien toucher.",
     aide: "Chaque toucher fait monter la soucoupe, elle retombe toute seule. Passe dans les trous entre les colonnes des mondes brisés, sans toucher ni le haut ni le sol. Un seul choc et c'est fini.",
     finMsg: G => "💥 Choc après " + G.score + " passage" + (G.score > 1 ? "s" : "") + " !",
+    maj: faSoucMaj,   // 2027 : plus doux les 20 premières secondes, puis peu à peu comme Noël (exactement dès 35 s) ; Noël inchangé
+    toucher(G, x, y, t) { if (t === "down") { G.s.vy = faSoucTape(G.t); G.son("pop"); } },
     dessin(G, c) { const S = G.s; faFond(G, c, "soucoupe");
       S.o.forEach(o => { faColonne(c, o.x, 0, o.cy - o.gap / 2, true); faColonne(c, o.x, o.cy + o.gap / 2, G.H - 30, false); });
-      faSoucoupe(c, 80, S.y, avBorne(S.vy / 900, -.4, .5), G.couleur, G.horloge); } }
+      faSoucoupe(c, 80, S.y, avBorne(S.vy / 900, -.4, .5), G.couleur, G.horloge); } },
+  suisfaille: { nom: "Suis la faille", ico: "⚡", unite: "%", dec: 1, monde: 22, exemple: [38.6, 27.4, 15.9], pasMax: .05,
+    fmt: v => (Math.round(v * 10) / 10).toFixed(1).replace(".", ",") + " %",
+    regle: "Garde le doigt sur l'étincelle qui file le long de la faille, 20 s, même quand elle disparaît.",
+    aide: "Pose ton doigt sur l'étincelle et suis-la 20 secondes sans le lever. Plus rapide que l'aurore de Noël, et 4 fois elle plonge dans la faille : continue sur la fissure, elle ressort plus loin. Plus tu colles, plus ton % monte.",
+    preuveTrace: G => FAILLE_MOTEUR.coder(G.s.pts),
+    init(G) { const S = G.s; S.pts = []; S.doigt = null; S.som = 0; S.trail = []; },
+    maj(G, dt) { const S = G.s, M = FAILLE_MOTEUR, tj = G.t - M.PREP;
+      while (tj >= 0 && S.pts.length < M.N && tj >= S.pts.length / M.HZ) { const p = S.doigt ? [Math.round(S.doigt[0]), Math.round(S.doigt[1])] : null; S.som += M.note(p, S.pts.length); S.pts.push(p);
+        if (p) { S.trail.push(p); if (S.trail.length > 12) S.trail.shift(); } else S.trail.length = 0; }
+      G.score = S.pts.length ? Math.round(1000 * S.som / S.pts.length) / 10 : 0;
+      if (S.pts.length >= M.N) { G.score = M.noter(S.pts); G.msg = "⚡ Ta trace colle à " + faFmt("suisfaille", G.score) + " à l'étincelle."; G.finir(); } },
+    dessin(G, c) { const S = G.s, M = FAILLE_MOTEUR, tj = Math.max(0, G.t - M.PREP), ht = G.enJeu ? tj : G.horloge * .5; faFond(G, c, "suisfaille");
+      const P = []; for (let x = 0; x <= 320; x += 8) P.push([x, M.faille(x, ht)]);
+      const trait = (l, col, dy, dent) => { c.strokeStyle = col; c.lineWidth = l; c.beginPath(); P.forEach(([x, y], i) => { const z = y + dy + (dent ? (i % 2 ? dent : -dent) : 0); if (i) c.lineTo(x, z); else c.moveTo(x, z); }); c.stroke(); };   // dent : le bord dentelé d'une fissure (dessin seulement)
+      c.lineCap = "round"; c.lineJoin = "round"; trait(22, "rgba(255,123,242,.14)", 0); trait(8, "rgba(255,123,242,.5)", 0); trait(1.5, "rgba(52,230,255,.55)", 5, 2); trait(2.5, "#FFF0FC", 0, 2.5);
+      if (!G.enJeu && !G.fin) return;
+      const L = M.tete(tj), pr = G.enJeu && G.t < M.PREP, cache = G.enJeu && !pr && M.cachee(tj);
+      if (!cache) faEtincelle(c, L[0], L[1], G.horloge, 22 * (pr && !reduit ? 1 + .18 * Math.sin(G.horloge * 7) : 1));
+      if (S.trail.length > 1) { c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = 3; c.beginPath(); S.trail.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); }
+      if (S.doigt && !pr) { const d = Math.hypot(S.doigt[0] - L[0], S.doigt[1] - L[1]), ok = d < M.SIG, moy = d < 2.2 * M.SIG;   // le retour : vert collé, jaune proche, rouge loin (blanc pendant une plongée)
+        c.strokeStyle = cache ? "rgba(255,255,255,.8)" : ok ? "#5BFFB0" : moy ? "#FFD25A" : "#FF6B7A"; c.lineWidth = 3; c.beginPath(); c.arc(S.doigt[0], S.doigt[1], 32, 0, 7); c.stroke(); }
+      if (pr) { avTexte(c, "Pose ton doigt sur l'étincelle", 160, 330, 17); avTexte(c, String(Math.ceil(M.PREP - G.t)), 160, 362, 30, "#FFE58A"); }
+      else if (G.enJeu) { if (cache) avTexte(c, "⚡ Elle plonge dans la faille : continue !", 160, 342, 15, "#FFE58A");
+        const r = Math.max(0, M.DUREE - tj); c.fillStyle = "rgba(0,0,0,.5)"; avRond(c, 232, 8, 80, 28, 14); c.fill(); avTexte(c, "⏱ " + Math.ceil(r) + " s", 272, 22, 15); } },
+    toucher(G, x, y, t) { G.s.doigt = t === "up" ? null : [avBorne(x, 0, FAILLE_MOTEUR.W), avBorne(y, 0, FAILLE_MOTEUR.H)]; } }
 });
 /** les bornes de l'appli = celles du serveur (Failles.js) : un score hors bornes ne part pas */
 const FA_BORNES = { portails: [0, 10000], marteau: [0, 400], fragments: [0, 20000], poing: [2.5, 30], ecussons: [4, 900], gemme: [0, 200], sequence: [0, 200], toile: [0, 10000],
-  decollage: [100, 5000], sbire: [0, 1500], mondes: [0, 8000], lessive: [0, 5000], compte: [0, 5], reacteurs: [0, 5000], surf: [0, 200000], soucoupe: [0, 5000] };   // étape 3 : celles des mêmes jeux de Noël (AV_BORNES)
+  decollage: [100, 5000], sbire: [0, 1500], mondes: [0, 8000], lessive: [0, 5000], compte: [0, 5], reacteurs: [0, 5000], surf: [0, 200000], soucoupe: [0, 5000], suisfaille: [0, 100] };   // étape 3 : celles des mêmes jeux de Noël (AV_BORNES)
 function faArrondi(id, v) { const d = FA_DEFS[id].dec !== undefined ? FA_DEFS[id].dec : FA_DEFS[id].bas ? 1 : 0, p = Math.pow(10, d); return Math.round(v * p) / p; }
 function faFmt(id, v) { return avFmt(FA_DEFS[id], v); }
 
@@ -678,7 +816,7 @@ function jeuFailles(zone, id, o) {
     else if (fige) etat = "🔒 Classement figé le 24 décembre à 23 h 59 : ce score est pour le plaisir.";
     else if (mieux && !G.jeton) etat = "📴 Pas de réseau au départ : cette partie ne peut pas compter.";
     else if (mieux) { R[id] = sc; stock.set("versus.faRecords", JSON.stringify(R)); etat = "⏳ Envoi du record…";
-      const x = { score: sc, jeton: G.jeton, duree }, dire = t => { const z = voile.querySelector(".fa-envoi"); if (z && z.isConnected) z.textContent = t; };
+      const x = Object.assign({ score: sc, jeton: G.jeton, duree }, J.preuveTrace ? { trace: J.preuveTrace(G) } : {}), dire = t => { const z = voile.querySelector(".fa-envoi"); if (z && z.isConnected) z.textContent = t; };
       faPoster(id, x).then(r => { if (r.ok) dire("✅ Record envoyé : il compte au classement."); else if (r.refus) { dire("⚠️ " + r.message); const R2 = faRecords(); if (av === undefined) delete R2[id]; else R2[id] = av; stock.set("versus.faRecords", JSON.stringify(R2)); }
         else { const F = faLire("versus.faFile", {}); F[id] = x; stock.set("versus.faFile", JSON.stringify(F)); dire("📶 Pas de réseau : le record repartira tout seul."); } }); }
     sonAvent("fin");

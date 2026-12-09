@@ -1292,6 +1292,13 @@ function chargerJeuTraversee(apres) { try { if (window.ouvrirTraversee) { if (ap
   s.onload = () => { TRAVERSEE_ATTENTE.splice(0).forEach(f => { try { f(); } catch (e) { } }); };
   s.onerror = () => { window.__traverseeCharge = false; TRAVERSEE_ATTENTE.length = 0; try { toast("La mer ne répond pas : vérifie ta connexion et réessaie."); } catch (e) { } };
   document.head.appendChild(s); } catch (e) { /* jamais bloquant */ } }
+/* 08/12/2026 · 🪝 le grappin (grand jeu de novembre 2027) : même chargement à la demande que la fuite (au toucher de « Lancer le grappin ») */
+const GRAPPIN_ATTENTE = [];
+function chargerJeuGrappin(apres) { try { if (window.ouvrirGrappin) { if (apres) apres(); return; } if (apres) GRAPPIN_ATTENTE.push(apres); if (window.__grappinCharge) return; window.__grappinCharge = true;
+  const s = document.createElement("script"); s.src = "js/31-grappin.js?v=" + encodeURIComponent((self.VERSUS_VERSION || {}).app || "");
+  s.onload = () => { GRAPPIN_ATTENTE.splice(0).forEach(f => { try { f(); } catch (e) { } }); };
+  s.onerror = () => { window.__grappinCharge = false; GRAPPIN_ATTENTE.length = 0; try { toast("Les toits ne répondent pas : vérifie ta connexion et réessaie."); } catch (e) { } };
+  document.head.appendChild(s); } catch (e) { /* jamais bloquant */ } }
 /* 02/12/2026 · 🪨 les montagnes flottantes (mini-jeu de mai 2027) : même chargement à la demande que le croquet (au toucher de « Sauter de rocher en rocher ») */
 const MONTAGNES_ATTENTE = [];
 function chargerJeuMontagnes(apres) { try { if (window.ouvrirMontagnes) { if (apres) apres(); return; } if (apres) MONTAGNES_ATTENTE.push(apres); if (window.__montagnesCharge) return; window.__montagnesCharge = true;

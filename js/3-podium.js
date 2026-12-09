@@ -424,6 +424,10 @@ function couleurDouble(nom) {
    🔒 UN SEUL DRAPEAU : FA_ROI_JOUEURS. Tant qu'il vaut false, seul l'admin (hors « vue joueur ») voit le roi, ses objets et l'annonce ; true après l'OK de Théo. */
 let FA_ROI_JOUEURS = false;
 function faRoiOuvert() { try { return FA_ROI_JOUEURS === true || (adminActif() && !vueJoueur()); } catch (e) { return false; } }
+/** 🎖️ (Théo, 09/12/2026) les récompenses de la guerre des Failles dans 🎮 Jeux › 🎖️ Butin › 🎁 Objets (jxObjetsFailles, js/18-jeux.js) : pour l'admin
+ *  (hors « vue joueur ») tout de suite, en aperçu ; pour les joueurs quand les Failles leur sont ouvertes (FA_JOUEURS de js/29-failles.js, chargé à la
+ *  demande) et à partir du 1/12/2027. Le roi garde son propre verrou en plus (faRoiOuvert). */
+function faButinVisible() { try { return (adminActif() && !vueJoueur()) || (typeof FA_JOUEURS !== "undefined" && FA_JOUEURS === true && aujNum() >= 20271201); } catch (e) { return false; } }
 ITEMS.plaque.roifailles27 = "Roi des Failles 2027"; ITEMS.livree.roifailles = "Roi des Failles";
 const GAINS_ROI_FA = [["plaque", "roifailles27"], ["livree", "roifailles"]], FA_ROI_ACC = "fracturee";
 function estGainRoiFa(slot, id) { return GAINS_ROI_FA.some(g => g[0] === slot && g[1] === id); }
@@ -1108,6 +1112,12 @@ function voirLegendes(jeux) {
   try { if (jeux) { stock.set("versus.podMode", "jeux"); stock.set("versus.jxOnglet", "objets"); if (typeof JX_OBJ !== "undefined") JX_OBJ.sous = "legendes"; }
     if (vueActive() !== "trophees") allerA("trophees"); else rendreTrophees();
     setTimeout(() => { const s = document.getElementById(jeux ? "vit-legendes-jeux" : "vit-legendes"); if (s) s.scrollIntoView({ block: "start", behavior: reduit ? "auto" : "smooth" }); }, 400); } catch (e) { /* rien */ }
+}
+/** 🎖️ (Théo, 09/12/2026) « Voir dans 🎖️ Butin » : 🎮 Jeux › 🎖️ Butin › le sous-onglet demandé (coupe, mondes, objets, legendes) */
+function voirButin(sous) {
+  try { stock.set("versus.podMode", "jeux"); stock.set("versus.jxOnglet", "objets"); if (typeof JX_OBJ !== "undefined" && sous) JX_OBJ.sous = sous;
+    if (vueActive() !== "trophees") allerA("trophees"); else rendreTrophees();
+    setTimeout(() => { const s = document.querySelector(".jx-butin-tabs") || document.querySelector('[data-jxb="obj-b"]'); if (s) s.scrollIntoView({ block: "start", behavior: reduit ? "auto" : "smooth" }); }, 400); } catch (e) { /* rien */ }
 }
 /** 🛠️ aperçu admin : un exemple inventé (Kévin… ou toi), rien n'est noté ni envoyé */
 function apercuAnnonceLegende(toi) {
@@ -3455,7 +3465,7 @@ function ouvrirMonde(id) {
   ov.innerHTML = '<div class="rv-c cc-c mo-c"><span class="tuto-k">🗺️ Monde de ' + esc(MOIS_L[t.mois - 1]) + (u ? " · " + u.drap + " " + esc(u.nom) : "") + "</span>" +
     '<div class="mo-carte">' + htmlCaseMonde(t, apercu, noms, moi) + "</div>" +
     '<p class="cc-cond">' + (e0.trophee && !aVenir ? "Trophée " + esc(e0.trophee.ico + " « " + e0.trophee.nom + " »") + " : r" : "R") + "éussissez <b>ensemble</b> l'objectif commun du <b>grand jeu</b> de " + esc(MOIS_L[t.mois - 1]) + " : le trophée est alors à chacun.</p>" +
-    '<ul class="sc-gains"><li>🎁 <b>Objets du monde, pour chacun :</b> ' + esc(libGains(t.gain)) + "</li><li>🌟 <b>Le meilleur du mois</b> : " + (e0.titre && !aVenir ? "le surnom du mois « " + esc(e0.titre) + " »" : "son surnom du mois") + (ex ? " et l'exclusif doré " + esc(libGains([ex])) : " et la feuille d'or sur sa carte") + ".</li></ul>" +
+    htmlGainsMonde(t, moi) + '<ul class="sc-gains"><li>🎁 <b>Objets du monde, pour chacun :</b> ' + esc(libGains(t.gain)) + "</li><li>🌟 <b>Le meilleur du mois</b> : " + (e0.titre && !aVenir ? "le surnom du mois « " + esc(e0.titre) + " »" : "son surnom du mois") + (ex ? " et l'exclusif doré " + esc(libGains([ex])) : " et la feuille d'or sur sa carte") + ".</li></ul>" +
     (!aVenir && e0.etat === "en-cours" ? '<p class="cc-cond mo-encours">🤝 <b>Objectif commun : ' + esc(e0.c > 1 ? e0.p + " / " + e0.c : e0.txt || "en cours") + "</b>, jusqu'au " + new Date(new Date().getFullYear(), t.mois, 0).getDate() + " " + esc(MOIS_L[t.mois - 1]) + ".</p>" : "") +
     (aVenir ? '<p class="cc-cond">🔒 Le grand jeu se dévoile en ' + esc(MOIS_L[t.mois - 1]) + ".</p>"
       : '<p class="cc-cond">' + (qui.length ? "✓ Déjà réussi par " + esc(qui.join(", ")) : "Personne ne l'a encore réussi") + (best ? " · 🌟 meilleur du mois : " + esc(best.nom) + (best.txt ? " (« " + esc(best.txt) + " »)" : "") : "") + ".</p>") +
@@ -3464,6 +3474,15 @@ function ouvrirMonde(id) {
   ov.addEventListener("click", e => { if (e.target === ov) ov.remove(); });
   ov.querySelector('[data-cc="ok"]').addEventListener("click", () => ov.remove());
   const j = ov.querySelector("[data-mo-jouer]"); if (j) j.addEventListener("click", () => { ov.remove(); allerCarteMJ(); });
+}
+/** 🎁 (Théo, 09/12/2026) les objets d'un monde en petites images : FLOUES tant qu'ils ne sont pas à toi (mêmes classes que l'aperçu flou du Roi de Noël,
+ *  .av-rf-o / .av-rf-i, flou CSS fixe), le nom en clair, nets une fois gagnés. Un objet secret reste « ? » (svgObjet). */
+function htmlGainsMonde(t, moi) {
+  let own = new Set(); try { own = moi ? debloques(moi) : own; } catch (e) { }
+  const l = t.gain.filter(([s, id]) => typeof objetRetire !== "function" || !objetRetire(s, id));
+  if (!l.length) return "";
+  return '<div class="av-rf-l fa-ag mo-gains" role="group" aria-label="Objets du monde : image floue tant qu\'ils ne sont pas à toi">' + l.map(([s, id]) => { const pris = own.has(s + "." + id), nom = objetMystere(s, id) ? "secret" : ITEMS[s][id];
+    return '<span class="av-rf-o' + (pris ? " net" : "") + '"><span class="av-rf-i" aria-hidden="true">' + svgObjet(s, id, 40) + "</span><small>" + esc(nom) + (pris ? " ✓" : "") + "</small></span>"; }).join("") + "</div>";
 }
 function ouvrirBadge(id) { return ouvrirMonde(id); }
 function brancherVitrines(v) {

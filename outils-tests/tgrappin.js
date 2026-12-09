@@ -3,11 +3,12 @@
    1. 31/10/2027, un joueur : rien du grappin (ni fichier chargé, ni carte, ni demande) ;
    2. 5/11/2027, Kévin : la carte « grappin » (bouton, jauge à 4 paliers, tableau avec les essais ✋, l'image du jeu), la pastille ; 390 px clair et sombre ;
    3. un toucher ouvre le jeu : le geste, les vies, les surprises + la règle du serveur ; AUCUN fantôme ;
-   4. le vrai geste au doigt : toucher quand un anneau brille = le grappin s'y accroche ; toucher dans le vide = « Raté » ;
+   4. le vrai geste au doigt : toucher quand un anneau brille = le grappin s'y accroche ; taper en rafale = « 🔧 Grappin enrayé » ;
       les nouveautés arrivent une à une avec leur bulle (Titan, gaz, vent, grand Mur, anneaux rouillés, accélération) ; un choc = −1 ❤️ ;
    5. une vraie course finie : elle part au serveur (mètres, gestes que le moteur rejoue = mètres, mois de départ), la carte est redemandée ;
       une course arrêtée (✕) part aussi ; le bouton retour ferme le jeu ; départ non noté = rien n'est envoyé ; relance rapide ;
-   6. aperçu admin (décembre 2026) : RIEN n'est envoyé ; le Mur au loin se répare au fil des paliers (0 à 4) ; paysage : « Tourne ton téléphone » ;
+   6. aperçu admin (décembre 2026) : RIEN n'est envoyé ; le choix de l'étage (0 à 4) et la mention « 🔥 durci » ; en jeu aux étages 0 et 3 (clair et sombre) ;
+      le Mur au loin se répare au fil des paliers (0 à 4) ; paysage : « Tourne ton téléphone » ;
       fluidité 30 s (normal puis processeur ×4) ; une longue course sans fuite de mémoire ; animations réduites (ni secousse, ni flash) ;
    7. si le dépôt privé est à côté (APP_SCRIPTS) : le moteur du serveur est la copie EXACTE de celui de l'appli.
    Captures (CAPTURES, par défaut <tmp>/versus-captures/grappin) : carte clair/sombre, intro, début, chaque nouveauté, choc, Mur 0 à 4, fin.
@@ -15,12 +16,12 @@
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const { donnees } = require("./tmj-commun.js");
 const PORT = process.env.PORT || 8771, OUT = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "grappin"); fs.mkdirSync(OUT, { recursive: true });
-const RAPIDE = !!process.env.RAPIDE;
+const RAPIDE = !!process.env.RAPIDE, PAL_PILOTE = [250, 400, 500, 650];
 const CONTENU = { ico: "🪝", titre: "EXEMPLE toits", but: "Ton but : EXEMPLE", accroche: "Accroche EXEMPLE.", regle: ["Règle EXEMPLE une.", "Règle EXEMPLE deux."], recompense: "EXEMPLE" };
 const REC = { trophee: { ico: "🧱", nom: "EXEMPLE" }, titre: "EXEMPLE", objet: ["plaque", "bataillon"] };
-const PALS = [1250, 2250, 3250, 4500];
+const PALS = PAL_PILOTE.map(x => x * 5);
 const etatG = (fait, moi, palier) => ({ fait, jour: 5, scene: { palier: palier || 0, grappin: 1 }, ligne: ["EXEMPLE ligne une.", "EXEMPLE ligne deux."], compteurs: [{ ico: "🪝", lib: "EXEMPLE", val: moi === null ? "—" : moi }],
-  commun: { ico: "🧱", lib: "EXEMPLE commun", val: 2100, objectif: 4500, reussi: false, paliers: PALS, palLib: ["ex1", "ex2", "ex3", "ex4"] },
+  commun: { ico: "🧱", lib: "EXEMPLE commun", val: 2100, objectif: PALS[3], reussi: false, paliers: PALS, palLib: ["ex1", "ex2", "ex3", "ex4"] },
   tableau: [{ nom: "Clément", val: 1200, txt: "1200 m", essais: 7 }, { nom: "Devlin", val: 600, txt: "600 m", essais: 1 }].concat(moi === null ? [] : [{ nom: "Kévin", val: moi, txt: moi + " m", essais: 3 }]) });
 const mjEtat = (mois, fait, moi, palier) => ({ ok: true, ouvert: true, aujourdhui: mois * 100 + 5, calendrier: [{ mois: 202710, ouvert: true, id: "x", univers: "austin", ico: "🎃", titre: "EXEMPLE" }, { mois: 202711, ouvert: mois >= 202711, empreinte: "ab".repeat(32) }],
   courant: mois === 202711 ? { mois: 202711, id: "grappin", univers: "interlagos", type: "grappin", contenu: CONTENU, recompense: REC, etat: etatG(fait, moi, palier) }
@@ -28,7 +29,7 @@ const mjEtat = (mois, fait, moi, palier) => ({ ok: true, ouvert: true, aujourdhu
 const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t + (c || d === undefined ? "" : "  →  " + JSON.stringify(d).slice(0, 300))); };
 async function ouvrir(b, o) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", hasTouch: true, isMobile: !!o.mobile, colorScheme: o.sombre ? "dark" : "light", reducedMotion: o.reduit ? "reduce" : "no-preference" }), p = await ctx.newPage(), err = [];
-  const recus = { parties: [], etat: 0, mj: 0, js: 0, debuts: 0 };
+  const recus = { parties: [], etat: 0, mj: 0, js: 0, debuts: 0, etages: [] };
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
   p.on("request", r => { if (/31-grappin\.js/.test(r.url())) recus.js++; });
   await p.clock.setFixedTime(new Date(o.quand));
@@ -37,7 +38,7 @@ async function ouvrir(b, o) {
     if (c.action === "mj") { recus.mj++;
       if (c.op === "apercu") return rep({ ok: true, mois: 202711, id: "grappin", univers: "interlagos", type: "grappin", contenu: CONTENU, recompense: REC, apercu: true, jour: c.jour || 1, fin: 30, etat: Object.assign(etatG(false, null, o.palier || 0), { tableau: [{ nom: "Pilote A", val: 880, txt: "880 m" }] }) });
       return rep(o.mois ? mjEtat(o.mois, fait, moi, o.palier) : { ok: true, ouvert: false }); }
-    if (c.action === "grappin") { if (c.op === "debut") { recus.debuts++; return o.departKo ? rep({ ok: false, erreur: "saisie", message: "EXEMPLE départ refusé." }) : rep({ ok: true, debut: true, jeton: "jt" + recus.debuts + "abcdef0123" }); }
+    if (c.action === "grappin") { if (c.op === "debut") { recus.debuts++; recus.etages.push(c.etage); return o.departKo ? rep({ ok: false, erreur: "saisie", message: "EXEMPLE départ refusé." }) : rep({ ok: true, debut: true, jeton: "jt" + recus.debuts + "abcdef0123" }); }
       if (c.op === "partie") { recus.parties.push(c); fait = true; moi = c.metres; if (o.lent) return setTimeout(() => rep({ ok: true, record: true, message: "EXEMPLE lent enregistré", mois: 202711, total: 1, paliers: PALS }), o.lent); return rep({ ok: true, record: true, message: "EXEMPLE enregistré", mois: 202711, total: 2100, palier: 2, paliers: PALS, mesEssais: 4 }); }
       recus.etat++;
       return rep({ ok: true, ouvert: true, mois: 202711, total: 2100, palier: 2, paliers: PALS }); }
@@ -79,7 +80,7 @@ async function toucher(p) { await p.mouse.click(195, 520); await p.waitForTimeou
       return { bouton: !!c.querySelector("[data-mj-grappin]"), btTxt: (c.querySelector("[data-mj-grappin]") || {}).textContent, jauge: !!c.querySelector(".mj-commun .jauge"), marques: c.querySelectorAll(".mj-pal").length, pals: (c.querySelector(".mj-pals") || {}).textContent, tab: !!t, essais: (t || {}).textContent || "",
         decor: !!c.querySelector(".mj-scene svg, .mj-scene.mj-photo img"), photo: !!img, imgSrc: img && img.getAttribute("src"), deborde: document.documentElement.scrollWidth > innerWidth + 1, large: c.getBoundingClientRect().right <= innerWidth + 1,
         txt: c.textContent }; });
-    ok(carte && carte.bouton && /Lancer le grappin/.test(carte.btTxt) && carte.jauge && carte.marques === 3 && /1\s?250 ex1/.test(carte.pals) && /4\s?500 ex4/.test(carte.pals) && carte.tab && carte.decor, "5/11, " + (sombre ? "sombre" : "clair") + " : la carte du grappin (image, bouton « 🪝 Lancer le grappin », jauge avec 3 marques et les 4 paliers écrits, tableau)", carte && { bt: carte.btTxt, m: carte.marques, pals: carte.pals });
+    ok(carte && carte.bouton && /Lancer le grappin/.test(carte.btTxt) && carte.jauge && carte.marques === 3 && /1\s?250 ex1/.test(carte.pals) && /3\s?250 ex4/.test(carte.pals) && carte.tab && carte.decor, "5/11, " + (sombre ? "sombre" : "clair") + " : la carte du grappin (image, bouton « 🪝 Lancer le grappin », jauge avec 3 marques et les 4 paliers écrits, tableau)", carte && { bt: carte.btTxt, m: carte.marques, pals: carte.pals });
     ok(carte && /7 essais/.test(carte.essais) && /1 essai/.test(carte.essais), "le tableau affiche les essais ✋ (« 7 essais », « 1 essai »)", carte && carte.essais.slice(0, 160));
     ok(carte && !/mini-jeu/i.test(carte.txt), "la carte ne dit jamais « mini-jeu »", carte && carte.txt.match(/.{30}mini-jeu.{30}/i));
     ok(carte && carte.photo && carte.imgSrc === "img/awards/jeu-202711.webp" && await T(p, () => new Promise(r => { const i = document.querySelector(".mj-carte.mj-t-grappin .mj-scene.mj-photo img"); if (i.complete) r(i.naturalWidth === 640); else { i.onload = () => r(i.naturalWidth === 640); i.onerror = () => r(false); } })), "la carte montre la photo du jeu (img/awards/jeu-202711.webp, 640 px)", carte && carte.imgSrc);
@@ -102,13 +103,14 @@ async function toucher(p) { await p.mouse.click(195, 520); await p.waitForTimeou
     await T(p, () => document.querySelector(".mj-carte.mj-t-grappin [data-mj-grappin]").click());
     await p.waitForSelector(".grp-intro.on", { timeout: 8000 }).catch(() => null);
     const intro = await T(p, () => { const e = document.querySelector(".grp-intro.on"); return e && e.textContent; });
-    ok(intro && /Touche l'écran : ton grappin file vers l'anneau qui brille/.test(intro) && /tu cours tout seul/.test(intro) && /3 vies/.test(intro) && /Le même parcours pour tout le monde/.test(intro),
-      "l'intro dit le geste (toucher = le grappin file vers l'anneau qui brille), la course sur les toits, les vies, et que le parcours est le même pour tous", intro && intro.slice(0, 300));
+    ok(intro && /Touche quand un anneau brille : ton grappin y file et tu t'y balances/.test(intro) && /tu lâches et tu files/.test(intro) && /Taper sans arrêt enraye le grappin/.test(intro) && /3 vies/.test(intro) && /Le même parcours pour tout le monde/.test(intro),
+      "l'intro dit le geste (toucher quand ça brille = on s'y balance ; toucher encore = on lâche), que taper sans arrêt enraye, les vies, et que le parcours est le même pour tous", intro && intro.slice(0, 300));
+    ok(intro && /🔥 Le parcours s'est durci \(palier 1 atteint\)/.test(intro) && !(await p.$(".grp-etages")), "1 palier commun atteint : l'intro dit « 🔥 Le parcours s'est durci (palier 1 atteint) » (sans rien dire des récompenses) ; un joueur ne choisit pas son étage", intro && intro.slice(-300));
     ok(intro && /Toute la règle/.test(intro) && /Règle EXEMPLE une/.test(intro) && /1 pan du Mur réparé sur 4/.test(intro) && /Partir/.test(intro) && !/aperçu/.test(intro), "l'intro montre aussi « 📖 Toute la règle » (envoyée par le serveur) et le pan du Mur déjà réparé ; pas de mention d'aperçu chez un joueur", intro && intro.slice(-260));
     ok(recus.js === 1 && recus.etat === 0 && !(await p.$(".grp-intro .mj-fant")), "le fichier du grappin se charge au toucher (une fois) ; aucun fantôme : ni choix à l'intro, ni demande au serveur", recus);
     await cap(p, "1-intro-clair");
     await p.click(".grp-go"); await p.waitForTimeout(700);
-    ok(recus.debuts === 1, "« Partir » : le départ est noté par le serveur (une demande)", recus.debuts);
+    ok(recus.debuts === 1 && recus.etages[0] === 1 && await T(p, () => __GRP().S.e === 1), "« Partir » : le départ est noté par le serveur (une demande, avec l'étage joué : 1, que le serveur vérifie et garde avec le jeton)", recus);
     const deb = await T(p, () => ({ msg: document.querySelector(".grp-msg").textContent, m: document.querySelector(".grp-m").textContent, v: document.querySelector(".grp-v").textContent, jeton: __GRP().S.jeton, gaz: document.querySelector(".grp-gaz").classList.contains("off") }));
     ok(/Touche l'écran/.test(deb.msg) && /🪝 \d+ m/.test(deb.m) && deb.v === "❤️❤️❤️" && deb.gaz, "au départ : la bulle « ☝️ Touche l'écran », le haut montre 🪝 les mètres et ❤️❤️❤️ (le gaz n'apparaît qu'à sa nouveauté)", deb);
     ok(deb.jeton === "jt1abcdef0123", "le jeton de départ du serveur est gardé (il part avec la course)", deb.jeton);
@@ -116,10 +118,11 @@ async function toucher(p) { await p.mouse.click(195, 520); await p.waitForTimeou
     // le vrai geste : toucher dans le vide (aucun anneau ne brille) = raté ; toucher quand un anneau brille = le grappin s'y accroche
     await T(p, () => { __GRP().test = true; });
     const vide = await T(p, () => { const S = __GRP().S; return { c: __GRP_MOTEUR.cible(S), x: S.x }; });
-    await toucher(p); await p.waitForTimeout(400); await toucher(p); await p.waitForTimeout(350);
-    const r1 = await T(p, () => ({ acc: __GRP().S.acc, msg: (document.querySelector(".grp-msg.on") || {}).textContent || "" }));
-    ok(vide.c < 0 && r1.acc < 0 && /Raté : aucun anneau ne brillait/.test(r1.msg) && /brille en jaune/.test(r1.msg), "toucher alors qu'aucun anneau ne brille : le grappin part dans le vide, la bulle dit « Raté… touche quand un anneau brille en jaune »", { vide, r1 });
-    await p.waitForFunction(() => __GRP_MOTEUR.cible(__GRP().S) >= 0, null, { timeout: 8000, polling: 16 });
+    for (let i = 0; i < 6; i++) { await toucher(p); await p.waitForTimeout(90); } await p.waitForTimeout(150);
+    const r1 = await T(p, () => ({ acc: __GRP().S.acc, enr: __GRP().S.t < __GRP().S.enraye, msg: (document.querySelector(".grp-msg.on") || {}).textContent || "" }));
+    ok(vide.c < 0 && r1.acc < 0 && r1.enr && /Grappin enrayé/.test(r1.msg) && /Arrête de taper/.test(r1.msg), "taper en rafale alors qu'aucun anneau ne brille : le grappin s'enraye, la bulle dit « 🔧 Grappin enrayé ! Arrête de taper… »", { vide, r1 });
+    await cap(p, "2a-enraye");
+    await p.waitForFunction(() => { const S = __GRP().S; return S.t >= S.enraye && __GRP_MOTEUR.cible(S) >= 0; }, null, { timeout: 8000, polling: 16 });
     const vise = await T(p, () => __GRP_MOTEUR.cible(__GRP().S)); await toucher(p); await p.waitForTimeout(60);
     const r2 = await T(p, () => ({ acc: __GRP().S.acc, der: __GRP().S.dernier, tirs: __GRP().S.tirs }));
     ok((r2.acc === vise || r2.der === vise) && r2.tirs >= 1, "toucher quand un anneau brille : le grappin s'accroche à CET anneau (celui qui brille) et le coursier est emporté", { vise, r2 });
@@ -151,7 +154,7 @@ async function toucher(p) { await p.mouse.click(195, 520); await p.waitForTimeou
     for (let i = 0; i < 40 && recus.mj < 3; i++) await p.waitForTimeout(250);
     ok(recus.mj >= 2, "après la course, la carte du grand jeu est redemandée", recus.mj);
     const fin = await T(p, () => (document.querySelector(".grp-msg.fin") || {}).textContent || "");
-    ok(/Plus de vies/.test(fin) && /🪝 \d/.test(fin) && /⏱/.test(fin) && /🎯/.test(fin) && /EXEMPLE enregistré/.test(fin) && /le Mur : 2\s?100 \/ 4\s?500 m/.test(fin) && /✋ 4 essais/.test(fin) && /Rejouer/.test(fin),
+    ok(/Plus de vies/.test(fin) && /🪝 \d/.test(fin) && /⏱/.test(fin) && /🎯/.test(fin) && /EXEMPLE enregistré/.test(fin) && /le Mur : 2\s?100 \/ 3\s?250 m/.test(fin) && /✋ 4 essais/.test(fin) && /Rejouer/.test(fin),
       "l'écran de fin résume : 🪝 mètres, ⏱ durée, 🎯 anneaux, la course enregistrée, le Mur du groupe et mes essais ✋", fin.slice(0, 300));
     await cap(p, "9-fin-clair");
     // une course arrêtée en cours (✕) compte telle quelle
@@ -198,8 +201,17 @@ async function toucher(p) { await p.mouse.click(195, 520); await p.waitForTimeou
     if (btn) { await btn.click(); await p.waitForSelector(".grp-intro.on", { timeout: 8000 }).catch(() => null);
       const it = await T(p, () => document.querySelector(".grp-intro").textContent);
       ok(/aperçu : rien n'est envoyé/.test(it), "aperçu : l'intro dit que rien n'est envoyé", it.slice(-200));
+      const sel0 = await T(p, () => ({ n: document.querySelectorAll(".grp-etages button").length, on: (document.querySelector(".grp-etages button.on") || {}).textContent, durci: !document.querySelector(".grp-durci").hidden }));
+      ok(sel0.n === 5 && /Départ/.test(sel0.on) && !sel0.durci, "aperçu : 5 boutons pour choisir l'étage (Départ, 1er … 4e palier) ; au Départ, pas de mention « durci »", sel0);
       await cap(p, "5-apercu-intro");
+      await p.click(".grp-etages button[data-e='3']"); await p.waitForTimeout(150);
+      const sel3 = await T(p, () => { const d = document.querySelector(".grp-durci"), r = d.getBoundingClientRect(), g = document.querySelector(".grp-go").getBoundingClientRect(), bt = [...document.querySelectorAll(".grp-etages button")].map(b => b.getBoundingClientRect());
+        return { on: (document.querySelector(".grp-etages button.on") || {}).textContent, txt: d.hidden ? "" : d.textContent, dedans: r.right <= innerWidth && g.bottom <= innerHeight + 1, doigt: bt.every(b => b.height >= 30), recouvre: bt.some((a, i) => bt.some((b, j) => i < j && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)) }; });
+      ok(/3e palier/.test(sel3.on) && /🔥 Le parcours s'est durci \(palier 3 atteint\)/.test(sel3.txt) && sel3.dedans && sel3.doigt && !sel3.recouvre, "aperçu : « 3e palier » choisi → « 🔥 Le parcours s'est durci (palier 3 atteint) » ; boutons assez grands pour le doigt, rien ne se recouvre, « Partir » visible à 390 px", sel3);
+      await cap(p, "5b-apercu-etage3");
+      await p.click(".grp-etages button[data-e='0']"); await p.waitForTimeout(100);
       await p.click(".grp-go"); await p.waitForTimeout(500);
+      ok(await T(p, () => __GRP().S.e === 0), "aperçu : on joue à l'étage choisi (Départ = 0)");
       // le Mur au loin : un pan de la brèche rebouché de plus à chaque palier (0 à 4), pavoisé au 4e
       for (const k of [0, 1, 2, 3, 4]) { await T(p, k => { const J = __GRP(); J.palier = k; delete J.couches.loin; __GRP_ALLER(6 + k * .4); __GRP_PILOTE("parfait", 3); }, k); await p.waitForTimeout(600); await T(p, () => document.querySelector(".grp-msg").classList.remove("on")); await cap(p, "6-mur-" + k); }
       ok(await T(p, () => __GRP().palier === 4), "le Mur : un pan de la brèche rebouché de plus à chaque palier, le Mur entier et pavoisé au 4e (captures 6-mur-0 à 4)");
@@ -210,7 +222,10 @@ async function toucher(p) { await p.mouse.click(195, 520); await p.waitForTimeou
       await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(400);
       await T(p, () => { const J = __GRP(); J.palier = 0; delete J.couches.loin; });
       // fluidité : 30 s de course en vrai (après 70 s de jeu : Titans, vent, rouille, ça accélère), puis 30 s avec le processeur ralenti ×4
-      await T(p, () => { __GRP_ALLER(70); const J = __GRP(); J.S.vies = 999; __GRP_PILOTE("parfait", 3); const a = J.auto; J.auto = S => { S.vies = 999; return a(S); };
+      // (les gestes du pilote « humain parfait » sont calculés AVANT la mesure, puis rejoués : on mesure le jeu, pas le robot qui réfléchit)
+      await T(p, () => { __GRP_ALLER(70); const J = __GRP(), M = __GRP_MOTEUR; J.S.vies = 999; __GRP_PILOTE("parfait", 3); const a = J.auto, C = M.copier(J.S), plan = {};
+        for (let i = 0; i < 230 * 60; i++) { C.vies = 999; const g = a(C); if (g >= 0) plan[C.t + 1] = g; M.pas(C, g); C.ev.length = 0; }
+        J.auto = S => { S.vies = 999; const g = plan[S.t + 1]; return g === undefined ? -1 : g; };
         window.__IPS = []; let d = 0; const f = t => { if (d) __IPS.push(t - d); d = t; if (__GRP()) requestAnimationFrame(f); }; requestAnimationFrame(f); });
       const mesurer = t0 => T(p, t0 => { const v = __IPS.slice(), d = (performance.now() - t0) / 1000, lents = v.filter(x => x > 50).length;
         return { images: v.length, secondes: +d.toFixed(1), ips: +(v.length / d).toFixed(1), lents, pire: Math.round(Math.max(...v)), definition: __GRP().qual, coutMs: +__GRP().cout.toFixed(2), t: Math.round(__GRP().S.t / 60) }; }, t0);
@@ -233,6 +248,29 @@ async function toucher(p) { await p.mouse.click(195, 520); await p.waitForTimeou
       await cap(p, "9-fin-apercu");
       await T(p, () => fermerGrappin()); ok(recus.parties.length === 0 && recus.debuts === 0, "aperçu : une course finie puis fermée n'envoie rien non plus"); }
     ok(!err.length, "aperçu : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
+  // 6 ter. en jeu aux étages 0 et 3 (aperçu), clair et sombre : la même ville, la mention « durci » au départ de l'étage 3
+  for (const sombre of [false, true]) for (const e of [0, 3]) {
+    const { ctx, p, err } = await ouvrir(b, { quand: "2026-12-10T10:00:00", mobile: true, session: { role: "admin" }, jusqua: 202611, admin: true, sombre });
+    await T(p, async () => { apercuMJ(202711); await new Promise(r => setTimeout(r, 1500)); }); await p.click(".mj-apercu [data-mj-grappin]"); await p.waitForSelector(".grp-intro.on", { timeout: 8000 });
+    await p.click(".grp-etages button[data-e='" + e + "']"); await p.click(".grp-go"); await p.waitForTimeout(400);
+    const dur = await T(p, async () => { let vu = ""; for (let i = 0; i < 60 && !vu; i++) { const m = (document.querySelector(".grp-msg.on") || {}).textContent || ""; if (/durci/.test(m)) vu = m; await new Promise(r => setTimeout(r, 100)); } return { e: __GRP().S.e, vu }; });
+    ok(dur.e === e && (e ? /Le parcours s'est durci \(palier 3 atteint\)/.test(dur.vu) : !dur.vu), "aperçu " + (sombre ? "sombre" : "clair") + ", étage " + e + " : on joue à cet étage" + (e ? ", la bulle « 🔥 Le parcours s'est durci (palier 3 atteint) » s'affiche au départ" : ", sans bulle « durci »"), dur);
+    await T(p, () => { __GRP_ALLER(34); __GRP_PILOTE("bon", 4); }); await p.waitForTimeout(2200); await T(p, () => document.querySelector(".grp-msg").classList.remove("on"));
+    await cap(p, "7-jeu-etage" + e + "-" + (sombre ? "sombre" : "clair"));
+    await T(p, () => { __GRP_PILOTE(null); fermerGrappin(); });
+    ok(!err.length, "étage " + e + " " + (sombre ? "sombre" : "clair") + " : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
+  // 6 quater. ordinateur (1366×768, souris et clavier) : le choix de l'étage et le jeu à la barre d'espace
+  { const { ctx, p, err } = await ouvrir(b, { quand: "2026-12-10T10:00:00", session: { role: "admin" }, jusqua: 202611, admin: true });
+    await p.setViewportSize({ width: 1366, height: 768 }); await p.waitForTimeout(400);
+    await T(p, async () => { apercuMJ(202711); await new Promise(r => setTimeout(r, 1500)); }); await p.click(".mj-apercu [data-mj-grappin]"); await p.waitForSelector(".grp-intro.on", { timeout: 8000 });
+    await p.click(".grp-etages button[data-e='3']"); await p.waitForTimeout(150); await cap(p, "8-ordi-intro");
+    await p.click(".grp-go"); await p.waitForTimeout(300);
+    await p.waitForFunction(() => { const S = __GRP().S; return S.t >= S.enraye && __GRP_MOTEUR.cible(S) >= 0; }, null, { timeout: 8000, polling: 16 });
+    const v = await T(p, () => __GRP_MOTEUR.cible(__GRP().S)); await p.keyboard.press(" "); await p.waitForTimeout(80);
+    const r = await T(p, () => ({ acc: __GRP().S.acc, der: __GRP().S.dernier, e: __GRP().S.e }));
+    ok(r.e === 3 && (r.acc === v || r.der === v), "ordinateur 1366×768 : étage choisi à la souris, la barre d'espace lance le grappin sur l'anneau qui brille", { v, r });
+    await p.waitForTimeout(600); await cap(p, "8-ordi-jeu"); await T(p, () => fermerGrappin());
+    ok(!err.length, "ordinateur : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
   // 6 bis. animations réduites : pas de secousse ni de flash
   { const { ctx, p, err } = await ouvrir(b, { quand: "2026-12-10T10:00:00", mobile: true, session: { role: "admin" }, jusqua: 202611, admin: true, reduit: true });
     await T(p, async () => { apercuMJ(202711); await new Promise(r => setTimeout(r, 1500)); }); await p.click(".mj-apercu [data-mj-grappin]"); await p.waitForSelector(".grp-intro.on", { timeout: 8000 }); await p.click(".grp-go"); await p.waitForTimeout(300);

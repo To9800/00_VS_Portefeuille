@@ -227,6 +227,8 @@
   const SANS_CROIX = ".tuto:not(.nvs), .ba, .ere-voile, .m-fete, .m-folle, .revel, .gp-plein.photo";
   let croix = null, croixRaf = 0;
   function aSaCroix(o) {   // une croix (✕ / Fermer) visible en haut à droite de l'écran ?
+    // 09/12/2026 · concours photo : sa petite barre « 📸 Prendre la photo · ✕ » a déjà sa croix (en bas) ; l'écran doit rester net (pas de 2e ✕ en haut)
+    const ph = o.querySelector(".ph-pp-barre [data-ph-annuler]"); if (ph && visible(ph)) return true;
     return [...o.querySelectorAll("button, [role=button]")].some(b => {
       if (b.classList.contains("ordi-x") || !visible(b)) return false;
       const t = (b.textContent || "") + " " + (b.getAttribute("aria-label") || "");

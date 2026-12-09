@@ -5,7 +5,7 @@
      4  🤝 Le Pacte      : choisis un allié ; si vous battez tous les deux un record des Failles le 5 : +1 chacun au Roi des Failles.
      8  👾 L'Invasion    : défi commun ; 12 records battus par le groupe le 8 → la plaque « Invasion 2027 » pour chaque pilote qui a ouvert la faille.
      12 🪞 Le Miroir     : « Le surf des failles » à l'envers (écran retourné, gauche et droite inversées), le 12 seulement ; le 1er gagne +2.
-     16 🔮 La Prophétie  : parie sur le pilote qui fera le plus de dégâts au Fléau le 24 ; si tu vois juste : +1 (une fois la finale jouée).
+     16 🔮 La Prophétie  : parie sur le pilote qui fera le plus de dégâts au Fléau (combat du 21 au 23) ; si tu vois juste : +1 (une fois la finale jouée).
      20 👥 Ton double    : ta voiture « d'un autre monde » (livrée « Ton double 2027 », couleurs inversées et néon), pour toujours.
    · Chargé À LA DEMANDE juste après js/29-failles.js (chargerFailles, js/admin.js) ; quelques accroches dans 29-failles.js (typeof faEvt…).
    · Aperçu admin (FA_JOUEURS = false) : tout se voit avec des données inventées, un interrupteur montre « le jour même » ou « après » ; rien n'est envoyé.
@@ -16,7 +16,7 @@ const FA_EVT = {
   4: { id: "pacte", ico: "🤝", nom: "Le Pacte", regle: "Choisis un allié parmi les pilotes. Demain, le 5, si vous battez tous les deux votre record sur au moins un jeu des Failles, vous gagnez chacun +1 point au 👑 Roi des Failles." },
   8: { id: "invasion", ico: "👾", nom: "L'Invasion", regle: "Des intrus envahissent les Failles ! Défi commun : aujourd'hui, chaque record battu par n'importe quel pilote, sur n'importe quel jeu des Failles, repousse un intrus." },
   12: { id: "miroir", ico: "🪞", nom: "Le Miroir", regle: "Le surf des failles revient à l'envers : l'écran est retourné, ton doigt va à droite, le surfeur part à gauche. Aujourd'hui seulement." },
-  16: { id: "prophetie", ico: "🔮", nom: "La Prophétie", regle: "Le 24, tout le monde affrontera le Fléau. Parie sur le pilote qui lui fera le plus de dégâts : si tu vois juste, +1 point au 👑 Roi des Failles." },
+  16: { id: "prophetie", ico: "🔮", nom: "La Prophétie", regle: "Du 21 au 23 décembre, tout le monde affrontera le Fléau. Parie sur le pilote qui lui fera le plus de dégâts : si tu vois juste, +1 point au 👑 Roi des Failles." },
   20: { id: "double", ico: "👥", nom: "Ton double", regle: "Une faille s'ouvre sur un autre monde… et ta voiture en ressort avec son double : couleurs inversées, néon, venue d'ailleurs." }
 };
 const FAE_PALIER = 12, FAE_BONUS = { pacte: 1, miroir: 2, prophetie: 1 };

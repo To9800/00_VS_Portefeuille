@@ -1,5 +1,5 @@
-/* Test (refonte des badges 24/11, mis à jour pour Trophées v2 le 25/11) · l'onglet Trophées en 4 sous-onglets (🗺️ Mondes, 🏅 Succès visibles, 🧤 Gant, 💎 Légendes) + ⚔️ Titres à part (🚩 Drapeau de tête, 🔥 Flamme, 🔍 Flair),
-   ⚔️ Les titres (🚩 Drapeau de tête, 🔥 Flamme, 🔍 Flair : rien qui ressemble au 👑 du Premier millionnaire) ; plus de tableau « Défis » ; cérémonie dorée de la Coupe pour le premier trouveur ; aperçu sans détenteurs avant le 1/1/2027.
+/* Test (refonte des badges 24/11, mis à jour pour Trophées v2 le 25/11) · l'onglet Trophées en 4 sous-onglets (🗺️ Mondes, 🏅 Succès visibles, 🧤 Gant, 💎 Légendes) + ⚔️ Titres à part (🚩 Drapeau de tête, 🔥 Flamme, 🗝️ Flair),
+   ⚔️ Les titres (🚩 Drapeau de tête, 🔥 Flamme, 🗝️ Flair : rien qui ressemble au 👑 du Premier millionnaire) ; plus de tableau « Défis » ; cérémonie dorée de la Coupe pour le premier trouveur ; aperçu sans détenteurs avant le 1/1/2027.
    Fausses données uniquement (serveur Google intercepté) ; serveur local ouvert : python3 -m http.server 8771 &  puis  node outils-tests/tbadges.js
    Saison inventée au 15/03/2027 (janvier et février joués) :
    - janvier : Kévin +6 % (1er), Théo +2 %, Clément +1 %, Devlin +0,5 %, Nicolas −3 % (dernier)

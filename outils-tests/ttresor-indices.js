@@ -1,8 +1,8 @@
-/* Test v21.50 (Théo, 01/12 ; serveur V111) · AIDES À LA DEMANDE, GRADUELLES : « 💡 Voir le 2e indice », « 🔎 Voir le 3e indice », puis en dernier « 🌡️ Activer la jauge ».
+/* Test v21.50 (Théo, 01/12 ; serveur V111) · AIDES À LA DEMANDE, GRADUELLES : « 💡 Voir le 2e indice », « 🧭 Voir le 3e indice », puis en dernier « 🌡️ Activer la jauge ».
    Faux serveur : énigme, indice et cachette INVENTÉS (textes « EXEMPLE », rien d'un vrai trésor). Serveur Google intercepté.
    Vérifie : aucun bouton d'aide avant le lancement ; pendant la recherche, dès le 3 décembre, le bouton 💡 (pas 🌡️) ; confirmation qui dit le prix
-   (« Non » : rien n'est envoyé) ; « Oui » : UNE requête tresorAide niveau 2, le 2e indice s'affiche, le chrono ne repart pas à zéro, puis le bouton 🔎 ;
-   🔎 : niveau 3, le 3e indice s'affiche, puis 🌡️ ; 🌡️ : confirmation, requête niveau 4, la jauge apparaît, plus de bouton ; sans 3e indice écrit, 🌡️ suit 💡 ; pause : indice et jauge disparaissent ; reprise : ils reviennent (envoyés par
+   (« Non » : rien n'est envoyé) ; « Oui » : UNE requête tresorAide niveau 2, le 2e indice s'affiche, le chrono ne repart pas à zéro, puis le bouton 🧭 ;
+   🧭 : niveau 3, le 3e indice s'affiche, puis 🌡️ ; 🌡️ : confirmation, requête niveau 4, la jauge apparaît, plus de bouton ; sans 3e indice écrit, 🌡️ suit 💡 ; pause : indice et jauge disparaissent ; reprise : ils reviennent (envoyés par
    le serveur) ; trouvaille « · jauge » ; classement « · 2e indice » ; aide refusée par le serveur = message ; règles « quand tu veux » (plus « le 11 »,
    ni « +30 s ») ; APERÇU ADMIN sur la course de Noël déjà trouvée : parcours complet sur l'exemple, rien n'est envoyé ; 0 erreur JS ; 390 px clair / sombre.
    Lancer depuis la racine : python3 -m http.server 8795 &  puis  PORT=8795 node outils-tests/ttresor-indices.js   (captures : CAPTURES=dossier) */
@@ -66,7 +66,7 @@ const cliquer = (p, sel) => p.evaluate(s => { const x = document.querySelector(s
     await p.waitForFunction(() => !!document.querySelector(".gp-piste .gp-arret"), null, { timeout: 10000 }).catch(() => {});
     await p.clock.fastForward(125000); await p.clock.runFor(1100);
     r = await lire(p);
-    ok(r.arret && r.b2 && !r.b3 && !r.b4 && !r.ind && !r.jauge && /Sans aide/.test(r.pal), "(" + tag + ") 3 décembre, recherche lancée : seulement le bouton « 💡 Voir le 2e indice » (ni 🔎 ni 🌡️), « Sans aide pour l'instant »");
+    ok(r.arret && r.b2 && !r.b3 && !r.b4 && !r.ind && !r.jauge && /Sans aide/.test(r.pal), "(" + tag + ") 3 décembre, recherche lancée : seulement le bouton « 💡 Voir le 2e indice » (ni 🧭 ni 🌡️), « Sans aide pour l'instant »");
     const chr0 = r.chr;
     await p.evaluate(() => document.querySelector(".gp-piste .gp-enigme").classList.add("ouverte"));
     await capture(p, CAP + "/indices-1-bouton-" + tag + ".png");
@@ -82,13 +82,13 @@ const cliquer = (p, sel) => p.evaluate(s => { const x = document.querySelector(s
     await cliquer(p, '.gp-piste [data-aide="2"]'); await p.waitForTimeout(200); await cliquer(p, '.aide-conf [data-ac="oui"]'); await p.waitForTimeout(600); await p.clock.runFor(1100);
     r = await lire(p); const a2 = req.filter(c => c.action === "tresorAide");
     ok(a2.length === 1 && a2[0].niveau === 2 && a2[0].circuit === "abudhabi", "(" + tag + ") « Oui » : UNE requête tresorAide (niveau 2)");
-    ok(r.ind && !r.ind3 && !r.b2 && r.b3 && !r.b4 && /2e indice/.test(r.pal) && !r.jauge, "(" + tag + ") le 2e indice s'affiche, palier « 2e indice », puis le bouton « 🔎 Voir le 3e indice » (pas encore la jauge)");
+    ok(r.ind && !r.ind3 && !r.b2 && r.b3 && !r.b4 && /2e indice/.test(r.pal) && !r.jauge, "(" + tag + ") le 2e indice s'affiche, palier « 2e indice », puis le bouton « 🧭 Voir le 3e indice » (pas encore la jauge)");
     ok(r.chr >= chr0 && /^2 min/.test(r.chr), "(" + tag + ") le chrono ne repart pas à zéro (« " + chr0 + " » → « " + r.chr + " »)");
     await p.evaluate(() => document.querySelector(".gp-piste .gp-enigme").classList.add("ouverte"));
     await capture(p, CAP + "/indices-3-indice-" + tag + ".png");
-    // 🔎 → Oui
+    // 🧭 → Oui
     await cliquer(p, '.gp-piste [data-aide="3"]'); await p.waitForTimeout(300); r = await lire(p);
-    ok(/derrière tous ceux qui trouvent avec moins d'indices/.test(r.conf), "(" + tag + ") 🔎 : confirmation « derrière tous ceux qui trouvent avec moins d'indices »");
+    ok(/derrière tous ceux qui trouvent avec moins d'indices/.test(r.conf), "(" + tag + ") 🧭 : confirmation « derrière tous ceux qui trouvent avec moins d'indices »");
     await cliquer(p, '.aide-conf [data-ac="oui"]'); await p.waitForTimeout(600); r = await lire(p);
     const a3b = req.filter(c => c.action === "tresorAide");
     ok(a3b.length === 2 && a3b[1].niveau === 3 && r.ind && r.ind3 && !r.b3 && r.b4 && /3e indice/.test(r.pal) && !r.jauge, "(" + tag + ") 3e indice (niveau 3) : il s'affiche sous le 2e, palier « 3e indice », puis seulement « 🌡️ Activer la jauge »");
@@ -158,7 +158,7 @@ const cliquer = (p, sel) => p.evaluate(s => { const x = document.querySelector(s
     await cliquer(p, '.gp-piste [data-aide="2"]'); await p.waitForTimeout(250); r = await lire(p);
     ok(/sans indice/.test(r.conf), "aperçu (" + tag + ") : la même confirmation que les joueurs");
     await cliquer(p, '.aide-conf [data-ac="oui"]'); await p.waitForTimeout(400); r = await lire(p);
-    ok(r.ind && r.b3 && /2e indice/.test(r.pal), "aperçu (" + tag + ") : le 2e indice d'EXEMPLE s'affiche, palier « 2e indice », bouton 🔎");
+    ok(r.ind && r.b3 && /2e indice/.test(r.pal), "aperçu (" + tag + ") : le 2e indice d'EXEMPLE s'affiche, palier « 2e indice », bouton 🧭");
     if (avecAide === 4) { await cliquer(p, '.gp-piste [data-aide="3"]'); await p.waitForTimeout(250); await cliquer(p, '.aide-conf [data-ac="oui"]'); await p.waitForTimeout(400); r = await lire(p);
       ok(r.ind3 && r.b4 && /3e indice/.test(r.pal), "aperçu (" + tag + ") : le 3e indice d'EXEMPLE (inventé) s'affiche, palier « 3e indice », bouton 🌡️");
       await cliquer(p, '.gp-piste [data-aide="4"]'); await p.waitForTimeout(250); await cliquer(p, '.aide-conf [data-ac="oui"]'); await p.waitForTimeout(400);

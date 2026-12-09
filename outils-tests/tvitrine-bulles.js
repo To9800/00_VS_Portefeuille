@@ -101,7 +101,7 @@ const PARCOURS = async ({ nom }) => {
     const P = r.puces.map(x => x.b);
     ok(/^🗺️ Mondes : /.test(P[0]) && P[0].includes(il) && /^🧤 Pierres du Gant de l'infini : /.test(P[1]) && P.some(x => /^🏆 Éclats de la Coupe brisée : un éclat par trésor/.test(x)) && r.puces.every(x => x.b),
       "(e) chaque pastille (🗺️ mondes, 🧤 pierres, 🏆 éclats, titres) dit ce qu'elle compte et comment l'avoir" + t + " " + JSON.stringify(r.puces.map(x => x.lib)));
-    const tit = r.puces.filter(x => /^(🚩|🔥|🔍)/.test(x.lib));
+    const tit = r.puces.filter(x => /^(🚩|🔥|🗝️)/.test(x.lib));
     ok(tit.every(x => / depuis [a-zé]+ 2027\. Il se vole chaque mois/.test(x.b)), "(e) un titre détenu dit ce qu'il récompense et depuis quand" + t + " " + JSON.stringify(tit.map(x => x.b.slice(0, 50))));
     ok(r.uneSeule && r.fermeAilleurs && r.fermeRetour, "une seule bulle à la fois, fermée au toucher ailleurs et au bouton retour (on reste sur la fiche)" + t + " " + JSON.stringify([r.uneSeule, r.fermeAilleurs, r.fermeRetour]));
     ok(!tous.concat(r.txt).some(x => /€|\d\s?k€/.test(x)) && !/MATIERE|mithril|sève lumineuse|2028/.test(r.html + tous.join(" ")), "aucun montant, aucun secret (trésors, Coupe), rien de 2028" + t);

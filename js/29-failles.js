@@ -600,14 +600,15 @@ function faReacMaj(G, dt) { const S = G.s, v = faReacV(G.t); S.d += v * dt; S.m.
      trou normal) : un trou plus large autour du même milieu contient toujours le trou normal, donc tout reste faisable ;
    · deux trous qui se suivent ne changent pas de hauteur de plus de 50 px (puis de plus en plus) : on rapproche seulement le trou de celui
      d'avant, ce qui reste dans ce que Noël juge faisable ;
-   · chaque toucher porte un peu plus (315 au départ, de moins en moins jusqu'à 255, la poussée de Noël, à 35 s) : il suffit de toucher toutes
-     les 0,87 s pour garder sa hauteur au départ (0,71 s à Noël). Mesuré : les trous seuls ne suffisaient pas (un débutant qui touche moins
-     d'1,4 fois par seconde coule doucement, quel que soit le trou). */
-const FA_SOUC = { t: 20, fin: 35, plus: 60, tape: 60, saut: 50 };
+   · chaque toucher porte plus fort (335 au départ, de moins en moins jusqu'à 255, la poussée de Noël, à 35 s ; Théo 09/12/2026 : « plus fort
+     au début, retour à la normale progressif jusqu'à 35 s ») : il suffit de toucher toutes les 0,93 s pour garder sa hauteur au départ
+     (0,71 s à Noël). Mesuré : les trous seuls ne suffisaient pas (un débutant qui touche moins d'1,4 fois par seconde coule doucement,
+     quel que soit le trou). */
+const FA_SOUC = { t: 20, fin: 35, plus: 60, tape: 80, saut: 50 };
 /** le plus grand écart de hauteur entre deux trous qui se suivent : 50 px les 20 premières secondes, puis de plus en plus, sans limite dès 35 s (Noël) */
 function faSoucSaut(t) { const S = FA_SOUC; return t < S.t ? S.saut : t < S.fin ? S.saut + (t - S.t) * 20 : 1e9; }
 function faSoucPlus(t) { const S = FA_SOUC; return t < S.t ? S.plus : t < S.fin ? S.plus * (S.fin - t) / (S.fin - S.t) : 0; }
-/** la vitesse donnée par un toucher (vers le haut) : −315 au départ, −255 (Noël) dès 35 s */
+/** la vitesse donnée par un toucher (vers le haut) : −335 au départ, puis de moins en moins, −255 (Noël) dès 35 s */
 function faSoucTape(t) { return -(255 + (t < FA_SOUC.fin ? FA_SOUC.tape * (FA_SOUC.fin - t) / FA_SOUC.fin : 0)); }
 function faSoucMaj(G, dt) { const S = G.s, v = avChemV(G.t); S.vy += 720 * dt; S.y += S.vy * dt; S.d += v * dt;
   for (let der = S.o[S.o.length - 1]; !der || der.p - S.d < G.W + 30 + 201; der = S.o[S.o.length - 1]) {

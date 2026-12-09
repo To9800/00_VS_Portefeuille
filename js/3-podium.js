@@ -3381,7 +3381,8 @@ function vitrineFiche(nom) {
     (a("ticket") ? spe("ticket", "🎫", "💎 🎫 Ticket d'or · Légende : " + (soi ? "tu as" : nom + " a") + " trouvé LE ticket d'or dans sa tablette de la 🍫 Chocolaterie. Un seul dans toute la saison : plus personne ne pourra l'avoir.") : "");
   const nB = ors.length + suiv.length + (pm && pm.nom === nom ? 1 : 0) + (autres ? autres.split("vt-spe").length - 1 : 0);
   return '<div class="vitrine">' +   // Théo, 26/11 : la plaque est montée dans l'en-tête de la vitrine (enteteFiche)
-    '<div class="vt-h"><b>🗄️ La vitrine de ' + Nom + "</b><small>" + (ors.length + suiv.length) + " succès sur 12 · " + ors.length + " en premier 🥇</small></div>" + palmaresVitrine(nom) +
+    '<div class="vt-h"><b>🗄️ La vitrine de ' + Nom + "</b><small>" + (ors.length + suiv.length) + " succès sur 12 · " + ors.length + " en premier 🥇</small></div>" +
+    palmaresVitrine(nom) +
     '<div class="vt-st"><b>🎖️ ' + (soi ? "Tes" : "Ses") + " badges</b><small>" + (nB ? "touche-en un : comment " + (soi ? "tu l'as eu" : "il l'a eu") + (ep.size ? " · 📌 = affiché au Classement" : "") : "") + "</small></div>" +
     (nB ? '<div class="vt-meds">' + (pm && pm.nom === nom ? '<button type="button" class="vt-med p-legende" data-carte-coll="million" title="Premier millionnaire" aria-label="Premier millionnaire : toucher pour voir comment"><span class="cc-emo">👑</span></button>' : "") + autres + ors.map(x => med(x, true)).join("") + suiv.map(x => med(x, false)).join("") + "</div>" : '<p class="info">Pas encore de badge : chaque succès réussi (Trophées › 🏅 Succès) en donne un, et le premier qui le réussit grave son nom dessus.</p>') +
     '<div class="vt-st"><b>📈 ' + (soi ? "Ta" : "Sa") + ' saison</b><small>touche une pastille : ce qu\'elle compte</small></div><div class="vt-badges">' + puces.join("") + "</div></div>";

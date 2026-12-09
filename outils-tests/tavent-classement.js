@@ -38,7 +38,7 @@ function fauxAvent(o, c, nom) {
       C[jeu].forEach((x, k) => { const z = t[x.nom] = t[x.nom] || { nom: x.nom, or: 0, argent: 0, bronze: 0, jeux: 0 }; z.jeux++; if (k === 0) z.or++; else if (k === 1) z.argent++; else if (k === 2) z.bronze++; }); });
     const roi = Object.values(t).sort((a, b) => b.or - a.or || b.argent - a.argent);
     const mes = {}; Object.keys(S.best).forEach(jeu => { if (S.best[jeu][nom]) mes[jeu] = S.best[jeu][nom].s; });
-    const r = { ok: true, ouvert: true, aujourdhui: +o.quand.slice(0, 10).replace(/-/g, ""), maintenant: Date.parse(o.quand), fige, cases: o.ouvertes || [], mes, classements: C, roi };
+    const r = { ok: true, ouvert: true, aujourdhui: +o.quand.slice(0, 10).replace(/-/g, ""), maintenant: Date.parse(o.quand), fige, cases: o.ouvertes || [], mes, classements: C, roi, nouveaux: [] };   // ces essais partent des cases nouvelles fermées (le serveur envoie toujours « nouveaux »)
     if (o.quand >= "2026-12-24") r.records = Object.keys(C).map(jeu => ({ jeu, nom: C[jeu][0].nom, score: C[jeu][0].score, ex: [] }));
     if (fige) { const et = {}; roi.forEach(x => { if (x.or) et[x.nom] = x.or; }); r.gagnants = { roi: roi[0] && roi[0].or ? roi[0].nom : null, etoiles: et }; r.dores = []; r.doresFinal = true; }
     return r;

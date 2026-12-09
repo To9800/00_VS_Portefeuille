@@ -666,7 +666,7 @@ function repliRegleMJ(K) {
  *  carte = version de la page Course (plus serrée) ; ap = aperçu admin (le pilote reste celui de l'admin). "" si le mois n'a pas de récompense. */
 function htmlGainMJ(C, carte) {
   const R = (C && C.recompense) || {}, ob = Array.isArray(R.objet) && typeof ITEMS !== "undefined" && ITEMS[R.objet[0]] && ITEMS[R.objet[0]][R.objet[1]] ? R.objet : null, tr = R.trophee && R.trophee.nom ? R.trophee : null;
-  if (!R.titre && !ob && !tr) return "";
+  if (!R.titre && !ob && !tr) return "";   // (pas de bloc pour un mois sans récompense annoncée)
   let pil = "", nomOb = "";
   if (ob) try { const noms = (D && D.personnes || []).map(p => p.nom), m = typeof moiVrai === "function" ? moiVrai() : null, nom = m && noms.includes(m) ? m : noms[0] || "";
     const eq = nom && typeof equipDe === "function" ? equipDe(nom) : {}, e = Object.assign({}, eq, { [ob[0]]: ob[1], vignette: true });
@@ -675,8 +675,12 @@ function htmlGainMJ(C, carte) {
   catch (er) { pil = ""; }
   const cel = (k, qui, img, gros, sous) => '<div class="mj-gn-o ' + k + '"><small class="mj-gn-q">' + qui + "</small>" + (img ? '<span class="mj-gn-i" aria-hidden="true">' + img + "</span>" : "") + "<b>" + gros + "</b>" + (sous ? "<small>" + sous + "</small>" : "") + "</div>";
   const g = R.titre || ob ? cel("mj-gn-m", "🥇 Le meilleur du mois", pil, R.titre ? "« " + esc(R.titre) + " »" : esc(nomOb), R.titre ? (ob ? "+ " + esc(nomOb) : "le surnom du mois") : "") : "";
-  const t = tr ? cel("mj-gn-t", "🤝 Tous ensemble", '<span class="mj-gn-tro">' + esc(tr.ico || "🏆") + "</span>", "Trophée « " + esc(tr.nom) + " »", "si l'objectif commun est atteint") : "";
-  const lab = "À gagner : " + (R.titre ? "le surnom « " + R.titre + " »" + (ob ? " et la " + nomOb : "") + " pour le meilleur du mois" : nomOb ? "la " + nomOb + " pour le meilleur du mois" : "") + (tr ? (R.titre || ob ? " ; " : "") + "le trophée « " + tr.nom + " » pour tous si l'objectif commun est atteint" : "") + ". Aperçu flou jusqu'à la fin du mois.";
+  // 🎁 (Théo, 09/12/2026) les objets du monde du mois (TROPHEES_MONDES, gagnés avec l'objectif commun) : dans la même image floue que le trophée, noms en clair
+  let mo = null; try { mo = Number(C.mois) >= 202701 && typeof TROPHEES_MONDES !== "undefined" ? TROPHEES_MONDES.find(z => z.mois === Number(C.mois) % 100) || null : null; } catch (er) { mo = null; }
+  const moL = mo ? mo.gain.filter(([s, i]) => typeof ITEMS !== "undefined" && ITEMS[s] && ITEMS[s][i] && (typeof objetRetire !== "function" || !objetRetire(s, i))) : [];
+  const moImg = moL.length && typeof svgObjet === "function" ? moL.map(([s, i]) => svgObjet(s, i, 28)).join("") : "", moNoms = moL.length && typeof libGains === "function" ? libGains(moL) : "";
+  const t = tr || moL.length ? cel("mj-gn-t", "🤝 Tous ensemble", (tr ? '<span class="mj-gn-tro">' + esc(tr.ico || "🏆") + "</span>" : "") + moImg, tr ? "Trophée « " + esc(tr.nom) + " »" : esc(moNoms), "si l'objectif commun est atteint" + (tr && moL.length ? " · + " + moL.length + " objet" + (moL.length > 1 ? "s" : "") + " du monde" : "")) : "";   // la révélation tient sur un écran (Théo, 08/12) : les noms sont dans l'aria-label et dans 🗺️ Mondes
+  const lab = "À gagner : " + (R.titre ? "le surnom « " + R.titre + " »" + (ob ? " et la " + nomOb : "") + " pour le meilleur du mois" : nomOb ? "la " + nomOb + " pour le meilleur du mois" : "") + (tr ? (R.titre || ob ? " ; " : "") + "le trophée « " + tr.nom + " » pour tous si l'objectif commun est atteint" : "") + (moNoms ? (R.titre || ob || tr ? " ; " : "") + "les objets du monde pour tous : " + moNoms.replace(/ /g, " ") : "") + ". Aperçu flou jusqu'à la fin du mois.";
   return '<div class="mj-gain' + (carte ? " mj-gain-c" : "") + '" role="group" aria-label="' + esc(lab) + '" data-mj-gain><b class="mj-gn-h">🏆 À gagner</b><div class="mj-gn-l">' + g + t + "</div></div>";
 }
 function revelationMJ(C, relire, exemple) {

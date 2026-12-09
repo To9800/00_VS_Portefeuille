@@ -19,7 +19,7 @@
      (double sécurité apercuAutorise + apercuVisible("failles")), toutes les failles construites jouables, rien n'est gardé ni envoyé.
    · 👑 Le Roi des Failles 2027 (Théo, 09/12/2026) : une course À PART, elle ne compte PAS au classement 🎮 des jeux de l'année. Figé par le serveur le
      25/12/2027 à 0 h 02 (RoiFailles.js) ; ses récompenses, les ⭐ et les objets du monde de décembre : js/3-podium.js (roiFailles, faFinaleReussie).
-     🎁 « À gagner » (Théo : « à chaque fois qu'il y a quelque chose à gagner, tu le mets en flou ») : faHtmlAGagner, flou tant que ce n'est pas gagné.
+     🎁 « À gagner » (Théo : « à chaque fois qu'il y a quelque chose à gagner, tu le mets en flou ») : dans 🎮 Jeux › 🎖️ Butin › 🎁 Objets, flou tant que ce n'est pas gagné ; le calendrier n'en garde qu'une ligne (faHtmlButinLien).
    Tests : outils-tests/tavent2027.js, troi-failles.js ; serveur : app_scripts/outils/tester-failles.js, tester-roi-failles.js */
 "use strict";
 const FA = { debut: 20271201, fin: 20271231, derniere: 24 };
@@ -1050,7 +1050,7 @@ function faHtmlClassement(id) {
 function faHtmlRoi() {
   const l = faApercu() ? [{ nom: "Pilote A", pts: 21, or: 3 }, { nom: "Pilote B", pts: 15, or: 2 }, { nom: "Pilote C", pts: 9, or: 1 }] : (FA_SRV && FA_SRV.roi) || [];
   return '<section class="fa-roi"><h3>👑 Le Roi des Failles</h3>' + faHtmlTitre() + '<p class="fa-mut">Par jeu : 1er 5 points · 2e 3 · 3e 2 · 4e 1.' + (typeof faEvtNoteRoi === "function" ? faEvtNoteRoi() : "") + " Une course à part : elle ne compte pas au classement 🎮 des jeux de l'année." + (faApercu() ? " (Classement inventé de l'aperçu.)" : "") + "</p>" +
-    (l.length ? '<ol class="fa-liste">' + l.map((x, i) => '<li><span class="r">' + (["🥇", "🥈", "🥉"][i] || i + 1 + "e") + '</span><span class="nm">' + esc(x.nom) + "</span><b>" + x.pts + " pts</b></li>").join("") + "</ol>" : '<p class="fa-vide">Pas encore de points : le premier record ouvre la course.</p>') + faHtmlAGagner() + "</section>";
+    (l.length ? '<ol class="fa-liste">' + l.map((x, i) => '<li><span class="r">' + (["🥇", "🥈", "🥉"][i] || i + 1 + "e") + '</span><span class="nm">' + esc(x.nom) + "</span><b>" + x.pts + " pts</b></li>").join("") + "</ol>" : '<p class="fa-vide">Pas encore de points : le premier record ouvre la course.</p>') + faHtmlButinLien() + "</section>";
 }
 /** 👑 le tenant du titre (le Roi de Noël 2026 commence l'Avent 2027 avec ce titre), puis le Roi des Failles une fois figé (le 25/12/2027 à 0 h 02) */
 function faHtmlTitre() {
@@ -1060,23 +1060,13 @@ function faHtmlTitre() {
     else if (t) h += '<p class="fa-tenant">🎅 Tenant du titre : <b>' + esc(t) + "</b>, Roi de Noël 2026</p>"; } catch (e) { h = ""; }
   return h;
 }
-/* 🎁 À GAGNER (Théo, 09/12/2026 : « pour les jeux, à chaque fois qu'il y a quelque chose à gagner, tu le mets en flou ») : ce qui se gagne à la guerre des
-   Failles, nom en clair et image FLOUE tant que ce n'est pas gagné, NETTE chez qui l'a gagné. Mêmes classes que l'aperçu flou du Roi de Noël
-   (.av-roi-flou, css/versus.css) : un flou CSS statique sur de petites images, rien d'animé dessous (.fa-ag), jamais pendant une partie. */
-function faHtmlAGagner() {
-  let moi = ""; try { moi = moiVrai() || ""; } catch (e) { }
-  let n = moi, e = {}; try { n = moi || D.personnes[0].nom; e = equipDe(n); } catch (er) { }
-  const gains = typeof faEvtGains === "function" ? faEvtGains(moi) : [], et = typeof etoilesFailles === "function" ? etoilesFailles(moi) : 0, fin = typeof faFinaleReussie === "function" && faFinaleReussie() === true;
-  const bout = (x, lib, pris) => '<span class="av-rf-o' + (pris ? " net" : "") + '"><span class="av-rf-i" aria-hidden="true">' + x + "</span><small>" + lib + (pris ? " ✓" : "") + "</small></span>";
-  const vg = (sl, id) => { try { return vignetteItem(sl, id, n, e); } catch (er) { return ""; } }, pl = id => { try { return plaqueEmail(id, { deux: true, max: 7 }) || ""; } catch (er) { return ""; } };
-  const groupe = (t, sous, h) => '<div class="fa-ag-g"><b>' + t + "</b><small>" + sous + "</small>" + h + "</div>";
-  const roi = typeof htmlGainsRoiFa === "function" ? htmlGainsRoiFa(n, typeof roiFailles === "function" && roiFailles(moi)) : "";
-  return '<div class="av-roi-flou fa-agagner" role="group" aria-label="À gagner à la guerre des Failles : aperçu flou tant que ce n\'est pas gagné"><b>🎁 À gagner</b>' +
-    groupe("👑 Pour le Roi des Failles", "le 1er au 24 décembre à 23 h 59 : un seul roi au monde, pour toujours", roi) +
-    groupe("⭐ Une étoile des Failles", "pour chaque jeu dont tu es 1er à la fin, montrée dans ta vitrine", '<div class="av-rf-l fa-ag">' + bout('<span class="fa-ag-et">🌠</span>', et ? "×" + et : "une par jeu gagné", et > 0) + "</div>") +
-    groupe("🌀 Pour tous, si le Fléau tombe le 24", "battez-le tous ensemble : les 3 objets du monde de décembre", '<div class="av-rf-l fa-ag">' + bout(vg("casque", "fracture"), "casque « " + ITEMS.casque.fracture + " »", fin) + bout(vg("trainee", "glitch"), "traînée « " + ITEMS.trainee.glitch + " »", fin) + bout(vg("fond", "portails"), "fond « " + ITEMS.fond.portails + " »", fin) + "</div>") +
-    groupe("⚡ Les événements", "le 8 (tous ensemble) et le 20 (le jour même)", '<div class="av-rf-l fa-ag">' + bout(pl("invasion27") || "👾", "plaque « Invasion 2027 »", gains.includes("plaque.invasion27")) +
-      bout(vg("livree", "double27") || "👥", "livrée « Ton double »", gains.includes("livree.double27")) + "</div>") + "</div>";
+/* 🎁 À GAGNER (Théo, 09/12/2026 : « à chaque fois qu'il y a quelque chose à gagner, tu le mets en flou »), puis le même jour : « ne mets pas visible
+   dans les menus, fais comme Noël en ne mettant que le gagnant en compact ». Le calendrier ne montre plus le grand bloc : le roi en une ligne (faHtmlTitre)
+   et une ligne « 🎁 … Voir dans 🎖️ Butin › » qui mène à 🎮 Jeux › 🎖️ Butin › 🎁 Objets. Là, chaque récompense de l'Avent 2027 (couronne fracturée,
+   livrée et plaque du roi, étoile des Failles, 3 objets du monde de décembre, Invasion 2027, Ton double) est dans « 🔒 À gagner » : image FLOUE
+   (CSS fixe), nom en clair, nette une fois gagnée (jxObjets, js/18-jeux.js). */
+function faHtmlButinLien() {
+  return '<p class="fa-butin"><span>🎁 Les récompenses, floues tant qu\'elles ne sont pas gagnées</span><button type="button" class="fa-butin-b" data-fa-butin>Voir dans 🎖️ Butin ›</button></p>';
 }
 /** ⭐ dans la case d'un jeu : le 1er à la fin gagne une étoile des Failles (floue, nette chez lui une fois le classement figé) */
 function faHtmlEtoileCase(id) {
@@ -1108,6 +1098,7 @@ function faOuvrir(apercu) {
     o.querySelector(".fa-x").addEventListener("click", fermer);
     o.querySelectorAll("[data-fa]").forEach(b => b.addEventListener("click", () => toucher(+b.dataset.fa)));
     const pj = o.querySelector("[data-fa-jour]"); if (pj) pj.addEventListener("click", () => toucher(+pj.dataset.faJour));
+    const bu = o.querySelector("[data-fa-butin]"); if (bu) bu.addEventListener("click", () => { fermer(); if (typeof voirButin === "function") voirButin("objets"); });   // 🎖️ les récompenses, dans le Butin
   };
   const fermer = () => { document.querySelectorAll(".fa-case").forEach(x => { try { if (x.jeu) x.jeu.stop(); } catch (e) { } x.remove(); }); o.remove(); FA_APERCU = false;
     document.body.classList.remove("fa-ouvert"); try { window.scrollTo(0, FA_DEFIL); } catch (e) { }

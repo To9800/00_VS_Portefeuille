@@ -186,15 +186,17 @@
   }
 
   /* =====================================================================
-     Mars 2029 · LE LABYRINTHE DES FANTÔMES GLOUTONS (jeu d'arcade, écran noir et néons bleus)
-     Une seule scène : le labyrinthe aux murs de néon bleu, les pastilles le long des couloirs, les quatre super-pastilles des coins,
-     le score en haut ; au milieu, la maison des fantômes : cinq fantômes aux couleurs des pilotes (leurs portraits), et « PRÊT ! ».
-     La piste est le grand couloir du labyrinthe, semé de pastilles. Tout est inventé : un glouton jaune tout rond et des fantômes à nous.
-     Vivant : le glouton qui croque les pastilles en faisant le tour, deux fantômes apeurés à ses trousses, super-pastilles qui clignotent,
-     cerises qui brillent, score qui clignote.
+     Mars 2029 · LE LABYRINTHE DES FANTÔMES GLOUTONS (un jeu d'arcade à nous, écran noir et néons bleus)
+     Une seule scène : le labyrinthe aux murs de néon bleu, les pastilles le long des couloirs, quatre étoiles-bonus aux coins,
+     les compteurs écrits dans les murs du bas ; au milieu, la maison hantée : cinq fantômes en drap aux couleurs des pilotes (leurs portraits),
+     et « À TABLE ! ». La piste est le grand couloir du labyrinthe, semé de pastilles.
+     Tout est inventé (retouche du 09/12/2026, rien d'un jeu existant) : le glouton est un poisson-boule de néon turquoise (piquants, gros yeux,
+     dents) ; les fantômes sont des draps aux ourlets ronds ; les bonus sont un beignet rose et un diamant ; trois diamants gagnés à gauche.
+     Vivant : le poisson-boule qui croque les pastilles en faisant le tour (sa mâchoire claque), deux étincelles à ses trousses,
+     étoiles-bonus qui clignotent, beignet et diamant qui brillent, compteur qui clignote.
      ===================================================================== */
   function peindreLabyrinthe(T, Z, def) {
-    const K = kit(T, def, 2903, "lb-"), { s, a, r, f, W, H } = K, an = x => K.anime ? x : "", BLEU = "#2E46FF", NOIR = "#05051A";
+    const K = kit(T, def, 2903, "lb-"), { s, a, r, f, W, H } = K, an = x => K.anime ? x : "", BLEU = "#2E46FF", NOIR = "#05051A", TURQ = "#22E8C8";
     s.push(`<radialGradient id="lb-fond" cx=".5" cy=".5" r=".75"><stop offset="0" stop-color="#0E0E3A"/><stop offset="1" stop-color="#020210"/></radialGradient>`);
     s.push(`<pattern id="lb-trame" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="3" fill="#FFFFFF" opacity=".025"/></pattern>`);
     /** un mur de néon (rectangle aux coins ronds, double trait bleu) */
@@ -204,45 +206,52 @@
     s.push(`<rect x="72" y="82" width="936" height="590" rx="22" fill="none" stroke="${BLEU}" stroke-width="6"/><rect x="82" y="92" width="916" height="570" rx="16" fill="none" stroke="#8A9AFF" stroke-width="1.8" opacity=".8"/>`);
     mur(296, 166, 150, 64); mur(634, 166, 150, 64); mur(168, 446, 120, 40); mur(792, 446, 120, 40); mur(168, 520, 210, 46); mur(702, 520, 210, 46); mur(420, 536, 240, 34);
     mur(880, 160, 60, 180); mur(140, 160, 60, 180);
-    // ---- 2. la maison des fantômes (au milieu) et sa porte rose ; « PRÊT ! » dessous
+    // ---- 2. la maison hantée (au milieu), son enseigne en arc turquoise ; « À TABLE ! » dessous
     s.push(`<rect x="336" y="300" width="408" height="182" rx="14" fill="#06062A" stroke="${BLEU}" stroke-width="6"/><rect x="346" y="310" width="388" height="162" rx="9" fill="none" stroke="#8A9AFF" stroke-width="1.8" opacity=".8"/>`);
-    s.push(`<rect x="500" y="294" width="80" height="12" fill="#FF9AD8"/><rect x="500" y="294" width="80" height="12" fill="none" stroke="#FFFFFF" stroke-width="1.4" opacity=".6"/>`);
-    s.push(`<text x="540" y="514" text-anchor="middle" font-family="Courier New, monospace" font-weight="900" font-size="26" fill="#FFE600" letter-spacing="4">PRÊT !</text>`);
-    // ---- 3. LES CINQ FANTÔMES (un par pilote, à sa couleur) : le portrait est leur visage ; leur nom dessous
+    s.push(`<path d="M486 300Q540 262 594 300" fill="none" stroke="${TURQ}" stroke-width="5" stroke-linecap="round"/><path d="M494 300Q540 268 586 300" fill="none" stroke="#BFFFF4" stroke-width="1.4" opacity=".8"/>`);
+    s.push(`<text x="540" y="514" text-anchor="middle" font-family="Courier New, monospace" font-weight="900" font-size="24" fill="${TURQ}" letter-spacing="3">À TABLE !</text>`);
+    // ---- 3. LES CINQ FANTÔMES EN DRAP (un par pilote, à sa couleur) : le portrait est leur visage ; leur nom dessous
     const PORTR = [], PY = 384;
-    COULEURS_5.forEach((c, k) => { const x = RANG[k];
-      let corps = `M${x - 33} ${PY + 44}V${PY}A33 33 0 0 1 ${x + 33} ${PY}V${PY + 44}`; for (let i = 0; i < 4; i++) { const u = x + 33 - i * 16.5; corps += `L${u - 8.25} ${PY + 56}L${u - 16.5} ${PY + 44}`; }
-      s.push(`<path d="${corps}Z" fill="${c}" stroke="#FFFFFF" stroke-width="2.4" stroke-linejoin="round"/><path d="${corps}Z" fill="#FFFFFF" opacity=".12"/>`);
+    COULEURS_5.forEach((c, k) => { const x = RANG[k], b = PY + 48;
+      // un drap : la tête ronde, les flancs qui s'évasent, un ourlet à trois vagues rondes (penché d'un côté ou de l'autre)
+      const p = k % 2 ? 1 : -1, corps = `M${x - 31} ${PY}A31 31 0 0 1 ${x + 31} ${PY}Q${x + 33} ${b - 16} ${x + 34} ${b + 2 * p}` +
+        `Q${x + 28} ${b + 14} ${x + 22} ${b + 4}Q${x + 16} ${b - 4} ${x + 8} ${b + 6}Q${x} ${b + 16} ${x - 8} ${b + 6}Q${x - 16} ${b - 4} ${x - 22} ${b + 4}Q${x - 28} ${b + 14} ${x - 34} ${b - 2 * p}Q${x - 33} ${b - 16} ${x - 31} ${PY}Z`;
+      s.push(`<path d="${corps}" fill="${c}" stroke="#FFFFFF" stroke-width="2.4" stroke-linejoin="round"/><path d="M${x - 20} ${b - 4}Q${x - 18} ${b - 22} ${x - 22} ${PY + 30}" stroke="#FFFFFF" stroke-width="2" fill="none" opacity=".35" stroke-linecap="round"/>`);
       s.push(rondP(x, PY, 25, "#FFFFFF", NOIR));
       s.push(nomP(k, x, PY + 76, "#FFFFFF", NOIR, 12));
       PORTR.push({ k, x, y: PY, r: 21 }); });
-    // ---- 4. le score (en haut) et les vies (en bas)
+    // ---- 4. les compteurs, écrits dans les murs du bas, et les trois diamants gagnés (à gauche)
     const txt = (x, y, t, c, tl) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="Courier New, monospace" font-weight="900" font-size="19" fill="${c}"${tl ? ` textLength="${tl}" lengthAdjust="spacingAndGlyphs"` : ""}>${t}</text>`;
-    s.push(txt(273, 550, "1UP 003650", "#FFFFFF", 176), txt(807, 550, "RECORD 999990", "#FFFFFF", 180), txt(540, 560, "VERSUS", "#FF3AA8"));   // le score, écrit dans les murs du bas
-    for (let i = 0; i < 3; i++) s.push(`<path transform="translate(${196 + i * 30} 466)" d="M0 0L11 -6A12.5 12.5 0 1 0 11 6Z" fill="#FFE600"/>`);   // les vies
-    // la cerise et la fraise (bonus), de part et d'autre de la maison
-    const cerise = (x, y) => `<g transform="translate(${x} ${y})"><path d="M-6 -2Q-2 -20 10 -24M8 0Q6 -14 10 -24" stroke="#6AD06A" stroke-width="3" fill="none"/><circle cx="-7" cy="2" r="8" fill="#FF2A3A"/><circle cx="9" cy="4" r="8" fill="#FF2A3A"/><circle cx="-9" cy="-1" r="2.4" fill="#FFFFFF"/><circle cx="7" cy="1" r="2.4" fill="#FFFFFF"/></g>`;
-    s.push(cerise(312, 500));
-    s.push(`<g transform="translate(770 496)"><path d="M-12 -8Q0 -16 12 -8Q12 10 0 16Q-12 10 -12 -8Z" fill="#FF2A3A"/><path d="M-8 -10L0 -18L8 -10L0 -8Z" fill="#4AD06A"/>${[[-5, -2], [4, -1], [-2, 6], [5, 7]].map(([u, v]) => `<circle cx="${u}" cy="${v}" r="1.4" fill="#FFFFFF"/>`).join("")}</g>`);
+    s.push(txt(273, 550, "MIAM 2029", "#FFFFFF", 160), txt(807, 550, "NIVEAU 03", "#FFFFFF", 160), txt(540, 560, "VERSUS", "#FF3AA8"));
+    const diamant = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-12 -4L-6 -12H6L12 -4L0 13Z" fill="#7AF0FF" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"/><path d="M-12 -4H12M-6 -12L-3 -4L0 13L3 -4L6 -12" stroke="#2AA8D8" stroke-width="1.2" fill="none"/></g>`;
+    for (let i = 0; i < 3; i++) s.push(diamant(198 + i * 30, 467, .72));
+    // les bonus, de part et d'autre de la maison : un beignet rose et un diamant
+    s.push(`<g transform="translate(312 500)"><circle r="14" fill="#D88A3A"/><circle r="12" fill="#FF6AC8"/><circle r="4.6" fill="${NOIR}" stroke="#D88A3A" stroke-width="2"/>` +
+      [[-8, -4, 30, "#FFE600"], [6, -8, -20, TURQ], [8, 5, 60, "#FFFFFF"], [-4, 8, -50, TURQ], [-1, -9, 80, "#FFFFFF"]].map(([u, v, t, cc]) => `<rect x="${u - 2.4}" y="${v - .9}" width="4.8" height="1.8" rx=".9" fill="${cc}" transform="rotate(${t} ${u} ${v})"/>`).join("") + `</g>`);
+    s.push(diamant(770, 494, 1.1));
     // ---- 5. la piste : le grand couloir sombre, bordé de bleu, semé de pastilles
     K.route([[BLEU, 46, ` opacity=".35" filter="url(#lb-flou8)"`], [BLEU, 40], ["#8A9AFF", 34], [NOIR, 30], ["#FFD8B0", 6, ` stroke-dasharray=".1 26" stroke-linecap="round"`]]);
     K.depart();
     s.push(`<rect width="${W}" height="${H}" fill="url(#lb-trame)"/>`);   // la trame de l'écran
     // ---- LA COUCHE VIVANTE
-    // les quatre super-pastilles qui clignotent (aux coins du couloir)
-    [[120, 618], [960, 618], [252, 120], [828, 120]].forEach(([x, y], i) => a.push(`<circle cx="${x}" cy="${y}" r="11" fill="#FFD8B0">${an(`<animate attributeName="opacity" values="1;1;0;0" keyTimes="0;.5;.5;1" dur=".9s" begin="${i * .1}s" repeatCount="indefinite"/>`)}</circle>`));
-    // le glouton jaune qui fait le tour en croquant (sa bouche s'ouvre et se ferme)
-    const glouton = `<circle r="17" fill="#FFE600"/><path fill="${NOIR}" d="M0 0L20 -14L20 14Z">${an(`<animate attributeName="d" values="M0 0L20 -14L20 14Z;M0 0L20 -1L20 1Z;M0 0L20 -14L20 14Z" dur=".32s" repeatCount="indefinite"/>`)}</path>`;
+    // les quatre étoiles-bonus qui clignotent (aux coins du couloir)
+    [[120, 618], [960, 618], [252, 120], [828, 120]].forEach(([x, y], i) => a.push(`<path transform="translate(${x} ${y})" d="${etoile5(13, .45)}" fill="#FF8AD8" stroke="#FFFFFF" stroke-width="1.4" stroke-linejoin="round">${an(`<animate attributeName="opacity" values="1;1;.15;.15" keyTimes="0;.5;.5;1" dur=".9s" begin="${i * .1}s" repeatCount="indefinite"/>`)}</path>`));
+    // LE POISSON-BOULE GLOUTON (turquoise, à piquants) qui fait le tour en croquant : sa mâchoire à dents s'ouvre et se ferme
+    let piq = ""; for (let i = 0; i < 14; i++) { const t = i / 14 * TAU; piq += `M${f(Math.cos(t - .12) * 15)} ${f(Math.sin(t - .12) * 15)}L${f(Math.cos(t) * 22)} ${f(Math.sin(t) * 22)}L${f(Math.cos(t + .12) * 15)} ${f(Math.sin(t + .12) * 15)}Z`; }
+    const glouton = `<path d="M-14 0L-27 -10L-23 0L-27 10Z" fill="#FF3AA8" stroke="#FFFFFF" stroke-width="1.2" stroke-linejoin="round"/><path d="${piq}" fill="#0E9A86"/>` +
+      `<circle r="16" fill="${TURQ}" stroke="#BFFFF4" stroke-width="2"/><circle cx="-4" cy="-5" r="6" fill="#7AFFE8" opacity=".5"/>` +
+      `<circle cx="-2" cy="-9" r="5" fill="#FFFFFF"/><circle cx="7" cy="-8" r="5" fill="#FFFFFF"/><circle cx="0" cy="-9" r="2.4" fill="${NOIR}"/><circle cx="9" cy="-8" r="2.4" fill="${NOIR}"/>` +
+      `<g transform="translate(9 5)"><g>${an(`<animateTransform attributeName="transform" type="scale" values="1 1;1 .15;1 1" dur=".32s" repeatCount="indefinite"/>`)}<ellipse rx="6.5" ry="5.5" fill="${NOIR}"/><path d="M-5 -4.4L-3.6 -1.4L-2.2 -4.6L-.8 -1.4L.6 -4.6L2 -1.4L3.4 -4.6L4.8 -1.6L5.4 -3.8ZM-4.4 4.4L-3 1.6L-1.6 4.8L-.2 1.6L1.2 4.8L2.6 1.6L4 4.6Z" fill="#FFFFFF"/></g></g>`;
     a.push(K.surPiste(.08, glouton, 26, 0));
-    // deux fantômes apeurés (bleus, inventés) à ses trousses
-    const peureux = q => `<path d="M-15 10V-2A15 15 0 0 1 15 -2V10L10 5L5 10L0 5L-5 10L-10 5Z" fill="${q ? "#3A4AFF" : "#FFFFFF"}"/><circle cx="-5" cy="-3" r="2.4" fill="${q ? "#FFD8B0" : "#FF2A3A"}"/><circle cx="5" cy="-3" r="2.4" fill="${q ? "#FFD8B0" : "#FF2A3A"}"/><path d="M-9 5l3 -3l3 3l3 -3l3 3l3 -3" stroke="${q ? "#FFD8B0" : "#FF2A3A"}" stroke-width="1.6" fill="none"/>`;
-    a.push(K.surPiste(.03, `<g>${an(`<animate attributeName="opacity" values="1;1;.4;1" keyTimes="0;.7;.85;1" dur="1.2s" repeatCount="indefinite"/>`)}${peureux(1)}</g>`, 26, 1.6, true));
-    a.push(K.surPiste(.0, peureux(1), 26, 3, true));
-    // les cerises et la fraise qui brillent ; le « 1UP » qui clignote
-    [[312, 496], [770, 496]].forEach(([x, y], i) => a.push(`<circle cx="${x}" cy="${y}" r="20" fill="#FFFFFF" opacity="0">${an(`<animate attributeName="opacity" values="0;.35;0;0" keyTimes="0;.1;.2;1" dur="2.4s" begin="${i * 1.2}s" repeatCount="indefinite"/>`)}</circle>`));
-    a.push(`<rect x="184" y="533" width="54" height="22" fill="#0A0A30">${an(`<animate attributeName="opacity" values="0;0;1;1" keyTimes="0;.5;.5;1" dur="1s" repeatCount="indefinite"/>`)}</rect>`);
-    // « PRÊT ! » qui palpite doucement
-    a.push(`<rect x="460" y="492" width="160" height="30" fill="#05051A" opacity="0">${an(`<animate attributeName="opacity" values="0;0;.8;0" keyTimes="0;.6;.8;1" dur="3s" repeatCount="indefinite"/>`)}</rect>`);
+    // deux étincelles (inventées) à ses trousses : une qui tourne, une qui clignote
+    const etincelle = c => `<path d="M0 -13L3 -3L13 0L3 3L0 13L-3 3L-13 0L-3 -3Z" fill="${c}" stroke="#FFF2C8" stroke-width="1.4" stroke-linejoin="round"/><circle r="3.4" fill="#FFFFFF"/>`;
+    a.push(K.surPiste(.03, `<g>${an(`<animateTransform attributeName="transform" type="rotate" values="0;360" dur="1.4s" repeatCount="indefinite"/>`)}${etincelle("#FF8A2A")}</g>`, 26, 1.6, true));
+    a.push(K.surPiste(.0, `<g>${an(`<animate attributeName="opacity" values="1;1;.4;1" keyTimes="0;.7;.85;1" dur="1.2s" repeatCount="indefinite"/>`)}${etincelle("#FF3AA8")}</g>`, 26, 3, true));
+    // le beignet et le diamant qui brillent ; les chiffres du compteur qui clignotent
+    [[312, 500], [770, 494]].forEach(([x, y], i) => a.push(`<circle cx="${x}" cy="${y}" r="20" fill="#FFFFFF" opacity="0">${an(`<animate attributeName="opacity" values="0;.35;0;0" keyTimes="0;.1;.2;1" dur="2.4s" begin="${i * 1.2}s" repeatCount="indefinite"/>`)}</circle>`));
+    a.push(`<rect x="290" y="533" width="66" height="22" fill="#0A0A30" opacity="0">${an(`<animate attributeName="opacity" values="0;0;1;1" keyTimes="0;.5;.5;1" dur="1s" repeatCount="indefinite"/>`)}</rect>`);
+    // « À TABLE ! » qui palpite doucement
+    a.push(`<rect x="466" y="492" width="148" height="30" fill="#05051A" opacity="0">${an(`<animate attributeName="opacity" values="0;0;.8;0" keyTimes="0;.6;.8;1" dur="3s" repeatCount="indefinite"/>`)}</rect>`);
     K.particules(8, "#8A9AFF", 2, "scintille");
     const RES = K.fin(`<rect width="${W}" height="${H}" fill="url(#lb-fond)"/>`, "", 0); RES.portraits = PORTR; RES.couleur = "#05051A"; return RES;
   }
@@ -411,76 +420,82 @@
   }
 
   /* =====================================================================
-     Juin 2029 · LE HÉRISSON SUPERSONIQUE (jeu vidéo de vitesse, collines vertes en plein soleil)
-     Une seule scène : ciel bleu vif et gros nuages, la mer qui scintille, les collines à la terre en damier, la grande boucle,
-     les palmiers et les tournesols ; au milieu, cinq anneaux d'or géants où se montrent les pilotes (portraits).
-     La piste est un chemin d'herbe sur terre en damier. Un hérisson bleu (à nous) en boule fait le tour à toute vitesse.
-     Vivant : la boule qui file, les petits anneaux qui tournent, les tournesols, les palmes, les nuages, les éclats de la mer.
+     Juin 2029 · LE HÉRISSON SUPERSONIQUE (vitesse dans le canyon, au coucher du soleil)
+     Retouche du 09/12/2026 : un décor à nous, rien d'un jeu existant (ni damier, ni herbe verte, ni palmiers, ni anneaux d'or).
+     Une seule scène : le ciel violet, rose et orange, le grand soleil couchant, les mesas lointaines, les falaises rouges en strates,
+     la grande boucle taillée dans la roche, les cactus ; au milieu, cinq cristaux turquoise géants où se montrent les pilotes (portraits).
+     La piste est une route de terre rouge, bordée de sable clair. Un hérisson violet (à nous) en boule fait le tour à toute vitesse.
+     Vivant : la boule qui file, les petits cristaux qui tournent, le buisson roulant, l'aigle qui plane, les nuages, la chaleur qui scintille.
      ===================================================================== */
   function peindreHerisson(T, Z, def) {
-    const K = kit(T, def, 2906, "hs-"), { s, a, r, f, W, H } = K, an = x => K.anime ? x : "", INK = "#14203A", SOL = 520;
-    s.push(`<linearGradient id="hs-ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1E66E0"/><stop offset=".6" stop-color="#6AB8FF"/><stop offset="1" stop-color="#C8ECFF"/></linearGradient>`);
-    s.push(`<pattern id="hs-damier" width="48" height="48" patternUnits="userSpaceOnUse"><rect width="48" height="48" fill="#C86A22"/><rect width="24" height="24" fill="#8A4212"/><rect x="24" y="24" width="24" height="24" fill="#8A4212"/><path d="M0 .8H48" stroke="#E8944A" stroke-width="1.6" opacity=".6"/></pattern>`);
-    s.push(`<pattern id="hs-damier2" width="32" height="32" patternUnits="userSpaceOnUse"><rect width="32" height="32" fill="#7AB858"/><rect width="16" height="16" fill="#62A048"/><rect x="16" y="16" width="16" height="16" fill="#62A048"/></pattern>`);
-    s.push(`<linearGradient id="hs-or" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF4A0"/><stop offset=".45" stop-color="#FFC81E"/><stop offset="1" stop-color="#C87A0A"/></linearGradient>`);
-    s.push(`<linearGradient id="hs-mer" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A6AD8"/><stop offset="1" stop-color="#58B0F0"/></linearGradient>`);
-    // ---- 1. les nuages, la mer, les rochers-colonnes au loin
-    s.push(nuageR(250, 110, .9, "#FFFFFF", "#CFE6FA"), nuageR(560, 70, .6, "#FFFFFF", "#CFE6FA"), nuageR(980, 150, .8, "#FFFFFF", "#CFE6FA"));
-    s.push(`<rect x="-10" y="330" width="${W + 20}" height="70" fill="url(#hs-mer)"/>`);
-    [[120, 70], [160, 46], [930, 90], [980, 60]].forEach(([x, h]) => s.push(`<path d="M${x - 14} 332V${332 - h}Q${x} ${322 - h} ${x + 14} ${332 - h}V332Z" fill="#4A8A4A" stroke="#2A5A2A" stroke-width="2"/><path d="M${x - 16} ${332 - h}Q${x} ${318 - h} ${x + 16} ${332 - h}" stroke="#5ACB3A" stroke-width="6" fill="none"/>`));
-    for (let i = 0; i < 20; i++) { const x = r() * W, y = 340 + r() * 54; s.push(`<path d="M${f(x)} ${f(y)}h${f(12 + r() * 24)}" stroke="#FFFFFF" stroke-width="2.4" opacity=".6" stroke-linecap="round"/>`); }
-    // ---- 2. les collines lointaines (damier vert) puis le sol en damier et son herbe festonnée
-    s.push(`<path d="M-10 420Q140 360 300 400T620 390T900 380T1090 400V${SOL}H-10Z" fill="url(#hs-damier2)" stroke="#3A8A2A" stroke-width="3"/>`);
-    s.push(`<rect x="-10" y="${SOL}" width="${W + 20}" height="${H - SOL + 10}" fill="url(#hs-damier)"/>`);
-    { let d = `M-10 ${SOL + 14}`; for (let x = -10; x < W + 20; x += 24) d += `q12 14 24 0`; s.push(`<path d="${d}V${SOL - 6}H-10Z" fill="#3FC23A" stroke="#1E7A1E" stroke-width="3"/><path d="M-10 ${SOL - 2}H${W + 10}" stroke="#9AF07A" stroke-width="4"/>`); }
-    // ---- 3. la grande boucle (à gauche) : un anneau de chemin en damier posé sur l'herbe
-    { const x = 262, y = 430, R = 78; s.push(`<circle cx="${x}" cy="${y}" r="${R}" fill="none" stroke="#14203A" stroke-width="30"/><circle cx="${x}" cy="${y}" r="${R}" fill="none" stroke="#C86A22" stroke-width="24"/><circle cx="${x}" cy="${y}" r="${R}" fill="none" stroke="#8A4212" stroke-width="24" stroke-dasharray="12 12"/>`);
-      s.push(`<circle cx="${x}" cy="${y}" r="${R - 13}" fill="none" stroke="#3FC23A" stroke-width="6"/><path d="M${x - 40} ${SOL}L${x - 20} ${y + 60}H${x + 20}L${x + 40} ${SOL}Z" fill="#C86A22" stroke="${INK}" stroke-width="2.4"/>`); }
-    // ---- 4. les palmiers (à droite) et les tournesols (leurs têtes vivent dans la couche animée)
-    const palmier = (x, h, sd) => { let d = `M${x} ${SOL}`; for (let i = 1; i <= 6; i++) d += `L${f(x + sd * Math.sin(i / 6 * 1.2) * 34)} ${f(SOL - i * h / 6)}`;
-      s.push(`<path d="${d}" fill="none" stroke="#8A5A2A" stroke-width="14" stroke-linecap="round"/>`);
-      for (let i = 1; i < 6; i++) s.push(`<path d="M${f(x + sd * Math.sin(i / 6 * 1.2) * 34 - 8)} ${f(SOL - i * h / 6)}h16" stroke="#5A3414" stroke-width="3"/>`);
-      return [x + sd * Math.sin(1.2) * 34, SOL - h]; };
-    const P1 = palmier(818, 176, 1), P2 = palmier(930, 124, -1);
-    const palmes = ([x, y]) => `<g transform="translate(${f(x)} ${f(y)})">` + [-150, -110, -60, -20, 20, 160].map(t => `<path transform="rotate(${t})" d="M0 0Q30 -14 62 6Q30 0 0 0Z" fill="#2FA83A" stroke="#14501A" stroke-width="2"/>`).join("") + `<circle r="6" fill="#6A3A14"/><circle cx="6" cy="6" r="6" fill="#6A3A14"/></g>`;
-    const tige = x => s.push(`<path d="M${x} ${SOL}V${SOL - 70}" stroke="#2E8A2A" stroke-width="5"/><path d="M${x} ${SOL - 30}q14 -10 20 -2q-10 8 -20 2ZM${x} ${SOL - 44}q-14 -10 -20 -2q10 8 20 2Z" fill="#3FC23A" stroke="#1E6A1E" stroke-width="1.4"/>`);
-    tige(176); tige(756);
-    // ---- 5. LES CINQ ANNEAUX D'OR GÉANTS (en arc) : les pilotes au milieu, leur nom dessous
+    const K = kit(T, def, 2906, "hs-"), { s, a, r, f, W, H } = K, an = x => K.anime ? x : "", INK = "#2A1020", SOL = 520;
+    s.push(`<linearGradient id="hs-ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E1A5E"/><stop offset=".38" stop-color="#9A3A7A"/><stop offset=".62" stop-color="#F0703A"/><stop offset=".8" stop-color="#FFC46A"/></linearGradient>`);
+    s.push(`<linearGradient id="hs-roche" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E0703A"/><stop offset="1" stop-color="#9A3418"/></linearGradient>`);
+    s.push(`<linearGradient id="hs-sol" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E8904A"/><stop offset="1" stop-color="#A8461E"/></linearGradient>`);
+    s.push(`<linearGradient id="hs-cristal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C8FFF8"/><stop offset=".5" stop-color="#3AD8E0"/><stop offset="1" stop-color="#127A98"/></linearGradient>`);
+    // ---- 1. le grand soleil couchant, les nuages en longues traînées
+    K.halo(560, 300, 260, "#FFD27A", .8);
+    s.push(`<circle cx="560" cy="300" r="92" fill="#FFE6A0"/><circle cx="560" cy="300" r="92" fill="none" stroke="#FFF6D0" stroke-width="4" opacity=".7"/>`);
+    [[180, 120, 150, "#E86A9A"], [430, 70, 110, "#C8508A"], [820, 150, 170, "#F08A8A"], [980, 90, 90, "#C8508A"], [300, 200, 120, "#FFA07A"]].forEach(([x, y, l, c]) =>
+      s.push(`<ellipse cx="${x}" cy="${y}" rx="${l}" ry="9" fill="${c}" opacity=".75"/><ellipse cx="${x - 18}" cy="${y - 5}" rx="${f(l * .6)}" ry="6" fill="#FFD0B0" opacity=".5"/>`));
+    // ---- 2. les mesas lointaines (violettes), puis les falaises rouges en strates à gauche et à droite
+    s.push(`<path d="M-10 380L40 380L60 330H190L214 380H330L350 350H440L462 380H640L668 320H820L846 380H960L980 344H1060L1090 380V420H-10Z" fill="#7A3A72"/><path d="M60 330H190M350 350H440M668 320H820M980 344H1060" stroke="#B8689A" stroke-width="3"/>`);
+    const falaise = (pts, bandes) => { s.push(`<path d="${pts}" fill="url(#hs-roche)" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`);
+      bandes.forEach(([x0, x1, y], i) => s.push(`<path d="M${x0} ${y}H${x1}" stroke="${i % 2 ? "#F2A26A" : "#8A2E14"}" stroke-width="${i % 2 ? 3 : 5}" opacity=".7"/>`)); };
+    falaise("M-10 420V250H40L52 236H118L130 262H150L162 420Z", [[-10, 152, 284], [-10, 150, 316], [-10, 156, 352], [-10, 160, 392]]);
+    falaise("M930 420L944 270H966L980 228H1050L1060 250H1090V420Z", [[940, 1090, 290], [938, 1090, 326], [934, 1090, 364], [932, 1090, 398]]);
+    // ---- 3. le plateau de terre rouge et ses strates, puis le sol de sable
+    s.push(`<path d="M-10 410Q200 396 400 408T800 402T1090 410V${H + 10}H-10Z" fill="url(#hs-sol)"/>`);
+    [[440, "#F2A86A"], [478, "#C25A28"], [SOL - 4, "#F6C08A"]].forEach(([y, c]) => s.push(`<path d="M-10 ${y}Q270 ${y - 8} 540 ${y}T1090 ${y}" stroke="${c}" stroke-width="3" fill="none" opacity=".6"/>`));
+    s.push(`<rect x="-10" y="${SOL}" width="${W + 20}" height="${H - SOL + 10}" fill="#C8642E"/>`);
+    for (let i = 0; i < 70; i++) s.push(`<circle cx="${f(r() * W)}" cy="${f(SOL + 8 + r() * (H - SOL))}" r="${f(1 + r() * 2.6)}" fill="${r() < .5 ? "#8A3A16" : "#F2B27A"}" opacity=".6"/>`);
+    // ---- 4. LA GRANDE BOUCLE taillée dans la roche (à gauche), sur son socle
+    { const x = 262, y = 430, R = 78; s.push(`<path d="M${x - 46} ${SOL}L${x - 26} ${y + 56}H${x + 26}L${x + 46} ${SOL}Z" fill="#B84A22" stroke="${INK}" stroke-width="2.4"/>`);
+      s.push(`<circle cx="${x}" cy="${y}" r="${R}" fill="none" stroke="${INK}" stroke-width="32"/><circle cx="${x}" cy="${y}" r="${R}" fill="none" stroke="#C8562A" stroke-width="26"/>` +
+        `<circle cx="${x}" cy="${y}" r="${R - 7}" fill="none" stroke="#8A2E14" stroke-width="4" opacity=".8"/><circle cx="${x}" cy="${y}" r="${R + 6}" fill="none" stroke="#F2A26A" stroke-width="3" opacity=".8"/>` +
+        `<circle cx="${x}" cy="${y}" r="${R}" fill="none" stroke="#FFE0B0" stroke-width="2" stroke-dasharray="14 10" opacity=".8"/>`); }
+    // ---- 5. les cactus (à bras) et un panneau de vitesse
+    const cactus = (x, h, k) => { const c = "#3A8A5A", b = "#1E4A30";
+      s.push(`<g transform="translate(${x} ${SOL}) scale(${k})"><path d="M-9 0V${-h + 9}A9 9 0 0 1 9 ${-h + 9}V0Z" fill="${c}" stroke="${b}" stroke-width="2.4"/>` +
+        `<path d="M-9 ${-h * .45}H-22Q-28 ${-h * .45} -28 ${-h * .55}V${-h * .78}" stroke="${b}" stroke-width="15" fill="none" stroke-linecap="round"/><path d="M-9 ${-h * .45}H-22Q-28 ${-h * .45} -28 ${-h * .55}V${-h * .78}" stroke="${c}" stroke-width="10" fill="none" stroke-linecap="round"/>` +
+        `<path d="M9 ${-h * .6}H20Q26 ${-h * .6} 26 ${-h * .7}V${-h * .86}" stroke="${b}" stroke-width="15" fill="none" stroke-linecap="round"/><path d="M9 ${-h * .6}H20Q26 ${-h * .6} 26 ${-h * .7}V${-h * .86}" stroke="${c}" stroke-width="10" fill="none" stroke-linecap="round"/>` +
+        `<path d="M-3 -6V${-h + 10}M3 -6V${-h + 12}" stroke="#7AC88A" stroke-width="1.6" opacity=".7"/></g>`); };
+    cactus(176, 96, 1); cactus(756, 86, .9); cactus(842, 130, 1.1); cactus(940, 96, .85);
+    s.push(`<g transform="translate(796 ${SOL})"><path d="M0 0V-58" stroke="#5A3A2A" stroke-width="5"/><rect x="-24" y="-84" width="48" height="28" rx="5" fill="#FFD43B" stroke="${INK}" stroke-width="2.4"/><path d="M-14 -78L-6 -70L-14 -62M-2 -78L6 -70L-2 -62M10 -78L18 -70L10 -62" stroke="${INK}" stroke-width="3" fill="none" stroke-linejoin="round"/></g>`);
+    // ---- 6. LES CINQ CRISTAUX GÉANTS (en arc) : les pilotes au milieu, leur nom dessous
     const PORTR = [], AY = [440, 418, 406, 418, 440];
-    COULEURS_5.forEach((c, k) => { const x = RANG[k], y = AY[k];
-      s.push(`<ellipse cx="${x}" cy="${SOL + 4}" rx="22" ry="5" fill="#000" opacity=".18"/>`);
-      s.push(`<circle cx="${x}" cy="${y}" r="30" fill="none" stroke="#7A4A0A" stroke-width="12"/><circle cx="${x}" cy="${y}" r="30" fill="none" stroke="url(#hs-or)" stroke-width="8"/><path d="M${x - 21} ${y - 21}A29 29 0 0 1 ${x + 8} ${y - 29}" stroke="#FFFBE0" stroke-width="3" fill="none" stroke-linecap="round"/>`);
+    COULEURS_5.forEach((c, k) => { const x = RANG[k], y = AY[k], hx = Array.from({ length: 6 }, (_, i) => { const t = -PI / 2 + i * PI / 3; return f(x + Math.cos(t) * 34) + " " + f(y + Math.sin(t) * 34); });
+      s.push(`<ellipse cx="${x}" cy="${SOL + 4}" rx="22" ry="5" fill="#000" opacity=".2"/>`);
+      s.push(`<path d="M${hx.join("L")}Z" fill="url(#hs-cristal)" stroke="#0A4A5A" stroke-width="3" stroke-linejoin="round"/><path d="M${hx[5]}L${hx[0]}L${hx[1]}" stroke="#FFFFFF" stroke-width="2.4" fill="none" opacity=".7" stroke-linejoin="round"/>`);
       s.push(rondP(x, y, 24, c, INK));
       s.push(nomP(k, x, y + 58, "#FFFFFF", INK, 13));
       PORTR.push({ k, x, y, r: 20 }); });
-    // ---- 6. les ressorts (rouge et jaune) posés sur l'herbe
-    [[792, "#FFD43B"]].forEach(([x, c]) => s.push(`<g transform="translate(${x} ${SOL})"><rect x="-18" y="-6" width="36" height="6" fill="#8A8A9A" stroke="${INK}" stroke-width="1.6"/><path d="M-12 -6L12 -11L-12 -16L12 -21" stroke="#B8B8C8" stroke-width="3" fill="none"/><rect x="-22" y="-30" width="44" height="10" rx="3" fill="${c}" stroke="${INK}" stroke-width="2"/></g>`));
-    // ---- 7. la piste : un chemin d'herbe bordé de sombre, sur la terre en damier
-    K.route([[INK, 40, ` opacity=".3" filter="url(#hs-flou)"`], [INK, 36], ["#3FC23A", 32], ["#C86A22", 22], ["#8A4212", 22, ` stroke-dasharray="11 11"`], ["#FFE89A", 1.6, ` stroke-dasharray="10 12" opacity=".7"`]]);
+    // ---- 7. la piste : une route de terre rouge, bordée de sable clair
+    K.route([[INK, 40, ` opacity=".3" filter="url(#hs-flou)"`], [INK, 36], ["#F6C890", 32], ["#B04A22", 24], ["#FFE6B8", 1.6, ` stroke-dasharray="10 12" opacity=".7"`]]);
     K.depart();
     // ---- LA COUCHE VIVANTE
-    // les nuages qui glissent
-    [[250, 110, .9, 46], [980, 150, .8, 58]].forEach(([x, y, k, d], q) => a.push(`<g>${an(`<animateTransform attributeName="transform" type="translate" values="0 0;${q ? -50 : 50} 0;0 0" dur="${d}s" repeatCount="indefinite"/>`)}${nuageR(x, y, k, "#FFFFFF", "#CFE6FA")}</g>`));
-    // les palmes qui bougent dans le vent
-    [P1, P2].forEach((p, q) => a.push(`<g transform="translate(${f(p[0])} ${f(p[1])})"><g>${an(`<animateTransform attributeName="transform" type="rotate" values="-4;4;-4" dur="${q ? 3.4 : 2.8}s" repeatCount="indefinite"/>`)}<g transform="translate(${f(-p[0])} ${f(-p[1])})">${palmes(p)}</g></g></g>`));
-    // les têtes des tournesols qui se balancent
-    [176, 756].forEach((x, q) => a.push(`<g transform="translate(${x} ${SOL - 74})"><g>${an(`<animateTransform attributeName="transform" type="rotate" values="-10;10;-10" dur="${q ? 2 : 2.4}s" repeatCount="indefinite"/>`)}` +
-      Array.from({ length: 10 }, (_, i) => `<ellipse cx="0" cy="-15" rx="5" ry="10" transform="rotate(${i * 36})" fill="#FFD43B" stroke="#B87A0A" stroke-width="1.2"/>`).join("") + `<circle r="11" fill="#8A4A14" stroke="#4A2008" stroke-width="2"/><circle cx="-3" cy="-3" r="3" fill="#B8702A"/></g></g>`));
-    // les petits anneaux qui tournent (en files au-dessus de la piste)
-    [[420, 132], [452, 126], [484, 124], [690, 300], [720, 290], [750, 284], [180, 600], [212, 606]].forEach(([x, y], k) => a.push(`<g transform="translate(${x} ${y})"><g>${an(`<animateTransform attributeName="transform" type="scale" values="1 1;.15 1;1 1" dur="1.2s" begin="-${(k * .15).toFixed(2)}s" repeatCount="indefinite"/>`)}<circle r="10" fill="none" stroke="#7A4A0A" stroke-width="6"/><circle r="10" fill="none" stroke="#FFC81E" stroke-width="3.6"/></g></g>`));
-    // LE HÉRISSON EN BOULE : une boule bleue à piquants qui tourne sur elle-même et file sur la piste, ses traits de vitesse derrière
-    const boule = `<g>${an(`<animateTransform attributeName="transform" type="rotate" values="0;360" dur=".35s" repeatCount="indefinite"/>`)}<path d="${Array.from({ length: 16 }, (_, i) => { const t = i / 16 * TAU, l = i % 2 ? 11 : 17; return (i ? "L" : "M") + f(Math.cos(t) * l) + " " + f(Math.sin(t) * l); }).join("")}Z" fill="#2E6AE8" stroke="#0E2A6A" stroke-width="2"/><circle r="9" fill="#5A8AF0"/><path d="M-6 -4Q0 -10 6 -4" stroke="#FFFFFF" stroke-width="2" fill="none"/></g>`;
-    a.push(K.surPiste(.62, `<g transform="scale(1.3)"><path d="M-22 -8H-46M-24 0H-58M-22 8H-46" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity=".8"/>${boule}</g>`, 7, 0));
-    // les éclats de la mer
-    for (let i = 0; i < 6; i++) { const x = 40 + r() * 1000, y = 340 + r() * 50; a.push(`<path d="M${f(x)} ${f(y)}h16" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0">${an(`<animate attributeName="opacity" values="0;1;0" dur="${(1.4 + r() * 1.4).toFixed(1)}s" begin="${(r() * 2).toFixed(1)}s" repeatCount="indefinite"/>`)}</path>`); }
-    K.particules(8, "#FFF6B0", 2.4, "scintille");
-    const RES = K.fin(`<rect width="${W}" height="${H}" fill="url(#hs-ciel)"/>`, "#FFF0C0", .03); RES.portraits = PORTR; RES.couleur = "#6AB8FF"; return RES;
+    // deux traînées de nuages qui glissent
+    [[180, 120, 150, 50], [820, 150, 170, 62]].forEach(([x, y, l, d], q) => a.push(`<ellipse cx="${x}" cy="${y + 14}" rx="${f(l * .5)}" ry="5" fill="#FFD0B0" opacity=".55">${an(`<animateTransform attributeName="transform" type="translate" values="0 0;${q ? -60 : 60} 0;0 0" dur="${d}s" repeatCount="indefinite"/>`)}</ellipse>`));
+    // l'aigle qui plane en rond au-dessus du canyon
+    a.push(`<g transform="translate(900 200)"><g>${an(`<animateTransform attributeName="transform" type="rotate" values="0;360" dur="16s" repeatCount="indefinite"/>`)}<path transform="translate(60 0)" d="M-16 -2Q-8 -8 0 0Q8 -8 16 -2Q8 -3 0 3Q-8 -3 -16 -2Z" fill="${INK}"/></g></g>`);
+    // le buisson roulant qui traverse le bas de la carte en tournant sur lui-même
+    a.push(`<g transform="translate(-40 ${SOL + 150})"><g>${an(`<animateTransform attributeName="transform" type="translate" values="0 0;1160 0" dur="18s" repeatCount="indefinite"/>`)}<g>${an(`<animateTransform attributeName="transform" type="rotate" values="0;360" dur="1.6s" repeatCount="indefinite"/>`)}` +
+      `<circle r="14" fill="none" stroke="#8A6A3A" stroke-width="2"/><path d="M-12 -6Q0 4 12 -6M-10 8Q0 -6 10 8M-4 -13Q6 0 -4 13M6 -12Q-6 0 6 12" stroke="#A8824A" stroke-width="1.6" fill="none"/></g></g></g>`);
+    // les petits cristaux à ramasser, qui tournent (en files au-dessus de la piste)
+    [[420, 132], [452, 126], [484, 124], [690, 300], [720, 290], [750, 284], [180, 600], [212, 606]].forEach(([x, y], k) => a.push(`<g transform="translate(${x} ${y})"><g>${an(`<animateTransform attributeName="transform" type="scale" values="1 1;.15 1;1 1" dur="1.2s" begin="-${(k * .15).toFixed(2)}s" repeatCount="indefinite"/>`)}<path d="M0 -12L8 -3L0 12L-8 -3Z" fill="#7AF0F8" stroke="#0A4A5A" stroke-width="2" stroke-linejoin="round"/><path d="M-8 -3H8M0 -12V12" stroke="#FFFFFF" stroke-width="1" opacity=".7"/></g></g>`));
+    // LE HÉRISSON EN BOULE (violet, à nous) : une boule à piquants qui tourne sur elle-même et file sur la piste, ses traits de vitesse derrière
+    const boule = `<g>${an(`<animateTransform attributeName="transform" type="rotate" values="0;360" dur=".35s" repeatCount="indefinite"/>`)}<path d="${Array.from({ length: 16 }, (_, i) => { const t = i / 16 * TAU, l = i % 2 ? 11 : 17; return (i ? "L" : "M") + f(Math.cos(t) * l) + " " + f(Math.sin(t) * l); }).join("")}Z" fill="#7A3AD8" stroke="#2A0E5A" stroke-width="2"/><circle r="9" fill="#A47AF0"/><path d="M-6 -4Q0 -10 6 -4" stroke="#FFE6B8" stroke-width="2" fill="none"/></g>`;
+    a.push(K.surPiste(.62, `<g transform="scale(1.3)"><path d="M-22 -8H-46M-24 0H-58M-22 8H-46" stroke="#FFF2C8" stroke-width="3" stroke-linecap="round" opacity=".8"/>${boule}</g>`, 7, 0));
+    // la chaleur qui scintille sur le soleil
+    for (let i = 0; i < 4; i++) a.push(`<path d="M${500 + i * 36} ${330 + (i % 2) * 14}h${20 + i * 3}" stroke="#FFF6D0" stroke-width="3" stroke-linecap="round" opacity="0">${an(`<animate attributeName="opacity" values="0;.9;0" dur="${(1.6 + i * .3).toFixed(1)}s" begin="${(i * .5).toFixed(1)}s" repeatCount="indefinite"/>`)}</path>`);
+    K.particules(8, "#FFE6A0", 2.4, "scintille");
+    const RES = K.fin(`<rect width="${W}" height="${H}" fill="url(#hs-ciel)"/>`, "#FFD0A0", .04); RES.portraits = PORTR; RES.couleur = "#F0703A"; return RES;
   }
 
   /* =====================================================================
      Juillet 2029 · LE PREMIER PAS SUR LA LUNE (juillet 1969)
      Une seule scène : le ciel noir et ses étoiles, la Terre qui se lève, les collines grises et les cratères ; à gauche le module
-     lunaire (pieds dorés, cabine argentée), à droite le drapeau tenu par sa tige (pas de vent sur la Lune) ; au milieu, cinq
+     lunaire (pieds dorés, cabine argentée), à droite le drapeau Versus tenu par sa tige (pas de vent sur la Lune) ; au milieu, cinq
      astronautes : le portrait de chaque pilote dans son casque. Les empreintes de pas mènent du module aux astronautes.
      La piste est une bande de poussière grise. Vivant : étoiles, étoile filante, vaisseau en orbite, poussière, voyant qui clignote.
      ===================================================================== */
@@ -517,11 +532,12 @@
       s.push(`<path d="M${x - 28} ${B - 150}L${x - 12} ${B - 162}V${B - 138}H${x - 28}Z" fill="#1A2A4A" stroke="${INK}" stroke-width="2"/><path d="M${x + 28} ${B - 150}L${x + 12} ${B - 162}V${B - 138}H${x + 28}Z" fill="#1A2A4A" stroke="${INK}" stroke-width="2"/><rect x="${x - 10}" y="${B - 128}" width="20" height="20" fill="#2A2A34" stroke="${INK}" stroke-width="2"/>`);
       s.push(`<path d="M${x + 20} ${B - 172}L${x + 30} ${B - 196}" stroke="${INK}" stroke-width="2.4"/><path d="M${x + 18} ${B - 206}Q${x + 32} ${B - 186} ${x + 46} ${B - 206}Z" fill="#E8ECF2" stroke="${INK}" stroke-width="2"/><path d="M${x - 30} ${B - 172}V${B - 196}" stroke="${INK}" stroke-width="2"/>`);
       s.push(`<text x="${x}" y="${B - 74}" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="13" fill="#5A3A08">VERSUS</text>`); }
-    // ---- 5. le drapeau planté (à droite) : il tient droit grâce à sa tige du haut
+    // ---- 5. le drapeau VERSUS planté (à droite) : il tient droit grâce à sa tige du haut ; aux couleurs de l'appli (fond nuit, damier, les 5 barres des pilotes)
     { const x = 812; s.push(`<path d="M${x} ${SOL + 4}V${SOL - 136}" stroke="#D8D8DE" stroke-width="4"/><path d="M${x} ${SOL - 132}H${x + 84}" stroke="#D8D8DE" stroke-width="3"/>`);
-      s.push(`<path d="M${x + 2} ${SOL - 130}H${x + 84}Q${x + 80} ${SOL - 108} ${x + 84} ${SOL - 84}H${x + 2}Z" fill="#F4F4F6" stroke="${INK}" stroke-width="2"/>`);
-      for (let i = 0; i < 4; i++) s.push(`<path d="M${x + 2} ${SOL - 124 + i * 12}H${x + 83}" stroke="#D83A3A" stroke-width="5"/>`);
-      s.push(`<rect x="${x + 2}" y="${SOL - 130}" width="34" height="24" fill="#2A3A8A"/>`); for (let i = 0; i < 6; i++) s.push(`<circle cx="${x + 8 + (i % 3) * 10}" cy="${SOL - 124 + Math.floor(i / 3) * 10}" r="1.8" fill="#FFFFFF"/>`); }
+      s.push(`<path d="M${x + 2} ${SOL - 130}H${x + 84}Q${x + 80} ${SOL - 108} ${x + 84} ${SOL - 84}H${x + 2}Z" fill="#0D1015" stroke="#EDF0F4" stroke-width="2"/>`);
+      for (let i = 0; i < 9; i++) s.push(`<rect x="${x + 6 + (i % 2) * 4.4}" y="${f(SOL - 127 + i * 4.4)}" width="4.4" height="4.4" fill="#EDF0F4"/>`);
+      ["#4C9AFF", "#2FD1C0", "#B4E33D", "#B3344F", "#FF8A3D"].forEach((c, i) => { const y = SOL - 127 + i * 8.2, l = 54 - i * 8.4, x0 = x + 22;
+        s.push(`<path d="M${f(x0 + 1.6)} ${f(y)}H${f(x0 + l + 1.6)}L${f(x0 + l)} ${f(y + 5.8)}H${f(x0)}Z" fill="${c}"/>`); }); }
     // les empreintes de pas : du module vers les astronautes, et vers le drapeau
     for (let i = 0; i < 9; i++) { const x = 320 + i * 9, y = 556 + (i % 2) * 8; s.push(`<ellipse cx="${x}" cy="${y}" rx="4.5" ry="2.4" fill="#5A5A64"/><path d="M${x - 3} ${y}h6" stroke="#8A8A94" stroke-width="1"/>`); }
     for (let i = 0; i < 8; i++) { const x = 722 + i * 10, y = 560 + (i % 2) * 8; s.push(`<ellipse cx="${x}" cy="${y}" rx="4.5" ry="2.4" fill="#5A5A64"/>`); }
@@ -947,15 +963,15 @@
       pts: polyg([[40, 206], [320, 206], [320, 130], [290, 130], [290, 90], [320, 90], [320, 44], [230, 44], [230, 70], [130, 70], [130, 44], [40, 44]], 8), peindre: peindreCubes },
     { mois: 2, id: "jouets29", nom: "La chambre des jouets", drap: "🧸", txt: "Dès qu'on a le dos tourné, les jouets s'animent : cinq boîtes à surprise s'ouvrent au milieu du circuit orange.",
       pts: polyg([[40, 204], [320, 204], [326, 140], [300, 60], [230, 40], [180, 70], [130, 40], [60, 60], [34, 140]], 26), peindre: peindreJouets },
-    { mois: 3, id: "labyrinthe29", nom: "Le labyrinthe des fantômes gloutons", drap: "🟡", txt: "Néons bleus et pastilles : le glouton jaune fait le tour du labyrinthe, cinq fantômes attendent dans leur maison.",
+    { mois: 3, id: "labyrinthe29", nom: "Le labyrinthe des fantômes gloutons", drap: "🐡", txt: "Néons bleus et pastilles : un poisson-boule glouton croque tout le labyrinthe, cinq fantômes attendent dans leur maison.",
       pts: polyg([[40, 206], [320, 206], [320, 130], [276, 130], [276, 40], [196, 40], [196, 80], [164, 80], [164, 40], [84, 40], [84, 130], [40, 130]], 10), peindre: peindreLabyrinthe },
     { mois: 4, id: "savane29", nom: "La savane du roi", drap: "🦁", txt: "Soleil couchant sur la savane : girafes, éléphants et acacias ; le lion rugit du haut du grand rocher.",
       pts: polyg([[36, 206], [180, 214], [324, 206], [326, 140], [300, 70], [230, 50], [180, 80], [120, 46], [50, 70], [34, 140]], 22), peindre: peindreSavane },
     { mois: 5, id: "olympie29", nom: "Les Jeux olympiques de la Grèce antique", drap: "🏛️", txt: "Le stade d'Olympie au pied du temple : la flamme sacrée brûle, cinq couronnes de laurier attendent les vainqueurs.",
       pts: polyg(ovale(40, 50, 320, 206, 64), 6), peindre: peindreOlympie },
-    { mois: 6, id: "herisson29", nom: "Le hérisson supersonique", drap: "🦔", txt: "Collines en damier, palmiers et anneaux d'or : un hérisson bleu file à toute vitesse, cinq anneaux géants pour les pilotes.",
+    { mois: 6, id: "herisson29", nom: "Le hérisson supersonique", drap: "🦔", txt: "Canyon au soleil couchant, boucle de roche et cactus : un hérisson violet file à toute allure, cinq cristaux géants.",
       pts: polyg([[36, 200], [110, 214], [250, 214], [326, 196], [330, 130], [300, 64], [250, 40], [200, 80], [160, 40], [100, 44], [48, 80], [34, 140]], 24), peindre: peindreHerisson },
-    { mois: 7, id: "lune29", nom: "Le premier pas sur la Lune", drap: "🌕", txt: "Juillet 1969 : le module lunaire s'est posé, la Terre se lève, cinq astronautes font leurs premiers pas.",
+    { mois: 7, id: "lune29", nom: "Le premier pas sur la Lune", drap: "🌕", txt: "Le module lunaire s'est posé, la Terre se lève, le drapeau Versus est planté : cinq astronautes font leurs premiers pas.",
       pts: polyg([[40, 204], [320, 204], [326, 130], [290, 56], [200, 40], [150, 80], [90, 50], [36, 120]], 26), peindre: peindreLune },
     { mois: 8, id: "ocean29", nom: "Les profondeurs de l'océan", drap: "🐠", txt: "Coraux, tortue et méduses sous les rayons du soleil : cinq coquillages géants s'ouvrent sur leurs perles.",
       pts: polyg([[36, 200], [130, 214], [250, 206], [326, 180], [320, 100], [260, 40], [170, 56], [100, 36], [40, 80]], 24), peindre: peindreOcean },
@@ -1005,18 +1021,24 @@
       '<path d="M18.4 3.8Q17.8 8 18.2 12.2M21.6 3.8Q22.2 8 21.8 12.2" stroke="#E8304A" stroke-width="1.1" fill="none"/>' +
       '<path d="M12.6 12.8Q20 10.8 27.4 12.8L28 14Q20 12.4 12 14Z" fill="#2E8AE0" stroke="rgba(0,0,0,.5)" stroke-width=".45"/>' +
       '<path d="M19.4 3.8V1.8H20.6V3.8Z" fill="#8A8A94"/><ellipse cx="16.6" cy="1.6" rx="3.3" ry=".95" fill="#E8304A" stroke="#7A1010" stroke-width=".3"/><ellipse cx="23.4" cy="1.6" rx="3.3" ry=".95" fill="#2E8AE0" stroke="#0E3A6A" stroke-width=".3"/><circle cx="20" cy="1.7" r=".8" fill="#FFD43B" stroke="#7A5A10" stroke-width=".3"/>' }] },
-    // mars · le petit glouton jaune (inventé) perché sur la tête, deux pastilles devant lui
-    labyrinthe29: { nom: "le glouton jaune", parts: [{ a: [20, 12.4], s: 2.4, d: () => '<path d="M20 6.4L25.4 3.6A6 6 0 1 0 25.4 9.2Z" fill="#FFE600" stroke="#7A5A00" stroke-width=".45" stroke-linejoin="round"/>' +
-      '<circle cx="19.2" cy="3.4" r=".9" fill="#1A1A1A"/><path d="M15.6 5Q16.4 3 18.4 2.4" stroke="#FFFFFF" stroke-width=".6" fill="none" opacity=".7" stroke-linecap="round"/><circle cx="28.4" cy="6.4" r=".95" fill="#FFD8B0" stroke="#7A5A30" stroke-width=".25"/><circle cx="31.2" cy="6.4" r=".95" fill="#FFD8B0" stroke="#7A5A30" stroke-width=".25"/>' }] },
+    // mars · le petit poisson-boule glouton (inventé, turquoise) perché sur la tête : piquants, gros yeux, bouche à dents, nageoires roses
+    labyrinthe29: { nom: "le poisson-boule glouton", parts: [{ a: [20, 12.4], s: 2.4, d: () => { let piq = ""; for (let i = 0; i < 12; i++) { const t = i / 12 * TAU, p = (u, l) => (20 + Math.cos(u) * l).toFixed(2) + " " + (7.2 + Math.sin(u) * l).toFixed(2);
+        piq += "M" + p(t - .16, 4.2) + "L" + p(t, 6.3) + "L" + p(t + .16, 4.2) + "Z"; }
+      return '<path d="M15.6 8.2L13 9.6L15.2 10.4ZM24.4 8.2L27 9.6L24.8 10.4Z" fill="#FF3AA8" stroke="#7A0A4A" stroke-width=".3" stroke-linejoin="round"/><path d="' + piq + '" fill="#0E9A86" stroke="#0A5A4E" stroke-width=".25" stroke-linejoin="round"/>' +
+        '<circle cx="20" cy="7.2" r="4.6" fill="#22E8C8" stroke="#0A5A4E" stroke-width=".45"/><circle cx="18.6" cy="5.8" r="1.6" fill="#7AFFE8" opacity=".5"/>' +
+        '<circle cx="18.3" cy="5.9" r="1.45" fill="#FFFFFF" stroke="#0A5A4E" stroke-width=".2"/><circle cx="21.7" cy="5.9" r="1.45" fill="#FFFFFF" stroke="#0A5A4E" stroke-width=".2"/><circle cx="18.6" cy="6.1" r=".7" fill="#05051A"/><circle cx="22" cy="6.1" r=".7" fill="#05051A"/>' +
+        '<path d="M17.6 8.5Q20 11.6 22.4 8.5Z" fill="#05051A"/><path d="M18.1 8.7L18.6 9.7L19.1 8.9L19.6 9.9L20.1 8.9L20.6 9.9L21.1 8.9L21.6 9.7L21.9 8.7Z" fill="#FFFFFF"/>'; } }] },
     // avril · la crinière de lion (derrière la tête) ; en grand : les oreilles rondes et la touffe du dessus
     savane29: { nom: "la crinière de lion", cache: true, fond: criniere(19.6, 15.6, 14, "#A8561A") + criniere(17.6, 14, 14, "#E08A2E"),
       parts: [{ a: [20, 11.4], s: 2, d: () => { const oreille = '<circle cx="12.4" cy="6.8" r="3.2" fill="#E8A040" stroke="#6A3A0A" stroke-width=".5"/><circle cx="12.6" cy="7" r="1.6" fill="#F6D4A0"/>';
         return oreille + MIROIR(oreille) + '<path d="M13.6 11.4Q14.2 4.6 20 3.8Q25.8 4.6 26.4 11.4Q23.4 8.4 20 9.6Q16.6 8.4 13.6 11.4Z" fill="#B8641E" stroke="#6A3A0A" stroke-width=".5"/><path d="M17 6.4Q18.4 5 20 5.2M21.4 5.6Q23 5.8 24 7.2" stroke="#F2B060" stroke-width=".55" fill="none" stroke-linecap="round"/>'; } }] },
     // mai · la couronne de laurier du vainqueur (deux branches qui se rejoignent sur le front, baies d'or)
     olympie29: { nom: "la couronne de laurier", parts: [{ a: [20, 13.6], s: 1.75, d: () => laurier() + MIROIR(laurier()) + '<circle cx="20" cy="4.6" r=".9" fill="#F2C43C" stroke="#7A5A10" stroke-width=".3"/><circle cx="18.4" cy="5" r=".7" fill="#F2C43C"/><circle cx="21.6" cy="5" r=".7" fill="#F2C43C"/>' }] },
-    // juin · les piquants bleus du hérisson (rabattus vers l'arrière par la vitesse)
-    herisson29: { nom: "les piquants bleus", cache: true, parts: [{ a: [20, 12.8], s: 2.1, d: () => '<path d="M10.6 12.6C10.2 7.2 13 3.8 17.4 3.2L22.8 .9L22.2 3.4L29 2.4L26.6 5.4L32.6 6.6L28.4 8.4L32.2 12L27.6 11.8Q28.6 12.4 29 13Q20 10.8 10.6 12.6Z" fill="#2E6AE8" stroke="#0E2A6A" stroke-width=".5" stroke-linejoin="round"/>' +
-      '<path d="M14 7.4Q16 4.6 19.4 4.2M23.4 4.4L27 3.6M25.6 7.2L30.2 7M26 9.6L29.8 11.2" stroke="#8AB4FF" stroke-width=".6" fill="none" stroke-linecap="round"/><path d="M12.4 12.2Q20 10.4 27.6 12.2" stroke="#F2D2A2" stroke-width=".7" fill="none"/>' }] },
+    // juin · les piquants violets du hérisson, dressés en éventail sur la tête (bouts clairs), bandeau sable
+    herisson29: { nom: "les piquants violets", cache: true, parts: [{ a: [20, 12.8], s: 2.1, d: () => { let d = "M11 13.2", fins = ""; const p = (u, l) => (20 + Math.cos(u) * l).toFixed(2) + " " + (13.2 + Math.sin(u) * l).toFixed(2);
+        for (let i = 0; i <= 18; i++) { const u = PI + .12 + i / 18 * (PI - .24); d += "L" + p(u, i % 2 ? 10.4 : 5.6); if (i % 2) fins += "M" + p(u, 8.6) + "L" + p(u, 10.2); }
+      return '<path d="' + d + 'L29 13.2Q20 11 11 13.2Z" fill="#7A3AD8" stroke="#2A0E5A" stroke-width=".5" stroke-linejoin="round"/><path d="' + fins + '" stroke="#E0CCFF" stroke-width=".8" stroke-linecap="round"/>' +
+        '<path d="M14.6 9.6Q20 6.4 25.4 9.6" stroke="#A47AF0" stroke-width=".7" fill="none" stroke-linecap="round"/><path d="M12.4 12.6Q20 10.6 27.6 12.6" stroke="#F2D2A2" stroke-width=".8" fill="none"/>'; } }] },
     // juillet · le casque d'astronaute, visière dorée relevée, antenne
     lune29: { nom: "le casque d'astronaute", cache: true, parts: [{ a: [20, 13.4], s: 1.8, d: () => '<path d="M26.4 5.2L28.2 1.9" stroke="#5A6070" stroke-width=".6"/><circle cx="28.2" cy="1.9" r=".7" fill="#E8302A"/>' +
       '<path d="M9.8 13.4C9.6 5.6 14.4 2.6 20 2.6S30.4 5.6 30.2 13.4Z" fill="#F4F6FA" stroke="#5A6070" stroke-width=".5"/>' +

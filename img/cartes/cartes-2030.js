@@ -1,0 +1,2 @@
+/* GÉNÉRÉ par outils-tests/cuire-cartes-2030.js : fonds des cartes 2030 cuits en WebP (clé → empreinte du dessin). Chargé seulement par l'aperçu admin. */
+self.CARTES_CUITES = Object.assign(self.CARTES_CUITES || {}, {"graffiti30":"1g5m24l","casse30":"h0mbwq","epee30":"zjqkn6","gaulois30":"kzdt0p","animaux30":"tyjyy0","survie30":"z8z8ix","farwest30":"1kizgb1","temps30":"1155j57","neon30":"1kaselb","labo30":"1wpqlma","jaune30":"rcttqu","briques30":"118lcfk"});

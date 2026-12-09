@@ -1341,7 +1341,7 @@ function htmlRegleTresor() {
       et("2", "🧭", "Cherche", "Lis l'énigme, puis trouve l'objet dans le décor de la Visite 3D.") +
       et("3", "⏸️", "Mettre en pause", "Tout disparaît : énigme, indice, objet. À chaque reprise, tu repars du départ et tout revient. Tu quittes l'appli ? Pause toute seule.") +
       et("4", "✅", "Trouvé !", "Touche l'objet : ton temps s'affiche dans le classement, et l'énigme reste à toi en souvenir.") + "</ol>" +
-    '<p class="tr-k">🏆 Ce que tu gagnes</p>' +
+    '<p class="tr-k">🏆 Ce que tu gagnes</p>' + htmlAGagnerTresor(saison) +
     (saison ? '<ul class="tr-gains">' + gain("m-or", "🥇", "or") + gain("m-argent", "🥈", "argent") + gain("m-bronze", "🥉", "bronze") + gain("m-fer", '<i class="tc-md tc-n m-fer">4</i>', "fer") + gain("m-pierre", '<i class="tc-md tc-n m-pierre">5</i>', "pierre") + "</ul>" +
         "<p class=\"tr-p\">Le 1er du classement gagne. Ton éclat de la Coupe selon ta place : 1<sup>er</sup> or, 2<sup>e</sup> argent, 3<sup>e</sup> bronze, 4<sup>e</sup> fer, puis pierre. Pas trouvé : rien.</p>" +
         '<p class="tr-p">🎮 Classement des jeux : 5, 3, 2 et 1 points aux 4 premiers.</p>' +
@@ -1353,6 +1353,21 @@ function htmlRegleTresor() {
       '<p class="tr-p">Les aides sont là <b>quand tu veux</b>, pendant ta recherche. Chaque aide te fait passer <b>derrière ceux qui en ont pris moins</b>, même s\'ils sont plus lents. Puis, dans le même palier, le plus petit temps.</p>' +
     '<p class="tr-k">⏱️ Quand c\'est décidé</p><p class="tr-p">Dès que les ' + n + " pilotes ont trouvé : tout de suite. Sinon : le dernier soir du mois, à minuit" + (saison ? "" : " (le 31 décembre)") + ". Avant, le classement est provisoire. À égalité, le premier arrivé.</p>" +
     '<p class="tr-k">🤔 Coincé ?</p><p class="tr-p">Pendant ta recherche, les aides se débloquent une par une, si tu n\'y arrives pas : <b>💡 Voir le 2<sup>e</sup> indice</b>, puis <b>🧭 Voir le 3<sup>e</sup> indice</b>, puis en dernier <b>🌡️ Activer la jauge chaud-froid</b>. Avec tout ça, tout le monde finit par trouver ! Ton chrono continue ; une aide demandée ne s\'annule pas.</p></div>';
+}
+/* 🎁 (Théo, 09/12/2026) « à chaque fois qu'il y a quelque chose à gagner, tu le mets en flou » : les récompenses de la fouille en petites images FLOUES
+   (flou CSS fixe, mêmes classes que l'aperçu flou du Roi de Noël : .av-roi-flou / .av-rf-o / .av-rf-i), le nom en clair, nettes une fois gagnées.
+   Jamais le contenu d'un éclat ni l'endroit d'un trésor : un éclat GÉNÉRIQUE dessiné ici, rien d'autre. */
+const ECLAT_GENERIQUE = '<svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><path d="M8 30L14 6L31 11L34 27L19 35Z" fill="#E9C46A" stroke="#7A5410" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 6L19 20L31 11M19 20L19 35M19 20L8 30M19 20L34 27" stroke="#FFF1C1" stroke-width="1" fill="none" opacity=".7"/></svg>';
+function htmlAGagnerTresor(saison) {
+  let moi = "", own = new Set(); try { moi = moiVrai() || ""; own = moi && typeof debloques === "function" ? debloques(moi) : own; } catch (e) { }
+  const bout = (x, lib, pris) => '<span class="av-rf-o' + (pris ? " net" : "") + '"><span class="av-rf-i" aria-hidden="true">' + x + "</span><small>" + lib + (pris ? " ✓" : "") + "</small></span>";
+  const pq = id => { try { return (typeof plaqueEmail === "function" && plaqueEmail(id, { deux: true, max: 7 })) || (typeof vignetteItem === "function" ? vignetteItem("plaque", id, moi, {}) : "") || "🏷️"; } catch (e) { return "🏷️"; } };
+  let h;
+  if (saison) { let ec = 0; try { ec = typeof eclatsDe === "function" && moi ? eclatsDe(moi) || 0 : 0; } catch (e) { }
+    const fl = typeof GAINS_TITRES !== "undefined" ? GAINS_TITRES.flair[1] : "flair2027";
+    h = bout(ECLAT_GENERIQUE, "un éclat de la Coupe", ec > 0) + bout('<span class="tr-ag-ico">🗝️</span>', "le titre Flair", own.has("plaque." + fl)) + bout(pq(fl), "la plaque du Flair", own.has("plaque." + fl)); }
+  else h = bout(pq("chercheur"), "plaque Chercheur de Noël", own.has("plaque.chercheur")) + bout(pq("chercheuror"), "la version dorée", own.has("plaque.chercheuror"));
+  return '<div class="av-roi-flou tr-agagner" role="group" aria-label="À gagner à la chasse au trésor : image floue tant que ce n\'est pas gagné"><b>🎁 À gagner</b><div class="av-rf-l fa-ag">' + h + "</div></div>";
 }
 /** la règle dans 📖 Règles (section Course) */
 function regleTresor() {

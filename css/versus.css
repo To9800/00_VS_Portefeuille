@@ -2822,6 +2822,9 @@ details.regle-plus p { text-align: left; }
 .cc.a-gagner .cc-ruban { --mb: #6d7682; --ma: #4a525c; }
 .cc.autres { background: linear-gradient(160deg, #B7BEC7, #7A8592); }
 .cc.autres .cc-art { filter: grayscale(.85) brightness(.9); }
+/* 🎁 (Théo, 09/12/2026) les petits objets d'un monde pas encore à toi : FLOUS (flou fixe), comme le grand en silhouette ; nets une fois gagnés */
+.cc-m.a-gagner .cc-petits .obj, .cc-m.autres .cc-petits .obj, .cc-m.autres .cc-art > .obj { filter: blur(2.5px); }
+.cc-m.a-gagner .cc-petits *, .cc-m.autres .cc-petits *, .cc-m.autres .cc-art > .obj * { animation: none !important; }
 .cc.moi { background: linear-gradient(135deg, #FF9BE6, #8FE3FF 30%, #B6FF9B 55%, #FFE27A 80%, #FF9BE6); }
 .cc.exclusif { padding: 6px; background: linear-gradient(135deg, #FFF3B8, #E2B13C 25%, #FFF6C8 45%, #B07A12 65%, #FFE48A 85%, #C08A22); box-shadow: 0 6px 18px rgba(217,164,49,.45); }
 .cc.exclusif .cc-ruban { --mb: #E8B640; --ma: #9A6410; color: #FFF8DC; }
@@ -4382,7 +4385,11 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .jx-ob { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 0; color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
 .jx-ov { flex: 0 0 48px; width: 48px; height: 48px; display: grid; place-items: center; overflow: hidden; border-radius: 10px; background: var(--panel-2); }
 .jx-ov > * { max-width: 46px; max-height: 46px; } .jx-ov .casque, .jx-ov .av { width: 42px !important; height: 42px !important; } .jx-ov svg { max-width: 46px; max-height: 46px; }
-.jx-obj.bloque .jx-ov > * { filter: saturate(.4) brightness(.7); }
+/* 🎁 (Théo, 09/12/2026) « à chaque fois qu'il y a quelque chose à gagner, tu le mets en flou » : la vignette d'un objet À GAGNER est floue (flou fixe,
+   rien d'animé dessous), son nom reste lisible ; nette une fois gagnée. Un objet secret (« ??? », .cache) n'est jamais flouté. */
+.jx-obj.bloque .jx-ov:not(.cache) > * { filter: blur(3px) saturate(1.2); pointer-events: none; user-select: none; }
+.jx-obj.bloque .jx-ov:not(.cache) * { animation: none !important; transition: none !important; }
+.jx-ov .fa-ag-et { font-size: 28px; }
 .jx-ob .jx-rt { display: grid; gap: 2px; min-width: 0; } .jx-ob .jx-rn { font-weight: 700; } .jx-ob small { color: var(--ink-3); font-size: 12px; line-height: 1.3; }
 .jx-ob .jx-op { color: var(--ink-2); }
 .jx-oeq { flex: 0 0 auto; } .jx-oeq.btn { padding: 7px 12px; font-size: 13px; } .jx-oeq.jx-oporte { font: 600 12px/1 var(--f-text); color: var(--up); } .jx-oeq.jx-olock { font-size: 16px; padding: 0 6px; }
@@ -4810,12 +4817,16 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .fa-ag { flex-wrap: wrap; gap: 8px 14px; }
 .fa-ag .av-rf-i > svg, .fa-ag .av-rf-i > img { max-height: 46px; max-width: 92px; }
 .fa-ag .av-rf-o.net small, .fa-ag.net small { font-weight: 800; opacity: 1; }
-.fa-agagner { margin-top: 12px; }
-.fa-ag-g { display: grid; gap: 3px; padding: 8px 0 2px; border-top: 1px dashed rgba(247, 207, 85, .45); }
-.fa-ag-g:first-of-type { border-top: 0; }
-.fa-ag-g > b { font-size: 13.5px; }
-.fa-ag-g > small { font-size: 11.5px; opacity: .85; }
+/* Théo (09/12/2026) : « ne mets pas visible dans les menus » : dans le calendrier, une seule ligne qui mène au 🎖️ Butin (où tout est flou tant que pas gagné) */
+.fa-butin { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin: 10px 0 0; font: 700 12.5px/1.3 var(--f-text); }
+.fa-butin > span { opacity: .85; }
+.fa-butin-b { min-height: 36px; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(247, 207, 85, .55); background: rgba(247, 207, 85, .14); color: inherit; font: 800 13px/1 var(--f-text); cursor: pointer; }
 .fa-ag-et { font-size: 30px; line-height: 1; }
+/* 🎁 la fouille du mois et la fiche d'un monde : les mêmes petites images floues, nom en clair */
+.tr-agagner { margin: 4px 0 6px; }
+.tr-ag-ico { font-size: 30px; line-height: 1; }
+.mo-gains { margin: 8px 0 2px; }
+.mo-gains .av-rf-o small { color: rgba(244, 245, 248, .9); }
 .fa-flou { display: inline-block; filter: blur(3.5px) saturate(1.2); pointer-events: none; user-select: none; }
 .fa-titre-roi, .fa-tenant { margin: 0 0 6px; font: 800 14px/1.3 var(--f-text); }
 .fa-et-case { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font: 700 13px/1.3 var(--f-text); color: var(--fa-mut, inherit); }

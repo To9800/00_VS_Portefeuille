@@ -650,7 +650,30 @@ function jxObjets() {
     Object.keys(ITEMS[slot]).forEach(id => { if (familleItem(slot, id) !== "jeux") return; const a = own.has(slot + "." + id);
       if (!a && (!(vis.includes(id) || pub.some(g => g[0] === slot && g[1] === id)) || objetRetire(slot, id))) return;
       L.push({ slot, id, a }); }); });
+  jxObjetsFailles(moi, own, L);
   return { moi, L };
+}
+/* 🌀 (Théo, 09/12/2026) les récompenses de l'Avent 2027 (la guerre des Failles) vivent ici, plus dans le calendrier : la couronne fracturée, la plaque et
+   la livrée du Roi des Failles, l'étoile des Failles, les 3 objets du monde de décembre, la plaque Invasion 2027 et la livrée Ton double. Seulement quand
+   les Failles sont visibles (faButinVisible : FA_JOUEURS, ou l'admin hors « vue joueur ») ; le roi avec son propre verrou (faRoiOuvert). Floues dans
+   « 🔒 À gagner » tant qu'elles ne sont pas gagnées. Ce qu'on a gagné reste toujours (déjà dans la liste au-dessus). */
+function jxObjetsFailles(moi, own, L) {
+  try { if (typeof faButinVisible !== "function" || !faButinVisible()) return;
+    const roiOk = typeof faRoiOuvert === "function" && faRoiOuvert(), deja = k => L.some(x => x.slot + "." + x.id === k);
+    const objets = [].concat(roiOk ? GAINS_ROI_FA : [], [["casque", "fracture"], ["trainee", "glitch"], ["fond", "portails"]], GAINS_FA_EVTS);
+    if (roiOk) L.push({ slot: "fa", id: "couronne", a: typeof roiFailles === "function" && roiFailles(moi), sp: "couronne" });
+    objets.forEach(([slot, id]) => { const k = slot + "." + id; if (ITEMS[slot] && ITEMS[slot][id] && !deja(k)) L.push({ slot, id, a: own.has(k) }); });
+    const et = typeof etoilesFailles === "function" ? etoilesFailles(moi) : 0;
+    L.push({ slot: "fa", id: "etoile", a: et > 0, sp: "etoile", n: et });
+  } catch (e) { /* rien de plus */ }
+}
+/** une récompense des Failles qui n'est pas un objet d'écurie : { nom, cat, img, t, p } */
+function jxSpecialFailles(x, moi, eq) {
+  if (x.sp === "couronne") { let img = "👑"; try { img = avatar(moi, Object.assign({}, eq, { pilote: "tete", acc: FA_ROI_ACC, vignette: true })); } catch (e) { }
+    return { nom: "La couronne fracturée", cat: "Accessoire de tête", img, t: "💎 Légende · 👑 Roi des Failles 2027",
+      p: x.a ? "À toi pour toujours : tu as été le Roi des Failles 2027. Un seul roi au monde la porte." : "Le 1er du Roi des Failles au 24 décembre 2027 à 23 h 59 la gagne pour toujours : un seul roi au monde." }; }
+  return { nom: "Étoile des Failles" + (x.n > 1 ? " ×" + x.n : ""), cat: "Vitrine", img: '<span class="fa-ag-et">🌠</span>', t: "🌀 La guerre des Failles · une par jeu gagné",
+    p: x.a ? "Tu as été 1er de " + x.n + " jeu" + (x.n > 1 ? "x" : "") + " de la guerre des Failles : tes étoiles brillent dans ta vitrine." : "Sois 1er d'un jeu de la guerre des Failles au 24 décembre 2027 à 23 h 59 : une étoile des Failles dans ta vitrine, pour toujours." };
 }
 function htmlObjetsJeux() {
   const tete = jxTete("🎖️ Ton butin", "objets et trophées gagnés aux grands jeux, au calendrier et à la chasse au trésor");
@@ -660,13 +683,15 @@ function htmlObjetsJeux() {
   let X; try { X = jxObjets(); } catch (e) { return tete + '<p class="jx-vide" data-jxb="obj-err">Les objets n\'ont pas pu s\'afficher.</p>' + pied; }
   const { moi, L } = X; if (!moi) return tete + '<p class="jx-vide" data-jxb="obj-moi">Choisis ton pilote pour voir tes objets.</p>' + pied;
   const eq = equipDe(moi), cat = s => (SLOTS.find(z => z[0] === s) || [, ""])[1];
-  const ligne = x => { const k = x.slot + "." + x.id, cache = !x.a && objetCache(x.slot, x.id), nom = cache ? "???" : ITEMS[x.slot][x.id], ouv = JX_OBJ.q === k, porte = eq[x.slot] === x.id;
-    let o = { t: "", p: "" }; try { o = texteOrigineItem(moi, x.slot, x.id) || o; } catch (e) { }
+  // 🎁 (Théo, 09/12/2026) « à chaque fois qu'il y a quelque chose à gagner, tu le mets en flou » : dans « 🔒 À gagner », la vignette est FLOUE (CSS fixe,
+  // .jx-obj.bloque .jx-ov), le nom reste lisible ; nette une fois gagnée. Un objet secret (objetCache) reste « ??? », jamais flouté (.jx-ov.cache).
+  const ligne = x => { const k = x.slot + "." + x.id, sp = x.sp ? jxSpecialFailles(x, moi, eq) : null, cache = !sp && !x.a && objetCache(x.slot, x.id), nom = sp ? sp.nom : cache ? "???" : ITEMS[x.slot][x.id], ouv = JX_OBJ.q === k, porte = !sp && eq[x.slot] === x.id;
+    let o = { t: "", p: "" }; if (sp) o = sp; else try { o = texteOrigineItem(moi, x.slot, x.id) || o; } catch (e) { }
     const nv = (JX_OBJ.nouv || []).includes(k);
-    return '<li class="jx-obj' + (x.a ? "" : " bloque") + '" data-jxb="obj-' + esc(k) + '"><button type="button" class="jx-ob" data-jx-obj="' + esc(k) + '" aria-expanded="' + ouv + '">' +
-      '<span class="jx-ov" aria-hidden="true">' + (cache ? '<span class="it-emo">?</span>' : vignetteItem(x.slot, x.id, moi, eq)) + '</span><span class="jx-rt"><span class="jx-rn">' + (nv ? '<i class="jx-onew">✨ Nouveau</i> ' : "") + esc(nom) + "</span><small>" + esc(cat(x.slot) + " · " + o.t) + "</small>" +
+    return '<li class="jx-obj' + (x.a ? "" : " bloque") + '" data-jxb="obj-' + esc(k) + '"><button type="button" class="jx-ob" data-jx-obj="' + esc(k) + '" aria-expanded="' + ouv + '"' + (x.a || cache ? "" : ' aria-label="' + esc(nom + " : à gagner, image floue tant que ce n'est pas gagné") + '"') + ">" +
+      '<span class="jx-ov' + (cache ? " cache" : "") + '" aria-hidden="true">' + (sp ? sp.img : cache ? '<span class="it-emo">?</span>' : vignetteItem(x.slot, x.id, moi, eq)) + '</span><span class="jx-rt"><span class="jx-rn">' + (nv ? '<i class="jx-onew">✨ Nouveau</i> ' : "") + esc(nom) + "</span><small>" + esc((sp ? sp.cat : cat(x.slot)) + " · " + o.t) + "</small>" +
       (ouv && o.p ? '<small class="jx-op">' + esc(o.p) + "</small>" : "") + "</span></button>" +
-      (x.a ? (porte ? '<span class="jx-oeq jx-oporte">' + (x.slot === "plaque" && vit ? "✓ Ta plaque" : "✓ Porté") + "</span>" : '<button type="button" class="btn acc jx-oeq" data-jx-equip="' + esc(k) + '" aria-label="' + esc((x.slot === "plaque" && vit ? "Mettre " : "Équiper ") + nom) + '">' + (x.slot === "plaque" && vit ? "🏷️ Mettre" : "Équiper") + "</button>") : '<span class="jx-oeq jx-olock" aria-label="à gagner">🔒</span>') + "</li>"; };
+      (sp ? (x.a ? '<span class="jx-oeq jx-oporte">✓ À toi</span>' : '<span class="jx-oeq jx-olock" aria-label="à gagner">🔒</span>') : x.a ? (porte ? '<span class="jx-oeq jx-oporte">' + (x.slot === "plaque" && vit ? "✓ Ta plaque" : "✓ Porté") + "</span>" : '<button type="button" class="btn acc jx-oeq" data-jx-equip="' + esc(k) + '" aria-label="' + esc((x.slot === "plaque" && vit ? "Mettre " : "Équiper ") + nom) + '">' + (x.slot === "plaque" && vit ? "🏷️ Mettre" : "Équiper") + "</button>") : '<span class="jx-oeq jx-olock" aria-label="à gagner">🔒</span>') + "</li>"; };
   const A = L.filter(x => x.a), B = L.filter(x => !x.a), bloc = (id, t, l) => l.length ? '<div class="jx-bloc" data-jxb="obj-' + id + '"><h4>' + t + " <small>" + l.length + '</small></h4><ul class="jx-ml jx-objs">' + l.map(ligne).join("") + "</ul></div>" : "";
   let tro = "";   // v22.07 (Théo, 04/12) : les trophées des jeux (🗺️ Mondes, 💎 Légendes des jeux) quittent 🏁 Bourse › 🏆 Trophées
   if (vit) { try { const ap = !saisonJouee(), noms = D.personnes.map(p => p.nom); tro = (universVisible() ? '<div class="jx-tro" data-jxb="obj-mondes">' + htmlMondes(ap, noms, moi) + "</div>" : "") + '<div class="jx-tro" data-jxb="obj-legendes">' + htmlLegendes(ap, noms, moi, "jeux") + "</div>"; } catch (e) { tro = ""; } }

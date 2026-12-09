@@ -1,22 +1,39 @@
 /* ---------- v22.14 (Théo, 04/12/2026) · 🏆 LES VERSUS AWARDS 2027 ----------
-   Le 15 décembre 2027 : une annonce, puis un vote en 3 temps (2 minutes) :
+   Le 25 décembre 2027 (Théo, 09/12/2026 : le 25 au lieu du 15, même format que le vote de Noël 2026, js/25-vote-noel.js) : une annonce, puis un vote en 3 temps (2 minutes) :
      🗺️ la plus belle carte 2D et 🌐 la plus belle carte 3D : un petit tournoi de duels (deux cartes, on touche la préférée ; 13 cartes = 12 duels),
      🎮 le grand jeu de l'année : TON TOP 3 parmi les 12 grands jeux du mois (🥇 3 pts · 🥈 2 · 🥉 1), chacun avec son image (Théo, 04/12 : « seulement les gros mini-jeux,
      avec des aperçus pour que les gens s'en rappellent »), puis 💬 un mot libre facultatif (lu par l'admin seul, sans nom).
    À l'arrivée, un podium 🥇🥈🥉 par catégorie (cartes 2D, cartes 3D, grands jeux).
-   Ouvert du 15 au 31 décembre 2027 (on peut revoter), anonyme ; résultats en % à partir du 1er janvier 2028 dans 🎮 Jeux › 📊 Stats.
+   Ouvert du 25/12/2027 0 h au 31/12/2027 23 h 59 (heure de Paris, celle du serveur : aventNum ; 5 min de tolérance au serveur), on peut revoter (le dernier compte), anonyme.
+   Accès comme le vote de Noël : annonce une fois le 25, la carte en haut du Stand, un bandeau dans 🎮 Jeux › Jouer et une pastille sur 🎮 Jeux tant qu'on n'a pas voté,
+   « ✅ Tu as voté » ensuite. 🏁 Si TOUS les joueurs du championnat (liste du Sheet) ont voté avant le 31, le serveur le dit (complet) : vote fermé (plus de revote),
+   résultats servis et annoncés tout de suite, une fois ; sinon dès le 1/1/2028 (annonce une fois, dans la file du 1er, jusqu'au 7/1).
+   Résultats en % dans 🎮 Jeux › 📊 Stats ; les titres de l'année (calculés sur toute l'année) arrivent le 1/1/2028.
+   (Pas de bouton dans le calendrier de décembre 2027 : c'est 🌀 la guerre des Failles, js/29-failles.js, qui ne bouge pas.)
    🎬 La galerie des cartes : chaque monde en 2D et en 3D, côte à côte, pour mettre le travail en avant.
    Les photos des cartes sont fixes (img/awards/, faites par outils-tests/photos-awards.js) : rien de lourd à charger pendant les duels.
    Pour l'instant réservé à l'admin (AW_JOUEURS = false, et pareil côté serveur : Awards.js, VS_AW_JOUEURS) ; l'aperçu admin n'envoie rien.
    Serveur : action « awards » (op « etat » : lecture ; op « voter »). Test : outils-tests/tawards.js */
 const AW_JOUEURS = false;
-const AW = { annee: 2027, ouvre: 20271215, ferme: 20271231, resultats: 20280101 };
+const AW = { annee: 2027, ouvre: 20271225, ferme: 20271231, resultats: 20280101, annonceFin: 20280107, bandeauFin: 20280107 };
 const AW_CARTES = ["abudhabi", "silverstone", "djeddah", "melbourne", "suzuka", "miami", "montreal", "bahrein", "spa", "lasvegas", "singapour", "interlagos", "monza"];
 const AW_MOIS = ["janv.", "févr.", "mars", "avril", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 let AWS = { srv: null, charge: false, t: 0 }, AWV = null;   // AWS : ce que dit le serveur ; AWV : le vote en cours (gardé tant que l'appli est ouverte)
 
 function awVisible() { return (adminActif() && !vueJoueur()) || AW_JOUEURS; }
-function awOuvert() { const a = aujNum(); return a >= AW.ouvre && a <= AW.ferme; }
+/** aujourd'hui à Paris (heure du serveur dès qu'il a répondu, comme le vote de Noël) */
+function awAuj() { try { return aventNum(); } catch (e) { return aujNum(); } }
+/** 🏁 tout le monde a voté (le serveur le dit) : vote fermé, résultats tout de suite */
+function awComplet() { return !!(AWS.srv && AWS.srv.complet && AWS.srv.res); }
+/** « avant » (avant le 25/12), « vote » (25 → 31/12, tant que tout le monde n'a pas voté), « res » (les résultats) */
+function awPhase() { const a = awAuj(); return a < AW.ouvre ? "avant" : a <= AW.ferme && !awComplet() ? "vote" : "res"; }
+function awOuvert() { return awPhase() === "vote"; }
+/** « les 5 pilotes » : le nombre de joueurs du championnat */
+function awNbJoueurs() { const n = (AWS.srv && AWS.srv.nbJoueurs) || (typeof D !== "undefined" && D && Array.isArray(D.personnes) ? D.personnes.length : 0); return n > 1 ? "les " + n + " pilotes" : "tout le monde"; }
+/** ai-je voté ? le serveur d'abord, sinon ce que l'appareil a gardé */
+function awAVote() { if (AWS.srv && AWS.srv.monVote) return true; try { return !!stock.get("versus.awVote" + AW.annee); } catch (e) { return false; } }
+/** à faire : le vote est ouvert et je n'ai pas encore voté (pastille de 🎮 Jeux) */
+function awAFaire() { try { return typeof D !== "undefined" && !!D && awVisible() && awOuvert() && !awAVote(); } catch (e) { return false; } }
 function awImg(c, v) { return "img/awards/" + c + "-" + v + ".webp"; }
 function awNomCarte(c) { const G = GPS[c] || {}; return (G.drap ? G.drap + " " : "") + (G.ville || c); }
 function awQuand(c) { const i = CAL_GP.indexOf(c); return i < 0 ? "Chauffe · déc. 2026" : AW_MOIS[i] + " 2027"; }
@@ -52,26 +69,68 @@ async function awCharger(force) {
   return AWS.srv;
 }
 
-/* ---------- 🏁 la carte sur la page Course (15 → 31 décembre) et l'annonce, une fois ---------- */
+/* ---------- 🏁 la carte sur la page Course (25 → 31 décembre ; puis les résultats jusqu'au 7/1) et l'annonce, une fois ---------- */
 function htmlAwards() {
-  if (!awVisible() || !awOuvert()) return "";
-  if (!AW_ESSAIS) { AW_ESSAIS = 1; setTimeout(awAnnonceUneFois, 900); }
-  const fait = AWS.srv && AWS.srv.monVote;
-  return '<div><h3 class="s-h3">🏆 Les Versus Awards <small>' + AW.annee + "</small></h3></div>" +
-    '<div class="c-action aw-carte"><p>Vote pour <b>la plus belle carte 2D</b>, <b>la plus belle carte 3D</b> et ton <b>top 3 des grands jeux de l\'année</b>. 3 minutes, anonyme, jusqu\'au 31 décembre. Résultats le 1<sup>er</sup> janvier.</p>' +
-    '<button class="btn acc" type="button" data-aw-ouvrir>' + (fait ? "✓ Revoir ou changer mon vote" : "🏆 Voter") + "</button></div>";
+  if (!awVisible()) return "";
+  const ph = awPhase();
+  if (ph === "avant" || (ph === "res" && awAuj() > AW.bandeauFin)) return "";
+  if (!AW_ESSAIS) { AW_ESSAIS = 1; setTimeout(() => awCharger().then(awAnnonces), 900); }
+  const tete = '<div><h3 class="s-h3">🏆 Les Versus Awards <small>' + AW.annee + "</small></h3></div>";
+  if (ph === "res") return tete + '<div class="c-action aw-carte"><p>' + (awComplet() && awAuj() <= AW.ferme ? "🏁 " + awNbJoueurs() + " ont voté : le vote est fermé. " : "Le vote est clos. ") + "Les plus belles cartes 2D et 3D et le grand jeu de l'année : voici les résultats.</p>" +
+    '<button class="btn acc" type="button" data-aw-res>📊 Voir les résultats</button></div>';
+  return tete + '<div class="c-action aw-carte"><p>Vote pour <b>la plus belle carte 2D</b>, <b>la plus belle carte 3D</b> et ton <b>top 3 des grands jeux de l\'année</b>. 3 minutes, anonyme, jusqu\'au 31 décembre. Résultats le 1<sup>er</sup> janvier, ou dès que tout le monde a voté.</p>' +
+    '<button class="btn acc" type="button" data-aw-ouvrir>' + (awAVote() ? "✓ Revoir ou changer mon vote" : "🏆 Voter") + "</button></div>";
 }
-let AW_ESSAIS = 0;
+let AW_ESSAIS = 0, AW_ESSAIS_RES = 0;
+/** une autre fenêtre est-elle ouverte ? (astuce, révélation, calendrier, 🌀 les Failles, le vote de Noël…) : l'annonce attend qu'elle se ferme */
+const AW_AUTRES = ".revel, .tuto, .regles, .av-ov, .av-case, .fa-ov, .fa-case, .vn-ov, .nvs, .mj-rev, .mj-ov, .sem-ov, .ba, .ere-voile, .enq-ov, .af3d, .gp-plein";
+function awAnnonces() { const ph = awPhase(); if (ph === "vote") awAnnonceUneFois(); else if (ph === "res") awResAnnonceUneFois(); }
+/** 📣 le 25 décembre : l'ouverture du vote, une fois (après la file du 1er et les autres fenêtres) */
 function awAnnonceUneFois() {
   if (typeof f1Apres === "function" && f1Apres(awAnnonceUneFois)) return;   // 📬 après la file du 1er
   const k = "versus.awAnnonce." + AW.annee;
   if (!awVisible() || !awOuvert() || stock.get(k) || document.querySelector(".aw-ov")) return;
-  if (document.querySelector(".revel, .tuto, .regles")) { if (AW_ESSAIS++ < 40) setTimeout(awAnnonceUneFois, 3000); return; }   // une autre fenêtre est ouverte : on attend qu'elle se ferme
+  if (document.querySelector(AW_AUTRES)) { if (AW_ESSAIS++ < 60) setTimeout(awAnnonceUneFois, 3000); return; }   // une autre fenêtre est ouverte : on attend qu'elle se ferme
   stock.set(k, "1"); ouvrirAwards({ annonce: true });
+}
+/** 📣 les résultats, une fois : dès que tout le monde a voté (décembre), sinon le 1er janvier (dans la file du 1er), jusqu'au 7/1 */
+function awResAnnonceUneFois() {
+  const k = "versus.awRes" + AW.annee;
+  if (!awVisible() || awPhase() !== "res" || awAuj() > AW.annonceFin || stock.get(k) || document.querySelector(".aw-ov") || !(AWS.srv && AWS.srv.res && AWS.srv.res.participants)) return;
+  if (awAuj() >= AW.resultats && typeof f1Actif === "function" && f1Actif()) { f1Inscrire("awards-" + AW.annee, 23, () => { if (stock.get(k) || document.querySelector(".aw-ov")) return false; stock.set(k, "1"); ouvrirAwards({ etape: "res", annonce: true }); }); return; }   // 📬 le 1/1/2028 : dans la file du 1er
+  if (typeof f1Apres === "function" && f1Apres(awResAnnonceUneFois)) return;
+  if (document.querySelector(AW_AUTRES)) { if (AW_ESSAIS_RES++ < 60) setTimeout(awResAnnonceUneFois, 3000); return; }
+  stock.set(k, "1"); ouvrirAwards({ etape: "res", annonce: true });
+}
+
+/* ---------- 🏆 le bandeau (🎮 Jeux › Jouer) : du 25 au 31 « Vote… » / « ✅ Tu as voté » ; puis les résultats jusqu'au 7 janvier ---------- */
+function awHtmlBandeau() {
+  if (!awVisible()) return "";
+  const ph = awPhase();
+  if (ph === "vote") return awAVote()
+    ? '<button type="button" class="vn-band aw-band fait" data-aw-ouvrir><span class="vn-bi" aria-hidden="true">✅</span><span class="vn-bt"><b>Tu as voté aux Versus Awards ' + AW.annee + "</b><small>tu peux changer jusqu'au 31/12</small></span><span class=\"rp-f\" aria-hidden=\"true\">›</span></button>"
+    : '<button type="button" class="vn-band aw-band" data-aw-ouvrir><span class="vn-bi" aria-hidden="true">🏆</span><span class="vn-bt"><b>Vote aux Versus Awards ' + AW.annee + "</b><small>cartes 2D et 3D, top 3 des grands jeux · 3 min, anonyme · jusqu'au 31/12</small></span><span class=\"rp-f\" aria-hidden=\"true\">›</span></button>";
+  if (ph === "res" && awAuj() <= AW.bandeauFin && AWS.srv && AWS.srv.res) { const r = AWS.srv.res, g = r.d2 && r.d2[0];
+    return '<button type="button" class="vn-band aw-band fait" data-aw-res><span class="vn-bi" aria-hidden="true">🏆</span><span class="vn-bt"><b>Les Versus Awards ' + AW.annee + " : les résultats</b><small>" + (g ? "🥇 carte 2D : " + esc(awNomCarte(g.c)) + " · tout le palmarès" : "les podiums et le classement en %") + '</small></span><span class="rp-f" aria-hidden="true">›</span></button>'; }
+  return "";
+}
+function awPoser() {
+  try {
+    const v = document.querySelector("#v-trophees"); if (!v) return;
+    let el = v.querySelector(":scope > .aw-zone");
+    const ph = awPhase();
+    if (typeof D === "undefined" || !D || !awVisible() || ph === "avant" || (ph === "res" && awAuj() > AW.bandeauFin)) { if (el) el.remove(); return; }
+    const pose = h => { if (!h) { if (el) el.remove(); el = null; return; }
+      if (!el) { el = document.createElement("div"); el.className = "aw-zone"; }
+      const ap = v.querySelector(":scope > .vn-zone") || v.querySelector(":scope > .av-bloc"); if (ap) { if (ap.nextElementSibling !== el) ap.after(el); } else if (!el.isConnected) v.prepend(el);
+      if (el._h !== h) { el.innerHTML = h; el._h = h; } };
+    pose(awHtmlBandeau());
+    awCharger().then(() => { if (!v.isConnected) return; el = v.querySelector(":scope > .aw-zone"); pose(awHtmlBandeau()); try { if (typeof jxMajPastille === "function") jxMajPastille(); } catch (e) { } awAnnonces(); });
+  } catch (e) { /* jamais bloquant */ }
 }
 
 /* ---------- l'écran ---------- */
-/** o.apercu : aperçu admin (rien n'est envoyé) ; o.annonce : ouverture par l'annonce du 15 décembre ; o.etape : « galerie » ou « res » */
+/** o.apercu : aperçu admin (rien n'est envoyé) ; o.annonce : ouverture par l'annonce du 25 décembre (ou des résultats) ; o.etape : « galerie » ou « res » */
 function ouvrirAwards(o) {
   o = o || {}; document.querySelectorAll(".aw-ov").forEach(x => x._fermer ? x._fermer() : x.remove());
   if (!AWV || AWV.apercu !== !!o.apercu) AWV = { apercu: !!o.apercu, etape: "intro", d2: null, d3: null, j: null, m: "", pile: [] };
@@ -99,16 +158,16 @@ function awRendre(ov) {
 }
 function awHtmlIntro() {
   const S = AWS.srv, fait = !AWV.apercu && S && S.monVote, clos = !AWV.apercu && !awOuvert();
-  return '<div class="aw-intro">' + (AWV.annonce ? '<p class="aw-tag">📣 Nouveau</p>' : "") +
+  return '<div class="aw-intro">' + (AWV.annonce ? '<p class="aw-tag">📣 Nouveau · joyeux Noël !</p>' : "") +
     "<h4>Les plus belles cartes de l'année, c'est vous qui choisissez</h4>" +
     '<ol class="aw-etapes"><li><span aria-hidden="true">🗺️</span><b>La plus belle carte 2D</b><small>12 duels rapides : touche la carte que tu préfères</small></li>' +
     '<li><span aria-hidden="true">🌐</span><b>La plus belle carte 3D</b><small>12 duels, vue d\'hélicoptère</small></li>' +
     '<li><span aria-hidden="true">🎮</span><b>Le grand jeu de l\'année</b><small>ton top 3 parmi les 12 grands jeux du mois</small></li>' +
     '<li><span aria-hidden="true">💬</span><b>Un mot, si tu veux</b><small>ce que tu as préféré en ' + AW.annee + "</small></li></ol>" +
-    '<p class="info">🤫 Anonyme : personne ne voit ton vote, seulement les totaux en %. ' + (AWV.apercu ? "Aperçu admin : rien n'est envoyé." : "Tu peux revoter jusqu'au 31 décembre. Résultats le 1<sup>er</sup> janvier dans 🎮 Jeux › 📊 Stats.") +
+    '<p class="info">🤫 Anonyme : personne ne voit ton vote, seulement les totaux en %. ' + (AWV.apercu ? "Aperçu admin : rien n'est envoyé." : "Tu peux revoter jusqu'au 31 décembre (le dernier vote compte). Résultats le 1<sup>er</sup> janvier dans 🎮 Jeux › 📊 Stats, ou dès que " + awNbJoueurs() + " ont voté (le vote se ferme alors).") +
     (S && S.participants ? " " + S.participants + (S.participants > 1 ? " pilotes ont" : " pilote a") + " déjà voté." : "") + "</p>" +
     (fait ? '<p class="aw-ok">✓ Tu as voté' + (fait.d2 && fait.d2.length ? " · carte 2D : <b>" + esc(awNomCarte(fait.d2[fait.d2.length - 1][2])) + "</b>" : "") + (fait.d3 && fait.d3.length ? " · carte 3D : <b>" + esc(awNomCarte(fait.d3[fait.d3.length - 1][2])) + "</b>" : "") + "</p>" : "") +
-    (clos ? '<p class="info">Le vote est clos.</p>' : '<button class="btn acc aw-go" type="button" data-aw="go" data-aw-focus>' + (fait ? "Revoter" : "C'est parti") + " ▸</button>") +
+    (clos ? '<p class="info">Le vote est clos.</p>' + (S && S.res ? '<button class="btn acc aw-go" type="button" data-aw="res" data-aw-focus>📊 Voir les résultats</button>' : "") : '<button class="btn acc aw-go" type="button" data-aw="go" data-aw-focus>' + (fait ? "Revoter" : "C'est parti") + " ▸</button>") +
     '<button class="btn aw-gal" type="button" data-aw="galerie">🎬 La galerie des cartes</button>' +
     (AWV.apercu ? '<button class="btn aw-gal" type="button" data-aw="res">📊 Les résultats (inventés)</button>' : "") + "</div>";
 }
@@ -146,10 +205,13 @@ function awHtmlMot() {
     '<div class="aw-pied"><button class="btn acc" type="button" data-aw="envoyer">' + (AWV.apercu ? "Terminer (aperçu : rien n'est envoyé)" : "🏆 Envoyer mon vote") + "</button></div>";
 }
 function awHtmlMerci() {
+  if (!AWV.apercu && awComplet()) return '<div class="aw-champ"><p class="aw-tag">✅ Tu as voté !</p><h4>Ton vote est enregistré</h4>' +
+    '<p class="info">🏁 Tu étais le dernier : ' + awNbJoueurs() + " ont voté, le vote est fermé. Les résultats sont arrivés !</p>" +
+    '<button class="btn acc" type="button" data-aw="res" data-aw-focus>📊 Voir les résultats</button></div>';
   return '<div class="aw-champ"><p class="aw-tag">🏆 Merci !</p><h4>' + (AWV.apercu ? "Fin de l'aperçu" : "Ton vote est enregistré") + "</h4>" + (AWV.apercu ? '<p class="info">Aperçu : rien n\'a été envoyé.</p>' : "") +
     '<div class="aw-trio">' + [["d2", "2d"], ["d3", "3d"]].map(([k, v]) => '<figure><img src="' + awImg(AWV[k].champ, v) + '" alt="" width="960" height="600"><figcaption>' + v.toUpperCase() + " · " + esc(awNomCarte(AWV[k].champ)) + "</figcaption></figure>").join("") + "</div>" +
     (awTop().length ? '<p class="aw-top">' + awTop().map((k, i) => AW_MED[i] + " " + esc(awNomJeu(k))).join("<br>") + "</p>" : "") +
-    '<p class="info">Résultats le 1<sup>er</sup> janvier ' + (AW.annee + 1) + " dans 🎮 Jeux › 📊 Stats. Tu peux revoter jusqu'au 31 décembre.</p>" +
+    '<p class="info">Résultats le 1<sup>er</sup> janvier ' + (AW.annee + 1) + " dans 🎮 Jeux › 📊 Stats, ou dès que tout le monde a voté. Tu peux revoter jusqu'au 31 décembre (le dernier compte).</p>" +
     '<button class="btn" type="button" data-aw="galerie">🎬 La galerie des cartes</button>' + (AWV.apercu ? '<button class="btn" type="button" data-aw="res">📊 Les résultats (inventés)</button>' : "") + '<button class="btn acc" type="button" data-aw="fermer">Fermer ✓</button></div>';
 }
 function awHtmlGalerie() {
@@ -180,6 +242,7 @@ function awDetailTitre(t) {
   return "";
 }
 function htmlAwTitres(r) {
+  if (r && !r.invente && !Array.isArray(r.titres)) return '<p class="info aw-tit-att">🏅 Les titres de l\'année (calculés avec vos parties de toute l\'année) arrivent le 1<sup>er</sup> janvier.</p>';   // 🏁 résultats en avance (tout le monde a voté)
   const L = (r && Array.isArray(r.titres) ? r.titres : []).filter(t => t && Array.isArray(t.noms) && t.noms.length);
   if (!L.length) return "";
   return '<div class="aw-rs aw-tit"><h5>🏅 Les titres de l\'année <small>calculés avec vos parties, pas votés</small></h5><ul class="aw-tl">' + L.map(t =>
@@ -200,16 +263,18 @@ function htmlAwRes(r, mots) {
 }
 function awHtmlResOv() {
   const r = AWV.apercu ? awResInventes() : AWS.srv && AWS.srv.res;
-  return '<div class="aw-duel-t"><b>📊 Les résultats</b><small>Versus Awards ' + AW.annee + '</small></div><button type="button" class="aw-lien" data-aw="retour" data-aw-focus>‹ Retour</button>' +
-    (r ? htmlAwRes(r, AWV.apercu ? ["La course de Noël en 3D, incroyable !", "Le petit jeu des hiboux, j'y ai passé des heures."] : AWS.srv.mots) : '<p class="info">Les résultats arrivent le 1<sup>er</sup> janvier.</p>');
+  return (AWV.annonce ? '<p class="aw-tag">📣 Les résultats sont arrivés' + (!AWV.apercu && awComplet() && awAuj() <= AW.ferme ? " : " + awNbJoueurs() + " ont voté" : "") + "</p>" : "") +
+    '<div class="aw-duel-t"><b>📊 Les résultats</b><small>Versus Awards ' + AW.annee + '</small></div><button type="button" class="aw-lien" data-aw="retour" data-aw-focus>‹ Retour</button>' +
+    (r ? htmlAwRes(r, AWV.apercu ? ["La course de Noël en 3D, incroyable !", "Le petit jeu des hiboux, j'y ai passé des heures."] : AWS.srv.mots) : '<p class="info">' + (awPhase() === "res" && !AWV.apercu ? "Chargement…" : "Les résultats arrivent le 1<sup>er</sup> janvier.") + "</p>") +
+    (AWV.apercu ? "" : '<button class="btn acc vn-ferme" type="button" data-aw="fermer">Fermer ✓</button>');
 }
-/** 📊 dans 🎮 Jeux › Stats, à partir du 1er janvier 2028 */
+/** 📊 dans 🎮 Jeux › Stats, à partir du 1er janvier 2028 (ou dès que tout le monde a voté) */
 function htmlAwardsStats() {
-  if (!awVisible() || aujNum() < AW.resultats) return "";
+  if (!awVisible() || awPhase() !== "res") return "";
   const S = AWS.srv; if (!S) awCharger().then(s => { const el = document.getElementById("aw-stats"); if (el && s) el.innerHTML = awStatsCorps(s); });
   return '<section class="jx-bloc aw-stats" id="aw-stats">' + (S ? awStatsCorps(S) : '<h4>🏆 Versus Awards ' + AW.annee + '</h4><p class="info">Chargement…</p>') + "</section>";
 }
-function awStatsCorps(S) { return "<h4>🏆 Versus Awards " + AW.annee + "</h4>" + (S.res ? htmlAwRes(S.res, S.mots) : '<p class="info">Résultats indisponibles pour l\'instant.</p>') + '<button class="btn" type="button" data-aw-galerie>🎬 La galerie des cartes</button>'; }
+function awStatsCorps(S) { return "<h4>🏆 Versus Awards " + AW.annee + (S.complet && awAuj() <= AW.ferme ? " <small>tout le monde a voté</small>" : "") + "</h4>" + (S.res ? htmlAwRes(S.res, S.mots) : '<p class="info">Résultats indisponibles pour l\'instant.</p>') + '<button class="btn" type="button" data-aw-galerie>🎬 La galerie des cartes</button>'; }
 
 /* ---------- les gestes ---------- */
 function awClic(ev, ov) {
@@ -237,10 +302,14 @@ async function awEnvoyer(ov, b) {
   if (AWV.apercu) { AWV.etape = "aw_fin"; awRendre(ov); return; }
   b.disabled = true; b.textContent = "Envoi…";
   const r = await posterAdmin({ action: "awards", op: "voter", d2: AWV.d2.duels, d3: AWV.d3.duels, j: AWV.j, m: AWV.m });
-  if (r && r.ok) { if (r.awards) { AWS.srv = r.awards; AWS.t = Date.now(); } toast(r.message || "Vote enregistré."); AWV.etape = "aw_fin"; if (ov.isConnected) awRendre(ov); rendreTrophees(); }
+  if (r && r.ok) { if (r.awards) { AWS.srv = r.awards; AWS.t = Date.now(); } try { stock.set("versus.awVote" + AW.annee, "1"); if (awComplet()) stock.set("versus.awRes" + AW.annee, "1"); } catch (e) { }   // 🏁 le dernier votant voit les résultats tout de suite : pas d'autre annonce
+    toast(r.message || "Vote enregistré."); AWV.etape = "aw_fin"; if (ov.isConnected) awRendre(ov); rendreTrophees(); try { if (typeof jxMajPastille === "function") jxMajPastille(); } catch (e) { } }
   else { toast((r && r.message) || "Envoi impossible : réessaie."); b.disabled = false; b.textContent = "🏆 Envoyer mon vote"; }
 }
 document.addEventListener("click", ev => {
   if (ev.target.closest("[data-aw-ouvrir]")) ouvrirAwards();
+  else if (ev.target.closest("[data-aw-res]")) ouvrirAwards({ etape: "res" });
   else if (ev.target.closest("[data-aw-galerie]")) ouvrirAwards({ etape: "galerie" });
 });
+/* le bandeau suit l'onglet (comme le vote de Noël) */
+if (typeof window.rendreTrophees === "function") { const f0 = window.rendreTrophees; window.rendreTrophees = function () { const r = f0.apply(this, arguments); awPoser(); return r; }; }

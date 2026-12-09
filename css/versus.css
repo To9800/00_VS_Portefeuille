@@ -1932,6 +1932,12 @@ button.ori-go:not(:disabled) { animation: ori-go 1.6s ease-in-out infinite; }
 /* 🎭 09/12/2026 · sous la carte 2028 : l'accessoire de l'univers, en grand, sur la tête des pilotes */
 .c28-acc { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 8px 0 2px; font-size: 14px; } .c28-acc:empty { display: none; }
 .c28-acc-h { display: flex; gap: 6px; } .c28-acc-h .av { width: 48px; height: 48px; }
+/* 🎩 09/12/2026 · la coiffe 2028 en grand sur les portraits et les pastilles de la carte (js/4-grandprix.js › poserCoiffes28) : la petite, dans la tête, s'efface ;
+   dessous, une silhouette sombre un peu plus épaisse sert de contour (lisible sur tous les décors, sans flou ni ombre) */
+.c28-gal .p2-portrait .acc28-cf { display: none; }
+.c28-cf-ombre * { fill: #17131F; stroke: #17131F; stroke-width: 1.7px; stroke-linejoin: round; opacity: 1; }
+.c28-cf-ombre .acc28-lueur, .c28-casq .acc28-pans { display: none; }   /* sur la pastille, les pans du bandana descendraient sur le numéro */
+.c28-coiffe, .c28-casq { pointer-events: none; } .p2-car .c28-casq circle { animation: none; }
 /* « Relevé Versus · nov. 2026 » sur deux lignes : tient à côté des boutons de l'en-tête à 390 px */
 .brand small.pastille-releve { white-space: pre-line; text-align: center; font-size: 10px; line-height: 1.15; padding: 2px 8px; border-radius: 10px; }
 /* Réglages › Aides « ? » = Non : les petits « ? » des termes disparaissent (la définition reste au toucher de la tuile) */

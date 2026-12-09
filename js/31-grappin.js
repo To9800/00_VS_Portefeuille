@@ -19,7 +19,7 @@
 function vsGrpMoteur_() {
   const PAS = 1 / 60, VIES = 3, FX = 16, METRE = 40 * FX;
   /* les gestes : 0 = une touche sur l'écran (le grappin part vers l'anneau qui brille ; s'il n'y en a pas encore, il attend ATTENTE pas, sinon la touche est perdue et coûte du gaz), 1 = fin */
-  const G_TIR = 0, G_FIN = 1, ATTENTE = 12;
+  const G_TIR = 0, G_FIN = 1, ATTENTE = 18;
   /* la physique (en 1/16 px, par pas) : la pesanteur, le câble qui se rembobine (il tire vers l'anneau), la vitesse la plus grande, la course sur les toits */
   const GRAV = 6, GRAV_ZIP = 2, RMAX = 240 * FX, LMIN = 20 * FX, VZIP = 128, TIRE = 5, VLANCE = 64, VHOP = 64, VMAX = 176, VCOURSE0 = 38, VCOURSE1 = 64;
   /* un anneau se vise s'il est devant (au moins DEVANT), pas trop bas (au plus BAS sous soi) et à moins de RMAX */
@@ -28,9 +28,36 @@ function vsGrpMoteur_() {
   const GAZ_MAX = 1000, TIR = 100, TIR_VIDE = 100, BONB = 500, GAZ_TOIT = 3, GAZ_REPART = 600;
   /* les nouveautés, une à la fois, à une distance fixe du départ (px) : Titans, gaz, vent, le grand Mur, anneaux qui cassent (CASSE pas après l'accroche) */
   const D_VITE = 5000, VITE_MAX = 300, D_TITAN = 2100, D_GAZ = 4200, D_VENT = 6300, D_MUR = 8600, D_CASSE = 11000, CASSE = 24;
+  /* au bout de la ville (D_FIN px, 2 km) : plus aucune bonbonne, plus de gaz qui revient sur les toits, et même un tir ✨ coûte TIR_FIN : même le meilleur finit par tomber */
+  const D_FIN = 80000, TIR_FIN = 25;
   /* l'échafaudage du grand Mur (Théo, 09/12/2026 : « trop dur, qu'un joueur moyen le passe en 2 ou 3 essais ») : en l'air, un anneau de l'échafaudage
      qu'on vient de dépasser de RECUL au plus brille encore et s'attrape (une touche un peu tard est pardonnée) */
   const RECUL = 40 * FX;
+  /* le bon moment (Théo, 09/12/2026 : « en appuyant comme un idiot, j'arrive toujours à passer : c'est trop simple ») :
+     - arrivé à l'anneau, on s'y BALANCE : la touche suivante lâche (et relance le grappin vers l'anneau qui brille dans ce sens-là) : il faut lâcher
+       quand on part vers l'avant (en vol à reculons, plus rien ne brille devant) ;
+     - une touche perdue (aucun anneau ne brillait, ou une touche pendant que le câble tire) ENRAYE le grappin ENRAYE pas (à partir de D_TITAN) :
+       chaque touche pendant ce temps est perdue aussi et relance l'enrayement (taper en rafale ne mène nulle part) ;
+     - ✨ « pile au bon moment » : lâcher en bas du balancement en partant vers l'avant (phases PF0 … PF1) ; à partir du gaz, ce tir est gratuit ;
+     - plus loin, les bonbonnes se font rares : la réserve prévue ne compte plus qu'une partie des tirs (ceux qui ne sont pas « pile au bon moment ») */
+  const ENRAYE = 40, PF0 = 61, PF1 = 3;
+  /* le balancement : arrivé à son anneau, on s'y balance (rayon RB) ; une touche LÂCHE, et l'on part dans le sens où l'on se balançait, à VREL :
+     lâcher en montant devant = s'envoler vers l'anneau suivant ; lâcher en revenant en arrière = partir à reculons et tomber. Sans touche, on
+     lâche tout seul au bout de BAL_MAX pas. La phase va de 0 à 63 (0 = en bas, en allant vers l'avant ; 16 = tout en haut devant ; 48 = en haut derrière),
+     en 1/16 : elle avance de SW par pas (plus vite aux étages durcis). Les tables (un quart de tour, en 1/16 px et en %) sont écrites ici en entiers. */
+  const RB = 36 * FX, VREL = 112, SW = 10, BAL_MAX = 150, PH0 = 56;
+  /* les étages (Théo, 09/12/2026 : « plus difficile chaque fois que le groupe franchit un palier commun ») : le parcours, le décor et les positions ne
+     changent JAMAIS ; seule l'intensité monte avec l'étage e (0 … ETAGES = nombre de paliers déjà atteints par le groupe, fixé par le serveur au départ)  (rien de tout ça avant le gaz : les débuts sont les mêmes à tous les étages) :
+       - le balancement va plus vite (fenêtre pour bien lâcher plus courte) : SW + e ;
+       - des anneaux de plus sont rouillés (après D_CASSE, environ 6e sur 100, toujours les mêmes) et ils cassent plus vite : CASSE − 2e pas ;
+       - chaque tir coûte plus de gaz (TIR + 8e) et une bonbonne en rend moins (BONB − 40e) ;
+       - le vent souffle plus fort ((8 + e) / 8), le grappin enrayé le reste plus longtemps (ENRAYE + 5e) et les Titans attrapent de plus loin (R_J + e px) */
+  const ETAGES = 4;
+  const BOX = [0, 69, 136, 200, 260, 314, 362, 403, 438, 467, 490, 507, 521, 530, 536, 540, 541], BOY = [576, 572, 560, 540, 514, 483, 448, 411, 374, 338, 304, 273, 246, 225, 210, 200, 197];
+  const BTX = [100, 99, 97, 94, 89, 84, 78, 71, 65, 59, 53, 47, 43, 39, 36, 35, 34], BTY = [0, 12, 24, 35, 45, 54, 63, 70, 76, 81, 85, 88, 90, 92, 93, 94, 94];
+  /** le balancement à la phase q (0 … 63) : [écart x, écart y sous l'anneau (1/16 px), sens x, sens y (%)] */
+  function balance(q) { q &= 63; const h = q & 31, s = q >= 32 ? -1 : 1, k = h <= 16 ? h : 32 - h, av = q <= 16 || q > 48 ? 1 : -1;
+    return [s * BOX[k], BOY[k], av * BTX[k], -av * s * BTY[k]]; }
   const tr = x => Math.trunc(x);
   function semer(txt) { let h = 2166136261; const s = String(txt); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h | 0; }
   function tirer(R) { let a = R.g = (R.g + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return (t ^ (t >>> 14)) >>> 0; }
@@ -42,6 +69,8 @@ function vsGrpMoteur_() {
   const P = { toits: [], acc: [], titans: [], bonb: [], vents: [], R: { g: semer('grappin·mur·2027') }, x: 0, n: 0, mur: 0, rouille: 0, gaz: GAZ_MAX };
   /** la difficulté à la distance d (px) : 0 au départ, 1000 vers 17 000 px (1 min 30 à 2 min de course), puis ça continue de monter */
   const niv = d => d < 1100 ? 0 : tr((d - 1100) * 1000 / 16000);
+  /** la part des tirs payés que la réserve prévue compte (%) : tous au début, de moins en moins plus loin (le reste doit être « pile au bon moment ») */
+  const paye = n => n < 250 ? 100 : Math.max(30, 100 - tr((n - 250) / 8));
   const toit = (x0, x1, y, k) => P.toits.push({ id: P.toits.length, x0: x0 * FX, x1: x1 * FX, y: y * FX, k: k || 0 });
   const anneau = (x, y, c) => P.acc.push({ id: P.acc.length, x: x * FX, y: y * FX, c: c === 2 ? 2 : c ? 1 : 0 });   // c : 1 = rouillé (il casse), 2 = sur l'échafaudage du Mur
   function fabriquer() {
@@ -72,8 +101,8 @@ function vsGrpMoteur_() {
     if (xa >= D_CASSE) P.rouille = 1;
     // une bonbonne de gaz dans le ciel, sur le chemin (entre deux anneaux)
     // (la réserve prévue : un tir par anneau ; si elle risque de manquer, la bonbonne est toujours là : jamais une rue sans assez de gaz)
-    const besoin = (L.length + 1) * TIR, force = P.gaz - besoin < 3 * TIR;
-    if (xa >= D_GAZ - 400 && (force || alea(R, 100) < 50 - tr(Math.min(n, 1200) / 40))) { P.gaz = Math.min(GAZ_MAX, P.gaz + BONB); const b = L[force ? 0 : alea(R, L.length)];
+    const besoin = tr((L.length + 1) * TIR * paye(n) / 100), force = P.gaz - besoin < 3 * TIR;
+    if (xa < D_FIN && xa >= D_GAZ - 400 && (force || alea(R, 100) < Math.max(4, 40 - tr(n / 20)))) { P.gaz = Math.min(GAZ_MAX, P.gaz + BONB); const b = L[force ? 0 : alea(R, L.length)];
       P.bonb.push({ id: P.bonb.length, x: b[0] * FX, y: b[1] * FX + Y_J }); }   // la bonbonne est accrochée à l'anneau : on la prend en y arrivant
     // le vent : par moments, de face ou dans le dos (plus fort plus loin)
     if (xa >= D_VENT && (!P.vents.length || (N % 3 === 0 && alea(R, 100) < 75))) P.vents.push({ x0: (xa - 150) * FX, x1: (xa + 700 + alea(R, 500)) * FX, f: (alea(R, 100) < 70 ? -1 : 1) * (1 + (n >= 700 ? alea(R, 2) : 0)) });
@@ -84,10 +113,11 @@ function vsGrpMoteur_() {
   const assez = xx => { while (P.x * FX < xx) fabriquer(); };
   /** le premier élément d'une liste triée dont la clé vaut au moins v (recherche par moitiés) */
   function depuis(L, v, cle) { let a = 0, b = L.length; while (a < b) { const m = (a + b) >> 1; if (L[m][cle] < v) a = m + 1; else b = m; } return a; }
-  function nouvelle() {
+  function nouvelle(etage) {
     assez(3000 * FX);
-    return { t: 0, x: 0, y: 450 * FX, vx: VCOURSE0, vy: 0, sol: 1, acc: -1, tenu: 0, vies: VIES, fin: false, inv: 0, gaz: GAZ_MAX, xmax: 0,
-      casses: {}, pris: {}, dernier: -1, veut: -1, chocs: 0, tirs: 0, bonbonnes: 0, ev: [] };
+    const e = Math.max(0, Math.min(ETAGES, tr(Number(etage) || 0)));
+    return { e, t: 0, x: 0, y: 450 * FX, vx: VCOURSE0, vy: 0, sol: 1, acc: -1, tenu: 0, bal: 0, ph: 0, balT: 0, lachers: 0, pf: 0, vies: VIES, fin: false, inv: 0, gaz: GAZ_MAX, xmax: 0,
+      casses: {}, pris: {}, dernier: -1, veut: -1, enraye: 0, chocs: 0, tirs: 0, parfaits: 0, rates: 0, bonbonnes: 0, ev: [] };
   }
   /** le point (x, y) est-il dans un Titan (sa grosse tête ronde-carrée, puis ses épaules et son corps jusqu'à la rue), à « marge » près ? */
   function dansTitan(T, x, y, marge) { const r = tr(T.w * 3 / 4), dx = x - T.x, dy = y - T.haut - r;
@@ -96,6 +126,10 @@ function vsGrpMoteur_() {
   function cache(S, A) { for (let i = depuis(P.titans, A.x - 600 * FX, 'x'); i < P.titans.length && P.titans[i].x < A.x + 400 * FX; i++) if (dansTitan(P.titans[i], A.x, A.y, 10 * FX)) return true; return false; }
   /** le vent là où l'on est (−2 … 2 : négatif = de face) */
   function vent(S) { for (let i = depuis(P.vents, S.x - 1600 * FX, 'x0'); i < P.vents.length && P.vents[i].x0 <= S.x; i++) if (S.x < P.vents[i].x1) return P.vents[i].f; return 0; }
+  /** l'anneau A est-il rouillé (il casse) pour cette course ? (les rouillés du parcours, plus ceux que l'étage ajoute : toujours les mêmes) */
+  const rouille = (S, A) => A.c === 1 || (A.c === 0 && S.e > 0 && A.x >= D_CASSE * FX && (A.id * 37 + 11) % 100 < 6 * S.e);
+  /** l'étage qui joue ici : aucun au début (les 20 premières secondes, jusqu'au gaz, sont les mêmes à tous les étages : on apprend), puis celui de la course */
+  const ee = S => S.x >= D_GAZ * FX ? S.e : 0;
   /** l'anneau que vise le grappin (celui qui brille) : le plus proche, devant et au-dessus, à portée, ni cassé ni caché par un Titan, ni celui où l'on est accroché ; −1 sinon */
   function cible(S) {
     let best = -1, bd = RMAX * RMAX + 1;
@@ -103,16 +137,29 @@ function vsGrpMoteur_() {
     for (let i = depuis(P.acc, S.x + DEVANT - rec, 'x'); i < P.acc.length && P.acc[i].x <= S.x + RMAX; i++) { const A = P.acc[i];
       if (A.x < S.x + DEVANT && A.c !== 2) continue;
       if (A.id === S.dernier || A.id === S.acc || S.casses[A.id] !== undefined || A.y > S.y + BAS) continue;
-      const dx = A.x - S.x, dy = A.y - S.y, d = dx * dx + dy * dy; if (d < bd && !cache(S, A)) { bd = d; best = A.id; } }
+      const dx = A.x - S.x, dy = A.y - S.y, d = dx * dx + dy * dy;
+      if (!S.sol && S.acc < 0 && A.c !== 2 && S.vx <= 0) continue;   // en vol à reculons (lâché trop tard) : plus rien ne brille devant
+      if (d < bd && !cache(S, A)) { bd = d; best = A.id; } }
     return best;
   }
-  function lacher(S, pourquoi) { if (S.acc < 0) return; S.dernier = S.acc; S.acc = -1; S.tenu = 0; S.ev.push('lache:' + pourquoi); }
-  /** une touche perdue (aucun anneau à portée à temps, ou une 2e touche avant que la 1re ait servi) : le grappin part dans le vide, et à partir de D_GAZ il coûte son gaz */
-  function rater(S) { S.ev.push('rate'); if (S.x >= D_GAZ * FX) S.gaz = Math.max(0, S.gaz - TIR_VIDE); }
-  function geste(S, g) { if (g === G_TIR) { if (S.veut >= S.t) rater(S); S.veut = S.t + ATTENTE; S.ev.push('tape'); } }
+  /** ✨ l'anneau a est-il « pile au bon moment » : bien au-dessus de soi (au moins 45°) et assez près ? */
+  /** ✨ « pile au bon moment » : lâcher en bas du balancement, en partant vers l'avant (phase de PF0 à PF1, en passant par 0) */
+  const bonMoment = q => q >= PF0 || q <= PF1;
+  /** lâcher l'anneau où l'on se balance : on part dans le sens du balancement */
+  function lachePh(S, pourquoi) { let q = S.ph >> 4 & 63; if (S.x < D_TITAN * FX && q > 48) q = 0;   // (au tout début, lâcher un peu tôt est pardonné)
+    const B = balance(q), v = tr(VREL * vite(S.x) / 100); S.vx = tr(v * B[2] / 100); S.vy = tr(v * B[3] / 100) - VHOP; lacher(S, pourquoi); }   // (en lâchant, on se donne un petit élan vers le haut)
+  function lacher(S, pourquoi) { if (S.acc < 0) return; S.dernier = S.acc; S.acc = -1; S.tenu = 0; S.bal = 0; S.ev.push('lache:' + pourquoi); }
+  /** une touche perdue (aucun anneau ne brillait à temps, ou une 2e touche avant que la 1re ait servi) : le grappin part dans le vide (à partir de D_GAZ il coûte
+   *  son gaz) et s'enraye ENRAYE pas */
+  function rater(S) { S.ev.push('rate'); S.rates++; S.enraye = S.t + ENRAYE + 5 * ee(S); if (S.x >= D_GAZ * FX) S.gaz = Math.max(0, S.gaz - TIR_VIDE); }
+  function geste(S, g) { if (g !== G_TIR) return; S.ev.push('tape');
+    if (S.t < S.enraye) { S.enraye = S.t + ENRAYE + 5 * ee(S); S.veut = -1; S.rates++; S.ev.push('enraye'); return; }   // enrayé : il ne part pas, et ça dure encore
+    if (S.bal) { const q = S.ph >> 4 & 63; S.lachers++; lachePh(S, 'touche:' + q); S.pf = bonMoment(q) ? 1 : 0; if (cible(S) >= 0) S.veut = S.t; return; }   // (bien lâché : le tir suivant, avant de toucher un toit, est gratuit)   // on lâche, et le grappin file aussitôt vers l'anneau qui brille dans ce sens-là (s'il y en a un)
+    if (S.acc >= 0) { rater(S); return; }   // déjà tiré par le câble : une touche de plus est perdue
+    if (S.veut >= S.t) rater(S); S.veut = S.t + ATTENTE; }
   /** −1 vie ; on repart sur le toit qu'on vient de heurter, ou le premier devant */
   function choc(S, quoi) {
-    S.vies--; S.chocs++; S.ev.push('choc:' + quoi); S.acc = -1; S.tenu = 0; S.veut = -1;
+    S.vies--; S.chocs++; S.ev.push('choc:' + quoi); S.acc = -1; S.tenu = 0; S.bal = 0; S.veut = -1; S.enraye = 0; S.pf = 0;
     if (S.vies <= 0) { S.fin = true; S.ev.push('fin'); return; }
     assez(S.x + 3000 * FX);
     const T = P.toits[Math.min(P.toits.length - 1, depuis(P.toits, S.x - 4 * FX, 'x0'))];
@@ -130,37 +177,42 @@ function vsGrpMoteur_() {
     if (S.inv > 0) S.inv--;
     // une touche : le grappin part vers l'anneau qui brille, même si l'on est déjà accroché (à partir de D_GAZ, chaque tir coûte du gaz)
     if (S.veut >= S.t) { const c = cible(S);
-      if (c >= 0) { const gaz = S.x >= D_GAZ * FX; S.veut = -1;
-        if (gaz && S.gaz < TIR) S.ev.push('vide');
-        else { if (S.acc >= 0) S.dernier = S.acc; S.acc = c; S.tenu = 0; S.sol = 0; S.tirs++; if (gaz) S.gaz -= TIR; S.ev.push('accroche:' + c); } } }
+      if (c >= 0) { const gaz = S.x >= D_GAZ * FX, pf = S.pf === 1; S.veut = -1; S.pf = 0;
+        const cout = !gaz ? 0 : !pf ? TIR + 8 * S.e : S.x >= D_FIN * FX ? TIR_FIN : 0;
+        if (cout && S.gaz < cout) S.ev.push('vide');
+        else { if (S.acc >= 0) S.dernier = S.acc; S.acc = c; S.tenu = 0; S.sol = 0; S.tirs++; if (pf) S.parfaits++; S.gaz -= cout; S.ev.push('accroche:' + c + ':' + (pf ? 1 : 0)); } } }
     else if (S.veut >= 0) { S.veut = -1; rater(S); }   // aucun anneau à portée pendant ATTENTE pas : la touche est perdue
-    const w = S.sol || S.t % 2 ? 0 : vent(S);   // (le vent pousse un pas sur deux)
+    const w = S.sol || S.t % 2 ? 0 : tr(vent(S) * (8 + ee(S)) / 8);   // (le vent pousse un pas sur deux ; plus fort aux étages durcis)
     if (S.sol) {   // sur un toit : on court (et le gaz revient doucement)
-      const v = vCourse(S); S.vx = S.vx > v ? S.vx - 1 : v; S.x += S.vx; if (S.gaz < GAZ_MAX) S.gaz = Math.min(GAZ_MAX, S.gaz + GAZ_TOIT);
+      const v = vCourse(S); S.vx = S.vx > v ? S.vx - 1 : v; S.x += S.vx; if (S.gaz < GAZ_MAX && S.x < D_FIN * FX) S.gaz = Math.min(GAZ_MAX, S.gaz + GAZ_TOIT);
       const T = toitSous(S); if (!T || S.y !== T.y) { S.sol = 0; S.vy = 0; S.ev.push('saut'); } }
-    else if (S.acc >= 0) {   // accroché : le câble se rembobine et te tire droit vers l'anneau (en s'incurvant un peu au début) ; arrivé, on le dépasse sur son élan
+    else if (S.bal) {   // on se balance sous l'anneau (une touche lâche) ; un anneau rouillé casse quand même
+      const A = P.acc[S.acc]; S.tenu++; S.balT++; S.ph += tr((SW + ee(S)) * vite(S.x) / 100); const B = balance(S.ph >> 4), x0 = S.x, y0 = S.y; S.x = A.x + B[0]; S.y = A.y + B[1]; S.vx = S.x - x0; S.vy = S.y - y0;
+      if (S.balT >= CASSE - 2 * ee(S) && rouille(S, A)) { S.casses[A.id] = S.t; S.ev.push('casse:' + A.id); lacher(S, 'casse'); }
+      else if (S.x < D_TITAN * FX && (S.ph >> 4 & 63) === 10) lachePh(S, 'aide');   // (au tout début, il lâche tout seul au bon moment si l'on n'a pas touché : on voit comment faire)
+      else if (S.balT >= BAL_MAX) { S.vx = 0; S.vy = 0; lacher(S, 'tenue'); } }
+    else if (S.acc >= 0) {   // accroché : le câble se rembobine et te tire droit vers l'anneau (en s'incurvant un peu au début) ; arrivé, on s'y balance
       const A = P.acc[S.acc], dx = A.x - S.x, dy = A.y - S.y, d = racine(dx * dx + dy * dy); S.tenu++;
-      if (d <= LMIN || (S.tenu > 3 && dx * S.vx + dy * S.vy <= 0)) { S.ev.push('passe:' + A.id); lacher(S, 'passe'); const vl = tr(VLANCE * vite(S.x) / 100); if (S.vx < vl) S.vx = vl; S.vy = Math.min(S.vy, -VHOP); S.x += S.vx; S.y += S.vy; }
+      if (d <= RB || (S.tenu > 3 && dx * S.vx + dy * S.vy <= 0)) { S.ev.push('passe:' + A.id); S.bal = 1; S.balT = 0; S.ph = PH0 * 16; const B = balance(PH0); S.x = A.x + B[0]; S.y = A.y + B[1]; S.vx = 0; S.vy = 0; }
       else { const vz = tr(VZIP * vite(S.x) / 100), vm = tr(VMAX * vite(S.x) / 100); S.vx = Math.max(-vm, Math.min(vm, S.vx + tr((tr(dx * vz / d) - S.vx) / TIRE) + w)); S.vy = Math.max(-vm, Math.min(vm, S.vy + tr((tr(dy * vz / d) - S.vy) / TIRE) + GRAV_ZIP)); S.x += S.vx; S.y += S.vy;
-        if (A.c === 1 && S.tenu >= CASSE) { S.casses[A.id] = S.t; S.ev.push('casse:' + A.id); lacher(S, 'casse'); }
-        else if (S.tenu >= TENUE) lacher(S, 'tenue'); } }
+        if (S.tenu >= TENUE) lacher(S, 'tenue'); } }
     else {   // en vol
       S.vy = Math.min(VMAX, S.vy + GRAV); S.vx = Math.max(-VMAX, Math.min(VMAX, S.vx + w)); S.x += S.vx; S.y += S.vy; }
     if (!S.sol) {
       // un toit sous les pieds : on s'y pose (et l'on lâche) ; une façade prise de face : choc
       const T = toitSous(S);
       if (T && S.y >= T.y) {
-        if (S.acc >= 0 && S.y - S.vy <= T.y) { S.y = T.y; if (S.vy > 0) S.vy = 0; }   // accroché, on glisse sur le toit (le câble tire encore)
-        else if (S.y - S.vy <= T.y && S.vy >= 0) { S.y = T.y; S.vy = 0; S.sol = 1; S.vx = Math.max(S.vx, vCourse(S)); S.dernier = -1; S.ev.push('pose'); }
+        if (S.acc >= 0 && !S.bal && S.y - S.vy <= T.y) { S.y = T.y; if (S.vy > 0) S.vy = 0; }   // accroché, on glisse sur le toit (le câble tire encore)
+        else if (S.y - S.vy <= T.y && S.vy >= 0) { lacher(S, 'pose'); S.pf = 0; S.y = T.y; S.vy = 0; S.sol = 1; S.vx = Math.max(S.vx, vCourse(S)); S.dernier = -1; S.ev.push('pose'); }
         else if (S.inv <= 0) { choc(S, T.k === 2 ? 'mur' : 'facade'); return; }
         else { S.y = T.y; S.vy = 0; S.sol = 1; S.ev.push('pose'); } }
       if (S.y > Y_RUE) { choc(S, 'rue'); return; }
       if (S.y < -900 * FX) { S.y = -900 * FX; if (S.vy < 0) S.vy = 0; }
     }
     // un Titan touché : choc (sauf juste après être reparti) ; une bonbonne traversée : du gaz
-    if (S.inv <= 0) for (let i = depuis(P.titans, S.x - 400 * FX, 'x'); i < P.titans.length && P.titans[i].x < S.x + 300 * FX; i++) if (dansTitan(P.titans[i], S.x, S.y - Y_J, R_J)) { S.ev.push('titanTouche:' + P.titans[i].id); choc(S, 'titan'); return; }
+    if (S.inv <= 0) for (let i = depuis(P.titans, S.x - 400 * FX, 'x'); i < P.titans.length && P.titans[i].x < S.x + 300 * FX; i++) if (dansTitan(P.titans[i], S.x, S.y - Y_J, R_J + ee(S) * FX)) { S.ev.push('titanTouche:' + P.titans[i].id); choc(S, 'titan'); return; }
     for (let i = depuis(P.bonb, S.x - R_BONB, 'x'); i < P.bonb.length && P.bonb[i].x <= S.x + R_BONB; i++) { const B = P.bonb[i]; if (S.pris[B.id]) continue; const dx = B.x - S.x, dy = B.y - (S.y - Y_J);
-      if (dx * dx + dy * dy <= R_BONB * R_BONB) { S.pris[B.id] = 1; S.bonbonnes++; S.gaz = Math.min(GAZ_MAX, S.gaz + BONB); S.ev.push('bonbonne:' + B.id); } }
+      if (dx * dx + dy * dy <= R_BONB * R_BONB) { S.pris[B.id] = 1; S.bonbonnes++; S.gaz = Math.min(GAZ_MAX, S.gaz + BONB - 40 * S.e); S.ev.push('bonbonne:' + B.id); } }
     if (S.x > S.xmax) S.xmax = S.x;
   }
   const metres = S => tr(Math.max(0, S.xmax) / METRE);
@@ -174,20 +226,20 @@ function vsGrpMoteur_() {
     for (let j = 0; j < L.length; j += 2) { const der = j === L.length - 2; t += L[j]; if (L[j] < (der ? 0 : 1) || L[j + 1] > G_FIN || (L[j + 1] === G_FIN) !== der) return null; R.push([t, L[j + 1]]); }
     return R; }
   /** une partie rejouée depuis ses gestes → { m (mètres), … } ou null si elle est illisible ou continue après sa fin */
-  function rejouer(code, maxPas) {
+  function rejouer(code, maxPas, etage) {
     const R = lireGestes(code); if (!R) return null;
     const tot = R[R.length - 1][0]; if (tot < 1 || tot > maxPas) return null;
-    const S = nouvelle(), n = R.length - 1;
+    const S = nouvelle(etage), n = R.length - 1;
     let k = 0;
     while (S.t < tot) { if (S.fin) return null; const g = k < n && R[k][0] === S.t + 1 ? R[k++][1] : -1; pas(S, g); S.ev.length = 0; }
     if (k !== n) return null;
     return bilan(S);
   }
-  function bilan(S) { return { m: metres(S), vies: S.vies, fin: S.fin, pas: S.t, duree: S.t * PAS, chocs: S.chocs, tirs: S.tirs, bonbonnes: S.bonbonnes }; }
+  function bilan(S) { return { e: S.e, m: metres(S), vies: S.vies, fin: S.fin, pas: S.t, duree: S.t * PAS, chocs: S.chocs, tirs: S.tirs, bonbonnes: S.bonbonnes, parfaits: S.parfaits, rates: S.rates }; }
   /** une copie de l'état (les pilotes automatiques des tests essaient des gestes à l'avance) */
   function copier(S) { const C = Object.assign({}, S); C.casses = Object.assign({}, S.casses); C.pris = Object.assign({}, S.pris); C.ev = []; return C; }
-  return { PAS, VIES, FX, METRE, G_TIR, G_FIN, ATTENTE, GRAV, RMAX, LMIN, VZIP, VMAX, DEVANT, BAS, R_J, Y_J, Y_RUE, TENUE, INV, GAZ_MAX, TIR, BONB, R_BONB, CASSE,
-    D_TITAN, D_GAZ, D_VENT, D_MUR, D_CASSE, D_VITE, GAZ_REPART, P, assez, depuis, nouvelle, pas, geste, cible, cache, dansTitan, vent, toitSous, racine, niv, metres, rejouer, bilan, copier, coder, lire, coderGestes, lireGestes, semer };
+  return { PAS, VIES, FX, METRE, G_TIR, G_FIN, ATTENTE, ENRAYE, PF0, PF1, GRAV, RMAX, LMIN, VZIP, VMAX, DEVANT, BAS, R_J, Y_J, Y_RUE, TENUE, INV, GAZ_MAX, TIR, BONB, R_BONB, CASSE,
+    D_TITAN, D_GAZ, D_VENT, D_MUR, D_CASSE, D_VITE, D_FIN, GAZ_REPART, P, assez, depuis, nouvelle, pas, geste, cible, bonMoment, balance, rouille, ETAGES, cache, dansTitan, vent, toitSous, racine, niv, metres, rejouer, bilan, copier, coder, lire, coderGestes, lireGestes, semer };
 }
 /* MOTEUR-GRAPPIN>> */
 
@@ -212,45 +264,54 @@ function vsGrpMoteur_() {
   const NIVEAUX = {
     exact: { lat: 0, pas: 6, jit: 0, err: 0, H: 150 },
     parfait: { lat: 15, pas: 11, jit: 2, err: 0, H: 150 },
-    bon: { lat: 22, pas: 17, jit: 6, err: .08, dist: 22, H: 130 },
-    moyen: { lat: 28, pas: 24, jit: 10, err: .15, dist: 30, H: 110 },
-    debutant: { lat: 34, pas: 30, jit: 15, err: .25, dist: 45, H: 36 } };
+    bon: { lat: 22, pas: 17, jit: 5, err: .04, dist: 18, H: 130 },
+    moyen: { lat: 26, pas: 22, jit: 8, err: .1, dist: 26, H: 120 },
+    debutant: { lat: 34, pas: 30, jit: 15, err: .3, dist: 45, H: 45 } };
   function alea(s) { let a = s | 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function pilote(niv, graine) {
     const N = typeof niv === "string" ? NIVEAUX[niv] : niv, r = alea(graine || 7), vu = {}; let prochain = 0, plan = null;
-    /** ce que fait le pilote « par défaut » dans ses essais (après la touche essayée) : il touche dès qu'un anneau brille, en l'air ou au bord du toit */
-    function defaut(C, st) {
-      if (C.t < st.proch || C.acc >= 0 || C.veut >= C.t) return -1;
-      const c = M.cible(C); if (c < 0) return -1; const T = C.sol ? M.toitSous(C) : null; return !C.sol || (T && T.x1 - C.x < 90 * FX) ? M.G_TIR : -1;
+    /** la suite qu'il imagine après sa touche : il attrape dès qu'un anneau (déjà vu) brille, en l'air ou au bord du toit, et lâche en bas du balancement */
+    function suite(C, H, xVu, i0, r0) {
+      const v0 = C.vies;
+      for (let i = i0; i < H && !C.fin; i++) { let g = -1;
+        if (C.t >= C.enraye && C.veut < C.t) {
+          if (C.bal) { const q = C.ph >> 4 & 63; if (q >= 1 && q <= 4) g = M.G_TIR; }
+          else if (C.acc < 0 && connu(C, M.cible(C))) { const T = C.sol ? M.toitSous(C) : null; if (!C.sol || (T && T.x1 - C.x < 90 * FX)) g = M.G_TIR; } }
+        M.pas(C, g); C.ev.length = 0; if (C.vies < v0) return -1e9 + i * 1000; if (C.rates > r0) return -2e9; }
+      return C.xmax + (C.sol ? 800 : 0) - C.y / 8 + (C.gaz || 0) * 6;
     }
-    function essai(S, k, g, H) {
-      const C = M.copier(S);
-      for (let i = M.depuis(M.P.acc, S.x - VUE_AR * FX + 1, "x"); i < M.P.acc.length && M.P.acc[i].x < S.x + 2000 * FX; i++) { const A = M.P.acc[i]; if (!(vu[A.id] !== undefined && S.t - vu[A.id] >= N.lat)) C.casses[A.id] = -1; }   // ce qu'il n'a pas encore vu : il ne le vise pas (seulement les anneaux de la fenêtre : la liste est rangée par x)
-      const v0 = C.vies, st = { proch: 0 }, xVu = S.x + VUE_AV * FX;   // (il n'imagine pas plus loin que ce qu'il voit à l'écran)
-      for (let i = 0; i < H && !C.fin && C.x < xVu; i++) { let x = -1;
-        if (i === k) { x = g; st.proch = C.t + 1 + N.pas; } else if (i > k) { x = defaut(C, st); if (x >= 0) st.proch = C.t + 1 + N.pas; }
-        M.pas(C, x); C.ev.length = 0; if (C.vies < v0) return -1e9 + i * 1000; }
-      return C.xmax + (C.sol ? 2000 : 0) - C.y / 8 + (C.gaz || 0) * 30;
+    /** dans ce qu'il imagine, un anneau ne se vise que « lat » pas après être entré à l'écran (déjà vu, ou vu plus tard pendant l'essai) */
+    function connu(C, a) { if (a < 0) return false; const A = M.P.acc[a]; let t0 = vu[a];
+      if (t0 === undefined) { if (C.x + VUE_AV * FX < A.x) return false; t0 = C.vuEssai[a] === undefined ? (C.vuEssai[a] = C.t) : C.vuEssai[a]; }
+      return C.t - t0 >= N.lat; }
+    /** il essaie : rien pendant d pas, puis une touche (d = −1 : aucune touche), puis la suite imaginée */
+    function essai(S, d) {
+      const C = M.copier(S); C.vuEssai = {};
+      const v0 = C.vies, r0 = C.rates, xVu = S.x + (VUE_AV + 150) * FX;   // (il n'imagine pas beaucoup plus loin que ce qu'il voit à l'écran)
+      if (d >= 0) { for (let i = 0; i < d; i++) { M.pas(C, -1); C.ev.length = 0; if (C.vies < v0) return -1e9 + i * 1000; } M.pas(C, M.G_TIR); C.ev.length = 0; if (C.vies < v0) return -1e9 + d * 1000; }
+      return suite(C, N.H, xVu, Math.max(0, d), r0);
     }
     return S => {
       for (let i = M.depuis(M.P.acc, S.x - VUE_AR * FX, "x"); i < M.P.acc.length && M.P.acc[i].x < S.x + VUE_AV * FX; i++) if (vu[M.P.acc[i].id] === undefined) vu[M.P.acc[i].id] = S.t;
-      if (plan) { if (S.t < plan.t) return -1; const g = plan.g; plan = null; prochain = S.t + N.pas; return g; }
-      if (S.t < prochain) return -1;
-      const g = M.G_TIR;
+      if (S.t < S.enraye) { plan = null; return -1; }   // (le grappin enrayé se voit : il attend)
+      if (plan) { if (S.t < plan) return -1; plan = null; prochain = S.t + N.pas; return M.G_TIR; }
+      if (S.t < prochain || (S.acc >= 0 && !S.bal)) return -1;   // (tiré par le câble : rien à faire)
+      const dl = Math.max(2, N.jit + 1), cache = {}, es = d => cache[d] !== undefined ? cache[d] : (cache[d] = essai(S, d));
       let best = -1, bs = -Infinity;
-      const dl = Math.max(3, N.jit + 1), cache = {}, es = k => k < 0 ? -Infinity : cache[k] !== undefined ? cache[k] : (cache[k] = essai(S, k, g, N.H));
-      for (let k = 0; k <= 48; k += (k < 12 ? 2 : 4)) { const s = Math.min(es(k), k >= dl ? es(k - dl) : es(k), es(k + dl)); if (s > bs + 1) { bs = s; best = k; } }
-      const sAttente = essai(S, 999, g, N.H);   // ne rien faire du tout
-      if (sAttente > bs + 1 || best < 0) { prochain = S.t + 4; return -1; }
-      if (best > 10) { prochain = S.t + Math.min(8, best - 8); return -1; }
+      for (let d = 0; d <= 60; d += 2) { const s = Math.min(es(d), es(Math.max(0, d - dl - (d - dl) % 2)), es(d + dl + (d + dl) % 2)); if (s > bs + 1) { bs = s; best = d; } }
+      if (bs < -5e8 && S.bal) { let d = 0; const C = M.copier(S); while (d < 90 && C.bal && !((C.ph >> 4 & 63) >= 1 && (C.ph >> 4 & 63) <= 3)) { M.pas(C, -1); C.ev.length = 0; d++; } if (C.bal && d < 90) { bs = -4e8; best = d; } }   // (rien de sûr dans ce qu'il voit : il lâche par habitude, en bas vers l'avant)
+      else if (bs < -5e8) for (let d = 0; d <= 60; d += 2) { const s = es(d); if (s > bs + 1) { bs = s; best = d; } }   // (aucun instant sûr malgré ses erreurs : il vise au mieux)
+      const sAttente = essai(S, -1);   // ne rien faire du tout
+      if (best < 0 || bs < -1.5e9 || sAttente > bs + 1 && (best > 12 || bs < -5e8)) { prochain = S.t + 4; return -1; }   // (si tout finit mal dans ce qu'il voit, il attend d'en voir plus)
+      if (best > 12) { prochain = S.t + Math.min(8, best - 10); return -1; }
       let e = best; if (N.jit) e += Math.round((r() * 2 - 1) * N.jit); if (N.err && r() < N.err) e += Math.round((r() * 2 - 1) * (N.dist || 18)); e = Math.max(0, e);
-      if (e === 0) { prochain = S.t + N.pas; return g; }
-      plan = { t: S.t + e, g }; return -1;
+      if (e === 0) { prochain = S.t + N.pas; return M.G_TIR; }
+      plan = S.t + e; return -1;
     };
   }
   /** une course complète simulée (sans dessin) : { m, duree, gestes (ce que l'appli enverrait), pertes: [instant de chaque vie perdue, s] } */
-  function simuler(niv, graine, maxS) {
-    const S = M.nouvelle(), p = pilote(niv, graine), G = [], pertes = [];
+  function simuler(niv, graine, maxS, etage) {
+    const S = M.nouvelle(etage), p = pilote(niv, graine), G = [], pertes = [];
     while (!S.fin && S.t < (maxS || 600) * 60) { const g = p(S); if (g >= 0) G.push([S.t + 1, g]); const v = S.vies; M.pas(S, g); if (S.vies < v) pertes.push(+(S.t / 60).toFixed(2)); S.ev.length = 0; }
     if (!S.fin) M.pas(S, -1); G.push([S.t, M.G_FIN]);
     return Object.assign(M.bilan(S), { gestes: M.coderGestes(G), pertes });
@@ -537,30 +598,40 @@ function vsGrpMoteur_() {
   function intro() {
     const J = JEU, C = (window.MJ && MJ.courant && MJ.courant.type === "grappin" && MJ.courant) || window.__GRP_C || null, K = (C && C.contenu) || {}, ap = !!window.__GRP_SANS_ENVOI;
     const rec = +lire(CLE_RECORD) || 0, el = J.o.querySelector(".grp-intro"), pal = PALIER();
+    if (J.etageChoisi === undefined) J.etageChoisi = Math.min(M.ETAGES, pal);
     el.innerHTML = '<div class="grp-carte"><b class="grp-titre">' + esc2((K.ico || "🪝") + " " + (K.titre || "Le grappin")) + "</b>" + (K.accroche ? "<p>" + esc2(K.accroche) + "</p>" : "") +
-      '<p class="grp-geste">☝️ Touche l\'écran : ton grappin file vers l\'anneau qui brille et t\'y emporte.</p>' +
-      '<p class="grp-base">🏃 Sur les toits, tu cours tout seul. D\'anneau en anneau, ne tombe pas dans la rue !</p>' +
+      '<p class="grp-geste">☝️ Touche quand un anneau brille : ton grappin y file et tu t\'y balances. Touche encore quand le suivant brille ✨ : tu lâches et tu files.</p>' +
+      '<p class="grp-base">🙅 Taper sans arrêt enraye le grappin : une touche, au bon moment.</p>' +
       '<p class="grp-base">❤️ 3 vies. Ça accélère, et la ville garde des surprises : Titans, gaz, vent, le grand Mur, anneaux rouillés…</p>' +
       '<p class="grp-base">🗺️ Le même parcours pour tout le monde : à toi de l\'apprendre.</p>' +
       (pal ? '<p class="grp-pal">🧱 ' + (pal >= 4 ? "Le Mur est réparé : bravo à tous ! Les toits restent ouverts pour l'honneur." : "Déjà " + pluriel(pal, "pan") + " du Mur réparé" + (pal > 1 ? "s" : "") + " sur 4.") + "</p>" : "") +
+      (ap ? '<div class="grp-etages"><span>Aperçu · choisis l\'étage :</span>' + ETAGE_LIB.map((t, e) => '<button type="button" data-e="' + e + '"' + (e === J.etageChoisi ? ' class="on"' : "") + ">" + t + "</button>").join("") + "</div>" : "") +
+      '<p class="grp-durci"' + (etageDe(J) ? "" : " hidden") + ">" + durci(etageDe(J)) + "</p>" +
       (K.regle && K.regle.length ? "<details class=\"grp-plus\"><summary>📖 Toute la règle</summary><ul>" + K.regle.map(l => "<li>" + esc2(l) + "</li>").join("") + "</ul></details>" : "") +
       "<small>" + (rec ? "🏆 Ta plus longue course du mois : " + mille(rec) + " m" : "Première course du mois") + (ap ? " · aperçu : rien n'est envoyé" : "") + "</small>" +
       '<button type="button" class="grp-go">🪝 Partir</button></div>';
     el.classList.add("on"); J.etat = "intro";
     el.querySelector(".grp-go").addEventListener("click", () => { el.classList.remove("on"); demarrer(); });
+    el.querySelectorAll(".grp-etages button").forEach(b => b.addEventListener("click", () => { J.etageChoisi = +b.dataset.e;
+      el.querySelectorAll(".grp-etages button").forEach(x => x.classList.toggle("on", x === b)); const d = el.querySelector(".grp-durci"); d.hidden = !J.etageChoisi; d.textContent = durci(J.etageChoisi); }));
   }
+  /* les étages : le parcours ne change pas, il se DURCIT à chaque palier commun atteint (fixé par le serveur au départ ; l'aperçu admin choisit) */
+  const ETAGE_LIB = ["Départ (aucun palier)", "1er palier", "2e palier", "3e palier", "4e palier"];
+  const etageDe = J => window.__GRP_SANS_ENVOI ? Math.min(M.ETAGES, J.etageChoisi || 0) : Math.min(M.ETAGES, PALIER());
+  const durci = e => "🔥 Le parcours s'est durci (palier " + e + " atteint)";
   function moisCourant() { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; }
   function demarrer() {
     const J = JEU; J.palier = PALIER(); if (J.palierLoin !== J.palier) { delete J.couches.loin; J.palierLoin = J.palier; }
-    J.S = M.nouvelle(); J.px = J.S.x; J.py = J.S.y;
+    J.etage = etageDe(J); J.S = M.nouvelle(J.etage); J.px = J.S.x; J.py = J.S.y;
     J.etat = "jeu"; J.acc = 0; J.dernier = 0; J.gR = J.gJ = 0; J.pause = false; J.attendDoigt = false; J.o.classList.remove("en-pause");
     J.moisDepart = moisCourant(); J.S.mois = J.moisDepart; J.envoye = false; J.file = []; J.gestes = []; J.test = false; J.vu = {}; J.flash = 0; J.secousse = 0; J.flots = []; J.msgFile = []; J.chutes = {};
     J.record = +lire(CLE_RECORD) || 0; J.recordPasse = false; J.borne = 100; J.camX = J.S.x / FX; J.camY = 0; J.tirT = 0; J.rateT = 0; J.rates = 0; J.ventV = 0; J.posee = 0;
     for (const p of J.parts) p.v = 0;
     maj(true);
     message("☝️ Touche l'écran<small>ton grappin file vers l'anneau qui brille</small>", 4); J.msgImp = true; J.msgDebut = true;
+    if (J.etage) J.msgFile.push([durci(J.etage) + "<small>Le même parcours, en plus dur</small>", 3]);
     if (!window.__GRP_SANS_ENVOI) { const S = J.S;   // le jeton de départ : le serveur note SON heure (une course ne peut pas durer plus que le temps écoulé)
-      S.depart = (async () => { try { const r = typeof posterAdmin === "function" ? await posterAdmin({ action: "grappin", op: "debut" }, 15000) : null; return r && r.ok && r.jeton ? { ok: true, jeton: r.jeton } : { ok: false, message: r && r.erreur !== "reseau" && r.message || "" }; } catch (e) { return { ok: false, message: "" }; } })();
+      S.depart = (async () => { try { const r = typeof posterAdmin === "function" ? await posterAdmin({ action: "grappin", op: "debut", etage: J.etage }, 15000) : null; return r && r.ok && r.jeton ? { ok: true, jeton: r.jeton } : { ok: false, message: r && r.erreur !== "reseau" && r.message || "" }; } catch (e) { return { ok: false, message: "" }; } })();
       S.depart.then(d => { if (JEU !== J || J.S !== S) return; if (d.ok) S.jeton = d.jeton;
         if (!d.ok && J.etat === "jeu") message("⚠️ " + (d.message ? esc2(d.message) + " Cette course se joue, mais elle ne comptera pas." : "Le départ n'a pas pu être noté (pas de réseau ?) : cette course se joue, mais elle ne comptera pas."), 4); }); }
   }
@@ -625,10 +696,10 @@ function vsGrpMoteur_() {
   function nouveautes(J, S) {
     const V = J.vu, x = S.x, devant = x + VUE_AV * FX;
     if (!V.titan) { const i = M.depuis(M.P.titans, x, "x"); if (i < M.P.titans.length && M.P.titans[i].x < devant) { V.titan = 1; annoncer(J, "😮 Un Titan dans la rue !<small>Ne le touche pas : passe par-dessus sa tête</small>", 3.4); } }
-    if (!V.gaz && x >= (M.D_GAZ - 60) * FX) { V.gaz = 1; J.o.querySelector(".grp-gaz").classList.remove("off"); annoncer(J, "⛽ Le gaz !<small>Chaque tir en coûte, même raté. Les bonbonnes bleues, pendues aux anneaux, le remplissent</small>", 4); }
+    if (!V.gaz && x >= (M.D_GAZ - 60) * FX) { V.gaz = 1; J.o.querySelector(".grp-gaz").classList.remove("off"); annoncer(J, "⛽ Le gaz !<small>Chaque tir en coûte, sauf si tu lâches au bon moment ✨. Les bonbonnes bleues le remplissent</small>", 4); }
     if (!V.vent) { const v = M.vent(S); if (v) { V.vent = 1; annoncer(J, v < 0 ? "💨 Vent de face !<small>En l'air, il te freine : vise un peu plus tôt</small>" : "💨 Vent dans le dos !<small>En l'air, il te pousse en avant</small>", 3.4); } }
     if (!V.mur && M.P.mur) { const i = M.P.toits.findIndex(T => T.k === 2); if (i >= 0 && M.P.toits[i].x0 - 800 * FX < devant) { V.mur = 1; annoncer(J, "🧱 Le grand Mur !<small>Grimpe l'échafaudage d'anneau en anneau jusqu'en haut</small>", 4); } }
-    if (!V.casse) { const i = M.depuis(M.P.acc, x, "x"); for (let k = i; k < M.P.acc.length && M.P.acc[k].x < devant; k++) if (M.P.acc[k].c === 1) { V.casse = 1; annoncer(J, "⚠️ Anneaux rouillés !<small>Ils cassent vite : touche tout de suite pour le suivant</small>", 3.6); break; } }
+    if (!V.casse) { const i = M.depuis(M.P.acc, x, "x"); for (let k = i; k < M.P.acc.length && M.P.acc[k].x < devant; k++) if (M.rouille(S, M.P.acc[k])) { V.casse = 1; annoncer(J, "⚠️ Anneaux rouillés !<small>Ils cassent vite : touche tout de suite pour le suivant</small>", 3.6); break; } }
     if (!V.vite && x >= (M.D_VITE + 10000) * FX) { V.vite = 1; annoncer(J, "⚡ Ça accélère !<small>Tiens bon…</small>", 2.4); }
     const m = M.metres(S);
     if (m >= J.borne) { flot(J, mille(J.borne) + " m", S.x / FX + 40, S.y / FX - 60, "#FFE7A0", true); J.borne = (Math.floor(m / 100) + 1) * 100; }
@@ -638,11 +709,15 @@ function vsGrpMoteur_() {
     const E = S.ev, X = () => S.x / FX, Y = () => S.y / FX;
     for (let i = 0; i < E.length; i++) {
       const k = E[i], a = k.split(":"), ty = a[0];
-      if (ty === "accroche") { const A = M.P.acc[+a[1]]; J.tirT = .1; J.tirDe = [X(), Y()]; if (J.son) { J.son.tir(); J.son.accroche(); } if (A) eclats(J, A.x / FX, A.y / FX, "#FFE7A0", 6, 70);
+      if (ty === "passe" && !J.vu.bal1) { J.vu.bal1 = 1; annoncer(J, "🔄 Tu te balances !<small>Touche quand le prochain anneau brille ✨ : tu lâches et tu files</small>", 3.2); }
+      else if (ty === "lache" && a[1] === "touche") { const q = +a[2]; if (M.bonMoment(q)) { flot(J, "✨", X() + 10, Y() - 50, "#FFF2B0", true); J.pile = (J.pile || 0) + 1; }
+        else if (q > 16 && q < 48 && !J.vu.recul1) { J.vu.recul1 = 1; astuce("↩️ Lâché à reculons !<small>Lâche quand tu pars vers l'avant</small>", 2); } }
+      else if (ty === "enraye" && !J.vu.enr1) { J.vu.enr1 = 1; astuce("🔧 Grappin enrayé !<small>Arrête de taper : une seule touche, quand un anneau brille</small>", 2.4); }
+      else if (ty === "accroche") { const A = M.P.acc[+a[1]]; if (a[2] === "1" && S.x >= M.D_GAZ * FX) flot(J, "⛽ gratuit", X() + 34, Y() - 70, "#B8F0FF"); J.tirT = .1; J.tirDe = [X(), Y()]; if (J.son) { J.son.tir(); J.son.accroche(); } if (A) eclats(J, A.x / FX, A.y / FX, "#FFE7A0", 6, 70);
         if (S.x >= M.D_GAZ * FX) eclats(J, X() - 6, Y() - 22, "rgba(230,240,255,.8)", 4, 40); J.rates = 0; }
       else if (ty === "rate") { if (J.son) J.son.rate(); J.rateT = .24; const gaz = S.x >= M.D_GAZ * FX; if (gaz) flot(J, "−⛽", X() + 30, Y() - 64, "#FF9A8A");
         if (++J.rates >= 2 || (gaz && !J.vu.rate1)) { J.vu.rate1 = 1; astuce("Raté : aucun anneau ne brillait" + (gaz ? " (−⛽)" : "") + "<small>Touche quand un anneau brille en jaune</small>", 1.8); } }
-      else if (ty === "vide") { if (J.son) J.son.vide(); astuce("⛽ Plus de gaz !<small>Attrape une bonbonne bleue, ou cours sur un toit : il revient doucement</small>", 2.4); }
+      else if (ty === "vide") { if (J.son) J.son.vide(); astuce(S.x >= M.D_FIN * FX ? "⛽ Plus de gaz !<small>Au bout de la ville, plus rien pour le remplir : tiens le plus loin possible</small>" : "⛽ Plus de gaz !<small>Attrape une bonbonne bleue, ou cours sur un toit : il revient doucement</small>", 2.4); }
       else if (ty === "bonbonne") { const B = M.P.bonb[+a[1]]; if (J.son) J.son.bonbonne(); if (B) { eclats(J, B.x / FX, B.y / FX, "#8CD0F0", 10, 110); flot(J, "+⛽", B.x / FX, B.y / FX - 20, "#B8F0FF"); } vibrer(10); }
       else if (ty === "casse") { const A = M.P.acc[+a[1]]; if (J.son) J.son.casse(); if (A) { J.chutes[A.id] = 0; eclats(J, A.x / FX, A.y / FX, "#B5582A", 10, 90, 300); } vibrer(25);
         if (!J.vu.casse1) { J.vu.casse1 = 1; astuce("💥 L'anneau a cassé !<small>Touche vite pour le suivant</small>", 1.8); } }
@@ -667,7 +742,8 @@ function vsGrpMoteur_() {
   function finir() {
     const J = JEU, S = J.S; J.etat = "fin"; J.file = [];
     const n = M.metres(S), ancien = +lire(CLE_RECORD) || 0, apercu = !!window.__GRP_SANS_ENVOI, record = n > ancien; if (record && !J.test && !apercu) ecrire(CLE_RECORD, String(n));
-    message('<span class="grp-k">' + (S.fin ? "💥 Plus de vies" : "🏁 Course arrêtée") + '</span><b class="grp-n">🪝 ' + mille(n) + ' m</b><span>⏱ ' + duree(S.t * PAS) + " · 🎯 " + pluriel(S.tirs, "anneau") + (S.bonbonnes ? " · ⛽ " + pluriel(S.bonbonnes, "bonbonne") : "") + "</span>" +
+    message('<span class="grp-k">' + (S.fin ? "💥 Plus de vies" : "🏁 Course arrêtée") + '</span><b class="grp-n">🪝 ' + mille(n) + ' m</b><span>⏱ ' + duree(S.t * PAS) + " · 🎯 " + pluriel(S.tirs, "anneau") + " · ✨ " + S.parfaits + " pile au bon moment" + (S.bonbonnes ? " · ⛽ " + pluriel(S.bonbonnes, "bonbonne") : "") + "</span>" +
+      (S.e ? "<span>🔥 Parcours durci : palier " + S.e + "</span>" : "") +
       "<span>" + (record ? (ancien ? "🏆 Nouveau record ! (avant : " + mille(ancien) + " m)" : "🏁 Ta première course") : "Record du mois : " + mille(ancien) + " m") + "</span>" +
       '<small class="grp-env">' + (apercu ? "Aperçu : cette course n'est envoyée nulle part." : "⏳ Envoi de ta course…") + "</small>" +
       '<span class="grp-bts"><button type="button" class="grp-rejouer">↻ Rejouer</button><button type="button" class="grp-fermer">Fermer</button></span>', 999, true);
@@ -759,11 +835,12 @@ function vsGrpMoteur_() {
     if (J.ventV > .02 && !J.reduit) { const dir = vv ? Math.sign(vv) : (J.ventD || -1); J.ventD = dir; g.strokeStyle = "rgba(255,246,230," + (.5 * J.ventV).toFixed(2) + ")"; g.lineWidth = 1.6; g.beginPath();
       for (let k = 0; k < 14; k++) { const yy = Y0 + 60 + ((k * 97) % Math.max(60, vh - 120)), sp = 260 + (k % 4) * 90, xx = X0 + ((((dir > 0 ? 1 : -1) * ts * sp + k * 173) % (X1 - X0 + 200)) + (X1 - X0 + 200)) % (X1 - X0 + 200) - 100; g.moveTo(xx, yy); g.lineTo(xx - dir * (30 + (k % 3) * 14), yy); } g.stroke(); }
     // les anneaux (celui qui brille = là où file le grappin), les bonbonnes, les anneaux cassés qui tombent
-    const ci = J.etat === "jeu" && !S.fin ? M.cible(S) : -1;
+    // (l'anneau brille quand une touche y mène : pendant le balancement, seulement au bon moment ✨ ; rien ne brille tant que le grappin est enrayé)
+    const enr = S.t < S.enraye, bonM = S.bal && M.bonMoment(S.ph >> 4 & 63), ci = J.etat === "jeu" && !S.fin && !enr && (!S.bal || bonM) && !(S.acc >= 0 && !S.bal) ? M.cible(S) : -1;
     for (let i = ia; i < P.acc.length && P.acc[i].x / FX < X1 + 40; i++) { const A = P.acc[i], ax = A.x / FX, ay = A.y / FX;
       if (S.casses[A.id] !== undefined && S.casses[A.id] >= 0) { const t = J.chutes[A.id]; if (t === undefined || t > 1.2) continue; J.chutes[A.id] = t + dt; g.globalAlpha = Math.max(0, 1 - t); g.drawImage(img(J, "a1"), ax - 12, ay - 12 + t * t * 400, 24, 24); g.globalAlpha = 1; continue; }
       if (A.id === ci) { const p = J.reduit ? 1 : .85 + .15 * Math.sin(ts * 9); g.globalAlpha = p; g.drawImage(img(J, "halo"), ax - 26, ay - 26, 52, 52); g.globalAlpha = 1; g.drawImage(img(J, "a2"), ax - 14, ay - 14, 28, 28); }
-      else g.drawImage(img(J, A.c === 1 ? "a1" : "a0"), ax - 12, ay - 12, 24, 24); }
+      else g.drawImage(img(J, M.rouille(S, A) ? "a1" : "a0"), ax - 12, ay - 12, 24, 24); }
     for (let i = M.depuis(P.bonb, (X0 - 30) * FX, "x"); i < P.bonb.length && P.bonb[i].x / FX < X1 + 30; i++) { const B = P.bonb[i]; if (S.pris[B.id]) continue; const b = J.reduit ? 0 : Math.sin(ts * 3 + B.id) * 1.5;
       g.drawImage(img(J, "bonb"), B.x / FX - 10 + b, B.y / FX - 20, 20, 30); }
     // le câble : de la main du coursier à son anneau (il file en 0,1 s quand on vient de toucher)
@@ -777,8 +854,10 @@ function vsGrpMoteur_() {
     // le coursier (il clignote après une chute) : il court, il est tiré par le câble (penché vers l'anneau), il vole
     if (!(S.inv > 0 && Math.floor(S.inv / 5) % 2) || J.reduit) {
       let pose = S.inv > 40 ? P_AIE : S.acc >= 0 ? P_TIRE : S.sol ? (S.fin ? 0 : Math.floor(S.x / (FX * 22)) % 4) : P_VOL, ang = 0;
-      if (pose === P_TIRE) { const A = P.acc[S.acc]; ang = clamp(Math.atan2(A.y / FX - hy, A.x / FX - hx) * .45, -.7, .5); } else if (pose === P_VOL) ang = clamp(S.vy / 400, -.3, .4);
-      g.save(); g.translate(hx, hy); if (ang) g.rotate(ang); g.drawImage(img(J, "c" + pose), -22, -48, 48, 52); g.restore(); }
+      if (pose === P_TIRE) { const A = P.acc[S.acc]; ang = S.bal ? clamp(Math.atan2(A.x / FX - hx, hy - A.y / FX), -1.2, 1.2) : clamp(Math.atan2(A.y / FX - hy, A.x / FX - hx) * .45, -.7, .5); } else if (pose === P_VOL) ang = clamp(S.vy / 400, -.3, .4);
+      if (bonM && !S.fin) { g.globalAlpha = J.reduit ? .9 : .75 + .25 * Math.sin(ts * 14); g.drawImage(img(J, "halo"), hx - 30, hy - 56, 60, 60); g.globalAlpha = 1; }   // ✨ c'est le moment de lâcher
+      g.save(); g.translate(hx, hy); if (ang) g.rotate(ang); g.drawImage(img(J, "c" + pose), -22, -48, 48, 52); g.restore();
+      if (enr && J.etat === "jeu" && !S.fin) { g.font = "900 18px system-ui,sans-serif"; g.textAlign = "center"; g.lineJoin = "round"; g.lineWidth = 4; g.strokeStyle = "rgba(20,14,24,.85)"; g.strokeText("🔧", hx + 22, hy - 58); g.fillStyle = "#FF8A7A"; g.fillText("🔧", hx + 22, hy - 58); } }   // le grappin enrayé
     // les éclats
     for (const q of J.parts) { if (q.v <= 0) continue; g.globalAlpha = Math.min(1, q.v * 2); g.fillStyle = q.c; g.fillRect(q.x - q.r, q.y - q.r, 2 * q.r, 2 * q.r); }
     g.globalAlpha = 1;
@@ -819,7 +898,10 @@ function vsGrpMoteur_() {
       ".grp-titre{font:800 26px/1.15 Georgia,'Times New Roman',serif;color:#FFB15A;letter-spacing:.02em}.grp-carte p{margin:0;color:#F2E2D2;font:500 14px/1.4 system-ui,sans-serif}" +
       ".grp-carte ul{margin:0;padding:0 0 0 18px;text-align:left;display:grid;gap:6px;font:500 13.5px/1.4 system-ui,sans-serif;color:#F2E2D2}" +
       ".grp-base{font:600 13.5px/1.4 system-ui,sans-serif!important;color:#FFF6EA!important}.grp-pal{font:700 13.5px/1.4 system-ui,sans-serif!important;color:#FFC857!important}.grp-plus{text-align:left;color:#F2E2D2;font:500 13px/1.4 system-ui,sans-serif;align-self:stretch}.grp-plus summary{cursor:pointer;font-weight:700;min-height:28px}" +
-      ".grp-carte small{color:#E2D0C2;font:600 12.5px/1.35 system-ui,sans-serif}.grp-geste{font:700 15px/1.4 system-ui,sans-serif!important;color:#FFD27A!important}" +
+      ".grp-carte small{color:#E2D0C2;font:600 12.5px/1.35 system-ui,sans-serif}.grp-durci{font:800 14px/1.35 system-ui,sans-serif!important;color:#FF9A5A!important}" +
+      ".grp-etages{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:2px 0}.grp-etages span{width:100%;color:#E2D0C2;font:700 12.5px/1.3 system-ui,sans-serif}" +
+      ".grp-etages button{min-height:36px;padding:6px 10px;border-radius:10px;border:1px solid #8A5A4A;background:#2E2234;color:#FFF6EA;font:700 13px/1.2 system-ui,sans-serif}.grp-etages button.on{background:#FF9A5A;border-color:#C9602A;color:#2A1205}" +
+      ".grp-geste{font:700 15px/1.4 system-ui,sans-serif!important;color:#FFD27A!important}" +
       ".grp-tourne{position:absolute;inset:0;z-index:8;display:none;align-items:center;justify-content:center;text-align:center;padding:20px;background:rgba(20,16,30,.96);font:800 20px/1.3 system-ui,sans-serif;color:#FFF6EA}" +
       "@media (orientation:landscape) and (pointer:coarse) and (max-height:560px){.grp-tourne{display:flex}}" +
       "@media (max-width:374px){.grp-hud{gap:4px;font-size:12.5px}.grp-hud>span{padding:6px 6px}.grp-jauge{width:38px}}body.grp-ouvert>*:not(.grp-ov){visibility:hidden;content-visibility:hidden}@media (prefers-reduced-motion:reduce){.grp-msg{transition:none}}";
@@ -831,7 +913,7 @@ function vsGrpMoteur_() {
   if (!(typeof navigator !== "undefined" && navigator.webdriver)) return;
   window.__GRP = () => JEU;
   window.__GRP_MOTEUR = M;
-  window.__GRP_SIM = (niv, graine, maxS) => simuler(niv, graine, maxS);
+  window.__GRP_SIM = (niv, graine, maxS, etage) => simuler(niv, graine, maxS, etage);
   window.__GRP_PILOTE = (niv, graine) => { if (JEU) { JEU.auto = niv ? pilote(niv, graine) : null; JEU.sansGarde = !!niv; } };
   window.__GRP_NIVEAUX = NIVEAUX;
   /** saute au temps « sec » (pilote « exact », course marquée « de test » : jamais envoyée) ; les bulles déjà passées ne reviennent pas */

@@ -3369,9 +3369,9 @@ function htmlLegendes(apercu, noms, moi, part) {   // part : "jeux" = les Légen
 '<div class="lg-l">' + cRoi + cRoiFa + (tkOk ? ticket : "") + (nouv ? cJeux() : "") + "</div></section>"; }
   return '<section class="vit" id="vit-legendes"><h3 class="vit-h">💎 Les Légendes <small>un seul gagnant au monde, pour toujours</small></h3>' +
     '<p class="info">Des objets uniques : une fois gagnés, plus personne ne pourra les avoir.' + (nouv ? " Leur récompense reste <b>floue</b> jusqu'à ce qu'un pilote la gagne." : "") + (sepa ? " Celles des jeux (🎅 Roi de Noël" + (nouv ? ", 🎩 Grand Chelem, 🕵️ Détective, 🗺️ Explorateur, ⭐ Perfection, 🏆 Coupe reforgée" : "") + (tkOk ? ", 🎫 Ticket d'or" : "") + ") sont dans 🎮 Jeux › 🎖️ Butin." : "") + '</p><div class="lg-l">' +
-    carte("million", "👑", "Premier millionnaire", "le premier du groupe à atteindre 1 000 000 € de patrimoine financier", GAINS_MILLION, pm ? pm.nom : null, pm ? "pour toujours" : "") +
+    carte("million", "👑", "Premier millionnaire", "le premier du groupe à atteindre 1 000 000 € de patrimoine financier", GAINS_MILLION, pm ? pm.nom : null, pm ? "pour toujours" : "", "", htmlGainLegende(GAINS_MILLION, !!pm, moi).replace(" lg-flou", " lg-flou lg-tres-flou")) +   /* 09/12 (Théo) : ce qui est à gagner se voit, mais TRÈS flou */
     carte("champion", "🌿", "Premier champion", "remporter la première saison complète", gainsSecret(CHAMPION_EX), ch ? ch.nom : null, ch ? moisLong(ch.k) : "",
-      champions.length ? '<span class="lg-x">🏆 ' + champions.map(c => "Saison " + numeroSaison(c.y) + " : " + esc(c.nom)).join(" · ") + "</span>" : "") +
+      champions.length ? '<span class="lg-x">🏆 ' + champions.map(c => "Saison " + numeroSaison(c.y) + " : " + esc(c.nom)).join(" · ") + "</span>" : "", htmlGainLegende(gainsSecret(CHAMPION_EX), !!ch, moi)) +   /* 09/12 (Théo) : sa récompense aussi, floue */
     (nouv ? cBourse() : "") +
     (sepa ? "" : (ticketVisible() ? ticket : "") + (nouv ? cJeux() : "")) +   /* v22.14 (Théo, 04/12) : le ticket caché aux joueurs avant le mois de la 🍫 Chocolaterie */
     "</div></section>";

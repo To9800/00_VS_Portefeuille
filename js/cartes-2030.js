@@ -366,16 +366,18 @@
     K.depart();
     // ---- LA COUCHE VIVANTE
     // la fumée qui monte des huttes
-    HUT.forEach(([x, y], i) => { for (let j = 0; j < 2; j++) a.push(`<circle cx="${x}" cy="${f(y - 4)}" r="${9 + j * 3}" fill="#F4F4F8" opacity="${K.anime ? 0 : .4}">${K.anime ? `<animateTransform attributeName="transform" type="translate" values="0 0;${12 + j * 6} -70" dur="4s" begin="${(i * .7 + j * 2).toFixed(1)}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;.6;0" dur="4s" begin="${(i * .7 + j * 2).toFixed(1)}s" repeatCount="indefinite"/>` : ""}</circle>`); });
+    // (allégée le 09/12/2026 pour la fluidité ×4 : une bouffée de fumée sur trois huttes, trois bulles, les trois flammes d'un seul mouvement, moins d'étincelles)
+    // la fumée qui monte des huttes
+    HUT.filter((_, i) => i % 2 === 0).forEach(([x, y], i) => a.push(`<circle cx="${x}" cy="${f(y - 4)}" r="10" fill="#F4F4F8" opacity="${K.anime ? 0 : .4}">${K.anime ? `<animateTransform attributeName="transform" type="translate" values="0 0;14 -64" dur="4.4s" begin="${(i * 1.4).toFixed(1)}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;.6;0" dur="4.4s" begin="${(i * 1.4).toFixed(1)}s" repeatCount="indefinite"/>` : ""}</circle>`));
     // les bulles du chaudron
-    for (let i = 0; i < 5; i++) a.push(`<circle cx="${CX - 30 + i * 15}" cy="${CY - 36}" r="${4 + i % 3}" fill="#9AF08A" stroke="#2A6A1E" stroke-width="1.4" opacity="${K.anime ? 0 : .9}">${K.anime ? `<animateTransform attributeName="transform" type="translate" values="0 0;${(i - 2) * 3} -30" dur="1.6s" begin="${(i * .3).toFixed(1)}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0" dur="1.6s" begin="${(i * .3).toFixed(1)}s" repeatCount="indefinite"/>` : ""}</circle>`);
-    // les flammes sous le chaudron
-    [[-14, "#FF6A1A"], [0, "#FFB21A"], [14, "#FF6A1A"]].forEach(([u, c], i) => a.push(palpite(K, CX + u, CY + 26, `<path d="M-9 0Q-10 -16 0 -30Q10 -16 9 0Z" fill="${c}"/>`, "1 1;1 1.35;1 1", .5 + i * .1, i * .15)));
+    for (let i = 0; i < 3; i++) a.push(`<circle cx="${CX - 24 + i * 24}" cy="${CY - 36}" r="${4 + i % 2}" fill="#9AF08A" stroke="#2A6A1E" stroke-width="1.4" opacity="${K.anime ? 0 : .9}">${K.anime ? `<animateTransform attributeName="transform" type="translate" values="0 0;${(i - 1) * 3} -28" dur="1.8s" begin="${(i * .6).toFixed(1)}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0" dur="1.8s" begin="${(i * .6).toFixed(1)}s" repeatCount="indefinite"/>` : ""}</circle>`);
+    // les flammes sous le chaudron (un seul mouvement pour les trois)
+    a.push(palpite(K, CX, CY + 26, [[-14, "#FF6A1A"], [14, "#FF6A1A"], [0, "#FFB21A"]].map(([u, c]) => `<path d="M${u - 9} 0Q${u - 10} -16 ${u} -30Q${u + 10} -16 ${u + 9} 0Z" fill="${c}"/>`).join(""), "1 1;1 1.3;1 1", .6, 0));
     // les oiseaux qui passent
     { const o = (x, y) => `<path d="M${x - 10} ${y}q5 -6 10 0q5 -6 10 0" fill="none" stroke="#2A3A4A" stroke-width="2.4" stroke-linecap="round"/>`; a.push(glisse(K, o(300, 150) + o(326, 138) + o(344, 158), "-400 20;900 -30", 26)); }
     // le poisson qui saute dans la rivière
     a.push(`<g transform="translate(240 668)"><g>${K.anime ? `<animateTransform attributeName="transform" type="translate" values="0 0;30 -46;60 0;60 0" keyTimes="0;.15;.3;1" dur="5s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;.02;.28;.3;1" dur="5s" repeatCount="indefinite"/>` : ""}<path d="M-14 0q14 -10 26 0q-12 10 -26 0zM12 0l8 -6v12z" fill="#F2A43A" stroke="${INK}" stroke-width="1.6" opacity="${K.anime ? 1 : 0}"/></g></g>`);
-    K.particules(8, "#FFF6B0", 2, "scintille");
+    K.particules(4, "#FFF6B0", 2, "scintille");
     const RES = K.fin(`<rect width="${W}" height="${H}" fill="url(#ga-ciel)"/>`, "#FFE0A0", .05); RES.portraits = PORTR; RES.couleur = "#8ED0F8"; return RES;
   }
 
@@ -928,8 +930,9 @@
      Une seule scène : le ciel et ses nuages en briques, le soleil à picots ; sur la grande plaque verte à picots, le château
      de briques grises et ses tours, les sapins en cônes empilés, la maison à toit rouge, la grue qui monte une brique,
      l'arc-en-ciel de briques ; devant, cinq grosses briques aux couleurs des pilotes : sur chacune, un pilote (portrait).
-     La piste est faite de plaques grises lisses, bordées de jaune. Vivant : la brique qui tombe et s'emboîte, le crochet de
-     la grue qui se balance, les drapeaux, les nuages qui glissent, l'avion de briques, les picots qui brillent.
+     La piste est faite de plaques grises lisses, bordées de jaune. Vivant : la brique qui tombe et s'emboîte, le chariot de la grue
+     qui roule et son crochet qui se balance, le petit train de briques qui fait le tour, deux petits bonshommes en briques (l'un salue,
+     l'autre sautille ; un troisième pousse sa brouette), les drapeaux, les nuages qui glissent, l'avion de briques, les picots qui brillent.
      ===================================================================== */
   function peindreBriques(T, Z, def) {
     const K = kit(T, def, 3012, "br-"), { s, a, r, f, W, H } = K, INK = "#1A1A22", SOL = 500;
@@ -981,8 +984,27 @@
     K.route([[INK, 44, ` opacity=".35" filter="url(#br-flou)"`], ["#FFD43B", 38], [INK, 32], ["#8A94A0", 30], ["#9AA4B0", 18], ["#FFFFFF", 2, ` stroke-dasharray="8 16" opacity=".7"`]]);
     K.depart();
     // ---- LA COUCHE VIVANTE
-    // le crochet de la grue qui se balance, avec sa brique
-    a.push(tourne(K, GX + 94, GT + 14, `<path d="M0 0V96" stroke="${INK}" stroke-width="2.4"/><path d="M-6 96h12l-6 10z" fill="#6A6A72" stroke="${INK}" stroke-width="1.6"/>${brique(-26, 116, 52, 26, "#3A8AE8", 2)}`, "-6;6;-6", 4));
+    // le chariot de la grue qui roule doucement le long de la flèche, et son crochet qui se balance, avec sa brique
+    a.push(glisse(K, `<rect x="${GX + 82}" y="${GT + 2}" width="24" height="14" rx="2" fill="#E8302A" stroke="${INK}" stroke-width="1.8"/>` +
+      tourne(K, GX + 94, GT + 14, `<path d="M0 0V96" stroke="${INK}" stroke-width="2.4"/><path d="M-6 96h12l-6 10z" fill="#6A6A72" stroke="${INK}" stroke-width="1.6"/>${brique(-26, 116, 52, 26, "#3A8AE8", 2)}`, "-6;6;-6", 4), "0 0;-56 0;-56 0;0 0;0 0", 12));
+    // LE PETIT TRAIN DE BRIQUES qui fait le tour sur la piste (vu de dessus, comme les voitures : la locomotive et ses deux wagons à picots)
+    { const picots = (x0, y0, nx, ny, c) => { let g = ""; for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) g += `<circle cx="${f(x0 + i * 7)}" cy="${f(y0 + j * 7)}" r="2.4" fill="${mixHex(c, "#FFFFFF", .3)}" stroke="${mixHex(c, "#000000", .35)}" stroke-width=".8"/>`; return g; };
+      const loco = `<rect x="-16" y="-8" width="32" height="16" rx="2" fill="#E8302A" stroke="${INK}" stroke-width="1.6"/><rect x="-16" y="-8" width="12" height="16" rx="2" fill="#3A8AE8" stroke="${INK}" stroke-width="1.6"/>` +
+        picots(-13, -3.5, 2, 2, "#3A8AE8") + picots(-.5, -3.5, 2, 2, "#E8302A") + `<circle cx="11" cy="0" r="4.4" fill="#2A2A30" stroke="${INK}" stroke-width="1.2"/><path d="M16 -7L21 0L16 7Z" fill="#FFD43B" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/>`;
+      const wagon = c => `<rect x="-12" y="-7" width="24" height="14" rx="2" fill="${c}" stroke="${INK}" stroke-width="1.6"/>` + picots(-7, -3.5, 3, 2, c) + `<path d="M12 0H17" stroke="${INK}" stroke-width="2"/>`;
+      [[loco, .8], [wagon("#FFD43B"), .4], [wagon("#3ABF4A"), 0]].forEach(([g, d]) => a.push(K.surPiste(.03 + d / 34, g, 34, 20 + d))); }
+    // trois petits bonshommes en briques sur la plaque : l'un salue, l'un sautille, le troisième pousse sa brouette de briques (immobile)
+    { const bonhomme = (c, chap) => `<rect x="-7" y="-14" width="14" height="14" fill="#2A4A8A" stroke="${INK}" stroke-width="1.6"/><path d="M0 -12V0" stroke="${INK}" stroke-width="1.4"/>` +
+        `<rect x="-9" y="-30" width="18" height="16" rx="1.5" fill="${c}" stroke="${INK}" stroke-width="1.6"/><rect x="-13" y="-29" width="5" height="12" rx="1.5" fill="${c}" stroke="${INK}" stroke-width="1.4"/>` +
+        `<rect x="-6" y="-42" width="12" height="12" rx="1.5" fill="#F2C8A0" stroke="${INK}" stroke-width="1.6"/><circle cx="-2.4" cy="-37" r="1.1" fill="${INK}"/><circle cx="2.4" cy="-37" r="1.1" fill="${INK}"/><path d="M-2.6 -34Q0 -32 2.6 -34" stroke="${INK}" stroke-width="1" fill="none"/>` +
+        `<rect x="-7" y="-48" width="14" height="6" rx="1" fill="${chap}" stroke="${INK}" stroke-width="1.4"/>`;
+      const bras = c => `<rect x="-2.5" y="0" width="5" height="12" rx="1.5" fill="${c}" stroke="${INK}" stroke-width="1.4"/>`;
+      // celui qui salue (à côté de la maison) : son bras droit s'agite
+      a.push(`<g transform="translate(336 ${SOL + 54}) scale(1.4)">${bonhomme("#FF8A1A", "#E8302A")}${tourne(K, 10.5, -28, bras("#FF8A1A"), "-20;-150;-120;-150;-20", 2.4)}</g>`);
+      // celui qui sautille (devant la grue)
+      a.push(`<g transform="translate(760 ${SOL + 50}) scale(1.4)">${K.anime ? `<g><animateTransform attributeName="transform" type="translate" values="0 0;0 -12;0 0;0 0" keyTimes="0;.15;.3;1" dur="1.8s" repeatCount="indefinite"/>` : "<g>"}${bonhomme("#8A4ADB", "#FFD43B")}<g transform="translate(10.5 -28)">${bras("#8A4ADB")}</g></g></g>`);
+      // celui qui pousse une brouette de briques (à gauche, près des sapins)
+      a.push(`<g transform="translate(112 ${SOL + 50}) scale(1.4)">${bonhomme("#3ABF4A", "#3A8AE8")}<g transform="translate(10.5 -28) rotate(-60)">${bras("#3ABF4A")}</g><path d="M18 -18H40L36 -6H22Z" fill="#9AA4B0" stroke="${INK}" stroke-width="1.6"/>${brique(22, -26, 14, 8, "#E8302A", 1)}<circle cx="29" cy="-3" r="4" fill="#2A2A30" stroke="${INK}" stroke-width="1.2"/></g>`); }
     // la brique qui tombe du ciel et s'emboîte sur la tour (puis recommence)
     a.push(`<g opacity="${K.anime ? 0 : 0}">${K.anime ? `<animateTransform attributeName="transform" type="translate" values="0 -200;0 0;0 0" keyTimes="0;.3;1" calcMode="spline" keySplines=".5 0 1 1;0 0 1 1" dur="5s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;1;0" keyTimes="0;.05;.3;.85;1" dur="5s" repeatCount="indefinite"/>` : ""}${brique(352, 164, 56, 22, "#FF8A1A", 2)}</g>`);
     // les drapeaux des tours

@@ -1207,6 +1207,7 @@ function majChipsAffichage() {
     if (D && k !== "ouverture") { rendreTicker(); rendreVue(vueActive()); }
   })));
 surClicAdmin("#p-enregistrer", async () => {
+  if (!$("#p-taux") || !$("#p-comp")) return;   // 📈 bloc retiré de l'admin (Théo, 09/12/2026)
   const t = lireNb($("#p-taux").value), m = $("#p-comp").value;
   if (!ok(t) || t < 0 || t > 20) { toast("Taux sans risque entre 0 et 20 %."); return; }
   const rep = await posterAdmin({ action: "parametres", tauxSansRisque: t / 100, dateComparaison: m ? m + "-01" : null });

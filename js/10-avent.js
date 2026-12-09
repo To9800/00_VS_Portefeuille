@@ -732,7 +732,7 @@ const JEUX_AVENT = {
         S.es.push(rt); S.txt = Math.round(rt) + " ms !"; G.son("go"); S.ph = "pause"; S.tm = 0; } } }
 };
 /* 🧭 (Théo, 05/12/2026) · la course d'orientation : pas un jeu 2D, une course sur la carte 3D (js/orientation.js) ; « carte » = sa case l'ouvre elle-même */
-JEUX_AVENT.orientation = { nom: "La course d'orientation", ico: "🧭", unite: "s", bas: true, chrono: true, carte: true, une: true, fmt: s => (typeof oriDuree === "function" ? oriDuree(s) : s.toFixed(1).replace(".", ",") + " s"),
+JEUX_AVENT.orientation = { nom: "La course d'orientation", ico: "🧭", unite: "s", bas: true, chrono: true, carte: true, une: true, fmt: s => (typeof oriTempsCourt === "function" ? oriTempsCourt(s, "orientation") : s.toFixed(1).replace(".", ",") + " s"),
   aide: "Six balises numérotées sur la carte 3D de l'Atelier : trouve-les dans l'ordre, le plus vite possible. Bloqué ? Au bout d'1 minute, une zone s'allume sur la carte, puis une plus petite au bout de 2 minutes." };
 aventMigrerVies();   // 02/12 : une fois par appareil (records des jeux passés aux 3 vies)
 function avNouvelleGrille(G) { const S = G.s, n = S.n; S.lim = Math.max(1.5, .53 + .03 * n * n, Math.max(.6 + .04 * n * n - .005 * Math.max(0, G.score - 45), 5 - G.score * .06 - G.t * .01)); S.reste = S.lim; S.d = Math.floor(Math.random() * n * n); S.v = [{ nezBrun: true }, { sansBois: true }, { clair: true }, { sens: true }][Math.floor(Math.random() * 4)]; }   // ✅ plancher du temps par grille selon la taille (3×3 → 8×8 : de 1,5 s à 3,2 s) pour voir, chercher et toucher ; après 45, il baisse doucement jusqu'à la limite humaine (0,25 s + 0,03 s par renne + le geste)

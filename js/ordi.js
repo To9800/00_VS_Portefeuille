@@ -70,7 +70,9 @@
     [/glisse pour tourner, pince pour zoomer\. De près, glisse pour te déplacer, ou utilise le joystick \([^)]*\)\./g, "glisse avec la souris pour tourner, molette pour zoomer. De près, glisse pour te déplacer (clic droit + glisser pour tourner)."],
     [/glisse pour tourner, vers le haut ou le bas pour incliner, pince pour zoomer, deux doigts pour te déplacer\./g, "glisse avec la souris pour tourner et incliner, molette pour zoomer ; de près, glisse pour te déplacer et clic droit + glisser pour tourner."],
     [/\bpince pour zoomer\b/g, "molette pour zoomer"], [/Tourne-la · 🤏 zoome/g, "Glisse pour la tourner · molette pour zoomer"]];
-  const ZONES_MOTS = "main, .voile, .tuto, .toast, .regles, .revel, .gp-plein, .ba, .av-ov, .av-case, .wr, .m-fete, .m-folle";
+  const ZONES_MOTS = "main, .voile, .tuto, .toast, .regles, .revel, .gp-plein, .ba, .av-ov, .av-case, .wr, .m-fete, .m-folle" +
+    // 09/12/2026 (tour téléphone + ordinateur) : les jeux de 2027, leurs aperçus, l'enquête, le vote de Noël et les Failles (posés à part sur la page) disaient encore « Touche… »
+    ", .ver-ov, .hib-ov, .cq-ov, .an-ov, .mt-ov, .cr-ov, .cf-ov, .fu-ov, .tr-ov, .cho-ov, .grp-ov, .sem-ov, .fa-ov, .fa-case, .mj-apercu, .enq-ov, .enq-jeu, .vn-ov, .aw-ov";
   const mots0 = new Map();   // nœud de texte → texte d'origine
   function motsSouris(racine) {
     if (!actif || !racine) return;

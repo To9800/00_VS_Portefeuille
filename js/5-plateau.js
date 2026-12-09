@@ -922,7 +922,7 @@ function htmlPilote(qui, e) {
   const lDessous = { 2: "T-shirt", 6: "Dessous (col zippé)", 10: "T-shirt", 11: "T-shirt", 12: "Col", 13: "Cravate", 15: "Col et bandes" }[t.style];
   return '<div class="tp" id="tp">' +
     // v21.38 (Théo) · l'aperçu combiné : la tête et la F1 ensemble, à jour à chaque toucher, toujours en vue (collé en haut), avec « Par défaut » bien visible
-    '<div class="tp-duo" role="group" aria-label="Aperçu : ta tête et ta F1"><span class="tp-duo-av">' + avatar(qui, Object.assign({}, e, { pilote: mode, acc: "", vignette: true })) + "</span>" +
+    '<div class="tp-duo" role="group" aria-label="Aperçu : ta tête et ta F1"><span class="tp-duo-av">' + avatar(qui, Object.assign({}, e, { pilote: mode, vignette: true })) + "</span>" +
       '<span class="tp-duo-f1">' + (typeof imageF1 === "function" ? imageF1(qui, e) : "") + "</span>" +
       '<button type="button" class="tp-def-b" id="tp-reset">↺ Tête par défaut</button></div>' +
     '<div class="seg tp-mode" role="group" aria-label="Pilote"><button type="button" data-pmode="tete" aria-pressed="' + (mode === "tete") + '">🙂 Ma tête</button><button type="button" data-pmode="casque" aria-pressed="' + (mode === "casque") + '">🪖 Mon casque</button></div>' +

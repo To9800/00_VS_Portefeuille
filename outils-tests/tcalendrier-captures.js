@@ -127,7 +127,7 @@ function controler(d, A, e, err, reel) {
   if (A.mois === 202612) {
     ok(!e.grand, "pas de grand jeu en décembre 2026", e.grand);
     ok(!e.petit, "pas de petit jeu en décembre 2026", e.petit);
-    ok(e.fouille && /La fouille de décembre/.test(e.fouille.t) && /🔎 Fouiller/.test(e.fouille.t) && !e.fouille.cad, "la fouille de décembre (tour de chauffe) est ouverte", e.fouille);
+    ok(e.fouille && /La fouille de décembre/.test(e.fouille.t) && /🗝️ Fouiller/.test(e.fouille.t) && !e.fouille.cad, "la fouille de décembre (tour de chauffe) est ouverte", e.fouille);
   } else {
     const nomG = "Le grand jeu " + duMois(A.mois);
     if (reel) { if (A.m !== 10) ok(e.grand && !e.grand.cad && e.grand.imgs.every(i => i.src === "img/awards/jeu-" + A.mois + ".webp" || !/awards\/jeu-/.test(i.src)), "🎮 la carte du grand jeu du mois est là, avec SON image (ou aucune)", e.grand); }
@@ -141,7 +141,7 @@ function controler(d, A, e, err, reel) {
     if (A.jour < 8 && A.pjPrec) ok(e.lignesPetit.some(l => l.t.includes(A.pjPrecNom) && /sem-fini/.test(l.cl) && !l.jouer), "🏁 le petit jeu du mois d'avant (« " + A.pjPrecNom + " ») est fini, plus jouable", e.lignesPetit);
     if (A.jour >= 8) ok(!e.lignesPetit.some(l => A.pjPrecNom && l.t.includes(A.pjPrecNom)), "le petit jeu du mois d'avant a disparu", e.lignesPetit);
     if (A.jour < 16) ok(e.fouille && /🔒 ouvre le 16/.test(e.fouille.t) && !e.fouille.b.length && e.fouille.t.includes("La fouille " + duMois(A.mois)), "🗝️ la fouille " + duMois(A.mois) + " : 🔒 « ouvre le 16 », aucun bouton", e.fouille);
-    else ok(e.fouille && /🔎 Fouiller/.test(e.fouille.t) && !e.fouille.cad && e.fouille.t.includes("La fouille " + duMois(A.mois)), "🗝️ la fouille " + duMois(A.mois) + " ouverte (« 🔎 Fouiller »)", e.fouille);
+    else ok(e.fouille && /🗝️ Fouiller/.test(e.fouille.t) && !e.fouille.cad && e.fouille.t.includes("La fouille " + duMois(A.mois)), "🗝️ la fouille " + duMois(A.mois) + " ouverte (« 🗝️ Fouiller »)", e.fouille);
     const ys = [e.grand, e.petit, e.fouille].filter(Boolean).map(x => x.y);
     ok(ys.every((v, i) => !i || v > ys[i - 1]), "ordre : grand jeu, petit jeu, fouille", ys);
   }

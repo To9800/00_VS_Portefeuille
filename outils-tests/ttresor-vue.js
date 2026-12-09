@@ -20,7 +20,7 @@ const fausses = session => ({ ok: true, version: 84, genere: "2026-12-01T10:00:0
   await p.waitForFunction(() => TRESOR_APERCU && TRESOR_APERCU.pEx, null, { timeout: 20000 });
   const etat = async () => p.evaluate(() => { const t = document.querySelector(".gp-piste .gp-tresor"), a = GP_INST.api; return { op: t ? +getComputedStyle(t).opacity : -1, w: t ? t.getBoundingClientRect().width : 0, zoom: a.zoom(), masque: a.masque(TRESOR_APERCU.F.p) }; });
   ok(await p.evaluate(() => typeof GP_INST.api.masque === "function"), "la 3D sait dire si le décor cache un point (masque)");
-  // v20.71 : avant « 🔍 Je lance ma recherche », l'objet n'existe pas, même tout près
+  // v20.71 : avant « 🗝️ Je lance ma recherche », l'objet n'existe pas, même tout près
   await p.evaluate(() => apPres()); await p.waitForTimeout(1500);
   const avant = await p.evaluate(() => ({ obj: !!document.querySelector(".gp-piste .gp-tresor"), bouton: !!document.querySelector(".gp-piste .gp-lancer") }));
   ok(!avant.obj && avant.bouton, "v20.71 · tout près mais recherche pas lancée : aucun objet, le bouton 🔍 est là " + JSON.stringify(avant));

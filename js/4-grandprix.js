@@ -1062,7 +1062,7 @@ async function chargerTresors() {
   TRESORS = T; poserTresorDOM(document); setTimeout(annoncerVainqueurTresor, 600);   // v20.74 : le vainqueur définitif du mois fini
 }
 /* ---------- ⏱️ v20.74 (Théo, 25/11) · Chasse au trésor CHRONOMÉTRÉE : le plus rapide gagne, plus le premier connecté (serveur V92).
-   L'énigme se lit dès le 1er, sans chrono. « 🔍 Je lance ma recherche » ouvre une période ACTIVE (le SERVEUR note l'heure) ; « ⏸️ Mettre en pause »
+   L'énigme se lit dès le 1er, sans chrono. « 🗝️ Je lance ma recherche » ouvre une période ACTIVE (le SERVEUR note l'heure) ; « ⏸️ Mettre en pause »
    (« ⏸️ Mettre en pause ») la ferme, « ▶️ Reprendre » en ouvre une autre : temps compté = somme des périodes actives (calculé par le serveur ; l'appli ne fait qu'afficher).
    Anti-triche : la position n'arrive QUE pendant une période active et l'appli l'oublie à la pause (l'objet n'existe plus, le serveur refuse la trouvaille) ;
    à chaque départ ou reprise, la caméra repart de la vue d'ensemble du circuit (le trajet jusqu'à la cachette est toujours chronométré).
@@ -1180,11 +1180,11 @@ function majChronoTresor() {
   if (!T || !T.t || !T.t.actif || T.pris || !els.length) { clearInterval(TRESOR_TIC); TRESOR_TIC = 0; return; }
   const txt = dureeChrono(chronoDe(T.t)); els.forEach(e => { if (e.textContent !== txt) e.textContent = txt; });
 }
-/** « 🔍 Je lance ma recherche » : un 1er toucher arme, un 2e dans les 4 s lance (la reprise, elle, part au 1er toucher) */
+/** « 🗝️ Je lance ma recherche » : un 1er toucher arme, un 2e dans les 4 s lance (la reprise, elle, part au 1er toucher) */
 function armerLancement(bt, t, pi) {
   if (t.lance) { lancerRecherche(t, bt, pi); return; }
   if (bt.dataset.arme !== "1") { bt.dataset.arme = "1"; bt.classList.add("arme"); bt.innerHTML = "▶ Sûr ? Touche encore";
-    clearTimeout(bt._t); bt._t = setTimeout(() => { if (!bt.isConnected) return; bt.dataset.arme = ""; bt.classList.remove("arme"); bt.innerHTML = "🔍 Lancer"; }, 4000); return; }
+    clearTimeout(bt._t); bt._t = setTimeout(() => { if (!bt.isConnected) return; bt.dataset.arme = ""; bt.classList.remove("arme"); bt.innerHTML = "🗝️ Lancer"; }, 4000); return; }
   clearTimeout(bt._t); lancerRecherche(t, bt, pi);
 }
 /** la caméra repart de la vue d'ensemble du circuit (comme au départ) : le trajet jusqu'à la cachette est toujours chronométré */
@@ -1203,7 +1203,7 @@ async function lancerRecherche(t, bt, pi) {
     if (pi && pi.classList.contains("en2d")) { SANS_AIDE_VUE = true; try { if (pi.classList.contains("v2")) choisirVueGP("visite"); else { const bv = document.getElementById("gp-vue"); if (bv) bv.click(); } } finally { SANS_AIDE_VUE = false; } }
     return; }
   if (rep && rep.ok && rep.trouve) { TRESORS = null; TRESORS_T = 0; chargerTresors(); return; }
-  if (bt) { bt.disabled = false; bt.dataset.arme = ""; bt.innerHTML = lib.indexOf("Sûr") >= 0 ? "🔍 Lancer" : lib; }
+  if (bt) { bt.disabled = false; bt.dataset.arme = ""; bt.innerHTML = lib.indexOf("Sûr") >= 0 ? "🗝️ Lancer" : lib; }
   toast((rep && rep.message) || "Départ non enregistré : réessaie.");
 }
 /** « ⏸️ Mettre en pause » : le serveur ferme la période active ; l'appli OUBLIE la cachette (l'objet n'existe plus) */
@@ -1319,7 +1319,7 @@ function ouvrirAnnonceTresor(t) {
   o.innerHTML = '<div class="rv-c cbo-c"><span class="cbo-rayons" aria-hidden="true"></span><span class="tuto-k">🏆 Trésor de ' + esc(mois) + " · résultat définitif</span>" +
     "<h3>" + (noel ? "🎁 Plaque dorée Chercheur de Noël" : "🏆 Éclat doré de " + esc(mois)) + '</h3><p class="cbo-grave"><b>' + esc(v.nom) + "</b>" + (typeof v.s === "number" ? " en " + dureeChrono(v.s) : "") + (palierDe(t, (t.chercheurs || []).find(x => x.nom === v.nom)) ? " · " + PALIERS_TXT[palierDe(t, (t.chercheurs || []).find(x => x.nom === v.nom))] : "") + "</p>" +
     (t.fige ? '<p class="tv-fige">Les ' + nbPilotesTresor(t) + " pilotes ont trouvé : c'est décidé tout de suite !</p>" : "") +
-    '<p class="cbo-flair">' + (v.nom === moi ? "C'est toi, le 1er du classement ! " + (noel ? "La plaque dorée est à toi pour toujours." : "Ton éclat devient or · 🔍 une fouille gagnée de plus pour le Flair · 🎮 +5 au classement des jeux.") : rgMoi >= 2 && !noel ? "Ton éclat : " + texteMedaille(medailleDe(rgMoi)) + (rgMoi <= 4 ? " · 🎮 +" + [5, 3, 2, 1][rgMoi - 1] + " au classement des jeux." : ".") : "Moins d'aide, puis le plus petit temps : c'est le 1er du classement qui l'emporte. Rendez-vous au prochain trésor !") + "</p>" +
+    '<p class="cbo-flair">' + (v.nom === moi ? "C'est toi, le 1er du classement ! " + (noel ? "La plaque dorée est à toi pour toujours." : "Ton éclat devient or · 🗝️ une fouille gagnée de plus pour le Flair · 🎮 +5 au classement des jeux.") : rgMoi >= 2 && !noel ? "Ton éclat : " + texteMedaille(medailleDe(rgMoi)) + (rgMoi <= 4 ? " · 🎮 +" + [5, 3, 2, 1][rgMoi - 1] + " au classement des jeux." : ".") : "Moins d'aide, puis le plus petit temps : c'est le 1er du classement qui l'emporte. Rendez-vous au prochain trésor !") + "</p>" +
     '<div class="btn-row">' + (noel && v.nom === moi && typeof btnEquiper === "function" ? btnEquiper("plaque", "chercheuror") : "") + '<button class="btn ghost" type="button" data-cb-ok>Génial !</button></div></div>';
   hoteFenetre().appendChild(o);
   const t0 = Date.now(), fermer = () => { o.remove(); try { rendreVue(vueActive()); } catch (er) { } };
@@ -1337,7 +1337,7 @@ function htmlRegleTresor() {
   const gain = (c, ico, t) => '<li class="tr-g ' + c + '"><span aria-hidden="true">' + ico + "</span><span>" + t + "</span></li>";
   return '<div class="tr-regle">' +
     '<ol class="tr-etapes">' +
-      et("1", "🔍", "Je lance ma recherche", "L'énigme apparaît et le chrono démarre. Avant : rien à lire, rien à préparer.") +
+      et("1", "🗝️", "Je lance ma recherche", "L'énigme apparaît et le chrono démarre. Avant : rien à lire, rien à préparer.") +
       et("2", "🧭", "Cherche", "Lis l'énigme, puis trouve l'objet dans le décor de la Visite 3D.") +
       et("3", "⏸️", "Mettre en pause", "Tout disparaît : énigme, indice, objet. À chaque reprise, tu repars du départ et tout revient. Tu quittes l'appli ? Pause toute seule.") +
       et("4", "✅", "Trouvé !", "Touche l'objet : ton temps s'affiche dans le classement, et l'énigme reste à toi en souvenir.") + "</ol>" +
@@ -1420,18 +1420,18 @@ function poserTresorDOM(v) {
   /* v20.86 (Théo, anti-préparation, serveur V96) : l'énigme et le 2e indice n'existent QUE pendant la recherche (comme l'objet) ; avant : « Prêt ? » */
   const cache = !!t.chrono && !parti && (!!t.enigmeCachee || !t.enigme);
   pi.insertAdjacentHTML("beforeend", '<button class="gp-tresor-appel" type="button">' + chr + (cf ? "🌡️ Jauge chaud-froid allumée · " : ind ? "💡 2e indice · " : chr ? "" : "🗝️ Un trésor se cache ici · ") + "<b>" + (parti ? "Chercher en 3D" : t.lance ? "Reprendre en 3D" : t.chrono ? "lance ta recherche en 3D" : "Lire l'énigme en 3D") + "</b>" +
-    (!parti ? "<small>" + (t.lance ? "À chaque reprise (▶️), tu repars du départ du circuit." : t.chrono ? "L'énigme apparaît au lancement : le chrono compte le temps de la comprendre et de trouver." : "Le chrono ne part que quand tu touches 🔍 Je lance ma recherche.") + "</small>" : premiere ? "<small>Zoome au maximum, au ras du sol.</small>" : "") +
+    (!parti ? "<small>" + (t.lance ? "À chaque reprise (▶️), tu repars du départ du circuit." : t.chrono ? "L'énigme apparaît au lancement : le chrono compte le temps de la comprendre et de trouver." : "Le chrono ne part que quand tu touches 🗝️ Je lance ma recherche.") + "</small>" : premiere ? "<small>Zoome au maximum, au ras du sol.</small>" : "") +
     (t.chrono && nTr ? '<small class="tc-mini">⏱️ ' + nTr + " sur " + nbPilotesTresor(t) + " ont trouvé" + best + "</small>" : "") + "</button>");
   pi.classList.add("avec-appel");
   pi.querySelector(".gp-tresor-appel").addEventListener("click", ev => { ev.stopPropagation(); if (!AP) stock.set("versus.tresorAide", "1"); /* aperçu : rien de gardé */ if (pi.classList.contains("v2")) { choisirVueGP("visite"); return; } const bv = document.getElementById("gp-vue"); if (bv && pi.classList.contains("en2d")) bv.click(); });
-  /* v20.74 : en tête de l'encadré, le bouton « 🔍 Je lance ma recherche » (avant) ou le chrono qui tourne (pendant) */
+  /* v20.74 : en tête de l'encadré, le bouton « 🗝️ Je lance ma recherche » (avant) ou le chrono qui tourne (pendant) */
   const estNoel = typeof TRESOR_NOEL !== "undefined" && t.circuit === TRESOR_NOEL;
-  /* trésor compact, 26/11 (Théo) · replié par défaut : une pastille « 🗝️ Trésor · 🔍 Lancer » (ou le chrono, ou la pause) ; un toucher déplie l'explication courte, le classement et « ❔ Comment ça marche ».
+  /* trésor compact, 26/11 (Théo) · replié par défaut : une pastille « 🗝️ Trésor · 🗝️ Lancer » (ou le chrono, ou la pause) ; un toucher déplie l'explication courte, le classement et « ❔ Comment ça marche ».
      Pendant la recherche, l'énigme et les indices restent affichés (repliés compris). Le long texte des règles est dans « Comment ça marche ». */
   const rp30 = reprise30(t); if (rp30) setTimeout(annonceReprise30, 600);   // v21.38 · règle « reprise = +30 s » (ÉTEINTE tant que Théo n'a pas décidé, voir REPRISE_30)
   const lance = !t.chrono ? "" : parti ? '<span class="gp-lance on">⏱️ <b class="gp-chr">' + dureeChrono(chronoDe(t)) + '</b><button class="gp-arret" type="button" aria-label="Mettre en pause">⏸️ Pause' + (rp30 ? " <small>(+30 s à la reprise)</small>" : "") + "</button>" + aideBoutonHTML(t) + PLIE_TRESOR + "<small>Le 1er du classement gagne · définitif " + quandDecide(t) + "</small></span>"
     : t.lance ? '<span class="gp-lance pause">⏸️ <b>' + dureeChrono(chronoDe(t)) + '</b><button class="gp-lancer" type="button">▶️ Reprendre' + (rp30 ? " (+30 s)" : "") + "</button>" + PLIE_TRESOR + "<small>En pause : l'énigme, l'indice et l'objet ont disparu. À chaque reprise, ils reviennent et tu repars du départ du circuit." + (rp30 ? " Chaque reprise ajoute 30 s à ton chrono (anti-triche)." : "") + "</small></span>"
-    : '<span class="gp-lance"><b class="gp-tag">🗝️ Trésor</b><button class="gp-lancer" type="button" aria-label="Je lance ma recherche">🔍 Lancer</button>' + PLIE_TRESOR + "<small>Le chrono part au lancement, avec l'énigme" + (estNoel ? " · le 1er du classement gagne la plaque dorée Chercheur de Noël" : "") + ".</small></span>";
+    : '<span class="gp-lance"><b class="gp-tag">🗝️ Trésor</b><button class="gp-lancer" type="button" aria-label="Je lance ma recherche">🗝️ Lancer</button>' + PLIE_TRESOR + "<small>Le chrono part au lancement, avec l'énigme" + (estNoel ? " · le 1er du classement gagne la plaque dorée Chercheur de Noël" : "") + ".</small></span>";
   pi.insertAdjacentHTML("beforeend", '<div class="gp-enigme ' + (parti ? "actif" : "repos") + '" aria-expanded="false" title="Chasse au trésor : touche pour déplier ou replier">' + lance + '<span class="gp-txt">' + (ind && !cache ? "💡" : "🗝️") + ' <i>' + (cache ? "Un trésor est caché sur ce circuit. Prêt ?" : esc(t.enigme)) + "</i></span>" + (cache ? "" : ind) + (cf ? '<b class="gp-indice gp-chaud-l">🌡️ Jauge chaud-froid allumée : elle chauffe quand tu vises près de l\'objet.</b>' : "") + (parti ? aidesHTML(t) : "") + '<div class="gp-chercheurs">' + classementTresorHTML(t) + '<button class="tc-aide" type="button">❔ Comment ça marche</button></div></div>' +
     (cf ? '<div class="gp-jauge cache" role="status" aria-live="polite"></div>' : "") +
     (parti ? '<button class="gp-tresor t-' + esc(t.type) + '" type="button" aria-label="Un objet du film : touche-le !" tabindex="-1">' + (TRESOR_SVG[t.type] || TRESOR_SVG.gemme) + "</button>" : ""));   // avant le départ : l'objet n'existe pas
@@ -1617,7 +1617,7 @@ function ceremonieEclat(e, c, i, tps) {
     "<h3>Éclat de " + esc(e.matiere || "") + "</h3>" + (G ? '<small class="cbo-u">' + G.drap + " " + esc(G.gp) + "</small>" : "") +
     (chrono ? '<p class="cb-tps">⏱️ Trouvé en <b>' + dureeChrono(tps) + "</b> · " + PALIERS_TXT[palierTrouve(e.circuit)] + " · 🥇 1er pour l'instant<small>La place dorée revient au 1er du classement : elle peut changer de main jusqu'à ce que tout le monde ait trouvé, sinon jusqu'à la fin du mois.</small></p>" : "") +
     '<p class="cbo-grave">Gravé à ton nom : <b>' + esc(moi) + "</b></p><p>" + esc(e.texte || "") + "</p>" + (e.symbole ? '<p class="cb-s1">Un signe y est gravé : <b>' + esc(e.symbole) + "</b></p>" : "") +
-    (typeof saisonJouee === "function" && saisonJouee() ? '<p class="cbo-flair">Si tu restes 1er : 🎮 +5 au classement des jeux et 🔍 une fouille gagnée pour le Flair · aucun point au championnat</p>' : "") +
+    (typeof saisonJouee === "function" && saisonJouee() ? '<p class="cbo-flair">Si tu restes 1er : 🎮 +5 au classement des jeux et 🗝️ une fouille gagnée pour le Flair · aucun point au championnat</p>' : "") +
     '<div class="btn-row">' + (c ? '<button class="btn acc" type="button" data-cb-voir>Voir la Coupe</button>' : "") + '<button class="btn ghost" type="button" data-cb-ok>Génial !</button></div></div>';
   hoteFenetre().appendChild(o);
   const t0 = Date.now(), fermer = () => o.remove();
@@ -1699,7 +1699,7 @@ function apPres() {
   const AP = TRESOR_APERCU, a = GP_INST && GP_INST.api, pi = document.getElementById("gp-piste");
   if (!AP || !a || a.type !== "3d" || !pi || pi.classList.contains("en2d") || a.mode() !== "helico") { toast("🎯 Passe d'abord en 📺 Visite."); return; }
   if (!AP.pEx) { toast("🎯 La cachette d'exemple se pose… réessaie dans une seconde."); return; }
-  if (!AP.actif) toast("🎯 L'objet n'apparaîtra que pendant ta recherche (🔍 / ▶️).");
+  if (!AP.actif) toast("🎯 L'objet n'apparaîtra que pendant ta recherche (🗝️ / ▶️).");
   a.viser([AP.pEx[0], AP.pEx[2]], .07, .55); a.reveiller();
 }
 /** cachette d'exemple : un point quelconque du sol, choisi une fois pour tomber à l'écran en vue rapprochée, puis on reprend de la hauteur (à l'admin de la retrouver, ou 🎯) */

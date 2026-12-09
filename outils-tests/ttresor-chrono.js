@@ -109,7 +109,7 @@ const lire = p => p.evaluate(() => ({ enig: ((document.querySelector(".gp-piste 
     ok(r.fin.k && !r.fin.c, "mois fini : la dorée au plus rapide (Kévin), pas au premier arrivé (Clément)");
     ok(!r.chg.k && r.chg.d && /1er du classement \(5 min 00 s\)/.test(r.chg.q), "un temps plus petit trouvé plus tard dans le mois : la dorée revient à Devlin");
     ok(r.flDec === null, "le trésor de décembre 2026 ne compte jamais dans le Flair 2027");
-    ok(r.flP === null && r.flF === "Clément", "🔍 Flair : rien pendant le mois, puis au 1er du classement (Clément, le plus rapide) une fois le mois fini");
+    ok(r.flP === null && r.flF === "Clément", "🗝️ Flair : rien pendant le mois, puis au 1er du classement (Clément, le plus rapide) une fois le mois fini");
     ok(!err.length, "0 erreur JS " + JSON.stringify(err.slice(0, 3)));
     await ctx.close(); }
 

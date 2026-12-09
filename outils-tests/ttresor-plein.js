@@ -1,6 +1,6 @@
 /* Test trésor compact, 26/11 · chasse au trésor : un encadré COMPACT qui ne cache plus la course (Théo, 26/11).
    Paysage 844×390 et portrait 390×844, clair et sombre, petite vue et plein écran (vrai plein écran du navigateur).
-   Vérifie : replié par défaut (« 🗝️ Trésor · 🗝️ Lancer ») ; ne couvre ni le centre de la piste ni le joystick ; un toucher le déplie, un autre le replie ;
+   Vérifie : replié par défaut (« 🗝️ Trésor · ▶ Lancer ») ; ne couvre ni le centre de la piste ni le joystick ; un toucher le déplie, un autre le replie ;
    « ❔ Comment ça marche » s'ouvre DANS l'élément en plein écran (la tuile « Le trésor » des règles) ; la barre admin (repliée, sur une ligne)
    ne couvre jamais le bouton de lancement ; pendant la recherche, l'énigme se lit en entier sans couvrir le centre ni le joystick ; 0 erreur JS.
    Aperçu admin uniquement (exemple inventé, rien n'est envoyé) ; fausses données, serveur Google intercepté.
@@ -45,7 +45,7 @@ const mesurer = p => p.evaluate(() => {
     await cacheToast(); await p.evaluate(() => document.getElementById("gp-piste").scrollIntoView({ block: "center" })); await p.waitForTimeout(300);
     const m0 = await mesurer(p);
     ok(!m0.ouverte && m0.E && !m0.surCentre && !m0.surJoy, tag + " · petite vue : replié par défaut, ne couvre ni le centre de la piste ni le joystick " + JSON.stringify({ E: m0.E, J: m0.J, c: m0.centre, part: m0.part }));
-    ok(!m0.bandeSurLancer, tag + " · petite vue : la barre admin ne couvre pas « 🗝️ Lancer » " + JSON.stringify({ B: m0.B, L: m0.L }));
+    ok(!m0.bandeSurLancer, tag + " · petite vue : la barre admin ne couvre pas « ▶ Lancer » " + JSON.stringify({ B: m0.B, L: m0.L }));
     await p.locator("#gp-piste").screenshot({ path: CAP + "/petite-" + tag + "-replie.png" });
 
     /* ---- plein écran ---- */
@@ -54,14 +54,14 @@ const mesurer = p => p.evaluate(() => {
     ok(fs1, tag + " · le plein écran du navigateur est bien sur la couche de la course");
     await cacheToast();
     const m1 = await mesurer(p), pill = await p.evaluate(() => { const e = document.querySelector(".gp-piste .gp-enigme"); return e ? e.innerText.replace(/\s+/g, " ").trim() : ""; });
-    ok(!m1.ouverte && /Trésor/.test(pill) && /Lancer/.test(pill) && !/chrono compte|or, argent/.test(pill), tag + " · plein écran : replié par défaut, « 🗝️ Trésor · 🗝️ Lancer », sans le long paragraphe « " + pill.slice(0, 60) + " »");
+    ok(!m1.ouverte && /Trésor/.test(pill) && /Lancer/.test(pill) && !/chrono compte|or, argent/.test(pill), tag + " · plein écran : replié par défaut, « 🗝️ Trésor · ▶ Lancer », sans le long paragraphe « " + pill.slice(0, 60) + " »");
     ok(m1.E && !m1.surCentre && !m1.surJoy && m1.J, tag + " · plein écran replié : ne couvre ni le centre de la piste ni le joystick " + JSON.stringify({ E: m1.E, J: m1.J, c: m1.centre, part: m1.part }));
-    ok(!m1.bandeSurLancer && m1.B && m1.bandeH <= 40, tag + " · plein écran : barre admin repliée, sur une ligne, ne couvre pas « 🗝️ Lancer » " + JSON.stringify({ B: m1.B, L: m1.L }));
+    ok(!m1.bandeSurLancer && m1.B && m1.bandeH <= 40, tag + " · plein écran : barre admin repliée, sur une ligne, ne couvre pas « ▶ Lancer » " + JSON.stringify({ B: m1.B, L: m1.L }));
     await p.screenshot({ path: CAP + "/plein-" + tag + "-replie.png" });
     // la barre admin dépliée : toujours une seule ligne, toujours loin du bouton de lancement
     const bd = await p.evaluate(() => { const t = document.querySelector(".gp-piste .tap-band [data-tapplie]"); if (t) t.click(); return !!t; }); await p.waitForTimeout(250);
     const m1b = await mesurer(p), btns = await p.evaluate(() => [...document.querySelectorAll(".gp-piste .tap-band button")].filter(x => x.getClientRects().length).length);
-    ok(bd && btns >= 4 && m1b.bandeH <= 40 && !m1b.bandeSurLancer && !m1b.surJoy, tag + " · barre admin dépliée : tous ses boutons sur une ligne, sans couvrir « 🗝️ Lancer » " + JSON.stringify({ B: m1b.B, L: m1b.L, n: btns }));
+    ok(bd && btns >= 4 && m1b.bandeH <= 40 && !m1b.bandeSurLancer && !m1b.surJoy, tag + " · barre admin dépliée : tous ses boutons sur une ligne, sans couvrir « ▶ Lancer » " + JSON.stringify({ B: m1b.B, L: m1b.L, n: btns }));
     await cacheToast(); await p.screenshot({ path: CAP + "/plein-" + tag + "-barre-admin.png" });
     await p.evaluate(() => { const t = document.querySelector(".gp-piste .tap-band [data-tapplie]"); if (t) t.click(); }); await p.waitForTimeout(200);
     // un toucher déplie (avant le lancement : explication courte, classement, « Comment ça marche »)

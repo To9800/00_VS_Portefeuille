@@ -355,6 +355,7 @@ const PE_DEF = {
   flair2027: { n: 3, metal: "or", disque: "sarcelle", emb: "oeil", email: "sarcelle", nom: "Flair 2027" },
   recrue: { n: 2, metal: "ar", disque: "glace", emb: "flocon", email: "glace", nom: "Hiver 2026", tag: "Recrue" },   // 🔰 Recrue 2026 = la mention « Recrue » de la plaque Hiver 2026
   /* médaillon gardé pour une future récompense (non attribué) : les chevrons de l'ancienne Recrue */
+  invasion27: { n: 3, metal: "or", disque: "multivers", emb: "multivers", email: "rubis", nom: "Invasion 2027" },   // ⚡ guerre des Failles 2027 : défi commun du 8 décembre (js/30-failles-evts.js)
   chevrons: { n: 2, metal: "ar", disque: "ardoise", emb: "chevrons", email: "ardoise", nom: "Recrue" }
 };
 /** la couleur de chaque émail (la voiture 3D peint la plaque sur les dérives de l'aileron : js/6-voiture3d.js) */

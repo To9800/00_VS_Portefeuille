@@ -251,7 +251,7 @@ async function partieGJ(b, dev) {
 async function partiePJ(b, dev) {
   const S = await ouvrir(b, dev, { quand: "2026-12-09T10:00:00", session: { role: "admin" }, admin: true });
   const { p } = S;
-  await p.evaluate(() => { try { ouvrirReglages("regl-adm"); } catch (e) { } const d = document.querySelector("#adm-apercus") || [...document.querySelectorAll("#regl-adm .adm-pan")].find(x => x.querySelector("[data-bamj]")); if (d) d.open = true; });
+  await p.evaluate(() => { try { ouvrirReglages("regl-adm"); } catch (e) { } const d = document.querySelector("#adm-apercus") || [...document.querySelectorAll("#regl-adm .adm-pan")].find(x => x.querySelector("[data-basem]")); if (d) d.open = true; });
   let r = await appuyer(S, "#regl-adm [data-basem]"); try { await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 }); } catch (e) { r = r || "pas d'aperçu"; }
   noter(dev, "2027 · Aperçu des petits jeux : s'ouvre", !r, r);
   const mois = await p.evaluate(() => [...document.querySelectorAll(".sem-ov .sem-mois [data-sem-tab]")].map(x => x.dataset.semTab));
@@ -294,7 +294,7 @@ async function partiePJ(b, dev) {
 async function partieFailles(b, dev) {
   const S = await ouvrir(b, dev, { quand: "2026-12-09T10:00:00", session: { role: "admin" }, admin: true });
   const { p } = S;
-  await p.evaluate(() => { try { ouvrirReglages("regl-adm"); } catch (e) { } const d = document.querySelector("#adm-apercus") || [...document.querySelectorAll("#regl-adm .adm-pan")].find(x => x.querySelector("[data-bamj]")); if (d) d.open = true; });
+  await p.evaluate(() => { try { ouvrirReglages("regl-adm"); } catch (e) { } const d = document.querySelector("#adm-apercus") || [...document.querySelectorAll("#regl-adm .adm-pan")].find(x => x.querySelector("[data-bafailles]")); if (d) d.open = true; });
   let r = await appuyer(S, "#regl-adm [data-bafailles]"); try { await p.waitForSelector(".fa-ov .fa-grille", { timeout: 8000 }); } catch (e) { r = r || "pas de calendrier"; }
   noter(dev, "Failles · le calendrier s'ouvre", !r, r); await capt(S, "failles-calendrier");
   noter(dev, "Failles · le calendrier ne déborde pas", !(await deborde(p, ".fa-ov")).length, await deborde(p, ".fa-ov"));
@@ -328,7 +328,7 @@ async function partieFailles(b, dev) {
 async function partieDivers(b, dev) {
   for (const [sel, nom] of [["[data-baaw]", "Awards 2027 (aperçu)"], ["[data-bavn]", "Vote du jeu de Noël (aperçu)"], ["[data-baenq]", "Exemple d'enquête"], ["[data-batres]", "Trésor en bac à sable"], ["[data-baleg]", "Annonce d'une Légende (aperçu)"]]) {
     const S = await ouvrir(b, dev, { quand: "2026-12-09T10:00:00", session: { role: "admin" }, admin: true }), { p } = S;
-    await p.evaluate(() => { try { ouvrirReglages("regl-adm"); } catch (e) { } document.querySelectorAll("#regl-adm details").forEach(d => { d.open = true; }); });
+    await p.evaluate(s => { try { ouvrirReglages("regl-adm"); } catch (e) { } const t = document.querySelector("#regl-adm " + s), d = t && t.closest("details"); if (d) d.open = true; }, sel);   // 🗂️ le sous-onglet de la tuile
     await p.waitForTimeout(400);
     const pb = [];
     const r = await appuyer(S, "#regl-adm " + sel); if (r) pb.push(r);

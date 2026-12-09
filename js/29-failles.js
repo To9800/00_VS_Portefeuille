@@ -46,7 +46,7 @@ function faLire(k, def) { try { const v = JSON.parse(stock.get(k) || "null"); re
 function faOuvertes() { const l = (faLire("versus.faOuvertes", []) || []).filter(n => Number.isInteger(n) && n >= 1 && n <= 24);
   (FA_SRV && Array.isArray(FA_SRV.cases) ? FA_SRV.cases : []).forEach(n => { if (!l.includes(n)) l.push(n); }); return l; }
 /** jouable : en aperçu, toute faille construite ; sinon la faille du jour, ou une faille déjà ouverte (rejouable jusqu'au 24) */
-function faOuvrable(n) { return n >= 1 && n <= 24 && (faApercu() ? !!FA_JEU_DU[n] : faPeriode() && (n === faJour() || faOuvertes().includes(n))); }
+function faOuvrable(n) { return n >= 1 && n <= 24 && (faApercu() ? !!FA_JEU_DU[n] || (typeof faEvtPret === "function" && faEvtPret(n)) : faPeriode() && (n === faJour() || faOuvertes().includes(n))); }
 function faManquee(n) { return !faApercu() && n >= 1 && n <= 24 && n < faJourDec() && !faOuvertes().includes(n); }
 function faRecords() { return faLire("versus.faRecords", {}) || {}; }
 
@@ -920,8 +920,8 @@ function faHtmlCase(j) {
   if (etat === "ferme") { in_ = '<span class="fa-portail">' + (ev ? "" : faFilet(j)) + "</span>" + (ev ? '<svg class="fa-eclair" viewBox="0 0 24 30" aria-hidden="true"><use href="#faEclair"/></svg>' : "") +
       ""; lab = (ev ? "Événement cosmique" : "Faille fermée, monde " + m[0]) + " du " + j + " décembre" + (faApercu() ? " (pas encore construite)" : ""); }
   else if (etat === "jour") { in_ = '<span class="fa-portail"><span class="fa-coeur"></span></span><span class="fa-anneau"></span><span class="fa-tag">Ouvre-moi</span>'; lab = "Faille du jour, le " + j + " décembre : à ouvrir"; }
-  else { const d = id ? FA_DEFS[id] : null; in_ = '<span class="fa-portail" style="--c:' + m[1] + '"><span class="fa-ico">' + (d ? d.ico : "🌀") + "</span></span>" + (man ? '<span class="fa-tag">Manquée</span>' : "");
-    lab = man ? "Faille du " + j + " décembre, manquée : elle ne s'ouvrait que ce jour-là" : (d ? d.nom : "Faille") + ", le " + j + " décembre"; }
+  else { const d = id ? FA_DEFS[id] : null; in_ = '<span class="fa-portail" style="--c:' + m[1] + '"><span class="fa-ico">' + (d ? d.ico : typeof faEvtIco === "function" && faEvtIco(j) || "🌀") + "</span></span>" + (man ? '<span class="fa-tag">Manquée</span>' : "");
+    lab = man ? "Faille du " + j + " décembre, manquée : elle ne s'ouvrait que ce jour-là" : (d ? d.nom : typeof faEvtNom === "function" && faEvtNom(j) || "Faille") + ", le " + j + " décembre"; }
   return '<button type="button" class="fa-c ' + etat + (ev ? " ev" : "") + '" data-fa="' + j + '" aria-label="' + esc(lab) + '">' + in_ + '<span class="fa-n">' + j + "</span></button>";
 }
 const FA_REVEIL = '<div class="fa-reveil" aria-label="Le 24 : le Réveil du Fléau, scellé jusqu\'au 24"><span class="fa-chaine"></span><span class="fa-chaine b"></span><span class="fa-pulse"></span>' +
@@ -937,7 +937,7 @@ function faHtmlClassement(id) {
 }
 function faHtmlRoi() {
   const l = faApercu() ? [{ nom: "Pilote A", pts: 21, or: 3 }, { nom: "Pilote B", pts: 15, or: 2 }, { nom: "Pilote C", pts: 9, or: 1 }] : (FA_SRV && FA_SRV.roi) || [];
-  return '<section class="fa-roi"><h3>👑 Le Roi des Failles</h3><p class="fa-mut">Par jeu : 1er 5 points · 2e 3 · 3e 2 · 4e 1.' + (faApercu() ? " (Classement inventé de l'aperçu.)" : "") + "</p>" +
+  return '<section class="fa-roi"><h3>👑 Le Roi des Failles</h3><p class="fa-mut">Par jeu : 1er 5 points · 2e 3 · 3e 2 · 4e 1.' + (typeof faEvtNoteRoi === "function" ? faEvtNoteRoi() : "") + (faApercu() ? " (Classement inventé de l'aperçu.)" : "") + "</p>" +
     (l.length ? '<ol class="fa-liste">' + l.map((x, i) => '<li><span class="r">' + (["🥇", "🥈", "🥉"][i] || i + 1 + "e") + '</span><span class="nm">' + esc(x.nom) + "</span><b>" + x.pts + " pts</b></li>").join("") + "</ol>" : '<p class="fa-vide">Pas encore de points : le premier record ouvre la course.</p>') + "</section>";
 }
 let FA_DEFIL = 0, FA_PAUSE_GP = false;
@@ -978,7 +978,8 @@ function faOuvrir(apercu) {
 }
 /** une faille ouverte : son jeu, sa règle, son classement */
 function faOuvrirCase(n, apres) {
-  const id = FA_JEU_DU[n]; if (!id) return; const d = FA_DEFS[id], m = FA_MONDES[n];
+  const id = FA_JEU_DU[n]; if (!id) { if (typeof faEvtOuvrir === "function") faEvtOuvrir(n, apres); return; }   // ⚡ un événement (js/30-failles-evts.js)
+  const d = FA_DEFS[id], m = FA_MONDES[n];
   document.querySelectorAll(".fa-case").forEach(x => x.remove());
   const o = document.createElement("div"); o.className = "fa-case"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", d.nom);
   o.innerHTML = '<div class="fa-boite" style="--c:' + m[1] + '"><button class="fa-x" type="button" aria-label="Fermer">✕</button>' +

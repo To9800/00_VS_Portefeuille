@@ -708,7 +708,7 @@ const SONS = (() => {
     m.forEach(([f, d]) => { note(f, d + .1, "square", .12, dt); note(Array.isArray(f) ? f : f * 1.5, d + .1, "triangle", .1, dt); dt += d; });
   }
 
-  /** v20.46 · « Fanfare des petits ouvriers » (Chocolaterie) : une petite marche à nous, sautillante (tuba staccato, carillon qui répond, « pouet » final).
+  /** v20.46 · « Fanfare de la chocolaterie » (Chocolaterie) : une petite marche à nous, sautillante (tuba staccato, carillon qui répond, « pouet » final).
    *  Composée ici, aucune note d'une musique de film. */
   function fanfareOuvriers() {
     const tuba = [[196, 0], [262, .18], [196, .36], [262, .54], [220, .72], [247, .9], [262, 1.08]];

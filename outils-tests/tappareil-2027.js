@@ -142,7 +142,7 @@ const de = (L, nom) => L.find(x => x.t.includes(nom)) || { ico: "?" };
   /* ================= 4 · 🗝️ la fouille (trésor de janvier) : trouvé dans l'appli ================= */
   quand(sb, "2027-01-20 10:00");
   for (const [nom, doigt] of [["Kévin", false], ["Clément", true]]) {
-    sb.post(CLE[nom], { action: "tresorDepart", circuit: "silverstone" });   // la recherche lancée (comme « 🔍 Je lance ma recherche »)
+    sb.post(CLE[nom], { action: "tresorDepart", circuit: "silverstone" });   // la recherche lancée (comme « 🗝️ Je lance ma recherche »)
     sb.avance(90); vm.runInContext("VS_TRESORS_MAINTENANT = " + sb.vsSemMs_() + ";", sb);
     const { ctx, p, err, req } = await ouvrir(b, { sb, session: { role: "perso", nom }, doigt });
     await p.evaluate(async () => { TRESORS = null; TRESORS_T = 0; await chargerTresors(); });

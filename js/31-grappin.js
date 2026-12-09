@@ -28,6 +28,9 @@ function vsGrpMoteur_() {
   const GAZ_MAX = 1000, TIR = 100, TIR_VIDE = 100, BONB = 500, GAZ_TOIT = 3, GAZ_REPART = 600;
   /* les nouveautés, une à la fois, à une distance fixe du départ (px) : Titans, gaz, vent, le grand Mur, anneaux qui cassent (CASSE pas après l'accroche) */
   const D_VITE = 5000, VITE_MAX = 300, D_TITAN = 2100, D_GAZ = 4200, D_VENT = 6300, D_MUR = 8600, D_CASSE = 11000, CASSE = 24;
+  /* l'échafaudage du grand Mur (Théo, 09/12/2026 : « trop dur, qu'un joueur moyen le passe en 2 ou 3 essais ») : en l'air, un anneau de l'échafaudage
+     qu'on vient de dépasser de RECUL au plus brille encore et s'attrape (une touche un peu tard est pardonnée) */
+  const RECUL = 40 * FX;
   const tr = x => Math.trunc(x);
   function semer(txt) { let h = 2166136261; const s = String(txt); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h | 0; }
   function tirer(R) { let a = R.g = (R.g + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return (t ^ (t >>> 14)) >>> 0; }
@@ -40,15 +43,15 @@ function vsGrpMoteur_() {
   /** la difficulté à la distance d (px) : 0 au départ, 1000 vers 17 000 px (1 min 30 à 2 min de course), puis ça continue de monter */
   const niv = d => d < 1100 ? 0 : tr((d - 1100) * 1000 / 16000);
   const toit = (x0, x1, y, k) => P.toits.push({ id: P.toits.length, x0: x0 * FX, x1: x1 * FX, y: y * FX, k: k || 0 });
-  const anneau = (x, y, c) => P.acc.push({ id: P.acc.length, x: x * FX, y: y * FX, c: c ? 1 : 0 });
+  const anneau = (x, y, c) => P.acc.push({ id: P.acc.length, x: x * FX, y: y * FX, c: c === 2 ? 2 : c ? 1 : 0 });   // c : 1 = rouillé (il casse), 2 = sur l'échafaudage du Mur
   function fabriquer() {
     const R = P.R;
     if (!P.n) { toit(-600, 560, 450, 0); P.x = 560; P.y = 450; P.n = 1; return; }
     const xa = P.x, ya = P.y, n = niv(xa), N = P.n++;
-    // le grand Mur (une fois) : une échelle d'anneaux qui monte devant lui, son chemin de ronde tout en haut, puis on retombe sur les toits
+    // le grand Mur (une fois) : une échelle d'anneaux qui monte devant lui (le dernier au-dessus du chemin de ronde : le passer, c'est y atterrir), son chemin de ronde tout en haut, puis on retombe sur les toits
     if (xa >= D_MUR && !P.mur) { P.mur = 1;
-      [[95, 285], [250, 190], [395, 90], [540, -15], [675, -120], [790, -300]].forEach(([a, b]) => anneau(xa + a, b, 0));
-      P.bonb.push({ id: P.bonb.length, x: (xa + 395) * FX, y: 90 * FX + Y_J });
+      [[95, 280], [245, 185], [385, 90], [520, -10], [645, -115], [740, -230]].forEach(([a, b]) => anneau(xa + a, b, 2));
+      P.bonb.push({ id: P.bonb.length, x: (xa + 380) * FX, y: 90 * FX + Y_J });
       P.gaz = Math.min(GAZ_MAX, Math.max(0, P.gaz - 6 * TIR) + BONB + 700); toit(xa + 760, xa + 1260, -190, 2); toit(xa + 1300, xa + 1680, 450, 1); P.x = xa + 1680; P.y = 450; return; }
     // la rue à franchir : de plus en plus large ; plus loin, parfois plusieurs rues d'affilée sans toit (que des anneaux)
     const sans = n >= 420 && alea(R, 100) < Math.min(60, tr((n - 420) / 9)) ? 1 + alea(R, n >= 900 ? 3 : 2) : 0;
@@ -96,7 +99,9 @@ function vsGrpMoteur_() {
   /** l'anneau que vise le grappin (celui qui brille) : le plus proche, devant et au-dessus, à portée, ni cassé ni caché par un Titan, ni celui où l'on est accroché ; −1 sinon */
   function cible(S) {
     let best = -1, bd = RMAX * RMAX + 1;
-    for (let i = depuis(P.acc, S.x + DEVANT, 'x'); i < P.acc.length && P.acc[i].x <= S.x + RMAX; i++) { const A = P.acc[i];
+    const rec = S.sol ? 0 : RECUL;   // (en l'air, un anneau de l'échafaudage tout juste dépassé s'attrape encore)
+    for (let i = depuis(P.acc, S.x + DEVANT - rec, 'x'); i < P.acc.length && P.acc[i].x <= S.x + RMAX; i++) { const A = P.acc[i];
+      if (A.x < S.x + DEVANT && A.c !== 2) continue;
       if (A.id === S.dernier || A.id === S.acc || S.casses[A.id] !== undefined || A.y > S.y + BAS) continue;
       const dx = A.x - S.x, dy = A.y - S.y, d = dx * dx + dy * dy; if (d < bd && !cache(S, A)) { bd = d; best = A.id; } }
     return best;
@@ -137,7 +142,7 @@ function vsGrpMoteur_() {
       const A = P.acc[S.acc], dx = A.x - S.x, dy = A.y - S.y, d = racine(dx * dx + dy * dy); S.tenu++;
       if (d <= LMIN || (S.tenu > 3 && dx * S.vx + dy * S.vy <= 0)) { S.ev.push('passe:' + A.id); lacher(S, 'passe'); const vl = tr(VLANCE * vite(S.x) / 100); if (S.vx < vl) S.vx = vl; S.vy = Math.min(S.vy, -VHOP); S.x += S.vx; S.y += S.vy; }
       else { const vz = tr(VZIP * vite(S.x) / 100), vm = tr(VMAX * vite(S.x) / 100); S.vx = Math.max(-vm, Math.min(vm, S.vx + tr((tr(dx * vz / d) - S.vx) / TIRE) + w)); S.vy = Math.max(-vm, Math.min(vm, S.vy + tr((tr(dy * vz / d) - S.vy) / TIRE) + GRAV_ZIP)); S.x += S.vx; S.y += S.vy;
-        if (A.c && S.tenu >= CASSE) { S.casses[A.id] = S.t; S.ev.push('casse:' + A.id); lacher(S, 'casse'); }
+        if (A.c === 1 && S.tenu >= CASSE) { S.casses[A.id] = S.t; S.ev.push('casse:' + A.id); lacher(S, 'casse'); }
         else if (S.tenu >= TENUE) lacher(S, 'tenue'); } }
     else {   // en vol
       S.vy = Math.min(VMAX, S.vy + GRAV); S.vx = Math.max(-VMAX, Math.min(VMAX, S.vx + w)); S.x += S.vx; S.y += S.vy; }
@@ -623,7 +628,7 @@ function vsGrpMoteur_() {
     if (!V.gaz && x >= (M.D_GAZ - 60) * FX) { V.gaz = 1; J.o.querySelector(".grp-gaz").classList.remove("off"); annoncer(J, "⛽ Le gaz !<small>Chaque tir en coûte, même raté. Les bonbonnes bleues, pendues aux anneaux, le remplissent</small>", 4); }
     if (!V.vent) { const v = M.vent(S); if (v) { V.vent = 1; annoncer(J, v < 0 ? "💨 Vent de face !<small>En l'air, il te freine : vise un peu plus tôt</small>" : "💨 Vent dans le dos !<small>En l'air, il te pousse en avant</small>", 3.4); } }
     if (!V.mur) { const i = M.P.toits.findIndex(T => T.k === 2); if (i >= 0 && M.P.toits[i].x0 - 800 * FX < devant) { V.mur = 1; annoncer(J, "🧱 Le grand Mur !<small>Grimpe l'échafaudage d'anneau en anneau jusqu'en haut</small>", 4); } }
-    if (!V.casse) { const i = M.depuis(M.P.acc, x, "x"); for (let k = i; k < M.P.acc.length && M.P.acc[k].x < devant; k++) if (M.P.acc[k].c) { V.casse = 1; annoncer(J, "⚠️ Anneaux rouillés !<small>Ils cassent vite : touche tout de suite pour le suivant</small>", 3.6); break; } }
+    if (!V.casse) { const i = M.depuis(M.P.acc, x, "x"); for (let k = i; k < M.P.acc.length && M.P.acc[k].x < devant; k++) if (M.P.acc[k].c === 1) { V.casse = 1; annoncer(J, "⚠️ Anneaux rouillés !<small>Ils cassent vite : touche tout de suite pour le suivant</small>", 3.6); break; } }
     if (!V.vite && x >= (M.D_VITE + 10000) * FX) { V.vite = 1; annoncer(J, "⚡ Ça accélère !<small>Tiens bon…</small>", 2.4); }
     const m = M.metres(S);
     if (m >= J.borne) { flot(J, mille(J.borne) + " m", S.x / FX + 40, S.y / FX - 60, "#FFE7A0", true); J.borne = (Math.floor(m / 100) + 1) * 100; }
@@ -744,7 +749,7 @@ function vsGrpMoteur_() {
     for (let i = ia; i < P.acc.length && P.acc[i].x / FX < X1 + 40; i++) { const A = P.acc[i], ax = A.x / FX, ay = A.y / FX;
       if (S.casses[A.id] !== undefined && S.casses[A.id] >= 0) { const t = J.chutes[A.id]; if (t === undefined || t > 1.2) continue; J.chutes[A.id] = t + dt; g.globalAlpha = Math.max(0, 1 - t); g.drawImage(img(J, "a1"), ax - 12, ay - 12 + t * t * 400, 24, 24); g.globalAlpha = 1; continue; }
       if (A.id === ci) { const p = J.reduit ? 1 : .85 + .15 * Math.sin(ts * 9); g.globalAlpha = p; g.drawImage(img(J, "halo"), ax - 26, ay - 26, 52, 52); g.globalAlpha = 1; g.drawImage(img(J, "a2"), ax - 14, ay - 14, 28, 28); }
-      else g.drawImage(img(J, A.c ? "a1" : "a0"), ax - 12, ay - 12, 24, 24); }
+      else g.drawImage(img(J, A.c === 1 ? "a1" : "a0"), ax - 12, ay - 12, 24, 24); }
     for (let i = M.depuis(P.bonb, (X0 - 30) * FX, "x"); i < P.bonb.length && P.bonb[i].x / FX < X1 + 30; i++) { const B = P.bonb[i]; if (S.pris[B.id]) continue; const b = J.reduit ? 0 : Math.sin(ts * 3 + B.id) * 1.5;
       g.drawImage(img(J, "bonb"), B.x / FX - 10 + b, B.y / FX - 20, 20, 30); }
     // le câble : de la main du coursier à son anneau (il file en 0,1 s quand on vient de toucher)

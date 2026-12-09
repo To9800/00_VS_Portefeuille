@@ -130,6 +130,13 @@ const rubrique = p => p.evaluate(() => { const r = document.querySelector(".regl
   const fut = await M.p.evaluate(() => { D.ecurie["Nicolas"].equip.accessoire = "anneau"; return [equipDe("Nicolas").accessoire, avatar("Nicolas")]; });
   ok(fut[0] === "" && (await accDe(M.p, fut[1])) === "terrier", "un accessoire d'avril (à venir) forcé dans les données retombe sur celui du mois");
   errs.push(...M.err); await M.ctx.close();
+  // 4 bis. L'aperçu du haut de Mon portrait montre l'accessoire choisi (Théo, 09/12 : « la visualisation en haut ne se fait pas »)
+  { const H = await ouvrir(b, "2026-12-09T10:00:00"); await H.p.evaluate(() => ouvrirPortrait()); await H.p.waitForTimeout(300);
+    const haut = async () => accDe(H.p, await H.p.evaluate(() => (document.querySelector(".regles.portrait .tp-duo-av") || {}).innerHTML || ""));
+    await H.p.click('.regles.portrait [data-acc-choix="noel"]'); await H.p.waitForTimeout(200); const a1 = await haut();
+    await H.p.click('.regles.portrait [data-acc-choix="aucun"]'); await H.p.waitForTimeout(200); const a2 = await haut();
+    ok(a1 === "noel" && a2 === null, "l'aperçu en haut de Mon portrait suit le choix : bonnet puis rien " + JSON.stringify([a1, a2]));
+    errs.push(...H.err); await H.ctx.close(); }
   // 5. Les raccourcis 🎭 (Théo, 09/12) : depuis ma fiche (toucher mon nom) et depuis Podium › 🗄️ Vitrine, on arrive sur le choix de l'accessoire
   for (const sombre of [false, true]) {
     const R = await ouvrir(b, "2026-12-09T10:00:00", { sombre }), suf = sombre ? "-sombre" : "";

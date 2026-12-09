@@ -1640,7 +1640,10 @@ const TAP_EX = { type: "gemme", enigme: "Énigme d'exemple : une petite gemme or
 function ouvrirApercuTresor() {
   if (!apercuAutorise()) return;   // v20.40 : double sécurité
   if (TRESOR_APERCU) { quitterApercuTresor(true); return; }
+  // 09/12/2026 (tour téléphone + ordinateur) : comme la fouille d'un joueur (« 🗝️ Fouiller »), on passe d'abord en 🏁 Bourse ; sinon, Podium laissé sur 🎮 Jeux, l'aperçu restait invisible
+  let bourse = false; try { if (typeof jxMode === "function" && jxMode() !== "bourse" && typeof jxChoisir === "function") { jxChoisir("bourse"); bourse = true; } } catch (e) { }
   if (typeof vueActive === "function" && vueActive() !== "trophees") allerA("trophees");
+  else if (bourse) rendreTrophees();
   if (saisonVisible() && ongletPodium() !== "gp") { ETAT.podium = "gp"; garder(); rendreTrophees(); }
   const pi = document.getElementById("gp-piste");
   if (!pi) { toast("🗝️ L'aperçu se fait sur la page Course : elle n'est pas encore ouverte (passe en « Tout afficher »)."); return; }

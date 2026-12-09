@@ -211,10 +211,22 @@ function jxMajJouer(sel) {
   try { const z = document.querySelector("#v-trophees .jxf-zone"); if (!z) return; const h = jxHtmlJouer(); if (z._h === h) return; z.innerHTML = h; z._h = h;
     if (sel) { const n = z.querySelector(sel); if (n) n.focus({ preventScroll: true }); } } catch (e) { /* jamais bloquant */ }
 }
+/** 🗝️ « Fouiller » (09/12/2026, Théo) : comme la course d'orientation (oriOuvrirCarte), on remet la page Course sur la carte du trésor du mois
+    (🏁 Bourse, manche par défaut, 3D en 📺 Visite), quel que soit l'endroit où le joueur l'avait laissée (🎮 Jeux, 2D, autre manche) : « ▶ Lancer » est là tout de suite */
+function jxAllerFouille() {
+  let ci = null;
+  try { const F = jxFouilleDe(Math.floor(jxJour() / 100)), L = typeof TRESORS !== "undefined" && TRESORS && Array.isArray(TRESORS.l) ? TRESORS.l : [];
+    const t = F && L.find(x => Number(x.saison) * 100 + Number(x.mois) === F.mois); ci = t ? t.circuit : null; } catch (x) { }
+  try { jxChoisir("bourse"); ETAT.podium = "gp"; GP_ETAPE = null; ETAT.gp2d = "0"; ETAT.gpVue3 = "visite"; garder(); } catch (x) { }
+  try { if (typeof vueActive === "function" && vueActive() !== "trophees") allerA("trophees"); else rendreTrophees(); } catch (x) { }
+  try { const pi0 = document.getElementById("gp-piste");   // le circuit affiché n'est pas celui du trésor : la 🔥 chauffe (décembre 2026 vu de 2027) l'est peut-être
+    if (ci && pi0 && pi0.dataset.circuit !== ci && typeof GP_CHAUFFE !== "undefined" && !GP_CHAUFFE) { GP_CHAUFFE = true; rendreTrophees();
+      const pi1 = document.getElementById("gp-piste"); if (!pi1 || pi1.dataset.circuit !== ci) { GP_CHAUFFE = false; rendreTrophees(); } } } catch (x) { }
+  setTimeout(() => { const p = document.querySelector("#gp-piste"); if (p) p.scrollIntoView({ block: "center", behavior: reduit ? "auto" : "smooth" }); }, 300);
+}
 function jxClicJouer(e) {
   const b = e.target.closest && e.target.closest("button"); if (!b) return; const d = b.dataset;
-  if (d.jxfPiste !== undefined) { jxChoisir("bourse"); try { ETAT.podium = "gp"; GP_ETAPE = null; garder(); } catch (x) { } rendreTrophees();   // 🗝️ la fouille se joue sur la piste
-    setTimeout(() => { const p = document.querySelector("#gp-piste"); if (p) p.scrollIntoView({ block: "center", behavior: reduit ? "auto" : "smooth" }); }, 300); return; }
+  if (d.jxfPiste !== undefined) { jxAllerFouille(); return; }   // 🗝️ la fouille se joue sur la piste, directement en 3D (Visite)
   if (d.jxenq !== undefined) { if (typeof enqOuvrir === "function") enqOuvrir(+d.jxenq); return; }   // 🔎 l'enquête du mois
   if (!apercuAutorise()) return;   // 🛠️ tout ce qui suit est réservé à l'admin (double sécurité)
   if (d.jxapEnq !== undefined) { if (typeof enqExemple === "function") enqExemple(); return; }   // 🔎 l'exemple (questions inventées, rien n'est envoyé)

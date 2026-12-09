@@ -209,3 +209,8 @@ Chaque mois = la bourse (même moteur, même championnat) + la carte 2D d'un nou
 ## 🗳️ Vote des jeux préférés (Théo, 09/12/2026)
 - Garder les petites images des jeux des Failles (`img/failles/`) ET des jeux de Noël 2026 (`img/noel/`) pour un futur vote des jeux préférés (même moteur de duels que le vote de Noël et les Awards). Ne jamais les supprimer.
 - Événement du 12 décembre 2027 « Le Miroir » (une seconde chance sur une faille manquée) : à remplacer (tout le monde ouvre chaque jour, il ne servirait à rien). Proposition : un jeu déjà joué revient « en miroir » (écran retourné), seul le meilleur gagne un bonus.
+
+## 🧩 Puzzle caché dans les cartes (Théo OK, 09/12/2026)
+- Chaque année (2028, 2029, 2030), une pièce de puzzle discrète est cachée dans le décor de chaque carte du mois (12 pièces par an). Toucher la pièce la ramasse (une seule fois, comptée par le serveur).
+- Ceux qui ont trouvé les 12 pièces de l'année gagnent un accessoire bonus en décembre (montré flouté « 🎁 À gagner » jusque-là). Le puzzle complet forme une image de l'année.
+- À construire au moment de brancher les cartes sur le vrai championnat (pas avant), lisible à 390 px mais vraiment caché.

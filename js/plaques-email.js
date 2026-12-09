@@ -169,6 +169,16 @@ const PE_EMB = {
       '<path d="M7.4 17.2L9.6 15.6 9 18.4Z" fill="#3FE0FF"/><path d="M27.4 32L30 30.6 29.2 33.2Z" fill="#FF3FD2"/><path d="M31.6 12.4L33.4 11.6 32.8 13.8Z" fill="#FFC83F"/>'; },   // des éclats d'autres mondes
     defs: u => peRg(u, "tu", [[0, "#FFFFFF", .9], [.25, "#C08CFF", .7], [.6, "#3A1A8A", .35], [1, "#05020F", 0]], 'cx=".6" cy=".45" r=".5"') +
       '<filter id="' + u + 'fl" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation=".7"/></filter>' },
+  /* 👑 décembre 2027 · le Roi des Failles (Théo, 09/12/2026) : une couronne d'or fendue en deux par une faille de lumière (cyan, magenta), deux gemmes, des éclats */
+  couronnefr: { dessin: (u, m, k) => {
+    const f = "M20.2 7.4 19.4 13 21 17 19.6 21.4 20.8 25.6 20 32.6";
+    return [[30.5, 9], [9, 32], [33, 21], [27, 33]].map(([x, y], i) => '<circle cx="' + x + '" cy="' + y + '" r="' + (i % 2 ? .45 : .6) + '" fill="#fff" opacity=".85"/>').join("") +
+      '<path d="M8.4 27.4L7.6 14.4 12.6 19.6 16.4 11 19.2 17.6 18.2 20.6 19.6 23.6 18.6 27.4Z" fill="' + m + '" stroke="' + k + '" stroke-width=".55" stroke-linejoin="round"/>' +
+      '<path d="M21.8 26.4L20.8 22.6 22.4 19.6 21.2 16.4 24 9.8 27.6 18.6 32.6 13.4 31.8 26.4Z" fill="' + m + '" stroke="' + k + '" stroke-width=".55" stroke-linejoin="round"/>' +
+      '<path d="M8.2 24.2H19.2M21.4 23.2H31.9" stroke="' + k + '" stroke-width=".7" opacity=".55"/>' +
+      '<circle cx="13.4" cy="22.2" r="1.35" fill="#FF3FD2" stroke="' + k + '" stroke-width=".35"/><circle cx="26.8" cy="21.4" r="1.35" fill="#3FE0FF" stroke="' + k + '" stroke-width=".35"/>' +
+      '<path d="' + f + '" fill="none" stroke="#3FE0FF" stroke-width="2.4" opacity=".4" stroke-linecap="round"/><path d="' + f + '" fill="none" stroke="#FF3FD2" stroke-width="1.1" opacity=".7" stroke-linecap="round"/><path d="' + f + '" fill="none" stroke="#FFFFFF" stroke-width=".5" stroke-linecap="round"/>' +
+      peEclat(26.6, 7.6, 1.8, .9) + peEclat(12.6, 8.2, 1.2, .75); } },
   /* mai · l'arbre aux âmes : tronc et ramure dans la nuit, lianes lumineuses qui tombent, graines qui flottent */
   arbre: { dessin: (u, m, k) => {
     let s = '<ellipse cx="20" cy="34" rx="11" ry="2.4" fill="#7CF7FF" opacity=".3"/>' +
@@ -355,6 +365,7 @@ const PE_DEF = {
   flair2027: { n: 3, metal: "or", disque: "sarcelle", emb: "oeil", email: "sarcelle", nom: "Flair 2027" },
   recrue: { n: 2, metal: "ar", disque: "glace", emb: "flocon", email: "glace", nom: "Hiver 2026", tag: "Recrue" },   // 🔰 Recrue 2026 = la mention « Recrue » de la plaque Hiver 2026
   /* médaillon gardé pour une future récompense (non attribué) : les chevrons de l'ancienne Recrue */
+  roifailles27: { n: 4, metal: "or", disque: "multivers", emb: "couronnefr", email: "multivers", nom: "Roi des Failles 2027" },   // 👑 le Roi des Failles 2027 (js/3-podium.js, serveur RoiFailles.js)
   invasion27: { n: 3, metal: "or", disque: "multivers", emb: "multivers", email: "rubis", nom: "Invasion 2027" },   // ⚡ guerre des Failles 2027 : défi commun du 8 décembre (js/30-failles-evts.js)
   chevrons: { n: 2, metal: "ar", disque: "ardoise", emb: "chevrons", email: "ardoise", nom: "Recrue" }
 };

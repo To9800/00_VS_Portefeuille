@@ -133,7 +133,7 @@ const menent = p => p.evaluate(() => { const m = document.querySelector(".jx-men
       ok(!err.length, "2027 : 0 erreur JS" + tag, err); await ctx.close(); }
     /* C · Awards : les titres de l'année */
     { const { ctx, p, err } = await page(b, { sombre, quand: "2028-01-02T10:00:00", jeux: Object.assign({}, JEUX, { aujourdhui: 20280102 }), onglet: "stats" });
-      const h = await p.evaluate(async () => { htmlAwardsStats(); await new Promise(r => setTimeout(r, 900)); let el = document.getElementById("aw-stats");
+      const h = await p.evaluate(async () => { AVENT_DECAL = 0; htmlAwardsStats();   /* le faux serveur de l Avent dit 4/12/2026 : les Awards suivent l heure du serveur (aventNum), on la remet à celle du test */ await new Promise(r => setTimeout(r, 900)); let el = document.getElementById("aw-stats");
         if (!el) { el = document.createElement("section"); el.className = "jx-bloc aw-stats"; el.id = "aw-stats"; el.style.cssText = "position:fixed;inset:0;overflow:auto;z-index:99;background:var(--bg);padding:12px"; document.body.appendChild(el); }
         el.innerHTML = awStatsCorps(AWS.srv); return el.innerText.replace(/\u00a0/g, " "); });
       ok(/Les titres de l.année/.test(h) && /L'acharné de l'année : Kévin/.test(h) && /42 h 03 de jeu/.test(h) && /Le sniper : Clément & Théo/.test(h) && /64 pts en 212 parties/.test(h) && /Le noctambule : Devlin/.test(h) && /une partie à 3 h 12/.test(h), "Awards : 🔥 L'acharné de l'année (Kévin, 42 h 03 de jeu), 🎯 Le sniper (ex aequo), 🦉 Le noctambule (3 h 12)" + tag, h.slice(-500));

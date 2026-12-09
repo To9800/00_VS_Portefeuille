@@ -1088,17 +1088,18 @@ function faOuvrir(apercu) {
     o.innerHTML = FA_SVG_DEFS + '<div class="fa-page"><header class="fa-heros"><span class="fa-etoiles"></span>' +
       '<svg class="fa-fleau" viewBox="0 0 360 320" role="img" aria-label="Le Fléau, tyran cosmique masqué : chaque faille ouverte fissure son masque"><use href="#faFleau" style="' + faFissures() + '"/></svg><span class="fa-voile"></span>' +
       '<button class="fa-x" type="button" aria-label="Fermer">✕</button><div class="fa-bas"><span class="fa-surt">Avent 2027</span><h2 class="fa-titre">La guerre<br>des Failles</h2>' +
-      '<p class="fa-menace">Chaque faille ouverte fissure le masque du <b>Fléau</b>. Le 24, il se réveille.</p>' +
+      '<p class="fa-menace">Chaque faille ouverte fissure le masque du <b>Fléau</b>. Le 21, il se réveille.</p>' +
       (faApercu() ? '<span class="fa-puce">👁️ Aperçu admin · rien n\'est envoyé</span>' : aOuvrir ? '<button type="button" class="fa-puce" data-fa-jour="' + aOuvrir + '">Faille du ' + aOuvrir + " à ouvrir</button>" : "") + "</div></header>" +
       '<section class="fa-sec"><div class="fa-prog"><b>🌀 ' + n + "/24 " + (faApercu() ? "jeux prêts" : "failles ouvertes") + '</b><span class="fa-jauge"><i style="width:' + Math.round(n / 24 * 100) + '%"></i></span></div>' +
       '<p class="fa-regle-cal">Une faille par jour, à ouvrir le jour même. Derrière : un monde et son défi, à rejouer jusqu\'au 24 : ton meilleur score compte. <span class="ev">⚡ = événement cosmique.</span></p>' +
-      '<div class="fa-grille">' + FA_ORDRE.map(faHtmlCase).join("") + FA_REVEIL + "</div>" +
+      (typeof faFinBandeau === "function" ? faFinBandeau() : "") + '<div class="fa-grille">' + FA_ORDRE.map(faHtmlCase).join("") + (typeof faFinReveil === "function" ? faFinReveil() : FA_REVEIL) + "</div>" +   // 💀 js/33-failles-finale.js
       '<div class="fa-legende"><span><i class="ic a"></i>fermée</span><span><i class="ic b"></i>ouverte</span><span><i class="ic c"></i>aujourd\'hui</span><span><i class="ic d"></i>⚡ événement</span>' + "</div>" +
       faHtmlRoi() + "</section></div>";
     o.querySelector(".fa-x").addEventListener("click", fermer);
     o.querySelectorAll("[data-fa]").forEach(b => b.addEventListener("click", () => toucher(+b.dataset.fa)));
     const pj = o.querySelector("[data-fa-jour]"); if (pj) pj.addEventListener("click", () => toucher(+pj.dataset.faJour));
     const bu = o.querySelector("[data-fa-butin]"); if (bu) bu.addEventListener("click", () => { fermer(); if (typeof voirButin === "function") voirButin("objets"); });   // 🎖️ les récompenses, dans le Butin
+    if (typeof faFinBrancher === "function") faFinBrancher(o);   // 💀 le combat (21-23) et le dénouement (24) : js/33-failles-finale.js
   };
   const fermer = () => { document.querySelectorAll(".fa-case").forEach(x => { try { if (x.jeu) x.jeu.stop(); } catch (e) { } x.remove(); }); o.remove(); FA_APERCU = false;
     document.body.classList.remove("fa-ouvert"); try { window.scrollTo(0, FA_DEFIL); } catch (e) { }

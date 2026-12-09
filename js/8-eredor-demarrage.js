@@ -639,13 +639,17 @@ function majVueJoueur() {
   /* 👁️ (Théo, 05/12/2026, avec le 📜 Journal) : « Aperçu au … · rien n'est enregistré », bien en évidence, en premier */
   if (window.DATE_SIM) parts.push("<b>👁️ Aperçu au " + esc(new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })) + "</b> · rien n'est enregistré");
   if (vj) parts.push(window.DATE_SIM ? "Vue joueur (toi, sans admin)" : "👁️ Vue joueur (toi, sans admin)");
-  band.hidden = !parts.length; band.classList.toggle("apercu-date", !!window.DATE_SIM);
+  /* 🎮 vrai joueur (Théo, 09/12/2026) : bandeau permanent, en premier, avec « Revenir à l'admin » (js/admin.js, revenirAdmin) */
+  const vrai = typeof vraiJoueurActif === "function" && vraiJoueurActif(), ver = vrai && verrousDemandes();
+  if (vrai) parts.unshift("<b>🎮 Vue joueur" + (ver ? " (verrous ouverts)" : "") + "</b>" + (ver ? " · jeux pas encore publiés visibles, rien n'est envoyé au serveur" : window.DATE_SIM ? "" : " · tes actions comptent pour de vrai"));
+  band.hidden = !parts.length; band.classList.toggle("apercu-date", !!window.DATE_SIM || vrai); band.classList.toggle("vrai-joueur", vrai);
   /* 📅 (Théo, 05/12/2026) en vue joueur à une date : ◀ la veille · le lendemain ▶ (allerDateSim, js/admin.js : double sécurité, rien n'est envoyé) et « Revenir au réel » */
   let nav = "";
-  if (vj && window.DATE_SIM) { const iso = t => { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  if ((vj || vrai) && window.DATE_SIM) { const iso = t => { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
     const t0 = new Date(window.DATE_SIM + "T12:00:00").getTime(), court = t => new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
     nav = '<button class="lien simu-j" type="button" data-simj="' + iso(t0 - 864e5) + '" aria-label="La veille, ' + esc(court(t0 - 864e5)) + '">◀ ' + esc(court(t0 - 864e5)) + '</button><button class="lien simu-j" type="button" data-simj="' + iso(t0 + 864e5) + '" aria-label="Le lendemain, ' + esc(court(t0 + 864e5)) + '">' + esc(court(t0 + 864e5)) + " ▶</button>"; }
-  band.innerHTML = parts.length ? "<span>" + parts.join(" · ") + '</span><span class="simu-nav">' + nav + '<button class="lien" type="button" id="simu-quitter">↩︎ Revenir au réel</button></span>' : "";
+  band.innerHTML = parts.length ? "<span>" + parts.join(" · ") + '</span><span class="simu-nav">' + nav + (vrai ? '<button class="lien" type="button" id="simu-admin">↩︎ Revenir à l\'admin</button>' : '<button class="lien" type="button" id="simu-quitter">↩︎ Revenir au réel</button>') + "</span>" : "";
+  const ra = $("#simu-admin"); if (ra) ra.addEventListener("click", () => { if (typeof revenirAdmin === "function") revenirAdmin(); });
   band.querySelectorAll("[data-simj]").forEach(b => b.addEventListener("click", () => { if (typeof allerDateSim === "function") allerDateSim(b.dataset.simj); }));
   const q = $("#simu-quitter"); if (q) q.addEventListener("click", () => { stock.del("versus.vueJoueur"); stock.del("versus.dateSim"); stock.set("versus.apercuSaison", "0"); location.reload(); });
 }

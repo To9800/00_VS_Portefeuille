@@ -99,7 +99,7 @@ const mesurer = async (p, ms) => { await p.evaluate(() => { const F = window.__f
     const T = sombre ? "sombre · " : "clair · ";
     const { ctx, p, err, charges } = await ouvrir(b, { session: { role: "admin" }, adminOn: true, sombre, capt: true });
     ok(!charges.length && await p.evaluate(() => !window.CARTES_2029), T + "admin, appli ouverte : les cartes 2029 ne sont pas chargées tant qu'on n'ouvre pas l'aperçu", charges);
-    const tuile = await p.evaluate(() => { try { ouvrirReglages("regl-adm"); } catch (e) { } const d = document.querySelector("#adm-apercus"); if (d) d.open = true; const t = document.querySelector("#regl-adm [data-ba2029]"); if (t) t.scrollIntoView({ block: "center" }); return t ? t.innerText : ""; });
+    const tuile = await p.evaluate(() => { try { ouvrirReglages("regl-adm"); } catch (e) { } const d = document.querySelector("#adm-apercus") || [...document.querySelectorAll("#regl-adm .adm-pan")].find(x => x.querySelector("[data-ba2029]")); if (d) d.open = true; const t = document.querySelector("#regl-adm [data-ba2029]"); if (t) t.scrollIntoView({ block: "center" }); return t ? t.innerText : ""; });
     ok(/Cartes 2029/.test(tuile), T + "Réglages › Aperçus : la tuile « 🗺️ Cartes 2029 · le modèle »", tuile);
     if (!sombre) await p.screenshot({ path: path.join(OUT, "0-tuile.png") });
     await p.click("#regl-adm [data-ba2029]"); await p.waitForSelector(".c28-gal .cg-scene svg.p2-svg", { timeout: 15000 }); await p.waitForTimeout(1500);
@@ -166,7 +166,7 @@ const mesurer = async (p, ms) => { await p.evaluate(() => { const F = window.__f
   /* B'. ordinateur 1366 × 768 */
   if (!process.env.FLUIDITE_SEULE) {
     const { ctx, p, err } = await ouvrir(b, { session: { role: "admin" }, adminOn: true, capt: true, ordi: true });
-    await p.evaluate(() => { try { ouvrirReglages("regl-adm"); } catch (e) { } const d = document.querySelector("#adm-apercus"); if (d) d.open = true; const t = document.querySelector("#regl-adm [data-ba2029]"); if (t) t.scrollIntoView({ block: "center" }); });
+    await p.evaluate(() => { try { ouvrirReglages("regl-adm"); } catch (e) { } const d = document.querySelector("#adm-apercus") || [...document.querySelectorAll("#regl-adm .adm-pan")].find(x => x.querySelector("[data-ba2029]")); if (d) d.open = true; const t = document.querySelector("#regl-adm [data-ba2029]"); if (t) t.scrollIntoView({ block: "center" }); });
     await p.click("#regl-adm [data-ba2029]"); await p.waitForSelector(".c28-gal .cg-scene svg.p2-svg", { timeout: 15000 }); await p.waitForTimeout(1500);
     for (const id of ["cubes29", "londres29"]) { if (id !== "cubes29") { await p.click('.c28-gal [data-c28="' + id + '"]'); await p.waitForTimeout(1500); }
       const e = await etatCarte(p), dans = await p.evaluate(() => { const r = document.querySelector(".c28-gal .cg-scene").getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 1; });

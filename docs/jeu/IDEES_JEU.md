@@ -201,7 +201,7 @@ Chaque mois = la bourse (même moteur, même championnat) + la carte 2D d'un nou
 - Réserve : pluie de blocs (devenue un jeu de l'Avent 2027, case 23), grande finale de la chanson, reporter à la houppe, petits imposteurs.
 - Avent 2027 (« La guerre des Failles ») : taille complète ; seul son classement final compte au classement des jeux 2027, double (10 · 6 · 4 · 2) ; construit du plus simple au plus compliqué, en aperçu admin.
 
-## 🎆 1/1/2028 : « Nouvelle année, nouveau championnat » (Théo, 09/12/2026)
+## 🎆 Chaque 1er janvier (2028, 2029, 2030) : « Nouvelle année, nouveau championnat » (Théo, 09/12/2026 : « pour chaque nouvelle année »)
 - Même déroulé que le 1/1/2027 (file du 1er : bilan, affichette…), avec le championnat **remis à zéro**.
 - En plus : une diapo/cinématique « Nouvelle année, nouveau championnat » (la carte 2027 se replie, la carte du royaume des champignons se déplie, pilotes avec leur accessoire de tête).
-- À faire au moment de brancher 2028 sur le vrai championnat (après les 12 cartes).
+- Chaque année, la carte de l'année qui finit se replie et la carte de janvier de la nouvelle année se déplie. À faire au moment de brancher 2028 sur le vrai championnat (après les 12 cartes), de façon réutilisable pour 2029 et 2030.

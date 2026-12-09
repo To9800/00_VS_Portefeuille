@@ -29,7 +29,7 @@ const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " :
 const nettoyer = p => p.evaluate(() => document.querySelectorAll(".revel, .tuto, .ba, .mj-rev, .nvs, .ere-voile, .fc-voile, .bulle-portrait, .av-ov").forEach(x => x.remove()));
 async function ouvrir(b, quand, session, o) {
   o = o || {}; const ctx = await b.newContext(o.pc ? { viewport: { width: 1366, height: 768 }, serviceWorkers: "block", colorScheme: o.sombre ? "dark" : "light" } : { viewport: { width: 390, height: 844 }, serviceWorkers: "block", hasTouch: true, colorScheme: o.sombre ? "dark" : "light" }), p = await ctx.newPage(), err = [], aw = [];
-  if (o.verrous) for (const [f, a, z] of [["22-awards", "const AW_JOUEURS = false;", "const AW_JOUEURS = true;"], ["29-failles", "let FA_JOUEURS = false;", "let FA_JOUEURS = true;"]])   // 🎮 vrai joueur : les verrous ouverts, rien d'autre ne change
+  if (o.verrous) for (const [f, a, z] of [["22-awards", "let AW_JOUEURS = false;", "let AW_JOUEURS = true;"], ["29-failles", "let FA_JOUEURS = false;", "let FA_JOUEURS = true;"]])   // 🎮 vrai joueur : les verrous ouverts, rien d'autre ne change
     await p.route(new RegExp("/js/" + f + "\\.js"), async r => { const t = await (await r.fetch()).text(); if (!t.includes(a)) throw new Error("verrou introuvable : " + f); r.fulfill({ contentType: "application/javascript", body: t.replace(a, z) }); });
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
   await p.clock.setFixedTime(new Date(quand));

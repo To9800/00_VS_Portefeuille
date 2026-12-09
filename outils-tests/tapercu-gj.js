@@ -63,7 +63,7 @@ const signature = (p, ov) => p.evaluate(s => { const l = [...document.querySelec
     const T = sombre ? "sombre · " : "clair · ";
     const { ctx, p, err, req } = await ouvrir(b, { session: { role: "admin" }, adminOn: true, sombre, capt: true });
     // 1. Réglages › Aperçus : un seul bouton, la page des 12 mois
-    const tuile = await p.evaluate(() => { try { ouvrirReglages("regl-adm"); } catch (e) { } const d = document.querySelector("#adm-apercus"); if (d) d.open = true; const t = document.querySelector("#regl-adm [data-bamj]"); return t ? t.innerText : ""; });
+    const tuile = await p.evaluate(() => { try { ouvrirReglages("regl-adm"); } catch (e) { } const d = document.querySelector("#adm-apercus") || [...document.querySelectorAll("#regl-adm .adm-pan")].find(x => x.querySelector("[data-bamj]")); if (d) d.open = true; const t = document.querySelector("#regl-adm [data-bamj]"); return t ? t.innerText : ""; });
     ok(/Aperçu · Grands jeux/.test(tuile) && /11 prêts/.test(tuile), T + "Réglages › Aperçus : un bouton « Aperçu · Grands jeux » (prêts comptés)", tuile);
     await p.click("#regl-adm [data-bamj]"); await p.waitForSelector(".mj-apercu .gj-liste", { timeout: 5000 });
     const L = await p.evaluate(() => ({ titre: document.querySelector(".mj-apercu .rg-h b").textContent, badge: !!document.querySelector(".mj-apercu .gj-badge"), reglages: !document.querySelector("#reglages") || document.querySelector("#reglages").hidden,

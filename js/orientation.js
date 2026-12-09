@@ -31,6 +31,13 @@ const ORI_VOIR = 46, ORI_NUM = 38, ORI_GAP_MIN = 2;   // mètres du décor (dist
 const ORI_EXEMPLE = { abudhabi: [[180, 1.5, 300], [400, 1.5, 215], [560, 1.5, 330], [350, 1.5, 455], [262, 1.5, 205], [470, 1.5, 430]] };
 let ORI = null;   // la course en cours : { jeu, circuit, b: [[x,y,z]…], k (prochaine, 0 = n°1), passes: [s…], t0 (ms, horloge de l'appareil), jeton, essai, fin, vus: [] }
 
+/** 09/12 (Théo) : un temps affiché (classement, case, arrivée) à la seconde ; le dixième seulement si un autre coureur a la même seconde
+    (le classement, lui, reste calculé au dixième). Le chrono en direct garde ses dixièmes (oriDuree). */
+let ORI_SECONDE_JOUEURS = false;   // false = aperçu admin seul, en attendant l'OK de Théo sur capture
+function oriTempsCourt(s, jeu) { s = Math.max(0, +s || 0); const sec = Math.floor(s);
+  try { if (!ORI_SECONDE_JOUEURS && !(typeof vraiAdmin === "function" && vraiAdmin())) return oriDuree(s); } catch (e) { return oriDuree(s); }
+  try { const l = typeof classementJeuAvent === "function" ? classementJeuAvent(jeu || "orientation") : []; if (l.some(x => typeof x.score === "number" && Math.floor(x.score) === sec && Math.abs(x.score - s) > 1e-6)) return oriDuree(s); } catch (e) { }
+  const m = Math.floor(sec / 60), r = sec - m * 60; return m ? m + " min " + String(r).padStart(2, "0") + " s" : r + " s"; }
 function oriDuree(s) { s = Math.max(0, +s || 0); const m = Math.floor(s / 60), r = s - m * 60; return (m ? m + " min " + String(Math.floor(r)).padStart(2, "0") : Math.floor(r)) + "," + Math.floor((r * 10) % 10) + " s"; }
 /** bascule pas encore ouverte (seul l'admin voit la case) : l'admin fait un essai sur les vraies balises, rien n'est envoyé ni compté */
 function oriFermee(jeu) { const P = ORI_PARCOURS[jeu]; return !!(P && P.caseAvent && typeof aventNouveauOuvert === "function" && !aventNouveauOuvert(P.caseAvent)); }
@@ -421,12 +428,12 @@ async function renvoyerOrientation(jeu, bt) {
   const s = c.s, rep = await posterAdmin({ action: "avent", op: "score", jeu, score: s, duree: s, jeton: c.jeton, passes: c.passes.slice(), app: typeof appareilJeu === "function" ? appareilJeu() : "",
     repart: aventRepart(), jetons: 1, essais: 1, temps: s, essaisT: 1 }, 25000).catch(() => null);
   if (rep && (rep.ok || (rep.erreur && rep.erreur !== "reseau"))) { R.envoye = true; if (!rep.ok) R.refus = rep.message || "temps refusé"; oriCourseGarder(R); if (rep.ok) try { recevoirAvent(rep); } catch (e) { } }
-  toast(rep && rep.ok ? "🏁 Temps envoyé : " + oriDuree(s) : "🧭 " + (rep && rep.message || "Toujours pas de réseau : réessaie plus tard."));
+  toast(rep && rep.ok ? "🏁 Temps envoyé : " + oriTempsCourt(s) : "🧭 " + (rep && rep.message || "Toujours pas de réseau : réessaie plus tard."));
   if (bt) { bt.disabled = false; bt.textContent = "📤 Envoyer mon temps"; }
   document.querySelectorAll(".av-case").forEach(x => x.remove()); if (typeof ouvrirCaseAvent === "function") { const n = ORI_PARCOURS[jeu] && ORI_PARCOURS[jeu].caseAvent; if (n) ouvrirCaseAvent(n); }
 }
 function afficherArriveeOri(R, s, rep, attente) {
-  const pi = R.dom; if (!pi || !pi.isConnected) { if (!attente && rep) toast(rep.ok ? "🏁 Course d'orientation : " + oriDuree(s) : "🧭 " + (rep.message || "Temps pas compté (réseau ?).")); return; }
+  const pi = R.dom; if (!pi || !pi.isConnected) { if (!attente && rep) toast(rep.ok ? "🏁 Course d'orientation : " + oriTempsCourt(s) : "🧭 " + (rep.message || "Temps pas compté (réseau ?).")); return; }
   pi.querySelectorAll(".ori-fin").forEach(e => e.remove());
   const J = JEUX_AVENT[R.jeu], N = R.b.length;
   let msg = "";
@@ -435,7 +442,7 @@ function afficherArriveeOri(R, s, rep, attente) {
   else if (rep.ok && rep.pasMieux) msg = "Ton record reste <b>" + esc(avFmt(J, +rep.garde)) + "</b>.";
   else if (rep.ok) { const l = classementJeuAvent(R.jeu), moi = moiVrai() || "", r = l.findIndex(x => x.nom === moi) + 1; msg = "✅ Temps enregistré." + (r ? " " + (r === 1 ? "🥇 1er" : r + "e") + " du classement pour l'instant." : ""); }
   else msg = "⚠️ " + esc(rep.message || "Pas de réseau : ton temps est gardé sur ton téléphone. Renvoie-le depuis la case du 9 (📤 Envoyer mon temps).");
-  pi.insertAdjacentHTML("beforeend", '<div class="ori-fin" role="dialog" aria-label="Arrivée de la course d\'orientation"><h4>🏁 Arrivée !</h4><p class="ori-t">' + N + " balises en <b>" + oriDuree(s) + "</b></p><p>" + msg + "</p>" +
+  pi.insertAdjacentHTML("beforeend", '<div class="ori-fin" role="dialog" aria-label="Arrivée de la course d\'orientation"><h4>🏁 Arrivée !</h4><p class="ori-t">' + N + " balises en <b>" + oriTempsCourt(s) + "</b></p><p>" + msg + "</p>" +
     '<div class="btn-row"><button class="btn acc" type="button" data-ori-cal>🎄 Calendrier</button></div></div>');
   const f = pi.querySelector(".ori-fin");
   f.querySelector("[data-ori-cal]").addEventListener("click", ev => { ev.stopPropagation(); ORI = null; pi.querySelectorAll(".ori-hud, .ori-fin, .ori-zone, .ori-ind").forEach(e => e.remove()); try { if (GP_PLEIN) fermerPleinGP(); } catch (e) { } if (typeof ouvrirAvent === "function") ouvrirAvent(); });

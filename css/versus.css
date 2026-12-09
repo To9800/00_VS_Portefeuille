@@ -1925,6 +1925,9 @@ button.ori-go:not(:disabled) { animation: ori-go 1.6s ease-in-out infinite; }
 .cg-rendu { position: absolute; inset: 0; }
 /* 🗺️ 08/12/2026 · aperçu admin des cartes 2028 (ouvrirCartes2028) : la phrase de l'univers, les mois pas encore dessinés grisés */
 .c28-txt { margin: 0 0 4px; font-size: 13px; line-height: 1.35; color: var(--ink-2); } .c28-gal .chip.c28-avenir { opacity: .5; font-size: 12px; }
+/* 🎭 09/12/2026 · sous la carte 2028 : l'accessoire de l'univers, en grand, sur la tête des pilotes */
+.c28-acc { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 8px 0 2px; font-size: 14px; } .c28-acc:empty { display: none; }
+.c28-acc-h { display: flex; gap: 6px; } .c28-acc-h .av { width: 48px; height: 48px; }
 /* « Relevé Versus · nov. 2026 » sur deux lignes : tient à côté des boutons de l'en-tête à 390 px */
 .brand small.pastille-releve { white-space: pre-line; text-align: center; font-size: 10px; line-height: 1.15; padding: 2px 8px; border-radius: 10px; }
 /* Réglages › Aides « ? » = Non : les petits « ? » des termes disparaissent (la définition reste au toucher de la tuile) */

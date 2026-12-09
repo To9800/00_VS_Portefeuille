@@ -12,6 +12,7 @@
      réacteurs = livraison, surf = luge, soucoupe = cheminées), moteurs de Noël inchangés.
      Retouches (Théo, 09/12/2026) : réacteurs qui accélèrent après 1 min, soucoupe plus douce au début (faReacMaj, faSoucMaj : 2027 seulement) ;
      case 22 « Suis la faille », variante plus dure de « Suis l'aurore » (bloc FAILLE-MOTEUR, trace rejouée par le serveur).
+     Case 23 (09/12/2026) : 🧱 « La pluie de blocs », un jeu à nous (esquiver au doigt, ombres au sol, 3 vies, doux 20 s puis accélère ; faPluie…).
    · Anti-triche comme l'Avent 2026 (serveur app_scripts/versus/Failles.js) : jeton de départ au toucher de « Jouer », record envoyé avec sa
      durée, bornes et vitesse plausibles vérifiées au serveur. FA_JEUX_CASES = les jeux et leur case, les mêmes qu'au serveur (VS_FA_JEUX, testé).
    · Ouvert aux joueurs seulement quand FA_JOUEURS = true (après l'OK de Théo sur captures) ET en décembre 2027. Avant : aperçu admin
@@ -22,7 +23,7 @@ const FA = { debut: 20271201, fin: 20271231, derniere: 24 };
 let FA_JOUEURS = false;   // ⚠️ false tant que Théo n'a pas validé sur captures (comme AW_JOUEURS)
 let FA_APERCU = false;
 /** les jeux construits et leur case (le même tableau qu'au serveur, VS_FA_JEUX ; contrôlé par app_scripts/outils/tester-failles.js) */
-const FA_JEUX_CASES = { decollage: 1, portails: 2, sbire: 3, mondes: 5, lessive: 6, marteau: 7, compte: 9, reacteurs: 10, surf: 11, fragments: 13, poing: 14, ecussons: 15, soucoupe: 17, gemme: 18, sequence: 19, toile: 21, suisfaille: 22 };
+const FA_JEUX_CASES = { decollage: 1, portails: 2, sbire: 3, mondes: 5, lessive: 6, marteau: 7, compte: 9, reacteurs: 10, surf: 11, fragments: 13, poing: 14, ecussons: 15, soucoupe: 17, gemme: 18, sequence: 19, toile: 21, suisfaille: 22, pluie: 23 };
 /** les jours des événements cosmiques (cadre or et rouge ; proposés 4 · 8 · 12 · 16 · 20, et le 24 : à confirmer par Théo) */
 const FA_EVTS = [4, 8, 12, 16, 20];
 /** le monde de chaque faille : [nom, couleur du filet] (toutes différentes) */
@@ -778,9 +779,117 @@ Object.assign(FA_DEFS, {
         const r = Math.max(0, M.DUREE - tj); c.fillStyle = "rgba(0,0,0,.5)"; avRond(c, 232, 8, 80, 28, 14); c.fill(); avTexte(c, "⏱ " + Math.ceil(r) + " s", 272, 22, 15); } },
     toucher(G, x, y, t) { G.s.doigt = t === "up" ? null : [avBorne(x, 0, FAILLE_MOTEUR.W), avBorne(y, 0, FAILLE_MOTEUR.H)]; } }
 });
+/* ---------- 🧱 « La pluie de blocs » (case du 23, 09/12/2026) : un jeu À NOUS (pas un habillage de Noël) ----------
+   Le Fléau fait pleuvoir des blocs de pierre par une faille du plafond ; on glisse le doigt pour déplacer le héros et les esquiver. Chaque bloc qui
+   s'écrase au sol sans te toucher = 1 point. 3 vies : un bloc sur la tête en coûte une (1 s d'invincibilité, comme partout). L'OMBRE de chaque bloc
+   est au sol dès sa sortie : on sait toujours où il va tomber.
+   · Doux au début (Théo : « les débuts sont trop durs ailleurs ») : les 20 premières secondes, un seul bloc à la fois, lent (2,5 s pour tomber),
+     plus d'une seconde entre deux ; puis ça accélère sans fin : blocs plus rapides et plus larges, deux à la fois (dès 20 s), des rangées avec
+     un seul trou (dès 40 s).
+   · Même parcours pour tous (G.rp, instants nominaux) ; ✅ toujours faisable (comme les cadeaux de Noël) : un lâcher n'est accepté que si
+     l'« humain parfait » (0,25 s pour voir, héros à 800 px/s) peut encore tout esquiver de partout où il le pouvait (avViable/avContient,
+     js/10-avent.js) ; sinon une autre place (6 essais), puis le lâcher attend un peu.
+   · Ce qu'on touche = ce qui est dessiné : le héros fait 24 px de large (12 de chaque côté), un bloc 2·w ; choc dès que le bas du bloc
+     atteint la tête (y 328) jusqu'au sol (y 360). Aucun flou ni ombre portée à chaque image : fond dessiné une fois, formes pleines. */
+const FA_PLUIE = { y0: 64, tete: 328, sol: 360, demi: 12, vmax: 900, x0: 20, x1: 300, pas: 4, h: 26, doux: 20, deux: 20, mur: 40, trou: 84,
+  vk: 4, vfin: 700, pk: .012, pmin: .2, deuxK: .012, deuxMax: .8, murDe: 6, murVar: 3, largeMax: 36 };   // la montée après 20 s (réglée sur les robots)
+/** la vitesse de chute (px/s) au temps t : 105 au départ, 135 à 20 s, puis +4 px/s chaque seconde (700 au plus) */
+function faPluieV(t) { const P = FA_PLUIE; return t < P.doux ? 105 + t * 1.5 : Math.min(P.vfin, 135 + (t - P.doux) * P.vk); }
+/** le temps entre deux lâchers : 1,25 s → 0,95 s les 20 premières secondes, puis de moins en moins (0,2 s au plus serré) */
+function faPluieP(t) { const P = FA_PLUIE; return t < P.doux ? 1.25 - t * .015 : Math.max(P.pmin, .95 - (t - P.doux) * P.pk); }
+/** la fenêtre de danger d'un bloc : du moment où son bas atteint la tête du héros à celui où il s'écrase */
+function faPluieFen(o) { const P = FA_PLUIE; return [o.ts + (P.tete - P.y0) / o.v, o.ts + (P.sol - P.y0) / o.v]; }
+/** ✅ les nouveaux blocs laissent-ils l'humain parfait s'en sortir, de partout où il le pouvait ? */
+function faPluieOk(G, neufs, tn) {
+  const P = FA_PLUIE, en = G.s.b.filter(o => o.y < P.sol), tous = en.concat(neufs), qui = tn + AV_REACTION;
+  const t1 = Math.max(...tous.map(o => faPluieFen(o)[1])) + .02; if (t1 <= qui) return true;
+  const bloque = l => (t, m) => l.forEach(o => { const [a, b] = faPluieFen(o); if (t > a - .02 && t < b + .02) avEfface(m, P.x0, P.pas, o.x - o.w - P.demi - 2, o.x + o.w + P.demi + 2); });
+  return avContient(avViable(P.x0, P.x1, P.pas, P.vmax, qui, t1, .01, bloque(tous)), avViable(P.x0, P.x1, P.pas, P.vmax, qui, t1, .01, bloque(en)));
+}
+/** une rangée de blocs avec un seul trou (de 84 px) centré en g */
+function faPluieMur(g, bloc) {
+  const P = FA_PLUIE, l = []; [[0, g - P.trou / 2], [g + P.trou / 2, 320]].forEach(([a, b]) => { const L = b - a; if (L < 12) return; const n = Math.ceil(L / 64), w = L / n / 2;
+    for (let i = 0; i < n; i++) l.push(bloc(a + w + i * 2 * w, w - 1)); }); return l;
+}
+function faPluieInit(G) { const S = G.s; S.hx = 160; S.c = 160; S.b = []; S.p = .8; S.mur = FA_PLUIE.mur; S.pou = []; S.doigt = null; }
+function faPluieMaj(G, dt) {
+  const S = G.s, P = FA_PLUIE; S.hx += avBorne(S.c - S.hx, -P.vmax * dt, P.vmax * dt);
+  S.p -= dt;
+  while (S.p <= 0) { const tn = G.t + S.p, v = faPluieV(tn);
+    const bloc = (x, w) => ({ x, w, v, ts: tn, y: P.y0, k: Math.floor(G.rp() * 4) });
+    const mettre = l => l.forEach(o => { o.y = P.y0 + o.v * (G.t - tn); S.b.push(o); });
+    if (tn >= S.mur) {   // 🧱 une rangée avec un seul trou
+      S.mur = tn + P.murDe + G.rp() * P.murVar; let fait = false;
+      for (let i = 0; i < 6 && !fait; i++) { const l = faPluieMur(50 + G.rp() * 220, bloc); if (faPluieOk(G, l, tn)) { mettre(l); fait = true; } }
+      if (fait) { S.p += Math.max(.5, faPluieP(tn) * 1.8); continue; } }
+    const large = () => 15 + G.rp() * Math.min(P.largeMax, 9 + tn * .22);
+    let o1 = null; for (let i = 0; i < 6 && !o1; i++) { const w = large(), o = bloc(avBorne(20 + G.rp() * 280, w, 320 - w), w); if (faPluieOk(G, [o], tn)) o1 = o; }
+    if (!o1) { S.p += .08; continue; }   // rien de faisable maintenant : on attend un peu
+    mettre([o1]);
+    if (tn > P.deux && G.rp() < Math.min(P.deuxMax, (tn - P.deux) * P.deuxK)) { const w = large(), dx = (G.rp() < .5 ? -1 : 1) * (o1.w + w + 40 + G.rp() * 120), o2 = bloc(o1.x + dx, w);   // le Fléau en lâche parfois deux
+      if (o2.x - w > 0 && o2.x + w < 320 && faPluieOk(G, [o2], tn)) mettre([o2]); }
+    S.p += faPluieP(tn); }
+  for (let i = S.b.length - 1; i >= 0; i--) { const o = S.b[i]; o.y += o.v * dt;
+    if (o.y >= P.tete && Math.abs(o.x - S.hx) < o.w + P.demi) { S.b.splice(i, 1); G.perdre(); avEclats(G, o.x, P.tete - 6, "#FF6B7A"); S.pou.push({ x: o.x, w: o.w, v: .35, choc: true }); continue; }
+    if (o.y >= P.sol) { S.b.splice(i, 1); G.score++; if (G.score % 5 === 0) G.son("pop"); S.pou.push({ x: o.x, w: o.w, v: .35 }); } }
+  S.pou.forEach(z => z.v -= dt); S.pou = S.pou.filter(z => z.v > 0);
+}
+/** 🧱 un bloc de pierre des mondes brisés : 2·w de large, 26 de haut, son bas en y ; k = sa couleur (4 roches) ; formes pleines seulement */
+const FA_ROCHES = [["#4B6B5A", "#7FA88E", "#24382D"], ["#5A5470", "#8E86AE", "#2A2638"], ["#6B5A48", "#A88E70", "#382A1E"], ["#3F6470", "#76A2B0", "#1E3038"]];
+function faBloc(c, x, y, w, k) {
+  const R = FA_ROCHES[k % 4], h = FA_PLUIE.h; c.fillStyle = R[0]; c.strokeStyle = R[2]; c.lineWidth = 2; avRond(c, x - w, y - h, 2 * w, h, 4); c.fill(); c.stroke();
+  c.fillStyle = R[1]; c.fillRect(x - w + 3, y - h + 3, 2 * w - 6, 4);
+  c.strokeStyle = "#18D48A"; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x - w * .4, y - h + 8); c.lineTo(x - w * .1, y - h * .5); c.lineTo(x - w * .3, y - 4); c.moveTo(x - w * .1, y - h * .5); c.lineTo(x + w * .35, y - h * .45); c.stroke();
+}
+/** 🦸 le héros vu de face (pluie) : cape, corps à ta couleur, masque, bras levés ; 24 px de large = la zone qui compte */
+function faHerosFace(c, x, y, col, t, bouge) {
+  c.save(); c.translate(x, y); c.lineCap = "round";
+  c.fillStyle = "#C1121F"; c.beginPath(); c.moveTo(-9, -22); c.lineTo(9, -22); c.lineTo(14 + (bouge && !reduit ? Math.sin(t * 18) * 2 : 0), 8); c.lineTo(-14, 8); c.closePath(); c.fill();
+  c.strokeStyle = "#1A1033"; c.lineWidth = 4.5; c.beginPath(); c.moveTo(-4, 0); c.lineTo(-5, 10); c.moveTo(4, 0); c.lineTo(5, 10); c.stroke();
+  c.fillStyle = col; c.beginPath(); c.ellipse(0, -10, 9, 13, 0, 0, 7); c.fill(); c.strokeStyle = "#12062A"; c.lineWidth = 1.5; c.stroke();
+  c.strokeStyle = col; c.lineWidth = 4; c.beginPath(); c.moveTo(-7, -18); c.lineTo(-11, -30); c.moveTo(7, -18); c.lineTo(11, -30); c.stroke();
+  c.fillStyle = "#F2D0B0"; c.beginPath(); c.arc(0, -28, 7, 0, 7); c.fill();
+  c.fillStyle = "#1A1033"; c.fillRect(-7, -31, 14, 4); c.fillStyle = "#fff"; c.fillRect(-4.5, -30.2, 2.5, 2); c.fillRect(2, -30.2, 2.5, 2);
+  c.fillStyle = "#FFC94A"; c.beginPath(); c.moveTo(0, -15); c.lineTo(3, -10); c.lineTo(0, -5); c.lineTo(-3, -10); c.closePath(); c.fill();
+  c.restore();
+}
+FA_FONDS_PLUS.pluie = () => faFondCache("pluie", x => { faCosmos(x, "#03140E", "#0C3324", [[160, 40, 170, "rgba(24,212,138,.22)"], [40, 300, 120, "rgba(52,230,255,.1)"], [290, 260, 120, "rgba(255,61,203,.1)"]]);
+  // le plafond de roche et sa faille (la lueur qui bat est dessinée par-dessus, en simple trait)
+  x.fillStyle = "#0A1F17"; x.beginPath(); x.moveTo(0, 0); x.lineTo(320, 0); x.lineTo(320, 54); for (let i = 16; i >= 0; i--) x.lineTo(i * 20, 50 + (i % 3) * 4 + (i % 2 ? 3 : -2)); x.closePath(); x.fill();
+  x.fillStyle = "#123528"; for (let i = 0; i < 9; i++) x.fillRect(8 + i * 36, 40 + (i % 2) * 5, 22, 4);
+  // le sol en dalles
+  x.fillStyle = "#0E2A1F"; x.fillRect(0, 360, 320, 40); x.fillStyle = "#18D48A"; x.globalAlpha = .55; x.fillRect(0, 360, 320, 2); x.globalAlpha = 1;
+  x.strokeStyle = "rgba(24,212,138,.22)"; x.lineWidth = 1; x.beginPath(); for (let i = 0; i <= 8; i++) { x.moveTo(i * 40 + (i % 2) * 10, 362); x.lineTo(i * 40 - 6, 400); } x.moveTo(0, 380); x.lineTo(320, 380); x.stroke();
+  // des colonnes en ruine sur les côtés (décor, loin derrière)
+  x.fillStyle = "rgba(24,212,138,.1)"; [[6, 150], [290, 190]].forEach(([a, h]) => { x.fillRect(a, 360 - h, 24, h); x.fillRect(a - 4, 360 - h, 32, 8); });
+});
+const FA_FAILLE_PLAFOND = [[12, 46], [40, 54], [66, 47], [98, 57], [126, 49], [160, 60], [194, 50], [222, 58], [254, 47], [282, 55], [308, 46]];
+Object.assign(FA_DEFS, {
+  pluie: { nom: "La pluie de blocs", ico: "🧱", unite: "blocs", vies: true, parcours: true, monde: 23, exemple: [214, 131, 58],
+    regle: "Glisse le doigt pour déplacer le héros et esquiver les blocs : regarde leurs ombres au sol.",
+    aide: "Le Fléau fait pleuvoir des blocs par la faille du plafond. Glisse le doigt pour déplacer ton héros : l'ombre au sol montre où chaque bloc va tomber. Chaque bloc esquivé = 1 point. 3 vies. Ça accélère !",
+    init: faPluieInit, maj: faPluieMaj,
+    toucher(G, x, y, t) { const S = G.s; if (t === "up") { S.doigt = null; return; } S.c = avBorne(x, FA_PLUIE.x0, FA_PLUIE.x1); S.doigt = x; },
+    dessin(G, c, dt) { const S = G.s, P = FA_PLUIE; faFond(G, c, "pluie");
+      // la faille du plafond : un trait qui bat (pas de flou)
+      const bat = reduit ? .7 : .55 + .35 * Math.sin(G.horloge * 3);
+      c.lineJoin = "round"; c.lineCap = "round"; c.strokeStyle = "rgba(24,212,138," + (bat * .35).toFixed(2) + ")"; c.lineWidth = 10; c.beginPath(); FA_FAILLE_PLAFOND.forEach(([a, b], i) => i ? c.lineTo(a, b) : c.moveTo(a, b)); c.stroke();
+      c.strokeStyle = "rgba(200,255,230," + bat.toFixed(2) + ")"; c.lineWidth = 2.5; c.stroke();
+      // les ombres au sol (de plus en plus nettes quand le bloc approche, rouges juste avant le choc), puis les blocs
+      S.b.forEach(o => { const f = avBorne((o.y - P.y0) / (P.sol - P.y0), 0, 1); c.fillStyle = f > .72 ? "rgba(255,80,100," + (.25 + f * .35).toFixed(2) + ")" : "rgba(0,0,0," + (.25 + f * .35).toFixed(2) + ")";
+        c.beginPath(); c.ellipse(o.x, P.sol + 5, o.w * (.7 + f * .3), 4 + f * 2, 0, 0, 7); c.fill(); });
+      S.b.forEach(o => faBloc(c, o.x, o.y, o.w, o.k));
+      // la poussière d'un bloc écrasé
+      S.pou.forEach(z => { const a = z.v / .35; c.fillStyle = z.choc ? "rgba(255,107,122," + (a * .7).toFixed(2) + ")" : "rgba(160,220,190," + (a * .5).toFixed(2) + ")";
+        for (let i = -2; i <= 2; i++) c.fillRect(z.x + i * z.w * .45 - 3, P.sol - 4 - (1 - a) * (14 + Math.abs(i) * 4), 6, 4); });
+      faHerosFace(c, S.hx, P.sol - 2, G.couleur, G.horloge, Math.abs(S.c - S.hx) > 2);
+      if (S.doigt !== null && S.doigt !== undefined && G.enJeu) { c.strokeStyle = "rgba(255,255,255,.4)"; c.setLineDash([4, 5]); c.lineWidth = 1.5; c.beginPath(); c.arc(S.doigt, 388, 9, 0, 7); c.stroke(); c.setLineDash([]); }
+      if (G.enJeu && G.t < 4) avTexte(c, "Glisse le doigt · regarde les ombres", 160, 120, 15, "rgba(255,255,255," + Math.min(1, 4 - G.t).toFixed(2) + ")");
+      avMajEclats(G, c, dt); } }
+});
 /** les bornes de l'appli = celles du serveur (Failles.js) : un score hors bornes ne part pas */
 const FA_BORNES = { portails: [0, 10000], marteau: [0, 400], fragments: [0, 20000], poing: [2.5, 30], ecussons: [4, 900], gemme: [0, 200], sequence: [0, 200], toile: [0, 10000],
-  decollage: [100, 5000], sbire: [0, 1500], mondes: [0, 8000], lessive: [0, 5000], compte: [0, 5], reacteurs: [0, 5000], surf: [0, 200000], soucoupe: [0, 5000], suisfaille: [0, 100] };   // étape 3 : celles des mêmes jeux de Noël (AV_BORNES)
+  decollage: [100, 5000], sbire: [0, 1500], mondes: [0, 8000], lessive: [0, 5000], compte: [0, 5], reacteurs: [0, 5000], surf: [0, 200000], soucoupe: [0, 5000], suisfaille: [0, 100], pluie: [0, 20000] };   // étape 3 : celles des mêmes jeux de Noël (AV_BORNES)
 function faArrondi(id, v) { const d = FA_DEFS[id].dec !== undefined ? FA_DEFS[id].dec : FA_DEFS[id].bas ? 1 : 0, p = Math.pow(10, d); return Math.round(v * p) / p; }
 function faFmt(id, v) { return avFmt(FA_DEFS[id], v); }
 

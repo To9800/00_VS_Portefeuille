@@ -4,6 +4,7 @@
    l'« humain parfait » ne perd rien avant 45 s (ni vie, ni la partie pour surf et soucoupe).
    Retouches (09/12/2026, Théo « je valide tout ») : réacteurs qui accélèrent après 1 min (bon joueur ~1 min 30 - 2 min), soucoupe aux trous plus
    larges les 20 premières secondes (débutant ≥ 25 s), et la case 22 « Suis la faille » (variante plus dure de « Suis l'aurore », trace rejouée).
+   Case 23 (09/12/2026) : 🧱 « La pluie de blocs » (robots, aucun débutant ne perd de vie avant 20 s, bon joueur 1 à 3 min, fluidité en pleine averse).
    FAUX serveur, fausses données. Vérifie :
    0. rien d'interdit dans le dépôt public (le nom de code privé du projet, des noms de héros connus) ; appli et serveur d'accord (jeux, cases, bornes) ;
    1. robots : l'« humain parfait » (0,25 s pour voir, un geste par 0,18 s) ne perd aucune vie avant 45 s (portails, fragments, toile, sbire, mondes,
@@ -23,8 +24,8 @@ const SECTIONS = process.env.SECTIONS ? process.env.SECTIONS.split(",").map(Numb
 const SEULS = process.env.JEUXR ? process.env.JEUXR.split(",") : null;   // JEUXR=portails : les robots d'un seul jeu
 const PORT = process.env.PORT || 9001, CAP = process.env.CAPTURES || "", PARTIES = +(process.env.PARTIES || 8);
 const FA_CHRONO = ["poing", "ecussons"], FA_FINIS = ["poing", "ecussons", "decollage", "compte", "suisfaille"];   // ces jeux finissent seuls (jamais forcés)
-const JEUX = { decollage: 1, portails: 2, sbire: 3, mondes: 5, lessive: 6, marteau: 7, compte: 9, reacteurs: 10, surf: 11, fragments: 13, poing: 14, ecussons: 15, soucoupe: 17, gemme: 18, sequence: 19, toile: 21, suisfaille: 22 };
-const ADRESSE = ["portails", "fragments", "toile", "sbire", "mondes", "lessive", "reacteurs", "surf", "soucoupe"];   // l'humain parfait ne perd rien avant 45 s
+const JEUX = { decollage: 1, portails: 2, sbire: 3, mondes: 5, lessive: 6, marteau: 7, compte: 9, reacteurs: 10, surf: 11, fragments: 13, poing: 14, ecussons: 15, soucoupe: 17, gemme: 18, sequence: 19, toile: 21, suisfaille: 22, pluie: 23 };
+const ADRESSE = ["portails", "fragments", "toile", "sbire", "mondes", "lessive", "reacteurs", "surf", "soucoupe", "pluie"];   // l'humain parfait ne perd rien avant 45 s
 const NOMS = ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"];
 const FA_TOL_ETINCELLE = 22;   // pendant la préparation (2 s), l'étincelle ne bouge pas : le doigt posé dessus est à moins de son rayon
 const fausses = (session, genere) => ({ ok: true, version: 157, genere, majTexte: "", enveloppes: ["PEA"], personnes: NOMS.map(nom => ({ nom, rows: [] })),
@@ -78,6 +79,17 @@ function installer() {
           const c = proche(B, 36, 4, S.hx); if (c !== null) doigt = c + (P.bruit ? (rnd() - .5) * 2 * P.bruit : 0);
           else { const g = con.filter(o => !o.ch).sort((a, b) => fen(a)[0] - fen(b)[0])[0]; if (g) doigt = g.x; } }
         M.toucher(G, 320 - doigt, 300, "move"); }; },
+    // 🧱 la pluie de blocs : se met là où l'on peut tout esquiver (blocs vus depuis P.lat), au plus près ; décide à chaque image ;
+    // les joueurs moins bons prennent une marge plus grande, se placent avec un écart (P.bruit) et ont un héros « moins rapide dans la tête » (prévision à 70 %)
+    pluie(G, P, rnd, M) { const vu = new WeakMap(); let doigt = 160, pret = 0; const Q = FA_PLUIE;
+      return () => { const S = G.s, now = G.t; S.b.forEach(o => { if (!vu.has(o)) vu.set(o, now + P.lat * (1 + (P.jit ? (rnd() - .5) * P.jit : 0))); });
+        if (now >= pret) { pret = now + 1 / 61;
+          const con = S.b.filter(o => now >= vu.get(o) && faPluieFen(o)[1] > now);
+          if (con.length) { const t1 = Math.min(now + 2, Math.max(...con.map(o => faPluieFen(o)[1])) + .02);
+            const B = avViable(Q.x0, Q.x1, 4, P === PROF.parfait ? Q.vmax : Q.vmax * .7, now + 1 / 60, t1, .02, (t, m) => con.forEach(o => { const [a, b] = faPluieFen(o);
+              if (t > a - .03 && t < b + .03) avEfface(m, Q.x0, 4, o.x - o.w - Q.demi - 2 - P.marge, o.x + o.w + Q.demi + 2 + P.marge); }));
+            const c = proche(B, Q.x0, 4, S.hx); if (c !== null && (Math.abs(c - doigt) > 3 || !B[Math.round((doigt - Q.x0) / 4)])) doigt = c + (P.bruit ? (rnd() - .5) * 2 * P.bruit : 0); } }
+        M.toucher(G, doigt, 300, "move"); }; },
     portails(G, P, rnd, M) { const vu = new Map(); let pret = 0;
       return () => { const S = G.s;
         S.tr.forEach((t, i) => { const cle = i + ":" + t.t0; if (t.type && !vu.has(cle)) vu.set(cle, G.t); if (!t.type) vu.delete(cle); });
@@ -244,7 +256,7 @@ const med = l => { const t = l.slice().sort((a, b) => a - b); return t[Math.floo
       const app = {}; vm.createContext(app); const a = fs.readFileSync("js/29-failles.js", "utf8");
       vm.runInContext(a.match(/const FA_JEUX_CASES = [^;]*;/)[0] + a.match(/const FA_BORNES = [^;]*;/)[0] + "this.C = FA_JEUX_CASES; this.B = FA_BORNES;", app);
       const diff = Object.keys(Object.assign({}, ctx.J, app.C)).filter(k => !ctx.J[k] || !app.C[k] || ctx.J[k].jour !== app.C[k] || (ctx.J[k].min || 0) !== app.B[k][0] || ctx.J[k].max !== app.B[k][1]);
-      ok(!diff.length && Object.keys(app.C).length === 17, "appli et serveur d'accord : 17 jeux, mêmes cases, mêmes bornes", diff); }
+      ok(!diff.length && Object.keys(app.C).length === 18, "appli et serveur d'accord : 18 jeux, mêmes cases, mêmes bornes", diff); }
     else console.log("(dépôt du serveur absent : comparaison sautée ; APP_SCRIPTS=…)"); }
 
   /* ---------- 1. les robots ---------- */
@@ -268,6 +280,10 @@ const med = l => { const t = l.slice().sort((a, b) => a - b); return t[Math.floo
     ok(fini, "🤖 jamais infini : débutant, moyen et bon finissent toujours leur partie (900 s au plus)", pasFini);
     // retouches de Théo (09/12/2026)
     if (DUR.reacteurs) ok(DUR.reacteurs.bon >= 85 && DUR.reacteurs.bon <= 130 && DUR.reacteurs.debutant >= 30 && DUR.reacteurs.moyen >= 45, "🔋 réacteurs : le bon joueur tient ~1 min 30 - 2 min (" + DUR.reacteurs.bon + " s), débutant et moyen comme avant (" + DUR.reacteurs.debutant + " s, " + DUR.reacteurs.moyen + " s)", DUR.reacteurs);
+    // 🧱 pluie de blocs (case 23, 09/12/2026) : facile au début (aucun débutant ne perd de vie avant 20 s), un bon joueur tient 1 à 3 min
+    if (DUR.pluie) { const pertes = []; for (let g = 1; g <= PARTIES * 2; g++) pertes.push((await p.evaluate(g => simFa("pluie", "debutant", g, 300, true), g)).perte);
+      ok(pertes.every(x => x === null || x >= 20) && DUR.pluie.bon >= 60 && DUR.pluie.bon <= 180 && DUR.pluie.debutant >= 25,
+        "🧱 pluie : aucun débutant ne perd de vie avant 20 s (1re vie perdue au plus tôt à " + Math.min(...pertes.filter(x => x !== null)) + " s), le bon joueur tient 1 à 3 min (" + DUR.pluie.bon + " s), le débutant " + DUR.pluie.debutant + " s", { pertes, d: DUR.pluie }); }
     if (DUR.soucoupe) ok(DUR.soucoupe.debutant >= 25 && DUR.soucoupe.bon >= 85, "🛸 soucoupe : le débutant tient au moins 25 s (" + DUR.soucoupe.debutant + " s), le bon toujours longtemps (" + DUR.soucoupe.bon + " s)", DUR.soucoupe);
     if (!SEULS || SEULS.includes("suisfaille")) { const cmp = {};
       for (const pr of ["debutant", "moyen", "bon", "parfait"]) { const f = [], a = []; for (let g = 1; g <= PARTIES; g++) { f.push(await p.evaluate(([pr, g]) => simSuivi(FAILLE_MOTEUR, pr, g), [pr, g])); a.push(await p.evaluate(([pr, g]) => simSuivi(AURORE_MOTEUR, pr, g), [pr, g])); }
@@ -296,15 +312,16 @@ const med = l => { const t = l.slice().sort((a, b) => a - b); return t[Math.floo
     await p.click("[data-bafailles]"); await p.waitForSelector(".fa-ov .fa-grille", { timeout: 10000 }); await p.waitForTimeout(400);
     const cal = await p.evaluate(() => ({ titre: document.querySelector(".fa-titre").innerText.replace(/\s+/g, " "), cases: document.querySelectorAll(".fa-c").length, ouv: [...document.querySelectorAll(".fa-c.ouv")].map(c => +c.dataset.fa).sort((a, b) => a - b),
       reveil: !!document.querySelector(".fa-reveil"), roi: /Roi des Failles/i.test(document.querySelector(".fa-roi").innerText), cache: document.body.classList.contains("fa-ouvert") }));
-    ok(/LA GUERRE DES FAILLES/i.test(cal.titre) && cal.cases === 23 && cal.ouv.join() === "1,2,3,5,6,7,9,10,11,13,14,15,17,18,19,21,22" && cal.reveil && cal.roi && cal.cache,
-      th + " · le calendrier : titre, 23 portails + le 24 scellé, les 17 jeux prêts ouverts, le Roi des Failles ; la page derrière est retirée de l'affichage", cal);
+    ok(/LA GUERRE DES FAILLES/i.test(cal.titre) && cal.cases === 23 && cal.ouv.join() === "1,2,3,5,6,7,9,10,11,13,14,15,17,18,19,21,22,23" && cal.reveil && cal.roi && cal.cache,
+      th + " · le calendrier : titre, 23 portails + le 24 scellé, les 18 jeux prêts ouverts, le Roi des Failles ; la page derrière est retirée de l'affichage", cal);
     const db = await deborde(p); ok(!db.length, th + " · calendrier : rien ne déborde à 390 px", db);
     await capt(p, "calendrier-haut-" + th);
     await p.evaluate(() => document.querySelector(".fa-ov").scrollTo(0, 400)); await p.waitForTimeout(200); await capt(p, "calendrier-grille-" + th);
     await p.evaluate(() => document.querySelector(".fa-ov").scrollTo(0, 99999)); await p.waitForTimeout(200); await capt(p, "calendrier-bas-" + th);
-    await p.evaluate(() => document.querySelector('.fa-c[data-fa="23"]').click()); await p.waitForTimeout(200);
+    const libre = [...Array(23)].map((_, i) => i + 1).find(n => !Object.values(JEUX).includes(n));   // la 1re faille sans jeu (un jour d'événement, tant qu'il n'est pas construit)
+    if (libre) { await p.evaluate(n => document.querySelector('.fa-c[data-fa="' + n + '"]').click(), libre); await p.waitForTimeout(200);
     const tst = await p.evaluate(() => { const t = document.getElementById("toast"); return t ? t.innerText : ""; }); await p.evaluate(() => { const t = document.getElementById("toast"); if (t) t.classList.remove("on", "vu", "show"); });
-    ok(!(await p.$(".fa-case")) && /pas encore construite/.test(tst), th + " · une faille pas encore construite (le 23) ne s'ouvre pas, et le dit", tst);
+    ok(!(await p.$(".fa-case")) && /pas encore construite/.test(tst), th + " · une faille pas encore construite (le " + libre + ") ne s'ouvre pas, et le dit", tst); }
     for (const [id, n] of Object.entries(JEUX)) {
       await p.evaluate(n => { document.querySelector(".fa-ov").scrollTo(0, 400); document.querySelector('.fa-c[data-fa="' + n + '"]').click(); }, n); await p.waitForSelector(".fa-case canvas", { timeout: 5000 }); await p.waitForTimeout(400);
       const intro = await p.evaluate(() => ({ h: document.querySelector(".fa-h").innerText, r: document.querySelector(".fa-r1").innerText, apercu: /Aperçu admin/.test(document.querySelector(".fa-case .avj-voile").innerText), clas: document.querySelectorAll(".fa-case .fa-liste li").length }));
@@ -314,7 +331,7 @@ const med = l => { const t = l.slice().sort((a, b) => a - b); return t[Math.floo
       await p.evaluate(() => document.querySelector('.fa-case [data-faj="go"]').click());
       // d'abord de VRAIS touchers à la souris, là où l'objet est dessiné (le toucher correspond au dessin) ; puis le robot « bon » joue sur le vrai moteur
       const bx = await p.locator(".fa-case canvas").boundingBox(); let vise = 0;
-      const TOUCHE = ["portails", "fragments", "ecussons", "toile", "sbire", "mondes", "lessive", "reacteurs", "surf", "soucoupe"];
+      const TOUCHE = ["portails", "fragments", "ecussons", "toile", "sbire", "mondes", "lessive", "reacteurs", "surf", "soucoupe", "pluie"];
       if (TOUCHE.includes(id)) for (let i = 0; i < 10 && !vise; i++) {
         const z = await p.evaluate(id => { const G = document.querySelector(".fa-case").jeu.etat(), S = G.s; if (!G || G.fin) return null;
           if (id === "portails") { const t = S.tr.find(q => q.type === "lutin" && q.h > .6 && q.vie > .3); return t ? [t.x, t.y - 30, G.score] : null; }
@@ -326,11 +343,12 @@ const med = l => { const t = l.slice().sort((a, b) => a - b); return t[Math.floo
           if (id === "lessive") return [35, 150, 0];
           if (id === "reacteurs") return G.t > .5 ? [160, 200, 0] : null;
           if (id === "surf") return [260, 300, S.c];
-          if (id === "soucoupe") return [160, 200, S.vy]; }, id);
+          if (id === "soucoupe") return [160, 200, S.vy];
+          if (id === "pluie") return [270, 300, S.hx]; }, id);
         if (!z) { await p.waitForTimeout(120); continue; }
         await p.mouse.click(bx.x + z[0] * bx.width / 320, bx.y + z[1] * bx.height / 400); await p.waitForTimeout(80);
         vise = await p.evaluate(([id, av]) => { const G = document.querySelector(".fa-case").jeu.etat(), S = G.s;
-          return id === "ecussons" ? +S.k[0].vu || +S.k[0].ok : id === "toile" ? +(S.hx > av + 20) : id === "lessive" ? +(S.sel === 0) : id === "reacteurs" ? +(S.c.length > 0 || G.score > 0) : id === "surf" ? +(S.c > 250) : id === "soucoupe" ? +(S.vy < -150) : id === "mondes" ? +(G.score > av || (S.b && S.b.c !== null)) : +(G.score > av); }, [id, z[2]]); }
+          return id === "ecussons" ? +S.k[0].vu || +S.k[0].ok : id === "toile" ? +(S.hx > av + 20) : id === "lessive" ? +(S.sel === 0) : id === "reacteurs" ? +(S.c.length > 0 || G.score > 0) : id === "surf" ? +(S.c > 250) : id === "pluie" ? +(S.c > 250 && S.hx > av + 10) : id === "soucoupe" ? +(S.vy < -150) : id === "mondes" ? +(G.score > av || (S.b && S.b.c !== null)) : +(G.score > av); }, [id, z[2]]); }
       if (id === "suisfaille") { await p.waitForTimeout(300);   // ⚡ un vrai doigt posé SUR l'étincelle dessinée : il est suivi, et le rond devient vert
         const L = await p.evaluate(() => { const G = document.querySelector(".fa-case").jeu.etat(); return FAILLE_MOTEUR.tete(Math.max(0, G.t - FAILLE_MOTEUR.PREP)); });
         await p.mouse.move(bx.x + L[0] * bx.width / 320, bx.y + L[1] * bx.height / 400); await p.mouse.down(); await p.waitForTimeout(150);
@@ -393,10 +411,10 @@ const med = l => { const t = l.slice().sort((a, b) => a - b); return t[Math.floo
   if (faire(5)) { const { ctx, p, err } = await page(b, { quand: "2026-12-08T21:00:00", session: { role: "admin", nom: "Théo" }, admin: true, sombre: true });
     await charger(p); await p.evaluate(() => apercuFailles()); await p.waitForSelector(".fa-ov .fa-grille");
     const cdp = await ctx.newCDPSession(p); await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
-    for (const id of (process.env.FLU ? process.env.FLU.split(",") : ["portails", "fragments", "toile", "poing", "marteau", "gemme", "sbire", "mondes", "lessive", "reacteurs", "surf", "soucoupe", "suisfaille"])) {
+    for (const id of (process.env.FLU ? process.env.FLU.split(",") : ["portails", "fragments", "toile", "poing", "marteau", "gemme", "sbire", "mondes", "lessive", "reacteurs", "surf", "soucoupe", "suisfaille", "pluie"])) {
       await p.evaluate(n => document.querySelector('.fa-c[data-fa="' + n + '"]').click(), JEUX[id]); await p.waitForSelector(".fa-case canvas");
       await p.evaluate(() => document.querySelector('.fa-case [data-faj="go"]').click());
-      await p.evaluate(() => { const G = document.querySelector(".fa-case").jeu.etat(); G.vies = 99; G.finir = () => { }; });   // la partie dure toute la mesure (surf, soucoupe : un choc ne l'arrête pas)
+      await p.evaluate(id => { const G = document.querySelector(".fa-case").jeu.etat(); G.vies = 99; G.finir = () => { }; if (id === "pluie") G.t = 90; }, id);   // pluie : mesurée en pleine averse (90 s : blocs rapides, doubles, rangées)   // la partie dure toute la mesure (surf, soucoupe : un choc ne l'arrête pas)
       await p.waitForTimeout(1500);
       await p.evaluate(() => { window.__IMG = []; window.__LENT = window.__LENT || []; let d = 0, n = 0;   /* les 3 premières images (le temps que la mesure s'installe) ne comptent pas */ const f = t => { const oc = document.querySelector(".fa-case"); if (!oc) return; if (d && ++n > 3) { __IMG.push(t - d); if (t - d > 50) { const G = oc.jeu.etat(); __LENT.push({ ms: Math.round(t - d), t: Math.round(G.t * 10) / 10, quoi: G.s.tr ? G.s.tr.map(q => q.type[0] || "-").join("") : "" }); } } d = t; if (__IMG.length < 600 && document.querySelector(".fa-case")) requestAnimationFrame(f); }; requestAnimationFrame(f); });
       await p.waitForTimeout(6000);

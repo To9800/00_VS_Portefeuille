@@ -92,7 +92,7 @@ function moi(nouveau, sansTest) {
     actifs: [{ code: "DCAM", nom: "Monde" }, { code: "FDE", nom: "Fonds test" }], cours: { DCAM: 5.5, FDE: 60 },
     detenu: [{ env: "PEA Test", code: "DCAM", qte: 300, pru: 5 }, { env: "Linxea Test", code: "FDE", qte: 2, pru: 61.7 }], journal: journalFichier(sansTest, nouveau), raccourcis: [] };
   if (nouveau) ref.journalSuite = 91;
-  return { ok: true, version: 14, genere: "2026-11-25T10:00:00", majTexte: "", versusLie: false, anomalies: "", rappel: "", marches: "",
+  return { ok: true, version: 14, genere: "2026-11-25T10:00:00", majTexte: "", versusLie: !!nouveau, anomalies: "", rappel: "", marches: "",
     synthese: { valeur: 2000, apports: 1800, gain: 200, gainPct: 0.1 }, indices: [], enveloppes: [{ nom: "PEA Test", type: "env", valeur: 1700, gain: 0, gainPct: 0, twr: 0 }],
     groupes: [], fiscalite: [], epargne: [], supports: [], histoAV: null, immo: [], versus: null, frais: [], moisParMois: [], cibles: null, objectif: null,
     parametres: { rappels: [] }, prets: null, alertes: [], perfLignes: null, historique: null, signal: null, ref };
@@ -131,6 +131,9 @@ async function appli(b, theme, nouveau) {
   ok(L.filter(x => !cible.test(x.t)).every(x => !x.suppr), quoi + " · les ordres importés du fichier n'ont pas « Supprimer »");
   if (!nouveau) ok(L.length === 30 && !L.some(x => /01\/06/.test(x.t)), quoi + " · comme avant : les 30 dernières lignes, rien de cassé (l'ordre du 01/06 attend la mise à jour du fichier)", L.length);
   ok(!!(await p.$("#j-plus")) === nouveau, quoi + " · « Voir plus anciens » " + (nouveau ? "proposé" : "absent (le fichier ne sait pas encore le faire)"));
+  { const rv = await p.evaluate(() => { const e = document.querySelector("#m-pane-journal .m-rv-etat"); return e ? { t: e.innerText, h: e.getBoundingClientRect().height } : null; });   // Théo, 09/12 : petit rappel, plus de « Corriger à la main »
+    ok(rv && /automatique/.test(rv.t) && /Voir les relevés/.test(rv.t) && rv.h <= 40 && !(await p.$("#j-rv-corr")), quoi + " · relevé du Versus : petit rappel « automatique · Voir les relevés », plus de « Corriger à la main »", rv); }
+  if (process.env.CAPTURES && nouveau) { await p.evaluate(() => document.querySelector("#m-pane-journal .m-rv-etat").scrollIntoView({ block: "center" })); await p.waitForTimeout(200); await p.screenshot({ path: process.env.CAPTURES + "/releve-" + theme + ".png" }); }
   if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/journal-" + (nouveau ? "" : "ancien-") + theme + ".png", fullPage: true });
   if (nouveau) {
     await p.click("#j-plus"); await p.waitForTimeout(400);

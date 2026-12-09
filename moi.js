@@ -1035,7 +1035,7 @@ function injecterStyle() {
 .moi .m-rv { all: unset; box-sizing: border-box; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; padding: 8px 12px; border: 1px dashed var(--rule); border-radius: 10px; font-size: 13px; color: var(--ink-2); }
 .moi .m-rv span { display: block; min-width: 0; } .moi .m-rv small { display: block; margin-top: 2px; font-size: 12px; color: var(--ink-3); } .moi .m-rv i { font-style: normal; font-size: 18px; color: var(--ink-3); }
 .moi .m-rv.fort { border-style: solid; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--panel)); color: var(--ink); padding: 11px 12px; }
-.moi .m-rv-etat { margin-top: 14px; padding: 10px 12px; border-radius: 10px; background: var(--panel); border: 1px solid var(--rule); font-size: 13px; color: var(--ink-2); display: grid; gap: 6px; }
+.moi .m-rv-etat { margin: 12px 0 0; padding: 5px 10px; border-radius: 999px; background: var(--panel); border: 1px solid var(--rule); font-size: 12px; color: var(--ink-2); display: inline-block; } .moi .m-rv-etat .lien { font-size: 12px; }
 .moi .m-rv-etat p { margin: 0; } .moi .m-rv-corr { justify-self: start; font-size: 12.5px; }
 .moi .m-pru { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--panel); border: 1px solid var(--rule); font-size: 13.5px; line-height: 1.4; overflow-wrap: anywhere; }
 .moi .m-pru small { color: var(--ink-3); font-size: 12px; }
@@ -6959,9 +6959,8 @@ function rendreJournal() {
   const auj = aujourdhuiISO();
   const z = $f("m-pane-journal");
   /* v17.34 (Conseil) : fichier relié au Versus = relevé envoyé tout seul ; la saisie à la main reste possible, avec un avertissement */
-  const ligneRV = !versusRelie() || typeof ouvrirSaisie !== "function" ? "" : '<div class="m-rv-etat"><p>🏁 <b>Relevé du Versus</b> : envoyé automatiquement par ton fichier. <button class="lien" type="button" id="j-rv-voir">Voir les relevés</button></p>' +
-    (confirmeRV ? '<p class="alerte warn">Une saisie à la main ne sera plus remplacée par l\'import de ton fichier. <button class="btn" type="button" id="j-rv-ok">Saisir quand même</button> <button class="lien" type="button" id="j-rv-non">Annuler</button></p>'
-      : '<button class="lien m-rv-corr" type="button" id="j-rv-corr">Corriger à la main</button>') + "</div>";
+  /* Théo, 09/12 : plus de « Corriger à la main » (tout le monde sait que c'est automatique) ; juste un petit rappel que les relevés sont consultables */
+  const ligneRV = !versusRelie() || typeof ouvrirSaisie !== "function" ? "" : '<p class="m-rv-etat">🏁 Relevé du Versus automatique · <button class="lien" type="button" id="j-rv-voir">Voir les relevés</button></p>';
   if (!j.length) { z.innerHTML = '<div class="vide">Aucune opération pour l\'instant.</div>' + ligneRV; brancherRV(z); return; }
   const net = o => (+o.montant || 0) + (+o.frais || 0) * typeInfo(o.type).tresorerie;
   let mois = "", rang = 0;

@@ -102,7 +102,10 @@ const ORI_CARTE_MS = 12000, ORI_COUPEE_MS = 3000;
 async function lancerOrientation(jeu, bt) {
   const P = ORI_PARCOURS[jeu]; if (!P) return;
   const apercu = typeof aventApercu === "function" && aventApercu(), essai = apercu || oriFermee(jeu);
-  if (!apercu && !(typeof aventEnLigne === "function" && aventEnLigne())) { toast("📶 La course d'orientation demande du réseau au départ."); return; }
+  // 🩹 09/12/2026 (Théo : « ça demande du réseau alors que non ») : SOURCE reste « cache » pendant l'ouverture rapide ou après une micro-coupure
+  //    (événement offline) ; on ne bloque plus là-dessus : seul un téléphone vraiment hors ligne est arrêté, sinon c'est le serveur (op « debut ») qui tranche
+  const enLigne = typeof aventEnLigne === "function" && (aventEnLigne() || (typeof SOURCE !== "undefined" && SOURCE === "cache" && navigator.onLine !== false && !simulation() && aventPeriode()));
+  if (!apercu && !enLigne) { toast(navigator.onLine === false ? "📶 La course d'orientation demande du réseau au départ." : "📶 La course d'orientation n'est pas ouverte en ce moment."); return; }
   // la case et le calendrier se referment : la course se joue sur la carte de la page Course, en Visite 3D, en plein écran
   document.querySelectorAll(".av-case").forEach(x => { if (x.jeu) x.jeu.stop(); x.remove(); });
   document.querySelectorAll(".av-ov").forEach(x => x.fermer ? x.fermer() : x.remove());

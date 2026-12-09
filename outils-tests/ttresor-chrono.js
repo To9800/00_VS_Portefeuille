@@ -1,6 +1,6 @@
 /* Test v20.74 · chasse au trésor CHRONOMÉTRÉE (serveur V92) : le plus rapide gagne, pause possible, or attribué à la fin du mois.
    Faux serveur (aucune vraie énigme, aucune vraie cachette : position et textes INVENTÉS) ; aperçu admin pour les captures (cachette d'exemple).
-   Vérifie : énigme lisible sans chrono ; « 🔍 Je lance ma recherche » (2 touchers, une requête) ; pas d'objet avant le départ ; chrono qui tourne ;
+   Vérifie : énigme lisible sans chrono ; « 🗝️ Je lance ma recherche » (2 touchers, une requête) ; pas d'objet avant le départ ; chrono qui tourne ;
    ⏸️ pause → l'objet disparaît et la position est oubliée, chrono arrêté ; ▶️ reprise → caméra au départ du circuit, temps cumulé juste ;
    trouvaille « Trouvé en … · 🥇 le plus rapide pour l'instant » (éclat normal) ; dorée / Flair seulement quand le mois est fini (final) ;
    annonce du vainqueur le mois suivant ; ancien serveur = ancien fonctionnement ; règles ; Coupe ; 0 erreur JS.

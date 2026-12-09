@@ -1,6 +1,6 @@
 /* v21.34 (Théo, 01/12) · ÉQUITÉ, supprimée le 03/12 (Théo) : pendant une recherche, la fenêtre 3D garde tout l'écran (plus de bandes noires) (adapté de ttresor-plein.js). Test trésor compact, 26/11 · chasse au trésor : un encadré COMPACT qui ne cache plus la course (Théo, 26/11).
    Paysage 844×390 et portrait 390×844, clair et sombre, petite vue et plein écran (vrai plein écran du navigateur).
-   Vérifie : replié par défaut (« 🗝️ Trésor · 🔍 Lancer ») ; ne couvre ni le centre de la piste ni le joystick ; un toucher le déplie, un autre le replie ;
+   Vérifie : replié par défaut (« 🗝️ Trésor · 🗝️ Lancer ») ; ne couvre ni le centre de la piste ni le joystick ; un toucher le déplie, un autre le replie ;
    « ❔ Comment ça marche » s'ouvre DANS l'élément en plein écran (la tuile « Le trésor » des règles) ; la barre admin (repliée, sur une ligne)
    ne couvre jamais le bouton de lancement ; pendant la recherche, l'énigme se lit en entier sans couvrir le centre ni le joystick ; 0 erreur JS.
    Aperçu admin uniquement (exemple inventé, rien n'est envoyé) ; fausses données, serveur Google intercepté.

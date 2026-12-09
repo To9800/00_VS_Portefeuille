@@ -30,7 +30,7 @@ console.log("— 2. Les nouveautés, une à une —");
     const i = M.depuis(M.P.titans, S.x, "x"); if (i < M.P.titans.length && M.P.titans[i].x < devant(S)) note("titan", S.t);
     if (S.x >= M.D_GAZ * FX) note("gaz", S.t); if (M.vent(S)) note("vent", S.t);
     if (M.P.toits.some(T => T.k === 2 && T.x0 - 800 * FX < devant(S))) note("mur", S.t);
-    for (let j = M.depuis(M.P.acc, S.x, "x"); j < M.P.acc.length && M.P.acc[j].x < devant(S); j++) if (M.P.acc[j].c) note("rouille", S.t);
+    for (let j = M.depuis(M.P.acc, S.x, "x"); j < M.P.acc.length && M.P.acc[j].x < devant(S); j++) if (M.P.acc[j].c === 1) note("rouille", S.t);
     if (S.x >= (M.D_VITE + 10000) * FX) note("vite", S.t);
     if (S.t % 1200 === 0) vit.push(Math.round((S.x - (vit.x || 0)) / FX)), vit.x = S.x; }
   ok(Q.titan < 15 && Q.gaz < 25 && Q.vent < 35 && Q.mur < 40 && Q.rouille < 55 && Q.vite < 60, "une nouveauté à la fois, vite : 1er Titan à " + Q.titan + " s, le gaz à " + Q.gaz + " s, le vent à " + Q.vent + " s, le grand Mur à " + Q.mur + " s, les anneaux rouillés à " + Q.rouille + " s, ça accélère à " + Q.vite + " s", Q);

@@ -35,8 +35,10 @@ async function ouvrir(b, quand, session, o) {
   const ctx = await b.newContext(o.pc ? { viewport: { width: 1366, height: 768 }, serviceWorkers: "block", colorScheme: o.sombre ? "dark" : "light" } : { viewport: { width: 390, height: 844 }, serviceWorkers: "block", hasTouch: true, colorScheme: o.sombre ? "dark" : "light" });
   const p = await ctx.newPage(), err = [], va = [], S = o.serveur || {};
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
-  if (o.verrous) for (const [f, a, z] of [["32-vote-avent27", "let VA27_JOUEURS = false;", "let VA27_JOUEURS = true;"], ["22-awards", "const AW_JOUEURS = false;", "const AW_JOUEURS = true;"]])   // 🎮 vrai joueur : verrous ouverts, rien d'autre ne change
-    await p.route(new RegExp("/js/" + f + "\\.js"), async r => { const t = await (await r.fetch()).text(); if (!t.includes(a)) throw new Error("verrou introuvable : " + f); r.fulfill({ contentType: "application/javascript", body: t.replace(a, z) }); });
+  // 09/12 : VA27_JOUEURS est ouvert (validé par Théo) ; le test force chaque état : verrous → ouverts, sinon le vote de l'Avent refermé (pour vérifier le verrou)
+  const VERR = o.verrous ? [["32-vote-avent27", /let VA27_JOUEURS = (true|false);/, "let VA27_JOUEURS = true;"], ["22-awards", /const AW_JOUEURS = (true|false);/, "const AW_JOUEURS = true;"]] : [["32-vote-avent27", /let VA27_JOUEURS = (true|false);/, "let VA27_JOUEURS = false;"]];
+  for (const [f, a, z] of VERR)
+    await p.route(new RegExp("/js/" + f + "\\.js"), async r => { const t = await (await r.fetch()).text(); if (!a.test(t)) throw new Error("verrou introuvable : " + f); r.fulfill({ contentType: "application/javascript", body: t.replace(a, z) }); });
   await p.clock.setFixedTime(new Date(quand));
   const a = aaaammjj(quand), admin = session.role === "admin";
   const etat = () => ({ ok: true, visible: true, ouvre: 20271225, ferme: 20271231, ouvert: a >= 20271225 && a <= 20271231 && !S.complet, participants: S.complet ? 5 : 2, joueurs: 5, complet: !!S.complet,

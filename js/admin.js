@@ -68,6 +68,7 @@ function htmlApercus() {
   if (apercuVisible("cartes2028")) h += '<div class="adm-etiq">🗺️ 2028</div>' + admTuile('data-ba2028="1"', "🗺️", "Cartes 2028 · le modèle", "les cartes 2D des 12 nouveaux univers et leur accessoire de tête ; rien n'est envoyé",
     '<em class="fin">→ ' + sortieApercu("cartes2028") + "</em>");   // 08/12/2026 : js/cartes-2028.js, chargé seulement à l'ouverture
   if (apercuVisible("cartes2028")) h += admTuile('data-ba2029="1"', "🗺️", "Cartes 2029 · les 12 univers", "les cartes 2D de 2029 et leur accessoire de tête (même galerie : choix de l'année en haut) ; rien n'est envoyé", '<em class="fin">→ 2029</em>');   // 09/12/2026 : js/cartes-2029.js
+  if (apercuVisible("cartes2028")) h += admTuile('data-ba2030="1"', "🗺️", "Cartes 2030 · les 12 univers", "les cartes 2D de 2030 et leur accessoire de tête (même galerie : choix de l'année en haut) ; rien n'est envoyé", '<em class="fin">→ 2030</em>');   // 09/12/2026 : js/cartes-2030.js
   h += '<div class="adm-etiq">🏆 Fin de saison</div>' + admTuile('data-baaw="1"', "🏆", "Versus Awards 2027", "le vote du 25 au 31 décembre 2027 : cartes 2D et 3D, top 3 des grands jeux ; rien n'est envoyé", '<em class="fin">→ 25/12/27<small>résultats 1/1/28</small></em>') +
     admTuile('data-baleg="1"', "✨", "Annonce d'une Légende", "ce que voit chaque joueur quand quelqu'un décroche une Légende (et la version « C'est toi ! ») ; exemple inventé", '<em class="fin">dès la 1<sup>re</sup><small>›</small></em>');
   if (janv.length) h += '<div class="adm-etiq">📅 ' + (avant ? "Avant le 1<sup>er</sup> janvier" : "Sortis en janvier") + "</div>" + janv.map(a => admTuile(a[1] + '="1"', a[2], a[3], a[4],
@@ -190,6 +191,7 @@ function brancherBlocAdmin(blk) {
     else if (ds.bacirc) admLancer("circuits", () => ouvrirCircuits2027());
     else if (ds.ba2028) admLancer("cartes2028", () => ouvrirCartes2028());   // 🗺️ js/4-grandprix.js (le dessin : js/cartes-2028.js)
     else if (ds.ba2029) admLancer("cartes2028", () => ouvrirCartes2028(null, 2029));   // 🗺️ même galerie, année 2029 (js/cartes-2029.js)
+    else if (ds.ba2030) admLancer("cartes2028", () => ouvrirCartes2028(null, 2030));   // 🗺️ même galerie, année 2030 (js/cartes-2030.js)
     else if (ds.barideau) admLancer("rideau", apercuRideau);
     else if (ds.bacoupe) admLancer("coupe", apercuCoupe);
     else if (ds.bacoffre) admLancer("coffre", () => { if (typeof apercuCoffre === "function") apercuCoffre(); });   // 🏆 js/28-coffre.js

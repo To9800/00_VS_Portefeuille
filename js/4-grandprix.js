@@ -2425,7 +2425,7 @@ function ouvrirCircuits2027(ci0) {
 const CARTES_CHARGE = {};
 const MOIS_C28 = ["Janv.", "Févr.", "Mars", "Avr.", "Mai", "Juin", "Juil.", "Août", "Sept.", "Oct.", "Nov.", "Déc."];
 /** 🗺️ 09/12/2026 · les années que montre l'aperçu (sélecteur en haut de la galerie) : chacune a son dessin js/cartes-<an>.js et ses fonds cuits img/cartes/cartes-<an>.js */
-const CARTES_ANS = [2028, 2029];
+const CARTES_ANS = [2028, 2029, 2030];
 function chargerCartesAn(an) {
   if (window["CARTES_" + an]) return Promise.resolve(true);
   if (CARTES_CHARGE[an]) return CARTES_CHARGE[an];

@@ -2763,6 +2763,7 @@ details.regle-plus p { text-align: left; }
 .plaque.pl-toquedor { color: #2A5DB0; background: linear-gradient(180deg, #FFFFFF, #F4EBD6); border: 1px solid #9A6716; box-shadow: inset 0 0 0 1.5px #F7CF55; }
 .plaque.pl-joyce { color: #F7EFD8; background: linear-gradient(180deg, #4A3426, #2A1E1A); border: 1px solid #170F14; box-shadow: inset 0 0 0 1.5px #B8203A, 0 0 5px rgba(255,59,59,.35); }
 .plaque.pl-ithaque { color: #F4EBD6; background: linear-gradient(180deg, #2E7DB8, #14466E); border: 1px solid #0A2A44; box-shadow: inset 0 0 0 1.5px #C9A86A; }
+.plaque.pl-chocolat { color: #FFF4E0; background: linear-gradient(180deg, #6A3418, #3A1A0A); border: 1px solid #1E0A04; box-shadow: inset 0 0 0 1.5px #E3A83A; }
 .plaque.pl-bataillon { color: #FFFFFF; background: linear-gradient(180deg, #5A4A3A, #3A2E26); border: 1px solid #1A120C; box-shadow: inset 0 0 0 1.5px #2A4A8A; }
 @media (prefers-reduced-motion: reduce) { .mj-d7 *, .mj-d8 *, .mj-d9 *, .mj-d11 *, .mj-d12 * { animation: none !important; } }
 .mj-but { margin: -2px 0 0; text-align: center; font-size: 13px; font-weight: 700; color: var(--ink); line-height: 1.3; }

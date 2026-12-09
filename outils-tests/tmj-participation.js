@@ -64,7 +64,7 @@ async function ouvrir(b, o) {
     if (c.action === "mj") return rep(c.op === "etat" ? mjEtat(o.mois, o.etat) : { ok: true });
     if (c.action === "ver") return rep({ ok: true, ouvert: true, mois: 202701, pvMax: 480, pv: 0, battu: false, mesEssais: 3, coups: NOMS.map(n => ({ nom: n, t: (o.coups || {})[n] || null, d: deg((o.coups || {})[n] || 0), essais: (o.coups || {})[n] ? 2 : 0 })) });
     if (c.action === "tresors") return rep({ ok: true, tresors: [], trouves: [], total: 0 });
-    if (["hibou", "croquet", "anneau", "montagnes", "croiseur", "coupdefeu", "fuite", "traversee"].includes(c.action)) return rep({ ok: true, ouvert: false });
+    if (["hibou", "croquet", "anneau", "montagnes", "croiseur", "coupdefeu", "fuite", "traversee", "chocolaterie"].includes(c.action)) return rep({ ok: true, ouvert: false });
     rep(c.action === "tickets" || c.action === "avent" || c.action === "bug" || c.action === "mouchard" ? { ok: true } : donnees({ role: "perso", nom: "Kévin" }, 202612)); });
   await p.addInitScript(() => { ["versus.tuto1", "versus.bullePortrait", "versus.chauffe1", "versus.chauffeFete", "versus.q3dAffichette", "versus.ecurieTeaser", "versus.saison1", "versus.portraitOu"].forEach(k => localStorage.setItem(k, "1"));
     for (let m = 202701; m <= 202712; m++) { localStorage.setItem("versus.piegeMois." + m, "1"); localStorage.setItem("versus.mjFin." + m, "1"); localStorage.setItem("versus.mjRev." + m, "1"); }

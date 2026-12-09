@@ -12,7 +12,7 @@ const donnees = { ok: true, version: 160, genere: "2026-12-08T21:00:00", majText
   ecurie: {}, exclusifs: {}, cartes: {}, duels: {}, pronos: {}, votes: {}, rivaux: {}, etapes: {}, liaison: { active: true, personnes: [] }, lignes: {}, premierMillion: null,
   session: { role: "admin", nom: "Théo" }, monRappel: null, rappelsReleve: {}, mesCartes: {}, mesDuels: {}, mesPronos: {}, monRival: {}, monVote: {} };
 // le temps de jeu avant la photo (les jeux à manches : au bon moment)
-const ATTENTE = { decollage: 2600, compte: 2300, gemme: 3000, sequence: 2500, soucoupe: 3200, reacteurs: 5500 };
+const ATTENTE = { decollage: 2600, compte: 2300, gemme: 3000, sequence: 2500, soucoupe: 3200, reacteurs: 5500, suisfaille: 5200 };
 (async () => {
   const src = fs.readFileSync(path.join(__dirname, "..", "js", "29-failles.js"), "utf8"), CASES = new Function(src.match(/const FA_JEUX_CASES = [^;]*;/)[0] + " return FA_JEUX_CASES;")();
   const voulus = process.argv.slice(2), b = await chromium.launch();
@@ -28,7 +28,8 @@ const ATTENTE = { decollage: 2600, compte: 2300, gemme: 3000, sequence: 2500, so
     await p.evaluate(() => document.querySelector('.fa-case [data-faj="go"]').click());
     // personne ne joue : la partie ne s'arrête pas (vies, chocs) et la soucoupe tient en l'air, pour que la photo montre le jeu en cours
     await p.evaluate(id => { const o = document.querySelector(".fa-case"), G = o.jeu.etat(); G.vies = 99; G.finir = () => { };
-      const f = () => { if (!o.isConnected) return; if (id === "soucoupe" && G.s.y > 190 && G.s.vy > 0) o.jeu.M.toucher(G, 160, 200, "down"); if (id === "surf") o.jeu.M.toucher(G, 160 + Math.sin(G.t * 1.3) * 90, 300, "move"); requestAnimationFrame(f); }; f(); }, id);
+      const f = () => { if (!o.isConnected) return; if (id === "soucoupe" && G.s.y > 190 && G.s.vy > 0) o.jeu.M.toucher(G, 160, 200, "down"); if (id === "surf") o.jeu.M.toucher(G, 160 + Math.sin(G.t * 1.3) * 90, 300, "move");
+        if (id === "suisfaille") { const L = FAILLE_MOTEUR.tete(Math.max(0, G.t - 2.1)); o.jeu.M.toucher(G, L[0] + 6, L[1] + 4, "move"); } requestAnimationFrame(f); }; f(); }, id);
     await p.waitForTimeout(ATTENTE[id] || 4000);
     const url = await p.evaluate(() => { const t = document.querySelector(".fa-case canvas"), c = document.createElement("canvas"); c.width = 320; c.height = 200;
       c.getContext("2d").drawImage(t, 0, t.height * .25, t.width, t.height * .5, 0, 0, 320, 200); return c.toDataURL("image/webp", .5); });

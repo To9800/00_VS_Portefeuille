@@ -1,9 +1,12 @@
-/* Test (08/12/2026) · 🗺️ les cartes 2D de 2028 (js/cartes-2028.js), le modèle : janvier (Le royaume des champignons) et février (L'Égypte des pharaons).
+/* Test (08/12/2026, étendu le 09/12 aux 12 cartes et à leurs accessoires de tête) · 🗺️ les cartes 2D de 2028 (js/cartes-2028.js) : de janvier (Le royaume des champignons)
+   à décembre (Les Vikings), et l'accessoire de tête de chaque univers (window.ACCESSOIRES_2028).
    Fausses données uniquement (serveur Google intercepté).
    A. sans navigateur : chaque carte se peint ; 5 places à portrait (k 0..4), dans la partie visible de la carte, sans chevauchement, jamais sur la piste ;
       la couche animée n'a ni flou ni ombre, et ne bouge plus si « réduire les animations » est demandé ; les ids sont neufs (rien de 2026-2027 n'est remplacé) ;
+      chaque univers a son accessoire (12, mêmes clés que les cartes), dessiné dans le cercle de la tête, sans rien d'animé ni de script ;
    B. admin, mode admin allumé : Réglages › 👁️ Aperçus › « Cartes 2028 · le modèle » ouvre la galerie ; chaque carte s'affiche (fond cuit, couche vivante,
-      5 portraits, 5 voitures) ; un mois à venir n'ouvre rien ; le tour d'essai fait rouler les voitures ; 0 erreur JS ; captures 390 px clair et sombre ;
+      5 portraits, 5 voitures) et ses portraits portent l'accessoire de l'univers, répété en grand sous la carte (5 têtes) ; aucun mois « à venir » ;
+      le tour d'essai fait rouler les voitures ; 0 erreur JS ; captures 390 px clair et sombre ;
    C. fluidité : tour d'essai avec le processeur ralenti ×4 (images > 50 ms comptées), comparé à une carte de 2027 (même mesure) ;
    D. joueur (même en forçant) et admin mode éteint : aucun bouton, rien ne s'ouvre, js/cartes-2028.js n'est JAMAIS téléchargé ; à l'ouverture normale de l'appli
       (admin compris), le fichier n'est pas chargé non plus.
@@ -12,7 +15,10 @@ const { chromium } = require("playwright"), fs = require("fs"), path = require("
 const { donnees } = require("./tmj-commun.js");
 const PORT = process.env.PORT || 8991, OUT = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "cartes-2028"); fs.mkdirSync(OUT, { recursive: true });
 const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t + (c || d === undefined ? "" : "  →  " + JSON.stringify(d).slice(0, 500))); };
-const IDS = ["royaume28", "egypte28"];
+const IDS = ["royaume28", "egypte28", "monstres28", "dinos28", "japon28", "foot28", "velo28", "pirates28", "rock28", "fantomes28", "poche28", "vikings28"];
+const NOMS = ["Le royaume des champignons", "L'Égypte des pharaons", "La fabrique de monstres", "L'île aux dinosaures", "Le Japon des samouraïs", "La Coupe du monde de foot",
+  "La Grande Boucle", "Les pirates des Caraïbes", "Le festival rock", "Les chasseurs de fantômes à New York", "Les monstres de poche", "Les Vikings"];
+const RE_FICHIERS = new RegExp("cartes-2028|" + IDS.join("|"));
 
 /* ---------- A. sans navigateur ---------- */
 {
@@ -20,8 +26,21 @@ const IDS = ["royaume28", "egypte28"];
   let REDUIT = false; global.window = { matchMedia: () => ({ matches: REDUIT }) }; eval(src); const avant = Object.keys(window.__P.TRACES).join();
   eval(fs.readFileSync(path.join(racine, "js/cartes-2028.js"), "utf8"));
   const X = Object.assign({ avant, L: window.CARTES_2028 }, window.__P), dessin = (def, reduit) => { REDUIT = reduit; const T = X.echantillonner(def), C = X.PEINTS[def.peint].peindre(T, X.zones(T), def); REDUIT = false; return C; };
-  ok(Array.isArray(X.L) && X.L.length === 12 && X.L.filter(c => c.id).map(c => c.id).join() === IDS.join() && X.L[0].nom === "Le royaume des champignons" && X.L[1].nom === "L'Égypte des pharaons",
-    "le calendrier 2028 : 12 mois, janvier et février dessinés (le royaume des champignons, l'Égypte des pharaons)", X.L);
+  ok(Array.isArray(X.L) && X.L.length === 12 && X.L.map(c => c.id).join() === IDS.join() && X.L.map(c => c.nom).join() === NOMS.join() && X.L.every(c => c.drap && c.txt && c.txt.length < 140),
+    "le calendrier 2028 : 12 mois, 12 univers dessinés, de janvier à décembre (nom, emoji, phrase courte)", X.L.map(c => c.id + " " + c.nom));
+  /* les accessoires de tête : un par univers, dans le cercle de la tête (rayon 20 autour de 20,20 : au-delà, il serait coupé), sans animation ni script */
+  { const A = window.ACCESSOIRES_2028 || {}, pb = [];
+    if (Object.keys(A).join() !== IDS.join()) pb.push("clés : " + Object.keys(A).join());
+    IDS.forEach(id => { const a = A[id]; if (!a || typeof a.f !== "function" || !a.nom) { pb.push(id + " : manquant"); return; }
+      const o = a.f("#4C9AFF", "#3A2A1C", "tt1"), tout = (o.fond || "") + (o.dessus || "");
+      if (!o.dessus || o.dessus.length < 80) pb.push(id + " : dessin vide");
+      if (/<script|<animate|on\w+=|href=/i.test(tout)) pb.push(id + " : animation, script ou lien");
+      // les points des tracés restent dans le cercle de la tête, à 1,5 près (commandes absolues M L C Q S T ; les relatives sont des écarts, pas des points)
+      const P = []; [...tout.matchAll(/\bd="([^"]*)"/g)].forEach(m => [...m[1].matchAll(/([MLCQST])([^A-Za-z]*)/g)].forEach(c => { const n = (c[2].match(/-?\d*\.?\d+/g) || []).map(Number); for (let i = 0; i + 1 < n.length; i += 2) P.push([n[i], n[i + 1]]); }));
+      const hors = P.filter(([x, y]) => Math.hypot(x - 20, y - 20) > 21.5);
+      if (hors.length) pb.push(id + " : déborde du cercle " + JSON.stringify(hors.slice(0, 4)));
+      [...tout.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/g)].forEach(m => { if (Math.hypot(m[1] - 20, m[2] - 20) + +m[3] > 21.5) pb.push(id + " : rond hors du cercle " + m[0]); }); });
+    ok(!pb.length, "les 12 accessoires de tête : un par univers (même clé que la carte), dans le cercle de la tête, ni animation ni script", pb); }
   ok(IDS.every(id => !X.avant.split(",").includes(id)) && X.avant.split(",").every(id => X.TRACES[id].an !== 2028), "les cartes 2028 ont des ids neufs : aucun circuit de 2026-2027 n'est remplacé");
   for (const id of IDS) {
     const def = X.TRACES[id], T = X.echantillonner(def), C = dessin(def, false), Cr = dessin(def, true), P = C.portraits || [];
@@ -43,7 +62,7 @@ const IDS = ["royaume28", "egypte28"];
 async function ouvrir(b, o) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: o.capt ? 2 : 1, serviceWorkers: "block", hasTouch: true, colorScheme: o.sombre ? "dark" : "light" }), p = await ctx.newPage(), err = [], charges = [];
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
-  p.on("request", r => { if (/cartes-2028|royaume28|egypte28/.test(r.url())) charges.push(r.url().replace(/^.*\/\/[^/]+\//, "")); });
+  p.on("request", r => { if (RE_FICHIERS.test(r.url())) charges.push(r.url().replace(/^.*\/\/[^/]+\//, "")); });
   await p.clock.setFixedTime(new Date(o.quand || "2026-12-08T10:00:00"));
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}"), rep = x => r.fulfill({ contentType: "application/json", body: JSON.stringify(x) });
     rep(["mj", "tresors", "tickets", "avent", "bug", "mouchard", "semaine", "jeux", "awards", "voteNoel", "photo", "enquete", "coffre"].includes(c.action) ? { ok: true, ouvert: false, tresors: [], trouves: [] } : donnees(o.session, 202611)); });
@@ -55,7 +74,9 @@ async function ouvrir(b, o) {
 }
 const etatCarte = p => p.evaluate(() => { const g = document.querySelector(".c28-gal"); if (!g) return null; const sc = g.querySelector(".cg-scene"), svg = sc && sc.querySelector("svg.p2-svg"), im = svg && svg.querySelector("image");
   const r = sc ? sc.getBoundingClientRect() : null;
+  const accs = [...(svg ? svg.querySelectorAll("foreignObject .p2-portrait .t-tete") : [])].map(t => (t.getAttribute("class").match(/t-acc-(\S+)/) || [])[1] || ""), sous = g.querySelector(".c28-acc");
   return { titre: (g.querySelector(".cg-t") || {}).textContent, image: im ? im.getAttribute("href").replace(/\?.*$/, "") : "", anime: svg ? svg.querySelectorAll("animate, animateTransform, animateMotion").length : 0,
+    accs: [...new Set(accs)].join(), sous: sous ? { t: sous.innerText.trim(), n: sous.querySelectorAll(".av").length, acc: sous.querySelectorAll(".t-tete[class*='t-acc-']").length, l: Math.round(sous.getBoundingClientRect().width) } : null,
     portraits: svg ? svg.querySelectorAll("foreignObject .p2-portrait").length : 0, voitures: svg ? svg.querySelectorAll(".p2-car").length : 0, scene: r && [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)],
     fond: sc && sc.querySelector(".cg-rendu").style.backgroundImage || "" }; });
 /** mesure pendant le tour d'essai (ou la course de démo) : nombre d'images, image la plus longue, images > 50 ms */
@@ -76,20 +97,21 @@ const mesurer = async (p, ms) => { await p.evaluate(() => { const F = window.__f
       if (id !== IDS[0]) { await p.click('.c28-gal [data-c28="' + id + '"]'); await p.waitForTimeout(1500); }
       const e = await etatCarte(p);
       ok(e && e.image === "img/cartes/" + id + ".webp" && e.portraits === 5 && e.voitures === 5 && e.anime > 5 && e.scene[2] >= 340 && /webp/.test(e.fond), T + id + " : la carte s'affiche (fond cuit, couche vivante, 5 portraits, 5 voitures)", e);
+      ok(e && e.accs === id && e.sous && e.sous.n === 5 && e.sous.acc === 5 && e.sous.t.length > 4 && e.sous.l <= 390, T + id + " : les 5 portraits portent l'accessoire de l'univers, répété en grand sous la carte (« " + (e && e.sous && e.sous.t) + " »)", e && { accs: e.accs, sous: e.sous });
       await p.evaluate(() => document.querySelector(".c28-gal .rg-c").scrollTop = 0);
       await p.screenshot({ path: path.join(OUT, id + (sombre ? "-sombre" : "-clair") + ".png") });
       await p.evaluate(() => { const s = document.querySelector(".c28-gal .cg-scene"); s.scrollIntoView({ block: "center" }); });
       await (await p.$(".c28-gal .cg-scene")).screenshot({ path: path.join(OUT, id + (sombre ? "-sombre" : "-clair") + "-carte.png") });
     }
     const avenir = await p.evaluate(() => { const c = document.querySelector(".c28-gal .c28-avenir"); return c ? { d: c.disabled, t: c.textContent, n: document.querySelectorAll(".c28-gal .c28-avenir").length } : null; });
-    ok(avenir && avenir.d && avenir.n === 10 && /à venir/.test(avenir.t), T + "les 10 mois pas encore dessinés : grisés « à venir », ils n'ouvrent rien", avenir);
-    // tour d'essai (Égypte affichée)
+    ok(!avenir && await p.evaluate(() => document.querySelectorAll(".c28-gal [data-c28]").length) === 12, T + "les 12 mois ont leur carte (plus aucun « à venir »)", avenir);
+    // tour d'essai (la dernière carte affichée)
     await p.click(".c28-gal [data-c28-essai]"); await p.waitForTimeout(500);
     const de = await p.evaluate(() => [...document.querySelectorAll(".c28-gal .p2-car")].map(g => g.getAttribute("transform")).join("|"));
     await p.waitForTimeout(3500);
     const mi = await p.evaluate(() => [...document.querySelectorAll(".c28-gal .p2-car")].map(g => g.getAttribute("transform")).join("|"));
     ok(de && mi && de !== mi, T + "le tour d'essai fait rouler les voitures");
-    if (!sombre) await (await p.$(".c28-gal .cg-scene")).screenshot({ path: path.join(OUT, "egypte28-tour.png") });
+    if (!sombre) await (await p.$(".c28-gal .cg-scene")).screenshot({ path: path.join(OUT, IDS[IDS.length - 1] + "-tour.png") });
     ok(charges.some(u => /^js\/cartes-2028\.js/.test(u)) && charges.some(u => /cartes\/cartes-2028\.js/.test(u)), T + "le fichier des cartes 2028 n'est chargé qu'à l'ouverture de l'aperçu", charges);
     await p.click(".c28-gal .rg-x"); await p.waitForTimeout(300);
     ok(!(await p.$(".c28-gal")), T + "✕ ferme la galerie");
@@ -121,8 +143,9 @@ const mesurer = async (p, ms) => { await p.evaluate(() => { const F = window.__f
     const { ctx, p, err, charges } = await ouvrir(b, { session, adminOn });
     const r = await p.evaluate(async () => { try { ouvrirReglages("regl-adm"); } catch (e) { } const tuile = !!document.querySelector("[data-ba2028]"); document.querySelectorAll("#reglages").forEach(x => x.hidden = true);
       try { await ouvrirCartes2028("royaume28"); } catch (e) { } await new Promise(q => setTimeout(q, 800));
-      return { tuile, galerie: !!document.querySelector(".c28-gal"), charge: !!window.CARTES_2028, texte: /2028|champignons|pharaons/.test(document.body.innerText) }; });
-    ok(!r.tuile && !r.galerie && !r.charge && !r.texte && !charges.length, nom + " : ni tuile, ni galerie, aucun fichier 2028 téléchargé, aucun mot de 2028 à l'écran", Object.assign(r, { charges }));
+      return { tuile, galerie: !!document.querySelector(".c28-gal"), charge: !!window.CARTES_2028 || !!window.ACCESSOIRES_2028, acc: typeof ACCESSOIRES_TETE !== "undefined" && Object.keys(ACCESSOIRES_TETE).some(k => /28$/.test(k)),
+        texte: /2028|champignons|pharaons|Vikings|samouraïs|fantômes à New York/.test(document.body.innerText) }; });
+    ok(!r.tuile && !r.galerie && !r.charge && !r.acc && !r.texte && !charges.length, nom + " : ni tuile, ni galerie, aucun fichier ni accessoire 2028 téléchargé, aucun mot de 2028 à l'écran", Object.assign(r, { charges }));
     ok(!err.length, nom + " · 0 erreur JS", err);
     await ctx.close();
   }

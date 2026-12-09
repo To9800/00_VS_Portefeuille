@@ -2420,7 +2420,7 @@ function ouvrirCircuits2027(ci0) {
   o.querySelector(".rg-x").addEventListener("click", fermer); o.addEventListener("click", ev => { if (ev.target === o) fermer(); });
   monter();
 }
-/* ---------- 🗺️ 08/12/2026 · ADMIN : les cartes 2D de 2028 (le modèle : janvier et février). Le dessin est dans js/cartes-2028.js,
+/* ---------- 🗺️ 08/12/2026 · ADMIN : les cartes 2D de 2028 (les 12 univers, 09/12 : et l'accessoire de tête de chacun). Le dessin est dans js/cartes-2028.js,
    chargé SEULEMENT ici (après la double sécurité) : aucun joueur ne le télécharge, rien ne change pour 2026-2027. ---------- */
 let CARTES28_CHARGE = null;
 const MOIS_C28 = ["Janv.", "Févr.", "Mars", "Avr.", "Mai", "Juin", "Juil.", "Août", "Sept.", "Oct.", "Nov.", "Déc."];
@@ -2435,6 +2435,8 @@ async function ouvrirCartes2028(id0) {
   if (!apercuAutorise()) return;   // double sécurité (en plus du bouton réservé à l'admin)
   if (!(await chargerCartes2028()) || !window.Piste) { toast("Les cartes 2028 ne se chargent pas : réessaie."); return; }
   if (!apercuAutorise()) return;
+  // 🎭 09/12/2026 · les accessoires de tête des univers 2028 (js/cartes-2028.js) rejoignent ceux du jeu, le temps de l'aperçu (jamais un accessoire existant remplacé)
+  const ACC28 = window.ACCESSOIRES_2028 || {}; Object.keys(ACC28).forEach(k => { if (!ACCESSOIRES_TETE[k]) ACCESSOIRES_TETE[k] = ACC28[k].f; });
   const L = window.CARTES_2028, prets = L.filter(c => c.id);
   let ci = id0 && prets.some(c => c.id === id0) ? id0 : (prets[0] || {}).id, api = null, essai = 0;
   const o = document.createElement("div"); o.className = "regles circ-gal c28-gal"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Cartes 2028");
@@ -2442,7 +2444,7 @@ async function ouvrirCartes2028(id0) {
     '<div class="cg-chips">' + L.map(c => c.id ? '<button type="button" class="chip" data-c28="' + c.id + '">' + c.drap + " " + MOIS_C28[c.mois - 1] + "</button>"
       : '<button type="button" class="chip c28-avenir" disabled>' + MOIS_C28[c.mois - 1] + " · à venir</button>").join("") + "</div>" +
     '<div class="cg-t"></div><p class="c28-txt"></p><div class="cg-vues"><button type="button" class="chip" data-c28-essai>▶ Tour d\'essai</button></div>' +
-    '<div class="cg-scene"></div><p class="info">Aperçu pour toi seul : rien n\'est enregistré ni montré aux joueurs. ' + prets.length + " carte" + (prets.length > 1 ? "s" : "") + " sur 12 dessinées ; carte 2D seulement (2028 n'a plus de 3D).</p></div>";
+    '<div class="cg-scene"></div><div class="c28-acc"></div><p class="info">Aperçu pour toi seul : rien n\'est enregistré ni montré aux joueurs. ' + prets.length + " carte" + (prets.length > 1 ? "s" : "") + " sur 12 dessinées ; carte 2D seulement (2028 n'a plus de 3D).</p></div>";
   document.body.appendChild(o);
   const scene = o.querySelector(".cg-scene");
   const monter = () => {
@@ -2452,8 +2454,12 @@ async function ouvrirCartes2028(id0) {
     o.querySelector(".c28-txt").textContent = C.txt || "";
     const boite = document.createElement("div"); boite.className = "cg-rendu"; scene.appendChild(boite);
     const vs = voituresGP(), pts = Object.fromEntries(D.personnes.map(p => [p.nom, 0]));
-    api = Piste.monter(boite, { circuit: ci, mode: "2d", tour: 25, voitures: vs, pts, grille: vs.map(v => v.nom), accent: couleurAccent(), titre: C.nom || ci,   // acc: null = pas de bonnet du mois en cours (les accessoires des univers 2028 restent à dessiner)
-      portrait: n => avatar(n, Object.assign({}, equipDe(n), { pilote: "tete", fond: "couleur", acc: null })) });
+    const acc = ACC28[ci] && ACCESSOIRES_TETE[ci] ? ci : null;   // l'accessoire de l'univers (jamais le bonnet du mois en cours)
+    api = Piste.monter(boite, { circuit: ci, mode: "2d", tour: 25, voitures: vs, pts, grille: vs.map(v => v.nom), accent: couleurAccent(), titre: C.nom || ci,
+      portrait: n => avatar(n, Object.assign({}, equipDe(n), { pilote: "tete", fond: "couleur", acc })) });
+    // 🎭 sous la carte : l'accessoire de l'univers, en grand, sur la tête de chaque pilote
+    o.querySelector(".c28-acc").innerHTML = acc ? '<b>🎭 ' + esc(ACC28[ci].nom.charAt(0).toUpperCase() + ACC28[ci].nom.slice(1)) + "</b>" +
+      '<span class="c28-acc-h">' + D.personnes.map(p => avatar(p.nom, Object.assign({}, equipDe(p.nom), { pilote: "tete", acc, vignette: true }))).join("") + "</span>" : "";
     // la boîte prend la forme exacte de la carte (plus de bandes vides en haut et en bas, où le fond cuit se décalait)
     const vb = (boite.querySelector("svg.p2-svg") || { getAttribute: () => "" }).getAttribute("viewBox").split(" ").map(Number);
     if (vb.length === 4 && vb[2] > 0 && vb[3] > 0) { scene.style.aspectRatio = (vb[2] / vb[3]).toFixed(3); if (api && api.redim) requestAnimationFrame(() => { try { api.redim(); } catch (e) { } }); }

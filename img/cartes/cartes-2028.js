@@ -1,2 +1,2 @@
 /* GÉNÉRÉ par outils-tests/cuire-cartes-2028.js : fonds des cartes 2028 cuits en WebP (clé → empreinte du dessin). Chargé seulement par l'aperçu admin. */
-self.CARTES_CUITES = Object.assign(self.CARTES_CUITES || {}, {"royaume28":"1noyw26","egypte28":"15pgx8g"});
+self.CARTES_CUITES = Object.assign(self.CARTES_CUITES || {}, {"royaume28":"1noyw26","egypte28":"15pgx8g","monstres28":"s9pi3k","dinos28":"313xff","japon28":"13qahx1","foot28":"la4sac","velo28":"8pfcep","pirates28":"147el5c","rock28":"1tbxxuq","fantomes28":"166rr2j","poche28":"79we66","vikings28":"1t3er6x"});

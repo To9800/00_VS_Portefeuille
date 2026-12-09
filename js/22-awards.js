@@ -1,11 +1,11 @@
 /* ---------- v22.14 (Théo, 04/12/2026) · 🏆 LES VERSUS AWARDS 2027 ----------
-   Le 25 décembre 2027 (Théo, 09/12/2026 : le 25 au lieu du 15, même format que le vote de Noël 2026, js/25-vote-noel.js) : une annonce, puis un vote en 3 temps (2 minutes) :
+   Le 10 décembre 2027 (Théo, 09/12/2026 : le 10, ni le 15 ni le 25 ; même format que le vote de Noël 2026, js/25-vote-noel.js) : une annonce, puis un vote en 3 temps (2 minutes) :
      🗺️ la plus belle carte 2D et 🌐 la plus belle carte 3D : un petit tournoi de duels (deux cartes, on touche la préférée ; 13 cartes = 12 duels),
      🎮 le grand jeu de l'année : TON TOP 3 parmi les 12 grands jeux du mois (🥇 3 pts · 🥈 2 · 🥉 1), chacun avec son image (Théo, 04/12 : « seulement les gros mini-jeux,
      avec des aperçus pour que les gens s'en rappellent »), puis 💬 un mot libre facultatif (lu par l'admin seul, sans nom).
    À l'arrivée, un podium 🥇🥈🥉 par catégorie (cartes 2D, cartes 3D, grands jeux).
-   Ouvert du 25/12/2027 0 h au 31/12/2027 23 h 59 (heure de Paris, celle du serveur : aventNum ; 5 min de tolérance au serveur), on peut revoter (le dernier compte), anonyme.
-   Accès comme le vote de Noël : annonce une fois le 25, la carte en haut du Stand, un bandeau dans 🎮 Jeux › Jouer et une pastille sur 🎮 Jeux tant qu'on n'a pas voté,
+   Ouvert du 10/12/2027 0 h au 31/12/2027 23 h 59 (heure de Paris, celle du serveur : aventNum ; 5 min de tolérance au serveur), on peut revoter (le dernier compte), anonyme.
+   Accès comme le vote de Noël : annonce une fois le 10 (elle attend que les fenêtres des 🌀 Failles, case du jour comprise, soient fermées), la carte en haut du Stand, un bandeau dans 🎮 Jeux › Jouer et une pastille sur 🎮 Jeux tant qu'on n'a pas voté,
    « ✅ Tu as voté » ensuite. 🏁 Si TOUS les joueurs du championnat (liste du Sheet) ont voté avant le 31, le serveur le dit (complet) : vote fermé (plus de revote),
    résultats servis et annoncés tout de suite, une fois ; sinon dès le 1/1/2028 (annonce une fois, dans la file du 1er, jusqu'au 7/1).
    Résultats en % dans 🎮 Jeux › 📊 Stats ; les titres de l'année (calculés sur toute l'année) arrivent le 1/1/2028.
@@ -15,7 +15,7 @@
    Pour l'instant réservé à l'admin (AW_JOUEURS = false, et pareil côté serveur : Awards.js, VS_AW_JOUEURS) ; l'aperçu admin n'envoie rien.
    Serveur : action « awards » (op « etat » : lecture ; op « voter »). Test : outils-tests/tawards.js */
 const AW_JOUEURS = false;
-const AW = { annee: 2027, ouvre: 20271225, ferme: 20271231, resultats: 20280101, annonceFin: 20280107, bandeauFin: 20280107 };
+const AW = { annee: 2027, ouvre: 20271210, ferme: 20271231, resultats: 20280101, annonceFin: 20280107, bandeauFin: 20280107 };
 const AW_CARTES = ["abudhabi", "silverstone", "djeddah", "melbourne", "suzuka", "miami", "montreal", "bahrein", "spa", "lasvegas", "singapour", "interlagos", "monza"];
 const AW_MOIS = ["janv.", "févr.", "mars", "avril", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 let AWS = { srv: null, charge: false, t: 0 }, AWV = null;   // AWS : ce que dit le serveur ; AWV : le vote en cours (gardé tant que l'appli est ouverte)
@@ -25,7 +25,7 @@ function awVisible() { return (adminActif() && !vueJoueur()) || AW_JOUEURS; }
 function awAuj() { try { return aventNum(); } catch (e) { return aujNum(); } }
 /** 🏁 tout le monde a voté (le serveur le dit) : vote fermé, résultats tout de suite */
 function awComplet() { return !!(AWS.srv && AWS.srv.complet && AWS.srv.res); }
-/** « avant » (avant le 25/12), « vote » (25 → 31/12, tant que tout le monde n'a pas voté), « res » (les résultats) */
+/** « avant » (avant le 10/12), « vote » (10 → 31/12, tant que tout le monde n'a pas voté), « res » (les résultats) */
 function awPhase() { const a = awAuj(); return a < AW.ouvre ? "avant" : a <= AW.ferme && !awComplet() ? "vote" : "res"; }
 function awOuvert() { return awPhase() === "vote"; }
 /** « les 5 pilotes » : le nombre de joueurs du championnat */
@@ -69,7 +69,7 @@ async function awCharger(force) {
   return AWS.srv;
 }
 
-/* ---------- 🏁 la carte sur la page Course (25 → 31 décembre ; puis les résultats jusqu'au 7/1) et l'annonce, une fois ---------- */
+/* ---------- 🏁 la carte sur la page Course (10 → 31 décembre ; puis les résultats jusqu'au 7/1) et l'annonce, une fois ---------- */
 function htmlAwards() {
   if (!awVisible()) return "";
   const ph = awPhase();
@@ -83,14 +83,14 @@ function htmlAwards() {
 }
 let AW_ESSAIS = 0, AW_ESSAIS_RES = 0;
 /** une autre fenêtre est-elle ouverte ? (astuce, révélation, calendrier, 🌀 les Failles, le vote de Noël…) : l'annonce attend qu'elle se ferme */
-const AW_AUTRES = ".revel, .tuto, .regles, .av-ov, .av-case, .fa-ov, .fa-case, .vn-ov, .nvs, .mj-rev, .mj-ov, .sem-ov, .ba, .ere-voile, .enq-ov, .af3d, .gp-plein";
+const AW_AUTRES = ".revel, .tuto, .regles, .av-ov, .av-case, .fa-ov, .fa-case, .vn-ov, .va-ov, .nvs, .mj-rev, .mj-ov, .sem-ov, .ba, .ere-voile, .enq-ov, .af3d, .gp-plein";
 function awAnnonces() { const ph = awPhase(); if (ph === "vote") awAnnonceUneFois(); else if (ph === "res") awResAnnonceUneFois(); }
-/** 📣 le 25 décembre : l'ouverture du vote, une fois (après la file du 1er et les autres fenêtres) */
+/** 📣 le 10 décembre : l'ouverture du vote, une fois (après la file du 1er et les autres fenêtres ; le 10 est aussi une faille des 🌀 Failles : on attend sa fermeture, même longue) */
 function awAnnonceUneFois() {
   if (typeof f1Apres === "function" && f1Apres(awAnnonceUneFois)) return;   // 📬 après la file du 1er
   const k = "versus.awAnnonce." + AW.annee;
   if (!awVisible() || !awOuvert() || stock.get(k) || document.querySelector(".aw-ov")) return;
-  if (document.querySelector(AW_AUTRES)) { if (AW_ESSAIS++ < 60) setTimeout(awAnnonceUneFois, 3000); return; }   // une autre fenêtre est ouverte : on attend qu'elle se ferme
+  if (document.querySelector(AW_AUTRES)) { if (AW_ESSAIS++ < 600) setTimeout(awAnnonceUneFois, 3000); return; }   // une autre fenêtre est ouverte : on attend qu'elle se ferme
   stock.set(k, "1"); ouvrirAwards({ annonce: true });
 }
 /** 📣 les résultats, une fois : dès que tout le monde a voté (décembre), sinon le 1er janvier (dans la file du 1er), jusqu'au 7/1 */
@@ -103,7 +103,7 @@ function awResAnnonceUneFois() {
   stock.set(k, "1"); ouvrirAwards({ etape: "res", annonce: true });
 }
 
-/* ---------- 🏆 le bandeau (🎮 Jeux › Jouer) : du 25 au 31 « Vote… » / « ✅ Tu as voté » ; puis les résultats jusqu'au 7 janvier ---------- */
+/* ---------- 🏆 le bandeau (🎮 Jeux › Jouer) : du 10 au 31 « Vote… » / « ✅ Tu as voté » ; puis les résultats jusqu'au 7 janvier ---------- */
 function awHtmlBandeau() {
   if (!awVisible()) return "";
   const ph = awPhase();
@@ -130,7 +130,7 @@ function awPoser() {
 }
 
 /* ---------- l'écran ---------- */
-/** o.apercu : aperçu admin (rien n'est envoyé) ; o.annonce : ouverture par l'annonce du 25 décembre (ou des résultats) ; o.etape : « galerie » ou « res » */
+/** o.apercu : aperçu admin (rien n'est envoyé) ; o.annonce : ouverture par l'annonce du 10 décembre (ou des résultats) ; o.etape : « galerie » ou « res » */
 function ouvrirAwards(o) {
   o = o || {}; document.querySelectorAll(".aw-ov").forEach(x => x._fermer ? x._fermer() : x.remove());
   if (!AWV || AWV.apercu !== !!o.apercu) AWV = { apercu: !!o.apercu, etape: "intro", d2: null, d3: null, j: null, m: "", pile: [] };
@@ -158,7 +158,7 @@ function awRendre(ov) {
 }
 function awHtmlIntro() {
   const S = AWS.srv, fait = !AWV.apercu && S && S.monVote, clos = !AWV.apercu && !awOuvert();
-  return '<div class="aw-intro">' + (AWV.annonce ? '<p class="aw-tag">📣 Nouveau · joyeux Noël !</p>' : "") +
+  return '<div class="aw-intro">' + (AWV.annonce ? '<p class="aw-tag">📣 Nouveau · les Versus Awards ' + AW.annee + " sont ouverts !</p>" : "") +
     "<h4>Les plus belles cartes de l'année, c'est vous qui choisissez</h4>" +
     '<ol class="aw-etapes"><li><span aria-hidden="true">🗺️</span><b>La plus belle carte 2D</b><small>12 duels rapides : touche la carte que tu préfères</small></li>' +
     '<li><span aria-hidden="true">🌐</span><b>La plus belle carte 3D</b><small>12 duels, vue d\'hélicoptère</small></li>' +

@@ -21,7 +21,7 @@ function f1Actif() { try { return typeof aujNum === "function" && aujNum() >= F1
 function f1KAuj() { return Math.floor(aujNum() / 100); }
 function f1Prec(k) { return k % 100 === 1 ? k - 89 : k - 1; }
 /** une fenêtre (de la file ou non) couvre-t-elle l'écran ? */
-const F1_SEL = ".revel, .tuto, .regles, .ere-voile, .ba, .av-ov, .av-case, .sem-ov, .mj-ov, .vn-ov, .aw-ov, .enq-ov, .af3d, .gp-plein, .voile:not([hidden])";
+const F1_SEL = ".revel, .tuto, .regles, .ere-voile, .ba, .av-ov, .av-case, .sem-ov, .mj-ov, .vn-ov, .aw-ov, .va-ov, .fa-ov, .fa-case, .enq-ov, .af3d, .gp-plein, .voile:not([hidden])";
 function f1Fenetres() { return [...document.querySelectorAll(F1_SEL)].filter(x => x.isConnected && x.getClientRects().length); }
 /** la file travaille (collecte, une fenêtre à elle ouverte, ou des éléments en attente) : les annonces secondaires attendent */
 function f1Occupe() { return !!(FILE1.collecte || FILE1.cur || FILE1.q.length); }

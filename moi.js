@@ -447,6 +447,8 @@ function injecterStyle() {
 .moi .m-vsmk { all: unset; box-sizing: border-box; flex: none; margin: -5px -5px -5px auto; min-width: 40px; height: 40px; padding: 0 5px; display: grid; place-items: center; cursor: pointer; border-radius: 50%; -webkit-tap-highlight-color: transparent; }
 .moi .m-vsmk span { height: 30px; padding: 0 10px; display: grid; place-items: center; border-radius: 15px; white-space: nowrap; font-weight: 700; color: var(--ink-2); background: var(--panel-2); border: 1px solid var(--rule-2); font-size: 15px; line-height: 1; box-sizing: border-box; }
 .moi .m-vsmk:active span { background: var(--panel); }
+.moi .m-finb { margin: -5px 0 -5px auto; } .moi .m-finb + .m-vsmk { margin-left: 0; } .moi .m-finb[aria-pressed="true"] span { background: var(--accent); color: #fff; border-color: var(--accent); }
+.moi .m-finn { margin: 4px 0 0; font-size: 12px; color: var(--ink-2); }
 .moi .m-vsmk:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .moi .m-jour .m-maj { margin: 0; font-size: 11px; }
 .moi .m-per-n { flex-basis: 100%; margin-top: -3px; font-size: 11.5px; color: var(--ink-3); }
@@ -2393,7 +2395,10 @@ function htmlJour() {
 }
 function htmlJourBase() {
   const s = M.synthese || {};
-  const texteFlap = ETAT.discret === "oui" ? "•••" + NB + "€" : eur(s.valeur);
+  /* v22.87 (idée de Kévin) : 🏦 à côté de 📈 : le grand chiffre peut montrer le patrimoine financier (bourse + livrets + assurance-vie, sans l'immobilier) ;
+     le choix reste sur l'appareil ; la variation et la plus-value restent celles de la bourse seule */
+  const finOk = ok(s.financier) && ok(s.valeur) && s.financier - s.valeur > .5, fin = finOk && PREF.heroFin === true;
+  const texteFlap = ETAT.discret === "oui" ? "•••" + NB + "€" : eur(fin ? s.financier : s.valeur);
   const animer = !reduit && texteFlap !== dernierFlap; dernierFlap = texteFlap;
   const suffixe = (s.jourLibelle || "").replace(/^Variation du jour\s*·?\s*/, "");
   const toutes = lignesTenues();
@@ -2422,13 +2427,15 @@ function htmlJourBase() {
   const ATT = '<div class="m-hero"><div class="m-hero-t"><span class="eyebrow">' + embHero() + "Bourse</span></div>" +
     '<div class="m-attente" role="status"><b>⏳ Tes lignes arrivent bientôt.</b><span>Ta bourse s\'affichera ici, au cours du jour, dès que tes lignes (PEA, assurance-vie…) seront saisies dans ton fichier. En attendant, tes statistiques et ton « Mois par mois » viennent de tes relevés du Versus.</span></div></div>';
   return (attente ? ATT : '<div class="m-hero">' +
-      '<div class="m-hero-t"><span class="eyebrow">' + embHero() + (v5 ? "Bourse · " + PERIODES_J[VUEJ][2] : bf.ferme ? '<span title="Les chiffres sont ceux de la dernière séance">🔒 Bourse fermée' + (bf.lib ? " · " + esc(bf.lib) : "") + "</span>" : 'Bourse aujourd\'hui' + (!majCourte() && heureCours() ? " · " + esc(heureCours()) : "")) + "</span>" +
+      '<div class="m-hero-t"><span class="eyebrow">' + embHero() + (fin ? "Patrimoine financier" : v5 ? "Bourse · " + PERIODES_J[VUEJ][2] : bf.ferme ? '<span title="Les chiffres sont ceux de la dernière séance">🔒 Bourse fermée' + (bf.lib ? " · " + esc(bf.lib) : "") + "</span>" : 'Bourse aujourd\'hui' + (!majCourte() && heureCours() ? " · " + esc(heureCours()) : "")) + "</span>" +
       /* v17.75 (Théo) : « Bourse fermée » passe dans la ligne du titre (plus de badge à part, −30 px) */
       /* Théo, 19/11 : pastille Jour | 5 j ; v17.23 : rangée de 6 périodes sous le titre (un toucher bascule, le choix reste sur l'appareil) */
       /* lot 62 (Théo, Conseil) : la rangée des périodes descend au pouce (barre flottante, comme Classement et Mois) ; la carte garde le rappel
          de la période dans son titre (« Bourse · 1 mois ») et l'icône 📈 passe à droite du titre */
+      (finOk ? '<button type="button" class="m-vsmk m-finb" id="m-finb" aria-pressed="' + fin + '" aria-label="' + (fin ? "Montrer la bourse seule" : "Montrer le patrimoine financier (bourse + épargne)") + '" title="Patrimoine financier : bourse + livrets + assurance-vie, sans l\'immobilier"><span aria-hidden="true">🏦' + (fin ? " ✓" : "") + "</span></button>" : "") +
       '<button type="button" class="m-vsmk" id="m-vsmk" aria-label="Face aux marchés : comparer les courbes" title="Face aux marchés : comparer les courbes"><span aria-hidden="true">📈 ›</span></button></div>' +   // lot 58 : l'ancien bouton large devient une icône (même effet : défiler jusqu'aux Marchés)
-      '<div class="m-flaps" role="img" aria-label="' + esc(texteFlap) + '">' + flaps(texteFlap, animer) + "</div>" +
+      '<div class="m-flaps" role="img" aria-label="' + esc((fin ? "Patrimoine financier " : "") + texteFlap) + '">' + flaps(texteFlap, animer) + "</div>" +
+      (fin ? '<p class="m-finn">Bourse + livrets + assurance-vie, sans l\'immobilier. En dessous : la variation de la bourse seule' + (bf.ferme ? " (bourse fermée)" : "") + ".</p>" : "") +
       '<div class="m-jour"' + (det5 ? ' role="button" tabindex="0" aria-expanded="' + cinqOuvert + '" title="Jour par jour"' : "") + '><span class="badge big-b ' + sens(s.jour) + '">' + fleche(s.jour) + " " + eur(s.jour, 0, true) + " · " + pct(s.jourPct, 2) + "</span>" +
         "<span>" + (suffixe ? esc(suffixe) : hausse + " en hausse · " + baisse + " en baisse") + (det5 ? ' <i class="m-5j-v" aria-hidden="true">' + (cinqOuvert ? "▴" : "▾") + "</i>" : "") + "</span>" + (majCourte() ? '<small class="m-maj">' + esc(majCourte()) + "</small>" : "") + (s.jourNote ? '<small class="m-per-n">' + esc(s.jourNote) + "</small>" : "") + "</div>" +
       (det5 ? htmlCinq() : "") +
@@ -2718,6 +2725,7 @@ function alertesDeclenchees() {
 }
 function brancherJour(v) {
   brancherDefs(v); brancherSignal(v); brancherMarches(v);
+  { const fb = v.querySelector("#m-finb"); if (fb) fb.addEventListener("click", () => { PREF.heroFin = !(PREF.heroFin === true); garderPref(); rendre(); }); }
   { const vm = v.querySelector("#m-vsmk"); if (vm) vm.addEventListener("click", () => { const mk = v.querySelector(".m-mk"); if (!mk) return;   // lot 61 (Théo) : défile jusqu'aux Marchés ET ouvre « Comparer »
     if (marcheOuvert !== "cmp" && marchesMoi()) { marcheOuvert = "cmp"; const pn = mk.querySelector("#m-mk-panneau"); if (pn) pn.innerHTML = panneauMarche(); majPastillesMk(mk); }
     mk.scrollIntoView({ behavior: "smooth", block: "start" }); }); }
@@ -3195,12 +3203,20 @@ function svgCourbeArtema(E, tout) {
   uns.forEach((p, k) => { s += '<rect class="pu-pt" data-u="' + k + '" data-cx="' + X(p[0]).toFixed(1) + '" x="' + (X(p[0]) - 3).toFixed(1) + '" y="' + (Y(p[1]) - 3).toFixed(1) + '" width="6" height="6" rx="1.5"><title>' + frDate(p[0]) + " : valeur unitaire " + saisieNombre(p[1] * ARTEMA.nominal, 2) + " €</title></rect>"; });
   if (pts.length > 1) s += '<path class="pl" d="' + lisse(pts.map(p => [X(p[0]), Y(p[1])])) + '"/>';
   pts.forEach((p, k) => { s += '<circle class="pt ' + coulArt(p[1]) + '" cx="' + X(p[0]).toFixed(1) + '" cy="' + Y(p[1]).toFixed(1) + '" r="' + (k === pts.length - 1 ? 4.5 : 3.5) + '" data-k="' + k + '"/>'; });
+  /* v22.87 (Théo : « il n'y a pas la valeur concrète de l'indice ») : la dernière valeur écrite à côté du dernier point de chaque courbe */
+  const eti = [];
+  if (pts.length) { const p = pts[pts.length - 1]; eti.push({ x: X(p[0]), y: Y(p[1]), t: "indice " + pcIdx(p[1]) + NBS + "%", c: "i" }); }
+  if (uns.length) { const p = uns[uns.length - 1]; eti.push({ x: X(p[0]), y: Y(p[1]), t: "part " + saisieNombre(p[1] * ARTEMA.nominal, 2) + NBS + "€", c: "u" }); }
+  if (eti.length === 2 && Math.abs(eti[0].y - eti[1].y) < 13) { const h = eti[0].y <= eti[1].y ? 0 : 1; eti[h].y -= 7; eti[1 - h].y += 7; }
+  eti.forEach(e => { const g = e.x > gr - 70; s += '<text class="et ' + e.c + '" x="' + (e.x + (g ? -8 : 8)).toFixed(1) + '" y="' + (e.y + 3.5).toFixed(1) + '" text-anchor="' + (g ? "end" : "start") + '">' + esc(e.t) + "</text>"; });
   return s + "</svg>";
 }
+/** v22.87 (Théo : « les années, les mois et les jours sur la même ligne ») : 2 ans 11 mois 27 j, chiffres en grand, unités en petit */
+function rebArtema(rb) { const u = (n, t) => n ? '<span class="art-rb"><b>' + n + "</b>" + t + "</span>" : ""; return '<span class="art-rbl">' + u(rb.y, rb.y > 1 ? " ans" : " an") + u(rb.m, " mois") + u(rb.j, " j") + "</span>"; }
 function htmlCourbeArtema(E) {
   if (!E.ini) return '<p class="art-gris">La courbe s\'affichera une fois le niveau de départ saisi.</p>';
   if (!E.histo.length && !(E.unites || []).length) return '<p class="art-gris">Elle se remplira à chaque saisie du niveau de l\'indice.</p>';
-  return '<div id="art-courbe">' + svgCourbeArtema(E, artCourbeTout) + '</div><p class="art-gris art-cleg"><b class="cl-i">● indice</b> · <b class="cl-u">■ valeur d\'une part</b> (en % des 100 €) · <b class="cl-v">━ départ</b></p>' +
+  return '<div id="art-courbe">' + svgCourbeArtema(E, artCourbeTout) + '</div><p class="art-gris art-cleg"><b class="cl-i">● indice</b> · <b class="cl-u">■ valeur d\'une part</b> (en % des 100 €) · <b class="cl-v">━ départ</b><br>Les deux en % de leur départ : l\'indice par rapport à son niveau du 4 déc., la part par rapport à 100 €. La ligne « départ » (100 %) vaut pour les deux.</p>' +
     '<div class="art-ctip" id="art-ctip">' + (E.histo.length + (E.unites || []).length < 2 ? "Elle se remplira à chaque Point Artema." : "Touche un point pour voir son détail.") + "</div>" +
     '<div class="art-cbt"><button type="button" class="lien art-ctout" data-art-tout aria-pressed="' + artCourbeTout + '">' + (artCourbeTout ? "‹ Vue rapprochée" : "Jusqu'en 2034 ›") + "</button>" + journalArtema(E) + "</div>";
 }
@@ -3214,11 +3230,14 @@ function lignesJournalArtema(E) {
 function journalArtema(E) {
   const L = lignesJournalArtema(E); if (!L.length) return "";
   const td = x => "<td>" + (x === undefined || x === null ? "—" : x) + "</td>";
-  const ligne = (x, k) => '<tr' + (k >= 5 ? ' class="art-j-plus" hidden' : "") + "><td>" + frDate(x.d).slice(0, 5) + (x.d.slice(0, 4) !== E.auj.slice(0, 4) ? "/" + x.d.slice(2, 4) : "") + "</td>" +
+  const lim = isoJour(new Date(Date.now() - 7 * JOUR_MS));   // v22.87 (Théo) : une ligne reste modifiable 7 jours, ensuite elle est figée
+  const ligne = (x, k) => '<tr' + (k >= 5 ? ' class="art-j-plus" hidden' : "") + "><td>" + frDate(x.d).slice(0, 5) + (x.d.slice(0, 4) !== E.auj.slice(0, 4) ? "/" + x.d.slice(2, 4) : "") +
+    (x.d >= lim ? ' <button type="button" class="art-jmod" data-art-mod="' + x.d + '" aria-label="Modifier le point du ' + esc(frDate(x.d)) + '">✏️</button>' : "") + "</td>" +
     td(x.n ? ptsIdx(x.n).replace(/\s*pts$/, "") : null) + (x.n && E.ini ? '<td class="' + coulArt(x.n / E.ini) + '">' + pcIdx(x.n / E.ini) + NBS + "%</td>" : td(null)) +
     td(x.u ? saisieNombre(x.u, 2) + NBS + "€" : null) + td(x.m ? '<span class="m-num">' + eur(x.m) + "</span>" : null) + "</tr>";
   return '<details class="art-d art-journal"><summary>📋 Mes points (' + L.length + ")</summary>" +
     '<table class="art-t art-jt"><tr><th>Date</th><th>Indice</th><th>% départ</th><th>Une part</th><th>Ta ligne</th></tr>' + L.map(ligne).join("") + "</table>" +
+    (L.some(x => x.d >= lim) ? '<p class="art-gris art-jaide">✏️ = modifiable encore quelques jours (7 jours après la date), ensuite la ligne est figée.</p>' : "") +
     (L.length > 5 ? '<button type="button" class="lien" data-art-jtout>Tout voir (' + L.length + ") ›</button>" : "") +
     '<button type="button" class="lien art-jsaisir" data-art-point>＋ Saisir un Point Artema</button></details>';
 }
@@ -3292,7 +3311,7 @@ function htmlArtema() {
     apres + '<div class="art-verdict ' + vc + vieux + '">' + vt + fraicheurArtema(E) + (E.estime ? '<small class="art-gris">' + pastilleEstime(E) + " ajoute ton ordre d'achat pour un calcul exact.</small>" : "") + "</div>" + bientot +
     (avantPhoto || !E.ini ? "<h4>" + (E.ini ? "Niveau de l'indice" : "Niveau de départ") + "</h4>" + htmlSaisieArtema(E) : "<h4>L'indice par rapport à son départ</h4><div class=\"art-jz" + vieux + "\">" + jaugeArtema(E.ratio, false, E) + "</div>" + depuisArtema(E)) +
     "<h4>L'indice et la valeur d'une part</h4>" + htmlCourbeArtema(E) +
-    '<h4>' + (avantPhoto ? "Photo de départ" : E.arrete ? "Versement" : "Prochain rendez-vous") + '</h4><div class="art-rdv"><div class="big">' + rbTxt + "<small>" + rbSous + "</small></div><p>" + rdvTxt + "</p></div>" + frise + objectifPart(E) +
+    '<h4>' + (avantPhoto ? "Photo de départ" : E.arrete ? "Versement" : "Prochain rendez-vous") + '</h4><div class="art-rdv"><div class="big">' + (rb && rb.total > 0 ? rebArtema(rb) : rbTxt + "<small>" + rbSous + "</small>") + "</div><p>" + rdvTxt + "</p></div>" + frise + objectifPart(E) +
     htmlSim(E) +
     '<details class="art-d"><summary>Tous les rendez-vous</summary>' + tableau + "</details>" +
     vente +
@@ -3351,6 +3370,7 @@ function brancherArtema(v) {
   v.querySelectorAll("[data-m-aller]").forEach(b => b.addEventListener("click", () => { PREF.onglet = b.dataset.mAller; garderPref(); rendre(); window.scrollTo(0, 0); }));
   v.querySelectorAll("[data-art-reg]").forEach(b => b.addEventListener("click", () => faireRappel(b.dataset.artReg)));
   v.querySelectorAll("[data-art-point]").forEach(b => b.addEventListener("click", () => ouvrirPointArtema("point")));
+  v.querySelectorAll("[data-art-mod]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); ouvrirPointArtema("point", b.dataset.artMod); }));
   if (!aArtema()) return;
   let E = null; const etat = () => E || (E = etatArtema());
   // simulateur : l'input ne touche QUE son bloc
@@ -8984,14 +9004,19 @@ function refLigneAV(code) {
   if (!(ref > 0)) { const r = (M && M.supports || []).find(x => /artema/i.test(x.nom || "")); if (code === "ARTEMA" && r) ref = r.valeur || r.investi || 0; }
   return ref;
 }
-function ouvrirPointArtema(k) {
+function ouvrirPointArtema(k, dMod) {
   injecterStyle(); lireCache();
   if (!M) { toast("Lecture de ton fichier en cours, réessaie dans un instant."); charger(false); return; }
   if (!aArtema()) { if (k === "releve") ouvrirSaisieM(partielRappel("releve")); else { reglageOuvert = "artemaActuel"; ouvrirSaisieM(null, "maj"); } return; }
   PA = { valeur: "", niveau: "", date: aujourdhuiISO(), arme: false, forcer: false, erreur: "", cle: k || "" };
+  if (dMod) {   // v22.87 (Théo) : ✏️ dans 📋 Mes points : le point de cette date, déjà rempli ; on complète ou on corrige (la ligne est remplacée, pas doublée)
+    const x = lignesJournalArtema(etatArtema()).find(l => l.d === dMod) || { d: dMod };
+    PA.date = dMod; PA.mod = { d: dMod, u: x.u || null, n: x.n || null, m: x.m || null };
+    PA.valeur = x.u ? saisieNombre(x.u, 2) : ""; PA.niveau = x.n ? saisieNombre(x.n, 2) : "";
+  }
   // v22.74 (Théo, 10/12/2026) : chaque mois, juste la valeur d'UNE part (celle de l'appli de la banque) ; le niveau de l'indice seulement en décembre (ou sur demande)
   // v22.78 (Théo) : la case de l'indice est toujours là, facultative (attendue seulement au point annuel de décembre), avec le lien vers la page de l'indice
-  PA.annuel = k === "artemaActuel" || aujourdhuiISO().slice(5, 7) === "12" || rappelsFichier().some(x => cleRappel(x.nom) === "artemaActuel" && rappelDu(x)); PA.indice = true;
+  PA.annuel = !!(PA.mod && PA.mod.n) || k === "artemaActuel" || aujourdhuiISO().slice(5, 7) === "12" || rappelsFichier().some(x => cleRappel(x.nom) === "artemaActuel" && rappelDu(x)); PA.indice = true;
   let d = $f("m-pa");
   if (!d) {
     d = document.createElement("div"); d.className = "voile"; d.id = "m-pa"; d.hidden = true; document.body.appendChild(d);
@@ -9008,13 +9033,14 @@ function rendrePA() {
   const derN = E.act ? "Dernière saisie : " + ptsIdx(E.act) + (E.dateAct ? " le " + frDate(E.dateAct) : "") : E.phase === "attente" || E.phase === "photo" ? "Le niveau de départ sera connu le 5 décembre" : "Aucun niveau saisi pour l'instant";
   const inp = (id, lab, val, ph, aide) => '<div class="champ"><label for="' + id + '">' + lab + '</label><input id="' + id + '" type="text" inputmode="decimal" autocomplete="off" value="' + esc(val) + '" placeholder="' + esc(ph) + '"><span class="aide">' + aide + "</span></div>";
   d.innerHTML = '<div class="feuille moi m-feuille pa" role="dialog" aria-modal="true" aria-labelledby="pa-titre">' +
-    '<h3 id="pa-titre">🎯 Point Artema <button class="icon-btn" type="button" id="pa-fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></h3>' +
+    '<h3 id="pa-titre">🎯 ' + (PA.mod ? "Modifier le point du " + esc(frDate(PA.mod.d)) : "Point Artema") + ' <button class="icon-btn" type="button" id="pa-fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></h3>' +
     '<p class="pa-expl"><b>La valeur unitaire</b> (le prix d\'une part) se lit dans l\'appli de ta banque. Moi la multiplie par tes parts.' + (PA.annuel ? " <b>Le niveau de l\'indice</b> : c\'est le point annuel de décembre." : " Le niveau de l\'indice est facultatif.") + "</p>" +
     '<form id="pa-form" class="form" novalidate>' +
       (env ? inp("pa-valeur", "💶 Valeur unitaire (€)", PA.valeur, partPA(E) ? saisieNombre(partPA(E), 2) : "ex. 97,84", esc(derV) + ". C'est la « valeur unitaire » de ta banque (le prix d'<b>une</b> part), pas le total ni le nombre de parts.") : "") +
       (PA.indice ? inp("pa-niveau", "📈 Niveau de l'indice (pts)" + (PA.annuel ? " · le point annuel" : " · facultatif"), PA.niveau, E.act ? saisieNombre(E.act, 2) : "ex. 1 234,56", esc(derN) + '<br><a class="lien pa-lien" href="' + ARTEMA.lien + '" target="_blank" rel="noopener">↗ Trouver le niveau de l\'indice sur le site de Natixis</a>')
         : '<p class="pa-pied"><button class="lien" type="button" id="pa-indice">＋ Ajouter le niveau de l\'indice (facultatif)</button></p>') +
-      '<div class="champ"><label for="pa-date">Date (aujourd\'hui, déjà remplie)</label><input id="pa-date" type="date" value="' + esc(PA.date) + '" max="' + aujourdhuiISO() + '"></div>' +
+      (PA.mod ? '<p class="pa-pied">Complète ou corrige : ce qui change remplace l\'ancienne valeur de ce jour-là.</p>'
+        : '<div class="champ"><label for="pa-date">Date (aujourd\'hui, déjà remplie)</label><input id="pa-date" type="date" value="' + esc(PA.date) + '" max="' + aujourdhuiISO() + '"></div>') +
       '<div class="alertes" id="pa-alertes"></div><p class="phrase-ordre" id="pa-phrase" hidden></p>' +
       '<button class="btn plein acc" type="submit" id="pa-envoyer">Enregistrer</button>' +
       (linxea ? '<p class="pa-pied">Relevé Linxea aussi ? <button class="lien" type="button" id="pa-autre">Saisie classique ›</button></p>' : "") +
@@ -9078,11 +9104,22 @@ function majPA() {
 /** envoi : l'ordre « Relevé » ARTEMA (action « ordre ») puis le niveau (action « artema », quoi « actuel ») ; une alerte demande un 2e appui */
 async function envoyerPA() {
   if (!PA) return;
-  const a = analysePA(); if (a.bloque) return;
+  const a = Object.assign({}, analysePA()); if (a.bloque) return;
+  if (PA.mod) {   // v22.87 : en modification, on n'envoie que ce qui change
+    if (a.v !== null && PA.mod.u && Math.abs(a.v - PA.mod.u) < .005) a.v = null;
+    if (a.n !== null && PA.mod.n && Math.abs(a.n - PA.mod.n) < .005) a.n = null;
+    if (a.v === null && a.n === null) { fermerPointArtema(); toast("Rien n'a changé."); return; }
+  }
   if ((a.avert || PA.forcer) && !PA.arme) { PA.arme = true; majPA(); $f("pa-envoyer").focus(); return; }
   const btn = $f("pa-envoyer"); btn.disabled = true; btn.textContent = "Enregistrement…";
   const date = PA.date, env = envQuintessa(), faits = [];
   let probleme = "";
+  if (a.v !== null && PA.mod && PA.mod.m) {   // v22.87 : l'ancien relevé de ce jour-là part d'abord (sinon deux lignes le même jour)
+    const vieux = ((M.ref || {}).journal || []).find(o => o.type === "Relevé" && String(o.actif || "").toUpperCase() === "ARTEMA" && String(o.date).slice(0, 10) === date);
+    const rs = vieux ? await posterFichier({ action: "supprimer", ordre: vieux }) : { ok: false, message: "ancienne valeur introuvable dans ton journal" };
+    if (!rs.ok) { PA.erreur = "Pas modifié : " + (rs.message || "suppression impossible") + ". Après 7 jours, une valeur se corrige dans l'onglet Ordres de ton fichier."; PA.arme = false; majPA(); return; }
+    M.ref.journal = M.ref.journal.filter(o => o !== vieux); const h = M.histoAV || {}; if (h.ordres) h.ordres = h.ordres.filter(o => !(String(o[0]).slice(0, 10) === date && o[1] === "Relevé" && o[2] === "ARTEMA"));
+  }
   if (a.v !== null) {
     const rep = await posterFichier({ action: "ordre", ordres: [{ date, enveloppe: env, type: "Relevé", actif: "ARTEMA", quantite: null, montant: a.total, frais: null }], forcer: !!PA.forcer });
     if (rep.erreur === "simulation") { PA.erreur = rep.message; PA.arme = false; majPA(); return; }

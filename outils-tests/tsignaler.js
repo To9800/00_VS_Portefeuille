@@ -40,6 +40,9 @@ async function finirPartie(p) {
     await p.click(".sig-lien"); await p.waitForTimeout(300);
     const o = await p.evaluate(() => ({ ov: !!document.querySelector(".sig-ov"), n: document.querySelectorAll(".sig-chip").length, dis: document.querySelector(".sig-go").disabled, voile: !document.querySelector("#zt .avj-voile").hidden }));
     ok(o.ov && o.n === 6 && o.dis && o.voile, "toucher le lien ouvre le volet (6 cases, Envoyer grisé tant que rien n'est choisi) sans relancer la partie", o);
+    await p.fill(".sig-mot", "ab"); const d1 = await p.evaluate(() => document.querySelector(".sig-go").disabled);
+    await p.fill(".sig-mot", "le flocon doré ne compte pas"); const d2 = await p.evaluate(() => document.querySelector(".sig-go").disabled);
+    ok(d1 && !d2, "✏️ zone libre : écrire quelques mots suffit (sans case), 2 lettres ne suffisent pas", { d1, d2 });
     await p.click('.sig-chip[data-sig-c="rame"]'); await p.click('.sig-chip[data-sig-c="geste"]'); await p.fill(".sig-mot", "les flocons dorés");
     await p.screenshot({ path: DOSSIER + "/2-volet-" + schema + ".png" });
     await p.click(".sig-go"); await p.waitForTimeout(500);
@@ -61,6 +64,10 @@ async function finirPartie(p) {
     await p.click(".sig-lien"); await p.click('.sig-chip[data-sig-c="score"]'); await p.click(".sig-go"); await p.waitForTimeout(500);
     ok(bugs.length === 1 && /^\[essai admin, vue joueur\] Score faux/.test(bugs[0].texte), "en vue joueur l'envoi part quand même, marqué « essai admin »", bugs[0]);
     await p.screenshot({ path: DOSSIER + "/4-vue-joueur.png" });
+    // 🩺 Admin › Santé : signalements et ✉️ mes mails
+    const adm = await p.evaluate(() => { const z = document.createElement("div"); z.innerHTML = blocSignalements([{ quand: "10/12/2026 09:40", qui: "Clément · avent · flocons", souci: "Ça ramait  (v22.69 · Android)", statut: "À faire" }]) + blocMailsAdmin({ bug: true, mouchard: false, journal: true });
+      return { sig: /1 signalement/.test(z.innerText) && /Clément/.test(z.innerText), n: z.querySelectorAll("[data-mail-adm]").length, coche: [...z.querySelectorAll("[data-mail-adm]")].map(x => x.checked).join() }; });
+    ok(adm.sig && adm.n === 3 && adm.coche === "true,false,true", "Admin › Santé : le signalement de Clément, et 3 interrupteurs « ✉️ Mes mails » (le mouchard coupé)", adm);
     ok(!err.length, "0 erreur JS (vue joueur)", err); await p.context().close(); }
   { const { p, err } = await page(b, { role: "perso", nom: "Clément" }, "dark");
     const f = await finirPartie(p);

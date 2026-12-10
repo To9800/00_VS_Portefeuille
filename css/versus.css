@@ -1704,6 +1704,9 @@ details.ex-bloc > summary .ex-niv small::after { content: " ▾"; } details.ex-b
 .art-c .dep { stroke: #3DDC97; stroke-width: 1.5; } .art-c .bar { stroke: #FF6B6B; stroke-width: 1.5; stroke-dasharray: 5 4; }
 .art-c .lv, .art-c .lr { font: 700 12.5px var(--f-num); paint-order: stroke; stroke: var(--panel-2); stroke-width: 3px; stroke-linejoin: round; } .art-c .lv { fill: #3DDC97; } .art-c .lr { fill: #FF6B6B; }
 .art-c .pl { fill: none; stroke: #9B6BFF; stroke-width: 1.5; stroke-dasharray: 3 3; }
+.art-c .pu { fill: none; stroke: #2F9BE0; stroke-width: 2; } .art-c .pu-pt { fill: #2F9BE0; stroke: var(--panel); stroke-width: 1.2; }
+.art-cleg b.cl-i { color: #9B6BFF; font-weight: 700; } .art-cleg b.cl-u { color: #2F9BE0; font-weight: 700; }
+.art-alerte.v { border-color: var(--up); background: rgba(61,220,151,.12); } .art-alerte.o { border-color: #E0A02A; background: rgba(242,179,58,.12); }
 .art-c .pt { stroke: var(--panel); stroke-width: 1.5; } .art-c .pt.v { fill: #3DDC97; } .art-c .pt.o { fill: #F2B33A; } .art-c .pt.r { fill: #FF6B6B; } .art-c .pt.sel { stroke: var(--ink); stroke-width: 2.5; }
 .art-ctip { margin-top: 5px; min-height: 16px; font-size: 12px; color: var(--ink-2); text-align: center; } .art-ctout { display: block; margin: 4px auto 0; font-size: 12.5px; }
 .art-cleg { text-align: center; } .art-cleg b.cl-v { color: var(--up); font-weight: 700; font-style: normal; } .art-cleg b.cl-r { color: var(--down); font-weight: 700; }

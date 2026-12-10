@@ -2839,6 +2839,18 @@ async function departArtemaAuto() {
     if (vueMoi()) rendre();
   } catch (e) { /* jamais bloquant */ }
 }
+/** v22.77 (Théo) : dans les 10 jours avant un rendez-vous, avec un niveau saisi dans cette fenêtre → « Artema devrait s'arrêter le 7 » (et le montant) ou « rien cette année » */
+function alerteRdvArtema(E) {
+  const p = E && E.prochain;
+  if (!p || !E.ratio || E.arrete || !E.dateAct) return null;
+  const j = jours(E.auj, p.ev);
+  if (j < 0 || j > 10 || jours(E.dateAct, p.ev) > 10 || E.dateAct > p.ev) return null;
+  if (E.ratio >= 1) { const s = issueArtema(E, E.ratio, E.ip);
+    return { c: "v", court: "Artema devrait s'arrêter le " + jourMois(p.ev) + " (indice au-dessus de son départ)",
+      html: "🎉 <b>L'indice est au-dessus de son départ</b> (" + ptsIdx(E.act) + " ≥ " + ptsIdx(E.ini) + ") : <b>Artema devrait s'arrêter le " + jourMois(p.ev) + "</b>" + (s && s.montant ? ", ≈ <b>" + e10(s.montant) + "</b> versés vers le " + jourMois(p.pay) : "") + ". À confirmer avec la clôture du " + jourMois(p.ev) + "." }; }
+  return { c: "o", court: "Artema : indice sous son départ, rien ne se passerait le " + jourMois(p.ev),
+    html: "⏳ <b>L'indice est sous son départ</b> (" + ptsIdx(E.act) + " < " + ptsIdx(E.ini) + ") : s'il y reste le " + jourMois(p.ev) + ", rien ne se passe cette année" + (p.fin ? "." : " ; prochain rendez-vous dans un an, avec un gain plus grand.") };
+}
 /** tout ce qu'il faut savoir sur ton Artema à une date (v16.8x : parts exposées, repli estimé, dernier relevé, historique des niveaux) */
 function etatArtema() {
   const row = (M.supports || []).find(r => /artema/i.test(r.nom || "")) || {}, ar = (M.parametres || {}).artema || {}, auj = isoJour(new Date());
@@ -2869,6 +2881,9 @@ function etatArtema() {
   const h = {}; (Array.isArray(ar.histo) ? ar.histo : []).forEach(x => { const d = String((x || [])[0] || "").slice(0, 10), n = +(x || [])[1]; if (/^\d{4}-\d\d-\d\d$/.test(d) && n > 0) h[d] = n; });
   if (dAct && act) h[dAct] = act;
   E.histo = Object.keys(h).sort().map(d => [d, h[d]]); E.histoServeur = Array.isArray(ar.histo);
+  // v22.77 (Théo) : la valeur unitaire à chaque point (relevé ÷ parts ce jour-là), en % des 100 € de départ, pour la comparer à l'indice
+  const u = {}; tous.filter(o => o[1] === "Relevé" && +o[3] > 0).forEach(o => { const d = String(o[0]).slice(0, 10), pa = partsA(d); if (pa > 0) u[d] = +o[3] / pa / ARTEMA.nominal; });
+  E.unites = Object.keys(u).sort().map(d => [d, u[d]]);
   return E;
 }
 /** LA fonction de calcul (sans effet de bord) : ce qui se passe au rendez-vous i (0 à 5) si l'indice y est à r × son départ */
@@ -2995,12 +3010,12 @@ function htmlSim(E) {
 }
 /* ---- ⑦ la courbe des niveaux saisis (points seulement, en % du départ) ---- */
 function svgCourbeArtema(E, tout) {
-  const pts = E.histo.map(([d, n]) => [d, n / E.ini, n]);
+  const pts = E.ini ? E.histo.map(([d, n]) => [d, n / E.ini, n]) : [], uns = E.unites || [];
   const W = 360, H = 186, gl = 34, gr = W - 72, gt = 12, gb = H - 24;
-  const d0 = ARTEMA.emission, dMax = pts.length ? pts[pts.length - 1][0] : d0;
+  const d0 = ARTEMA.emission, dMax = [pts.length ? pts[pts.length - 1][0] : d0, uns.length ? uns[uns.length - 1][0] : d0].sort().pop();
   let d1 = tout ? "2034-12-18" : isoJour(new Date(Date.now() + 31 * JOUR_MS)); if (dMax > d1) d1 = dMax; if (jours(d0, d1) < 45) d1 = isoJour(new Date(new Date(d0).getTime() + 45 * JOUR_MS));
   const span = jours(d0, d1), X = d => gl + Math.max(0, Math.min(1, jours(d0, d) / span)) * (gr - gl);
-  const lo = Math.min(.4, ...pts.map(p => p[1])) - .02, hi = Math.max(1.3, ...pts.map(p => p[1])) + .02, Y = r => gb - (r - lo) / (hi - lo) * (gb - gt);
+  const lo = Math.min(.4, ...pts.map(p => p[1]), ...uns.map(p => p[1])) - .02, hi = Math.max(1.3, ...pts.map(p => p[1]), ...uns.map(p => p[1])) + .02, Y = r => gb - (r - lo) / (hi - lo) * (gb - gt);
   let s = '<svg class="art-c" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Niveaux de l\'indice saisis, en % du départ">';
   [.4, .6, 1, 1.3].forEach(r => { s += '<text x="' + (gl - 5) + '" y="' + (Y(r) + 4).toFixed(1) + '" text-anchor="end" class="ax">' + Math.round(r * 100) + "</text>"; });
   if (tout) ARTEMA.rdv.forEach(x => { const xx = X(x[0]).toFixed(1); s += '<line x1="' + xx + '" x2="' + xx + '" y1="' + gt + '" y2="' + gb + '" class="rv"/><text x="' + xx + '" y="' + (H - 6) + '" text-anchor="middle" class="ax">' + (x[3] ? "" : "") + "’" + x[0].slice(2, 4) + "</text>"; });
@@ -3010,14 +3025,17 @@ function svgCourbeArtema(E, tout) {
   }
   s += '<line x1="' + gl + '" x2="' + gr + '" y1="' + Y(1).toFixed(1) + '" y2="' + Y(1).toFixed(1) + '" class="dep"/><text x="' + gr + '" y="' + (Y(1) + 4).toFixed(1) + '" text-anchor="start" class="lv" dx="6">départ</text>';
   s += '<line x1="' + gl + '" x2="' + gr + '" y1="' + Y(.6).toFixed(1) + '" y2="' + Y(.6).toFixed(1) + '" class="bar"/><text x="' + gr + '" y="' + (Y(.6) + 4).toFixed(1) + '" text-anchor="start" class="lr" dx="6">barrière</text>';
+  if (uns.length > 1) s += '<path class="pu" d="' + lisse(uns.map(p => [X(p[0]), Y(p[1])])) + '"/>';
+  uns.forEach(p => { s += '<rect class="pu-pt" x="' + (X(p[0]) - 3).toFixed(1) + '" y="' + (Y(p[1]) - 3).toFixed(1) + '" width="6" height="6" rx="1.5"><title>' + frDate(p[0]) + " : valeur unitaire " + saisieNombre(p[1] * ARTEMA.nominal, 2) + " €</title></rect>"; });
   if (pts.length > 1) s += '<path class="pl" d="' + lisse(pts.map(p => [X(p[0]), Y(p[1])])) + '"/>';
   pts.forEach((p, k) => { s += '<circle class="pt ' + coulArt(p[1]) + '" cx="' + X(p[0]).toFixed(1) + '" cy="' + Y(p[1]).toFixed(1) + '" r="' + (k === pts.length - 1 ? 4.5 : 3.5) + '" data-k="' + k + '"/>'; });
   return s + "</svg>";
 }
 function htmlCourbeArtema(E) {
   if (!E.ini) return '<p class="art-gris">La courbe s\'affichera une fois le niveau de départ saisi.</p>';
-  if (!E.histo.length) return '<p class="art-gris">Elle se remplira à chaque saisie du niveau de l\'indice.</p>';
-  return '<div id="art-courbe">' + svgCourbeArtema(E, artCourbeTout) + '</div><p class="art-gris art-cleg"><b class="cl-v">━ départ (100 %)</b> · <b class="cl-r">┅ barrière (60 %)</b> : elle ne compte qu\'au 1er déc. 2034.</p><div class="art-ctip" id="art-ctip">' + (E.histo.length < 2 || !E.histoServeur ? "Elle se remplira à chaque saisie." : "Touche un point pour voir son niveau.") + "</div>" +
+  if (!E.histo.length && !(E.unites || []).length) return '<p class="art-gris">Elle se remplira à chaque saisie du niveau de l\'indice.</p>';
+  return '<div id="art-courbe">' + svgCourbeArtema(E, artCourbeTout) + '</div><p class="art-gris art-cleg"><b class="cl-i">● indice</b> · <b class="cl-u">■ ta valeur unitaire</b> (en % des 100 € de départ) · <b class="cl-v">━ départ</b> · <b class="cl-r">┅ barrière (60 %)</b></p>' +
+    ((E.unites || []).length ? '<p class="art-gris art-cleg">En approchant d\'un rendez-vous, ta valeur unitaire se rapproche de ce que tu toucherais : vers ' + saisieNombre(ARTEMA.nominal * (1 + (E.prochain ? E.prochain.c : 0)), 2) + ' € si l\'indice est au-dessus de son départ, vers 100 € sinon.</p>' : "") + '<div class="art-ctip" id="art-ctip">' + (E.histo.length < 2 || !E.histoServeur ? "Elle se remplira à chaque saisie." : "Touche un point pour voir son niveau.") + "</div>" +
     '<button type="button" class="lien art-ctout" data-art-tout aria-pressed="' + artCourbeTout + '">' + (artCourbeTout ? "‹ Vue rapprochée" : "Jusqu'en 2034 ›") + "</button>";
 }
 /* ---- ⑤ la saisie express du niveau de l'indice ---- */
@@ -3070,7 +3088,8 @@ function htmlArtema() {
   const tableau = '<table class="art-t"><tr><th>Si ça s\'arrête en</th><th>Gain</th><th>Tu récupères</th><th>Par an</th></tr>' +
     E.ech.map(e => '<tr class="' + (p && e.ev === p.ev ? "on" : "") + (e.ev < E.auj ? " passe" : "") + '"><td>' + moisAn(e.ev) + (e.fin ? " · fin" : "") + '</td><td class="up">+' + pc1(E.verse ? e.gain / E.verse : netArt(E.ech.indexOf(e))) + " %</td><td>" + e10(e.montant) + "</td><td>≈ " + pct(e.tra, 1, false) + "</td></tr>").join("") +
     '<tr class="note"><td colspan="4">Une ligne = le cas où l\'indice est au moins à son départ ce jour-là (et ne l\'était pas avant). À la fin seulement, s\'il ne l\'a jamais retrouvé : entre 60 et 100 % → ≈ ' + e10(E.finPlat) + " (ton capital moins les frais) · sous 60 % → perte égale à la baisse.</td></tr></table>";
-  const bientot = p && jours(E.auj, p.ev) <= 10 && jours(E.auj, p.ev) > 0 ? '<div class="art-alerte">🔔 <b>Rendez-vous Artema le ' + jourMois(p.ev) + "</b> : pense à saisir le niveau de clôture de l'indice ce jour-là pour savoir s'il s'arrête.</div>" : "";
+  const al = alerteRdvArtema(E);
+  const bientot = al ? '<div class="art-alerte ' + al.c + '">' + al.html + "</div>" : p && jours(E.auj, p.ev) <= 10 && jours(E.auj, p.ev) > 0 ? '<div class="art-alerte">🔔 <b>Rendez-vous Artema le ' + jourMois(p.ev) + "</b> : pense à saisir le niveau de clôture de l'indice ce jour-là pour savoir s'il s'arrête.</div>" : "";
   const apres = !E.passe ? "" : '<div class="art-alerte">🎯 Le rendez-vous du ' + jourMois(E.passe.ev) + " est passé. " + (E.arrete ? "L'assureur placera l'argent sur un autre support vers le " + frDate(E.passe.pay) : "Si l'indice était au moins à son départ ce jour-là, Artema a été remboursé le " + frDate(E.passe.pay) + (E.ratio && E.dateAct && E.dateAct >= E.passe.ev ? "" : " (saisis le niveau de clôture du " + frDate(E.passe.ev).slice(0, 5) + " pour en avoir le cœur net)") + " et l'assureur a placé l'argent sur un autre support") + " : <b>choisis où le mettre</b> (Saisir › ordre).</div>";
   return '<div class="art"><button type="button" class="lien art-retour" data-m-aller="patrimoine">‹ Patrimoine</button>' + htmlAFaire("artema") +   // v16.87 : ce qui est dû sur Artema
     '<div class="art-carte"><div class="art-h"><div><b><span class="art-pt"></span>Artema Décembre 2026</b><small>Produit structuré · Natixis · jusqu\'en 2034 au plus</small></div>' +
@@ -3083,7 +3102,7 @@ function htmlArtema() {
     '<div class="art-point"><span><b>Nouveau relevé ?</b><small>Juste la valeur unitaire, lue dans l\'appli de ta banque.</small></span><button class="mini-btn" type="button" data-art-point>🎯 Point Artema</button></div>' +
     "<h4>" + (E.ini ? "Niveau de l'indice" : "Niveau de départ") + "</h4>" + htmlSaisieArtema(E) +
     htmlSim(E) +
-    "<h4>L'indice, saisie après saisie</h4>" + htmlCourbeArtema(E) +
+    "<h4>L'indice et ta valeur unitaire</h4>" + htmlCourbeArtema(E) +
     '<details class="art-d"><summary>Tous les rendez-vous</summary>' + tableau + "</details>" +
     htmlIndiceArtema() +
     '<details class="art-d"><summary>Comment marche Artema ?</summary><div class="art-cas"><div><i>📸</i>Déc. 2026 : photo de départ de l\'indice (moyenne des clôtures du 2 au 4 décembre).</div><div><i>⏳</i>Jusqu\'en 2029 : rien ne se passe, la valeur bouge avec les marchés.</div><div><i>🎯</i>Chaque début décembre de 2029 à 2033 : si l\'indice est au moins à son départ → Artema s\'arrête (remboursement anticipé automatique), capital + gain (+' + pc1(netArt(0)) + ' % net de frais la 1re fois). Le gain net grossit d\'environ ' + pc1(pasNetArt()) + ' points par année d\'attente.</div><div><i>🏁</i>1er décembre 2034 : au moins au départ → +' + pc1(netArt(5)) + ' % net · entre −40 % et 0 → capital · sous 60 % du départ → perte égale à toute la baisse.</div><div><i>🙅</i>Rien à décider : sortir avant se fait au prix du marché (protection perdue).</div></div></details>' +
@@ -8894,6 +8913,7 @@ function notifications() {
   const aFaire = /À mettre à jour/.test(M.rappel || "") || (d && d - Date.now() < 2 * 864e5);
   if (feAVerifier()) items.push({ t: "orange", txt: "Fonds euros : taux estimé à vérifier" });
   if (!M.simple) verifsPru().forEach(x => items.push({ t: "orange", txt: "🧮 " + titreVerifPru(x) }));   // (préparé)
+  if (!M.simple && aArtema()) { try { const a = alerteRdvArtema(etatArtema()); if (a) items.push({ t: "orange", txt: (a.c === "v" ? "🎉 " : "⏳ ") + a.court }); } catch (e) { /* jamais bloquant */ } }
   rappelsFichier().filter(rappelDu).forEach(r => items.push({ t: "orange", txt: r.nom + " : " + String(r.statut).replace(/^[^\wÀ-ÿ]+/u, "") + (r.prochaine ? " (prévu le " + frDate(String(r.prochaine).slice(0, 10)) + ")" : "") }));
   if (aFaire && !rappelsFichier().length && !items.some(x => x.t === "orange")) items.push({ t: "orange", txt: M.rappel });
   const niveau = items.some(x => x.t === "rouge") ? "rouge" : items.some(x => x.t === "orange") ? "orange" : "";

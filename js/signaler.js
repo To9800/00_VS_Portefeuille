@@ -10,7 +10,7 @@ const SIG_JOUEURS = false;
 const SIG_CHOIX = [
   ["rame", "🐢", "Ça ramait"], ["geste", "👆", "Mon geste ne marchait pas"], ["score", "🔢", "Score faux / pas compté"],
   ["ecran", "📱", "Écran coupé ou mal affiché"], ["fige", "🧊", "Ça a figé ou planté"], ["compris", "🤔", "Je n'ai pas compris"]
-];
+];   // ✏️ 10/12 (Théo) : + une zone libre, pour ce qui n'est dans aucune case (elle suffit seule)
 const SIG_ENVOYES = new Set();   // une partie = un envoi au plus (clé de la partie)
 
 function sigVisible() { try { return SIG_JOUEURS || (typeof roleAdminServeur === "function" && roleAdminServeur()); } catch (e) { return false; } }
@@ -27,26 +27,28 @@ function sigOuvrir(b) {
   document.querySelectorAll(".sig-ov").forEach(x => x.remove());
   const jeu = b.dataset.sig, lib = b.dataset.sigLib, k = b.dataset.sigK;
   const o = document.createElement("div"); o.className = "sig-ov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Signaler un souci");
-  o.innerHTML = '<div class="sig-f"><div class="sig-poi" aria-hidden="true"></div><h3>🐞 Qu\'est-ce qui n\'allait pas ?</h3><small>' + esc(lib) + " · touche ce qui correspond, c'est tout.</small>" +
+  o.innerHTML = '<div class="sig-f"><div class="sig-poi" aria-hidden="true"></div><h3>🐞 Qu\'est-ce qui n\'allait pas ?</h3><small>' + esc(lib) + " · touche ce qui correspond, ou écris-le en dessous.</small>" +
     '<div class="sig-chips">' + SIG_CHOIX.map(c => '<button type="button" class="sig-chip" aria-pressed="false" data-sig-c="' + c[0] + '"><span aria-hidden="true">' + c[1] + "</span> " + esc(c[2]) + "</button>").join("") + "</div>" +
-    '<input class="sig-mot" maxlength="200" placeholder="Un mot en plus ? (facultatif)" aria-label="Un mot en plus, facultatif">' +
+    '<label class="sig-l" for="sig-mot">✏️ Autre chose, ou un détail ? <small>(facultatif)</small></label><textarea id="sig-mot" class="sig-mot" maxlength="300" rows="2" placeholder="Ex. : « le flocon doré ne compte pas »"></textarea>' +
     '<button type="button" class="btn acc sig-go" disabled>Envoyer à Théo</button><button type="button" class="sig-x">Annuler</button>' +
     '<p class="sig-auto">Envoyé avec : le jeu, la version et le modèle de téléphone. Jamais un montant.</p><p class="sig-msg" aria-live="polite"></p></div>';
   document.body.appendChild(o);
-  const go = o.querySelector(".sig-go"), choisis = () => [...o.querySelectorAll('.sig-chip[aria-pressed="true"]')];
+  const go = o.querySelector(".sig-go"), choisis = () => [...o.querySelectorAll('.sig-chip[aria-pressed="true"]')], mot = () => o.querySelector(".sig-mot").value.trim();
+  const majGo = () => { go.disabled = !choisis().length && mot().length < 3; };   // une case OU quelques mots écrits
+  o.querySelector(".sig-mot").addEventListener("input", majGo);
   const fermer = () => o.remove();
   o.addEventListener("click", ev => {
     ev.stopPropagation();
     if (ev.target === o || ev.target.closest(".sig-x")) return fermer();
     const c = ev.target.closest(".sig-chip");
-    if (c) { c.setAttribute("aria-pressed", c.getAttribute("aria-pressed") === "true" ? "false" : "true"); go.disabled = !choisis().length; }
+    if (c) { c.setAttribute("aria-pressed", c.getAttribute("aria-pressed") === "true" ? "false" : "true"); majGo(); }
   });
   go.addEventListener("click", async ev => {
     ev.stopPropagation();
-    const l = choisis().map(c => SIG_CHOIX.find(x => x[0] === c.dataset.sigC)[2]), mot = o.querySelector(".sig-mot").value.trim().slice(0, 200);
-    if (!l.length) return;
+    const l = choisis().map(c => SIG_CHOIX.find(x => x[0] === c.dataset.sigC)[2]), libre = mot().slice(0, 300);
+    if (!l.length && libre.length < 3) return;
     const essai = typeof simulation === "function" && simulation();
-    const texte = (essai ? "[essai admin, vue joueur] " : "") + l.join(" · ") + (mot ? " — « " + mot + " »" : "");
+    const texte = (essai ? "[essai admin, vue joueur] " : "") + (l.length ? l.join(" · ") + (libre ? " — « " + libre + " »" : "") : "« " + libre + " »");
     go.disabled = true; go.textContent = "Envoi…";
     let r = null;
     try {

@@ -3085,7 +3085,14 @@ function htmlArtema() {
         "<li><b>Les frais de fabrication</b> : tu as payé environ 100 € la part, mais elle vaut un peu moins dès le départ (la marge de la banque).</li>" +
         "<li><b>Le prix de revente du jour</b> : la valeur unitaire tient compte du temps qui reste jusqu'au rendez-vous, des taux et de l'agitation de la bourse, pas seulement de l'indice.</li>" +
         "<li><b>Les frais du contrat (0,80 %/an)</b> : ils retirent un peu de parts chaque année.</li>" +
-        "<li>Ce qui décide du gain reste <b>l'indice face à son départ" + (E.ini ? " (" + ptsIdx(E.ini) + ")" : "") + "</b> le jour du rendez-vous. Si tu gardes jusque-là, l'écart du prix de revente disparaît.</li></ul></details>";
+        "<li>Ce qui décide du gain reste <b>l'indice face à son départ" + (E.ini ? " (" + ptsIdx(E.ini) + ")" : "") + "</b> le jour du rendez-vous. Si tu gardes jusque-là, l'écart du prix de revente disparaît.</li></ul></details>" +
+      // v22.82 (Théo) : les 50 points expliqués simplement, en %
+      '<details class="art-pq"><summary>Les 50 points retirés chaque année, c\'est quoi ?</summary><ul>' +
+        "<li><b>Le principe</b> : l'indice part de " + (E.ini ? ptsIdx(E.ini) : "son niveau de départ") + " et on lui retire <b>50 points par an</b>, un peu chaque jour. Ce sont des points, pas 50 % : vers 1 300 points, ça fait <b>environ 3,8 % par an</b> (plus si l'indice baisse, moins s'il monte).</li>" +
+        "<li><b>D'où ils viennent</b> : l'indice compte les dividendes des 40 entreprises, réinvestis (≈ 29 points par an, ≈ 2,2 %). Les 50 points retirés couvrent ces dividendes, plus <b>≈ 21 points de vrai frein (≈ 1,6 % par an)</b> par rapport au simple cours des actions.</li>" +
+        "<li><b>À quoi ça sert</b> : ce frein paie le gain promis (+9,5 points par année d'attente) et la protection du capital jusqu'à −40 %.</li>" +
+        "<li><b>Concrètement</b> : pour qu'Artema s'arrête au rendez-vous de déc. 2029, les actions doivent rattraper 3 × 50 = 150 points, soit monter d'<b>environ +12 % en 3 ans</b> (≈ +4 % par an, dividendes compris).</li>" +
+        "<li><b>Ce que ça ne change pas</b> : la baisse d'aujourd'hui vient surtout des frais d'entrée (≈ 4,5 %, déjà dans le prix d'achat), pas des 50 points, qui ne jouent que sur la durée.</li></ul></details>";
   }
   const tableau = '<table class="art-t"><tr><th>Si ça s\'arrête en</th><th>Gain</th><th>Tu récupères</th><th>Par an</th></tr>' +
     E.ech.map(e => '<tr class="' + (p && e.ev === p.ev ? "on" : "") + (e.ev < E.auj ? " passe" : "") + '"><td>' + moisAn(e.ev) + (e.fin ? " · fin" : "") + '</td><td class="up">+' + pc1(E.verse ? e.gain / E.verse : netArt(E.ech.indexOf(e))) + " %</td><td>" + e10(e.montant) + "</td><td>≈ " + pct(e.tra, 1, false) + "</td></tr>").join("") +

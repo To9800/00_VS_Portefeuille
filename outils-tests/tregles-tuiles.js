@@ -163,7 +163,7 @@ const SECRET_2027 = /Mer de dunes|Chevaucheur|Nasdaq|Mini-jeu|mini-jeu|Trophées
     await essaiQ(p, tag, "Verdict du mois", () => vue(p, "classement"), '#v-classement .verdict .qr', "champ");
     /* 4. le réglage */
     await vue(p, "classement");
-    await p.evaluate(() => ouvrirReglages()); await w(p, 300);
+    await p.evaluate(() => ouvrirReglages("regl-aides-jeu")); await w(p, 300);
     await p.evaluate(() => document.querySelector("#regl-aides-jeu").scrollIntoView({ block: "center" })); await w(p, 200);
     await p.screenshot({ path: DOSSIER + "/reglage-aides-clair.png" }); await p.emulateMedia({ colorScheme: "dark" }); await w(p, 200); await p.screenshot({ path: DOSSIER + "/reglage-aides-sombre.png" }); await p.emulateMedia({ colorScheme: "light" });
     await w(p, 600);
@@ -175,7 +175,7 @@ const SECRET_2027 = /Mer de dunes|Chevaucheur|Nasdaq|Mini-jeu|mini-jeu|Trophées
     await p.reload(); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await w(p, 1500); await podium(p, "stand");
     const apres = await p.evaluate(() => [...document.querySelectorAll(".qr")].filter(x => x.getBoundingClientRect().height).length);
     ok(apres === 0, "réglage : toujours masqués après rechargement (" + apres + ")");
-    await p.evaluate(() => ouvrirReglages()); await w(p, 200); await p.click('[data-qr-choix="1"]'); await w(p, 200); await p.evaluate(() => document.querySelector("#fermer-reglages").click()); await podium(p, "gp");
+    await p.evaluate(() => ouvrirReglages("regl-aides-jeu")); await w(p, 200); await p.click('[data-qr-choix="1"]'); await w(p, 200); await p.evaluate(() => document.querySelector("#fermer-reglages").click()); await podium(p, "gp");
     const remis = await p.evaluate(() => [...document.querySelectorAll(".qr")].filter(x => x.getBoundingClientRect().height).length);
     ok(remis >= 2, "réglage : « Oui » les remet (" + remis + ")");
     ok(!err.length, tag + " : 0 erreur JS " + JSON.stringify(err)); await ctx.close(); }

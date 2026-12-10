@@ -1297,6 +1297,8 @@ function injecterStyle() {
 .moi.pa .pa-expl { margin: -6px 0 0; font-size: 13.5px; line-height: 1.4; color: var(--ink-2); padding: 10px 12px; border-radius: 12px; background: var(--panel); }
 .moi.pa .pa-expl b { color: var(--ink); }
 .moi.pa .pa-vide { margin: 0; font-size: 12.5px; color: var(--ink-3); text-align: center; }
+.moi.pa .pa-aide { display: block; margin: -4px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--ink-2); }
+.moi.pa .pa-rang .aide:empty { display: none; }
 .moi.pa .pa-pied { margin: 0; font-size: 13px; color: var(--ink-2); text-align: center; }
 .moi.pa #pa-envoyer.arme { background: var(--gold); color: #1A1406; }
 /* lot 55 · objets « vivants » des paliers hauts */
@@ -2433,10 +2435,9 @@ function htmlJourBase() {
       /* Théo, 19/11 : pastille Jour | 5 j ; v17.23 : rangée de 6 périodes sous le titre (un toucher bascule, le choix reste sur l'appareil) */
       /* lot 62 (Théo, Conseil) : la rangée des périodes descend au pouce (barre flottante, comme Classement et Mois) ; la carte garde le rappel
          de la période dans son titre (« Bourse · 1 mois ») et l'icône 📈 passe à droite du titre */
-      (finOk ? '<button type="button" class="m-vsmk m-finb" id="m-finb" aria-pressed="' + fin + '" aria-label="' + (fin ? "Montrer la bourse seule" : "Montrer le patrimoine financier (bourse + épargne)") + '" title="Patrimoine financier : bourse + livrets + assurance-vie, sans l\'immobilier"><span aria-hidden="true">🏦' + (fin ? " ✓" : "") + "</span></button>" : "") +
+      (finOk ? '<button type="button" class="m-vsmk m-finb" id="m-finb" aria-pressed="' + fin + '" aria-label="' + (fin ? "Montrer la bourse seule" : "Montrer le patrimoine financier (bourse + épargne)") + '" title="Patrimoine financier : bourse + livrets + assurance-vie, sans l\'immobilier. La variation en dessous reste celle de la bourse seule."><span aria-hidden="true">🏦' + (fin ? " ✓" : "") + "</span></button>" : "") +
       '<button type="button" class="m-vsmk" id="m-vsmk" aria-label="Face aux marchés : comparer les courbes" title="Face aux marchés : comparer les courbes"><span aria-hidden="true">📈 ›</span></button></div>' +   // lot 58 : l'ancien bouton large devient une icône (même effet : défiler jusqu'aux Marchés)
       '<div class="m-flaps" role="img" aria-label="' + esc((fin ? "Patrimoine financier " : "") + texteFlap) + '">' + flaps(texteFlap, animer) + "</div>" +
-      (fin ? '<p class="m-finn">Bourse + livrets + assurance-vie, sans l\'immobilier. En dessous : la variation de la bourse seule' + (bf.ferme ? " (bourse fermée)" : "") + ".</p>" : "") +
       '<div class="m-jour"' + (det5 ? ' role="button" tabindex="0" aria-expanded="' + cinqOuvert + '" title="Jour par jour"' : "") + '><span class="badge big-b ' + sens(s.jour) + '">' + fleche(s.jour) + " " + eur(s.jour, 0, true) + " · " + pct(s.jourPct, 2) + "</span>" +
         "<span>" + (suffixe ? esc(suffixe) : hausse + " en hausse · " + baisse + " en baisse") + (det5 ? ' <i class="m-5j-v" aria-hidden="true">' + (cinqOuvert ? "▴" : "▾") + "</i>" : "") + "</span>" + (majCourte() ? '<small class="m-maj">' + esc(majCourte()) + "</small>" : "") + (s.jourNote ? '<small class="m-per-n">' + esc(s.jourNote) + "</small>" : "") + "</div>" +
       (det5 ? htmlCinq() : "") +
@@ -9021,6 +9022,8 @@ function ouvrirPointArtema(k, dMod) {
     const x = lignesJournalArtema(etatArtema()).find(l => l.d === dMod) || { d: dMod };
     PA.date = dMod; PA.mod = { d: dMod, u: x.u || null, n: x.n || null, m: x.m || null };
     PA.valeur = x.u ? saisieNombre(x.u, 2) : ""; PA.niveau = x.n ? saisieNombre(x.n, 2) : "";
+    if (x.m) { const pt = etatArtema().partsA(dMod), calc = x.u && pt > 0 ? x.u * pt : null;   // v22.89 : total enregistré différent du calcul (déjà corrigé à la main) → on le montre tel quel
+      if (!calc || Math.abs(x.m - calc) > .5) { PA.ligne = saisieNombre(x.m, 2); PA.ligneMain = true; } }
   }
   // v22.74 (Théo, 10/12/2026) : chaque mois, juste la valeur d'UNE part (celle de l'appli de la banque) ; le niveau de l'indice seulement en décembre (ou sur demande)
   // v22.78 (Théo) : la case de l'indice est toujours là, facultative (attendue seulement au point annuel de décembre), avec le lien vers la page de l'indice
@@ -9044,7 +9047,11 @@ function rendrePA() {
     '<h3 id="pa-titre">🎯 ' + (PA.mod ? "Modifier le point du " + esc(frDate(PA.mod.d)) : "Point Artema") + ' <button class="icon-btn" type="button" id="pa-fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></h3>' +
     '<p class="pa-expl"><b>La valeur unitaire</b> (le prix d\'une part) se lit dans l\'appli de ta banque. Moi la multiplie par tes parts.' + (PA.annuel ? " <b>Le niveau de l\'indice</b> : c\'est le point annuel de décembre." : " Le niveau de l\'indice est facultatif.") + "</p>" +
     '<form id="pa-form" class="form" novalidate>' +
-      (env ? inp("pa-valeur", "💶 Valeur unitaire (€)", PA.valeur, partPA(E) ? saisieNombre(partPA(E), 2) : "ex. 97,84", esc(derV) + ". C'est la « valeur unitaire » de ta banque (le prix d'<b>une</b> part), pas le total ni le nombre de parts.") : "") +
+      // v22.89 (Théo) : à côté de la part, le total de ta ligne (calculé tout seul, corrigeable si la banque affiche autre chose)
+      (env && ligneVisible() ? '<div class="rang pa-rang">' + inp("pa-valeur", "💶 Valeur d'une part (€)", PA.valeur, partPA(E) ? saisieNombre(partPA(E), 2) : "ex. 97,84", "") +
+        inp("pa-ligne", "💼 Ta ligne (€)" + (PA.ligneMain ? " · ton chiffre" : " · calculée"), lignePA(), "se calcule", "") + "</div>" +
+        '<p class="pa-aide">' + esc(derV) + ". La part = la « valeur unitaire » de ta banque (le prix d'<b>une</b> part). Ta ligne se calcule toute seule (part × tes parts) : corrige-la seulement si ta banque affiche un autre total.</p>"
+        : env ? inp("pa-valeur", "💶 Valeur unitaire (€)", PA.valeur, partPA(E) ? saisieNombre(partPA(E), 2) : "ex. 97,84", esc(derV) + ". C'est la « valeur unitaire » de ta banque (le prix d'<b>une</b> part), pas le total ni le nombre de parts.") : "") +
       (PA.indice ? inp("pa-niveau", "📈 Niveau de l'indice (pts)" + (PA.annuel ? " · le point annuel" : " · facultatif"), PA.niveau, E.act ? saisieNombre(E.act, 2) : "ex. 1 234,56", esc(derN) + '<br><a class="lien pa-lien" href="' + ARTEMA.lien + '" target="_blank" rel="noopener">↗ Trouver le niveau de l\'indice sur le site de Natixis</a>')
         : '<p class="pa-pied"><button class="lien" type="button" id="pa-indice">＋ Ajouter le niveau de l\'indice (facultatif)</button></p>') +
       (PA.mod ? '<p class="pa-pied">Complète ou corrige : ce qui change remplace l\'ancienne valeur de ce jour-là.</p>'
@@ -9056,16 +9063,31 @@ function rendrePA() {
   $f("pa-fermer").addEventListener("click", fermerPointArtema);
   const lie = (id, k) => { const el = $f(id); if (el) el.addEventListener("input", () => { PA[k] = el.value; PA.arme = false; PA.forcer = false; PA.erreur = ""; majPA(); }); };
   lie("pa-valeur", "valeur"); lie("pa-niveau", "niveau"); lie("pa-date", "date");
+  const majLigne = () => { const l = $f("pa-ligne"); if (l && PA && !PA.ligneMain) l.value = lignePA(); };
+  ["pa-valeur", "pa-date"].forEach(id => { const el = $f(id); if (el) el.addEventListener("input", majLigne); });
+  if ($f("pa-ligne")) $f("pa-ligne").addEventListener("input", () => { const el = $f("pa-ligne"); PA.ligne = el.value; PA.ligneMain = el.value.trim() !== ""; PA.arme = false; PA.forcer = false; PA.erreur = "";
+    const lab = d.querySelector('label[for="pa-ligne"]'); if (lab) lab.textContent = "💼 Ta ligne (€)" + (PA.ligneMain ? " · ton chiffre" : " · calculée"); majPA(); });
+  if ($f("pa-ligne")) $f("pa-ligne").addEventListener("blur", () => { if (PA && !PA.ligneMain) majLigne(); });
   if ($f("pa-indice")) $f("pa-indice").addEventListener("click", () => { PA.indice = true; rendrePA(); const n = $f("pa-niveau"); if (n) n.focus(); });
   if ($f("pa-autre")) $f("pa-autre").addEventListener("click", () => { fermerPointArtema(); ouvrirSaisieM({ type: "Relevé", env: envQuintessa() }); });
   $f("pa-form").addEventListener("submit", e => { e.preventDefault(); envoyerPA(); });
   majPA();
 }
+/** v22.89 : case « Ta ligne » d'abord pour l'admin seul (Théo la voit en vrai avant de l'ouvrir à tous) */
+function ligneVisible() { return typeof vraiAdmin === "function" && vraiAdmin(); }
+/** v22.89 : le total de ta ligne affiché dans la case (ton chiffre s'il est corrigé, sinon part × parts) */
+function lignePA() {
+  if (PA.ligneMain) return PA.ligne || "";
+  const v = String(PA.valeur || "").trim() ? lireNombre(String(PA.valeur).replace(/\./g, ",")) : null;
+  const pt = etatArtema().partsA(/^\d{4}-\d\d-\d\d$/.test(PA.date || "") ? PA.date : aujourdhuiISO());
+  return v > 0 && v <= 500 && pt > 0 ? saisieNombre(Math.round(v * pt * 100) / 100, 2) : "";
+}
 function analysePA() {
   const E = etatArtema(), out = { msg: [], bloque: false, doute: null };
   const v = $f("pa-valeur") && String(PA.valeur || "").trim() ? lireNombre(String(PA.valeur).replace(/\./g, ",")) : null, n = lireNombre(PA.niveau);
   out.v = v; out.n = n;
-  if (v === null && n === null) { out.bloque = true; out.vide = true; }
+  const lt = $f("pa-ligne") && PA.ligneMain && String(PA.ligne || "").trim() ? String(PA.ligne).trim() : null;   // v22.89 : total de ta ligne corrigé à la main
+  if (v === null && n === null && lt === null) { out.bloque = true; out.vide = true; }
   if (v !== null) {
     if (isNaN(v) || v <= 0) { out.bloque = true; out.msg.push(["err", "Valeur illisible : écris la valeur unitaire (ex. 97,84)."]); }
     else {
@@ -9074,6 +9096,17 @@ function analysePA() {
       else if (v > 500) { out.bloque = true; out.msg.push(["err", "C'est le total de ta ligne : écris la valeur d'UNE part (vers 100 €, ex. 97,84)."]); }
       else if (v > 200) out.msg.push(["warn", "Plus de 200 € la part : c'est bien la valeur d'UNE part ?"]);
       else if (v < 30) out.msg.push(["warn", "Moins de 30 € la part : faute de frappe ?"]);
+    }
+  }
+  if (lt !== null && !out.bloque) {
+    const m = millierDouteux(lt) ? NaN : lireNombre(lt), pt = E.partsA(/^\d{4}-\d\d-\d\d$/.test(PA.date || "") ? PA.date : aujourdhuiISO());
+    if (millierDouteux(lt)) { out.bloque = true; out.msg.push(["err", "« " + lt + " » : écris les milliers sans point (ex. 15 513,90)."]); }
+    else if (!(m > 0)) { out.bloque = true; out.msg.push(["err", "Total de ta ligne illisible (ex. 15 513,90)."]); }
+    else {
+      if (v !== null && out.total && Math.abs(m / out.total - 1) > .03) out.msg.push(["warn", "Ta ligne (" + eur(m) + ") est loin du calcul part × parts (" + eur(out.total) + ") : c'est bien le total affiché par ta banque ?"]);
+      else if (v === null && E.valeur && Math.abs(m / E.valeur - 1) > .3) out.msg.push(["warn", "Plus de 30 % d'écart avec ta dernière valeur (" + eur(E.valeur) + ") : faute de frappe ?"]);
+      if (v === null) { out.v = pt > 0 ? m / pt : m; out.ligneSeule = true; out.parts = pt > 0 ? pt : null; }
+      out.total = Math.round(m * 100) / 100; out.corrige = true;
     }
   }
   if (n !== null) {
@@ -9101,12 +9134,13 @@ function majPA() {
   $f("pa-alertes").querySelectorAll("[data-pa-mv]").forEach(b => b.addEventListener("click", () => { PA.valeur = b.dataset.paMv; $f("pa-valeur").value = PA.valeur; PA.arme = false; majPA(); }));
   const ph = $f("pa-phrase"), quoi = [];
   if (!a.bloque) {
-    if (a.v !== null) quoi.push("la part à <b>" + nf(2, 2).format(a.v) + NB + "€</b> (ta ligne ≈ <b>" + nf(0, 0).format(a.total) + NB + "€</b> pour " + nf(2, 2).format(a.parts) + " parts)");
+    if (a.ligneSeule) quoi.push("ta ligne à <b>" + nf(2, 2).format(a.total) + NB + "€</b> (ton chiffre)");
+    else if (a.v !== null) quoi.push("la part à <b>" + nf(2, 2).format(a.v) + NB + "€</b> (ta ligne " + (a.corrige ? "= <b>" + nf(2, 2).format(a.total) + NB + "€</b>, ton chiffre)" : "≈ <b>" + nf(0, 0).format(a.total) + NB + "€</b> pour " + nf(2, 2).format(a.parts) + " parts)"));
     if (a.n !== null) quoi.push("le niveau <b>" + ptsIdx(a.n) + "</b>");
   }
   ph.innerHTML = quoi.length ? "📝 Tu enregistres " + quoi.join(" et ") + ", au <b>" + frDate(PA.date) + "</b>." : ""; ph.hidden = !quoi.length;
   btn.disabled = a.bloque;
-  const lib = a.v !== null && a.n !== null ? "Enregistrer la part et le niveau" : a.v !== null ? "Enregistrer la valeur de la part" : a.n !== null ? "Enregistrer le niveau" : "Enregistrer";
+  const lib = a.v !== null && a.n !== null ? "Enregistrer la valeur et le niveau" : a.v !== null ? (a.ligneSeule ? "Enregistrer ta ligne" : "Enregistrer la valeur de la part") : a.n !== null ? "Enregistrer le niveau" : "Enregistrer";
   btn.textContent = (a.avert || PA.forcer) && PA.arme ? "Oui, enregistrer quand même" : lib;
   btn.classList.toggle("arme", !!((a.avert || PA.forcer) && PA.arme));
 }
@@ -9115,7 +9149,7 @@ async function envoyerPA() {
   if (!PA) return;
   const a = Object.assign({}, analysePA()); if (a.bloque) return;
   if (PA.mod) {   // v22.87 : en modification, on n'envoie que ce qui change
-    if (a.v !== null && PA.mod.u && Math.abs(a.v - PA.mod.u) < .005) a.v = null;
+    if (a.v !== null && (PA.mod.m ? Math.abs(a.total - PA.mod.m) < .005 : PA.mod.u && Math.abs(a.v - PA.mod.u) < .005)) a.v = null;   // v22.89 : c'est le total de la ligne qui compte (part ou ligne corrigée)
     if (a.n !== null && PA.mod.n && Math.abs(a.n - PA.mod.n) < .005) a.n = null;
     if (a.v === null && a.n === null) { fermerPointArtema(); toast("Rien n'a changé."); return; }
   }
@@ -9135,7 +9169,7 @@ async function envoyerPA() {
     if (rep.erreur === "simulation") { PA.erreur = rep.message; PA.arme = false; majPA(); return; }
     if (rep.erreur === "cle") { cleRefusee(rep.message); fermerPointArtema(); toast("Clé refusée par ton fichier."); if (vueMoi()) rendre(); return; }
     if (rep.ok || rep.erreur === "incertain") {
-      faits.push("releve"); if (PA) { PA.valeur = ""; PA.forcer = false; }
+      faits.push("releve"); if (PA) { PA.valeur = ""; PA.ligne = ""; PA.ligneMain = false; PA.forcer = false; }
       if (rep.ok) { const h = (M.histoAV = M.histoAV || {}); h.ordres = (h.ordres || []).concat([[date, "Relevé", "ARTEMA", a.total]]); const r = (M.supports || []).find(x => /artema/i.test(x.nom || "")); if (r && date >= (etatArtema().releve || "")) r.valeur = a.total; }
       else probleme = "La valeur a peut-être été enregistrée : vérifie l'Historique (➕) avant de la renvoyer.";
     } else if (rep.erreur === "avertissement") { PA.forcer = rep.message || "Ton fichier demande une confirmation."; PA.arme = false; majPA(); return; }

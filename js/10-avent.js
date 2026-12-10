@@ -963,6 +963,7 @@ function jeuAvent(zone, id) {
     sonAvent("fin");
     voile.innerHTML = '<span class="avj-ico" aria-hidden="true">' + (mieux ? "🏅" : J.ico) + "</span><b>" + esc(G.nonClasse ? "Non classée" : fmt(G.score)) + "</b>" + (G.msg ? "<p>" + esc(G.msg) + "</p>" : "") +
       '<p class="avj-rec">' + (fige ? "🔒 Classement figé le 24 décembre à 23 h 59 : ce score est pour le plaisir." + (av !== undefined ? " Ton record : " + esc(fmt(av)) : "") : mieux ? (av === undefined ? "Premier score : c'est ton record !" : "Nouveau record !" + (sansJeton ? "" : " Il compte au classement.")) : av !== undefined ? "🏅 Ton record : " + esc(fmt(av)) : "") + esc(avGardeTexte(id, mieux ? sc : av, fmt)) + '</p>' + (J.fantX ? '<div class="avj-fant" hidden></div>' : "") + '<button class="btn acc" type="button" data-avj="go">🔁 Rejouer</button>';
+    if (typeof sigLien === "function" && !J.libre) voile.insertAdjacentHTML("beforeend", sigLien("avent · " + id, (J.ico || "🎄") + " " + (J.nom || id) + " (Avent)", G.pid || id + "|" + G.tj));   // 🐞 10/12 (Théo) : « Un souci ? », discret, sous le résultat (js/signaler.js)
     voile.classList.add("fin"); voile.hidden = false; brancherGo(); majLegende(); chargerFantomeAvent(id, majLegende); if (sansJeton) avAjouterBandeau(G);   // 🔁 v21.81 : sous le cadre du jeu (relecture jeu-joueur : dans le cadre, il chevauchait à 360 px)
   }
   function brancherGo() { const b = voile.querySelector('[data-avj="go"]'); if (b) b.addEventListener("click", ev => { ev.stopPropagation();

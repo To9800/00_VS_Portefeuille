@@ -5075,3 +5075,23 @@ html.ordi #reglages .regl.rg-bloc { padding: 16px 18px; }
 #reglages .rg-an-f { flex: none; color: var(--ink-3); font-size: 18px; line-height: 1; }
 #reglages .rg-an-b:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
 html.ordi #reglages .rg-an-b:hover { color: var(--accent-ink); }
+
+/* 🐞 « Un souci pendant la partie ? » (js/signaler.js, 10/12/2026) : discret sous le résultat, volet du bas */
+.sig-lien, .avj-voile .sig-lien { margin-top: 6px; background: none; border: 0; padding: 8px 6px; min-height: 36px; color: var(--muted, #9aa3b2); font: 500 13px/1.2 var(--f-text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.sig-merci { margin: 6px 0 0; font-size: 13px; color: var(--muted, #9aa3b2); }
+.sig-ov { position: fixed; inset: 0; z-index: 9000; background: rgba(0,0,0,.5); display: flex; align-items: flex-end; justify-content: center; }
+.sig-f { width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; background: var(--carte, #161b22); color: var(--txt, #e6edf3); border-radius: 20px 20px 0 0; padding: 14px 18px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 30px rgba(0,0,0,.35); text-align: left; }
+.sig-poi { width: 40px; height: 4px; border-radius: 2px; background: var(--ligne, #30363d); margin: 0 auto 12px; }
+.sig-f h3 { margin: 0 0 4px; font-size: 18px; }
+.sig-f small { color: var(--muted, #9aa3b2); font-size: 13.5px; }
+.sig-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0 10px; }
+.sig-chip { text-align: left; min-height: 48px; padding: 10px; border-radius: 12px; border: 1.5px solid var(--ligne, #30363d); background: var(--fond2, rgba(127,127,127,.08)); color: inherit; font: 500 14.5px/1.25 var(--f-text); cursor: pointer; }
+.sig-chip[aria-pressed="true"] { border-color: #3b82f6; background: rgba(59,130,246,.16); }
+.sig-mot { width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px; border-radius: 10px; border: 1px solid var(--ligne, #30363d); background: transparent; color: inherit; font-size: 15px; }
+.sig-go { width: 100%; margin-top: 10px; min-height: 48px; }
+.sig-go:disabled { opacity: .5; }
+.sig-x { display: block; margin: 6px auto 0; background: none; border: 0; color: var(--muted, #9aa3b2); min-height: 40px; font-size: 14px; cursor: pointer; }
+.sig-ok .sig-x { color: #fff; }
+.sig-auto, .sig-msg { font-size: 12.5px; color: var(--muted, #9aa3b2); margin: 6px 2px 0; }
+.sig-msg:empty { display: none; }
+.sig-ok { text-align: center; padding: 10px 0; } .sig-ok i { font-size: 40px; font-style: normal; } .sig-ok .btn { width: 100%; margin-top: 12px; min-height: 48px; }

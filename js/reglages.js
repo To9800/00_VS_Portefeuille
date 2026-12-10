@@ -13,17 +13,18 @@ const MON_RELEVE_MS = 5 * 60 * 1000;   // comme le cache du serveur : un 2e ouvr
 function texteMonReleve(r) {
   const R = r.releve || {}, P = r.photo || {}, mois = String(R.moisNom || "").replace(/ \d{4}$/, "");
   const de = /^[aeiouyéèh]/i.test(mois) ? "d'" + mois : "de " + mois;
-  const PAR = { fichier: "envoyé par ton fichier", versus: "lu dans ton fichier par le Versus", saisie: "saisi à la main", ancien: "repris de l'ancien relevé" };
+  const PAR = { fichier: "par ton fichier", versus: "lu par le Versus", saisie: "saisi à la main", ancien: "repris de l'ancien relevé" };
   let ico, titre, sous;
-  if (R.etat === "recu") { ico = "✅"; titre = "Mon relevé " + de + " est bien arrivé\u00a0✓"; sous = "Pris en compte" + (R.jour ? " le " + R.jour : "") + (PAR[R.par] ? " · " + PAR[R.par] : "") + "."; }
+  if (R.etat === "recu") { ico = "✅"; titre = "Mon relevé " + de + " est bien arrivé\u00a0✓"; sous = "Reçu" + (R.jour ? " le " + R.jour : "") + (PAR[R.par] ? " · " + PAR[R.par] : "") + "."; }
   else if (R.etat === "retard") { ico = "🔴"; titre = "Mon relevé " + de + " n'est pas encore arrivé"; sous = "Saisis-le toi-même avec le bouton ➕" + (estAdmin() ? "." : ", ou préviens Théo."); }
   else { ico = "⏳"; titre = "Mon relevé " + de + " : en attente"; sous = "Il arrive tout seul le soir du dernier jour ouvré du mois (vers 19 h)."; }
-  const PHOTO = { ok: "📸 Photo du jour bien prise", retard: "📸 Dernière photo de ton fichier le " + P.date + " : elle devrait être plus récente",
-    aucune: "📸 Aucune photo de ton fichier pour l'instant", pause: "📸 Photos de ton fichier pas encore lancées (normal)",
-    illisible: "📸 Le Versus n'arrive pas à lire ton fichier", envoi: "📤 Dernier envoi de ton fichier bien reçu le " + P.date,
-    envoiAttendu: "📤 Aucun envoi de ton fichier reçu pour l'instant" };
-  const photo = PHOTO[P.etat] ? PHOTO[P.etat] + (P.etat === "ok" && P.date ? " (" + P.date + ")" : "") : "";
-  return { ico, titre, sous, photo, prochain: r.prochain ? "Prochain relevé : le " + r.prochain : "", etat: r.etat === "rouge" ? "rouge" : r.etat === "ok" ? "ok" : "attente" };
+  // 10/12/2026 (Théo : carte plus compacte) : photo du jour et prochain relevé sur UNE ligne courte
+  const PHOTO = { ok: "📸 Photo du jour ✓", retard: "📸 Dernière photo le " + P.date + " (en retard)",
+    aucune: "📸 Aucune photo pour l'instant", pause: "📸 Photos pas encore lancées",
+    illisible: "📸 Fichier illisible par le Versus", envoi: "📤 Envoi reçu le " + P.date,
+    envoiAttendu: "📤 Aucun envoi reçu" };
+  const photo = P.etat === "ok" && P.date ? "📸 Photo du " + P.date + " ✓" : PHOTO[P.etat] || "";
+  return { ico, titre, sous, photo, prochain: r.prochain ? "Prochain : " + r.prochain : "", etat: r.etat === "rouge" ? "rouge" : r.etat === "ok" ? "ok" : "attente" };
 }
 function rendreMonReleve(el, r) {
   if (!r) { el.hidden = true; return; }
@@ -31,7 +32,7 @@ function rendreMonReleve(el, r) {
   const t = texteMonReleve(r);
   el.hidden = false; el.className = "rg-releve " + t.etat;
   el.innerHTML = '<span class="rg-r-ico" aria-hidden="true">' + t.ico + "</span><div><b>" + esc(t.titre) + "</b><small>" + esc(t.sous) + "</small>" +
-    (t.photo || t.prochain ? '<ul class="rg-r-l">' + (t.photo ? "<li>" + esc(t.photo) + "</li>" : "") + (t.prochain ? "<li>🗓️ " + esc(t.prochain) + "</li>" : "") + "</ul>" : "") + "</div>";
+    (t.photo || t.prochain ? '<p class="rg-r-l">' + [t.photo, t.prochain ? "🗓️ " + t.prochain : ""].filter(Boolean).map(esc).join(" · ") + "</p>" : "") + "</div>";
 }
 async function majMonReleve(forcer) {
   const el = document.getElementById("mon-releve"); if (!el) return;
@@ -94,7 +95,7 @@ function lignesMonAnnee(nom) {
   let c = null; try { c = championnat(y); } catch (e) { c = null; }
   if (c && c.mois.length && c.classement.includes(nom)) {
     const rg = c.classement.indexOf(nom) + 1, n = c.classement.length, t = c.tot[nom] || {};
-    L.push({ ico: "🏁", txt: rangFr(rg) + " sur " + n + " au classement de la saison", va: "podium" });
+    L.push({ ico: "🏁", txt: rangFr(rg) + " sur " + n + " au classement de la saison", va: "podium" }); L.court = rangFr(rg) + " sur " + n;
     let best = null; c.mois.forEach(m => { const p = m.places[nom]; if (p && (!best || p < best.p)) best = { p, k: m.k }; });
     if (best && c.mois.length > 1) L.push({ ico: "⭐", txt: "Meilleure place : " + rangFr(best.p) + " (fin " + MOIS_L[best.k % 100 - 1] + ")", va: "podium" });
     if (Number.isFinite(t.v) && Number.isFinite(t.pod)) L.push({ ico: "🏆", txt: t.v ? pluriel(t.v, "mois gagné", "mois gagnés") + " · " + pluriel(t.pod, "podium", "podiums") : t.pod ? pluriel(t.pod, "podium", "podiums") + " (pas encore de mois gagné)" : "Pas encore de podium : ça viendra !", va: "podium" });
@@ -108,19 +109,26 @@ function lignesMonAnnee(nom) {
     else if (ess > 0) L.push({ ico: "🎮", txt: pluriel(ess, "partie jouée", "parties jouées") + " aux jeux", va: "jeux" }); } } catch (e) { /* ligne cachée */ }
   return L;
 }
+/* 10/12/2026 (Théo) : « Mon année » est une tuile compacte (titre + une ligne courte), à côté de « 👤 Mon portrait » (.rg-duo).
+   Toucher la tuile déplie le détail juste dessous (#mon-annee-l, replié à chaque ouverture des Réglages) ; chaque ligne mène au bon écran. */
 function majMonAnnee() {
-  const el = document.getElementById("mon-annee"); if (!el) return;
+  const el = document.getElementById("mon-annee"), det = document.getElementById("mon-annee-l"); if (!el || !det) return;
+  det.hidden = true; det.innerHTML = "";
   const nom = typeof moiVrai === "function" ? moiVrai() : ""; if (typeof D === "undefined" || !D || !nom || !D.personnes.some(p => p.nom === nom)) { el.hidden = true; return; }
   let L = null; try { L = lignesMonAnnee(nom); } catch (e) { L = []; }
   const an = (typeof anneesSaison === "function" && anneesSaison().slice(-1)[0]) || (typeof SAISON !== "undefined" ? SAISON.premiere : 2027);
   el.hidden = false;
-  if (!L) { el.innerHTML = '<div class="rg-an-h"><span aria-hidden="true">📅</span><b>Mon année</b></div><p class="rg-an-vide">Ton année commence le 1<sup>er</sup> janvier ' + (typeof SAISON !== "undefined" ? SAISON.premiere : 2027) + ". Ici, tu verras ta place, tes podiums et tout ce que tu gagnes.</p>"; return; }
+  if (!L) { el.innerHTML = '<div class="rg-tuile rg-an-tuile"><b><span aria-hidden="true">📅</span> Mon année</b><small>Dès janvier ' + (typeof SAISON !== "undefined" ? SAISON.premiere : 2027) + "</small></div>"; return; }
   if (!L.length) { el.hidden = true; return; }
-  el.innerHTML = '<div class="rg-an-h"><span aria-hidden="true">📅</span><b>Mon année ' + an + "</b></div>" +
-    '<ul class="rg-an-l">' + L.map(l => '<li><button type="button" class="rg-an-b" data-an-va="' + l.va + '"><span class="rg-an-i" aria-hidden="true">' + l.ico + "</span><span>" + esc(l.txt) + '</span><span class="rg-an-f" aria-hidden="true">›</span></button></li>').join("") + "</ul>";
+  el.innerHTML = '<button type="button" class="rg-tuile rg-an-tuile" id="mon-annee-b" aria-expanded="false" aria-controls="mon-annee-l"><b><span aria-hidden="true">📅</span> Mon année</b><small>' + esc(L.court ? L.court + " en " + an : "ta saison " + an) + ' <span class="rg-an-ch" aria-hidden="true">›</span></small></button>';
+  det.innerHTML = '<ul class="rg-an-l">' + L.map(l => '<li><button type="button" class="rg-an-b" data-an-va="' + l.va + '"><span class="rg-an-i" aria-hidden="true">' + l.ico + "</span><span>" + esc(l.txt) + '</span><span class="rg-an-f" aria-hidden="true">›</span></button></li>').join("") + "</ul>";
 }
 document.addEventListener("click", ev => {
-  const b = ev.target.closest && ev.target.closest("[data-an-va]"); if (!b || !b.closest("#mon-annee")) return;
+  const t = ev.target.closest && ev.target.closest("#mon-annee-b"); if (!t) return;
+  const det = document.getElementById("mon-annee-l"), ouvre = det.hidden; det.hidden = !ouvre; t.setAttribute("aria-expanded", String(ouvre));
+});
+document.addEventListener("click", ev => {
+  const b = ev.target.closest && ev.target.closest("[data-an-va]"); if (!b || !b.closest("#mon-annee-l")) return;
   const va = b.dataset.anVa; $("#reglages").hidden = true;
   try {
     if (va === "butin") voirButin("objets");

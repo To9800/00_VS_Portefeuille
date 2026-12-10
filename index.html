@@ -83,16 +83,17 @@
     <h3 id="titre-reglages">Réglages <button class="icon-btn" type="button" id="fermer-reglages" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></h3>
     <p class="info" id="ligne-session"></p>
     <!-- 09/12/2026 (Théo : « tout est là mais mal rangé ») : 4 blocs, du plus utile au plus technique. Le HTML de chaque réglage est déplacé tel quel
-         (mêmes id, mêmes data-*) ; seul 🔐 Connexion se replie (fermé à chaque ouverture des Réglages). Style : bloc « RÉGLAGES RANGÉS » de css/versus.css -->
+         (mêmes id, mêmes data-*). 10/12/2026 (Théo) : les 4 blocs sont REPLIÉS à chaque ouverture des Réglages (rien de mémorisé), un toucher sur l'en-tête déplie.
+         Style : bloc « RÉGLAGES RANGÉS » de css/versus.css -->
     <section class="regl rg-bloc" id="regl-profil" aria-labelledby="rg-t-profil">
       <h4 id="rg-t-profil"><span class="rg-ico" aria-hidden="true">👤</span><span class="rg-t"><b>Moi</b><small>Ton année, ton relevé du mois, et qui tu es dans l'appli.</small></span></h4>
-      <div class="rg-annee" id="mon-annee" hidden></div>
-      <div class="rg-releve" id="mon-releve" role="status" aria-live="polite" hidden></div>
-      <button class="btn ghost portrait-b" type="button" id="ouvrir-portrait">👤 Mon portrait <small>la tête qui te représente partout dans l'appli</small></button>
-      <div class="champ" id="bloc-moi"><label>Je suis</label><div class="chips" id="choix-moi"></div></div>
-      <div class="champ"><label>Couleur de l'appli</label>
-        <div class="chips" id="choix-accent"><button class="chip acc-chip" type="button" data-accent-choix="violet" style="--sw:#9B87FF"><i></i>Violet</button><button class="chip acc-chip" type="button" data-accent-choix="bleu" style="--sw:#4C9AFF"><i></i>Bleu</button><button class="chip acc-chip" type="button" data-accent-choix="turquoise" style="--sw:#2FD1C0"><i></i>Turquoise</button><button class="chip acc-chip" type="button" data-accent-choix="vert" style="--sw:#3DDC84"><i></i>Vert</button><button class="chip acc-chip" type="button" data-accent-choix="or" style="--sw:#F5C542"><i></i>Or</button><button class="chip acc-chip" type="button" data-accent-choix="orange" style="--sw:#FF8A3D"><i></i>Orange</button><button class="chip acc-chip" type="button" data-accent-choix="rose" style="--sw:#F25C9A"><i></i>Rose</button><button class="chip acc-chip" type="button" data-accent-choix="rouge" style="--sw:#FF4D4D"><i></i>Rouge F1</button><button class="chip acc-chip" type="button" data-accent-choix="glace" style="--sw:#B9D7EA"><i></i>Glace</button><button class="chip acc-chip" type="button" data-accent-choix="ecurie" style="--sw:var(--accent-perso, var(--p0))"><i></i>Mon écurie</button></div>
+      <div class="rg-duo">
+        <div class="rg-annee" id="mon-annee" hidden></div>
+        <button class="rg-tuile portrait-b" type="button" id="ouvrir-portrait"><b><span aria-hidden="true">👤</span> Mon portrait</b><small>ta tête dans l'appli</small></button>
       </div>
+      <div class="rg-annee-l" id="mon-annee-l" hidden></div>
+      <div class="rg-releve" id="mon-releve" role="status" aria-live="polite" hidden></div>
+      <div class="champ" id="bloc-moi"><label>Je suis</label><div class="chips" id="choix-moi"></div></div>
     </section>
     <section class="regl rg-bloc" id="regl-confort" aria-labelledby="rg-t-confort">
       <h4 id="rg-t-confort"><span class="rg-ico" aria-hidden="true">🎛️</span><span class="rg-t"><b>Confort</b><small>Ce que tu vois et entends sur ce téléphone.</small></span></h4>
@@ -102,6 +103,9 @@
           <button class="chip" type="button" data-theme-choix="dark">Sombre</button>
           <button class="chip" type="button" data-theme-choix="light">Clair</button>
         </div>
+      </div>
+      <div class="champ"><label>Couleur de l'appli</label>
+        <div class="chips" id="choix-accent"><button class="chip acc-chip" type="button" data-accent-choix="violet" style="--sw:#9B87FF"><i></i>Violet</button><button class="chip acc-chip" type="button" data-accent-choix="bleu" style="--sw:#4C9AFF"><i></i>Bleu</button><button class="chip acc-chip" type="button" data-accent-choix="turquoise" style="--sw:#2FD1C0"><i></i>Turquoise</button><button class="chip acc-chip" type="button" data-accent-choix="vert" style="--sw:#3DDC84"><i></i>Vert</button><button class="chip acc-chip" type="button" data-accent-choix="or" style="--sw:#F5C542"><i></i>Or</button><button class="chip acc-chip" type="button" data-accent-choix="orange" style="--sw:#FF8A3D"><i></i>Orange</button><button class="chip acc-chip" type="button" data-accent-choix="rose" style="--sw:#F25C9A"><i></i>Rose</button><button class="chip acc-chip" type="button" data-accent-choix="rouge" style="--sw:#FF4D4D"><i></i>Rouge F1</button><button class="chip acc-chip" type="button" data-accent-choix="glace" style="--sw:#B9D7EA"><i></i>Glace</button><button class="chip acc-chip" type="button" data-accent-choix="ecurie" style="--sw:var(--accent-perso, var(--p0))"><i></i>Mon écurie</button></div>
       </div>
       <div class="champ" id="regl-anim"><label>🔋 Animations<button type="button" class="r-aide" data-anim-aide aria-expanded="false" aria-controls="anim-aide" aria-label="Aide : animations">?</button></label>
         <div class="chips">

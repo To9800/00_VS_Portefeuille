@@ -1,7 +1,9 @@
 /* Test · RÉGLAGES RANGÉS (Théo, 09/12/2026 : « il y a toutes les fonctions mais c'est juste mal rangé, je suis perdu »). Contrôles OUI/NON.
    En joueur (Kévin), à 390 px, clair et sombre : 4 blocs dans l'ordre 👤 Moi · 🎛️ Confort · 🏠 Mon appli · 🔐 Connexion, chacun avec titre + petite phrase ;
    chaque réglage à sa place et qui marche (thème, couleur, animations, décors 3D, bandeau, écran d'ouverture, mode discret, petites aides) ;
-   🔐 Connexion repliée (se déplie au toucher, et quand l'onglet Moi envoie vers « Mon fichier ») ; rien ne déborde ; 0 erreur JS.
+   10/12/2026 (Théo) : les 4 blocs REPLIÉS à chaque ouverture (rien de mémorisé), un toucher sur l'en-tête déplie, un 2e replie ;
+   Couleur de l'appli dans 🎛️ Confort ; 📅 Mon année et 👤 Mon portrait côte à côte (360 et 390 px) ; carte du relevé compacte.
+   🔐 Connexion se déplie aussi quand l'onglet Moi envoie vers « Mon fichier » ; rien ne déborde ; 0 erreur JS.
    📋 Mon relevé du mois : demandé au serveur (action monReleve) sans nom de pilote, affiché sans aucun montant ni % (reçu, en retard, serveur ancien).
    Admin : le bloc 🛠️ Admin reste sous les 4 blocs. Ordinateur 1366×768 : rien ne déborde. Captures dans CAPTURES (par défaut : ./captures).
    Fausses données uniquement (serveur Google intercepté). Lancer depuis la racine : python3 -m http.server 8895 &  puis  PORT=8895 node outils-tests/treglages-ranges.js */
@@ -40,11 +42,12 @@ async function ouvrir(b, o) {
     return r.fulfill({ contentType: "application/json", body: JSON.stringify(versus(o.session || { role: "perso", nom: "Kévin" }, o.quand && o.quand >= "2027" ? MOISK_2027 : null)) });
   });
   await p.addInitScript(() => { localStorage.setItem("versus.cle", "KKKK-TEST"); localStorage.setItem("versus.q3dAffichette", "1"); localStorage.setItem("versus.tuto1", "1");
-    localStorage.setItem("versus.reglOuverts", JSON.stringify({ "regl-connexion": true })); });   // même si l'appareil se souvient d'une Connexion ouverte, elle est repliée
+    localStorage.setItem("versus.reglOuverts", JSON.stringify({ "regl-connexion": true, "regl-profil": true, "regl-confort": true, "regl-appli": true })); });   // même si l'appareil se souvient de blocs ouverts, tout est replié
   await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes && SOURCE === "api", null, { timeout: 20000 });
   await p.waitForTimeout(1200);
   await p.evaluate(() => { document.querySelectorAll('.tuto, .regles, [role="dialog"]').forEach(x => { if (!x.closest("#reglages") && x.id !== "reglages") x.remove(); }); });
   await p.evaluate(() => document.getElementById("btn-reglages").click()); await p.waitForTimeout(700);
+  if (o.deplier) { await p.evaluate(ids => ids.forEach(id => document.querySelector("#" + id + " > h4").click()), o.deplier); await p.waitForTimeout(150); }
   return { ctx, p, err, appels };
 }
 /** ce qui déborde à droite / gauche de la feuille (éléments visibles) */
@@ -57,16 +60,19 @@ const debords = () => { const f = document.querySelector("#reglages .feuille"), 
 (async () => {
   const b = await chromium.launch();
   // 📅 Mon année : avant la saison (09/12/2026) puis en cours d'année (10/04/2027, fausse saison janvier → mars), clair et sombre
-  { const { ctx, p, err } = await ouvrir(b, {});
-    const a = await p.evaluate(() => { const el = document.getElementById("mon-annee"); return { vis: !el.hidden && el.offsetParent !== null, txt: el.innerText, avant: !!el.compareDocumentPosition(document.getElementById("ouvrir-portrait")) }; });
-    ok(a.vis && /Ton année commence le 1er janvier 2027/.test(a.txt) && !/undefined|NaN|null/.test(a.txt), "📅 Mon année, avant la saison (09/12/2026) : « Ton année commence le 1er janvier 2027 »", a);
+  { const { ctx, p, err } = await ouvrir(b, { deplier: ["regl-profil"] });
+    const a = await p.evaluate(() => { const el = document.getElementById("mon-annee"); return { vis: !el.hidden && el.offsetParent !== null, txt: el.innerText }; });
+    ok(a.vis && /Mon année/.test(a.txt) && /Dès janvier 2027/.test(a.txt) && !/undefined|NaN|null/.test(a.txt), "📅 Mon année, avant la saison (09/12/2026) : « Dès janvier 2027 »", a);
     ok(!err.length, "Mon année avant la saison · 0 erreur JS", err); await ctx.close(); }
   for (const sombre of [false, true]) {
-    const th = sombre ? "sombre" : "clair", { ctx, p, err } = await ouvrir(b, { quand: "2027-04-10T14:00:00", sombre });
-    const a = await p.evaluate(() => { const el = document.getElementById("mon-annee"), autres = D.personnes.map(x => x.nom).filter(n => n !== "Kévin");
-      return { vis: !el.hidden && el.offsetParent !== null, premier: el === document.querySelector("#regl-profil > h4").nextElementSibling, txt: el.innerText, lignes: [...el.querySelectorAll("[data-an-va]")].map(b => b.dataset.anVa + " | " + b.innerText.replace(/\s+/g, " ")),
+    const th = sombre ? "sombre" : "clair", { ctx, p, err } = await ouvrir(b, { quand: "2027-04-10T14:00:00", sombre, deplier: ["regl-profil"] });
+    const t0 = await p.evaluate(async () => { const b = document.getElementById("mon-annee-b"), det = document.getElementById("mon-annee-l"), o = { ferme: det.hidden && b.getAttribute("aria-expanded") === "false", court: b.innerText };
+      b.click(); await new Promise(r => setTimeout(r, 80)); o.ouvert = !det.hidden && b.getAttribute("aria-expanded") === "true"; return o; });
+    ok(t0.ferme && t0.ouvert && /Mon année/i.test(t0.court) && /\d(re|e) sur \d en 2027/.test(t0.court), th + " · 📅 tuile « Mon année » (« 4e sur 4 en 2027 » en une ligne), le détail se déplie en la touchant", t0);
+    const a = await p.evaluate(() => { const el = document.getElementById("mon-annee-l"), autres = D.personnes.map(x => x.nom).filter(n => n !== "Kévin");
+      return { vis: !el.hidden && el.offsetParent !== null, premier: document.querySelector("#regl-profil > h4").nextElementSibling.contains(document.getElementById("mon-annee")), txt: el.innerText + " " + document.getElementById("mon-annee").innerText, lignes: [...el.querySelectorAll("[data-an-va]")].map(b => b.dataset.anVa + " | " + b.innerText.replace(/\s+/g, " ")),
         autres: autres.filter(n => el.innerText.includes(n)), classement: championnat(2027).classement, places: championnat(2027).mois.map(m => m.places.Kévin) }; });
-    ok(a.vis && a.premier && /Mon année 2027/i.test(a.txt), th + " · 📅 Mon année 2027 en haut du bloc 👤 Moi (10/04/2027)", a);
+    ok(a.vis && a.premier && /Mon année/i.test(a.txt) && /en 2027/.test(a.txt), th + " · 📅 Mon année 2027 en haut du bloc 👤 Moi (10/04/2027)", a);
     const rg = a.classement.indexOf("Kévin") + 1, fr = n => n === 1 ? "1re" : n + "e", best = Math.min(...a.places);
     ok(a.lignes.some(l => l.startsWith("podium") && l.includes(fr(rg) + " sur " + a.classement.length + " au classement")), th + " · ma place actuelle (" + fr(rg) + " sur " + a.classement.length + ") → Podium", a.lignes);
     ok(a.lignes.some(l => l.includes("Meilleure place : " + fr(best))), th + " · ma meilleure place de l'année (" + fr(best) + ")", a.lignes);
@@ -74,7 +80,7 @@ const debords = () => { const f = document.querySelector("#reglages .feuille"), 
     ok(!/€|undefined|NaN|null|\d+[.,]\d+\s?%/.test(a.txt) && !a.autres.length, th + " · aucun montant, aucun %, aucune valeur vide, aucun autre pilote", a);
     const d = await p.evaluate(debords); ok(!d.length, th + " · Mon année : rien ne déborde à 390 px", d);
     await p.locator("#regl-profil").screenshot({ path: path.join(DOSSIER, "390-mon-annee-2027-" + th + ".png") });
-    if (!sombre) { await p.evaluate(() => document.querySelector('#mon-annee [data-an-va="butin"]').click()); await p.waitForTimeout(800);
+    if (!sombre) { await p.evaluate(() => document.querySelector('#mon-annee-l [data-an-va="butin"]').click()); await p.waitForTimeout(800);
       const v = await p.evaluate(() => ({ ferme: document.getElementById("reglages").hidden, vue: vueActive(), mode: stock.get("versus.podMode"), onglet: stock.get("versus.jxOnglet") }));
       ok(v.ferme && v.vue === "trophees" && v.mode === "jeux" && v.onglet === "objets", "toucher « objets gagnés » mène au 🎖️ Butin", v); }
     ok(!err.length, th + " · Mon année 2027 · 0 erreur JS", err); await ctx.close(); }
@@ -86,22 +92,27 @@ const debords = () => { const f = document.querySelector("#reglages .feuille"), 
       const secs = [...document.querySelectorAll("#reglages .feuille > section.regl")].filter(vis);
       const dans = (sel, bloc) => { const x = document.querySelector(sel); return !!x && !!x.closest("#" + bloc); };
       return { ordre: secs.map(s => s.id), titres: secs.map(s => ({ t: (s.querySelector(".rg-t b") || {}).textContent || "", p: (s.querySelector(".rg-t small") || {}).textContent || "" })),
-        places: { portrait: dans("#ouvrir-portrait", "regl-profil"), jeSuis: dans("#bloc-moi", "regl-profil"), couleur: dans("[data-accent-choix]", "regl-profil"), releve: dans("#mon-releve", "regl-profil"),
+        places: { portrait: dans("#ouvrir-portrait", "regl-profil"), jeSuis: dans("#bloc-moi", "regl-profil"), couleur: dans("[data-accent-choix]", "regl-confort"), releve: dans("#mon-releve", "regl-profil"),
           theme: dans("[data-theme-choix]", "regl-confort"), anim: dans("[data-anim]", "regl-confort"), q3d: dans("[data-q3d]", "regl-confort"), son: dans("#son-test", "regl-confort"), aides: dans("[data-aides-choix]", "regl-confort"), qr: dans("[data-qr-choix]", "regl-confort"),
           ouverture: dans("[data-ouverture]", "regl-appli"), bandeau: dans("[data-bandeau]", "regl-appli"), discret: dans("[data-discret]", "regl-appli"),
           fichier: dans("#moi-api", "regl-connexion"), acces: dans("#champ-api", "regl-connexion") },
         cxFerme: document.getElementById("regl-connexion").classList.contains("ferme"), apiVisible: vis(document.getElementById("moi-api")) && document.getElementById("moi-api").offsetParent !== null,
-        utilesVisibles: ["#ouvrir-portrait", "[data-theme-choix]", "[data-ouverture]", "[data-discret]"].every(s => document.querySelector(s).offsetParent !== null),
+        tousReplies: ["regl-profil", "regl-confort", "regl-appli", "regl-connexion"].map(id => { const s = document.getElementById(id), h = s.querySelector(":scope > h4");
+          return s.classList.contains("ferme") && h.getAttribute("role") === "button" && h.getAttribute("aria-expanded") === "false" && h.getBoundingClientRect().height >= 44; }),
+        rienVisible: ["#ouvrir-portrait", "[data-theme-choix]", "[data-accent-choix]", "[data-ouverture]", "[data-discret]", "#mon-releve"].every(s => document.querySelector(s).offsetParent === null),
         admin: !!document.getElementById("regl-adm"),
         releve: { vis: vis(document.getElementById("mon-releve")), txt: document.getElementById("mon-releve").innerText, cl: document.getElementById("mon-releve").className } };
     });
+    ok(r.tousReplies.every(Boolean) && r.rienVisible, th + " · à l'ouverture, les 4 blocs sont repliés (en-tête bouton ≥ 44 px, aria-expanded=false), même si l'appareil se souvenait de blocs ouverts", r.tousReplies);
+    await p.evaluate(() => document.querySelector("#regl-profil > h4").click()); await p.waitForTimeout(100);
+    r.releve = await p.evaluate(() => { const x = document.getElementById("mon-releve"); return { vis: !x.hidden && x.offsetParent !== null, txt: x.innerText, cl: x.className, h: Math.round(x.getBoundingClientRect().height) }; });
     ok(r.ordre.join() === "regl-profil,regl-confort,regl-appli,regl-connexion", th + " · les 4 blocs, dans l'ordre Moi · Confort · Mon appli · Connexion", r.ordre);
     ok(["Moi", "Confort", "Mon appli", "Connexion"].every((t, i) => r.titres[i] && r.titres[i].t === t && r.titres[i].p.length > 15), th + " · chaque bloc a son titre et sa petite phrase", r.titres);
     ok(Object.values(r.places).every(Boolean), th + " · chaque réglage est dans le bon bloc (portrait, Je suis, couleur, relevé · thème, animations, 3D, son, aides · ouverture, bandeau, montants · fichier, accès)", r.places);
-    ok(r.utilesVisibles, th + " · les blocs utiles sont ouverts d'emblée (portrait, thème, écran d'ouverture, montants visibles)");
     ok(r.cxFerme && !r.apiVisible, th + " · 🔐 Connexion repliée par défaut (même si l'appareil l'avait laissée ouverte)", r);
     ok(!r.admin, th + " · joueur : aucun bloc 🛠️ Admin");
-    ok(r.releve.vis && /novembre est bien arrivé\s✓/.test(r.releve.txt) && /30\/11/.test(r.releve.txt) && /31\/12/.test(r.releve.txt) && /\bok\b/.test(r.releve.cl), th + " · 📋 « Mon relevé de novembre est bien arrivé ✓ », pris en compte le 30/11, prochain le 31/12", r.releve);
+    ok(r.releve.vis && /novembre est bien arrivé\s✓/.test(r.releve.txt) && /30\/11/.test(r.releve.txt) && /31\/12/.test(r.releve.txt) && /\bok\b/.test(r.releve.cl), th + " · 📋 « Mon relevé de novembre est bien arrivé ✓ », reçu le 30/11, prochain le 31/12", r.releve);
+    ok(r.releve.h <= 100, th + " · 📋 carte du relevé compacte (≤ 100 px de haut à 390 px)", r.releve.h);
     ok(!/€|%|\d[\d\s.,]{3,}/.test(r.releve.txt), th + " · l'état du relevé n'affiche aucun montant ni %", r.releve.txt);
     const mr = appels.filter(c => c.action === "monReleve");
     ok(mr.length === 1 && mr.every(c => !("personne" in c) && !("nom" in c) && c.cle === "KKKK-TEST"), th + " · un seul appel monReleve, identifié par le code, sans nom de pilote", mr);
@@ -163,8 +174,40 @@ const debords = () => { const f = document.querySelector("#reglages .feuille"), 
     ok(!err.length, th + " · 0 erreur JS", err);
     await ctx.close();
   }
+  // 10/12/2026 (Théo) · blocs repliés : 360 et 390 px, clair et sombre
+  for (const w of [360, 390]) for (const sombre of [false, true]) {
+    const th = w + " px " + (sombre ? "sombre" : "clair"), { ctx, p, err } = await ouvrir(b, { w, sombre, quand: "2027-04-10T14:00:00" });
+    const IDS = ["regl-profil", "regl-confort", "regl-appli", "regl-connexion"];
+    const replie = () => p.evaluate(ids => ids.map(id => document.getElementById(id).classList.contains("ferme") && document.querySelector("#" + id + " > h4").getAttribute("aria-expanded") === "false"), IDS);
+    ok((await replie()).every(Boolean), th + " · tout replié à l'ouverture des Réglages");
+    const t = await p.evaluate(async ids => { const att = ms => new Promise(r => setTimeout(r, ms)), o = {};
+      for (const id of ids) { const s = document.getElementById(id), h = s.querySelector(":scope > h4");
+        h.click(); await att(60); const ouv = !s.classList.contains("ferme") && h.getAttribute("aria-expanded") === "true" && [...s.children].some(x => x !== h && x.offsetParent !== null);
+        h.click(); await att(60); o[id] = ouv && s.classList.contains("ferme") && h.getAttribute("aria-expanded") === "false"; }
+      const h = document.querySelector("#regl-confort > h4"); h.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); await att(60);
+      o.clavier = !document.getElementById("regl-confort").classList.contains("ferme"); h.click(); return o; }, IDS);
+    ok(IDS.every(id => t[id]), th + " · chaque bloc : un toucher déplie, un 2e replie", t);
+    ok(t.clavier, th + " · l'en-tête se déplie aussi au clavier (Entrée)", t);
+    // tout déplié : rien ne déborde ; Mon année et Mon portrait côte à côte, même hauteur
+    await p.evaluate(ids => ids.forEach(id => document.querySelector("#" + id + " > h4").click()), IDS); await p.waitForTimeout(150);
+    const duo = await p.evaluate(() => { const a = document.getElementById("mon-annee").getBoundingClientRect(), b = document.getElementById("ouvrir-portrait").getBoundingClientRect(),
+      tb = [...document.querySelectorAll("#mon-annee .rg-tuile b, #ouvrir-portrait b")].map(x => x.scrollWidth <= x.clientWidth + 1);
+      return { meme: Math.abs(a.top - b.top) < 1 && Math.abs(a.height - b.height) < 1 && a.right <= b.left, h: Math.round(a.height), titresEntiers: tb, couleurConfort: !!document.querySelector("#regl-confort [data-accent-choix]") && !document.querySelector("#regl-profil [data-accent-choix]") }; });
+    ok(duo.meme && duo.h <= 90 && duo.titresEntiers.every(Boolean), th + " · 📅 Mon année et 👤 Mon portrait côte à côte, même hauteur, titres entiers", duo);
+    ok(duo.couleurConfort, th + " · Couleur de l'appli dans 🎛️ Confort (plus dans Moi)", duo);
+    const d = await p.evaluate(debords); ok(!d.length, th + " · tout déplié : rien ne déborde", d);
+    await p.evaluate(() => { document.getElementById("fermer-reglages").click(); ouvrirReglages(); }); await p.waitForTimeout(150);
+    ok((await replie()).every(Boolean), th + " · fermer puis rouvrir les Réglages : tout est replié de nouveau");
+    const v = await p.evaluate(async () => { document.getElementById("fermer-reglages").click(); ouvrirReglages("regl-moi"); await new Promise(r => setTimeout(r, 120));
+      return ["regl-profil", "regl-confort", "regl-appli", "regl-connexion"].map(id => !document.getElementById(id).classList.contains("ferme")); });
+    ok(v.join() === "false,false,false,true", th + " · envoyé vers « Mon fichier » (regl-moi) : seul 🔐 Connexion s'ouvre", v);
+    if (w === 390 && !sombre) {   // réouverture de l'appli
+      await p.reload(); await p.waitForFunction(() => typeof D !== "undefined" && D && SOURCE === "api", null, { timeout: 20000 }); await p.waitForTimeout(800);
+      await p.evaluate(() => { document.querySelectorAll('.tuto, .regles, [role="dialog"]').forEach(x => { if (!x.closest("#reglages") && x.id !== "reglages") x.remove(); }); document.getElementById("btn-reglages").click(); }); await p.waitForTimeout(300);
+      ok((await replie()).every(Boolean), "réouverture de l'appli : tout est replié (rien de mémorisé)"); }
+    ok(!err.length, th + " · blocs repliés · 0 erreur JS", err); await ctx.close(); }
   // 📋 relevé en retard, puis serveur pas encore à jour
-  { const { ctx, p, err } = await ouvrir(b, { releve: "retard" });
+  { const { ctx, p, err } = await ouvrir(b, { releve: "retard", deplier: ["regl-profil"] });
     const t = await p.evaluate(() => ({ txt: document.getElementById("mon-releve").innerText, cl: document.getElementById("mon-releve").className }));
     ok(/pas encore arrivé/.test(t.txt) && /➕/.test(t.txt) && /rouge/.test(t.cl) && !/€|%/.test(t.txt), "relevé en retard : « pas encore arrivé », conseil ➕, en rouge, sans montant", t);
     await p.evaluate(() => { const f = document.querySelector("#reglages .feuille"); f.scrollTop = 0; });

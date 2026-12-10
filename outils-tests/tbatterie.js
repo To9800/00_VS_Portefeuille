@@ -162,11 +162,11 @@ const course2D = () => { ETAT.podium = "gp"; ETAT.gp2d = "1"; allerA("trophees")
 
   /* ---------- 5. le réglage : gardé au rechargement, 390 px clair et sombre ---------- */
   { const { p, ctx } = await page(b, { dsf: 2 });
-    await p.evaluate(() => ouvrirReglages()); await p.waitForTimeout(500);
+    await p.evaluate(() => ouvrirReglages("regl-anim")); await p.waitForTimeout(500);
     ok(await p.evaluate(() => { const b = document.querySelector('[data-anim="eco"]'); return !!b && b.getAttribute("aria-pressed") === "true"; }), "Réglage · « Économie » coché par défaut");
     await p.click('[data-anim="aucune"]'); await p.waitForTimeout(200);
     ok(await p.evaluate(() => localStorage.getItem("versus.anim") === "aucune" && document.documentElement.classList.contains("anim-aucune")), "Réglage · « Aucune » choisi et gardé sur l'appareil");
-    await p.reload(); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes); await p.evaluate(() => ouvrirReglages()); await p.waitForTimeout(400);
+    await p.reload(); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes); await p.evaluate(() => ouvrirReglages("regl-anim")); await p.waitForTimeout(400);
     ok(await p.evaluate(() => BATTERIE.mode() === "aucune" && document.querySelector('[data-anim="aucune"]').getAttribute("aria-pressed") === "true"), "Réglage · gardé au rechargement");
     await p.click('[data-anim="complet"]'); await p.reload(); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes);
     ok(await p.evaluate(() => BATTERIE.mode() === "complet"), "Réglage · « Toutes » gardé au rechargement");
@@ -174,9 +174,9 @@ const course2D = () => { ETAT.podium = "gp"; ETAT.gp2d = "1"; allerA("trophees")
     await ctx.close(); }
   for (const theme of ["light", "dark"]) {
     const { p, ctx } = await page(b, { dsf: 2, theme });
-    await p.evaluate(() => ouvrirReglages()); await p.waitForTimeout(300);
+    await p.evaluate(() => ouvrirReglages("regl-anim")); await p.waitForTimeout(300);
     await p.click("[data-anim-aide]"); await p.waitForTimeout(200);
-    if (theme === "light") { const rep = await p.evaluate(() => { document.getElementById("reglages").hidden = true; document.getElementById("btn-reglages").click(); return document.getElementById("anim-aide").hidden; });
+    if (theme === "light") { const rep = await p.evaluate(() => { document.getElementById("reglages").hidden = true; document.getElementById("btn-reglages").click(); const h = document.getElementById("anim-aide").hidden; document.querySelector("#regl-confort > h4").click(); return h; });   // 10/12 : Confort replié à l'ouverture, on le déplie
       ok(rep, "Réglage · la phrase d'aide se replie à la réouverture des Réglages"); await p.click("[data-anim-aide]"); await p.waitForTimeout(200); }
     const g = await p.evaluate(() => { const c = document.getElementById("regl-anim"); c.scrollIntoView({ block: "center" }); const r = c.getBoundingClientRect(), a = document.getElementById("anim-aide");
       const debord = [...c.querySelectorAll("*")].some(x => { const q = x.getBoundingClientRect(); return q.right > innerWidth + .5 || q.left < -.5; });

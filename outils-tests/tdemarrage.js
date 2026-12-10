@@ -43,7 +43,7 @@ const SC = {
     if (c.action === "ver") return { ok: true, ouvert: true, mois: 202701, pvMax: 600, pv: 475, battu: false, mesEssais: 0, coups: NOMS.map(n => ({ nom: n, t: n === "Clément" ? 75 : null, d: n === "Clément" ? 125 : 0, essais: n === "Clément" ? 7 : 0 })), fantomes: c.fantomes ? [] : undefined };
     return null; } }
 };
-const PARTIE = { tresors: { action: "tresors", chrono: 1 }, tickets: { action: "tickets" }, avent: { action: "avent", op: "etat" }, mj: { action: "mj", op: "etat" }, ver: { action: "ver", op: "etat", fantomes: 1 }, semaine: { action: "semaine", op: "etat" } };
+const PARTIE = { tresors: { action: "tresors", chrono: 1 }, tickets: { action: "tickets" }, avent: { action: "avent", op: "etat" }, mj: { action: "mj", op: "etat" }, ver: { action: "ver", op: "etat", fantomes: 1 }, semaine: { action: "semaine", op: "etat" }, voteNoel: { action: "voteNoel", op: "etat" } };   // (10/12/2026) + le vote de Noël (serveur V183)
 /** o.mode : "nouveau" (serveur V126), "avant" (appli qui ne pose pas la grande question : la v21.66), "ancien" (serveur qui ne la connaît pas) ;
     o.panne : parties en erreur ; o.sans : parties absentes ; o.cache : copie locale présente ; o.cle : réponse « cle » ; o.vueJoueur : admin en vue joueur */
 async function ouvrir(b, sc, o) {
@@ -58,7 +58,7 @@ async function ouvrir(b, sc, o) {
     if (o.cle) rep = { ok: false, erreur: "cle", message: "Code inconnu (test)." };
     else if (c.action === "demarrage") rep = o.mode === "ancien" ? { ok: false, erreur: "format", message: "Action inconnue." }
       : { ok: true, version: 126, demarrage: true, parts: Object.fromEntries((c.parts || []).filter(k => k === "data" || PARTIE[k]).filter(k => !(o.sans || []).includes(k) && !(k === "ver" && !sc.ver))
-        .map(k => [k, (o.panne || []).includes(k) ? { ok: false, erreur: "serveur", message: "Panne inventée" } : sc.rep(k === "data" ? { action: "data" } : PARTIE[k])])) };
+        .map(k => [k, (o.panne || []).includes(k) ? { ok: false, erreur: "serveur", message: "Panne inventée" } : (sc.rep(k === "data" ? { action: "data" } : PARTIE[k]) || { ok: true })])) };
     else rep = sc.rep(c) || { ok: true };
     if (LECTURE(c, o.mode === "ancien")) await new Promise(x => setTimeout(x, DELAI));
     else { const av = file; let lib; file = new Promise(x => { lib = x; }); await av; await new Promise(x => setTimeout(x, DELAI)); lib(); e.verrou = true; }
@@ -102,7 +102,7 @@ const sec = ms => ms === undefined ? "jamais" : (ms / 1000).toFixed(1).replace("
       const T = await P.p.evaluate(() => window.__T), lect = P.req.filter(x => !x.verrou || x.a === "demarrage");
       if (mode === "nouveau") {
         ok(SANS_JEUX(P.req.map(x => x.a)).join() === "demarrage" && P.req[0].a === "demarrage", tag + " : UNE seule requête au démarrage (la grande question ; « jeux », le classement 🎮, vient à part)", P.req.map(x => x.a));
-        ok(JSON.stringify(P.req[0].c.parts) === JSON.stringify(["data", "tresors", "tickets", "avent", "mj", "ver", "semaine"]) && !P.req[0].c.frais, tag + " : elle demande le classement (sans forcer le cache du serveur) et les 6 morceaux du démarrage (dont le petit jeu de la semaine)");
+        ok(JSON.stringify(P.req[0].c.parts) === JSON.stringify(["data", "tresors", "tickets", "avent", "mj", "ver", "semaine", "voteNoel"]) && !P.req[0].c.frais, tag + " : elle demande le classement (sans forcer le cache du serveur) et les 7 morceaux du démarrage (dont le petit jeu de la semaine et le vote de Noël)");
         if (nom === "decembre") ok(!(await P.p.evaluate(() => !!document.querySelector(".sem-bloc"))), tag + " : décembre : aucune carte du petit jeu de la semaine (le serveur dit « pas ouvert »)");
       } else if (mode === "avant") ok(!P.req.some(x => x.a === "demarrage") && lect.length >= 3, tag + " : l'appli d'avant pose " + lect.length + " questions séparées", P.req.map(x => x.a));
       else { ok(P.req[0].a === "demarrage" && P.req.some(x => x.a === "data") && P.req.some(x => x.a === "tresors"), tag + " : repli sur les appels séparés (" + P.req.slice(1).map(x => x.a).join(", ") + ")", P.req.map(x => x.a));

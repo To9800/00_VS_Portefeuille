@@ -5306,3 +5306,6 @@ html.rcp-ouvert { overflow: hidden; }
 .rcp-pied { margin: 4px 2px 0; font-size: 12px; line-height: 1.5; color: var(--ink-3); text-align: center; }
 .rcp-ok { justify-self: center; min-height: 44px; padding: 0 28px; }
 @media (prefers-reduced-motion: reduce) { .rcp-d > summary::after { transition: none; } }
+.rcp-sous { margin-top: -2px; font-size: 11.5px; color: var(--ink-3); text-align: right; }
+.rcp-eh b.rcp-gris { color: var(--ink-3); }
+.rcp-coup > .rcp-n { padding: 0 12px; }

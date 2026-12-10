@@ -923,6 +923,7 @@ addEventListener("error", e => diag("ERREUR " + (e.message || "") + " " + (e.fil
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) || navigator.standalone === true;
 function vueAccueil() { const o = ETAT.ouverture || ""; return /^moi/.test(o) || o === "fiche" ? "moi" : ["classement", "mois", "trophees"].includes(o) ? o : "classement"; }
 function fermerFenetreOuverte() {
+  if (document.querySelector(".rcp") && window.MoiRecap) { MoiRecap.fermer(); return true; }   // 📒 récap annuel de Moi : le retour ferme la fiche
   { const s = document.querySelector(".sig-ov"); if (s) { s.remove(); return true; } }   // 🐞 10/12/2026 : le retour ferme d'abord le volet « Un souci ? », jamais le jeu derrière
   { const vb = document.querySelector(".vb-ov"); if (vb) { vb.remove(); return true; } if (document.querySelector(".ver-ov") && typeof fermerVer === "function") { fermerVer(); return true; } }   // v21.28 : prototype du ver et fiche du Baron (admin)
   if (document.querySelector(".hib-ov") && typeof window.fermerHibou === "function") { window.fermerHibou(); return true; }   // 🦉 le hibou postal (février 2027) : le bouton retour ferme le jeu

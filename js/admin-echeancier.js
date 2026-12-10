@@ -125,7 +125,7 @@ const echIcone = (g, v) => { const x = ECH_P[g][v] || ["neutre", "❔", v]; retu
 /* ---------- 👍 « Je valide » (Théo, 10/12/2026 ; serveur V179, versus/Validations.js) ----------
    À l'ouverture, l'échéancier lit les validations du serveur ({ sujet: "aaaa-mm-jj" }) : un sujet validé là compte comme « validé = oui ».
    Le bouton n'est proposé qu'en « Le réel » (en vue joueur ou en simulation, posterAdmin refuse : pas de bouton). Échec : message clair, rien ne change. */
-const ECH_VAL = { v: {}, lu: false, envoi: "", msg: "" };
+const ECH_VAL = { v: {}, lu: false, envoi: "", msg: "", bugs7: 0 };
 /** on peut valider d'ici : admin en « Le réel », en ligne */
 function echPeutValider() { return typeof posterAdmin === "function" && typeof gestionAdmin === "function" && gestionAdmin() && typeof SOURCE !== "undefined" && SOURCE === "api" && !window.DATE_SIM && !(typeof simulation === "function" && simulation()); }
 const echValLe = k => ECH_VAL.v && ECH_VAL.v[k] ? String(ECH_VAL.v[k]) : "";
@@ -156,7 +156,7 @@ async function echValider(k, op) {
 async function echLireValidations() {
   if (!echPeutValider()) return;
   let r = null; try { r = await posterAdmin({ action: "valider", op: "lire" }); } catch (e) { r = null; }
-  if (r && r.ok && r.valides && typeof r.valides === "object") { ECH_VAL.v = r.valides; ECH_VAL.lu = true; echRendre(); majBadgeValider(); }
+  if (r && r.ok && r.valides && typeof r.valides === "object") { ECH_VAL.v = r.valides; ECH_VAL.lu = true; if (typeof r.bugs7 === "number") ECH_VAL.bugs7 = r.bugs7; echRendre(); majBadgeValider(); }
 }
 /* 🔴 (Théo, 10/12/2026 : « un badge rouge sur l'onglet Admin quand une chose est à valider aujourd'hui ») · ce qui se passe AUJOURD'HUI (ouvert ou en cours)
    et que tu n'as pas encore validé : un point rouge sur ⚙️ (là où est l'admin) et « N à valider » sur le sous-onglet 🗓️ Échéancier.
@@ -169,9 +169,13 @@ function echAValiderAuj() {
 let ECH_BADGE_LECTURE = false;
 function majBadgeValider() {
   let n = 0; try { if (echPeutValider()) { if (!ECH_VAL.lu) { if (!ECH_BADGE_LECTURE) { ECH_BADGE_LECTURE = true; echLireValidations(); } } else n = echAValiderAuj().length; } } catch (e) { n = 0; }
+  // 🐞 (Théo, 10/12/2026 : « un petit compteur des signalements de la semaine sur le bouton Santé ») : signalements des joueurs des 7 derniers jours encore « À faire » (serveur V180)
+  const nb = ECH_VAL.lu && echPeutValider() ? Math.max(0, Number(ECH_VAL.bugs7) || 0) : 0;
   const g = document.getElementById("btn-reglages");
-  if (g) { let i = g.querySelector(".regl-pastille"); if (n && !i) { g.insertAdjacentHTML("beforeend", '<i class="regl-pastille" aria-hidden="true"></i>'); g.setAttribute("aria-label", "Réglages · " + n + " à valider aujourd'hui"); }
-    else if (!n && i) { i.remove(); g.setAttribute("aria-label", "Réglages"); } }
+  if (g) { let i = g.querySelector(".regl-pastille"); const lab = "Réglages" + (n ? " · " + n + " à valider aujourd'hui" : "") + (nb ? " · " + nb + " signalement" + (nb > 1 ? "s" : "") + " de joueur cette semaine" : "");
+    if ((n || nb) && !i) g.insertAdjacentHTML("beforeend", '<i class="regl-pastille" aria-hidden="true"></i>'); else if (!(n || nb) && i) i.remove(); g.setAttribute("aria-label", lab); }
+  const sa = document.querySelector('[data-adm-onglet="sante"]');
+  if (sa) { let t = sa.querySelector(".adm-bug7"); if (nb) { if (!t) { sa.insertAdjacentHTML("beforeend", '<span class="adm-badge rouge adm-bug7"></span>'); t = sa.querySelector(".adm-bug7"); } t.textContent = "🐞 " + nb; const l = nb + " signalement" + (nb > 1 ? "s" : "") + " de joueur cette semaine, à regarder"; t.setAttribute("aria-label", l); t.title = l; } else if (t) t.remove(); }
   const b = document.querySelector('[data-adm-onglet="echeancier"]');
   if (b) { let t = b.querySelector(".adm-badge"); if (n) { if (!t) { b.insertAdjacentHTML("beforeend", '<span class="adm-badge rouge"></span>'); t = b.querySelector(".adm-badge"); } t.textContent = String(n); t.setAttribute("aria-label", n + " à valider aujourd'hui"); t.title = n + " à valider aujourd'hui"; } else if (t) t.remove(); }
 }

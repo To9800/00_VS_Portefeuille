@@ -2607,8 +2607,13 @@ async function envoyerPointLx(point, btn) {
     toast(rep.message || (point ? "Point enregistré." : "Point effacé.")); rendre(); charger(true); return;
   }
   if (rep.erreur === "cle") { cleRefusee(rep.message); toast("Clé refusée par ton fichier."); rendre(); return; }
-  lxMsg = /action inconnue/i.test(rep.message || "") ? ["info", "Ton fichier n'a pas encore la mise à jour pour le point Linxea : elle arrive très bientôt. Rien n'a été changé."] : ["err", rep.message || "Erreur inattendue."];
-  rendre();
+  lxMsg = /action inconnue/i.test(rep.message || "") ? ["info", "Ton fichier n'a pas encore la mise à jour pour le point Linxea : elle arrive très bientôt. Rien n'a été changé."] : ["err", (rep.message || "Erreur inattendue.") + " Tes chiffres sont gardés : touche Enregistrer pour réessayer."];
+  // v22.87 : on ne redessine pas (les chiffres tapés resteraient perdus) : alerte dans le formulaire, bouton réactivé
+  const f = btn && btn.closest("form");
+  if (!f) { rendre(); return; }
+  const z = f.querySelector(".alerte"); if (z) z.remove();
+  (f.querySelector(".art-btns") || btn).insertAdjacentHTML("beforebegin", '<div class="alerte ' + lxMsg[0] + '">' + esc(lxMsg[1]) + "</div>");
+  btn.disabled = false; btn.textContent = "Enregistrer";
 }
 function brancherPointLx(v) {
   v.querySelectorAll("[data-lx-voir]").forEach(b => b.addEventListener("click", () => { const ce = b.closest("[data-env-nom]"); if (ce && !estOuverte(ce)) basculerEnv(ce); const z = ce && ce.querySelector(".lx-pt"); if (z) z.scrollIntoView({ block: "nearest" }); }));

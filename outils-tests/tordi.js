@@ -210,7 +210,6 @@ const fenetre = () => { if ([...document.querySelectorAll(".voile")].some(v => !
       ["plein écran de la course", `allerA("trophees"); setTimeout(() => ouvrirPleinGP(saisonCourante() || 2026), 1200)`, 4500, { plein: false }],
       ["mode photo", `allerA("trophees"); setTimeout(() => { ouvrirPleinGP(saisonCourante() || 2026); setTimeout(() => modePhotoGP(true, saisonCourante() || 2026), 1500); }, 1200)`, 5000, { plein: true, photo: false }],
       ["recherche du trésor en plein écran", `allerA("trophees"); setTimeout(() => { ouvrirApercuTresor(); setTimeout(() => ouvrirPleinGP(saisonCourante() || 2026), 2500); }, 1000)`, 6500, { plein: false }],
-      ["bande-annonce", `allerA("trophees"); setTimeout(() => { const x = document.getElementById("gp-ba"); if (x) x.click(); }, 1500)`, 4000, {}],
       ["guide « Comment ça marche »", `ouvrirTuto()`, 1200, {}],
       ["guide du relevé", `guideReleve()`, 1200, {}],
       ["cérémonie du premier million (répétition)", `ereRepetition("admin")`, 2500, {}],

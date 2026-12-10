@@ -91,20 +91,10 @@ const deborde = p => p.evaluate(() => [...document.querySelectorAll("#regl-adm *
     ok(RETIRES.every(x => !apres.includes(x)) && await p.evaluate(() => !document.querySelector("#regl-adm #regl-params, #regl-adm #adm-archives, #regl-adm #bloc-codes, #regl-adm #bloc-nouvelle-cle, #regl-adm #liste-codes")), th + " · plus de 🗄️ Archives, ni de 📈 Indicateurs de risque, ni de 🔑 codes et clé dans l'admin", apres.filter(x => RETIRES.includes(x)));
     const ong = await p.evaluate(() => [...document.querySelectorAll("[data-adm-onglet]")].filter(x => !x.hidden).map(x => x.dataset.admOnglet));
     ok(ong.join() === ONGLETS.join(), th + " · 4 sous-onglets (Échéancier, Aperçus, Voir en joueur, Santé), l'Échéancier en premier", ong);
-    // ---------- 2. au doigt : la ligne défile, chaque onglet s'ouvre seul ----------
-    const bar = await p.evaluate(() => { const r = document.querySelector(".adm-onglets"); return { sw: r.scrollWidth, cw: r.clientWidth, ov: getComputedStyle(r).overflowX }; });
-    ok(bar.sw > bar.cw && bar.ov === "auto", th + " · 390 px : la ligne d'onglets est plus large que l'écran et défile", bar);
-    if (!sombre) {
-      const cdp = await p.context().newCDPSession(p), r = await p.evaluate(() => { const x = document.querySelector(".adm-onglets"); x.scrollIntoView({ block: "center" }); x.scrollLeft = 0; const q = x.getBoundingClientRect(); return { x: q.left + q.width * .8, y: q.top + q.height / 2 }; });
-      await p.waitForTimeout(200);
-      // un vrai glissement du doigt (toucher, 12 déplacements vers la gauche, lâcher)
-      const pt = x => [{ x: Math.round(x), y: Math.round(r.y), id: 1 }];
-      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt(r.x) });
-      for (let i = 1; i <= 12; i++) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(r.x - i * 18) }); await p.waitForTimeout(16); }
-      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await p.waitForTimeout(600);
-      const sl = await p.evaluate(() => document.querySelector(".adm-onglets").scrollLeft);
-      ok(sl > 40, "au doigt : un glissement fait défiler la ligne d'onglets (" + Math.round(sl) + " px)", sl);
-    }
+    // ---------- 2. (10/12, Théo : « pas de liste qui défile, en ligne compact sur 2 lignes ») : 4 boutons en 2 × 2, rien ne défile ni ne déborde ----------
+    const bar = await p.evaluate(() => { const r = document.querySelector(".adm-onglets"), bs = [...r.querySelectorAll("button:not([hidden])")].map(b => b.getBoundingClientRect());
+      return { sw: r.scrollWidth, cw: r.clientWidth, lignes: new Set(bs.map(q => Math.round(q.top))).size, h: Math.round(r.getBoundingClientRect().height), coupe: [...r.querySelectorAll("button")].some(b => b.scrollWidth > b.clientWidth + 1) }; });
+    ok(bar.sw <= bar.cw + 1 && bar.lignes === 2 && !bar.coupe && bar.h < 100, th + " · 390 px : les 4 sous-onglets tiennent sur 2 lignes, sans défiler ni couper un nom", bar);
     for (const id of ONGLETS) {
       const r = await toucherOnglet(p, id);
       ok(r.sel === "true" && r.ouverts.join() === id && r.vu && r.vis, th + " · toucher « " + id + " » : seul son panneau est ouvert, l'onglet reste visible", r);

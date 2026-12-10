@@ -164,6 +164,18 @@ const imgsOk = p => p.evaluate(() => Promise.all([...document.querySelectorAll("
     const r = await p.evaluate(() => ({ t: (document.querySelector("#v-trophees .vn-band") || {}).innerText || "", pas: !!document.querySelector(".jx-switch .jx-pas:not([hidden])") }));
     ok(/Tu as voté/.test(r.t) && /Les cadeaux du traîneau/.test(r.t) && !r.pas, "31/12 : le serveur dit « déjà voté » → « ✅ Tu as voté » (avec le préféré), pas de pastille", r);
     ok(!err.length, "31/12 : 0 erreur JS", err); await ctx.close(); }
+  // ---------- E2 · v22.86 (Théo, 10/12) : en février, les résultats dans 🏆 Classement › 📜 Mois passés ----------
+  for (const sombre of [false, true]) { const tag = sombre ? " (sombre)" : " (clair)", suf = sombre ? "-sombre" : "-clair";
+    const { ctx, p, err } = await ouvrir(b, "2027-02-05T10:00:00", { role: "perso", nom: "Devlin" }, { sombre });
+    await p.evaluate(() => { document.querySelectorAll(".revel, .tuto, .regles, .nvs, .ba, .nv-bulle").forEach(x => x.remove()); jxChoisir("jeux"); jxChoisirOnglet("classement"); JX_ARCHV.on = true; allerA("trophees"); rendreTrophees(); }); await p.waitForTimeout(1500);
+    const s0 = await p.evaluate(() => { const d = document.querySelector(".vn-arch-d"); if (!d) return null; d.open = true; d.scrollIntoView({ block: "start" }); return true; }); await p.waitForTimeout(500);
+    const r = await p.evaluate(() => { const d = document.querySelector(".vn-arch-d"); return d ? { t: d.innerText, pod: d.querySelectorAll(".vn-pod figure").length, l: d.querySelectorAll(".vn-l li").length } : null; });
+    ok(!!s0 && r && r.pod === 3 && r.l === 15 && /Le jeu de Noël préféré/.test(r.t) && !/€/.test(r.t), "5/2 : 📜 Mois passés › 🗳️ Le jeu de Noël préféré (podium + 15 lignes en %)" + tag, r && { pod: r.pod, l: r.l });
+    ok(!(await p.evaluate(() => !!document.querySelector(".ba"))), "5/2 : aucune bande-annonce toute seule" + tag);
+    ok(!(await deborde("#v-trophees")(p)).length, "5/2 : rien ne déborde" + tag, await deborde("#v-trophees")(p));
+    await p.evaluate(() => { document.querySelectorAll(".revel, .tuto, .regles, .nvs, .ba, .nv-bulle, .mj-rev, [aria-modal=true]").forEach(x => x.remove()); const d = document.querySelector(".vn-arch-d"); if (d) d.scrollIntoView({ block: "start" }); }); await p.waitForTimeout(300);
+    await p.screenshot({ path: OUT + "/10-archives" + suf + ".png" });
+    ok(!err.length, "5/2 : 0 erreur JS" + tag, err); await ctx.close(); }
   // ---------- E · le 1/1/2027 : résultats ----------
   for (const sombre of [false, true]) { const tag = sombre ? " (sombre)" : " (clair)", suf = sombre ? "-sombre" : "-clair";
     const { ctx, p, err, vn } = await ouvrir(b, "2027-01-01T10:00:00", { role: "perso", nom: "Devlin" }, { sombre });

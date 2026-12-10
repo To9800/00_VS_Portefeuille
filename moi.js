@@ -5806,6 +5806,8 @@ function preRemplir(f) {
     if (der && der.frais > 0) { f.frais = saisieNombre(der.frais, 2); f.fraisAuto = true; }
   }
 }
+/** v22.91 : un livret (épargne, hors assurance-vie) */
+function estLivretM(nom) { const e = (((M || {}).ref || {}).enveloppes || []).find(x => x.nom === nom); return !!e && e.perimetre !== "Portefeuille" && e.regime !== "AV"; }
 function formulaire(partiel) {
   const p = partiel || {}, auto = p.auto !== false;
   const f = Object.assign({ type: "Achat", date: DATE_OBLIG.includes(p.type) ? "" : aujourdhuiISO(), env: "", actif: "", qte: "", prix: "", pilote: "", montant: "", frais: "", apport: false, montantApport: "", forcer: null, erreur: "",
@@ -5814,6 +5816,11 @@ function formulaire(partiel) {
   if (!f.date && !DATE_OBLIG.includes(f.type)) f.date = aujourdhuiISO();   // v17.34 : en quittant « Valeur AV » (date vide), on revient à aujourd'hui
   if (f.qte && !("qteTape" in p)) f.qteTape = true;   // Refaire / raccourci : la quantité vient d'une saisie, pas d'un calcul
   if (!f.env) f.env = (auto && envPourType(f.type)) || envParDefaut();
+  { const d31 = (new Date().getFullYear() - 1) + "-12-31";   // v22.91 (Théo) : en janvier, les intérêts d'un livret se datent tout seuls au 31/12 (ils comptent dans la bonne année)
+    if (!f.dateChoisie && new Date().getMonth() === 0) {
+      if (f.type === "Intérêts" && estLivretM(f.env) && f.date === aujourdhuiISO()) f.date = d31;
+      else if (f.date === d31 && !(f.type === "Intérêts" && estLivretM(f.env))) f.date = aujourdhuiISO();
+    } }
   if (!f.pilote) f.pilote = f.qte ? "qte" : "prix";
   if (f.type === "Achat" && !("apport" in p)) f.apport = true;   // cas le plus courant : on vire l'argent puis on achète
   if (auto) preRemplir(f);
@@ -7061,6 +7068,7 @@ function analyser() {
     const jour = new Date(F.date + "T12:00:00").getDay(), env = (r.enveloppes || []).find(e => e.nom === F.env) || {}, ouv = env.ouverture ? String(env.ouverture).slice(0, 10) : "";
     if ((F.type === "Achat" || F.type === "Vente") && (jour === 0 || jour === 6)) msg.push(["warn", "Le " + frDate(F.date) + " est un " + (jour === 0 ? "dimanche" : "samedi") + " : jour sans bourse. Prends la date d'exécution de ton avis."]);
     if ((F.type !== "Solde initial" && joursEntre(F.date, aujourdhuiISO()) > 31) || (ouv && F.date < ouv)) msg.push(["warn", ouv && F.date < ouv ? "Date avant l'ouverture de " + F.env + " (" + frDate(ouv) + ") : c'est bien la bonne ?" : "Ordre ancien : c'est bien la date d'exécution ?"]);
+    if (F.type === "Intérêts" && !F.dateChoisie && F.date === (new Date().getFullYear() - 1) + "-12-31" && estLivretM(F.env)) msg.push(["info", "Date mise au 31/12 : les intérêts d'un livret sont ceux de l'année écoulée, ils comptent ainsi dans la bonne année. Change-la si besoin."]);
     if (!DATE_OBLIG.includes(F.type) && !F.dateChoisie && F.date === aujourdhuiISO() && new Date().getDate() <= 5)
       msg.push(["info", "Exécuté le mois dernier ? Choisis la date de ton avis."]);
     /* v20.53 (P1, Théo 25/11) : un versement daté AVANT le dernier relevé Versus mais saisi APRÈS n'est plus une fausse performance :
@@ -9554,7 +9562,7 @@ function rendreSimple() {
         ? '<p class="ms-note">🏁 <b>Valeur de départ de ' + esc(sel.nom) + '</b> : le montant sur le compte à cette date. Elle se saisit <b>une seule fois</b> et se fige ensuite : après, seuls les versements, retraits et intérêts font bouger le solde.</p>'
         : '<div class="seg" role="group" aria-label="Type de mouvement">' + types.map(t => '<button type="button" data-ms-t="' + t[0] + '" aria-pressed="' + (ETAT_S.type === t[0]) + '">' + t[1] + "</button>").join("") + "</div>") +
       '<div class="rang2"><div class="champ"><label for="ms-montant">' + (depart ? "Valeur de départ (€)" : "Montant (€)") + '</label><input id="ms-montant" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00"></div>' +
-      '<div class="champ"><label for="ms-date">Date</label><input id="ms-date" type="date" value="' + aujourdhuiISO() + '" max="' + aujourdhuiISO() + '"></div></div>' +
+      '<div class="champ"><label for="ms-date">Date</label><input id="ms-date" type="date" value="' + (ETAT_S.type === "Intérêts" && !depart && new Date().getMonth() === 0 ? (new Date().getFullYear() - 1) + "-12-31" : aujourdhuiISO()) + '" max="' + aujourdhuiISO() + '"></div></div>' +   // v22.91 : intérêts en janvier → 31/12
       '<button class="btn acc plein" type="submit" id="ms-envoyer">' + (depart ? "Fixer la valeur de départ" : "Enregistrer") + "</button>" +
       '<p class="info">' + (depart ? "Regarde le montant exact dans ton appli bancaire avant de valider." : (ETAT_S.type === "Intérêts" ? "Les intérêts d'un livret sont ceux de l'année écoulée : saisis-les à la date du 31/12 (même si ta banque les verse le 1er janvier), pour qu'ils comptent dans la bonne année. Ils augmentent ton solde sans compter comme un versement dans tes séries." : ETAT_S.type === "Retrait" ? "Un retrait ne peut pas dépasser le solde du compte à cette date." : "Un versement compte dans ta série de mois avec un versement (Missions).") +
         " Solde actuel : <b>" + eur(solde || 0, 2) + "</b>. Une saisie se supprime pendant " + jm + " jours dans l'historique, puis elle est figée.") + "</p></form>";
@@ -9663,6 +9671,7 @@ window.Moi = {
   _pru() { return { verifs: verifsPru(), cloche: notifications().items.map(x => x.txt), taches: tachesAFaire().filter(t => t.pru).length }; },   // (préparé) : pour les tests
   _lxSans(d) { return lxSans(d ? new Date(d) : undefined); }, _rangerLxSans(dr, d) { return rangerLxSans(dr, d ? new Date(d) : undefined); },
   _lxProgDu(m, d) { const a = M; M = m; try { return lxProgDu(d); } finally { M = a; } },   // v20.54 : pour les tests (faux fichier)
+  _dateInt(env, choisie) { lireCache(); return M ? formulaire(Object.assign({ type: "Intérêts", env, envChoisi: true }, choisie ? { date: choisie, dateChoisie: true } : {})).date : null; },   // v22.91 : pour les tests
   rafraichir(frais) { if (configure()) { rendre(); charger(!!frais); } },
   lienLivrets() { lireCache(); return !!(M && !M.simple && M.lienLivrets === true); },   // 26/11 (Théo) : le fichier sait recopier les livrets du Budget (seulement celui de Théo)
   syncLivrets() {   // 26/11 (Théo) : Réglages › Mon fichier › « 🔗 Synchroniser mes livrets » ; s'il y a eu des changements (ou un doute), Moi se relit

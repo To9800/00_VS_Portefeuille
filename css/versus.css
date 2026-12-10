@@ -604,6 +604,12 @@ button.bt-e { cursor: pointer; color: var(--ink); }
 .gp-piste.gc-arr .gp-t3 { transition: opacity .35s ease calc(var(--r, 0) * .14s); }
 .gp-piste.gc-arr .gp-t3.dec::after { display: none; }
 .gp-piste.en2d.gc-arr .gp-rg { display: block; }
+/* 10/12/2026 (Théo : « les têtes recouvrent les places 1 et 2 ») · carte 2D : têtes un peu plus petites (bulle de 28 px au lieu de 30) ; à l'arrêt, elles se rangent
+   autour des pastilles de place sans en recouvrir aucune (rangerTetes2D) et glissent à leur place ; une tête écartée de sa voiture perd sa pointe */
+.gp-piste.en2d .gp-t3 .av { width: 24px; height: 24px; } .gp-piste.en2d .gp-t3 .av .casque { width: 18px !important; height: 18px !important; }
+.gp-piste.p2-range .gp-t3 { transition: transform .3s ease, opacity .2s; }
+.gp-piste.p2-range .gp-t3.dec::after { display: none; }
+@media (prefers-reduced-motion: reduce) { .gp-piste.p2-range .gp-t3 { transition: none; } }
 @media (prefers-reduced-motion: reduce) { .gp-piste.gc-arr .gp-t3 { transition: none; } .p2-car.ici circle:first-child { animation: none; } }
 .gp-vue { position: absolute; right: 8px; top: 8px; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: rgba(8,10,14,.72); color: #fff; font: 600 11.5px/1.2 var(--f-text); cursor: pointer; }
 /* voiture 3D du showroom */

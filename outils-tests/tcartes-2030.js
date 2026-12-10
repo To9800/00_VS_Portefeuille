@@ -106,7 +106,7 @@ const mesurer = async (p, ms) => { await p.evaluate(() => { const F = window.__f
     const T = sombre ? "sombre · " : "clair · ";
     const { ctx, p, err, charges } = await ouvrir(b, { session: { role: "admin" }, adminOn: true, sombre, capt: true });
     ok(!charges.length && await p.evaluate(() => !window.CARTES_2030), T + "admin, appli ouverte : les cartes 2030 ne sont pas chargées tant qu'on n'ouvre pas l'aperçu", charges);
-    const tuile = await p.evaluate(() => { try { ouvrirReglages("regl-adm"); } catch (e) { } const d = document.querySelector("#adm-apercus") || [...document.querySelectorAll("#regl-adm .adm-pan")].find(x => x.querySelector("[data-ba2030]")); if (d) d.open = true; const t = document.querySelector("#regl-adm [data-ba2030]"); if (t) t.scrollIntoView({ block: "center" }); return t ? t.innerText : ""; });
+    const tuile = await p.evaluate(() => { try { ouvrirReglages("regl-adm"); } catch (e) { } const d = document.querySelector("#adm-apercus") || [...document.querySelectorAll("#regl-adm .adm-pan")].find(x => x.querySelector("[data-ba2030]")); if (d) d.open = true; const t = document.querySelector("#regl-adm [data-ba2030]"), g = t && t.closest("details.adm-groupe"); if (g) g.open = true;   /* v22.71 : la tuile est rangée dans un groupe du calendrier, replié s'il n'est pas en cours */ if (t) t.scrollIntoView({ block: "center" }); return t ? t.innerText : ""; });
     ok(/Cartes 2030/.test(tuile), T + "Réglages › Aperçus : la tuile « 🗺️ Cartes 2030 · les 12 univers »", tuile);
     if (!sombre) await p.screenshot({ path: path.join(OUT, "0-tuile.png") });
     await p.click("#regl-adm [data-ba2030]"); await p.waitForSelector(".c28-gal .cg-scene svg.p2-svg", { timeout: 15000 }); await p.waitForTimeout(1500);

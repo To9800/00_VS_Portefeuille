@@ -5200,3 +5200,8 @@ textarea.sig-mot { resize: vertical; min-height: 64px; font: 400 15px/1.35 var(-
 .mails-l { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 10px; margin: 6px 0; border: 1px solid var(--rule); border-radius: 12px; cursor: pointer; }
 .mails-l > span:nth-child(2) { flex: 1 1 auto; min-width: 0; display: grid; } .mails-l small { color: var(--muted); font-size: 12.5px; }
 .mails-l input { width: 22px; height: 22px; flex: 0 0 auto; accent-color: var(--accent); }
+
+/* 🔴 10/12/2026 (Théo) · à valider aujourd'hui : point rouge sur ⚙️, « N à valider » sur le sous-onglet Échéancier */
+#btn-reglages { position: relative; }
+.regl-pastille { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: #FF5C6C; box-shadow: 0 0 0 2px var(--bg); pointer-events: none; }
+.adm-onglets .adm-badge.rouge { background: #FF5C6C; color: #fff; border-radius: 999px; font: 700 11px/1 var(--f-text); min-width: 18px; padding: 3px 5px; text-align: center; }

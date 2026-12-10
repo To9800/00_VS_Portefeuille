@@ -59,10 +59,10 @@ const decembreReleve = q => paris(q).getTime() >= paris("2026-12-31T19:30").getT
 function donnees(session, q) {
   const dec = decembreReleve(q);
   const personnes = NOMS.map(n => {
-    if (n === "Nicolas") return { nom: n, pct: true, rows: dec ? [ligne(202612, 10000, R_NICOLAS_DEC, 31)] : [] };   // premier investissement le 10/12 : UN seul relevé, celui de décembre
+    if (n === "Nicolas") return { nom: n, pct: true, prive: true, rows: dec ? [ligne(202612, 10000, R_NICOLAS_DEC, 31)] : [] };   // premier investissement le 10/12 : UN seul relevé, celui de décembre
     let v = 10000; const rows = [];
     [202610, 202611, 202612].forEach((k, j) => { if (k === 202612 && !dec) return; v = Math.round(v * (1 + R[n][j])); rows.push(ligne(k, v, R[n][j], k === 202612 ? 31 : 30)); });
-    return { nom: n, pct: true, rows };
+    return { nom: n, pct: true, prive: true, rows };   // comme le serveur (API.js) : tout le monde en %, valeurs à l'échelle, « prive »
   });
   return { ok: true, version: 182, genere: paris(q).toISOString(), majTexte: "", enveloppes: ["Portefeuille", "PEA", "Assurance vie", "CTO", "Crypto"], personnes,
     marche: { indices: ["S&P 500", "Nasdaq-100"], mois: [[202610, 0.009, 0.01], [202611, 0.003, 0.004]].concat(dec ? [[202612, 0.005, 0.006]] : []), resume: [], dateComparaison: null, tauxSansRisque: 0.03, libelleDepuis: "" },
@@ -72,7 +72,7 @@ function donnees(session, q) {
 const cl = (l) => l.map(([nom, score], i) => ({ nom, score, essais: 3 + i }));
 /** l'état de l'Avent (op « etat ») à la date j */
 function avent(j, t, nom) {
-  const jour = j < 20270101 ? j % 100 : 31, cases = Array.from({ length: Math.min(jour, 24) }, (_, i) => i + 1).filter(n => n !== 7);   // Clément a manqué la case 7
+  const jour = j < 20270101 ? j % 100 : 31, cases = Array.from({ length: Math.min(jour - 1, 24) }, (_, i) => i + 1).filter(n => n !== 7);   // la case du jour pas encore ouverte   // Clément a manqué la case 7
   const roi = [["Kévin", 31, 6], ["Clément", 27, 5], ["Théo", 22, 3], ["Devlin", 9, 1], ["Nicolas", 4, 1]].map(([n, pts, or]) => ({ nom: n, pts, or, argent: 1, bronze: 1, jeux: 12, essais: 40 }));
   const r = { ok: true, ouvert: true, repart: 1, aujourdhui: j, maintenant: t, fige: j > 20261224, cases: nom === "Clément" ? cases : cases.concat([7]), mes: {}, nouveaux: [9, 13, 18, 22],
     classements: { cadeaux: cl([["Kévin", 212], ["Théo", 175], ["Clément", 160], ["Devlin", 88], ["Nicolas", 41]]), renne: cl([["Clément", 34], ["Théo", 31], ["Kévin", 27], ["Devlin", 16]]),
@@ -166,13 +166,13 @@ const lire = (p, A) => p.evaluate(A => {
     if (f.img && tout.includes(f.img)) fuites.push(f.quoi + " : image " + f.img); }
   const secretVu = A.secrets.some(s => tout.includes(s));
   const visible = document.body.innerText, euros = (visible.match(/[^\n]{0,40}\d[\d\s  .,]*\s?€[^\n]{0,20}/g) || []).concat((visible.match(/[^\n]{0,30}€[^\n]{0,30}/g) || [])).slice(0, 3);
-  const W = innerWidth, deb = [...document.querySelectorAll("body *")].filter(e => { if (!e.getClientRects().length) return false; const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && (r.right > W + 1 || r.left < -1) && !e.closest(".scroll-x, .jx-car, .pod-tabs, .jxf-mois, .sem-flou, .jx-tabs, .adm-ong, [class*='defil'], .ech-fil, canvas") && getComputedStyle(e).position !== "fixed"; })
-    .map(e => (String(e.className) || e.tagName).slice(0, 40)).slice(0, 5).concat(document.documentElement.scrollWidth > W + 1 ? ["la page défile de côté (" + document.documentElement.scrollWidth + " px)"] : []);
+  const W = innerWidth, deb = [...document.querySelectorAll("body *")].filter(e => { if (!e.getClientRects().length) return false; const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && (r.right > W + 1 || r.left < -1) && !(e.ownerSVGElement) && !e.closest(".scroll-x, .jx-car, .pod-tabs, .jxf-mois, .sem-flou, .jx-tabs, .adm-ong, [class*='defil'], .ech-fil, canvas") && getComputedStyle(e).position !== "fixed" && !(() => { for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) { const ox = getComputedStyle(a).overflowX; if (ox !== "visible") { const ra = a.getBoundingClientRect(); if (ra.right <= W + 1 && ra.left >= -1) return true; } } return false; })(); })
+    .map(e => (e.getAttribute("class") || e.tagName) + " (" + Math.round(e.getBoundingClientRect().left) + "→" + Math.round(e.getBoundingClientRect().right) + ")").map(x => x.slice(0, 60)).slice(0, 5).concat(document.documentElement.scrollWidth > W + 1 ? ["la page défile de côté (" + document.documentElement.scrollWidth + " px)"] : []);
   // recouvrements : deux blocs voisins (même parent, dans le flux) qui se chevauchent, dans la vue visible
   const vue = document.querySelector(".view:not([hidden])"), rec = [];
   if (vue) vue.querySelectorAll("*").forEach(par => { const ch = [...par.children].filter(e => { const s = getComputedStyle(e); return e.getClientRects().length && s.position !== "absolute" && s.position !== "fixed" && s.display !== "inline" && s.float === "none" && e.getBoundingClientRect().height > 8; });
     for (let i = 1; i < ch.length; i++) { const a = ch[i - 1].getBoundingClientRect(), b2 = ch[i].getBoundingClientRect(), dx = Math.min(a.right, b2.right) - Math.max(a.left, b2.left), dy = Math.min(a.bottom, b2.bottom) - Math.max(a.top, b2.top);
-      if (dx > 6 && dy > 6 && rec.length < 4 && !par.closest("svg, .scroll-x, .jx-car, .vp, .pod-tabs")) rec.push((String(ch[i - 1].className) || ch[i - 1].tagName).slice(0, 30) + " ⟂ " + (String(ch[i].className) || ch[i].tagName).slice(0, 30) + " (" + Math.round(dy) + " px)"); } });
+      if (dx > 6 && dy > 6 && rec.length < 4 && !par.closest("svg, .scroll-x, .jx-car, .vp, .pod-tabs")) rec.push((ch[i - 1].getAttribute("class") || ch[i - 1].tagName).slice(0, 30) + " ⟂ " + (ch[i].getAttribute("class") || ch[i].tagName).slice(0, 30) + " (" + Math.round(dy) + " px)"); } });
   // la barre du bas recouvre-t-elle le dernier bouton de la page une fois tout en bas ? (contrôlé à part : capture)
   return { fuites, secretVu, euros, deb, rec, vue: vue ? vue.id : "" };
 }, A);
@@ -191,7 +191,7 @@ function interdits(j, CAT) {
 async function capt(p, nom, haut) {
   const f = path.join(DOSSIER, nom + ".png");
   if (!haut) { await p.screenshot({ path: f }); return nom + ".png"; }
-  const h = await p.evaluate(() => { const v = document.querySelector(".view:not([hidden])"); return v ? Math.min(2400, Math.max(844, Math.round(v.getBoundingClientRect().bottom + scrollY - scrollY))) : 844; });
+  const h = await p.evaluate(() => { const v = document.querySelector(".view:not([hidden])"); if (!v) return 844; let m = 0; v.querySelectorAll("*").forEach(e => { if (e.getClientRects().length && !e.ownerSVGElement) { const r = e.getBoundingClientRect(); if (r.height > 2) m = Math.max(m, r.bottom + scrollY); } }); return Math.min(2600, Math.max(844, Math.round(m + 24))); });
   if (h <= 844) { await p.screenshot({ path: f }); return nom + ".png"; }
   await p.evaluate(() => { const st = document.createElement("style"); st.id = "t-cap"; st.textContent = ".tabbar, #btn-saisie { visibility: hidden !important; }"; document.head.appendChild(st); });
   await p.screenshot({ path: f, fullPage: true, clip: { x: 0, y: 0, width: 390, height: h } });
@@ -354,13 +354,15 @@ async function etatJeu(p) {
     /* ===== B · l'admin « Le réel » à la date (ce que Théo voit, il joue aussi) ===== */
     { const role = "admin · Le réel";
       const { ctx, p, err } = await ouvrir(b, { quand, session: ADMIN, admin: true, ls: { "versus.apercuSaison": "0" } });
-      let n = 0; for (let i = 0; i < 8; i++) { const f = await fenetres(p); if (!f.length) break; if (i === 0) caps(role, await capt(p, tag + "-admin-fenetre1"), "Admin : 1re fenêtre à l'ouverture", "La même que pour les joueurs"); await fermerFenetre(p); await p.waitForTimeout(2600); n++; }
+      const adm = []; try { for (let i = 0; i < 8; i++) { const f = await fenetres(p); if (!f.length) break; adm.push(f[f.length - 1].t.slice(0, 120)); if (i === 0) caps(role, await capt(p, tag + "-admin-fenetre1"), "Admin : 1re fenêtre à l'ouverture", "La même que pour les joueurs"); const how = await fermerFenetre(p); adm.push("→ " + how); await p.waitForTimeout(2600); } } catch (e) { L(role, false, "fermer les fenêtres de l'admin sans casser la page", { adm, err: e.message.slice(0, 160) }); }
+      r.fenetresAdmin = adm;
+      if (p.isClosed()) { await ctx.close().catch(() => {}); } else {
       await vers(p, "trophees", "jeux", "jouer"); await p.evaluate(s => document.querySelectorAll(s).forEach(x => x.remove()), ".nv-bulle, .bulle-portrait");
       const e = await lire(p, { interdits: [], secrets: [] });
       L(role, !e.deb.length, "Jeux › Jouer : rien ne déborde", e.deb); L(role, !e.euros.length, "aucun montant en €", e.euros);
       caps(role, await capt(p, tag + "-admin-jeux-jouer", true), "Admin (Le réel) : 🎮 Jeux › Jouer", "Comme le joueur, plus les outils admin éventuels");
       L(role, !err.length, "0 erreur JS", err.slice(0, 4));
-      await ctx.close(); }
+      await ctx.close(); } }
 
     /* ===== C · l'admin en « Vue joueur » à la date (📅 Date par date), vraie horloge du 10/12/2026 ===== */
     { const role = "admin · Vue joueur";

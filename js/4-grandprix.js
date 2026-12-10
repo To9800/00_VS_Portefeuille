@@ -733,7 +733,8 @@ function podiumCache() { return Date.now() < CHAUFFE_OUVRE && !apercuSaison(); }
 function majRappels() {
   VUES_RAPPEL.forEach(id => assurerRappel(document.getElementById(id)));
   if (typeof majBandeauReleve === "function") majBandeauReleve();
-  if (typeof majBadgeValider === "function") try { majBadgeValider(); } catch (e) { }   // 🔴 à valider aujourd'hui (admin, js/admin-echeancier.js)   // 📋 ton relevé du mois, corrigeable (js/7-bilan.js)
+  if (typeof majBadgeValider === "function") try { majBadgeValider(); } catch (e) { }
+  if (typeof sigCorriges === "function") setTimeout(() => { try { sigCorriges(); } catch (e) { } }, 1500);   // ✅ ton souci signalé est corrigé (js/signaler.js)   // 🔴 à valider aujourd'hui (admin, js/admin-echeancier.js)   // 📋 ton relevé du mois, corrigeable (js/7-bilan.js)
   { const vt = document.getElementById("v-trophees"); if (vt) setTimeout(() => assurerRappelPortrait(vt), 0); }   // v20.2 : aussi dans le Podium
   const t = document.querySelector('.onglet[data-vue="trophees"]'); if (!t) return;
   let p = t.querySelector(".pastille-nav"); const r = rappelCartes();

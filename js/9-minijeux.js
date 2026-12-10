@@ -11,7 +11,9 @@ const MJ_DEBUT = new Date(2027, 0, 1);
 const MJ_MOIS_NOMS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 /** objets d'écurie gagnés par un mini-jeu : « emplacement.id » → mois (aaaamm) ; l'objet reste caché tant que son mois n'a pas commencé */
 const MJ_OBJETS = { "plaque.epice": 202701, "plaque.voliere": 202702, "plaque.cheshire": 202703, "plaque.precieux": 202704, "plaque.eywa": 202705, "plaque.kyber": 202706, "plaque.toquedor": 202707, "plaque.joyce": 202708, "plaque.ithaque": 202709, "plaque.chocolat": 202710, "plaque.bataillon": 202711 };
-// décembre (Multivers) : « plaque.multivers »: 202712, émail déjà dessiné (js/plaques-email.js) ; à brancher avec le mini-jeu (pas avant : la plaque serait proposée sans jeu pour la gagner).
+// décembre 2027 : PAS de grand jeu (Théo, 05/12/2026 : la guerre des Failles à la place) ; « plaque.multivers » (émail dessiné, js/plaques-email.js) n'est donc jamais branchée.
+/** les mois de 2027 SANS grand jeu (Théo, 05/12/2026) : ce qu'il y a à la place ; le serveur n'en a pas non plus (MiniJeux.js, VS_MJ_DECEMBRE = 'aucun') */
+const MJ_SANS_GRAND = { 202712: "la guerre des Failles" };
 
 /* vitesse (26/11) : la demande part dès l'ouverture de l'appli (copie du classement à l'écran), en même temps que le classement, sans attendre sa réponse */
 function mjOuvert() { return Date.now() + (typeof AVENT_DECAL === "number" ? AVENT_DECAL : 0) >= MJ_DEBUT.getTime() && typeof SOURCE !== "undefined" && (SOURCE === "api" || SOURCE === "cache") && typeof D !== "undefined" && !!D && !simulation(); }
@@ -817,7 +819,8 @@ function prechargerApercuMJAdmin() { if (MJ_AP.pre || !apercuAutorise()) return;
 function gjListe() {
   if (typeof ADM_MJ === "undefined") return [];
   return ADM_MJ.map((m, i) => { const k = 202701 + i, g = typeof AW_GROS !== "undefined" && AW_GROS[k];
-    return { mois: k, ico: m[0], nom: g ? g[1] : i === 9 ? "Le ticket d'or" : "", pret: !!m[3], visible: typeof apercuVisible !== "function" || apercuVisible("mj" + (i + 1)), ticket: i === 9 && !g }; });
+    const sans = MJ_SANS_GRAND[k];   // 🌀 décembre 2027 : pas de grand jeu, les Failles à la place
+    return { mois: k, ico: sans ? "🌀" : m[0], nom: sans ? "pas de grand jeu : " + sans : g ? g[1] : i === 9 ? "Le ticket d'or" : "", pret: !sans && !!m[3], sans: !!sans, visible: typeof apercuVisible !== "function" || apercuVisible("mj" + (i + 1)), ticket: i === 9 && !g }; });
 }
 const GJ_OV = ".ver-ov, .hib-ov, .cq-ov, .an-ov, .mt-ov, .cr-ov, .cf-ov, .fu-ov, .tr-ov, .cho-ov, .grp-ov";   // les grands jeux en plein écran (js/12-ver.js … js/16-montagnes.js, js/26-croiseur.js, js/27-coup-de-feu.js, js/28-fuite.js, js/29-traversee.js, js/29-chocolaterie.js, js/31-grappin.js)
 const GJ_BADGE = "👁️ Aperçu · rien n'est envoyé";
@@ -841,7 +844,7 @@ function apercuMJ(mois) {
       return '<button type="button" class="gj-t ' + (pret ? "pret" : "avenir") + '" data-mj-m="' + x.mois + '"' + (pret ? "" : ' aria-disabled="true"') + ">" +
         (img ? '<span class="gj-img" aria-hidden="true"><img src="' + esc(img) + '" alt="" decoding="async"></span>' : '<span class="gj-img gj-ico" aria-hidden="true">' + esc(x.ico) + "</span>") +
         '<span class="gj-tx"><b>' + esc(cap(MOIS_L[x.mois % 100 - 1])) + "</b><small>" + esc(x.nom || "le grand jeu") + "</small></span>" +
-        '<em class="gj-etat">' + (pret ? "▶ prêt" : x.pret ? "sorti" : "à venir") + "</em></button>"; }).join("");
+        '<em class="gj-etat">' + (pret ? "▶ prêt" : x.sans ? "—" : x.pret ? "sorti" : "à venir") + "</em></button>"; }).join("");
     o.innerHTML = page(tete("🎮 Aperçu · Grands jeux", "Fermer"), badge + '<p class="info gj-aide">Touche un mois prêt : son grand jeu s\'ouvre tel qu\'un joueur le verra le 1<sup>er</sup> du mois, la carte puis le jeu en plein écran.</p><div class="gj-liste">' + tuiles + "</div>");
   };
   /* un mois : sa carte (comme le joueur le jour J), puis le jeu */

@@ -425,8 +425,8 @@ function couleurDouble(nom) {
 let FA_ROI_JOUEURS = false;
 function faRoiOuvert() { try { return FA_ROI_JOUEURS === true || (adminActif() && !vueJoueur()); } catch (e) { return false; } }
 /** 🎖️ (Théo, 09/12/2026) les récompenses de la guerre des Failles dans 🎮 Jeux › 🎖️ Butin › 🎁 Objets (jxObjetsFailles, js/18-jeux.js) : pour l'admin
- *  (hors « vue joueur ») tout de suite, en aperçu ; pour les joueurs quand les Failles leur sont ouvertes (FA_JOUEURS de js/29-failles.js, chargé à la
- *  demande) et à partir du 1/12/2027. Le roi garde son propre verrou en plus (faRoiOuvert). */
+ *  (hors « vue joueur ») tout de suite, en aperçu ; pour les joueurs quand les Failles leur sont ouvertes (FA_JOUEURS de js/34-failles-entree.js, chargé
+ *  au démarrage) et à partir du 1/12/2027. Le roi garde son propre verrou en plus (faRoiOuvert). */
 function faButinVisible() { try { return (adminActif() && !vueJoueur()) || (typeof FA_JOUEURS !== "undefined" && FA_JOUEURS === true && aujNum() >= 20271201); } catch (e) { return false; } }
 ITEMS.plaque.roifailles27 = "Roi des Failles 2027"; ITEMS.livree.roifailles = "Roi des Failles";
 const GAINS_ROI_FA = [["plaque", "roifailles27"], ["livree", "roifailles"]], FA_ROI_ACC = "fracturee";

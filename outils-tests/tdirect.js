@@ -23,7 +23,7 @@ const SIG = { "Théo": 0.0731, "Kévin": 0.0642, "Clément": 0.0553 };
 function donnees(jusqua, o) {
   o = o || {};
   const personnes = NOMS.map((n, i) => {
-    if (n === "Nicolas") return { nom: n, rows: jusqua >= 202612 ? [ligne(202612, 900, 0)].concat(jusqua >= 202701 ? [ligne(202701, 950, 0.01)] : []) : [] };   // ouvert en décembre : pas au classement de la chauffe
+    if (n === "Nicolas") return { nom: n, rows: jusqua >= 202612 ? [ligne(202612, 900, 0)].concat(jusqua >= 202701 ? [ligne(202701, 950, 0.01)] : []) : [] };   // investi en décembre : classé à la chauffe dès ce mois-là (Théo, 10/12/2026)
     const rows = [ligne(202610, 1000 + i, 0.01)]; let v = 1000 + i;
     [202611, 202612, 202701].forEach((k, j) => { if (k <= jusqua) { v = Math.round(v * (1 + R[n][j])); rows.push(ligne(k, v, R[n][j])); } });
     if (o.sig) rows.push(n === "Devlin" ? vide(202702) : ligne(202702, v + 70, SIG[n]));
@@ -93,11 +93,11 @@ const horsDessin = p => p.evaluate(() => { const sc = document.querySelector("#g
   ok(serie.every((f, k) => !k || f >= serie[k - 1] - 1e-12), "jamais de recul : avance non décroissante du 1er au 28 (S&P +7 % puis −12 %) " + serie.map(f => f.toFixed(2)).join(" "));
   ok(serie[27] === 1 && serie[26] < 1, "ligne d'arrivée le dernier jour (28/02 = 1 tour), pas avant");
   ok(apres.fini && apres.f === 1, "mois fini, résultats pas connus : le peloton attend sur la ligne");
-  // 3. janvier 2027 : ordre du tour de chauffe, Nicolas (absent de la chauffe) derrière
+  // 3. janvier 2027 : ordre du tour de chauffe (Nicolas, investi en décembre, y est classé : Théo, 10/12/2026)
   const J = await ouvrir(b, "2027-01-10T12:00:00", donnees(202612, { kSP: 202701, sp: up }), { vu: 0 }); await J.p.waitForTimeout(4200);
   const eJ = await etat(J.p), chauffe = await J.p.evaluate(() => championnat(2026).classement), txtJ = await J.p.evaluate(() => document.body.innerText);
   await J.p.screenshot({ path: DOSSIER + "/direct-janvier.png" }); errs.push(...J.err); await J.ctx.close();
-  ok(eJ.dir && eJ.kGP === 202701 && JSON.stringify(eJ.ordre) === JSON.stringify(chauffe.concat(["Nicolas"])), "janvier 2027 : ordre du tour de chauffe " + JSON.stringify(chauffe) + " puis Nicolas (absent) → " + JSON.stringify(eJ.ordre));
+  ok(eJ.dir && eJ.kGP === 202701 && chauffe.includes("Nicolas") && JSON.stringify(eJ.ordre) === JSON.stringify(chauffe), "janvier 2027 : ordre du tour de chauffe, Nicolas compris " + JSON.stringify(chauffe) + " → " + JSON.stringify(eJ.ordre));
   ok(/l'ordre du tour de chauffe de décembre/.test(txtJ), "janvier : la page le dit (« l'ordre du tour de chauffe de décembre »)");
   // 4. décembre 2026 (chauffe) : ordre de novembre, en direct
   const Dc = await ouvrir(b, "2026-12-10T12:00:00", donnees(202611, { kSP: 202612, sp: up }), { vu: 0 }); await Dc.p.waitForTimeout(4200);

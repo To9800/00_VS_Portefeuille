@@ -29,6 +29,11 @@ const ORI_PARCOURS = { orientation: { circuit: "abudhabi", caseAvent: 9, n: 6, n
 const ORI_VOIR = 46, ORI_NUM = 38, ORI_GAP_MIN = 2;   // mètres du décor (distance caméra / recul, comme le trésor) ; secondes entre deux balises (le serveur vérifie la même chose)
 /* balises d'EXEMPLE (aperçu admin et tests) : inventées, différentes des vraies (qui restent sur le serveur) */
 const ORI_EXEMPLE = { abudhabi: [[180, 1.5, 300], [400, 1.5, 215], [560, 1.5, 330], [350, 1.5, 455], [262, 1.5, 205], [470, 1.5, 430]] };
+/** le dessin d'une balise (carré blanc et orange, comme en vraie course d'orientation) : sur la carte ET dans la règle (Théo, 10/12/2026 : Nico ne savait pas à quoi ça ressemble) */
+const ORI_BALISE_SVG = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-8 -8H8V8H-8Z" fill="#FFFFFF" stroke="#7A2E05" stroke-width="1.2"/><path d="M-8 -8L8 8V-8Z" fill="#FF6A13"/><path d="M-8 -8H8V8H-8Z" fill="none" stroke="#7A2E05" stroke-width="1.2"/></svg>';
+/** « voici une balise » : le dessin, le numéro qui apparaît tout près, et comment incliner la vue */
+function oriVoici() { return '<div class="ori-voici"><span class="ori-voici-b">' + ORI_BALISE_SVG + '<i>3</i></span><p><b>Voici une balise</b> : un petit carré blanc et orange. Son numéro apparaît au-dessus quand tu es tout près. ' +
+  'Pour voir de côté : zoome (la vue se penche toute seule), ou glisse deux doigts ensemble vers le haut ou le bas.</p></div>'; }
 let ORI = null;   // la course en cours : { jeu, circuit, b: [[x,y,z]…], k (prochaine, 0 = n°1), passes: [s…], t0 (ms, horloge de l'appareil), jeton, essai, fin, vus: [] }
 
 /** 09/12 (Théo) : un temps affiché (classement, case, arrivée) uniquement à la seconde, même à égalité de seconde
@@ -57,7 +62,7 @@ function htmlCaseOrientation(c) {
   const fini = typeof g === "number", refus = !fini && cours && cours.fin && cours.envoye && cours.refus, attente = !fini && !refus && cours && cours.fin;   // arrivé, mais le temps n'est pas encore parti (réseau)
   const bouton = fini || refus ? "" : attente ? '<button class="btn acc" type="button" data-ori-renvoyer>📤 Envoyer mon temps</button>' :
     '<button class="btn acc" type="button" data-ori-partir>' + (essai ? "🧭 Partir (essai)" : cours ? "🧭 Reprendre ma course (le chrono tourne)" : "🧭 Partir (une seule fois)") + "</button>";
-  return '<p class="ori-une">⚠️ Une seule tentative</p><p class="av-t ori-regle">' + esc(oriAide(c.jeu)) + "</p>" +
+  return '<p class="ori-une">⚠️ Une seule tentative</p><p class="av-t ori-regle">' + esc(oriAide(c.jeu)) + "</p>" + oriVoici() +
     '<p class="ori-rec">' + (fini ? "✅ Course courue : <b>" + esc(avFmt(J, g)) + "</b>" : refus ? "❌ Ton temps (" + esc(oriDuree(cours.s)) + ") a été refusé : " + esc(cours.refus) : attente ? "🏁 Arrivé en <b>" + esc(oriDuree(cours.s)) + "</b>, mais ton temps n'est pas encore parti." :
       cours ? "⏱️ Ta course est lancée : le chrono tourne, reprends-la vite !" : "Tu n'as pas encore couru : prends ton temps avant de partir.") + "</p>" +
     (bouton ? '<div class="btn-row ori-go">' + bouton + "</div>" : "") +
@@ -281,7 +286,7 @@ function poserOrientationDOM() {
     const P = ORI_PARCOURS[ORI.jeu];
     pi.insertAdjacentHTML("beforeend", '<div class="ori-dep" role="dialog" aria-label="Départ de la course d\'orientation"><b class="ori-dep-t">🧭 ' + esc(P.nom) + "</b>" +
       (ORI.reprise ? "<p>⏱️ <b>Ta course est déjà lancée : le chrono tourne depuis ton départ.</b> Touche ▶ pour reprendre là où tu en étais.</p>"
-        : "<p>" + P.n + " balises à trouver dans l'ordre. Elles n'apparaissent qu'après le départ, et seulement de près. Glisse pour tourner, pince pour zoomer.</p>" +
+        : "<p>" + P.n + " balises à trouver dans l'ordre. Elles n'apparaissent qu'après le départ, et seulement de près. Glisse pour tourner, pince pour zoomer.</p>" + oriVoici() +
           '<p class="ori-dep-c">⏱️ Le chrono part quand tu touches le gros <b>▶ Partir</b>. ⏸\uFE0F Pause : ' + ORI_PAUSES + " fois, " + Math.round(ORI_PAUSE_S / 60) + " min en tout, carte cachée.</p>" +
           "<p>💡 Bloqué ? Au bout d'1 minute, une zone s'allume sur la carte.</p>") +
       (ORI.essai ? '<p class="ori-dep-ap">👁️ Essai : ' + (ORI.apercu ? "balises d'exemple, " : "") + "rien n'est envoyé.</p>" : "") +
@@ -299,7 +304,7 @@ function poserOrientationDOM() {
     '<button class="ori-x" type="button" aria-label="Quitter la carte (le chrono continue)">✕</button>' + (ORI.essai ? '<small class="ori-ap">👁️ ' + (ORI.apercu ? "aperçu" : "essai") + "</small>" : "") + "</div>" +
     '<svg class="ori-zone" aria-hidden="true" style="display:none"><path class="ori-z1"/><path class="ori-z2"/></svg><div class="ori-ind" role="status" aria-live="polite" hidden></div>' +
     ORI.b.map((p, i) => '<button class="ori-b' + (i < ORI.k ? " pris" : "") + '" type="button" data-ori="' + i + '" tabindex="-1" aria-label="Balise n°' + (i + 1) + '">' +
-      '<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-8 -8H8V8H-8Z" fill="#FFFFFF" stroke="#7A2E05" stroke-width="1.2"/><path d="M-8 -8L8 8V-8Z" fill="#FF6A13"/><path d="M-8 -8H8V8H-8Z" fill="none" stroke="#7A2E05" stroke-width="1.2"/></svg>' +
+      ORI_BALISE_SVG +
       '<span class="ori-n">' + (i + 1) + "</span></button>").join(""));
   pi.querySelector(".ori-x").addEventListener("click", ev => { ev.stopPropagation(); abandonnerOrientation(); });
   pi.querySelector(".ori-p").addEventListener("click", ev => { ev.stopPropagation(); pauseOrientation(); });

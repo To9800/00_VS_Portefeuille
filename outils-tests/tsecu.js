@@ -1,7 +1,7 @@
 /* Test v20.40 · double sécurité des aperçus admin : un joueur (pas admin) ne voit jamais la barre admin ni un aperçu,
    aux dates clés 3/12, 20/12, 31/12, 1/1, même en forçant (réglages copiés d'un appareil admin, appels directs).
    v21.65 · le bloc 🛠️ Admin des Réglages : un joueur n'en a AUCUNE trace dans la page, même en forçant l'ouverture des Réglages ;
-   chaque aperçu admin apparaît puis disparaît à sa date (2/12/2026, 1/1, 1/2, 1/10 et 1/11/2027), le ticket d'or reste jusqu'en octobre.
+   chaque aperçu admin apparaît puis disparaît à sa date (2/12/2026, 1/1, 1/2, 1/10 et 1/11/2027), octobre est la chaîne de la chocolaterie (le ticket d'or a quitté les aperçus le 08/12).
    Témoin : l'admin, mode admin allumé, les voit. Fausses données ; serveur local ouvert (python3 -m http.server 8771, ou PORT=…). */
 const { chromium } = require("playwright");
 const PORT = process.env.PORT || 8771;
@@ -51,13 +51,13 @@ async function voir(b, session, quand, force) {
   const c = await voir(b, { role: "admin" }, "2026-11-25T10:00:00", false);
   ok(!c.barre && !c.circuits && !c.accessoires && !c.apercus.length, "admin, mode admin éteint : ni barre ni aperçu (comme un joueur) ; le bloc ne garde que la gestion " + JSON.stringify(c));
   /* v21.65 · chaque aperçu à sa date (heure vraie) */
-  const tous = ["mj1", "mj2", "mj3", "mj4", "mj5", "mj6", "mj7", "mj8", "mj9", "mj11", "mj12", "ticket", "circuits", "rideau", "coupe", "acc"];
+  const tous = ["mj1", "mj2", "mj3", "mj4", "mj5", "mj6", "mj7", "mj8", "mj9", "mj10", "mj11", "mj12", "circuits", "rideau", "coupe", "acc"];
   const attendu = {
     "2026-12-02T10:00:00": tous.concat(["avent", "tresor"]),
     "2027-01-01T10:00:00": tous.concat(["tresor"]),
-    "2027-02-01T10:00:00": ["mj2", "mj3", "mj4", "mj5", "mj6", "mj7", "mj8", "mj9", "mj11", "mj12", "ticket", "tresor"],
-    "2027-10-01T10:00:00": ["mj11", "mj12", "ticket", "tresor"],
-    "2027-10-31T10:00:00": ["mj11", "mj12", "ticket", "tresor"],
+    "2027-02-01T10:00:00": ["mj2", "mj3", "mj4", "mj5", "mj6", "mj7", "mj8", "mj9", "mj10", "mj11", "mj12", "tresor"],
+    "2027-10-01T10:00:00": ["mj10", "mj11", "mj12", "tresor"],
+    "2027-10-31T10:00:00": ["mj10", "mj11", "mj12", "tresor"],
     "2027-11-01T10:00:00": ["mj11", "mj12", "tresor"] };
   for (const q of Object.keys(attendu)) {
     const x = await voir(b, { role: "admin" }, q, true), d = q.slice(0, 10), vu = x.apercus.slice().sort().join(), voulu = attendu[q].slice().sort().join();

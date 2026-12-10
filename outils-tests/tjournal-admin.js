@@ -1,8 +1,8 @@
-/* Test (05/12/2026) · 📜 le Journal de l'admin (js/journal.js), 🧹 la jauge du serveur (Réglages › 🩺 Santé) et ⏩ « Voir l'appli au… ».
-   Fausses données uniquement ; le serveur (https://script.google.com/**) est intercepté.
-   Vérifie : la rubrique est là pour l'admin, jamais pour un joueur (ni dans la page, ni demandée au serveur) ; « Bientôt » suit le calendrier
-   (fouille du 16, grand jeu du 1er, annonce du 20, fin de manche) ; ⚠️ l'alerte de préparation se déclenche sur un faux jeu incomplet dans
-   les 30 jours, pas au-delà ; js/preparation.js est à jour ; ⏩ Voir l'appli au 16 : bandeau « 👁️ Aperçu au … · rien n'est enregistré »
+/* Test (05/12/2026, revu le 10/12/2026) · 📜 « Ce qui s'est passé » (js/journal.js, le PASSÉ seulement, tout en bas de 🗓️ Échéancier), 🧹 la jauge du serveur
+   (Réglages › 🩺 Santé) et ⏩ Voir (depuis une ligne de l'échéancier). Fausses données uniquement ; le serveur (https://script.google.com/**) est intercepté.
+   Vérifie : la rubrique est là pour l'admin, jamais pour un joueur (ni dans la page, ni demandée au serveur) ; elle ne montre plus l'avenir (ni « Bientôt »,
+   ni ⏩, ni alerte) ; ⚠️ la préparation (dans 🚧 Chantiers de l'échéancier) se déclenche sur un faux jeu incomplet dans
+   les 30 jours, pas au-delà ; js/preparation.js est à jour ; ⏩ Voir du 16 : bandeau « 👁️ Aperçu au … · rien n'est enregistré »
    et AUCUNE écriture envoyée au serveur ; la jauge (%, familles, boutons) ; aucun montant ; rien ne déborde à 390 px, clair et sombre ; 0 erreur JS.
    Lancer depuis la racine : python3 -m http.server 8885 &  puis  PORT=8885 node outils-tests/tjournal-admin.js   (CAPTURES=dossier pour les images) */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os"), { execFileSync } = require("child_process");
@@ -52,27 +52,28 @@ let ko = 0; const ok = (c, t, d) => { console.log((c ? "OUI " : "NON ") + t + (c
     const { ctx, p, err, posts } = await page(b, { session: { role: "admin" }, adminOn: true, sombre });
     const th = sombre ? "sombre" : "clair";
     await ouvrirReglages(p); await p.waitForTimeout(300);
-    ok(await ouvrirRub(p, "journal"), th + " · admin : la rubrique 📜 Journal est dans Réglages, sous 🩺 Santé");
+    await p.waitForFunction(() => typeof echOuvrir === "function" && document.querySelector("#ech-zone .ech-cal"), null, { timeout: 8000 }).catch(() => {});
+    ok(await ouvrirRub(p, "journal"), th + " · admin : la rubrique 📜 « Ce qui s'est passé » est dans Réglages › Admin");
     await p.waitForTimeout(1800);
-    const j = await p.evaluate(() => { const z = document.getElementById("jn-zone"); return { t: z.innerText, voir: [...z.querySelectorAll("[data-djour]")].map(x => x.dataset.djour), ordre: [...document.querySelectorAll("#regl-adm details.adm-rub")].map(d => d.dataset.rub) }; });
-    ok(j.ordre.includes("sante") && j.ordre.indexOf("journal") === j.ordre.indexOf("sante") + 1, th + " · 📜 Journal dans le sous-onglet 🩺 Santé, juste après la santé", j.ordre);
-    ok(/La fouille de décembre/.test(j.t) && /Chevaucher le ver/.test(j.t) && /Annonce des jeux de janvier 2027/.test(j.t) && /Dernier jour de la manche de décembre 2026/.test(j.t) && /Début de la saison 2027/.test(j.t),
-      th + " · 🔜 Bientôt : fouille du 16/12, annonce du 20, fin de manche, 1/1 (saison 2027, grand jeu du ver)", j.t.slice(0, 600));
+    const j = await p.evaluate(() => { const z = document.getElementById("jn-zone"), jn = document.getElementById("adm-journal"); return { t: z.innerText, voir: z.querySelectorAll("[data-djour], input").length,
+      pan: (jn.closest(".adm-pan") || {}).id, apres: !!(document.getElementById("ech-zone").compareDocumentPosition(jn) & Node.DOCUMENT_POSITION_FOLLOWING), titre: jn.querySelector("summary").innerText, e: document.getElementById("ech-zone").innerText }; });
+    ok(j.pan === "adm-echeancier" && j.apres && /Ce qui s'est passé/i.test(j.titre), th + " · 📜 « Ce qui s'est passé » tout en bas du sous-onglet 🗓️ Échéancier", { pan: j.pan, titre: j.titre });
+    ok(!/Bientôt|Voir l'appli au|prochains jours/.test(j.t) && !j.voir, th + " · le passé seulement : ni 🔜 Bientôt, ni ⏩, ni date, ni alerte", j.t.slice(0, 300));
     // 📧 « M'envoyer le résumé maintenant » : une seule demande au serveur (journal, op mailExemple), message de confirmation
     const avantMail = posts.length;
     await p.evaluate(() => { const x = document.querySelector("#jn-zone [data-jn-mail]"); if (x) x.click(); }); await p.waitForTimeout(600);
     const pm = posts.slice(avantMail).filter(c => c.action === "journal" && c.op === "mailExemple"), tm = await p.evaluate(() => document.getElementById("jn-zone").innerText);
     ok(pm.length === 1 && /Résumé envoyé/.test(tm) && /Chaque lundi vers 9 h/.test(tm), th + " · 📧 « M'envoyer le résumé maintenant » demande le mail exemple au serveur et le confirme", { n: pm.length, t: (tm.match(/📧[^\n]*|✉️[^\n]*/g) || []) });
-    ok(/✅ Les jeux des 30 prochains jours sont prêts/.test(j.t), th + " · le 5/12 : aucun jeu des 30 jours n'est incomplet (✅)");
-    ok(/V145/.test(j.t) && /12 %/.test(j.t) && /2 soucis/.test(j.t) && /serveur V145 en ligne/.test(j.t), th + " · 🖥️ le serveur : version, remplissage, mouchard, événements du journal", j.t.slice(-500));
-    ok(j.voir.includes("2026-12-16") && j.voir.includes("2027-01-01"), th + " · chaque événement à venir a son ⏩ Voir", j.voir);
+    ok(/✅ Les jeux des 30 prochains jours sont prêts/.test(j.e), th + " · le 5/12 : aucun jeu des 30 jours n'est incomplet (✅ en tête de l'échéancier)");
+    ok(/V145/.test(j.t) && /12 %/.test(j.t) && /prochain : 2027-01-08/.test(j.t) && /2 soucis/.test(j.t) && /serveur V145 en ligne/.test(j.t), th + " · 🖥️ le serveur : version, remplissage, prochain rangement, mouchard, événements du journal", j.t.slice(-500));
     ok(!/€|\d\s?\d{3},\d{2}/.test(j.t), th + " · aucun montant dans le journal");
-    // ⚠️ un faux jeu incomplet dans 10 jours (et un autre à 40 jours : hors alerte)
-    await p.evaluate(() => { PREPA.jeux.push({ d: 20261215, type: "petit", id: "faux", ico: "❓", nom: "Le faux jeu", manque: ["image", "copie serveur", "test"] }, { d: 20270114, type: "petit", id: "loin", ico: "❓", nom: "Le jeu lointain", manque: ["image"] }); jnRendre(); });
-    const a = await p.evaluate(() => { const x = document.querySelector("#jn-zone .jn-alerte"); return x ? x.innerText : ""; });
-    ok(/1 jeu pas prêt/.test(a) && /Le faux jeu/.test(a) && /image, copie serveur, test/.test(a) && !/lointain/.test(a), th + " · ⚠️ alerte : le faux jeu incomplet du 15/12 est signalé (image, copie serveur, test), pas celui à 40 jours", a);
+    // ⚠️ un faux jeu incomplet dans 10 jours (et un autre à 40 jours : hors alerte) : dans 🚧 Chantiers de l'échéancier
+    await p.evaluate(() => { PREPA.jeux.push({ d: 20261215, type: "petit", id: "faux", ico: "❓", nom: "Le faux jeu", manque: ["image", "copie serveur", "test"] }, { d: 20270114, type: "petit", id: "loin", ico: "❓", nom: "Le jeu lointain", manque: ["image"] }); echRendre(); });
+    const a = await p.evaluate(() => { const x = document.querySelector("#ech-zone .ech-chantiers"); return x ? x.textContent : ""; });
+    ok(/1 jeu des 30 prochains jours pas prêt/.test(a) && /Petit jeu de décembre 2026/.test(a) && /image, copie serveur, test/.test(a) && !/lointain|faux jeu/i.test(a), th + " · ⚠️ préparation (🚧 Chantiers) : le faux jeu incomplet du 15/12 est signalé (image, copie serveur, test), sans son nom, pas celui à 40 jours", a.slice(0, 300));
+    await p.evaluate(() => { PREPA.jeux.splice(-2, 2); echRendre(); });
     ok(!(await debord(p)).length, th + " · rien ne déborde à 390 px", await debord(p));
-    await p.evaluate(() => { const z = document.getElementById("jn-zone"); z.scrollIntoView({ block: "start" }); document.querySelector("#reglages .panel, #reglages") && 0; });
+    await p.evaluate(() => { const z = document.getElementById("jn-zone"); z.scrollIntoView({ block: "start" }); });
     await p.screenshot({ path: path.join(DOSSIER, "journal-" + th + ".png"), fullPage: false });
     // 🧹 la jauge (🩺 Santé)
     await ouvrirRub(p, "sante"); await p.evaluate(() => document.getElementById("liaison-rangement").click()); await p.waitForTimeout(600);
@@ -83,12 +84,12 @@ let ko = 0; const ok = (c, t, d) => { console.log((c ? "OUI " : "NON ") + t + (c
     await p.screenshot({ path: path.join(DOSSIER, "jauge-" + th + ".png"), fullPage: false });
     ok(!(await debord(p)).length, th + " · jauge : rien ne déborde", await debord(p));
     // ⏩ Voir l'appli au 16/12 : bandeau, puis AUCUNE écriture
-    await ouvrirRub(p, "journal");
-    await p.evaluate(() => { const x = document.querySelector('#jn-zone [data-djour="2026-12-16"]'); x.click(); });
+    await ouvrirRub(p, "echeancier");
+    await p.evaluate(() => { const x = document.querySelector('#ech-zone li[data-ech-d="20261216"] [data-djour="2026-12-16"]'); x.click(); });
     await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes && window.DATE_SIM, null, { timeout: 15000 }); await p.waitForTimeout(1200);
     const n0 = posts.length;
     const band = await p.evaluate(() => { const x = document.getElementById("simu-band"); const r = x.getBoundingClientRect(); return { t: x.innerText, vis: !x.hidden && r.height > 20, cls: x.className }; });
-    ok(band.vis && /👁️ Aperçu au 16 décembre 2026/.test(band.t) && /rien n'est enregistré/.test(band.t) && /Revenir au réel/.test(band.t) && /apercu-date/.test(band.cls), th + " · ⏩ le 16/12 : bandeau « 👁️ Aperçu au 16 décembre 2026 · rien n'est enregistré » + « Revenir au réel »", band);
+    ok(band.vis && /👁️ Aperçu au 16 décembre 2026/.test(band.t) && /rien n'est enregistré/.test(band.t) && /Revenir au réel/.test(band.t) && /apercu-date/.test(band.cls), th + " · ⏩ Voir (ligne du 16/12 de l'échéancier) : bandeau « 👁️ Aperçu au 16 décembre 2026 · rien n'est enregistré » + « Revenir au réel »", band);
     if (!sombre) await p.screenshot({ path: path.join(DOSSIER, "apercu-au-16.png"), fullPage: false });
     // on se promène et on essaie d'écrire : rien ne doit partir
     const tent = await p.evaluate(async () => { const r = []; try { allerA("trophees"); rendreTrophees(); } catch (e) { }

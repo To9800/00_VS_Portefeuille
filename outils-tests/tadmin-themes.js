@@ -109,7 +109,8 @@ const deborde = p => p.evaluate(() => [...document.querySelectorAll("#regl-adm *
     const E = await p.evaluate(() => { const z = document.getElementById("ech-zone"), dates = [...z.querySelectorAll(".ech-liste > li[data-ech-d]")].map(l => +l.dataset.echD);
       const pr = z.querySelector(".ech-l.prochain"), auj = echAuj();
       const secrets = [].concat(typeof PREPA !== "undefined" ? PREPA.jeux.map(j => j.nom) : [], typeof AW_GROS !== "undefined" ? Object.values(AW_GROS).map(g => g[1]) : [],
-        typeof ADM_MJ !== "undefined" ? ADM_MJ.map(m => m[2]).filter(s => s !== "simple") : [], typeof SEM_JEUX !== "undefined" ? Object.values(SEM_JEUX) : [], typeof VN_JEUX !== "undefined" ? VN_JEUX : [],
+        typeof ADM_MJ !== "undefined" ? ADM_MJ.map(m => m[2]).filter(s => s !== "simple") : [], typeof SEM_JEUX !== "undefined" ? Object.values(SEM_JEUX) : [], typeof VN_JEUX !== "undefined" ? VN_JEUX.filter(j => j !== "orientation") : [],   // la course d'orientation est connue de tous (case du 9/12) et revient en 2027 : son nom n'est pas un secret
+       
         ["énigme", "indice", "cachette", "Ver ", "Hibou", "Anneau", "Chocolaterie", "Dune", "Pandora", "Ratatouille", "Mer de dunes"]);
       const t = z.textContent, fuites = secrets.filter(s => s && s.length > 3 && t.toLowerCase().includes(String(s).toLowerCase()));
       const fa = typeof FA_JEUX_CASES !== "undefined" ? Object.keys(FA_JEUX_CASES).filter(k => t.toLowerCase().includes(k)) : [];

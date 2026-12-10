@@ -73,3 +73,34 @@ document.addEventListener("click", ev => {
   ev.stopPropagation(); ev.preventDefault(); sigOuvrir(b);
 }, true);
 ["pointerdown", "touchstart", "keydown", "keyup"].forEach(t => document.addEventListener(t, ev => { if (ev.target.closest && ev.target.closest(".sig-lien, .sig-ov")) ev.stopPropagation(); if (t === "keydown" && ev.key === "Escape") { const o = document.querySelector(".sig-ov"); if (o) { ev.stopPropagation(); ev.preventDefault(); o.remove(); } } }, true));   // ⌨️ Échap ferme le volet (relecture « joueur », 10/12)   // ni le jeu ni ses raccourcis clavier ne voient ces gestes
+
+/* ---------- ✅ « Ton souci est corrigé » (Théo, 10/12/2026 ; serveur V181, champ mesCorriges) ----------
+   Quand Théo (ou Claude) marque « Corrigé » un signalement dans l'onglet Bugs, son auteur voit UNE fois, à sa prochaine ouverture,
+   une petite carte en bas : « ✅ Ton souci du 12/12 est corrigé, merci ! » (+ le jeu et la correction en une ligne). « 👍 Super » la ferme pour de bon.
+   Jamais en vue joueur / simulation, jamais pendant un jeu ouvert (elle attend la prochaine ouverture). */
+const SIG_VUS = "versus.bugsCorrigesVus";
+function sigCorrigesAVoir() {
+  try {
+    if (typeof D === "undefined" || !D || !Array.isArray(D.mesCorriges) || !D.mesCorriges.length) return [];
+    if (typeof simulation === "function" && simulation()) return [];
+    const vus = JSON.parse(stock.get(SIG_VUS) || "[]");
+    return D.mesCorriges.filter(c => c && c.id && !vus.includes(c.id)).slice(0, 3);
+  } catch (e) { return []; }
+}
+let SIG_CORR_ESSAIS = 0;
+const sigOu = o => String(o || "").replace(/^avent · /, "jeu de l'Avent · ").replace(/^grand · /, "grand jeu · ").replace(/^petit · /, "petit jeu · ");
+function sigCorriges() {
+  if (document.querySelector(".sig-corr")) return;
+  const l = sigCorrigesAVoir(); if (!l.length) return;
+  // jamais par-dessus un jeu, un volet ou une fenêtre (révélation, tuto, règles, tour de chauffe…) : on réessaie un peu plus tard
+  if ([...document.querySelectorAll(".sig-ov, .avj-voile:not([hidden]), .hib-ov, .ver-ov, .cho-ov, .fu-ov, .grp-ov, .pj-ov, .cq-ov, .an-ov, .mt-ov, .cr-ov, .cf-ov, .tr-ov, .revel, .tuto, .regles, .ba, .mj-rev, .nvs, .ere-voile, .fc-voile, .bulle-portrait, .av-ov, .pt-ov, [role=dialog][aria-modal=true]")].some(e => !e.hidden && e.getClientRects().length && getComputedStyle(e).visibility !== "hidden")) {   // seulement ce qui est vraiment à l'écran
+    if (++SIG_CORR_ESSAIS < 40) setTimeout(() => { try { sigCorriges(); } catch (e) { } }, 5000); return; }
+  const ligne = c => '<li><b>' + esc("Ton souci du " + c.quand) + "</b>" + (c.ou ? " · " + esc(sigOu(c.ou)) : "") + (c.fix ? "<small>" + esc(c.fix) + "</small>" : "") + "</li>";
+  const d = document.createElement("div"); d.className = "sig-corr"; d.setAttribute("role", "status");
+  d.innerHTML = '<span class="sig-corr-i" aria-hidden="true">✅</span><div><p class="sig-corr-t">' + (l.length > 1 ? "Tes soucis signalés sont corrigés, merci !" : "Ton souci signalé est corrigé, merci !") + '</p><ul>' + l.map(ligne).join("") + '</ul></div><button class="btn acc sig-corr-ok" type="button">👍 Super</button>';
+  document.body.appendChild(d);
+  d.querySelector(".sig-corr-ok").addEventListener("click", () => {
+    try { const vus = JSON.parse(stock.get(SIG_VUS) || "[]"); l.forEach(c => { if (!vus.includes(c.id)) vus.push(c.id); }); stock.set(SIG_VUS, JSON.stringify(vus.slice(-60))); } catch (e) { }
+    d.remove();
+  });
+}

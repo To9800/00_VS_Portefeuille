@@ -5212,3 +5212,11 @@ textarea.sig-mot { resize: vertical; min-height: 64px; font: 400 15px/1.35 var(-
 #btn-reglages { position: relative; }
 .regl-pastille { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: #FF5C6C; box-shadow: 0 0 0 2px var(--bg); pointer-events: none; }
 .adm-onglets .adm-badge.rouge { background: #FF5C6C; color: #fff; border-radius: 999px; font: 700 11px/1 var(--f-text); min-width: 18px; padding: 3px 5px; text-align: center; }
+/* ✅ 10/12/2026 · « Ton souci signalé est corrigé, merci ! » : petite carte en bas, une seule fois */
+.sig-corr { position: fixed; left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 8000; max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: start; padding: 12px 14px; border-radius: 16px; background: var(--panel); color: var(--ink); border: 1px solid var(--rule); box-shadow: 0 8px 30px rgba(0,0,0,.35); font: 400 14px/1.35 var(--f-text); animation: sigCorrIn .35s ease-out; }
+.sig-corr-i { font-size: 24px; line-height: 1; }
+.sig-corr-t { margin: 0 0 4px; font-weight: 700; }
+.sig-corr ul { margin: 0; padding: 0; list-style: none; } .sig-corr li { margin: 2px 0; color: var(--ink-2); } .sig-corr li small { display: block; color: var(--ink-3); font-size: 12.5px; }
+.sig-corr-ok { grid-column: 1 / -1; min-height: 44px; }
+@keyframes sigCorrIn { from { transform: translateY(20px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sig-corr { animation: none; } }

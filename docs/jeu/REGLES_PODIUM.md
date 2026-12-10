@@ -22,7 +22,7 @@ Chaque mois, les pilotes sont classés sur la **performance de leur portefeuille
 
 À 4 pilotes : **5 · 3 · 2 · 0** (le dernier ne marque pas). **Barème de la saison 2027 (Théo, 08/12/2026)** : le même que le classement des jeux, valable dès janvier 2027. Le tour de chauffe de décembre 2026 garde l'ancien barème (6 · 4 · 2 · 1 · 0 à 5 ; 6 · 4 · 2 · 0 à 4) : on ne change rien en cours de route.
 
-**Points du mois = place + 🎯 + carte du mois (≤ +4) + carte bonus éventuelle (≤ +4) + bonus.** Ex æquo : mêmes points. Un mois ne descend jamais sous 0. Nouveau pilote : il entre en jeu à son premier mois complet (le mois d'ouverture ou du premier versement ne compte pas ; décision de Théo, 24/11/2026). Égalité au championnat : le plus de victoires, puis la meilleure performance cumulée.
+**Points du mois = place + 🎯 + carte du mois (≤ +4) + carte bonus éventuelle (≤ +4) + bonus.** Ex æquo : mêmes points. Un mois ne descend jamais sous 0. Nouveau pilote : il entre en jeu dès son premier investissement, son premier mois comptant à partir de ce jour-là (Théo, 10/12/2026 ; avant : premier mois complet). Égalité au championnat : le plus de victoires, puis la meilleure performance cumulée.
 
 **Relevé en retard (décision de Théo, 24/11/2026) :** tant qu'il manque un relevé, les résultats du mois restent cachés pour tout le monde (suspense). **7 jours après le jour du relevé**, le mois se joue sans le retardataire : il ne marque rien ce mois-là, et il est recompté s'il saisit son relevé ensuite (sauf un exclusif déjà gagné, qui reste acquis). Aspiration : on vise le premier pilote présent devant soi. Un mois d'absence **casse les séries** (victoires, mois sans finir dernier) mais ne compte **pas** comme une dernière place (Increvable).
 

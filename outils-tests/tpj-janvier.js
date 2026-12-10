@@ -271,10 +271,11 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
 
   /* ================= 4 · l'aperçu admin : jouable, rien n'est envoyé ================= */
   { const { ctx, p, err, req } = await ouvrir(b, { quand: "2026-12-10 12:00", X, session: { role: "admin" }, adminOn: true, admin: true, cle: "t" });
-    await p.evaluate(() => { ouvrirReglages("regl-adm"); const d = document.getElementById("adm-apercus"); if (d) d.open = true; }); await p.waitForTimeout(300);
+    await p.evaluate(() => { ouvrirReglages("regl-adm"); const d = document.getElementById("adm-apercus"); if (d) d.open = true;
+      const t = document.querySelector("#adm-apercus [data-basem]"), g = t && t.closest("details.adm-groupe"); if (g) g.open = true; }); await p.waitForTimeout(300);   // v22.71 : la tuile est rangée dans le groupe « 🎮 Jeux 2027 » (replié en décembre 2026)
     const tuile = await p.evaluate(() => { const t = document.querySelector("[data-basem]"); return t ? t.innerText.replace(/\s+/g, " ") : null; });
     ok(!!tuile && /Les petits jeux de 2027/.test(tuile) && !/36/.test(tuile), "🛠️ Admin › Aperçus : la tuile s'appelle « Les petits jeux de 2027 » (" + tuile + ")");
-    await p.click("[data-basem]"); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
+    await p.click("#adm-apercus [data-basem]"); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
     const a = await p.evaluate(() => { const ov = document.querySelector(".sem-ov"); return { tabs: [...ov.querySelectorAll("[data-sem-tab]")].map(x => x.innerText.trim()), h: ov.querySelector(".sem-k").textContent, jeu: ov.querySelector("h3").innerText, clas: ov.querySelector(".sem-clas").innerText }; });
     ok(a.tabs.join() === "janv.,févr.,mars,avr.,mai,juin,juil.,août,sept.,oct.,nov." && /Petit jeu de janvier · aperçu/i.test(a.h) && /marteleurs/i.test(a.jeu) && /Pilote A/.test(a.clas), "l'aperçu s'ouvre sur 🥁 les marteleurs (janvier), un onglet par mois prêt (janvier → novembre) et un classement INVENTÉ", a);
     for (const [cle, jeu] of [["202701-1", "marteleurs"], ["202705-1", "embuscade"]]) {

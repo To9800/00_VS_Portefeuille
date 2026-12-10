@@ -35,7 +35,7 @@ L'onglet **Moi** : le suivi **privé** du portefeuille de chacun (lignes de bour
 ## Artema (Théo et Clément)
 - Écran à part (`PREF.onglet = "artema"`, `htmlArtema`/`etatArtema`, constantes `ARTEMA` dans `moi.js`), visible seulement si le support existe ; chacun ses chiffres.
 - Règles (DIC Natixis + fiche BPCE Vie) : photo de départ = moyenne des 2-3-4 déc. 2026 ; rendez-vous ~7 déc. 2029→2033 (si indice ≥ départ : arrêt, capital + 28,5 % + 9,5 pts/an) ; fin 1er déc. 2034 (≥ départ + 76 % ; entre −40 % et 0 : capital ; sous 60 % : perte = baisse) ; frais du contrat 0,80 %/an.
-- Niveau de l'indice saisi à la main (rappels « artemaInitial » / « artemaActuel ») : Théo chaque lundi (1er : 07/12/2026), Clément chaque 20 du mois (1er : 20/12/2026).
+- Niveau de l'indice saisi à la main (rappels « artemaInitial » / « artemaActuel ») : Théo le 1er de chaque mois, avec le relevé Quintessa (choix de Théo, 10/12/2026 ; niveau de départ saisi : 1 305,12), Clément chaque 20 du mois (1er : 20/12/2026).
 
 ## À faire (dans l'ordre)
 0. **Découpages d'ETF** : le 24/11, la colonne « Nasdaq 100 (ANX, €) » de l'Historique de Théo, Clément et Devlin a été corrigée (anciens cours ÷ 60, accord de Théo ; Kévin, profil simple, non concerné ; valeurs d'origine gardées dans l'historique des versions du fichier). Reste à faire : une **alerte** (pas un blocage, qui arrêterait les relevés tous les jours) quand un cours suivi varie de plus de 25 % en un jour : « découpage probable ». Même risque pour chaque ETF suivi (le LQQ a été divisé par 200 le 9/07/2026).

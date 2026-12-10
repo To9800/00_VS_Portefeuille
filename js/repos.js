@@ -11,7 +11,9 @@
    Économie :
      1. Le décor de la course (piste 2D : SMIL + animations CSS de la piste, des têtes et des effets ; décor 3D : voir piste.js) ne bouge que
         5 s après l'arrivée sur la page de la course, 5 s après un toucher SUR LA PISTE (pas ailleurs), toujours en plein écran (.gp-plein)
-        et pendant une course qui roule. Le reste du temps il est figé mais complet. Une piste hors de l'écran est toujours en pause.
+        et pendant une course qui roule en 3D. Le reste du temps il est figé mais complet. Une piste hors de l'écran est toujours en pause.
+        10/12/2026 (Théo) : une course en 2D sur la page ne réveille plus le décor (il garde ses 5 s, puis reste figé) ; seules les voitures (et les têtes qui les suivent) roulent
+        jusqu'à l'arrivée (mesuré au processeur ralenti ×4 : 21-28 → 41-45 images/s).
      2. Le mode repos : REPOS_MS (5 s, Théo 02/12 ; avant 10 s) sans toucher l'écran → les autres animations décoratives (CSS de main et du calendrier fermé) s'arrêtent ;
         le moindre geste les relance (mais ne réveille pas la piste : c'est la règle 1 qui décide pour elle).
         Jamais pendant un jeu (une grande toile de jeu à l'écran, une case de l'Avent ouverte, le plein écran de la course).
@@ -50,6 +52,9 @@
   /** une course roule (départ, dépassements) sur cette piste */
   const courseRoule = api => { try { const a = api || (typeof GP_INST !== "undefined" && GP_INST ? GP_INST.api : null); return !!(a && a.enCours && a.enCours() && !(a.suspendu && a.suspendu())); } catch (e) { return false; } };
 
+  /** une course roule en 2D sur la carte de la page Course (pas en plein écran) : les voitures avancent seules (JS), le décor n'a pas à bouger */
+  const course2DPage = el => { try { if (!el.closest("#gp-piste")) return false; const a = typeof GP_INST !== "undefined" && GP_INST ? GP_INST.api : null; return !!(a && a.type === "2d" && courseRoule(a)); } catch (e) { return false; } };
+
   /* ---------- 1. le décor de la piste (2D surtout ; les têtes et effets CSS de la page de la course, en 2D comme en 3D) ---------- */
   /** le décor de cette piste doit-il bouger maintenant ? */
   function eveillee(el, api) {
@@ -57,6 +62,7 @@
     if (api && api.cachee && api.cachee()) return false;   // onglet quitté (js/7-bilan.js, endormirGP)
     if (MODE !== "complet" && typeof gcDecorFige === "function" && gcDecorFige(el)) return false;   // v22.18 (Théo, 05/12 : « la course est un peu saccadée ») : pendant la grande course en 2D, le décor reste figé (complet), même en plein écran
     if (MODE === "complet" || el.closest(".gp-plein")) return true;
+    if (course2DPage(el)) return Date.now() < reveil2D;   // 10/12 (Théo) : sur la page, une course en 2D ne réveille plus le décor ; passé ses 5 s, il reste figé et seules les voitures (et leurs têtes) roulent jusqu'à l'arrivée
     return Date.now() < reveil2D || courseRoule(api);
   }
   function majPistes() {

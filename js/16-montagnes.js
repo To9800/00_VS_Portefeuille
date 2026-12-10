@@ -554,7 +554,8 @@ function vsMtMoteur_() {
       "<span>" + (record && n > ancien ? (ancien ? "🏆 Nouveau record ! (avant : " + ancien + " points)" : "🏁 Ta première partie") : "Record du mois : " + ancien + " points") + "</span>" +
       (passe.length ? "<small>🌿 Tu passes devant " + passe.map(esc2).join(", ") + "</small>" : "") +
       '<small class="mt-env">' + (apercu ? "Aperçu : cette partie n'est envoyée nulle part." : "⏳ Envoi de ta partie…") + "</small>" +
-      '<span class="mt-bts"><button type="button" class="mt-rejouer">↻ Rejouer</button><button type="button" class="mt-fermer">Fermer</button></span>', 999, true);
+      '<span class="mt-bts"><button type="button" class="mt-rejouer">↻ Rejouer</button><button type="button" class="mt-fermer">Fermer</button></span>' +
+      (typeof sigLien === "function" && !apercu ? sigLien("grand · montagnes", "🪨 Les montagnes flottantes (grand jeu)") : ""), 999, true);   // 🐞 10/12 (Théo) : « Un souci ? », discret, sous le résultat (js/signaler.js), jamais en aperçu admin
     J.o.querySelector(".mt-rejouer").addEventListener("click", () => { message("", 0); demarrer(); });
     J.o.querySelector(".mt-fermer").addEventListener("click", () => fermerMontagnes());
     if (!J.test) envoyer(S, codeAppuis(J));

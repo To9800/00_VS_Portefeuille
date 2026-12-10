@@ -5166,7 +5166,12 @@ html.ordi #reglages .rg-an-b:hover { color: var(--accent-ink); }
 /* 🐞 « Un souci pendant la partie ? » (js/signaler.js, 10/12/2026) : discret sous le résultat, volet du bas */
 .sig-lien, .avj-voile .sig-lien { margin-top: 6px; background: none; border: 0; padding: 8px 6px; min-height: 36px; color: var(--muted, #9aa3b2); font: 500 13px/1.2 var(--f-text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .sig-merci { margin: 6px 0 0; font-size: 13px; color: var(--muted, #9aa3b2); }
+/* 10/12 : sous le résultat des grands jeux 2027, le lien prend la couleur du cadre du jeu (fond sombre ou parchemin), atténuée */
+.ver-carte .sig-lien, .ver-carte .sig-merci, .hib-msg .sig-lien, .hib-msg .sig-merci, .cq-msg .sig-lien, .cq-msg .sig-merci, .an-msg .sig-lien, .an-msg .sig-merci, .mt-msg .sig-lien, .mt-msg .sig-merci, .cr-msg .sig-lien, .cr-msg .sig-merci, .cf-msg .sig-lien, .cf-msg .sig-merci, .fu-msg .sig-lien, .fu-msg .sig-merci, .cho-msg .sig-lien, .cho-msg .sig-merci, .tr-msg .sig-lien, .tr-msg .sig-merci, .grp-msg .sig-lien, .grp-msg .sig-merci { color: inherit; opacity: .78; }
 .sig-ov { position: fixed; inset: 0; z-index: 9000; background: rgba(0,0,0,.5); display: flex; align-items: flex-end; justify-content: center; }
+/* 10/12 : un jeu ouvert en plein écran cache tout le reste de la page (body.ver-ouvert > *:not(.ver-ov) { display: none !important }, body.hib-ouvert…, body.sem-ouvert…) :
+   le volet 🐞, posé dans body, reste toujours visible au-dessus du jeu (sélecteur plus fort que ces règles, même celle des Failles) */
+html body[class] > div.sig-ov.sig-ov.sig-ov.sig-ov { display: flex !important; visibility: visible !important; content-visibility: visible !important; }
 .sig-f { width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; background: var(--carte, #161b22); color: var(--txt, #e6edf3); border-radius: 20px 20px 0 0; padding: 14px 18px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 30px rgba(0,0,0,.35); text-align: left; }
 .sig-poi { width: 40px; height: 4px; border-radius: 2px; background: var(--ligne, #30363d); margin: 0 auto 12px; }
 .sig-f h3 { margin: 0 0 4px; font-size: 18px; }

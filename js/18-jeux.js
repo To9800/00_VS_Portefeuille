@@ -165,7 +165,7 @@ function jxHtmlFouille(F, j) {
   let pro = null; try { pro = !simulation() && typeof TRESORS !== "undefined" && TRESORS ? TRESORS.prochain : null; } catch (e) { }
   const avenir = j < F.debut || !!(pro && Number(pro.saison) * 100 + Number(pro.mois) === F.mois), jd = F.debut % 100, nom = "La fouille " + jxDuMois(F.mois);
   const jours = "du " + jxJ(F.debut) + " au " + jxJ(F.fin);
-  const tete = jxTeteCarte("🗝️ La fouille du mois", esc(MOIS_L[F.mois % 100 - 1]) + " · la chasse au trésor, " + (jd > 1 ? "du " + jd + " au dernier jour du mois" : "tout le mois") + ", sur la piste de 🏁 Bourse › Course" + (F.mois >= JX_FOUILLE.des ? JX_PTS : ""));
+  const tete = jxTeteCarte("🗝️ La fouille du mois", esc(MOIS_L[F.mois % 100 - 1]) + " · la chasse au trésor, " + (jd > 1 ? "du " + jd + " au dernier jour du mois" : "tout le mois") + ", sur la piste de 🏁 Bourse › " + (F.mois < JX_FOUILLE.des && typeof standSeul === "function" && standSeul(SAISON.premiere) && typeof anneesPodium === "function" && anneesPodium().includes(SAISON.premiere) ? "🔥 Chauffe › Course" : "Course") + (F.mois >= JX_FOUILLE.des ? JX_PTS : ""));
   if (avenir) return '<section class="jxf jxf-avenir" aria-label="' + esc(nom + " : ouvre le " + jxJ(F.debut, true)) + '">' + tete +
     '<div class="jxf-l"><span class="jxf-v" aria-hidden="true"><i>🗝️</i><span class="jxf-c">🔒 ouvre le ' + jd + '</span></span><span class="jxf-t"><b><span aria-hidden="true">🗝️</span> ' + esc(nom) + "</b><small>" + esc(jours) +
     '</small><small class="jxf-d">🔒 ouvre le ' + esc(jxJ(F.debut, true)) + ", 0 h · l'énigme arrive ce jour-là</small></span></div></section>";

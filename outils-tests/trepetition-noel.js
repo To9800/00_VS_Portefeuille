@@ -85,9 +85,9 @@ function avent(j, t, nom) {
 const TRESOR_NOEL = (j) => ({ circuit: "abudhabi", saison: 2026, mois: 12, type: "trefle", enigme: "ÉNIGME INVENTÉE POUR LE TEST", chrono: true, final: j >= 20270101, lance: true, actif: false,
   vainqueur: { nom: "Kévin", s: 492 }, chercheurs: [{ nom: "Kévin", j: 20261204, s: 492 }, { nom: "Clément", j: 20261205, s: 754 }, { nom: "Nicolas", j: 20261212, s: 901 }] });
 const TRESOR_JAN = { circuit: "silverstone", saison: 2027, mois: 1, type: "trefle", enigme: "ÉNIGME INVENTÉE DE JANVIER", chrono: true, final: false, lance: false, actif: false, chercheurs: [] };
-function tresors(j, t) {
+function tresors(j, t, nom) {
   const l = [TRESOR_NOEL(j)]; if (j >= 20270116) l.push(TRESOR_JAN);
-  return { ok: true, maintenant: t, trouves: l.map(x => x.circuit), total: l.length, tresors: l, prochain: j >= 20270101 && j < 20270116 ? { circuit: "silverstone", saison: 2027, mois: 1, ouvre: 20270116 } : null };
+  return { ok: true, maintenant: t, trouves: l.filter(x => (x.chercheurs || []).some(c => c.nom === nom)).map(x => x.circuit), total: l.length, tresors: l, prochain: j >= 20270101 && j < 20270116 ? { circuit: "silverstone", saison: 2027, mois: 1, ouvre: 20270116 } : null };
 }
 /** le grand jeu de janvier (textes EXEMPLE ; seule l'image vient de l'appli) */
 const mj = j => j < 20270101 ? { ok: true, ouvert: false } : { ok: true, ouvert: true, aujourdhui: j, calendrier: [{ mois: 202701, ouvert: true, id: "x", univers: "silverstone", ico: "🎮", titre: "EXEMPLE" }], finis: [],
@@ -111,6 +111,9 @@ async function ouvrir(b, o) {
   const p = await ctx.newPage(), err = [], actions = new Set();
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
   await p.clock.setFixedTime(paris(o.quand));
+  // essai avec une erreur cachée (FAUTE=nicolas) : on remet l'ancienne règle « premier mois complet » ; le test doit dire NON le 31/12 au soir
+  if (process.env.FAUTE === "nicolas") await p.route("**/js/2-jeu.js*", async rt => { const x = await rt.fetch(), t = await x.text();
+    rt.fulfill({ response: x, body: t.replace('return x ? x.r : null;', 'if (!x) return null; if (k >= 202612 && !serie(p, env).some(z => z.k < k && z.val > 0)) return null; return x.r;') }); });
   const q = o.srv || o.quand, j = jnum(q), t = paris(q).getTime(), nom = o.session.nom || "Théo";
   await p.route("https://script.google.com/**", r => { let c = {}; try { c = JSON.parse(r.request().postData() || "{}"); } catch (e) { }
     actions.add(c.action + (c.op ? ":" + c.op : ""));
@@ -120,7 +123,7 @@ async function ouvrir(b, o) {
     if (c.action === "avent" && c.op === "fantome") return rep({ ok: true, fantomes: {} });
     if (c.action === "avent" || c.action === "aventCase") return rep(avent(j, t, nom));
     if (c.action === "voteNoel") return rep(c.op === "voter" ? { ok: false, erreur: "test", message: "test : rien n'est envoyé" } : voteNoel(j));
-    if (c.action === "tresors") return rep(tresors(j, t));
+    if (c.action === "tresors") return rep(tresors(j, t, nom));
     if (c.action === "mj") return rep(mj(j));
     if (c.action === "semaine") return rep({ ok: true, ouvert: j >= 20270101, maintenant: t, semaines: [] });
     if (c.action === "enquete") return rep(enquete(j, t));
@@ -131,10 +134,11 @@ async function ouvrir(b, o) {
   await p.addInitScript(f => { if (sessionStorage.getItem("t.init")) return; sessionStorage.setItem("t.init", "1");
     // seulement ce qu'un joueur a déjà vu AVANT la période (tuto, bulles) : les annonces de la période (20/12, 1/1) ne sont PAS marquées vues
     for (const k of ["cle:x", "q3dAffichette:1", "tuto1:1", "bullePortrait:1", "chauffe1:1", "ecurieTeaser:1", "aventVies:1", "lutinVu:1", "exclVus:[]", "portraitOu:1", "ecuBandeau:1", "accVu:999999"]) { const i = k.indexOf(":"); localStorage.setItem("versus." + k.slice(0, i), k.slice(i + 1)); }
+    if (f.apres1) localStorage.setItem("versus.saison1", "1");   // après le 1/1 : le « Saison 1 : c'est parti ! » (confettis) a déjà été vu le 1er
     localStorage.setItem("versus.avent", JSON.stringify(f.ouvertes)); localStorage.setItem("versus.podMode", "jeux"); localStorage.setItem("versus.jxOnglet", "jouer");
     window.VER_SON_OFF = true;
     if (f.admin) sessionStorage.setItem("versus.adminOn", "1"); Object.keys(f.ls || {}).forEach(k => localStorage.setItem(k, f.ls[k])); },
-    { admin: !!o.admin, ls: o.ls, ouvertes: Array.from({ length: Math.min(24, j < 20270101 ? j % 100 : 24) - 1 }, (_, i) => i + 1).filter(n => n !== 7) });
+    { admin: !!o.admin, ls: o.ls, apres1: j > 20270101, ouvertes: Array.from({ length: Math.min(24, j < 20270101 ? j % 100 : 24) - 1 }, (_, i) => i + 1).filter(n => n !== 7) });
   await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 25000 });
   await p.waitForTimeout(o.attente || 6500);
   return { ctx, p, err, actions, j };
@@ -195,9 +199,11 @@ async function capt(p, nom, haut) {
   if (!haut) { await p.screenshot({ path: f }); return nom + ".png"; }
   const h = await p.evaluate(() => { const v = document.querySelector(".view:not([hidden])"); if (!v) return 844; let m = 0; v.querySelectorAll("*").forEach(e => { if (e.getClientRects().length && !e.ownerSVGElement && !/fixed|sticky|absolute/.test(getComputedStyle(e).position)) { const r = e.getBoundingClientRect(); if (r.height > 2) m = Math.max(m, r.bottom + scrollY); } }); return Math.min(2600, Math.max(844, Math.round(m + 24))); });
   if (h <= 844) { await p.screenshot({ path: f }); return nom + ".png"; }
-  await p.evaluate(() => { const st = document.createElement("style"); st.id = "t-cap"; st.textContent = ".tabbar, #btn-saisie { visibility: hidden !important; }"; document.head.appendChild(st); });
+  // capture plus haute que l'écran : ce qui flotte (barre du bas, bouton +, barre des périodes…) se poserait au milieu de l'image : caché le temps de la capture
+  await p.evaluate(() => { const st = document.createElement("style"); st.id = "t-cap"; st.textContent = ".tabbar, #btn-saisie, [data-tcap] { visibility: hidden !important; }"; document.head.appendChild(st);
+    document.querySelectorAll("body *").forEach(e => { const ps = getComputedStyle(e).position; if ((ps === "fixed" || ps === "sticky") && !e.closest(".view") === false && ps === "fixed") e.setAttribute("data-tcap", "1"); else if (ps === "fixed" && !e.closest(".revel, .tuto, .regles, .vn-ov, .av-ov, .tv-rev, .mj-rev, .f1-bil, .nvs")) e.setAttribute("data-tcap", "1"); }); });
   await p.screenshot({ path: f, fullPage: true, clip: { x: 0, y: 0, width: 390, height: h } });
-  await p.evaluate(() => { const st = document.getElementById("t-cap"); if (st) st.remove(); });
+  await p.evaluate(() => { const st = document.getElementById("t-cap"); if (st) st.remove(); document.querySelectorAll("[data-tcap]").forEach(e => e.removeAttribute("data-tcap")); });
   return nom + ".png";
 }
 const vers = async (p, v, mode, onglet) => { await p.evaluate(([v, mode, onglet]) => { try { if (mode && typeof jxChoisir === "function") jxChoisir(mode); if (onglet && typeof jxChoisirOnglet === "function") jxChoisirOnglet(onglet);
@@ -296,7 +302,8 @@ async function etatJeu(p) {
         } else {
           L(role, E.dec && E.dec.complet && E.dec.du.includes("Nicolas") && E.dec.du.length === 5, "décembre relevé : les 5 pilotes jouent, Nicolas compris (son 1er relevé)", E.dec);
           L(role, E.chauffe && E.chauffe.classement && E.chauffe.classement.includes("Nicolas") && typeof E.chauffe.pts.Nicolas === "number", "🏁 tour de chauffe clos : Nicolas CLASSÉ " + JSON.stringify(E.chauffe && E.chauffe.pts), E.chauffe);
-          if (j < 20270201) L(role, /Nicolas/.test(bourse) || /Nicolas/.test(acc), "Nicolas apparaît dans le classement affiché", bourse.slice(0, 300));
+          // tant que la course de décembre n'a pas été regardée sur ce téléphone, le résultat reste derrière le rideau (suspense, voulu) ; Nicolas est contrôlé après la course (le 2/1)
+          L(role, /se découvre en course/i.test(acc + " " + bourse) || /Nicolas/.test(bourse), "le résultat de décembre attend la course (rideau « se découvre en course ») ou Nicolas est affiché", bourse.slice(0, 300));
         }
         // saison 2027, grand jeu, petit jeu, fouille, enquête
         if (j >= 20270101) {
@@ -347,7 +354,11 @@ async function etatJeu(p) {
           caps(role, await capt(p, tag + "-clair-course"), "🏁 La course de décembre, à l'arrivée", "Nicolas est sur la piste et dans les bulles d'arrivée ; rien ne se recouvre");
           await vers(p, "trophees", "bourse");
           caps(role, await capt(p, tag + "-clair-bourse-apres-course", true), "🏁 Bourse après la course", "Le tour de chauffe : le vainqueur, les 5 pilotes classés, Nicolas compris");
-          r.bourseApres = (await texte(p, ".view:not([hidden])")).slice(0, 900);
+          r.bourseApres = (await texte(p, ".view:not([hidden])")).slice(0, 3000);
+          L(role, /1 NICOLAS/i.test(r.bourseApres.replace(/›/g, "")) || /Nicolas/.test(r.bourseApres), "après la course : Nicolas classé dans le tour de chauffe (Bourse)", r.bourseApres.slice(0, 400));
+          await vers(p, "classement"); const accApres = await texte(p, ".view:not([hidden])");
+          L(role, /Nicolas/i.test(accApres), "après la course : Nicolas apparaît dans le Classement (accueil)", accApres.slice(0, 400));
+          caps(role, await capt(p, tag + "-clair-classement-apres-course", true), "Accueil (Classement) après la course", "Décembre est dévoilé : les 5 pilotes, Nicolas compris (son 1er mois, en %)");
         } else L(role, false, "🏁 bouton « ▶ Regarder la course » présent", rid);
       }
       await ctx.close();

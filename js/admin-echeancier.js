@@ -148,7 +148,7 @@ async function echValider(k, op) {
   ECH_VAL.envoi = k; ECH_VAL.msg = ""; echRendre();
   let r = null; try { r = await posterAdmin({ action: "valider", op, sujet: k }); } catch (e) { r = null; }
   ECH_VAL.envoi = "";
-  if (r && r.ok && r.valides && typeof r.valides === "object") { ECH_VAL.v = r.valides; ECH_VAL.lu = true; ECH_VAL.msg = op === "oui" ? "👍 C'est noté : validé." : "↩️ Validation retirée."; }
+  if (r && r.ok && r.valides && typeof r.valides === "object") { ECH_VAL.v = r.valides; ECH_VAL.lu = true; majBadgeValider(); ECH_VAL.msg = op === "oui" ? "👍 C'est noté : validé." : "↩️ Validation retirée."; }
   else ECH_VAL.msg = "⚠️ " + (op === "oui" ? "La validation" : "L'annulation") + " n'est pas partie (" + ((r && r.message) || "pas de réponse du serveur") + "). Rien n'a changé : réessaie plus tard.";
   echRendre();
 }
@@ -156,7 +156,24 @@ async function echValider(k, op) {
 async function echLireValidations() {
   if (!echPeutValider()) return;
   let r = null; try { r = await posterAdmin({ action: "valider", op: "lire" }); } catch (e) { r = null; }
-  if (r && r.ok && r.valides && typeof r.valides === "object") { ECH_VAL.v = r.valides; ECH_VAL.lu = true; echRendre(); }
+  if (r && r.ok && r.valides && typeof r.valides === "object") { ECH_VAL.v = r.valides; ECH_VAL.lu = true; echRendre(); majBadgeValider(); }
+}
+/* 🔴 (Théo, 10/12/2026 : « un badge rouge sur l'onglet Admin quand une chose est à valider aujourd'hui ») · ce qui se passe AUJOURD'HUI (ouvert ou en cours)
+   et que tu n'as pas encore validé : un point rouge sur ⚙️ (là où est l'admin) et « N à valider » sur le sous-onglet 🗓️ Échéancier.
+   Seulement pour l'admin en « Le réel », en ligne, une fois les validations du serveur lues (jamais de faux badge) ; il s'éteint dès le 👍. */
+function echAValiderAuj() {
+  const auj = echAuj(), vus = new Set();
+  echEvenements().forEach(x => { if (x.d <= auj && (x.fin || x.d) >= auj && ECH_ETATS[x.sujet] && echEtat(x)[1] === "à valider") vus.add(x.sujet); });
+  return [...vus];
+}
+let ECH_BADGE_LECTURE = false;
+function majBadgeValider() {
+  let n = 0; try { if (echPeutValider()) { if (!ECH_VAL.lu) { if (!ECH_BADGE_LECTURE) { ECH_BADGE_LECTURE = true; echLireValidations(); } } else n = echAValiderAuj().length; } } catch (e) { n = 0; }
+  const g = document.getElementById("btn-reglages");
+  if (g) { let i = g.querySelector(".regl-pastille"); if (n && !i) { g.insertAdjacentHTML("beforeend", '<i class="regl-pastille" aria-hidden="true"></i>'); g.setAttribute("aria-label", "Réglages · " + n + " à valider aujourd'hui"); }
+    else if (!n && i) { i.remove(); g.setAttribute("aria-label", "Réglages"); } }
+  const b = document.querySelector('[data-adm-onglet="echeancier"]');
+  if (b) { let t = b.querySelector(".adm-badge"); if (n) { if (!t) { b.insertAdjacentHTML("beforeend", '<span class="adm-badge rouge"></span>'); t = b.querySelector(".adm-badge"); } t.textContent = String(n); t.setAttribute("aria-label", n + " à valider aujourd'hui"); t.title = n + " à valider aujourd'hui"; } else if (t) t.remove(); }
 }
 /** l'état d'un événement : la table, les validations du serveur, et ce qui manque encore au jeu (PREPA) */
 function echEtat(x) {

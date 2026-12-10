@@ -1,5 +1,5 @@
 /* Test (10/12/2026, Théo) · 🐞 « Un souci pendant la partie ? » (js/signaler.js) : un lien discret sous le résultat d'un jeu de l'Avent,
-   un volet à 6 cases, un envoi par partie (action « bug »), jamais un montant ; visible pour l'admin seulement (SIG_JOUEURS = false),
+   un volet à 6 cases, un envoi par partie (action « bug »), jamais un montant ; visible pour tout le monde (SIG_JOUEURS = true, 10/12),
    y compris en « vue joueur » (envoi marqué « essai admin »). Fausses données. PORT=… node outils-tests/tsignaler.js */
 const { chromium } = require("playwright");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html", DOSSIER = process.env.CAPT || "/tmp/versus-captures/signaler";
@@ -71,7 +71,7 @@ async function finirPartie(p) {
     ok(!err.length, "0 erreur JS (vue joueur)", err); await p.context().close(); }
   { const { p, err } = await page(b, { role: "perso", nom: "Clément" }, "dark");
     const f = await finirPartie(p);
-    ok(!f.lien, "un joueur (Clément) ne voit pas encore le lien (SIG_JOUEURS = false)", f);
+    ok(f.lien, "un joueur (Clément) voit le lien sous son résultat (SIG_JOUEURS = true, 10/12)", f);
     ok(!err.length, "0 erreur JS (joueur)", err); await p.context().close(); }
   await b.close(); console.log("Captures : " + DOSSIER + (ko.length ? "\n" + ko.length + " NON" : "\nTout est OUI")); process.exit(ko.length ? 1 : 0);
 })();

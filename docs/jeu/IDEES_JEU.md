@@ -214,3 +214,8 @@ Chaque mois = la bourse (même moteur, même championnat) + la carte 2D d'un nou
 - Chaque année (2028, 2029, 2030), une pièce de puzzle discrète est cachée dans le décor de chaque carte du mois (12 pièces par an). Toucher la pièce la ramasse (une seule fois, comptée par le serveur).
 - Ceux qui ont trouvé les 12 pièces de l'année gagnent un accessoire bonus en décembre (montré flouté « 🎁 À gagner » jusque-là). Le puzzle complet forme une image de l'année.
 - À construire au moment de brancher les cartes sur le vrai championnat (pas avant), lisible à 390 px mais vraiment caché.
+
+## 🧭 Course d'orientation : retours de Nico (Théo, 10/12/2026)
+- Nico a aimé et en veut d'autres. Deux soucis : il ne savait pas à quoi ressemble une balise ; de près, il restait en vue d'en haut.
+- Cause de la vue : de près (zoom < 0,75), un doigt déplace la carte et deux doigts zooment/tournent ; rien ne permet d'incliner. L'inclinaison ne se règle que de loin (glisser vers le haut / le bas).
+- Pistes : image d'une balise dans la règle ; inclinaison de près (deux doigts glissés vers le haut / le bas, ou la vue qui se penche toute seule en zoomant) ; d'autres courses en 2027 sur d'autres cartes 3D (le moteur est prêt : ORI_PARCOURS, un circuit par course ; balises gardées au serveur).

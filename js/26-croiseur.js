@@ -597,6 +597,7 @@ function vsCrMoteur_() {
     const rec = +lire(CLE_RECORD) || 0, el = J.o.querySelector(".cr-intro"), pal = PALIER();
     el.innerHTML = '<div class="cr-carte"><b class="cr-titre">' + esc2((K.ico || "🚀") + " " + (K.titre || "")) + "</b>" + (K.accroche ? "<p>" + esc2(K.accroche) + "</p>" : "") +
       '<p class="cr-geste">👆 Glisse le doigt n\'importe où : ton chasseur suit ton geste et tire tout seul.</p>' +
+      '<p class="cr-base ordi-clavier">⌨️ Au clavier : les flèches <kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> pilotent ton chasseur</p>' +   // ⌨️ (10/12/2026) seulement en version ordinateur
       '<p class="cr-base">⚪ Seul le petit cœur blanc du chasseur compte : les tirs peuvent frôler les ailes (✨ +2 par frôlé).</p>' +
       '<p class="cr-base">💥 Chaque tir qui touche rapporte 1 point ; une tourelle détruite +25 (elle revient, plus solide).</p>' +
       '<p class="cr-base">❤️ 3 boucliers. Une nouvelle arme toutes les 22 secondes, puis tout à la fois. La partie est la même pour tous : apprends-la !</p>' +

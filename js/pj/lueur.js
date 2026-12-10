@@ -61,7 +61,8 @@ pjHabiller("lueur", "vif", {
     "💔 Jauge vide = la lueur s'échappe : une vie (3 vies). Elle accélère, tourne sec, puis s'éteint par instants."],
   skin: { fond: lueurFond, cible: lueurCible, cognard: lueurMonstre, filet: lueurLampe,
     txt: { trace: "rgba(255,236,170,.3)", lueur: "#FFE9A8", jaugeBas: "⚠ Jauge presque vide : la lueur va s'échapper", colle: "🔦 Dans la lumière : la jauge monte", jauge: "Jauge de lumière",
-      aide1: ["Pose ton doigt SOUS la lueur :", "ta lampe éclaire le cercle juste au-dessus"], cognard: ["⚠ Une ombre s'annonce au bord :", "lève le doigt ou écarte ta lampe de sa route"],
+      get aide1() { return pjOrdi() ? ["Garde le clic appuyé SOUS la lueur :", "ta lampe éclaire le cercle juste au-dessus"] : ["Pose ton doigt SOUS la lueur :", "ta lampe éclaire le cercle juste au-dessus"]; },   // 💻 (10/12/2026) mots de la souris sur ordinateur
+      get cognard() { return ["⚠ Une ombre s'annonce au bord :", pjOrdi() ? "relâche le clic ou écarte ta lampe de sa route" : "lève le doigt ou écarte ta lampe de sa route"]; },
       invis: ["🌑 La lueur s'éteint par instants :", "suis son reflet, elle revient vite"] } },
   evenement(G, ev) {
     const V = G.V;

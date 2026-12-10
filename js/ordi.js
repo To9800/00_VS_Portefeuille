@@ -56,7 +56,10 @@
   }
 
   /* ---------- mots de l'écran tactile → mots de la souris (seulement en version ordinateur ; remis à l'identique en sortant) ---------- */
-  const MOTS = [[/\bune touche pour\b/g, "un clic pour"], [/\b([Tt])ouche un peu\b/g, (m, t) => maj(t, "clique un peu")],   // (09/12/2026) avant les règles plus larges
+  const MOTS = [
+    /* 10/12/2026 · course d'orientation : sur ordinateur, ni joystick ni flèches ▲ ▼ (cachés) ; la vue se penche avec la molette ou au clic droit + glisser */
+    [/zoome \(la vue se penche toute seule\), touche les flèches ▲ ▼ à côté du joystick, ou glisse deux doigts ensemble vers le haut ou le bas\./g, "zoome avec la molette (la vue se penche toute seule), ou garde le clic droit appuyé et glisse vers le haut ou le bas."],
+    [/\bune touche pour\b/g, "un clic pour"], [/\b([Tt])ouche un peu\b/g, (m, t) => maj(t, "clique un peu")],   // (09/12/2026) avant les règles plus larges
     [/\bTouche (un|une|deux|le|la|les) /g, "Clique sur $1 "], [/\bTouche l'/g, "Clique sur l'"], [/\bTouche encore\b/g, "Clique encore"],
     [/Toucher long : un marché seul/g, "Clic droit : un marché seul"], [/\bToucher pour\b/g, "Cliquer pour"],
     [/le bouton retour du téléphone revient/g, "Échap revient"], [/\bce téléphone\b/g, "cet appareil"], [/\bCe téléphone\b/g, "Cet appareil"], [/\bton téléphone\b/g, "ton appareil"],
@@ -81,7 +84,14 @@
     [/\b([Gg])lisse pour (la )?tourner\b/g, (m, g, la) => maj(g, "fais glisser à la souris pour ") + (la || "") + "tourner"],
     [/\bGlisse à gauche ou à droite\b/g, "Glisse la souris à gauche ou à droite (ou ← →)"], [/\bGlisse pour changer de couloir\b/g, "Glisse la souris (ou ← →) pour changer de couloir"],
     [/\bglisse toujours à gauche ou à droite/g, "glisse toujours la souris à gauche ou à droite"], [/\bGlisse pour déplacer\b/g, "Glisse la souris pour déplacer"], [/\bGlisse d(['’])un coup sec/g, "Glisse la souris d$1un coup sec"],
-    [/\bgarde le doigt appuyé/g, "garde le bouton de la souris appuyé (ou Espace)"], [/\b([Tt])ape quand\b/g, (m, t) => maj(t, "clique quand")], [/\bPose ton doigt dessus et suis-la (\d+) secondes sans le lever/g, "Garde le bouton de la souris appuyé dessus et suis-la $1 secondes sans le relâcher"]];
+    [/\bgarde le doigt appuyé/g, "garde le bouton de la souris appuyé (ou Espace)"], [/\b([Tt])ape quand\b/g, (m, t) => maj(t, "clique quand")], [/\bPose ton doigt dessus et suis-la (\d+) secondes sans le lever/g, "Garde le bouton de la souris appuyé dessus et suis-la $1 secondes sans le relâcher"],
+    /* 10/12/2026 (audit ordinateur) : les formes du doigt qui restaient dans les jeux 2027 (anneau, montagnes, croquet, fuite, traversée, marteleurs, lueur,
+       bulle, enquête, orientation) ; « tu touches » seulement devant un bouton (« », le, ▶…) */
+    [/\bGarde le doigt appuyé/g, "Garde le bouton de la souris appuyé"], [/\b([Gg])arde le doigt posé/g, (m, g) => maj(g, "garde le bouton de la souris appuyé")],
+    [/\bRepose le doigt\b/g, "Rappuie sur la souris"], [/\b([Pp])ose (le|ton) doigt\b/g, (m, p) => maj(p, "appuie avec la souris")],
+    [/\bDoigt posé/g, "Clic appuyé"], [/\bDoigt levé/g, "Clic relâché"], [/\bsuit ton doigt\b/g, "suit ta souris"],
+    [/\b([Ll])ève le doigt\b/g, (m, l) => maj(l, "relâche le clic")], [/\b([Ll])ève-le\b/g, (m, l) => maj(l, "relâche")],
+    [/\b([Tt])ape n(['’])importe où/g, (m, t, a) => maj(t, "clique n" + a + "importe où")], [/\btu touches (?=«|le |la |les |l['’]|▶|🗝️|🎯)/g, "tu cliques sur "]];
   function maj(t, s) { return t === t.toUpperCase() ? s[0].toUpperCase() + s.slice(1) : s; }   // « Touche » → « Clique », « touche » → « clique »
   /** remplacement seulement quand « touche » s'adresse au joueur (pas « qui touche », « il le touche », « on touche »…) */
   function imp(f) { return function (m) { const a = [].slice.call(arguments), s = a[a.length - 1], off = a[a.length - 2];
@@ -95,7 +105,7 @@
     if (!actif || !racine) return;
     const w = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT); let n;
     while ((n = w.nextNode())) {
-      const t = n.nodeValue; if (!/ouche|éléphone|ape l|apote|lisse|ince|ourne-la|oigt/.test(t)) continue;
+      const t = n.nodeValue; if (!/ouche|éléphone|ape [ln]|apote|lisse|ince|ourne-la|oigt/.test(t)) continue;
       if (!n.parentElement || !n.parentElement.closest(ZONES_MOTS)) continue;
       let u = t; MOTS.forEach(([a, b]) => { u = u.replace(a, b); });
       if (u !== t) { if (!mots0.has(n)) mots0.set(n, t); n.nodeValue = u; }
@@ -326,5 +336,13 @@
   function suivre() { if (MQ && MQ.matches) allumer(); else eteindre(); }
   suivre();
   if (MQ) { if (MQ.addEventListener) MQ.addEventListener("change", suivre); else if (MQ.addListener) MQ.addListener(suivre); }
-  window.Ordi = { actif: () => actif, recaler: grilles };
+  /** 💻 (10/12/2026) grands jeux en colonne (ver, hibou, croquet, fuite, chaîne à bonbons, coup de feu) : la barre des compteurs se cale sur la
+      colonne de jeu (x = son bord gauche, l = sa largeur, px) au lieu des bords de l'écran ; au moins 560 px de large. Hors ordinateur : rien. */
+  function colonne(el, x, l) {
+    if (!el) return;
+    if (!actif || !(l > 0)) { el.style.removeProperty("--ordi-col-g"); el.style.removeProperty("--ordi-col-d"); return; }
+    const W = el.clientWidth || innerWidth, m = Math.max(24, (560 - l) / 2);
+    el.style.setProperty("--ordi-col-g", Math.max(10, Math.round(x - m)) + "px"); el.style.setProperty("--ordi-col-d", Math.max(10, Math.round(W - x - l - m)) + "px");
+  }
+  window.Ordi = { actif: () => actif, recaler: grilles, colonne };
 })();

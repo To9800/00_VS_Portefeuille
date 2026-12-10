@@ -129,7 +129,7 @@ async function course(b, sombre, nouveaux, role, vp, opt) {
   { const g = await p.evaluate(() => { const b = document.querySelector(".ori-go"), r = b && b.getBoundingClientRect(); return r ? { cx: (r.left + r.right) / 2 / innerWidth, cy: (r.top + r.bottom) / 2 / innerHeight, w: r.width, t: b.innerText } : null; });
     ok(g && Math.abs(g.cx - .5) < .05 && g.cy > .25 && g.cy < .6 && g.w >= 100 && /▶/.test(g.t) && /Partir/.test(g.t), th + " · un gros ▶ « Partir » au centre de la carte", g); }
   ok(pret && av.plein && av.net && av.go && !av.t0 && !av.hud && !av.b && !av.conf && !av.case && !av.err, th + " · la carte est en plein écran (écran net) avec seulement ▶ et l'encadré du départ, rien de lancé", av);
-  ok(/Le chrono part quand tu touches le gros ▶ Partir/.test(av.dep) && /Pause : 3 fois, 15 min/.test(av.dep) && /Plus tard/.test(av.dep), th + " · l'encadré dit : le chrono part au ▶, ⏸ 3 fois / 15 min", av.dep);
+  ok(/Le chrono part quand tu (touches|cliques sur) le gros ▶ Partir/.test(av.dep) && /Pause : 3 fois, 15 min/.test(av.dep) && /Plus tard/.test(av.dep), th + " · l'encadré dit : le chrono part au ▶, ⏸ 3 fois / 15 min", av.dep);
   { const px = await pixels(p); ok(px.couleurs >= 25 && px.ecart >= 8, th + " · la carte 3D n'est pas vide (" + px.couleurs + " couleurs, écart " + px.ecart + ")", px); }
   { const n = await p.evaluate(net); ok(n && n.net && !n.barre && !n.x && !n.pastilles && !n.etat, th + " · 🧹 écran net dès l'ouverture (ni barre du haut ni ✕ du plein écran, ni pastilles)", n); }
   await p.waitForTimeout(2000);

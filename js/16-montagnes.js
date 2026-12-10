@@ -442,6 +442,7 @@ function vsMtMoteur_() {
     const rec = +lire(CLE_RECORD) || 0, el = J.o.querySelector(".mt-intro");
     el.innerHTML = '<div class="mt-carte"><b class="mt-titre">' + esc2((K.ico || "🪨") + " " + (K.titre || "")) + "</b>" + (K.accroche ? "<p>" + esc2(K.accroche) + "</p>" : "") +
       '<p class="mt-geste">👆 Garde le doigt posé : la jauge monte, puis redescend. Lâche au bon moment pour sauter.</p>' +
+      '<p class="mt-base ordi-clavier">⌨️ Au clavier : <kbd>Espace</kbd> maintenue = la jauge monte, relâche-la pour sauter</p>' +   // ⌨️ (10/12/2026) seulement en version ordinateur
       '<p class="mt-base">📏 Plus la jauge est pleine, plus tu sautes loin.</p>' +
       '<p class="mt-base">🪨 Pose-toi sur le rocher suivant : 1 point. Le trait bleu sur le rocher = le centre 🎯 : en plein centre, 1 point de plus.</p>' +
       '<p class="mt-base">❤️ 3 vies : trop court ou trop long, tu tombes dans les nuages et tu repars du dernier rocher.</p>' +

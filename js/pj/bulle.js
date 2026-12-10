@@ -205,9 +205,9 @@ function bulleDessinBulle(c, x, y, R, P, pale, ride, h) {
 }
 /** les mots (une seule fois chaque nouveauté) */
 const BULLE_AIDE = {
-  appuie: ["🫧 Garde le doigt appuyé n'importe où :", "la bulle gonfle. Lève-le pour l'encaisser"],
+  get appuie() { return pjOrdi() ? ["🫧 Garde le clic appuyé n'importe où :", "la bulle gonfle. Relâche pour l'encaisser"] : ["🫧 Garde le doigt appuyé n'importe où :", "la bulle gonfle. Lève-le pour l'encaisser"]; },   // 💻 (10/12/2026) mots de la souris sur ordinateur
   cercle: ["⭕ Sors du cercle pointillé :", "seul ce qui le dépasse rapporte des points"],
-  indices: ["👀 Elle pâlit, se ride, puis tremble :", "lève le doigt, elle va éclater !"],
+  get indices() { return ["👀 Elle pâlit, se ride, puis tremble :", pjOrdi() ? "relâche le clic, elle va éclater !" : "lève le doigt, elle va éclater !"]; },
   myrtille: ["🫐 Myrtille : le piège !", "elle se ride dès qu'elle sort du cercle"],
   dore: ["🟡 Cercle doré : dépasse-le !", "ce qui le dépasse compte double"],
   parf: ["🌟 Bulle parfaite :", "lâche-la seulement quand elle tremble"],

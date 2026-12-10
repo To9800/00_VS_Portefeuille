@@ -356,7 +356,8 @@ const PE_DEF = {
   joyce: { n: 3, metal: "or", disque: "papier", emb: "guirlande", email: "papier", nom: "Meilleur d'août" },
   ithaque: { n: 3, metal: "or", disque: "mer", emb: "navire", email: "mer", nom: "Meilleur de septembre" },
   bataillon: { n: 3, metal: "or", disque: "terre", emb: "ailes", email: "terre", nom: "Meilleur de novembre" },
-  /* octobre (Chocolaterie, 202710) et décembre (Multivers, 202712) : mini-jeux décidés par Théo le 03/12/2026, PAS ENCORE CONSTRUITS.
+  /* octobre (Chocolaterie, 202710) et décembre (Multivers, 202712) : mini-jeux décidés par Théo le 03/12/2026 ; décembre 2027 n'aura finalement PAS de grand jeu
+     (Théo, 05/12/2026 : la guerre des Failles) : l'émail « multivers » reste dessiné, jamais branché.
      Émaux prêts pour l'affichage seulement : à brancher avec le mini-jeu (MJ_OBJETS de js/9-minijeux.js, ITEMS.plaque de js/3-podium.js, liste des objets du serveur). */
   chocolat: { n: 3, metal: "or", disque: "cacao", emb: "chocolat", email: "cacao", nom: "Meilleur d'octobre" },
   multivers: { n: 3, metal: "or", disque: "multivers", emb: "multivers", email: "multivers", nom: "Meilleur de décembre" },

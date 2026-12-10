@@ -4,7 +4,8 @@
    · 24 failles du 1er au 24 décembre 2027 ; chaque faille s'ouvre le jour même (le serveur tranche, heure de Paris), derrière : un monde et son défi.
      Chaque faille ouverte fissure le masque du Fléau (notre grand méchant, dessiné par nous) ; le 24, il se réveille (combat final, à construire).
    · Héros et décors ORIGINAUX, dessinés ici (aucun personnage, nom, logo ni costume d'un film ou d'une BD).
-   · Ce fichier est chargé À LA DEMANDE (chargerFailles, js/admin.js) : rien au démarrage de l'appli, rien chez un joueur.
+   · Ce fichier est chargé À LA DEMANDE (chargerFailles, js/34-failles-entree.js) : rien au démarrage de l'appli ; chez un joueur, seulement
+     quand il touche la carte « 🌀 La guerre des Failles » (🎮 Jeux › Jouer, visible si FA_JOUEURS et en décembre 2027).
    · Les jeux rejouables des étapes 1 et 2 sont des HABILLAGES des jeux de Noël 2026 (JEUX_AVENT, js/10-avent.js, jamais modifié) : même moteur
      (init, maj, toucher, même difficulté, même « toujours faisable »), nouveau dessin et nouveaux mots. Quatre jeux ont leur propre petit
      moteur reprenant celui de Noël : le poing (la course des bonshommes, autres mots), les écussons (memory à 8 paires au lieu de 6).
@@ -23,7 +24,7 @@
    Tests : outils-tests/tavent2027.js, troi-failles.js ; serveur : app_scripts/outils/tester-failles.js, tester-roi-failles.js */
 "use strict";
 const FA = { debut: 20271201, fin: 20271231, derniere: 24 };
-let FA_JOUEURS = false;   // ⚠️ false tant que Théo n'a pas validé sur captures (comme AW_JOUEURS)
+// FA_JOUEURS (le verrou des joueurs) vit dans js/34-failles-entree.js, chargé chez tout le monde : c'est lui qui montre la porte d'entrée (09/12/2026)
 let FA_APERCU = false;
 /** les jeux construits et leur case (le même tableau qu'au serveur, VS_FA_JEUX ; contrôlé par app_scripts/outils/tester-failles.js) */
 const FA_JEUX_CASES = { decollage: 1, portails: 2, sbire: 3, mondes: 5, lessive: 6, marteau: 7, compte: 9, reacteurs: 10, surf: 11, fragments: 13, poing: 14, ecussons: 15, soucoupe: 17, gemme: 18, sequence: 19, toile: 21, suisfaille: 22, pluie: 23 };

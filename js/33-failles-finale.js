@@ -12,7 +12,7 @@
    · Le 24 : la case 24 montre le DÉNOUEMENT (on ne joue pas) : la chute du Fléau (cérémonie, une fois par joueur) ou son échec, le classement des
      dégâts, et si le Fléau est tombé, les 3 objets du monde de décembre pour tous (js/3-podium.js : faFinaleReussie, serveur RoiFailles.js).
    · Le moteur (bloc FINALE-MOTEUR) est le même, au caractère près, qu'au serveur (app_scripts/versus/FaillesFinale.js) qui REJOUE chaque partie.
-   · Chargé À LA DEMANDE après js/30-failles-evts.js (chargerFailles, js/admin.js) ; accroches dans js/29-failles.js (typeof faFin…).
+   · Chargé À LA DEMANDE après js/30-failles-evts.js (chargerFailles, js/34-failles-entree.js) ; accroches dans js/29-failles.js (typeof faFin…).
    · Aperçu admin (FA_JOUEURS = false) : tout se voit avec des données inventées (interrupteur « combat · tombé · debout »), rien n'est envoyé.
    Tests : outils-tests/tfailles-finale.js ; serveur : app_scripts/outils/tester-failles-finale.js (robots, rejeu, dates, anti-triche). */
 "use strict";

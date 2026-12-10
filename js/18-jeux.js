@@ -69,7 +69,7 @@ function jxSemaineAFaire() {
     return semSemaines().some(S => S.jeu && semEtatDe(S) === "ouvert" && typeof R[S.cle] !== "number"); } catch (e) { return false; }
 }
 function jxAFaire() {
-  try { return (typeof aventCaseAttend === "function" && aventCaseAttend()) || jxSemaineAFaire() || (typeof mjAFaire === "function" && mjAFaire()) || (typeof vnAFaire === "function" && vnAFaire()) || (typeof awAFaire === "function" && awAFaire()) || (typeof vaAFaire === "function" && vaAFaire()); } catch (e) { return false; }   // 🗳️ + le vote de Noël pas encore fait (25-31/12, js/25-vote-noel.js) ; 🏆 + les Versus Awards pas encore votés (25-31/12/2027, js/22-awards.js)
+  try { return (typeof aventCaseAttend === "function" && aventCaseAttend()) || jxSemaineAFaire() || (typeof mjAFaire === "function" && mjAFaire()) || (typeof vnAFaire === "function" && vnAFaire()) || (typeof awAFaire === "function" && awAFaire()) || (typeof vaAFaire === "function" && vaAFaire()) || (typeof fpeAFaire === "function" && fpeAFaire()); } catch (e) { return false; }   // 🗳️ + le vote de Noël pas encore fait (25-31/12, js/25-vote-noel.js) ; 🏆 + les Versus Awards pas encore votés (25-31/12/2027, js/22-awards.js)
 }
 function htmlSwitchJeux() {
   const m = jxMode(), b = (id, lib, aria) => '<button type="button" data-jx="' + id + '" aria-pressed="' + (m === id) + '" aria-label="' + aria + '">' + lib + "</button>";
@@ -150,7 +150,7 @@ function jxApercuTout() { try { return !simulation() && apercuAutorise() && type
 function jxHtmlJouer() {
   try {
     const j = jxJour(), mois = Math.floor(j / 100), F = jxFouilleDe(mois), sim = jxSimAdmin();
-    let h = sim ? jxHtmlGrandSim(mois) + jxHtmlPetitSim() : "";
+    let h = (typeof fpeHtml === "function" ? fpeHtml() : "") + (sim ? jxHtmlGrandSim(mois) + jxHtmlPetitSim() : "");   // 🌀 décembre 2027 : la carte des Failles en haut, à la place du grand jeu (js/34-failles-entree.js ; rien tant que FA_JOUEURS est false)
     if (F && (sim || (typeof tresorsOuverts === "function" && tresorsOuverts()))) h += jxHtmlFouille(F, j);
     if (typeof coffreCarteJeux === "function") h += coffreCarteJeux(j);   // 🏆 le coffre de la Coupe (décembre 2027, js/28-coffre.js), juste sous la fouille
     if (typeof enqCarte2027 === "function" && mois >= 202701 && mois <= 202712) { h += enqCarte2027(mois, j); if (!sim && j >= mois * 100 + 16 && typeof enqCharger === "function") enqCharger(); }   // 🔎 l'enquête du mois (du 16 au dernier jour)
@@ -176,7 +176,7 @@ function jxHtmlFouille(F, j) {
 }
 /** 🛠️ vue joueur simulée : le grand jeu du mois (sa vraie carte vient du serveur, qui n'est jamais appelé en simulation : une carte simple à sa place) */
 function jxHtmlGrandSim(mois) {
-  if (mois < 202701 || mois > 202712 || typeof ADM_MJ === "undefined") return "";
+  if (mois < 202701 || mois > 202712 || typeof ADM_MJ === "undefined" || (typeof MJ_SANS_GRAND !== "undefined" && MJ_SANS_GRAND[mois])) return "";   // 🌀 décembre 2027 : pas de grand jeu
   const G = ADM_MJ[mois % 100 - 1]; if (!G) return "";
   return '<section class="jxf jxf-ouvert jxf-grand">' + jxTeteCarte("🎮 Le grand jeu du mois", esc(MOIS_L[mois % 100 - 1]) + " · tout le mois, du 1er au dernier jour" + JX_PTS) +
     '<div class="jxf-l"><span class="jxf-i" aria-hidden="true">' + G[0] + '</span><span class="jxf-t"><b>Le grand jeu ' + jxDuMois(mois) + (G[3] ? " · " + esc(G[2]) : "") + "</b><small>du " + esc(jxJ(mois * 100 + 1)) + " au " + esc(jxJ(mois * 100 + jxDernier(mois))) +
@@ -198,10 +198,11 @@ function jxHtmlApercu() {
   const du = a => "du " + a + " au " + dern + " " + MOIS[i], bt = (attr, lib) => '<button type="button" class="btn ghost jxf-b" ' + attr + ">" + lib + "</button>";
   const li = (ico, t, s, b) => '<li><span class="jxf-i" aria-hidden="true">' + ico + '</span><span class="jxf-t"><b>' + t + "</b><small>" + s + "</small></span>" + b + "</li>";
   const mois = Array.from({ length: 12 }, (_, k) => 202701 + k).map(x => '<button type="button" class="chip" data-jxap-mois="' + x + '" aria-pressed="' + (x === m) + '">' + MOIS[x % 100 - 1] + "</button>").join("");
-  const apMJ = G && (typeof apercuVisible !== "function" || apercuVisible("mj" + (i + 1)));
+  const sans = typeof MJ_SANS_GRAND !== "undefined" ? MJ_SANS_GRAND[m] : "", apMJ = !sans && G && (typeof apercuVisible !== "function" || apercuVisible("mj" + (i + 1)));
   return '<section class="jxf jxf-ap" aria-label="Aperçu admin des jeux de 2027">' + jxTeteCarte("🛠️ Aperçu admin · les jeux de 2027", "Tout afficher : ici tout est ouvert, sans cadenas, et rien n'est envoyé. Les cadenas, date par date : 🛠️ Admin › 🧰 Outils › 📅 Date par date.") +
     '<div class="chips adm-chips jxf-mois" role="group" aria-label="Mois de 2027">' + mois + '</div><ul class="jxf-ul">' +
-    li(G ? G[0] : "🎮", "🎮 Le grand jeu " + jxDuMois(m) + (G && G[3] ? " · " + esc(G[2]) : ""), du(1), apMJ ? bt('data-jxap-mj="' + m + '"', "▶ Aperçu") : "") +
+    (sans ? li("🌀", "🌀 Pas de grand jeu " + jxDuMois(m) + " : " + esc(sans), "du 1er au 24, à part du classement 🎮 · aperçu : 🛠️ Admin › Aperçus › 🌀", "")
+      : li(G ? G[0] : "🎮", "🎮 Le grand jeu " + jxDuMois(m) + (G && G[3] ? " · " + esc(G[2]) : ""), du(1), apMJ ? bt('data-jxap-mj="' + m + '"', "▶ Aperçu") : "")) +
     (B ? li(B.ico, "🎲 Le petit jeu " + jxDuMois(m) + " · " + esc(B.nom), du(8), bt('data-jxap-sem="' + m + '-1"', "▶ Jouer")) : li("🎲", "🎲 Pas de petit jeu " + jxDuMois(m), "aucun n'est encore prévu ce mois-là", "")) +
     (F ? li("🗝️", "🗝️ La fouille " + jxDuMois(m), du(F.debut % 100), bt("data-jxap-tres", "🗝️ Bac à sable")) : "") +
     li("🔎", "🔎 L'enquête " + jxDuMois(m), du(16) + " · exemple : 2 questions inventées", bt("data-jxap-enq", "▶ Exemple")) + "</ul></section>";

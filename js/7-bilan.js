@@ -1315,11 +1315,36 @@ function blocVitesse(v) {
       '<table class="vit-table"><thead><tr><th>Jour</th><th>Appels</th><th>Typique</th><th title="9 appels sur 10 plus rapides">Lent 90&nbsp;%</th><th title="délai dépassé, réponse illisible, erreur ou fichier occupé">Échecs Google</th><th title="pas de réseau chez le joueur">Réseau</th></tr></thead><tbody>' + lignes + "</tbody></table></div>";
   } catch (e) { return ""; }
 }
+/* 🐞 10/12/2026 (Théo) · les signalements « Un souci pendant la partie ? » des joueurs (onglet Bugs, serveur V178), les plus récents d'abord */
+function blocSignalements(l) {
+  if (!Array.isArray(l)) return "";
+  if (!l.length) return '<p class="info sante-titre">🐞 Aucun signalement des joueurs pour l\'instant.</p>';
+  return '<p class="info sante-titre">🐞 ' + l.length + " signalement" + (l.length > 1 ? "s" : "") + " des joueurs (les plus récents d'abord)</p>" +
+    l.slice(0, 15).map(x => '<div class="sante' + (/corrig/i.test(x.statut) ? " ok" : " attente") + '"><span class="sante-ico" aria-hidden="true">🐞</span><p><b>' + esc(x.qui) + "</b><br>" + esc(x.souci) +
+      '<br><small>' + esc(x.quand) + (x.statut ? " · " + esc(x.statut) : "") + "</small></p></div>").join("") +
+    (l.length > 15 ? '<p class="info">… et ' + (l.length - 15) + " plus anciens dans l'onglet « Bugs » du classeur.</p>" : "");
+}
+/* ✉️ 10/12/2026 (Théo : « il ne faut pas que je reçoive des mails tout le temps ») · couper / rallumer chaque mail automatique de l'admin */
+const MAILS_ADMIN_LIB = { bug: ["🐞", "Un joueur signale un souci", "1 mail par jour au plus"], mouchard: ["🩺", "Souci repéré tout seul par l'appli", "1 mail par jour au plus"], journal: ["📜", "Résumé de la semaine", "le lundi"] };
+function blocMailsAdmin(m) {
+  if (!m || typeof m !== "object") return "";
+  return '<div class="mails-adm"><p class="info sante-titre">✉️ Mes mails</p>' + Object.keys(MAILS_ADMIN_LIB).map(k => { const [i, t, q] = MAILS_ADMIN_LIB[k], on = m[k] !== false;
+    return '<label class="mails-l"><span aria-hidden="true">' + i + "</span><span><b>" + esc(t) + "</b><small>" + esc(q) + '</small></span><input type="checkbox" role="switch" data-mail-adm="' + k + '"' + (on ? " checked" : "") + ' aria-label="' + esc(t) + '"></label>'; }).join("") +
+    '<p class="info">Décoché : plus de mail de cette sorte. Les soucis restent lisibles ici.</p></div>';
+}
+document.addEventListener("change", async ev => {
+  const c = ev.target.closest && ev.target.closest("[data-mail-adm]"); if (!c) return;
+  c.disabled = true; const voulu = c.checked;
+  const r = await posterAdmin({ action: "mailsAdmin", op: "set", sorte: c.dataset.mailAdm, actif: voulu });
+  c.disabled = false;
+  if (r && r.ok && r.mails) { c.checked = r.mails[c.dataset.mailAdm] !== false; toast(c.checked ? "✉️ Mails rallumés" : "🔕 Plus de mails de cette sorte"); }
+  else { c.checked = !voulu; toast((r && r.message) || "Pas enregistré : réessaie."); }
+});
 surClicAdmin("#liaison-mouchard", async () => {
   const b = $("#liaison-mouchard"); b.disabled = true; $("#liaison-res").innerHTML = '<p class="info">⏳ Lecture…</p>';
   const rep = await posterAdmin({ action: "mouchard" }); b.disabled = false;
   if (!rep.ok || !rep.soucis) { $("#liaison-res").innerHTML = '<p class="info">' + esc(rep.message || "Lecture impossible.") + "</p>"; return; }
-  const vit = blocVitesse(rep.vitesse);   // ⏱️ vitesse du serveur (serveur V133), en tête
+  const vit = blocSignalements(rep.signalements) + blocMailsAdmin(rep.mails) + blocVitesse(rep.vitesse);   // 🐞 signalements des joueurs et ✉️ mes mails (serveur V178), puis ⏱️ vitesse du serveur (V133)
   if (!rep.soucis.length) { $("#liaison-res").innerHTML = vit + '<p class="info sante-titre">✅ Rien à signaler : aucune erreur, lenteur ni score refusé chez personne.</p>'; return; }
   const ICO = { erreur: "🔴", lent: "🐢", demarrage: "⏳", refus: "🚫" }, LIB = { erreur: "erreur", lent: "lenteur", demarrage: "ouverture lente", refus: "score refusé" };   // 🔁 v21.81 : + score de jeu refusé par le serveur (raison, essais de jeton)
   const jj = s => { const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3] + "/" + m[2] : s; };

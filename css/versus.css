@@ -5106,3 +5106,10 @@ html.ordi #reglages .rg-an-b:hover { color: var(--accent-ink); }
 .pt-q-c p { margin: 0 0 12px; color: var(--muted, #9aa3b2); font-size: 14.5px; }
 .pt-q-c .btn { display: block; width: 100%; min-height: 46px; margin-top: 8px; }
 .pt-q-x { margin-top: 6px; background: none; border: 0; min-height: 40px; color: var(--muted, #9aa3b2); font-size: 14px; text-decoration: underline; cursor: pointer; }
+.sig-l { display: block; margin: 4px 2px 6px; font-size: 14px; font-weight: 600; } .sig-l small { font-weight: 400; }
+textarea.sig-mot { resize: vertical; min-height: 64px; font: 400 15px/1.35 var(--f-text); }
+/* ✉️ Admin › Santé › Mes mails (10/12/2026) */
+.mails-adm { margin: 8px 0 14px; }
+.mails-l { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 10px; margin: 6px 0; border: 1px solid var(--rule); border-radius: 12px; cursor: pointer; }
+.mails-l > span:nth-child(2) { flex: 1 1 auto; min-width: 0; display: grid; } .mails-l small { color: var(--muted); font-size: 12.5px; }
+.mails-l input { width: 22px; height: 22px; flex: 0 0 auto; accent-color: var(--accent); }

@@ -55,6 +55,11 @@ function oriCourseLue(jeu) { try { const o = JSON.parse(stock.get("versus.oriCou
 function oriCourseGarder(R) { try { if (R && !R.essai) stock.set("versus.oriCourse", JSON.stringify({ jeu: R.jeu, jeton: R.jeton, k: R.k, passes: R.passes, s: R.fin ? R.passes[R.passes.length - 1] : undefined, fin: !!R.fin, envoye: !!R.envoye, refus: R.refus || undefined })); } catch (e) { } }
 /** mon temps de l'unique course (record reçu du serveur, sinon celui gardé à l'arrivée), ou undefined */
 function oriMonTemps(jeu) { const g = (typeof recordsAvent === "function" ? recordsAvent() : {})[jeu]; if (typeof g === "number") return g; const c = oriCourseLue(jeu); return c && c.fin && c.envoye && !c.refus ? c.s : undefined; }
+/** 🧭 2027 (10/12/2026) : une course d'un mois pair de 2027 (P.mois, js/35-orientation-2027.js) passe par l'action « orientation » (id, op « arrivee » pour le temps) ;
+    Noël par l'action « avent » (jeu, op « score »). Le reste du jeu est le même. */
+function oriCorps(jeu, op, plus) { const P = ORI_PARCOURS[jeu]; return Object.assign(P && P.mois ? { action: "orientation", op: op === "score" ? "arrivee" : op, id: jeu } : { action: "avent", op, jeu }, plus || {}); }
+function oriRecu(jeu, rep) { try { const P = ORI_PARCOURS[jeu]; if (P && P.mois) { if (typeof ori27Recevoir === "function") ori27Recevoir(rep); } else recevoirAvent(rep); } catch (e) { } }
+function oriDe2027(jeu) { const P = ORI_PARCOURS[jeu]; return !!(P && P.mois); }
 
 /* ---------- la case de l'Avent ---------- */
 function htmlCaseOrientation(c) {
@@ -109,10 +114,10 @@ function confirmerUneSeule(A) {
 const ORI_CARTE_MS = 12000, ORI_COUPEE_MS = 3000;
 async function lancerOrientation(jeu, bt) {
   const P = ORI_PARCOURS[jeu]; if (!P) return;
-  const apercu = typeof aventApercu === "function" && aventApercu(), essai = apercu || oriFermee(jeu);
+  const apercu = P.mois ? typeof ori27Apercu === "function" && ori27Apercu() : typeof aventApercu === "function" && aventApercu(), essai = apercu || oriFermee(jeu);   // 🧭 2027 : l'aperçu admin à une date
   // 🩹 09/12/2026 (Théo : « ça demande du réseau alors que non ») : SOURCE reste « cache » pendant l'ouverture rapide ou après une micro-coupure
   //    (événement offline) ; on ne bloque plus là-dessus : seul un téléphone vraiment hors ligne est arrêté, sinon c'est le serveur (op « debut ») qui tranche
-  const enLigne = typeof aventEnLigne === "function" && (aventEnLigne() || (typeof SOURCE !== "undefined" && SOURCE === "cache" && navigator.onLine !== false && !simulation() && aventPeriode()));
+  const enLigne = P.mois ? navigator.onLine !== false : typeof aventEnLigne === "function" && (aventEnLigne() || (typeof SOURCE !== "undefined" && SOURCE === "cache" && navigator.onLine !== false && !simulation() && aventPeriode()));
   if (!apercu && !enLigne) { toast(navigator.onLine === false ? "📶 La course d'orientation demande du réseau au départ." : "📶 La course d'orientation n'est pas ouverte en ce moment."); return; }
   // la case et le calendrier se referment : la course se joue sur la carte de la page Course, en Visite 3D, en plein écran
   document.querySelectorAll(".av-case").forEach(x => { if (x.jeu) x.jeu.stop(); x.remove(); });
@@ -131,7 +136,9 @@ function oriOuvrirCarte(relancer) {
   //    sur la carte du mois (mode 🏁 Bourse, manche par défaut, 3D en Visite), quel que soit l'endroit où le joueur l'avait laissée (🎮 Jeux, autre manche, 2D)
   try { if (typeof jxChoisir === "function") jxChoisir("bourse"); ETAT.podium = "gp"; GP_ETAPE = null; ETAT.gp2d = "0"; ETAT.gpVue3 = "visite"; garder(); } catch (e) { }
   try { if (typeof vueActive === "function" && vueActive() !== "trophees") allerA("trophees"); else rendreTrophees(); } catch (e) { }
-  try { let pi0 = document.getElementById("gp-piste"); if (pi0 && pi0.dataset.circuit !== P.circuit && typeof GP_CHAUFFE !== "undefined" && !GP_CHAUFFE) { GP_CHAUFFE = true; GP_ETAPE = null; rendreTrophees(); } } catch (e) { }
+  try { const pi0 = document.getElementById("gp-piste"); if (P.mois && pi0 && pi0.dataset.circuit !== P.circuit && typeof etapesGP === "function") { GP_CHAUFFE = false;   // 🧭 2027 (10/12/2026) : la manche du mois de la course
+    const i = etapesGP(Math.floor(P.mois / 100)).findIndex(e => e.k === P.mois); if (i >= 0) { GP_ETAPE = i; rendreTrophees(); } } } catch (e) { }
+  try { let pi0 = document.getElementById("gp-piste"); if (!P.mois && pi0 && pi0.dataset.circuit !== P.circuit && typeof GP_CHAUFFE !== "undefined" && !GP_CHAUFFE) { GP_CHAUFFE = true; GP_ETAPE = null; rendreTrophees(); } } catch (e) { }
   const pi = document.getElementById("gp-piste");
   if (!pi || pi.dataset.circuit !== P.circuit) { const R = ORI; oriFermer(); toast("🧭 La course se court sur la carte de " + P.lieu + " : elle n'est pas affichée sur la page Course."); return R; }
   const avant = SANS_AIDE_VUE; SANS_AIDE_VUE = true;   // pas la longue bulle d'aide de la Visite : l'encadré du départ dit l'essentiel
@@ -197,7 +204,7 @@ async function partirOrientation(bt) {
   const lib = bt ? bt.innerHTML : ""; if (bt) { bt.disabled = true; bt.dataset.envoi = "1"; bt.innerHTML = "⏱️ Départ…"; }
   let b = null, jeton = "", depuis = 0, pz = null;
   if (R.apercu) b = (ORI_EXEMPLE[P.circuit] || []).map(p => p.slice());
-  else { const rep = await posterAdmin({ action: "avent", op: "debut", jeu: R.jeu }, 25000).catch(() => null);
+  else { const rep = await posterAdmin(oriCorps(R.jeu, "debut"), 25000).catch(() => null);
     if (ORI !== R) return;
     if (!rep || !rep.ok || !Array.isArray(rep.balises)) { if (bt) { delete bt.dataset.envoi; bt.dataset.pret = ""; bt.disabled = false; bt.innerHTML = lib; } toast(rep && rep.message ? "🧭 " + rep.message : "📶 Départ impossible (réseau ?) : réessaie dans un instant."); return; }
     b = rep.balises; jeton = typeof rep.jeton === "string" ? rep.jeton : ""; R.essai = R.essai || rep.essai === true;
@@ -226,7 +233,7 @@ async function pauseOrientation() {
   poserVoileOri();
   if (window.SONS && SONS.clic) SONS.clic();
   if (R.essai) return;
-  const rep = await posterAdmin({ action: "avent", op: "pause", jeu: R.jeu, jeton: R.jeton }, 15000).catch(() => null);
+  const rep = await posterAdmin(oriCorps(R.jeu, "pause", { jeton: R.jeton }), 15000).catch(() => null);
   if (ORI !== R || R.pause !== x) return;
   if (rep && rep.ok && rep.pause) { x.ok = true; if (typeof rep.n === "number") R.np = rep.n; if (typeof rep.s === "number") R.ps = rep.s; poserVoileOri(); return; }
   R.pause = null; R.np = Math.max(0, R.np - 1); poserVoileOri();
@@ -237,7 +244,7 @@ async function repriseOrientation(auto) {
   const local = Math.max(0, (Date.now() - x.d) / 1000), compte = Math.min(local, Math.max(0, ORI_PAUSE_S - R.ps));
   let credit = compte;
   if (!R.essai) { x.envoi = true; poserVoileOri();
-    let rep = null; for (let n = 0; n < 3 && !(rep && rep.ok); n++) { if (n) await new Promise(r => setTimeout(r, 1500)); rep = await posterAdmin({ action: "avent", op: "reprise", jeu: R.jeu, jeton: R.jeton }, 15000).catch(() => null); }
+    let rep = null; for (let n = 0; n < 3 && !(rep && rep.ok); n++) { if (n) await new Promise(r => setTimeout(r, 1500)); rep = await posterAdmin(oriCorps(R.jeu, "reprise", { jeton: R.jeton }), 15000).catch(() => null); }
     if (ORI !== R) return;
     credit = rep && rep.ok && typeof rep.credit === "number" && isFinite(rep.credit) ? Math.max(0, Math.min(rep.credit, local)) : 0;   // jamais plus que ce que le serveur a compté
     if (rep && rep.ok && typeof rep.s === "number") R.ps = rep.s; else R.ps += credit;
@@ -349,7 +356,7 @@ function toucherBalise(i, b) {
   const pi = ORI.dom, k = pi && pi.querySelector(".ori-k span"); if (k) k.textContent = Math.min(ORI.b.length, ORI.k + 1);
   oriIndices(GP_INST && GP_INST.api, !!ORI.libre);   // 💡 l'indice de cette balise s'efface tout de suite (la suivante repart de zéro)
   oriCourseGarder(ORI);
-  if (!ORI.essai && ORI.jeton) try { posterAdmin({ action: "avent", op: "balise", jeu: ORI.jeu, jeton: ORI.jeton, k: ORI.k }, 15000).catch(() => null); } catch (e) { }   // 07/12 : le serveur note l'heure de la balise (un temps renvoyé plus tard comptera)
+  if (!ORI.essai && ORI.jeton) try { posterAdmin(oriCorps(ORI.jeu, "balise", { jeton: ORI.jeton, k: ORI.k }), 15000).catch(() => null); } catch (e) { }   // 07/12 : le serveur note l'heure de la balise (un temps renvoyé plus tard comptera)
   if (ORI.k >= ORI.b.length) finirOrientation(); else toast("✅ Balise n°" + (i + 1) + " ! Maintenant la n°" + (ORI.k + 1) + ".");
 }
 /* ---------- 💡 les indices (Théo, 08/12/2026 : « pour les balises, peut-être mettre quelques indices, non ? Car c'est compliqué sinon ») ----------
@@ -398,8 +405,9 @@ function oriFermer(plein) {
   if (plein) try { if (GP_PLEIN) fermerPleinGP(); } catch (e) { }
 }
 function abandonnerOrientation() {
-  if (!ORI) return; const essai = ORI.essai, parti = !!ORI.t0; oriFermer(false);
-  if (parti) toast(essai ? "🧭 Essai arrêté." : "✕ Tu quittes la carte, mais le chrono continue ! Reprends ta course depuis la case du 9.", essai ? undefined : { reste: true });
+  if (!ORI) return; const essai = ORI.essai, parti = !!ORI.t0, jeu = ORI.jeu; oriFermer(false);
+  const ou = oriDe2027(jeu) ? "🎮 Jeux › Jouer" : "la case du 9";
+  if (parti) toast(essai ? "🧭 Essai arrêté." : "✕ Tu quittes la carte, mais le chrono continue ! Reprends ta course depuis " + ou + ".", essai ? undefined : { reste: true });
 }
 
 /* ---------- l'arrivée ---------- */
@@ -415,10 +423,10 @@ async function finirOrientation() {
   let rep = null;
   for (let n = 0; n < 3 && !(rep && (rep.ok || rep.erreur)); n++) {
     if (n) await new Promise(r => setTimeout(r, 4000));
-    rep = await posterAdmin({ action: "avent", op: "score", jeu: R.jeu, score: s, duree: s, jeton: R.jeton, passes: R.passes.slice(), app: typeof appareilJeu === "function" ? appareilJeu() : "",
-      repart: aventRepart(), jetons: 1, essais: 1, temps: s, essaisT: 1 }, 25000).catch(() => null);
+    rep = await posterAdmin(oriCorps(R.jeu, "score", { score: s, duree: s, jeton: R.jeton, passes: R.passes.slice(), app: typeof appareilJeu === "function" ? appareilJeu() : "",
+      repart: oriDe2027(R.jeu) ? 0 : aventRepart(), jetons: 1, essais: 1, temps: s, essaisT: 1 }), 25000).catch(() => null);
   }
-  if (rep && rep.ok) { R.envoye = true; oriCourseGarder(R); try { recevoirAvent(rep); } catch (e) { } }
+  if (rep && rep.ok) { R.envoye = true; oriCourseGarder(R); oriRecu(R.jeu, rep); }
   else if (rep && rep.erreur && rep.erreur !== "reseau") { R.envoye = true; R.refus = rep.message || "temps refusé"; oriCourseGarder(R); }   // refusé par le serveur : la course est jouée quand même (une seule tentative)
   afficherArriveeOri(R, s, rep || { erreur: "reseau" });
 }
@@ -426,12 +434,12 @@ async function finirOrientation() {
 async function renvoyerOrientation(jeu, bt) {
   const c = oriCourseLue(jeu); if (!c || !c.fin) return; if (bt) { bt.disabled = true; bt.textContent = "📤 Envoi…"; }
   const R = { jeu, jeton: c.jeton, passes: c.passes, k: c.passes.length, fin: true, b: c.passes, dom: null };
-  const s = c.s, rep = await posterAdmin({ action: "avent", op: "score", jeu, score: s, duree: s, jeton: c.jeton, passes: c.passes.slice(), app: typeof appareilJeu === "function" ? appareilJeu() : "",
-    repart: aventRepart(), jetons: 1, essais: 1, temps: s, essaisT: 1 }, 25000).catch(() => null);
-  if (rep && (rep.ok || (rep.erreur && rep.erreur !== "reseau"))) { R.envoye = true; if (!rep.ok) R.refus = rep.message || "temps refusé"; oriCourseGarder(R); if (rep.ok) try { recevoirAvent(rep); } catch (e) { } }
+  const s = c.s, rep = await posterAdmin(oriCorps(jeu, "score", { score: s, duree: s, jeton: c.jeton, passes: c.passes.slice(), app: typeof appareilJeu === "function" ? appareilJeu() : "",
+    repart: oriDe2027(jeu) ? 0 : aventRepart(), jetons: 1, essais: 1, temps: s, essaisT: 1 }), 25000).catch(() => null);
+  if (rep && (rep.ok || (rep.erreur && rep.erreur !== "reseau"))) { R.envoye = true; if (!rep.ok) R.refus = rep.message || "temps refusé"; oriCourseGarder(R); if (rep.ok) oriRecu(jeu, rep); }
   toast(rep && rep.ok ? "🏁 Temps envoyé : " + oriTempsCourt(s) : "🧭 " + (rep && rep.message || "Toujours pas de réseau : réessaie plus tard."));
   if (bt) { bt.disabled = false; bt.textContent = "📤 Envoyer mon temps"; }
-  document.querySelectorAll(".av-case").forEach(x => x.remove()); if (typeof ouvrirCaseAvent === "function") { const n = ORI_PARCOURS[jeu] && ORI_PARCOURS[jeu].caseAvent; if (n) ouvrirCaseAvent(n); }
+  document.querySelectorAll(".av-case").forEach(x => x.remove()); if (oriDe2027(jeu)) { if (typeof ori27Ouvrir === "function") ori27Ouvrir(ORI_PARCOURS[jeu].mois); } else if (typeof ouvrirCaseAvent === "function") { const n = ORI_PARCOURS[jeu] && ORI_PARCOURS[jeu].caseAvent; if (n) ouvrirCaseAvent(n); }
 }
 function afficherArriveeOri(R, s, rep, attente) {
   const pi = R.dom; if (!pi || !pi.isConnected) { if (!attente && rep) toast(rep.ok ? "🏁 Course d'orientation : " + oriTempsCourt(s) : "🧭 " + (rep.message || "Temps pas compté (réseau ?).")); return; }
@@ -441,10 +449,10 @@ function afficherArriveeOri(R, s, rep, attente) {
   if (attente) msg = "⏳ Envoi de ton temps…";
   else if (rep.essai) msg = "👁️ Aperçu : rien n'est envoyé.";
   else if (rep.ok && rep.pasMieux) msg = "Ton record reste <b>" + esc(avFmt(J, +rep.garde)) + "</b>.";
-  else if (rep.ok) { const l = classementJeuAvent(R.jeu), moi = moiVrai() || "", r = l.findIndex(x => x.nom === moi) + 1; msg = "✅ Temps enregistré." + (r ? " " + (r === 1 ? "🥇 1er" : r + "e") + " du classement pour l'instant." : ""); }
-  else msg = "⚠️ " + esc(rep.message || "Pas de réseau : ton temps est gardé sur ton téléphone. Renvoie-le depuis la case du 9 (📤 Envoyer mon temps).");
+  else if (rep.ok) { const l = oriDe2027(R.jeu) ? (typeof ori27Classement === "function" ? ori27Classement(R.jeu) : []) : classementJeuAvent(R.jeu), moi = moiVrai() || "", r = l.findIndex(x => x.nom === moi) + 1; msg = "✅ Temps enregistré." + (r ? " " + (r === 1 ? "🥇 1er" : r + "e") + " du classement pour l'instant." : ""); }
+  else msg = "⚠️ " + esc(rep.message || "Pas de réseau : ton temps est gardé sur ton téléphone. Renvoie-le depuis " + (oriDe2027(R.jeu) ? "🎮 Jeux › Jouer" : "la case du 9") + " (📤 Envoyer mon temps).");
   pi.insertAdjacentHTML("beforeend", '<div class="ori-fin" role="dialog" aria-label="Arrivée de la course d\'orientation"><h4>🏁 Arrivée !</h4><p class="ori-t">' + N + " balises en <b>" + oriTempsCourt(s) + "</b></p><p>" + msg + "</p>" +
-    '<div class="btn-row"><button class="btn acc" type="button" data-ori-cal>🎄 Calendrier</button></div></div>');
+    '<div class="btn-row"><button class="btn acc" type="button" data-ori-cal>' + (oriDe2027(R.jeu) ? "🎮 Les jeux" : "🎄 Calendrier") + "</button></div></div>");
   const f = pi.querySelector(".ori-fin");
-  f.querySelector("[data-ori-cal]").addEventListener("click", ev => { ev.stopPropagation(); ORI = null; pi.querySelectorAll(".ori-hud, .ori-fin, .ori-zone, .ori-ind").forEach(e => e.remove()); try { if (GP_PLEIN) fermerPleinGP(); } catch (e) { } if (typeof ouvrirAvent === "function") ouvrirAvent(); });
+  f.querySelector("[data-ori-cal]").addEventListener("click", ev => { ev.stopPropagation(); ORI = null; pi.querySelectorAll(".ori-hud, .ori-fin, .ori-zone, .ori-ind").forEach(e => e.remove()); try { if (GP_PLEIN) fermerPleinGP(); } catch (e) { } if (oriDe2027(R.jeu)) { if (typeof ori27Retour === "function") ori27Retour(R.jeu); } else if (typeof ouvrirAvent === "function") ouvrirAvent(); });
 }

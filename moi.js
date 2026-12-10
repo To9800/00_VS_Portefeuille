@@ -583,6 +583,26 @@ function injecterStyle() {
 .moi .m-enve.ouvert .nv-a { display: none; }
 .moi .nv-l { padding: 0 12px 0 15px; box-shadow: inset 3px 0 0 var(--ce); background: var(--panel-2); }
 .moi .nv-l[hidden] { display: none; }
+/* 📍 point Linxea (v22.xx, 10/12/2026) : repère d'affichage sous l'assurance-vie Linxea */
+.moi .lx-res { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; padding: 0 12px 7px 15px; box-shadow: inset 3px 0 0 var(--ce); font: 500 11.5px/1.3 var(--f-text); color: var(--ink-2); }
+.moi .m-enve.ouvert .lx-res { background: color-mix(in srgb, var(--ce) 9%, transparent); }
+.moi .lx-res b { font: 600 12px/1.3 var(--f-num); font-variant-numeric: tabular-nums; color: var(--ink); }
+.moi .lx-res:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.moi .lx-pt { display: grid; gap: 4px; margin: 8px 0; padding: 10px 12px; border-radius: 10px; border: 1px dashed color-mix(in srgb, var(--ce) 60%, var(--rule)); background: var(--panel); }
+.moi .lx-t { font: 700 13px/1.2 var(--f-text); }
+.moi .lx-r { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--ink-2); }
+.moi .lx-r b { font: 600 13px/1.25 var(--f-num); font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+.moi .lx-r.fort { color: var(--ink); font-weight: 600; } .moi .lx-r.fort b { font-size: 14.5px; font-weight: 700; }
+.moi .lx-p { margin: 2px 0 0; font-size: 11.5px; line-height: 1.4; color: var(--ink-3); } .moi .lx-p b { color: var(--ink-2); font-family: var(--f-num); }
+.moi .lx-pt .art-btns { margin-top: 6px; } .moi .lx-pt .btn { padding: 8px 12px; font-size: 13px; }
+.moi .lx-pt .alerte { margin-top: 4px; }
+.moi .m-l.nv-li .lx-f { grid-column: 1 / -1; margin-top: 3px; font: 500 11px/1.35 var(--f-text); color: var(--ink-3); }
+.moi .m-l.nv-li .lx-f + .lx-f { margin-top: 1px; }
+.moi .m-l.nv-li .lx-f.lx-ok { color: var(--up); } .moi .m-l.nv-li .lx-f.lx-ko { color: var(--down); font-weight: 600; } .moi .m-l.nv-li .lx-f.lx-change { font-style: italic; }
+.moi .lx-r.ko b { color: var(--down); }
+.moi .lx-st { margin-top: 6px; font: 700 12px/1.2 var(--f-text); color: var(--ink-2); }
+.moi .lx-fd { display: grid; gap: 2px; padding-top: 6px; border-top: 1px solid var(--rule-2); } .moi .lx-fn { font-size: 12px; color: var(--ink-3); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .moi .lx-fn b { color: var(--ink); font-family: var(--f-num); }
+.moi .lx-fd label small { font-weight: 400; color: var(--ink-3); }
 .moi .m-l.nv-li { grid-template-columns: minmax(0, 1fr) 74px 82px 10px; gap: 0 10px; align-items: start; padding: 8px 0; border-bottom: 1px solid var(--rule); }
 .moi .m-l.nv-li:last-child { border-bottom: 0; }
 .moi .nv-ln { display: grid; gap: 2px; min-width: 0; }
@@ -2446,7 +2466,7 @@ function htmlEnveloppes(s, plat) {
     : '<div class="m-l nv-li" role="button" tabindex="0" aria-expanded="false" data-code="' + esc(l.code) + '" data-env="' + esc(g.env) + '" title="' + esc(l.nom || l.code) + '"' + (plat ? ' style="' + ce(gi) + '"' : "") + ">" +
       '<span class="nv-ln"><b>' + esc(l.code) + tag(g, gi) + (l.nom ? "<small>" + esc(l.nom) + "</small>" : "") + '</b><span class="nv-v">' + eur(l.valeur) + "</span>" +
       (ok(l.cours) ? '<span class="nv-cr"><i>cours</i> ' + cours(l.cours) + "</span>" : "") + pastilleVol(volLigne(g.env, l.code)) + "</span>" +
-      col(l.jour, l.pct, 2) + col(l.pv, l.pvPct, 1, pru(l)) + '<span class="nv-ch" aria-hidden="true">›</span></div>';
+      col(l.jour, l.pct, 2) + col(l.pv, l.pvPct, 1, pru(l)) + '<span class="nv-ch" aria-hidden="true">›</span>' + lxLigne(g, l) + "</div>";   // 📍 point Linxea (affichage seulement)
   const actifs = g => { const c = g.lignes.filter(l => !l.especes && l.code).sort((a, b) => (b.valeur || 0) - (a.valeur || 0)), n = 4;
     return c.length ? '<span class="nv-a">' + c.slice(0, n).map(l => "<span>" + esc(l.code) + "</span>").join("") + (c.length > n ? '<span class="plus">+' + (c.length - n) + "</span>" : "") + "</span>" : ""; };
   let corps, tete;
@@ -2465,8 +2485,8 @@ function htmlEnveloppes(s, plat) {
       return '<div class="m-enve' + (ouv ? " ouvert" : "") + '" style="' + ce(gi) + '" data-env-nom="' + esc(g.env) + '">' +
         '<button type="button" class="nv-h" aria-expanded="' + ouv + '"><span class="nv-n"><b>' + esc(g.env) + '</b><span class="nv-v">' + eur(t.valeur) + "</span>" +
         '<span class="nv-j" aria-hidden="true"><i style="width:' + (w * 100).toFixed(1) + '%"></i></span><em>' + pct(w, 0, false) + "</em></span>" +
-        col(t.jour, t.pct, 2) + col(t.pv, t.pvPct, 1) + '<span class="nv-ch" aria-hidden="true">▾</span>' + actifs(g) + "</button>" +
-        '<div class="nv-l"' + (ouv ? "" : " hidden") + ">" + g.lignes.filter(l => !l.especes || Math.abs(l.valeur || 0) >= 0.5).map(l => ligne(g, l, gi)).join("") + "</div></div>";
+        col(t.jour, t.pct, 2) + col(t.pv, t.pvPct, 1) + '<span class="nv-ch" aria-hidden="true">▾</span>' + actifs(g) + "</button>" + lxResume(g) +
+        '<div class="nv-l"' + (ouv ? "" : " hidden") + ">" + lxBloc(g) + g.lignes.filter(l => !l.especes || Math.abs(l.valeur || 0) >= 0.5).map(l => ligne(g, l, gi)).join("") + "</div></div>";
     }).join("");
     tete = '<div class="nv-tete nv-g"><span>Enveloppe</span><span>' + esc(lib) + "</span><span>Plus-value</span><span></span></div>";
   }
@@ -2482,6 +2502,143 @@ function basculerEnv(el) {
   const ouv = !el.classList.contains("ouvert");
   el.classList.toggle("ouvert", ouv); el.querySelector(".nv-l").hidden = !ouv; el.querySelector(".nv-h").setAttribute("aria-expanded", String(ouv));
   if (ouv) ENV_OUV.add(el.dataset.envNom); else ENV_OUV.delete(el.dataset.envNom);
+}
+/* v22.xx (Théo, 10/12/2026, pour Kévin) · 📍 POINT LINXEA : AFFICHAGE SEULEMENT.
+   Moi valorise l'assurance-vie au cours de bourse du jour ; Linxea, à la valeur de part de ses supports à J-1/J-2 : quelques dizaines d'euros d'écart, normal.
+   De temps en temps, on tape ce qu'affiche Linxea à une date : le solde total, la valeur de chaque fonds et (facultatif) sa plus-value.
+   Le fichier garde { env, date, total, moiTotal, fonds: { CODE: { linxea, moi, pv, cout } } } (action « pointAV », Propriétés du script) :
+   « moiTotal » = la valeur suivie par Moi ce jour-là (relevé quotidien de l'Historique, colonne de l'assurance-vie « v_av » ; aujourd'hui : la valeur actuelle) ;
+   « moi » d'un fonds = sa valeur actuelle × (moiTotal ÷ valeur actuelle du contrat) (pas d'historique par ligne) ; « cout » = son prix de revient dans Moi à la saisie.
+   Estimation du jour = valeur Moi d'aujourd'hui + (Linxea − Moi au point), pour le total et pour chaque fonds.
+   Contrôle des prix de revient : plus-value Linxea saisie → prix de revient Linxea = valeur − plus-value, comparé à celui de Moi (tolérance 1 €).
+   Ne change JAMAIS les ordres, quantités, PRU, plus-values, apports, historique ni aucun total : repères affichés seulement.
+   Réservé aux fichiers qui l'activent (Reglages.js : pointLinxea, aujourd'hui Kévin seul) ; masquable dans Mon fichier (PREF.pointLx, cet appareil). */
+let lxForm = null, lxMsg = null;   // enveloppe dont le formulaire est ouvert ; message à afficher (["err"|"info", texte])
+function lxPermis() { return !!(M && !M.simple && M.pointLinxea); }
+function lxActif() { return lxPermis() && PREF.pointLx !== false; }
+function envLxNom() {
+  if (!lxActif()) return null; const gs = M.groupes || [], c = M.pointLinxea && M.pointLinxea.enveloppe;
+  const g = (c && gs.find(x => x.env === c)) || gs.find(x => /linxea/i.test(x.env || "")) || gs.find(x => /assurance.?vie|^AV\b/i.test(x.env || ""));
+  return g ? g.env : null;
+}
+function estLx(g) { return !!g && g.env === envLxNom(); }
+function pointLx(g) { const p = M && M.pointAV; return p && typeof p === "object" && p.total > 0 && p.moiTotal > 0 && /^\d{4}-\d\d-\d\d$/.test(String(p.date || "")) && (!p.env || p.env === g.env) ? p : null; }
+function jjmm(iso) { return iso.slice(8, 10) + "/" + iso.slice(5, 7); }
+function hierISO() { const d = new Date(); d.setDate(d.getDate() - 1); return isoJour(d); }
+function lxFonds(g) { return (g.lignes || []).filter(l => !l.especes && l.code && ok(l.valeur) && l.valeur > 0); }
+function coutMoi(l) { return ok(l.valeur) && ok(l.pv) ? l.valeur - l.pv : ok(l.qte) && ok(l.pru) ? l.qte * l.pru : null; }
+/** valeur suivie par Moi pour ce contrat à une date (aaaa-mm-jj) : aujourd'hui = la valeur actuelle ; avant = le dernier relevé quotidien jusqu'à cette date
+    (≤ 6 jours avant : week-end, férié). null si l'historique ne l'a pas (ou si sa colonne d'assurance-vie ne ressemble pas à ce contrat). */
+function valeurLxAu(g, iso) {
+  const v0 = (g.total || {}).valeur; if (!ok(v0) || !(v0 > 0)) return null;
+  if (!iso || iso >= aujourdhuiISO()) return v0;
+  const h = M.historique, cols = h && h.cols || [], rows = h && h.rows || [], k = cols.indexOf("v_av"); if (k < 0 || !rows.length) return null;
+  const der = rows[rows.length - 1][k]; if (!(der > 0) || Math.abs(der / v0 - 1) > 0.4) return null;   // la colonne AV de l'historique n'est pas ce contrat
+  const cible = +iso.replace(/-/g, ""); let r = null;
+  for (const x of rows) { if (x[0] <= cible && x[k] > 0) r = x; else if (x[0] > cible) break; }
+  if (!r || (new Date(iso + "T12:00:00") - dateNum(r[0])) / 864e5 > 6.5) return null;
+  return r[k];
+}
+/** contrôle du prix de revient d'un fonds : null (pas de plus-value Linxea saisie) ou { k: "ok"|"ko"|"change", t } */
+function lxPru(f, l) {
+  if (!f || !ok(f.pv) || !ok(f.linxea)) return null;
+  const cM = coutMoi(l), cL = f.linxea - f.pv; if (!ok(cM)) return null;
+  if (ok(f.cout) && Math.abs(cM - f.cout) > 1) return { k: "change", t: "Prix de revient : tes ordres ont changé depuis le point, à revérifier au prochain point." };
+  const e = cM - cL;
+  return Math.abs(e) <= 1 ? { k: "ok", t: "✓ même prix de revient que Linxea" }
+    : { k: "ko", t: "⚠ prix de revient différent de Linxea (écart de " + eur(Math.abs(e)) + " : Moi " + eur(cM) + ", Linxea " + eur(cL) + ") : vérifie tes ordres" };
+}
+/** la ligne toujours visible sous l'en-tête de l'enveloppe (seulement si un point existe) */
+function lxResume(g) {
+  if (!estLx(g)) return ""; const p = pointLx(g); if (!p) return "";
+  return '<button type="button" class="lx-res" data-lx-voir aria-label="Voir le point Linxea"><span>📍 Chez Linxea : <b>' + eur(p.total) + "</b> au " + jjmm(p.date) + "</span>" +
+    "<span>estimé aujourd'hui <b>" + eur((g.total || {}).valeur + p.total - p.moiTotal) + "</b></span></button>";
+}
+/** sous chaque fonds de l'enveloppe : sa valeur chez Linxea au point, l'estimation du jour, le contrôle du prix de revient */
+function lxLigne(g, l) {
+  if (!estLx(g) || l.especes) return ""; const p = pointLx(g), f = p && p.fonds && p.fonds[l.code]; if (!f || !(f.linxea > 0) || !(f.moi > 0)) return "";
+  const c = lxPru(f, l);
+  return '<span class="lx-f">📍 Linxea : ' + eur(f.linxea) + " au " + jjmm(p.date) + (ok(l.valeur) ? " · estimé ≈ " + eur(l.valeur + f.linxea - f.moi) : "") + "</span>" +
+    (c ? '<span class="lx-f lx-' + c.k + '">' + esc(c.t) + "</span>" : "");
+}
+/** le bloc du point, en tête des lignes de l'enveloppe dépliée */
+function lxBloc(g) {
+  if (!estLx(g)) return ""; const p = pointLx(g), msg = lxMsg ? '<div class="alerte ' + lxMsg[0] + '">' + esc(lxMsg[1]) + "</div>" : "";
+  if (lxForm === g.env) return lxFormHtml(g, p, msg);
+  if (!p) return '<div class="lx-pt"><p class="lx-p">Le solde affiché par Linxea est un peu différent ? C\'est normal : Moi suit la bourse du jour, Linxea la valeur de part de la veille ou l\'avant-veille.</p>' + msg +
+    '<div class="art-btns"><button class="btn" type="button" data-lx-ouvrir>📍 Faire un point Linxea</button></div></div>';
+  const e = p.total - p.moiTotal, v0 = (g.total || {}).valeur, vieux = (new Date(aujourdhuiISO() + "T12:00:00") - new Date(p.date + "T12:00:00")) / 864e5 > 45;
+  const r = (a, b, cls) => '<div class="lx-r' + (cls ? " " + cls : "") + '"><span>' + a + "</span><b>" + b + "</b></div>";
+  const ctl = lxFonds(g).map(l => lxPru(p.fonds && p.fonds[l.code], l)).filter(Boolean), nOk = ctl.filter(c => c.k === "ok").length, nKo = ctl.filter(c => c.k === "ko").length;
+  return '<div class="lx-pt"><b class="lx-t">📍 Point Linxea du ' + jjmm(p.date) + "</b>" +
+    r("Solde chez Linxea", eur(p.total, 2)) + r("Suivi par Moi ce jour-là", eur(p.moiTotal, 2)) + r("Estimé aujourd'hui", "≈ " + eur(v0 + e), "fort") +
+    (ctl.length ? r("Prix de revient des fonds", (nOk ? nOk + " ✓" : "") + (nOk && nKo ? " · " : "") + (nKo ? nKo + " ⚠" : "") + (ctl.length > nOk + nKo ? " · " + (ctl.length - nOk - nKo) + " à revérifier" : ""), nKo ? "ko" : "") : "") +
+    '<p class="lx-p">Moi suit la bourse du jour, Linxea la valeur de part à J-1 : écart normal de <b>' + eur(e, 0, true) + "</b> (" + pct(e / p.moiTotal, 1) + "). " +
+    "Les estimations bougent ensuite au rythme de la bourse. Ce point est un simple repère : il ne change rien à tes ordres ni à tes totaux.</p>" +
+    (vieux ? '<p class="lx-p">Ce point date de plus d\'un mois : tu peux le refaire.</p>' : "") + msg +
+    '<div class="art-btns"><button class="btn" type="button" data-lx-ouvrir>Mettre à jour</button><button class="lien" type="button" data-lx-effacer>Effacer le point</button></div></div>';
+}
+function lxFormHtml(g, p, msg) {
+  const fonds = lxFonds(g), pf = (p && p.fonds) || {};
+  const ligneF = (l, i) => '<div class="lx-fd"><span class="lx-fn"><b>' + esc(l.code) + "</b>" + (l.nom ? " " + esc(l.nom) : "") + "</span>" +
+    '<div class="rang">' + champ("lx-v" + i, "Valeur (€)", pf[l.code] ? saisieNombre(pf[l.code].linxea, 2) : "", { ph: "ex. 8 012,40" }) +
+    champ("lx-pv" + i, "Plus-value (€) <small>facultatif</small>", pf[l.code] && ok(pf[l.code].pv) ? saisieNombre(pf[l.code].pv, 2) : "", { ph: "ex. 512,40" }) + "</div></div>";
+  return '<form class="lx-pt lx-form" data-lx-form><b class="lx-t">📍 Point Linxea</b>' +
+    '<p class="lx-p">Ouvre Linxea et recopie ce qu\'il affiche : le solde total, sa date, puis la valeur de chaque fonds (et sa plus-value si tu veux contrôler tes prix de revient).</p>' +
+    '<div class="rang">' + champ("lx-montant", "Solde total (€)", p ? saisieNombre(p.total, 2) : "", { ph: "vide = somme des fonds" }) + champ("lx-date", "Solde du", hierISO(), { type: "date" }) + "</div>" +
+    '<p class="lx-p lx-moi" id="lx-moi">' + lxMoiTxt(valeurLxAu(g, hierISO())) + "</p>" +
+    (fonds.length ? '<b class="lx-st">Fonds par fonds</b>' + fonds.map(ligneF).join("") : "") + msg +
+    '<div class="art-btns"><button class="btn acc" type="submit">Enregistrer</button><button class="btn" type="button" data-lx-annuler>Annuler</button></div></form>';
+}
+function lxMoiTxt(v) { return ok(v) ? "Valeur suivie par Moi ce jour-là : <b>" + eur(v, 2) + "</b>" : "Moi n'a pas de relevé à cette date : choisis un jour plus récent."; }
+async function envoyerPointLx(point, btn) {
+  if (btn) { btn.disabled = true; btn.textContent = "Enregistrement…"; }
+  const rep = await posterFichier({ action: "pointAV", point });
+  if (rep.ok) {
+    M.pointAV = rep.pointAV !== undefined ? rep.pointAV : point; lxForm = null; lxMsg = null;
+    toast(rep.message || (point ? "Point enregistré." : "Point effacé.")); rendre(); charger(true); return;
+  }
+  if (rep.erreur === "cle") { cleRefusee(rep.message); toast("Clé refusée par ton fichier."); rendre(); return; }
+  lxMsg = /action inconnue/i.test(rep.message || "") ? ["info", "Ton fichier n'a pas encore la mise à jour pour le point Linxea : elle arrive très bientôt. Rien n'a été changé."] : ["err", rep.message || "Erreur inattendue."];
+  rendre();
+}
+function brancherPointLx(v) {
+  v.querySelectorAll("[data-lx-voir]").forEach(b => b.addEventListener("click", () => { const ce = b.closest("[data-env-nom]"); if (ce && !estOuverte(ce)) basculerEnv(ce); const z = ce && ce.querySelector(".lx-pt"); if (z) z.scrollIntoView({ block: "nearest" }); }));
+  v.querySelectorAll("[data-lx-ouvrir]").forEach(b => b.addEventListener("click", () => { lxForm = b.closest("[data-env-nom]").dataset.envNom; lxMsg = null; garderPlace(b, rendre); }));
+  v.querySelectorAll("[data-lx-annuler]").forEach(b => b.addEventListener("click", () => { lxForm = null; lxMsg = null; rendre(); }));
+  v.querySelectorAll("[data-lx-effacer]").forEach(b => b.addEventListener("click", () => {
+    if (b.dataset.sur !== "1") { b.dataset.sur = "1"; b.textContent = "Sûr ? Toucher encore pour effacer"; return; }   // 2e toucher : pas d'effacement par mégarde
+    envoyerPointLx(null, b);
+  }));
+  const f = v.querySelector("[data-lx-form]"); if (!f) return;
+  const g = (M.groupes || []).find(x => x.env === lxForm); if (!g) return;
+  const d = f.querySelector("#lx-date"), zm = f.querySelector("#lx-moi");
+  d.addEventListener("change", () => { zm.innerHTML = lxMoiTxt(valeurLxAu(g, d.value)); });
+  f.addEventListener("submit", e => {
+    e.preventDefault();
+    const refus = t => { lxMsg = ["err", t]; const z = f.querySelector(".alerte"); if (z) z.remove(); f.querySelector(".art-btns").insertAdjacentHTML("beforebegin", '<div class="alerte err">' + esc(t) + "</div>"); };
+    const date = lireChamp("lx-date"), moiT = valeurLxAu(g, date), v0 = (g.total || {}).valeur;
+    if (!/^\d{4}-\d\d-\d\d$/.test(date)) return refus("Indique la date du solde.");
+    if (date > aujourdhuiISO()) return refus("La date ne peut pas être dans le futur.");
+    if (!ok(moiT)) return refus("Moi n'a pas de relevé à cette date : choisis un jour plus récent.");
+    const ratio = moiT / v0, fonds = {}, liste = lxFonds(g); let somme = 0, tous = liste.length > 0;
+    for (let i = 0; i < liste.length; i++) {
+      const l = liste[i], tv = lireChamp("lx-v" + i), tp = lireChamp("lx-pv" + i);
+      if (!tv) { tous = false; if (tp) return refus(l.code + " : indique aussi sa valeur chez Linxea."); continue; }
+      const val = lireNombre(tv), pv = tp ? lireNombre(tp) : null, moi = l.valeur * ratio;
+      if (!(val > 0)) return refus(l.code + " : valeur illisible (ex. 8 012,40).");
+      if (val < moi / 2 || val > moi * 2) return refus(l.code + " : " + eur(val) + " est très loin de la valeur suivie par Moi (" + eur(moi) + ") : faute de frappe ?");
+      if (tp && !ok(pv)) return refus(l.code + " : plus-value illisible (ex. 512,40 ou -35).");
+      if (ok(pv) && !(pv < val)) return refus(l.code + " : la plus-value ne peut pas dépasser la valeur.");
+      const c = coutMoi(l);
+      fonds[l.code] = { linxea: Math.round(val * 100) / 100, moi: Math.round(moi * 100) / 100, pv: ok(pv) ? Math.round(pv * 100) / 100 : null, cout: ok(c) ? Math.round(c * 100) / 100 : null };
+      somme += val;
+    }
+    const tt = lireChamp("lx-montant"), total = tt ? lireNombre(tt) : (tous ? somme : NaN);
+    if (!(total > 0)) return refus(tt ? "Solde total illisible (ex. 12 345,67)." : "Saisis le solde total affiché par Linxea (ou la valeur de chaque fonds).");
+    if (total < moiT / 2 || total > moiT * 2) return refus("Ce solde est très loin de la valeur suivie par Moi (" + eur(moiT) + ") : faute de frappe ?");
+    envoyerPointLx({ env: g.env, date, total: Math.round(total * 100) / 100, moiTotal: Math.round(moiT * 100) / 100, fonds }, f.querySelector('button[type="submit"]'));
+  });
 }
 /* « cours du 16/11 à 17 h 35 » (point 10 : heure de mise à jour en petit) */
 function majCourte() {
@@ -2582,6 +2739,7 @@ function brancherJour(v) {
   }));
   v.querySelectorAll("[data-m-tri]").forEach(b => b.addEventListener("click", () => { const k = b.dataset.mTri; PREF.triInv = PREF.tri === k ? !PREF.triInv : false; PREF.tri = k; garderPref(); garderPlace(b, rendre); }));   // lot 65 : en-tête de colonne ; 2e toucher = sens inverse
   v.querySelectorAll(".nv-h").forEach(b => b.addEventListener("click", () => basculerEnv(b.closest("[data-env-nom]"))));   // lot 64
+  brancherPointLx(v);   // 📍 point Linxea (affichage seulement)
   v.querySelectorAll("[data-m-vue]").forEach(b => b.addEventListener("click", () => { PREF.vueL = b.dataset.mVue === "lignes" ? "lignes" : "env"; garderPref(); garderPlace(b, rendre); }));   // lot 65 : Enveloppes | Lignes (filtre mémorisé)
   const def = v.querySelector(".m-def-l");
   v.querySelectorAll("[data-def]").forEach(b => b.addEventListener("click", () => {
@@ -7221,6 +7379,8 @@ function rendreMaj() {
   z.innerHTML =
     (reglageOuvert && !rappelsFichier().some(x => cleRappel(x.nom) === reglageOuvert) && formReglage(reglageOuvert) ? '<div class="rap ouvert seul" data-reg="' + reglageOuvert + '"><div class="rap-c">' + formReglage(reglageOuvert) + "</div></div>" : "") +
     (tous.length ? '<h4 class="m-h4">Valeurs du fichier <small>les rappels à faire sont dans la cloche 🔔</small></h4><div class="raps">' + tous.map(htmlVal).join("") + "</div>" : "") +
+    (lxPermis() ? '<h4 class="m-h4">Affichage</h4><div class="raps"><div class="rap" data-reg="pointLx"><div class="rap-h fixe"><span class="rap-n">📍 Point Linxea<small>' + (PREF.pointLx === false ? "masqué sur cet appareil" : "ce qu'affiche Linxea, sous ton assurance-vie (simple repère)") + "</small></span>" +
+      '<button type="button" class="mini-btn" data-lx-pref aria-pressed="' + (PREF.pointLx !== false) + '">' + (PREF.pointLx === false ? "Afficher" : "Masquer") + "</button></div></div></div>" : "") +   // v22.xx (Théo, 10/12) : seulement si le fichier l'active (Kévin)
     '<details class="maj-pli" data-reg="actif"' + (naFichier.msg && naFichier.code ? " open" : "") + '><summary>➕ Ajouter un actif <small>aussi possible pendant la saisie d\'un ordre</small></summary>' +
       htmlNouvelActif(naFichier, false) + "</details>" +
     '<details class="maj-pli" data-reg="alertes"' + (reglageMsg.alertes || alertePre || alertes.length ? " open" : "") + '><summary>🔔 Alertes de cours <small>' + (alertes.length ? alertes.length + " en veille" : "aucune") + "</small></summary>" +
@@ -7247,6 +7407,7 @@ function rendreMaj() {
     rendreMaj();
   }));
   z.querySelectorAll("form[data-form]").forEach(f => f.addEventListener("submit", e => { e.preventDefault(); soumettreReglage(f.dataset.form, f); }));
+  z.querySelectorAll("[data-lx-pref]").forEach(b => b.addEventListener("click", () => { PREF.pointLx = PREF.pointLx === false ? true : false; garderPref(); rendreMaj(); if (vueMoi()) rendre(); }));   // 📍 point Linxea : afficher / masquer (cet appareil)
   z.querySelectorAll("[data-suppr-alerte]").forEach(b => b.addEventListener("click", () => {
     const liste = alertes.slice(); liste.splice(+b.dataset.supprAlerte, 1);
     envoyerReglage("alertes", { action: "alertes", alertes: liste }, null, () => { M.alertes = liste; });

@@ -1,8 +1,11 @@
 /* Versus · v21.65 (Théo, 02/12/2026, d'après la maquette validée) · 🛠️ LE BLOC ADMIN, tout en bas des Réglages.
    Avant : l'admin était éparpillé dans 5 rubriques des Réglages et une barre de 9 gros boutons sur le Podium.
    Maintenant, un seul bloc : l'interrupteur Éteint / Allumé et les 3 modes en haut, puis (Théo, 09/12/2026) une ligne de 7 sous-onglets par thème :
-   🗓️ Échéancier (js/admin-echeancier.js) · 🎮 Jeux 2027 · 🎄 Décembre · 🏁 Course et cérémonies · 🗺️ 2028-2030 · 👁️ Voir comme un joueur (🎮 vrai joueur) · 🩺 Santé et journal.
-   Les tuiles des aperçus et des outils gardent leurs attributs et leurs fonctions : admRanger les range par thème (ADM_RANGE).
+   🗓️ Échéancier (js/admin-echeancier.js : l'avenir, ⏩ Voir et 👁️ Aperçu ; tout en bas, replié, 📜 Ce qui s'est passé, js/journal.js) ·
+   👁️ Aperçus (toutes les tuiles, rangées par groupes dans l'ordre du calendrier, Théo 10/12/2026 : « bien organisé, avant c'était un peu fourre-tout ») ·
+   🎮 Voir comme un joueur (🎮 vrai joueur, ⏩ Voir l'appli au…, date par date) · 🩺 Santé.
+   (Théo, 10/12/2026 : « que tout soit au même endroit, logique » : l'avenir et le passé dans 🗓️ Échéancier, chaque date dans 👁️ Voir comme un joueur.)
+   Les tuiles des aperçus et des outils gardent leurs attributs et leurs fonctions : admRanger les range par groupe (ADM_RANGE, ADM_GROUPES).
    Sortis de l'admin le 09/12/2026 : 🔑 codes personnels et clé admin (Réglages › 🔐 Connexion), 📈 indicateurs de risque, 🗄️ Archives.
    SÉCURITÉ : le bloc n'est construit dans la page que si le SERVEUR a donné le rôle admin (roleAdminServeur) ; un joueur n'en a aucune trace
    dans la page, même en forçant l'ouverture des Réglages. Chaque aperçu garde en plus sa double sécurité (apercuAutorise) et sa date
@@ -46,45 +49,51 @@ function squeletteAdmin() {
     '<button type="button" data-admin-on="0">Éteint</button><button type="button" data-admin-on="1">Allumé</button></div></div><div id="adm-modes"></div>' +
     '<div class="adm-onglets" role="tablist" aria-label="Les rubriques de l\'admin">' + ADM_ONGLETS.map(o => '<button type="button" role="tab" data-adm-onglet="' + o[0] + '" aria-controls="adm-' + o[0] + '" aria-selected="false"><i aria-hidden="true">' + o[1] + "</i>" + o[4] +
       (o[0] === "sante" ? '<span class="adm-badge" id="adm-badge-sante" hidden></span>' : "") + "</button>").join("") + "</div>" +
-    pan("echeancier", '<div id="ech-zone"><p class="info">⏳ L\'échéancier se prépare…</p></div>') +   // 🗓️ js/admin-echeancier.js (chargé à l'ouverture)
-    pan("jeux") + pan("decembre") + pan("saison") + pan("futur") +
-    pan("outils") +   // 👁️ Voir comme un joueur (identifiants d'avant gardés : #adm-outils, #adm-corps-outils)
-    pan("sante", '<div id="adm-sante-gest">' + sante + "</div>" +
-      '<details class="adm-rub" id="adm-journal" data-rub="journal"><summary><span class="ico" aria-hidden="true">📜</span><span class="t"><b>Journal</b><small>ce qui vient, ce qui s\'est passé, le serveur</small></span></summary><div class="adm-corps"><div id="jn-zone" class="adm-pile"></div></div></details>') +   // 📜 (05/12/2026) js/journal.js
+    pan("echeancier", '<div id="ech-zone"><p class="info">⏳ L\'échéancier se prépare…</p></div>' +   // 🗓️ js/admin-echeancier.js (chargé à l'ouverture) : l'avenir
+      '<details class="adm-rub" id="adm-journal" data-rub="journal"><summary><span class="ico" aria-hidden="true">📜</span><span class="t"><b>Ce qui s\'est passé</b><small>courses gagnées, records, rois, mois figés, serveur, archives</small></span></summary><div class="adm-corps"><div id="jn-zone" class="adm-pile"></div></div></details>') +   // 📜 le passé (js/journal.js), replié, tout en bas
+    pan("apercus") +   // 👁️ les tuiles des aperçus, par groupe du calendrier
+    pan("outils") +   // 🎮 Voir comme un joueur (identifiants d'avant gardés : #adm-outils, #adm-corps-outils)
+    pan("sante", '<div id="adm-sante-gest">' + sante + "</div>") +
 
     '<p class="info adm-note" id="adm-note" hidden></p></section>';
 }
 /** 🗂️ les sous-onglets : id, icône, titre, sous-titre, nom court sur la ligne d'onglets */
-const ADM_ONGLETS = [["echeancier", "🗓️", "Échéancier", "tout ce qui arrive, mois par mois, et les chantiers", "Échéancier"],
-  ["jeux", "🎮", "Jeux 2027", "grands jeux, petits jeux, fouille et enquête ; rien n'est envoyé", "Jeux 2027"],
-  ["decembre", "🎄", "Décembre", "Noël 2026, la guerre des Failles, la fin de saison 2027", "Décembre"],
-  ["saison", "🏁", "Course et cérémonies", "circuits, course, Coupe, Légendes, nouvelles règles", "Course"],
-  ["futur", "🗺️", "2028-2030", "les univers des années à venir", "2028-2030"],
-  ["outils", "👁️", "Voir comme un joueur", "vrai joueur, vue joueur, date par date", "Voir en joueur"],
-  ["sante", "🩺", "Santé et journal", "l'appli, les relevés, le serveur, le journal", "Santé"]];
-/** 🗂️ où va chaque tuile (par son attribut) : [sous-onglet, rubrique]. Une tuile inconnue suit la précédente (une tuile ajoutée sous les Failles reste avec elles). */
-const ADM_RUBRIQUES = { jeux: ["🎮 Grands jeux", "🎲 Petits jeux", "🗝️ Fouille et enquête"], decembre: ["🎄 Noël 2026", "🌀 Décembre 2027 · la guerre des Failles", "🏆 Fin de saison 2027"],
-  saison: ["🏁 La course", "🏆 Trophées et cérémonies", "🔒 Dates des nouvelles règles"], futur: ["🗺️ Les cartes des années à venir"] };
-const ADM_RANGE = { "data-bamj": ["jeux", 0], "data-baticket": ["jeux", 0], "data-basem": ["jeux", 1], "data-batres": ["jeux", 2], "data-baenq": ["jeux", 2],
-  "data-baavent": ["decembre", 0], "data-bavn": ["decembre", 0], "data-bafailles": ["decembre", 1], "data-baroifa": ["decembre", 1], "data-bacoffre": ["decembre", 1],
-  "data-baaw": ["decembre", 2], "data-bava": ["decembre", 2], "data-bacirc": ["saison", 0], "data-barideau": ["saison", 0],
-  "data-bacoupe": ["saison", 1], "data-baacc": ["saison", 1], "data-baleg": ["saison", 1], "data-baunique": ["saison", 1], "data-etape": ["saison", 2],
-  "data-ba2028": ["futur", 0], "data-ba2029": ["futur", 0], "data-ba2030": ["futur", 0] };
-/** range les tuiles des aperçus et des outils dans leurs sous-onglets : { jeux: html, decembre: html, … } (les tuiles elles-mêmes ne changent pas) */
+const ADM_ONGLETS = [["echeancier", "🗓️", "Échéancier", "les chantiers, tout ce qui arrive (⏩ Voir, 👁️ Aperçu) et, tout en bas, ce qui s'est passé", "Échéancier"],
+  ["apercus", "👁️", "Aperçus", "chaque aperçu, rangé dans l'ordre du calendrier ; rien n'est envoyé", "Aperçus"],
+  ["outils", "🎮", "Voir comme un joueur", "vrai joueur, vue joueur, voir l'appli au…, date par date", "Voir en joueur"],
+  ["sante", "🩺", "Santé", "l'appli, les relevés, le rangement du serveur", "Santé"]];
+/** 👁️ les groupes de l'onglet Aperçus, dans l'ordre du calendrier : id, titre, période [début, fin] (aaaammjj) ; le groupe en cours est déplié, les autres repliés */
+const ADM_GROUPES = [["dec26", "🎄 Décembre 2026", 20261201, 20261231], ["jeux27", "🎮 Jeux 2027", 20270101, 20271130], ["saison27", "🏁 Saison 2027 · course et cérémonies", 20270101, 20271130],
+  ["dec27", "🌀 Décembre 2027", 20271201, 20271231], ["futur", "🗺️ 2028 et après", 20280101, 99991231]];
+/** où va chaque tuile (par son attribut) : [groupe, rang dans le groupe]. Une tuile inconnue suit la précédente (une tuile ajoutée sous les Failles reste avec elles). */
+const ADM_RANGE = { "data-baavent": ["dec26", 0], "data-bavn": ["dec26", 1],
+  "data-bamj": ["jeux27", 0], "data-baticket": ["jeux27", 1], "data-basem": ["jeux27", 2], "data-batres": ["jeux27", 3], "data-baenq": ["jeux27", 4],
+  "data-bacirc": ["saison27", 0], "data-barideau": ["saison27", 1], "data-bacoupe": ["saison27", 2], "data-baacc": ["saison27", 3], "data-baleg": ["saison27", 4], "data-baunique": ["saison27", 5], "data-etape": ["saison27", 9],
+  "data-bafailles": ["dec27", 0], "data-baroifa": ["dec27", 1], "data-bacoffre": ["dec27", 2], "data-baaw": ["dec27", 3], "data-bava": ["dec27", 4],
+  "data-ba2028": ["futur", 0], "data-ba2029": ["futur", 1], "data-ba2030": ["futur", 2] };
+/** le groupe déplié : celui d'aujourd'hui (heure vraie), sinon le prochain */
+function admGroupeEnCours(ids) {
+  const d = new Date(maintenantReel()), n = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+  const l = ADM_GROUPES.filter(g => ids.includes(g[0])), ici = l.filter(g => g[2] <= n && n <= g[3]);
+  return ici.length ? ici.map(g => g[0]) : (l.find(g => g[2] > n) || l[l.length - 1] || [""]).slice(0, 1);
+}
+/** range les tuiles des aperçus et des outils en groupes repliables : { apercus: html } (les tuiles elles-mêmes ne changent pas : mêmes attributs, mêmes fonctions) */
 function admRanger(html) {
   const t = document.createElement("template"); t.innerHTML = html;
-  const R = {}; Object.keys(ADM_RUBRIQUES).forEach(k => { R[k] = ADM_RUBRIQUES[k].map(() => []); });
-  let der = null;
+  const R = {}; ADM_GROUPES.forEach(g => { R[g[0]] = []; });
+  let der = null, etiq = "";
   [...t.content.children].forEach(el => {
-    if (el.classList.contains("adm-etiq")) return;   // les anciens intertitres : remplacés par ceux des rubriques
+    if (el.classList.contains("adm-etiq")) { etiq = el.outerHTML; return; }   // les anciens intertitres : remplacés par les groupes (gardés seulement pour les puces des règles)
     const cle = Object.keys(ADM_RANGE).find(a => el.hasAttribute(a) || el.querySelector("[" + a + "]")), ou = cle ? ADM_RANGE[cle] : der;
     if (!ou) return;
-    R[ou[0]][ou[1]].push(el.outerHTML); der = ou;
+    const tuile = el.classList.contains("adm-tuile");
+    R[ou[0]].push({ r: cle ? ou[1] : 9, tuile, h: tuile ? el.outerHTML : etiq + el.outerHTML }); der = ou;
   });
-  const out = {};
-  Object.keys(R).forEach(k => { const h = R[k].map((l, i) => l.length ? '<div class="adm-etiq">' + ADM_RUBRIQUES[k][i] + "</div>" + l.join("") : "").join("");
-    out[k] = h || '<p class="info">Rien ici pour l\'instant : tout est déjà sorti. Les prochains aperçus apparaîtront ici.</p>'; });
-  return out;
+  const pleins = ADM_GROUPES.filter(g => R[g[0]].length).map(g => g[0]), ouverts = admGroupeEnCours(pleins);
+  const h = ADM_GROUPES.filter(g => R[g[0]].length).map(g => { const l = R[g[0]].sort((a, b) => a.r - b.r), tu = l.filter(x => x.tuile), au = l.filter(x => !x.tuile);
+    return '<details class="adm-groupe" data-groupe="' + g[0] + '"' + (ouverts.includes(g[0]) ? " open" : "") + '><summary><b>' + g[1] + "</b><span>· " + tu.length + " aperçu" + (tu.length > 1 ? "s" : "") + "</span></summary>" +
+      (tu.length ? '<div class="adm-ap-grille">' + tu.map(x => x.h).join("") + "</div>" : "") + au.map(x => x.h).join("") + "</details>"; }).join("");
+  return { apercus: h || '<p class="info">Rien ici pour l\'instant : tout est déjà sorti. Les prochains aperçus apparaîtront ici.</p>' };
 }
 /** 👁️ Aperçus : seulement ceux pas encore sortis depuis plus d'un mois (heure vraie) */
 function htmlApercus() {
@@ -121,12 +130,15 @@ function htmlOutils() {
     '<button type="button" data-voir-mode="vrai" aria-pressed="' + vrai + '">🎮 Vrai joueur</button><button type="button" data-voir-mode="simple" aria-pressed="' + !vrai + '">👁️ Vue joueur</button></div>' +
     '<p class="info adm-txt">' + (vrai ? "🎮 <b>Vrai joueur</b> : l'appli oublie que tu es admin (aucun bouton ni raccourci admin, nulle part), exactement comme chez Kévin ou Clément. Un bandeau en haut permet de revenir. Aujourd'hui, tes actions comptent comme celles d'un joueur ; à une autre date, rien n'est envoyé."
       : "👁️ <b>Vue joueur</b> : ton écran de joueur, mais l'admin reste allumé en coulisses. Rien n'est envoyé.") + "</p>" +
+    '<div class="jn-voirau adm-voirau"><label for="adm-date">⏩ Voir l\'appli au…</label><input id="adm-date" type="date" value="' + admIsoDemain() + '"><button class="btn ghost" type="button" data-adm-voirau="1">Voir</button></div>' +   // ⏩ (05/12, venu du 📜 journal le 10/12/2026)
     (vrai ? '<label class="adm-coche"><input type="checkbox" data-verrous="1"' + (ver ? " checked" : "") + '> 🔓 <span>Ouvrir les verrous : voir aussi les jeux pas encore publiés, comme un joueur les verra le jour venu</span></label>' +
       '<p class="info adm-txt" id="adm-verrous-liste">' + (L.length ? "Verrous encore fermés (ouverts seulement sur ce téléphone, jusqu'au retour) : " + L.map(n => "<b>" + esc(ADM_VERROUS_NOMS[n] || n) + "</b>").join(", ") + "." : "Tous les jeux sont déjà publiés : aucun verrou fermé.") +
       " Verrous ouverts : rien n'est envoyé au serveur (lui les garde fermés), c'est écrit dans le bandeau du haut.</p>" : "") + "</div>" +
     '<div class="adm-etiq">' + (vrai ? "🎮" : "👁️") + " À la date</div>" + '<div class="chips adm-chips">' + dates.map(([d, l]) => '<button class="chip" type="button" data-dsim="' + d + '" aria-pressed="' + (vueJoueur() && ds === d) + '">' + esc(l) + "</button>").join("") + "</div>" +
     htmlDateParDate();
 }
+/** ⏩ demain (heure vraie), « aaaa-mm-jj » : la date proposée par « Voir l'appli au… » */
+function admIsoDemain() { const d = new Date(maintenantReel() + 864e5); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
 /** 🧰 les anciens outils (trésor en bac à sable, enquête, millionnaire, Avent, dates des règles) : rangés dans leurs sous-onglets par admRanger */
 function htmlOutilsTuiles() {
   let h = admTuile('data-batres="1"', "🗝️", "Trésor en bac à sable", "sur la page Course, en 📺 Visite, avec un exemple inventé (rien n'est envoyé)") +
@@ -220,7 +232,7 @@ function admOnglet(id, toucher) {
     if (s) { const bar = b.parentElement; if (bar && bar.scrollWidth > bar.clientWidth) { const rb = b.getBoundingClientRect(), rr = bar.getBoundingClientRect();   // l'onglet choisi, au milieu de la ligne
       if (rb.width) bar.scrollLeft = Math.max(0, bar.scrollLeft + rb.left - rr.left - (rr.width - rb.width) / 2); } } });
   if (voulu || toucher) try { localStorage.setItem("versus.admOnglet", id); } catch (e) { /* indisponible : on revient sur le premier */ }
-  if (id === "jeux" && typeof prechargerApercuMJAdmin === "function") prechargerApercuMJAdmin();   // l'aperçu de janvier est prêt avant d'être ouvert
+  if (id === "apercus" && typeof prechargerApercuMJAdmin === "function") prechargerApercuMJAdmin();   // l'aperçu de janvier est prêt avant d'être ouvert
   if (id === "echeancier") chargerEcheancier();
   if (id === "outils" && admVoirVrai()) admVerrousScanner();
 }
@@ -278,7 +290,7 @@ function brancherBlocAdmin(blk) {
   // 🗂️ un sous-onglet ouvert à la fois (un panneau = un <details> : l'ouvrir, même depuis un test, choisit son onglet)
   blk.querySelectorAll("details.adm-pan").forEach(d => d.addEventListener("toggle", () => { if (d.open) admOnglet(d.dataset.rub); }));
   const jn = blk.querySelector("#adm-journal");
-  jn.addEventListener("toggle", () => { if (!jn.open) return; admOnglet("sante"); if (typeof jnOuvrir === "function") jnOuvrir(); });   // 📜 js/journal.js
+  jn.addEventListener("toggle", () => { if (!jn.open) return; if (typeof jnOuvrir === "function") jnOuvrir(); });   // 📜 Ce qui s'est passé (js/journal.js), dans 🗓️ Échéancier
   // ↔️ la ligne d'onglets défile au doigt ; ← → au clavier
   blk.querySelector(".adm-onglets").addEventListener("keydown", ev => {
     if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return;
@@ -306,6 +318,7 @@ function brancherBlocAdmin(blk) {
     else if (ds.dsim !== undefined) { if (!adminActif()) return; stock.set("versus.apercuSaison", "0"); stock.set("versus.vueJoueur", joueurAdmin()); if (ds.dsim) stock.set("versus.dateSim", ds.dsim); else stock.del("versus.dateSim"); rechargerSurAdmin(); }
     else if (ds.dmois) { if (!adminActif()) return; sesSet("versus.admMois", ds.dmois); const c = blk.querySelector("#adm-corps-outils"); if (c) { c.innerHTML = htmlOutils(); const n = c.querySelector('[data-dmois="' + ds.dmois + '"]'); if (n) n.focus(); } }   // 📅 un autre mois : ses jours clés
     else if (ds.djour) allerDateSim(ds.djour);
+    else if (ds.admVoirau) { const v = (blk.querySelector("#adm-date") || {}).value; if (/^\d{4}-\d\d-\d\d$/.test(v || "")) allerDateSim(v); }   // ⏩ Voir l'appli au… (vrai joueur ou vue joueur, selon le choix au-dessus)
     else if (ds.baenq) { if (adminActif() && typeof enqExemple === "function") enqExemple(); }   // 🔎 js/24-enquete.js
     else if (ds.bamj !== undefined) admLancer("", () => apercuMJ(+ds.bamj || 0));   // 🎮 js/9-minijeux.js : la liste des 12 mois (un mois : directement sa carte)
     else if (ds.baticket) admLancer("mj10", apercuTicket);
@@ -343,13 +356,13 @@ function majBlocAdmin() {
   blk.querySelector("#adm-modes").innerHTML = htmlModes();
   blk.classList.toggle("eteint", !adminActif());
   // 🗂️ ce que chaque sous-onglet montre : les aperçus et outils si l'admin est allumé ; la santé en « Le réel » ; l'échéancier et le journal toujours
-  ["jeux", "decembre", "saison", "futur", "outils"].forEach(r => { blk.querySelector("#adm-" + r).hidden = !on; });
+  ["apercus", "outils"].forEach(r => { blk.querySelector("#adm-" + r).hidden = !on; });
   ["sante-gest"].forEach(r => { blk.querySelector("#adm-" + r).hidden = !gest; });
   blk.querySelectorAll("[data-adm-onglet]").forEach(b => { b.hidden = blk.querySelector("#adm-" + b.dataset.admOnglet).hidden; });
   const note = blk.querySelector("#adm-note");
   note.hidden = gest; note.textContent = SOURCE !== "api" ? "📴 Hors connexion : la santé revient avec le réseau." : "👁️ Simulation en cours : la santé revient en « Le réel ».";
   if (on) {
-    const R = admRanger(htmlApercus().html + htmlOutilsTuiles());   // les tuiles d'avant, rangées par thème (mêmes attributs, mêmes fonctions)
+    const R = admRanger(htmlApercus().html + htmlOutilsTuiles());   // les tuiles d'avant, rangées par groupe du calendrier (mêmes attributs, mêmes fonctions)
     Object.keys(R).forEach(k => { blk.querySelector("#adm-corps-" + k).innerHTML = R[k]; });
     blk.querySelector("#adm-corps-outils").innerHTML = htmlOutils();
   }

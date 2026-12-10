@@ -1,17 +1,14 @@
-/* Versus · 📜 LE JOURNAL DE L'APPLI (admin seulement ; Théo, 05/12/2026 : « voir tout ce qui se passe dans l'appli sans te demander à chaque fois »).
-   Une rubrique du bloc 🛠️ Admin des Réglages (js/admin.js), juste sous 🩺 Santé. Une frise lisible au téléphone :
-     ⚠️ Préparation : un jeu prévu dans les 30 jours à qui il manque quelque chose (js/preparation.js, fabriqué par outils-tests/preparation.js, sans réseau) ;
-     ⏩ Voir l'appli au… : l'appli comme un joueur à une date (allerDateSim de js/admin.js : vue joueur datée, rien n'est envoyé, bandeau « 👁️ Aperçu au … ») ;
-     🔜 Bientôt (le plus proche en haut) · 📍 Aujourd'hui · 🕰️ Déjà passé (le plus récent en haut) : le calendrier (grand jeu du 1er, petit jeu du 8,
-       fouille du 16, annonce du 20, fin de manche et course), la vie du jeu (courses gagnées, mois figés, rois, records) et la vie du serveur
-       (rangements, versions, mouchard) ;
-     🗄️ Archives : chaque mois figé ouvre ses classements dans 🎮 Jeux › 🏆 Classement › 📜 Archives, et 📊 Stats.
+/* Versus · 📜 « CE QUI S'EST PASSÉ » : le journal de l'admin, LE PASSÉ SEULEMENT (Théo, 05/12/2026 ; rangé le 10/12/2026 : « que tout soit au même endroit »).
+   Tout en bas du sous-onglet 🗓️ Échéancier de l'Admin (js/admin.js), replié : l'échéancier au-dessus est l'avenir, ceci est le passé.
+     🕰️ la vie du jeu (courses gagnées, mois figés, rois, records) et la vie du serveur (rangements, versions), le plus récent en haut ;
+     🖥️ le serveur (version, remplissage, prochain rangement, mouchard, 📧 résumé du lundi) ; 🗄️ Archives : chaque mois figé ouvre ses classements dans 🎮 Jeux › 🏆 Classement › 📜 Archives, et 📊 Stats.
+   Déménagés le 10/12/2026 : 🔜 Bientôt et ⚠️ Préparation → 🗓️ Échéancier (js/admin-echeancier.js) ; ⏩ « Voir l'appli au… » → 👁️ Voir comme un joueur (js/admin.js).
+   Plus bas : 🧹 le rangement du serveur (🩺 Santé).
    Jamais un montant : des noms, des dates, des points de jeu. Le serveur ne donne son journal qu'à la clé d'administration (action « journal »,
    versus/Rangement.js) ; un joueur n'a ni la rubrique (le bloc admin n'est construit que pour le rôle admin du serveur) ni la réponse du serveur.
    Test : outils-tests/tjournal-admin.js */
 "use strict";
 const JN = { srv: null, etat: "", t: 0 };
-const JN_FENETRE = 45, JN_ALERTE = 30;   // jours montrés dans « Bientôt » ; jours d'avance de l'alerte de préparation
 const JN_MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 function jnNum(t) { const d = new Date(t); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
 function jnDate(n) { return new Date(Math.floor(n / 10000), Math.floor(n / 100) % 100 - 1, n % 100, 12); }
@@ -20,26 +17,6 @@ function jnCourt(n) { return (n % 100) + " " + ["janv.", "févr.", "mars", "avr.
 function jnPlus(n, j) { return jnNum(jnDate(n).getTime() + j * 864e5); }
 function jnMoisDe(k) { return JN_MOIS[k % 100 - 1] + " " + Math.floor(k / 100); }
 function jnDernier(k) { return k * 100 + new Date(Math.floor(k / 100), k % 100, 0).getDate(); }
-/** ⚠️ les jeux prévus dans les JN_ALERTE prochains jours à qui il manque quelque chose */
-function jnAlertes(auj) {
-  const fin = jnPlus(auj, JN_ALERTE);
-  return (typeof PREPA !== "undefined" && PREPA.jeux ? PREPA.jeux : []).filter(j => j.d >= auj && j.d <= fin && j.manque && j.manque.length);
-}
-/** le calendrier : [{ d, ico, txt, voir }] de debut à fin (aaaammjj), les deux inclus */
-function jnCalendrier(debut, fin) {
-  const l = [], TYPE = { grand: "grand jeu du mois", petit: "petit jeu du mois", fouille: "fouille du trésor", enquete: "enquête de la carte 3D" };
-  (typeof PREPA !== "undefined" && PREPA.jeux ? PREPA.jeux : []).forEach(j => { if (j.d >= debut && j.d <= fin) l.push({ d: j.d, ico: j.ico, txt: "<b>" + esc(j.nom) + "</b> · " + TYPE[j.type] + " ouvre" + (j.type === "enquete" && j.q >= 5 && !(j.manque && j.manque.length) ? " · enquête prête : " + j.q + " questions" : "") + (j.manque && j.manque.length ? ' <span class="jn-manque">⚠️ manque : ' + esc(j.manque.join(", ")) + "</span>" : ""), voir: true }); });
-  for (let k = Math.floor(debut / 100); k <= Math.floor(fin / 100); k = k % 100 === 12 ? k + 89 : k + 1) {
-    const a = k * 100 + 20, f = jnDernier(k), s = k % 100 === 12 ? k + 89 : k + 1;
-    if (a >= debut && a <= fin && k >= 202612 && k <= 202711) l.push({ d: a, ico: "📣", txt: "Annonce des jeux de <b>" + esc(jnMoisDe(s)) + "</b> (noms et images floutées)", voir: true });
-    if (f >= debut && f <= fin && k >= 202612 && k <= 202712) l.push({ d: f, ico: "🏁", txt: "Dernier jour de la manche de <b>" + esc(jnMoisDe(k)) + "</b> : le lendemain, la course se découvre", voir: true });
-    const l1 = s * 100 + 1; if (l1 >= debut && l1 <= fin && k === 202612) l.push({ d: l1, ico: "🎆", txt: "<b>Début de la saison 2027</b> : les stats et le classement de Noël passent dans « Mois passés »", voir: true });
-  }
-  [[20261224, "🎄", "Dernier jour des jeux de Noël"], [20261225, "📜", "Les jeux de Noël entrent dans les archives"]].forEach(([d, i, t]) => { if (d >= debut && d <= fin) l.push({ d, ico: i, txt: esc(t), voir: true }); });
-  const J = JN.srv && JN.srv.jauge, p = J && /^\d{4}-\d\d-\d\d$/.test(J.prochain || "") ? +J.prochain.replace(/-/g, "") : 0;
-  if (p && p >= debut && p <= fin) l.push({ d: p, ico: "🧹", txt: "Prochain rangement du serveur (mois clos copiés dans « Archives »)" });
-  return l.sort((a, b) => a.d - b.d);
-}
 /** 🎮 la vie du jeu, déjà passée : les courses gagnées (jamais sous le rideau), les mois de jeux figés (roi, records) */
 function jnPasse(auj) {
   const l = [];
@@ -61,26 +38,16 @@ function jnPasse(auj) {
   return l.filter(x => x.d <= auj).sort((a, b) => b.d - a.d);
 }
 function jnLigne(x, auj) {
-  const voir = x.voir && x.d > auj ? '<button class="lien jn-voir" type="button" data-djour="' + jnIso(x.d) + '" aria-label="Voir l\'appli au ' + esc(jnCourt(x.d)) + '">⏩ Voir</button>' : "";
   const arch = x.arch ? '<button class="lien jn-voir" type="button" data-jn-arch="' + esc(x.arch) + '">📜 Ouvrir</button>' : "";
-  return '<li class="jn-l' + (x.srv ? " srv" : "") + '"><span class="jn-d">' + esc(jnCourt(x.d)) + '</span><span class="jn-i" aria-hidden="true">' + x.ico + '</span><span class="jn-t">' + x.txt + "</span>" + voir + arch + "</li>";
+  return '<li class="jn-l' + (x.srv ? " srv" : "") + '"><span class="jn-d">' + esc(jnCourt(x.d)) + '</span><span class="jn-i" aria-hidden="true">' + x.ico + '</span><span class="jn-t">' + x.txt + "</span>" + arch + "</li>";
 }
 function htmlJournal() {
-  const auj = typeof aujNum === "function" ? aujNum() : jnNum(Date.now()), al = jnAlertes(auj), S = JN.srv;
-  const venir = jnCalendrier(jnPlus(auj, 1), jnPlus(auj, JN_FENETRE)), passe = jnPasse(auj).slice(0, 40);
+  const auj = typeof aujNum === "function" ? aujNum() : jnNum(Date.now()), S = JN.srv, passe = jnPasse(auj).slice(0, 40);
   const J = S && S.jauge, M = S && S.mouchard;
-  let h = "";
-  if (al.length) h += '<div class="jn-alerte" role="status"><b>⚠️ ' + al.length + " jeu" + (al.length > 1 ? "x" : "") + " pas prêt" + (al.length > 1 ? "s" : "") + " dans les " + JN_ALERTE + " jours</b><ul>" +
-    al.map(j => "<li>" + j.ico + " <b>" + esc(j.nom) + "</b> (" + esc(jnCourt(j.d)) + ") : manque " + esc(j.manque.join(", ")) + "</li>").join("") + "</ul></div>";
-  else h += '<p class="jn-ok">✅ Les jeux des ' + JN_ALERTE + " prochains jours sont prêts (fichier, image, serveur, test).</p>";
-  h += '<div class="jn-voirau"><label for="jn-date">⏩ Voir l\'appli au…</label><input id="jn-date" type="date" value="' + jnIso(jnPlus(auj, 1)) + '"><button class="btn ghost" type="button" data-jn-voirau="1">Voir</button></div>' +
-    '<p class="info adm-txt">Comme un joueur, ce jour-là, cadenas compris : rien n\'est enregistré. Un bandeau « 👁️ Aperçu au … » reste en haut, avec « Revenir au réel ».' + (adminActif() ? "" : " <b>Allume d'abord l'admin</b> (en haut du bloc).") + "</p>";
-  h += '<div class="jn-frise"><div class="adm-etiq">🔜 Bientôt</div>' + (venir.length ? '<ol class="jn-liste">' + venir.map(x => jnLigne(x, auj)).join("") + "</ol>" : '<p class="info">Rien de prévu dans les ' + JN_FENETRE + " prochains jours.</p>") +
-    '<p class="jn-auj">📍 Aujourd\'hui, ' + esc(jnCourt(auj)) + "</p>" +
-    '<div class="adm-etiq">🕰️ Déjà passé</div>' + (passe.length ? '<ol class="jn-liste">' + passe.map(x => jnLigne(x, auj)).join("") + "</ol>" : '<p class="info">Rien encore.</p>') + "</div>";
+  let h = '<div class="jn-frise"><div class="adm-etiq">🕰️ Le plus récent en haut</div>' + (passe.length ? '<ol class="jn-liste">' + passe.map(x => jnLigne(x, auj)).join("") + "</ol>" : '<p class="info">Rien encore.</p>') + "</div>";
   h += '<div class="adm-etiq">🖥️ Le serveur</div><div class="adm-boite jn-srv">' + (JN.etat === "attente" && !S ? '<p class="info">⏳ Lecture…</p>' : !S ? '<p class="info">' + esc(JN.etat === "echec" ? "Le serveur n'a pas répondu : réessaie plus tard." : "") + "</p>" :
     "<p>🚀 Version du serveur : <b>V" + esc(S.version) + "</b></p>" +
-    (J ? "<p>📏 Remplissage : <b>" + String(J.pct).replace(".", ",") + " %</b> des 500 Ko · " + J.nCles + " clés · dernier rangement : " + esc(J.dernier || "aucun") + "</p>" : "") +
+    (J ? "<p>📏 Remplissage : <b>" + String(J.pct).replace(".", ",") + " %</b> des 500 Ko · " + J.nCles + " clés · dernier rangement : " + esc(J.dernier || "aucun") + (J.prochain ? " · prochain : " + esc(J.prochain) : "") + "</p>" : "") +
     (M ? "<p>🩺 Mouchard (7 jours) : " + (M.n ? "<b>" + M.n + " souci" + (M.n > 1 ? "s" : "") + "</b> (" + Object.keys(M.types).map(t => esc(t) + " " + M.types[t]).join(", ") + ")" : "rien à signaler") + "</p>" : "")) +
     '<p class="info jn-mail-txt">📧 Chaque lundi vers 9 h, le résumé du journal (semaine passée, semaine qui vient) part par mail, à toi seul.</p>' +
     '<div class="btn-row"><button class="btn ghost" type="button" data-jn-mail="1"' + (JN.mail === "attente" ? " disabled" : "") + ">📧 M'envoyer le résumé maintenant</button></div>" +
@@ -120,11 +87,10 @@ function jnAllerStats() {
   try { $("#reglages").hidden = true; jxChoisir("jeux"); if (vueActive() !== "trophees") allerA("trophees"); jxChoisirOnglet("stats"); rendreTrophees(); } catch (e) { /* jamais bloquant */ }
 }
 document.addEventListener("click", ev => {
-  const b = ev.target.closest && ev.target.closest("[data-jn-arch], [data-jn-stats], [data-jn-voirau], [data-jn-mail]"); if (!b || !b.closest("#jn-zone")) return;
+  const b = ev.target.closest && ev.target.closest("[data-jn-arch], [data-jn-stats], [data-jn-mail]"); if (!b || !b.closest("#jn-zone")) return;
   if (b.dataset.jnMail) jnMail();
   else if (b.dataset.jnArch) jnAllerArchives(b.dataset.jnArch);
   else if (b.dataset.jnStats) jnAllerStats();
-  else if (b.dataset.jnVoirau) { const v = (document.getElementById("jn-date") || {}).value; if (/^\d{4}-\d\d-\d\d$/.test(v || "") && typeof allerDateSim === "function") allerDateSim(v); }
 });
 
 /* ---------- 🧹 Rangement du serveur (Réglages › 🩺 Santé) : la jauge, l'essai, « Ranger maintenant » ---------- */

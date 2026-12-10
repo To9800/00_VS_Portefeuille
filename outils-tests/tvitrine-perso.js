@@ -146,14 +146,10 @@ const dernier = o => (o.posts || []).slice(-1)[0] || { equip: {} };
     const gl = await p.evaluate(() => { const r = []; const etat = () => jxMode() + "/" + (jxMode() === "jeux" ? jxOnglet() : jxMode() === "vitrine" ? VIT.sous : ETAT.podium);
       r.push(etat()); jxGlisserVers(-1); r.push(etat()); jxGlisserVers(-1); r.push(etat()); jxGlisserVers(1); r.push(etat()); jxGlisserVers(1); r.push(etat()); r.push(String(jxGlisserVers(1))); return r; });
     ok(gl.join() === "vitrine/collection,vitrine/montrer,jeux/objets,vitrine/montrer,vitrine/collection,false", "👉 glisser : Collection › Ma vitrine › (bout) 🎮 Jeux, dernier onglet (Butin) › retour ; au bout de tout, rien" + tag, gl);
-    // 🏎️ v22.14 (Théo, 04/12) : « Modifier mon écurie » tout en bas de Ma vitrine → 🏁 Bourse › Écurie
-    await p.evaluate(() => { jxChoisir("vitrine"); VIT.sous = "montrer"; rendreTrophees(); scrollTo(0, document.documentElement.scrollHeight); }); await p.waitForTimeout(400);
-    const be = await p.evaluate(() => { const b = document.querySelector("#v-trophees [data-vit-ecurie]"), r = b ? b.getBoundingClientRect() : null, apres = b ? [...b.parentElement.children].slice([...b.parentElement.children].indexOf(b) + 1).length : -1; const nav = [...document.querySelectorAll("nav, .tabbar, .barre-bas")].map(x => x.getBoundingClientRect()).filter(x => x.height && x.top > innerHeight / 2)[0], libre = !nav || !r || r.bottom <= nav.top + 1;
-      return { ok: !!b, h: r ? r.height : 0, apres, t: b ? b.textContent : "", libre }; });
-    await p.screenshot({ path: DOSSIER + "/5b-bas-ecurie" + suf + ".png" });
-    await p.evaluate(() => document.querySelector("#v-trophees [data-vit-ecurie]").click()); await p.waitForTimeout(500);
-    const ve = await p.evaluate(() => jxMode() + "/" + ETAT.podium + "/" + !!document.querySelector("#v-trophees .ecu, #v-trophees [data-ecu-cat], #v-trophees .ecurie"));
-    ok(be.ok && be.libre && be.apres === 0 && be.h >= 44 && /Modifier mon écurie/.test(be.t) && ve === "bourse/ecurie/true", "🏎️ « Modifier mon écurie » tout en bas de Ma vitrine (≥ 44 px, pas caché par la barre du bas une fois la page descendue), et il ouvre 🏁 Bourse › Écurie" + tag, { be, ve });
+    // 🏎️ v22.69 (Théo, 10/12) : plus de note ni de « Modifier mon écurie » en bas de Ma vitrine (le bouton est en haut)
+    await p.evaluate(() => { jxChoisir("vitrine"); VIT.sous = "montrer"; rendreTrophees(); }); await p.waitForTimeout(400);
+    const bas = await p.evaluate(() => ({ n: document.querySelectorAll("#v-trophees [data-vit-ecurie]").length, txt: /sert à montrer/.test(document.querySelector("#v-trophees").innerText) }));
+    ok(bas.n === 1 && !bas.txt, "🏎️ un seul « Écurie » (en haut), plus de note en bas de Ma vitrine", bas);
     await p.evaluate(() => { jxChoisir("vitrine"); VIT.sous = "collection"; rendreTrophees(); }); await p.waitForTimeout(300);
     // ⭐ sur la fiche
     await p.evaluate(() => ouvrirFicheDe("Théo")); await p.waitForTimeout(1200);

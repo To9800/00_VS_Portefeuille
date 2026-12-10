@@ -12944,7 +12944,10 @@
           I.pan = [clamp(I.pan[0] + (dx * s + dy * c) * k, -T.rx * PAN_LARGE, T.rx * PAN_LARGE), clamp(I.pan[1] + (-dx * c + dy * s) * k, -T.rz * PAN_LARGE, T.rz * PAN_LARGE)]; }
         const fov = .9, rv = Math.max(T.rx, T.rz / Math.min(1, asp * .9) * (asp < 1 ? 1.25 : 1)), dist = rv / Math.tan(fov / 2) * .92 * I.zoom;
         // V16.58 · Visite : inclinaison (glisser haut/bas) et déplacement (deux doigts) ; zoom jusqu'à 0,12
-        const a = I.orbite + .6, h = dist * (I.incl || .72), cx = T.cx + I.pan[0], cz = T.cz + I.pan[1];
+        // v22.93 (Théo, 10/12/2026, retour de Nico : « de près, que la vue d'en haut ») : en zoomant, la vue se penche toute seule (comme Google Earth),
+        // jusqu'à moitié moins inclinée tout près ; l'inclinaison choisie au doigt reste la référence (pas pendant le survol guidé)
+        const zf = I.survol ? 1 : clamp((I.zoom - ZOOM_MIN) / (ZOOM_EXPLO - ZOOM_MIN), 0, 1), inclE = (I.incl || .72) * (.5 + .5 * zf);
+        const a = I.orbite + .6, h = dist * inclE, cx = T.cx + I.pan[0], cz = T.cz + I.pan[1];
         return { e: [cx + Math.cos(a) * dist * .62, h, cz + Math.sin(a) * dist * .62], c: [cx, 0, cz], fov };
       }
       const x = voitureDe(I.focus); if (!x) return null;
@@ -13181,8 +13184,8 @@
       if (!horsEcran) { dessiner(t, dt); I.nImages = (I.nImages || 0) + 1; if (o.image) o.image(api); }
       // cadence : 60 i/s en mouvement, 30 au repos, rien quand tout est calme
       // v21.64 · 🔋 le décor (particules, éclairs, eau…) bouge 40 s après un geste en Toutes et en plein écran, 10 s en Économie, jamais en Aucune
-      const bouge = (I.anim && !I.suspendu) || I.survol || I.tir || I.joy || I.enRoute || I.artifice.length || (decorVif(now) && (nbP || A.eclairs || (ANIM() && I.mode !== "bord")));
-      I.inactif += dt; if (I.anim || I.tir || I.joy) { I.inactif = 0; I.geste = now; } majJoy();   // v21.64 : le décor se compte en vraies secondes (I.geste), même quand les images sont lentes
+      const bouge = (I.anim && !I.suspendu) || I.survol || I.tir || I.joy || I.inclV || I.enRoute || I.artifice.length || (decorVif(now) && (nbP || A.eclairs || (ANIM() && I.mode !== "bord")));
+      I.inactif += dt; if (I.anim || I.tir || I.joy || I.inclV) { I.inactif = 0; I.geste = now; } majJoy();   // v21.64 : le décor se compte en vraies secondes (I.geste), même quand les images sont lentes
       if (I.actif && bouge && document.visibilityState !== "hidden") raf = requestAnimationFrame(image); else I.endormi = true;
     }
     /** v21.64 · 🔋 le décor (et la rotation lente de la vue d'ensemble) bouge-t-il encore ? 40 s après un geste en Toutes et en plein écran, 10 s en Économie, jamais en Aucune */
@@ -13208,7 +13211,13 @@
       if (!I.tir || !pointeurs.has(ev.pointerId)) return; pointeurs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       if (pointeurs.size >= 2) { const [a, b] = [...pointeurs.values()], d = Math.hypot(a.x - b.x, a.y - b.y), m = [(a.x + b.x) / 2, (a.y + b.y) / 2];
         const ang = Math.atan2(b.y - a.y, b.x - a.x);
-        if (!I.tir.d0) { I.tir.d0 = d; I.tir.z = I.zoom; I.tir.m0 = m; I.tir.p0 = I.pan.slice(); I.tir.a0 = ang; I.tir.o2 = I.orbite; } I.zoom = clamp(I.tir.z * I.tir.d0 / d, ZOOM_MIN, 2.4);
+        if (!I.tir.d0) { I.tir.d0 = d; I.tir.z = I.zoom; I.tir.m0 = m; I.tir.p0 = I.pan.slice(); I.tir.a0 = ang; I.tir.o2 = I.orbite; I.tir.i2 = I.incl; I.tir.g2 = null; }
+        /* v22.93 (Théo, 10/12/2026) · deux doigts côte à côte qui glissent ENSEMBLE vers le haut ou le bas = incliner la vue (comme Google Maps), même de près ;
+           décidé une fois par geste, au début : sinon pincer / tourner / déplacer comme avant */
+        if (I.mode === "helico" && !I.tir.g2) { const gx = m[0] - I.tir.m0[0], gy = m[1] - I.tir.m0[1];
+          if (Math.hypot(gx, gy) > 14 || Math.abs(d - I.tir.d0) > 14) I.tir.g2 = Math.abs(gy) > 2.2 * Math.abs(gx) && Math.abs(d - I.tir.d0) < .18 * I.tir.d0 && Math.abs(Math.sin(I.tir.a0)) < .6 ? "incl" : "libre"; }
+        if (I.tir.g2 === "incl") { I.incl = clamp(I.tir.i2 + (m[1] - I.tir.m0[1]) * .005, .18, 1.4); return; }
+        I.zoom = clamp(I.tir.z * I.tir.d0 / d, ZOOM_MIN, 2.4);
         if (I.mode === "helico") { let da = ang - I.tir.a0; da = Math.atan2(Math.sin(da), Math.cos(da)); I.orbite = I.tir.o2 - da; }   // v20.39 : tourner deux doigts fait pivoter la carte
         if (I.mode === "helico") { const k = Math.max(T.rx, T.rz) * I.zoom * .0047, dx = (I.tir.m0[0] - m[0]) * k, dy = (I.tir.m0[1] - m[1]) * k, an = I.orbite + .6, s = Math.sin(an), c = Math.cos(an);
           I.pan = [clamp(I.tir.p0[0] + dx * s + dy * c, -T.rx * PAN_LARGE, T.rx * PAN_LARGE), clamp(I.tir.p0[1] - dx * c + dy * s, -T.rz * PAN_LARGE, T.rz * PAN_LARGE)]; } }
@@ -13248,7 +13257,19 @@
     joy.addEventListener("pointerdown", ev => { ev.stopPropagation(); ev.preventDefault(); I.survol = null; try { joy.setPointerCapture(ev.pointerId); } catch (e) { } poserJoy(ev); });
     joy.addEventListener("pointermove", ev => { if (I.joy) { ev.stopPropagation(); poserJoy(ev); } });
     joy.addEventListener("pointerup", lacherJoy); joy.addEventListener("pointercancel", lacherJoy); joy.addEventListener("lostpointercapture", lacherJoy);
-    function majJoy() { const voir = I.mode === "helico" && !I.survol && (I.zoom < ZOOM_EXPLO || !!I.joy); if (joy.hidden === voir) joy.hidden = !voir;
+    /* v22.93 (Théo, 10/12/2026 : « des flèches, pour que ce soit plus intuitif ») · à côté du joystick, deux flèches pour INCLINER la vue :
+       ▲ = voir de côté, ▼ = voir d'en haut ; garder le doigt dessus incline en continu. Même endroit que le joystick (elles le suivent dans ses déplacements CSS). */
+    const incl = document.createElement("div"); incl.className = "p3-incl"; incl.hidden = true;
+    incl.innerHTML = '<button type="button" data-incl="-1" aria-label="Incliner : voir de côté">▲</button><button type="button" data-incl="1" aria-label="Incliner : voir d\'en haut">▼</button>';
+    joy.appendChild(incl);
+    incl.querySelectorAll("button").forEach(b => {
+      const lacher = () => { I.inclV = 0; };
+      b.addEventListener("pointerdown", ev => { ev.stopPropagation(); ev.preventDefault(); I.survol = null; I.inclV = +b.dataset.incl; try { b.setPointerCapture(ev.pointerId); } catch (e) { } reveiller(); });
+      ["pointerup", "pointercancel", "lostpointercapture"].forEach(t => b.addEventListener(t, lacher));
+      b.addEventListener("click", ev => ev.stopPropagation());
+    });
+    function majJoy() { const voir = I.mode === "helico" && !I.survol && (I.zoom < ZOOM_EXPLO || !!I.joy || !!I.inclV); if (joy.hidden === voir) joy.hidden = !voir; if (incl.hidden === voir) incl.hidden = !voir;
+      if (I.inclV) { const dt = Math.min(.05, (performance.now() - (I.inclT || 0)) / 1000); I.incl = clamp((I.incl || .72) + I.inclV * dt * .9, .18, 1.4); } I.inclT = performance.now();
       /* v20.66 (Théo : « difficile de manipuler la carte ») : de près, un doigt déplace la carte dans tous les sens ; avant, glisser vers le haut ou le bas
          faisait défiler la page (touch-action pan-y) et le geste s'arrêtait net. Loin, la page défile toujours en glissant sur la carte. */
       /* v21.24 (Théo : « hors mode photo, c'était chaotique ») : en plein écran, rien à faire défiler → la 3D garde TOUS les gestes, sans bascule en cours de geste */

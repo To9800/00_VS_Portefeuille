@@ -679,7 +679,8 @@
       "<span>" + (record && n > ancien ? (ancien ? "🏆 Nouveau record ! (avant : " + ancien + " points)" : "🏁 Ta première tournée") : "Record du mois : " + ancien + " points") + "</span>" +
       "<small>🌙 Nuit " + (S.nuit + 1) + " · " + duree(S.t) + " de vol · meilleur enchaînement ×" + Math.max(1, Math.min(COMBO_MAX, S.meilleurCombo)) + (passe.length ? " · tu passes devant " + passe.map(esc2).join(", ") : "") + "</small>" +
       '<small class="hib-env">' + (apercu ? "Aperçu : cette tournée n'est envoyée nulle part." : "⏳ Envoi de ta tournée…") + "</small>" +
-      '<span class="hib-bts"><button type="button" class="hib-rejouer">↻ Rejouer</button><button type="button" class="hib-fermer">Fermer</button></span>', 999, true);
+      '<span class="hib-bts"><button type="button" class="hib-rejouer">↻ Rejouer</button><button type="button" class="hib-fermer">Fermer</button></span>' +
+      (typeof sigLien === "function" && !apercu ? sigLien("grand · hibou", "🦉 Le hibou postal (grand jeu)") : ""), 999, true);   // 🐞 10/12 (Théo) : « Un souci ? », discret, sous le résultat (js/signaler.js), jamais en aperçu admin
     J.o.querySelector(".hib-rejouer").addEventListener("click", () => { message("", 0); J.S = null; J.etat = "pret"; J.amis = amisFantomes(); message('👆 Touche l\'écran pour repartir', 99); });
     J.o.querySelector(".hib-fermer").addEventListener("click", () => fermerHibou());
     envoyer(S);

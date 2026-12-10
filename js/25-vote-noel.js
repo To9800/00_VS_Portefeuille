@@ -77,6 +77,7 @@ function htmlVnAvent() { if (vnPhase() !== "vote" || typeof D === "undefined" ||
 /** 📣 le 1er janvier (jusqu'au 7) : les résultats s'ouvrent une fois, après les autres fenêtres */
 let VN_ESSAIS = 0;
 function vnAnnonceUneFois() {
+  return;   // v22.85 (Théo, 10/12 : « ton conseil ») : plus de fenêtre le 1er janvier (4 fenêtres d'affilée, c'était trop) ; les résultats restent dans le bandeau de 🎮 Jouer (jusqu'au 7/1) et dans 📊 Stats
   const k = "versus.vnRes2026";
   if (vnPhase() !== "res" || vnAuj() > VN.annonceFin || stock.get(k) || document.querySelector(".vn-ov") || !(VNS.srv && VNS.srv.res && VNS.srv.res.participants)) return;
   if (typeof f1Actif === "function" && f1Actif()) { f1Inscrire("vote-noel", 22, () => { if (stock.get(k) || document.querySelector(".vn-ov")) return false; stock.set(k, "1"); ouvrirVoteNoel({ etape: "res", annonce: true }); }); return; }   // 📬 le 1/1/2027 : dans la file du 1er, avant l'affichette

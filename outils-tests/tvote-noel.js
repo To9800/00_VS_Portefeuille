@@ -169,8 +169,12 @@ const imgsOk = p => p.evaluate(() => Promise.all([...document.querySelectorAll("
     const { ctx, p, err, vn } = await ouvrir(b, "2027-01-01T10:00:00", { role: "perso", nom: "Devlin" }, { sombre });
     await p.evaluate(() => { document.querySelectorAll(".revel, .tuto, .regles:not(.vn-ov), .nvs, .ba").forEach(x => x.remove()); vnAnnonceUneFois(); }); await p.waitForTimeout(3500);
     await p.evaluate(() => { document.querySelectorAll(".revel, .tuto, .regles:not(.vn-ov), .nvs, .ba").forEach(x => x.remove()); }); await p.waitForTimeout(3500);
+    // v22.85 (Théo, 10/12) : plus de fenêtre toute seule le 1/1 ; les résultats s'ouvrent en touchant le bandeau
+    ok(!(await p.evaluate(() => !!document.querySelector(".vn-ov"))), "1/1 : aucune fenêtre ne s'ouvre toute seule" + tag);
+    await p.evaluate(() => { try { allerA("trophees"); rendreTrophees(); } catch (e) { } }); await p.waitForTimeout(800);
+    await p.click("#v-trophees .vn-band"); await p.waitForTimeout(800);
     const a = await p.evaluate(() => { const o = document.querySelector(".vn-ov"); return o ? { t: o.innerText, pod: o.querySelectorAll(".vn-pod figure").length, l: o.querySelectorAll(".vn-l li").length } : null; });
-    ok(!!a && /résultats sont arrivés/.test(a.t) && a.pod === 3 && a.l === 15 && /🥇/.test(a.t) && /91 %/.test(a.t) && /préféré de 3 pilotes/.test(a.t), "1/1 : l'annonce s'ouvre (podium 🥇🥈🥉 + 15 lignes en %)" + tag, a);
+    ok(!!a && /résultats sont arrivés/.test(a.t) && a.pod === 3 && a.l === 15 && /🥇/.test(a.t) && /91 %/.test(a.t) && /préféré de 3 pilotes/.test(a.t), "1/1 : le bandeau ouvre les résultats (podium 🥇🥈🥉 + 15 lignes en %)" + tag, a);
     ok(a && !/Théo|Kévin|Clément|Nicolas|€/.test(a.t.replace(/Devlin/g, "")), "1/1 : aucun nom de votant, aucun montant" + tag);
     ok((await imgsOk(p)).every(Boolean), "1/1 : les images du podium s'affichent" + tag);
     ok(!(await deborde(".vn-ov")(p)).length, "1/1 : rien ne déborde" + tag, await deborde(".vn-ov")(p));
@@ -207,8 +211,11 @@ const imgsOk = p => p.evaluate(() => Promise.all([...document.querySelectorAll("
     { // Kévin ouvre l'appli après
       const { ctx, p, err, vn } = await ouvrir(b, "2026-12-27T21:00:00", { role: "perso", nom: "Kévin" }, { sombre, serveur: { complet: true, mon: tournoi(JEUX) } });
       await p.evaluate(() => { document.querySelectorAll(".revel, .tuto, .regles:not(.vn-ov), .nvs, .ba").forEach(x => x.remove()); vnAnnonceUneFois(); }); await p.waitForTimeout(3500);
+      ok(!(await p.evaluate(() => !!document.querySelector(".vn-ov"))), "27/12, Kévin : aucune fenêtre toute seule (v22.85)" + tag);
+      await p.evaluate(() => { try { allerA("trophees"); rendreTrophees(); } catch (e) { } }); await p.waitForTimeout(800);
+      await p.click("#v-trophees .vn-band"); await p.waitForTimeout(800);
       const a = await p.evaluate(() => { const o = document.querySelector(".vn-ov"); return o ? { t: o.innerText, pod: o.querySelectorAll(".vn-pod figure").length, go: !!o.querySelector('[data-vn="go"]') } : null; });
-      ok(!!a && /résultats sont arrivés : les 5 pilotes ont voté/.test(a.t) && a.pod === 3 && !a.go, "27/12, Kévin : l'annonce des résultats s'ouvre tout de suite (« les 5 pilotes ont voté »), sans bouton pour revoter" + tag, a);
+      ok(!!a && /résultats sont arrivés : les 5 pilotes ont voté/.test(a.t) && a.pod === 3 && !a.go, "27/12, Kévin : le bandeau ouvre les résultats tout de suite (« les 5 pilotes ont voté »), sans bouton pour revoter" + tag, a);
       ok(a && !/€/.test(a.t), "27/12 : jamais un montant" + tag);
       await p.screenshot({ path: OUT + "/9-resultat-anticipe" + suf + ".png" });
       await p.evaluate(() => document.querySelector(".vn-ov .rg-x").click()); await p.waitForTimeout(300);

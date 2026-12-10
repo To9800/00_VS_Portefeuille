@@ -1149,7 +1149,7 @@ function ouvrirClassementTresor(ci) {
   const t = TRESORS && TRESORS.l.find(x => x.circuit === ci); if (!t) return;
   document.querySelectorAll(".tc-b").forEach(x => x.remove());
   const G = GPS[ci], o = document.createElement("div"); o.className = "regles tc-b"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Classement du trésor");
-  o.innerHTML = '<div class="rg-c"><div class="rg-h"><b>🗝️ Trésor de ' + esc(MOIS_L[t.mois - 1] || "") + (G ? " · " + G.drap + " " + esc(G.gp) : "") + '</b><button class="icon-btn rg-x" type="button" aria-label="Fermer">✕</button></div><div class="rg-corps">' +
+  o.innerHTML = '<div class="rg-c"><div class="rg-h"><b>🗝️ Fouille ' + (/^[aeiouo]/i.test(MOIS_L[t.mois - 1] || "") ? "d'" : "de ") + esc(MOIS_L[t.mois - 1] || "") + (G ? " · " + G.drap + " " + esc(G.gp) : "") + '</b><button class="icon-btn rg-x" type="button" aria-label="Fermer">✕</button></div><div class="rg-corps">' +
     classementTresorHTML(t) + '<button class="btn ghost tc-aide" type="button">❔ Comment ça marche</button></div></div>';
   hoteFenetre().appendChild(o);   // trésor compact, 26/11 : en plein écran, la fenêtre s'ouvre DANS le plein écran (sinon elle restait invisible derrière)
   const fermer = () => o.remove();
@@ -1347,10 +1347,10 @@ function ouvrirAnnonceTresor(t) {
   const kT = t.saison * 100 + t.mois, dansMois = (t.chercheurs || []).filter(x => !x.j || Math.floor(x.j / 100) <= kT), rgMoi = dansMois.findIndex(x => x.nom === (moiVrai() || "")) + 1;
   const v = t.vainqueur, moi = moiVrai() || "", noel = typeof TRESOR_NOEL !== "undefined" && t.circuit === TRESOR_NOEL, mois = MOIS_L ? MOIS_L[t.mois - 1] : "";
   const o = document.createElement("div"); o.className = "revel cb-or tv-rev" + (reduit ? " reduit" : ""); o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "1er du classement du trésor");
-  o.innerHTML = '<div class="rv-c cbo-c"><span class="cbo-rayons" aria-hidden="true"></span><span class="tuto-k">🏆 Trésor de ' + esc(mois) + " · résultat définitif</span>" +
+  o.innerHTML = '<div class="rv-c cbo-c"><span class="cbo-rayons" aria-hidden="true"></span><span class="tuto-k">🏆 Fouille ' + (/^[aeiou]/i.test(String(mois)) ? "d'" : "de ") + esc(mois) + " · résultat définitif</span>" +
     "<h3>" + (noel ? "🎁 Plaque dorée Chercheur de Noël" : "🏆 Éclat doré de " + esc(mois)) + '</h3><p class="cbo-grave"><b>' + esc(v.nom) + "</b>" + (typeof v.s === "number" ? " en " + dureeChrono(v.s) : "") + (palierDe(t, (t.chercheurs || []).find(x => x.nom === v.nom)) ? " · " + PALIERS_TXT[palierDe(t, (t.chercheurs || []).find(x => x.nom === v.nom))] : "") + "</p>" +
     (t.fige ? '<p class="tv-fige">Les ' + nbPilotesTresor(t) + " pilotes ont trouvé : c'est décidé tout de suite !</p>" : "") +
-    '<p class="cbo-flair">' + (v.nom === moi ? "C'est toi, le 1er du classement ! " + (noel ? "La plaque dorée est à toi pour toujours." : "Ton éclat devient or · 🗝️ une fouille gagnée de plus pour le Flair · 🎮 +5 au classement des jeux.") : rgMoi >= 2 && !noel ? "Ton éclat : " + texteMedaille(medailleDe(rgMoi)) + (rgMoi <= 4 ? " · 🎮 +" + [5, 3, 2, 1][rgMoi - 1] + " au classement des jeux." : ".") : "Moins d'aide, puis le plus petit temps : c'est le 1er du classement qui l'emporte. Rendez-vous au prochain trésor !") + "</p>" +
+    '<p class="cbo-flair">' + (v.nom === moi ? "C'est toi, le 1er du classement ! " + (noel ? "La plaque dorée est à toi pour toujours." : "Ton éclat devient or · 🗝️ une fouille gagnée de plus pour le Flair · 🎮 +5 au classement des jeux.") : rgMoi >= 2 && !noel ? "Ton éclat : " + texteMedaille(medailleDe(rgMoi)) + (rgMoi <= 4 ? " · 🎮 +" + [5, 3, 2, 1][rgMoi - 1] + " au classement des jeux." : ".") : "Moins d'aide, puis le plus petit temps : c'est le 1er du classement qui l'emporte. Rendez-vous à la prochaine fouille !") + "</p>" +
     '<div class="btn-row">' + (noel && v.nom === moi && typeof btnEquiper === "function" ? btnEquiper("plaque", "chercheuror") : "") + '<button class="btn ghost" type="button" data-cb-ok>Génial !</button></div></div>';
   hoteFenetre().appendChild(o);
   const t0 = Date.now(), fermer = () => { o.remove(); try { rendreVue(vueActive()); } catch (er) { } };

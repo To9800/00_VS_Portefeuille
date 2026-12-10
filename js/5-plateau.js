@@ -146,7 +146,7 @@ const NV_CARTES = {
   defi: { t: "Le défi du mois", ph: "Battre le Nasdaq, faire mieux que l'or…", g: "+1", q: "🗓️ annoncé le 20 du mois d'avant" },
   rival: { t: "Le rival", ph: "Choisis-le en secret, finis devant lui", g: "+3", q: "🗓️ choix du 20 au 31 décembre" },
   pioche: { t: "Le rattrapage", ph: "Dernier du mois ? Une carte bonus en plus", g: "+1 carte" },
-  monaco: { v: "🌗", t: "L'éclipse", ph: "Un mois, le dernier du championnat marque double", g: "×2", q: "🛟 2 points au moins", tR: "Le Côté obscur", phR: "En juin, le dernier du championnat marque double" },
+  monaco: { v: "🌗", t: "L'éclipse", ph: "Un mois, le dernier du championnat marque double", g: "×2", q: "🛟 2 points au moins", vR: "🌑", tR: "Le Côté obscur", phR: "En juin, le dernier du championnat marque double" },
   equipe: { t: "Le bonus d'équipe", ph: "Tout le monde bat le S&P le même mois", g: "+1 chacun" },
   serie: { t: "La série", ph: "Trois mois d'affilée sans finir dernier", g: "+1" },
   regularite: { t: "La régularité", ph: "Le moins souvent dernier de la saison", g: "+3" },
@@ -169,7 +169,7 @@ function cartesNouveautes(l) {
   const y = SAISON.premiere, vingt = (y - 1) * 10000 + 1220, premier = y * 10000 + 101, revele = saisonJouee();
   const lotVingt = l.some(e => annonceEtape(e) === vingt), lotPremier = revele && l.some(e => annonceEtape(e) === premier);
   const c = l.map(e => { const f = NV_CARTES[e.id] || {}, mots = String(e.resume || "").split(/\s+/);
-    return { id: e.id, vis: f.v || e.ico, t: (revele && f.tR) || f.t || (revele && e.nomRevele) || e.nom, ph: (revele && f.phR) || f.ph || mots.slice(0, 9).join(" ") + (mots.length > 9 ? "…" : ""), g: f.g || "", q: f.q || "", regle: e.regle }; });
+    return { id: e.id, vis: (revele && f.vR) || f.v || e.ico, t: (revele && f.tR) || f.t || (revele && e.nomRevele) || e.nom, ph: (revele && f.phR) || f.ph || mots.slice(0, 9).join(" ") + (mots.length > 9 ? "…" : ""), g: f.g || "", q: f.q || "", regle: e.regle }; });
   if (lotVingt && !revele) c.push(   // v21.38 (Théo, 01/12) : deux cartes pour que personne ne soit perdu en janvier (deux phrases chacune, le détail reste dans 📖 Règles)
     { id: "coupe", vis: "🏆", t: "La Coupe brisée", ph: "Chaque trésor trouvé te donne un éclat de la Coupe.", q: "Réunis les 12 : ensemble, ils cachent une dernière énigme." },
     { id: "minijeux", vis: "🎮", t: "Grand jeu du mois", ph: "Chaque univers a son jeu, dévoilé le 1er du mois.", q: "5·3·2·1 au classement des jeux 🎮, plus des trophées, des surnoms du mois, des objets d'écurie.",
@@ -343,7 +343,7 @@ function htmlReglesMois(y, k, compact) {
   if (r.spe) l.push('<li class="rm-spe"><i>' + r.spe.ico + "</i><span><b>" + esc(r.spe.nom) + "</b> " + esc(r.spe.txt) + "</span></li>");
   if (r.pg) l.push('<li class="rm-pg"><i>' + r.pg.ico + "</i><span><b>Piège · " + esc(r.pg.nom) + "</b> " + esc(r.pg.txt) + "</span></li>");
   if (r.df) l.push('<li><i>' + r.df.ico + "</i><span><b>Défi du mois</b> " + esc(r.df.txt) + " : +1.</span></li>");
-  return '<div class="regles-mois' + (compact ? " compact" : "") + '"' + (compact ? ' role="button" tabindex="0" data-aller-stand' : "") + '><div class="rm-h"><span class="rm-drap">' + r.g.drap + '</span><div><small>' + esc(moisLong(k)) + " · " + esc(r.g.gp) + "</small><b>" + (prochain ? "Le mois prochain : " + esc(gpAvecArticle(r.g)) : "Ce mois-ci à " + esc(r.g.ville)) + "</b></div>" + (compact ? '<span class="rm-go">›</span>' : "") + "</div><ul>" + l.join("") + "</ul></div>";
+  return '<div class="regles-mois' + (compact ? " compact" : "") + '"' + (compact ? ' role="button" tabindex="0" data-aller-stand' : "") + '><div class="rm-h"><span class="rm-drap">' + r.g.drap + '</span><div><small>' + esc(moisLong(k)) + " · " + esc(r.g.gp) + "</small><b>" + (prochain ? "Le mois prochain : " + esc(gpAvecArticle(r.g)) : "Ce mois-ci : " + esc(gpAvecArticle(r.g))) + "</b></div>" + (compact ? '<span class="rm-go">›</span>' : "") + "</div><ul>" + l.join("") + "</ul></div>";
 }
 /** Mois à mettre en avant : la fenêtre des cartes (du 20 au dernier jour du mois), sinon le mois en cours jusqu'au 7 */
 function moisAMettreEnAvant() { const k = moisCarteOuvert(); if (k) return k; const d = new Date(); return d.getDate() <= 7 ? d.getFullYear() * 100 + d.getMonth() + 1 : null; }

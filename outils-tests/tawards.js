@@ -1,5 +1,5 @@
 /* Test v22.14 (Théo, 04/12/2026) · 🏆 LES VERSUS AWARDS 2027 (js/22-awards.js), fausses données (serveur Google intercepté).
-   A. aperçu admin (aujourd'hui) : tuile Réglages › Aperçus → intro → 12 duels 2D → la préférée → 12 duels 3D → top 3 des 12 grands jeux → mot → merci ; « revenir » ; galerie (13 × 2 photos) ;
+   A. aperçu admin (aujourd'hui) : tuile Réglages › Aperçus → intro → 12 duels 2D → la préférée → 12 duels 3D → top 3 des 11 grands jeux → mot → merci ; « revenir » ; galerie (13 × 2 photos) ;
       résultats inventés ; RIEN d'envoyé ; lisible à 390 px en clair et en sombre (captures).
    (Théo, 09/12/2026 : ouverture le 10/12/2027, ni le 15 ni le 25 ; même format que le vote de Noël 2026)
    B0. le 1/12/2027 et le 9/12/2027 au soir, admin : rien (ni carte, ni bandeau, ni pastille, ni annonce, ni appel au serveur).
@@ -29,7 +29,7 @@ const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " :
 const nettoyer = p => p.evaluate(() => document.querySelectorAll(".revel, .tuto, .ba, .mj-rev, .nvs, .ere-voile, .fc-voile, .bulle-portrait, .av-ov").forEach(x => x.remove()));
 async function ouvrir(b, quand, session, o) {
   o = o || {}; const ctx = await b.newContext(o.pc ? { viewport: { width: 1366, height: 768 }, serviceWorkers: "block", colorScheme: o.sombre ? "dark" : "light" } : { viewport: { width: 390, height: 844 }, serviceWorkers: "block", hasTouch: true, colorScheme: o.sombre ? "dark" : "light" }), p = await ctx.newPage(), err = [], aw = [];
-  if (o.verrous) for (const [f, a, z] of [["22-awards", "let AW_JOUEURS = false;", "let AW_JOUEURS = true;"], ["29-failles", "let FA_JOUEURS = false;", "let FA_JOUEURS = true;"]])   // 🎮 vrai joueur : les verrous ouverts, rien d'autre ne change
+  if (o.verrous) for (const [f, a, z] of [["22-awards", "let AW_JOUEURS = false;", "let AW_JOUEURS = true;"], ["34-failles-entree", "let FA_JOUEURS = false;", "let FA_JOUEURS = true;"]])   // 🎮 vrai joueur : les verrous ouverts, rien d'autre ne change
     await p.route(new RegExp("/js/" + f + "\\.js"), async r => { const t = await (await r.fetch()).text(); if (!t.includes(a)) throw new Error("verrou introuvable : " + f); r.fulfill({ contentType: "application/javascript", body: t.replace(a, z) }); });
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
   await p.clock.setFixedTime(new Date(quand));
@@ -91,7 +91,7 @@ async function duels(p, n, autre) { for (let i = 0; i < n; i++) { await p.click(
     ok(await etape(p) === "fin3" && await p.evaluate(() => AWV.d3.duels.length === 12 && new Set(AWV.d3.duels.flatMap(d => [d[0], d[1]])).size === 13), "3D : 12 duels, les 13 cartes vues" + tag);
     await p.click('[data-aw="suite"]'); await p.waitForTimeout(200);
     const j = await p.evaluate(() => ({ jeux: document.querySelectorAll("[data-aw-jeu]").length, img: document.querySelectorAll(".aw-j img").length, ok: document.querySelector('[data-aw="jeuok"]').disabled }));
-    ok(j.jeux === 12 && j.img === Object.keys(AW_GROS_T).length && j.ok, "grands jeux : les 12 du mois (" + Object.keys(AW_GROS_T).length + " avec leur image, les autres une carte), « Valider » attend le top 3" + tag, j);
+    ok(j.jeux === 11 && j.img === Object.keys(AW_GROS_T).length && j.ok, "grands jeux : les 11 du mois, janvier → novembre (" + Object.keys(AW_GROS_T).length + " avec leur image, les autres une carte), « Valider » attend le top 3" + tag, j);
     for (const k of ["202702", "202705", "202701"]) { await p.click('[data-aw-jeu="' + k + '"]'); await p.waitForTimeout(120); }
     await p.click('[data-aw-jeu="202705"]'); await p.waitForTimeout(120); const j2 = await p.evaluate(() => ({ top: AWV.j.join(), ok: document.querySelector('[data-aw="jeuok"]').disabled }));
     await p.click('[data-aw-jeu="202704"]'); await p.waitForTimeout(120);

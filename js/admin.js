@@ -375,6 +375,7 @@ function majBlocAdmin() {
     majLiaison();
   }
   majBadgeSante();
+  if (typeof majBadgeValider === "function") try { majBadgeValider(); } catch (e) { }   // 🔴 à valider · 🐞 signalements de la semaine (sous-onglets tout juste dessinés)
   if (SOURCE !== "api") return;
   let r = null; try { r = sessionStorage.getItem("versus.admRouvrir"); if (r) sessionStorage.removeItem("versus.admRouvrir"); } catch (e) { /* indisponible */ }
   if (r) setTimeout(() => ouvrirReglages("regl-adm"), 300);   // après un changement de mode : on revient sur le bloc (données du serveur arrivées)

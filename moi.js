@@ -7195,7 +7195,7 @@ function soumettreReglage(type, form) {
     if (!(niv > 0)) { reglageMsg[type] = ["err", "Saisis le niveau de l'indice."]; rendreMaj(); return; }
     const ini0 = +((p.artema || {}).initial) || 0;
     if (type === "artemaActuel" && ini0 && (niv < ini0 / 3 || niv > ini0 * 3)) { reglageMsg[type] = ["err", "Niveau très loin du départ : faute de frappe ?"]; rendreMaj(); return; }
-    return envoyerReglage(type, { action: "artema", quoi: type === "artemaInitial" ? "initial" : "actuel", niveau: niv, date: lireChamp("r-date") }, form);
+    return envoyerReglage(type, { action: "artema", quoi: type === "artemaInitial" ? "initial" : "actuel", niveau: niv, remplacer: type === "artemaInitial", date: lireChamp("r-date") }, form);
   }
   if (type === "appart") {
     const v = n("r-prix");

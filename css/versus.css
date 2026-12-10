@@ -439,6 +439,10 @@ button.bt-e { cursor: pointer; color: var(--ink); }
 .adm-onglets button i { font-style: normal; font-size: 16px; }
 .adm-onglets button[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .adm-onglets button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+/* 10/12/2026 (Théo : « pas de liste qui défile, plutôt en ligne compact, ça fera sûrement 2 lignes ») · les 4 sous-onglets tiennent sur l'écran sans défiler : 2 × 2 sur téléphone, 4 de front dès qu'il y a la place */
+.adm-onglets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; overflow: visible; scroll-snap-type: none; margin: 10px 0 4px; padding: 0 0 8px; }
+.adm-onglets button { justify-content: center; min-height: 36px; padding: 6px 8px; min-width: 0; white-space: nowrap; }
+@media (min-width: 560px) { .adm-onglets { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .adm-onglets .adm-badge { padding: 3px 6px; font-size: 10px; }
 .adm-pan { border-top: 0; }
 .adm-pan:not([open]) { display: none; }
@@ -1858,6 +1862,9 @@ details.ex-bloc > summary .ex-niv small::after { content: " ▾"; } details.ex-b
 .toast .tst-a { flex: none; border: 0; background: var(--accent); color: #fff; padding: 5px 12px; border-radius: 999px; font: 700 13px/16px var(--f-text); cursor: pointer; margin: -2px 0; }   /* v22.02 · bouton d'action d'une bulle */
 .toast .tst-x { flex: none; border: 0; background: rgba(127,127,127,.18); color: inherit; width: 26px; height: 26px; border-radius: 50%; font-size: 13px; line-height: 26px; padding: 0; cursor: pointer; margin: -2px -4px -2px 0; }
 .p2-portrait, .p2-portrait .av { width: 100%; height: 100%; display: block; } .p2-portrait .av { border-radius: 50%; }
+/* 10/12/2026 (Théo) · en 2D, les têtes restent dans le décor : chaque portrait porte un anneau à la couleur de sa voiture (on relie tête et voiture d'un coup d'œil) */
+.p2-portrait { border-radius: 50%; box-shadow: 0 0 0 2px var(--pc, transparent); }
+.gp-piste.p2-sans-tetes .gp-tags3 { display: none; }
 /* 🗝️ V16.61 · chasse au trésor (Visite 3D) : l'objet caché, ses étincelles, l'énigme du mois, le compteur */
 .gp-tresor { position: absolute; left: 0; top: 0; z-index: 4; width: 26px; height: 26px; padding: 0; border: 0; background: none; opacity: 0; pointer-events: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; filter: drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
 .gp-tresor::before { content: ""; position: absolute; inset: -10px; }   /* zone de toucher plus large que le dessin */

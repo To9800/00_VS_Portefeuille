@@ -1535,11 +1535,12 @@ function rendre() {
   const bandeauAncien = SRC === "cache" ? '<div class="demo-band">' + (enCours ? "Mise à jour de ton fichier…" : erreur ? "Ton fichier n'a pas répondu (" + esc(String(erreur).replace(/\.$/, "")) + ") · chiffres de la dernière ouverture" + (ageCopie() ? " (" + ageCopie() + ")" : "") + "." : "Chiffres de la dernière ouverture · mise à jour…") + " <small>" + esc(M.majTexte || "") + "</small></div>" : "";
   v.innerHTML =
     '<div class="seg m-onglets" role="tablist" aria-label="Moi">' + ONGLETS.map(([k, l]) => '<button type="button" role="tab" data-m-ong="' + k + '" aria-pressed="' + (o === k) + '" aria-selected="' + (o === k) + '">' + l + "</button>").join("") + "</div>" +
-    bandeau + (o === "jour" ? htmlCoursSecours() + htmlAFaire() : "")   /* v17.2 (Théo) : plus de phrase-bilan ; les échéances passent dans la cloche */ +   /* v16.95 : calendrier unique des échéances */   // v16.87 : phrase-bilan + boîte unique « À faire » (ailleurs, la cloche suffit)
+    bandeau + (o === "jour" ? htmlCoursSecours() + (window.MoiRecap ? MoiRecap.bandeau(M) : "") + htmlAFaire() : "")   /* v17.2 (Théo) : plus de phrase-bilan ; les échéances passent dans la cloche */ +   /* v16.95 : calendrier unique des échéances */   // v16.87 : phrase-bilan + boîte unique « À faire » (ailleurs, la cloche suffit)
     ({ jour: M.simple ? htmlJourSimple : htmlJour, patrimoine: htmlPatrimoine, stats: htmlStats, missions: htmlMissions, artema: htmlArtema })[o]();
   v.querySelectorAll("[data-m-ong]").forEach(b => b.addEventListener("click", () => { PREF.onglet = b.dataset.mOng; garderPref(); rendre(); window.scrollTo(0, 0); }));
   brancherAFaire(v); brancherEcheances(v);
   brancherPunaises(v);
+  if (window.MoiRecap) MoiRecap.brancher(v, M);   // 📒 récap annuel : bandeau et bouton des bilans
   v.querySelectorAll("details.acc[data-acc]").forEach(d => d.addEventListener("toggle", () => { PREF.acc[d.dataset.acc] = d.open; garderPref(); if (d.open && d.dataset.acc === "m-courbe") dessinerCourbe(); if (d.open && d.dataset.acc === "m-ep-temps") dessinerEpargne(); if (d.open && d.dataset.acc === "m-pret") dessinerPret(); if (d.open && d.dataset.acc === "m-ptemps") dessinerPatrimoine(); }));
   ({ artema: brancherArtema, jour: M.simple ? brancherJourSimple : brancherJour, patrimoine: brancherPatrimoine, stats: brancherStats, missions: brancherMissions })[o](v);
   v.classList.toggle("m-flot", !!v.querySelector(".m-per-flot"));   // lot 62 : place pour la barre des périodes flottante (rien n'est caché dessous)
@@ -2629,6 +2630,8 @@ function brancherPointLx(v) {
     if (date > aujourdhuiISO()) return refus("La date ne peut pas être dans le futur.");
     if (!ok(moiT)) return refus("Moi n'a pas de relevé à cette date : choisis un jour plus récent.");
     const ratio = moiT / v0, fonds = {}, liste = lxFonds(g); let somme = 0, tous = liste.length > 0;
+    { const dt = ["lx-montant"].concat(liste.flatMap((l, i) => ["lx-v" + i, "lx-pv" + i])).map(lireChamp).find(millierDouteux);   // v22.87 : « 1.234 » = 1 234 € ou 1,234 € ? on ne devine pas
+      if (dt) return refus("« " + dt + " » : écris les milliers sans point (ex. 1 234,56 ou 1234,56)."); }
     for (let i = 0; i < liste.length; i++) {
       const l = liste[i], tv = lireChamp("lx-v" + i), tp = lireChamp("lx-pv" + i);
       if (!tv) { tous = false; if (tp) return refus(l.code + " : indique aussi sa valeur chez Linxea."); continue; }
@@ -8378,7 +8381,7 @@ function htmlBilansMoi() {
   const k = moisPrecedentK(), i = k % 100 - 1, ans = anneesPrivees().slice(0, 2);
   return '<div><h2 class="sec">Mes bilans <small>privés</small></h2></div><div class="m-bilans">' +
     (diaposCloture(k).length > 1 ? '<button class="bilan-b prive" type="button" data-m-cloture="' + k + '">🔒 Revoir la clôture ' + deMois(i) + esc(MOIS_L[i]) + " " + Math.floor(k / 100) + "</button>" : "") +
-    ans.map(an => '<button class="bilan-b prive" type="button" data-m-bilan="' + an + '">🔒 Mon patrimoine ' + an + "</button>").join("") + "</div>";
+    ans.map(an => '<button class="bilan-b prive" type="button" data-m-bilan="' + an + '">🔒 Mon patrimoine ' + an + "</button>").join("") + (window.MoiRecap ? MoiRecap.boutons(M) : "") + "</div>";
 }
 /* D (v16.93) : en mode discret, les paliers en euros ne montrent ni le seuil, ni la jauge, ni le % (ils laisseraient deviner le montant) */
 const FAM_EUR = ["pat", "bourse", "verse", "gains", "gainsAn"];
@@ -9070,6 +9073,7 @@ function analysePA() {
   }
   if (n !== null) {
     if (isNaN(n) || n <= 0) { out.bloque = true; out.msg.push(["err", "Niveau illisible : écris le cours de l'indice (ex. 1 234,56)."]); }
+    else if (PA.mod && PA.mod.n && Math.abs(n - PA.mod.n) < .005) { /* v22.87 : modification, niveau inchangé : rien à signaler */ }
     else if (E.act && Math.abs(n - E.act) < 1e-9) out.msg.push(["warn", "Niveau identique à ta dernière saisie (" + ptsIdx(E.act) + ") : c'est bien le cours du jour ?"]);
     else if (E.act && Math.abs(n / E.act - 1) > .3) out.msg.push(["warn", "Plus de 30 % d'écart avec ta dernière saisie (" + ptsIdx(E.act) + ") : faute de frappe ?"]);
     else if (!E.act && E.ini && (n < E.ini / 3 || n > E.ini * 3)) out.msg.push(["warn", "Niveau très loin du départ (" + ptsIdx(E.ini) + ") : faute de frappe ?"]);
@@ -9118,6 +9122,7 @@ async function envoyerPA() {
     const vieux = ((M.ref || {}).journal || []).find(o => o.type === "Relevé" && String(o.actif || "").toUpperCase() === "ARTEMA" && String(o.date).slice(0, 10) === date);
     const rs = vieux ? await posterFichier({ action: "supprimer", ordre: vieux }) : { ok: false, message: "ancienne valeur introuvable dans ton journal" };
     if (!rs.ok) { PA.erreur = "Pas modifié : " + (rs.message || "suppression impossible") + ". Après 7 jours, une valeur se corrige dans l'onglet Ordres de ton fichier."; PA.arme = false; majPA(); return; }
+    PA.mod.m = null; PA.mod.u = null; PA.efface = true;   // v22.87 : effacée ; si l'envoi suivant échoue, un nouvel appui renvoie la nouvelle valeur sans rien effacer
     M.ref.journal = M.ref.journal.filter(o => o !== vieux); const h = M.histoAV || {}; if (h.ordres) h.ordres = h.ordres.filter(o => !(String(o[0]).slice(0, 10) === date && o[1] === "Relevé" && o[2] === "ARTEMA"));
   }
   if (a.v !== null) {
@@ -9129,7 +9134,7 @@ async function envoyerPA() {
       if (rep.ok) { const h = (M.histoAV = M.histoAV || {}); h.ordres = (h.ordres || []).concat([[date, "Relevé", "ARTEMA", a.total]]); const r = (M.supports || []).find(x => /artema/i.test(x.nom || "")); if (r && date >= (etatArtema().releve || "")) r.valeur = a.total; }
       else probleme = "La valeur a peut-être été enregistrée : vérifie l'Historique (➕) avant de la renvoyer.";
     } else if (rep.erreur === "avertissement") { PA.forcer = rep.message || "Ton fichier demande une confirmation."; PA.arme = false; majPA(); return; }
-    else { PA.erreur = "Valeur non enregistrée : " + (rep.message || "erreur inattendue."); PA.arme = false; majPA(); return; }
+    else { PA.erreur = (PA.efface ? "L'ancienne valeur a été effacée mais la nouvelle n'est pas encore enregistrée (" + (rep.message || "erreur inattendue") + ") : touche Enregistrer pour la renvoyer." : "Valeur non enregistrée : " + (rep.message || "erreur inattendue.")); PA.arme = false; majPA(); return; }
   }
   if (a.n !== null) {
     const rep = await posterFichier({ action: "artema", quoi: "actuel", niveau: a.n, date });
@@ -9138,7 +9143,8 @@ async function envoyerPA() {
     if (rep.ok) {
       faits.push("artemaActuel");
       const ar = (M.parametres = M.parametres || {}).artema = Object.assign({}, (M.parametres || {}).artema);
-      ar.actuel = a.n; ar.date = date; if (Array.isArray(ar.histo)) ar.histo = ar.histo.filter(x => String(x[0]).slice(0, 10) !== date).concat([[date, a.n]]);
+      if (!ar.date || date >= String(ar.date).slice(0, 10)) { ar.actuel = a.n; ar.date = date; }   // v22.87 : corriger un point plus ancien ne remplace pas le niveau actuel
+      if (Array.isArray(ar.histo)) ar.histo = ar.histo.filter(x => String(x[0]).slice(0, 10) !== date).concat([[date, a.n]]);
     } else {
       if (PA) { PA.erreur = (faits.length ? "Valeur enregistrée. " : "") + "Niveau non enregistré : " + (rep.message || "erreur inattendue."); PA.arme = false; PA.niveau = String(PA.niveau); rendrePA(); }
       marquerFaits(faits); signalerCloche(); if (faits.length) charger(true);

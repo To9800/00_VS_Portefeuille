@@ -306,7 +306,9 @@ function calculer0(M, Y) {
   R.etsi = sources.map(src => {
     const lignes = cibles.filter(t => t !== src && !(src.id === "livrets" && t.livret) && !(src.id === "bourse" && t.famille === "bourse")).map(t => {
       const r = simuler(src, t, dates); if (!r) return null;
-      return Object.assign(r, { cible: t, plafond: t.plafond && r.maxK > t.plafond ? t.plafond : null });
+      // plafond : ce qu'on y aurait mis + ce qui y dort déjà (un livret plein ne prend plus rien ; Théo, 10/12/2026 : on simule quand même et on le dit)
+      const deja = t.livret && t.plafond ? Math.max(0, t.v0 || 0) : 0;
+      return Object.assign(r, { cible: t, plafond: t.plafond && r.maxK + deja > t.plafond + 0.5 ? t.plafond : null, deja: Math.round(deja) });
     }).filter(Boolean).sort((a, b) => b.ecart - a.ecart);
     return lignes.length ? { src, lignes } : null;
   }).filter(Boolean);
@@ -400,7 +402,8 @@ function htmlLigneEtsi(l, src) {
     (src.d1 > TAUX_CONNUS_JUSQU ? '<span class="rcp-m rcp-pl">Taux connu jusqu\'au ' + esc(jjmm(TAUX_CONNUS_JUSQU)) + " ; à mettre à jour.</span>" : "") : "";
   return '<li class="rcp-e' + (t.virtuel ? " rcp-virt" : "") + '"><div class="rcp-eh"><span>Si c\'était sur ' + esc(nomE(t)) + (t.virtuel ? " (taux réglementé)" : "") + '</span><b class="' + (l.plafond ? "rcp-gris" : cls(l.ecart)) + '">' + eur(l.ecart, 0, true) + "</b></div>" +
     '<span class="rcp-sous">à la fin, par rapport à la réalité</span>' + regl +
-    (l.plafond ? '<span class="rcp-m rcp-pl">Impossible en vrai : ' + esc(nomE(t)) + " est limité à " + eur(l.plafond) + " de versements.</span>" : "") +
+    (l.plafond ? '<span class="rcp-m rcp-pl">Impossible en vrai : ' + esc(nomE(t)) + " est limité à " + eur(l.plafond) + " de versements" +
+      (l.deja > 0.5 ? " et il y avait déjà " + eur(l.deja) + " dessus (place libre : " + eur(Math.max(0, l.plafond - l.deja)) + ")" : "") + ".</span>" : "") +
     '<span class="rcp-m">À la fin : ' + eur(l.fin) + " au lieu de " + eur(l.reel) + "</span>" + PIRE(l.pire, src.d1) +
     (taux ? '<span class="rcp-m">Aucune baisse en chemin (' + (t.livret || t.virtuel ? "un livret ne baisse jamais" : "un fonds en euros ne baisse pas") + ")</span>" : BAISSE(l.baisse)) + "</li>";
 }

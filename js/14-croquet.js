@@ -643,7 +643,8 @@
       "<span>" + (record && n > ancien ? (ancien ? "🏆 Nouveau record ! (avant : " + ancien + " points)" : "🏁 Ta première partie") : "Record du mois : " + ancien + " points") + "</span>" +
       "<small>👑 " + S.maitres + " coup" + (S.maitres > 1 ? "s" : "") + " de maître" + (S.maxN > 1 ? " · meilleur coup ×" + S.maxN : "") + (passe.length ? " · tu passes devant " + passe.map(esc2).join(", ") : "") + "</small>" +
       '<small class="cq-env">' + (apercu ? "Aperçu : cette partie n'est envoyée nulle part." : "⏳ Envoi de ta partie…") + "</small>" +
-      '<span class="cq-bts"><button type="button" class="cq-rejouer">↻ Rejouer</button><button type="button" class="cq-fermer">Fermer</button></span>', 999, true);
+      '<span class="cq-bts"><button type="button" class="cq-rejouer">↻ Rejouer</button><button type="button" class="cq-fermer">Fermer</button></span>' +
+      (typeof sigLien === "function" && !apercu ? sigLien("grand · croquet", "🦩 Le croquet de la Reine (grand jeu)") : ""), 999, true);   // 🐞 10/12 (Théo) : « Un souci ? », discret, sous le résultat (js/signaler.js), jamais en aperçu admin
     J.o.querySelector(".cq-rejouer").addEventListener("click", () => { message("", 0); demarrer(); });
     J.o.querySelector(".cq-fermer").addEventListener("click", () => fermerCroquet());
     envoyer(S);

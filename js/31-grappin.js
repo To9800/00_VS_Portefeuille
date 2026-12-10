@@ -746,7 +746,8 @@ function vsGrpMoteur_() {
       (S.e ? "<span>🔥 Parcours durci : palier " + S.e + "</span>" : "") +
       "<span>" + (record ? (ancien ? "🏆 Nouveau record ! (avant : " + mille(ancien) + " m)" : "🏁 Ta première course") : "Record du mois : " + mille(ancien) + " m") + "</span>" +
       '<small class="grp-env">' + (apercu ? "Aperçu : cette course n'est envoyée nulle part." : "⏳ Envoi de ta course…") + "</small>" +
-      '<span class="grp-bts"><button type="button" class="grp-rejouer">↻ Rejouer</button><button type="button" class="grp-fermer">Fermer</button></span>', 999, true);
+      '<span class="grp-bts"><button type="button" class="grp-rejouer">↻ Rejouer</button><button type="button" class="grp-fermer">Fermer</button></span>' +
+      (typeof sigLien === "function" && !apercu ? sigLien("grand · grappin", "🪝 Le grappin (grand jeu)") : ""), 999, true);   // 🐞 10/12 (Théo) : « Un souci ? », discret, sous le résultat (js/signaler.js), jamais en aperçu admin
     J.msgFile = [];
     J.o.querySelector(".grp-rejouer").addEventListener("click", () => { message("", 0); demarrer(); });
     J.o.querySelector(".grp-fermer").addEventListener("click", () => fermerGrappin());

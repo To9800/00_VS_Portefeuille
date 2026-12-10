@@ -9074,7 +9074,7 @@ function rendrePA() {
   majPA();
 }
 /** v22.89 : case « Ta ligne » d'abord pour l'admin seul (Théo la voit en vrai avant de l'ouvrir à tous) */
-function ligneVisible() { return typeof vraiAdmin === "function" && vraiAdmin(); }
+function ligneVisible() { return true; }   // ouvert à tous (Théo, 10/12/2026)
 /** v22.89 : le total de ta ligne affiché dans la case (ton chiffre s'il est corrigé, sinon part × parts) */
 function lignePA() {
   if (PA.ligneMain) return PA.ligne || "";

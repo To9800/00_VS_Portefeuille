@@ -57,7 +57,8 @@ function jxsExemple(jour) {
       const v = l.map(x => ({ nom: x.nom, val: Math.round((x.v + x.b * f) * G.ech) })).sort((a, b) => b.val - a.val);
       return jxsPoints(G.type === "g" ? jxsRangs(v, x => x.val) : v.map((x, i) => ({ nom: x.nom, rang: i + 1 })));
     };
-    const G = jeu(1, 0.92, "g"), P = jeu(8, 0.85, "p"), C = jeu(16, 0.7, "c");
+    const sans = typeof MJ_SANS_GRAND !== "undefined" && MJ_SANS_GRAND[m];   // 🌀 décembre 2027 : ni grand jeu ni petit jeu (les Failles, à part)
+    const G = sans ? null : jeu(1, 0.92, "g"), P = sans ? null : jeu(8, 0.85, "p"), C = jeu(16, 0.7, "c");
     const totalJour = d => { const t = {}; [G, P, C].forEach(X => { const p = ptsJour(X, d); if (p) Object.keys(p).forEach(x => { t[x] = (t[x] || 0) + p[x]; }); }); return t; };
     const carnet = {}; for (let d = 1; d <= jd; d++) carnet[d] = totalJour(d); jours[m] = carnet;
     const g = ptsJour(G, jd), p = ptsJour(P, jd), c = ptsJour(C, jd), vic = {};
@@ -174,8 +175,9 @@ function htmlJxsMois(R, moi, st) {
     const G = typeof ADM_MJ !== "undefined" && ADM_MJ[k] && ADM_MJ[k][3] && M.grand && M.grand.id !== "exemple" ? ADM_MJ[k][2] : "";
     const P = (M.petits || [])[0], B = P && P.jeu && typeof semDef === "function" ? semDef(P.jeu) : null, jd = prov ? (R.aujourdhui || 0) % 100 : 31;
     const St = st[M.mois];
-    const ul = '<ul class="jx-ml">' + htmlJxsPodJeu("🎮", "Le grand jeu" + (G ? " · " + G : ""), M.grand ? M.grand.pts : null, moi, "pas encore classé", M.grand ? jxsTir(St, M.mois, "grand") : null) +
-      htmlJxsPodJeu(B ? B.ico || "🎲" : "🎲", "Le petit jeu" + (B && B.nom ? " · " + B.nom : ""), P ? P.pts : null, moi, prov && jd < 8 ? "🔒 ouvre le 8" : "pas de petit jeu ce mois-ci", P ? jxsTir(St, M.mois, "petit") : null) +
+    const sans = typeof MJ_SANS_GRAND !== "undefined" && MJ_SANS_GRAND[M.mois];   // 🌀 décembre 2027 : pas de grand jeu (les Failles comptent à part)
+    const ul = '<ul class="jx-ml">' + htmlJxsPodJeu("🎮", "Le grand jeu" + (G ? " · " + G : ""), M.grand ? M.grand.pts : null, moi, sans ? "pas de grand jeu en décembre : " + sans + ", à part" : "pas encore classé", M.grand ? jxsTir(St, M.mois, "grand") : null) +
+      htmlJxsPodJeu(B ? B.ico || "🎲" : "🎲", "Le petit jeu" + (B && B.nom ? " · " + B.nom : ""), P ? P.pts : null, moi, prov && jd < 8 && !sans ? "🔒 ouvre le 8" : "pas de petit jeu ce mois-ci", P ? jxsTir(St, M.mois, "petit") : null) +
       htmlJxsPodJeu("🗝️", "La fouille", M.chasse ? M.chasse.pts : null, moi, (jf => prov && jd < jf ? "🔒 ouvre le " + jf : "pas de fouille ce mois-ci")(typeof jxFouilleDe === "function" && jxFouilleDe(M.mois) ? jxFouilleDe(M.mois).debut % 100 : 16)) +
       htmlJxsPodJeu("🔎", "L'enquête", M.enquete ? M.enquete.pts : null, moi, prov && jd < 16 ? "🔒 ouvre le 16" : "pas d'enquête classée ce mois-ci") + "</ul>";   // 🔎 05/12/2026 : 4e famille
     return '<div class="jx-bloc jx-arch ouvert" data-jxb="jxsm-' + M.mois + '">' + tete + '<div class="jx-adet" id="' + id + '">' + ul + "</div></div>";

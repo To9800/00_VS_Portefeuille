@@ -307,9 +307,11 @@ const med = l => { const t = l.slice().sort((a, b) => a - b); return t[Math.floo
   if (faire(3)) for (const sombre of [false, true]) { const th = sombre ? "sombre" : "clair";
     const { ctx, p, err, req } = await page(b, { quand: "2026-12-08T21:00:00", session: { role: "admin", nom: "Théo" }, admin: true, sombre });
     await p.evaluate(() => { ouvrirReglages("regl-adm"); const d = document.getElementById("adm-apercus"); if (d) d.open = true; }); await p.waitForTimeout(300);
+    // 09/12/2026 : l'admin est rangé en sous-onglets ; la tuile vit dans « 🎄 Décembre » (ouvert comme le ferait Théo)
+    await p.evaluate(() => { try { admOnglet("decembre", true); } catch (e) { } const t = document.querySelector("#regl-adm [data-bafailles]"), d = t && t.closest("details"); if (d) d.open = true; if (t) t.scrollIntoView({ block: "center" }); }); await p.waitForTimeout(300);
     const tuile = await p.evaluate(() => { const t = document.querySelector("[data-bafailles]"); return t ? t.innerText.replace(/\s+/g, " ") : ""; });
     ok(/guerre des Failles/.test(tuile), th + " · Réglages › Admin › Aperçus : la tuile « La guerre des Failles »", tuile);
-    await p.click("[data-bafailles]"); await p.waitForSelector(".fa-ov .fa-grille", { timeout: 10000 }); await p.waitForTimeout(400);
+    await p.click("#regl-adm [data-bafailles]"); await p.waitForSelector(".fa-ov .fa-grille", { timeout: 10000 }); await p.waitForTimeout(400);
     const cal = await p.evaluate(() => ({ titre: document.querySelector(".fa-titre").innerText.replace(/\s+/g, " "), cases: document.querySelectorAll(".fa-c").length, ouv: [...document.querySelectorAll(".fa-c.ouv")].map(c => +c.dataset.fa).sort((a, b) => a - b),
       reveil: !!document.querySelector(".fa-reveil"), roi: /Roi des Failles/i.test(document.querySelector(".fa-roi").innerText), cache: document.body.classList.contains("fa-ouvert") }));
     ok(/LA GUERRE DES FAILLES/i.test(cal.titre) && cal.cases === 23 && cal.ouv.filter(n => ![4, 8, 12, 16, 20].includes(n)).join() === "1,2,3,5,6,7,9,10,11,13,14,15,17,18,19,21,22,23" && cal.reveil && cal.roi && cal.cache,

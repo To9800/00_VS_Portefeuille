@@ -4358,6 +4358,15 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .jxf-mois { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; } .jxf-mois::-webkit-scrollbar { display: none; } .jxf-mois .chip { flex: none; }
 .jx-semsim .sem-jouer { flex: none; }
 .jxf-ouvert .jxf-b.btn { min-height: 0; padding: 9px 12px; border-radius: 11px; font: 700 14px/1 var(--f-text); background: linear-gradient(180deg, #F08A24, #B5520C); color: #fff; border: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 2px 0 #7A3407; }
+/* 🌀 (09/12/2026) la porte d'entrée de « La guerre des Failles » dans 🎮 Jeux › Jouer (js/34-failles-entree.js ; décembre 2027, si FA_JOUEURS) */
+.jxf.fpe { border-color: color-mix(in srgb, #B57BFF 60%, var(--rule)); background: radial-gradient(130% 90% at 50% 0%, color-mix(in srgb, #8A3DFF 18%, var(--panel)), color-mix(in srgb, #2FD3FF 6%, var(--panel))); }
+.jxf.fpe .jxf-l { border-color: color-mix(in srgb, #B57BFF 55%, var(--rule)); background: color-mix(in srgb, #8A3DFF 10%, var(--panel-2)); }
+.jxf.fpe-fleau { border-color: color-mix(in srgb, #E63946 60%, var(--rule)); background: radial-gradient(130% 90% at 50% 0%, color-mix(in srgb, #E63946 16%, var(--panel)), var(--panel)); }
+.jxf.fpe-fleau .jxf-l { border-color: color-mix(in srgb, #E63946 55%, var(--rule)); background: color-mix(in srgb, #E63946 9%, var(--panel-2)); }
+.fpe-i { font-size: 30px; filter: drop-shadow(0 0 6px color-mix(in srgb, #B57BFF 70%, transparent)); }
+.fpe-b.btn { width: 100%; min-height: 48px; border-radius: 12px; border: 0; font: 800 15px/1.1 var(--f-text); color: #fff; background: linear-gradient(180deg, #9B5CFF, #5B23C8); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 2px 0 #3A1388; }
+.fpe-fleau .fpe-b.btn { background: linear-gradient(180deg, #F0484F, #A51D2A); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 2px 0 #6E0F18; }
+.fpe-b.btn:disabled { opacity: .75; }
 .jx-stats { display: grid; gap: 12px; min-width: 0; align-content: start; }
 .jx-sh { display: grid; gap: 2px; } .jx-sh b { font: italic 800 17px/1.15 var(--f-display); } .jx-sh small, .jx-note, .jx-vide { color: var(--ink-3); font-size: 12px; }
 .jx-vide { margin: 0; }

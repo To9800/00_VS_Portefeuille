@@ -5549,7 +5549,7 @@ function echeancesMoi() {
     const k = cleRappel(x.nom) || x.nom, d = x.prochaine && /^\d{4}-\d\d-\d\d/.test(x.prochaine) ? String(x.prochaine).slice(0, 10) : null, du = rappelDu(x);
     const point = aArtema() && POINT_ART.includes(k);
     if (!d && !du) return;
-    add({ d: d || auj, ico: point ? "🎯" : ICO_RAPPEL[k] || "◷", t: point ? "Point Artema" : nomCourtRappel(x), s: du ? (d && d < auj ? "en retard, prévu le " + frDate(d) : "à faire maintenant") : point ? "valeur unitaire (indice en décembre)" : "rappel de ton fichier", du, k: "r-" + k });
+    add({ d: d || auj, ico: point ? "🎯" : ICO_RAPPEL[k] || "◷", t: point ? (k === "artemaActuel" ? "Point annuel Artema" : "Point Artema") : nomCourtRappel(x), s: du ? (d && d < auj ? "en retard, prévu le " + frDate(d) : "à faire maintenant") : point ? (k === "artemaActuel" ? "point annuel : niveau de l'indice · chaque décembre" : "valeur d'une part et ta ligne, indice facultatif · tous les mois") : "rappel de ton fichier", du, k: "r-" + k });
   });
   // relevé du Versus : chaque fin de mois
   { const auto = versusRelie() || !!dernierImportAuto(), n = new Date(), jr = typeof jourReleve === "function" ? jourReleve(n.getFullYear(), n.getMonth() + 1) : null;   // v17.99 (Théo) : relevé automatique → on le dit (Kévin garde « à saisir »)

@@ -199,7 +199,8 @@ async function partiePodium(b, dev) {
 async function partieGJ(b, dev) {
   const S = await ouvrir(b, dev, { quand: "2026-12-09T10:00:00", session: { role: "admin" }, admin: true });
   const { p } = S;
-  await p.evaluate(() => { try { ouvrirReglages("regl-adm"); } catch (e) { } const d = document.querySelector("#adm-apercus") || [...document.querySelectorAll("#regl-adm .adm-pan")].find(x => x.querySelector("[data-bamj]")); if (d) d.open = true; });
+  await p.evaluate(() => { try { ouvrirReglages("regl-adm"); } catch (e) { } const d = document.querySelector("#adm-apercus") || [...document.querySelectorAll("#regl-adm .adm-pan")].find(x => x.querySelector("[data-bamj]")); if (d) d.open = true;
+    const t = document.querySelector("#regl-adm [data-bamj]"), g = t && t.closest("details.adm-groupe"); if (g) g.open = true; });   // v22.71 : la tuile est rangée dans le groupe « 🎮 Jeux 2027 »
   let r = await appuyer(S, "#regl-adm [data-bamj]"); try { await p.waitForSelector(".mj-apercu .gj-liste", { timeout: 6000 }); } catch (e) { r = r || "liste absente"; }
   noter(dev, "2027 · Aperçu des grands jeux : la liste s'ouvre", !r, r); await capt(S, "gj-liste");
   for (const m of Object.keys(GJ).map(Number)) {
@@ -251,7 +252,8 @@ async function partieGJ(b, dev) {
 async function partiePJ(b, dev) {
   const S = await ouvrir(b, dev, { quand: "2026-12-09T10:00:00", session: { role: "admin" }, admin: true });
   const { p } = S;
-  await p.evaluate(() => { try { ouvrirReglages("regl-adm"); } catch (e) { } const d = document.querySelector("#adm-apercus") || [...document.querySelectorAll("#regl-adm .adm-pan")].find(x => x.querySelector("[data-basem]")); if (d) d.open = true; });
+  await p.evaluate(() => { try { ouvrirReglages("regl-adm"); } catch (e) { } const d = document.querySelector("#adm-apercus") || [...document.querySelectorAll("#regl-adm .adm-pan")].find(x => x.querySelector("[data-basem]")); if (d) d.open = true;
+    const t = document.querySelector("#regl-adm [data-basem]"), g = t && t.closest("details.adm-groupe"); if (g) g.open = true; });   // v22.71 : la tuile est rangée dans le groupe « 🎮 Jeux 2027 »
   let r = await appuyer(S, "#regl-adm [data-basem]"); try { await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 }); } catch (e) { r = r || "pas d'aperçu"; }
   noter(dev, "2027 · Aperçu des petits jeux : s'ouvre", !r, r);
   const mois = await p.evaluate(() => [...document.querySelectorAll(".sem-ov .sem-mois [data-sem-tab]")].map(x => x.dataset.semTab));

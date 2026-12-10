@@ -113,7 +113,7 @@ const allerCourse = p => p.evaluate(async () => { document.querySelectorAll(".re
       await quand(() => { const S = __HIB().S; return S.segK === "lac" && S.P.E.some(e => S.t > e.ta + .3 && S.t < e.ts - .2); }, "5-orage");
       await quand(() => { const S = __HIB().S; return S.segK === "lac" && S.P.E.some(e => S.t > e.ts + .02 && S.t < e.ts + .2); }, "5b-eclair");
       await capture(54, "6-pleine-lune"); }
-    else await p.evaluate(() => { const S = __HIB().S; S.t = 59.95; });
+    else await p.evaluate(() => { const S = __HIB().S; S.t = 59.95; S.combo = 0; S.comboT = 0; });   // le saut dans le temps (mode rapide) : plus de 6 s sans livraison, l'enchaînement retombe comme en vrai (sinon le carnet de vol ne retombe plus sur les points)
     // la pleine lune n'est plus la fin : la 2e nuit commence (le hibou continue tant qu'il a des plumes)
     await p.waitForFunction(() => __HIB().S && (__HIB().S.t >= 61.5 || __HIB().etat === "fin"), null, { timeout: 120000 });
     const nuit2 = await p.evaluate(() => ({ nuit: __HIB().S.nuit, etat: __HIB().etat, hud: document.querySelector(".hib-t").textContent, msg: document.querySelector(".hib-msg").textContent, seq: __HIB().S.segK }));

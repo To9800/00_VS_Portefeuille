@@ -74,7 +74,7 @@ const deborde = p => p.evaluate(() => [...document.querySelectorAll("#regl-adm *
 
 (async () => {
   const b = await chromium.launch();
-  const ONGLETS = ["echeancier", "jeux", "decembre", "saison", "futur", "outils", "sante"];
+  const ONGLETS = ["echeancier", "apercus", "outils", "sante"];   // 10/12/2026 : les 4 sous-onglets thématiques d'aperçus réunis dans 👁️ Aperçus (groupes du calendrier)
   // ---------- 0. l'inventaire d'avant (code de BASE) ----------
   let avant = null;
   if (AVANT) { const S = await page(b, { session: { role: "admin" }, adminOn: true, avant: true }); avant = await inventaire(S.p); await S.ctx.close(); }
@@ -90,7 +90,7 @@ const deborde = p => p.evaluate(() => [...document.querySelectorAll("#regl-adm *
     ok(apres && !manque.length, th + " · chaque bouton d'avant est toujours là (mêmes attributs) : " + (apres || []).length + " boutons", manque);
     ok(RETIRES.every(x => !apres.includes(x)) && await p.evaluate(() => !document.querySelector("#regl-adm #regl-params, #regl-adm #adm-archives, #regl-adm #bloc-codes, #regl-adm #bloc-nouvelle-cle, #regl-adm #liste-codes")), th + " · plus de 🗄️ Archives, ni de 📈 Indicateurs de risque, ni de 🔑 codes et clé dans l'admin", apres.filter(x => RETIRES.includes(x)));
     const ong = await p.evaluate(() => [...document.querySelectorAll("[data-adm-onglet]")].filter(x => !x.hidden).map(x => x.dataset.admOnglet));
-    ok(ong.join() === ONGLETS.join(), th + " · 7 sous-onglets, l'Échéancier en premier", ong);
+    ok(ong.join() === ONGLETS.join(), th + " · 4 sous-onglets (Échéancier, Aperçus, Voir en joueur, Santé), l'Échéancier en premier", ong);
     // ---------- 2. au doigt : la ligne défile, chaque onglet s'ouvre seul ----------
     const bar = await p.evaluate(() => { const r = document.querySelector(".adm-onglets"); return { sw: r.scrollWidth, cw: r.clientWidth, ov: getComputedStyle(r).overflowX }; });
     ok(bar.sw > bar.cw && bar.ov === "auto", th + " · 390 px : la ligne d'onglets est plus large que l'écran et défile", bar);
@@ -121,7 +121,7 @@ const deborde = p => p.evaluate(() => [...document.querySelectorAll("#regl-adm *
       const secrets = [].concat(typeof PREPA !== "undefined" ? PREPA.jeux.map(j => j.nom) : [], typeof AW_GROS !== "undefined" ? Object.values(AW_GROS).map(g => g[1]) : [],
         typeof ADM_MJ !== "undefined" ? ADM_MJ.map(m => m[2]).filter(s => s !== "simple") : [], typeof SEM_JEUX !== "undefined" ? Object.values(SEM_JEUX) : [], typeof VN_JEUX !== "undefined" ? VN_JEUX : [],
         ["énigme", "indice", "cachette", "Ver ", "Hibou", "Anneau", "Chocolaterie", "Dune", "Pandora", "Ratatouille", "Mer de dunes"]);
-      const t = z.innerText, fuites = secrets.filter(s => s && s.length > 3 && t.toLowerCase().includes(String(s).toLowerCase()));
+      const t = z.textContent, fuites = secrets.filter(s => s && s.length > 3 && t.toLowerCase().includes(String(s).toLowerCase()));
       const fa = typeof FA_JEUX_CASES !== "undefined" ? Object.keys(FA_JEUX_CASES).filter(k => t.toLowerCase().includes(k)) : [];
       return { n: dates.length, trie: dates.slice(0, -3).every((d, i, a) => !i || a[i - 1] <= d), prochain: pr ? +pr.dataset.echD : 0, auj, carte: (z.querySelector(".ech-prochain") || {}).innerText || "",
         aujMarque: !!z.querySelector(".ech-auj"), alerte: (z.querySelector(".ech-alerte") || {}).innerText || "", fuites: fuites.concat(fa), euro: /€|\d+\s?(k€|euros)/.test(t),
@@ -142,10 +142,10 @@ const deborde = p => p.evaluate(() => [...document.querySelectorAll("#regl-adm *
       await p.evaluate(() => document.querySelectorAll(".vn-ov").forEach(x => x.remove()));
     }
     // ---------- 4. mémorisé ----------
-    await ouvrirRegl(p); await toucherOnglet(p, "decembre");
+    await ouvrirRegl(p); await toucherOnglet(p, "apercus");
     await p.reload(); await pret(p); await ouvrirRegl(p); await p.waitForTimeout(400);
     const mem = await p.evaluate(() => ({ sel: (document.querySelector('[data-adm-onglet][aria-selected="true"]') || {}).dataset, ls: localStorage.getItem("versus.admOnglet") }));
-    ok(mem.sel && mem.sel.admOnglet === "decembre" && mem.ls === "decembre", th + " · le sous-onglet est gardé après réouverture", mem);
+    ok(mem.sel && mem.sel.admOnglet === "apercus" && mem.ls === "apercus", th + " · le sous-onglet est gardé après réouverture", mem);
     ok(!posts.some(estEcriture), th + " · aucune écriture envoyée au serveur", posts.filter(estEcriture));
     ok(!err.length, th + " · 0 erreur JS", err);
     await S.ctx.close();
@@ -162,7 +162,7 @@ const deborde = p => p.evaluate(() => [...document.querySelectorAll("#regl-adm *
       await p.reload(); await pret(p); await ouvrirRegl(p); await p.waitForTimeout(300);
       const id = await ongletDe(p, "[" + a + "]"); await toucherOnglet(p, id);
       const n0 = await p.evaluate(() => document.body.children.length);
-      await p.evaluate(a => document.querySelector("#regl-adm [" + a + "]").scrollIntoView({ block: "center" }), a); await p.waitForTimeout(100);
+      await p.evaluate(a => { const x = document.querySelector("#regl-adm .adm-pan [" + a + "]"), g = x.closest("details.adm-groupe"); if (g) g.open = true; x.scrollIntoView({ block: "center" }); }, a); await p.waitForTimeout(100);
       await p.tap("#regl-adm .adm-pan [" + a + "]"); await p.waitForTimeout(1800);
       const r = await p.evaluate(n0 => ({ regl: document.getElementById("reglages").hidden, n: document.body.children.length - n0, ov: !!document.querySelector(".mj-apercu, .enq-ov, [class$='-ov'], .c28-gal, .ba") }), n0);
       if (!(r.regl || r.n > 0 || r.ov)) pasOuvertes.push(a + " " + JSON.stringify(r));

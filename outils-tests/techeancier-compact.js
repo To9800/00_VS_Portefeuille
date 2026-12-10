@@ -4,7 +4,8 @@
    plus d'« annonce du 20 » sauf le 20 décembre 2026. 390 et 360 px, clair et sombre, cibles ≥ 44 px, 0 erreur JS.
    Et (Théo, 10/12 : « tout au même endroit ») : chaque ligne à venir a ⏩ Voir (l'appli ce jour-là, comme un joueur, rien d'envoyé) et 👁️ Aperçu quand il existe ;
    ⚠️ la préparation des jeux est dans 🚧 Chantiers ; 📜 « Ce qui s'est passé » (le passé seulement, replié) tout en bas du sous-onglet ;
-   ⏩ « Voir l'appli au… » dans 👁️ Voir comme un joueur, sous le choix 🎮 / 👁️.
+   ⏩ « Voir l'appli au… » dans 👁️ Voir comme un joueur, sous le choix 🎮 / 👁️ ; 👍 « Je valide » (faux serveur qui garde l'état : action « valider »),
+   ↩️ annuler, échec du serveur = message et rien ne change, pas de bouton en simulation.
    Fausses données uniquement ; le serveur (https://script.google.com/**) est intercepté.
    Lancer depuis la racine : python3 -m http.server 8895 &  puis  PORT=8895 node outils-tests/techeancier-compact.js   (CAPTURES=dossier ; MODE=avant : captures seules) */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
@@ -23,11 +24,13 @@ let ko = 0; const ok = (c, t, d) => { console.log((c ? "OUI " : "NON ") + t + (c
 
 async function page(b, o) {
   const ctx = await b.newContext({ viewport: { width: o.l || 390, height: 844 }, deviceScaleFactor: o.dsf || 1, hasTouch: true, isMobile: true, serviceWorkers: "block", colorScheme: o.sombre ? "dark" : "light" });
-  const p = await ctx.newPage(), err = [], posts = [];
+  const p = await ctx.newPage(), err = [], posts = [], VAL = o.valides || {};
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
   await p.clock.setFixedTime(new Date(o.quand || "2026-12-10T10:00:00"));
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}"); posts.push(c);
-    const rep = c.action === "journal" ? SRV_JOURNAL : c.action === "tickets" ? { ok: true, ouvert: false } : c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : c.action === "mj" ? { ok: true, ouvert: false }
+    const rep = c.action === "valider" ? (o.valKo && c.op !== "lire" ? { ok: false, erreur: "serveur", message: "le serveur est en panne (exemple)" }
+        : (c.op === "oui" ? VAL[c.sujet] = "2026-12-10" : c.op === "non" ? delete VAL[c.sujet] : 0, { ok: true, valides: Object.assign({}, VAL) }))
+      : c.action === "journal" ? SRV_JOURNAL : c.action === "tickets" ? { ok: true, ouvert: false } : c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : c.action === "mj" ? { ok: true, ouvert: false }
       : c.action === "avent" && c.op === "historique" ? { ok: true, historique: { courant: null, archives: [] } } : c.action === "avent" ? { ok: true, ouvert: true, cases: [], classements: {}, roi: [], mes: {} }
       : c.action === "demarrage" ? { ok: false, erreur: "format", message: "Action inconnue." } : donnees({ role: "admin" });
     r.fulfill({ contentType: "application/json", body: JSON.stringify(rep) }); });
@@ -35,7 +38,7 @@ async function page(b, o) {
     localStorage.setItem("versus.api", "https://script.google.com/macros/s/faux/exec"); localStorage.setItem("versus.admOnglet", "echeancier");
     if (!sessionStorage.getItem("versus.dejaLa")) { sessionStorage.setItem("versus.adminOn", "1"); sessionStorage.setItem("versus.dejaLa", "1"); } });
   await p.goto(URL); await pret(p);
-  return { ctx, p, err, posts };
+  return { ctx, p, err, posts, VAL };
 }
 const ECRITURES = ["releve", "relevePct", "annuler", "objectif", "ecurie", "parametres", "liaison", "importer", "carte", "duel", "prono", "rival", "vote", "aventCase", "bug", "tresorDepart", "tresorArret", "tresorTrouve", "tresorAide", "deballer", "million", "bravo"];
 const estEcriture = c => ECRITURES.includes(c.action) || ["score", "debut", "partie", "geste", "coup", "voter", "ranger"].includes(c.op);
@@ -119,7 +122,7 @@ const vu = p => p.evaluate(() => document.getElementById("ech-zone").innerText);
     ok(J.open && /Fin de la manche de janvier/.test(J.t), "toucher « Janvier 2027 » le déplie (son contenu devient visible)");
     await p.screenshot({ path: path.join(DOSSIER, "apres-390-clair-janvier-deplie.png") });
     // 🔄 pas de mémoire entre deux ouvertures (on change d'onglet, on revient)
-    await p.evaluate(() => { const b = document.querySelector('[data-adm-onglet="decembre"]'); b.scrollIntoView({ inline: "center" }); }); await p.tap('[data-adm-onglet="decembre"]'); await p.waitForTimeout(300);
+    await p.evaluate(() => { const b = document.querySelector('[data-adm-onglet="apercus"]'); b.scrollIntoView({ inline: "center" }); }); await p.tap('[data-adm-onglet="apercus"]'); await p.waitForTimeout(300);
     await p.evaluate(() => { const b = document.querySelector('[data-adm-onglet="echeancier"]'); b.scrollIntoView({ inline: "center" }); }); await p.tap('[data-adm-onglet="echeancier"]'); await p.waitForTimeout(500);
     const O = await p.evaluate(() => [...document.querySelectorAll("#ech-zone details.ech-m")].filter(d => d.open).map(d => d.dataset.k));
     ok(O.join() === "202612", "rouvert : de nouveau seul le mois en cours déplié (rien de mémorisé)", O);
@@ -238,6 +241,87 @@ const vu = p => p.evaluate(() => document.getElementById("ech-zone").innerText);
     ok(/^2026-12-16/.test(B.ds) && /16 décembre 2026/.test(B.band), "⏩ Voir de la ligne du 16/12 : l'appli au 16 décembre 2026, bandeau en haut", B);
     await p.waitForTimeout(800); ok(!posts.slice(n0).some(estEcriture), "⏩ Voir : aucune écriture envoyée au serveur");
     ok(!err.length, "⏩ / 👁️ : 0 erreur JS", err);
+    await S.ctx.close();
+  }
+  // ---------- 👍 « Je valide » ----------
+  {
+    const S = await page(b, { dsf: 2 }), { p, err, posts, VAL } = S;
+    await ouvrirEch(p); await p.waitForTimeout(400);
+    const etat = () => p.evaluate(() => { const z = document.getElementById("ech-zone"), ch = z.querySelector("details.ech-chantiers");
+      return { n: ch ? +(/Chantiers · (\d+)/.exec(ch.querySelector("summary").textContent) || [0, 0])[1] : 0, coffreCh: !!(ch && ch.querySelector('[data-ech-valider="coffre"]')), piloteCh: !!(ch && ch.querySelector('[data-ech-valider="ch-pilote"]')),
+        btn: z.querySelectorAll("[data-ech-valider]").length, val: [...z.querySelectorAll('.ech-cal li[data-ech-d="20271201"], .ech-cal li')].filter(l => /coffre/i.test(l.textContent)).map(l => ({ v: (l.querySelectorAll(".ech-ps .ech-e")[1] || {}).dataset.v, le: (l.querySelector(".ech-val small") || {}).textContent || "", an: !!l.querySelector("[data-ech-annuler]") })),
+        msg: (z.querySelector(".ech-msg") || {}).textContent || "" }; });
+    const E0 = await etat();
+    ok(posts.some(c => c.action === "valider" && c.op === "lire") && E0.btn > 10 && E0.coffreCh && E0.piloteCh, "à l'ouverture : validations lues sur le serveur ; « 👍 Je valide » sur chaque chantier et chaque ligne pas validés (" + E0.btn + ")", E0);
+    await p.evaluate(() => { const c = document.querySelector("#ech-zone details.ech-chantiers"); c.open = true; c.querySelector('[data-ech-valider="coffre"]').scrollIntoView({ block: "center" }); });
+    await p.screenshot({ path: path.join(DOSSIER, "apres-390-clair-je-valide.png") });
+    await p.tap('#ech-zone details.ech-chantiers [data-ech-valider="coffre"]'); await p.waitForTimeout(700);
+    const E1 = await etat();
+    ok(VAL.coffre && posts.some(c => c.action === "valider" && c.op === "oui" && c.sujet === "coffre"), "toucher « 👍 Je valide » (coffre) : envoyé au serveur (op oui, sujet coffre)", VAL);
+    ok(E1.n === E0.n - 1 && !E1.coffreCh && E1.val.length && E1.val.every(x => x.v === "oui" && /validé le 10\/12/.test(x.le) && x.an) && /noté/.test(E1.msg),
+      "la ligne passe en validé (« validé le 10/12 » + ↩️ annuler) et quitte 🚧 Chantiers tout de suite (" + E0.n + " → " + E1.n + ")", E1);
+    await p.evaluate(() => { const c = document.querySelector("#ech-zone details.ech-chantiers"); c.open = true; c.querySelector('[data-ech-valider="ch-pilote"]').scrollIntoView({ block: "center" }); });
+    await p.tap('#ech-zone details.ech-chantiers [data-ech-valider="ch-pilote"]'); await p.waitForTimeout(700);
+    const E2 = await etat();
+    ok(VAL["ch-pilote"] && !E2.piloteCh && E2.n === E1.n - 1, "un chantier de la feuille de route (🤖 Pilote automatique) se valide aussi et quitte le bloc", E2);
+    // rouvert : toujours validé (lu sur le serveur)
+    await p.evaluate(() => { const b = document.querySelector('[data-adm-onglet="apercus"]'); b.scrollIntoView({ inline: "center" }); }); await p.tap('[data-adm-onglet="apercus"]'); await p.waitForTimeout(300);
+    await p.evaluate(() => { const b = document.querySelector('[data-adm-onglet="echeancier"]'); b.scrollIntoView({ inline: "center" }); }); await p.tap('[data-adm-onglet="echeancier"]'); await p.waitForTimeout(900);
+    const E3 = await etat();
+    ok(E3.n === E2.n && !E3.coffreCh && E3.val.every(x => x.v === "oui"), "rouvert : les validations reviennent du serveur", E3);
+    // ↩️ annuler (ligne du coffre, décembre 2027)
+    await p.evaluate(() => { const d = document.querySelector('#ech-zone details.ech-m[data-k="202712"]'); d.querySelector("summary").scrollIntoView({ block: "center" }); });
+    await p.tap('#ech-zone details.ech-m[data-k="202712"] > summary'); await p.waitForTimeout(300);
+    await p.evaluate(() => document.querySelector('#ech-zone details.ech-m[data-k="202712"] [data-ech-annuler="coffre"]').scrollIntoView({ block: "center" }));
+    await capture(p, "apres-390-clair-valide-decembre-2027");
+    await p.tap('#ech-zone details.ech-m[data-k="202712"] [data-ech-annuler="coffre"]'); await p.waitForTimeout(700);
+    const E4 = await etat(), ouvert = await p.evaluate(() => document.querySelector('#ech-zone details.ech-m[data-k="202712"]').open);
+    ok(!VAL.coffre && E4.n === E3.n + 1 && E4.coffreCh && /retirée/.test(E4.msg) && ouvert, "↩️ annuler : retiré du serveur, le coffre revient dans 🚧 Chantiers (et décembre 2027 reste déplié)", { E4, ouvert });
+    // 🎭 en simulation : pas de bouton
+    const sim = await p.evaluate(() => { window.DATE_SIM = "2026-12-20"; echRendre(); const n = document.querySelectorAll("#ech-zone [data-ech-valider], #ech-zone [data-ech-annuler]").length; delete window.DATE_SIM; echRendre(); return n; });
+    ok(sim === 0, "en vue joueur / simulation : aucun bouton « Je valide » ni « annuler »", sim);
+    ok(!err.length, "Je valide : 0 erreur JS", err);
+    await S.ctx.close();
+  }
+  // 👍 échec du serveur : message clair, rien ne change
+  {
+    const S = await page(b, { valKo: true }), { p, err } = S;
+    await ouvrirEch(p); await p.waitForTimeout(400);
+    const n0 = await p.evaluate(() => document.querySelector("#ech-zone details.ech-chantiers summary").textContent);
+    await p.evaluate(() => { const c = document.querySelector("#ech-zone details.ech-chantiers"); c.open = true; c.querySelector('[data-ech-valider="coffre"]').scrollIntoView({ block: "center" }); });
+    await p.tap('#ech-zone details.ech-chantiers [data-ech-valider="coffre"]'); await p.waitForTimeout(700);
+    const r = await p.evaluate(() => ({ n: document.querySelector("#ech-zone details.ech-chantiers summary").textContent, msg: (document.querySelector("#ech-zone .ech-msg") || {}).textContent || "", encore: !!document.querySelector('#ech-zone [data-ech-valider="coffre"]:not([disabled])') }));
+    ok(r.n === n0 && r.encore && /n'est pas partie/.test(r.msg) && /Rien n'a changé/.test(r.msg), "serveur en panne : « La validation n'est pas partie… Rien n'a changé », le bouton reste", r);
+    ok(!err.length, "échec : 0 erreur JS", err);
+    await S.ctx.close();
+  }
+  // ---------- 👁️ l'onglet Aperçus rangé : groupes dans l'ordre du calendrier, celui en cours déplié, tuiles de même taille ----------
+  for (const sombre of [false, true]) {
+    const S = await page(b, { dsf: 2, sombre }), { p, err } = S, th = sombre ? "sombre" : "clair";
+    await p.evaluate(() => { try { ouvrirReglages("regl-adm"); } catch (e) { document.getElementById("btn-reglages").click(); } }); await p.waitForTimeout(300);
+    await p.evaluate(() => document.querySelector('[data-adm-onglet="apercus"]').scrollIntoView({ inline: "center", block: "center" })); await p.tap('[data-adm-onglet="apercus"]'); await p.waitForTimeout(400);
+    const G = await p.evaluate(() => { const gs = [...document.querySelectorAll("#adm-apercus details.adm-groupe")];
+      return { ids: gs.map(g => g.dataset.groupe), ouverts: gs.filter(g => g.open).map(g => g.dataset.groupe), compte: gs.every(g => +(/· (\d+) aperçu/.exec(g.querySelector("summary").textContent) || [0, -1])[1] === g.querySelectorAll(".adm-tuile").length),
+        liste: gs.map(g => g.querySelector("summary b").textContent + " : " + [...g.querySelectorAll(".adm-tuile, [data-etape]")].map(t => ([...t.attributes].find(a => /^data-/.test(a.name)) || {}).name).join(", ")),
+        tuiles: document.querySelectorAll("#adm-apercus .adm-tuile").length, hors: document.querySelectorAll("#adm-apercus .adm-tuile:not(.adm-ap-grille .adm-tuile)").length,
+        tailles: gs.filter(g => g.open).flatMap(g => [...g.querySelectorAll(".adm-ap-grille .adm-tuile")].map(t => Math.round(t.getBoundingClientRect().height))) }; });
+    const ordre = ["dec26", "jeux27", "saison27", "dec27", "futur"];
+    ok(G.ids.join() === ordre.join() && G.ouverts.join() === "dec26" && G.compte, th + " · 👁️ Aperçus : 5 groupes dans l'ordre du calendrier, chacun avec son nombre ; seul 🎄 Décembre 2026 (en cours) est déplié", G.ids.concat(["|"], G.ouverts));
+    ok(G.tuiles >= 20 && !G.hors && new Set(G.tailles).size <= 1, th + " · " + G.tuiles + " tuiles, toutes dans une grille, de même taille (" + [...new Set(G.tailles)].join("/") + " px)", G);
+    if (!sombre) G.liste.forEach(l => console.log("     " + l));
+    await p.evaluate(() => document.getElementById("adm-apercus").scrollIntoView({ block: "start" }));
+    await p.screenshot({ path: path.join(DOSSIER, "apres-390-" + th + "-apercus-ranges.png") });
+    await p.evaluate(() => document.querySelectorAll("#adm-apercus details.adm-groupe").forEach(g => { g.open = true; }));
+    const v = p.viewportSize(), h = await p.evaluate(() => Math.ceil(document.getElementById("adm-apercus").getBoundingClientRect().height));
+    await p.setViewportSize({ width: v.width, height: Math.min(9000, h + 300) }); await p.waitForTimeout(200);
+    await p.evaluate(() => document.getElementById("adm-apercus").scrollIntoView({ block: "start" }));
+    const el = await p.$("#adm-apercus"); await el.screenshot({ path: path.join(DOSSIER, "apres-390-" + th + "-apercus-tout-deplie.png") }); await p.setViewportSize(v);
+    const deb = await p.evaluate(() => [...document.querySelectorAll("#adm-apercus *")].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).map(e => (e.className || e.tagName) + " " + Math.round(e.getBoundingClientRect().left) + "→" + Math.round(e.getBoundingClientRect().right)).slice(0, 6));
+    ok(!deb.length, th + " · Aperçus : rien ne déborde à 390 px", deb);
+    // un toucher sur une tuile ouvre toujours son aperçu (vote de Noël)
+    if (!sombre) { await p.evaluate(() => document.querySelector("#adm-apercus [data-bavn]").scrollIntoView({ block: "center" })); await p.tap("#adm-apercus [data-bavn]"); await p.waitForTimeout(800);
+      ok(await p.evaluate(() => !!document.querySelector(".vn-ov")), "Aperçus : la tuile du vote de Noël ouvre toujours son aperçu"); }
+    ok(!err.length, th + " · Aperçus : 0 erreur JS", err);
     await S.ctx.close();
   }
   // plus d'annonce du 20 dans le journal non plus (il ne liste plus l'avenir)

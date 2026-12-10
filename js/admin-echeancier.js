@@ -34,19 +34,20 @@ const ECH_ETATS = {
   cartes2029:     ["oui",       "à valider", "?"],
   cartes2030:     ["oui",       "à valider", "?"]
 };
-/** 🔧 les chantiers (la feuille de route) : état "en cours" | "à faire" | "fait" (fait récemment) | "idée" ; validé "oui" | "à valider" */
+/** 🔧 les chantiers (la feuille de route) : état "en cours" | "à faire" | "fait" (fait récemment) | "idée" ; validé "oui" | "à valider" ;
+    clé (6e case) : l'identifiant gardé par le serveur quand Théo touche « 👍 Je valide » (lettres, chiffres, - ; ne jamais la changer) */
 const ECH_CHANTIERS = [
   //  état        validé       icône  intitulé                                   petite note
-  ["en cours", "à valider", "💀", "Finale contre le Fléau (le 24/12/2027)",   "le combat final de la guerre des Failles"],
-  ["en cours", "à valider", "🎁", "Butin et flou des récompenses",            "ce qui est à gagner reste flou tant qu'on ne l'a pas"],
-  ["à faire",  "à valider", "🌀", "Ouvrir les Failles aux joueurs",           "après ton OK sur captures"],
-  ["à faire",  "à valider", "🤖", "Pilote automatique",                       ""],
-  ["à faire",  "à valider", "🔌", "Branchement 2028",                         "la saison 2028 dans l'appli et le serveur"],
-  ["à faire",  "à valider", "🎞️", "Diapo du 1er janvier",                    ""],
-  ["à faire",  "à valider", "🧹", "Petits restes",                            ""],
-  ["fait",     "à valider", "🗂️", "Admin rangé par thème + échéancier + vrai joueur", "09/12/2026"],
-  ["fait",     "à valider", "🗺️", "Cartes 2029 et 2030",                     "à regarder dans 🗺️ 2028-2030"],
-  ["idée",     "à valider", "🧩", "Puzzle caché",                             "une idée, rien de construit"]
+  ["en cours", "à valider", "💀", "Finale contre le Fléau (le 24/12/2027)",   "le combat final de la guerre des Failles", "ch-finale"],
+  ["en cours", "à valider", "🎁", "Butin et flou des récompenses",            "ce qui est à gagner reste flou tant qu'on ne l'a pas", "ch-butin"],
+  ["à faire",  "à valider", "🌀", "Ouvrir les Failles aux joueurs",           "après ton OK sur captures", "ch-ouvrir-failles"],
+  ["à faire",  "à valider", "🤖", "Pilote automatique",                       "", "ch-pilote"],
+  ["à faire",  "à valider", "🔌", "Branchement 2028",                         "la saison 2028 dans l'appli et le serveur", "ch-branchement-2028"],
+  ["à faire",  "à valider", "🎞️", "Diapo du 1er janvier",                    "", "ch-diapo"],
+  ["à faire",  "à valider", "🧹", "Petits restes",                            "", "ch-restes"],
+  ["fait",     "à valider", "🗂️", "Admin rangé par thème + échéancier + vrai joueur", "09/12/2026", "ch-admin-range"],
+  ["fait",     "à valider", "🗺️", "Cartes 2029 et 2030",                     "à regarder dans 🗺️ 2028-2030", "ch-cartes-2029-2030"],
+  ["idée",     "à valider", "🧩", "Puzzle caché",                             "une idée, rien de construit", "ch-puzzle"]
 ];
 /** 💀 le Fléau (son fichier, js/29-failles.js, n'est chargé qu'à la demande : ses dates sont recopiées ici) */
 const ECH_FLEAU = { attaque: 20271221, finAttaque: 20271223, finale: 20271224 };
@@ -121,9 +122,45 @@ const ECH_P = {   // [classe, icône, texte lu par le lecteur d'écran]
 };
 /** une petite icône d'état (couleur selon l'état, grisée si pas fait) + son texte pour le lecteur d'écran */
 const echIcone = (g, v) => { const x = ECH_P[g][v] || ["neutre", "❔", v]; return '<span class="ech-e ' + x[0] + '" data-v="' + esc(v) + '" title="' + esc(x[2]) + '"><span aria-hidden="true">' + x[1] + '</span><span class="ech-sr">' + esc(x[2]) + "</span></span>"; };
-/** l'état d'un événement : la table, et ce qui manque encore au jeu (PREPA) */
+/* ---------- 👍 « Je valide » (Théo, 10/12/2026 ; serveur V179, versus/Validations.js) ----------
+   À l'ouverture, l'échéancier lit les validations du serveur ({ sujet: "aaaa-mm-jj" }) : un sujet validé là compte comme « validé = oui ».
+   Le bouton n'est proposé qu'en « Le réel » (en vue joueur ou en simulation, posterAdmin refuse : pas de bouton). Échec : message clair, rien ne change. */
+const ECH_VAL = { v: {}, lu: false, envoi: "", msg: "" };
+/** on peut valider d'ici : admin en « Le réel », en ligne */
+function echPeutValider() { return typeof posterAdmin === "function" && typeof gestionAdmin === "function" && gestionAdmin() && typeof SOURCE !== "undefined" && SOURCE === "api" && !window.DATE_SIM && !(typeof simulation === "function" && simulation()); }
+const echValLe = k => ECH_VAL.v && ECH_VAL.v[k] ? String(ECH_VAL.v[k]) : "";
+/** « 👍 Je valide » (pas encore validé) ou « validé le jj/mm · ↩️ annuler » (validé depuis l'appli) */
+function echBoutonValider(k, valide) {
+  if (!k) return "";
+  const le = echValLe(k);
+  if (le) { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(le); return '<span class="ech-val"><small>👍 validé le ' + esc(m ? +m[3] + "/" + +m[2] : le) + "</small>" +
+    (echPeutValider() ? '<button class="ech-b ech-annuler" type="button" data-ech-annuler="' + esc(k) + '"' + (ECH_VAL.envoi ? " disabled" : "") + ">↩️ annuler</button>" : "") + "</span>"; }
+  if (valide || !echPeutValider()) return "";
+  return '<button class="ech-b ech-valider" type="button" data-ech-valider="' + esc(k) + '"' + (ECH_VAL.envoi ? " disabled" : "") + ">" + (ECH_VAL.envoi === k ? "⏳ Envoi…" : "👍 Je valide") + "</button>";
+}
+/** l'état d'un sujet de ECH_ETATS, avec les validations du serveur */
+function echEtatSujet(k) { const e = (ECH_ETATS[k] || ["à faire", "à valider", "?"]).slice(); if (echValLe(k)) e[1] = "oui"; return e; }
+/** un chantier de la feuille de route, avec les validations du serveur */
+function echChantierEtat(c) { const e = c.slice(); if (echValLe(c[5])) e[1] = "oui"; return e; }
+/** envoie « oui » (valider) ou « non » (annuler) ; la ligne change dès la réponse */
+async function echValider(k, op) {
+  if (ECH_VAL.envoi || !echPeutValider()) return;
+  ECH_VAL.envoi = k; ECH_VAL.msg = ""; echRendre();
+  let r = null; try { r = await posterAdmin({ action: "valider", op, sujet: k }); } catch (e) { r = null; }
+  ECH_VAL.envoi = "";
+  if (r && r.ok && r.valides && typeof r.valides === "object") { ECH_VAL.v = r.valides; ECH_VAL.lu = true; ECH_VAL.msg = op === "oui" ? "👍 C'est noté : validé." : "↩️ Validation retirée."; }
+  else ECH_VAL.msg = "⚠️ " + (op === "oui" ? "La validation" : "L'annulation") + " n'est pas partie (" + ((r && r.message) || "pas de réponse du serveur") + "). Rien n'a changé : réessaie plus tard.";
+  echRendre();
+}
+/** lit les validations du serveur (à chaque ouverture) */
+async function echLireValidations() {
+  if (!echPeutValider()) return;
+  let r = null; try { r = await posterAdmin({ action: "valider", op: "lire" }); } catch (e) { r = null; }
+  if (r && r.ok && r.valides && typeof r.valides === "object") { ECH_VAL.v = r.valides; ECH_VAL.lu = true; echRendre(); }
+}
+/** l'état d'un événement : la table, les validations du serveur, et ce qui manque encore au jeu (PREPA) */
 function echEtat(x) {
-  const e = (ECH_ETATS[x.sujet] || ["à faire", "à valider", "?"]).slice();
+  const e = echEtatSujet(x.sujet);
   if (x.manque && x.manque.length) { if (e[0] === "oui") e[0] = "en cours"; e[3] = "manque : " + x.manque.join(", "); }
   return e;
 }
@@ -148,7 +185,7 @@ function echLigne(x, auj, blk, prochain) {
     '<span class="ech-d">' + esc(date) + (x.fin && x.fin !== x.d ? "<small>→ " + esc(echCourt(x.fin).replace(/ \d{4}$/, "")) + "</small>" : "") + "</span>" +
     '<span class="ech-i" aria-hidden="true">' + x.ico + '</span><span class="ech-t"><b>' + esc(x.txt) + "</b>" + (encours ? ' <em class="ech-enc">en ce moment</em>' : "") +
     '<span class="ech-ps">' + echIcone("c", e[0]) + echIcone("v", e[1]) + echIcone("s", e[2]) + (e[3] ? '<small class="ech-note">' + esc(e[3]) + "</small>" : "") + "</span>" +
-    (function () { const b = echVoir(x, auj, blk); return b ? '<span class="ech-bs">' + b + "</span>" : ""; })() + "</span></li>";
+    echBoutonsLigne(echVoir(x, auj, blk) + (ECH_ETATS[x.sujet] ? echBoutonValider(x.sujet, e[1] === "oui") : "")) + "</span></li>";
 }
 /** 🎛️ les filtres : [id, libellé, test sur l'état] */
 const ECH_FILTRES = [["tout", "Tout", () => true], ["valider", "👍 À valider", e => e[1] === "à valider"], ["faire", "🔨 À faire/en cours", e => e[0] !== "oui"], ["bug", "🐞 Bug", e => e[2] === "bug"]];
@@ -166,21 +203,22 @@ function echPrepa() {
   return (typeof PREPA !== "undefined" && PREPA.jeux ? PREPA.jeux : []).filter(j => j.d >= auj && j.d <= fin && j.manque && j.manque.length);
 }
 function echChantiers() {
-  const route = ECH_CHANTIERS.filter(c => c[1] !== "oui"), prepa = echPrepa();
-  const sujets = Object.keys(ECH_ETATS).filter(k => { const e = ECH_ETATS[k]; return e[1] !== "oui" || e[2] === "bug" || e[2] === "?"; });
+  const route = ECH_CHANTIERS.map(echChantierEtat).filter(c => c[1] !== "oui"), prepa = echPrepa();
+  const sujets = Object.keys(ECH_ETATS).filter(k => { const e = echEtatSujet(k); return e[1] !== "oui" || e[2] === "bug" || (e[2] === "?" && !echValLe(k)); });   // 👍 validé depuis l'appli : quitte le bloc (sauf bug connu)
   return { route, sujets, prepa, n: route.length + sujets.length + prepa.length };
 }
 function htmlChantiers() {
   const C = echChantiers(); if (!C.n) return "";
   const G = [["en cours", "🚧 En cours"], ["à faire", "📝 À faire"], ["fait", "✔️ Fait, à valider"], ["idée", "💡 Idées"]];
   const route = G.map(([e, t]) => { const l = C.route.filter(c => c[0] === e); return l.length ? '<div class="adm-etiq">' + t + '</div><ul class="ech-liste ech-ch">' +
-    l.map(c => '<li class="ech-l"><span class="ech-i" aria-hidden="true">' + c[2] + '</span><span class="ech-t"><b>' + esc(c[3]) + '</b><span class="ech-ps">' + echIcone("ch", c[0]) + echIcone("v", c[1]) + (c[4] ? '<small class="ech-note">' + esc(c[4]) + "</small>" : "") + "</span></span></li>").join("") + "</ul>" : ""; }).join("");
+    l.map(c => '<li class="ech-l"><span class="ech-i" aria-hidden="true">' + c[2] + '</span><span class="ech-t"><b>' + esc(c[3]) + '</b><span class="ech-ps">' + echIcone("ch", c[0]) + echIcone("v", c[1]) + (c[4] ? '<small class="ech-note">' + esc(c[4]) + "</small>" : "") + "</span>" + echBoutonsLigne(echBoutonValider(c[5], c[1] === "oui")) + "</span></li>").join("") + "</ul>" : ""; }).join("");
   const prepa = C.prepa.length ? '<div class="adm-etiq">⚠️ Préparation · ' + C.prepa.length + " jeu" + (C.prepa.length > 1 ? "x" : "") + " des " + ECH_PREPA + ' prochains jours pas prêt' + (C.prepa.length > 1 ? "s" : "") + '</div><ul class="ech-liste ech-ch ech-prepa">' +
     C.prepa.map(j => { const t = ECH_TYPES[j.type] || ["🎮", "Jeu"]; return '<li class="ech-l"><span class="ech-i" aria-hidden="true">' + t[0] + '</span><span class="ech-t"><b>' + esc(t[1] + " de " + echMoisDe(j.d)) + " · " + esc(echCourt(j.d)) + '</b><small class="ech-note ech-manque">manque : ' + esc(j.manque.join(", ")) + "</small></span></li>"; }).join("") + "</ul>" : "";
-  const sujets = C.sujets.length ? '<div class="adm-etiq">🗓️ Sujets de l\'échéancier</div><ul class="ech-liste ech-ch">' + C.sujets.map(k => { const e = ECH_ETATS[k], n = ECH_NOMS[k] || ["•", k];
-    return '<li class="ech-l"><span class="ech-i" aria-hidden="true">' + n[0] + '</span><span class="ech-t"><b>' + esc(n[1]) + '</b><span class="ech-ps">' + echIcone("c", e[0]) + echIcone("v", e[1]) + echIcone("s", e[2]) + (e[3] ? '<small class="ech-note">' + esc(e[3]) + "</small>" : "") + "</span></span></li>"; }).join("") + "</ul>" : "";
+  const sujets = C.sujets.length ? '<div class="adm-etiq">🗓️ Sujets de l\'échéancier</div><ul class="ech-liste ech-ch">' + C.sujets.map(k => { const e = echEtatSujet(k), n = ECH_NOMS[k] || ["•", k];
+    return '<li class="ech-l"><span class="ech-i" aria-hidden="true">' + n[0] + '</span><span class="ech-t"><b>' + esc(n[1]) + '</b><span class="ech-ps">' + echIcone("c", e[0]) + echIcone("v", e[1]) + echIcone("s", e[2]) + (e[3] ? '<small class="ech-note">' + esc(e[3]) + "</small>" : "") + "</span>" + echBoutonsLigne(echBoutonValider(k, e[1] === "oui")) + "</span></li>"; }).join("") + "</ul>" : "";
   return '<details class="ech-chantiers" id="ech-chantiers" data-k="chantiers"><summary><span>🚧 <b>Chantiers · ' + C.n + "</b></span><small>" + (C.prepa.length ? "⚠️ " + C.prepa.length + " jeu" + (C.prepa.length > 1 ? "x" : "") + " pas prêt" + (C.prepa.length > 1 ? "s" : "") + " · " : "") + "pas encore validé, bug ou pas testé</small></summary>" + prepa + route + sujets + "</details>";
 }
+const echBoutonsLigne = b => b ? '<span class="ech-bs">' + b + "</span>" : "";
 const echPluriel = (n, m) => n + " " + m + (n > 1 ? "s" : "");
 const echCap = s => s.replace(/^./, c => c.toUpperCase());
 /** le résumé d'un groupe : « 9 rendez-vous · 2 à valider · 1 🐞 » */
@@ -204,7 +242,7 @@ function htmlEcheancier() {
   let h = echSante() + (echPrepa().length ? "" : '<p class="ech-ok">✅ Les jeux des ' + ECH_PREPA + " prochains jours sont prêts (fichier, image, serveur, test).</p>"), pro = "";
   if (P) { const n = Math.round((echJour(P.d) - echJour(auj)) / 864e5);
     pro = '<div class="ech-prochain"><small>⏭️ Prochain</small><b>' + P.ico + " " + esc(P.txt) + "</b><span>" + (n === 0 ? "aujourd'hui" : n === 1 ? "demain" : "dans " + n + " jours") + " · " + esc(echCourt(P.d)) + "</span><span class=\"ech-bs\">" + echVoir(P, auj, blk, true) + "</span></div>"; }
-  h += htmlChantiers();   // Théo (10/12) : en haut, Chantiers · filtres · ⏭️ Prochain · le mois en cours ; le passé tout en bas
+  h += htmlChantiers() + (ECH_VAL.msg ? '<p class="ech-msg" role="status">' + esc(ECH_VAL.msg) + "</p>" : "");   // Théo (10/12) : en haut, Chantiers · filtres · ⏭️ Prochain · le mois en cours ; le passé tout en bas
   // 🎛️ filtres (le nombre de lignes de chacun)
   const tous = Ltout.map((x, i) => Object.assign({ i }, x)).concat(echPlusLoin().map(([y, ico, txt, sujet, voir]) => ({ d: y * 10000 + 101, ico, txt, sujet, voir, an: true, i: -1 })));
   const F = ECH_FILTRES.find(f => f[0] === ECH_VUE.f) || ECH_FILTRES[0], filtre = ECH_VUE.f !== "tout";
@@ -224,7 +262,7 @@ function htmlEcheancier() {
   const groupe = (k, titre, l, ouvert, corps, cls) => '<details class="ech-m' + (cls || "") + '" data-k="' + k + '"' + (ouvert ? " open" : "") + '><summary><b>' + esc(titre) + "</b><span>· " + esc(l.length ? echResume(l) : "rien d'autre ce mois-ci") + "</span></summary>" + corps + "</details>";
   let c = groupe(kAuj, titreMois(kAuj), actuel, true, '<ol class="ech-liste">' + marque + actuel.map(ligne).join("") + "</ol>", " ech-encours");
   Object.keys(mois).sort().forEach(k => { c += groupe(k, titreMois(+k), mois[k], filtre, '<ol class="ech-liste">' + mois[k].map(ligne).join("") + "</ol>"); });
-  Object.keys(ans).sort().forEach(y => { c += groupe("y" + y, "🔭 " + y, ans[y], filtre, '<ol class="ech-liste">' + ans[y].map(ligne).join("") + "</ol>", " ech-an"); });
+  Object.keys(ans).sort().forEach(y => { c += groupe("y" + y, "🔭 " + y, ans[y], filtre, '<ol class="ech-liste">' + ans[y].sort((a, b) => a.d - b.d).map(ligne).join("") + "</ol>", " ech-an"); });
   // 🕰️ tout le passé (mois passés et début du mois en cours), TOUT EN BAS, replié ; le plus récent en haut
   if (vieux.length) { let m = 0, corps = "";
     vieux.slice().sort((a, b) => b.d - a.d).forEach(x => { const k = Math.floor(x.d / 100); if (k !== m) { if (m) corps += "</ol>"; corps += '<h6 class="ech-sous">' + esc(titreMois(k)) + '</h6><ol class="ech-liste">'; m = k; } corps += ligne(x); });
@@ -238,12 +276,15 @@ function echRendre(garder) {
   z.innerHTML = htmlEcheancier();
   if (ouverts && aDeja) z.querySelectorAll("details[data-k]").forEach(d => { d.open = ouverts.has(d.dataset.k); });
   if (!z.dataset.branche) { z.dataset.branche = "1";
-    z.addEventListener("click", ev => { const b = ev.target.closest && ev.target.closest("[data-ech-filtre]"); if (!b) return;
+    z.addEventListener("click", ev => { const v = ev.target.closest && ev.target.closest("[data-ech-valider], [data-ech-annuler]");
+      if (v) { if (v.dataset.echValider) echValider(v.dataset.echValider, "oui"); else echValider(v.dataset.echAnnuler, "non"); return; }
+      const b = ev.target.closest && ev.target.closest("[data-ech-filtre]"); if (!b) return;
       ECH_VUE.f = b.dataset.echFiltre; echRendre(false); const n = z.querySelector('[data-ech-filtre="' + ECH_VUE.f + '"]'); if (n) n.focus({ preventScroll: true }); }); }
 }
 /** le sous-onglet s'ouvre : l'échéancier (tout replié sauf le mois en cours, filtre « Tout »), puis (en « Le réel », une fois toutes les 2 min au plus) le journal du serveur pour la jauge du mouchard */
 function echOuvrir() {
-  ECH_VUE = { f: "tout" }; echRendre(false);
+  ECH_VUE = { f: "tout" }; ECH_VAL.msg = ""; echRendre(false);
+  echLireValidations();   // 👍 les validations gardées par le serveur
   if (typeof JN === "undefined" || typeof posterAdmin !== "function" || typeof gestionAdmin !== "function" || !gestionAdmin() || SOURCE !== "api") return;
   if (JN.etat === "attente" || (JN.srv && Date.now() - JN.t < 120000)) return;
   JN.etat = "attente"; echRendre();

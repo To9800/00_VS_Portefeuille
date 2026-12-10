@@ -4,9 +4,9 @@
    (+ un mot facultatif). Ça part au serveur (action « bug », versus/API.js › vsSignalerBug_) : une ligne dans l'onglet « Bugs »
    du classeur Versus + un mail à Théo. Joint tout seul : le jeu, la version, le modèle de téléphone. Jamais un montant.
    Pour que ce soit du vrai : le lien n'existe qu'à la fin d'une vraie partie, et un seul envoi par partie.
-   SIG_JOUEURS = false : seulement l'admin (même en « vue joueur », où l'envoi part quand même, marqué « essai admin »).
+   SIG_JOUEURS = true (10/12/2026) : tout le monde ; l'admin en « vue joueur » envoie quand même, marqué « essai admin ».
    ===================================================================================================== */
-const SIG_JOUEURS = false;
+const SIG_JOUEURS = true;   // 10/12/2026 (Théo, après son essai reçu par mail et dans l'onglet Bugs) : ouvert à tout le monde
 const SIG_CHOIX = [
   ["rame", "🐢", "Ça ramait"], ["geste", "👆", "Mon geste ne marchait pas"], ["score", "🔢", "Score faux / pas compté"],
   ["ecran", "📱", "Écran coupé ou mal affiché"], ["fige", "🧊", "Ça a figé ou planté"], ["compris", "🤔", "Je n'ai pas compris"]

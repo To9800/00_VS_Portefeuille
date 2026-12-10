@@ -13,6 +13,7 @@
 (function () {
 "use strict";
 const JOUR = 864e5;
+const APERCU_POUR = ["Kévin"];   // joueurs qui voient aussi l'aperçu de décembre (Théo, 10/12/2026)
 /* plafonds de versement des livrets réglementés (2026) : une comparaison « sur ton LDDS » le rappelle si elle dépasse */
 /* LIVRETS RÉGLEMENTÉS « virtuels » (Théo, 10/12/2026) : seule exception voulue à « seulement ses propres enveloppes ».
    Taux fixés par l'État (jamais un indice de marché), rejoués comme un livret : intérêts au prorata des jours, taux qui change selon la période.
@@ -494,7 +495,9 @@ function bandeau(M) {
 function boutons(M) {
   try {
     // v22.89 (Théo, 10/12/2026) : aperçu de l'année en cours, en décembre, pour l'admin seulement (voir à quoi ressemble le récap avant le 1er janvier)
-    const a = new Date(), apercu = a.getMonth() === 11 && typeof vraiAdmin === "function" && vraiAdmin() ? '<button class="bilan-b prive" type="button" data-rcp-ouvrir="' + a.getFullYear() + '">👀 Aperçu récap ' + a.getFullYear() + "</button>" : "";
+    const a = new Date(), moiNom = typeof D !== "undefined" && D && D.session ? D.session.nom : "";
+    // 👀 aperçu de décembre : l'admin, et Kévin (Théo, 10/12/2026) ; le 1er janvier il disparaît, le vrai « 📒 Mon récap » prend sa place
+    const apercu = a.getMonth() === 11 && ((typeof vraiAdmin === "function" && vraiAdmin()) || APERCU_POUR.indexOf(moiNom) >= 0) ? '<button class="bilan-b prive" type="button" data-rcp-ouvrir="' + a.getFullYear() + '">👀 Aperçu récap ' + a.getFullYear() + "</button>" : "";
     return apercu + annees(M).slice(0, 3).map(Y => '<button class="bilan-b prive" type="button" data-rcp-ouvrir="' + Y + '">📒 Mon récap ' + Y + "</button>").join("");
   } catch (e) { return ""; }
 }

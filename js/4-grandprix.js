@@ -995,6 +995,10 @@ function etiquettesGP(api) {
      pendant la grande course, 2D comme 3D : aucune bulle de pilote sur la piste, seulement les voitures à leurs couleurs (ma voiture garde son halo) ;
      les bulles reviennent à l'arrivée, rangées sans se recouvrir. Rien n'est calculé pour elles pendant la course (plus de travail par image). */
   const roule = gcRoule(api); if (C.roule !== roule) { C.roule = roule; pi.classList.toggle("gc-roule", roule); }
+  /* 10/12/2026 (Théo : « les têtes, laisse-les où elles sont dans le décor ; on associe les couleurs aux personnes, il y a juste les couleurs avec le numéro qui bougent ») ·
+     carte 2D dont le décor montre déjà les portraits des pilotes (couronnes de Noël, cartouches, hublots…) : plus AUCUNE tête sur la piste, ni au départ, ni en course,
+     ni à l'arrivée ; seulement les voitures à leur couleur avec leur place. Les autres cartes gardent les têtes à l'arrivée. */
+  const sansTetes = api.type === "2d" && !!api.portraits; if (C.st !== sansTetes) { C.st = sansTetes; pi.classList.toggle("p2-sans-tetes", sansTetes); }
   if (roule) C.tags.forEach(o => poser1(o, "0", null));
   else C.tags.forEach(o => {
     const gr = egaux && GP_GRILLE ? GP_GRILLE.indexOf(o.n) : -1, r = gr >= 0 ? gr + 1 : 1 + ordre.filter(m => cur[m] > (cur[o.n] || 0) + 1e-9).length; if (o.rg && o.rgv !== r) { o.rg.textContent = r; o.rgv = r; o.e.style.setProperty("--r", r - 1); }   // V16.18 : ex æquo = même rang ; v20.52 : sur la grille, la place de départ
@@ -1011,14 +1015,15 @@ function etiquettesGP(api) {
      autour des pastilles de place sans jamais en recouvrir une ni une autre tête (les vrais rectangles des pastilles, api.pastille) ; pendant la course, elles suivent leur voiture comme avant */
   const range2D = !roule && api.type === "2d" && !!api.pastille && !api.enCours() && !pos.some(p => p.cen);
   if (C.r2d !== range2D) { C.r2d = range2D; pi.classList.toggle("p2-range", range2D); }
-  if (arrivee || range2D) rangerBulles(pos, ordre, api.taille ? api.taille().w : 390, H, api.pastille ? Object.keys(cur).map(n => api.pastille(n)).filter(Boolean) : null);
+  if (sansTetes) pos.forEach(p => poser1(p.o, "0", null));
+  else if (arrivee || range2D) rangerBulles(pos, ordre, api.taille ? api.taille().w : 390, H, api.pastille ? Object.keys(cur).map(n => api.pastille(n)).filter(Boolean) : null);
   else pos.sort((a, b) => b.y - a.y).forEach((p, i) => { const l = pos.slice(0, i), x0 = p.x, y0 = p.y, q = recouvre(p, l); if (!q) return;
     const c = (p.x >= q.x ? [1, -1] : [-1, 1]).flatMap(sx => [[sx, 0]]).concat([[p.x >= q.x ? 1 : -1, -1], [p.x >= q.x ? -1 : 1, -1], [0, -1]]).map(([dx, dy]) => ({ x: x0 + dx * D0, y: y0 + dy * D0 }));
     const ok = c.find(z => !recouvre(z, l)) || c[2]; p.x = ok.x; p.y = ok.y; });
   // le décalage glisse en douceur (pas de saut de 30 px d'une image à l'autre) et reste borné : la tête ne quitte jamais sa voiture
   pos.forEach(p => { const dec = !!p.dec; if (p.o.dec !== dec) { p.o.dec = dec; p.o.e.classList.toggle("dec", dec); } });
   pos.forEach(p => { const o = p.o, ex = p.x - p.x0, ey = p.y - p.y0, k = api.enCours() ? .22 : 1; o.dx = (o.dx || 0) + (ex - (o.dx || 0)) * k; o.dy = (o.dy || 0) + (ey - (o.dy || 0)) * k; p.x = p.x0 + o.dx; p.y = p.y0 + o.dy; });
-  pos.forEach(p => { if (p.cen) { poser1(p.o, "", "translate3d(" + p.x.toFixed(0) + "px," + Math.min(p.y, H - 17).toFixed(0) + "px,0) translate(-50%,-50%)"); return; }
+  if (!sansTetes) pos.forEach(p => { if (p.cen) { poser1(p.o, "", "translate3d(" + p.x.toFixed(0) + "px," + Math.min(p.y, H - 17).toFixed(0) + "px,0) translate(-50%,-50%)"); return; }
     if (p.y < 44 && !C.plein && !arrivee && !range2D) { poser1(p.o, "0", null); p.y = -99; return; } poser1(p.o, "", "translate3d(" + p.x.toFixed(0) + "px," + Math.min(p.y, H - 4).toFixed(0) + "px,0) translate(-50%,-100%)"); });
   C.pops.forEach(o => { const p = pos.find(q => q.n === o.n); if (!p || p.y < 0) { poser1(o, "0", null); return; } poser1(o, "", "translate3d(" + p.x.toFixed(0) + "px," + (p.y - 36).toFixed(0) + "px,0) translate(-50%,-100%)"); });
   C.zones.forEach(o => { const zz = api.zones && api.zones[o.z], e = zz && api.ecranMonde((zz.s0 + zz.s1) / 2, 0, 5);

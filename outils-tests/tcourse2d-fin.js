@@ -88,7 +88,9 @@ async function ouvrir(b, theme) {
     ok(Math.abs(h2.t - h1) < .05 && h2.dort, T + " · après l'arrivée, le décor reste figé", { h1, h2 });
     // 2. aucune tête sur une pastille : la vraie arrivée
     const m0 = await p.evaluate(MESURE);
-    ok(m0.n === 5 && m0.cars === 5 && !m0.coll.length, T + " · arrivée : les 5 têtes visibles, aucune sur une pastille de place ni sur une autre tête (" + m0.taille + " px)", m0);
+    ok(m0.n === 0 && m0.cars === 5, T + " · arrivée : aucune tête sur la piste (10/12, Théo : elles restent dans le décor), les 5 voitures et leur place", m0);
+    const deco = await p.evaluate(() => [...document.querySelectorAll("svg.p2-svg .p2-portrait")].map(e => getComputedStyle(e).boxShadow));
+    ok(deco.length === 5 && deco.every(b => /rgb/.test(b)), T + " · les 5 portraits du décor portent un anneau à la couleur de leur voiture", deco);
     ok(!m0.dehors.length, T + " · arrivée : aucune tête ne sort de la carte", m0.dehors);
     await capture(p, path.join(OUT, PRE + "-arrivee-" + T + ".png"));
     // voitures groupées en paquet à 8 endroits du circuit (comme une arrivée serrée) : place, têtes rangées, mesure
@@ -100,8 +102,8 @@ async function ouvrir(b, theme) {
       const m = await p.evaluate(MESURE); paquets.push({ k, m });
       if (k === 2 || k === 3) await capture(p, path.join(OUT, PRE + "-paquet" + k + "-" + T + ".png"));
     }
-    const mauvais = paquets.filter(x => x.m.coll.length || x.m.n !== 5 || x.m.dehors.length);
-    ok(!mauvais.length, T + " · voitures groupées (8 endroits du circuit) : aucune tête sur une pastille ni sur une autre tête, toutes dans la carte", mauvais.map(x => ({ k: x.k, coll: x.m.coll, n: x.m.n, dehors: x.m.dehors })));
+    const mauvais = paquets.filter(x => x.m.n !== 0 || x.m.cars !== 5);
+    ok(!mauvais.length, T + " · voitures groupées (8 endroits du circuit) : aucune tête sur la piste, les 5 pastilles visibles", mauvais.map(x => ({ k: x.k, n: x.m.n, cars: x.m.cars })));
     ok(!err.length, T + " · 0 erreur JS", err);
     await ctx.close();
   }

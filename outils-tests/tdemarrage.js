@@ -83,7 +83,7 @@ async function ouvrir(b, sc, o) {
   return { ctx, p, err, req };
 }
 /* le ver : sa partie arrive par chargerBaron (12-ver.js, chargé à la demande) ; on note le moment où l'entrée du ver a ses données du serveur */
-const veille = p => p.evaluate(() => { const t = setInterval(() => { const b = document.querySelector("#v-trophees > .ver-bloc"); if (b && /475|125/.test(b.textContent)) { window.__VERSRV = true; clearInterval(t); } }, 25); });
+const veille = p => p.evaluate(() => { const t = setInterval(() => { const b = document.querySelector("#v-trophees > .ver-bloc"); if (b && /355|\/ ?480/.test(b.textContent)) { window.__VERSRV = true; clearInterval(t); } }, 25); });
 /** ce qui se voit : les blocs du Podium, puis le Classement */
 const photo = p => p.evaluate(async () => {
   const txt = s => { const e = document.querySelector(s); return e ? e.innerText.replace(/\s+/g, " ").trim() : null; };

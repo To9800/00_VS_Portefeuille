@@ -102,6 +102,9 @@ function f1Calculer() {
     if (!stock.get("versus.piegeMois." + k) && typeof piegeDuMoisAVoir === "function") f1Inscrire("piege-" + k, 40, () => f1OuvrirAffichette(k));
   } catch (e) { }
   try { if (f1BilanDu(kp) && f1Blocs(kp).length) f1Inscrire("bilan-" + kp, 30, () => f1OuvrirBilan(kp)); } catch (e) { }
+  try {   // 📣 (10/12/2026) du 20 à la fin du mois : l'annonce du mois prochain (js/35-annonces.js), après les nouvelles règles du 20
+    const ka = typeof annAVoir === "function" ? annAVoir() : 0; if (ka) f1Inscrire("annonce-" + ka, 45, () => annAVoir() === ka ? annTeaser(ka) : false);
+  } catch (e) { }
   f1Pousser(0);
 }
 function simulationApercu() { try { return typeof apercuSaison === "function" && apercuSaison(); } catch (e) { return false; } }

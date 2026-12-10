@@ -50,6 +50,7 @@ function squeletteAdmin() {
     '<div class="adm-onglets" role="tablist" aria-label="Les rubriques de l\'admin">' + ADM_ONGLETS.map(o => '<button type="button" role="tab" data-adm-onglet="' + o[0] + '" aria-controls="adm-' + o[0] + '" aria-selected="false"><i aria-hidden="true">' + o[1] + "</i>" + o[4] +
       (o[0] === "sante" ? '<span class="adm-badge" id="adm-badge-sante" hidden></span>' : "") + "</button>").join("") + "</div>" +
     pan("echeancier", '<div id="ech-zone"><p class="info">⏳ L\'échéancier se prépare…</p></div>' +   // 🗓️ js/admin-echeancier.js (chargé à l'ouverture) : l'avenir
+      '<details class="adm-rub" id="adm-annonces" data-rub="annonces"><summary><span class="ico" aria-hidden="true">📣</span><span class="t"><b>Annonces</b><small>l\'annonce du 20, mois par mois : qui l\'a vue et quand</small></span></summary><div class="adm-corps"><div id="ann-adm-zone" class="adm-pile"></div></div></details>' +   // 📣 (10/12/2026) js/35-annonces.js
       '<details class="adm-rub" id="adm-journal" data-rub="journal"><summary><span class="ico" aria-hidden="true">📜</span><span class="t"><b>Ce qui s\'est passé</b><small>courses gagnées, records, rois, mois figés, serveur, archives</small></span></summary><div class="adm-corps"><div id="jn-zone" class="adm-pile"></div></div></details>') +   // 📜 le passé (js/journal.js), replié, tout en bas
     pan("apercus") +   // 👁️ les tuiles des aperçus, par groupe du calendrier
     pan("outils") +   // 🎮 Voir comme un joueur (identifiants d'avant gardés : #adm-outils, #adm-corps-outils)
@@ -290,7 +291,9 @@ function brancherBlocAdmin(blk) {
   // 🗂️ un sous-onglet ouvert à la fois (un panneau = un <details> : l'ouvrir, même depuis un test, choisit son onglet)
   blk.querySelectorAll("details.adm-pan").forEach(d => d.addEventListener("toggle", () => { if (d.open) admOnglet(d.dataset.rub); }));
   const jn = blk.querySelector("#adm-journal");
-  jn.addEventListener("toggle", () => { if (!jn.open) return; if (typeof jnOuvrir === "function") jnOuvrir(); });   // 📜 Ce qui s'est passé (js/journal.js), dans 🗓️ Échéancier
+  jn.addEventListener("toggle", () => { if (!jn.open) return; if (typeof jnOuvrir === "function") jnOuvrir(); });
+  const an = blk.querySelector("#adm-annonces");   // 📣 (10/12/2026) qui a vu l'annonce du 20 (js/35-annonces.js)
+  if (an) an.addEventListener("toggle", () => { if (an.open && typeof annAdminOuvrir === "function") annAdminOuvrir(); });   // 📜 Ce qui s'est passé (js/journal.js), dans 🗓️ Échéancier
   // ↔️ la ligne d'onglets défile au doigt ; ← → au clavier
   blk.querySelector(".adm-onglets").addEventListener("keydown", ev => {
     if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return;

@@ -73,7 +73,7 @@ function echEvenements() {
   // 🎄 Noël 2026
   add(ap("avent"), "🎄", "Calendrier de l'Avent 2026 : une case par jour", "avent26", { fin: apFin("avent"), voir: "data-baavent" });
   add(apFin("avent"), "🎄", "Dernier jour de l'Avent 2026", "avent26");
-  if (apFin("avent")) add(echNum(echJour(apFin("avent")) + 864e5), "👑", "Le Roi de Noël 2026 est couronné", "avent26");
+  if (apFin("avent")) { add(echNum(echJour(apFin("avent")) + 864e5), "👑", "Le Roi de Noël 2026 est couronné", "avent26"); add(echNum(echJour(apFin("avent")) + 864e5), "📜", "Les jeux de Noël entrent dans les archives", "avent26"); }
   if (typeof VN !== "undefined") { add(VN.ouvre, "🗳️", "Vote du jeu de Noël préféré", "votenoel", { fin: VN.ferme, voir: "data-bavn" }); add(VN.resultats, "🏆", "Résultats du vote de Noël", "votenoel"); }
   // 🎮 chaque mois de 2027 : le calendrier des jeux (PREPA, fabriqué depuis le code des jeux) ; sans lui, SEM_JEUX et le 1er / 16 du mois
   const T = { grand: ["🎮", "Grand jeu", "gj2027"], petit: ["🎲", "Petit jeu", "pj2027"], fouille: ["🗝️", "Fouille du trésor", "fouille"], enquete: ["🔎", "Enquête de la carte", "enquete"] };
@@ -127,12 +127,19 @@ function echEtat(x) {
   if (x.manque && x.manque.length) { if (e[0] === "oui") e[0] = "en cours"; e[3] = "manque : " + x.manque.join(", "); }
   return e;
 }
-/** le bouton « Voir » : la tuile de son aperçu (si elle est dans le bloc), sinon l'appli ce jour-là comme un joueur */
+/** 👁️ l'aperçu admin de chaque sujet (la tuile du même attribut, dans les autres sous-onglets) ; x.voir l'emporte */
+const ECH_APERCU = { avent26: "data-baavent", votenoel: "data-bavn", gj2027: "data-bamj", pj2027: "data-basem", fouille: "data-batres", enquete: "data-baenq", ticket: "data-baticket",
+  manche: "data-barideau", saison27: "data-bacirc", failles: "data-bafailles", fleau: "data-bafailles", roifailles: "data-baroifa", coffre: "data-bacoffre", awards27: "data-baaw", va27: "data-bava",
+  bascule2028: "data-ba2028", cartes2028: "data-ba2028", cartes2029: "data-ba2029", cartes2030: "data-ba2030" };
+/** les boutons d'une ligne à venir (Théo, 10/12/2026 : « le seul endroit pour tester ce qui arrive ») :
+    ⏩ Voir = l'appli à cette date comme un joueur (allerDateSim, js/admin.js : 🎮 vrai joueur ou 👁️ vue joueur, selon « Voir comme un joueur ») ;
+    👁️ Aperçu = la tuile de son aperçu admin, quand elle existe (admin allumé). Rien pour le passé. */
 function echVoir(x, auj, blk, grand) {
-  const q = grand ? "lien ech-voir" : "ech-voir ech-voir-i";
-  if (x.voir && blk && blk.querySelector(".adm-pan [" + x.voir + "]")) return '<button class="' + q + '" type="button" data-ech-voir="' + x.voir + '" aria-label="Voir l\'aperçu : ' + esc(x.txt) + '">' + (grand ? "👁️ Voir" : "👁️") + "</button>";
-  if (x.jour && x.d > auj && typeof adminActif === "function" && adminActif()) return '<button class="' + q + '" type="button" data-djour="' + echIso(x.d) + '" aria-label="Voir l\'appli au ' + esc(echCourt(x.d)) + '">' + (grand ? "⏩ Voir ce jour" : "⏩") + "</button>";
-  return "";
+  if ((x.fin || x.d) < auj) return "";
+  const v = x.voir || ECH_APERCU[x.sujet], ap = v && blk && blk.querySelector(".adm-pan [" + v + "]");
+  const voir = !x.an && x.d > auj && typeof adminActif === "function" && adminActif();
+  return (voir ? '<button class="' + (grand ? "lien ech-voir" : "ech-b") + '" type="button" data-djour="' + echIso(x.d) + '" aria-label="Voir l\'appli au ' + esc(echCourt(x.d)) + ' comme un joueur">⏩ Voir</button>' : "") +
+    (ap ? '<button class="' + (grand ? "lien ech-voir" : "ech-b") + '" type="button" data-ech-voir="' + v + '" aria-label="Aperçu : ' + esc(x.txt) + '">👁️ Aperçu</button>' : "");
 }
 function echLigne(x, auj, blk, prochain) {
   const e = echEtat(x), passe = (x.fin || x.d) < auj, encours = x.d <= auj && x.fin && x.fin >= auj;
@@ -140,7 +147,8 @@ function echLigne(x, auj, blk, prochain) {
   return '<li class="ech-l' + (passe ? " passe" : "") + (encours ? " encours" : "") + (prochain ? " prochain" : "") + '" data-ech-d="' + x.d + '">' +
     '<span class="ech-d">' + esc(date) + (x.fin && x.fin !== x.d ? "<small>→ " + esc(echCourt(x.fin).replace(/ \d{4}$/, "")) + "</small>" : "") + "</span>" +
     '<span class="ech-i" aria-hidden="true">' + x.ico + '</span><span class="ech-t"><b>' + esc(x.txt) + "</b>" + (encours ? ' <em class="ech-enc">en ce moment</em>' : "") +
-    '<span class="ech-ps">' + echIcone("c", e[0]) + echIcone("v", e[1]) + echIcone("s", e[2]) + (e[3] ? '<small class="ech-note">' + esc(e[3]) + "</small>" : "") + "</span></span>" + echVoir(x, auj, blk) + "</li>";
+    '<span class="ech-ps">' + echIcone("c", e[0]) + echIcone("v", e[1]) + echIcone("s", e[2]) + (e[3] ? '<small class="ech-note">' + esc(e[3]) + "</small>" : "") + "</span>" +
+    (function () { const b = echVoir(x, auj, blk); return b ? '<span class="ech-bs">' + b + "</span>" : ""; })() + "</span></li>";
 }
 /** 🎛️ les filtres : [id, libellé, test sur l'état] */
 const ECH_FILTRES = [["tout", "Tout", () => true], ["valider", "👍 À valider", e => e[1] === "à valider"], ["faire", "🔨 À faire/en cours", e => e[0] !== "oui"], ["bug", "🐞 Bug", e => e[2] === "bug"]];
@@ -150,19 +158,28 @@ const ECH_NOMS = { avent26: ["🎄", "Calendrier de l'Avent 2026"], votenoel: ["
   annonce20: ["📣", "Annonce du 20 décembre"], manche: ["🏁", "Fins de manche"], saison27: ["🎆", "Saison 2027"], gj2027: ["🎮", "Grands jeux 2027"], pj2027: ["🎲", "Petits jeux 2027"],
   ticket: ["🎫", "Ticket d'or"], failles: ["🌀", "Guerre des Failles"], fleau: ["💀", "Le Fléau"], roifailles: ["👑", "Roi des Failles"], coffre: ["🗝️", "Chasse au coffre"],
   awards27: ["🏆", "Versus Awards 2027"], va27: ["🌀", "Vote des Failles"], bascule2028: ["🗺️", "Bascule en 2028"], cartes2028: ["🗺️", "Cartes 2028"], cartes2029: ["🗺️", "Cartes 2029"], cartes2030: ["🗺️", "Cartes 2030"] };
+/** ⚠️ la préparation (venue du 📜 journal le 10/12/2026) : les jeux du calendrier des ECH_PREPA prochains jours à qui il manque quelque chose (js/preparation.js).
+    Jamais le nom d'un jeu : « Enquête de la carte de janvier » et ce qui manque. */
+const ECH_PREPA = 30, ECH_TYPES = { grand: ["🎮", "Grand jeu"], petit: ["🎲", "Petit jeu"], fouille: ["🗝️", "Fouille du trésor"], enquete: ["🔎", "Enquête de la carte"] };
+function echPrepa() {
+  const auj = echAuj(), fin = echNum(echJour(auj) + ECH_PREPA * 864e5);
+  return (typeof PREPA !== "undefined" && PREPA.jeux ? PREPA.jeux : []).filter(j => j.d >= auj && j.d <= fin && j.manque && j.manque.length);
+}
 function echChantiers() {
-  const route = ECH_CHANTIERS.filter(c => c[1] !== "oui");
+  const route = ECH_CHANTIERS.filter(c => c[1] !== "oui"), prepa = echPrepa();
   const sujets = Object.keys(ECH_ETATS).filter(k => { const e = ECH_ETATS[k]; return e[1] !== "oui" || e[2] === "bug" || e[2] === "?"; });
-  return { route, sujets, n: route.length + sujets.length };
+  return { route, sujets, prepa, n: route.length + sujets.length + prepa.length };
 }
 function htmlChantiers() {
   const C = echChantiers(); if (!C.n) return "";
   const G = [["en cours", "🚧 En cours"], ["à faire", "📝 À faire"], ["fait", "✔️ Fait, à valider"], ["idée", "💡 Idées"]];
   const route = G.map(([e, t]) => { const l = C.route.filter(c => c[0] === e); return l.length ? '<div class="adm-etiq">' + t + '</div><ul class="ech-liste ech-ch">' +
     l.map(c => '<li class="ech-l"><span class="ech-i" aria-hidden="true">' + c[2] + '</span><span class="ech-t"><b>' + esc(c[3]) + '</b><span class="ech-ps">' + echIcone("ch", c[0]) + echIcone("v", c[1]) + (c[4] ? '<small class="ech-note">' + esc(c[4]) + "</small>" : "") + "</span></span></li>").join("") + "</ul>" : ""; }).join("");
+  const prepa = C.prepa.length ? '<div class="adm-etiq">⚠️ Préparation · ' + C.prepa.length + " jeu" + (C.prepa.length > 1 ? "x" : "") + " des " + ECH_PREPA + ' prochains jours pas prêt' + (C.prepa.length > 1 ? "s" : "") + '</div><ul class="ech-liste ech-ch ech-prepa">' +
+    C.prepa.map(j => { const t = ECH_TYPES[j.type] || ["🎮", "Jeu"]; return '<li class="ech-l"><span class="ech-i" aria-hidden="true">' + t[0] + '</span><span class="ech-t"><b>' + esc(t[1] + " de " + echMoisDe(j.d)) + " · " + esc(echCourt(j.d)) + '</b><small class="ech-note ech-manque">manque : ' + esc(j.manque.join(", ")) + "</small></span></li>"; }).join("") + "</ul>" : "";
   const sujets = C.sujets.length ? '<div class="adm-etiq">🗓️ Sujets de l\'échéancier</div><ul class="ech-liste ech-ch">' + C.sujets.map(k => { const e = ECH_ETATS[k], n = ECH_NOMS[k] || ["•", k];
     return '<li class="ech-l"><span class="ech-i" aria-hidden="true">' + n[0] + '</span><span class="ech-t"><b>' + esc(n[1]) + '</b><span class="ech-ps">' + echIcone("c", e[0]) + echIcone("v", e[1]) + echIcone("s", e[2]) + (e[3] ? '<small class="ech-note">' + esc(e[3]) + "</small>" : "") + "</span></span></li>"; }).join("") + "</ul>" : "";
-  return '<details class="ech-chantiers" id="ech-chantiers" data-k="chantiers"><summary><span>🚧 <b>Chantiers · ' + C.n + "</b></span><small>pas encore validé, bug ou pas testé</small></summary>" + route + sujets + "</details>";
+  return '<details class="ech-chantiers" id="ech-chantiers" data-k="chantiers"><summary><span>🚧 <b>Chantiers · ' + C.n + "</b></span><small>" + (C.prepa.length ? "⚠️ " + C.prepa.length + " jeu" + (C.prepa.length > 1 ? "x" : "") + " pas prêt" + (C.prepa.length > 1 ? "s" : "") + " · " : "") + "pas encore validé, bug ou pas testé</small></summary>" + prepa + route + sujets + "</details>";
 }
 const echPluriel = (n, m) => n + " " + m + (n > 1 ? "s" : "");
 const echCap = s => s.replace(/^./, c => c.toUpperCase());
@@ -184,16 +201,16 @@ function echSante() {
 function htmlEcheancier() {
   const auj = echAuj(), blk = document.getElementById("regl-adm"), Ltout = echEvenements();
   const pi = Ltout.findIndex(x => x.d >= auj), P = pi >= 0 ? Ltout[pi] : null, kAuj = Math.floor(auj / 100), anAuj = Math.floor(auj / 10000);
-  let h = echSante(), pro = "";
+  let h = echSante() + (echPrepa().length ? "" : '<p class="ech-ok">✅ Les jeux des ' + ECH_PREPA + " prochains jours sont prêts (fichier, image, serveur, test).</p>"), pro = "";
   if (P) { const n = Math.round((echJour(P.d) - echJour(auj)) / 864e5);
-    pro = '<div class="ech-prochain"><small>⏭️ Prochain</small><b>' + P.ico + " " + esc(P.txt) + "</b><span>" + (n === 0 ? "aujourd'hui" : n === 1 ? "demain" : "dans " + n + " jours") + " · " + esc(echCourt(P.d)) + "</span>" + echVoir(P, auj, blk, true) + "</div>"; }
+    pro = '<div class="ech-prochain"><small>⏭️ Prochain</small><b>' + P.ico + " " + esc(P.txt) + "</b><span>" + (n === 0 ? "aujourd'hui" : n === 1 ? "demain" : "dans " + n + " jours") + " · " + esc(echCourt(P.d)) + "</span><span class=\"ech-bs\">" + echVoir(P, auj, blk, true) + "</span></div>"; }
   h += htmlChantiers();   // Théo (10/12) : en haut, Chantiers · filtres · ⏭️ Prochain · le mois en cours ; le passé tout en bas
   // 🎛️ filtres (le nombre de lignes de chacun)
   const tous = Ltout.map((x, i) => Object.assign({ i }, x)).concat(echPlusLoin().map(([y, ico, txt, sujet, voir]) => ({ d: y * 10000 + 101, ico, txt, sujet, voir, an: true, i: -1 })));
   const F = ECH_FILTRES.find(f => f[0] === ECH_VUE.f) || ECH_FILTRES[0], filtre = ECH_VUE.f !== "tout";
   h += '<div class="ech-filtres" role="group" aria-label="Filtrer l\'échéancier">' + ECH_FILTRES.map(f => { const n = tous.filter(x => f[2](echEtat(x))).length;
     return '<button class="chip ech-f" type="button" data-ech-filtre="' + f[0] + '" aria-pressed="' + (f === F) + '">' + esc(f[1]) + (f[0] === "tout" ? "" : ' <small>' + n + "</small>") + "</button>"; }).join("") + "</div>";
-  h += '<p class="info ech-leg">🔨 construit · 👍 validé par toi · ✅ santé : en couleur = fait, grisé = pas encore.</p>' + pro;
+  h += '<p class="info ech-leg">🔨 construit · 👍 validé par toi · ✅ santé : en couleur = fait, grisé = pas encore.' + (typeof adminActif === "function" && adminActif() ? " ⏩ Voir : l'appli ce jour-là, comme un joueur. 👁️ Aperçu : l'aperçu admin." : " <b>Allume l'admin</b> pour ⏩ Voir et 👁️ Aperçu.") + "</p>" + pro;
   const L = tous.filter(x => F[2](echEtat(x)));
   if (!L.length) return h + '<div class="ech-cal"><p class="info ech-vide">Rien ici : ' + (ECH_VUE.f === "bug" ? "aucun bug connu 🎉" : ECH_VUE.f === "valider" ? "aucun rendez-vous à valider 🎉" : "aucun rendez-vous à faire ou en cours 🎉") + "</p></div>";
   // 📅 les groupes : mois passés · mois en cours · mois à venir · années lointaines (2 ans et plus après aujourd'hui)

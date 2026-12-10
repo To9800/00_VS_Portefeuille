@@ -182,6 +182,14 @@ function htmlVoteNoelStats(bas) {
   const S = VNS.srv; if (!S || !S.res) vnCharger().then(s => { const el = document.getElementById("vn-stats"); if (el && s && s.res) el.innerHTML = vnStatsCorps(s); });
   return '<section class="jx-bloc vn-stats" id="vn-stats">' + (S && S.res ? vnStatsCorps(S) : '<h4>🗳️ Le jeu de Noël préféré</h4><p class="info">Chargement…</p>') + "</section>";
 }
+/** 📜 (Théo, 10/12/2026 : « les résultats du vote, dans les mois passés, les archives ») : dans 🏆 Classement › 📜 Mois passés, pour toujours, replié */
+function htmlVoteNoelArchive() {
+  if (typeof D === "undefined" || !D || vnPhase() !== "res") return "";
+  const S = VNS.srv;
+  if (!S || !S.res) vnCharger().then(s => { const el = document.getElementById("vn-arch"); if (el && s && s.res) el.innerHTML = htmlVnRes(s.res); });
+  return '<details class="jx-bloc jx-arch vn-arch-d"><summary class="jx-al"><span class="jx-ri" aria-hidden="true">🗳️</span><span class="jx-rt"><span class="jx-rn">Le jeu de Noël préféré</span><small>le vote de Noël 2026 : le podium et chaque jeu en %</small></span></summary>'
+    + '<div class="jx-adet" id="vn-arch">' + (S && S.res ? htmlVnRes(S.res) : '<p class="info">Chargement…</p>') + "</div></details>";
+}
 function vnStatsCorps(S) { return "<h4>🗳️ Le jeu de Noël préféré <small>vote de Noël 2026" + (S.complet && vnAuj() <= VN.ferme ? " · tout le monde a voté" : "") + "</small></h4>" + htmlVnRes(S.res); }
 
 /* ---------- les gestes ---------- */

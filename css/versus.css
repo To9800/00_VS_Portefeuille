@@ -5242,3 +5242,4 @@ textarea.sig-mot { resize: vertical; min-height: 64px; font: 400 15px/1.35 var(-
 /* v22.85 (répétition générale) · la bulle « Nouveau » passe au-dessus de la barre de période flottante ; les cartes de rappel sur 2 lignes (le « 12 j » ne se coupe plus) */
 html:has(:is(#v-classement, #v-mois, #v-fiche):not([hidden]) .f-per) .nv-bulle { bottom: calc(132px + env(safe-area-inset-bottom, 0px)); }
 .rappel.rp-court .rp-t { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
+.vn-arch-d > summary { list-style: none; } .vn-arch-d > summary::-webkit-details-marker { display: none; } .vn-arch-d > summary::after { content: "›"; margin-left: auto; padding: 0 6px; transition: transform .2s; } .vn-arch-d[open] > summary::after { transform: rotate(90deg); }   /* v22.86 : 🗳️ vote de Noël dans 📜 Mois passés */

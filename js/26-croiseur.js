@@ -716,7 +716,8 @@ function vsCrMoteur_() {
       "<span>🎯 " + S.tourelles + " tourelle" + (S.tourelles > 1 ? "s" : "") + " · ✨ " + S.frole + " frôlé" + (S.frole > 1 ? "s" : "") + (S.chasseurs ? " · 🛩️ " + S.chasseurs : "") + (S.mines ? " · ✴️ " + S.mines : "") + "</span>" +
       "<span>" + (record ? (ancien ? "🏆 Nouveau record ! (avant : " + mille(ancien) + ")" : "🏁 Ta première partie") : "Record du mois : " + mille(ancien) + " points") + "</span>" +
       '<small class="cr-env">' + (apercu ? "Aperçu : cette partie n'est envoyée nulle part." : "⏳ Envoi de ta partie…") + "</small>" +
-      '<span class="cr-bts"><button type="button" class="cr-rejouer">↻ Rejouer</button><button type="button" class="cr-fermer">Fermer</button></span>', 999, true);
+      '<span class="cr-bts"><button type="button" class="cr-rejouer">↻ Rejouer</button><button type="button" class="cr-fermer">Fermer</button></span>' +
+      (typeof sigLien === "function" && !apercu ? sigLien("grand · croiseur", "🚀 L'assaut du croiseur (grand jeu)") : ""), 999, true);   // 🐞 10/12 (Théo) : « Un souci ? », discret, sous le résultat (js/signaler.js), jamais en aperçu admin
     J.o.querySelector(".cr-rejouer").addEventListener("click", () => { message("", 0); demarrer(); });
     J.o.querySelector(".cr-fermer").addEventListener("click", () => fermerCroiseur());
     if (!J.test) envoyer(S, codeGestes(J));

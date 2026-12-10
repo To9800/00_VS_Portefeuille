@@ -698,7 +698,8 @@ function vsCfMoteur_() {
       "<span>🍽️ " + pluriel(S.servis, "plat") + " servi" + (S.servis > 1 ? "s" : "") + (S.dores ? " · ⭐ " + S.dores + " doré" + (S.dores > 1 ? "s" : "") : "") + (S.cuits ? " · 🔥 " + S.cuits + " cuit" + (S.cuits > 1 ? "s" : "") : "") + (S.vips ? " · ⏱️ " + pluriel(S.vips, "client") + " pressé" + (S.vips > 1 ? "s" : "") : "") + "</span>" +
       "<span>" + (record ? (ancien ? "🏆 Nouveau record ! (avant : " + mille(ancien) + ")" : "🏁 Ta première partie") : "Record du mois : " + mille(ancien) + " point" + (ancien > 1 ? "s" : "")) + "</span>" +
       '<small class="cf-env">' + (apercu ? "Aperçu : cette partie n'est envoyée nulle part." : "⏳ Envoi de ta partie…") + "</small>" +
-      '<span class="cf-bts"><button type="button" class="cf-rejouer">↻ Rejouer</button><button type="button" class="cf-fermer">Fermer</button></span>', 999, true);
+      '<span class="cf-bts"><button type="button" class="cf-rejouer">↻ Rejouer</button><button type="button" class="cf-fermer">Fermer</button></span>' +
+      (typeof sigLien === "function" && !apercu ? sigLien("grand · coupdefeu", "🍳 Le coup de feu (grand jeu)") : ""), 999, true);   // 🐞 10/12 (Théo) : « Un souci ? », discret, sous le résultat (js/signaler.js), jamais en aperçu admin
     J.msgFile = [];
     J.o.querySelector(".cf-rejouer").addEventListener("click", () => { message("", 0); demarrer(); });
     J.o.querySelector(".cf-fermer").addEventListener("click", () => fermerCoupDeFeu());

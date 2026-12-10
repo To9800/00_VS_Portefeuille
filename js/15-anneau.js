@@ -464,7 +464,8 @@
       "<span>" + (record && m > ancien ? (ancien ? "🏆 Nouveau record ! (avant : " + ancien + " m)" : "🏁 Ta première marche") : "Ta plus longue marche du mois : " + ancien + " m") + "</span>" +
       "<small>" + (dern ? esc2(DIT_TOUCHE[dern[0]] || "") : "") + " · ✨ " + E.pris + " fiole" + (E.pris > 1 ? "s" : "") + (passe.length ? " · tu passes devant " + passe.map(esc2).join(", ") : "") + "</small>" +
       '<small class="an-env">' + (apercu ? "Aperçu : cette marche n'est envoyée nulle part." : "⏳ Envoi de ta marche…") + "</small>" +
-      '<span class="an-bts"><button type="button" class="an-rejouer">↻ Repartir</button><button type="button" class="an-fermer">Fermer</button></span>', 999, true);
+      '<span class="an-bts"><button type="button" class="an-rejouer">↻ Repartir</button><button type="button" class="an-fermer">Fermer</button></span>' +
+      (typeof sigLien === "function" && !apercu ? sigLien("grand · anneau", "💍 L'Anneau invisible (grand jeu)") : ""), 999, true);   // 🐞 10/12 (Théo) : « Un souci ? », discret, sous le résultat (js/signaler.js), jamais en aperçu admin
     J.o.querySelector(".an-rejouer").addEventListener("click", () => { message("", 0); demarrer(); });
     J.o.querySelector(".an-fermer").addEventListener("click", () => fermerAnneau());
     envoyer(E);

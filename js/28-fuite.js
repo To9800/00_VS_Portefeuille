@@ -598,7 +598,8 @@ function vsFuMoteur_() {
       "<span>👻 " + S.chassees + " créature" + (S.chassees > 1 ? "s" : "") + " chassée" + (S.chassees > 1 ? "s" : "") + " · 🔋 " + pluriel(S.piles, "pile") + "</span>" +
       "<span>" + (record ? (ancien ? "🏆 Nouveau record ! (avant : " + mille(ancien) + " m)" : "🏁 Ta première course") : "Record du mois : " + mille(ancien) + " m") + "</span>" +
       '<small class="fu-env">' + (apercu ? "Aperçu : cette course n'est envoyée nulle part." : "⏳ Envoi de ta course…") + "</small>" +
-      '<span class="fu-bts"><button type="button" class="fu-rejouer">↻ Rejouer</button><button type="button" class="fu-fermer">Fermer</button></span>', 999, true);
+      '<span class="fu-bts"><button type="button" class="fu-rejouer">↻ Rejouer</button><button type="button" class="fu-fermer">Fermer</button></span>' +
+      (typeof sigLien === "function" && !apercu ? sigLien("grand · fuite", "🔦 La fuite (grand jeu)") : ""), 999, true);   // 🐞 10/12 (Théo) : « Un souci ? », discret, sous le résultat (js/signaler.js), jamais en aperçu admin
     J.msgFile = [];
     J.o.querySelector(".fu-rejouer").addEventListener("click", () => { message("", 0); demarrer(); });
     J.o.querySelector(".fu-fermer").addEventListener("click", () => fermerFuite());

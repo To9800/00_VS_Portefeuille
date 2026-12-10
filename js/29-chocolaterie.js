@@ -629,7 +629,8 @@ function vsChoMoteur_() {
       (S.dores ? "<span>✨ " + S.dores + " bonbon" + (S.dores > 1 ? "s dorés" : " doré") + " (+" + S.dores * M.DORE + ")</span>" : "") +
       "<span>" + (record ? (ancien ? "🏆 Nouveau record ! (avant : " + mille(ancien) + ")" : "🏁 Ta première partie") : "Record du mois : " + mille(ancien) + " bonbons") + "</span>" +
       '<small class="cho-env">' + (apercu ? "Aperçu : cette partie n'est envoyée nulle part." : "⏳ Envoi de ta partie…") + "</small>" +
-      '<span class="cho-bts"><button type="button" class="cho-rejouer">↻ Rejouer</button><button type="button" class="cho-fermer">Fermer</button></span>', 999, true);
+      '<span class="cho-bts"><button type="button" class="cho-rejouer">↻ Rejouer</button><button type="button" class="cho-fermer">Fermer</button></span>' +
+      (typeof sigLien === "function" && !apercu ? sigLien("grand · chocolaterie", "🍬 La chaîne à bonbons (grand jeu)") : ""), 999, true);   // 🐞 10/12 (Théo) : « Un souci ? », discret, sous le résultat (js/signaler.js), jamais en aperçu admin
     J.msgFile = [];
     J.o.querySelector(".cho-rejouer").addEventListener("click", () => { message("", 0); demarrer(); });
     J.o.querySelector(".cho-fermer").addEventListener("click", () => fermerChocolaterie());

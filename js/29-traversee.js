@@ -534,6 +534,7 @@ function vsTrMoteur_() {
     const PAL_TXT = ["", "La flotte a passé les Sirènes : une bande dorée orne ta voile.", "La flotte a échappé au Cyclope : deux bandes dorées sur ta voile.", "La flotte a franchi Charybde : trois bandes dorées sur ta voile.", "Ithaque est en vue : ta voile est toute d'or. Bravo à tous ! La mer reste ouverte pour l'honneur."];
     el.innerHTML = '<div class="tr-carte"><b class="tr-titre">' + esc2((K.ico || "⛵") + " " + (K.titre || "La traversée")) + "</b>" + (K.accroche ? "<p>" + esc2(K.accroche) + "</p>" : "") +
       '<p class="tr-geste">👆 Doigt posé sous la galère : la voile se hisse et la galère suit ton doigt. Doigt levé : elle ralentit.</p>' +
+      '<p class="tr-base ordi-clavier">⌨️ Au clavier : <kbd>←</kbd> <kbd>→</kbd> déplacent la galère, <kbd>Espace</kbd> hisse la voile, <kbd>↓</kbd> l\'abaisse</p>' +   // ⌨️ (10/12/2026) seulement en version ordinateur
       '<p class="tr-base">❤️ 3 vies : évite les écueils et les côtes. 🏝️ Passe le plus d\'îles possible.</p>' +
       '<p class="tr-base">Une nouveauté à chaque étape : ⛈️ la tempête qui te suit, 🌀 Charybde, 🎶 les Sirènes, 💨 Éole, 👁️ le Cyclope…</p>' +
       '<p class="tr-base">🎲 Chaque partie est différente : la mer est tirée au hasard.</p>' +
@@ -771,7 +772,8 @@ function vsTrMoteur_() {
       if (!avant) { g.strokeStyle = "rgba(255,255,255,.5)"; g.lineWidth = 2; for (let i = 0; i < (R ? 4 : 9); i++) { const y = 40 + i * 56, Lw = 36 + (i % 3) * 18, x0 = R ? 60 + i * 23 : ((ts * 620 + i * 97) % 560) - 100, x = d > 0 ? x0 : 360 - x0; g.beginPath(); g.moveTo(x, y); g.lineTo(x - d * Lw, y); g.stroke(); } } }
     // l'aide du départ : le doigt à poser sous la galère
     if (J.etat === "jeu" && !J.touche) { const b = R ? 0 : Math.abs(Math.sin(ts * 3.2)) * 10; g.textAlign = "center"; g.font = "34px system-ui,sans-serif"; g.fillText("👆", bx, BATY + 96 - b);
-      g.font = "800 15px system-ui,sans-serif"; g.lineWidth = 4; g.strokeStyle = "rgba(10,20,40,.85)"; g.strokeText("Pose le doigt ici", bx, BATY + 128); g.fillStyle = "#FFFFFF"; g.fillText("Pose le doigt ici", bx, BATY + 128); }
+      const ici = document.documentElement.classList.contains("ordi") ? "Garde le clic appuyé ici" : "Pose le doigt ici";   // 💻 (10/12/2026) mot de la souris sur ordinateur
+      g.font = "800 15px system-ui,sans-serif"; g.lineWidth = 4; g.strokeStyle = "rgba(10,20,40,.85)"; g.strokeText(ici, bx, BATY + 128); g.fillStyle = "#FFFFFF"; g.fillText(ici, bx, BATY + 128); }
     // les éclats et les textes qui montent
     for (const q of J.parts) { if (q.v <= 0) continue; g.globalAlpha = Math.min(1, q.v * 2); g.fillStyle = q.c; g.fillRect(q.x - q.r, q.y - q.r, 2 * q.r, 2 * q.r); }
     g.globalAlpha = 1; g.textAlign = "center";

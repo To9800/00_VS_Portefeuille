@@ -467,7 +467,7 @@ function vsChoMoteur_() {
     for (let i = 0; i < J.parts.length; i++) J.parts[i] = { x: 0, y: 0, vx: 0, vy: 0, v: 0, c: "#fff", r: 1, g: 0 };
     try { J.reduit = matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("reduit"); } catch (e) { J.reduit = false; }
     const taille = () => { const r = o.getBoundingClientRect(), memes = r.width === J.W && r.height === J.H; J.dpr = Math.min(1.5, window.devicePixelRatio || 1) * J.qual; J.W = r.width; J.H = r.height; cv.width = Math.round(J.W * J.dpr); cv.height = Math.round(J.H * J.dpr);
-      const haut = J.W > 700 ? 132 : 100, s = Math.min(J.W / 360, (J.H - haut - 6) / 640); J.ox = (J.W - 360 * s) / 2; J.oy = J.H - 6 - 640 * s; if (Math.abs(s - J.s) > .001 || !memes) J.couches = {}; J.s = s; J.k = Math.min(2.25, Math.min(1.5, window.devicePixelRatio || 1) * s);
+      const haut = J.W > 700 ? 132 : 100, s = Math.min(J.W / 360, (J.H - haut - 6) / 640); J.ox = (J.W - 360 * s) / 2; J.oy = J.H - 6 - 640 * s; if (window.Ordi && Ordi.colonne) Ordi.colonne(o, J.ox, 360 * s);   /* 💻 (10/12/2026) compteurs au-dessus de la colonne (ordinateur) */ if (Math.abs(s - J.s) > .001 || !memes) J.couches = {}; J.s = s; J.k = Math.min(2.25, Math.min(1.5, window.devicePixelRatio || 1) * s);
       const m = o.querySelector(".cho-msg"); if (m) { m.style.top = "calc(env(safe-area-inset-top,0px) + 54px)"; m.style.maxWidth = Math.round(Math.min(380, 352 * s)) + "px"; } };
     taille(); J.taille = taille; addEventListener("resize", taille);
     // le geste : toucher un aiguillage (le plus proche du doigt) ; ailleurs, une petite astuce
@@ -492,6 +492,7 @@ function vsChoMoteur_() {
     const rec = +lire(CLE_RECORD) || 0, el = J.o.querySelector(".cho-intro"), pal = PALIER();
     el.innerHTML = '<div class="cho-carte"><b class="cho-titre">' + esc2((K.ico || "🍬") + " " + (K.titre || "La chaîne à bonbons")) + "</b>" + (K.accroche ? "<p>" + esc2(K.accroche) + "</p>" : "") +
       '<p class="cho-geste">👆 Touche un aiguillage (un rond doré) : il envoie les bonbons à gauche ou à droite.</p>' +
+      '<p class="cho-base ordi-clavier">⌨️ Au clavier : <kbd>↑</kbd> (ou <kbd>Espace</kbd>) l\'aiguillage du haut, <kbd>←</kbd> celui de gauche, <kbd>→</kbd> celui de droite</p>' +   // ⌨️ (10/12/2026) seulement en version ordinateur
       '<p class="cho-geste">🎯 Chaque bonbon dans la boîte de sa couleur. Le chemin doré montre où ira le prochain, le hublot de la machine montre celui qui attend.</p>' +
       '<p class="cho-base">❤️ 3 vies : une mauvaise boîte en coûte une. La chaîne part doucement, puis elle se complique : nouvelles boîtes, commandes qui changent, blocs de chocolat à casser, bonbons dorés, bonbons emballés…</p>' +
       '<p class="cho-base">🎲 Chaque partie est différente.</p>' +

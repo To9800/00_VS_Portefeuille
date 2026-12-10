@@ -58,7 +58,8 @@ pjHabiller("piecemontee", "cartes", {
     "👨‍🍳 Tous les 10 étages, l'étage du chef tourne : de face et au milieu = 3 étages ; de profil, il est étroit."],
   skin: { fond: pmFond, carte: pmEtage, table: pmPresentoir, rail: pmRail,
     txt: { ruban: "rgba(255,240,220,.8)", feuilles: "rgba(255,255,255,.45)", couronne: "👨‍🍳",
-      aide1: ["Touche l'écran pour lâcher l'étage :", "il tombe tout droit sur la pièce montée"], aide2: ["Ce qui dépasse est coupé et tombe :", "bien au milieu (★), l'étage reprend sa largeur"],
+      get aide1() { return pjOrdi() ? ["Clique pour lâcher l'étage :", "il tombe tout droit sur la pièce montée"] : ["Touche l'écran pour lâcher l'étage :", "il tombe tout droit sur la pièce montée"]; },   // 💻 (10/12/2026) mots de la souris sur ordinateur
+      aide2: ["Ce qui dépasse est coupé et tombe :", "bien au milieu (★), l'étage reprend sa largeur"],
       reine: ["👨‍🍳 L'étage du chef tourne sur lui-même :", "de face = 3 étages ; de profil, il est étroit"], vent: ["💨 La hotte souffle l'étage vers la flèche :", "vise un peu à l'opposé"] } },
   evenement(G, ev) {
     const V = G.V, FH = PJC.FH, yTop = PJC.TABLE_Y - (G.E.n) * FH + V.cam;

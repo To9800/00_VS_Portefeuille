@@ -601,6 +601,7 @@ function vsGrpMoteur_() {
     if (J.etageChoisi === undefined) J.etageChoisi = Math.min(M.ETAGES, pal);
     el.innerHTML = '<div class="grp-carte"><b class="grp-titre">' + esc2((K.ico || "🪝") + " " + (K.titre || "Le grappin")) + "</b>" + (K.accroche ? "<p>" + esc2(K.accroche) + "</p>" : "") +
       '<p class="grp-geste">☝️ Touche quand un anneau brille : ton grappin y file et tu t\'y balances. Touche encore quand le suivant brille ✨ : tu lâches et tu files.</p>' +
+      '<p class="grp-base ordi-clavier">⌨️ Au clavier : <kbd>Espace</kbd> ou <kbd>Entrée</kbd> lance le grappin</p>' +   // ⌨️ (10/12/2026) seulement en version ordinateur
       '<p class="grp-base">🙅 Taper sans arrêt enraye le grappin : une touche, au bon moment.</p>' +
       '<p class="grp-base">❤️ 3 vies. Ça accélère, et la ville garde des surprises : Titans, gaz, vent, le grand Mur, anneaux rouillés…</p>' +
       '<p class="grp-base">🗺️ Le même parcours pour tout le monde : à toi de l\'apprendre.</p>' +

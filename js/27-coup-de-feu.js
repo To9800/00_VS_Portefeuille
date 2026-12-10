@@ -391,7 +391,9 @@ function vsCfMoteur_() {
       const pg = x.createLinearGradient(0, 4, 0, 14); pg.addColorStop(0, "#E8ECF2"); pg.addColorStop(1, "#8A93A2"); x.fillStyle = pg; x.fillRect(-20, 4, 400, 9);
       // le mur de faïence (sous le passe) : carreaux blancs en quinconce
       x.fillStyle = V.fond; x.fillRect(-40, 168, 440, 90);
+      x.save(); x.beginPath(); x.rect(-40, 168, 440, 90); x.clip();   // (10/12/2026) les carreaux s'arrêtent au bord du mur (avant : jusqu'à x = 435, au-delà du fond)
       x.strokeStyle = "rgba(120,100,80,.22)"; x.lineWidth = 1; for (let row = 0; row < 6; row++) for (let i = -1; i < 14; i++) { const ax = i * 30 + (row % 2 ? 15 : 0), ay = 168 + row * 15; x.strokeRect(ax + .5, ay + .5, 30, 15); }
+      x.restore();
       // les fanions du pays
       x.strokeStyle = "rgba(60,40,30,.5)"; x.lineWidth = 1; x.beginPath(); x.moveTo(-10, 172); x.quadraticCurveTo(180, 190, 370, 172); x.stroke();
       for (let k = 0; k < 13; k++) { const fx = -4 + k * 29, fy = 172 + Math.sin((k + .5) / 13 * 3.1416) * 9; x.fillStyle = V.c[k % 3]; x.beginPath(); x.moveTo(fx, fy); x.lineTo(fx + 22, fy + 1); x.lineTo(fx + 11, fy + 17); x.closePath(); x.fill(); x.strokeStyle = "rgba(0,0,0,.18)"; x.stroke(); }
@@ -526,7 +528,7 @@ function vsCfMoteur_() {
     for (let i = 0; i < J.parts.length; i++) J.parts[i] = { x: 0, y: 0, vx: 0, vy: 0, v: 0, c: "#fff", r: 1 };
     try { J.reduit = matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("reduit"); } catch (e) { J.reduit = false; }
     const taille = () => { const r = o.getBoundingClientRect(), memes = r.width === J.W && r.height === J.H; J.dpr = Math.min(1.5, window.devicePixelRatio || 1) * J.qual; J.W = r.width; J.H = r.height; cv.width = Math.round(J.W * J.dpr); cv.height = Math.round(J.H * J.dpr);
-      const haut = 92, s = Math.min(J.W / 360, (J.H - haut - 6) / 640); J.ox = (J.W - 360 * s) / 2; J.oy = J.H - 6 - 640 * s; if (Math.abs(s - J.s) > .001 || !memes) { J.lut = {}; J.tk = {}; J.couches = {}; } J.s = s; J.k = Math.min(2.25, Math.min(1.5, window.devicePixelRatio || 1) * s);
+      const haut = 92, s = Math.min(J.W / 360, (J.H - haut - 6) / 640); J.ox = (J.W - 360 * s) / 2; J.oy = J.H - 6 - 640 * s; if (window.Ordi && Ordi.colonne) Ordi.colonne(o, J.ox, 360 * s);   /* 💻 (10/12/2026) compteurs au-dessus de la colonne (ordinateur) */ if (Math.abs(s - J.s) > .001 || !memes) { J.lut = {}; J.tk = {}; J.couches = {}; } J.s = s; J.k = Math.min(2.25, Math.min(1.5, window.devicePixelRatio || 1) * s);
       const m = o.querySelector(".cf-msg"); if (m) { m.style.top = Math.round(J.oy + 168 * s) + "px"; m.style.maxWidth = Math.round(352 * s) + "px"; } };
     taille(); J.taille = taille; addEventListener("resize", taille);
     J.bas = e => { if (e.target.closest("button, .cf-intro, .cf-msg.fin, details")) return; if (J.etat !== "jeu") return; e.preventDefault();
@@ -557,6 +559,7 @@ function vsCfMoteur_() {
     const rec = +lire(CLE_RECORD) || 0, el = J.o.querySelector(".cf-intro"), pal = PALIER();
     el.innerHTML = '<div class="cf-carte"><b class="cf-titre">' + esc2((K.ico || "🍳") + " " + (K.titre || "Le coup de feu")) + "</b>" + (K.accroche ? "<p>" + esc2(K.accroche) + "</p>" : "") +
       '<p class="cf-geste">👆 Touche les bacs dans l\'ordre du ticket, puis touche le ticket : le plat part au client.</p>' +
+      '<p class="cf-base ordi-clavier">⌨️ Au clavier : <kbd>1</kbd> à <kbd>5</kbd> les bacs (de gauche à droite), <kbd>A</kbd> <kbd>Z</kbd> <kbd>E</kbd> <kbd>R</kbd> les tickets, <kbd>Espace</kbd> la poêle, <kbd>C</kbd> la planche</p>' +   // ⌨️ (10/12/2026) seulement en version ordinateur
       '<p class="cf-base">❤️ 3 vies : un client qui attend trop s\'en va. Plus tu sers vite, plus tu gagnes de points.</p>' +
       '<p class="cf-base">🌍 Un pays par service, et une nouveauté à chaque fois : 🔥 la poêle, ⭐ les tickets dorés, 🔪 la planche, ⏱️ le client pressé…</p>' +
       '<p class="cf-base">🎲 Chaque partie est différente : les commandes sont tirées au hasard.</p>' +
@@ -767,7 +770,7 @@ function vsCfMoteur_() {
     // l'assiette
     const jt = J.anim.find(a => a.ty === "jete"), dx = jt && !J.reduit ? Math.sin(jt.t * 40) * 6 * (1 - jt.t / .4) : 0;
     g.drawImage(assietteImg(J, S), ASS.x - 70 + dx, ASS.y - 70, 140, 140);
-    if (S.ass.length) { g.font = "700 11px system-ui,sans-serif"; g.textAlign = "center"; g.fillStyle = "rgba(40,46,58,.7)"; g.fillText("🗑️ toucher pour vider", ASS.x, ASS.y + 78); }
+    if (S.ass.length) { g.font = "700 11px system-ui,sans-serif"; g.textAlign = "center"; g.fillStyle = "rgba(40,46,58,.7)"; g.fillText(document.documentElement.classList.contains("ordi") ? "🗑️ cliquer pour vider" : "🗑️ toucher pour vider", ASS.x, ASS.y + 78); }   // 💻 (10/12/2026) mot de la souris sur ordinateur
     // les tickets
     const vu = {}; for (let j = 0; j < 4; j++) { const c = S.places[j]; if (!c) continue; vu[c.id] = 1; ticket(g, J, S, c, j, ts); }
     // la lueur sur le ticket ou la poêle à toucher, puis 🐭 le petit chef qui montre la suite

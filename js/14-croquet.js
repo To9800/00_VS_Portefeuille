@@ -516,6 +516,7 @@
     J.portraits = { dame: portrait("dame", J.palier), lapin: portrait("blanc", 0) }; o.querySelector(".cq-rq").src = J.portraits.dame;
     const taille = () => { const r = o.getBoundingClientRect(); J.dpr = Math.min(1.5, window.devicePixelRatio || 1) * J.qual; J.W = r.width; J.H = r.height; cv.width = Math.round(J.W * J.dpr); cv.height = Math.round(J.H * J.dpr);
       const hud = 54, bande = 128; J.s = Math.min(J.W / LW, (J.H - hud - bande) / LH, 1.6); J.ox = (J.W - LW * J.s) / 2; J.oy = hud + Math.max(0, (J.H - hud - bande - LH * J.s) * .25);
+      if (window.Ordi && Ordi.colonne) Ordi.colonne(o, J.ox, LW * J.s);   // 💻 (10/12/2026) compteurs au-dessus de la colonne (ordinateur)
       // les bulles (le Lapin, les points) s'affichent sous le terrain, jamais par-dessus le jeu ; la Reine en bas
       const bas = J.oy + LH * J.s; o.style.setProperty("--cq-msg-top", (J.H - bas >= 118 ? Math.round(bas + 6) : 58) + "px");
       const k = J.s * J.dpr; if (Math.abs(k - J.k) > .01) { J.k = k; J.lut = {}; J.couches = {}; J.fantK = ""; } };
@@ -712,7 +713,7 @@
     if (T.brume) { const b = couche(J, "brume" + T.brume, () => toile(LW * 2, LH * 2, J.k * .5, x => { const d = x.createRadialGradient(LW, LH, T.brume * .55, LW, LH, T.brume * 1.15); d.addColorStop(0, "rgba(176,128,72,0)"); d.addColorStop(1, "rgba(150,104,58,.9)"); x.fillStyle = d; x.fillRect(0, 0, LW * 2, LH * 2); }));
       g.save(); g.beginPath(); g.rect(0, 0, LW, LH); g.clip(); g.drawImage(b, S.b.x - LW, S.b.y - LH, LW * 2, LH * 2); g.restore(); }
     if (J.flash > 0) { g.fillStyle = "rgba(179,18,43," + (J.flash * .22).toFixed(3) + ")"; g.fillRect(0, 0, LW, LH); }
-    if (S.trou === 1 && !S.coups.length && !S.vise && !S.roule) { g.font = "700 13px Georgia,serif"; g.textAlign = "center"; g.fillStyle = "rgba(43,29,20,.75)"; g.fillRect(LW / 2 - 132, S.b.y - 56, 264, 24); g.fillStyle = PAPIER; g.fillText("Pose le doigt, tire vers l'arrière, lâche", LW / 2, S.b.y - 39); }
+    if (S.trou === 1 && !S.coups.length && !S.vise && !S.roule) { g.font = "700 13px Georgia,serif"; g.textAlign = "center"; g.fillStyle = "rgba(43,29,20,.75)"; g.fillRect(LW / 2 - 132, S.b.y - 56, 264, 24); g.fillStyle = PAPIER; g.fillText(document.documentElement.classList.contains("ordi") ? "Clique, tire vers l'arrière, relâche" : "Pose le doigt, tire vers l'arrière, lâche", LW / 2, S.b.y - 39); }   // 💻 (10/12/2026) mot de la souris sur ordinateur
   }
   function flamant(g, bx, by, a, f, tt) {
     const ux = Math.cos(a), uy = Math.sin(a), px = -uy, py = ux, recul = 18 + f * 28;

@@ -43,7 +43,7 @@ async function page(b, theme, posts) {
     CAS = "jan"; QUAND = "2027-01-02"; SANS_INI = false;
     let posts = [], { p, ctx, err } = await page(b, theme, posts);
     const af = await p.evaluate(() => (document.querySelector("#v-moi .m-afaire") || {}).innerText || "");
-    ok(/Point Artema : valeur d'une part/.test(af), theme + " · le 1er du mois : une ligne « Point Artema : valeur d'une part »");
+    ok(/Point Artema : valeur unitaire/.test(af), theme + " · le 1er du mois : une ligne « Point Artema : valeur d'une part »");
     await p.evaluate(() => document.querySelector("#v-moi [data-af-faire]").click()); await p.waitForTimeout(600);
     ok(await p.locator("#pa-valeur").count() === 1 && await p.locator("#pa-niveau").count() === 0 && await p.locator("#pa-indice").count() === 1, theme + " · en janvier : champ « valeur d'une part », pas de champ indice (lien facultatif)");
     await p.fill("#pa-valeur", "15 513,90"); await p.waitForTimeout(200);
@@ -57,7 +57,7 @@ async function page(b, theme, posts) {
     ok(!posts.some(x => x.action === "artema"), theme + " · niveau de départ déjà là : rien d'envoyé tout seul");
     ok(!err.length, theme + " · 0 erreur JS (janvier) " + JSON.stringify(err)); await ctx.close();
     CAS = "dec"; QUAND = "2027-12-02"; posts = []; ({ p, ctx, err } = await page(b, theme, posts));
-    ok(/part et indice/.test(await p.evaluate(() => (document.querySelector("#v-moi .m-afaire") || {}).innerText || "")), theme + " · le 1er décembre : « Point Artema : part et indice »");
+    ok(/valeur unitaire et indice/.test(await p.evaluate(() => (document.querySelector("#v-moi .m-afaire") || {}).innerText || "")), theme + " · le 1er décembre : « Point Artema : part et indice »");
     await p.evaluate(() => document.querySelector("#v-moi [data-af-faire]").click()); await p.waitForTimeout(600);
     ok(await p.locator("#pa-niveau").count() === 1, theme + " · en décembre : champ du niveau de l'indice");
     ok(!err.length, theme + " · 0 erreur JS (décembre) " + JSON.stringify(err)); await ctx.close();

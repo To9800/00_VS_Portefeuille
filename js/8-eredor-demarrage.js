@@ -638,7 +638,7 @@ function majVueJoueur() {
   const vj = vueJoueur(), band = $("#simu-band"), parts = []; if (!band) return;
   /* 👁️ (Théo, 05/12/2026, avec le 📜 Journal) : « Aperçu au … · rien n'est enregistré », bien en évidence, en premier */
   if (window.DATE_SIM) parts.push("<b>👁️ Aperçu au " + esc(new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })) + "</b> · rien n'est enregistré");
-  if (vj) parts.push(window.DATE_SIM ? "Vue joueur (toi, sans admin)" : "👁️ Vue joueur (toi, sans admin)");
+  if (vj) parts.push((window.DATE_SIM ? "Vue joueur (toi, sans admin)" : "👁️ Vue joueur (toi, sans admin)") + " · sans le serveur : vote, trésor et grand jeu absents, fenêtres revues à chaque lancement");   // v22.85 (répétition, n° 9)
   /* 🎮 vrai joueur (Théo, 09/12/2026) : bandeau permanent, en premier, avec « Revenir à l'admin » (js/admin.js, revenirAdmin) */
   const vrai = typeof vraiJoueurActif === "function" && vraiJoueurActif(), ver = vrai && verrousDemandes();
   if (vrai) parts.unshift("<b>🎮 Vue joueur" + (ver ? " (verrous ouverts)" : "") + "</b>" + (ver ? " · jeux pas encore publiés visibles, rien n'est envoyé au serveur" : window.DATE_SIM ? "" : " · tes actions comptent pour de vrai"));

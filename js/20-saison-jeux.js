@@ -16,7 +16,8 @@ try { const c = JSON.parse(stock.get(JXS_COPIE) || "null"); if (c && c.ok && Arr
 document.addEventListener("DOMContentLoaded", () => { try { if (jxsVisible() && jxsSaison()) chargerJxs(); } catch (e) { /* au premier affichage */ } });   // demandé dès l'ouverture, en même temps que le reste
 const JXS_DEBUT = 20270101;
 function jxsSaison() { try { return aujNum() >= JXS_DEBUT; } catch (e) { return false; } }
-function jxsVisible() { try { return typeof jxActif === "function" && jxActif() && (!JXS_ADMIN_SEUL || jxsSaison() || (adminActif() && !vueJoueur())); } catch (e) { return false; } }   // v22.09 (Théo, 04/12) : tout le monde le 1er janvier 2027, tout seul ; avant, l'aperçu (exemple) pour l'admin seul, v22.11 : seulement quand le mode admin est allumé
+/* v22.85 (répétition, n° 10) : en « Le réel », l'admin voit comme un joueur (plus d'exemple inventé) ; l'exemple reste en « Tout afficher » et la simulation par date */
+function jxsVisible() { try { return typeof jxActif === "function" && jxActif() && (!JXS_ADMIN_SEUL || jxsSaison() || (adminActif() && !vueJoueur() && apercuSaison())); } catch (e) { return false; } }   // v22.09 (Théo, 04/12) : tout le monde le 1er janvier 2027, tout seul ; avant, l'aperçu (exemple) pour l'admin seul, v22.11 : seulement quand le mode admin est allumé
 /** 🎲 un tirage pseudo-aléatoire RÉPÉTABLE (même graine = mêmes nombres) : l'exemple inventé est le même à chaque ouverture */
 function jxsAlea(g) { let a = g >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 /** les mêmes règles que le serveur (JeuxSaison.js) : rangs « olympiques », 5 · 3 · 2 · 1, classement (points, puis victoires, puis grand jeu) */

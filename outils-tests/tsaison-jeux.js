@@ -85,7 +85,7 @@ const aller = async p => { await p.evaluate(() => { document.querySelectorAll(".
 (async () => { const b = await chromium.launch(); fs.mkdirSync(DOSS, { recursive: true });
   for (const sombre of [false, true]) { const tag = sombre ? " (sombre)" : " (clair)", suf = sombre ? "-sombre" : "-clair";
     /* 1 · décembre, admin : l'exemple inventé, marqué ; le roi de Noël reste */
-    { const o = { session: ADMIN, ouvertes: [1, 2, 3, 4], adminOn: true, sombre, dsf: 2, quand: "2026-12-04T10:00:00", ls: { "versus.podMode": "jeux" } };
+    { const o = { session: ADMIN, ouvertes: [1, 2, 3, 4], adminOn: true, sombre, dsf: 2, quand: "2026-12-04T10:00:00", ls: { "versus.podMode": "jeux", "versus.apercuSaison": "1" } };   // v22.85 : l'exemple seulement en « Tout afficher »
       const { ctx, p, err } = await page(b, o); await aller(p);
       const t = await p.evaluate(() => (document.querySelector(".jx-stats") || {}).innerText || "");
       ok(/Saison 2027 des jeux/.test(t) && /EXEMPLE INVENTÉ/.test(t) && /roi des jeux de Noël/i.test(t), "décembre, admin : 🎮 Saison 2027 en EXEMPLE INVENTÉ, le roi de Noël reste dessous" + tag, t.slice(0, 300));

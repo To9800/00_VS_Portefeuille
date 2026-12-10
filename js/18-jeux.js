@@ -738,7 +738,7 @@ function htmlButinOnglets(tete, L, A, B, bloc, moi, pied) {
 /* ---------- 📜 Archives : les mois figés (Noël 2026 le 25 décembre, puis chaque mois de 2027) ---------- */
 const JX_ARCH = {};   // mois dépliés à la main (cle → true/false) ; repliés à chaque ouverture des 📜 Archives (Théo préfère les rubriques repliées)
 function htmlArchivesJeux() {
-  const tete = jxTete("📜 Les archives des jeux", "chaque mois figé, pour toujours") + (typeof htmlNoelArchive === "function" ? htmlNoelArchive() : "");   // 📊 (05/12/2026) en 2027 : les stats de Noël 2026 ici
+  const tete = jxTete("📜 Les archives des jeux", "chaque mois figé, pour toujours") + (typeof htmlNoelArchive === "function" ? htmlNoelArchive() : "") + (typeof htmlVoteNoelArchive === "function" ? htmlVoteNoelArchive() : "");   // 📊 (05/12/2026) en 2027 : les stats de Noël 2026 ici
   if (JX_HISTO.etat === "" || (JX_HISTO.etat === "attente" && !JX_HISTO.h)) return tete + '<p class="jx-vide jx-arch-vide" data-jxb="att">⏳ Les archives arrivent…</p>';
   if (!JX_HISTO.h && JX_HISTO.etat === "echec") return tete + '<p class="jx-vide jx-arch-vide" data-jxb="err">📶 Les archives n\'ont pas pu se charger pour l\'instant. Reviens un peu plus tard.</p>';   // (relecture jeu-joueur) message neutre si le serveur ne répond pas
   const A = JX_HISTO.h ? JX_HISTO.h.archives : [];

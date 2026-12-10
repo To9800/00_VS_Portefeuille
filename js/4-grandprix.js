@@ -2102,6 +2102,8 @@ const BA_STYLE = {   // couleurs et police de chaque circuit (la bande-annonce p
   suzuka: ["#E2B93B", "#F4EAD2", "serif"], miami: ["#5CF2FF", "#E6D2FF", "sans"], montreal: ["#FFE81F", "#FFFFFF", "sans"], silverstone: ["#FF8A3D", "#F6D29A", "large"],
   spa: ["#FF2A2A", "#FFFFFF", "serif"], monza: ["#E5484D", "#F7CF55", "sans"], singapour: ["#FF8FB8", "#F7CF55", "serif"], interlagos: ["#C8102E", "#F4F1EA", "sans"], lasvegas: ["#3ED6E0", "#FFFFFF", "serif"] };
 let BA_OUVERTE = null;
+/* v22.86 (Théo, 10/12/2026 : « la bande-annonce des cartes, ça apporte pas grand-chose ») : plus jamais toute seule, aucun mois ; reste le bouton 🎬 du menu de la piste */
+const BA_AUTO = false;
 /* V16.70 · Trois plans, un seul message par plan (avis de Théo : « mettre en avant le nouveau circuit, la règle du mois, l'objet à trouver »).
    0-1,8 s LE CIRCUIT (la carte peinte en plein cadre, travelling + lueur qui balaie, le nom de l'univers en titre d'affiche) · 1,8-3,7 LA RÈGLE DU MOIS (carton de film muet)
    · 3,7-6,95 LE TRÉSOR (silhouette noire bordée de lumière, l'énigme ; l'objet ne s'éclaire qu'à moitié en fin de plan) · 6,95 les 5 feux · 8,2 « C'est parti ! » jusqu'à 9,0.
@@ -2278,11 +2280,11 @@ function brancherGP0(v, y) {
     if (SC) api.jouerScenario((SCL || SC).scen, d, finCourse, f); else api.jouer(mc.depart, mc.arrivee, d, finCourse, f); majPauseGP(); };
   const apresBA = () => { if (GP_INST && GP_INST.api === api && document.body.contains(GP_INST.boite) && !api.enCours()) jouer(false); };   // v22.18 : une course déjà partie (lancée pendant la bande-annonce) n'est jamais relancée   // v16.27 : piste reconstruite entre-temps : on ne lance rien
   if (GP_REJOUER && i > 0 && !et.avenir) { GP_REJOUER = false; setTimeout(jouer, 150); }
-  else if (!et.avenir && et.k && et.k > vu && i > 0) { api.placer(pDep); if (!BA_OUVERTE) setTimeout(() => ereApres(() => { if (!BA_OUVERTE) bandeAnnonce(y, i, apresBA); }, "ba"), 300); }   // v16.93 : ereApres = après la scène du premier million
+  else if (!et.avenir && et.k && et.k > vu && i > 0) { api.placer(pDep); if (!BA_OUVERTE) setTimeout(() => ereApres(() => { if (BA_OUVERTE) return; if (BA_AUTO) bandeAnnonce(y, i, apresBA); else apresBA(); }, "ba"), 300); }   // v16.93 : ereApres = après la scène du premier million
   else { const kBA = et.k || 0, cleBA = "versus.baVu." + y, baDue = et.avenir && kBA && kBA > +(stock.get(cleBA) || 0), cleDir = DR ? kGP + "|" + DR.dv.j : "";
     if (DR && !APERCU_RIDEAU && GP_DIRECT_VU !== cleDir && !api.enCours() && !(vueGP(ci) === "visite" && api.type === "3d")) { GP_DIRECT_VU = cleDir; api.placer(DR.dep);   // v20.47 : en arrivant, le peloton refait le mois jusqu'à aujourd'hui (une fois par jour et par visite)
-      if (baDue) { stock.set(cleBA, String(kBA)); setTimeout(() => ereApres(() => bandeAnnonce(y, i, apresBA), "ba"), 400); } else setTimeout(() => { if (GP_INST && GP_INST.api === api && !api.enCours()) jouer(false); }, 450); }
-    else { if (!api.enCours()) api.placer(pArr); if (baDue) { stock.set(cleBA, String(kBA)); setTimeout(() => ereApres(() => bandeAnnonce(y, i, null), "ba"), 400); } } }
+      if (baDue && BA_AUTO) { stock.set(cleBA, String(kBA)); setTimeout(() => ereApres(() => bandeAnnonce(y, i, apresBA), "ba"), 400); } else setTimeout(() => { if (GP_INST && GP_INST.api === api && !api.enCours()) jouer(false); }, 450); }
+    else { if (!api.enCours()) api.placer(pArr); if (baDue && BA_AUTO) { stock.set(cleBA, String(kBA)); setTimeout(() => ereApres(() => bandeAnnonce(y, i, null), "ba"), 400); } } }
   GP_REJOUER = false;
   if (DM && DM.lance) { DM.lance = false; setTimeout(() => jouerDemo(y, api, mc, ci), 250); }   // v20.52 : 🎬 la démo part une fois la piste montée
   const dm = v.querySelector("#gp-demo"); if (dm) dm.addEventListener("click", lancerDemo);

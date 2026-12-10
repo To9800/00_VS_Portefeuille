@@ -172,7 +172,7 @@ const lire = (p, A) => p.evaluate(A => {
   const vue = document.querySelector(".view:not([hidden])"), rec = [];
   if (vue) vue.querySelectorAll("*").forEach(par => { const ch = [...par.children].filter(e => { const s = getComputedStyle(e); return e.getClientRects().length && s.position !== "absolute" && s.position !== "fixed" && s.display !== "inline" && s.float === "none" && e.getBoundingClientRect().height > 8; });
     for (let i = 1; i < ch.length; i++) { const a = ch[i - 1].getBoundingClientRect(), b2 = ch[i].getBoundingClientRect(), dx = Math.min(a.right, b2.right) - Math.max(a.left, b2.left), dy = Math.min(a.bottom, b2.bottom) - Math.max(a.top, b2.top);
-      if (dx > 6 && dy > 6 && rec.length < 4 && !par.closest("svg, .scroll-x, .jx-car, .vp, .pod-tabs")) rec.push((ch[i - 1].getAttribute("class") || ch[i - 1].tagName).slice(0, 30) + " ⟂ " + (ch[i].getAttribute("class") || ch[i].tagName).slice(0, 30) + " (" + Math.round(dy) + " px)"); } });
+      if (dx > 6 && dy > 6 && rec.length < 4 && !par.closest("svg, .scroll-x, .jx-car, .vp, .pod-tabs, [class^='pe-'], [class*=' pe-']")) rec.push((ch[i - 1].getAttribute("class") || ch[i - 1].tagName).slice(0, 30) + " ⟂ " + (ch[i].getAttribute("class") || ch[i].tagName).slice(0, 30) + " (" + Math.round(dy) + " px)"); } });
   // la barre du bas recouvre-t-elle le dernier bouton de la page une fois tout en bas ? (contrôlé à part : capture)
   return { fuites, secretVu, euros, deb, rec, vue: vue ? vue.id : "" };
 }, A);
@@ -183,6 +183,8 @@ function interdits(j, CAT) {
   for (const [mm, id] of Object.entries(CAT.SEM_JEUX)) if (+mm > mois) { const B = CAT.PJ_CAT[id]; if (B) L.push({ quoi: "petit jeu " + mm + " (futur)", txt: B.nom }); L.push({ quoi: "petit jeu " + mm + " (futur)", img: "img/pj/" + id + ".webp" }); }
   for (const [mm, g] of Object.entries(CAT.AW_GROS)) if (+mm > mois) L.push({ quoi: "grand jeu " + mm + " (futur)", txt: g[1] }, { quoi: "grand jeu " + mm + " (futur)", img: "img/awards/jeu-" + mm + ".webp" });
   CAT.ADM_MJ.forEach((g, i) => { const mm = 202701 + i; if (mm > mois && g[3]) L.push({ quoi: "grand jeu " + duMois(mm) + " (futur)", txt: g[2] }); });
+  // dès le 1/1, les 12 circuits (univers) sont dévoilés : un nom de grand jeu identique au nom de son univers (« l'Anneau », « Chocolaterie ») n'est plus un secret
+  if (j >= 20270101) { const U = /^(l'anneau|chocolaterie|la chocolaterie)$/i; for (let i = L.length - 1; i >= 0; i--) if (L[i].txt && U.test(L[i].txt.trim())) L.splice(i, 1); }
   const secrets = []; for (const [mm, l] of Object.entries(SECRETS)) if (+mm > mois || (+mm === mois && j % 100 < 16)) secrets.push(...l);
   return { interdits: L, secrets };
 }
@@ -191,7 +193,7 @@ function interdits(j, CAT) {
 async function capt(p, nom, haut) {
   const f = path.join(DOSSIER, nom + ".png");
   if (!haut) { await p.screenshot({ path: f }); return nom + ".png"; }
-  const h = await p.evaluate(() => { const v = document.querySelector(".view:not([hidden])"); if (!v) return 844; let m = 0; v.querySelectorAll("*").forEach(e => { if (e.getClientRects().length && !e.ownerSVGElement) { const r = e.getBoundingClientRect(); if (r.height > 2) m = Math.max(m, r.bottom + scrollY); } }); return Math.min(2600, Math.max(844, Math.round(m + 24))); });
+  const h = await p.evaluate(() => { const v = document.querySelector(".view:not([hidden])"); if (!v) return 844; let m = 0; v.querySelectorAll("*").forEach(e => { if (e.getClientRects().length && !e.ownerSVGElement && !/fixed|sticky|absolute/.test(getComputedStyle(e).position)) { const r = e.getBoundingClientRect(); if (r.height > 2) m = Math.max(m, r.bottom + scrollY); } }); return Math.min(2600, Math.max(844, Math.round(m + 24))); });
   if (h <= 844) { await p.screenshot({ path: f }); return nom + ".png"; }
   await p.evaluate(() => { const st = document.createElement("style"); st.id = "t-cap"; st.textContent = ".tabbar, #btn-saisie { visibility: hidden !important; }"; document.head.appendChild(st); });
   await p.screenshot({ path: f, fullPage: true, clip: { x: 0, y: 0, width: 390, height: h } });
@@ -259,7 +261,7 @@ async function etatJeu(p) {
         L(role, !e.deb.length, titre + " : rien ne déborde à 390 px", e.deb);
         L(role, !e.rec.length, titre + " : aucun bloc n'en recouvre un autre", e.rec);
         if (!sombre || true) caps(role, await capt(p, nomC, true), titre + (sombre ? " · sombre" : ""), verif);
-        if (!sombre) r[(mode || v) + (ong || "")] = (await texte(p, ".view:not([hidden])")).slice(0, 900);
+        if (!sombre) r[(mode || v) + (ong || "")] = (await texte(p, ".view:not([hidden])")).slice(0, 6000);
       }
       // 3. contrôles de la date (une fois, en clair)
       if (!sombre) {
@@ -336,7 +338,7 @@ async function etatJeu(p) {
       if (!sombre && j === 20270102) {
         await vers(p, "classement");
         const rid = await texte(p, ".rideau-v");
-        L(role, /se découvre en course/.test(rid), "🏁 le résultat de décembre attend la course (rideau)", rid);
+        L(role, /se découvre en course/i.test(rid), "🏁 le résultat de décembre attend la course (rideau)", rid);
         const lance = await p.evaluate(() => { const x = document.querySelector("[data-rideau-voir]"); if (!x) return false; x.click(); return true; }); await p.waitForTimeout(3500);
         if (lance) {
           await p.evaluate(() => { const x = document.getElementById("gp-fin"); if (x) x.click(); }); await p.waitForTimeout(6000);

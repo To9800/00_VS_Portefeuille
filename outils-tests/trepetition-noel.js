@@ -313,7 +313,7 @@ async function etatJeu(p) {
           const li = await p.evaluate(nm => { const l = [...document.querySelectorAll("#v-trophees .sem-l > li")].find(x => x.innerText.includes(nm)); return l ? { cl: l.className, t: l.innerText.replace(/\s+/g, " "), btn: !!l.querySelector("button"), flou: [...l.querySelectorAll("img")].every(i => !!i.closest(".sem-flou")) } : null; }, pjNom);
           if (j < 20270108) L(role, li && /sem-avenir/.test(li.cl) && /🔒/.test(li.t) && !li.btn && li.flou, "🎲 « " + pjNom + " » : 🔒 ouvre le 8, image floutée, pas de bouton", li);
           else L(role, li && /sem-ouvert/.test(li.cl) && li.btn, "🎲 « " + pjNom + " » ouvert le 8 (▶ Jouer)", li);
-          const fouille = await texte(p, "#v-trophees .jxf-avenir, #v-trophees .jxf-ouvert:not(.jxf-grand)");
+          const fouille = await texte(p, "#v-trophees .jxf-avenir:not(.ph-jxf), #v-trophees .jxf-ouvert:not(.jxf-grand):not(.ph-jxf)");
           if (j < 20270116) L(role, /🔒/.test(fouille) && /16/.test(fouille), "🗝️ fouille de janvier : 🔒 ouvre le 16", fouille.slice(0, 200));
           else L(role, /Fouiller/.test(fouille) || /Fouiller/.test(jouer), "🗝️ fouille de janvier ouverte le 16", fouille.slice(0, 200));
         }

@@ -83,6 +83,14 @@ const optBea = debut => ({ debut, debutEp: debut ? "2026-04-30" : undefined,
   livrets: ["Livret A", "LDDS", "LEP"],
   mvts: [["2025-01-01", 0, 22000], ["2026-12-31", 0, 374, "int"], ["2025-01-01", 1, 12000], ["2026-12-31", 1, 204, "int"], ["2025-01-01", 2, 5000], ["2026-04-01", 2, 5000], ["2026-12-31", 2, 236.34, "int"]] });
 const BEA = profil(optBea()), BEA_P = profil(optBea("2026-04-15"));
+/* Chloé : seulement un PEA de 10 000 € au 31/12/2025, rien versé en 2026 (aucun livret : les livrets réglementés « virtuels » sont comparés) */
+const iPEA_C = lin([["2025-11-01", 100], ["2025-12-31", 100], ["2026-06-30", 96], ["2026-12-31", 105], ["2027-01-02", 105]]);
+const CHLOE = profil({ bourse: [{ k: "pea", nom: "PEA Chloé", regime: "PEA", indice: iPEA_C, flux: [["2025-11-01", 10000]] }], livrets: [], mvts: [] });
+/* 10 000 € toute l'année 2026 sur un Livret A / LDDS, au prorata des jours :
+   1,7 % × 31 j (janvier) + 1,5 % × 181 j (01/02 → 31/07) + 1,7 % × 153 j (01/08 → 31/12) = 5,843 %·j / 365 → 160,08 €, taux moyen 1,6008 % */
+const C_RA = 10000 * (0.017 * 31 + 0.015 * 181 + 0.017 * 153) / 365;
+/* LEP : 2,7 % × 31 j + 2,5 % × 334 j → 251,70 € */
+const C_LEP = 10000 * (0.027 * 31 + 0.025 * 334) / 365;
 
 /* ---------- attendus, calculés à la main (formules en clair) ---------- */
 const A = {};
@@ -145,7 +153,7 @@ async function capturer(p, nom) {
 }
 const calc = (p, M, Y) => p.evaluate(([M, Y]) => { const R = MoiRecap.calculer(M, Y); if (!R) return null;
   const e = R.envs.map(x => ({ id: x.id, nom: x.nom, v0: x.v0, v1: x.v1, verse: x.verse, gain: x.gain, pct: x.pct, baisse: x.baisse, taux: x.taux }));
-  const etsi = R.etsi.map(x => ({ src: x.src.id, l: x.lignes.map(l => ({ c: l.cible.id, fin: l.fin, ecart: l.ecart, pire: l.pire, baisse: l.baisse, plafond: l.plafond })) }));
+  const etsi = R.etsi.map(x => ({ src: x.src.id, l: x.lignes.map(l => ({ c: l.cible.id, fin: l.fin, ecart: l.ecart, tauxMoyen: l.tauxMoyen, pire: l.pire, baisse: l.baisse, plafond: l.plafond })) }));
   return { e, etsi, P: R.patrimoine, coup: R.dunCoup.map(x => ({ id: x.env.id, ecart: x.ecart, le: x.le, net: x.net })), immo: R.immo, partiel: R.partiel, debutSuivi: R.debutSuivi, conc: { m: R.conclusion.meilleur && R.conclusion.meilleur.id, b: R.conclusion.plusBas && R.conclusion.plusBas.id } }; }, [M, Y]);
 
 (async () => {
@@ -254,6 +262,32 @@ const calc = (p, M, Y) => p.evaluate(([M, Y]) => { const R = MoiRecap.calculer(M
     ok(!err.length, q + " · 0 erreur JS", err.slice(0, 3));
     await ctx.close();
   }
+  /* ===== Chloé : livrets réglementés virtuels ===== */
+  { const { ctx, p, err } = await ouvrir(b, CHLOE, "light");
+    const R = await calc(p, CHLOE, 2026), lig = ((R.etsi.find(x => x.src === "pea") || {}).l || []), ra = lig.find(x => x.c === "rA"), lep = lig.find(x => x.c === "rLEP");
+    ok(ra && proche(ra.fin, 10000 + C_RA, 0.01) && proche(ra.ecart, 10000 + C_RA - 10500, 0.05), "Chloé · 10 000 € sur un Livret A / LDDS toute l'année 2026 : +" + C_RA.toFixed(2) + " € d'intérêts (1,7 % × 31 j + 1,5 % × 181 j + 1,7 % × 153 j)", ra);
+    ok(ra && proche(ra.tauxMoyen, C_RA / 10000, 1e-6), "Chloé · taux moyen de l'année : " + (C_RA / 100).toFixed(4) + " %", ra && ra.tauxMoyen);
+    ok(lep && proche(lep.fin, 10000 + C_LEP, 0.01) && !lep.plafond, "Chloé · LEP : +" + C_LEP.toFixed(2) + " € (2,7 % × 31 j + 2,5 % × 334 j), 10 000 € = pile le plafond (pas « impossible »)", lep);
+    await p.evaluate(M => MoiRecap.ouvrir(M, 2026), CHLOE); await p.waitForTimeout(300);
+    const tout = await p.evaluate(() => document.querySelector(".rcp").textContent);
+    ok(/Si c'était sur un Livret A \/ LDDS \(taux réglementé\)/.test(tout) && /au taux officiel : 1,7\s%\spuis 1,5\s%\spuis 1,7\s%\sen 2026/.test(tout), "Chloé · carte « Si c'était sur un Livret A / LDDS (taux réglementé) », « au taux officiel : 1,7 % puis 1,5 % puis 1,7 % en 2026 »");
+    ok(/Si c'était sur un LEP \(taux réglementé\)/.test(tout) && /si tu y as droit \(selon tes revenus\)/.test(tout), "Chloé · carte LEP avec « si tu y as droit (selon tes revenus) »");
+    ok(/Taux moyen de l'année : 1,60\s%/.test(tout) && /un livret ne baisse jamais/.test(tout), "Chloé · « Taux moyen de l'année : 1,60 % » et « aucune baisse en chemin »");
+    ok(!/Taux connu jusqu'au/.test(tout), "Chloé · 2026 : taux sûrs, pas d'avertissement « à mettre à jour »");
+    const l1 = await largeur(p); ok(l1.l <= 390 && l1.hors === 0, "Chloé · rien ne déborde à 390 px", l1);
+    if (DOSSIER) { const h = await p.evaluate(() => Math.ceil(document.querySelector(".rcp-in").scrollHeight + 20)); await p.setViewportSize({ width: 390, height: h }); await p.waitForTimeout(200);
+      const box = await p.evaluate(() => { const l = [...document.querySelectorAll(".rcp-virt")].map(x => x.getBoundingClientRect()); return { x: 0, y: Math.min(...l.map(r => r.top)) - 8, width: 390, height: Math.max(...l.map(r => r.bottom)) - Math.min(...l.map(r => r.top)) + 16 }; });
+      await p.screenshot({ path: path.join(DOSSIER, "reglementes-light.png"), clip: box }); await p.setViewportSize({ width: 390, height: 844 }); }
+    // pas de doublon quand on possède le livret ; plafond dépassé
+    const RA = await calc(p, ALEX, 2026), RB = await calc(p, BEA, 2026), cA = RA.etsi.flatMap(x => x.l.map(l => l.c)), cB = RB.etsi.flatMap(x => x.l.map(l => l.c));
+    ok(!cA.includes("rA") && cA.includes("rLEP") && !cB.includes("rA") && !cB.includes("rLEP"), "Pas de doublon : Alex (a un Livret A) → seulement le LEP virtuel ; Bea (Livret A, LDDS, LEP) → aucun", { cA: [...new Set(cA)], cB: [...new Set(cB)] });
+    const leA = (RA.etsi.find(x => x.src === "pea") || { l: [] }).l.find(x => x.c === "rLEP");
+    ok(leA && leA.plafond === 10000, "Alex · PEA (≈ 28 000 €) sur un LEP : « Impossible en vrai : … limité à 10 000 € »", leA && leA.plafond);
+    const M5 = profil({ debut: "2025-03-01", bourse: [{ k: "pea", nom: "PEA Chloé", regime: "PEA", indice: iPEA_C, flux: [["2025-03-01", 10000]] }], livrets: [], mvts: [] });
+    const c5 = await p.evaluate(M => { const R = MoiRecap.calculer(M, 2025); return R ? R.etsi.flatMap(x => x.lignes.map(l => l.cible.id)) : ["aucun récap"]; }, M5);
+    ok(!c5.includes("rA") && !c5.includes("rLEP") && !c5.includes("aucun récap"), "Avant le 01/08/2025 (début du barème) : pas de cible réglementée, rien d'inventé");
+    ok(!err.length, "Chloé · 0 erreur JS", err.slice(0, 3));
+    await ctx.close(); }
   /* ===== Bea, année incomplète : la fiche le dit ===== */
   { const { ctx, p, err } = await ouvrir(b, BEA_P, "light");
     await p.evaluate(M => MoiRecap.ouvrir(M, 2026), BEA_P); await p.waitForTimeout(300);

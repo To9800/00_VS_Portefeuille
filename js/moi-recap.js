@@ -14,6 +14,32 @@
 "use strict";
 const JOUR = 864e5;
 /* plafonds de versement des livrets réglementés (2026) : une comparaison « sur ton LDDS » le rappelle si elle dépasse */
+/* LIVRETS RÉGLEMENTÉS « virtuels » (Théo, 10/12/2026) : seule exception voulue à « seulement ses propres enveloppes ».
+   Taux fixés par l'État (jamais un indice de marché), rejoués comme un livret : intérêts au prorata des jours, taux qui change selon la période.
+   Source : Journal officiel, arrêtés publiés le 28/01/2026 (taux au 01/02/2026) et le 29/07/2026 (taux au 01/08/2026) ;
+   le 1,7 % / 2,7 % d'avant le 01/02/2026 est en vigueur depuis le 01/08/2025 (avant : pas de cible, rien d'inventé).
+   ⚠ À COMPLÉTER chaque 1er février et 1er août : une ligne [date d'effet, taux] par livret, puis avancer TAUX_CONNUS_JUSQU. */
+const TAUX_CONNUS_JUSQU = "2027-01-31";   // date jusqu'à laquelle les taux ci-dessous sont sûrs (prochaine révision le 01/02/2027)
+const REGLEMENTES = [
+  { id: "rA", nom: "un Livret A / LDDS", re: /livret\s*a\b|\bldds?\b|d[ée]veloppement durable/i, plafond: 22950, note: "",
+    bareme: [["2025-08-01", 0.017], ["2026-02-01", 0.015], ["2026-08-01", 0.017]] },
+  { id: "rLEP", nom: "un LEP", re: /\blep\b|[ée]pargne populaire/i, plafond: 10000, note: "si tu y as droit (selon tes revenus)",
+    bareme: [["2025-08-01", 0.027], ["2026-02-01", 0.025]] }
+];
+const jourN = d => Math.round(Date.parse(d + "T12:00:00Z") / JOUR);
+/** intérêts d'un euro placé du lendemain de a jusqu'à b inclus, au taux du barème (null si une partie tombe avant le barème) */
+function interetBareme(L, a, b) {
+  const na = jourN(a), nb = jourN(b); if (nb <= na) return 0;
+  if (na + 1 < jourN(L[0][0])) return null;
+  let s = 0;
+  for (let i = 0; i < L.length; i++) {
+    const ns = jourN(L[i][0]), ne = i + 1 < L.length ? jourN(L[i + 1][0]) : Infinity;
+    const n = Math.min(nb, ne - 1) - Math.max(na + 1, ns) + 1; if (n > 0) s += n * L[i][1] / 365;
+  }
+  return s;
+}
+/** taux successifs sur une période : [0.017, 0.015, 0.017] */
+function tauxPeriode(L, a, b) { const out = []; L.forEach((x, i) => { const fin = i + 1 < L.length ? L[i + 1][0] : "9999"; if (x[0] <= b && fin > a && out[out.length - 1] !== x[1]) out.push(x[1]); }); return out; }
 const PLAFONDS = [[/livret\s*a\b/i, 22950], [/\bldds\b|\bldd\b|d[ée]veloppement durable/i, 12000], [/\blep\b|[ée]pargne populaire/i, 10000]];
 const num = v => typeof v === "number" && isFinite(v);
 const isoNum = n => { const s = String(n); return s.slice(0, 4) + "-" + s.slice(4, 6) + "-" + s.slice(6, 8); };
@@ -186,12 +212,14 @@ function simuler(src, tgt, dates, opts) {
   if (!ds.length) return null;
   let S = src.v0, K = src.v0, acc = 0, prev = t0, maxK = K;
   let pire = { e: Infinity, d: null }, haut = S, dHaut = t0, baisse = { eur: 0, du: null, au: null };
-  const rho = tgt.modele === "taux" ? (tgt.taux ? tgt.taux.rho : null) : null;
+  const rho = tgt.modele === "taux" ? (tgt.bareme ? 0 : tgt.taux ? tgt.taux.rho : null) : null;
   if (tgt.modele === "taux" && rho === null) return null;
+  let kj = 0;   // euros × jours (taux moyen d'une cible réglementée)
   for (const d of ds) {
     const F = flux.reduce((s, f) => s + (f.d > prev && f.d <= d ? f.m : 0), 0);
     if (tgt.modele === "taux") {
-      acc += K * rho * ecart(prev, d) / 365; K += F; maxK = Math.max(maxK, K);
+      const ip = tgt.bareme ? interetBareme(tgt.bareme, prev, d) : rho * ecart(prev, d) / 365; if (ip === null) return null;
+      acc += K * ip; kj += K * ecart(prev, d); K += F; maxK = Math.max(maxK, K);
       if (K < -1) return null;
       S = K + acc;
     } else {
@@ -208,7 +236,7 @@ function simuler(src, tgt, dates, opts) {
     haut += F; if (S >= haut) { haut = S; dHaut = d; } else if (S - haut < baisse.eur) baisse = { eur: S - haut, du: dHaut, au: d, pct: S / haut - 1 };
     prev = d;
   }
-  return { fin: S, reel: src.v1, ecart: S - src.v1, pire, baisse, maxK };
+  return { fin: S, reel: src.v1, ecart: S - src.v1, pire, baisse, maxK, tauxMoyen: tgt.bareme && kj > 0 ? acc / (kj / 365) : null };
 }
 
 function calendrier(envs) {
@@ -271,6 +299,10 @@ function calculer0(M, Y) {
     if (utilisable(L)) sources.push(L);
   }
   const cibles = envs.filter(e => e.fluxConnus && (e.modele === "taux" ? !!e.taux : e.pts.some(x => num(x.i))));
+  // livrets réglementés que la personne n'a PAS (si elle en a un, sa vraie enveloppe est déjà comparée : pas de doublon)
+  const sesLivrets = ep.envs.filter(e => e.livret).map(e => e.nom).concat(((M.ref || {}).enveloppes || []).filter(x => x.perimetre !== "Portefeuille").map(x => String(x.nom || "")));
+  REGLEMENTES.filter(r => !sesLivrets.some(n => r.re.test(n))).forEach(r => cibles.push({ id: r.id, nom: r.nom, modele: "taux", virtuel: true, famille: "reglemente",
+    bareme: r.bareme, plafond: r.plafond, note: r.note, fluxConnus: true, pts: [], flux: [] }));
   R.etsi = sources.map(src => {
     const lignes = cibles.filter(t => t !== src && !(src.id === "livrets" && t.livret) && !(src.id === "bourse" && t.famille === "bourse")).map(t => {
       const r = simuler(src, t, dates); if (!r) return null;
@@ -327,7 +359,7 @@ function annees(M, auj) {
    4. AFFICHAGE
    --------------------------------------------------------------- */
 const pctS = v => num(v) ? pct(v) : "—";
-function nomE(e) { return e.id === "bourse" || e.id === "livrets" ? e.nom : ton(e.nom); }
+function nomE(e) { return e.id === "bourse" || e.id === "livrets" || e.virtuel ? e.nom : ton(e.nom); }
 function Nom(e) { const t = nomE(e); return t.charAt(0).toUpperCase() + t.slice(1); }
 
 function htmlVolet1(R) {
@@ -362,11 +394,15 @@ const PIRE = (x, fin) => !x || !x.d ? "" : x.d >= fin && x.e < -0.5 ? '<span cla
 const BAISSE = x => x && x.eur < -0.5 ? '<span class="rcp-m">Plus forte baisse en chemin : <b class="down">' + eur(x.eur, 0, true) + "</b> (" + pct(x.pct) + ", du " + esc(jourL(x.du)) + " au " + esc(jourL(x.au)) + ")</span>" : '<span class="rcp-m">Aucune baisse en chemin</span>';
 function htmlLigneEtsi(l, src) {
   const t = l.cible, taux = t.modele === "taux";
-  return '<li class="rcp-e"><div class="rcp-eh"><span>Si c\'était sur ' + esc(nomE(t)) + '</span><b class="' + (l.plafond ? "rcp-gris" : cls(l.ecart)) + '">' + eur(l.ecart, 0, true) + "</b></div>" +
-    '<span class="rcp-sous">à la fin, par rapport à la réalité</span>' +
+  const an = src.d1.slice(0, 4), tp = t.virtuel ? tauxPeriode(t.bareme, src.d0, src.d1) : null;
+  const regl = t.virtuel ? '<span class="rcp-m rcp-off">au taux officiel : ' + tp.map(x => pct(x, 1, false)).join(" puis ") + " en " + an + (t.note ? " · " + esc(t.note) : "") + "</span>" +
+    (num(l.tauxMoyen) ? '<span class="rcp-m">Taux moyen de l\'année : <b>' + pct(l.tauxMoyen, 2, false) + "</b></span>" : "") +
+    (src.d1 > TAUX_CONNUS_JUSQU ? '<span class="rcp-m rcp-pl">Taux connu jusqu\'au ' + esc(jjmm(TAUX_CONNUS_JUSQU)) + " ; à mettre à jour.</span>" : "") : "";
+  return '<li class="rcp-e' + (t.virtuel ? " rcp-virt" : "") + '"><div class="rcp-eh"><span>Si c\'était sur ' + esc(nomE(t)) + (t.virtuel ? " (taux réglementé)" : "") + '</span><b class="' + (l.plafond ? "rcp-gris" : cls(l.ecart)) + '">' + eur(l.ecart, 0, true) + "</b></div>" +
+    '<span class="rcp-sous">à la fin, par rapport à la réalité</span>' + regl +
     (l.plafond ? '<span class="rcp-m rcp-pl">Impossible en vrai : ' + esc(nomE(t)) + " est limité à " + eur(l.plafond) + " de versements.</span>" : "") +
     '<span class="rcp-m">À la fin : ' + eur(l.fin) + " au lieu de " + eur(l.reel) + "</span>" + PIRE(l.pire, src.d1) +
-    (taux ? '<span class="rcp-m">Aucune baisse en chemin (' + (t.livret ? "un livret ne baisse jamais" : "un fonds en euros ne baisse pas") + ")</span>" : BAISSE(l.baisse)) + "</li>";
+    (taux ? '<span class="rcp-m">Aucune baisse en chemin (' + (t.livret || t.virtuel ? "un livret ne baisse jamais" : "un fonds en euros ne baisse pas") + ")</span>" : BAISSE(l.baisse)) + "</li>";
 }
 function htmlVolet3(R) {
   const blocs = R.etsi.map((x, j) => {

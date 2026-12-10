@@ -1648,7 +1648,7 @@ details.ex-bloc > summary .ex-niv small::after { content: " ▾"; } details.ex-b
 .art-verdict.o { background: rgba(242,179,58,.10); border-color: rgba(242,179,58,.35); } .art-verdict.v { background: rgba(61,220,151,.10); border-color: rgba(61,220,151,.35); } .art-verdict.r { background: rgba(255,107,107,.10); border-color: rgba(255,107,107,.35); }
 .art-si { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 12px; background: var(--panel-2); }
 .art-si p { margin: 0; font-size: 12.5px; color: var(--ink-2); } .art-si p small { display: block; font-size: 11px; color: var(--ink-3); }
-.art-si > div { text-align: right; flex: none; } .art-si b { font: 800 18px var(--f-num); color: var(--up); } .art-si > div small { display: block; color: var(--up); font: 600 11.5px var(--f-num); white-space: nowrap; }
+.art-si > div { text-align: right; flex: none; } .art-si b { font: 800 18px var(--f-num); color: var(--ink); } .art-si > div small { display: block; color: var(--ink-2); font: 600 11.5px var(--f-num); white-space: nowrap; } .art-si > div small.up { color: var(--up); } .art-si > div small.down { color: var(--down); }
 .art-d { margin-top: 10px; border: 1px solid var(--rule); border-radius: 12px; padding: 9px 12px; background: var(--panel-2); } .art-d summary { cursor: pointer; font-weight: 600; font-size: 13px; }
 .art-t { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 6px; } .art-t td, .art-t th { padding: 6px 3px; border-bottom: 1px solid var(--rule); text-align: right; white-space: nowrap; }
 .art-t th { color: var(--ink-3); font-weight: 600; font-size: 11px; } .art-t td:first-child, .art-t th:first-child { text-align: left; }
@@ -1670,7 +1670,7 @@ details.ex-bloc > summary .ex-niv small::after { content: " ▾"; } details.ex-b
 .art-val small:first-child { font-size: 11px; }
 .art-jm.hors { background: #6B3FD6; }
 .art-marges { display: grid; gap: 3px; margin-top: 9px; font-size: 12.5px; color: var(--ink-2); } .art-marges b { color: var(--ink); } .art-marges .g { font-size: 11px; color: var(--ink-3); font-family: var(--f-num); } .art-marges .g span { white-space: nowrap; }
-.art-si b.down { color: var(--down); }
+/* (v22.79) .art-si b reste neutre */
 .art-cmp { margin: 7px 2px 0; font-size: 12.5px; color: var(--ink-2); } .art-cmp b.up { color: var(--up); } .art-cmp b.down { color: var(--down); }
 .art-pq { margin: 8px 2px 0; font-size: 12.5px; color: var(--ink-2); } .art-pq summary { cursor: pointer; font-weight: 600; color: var(--accent); padding: 6px 0; } .art-pq ul { margin: 4px 0 0; padding-left: 18px; } .art-pq li { margin: 4px 0; line-height: 1.4; }
 .art-gris { margin: 6px 2px 0; font-size: 11.5px; color: var(--ink-3); line-height: 1.4; } .art-gris b { color: var(--ink-2); }

@@ -1007,7 +1007,11 @@ function etiquettesGP(api) {
   const D0 = 30, recouvre = (p, l) => l.find(q => Math.abs(q.x - p.x) < D0 && Math.abs(q.y - p.y) < D0);
   const arrivee = !roule && courseLongue() && !api.enCours() && !pos.some(p => p.cen);   // v22.18 : la grande course est arrivée (ou pas encore partie) : bulles rangées sans se recouvrir
   if (C.arr !== arrivee) { C.arr = arrivee; pi.classList.toggle("gc-arr", arrivee); }
-  if (arrivee) rangerBulles(pos, ordre, api.taille ? api.taille().w : 390, H);
+  /* 10/12 (Théo : « à droite du circuit, les têtes recouvrent les places 1 et 2 ») · carte 2D à l'arrêt (arrivée, voitures posées) : chaque tête se range
+     autour des pastilles de place sans jamais en recouvrir une ni une autre tête (les vrais rectangles des pastilles, api.pastille) ; pendant la course, elles suivent leur voiture comme avant */
+  const range2D = !roule && api.type === "2d" && !!api.pastille && !api.enCours() && !pos.some(p => p.cen);
+  if (C.r2d !== range2D) { C.r2d = range2D; pi.classList.toggle("p2-range", range2D); }
+  if (arrivee || range2D) rangerBulles(pos, ordre, api.taille ? api.taille().w : 390, H, api.pastille ? Object.keys(cur).map(n => api.pastille(n)).filter(Boolean) : null);
   else pos.sort((a, b) => b.y - a.y).forEach((p, i) => { const l = pos.slice(0, i), x0 = p.x, y0 = p.y, q = recouvre(p, l); if (!q) return;
     const c = (p.x >= q.x ? [1, -1] : [-1, 1]).flatMap(sx => [[sx, 0]]).concat([[p.x >= q.x ? 1 : -1, -1], [p.x >= q.x ? -1 : 1, -1], [0, -1]]).map(([dx, dy]) => ({ x: x0 + dx * D0, y: y0 + dy * D0 }));
     const ok = c.find(z => !recouvre(z, l)) || c[2]; p.x = ok.x; p.y = ok.y; });
@@ -1015,7 +1019,7 @@ function etiquettesGP(api) {
   pos.forEach(p => { const dec = !!p.dec; if (p.o.dec !== dec) { p.o.dec = dec; p.o.e.classList.toggle("dec", dec); } });
   pos.forEach(p => { const o = p.o, ex = p.x - p.x0, ey = p.y - p.y0, k = api.enCours() ? .22 : 1; o.dx = (o.dx || 0) + (ex - (o.dx || 0)) * k; o.dy = (o.dy || 0) + (ey - (o.dy || 0)) * k; p.x = p.x0 + o.dx; p.y = p.y0 + o.dy; });
   pos.forEach(p => { if (p.cen) { poser1(p.o, "", "translate3d(" + p.x.toFixed(0) + "px," + Math.min(p.y, H - 17).toFixed(0) + "px,0) translate(-50%,-50%)"); return; }
-    if (p.y < 44 && !C.plein && !arrivee) { poser1(p.o, "0", null); p.y = -99; return; } poser1(p.o, "", "translate3d(" + p.x.toFixed(0) + "px," + Math.min(p.y, H - 4).toFixed(0) + "px,0) translate(-50%,-100%)"); });
+    if (p.y < 44 && !C.plein && !arrivee && !range2D) { poser1(p.o, "0", null); p.y = -99; return; } poser1(p.o, "", "translate3d(" + p.x.toFixed(0) + "px," + Math.min(p.y, H - 4).toFixed(0) + "px,0) translate(-50%,-100%)"); });
   C.pops.forEach(o => { const p = pos.find(q => q.n === o.n); if (!p || p.y < 0) { poser1(o, "0", null); return; } poser1(o, "", "translate3d(" + p.x.toFixed(0) + "px," + (p.y - 36).toFixed(0) + "px,0) translate(-50%,-100%)"); });
   C.zones.forEach(o => { const zz = api.zones && api.zones[o.z], e = zz && api.ecranMonde((zz.s0 + zz.s1) / 2, 0, 5);
     if (!e || e.vis === false) { poser1(o, "0", null); return; } poser1(o, "", "translate3d(" + e.x.toFixed(0) + "px," + e.y.toFixed(0) + "px,0) translate(-50%,-50%)"); });
@@ -1032,7 +1036,8 @@ function etiquettesGP(api) {
 /** v22.18 (Théo, 05/12) · à l'arrivée de la grande course : chaque bulle (30 × 34 px, pointe en bas) trouve sa place, le 1er d'abord :
  *  juste au-dessus de sa voiture si c'est libre, sinon à côté, un cran plus haut ou sous la voiture ; jamais sur une autre bulle ni sur une voiture,
  *  toujours dans le cadre. Une bulle déplacée perd sa pointe (classe « dec »). p.x, p.y = bas-milieu de la bulle (ancre au-dessus de la voiture). */
-function rangerBulles(pos, ordre, W, H) {
+function rangerBulles(pos, ordre, W, H, pastilles) {
+  if (pastilles && pastilles.length) { rangerTetes2D(pos, ordre, W, H, pastilles); return; }
   const BW = 32, BH = 36, R = 12, voit = pos.map(p => ({ x: p.x0, y: p.y0 + 13 })), libres = [];
   const boite = (x, y) => ({ l: x - BW / 2, r: x + BW / 2, t: y - BH, b: y });
   const inter = (a, c) => Math.max(0, Math.min(a.r, c.r) - Math.max(a.l, c.l)) * Math.max(0, Math.min(a.b, c.b) - Math.max(a.t, c.t));
@@ -1044,6 +1049,25 @@ function rangerBulles(pos, ordre, W, H) {
       const cout = libres.reduce((s, q) => s + inter(bx, q), 0) * 4 + surVoit(bx, j) + k * 2 + Math.hypot(x - p.x0, y - p.y0) * .5;
       if (!mieux || cout < mieux.c) mieux = { c: cout, x, y, k }; });
     p.x = mieux.x; p.y = mieux.y; p.dec = Math.abs(p.x - p.x0) > 3 || p.y > p.y0 + 3 || p.y < p.y0 - 3; libres.push(boite(p.x, p.y)); });
+}
+/** 10/12 (Théo) · carte 2D : les têtes (bulle de 28 × 28 px + pointe de 4 px ; CSS .gp-piste.en2d .gp-t3 .av) se rangent une à une, le 1er d'abord,
+ *  sur une grille de places autour de leur voiture : jamais sur une pastille de place (numéro, halo, casque compris), jamais sur une autre tête,
+ *  toujours dans la carte ; la plus proche de sa voiture gagne. Une tête écartée perd sa pointe (classe « dec ») : sa couleur dit à qui elle est.
+ *  p.x, p.y = bas-milieu de la bulle. Seulement à l'arrêt (jamais à chaque image de la course). */
+function rangerTetes2D(pos, ordre, W, H, pastilles) {
+  const BW = 28, BH = 28, PT = 4, M = 2, prises = pastilles.map(v => ({ l: v.l - M, r: v.r + M, t: v.t - M, b: v.b + M }));
+  const boite = (x, y) => ({ l: x - BW / 2, r: x + BW / 2, t: y - BH, b: y + PT });   // la bulle (au-dessus de y) et sa pointe (en dessous)
+  const inter = (a, c) => Math.max(0, Math.min(a.r, c.r) - Math.max(a.l, c.l)) * Math.max(0, Math.min(a.b, c.b) - Math.max(a.t, c.t));
+  pos.slice().sort((a, c) => ordre.indexOf(a.n) - ordre.indexOf(c.n)).forEach(p => {
+    const v = pastilles.find(q => q.n === p.n), ax = v ? v.x : p.x0, ay = v ? v.t - PT - 1 : p.y0;   // l'ancre : juste au-dessus de sa pastille
+    let mieux = null;
+    for (let i = -5; i <= 5; i++) for (let j = -6; j <= 6; j++) {
+      const x = Math.max(BW / 2 + 2, Math.min(W - BW / 2 - 2, ax + j * (BW / 2 + 1))), y = Math.max(BH + 2, Math.min(H - PT - 2, ay + i * (BH / 2 + 2) + (i > 0 && v ? v.b - v.t + PT : 0))), bx = boite(x, y);
+      const gene = prises.reduce((s, q) => s + inter(bx, q), 0), cout = gene * 50 + Math.hypot(x - ax, (y - ay) * 1.2);
+      if (!mieux || cout < mieux.c) mieux = { c: cout, x, y };
+    }
+    p.x = mieux.x; p.y = mieux.y; p.dec = Math.abs(p.x - ax) > 3 || Math.abs(p.y - ay) > 3; const bx = boite(p.x, p.y); prises.push({ l: bx.l - M, r: bx.r + M, t: bx.t - M, b: bx.b + M });
+  });
 }
 /* ---------- 🗝️ V16.61 · Chasse au trésor : un objet caché par circuit dans la Visite 3D (vue hélico).
    Les emplacements ne sont pas dans l'appli : le serveur ne les donne qu'à partir du 1er du mois du circuit (saison 2027),

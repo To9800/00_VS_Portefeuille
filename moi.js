@@ -3057,9 +3057,15 @@ function htmlArtema() {
   let vente = "";
   if (E.valeur) {
     const s = E.ratio && p && !E.arrete ? issueArtema(E, E.ratio, E.ip) : null, ecart = s && s.montant !== null ? s.montant - E.valeur : null;
-    vente = "<h4>Si tu vendais aujourd'hui</h4><div class=\"art-si\"><p>Prix du relevé<small>" + (E.releve ? "relevé du " + frDate(E.releve) : "dernier relevé") + " · versé " + eur(E.verse) + "</small></p><div><b>≈ " + e10(E.valeur) + "</b><small class=\"" + sens(E.pv) + "\">" + eur(E.pv, 0, true) + " · " + pct(E.pvPct, 1) + "</small></div></div>" +
+    const pvB = E.verse ? E.valeur - E.verse : E.pv, pvPB = E.verse ? pvB / E.verse : E.pvPct;   // v22.76 (Théo) : mêmes plus-value et % que l'appli de la banque
+    vente = "<h4>Si tu vendais aujourd'hui</h4><div class=\"art-si\"><p>Valeur de ta ligne<small>" + (E.releve ? "point du " + frDate(E.releve) : "dernier point") + " · versé " + eur(E.verse) + "</small></p><div><b>" + eur(E.valeur, 2) + "</b><small class=\"" + sens(pvB) + "\">" + eur(pvB, 2, true) + " · " + pct(pvPB, 2) + "</small></div></div>" +
       (ecart !== null ? '<p class="art-cmp">Attendre le rendez-vous à ce niveau = <b class="' + (ecart >= 0 ? "up" : "down") + '">' + g10(ecart) + "</b> " + (ecart >= 0 ? "de plus" : "de moins") + ".</p>" : "") +
-      '<p class="art-gris">Prix de marché : il peut être sous ton versé même si l\'indice est au-dessus du départ ; vendre avant fait perdre la protection.</p>';
+      '<p class="art-gris">Prix de marché : il peut être sous ton versé même si l\'indice est au-dessus du départ ; vendre avant fait perdre la protection.</p>' +
+      '<details class="art-pq"><summary>Pourquoi ma ligne baisse plus que l\'indice ?</summary><ul>' +
+        "<li><b>Les frais de fabrication</b> : tu as payé environ 100 € la part, mais elle vaut un peu moins dès le départ (la marge de la banque).</li>" +
+        "<li><b>Le prix de revente du jour</b> : la valeur unitaire tient compte du temps qui reste jusqu'au rendez-vous, des taux et de l'agitation de la bourse, pas seulement de l'indice.</li>" +
+        "<li><b>Les frais du contrat (0,80 %/an)</b> : ils retirent un peu de parts chaque année.</li>" +
+        "<li>Ce qui décide du gain reste <b>l'indice face à son départ" + (E.ini ? " (" + ptsIdx(E.ini) + ")" : "") + "</b> le jour du rendez-vous. Si tu gardes jusque-là, l'écart du prix de revente disparaît.</li></ul></details>";
   }
   const tableau = '<table class="art-t"><tr><th>Si ça s\'arrête en</th><th>Gain</th><th>Tu récupères</th><th>Par an</th></tr>' +
     E.ech.map(e => '<tr class="' + (p && e.ev === p.ev ? "on" : "") + (e.ev < E.auj ? " passe" : "") + '"><td>' + moisAn(e.ev) + (e.fin ? " · fin" : "") + '</td><td class="up">+' + pc1(E.verse ? e.gain / E.verse : netArt(E.ech.indexOf(e))) + " %</td><td>" + e10(e.montant) + "</td><td>≈ " + pct(e.tra, 1, false) + "</td></tr>").join("") +
@@ -3068,12 +3074,13 @@ function htmlArtema() {
   const apres = !E.passe ? "" : '<div class="art-alerte">🎯 Le rendez-vous du ' + jourMois(E.passe.ev) + " est passé. " + (E.arrete ? "L'assureur placera l'argent sur un autre support vers le " + frDate(E.passe.pay) : "Si l'indice était au moins à son départ ce jour-là, Artema a été remboursé le " + frDate(E.passe.pay) + (E.ratio && E.dateAct && E.dateAct >= E.passe.ev ? "" : " (saisis le niveau de clôture du " + frDate(E.passe.ev).slice(0, 5) + " pour en avoir le cœur net)") + " et l'assureur a placé l'argent sur un autre support") + " : <b>choisis où le mettre</b> (Saisir › ordre).</div>";
   return '<div class="art"><button type="button" class="lien art-retour" data-m-aller="patrimoine">‹ Patrimoine</button>' + htmlAFaire("artema") +   // v16.87 : ce qui est dû sur Artema
     '<div class="art-carte"><div class="art-h"><div><b><span class="art-pt"></span>Artema Décembre 2026</b><small>Produit structuré · Natixis · jusqu\'en 2034 au plus</small></div>' +
-    '<div class="art-val"><small>versé</small><b>' + eur(E.verse) + "</b>" + (E.estime ? pastilleEstime(E) : "") + "</div></div>" +
+    (E.valeur && E.verse ? '<div class="art-val"><small>aujourd\'hui</small><b>' + eur(E.valeur, 2) + '</b><small class="' + sens(E.valeur - E.verse) + '">' + eur(E.valeur - E.verse, 2, true) + " · " + pct((E.valeur - E.verse) / E.verse, 2) + "</small><small>versé " + eur(E.verse) + "</small>"   // v22.76 (Théo) : comme l'appli de la banque
+      : '<div class="art-val"><small>versé</small><b>' + eur(E.verse) + "</b>") + (E.estime ? pastilleEstime(E) : "") + "</div></div>" +
     apres + '<div class="art-verdict ' + vc + vieux + '">' + vt + fraicheurArtema(E) + (E.estime ? '<small class="art-gris">' + pastilleEstime(E) + " ajoute ton ordre d'achat pour un calcul exact.</small>" : "") + "</div>" + bientot +
     (avantPhoto || !E.ini ? "" : "<h4>L'indice par rapport à son départ</h4><div class=\"art-jz" + vieux + "\">" + jaugeArtema(E.ratio, false, E) + "</div>") +
     '<h4>' + (avantPhoto ? "Photo de départ" : E.arrete ? "Versement" : "Prochain rendez-vous") + '</h4><div class="art-rdv"><div class="big">' + rbTxt + "<small>" + rbSous + "</small></div><p>" + rdvTxt + "</p></div>" + frise +
     vente +
-    '<div class="art-point"><span><b>Nouveau relevé ?</b><small>Juste la valeur d\'une part, lue dans l\'appli de ta banque.</small></span><button class="mini-btn" type="button" data-art-point>🎯 Point Artema</button></div>' +
+    '<div class="art-point"><span><b>Nouveau relevé ?</b><small>Juste la valeur unitaire, lue dans l\'appli de ta banque.</small></span><button class="mini-btn" type="button" data-art-point>🎯 Point Artema</button></div>' +
     "<h4>" + (E.ini ? "Niveau de l'indice" : "Niveau de départ") + "</h4>" + htmlSaisieArtema(E) +
     htmlSim(E) +
     "<h4>L'indice, saisie après saisie</h4>" + htmlCourbeArtema(E) +
@@ -5280,7 +5287,7 @@ function echeancesMoi() {
     const k = cleRappel(x.nom) || x.nom, d = x.prochaine && /^\d{4}-\d\d-\d\d/.test(x.prochaine) ? String(x.prochaine).slice(0, 10) : null, du = rappelDu(x);
     const point = aArtema() && POINT_ART.includes(k);
     if (!d && !du) return;
-    add({ d: d || auj, ico: point ? "🎯" : ICO_RAPPEL[k] || "◷", t: point ? "Point Artema" : nomCourtRappel(x), s: du ? (d && d < auj ? "en retard, prévu le " + frDate(d) : "à faire maintenant") : point ? "valeur d'une part (indice en décembre)" : "rappel de ton fichier", du, k: "r-" + k });
+    add({ d: d || auj, ico: point ? "🎯" : ICO_RAPPEL[k] || "◷", t: point ? "Point Artema" : nomCourtRappel(x), s: du ? (d && d < auj ? "en retard, prévu le " + frDate(d) : "à faire maintenant") : point ? "valeur unitaire (indice en décembre)" : "rappel de ton fichier", du, k: "r-" + k });
   });
   // relevé du Versus : chaque fin de mois
   { const auto = versusRelie() || !!dernierImportAuto(), n = new Date(), jr = typeof jourReleve === "function" ? jourReleve(n.getFullYear(), n.getMonth() + 1) : null;   // v17.99 (Théo) : relevé automatique → on le dit (Kévin garde « à saisir »)
@@ -8630,7 +8637,7 @@ function tachesAFaire(o) {
   const dus = rappelsFichier().filter(rappelDu), kk = x => cleRappel(x.nom) || x.nom, dIso = x => x.prochaine && /^\d{4}-/.test(x.prochaine) ? String(x.prochaine).slice(0, 10) : "";
   const pts = aArtema() ? dus.filter(x => POINT_ART.includes(cleRappel(x.nom))) : [];
   if (pts.length) { const d = pts.map(dIso).filter(Boolean).sort()[0] || "";
-    l.push({ k: pts.length > 1 ? "point" : kk(pts[0]), cles: pts.map(kk), titre: pts.length > 1 ? "Point Artema : part et indice (point annuel)" : cleRappel(pts[0].nom) === "releve" ? "Point Artema : valeur d'une part" : nomCourtRappel(pts[0]), date: d, quand: quand(d), ico: "🎯" }); }
+    l.push({ k: pts.length > 1 ? "point" : kk(pts[0]), cles: pts.map(kk), titre: pts.length > 1 ? "Point Artema : valeur unitaire et indice" : cleRappel(pts[0].nom) === "releve" ? "Point Artema : valeur unitaire" : nomCourtRappel(pts[0]), date: d, quand: quand(d), ico: "🎯" }); }
   dus.filter(x => !pts.includes(x)).forEach(x => { const k = kk(x), d = dIso(x); l.push({ k, cles: [k], titre: nomCourtRappel(x), date: d, quand: quand(d) }); });
   // v16.99 (Théo) : les 5 ans du PEA / les 8 ans d'une assurance-vie, annoncés 3 mois avant (jusqu'à 30 j après), « Compris » les range
   annivsFiscaux().filter(a => !annivVus()[a.k] && !reporte(a.k)).forEach(a => l.push({ k: a.k, cles: [a.k], titre: a.titre, date: "", quand: a.quand, ico: "🎂", anniv: a }));
@@ -8767,7 +8774,7 @@ function rendrePA() {
     '<h3 id="pa-titre">🎯 Point Artema <button class="icon-btn" type="button" id="pa-fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></h3>' +
     '<p class="pa-expl"><b>La valeur d\'une part</b> se lit dans l\'appli de ta banque (« valeur unitaire »). Moi la multiplie par tes parts.' + (PA.indice ? " <b>Le niveau de l\'indice</b> : une fois par an, en décembre." : "") + "</p>" +
     '<form id="pa-form" class="form" novalidate>' +
-      (env ? inp("pa-valeur", "💶 Valeur d'une part (€)", PA.valeur, partPA(E) ? saisieNombre(partPA(E), 2) : "ex. 97,84", esc(derV) + ". C'est le prix d'<b>une</b> part, pas le total de ta ligne.") : "") +
+      (env ? inp("pa-valeur", "💶 Valeur unitaire (€)", PA.valeur, partPA(E) ? saisieNombre(partPA(E), 2) : "ex. 97,84", esc(derV) + ". C'est la « valeur unitaire » de ta banque (le prix d'<b>une</b> part), pas le total ni le nombre de parts.") : "") +
       (PA.indice ? inp("pa-niveau", "📈 Niveau de l'indice (pts)" + (aujourdhuiISO().slice(5, 7) === "12" ? " · le point annuel" : " · facultatif"), PA.niveau, E.act ? saisieNombre(E.act, 2) : "ex. 1 234,56", esc(derN) + ' · <a class="lien" href="' + ARTEMA.lien + '" target="_blank" rel="noopener">↗ voir l\'indice</a>')
         : '<p class="pa-pied"><button class="lien" type="button" id="pa-indice">＋ Ajouter le niveau de l\'indice (facultatif)</button></p>') +
       '<div class="champ"><label for="pa-date">Date (aujourd\'hui, déjà remplie)</label><input id="pa-date" type="date" value="' + esc(PA.date) + '" max="' + aujourdhuiISO() + '"></div>' +
@@ -8789,7 +8796,7 @@ function analysePA() {
   out.v = v; out.n = n;
   if (v === null && n === null) { out.bloque = true; out.vide = true; }
   if (v !== null) {
-    if (isNaN(v) || v <= 0) { out.bloque = true; out.msg.push(["err", "Valeur illisible : écris la valeur d'une part (ex. 97,84)."]); }
+    if (isNaN(v) || v <= 0) { out.bloque = true; out.msg.push(["err", "Valeur illisible : écris la valeur unitaire (ex. 97,84)."]); }
     else {
       out.parts = E.partsA(/^\d{4}-\d\d-\d\d$/.test(PA.date || "") ? PA.date : aujourdhuiISO()); out.total = out.parts > 0 ? Math.round(v * out.parts * 100) / 100 : null;
       if (!out.total) { out.bloque = true; out.msg.push(["err", "Nombre de parts inconnu : passe par la saisie classique (➕) avec le total de ta ligne."]); }
@@ -8817,7 +8824,7 @@ function majPA() {
     (a.doute.virgule ? ' <button class="btn ghost" type="button" data-pa-mv="' + esc(a.doute.virgule) + '">Non, ' + esc(a.doute.virgule) + NB + "€</button>" : "") + "</div>";
   if (PA.forcer) al += '<div class="alerte warn">' + esc(PA.forcer) + "</div>";
   if (PA.erreur) al += '<div class="alerte err">' + esc(PA.erreur) + "</div>";
-  if (a.vide) al += '<p class="pa-vide">' + (PA.indice ? "Saisis la valeur d'une part, le niveau, ou les deux." : "Saisis la valeur d'une part.") + '</p>';
+  if (a.vide) al += '<p class="pa-vide">' + (PA.indice ? "Saisis la valeur unitaire, le niveau, ou les deux." : "Saisis la valeur unitaire.") + '</p>';
   $f("pa-alertes").innerHTML = al;
   $f("pa-alertes").querySelectorAll("[data-pa-mv]").forEach(b => b.addEventListener("click", () => { PA.valeur = b.dataset.paMv; $f("pa-valeur").value = PA.valeur; PA.arme = false; majPA(); }));
   const ph = $f("pa-phrase"), quoi = [];

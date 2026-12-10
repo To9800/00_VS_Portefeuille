@@ -2902,6 +2902,8 @@ function rebours(de, a) {
   return { y, m, j, total: Math.round(jours(de, a)) };
 }
 const pc1 = c => String(Math.round(c * 1000) / 10).replace(".", ",");
+/** v22.81 (Théo) : le niveau de l'indice en % de son départ, au dixième, sans jamais arrondir à 100 % quand il est dessous (ni l'inverse) */
+const pcIdx = r => { let v = Math.round(r * 1000) / 10; if (r < 1 && v >= 100) v = 99.9; if (r >= 1 && v < 100) v = 100; return String(v).replace(".", ","); };
 const MOIS_C = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 const moisAn = iso => MOIS_C[+iso.slice(5, 7) - 1] + " " + iso.slice(0, 4);
 const jourMois = iso => +iso.slice(8, 10) + (iso.slice(8, 10) === "01" ? "er" : "") + " " + ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"][+iso.slice(5, 7) - 1] + " " + iso.slice(0, 4);
@@ -2923,7 +2925,7 @@ function jaugeArtema(ratio, mini, E) {
   let m = "";
   if (ratio) {
     const pos = mini ? x(ratio) : Math.max(13, Math.min(87, x(ratio))), vrai = x(ratio);
-    m = '<div class="art-jm' + (ratio > 1.3 || ratio < .4 ? " hors" : "") + '" style="left:' + pos.toFixed(1) + '%">' + (ratio > 1.3 ? "▶ " : ratio < .4 ? "◀ " : "") + (mini ? "" : "📍 Tu es ici · ") + Math.round(ratio * 100) + " %</div>" +
+    m = '<div class="art-jm' + (ratio > 1.3 || ratio < .4 ? " hors" : "") + '" style="left:' + pos.toFixed(1) + '%">' + (ratio > 1.3 ? "▶ " : ratio < .4 ? "◀ " : "") + (mini ? "" : "📍 Tu es ici · ") + pcIdx(ratio) + " %</div>" +
       (mini ? "" : '<i class="art-ici" style="left:' + vrai.toFixed(1) + '%"></i>');   // v22.80 (Théo) : « vous êtes ici » bien visible sur la jauge
   }
   let marges = "";
@@ -2944,13 +2946,13 @@ function verdictArtema(E) {
   if (E.phase === "depart") return ["o", "📌 <b>Saisis le niveau de départ de l'indice</b> (valeur officielle publiée par Natixis après le 4 décembre) pour que la jauge et les rendez-vous s'affichent."];
   if (!E.ratio) return ["", "Saisis le niveau actuel de l'indice pour voir où il en est par rapport à son départ."];
   if (E.arrete) { const a = E.arrete;
-    return ["v", "🎉 <b>Artema s'est probablement arrêté le " + jourCourt(a.ev) + "</b> : l'indice était au moins à son départ (" + Math.round(E.ratio * 100) + NBS + "% le " + frDate(E.dateAct).slice(0, 5) + ")." +
+    return ["v", "🎉 <b>Artema s'est probablement arrêté le " + jourCourt(a.ev) + "</b> : l'indice était au moins à son départ (" + pcIdx(E.ratio) + NBS + "% le " + frDate(E.dateAct).slice(0, 5) + ")." +
       heroArtema("v", "versés vers le " + jourCourt(a.pay), a) + "<small>À vérifier sur ton relevé BPCE Vie. Si l'indice était sous son départ le " + jourCourt(a.ev, true) + ", rien ne s'est passé : prochain rendez-vous en " + (E.prochain ? moisAn(E.prochain.ev) : "—") + ".</small>"]; }
   if (!E.prochain) return ["", "🏁 <b>Artema est terminé.</b>"];
   // v16.85 · lendemain d'un rendez-vous sans niveau saisi ce jour-là : on attend la clôture au lieu de viser déjà le rendez-vous suivant
   if (E.passe && !E.arrete && (!E.dateAct || E.dateAct < E.passe.ev)) return ["o", "⏳ <b>Le rendez-vous du " + jourCourt(E.passe.ev) + " est passé.</b> Saisis le niveau de clôture de l'indice ce jour-là pour savoir si Artema s'est arrêté."];
   const r = E.ratio, s = issueArtema(E, r, E.ip), c = coulArt(r), auJour = E.auj === s.ev;
-  const tete = (c === "v" ? "🟢" : c === "o" ? "🟠" : "🔴") + " Indice à <b>" + Math.round(r * 100) + NBS + "%</b> de son départ";
+  const tete = (c === "v" ? "🟢" : c === "o" ? "🟠" : "🔴") + " Indice à <b>" + pcIdx(r) + NBS + "%</b> de son départ";
   let t = s.etat === "attente" ? tete + " → " + (auJour ? "au rendez-vous d'aujourd'hui" : "au rendez-vous du " + jourCourt(s.ev)) + ", à ce niveau : " + texteIssue(s) + "."
     : tete + (auJour ? ". <b>Si c'était aujourd'hui…</b>" : ". Au rendez-vous du " + jourCourt(s.ev) + ", à ce niveau :") +
       heroArtema(s.etat === "arret" ? "v" : s.etat === "capital" ? "o" : "r", s.etat === "arret" ? "Artema s'arrête, tu toucherais" : s.etat === "capital" ? "capital rendu (moins les frais)" : "perte égale à la baisse", s);
@@ -2975,7 +2977,7 @@ function lienArtema() {
   if (!aArtema()) return "";
   const E = etatArtema(), p = E.prochain, txt = E.phase === "attente" || E.phase === "photo" ? "photo de départ les 2–4 déc." : E.phase === "depart" ? "niveau de départ à saisir" : p ? "prochain rendez-vous : " + moisAn(p.ev) : "terminé";
   const X = r => (Math.max(0, Math.min(1, (r - .4) / .9)) * 96 + 2).toFixed(1);
-  const mini = E.ratio ? '<svg class="art-mini" viewBox="0 0 100 22" aria-label="Indice à ' + Math.round(E.ratio * 100) + ' % de son départ"><rect x="2" y="12" width="' + (X(.6) - 2) + '" height="6" rx="3" fill="#C8414E"/><rect x="' + X(.6) + '" y="12" width="' + (X(1) - X(.6)) + '" height="6" fill="#F2B33A"/><rect x="' + X(1) + '" y="12" width="' + (98 - X(1)) + '" height="6" rx="3" fill="#3DDC97"/><path d="M' + X(E.ratio) + ' 10l-3-5h6z" fill="currentColor"/><text x="' + X(E.ratio) + '" y="4.5" text-anchor="middle" font-size="7" font-weight="700" fill="currentColor">' + Math.round(E.ratio * 100) + ' %</text></svg>' : "";
+  const mini = E.ratio ? '<svg class="art-mini" viewBox="0 0 100 22" aria-label="Indice à ' + pcIdx(E.ratio) + ' % de son départ"><rect x="2" y="12" width="' + (X(.6) - 2) + '" height="6" rx="3" fill="#C8414E"/><rect x="' + X(.6) + '" y="12" width="' + (X(1) - X(.6)) + '" height="6" fill="#F2B33A"/><rect x="' + X(1) + '" y="12" width="' + (98 - X(1)) + '" height="6" rx="3" fill="#3DDC97"/><path d="M' + X(E.ratio) + ' 10l-3-5h6z" fill="currentColor"/><text x="' + X(E.ratio) + '" y="4.5" text-anchor="middle" font-size="7" font-weight="700" fill="currentColor">' + pcIdx(E.ratio) + ' %</text></svg>' : "";
   return '<button type="button" class="art-lien" data-m-aller="artema" style="--c:' + COUL_AV.artema + '"><span><b>🎯 Suivi du produit structuré Artema</b><small>' + esc(txt) + "</small></span>" + mini + '<em class="art-voir">Voir le détail ›</em></button>';   // v17.45 (Théo) : plus visible, on voit que ça s'ouvre
 }
 /* ---- ⑥ le simulateur « Et si ? » : un curseur, six rendez-vous, un seul calcul (issueArtema) ---- */

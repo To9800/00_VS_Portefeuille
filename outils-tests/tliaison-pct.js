@@ -102,6 +102,24 @@ for (const ind of [false, true]) {
   const f = fichier(H, "2026-10-30", "2026-11-30");
   ok(pres(f.pf.r, 0.05, 1e-6), "CTO à −50 % ignoré : Portefeuille du Versus (PEA + AV) = +5 %", f.pf.r);
 }
+/* ---------- nouveau pilote (Théo, 10/12/2026) : compte vide au dernier relevé, premier versement en cours de mois ---------- */
+// 30/11 : rien ; 10/12 : 100 € versés, le soir 100 € ; 31/12 : 105 € → le mois compte depuis le 10/12 : +5 %
+for (const ind of [false, true]) for (const tirets of [false, true]) {
+  const H = histo([["2026-11-24", 0, 0, 0, 0], ["2026-11-30", 0, 0, 0, 0], ["2026-12-10", 100, 0, 100, 0], ["2026-12-21", 102, 0, 0, 0], ["2026-12-31", 105, 0, 0, 0]], ind);
+  if (tirets) [1, 2].forEach(i => { for (let c = 1; c <= 10; c++) H[i][c] = "-"; });   // comme le vrai Sheet : « - » tant que le compte est vide
+  const f = fichier(H, "2026-11-30", "2026-12-31"), v = versus(H, "2026-11-30", "2026-12-31");
+  const q = "Nouveau pilote" + (ind ? " (indices du Sheet)" : "") + (tirets ? " (cases « - »)" : "");
+  ok(pres(f.pea.r, 0.05, 1e-6) && pres(f.pf.r, 0.05, 1e-6) && f.pea.actif && f.pea.verse === 1 && f.av.r === null && !f.av.actif, q + " · compte vide au 30/11, 100 € le 10/12, 105 € le 31/12 : le mois compte depuis le 10/12 → +5 % (AV vide : pas de %)", [f.pea.r, f.pf.r, f.av.r]);
+  ok(JSON.stringify(f) === JSON.stringify(v), q + " · le fichier et le Versus trouvent la même chose");
+}
+{ // versé le dernier jour seulement : pas de % (aucun soir de bourse après), jamais un faux chiffre
+  const H = histo([["2026-11-30", 0, 0, 0, 0], ["2026-12-31", 100, 0, 100, 0]], false), f = fichier(H, "2026-11-30", "2026-12-31");
+  ok(f.pea.r === null && f.pea.actif, "Nouveau pilote · versé le dernier jour : pas encore de % (le mois suivant comptera)", f.pea);
+}
+{ // un pilote déjà en course n'est pas touché : base = le soir du dernier relevé, même avec des soirs vides avant
+  const H = histo([["2026-11-30", 1000, 0, 0, 0], ["2026-12-10", 1100, 0, 0, 0], ["2026-12-31", 1210, 0, 0, 0]], false), f = fichier(H, "2026-11-30", "2026-12-31");
+  ok(pres(f.pea.r, 0.21, 1e-6), "Pilote déjà en course : inchangé (+21 % depuis le 30/11)", f.pea.r);
+}
 /* ---------- P3 · ce qui part au Versus : aucun euro ---------- */
 {
   const H = histo([["2026-10-30", 31000, 12000, 29000, 11500], ["2026-11-14", 32000, 12100, 400, 0], ["2026-11-30", 32800, 12150, 0, 0]], true);   // 1re photo : tous les versements passés

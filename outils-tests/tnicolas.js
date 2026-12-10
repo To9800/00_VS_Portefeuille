@@ -1,4 +1,5 @@
-/* Test v20.25 · 5e pilote et règle du « premier mois complet ».
+/* Test v20.25 puis v22.93 · 5e pilote : il entre en jeu DÈS SON PREMIER INVESTISSEMENT (Théo, 10/12/2026 ; avant : premier mois complet).
+   Son fichier calcule le % de ce premier mois à partir du jour investi (testé par outils-tests/tliaison-pct.js) : l'appli le prend tel quel.
    Lancer depuis la racine du dépôt, serveur local ouvert : python3 -m http.server 8771 &  puis  node outils-tests/tnicolas.js
    Aucune vraie donnée : le serveur Google est intercepté et renvoie des chiffres inventés. */
 const { chromium } = require("playwright");
@@ -7,7 +8,7 @@ const ligne = (k, val, r, verse) => [k, String(k).slice(0, 4) + "-" + String(k).
   [verse || 0, val, 0, r, 0].concat(Array(20).fill(0))];
 function joueur(nom, i, debut) {
   const l = []; for (let k of [202609, 202610, 202611, 202612, 202701]) { if (k < debut) continue;
-    const r = k === debut ? 0.30 : 0.01 * ((i + k) % 5) - 0.015;   // mois d'ouverture : +30 % (faux, pour voir s'il fausse le jeu)
+    const r = k === debut ? 0.012 : 0.01 * ((i + k) % 5) - 0.015;   // premier mois : % calculé depuis le jour investi
     l.push(ligne(k, 1000 + 100 * i, r, k === debut ? 1000 : 0)); } return { nom, rows: l };
 }
 function fausses(avecNicolas) {
@@ -25,7 +26,7 @@ async function mesurer(b, avecNicolas) {
   await p.clock.setFixedTime(new Date("2027-02-05T10:00:00"));
   await p.route("https://script.google.com/**", r => r.fulfill({ contentType: "application/json", body: JSON.stringify(fausses(avecNicolas)) }));
   await p.addInitScript(() => { localStorage.setItem("versus.cle", "cle-de-test"); localStorage.setItem("versus.q3dAffichette", "1"); localStorage.setItem("versus.tuto1", "1"); });
-  await p.goto("http://localhost:8771/index.html");
+  await p.goto("http://localhost:" + (process.env.PORT || 8771) + "/index.html");
   await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 });
   await p.waitForTimeout(1500);
   const m = await p.evaluate(() => {
@@ -41,13 +42,13 @@ async function mesurer(b, avecNicolas) {
   const b = await chromium.launch(), sans = await mesurer(b, false), avec = await mesurer(b, true); await b.close();
   const ko = [], ok = (c, t) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t); };
   ok(!sans.err.length && !avec.err.length, "0 erreur JS " + JSON.stringify(sans.err.concat(avec.err)));
-  ok(avec.m.dec && !avec.m.dec.du.includes("Nicolas") && !avec.m.dec.manquent.includes("Nicolas") && avec.m.dec.manquent.join() === "Kévin", "décembre (mois d'ouverture) : Nicolas ne compte pas et ne bloque pas le mois");
-  ok(JSON.stringify(avec.m.chauffePts) === JSON.stringify(sans.m.chauffePts), "tour de chauffe : mêmes points pour les 4 autres qu'avant son arrivée");
-  ok(avec.m.jan && avec.m.jan.complet && avec.m.jan.du.includes("Nicolas") && avec.m.jan.du.length === 5, "janvier (premier mois complet) : Nicolas entre au classement");
+  ok(avec.m.dec && avec.m.dec.du.includes("Nicolas") && avec.m.dec.manquent.join() === "Kévin", "décembre (premier investissement) : Nicolas compte dès ce mois-là ; seul Kévin (oubli) manque");
+  ok(avec.m.chauffe.includes("Nicolas") && typeof avec.m.chauffePts.Nicolas === "number", "tour de chauffe : Nicolas classé avec les autres " + JSON.stringify(avec.m.chauffePts));
+  ok(avec.m.jan && avec.m.jan.complet && avec.m.jan.du.includes("Nicolas") && avec.m.jan.du.length === 5, "janvier : Nicolas toujours au classement, à 5");
   ok(avec.m.janPts && Object.values(avec.m.janPts).sort((a, b) => b - a).join() === "5,3,2,1,0", "janvier à 5 : barème 2027 5·3·2·1·0 (Théo, 08/12/2026) " + JSON.stringify(avec.m.janPts));
   ok(avec.m.couleur === "var(--p4)" && avec.m.portrait, "couleur --p4 et portrait prêts");
   ok(avec.m.jan.du.includes("Kévin"), "relevé oublié en décembre : Kévin joue quand même janvier");
-  ok(avec.m.vicDec === 0 && !avec.m.duelDec, "mois d'ouverture hors victoires et duels");
+  ok(typeof avec.m.duelDec === "number" && avec.m.duelDec >= 1, "décembre compte aussi pour les duels (" + avec.m.duelDec + " mois)");
   ok(sans.m.bareme === "5·3·2·0", "barème affiché à 4 avant l'arrivée : " + sans.m.bareme);
   process.exit(ko.length ? 1 : 0);
 })();

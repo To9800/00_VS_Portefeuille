@@ -7,15 +7,12 @@
 /** Référence fixe de la saison (bonus, défis) : portefeuille total contre le S&P 500, quels que soient les filtres */
 function iRef() { const i = D.marche.indices.findIndex(n => /S&P\s*500/i.test(n)); return i < 0 ? 0 : i; }
 function rangTxt(n) { return n === 1 ? "1er" : n + "e"; }
-/** v20.25 (Théo, 24/11) · un pilote entre au jeu au PREMIER MOIS COMPLET : à partir du tour de chauffe, le mois ne compte pour lui
-    que s'il avait déjà une valeur positive à un relevé antérieur (un compte ouvert ou alimenté en cours de mois attend le mois suivant ;
-    un relevé oublié ne fait pas perdre le mois d'après).
-    Les mois d'avant décembre 2026 (historique, hors jeu) ne changent pas. */
-const DEBUT_MOIS_COMPLET = 202612;
+/** v22.93 (Théo, 10/12/2026 : Nicolas a investi le 10/12) · un nouveau pilote entre au jeu DÈS SON PREMIER INVESTISSEMENT :
+    son fichier calcule le % du mois à partir du premier soir où le compte a une valeur (versus/RelevesPct.js) ; un mois sans % ne compte pas.
+    (Avant, v20.25 : il attendait son premier mois complet.) */
 function rJeu(p, env, k) {
-  const s = serie(p, env), x = s.find(z => z.k === k && typeof z.r === "number"); if (!x) return null;
-  if (k >= DEBUT_MOIS_COMPLET && !s.some(z => z.k < k && z.val > 0)) return null;
-  return x.r;
+  const x = serie(p, env).find(z => z.k === k && typeof z.r === "number");
+  return x ? x.r : null;
 }
 /** La série d'un pilote telle que le jeu la voit : le mois d'ouverture n'a pas de rendement (victoires, duels, palmarès) */
 function serieJeu(p, env) { return serie(p, env).map(z => typeof z.r === "number" && rJeu(p, env, z.k) === null ? Object.assign({}, z, { r: null }) : z); }
@@ -58,7 +55,7 @@ function voilerPremierMoisPct(d) {
   ((d && d.personnes) || []).forEach(p => {
     if (!p.pct || !Array.isArray(p.rows)) return;
     const prem = p.rows.filter(r => Array.isArray(r[3]) && [1, 6, 11].some(i => typeof r[3][i] === "number" && r[3][i] > 0)).sort((a, b) => a[0] - b[0])[0];
-    if (prem && prem[4] === "pct") [3, 8, 13].forEach(i => { prem[3][i] = null; });
+    if (prem && prem[4] === "pct" && prem[0] < 202612) [3, 8, 13].forEach(i => { prem[3][i] = null; });   // v22.93 : seulement la ligne de départ d'avant le tour de chauffe ; depuis, le premier mois investi compte (Théo, 10/12/2026)
   });
 }
 /** v20.31 (Théo, 24/11) · Un relevé manquant ne bloque pas le mois plus de 7 jours après le jour du relevé (dernier jour ouvré) :

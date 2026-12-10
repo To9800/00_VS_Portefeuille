@@ -302,10 +302,17 @@ const calc = (p, M, Y) => p.evaluate(([M, Y]) => { const R = MoiRecap.calculer(M
     // v22.89 : aperçu de l'année en cours en décembre, pour l'admin
     ok(!/Aperçu récap/.test(await p.evaluate(M => MoiRecap.boutons(M), ALEX)), "20/12/2026 · joueur : pas de bouton d'aperçu");
     ok(/Aperçu récap 2026/.test(await p.evaluate(M => { D.session.role = "admin"; const h = MoiRecap.boutons(M); D.session.role = "perso"; return h; }, ALEX)), "20/12/2026 · admin : bouton « 👀 Aperçu récap 2026 » dans Mes bilans");
+    ok(await p.evaluate(M => { const n = D.session.nom, r = D.session.role; D.session.role = "perso"; D.session.nom = "Kévin"; const h = MoiRecap.boutons(M); D.session.nom = "Testeur"; const h2 = MoiRecap.boutons(M); D.session.nom = n; D.session.role = r; return /Aperçu récap 2026/.test(h) && !/Aperçu récap/.test(h2); }, ALEX), "20/12/2026 · Kévin voit aussi l'aperçu (Théo, 10/12/2026), un autre joueur non");
     await p.evaluate(M => MoiRecap.ouvrir(M, 2026), ALEX); await p.waitForTimeout(250);
     ok(/Aperçu : l'année n'est pas finie/.test(await p.evaluate(() => (document.querySelector(".rcp") || {}).textContent || "")), "20/12/2026 · l'aperçu s'ouvre et dit que l'année n'est pas finie");
     await capturer(p, "apercu-decembre"); await p.evaluate(() => MoiRecap.fermer());
     ok(!err.length, "20/12/2026 · 0 erreur JS", err.slice(0, 3));
+    await ctx.close(); }
+  /* ===== le 1er janvier : l'aperçu disparaît, le vrai récap prend sa place ===== */
+  { const { ctx, p, err } = await ouvrir(b, ALEX, "light", "2027-01-02T10:00:00");
+    const r = await p.evaluate(M => { const n = D.session.nom, ro = D.session.role, o = []; for (const [nom, role] of [["Kévin", "perso"], ["Théo", "admin"]]) { D.session.nom = nom; D.session.role = role; o.push(MoiRecap.boutons(M)); } D.session.nom = n; D.session.role = ro; return o; }, ALEX);
+    ok(r.every(h => !/Aperçu/.test(h) && /Mon récap 2026/.test(h)), "02/01/2027 · plus d'aperçu (Kévin, admin) : le vrai « 📒 Mon récap 2026 » à la place");
+    ok(!err.length, "02/01/2027 · 0 erreur JS", err.slice(0, 3));
     await ctx.close(); }
   /* ===== bouton retour du téléphone : ferme la fiche ===== */
   { const { ctx, p, err } = await ouvrir(b, BEA, "light");

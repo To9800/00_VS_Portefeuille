@@ -40,6 +40,14 @@ async function finirPartie(p) {
     await p.click(".sig-lien"); await p.waitForTimeout(300);
     const o = await p.evaluate(() => ({ ov: !!document.querySelector(".sig-ov"), n: document.querySelectorAll(".sig-chip").length, dis: document.querySelector(".sig-go").disabled, voile: !document.querySelector("#zt .avj-voile").hidden }));
     ok(o.ov && o.n === 6 && o.dis && o.voile, "toucher le lien ouvre le volet (6 cases, Envoyer grisé tant que rien n'est choisi) sans relancer la partie", o);
+    const fond = await p.evaluate(() => { const c = getComputedStyle(document.querySelector(".sig-f")).backgroundColor.match(/\d+/g).map(Number); return (c[0] + c[1] + c[2]) / 3; });
+    ok(schema === "light" ? fond > 180 : fond < 80, "le volet suit le thème " + (schema === "light" ? "clair (fond clair)" : "sombre (fond sombre)") + " · " + Math.round(fond), fond);
+    await p.keyboard.press("Escape"); await p.waitForTimeout(150);
+    const esc1 = await p.evaluate(() => ({ ov: !!document.querySelector(".sig-ov"), fin: !!document.querySelector("#zt .avj-voile.fin, #zt .avj-voile") }));
+    await p.click(".sig-lien"); await p.waitForTimeout(250);
+    const ret = await p.evaluate(() => { const r = fermerFenetreOuverte(); return { r, ov: !!document.querySelector(".sig-ov"), jeu: !!document.querySelector("#zt .avj-voile") }; });
+    await p.click(".sig-lien"); await p.waitForTimeout(250);
+    ok(!esc1.ov && esc1.fin && ret.r && !ret.ov && ret.jeu, "Échap, puis le bouton retour du téléphone, ferment le volet sans fermer le jeu derrière", { esc1, ret });
     await p.fill(".sig-mot", "ab"); const d1 = await p.evaluate(() => document.querySelector(".sig-go").disabled);
     await p.fill(".sig-mot", "le flocon doré ne compte pas"); const d2 = await p.evaluate(() => document.querySelector(".sig-go").disabled);
     ok(d1 && !d2, "✏️ zone libre : écrire quelques mots suffit (sans case), 2 lettres ne suffisent pas", { d1, d2 });

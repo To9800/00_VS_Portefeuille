@@ -5164,27 +5164,27 @@ html.ordi #reglages .regl.rg-bloc { padding: 16px 18px; }
 html.ordi #reglages .rg-an-b:hover { color: var(--accent-ink); }
 
 /* 🐞 « Un souci pendant la partie ? » (js/signaler.js, 10/12/2026) : discret sous le résultat, volet du bas */
-.sig-lien, .avj-voile .sig-lien { margin-top: 6px; background: none; border: 0; padding: 8px 6px; min-height: 36px; color: var(--muted, #9aa3b2); font: 500 13px/1.2 var(--f-text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.sig-merci { margin: 6px 0 0; font-size: 13px; color: var(--muted, #9aa3b2); }
+.sig-lien, .avj-voile .sig-lien { margin-top: 6px; background: none; border: 0; padding: 8px 6px; min-height: 36px; color: var(--ink-3); font: 500 13px/1.2 var(--f-text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.sig-merci { margin: 6px 0 0; font-size: 13px; color: var(--ink-3); }
 /* 10/12 : sous le résultat des grands jeux 2027, le lien prend la couleur du cadre du jeu (fond sombre ou parchemin), atténuée */
 .ver-carte .sig-lien, .ver-carte .sig-merci, .hib-msg .sig-lien, .hib-msg .sig-merci, .cq-msg .sig-lien, .cq-msg .sig-merci, .an-msg .sig-lien, .an-msg .sig-merci, .mt-msg .sig-lien, .mt-msg .sig-merci, .cr-msg .sig-lien, .cr-msg .sig-merci, .cf-msg .sig-lien, .cf-msg .sig-merci, .fu-msg .sig-lien, .fu-msg .sig-merci, .cho-msg .sig-lien, .cho-msg .sig-merci, .tr-msg .sig-lien, .tr-msg .sig-merci, .grp-msg .sig-lien, .grp-msg .sig-merci { color: inherit; opacity: .78; }
 .sig-ov { position: fixed; inset: 0; z-index: 9000; background: rgba(0,0,0,.5); display: flex; align-items: flex-end; justify-content: center; }
 /* 10/12 : un jeu ouvert en plein écran cache tout le reste de la page (body.ver-ouvert > *:not(.ver-ov) { display: none !important }, body.hib-ouvert…, body.sem-ouvert…) :
    le volet 🐞, posé dans body, reste toujours visible au-dessus du jeu (sélecteur plus fort que ces règles, même celle des Failles) */
 html body[class] > div.sig-ov.sig-ov.sig-ov.sig-ov { display: flex !important; visibility: visible !important; content-visibility: visible !important; }
-.sig-f { width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; background: var(--carte, #161b22); color: var(--txt, #e6edf3); border-radius: 20px 20px 0 0; padding: 14px 18px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 30px rgba(0,0,0,.35); text-align: left; }
-.sig-poi { width: 40px; height: 4px; border-radius: 2px; background: var(--ligne, #30363d); margin: 0 auto 12px; }
+.sig-f { width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; background: var(--bg); color: var(--ink); border-radius: 20px 20px 0 0; padding: 14px 18px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 30px rgba(0,0,0,.35); text-align: left; }
+.sig-poi { width: 40px; height: 4px; border-radius: 2px; background: var(--rule); margin: 0 auto 12px; }
 .sig-f h3 { margin: 0 0 4px; font-size: 18px; }
-.sig-f small { color: var(--muted, #9aa3b2); font-size: 13.5px; }
+.sig-f small { color: var(--ink-3); font-size: 13.5px; }
 .sig-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0 10px; }
-.sig-chip { text-align: left; min-height: 48px; padding: 10px; border-radius: 12px; border: 1.5px solid var(--ligne, #30363d); background: var(--fond2, rgba(127,127,127,.08)); color: inherit; font: 500 14.5px/1.25 var(--f-text); cursor: pointer; }
+.sig-chip { text-align: left; min-height: 48px; padding: 10px; border-radius: 12px; border: 1.5px solid var(--rule); background: var(--panel-2); color: inherit; font: 500 14.5px/1.25 var(--f-text); cursor: pointer; }
 .sig-chip[aria-pressed="true"] { border-color: #3b82f6; background: rgba(59,130,246,.16); }
-.sig-mot { width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px; border-radius: 10px; border: 1px solid var(--ligne, #30363d); background: transparent; color: inherit; font-size: 15px; }
+.sig-mot { width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px; border-radius: 10px; border: 1px solid var(--rule); background: transparent; color: inherit; font-size: 15px; }
 .sig-go { width: 100%; margin-top: 10px; min-height: 48px; }
 .sig-go:disabled { opacity: .5; }
-.sig-x { display: block; margin: 6px auto 0; background: none; border: 0; color: var(--muted, #9aa3b2); min-height: 40px; font-size: 14px; cursor: pointer; }
-.sig-ok .sig-x { color: #fff; }
-.sig-auto, .sig-msg { font-size: 12.5px; color: var(--muted, #9aa3b2); margin: 6px 2px 0; }
+.sig-x { display: block; margin: 6px auto 0; background: none; border: 0; color: var(--ink-3); min-height: 40px; font-size: 14px; cursor: pointer; }
+.sig-ok .sig-x { color: var(--ink-2); }
+.sig-auto, .sig-msg { font-size: 12.5px; color: var(--ink-3); margin: 6px 2px 0; }
 .sig-msg:empty { display: none; }
 .sig-ok { text-align: center; padding: 10px 0; } .sig-ok i { font-size: 40px; font-style: normal; } .sig-ok .btn { width: 100%; margin-top: 12px; min-height: 48px; }
 
@@ -5195,11 +5195,13 @@ html body[class] > div.sig-ov.sig-ov.sig-ov.sig-ov { display: flex !important; v
 .pt-quitter { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,.55); }
 .pt-q-c { width: 100%; max-width: 340px; background: var(--bg); color: var(--ink); border: 1px solid var(--rule); border-radius: 18px; padding: 18px; text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,.4); }
 .pt-q-c b { display: block; font-size: 18px; margin-bottom: 4px; }
-.pt-q-c p { margin: 0 0 12px; color: var(--muted, #9aa3b2); font-size: 14.5px; }
+.pt-q-c p { margin: 0 0 12px; color: var(--ink-3); font-size: 14.5px; }
 .pt-q-c .btn { display: block; width: 100%; min-height: 46px; margin-top: 8px; }
-.pt-q-x { margin-top: 6px; background: none; border: 0; min-height: 40px; color: var(--muted, #9aa3b2); font-size: 14px; text-decoration: underline; cursor: pointer; }
+.pt-q-x { margin-top: 6px; background: none; border: 0; min-height: 40px; color: var(--ink-3); font-size: 14px; text-decoration: underline; cursor: pointer; }
 .sig-l { display: block; margin: 4px 2px 6px; font-size: 14px; font-weight: 600; } .sig-l small { font-weight: 400; }
 textarea.sig-mot { resize: vertical; min-height: 64px; font: 400 15px/1.35 var(--f-text); }
+/* 10/12/2026 (relecture « joueur ») : le volet suit le thème clair/sombre ; « Envoyer à Théo » bien contrasté */
+.sig-go:not(:disabled) { color: #fff; background: #6A55E0; border-color: #6A55E0; }
 /* ✉️ Admin › Santé › Mes mails (10/12/2026) */
 .mails-adm { margin: 8px 0 14px; }
 .mails-l { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 10px; margin: 6px 0; border: 1px solid var(--rule); border-radius: 12px; cursor: pointer; }

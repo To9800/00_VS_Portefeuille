@@ -72,4 +72,4 @@ document.addEventListener("click", ev => {
   if (!b) return;
   ev.stopPropagation(); ev.preventDefault(); sigOuvrir(b);
 }, true);
-["pointerdown", "touchstart", "keydown", "keyup"].forEach(t => document.addEventListener(t, ev => { if (ev.target.closest && ev.target.closest(".sig-lien, .sig-ov")) ev.stopPropagation(); }, true));   // ni le jeu ni ses raccourcis clavier ne voient ces gestes
+["pointerdown", "touchstart", "keydown", "keyup"].forEach(t => document.addEventListener(t, ev => { if (ev.target.closest && ev.target.closest(".sig-lien, .sig-ov")) ev.stopPropagation(); if (t === "keydown" && ev.key === "Escape") { const o = document.querySelector(".sig-ov"); if (o) { ev.stopPropagation(); ev.preventDefault(); o.remove(); } } }, true));   // ⌨️ Échap ferme le volet (relecture « joueur », 10/12)   // ni le jeu ni ses raccourcis clavier ne voient ces gestes

@@ -45,7 +45,7 @@ async function page(b, theme, posts) {
     const af = await p.evaluate(() => (document.querySelector("#v-moi .m-afaire") || {}).innerText || "");
     ok(/Point Artema : valeur unitaire/.test(af), theme + " · le 1er du mois : une ligne « Point Artema : valeur d'une part »");
     await p.evaluate(() => document.querySelector("#v-moi [data-af-faire]").click()); await p.waitForTimeout(600);
-    ok(await p.locator("#pa-valeur").count() === 1 && await p.locator("#pa-niveau").count() === 0 && await p.locator("#pa-indice").count() === 1, theme + " · en janvier : champ « valeur d'une part », pas de champ indice (lien facultatif)");
+    ok(await p.locator("#pa-valeur").count() === 1 && await p.locator("#pa-niveau").count() === 1 && /facultatif/.test(await p.evaluate(() => document.querySelector("label[for=pa-niveau]").innerText)) && await p.locator("#m-pa a.pa-lien").count() === 1, theme + " · en janvier : valeur unitaire + case de l'indice facultative, avec le lien vers le site de l'indice");
     await p.fill("#pa-valeur", "15 513,90"); await p.waitForTimeout(200);
     ok(/total de ta ligne/.test(await p.evaluate(() => document.querySelector("#pa-alertes").innerText)) && await p.evaluate(() => document.getElementById("pa-envoyer").disabled), theme + " · un total tapé à la place d'une part : bloqué (impossible de l'enregistrer)");
     await p.fill("#pa-valeur", "97.84"); await p.waitForTimeout(200);
@@ -59,7 +59,7 @@ async function page(b, theme, posts) {
     CAS = "dec"; QUAND = "2027-12-02"; posts = []; ({ p, ctx, err } = await page(b, theme, posts));
     ok(/valeur unitaire et indice/.test(await p.evaluate(() => (document.querySelector("#v-moi .m-afaire") || {}).innerText || "")), theme + " · le 1er décembre : « Point Artema : part et indice »");
     await p.evaluate(() => document.querySelector("#v-moi [data-af-faire]").click()); await p.waitForTimeout(600);
-    ok(await p.locator("#pa-niveau").count() === 1, theme + " · en décembre : champ du niveau de l'indice");
+    ok(await p.locator("#pa-niveau").count() === 1 && /point annuel/.test(await p.evaluate(() => document.querySelector("label[for=pa-niveau]").innerText)), theme + " · en décembre : la case de l'indice est le point annuel");
     ok(!err.length, theme + " · 0 erreur JS (décembre) " + JSON.stringify(err)); await ctx.close();
     CAS = "jan"; QUAND = "2026-12-10"; SANS_INI = true; posts = []; ({ p, ctx, err } = await page(b, theme, posts));
     await p.waitForTimeout(800);

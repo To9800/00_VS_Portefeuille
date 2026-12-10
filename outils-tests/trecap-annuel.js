@@ -153,7 +153,7 @@ async function capturer(p, nom) {
 }
 const calc = (p, M, Y) => p.evaluate(([M, Y]) => { const R = MoiRecap.calculer(M, Y); if (!R) return null;
   const e = R.envs.map(x => ({ id: x.id, nom: x.nom, v0: x.v0, v1: x.v1, verse: x.verse, gain: x.gain, pct: x.pct, baisse: x.baisse, taux: x.taux }));
-  const etsi = R.etsi.map(x => ({ src: x.src.id, l: x.lignes.map(l => ({ c: l.cible.id, fin: l.fin, ecart: l.ecart, tauxMoyen: l.tauxMoyen, pire: l.pire, baisse: l.baisse, plafond: l.plafond })) }));
+  const etsi = R.etsi.map(x => ({ src: x.src.id, l: x.lignes.map(l => ({ c: l.cible.id, fin: l.fin, ecart: l.ecart, tauxMoyen: l.tauxMoyen, pire: l.pire, baisse: l.baisse, plafond: l.plafond, deja: l.deja })) }));
   return { e, etsi, P: R.patrimoine, coup: R.dunCoup.map(x => ({ id: x.env.id, ecart: x.ecart, le: x.le, net: x.net })), immo: R.immo, partiel: R.partiel, debutSuivi: R.debutSuivi, conc: { m: R.conclusion.meilleur && R.conclusion.meilleur.id, b: R.conclusion.plusBas && R.conclusion.plusBas.id } }; }, [M, Y]);
 
 (async () => {
@@ -244,7 +244,7 @@ const calc = (p, M, Y) => p.evaluate(([M, Y]) => { const R = MoiRecap.calculer(M
       ok(proche(E("pea").v1, Bv.peaV1) && proche(E("pea").pct, -0.04, 1e-6) && proche(E("pea").baisse.pct, -0.15, 1e-6), q + " · PEA : −4,0 % sur l'année, pire recul −15,0 % (100 → 85 le 15/05)", E("pea"));
       ok(proche(E("l1").taux.rho, 0.017, 1e-9) && proche(E("l2").taux.moyen, Bv.lepMoyen, 0.01), q + " · LDDS : taux réel 204/12 000 = 1,70 % ; LEP : argent moyen = (5 000 × 365 + 5 000 × 274) / 365", { ldds: E("l1").taux, lep: E("l2").taux });
       const pd = S("pea", "l1");
-      ok(pd && proche(pd.fin, Bv.pea2ldds) && pd.ecart > 0 && pd.baisse.eur === 0 && pd.plafond === 12000, q + " · Et si la bourse avait été sur le LDDS : " + Bv.pea2ldds.toFixed(0) + " € sûrs, sans les creux, avec le rappel du plafond (12 000 €)", pd);
+      ok(pd && proche(pd.fin, Bv.pea2ldds) && pd.ecart > 0 && pd.baisse.eur === 0 && pd.plafond === 12000 && pd.deja === 12000, q + " · Et si la bourse avait été sur le LDDS : " + Bv.pea2ldds.toFixed(0) + " € sûrs, sans les creux ; simulé quand même alors que le LDDS est déjà plein (12 000 € dessus) → « impossible en vrai »", pd);
       const lp = S("l1", "pea");
       ok(lp && lp.ecart < 0 && lp.pire.e < 0 && lp.baisse.eur < 0, q + " · Et si l'argent du LDDS avait suivi le PEA : moins à la fin, et un creux en chemin", lp);
       ok(!!S("livrets", "pea") && !S("livrets", "l0"), q + " · « tous tes livrets » ensemble face au PEA (jamais face à un livret)");
@@ -256,7 +256,7 @@ const calc = (p, M, Y) => p.evaluate(([M, Y]) => { const R = MoiRecap.calculer(M
     ok(await p.evaluate(() => /Ton récap 2026 est prêt/.test((document.querySelector("#v-moi .rcp-band") || {}).innerText || "")), q + " · bandeau présent");
     await nettoyer(p); await p.click("#v-moi [data-rcp-ouvrir]"); await p.waitForTimeout(400);
     const txt = await p.evaluate(() => document.querySelector(".rcp").innerText), tout = await p.evaluate(() => document.querySelector(".rcp").textContent);
-    ok(!/Ton immobilier/.test(txt) && /tous tes livrets/i.test(tout) && /Impossible en vrai : ton LDDS est limité à 12\s000\s€ de versements\./.test(tout), q + " · fiche : pas d'immobilier, « tous tes livrets », rappel du plafond");
+    ok(!/Ton immobilier/.test(txt) && /tous tes livrets/i.test(tout) && /Impossible en vrai : ton LDDS est limité à 12\s000\s€ de versements et il y avait déjà 12\s000\s€ dessus \(place libre : 0\s€\)\./.test(tout), q + " · fiche : pas d'immobilier, « tous tes livrets », rappel du plafond");
     const l1 = await largeur(p); ok(l1.l <= 390 && l1.hors === 0, q + " · fiche : rien ne déborde à 390 px", l1);
     await capturer(p, "bea-recap-" + theme);
     ok(!err.length, q + " · 0 erreur JS", err.slice(0, 3));

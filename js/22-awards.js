@@ -1,7 +1,7 @@
 /* ---------- v22.14 (Théo, 04/12/2026) · 🏆 LES VERSUS AWARDS 2027 ----------
    Le 10 décembre 2027 (Théo, 09/12/2026 : le 10, ni le 15 ni le 25 ; même format que le vote de Noël 2026, js/25-vote-noel.js) : une annonce, puis un vote en 3 temps (2 minutes) :
      🗺️ la plus belle carte 2D et 🌐 la plus belle carte 3D : un petit tournoi de duels (deux cartes, on touche la préférée ; 13 cartes = 12 duels),
-     🎮 le grand jeu de l'année : TON TOP 3 parmi les 12 grands jeux du mois (🥇 3 pts · 🥈 2 · 🥉 1), chacun avec son image (Théo, 04/12 : « seulement les gros mini-jeux,
+     🎮 le grand jeu de l'année : TON TOP 3 parmi les 11 grands jeux du mois (janvier → novembre : décembre 2027 n'en a pas) (🥇 3 pts · 🥈 2 · 🥉 1), chacun avec son image (Théo, 04/12 : « seulement les gros mini-jeux,
      avec des aperçus pour que les gens s'en rappellent »), puis 💬 un mot libre facultatif (lu par l'admin seul, sans nom).
    À l'arrivée, un podium 🥇🥈🥉 par catégorie (cartes 2D, cartes 3D, grands jeux).
    Ouvert du 10/12/2027 0 h au 31/12/2027 23 h 59 (heure de Paris, celle du serveur : aventNum ; 5 min de tolérance au serveur), on peut revoter (le dernier compte), anonyme.
@@ -37,11 +37,11 @@ function awAFaire() { try { return typeof D !== "undefined" && !!D && awVisible(
 function awImg(c, v) { return "img/awards/" + c + "-" + v + ".webp"; }
 function awNomCarte(c) { const G = GPS[c] || {}; return (G.drap ? G.drap + " " : "") + (G.ville || c); }
 function awQuand(c) { const i = CAL_GP.indexOf(c); return i < 0 ? "Chauffe · déc. 2026" : AW_MOIS[i] + " 2027"; }
-/** les 12 grands jeux du mois (un par mois, clé = le mois) : nom et image quand le jeu existe ; sinon « le grand jeu de <mois> » (à compléter quand il sera construit,
+/** les 11 grands jeux du mois (un par mois de janvier à novembre, clé = le mois ; décembre 2027 : les Failles, pas de grand jeu) : nom et image quand le jeu existe ; sinon « le grand jeu de <mois> » (à compléter quand il sera construit,
  *  avec son image img/awards/jeu-<mois>.webp faite par outils-tests/photos-awards.js). La même liste côté serveur : VS_AW_JEUX (Awards.js). */
 const AW_GROS = { 202701: ["🪱", "Chevaucher le ver"], 202702: ["🦉", "Le hibou postal"], 202703: ["🦩", "Le croquet de la Reine"], 202704: ["💍", "L'Anneau invisible"], 202705: ["🪨", "Les montagnes flottantes"], 202706: ["🚀", "L'assaut du croiseur"], 202707: ["🍳", "Le coup de feu"], 202708: ["🔦", "La fuite"], 202709: ["⛵", "La traversée"], 202710: ["🍬", "La chaîne à bonbons"], 202711: ["🪝", "Le grappin"] };
 const AW_MOIS_LONG = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
-function awJeux() { return Array.from({ length: 12 }, (_, i) => String(202701 + i)); }
+function awJeux() { return Array.from({ length: 11 }, (_, i) => String(202701 + i)); }   // janvier → novembre : décembre 2027 n'a pas de grand jeu (les Failles, Théo 05/12/2026)
 function awNomJeu(k) { const g = AW_GROS[k], i = Number(k) % 100 - 1; return g ? g[0] + " " + g[1] : "🎮 Le grand jeu de " + (AW_MOIS_LONG[i] || "?"); }
 function awImgJeu(k) { return AW_GROS[k] ? "img/awards/jeu-" + k + ".webp" : ""; }
 /** l'image d'un grand jeu (ou, s'il n'a pas encore d'image, une carte avec son icône) */
@@ -162,7 +162,7 @@ function awHtmlIntro() {
     "<h4>Les plus belles cartes de l'année, c'est vous qui choisissez</h4>" +
     '<ol class="aw-etapes"><li><span aria-hidden="true">🗺️</span><b>La plus belle carte 2D</b><small>12 duels rapides : touche la carte que tu préfères</small></li>' +
     '<li><span aria-hidden="true">🌐</span><b>La plus belle carte 3D</b><small>12 duels, vue d\'hélicoptère</small></li>' +
-    '<li><span aria-hidden="true">🎮</span><b>Le grand jeu de l\'année</b><small>ton top 3 parmi les 12 grands jeux du mois</small></li>' +
+    '<li><span aria-hidden="true">🎮</span><b>Le grand jeu de l\'année</b><small>ton top 3 parmi les 11 grands jeux du mois</small></li>' +
     '<li><span aria-hidden="true">💬</span><b>Un mot, si tu veux</b><small>ce que tu as préféré en ' + AW.annee + "</small></li></ol>" +
     '<p class="info">🤫 Anonyme : personne ne voit ton vote, seulement les totaux en %. ' + (AWV.apercu ? "Aperçu admin : rien n'est envoyé." : "Tu peux revoter jusqu'au 31 décembre (le dernier vote compte). Résultats le 1<sup>er</sup> janvier dans 🎮 Jeux › 📊 Stats, ou dès que " + awNbJoueurs() + " ont voté (le vote se ferme alors).") +
     (S && S.participants ? " " + S.participants + (S.participants > 1 ? " pilotes ont" : " pilote a") + " déjà voté." : "") + "</p>" +

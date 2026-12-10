@@ -674,7 +674,8 @@ function vsVerMoteur_() {
       (bat.length ? "<small>🏜️ Tu passes devant " + bat.map(esc2).join(", ") + "</small>" : "") +
       '<div class="ver-baron">' + window.VER_APRES(rec, true) + "</div>" +
       '<small class="ver-env">' + (apercu() ? "Aperçu : cette course n'est envoyée nulle part." : J.envoiTxt || "⏳ Envoi de ta course…") + "</small>" +
-      '<span class="ver-bts"><button type="button" class="ver-rejouer">↻ Rejouer</button><button type="button" class="ver-fermer">Fermer</button></span>');
+      '<span class="ver-bts"><button type="button" class="ver-rejouer">↻ Rejouer</button><button type="button" class="ver-fermer">Fermer</button></span>' +
+      (typeof sigLien === "function" && !apercu() ? sigLien("grand · ver", "🪱 Chevaucher le ver (grand jeu)") : ""));   // 🐞 10/12 (Théo) : « Un souci ? », discret, sous le résultat (js/signaler.js), jamais en aperçu admin
     J.carte.classList.add("fin");
     J.carte.querySelector(".ver-rejouer").addEventListener("click", () => { J.carte.classList.remove("fin"); demarrer(); });
     J.carte.querySelector(".ver-fermer").addEventListener("click", () => fermerVer());

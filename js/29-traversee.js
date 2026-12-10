@@ -664,7 +664,8 @@ function vsTrMoteur_() {
       "<span>💥 " + S.chocs + " choc" + (S.chocs > 1 ? "s" : "") + (S.esquives ? " · 👁️ " + S.esquives + " rocher" + (S.esquives > 1 ? "s" : "") + " du Cyclope esquivé" + (S.esquives > 1 ? "s" : "") : "") + (S.planches ? " · 🪵 " + S.planches + " épave" + (S.planches > 1 ? "s" : "") : "") + (n >= M.ITHAQUE ? " · 🏛️ Ithaque atteinte" : "") + "</span>" +
       "<span>" + (J.test ? "🧪 Partie de test (aperçu)" : record ? (ancien ? "🏆 Nouveau record ! (avant : " + iles(ancien) + ")" : "🏁 Ta première traversée") : "Record du mois : " + iles(ancien)) + "</span>" +
       '<small class="tr-env">' + (apercu ? "Aperçu : cette partie n'est envoyée nulle part." : "⏳ Envoi de ta partie…") + "</small>" +
-      '<span class="tr-bts"><button type="button" class="tr-rejouer">↻ Rejouer</button><button type="button" class="tr-fermer">Fermer</button></span>', 999, true);
+      '<span class="tr-bts"><button type="button" class="tr-rejouer">↻ Rejouer</button><button type="button" class="tr-fermer">Fermer</button></span>' +
+      (typeof sigLien === "function" && !apercu ? sigLien("grand · traversee", "⛵ La traversée (grand jeu)") : ""), 999, true);   // 🐞 10/12 (Théo) : « Un souci ? », discret, sous le résultat (js/signaler.js), jamais en aperçu admin
     J.msgFile = [];
     J.o.querySelector(".tr-rejouer").addEventListener("click", () => { message("", 0); demarrer(); });
     J.o.querySelector(".tr-fermer").addEventListener("click", () => fermerTraversee());

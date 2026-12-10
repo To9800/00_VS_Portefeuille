@@ -103,7 +103,7 @@ const lire = (p, A) => p.evaluate(A => {
   const deb = [...v.querySelectorAll("*")].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1) && !e.closest(".scroll-x, .jx-car, .pod-tabs, .jxf-mois, .sem-flou"); }).map(e => (e.className || e.tagName) + "").slice(0, 5)
       .concat(document.documentElement.scrollWidth > innerWidth + 1 ? ["la page défile de côté"] : []);
   const gr = c(".jx-mj .mj-carte") || c(".jxf-grand");
-  return { grand: gr, grandSim: !!v.querySelector(".jxf-grand"), petit, lignesPetit, fouille: c(".jxf-avenir, .jxf-ouvert:not(.jxf-grand)"), ap: c(".jxf-ap"), fuites, secretVu, accJeux, deb,
+  return { grand: gr, grandSim: !!v.querySelector(".jxf-grand"), petit, lignesPetit, fouille: c(".jxf-avenir:not(.ph-jxf), .jxf-ouvert:not(.jxf-grand):not(.ph-jxf)"), ap: c(".jxf-ap"), fuites, secretVu, accJeux, deb,
     bande: (document.querySelector("#simu-band:not([hidden])") || {}).innerText || "", outilsAdmin: !!document.getElementById("regl-adm") && !document.querySelector("#simu-band:not([hidden])") };
 }, A);
 

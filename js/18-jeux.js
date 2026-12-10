@@ -151,6 +151,7 @@ function jxHtmlJouer() {
   try {
     const j = jxJour(), mois = Math.floor(j / 100), F = jxFouilleDe(mois), sim = jxSimAdmin();
     let h = (typeof fpeHtml === "function" ? fpeHtml() : "") + (sim ? jxHtmlGrandSim(mois) + jxHtmlPetitSim() : "");   // 🌀 décembre 2027 : la carte des Failles en haut, à la place du grand jeu (js/34-failles-entree.js ; rien tant que FA_JOUEURS est false)
+    if (typeof photoCarte2027 === "function") h += photoCarte2027(mois, j);   // 📸 le concours photo du mois (10/12/2026 : du 8 au 15, vote dès le 16 ; js/photo.js)
     if (F && (sim || (typeof tresorsOuverts === "function" && tresorsOuverts()))) h += jxHtmlFouille(F, j);
     if (typeof coffreCarteJeux === "function") h += coffreCarteJeux(j);   // 🏆 le coffre de la Coupe (décembre 2027, js/28-coffre.js), juste sous la fouille
     if (typeof enqCarte2027 === "function" && mois >= 202701 && mois <= 202712) { h += enqCarte2027(mois, j); if (!sim && j >= mois * 100 + 16 && typeof enqCharger === "function") enqCharger(); }   // 🔎 l'enquête du mois (du 16 au dernier jour)

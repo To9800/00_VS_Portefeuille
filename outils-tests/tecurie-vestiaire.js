@@ -219,8 +219,11 @@ const deborde = p => p.evaluate(() => document.documentElement.scrollWidth > inn
       ok(gar.g && gar.objets === 0 && gar.nom && gar.voitures <= 2, "garage de Clément : sa voiture et son équipement, en lecture seule (rien à toucher) " + JSON.stringify(gar) + tag);
       // premier écran (janvier) : catégories et objets visibles ; ↩️ ; bouton retour du téléphone
       await ouvrirEcurie(p);
-      const pe = await p.evaluate(() => { const n = Math.min(...[...document.querySelectorAll(".onglet")].map(x => x.getBoundingClientRect().top)), c = document.querySelector(".ecu-cats").getBoundingClientRect(), it = document.querySelector(".etageres .it-w, .etageres .bdg-c, .etageres #ecu-num").getBoundingClientRect();
-        return { cats: Math.round(c.bottom), objet: Math.round(it.top), barre: Math.round(n), hasardDansCarte: !!document.querySelector(".showroom #ecu-hasard"), annuler: !!document.querySelector("#ecu-retour") }; });
+      // le bandeau « 🗳️ Le jeu de Noël préféré : les résultats » (du 1er au 7 janvier seulement, en haut du Podium) est mis de côté pour la mesure : c'est l'écurie du reste de l'année qui est vérifiée (sa hauteur est notée dans « vn »)
+      const pe = await p.evaluate(() => { const vn = document.querySelector("#v-trophees > .vn-zone"), hvn = vn ? Math.round(vn.getBoundingClientRect().height) : 0; if (vn) vn.style.display = "none";
+        try { return Object.assign(mesurePE(), { vn: hvn }); } finally { if (vn) vn.style.display = ""; }
+        function mesurePE() { const n = Math.min(...[...document.querySelectorAll(".onglet")].map(x => x.getBoundingClientRect().top)), c = document.querySelector(".ecu-cats").getBoundingClientRect(), it = document.querySelector(".etageres .it-w, .etageres .bdg-c, .etageres #ecu-num").getBoundingClientRect();
+        return { cats: Math.round(c.bottom), objet: Math.round(it.top), barre: Math.round(n), hasardDansCarte: !!document.querySelector(".showroom #ecu-hasard"), annuler: !!document.querySelector("#ecu-retour") }; } });
       await p.screenshot({ path: DOSSIER + "/premier-ecran" + suf + ".png" });
       const an = await p.evaluate(async () => { document.querySelector('[data-ecu-cat="numero"]').click(); await new Promise(r => setTimeout(r, 200)); const n = document.querySelector("#ecu-num"); n.value = "8"; n.dispatchEvent(new Event("change", { bubbles: true })); await new Promise(r => setTimeout(r, 300)); const b = document.querySelector("#ecu-retour"); return { txt: b && b.innerText }; });
       const rt = await p.evaluate(async () => { const att = ms => new Promise(r => setTimeout(r, ms));

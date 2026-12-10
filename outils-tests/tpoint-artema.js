@@ -47,7 +47,9 @@ async function page(b, theme, posts) {
     await p.evaluate(() => document.querySelector("#v-moi [data-af-faire]").click()); await p.waitForTimeout(600);
     ok(await p.locator("#pa-valeur").count() === 1 && await p.locator("#pa-niveau").count() === 0 && await p.locator("#pa-indice").count() === 1, theme + " · en janvier : champ « valeur d'une part », pas de champ indice (lien facultatif)");
     await p.fill("#pa-valeur", "15 513,90"); await p.waitForTimeout(200);
-    ok(/total de ta ligne/.test(await p.evaluate(() => document.querySelector("#pa-alertes").innerText)), theme + " · un total tapé à la place d'une part : avertissement");
+    ok(/total de ta ligne/.test(await p.evaluate(() => document.querySelector("#pa-alertes").innerText)) && await p.evaluate(() => document.getElementById("pa-envoyer").disabled), theme + " · un total tapé à la place d'une part : bloqué (impossible de l'enregistrer)");
+    await p.fill("#pa-valeur", "97.84"); await p.waitForTimeout(200);
+    ok(/97,84/.test(await p.evaluate(() => document.getElementById("pa-phrase").innerText)), theme + " · « 97.84 » avec un point : lu 97,84 €");
     await p.fill("#pa-valeur", "97,84"); await p.waitForTimeout(200);
     await p.evaluate(() => document.getElementById("pa-envoyer").click()); await p.waitForTimeout(900);
     const o = posts.find(x => x.action === "ordre"), parts = 10000 / (100 * (1 - 0.01 * 107 / 365)) * Math.pow(1 - 0.008, 136 / 365.25);

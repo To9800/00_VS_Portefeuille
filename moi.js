@@ -2850,7 +2850,7 @@ function etatArtema() {
   ordres.forEach(o => { parts += o[3] / prixAttente(o[0]); if (!debut || o[0] < debut) debut = o[0]; });
   const verse = row.investi || ordres.reduce((a, o) => a + o[3], 0);
   // pas d'ordre « Achat » : on estime à partir du plus ancien ordre Artema de TON fichier (sinon la date d'émission)
-  if (!parts && verse) { debut = tous.reduce((m, o) => !m || o[0] < m ? o[0] : m, null) || ARTEMA.emission; parts = verse / prixAttente(debut); estime = true; }
+  if (!parts && verse) { debut = tous.filter(o => o[1] !== "Relevé").reduce((m, o) => !m || o[0] < m ? o[0] : m, null) || ARTEMA.emission; parts = verse / prixAttente(debut); estime = true; }
   const partsA = d => parts * Math.pow(1 - ARTEMA.fgse, Math.max(0, jours(debut || auj, d)) / 365.25);
   const ini = +ar.initial || null, act = +ar.actuel || null, ratio = ini && act ? act / ini : null;
   const E = { row, ar, auj, parts, partsA, debut, estime, verse, ini, act, ratio, valeur: row.valeur || null, pv: row.pv, pvPct: row.pvPct };
@@ -8785,16 +8785,16 @@ function rendrePA() {
 }
 function analysePA() {
   const E = etatArtema(), out = { msg: [], bloque: false, doute: null };
-  const v = $f("pa-valeur") ? lireNombre(PA.valeur) : null, n = lireNombre(PA.niveau);
+  const v = $f("pa-valeur") && String(PA.valeur || "").trim() ? lireNombre(String(PA.valeur).replace(/\./g, ",")) : null, n = lireNombre(PA.niveau);
   out.v = v; out.n = n;
   if (v === null && n === null) { out.bloque = true; out.vide = true; }
   if (v !== null) {
-    if (millierDouteux(PA.valeur)) { out.doute = lectureMilliers(PA.valeur); out.bloque = true; }
-    else if (isNaN(v) || v <= 0) { out.bloque = true; out.msg.push(["err", "Valeur illisible : écris un montant en euros (ex. 15 850)."]); }
+    if (isNaN(v) || v <= 0) { out.bloque = true; out.msg.push(["err", "Valeur illisible : écris la valeur d'une part (ex. 97,84)."]); }
     else {
       out.parts = E.partsA(/^\d{4}-\d\d-\d\d$/.test(PA.date || "") ? PA.date : aujourdhuiISO()); out.total = out.parts > 0 ? Math.round(v * out.parts * 100) / 100 : null;
       if (!out.total) { out.bloque = true; out.msg.push(["err", "Nombre de parts inconnu : passe par la saisie classique (➕) avec le total de ta ligne."]); }
-      else if (v > 300) out.msg.push(["warn", "Ça ressemble au total de ta ligne : écris la valeur d'UNE part (vers 100 €, ex. 97,84)."]);
+      else if (v > 500) { out.bloque = true; out.msg.push(["err", "C'est le total de ta ligne : écris la valeur d'UNE part (vers 100 €, ex. 97,84)."]); }
+      else if (v > 200) out.msg.push(["warn", "Plus de 200 € la part : c'est bien la valeur d'UNE part ?"]);
       else if (v < 30) out.msg.push(["warn", "Moins de 30 € la part : faute de frappe ?"]);
     }
   }
@@ -8817,7 +8817,7 @@ function majPA() {
     (a.doute.virgule ? ' <button class="btn ghost" type="button" data-pa-mv="' + esc(a.doute.virgule) + '">Non, ' + esc(a.doute.virgule) + NB + "€</button>" : "") + "</div>";
   if (PA.forcer) al += '<div class="alerte warn">' + esc(PA.forcer) + "</div>";
   if (PA.erreur) al += '<div class="alerte err">' + esc(PA.erreur) + "</div>";
-  if (a.vide) al += '<p class="pa-vide">Saisis au moins la valeur ou le niveau.</p>';
+  if (a.vide) al += '<p class="pa-vide">' + (PA.indice ? "Saisis la valeur d'une part, le niveau, ou les deux." : "Saisis la valeur d'une part.") + '</p>';
   $f("pa-alertes").innerHTML = al;
   $f("pa-alertes").querySelectorAll("[data-pa-mv]").forEach(b => b.addEventListener("click", () => { PA.valeur = b.dataset.paMv; $f("pa-valeur").value = PA.valeur; PA.arme = false; majPA(); }));
   const ph = $f("pa-phrase"), quoi = [];
@@ -8867,7 +8867,7 @@ async function envoyerPA() {
   marquerFaits(faits);
   fermerPointArtema();
   if (window.SONS && SONS.succes && !probleme) SONS.succes();
-  toast(probleme || (faits.length > 1 ? "Point Artema enregistré : valeur et niveau." : faits[0] === "releve" ? "Valeur d'Artema enregistrée." : "Niveau de l'indice enregistré."));
+  toast(probleme || (faits.length > 1 ? "Point Artema enregistré : valeur et niveau." : faits[0] === "releve" ? "Point Artema enregistré : ta ligne est à jour." : "Niveau de l'indice enregistré."));
   artSim.v = null; signalerCloche(); if (vueMoi()) rendre(); charger(true);
 }
 /** en attendant la relecture du fichier : les rappels faits ne sont plus « à faire » */

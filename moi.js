@@ -5549,8 +5549,11 @@ function echeancesMoi() {
     const k = cleRappel(x.nom) || x.nom, d = x.prochaine && /^\d{4}-\d\d-\d\d/.test(x.prochaine) ? String(x.prochaine).slice(0, 10) : null, du = rappelDu(x);
     const point = aArtema() && POINT_ART.includes(k);
     if (!d && !du) return;
-    add({ d: d || auj, ico: point ? "🎯" : ICO_RAPPEL[k] || "◷", t: point ? (k === "artemaActuel" ? "Point annuel Artema" : "Point Artema") : nomCourtRappel(x), s: du ? (d && d < auj ? "en retard, prévu le " + frDate(d) : "à faire maintenant") : point ? (k === "artemaActuel" ? "point annuel : niveau de l'indice · chaque décembre" : "valeur d'une part et ta ligne, indice facultatif · tous les mois") : "rappel de ton fichier", du, k: "r-" + k });
+    add({ d: d || auj, ico: point ? "🎯" : ICO_RAPPEL[k] || "◷", t: point ? "Point Artema" : nomCourtRappel(x), s: du ? (d && d < auj ? "en retard, prévu le " + frDate(d) : "à faire maintenant") : point ? "valeur d'une part, ta ligne et l'indice · tous les mois" : "rappel de ton fichier", du, k: "r-" + k });
   });
+  // v22.92 (Théo) : le récap annuel revient chaque 1er janvier
+  { const n = new Date(), Y = n.getFullYear();
+    add({ d: (Y + 1) + "-01-01", ico: "📒", t: "Ton récap " + Y, s: "ton année en chiffres et tes « Et si ? » : en haut de Moi, puis dans Missions › Mes bilans", k: "recap", rrule: "FREQ=YEARLY" }); }
   // relevé du Versus : chaque fin de mois
   { const auto = versusRelie() || !!dernierImportAuto(), n = new Date(), jr = typeof jourReleve === "function" ? jourReleve(n.getFullYear(), n.getMonth() + 1) : null;   // v17.99 (Théo) : relevé automatique → on le dit (Kévin garde « à saisir »)
     add({ d: jr ? isoJour(jr) : finDuMois(n), ico: "🏁", t: "Relevé du mois pour le Versus", s: auto ? "automatique, vers 19 h (dernier jour ouvré) : rien à faire" : "à saisir dans le Versus en fin de mois", k: "versus", rrule: "FREQ=MONTHLY;BYMONTHDAY=-1" }); }
@@ -8735,7 +8738,7 @@ function dateRappel(txt) { const m = /(\d{2})\/(\d{2})\/(\d{4})\s*$/.exec(String
 function rappelsFichier() {
   const out = [];
   const sansArt = !aArtema();   // pas de support Artema (Devlin, Kévin…) : ses rappels de niveau d'indice n'ont pas lieu d'être
-  for (const r of ((M.parametres || {}).rappels || [])) { if (/^Mes actifs/.test(r.nom || "")) break; if (r.nom && !(sansArt && /^artema(Initial|Actuel)$/.test(cleRappel(r.nom)))) out.push(r); }
+  for (const r of ((M.parametres || {}).rappels || [])) { if (/^Mes actifs/.test(r.nom || "")) break; if (r.nom && !(sansArt && /^artema(Initial|Actuel)$/.test(cleRappel(r.nom))) && cleRappel(r.nom) !== "artemaActuel") out.push(r); }   // v22.92 (Théo) : plus de « point annuel » de l'indice : le Point Artema du mois a déjà la case de l'indice
   return out;
 }
 /* V15.2 · rappels : un bandeau dans Moi quand c'est dû, « Faire » (ouvre la bonne saisie) ou « Plus tard » (2 jours) */
@@ -8910,7 +8913,7 @@ function tachesAFaire(o) {
   const dus = rappelsFichier().filter(rappelDu), kk = x => cleRappel(x.nom) || x.nom, dIso = x => x.prochaine && /^\d{4}-/.test(x.prochaine) ? String(x.prochaine).slice(0, 10) : "";
   const pts = aArtema() ? dus.filter(x => POINT_ART.includes(cleRappel(x.nom))) : [];
   if (pts.length) { const d = pts.map(dIso).filter(Boolean).sort()[0] || "";
-    l.push({ k: pts.length > 1 ? "point" : kk(pts[0]), cles: pts.map(kk), titre: pts.length > 1 ? "Point Artema : valeur unitaire et indice" : cleRappel(pts[0].nom) === "releve" ? "Point Artema : valeur unitaire" : nomCourtRappel(pts[0]), date: d, quand: quand(d), ico: "🎯" }); }
+    l.push({ k: pts.length > 1 ? "point" : kk(pts[0]), cles: pts.map(kk), titre: pts.length > 1 ? "Point Artema : valeur unitaire et indice" : cleRappel(pts[0].nom) === "releve" ? (aujourdhuiISO().slice(5, 7) === "12" ? "Point Artema : valeur unitaire et indice" : "Point Artema : valeur unitaire") : nomCourtRappel(pts[0]), date: d, quand: quand(d), ico: "🎯" }); }
   dus.filter(x => !pts.includes(x)).forEach(x => { const k = kk(x), d = dIso(x); l.push({ k, cles: [k], titre: nomCourtRappel(x), date: d, quand: quand(d) }); });
   // v16.99 (Théo) : les 5 ans du PEA / les 8 ans d'une assurance-vie, annoncés 3 mois avant (jusqu'à 30 j après), « Compris » les range
   annivsFiscaux().filter(a => !annivVus()[a.k] && !reporte(a.k)).forEach(a => l.push({ k: a.k, cles: [a.k], titre: a.titre, date: "", quand: a.quand, ico: "🎂", anniv: a }));

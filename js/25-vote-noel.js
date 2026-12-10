@@ -5,7 +5,7 @@
    Du 25/12/2026 au 31/12/2026 (heure de Paris, celle du serveur : aventNum) : un bandeau « 🗳️ Vote pour ton jeu de Noël préféré » sous le calendrier (🎮 Jeux › Jouer)
    et dans le calendrier, une pastille sur 🎮 Jeux tant qu'on n'a pas voté ; « ✅ Tu as voté » ensuite. On peut revoter (le dernier vote compte). Anonyme.
    🏁 (Théo, 08/12) Si TOUS les joueurs ont voté avant le 31/12, le serveur le dit (complet) : le vote se ferme (plus de revote) et les résultats s'annoncent
-   tout de suite, une fois, comme la fouille. Sinon, dès le 1/1/2027 : podium 🥇🥈🥉 + classement en % dans 🎮 Jeux › 📊 Stats, une petite annonce (une fois, jusqu'au 7/1) et le bandeau des résultats jusqu'au 7/1.
+   tout de suite, une fois, comme la fouille. Sinon, dès le 1/1/2027 : podium 🥇🥈🥉 + classement en % dans 🎮 Jeux › 📊 Stats et le bandeau des résultats jusqu'au 7/1 (plus de petite annonce depuis la v22.85).
    Avant le 25/12 : rien pour les joueurs ; aperçu admin (Réglages › Aperçus), qui n'envoie rien.
    Images : img/noel/<jeu>.webp (le vrai dessin de chaque jeu, fait par outils-tests/photos-vote-noel.js ; 2 à 10 Ko ; 🧭 l'orientation : la carte 3D de Noël, 22 Ko).
    Serveur : action « voteNoel » (op « etat » : lecture ; op « voter »), versus/VoteNoel.js. Tests : outils-tests/tvote-noel.js, app_scripts/outils/tester-vote-noel.js */

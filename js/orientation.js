@@ -33,7 +33,7 @@ const ORI_EXEMPLE = { abudhabi: [[180, 1.5, 300], [400, 1.5, 215], [560, 1.5, 33
 const ORI_BALISE_SVG = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-8 -8H8V8H-8Z" fill="#FFFFFF" stroke="#7A2E05" stroke-width="1.2"/><path d="M-8 -8L8 8V-8Z" fill="#FF6A13"/><path d="M-8 -8H8V8H-8Z" fill="none" stroke="#7A2E05" stroke-width="1.2"/></svg>';
 /** « voici une balise » : le dessin, le numéro qui apparaît tout près, et comment incliner la vue */
 function oriVoici() { return '<div class="ori-voici"><span class="ori-voici-b">' + ORI_BALISE_SVG + '<i>3</i></span><p><b>Voici une balise</b> : un petit carré blanc et orange. Son numéro apparaît au-dessus quand tu es tout près. ' +
-  'Pour voir de côté : zoome (la vue se penche toute seule), ou glisse deux doigts ensemble vers le haut ou le bas.</p></div>'; }
+  'Pour voir de côté : zoome (la vue se penche toute seule), touche les flèches ▲ ▼ à côté du joystick, ou glisse deux doigts ensemble vers le haut ou le bas.</p></div>'; }
 let ORI = null;   // la course en cours : { jeu, circuit, b: [[x,y,z]…], k (prochaine, 0 = n°1), passes: [s…], t0 (ms, horloge de l'appareil), jeton, essai, fin, vus: [] }
 
 /** 09/12 (Théo) : un temps affiché (classement, case, arrivée) uniquement à la seconde, même à égalité de seconde

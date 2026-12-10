@@ -45,6 +45,10 @@ const ECH_CHANTIERS = [
   ["à faire",  "à valider", "🔌", "Branchement 2028",                         "la saison 2028 dans l'appli et le serveur", "ch-branchement-2028"],
   ["à faire",  "à valider", "🎞️", "Diapo du 1er janvier",                    "", "ch-diapo"],
   ["à faire",  "à valider", "🧹", "Petits restes",                            "", "ch-restes"],
+  ["fait",     "à valider", "🧭", "Course d'orientation : balise montrée, vue de côté (flèches ▲ ▼)", "10/12/2026, retours de Nico", "ch-ori-vue"],
+  ["fait",     "à valider", "🆕", "Nico classé dès son premier investissement",  "10/12/2026 : tour de chauffe compris", "ch-nico-premier"],
+  ["fait",     "à valider", "🔎", "Enquêtes 2027 : 3 questions, plus de faux « manque »", "10/12/2026", "ch-enquete-3q"],
+  ["à faire",  "à valider", "💻", "Jeux 2027 vérifiés un par un sur ordinateur", "souris et clavier, grand écran", "ch-jeux-ordi"],
   ["fait",     "à valider", "🗂️", "Admin rangé par thème + échéancier + vrai joueur", "09/12/2026", "ch-admin-range"],
   ["fait",     "à valider", "🗺️", "Cartes 2029 et 2030",                     "à regarder dans 🗺️ 2028-2030", "ch-cartes-2029-2030"],
   ["idée",     "à valider", "🧩", "Puzzle caché",                             "une idée, rien de construit", "ch-puzzle"]

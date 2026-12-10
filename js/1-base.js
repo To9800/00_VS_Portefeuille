@@ -216,7 +216,7 @@ async function charger(frais) {
    prend SA partie comme si sa réponse était arrivée seule (depuisDemarrage), une seule fois, dans la minute.
    Repli : ancien serveur (« Action inconnue »), réseau coupé, partie en erreur ou absente → l'appel séparé d'avant, rien ne change.
    Simulation (date simulée, vue joueur) : jamais (tout reste comme avant). Rafraîchissements et envois : inchangés (appels séparés). */
-const DEM_NOMS = ["data", "tresors", "tickets", "avent", "mj", "ver", "semaine"], DEM_VIE = 60000, DEM_NON = "versus.demNon";
+const DEM_NOMS = ["data", "tresors", "tickets", "avent", "mj", "ver", "semaine", "voteNoel"], DEM_VIE = 60000, DEM_NON = "versus.demNon";   // (10/12/2026, répétition) + « voteNoel » (serveur V183 ; un serveur d'avant l'ignore : appel séparé comme avant)
 /** la grande question est-elle à poser ? (pas en simulation ; pas à un ancien serveur qui l'a refusée il y a moins de 6 h) */
 function demarrageAPoser() { if (simulation()) return false; const n = Number(stock.get(DEM_NON)) || 0; return !(n > 0 && Date.now() - n < 6 * 3600e3 && Date.now() >= n); }
 let DEM_ESSAYE = false, DEM_ATTENTE = null, DEM_PARTS = null, DEM_T = 0;
@@ -731,7 +731,12 @@ function rendreClassement() {
   let bref = "";
   if (duMois.length && !(verdict && (verdict.complet || verdict.voile))) bref += "<b>" + esc(moisLong(der)) + "</b> : meilleur mois pour <b>" + esc(duMois[0].nom) + "</b> (" + pct(duMois[0].r) + ")" + (duMois.length > 1 ? ", plus dur pour <b>" + esc(duMois[duMois.length - 1].nom) + "</b> (" + pct(duMois[duMois.length - 1].r) + ")" : "") + (ok(iDer) ? ", " + esc(D.marche.indices[i1]) + " " + pct(iDer) : "") + ". ";
   if (enSerie) bref += "<b>" + esc(enSerie[0]) + "</b> enchaîne " + enSerie[1].serie + " victoires mensuelles d'affilée. ";
-  if (leader) bref += "Sur la période, <b>" + esc(leader.nom) + "</b> mène avec " + pct(leader.twr) + (battent.length ? ", " + battent.map(esc).join(" et ") + (battent.length > 1 ? " battent " : " bat ") + esc(D.marche.indices[i1]) + " à mois égaux." : " ; personne ne bat " + esc(D.marche.indices[i1]) + " à mois égaux.");
+  if (leader) {   // (10/12/2026, répétition) « Kévin, Clément et Nicolas battent le S&P 500 » ; le meneur n'est jamais nommé deux fois
+    const idx = "le " + esc(D.marche.indices[i1]), liste = l => l.length > 1 ? l.slice(0, -1).join(", ") + " et " + l[l.length - 1] : l[0] || "";
+    const autres = battent.filter(n => n !== leader.nom).map(esc), lui = battent.indexOf(leader.nom) >= 0;
+    bref += "Sur la période, <b>" + esc(leader.nom) + "</b> mène avec " + pct(leader.twr) + (lui ? " et bat " + idx + " à mois égaux" + (autres.length ? ", comme " + liste(autres) : "") + "."
+      : autres.length ? " ; " + liste(autres) + (autres.length > 1 ? " battent " : " bat ") + idx + " à mois égaux." : " ; personne ne bat " + idx + " à mois égaux.");
+  }
 
   // V15.4 · Classement plus punchy (visible à partir du 21/11/2026) : podium du mois, flèches de place, mini-courbes
   const punchy = typeof podiumCache !== "function" || !podiumCache();

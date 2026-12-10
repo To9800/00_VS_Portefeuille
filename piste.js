@@ -14155,6 +14155,12 @@
         let d = v.gs, R = R0, X = cx + v.nx * d * R, Y = cy + v.nz * d * R; if (!dedans(X, Y)) { d = -d; R = R0 + 40; X = cx + v.nx * d * R; Y = cy + v.nz * d * R; }
         return { x: X, y: Y, vis: true, centre: true }; }
       return { x: q.x - r.left, y: q.y - r.top, vis: true }; }
+    /** 10/12 (Théo : « les têtes cachent les places 1 et 2 ») · le rectangle à l'écran (relatif à la boîte) de la pastille d'une voiture, numéro, halo et casque compris :
+     *  les têtes des pilotes se rangent autour sans jamais la recouvrir. La taille du dessin est lue une seule fois par voiture (getBBox), jamais pendant la course. */
+    function pastille(n) { const v = V[n]; if (!v) return null; const G = geo(); if (!G) return null;
+      if (!v.bb) { try { const b = v.g.firstElementChild.getBBox(); if (b.width > 0) v.bb = { h: Math.max(Math.abs(b.x), Math.abs(b.x + b.width)) * k, v: Math.max(Math.abs(b.y), Math.abs(b.y + b.height)) * k }; } catch (e) { } }   // (dessin pas encore affiché : rien en mémoire, on relira)
+      const bb = v.bb || { h: 12 * k, v: 12 * k }, sc = Math.hypot(G.a, G.b) || 1, x = G.a * v.x + G.c * v.y + G.e, y = G.b * v.x + G.d * v.y + G.f, hx = bb.h * sc + 1, hy = bb.v * sc + 1;
+      return { n, x, y, l: x - hx, r: x + hx, t: y - hy, b: y + hy }; }
     function ecranMonde(s, lat) { const G = geo(); if (!G) return null; const t = T.a(s, lat || 0); return { x: G.a * t.x + G.c * t.z + G.e, y: G.b * t.x + G.d * t.z + G.f, vis: true }; }
     /* v17.10 (Théo) · en plein écran, la carte 2D se zoome (pincer, molette, double-toucher) et se déplace (glisser), avec un bouton « Recentrer ».
        On change le viewBox du SVG : les voitures, les têtes et les bulles (placées par getScreenCTM) suivent sans rien recalculer d'autre. */
@@ -14199,7 +14205,7 @@
       suspendu: () => !!(I.anim && I.suspendu),
       jouer(de, a, duree, fin) { if (!ANIM()) { api.placer(a); if (fin) fin(); return; } I.suspendu = null; I.pts = Object.assign({}, de); poser(); I.anim = { de: Object.assign({}, de), a: Object.assign({}, a), t0: performance.now(), duree: Math.min(duree || 2600, 3200), fin }; if (!raf) raf = requestAnimationFrame(boucle); batterieCourse(); },
       jouerScenario(scen, duree, fin) { if (EV && EV.raz) EV.raz(); if (!ANIM()) { api.placer(scen(1)); if (fin) fin(); return; } I.suspendu = null; I.e = 0; I.pts = scen(0); poser(); I.anim = { scen, de: scen(0), a: scen(1), t0: performance.now(), duree, fin }; if (!raf) raf = requestAnimationFrame(boucle); batterieCourse(); },
-      camera() { }, focus() { }, voitures() { }, survol(d, fin) { if (fin) fin(); }, arreterSurvol() { }, ecran, ecranMonde, taille: () => taille, courant: () => Object.assign({}, I.pts), enCours: () => !!I.anim, redim() { GEO.v++; if (I.anim && !I.suspendu && !raf) raf = requestAnimationFrame(boucle); if (o.image) o.image(api); }, reveiller() { if (I.anim && !I.suspendu && !raf) raf = requestAnimationFrame(boucle); },   // V16.16 : la course reprend si la piste a été détachée
+      camera() { }, focus() { }, voitures() { }, survol(d, fin) { if (fin) fin(); }, arreterSurvol() { }, ecran, ecranMonde, pastille, taille: () => taille, courant: () => Object.assign({}, I.pts), enCours: () => !!I.anim, redim() { GEO.v++; if (I.anim && !I.suspendu && !raf) raf = requestAnimationFrame(boucle); if (o.image) o.image(api); }, reveiller() { if (I.anim && !I.suspendu && !raf) raf = requestAnimationFrame(boucle); },   // V16.16 : la course reprend si la piste a été détachée
       /** v17.10 · zoom et déplacement de la carte (plein écran) : true pour l'activer, false pour l'arrêter et recentrer */
       /** v20.53 · onglet caché (true) : le décor animé (SMIL) s'arrête net, il repart au retour (false) ; la course se suspend côté appli */
       pause(b) { I.cache = !!b; try { if (b) svg.pauseAnimations(); else if (!window.BATTERIE || BATTERIE.eveil2D(svg)) svg.unpauseAnimations(); } catch (e) { } if (!b) api.reveiller(); },   // v21.64 : 🔋 au retour, le décor ne repart que si la règle de la batterie le permet

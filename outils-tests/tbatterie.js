@@ -1,6 +1,6 @@
 /* Test (v21.64, 02/12/2026) · 🔋 la batterie : réglage « 🔋 Animations » (Toutes / Économie / Aucune) et règles de la piste (js/repos.js, piste.js, js/mouchard.js).
    Vérifie : chaque mode ; en Économie, la piste 2D animée 10 s à l'arrivée puis figée, un toucher hors de la piste ne la réveille pas, un toucher SUR la piste
-   la réveille 10 s, une course qui roule la réveille, une piste hors de l'écran est en pause ; plein écran toujours animé ; 3D à 30 images/s en Économie
+   la réveille 10 s, une course qui roule sur la page ne la réveille pas (10/12 : seules les voitures roulent), une piste hors de l'écran est en pause ; plein écran toujours animé ; 3D à 30 images/s en Économie
    (60 en Toutes) et arrêtée hors de l'écran ou appli cachée ; le mouchard ne mesure rien quand rien ne bouge ; le tableau des vues au repos (toutes
    sous 5 % du processeur en Économie) ; le réglage gardé au rechargement ; le réglage à 390 px en clair et en sombre ; 0 erreur JS.
    Fausses données uniquement, script.google.com intercepté.
@@ -63,10 +63,12 @@ const course2D = () => { ETAT.podium = "gp"; ETAT.gp2d = "1"; allerA("trophees")
     ok(!e.pause, "Économie · … encore animée 3,5 s après " + JSON.stringify(e));
     await p.waitForTimeout(2800); e = await etat2D(p);
     ok(e.pause && e.dort, "Économie · … figée de nouveau après 5 s " + JSON.stringify(e));
-    // une course qui roule : décor animé pendant la course
-    await p.evaluate(() => { const a = GP_INST.api, c = a.courant(), f = {}; Object.keys(c).forEach(k => f[k] = (c[k] || 0) + .3); a.jouer(c, f, 3000); });
+    // une course qui roule (10/12, Théo) : le décor reste figé, seules les voitures roulent (fluidité, batterie) ; elles arrivent à leur place
+    await p.evaluate(() => { const a = GP_INST.api, c = a.courant(), f = {}; Object.keys(c).forEach(k => f[k] = (c[k] || 0) + .3); window.__but = f; a.jouer(c, f, 3000); });
     await p.waitForTimeout(400); e = await etat2D(p);
-    ok(!e.pause && !e.piDort, "Économie · une course qui roule : décor animé " + JSON.stringify(e));
+    ok(e.pause && e.piDort && await p.evaluate(() => GP_INST.api.enCours()), "Économie · une course qui roule sur la page (hors des 5 s) : décor figé, voitures en route " + JSON.stringify(e));
+    await p.waitForTimeout(3000);
+    ok(await p.evaluate(() => { const c = GP_INST.api.courant(); return !GP_INST.api.enCours() && Object.keys(window.__but).every(k => Math.abs(c[k] - window.__but[k]) < 1e-9); }), "Économie · … les voitures sont arrivées à leur place");
     await p.waitForTimeout(4500); e = await etat2D(p);
     ok(e.pause, "Économie · course finie (hors des 10 s) : décor figé " + JSON.stringify(e));
     // une course de 20 s regardée sur la page, sans toucher : jamais de repos ; les bulles de points de l'arrivée sont visibles

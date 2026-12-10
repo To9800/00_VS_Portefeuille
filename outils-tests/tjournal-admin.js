@@ -83,18 +83,18 @@ let ko = 0; const ok = (c, t, d) => { console.log((c ? "OUI " : "NON ") + t + (c
     await p.evaluate(() => document.querySelector("#liaison-res .jauge-srv").scrollIntoView({ block: "start" }));
     await p.screenshot({ path: path.join(DOSSIER, "jauge-" + th + ".png"), fullPage: false });
     ok(!(await debord(p)).length, th + " · jauge : rien ne déborde", await debord(p));
-    // ⏩ Voir l'appli au 16/12 : bandeau, puis AUCUNE écriture
+    // ⏩ Voir l'appli au 22/12 : bandeau, puis AUCUNE écriture
     await ouvrirRub(p, "echeancier");
-    await p.evaluate(() => { const x = document.querySelector('#ech-zone li[data-ech-d="20261216"] [data-djour="2026-12-16"]'); x.click(); });
+    await p.evaluate(() => { const x = document.querySelector('#ech-zone li[data-ech-d="20261222"] [data-djour="2026-12-22"]'); x.click(); });
     await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes && window.DATE_SIM, null, { timeout: 15000 }); await p.waitForTimeout(1200);
     const n0 = posts.length;
     const band = await p.evaluate(() => { const x = document.getElementById("simu-band"); const r = x.getBoundingClientRect(); return { t: x.innerText, vis: !x.hidden && r.height > 20, cls: x.className }; });
-    ok(band.vis && /👁️ Aperçu au 16 décembre 2026/.test(band.t) && /rien n'est enregistré/.test(band.t) && /Revenir au réel/.test(band.t) && /apercu-date/.test(band.cls), th + " · ⏩ Voir (ligne du 16/12 de l'échéancier) : bandeau « 👁️ Aperçu au 16 décembre 2026 · rien n'est enregistré » + « Revenir au réel »", band);
+    ok(band.vis && /👁️ Aperçu au 22 décembre 2026/.test(band.t) && /rien n'est enregistré/.test(band.t) && /Revenir au réel/.test(band.t) && /apercu-date/.test(band.cls), th + " · ⏩ Voir (ligne du 22/12 de l'échéancier) : bandeau « 👁️ Aperçu au 22 décembre 2026 · rien n'est enregistré » + « Revenir au réel »", band);
     if (!sombre) await p.screenshot({ path: path.join(DOSSIER, "apercu-au-16.png"), fullPage: false });
     // on se promène et on essaie d'écrire : rien ne doit partir
     const tent = await p.evaluate(async () => { const r = []; try { allerA("trophees"); rendreTrophees(); } catch (e) { }
       for (const c of [{ action: "releve" }, { action: "carte" }, { action: "rangement", op: "ranger" }, { action: "journal" }]) { const x = await posterAdmin(c); r.push(x.erreur); } return r; });
-    await p.evaluate(() => window.scrollTo(0, 600)); await p.waitForTimeout(1500);
+    await p.evaluate(() => { document.documentElement.classList.remove("fige"); window.scrollTo(0, 600); });   // le 22/12, une fenêtre du jour (fermée par le test) laissait la page figée await p.waitForTimeout(1500);
     const bandBas = await p.evaluate(() => { const x = document.getElementById("simu-band").getBoundingClientRect(); return x.top >= 0 && x.bottom <= innerHeight; });
     const ecrits = posts.slice(n0).filter(estEcriture);
     ok(tent.every(e => e === "simulation") && !ecrits.length, th + " · en aperçu : relevé, carte, rangement : refusés dans l'appli, aucune écriture envoyée au serveur", { tent, ecrits });

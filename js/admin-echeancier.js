@@ -79,7 +79,7 @@ function echEvenements() {
   // 🎮 chaque mois de 2027 : le calendrier des jeux (PREPA, fabriqué depuis le code des jeux) ; sans lui, SEM_JEUX et le 1er / 16 du mois
   const T = { grand: ["🎮", "Grand jeu", "gj2027"], petit: ["🎲", "Petit jeu", "pj2027"], fouille: ["🗝️", "Fouille du trésor", "fouille"], enquete: ["🔎", "Enquête de la carte", "enquete"] };
   const P = typeof PREPA !== "undefined" && PREPA.jeux ? PREPA.jeux : null;
-  if (P) P.forEach(j => { const t = T[j.type]; if (t) add(j.d, t[0], t[1] + " de " + echMoisDe(j.d), t[2], { manque: j.manque || [], jour: true }); });
+  if (P) P.forEach(j => { const t = T[j.type]; if (t) add(j.d, t[0], t[1] + " de " + echMoisDe(j.d), t[2], Object.assign({ manque: j.manque || [], jour: true }, j.type === "fouille" ? { fin: echDernier(Math.floor(j.d / 100)) } : {})); }); // la fouille dure jusqu'au dernier jour du mois
   else for (let k = 202701; k <= 202712; k = echSuivant(k)) {
     if (k < 202712) add(k * 100 + 1, T.grand[0], T.grand[1] + " de " + echMoisDe(k * 100 + 1), "gj2027", { jour: true });
     if (typeof SEM_JEUX !== "undefined" && SEM_JEUX[k]) add(k * 100 + (typeof SEM_JOURS !== "undefined" ? SEM_JOURS[0] : 8), T.petit[0], T.petit[1] + " de " + echMoisDe(k * 100 + 1), "pj2027", { jour: true });

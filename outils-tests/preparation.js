@@ -50,13 +50,13 @@ function etat() {
     if (!tests.some(t => /pj-|tpj/.test(t) && t.indexOf('"' + id + '"') >= 0 || t.indexOf("'" + id + "'") >= 0)) manque.push("test");
     jeux.push({ d: m * 100 + 8, type: "petit", id, ico: c.ico || "🎲", nom: c.nom || id, manque });
   }
-  // 🗝️ la fouille du 16 (décembre 2026 → décembre 2027) : le trésor du circuit du mois côté serveur, et son test
+  // 🗝️ la fouille du 16 (décembre 2026 → décembre 2027) : le trésor du circuit du mois côté serveur, et son test   // déc. 2026 : dès le 1er (trésor de Noël) ; déc. 2027 : le 5 (comme JX_FOUILLE dans js/18-jeux.js)
   const tresors = lire(path.join(V, "Tresors.js")), tTres = existe(path.join(R, "outils-tests/ttresor-vue.js"));
   for (let m = 202612; m <= 202712; m = m % 100 === 12 ? m + 89 : m + 1) {
     const ci = m === 202612 ? "abudhabi" : CAL_GP[(m % 100) - 1], manque = [];
     if (tresors.indexOf("'" + ci + "'") < 0 && tresors.indexOf(ci + ":") < 0) manque.push("trésor serveur");
     if (!tTres) manque.push("test");
-    jeux.push({ d: m * 100 + 16, type: "fouille", id: ci, ico: "🗝️", nom: "La fouille " + ((/^[aeiou]/.test(MOIS[m % 100 - 1]) ? "d'" : "de ") + MOIS[m % 100 - 1]), manque });
+    jeux.push({ d: m * 100 + (m === 202612 ? 1 : m === 202712 ? 5 : 16), type: "fouille", id: ci, ico: "🗝️", nom: "La fouille " + ((/^[aeiou]/.test(MOIS[m % 100 - 1]) ? "d'" : "de ") + MOIS[m % 100 - 1]), manque });
   }
   // 🔎 l'enquête de la carte 3D (Théo, 05/12/2026) : Noël le 22/12 (case de l'Avent), puis chaque mois de 2027 le 16. On ne lit QUE le nombre
   // de questions écrites au serveur (versus/Enquete.js) : jamais leur texte ni leurs réponses (secret, ce dépôt est public).

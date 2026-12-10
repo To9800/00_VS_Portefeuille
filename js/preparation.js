@@ -3,7 +3,7 @@
    L'image floutée de l'annonce est la même image, floutée par l'appli. Relancer l'outil après chaque nouveau jeu. */
 "use strict";
 const PREPA = { jeux: [
-  {"d":20261216,"type":"fouille","id":"abudhabi","ico":"🗝️","nom":"La fouille de décembre","manque":[]},
+  {"d":20261201,"type":"fouille","id":"abudhabi","ico":"🗝️","nom":"La fouille de décembre","manque":[]},
   {"d":20261222,"type":"enquete","id":"202612","ico":"🔎","nom":"L'enquête de Noël","q":5,"manque":[]},
   {"d":20270101,"type":"grand","id":"ver","ico":"🪱","nom":"Chevaucher le ver","manque":[]},
   {"d":20270108,"type":"petit","id":"marteleurs","ico":"🥁","nom":"Les marteleurs","manque":[]},
@@ -49,6 +49,6 @@ const PREPA = { jeux: [
   {"d":20271108,"type":"petit","id":"nuque","ico":"🗡️","nom":"La nuque du Titan","manque":[]},
   {"d":20271116,"type":"enquete","id":"202711","ico":"🔎","nom":"L'enquête de novembre","q":3,"manque":["questions (3/5)"]},
   {"d":20271116,"type":"fouille","id":"interlagos","ico":"🗝️","nom":"La fouille de novembre","manque":[]},
-  {"d":20271216,"type":"enquete","id":"202712","ico":"🔎","nom":"L'enquête de décembre","q":3,"manque":["questions (3/5)"]},
-  {"d":20271216,"type":"fouille","id":"monza","ico":"🗝️","nom":"La fouille de décembre","manque":[]}
+  {"d":20271205,"type":"fouille","id":"monza","ico":"🗝️","nom":"La fouille de décembre","manque":[]},
+  {"d":20271216,"type":"enquete","id":"202712","ico":"🔎","nom":"L'enquête de décembre","q":3,"manque":["questions (3/5)"]}
 ] };

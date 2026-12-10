@@ -214,7 +214,7 @@ function allerVraiJoueur(d) {
 }
 /** ↩︎ Revenir à l'admin (bandeau du haut) : l'admin se rallume, on revient sur 👁️ Voir comme un joueur */
 function revenirAdmin() {
-  try { ["versus.vraiJoueur", "versus.verrous"].forEach(k => sessionStorage.removeItem(k)); sessionStorage.setItem("versus.adminOn", "1"); sessionStorage.setItem("versus.admRouvrir", "1"); } catch (e) { /* indisponible */ }
+  try { ["versus.vraiJoueur", "versus.verrous"].forEach(k => sessionStorage.removeItem(k)); sessionStorage.setItem("versus.adminOn", "1"); sessionStorage.setItem("versus.admRouvrir", String(Date.now())); } catch (e) { /* indisponible */ }
   stock.del("versus.dateSim"); stock.del("versus.vueJoueur"); stock.set("versus.apercuSaison", "0");
   location.reload();
 }
@@ -277,7 +277,7 @@ function reglerModeAdmin(m) {
   if (m !== "joueur") stock.del("versus.dateSim");
   rechargerSurAdmin();
 }
-function rechargerSurAdmin() { try { sessionStorage.setItem("versus.admRouvrir", "1"); } catch (e) { /* indisponible */ } location.reload(); }
+function rechargerSurAdmin() { try { sessionStorage.setItem("versus.admRouvrir", String(Date.now())); } catch (e) { /* indisponible */ } location.reload(); }
 /** un aperçu se lance : double sécurité + sa date, puis les Réglages se ferment (le bouton retour du téléphone ferme ensuite l'aperçu) */
 function admLancer(id, fn) {
   if (!apercuAutorise() || (id && !apercuVisible(id))) return;
@@ -343,6 +343,9 @@ function brancherBlocAdmin(blk) {
     else if (ds.etape) $("#reglages").hidden = true;   // la fenêtre de la règle s'ouvre ensuite (js/5-plateau.js, écouteur de la page)
   });
 }
+/** l'admin a-t-il touché l'écran depuis l'ouverture de la page ? (alors pas de retour automatique aux Réglages) */
+let ADM_TOUCHE = false;
+try { ["pointerdown", "keydown"].forEach(t => document.addEventListener(t, () => { ADM_TOUCHE = true; }, { capture: true, once: true, passive: true })); } catch (e) { /* jamais bloquant */ }
 /** monte, met à jour ou retire le bloc (appelée par afficherTout, js/1-base.js) */
 function majBlocAdmin() {
   let blk = document.getElementById("regl-adm");
@@ -378,7 +381,9 @@ function majBlocAdmin() {
   if (typeof majBadgeValider === "function") try { majBadgeValider(); } catch (e) { }   // 🔴 à valider · 🐞 signalements de la semaine (sous-onglets tout juste dessinés)
   if (SOURCE !== "api") return;
   let r = null; try { r = sessionStorage.getItem("versus.admRouvrir"); if (r) sessionStorage.removeItem("versus.admRouvrir"); } catch (e) { /* indisponible */ }
-  if (r) setTimeout(() => ouvrirReglages("regl-adm"), 300);   // après un changement de mode : on revient sur le bloc (données du serveur arrivées)
+  // après un changement de mode : on revient sur le bloc (données du serveur arrivées) ; (10/12/2026, Théo : « ça saute ») seulement dans les 15 s
+  // et si l'admin n'a encore rien touché depuis le rechargement (sinon il regarde déjà autre chose : on ne le ramène pas de force aux Réglages)
+  if (r && Date.now() - (+r || 0) < 15000 && !ADM_TOUCHE) setTimeout(() => { if (!ADM_TOUCHE) ouvrirReglages("regl-adm"); }, 300);
 }
 if (typeof D !== "undefined" && D) majBlocAdmin();   // la copie locale s'est affichée avant le chargement de ce fichier
 /* 🌀 chargerFailles (les Failles chargées à la demande) : dans js/34-failles-entree.js depuis le 09/12/2026, pour servir aussi aux joueurs */

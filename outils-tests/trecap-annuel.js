@@ -278,6 +278,10 @@ const calc = (p, M, Y) => p.evaluate(([M, Y]) => { const R = MoiRecap.calculer(M
     await p.evaluate(M => MoiRecap.ouvrir(M, 2026), BEA); await p.waitForTimeout(200);
     const r = await p.evaluate(() => { const x = fermerFenetreOuverte(); return { x, reste: !!document.querySelector(".rcp") }; });
     ok(r.x === true && !r.reste, "Retour du téléphone : ferme la fiche du récap (fermerFenetreOuverte)", r);
+    // v22.91 (Théo) : en janvier, des intérêts sur un livret se datent tout seuls au 31/12 ; un dividende sur la bourse garde la date du jour
+    const dts = await p.evaluate(B => { const liv = B.ref.enveloppes.find(e => e.perimetre !== "Portefeuille" && e.regime !== "AV"), bo = B.ref.enveloppes.find(e => e.perimetre === "Portefeuille");
+      return { liv: Moi._dateInt(liv.nom), bo: Moi._dateInt(bo.nom), choisi: Moi._dateInt(liv.nom, "2027-01-02") }; }, BEA);
+    ok(dts.liv === "2026-12-31" && dts.bo === "2027-01-02" && dts.choisi === "2027-01-02", "Janvier : intérêts d'un livret datés du 31/12 tout seuls (bourse : date du jour ; date choisie : respectée)", dts);
     // intérêts non saisis : la phrase « saisis-les à la date du 31/12 »
     const M4 = JSON.parse(JSON.stringify(BEA)); M4.epargneMois.rows = M4.epargneMois.rows.map(x => x[0] >= "2026-12-31" ? [x[0], x[1] - 374, x[2], x[3]] : x); M4.moisParMois = M4.moisParMois.map(x => x.mois >= "2026-12-31" ? Object.assign({}, x, { epargne: x.epargne - 374 }) : x);
     await p.evaluate(M => MoiRecap.ouvrir(M, 2026), M4); await p.waitForTimeout(200);

@@ -408,6 +408,7 @@ function htmlRecap(M, Y) {
   const R = calculer(M, Y); if (!R) return null;
   const nom = esc((typeof ETAT !== "undefined" && ETAT.moi) || "toi");
   return '<div class="rcp-in"><header class="rcp-h"><div><small>🔒 Privé · ' + nom + '</small><h2 id="rcp-titre">📒 Ton récap ' + Y + '</h2></div><button class="rcp-x" type="button" aria-label="Fermer le récap">✕</button></header>' +
+    (Y >= new Date().getFullYear() ? '<p class="rcp-inc">👀 Aperçu : l\'année n\'est pas finie, le récap s\'arrête à tes dernières données. Le vrai arrive le 1er janvier.</p>' : "") +
     (R.partiel ? '<p class="rcp-inc">⏳ Année incomplète : ton suivi a commencé le ' + esc(jjmm(R.debutSuivi)) + ". Ce récap part de ce jour-là, pas du 1er janvier.</p>" : "") +
     htmlVolet1(R) + htmlVolet2(R) + htmlVolet3(R) + htmlVolet4(R) +
     '<p class="rcp-pied">Calculé sur ce téléphone à partir de ton fichier : rien n\'est envoyé. Montants arrondis à l\'euro.</p>' +
@@ -452,7 +453,11 @@ function bandeau(M) {
   } catch (e) { return ""; }
 }
 function boutons(M) {
-  try { return annees(M).slice(0, 3).map(Y => '<button class="bilan-b prive" type="button" data-rcp-ouvrir="' + Y + '">📒 Mon récap ' + Y + "</button>").join(""); } catch (e) { return ""; }
+  try {
+    // v22.89 (Théo, 10/12/2026) : aperçu de l'année en cours, en décembre, pour l'admin seulement (voir à quoi ressemble le récap avant le 1er janvier)
+    const a = new Date(), apercu = a.getMonth() === 11 && typeof vraiAdmin === "function" && vraiAdmin() ? '<button class="bilan-b prive" type="button" data-rcp-ouvrir="' + a.getFullYear() + '">👀 Aperçu récap ' + a.getFullYear() + "</button>" : "";
+    return apercu + annees(M).slice(0, 3).map(Y => '<button class="bilan-b prive" type="button" data-rcp-ouvrir="' + Y + '">📒 Mon récap ' + Y + "</button>").join("");
+  } catch (e) { return ""; }
 }
 function brancher(v, M) {
   if (!v) return;

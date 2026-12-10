@@ -2041,19 +2041,31 @@ function ouvrirPortrait() {
   const rg = document.getElementById("reglages"); if (rg && !rg.hidden) rg.hidden = true;
   ECU = { nom: qui, e: equipDe(qui) };
   const o = document.createElement("div"); o.className = "regles portrait"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Mon portrait");
-  o.innerHTML = '<div class="rg-c"><div class="rg-h"><b>👤 Mon portrait</b><button class="icon-btn rg-x" type="button" aria-label="Fermer">✕</button></div><div class="rg-corps">' +
+  o.innerHTML = '<div class="rg-c"><div class="rg-h"><b>👤 Mon portrait</b><button class="btn acc pt-h-garder" type="button" data-pt-garder>💾 Enregistrer</button><button class="icon-btn rg-x" type="button" aria-label="Fermer">✕</button></div><div class="rg-corps">' +
     '<div class="pt-apercu">' + htmlPilote(qui, ECU.e) + "</div>" +   // v21.38 : la tête et la F1 ensemble, en haut de l'éditeur (htmlPilote), à jour à chaque toucher
     '<div class="btn-row"><button class="btn acc" type="button" id="pt-garder">Enregistrer</button></div><p class="info">Ton portrait s\'affiche dans le Classement, la Course et partout ailleurs. Tout le monde le voit. Pour le changer plus tard : ⚙️ Réglages › Mon portrait.</p></div></div>';
   document.body.appendChild(o);
+  const depart = JSON.stringify(ECU.e);
   const fermer = () => { o.remove(); ECU = null; };
-  o.addEventListener("click", ev => { if (ev.target === o) fermer(); }); o.querySelector(".rg-x").addEventListener("click", fermer);
+  // 💾 10/12 (Théo) : « Enregistrer » aussi en haut, et on prévient si on ferme sans avoir enregistré
+  const modifie = () => !!ECU && JSON.stringify(ECU.e) !== depart;
+  const quitter = () => {
+    if (!modifie()) return fermer();
+    if (o.querySelector(".pt-quitter")) return;
+    const q = document.createElement("div"); q.className = "pt-quitter"; q.setAttribute("role", "alertdialog"); q.setAttribute("aria-label", "Portrait pas enregistré");
+    q.innerHTML = '<div class="pt-q-c"><b>💾 Tu n\'as pas enregistré</b><p>Tes changements de portrait seront perdus.</p><button class="btn acc" type="button" data-ptq="oui">Enregistrer</button><button class="btn ghost" type="button" data-ptq="non">Quitter sans enregistrer</button><button class="pt-q-x" type="button" data-ptq="retour">Revenir au portrait</button></div>';
+    o.appendChild(q);
+    q.addEventListener("click", ev => { ev.stopPropagation(); const b = ev.target.closest("[data-ptq]"); if (!b && ev.target !== q) return;
+      const k = b ? b.dataset.ptq : "retour"; q.remove(); if (k === "oui") o.querySelector("#pt-garder").click(); else if (k === "non") fermer(); });
+    try { q.querySelector('[data-ptq="oui"]').focus(); } catch (e) { }
+  };
+  o.addEventListener("click", ev => { if (ev.target === o) quitter(); }); o.querySelector(".rg-x").addEventListener("click", quitter);
+  o.querySelector("[data-pt-garder]").addEventListener("click", () => o.querySelector("#pt-garder").click());
   o.querySelector("#pt-garder").addEventListener("click", () => { o.remove(); garderEcurie(); try { rendreVue(vueActive()); } catch (e) { }
     try { if (!stock.get("versus.portraitOu")) { stock.set("versus.portraitOu", "1"); setTimeout(() => toast("👤 Portrait enregistré ! Pour le changer plus tard : ⚙️ Réglages › Mon portrait, ou touche ta tête dans le Classement."), 600); } } catch (e) { } });   // v19.9 (Théo) : dire une fois où il se trouve
   // v21.40 (Théo) : la F1 de l'aperçu se touche : elle mène à l'Écurie, sur ta voiture (le portrait en cours est proposé à l'enregistrement d'abord)
-  const depart = JSON.stringify(ECU.e);
   o.addEventListener("click", ev => { if (!ev.target.closest || !ev.target.closest(".tp-duo-f1")) return;
-    const modifie = ECU && JSON.stringify(ECU.e) !== depart;
-    if (modifie && confirm("Enregistrer ton portrait avant d'aller à l'Écurie ?")) o.querySelector("#pt-garder").click(); else fermer();
+    if (modifie() && confirm("Enregistrer ton portrait avant d'aller à l'Écurie ?")) o.querySelector("#pt-garder").click(); else fermer();
     ETAT.podium = "ecurie"; garder(); try { allerA("trophees"); rendreTrophees(); scrollTo(0, 0); } catch (e) { /* rien */ } });
   brancherPilote(o);
 }

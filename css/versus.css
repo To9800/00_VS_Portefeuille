@@ -5082,7 +5082,6 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 #reglages .rg-bloc .chip { background: var(--panel-2); }
 #reglages .rg-bloc .chip[aria-pressed="true"] { background: var(--ink); }
 #reglages .rg-bloc .btn.ghost { background: var(--panel-2); }
-#reglages .rg-bloc .portrait-b { margin: 0; }
 #reglages .rg-bloc #son-test { justify-self: start; }
 #reglages .rg-bloc .aides-l { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 #reglages .rg-bloc .aides-l > span { font-size: 13px; color: var(--ink-2); }
@@ -5091,19 +5090,40 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 #reglages .regl.rg-connexion > h4 .rg-ico { background: var(--panel-2); filter: grayscale(.4); }
 #reglages .regl.rg-connexion > h4 .rg-t b { color: var(--ink-2); }
 #reglages .regl.rg-connexion.ferme { padding-bottom: 14px; }
+/* 10/12/2026 (Théo) : chaque bloc se replie/déplie en touchant son en-tête (chevron ⌄ ouvert / › replié, cible ≥ 44 px) ; repliés à chaque ouverture */
+#reglages .regl.rg-bloc > h4[role="button"] { min-height: 44px; padding: 0; }
+#reglages .regl.rg-bloc > h4[role="button"]::after { color: var(--ink-3); }
+#reglages .regl.rg-bloc.ferme { padding-bottom: 14px; }
+#reglages .regl.rg-bloc > h4[role="button"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 10px; }
+/* 📅 Mon année + 👤 Mon portrait côte à côte : deux tuiles de même hauteur (titre + une ligne courte) */
+#reglages .rg-duo { display: flex; gap: 10px; min-width: 0; }
+#reglages .rg-duo > * { flex: 1 1 0; min-width: 0; }
+#reglages .rg-duo > .rg-annee { display: flex; padding: 0; border: 0; background: none; }
+#reglages .rg-duo > .rg-annee[hidden] { display: none; }
+#reglages .rg-tuile { all: unset; box-sizing: border-box; flex: 1; min-width: 0; min-height: 60px; display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 9px 11px; border-radius: 12px; border: 1px solid var(--rule); background: var(--panel-2); color: var(--ink); text-align: left; -webkit-tap-highlight-color: transparent; }
+#reglages button.rg-tuile { cursor: pointer; }
+#reglages .rg-tuile b { font: 600 14px/1.2 var(--f-text); overflow-wrap: anywhere; }
+#reglages .rg-tuile small { font: 400 12px/1.3 var(--f-text); color: var(--ink-3); }
+#reglages .rg-tuile.rg-an-tuile { border-color: color-mix(in srgb, var(--accent) 40%, var(--rule)); background: color-mix(in srgb, var(--accent) 7%, var(--panel-2)); }
+#reglages .rg-tuile.rg-an-tuile b { color: var(--accent-ink); }
+#reglages .rg-an-ch { display: inline-block; color: var(--ink-3); transition: transform .15s; }
+#reglages #mon-annee-b[aria-expanded="true"] .rg-an-ch { transform: rotate(90deg); }
+#reglages .rg-tuile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#reglages .rg-annee-l { padding: 0 10px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--rule)); background: color-mix(in srgb, var(--accent) 7%, var(--panel-2)); min-width: 0; }
+#reglages .rg-annee-l[hidden] { display: none; }
 #reglages .regl.rg-connexion > h4[role="button"]::after { color: var(--ink-3); }
 #reglages .rg-sous { display: grid; gap: 10px; min-width: 0; }
 #reglages .rg-sous + .rg-sous { padding-top: 14px; border-top: 1px solid var(--rule-2); }
 #reglages .rg-st { margin: 0; font: 600 13.5px/1.2 var(--f-text); color: var(--ink); }
 #reglages .rg-sous .btn-row .btn { flex: 1 1 auto; }
 /* 📋 Mon relevé du mois : une carte d'état, couleur selon l'état (jamais un montant) */
-#reglages .rg-releve { display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--rule); background: var(--panel-2); min-width: 0; }
+#reglages .rg-releve { display: flex; align-items: flex-start; gap: 8px; padding: 7px 10px; border-radius: 12px; border: 1px solid var(--rule); background: var(--panel-2); min-width: 0; }
 #reglages .rg-releve[hidden] { display: none; }
-#reglages .rg-releve .rg-r-ico { flex: none; font-size: 20px; line-height: 1.2; }
-#reglages .rg-releve > div { min-width: 0; display: grid; gap: 3px; }
-#reglages .rg-releve b { font: 600 14px/1.3 var(--f-text); overflow-wrap: anywhere; }
-#reglages .rg-releve small { font-size: 12.5px; line-height: 1.4; color: var(--ink-2); }
-#reglages .rg-r-l { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; font-size: 12.5px; line-height: 1.4; color: var(--ink-3); }
+#reglages .rg-releve .rg-r-ico { flex: none; font-size: 15px; line-height: 1.3; }
+#reglages .rg-releve > div { min-width: 0; display: grid; gap: 1px; }
+#reglages .rg-releve b { font: 600 13px/1.3 var(--f-text); overflow-wrap: anywhere; }
+#reglages .rg-releve small { font-size: 12px; line-height: 1.35; color: var(--ink-2); }
+#reglages .rg-r-l { margin: 1px 0 0; padding: 0; font-size: 12px; line-height: 1.35; color: var(--ink-3); }
 #reglages .rg-releve.ok { border-color: color-mix(in srgb, var(--up) 45%, var(--rule)); background: color-mix(in srgb, var(--up) 9%, var(--panel-2)); }
 #reglages .rg-releve.ok b { color: var(--up); }
 #reglages .rg-releve.attente { border-color: color-mix(in srgb, var(--perime) 45%, var(--rule)); background: color-mix(in srgb, var(--perime) 8%, var(--panel-2)); }

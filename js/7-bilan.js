@@ -1066,8 +1066,8 @@ function ouvrirReglages(section) {
     if (lv) lv.hidden = !(moiConnecte() && window.Moi && window.Moi.lienLivrets && window.Moi.lienLivrets()); }
   { const ce = document.querySelector('[data-accent-choix="ecurie"]'); if (ce) ce.style.display = ecurieOuverte() ? "" : "none"; }   // v17.5 : pas de couleur « Mon écurie » avant la Saison 1 (tour de chauffe = bases seulement)
   const s = section ? document.getElementById(section) : null;
-  { const cx = document.getElementById("regl-connexion");   // 09/12/2026 (Théo) : 🔐 Connexion repliée à chaque ouverture, sauf si on y est envoyé (ex. « regl-moi » depuis l'onglet Moi)
-    if (cx) plierRegl(cx, !(s && cx.contains(s))); }
+  // 10/12/2026 (Théo) : les 4 blocs (👤 Moi, 🎛️ Confort, 🏠 Mon appli, 🔐 Connexion) repliés à chaque ouverture, sauf celui où on est envoyé (ex. « regl-moi » depuis l'onglet Moi)
+  document.querySelectorAll("#reglages section.regl.rg-bloc").forEach(sec => plierRegl(sec, !(s && sec.contains(s))));
   if (s) { const sec = s.closest("section.regl"); if (sec && sec.querySelector(':scope > h4[role="button"]')) plierRegl(sec, false);   // 09/12 : « Mon fichier » (regl-moi) est rangé DANS 🔐 Connexion : on déplie le bloc qui le contient
     for (let d = s.closest("details"); d; d = d.parentElement && d.parentElement.closest("details")) d.open = true;   // v21.65 : une rubrique du bloc 🛠️ Admin (ex. regl-liaison) se déplie
     setTimeout(() => { s.scrollIntoView({ block: "start" }); const i = (s.matches("section.regl") || s.matches(".rg-sous")) && s.querySelector("input"); if (i && !i.value) i.focus(); }, 30); }
@@ -1078,10 +1078,12 @@ $("#btn-reglages").addEventListener("click", () => ouvrirReglages());
 if (document.querySelector(".diag")) document.querySelector(".diag").addEventListener("toggle", e => { if (e.target.open) { let l = []; try { l = JSON.parse(localStorage.getItem("versus.diag") || "[]"); } catch (x) {} $("#diag-txt").textContent = l.join("\n") || "(vide)"; } });
 if ($("#diag-vider")) $("#diag-vider").addEventListener("click", () => { try { localStorage.removeItem("versus.diag"); } catch (e) {} $("#diag-txt").textContent = "(vide)"; });
 /* V15.2 : Réglages rangés en rubriques repliables (touche le titre) ; seule « Affichage » est ouverte au départ, le choix reste sur l'appareil
-   09/12/2026 (Théo) : 4 blocs 👤 Moi · 🎛️ Confort · 🏠 Mon appli · 🔐 Connexion. Les trois premiers restent toujours ouverts (plus rien de caché) ;
-   seul 🔐 Connexion (classe rg-connexion) se replie, et il est replié à chaque ouverture des Réglages (ouvrirReglages). */
+   09/12/2026 (Théo) : 4 blocs 👤 Moi · 🎛️ Confort · 🏠 Mon appli · 🔐 Connexion.
+   10/12/2026 (Théo) : TOUS les blocs (classe rg-bloc) se replient ; repliés au chargement et à chaque ouverture des Réglages (ouvrirReglages),
+   rien n'est mémorisé sur l'appareil. Le bloc 🛠️ Admin (section.adm, js/admin.js) a son propre en-tête : non concerné. */
 function plierRegl(sec, ferme) {
   sec.classList.toggle("ferme", ferme); const h = sec.querySelector(":scope > h4"); if (h) h.setAttribute("aria-expanded", String(!ferme));
+  if (sec.classList.contains("rg-bloc")) return;   // 10/12 : rien de gardé pour les blocs rangés
   const id = sec.id || "regl-affichage"; let o = {}; try { o = JSON.parse(stock.get("versus.reglOuverts") || "{}") || {}; } catch (e) { o = {}; }
   o[id] = !ferme; stock.set("versus.reglOuverts", JSON.stringify(o));
 }
@@ -1089,8 +1091,7 @@ function plierRegl(sec, ferme) {
   let o = {}; try { o = JSON.parse(stock.get("versus.reglOuverts") || "{}") || {}; } catch (e) { o = {}; }
   document.querySelectorAll("#reglages section.regl").forEach((sec, i) => {
     const h = sec.querySelector(":scope > h4"); if (!h) return;
-    if (sec.classList.contains("rg-bloc") && !sec.classList.contains("rg-connexion")) { sec.classList.remove("ferme"); return; }   // 09/12 : bloc toujours ouvert
-    const id = sec.id || "regl-affichage", ouvert = sec.classList.contains("rg-connexion") ? false : id in o ? o[id] : i === 0;
+    const id = sec.id || "regl-affichage", ouvert = sec.classList.contains("rg-bloc") ? false : id in o ? o[id] : i === 0;   // 10/12 : blocs rangés toujours repliés au départ
     h.setAttribute("role", "button"); h.tabIndex = 0; sec.classList.toggle("ferme", !ouvert); h.setAttribute("aria-expanded", String(ouvert));
     const bas = () => plierRegl(sec, !sec.classList.contains("ferme"));
     h.addEventListener("click", bas); h.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); bas(); } });

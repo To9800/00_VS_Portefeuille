@@ -1449,7 +1449,7 @@ async function charger(frais) {
     const txt = JSON.stringify(json), pareil = SRC === "cache" && !erreurAvant && stock.get(K.cache) === txt;   // 02/12 (Théo) : rien de neuf → pas de 2e dessin (la page ne « saute » plus)
     if (!pareil) recevoir(json); SRC = "api"; dernierAppel = Date.now(); inchange = pareil;
     stock.set(K.cache, txt); stock.set(K.cacheLe, String(Date.now()));
-    setTimeout(() => { verifierPaliers(); revendiquerMillion(); revendiquerFichier(); lierVersus(); }, 0);
+    setTimeout(() => { verifierPaliers(); revendiquerMillion(); revendiquerFichier(); lierVersus(); departArtemaAuto(); }, 0);
   } catch (e) {
     if (perime()) return;
     erreur = (e && e.message) || String(e);
@@ -2820,6 +2820,24 @@ function aArtema() {   // 24/11/2026 : c'est le serveur qui dit si Artema est su
   if (!M) return false; const a = (M.parametres || {}).artema;
   if (a && typeof a.suivi === "boolean") return a.suivi;
   return (M.supports || []).some(r => /artema/i.test(r.nom || "") && (r.valeur || r.investi));
+}
+/** v22.74 (Théo, 10/12/2026) : le niveau de départ est le même pour tous (même produit, mêmes clôtures des 2, 3 et 4 déc. 2026) :
+    s'il manque dans le fichier, Moi l'enregistre tout seul, une seule fois (Clément n'a rien à faire). Jamais en simulation ni sans Artema. */
+const ARTEMA_DEPART = 1305.12;
+let departAutoFait = false;
+async function departArtemaAuto() {
+  try {
+    if (departAutoFait || !M || M.simple || SRC !== "api" || !aArtema() || isoJour(new Date()) < "2026-12-05") return;
+    const ar = (M.parametres || {}).artema || {};
+    if (ar.initial !== null && ar.initial !== undefined && ar.initial !== "") return;
+    departAutoFait = true;
+    const rep = await posterFichier({ action: "artema", quoi: "initial", niveau: ARTEMA_DEPART });
+    if (!rep || !rep.ok) return;   // simulation, clé refusée, réseau : on n'insiste pas (le formulaire reste là)
+    (M.parametres = M.parametres || {}).artema = Object.assign({}, ar, { initial: ARTEMA_DEPART });
+    marquerFaits(["artemaInitial"]); signalerCloche();
+    toast("🎯 Artema : niveau de départ enregistré (" + ptsIdx(ARTEMA_DEPART) + ").");
+    if (vueMoi()) rendre();
+  } catch (e) { /* jamais bloquant */ }
 }
 /** tout ce qu'il faut savoir sur ton Artema à une date (v16.8x : parts exposées, repli estimé, dernier relevé, historique des niveaux) */
 function etatArtema() {

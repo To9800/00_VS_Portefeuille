@@ -265,6 +265,12 @@ const calc = (p, M, Y) => p.evaluate(([M, Y]) => { const R = MoiRecap.calculer(M
   /* ===== en décembre : pas de bandeau ===== */
   { const { ctx, p, err } = await ouvrir(b, ALEX, "light", "2026-12-20T10:00:00");
     ok(!(await p.evaluate(() => !!document.querySelector("#v-moi .rcp-band"))), "20/12/2026 · pas de bandeau (l'année n'est pas finie)");
+    // v22.89 : aperçu de l'année en cours en décembre, pour l'admin
+    ok(!/Aperçu récap/.test(await p.evaluate(M => MoiRecap.boutons(M), ALEX)), "20/12/2026 · joueur : pas de bouton d'aperçu");
+    ok(/Aperçu récap 2026/.test(await p.evaluate(M => { D.session.role = "admin"; const h = MoiRecap.boutons(M); D.session.role = "perso"; return h; }, ALEX)), "20/12/2026 · admin : bouton « 👀 Aperçu récap 2026 » dans Mes bilans");
+    await p.evaluate(M => MoiRecap.ouvrir(M, 2026), ALEX); await p.waitForTimeout(250);
+    ok(/Aperçu : l'année n'est pas finie/.test(await p.evaluate(() => (document.querySelector(".rcp") || {}).textContent || "")), "20/12/2026 · l'aperçu s'ouvre et dit que l'année n'est pas finie");
+    await capturer(p, "apercu-decembre"); await p.evaluate(() => MoiRecap.fermer());
     ok(!err.length, "20/12/2026 · 0 erreur JS", err.slice(0, 3));
     await ctx.close(); }
   /* ===== bouton retour du téléphone : ferme la fiche ===== */

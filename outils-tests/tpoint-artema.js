@@ -37,6 +37,7 @@ async function page(b, theme, posts) {
   await p.waitForTimeout(1800);
   return { p, ctx, err };
 }
+const path = require("path"), DOSSIER = process.env.CAPTURES || "";
 (async () => {
   const b = await chromium.launch(), ko = [], ok = (c, t) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t); };
   for (const theme of ["clair", "sombre"]) {
@@ -44,16 +45,25 @@ async function page(b, theme, posts) {
     let posts = [], { p, ctx, err } = await page(b, theme, posts);
     const af = await p.evaluate(() => (document.querySelector("#v-moi .m-afaire") || {}).innerText || "");
     ok(/Point Artema : valeur unitaire/.test(af), theme + " · le 1er du mois : une ligne « Point Artema : valeur d'une part »");
-    await p.evaluate(() => document.querySelector("#v-moi [data-af-faire]").click()); await p.waitForTimeout(600);
+    await p.evaluate(() => { D.session.role = "admin"; document.querySelector("#v-moi [data-af-faire]").click(); }); await p.waitForTimeout(600);   // v22.89 : la case « Ta ligne » est d'abord pour l'admin
     ok(await p.locator("#pa-valeur").count() === 1 && await p.locator("#pa-niveau").count() === 1 && /facultatif/.test(await p.evaluate(() => document.querySelector("label[for=pa-niveau]").innerText)) && await p.locator("#m-pa a.pa-lien").count() === 1, theme + " · en janvier : valeur unitaire + case de l'indice facultative, avec le lien vers le site de l'indice");
     await p.fill("#pa-valeur", "15 513,90"); await p.waitForTimeout(200);
     ok(/total de ta ligne/.test(await p.evaluate(() => document.querySelector("#pa-alertes").innerText)) && await p.evaluate(() => document.getElementById("pa-envoyer").disabled), theme + " · un total tapé à la place d'une part : bloqué (impossible de l'enregistrer)");
     await p.fill("#pa-valeur", "97.84"); await p.waitForTimeout(200);
     ok(/97,84/.test(await p.evaluate(() => document.getElementById("pa-phrase").innerText)), theme + " · « 97.84 » avec un point : lu 97,84 €");
     await p.fill("#pa-valeur", "97,84"); await p.waitForTimeout(200);
+    const parts = 10000 / (100 * (1 - 0.01 * 107 / 365)) * Math.pow(1 - 0.008, 136 / 365.25);
+    // v22.89 (Théo) : la case « Ta ligne » se remplit toute seule (part × parts) et se corrige
+    const calc = await p.evaluate(() => document.getElementById("pa-ligne").value);
+    ok(Math.abs(+calc.replace(/\s/g, "").replace(",", ".") - 97.84 * parts) < 0.02, theme + " · « Ta ligne » calculée toute seule : " + calc + " €");
+    const corr = Math.round((97.84 * parts + 0.3) * 100) / 100;
+    await p.fill("#pa-ligne", String(corr).replace(".", ",")); await p.waitForTimeout(200);
+    ok(/ton chiffre/.test(await p.evaluate(() => document.querySelector("label[for=pa-ligne]").innerText)) && /ton chiffre/.test(await p.evaluate(() => document.getElementById("pa-phrase").innerText)), theme + " · ligne corrigée : « ton chiffre » (case et phrase)");
+    if (DOSSIER) await p.evaluate(() => [...document.body.children].forEach(x => { if (x.id !== "m-pa" && getComputedStyle(x).position === "fixed" && x.getBoundingClientRect().height > 300) x.remove(); }));
+    if (DOSSIER) await p.locator("#m-pa .feuille").screenshot({ path: path.join(DOSSIER, "pa-ligne-" + theme + ".png") });
     await p.evaluate(() => document.getElementById("pa-envoyer").click()); await p.waitForTimeout(900);
-    const o = posts.find(x => x.action === "ordre"), parts = 10000 / (100 * (1 - 0.01 * 107 / 365)) * Math.pow(1 - 0.008, 136 / 365.25);
-    ok(o && o.ordres[0].type === "Relevé" && Math.abs(o.ordres[0].montant - 97.84 * parts) < 0.5, theme + " · envoyé : relevé = part × parts (" + (o && o.ordres[0].montant) + " € ≈ " + (97.84 * parts).toFixed(2) + ")");
+    const o = posts.find(x => x.action === "ordre");
+    ok(o && o.ordres[0].type === "Relevé" && Math.abs(o.ordres[0].montant - corr) < 0.005, theme + " · envoyé : relevé = ta ligne corrigée (" + (o && o.ordres[0].montant) + " € = " + corr + ")");
     ok(!posts.some(x => x.action === "artema"), theme + " · niveau de départ déjà là : rien d'envoyé tout seul");
     ok(!err.length, theme + " · 0 erreur JS (janvier) " + JSON.stringify(err)); await ctx.close();
     CAS = "dec"; QUAND = "2027-12-02"; posts = []; ({ p, ctx, err } = await page(b, theme, posts));

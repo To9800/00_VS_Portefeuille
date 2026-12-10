@@ -2922,8 +2922,9 @@ function jaugeArtema(ratio, mini, E) {
   const x = r => Math.max(0, Math.min(100, (r - .4) / .9 * 100));
   let m = "";
   if (ratio) {
-    const pos = mini ? x(ratio) : Math.max(7, Math.min(93, x(ratio)));
-    m = '<div class="art-jm' + (ratio > 1.3 || ratio < .4 ? " hors" : "") + '" style="left:' + pos.toFixed(1) + '%">' + (ratio > 1.3 ? "▶ " : ratio < .4 ? "◀ " : "") + Math.round(ratio * 100) + " %</div>";
+    const pos = mini ? x(ratio) : Math.max(13, Math.min(87, x(ratio))), vrai = x(ratio);
+    m = '<div class="art-jm' + (ratio > 1.3 || ratio < .4 ? " hors" : "") + '" style="left:' + pos.toFixed(1) + '%">' + (ratio > 1.3 ? "▶ " : ratio < .4 ? "◀ " : "") + (mini ? "" : "📍 Tu es ici · ") + Math.round(ratio * 100) + " %</div>" +
+      (mini ? "" : '<i class="art-ici" style="left:' + vrai.toFixed(1) + '%"></i>');   // v22.80 (Théo) : « vous êtes ici » bien visible sur la jauge
   }
   let marges = "";
   if (!mini && ratio) {
@@ -3075,10 +3076,9 @@ function htmlArtema() {
   let vente = "";
   if (E.valeur) {
     const s = E.ratio && p && !E.arrete ? issueArtema(E, E.ratio, E.ip) : null, ecart = s && s.montant !== null ? s.montant - E.valeur : null;
-    const pvB = E.verse ? E.valeur - E.verse : E.pv, pvPB = E.verse ? pvB / E.verse : E.pvPct;   // v22.76 (Théo) : mêmes plus-value et % que l'appli de la banque
-    vente = "<h4>Si tu vendais aujourd'hui</h4><div class=\"art-si\"><p>Valeur de ta ligne<small>" + (E.releve ? "point du " + frDate(E.releve) : "dernier point") + " · versé " + eur(E.verse) + "</small></p><div><b>" + eur(E.valeur, 2) + "</b><small class=\"" + sens(pvB) + "\">" + eur(pvB, 2, true) + " · " + pct(pvPB, 2) + "</small></div></div>" +
+    vente = "<h4>Si tu vendais aujourd'hui</h4>" +   // v22.80 (Théo) : la valeur et la plus-value ne s'affichent plus qu'une fois, en haut de la carte
       (ecart !== null ? '<p class="art-cmp">Attendre le rendez-vous à ce niveau = <b class="' + (ecart >= 0 ? "up" : "down") + '">' + g10(ecart) + "</b> " + (ecart >= 0 ? "de plus" : "de moins") + ".</p>" : "") +
-      '<p class="art-gris">Prix de marché : il peut être sous ton versé même si l\'indice est au-dessus du départ ; vendre avant fait perdre la protection.</p>' +
+      '<p class="art-gris">Tu toucherais la valeur affichée en haut de la carte. C\'est un prix de marché : il peut être sous ton versé même si l\'indice est au-dessus du départ ; vendre avant fait perdre la protection.</p>' +
       '<details class="art-pq"><summary>Pourquoi ma ligne baisse plus que l\'indice ?</summary><ul>' +
         "<li><b>Les frais de fabrication</b> : tu as payé environ 100 € la part, mais elle vaut un peu moins dès le départ (la marge de la banque).</li>" +
         "<li><b>Le prix de revente du jour</b> : la valeur unitaire tient compte du temps qui reste jusqu'au rendez-vous, des taux et de l'agitation de la bourse, pas seulement de l'indice.</li>" +
@@ -3093,7 +3093,7 @@ function htmlArtema() {
   const apres = !E.passe ? "" : '<div class="art-alerte">🎯 Le rendez-vous du ' + jourMois(E.passe.ev) + " est passé. " + (E.arrete ? "L'assureur placera l'argent sur un autre support vers le " + frDate(E.passe.pay) : "Si l'indice était au moins à son départ ce jour-là, Artema a été remboursé le " + frDate(E.passe.pay) + (E.ratio && E.dateAct && E.dateAct >= E.passe.ev ? "" : " (saisis le niveau de clôture du " + frDate(E.passe.ev).slice(0, 5) + " pour en avoir le cœur net)") + " et l'assureur a placé l'argent sur un autre support") + " : <b>choisis où le mettre</b> (Saisir › ordre).</div>";
   return '<div class="art"><button type="button" class="lien art-retour" data-m-aller="patrimoine">‹ Patrimoine</button>' + htmlAFaire("artema") +   // v16.87 : ce qui est dû sur Artema
     '<div class="art-carte"><div class="art-h"><div><b><span class="art-pt"></span>Artema Décembre 2026</b><small>Produit structuré · Natixis · jusqu\'en 2034 au plus</small></div>' +
-    (E.valeur && E.verse ? '<div class="art-val"><small>aujourd\'hui</small><b>' + eur(E.valeur, 2) + '</b><small class="' + sens(E.valeur - E.verse) + '">' + eur(E.valeur - E.verse, 2, true) + " · " + pct((E.valeur - E.verse) / E.verse, 2) + "</small><small>versé " + eur(E.verse) + "</small>"   // v22.76 (Théo) : comme l'appli de la banque
+    (E.valeur && E.verse ? '<div class="art-val"><small>' + (E.releve ? "point du " + frDate(E.releve).slice(0, 5) : "dernier point") + '</small><b>' + eur(E.valeur, 2) + '</b><small class="' + sens(E.valeur - E.verse) + '">' + eur(E.valeur - E.verse, 2, true) + " · " + pct((E.valeur - E.verse) / E.verse, 2) + "</small><small>versé " + eur(E.verse) + "</small>"   // v22.76 (Théo) : comme l'appli de la banque
       : '<div class="art-val"><small>versé</small><b>' + eur(E.verse) + "</b>") + (E.estime ? pastilleEstime(E) : "") + "</div></div>" +
     apres + '<div class="art-verdict ' + vc + vieux + '">' + vt + fraicheurArtema(E) + (E.estime ? '<small class="art-gris">' + pastilleEstime(E) + " ajoute ton ordre d'achat pour un calcul exact.</small>" : "") + "</div>" + bientot +
     (avantPhoto || !E.ini ? "" : "<h4>L'indice par rapport à son départ</h4><div class=\"art-jz" + vieux + "\">" + jaugeArtema(E.ratio, false, E) + "</div>") +

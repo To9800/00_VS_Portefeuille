@@ -5224,3 +5224,8 @@ textarea.sig-mot { resize: vertical; min-height: 64px; font: 400 15px/1.35 var(-
 .sig-corr-ok { grid-column: 1 / -1; min-height: 44px; }
 @keyframes sigCorrIn { from { transform: translateY(20px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .sig-corr { animation: none; } }
+
+/* v22.80 (Théo) · jauge Artema : « Tu es ici » */
+.art-jw:not(.mini) { margin-top: 30px; } .art-jw:not(.mini) .art-jm { top: -27px; font-size: 12px; padding: 3px 9px; border-radius: 8px; background: var(--accent); color: #17112E; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.art-ici { position: absolute; top: -4px; width: 4px; height: 22px; margin-left: -2px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 2px #3A3F4B, 0 0 8px rgba(0,0,0,.4); pointer-events: none; }
+.art-ici::before { content: ""; position: absolute; top: -6px; left: 50%; transform: translateX(-50%); border: 5px solid transparent; border-top-color: var(--accent); border-bottom: 0; }

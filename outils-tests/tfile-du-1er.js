@@ -5,7 +5,9 @@
       enquête, ma place au classement 🎮 ; jamais « € » ; « Voir » ouvre l'ancienne cérémonie puis ramène au bilan ; rien de plus au 2e lancement.
    B. 1/3/2027, manche de février close et course pas encore vue : toujours bilan → affichette, aucune fenêtre résultats ni course qui surgit.
    C. 1/3/2027, course déjà vue la veille : bilan → affichette, rien d'autre.
-   D. 1/1/2027 : plaque dorée du trésor de Noël, résultats du vote de Noël, révélation de la saison (12 circuits), grand jeu de janvier : dans l'ordre, sans chevauchement.
+   D. 1/1/2027 : plaque dorée du trésor de Noël, révélation de la saison (12 circuits), grand jeu de janvier : dans l'ordre, sans chevauchement.
+      Depuis la v22.85 (Théo, 10/12/2026), PAS de fenêtre des résultats du vote de Noël (vnAnnonceUneFois ne fait plus rien) : les résultats sont dans
+      le bandeau de 🎮 Jeux › Jouer (jusqu'au 7/1, un toucher les ouvre) et dans 🎮 Jeux › 📊 Stats.
    E. 10/3/2027 (jour normal, tout déjà vu) : aucune fenêtre, la file ne retient rien.
    F. 0 erreur JS partout ; rien ne déborde à 390 px (clair et sombre).
    Fausses données uniquement (serveur Google intercepté, textes inventés). Lancer depuis la racine :
@@ -149,7 +151,19 @@ const fermer = async (p, sel) => { await p.click(sel); await p.waitForTimeout(22
     const f = await fen(p);
     const iT = ordre.indexOf("tresor"), iV = ordre.indexOf("vote-noel"), iS = ordre.indexOf("saison"), iG = ordre.indexOf("grandjeu");
     ok(iT >= 0 && iS > iT && iG > iS && (iV < 0 || (iV < iS)) && f.max === 1 && !ordre.some(x => /^(cartes|affichette|bilan)/.test(x)), "1/1/2027 : Noël (trésor" + (iV >= 0 ? ", vote" : "") + ") puis la révélation de la saison puis le grand jeu de janvier, une fenêtre à la fois, sans affichette en double", [ordre, f]);
-    ok(iV >= 0, "1/1/2027 : les résultats du vote de Noël passent dans la file, avant la révélation de la saison", ordre);
+    // v22.85 : aucune fenêtre du vote de Noël le 1/1 ; les résultats attendent dans le bandeau (🎮 Jouer) et dans 📊 Stats
+    const vn = await p.evaluate(() => { const b = document.querySelector("#v-trophees .vn-zone [data-vn-res]"), g = vnNom("luge");
+      return { g, memoire: localStorage.getItem("versus.vnRes2026"), bandeau: b && b.getClientRects().length ? b.innerText : "" }; });
+    ok(iV < 0 && !vn.memoire, "1/1/2027 : pas de fenêtre des résultats du vote de Noël dans la file (v22.85)", [ordre, vn.memoire]);
+    ok(/les résultats/i.test(vn.bandeau) && vn.bandeau.includes(vn.g) && /🥇/.test(vn.bandeau), "1/1/2027 : les résultats du vote de Noël dans le bandeau de 🎮 Jouer (🥇 " + vn.g + ")", vn);
+    await p.evaluate(() => document.querySelector("#v-trophees .vn-zone [data-vn-res]").click()); await p.waitForTimeout(1500);
+    const ouv = await p.evaluate(() => { const o = document.querySelector(".vn-ov"); return o && o.getClientRects().length ? o.innerText : ""; });
+    ok(ouv.includes(vn.g) && /🥇/.test(ouv), "1/1/2027 : un toucher sur le bandeau ouvre le podium du vote de Noël", ouv.slice(0, 200));
+    await p.evaluate(() => document.querySelectorAll(".vn-ov").forEach(o => o._fermer ? o._fermer() : o.remove())); await p.waitForTimeout(800);
+    const bs = await p.$('[data-jxo="stats"]'); if (bs) { await bs.click(); await p.waitForTimeout(2500); }
+    const st = await p.evaluate(() => { const e = document.getElementById("vn-stats"); return e && e.getClientRects().length ? e.innerText : ""; });
+    ok(!!bs && st.includes(vn.g) && /🥇/.test(st) && /5 pilotes ont voté/.test(st), "1/1/2027 : les résultats du vote de Noël en haut de 🎮 Jeux › 📊 Stats (podium + 5 pilotes)", [!!bs, st.slice(0, 200)]);
+    await p.screenshot({ path: CAP + "/5-1janvier-stats-vote.png" });
     ok(!err.length, "1/1/2027 : 0 erreur JS", err);
     await ctx.close(); }
 
@@ -161,4 +175,4 @@ const fermer = async (p, sel) => { await p.click(sel); await p.waitForTimeout(22
 
   await b.close();
   console.log(ko.length ? "\n" + ko.length + " NON" : "\nTout est OUI."); process.exit(ko.length ? 1 : 0);
-})();
+})().catch(e => { console.log("NON le test s'est arrêté avant la fin (serveur local lancé ? PORT=" + PORT + ") : " + (e && e.message || e)); process.exit(2); });

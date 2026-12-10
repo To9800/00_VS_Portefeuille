@@ -224,7 +224,7 @@ const vu = p => p.evaluate(() => document.getElementById("ech-zone").innerText);
     await p.waitForTimeout(800); ok(!posts.slice(n0).some(estEcriture), "en aperçu daté : aucune écriture envoyée au serveur");
     await S.ctx.close();
   }
-  // ⏩ Voir d'une ligne de l'échéancier (16/12) et 👁️ Aperçu (vote de Noël)
+  // ⏩ Voir d'une ligne de l'échéancier (22/12) et 👁️ Aperçu (vote de Noël)
   {
     const S = await page(b, {}), { p, err, posts } = S;
     await ouvrirEch(p);
@@ -234,11 +234,11 @@ const vu = p => p.evaluate(() => document.getElementById("ech-zone").innerText);
     ok(v.regl && v.vn, "👁️ Aperçu du vote de Noël (ligne du 25/12) : l'aperçu s'ouvre", v);
     await p.evaluate(() => document.querySelectorAll(".vn-ov").forEach(x => x.remove()));
     await ouvrirEch(p);
-    await p.evaluate(() => document.querySelector('#ech-zone .ech-cal li[data-ech-d="20261216"] [data-djour]').scrollIntoView({ block: "center" }));
-    await p.tap('#ech-zone .ech-cal li[data-ech-d="20261216"] [data-djour]');
+    await p.evaluate(() => document.querySelector('#ech-zone .ech-cal li[data-ech-d="20261222"] [data-djour]').scrollIntoView({ block: "center" }));
+    await p.tap('#ech-zone .ech-cal li[data-ech-d="20261222"] [data-djour]');
     await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes && window.DATE_SIM, null, { timeout: 15000 }); await p.waitForTimeout(1200);
     const n0 = posts.length, B = await p.evaluate(() => ({ ds: window.DATE_SIM, band: (document.getElementById("simu-band") || {}).innerText || "" }));
-    ok(/^2026-12-16/.test(B.ds) && /16 décembre 2026/.test(B.band), "⏩ Voir de la ligne du 16/12 : l'appli au 16 décembre 2026, bandeau en haut", B);
+    ok(/^2026-12-22/.test(B.ds) && /22 décembre 2026/.test(B.band), "⏩ Voir de la ligne du 22/12 : l'appli au 22 décembre 2026, bandeau en haut", B);
     await p.waitForTimeout(800); ok(!posts.slice(n0).some(estEcriture), "⏩ Voir : aucune écriture envoyée au serveur");
     ok(!err.length, "⏩ / 👁️ : 0 erreur JS", err);
     await S.ctx.close();

@@ -37,22 +37,41 @@ const ECH_ETATS = {
 /** 🔧 les chantiers (la feuille de route) : état "en cours" | "à faire" | "fait" (fait récemment) | "idée" ; validé "oui" | "à valider" ;
     clé (6e case) : l'identifiant gardé par le serveur quand Théo touche « 👍 Je valide » (lettres, chiffres, - ; ne jamais la changer) */
 const ECH_CHANTIERS = [
-  //  état        validé       icône  intitulé                                   petite note
-  ["en cours", "à valider", "💀", "Finale contre le Fléau (le 24/12/2027)",   "le combat final de la guerre des Failles", "ch-finale"],
-  ["en cours", "à valider", "🎁", "Butin et flou des récompenses",            "ce qui est à gagner reste flou tant qu'on ne l'a pas", "ch-butin"],
-  ["à faire",  "à valider", "🌀", "Ouvrir les Failles aux joueurs",           "après ton OK sur captures", "ch-ouvrir-failles"],
-  ["à faire",  "à valider", "🤖", "Pilote automatique",                       "", "ch-pilote"],
-  ["à faire",  "à valider", "🔌", "Branchement 2028",                         "la saison 2028 dans l'appli et le serveur", "ch-branchement-2028"],
-  ["à faire",  "à valider", "🎞️", "Diapo du 1er janvier",                    "", "ch-diapo"],
-  ["à faire",  "à valider", "🧹", "Petits restes",                            "", "ch-restes"],
+  //  état        validé       icône  intitulé                                   petite note                                       clé                 séances  quand (avant 1er janvier « noel » | « 2027 » | « plus tard »)
+  ["en cours", "à valider", "💻", "Jeux 2027 vérifiés un par un sur ordinateur", "tous jouables ; corrections en cours : fluidité, grand écran, clavier", "ch-jeux-ordi", 1, "noel"],
+  ["en cours", "à valider", "🎄", "Répétition générale du 20/12 au 7/1",      "l'appli rejouée date par date, page de captures", "ch-repetition", 1, "noel"],
+  ["à faire",  "à valider", "📸", "Concours photo chaque 8 du mois (+2) et carte postale en bas de la Bourse", "décidé le 10/12/2026", "ch-photo-mois", 2, "noel"],
+  ["à faire",  "à valider", "🧭", "Course d'orientation les mois pairs, du 22 à la fin du mois", "février, avril, juin, août, octobre ; nouvelles balises", "ch-ori-2027", 1, "noel"],
+  ["à faire",  "à valider", "📣", "Annonce du 20 chaque mois dans l'appli + liste 📣 Annonces + « vue par » admin", "décidé le 10/12/2026", "ch-annonces", 2, "noel"],
+  ["à faire",  "à valider", "🎞️", "Diapo du 1er janvier",                    "", "ch-diapo", 1, "noel"],
+  ["à faire",  "à valider", "🎬", "Vidéo « un mois type » 2027 (avec teasing des jeux)", "à envoyer vers le 28/12", "ch-video-mois", 2, "noel"],
+  ["à faire",  "à valider", "🧹", "Petits restes",                            "", "ch-restes", 1, "noel"],
+  ["en cours", "à valider", "💀", "Finale contre le Fléau (le 24/12/2027)",   "le combat final de la guerre des Failles", "ch-finale", 3, "2027"],
+  ["en cours", "à valider", "🎁", "Butin et flou des récompenses",            "ce qui est à gagner reste flou tant qu'on ne l'a pas", "ch-butin", 1, "2027"],
+  ["à faire",  "à valider", "🌀", "Ouvrir les Failles aux joueurs",           "après ton OK sur captures", "ch-ouvrir-failles", 1, "2027"],
+  ["à faire",  "à valider", "🤖", "Pilote automatique",                       "", "ch-pilote", 2, "2027"],
+  ["à faire",  "à valider", "🎬", "Vidéo du Fléau",                           "à l'automne 2027", "ch-video-fleau", 1, "2027"],
+  ["à faire",  "à valider", "🔌", "Branchement 2028",                         "la saison 2028 dans l'appli et le serveur", "ch-branchement-2028", 3, "2027"],
+  ["à faire",  "à valider", "🎬", "Vidéos d'annonce des univers 2028, 2029, 2030", "une par année, avec les cartes 2D, au moment venu", "ch-videos-univers", 3, "plus tard"],
+  ["fait",     "à valider", "💻", "Passage des 25 jeux 2027 sur ordinateur",  "10/12/2026 : tous jouables, page de captures", "ch-ordi-passage"],
   ["fait",     "à valider", "🧭", "Course d'orientation : balise montrée, vue de côté (flèches ▲ ▼)", "10/12/2026, retours de Nico", "ch-ori-vue"],
   ["fait",     "à valider", "🆕", "Nico classé dès son premier investissement",  "10/12/2026 : tour de chauffe compris", "ch-nico-premier"],
   ["fait",     "à valider", "🔎", "Enquêtes 2027 : 3 questions, plus de faux « manque »", "10/12/2026", "ch-enquete-3q"],
-  ["à faire",  "à valider", "💻", "Jeux 2027 vérifiés un par un sur ordinateur", "souris et clavier, grand écran", "ch-jeux-ordi"],
+  ["fait",     "à valider", "📒", "Moi : récap annuel, « Et si ? » des livrets même pleins, aperçu pour Kévin", "10/12/2026", "ch-moi-recap"],
+  ["fait",     "à valider", "📈", "Moi : Artema et Linxea (points, courbe, rappels)", "10/12/2026", "ch-moi-artema"],
   ["fait",     "à valider", "🗂️", "Admin rangé par thème + échéancier + vrai joueur", "09/12/2026", "ch-admin-range"],
   ["fait",     "à valider", "🗺️", "Cartes 2029 et 2030",                     "à regarder dans 🗺️ 2028-2030", "ch-cartes-2029-2030"],
+  ["idée",     "à valider", "🎞️", "« Ton année 2026 » : une petite vidéo par joueur", "à envoyer le 1er janvier", "ch-ton-annee", 1, "noel"],
   ["idée",     "à valider", "🧩", "Puzzle caché",                             "une idée, rien de construit", "ch-puzzle"]
 ];
+/** ⏱️ estimation (Théo, 10/12/2026) : une séance ≈ 1 h avec Théo (le travail des agents en plus, sans lui) */
+const ECH_SEANCE_H = 1, ECH_QUAND = [["noel", "Avant le 1er janvier"], ["2027", "Pendant 2027"], ["plus tard", "Plus tard (2028-2030)"]];
+function echEstimation(route) {
+  const t = {}; route.filter(c => c[0] !== "fait" && c[0] !== "idée" && c[6]).forEach(c => { t[c[7]] = (t[c[7]] || 0) + c[6]; });
+  const l = ECH_QUAND.filter(([k]) => t[k]); if (!l.length) return "";
+  const tot = l.reduce((s, [k]) => s + t[k], 0);
+  return '<p class="ech-estim">⏱️ <b>Reste ≈ ' + tot + " séance" + (tot > 1 ? "s" : "") + " (≈ " + tot * ECH_SEANCE_H + " h avec toi)</b><br>" + l.map(([k, n]) => n + " : " + t[k]).join(" · ") + "</p>";
+}
 /** 💀 le Fléau (son fichier, js/29-failles.js, n'est chargé qu'à la demande : ses dates sont recopiées ici) */
 const ECH_FLEAU = { attaque: 20271221, finAttaque: 20271223, finale: 20271224 };
 const ECH_FIN = 20280131;   // la liste détaillée s'arrête fin janvier 2028 ; ensuite, « Plus loin » (2028-2030) en résumé
@@ -236,12 +255,12 @@ function htmlChantiers() {
   const C = echChantiers(); if (!C.n) return "";
   const G = [["en cours", "🚧 En cours"], ["à faire", "📝 À faire"], ["fait", "✔️ Fait, à valider"], ["idée", "💡 Idées"]];
   const route = G.map(([e, t]) => { const l = C.route.filter(c => c[0] === e); return l.length ? '<div class="adm-etiq">' + t + '</div><ul class="ech-liste ech-ch">' +
-    l.map(c => '<li class="ech-l"><span class="ech-i" aria-hidden="true">' + c[2] + '</span><span class="ech-t"><b>' + esc(c[3]) + '</b><span class="ech-ps">' + echIcone("ch", c[0]) + echIcone("v", c[1]) + (c[4] ? '<small class="ech-note">' + esc(c[4]) + "</small>" : "") + "</span>" + echBoutonsLigne(echBoutonValider(c[5], c[1] === "oui")) + "</span></li>").join("") + "</ul>" : ""; }).join("");
+    l.map(c => '<li class="ech-l"><span class="ech-i" aria-hidden="true">' + c[2] + '</span><span class="ech-t"><b>' + esc(c[3]) + '</b><span class="ech-ps">' + echIcone("ch", c[0]) + echIcone("v", c[1]) + (c[4] || c[6] ? '<small class="ech-note">' + esc((c[4] || "") + (c[6] && c[0] !== "fait" ? (c[4] ? " · " : "") + "≈ " + c[6] + " séance" + (c[6] > 1 ? "s" : "") : "")) + "</small>" : "") + "</span>" + echBoutonsLigne(echBoutonValider(c[5], c[1] === "oui")) + "</span></li>").join("") + "</ul>" : ""; }).join("");
   const prepa = C.prepa.length ? '<div class="adm-etiq">⚠️ Préparation · ' + C.prepa.length + " jeu" + (C.prepa.length > 1 ? "x" : "") + " des " + ECH_PREPA + ' prochains jours pas prêt' + (C.prepa.length > 1 ? "s" : "") + '</div><ul class="ech-liste ech-ch ech-prepa">' +
     C.prepa.map(j => { const t = ECH_TYPES[j.type] || ["🎮", "Jeu"]; return '<li class="ech-l"><span class="ech-i" aria-hidden="true">' + t[0] + '</span><span class="ech-t"><b>' + esc(t[1] + " de " + echMoisDe(j.d)) + " · " + esc(echCourt(j.d)) + '</b><small class="ech-note ech-manque">manque : ' + esc(j.manque.join(", ")) + "</small></span></li>"; }).join("") + "</ul>" : "";
   const sujets = C.sujets.length ? '<div class="adm-etiq">🗓️ Sujets de l\'échéancier</div><ul class="ech-liste ech-ch">' + C.sujets.map(k => { const e = echEtatSujet(k), n = ECH_NOMS[k] || ["•", k];
     return '<li class="ech-l"><span class="ech-i" aria-hidden="true">' + n[0] + '</span><span class="ech-t"><b>' + esc(n[1]) + '</b><span class="ech-ps">' + echIcone("c", e[0]) + echIcone("v", e[1]) + echIcone("s", e[2]) + (e[3] ? '<small class="ech-note">' + esc(e[3]) + "</small>" : "") + "</span>" + echBoutonsLigne(echBoutonValider(k, e[1] === "oui")) + "</span></li>"; }).join("") + "</ul>" : "";
-  return '<details class="ech-chantiers" id="ech-chantiers" data-k="chantiers"><summary><span>🚧 <b>Chantiers · ' + C.n + "</b></span><small>" + (C.prepa.length ? "⚠️ " + C.prepa.length + " jeu" + (C.prepa.length > 1 ? "x" : "") + " pas prêt" + (C.prepa.length > 1 ? "s" : "") + " · " : "") + "pas encore validé, bug ou pas testé</small></summary>" + prepa + route + sujets + "</details>";
+  return '<details class="ech-chantiers" id="ech-chantiers" data-k="chantiers"><summary><span>🚧 <b>Chantiers · ' + C.n + "</b></span><small>" + (C.prepa.length ? "⚠️ " + C.prepa.length + " jeu" + (C.prepa.length > 1 ? "x" : "") + " pas prêt" + (C.prepa.length > 1 ? "s" : "") + " · " : "") + "pas encore validé, bug ou pas testé</small></summary>" + echEstimation(C.route) + prepa + route + sujets + "</details>";
 }
 const echBoutonsLigne = b => b ? '<span class="ech-bs">' + b + "</span>" : "";
 const echPluriel = (n, m) => n + " " + m + (n > 1 ? "s" : "");

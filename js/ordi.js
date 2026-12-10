@@ -69,7 +69,7 @@
     [/\btouche à (gauche|droite)/g, "clique à $1"],
     [/\bTouche à droite pour avancer, à gauche pour revenir/g, "Clique à droite (ou →) pour avancer, à gauche (ou ←) pour revenir"], [/\bTouche à (gauche|droite)/g, "Clique à $1"], [/\bTouche Auto\b/g, "Clique sur Auto"], [/: touche !/g, ": clique !"],
     [/glisse pour tourner, pince pour zoomer\. De près, glisse pour te déplacer, ou utilise le joystick \([^)]*\)\./g, "glisse avec la souris pour tourner, molette pour zoomer. De près, glisse pour te déplacer (clic droit + glisser pour tourner)."],
-    [/glisse pour tourner, vers le haut ou le bas pour incliner, pince pour zoomer, deux doigts pour te déplacer\./g, "glisse avec la souris pour tourner et incliner, molette pour zoomer ; de près, glisse pour te déplacer et clic droit + glisser pour tourner."],
+    [/glisse pour tourner, vers le haut ou le bas pour incliner, pince pour zoomer, deux doigts pour te déplacer ; de près, les flèches ▲ ▼ inclinent la vue\./g, "glisse avec la souris pour tourner et incliner, molette pour zoomer ; de près, glisse pour te déplacer et clic droit + glisser pour tourner."],
     [/\bpince pour zoomer\b/g, "molette pour zoomer"], [/Tourne-la · 🤏 zoome/g, "Fais glisser à la souris pour la tourner · molette pour zoomer"],
     /* 09/12/2026 (Théo) : les formes qui restaient (« Touche-la », « Touche l’… » à l'apostrophe courbe, « Glisse pour tourner », « touche ton nom »…).
        « touche » n'est changé que s'il dit au joueur quoi faire : jamais après « qui », « il », « on », « le »… (« un cadeau qui touche le sol » reste tel quel) */

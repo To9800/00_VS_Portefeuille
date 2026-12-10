@@ -3,7 +3,7 @@
      ⚠️ Préparation : un jeu prévu dans les 30 jours à qui il manque quelque chose (js/preparation.js, fabriqué par outils-tests/preparation.js, sans réseau) ;
      ⏩ Voir l'appli au… : l'appli comme un joueur à une date (allerDateSim de js/admin.js : vue joueur datée, rien n'est envoyé, bandeau « 👁️ Aperçu au … ») ;
      🔜 Bientôt (le plus proche en haut) · 📍 Aujourd'hui · 🕰️ Déjà passé (le plus récent en haut) : le calendrier (grand jeu du 1er, petit jeu du 8,
-       fouille du 16, annonce du 20, fin de manche et course), la vie du jeu (courses gagnées, mois figés, rois, records) et la vie du serveur
+       fouille du 16, annonce du 20 décembre 2026 seulement, fin de manche et course), la vie du jeu (courses gagnées, mois figés, rois, records) et la vie du serveur
        (rangements, versions, mouchard) ;
      🗄️ Archives : chaque mois figé ouvre ses classements dans 🎮 Jeux › 🏆 Classement › 📜 Archives, et 📊 Stats.
    Jamais un montant : des noms, des dates, des points de jeu. Le serveur ne donne son journal qu'à la clé d'administration (action « journal »,
@@ -31,7 +31,7 @@ function jnCalendrier(debut, fin) {
   (typeof PREPA !== "undefined" && PREPA.jeux ? PREPA.jeux : []).forEach(j => { if (j.d >= debut && j.d <= fin) l.push({ d: j.d, ico: j.ico, txt: "<b>" + esc(j.nom) + "</b> · " + TYPE[j.type] + " ouvre" + (j.type === "enquete" && j.q >= 5 && !(j.manque && j.manque.length) ? " · enquête prête : " + j.q + " questions" : "") + (j.manque && j.manque.length ? ' <span class="jn-manque">⚠️ manque : ' + esc(j.manque.join(", ")) + "</span>" : ""), voir: true }); });
   for (let k = Math.floor(debut / 100); k <= Math.floor(fin / 100); k = k % 100 === 12 ? k + 89 : k + 1) {
     const a = k * 100 + 20, f = jnDernier(k), s = k % 100 === 12 ? k + 89 : k + 1;
-    if (a >= debut && a <= fin && k >= 202612 && k <= 202711) l.push({ d: a, ico: "📣", txt: "Annonce des jeux de <b>" + esc(jnMoisDe(s)) + "</b> (noms et images floutées)", voir: true });
+    if (a >= debut && a <= fin && k === 202612) l.push({ d: a, ico: "📣", txt: "Annonce des jeux de <b>" + esc(jnMoisDe(s)) + "</b> (noms et images floutées)", voir: true });
     if (f >= debut && f <= fin && k >= 202612 && k <= 202712) l.push({ d: f, ico: "🏁", txt: "Dernier jour de la manche de <b>" + esc(jnMoisDe(k)) + "</b> : le lendemain, la course se découvre", voir: true });
     const l1 = s * 100 + 1; if (l1 >= debut && l1 <= fin && k === 202612) l.push({ d: l1, ico: "🎆", txt: "<b>Début de la saison 2027</b> : les stats et le classement de Noël passent dans « Mois passés »", voir: true });
   }

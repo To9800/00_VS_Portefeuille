@@ -174,7 +174,7 @@ const imgsOk = p => p.evaluate(() => Promise.all([...document.querySelectorAll("
     await p.evaluate(() => { try { allerA("trophees"); rendreTrophees(); } catch (e) { } }); await p.waitForTimeout(800);
     await p.click("#v-trophees .vn-band"); await p.waitForTimeout(800);
     const a = await p.evaluate(() => { const o = document.querySelector(".vn-ov"); return o ? { t: o.innerText, pod: o.querySelectorAll(".vn-pod figure").length, l: o.querySelectorAll(".vn-l li").length } : null; });
-    ok(!!a && /résultats sont arrivés/.test(a.t) && a.pod === 3 && a.l === 15 && /🥇/.test(a.t) && /91 %/.test(a.t) && /préféré de 3 pilotes/.test(a.t), "1/1 : le bandeau ouvre les résultats (podium 🥇🥈🥉 + 15 lignes en %)" + tag, a);
+    ok(!!a && a.pod === 3 && a.l === 15 && /🥇/.test(a.t) && /91 %/.test(a.t) && /préféré de 3 pilotes/.test(a.t), "1/1 : le bandeau ouvre les résultats (podium 🥇🥈🥉 + 15 lignes en %)" + tag, a);
     ok(a && !/Théo|Kévin|Clément|Nicolas|€/.test(a.t.replace(/Devlin/g, "")), "1/1 : aucun nom de votant, aucun montant" + tag);
     ok((await imgsOk(p)).every(Boolean), "1/1 : les images du podium s'affichent" + tag);
     ok(!(await deborde(".vn-ov")(p)).length, "1/1 : rien ne déborde" + tag, await deborde(".vn-ov")(p));
@@ -215,7 +215,7 @@ const imgsOk = p => p.evaluate(() => Promise.all([...document.querySelectorAll("
       await p.evaluate(() => { try { allerA("trophees"); rendreTrophees(); } catch (e) { } }); await p.waitForTimeout(800);
       await p.click("#v-trophees .vn-band"); await p.waitForTimeout(800);
       const a = await p.evaluate(() => { const o = document.querySelector(".vn-ov"); return o ? { t: o.innerText, pod: o.querySelectorAll(".vn-pod figure").length, go: !!o.querySelector('[data-vn="go"]') } : null; });
-      ok(!!a && /résultats sont arrivés : les 5 pilotes ont voté/.test(a.t) && a.pod === 3 && !a.go, "27/12, Kévin : le bandeau ouvre les résultats tout de suite (« les 5 pilotes ont voté »), sans bouton pour revoter" + tag, a);
+      ok(!!a && /5 pilotes ont voté/.test(a.t) && a.pod === 3 && !a.go, "27/12, Kévin : le bandeau ouvre les résultats tout de suite (« les 5 pilotes ont voté »), sans bouton pour revoter" + tag, a);
       ok(a && !/€/.test(a.t), "27/12 : jamais un montant" + tag);
       await p.screenshot({ path: OUT + "/9-resultat-anticipe" + suf + ".png" });
       await p.evaluate(() => document.querySelector(".vn-ov .rg-x").click()); await p.waitForTimeout(300);

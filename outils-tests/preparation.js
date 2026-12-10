@@ -67,6 +67,12 @@ function etat() {
     if (n < attendu) manque.push(n ? "questions (" + n + "/" + attendu + ")" : "enquête à écrire"); if (!tEnq) manque.push("test");
     jeux.push({ d: m === 202612 ? 20261222 : m * 100 + 16, type: "enquete", id: String(m), ico: "🔎", nom: "L'enquête " + (m === 202612 ? "de Noël" : (/^[aeiouo]/.test(MOIS[m % 100 - 1]) ? "d'" : "de ") + MOIS[m % 100 - 1]), q: n, manque });
   }
+  // 🧭 la course d'orientation des mois pairs de 2027, le 22 (10/12/2026) : on ne lit QUE le nombre de balises du serveur (versus/Orientation.js), jamais leur position
+  const ORI = {}; try { const ctx = {}; vm.runInNewContext(lire(path.join(V, "Orientation.js")) + "\n;this.L = Object.keys(VS_ORI_PARCOURS).map(k => [k, (VS_ORI_PARCOURS[k].balises || []).length]);", ctx); ctx.L.forEach(([id, n]) => { ORI[id] = n; }); } catch (e) { }
+  const tOri = existe(path.join(R, "outils-tests/torientation-2027.js"));
+  [202702, 202704, 202706, 202708, 202710].forEach(m => { const n = ORI["ori" + m] || 0, manque = [];
+    if (n < 6) manque.push(n ? "balises (" + n + "/6)" : "balises à poser"); if (!tOri) manque.push("test");
+    jeux.push({ d: m * 100 + 22, type: "orientation", id: "ori" + m, ico: "🧭", nom: "La course d'orientation " + ((/^[aeiou]/.test(MOIS[m % 100 - 1]) ? "d'" : "de ") + MOIS[m % 100 - 1]), manque }); });
   return jeux.sort((a, b) => a.d - b.d || a.type.localeCompare(b.type));
 }
 function texte(jeux) {

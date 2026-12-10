@@ -149,6 +149,7 @@ function f1Blocs(k) {
       g: T ? [T.vainqueur.nom] : P.noms, P, voir: T ? "tresor" : "detail", cle: T ? "versus.tresorVainqueur." + T.circuit : "", T });
   }
   if (M && M.enquete) { const P = f1Points(M.enquete.pts, moi); B.push({ id: "enquete", ico: "🔎", t: "L'enquête de la carte", s: "5 questions", g: P.noms, P, voir: "detail" }); }
+  if (M && M.orientation) { const P = f1Points(M.orientation.pts, moi); B.push({ id: "orientation", ico: "🧭", t: "La course d'orientation", s: "6 balises", g: P.noms, P, voir: "detail" }); }   // 🧭 les mois pairs (10/12/2026)
   return B.filter(b => b.g.length || b.r || b.P.l.length);
 }
 function f1HtmlPlace(k) {

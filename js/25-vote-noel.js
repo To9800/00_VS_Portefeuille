@@ -42,11 +42,11 @@ function vnMonChoix() {
 function vnAFaire() { try { return typeof D !== "undefined" && !!D && vnPhase() === "vote" && !vnMonChoix(); } catch (e) { return false; } }
 
 /* ---------- le serveur ---------- */
-/** (10/12/2026, répétition) sans « force » : la partie reçue avec la grande question d'ouverture (depuisDemarrage), sinon l'appel séparé */
+/** (10/12/2026, répétition) une réponse « pas visible » compte aussi 1 min (pas de question répétée) ; sans « force » : la partie reçue avec la grande question d'ouverture (depuisDemarrage), sinon l'appel séparé */
 async function vnCharger(force) {
-  if (VNS.charge || (!force && VNS.srv && Date.now() - VNS.t < 60000) || typeof SOURCE === "undefined" || SOURCE !== "api") return VNS.srv;
+  if (VNS.charge || (!force && VNS.t && Date.now() - VNS.t < 60000) || typeof SOURCE === "undefined" || SOURCE !== "api") return VNS.srv;
   VNS.charge = true;
-  try { const env = () => posterAdmin({ action: "voteNoel", op: "etat" }), r = !force && typeof depuisDemarrage === "function" ? await depuisDemarrage("voteNoel", env) : await env(); if (r && r.ok && r.visible) { VNS.srv = r; VNS.t = Date.now(); } } catch (e) { /* on réessaiera */ } finally { VNS.charge = false; }
+  try { const env = () => posterAdmin({ action: "voteNoel", op: "etat" }), r = !force && typeof depuisDemarrage === "function" ? await depuisDemarrage("voteNoel", env) : await env(); if (r && r.ok) { VNS.t = Date.now(); if (r.visible) VNS.srv = r; } } catch (e) { /* on réessaiera */ } finally { VNS.charge = false; }
   return VNS.srv;
 }
 

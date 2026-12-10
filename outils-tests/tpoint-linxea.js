@@ -18,10 +18,10 @@ const PORT = process.env.PORT || 8771, CAP = process.env.CAPTURES || "/tmp";
 const ko = [], ok = (c, t) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t); };
 
 /* ---------- fausses données ---------- */
-const versus = { ok: true, genere: "2026-12-10T10:00:00", majTexte: "", enveloppes: ["Portefeuille", "PEA"], personnes: [{ nom: "Devlin", rows: [] }],
+const versus = { ok: true, genere: "2026-12-10T10:00:00", majTexte: "", enveloppes: ["Portefeuille", "PEA"], personnes: [{ nom: "Testeur", rows: [] }],
   marche: { indices: [], mois: [], resume: [], dateComparaison: null, tauxSansRisque: 0.03, libelleDepuis: "" }, marchesMoi: null,
   objectifs: [], journal: [], joursModif: 7, ecurie: {}, exclusifs: {}, cartes: {}, duels: {}, pronos: {}, votes: {}, rivaux: {}, etapes: {}, liaison: { active: false, personnes: [] }, lignes: {}, premierMillion: null,
-  session: { role: "perso", nom: "Devlin" }, mesCartes: {}, mesDuels: {}, mesPronos: {}, monRival: {} };
+  session: { role: "perso", nom: "Testeur" }, mesCartes: {}, mesDuels: {}, mesPronos: {}, monRival: {} };
 // une ligne : plus-value = 10 % de la valeur → prix de revient = 90 % de la valeur
 const L = (code, nom, valeur) => ({ code, nom, valeur, cours: 10, qte: valeur / 10, pru: 9 * 0.1 * 10, pv: valeur * 0.1, pvPct: 0.111, pct: 0.004, jour: valeur * 0.004, poids: 0.25 });
 // relevés quotidiens inventés de l'assurance-vie (colonne v_av) : jours de semaine du 1er au 9 déc. 2026

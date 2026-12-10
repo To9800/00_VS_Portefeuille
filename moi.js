@@ -8773,7 +8773,8 @@ function ouvrirPointArtema(k) {
   if (!aArtema()) { if (k === "releve") ouvrirSaisieM(partielRappel("releve")); else { reglageOuvert = "artemaActuel"; ouvrirSaisieM(null, "maj"); } return; }
   PA = { valeur: "", niveau: "", date: aujourdhuiISO(), arme: false, forcer: false, erreur: "", cle: k || "" };
   // v22.74 (Théo, 10/12/2026) : chaque mois, juste la valeur d'UNE part (celle de l'appli de la banque) ; le niveau de l'indice seulement en décembre (ou sur demande)
-  PA.indice = k === "artemaActuel" || aujourdhuiISO().slice(5, 7) === "12" || rappelsFichier().some(x => cleRappel(x.nom) === "artemaActuel" && rappelDu(x));
+  // v22.78 (Théo) : la case de l'indice est toujours là, facultative (attendue seulement au point annuel de décembre), avec le lien vers la page de l'indice
+  PA.annuel = k === "artemaActuel" || aujourdhuiISO().slice(5, 7) === "12" || rappelsFichier().some(x => cleRappel(x.nom) === "artemaActuel" && rappelDu(x)); PA.indice = true;
   let d = $f("m-pa");
   if (!d) {
     d = document.createElement("div"); d.className = "voile"; d.id = "m-pa"; d.hidden = true; document.body.appendChild(d);
@@ -8791,10 +8792,10 @@ function rendrePA() {
   const inp = (id, lab, val, ph, aide) => '<div class="champ"><label for="' + id + '">' + lab + '</label><input id="' + id + '" type="text" inputmode="decimal" autocomplete="off" value="' + esc(val) + '" placeholder="' + esc(ph) + '"><span class="aide">' + aide + "</span></div>";
   d.innerHTML = '<div class="feuille moi m-feuille pa" role="dialog" aria-modal="true" aria-labelledby="pa-titre">' +
     '<h3 id="pa-titre">🎯 Point Artema <button class="icon-btn" type="button" id="pa-fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></h3>' +
-    '<p class="pa-expl"><b>La valeur d\'une part</b> se lit dans l\'appli de ta banque (« valeur unitaire »). Moi la multiplie par tes parts.' + (PA.indice ? " <b>Le niveau de l\'indice</b> : une fois par an, en décembre." : "") + "</p>" +
+    '<p class="pa-expl"><b>La valeur unitaire</b> (le prix d\'une part) se lit dans l\'appli de ta banque. Moi la multiplie par tes parts.' + (PA.annuel ? " <b>Le niveau de l\'indice</b> : c\'est le point annuel de décembre." : " Le niveau de l\'indice est facultatif.") + "</p>" +
     '<form id="pa-form" class="form" novalidate>' +
       (env ? inp("pa-valeur", "💶 Valeur unitaire (€)", PA.valeur, partPA(E) ? saisieNombre(partPA(E), 2) : "ex. 97,84", esc(derV) + ". C'est la « valeur unitaire » de ta banque (le prix d'<b>une</b> part), pas le total ni le nombre de parts.") : "") +
-      (PA.indice ? inp("pa-niveau", "📈 Niveau de l'indice (pts)" + (aujourdhuiISO().slice(5, 7) === "12" ? " · le point annuel" : " · facultatif"), PA.niveau, E.act ? saisieNombre(E.act, 2) : "ex. 1 234,56", esc(derN) + ' · <a class="lien" href="' + ARTEMA.lien + '" target="_blank" rel="noopener">↗ voir l\'indice</a>')
+      (PA.indice ? inp("pa-niveau", "📈 Niveau de l'indice (pts)" + (PA.annuel ? " · le point annuel" : " · facultatif"), PA.niveau, E.act ? saisieNombre(E.act, 2) : "ex. 1 234,56", esc(derN) + '<br><a class="lien pa-lien" href="' + ARTEMA.lien + '" target="_blank" rel="noopener">↗ Trouver le niveau de l\'indice sur le site de Natixis</a>')
         : '<p class="pa-pied"><button class="lien" type="button" id="pa-indice">＋ Ajouter le niveau de l\'indice (facultatif)</button></p>') +
       '<div class="champ"><label for="pa-date">Date (aujourd\'hui, déjà remplie)</label><input id="pa-date" type="date" value="' + esc(PA.date) + '" max="' + aujourdhuiISO() + '"></div>' +
       '<div class="alertes" id="pa-alertes"></div><p class="phrase-ordre" id="pa-phrase" hidden></p>' +

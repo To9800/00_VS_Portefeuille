@@ -367,14 +367,4 @@ function majBlocAdmin() {
   if (r) setTimeout(() => ouvrirReglages("regl-adm"), 300);   // après un changement de mode : on revient sur le bloc (données du serveur arrivées)
 }
 if (typeof D !== "undefined" && D) majBlocAdmin();   // la copie locale s'est affichée avant le chargement de ce fichier
-/** 🌀 la guerre des Failles (Avent 2027) : son fichier se charge à la demande (jamais au démarrage, jamais chez un joueur avant son ouverture) */
-function chargerFailles(apres) { try { if (typeof faOuvrir === "function") { apres(); return; } if (window.__faCharge) return; window.__faCharge = true;
-  const s = document.createElement("script"); s.src = "js/29-failles.js?v=" + encodeURIComponent((self.VERSUS_VERSION || {}).app || "");
-  const ko = () => { window.__faCharge = false; try { toast("La guerre des Failles ne répond pas : vérifie ta connexion et réessaie."); } catch (e) { } };
-  // ⚡ puis ses 5 événements (js/30-failles-evts.js), juste après
-  s.onload = () => { const s2 = document.createElement("script"); s2.src = "js/30-failles-evts.js?v=" + encodeURIComponent((self.VERSUS_VERSION || {}).app || "");
-    // 💀 puis la grande finale, le Réveil du Fléau (js/33-failles-finale.js)
-    s2.onload = () => { const s3 = document.createElement("script"); s3.src = "js/33-failles-finale.js?v=" + encodeURIComponent((self.VERSUS_VERSION || {}).app || "");
-      s3.onload = () => { try { if (typeof ouvrirVerrous === "function") ouvrirVerrous(); } catch (e) { /* 🎮 verrous : jamais bloquant */ } try { apres(); } catch (e) { console.error(e); } }; s3.onerror = ko; document.head.appendChild(s3); }; s2.onerror = ko; document.head.appendChild(s2); };
-  s.onerror = ko;
-  document.head.appendChild(s); } catch (e) { /* jamais bloquant */ } }
+/* 🌀 chargerFailles (les Failles chargées à la demande) : dans js/34-failles-entree.js depuis le 09/12/2026, pour servir aussi aux joueurs */

@@ -443,8 +443,8 @@ button.bt-e { cursor: pointer; color: var(--ink); }
 .ech-leg { margin: 0; font-size: 11.5px; }
 .ech-mois { margin: 12px 2px 2px; font: italic 800 14px/1.2 var(--f-display); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
 .ech-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-/* 🗓️ échéancier compact (10/12/2026) : une ligne = date · icône · intitulé + 3 petites icônes d'état · bouton Voir (44 px) */
-.ech-l { display: grid; grid-template-columns: 46px 20px minmax(0, 1fr) auto; gap: 2px 7px; align-items: center; min-height: 44px; padding: 5px 4px 5px 8px; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel-2); }
+/* 🗓️ échéancier compact (10/12/2026) : une ligne = date · icône · intitulé + 3 petites icônes d'état, puis ⏩ Voir / 👁️ Aperçu (44 px) */
+.ech-l { display: grid; grid-template-columns: 46px 20px minmax(0, 1fr); gap: 2px 7px; align-items: center; min-height: 44px; padding: 5px 8px; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel-2); }
 .ech-ch .ech-l { grid-template-columns: 20px minmax(0, 1fr); padding-right: 8px; }
 .ech-l.passe { opacity: .55; }
 .ech-l.prochain { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; }
@@ -465,8 +465,14 @@ button.bt-e { cursor: pointer; color: var(--ink); }
 .ech-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 .ech-note { color: var(--ink-3); font-size: 11px; margin-left: 4px; min-width: 0; }
 .ech-voir { justify-self: start; min-height: 44px; padding: 4px 0; font-weight: 700; }
-.ech-voir-i { min-width: 44px; min-height: 44px; padding: 0; margin: -4px 0; border: 0; border-radius: 10px; background: transparent; font-size: 17px; cursor: pointer; color: var(--ink); }
-.ech-voir-i:active { background: var(--panel); }
+.ech-bs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.ech-prochain .ech-bs { gap: 14px; }
+.ech-b { min-height: 44px; padding: 0 12px; border: 1px solid var(--rule); border-radius: 999px; background: var(--panel); color: var(--ink); font: 600 12.5px/1 var(--f-text); cursor: pointer; }
+.ech-b:active { background: var(--panel-2); }
+.ech-manque { color: var(--perime); font-weight: 600; margin-left: 0; }
+.adm-voirau { margin: 10px 0 4px; }
+.jn-voirau.adm-voirau input, .jn-voirau.adm-voirau .btn { min-height: 44px; }
+.ech-prochain .ech-bs .ech-voir { min-height: 46px; min-width: 46px; padding: 0 4px; display: inline-flex; align-items: center; }
 .ech-auj { padding: 6px 10px; border-radius: 999px; background: var(--ink); color: var(--bg); font: 700 12px/1.2 var(--f-text); justify-self: start; }
 .ech-filtres { display: flex; flex-wrap: wrap; gap: 6px; }
 .ech-f { min-height: 44px; padding: 0 12px; font-size: 12.5px; }

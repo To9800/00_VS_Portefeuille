@@ -3055,7 +3055,7 @@ function htmlArtema() {
     (avantPhoto || !E.ini ? "" : "<h4>L'indice par rapport à son départ</h4><div class=\"art-jz" + vieux + "\">" + jaugeArtema(E.ratio, false, E) + "</div>") +
     '<h4>' + (avantPhoto ? "Photo de départ" : E.arrete ? "Versement" : "Prochain rendez-vous") + '</h4><div class="art-rdv"><div class="big">' + rbTxt + "<small>" + rbSous + "</small></div><p>" + rdvTxt + "</p></div>" + frise +
     vente +
-    '<div class="art-point"><span><b>Nouveau relevé ?</b><small>Valeur de ta ligne (€) et niveau de l\'indice en une fois.</small></span><button class="mini-btn" type="button" data-art-point>🎯 Point Artema</button></div>' +
+    '<div class="art-point"><span><b>Nouveau relevé ?</b><small>Juste la valeur d\'une part, lue dans l\'appli de ta banque.</small></span><button class="mini-btn" type="button" data-art-point>🎯 Point Artema</button></div>' +
     "<h4>" + (E.ini ? "Niveau de l'indice" : "Niveau de départ") + "</h4>" + htmlSaisieArtema(E) +
     htmlSim(E) +
     "<h4>L'indice, saisie après saisie</h4>" + htmlCourbeArtema(E) +
@@ -5262,7 +5262,7 @@ function echeancesMoi() {
     const k = cleRappel(x.nom) || x.nom, d = x.prochaine && /^\d{4}-\d\d-\d\d/.test(x.prochaine) ? String(x.prochaine).slice(0, 10) : null, du = rappelDu(x);
     const point = aArtema() && POINT_ART.includes(k);
     if (!d && !du) return;
-    add({ d: d || auj, ico: point ? "🎯" : ICO_RAPPEL[k] || "◷", t: point ? "Point Artema" : nomCourtRappel(x), s: du ? (d && d < auj ? "en retard, prévu le " + frDate(d) : "à faire maintenant") : point ? nomCourtRappel(x) + " et niveau de l'indice" : "rappel de ton fichier", du, k: "r-" + k });
+    add({ d: d || auj, ico: point ? "🎯" : ICO_RAPPEL[k] || "◷", t: point ? "Point Artema" : nomCourtRappel(x), s: du ? (d && d < auj ? "en retard, prévu le " + frDate(d) : "à faire maintenant") : point ? "valeur d'une part (indice en décembre)" : "rappel de ton fichier", du, k: "r-" + k });
   });
   // relevé du Versus : chaque fin de mois
   { const auto = versusRelie() || !!dernierImportAuto(), n = new Date(), jr = typeof jourReleve === "function" ? jourReleve(n.getFullYear(), n.getMonth() + 1) : null;   // v17.99 (Théo) : relevé automatique → on le dit (Kévin garde « à saisir »)
@@ -8612,7 +8612,7 @@ function tachesAFaire(o) {
   const dus = rappelsFichier().filter(rappelDu), kk = x => cleRappel(x.nom) || x.nom, dIso = x => x.prochaine && /^\d{4}-/.test(x.prochaine) ? String(x.prochaine).slice(0, 10) : "";
   const pts = aArtema() ? dus.filter(x => POINT_ART.includes(cleRappel(x.nom))) : [];
   if (pts.length) { const d = pts.map(dIso).filter(Boolean).sort()[0] || "";
-    l.push({ k: pts.length > 1 ? "point" : kk(pts[0]), cles: pts.map(kk), titre: pts.length > 1 ? "Point Artema : valeur et indice" : nomCourtRappel(pts[0]), date: d, quand: quand(d), ico: "🎯" }); }
+    l.push({ k: pts.length > 1 ? "point" : kk(pts[0]), cles: pts.map(kk), titre: pts.length > 1 ? "Point Artema : part et indice (point annuel)" : cleRappel(pts[0].nom) === "releve" ? "Point Artema : valeur d'une part" : nomCourtRappel(pts[0]), date: d, quand: quand(d), ico: "🎯" }); }
   dus.filter(x => !pts.includes(x)).forEach(x => { const k = kk(x), d = dIso(x); l.push({ k, cles: [k], titre: nomCourtRappel(x), date: d, quand: quand(d) }); });
   // v16.99 (Théo) : les 5 ans du PEA / les 8 ans d'une assurance-vie, annoncés 3 mois avant (jusqu'à 30 j après), « Compris » les range
   annivsFiscaux().filter(a => !annivVus()[a.k] && !reporte(a.k)).forEach(a => l.push({ k: a.k, cles: [a.k], titre: a.titre, date: "", quand: a.quand, ico: "🎂", anniv: a }));
@@ -8714,6 +8714,8 @@ function phraseBilan() {
 
 /* ---- 🎯 Point Artema : la valeur de la ligne (€) et le niveau de l'indice (pts), en une fois ---- */
 let PA = null;
+/** valeur d'une part au dernier relevé (relevé ÷ parts à cette date), pour l'exemple du champ */
+function partPA(E) { if (!E.valeur || !E.parts) return null; const p = E.partsA(E.releve || E.auj); return p > 0 ? Math.round(E.valeur / p * 100) / 100 : null; }
 function envQuintessa() { return (refData().enveloppes.map(e => typeof e === "string" ? { nom: e } : e).find(e => /Quintessa/.test(e.nom)) || {}).nom || ""; }
 /** valeur de référence d'une ligne d'assurance-vie (dernier relevé, achats − ventes ensuite) : sert au garde-fou « prix d'une part ? » (v16.78) */
 function refLigneAV(code) {
@@ -8726,6 +8728,8 @@ function ouvrirPointArtema(k) {
   if (!M) { toast("Lecture de ton fichier en cours, réessaie dans un instant."); charger(false); return; }
   if (!aArtema()) { if (k === "releve") ouvrirSaisieM(partielRappel("releve")); else { reglageOuvert = "artemaActuel"; ouvrirSaisieM(null, "maj"); } return; }
   PA = { valeur: "", niveau: "", date: aujourdhuiISO(), arme: false, forcer: false, erreur: "", cle: k || "" };
+  // v22.74 (Théo, 10/12/2026) : chaque mois, juste la valeur d'UNE part (celle de l'appli de la banque) ; le niveau de l'indice seulement en décembre (ou sur demande)
+  PA.indice = k === "artemaActuel" || aujourdhuiISO().slice(5, 7) === "12" || rappelsFichier().some(x => cleRappel(x.nom) === "artemaActuel" && rappelDu(x));
   let d = $f("m-pa");
   if (!d) {
     d = document.createElement("div"); d.className = "voile"; d.id = "m-pa"; d.hidden = true; document.body.appendChild(d);
@@ -8738,16 +8742,17 @@ function fermerPointArtema() { const d = $f("m-pa"); if (d) d.hidden = true; PA 
 function rendrePA() {
   const d = $f("m-pa"); if (!d || !PA) return;
   const E = etatArtema(), env = envQuintessa(), linxea = rappelsFichier().some(x => cleRappel(x.nom) === "releve" && /Linxea/i.test(x.nom));
-  const derV = E.releve && E.valeur ? "Dernier relevé : " + eur(E.valeur) + " le " + frDate(E.releve) : E.valeur ? "Valeur actuelle : " + eur(E.valeur) : "Aucun relevé saisi pour l'instant";
+  const derV = E.releve && E.valeur && partPA(E) ? "Dernière fois : " + saisieNombre(partPA(E), 2) + " € la part le " + frDate(E.releve) + " (ta ligne " + eur(E.valeur) + ")" : E.releve && E.valeur ? "Dernier relevé : " + eur(E.valeur) + " le " + frDate(E.releve) : E.valeur ? "Valeur actuelle : " + eur(E.valeur) : "Aucun relevé saisi pour l'instant";
   const derN = E.act ? "Dernière saisie : " + ptsIdx(E.act) + (E.dateAct ? " le " + frDate(E.dateAct) : "") : E.phase === "attente" || E.phase === "photo" ? "Le niveau de départ sera connu le 5 décembre" : "Aucun niveau saisi pour l'instant";
   const inp = (id, lab, val, ph, aide) => '<div class="champ"><label for="' + id + '">' + lab + '</label><input id="' + id + '" type="text" inputmode="decimal" autocomplete="off" value="' + esc(val) + '" placeholder="' + esc(ph) + '"><span class="aide">' + aide + "</span></div>";
   d.innerHTML = '<div class="feuille moi m-feuille pa" role="dialog" aria-modal="true" aria-labelledby="pa-titre">' +
     '<h3 id="pa-titre">🎯 Point Artema <button class="icon-btn" type="button" id="pa-fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></h3>' +
-    '<p class="pa-expl"><b>La valeur</b> = ce que vaut ta ligne en € (sur ton relevé). <b>Le niveau</b> = le cours de l\'indice. Remplis l\'un, l\'autre ou les deux.</p>' +
+    '<p class="pa-expl"><b>La valeur d\'une part</b> se lit dans l\'appli de ta banque (« valeur unitaire »). Moi la multiplie par tes parts.' + (PA.indice ? " <b>Le niveau de l\'indice</b> : une fois par an, en décembre." : "") + "</p>" +
     '<form id="pa-form" class="form" novalidate>' +
-      (env ? inp("pa-valeur", "💶 Valeur de ta ligne Artema (€)", PA.valeur, E.valeur ? saisieNombre(Math.round(E.valeur), 0) : "ex. 15 850", esc(derV) + ". Prends le <b>total de la ligne</b>, pas le prix d'une part.") : "") +
-      inp("pa-niveau", "📈 Niveau de l'indice (pts)", PA.niveau, E.act ? saisieNombre(E.act, 2) : "ex. 1 234,56", esc(derN) + ' · <a class="lien" href="' + ARTEMA.lien + '" target="_blank" rel="noopener">↗ voir l\'indice</a>') +
-      '<div class="champ"><label for="pa-date">Date (du relevé ou de la clôture)</label><input id="pa-date" type="date" value="' + esc(PA.date) + '" max="' + aujourdhuiISO() + '"></div>' +
+      (env ? inp("pa-valeur", "💶 Valeur d'une part (€)", PA.valeur, partPA(E) ? saisieNombre(partPA(E), 2) : "ex. 97,84", esc(derV) + ". C'est le prix d'<b>une</b> part, pas le total de ta ligne.") : "") +
+      (PA.indice ? inp("pa-niveau", "📈 Niveau de l'indice (pts)" + (aujourdhuiISO().slice(5, 7) === "12" ? " · le point annuel" : " · facultatif"), PA.niveau, E.act ? saisieNombre(E.act, 2) : "ex. 1 234,56", esc(derN) + ' · <a class="lien" href="' + ARTEMA.lien + '" target="_blank" rel="noopener">↗ voir l\'indice</a>')
+        : '<p class="pa-pied"><button class="lien" type="button" id="pa-indice">＋ Ajouter le niveau de l\'indice (facultatif)</button></p>') +
+      '<div class="champ"><label for="pa-date">Date (aujourd\'hui, déjà remplie)</label><input id="pa-date" type="date" value="' + esc(PA.date) + '" max="' + aujourdhuiISO() + '"></div>' +
       '<div class="alertes" id="pa-alertes"></div><p class="phrase-ordre" id="pa-phrase" hidden></p>' +
       '<button class="btn plein acc" type="submit" id="pa-envoyer">Enregistrer</button>' +
       (linxea ? '<p class="pa-pied">Relevé Linxea aussi ? <button class="lien" type="button" id="pa-autre">Saisie classique ›</button></p>' : "") +
@@ -8755,6 +8760,7 @@ function rendrePA() {
   $f("pa-fermer").addEventListener("click", fermerPointArtema);
   const lie = (id, k) => { const el = $f(id); if (el) el.addEventListener("input", () => { PA[k] = el.value; PA.arme = false; PA.forcer = false; PA.erreur = ""; majPA(); }); };
   lie("pa-valeur", "valeur"); lie("pa-niveau", "niveau"); lie("pa-date", "date");
+  if ($f("pa-indice")) $f("pa-indice").addEventListener("click", () => { PA.indice = true; rendrePA(); const n = $f("pa-niveau"); if (n) n.focus(); });
   if ($f("pa-autre")) $f("pa-autre").addEventListener("click", () => { fermerPointArtema(); ouvrirSaisieM({ type: "Relevé", env: envQuintessa() }); });
   $f("pa-form").addEventListener("submit", e => { e.preventDefault(); envoyerPA(); });
   majPA();
@@ -8767,7 +8773,12 @@ function analysePA() {
   if (v !== null) {
     if (millierDouteux(PA.valeur)) { out.doute = lectureMilliers(PA.valeur); out.bloque = true; }
     else if (isNaN(v) || v <= 0) { out.bloque = true; out.msg.push(["err", "Valeur illisible : écris un montant en euros (ex. 15 850)."]); }
-    else { const ref = refLigneAV("ARTEMA"); if (ref > 0 && v < ref * .2) out.msg.push(["warn", "Prix d'une part ? Sur ton relevé, prends la VALEUR TOTALE de la ligne (environ " + Math.round(ref).toLocaleString("fr-FR") + " €)."]); }
+    else {
+      out.parts = E.partsA(/^\d{4}-\d\d-\d\d$/.test(PA.date || "") ? PA.date : aujourdhuiISO()); out.total = out.parts > 0 ? Math.round(v * out.parts * 100) / 100 : null;
+      if (!out.total) { out.bloque = true; out.msg.push(["err", "Nombre de parts inconnu : passe par la saisie classique (➕) avec le total de ta ligne."]); }
+      else if (v > 300) out.msg.push(["warn", "Ça ressemble au total de ta ligne : écris la valeur d'UNE part (vers 100 €, ex. 97,84)."]);
+      else if (v < 30) out.msg.push(["warn", "Moins de 30 € la part : faute de frappe ?"]);
+    }
   }
   if (n !== null) {
     if (isNaN(n) || n <= 0) { out.bloque = true; out.msg.push(["err", "Niveau illisible : écris le cours de l'indice (ex. 1 234,56)."]); }
@@ -8793,12 +8804,12 @@ function majPA() {
   $f("pa-alertes").querySelectorAll("[data-pa-mv]").forEach(b => b.addEventListener("click", () => { PA.valeur = b.dataset.paMv; $f("pa-valeur").value = PA.valeur; PA.arme = false; majPA(); }));
   const ph = $f("pa-phrase"), quoi = [];
   if (!a.bloque) {
-    if (a.v !== null) quoi.push("la valeur <b>" + nf(0, 2).format(a.v) + NB + "€</b>");
+    if (a.v !== null) quoi.push("la part à <b>" + nf(2, 2).format(a.v) + NB + "€</b> (ta ligne ≈ <b>" + nf(0, 0).format(a.total) + NB + "€</b> pour " + nf(2, 2).format(a.parts) + " parts)");
     if (a.n !== null) quoi.push("le niveau <b>" + ptsIdx(a.n) + "</b>");
   }
   ph.innerHTML = quoi.length ? "📝 Tu enregistres " + quoi.join(" et ") + ", au <b>" + frDate(PA.date) + "</b>." : ""; ph.hidden = !quoi.length;
   btn.disabled = a.bloque;
-  const lib = a.v !== null && a.n !== null ? "Enregistrer la valeur et le niveau" : a.v !== null ? "Enregistrer la valeur" : a.n !== null ? "Enregistrer le niveau" : "Enregistrer";
+  const lib = a.v !== null && a.n !== null ? "Enregistrer la part et le niveau" : a.v !== null ? "Enregistrer la valeur de la part" : a.n !== null ? "Enregistrer le niveau" : "Enregistrer";
   btn.textContent = (a.avert || PA.forcer) && PA.arme ? "Oui, enregistrer quand même" : lib;
   btn.classList.toggle("arme", !!((a.avert || PA.forcer) && PA.arme));
 }
@@ -8811,12 +8822,12 @@ async function envoyerPA() {
   const date = PA.date, env = envQuintessa(), faits = [];
   let probleme = "";
   if (a.v !== null) {
-    const rep = await posterFichier({ action: "ordre", ordres: [{ date, enveloppe: env, type: "Relevé", actif: "ARTEMA", quantite: null, montant: a.v, frais: null }], forcer: !!PA.forcer });
+    const rep = await posterFichier({ action: "ordre", ordres: [{ date, enveloppe: env, type: "Relevé", actif: "ARTEMA", quantite: null, montant: a.total, frais: null }], forcer: !!PA.forcer });
     if (rep.erreur === "simulation") { PA.erreur = rep.message; PA.arme = false; majPA(); return; }
     if (rep.erreur === "cle") { cleRefusee(rep.message); fermerPointArtema(); toast("Clé refusée par ton fichier."); if (vueMoi()) rendre(); return; }
     if (rep.ok || rep.erreur === "incertain") {
       faits.push("releve"); if (PA) { PA.valeur = ""; PA.forcer = false; }
-      if (rep.ok) { const h = (M.histoAV = M.histoAV || {}); h.ordres = (h.ordres || []).concat([[date, "Relevé", "ARTEMA", a.v]]); const r = (M.supports || []).find(x => /artema/i.test(x.nom || "")); if (r && date >= (etatArtema().releve || "")) r.valeur = a.v; }
+      if (rep.ok) { const h = (M.histoAV = M.histoAV || {}); h.ordres = (h.ordres || []).concat([[date, "Relevé", "ARTEMA", a.total]]); const r = (M.supports || []).find(x => /artema/i.test(x.nom || "")); if (r && date >= (etatArtema().releve || "")) r.valeur = a.total; }
       else probleme = "La valeur a peut-être été enregistrée : vérifie l'Historique (➕) avant de la renvoyer.";
     } else if (rep.erreur === "avertissement") { PA.forcer = rep.message || "Ton fichier demande une confirmation."; PA.arme = false; majPA(); return; }
     else { PA.erreur = "Valeur non enregistrée : " + (rep.message || "erreur inattendue."); PA.arme = false; majPA(); return; }

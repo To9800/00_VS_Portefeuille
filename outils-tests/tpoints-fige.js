@@ -14,7 +14,8 @@ const { chromium } = require("playwright"), crypto = require("crypto");
 // barème 2027 changé le 08/12/2026 par Théo (5·3·2·1·0 au lieu de 6·4·2·1·0) : ancienne empreinte 40fb08095898ec12fc5b46d417daf059f5f23915ec4ee3d7b62f095555984ea2 (règles du 26/11).
 // Seuls écarts : les points de place de 24 lignes (mêmes places partout), et une conséquence : en mai, l'🌀 Aspiration de Kévin vaut +2 au lieu de 0
 // (le pilote juste devant lui au championnat n'est plus le même). Totaux : Kévin 117→106, Théo 82→76, Devlin 74→67, Nicolas 28, Clément 16 ; classement inchangé.
-const EMPREINTE = "412bcb679312f63164fe4cedf2b2eb7b32ca561fed11a8fdf6b0e394ef47b6b9";
+// v22.93 (Théo, 10/12/2026) : un nouveau pilote joue dès son premier investissement : Nicolas joue février (5e) → Nicolas 28→30 ; les 4 autres inchangés (Kévin 106, Théo 76, Devlin 67, Clément 16).
+const EMPREINTE = "744ca9b6a53847f9dc185df6ea07d5635ad3c86e7c6d42e87a9ac679b82a32f3";
 const NOMS = ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"];
 const IDX = ["S&P 500", "Nasdaq-100", "Or (non couvert)", "MSCI Monde", "Euro Stoxx 50", "Marchés émergents", "Semi-conducteurs"];
 // générateur fixe (aucun hasard d'une exécution à l'autre)
@@ -25,9 +26,9 @@ const ligne = (k, val, r, verse) => [k, String(k).slice(0, 4) + "-" + String(k).
 function personne(nom, i) {
   const rows = []; let val = 1000 + 100 * i;
   KS.forEach(k => {
-    if (nom === "Nicolas" && k < 202702) return;                       // Nicolas : premier relevé en février, il joue à partir de mars
+    if (nom === "Nicolas" && k < 202702) return;                       // Nicolas : premier investissement en février ; depuis le 10/12/2026 (Théo), il joue dès février (son fichier donne le % depuis le jour investi)
     if (nom === "Devlin" && k === 202705) return;                      // relevé de mai jamais arrivé : le mois se joue sans lui (délai de 7 jours passé)
-    const r = nom === "Nicolas" && k === 202702 ? null : rend(nom, k), verse = (k + i) % 3 ? 50 : 0;
+    const r = rend(nom, k), verse = (k + i) % 3 ? 50 : 0;
     val = Math.round(val * (1 + (r || 0)) + verse); rows.push(ligne(k, val, r === null ? 0 : r, verse));
   });
   return { nom, rows };
@@ -70,7 +71,7 @@ function donnees() {
   ok(!err.length, "0 erreur JS " + JSON.stringify(err));
   ok(res.complete && res.mois.length === 12 && res.classement.length === 5, "saison 2027 inventée complète : 12 mois, 5 pilotes classés");
   ok(res.mois.some(m => m.l.some(x => /^pari:/.test(x[5]))) && res.mois.some(m => m.l.some(x => x[6] !== "" && x[6] > 0)) && res.mois[11].l.some(x => x[9]), "la saison joue vraiment les cartes (Paris), les pronostics et le rival");
-  ok(!res.mois.find(m => m.k === 202705).l.some(x => x[0] === "Devlin") && !res.mois.find(m => m.k === 202702).l.some(x => x[0] === "Nicolas") && res.mois.find(m => m.k === 202703).l.some(x => x[0] === "Nicolas"), "relevé de mai de Devlin rattrapé par le délai (mois joué sans lui) ; Nicolas entre en mars");
+  ok(!res.mois.find(m => m.k === 202705).l.some(x => x[0] === "Devlin") && res.mois.find(m => m.k === 202702).l.some(x => x[0] === "Nicolas"), "relevé de mai de Devlin rattrapé par le délai (mois joué sans lui) ; Nicolas joue dès février, son premier mois investi");
   ok(EMPREINTE && emp === EMPREINTE, "points identiques au centime à l'empreinte (barème 2027 du 08/12/2026) (" + emp.slice(0, 16) + "…)");
   process.exit(ko.length ? 1 : 0);
 })();

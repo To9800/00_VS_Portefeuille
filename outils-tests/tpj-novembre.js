@@ -252,8 +252,9 @@ const avancerVers = (p, o) => p.evaluate(o => { const ov = document.querySelecto
   /* ================= 6 · l'aperçu admin (décembre 2026) : novembre jouable, rien n'est envoyé ; les moments forts en captures ================= */
   for (const sombre of [false, true]) { sb.quand("2026-12-10 12:00");
     const { ctx, p, err, req } = await ouvrir(b, { X, session: { role: "admin" }, adminOn: true, admin: true, cle: "t", sombre });
-    await p.evaluate(() => { ouvrirReglages("regl-adm"); const d = document.getElementById("adm-apercus"); if (d) d.open = true; }); await p.waitForTimeout(300);
-    await p.click("[data-basem]"); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
+    await p.evaluate(() => { ouvrirReglages("regl-adm"); const d = document.getElementById("adm-apercus"); if (d) d.open = true;
+      const t = document.querySelector("#adm-apercus [data-basem]"), g = t && t.closest("details.adm-groupe"); if (g) g.open = true; }); await p.waitForTimeout(300);   // v22.71 : la tuile est rangée dans le groupe « 🎮 Jeux 2027 » (replié en décembre 2026)
+    await p.click("#adm-apercus [data-basem]"); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
     const mois = await p.evaluate(() => [...document.querySelectorAll(".sem-ov .sem-mois [data-sem-tab]")].map(x => x.innerText + "=" + x.dataset.semTab));
     ok(mois.includes("nov.=202711-1"), "l'aperçu montre les mois prêts, novembre compris", mois);
     await p.evaluate(() => document.querySelector('[data-sem-tab="202711-1"]').click()); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });

@@ -3810,7 +3810,7 @@ body.av-page-cachee main { content-visibility: hidden; visibility: hidden; }
 .sem-jouer.btn { flex: none; padding: 9px 12px; border-radius: 11px; font: 700 14px/1 var(--f-text); background: linear-gradient(180deg, #F08A24, #B5520C); color: #fff; border: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 2px 0 #7A3407; }
 body:has(.sem-ov) .toast { z-index: 99; }
 body.sem-ouvert > *:not(.sem-ov):not(.toast) { display: none !important; }   /* 🎲 05/12 : pendant un petit jeu, la page derrière est retirée de l'affichage (fluidité, comme le ver) */
-.sem-ov { position: fixed; inset: 0; z-index: 98; display: flex; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px; background: rgba(26,14,6,.88); backdrop-filter: blur(5px); color: #FFF3DA; }
+.sem-ov { position: fixed; inset: 0; z-index: 98; display: flex; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px; background: rgba(26,14,6,.88); color: #FFF3DA; }   /* (10/12/2026) plus de flou derrière : la page est déjà retirée (body.sem-ouvert), le flou coûtait des images/s */
 .sem-carte { position: relative; margin: auto; width: 100%; max-width: 420px; padding: 14px 14px 16px; border-radius: 20px; text-align: center; background: linear-gradient(180deg, #3A2416, #1E120A); box-shadow: 0 0 0 1px rgba(233,162,59,.45), 0 18px 40px rgba(0,0,0,.5); }
 .sem-h { position: relative; display: grid; gap: 2px; margin: 0 40px 8px; }
 .sem-k { font: 700 11.5px/1.2 var(--f-num); letter-spacing: .08em; text-transform: uppercase; color: #FFB347; }
@@ -5324,3 +5324,22 @@ html.rcp-ouvert { overflow: hidden; }
 .p3-incl[hidden] { display: none; }
 .p3-incl button { width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.55); background: rgba(10,14,22,.45); color: #fff; font: 700 14px/1 var(--f-text); box-shadow: 0 2px 8px rgba(0,0,0,.35); touch-action: none; -webkit-tap-highlight-color: transparent; backdrop-filter: blur(3px); cursor: pointer; }
 .p3-incl button:active { background: rgba(255,255,255,.85); color: #111; }
+/* 💻 (10/12/2026) · VERSION ORDINATEUR · les petits jeux en grand : le jeu à gauche (toute la hauteur de l'écran, rapport 320 × 400 gardé),
+   en-tête, mois, classement et « Fermer » à droite ; tout tient sans défiler (1280 × 720 compris). Téléphone : rien ne change (html.ordi seulement). */
+html.ordi .sem-ov { padding: 16px 24px; }
+html.ordi .sem-carte { --pj-l: min(calc((100vh - 120px) * .8), calc(100vw - 440px), 820px); width: auto; max-width: none; display: grid; grid-template-columns: var(--pj-l) minmax(280px, 330px);
+  grid-template-rows: auto auto auto auto auto 1fr; column-gap: 24px; align-items: start; padding: 16px 20px 18px; }
+html.ordi .sem-carte > .sem-jeu { grid-column: 1; grid-row: 1 / -1; align-self: center; }
+html.ordi .sem-carte > :not(.sem-jeu) { grid-column: 2; min-width: 0; }
+html.ordi .sem-carte > .sem-h { grid-row: 1; margin-top: 6px; } html.ordi .sem-carte > .sem-mois { grid-row: 2; } html.ordi .sem-carte > h3 { grid-row: 3; }
+html.ordi .sem-carte > .sem-var { grid-row: 4; } html.ordi .sem-carte > .sem-clas { grid-row: 5; margin-top: 4px; } html.ordi .sem-carte > .btn-row { grid-row: 6; }
+html.ordi .sem-jeu .avj { max-width: none; width: var(--pj-l); }
+html.ordi .sem-jeu .avj-jeton { max-width: none; }
+html.ordi .pj-j .avj-voile .pj-regles { max-width: 420px; font-size: 14px; gap: 6px; }
+html.ordi .pj-j .avj-voile p { font-size: 15px; }
+/* ⌨️ (10/12/2026) la ligne « Au clavier : … » des jeux : seulement en version ordinateur */
+:root:not(.ordi) .ordi-clavier { display: none !important; }
+.ordi-clavier { margin: 2px 0 0; font: 600 13px/1.4 var(--f-text, system-ui, sans-serif); opacity: .92; }
+.ordi-clavier kbd { display: inline-block; min-width: 1.6em; padding: 0 5px; margin: 0 1px; border-radius: 5px; border: 1px solid currentColor; font: 700 12px/1.45 var(--f-num, system-ui, sans-serif); text-align: center; opacity: .95; }
+/* 💻 (10/12/2026) grands jeux en colonne : les compteurs (et le ✕) au-dessus de la colonne de jeu, pas aux bords de l'écran (variables posées par Ordi.colonne) */
+html.ordi :is(.ver-hud, .ver-barres, .hib-hud, .cq-hud, .fu-hud, .cho-hud, .cf-hud) { left: var(--ordi-col-g, 10px); right: var(--ordi-col-d, 10px); }

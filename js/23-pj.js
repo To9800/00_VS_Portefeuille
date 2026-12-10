@@ -175,6 +175,8 @@ function pjHabiller(id, base, h) {
   const B = PJ_JEUX[base]; if (!B) throw new Error("jeu d'origine absent : " + base);
   pjEnregistrer(id, Object.assign({}, B, h, { moteur: B.moteur, base, skin: Object.assign({}, B.skin, h.skin) }));
 }
+/** 💻 (10/12/2026) la version ordinateur est-elle allumée (js/ordi.js) ? Pour les mots dessinés sur la toile (souris au lieu du doigt) */
+function pjOrdi() { return document.documentElement.classList.contains("ordi"); }
 /** charge js/pj/<id>.js une seule fois (Promise du jeu ; refusée si le réseau manque : on peut réessayer) ; un habillage charge d'abord son jeu d'origine */
 function pjCharger(id) {
   if (PJ_JEUX[id]) return Promise.resolve(PJ_JEUX[id]);
@@ -267,6 +269,12 @@ function jeuPJ(zone, id, o) {
     '<div class="avj-voile"><span class="avj-ico" aria-hidden="true">' + C.ico + '</span><p class="pj-charge">⏳ Le jeu arrive…</p></div></div>';
   const cv = zone.querySelector("canvas"), ctx = cv.getContext("2d"), voile = zone.querySelector(".avj-voile");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // 💻 (10/12/2026) version ordinateur : la toile est affichée en grand, sa finesse suit la taille affichée (le jeu reste en 320 × 400) ; téléphone inchangé
+  let finesse = dpr;
+  const regler = () => { const n = pjOrdi() && cv.clientWidth > 0 ? Math.min(3, Math.max(1, (window.devicePixelRatio || 1) * cv.clientWidth / W)) : dpr;
+    if (Math.abs(n - finesse) < .02) return; finesse = n; cv.width = W * n; cv.height = H * n; ctx.setTransform(n, 0, 0, n, 0, 0); };
+  const redim = () => { if (!vivant || !cv.isConnected) { removeEventListener("resize", redim); return; } regler(); };
+  if (pjOrdi()) regler(); addEventListener("resize", redim);
   let def = null, M = null, G = null, raf = 0, last = 0, vivant = true, enDepart = false;
   const J = { unite: C.unite }, fmt = v => avFmt(J, v);
   let moi = ""; try { moi = moiVrai() || ""; } catch (e) { }
@@ -277,11 +285,13 @@ function jeuPJ(zone, id, o) {
     if (enJeu) G.fants = avFantFiltre(pjFantomesPartie(id, o.cle, o.apercu));
   }
   const htmlIntro = () => '<span class="avj-ico" aria-hidden="true">' + C.ico + '</span><p class="avj-parcours">🧭 ' + (C.parJoueur ? "Ta grille, de même difficulté pour tous" : C.fixe ? "La même partie pour tout le monde" : "Une partie différente à chaque fois, aussi dure pour tous") + "</p>" +
-    '<ul class="pj-regles">' + (def.regles || []).map(r => "<li>" + esc(r) + "</li>").join("") + "</ul>" + (def.intro ? def.intro() : "") + '<p class="avj-rec"></p><button class="btn acc" type="button" data-semj="go">▶ Jouer</button><div class="avj-fant" hidden></div>';   // « Jouer » avant les fantômes : toujours visible sans faire défiler
+    '<ul class="pj-regles">' + (def.regles || []).map(r => "<li>" + esc(r) + "</li>").join("") + "</ul>" + (def.intro ? def.intro() : "") + (!def.poser && C.champs < 3 ? '<p class="ordi-clavier">⌨️ Au clavier : <kbd>Espace</kbd> fait comme un clic</p>' : "") + '<p class="avj-rec"></p><button class="btn acc" type="button" data-semj="go">▶ Jouer</button><div class="avj-fant" hidden></div>';   // « Jouer » avant les fantômes : toujours visible sans faire défiler
   const majRecord = () => { const r = o.apercu ? undefined : semRecords()[o.cle], z = voile.querySelector(".avj-rec"); if (z) z.textContent = r !== undefined ? "🏅 Ton record : " + fmt(r) : ""; };
   function majLegende() { try { avFantChoix(voile.querySelector(".avj-fant"), pjFantomesPartie(id, o.cle, o.apercu), majLegende); } catch (e) { } }
   const direVoile = (b, t) => { let m = voile.querySelector(".avj-pause"); if (!m) { m = document.createElement("p"); m.className = "avj-pause"; m.setAttribute("aria-live", "polite"); b.before(m); } m.textContent = t; };
-  function lancer(dep) { pjAudio(); nouveau(true); G.depart = dep; G.parti = Date.now(); voile.hidden = true; last = 0; verrou(true); if (def.debut) try { def.debut(G); } catch (e) { console.error(e); } }
+  function lancer(dep) { pjAudio(); nouveau(true); G.depart = dep; G.parti = Date.now(); voile.hidden = true; last = 0; verrou(true); montrerToile(); if (def.debut) try { def.debut(G); } catch (e) { console.error(e); } }
+  /** 💻 (10/12/2026) ordinateur : au départ, toute la toile à l'écran (la molette ne fait plus défiler pendant la partie, voir « molette ») */
+  function montrerToile() { if (!pjOrdi()) return; const r = cv.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) try { cv.scrollIntoView({ block: r.height > innerHeight ? "start" : "nearest" }); } catch (e) { } }
   /** 🔒 (def.couteau) pendant la partie : rien ne défile, rien ne se recharge en tirant, ni la fenêtre ni le cadre du jeu ; tout revient après */
   let verrouille = null;
   function verrou(on) {
@@ -391,6 +401,8 @@ function jeuPJ(zone, id, o) {
   const clicFond = e => { if (!vivant || !cv.isConnected) { window.removeEventListener("click", clicFond, true); return; }
     if (def && G && G.enJeu && !G.fin && hote.contains(e.target) && !(e.target.closest && e.target.closest("button, a, input, select, textarea, summary, [role=button]"))) { e.stopPropagation(); e.preventDefault(); } };
   window.addEventListener("click", clicFond, true);
+  // 🖱️ (10/12/2026) pendant la partie, la molette ne fait plus défiler la fenêtre du jeu (tous les petits jeux) ; tout revient à la fin
+  hote.addEventListener("wheel", e => { if (vivant && G && G.enJeu && !G.fin) e.preventDefault(); }, { passive: false });
   const cache = () => { if (!vivant || !cv.isConnected) { document.removeEventListener("visibilitychange", cache); return; }
     if (document.hidden && doigt !== null && def && def.couteau) { doigt = null; if (def.annuler && G) try { def.annuler(G); } catch (x) { } } };
   document.addEventListener("visibilitychange", cache);
@@ -405,7 +417,7 @@ function jeuPJ(zone, id, o) {
     voile.innerHTML = '<span class="avj-ico" aria-hidden="true">📶</span><p>Le jeu n\'a pas pu se charger (réseau ?).</p><button class="btn acc" type="button" data-pj-re>🔁 Réessayer</button>';
     const b = voile.querySelector("[data-pj-re]"); if (b) b.addEventListener("click", ev => { ev.stopPropagation(); const z = zone; const ov = z.closest(".sem-ov"); const inst = jeuPJ(z, id, o); if (ov) ov.jeu = inst; });
   });
-  return { stop() { vivant = false; cancelAnimationFrame(raf); document.removeEventListener("keydown", clavier); document.removeEventListener("visibilitychange", cache); window.removeEventListener("click", clicFond, true); verrou(false); }, demarrer() { if (M) lancer(null); }, etat: () => G, pret, majLegende, majRecord, moteur: () => M, def: () => def, toucher };
+  return { stop() { vivant = false; cancelAnimationFrame(raf); removeEventListener("resize", redim); document.removeEventListener("keydown", clavier); document.removeEventListener("visibilitychange", cache); window.removeEventListener("click", clicFond, true); verrou(false); }, demarrer() { if (M) lancer(null); }, etat: () => G, pret, majLegende, majRecord, moteur: () => M, def: () => def, toucher };
 }
 /** le score en haut à gauche, les 3 cœurs en haut à droite (le cœur perdu se vide : forme ET couleur), le flash d'une vie perdue */
 function pjHud(G, c, fmt) {

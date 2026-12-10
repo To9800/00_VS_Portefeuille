@@ -13238,7 +13238,9 @@
     ecoute("pointerup", fin); ecoute("pointercancel", fin);
     ecoute("wheel", ev => {
       /* v21.34 · ordinateur : dans la page, la molette fait défiler la page (comme une carte Google intégrée) ; Ctrl + molette zoome ; en plein écran, la molette zoome directement */
-      if (document.documentElement.classList.contains("ordi") && !ev.ctrlKey && !cv.closest(".gp-plein, :fullscreen")) { bulleMolette(); return; }
+      // (10/12/2026) sauf pendant une recherche chronométrée (fouille lancée sur cette carte) : la molette zoome, la page ne défile plus
+      const fouille = (() => { try { return typeof TRESOR_EL !== "undefined" && !!TRESOR_EL && !!TRESOR_EL.t && !!TRESOR_EL.t.actif && !TRESOR_EL.pris && !!TRESOR_EL.pi && TRESOR_EL.pi.contains(cv); } catch (e) { return false; } })();
+      if (document.documentElement.classList.contains("ordi") && !ev.ctrlKey && !fouille && !cv.closest(".gp-plein, :fullscreen")) { bulleMolette(); return; }
       ev.preventDefault(); I.zoom = clamp(I.zoom * (ev.deltaY > 0 ? 1.1 : .9), ZOOM_MIN, 2.4); reveiller(); }, { passive: false });
     let bulleT = 0; const bulleMolette = () => { const box = cv.parentNode; if (!box || performance.now() - bulleT < 2500) return; bulleT = performance.now();
       let b = box.querySelector(".p3-molette"); if (!b) { b = document.createElement("div"); b.className = "p3-molette"; b.textContent = "Ctrl + molette pour zoomer"; box.appendChild(b); }

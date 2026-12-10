@@ -1,0 +1,202 @@
+/* Test (10/12/2026) · 📣 L'ANNONCE DU 20, CHAQUE MOIS DE 2027 (js/35-annonces.js)
+   A. Un joueur (Clément), verrou ANN_JOUEURS ouvert, fait défiler les dates : 19/1, 20/1, 21/1, puis le 20 de chaque mois jusqu'au 20/11/2027, puis 20/12/2027.
+      · l'annonce s'ouvre le bon jour (petite fenêtre « Février se prépare » + 👀 Voir), une seule fois (rien à la réouverture ni le lendemain) ;
+      · « Voir » : le paquet de cartes du bon mois (grand jeu flouté sans son nom, petit jeu du 8 flouté, 📸 photo, fouille + enquête, 🧭 orientation
+        seulement les mois pairs), rien ne déborde à 390 px ; le serveur reçoit « annonce du mois K vue » une fois ;
+      · 🎮 Jeux › Jouer › 📣 Annonces : seulement les annonces parues (jamais une future, ni affichée ni dans la page) ; « Voir » la rouvre ;
+      · 20/12/2027 : aucune annonce (janvier 2028 n'existe pas).
+   B. Un joueur qui ouvre l'appli le 27/1 pour la première fois depuis le 20 : l'annonce l'attend ; le 1/2, plus rien (c'est l'affichette du mois).
+   C. Verrou fermé (aujourd'hui) : un joueur ne voit rien (ni fenêtre, ni liste) le 20/1.
+   D. L'admin : Réglages › 🛠️ Admin › 🗓️ Échéancier › 📣 Annonces : « Février · vue par 4/5 », en touchant, qui et quand ; l'échéancier montre l'annonce
+      du 20 chaque mois de 2027 (11 + celle du 20/12/2026) ; un joueur n'a pas cette section.
+   E. 0 erreur JS ; 390 px en clair et en sombre ; captures (CAPTURES=dossier) pour la page de validation.
+   Fausses données uniquement (serveur Google intercepté). Lancer depuis la racine : python3 -m http.server 8901 &  puis  PORT=8901 node outils-tests/tannonces-mois.js */
+const { chromium } = require("playwright"), fs = require("fs"), path = require("path");
+const { donnees } = require("./tmj-commun.js");
+const PORT = process.env.PORT || 8901, URL = "http://localhost:" + PORT + "/index.html";
+const CAP = process.env.CAPTURES || "", SEUL = process.env.SEUL || "ABCD";   // SEUL=B : une seule partie
+if (CAP) fs.mkdirSync(CAP, { recursive: true });
+let nko = 0; const ok = (c, t, d) => { if (!c) nko++; console.log((c ? "OUI " : "NON ") + t + (c || d === undefined ? "" : "  →  " + JSON.stringify(d).slice(0, 500))); };
+const MOIS_L = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+const suiv = k => k % 100 === 12 ? k + 89 : k + 1;
+const JOUEURS = ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"];
+const VUES = { 202701: { Théo: "2026-12-20 08:03", Kévin: "2026-12-20 09:12", Clément: "2026-12-20 12:40", Devlin: "2026-12-21 18:05", Nicolas: "2026-12-22 07:55" },
+  202702: { Théo: "2027-01-20 07:31", Kévin: "2027-01-20 09:12", Clément: "2027-01-20 21:02", Devlin: "2027-01-23 13:44" } };
+
+async function ouvrir(b, o) {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: o.dpr || 1, serviceWorkers: "block", colorScheme: o.sombre ? "dark" : "light", reducedMotion: "reduce" });
+  const p = await ctx.newPage(), err = [], posts = [];
+  p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource|ERR_|404/.test(m.text())) err.push(m.text()); });
+  await ctx.clock.setFixedTime(new Date(o.quand));
+  if (o.verrou !== false) await ctx.route(/\/js\/35-annonces\.js/, async r => { const t = await (await r.fetch()).text(); r.fulfill({ contentType: "application/javascript", body: t.replace("let ANN_JOUEURS = false;", "let ANN_JOUEURS = true;") }); });
+  await ctx.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}"); posts.push(c);
+    const rep = c.action === "annonces" ? (c.op === "lire" ? (o.admin ? { ok: true, vues: VUES, joueurs: JOUEURS } : { ok: false, erreur: "refus" }) : { ok: true, vue: true })
+      : c.action === "jeux" ? { ok: false } : c.action === "demarrage" ? { ok: false, erreur: "inconnue", message: "Action inconnue" }
+      : ["tickets", "semaine", "enquete", "avent", "ver", "mj", "tresors", "voteNoel", "photo"].includes(c.action) ? { ok: true, ouvert: false, tresors: [], trouves: [] }
+      : donnees(o.admin ? { role: "admin" } : { role: "perso", nom: "Clément" }, 202711);
+    r.fulfill({ contentType: "application/json", body: JSON.stringify(rep) }); });
+  await ctx.addInitScript(f => { if (sessionStorage.getItem("t.init")) return; sessionStorage.setItem("t.init", "1");
+    for (const k of ["cle:x", "q3dAffichette:1", "tuto1:1", "bullePortrait:1", "chauffe1:1", "chauffeFete:1", "saison1:1", "ecurieTeaser:1", "aventVies:1", "lutinVu:1", "exclVus:[]", "portraitOu:1", "confettis:x"]) { const i = k.indexOf(":"); localStorage.setItem("versus." + k.slice(0, i), k.slice(i + 1)); }
+    ["atelier", "defi", "duels", "equipe", "finale", "gpspeciaux", "monaco", "niveaux", "pieges", "pioche", "pole", "prono", "regularite", "rival", "serie", "vote"].forEach(id => localStorage.setItem("versus.nouveaute." + id, "1"));
+    for (let m = 202612; m <= 202812; m = m % 100 === 12 ? m + 89 : m + 1) { ["piegeMois", "mjRev", "mjFin", "bilanJeux"].forEach(c => localStorage.setItem("versus." + c + "." + m, "1")); }
+    localStorage.setItem("versus.gpVu.2027", "202712"); localStorage.setItem("versus.baVu.2027", "999999"); localStorage.setItem("versus.baVu.2026", "999999");
+    if (f.admin) sessionStorage.setItem("versus.adminOn", "1"); }, { admin: !!o.admin });
+  await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 });
+  await p.waitForTimeout(o.attente || 4000);
+  return { ctx, p, err, posts };
+}
+/** change de jour et rouvre l'appli (même téléphone : sa mémoire reste) */
+async function aller(X, quand) { await X.ctx.clock.setFixedTime(new Date(quand)); await X.p.reload(); await X.p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await X.p.waitForTimeout(4000); }
+const teaser = p => p.evaluate(() => { const o = document.querySelector(".ann-tzo"); return o && o.getClientRects().length ? o.textContent.replace(/\s+/g, " ").trim() : ""; });
+async function capt(p, nom) { if (!CAP) return; await p.screenshot({ path: path.join(CAP, nom + ".png") }); }
+/** rien ne déborde dans la fenêtre ouverte (paquet ou petite fenêtre) */
+const deborde = p => p.evaluate(() => { const c = document.querySelector(".nvs-c, .ann-tz"); if (!c) return ["pas de fenêtre"]; const b = c.getBoundingClientRect(), l = [];
+  if (b.left < 0 || b.right > innerWidth + .5 || b.top < 0 || b.bottom > innerHeight + .5) l.push("fenêtre hors écran");
+  if (document.documentElement.scrollWidth > innerWidth) l.push("défilement horizontal");
+  const vis = c.querySelector(".nvs-carte:not([hidden])") || c;
+  vis.querySelectorAll("*").forEach(x => { const q = x.getBoundingClientRect(); if (x.closest(".nvs-img")) return; if (q.width && (q.left < b.left - 8 || q.right > b.right + 8 || q.top < b.top - 1 || q.bottom > b.bottom + 1)) l.push((x.className || x.tagName) + " déborde"); });
+  return [...new Set(l)]; });
+/** ouvre l'annonce par « 👀 Voir » et lit chaque carte */
+async function lirePaquet(p, tag, captures) {
+  const ids = await p.evaluate(() => [...document.querySelectorAll(".ann-ov .nvs-carte")].map(x => x.dataset.nvsCarte)), cartes = [], db = [];
+  for (let i = 0; i < ids.length; i++) {
+    if (i) { await p.keyboard.press("ArrowRight"); await p.waitForTimeout(250); }
+    const c = await p.evaluate(() => { const x = document.querySelector(".ann-ov .nvs-carte:not([hidden])"), img = x.querySelector(".nvs-img img");
+      return { id: x.dataset.nvsCarte, t: x.textContent.replace(/\s+/g, " ").trim(), img: img ? img.getAttribute("src") : "", flou: img ? getComputedStyle(img).filter : "" }; });
+    cartes.push(c); const d = await deborde(p); if (d.length) db.push(c.id + " : " + d.join(", "));
+    if (captures) await capt(p, tag + "-" + String(i + 1).padStart(2, "0") + "-" + c.id);
+  }
+  return { ids, cartes, db };
+}
+
+(async () => {
+  const b = await chromium.launch();
+  const tous = [];
+  /* ---------- A. le défilement des dates ---------- */
+  for (const sombre of SEUL.includes("A") ? [false, true] : []) {
+    const th = sombre ? "sombre" : "clair";
+    const X = await ouvrir(b, { quand: "2027-01-19T10:00:00+01:00", sombre }); tous.push(X);
+    const { p } = X;
+    ok(!(await teaser(p)), "[" + th + "] 19/1 : pas d'annonce");
+    let h = await p.evaluate(() => document.documentElement.innerHTML);
+    ok(!/data-ann-voir|ann-liste/.test(h), "[" + th + "] 19/1 : aucune liste d'annonces dans la page");
+    ok(!/annonce de février|Février se prépare/i.test(h), "[" + th + "] 19/1 : rien de l'annonce de février dans la page");
+    for (let k = 202702; k <= 202712; k = suiv(k)) {
+      const prec = k % 100 === 1 ? k - 89 : k - 1, date = Math.floor(prec / 100) + "-" + String(prec % 100).padStart(2, "0") + "-20T08:30:00+01:00", m = MOIS_L[k % 100 - 1], M = m[0].toUpperCase() + m.slice(1);
+      await aller(X, date);
+      const tz = await teaser(p);
+      ok(new RegExp(M + " se prépare").test(tz) && /👀 Voir/.test(tz), "[" + th + "] 20/" + (prec % 100) + " : la petite fenêtre « " + M + " se prépare » avec 👀 Voir", tz);
+      if (k === 202702 || k === 202703) { if (CAP && k === 202702) await capt(p, th + "-0-fenetre-fevrier"); const d = await deborde(p); ok(!d.length, "[" + th + "] petite fenêtre : rien ne déborde à 390 px", d); }
+      const nPosts = X.posts.filter(c => c.action === "annonces" && c.op === "vue" && c.k === k).length;
+      ok(nPosts === 0, "[" + th + "] rien n'est envoyé tant qu'on n'a pas touché « Voir »");
+      await p.click('.ann-tzo [data-ann="voir"]'); await p.waitForTimeout(500);
+      const P = await lirePaquet(p, th + "-" + k, CAP && (k === 202702 || k === 202703));
+      const ids = P.ids.join(",");
+      const attendu = ["intro", k === 202712 ? "special" : "grand"].concat(k === 202712 ? [] : ["petit"]).concat(k === 202712 ? [] : ["photo"]).concat(k === 202712 ? ["fouille", "enquete"] : ["fouille"]).concat(k % 2 === 0 && k <= 202710 ? ["orientation"] : []).concat(["bref"]).join(",");
+      ok(ids === attendu, "[" + th + "] " + M + " : les cartes " + ids, attendu);
+      ok(!P.db.length, "[" + th + "] " + M + " : rien ne déborde à 390 px", P.db);
+      const bref = P.cartes.find(c => c.id === "bref") || { t: "" };
+      const calAtt = k === 202712 ? ["Le 1er", "Le 5", "Le 16"] : ["Le 1er", "Le 8", "Le 16"].concat(k % 2 === 0 && k <= 202710 ? ["Le 22"] : []);
+      ok(calAtt.every(x => bref.t.includes(x)) && /Compris 🏁/.test(bref.t) && !/Toutes les règles|À toi de jouer/.test(bref.t), "[" + th + "] " + M + " : la dernière carte = le mois en bref (" + calAtt.join(", ") + ") + Compris", bref.t);
+      const g = P.cartes.find(c => c.id === "grand");
+      if (g) ok(g.img === "img/awards/jeu-" + k + ".webp" && /blur\((1[0-9]|[2-9][0-9])px\)/.test(g.flou) && /dévoilé le 1er/.test(g.t) && /secret/.test(g.t), "[" + th + "] " + M + " : grand jeu flouté (" + g.flou + "), nom secret jusqu'au 1er", g);
+      const pt = P.cartes.find(c => c.id === "petit");
+      if (pt) ok(/^img\/pj\/[a-z]+\.webp$/.test(pt.img) && /blur/.test(pt.flou) && /ouvre le 8/.test(pt.t), "[" + th + "] " + M + " : petit jeu flouté, « ouvre le 8 »", pt);
+      // aucun nom de jeu (ni grand, ni petit) dans l'annonce : seulement des images floutées
+      const noms = await p.evaluate(k => (typeof PREPA !== "undefined" ? PREPA.jeux : []).filter(j => Math.floor(j.d / 100) === k && (j.type === "grand" || j.type === "petit")).map(j => j.nom), k);
+      const txt = P.cartes.map(c => c.t).join(" ");
+      ok(noms.every(n => !txt.includes(n)), "[" + th + "] " + M + " : aucun nom de jeu du mois dans l'annonce", noms.filter(n => txt.includes(n)));
+      ok(!/€|\d+[  ]?euros?/i.test(txt), "[" + th + "] " + M + " : aucun montant");
+      if (k % 2 === 1 || k > 202710) ok(!/orientation|balise/i.test(txt), "[" + th + "] " + M + " (mois impair ou décembre) : pas de course d'orientation");
+      await p.click('.ann-ov [data-nv="ok"]'); await p.waitForTimeout(600);
+      ok(!(await p.$(".ann-ov")), "[" + th + "] « Compris 🏁 » ferme l'annonce");
+      ok(X.posts.filter(c => c.action === "annonces" && c.op === "vue" && c.k === k).length === 1, "[" + th + "] le serveur reçoit « annonce " + k + " vue » une fois");
+      // le lendemain et à la réouverture : plus rien
+      if (k === 202702) {
+        await aller(X, "2027-01-20T18:00:00+01:00"); ok(!(await teaser(p)), "[" + th + "] 20/1 au soir (réouverture) : l'annonce ne revient pas");
+        await aller(X, "2027-01-21T09:00:00+01:00"); ok(!(await teaser(p)), "[" + th + "] 21/1 : l'annonce ne revient pas");
+      }
+      // 🎮 Jeux › Jouer › 📣 Annonces
+      await p.evaluate(() => { document.querySelectorAll(".tuto").forEach(x => x.remove()); if (typeof jxActif === "function" && jxActif()) { jxChoisir("jeux"); jxChoisirOnglet("jouer"); } allerA("trophees"); rendreTrophees(); });
+      await p.waitForTimeout(700);
+      const L = await p.evaluate(() => ({ ks: [...document.querySelectorAll("[data-ann-voir]")].map(x => +x.dataset.annVoir), html: document.documentElement.innerHTML,
+        deb: [...document.querySelectorAll(".ann-liste *")].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).map(e => e.className || e.tagName) }));
+      const parues = []; for (let x = 202702; x <= k; x = suiv(x)) parues.push(x);
+      ok(L.ks.join() === parues.reverse().join(), "[" + th + "] 20/" + (prec % 100) + " : 📣 Annonces = " + L.ks.join(" "), parues);
+      const fut = []; for (let x = suiv(k); x <= 202712; x = suiv(x)) fut.push(x);
+      ok(fut.every(x => !L.html.includes('data-ann-voir="' + x + '"')), "[" + th + "] aucune annonce future dans la page");
+      ok(!L.deb.length, "[" + th + "] la liste ne déborde pas", L.deb);
+      if (CAP && (k === 202703 || k === 202707)) { await p.evaluate(() => { const z = document.querySelector(".ann-liste"); if (z) z.scrollIntoView({ block: "center" }); }); await p.waitForTimeout(200); await capt(p, th + "-liste-" + k); }
+      if (k === 202703) {
+        await p.click('[data-ann-voir="202702"]'); await p.waitForTimeout(400);
+        const r = await p.evaluate(() => { const o = document.querySelector(".ann-ov"); return o ? o.getAttribute("aria-label") + " | " + o.querySelector(".nvs-carte:not([hidden])").textContent.replace(/\s+/g, " ") : ""; });
+        ok(/février/i.test(r) && /Février se prépare/.test(r), "[" + th + "] « Voir » dans la liste rouvre l'annonce de février", r);
+        await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+        ok(X.posts.filter(c => c.action === "annonces" && c.op === "vue" && c.k === 202702).length === 1, "[" + th + "] la revoir n'envoie rien de plus");
+        // une annonce future forcée à la main : refusée
+        await p.evaluate(() => { const b = document.createElement("button"); b.dataset.annVoir = "202712"; document.body.appendChild(b); b.click(); b.remove(); }); await p.waitForTimeout(300);
+        ok(!(await p.$(".ann-ov")), "[" + th + "] un bouton forcé vers une annonce future n'ouvre rien");
+      }
+    }
+    await aller(X, "2027-12-20T08:30:00+01:00");
+    ok(!(await teaser(p)), "[" + th + "] 20/12/2027 : pas d'annonce (janvier 2028 n'existe pas)");
+    ok(X.err.length === 0, "[" + th + "] 0 erreur JS pendant tout le défilement", X.err.slice(0, 5));
+    await X.ctx.close();
+  }
+  /* ---------- B. un joueur qui revient tard ---------- */
+  if (SEUL.includes("B")) {
+    const X = await ouvrir(b, { quand: "2027-01-27T19:00:00+01:00" }); tous.push(X);
+    if (process.env.DEBUG) console.log(await X.p.evaluate(() => JSON.stringify({ a: annAVoir(), j: annAuj(), v: annVisible(), f: FILE1.q.map(x => x.id), cur: FILE1.cur && FILE1.cur.id, vus: [...FILE1.vus], jour: FILE1.jour, fen: f1Fenetres().map(x => x.className) })));
+    await X.p.waitForSelector(".ann-tzo", { timeout: 8000 }).catch(() => null);
+    ok(/Février se prépare/.test(await teaser(X.p)), "27/1, première ouverture depuis le 20 : l'annonce l'attend");
+    const Y = await ouvrir(b, { quand: "2027-02-01T10:00:00+01:00" }); tous.push(Y);
+    ok(!(await teaser(Y.p)), "1/2 sans l'avoir vue : plus de fenêtre (c'est le mois lui-même)");
+    await Y.p.evaluate(() => { if (typeof jxActif === "function" && jxActif()) { jxChoisir("jeux"); jxChoisirOnglet("jouer"); } allerA("trophees"); rendreTrophees(); }); await Y.p.waitForTimeout(500);
+    ok(await Y.p.evaluate(() => /pas encore vue/.test((document.querySelector(".ann-liste") || {}).innerText || "")), "1/2 : la liste la garde, « pas encore vue »");
+    ok(X.err.length + Y.err.length === 0, "B : 0 erreur JS", X.err.concat(Y.err));
+    await X.ctx.close(); await Y.ctx.close();
+  }
+  /* ---------- C. verrou fermé ---------- */
+  if (SEUL.includes("C")) {
+    const X = await ouvrir(b, { quand: "2027-01-20T09:00:00+01:00", verrou: false }); tous.push(X);
+    ok(!(await teaser(X.p)), "verrou fermé : un joueur ne voit pas l'annonce le 20/1");
+    await X.p.evaluate(() => { if (typeof jxActif === "function" && jxActif()) { jxChoisir("jeux"); jxChoisirOnglet("jouer"); } allerA("trophees"); rendreTrophees(); }); await X.p.waitForTimeout(500);
+    ok(!(await X.p.$(".ann-liste")), "verrou fermé : pas de liste 📣 Annonces");
+    ok(!X.posts.some(c => c.action === "annonces"), "verrou fermé : rien n'est envoyé");
+    ok(!(await X.p.$("#adm-annonces")), "un joueur n'a pas la section admin 📣 Annonces");
+    await X.ctx.close();
+  }
+  /* ---------- D. l'admin ---------- */
+  for (const sombre of SEUL.includes("D") ? [false, true] : []) {
+    const th = sombre ? "sombre" : "clair";
+    const X = await ouvrir(b, { quand: "2027-01-24T10:00:00+01:00", admin: true, verrou: false, sombre }); tous.push(X);
+    const { p } = X;
+    await p.evaluate(() => document.querySelectorAll(".tuto, .revel, .regles, .nvs").forEach(x => x.remove()));
+    await p.evaluate(() => { try { ouvrirReglages("regl-adm"); } catch (e) { document.getElementById("btn-reglages").click(); } }); await p.waitForTimeout(500);
+    await p.evaluate(() => { const b = document.querySelector('[data-adm-onglet="echeancier"]'); if (b) b.click(); }); await p.waitForTimeout(800);
+    await p.evaluate(() => { const d = document.getElementById("adm-annonces"); d.open = true; d.scrollIntoView({ block: "start" }); }); await p.waitForTimeout(800);
+    const A = await p.evaluate(() => { const z = document.getElementById("ann-adm-zone"); return { t: z.innerText.replace(/\s+/g, " "), n: z.querySelectorAll(".ann-m").length,
+      deb: [...z.querySelectorAll("*")].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).map(e => e.className || e.tagName) }; });
+    ok(/Février\s*vue par 4\/5/.test(A.t) && /Janvier · case 20 de l'Avent\s*vue par 5\/5/.test(A.t), "[" + th + "] admin : « Février · vue par 4/5 », « Janvier · vue par 5/5 »", A.t.slice(0, 300));
+    ok(/Mars\s*paraît le 20 févr\./.test(A.t) && A.n === 12, "[" + th + "] admin : 12 lignes, mars « paraît le 20 févr. »", A.t.slice(0, 400));
+    ok(!A.deb.length, "[" + th + "] admin : rien ne déborde", A.deb);
+    await p.evaluate(() => document.querySelectorAll(".nv-bulle, .bulle-portrait").forEach(x => x.remove()));
+    if (CAP) await capt(p, th + "-admin-1-liste");
+    await p.evaluate(() => { const d = document.querySelectorAll(".ann-m")[1]; d.open = true; d.scrollIntoView({ block: "start" }); }); await p.waitForTimeout(300);
+    const Q = await p.evaluate(() => document.querySelectorAll(".ann-m")[1].innerText.replace(/\s+/g, " "));
+    ok(/✅ Kévin le 20\/1 à 9 h 12/.test(Q) && /⏳ Nicolas pas encore/.test(Q), "[" + th + "] admin : en touchant février, qui et quand (Kévin le 20/1 à 9 h 12, Nicolas pas encore)", Q);
+    if (CAP) await capt(p, th + "-admin-2-fevrier");
+    await p.evaluate(() => { const b = document.querySelector('[data-ann-ap="202703"]'); b.closest("details").open = true; b.scrollIntoView({ block: "center" }); }); await p.waitForTimeout(200);
+    await p.click('[data-ann-ap="202703"]'); await p.waitForTimeout(400);
+    ok(await p.evaluate(() => !!document.querySelector(".ann-ov.ann-apercu")), "[" + th + "] admin : 👁️ aperçu de l'annonce de mars");
+    await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+    ok(!X.posts.some(c => c.action === "annonces" && c.op === "vue" && c.k === 202703), "[" + th + "] l'aperçu de l'admin n'envoie rien");
+    const E = await p.evaluate(() => typeof echEvenements === "function" ? echEvenements().filter(e => e.sujet === "annonce20").map(e => e.d) : null);
+    ok(E && E.length === 12 && E[0] === 20261220 && E[11] === 20271120 && E.every(d => d % 100 === 20), "[" + th + "] échéancier : l'annonce du 20 chaque mois (20/12/2026 → 20/11/2027)", E);
+    ok(X.err.length === 0, "[" + th + "] admin : 0 erreur JS", X.err);
+    await X.ctx.close();
+  }
+  await b.close();
+  console.log(nko ? "\n" + nko + " NON" : "\nTout est OUI");
+  process.exit(nko ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(2); });

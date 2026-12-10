@@ -4087,6 +4087,40 @@ body:has(> .nv-bulle) .toast:not(.av-dessus) { bottom: calc(190px + env(safe-are
 .gp-plein:has(.enq-jeu) .p3-joy { right: auto !important; left: calc(env(safe-area-inset-left, 0px) + 10px) !important; }
 @media (orientation: portrait) { .gp-plein:has(.enq-jeu) .p3-joy { top: calc(env(safe-area-inset-top, 0px) + 112px) !important; bottom: auto !important; } }   /* debout : en haut à gauche, sous la barre des vues (le bandeau est en bas) */
 
+/* ---------- 📣 L'ANNONCE DU 20 (10/12/2026, js/35-annonces.js) ---------- */
+/* la petite fenêtre du 20 : « Février se prépare » + 👀 Voir */
+.ann-tz .tuto-i { font-size: 64px; }
+.ann-tz h3 { margin: 0; font: italic 800 26px/1.1 var(--f-display); letter-spacing: .04em; text-transform: uppercase; }
+.ann-tz .ann-tz-p { margin: 0; font-size: 15.5px; line-height: 1.4; color: rgba(244,245,248,.9); text-wrap: balance; }
+.ann-tz .ann-tz-n { margin: 0; font-size: 12px; line-height: 1.35; color: rgba(244,245,248,.62); }
+.ann-tz .btn-row { width: 100%; display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; } .ann-tz .btn { min-height: 46px; }
+.tuto .ann-tz .btn.acc { background: linear-gradient(180deg, #F7D774, #C9962E); color: #1A1306; border-color: #F7CF55; }
+.tuto .ann-tz .btn.ghost { background: transparent; color: #F4F5F8; border-color: rgba(255,255,255,.22); }
+/* dans le paquet : l'image floutée (CSS fixe, sans animation : léger sur Firefox Android) */
+.nvs-vis.nvs-img { width: min(300px, 100%); height: 150px; border-radius: 20px; overflow: hidden; background: color-mix(in srgb, #D49A57 30%, #1b2030); border: 1px solid rgba(255,255,255,.16); }
+.nvs-img img { position: absolute; inset: -24px; width: calc(100% + 48px); height: calc(100% + 48px); object-fit: cover; filter: blur(16px) saturate(1.2) brightness(.8); transform: translateZ(0); }
+.nvs-img .nvs-img-e { position: relative; font-style: normal; font-size: 64px; line-height: 1; filter: drop-shadow(0 6px 16px rgba(0,0,0,.55)); }
+.nvs-img .nvs-img-c { position: absolute; inset: auto 0 0 0; padding: 6px 8px; text-align: center; font: 800 13.5px/1.2 var(--f-text); color: #fff; background: rgba(0,0,0,.55); }
+.ann-ov .nvs-carte[data-nvs-carte="bref"] { gap: 10px; } .ann-ov .nvs-carte[data-nvs-carte="bref"] .nvs-vis { width: 110px; height: 110px; } .ann-ov .nvs-carte[data-nvs-carte="bref"] .nvs-emo { font-size: 60px; }
+.ann-ov .nvs-cal ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ann-ov .tuto-k { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+@media (max-height: 640px) { .nvs-vis.nvs-img { height: 120px; } .ann-ov .nvs-carte[data-nvs-carte="bref"] .nvs-vis { width: 84px; height: 84px; } }
+/* 🎮 Jeux › Jouer : la liste des annonces parues */
+.ann-l .jxf-b { flex: none; } .ann-new { font-style: normal; font: 700 10.5px/1 var(--f-text); text-transform: uppercase; letter-spacing: .06em; padding: 3px 6px; border-radius: 999px; background: color-mix(in srgb, #E8791E 22%, transparent); color: var(--ink); vertical-align: 2px; }
+/* 👀 l'admin : vue par N/5 */
+.ann-adm { display: grid; gap: 6px; }
+.ann-m { border: 1px solid var(--rule-2); border-radius: 12px; background: var(--panel-2); }
+.ann-m > summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; min-height: 44px; }
+.ann-m > summary::-webkit-details-marker { display: none; }
+.ann-m > summary b { flex: 1; min-width: 0; font-size: 14.5px; } .ann-m > summary b small { font-weight: 500; color: var(--ink-3); }
+.ann-m > summary em { flex: none; font-style: normal; font: 700 12.5px/1.2 var(--f-text); padding: 4px 9px; border-radius: 999px; background: color-mix(in srgb, #E8791E 16%, transparent); color: var(--ink); }
+.ann-m > summary em.tous { background: color-mix(in srgb, #2F9E5B 22%, transparent); }
+.ann-m > summary em.ann-a { background: transparent; color: var(--ink-3); font-weight: 600; }
+.ann-m.avenir > summary b { color: var(--ink-2); }
+.ann-qui { list-style: none; margin: 0; padding: 0 12px 8px; display: grid; gap: 4px; } .ann-qui li { font-size: 13.5px; } .ann-qui small { color: var(--ink-3); }
+.ann-m > .info, .ann-m > .ann-ap { margin: 0 12px 10px; } .ann-m > .ann-ap { width: calc(100% - 24px); min-height: 40px; }
+.ann-err { color: var(--ink); }
+
 /* ==========================================================================================
    VERSION ORDINATEUR (Théo, 27/11) · grand écran + souris seulement
    Tout ce bloc ne vaut que sous html.ordi : classe posée par js/ordi.js quand

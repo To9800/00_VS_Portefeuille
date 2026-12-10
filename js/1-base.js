@@ -34,7 +34,7 @@ const SIMULATION = (() => { try { return !!window.DATE_SIM || !!localStorage.get
 const VRAI_JOUEUR = (() => { try { return sessionStorage.getItem("versus.vraiJoueur") === "1"; } catch (e) { return false; } })();
 let VJ_ADMIN = false;
 /** les verrous connus ; la liste complète est relue dans les fichiers de l'appli à l'ouverture de « Voir comme un joueur » (admVerrousScanner, js/admin.js) */
-const VERROUS_CONNUS = ["FA_JOUEURS", "FA_ROI_JOUEURS", "AW_JOUEURS", "LEG_ANN_JOUEURS", "VA27_JOUEURS", "LEG_NOUV_JOUEURS", "RACC_ACC_JOUEURS", "ACC_PROFIL_JOUEURS"];
+const VERROUS_CONNUS = ["FA_JOUEURS", "FA_ROI_JOUEURS", "AW_JOUEURS", "LEG_ANN_JOUEURS", "VA27_JOUEURS", "LEG_NOUV_JOUEURS", "RACC_ACC_JOUEURS", "ACC_PROFIL_JOUEURS", "ANN_JOUEURS"];
 function vraiJoueurActif() { return VRAI_JOUEUR && VJ_ADMIN; }
 function verrousDemandes() { try { return VRAI_JOUEUR && sessionStorage.getItem("versus.verrous") === "1"; } catch (e) { return false; } }
 function verrousListe() { let l = []; try { l = JSON.parse(sessionStorage.getItem("versus.verrousListe") || "[]"); } catch (e) { l = []; } return [...new Set(VERROUS_CONNUS.concat(Array.isArray(l) ? l : []))].filter(n => /^[A-Z][A-Z0-9_]*_JOUEURS$/.test(n)); }
@@ -47,7 +47,7 @@ function masquerAdmin() {
   if (D.session.role === "admin") { VJ_ADMIN = true; D.session = Object.assign({}, D.session, { role: "perso", vraiJoueur: true }); if (!D.session.nom) D.session.nom = joueurAdmin(); }
   ouvrirVerrous();
 }
-const CLES_SIM = /^versus\.(accVu|etat|tuto1|revele|nouveaute\.|piegeMois\.|gpVu\.|bilanJeux\.|chauffe1|chauffeFete|saison1|ecurieTeaser|recapVu|ecuVus|rappelMasque|mesCartes|mesDuels|avent|moi\.(?!api$|cle$))/;   // v16.83 : tous les choix privés de Moi, sauf l'adresse et la clé du fichier
+const CLES_SIM = /^versus\.(accVu|etat|tuto1|revele|nouveaute\.|piegeMois\.|gpVu\.|bilanJeux\.|chauffe1|chauffeFete|annonce\.|annonceVue\.|saison1|ecurieTeaser|recapVu|ecuVus|rappelMasque|mesCartes|mesDuels|avent|moi\.(?!api$|cle$))/;   // v16.83 : tous les choix privés de Moi, sauf l'adresse et la clé du fichier
 const MEM_SIM = {};
 const stock = {
   get(k) { if (SIMULATION && k in MEM_SIM) return MEM_SIM[k]; try { return localStorage.getItem(k); } catch (e) { return null; } },

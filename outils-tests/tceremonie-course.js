@@ -1,12 +1,15 @@
 /* Test v22.18 (Théo, 05/12/2026) · grande course : « pas les bulles pendant la course, seulement les couleurs des voitures ; les bulles à la fin ; la course est saccadée »
    A. 2D (390 px, sombre puis clair) : pendant la course, aucune bulle de joueur (seulement les voitures, chacune à sa couleur, la mienne avec son halo) ;
-      à l'arrivée, une bulle par joueur, avec sa place, sans qu'aucune ne recouvre une autre ; jamais un montant (€).
+      à l'arrivée (v22.71), toujours aucune bulle : les voitures avec leur place = classement final ; jamais un montant (€).
    B. fluidité (2D, processeur ralenti ×4) : la moitié des images en ~16 ms (60 images/s) ; au plus 3 images de plus de 50 ms pendant la course (hors départ et arrivée).
    C. 3D : même règle (pas de bulle pendant la course, bulles à l'arrivée, sans recouvrement), rien de cassé.
-   D. « animations réduites » (prefers-reduced-motion) : les bulles arrivent quand même, sans erreur.
+   D. « animations réduites » (prefers-reduced-motion, 2D) : l'arrivée s'affiche quand même (voitures + places), sans erreur.
    E. v22.19 (Théo, 05/12 : « des dépassements après la ligne, c'est bizarre ») · mesuré image par image, en 2D (sombre et clair) et en 3D :
       les voitures passent la ligne dans l'ordre exact du classement final, et après que la 1re l'a passée, plus aucun échange de place jusqu'à l'arrêt.
       Captures : avant la ligne, au passage de la ligne, à l'arrêt.
+   v22.71 (Théo, 10/12/2026, confirmé le 10/12 : « pour la carte 2D, fais pareil partout ») · en 2D, plus AUCUNE tête/bulle sur la piste, ni en course
+      ni à l'arrivée (les têtes sont dans le décor de la case) : A et D contrôlent donc à l'arrivée 2D « aucune bulle visible, les 5 voitures dans le cadre,
+      chacune avec sa place 1 à 5 = classement final, 0 erreur » (et non plus « une bulle par joueur »). La 3D garde ses bulles à l'arrivée (C inchangé).
    Fausses données (serveur Google intercepté). Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/tceremonie-course.js  (PORT=…, CAPTURES=…) */
 const { chromium } = require("playwright"); const os = require("os"), path = require("path"), OUT = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "ceremonie"); require("fs").mkdirSync(OUT, { recursive: true });
 const PORT = process.env.PORT || 8771;
@@ -63,6 +66,17 @@ const enCourse = p => p.evaluate(() => { const pi = document.getElementById("gp-
   const cars = [...pi.querySelectorAll(".p2-car")], coul = cars.map(c => { const k = c.querySelector("circle[fill]:not([fill='none'])") || c.querySelector("[fill]"); return k ? k.getAttribute("fill") : ""; });
   return { roule: pi.classList.contains("gc-roule"), bulles: vis.length, tagsCaches: !tags || getComputedStyle(tags).display === "none", cars: cars.length, couleurs: new Set(coul.filter(Boolean)).size, ici: pi.querySelectorAll(".p2-car.ici").length, type: GP_INST.api.type }; });
 /** à l'arrivée : une bulle par joueur, numérotée, sans recouvrement, dans le cadre */
+/** v22.71 · à l'arrivée en 2D : aucune bulle/tête sur la piste ; les voitures visibles, dans le cadre, chacune avec sa place (1 à 5) = le classement final */
+const aLArrivee2D = p => p.evaluate(() => { const pi = document.getElementById("gp-piste"), R = pi.getBoundingClientRect();
+  const bulles = [...pi.querySelectorAll(".gp-t3")].filter(e => { const s = getComputedStyle(e); return e.getBoundingClientRect().width > 0 && s.visibility !== "hidden" && s.display !== "none" && +s.opacity > 0.05; }).length;
+  const norm = c => { const d = document.createElement("i"); d.style.color = c; document.body.appendChild(d); const v = getComputedStyle(d).color; d.remove(); return v; };
+  const coulNom = {}; D.personnes.forEach(x => { coulNom[norm(couleurReelle(couleur(x.nom)))] = x.nom; });
+  const cars = [...pi.querySelectorAll(".p2-car")].map(c => { const r = c.getBoundingClientRect(), s = getComputedStyle(c), k = c.querySelector("circle[fill]:not([fill='none'])");
+    return { nom: k ? coulNom[norm(k.getAttribute("fill"))] || "?" : "?", rg: ((c.querySelector("text") || {}).textContent || "").trim(), vis: r.width > 0 && s.visibility !== "hidden" && s.display !== "none" && +s.opacity > 0.5,
+      dedans: r.left >= R.left - 1 && r.right <= R.right + 1 && r.top >= R.top - 1 && r.bottom <= R.bottom + 1 }; });
+  const arr = (APERCU_RIDEAU && APERCU_RIDEAU.arr) || [], parPlace = cars.slice().sort((a, b) => a.rg - b.rg).map(c => c.nom);
+  return { arr: pi.classList.contains("gc-arr"), roule: pi.classList.contains("gc-roule"), bulles, cars: cars.length, visibles: cars.filter(c => c.vis).length, horsCadre: cars.filter(c => !c.dedans).length,
+    places: cars.map(c => c.rg).sort().join(","), parPlace: parPlace.join(","), classement: arr.join(","), euro: /€/.test(pi.textContent) }; });
 const aLArrivee = p => p.evaluate(() => { const pi = document.getElementById("gp-piste"), R = pi.getBoundingClientRect();
   const vis = [...pi.querySelectorAll(".gp-t3")].filter(e => { const s = getComputedStyle(e); return e.getBoundingClientRect().width > 0 && s.visibility !== "hidden" && s.display !== "none" && +s.opacity > 0.5; });
   const bx = vis.map(e => e.getBoundingClientRect()); let rec = 0, horsCadre = 0;
@@ -82,12 +96,13 @@ const aLArrivee = p => p.evaluate(() => { const pi = document.getElementById("gp
     ok(/La ligne approche|Derniers mètres/.test(com), "2D " + scheme + " · au passage de la ligne, le commentaire dit « la ligne approche » (plus aucun dépassement annoncé après la ligne)", com);
     ok(m.roule && m.bulles === 0 && m.tagsCaches, "2D " + scheme + " · pendant la course : aucune bulle de joueur", m);
     ok(m.cars === NOMS.length && m.couleurs === NOMS.length, "2D " + scheme + " · les " + NOMS.length + " voitures, chacune à sa couleur", m);
-    await attendreFin(p); await p.waitForTimeout(NOMS.length * 140 + 900); const a = await aLArrivee(p); await cap(p, "2d-390-" + scheme + "-3-arrivee");
+    await attendreFin(p); await p.waitForTimeout(NOMS.length * 140 + 900); const a = await aLArrivee2D(p); await cap(p, "2d-390-" + scheme + "-3-arrivee");
     const lo = await ligneOrdre(p);
     ok(lo.images > 600 && lo.imageLigne > 0 && lo.respecte, "2D " + scheme + " · les voitures passent la ligne dans l'ordre exact du classement final (image par image)", lo);
     ok(lo.imageLigne > 0 && lo.echanges === 0, "2D " + scheme + " · après le passage du 1er : aucun échange de place jusqu'à l'arrêt", lo);
-    ok(a.arr && !a.roule && a.bulles === NOMS.length && a.places === "1,2,3,4,5", "2D " + scheme + " · à l'arrivée : une bulle par joueur, avec sa place", a);
-    ok(a.recouvrements === 0 && a.horsCadre === 0, "2D " + scheme + " · à l'arrivée : aucune bulle n'en recouvre une autre, toutes dans le cadre", a);
+    ok(a.arr && !a.roule && a.bulles === 0, "2D " + scheme + " · à l'arrivée : aucune bulle ni tête sur la piste (v22.71 : les têtes sont dans le décor)", a);
+    ok(a.cars === NOMS.length && a.visibles === NOMS.length && a.horsCadre === 0 && a.places === "1,2,3,4,5", "2D " + scheme + " · à l'arrivée : les " + NOMS.length + " voitures visibles dans le cadre, chacune avec sa place (1 à 5)", a);
+    ok(a.classement.split(",").length === NOMS.length && a.parPlace === a.classement, "2D " + scheme + " · à l'arrivée : la place sur chaque voiture = le classement final", a);
     ok(!a.euro, "2D " + scheme + " · jamais un montant (€) sur la piste", a);
     ok(!err.length, "2D " + scheme + " · aucune erreur", err.slice(0, 3));
     await ctx.close();
@@ -117,10 +132,8 @@ const aLArrivee = p => p.evaluate(() => { const pi = document.getElementById("gp
     await ctx.close(); }
   // D. animations réduites
   { const { ctx, p, err } = await lancer(b, { mode: "2d", reduit: true });
-    await p.waitForFunction(() => document.getElementById("gp-piste").classList.contains("gc-arr"), null, { timeout: 60000 }); await p.waitForTimeout(600); const a = await aLArrivee(p);
-    ok(a.bulles === NOMS.length && a.recouvrements === 0, "animations réduites : les bulles arrivent quand même, sans recouvrement", a);
-    const tr = await p.evaluate(() => { const e = document.querySelector("#gp-piste .gp-t3"); return e ? getComputedStyle(e).transitionDuration : "?"; });
-    ok(/^0s/.test(tr), "animations réduites : pas de fondu des bulles", tr);
+    await p.waitForFunction(() => document.getElementById("gp-piste").classList.contains("gc-arr"), null, { timeout: 60000 }); await p.waitForTimeout(600); const a = await aLArrivee2D(p);
+    ok(a.arr && a.bulles === 0 && a.visibles === NOMS.length && a.horsCadre === 0 && a.places === "1,2,3,4,5" && a.parPlace === a.classement, "animations réduites (2D) : l'arrivée s'affiche quand même (voitures avec leur place = classement final, aucune bulle)", a);
     ok(!err.length, "animations réduites · aucune erreur", err.slice(0, 3));
     await ctx.close(); }
   await b.close();

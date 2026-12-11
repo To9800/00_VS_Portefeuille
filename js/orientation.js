@@ -161,6 +161,10 @@ function oriVeiller() {
   if (!GP_PLEIN && !R.t0 && Date.now() - R.ouvert > 1500) { oriFermer(); return; }   // plein écran refermé avant le départ (bouton retour…) : rien n'est parti
   const pi = document.getElementById("gp-piste"); if (pi && (pi !== R.dom || !pi.querySelector(".ori-hud, .ori-dep"))) poserOrientationDOM();
   if (GP_PLEIN) oriNet(true);
+  // 💻 (10/12/2026) ordinateur : Échap en pleine course ferme le grand écran mais le chrono continue (voulu) : on le dit, une fois par sortie
+  if (GP_PLEIN) R.plein = true;
+  else if (R.plein) { R.plein = false; if (R.t0 && !R.fin && document.documentElement.classList.contains("ordi") && typeof toast === "function") { const P = ORI_PARCOURS[R.jeu] || {};
+    toast("⏱️ Le chrono continue : reprends ta course ici, sur la carte" + (P.caseAvent ? ", ou plus tard par la case du " + P.caseAvent : "") + "."); } }
   const ok = oriCarteOk(), now = Date.now();
   if (ok) { R.pret = R.pret || now; R.coupe = 0; } else { R.pret = 0; if (!R.coupe) R.coupe = now; }
   const err = !ok && (R.t0 ? now - R.coupe > ORI_COUPEE_MS : now - R.ouvert > ORI_CARTE_MS);

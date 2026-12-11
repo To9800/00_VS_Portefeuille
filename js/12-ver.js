@@ -489,6 +489,7 @@ function vsVerMoteur_() {
     J.sc = Math.min(J.W0 / W, dispo / H); const w = W * J.sc, h = H * J.sc;
     J.cx = (J.W0 - w) / 2; J.cy = haut + Math.max(0, (dispo - h) / 2);
     Object.assign(J.cadre.style, { left: J.cx + "px", top: J.cy + "px", width: w + "px", height: h + "px" });
+    if (window.Ordi && Ordi.colonne) Ordi.colonne(J.o, J.cx, w);   // 💻 (10/12/2026) compteurs au-dessus de la colonne (ordinateur)
     J.dpr = Math.min(2, window.devicePixelRatio || 1) * J.qual;
     J.cv.width = Math.max(1, Math.round(w * J.dpr)); J.cv.height = Math.max(1, Math.round(h * J.dpr));
     const k = J.sc * J.dpr; if (Math.abs(k - J.k) > .01) { J.k = k; J.sp = {}; }
@@ -774,7 +775,8 @@ function vsVerMoteur_() {
       g.beginPath(); g.roundRect ? g.roundRect(W / 2 - 150, 98, 300, 58, 14) : g.rect(W / 2 - 150, 98, 300, 58); g.fill(); g.stroke();
       g.font = "900 20px Nunito, system-ui, sans-serif"; g.fillStyle = B.alerte ? "#FFD2B0" : "#F4C15D"; g.fillText(B.t, W / 2, 117); g.font = "700 14px Nunito, system-ui, sans-serif"; g.fillStyle = "#FBEFE0"; g.fillText(B.s, W / 2, 140); g.globalAlpha = 1; }
     if (S.etat === "depart" && !J.accueil) { const n = 3 - Math.floor(S.n * PAS / .8); if (n > 0) { g.font = "900 64px Nunito, system-ui, sans-serif"; g.lineWidth = 6; g.strokeStyle = "rgba(40,25,30,.7)"; g.strokeText(n, W / 2, H * .38); g.fillStyle = "#FFF3D6"; g.fillText(n, W / 2, H * .38);
-      g.font = "800 16px Nunito, system-ui, sans-serif"; g.lineWidth = 4; g.strokeText("Glisse le doigt pour guider le ver", W / 2, H * .38 + 52); g.fillText("Glisse le doigt pour guider le ver", W / 2, H * .38 + 52); } }
+      g.font = "800 16px Nunito, system-ui, sans-serif"; g.lineWidth = 4; const aide = document.documentElement.classList.contains("ordi") ? "Bouge la souris pour guider le ver" : "Glisse le doigt pour guider le ver";   // 💻 (10/12/2026) sur ordinateur, la souris suffit (sans clic)
+      g.strokeText(aide, W / 2, H * .38 + 52); g.fillText(aide, W / 2, H * .38 + 52); } }
   }
   /** les falaises (le canyon, les fourches) : à gauche, à droite et l'île entre les deux routes ; deux ou trois formes pleines par image, bord clair et ombre */
   function falaises(g, Y, bas, haut) {

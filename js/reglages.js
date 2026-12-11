@@ -136,3 +136,21 @@ document.addEventListener("click", ev => {
       if (vueActive() !== "trophees") allerA("trophees"); else rendreTrophees(); window.scrollTo(0, 0); }
   } catch (e) { /* jamais bloquant */ }
 });
+
+/* ============================================================
+   📍 POINTS DE CONTRÔLE dans ⚙️ Réglages › 👤 Moi (11/12/2026, Théo : « désactivable dans les paramètres, rangé au bon endroit »)
+   Le point Linxea et le point PEA (moi.js) : seulement si mon fichier a l'enveloppe ; Oui / Non pour chacun (sur cet appareil).
+   Désactivés par défaut, sauf si le fichier les active d'office (Kévin). Aucun montant ici : seulement le nom du point.
+   ============================================================ */
+function majPointsMoi() {
+  const sec = document.getElementById("regl-profil"); if (!sec) return;
+  let blk = document.getElementById("rg-points");
+  const pts = window.Moi && typeof window.Moi.points === "function" ? window.Moi.points() : [];
+  if (!pts.length) { if (blk) blk.remove(); return; }
+  if (!blk) { blk = document.createElement("div"); blk.className = "champ"; blk.id = "rg-points"; const ap = document.getElementById("bloc-moi"); sec.insertBefore(blk, ap || null); }
+  blk.innerHTML = '<label>📍 Points de contrôle <small>(dans Moi, sous l\'enveloppe : recopier ce qu\'affiche la banque, simple repère)</small></label>' +
+    pts.map(p => '<div class="rg-pt"><span>' + esc(p.nom) + '</span><div class="chips" role="group" aria-label="' + esc(p.nom) + '">' +
+      '<button class="chip" type="button" data-pt-k="' + p.k + '" data-pt-v="1" aria-pressed="' + p.actif + '">Oui</button>' +
+      '<button class="chip" type="button" data-pt-k="' + p.k + '" data-pt-v="0" aria-pressed="' + !p.actif + '">Non</button></div></div>').join("");
+  blk.querySelectorAll("[data-pt-k]").forEach(b => b.addEventListener("click", () => { window.Moi.basculerPoint(b.dataset.ptK, b.dataset.ptV === "1"); majPointsMoi(); }));
+}

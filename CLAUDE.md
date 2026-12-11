@@ -30,9 +30,10 @@ Ne lire que la fiche de la partie du chantier en cours. Ancienne fiche et journa
 | Fichier | Partie |
 |---|---|
 | `index.html`, `css/versus.css`, `sw.js`, `manifest.webmanifest` | communs |
-| `version.js` (`app` + `date`) : **seul endroit à changer** à chaque mise en ligne (sert aussi au cache hors connexion). Version actuelle : **23.7** | commun |
+| `version.js` (`app` + `date`) : **seul endroit à changer** à chaque mise en ligne (sert aussi au cache hors connexion). Version actuelle : **23.8** | commun |
 | `js/1-base.js` … `js/8-eredor-demarrage.js`, `js/icones.js`, `js/sons.js`, `piste.js`, `img/cartes/` | jeu |
 | `js/mouchard.js` (chargé juste après `version.js`) : 🩺 le mouchard, envoie tout seul au serveur les erreurs, lenteurs d'animation et ouvertures lentes (jamais un montant) ; lu par l'admin dans Réglages › 🩺 Santé de l'appli ; test `outils-tests/tmouchard.js` | commun |
+| `js/memoire.js` (+ serveur `versus/Memoire.js`) : 🧠 la même mémoire sur tous les appareils d'un joueur (« vu une fois = vu partout », le dernier réglage changé gagne ; thème, couleur, aides, affichage de Moi ; jamais un montant, ni animations/vibrations) ; test `outils-tests/tmemoire.js` | commun |
 | `js/ordi.js` + bloc « VERSION ORDINATEUR » en fin de `css/versus.css` : affichage ordinateur (≥ 1100 px + souris : menu latéral, colonnes, raccourcis 1-4/N/Échap), téléphone inchangé ; test `outils-tests/tordi.js` | commun |
 | `moi.js`, `moteur.js` (calculs) | Moi |
 | `outils-tests/` | tests (harness, scènes 3D, captures) |

@@ -3370,7 +3370,7 @@ function palSucces() { return SC_PAL_MEM === null ? succesPal() : SC_PAL_MEM; }
 function htmlSucces(apercu, noms, moi) {
   const R = {}; SUCCES.forEach(x => { R[x.id] = apercu ? { or: null, autres: [], tous: [] } : rangsSucces(x.id); });
   const nb = n => ({ or: SUCCES.filter(x => R[x.id].or && R[x.id].or.noms.includes(n)).length, tous: SUCCES.filter(x => (R[x.id].or && R[x.id].or.noms.includes(n)) || R[x.id].autres.some(o => o.nom === n)).length });
-  const tab = apercu ? "" : '<div class="ex-tab">' + noms.slice().sort((a, b) => nb(b).tous - nb(a).tous || nb(b).or - nb(a).or).map(n => { const c = nb(n); return '<span style="--c:' + couleur(n) + '">' + esc(n) + " <b>" + c.tous + "</b> réussi" + (c.tous > 1 ? "s" : "") + " · <b>" + c.or + "</b> en premier</span>"; }).join("") + "</div>";
+  const tab = apercu ? "" : '<div class="ex-tab"><small class="ex-leg">Succès réussis · dont en premier</small>' + noms.slice().sort((a, b) => nb(b).tous - nb(a).tous || nb(b).or - nb(a).or).map(n => { const c = nb(n); return '<span style="--c:' + couleur(n) + '" aria-label="' + esc(n) + " : " + c.tous + " réussi" + (c.tous > 1 ? "s" : "") + ", dont " + c.or + ' en premier"><em>' + esc(n) + "</em> <b>" + c.tous + "</b><i>· " + c.or + "</i></span>"; }).join("") + "</div>"; // Théo, 11/12/2026 : compteurs en plus compact (3 par ligne, une légende)
   let h = "";
   const pal = palSucces(), aMoi = x => !apercu && moi && (R[x.id].or && R[x.id].or.noms.includes(moi) || R[x.id].autres.some(o => o.nom === moi));
   const sous = '<div class="ecu-fil sc-pals" role="group" aria-label="Trier les succès par rareté">' + [[0, "Tous", SUCCES]].concat([1, 2, 3, 4].map(p => [p, PALIERS[p].ico, SUCCES.filter(x => x.palier === p)]))

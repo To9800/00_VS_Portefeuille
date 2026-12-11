@@ -1,9 +1,10 @@
 /* Test (10/12/2026) · 📣 L'ANNONCE DU 20, CHAQUE MOIS DE 2027 (js/35-annonces.js)
    A. Un joueur (Clément), verrou ANN_JOUEURS ouvert, fait défiler les dates : 19/1, 20/1, 21/1, puis le 20 de chaque mois jusqu'au 20/11/2027, puis 20/12/2027.
       · l'annonce s'ouvre le bon jour (petite fenêtre « Février se prépare » + 👀 Voir), une seule fois (rien à la réouverture ni le lendemain) ;
-      · « Voir » : le paquet de cartes du bon mois (grand jeu flouté sans son nom, petit jeu du 8 flouté, 📸 photo, fouille + enquête, 🧭 orientation
-        seulement les mois pairs), rien ne déborde à 390 px ; le serveur reçoit « annonce du mois K vue » une fois ;
-      · 🎮 Jeux › Jouer › 📣 Annonces : seulement les annonces parues (jamais une future, ni affichée ni dans la page) ; « Voir » la rouvre ;
+      · « Voir » (11/12/2026 : 2 cartes) : 🏁 la Bourse (carte du mois, pronostic et pole quand ils jouent, jusqu'au dernier jour, bouton vers le Stand)
+        puis 🎮 les jeux (noms du grand et du petit jeu + images floutées, 📸 sauf décembre, fouille + enquête, 🧭 5·3·2·1 les mois pairs) ;
+        rien ne déborde à 390 px ; le serveur reçoit « annonce du mois K vue » une fois ; « J'y vais » mène au Stand ;
+      · 🎮 Jeux › Jouer › 📣 Annonces : seulement les annonces parues, janvier (20/12/2026) compris (jamais une future) ; « Voir » la rouvre ;
       · 20/12/2027 : aucune annonce (janvier 2028 n'existe pas).
    B. Un joueur qui ouvre l'appli le 27/1 pour la première fois depuis le 20 : l'annonce l'attend ; le 1/2, plus rien (c'est l'affichette du mois).
    C. Verrou fermé (aujourd'hui) : un joueur ne voit rien (ni fenêtre, ni liste) le 20/1.
@@ -61,8 +62,9 @@ async function lirePaquet(p, tag, captures) {
   const ids = await p.evaluate(() => [...document.querySelectorAll(".ann-ov .nvs-carte")].map(x => x.dataset.nvsCarte)), cartes = [], db = [];
   for (let i = 0; i < ids.length; i++) {
     if (i) { await p.keyboard.press("ArrowRight"); await p.waitForTimeout(250); }
-    const c = await p.evaluate(() => { const x = document.querySelector(".ann-ov .nvs-carte:not([hidden])"), img = x.querySelector(".nvs-img img");
-      return { id: x.dataset.nvsCarte, t: x.textContent.replace(/\s+/g, " ").trim(), img: img ? img.getAttribute("src") : "", flou: img ? getComputedStyle(img).filter : "" }; });
+    const c = await p.evaluate(() => { const x = document.querySelector(".ann-ov .nvs-carte:not([hidden])");
+      return { id: x.dataset.nvsCarte, t: x.textContent.replace(/\s+/g, " ").trim(), imgs: [...x.querySelectorAll(".nvs-li-v.flou img")].map(i => ({ src: i.getAttribute("src"), flou: getComputedStyle(i).filter })),
+        lignes: [...x.querySelectorAll(".nvs-liste li")].map(l => l.textContent.replace(/\s+/g, " ").trim()) }; });
     cartes.push(c); const d = await deborde(p); if (d.length) db.push(c.id + " : " + d.join(", "));
     if (captures) await capt(p, tag + "-" + String(i + 1).padStart(2, "0") + "-" + c.id);
   }
@@ -90,26 +92,40 @@ async function lirePaquet(p, tag, captures) {
       const nPosts = X.posts.filter(c => c.action === "annonces" && c.op === "vue" && c.k === k).length;
       ok(nPosts === 0, "[" + th + "] rien n'est envoyé tant qu'on n'a pas touché « Voir »");
       await p.click('.ann-tzo [data-ann="voir"]'); await p.waitForTimeout(500);
-      const P = await lirePaquet(p, th + "-" + k, CAP && (k === 202702 || k === 202703));
+      const P = await lirePaquet(p, th + "-" + k, CAP && (k === 202702 || k === 202703 || k === 202712));
       const ids = P.ids.join(",");
-      const attendu = ["intro", k === 202712 ? "special" : "grand"].concat(k === 202712 ? [] : ["petit"]).concat(k === 202712 ? [] : ["photo"]).concat(k === 202712 ? ["fouille", "enquete"] : ["fouille"]).concat(k % 2 === 0 && k <= 202710 ? ["orientation"] : []).concat(["bref"]).join(",");
-      ok(ids === attendu, "[" + th + "] " + M + " : les cartes " + ids, attendu);
+      ok(ids === "bourse,jeux", "[" + th + "] " + M + " : deux cartes, la Bourse puis les jeux (" + ids + ")");
       ok(!P.db.length, "[" + th + "] " + M + " : rien ne déborde à 390 px", P.db);
-      const bref = P.cartes.find(c => c.id === "bref") || { t: "" };
-      const calAtt = k === 202712 ? ["Le 1er", "Le 5", "Le 16"] : ["Le 1er", "Le 8", "Le 16"].concat(k % 2 === 0 && k <= 202710 ? ["Le 22"] : []);
-      ok(calAtt.every(x => bref.t.includes(x)) && /Compris 🏁/.test(bref.t) && !/Toutes les règles|À toi de jouer/.test(bref.t), "[" + th + "] " + M + " : la dernière carte = le mois en bref (" + calAtt.join(", ") + ") + Compris", bref.t);
-      const g = P.cartes.find(c => c.id === "grand");
-      if (g) ok(g.img === "img/awards/jeu-" + k + ".webp" && /blur\((1[0-9]|[2-9][0-9])px\)/.test(g.flou) && /dévoilé le 1er/.test(g.t) && /secret/.test(g.t), "[" + th + "] " + M + " : grand jeu flouté (" + g.flou + "), nom secret jusqu'au 1er", g);
-      const pt = P.cartes.find(c => c.id === "petit");
-      if (pt) ok(/^img\/pj\/[a-z]+\.webp$/.test(pt.img) && /blur/.test(pt.flou) && /ouvre le 8/.test(pt.t), "[" + th + "] " + M + " : petit jeu flouté, « ouvre le 8 »", pt);
-      // aucun nom de jeu (ni grand, ni petit) dans l'annonce : seulement des images floutées
-      const noms = await p.evaluate(k => (typeof PREPA !== "undefined" ? PREPA.jeux : []).filter(j => Math.floor(j.d / 100) === k && (j.type === "grand" || j.type === "petit")).map(j => j.nom), k);
+      const Bo = P.cartes.find(c => c.id === "bourse") || { t: "", lignes: [] }, Je = P.cartes.find(c => c.id === "jeux") || { t: "", lignes: [], imgs: [] };
+      // 🏁 la Bourse : seulement ce qui joue vraiment ce mois-là (les règles du code)
+      const R = await p.evaluate(k => ({ prono: regleActive("prono", k), pole: regleActive("pole", k), duels: regleActive("duels", k), defi: !!(regleVisible("defi") && regleActive("defi", k) && defiDuMois(k)),
+        fin: finFenetre(k), gp: GPS[circuitDe(k)].gp }), k);
+      ok(/La Bourse/.test(Bo.t) && /Pose ta carte du mois/.test(Bo.t) && Bo.t.includes("jusqu'au " + R.fin + " à 23 h 59") && /révélé le 1er/.test(Bo.t) && Bo.t.includes(R.gp),
+        "[" + th + "] " + M + " : 🏁 carte du mois, jusqu'au " + R.fin + ", circuit " + R.gp, Bo.t);
+      ok(/pronostic/i.test(Bo.t) === R.prono && /pole/i.test(Bo.t) === R.pole && /duel/i.test(Bo.t) === R.duels && /défi du mois/i.test(Bo.t) === R.defi,
+        "[" + th + "] " + M + " : pronostic " + R.prono + ", pole " + R.pole + ", duel " + R.duels + ", défi " + R.defi + " (rien d'inventé)", Bo.lignes);
+      ok(/J'y vais/.test(Bo.t), "[" + th + "] " + M + " : bouton « J'y vais (le Stand) »");
+      // 🎮 les jeux : noms montrés dès le 20 (Théo, 11/12/2026), images floutées
+      const J = await p.evaluate(k => (typeof PREPA !== "undefined" ? PREPA.jeux : []).filter(j => Math.floor(j.d / 100) === k).map(j => ({ type: j.type, nom: j.nom, id: j.id })), k);
+      const gj = J.find(j => j.type === "grand"), pj = J.find(j => j.type === "petit"), pair = k % 2 === 0 && k <= 202710;
+      ok(k === 202712 ? /mois spécial/i.test(Je.t) && !pj && !/petit jeu/i.test(Je.t) : !!gj && Je.t.includes(gj.nom) && !!pj && Je.t.includes(pj.nom), "[" + th + "] " + M + " : les noms du grand et du petit jeu", { g: gj && gj.nom, p: pj && pj.nom, t: Je.t });
+      const srcs = Je.imgs.map(i => i.src);
+      ok(k === 202712 ? !srcs.length : srcs.includes("img/awards/jeu-" + k + ".webp") && srcs.some(x => /^img\/pj\/[a-z0-9-]+\.webp$/.test(x)) && Je.imgs.every(i => /blur\(\d+px\)/.test(i.flou)), "[" + th + "] " + M + " : images floutées", Je.imgs);
+      ok(/concours photo/i.test(Je.t) === (k !== 202712), "[" + th + "] " + M + " : 📸 concours photo " + (k !== 202712 ? "annoncé" : "absent (décembre)"));
+      ok(/fouille/i.test(Je.t) && /enquête/i.test(Je.t) && (k === 202712 ? /le 5/.test(Je.t) : /le 16/.test(Je.t)), "[" + th + "] " + M + " : fouille et enquête (" + (k === 202712 ? "fouille le 5" : "le 16") + ")", Je.lignes);
+      ok(/orientation/i.test(Je.t) === pair && (!pair || /le 22/.test(Je.t) && /5·3·2·1/.test(Je.t)), "[" + th + "] " + M + " : 🧭 orientation " + (pair ? "le 22, 5·3·2·1" : "absente (mois impair ou décembre)"), Je.lignes);
+      ok(/Compris 🏁/.test(Je.t) && !/Toutes les règles|À toi de jouer/.test(Je.t), "[" + th + "] " + M + " : « Compris 🏁 » à la fin");
       const txt = P.cartes.map(c => c.t).join(" ");
-      ok(noms.every(n => !txt.includes(n)), "[" + th + "] " + M + " : aucun nom de jeu du mois dans l'annonce", noms.filter(n => txt.includes(n)));
       ok(!/€|\d+[  ]?euros?/i.test(txt), "[" + th + "] " + M + " : aucun montant");
-      if (k % 2 === 1 || k > 202710) ok(!/orientation|balise/i.test(txt), "[" + th + "] " + M + " (mois impair ou décembre) : pas de course d'orientation");
+      if (k === 202704) {   // « J'y vais » (sur la 1re carte) : ferme l'annonce et ouvre le Stand
+        await p.keyboard.press("ArrowLeft"); await p.waitForTimeout(250);
+        await p.click(".ann-ov [data-ann-stand]"); await p.waitForTimeout(700);
+        const st = await p.evaluate(() => ({ ov: !!document.querySelector(".ann-ov"), pod: ETAT.podium }));
+        ok(!st.ov && st.pod === "stand", "[" + th + "] « J'y vais » ferme l'annonce et ouvre le Stand", st);
+      } else {
       await p.click('.ann-ov [data-nv="ok"]'); await p.waitForTimeout(600);
       ok(!(await p.$(".ann-ov")), "[" + th + "] « Compris 🏁 » ferme l'annonce");
+      }
       ok(X.posts.filter(c => c.action === "annonces" && c.op === "vue" && c.k === k).length === 1, "[" + th + "] le serveur reçoit « annonce " + k + " vue » une fois");
       // le lendemain et à la réouverture : plus rien
       if (k === 202702) {
@@ -121,7 +137,7 @@ async function lirePaquet(p, tag, captures) {
       await p.waitForTimeout(700);
       const L = await p.evaluate(() => ({ ks: [...document.querySelectorAll("[data-ann-voir]")].map(x => +x.dataset.annVoir), html: document.documentElement.innerHTML,
         deb: [...document.querySelectorAll(".ann-liste *")].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).map(e => e.className || e.tagName) }));
-      const parues = []; for (let x = 202702; x <= k; x = suiv(x)) parues.push(x);
+      const parues = []; for (let x = 202701; x <= k; x = suiv(x)) parues.push(x);
       ok(L.ks.join() === parues.reverse().join(), "[" + th + "] 20/" + (prec % 100) + " : 📣 Annonces = " + L.ks.join(" "), parues);
       const fut = []; for (let x = suiv(k); x <= 202712; x = suiv(x)) fut.push(x);
       ok(fut.every(x => !L.html.includes('data-ann-voir="' + x + '"')), "[" + th + "] aucune annonce future dans la page");
@@ -130,9 +146,15 @@ async function lirePaquet(p, tag, captures) {
       if (k === 202703) {
         await p.click('[data-ann-voir="202702"]'); await p.waitForTimeout(400);
         const r = await p.evaluate(() => { const o = document.querySelector(".ann-ov"); return o ? o.getAttribute("aria-label") + " | " + o.querySelector(".nvs-carte:not([hidden])").textContent.replace(/\s+/g, " ") : ""; });
-        ok(/février/i.test(r) && /Février se prépare/.test(r), "[" + th + "] « Voir » dans la liste rouvre l'annonce de février", r);
+        ok(/La Bourse de février/.test(r), "[" + th + "] « Voir » dans la liste rouvre l'annonce de février", r);
         await p.keyboard.press("Escape"); await p.waitForTimeout(300);
         ok(X.posts.filter(c => c.action === "annonces" && c.op === "vue" && c.k === 202702).length === 1, "[" + th + "] la revoir n'envoie rien de plus");
+        // janvier (20/12/2026) : la liste rouvre les nouvelles règles de la case 20 de l'Avent
+        await p.evaluate(() => { const b = document.querySelector('[data-ann-voir="202701"]'); if (b) b.scrollIntoView({ block: "center" }); });
+        await p.click('[data-ann-voir="202701"]'); await p.waitForTimeout(500);
+        const rj = await p.evaluate(() => { const o = document.querySelector(".nvs-c"); return o ? o.textContent.replace(/\s+/g, " ").slice(0, 200) : ""; });
+        ok(/Nouvelle/.test(rj), "[" + th + "] « Voir » janvier rouvre les nouvelles règles du 20/12", rj);
+        await p.keyboard.press("Escape"); await p.waitForTimeout(300);
         // une annonce future forcée à la main : refusée
         await p.evaluate(() => { const b = document.createElement("button"); b.dataset.annVoir = "202712"; document.body.appendChild(b); b.click(); b.remove(); }); await p.waitForTimeout(300);
         ok(!(await p.$(".ann-ov")), "[" + th + "] un bouton forcé vers une annonce future n'ouvre rien");

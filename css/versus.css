@@ -4096,15 +4096,29 @@ body:has(> .nv-bulle) .toast:not(.av-dessus) { bottom: calc(190px + env(safe-are
 .ann-tz .btn-row { width: 100%; display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; } .ann-tz .btn { min-height: 46px; }
 .tuto .ann-tz .btn.acc { background: linear-gradient(180deg, #F7D774, #C9962E); color: #1A1306; border-color: #F7CF55; }
 .tuto .ann-tz .btn.ghost { background: transparent; color: #F4F5F8; border-color: rgba(255,255,255,.22); }
-/* dans le paquet : l'image floutée (CSS fixe, sans animation : léger sur Firefox Android) */
 .nvs-vis.nvs-img { width: min(300px, 100%); height: 150px; border-radius: 20px; overflow: hidden; background: color-mix(in srgb, #D49A57 30%, #1b2030); border: 1px solid rgba(255,255,255,.16); }
 .nvs-img img { position: absolute; inset: -24px; width: calc(100% + 48px); height: calc(100% + 48px); object-fit: cover; filter: blur(16px) saturate(1.2) brightness(.8); transform: translateZ(0); }
-.nvs-img .nvs-img-e { position: relative; font-style: normal; font-size: 64px; line-height: 1; filter: drop-shadow(0 6px 16px rgba(0,0,0,.55)); }
-.nvs-img .nvs-img-c { position: absolute; inset: auto 0 0 0; padding: 6px 8px; text-align: center; font: 800 13.5px/1.2 var(--f-text); color: #fff; background: rgba(0,0,0,.55); }
-.ann-ov .nvs-carte[data-nvs-carte="bref"] { gap: 10px; } .ann-ov .nvs-carte[data-nvs-carte="bref"] .nvs-vis { width: 110px; height: 110px; } .ann-ov .nvs-carte[data-nvs-carte="bref"] .nvs-emo { font-size: 60px; }
-.ann-ov .nvs-cal ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.nvs-img .nvs-img-e { position: relative; font-style: normal; font-size: 64px; line-height: 1; } .nvs-img .nvs-img-c { position: absolute; inset: auto 0 0 0; padding: 6px 8px; text-align: center; font: 800 13.5px/1.2 var(--f-text); color: #fff; background: rgba(0,0,0,.55); }
+/* 11/12/2026 : l'annonce tient en 2 cartes (🏁 la Bourse, 🎮 les jeux) : petit visuel, puis une liste compacte (une ligne par chose) */
+.ann-ov .nvs-carte { gap: 8px; justify-content: flex-start; padding-top: 2px; }
+.ann-ov .nvs-vis { display: none; }   /* l'emoji est dans le titre : toute la place pour la liste */
+.ann-ov .tuto-c .nvs-t, .ann-ov .nvs-t { font-size: 23px; }
+.ann-ov .tuto-c .nvs-ph { font-size: 14.5px; }
+.ann-ov .nvs-fin-b { margin-top: 2px; }
 .ann-ov .tuto-k { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-@media (max-height: 640px) { .nvs-vis.nvs-img { height: 120px; } .ann-ov .nvs-carte[data-nvs-carte="bref"] .nvs-vis { width: 84px; height: 84px; } }
+.nvs-liste { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 6px; text-align: left; }
+.nvs-liste li { display: flex; align-items: center; gap: 10px; padding: 7px 10px 7px 7px; border-radius: 14px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); min-width: 0; }
+.nvs-li-v { position: relative; flex: none; width: 42px; height: 42px; border-radius: 11px; overflow: hidden; display: grid; place-items: center; background: rgba(255,255,255,.08); }
+.nvs-li-v i { position: relative; font-style: normal; font-size: 24px; line-height: 1; }
+.nvs-li-v.flou { background: color-mix(in srgb, #D49A57 30%, #1b2030); }
+.nvs-li-v.flou img { position: absolute; inset: -8px; width: calc(100% + 16px); height: calc(100% + 16px); object-fit: cover; filter: blur(6px) saturate(1.2) brightness(.8); transform: translateZ(0); }
+.nvs-li-v.flou i { filter: drop-shadow(0 2px 6px rgba(0,0,0,.6)); }
+.nvs-li-t { display: grid; min-width: 0; gap: 1px; }
+.nvs-li-t em { font-style: normal; font: 700 11px/1.2 var(--f-text); text-transform: uppercase; letter-spacing: .06em; color: #F7CF55; }
+.nvs-li-t b { font-size: 14.5px; line-height: 1.25; color: #F4F5F8; }
+.nvs-li-t small { font-size: 12.5px; line-height: 1.3; color: rgba(244,245,248,.72); }
+.ann-ov .nvs-q { text-align: center; }
+@media (max-height: 700px) { .nvs-liste li { padding-block: 5px; } .nvs-li-v { width: 36px; height: 36px; } .nvs-li-t small { font-size: 12px; } }
 /* 🎮 Jeux › Jouer : la liste des annonces parues */
 .ann-l .jxf-b { flex: none; } .ann-new { font-style: normal; font: 700 10.5px/1 var(--f-text); text-transform: uppercase; letter-spacing: .06em; padding: 3px 6px; border-radius: 999px; background: color-mix(in srgb, #E8791E 22%, transparent); color: var(--ink); vertical-align: 2px; }
 /* 👀 l'admin : vue par N/5 */

@@ -4,10 +4,11 @@
    L'annonce du 20/12/2026 (janvier) reste celle de la case 20 de l'Avent (js/10-avent.js, nouvelles règles, js/5-plateau.js) : rien ne change pour elle.
    ▸ À la première ouverture à partir du 20 (jusqu'à la fin du mois) : une petite fenêtre « 📣 Février se prépare » avec « 👀 Voir », une seule fois ;
      elle passe dans la file des fenêtres (js/26-file-du-1er.js, rang 45 : après les nouvelles règles du 20), jamais deux fenêtres ensemble.
-   ▸ « Voir » : le paquet de cartes à glisser (moteur commun ouvrirPaquetNv, js/5-plateau.js) : le grand jeu du 1er (image FLOUTÉE, nom secret
-     jusqu'au 1er), le petit jeu du 8 (image floutée), 📸 le concours photo du 8, la fouille + l'enquête du 16, 🧭 la course d'orientation (mois pairs),
-     puis le mois en bref. Tout vient du calendrier du code (SEM_JEUX, JX_FOUILLE, PREPA) : aucun nom de jeu, aucune énigme, aucun lieu.
-   ▸ 🎮 Jeux › Jouer › « 📣 Annonces » : les annonces DÉJÀ PARUES (rien de futur, ni affiché ni dans la page), pour les revoir.
+   ▸ « Voir » (refait le 11/12/2026, Théo : « plus pour la Bourse que pour les jeux », plus court) : DEUX cartes (moteur ouvrirPaquetNv, js/5-plateau.js) :
+     1. 🏁 la Bourse : ce qu'on peut faire dès le 20 pour le mois suivant (carte du mois, pronostic, pole, défi, circuit), bouton vers le Stand ;
+     2. 🎮 les jeux : une ligne par jeu et sa date ; noms du grand et du petit jeu montrés dès le 20 (Théo), image FLOUTÉE en petit. Tout vient du code (PREPA).
+   ▸ 🎮 Jeux › Jouer › « 📣 Annonces » : les annonces DÉJÀ PARUES (rien de futur, ni affiché ni dans la page), pour les revoir ;
+     janvier (20/12/2026) y rouvre les nouvelles règles de la case 20 (11/12/2026).
    ▸ L'appli signale au serveur « annonce du mois K vue » (une fois par joueur et par annonce, action « annonces », serveur V184, Annonces.js) ;
      l'admin lit qui l'a vue et quand dans Réglages › 🛠️ Admin › 🗓️ Échéancier › 📣 Annonces (annAdminOuvrir). Jamais un montant.
    🔒 ANN_JOUEURS : false tant que Théo n'a pas validé les captures (l'admin seul la voit, comme les autres nouveautés).
@@ -15,9 +16,10 @@
    ========================================================================== */
 "use strict";
 let ANN_JOUEURS = false;   // ⚠️ false tant que Théo n'a pas validé sur captures (10/12/2026)
-/** le calendrier des annonces : premier et dernier mois annoncés ; 📸 concours photo le 8 (Théo, 10/12/2026 : chaque mois ; décembre 2027 : question posée à Théo, pas annoncé) ;
+/** le calendrier des annonces : premier et dernier mois annoncés (janvier = l'annonce du 20/12/2026, case 20 de l'Avent : dans la liste seulement) ;
+    📸 concours photo le 8 (Théo, 10/12/2026 : chaque mois ; 11/12/2026 : pas en décembre 2027) ;
     🧭 orientation du 22 au dernier jour, les mois pairs seulement */
-const ANN = { premier: 202702, dernier: 202712, photo: [202702, 202703, 202704, 202705, 202706, 202707, 202708, 202709, 202710, 202711], ori: [202702, 202704, 202706, 202708, 202710] };
+const ANN = { premier: 202701, dernier: 202712, photo: [202702, 202703, 202704, 202705, 202706, 202707, 202708, 202709, 202710, 202711], ori: [202702, 202704, 202706, 202708, 202710] };
 const annPrec = k => k % 100 === 1 ? k - 89 : k - 1, annSuiv = k => k % 100 === 12 ? k + 89 : k + 1;
 /** le jour où paraît l'annonce du mois k : le 20 du mois d'avant (aaaammjj) */
 function annDate(k) { return annPrec(k) * 100 + 20; }
@@ -36,37 +38,59 @@ function annAVoir() {
   try {
     if (!annVisible() || typeof D === "undefined" || !D || !stock.get("versus.tuto1") || (typeof apercuSaison === "function" && apercuSaison())) return 0;
     const j = annAuj(), k = annSuiv(Math.floor(j / 100));
-    if (k < ANN.premier || k > ANN.dernier || j < annDate(k) || stock.get("versus.annonce." + k)) return 0;
+    if (k <= 202701 || k > ANN.dernier || j < annDate(k) || stock.get("versus.annonce." + k)) return 0;
     return k;
   } catch (e) { return 0; }
 }
-/** les cartes de l'annonce du mois k (rien de secret : des dates, des icônes, des images floutées) */
+/** les DEUX cartes de l'annonce du mois k (Théo, 11/12/2026 : « c'était plus pour la Bourse que pour les jeux… juste un récap ») :
+    1. 🏁 la Bourse : ce qui s'ouvre VRAIMENT le 20 pour le mois k (fenêtre des cartes moisCarteOuvert, pronostic et pole si leurs règles jouent ce mois-là,
+       défi du mois, circuit et son piège ou sa règle spéciale : reglesDuMois) ; bouton vers le Stand ;
+    2. 🎮 les jeux : une ligne par jeu avec sa date ; le nom du grand jeu et du petit jeu montrés dès le 20 (décision de Théo, 11/12/2026), image floutée en petit. */
 function annCartes(k) {
-  const g = GPS[circuitDe(k)] || { drap: "🏁", gp: "" }, dern = annDernier(k), m = annMois(k), C = [], cal = [];
-  const fouille = typeof jxFouilleDe === "function" ? jxFouilleDe(k) : { debut: k * 100 + 16 }, jf = fouille ? fouille.debut % 100 : 0;
-  const enq = typeof PREPA !== "undefined" && PREPA.jeux ? PREPA.jeux.find(x => x.type === "enquete" && Math.floor(x.d / 100) === k) : { d: k * 100 + 16, q: 3 };
-  const pj = typeof SEM_JEUX !== "undefined" ? SEM_JEUX[k] : null, j8 = typeof SEM_JOURS !== "undefined" ? SEM_JOURS[0] : 8;
-  const sansGrand = typeof MJ_SANS_GRAND !== "undefined" && MJ_SANS_GRAND[k];
-  C.push({ id: "intro", vis: g.drap, h: 45, t: annMaj(m) + " se prépare", ph: "Voici le programme du mois prochain.", q: g.drap + " " + g.gp });
-  if (sansGrand) { C.push({ id: "special", vis: "🎁", h: 290, t: "Un mois spécial", ph: "Pas de grand jeu en " + m + " : une surprise t'attend.", q: "🗓️ dévoilée le 1er " + m }); cal.push(["1er", "🎁", "la surprise"]); }
-  else { C.push({ id: "grand", vis: "🎮", h: 265, img: "img/awards/jeu-" + k + ".webp", flou: "🔒 dévoilé le 1er", t: "Le grand jeu", ph: "Un nouveau jeu, tout le mois. Son nom reste secret jusqu'au 1er.", q: "🗓️ du 1er au " + dern + " " + m + " · 5·3·2·1 au classement 🎮" }); cal.push(["1er", "🎮", "le grand jeu"]); }
-  if (pj) C.push({ id: "petit", vis: "🎲", h: 200, img: "img/pj/" + encodeURIComponent(pj) + ".webp", flou: "🔒 ouvre le " + j8, t: "Le petit jeu", ph: "Une partie rapide, à rejouer pour battre ton record.", q: "🗓️ du " + j8 + " à la fin du mois · 5·3·2·1 au classement 🎮" });
-  const photo = ANN.photo.includes(k);
-  if (photo) C.push({ id: "photo", vis: "📸", h: 330, g: "+2", t: "Le concours photo", ph: "Ta plus belle photo de la carte du mois.", q: "🗓️ le " + j8 + " · +2 au gagnant" });
-  if (pj || photo) cal.push([String(j8), (pj ? "🎲" : "") + (photo ? "📸" : ""), pj && photo ? "petit jeu et photo" : pj ? "le petit jeu" : "la photo"]);
-  if (fouille && enq && jf === 16) { C.push({ id: "fouille", vis: "🗝️", h: 150, t: "Fouille et enquête", ph: "Un trésor caché sur la piste et " + (enq.q || 3) + " questions sur la carte.", q: "🗓️ dès le 16 · 5·3·2·1 chacune" }); cal.push(["16", "🗝️🔎", "fouille et enquête"]); }
-  else {
-    if (fouille) { C.push({ id: "fouille", vis: "🗝️", h: 150, t: "La fouille", ph: "Un trésor caché sur la piste.", q: "🗓️ dès le " + jf + " · 5·3·2·1" }); cal.push([String(jf), "🗝️", "la fouille"]); }
-    if (enq) { C.push({ id: "enquete", vis: "🔎", h: 175, t: "L'enquête", ph: (enq.q || 3) + " questions sur la carte du mois.", q: "🗓️ dès le " + enq.d % 100 + " · 5·3·2·1" }); cal.push([String(enq.d % 100), "🔎", "l'enquête"]); }
-  }
-  if (ANN.ori.includes(k)) { C.push({ id: "orientation", vis: "🧭", h: 20, t: "Course d'orientation", ph: "Trouve toutes les balises de la carte, le plus vite possible.", q: "🗓️ du 22 au " + dern + " " + m + " · comme un petit jeu" }); cal.push(["22", "🧭", "l'orientation"]); }
-  C.push({ id: "bref", vis: "🗓️", h: 45, t: annMaj(m) + " en bref", ph: "Les rendez-vous du mois :", cal, calFin: "Tout reste ouvert jusqu'à la fin du mois.",
+  const g = GPS[circuitDe(k)] || { drap: "🏁", gp: "" }, m = annMois(k), y = Math.floor(k / 100), C = [];
+  // 1 · 🏁 la Bourse
+  const B = [], R = typeof reglesDuMois === "function" ? reglesDuMois(y, k) : null, act = id => typeof regleActive === "function" && regleActive(id, k);
+  let bonus = false; try { bonus = typeof bonusDispo === "function" && bonusDispo(y, moiPilote(), k); } catch (e) { }
+  B.push({ ico: "🃏", t: "Pose ta carte du mois", s: bonus ? "et ta carte bonus, en plus" : "Turbo, aspiration, pari… une par mois" });
+  if (act("prono")) B.push({ ico: "🔮", t: "Ton pronostic", s: "qui gagne le mois ? le S&P 500 à plus de +1 % ?" });
+  if (act("pole")) B.push({ ico: "🅿️", t: "La pole position", s: "ton chiffre pour le S&P 500 du mois" });
+  if (act("duels")) B.push({ ico: "⚔️", t: "Un duel", s: "défie un pilote, le meilleur lui prend 1 point" });
+  if (R && R.df) B.push({ ico: R.df.ico, t: "Le défi du mois", s: R.df.txt + " (+1)" });
+  const piege = R && (R.spe || R.pg);
+  B.push({ ico: g.drap, t: g.gp, s: piege ? (R.spe ? "📅 règle spéciale : " : "🪤 piège : ") + piege.nom : "le circuit du mois" });
+  const fin = typeof finFenetre === "function" ? finFenetre(k) : "";
+  C.push({ id: "bourse", vis: "🏁", h: 45, t: "🏁 La Bourse " + annDu(k), ph: "Dès maintenant, prépare ton mois :", liste: B,
+    q: "⏳ jusqu'au " + fin + " à 23 h 59 · tout est révélé le 1er " + m,
+    boutons: '<button class="btn acc" type="button" data-ann-stand>🃏 J\'y vais (le Stand)</button>' });
+  // 2 · 🎮 les jeux
+  const J = [], P = typeof PREPA !== "undefined" && PREPA.jeux ? PREPA.jeux.filter(x => Math.floor(x.d / 100) === k) : [], de = t => P.find(x => x.type === t);
+  const j8 = typeof SEM_JOURS !== "undefined" ? SEM_JOURS[0] : 8, jour = d => d % 100 === 1 ? "le 1er" : "le " + d % 100;
+  const sansGrand = typeof MJ_SANS_GRAND !== "undefined" && MJ_SANS_GRAND[k], gj = de("grand"), pj = de("petit"), fo = de("fouille"), en = de("enquete");
+  if (sansGrand) J.push({ ico: "🎁", d: "le 1er", t: "Un mois spécial", s: "pas de grand jeu : une surprise" });
+  else if (gj) J.push({ ico: gj.ico, d: jour(gj.d), t: gj.nom, s: "le grand jeu, tout le mois", img: "img/awards/jeu-" + k + ".webp" });
+  if (pj) J.push({ ico: pj.ico, d: jour(pj.d), t: pj.nom, s: "le petit jeu", img: "img/pj/" + encodeURIComponent(pj.id) + ".webp" });
+  if (ANN.photo.includes(k)) J.push({ ico: "📸", d: "le " + j8, t: "Le concours photo", s: "+2 au gagnant" });
+  if (fo && en && fo.d === en.d) J.push({ ico: "🗝️", d: jour(fo.d), t: "La fouille et l'enquête", s: "le trésor caché · " + (en.q || 3) + " questions" });
+  else { if (fo) J.push({ ico: "🗝️", d: jour(fo.d), t: "La fouille", s: "le trésor caché" }); if (en) J.push({ ico: "🔎", d: jour(en.d), t: "L'enquête", s: (en.q || 3) + " questions sur la carte" }); }
+  if (ANN.ori.includes(k)) J.push({ ico: "🧭", d: "le 22", t: "La course d'orientation", s: "jusqu'au " + annDernier(k) + " · 5·3·2·1" });
+  C.push({ id: "jeux", vis: "🎮", h: 265, t: "🎮 Les jeux " + annDu(k), ph: "Le programme du mois :", liste: J, q: "🎮 5·3·2·1 au classement des jeux · ouvert jusqu'à la fin du mois",
     boutons: '<button class="btn acc" type="button" data-nv="ok">Compris 🏁</button>' });
   return C;
 }
+/** « J'y vais » : ferme l'annonce et ouvre le Stand de la Bourse (là où l'on pose sa carte et son pronostic) */
+function annAllerStand() {
+  try { document.querySelectorAll(".ann-ov").forEach(x => x.fermer ? x.fermer() : x.remove()); } catch (e) { }
+  try { if (typeof jxChoisir === "function") jxChoisir("bourse"); const r = typeof rappelCartes === "function" ? rappelCartes() : null; if (r) choisirSaison(r.y);
+    ETAT.podium = "stand"; garder(); allerA("trophees"); if (typeof rendreTrophees === "function") rendreTrophees(); } catch (e) { }
+}
+document.addEventListener("click", ev => { if (ev.target.closest && ev.target.closest("[data-ann-stand]")) { ev.stopPropagation(); annAllerStand(); } }, true);
 /** ouvre l'annonce du mois k (le paquet de cartes) ; o.apercu (admin) : rien n'est noté ni envoyé */
 function annOuvrir(k, o) {
   o = o || {};
+  if (k === 202701) {   // 11/12/2026 : janvier = l'annonce de la case 20 de l'Avent (les nouvelles règles), rouverte telle quelle depuis la liste
+    const l = etapesJeu().filter(e => annonceEtape(e) === 20261220 && regleVisible(e.id));
+    return l.length ? ouvrirNouveautes(l) : false;
+  }
   if (!o.apercu) { stock.set("versus.annonce." + k, "1"); annSignalerVue(k); }
   return ouvrirPaquetNv(annCartes(k), { titre: "📣 Annonce " + annDu(k), classe: "ann-ov" + (o.apercu ? " ann-apercu" : ""), apres: o.apres || (() => { try { if (typeof jxRendreAnnonces === "function") jxRendreAnnonces(); } catch (e) { } }) });
 }

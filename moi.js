@@ -598,9 +598,14 @@ function injecterStyle() {
 .moi .lx-p { margin: 2px 0 0; font-size: 11.5px; line-height: 1.4; color: var(--ink-3); } .moi .lx-p b { color: var(--ink-2); font-family: var(--f-num); }
 .moi .lx-pt .art-btns { margin-top: 6px; } .moi .lx-pt .btn { padding: 8px 12px; font-size: 13px; }
 .moi .lx-pt .alerte { margin-top: 4px; }
+.moi details.lx-pli { padding: 8px 12px; } .moi details.lx-pli > summary { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.moi details.lx-pli > summary::-webkit-details-marker { display: none; } .moi details.lx-pli > summary::after { content: "▾"; margin-left: auto; color: var(--ink-3); } .moi details.lx-pli[open] > summary::after { content: "▴"; }
+.moi details.lx-pli > summary small { font: 500 11.5px/1.3 var(--f-text); color: var(--ink-3); } .moi details.lx-pli > summary small.ko { color: var(--down); font-weight: 600; }
+.moi details.lx-pli[open] > summary { margin-bottom: 4px; }
+.moi .lx-vide { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 6px 12px; } .moi .lx-vide small { font-size: 11px; color: var(--ink-3); } .moi .lx-vide .alerte { flex-basis: 100%; }   /* 11/12/2026 : points compacts */
 .moi .m-l.nv-li .lx-f { grid-column: 1 / -1; margin-top: 3px; font: 500 11px/1.35 var(--f-text); color: var(--ink-3); }
 .moi .m-l.nv-li .lx-f + .lx-f { margin-top: 1px; }
-.moi .m-l.nv-li .lx-f.lx-ok { color: var(--up); } .moi .m-l.nv-li .lx-f.lx-ko { color: var(--down); font-weight: 600; } .moi .m-l.nv-li .lx-f.lx-change { font-style: italic; }
+.moi .m-l.nv-li .lx-f .lx-ok { color: var(--up); } .moi .m-l.nv-li .lx-f .lx-ko { color: var(--down); font-weight: 600; } .moi .m-l.nv-li .lx-f .lx-change { font-style: italic; }
 .moi .lx-r.ko b { color: var(--down); }
 .moi .lx-st { margin-top: 6px; font: 700 12px/1.2 var(--f-text); color: var(--ink-2); }
 .moi .lx-fd { display: grid; gap: 2px; padding-top: 6px; border-top: 1px solid var(--rule-2); } .moi .lx-fn { font-size: 12px; color: var(--ink-3); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .moi .lx-fn b { color: var(--ink); font-family: var(--f-num); }
@@ -2522,15 +2527,19 @@ function basculerEnv(el) {
    Estimation du jour = valeur Moi d'aujourd'hui + (Linxea − Moi au point), pour le total et pour chaque fonds.
    Contrôle des prix de revient : plus-value Linxea saisie → prix de revient Linxea = valeur − plus-value, comparé à celui de Moi (tolérance 1 €).
    Ne change JAMAIS les ordres, quantités, PRU, plus-values, apports, historique ni aucun total : repères affichés seulement.
-   Réservé aux fichiers qui l'activent (Reglages.js : pointLinxea, aujourd'hui Kévin seul) ; masquable dans Mon fichier (PREF.pointLx, cet appareil). */
-let lxForm = null, lxMsg = null;   // enveloppe dont le formulaire est ouvert ; message à afficher (["err"|"info", texte])
-function lxPermis() { return !!(M && !M.simple && M.pointLinxea); }
-function lxActif() { return lxPermis() && PREF.pointLx !== false; }
-function envLxNom() {
-  if (!lxActif()) return null; const gs = M.groupes || [], c = M.pointLinxea && M.pointLinxea.enveloppe;
-  const g = (c && gs.find(x => x.env === c)) || gs.find(x => /linxea/i.test(x.env || "")) || gs.find(x => /assurance.?vie|^AV\b/i.test(x.env || ""));
+   Proposé si le fichier a l'enveloppe Linxea ; activé dans ⚙️ Réglages › 👤 Moi (PREF.pointLx ; d'office chez Kévin). */
+let lxForm = null, lxMsg = null;
+const PT_OUVERTS = new Set();   // 11/12/2026 : les points (lx, pe) dépliés, gardés entre deux dessins de l'écran (pas sur l'appareil)   // enveloppe dont le formulaire est ouvert ; message à afficher (["err"|"info", texte])
+/* 11/12/2026 (Théo) : proposé à tous ceux qui ONT l'enveloppe ; désactivé par défaut (sauf parDefaut du fichier : Kévin) ;
+   le choix se fait dans ⚙️ Réglages › 👤 Moi (PREF.pointLx : true / false / absent = défaut du fichier). */
+function envLxTrouve() {
+  if (!M || M.simple || !M.pointLinxea) return null; const gs = M.groupes || [], c = M.pointLinxea.enveloppe;
+  const g = (c && gs.find(x => x.env === c)) || gs.find(x => /linxea/i.test(x.env || ""));
   return g ? g.env : null;
 }
+function lxPermis() { return !!envLxTrouve(); }
+function lxActif() { return lxPermis() && (PREF.pointLx === true || (PREF.pointLx === undefined && !!M.pointLinxea.parDefaut)); }
+function envLxNom() { return lxActif() ? envLxTrouve() : null; }
 function estLx(g) { return !!g && g.env === envLxNom(); }
 function pointLx(g) { const p = M && M.pointAV; return p && typeof p === "object" && p.total > 0 && p.moiTotal > 0 && /^\d{4}-\d\d-\d\d$/.test(String(p.date || "")) && (!p.env || p.env === g.env) ? p : null; }
 function jjmm(iso) { return iso.slice(8, 10) + "/" + iso.slice(5, 7); }
@@ -2567,26 +2576,26 @@ function lxResume(g) {
 /** sous chaque fonds de l'enveloppe : sa valeur chez Linxea au point, l'estimation du jour, le contrôle du prix de revient */
 function lxLigne(g, l) {
   if (!estLx(g) || l.especes) return ""; const p = pointLx(g), f = p && p.fonds && p.fonds[l.code]; if (!f || !(f.linxea > 0) || !(f.moi > 0)) return "";
-  const c = lxPru(f, l);
-  return '<span class="lx-f">📍 Linxea : ' + eur(f.linxea) + " au " + jjmm(p.date) + (ok(l.valeur) ? " · estimé ≈ " + eur(l.valeur + f.linxea - f.moi) : "") + "</span>" +
-    (c ? '<span class="lx-f lx-' + c.k + '">' + esc(c.t) + "</span>" : "");
+  const c = lxPru(f, l), court = c ? (c.k === "ok" ? "✓ prix de revient" : c.k === "ko" ? "⚠ prix de revient : écart " + eur(Math.abs(coutMoi(l) - (f.linxea - f.pv))) : "prix de revient à revérifier") : "";   // 11/12/2026 (Théo) : une seule ligne
+  return '<span class="lx-f"' + (c ? ' title="' + esc(c.t) + '"' : "") + ">📍 Linxea " + eur(f.linxea) + (ok(l.valeur) ? " → ≈ " + eur(l.valeur + f.linxea - f.moi) : "") +
+    (c ? ' · <span class="lx-' + c.k + '">' + esc(court) + "</span>" : "") + "</span>";
 }
 /** le bloc du point, en tête des lignes de l'enveloppe dépliée */
 function lxBloc(g) {
   if (!estLx(g)) return ""; const p = pointLx(g), msg = lxMsg ? '<div class="alerte ' + lxMsg[0] + '">' + esc(lxMsg[1]) + "</div>" : "";
   if (lxForm === g.env) return lxFormHtml(g, p, msg);
-  if (!p) return '<div class="lx-pt"><p class="lx-p">Le solde affiché par Linxea est un peu différent ? C\'est normal : Moi suit la bourse du jour, Linxea la valeur de part de la veille ou l\'avant-veille.</p>' + msg +
-    '<div class="art-btns"><button class="btn" type="button" data-lx-ouvrir>📍 Faire un point Linxea</button></div></div>';
+  if (!p) return '<div class="lx-pt lx-vide"><button class="lien" type="button" data-lx-ouvrir>📍 Faire un point Linxea</button><small>simple repère, ne change rien</small>' + msg + "</div>";   // 11/12/2026 (Théo) : compact
   const e = p.total - p.moiTotal, v0 = (g.total || {}).valeur, vieux = (new Date(aujourdhuiISO() + "T12:00:00") - new Date(p.date + "T12:00:00")) / 864e5 > 45;
   const r = (a, b, cls) => '<div class="lx-r' + (cls ? " " + cls : "") + '"><span>' + a + "</span><b>" + b + "</b></div>";
   const ctl = lxFonds(g).map(l => lxPru(p.fonds && p.fonds[l.code], l)).filter(Boolean), nOk = ctl.filter(c => c.k === "ok").length, nKo = ctl.filter(c => c.k === "ko").length;
-  return '<div class="lx-pt"><b class="lx-t">📍 Point Linxea du ' + jjmm(p.date) + "</b>" +
+  const resume = "écart " + eur(e, 0, true) + (ctl.length ? " · prix de revient " + (nOk ? nOk + " ✓" : "") + (nOk && nKo ? " " : "") + (nKo ? nKo + " ⚠" : "") : "");
+  return '<details class="lx-pt lx-pli" data-pt-pli="lx"' + (PT_OUVERTS.has("lx") ? " open" : "") + '><summary class="lx-t">📍 Point Linxea du ' + jjmm(p.date) + ' <small class="' + (nKo ? "ko" : "") + '">' + resume + "</small></summary>" +   // 11/12/2026 (Théo) : replié, on le déplie
     r("Solde chez Linxea", eur(p.total, 2)) + r("Suivi par Moi ce jour-là", eur(p.moiTotal, 2)) + r("Estimé aujourd'hui", "≈ " + eur(v0 + e), "fort") +
     (ctl.length ? r("Prix de revient des fonds", (nOk ? nOk + " ✓" : "") + (nOk && nKo ? " · " : "") + (nKo ? nKo + " ⚠" : "") + (ctl.length > nOk + nKo ? " · " + (ctl.length - nOk - nKo) + " à revérifier" : ""), nKo ? "ko" : "") : "") +
     '<p class="lx-p">Moi suit la bourse du jour, Linxea la valeur de part à J-1 : écart normal de <b>' + eur(e, 0, true) + "</b> (" + pct(e / p.moiTotal, 1) + "). " +
     "Les estimations bougent ensuite au rythme de la bourse. Ce point est un simple repère : il ne change rien à tes ordres ni à tes totaux.</p>" +
     (vieux ? '<p class="lx-p">Ce point date de plus d\'un mois : tu peux le refaire.</p>' : "") + msg +
-    '<div class="art-btns"><button class="btn" type="button" data-lx-ouvrir>Mettre à jour</button><button class="lien" type="button" data-lx-effacer>Effacer le point</button></div></div>';
+    '<div class="art-btns"><button class="btn" type="button" data-lx-ouvrir>Mettre à jour</button><button class="lien" type="button" data-lx-effacer>Effacer le point</button></div></details>';
 }
 function lxFormHtml(g, p, msg) {
   const fonds = lxFonds(g), pf = (p && p.fonds) || {};
@@ -2628,7 +2637,8 @@ async function envoyerPointLx(point, btn) {
   btn.disabled = false; btn.textContent = "Enregistrer";
 }
 function brancherPointLx(v) {
-  v.querySelectorAll("[data-lx-voir]").forEach(b => b.addEventListener("click", () => { const ce = b.closest("[data-env-nom]"); if (ce && !estOuverte(ce)) basculerEnv(ce); const z = ce && ce.querySelector(".lx-pt"); if (z) z.scrollIntoView({ block: "nearest" }); }));
+  v.querySelectorAll("[data-pt-pli]").forEach(d => d.addEventListener("toggle", () => { if (d.open) PT_OUVERTS.add(d.dataset.ptPli); else PT_OUVERTS.delete(d.dataset.ptPli); }));
+  v.querySelectorAll("[data-lx-voir]").forEach(b => b.addEventListener("click", () => { const ce = b.closest("[data-env-nom]"); if (ce && !estOuverte(ce)) basculerEnv(ce); const z = ce && ce.querySelector('[data-pt-pli="lx"], .lx-pt'); if (z) { if (z.tagName === "DETAILS") z.open = true; z.scrollIntoView({ block: "nearest" }); } }));
   v.querySelectorAll("[data-lx-ouvrir]").forEach(b => b.addEventListener("click", () => { lxForm = b.closest("[data-env-nom]").dataset.envNom; lxMsg = null; garderPlace(b, rendre); }));
   v.querySelectorAll("[data-lx-annuler]").forEach(b => b.addEventListener("click", () => { lxForm = null; lxMsg = null; rendre(); }));
   v.querySelectorAll("[data-lx-effacer]").forEach(b => b.addEventListener("click", () => {
@@ -2674,16 +2684,21 @@ function brancherPointLx(v) {
    (✓ même PRU que Moi, ou ⚠ l'écart). Le fichier garde { env, date, total, moiTotal, lignes: { CODE: { val, moi, pru, pruMoi } } } (action « pointPEA ») :
    « moiTotal » = la valeur suivie par Moi ce jour-là (relevé quotidien, colonne « v_pea » ; aujourd'hui : la valeur actuelle) ; « pruMoi » = le PRU de Moi à la saisie.
    Ne change JAMAIS les ordres, quantités, PRU, plus-values, apports, historique ni aucun total : repères affichés seulement.
-   Réservé aux fichiers qui l'activent (Reglages.js : pointPEA, aujourd'hui Théo seul) ; masquable dans Mon fichier (PREF.pointPea, cet appareil). */
+   Proposé si le fichier a un PEA ; activé dans ⚙️ Réglages › 👤 Moi (PREF.pointPea ; d'office chez Kévin). */
 let peForm = null, peMsg = null;
-function pePermis() { return !!(M && !M.simple && M.pointPEA); }
-function peActif() { return pePermis() && PREF.pointPea !== false; }
-function peCourtier() { return (M && M.pointPEA && M.pointPEA.courtier) || "Fortuneo"; }
-function envPeNom() {
-  if (!peActif()) return null; const gs = M.groupes || [], c = M.pointPEA && M.pointPEA.enveloppe;
+function envPeTrouve() {   // 11/12/2026 : comme le point Linxea (proposé si le PEA existe, désactivé par défaut sauf parDefaut)
+  if (!M || M.simple || !M.pointPEA) return null; const gs = M.groupes || [], c = M.pointPEA.enveloppe;
   const g = (c && gs.find(x => x.env === c)) || gs.find(x => /\bPEA\b/i.test(x.env || "") && !/PME/i.test(x.env || ""));
   return g ? g.env : null;
 }
+function pePermis() { return !!envPeTrouve(); }
+function peActif() { return pePermis() && (PREF.pointPea === true || (PREF.pointPea === undefined && !!M.pointPEA.parDefaut)); }
+/** le courtier : celui du réglage du fichier, sinon le mot après « PEA » dans le nom (« PEA Boursorama »), sinon « PEA » */
+function peCourtier() {
+  const c = M && M.pointPEA && M.pointPEA.courtier; if (c) return c;
+  const m = /\bPEA\b\s*[-·:]?\s*([A-Za-zÀ-ÿ][\wÀ-ÿ'-]{2,20})/i.exec(envPeTrouve() || ""); return m ? m[1] : "PEA";
+}
+function envPeNom() { return peActif() ? envPeTrouve() : null; }
 function estPe(g) { return !!g && g.env === envPeNom(); }
 function pointPe(g) { const p = M && M.pointPEApt; return p && typeof p === "object" && p.total > 0 && p.moiTotal > 0 && /^\d{4}-\d\d-\d\d$/.test(String(p.date || "")) && (!p.env || p.env === g.env) ? p : null; }
 /** le PRU tapé est-il celui de Moi ? (à 0,05 % près, au moins 1 centime) */
@@ -2702,25 +2717,27 @@ function peResume(g) {
 }
 function peLigne(g, l) {
   if (!estPe(g) || l.especes) return ""; const p = pointPe(g), f = p && p.lignes && p.lignes[l.code]; if (!f) return "";
-  const c = pePru(f, l), co = esc(peCourtier());
-  return (f.val > 0 && f.moi > 0 ? '<span class="lx-f">📍 ' + co + " : " + eur(f.val) + " au " + jjmm(p.date) + (ok(l.valeur) ? " · estimé ≈ " + eur(l.valeur + f.val - f.moi) : "") + "</span>" : "") +
-    (c ? '<span class="lx-f lx-' + c.k + '">' + esc(c.t) + "</span>" : "");
+  const c = pePru(f, l), co = esc(peCourtier()), val = f.val > 0 && f.moi > 0;
+  const court = c ? (c.k === "ok" ? "✓ PRU" : c.k === "ko" ? "⚠ PRU " + cours(f.pru) + " (Moi " + cours(l.pru) + ")" : "PRU à revérifier") : "";   // 11/12/2026 (Théo) : une seule ligne
+  if (!val && !c) return "";
+  return '<span class="lx-f"' + (c ? ' title="' + esc(c.t) + '"' : "") + ">📍 " + co + (val ? " " + eur(f.val) + (ok(l.valeur) ? " → ≈ " + eur(l.valeur + f.val - f.moi) : "") : "") +
+    (c ? (val ? " · " : " ") + '<span class="lx-' + c.k + '">' + esc(court) + "</span>" : "") + "</span>";
 }
 function peBloc(g) {
   if (!estPe(g)) return ""; const p = pointPe(g), co = esc(peCourtier()), msg = peMsg ? '<div class="alerte ' + peMsg[0] + '">' + esc(peMsg[1]) + "</div>" : "";
   if (peForm === g.env) return peFormHtml(g, p, msg);
-  if (!p) return '<div class="lx-pt"><p class="lx-p">Pour vérifier que Moi colle à ton PEA : recopie ce qu\'affiche ' + co + ' (solde, valeurs, PRU). Rien n\'est modifié, ce n\'est qu\'un repère.</p>' + msg +
-    '<div class="art-btns"><button class="btn" type="button" data-pe-ouvrir>📍 Faire un point ' + co + "</button></div></div>";
+  if (!p) return '<div class="lx-pt lx-vide"><button class="lien" type="button" data-pe-ouvrir>📍 Faire un point ' + co + "</button><small>simple repère, ne change rien</small>" + msg + "</div>";   // 11/12/2026 (Théo) : compact
   const e = p.total - p.moiTotal, v0 = (g.total || {}).valeur, vieux = (new Date(aujourdhuiISO() + "T12:00:00") - new Date(p.date + "T12:00:00")) / 864e5 > 45;
   const r = (a, b, cls) => '<div class="lx-r' + (cls ? " " + cls : "") + '"><span>' + a + "</span><b>" + b + "</b></div>";
   const ctl = lxFonds(g).map(l => pePru(p.lignes && p.lignes[l.code], l)).filter(Boolean), nOk = ctl.filter(c => c.k === "ok").length, nKo = ctl.filter(c => c.k === "ko").length;
-  return '<div class="lx-pt"><b class="lx-t">📍 Point ' + co + " du " + jjmm(p.date) + "</b>" +
+  const resume = "écart " + eur(e, 0, true) + (ctl.length ? " · PRU " + (nOk ? nOk + " ✓" : "") + (nOk && nKo ? " " : "") + (nKo ? nKo + " ⚠" : "") : "");
+  return '<details class="lx-pt lx-pli" data-pt-pli="pe"' + (PT_OUVERTS.has("pe") ? " open" : "") + '><summary class="lx-t">📍 Point ' + co + " du " + jjmm(p.date) + ' <small class="' + (nKo ? "ko" : "") + '">' + resume + "</small></summary>" +   // 11/12/2026 (Théo) : replié, on le déplie
     r("Solde chez " + co, eur(p.total, 2)) + r("Suivi par Moi ce jour-là", eur(p.moiTotal, 2)) + r("Estimé aujourd'hui", "≈ " + eur(v0 + e), "fort") +
     (ctl.length ? r("PRU des lignes", (nOk ? nOk + " ✓" : "") + (nOk && nKo ? " · " : "") + (nKo ? nKo + " ⚠" : "") + (ctl.length > nOk + nKo ? " · " + (ctl.length - nOk - nKo) + " à revérifier" : ""), nKo ? "ko" : "") : "") +
     '<p class="lx-p">Écart de <b>' + eur(e, 0, true) + "</b> (" + pct(e / p.moiTotal, 1) + ") : Moi et " + co + " suivent la même bourse, un écart vient d'un cours pas encore à jour ou d'un ordre à vérifier. " +
     "Ce point est un simple repère : il ne change rien à tes ordres ni à tes totaux.</p>" +
     (vieux ? '<p class="lx-p">Ce point date de plus d\'un mois : tu peux le refaire.</p>' : "") + msg +
-    '<div class="art-btns"><button class="btn" type="button" data-pe-ouvrir>Mettre à jour</button><button class="lien" type="button" data-pe-effacer>Effacer le point</button></div></div>';
+    '<div class="art-btns"><button class="btn" type="button" data-pe-ouvrir>Mettre à jour</button><button class="lien" type="button" data-pe-effacer>Effacer le point</button></div></details>';
 }
 /** le verdict du PRU pendant la frappe */
 function pePruDirect(l, txt) {
@@ -2758,7 +2775,7 @@ async function envoyerPointPe(point, btn) {
   btn.disabled = false; btn.textContent = "Enregistrer";
 }
 function brancherPointPe(v) {
-  v.querySelectorAll("[data-pe-voir]").forEach(b => b.addEventListener("click", () => { const ce = b.closest("[data-env-nom]"); if (ce && !estOuverte(ce)) basculerEnv(ce); const z = ce && ce.querySelector(".lx-pt"); if (z) z.scrollIntoView({ block: "nearest" }); }));
+  v.querySelectorAll("[data-pe-voir]").forEach(b => b.addEventListener("click", () => { const ce = b.closest("[data-env-nom]"); if (ce && !estOuverte(ce)) basculerEnv(ce); const z = ce && ce.querySelector('[data-pt-pli="pe"], .lx-pt'); if (z) { if (z.tagName === "DETAILS") z.open = true; z.scrollIntoView({ block: "nearest" }); } }));
   v.querySelectorAll("[data-pe-ouvrir]").forEach(b => b.addEventListener("click", () => { peForm = b.closest("[data-env-nom]").dataset.envNom; peMsg = null; garderPlace(b, rendre); }));
   v.querySelectorAll("[data-pe-annuler]").forEach(b => b.addEventListener("click", () => { peForm = null; peMsg = null; rendre(); }));
   v.querySelectorAll("[data-pe-effacer]").forEach(b => b.addEventListener("click", () => {
@@ -7563,12 +7580,6 @@ function rendreMaj() {
   z.innerHTML =
     (reglageOuvert && !rappelsFichier().some(x => cleRappel(x.nom) === reglageOuvert) && formReglage(reglageOuvert) ? '<div class="rap ouvert seul" data-reg="' + reglageOuvert + '"><div class="rap-c">' + formReglage(reglageOuvert) + "</div></div>" : "") +
     (tous.length ? '<h4 class="m-h4">Valeurs du fichier <small>les rappels à faire sont dans la cloche 🔔</small></h4><div class="raps">' + tous.map(htmlVal).join("") + "</div>" : "") +
-    (lxPermis() || pePermis() ? '<h4 class="m-h4">Affichage</h4><div class="raps">' +
-      (lxPermis() ? '<div class="rap" data-reg="pointLx"><div class="rap-h fixe"><span class="rap-n">📍 Point Linxea<small>' + (PREF.pointLx === false ? "masqué sur cet appareil" : "ce qu'affiche Linxea, sous ton assurance-vie (simple repère)") + "</small></span>" +
-      '<button type="button" class="mini-btn" data-lx-pref aria-pressed="' + (PREF.pointLx !== false) + '">' + (PREF.pointLx === false ? "Afficher" : "Masquer") + "</button></div></div>" : "") +   // v22.xx (Théo, 10/12) : seulement si le fichier l'active
-      (pePermis() ? '<div class="rap" data-reg="pointPea"><div class="rap-h fixe"><span class="rap-n">📍 Point ' + esc(peCourtier()) + "<small>" + (PREF.pointPea === false ? "masqué sur cet appareil" : "ce qu'affiche " + esc(peCourtier()) + ", sous ton PEA (simple repère)") + "</small></span>" +
-      '<button type="button" class="mini-btn" data-pe-pref aria-pressed="' + (PREF.pointPea !== false) + '">' + (PREF.pointPea === false ? "Afficher" : "Masquer") + "</button></div></div>" : "") +   // 11/12/2026 : point PEA, si le fichier l'active (Théo)
-      "</div>" : "") +
     '<details class="maj-pli" data-reg="actif"' + (naFichier.msg && naFichier.code ? " open" : "") + '><summary>➕ Ajouter un actif <small>aussi possible pendant la saisie d\'un ordre</small></summary>' +
       htmlNouvelActif(naFichier, false) + "</details>" +
     '<details class="maj-pli" data-reg="alertes"' + (reglageMsg.alertes || alertePre || alertes.length ? " open" : "") + '><summary>🔔 Alertes de cours <small>' + (alertes.length ? alertes.length + " en veille" : "aucune") + "</small></summary>" +
@@ -7595,8 +7606,6 @@ function rendreMaj() {
     rendreMaj();
   }));
   z.querySelectorAll("form[data-form]").forEach(f => f.addEventListener("submit", e => { e.preventDefault(); soumettreReglage(f.dataset.form, f); }));
-  z.querySelectorAll("[data-pe-pref]").forEach(b => b.addEventListener("click", () => { PREF.pointPea = PREF.pointPea === false ? true : false; garderPref(); rendreMaj(); if (vueMoi()) rendre(); }));   // 📍 point PEA : afficher / masquer (cet appareil)
-  z.querySelectorAll("[data-lx-pref]").forEach(b => b.addEventListener("click", () => { PREF.pointLx = PREF.pointLx === false ? true : false; garderPref(); rendreMaj(); if (vueMoi()) rendre(); }));   // 📍 point Linxea : afficher / masquer (cet appareil)
   z.querySelectorAll("[data-suppr-alerte]").forEach(b => b.addEventListener("click", () => {
     const liste = alertes.slice(); liste.splice(+b.dataset.supprAlerte, 1);
     envoyerReglage("alertes", { action: "alertes", alertes: liste }, null, () => { M.alertes = liste; });
@@ -9818,7 +9827,13 @@ window.Moi = {
   },
   saisir(partiel, onglet) { lireCache(); if (M && M.simple) ouvrirSoldes(); else ouvrirSaisieM(partiel, onglet); },
   retourSaisie,
-  envoieSeul() { lireCache(); return versusRelie(); },   // v17.96 : le fichier envoie-t-il lui-même son relevé au Versus ?
+  envoieSeul() { lireCache(); return versusRelie(); },
+  /** 11/12/2026 (Théo) : ⚙️ Réglages › 👤 Moi › 📍 Points de contrôle : [{ k: "lx"|"pe", nom, actif }] des points possibles (enveloppe présente) */
+  points() { lireCache(); const t = [];
+    if (lxPermis()) t.push({ k: "lx", nom: "Point Linxea", actif: lxActif(), env: envLxTrouve() });
+    if (pePermis()) t.push({ k: "pe", nom: "Point " + (peCourtier() === "PEA" ? "PEA" : "PEA " + peCourtier()), actif: peActif(), env: envPeTrouve() });
+    return t; },
+  basculerPoint(k, oui) { const c = k === "lx" ? "pointLx" : k === "pe" ? "pointPea" : null; if (!c) return; PREF[c] = !!oui; garderPref(); if (vueMoi()) rendre(); },   // v17.96 : le fichier envoie-t-il lui-même son relevé au Versus ?
   dernierReleveVersus,   // v20.53 (P1) : jour du dernier relevé Versus déjà parti (lu aussi par les tests)
   _pru() { return { verifs: verifsPru(), cloche: notifications().items.map(x => x.txt), taches: tachesAFaire().filter(t => t.pru).length }; },   // (préparé) : pour les tests
   _lxSans(d) { return lxSans(d ? new Date(d) : undefined); }, _rangerLxSans(dr, d) { return rangerLxSans(dr, d ? new Date(d) : undefined); },

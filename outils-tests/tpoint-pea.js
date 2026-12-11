@@ -1,7 +1,8 @@
 /* Test (11/12/2026, Théo) · « 📍 point PEA » (Fortuneo) : AFFICHAGE SEULEMENT, sur le modèle du point Linxea.
    On note ce qu'affiche le courtier : le solde, et pour chaque ligne (facultatif) sa valeur et son PRU. Le PRU est vérifié pendant la frappe.
    Vérifié ici (oui/non) :
-   - réservé aux fichiers qui l'activent (data.pointPEA) ; masquable dans Mon fichier ; vit à côté du point Linxea sans le gêner ;
+   - proposé si le fichier a un PEA (data.pointPEA) ; désactivé par défaut (sauf parDefaut : Kévin) ; Oui / Non dans ⚙️ Réglages › 👤 Moi (11/12) ;
+   - compact (11/12) : une ligne courte sous chaque titre, le bloc replié qu'on déplie ; vit à côté du point Linxea sans le gêner ;
    - « 📍 Chez Fortuneo : X € au JJ/MM · estimé aujourd'hui Y € » ; sous chaque ligne : valeur chez Fortuneo, ✓ / ⚠ / « à revérifier » du PRU ;
    - les totaux, lignes, PRU et plus-values de Moi ne bougent pas ;
    - saisie : date = aujourd'hui, valeur Moi, verdict du PRU en direct, refus des fautes de frappe, envoi { action: "pointPEA", point } et rien d'autre ;
@@ -31,11 +32,11 @@ function moiDe(o) {
     synthese: { valeur: VAL_AV + VAL_PEA, apports: 10000, gain: 1000, epargne: 0, jour: 40, jourPct: 0.003, latente: 1000, latentePct: 0.1 },
     indices: [], enveloppes: [{ nom: PEA_ENV, type: "env", valeur: VAL_PEA, gain: 500, gainPct: 0.1, twr: 0.1 }, { nom: AV_ENV, type: "env", valeur: VAL_AV, gain: 600, gainPct: 0.1, twr: 0.1 }, { nom: "Portefeuille", type: "total", valeur: VAL_AV + VAL_PEA, gain: 1100, gainPct: 0.1, twr: 0.1 }],
     fiscalite: [], epargne: [], supports: [], histoAV: null, immo: [], versus: null, frais: [], moisParMois: [],
-    groupes: [{ env: PEA_ENV, total: { valeur: VAL_PEA, jour: 20, pct: 0.004, pv: 500, pvPct: 0.111 }, lignes: LIGNES.map(f => L(f[0], f[1], f[2])) },
+    groupes: [{ env: o.peaNom || PEA_ENV, total: { valeur: VAL_PEA, jour: 20, pct: 0.004, pv: 500, pvPct: 0.111 }, lignes: LIGNES.map(f => L(f[0], f[1], f[2])) },
       { env: AV_ENV, total: { valeur: VAL_AV, jour: 20, pct: 0.004, pv: 600, pvPct: 0.111 }, lignes: [L("WLD", "MSCI World", VAL_AV)] }],
     perfLignes: {}, historique: { cols: COLS, rows: Object.keys(PEA).map(d => { const r = COLS.map(() => null); r[0] = +d; r[1] = PEA[d] + 6000; r[2] = 10000; r[3] = 100; r[10] = PEA[d]; r[11] = 4500; r[14] = 6000; r[15] = 5400; return r; }) },
-    cibles: null, objectif: null, pointLinxea: { enveloppe: AV_ENV }, pointAV: null,
-    pointPEA: o.actif === false ? undefined : { enveloppe: null, courtier: "Fortuneo" }, pointPEApt: o.point === undefined ? null : o.point,
+    cibles: null, objectif: null, pointLinxea: { enveloppe: AV_ENV, parDefaut: false }, pointAV: null,
+    pointPEA: o.actif === false ? undefined : { enveloppe: null, courtier: o.courtier === undefined ? "Fortuneo" : o.courtier, parDefaut: !!o.parDefaut }, pointPEApt: o.point === undefined ? null : o.point,
     parametres: { rappels: [], taux: {}, fondsEuros: {}, artema: { suivi: false }, appart: null }, prets: null, alertes: [], ref: { enveloppes: [], types: [], actifs: [], cours: {}, detenu: [], journal: [], raccourcis: [] }, signal: null };
 }
 // point du 9/12 : ESE même PRU (✓), GOLD PRU différent (⚠), LQQ non saisi
@@ -58,15 +59,17 @@ async function ouvrir(b, o) {
     }
     r.fulfill({ contentType: "application/json", body: JSON.stringify(/FAUXMOI/.test(req.url()) ? moi : versus) });
   });
-  await p.addInitScript(() => { localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.q3dAffichette", "1"); localStorage.setItem("versus.tuto1", "1");
+  // par défaut les deux points sont ACTIVÉS sur l'appareil (o.pref === "defaut" : aucun choix fait, on suit le fichier)
+  await p.addInitScript(pref => { if (pref) localStorage.setItem("versus.moi.pref", JSON.stringify({ pointLx: true, pointPea: true })); localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.q3dAffichette", "1"); localStorage.setItem("versus.tuto1", "1");
     localStorage.setItem("versus.moi.api", "https://script.google.com/macros/s/FAUXMOI/exec"); localStorage.setItem("versus.moi.cle", "x");
-    localStorage.setItem("versus.etat", JSON.stringify({ ouverture: "moi" })); });
+    localStorage.setItem("versus.etat", JSON.stringify({ ouverture: "moi" })); }, o.pref !== "defaut");
   await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForTimeout(3000);
   await p.evaluate(() => document.querySelectorAll(".tuto, .bulle-portrait, .revel").forEach(x => x.remove()));
   return { ctx, p, err, posts };
 }
 const txt = (p, sel) => p.evaluate(s => { const e = document.querySelector(s); return e ? e.innerText.replace(/\s+/g, " ").trim() : null; }, sel);
 const envPe = '#v-moi [data-env-nom="' + PEA_ENV + '"]', envAv = '#v-moi [data-env-nom="' + AV_ENV + '"]', ligne = c => envPe + ' .m-l[data-code="' + c + '"]';
+const deplierPoints = p => p.evaluate(() => document.querySelectorAll("#v-moi details.lx-pli").forEach(d => { d.open = true; }));
 async function deplier(p, sel) { await p.evaluate(s => { const e = document.querySelector(s); if (e && !e.classList.contains("ouvert")) e.querySelector(".nv-h").click(); }, sel || envPe); await p.waitForTimeout(300); }
 const debord = p => p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
 const n = s => String(s || "").replace(/[  ]/g, " ");
@@ -83,13 +86,18 @@ const n = s => String(s || "").replace(/[  ]/g, " ");
     if (!sombre) {
       const res = n(await txt(p, envPe + " .lx-res"));
       ok(/Chez Fortuneo : 4 980 € au 09\/12/.test(res) && /estimé aujourd'hui 4 990 €/.test(res), "sous le PEA : « 📍 Chez Fortuneo : 4 980 € au 09/12 · estimé aujourd'hui 4 990 € » = 5 000 + (4 980 − 4 990) (" + res + ")");
+      const som = n(await txt(p, envPe + " details.lx-pli > summary"));
+      ok(/Point Fortuneo du 09\/12 écart −10 € · PRU 1 ✓ 1 ⚠/.test(som) && !(await p.evaluate(s => document.querySelector(s).open, envPe + " details.lx-pli")), "compact : bloc replié « 📍 Point Fortuneo du 09/12 · écart −10 € · PRU 1 ✓ 1 ⚠ » (" + som + ")");
+      await p.click(envPe + " details.lx-pli > summary"); await p.waitForTimeout(150);
       const bloc = n(await txt(p, envPe + " .lx-pt"));
       ok(/Solde chez Fortuneo 4 980,00 €/.test(bloc) && /Suivi par Moi ce jour-là 4 990,00 €/.test(bloc) && /Écart de −10 €/.test(bloc), "bloc : solde Fortuneo, valeur Moi ce jour-là, « Écart de −10 € » (" + bloc.slice(0, 160) + ")");
       ok(/PRU des lignes 1 ✓ · 1 ⚠/.test(bloc), "bloc : résumé des PRU « 1 ✓ · 1 ⚠ »");
       ok(/ne change rien à tes ordres ni à tes totaux/.test(bloc), "le bloc dit que ce n'est qu'un repère");
       const e = n(await txt(p, ligne("ESE"))), g = n(await txt(p, ligne("GOLD"))), q = n(await txt(p, ligne("LQQ")));
-      ok(/Fortuneo : 2 990 € au 09\/12 · estimé ≈ 2 996 €/.test(e) && /✓ même PRU que Fortuneo/.test(e), "ESE : valeur Fortuneo, estimé ≈ 2 996 € (3 000 + 2 990 − 2 994), ✓ même PRU");
-      ok(/⚠ PRU différent de Fortuneo \(Moi 9,00 €, Fortuneo 9,50 €\) : vérifie tes ordres/.test(g), "GOLD : ⚠ PRU différent (Moi 9,00 €, Fortuneo 9,50 €) (" + g.slice(0, 220) + ")");
+      ok(/📍 Fortuneo 2 990 € → ≈ 2 996 € · ✓ PRU/.test(e), "ESE (compact) : « 📍 Fortuneo 2 990 € → ≈ 2 996 € · ✓ PRU » (3 000 + 2 990 − 2 994) (" + e.slice(0, 200) + ")");
+      ok(/⚠ PRU 9,50 € \(Moi 9,00 €\)/.test(g), "GOLD (compact) : « ⚠ PRU 9,50 € (Moi 9,00 €) » (" + g.slice(0, 220) + ")");
+      const tit = await p.getAttribute(ligne("GOLD") + " .lx-f", "title");
+      ok(/PRU différent de Fortuneo \(Moi 9,00 €, Fortuneo 9,50 €\) : vérifie tes ordres/.test(n(tit)), "GOLD : le texte complet reste au toucher long (title)");
       ok(!/Fortuneo/.test(q), "LQQ : rien (ligne non saisie dans le point)");
       ok(/3 000/.test(e) && /PRU 9,00/.test(e) && /\+300 €/.test(e), "ESE : valeur, PRU et plus-value de Moi inchangés");
       const tete = n(await txt(p, envPe + " .nv-h")), tot = n(await txt(p, "#v-moi .nv-tot"));
@@ -111,7 +119,7 @@ const n = s => String(s || "").replace(/[  ]/g, " ");
     const { ctx, p, err } = await ouvrir(b, { point: pt });
     await deplier(p);
     const e = n(await txt(p, ligne("ESE")));
-    ok(/ordres ont changé depuis le point/.test(e) && !/✓|⚠/.test(e), "ordres changés depuis le point : « à revérifier », ni ✓ ni ⚠");
+    ok(/PRU à revérifier/.test(e) && !/✓|⚠/.test(e), "ordres changés depuis le point : « PRU à revérifier », ni ✓ ni ⚠");
     ok(!err.length, "0 erreur JS (ordres changés) " + JSON.stringify(err));
     await ctx.close();
   }
@@ -159,9 +167,9 @@ const n = s => String(s || "").replace(/[  ]/g, " ");
       ok(l.ESE && l.ESE.val === 3010 && l.ESE.moi === 3000 && l.ESE.pru === 9 && l.ESE.pruMoi === 9 && l.GOLD && l.GOLD.val === null && l.GOLD.pru === 9.5 && !l.LQQ, "lignes : ESE { val, moi, pru, pruMoi }, GOLD PRU seul, LQQ absente");
       ok(Object.keys(c).sort().join(",") === "action,cle,point", "rien d'autre n'est envoyé (pas d'ordre, pas de PRU modifié)");
       ok(/Chez Fortuneo : 5 010 € au 10\/12/.test(n(await txt(p, envPe + " .lx-res"))), "après enregistrement : le point s'affiche");
-      ok(/⚠ PRU différent de Fortuneo/.test(n(await txt(p, ligne("GOLD")))), "après enregistrement : GOLD ⚠");
+      ok(/⚠ PRU 9,50/.test(n(await txt(p, ligne("GOLD")))), "après enregistrement : GOLD ⚠");
       ok(/PRU 9,00/.test(n(await txt(p, ligne("GOLD")))), "le PRU de Moi n'a pas changé (9,00)");
-      await deplier(p);
+      await deplier(p); await p.click(envPe + " details.lx-pli > summary"); await p.waitForTimeout(150);
       await p.click(envPe + " [data-pe-effacer]"); await p.waitForTimeout(150);
       ok(posts.length === 1, "effacer : le 1er toucher demande confirmation");
       await p.click(envPe + " [data-pe-effacer]"); await p.waitForTimeout(1500);
@@ -183,27 +191,57 @@ const n = s => String(s || "").replace(/[  ]/g, " ");
     await ctx.close();
   }
 
-  /* 5. réservé : fichier qui ne l'active pas → rien */
+  /* 5. pas de « pointPEA » dans le fichier → rien, ni dans Moi ni dans les Réglages */
   {
     const { ctx, p, err } = await ouvrir(b, { point: POINT, actif: false });
     await deplier(p);
     ok(!(await p.$(envPe + " .lx-res, " + envPe + " .lx-pt, " + envPe + " .lx-f")), "fichier sans « pointPEA » : aucune trace sous le PEA");
+    const pts = await p.evaluate(() => window.Moi.points().map(x => x.k).join(","));
+    ok(pts === "lx", "Réglages : seul le point Linxea est proposé (" + pts + ")");
     await p.evaluate(() => window.Moi.ouvrirMaj()); await p.waitForTimeout(500);
-    ok(!(await p.$("[data-pe-pref]")) && !!(await p.$("[data-lx-pref]")), "Mon fichier : pas d'interrupteur PEA, celui de Linxea reste");
+    ok(!(await p.$("[data-pe-pref], [data-lx-pref]")), "Mon fichier : plus d'interrupteur (rangé dans les Réglages)");
     ok(!err.length, "0 erreur JS (non activé) " + JSON.stringify(err));
     await ctx.close();
   }
 
-  /* 6. interrupteur de Mon fichier */
+  /* 6. désactivé par défaut ; Oui / Non dans ⚙️ Réglages › 👤 Moi ; activé d'office si parDefaut (Kévin) */
   {
-    const { ctx, p, err } = await ouvrir(b, { point: POINT });
-    await p.evaluate(() => window.Moi.ouvrirMaj()); await p.waitForTimeout(500);
-    ok(/Point Fortuneo/.test(n(await txt(p, '[data-reg="pointPea"]'))) && !!(await p.$("[data-lx-pref]")), "Mon fichier : « 📍 Point Fortuneo » à côté de « 📍 Point Linxea »");
-    await p.click("[data-pe-pref]"); await p.waitForTimeout(400);
-    ok(/Afficher/.test(await txt(p, "[data-pe-pref]")) && !(await p.$("#v-moi " + envPe.slice(7) + " .lx-res")), "masqué : plus rien sous le PEA");
-    await p.click("[data-pe-pref]"); await p.waitForTimeout(400);
-    ok(!!(await p.$(envPe + " .lx-res")), "réaffiché : le point revient");
-    ok(!err.length, "0 erreur JS (interrupteur) " + JSON.stringify(err));
+    const { ctx, p, err } = await ouvrir(b, { point: POINT, pref: "defaut" });
+    await deplier(p); await deplier(p, envAv);
+    ok(!(await p.$(envPe + " .lx-res, " + envPe + " .lx-pt, " + envPe + " .lx-f")) && !(await p.$(envAv + " .lx-pt")), "aucun choix fait : rien sous le PEA ni sous l'assurance-vie (désactivé par défaut)");
+    await p.evaluate(() => ouvrirReglages()); await p.waitForTimeout(500);
+    await p.click("#rg-t-profil"); await p.waitForTimeout(300);   // les blocs des Réglages sont repliés à l'ouverture
+    const t = n(await txt(p, "#regl-profil #rg-points"));
+    ok(/Points de contrôle/.test(t) && /Point Linxea/.test(t) && /Point PEA Fortuneo/.test(t), "Réglages › 👤 Moi : « 📍 Points de contrôle » avec Point Linxea et Point PEA Fortuneo (" + t.slice(0, 160) + ")");
+    const etat = () => p.evaluate(() => [...document.querySelectorAll("#rg-points [data-pt-k]")].map(b => b.dataset.ptK + b.dataset.ptV + "=" + b.getAttribute("aria-pressed")).join(","));
+    ok((await etat()) === "lx1=false,lx0=true,pe1=false,pe0=true", "les deux sur « Non » au départ (" + (await etat()) + ")");
+    await p.click('#rg-points [data-pt-k="pe"][data-pt-v="1"]'); await p.waitForTimeout(300);
+    ok((await etat()) === "lx1=false,lx0=true,pe1=true,pe0=false", "toucher « Oui » du PEA : Oui allumé");
+    ok(JSON.parse(await p.evaluate(() => localStorage.getItem("versus.moi.pref"))).pointPea === true, "choix gardé sur l'appareil");
+    await p.evaluate(() => { document.getElementById("reglages").hidden = true; }); await deplier(p);
+    ok(!!(await p.$(envPe + " .lx-res")) && !(await p.$(envAv + " .lx-pt")), "Oui → le point PEA apparaît sous le PEA ; Linxea reste éteint");
+    await p.evaluate(() => ouvrirReglages()); await p.waitForTimeout(300); await p.click("#rg-t-profil"); await p.waitForTimeout(300);
+    await p.click('#rg-points [data-pt-k="pe"][data-pt-v="0"]'); await p.waitForTimeout(300);
+    await p.evaluate(() => { document.getElementById("reglages").hidden = true; });
+    ok(!(await p.$(envPe + " .lx-res")), "Non → il disparaît");
+    ok(!(await debord(p)), "pas de débordement à 390 px (Réglages)");
+    ok(!err.length, "0 erreur JS (Réglages) " + JSON.stringify(err));
+    await p.evaluate(() => ouvrirReglages()); await p.waitForTimeout(300); await p.click("#rg-t-profil"); await p.waitForTimeout(300);
+    await p.evaluate(() => document.querySelector("#rg-points").scrollIntoView({ block: "center" })); await p.waitForTimeout(200);
+    await p.screenshot({ path: path.join(CAP, "point-reglages-clair.png") });
+    await ctx.close();
+  }
+  {
+    const { ctx, p, err } = await ouvrir(b, { point: POINT, pref: "defaut", parDefaut: true });
+    await deplier(p);
+    ok(!!(await p.$(envPe + " .lx-res")), "fichier avec parDefaut (Kévin) : activé d'office sans rien toucher");
+    ok(!err.length, "0 erreur JS (parDefaut) " + JSON.stringify(err));
+    await ctx.close();
+  }
+  {
+    const { ctx, p } = await ouvrir(b, { point: null, courtier: null, peaNom: "PEA Boursorama" });
+    const nm = await p.evaluate(() => window.Moi.points().map(x => x.nom).join(","));
+    ok(nm === "Point Linxea,Point PEA Boursorama", "sans courtier dans le réglage : le nom vient de l'enveloppe « PEA Boursorama » (" + nm + ")");
     await ctx.close();
   }
 

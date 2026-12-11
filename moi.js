@@ -3221,16 +3221,42 @@ function etatArtema() {
   const u = {}; E.relMont = {}; tous.filter(o => o[1] === "Relevé" && +o[3] > 0).forEach(o => { const d = String(o[0]).slice(0, 10), pa = partsA(d); if (pa > 0) { u[d] = +o[3] / pa / ARTEMA.nominal; E.relMont[d] = +o[3]; } });
   E.unites = Object.keys(u).sort().map(d => [d, u[d]]);
   E.uDate = {}; E.unites.forEach(([d]) => { E.uDate[d] = valeurPartDu(d); });   // 11/12/2026 (Théo) : la séance que reflète chaque valeur d'une part
+  E.iDate = {}; E.histo.forEach(([d]) => { E.iDate[d] = valeurIdxDu(d); });       // … et chaque niveau de l'indice (Natixis affiche celui de la veille)
   return E;
 }
 /* 11/12/2026 (Théo : « je suis moins en négatif alors que l'indice a baissé ») : l'assureur publie la valeur d'une part SANS date
    et avec du retard sur l'indice. On la range à la séance d'avant (ART_DECALAGE séances de bourse de Paris, week-ends et fériés sautés),
-   pour la courbe, le détail d'un point et « depuis le » ; ce qui est saisi ne change pas. À revoir sur les vrais points (1 ou 2 séances). */
-const ART_DECALAGE = 1;
-function valeurPartDu(d) {
-  const x = new Date(d + "T12:00:00"); let n = ART_DECALAGE;
+   pour la courbe, le détail d'un point et « depuis le » ; ce qui est saisi ne change pas. À revoir sur les vrais points (1 ou 2 séances).
+   Précision de Théo (11/12) : la page Natixis affiche le niveau de l'indice « au » jour de bourse de la VEILLE. Chaque niveau saisi est donc
+   rangé à la séance d'avant (sauf le départ du 4 déc., officiel), et la part ART_DECALAGE séance(s) plus tôt encore (retard de la part sur l'indice). */
+const ART_DECALAGE = 1, ART_RETARD_IDX = 1;
+function artDecalage() { return [0, 1, 2].includes(PREF.artDec) ? PREF.artDec : ART_DECALAGE; }   // le retard choisi d'un clic (🔍), sinon 1 séance
+function seanceAvant(d, n) {
+  const x = new Date(d + "T12:00:00");
   while (n > 0) { x.setDate(x.getDate() - 1); const iso = isoJour(x); if (x.getDay() % 6 && !ferie(iso, "paris")) n--; }
   return isoJour(x);
+}
+function valeurIdxDu(d) { return d <= ARTEMA.emission ? d : seanceAvant(d, ART_RETARD_IDX); }
+function valeurPartDu(d, k) { return seanceAvant(d, ART_RETARD_IDX + (k === undefined ? artDecalage() : k)); }
+/* 11/12/2026 (Théo) · 🔍 quel retard colle le mieux ? À partir de ART_VERIF points (part + indice), on range la part 0, 1 ou 2 séances
+   plus tôt et on regarde avec lequel ses variations suivent le mieux celles de l'indice (corrélation des variations d'un point à l'autre). */
+const ART_VERIF = 10;
+let artJOuvert = false;   // « Mes points » reste ouvert quand on change le retard
+function verifDecalage(E) {
+  const idx = {}; (E.histo || []).forEach(([d, n]) => { idx[valeurIdxDu(d)] = n; });
+  const nb = (E.unites || []).length; if (nb < ART_VERIF) return { reste: ART_VERIF - nb };
+  const score = k => {
+    const P = E.unites.map(([d, u]) => [u, idx[valeurPartDu(d, k)]]).filter(x => x[1] > 0 && x[0] > 0), a = [], b = [];
+    for (let i = 1; i < P.length; i++) { a.push(Math.log(P[i][0] / P[i - 1][0])); b.push(Math.log(P[i][1] / P[i - 1][1])); }
+    if (a.length < ART_VERIF - 4) return null;
+    const m = t => t.reduce((x, y) => x + y, 0) / t.length, ma = m(a), mb = m(b);
+    let c = 0, va = 0, vb = 0; a.forEach((x, i) => { c += (x - ma) * (b[i] - mb); va += (x - ma) ** 2; vb += (b[i] - mb) ** 2; });
+    return va > 0 && vb > 0 ? c / Math.sqrt(va * vb) : null;
+  };
+  const S = [0, 1, 2].map(score), ok = S.filter(x => x !== null);
+  if (!ok.length) return { nb, flou: true };
+  const top = Math.max(...ok), best = S.indexOf(top), net = ok.every((x, k) => S.indexOf(x) === best || top - x >= .1);
+  return { nb, best, net };
 }
 /** LA fonction de calcul (sans effet de bord) : ce qui se passe au rendez-vous i (0 à 5) si l'indice y est à r × son départ */
 function issueArtema(E, r, i) {
@@ -3358,7 +3384,7 @@ function htmlSim(E) {
 }
 /* ---- ⑦ la courbe des niveaux saisis (points seulement, en % du départ) ---- */
 function svgCourbeArtema(E, tout) {
-  const pts = E.ini ? E.histo.map(([d, n]) => [d, n / E.ini, n]) : [], uns = (E.unites || []).map(([d, u]) => [(E.uDate || {})[d] || d, u]);
+  const pts = E.ini ? E.histo.map(([d, n]) => [(E.iDate || {})[d] || d, n / E.ini, n]) : [], uns = (E.unites || []).map(([d, u]) => [(E.uDate || {})[d] || d, u]);
   const W = 360, H = 186, gl = 34, gr = W - 72, gt = 12, gb = H - 24;
   const d0 = ARTEMA.emission, dMax = [pts.length ? pts[pts.length - 1][0] : d0, uns.length ? uns[uns.length - 1][0] : d0].sort().pop();
   let d1 = tout ? "2034-12-18" : isoJour(new Date(Date.now() + 31 * JOUR_MS)); if (dMax > d1) d1 = dMax; if (jours(d0, d1) < 45) d1 = isoJour(new Date(new Date(d0).getTime() + 45 * JOUR_MS));
@@ -3403,7 +3429,7 @@ function htmlCourbeArtema(E) {
 /** v22.83 (Théo) · 📋 Mes points : l'historique des saisies (niveau de l'indice et valeur d'une part), le plus récent en haut */
 function lignesJournalArtema(E) {
   const h = {}, d0 = d => h[d] || (h[d] = { d });
-  E.histo.forEach(([d, n]) => { d0(d).n = n; });
+  E.histo.forEach(([d, n]) => { d0(d).n = n; d0(d).id = (E.iDate || {})[d]; });
   (E.unites || []).forEach(([d, u]) => { d0(d).u = u * ARTEMA.nominal; d0(d).m = (E.relMont || {})[d]; d0(d).ud = (E.uDate || {})[d]; });
   return Object.keys(h).sort().reverse().map(d => h[d]);
 }
@@ -3413,11 +3439,17 @@ function journalArtema(E) {
   const lim = isoJour(new Date(Date.now() - 7 * JOUR_MS));   // v22.87 (Théo) : une ligne reste modifiable 7 jours, ensuite elle est figée
   const ligne = (x, k) => '<tr' + (k >= 5 ? ' class="art-j-plus" hidden' : "") + "><td>" + frDate(x.d).slice(0, 5) + (x.d.slice(0, 4) !== E.auj.slice(0, 4) ? "/" + x.d.slice(2, 4) : "") +
     (x.d >= lim ? ' <button type="button" class="art-jmod" data-art-mod="' + x.d + '" aria-label="Modifier le point du ' + esc(frDate(x.d)) + '">✏️</button>' : "") + "</td>" +
-    td(x.n ? ptsIdx(x.n).replace(/\s*pts$/, "") : null) + (x.n && E.ini ? '<td class="' + coulArt(x.n / E.ini) + '">' + pcIdx(x.n / E.ini) + NBS + "%</td>" : td(null)) +
-    td(x.u ? saisieNombre(x.u, 2) + NBS + "€" + (x.ud && x.ud !== x.d ? '<small class="art-ud">séance du ' + frDate(x.ud).slice(0, 5) + "</small>" : "") : null) + td(x.m ? '<span class="m-num">' + eur(x.m) + "</span>" : null) + "</tr>";
-  return '<details class="art-d art-journal"><summary>📋 Mes points (' + L.length + ")</summary>" +
-    '<table class="art-t art-jt"><tr><th>Date</th><th>Indice</th><th>% départ</th><th>Une part¹</th><th>Ta ligne</th></tr>' + L.map(ligne).join("") + "</table>" +
-    '<p class="art-gris art-jaide">¹ La valeur d\'une part est publiée sans date et avec un jour de retard : elle est rangée à la séance d\'avant, pour la comparer au bon indice.</p>' +
+    td(x.n ? ptsIdx(x.n).replace(/\s*pts$/, "") + (x.id && x.id !== x.d ? '<small class="art-ud">séance ' + frDate(x.id).slice(0, 5) + "</small>" : "") : null) + (x.n && E.ini ? '<td class="' + coulArt(x.n / E.ini) + '">' + pcIdx(x.n / E.ini) + NBS + "%</td>" : td(null)) +
+    td(x.u ? saisieNombre(x.u, 2) + NBS + "€" + (x.ud && x.ud !== x.d ? '<small class="art-ud">séance ' + frDate(x.ud).slice(0, 5) + "</small>" : "") : null) + td(x.m ? '<span class="m-num">' + eur(x.m) + "</span>" : null) + "</tr>";
+  const V = verifDecalage(E), k = artDecalage(), jr = n => n + (n > 1 ? " jours" : " jour");
+  const verif = V.reste ? '<p class="art-gris art-jaide art-verif">🔍 Vérification du retard dans ' + V.reste + " point" + (V.reste > 1 ? "s" : "") + ".</p>"
+    : '<p class="art-gris art-jaide art-verif">🔍 ' + (V.flou ? "Retard : pas encore assez de points comparables."
+      : V.net ? "Sur tes " + V.nb + " points, la part suit le mieux l'indice avec <b>" + (V.best ? jr(V.best) + " de retard en plus" : "le même jour") + "</b>."
+      : "Sur tes " + V.nb + " points, pas de retard nettement meilleur (le plus proche : " + (V.best ? jr(V.best) : "aucun") + ").") +
+      ' <span class="art-dec" role="group" aria-label="Retard de la part">' + [0, 1, 2].map(n => '<button type="button" data-art-dec="' + n + '" aria-pressed="' + (n === k) + '">' + n + " j" + (!V.flou && n === V.best ? " ✓" : "") + "</button>").join("") + "</span></p>";
+  return '<details class="art-d art-journal"' + (artJOuvert ? " open" : "") + '><summary>📋 Mes points (' + L.length + ")</summary>" +
+    '<table class="art-t art-jt"><tr><th>Saisi le</th><th>Indice¹</th><th>% départ</th><th>Une part¹</th><th>Ta ligne</th></tr>' + L.map(ligne).join("") + "</table>" +
+    '<p class="art-gris art-jaide">¹ Natixis affiche l\'indice de la veille : il est rangé à la séance d\'avant. La part, publiée sans date, ' + (k ? "a " + (k > 1 ? k + " séances" : "une séance") + " de retard en plus" : "est rangée à la même séance") + " : chacun est comparé à la bonne séance.</p>" + verif +
     (L.some(x => x.d >= lim) ? '<p class="art-gris art-jaide">✏️ = modifiable encore quelques jours (7 jours après la date), ensuite la ligne est figée.</p>' : "") +
     (L.length > 5 ? '<button type="button" class="lien" data-art-jtout>Tout voir (' + L.length + ") ›</button>" : "") +
     '<button type="button" class="lien art-jsaisir" data-art-point>＋ Saisir un Point Artema</button></details>';
@@ -3503,7 +3535,7 @@ function htmlArtema() {
 /** v22.83 (Théo) · « depuis le dernier point » : ce qui a bougé entre les deux dernières saisies (sans nouvelle saisie) */
 function depuisArtema(E) {
   const h = E.histo, u = E.unites || [], bouts = [];
-  if (h.length > 1 && E.ini) { const [d1, n1] = h[h.length - 2], [, n2] = h[h.length - 1], dp = (n2 - n1) / E.ini;
+  if (h.length > 1 && E.ini) { const [s0, n1] = h[h.length - 2], d1 = (E.iDate || {})[s0] || s0, [, n2] = h[h.length - 1], dp = (n2 - n1) / E.ini;
     bouts.push("indice <b class=\"" + sens(dp) + "\">" + (dp >= 0 ? "+" : "−") + pc1(Math.abs(dp)) + NBS + "%</b> depuis le " + frDate(d1).slice(0, 5)); }
   if (u.length > 1) { const [s1, a] = u[u.length - 2], [, b] = u[u.length - 1], de = (b - a) * ARTEMA.nominal, d1 = (E.uDate || {})[s1] || s1;
     bouts.push("part <b class=\"" + sens(de) + "\">" + (de >= 0 ? "+" : "−") + saisieNombre(Math.abs(de), 2) + NBS + "€</b> depuis le " + frDate(d1).slice(0, 5)); }
@@ -3577,8 +3609,12 @@ function brancherArtema(v) {
     cs.forEach(c => c.classList.toggle("sel", c === best));
     const E2 = etat(), d = best.dataset.k !== undefined ? E2.histo[+best.dataset.k][0] : E2.unites[+best.dataset.u][0];
     const L = lignesJournalArtema(E2).find(x => x.d === d) || {};
-    tip.innerHTML = "<b>" + frDate(d) + "</b>" + (L.n ? " · indice " + ptsIdx(L.n) + " · <b>" + pcIdx(L.n / E2.ini) + NBS + "%</b> du départ" : "") + (L.u ? " · une part <b>" + saisieNombre(L.u, 2) + NBS + "€</b>" : "");
+    const estK = best.dataset.k !== undefined;   // 11/12 : chaque point dit la séance qu'il reflète (indice : la veille ; part : plus tôt encore)
+    tip.innerHTML = "<b>Séance du " + frDate(estK ? L.id || d : L.ud || d) + "</b>" + (estK ? (L.n ? " · indice " + ptsIdx(L.n) + " · <b>" + pcIdx(L.n / E2.ini) + NBS + "%</b> du départ" : "")
+      : (L.u ? " · une part <b>" + saisieNombre(L.u, 2) + NBS + "€</b>" : "")) + ' <small class="art-gris">(saisi le ' + frDate(d).slice(0, 5) + ")</small>";
   });
+  const jd = v.querySelector(".art-journal"); if (jd) jd.addEventListener("toggle", () => { artJOuvert = jd.open; });
+  v.querySelectorAll("[data-art-dec]").forEach(b => b.addEventListener("click", () => { PREF.artDec = +b.dataset.artDec; garderPref(); artJOuvert = true; garderPlace(b, rendre); }));
   const jt = v.querySelector("[data-art-jtout]");
   if (jt) jt.addEventListener("click", () => { v.querySelectorAll(".art-j-plus").forEach(x => { x.hidden = false; }); jt.remove(); });
   const bt = v.querySelector("[data-art-tout]");

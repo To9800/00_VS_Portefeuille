@@ -3360,7 +3360,7 @@ function htmlCaseSucces(x, r, moi) {
     '<span class="cc-petits">' + svgObjet(x.gain[0], x.gain[1], 20) + (x.bonus ? '<span class="cc-excl" title="exclusif du premier">' + svgObjet(x.bonus[0], x.bonus[1], 20) + "</span>" : "") + "</span>" +
     '<span class="cc-medw">' + svgMedaille(x.palier, st === "premier") + '<span class="cc-emo" aria-hidden="true">' + x.ico + "</span></span></span>" +
     '<span class="cc-ruban">' + esc(x.nom) + '</span><span class="cc-txt"><small>' + esc(x.def.replace("l'indice", "le " + D.marche.indices[iRef()]).replace(/^./, c => c.toUpperCase())) + '</small><span class="cc-pied">' + pied + "</span></span></span>" +
-    (st === "moi" ? '<span class="cc-coche">✓</span>' : "") + (st === "premier" ? etoileCC() : "") + "</button>";
+    (st === "moi" ? '<span class="cc-coche">✓</span>' : "") + "</button>"; // Théo, 11/12/2026 : plus de grande étoile qui dépasse sur un succès « en premier » (la petite étoile de la médaille et le cadre doré suffisent)
 }
 /* 🏅 Théo, 11/12/2026 · 24 succès : sous-onglets compacts par rareté (Tous · 🥉 · 🥈 · 🥇 · 💎), le choix est retenu sur l'appareil (versus.succesPal) */
 function succesPal() { let v = ""; try { v = stock.get("versus.succesPal") || ""; } catch (e) { v = ""; } return ["1", "2", "3", "4"].includes(v) ? +v : 0; }

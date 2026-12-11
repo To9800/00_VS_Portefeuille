@@ -10,12 +10,14 @@
    C. Verrou fermé (aujourd'hui) : un joueur ne voit rien (ni fenêtre, ni liste) le 20/1.
    D. L'admin : Réglages › 🛠️ Admin › 🗓️ Échéancier › 📣 Annonces : « Février · vue par 4/5 », en touchant, qui et quand ; l'échéancier montre l'annonce
       du 20 chaque mois de 2027 (11 + celle du 20/12/2026) ; un joueur n'a pas cette section.
+   F. (11/12/2026) La ligne « ta place au championnat » en haut de la feuille Bourse : juste (rang et écart recalculés ici), seulement des points ;
+      le cas « 1er » (on ouvre l'appli comme le pilote en tête) ; rien dans l'aperçu de l'admin ; « +1 % » avec une espace insécable.
    E. 0 erreur JS ; 390 px en clair et en sombre ; captures (CAPTURES=dossier) pour la page de validation.
    Fausses données uniquement (serveur Google intercepté). Lancer depuis la racine : python3 -m http.server 8901 &  puis  PORT=8901 node outils-tests/tannonces-mois.js */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path");
 const { donnees } = require("./tmj-commun.js");
 const PORT = process.env.PORT || 8901, URL = "http://localhost:" + PORT + "/index.html";
-const CAP = process.env.CAPTURES || "", SEUL = process.env.SEUL || "ABCD";   // SEUL=B : une seule partie
+const CAP = process.env.CAPTURES || "", SEUL = process.env.SEUL || "ABCDF";   // SEUL=B : une seule partie
 if (CAP) fs.mkdirSync(CAP, { recursive: true });
 let nko = 0; const ok = (c, t, d) => { if (!c) nko++; console.log((c ? "OUI " : "NON ") + t + (c || d === undefined ? "" : "  →  " + JSON.stringify(d).slice(0, 500))); };
 const MOIS_L = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
@@ -34,7 +36,7 @@ async function ouvrir(b, o) {
     const rep = c.action === "annonces" ? (c.op === "lire" ? (o.admin ? { ok: true, vues: VUES, joueurs: JOUEURS } : { ok: false, erreur: "refus" }) : { ok: true, vue: true })
       : c.action === "jeux" ? { ok: false } : c.action === "demarrage" ? { ok: false, erreur: "inconnue", message: "Action inconnue" }
       : ["tickets", "semaine", "enquete", "avent", "ver", "mj", "tresors", "voteNoel", "photo"].includes(c.action) ? { ok: true, ouvert: false, tresors: [], trouves: [] }
-      : donnees(o.admin ? { role: "admin" } : { role: "perso", nom: "Clément" }, 202711);
+      : donnees(o.admin ? { role: "admin" } : { role: "perso", nom: o.nom || "Clément" }, o.jusqua || 202711);
     r.fulfill({ contentType: "application/json", body: JSON.stringify(rep) }); });
   await ctx.addInitScript(f => { if (sessionStorage.getItem("t.init")) return; sessionStorage.setItem("t.init", "1");
     for (const k of ["cle:x", "q3dAffichette:1", "tuto1:1", "bullePortrait:1", "chauffe1:1", "chauffeFete:1", "saison1:1", "ecurieTeaser:1", "aventVies:1", "lutinVu:1", "exclVus:[]", "portraitOu:1", "confettis:x"]) { const i = k.indexOf(":"); localStorage.setItem("versus." + k.slice(0, i), k.slice(i + 1)); }
@@ -44,10 +46,11 @@ async function ouvrir(b, o) {
     if (f.admin) sessionStorage.setItem("versus.adminOn", "1"); }, { admin: !!o.admin });
   await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 });
   await p.waitForTimeout(o.attente || 4000);
-  return { ctx, p, err, posts };
+  return { ctx, p, err, posts, o };
 }
 /** change de jour et rouvre l'appli (même téléphone : sa mémoire reste) */
-async function aller(X, quand) { await X.ctx.clock.setFixedTime(new Date(quand)); await X.p.reload(); await X.p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await X.p.waitForTimeout(4000); }
+async function aller(X, quand) { const q = new Date(quand), m = q.getFullYear() * 100 + q.getMonth() + 1; X.o.jusqua = m % 100 === 1 ? m - 89 : m - 1;   // 11/12/2026 : données jusqu'au mois d'avant (réaliste)
+  await X.ctx.clock.setFixedTime(new Date(quand)); await X.p.reload(); await X.p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await X.p.waitForTimeout(4000); }
 const teaser = p => p.evaluate(() => { const o = document.querySelector(".ann-tzo"); return o && o.getClientRects().length ? o.textContent.replace(/\s+/g, " ").trim() : ""; });
 async function capt(p, nom) { if (!CAP) return; await p.screenshot({ path: path.join(CAP, nom + ".png") }); }
 /** rien ne déborde dans la fenêtre ouverte (paquet ou petite fenêtre) */
@@ -62,8 +65,8 @@ async function lirePaquet(p, tag, captures) {
   const ids = await p.evaluate(() => [...document.querySelectorAll(".ann-ov .nvs-carte")].map(x => x.dataset.nvsCarte)), cartes = [], db = [];
   for (let i = 0; i < ids.length; i++) {
     if (i) { await p.keyboard.press("ArrowRight"); await p.waitForTimeout(250); }
-    const c = await p.evaluate(() => { const x = document.querySelector(".ann-ov .nvs-carte:not([hidden])");
-      return { id: x.dataset.nvsCarte, t: x.textContent.replace(/\s+/g, " ").trim(), imgs: [...x.querySelectorAll(".nvs-li-v.flou img")].map(i => ({ src: i.getAttribute("src"), flou: getComputedStyle(i).filter })),
+    const c = await p.evaluate(() => { const x = document.querySelector(".ann-ov .nvs-carte:not([hidden])"), te = x.querySelector(".nvs-tete");
+      return { id: x.dataset.nvsCarte, tete: te ? te.textContent : "", brut: x.textContent, t: x.textContent.replace(/\s+/g, " ").trim(), imgs: [...x.querySelectorAll(".nvs-li-v.flou img")].map(i => ({ src: i.getAttribute("src"), flou: getComputedStyle(i).filter })),
         lignes: [...x.querySelectorAll(".nvs-liste li")].map(l => l.textContent.replace(/\s+/g, " ").trim()) }; });
     cartes.push(c); const d = await deborde(p); if (d.length) db.push(c.id + " : " + d.join(", "));
     if (captures) await capt(p, tag + "-" + String(i + 1).padStart(2, "0") + "-" + c.id);
@@ -96,7 +99,7 @@ async function lirePaquet(p, tag, captures) {
       const ids = P.ids.join(",");
       ok(ids === "bourse,jeux", "[" + th + "] " + M + " : deux cartes, la Bourse puis les jeux (" + ids + ")");
       ok(!P.db.length, "[" + th + "] " + M + " : rien ne déborde à 390 px", P.db);
-      const Bo = P.cartes.find(c => c.id === "bourse") || { t: "", lignes: [] }, Je = P.cartes.find(c => c.id === "jeux") || { t: "", lignes: [], imgs: [] };
+      const Bo = P.cartes.find(c => c.id === "bourse") || { t: "", brut: "", lignes: [] }, Je = P.cartes.find(c => c.id === "jeux") || { t: "", lignes: [], imgs: [] };
       // 🏁 la Bourse : seulement ce qui joue vraiment ce mois-là (les règles du code)
       const R = await p.evaluate(k => ({ prono: regleActive("prono", k), pole: regleActive("pole", k), duels: regleActive("duels", k), defi: !!(regleVisible("defi") && regleActive("defi", k) && defiDuMois(k)),
         fin: finFenetre(k), gp: GPS[circuitDe(k)].gp }), k);
@@ -104,6 +107,13 @@ async function lirePaquet(p, tag, captures) {
         "[" + th + "] " + M + " : 🏁 carte du mois, jusqu'au " + R.fin + ", circuit " + R.gp, Bo.t);
       ok(/pronostic/i.test(Bo.t) === R.prono && /pole/i.test(Bo.t) === R.pole && /duel/i.test(Bo.t) === R.duels && /défi du mois/i.test(Bo.t) === R.defi,
         "[" + th + "] " + M + " : pronostic " + R.prono + ", pole " + R.pole + ", duel " + R.duels + ", défi " + R.defi + " (rien d'inventé)", Bo.lignes);
+      // 🏁 ma place : recalculée ici à partir du championnat de l'appli
+      const A = await p.evaluate(k => { const c = championnat(Math.floor(k / 100)), L = c.classement, me = moiPilote(), pts = n => c.tot[n].pts;
+        if (!c.mois.length) return { n: 0 };
+        return { n: c.mois.length, rang: 1 + L.filter(n => pts(n) > pts(me)).length, me: pts(me), top: pts(L[0]), sec: Math.max(...L.filter(n => n !== me).map(pts)) }; }, k);
+      const attT = !A.n ? /^🏁 Tout le monde part à 0 point$/ : A.rang === 1 ? new RegExp("^🏁 1er") : new RegExp("^🏁 " + A.rang + "e( ex æquo)? · il te manque " + (A.top - A.me) + "\u00a0pts? sur ");
+      ok(attT.test(Bo.tete) && !/€|euro/i.test(Bo.tete), "[" + th + "] " + M + " : ma place « " + Bo.tete + " »", A);
+      ok(!/\+1 %/.test(Bo.brut) && (!R.prono || Bo.brut.includes("+1\u00a0%")), "[" + th + "] " + M + " : « +1 % » avec une espace insécable");
       ok(/J'y vais/.test(Bo.t), "[" + th + "] " + M + " : bouton « J'y vais (le Stand) »");
       // 🎮 les jeux : noms montrés dès le 20 (Théo, 11/12/2026), images floutées
       const J = await p.evaluate(k => (typeof PREPA !== "undefined" ? PREPA.jeux : []).filter(j => Math.floor(j.d / 100) === k).map(j => ({ type: j.type, nom: j.nom, id: j.id })), k);
@@ -211,11 +221,33 @@ async function lirePaquet(p, tag, captures) {
     await p.evaluate(() => { const b = document.querySelector('[data-ann-ap="202703"]'); b.closest("details").open = true; b.scrollIntoView({ block: "center" }); }); await p.waitForTimeout(200);
     await p.click('[data-ann-ap="202703"]'); await p.waitForTimeout(400);
     ok(await p.evaluate(() => !!document.querySelector(".ann-ov.ann-apercu")), "[" + th + "] admin : 👁️ aperçu de l'annonce de mars");
+    ok(await p.evaluate(() => !document.querySelector(".ann-ov .nvs-tete")), "[" + th + "] admin : l'aperçu ne montre pas de place au championnat");
     await p.keyboard.press("Escape"); await p.waitForTimeout(300);
     ok(!X.posts.some(c => c.action === "annonces" && c.op === "vue" && c.k === 202703), "[" + th + "] l'aperçu de l'admin n'envoie rien");
     const E = await p.evaluate(() => typeof echEvenements === "function" ? echEvenements().filter(e => e.sujet === "annonce20").map(e => e.d) : null);
     ok(E && E.length === 12 && E[0] === 20261220 && E[11] === 20271120 && E.every(d => d % 100 === 20), "[" + th + "] échéancier : l'annonce du 20 chaque mois (20/12/2026 → 20/11/2027)", E);
     ok(X.err.length === 0, "[" + th + "] admin : 0 erreur JS", X.err);
+    await X.ctx.close();
+  }
+  /* ---------- F. le cas « 1er » : on ouvre l'appli comme le pilote en tête ---------- */
+  for (const sombre of SEUL.includes("F") ? [false, true] : []) {
+    const th = sombre ? "sombre" : "clair";
+    // données arrêtées à fin mai, annonce de juillet le 20 juin (le jeu d'exemple a un seul pilote en tête à ce moment-là)
+    const JF = +process.env.JF || 202707, QF = "2027-" + String(JF % 100 + 1).padStart(2, "0") + "-20T08:30:00+01:00";
+    const X0 = await ouvrir(b, { quand: QF, jusqua: JF }); tous.push(X0);
+    const chef = await X0.p.evaluate(() => { const c = championnat(2027); return c.mois.length ? c.classement[0] : ""; }); await X0.ctx.close();
+    ok(!!chef, "[" + th + "] F : un pilote en tête (" + chef + ")");
+    if (!chef) continue;
+    const X = await ouvrir(b, { quand: QF, jusqua: JF, nom: chef, sombre }); tous.push(X);
+    await X.p.waitForSelector(".ann-tzo", { timeout: 8000 }).catch(() => null);
+    await X.p.click('.ann-tzo [data-ann="voir"]'); await X.p.waitForTimeout(500);
+    const t = await X.p.evaluate(() => (document.querySelector(".ann-ov .nvs-tete") || {}).textContent || "");
+    const A = await X.p.evaluate(() => { const c = championnat(2027), L = c.classement, pts = n => c.tot[n].pts, me = moiPilote(), p2 = Math.max(...L.filter(n => n !== me).map(pts)); return { me, ecart: pts(me) - p2, eq: L.filter(n => n !== me && pts(n) === pts(me)).length }; });
+    const att = A.eq ? /^🏁 1er ex æquo/ : new RegExp("^🏁 1er · " + A.ecart + "\u00a0pts? d'avance sur ");
+    ok(A.me === chef && att.test(t), "[" + th + "] F : en tête, « " + t + " »", A);
+    ok(!(await deborde(X.p)).length, "[" + th + "] F : rien ne déborde");
+    if (CAP) await capt(X.p, th + "-premier-bourse");
+    ok(X.err.length === 0, "[" + th + "] F : 0 erreur JS", X.err);
     await X.ctx.close();
   }
   await b.close();

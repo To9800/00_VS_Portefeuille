@@ -42,25 +42,50 @@ function annAVoir() {
     return k;
   } catch (e) { return 0; }
 }
+/** 🏁 ma place au championnat, en tête de la feuille Bourse (Théo, 11/12/2026) : « 3e · il te manque 4 pts sur Kévin »,
+    « 1er · 6 pts d'avance sur Clément », ex æquo gérés. Seulement des POINTS de championnat (jamais un montant) ;
+    "" si rien de vrai à dire (pas de saison, pas pilote) ; « tout le monde part à 0 » tant qu'aucun mois n'est compté. */
+function annPlace(k) {
+  try {
+    const y = Math.floor(k / 100), moi = moiPilote();
+    if (!moi || typeof championnat !== "function" || !saisonJouee() || estChauffe(y)) return "";
+    const c = championnat(y), L = c.classement || [];
+    if (!D.personnes.some(x => x.nom === moi)) return "";
+    if (!c.mois.length) return "🏁 Tout le monde part à 0 point";
+    if (!L.includes(moi)) return "";
+    const pts = n => c.tot[n].pts, mp = pts(moi), rang = 1 + L.filter(n => pts(n) > mp).length, eq = L.filter(n => n !== moi && pts(n) === mp);
+    const et = l => l.length > 1 ? l.slice(0, -1).join(", ") + " et " + l[l.length - 1] : l[0] || "", pt = n => n + "\u00a0pt" + (n > 1 ? "s" : "");
+    const place = (rang === 1 ? "1er" : rang + "e") + (eq.length ? " ex æquo" : "");
+    if (rang === 1) {
+      if (eq.length === L.length - 1) return "🏁 " + place + " : tout le monde à égalité, " + pt(mp);
+      if (eq.length) return "🏁 " + place + " avec " + et(eq) + " · " + pt(mp);
+      const p2 = Math.max(...L.filter(n => n !== moi).map(pts)), sec = L.filter(n => pts(n) === p2);
+      return "🏁 " + place + " · " + pt(mp - p2) + " d'avance sur " + et(sec);
+    }
+    const p1 = pts(L[0]), tete = L.filter(n => pts(n) === p1);
+    return "🏁 " + place + " · il te manque " + pt(p1 - mp) + " sur " + et(tete);
+  } catch (e) { return ""; }
+}
 /** les DEUX cartes de l'annonce du mois k (Théo, 11/12/2026 : « c'était plus pour la Bourse que pour les jeux… juste un récap ») :
     1. 🏁 la Bourse : ce qui s'ouvre VRAIMENT le 20 pour le mois k (fenêtre des cartes moisCarteOuvert, pronostic et pole si leurs règles jouent ce mois-là,
        défi du mois, circuit et son piège ou sa règle spéciale : reglesDuMois) ; bouton vers le Stand ;
     2. 🎮 les jeux : une ligne par jeu avec sa date ; le nom du grand jeu et du petit jeu montrés dès le 20 (décision de Théo, 11/12/2026), image floutée en petit. */
-function annCartes(k) {
+function annCartes(k, o) {
   const g = GPS[circuitDe(k)] || { drap: "🏁", gp: "" }, m = annMois(k), y = Math.floor(k / 100), C = [];
   // 1 · 🏁 la Bourse
   const B = [], R = typeof reglesDuMois === "function" ? reglesDuMois(y, k) : null, act = id => typeof regleActive === "function" && regleActive(id, k);
   let bonus = false; try { bonus = typeof bonusDispo === "function" && bonusDispo(y, moiPilote(), k); } catch (e) { }
   B.push({ ico: "🃏", t: "Pose ta carte du mois", s: bonus ? "et ta carte bonus, en plus" : "Turbo, aspiration, pari… une par mois" });
-  if (act("prono")) B.push({ ico: "🔮", t: "Ton pronostic", s: "qui gagne le mois ? le S&P 500 à plus de +1 % ?" });
+  if (act("prono")) B.push({ ico: "🔮", t: "Ton pronostic", s: "qui gagne le mois ? le S&P 500 à plus de +1\u00a0% ?" });
   if (act("pole")) B.push({ ico: "🅿️", t: "La pole position", s: "ton chiffre pour le S&P 500 du mois" });
   if (act("duels")) B.push({ ico: "⚔️", t: "Un duel", s: "défie un pilote, le meilleur lui prend 1 point" });
   if (R && R.df) B.push({ ico: R.df.ico, t: "Le défi du mois", s: R.df.txt + " (+1)" });
   const piege = R && (R.spe || R.pg);
   B.push({ ico: g.drap, t: g.gp, s: piege ? (R.spe ? "📅 règle spéciale : " : "🪤 piège : ") + piege.nom : "le circuit du mois" });
   const fin = typeof finFenetre === "function" ? finFenetre(k) : "";
-  C.push({ id: "bourse", vis: "🏁", h: 45, t: "🏁 La Bourse " + annDu(k), ph: "Dès maintenant, prépare ton mois :", liste: B,
-    q: "⏳ jusqu'au " + fin + " à 23 h 59 · tout est révélé le 1er " + m,
+  const place = o && o.apercu ? "" : annPlace(k);   // l'aperçu de l'admin : pas de ligne (rien de faux)
+  C.push({ id: "bourse", vis: "🏁", h: 45, tete: place, t: "🏁 La Bourse " + annDu(k), ph: place ? "" : "Dès maintenant, prépare ton mois :", liste: B,
+    q: "⏳ " + (place ? "dès maintenant et " : "") + "jusqu'au " + fin + " à 23 h 59 · tout est révélé le 1er " + m,
     boutons: '<button class="btn acc" type="button" data-ann-stand>🃏 J\'y vais (le Stand)</button>' });
   // 2 · 🎮 les jeux
   const J = [], P = typeof PREPA !== "undefined" && PREPA.jeux ? PREPA.jeux.filter(x => Math.floor(x.d / 100) === k) : [], de = t => P.find(x => x.type === t);
@@ -75,6 +100,9 @@ function annCartes(k) {
   if (ANN.ori.includes(k)) J.push({ ico: "🧭", d: "le 22", t: "La course d'orientation", s: "jusqu'au " + annDernier(k) + " · 5·3·2·1" });
   C.push({ id: "jeux", vis: "🎮", h: 265, t: "🎮 Les jeux " + annDu(k), ph: "Le programme du mois :", liste: J, q: "🎮 5·3·2·1 au classement des jeux · ouvert jusqu'à la fin du mois",
     boutons: '<button class="btn acc" type="button" data-nv="ok">Compris 🏁</button>' });
+  // 11/12/2026 : jamais un « % » seul à la ligne (espace insécable), même dans les textes venus des règles (défi…)
+  const nb = t => typeof t === "string" ? t.replace(/ %/g, "\u00a0%").replace(/1er (?=[a-zéû])/g, "1er\u00a0") : t;
+  C.forEach(c => { c.ph = nb(c.ph); c.q = nb(c.q); c.tete = nb(c.tete); (c.liste || []).forEach(x => { x.t = nb(x.t); x.s = nb(x.s); }); });
   return C;
 }
 /** « J'y vais » : ferme l'annonce et ouvre le Stand de la Bourse (là où l'on pose sa carte et son pronostic) */
@@ -92,7 +120,7 @@ function annOuvrir(k, o) {
     return l.length ? ouvrirNouveautes(l) : false;
   }
   if (!o.apercu) { stock.set("versus.annonce." + k, "1"); annSignalerVue(k); }
-  return ouvrirPaquetNv(annCartes(k), { titre: "📣 Annonce " + annDu(k), classe: "ann-ov" + (o.apercu ? " ann-apercu" : ""), apres: o.apres || (() => { try { if (typeof jxRendreAnnonces === "function") jxRendreAnnonces(); } catch (e) { } }) });
+  return ouvrirPaquetNv(annCartes(k, o), { titre: "📣 Annonce " + annDu(k), classe: "ann-ov" + (o.apercu ? " ann-apercu" : ""), apres: o.apres || (() => { try { if (typeof jxRendreAnnonces === "function") jxRendreAnnonces(); } catch (e) { } }) });
 }
 /** la petite fenêtre du 20 : « 📣 Février se prépare » + « 👀 Voir » (une seule fois) */
 function annTeaser(k) {

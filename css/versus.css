@@ -5161,6 +5161,9 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
    4 cartes 👤 Moi · 🎛️ Confort · 🏠 Mon appli · 🔐 Connexion (repliée), même famille que la carte .adm : panneau, coins 16 px,
    titre en capitales italiques + petite phrase. 📋 Mon relevé du mois en tête du bloc Moi (js/reglages.js).
    ============================================================ */
+.rg-pt { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 4px 0; }   /* 📍 11/12 : points de contrôle (js/reglages.js) */
+.rg-pt > span { font-weight: 600; }
+.rg-pt .chips { margin: 0; }
 #reglages .regl.rg-bloc { gap: 14px; padding: 14px; border: 1px solid var(--rule); border-radius: 16px; background: var(--panel); min-width: 0; }
 #reglages .regl.rg-bloc > h4 { display: flex; align-items: center; gap: 10px; font: inherit; letter-spacing: 0; text-transform: none; color: var(--ink); }
 #reglages .rg-ico { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; font-size: 18px; line-height: 1;

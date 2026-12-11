@@ -612,7 +612,7 @@ function equipDe(nom) {
   e.badges = Array.isArray(brut.badges) ? brut.badges.filter(x => typeof x === "string").slice(0, 3) : null;   // null = l'appli choisit
   e.maitre = typeof brut.maitre === "string" && ouverts.has(brut.maitre) && SLOTS.some(z => z[0] === brut.maitre.split(".")[0]) ? brut.maitre : "";   // v22.07 · 🗄️ la pièce maîtresse (js/19-vitrine.js), seulement si elle est gagnée
   e.medaillon = brut.medaillon !== false;   // v22.07 · le médaillon de la plaque au Classement (caché seulement si on l'a choisi)
-  e.accessoire = typeof accessoireChoisi === "function" ? accessoireChoisi(brut.accessoire, nom) : "";   // 🎭 09/12 · l'accessoire de la tête (Mon portrait) : "" = celui du mois, "aucun", ou un accessoire déjà sorti
+  e.accessoire = typeof accessoireChoisi === "function" ? accessoireChoisi(brut.accessoire, nom, brut.accMois === undefined ? 202612 : brut.accMois) : "";   // 🎭 09/12 · l'accessoire de la tête (Mon portrait) : "" = celui du mois, "aucun", ou un accessoire déjà sorti
   return e;
 }
 /** Saison des améliorations : celle de l'aperçu, sinon celle qui se joue (décembre prépare la suivante) */

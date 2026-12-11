@@ -75,7 +75,7 @@ async function pret(p) {
 const jouer = p => p.evaluate(() => {
   const v = document.querySelector("#v-trophees"), vis = e => !!e && !!e.getBoundingClientRect().height, y = e => Math.round(e.getBoundingClientRect().top);
   const c = (sel, root) => { const e = (root || v).querySelector(sel); return vis(e) ? { y: y(e), t: e.innerText.replace(/\s+/g, " ").trim(), cad: (e.innerText.match(/🔒/g) || []).length, b: [...e.querySelectorAll("button")].map(x => x.innerText.trim()) } : null; };
-  return { grand: c(".jx-mj .mj-carte") || c(".jxf-grand"), petit: c(".sem-bloc") || c(".jx-semsim"), fouille: c(".jxf-avenir, .jxf-ouvert:not(.jxf-grand)"), ap: c(".jxf-ap"),
+  return { grand: c(".jx-mj .mj-carte") || c(".jxf-grand"), petit: c(".sem-bloc") || c(".jx-semsim"), fouille: c(".jxf-avenir:not(.ph-jxf), .jxf-ouvert:not(.jxf-grand):not(.ph-jxf)"), ap: c(".jxf-ap"),
     cls: v.className, html: document.documentElement.innerHTML, bande: (document.querySelector("#simu-band:not([hidden])") || {}).innerText || "",
     deb: [...v.querySelectorAll("*")].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1) && !e.closest(".scroll-x, .jx-car, .pod-tabs, .jxf-mois, .sem-flou"); }).map(e => e.className || e.tagName).slice(0, 5)
       .concat(document.documentElement.scrollWidth > innerWidth + 1 ? ["la page défile de côté"] : []) }; });

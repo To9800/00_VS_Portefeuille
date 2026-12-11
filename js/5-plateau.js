@@ -185,6 +185,11 @@ function htmlCalNv(c) {
   return '<div class="nvs-cal" role="group" aria-label="' + esc(phrase) + '"><ol>' + c.cal.map(x => '<li><b>Le ' + esc(x[0]) + '</b><i aria-hidden="true">' + x[1] + "</i><small>" + esc(x[2]) + "</small></li>").join("") + "</ol>" +
     '<p class="nvs-cal-fin">⏳ ' + esc(c.calFin) + "</p></div>";
 }
+/** 📣 (11/12/2026) une liste compacte dans une carte (l'annonce du 20) : [{ ico, d (date), t (titre), s (détail), img (vignette floutée) }] */
+function htmlListeNv(l) {
+  return '<ul class="nvs-liste">' + l.map(x => '<li><span class="nvs-li-v' + (x.img ? " flou" : "") + '" aria-hidden="true">' + (x.img ? '<img src="' + esc(x.img) + '" alt="" decoding="async" onerror="this.remove()">' : "") + "<i>" + x.ico + "</i></span>" +
+    '<span class="nvs-li-t">' + (x.d ? "<em>" + esc(x.d) + "</em>" : "") + "<b>" + esc(x.t) + "</b>" + (x.s ? "<small>" + esc(x.s) + "</small>" : "") + "</span></li>").join("") + "</ul>";
+}
 function htmlCarteNv(c, i, n) {
   const h = "nvs-carte";
   if (c.id === "circuits") {
@@ -206,7 +211,7 @@ function htmlCarteNv(c, i, n) {
   const vis = c.img ? '<div class="nvs-vis nvs-img" aria-hidden="true"><img src="' + esc(c.img) + '" alt="" decoding="async" onerror="this.remove()"><i class="nvs-img-e">' + c.vis + "</i>" + (c.flou ? '<span class="nvs-img-c">' + esc(c.flou) + "</span>" : "") + "</div>"
     : '<div class="nvs-vis"><i class="nvs-emo" aria-hidden="true">' + c.vis + "</i>" + (c.g ? '<b class="nvs-gain">' + esc(c.g) + "</b>" : "") + "</div>";
   return '<article class="' + h + (c.img ? " nvs-a-img" : "") + '" data-nvs-carte="' + c.id + '" style="--nvs-h:' + teinte + '">' + vis +
-    '<h3 class="nvs-t">' + esc(c.t) + '</h3><p class="nvs-ph">' + esc(c.ph) + "</p>" + (c.cal ? htmlCalNv(c) : "") + (c.q ? '<p class="nvs-q">' + esc(c.q) + "</p>" : "") +
+    '<h3 class="nvs-t">' + esc(c.t) + '</h3><p class="nvs-ph">' + esc(c.ph) + "</p>" + (c.cal ? htmlCalNv(c) : "") + (c.liste ? htmlListeNv(c.liste) : "") + (c.q ?'<p class="nvs-q">' + esc(c.q) + "</p>" : "") +
     (c.boutons ? '<div class="nvs-fin-b">' + c.boutons + "</div>" : "") + "</article>";
 }
 function ouvrirNouveautes(l) {

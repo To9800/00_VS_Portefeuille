@@ -119,9 +119,9 @@ const aller = async p => { await p.evaluate(() => { document.querySelectorAll(".
         extra: c => c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0, maintenant: Date.parse("2027-01-05T09:00:00Z"), prochain: { circuit: "silverstone", saison: 2027, mois: 1, ouvre: 20270116 } } : c.action === "jeux" ? JEUX : null };
       const { ctx, p, err } = await page(b, o);
       await p.evaluate(async () => { TRESORS = null; TRESORS_T = 0; await chargerTresors(); jxChoisir("jeux"); jxChoisirOnglet("jouer"); rendreTrophees(); }); await p.waitForTimeout(900);
-      const t = await p.evaluate(() => (document.querySelector(".jxf-avenir") || {}).innerText || "");   // 05/12/2026 (Théo) : la carte verrouillée de la fouille (outils-tests/tjouer-cadenas.js)
+      const t = await p.evaluate(() => (document.querySelector(".jxf-avenir:not(.ph-jxf)") || {}).innerText || "");   // 05/12/2026 (Théo) : la carte verrouillée de la fouille (outils-tests/tjouer-cadenas.js)
       ok(/La fouille de janvier/.test(t) && /🔒 ouvre le 16/.test(t) && !/ouvre le 8\b/.test(t), "5/01 : « 🗝️ La fouille de janvier · 🔒 ouvre le 16 »" + tag, t);
-      await p.evaluate(() => { document.querySelectorAll("#v-trophees > .av-bloc, .nv-bulle").forEach(x => x.remove()); const x = document.querySelector(".jxf-avenir"); if (x) x.scrollIntoView({ block: "center" }); });   /* la barre de l'Avent vient du faux serveur (daté du 3/12) : hors sujet ici */ await p.screenshot({ path: DOSS + "/3-chasse-le-16" + suf + ".png" });
+      await p.evaluate(() => { document.querySelectorAll("#v-trophees > .av-bloc, .nv-bulle").forEach(x => x.remove()); const x = document.querySelector(".jxf-avenir:not(.ph-jxf)"); if (x) x.scrollIntoView({ block: "center" }); });   /* la barre de l'Avent vient du faux serveur (daté du 3/12) : hors sujet ici */ await p.screenshot({ path: DOSS + "/3-chasse-le-16" + suf + ".png" });
       ok(!err.length, "0 erreur JS (5/01)" + tag, err); await ctx.close(); }
   }
   await b.close(); console.log(ko.length ? "\n" + ko.length + " NON" : "\nTout est OUI"); process.exit(ko.length ? 1 : 0);

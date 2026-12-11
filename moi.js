@@ -610,7 +610,7 @@ function injecterStyle() {
 .moi .nv-ln { display: grid; gap: 2px; min-width: 0; }
 .moi .nv-ln b { font: 700 13.5px/1.2 var(--f-num); letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .moi .nv-ln b small { margin-left: 6px; font: 400 11px/1 var(--f-text); letter-spacing: 0; color: var(--ink-3); }
-.moi .nv-ln .nv-v { font: 600 12.5px/1.15 var(--f-num); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.moi .nv-ln .nv-v { font: 600 12.5px/1.15 var(--f-num); font-variant-numeric: tabular-nums; }
 .moi .nv-ln .nv-cr, .moi .nv-li .nv-pru { font: 400 10.5px/1.15 var(--f-num); font-variant-numeric: tabular-nums; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 1; }
 .moi .nv-ln .nv-cr i, .moi .nv-li .nv-pru i { font-style: normal; opacity: .8; }
 .moi .nv-ln .nv-vo { font: 500 10.5px/1.15 var(--f-num); font-variant-numeric: tabular-nums; color: var(--ink-3); white-space: nowrap; }

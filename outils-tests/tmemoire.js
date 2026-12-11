@@ -38,20 +38,20 @@ async function appareil(b, avant) {
   return { ctx, p, err };
 }
 const lire = (p, k) => p.evaluate(k => localStorage.getItem(k), k);
-const echanger = p => p.evaluate(async () => { MEM_EN_COURS = false; await memEchanger(true); });
+const echanger = p => p.evaluate(async () => { for (let i = 0; i < 100 && MEM_EN_COURS; i++) await new Promise(r => setTimeout(r, 100)); await memEchanger(true); return [MEM_ECHECS, JSON.parse(localStorage.getItem("versus.memSync") || "{}").i]; });
 (async () => {
   const b = await chromium.launch(), ko = [], ok = (c, t) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t); };
   // 1 · l'ancien appareil (avant la mémoire partagée) : thème sombre, une course vue, une annonce vue, des réglages de Moi AVEC une projection en euros
-  const A = await appareil(b, { "versus.theme": "dark", "versus.gpVu.2026": "202611", "versus.annonceVue.202701": "1", "versus.ecuVus": '["casque.a"]',
+  const A = await appareil(b, { "versus.theme": "dark", "versus.gpVu.2026": "202611", "versus.annonceVue.202612": "1", "versus.ecuVus": '["casque.a"]',
     "versus.moi.pref": JSON.stringify({ per: "1a", artDec: 2, onglet: "patrimoine", proj: { obj: 250000, plus: 800 } }), "versus.moi.cache": '{"total":35699}', "versus.api": "https://script.google.com/macros/s/FAUX/exec" });
   await A.p.waitForTimeout(5000); await echanger(A.p);
   const M = JSON.parse(PROPS["VS_MEM_Kévin"] || "{}");
-  ok(M["versus.theme"] && M["versus.theme"][0] === "dark" && M["versus.gpVu.2026"][0] === "202611" && M["versus.annonceVue.202701"], "appareil A : ce qu'il a vu et son thème partent au serveur");
+  ok(M["versus.theme"] && M["versus.theme"][0] === "dark" && M["versus.gpVu.2026"][0] === "202611" && M["versus.annonceVue.202612"], "appareil A : ce qu'il a vu et son thème partent au serveur");
   const tout = JSON.stringify(ENVOIS.map(c => c.changements)); /* le code (cle) part comme dans toute demande : c est l identification normale, pas une donnée mémorisée */
   ok(!/250000|35699|code-kevin|FAUX|"versus\.cle"|"versus\.api"|moi\.cache|onglet/.test(tout) && /artDec/.test(tout), "rien de privé ne part : ni code, ni adresse, ni cache de Moi, ni projection en euros (seulement l'affichage de Moi)");
   // 2 · un appareil neuf : tout arrive avant le premier affichage
   const B = await appareil(b, {});
-  ok(await lire(B.p, "versus.gpVu.2026") === "202611" && await lire(B.p, "versus.annonceVue.202701") === "1" && /casque\.a/.test(await lire(B.p, "versus.ecuVus") || ""), "appareil B (neuf) : la course et l'annonce déjà vues ne reviennent pas");
+  ok(await lire(B.p, "versus.gpVu.2026") === "202611" && await lire(B.p, "versus.annonceVue.202612") === "1" && /casque\.a/.test(await lire(B.p, "versus.ecuVus") || ""), "appareil B (neuf) : la course et l'annonce déjà vues ne reviennent pas");
   ok(await B.p.evaluate(() => document.documentElement.getAttribute("data-theme")) === "dark", "appareil B : le thème sombre est appliqué tout de suite");
   ok(JSON.parse(await lire(B.p, "versus.moi.pref") || "{}").artDec === 2 && !JSON.parse(await lire(B.p, "versus.moi.pref") || "{}").proj, "appareil B : réglages d'affichage de Moi reçus (sans la projection)");
   // 3 · B change le thème et voit la course de décembre ; A les reçoit à sa prochaine ouverture
@@ -65,7 +65,18 @@ const echanger = p => p.evaluate(async () => { MEM_EN_COURS = false; await memEc
   // 5 · un réglage changé sur A juste après revient sur B
   await A.p.evaluate(() => stock.set("versus.accent", "ecurie")); await echanger(A.p); await echanger(B.p);
   ok(await lire(B.p, "versus.accent") === "ecurie", "la couleur choisie sur A arrive sur B");
-  ok(!A.err.length && !B.err.length, "0 erreur JS " + JSON.stringify(A.err.concat(B.err)));
+  // 6 · (relecture) un appareil qui avait DÉJÀ un réglage avant sa première synchronisation le garde, et ne l'impose pas aux autres
+  const C = await appareil(b, { "versus.theme": "dark", "versus.anim": "aucune", "versus.mjFin.202801": "1", "versus.annonceVue.202512": "1" });
+  await C.p.waitForTimeout(5000); await echanger(C.p); await echanger(C.p);
+  const M2 = JSON.parse(PROPS["VS_MEM_Kévin"]);
+  ok(await lire(C.p, "versus.theme") === "dark" && M2["versus.theme"][0] === "light", "appareil C : son thème déjà choisi est gardé, et n'écrase pas celui des autres");
+  ok(!M2["versus.anim"] && !M2["versus.mjFin.202801"] && !M2["versus.annonceVue.202512"], "animations, « vu » d'un mois à venir (simulation) et « vu » de plus de 3 mois ne partent pas");
+  await C.p.evaluate(() => stock.set(CLES.theme, "auto")); await echanger(C.p);
+  ok(JSON.parse(PROPS["VS_MEM_Kévin"])["versus.theme"][0] === "auto", "ensuite, un vrai changement sur C part bien (le dernier changé gagne)");
+  // 7 · (relecture) un autre code sur le même appareil : ce que l'appareil avait ne part pas chez le nouveau joueur
+  await C.p.evaluate(() => { stock.set(CLES.cle, "code-autre"); memEtat(); });
+  ok(await C.p.evaluate(() => Object.keys(memChangements()).length) === 0, "changement de code : rien de l'ancien joueur ne part chez le nouveau");
+  ok(!A.err.length && !B.err.length && !C.err.length, "0 erreur JS " + JSON.stringify(A.err.concat(B.err, C.err)));
   await b.close();
   console.log(ko.length ? "\n" + ko.length + " NON" : "\nTout est OUI"); process.exit(ko.length ? 1 : 0);
 })();

@@ -9383,10 +9383,25 @@ function notifications() {
   if (feAVerifier()) items.push({ t: "orange", txt: "Fonds euros : taux estimé à vérifier" });
   if (!M.simple) verifsPru().forEach(x => items.push({ t: "orange", txt: "🧮 " + titreVerifPru(x) }));   // (préparé)
   if (!M.simple && aArtema()) { try { const a = alerteRdvArtema(etatArtema()); if (a) items.push({ t: "orange", txt: (a.c === "v" ? "🎉 " : "⏳ ") + a.court }); } catch (e) { /* jamais bloquant */ } }
+  pointsEnAlerte().forEach(x => items.push({ t: "orange", txt: "📍 " + x.titre + " (" + x.codes.join(", ") + ")" }));   // 11/12/2026
   rappelsFichier().filter(rappelDu).forEach(r => items.push({ t: "orange", txt: r.nom + " : " + String(r.statut).replace(/^[^\wÀ-ÿ]+/u, "") + (r.prochaine ? " (prévu le " + frDate(String(r.prochaine).slice(0, 10)) + ")" : "") }));
   if (aFaire && !rappelsFichier().length && !items.some(x => x.t === "orange")) items.push({ t: "orange", txt: M.rappel });
   const niveau = items.some(x => x.t === "rouge") ? "rouge" : items.some(x => x.t === "orange") ? "orange" : "";
   return { niveau, items };
+}
+/* 11/12/2026 (Théo) · 🔔 un point (Linxea / PEA) activé dont un prix de revient ne colle plus → alerte orange dans la cloche,
+   jusqu'à ce que les ordres soient corrigés ou le point refait (« Plus tard » : demain). Jamais un montant dans le texte. */
+function pointsEnAlerte() {
+  if (!M || M.simple) return []; const t = [], pt = plusTard(), gs = M.groupes || [];
+  try {
+    const g1 = gs.find(estLx), p1 = g1 && pointLx(g1);
+    if (p1 && !((pt.pointLx || 0) > Date.now())) { const c = lxFonds(g1).filter(l => { const v = lxPru(p1.fonds && p1.fonds[l.code], l); return v && v.k === "ko"; }).map(l => l.code);
+      if (c.length) t.push({ k: "lx", cle: "pointLx", titre: "Point Linxea : prix de revient à vérifier", codes: c, date: p1.date }); }
+    const g2 = gs.find(estPe), p2 = g2 && pointPe(g2);
+    if (p2 && !((pt.pointPea || 0) > Date.now())) { const c = lxFonds(g2).filter(l => { const v = pePru(p2.lignes && p2.lignes[l.code], l); return v && v.k === "ko"; }).map(l => l.code);
+      if (c.length) t.push({ k: "pe", cle: "pointPea", titre: "Point " + peCourtier() + " : PRU à vérifier", codes: c, date: p2.date }); }
+  } catch (e) { /* jamais bloquant */ }
+  return t;
 }
 function signalerCloche() { if (typeof majCloche === "function") majCloche(configure() ? notifications().niveau : null); }
 /* V15.7 · noms courts et clairs des rappels (le Sheet garde ses intitulés longs) */
@@ -9423,6 +9438,8 @@ function htmlNotifications() {
   dus.forEach(x => { const k = cleRappel(x.nom) || x.nom;
     items.push(carte("orange", "◷", esc(nomCourtRappel(x)), "à faire " + esc(quandRappel(x)), '<div class="nt-a"><button class="mini-btn" type="button" data-notif-faire="' + esc(k) + '">Faire</button><button class="lien" type="button" data-notif-tard="' + esc(k) + '">Plus tard</button></div>')); });
   if (sansListe) items.push(carte("orange", "◷", "À mettre à jour", propre(M.rappel)));
+  pointsEnAlerte().forEach(x => items.push(carte("orange", "📍", esc(x.titre), esc(x.codes.join(", ")) + (x.codes.length > 1 ? " ne collent" : " ne colle") + " plus (point du " + jjmm(x.date) + ") : vérifie tes ordres ou refais le point",
+    '<div class="nt-a"><button class="mini-btn" type="button" data-notif-pt="' + x.k + '">Voir</button><button class="lien" type="button" data-notif-tard="' + x.cle + '">Plus tard</button></div>')));   // 11/12/2026 (Théo)
   if (feAVerifier()) items.push(carte("orange", "💶", "Fonds euros : ton taux estimé tient toujours ?", "tous les 3 mois · " + pct(M.parametres.fondsEuros.taux, 2, false) + (M.parametres.fondsEuros.bonus ? " + bonus " + pct(M.parametres.fondsEuros.bonus, 2, false) : ""), '<div class="nt-a"><button class="mini-btn" type="button" data-notif-faire="fondsEuros">Ajuster</button><button class="lien" type="button" data-notif-fe>C\'est bon</button></div>'));
   const prochain = rappelsFichier().filter(x => !rappelDu(x) && x.prochaine && /^\d{4}-/.test(x.prochaine) && !/À faire/i.test(x.statut || "")).sort((a, b) => a.prochaine.localeCompare(b.prochaine))[0];
   return '<div class="moi nt-l">' +
@@ -9833,6 +9850,11 @@ window.Moi = {
     if (lxPermis()) t.push({ k: "lx", nom: "Point Linxea", actif: lxActif(), env: envLxTrouve() });
     if (pePermis()) t.push({ k: "pe", nom: "Point " + (peCourtier() === "PEA" ? "PEA" : "PEA " + peCourtier()), actif: peActif(), env: envPeTrouve() });
     return t; },
+  /** 🔔 « Voir » : ouvre Moi sur l'enveloppe du point, bloc du point déplié */
+  voirPoint(k) { lireCache(); if (!M) return; const env = k === "lx" ? envLxNom() : k === "pe" ? envPeNom() : null; if (!env) return;
+    ENV_OUV.add(env); PT_OUVERTS.add(k); PREF.onglet = "jour"; garderPref();
+    if (typeof allerA === "function") allerA("moi"); rendre();
+    setTimeout(() => { const e = document.querySelector('#v-moi [data-env-nom="' + (window.CSS && CSS.escape ? CSS.escape(env) : env) + '"] details.lx-pli'); if (e) e.scrollIntoView({ block: "center" }); }, 300); },
   basculerPoint(k, oui) { const c = k === "lx" ? "pointLx" : k === "pe" ? "pointPea" : null; if (!c) return; PREF[c] = !!oui; garderPref(); if (vueMoi()) rendre(); },   // v17.96 : le fichier envoie-t-il lui-même son relevé au Versus ?
   dernierReleveVersus,   // v20.53 (P1) : jour du dernier relevé Versus déjà parti (lu aussi par les tests)
   _pru() { return { verifs: verifsPru(), cloche: notifications().items.map(x => x.txt), taches: tachesAFaire().filter(t => t.pru).length }; },   // (préparé) : pour les tests

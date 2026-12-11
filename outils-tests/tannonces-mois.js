@@ -31,7 +31,7 @@ async function ouvrir(b, o) {
   const p = await ctx.newPage(), err = [], posts = [];
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource|ERR_|404/.test(m.text())) err.push(m.text()); });
   await ctx.clock.setFixedTime(new Date(o.quand));
-  if (o.verrou !== false) await ctx.route(/\/js\/35-annonces\.js/, async r => { const t = await (await r.fetch()).text(); r.fulfill({ contentType: "application/javascript", body: t.replace("let ANN_JOUEURS = false;", "let ANN_JOUEURS = true;") }); });
+  await ctx.route(/\/js\/35-annonces\.js/, async r => { const t = await (await r.fetch()).text(); r.fulfill({ contentType: "application/javascript", body: t.replace(/let ANN_JOUEURS = (true|false);/, "let ANN_JOUEURS = " + (o.verrou !== false) + ";") }); });   // verrou ouvert depuis le 11/12/2026 ; « verrou: false » le referme pour le test
   await ctx.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}"); posts.push(c);
     const rep = c.action === "annonces" ? (c.op === "lire" ? (o.admin ? { ok: true, vues: VUES, joueurs: JOUEURS } : { ok: false, erreur: "refus" }) : { ok: true, vue: true })
       : c.action === "jeux" ? { ok: false } : c.action === "demarrage" ? { ok: false, erreur: "inconnue", message: "Action inconnue" }

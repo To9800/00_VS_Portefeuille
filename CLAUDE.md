@@ -30,7 +30,7 @@ Ne lire que la fiche de la partie du chantier en cours. Ancienne fiche et journa
 | Fichier | Partie |
 |---|---|
 | `index.html`, `css/versus.css`, `sw.js`, `manifest.webmanifest` | communs |
-| `version.js` (`app` + `date`) : **seul endroit à changer** à chaque mise en ligne (sert aussi au cache hors connexion). Version actuelle : **22.97** | commun |
+| `version.js` (`app` + `date`) : **seul endroit à changer** à chaque mise en ligne (sert aussi au cache hors connexion). Version actuelle : **22.98** | commun |
 | `js/1-base.js` … `js/8-eredor-demarrage.js`, `js/icones.js`, `js/sons.js`, `piste.js`, `img/cartes/` | jeu |
 | `js/mouchard.js` (chargé juste après `version.js`) : 🩺 le mouchard, envoie tout seul au serveur les erreurs, lenteurs d'animation et ouvertures lentes (jamais un montant) ; lu par l'admin dans Réglages › 🩺 Santé de l'appli ; test `outils-tests/tmouchard.js` | commun |
 | `js/ordi.js` + bloc « VERSION ORDINATEUR » en fin de `css/versus.css` : affichage ordinateur (≥ 1100 px + souris : menu latéral, colonnes, raccourcis 1-4/N/Échap), téléphone inchangé ; test `outils-tests/tordi.js` | commun |
@@ -39,7 +39,7 @@ Ne lire que la fiche de la partie du chantier en cours. Ancienne fiche et journa
 | `docs/jeu/` | fiche, idées et règles du championnat (`REGLES_PODIUM.md`) |
 | `docs/moi/` | fiche et idées de Moi |
 | `docs/transferts/` | transfert des fichiers de Clément et Devlin (`FICHE_TRANSFERT.md/.pdf`) |
-| Serveur : dépôt privé `theoperion/app_scripts` (`versus/` = serveur du jeu ; `portefeuille-epargne/<nom>` = scripts perso) | — |
+| Serveur : dépôt privé `To9800/app_scripts` (compte renommé de theoperion le 11/12/2026 ; appli : https://to9800.github.io/00_VS_Portefeuille/) (`versus/` = serveur du jeu ; `portefeuille-epargne/<nom>` = scripts perso) | — |
 
 ## Tester et publier
 - Serveur local `python3 -m http.server 8771` depuis ce dépôt ; Playwright + Chromium. Théo est sur **Firefox Android** (doit aussi marcher sur Chrome et iPhone).

@@ -64,7 +64,7 @@ const deborde = () => [...document.querySelectorAll("#v-trophees *")].filter(x =
     ok(!err.length, "0 erreur JS" + tag + " " + JSON.stringify(err));
     ok(r.onglets === 4, "l'onglet Trophées a 4 sous-onglets au 15/03/2027 (🗺️ Mondes, 🏅 Succès, 🧤 Gant, 💎 Légendes)" + tag);
     ok(!r.defis, "plus de tableau « Défis » (ni les 16 anciens défis)" + tag);
-    ok(r.nSec === 12 && !r.secretMuet, "12 succès, tous visibles (plus de « secret » muet)" + tag);
+    ok(r.nSec === 24 && !r.secretMuet, "24 succès (Théo, 11/12/2026), tous visibles (plus de « secret » muet)" + tag);
     ok(/Kévin/.test(r.decTxt) && r.decRangs[0] === "Kévin" && r.decRangs[1] === "Nicolas,Clément", "« Décollage » réussi par 3 pilotes : Kévin le premier, puis Nicolas et Clément " + JSON.stringify([r.decTxt, r.decRangs]) + tag);
     ok(r.gantCalc === 4 && /Nicolas 4\s*\/6/.test(r.gantNico), "le Gant de Nicolas (construit pour 4 pierres) montre 4 / 6 " + JSON.stringify(r.gantNico) + tag);
     ok(r.drapeau === r.leader && r.flamme === "Kévin" && /Clément/.test(r.flair) && /Théo/.test(r.flair), "le Drapeau de tête au leader (" + r.leader + "), la Flamme à Kévin, le Flair ex æquo Clément et Théo (1 fouille gagnée chacun, sans chrono) " + JSON.stringify([r.drapeau, r.flamme, r.flair]) + tag);

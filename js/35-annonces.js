@@ -125,7 +125,7 @@ function annHtmlListe() {
   try {
     if (!annVisible() || (typeof apercuSaison === "function" && apercuSaison())) return "";
     const L = annParues(); if (!L.length) return "";
-    const li = L.map((k, i) => { const g = GPS[circuitDe(k)] || { drap: "📣" }, vu = !!stock.get("versus.annonceVue." + k) || !!stock.get("versus.annonce." + k), d = annDate(k);
+    const li = L.map((k, i) => { const g = GPS[circuitDe(k)] || { drap: "📣" }, vu = k === 202701 || !!stock.get("versus.annonceVue." + k) || !!stock.get("versus.annonce." + k), d = annDate(k);   // janvier : vue dans la case 20 de l'Avent (11/12/2026)
       return '<li><span class="jxf-i" aria-hidden="true">' + g.drap + '</span><span class="jxf-t"><b>' + esc(annMaj(annMois(k))) + " " + Math.floor(k / 100) + (i === 0 ? ' <em class="ann-new">nouvelle</em>' : "") + "</b><small>parue le 20 " + esc(MOIS_L[Math.floor(d / 100) % 100 - 1]) + (vu ? "" : " · pas encore vue") + "</small></span>" +
         '<button type="button" class="btn ' + (i === 0 ? "acc" : "ghost") + ' jxf-b" data-ann-voir="' + k + '" aria-label="Voir l\'annonce ' + esc(annDu(k)) + '">👀 Voir</button></li>'; }).join("");
     return '<section class="jxf ann-liste" aria-label="Les annonces du 20">' + '<div class="jxf-h"><b>📣 Annonces</b><small>le programme de chaque mois, paru le 20 du mois d\'avant</small></div><ul class="jxf-ul ann-l">' + li + "</ul></section>";

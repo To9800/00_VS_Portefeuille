@@ -103,6 +103,9 @@ function f1Calculer() {
     if (!stock.get("versus.piegeMois." + k) && typeof piegeDuMoisAVoir === "function") f1Inscrire("piege-" + k, 40, () => f1OuvrirAffichette(k));
   } catch (e) { }
   try { if (f1BilanDu(kp) && f1Blocs(kp).length) f1Inscrire("bilan-" + kp, 30, () => f1OuvrirBilan(kp)); } catch (e) { }
+  try {   // 📣 (10/12/2026) du 20 à la fin du mois : l'annonce du mois prochain (js/35-annonces.js), après les nouvelles règles du 20
+    const ka = typeof annAVoir === "function" ? annAVoir() : 0; if (ka) f1Inscrire("annonce-" + ka, 45, () => annAVoir() === ka ? annTeaser(ka) : false);
+  } catch (e) { }
   f1Pousser(0);
 }
 function simulationApercu() { try { return typeof apercuSaison === "function" && apercuSaison(); } catch (e) { return false; } }
@@ -150,6 +153,7 @@ function f1Blocs(k) {
       g: T ? [T.vainqueur.nom] : P.noms, P, voir: T ? "tresor" : "detail", cle: T ? "versus.tresorVainqueur." + T.circuit : "", T });
   }
   if (M && M.enquete) { const P = f1Points(M.enquete.pts, moi); B.push({ id: "enquete", ico: "🔎", t: "L'enquête de la carte", s: "5 questions", g: P.noms, P, voir: "detail" }); }
+  if (M && M.orientation) { const P = f1Points(M.orientation.pts, moi); B.push({ id: "orientation", ico: "🧭", t: "La course d'orientation", s: "6 balises", g: P.noms, P, voir: "detail" }); }   // 🧭 les mois pairs (10/12/2026)
   return B.filter(b => b.g.length || b.r || b.P.l.length);
 }
 function f1HtmlPlace(k) {

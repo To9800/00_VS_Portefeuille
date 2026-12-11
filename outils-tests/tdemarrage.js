@@ -18,7 +18,7 @@ const PORT = process.env.PORT || 8771, DELAI = 1500, OUT = process.env.CAPTURES 
 const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t + (c || d === undefined ? "" : "  →  " + JSON.stringify(d).slice(0, 400))); };
 /** lectures sans verrou au serveur (en parallèle) ; tout le reste (écritures, et une action inconnue d'un ancien serveur) passe sous le verrou, en série */
 // 05/12 : « jeux » (classement 🎮 de la saison, js/20-saison-jeux.js) et « awards » (Versus Awards) sont des lectures à part, demandées après l'ouverture
-const SANS_JEUX = l => l.filter(a => a !== "jeux" && a !== "awards");
+const SANS_JEUX = l => l.filter(a => a !== "jeux" && a !== "awards" && a !== "photo:cartes");   // 📸 11/12/2026 : les cartes postales du concours photo se lisent à part, après l'affichage (petite lecture)
 const LECTURE = (c, ancien) => (["data", "ping", "tresors", "tickets", "jeux", "awards"].includes(c.action) || (c.action === "demarrage" && !ancien)) || (c.action === "mj" && c.op !== "geste") || (c.action === "avent" && c.op !== "score") || (c.action === "semaine" && c.op === "etat")
   || (["ver", "hibou", "croquet", "anneau", "montagnes", "croiseur", "coupdefeu", "fuite", "traversee", "chocolaterie", "grappin"].includes(c.action) && !["coup", "debut", "partie"].includes(c.op));
 const TRES = (circuit, saison, mois) => ({ ok: true, trouves: [], total: 2, tresors: [{ circuit, saison, mois, type: "trefle", enigme: "", enigmeCachee: true, chrono: true, final: false, lance: false, actif: false, cumul: 0, pilotes: 5, chercheurs: [{ nom: "Clément", j: 20261202, s: 900 }] }] });

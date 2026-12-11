@@ -747,6 +747,21 @@ const EXCLUSIFS = [
   { id: "grandchelem", niv: 4, palier: 3, ico: "🌌", nom: "Grand chelem", def: "gagner 5 mois dans une même saison", gain: ["casque", "galaxie"], bonus: ["fond", "galaxie"] },
   { id: "maillot", niv: 3, palier: 3, ico: "☀️", nom: "Maillot jaune", def: "passer 6 mois en tête du championnat, au total", gain: ["finition", "soleil"], bonus: ["fond", "or"] },
   { id: "centurion", niv: 3, ico: "🎺", nom: "Soixante", def: "atteindre 60 points de championnat, toutes saisons confondues", gain: ["klaxon", "fanfare"], saison: 2028 },
+  /* 🏅 Théo, 11/12/2026 · 12 succès BOURSE de plus en 2027 (24 au lieu de 12), calculés ici ET au serveur (PodiumCommun.js, extrait de ce fichier), figés comme les autres.
+     Objets : ceux de la réserve 2028 encore libres (aucun nouvel objet, « moins mais mieux ») ; l'exclusif du premier seulement pour les succès or et platine. */
+  { id: "voyant", niv: 1, palier: 1, ico: "🔮", nom: "Voyant", def: "réussir un pronostic parfait : bon vainqueur, bon pari sur le S&P 500 (plus ou moins de +1 %) et pole juste au dixième près", gain: ["finition", "argent"] },
+  // (Théo, 11/12/2026 : « Départ canon » retiré, doublon de « Premier sang ») → 🎴 Joueur assidu
+  { id: "assidu", niv: 1, palier: 1, ico: "🎴", nom: "Joueur assidu", def: "poser une carte 6 mois d'affilée (carte du mois ou carte bonus)", gain: ["klaxon", "trophees"] },
+  { id: "feuvert", niv: 1, palier: 1, ico: "🟢", nom: "Feu vert", def: "finir 3 mois en positif dans la même saison (pas forcément d'affilée)", gain: ["finition", "neon"] },
+  { id: "bouclier", niv: 2, palier: 2, ico: "🛡️", nom: "Bouclier", def: "finir un mois en positif alors que l'indice est négatif ce mois-là", gain: ["casque", "chrome"] },
+  { id: "poker", niv: 2, palier: 2, ico: "🃏", nom: "Coup de poker", def: "finir 1er des points du mois grâce aux points de sa carte (sans eux, il ne l'aurait pas été)", gain: ["klaxon", "fanfare"] },
+  { id: "tireur", niv: 2, palier: 2, ico: "🎯", nom: "Tireur d'élite", def: "battre l'indice 3 mois d'affilée", gain: ["casque", "etoile"] },
+  { id: "souspluie", niv: 2, palier: 2, ico: "🌧️", nom: "Sous la pluie", def: "gagner un mois (meilleure performance) où l'indice est négatif", gain: ["circuit", "neige"] },
+  { id: "reflet", niv: 2, palier: 2, ico: "🪞", nom: "Miroir", def: "finir un mois à 0,1 point de % près de l'indice (au-dessus ou en dessous)", gain: ["livree", "or"] },
+  { id: "ascenseur", niv: 3, palier: 3, ico: "🛗", nom: "Ascenseur", def: "passer de dernier à 1er du championnat d'un mois à l'autre (au moins 3 pilotes classés)", gain: ["fond", "aurore"], bonus: ["trainee", "arcenciel"] },
+  { id: "sansfaute", niv: 3, palier: 3, ico: "🧱", nom: "Sans faute", def: "finir 6 mois en positif d'affilée", gain: ["casque", "glace"], bonus: ["livree", "orrose"] },
+  { id: "photofinish", niv: 3, palier: 3, ico: "📸", nom: "Photo-finish", def: "gagner seul un mois avec moins de 0,1 point de % d'avance sur le 2e", gain: ["trainee", "comete"], bonus: ["casque", "holo"] },
+  { id: "podiumperm", niv: 4, palier: 4, ico: "🏅", nom: "Podium permanent", def: "être sur le podium du championnat (top 3) à la fin de chacun des 12 mois de la saison (au moins 4 pilotes classés)", gain: ["livree", "galaxie"], bonus: ["casque", "empereur"] },
   // Légende : le premier champion (le serveur le fige comme avant)
   { id: "champion", niv: 4, legende: true, ico: "🌿", nom: "Premier champion", def: "remporter une saison complète", gain: ["finition", "lauriers"], bonus: ["klaxon", "parade"] },
   /* 💎 v22.41 (Théo, 08/12/2026) · trois Légendes de la Bourse en plus, calculées ici ET au serveur (PodiumCommun.js), figées par le serveur comme le Premier champion.
@@ -813,12 +828,13 @@ function premiersExclusifs() {
     ys.forEach(y => { const cu = {}; championnat(y).mois.forEach(m => m.l.forEach(x => { cu[x.nom] = (cu[x.nom] || 1) * (1 + x.r); (rMois[x.nom] = rMois[x.nom] || {})[m.k] = x.r; (cumMois[x.nom] = cumMois[x.nom] || {})[m.k] = cu[x.nom]; })); });
     const BASE4 = CARTES.map(z => z.id);   // v2 · 🧠 Stratège : les 4 cartes de base (Aspiration, Turbo, Pneus pluie, Pari)
     ys.forEach(y => {
-      const c = championnat(y), wins = {}, jeu = {};   // jeu : cartes de base qui ont marqué dans CETTE saison
+      const c = championnat(y), wins = {}, jeu = {}, posS = {};   // jeu : cartes de base qui ont marqué dans CETTE saison ; posS : 🟢 mois positifs de CETTE saison
       let precPlaces = null;
       c.mois.forEach(m => {
-        Object.keys(st).forEach(n => { if (!m.l.some(z => z.nom === n)) { st[n].run = 0; st[n].bat = 0; } });   // v20.44 (arbitre) : un mois d'absence casse les séries (REGLES_PODIUM)
+        Object.keys(st).forEach(n => { if (!m.l.some(z => z.nom === n)) { st[n].run = 0; st[n].bat = 0; st[n].pos = 0; st[n].cartes = 0; } });   // v20.44 (arbitre) : un mois d'absence casse les séries (REGLES_PODIUM)
+        const ptsMax = nm => Math.max(-Infinity, ...m.l.filter(z => z.nom !== nm).map(z => z.p));   // 🃏 les meilleurs points du mois chez les autres
         m.l.forEach(x => {
-          const s = st[x.nom] = st[x.nom] || { run: 0, prod: 1, pic: 1, creux: false, pts: 0, bonus: 0, bat: 0, tete: 0 };
+          const s = st[x.nom] = st[x.nom] || { run: 0, prod: 1, pic: 1, creux: false, pts: 0, bonus: 0, bat: 0, tete: 0, pos: 0, cartes: 0 };
           if (x.rg === 1) note("premiersang", x.nom, m.k, x.r);
           if (x.bonus) { note("cible", x.nom, m.k, x.r - m.iR); s.bonus++; if (s.bonus >= 5) note("cinqetoiles", x.nom, m.k, s.bonus); }
           if (x.r >= 0.05) note("decollage", x.nom, m.k, x.r);
@@ -835,6 +851,20 @@ function premiersExclusifs() {
           if (m.places[x.nom] === 1) { s.tete++; if (s.tete >= 6) note("maillot", x.nom, m.k, s.pts); }
           if (precPlaces && precPlaces[x.nom] && precPlaces[x.nom] - m.places[x.nom] >= 2) note("remontee", x.nom, m.k, precPlaces[x.nom] - m.places[x.nom]);
           if (x.carte && x.carte.gain > 0 && BASE4.includes(x.carte.id)) { const j = jeu[x.nom] = jeu[x.nom] || []; if (!j.includes(x.carte.id)) j.push(x.carte.id); if (j.length === BASE4.length) note("stratege", x.nom, m.k, x.r); }
+          /* 🏅 Théo, 11/12/2026 · les 12 succès Bourse de plus (mêmes mois que les autres : mois définitifs des saisons jouées) */
+          s.pos = x.r > 0 ? (s.pos || 0) + 1 : 0; if (s.pos >= 6) note("sansfaute", x.nom, m.k, x.r);   // 🧱 6 mois positifs d'affilée
+          if (x.r > 0) { posS[x.nom] = (posS[x.nom] || 0) + 1; if (posS[x.nom] >= 3) note("feuvert", x.nom, m.k, x.r); }   // 🟢 3 mois positifs dans la saison
+          if (s.bat >= 3) note("tireur", x.nom, m.k, x.r - m.iR);   // 🎯 l'indice battu 3 mois d'affilée (même compteur que Sang-glacé)
+          if (m.iR !== null && m.iR < 0 && x.r > 0) note("bouclier", x.nom, m.k, x.r - m.iR);   // 🛡️ positif un mois où l'indice est négatif
+          if (m.iR !== null && m.iR < 0 && x.rg === 1) note("souspluie", x.nom, m.k, x.r);   // 🌧️ vainqueur d'un mois où l'indice est négatif
+          if (m.iR !== null && Math.abs(x.r - m.iR) <= 0.001 + 1e-12) note("reflet", x.nom, m.k, -Math.abs(x.r - m.iR));   // 🪞 à 0,1 point de % de l'indice
+          if (x.rg === 1 && m.l.length >= 2 && !m.l.some(z => z !== x && z.rg === 1)) {   // 📸 seul vainqueur, moins de 0,1 point d'avance sur le 2e
+            const av = x.r - Math.max(...m.l.filter(z => z !== x).map(z => z.r)); if (av > 1e-9 && av < 0.001 - 1e-12) note("photofinish", x.nom, m.k, -av); }
+          { const g = ((x.carte && x.carte.gain) || 0) + ((x.carteB && x.carteB.gain) || 0), autres = ptsMax(x.nom);   // 🃏 1er des points du mois grâce aux points de sa carte
+            if (g > 0 && m.l.length >= 2 && x.p >= autres && x.p - g < autres) note("poker", x.nom, m.k, g); }
+          s.cartes = x.carte || x.carteB ? (s.cartes || 0) + 1 : 0; if (s.cartes >= 6) note("assidu", x.nom, m.k, s.cartes);   // 🎴 une carte posée 6 mois d'affilée (même refusée par un piège)
+          if (precPlaces && Object.keys(precPlaces).length >= 3 && precPlaces[x.nom] === Object.keys(precPlaces).length && m.places[x.nom] === 1)
+            note("ascenseur", x.nom, m.k, precPlaces[x.nom] - 1);   // 🛗 de dernier à 1er du championnat
         });
         precPlaces = m.places;
       });
@@ -848,6 +878,9 @@ function premiersExclusifs() {
         if (pl.length >= 2 && jn.places[n] === Math.max(...pl)) note("comeback", n, c.f, c.tot[n].pts);
         if (titres[n] >= 2) note("doublechampion", n, c.f, c.tot[n].pts);
       }
+      // 🏅 Podium permanent : sur le podium du championnat à la fin de CHACUN des 12 mois de la saison (au moins 4 pilotes classés chaque mois)
+      if (c.complete && c.mois.length === 12 && c.mois.every(m => Object.keys(m.places).length >= 4))
+        c.classement.forEach(n => { if (c.mois.every(m => m.places[n] && m.places[n] <= 3)) note("podiumperm", n, c.f, c.tot[n].pts); });
     });
     // 💎 v22.41 · 🔮 Le Devin : 3 pronostics PARFAITS d'affilée (bon vainqueur, bon sens du S&P 500 « plus de +1 % », pole juste au dixième : ton chiffre = le S&P 500 du mois
     //  arrondi au dixième). Un mois où la pole ne compte pas (règle pas encore ouverte, S&P 500 inconnu) est NEUTRE : il ne compte pas et ne casse pas la série
@@ -859,6 +892,7 @@ function premiersExclusifs() {
       D.personnes.forEach(p => { const x = m.l.find(z => z.nom === p.nom), pr = x && x.prono;
         const ok = !!(pr && pr.v && m.l.some(z => z.nom === pr.v && z.rg === 1) && pr.i && (pr.i === "h") === (m.iR > 0.01) && typeof pr.p === "number" && Math.abs(pr.p - poleJuste) < 1e-6);
         dv[p.nom] = ok ? (dv[p.nom] || 0) + 1 : 0;
+        if (ok) note("voyant", p.nom, m.k, 1);   // 🔮 Voyant (Théo, 11/12/2026) : UN pronostic parfait, exactement le calcul du Devin
         if (dv[p.nom] >= 3) note("devin", p.nom, m.k, dv[p.nom]); });
     }));
     SERIE_DEVIN = dv;
@@ -910,7 +944,7 @@ function succesSuivantDe(nom) { return SUCCES.filter(x => !possede(x.id, nom) &&
 /** Ce qui s'est passé (en % ou en points, jamais un montant) : « +11,2 % sur le mois » */
 function histoireSecret(id, o) {
   if (!o || o.score === undefined || o.score === null || !isFinite(o.score)) return "";
-  const s = o.score, p = v => pct(v, 1), idx = D.marche.indices[iRef()];
+  const s = o.score, p = v => pct(v, 1), idx = D.marche.indices[iRef()], fin = v => (Math.abs(v) * 100).toFixed(2).replace(".", ",") + "\u00a0pt";   // fin : 🪞 📸 au centième de point
   return ({
     premiersang: () => "première victoire, " + p(s) + " sur le mois", decollage: () => p(s) + " sur le mois", fusee: () => p(s) + " sur le mois",
     remontee: () => "+" + s + " places au championnat en un mois", hattrick: () => "3e victoire d'affilée, " + p(s) + " sur le mois",
@@ -919,7 +953,14 @@ function histoireSecret(id, o) {
     maillot: () => "6e mois en tête du championnat (" + Math.round(s) + " points)", grandchelem: () => "5e victoire de la saison, " + p(s) + " sur le mois",
     champion: () => "champion de la saison avec " + Math.round(s) + " points",
     double: () => "champion de la Bourse et des jeux avec " + Math.round(s) + " points en Bourse", comeback: () => "dernier fin juin, champion avec " + Math.round(s) + " points",
-    devin: () => s + " pronostics parfaits d'affilée"
+    devin: () => s + " pronostics parfaits d'affilée",
+    // 🏅 les 12 succès de plus (Théo, 11/12/2026) : en % ou en points, jamais un montant
+    voyant: () => "pronostic parfait (vainqueur, " + idx + " et pole)", assidu: () => "6e mois d'affilée avec une carte posée",
+    feuvert: () => "3e mois positif de la saison, " + p(s) + " sur le mois", bouclier: () => "en positif, " + pts(s) + " devant le " + idx + " en baisse",
+    poker: () => "+" + s + " point" + (s > 1 ? "s" : "") + " de carte pour finir 1er des points du mois", tireur: () => "3e mois d'affilée devant le " + idx + ", " + pts(s) + " d'avance",
+    souspluie: () => "vainqueur du mois, " + p(s) + " pendant que le " + idx + " baissait", reflet: () => "à " + fin(-s) + " du " + idx + " sur le mois",
+    ascenseur: () => "de dernier à 1er du championnat (+" + s + " places)", sansfaute: () => "6e mois positif d'affilée, " + p(s) + " sur le mois",
+    photofinish: () => "vainqueur avec " + fin(-s) + " d'avance", podiumperm: () => "12 mois sur 12 sur le podium (" + Math.round(s) + " points)"
   }[id] || (() => ""))();
 }
 /** La ligne racontée d'un secret pour un pilote : « Mois de feu · mars 2027 · +11,2 % sur le mois » */
@@ -2793,6 +2834,19 @@ const CARTES_COLL = {
   marathon: { t: "Le Mur des titans", m: "mur", a: "Vingt-quatre mois de suite : un mur que rien ne fait tomber.", s: "Derrière le mur, des géants patients. Ils ont appris la patience en te regardant." },
   mur50: { t: "L'Éclair du roi des dieux", m: "eclair", a: "Cinquante pour cent : l'éclair qu'on ne lance qu'une fois par éternité.", s: "Le roi des dieux l'a perdu aux dés. Contre un mortel. Il n'en parle jamais." },
   doublechampion: { t: "La Hache du dieu-loup", m: "hache", a: "Deux saisons gagnées : la hache passe d'un dieu à un mortel, pour la première fois.", s: "Gravé sur le manche : « Celui qui gagne deux fois n'a plus rien à prouver. Sauf à lui-même. »" },
+  /* 🏅 les 12 succès de plus (Théo, 11/12/2026) : petite histoire du premier (motifs existants) */
+  voyant: { t: "La Boule de cristal", m: "eclipse", a: "Vainqueur, indice et pole : trois visions justes d'un seul regard.", s: "La boule ne montre jamais l'avenir deux fois de suite. Le Devin, lui, y arrive trois fois." },
+  assidu: { t: "Le Jeu de cartes usé", m: "ticket", a: "Six mois, six cartes posées : jamais une fenêtre oubliée.", s: "Les coins sont cornés à force d'être joués. C'est comme ça qu'on reconnaît un vrai joueur." },
+  feuvert: { t: "Le Feu vert", m: "lanterne", a: "Trois mois en positif : la route est dégagée.", s: "Le feu ne passe jamais au vert tout seul. Il attend celui qui avance." },
+  bouclier: { t: "Le Bouclier de la tempête", m: "masque", a: "Le marché baisse, toi tu montes : le bouclier a tenu.", s: "On ne le remarque que les jours d'orage. C'est pour ça qu'on l'oublie." },
+  poker: { t: "L'As caché", m: "ticket", a: "Une seule carte retournée, et la table change de maître.", s: "Personne ne l'a vu venir. C'est tout l'intérêt d'une carte face cachée." },
+  tireur: { t: "La Lunette de précision", m: "cible", a: "Trois tirs, trois fois devant l'indice.", s: "Le secret du tireur : ne jamais regarder la cible plus d'un mois à l'avance." },
+  souspluie: { t: "Le Parapluie d'or", m: "plume", a: "Quand tout le marché prend l'averse, toi tu gagnes le mois.", s: "Il ne pleut jamais pour tout le monde en même temps. Presque jamais." },
+  reflet: { t: "Le Miroir de l'indice", m: "neons", a: "Au dixième près : ton portefeuille et l'indice, comme deux reflets.", s: "Si tu fais exactement comme l'indice, qui est le reflet de qui ?" },
+  ascenseur: { t: "La Clé de l'ascenseur", m: "cle", a: "Du sous-sol au dernier étage en un seul mois.", s: "Le bouton du dernier étage est usé. Le tien est neuf." },
+  sansfaute: { t: "Le Mur sans fissure", m: "mur", a: "Six mois en positif d'affilée : pas une brique ne bouge.", s: "Un mur se construit brique après brique. Il tombe en une seule." },
+  photofinish: { t: "La Photo d'arrivée", m: "eclair", a: "Moins d'un dixième d'écart : il a fallu la photo pour départager.", s: "Sur le cliché, on voit ton nez devant. De très, très peu." },
+  podiumperm: { t: "La Marche éternelle", m: "trone", a: "Douze mois, douze fois sur le podium : jamais descendu.", s: "La troisième marche est la plus dure à garder. Tu ne l'as jamais lâchée." },
   million: { t: "La Couronne d'épice", m: "couronne", a: "Un million : l'épice coule à flots, et toute la galaxie le sait.", s: "Le montant ne sera jamais dit. Seule la couronne parle." }
 };
 /* Dessins originaux (viewBox 0 0 100 100), tracés au trait doré */
@@ -3308,16 +3362,24 @@ function htmlCaseSucces(x, r, moi) {
     '<span class="cc-ruban">' + esc(x.nom) + '</span><span class="cc-txt"><small>' + esc(x.def.replace("l'indice", "le " + D.marche.indices[iRef()]).replace(/^./, c => c.toUpperCase())) + '</small><span class="cc-pied">' + pied + "</span></span></span>" +
     (st === "moi" ? '<span class="cc-coche">✓</span>' : "") + (st === "premier" ? etoileCC() : "") + "</button>";
 }
+/* 🏅 Théo, 11/12/2026 · 24 succès : sous-onglets compacts par rareté (Tous · 🥉 · 🥈 · 🥇 · 💎), le choix est retenu sur l'appareil (versus.succesPal) */
+function succesPal() { let v = ""; try { v = stock.get("versus.succesPal") || ""; } catch (e) { v = ""; } return ["1", "2", "3", "4"].includes(v) ? +v : 0; }
+function choisirSuccesPal(p) { try { stock.set("versus.succesPal", String(p || "")); } catch (e) { /* mémoire indisponible : le choix dure le temps de l'écran */ } SC_PAL_MEM = p || 0; }
+let SC_PAL_MEM = null;
+function palSucces() { return SC_PAL_MEM === null ? succesPal() : SC_PAL_MEM; }
 function htmlSucces(apercu, noms, moi) {
   const R = {}; SUCCES.forEach(x => { R[x.id] = apercu ? { or: null, autres: [], tous: [] } : rangsSucces(x.id); });
   const nb = n => ({ or: SUCCES.filter(x => R[x.id].or && R[x.id].or.noms.includes(n)).length, tous: SUCCES.filter(x => (R[x.id].or && R[x.id].or.noms.includes(n)) || R[x.id].autres.some(o => o.nom === n)).length });
   const tab = apercu ? "" : '<div class="ex-tab">' + noms.slice().sort((a, b) => nb(b).tous - nb(a).tous || nb(b).or - nb(a).or).map(n => { const c = nb(n); return '<span style="--c:' + couleur(n) + '">' + esc(n) + " <b>" + c.tous + "</b> réussi" + (c.tous > 1 ? "s" : "") + " · <b>" + c.or + "</b> en premier</span>"; }).join("") + "</div>";
   let h = "";
-  [1, 2, 3, 4].forEach(p => { const l = SUCCES.filter(x => x.palier === p); if (!l.length) return;
-    h += '<h4 class="vit-h4 pal-h p-' + PALIERS[p].id + '">' + PALIERS[p].ico + " " + esc(PALIERS[p].nom) + " <small>" + esc(PALIERS[p].txt) + '</small></h4><div class="cc-grille">' + l.map(x => htmlCaseSucces(x, R[x.id], moi)).join("") + "</div>"; });
-  return '<section class="vit" id="vit-succes"><h3 class="vit-h">🏅 Les succès <small>12 objectifs de course et de bourse · ' + (apercu ? "à réussir dès janvier" : (moi ? nb(moi).tous + " / 12 à toi" : "")) + "</small></h3>" +
-    '<p class="info">Chacun qui réussit gagne le <b>badge</b> et l\'<b>objet</b> du succès. Le <b>premier</b> gagne en plus la version <b>dorée</b>, son nom gravé et un <b>objet exclusif</b> que personne d\'autre n\'aura.</p>' + tab + h +
-    '<div class="cc-grille"><div class="cc cc-2028" aria-label="Succès 2028"><span class="cc-in"><span class="cc-art"><span class="cc-emo">❔</span></span><span class="cc-ruban">??? 2028</span><span class="cc-txt"><small>De nouveaux succès arrivent avec la saison 2.</small></span></span></div></div></section>';
+  const pal = palSucces(), aMoi = x => !apercu && moi && (R[x.id].or && R[x.id].or.noms.includes(moi) || R[x.id].autres.some(o => o.nom === moi));
+  const sous = '<div class="ecu-fil sc-pals" role="group" aria-label="Trier les succès par rareté">' + [[0, "Tous", SUCCES]].concat([1, 2, 3, 4].map(p => [p, PALIERS[p].ico, SUCCES.filter(x => x.palier === p)]))
+    .map(([p, lib, l]) => '<button type="button" data-sc-pal="' + p + '" aria-pressed="' + (pal === p) + '" aria-label="' + esc((p ? PALIERS[p].nom : "Tous") + " : " + l.length + " succès" + (moi && !apercu ? ", " + l.filter(aMoi).length + " à toi" : "")) + '">' + lib + " <small>" + (moi && !apercu ? l.filter(aMoi).length + "/" : "") + l.length + "</small></button>").join("") + "</div>";
+  [1, 2, 3, 4].filter(p => !pal || p === pal).forEach(p => { const l = SUCCES.filter(x => x.palier === p); if (!l.length) return;
+    h += '<h4 class="vit-h4 pal-h p-' + PALIERS[p].id + '">' + PALIERS[p].ico + " " + esc(PALIERS[p].nom) + " <small>" + esc(PALIERS[p].txt) + " · " + l.length + " succès</small></h4>" + '<div class="cc-grille sc-compact">' + l.map(x => htmlCaseSucces(x, R[x.id], moi)).join("") + "</div>"; });
+  // 🏅 Théo, 11/12/2026 : 24 succès Bourse en 2027 (12 de plus) ; plus de case « ??? 2028 » (la réserve 2028 reste dans le code, invisible)
+  return '<section class="vit" id="vit-succes"><h3 class="vit-h">🏅 Les succès <small>' + SUCCES.length + " objectifs de bourse · " + (apercu ? "à réussir dès janvier" : (moi ? nb(moi).tous + " / " + SUCCES.length + " à toi" : "")) + "</small></h3>" +
+    '<p class="info">Chacun qui réussit gagne le <b>badge</b> et l\'<b>objet</b> du succès. Le <b>premier</b> gagne en plus la version <b>dorée</b>, son nom gravé et, s\'il y en a un (petite icône en haut à droite), un <b>objet exclusif</b> que personne d\'autre n\'aura.</p>' + tab + sous + h + "</section>";
 }
 
 /* ---------- 🧤 Le Gant de l'infini (direction C : cristal cosmique) ---------- */
@@ -3505,6 +3567,7 @@ function brancherVitrines(v) {
     if (typeof chargerTresors === "function") chargerTresors().then(() => { if (typeof coupeDonnees === "function" && coupeDonnees()) ouvrirCoupe(); else toast("🏆 La Coupe brisée se reconstitue avec les trésors des circuits : rien à montrer pour l'instant."); }).catch(() => toast("Coupe indisponible pour l'instant."));
   }));
   v.querySelectorAll("[data-succes]").forEach(b => b.addEventListener("click", () => ouvrirSucces(b.dataset.succes)));
+  v.querySelectorAll("[data-sc-pal]").forEach(b => b.addEventListener("click", () => { choisirSuccesPal(+b.dataset.scPal); rendreTrophees(); const n = document.querySelector(".sc-pals"); if (n && n.getBoundingClientRect().top < 0) n.scrollIntoView({ block: "start", behavior: reduit ? "auto" : "smooth" }); }));   // 🏅 sous-onglets par rareté (11/12/2026)
   v.querySelectorAll("[data-monde]").forEach(b => b.addEventListener("click", () => ouvrirMonde(b.dataset.monde)));
   // le Flair a besoin des trésors (qui a trouvé quoi) : on les charge, puis on redessine une fois
   if (saisonJouee() && VIT_ONGLET === "titres" && typeof chargerTresors === "function" && typeof TRESORS !== "undefined" && !TRESORS) chargerTresors().then(() => { if (TRESORS && vueActive() === "trophees" && ongletPodium() === "defis") rendreTrophees(); }).catch(() => {});

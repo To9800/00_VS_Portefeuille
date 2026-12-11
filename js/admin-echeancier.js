@@ -18,6 +18,7 @@ const ECH_ETATS = {
   fouille:        ["oui",       "oui",       "ok"],
   enquete:        ["oui",       "oui",       "ok"],
   photo27:        ["oui",       "oui",       "ok",   "captures validées le 11/12, chaque 8 en 2027"],
+  ori27:          ["oui",       "oui",       "ok",   "captures validées le 11/12, une seule tentative"],
   annonce20:      ["oui",       "oui",       "ok",   "captures validées le 11/12, chaque 20 en 2027"],
   manche:         ["oui",       "oui",       "ok"],
   saison27:       ["oui",       "oui",       "ok"],
@@ -109,13 +110,14 @@ function echEvenements() {
   if (apFin("avent")) { add(echNum(echJour(apFin("avent")) + 864e5), "👑", "Le Roi de Noël 2026 est couronné", "avent26"); add(echNum(echJour(apFin("avent")) + 864e5), "📜", "Les jeux de Noël entrent dans les archives", "avent26"); }
   if (typeof VN !== "undefined") { add(VN.ouvre, "🗳️", "Vote du jeu de Noël préféré", "votenoel", { fin: VN.ferme, voir: "data-bavn" }); add(VN.resultats, "🏆", "Résultats du vote de Noël", "votenoel"); }
   // 🎮 chaque mois de 2027 : le calendrier des jeux (PREPA, fabriqué depuis le code des jeux) ; sans lui, SEM_JEUX et le 1er / 16 du mois
-  const T = { grand: ["🎮", "Grand jeu", "gj2027"], petit: ["🎲", "Petit jeu", "pj2027"], fouille: ["🗝️", "Fouille du trésor", "fouille"], enquete: ["🔎", "Enquête de la carte", "enquete"] };
+  const T = { grand: ["🎮", "Grand jeu", "gj2027"], petit: ["🎲", "Petit jeu", "pj2027"], fouille: ["🗝️", "Fouille du trésor", "fouille"], enquete: ["🔎", "Enquête de la carte", "enquete"], orientation: ["🧭", "Course d'orientation", "ori27"] };
   const P = typeof PREPA !== "undefined" && PREPA.jeux ? PREPA.jeux : null;
-  if (P) P.forEach(j => { const t = T[j.type]; if (t) add(j.d, t[0], t[1] + " de " + echMoisDe(j.d), t[2], Object.assign({ manque: j.manque || [], jour: true }, j.type === "fouille" ? { fin: echDernier(Math.floor(j.d / 100)) } : {})); }); // la fouille dure jusqu'au dernier jour du mois
+  if (P) P.forEach(j => { const t = T[j.type]; if (t) add(j.d, t[0], t[1] + " de " + echMoisDe(j.d), t[2], Object.assign({ manque: j.manque || [], jour: true }, j.type === "fouille" || j.type === "orientation" ? { fin: echDernier(Math.floor(j.d / 100)) } : {})); }); // la fouille (et 🧭 la course d'orientation, 10/12/2026) dure jusqu'au dernier jour du mois
   else for (let k = 202701; k <= 202712; k = echSuivant(k)) {
     if (k < 202712) add(k * 100 + 1, T.grand[0], T.grand[1] + " de " + echMoisDe(k * 100 + 1), "gj2027", { jour: true });
     if (typeof SEM_JEUX !== "undefined" && SEM_JEUX[k]) add(k * 100 + (typeof SEM_JOURS !== "undefined" ? SEM_JOURS[0] : 8), T.petit[0], T.petit[1] + " de " + echMoisDe(k * 100 + 1), "pj2027", { jour: true });
     add(k * 100 + 16, T.fouille[0], T.fouille[1] + " de " + echMoisDe(k * 100 + 1), "fouille", { jour: true });
+    if (k % 2 === 0) add(k * 100 + 22, T.orientation[0], T.orientation[1] + " de " + echMoisDe(k * 100 + 1), "ori27", { fin: echDernier(k), jour: true });   // 🧭 les mois pairs
   }
   // 📣 l'annonce du 20 : le 20/12/2026 dans la case du 20 de l'Avent ; puis chaque 20 de janvier à novembre 2027, dans l'appli (Théo, 10/12/2026 ; js/35-annonces.js) ;
   // 🏁 le dernier jour : la fin de la manche (la course se découvre le lendemain)
@@ -247,13 +249,13 @@ function echLigne(x, auj, blk, prochain) {
 const ECH_FILTRES = [["tout", "Tout", () => true], ["valider", "👍 À valider", e => e[1] === "à valider"], ["faire", "🔨 À faire/en cours", e => e[0] !== "oui"], ["bug", "🐞 Bug", e => e[2] === "bug"]];
 let ECH_VUE = { f: "tout" };
 /** 🚧 les chantiers : ce qui n'est pas encore validé (ou a un bug, ou n'est pas testé) ; [] quand tout est validé */
-const ECH_NOMS = { avent26: ["🎄", "Calendrier de l'Avent 2026"], votenoel: ["🗳️", "Vote du jeu de Noël"], fouille: ["🗝️", "Fouilles du trésor"], enquete: ["🔎", "Enquêtes de la carte"], photo27: ["📸", "Concours photo du mois"],
+const ECH_NOMS = { avent26: ["🎄", "Calendrier de l'Avent 2026"], votenoel: ["🗳️", "Vote du jeu de Noël"], fouille: ["🗝️", "Fouilles du trésor"], enquete: ["🔎", "Enquêtes de la carte"], photo27: ["📸", "Concours photo du mois"], ori27: ["🧭", "Courses d'orientation 2027"],
   annonce20: ["📣", "Annonce du 20"], manche: ["🏁", "Fins de manche"], saison27: ["🎆", "Saison 2027"], gj2027: ["🎮", "Grands jeux 2027"], pj2027: ["🎲", "Petits jeux 2027"],
   ticket: ["🎫", "Ticket d'or"], failles: ["🌀", "Guerre des Failles"], fleau: ["💀", "Le Fléau"], roifailles: ["👑", "Roi des Failles"], coffre: ["🗝️", "Chasse au coffre"],
   awards27: ["🏆", "Versus Awards 2027"], va27: ["🌀", "Vote des Failles"], bascule2028: ["🗺️", "Bascule en 2028"], cartes2028: ["🗺️", "Cartes 2028"], cartes2029: ["🗺️", "Cartes 2029"], cartes2030: ["🗺️", "Cartes 2030"] };
 /** ⚠️ la préparation (venue du 📜 journal le 10/12/2026) : les jeux du calendrier des ECH_PREPA prochains jours à qui il manque quelque chose (js/preparation.js).
     Jamais le nom d'un jeu : « Enquête de la carte de janvier » et ce qui manque. */
-const ECH_PREPA = 30, ECH_TYPES = { grand: ["🎮", "Grand jeu"], petit: ["🎲", "Petit jeu"], fouille: ["🗝️", "Fouille du trésor"], enquete: ["🔎", "Enquête de la carte"] };
+const ECH_PREPA = 30, ECH_TYPES = { grand: ["🎮", "Grand jeu"], petit: ["🎲", "Petit jeu"], fouille: ["🗝️", "Fouille du trésor"], enquete: ["🔎", "Enquête de la carte"], orientation: ["🧭", "Course d'orientation"] };
 function echPrepa() {
   const auj = echAuj(), fin = echNum(echJour(auj) + ECH_PREPA * 864e5);
   return (typeof PREPA !== "undefined" && PREPA.jeux ? PREPA.jeux : []).filter(j => j.d >= auj && j.d <= fin && j.manque && j.manque.length);

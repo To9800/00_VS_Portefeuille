@@ -85,7 +85,7 @@ const deborde = p => p.evaluate(() => [...document.querySelectorAll("#regl-adm *
     const S = await page(b, { session: { role: "admin" }, adminOn: true, sombre }), { p, err, posts } = S;
     await ouvrirRegl(p); await p.waitForTimeout(500);
     // ---------- 1. rien ne disparaît ----------
-    const RETIRES = ["data-adm-reserve", "#p-taux", "#p-comp", "#p-enregistrer", "#changer-cle", "#champ-nouvelle-cle", "data-cc", "data-cg", "data-cr"];   // sortis exprès (Théo, 09/12/2026) : 🗄️ Archives, 📈 Indicateurs de risque, 🔑 codes et clé (Réglages › 🔐 Connexion)
+    const RETIRES = ["data-adm-reserve", "#p-taux", "#p-comp", "#p-enregistrer", "#changer-cle", "#champ-nouvelle-cle", "data-cc", "data-cg", "data-cr", "data-madm=joueur"];   // sortis exprès (Théo, 09/12/2026 ; « Vue joueur » du haut : 11/12, elle reste dans « Voir en joueur ») : 🗄️ Archives, 📈 Indicateurs de risque, 🔑 codes et clé (Réglages › 🔐 Connexion)
     const apres = await inventaire(p), manque = (avant || []).filter(x => !apres.includes(x) && !RETIRES.includes(x));
     ok(apres && !manque.length, th + " · chaque bouton d'avant est toujours là (mêmes attributs) : " + (apres || []).length + " boutons", manque);
     ok(RETIRES.every(x => !apres.includes(x)) && await p.evaluate(() => !document.querySelector("#regl-adm #regl-params, #regl-adm #adm-archives, #regl-adm #bloc-codes, #regl-adm #bloc-nouvelle-cle, #regl-adm #liste-codes")), th + " · plus de 🗄️ Archives, ni de 📈 Indicateurs de risque, ni de 🔑 codes et clé dans l'admin", apres.filter(x => RETIRES.includes(x)));

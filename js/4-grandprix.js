@@ -599,7 +599,8 @@ function htmlGrandPrix(y) {
     (APERCU_RIDEAU && APERCU_RIDEAU.leve ? htmlListeApercu() + annonces : rideauGP(y, et) ? htmlRideau(APERCU_RIDEAU ? APERCU_RIDEAU.k : kGP) + annonces :   // v21.44 : la course avant le résultat
       '<div class="gp-liste' + (RIDEAU_LEVE && RIDEAU_LEVE === et.k ? " leve" : "") + '">' + lignes + "</div>" + htmlDetailPoints(y, annonces)) + cal +
     '<p class="info">Chaque mois, une manche sur un nouveau circuit : départ dans l\'ordre du championnat, et le meilleur du mois boucle le tour.' + " Touche un nom pour ouvrir sa vitrine, une icône pour le détail, une voiture pour la suivre." + (c.chauffe ? " 🔥 La chauffe ne compte pas au championnat : elle donne seulement la grille de départ de janvier." : "") + ' <a href="#" class="lien-regles" data-regles="gp">Règles</a></p>' +
-    (et.m ? '<button class="btn ghost gp-carte" type="button" id="gp-carte">📸 Carte postale · ' + esc(moisLong(et.k)) + "</button>" : "");
+    (et.m ? '<button class="btn ghost gp-carte" type="button" id="gp-carte">📸 Carte postale · ' + esc(moisLong(et.k)) + "</button>" : "") +
+    (!demo && typeof htmlBandeauCartePostale === "function" ? htmlBandeauCartePostale(kGP) : "");   // 📸 (Théo, 10/12/2026) la photo gagnante du concours du mois : un petit bandeau tout en bas (js/photo.js)
 }
 /** V16 · ambiance animée du circuit à thème : un calque de particules (lucioles, neige, pluie néon, pétales, brume…) */
 function fxCircuit(fx) {

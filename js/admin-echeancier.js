@@ -17,7 +17,8 @@ const ECH_ETATS = {
   votenoel:       ["oui",       "oui",       "ok",   "captures validées le 09/12"],
   fouille:        ["oui",       "oui",       "ok"],
   enquete:        ["oui",       "oui",       "ok"],
-  annonce20:      ["oui",       "à valider", "ok",   "chaque 20 en 2027 : en attente de ton OK (captures)"],
+  photo27:        ["oui",       "oui",       "ok",   "captures validées le 11/12, chaque 8 en 2027"],
+  annonce20:      ["oui",       "oui",       "ok",   "captures validées le 11/12, chaque 20 en 2027"],
   manche:         ["oui",       "oui",       "ok"],
   saison27:       ["oui",       "oui",       "ok"],
   gj2027:         ["oui",       "oui",       "ok"],
@@ -40,9 +41,9 @@ const ECH_CHANTIERS = [
   //  état        validé       icône  intitulé                                   petite note                                       clé                 séances  quand (avant 1er janvier « noel » | « 2027 » | « plus tard »)
   ["en cours", "à valider", "💻", "Finir et publier les corrections ordinateur", "fluidité, grand écran, molette, clavier", "ch-jeux-ordi", 1, "noel"],
   ["en cours", "à valider", "🎄", "Corriger ce que la répétition générale trouve", "l'appli rejouée du 20/12 au 7/1, page de captures", "ch-repetition", 1, "noel"],
-  ["en cours", "à valider", "📸", "Concours photo chaque 8 du mois (+2) et carte postale en bas de la Bourse", "décidé le 10/12/2026", "ch-photo-mois", 2, "noel"],
-  ["fait",     "à valider", "📣", "Annonce du 20 chaque mois, de janvier à novembre 2027 + liste 📣 Annonces + « vue par » admin", "11/12/2026 : 2 cartes (la Bourse, les jeux) ; toi seul la vois ; serveur V184", "ch-annonces", 2, "noel"],
-  ["en cours", "à valider", "🧭", "Course d'orientation les mois pairs, du 22 à la fin du mois", "peut glisser en janvier : la première est en février", "ch-ori-2027", 1, "noel"],
+  ["fait",     "à valider", "📸", "Concours photo chaque 8 du mois (+2) et carte postale en bas de la Bourse", "11/12/2026 : captures validées ; serveur V185", "ch-photo-mois", 2, "noel"],
+  ["fait",     "à valider", "📣", "Annonce du 20 chaque mois, de janvier à novembre 2027 + liste 📣 Annonces + « vue par » admin", "11/12/2026 : 2 cartes (la Bourse, les jeux), captures validées ; serveur V184", "ch-annonces", 2, "noel"],
+  ["fait",     "à valider", "🧭", "Course d'orientation les mois pairs, du 22 à la fin du mois", "11/12/2026 : une seule tentative, captures validées ; serveur V186", "ch-ori-2027", 1, "noel"],
   ["à faire",  "à valider", "🎬", "Vidéo « un mois type » 2027 (avec teasing des jeux)", "à envoyer vers le 28/12", "ch-video-mois", 2, "noel"],
   ["à faire",  "à valider", "🎞️", "Diapo du 1er janvier",                    "", "ch-diapo", 1, "noel"],
   ["à faire",  "à valider", "🎮", "Ton check-up des grands jeux 2027",        "et les réglages qui en sortent", "ch-checkup-jeux", 2, "noel"],
@@ -118,6 +119,8 @@ function echEvenements() {
   }
   // 📣 l'annonce du 20 : le 20/12/2026 dans la case du 20 de l'Avent ; puis chaque 20 de janvier à novembre 2027, dans l'appli (Théo, 10/12/2026 ; js/35-annonces.js) ;
   // 🏁 le dernier jour : la fin de la manche (la course se découvre le lendemain)
+  // 📸 le concours photo du mois (Théo, 10/12/2026) : le 8, de janvier à novembre 2027 (pas en décembre : l'Avent des Failles) ; jamais le thème ici
+  for (let k = 202701; k <= 202711; k++) add(k * 100 + 8, "📸", "Concours photo de " + echMoisDe(k * 100 + 1) + " (photos du 8 au 15, vote dès le 16)", "photo27", { fin: echDernier(k), jour: true });
   for (let k = 202612; k <= 202712; k = echSuivant(k)) {
     if (k <= 202711) add(k * 100 + 20, "📣", "Annonce de " + echMoisDe(echSuivant(k) * 100 + 1) + (k === 202612 ? " (case du 20 de l'Avent)" : ""), "annonce20", { jour: true });
     add(echDernier(k), "🏁", k === 202712 ? "Finale de la saison 2027 : dernier jour de la dernière manche" : "Fin de la manche de " + echMoisDe(k * 100 + 1) + " (la course se découvre le lendemain)", "manche", { jour: true });
@@ -244,7 +247,7 @@ function echLigne(x, auj, blk, prochain) {
 const ECH_FILTRES = [["tout", "Tout", () => true], ["valider", "👍 À valider", e => e[1] === "à valider"], ["faire", "🔨 À faire/en cours", e => e[0] !== "oui"], ["bug", "🐞 Bug", e => e[2] === "bug"]];
 let ECH_VUE = { f: "tout" };
 /** 🚧 les chantiers : ce qui n'est pas encore validé (ou a un bug, ou n'est pas testé) ; [] quand tout est validé */
-const ECH_NOMS = { avent26: ["🎄", "Calendrier de l'Avent 2026"], votenoel: ["🗳️", "Vote du jeu de Noël"], fouille: ["🗝️", "Fouilles du trésor"], enquete: ["🔎", "Enquêtes de la carte"],
+const ECH_NOMS = { avent26: ["🎄", "Calendrier de l'Avent 2026"], votenoel: ["🗳️", "Vote du jeu de Noël"], fouille: ["🗝️", "Fouilles du trésor"], enquete: ["🔎", "Enquêtes de la carte"], photo27: ["📸", "Concours photo du mois"],
   annonce20: ["📣", "Annonce du 20"], manche: ["🏁", "Fins de manche"], saison27: ["🎆", "Saison 2027"], gj2027: ["🎮", "Grands jeux 2027"], pj2027: ["🎲", "Petits jeux 2027"],
   ticket: ["🎫", "Ticket d'or"], failles: ["🌀", "Guerre des Failles"], fleau: ["💀", "Le Fléau"], roifailles: ["👑", "Roi des Failles"], coffre: ["🗝️", "Chasse au coffre"],
   awards27: ["🏆", "Versus Awards 2027"], va27: ["🌀", "Vote des Failles"], bascule2028: ["🗺️", "Bascule en 2028"], cartes2028: ["🗺️", "Cartes 2028"], cartes2029: ["🗺️", "Cartes 2029"], cartes2030: ["🗺️", "Cartes 2030"] };

@@ -1816,7 +1816,7 @@ async function cartePostale(y, et) {
   const cl = Object.keys(m.cumul).sort((a, b) => m.cumul[b] - m.cumul[a]);
   { const t = "Championnat : " + cl.map((n, i) => (i + 1) + ". " + n + " " + m.cumul[n]).join("   "); g.font = "600 32px Saira, sans-serif"; const lw = g.measureText(t).width, tz = lw > W - 90 ? Math.floor(32 * (W - 90) / lw) : 32;   // v16.27 : rétrécit si trop long (5 pilotes)
     txt(t, W / 2, 1200, tz, 600, "#EDF0F4", "center"); }
-  txt("theoperion.github.io/00_VS_Portefeuille", W / 2, 1290, 26, 500, "#7A8391", "center");
+  txt("to9800.github.io/00_VS_Portefeuille", W / 2, 1290, 26, 500, "#7A8391", "center");
   const blob = await new Promise(res => cv.toBlob(res, "image/png")); if (!blob) { toast("Image impossible à créer."); return; }
   const nomF = "versus-" + m.k + ".png", fichier = window.File ? new File([blob], nomF, { type: "image/png" }) : null;
   try { if (fichier && navigator.canShare && navigator.canShare({ files: [fichier] })) { await navigator.share({ files: [fichier], title: "Versus · " + moisLong(m.k) }); return; } } catch (e) { if (e && e.name === "AbortError") return; }

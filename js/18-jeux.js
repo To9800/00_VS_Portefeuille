@@ -151,9 +151,12 @@ function jxHtmlJouer() {
   try {
     const j = jxJour(), mois = Math.floor(j / 100), F = jxFouilleDe(mois), sim = jxSimAdmin();
     let h = (typeof fpeHtml === "function" ? fpeHtml() : "") + (sim ? jxHtmlGrandSim(mois) + jxHtmlPetitSim() : "");   // 🌀 décembre 2027 : la carte des Failles en haut, à la place du grand jeu (js/34-failles-entree.js ; rien tant que FA_JOUEURS est false)
+    if (typeof photoCarte2027 === "function") h += photoCarte2027(mois, j);   // 📸 le concours photo du mois (10/12/2026 : du 8 au 15, vote dès le 16 ; js/photo.js)
     if (F && (sim || (typeof tresorsOuverts === "function" && tresorsOuverts()))) h += jxHtmlFouille(F, j);
     if (typeof coffreCarteJeux === "function") h += coffreCarteJeux(j);   // 🏆 le coffre de la Coupe (décembre 2027, js/28-coffre.js), juste sous la fouille
     if (typeof enqCarte2027 === "function" && mois >= 202701 && mois <= 202712) { h += enqCarte2027(mois, j); if (!sim && j >= mois * 100 + 16 && typeof enqCharger === "function") enqCharger(); }   // 🔎 l'enquête du mois (du 16 au dernier jour)
+    if (typeof ori27Carte === "function") { const c = ori27Carte(mois, j); h += c; if (c && !sim) ori27Charger(); }   // 🧭 la course d'orientation des mois pairs (du 22 au dernier jour, 10/12/2026)
+    if (!sim && typeof annHtmlListe === "function") h += annHtmlListe();   // 📣 (10/12/2026) les annonces du 20 déjà parues (js/35-annonces.js)
     if (jxApercuTout()) h += jxHtmlApercu();
     return h;
   } catch (e) { return ""; }
@@ -205,7 +208,9 @@ function jxHtmlApercu() {
       : li(G ? G[0] : "🎮", "🎮 Le grand jeu " + jxDuMois(m) + (G && G[3] ? " · " + esc(G[2]) : ""), du(1), apMJ ? bt('data-jxap-mj="' + m + '"', "▶ Aperçu") : "")) +
     (B ? li(B.ico, "🎲 Le petit jeu " + jxDuMois(m) + " · " + esc(B.nom), du(8), bt('data-jxap-sem="' + m + '-1"', "▶ Jouer")) : li("🎲", "🎲 Pas de petit jeu " + jxDuMois(m), "aucun n'est encore prévu ce mois-là", "")) +
     (F ? li("🗝️", "🗝️ La fouille " + jxDuMois(m), du(F.debut % 100), bt("data-jxap-tres", "🗝️ Bac à sable")) : "") +
-    li("🔎", "🔎 L'enquête " + jxDuMois(m), du(16) + " · exemple : 2 questions inventées", bt("data-jxap-enq", "▶ Exemple")) + "</ul></section>";
+    li("🔎", "🔎 L'enquête " + jxDuMois(m), du(16) + " · exemple : 2 questions inventées", bt("data-jxap-enq", "▶ Exemple")) +
+    (typeof ori27Def === "function" && ori27Def(m) ? li("🧭", "🧭 La course d'orientation " + jxDuMois(m), du(22) + " · aperçu : balises d'exemple, vue joueur au 22", bt('data-jxap-ori="' + m + '"', "▶ Voir")) : "") + "</ul></section>";   // 🧭 10/12/2026
+
 }
 /** redessine la zone (seulement si elle a changé) ; sel = le bouton à garder sous le doigt */
 function jxMajJouer(sel) {
@@ -229,7 +234,9 @@ function jxClicJouer(e) {
   const b = e.target.closest && e.target.closest("button"); if (!b) return; const d = b.dataset;
   if (d.jxfPiste !== undefined) { jxAllerFouille(); return; }   // 🗝️ la fouille se joue sur la piste, directement en 3D (Visite)
   if (d.jxenq !== undefined) { if (typeof enqOuvrir === "function") enqOuvrir(+d.jxenq); return; }   // 🔎 l'enquête du mois
+  if (d.jxori !== undefined) { if (typeof ori27Ouvrir === "function") ori27Ouvrir(+d.jxori); return; }   // 🧭 la course d'orientation du mois
   if (!apercuAutorise()) return;   // 🛠️ tout ce qui suit est réservé à l'admin (double sécurité)
+  if (d.jxapOri) { if (typeof allerDateSim === "function") allerDateSim(String(+d.jxapOri).replace(/(\d{4})(\d\d)/, "$1-$2-22")); return; }   // 🧭 vue joueur au 22 (balises d'exemple)
   if (d.jxapEnq !== undefined) { if (typeof enqExemple === "function") enqExemple(); return; }   // 🔎 l'exemple (questions inventées, rien n'est envoyé)
   if (d.jxSemap) { ouvrirSemaine(d.jxSemap, { apercu: true }); return; }
   if (d.jxapMois) { JX_AP.mois = +d.jxapMois; jxMajJouer('[data-jxap-mois="' + d.jxapMois + '"]'); return; }

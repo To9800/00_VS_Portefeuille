@@ -122,7 +122,7 @@ async function capture(p, chemin) { await p.evaluate(() => document.querySelecto
       const r = await p.evaluate(async () => { VIT_ONGLET = "succes"; ETAT.podium = "defis"; garder(); montrerVue("trophees"); rendreTrophees(); await new Promise(r => setTimeout(r, 600));
         const c = document.querySelector('#v-trophees [data-succes="decollage"]'); if (c) c.scrollIntoView({ block: "center" });
         return { etoile: !!(c && c.querySelector(".cc-etoile")), med: !!(c && c.querySelector(".sc-etoile")), couronne: !!(c && c.querySelector(".cc-couronne, .sc-couronne")), toutes: document.querySelectorAll("#v-trophees .cc-couronne").length }; });
-      ok(r.etoile && r.med && !r.couronne && !r.toutes, "⭐ carte exclusive (Kévin, 1er du succès Décollage) : l'étoile Rare, plus aucune couronne " + JSON.stringify(r) + tag);
+      ok(!r.etoile && r.med && !r.couronne && !r.toutes, "⭐ carte exclusive (Kévin, 1er du succès Décollage) : la petite étoile de la médaille seulement (plus de grande étoile qui dépasse, Théo 11/12), plus aucune couronne " + JSON.stringify(r) + tag);
       await p.waitForTimeout(300); await capture(p, cap("etoile-succes"));
       ok(!err.length, "0 erreur JS (étoile)" + tag + " " + JSON.stringify(err));
       await ctx.close(); }

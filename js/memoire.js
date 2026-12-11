@@ -13,12 +13,23 @@
    ============================================================ */
 const MEM_CLE = "versus.memSync";   // sur l'appareil : { b: {clé: valeur au serveur}, t: {clé: son heure}, i: déjà synchronisé une fois }
 const MEM_VU = /^versus\.(?:[A-Za-z0-9]*(?:Vu|Vue|Vus|Vues|Teaser|Bandeau|Masque|Bravo)(?:\.[\w.-]*)?|annonce\.[\w.-]+|annonceVue\.[\w.-]+|awAnnonce\.[\w.-]+|nouveaute\.[\w.-]+|bilanJeux\.[\w.-]+|piegeMois\.[\w.-]+|tresorVainqueur\.[\w.-]+|mjFin\.[\w.-]+|mjRev\.[\w.-]+|guideReleve\.[\w.-]+|releveOk\.[\w.-]+|aideVue\.[\w.-]+|astuce[\w.-]*|revele|chauffe1|chauffeFete|saison1|tuto1|deJanvier|bullePortrait|nvBulle|aideVisite|tresorAide|faRoiAnn|fafCer|annonceReprise30|confettis|moi\.recapVu)$/;
-const MEM_PREF = /^versus\.(?:theme|accent|anim|vibre|aides|aidesJeu|moi\.pref)$/;
+const MEM_PREF = /^versus\.(?:theme|accent|aides|aidesJeu|moi\.pref)$/;   // (relecture) animations et vibrations restent propres à chaque appareil (puissance, téléphone)
 const MEM_JAMAIS = /^versus\.(?:api|cle|cache|etat|vue|nom|memSync|mouchard|mesure|diag|adminOn|adm[A-Z]\w*|apercu\w*|\w*Apercu|dateSim|vueJoueur|vraiJoueur|verrous\w*|demNon|q3dAffichette|pleinSens|ordi\.[\w.]*|moi\.(?!pref$|recapVu$)[\w.]*)$/;
 /* les réglages de Moi qui voyagent (affichage seulement) : JAMAIS « proj » (objectif et versements en euros), ni les noms d'actifs épinglés */
 const MEM_MOI_CHAMPS = ["aides", "artDec", "mode", "moisMode", "patri", "patriDet", "per", "serie", "tri", "triInv", "triCache", "vueL", "heroFin", "pointLx", "pointPea", "rep", "idxCourbe", "ambOff", "millionReduit", "vest", "euroH"];
 const MEM_MAX_VAL = 2000, MEM_MAX_CLES = 400;
-function memType(k) { return MEM_JAMAIS.test(k) ? "" : MEM_PREF.test(k) ? "p" : MEM_VU.test(k) ? "v" : ""; }
+function memType(k) { return MEM_JAMAIS.test(k) ? "" : MEM_PREF.test(k) ? "p" : MEM_VU.test(k) && memDansFenetre(k) ? "v" : ""; }
+/** (relecture, horizon 2050) le mois écrit dans le nom d'une clé (aaaamm, ou une année seule) : [premier mois, dernier mois] ; null = clé sans date */
+function memMoisCle(k) {
+  const m = /(?:^|[^\d])(20\d\d)(0[1-9]|1[0-2])(?!\d)/.exec(k); if (m) { const v = +m[1] * 100 + +m[2]; return [v, v]; }
+  const a = /\.(20\d\d)(?=\.|$)/.exec(k); return a ? [+a[1] * 100 + 1, +a[1] * 100 + 12] : null;
+}
+/** ne voyagent que les « vu » sans date, ou des 3 derniers mois ; jamais un mois à venir (reste d'une simulation de l'admin) */
+function memDansFenetre(k) {
+  const m = memMoisCle(k); if (!m) return true;
+  const d = new Date(), cur = d.getFullYear() * 100 + d.getMonth() + 1, x = d.getFullYear() * 12 + d.getMonth() - 3, min = Math.floor(x / 12) * 100 + x % 12 + 1;
+  return m[0] <= cur && m[1] >= min;
+}
 /** la valeur telle qu'elle voyage (Moi : seulement les champs d'affichage) ; null = rien */
 function memVal(k, brut) {
   if (brut === null || brut === undefined) return null;
@@ -38,7 +49,8 @@ function memVuMax(a, b) {
   if (a !== "" && b !== "" && isFinite(na) && isFinite(nb)) return na >= nb ? a : b;
   try { const x = JSON.parse(a), y = JSON.parse(b);
     if (Array.isArray(x) && Array.isArray(y)) { const u = x.slice(); y.forEach(e => { if (!u.some(z => JSON.stringify(z) === JSON.stringify(e))) u.push(e); }); return JSON.stringify(u.slice(-300)); }
-    if (x && y && typeof x === "object" && typeof y === "object" && !Array.isArray(x) && !Array.isArray(y)) return JSON.stringify(Object.assign({}, x, y));
+    if (x && y && typeof x === "object" && typeof y === "object" && !Array.isArray(x) && !Array.isArray(y)) {   // objet : les deux (une liste par clé : les deux listes, ex. nvBulle)
+      const o = Object.assign({}, x, y); Object.keys(x).forEach(c => { if (Array.isArray(x[c]) && Array.isArray(y[c])) o[c] = JSON.parse(memVuMax(JSON.stringify(x[c]), JSON.stringify(y[c]))); }); return JSON.stringify(o); }
   } catch (e) { /* deux textes */ }
   return null;   // deux textes différents : la plus récente départage (appelant)
 }
@@ -49,7 +61,15 @@ function memFusion(a, b) {
   if (typ === "v") { const m = memVuMax(a[0], b[0]); return [m !== null ? m : ((+b[1] || 0) >= (+a[1] || 0) ? b[0] : a[0]), t, "v"]; }
   return (+b[1] || 0) >= (+a[1] || 0) ? [b[0], +b[1] || 0, "p"] : a;
 }
-function memEtat() { try { const o = JSON.parse(stock.get(MEM_CLE) || "{}"); return { b: o.b || {}, t: o.t || {}, i: !!o.i }; } catch (e) { return { b: {}, t: {}, i: false }; } }
+/** (relecture) l'état est rattaché au code : si le code de l'appareil change (autre joueur), on repart de zéro SANS envoyer ce que l'appareil
+    avait déjà (ses « vu » et réglages restent les siens, ils ne partent pas chez le nouveau joueur) ; seuls les changements faits ensuite partent */
+function memEmpreinte() { const c = String(stock.get(CLES.cle) || ""); let h = 7; for (let i = 0; i < c.length; i++) h = (h * 31 + c.charCodeAt(i)) % 1000000007; return String(h); }
+function memEtat() {
+  let o = {}; try { o = JSON.parse(stock.get(MEM_CLE) || "{}") || {}; } catch (e) { o = {}; }
+  const c = memEmpreinte();
+  if (o.c !== undefined && o.c !== c) { const s = { b: memLocal(), t: {}, i: false, c }; memGarder(s); return s; }   // autre code sur cet appareil
+  return { b: o.b || {}, t: o.t || {}, i: !!o.i, c };
+}
 function memGarder(s) { try { localStorage.setItem(MEM_CLE, JSON.stringify(s)); } catch (e) { /* plein : on réessaiera */ } }
 function memActif() { try { return !simulation() && !!stock.get(CLES.cle) && !!apiUrl(); } catch (e) { return false; } }
 /** écrit sur l'appareil ce que le serveur sait de plus (appelé AVANT tout affichage, dès la réponse de la grande question) ; renvoie les clés changées */
@@ -62,7 +82,11 @@ function memAppliquer(srv) {
     // ce que l'appareil a de son côté : déjà au serveur (son heure), une modif pas encore envoyée (maintenant),
     // ou un réglage d'AVANT la mémoire partagée (heure 0 : il ne l'emporte jamais sur le serveur)
     const ici = l === undefined ? null : [l, l === s.b[k] ? (s.t[k] || 0) : (s.i ? Date.now() : 0), typ];
+    // (relecture) première synchronisation de CET appareil : un réglage déjà choisi ici n'est jamais écrasé (le serveur ne remplit que le vide) ;
+    // on le note « comme au serveur » pour qu'il ne parte pas imposer son choix aux autres appareils ; ensuite, le dernier changé gagne
+    if (typ === "p" && !s.i && l !== undefined && l !== e[0]) { s.b[k] = l; s.t[k] = Math.max(Date.now(), +e[1] || 0); return; }
     const f = ici ? memFusion(ici, [e[0], +e[1] || 0, typ]) : [e[0], +e[1] || 0, typ];
+    if (typ === "p" && l !== undefined && l === s.b[k] && f[0] === l) return;   // réglage gardé ici, plus récent que celui du serveur : rien à renvoyer
     if (f[0] !== l && f[0] !== null && f[0] !== undefined) {
       try {
         if (k === "versus.moi.pref") { const cur = JSON.parse(localStorage.getItem(k) || "{}") || {}, neu = Object.assign(cur, JSON.parse(f[0])); localStorage.setItem(k, JSON.stringify(neu)); try { if (window.Moi && window.Moi.prefDepuis) window.Moi.prefDepuis(JSON.parse(f[0])); } catch (er) { /* Moi pas chargé */ } }
@@ -97,7 +121,9 @@ async function memEchanger(forcer) {
     const j = await envoyerApi(apiUrl(), { action: "memoire", cle: stock.get(CLES.cle), changements: ch }, 20000);
     if (j && j.ok && j.memoire) {
       memAppliquer(j.memoire);
-      const s = memEtat(); s.i = true; memGarder(s); MEM_DEJA = true; MEM_ECHECS = 0;
+      const s = memEtat(); s.i = true;
+      Object.keys(ch).forEach(k => { if (!(k in j.memoire)) { s.b[k] = ch[k][0]; s.t[k] = ch[k][1]; } });   // (relecture) refusée ou déjà partie du serveur (place) : on ne la renvoie pas en boucle
+      memGarder(s); MEM_DEJA = true; MEM_ECHECS = 0;
     } else if (j && j.ok === false && j.erreur === "format") MEM_ECHECS = 3;   // ancien serveur : on n'insiste pas pendant cette visite
     else MEM_ECHECS++;
   } catch (e) { MEM_ECHECS++; }   // réseau : on réessaiera au prochain tour

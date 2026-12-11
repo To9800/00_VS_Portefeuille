@@ -68,6 +68,8 @@ const deborde = () => [...document.querySelectorAll(".av-case *, .enq-pill")].fi
 const corpsCase = () => { const c = document.querySelector(".av-case"); return c ? c.innerText : ""; };
 (async () => {
   const ko = [], ok = (c, t) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t); };
+  /** ⏩ attend que le panneau montre ce texte (décompte de 3 s ; le minuteur part à la réponse du serveur, l'heure exacte varie avec la charge de la 3D) */
+  const attendreJeu = (p, re, ms) => p.waitForFunction(src => { const j = document.querySelector(".enq-jeu"); return !!j && new RegExp(src).test(j.innerText); }, re.source, { timeout: ms || 6000, polling: 50 }).then(() => true, () => false);
   // 0 · 🔒 les vraies questions et réponses ne sont nulle part dans l'appli (dépôt public) ; on lit le serveur sans rien afficher
   { let vraies = []; try { const ctx = {}; vm.runInNewContext(fs.readFileSync(path.join(S, "versus/Enquete.js"), "utf8") + "\n;this.L = VS_ENQUETES;", ctx);
       ctx.L.forEach(E => E.questions.forEach(Q => { vraies.push(Q.q); Q.choix.filter(c => c.length >= 14).forEach(c => vraies.push(c)); })); } catch (e) { vraies = null; }
@@ -85,14 +87,17 @@ const corpsCase = () => { const c = document.querySelector(".av-case"); return c
   { const o = { quand: "2026-12-22T09:00:00", session: JOUEUR, ouvertes: [21], inactive: true }, { ctx, p, err } = await page(b, o);
     await p.evaluate(() => chargerAvent(true)); await p.waitForTimeout(600);
     await p.evaluate(() => ouvrirAvent()); await p.waitForTimeout(400); await p.click('.av-c[data-av="22"]'); await p.waitForTimeout(1600);
+    await p.waitForFunction(() => /blague des rennes|enquête/i.test((document.querySelector(".av-case") || {}).innerText || ""), null, { timeout: 8000 }).catch(() => { });   // la case se remplit (lent sous charge)
     const t = await p.evaluate(corpsCase);
-    ok(/blague des rennes/i.test(t) && !/enquête/i.test(t) && !o.enq.envois.length, "case 22 pas encore validée : le joueur voit toujours la blague des rennes, rien n'est demandé à l'enquête");
+    // (seule une lecture « etat » peut partir, 5 s après l'ouverture, pour retrouver une question en cours : js/24-enquete.js ; elle ne lance rien et ne donne aucune question)
+    ok(/blague des rennes/i.test(t) && !/enquête/i.test(t) && !o.enq.envois.some(c => c.op !== "etat"), "case 22 pas encore validée : le joueur voit toujours la blague des rennes, rien n'est lancé à l'enquête (au plus une lecture d'état) " + JSON.stringify({ t: t.slice(0, 60), envois: o.enq.envois.map(c => c.op) }));
     ok(!err.length, "0 erreur JS " + JSON.stringify(err)); await ctx.close(); }
   for (const q of ["2026-12-12T09:00:00", "2026-12-22T09:00:00"]) { const o = { quand: q, session: ADMIN, admin: true, ouvertes: [21], inactive: true }, { ctx, p, err } = await page(b, o);
     await p.evaluate(() => chargerAvent(true)); await p.waitForTimeout(600);
-    await p.evaluate(() => { if (!caseOuvrable(22)) AVENT_APERCU = true; ouvrirCaseAvent(22); }); await p.waitForTimeout(1400);   // avant le 22 : l'aperçu admin de l'Avent
+    await p.evaluate(() => { if (!caseOuvrable(22)) AVENT_APERCU = true; ouvrirCaseAvent(22); });   // avant le 22 : l'aperçu admin de l'Avent
+    await p.waitForFunction(() => /Lancer/.test((document.querySelector(".av-case") || {}).innerText || ""), null, { timeout: 8000 }).catch(() => { });   // la case se remplit (plus ou moins vite sous charge)
     let t = await p.evaluate(corpsCase);
-    const avant = t; if (/Lancer/.test(t)) { await p.click("[data-enq-go]"); await p.waitForTimeout(1500); t = await p.evaluate(() => (document.querySelector(".enq-jeu") || {}).innerText || ""); }
+    const avant = t; if (/Lancer/.test(t)) { await p.click("[data-enq-go]"); await attendreJeu(p, /inventée/, 8000); await p.waitForTimeout(300); t = await p.evaluate(() => (document.querySelector(".enq-jeu") || {}).innerText || ""); }
     ok(/Enquête de Noël/i.test(avant) && /inventée/.test(t) && !/Question de test/.test(t) && !o.enq.envois.some(c => c.op === "debut" || c.op === "repondre"), q.slice(0, 10) + " · admin, case pas encore validée : la nouvelle case avec l'EXEMPLE inventé seulement, jamais les vraies questions");
     if (q.startsWith("2026-12-12")) await p.screenshot({ path: DOSSIER + "/0-admin-exemple-case22.png" });
     ok(!err.length, q.slice(0, 10) + " · 0 erreur JS " + JSON.stringify(err)); await ctx.close(); }
@@ -100,6 +105,9 @@ const corpsCase = () => { const c = document.querySelector(".av-case"); return c
   const jeu = () => { const j = document.querySelector(".enq-jeu"); return j ? { t: j.innerText, plein: !!j.closest(".gp-plein"), ch: j.querySelectorAll(".enq-ch .btn").length, pause: !!j.querySelector("[data-enq-pause]"), suite: !!j.querySelector("[data-enq-suite]"), x: !!j.querySelector(".av-x, .gpp-x") } : null; };
   const repondre = async (p, i) => { await p.click('.enq-jeu [data-enq-c$=",' + i + '"]'); await p.waitForTimeout(100); await p.click(".enq-jeu [data-enq-ok]"); await p.waitForTimeout(600); };
   const fermerAnnonces = p => p.evaluate(() => document.querySelectorAll(".revel, .tuto").forEach(x => x.remove()));
+  /** l'affichette « Ce mois-ci » (js/5-plateau.js, ouvrirPiegeDuMois) s'ouvre toute seule, un peu après l'ouverture de l'appli (le 1er écran d'un mois) :
+   *  on la guette ~2,5 s et on la ferme par son bouton « Compris 🏁 » avant de toucher quoi que ce soit (sinon elle prend le clic) */
+  const fermerAffichette = async p => { for (let i = 0; i < 10; i++) { const b = await p.$('.tuto[aria-label="Ce mois-ci"] [data-pg="ok"]'); if (b) { await b.click().catch(() => { }); await p.waitForTimeout(600); } else await p.waitForTimeout(250); } await fermerAnnonces(p); };
   for (const sombre of [false, true]) {
     const tag = sombre ? " (sombre)" : " (clair)", sfx = sombre ? "-sombre" : "", o = { quand: "2026-12-22T09:00:00", session: JOUEUR, sombre, ouvertes: [21] };
     const { ctx, p, err } = await page(b, o);
@@ -116,6 +124,7 @@ const corpsCase = () => { const c = document.querySelector(".av-case"); return c
     await p.click('.une-conf [data-uc="non"]'); await p.waitForTimeout(400);
     ok(!o.enq.envois.some(c => c.op === "debut") && !(await p.evaluate(() => !!document.querySelector(".une-conf"))), "22/12 · « Plus tard » : rien n'est lancé" + tag);
     await p.click("[data-enq-go]"); await p.waitForTimeout(400); await p.click('.une-conf [data-uc="oui"]'); await p.waitForTimeout(1500); await fermerAnnonces(p);
+    await p.waitForFunction(() => { const j = document.querySelector(".enq-jeu"); return !!j && !!j.closest(".gp-plein") && /Question 1\//.test(j.innerText); }, null, { timeout: 10000 }).catch(() => { }); await fermerAnnonces(p);   // la carte 3D met plus ou moins de temps à s'ouvrir
     let j1 = await p.evaluate(jeu);
     const n1 = await p.evaluate(() => ({ cas: !!document.querySelector(".av-case"), qs: (document.body.innerText.match(/Question de test n° \d/g) || []), gp2d: ETAT.gp2d, v3: ETAT.gpVue3, plein: !!document.querySelector(".gp-plein") }));
     ok(j1 && /Question 1\/5/.test(j1.t) && j1.ch === 5 && !j1.pause && !j1.suite && !n1.cas && n1.qs.join() === "Question de test n° 1" && n1.gp2d === "0" && n1.v3 === "visite",
@@ -125,18 +134,19 @@ const corpsCase = () => { const c = document.querySelector(".av-case"); return c
     await p.screenshot({ path: DOSSIER + "/2-question-3d" + sfx + ".png" });
     await p.click('.enq-jeu [data-enq-c="0,2"]'); await p.waitForTimeout(100);
     ok(!o.enq.envois.some(c => c.op === "repondre"), "un toucher sur un choix ne l'envoie pas encore (il faut valider)" + tag);
-    await p.click('.enq-jeu [data-enq-c="0,0"]'); await p.click(".enq-jeu [data-enq-ok]"); await p.waitForTimeout(600);
+    await p.click('.enq-jeu [data-enq-c="0,0"]'); await p.click(".enq-jeu [data-enq-ok]"); await attendreJeu(p, /Réponse enregistrée · 1\/5/, 3000);
     const j2 = await p.evaluate(jeu);
     ok(j2 && /Réponse enregistrée · 1\/5/.test(j2.t) && /Question 2 dans 3/.test(j2.t) && j2.pause && !j2.suite && !j2.ch && !/Question de test/.test(j2.t), "réponse validée : « Question 2 dans 3… » avec « ⏸️ Pause », aucune question visible " + JSON.stringify(j2 && j2.t.slice(0, 80)) + tag);
     await p.screenshot({ path: DOSSIER + "/3-entre-deux-pause" + sfx + ".png" });
     const avantPause = o.enq.envois.length;
-    await p.waitForTimeout(1000); const j2b = await p.evaluate(jeu);
-    ok(j2b && /Question 2 dans 2/.test(j2b.t), "le décompte avance (3… 2…)" + tag);
+    // le décompte avance d'un cran par seconde : on attend « 2… » (au plus 2,5 s), sans jamais voir la question 2 avant
+    const t2 = Date.now(), vu2 = await attendreJeu(p, /Question 2 dans 2/, 2500), dt2 = Date.now() - t2, j2b = await p.evaluate(jeu);
+    ok(vu2 && j2b && /Question 2 dans 2/.test(j2b.t) && !j2b.ch && j2b.pause, "le décompte avance (3… 2…), la question 2 n'est pas encore là (" + dt2 + " ms d'attente)" + tag);
     ok(!o.enq.D.Clément.q[1], "pendant le décompte, aucun chrono : la question 2 n'est pas encore partie du serveur" + tag);
-    await p.click(".enq-jeu [data-enq-pause]"); await p.waitForTimeout(3500);
+    const pauseTouchee = await p.evaluate(() => { const x = document.querySelector(".enq-jeu [data-enq-pause]"); if (x) x.click(); return !!x; }); await p.waitForTimeout(3500);   // le panneau se redessine chaque seconde : on touche le bouton dans la page (un clic Playwright le voit « instable »)
     const pz = await p.evaluate(() => ({ jeu: !!document.querySelector(".enq-jeu"), pill: (document.querySelector(".enq-pill") || {}).textContent || "" }));
-    ok(!pz.jeu && /en pause · 1\/5/.test(pz.pill) && o.enq.envois.length === avantPause, "⏸️ Pause pendant le décompte : il s'arrête (rien après 3,5 s), la pastille « en pause » reste, rien n'est demandé au serveur" + tag);
-    await p.click(".enq-pill"); await p.waitForTimeout(1500); await fermerAnnonces(p);
+    ok(pauseTouchee && !pz.jeu && /en pause · 1\/5/.test(pz.pill) && o.enq.envois.length === avantPause, "⏸️ Pause pendant le décompte : il s'arrête (rien après 3,5 s), la pastille « en pause » reste, rien n'est demandé au serveur" + tag);
+    await p.click(".enq-pill"); await attendreJeu(p, /Question 2\/5/, 8000); await fermerAnnonces(p);
     const j3 = await p.evaluate(jeu);
     ok(j3 && /Question 2\/5/.test(j3.t) && j3.ch === 5 && !j3.pause, "Reprendre : la question 2 s'affiche (son chrono part au serveur)" + tag);
     // l'appli fermée en pleine question 2, puis rouverte : on retrouve la même question
@@ -144,11 +154,12 @@ const corpsCase = () => { const c = document.querySelector(".av-case"); return c
     await p.waitForFunction(() => !!document.querySelector(".enq-pill"), null, { timeout: 15000 }).catch(() => { });
     const pr = await p.evaluate(() => (document.querySelector(".enq-pill") || {}).textContent || "");
     ok(/Question 2 en cours/.test(pr), "appli fermée en pleine question 2 puis rouverte : « Question 2 en cours · Reprendre » " + JSON.stringify(pr) + tag);
-    const dq = o.enq.D.Clément.q[1]; await p.click(".enq-pill"); await p.waitForTimeout(1500); await fermerAnnonces(p);
+    const dq = o.enq.D.Clément.q[1]; await p.click(".enq-pill"); await attendreJeu(p, /Question 2\/5/, 8000); await fermerAnnonces(p);
     const j4 = await p.evaluate(jeu);
     ok(j4 && /Question 2\/5/.test(j4.t) && o.enq.D.Clément.q[1] === dq && !o.enq.D.Clément.q[2], "on retrouve la même question 2, sans relancer son chrono ni ouvrir la 3" + tag);
     await repondre(p, 1);
-    for (let k = 2; k < 5; k++) { await p.waitForTimeout(3700); const jj = await p.evaluate(jeu);
+    for (let k = 2; k < 5; k++) { const t0 = Date.now(); await attendreJeu(p, new RegExp("Question " + (k + 1) + "/5"), 7000); const attente = Date.now() - t0 + 600, jj = await p.evaluate(jeu);   // + 600 ms : l'attente déjà faite dans repondre()
+      if (jj && attente < 2400) ok(false, "question " + (k + 1) + " : arrivée trop tôt (" + attente + " ms, décompte de 3 s)" + tag);
       if (!(jj && new RegExp("Question " + (k + 1) + "/5").test(jj.t) && !jj.pause)) ok(false, "question " + (k + 1) + " seule après le décompte de 3 s " + JSON.stringify(jj) + tag);
       else if (k === 2) ok(true, "sans rien toucher, la question suivante s'affiche seule au bout de 3 s" + tag);
       await repondre(p, k === 3 ? 0 : k); }
@@ -221,7 +232,7 @@ const corpsCase = () => { const c = document.querySelector(".av-case"); return c
     ok(j2 && new RegExp("Réponse enregistrée · 1/" + nq).test(j2.t) && /Question 2 dans/.test(j2.t) && j2.pause, "après la réponse depuis la barre : le décompte et « ⏸️ Pause » (pause seulement entre deux questions)" + tag);
     { const n = await p.evaluate(net); ok(n && !n.net && n.barre && n.x, "🧹 entre deux questions : la barre du haut et son ✕ reviennent " + JSON.stringify(n) + tag); }
     if (nom === "paysage") await p.screenshot({ path: DOSSIER_N + "/enquete-paysage-entre-deux" + sfx + ".png" });
-    await p.waitForTimeout(3700); await fermerAnnonces(p);
+    await attendreJeu(p, new RegExp("Q2/" + nq), 7000); await p.waitForTimeout(200); await fermerAnnonces(p);   // fin du décompte de 3 s (plus ou moins vite sous charge)
     g = await p.evaluate(geo);
     ok(g && g.plie && new RegExp("Q2/" + nq).test(g.t2) && g.lettres === "ABCDE" && /✓ Valider/.test(g.t2) && !/Valider [A-E]/.test(g.t2), "la question 2 arrive seule, toujours repliée (l'état est gardé), aucun choix présélectionné " + JSON.stringify(g && g.t2.replace(/\n/g, " ")) + tag);
     ok(!(await p.evaluate(() => !!document.querySelector(".enq-jeu [data-enq-pause]"))), "pendant la question, aucune pause possible (même repliée)" + tag);
@@ -248,7 +259,7 @@ const corpsCase = () => { const c = document.querySelector(".av-case"); return c
     ok(j1 && /Question 1\/2/.test(j1.t) && /inventée/.test(j1.t) && !j1.pause, "exemple : la question 1 inventée, sur la carte, sans pause" + tag);
     await repondre(p, 1);
     const j2 = await p.evaluate(jeu); ok(j2 && j2.pause && /Question 2 dans 3/.test(j2.t), "exemple : entre deux questions, décompte et « Pause »" + tag);
-    await p.waitForTimeout(3700); await repondre(p, 0); await p.waitForTimeout(800);
+    await attendreJeu(p, /Question 2\/2/, 7000); await repondre(p, 0); await p.waitForTimeout(800);
     const f = await p.evaluate(() => ({ ok: document.querySelectorAll(".enq-cor li.ok").length, ko: document.querySelectorAll(".enq-cor li.ko").length, rec: recordsAvent().enquete }));
     ok(f.ok === 1 && f.ko === 1 && f.rec === undefined, "exemple : la correction ✅/❌, rien dans les records " + JSON.stringify(f) + tag);
     ok(!o.enq.envois.some(c => c.op === "debut" || c.op === "repondre"), "exemple : rien n'est envoyé au serveur" + tag);
@@ -265,11 +276,11 @@ const corpsCase = () => { const c = document.querySelector(".av-case"); return c
     const r = await p.evaluate(() => { const s = [...document.querySelectorAll(".jxf")].find(x => /enquête/i.test(x.textContent)); return s ? { t: s.textContent, b: !!s.querySelector("[data-jxenq]") } : null; });
     ok(r && (ouvert ? r.b && !/🔒/.test(r.t) : /🔒 ouvre le 16/.test(r.t) && !r.b), q.slice(0, 10) + " · carte « 🔎 L'enquête du mois » " + (ouvert ? "ouverte, bouton « Enquêter »" : "verrouillée jusqu'au 16") + " " + JSON.stringify(r && r.t.slice(0, 160)));
     ok(r && /3 questions sur la carte 3D du mois/.test(r.t) && !/5 questions/.test(r.t) && (!ouvert || /3 questions t'attendent/.test(r.t)), q.slice(0, 10) + " · 🔢 la carte 2027 annonce 3 questions (jamais 5) " + JSON.stringify(r && r.t.slice(0, 200)));
-    if (ouvert && r && r.b) { await p.click("[data-jxenq]"); await p.waitForTimeout(500); const t = await p.evaluate(corpsCase); ok(/Lancer l'enquête/.test(t) && !/Question de test/.test(t), "2027 · la fenêtre de l'enquête s'ouvre sur la règle et « Lancer »");
+    if (ouvert && r && r.b) { await fermerAffichette(p); await p.click("[data-jxenq]"); await p.waitForTimeout(500); const t = await p.evaluate(corpsCase); ok(/Lancer l'enquête/.test(t) && !/Question de test/.test(t), "2027 · la fenêtre de l'enquête s'ouvre sur la règle et « Lancer »");
       ok(/3 questions sur des détails de la carte 3D/.test(t) && !/5 questions/.test(t), "2027 · 🔢 la règle de la fenêtre dit « 3 questions »");
       await p.screenshot({ path: DOSSIER + "/2027-fenetre-3-questions.png" });
       await p.click("[data-enq-go]"); await p.waitForTimeout(400); const c = await p.$('.une-conf [data-uc="oui"]'); if (c) { await c.click(); } await p.waitForTimeout(1800); await fermerAnnonces(p);
-      for (let k = 0; k < 3; k++) { const jj = await p.evaluate(jeu); if (!(jj && /Question \d\/3/.test(jj.t))) { ok(false, "2027 · question " + (k + 1) + "/3 attendue " + JSON.stringify(jj && jj.t.slice(0, 80))); break; } await repondre(p, k); if (k < 2) await p.waitForTimeout(3700); }
+      for (let k = 0; k < 3; k++) { const jj = await p.evaluate(jeu); if (!(jj && /Question \d\/3/.test(jj.t))) { ok(false, "2027 · question " + (k + 1) + "/3 attendue " + JSON.stringify(jj && jj.t.slice(0, 80))); break; } await repondre(p, k); if (k < 2) await attendreJeu(p, new RegExp("Question " + (k + 2) + "/3"), 7000); }
       await p.waitForTimeout(1200);
       const f = await p.evaluate(() => ({ ok: document.querySelectorAll(".enq-cor li.ok").length, ko: document.querySelectorAll(".enq-cor li.ko").length, t: (document.querySelector(".av-case") || {}).innerText || "" }));
       ok(f.ok + f.ko === 3 && /3\/3/.test(f.t) && !/\/5/.test(f.t) && o.enq.envois.filter(c => c.op === "repondre").length === 3, "2027 · après 3 réponses c'est fini : correction de 3 questions, « 3/3 », jamais « /5 » " + JSON.stringify({ ok: f.ok, ko: f.ko }));

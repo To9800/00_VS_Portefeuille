@@ -2,7 +2,8 @@
    📬 LA FILE DU 1er (Théo, 08/12/2026) · à partir du 1/1/2027
    Le 1er de chaque mois, plusieurs fenêtres s'empilaient dès l'ouverture (cérémonies du mois passé, affichette, cartes révélées, trophées…).
    Décision de Théo : UNE FILE D'ATTENTE, jamais deux fenêtres en même temps, dans cet ordre :
-     (22-25) le 1/1/2027 seulement : les écrans de Noël (résultats du vote de Noël, plaque dorée du trésor de Noël) ; la fête du tour de chauffe est supprimée (Théo, 08/12)
+     (22-25) le 1/1/2027 seulement : l'écran de Noël (plaque dorée du trésor de Noël) ; la fête du tour de chauffe est supprimée (Théo, 08/12) ; plus de fenêtre
+             des résultats du vote de Noël depuis la v22.85 (Théo, 10/12) : ils restent dans le bandeau de 🎮 Jeux › Jouer (jusqu'au 7/1) et dans 📊 Stats
      (30)    « 🎮 Le bilan des jeux de <mois passé> » : UN écran qui remplace les cérémonies séparées du mois passé (grand jeu, petit jeu, fouille + Flair,
              enquête, ta place au classement 🎮) ; chaque bloc a « Voir » (l'ancienne cérémonie détaillée, ou le détail des points) ; jamais un montant.
      (35-45) la révélation de la saison (1/1 : nouvelles règles + 12 circuits), puis l'affichette du nouveau mois (thème) et le grand jeu qui s'ouvre

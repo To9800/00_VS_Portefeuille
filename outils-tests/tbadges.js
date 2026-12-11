@@ -54,7 +54,7 @@ const deborde = () => [...document.querySelectorAll("#v-trophees *")].filter(x =
       const tL = await lire("legendes"), dL = deb();
       const tT = await lire("titres"), dT = deb(), cour = id => { const c = v.querySelector('.cour[data-cour="' + id + '"] .cour-q b'); return c ? c.textContent : null; };
       const t = [tM, tS, tG, tL, tT].join("\n");
-      return { onglets: v.querySelectorAll(".vit-tabs [data-vit]").length, t, defis: /Chasseur d'indice|Six de rang|Métronome du|\bDéfis\b/.test(t), nSec, secretMuet: /secret (facile|difficile|intermédiaire|légendaire)|Secret caché/i.test(tS),
+      return { onglets: [...v.querySelectorAll(".vit-tabs [data-vit]")].map(x => x.dataset.vit).filter(x => x !== "titres").join(","), t, defis: /Chasseur d'indice|Six de rang|Métronome du|\bDéfis\b/.test(t), nSec, secretMuet: /secret (facile|difficile|intermédiaire|légendaire)|Secret caché/i.test(tS),
         decTxt: dec ? dec.innerText : "", gantNico, gantCalc: etatGant(2027).Nicolas.n, leader: championnat(2027).classement[0], drapeau: cour("drapeau"), flamme: cour("flamme"), flair: cour("flair"),
         orphelins: Object.keys(ITEMS).flatMap(sl => Object.keys(ITEMS[sl]).filter(id => BASE_ECURIE[sl] !== id && !Object.keys(origineItem(sl, id)).length).map(id => sl + "." + id)),
         univ4: ["singapour", "interlagos", "bahrein", "melbourne"].map(u => [u, TROPHEES_MONDES.filter(t => t.univers === u).flatMap(t => t.gain).map(g => g.join("."))]),
@@ -62,7 +62,7 @@ const deborde = () => [...document.querySelectorAll("#v-trophees *")].filter(x =
         tropheesN, titres: { txt: tT, svg: v.querySelectorAll("#vit-titres .cour-i .titre-svg").length, nav: (v.querySelector(".vit-tabs") || {}).textContent || "" }, euro: /€/.test(tM + tS + tG + tT), debs: [dM, dS, dG, dL, dT] }; });
     const deb = r.debs.some(Boolean) ? r.debs : [];
     ok(!err.length, "0 erreur JS" + tag + " " + JSON.stringify(err));
-    ok(r.onglets === 4, "l'onglet Trophées a 4 sous-onglets au 15/03/2027 (🗺️ Mondes, 🏅 Succès, 🧤 Gant, 💎 Légendes)" + tag);
+    ok(r.onglets === "mondes,succes,gant,legendes", "l'onglet Trophées a ses 4 sous-onglets au 15/03/2027 (🗺️ Mondes, 🏅 Succès, 🧤 Gant, 💎 Légendes ; ⚔️ Titres en plus pour l'admin) " + JSON.stringify(r.onglets) + tag);
     ok(!r.defis, "plus de tableau « Défis » (ni les 16 anciens défis)" + tag);
     ok(r.nSec === 24 && !r.secretMuet, "24 succès (Théo, 11/12/2026), tous visibles (plus de « secret » muet)" + tag);
     ok(/Kévin/.test(r.decTxt) && r.decRangs[0] === "Kévin" && r.decRangs[1] === "Nicolas,Clément", "« Décollage » réussi par 3 pilotes : Kévin le premier, puis Nicolas et Clément " + JSON.stringify([r.decTxt, r.decRangs]) + tag);

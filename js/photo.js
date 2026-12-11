@@ -324,7 +324,7 @@ function photoEssaiClic(e) {
 async function photoChargerCartes() {
   if (PHOTO_CP && Date.now() - PHOTO_CP_T < 600000) return PHOTO_CP;
   const r = await posterAdmin({ action: "photo", op: "cartes" }).catch(() => null);
-  if (r && r.ok) { PHOTO_CP = r.cartes || []; PHOTO_CP_T = Date.now(); }
+  if (r && r.ok) { PHOTO_CP = Array.isArray(r.cartes) ? r.cartes : []; PHOTO_CP_T = Date.now(); }
   return PHOTO_CP;
 }
 /** la rubrique de la vitrine : rien tant qu'aucune carte postale n'existe */
@@ -394,7 +394,7 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
    « 📸 Carte postale de janvier » : la photo gagnante du concours du mois de la manche affichée (sinon, la plus récente d'avant) ; au toucher,
    la photo en grand dans une fenêtre. Rien avant la première carte postale de 2027 (Noël 2026 reste dans la vitrine). */
 function htmlBandeauCartePostale(k) { return k >= PH_2027.de ? '<div class="ph-cpb-z" data-k="' + k + '"></div>' : ""; }
-function photoCarteDuMois(k) { const L = (PHOTO_CP || []).filter(c => c.mois); return L.find(c => c.mois === k) || L.filter(c => c.mois < k).sort((a, b) => b.mois - a.mois)[0] || null; }
+function photoCarteDuMois(k) { const L = (Array.isArray(PHOTO_CP) ? PHOTO_CP : []).filter(c => c.mois); return L.find(c => c.mois === k) || L.filter(c => c.mois < k).sort((a, b) => b.mois - a.mois)[0] || null; }
 function photoBandeauRemplir() {
   const zs = document.querySelectorAll(".ph-cpb-z:not([data-ok])"); if (!zs.length) return;
   if (PHOTO_CP === null) {

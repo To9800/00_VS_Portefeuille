@@ -15,7 +15,7 @@
    Test : outils-tests/tannonces-mois.js ; serveur : app_scripts/outils/tester-annonces.js
    ========================================================================== */
 "use strict";
-let ANN_JOUEURS = false;   // ⚠️ false tant que Théo n'a pas validé sur captures (10/12/2026)
+let ANN_JOUEURS = true;    // ✅ ouvert aux joueurs : captures validées par Théo (11/12/2026)
 /** le calendrier des annonces : premier et dernier mois annoncés (janvier = l'annonce du 20/12/2026, case 20 de l'Avent : dans la liste seulement) ;
     📸 concours photo le 8 (Théo, 10/12/2026 : chaque mois ; 11/12/2026 : pas en décembre 2027) ;
     🧭 orientation du 22 au dernier jour, les mois pairs seulement */

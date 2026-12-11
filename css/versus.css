@@ -3004,6 +3004,17 @@ details.regle-plus p { text-align: left; }
 .pal-h small { display: inline; margin: 0; }
 .pal-h.p-bronze { color: #B8733D; } .pal-h.p-argent { color: var(--ink-2); } .pal-h.p-or { color: #C98E22; } .pal-h.p-legende { color: #9B6BFF; }
 .cc-2028 { cursor: default; background: repeating-linear-gradient(135deg, var(--rule) 0 6px, var(--panel-2) 6px 12px); box-shadow: none; opacity: .75; }
+/* 🏅 Théo, 11/12/2026 · 24 succès : sous-onglets par rareté + grille compacte (téléphone : 2 colonnes plus basses ; le dessin du palier ne change pas) */
+.ecu-fil.sc-pals { grid-template-columns: 1.3fr repeat(4, minmax(0, 1fr)); margin: 10px 0 4px; }
+.sc-pals button { padding: 7px 2px; font-size: 13px; }
+.sc-pals button small { font: 700 10.5px/1 var(--f-text); opacity: .75; }
+.sc-pals button[aria-pressed="true"] small { opacity: 1; }
+.cc-grille.sc-compact { gap: 8px; }
+.sc-compact .cc-art { height: 84px; }
+.sc-compact .cc-ruban { padding: 4px 6px 3px; font-size: 12px; }
+.sc-compact .cc-txt { gap: 3px; padding: 4px 6px 6px; }
+.sc-compact .cc-txt small { font-size: 10.5px; line-height: 1.22; }
+.sc-compact .cc-pied { min-height: 18px; font-size: 10.5px; }
 .cc-2028 .cc-art { height: 70px; background: var(--panel-2); } .cc-2028 .cc-art .cc-emo { margin: 0; filter: grayscale(1); opacity: .6; }
 .cc-2028 .cc-ruban { --mb: #8A929C; --ma: #5A626C; }
 /* la grande médaille (fenêtre d'un succès, cérémonie) */

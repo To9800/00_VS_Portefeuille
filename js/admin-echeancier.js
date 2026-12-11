@@ -17,7 +17,7 @@ const ECH_ETATS = {
   votenoel:       ["oui",       "oui",       "ok",   "captures validées le 09/12"],
   fouille:        ["oui",       "oui",       "ok"],
   enquete:        ["oui",       "oui",       "ok"],
-  annonce20:      ["oui",       "oui",       "ok"],
+  annonce20:      ["oui",       "à valider", "ok",   "chaque 20 en 2027 : en attente de ton OK (captures)"],
   manche:         ["oui",       "oui",       "ok"],
   saison27:       ["oui",       "oui",       "ok"],
   gj2027:         ["oui",       "oui",       "ok"],
@@ -41,7 +41,7 @@ const ECH_CHANTIERS = [
   ["en cours", "à valider", "💻", "Finir et publier les corrections ordinateur", "fluidité, grand écran, molette, clavier", "ch-jeux-ordi", 1, "noel"],
   ["en cours", "à valider", "🎄", "Corriger ce que la répétition générale trouve", "l'appli rejouée du 20/12 au 7/1, page de captures", "ch-repetition", 1, "noel"],
   ["en cours", "à valider", "📸", "Concours photo chaque 8 du mois (+2) et carte postale en bas de la Bourse", "décidé le 10/12/2026", "ch-photo-mois", 2, "noel"],
-  ["en cours", "à valider", "📣", "Annonce du 20 chaque mois, de janvier à novembre 2027 + liste 📣 Annonces + « vue par » admin", "photo et course comprises", "ch-annonces", 2, "noel"],
+  ["fait",     "à valider", "📣", "Annonce du 20 chaque mois, de janvier à novembre 2027 + liste 📣 Annonces + « vue par » admin", "11/12/2026 : 2 cartes (la Bourse, les jeux) ; toi seul la vois ; serveur V184", "ch-annonces", 2, "noel"],
   ["en cours", "à valider", "🧭", "Course d'orientation les mois pairs, du 22 à la fin du mois", "peut glisser en janvier : la première est en février", "ch-ori-2027", 1, "noel"],
   ["à faire",  "à valider", "🎬", "Vidéo « un mois type » 2027 (avec teasing des jeux)", "à envoyer vers le 28/12", "ch-video-mois", 2, "noel"],
   ["à faire",  "à valider", "🎞️", "Diapo du 1er janvier",                    "", "ch-diapo", 1, "noel"],
@@ -116,9 +116,10 @@ function echEvenements() {
     if (typeof SEM_JEUX !== "undefined" && SEM_JEUX[k]) add(k * 100 + (typeof SEM_JOURS !== "undefined" ? SEM_JOURS[0] : 8), T.petit[0], T.petit[1] + " de " + echMoisDe(k * 100 + 1), "pj2027", { jour: true });
     add(k * 100 + 16, T.fouille[0], T.fouille[1] + " de " + echMoisDe(k * 100 + 1), "fouille", { jour: true });
   }
-  // 📣 l'annonce du 20 : seulement le 20 décembre 2026, dans la case du 20 de l'Avent (Théo, 10/12/2026 : les autres passent en vidéo, hors de l'appli) ; 🏁 le dernier jour : la fin de la manche (la course se découvre le lendemain)
+  // 📣 l'annonce du 20 : le 20/12/2026 dans la case du 20 de l'Avent ; puis chaque 20 de janvier à novembre 2027, dans l'appli (Théo, 10/12/2026 ; js/35-annonces.js) ;
+  // 🏁 le dernier jour : la fin de la manche (la course se découvre le lendemain)
   for (let k = 202612; k <= 202712; k = echSuivant(k)) {
-    if (k === 202612) add(k * 100 + 20, "📣", "Annonce des jeux de " + echMoisDe(echSuivant(k) * 100 + 1) + " (case du 20 de l'Avent)", "annonce20", { jour: true });
+    if (k <= 202711) add(k * 100 + 20, "📣", "Annonce de " + echMoisDe(echSuivant(k) * 100 + 1) + (k === 202612 ? " (case du 20 de l'Avent)" : ""), "annonce20", { jour: true });
     add(echDernier(k), "🏁", k === 202712 ? "Finale de la saison 2027 : dernier jour de la dernière manche" : "Fin de la manche de " + echMoisDe(k * 100 + 1) + " (la course se découvre le lendemain)", "manche", { jour: true });
   }
   if (typeof SAISON !== "undefined") add(echNum(SAISON.depart.getTime()), "🎆", "Ouverture de la saison 2027", "saison27", { jour: true });
@@ -244,7 +245,7 @@ const ECH_FILTRES = [["tout", "Tout", () => true], ["valider", "👍 À valider"
 let ECH_VUE = { f: "tout" };
 /** 🚧 les chantiers : ce qui n'est pas encore validé (ou a un bug, ou n'est pas testé) ; [] quand tout est validé */
 const ECH_NOMS = { avent26: ["🎄", "Calendrier de l'Avent 2026"], votenoel: ["🗳️", "Vote du jeu de Noël"], fouille: ["🗝️", "Fouilles du trésor"], enquete: ["🔎", "Enquêtes de la carte"],
-  annonce20: ["📣", "Annonce du 20 décembre"], manche: ["🏁", "Fins de manche"], saison27: ["🎆", "Saison 2027"], gj2027: ["🎮", "Grands jeux 2027"], pj2027: ["🎲", "Petits jeux 2027"],
+  annonce20: ["📣", "Annonce du 20"], manche: ["🏁", "Fins de manche"], saison27: ["🎆", "Saison 2027"], gj2027: ["🎮", "Grands jeux 2027"], pj2027: ["🎲", "Petits jeux 2027"],
   ticket: ["🎫", "Ticket d'or"], failles: ["🌀", "Guerre des Failles"], fleau: ["💀", "Le Fléau"], roifailles: ["👑", "Roi des Failles"], coffre: ["🗝️", "Chasse au coffre"],
   awards27: ["🏆", "Versus Awards 2027"], va27: ["🌀", "Vote des Failles"], bascule2028: ["🗺️", "Bascule en 2028"], cartes2028: ["🗺️", "Cartes 2028"], cartes2029: ["🗺️", "Cartes 2029"], cartes2030: ["🗺️", "Cartes 2030"] };
 /** ⚠️ la préparation (venue du 📜 journal le 10/12/2026) : les jeux du calendrier des ECH_PREPA prochains jours à qui il manque quelque chose (js/preparation.js).

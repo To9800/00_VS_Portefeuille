@@ -185,6 +185,11 @@ function htmlCalNv(c) {
   return '<div class="nvs-cal" role="group" aria-label="' + esc(phrase) + '"><ol>' + c.cal.map(x => '<li><b>Le ' + esc(x[0]) + '</b><i aria-hidden="true">' + x[1] + "</i><small>" + esc(x[2]) + "</small></li>").join("") + "</ol>" +
     '<p class="nvs-cal-fin">⏳ ' + esc(c.calFin) + "</p></div>";
 }
+/** 📣 (11/12/2026) une liste compacte dans une carte (l'annonce du 20) : [{ ico, d (date), t (titre), s (détail), img (vignette floutée) }] */
+function htmlListeNv(l) {
+  return '<ul class="nvs-liste">' + l.map(x => '<li><span class="nvs-li-v' + (x.img ? " flou" : "") + '" aria-hidden="true">' + (x.img ? '<img src="' + esc(x.img) + '" alt="" decoding="async" onerror="this.remove()">' : "") + "<i>" + x.ico + "</i></span>" +
+    '<span class="nvs-li-t">' + (x.d ? "<em>" + esc(x.d) + "</em>" : "") + "<b>" + esc(x.t) + "</b>" + (x.s ? "<small>" + esc(x.s) + "</small>" : "") + "</span></li>").join("") + "</ul>";
+}
 function htmlCarteNv(c, i, n) {
   const h = "nvs-carte";
   if (c.id === "circuits") {
@@ -201,20 +206,33 @@ function htmlCarteNv(c, i, n) {
       '<p class="nvs-ph">' + (c.promesse ? "Rendez-vous le 1er janvier" : "Tout le détail est dans les règles") + "</p>" +
       '<div class="nvs-fin-b"><button class="btn acc" type="button" data-nv="ok">Compris 🏁</button><button class="btn ghost" type="button" data-nv="regles">📖 Toutes les règles</button></div></article>';
   }
-  const teinte = [265, 200, 330, 150, 20, 290, 175, 45, 230, 0][i % 10];
-  return '<article class="' + h + '" data-nvs-carte="' + c.id + '" style="--nvs-h:' + teinte + '"><div class="nvs-vis"><i class="nvs-emo" aria-hidden="true">' + c.vis + "</i>" + (c.g ? '<b class="nvs-gain">' + esc(c.g) + "</b>" : "") + "</div>" +
-    '<h3 class="nvs-t">' + esc(c.t) + '</h3><p class="nvs-ph">' + esc(c.ph) + "</p>" + (c.cal ? htmlCalNv(c) : "") + (c.q ? '<p class="nvs-q">' + esc(c.q) + "</p>" : "") + "</article>";
+  const teinte = c.h !== undefined ? c.h : [265, 200, 330, 150, 20, 290, 175, 45, 230, 0][i % 10];
+  // 📣 (10/12/2026) l'annonce du 20 (js/35-annonces.js) : une image FLOUTÉE à la place de l'emoji (c.img + c.flou), et des boutons sur sa dernière carte (c.boutons)
+  const vis = c.img ? '<div class="nvs-vis nvs-img" aria-hidden="true"><img src="' + esc(c.img) + '" alt="" decoding="async" onerror="this.remove()"><i class="nvs-img-e">' + c.vis + "</i>" + (c.flou ? '<span class="nvs-img-c">' + esc(c.flou) + "</span>" : "") + "</div>"
+    : '<div class="nvs-vis"><i class="nvs-emo" aria-hidden="true">' + c.vis + "</i>" + (c.g ? '<b class="nvs-gain">' + esc(c.g) + "</b>" : "") + "</div>";
+  return '<article class="' + h + (c.img ? " nvs-a-img" : "") + '" data-nvs-carte="' + c.id + '" style="--nvs-h:' + teinte + '">' + vis +
+    '<h3 class="nvs-t">' + esc(c.t) + "</h3>" + (c.tete ? '<p class="nvs-tete">' + esc(c.tete) + "</p>" : "") + (c.ph ? '<p class="nvs-ph">' + esc(c.ph) + "</p>" : "") + (c.cal ? htmlCalNv(c) : "") + (c.liste ? htmlListeNv(c.liste) : "") + (c.q ?'<p class="nvs-q">' + esc(c.q) + "</p>" : "") +
+    (c.boutons ? '<div class="nvs-fin-b">' + c.boutons + "</div>" : "") + "</article>";
 }
 function ouvrirNouveautes(l) {
   if (!l || !l.length) return;
-  document.querySelectorAll(".nvs").forEach(x => x.remove());
   l.forEach(e => stock.set("versus.nouveaute." + e.id, "1"));
-  const { c, lotPremier } = cartesNouveautes(l), n = c.length, y = SAISON.premiere;
+  const { c, lotPremier } = cartesNouveautes(l), y = SAISON.premiere;
   if (lotPremier) stock.set("versus.piegeMois." + (y * 100 + 1), "1");   // v20.62 : le 1/1, les 12 circuits valent l'affichette de janvier (pas de doublon)
+  // 📣 (10/12/2026) l'annonce du 20/12 (règles de janvier) : notée « vue » au serveur pour la liste de l'admin (js/35-annonces.js)
+  try { if (typeof annSignalerVue === "function" && !saisonJouee() && l.some(e => annonceEtape(e) === (y - 1) * 10000 + 1220)) annSignalerVue(y * 100 + 1); } catch (e) { }
+  return ouvrirPaquetNv(c, { titre: l.length > 1 ? "Nouvelles règles" : "Nouvelle règle" });
+}
+/** 🃏 le paquet de cartes à glisser (moteur commun, 10/12/2026) : les nouvelles règles, et l'annonce du 20 (js/35-annonces.js).
+    o2 : { titre (en haut, et nom de la fenêtre), classe (en plus sur la fenêtre), apres (à la fermeture ; par défaut, verifierRevelation) } */
+function ouvrirPaquetNv(c, o2) {
+  o2 = o2 || {};
+  document.querySelectorAll(".nvs").forEach(x => x.remove());
+  const n = c.length;
   const calme = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const o = document.createElement("div"); o.className = "tuto nvs"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", l.length > 1 ? "Nouvelles règles" : "Nouvelle règle");
+  const o = document.createElement("div"); o.className = "tuto nvs" + (o2.classe ? " " + o2.classe : ""); o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", o2.titre);
   o.innerHTML = '<div class="tuto-c nvs-c' + (calme ? " calme" : "") + '" tabindex="-1"><div class="nvs-pts" aria-hidden="true">' + c.map(() => "<i><b></b></i>").join("") + "</div>" +
-    '<div class="nvs-h"><span class="tuto-k">' + (l.length > 1 ? "Nouvelles règles" : "Nouvelle règle") + ' · <span class="nvs-n">1</span>/' + n + '</span><button type="button" class="nvs-passer" data-nv="passer">Passer ✕</button></div>' +
+    '<div class="nvs-h"><span class="tuto-k">' + esc(o2.titre) + ' · <span class="nvs-n">1</span>/' + n + '</span><button type="button" class="nvs-passer" data-nv="passer">Passer ✕</button></div>' +
     '<div class="nvs-pile">' + c.map((x, i) => htmlCarteNv(x, i, n)).join("") + "</div>" +
     '<div class="nvs-nav"><button type="button" class="nvs-fl" data-nvs="-1" aria-label="Carte précédente">‹</button><span class="nvs-aide">Touche ou glisse</span><button type="button" class="nvs-fl" data-nvs="1" aria-label="Carte suivante">›</button></div></div>';
   document.body.appendChild(o); document.documentElement.classList.add("fige");
@@ -230,7 +248,8 @@ function ouvrirNouveautes(l) {
     i = k; o.querySelector(".nvs-n").textContent = i + 1; cc.classList.toggle("derniere", i === n - 1); cc.classList.toggle("premiere", i === 0);
     o.dataset.carte = c[i].id;
   };
-  const fermer = () => { if (!o.isConnected) return; o.remove(); document.removeEventListener("keydown", clavier, true); document.documentElement.classList.remove("fige"); setTimeout(() => { if (typeof verifierRevelation === "function") verifierRevelation(); }, 400); };   // v20.62 : ensuite, l'affichette du mois
+  const fermer = () => { if (!o.isConnected) return; o.remove(); document.removeEventListener("keydown", clavier, true); document.documentElement.classList.remove("fige");
+    setTimeout(() => { if (o2.apres) { try { o2.apres(); } catch (e) { } } else if (typeof verifierRevelation === "function") verifierRevelation(); }, 400); };   // v20.62 : ensuite, l'affichette du mois
   o.fermer = fermer;
   const clavier = ev => { if (!o.isConnected) return; if (ev.key === "ArrowRight") { ev.preventDefault(); aller(i + 1, 1); } else if (ev.key === "ArrowLeft") { ev.preventDefault(); aller(i - 1, -1); } else if (ev.key === "Escape") { ev.preventDefault(); fermer(); } };
   document.addEventListener("keydown", clavier, true);
@@ -256,6 +275,7 @@ function ouvrirNouveautes(l) {
   // les 12 circuits : le mois en cours (janvier) déjà ouvert
   { const m = o.querySelector(".nvs-m"); if (m) { m.classList.add("on"); o.querySelector(".nvs-detail").textContent = m.title; } }
   try { cc.focus({ preventScroll: true }); } catch (e) { }
+  return o;
 }
 /* v20.62 (Théo, 25/11) · l'affichette du 1er du mois : « 🗺️ Ce mois-ci sur [circuit] : [piège ou règle spéciale] », une fois par mois et par joueur,
    à la première ouverture du mois (à partir du 1/1/2027). Ordre : cartes retournées / nouvelles règles, puis l'affichette, puis le grand jeu du mois

@@ -5320,7 +5320,7 @@ textarea.sig-mot { resize: vertical; min-height: 64px; font: 400 15px/1.35 var(-
 .art-depuis { margin: 8px 2px 0; font-size: 12.5px; color: var(--ink-2); } .art-depuis b.up { color: var(--up); } .art-depuis b.down { color: var(--down); }
 .art-cbt { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 6px 12px; } .art-cbt .art-ctout { order: 2; } .art-cbt .art-journal { order: 1; flex: 1 1 100%; margin-top: 8px; }
 .art-jt td:nth-child(3).v { color: var(--up); } .art-jt td:nth-child(3).o { color: #E0A21C; } .art-jt td:nth-child(3).r { color: var(--down); } .art-jt td, .art-jt th { padding: 6px 2px; font-size: 12px; }
-.art-jt .art-ud { display: block; font-size: 10.5px; color: var(--ink-3); font-weight: 400; }   /* 11/12/2026 : la séance que reflète la valeur d'une part */
+.art-jt .art-ud { display: block; font-size: 10px; white-space: nowrap; color: var(--ink-3); font-weight: 400; }   /* 11/12/2026 : la séance que reflète la valeur d'une part */
 .art-journal .lien { display: inline-block; margin: 8px 12px 0 0; }
 .art-obj { margin: 12px 2px 0; } .art-obj-t { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--ink-2); } .art-obj-t b { color: var(--ink); font-family: var(--f-num); }
 .art-obj-b { position: relative; height: 8px; margin: 6px 0 4px; border-radius: 4px; background: var(--rule); } .art-obj-b i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: linear-gradient(90deg, #2F9BE0, #3DDC97); } .art-obj-b em { position: absolute; top: -3px; width: 2px; height: 14px; margin-left: -1px; background: var(--ink-3); }
@@ -5426,3 +5426,6 @@ html.ordi .pj-j .avj-voile p { font-size: 15px; }
 .ordi-clavier kbd { display: inline-block; min-width: 1.6em; padding: 0 5px; margin: 0 1px; border-radius: 5px; border: 1px solid currentColor; font: 700 12px/1.45 var(--f-num, system-ui, sans-serif); text-align: center; opacity: .95; }
 /* 💻 (10/12/2026) grands jeux en colonne : les compteurs (et le ✕) au-dessus de la colonne de jeu, pas aux bords de l'écran (variables posées par Ordi.colonne) */
 html.ordi :is(.ver-hud, .ver-barres, .hib-hud, .cq-hud, .fu-hud, .cho-hud, .cf-hud) { left: var(--ordi-col-g, 10px); right: var(--ordi-col-d, 10px); }
+.art-verif .art-dec { display: inline-flex; gap: 4px; margin-left: 4px; vertical-align: middle; }
+.art-verif .art-dec button { all: unset; cursor: pointer; font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line, #ccc); color: var(--ink-2); white-space: nowrap; }
+.art-verif .art-dec button[aria-pressed="true"] { background: var(--ink); color: var(--bg, #fff); border-color: var(--ink); }

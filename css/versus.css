@@ -4101,6 +4101,55 @@ body:has(> .nv-bulle) .toast:not(.av-dessus) { bottom: calc(190px + env(safe-are
 .gp-plein:has(.enq-jeu) .p3-joy { right: auto !important; left: calc(env(safe-area-inset-left, 0px) + 10px) !important; }
 @media (orientation: portrait) { .gp-plein:has(.enq-jeu) .p3-joy { top: calc(env(safe-area-inset-top, 0px) + 112px) !important; bottom: auto !important; } }   /* debout : en haut à gauche, sous la barre des vues (le bandeau est en bas) */
 
+/* ---------- 📣 L'ANNONCE DU 20 (10/12/2026, js/35-annonces.js) ---------- */
+/* la petite fenêtre du 20 : « Février se prépare » + 👀 Voir */
+.ann-tz .tuto-i { font-size: 64px; }
+.ann-tz h3 { margin: 0; font: italic 800 26px/1.1 var(--f-display); letter-spacing: .04em; text-transform: uppercase; }
+.ann-tz .ann-tz-p { margin: 0; font-size: 15.5px; line-height: 1.4; color: rgba(244,245,248,.9); text-wrap: balance; }
+.ann-tz .ann-tz-n { margin: 0; font-size: 12px; line-height: 1.35; color: rgba(244,245,248,.62); }
+.ann-tz .btn-row { width: 100%; display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; } .ann-tz .btn { min-height: 46px; }
+.tuto .ann-tz .btn.acc { background: linear-gradient(180deg, #F7D774, #C9962E); color: #1A1306; border-color: #F7CF55; }
+.tuto .ann-tz .btn.ghost { background: transparent; color: #F4F5F8; border-color: rgba(255,255,255,.22); }
+.nvs-vis.nvs-img { width: min(300px, 100%); height: 150px; border-radius: 20px; overflow: hidden; background: color-mix(in srgb, #D49A57 30%, #1b2030); border: 1px solid rgba(255,255,255,.16); }
+.nvs-img img { position: absolute; inset: -24px; width: calc(100% + 48px); height: calc(100% + 48px); object-fit: cover; filter: blur(16px) saturate(1.2) brightness(.8); transform: translateZ(0); }
+.nvs-img .nvs-img-e { position: relative; font-style: normal; font-size: 64px; line-height: 1; } .nvs-img .nvs-img-c { position: absolute; inset: auto 0 0 0; padding: 6px 8px; text-align: center; font: 800 13.5px/1.2 var(--f-text); color: #fff; background: rgba(0,0,0,.55); }
+/* 11/12/2026 : l'annonce tient en 2 cartes (🏁 la Bourse, 🎮 les jeux) : petit visuel, puis une liste compacte (une ligne par chose) */
+.ann-ov .nvs-carte { gap: 8px; justify-content: flex-start; padding-top: 2px; }
+.ann-ov .nvs-vis { display: none; }   /* l'emoji est dans le titre : toute la place pour la liste */
+.ann-ov .tuto-c .nvs-t, .ann-ov .nvs-t { font-size: 23px; }
+.ann-ov .tuto-c .nvs-ph { font-size: 14.5px; }
+.ann-ov .nvs-fin-b { margin-top: 2px; }
+.tuto-c .nvs-tete { margin: 0; padding: 6px 12px; border-radius: 999px; font: 800 14px/1.3 var(--f-text); color: #1A1306; background: linear-gradient(180deg, #F7D774, #C9962E); text-wrap: balance; }   /* 🏁 ma place (11/12/2026) */
+.ann-ov .tuto-k { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.nvs-liste { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 5px; text-align: left; }
+.nvs-liste li { display: flex; align-items: center; gap: 10px; padding: 5px 10px 5px 6px; border-radius: 14px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); min-width: 0; }
+.nvs-li-v { position: relative; flex: none; width: 42px; height: 42px; border-radius: 11px; overflow: hidden; display: grid; place-items: center; background: rgba(255,255,255,.08); }
+.nvs-li-v i { position: relative; font-style: normal; font-size: 24px; line-height: 1; }
+.nvs-li-v.flou { background: color-mix(in srgb, #D49A57 30%, #1b2030); }
+.nvs-li-v.flou img { position: absolute; inset: -8px; width: calc(100% + 16px); height: calc(100% + 16px); object-fit: cover; filter: blur(6px) saturate(1.2) brightness(.8); transform: translateZ(0); }
+.nvs-li-v.flou i { filter: drop-shadow(0 2px 6px rgba(0,0,0,.6)); }
+.nvs-li-t { display: grid; min-width: 0; gap: 1px; }
+.nvs-li-t em { font-style: normal; font: 700 11px/1.2 var(--f-text); text-transform: uppercase; letter-spacing: .06em; color: #F7CF55; }
+.nvs-li-t b { font-size: 14.5px; line-height: 1.25; color: #F4F5F8; }
+.nvs-li-t small { font-size: 12.5px; line-height: 1.3; color: rgba(244,245,248,.72); }
+.ann-ov .nvs-q { text-align: center; }
+@media (max-height: 700px) { .nvs-liste li { padding-block: 5px; } .nvs-li-v { width: 36px; height: 36px; } .nvs-li-t small { font-size: 12px; } }
+/* 🎮 Jeux › Jouer : la liste des annonces parues */
+.ann-l .jxf-b { flex: none; } .ann-new { font-style: normal; font: 700 10.5px/1 var(--f-text); text-transform: uppercase; letter-spacing: .06em; padding: 3px 6px; border-radius: 999px; background: color-mix(in srgb, #E8791E 22%, transparent); color: var(--ink); vertical-align: 2px; }
+/* 👀 l'admin : vue par N/5 */
+.ann-adm { display: grid; gap: 6px; }
+.ann-m { border: 1px solid var(--rule-2); border-radius: 12px; background: var(--panel-2); }
+.ann-m > summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; min-height: 44px; }
+.ann-m > summary::-webkit-details-marker { display: none; }
+.ann-m > summary b { flex: 1; min-width: 0; font-size: 14.5px; } .ann-m > summary b small { font-weight: 500; color: var(--ink-3); }
+.ann-m > summary em { flex: none; font-style: normal; font: 700 12.5px/1.2 var(--f-text); padding: 4px 9px; border-radius: 999px; background: color-mix(in srgb, #E8791E 16%, transparent); color: var(--ink); }
+.ann-m > summary em.tous { background: color-mix(in srgb, #2F9E5B 22%, transparent); }
+.ann-m > summary em.ann-a { background: transparent; color: var(--ink-3); font-weight: 600; }
+.ann-m.avenir > summary b { color: var(--ink-2); }
+.ann-qui { list-style: none; margin: 0; padding: 0 12px 8px; display: grid; gap: 4px; } .ann-qui li { font-size: 13.5px; } .ann-qui small { color: var(--ink-3); }
+.ann-m > .info, .ann-m > .ann-ap { margin: 0 12px 10px; } .ann-m > .ann-ap { width: calc(100% - 24px); min-height: 40px; }
+.ann-err { color: var(--ink); }
+
 /* ==========================================================================================
    VERSION ORDINATEUR (Théo, 27/11) · grand écran + souris seulement
    Tout ce bloc ne vaut que sous html.ordi : classe posée par js/ordi.js quand

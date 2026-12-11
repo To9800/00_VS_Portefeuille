@@ -128,7 +128,7 @@ function serveurEcurie(c) {
     await p.evaluate(() => { const vrai = badgesPossedes; window.badgesPossedes = nom => nom !== "Kévin" ? vrai(nom) : ["gant", "ticket", "t-drapeau", "t-flamme"].map(id => ({ id, ico: "🏅", nom: "Badge " + id, niv: 2, html: '<span class="bdg ex" data-bdg="' + id + '">🏅</span>' })).concat(vrai(nom)); });
     await ouvrirEcurie(p); await ouvrirBadges(p);
     const ids = await p.evaluate(() => [...document.querySelectorAll('.bdg-choix .bdg-c:not(.bdg-bloque)')].map(x => x.dataset.ecuBdgq));
-    ok(ids.length === 5 && ids.includes("lutin"), "janvier : 5 badges possédés dans l'onglet (dont le Lutin) " + JSON.stringify(ids));
+    ok(["gant", "ticket", "t-drapeau", "t-flamme", "lutin"].every(i => ids.includes(i)) && ids.every(i => ["gant", "ticket", "t-drapeau", "t-flamme", "lutin", "reflet"].includes(i)), "janvier : les 4 badges inventés + le Lutin dans l'onglet (+ 🪞 Miroir, succès 2027 vraiment gagné par Kévin dans ces fausses données) " + JSON.stringify(ids));
     await p.click("#ecu-bdg-aucun"); await p.waitForTimeout(200);
     for (const id of ["lutin", "gant", "ticket"]) { await p.click('[data-ecu-bdgq="' + id + '"]'); await p.waitForTimeout(150); await p.click('[data-ecu-bdg="' + id + '"]'); await p.waitForTimeout(150); if (await p.$(".eta-bx")) { await p.click(".eta-bx"); await p.waitForTimeout(150); } }
     await p.click('[data-ecu-bdgq="t-flamme"]'); await p.waitForTimeout(150); await p.click('[data-ecu-bdg="t-flamme"]'); await p.waitForTimeout(250);

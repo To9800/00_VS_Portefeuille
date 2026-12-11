@@ -211,7 +211,7 @@ function htmlCarteNv(c, i, n) {
   const vis = c.img ? '<div class="nvs-vis nvs-img" aria-hidden="true"><img src="' + esc(c.img) + '" alt="" decoding="async" onerror="this.remove()"><i class="nvs-img-e">' + c.vis + "</i>" + (c.flou ? '<span class="nvs-img-c">' + esc(c.flou) + "</span>" : "") + "</div>"
     : '<div class="nvs-vis"><i class="nvs-emo" aria-hidden="true">' + c.vis + "</i>" + (c.g ? '<b class="nvs-gain">' + esc(c.g) + "</b>" : "") + "</div>";
   return '<article class="' + h + (c.img ? " nvs-a-img" : "") + '" data-nvs-carte="' + c.id + '" style="--nvs-h:' + teinte + '">' + vis +
-    '<h3 class="nvs-t">' + esc(c.t) + '</h3><p class="nvs-ph">' + esc(c.ph) + "</p>" + (c.cal ? htmlCalNv(c) : "") + (c.liste ? htmlListeNv(c.liste) : "") + (c.q ?'<p class="nvs-q">' + esc(c.q) + "</p>" : "") +
+    '<h3 class="nvs-t">' + esc(c.t) + "</h3>" + (c.tete ? '<p class="nvs-tete">' + esc(c.tete) + "</p>" : "") + (c.ph ? '<p class="nvs-ph">' + esc(c.ph) + "</p>" : "") + (c.cal ? htmlCalNv(c) : "") + (c.liste ? htmlListeNv(c.liste) : "") + (c.q ?'<p class="nvs-q">' + esc(c.q) + "</p>" : "") +
     (c.boutons ? '<div class="nvs-fin-b">' + c.boutons + "</div>" : "") + "</article>";
 }
 function ouvrirNouveautes(l) {

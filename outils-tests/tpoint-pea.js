@@ -245,6 +245,34 @@ const n = s => String(s || "").replace(/[  ]/g, " ");
     await ctx.close();
   }
 
+  /* 8. 🔔 cloche : un PRU qui ne colle plus → alerte orange, « Voir » ouvre le point, « Plus tard » la cache ; point éteint → rien */
+  {
+    const { ctx, p, err } = await ouvrir(b, { point: POINT });
+    await p.waitForTimeout(500);
+    ok(await p.evaluate(() => !document.getElementById("btn-notif").hidden && document.getElementById("point-notif").className === "orange"), "cloche : pastille orange");
+    await p.click("#btn-notif"); await p.waitForTimeout(300);
+    const t = n(await txt(p, "#corps-notifs"));
+    ok(/Point Fortuneo : PRU à vérifier/.test(t) && /GOLD ne colle plus \(point du 09\/12\)/.test(t) && !/ESE ne/.test(t), "cloche : « 📍 Point Fortuneo : PRU à vérifier · GOLD ne colle plus (point du 09/12) » (" + t.slice(0, 200) + ")");
+    ok(!/\d €/.test((t.match(/Point Fortuneo[^]*?refais le point/) || [""])[0]), "aucun montant dans l'alerte");
+    await p.evaluate(() => { location.hash = "classement"; }); await p.waitForTimeout(300);
+    await p.click("#btn-notif"); await p.waitForTimeout(200);
+    await p.click('[data-notif-pt="pe"]'); await p.waitForTimeout(800);
+    ok(await p.evaluate(s => { const e = document.querySelector(s); return !!e && e.classList.contains("ouvert") && !!e.querySelector("details.lx-pli[open]") && document.getElementById("notifs").hidden; }, envPe),
+      "« Voir » : cloche fermée, Moi ouvert sur le PEA, bloc du point déplié");
+    await p.click("#btn-notif"); await p.waitForTimeout(200);
+    await p.click('[data-notif-tard="pointPea"]'); await p.waitForTimeout(300);
+    ok(!/PRU à vérifier/.test(n(await txt(p, "#corps-notifs"))), "« Plus tard » : l'alerte disparaît jusqu'à demain");
+    ok(!err.length, "0 erreur JS (cloche) " + JSON.stringify(err));
+    await ctx.close();
+  }
+  {
+    const { ctx, p, err } = await ouvrir(b, { point: POINT, pref: "defaut" });
+    await p.click("#btn-notif"); await p.waitForTimeout(300);
+    ok(!/PRU à vérifier/.test(n(await txt(p, "#corps-notifs"))), "point éteint (par défaut) : pas d'alerte dans la cloche");
+    ok(!err.length, "0 erreur JS (cloche, point éteint) " + JSON.stringify(err));
+    await ctx.close();
+  }
+
   /* 7. point Linxea : verdict du prix de revient pendant la frappe */
   {
     const { ctx, p, err } = await ouvrir(b, { point: null });

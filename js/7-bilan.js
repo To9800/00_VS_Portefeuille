@@ -1075,6 +1075,7 @@ function ouvrirReglages(section) {
     setTimeout(() => { s.scrollIntoView({ block: "start" }); const i = (s.matches("section.regl") || s.matches(".rg-sous")) && s.querySelector("input"); if (i && !i.value) i.focus(); }, 30); }
   if (typeof majMonAnnee === "function") majMonAnnee();   // 📅 09/12 : mon année en un coup d'œil (js/reglages.js)
   if (typeof majMonReleve === "function") majMonReleve();   // 📋 09/12 : l'état de MON relevé du mois (js/reglages.js)
+  if (typeof majPointsMoi === "function") majPointsMoi();   // 📍 11/12 : points Linxea / PEA (js/reglages.js)
 }
 $("#btn-reglages").addEventListener("click", () => ouvrirReglages());
 if (document.querySelector(".diag")) document.querySelector(".diag").addEventListener("toggle", e => { if (e.target.open) { let l = []; try { l = JSON.parse(localStorage.getItem("versus.diag") || "[]"); } catch (x) {} $("#diag-txt").textContent = l.join("\n") || "(vide)"; } });

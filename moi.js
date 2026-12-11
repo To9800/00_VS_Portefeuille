@@ -348,7 +348,7 @@ function injecterStyle() {
 .moi .t-ticket::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 6px; background: linear-gradient(135deg, #FBF8F1 33%, transparent 33%) 0 0 / 8px 8px repeat-x, linear-gradient(225deg, #FBF8F1 33%, transparent 33%) 0 0 / 8px 8px repeat-x; }
 .moi .t-ticket .tk-h { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 3px; margin-bottom: 4px; border-bottom: 1px dashed #8a877f; font: 700 calc(var(--fh) * .2)/1.2 "Courier New", ui-monospace, monospace; letter-spacing: .18em; color: #55534d; }
 .moi .t-ticket .tk-v { font: 700 calc(var(--fh) * .66)/1.05 "Courier New", ui-monospace, monospace; letter-spacing: -.02em; white-space: nowrap; }
-.moi .t-ticket .tk-v i { font-style: normal; } .moi .t-ticket .tk-v i.tk-s { display: inline-block; width: .3em; }
+.moi .t-ticket .tk-v i { font-style: normal; } .moi .t-ticket .tk-v i.tk-esp { display: inline-block; width: .3em; }
 .moi .t-ticket.go .tk-v i { animation: mTk .01s steps(1) both; }
 @keyframes mTk { from { visibility: hidden; } }
 /* Billet de banque */
@@ -1638,7 +1638,7 @@ function rendreAff(type, style, texte, animer) {
     return '<svg viewBox="0 0 5 7"' + (animer ? ' style="animation-delay:' + i * 80 + 'ms"' : "") + ">" + ronds + "</svg>";
   }).join("") + "</span>";
   if (type === "ticket") return '<span class="m-af t-ticket' + go + '" aria-hidden="true"><span class="tk-h"><span>' + (aDesChiffres ? "TOTAL" : "VERSUS") + "</span><span>" + (aDesChiffres ? "EUR" : "MOI") + '</span></span><span class="tk-v">' +
-    ch.map((c, i) => "<i" + (estSepAff(c) ? ' class="tk-s"' : "") + (animer ? ' style="animation-delay:' + (150 + i * 75) + 'ms"' : "") + ">" + (estSepAff(c) ? "" : esc(c)) + "</i>").join("") + "</span></span>";
+    ch.map((c, i) => "<i" + (estSepAff(c) ? ' class="tk-esp"' : "") + (animer ? ' style="animation-delay:' + (150 + i * 75) + 'ms"' : "") + ">" + (estSepAff(c) ? "" : esc(c)) + "</i>").join("") + "</span></span>";
   if (type === "billet") return '<span class="m-af t-billet' + go + '" aria-hidden="true"><span class="bl-c">VERSUS</span><span class="bl-v">' + esc(texte.replace(/\s*€$/, "")) + "</span></span>";
   if (type === "carte") return '<span class="m-af t-carte" aria-hidden="true"><span class="ca-puce"></span><span class="ca-v">' + esc(texte) + "</span></span>";
   return "";

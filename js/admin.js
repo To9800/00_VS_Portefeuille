@@ -250,8 +250,8 @@ function htmlModes() {
   const m = modeAdmin(), b = (id, lib) => '<button type="button" data-madm="' + id + '" aria-pressed="' + (m === id) + '">' + lib + "</button>";
   const desc = m === "tout" ? "Tout afficher : la saison 2027 simulée, avec nos vrais résultats de 2026. Rien de ce que tu fais ici n'est vu par les autres."
     : m === "joueur" ? "Vue joueur : ce que tu vois en simple joueur, sans tes droits d'admin" + (window.DATE_SIM ? ", au " + new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : ", aujourd'hui") + ". Rien n'est envoyé."
-    : "Le réel : ce que tout le monde voit aujourd'hui. Ici, tes actions comptent.";
-  return '<div class="adm-seg" role="group" aria-label="Ce que je vois">' + (saisonOuverte() ? "" : b("tout", "Tout afficher")) + b("joueur", "Vue joueur") + b("reel", "Le réel") + '</div><p class="info adm-txt">' + esc(desc) + "</p>";
+    : "Le réel : ce que tout le monde voit aujourd'hui. Ici, tes actions comptent.";   // la vue joueur se règle seulement dans « 👀 Voir en joueur » (Théo, 11/12 : pas de doublon)
+  return '<div class="adm-seg" role="group" aria-label="Ce que je vois">' + (saisonOuverte() ? "" : b("tout", "Tout afficher")) + b("reel", "Le réel") + '</div><p class="info adm-txt">' + esc(desc) + "</p>";
 }
 /** le badge de 🩺 Santé, sans aucune requête de plus : relevés automatiques coupés, et ce qu'on a déjà lu dans « Santé de l'appli » ou « État des relevés » */
 function majBadgeSante() {

@@ -558,7 +558,8 @@
     for (let i = 0; i < 60; i++) J.parts[i] = { x: 0, y: 0, vx: 0, vy: 0, v: 0, c: "#fff" };
     try { J.reduit = matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("reduit"); } catch (e) { J.reduit = false; }
     const taille = () => { const r = o.getBoundingClientRect(); J.dpr = Math.min(1.5, window.devicePixelRatio || 1) * J.qual; J.W = r.width; J.H = r.height; cv.width = Math.round(J.W * J.dpr); cv.height = Math.round(J.H * J.dpr);
-      const hud = 52; J.s = Math.min(J.W / LW, (J.H - hud) / LH); J.ox = (J.W - LW * J.s) / 2; J.oy = Math.max(hud, (J.H - LH * J.s) * .3 + hud * .7); if (J.oy + LH * J.s > J.H) J.oy = J.H - LH * J.s; J.ciel = null; };
+      const hud = 52; J.s = Math.min(J.W / LW, (J.H - hud) / LH); J.ox = (J.W - LW * J.s) / 2; J.oy = Math.max(hud, (J.H - LH * J.s) * .3 + hud * .7); if (J.oy + LH * J.s > J.H) J.oy = J.H - LH * J.s; J.ciel = null;
+      if (window.Ordi && Ordi.colonne) Ordi.colonne(o, J.ox, LW * J.s); };   // 💻 (10/12/2026) compteurs au-dessus de la colonne (ordinateur)
     taille(); J.taille = taille; addEventListener("resize", taille);
     const bas = e => { if (e.target.closest("button, .hib-intro, .hib-msg.fin")) return; e.preventDefault(); J.appui = true; if (J.etat === "pret") demarrer(); };
     const haut = () => { J.appui = false; };
@@ -575,6 +576,7 @@
     const rec = +lire(CLE_RECORD) || 0, el = J.o.querySelector(".hib-intro");
     el.innerHTML = '<div class="hib-carte"><b class="hib-titre">' + esc2((K.ico || "🦉") + " " + (K.titre || "")) + "</b>" + (K.accroche ? "<p>" + esc2(K.accroche) + "</p>" : "") +
       '<p class="hib-geste">👆 Maintiens pour monter · lâche pour planer</p>' +
+      '<p class="hib-base ordi-clavier">⌨️ Au clavier : <kbd>Espace</kbd> maintenue pour monter, relâchée pour planer</p>' +   // ⌨️ (10/12/2026) seulement en version ordinateur
       '<p class="hib-base">✉️ Attrape les lettres (3 dans le sac) · 🪟 passe devant une fenêtre allumée pour livrer · 🪶 3 plumes</p>' +
       '<p class="hib-base">⭐ Chaque lettre livrée = 1 point ; livre vite après la précédente (moins de 6 s) : ×2, ×3… jusqu\'à ×5 ; sous la pleine lune, tout compte double.</p>' +
       (K.regle && K.regle.length ? "<details class=\"hib-plus regle-plus\"><summary>📖 Toute la règle</summary><ul>" + K.regle.map(l => "<li>" + esc2(l) + "</li>").join("") + "</ul></details>" : "") +

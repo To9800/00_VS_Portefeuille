@@ -355,6 +355,7 @@
     const rec = +lire(CLE_RECORD) || 0, el = J.o.querySelector(".an-intro");
     el.innerHTML = '<div class="an-carte"><b class="an-titre">' + esc2((K.ico || "💍") + " " + (K.titre || "")) + "</b>" + (K.accroche ? "<p>" + esc2(K.accroche) + "</p>" : "") +
       '<p class="an-geste">👆 Garde le doigt posé : tu passes l\'Anneau et tu deviens invisible. Lâche : tu l\'enlèves.</p>' +
+      '<p class="an-base ordi-clavier">⌨️ Au clavier : <kbd>Espace</kbd> maintenue = tu portes l\'Anneau</p>' +   // ⌨️ (10/12/2026) seulement en version ordinateur
       '<p class="an-base">🚶 Ton voyageur avance tout seul. 👁️ Le faisceau de l\'Œil et 🏮 les gardes à lanterne te font perdre une ❤️ s\'ils te voient (le « ! » prévient avant qu\'un garde se retourne).</p>' +
       '<p class="an-base">🌑 Tant que tu portes l\'Anneau, l\'ombre monte : jauge pleine, −1 ❤️. ✨ Les fioles de lumière la font baisser.</p>' +
       '<p class="an-base">🌫️ Dans le marais, la brume qui frissonne cache un spectre : il ne voit QUE ceux qui portent l\'Anneau. 3 ❤️, et ça devient de plus en plus dur.</p>' +

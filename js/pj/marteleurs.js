@@ -196,7 +196,7 @@ function mrtDessin(G, c, dt) {
   if (G.enJeu && E.mes.length) { const t = G.t * 1000, m0 = E.mes[0];
     if (t < m0[0] + 8 * m0[1]) { const k = Math.floor(t / (2 * m0[1])), ph = (t % (2 * m0[1])) / (2 * m0[1]);
       c.globalAlpha = 1 - ph * .6; avTexte(c, String(4 - k), 210, 120, 54, "#FFF3DA"); c.globalAlpha = 1;
-      c.fillStyle = "rgba(0,0,0,.55)"; avRond(c, 126, 160, 190, 44, 12); c.fill(); avTexte(c, "Attends le 1er rond doré", 221, 175, 12, "#FFD36E"); avTexte(c, "puis tape quand il touche le tambour", 221, 191, 11, "#FFF3DA"); }
+      c.fillStyle = "rgba(0,0,0,.55)"; avRond(c, 126, 160, 190, 44, 12); c.fill(); avTexte(c, "Attends le 1er rond doré", 221, 175, 12, "#FFD36E"); avTexte(c, pjOrdi() ? "puis clique au contact du tambour" : "puis tape quand il touche le tambour", 221, 191, 11, "#FFF3DA"); }   // 💻 (10/12/2026) mot de la souris sur ordinateur
     const A = MRT_ANNONCES.find(a => t >= a[0] && t < a[0] + 3200); if (A) { c.fillStyle = "rgba(0,0,0,.6)"; avRond(c, 140, 96, 172, 44, 12); c.fill(); avTexte(c, A[1], 226, 111, 12, "#FFD36E"); avTexte(c, A[2], 226, 127, 11, "#FFF3DA"); } }
 }
 /** les nouveautés annoncées AU MOMENT où elles arrivent (les paliers du moteur : 14 s, 26 s, 40 s, 70 s) */

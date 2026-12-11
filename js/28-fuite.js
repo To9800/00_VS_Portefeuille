@@ -432,7 +432,7 @@ function vsFuMoteur_() {
     for (let i = 0; i < J.parts.length; i++) J.parts[i] = { x: 0, y: 0, vx: 0, vy: 0, v: 0, c: "#fff", r: 1, g: 0 };
     try { J.reduit = matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("reduit"); } catch (e) { J.reduit = false; }
     const taille = () => { const r = o.getBoundingClientRect(), memes = r.width === J.W && r.height === J.H; J.dpr = Math.min(1.5, window.devicePixelRatio || 1) * J.qual; J.W = r.width; J.H = r.height; cv.width = Math.round(J.W * J.dpr); cv.height = Math.round(J.H * J.dpr);
-      const haut = 104, s = Math.min(J.W / 360, (J.H - haut - 6) / 640); J.ox = (J.W - 360 * s) / 2; J.oy = J.H - 6 - 640 * s; if (Math.abs(s - J.s) > .001 || !memes) { J.lut = {}; J.couches = {}; } J.s = s; J.k = Math.min(2.25, Math.min(1.5, window.devicePixelRatio || 1) * s);
+      const haut = 104, s = Math.min(J.W / 360, (J.H - haut - 6) / 640); J.ox = (J.W - 360 * s) / 2; J.oy = J.H - 6 - 640 * s; if (window.Ordi && Ordi.colonne) Ordi.colonne(o, J.ox, 360 * s);   /* 💻 (10/12/2026) compteurs au-dessus de la colonne (ordinateur) */ if (Math.abs(s - J.s) > .001 || !memes) { J.lut = {}; J.couches = {}; } J.s = s; J.k = Math.min(2.25, Math.min(1.5, window.devicePixelRatio || 1) * s);
       const m = o.querySelector(".fu-msg"); if (m) { m.style.top = Math.max(54, Math.round(J.oy - 46)) + "px"; m.style.maxWidth = Math.round(Math.min(380, 352 * s)) + "px"; } };
     taille(); J.taille = taille; addEventListener("resize", taille);
     // les gestes : glisser (changer de couloir), garder le doigt appuyé sans bouger (la lampe), lever le doigt (la lampe s'éteint)
@@ -465,6 +465,7 @@ function vsFuMoteur_() {
     el.innerHTML = '<div class="fu-carte"><b class="fu-titre">' + esc2((K.ico || "🔦") + " " + (K.titre || "La fuite")) + "</b>" + (K.accroche ? "<p>" + esc2(K.accroche) + "</p>" : "") +
       '<p class="fu-geste">👉 Glisse à gauche ou à droite pour changer de couloir.</p>' +
       '<p class="fu-geste">☝️ Garde le doigt appuyé : ta lampe s\'allume et fait fuir les créatures devant toi. 🔋 Elle s\'use : ramasse les piles.</p>' +
+      '<p class="fu-base ordi-clavier">⌨️ Au clavier : <kbd>←</kbd> <kbd>→</kbd> changent de couloir, <kbd>Espace</kbd> maintenue allume la lampe</p>' +   // ⌨️ (10/12/2026) seulement en version ordinateur
       '<p class="fu-base">❤️ 3 vies. Ça accélère, et la nuit garde des surprises : lampadaires qui s\'éteignent, failles qui retournent le monde, créatures dans ton dos…</p>' +
       '<p class="fu-base">🎲 Chaque course est différente.</p>' +
       (pal ? '<p class="fu-pal">💡 ' + (pal >= 4 ? "Toute la ville est rallumée : bravo à tous ! La rue reste ouverte pour l'honneur." : "Déjà " + pluriel(pal, "quartier") + " rallumé" + (pal > 1 ? "s" : "") + " sur 4 dans la ville.") + "</p>" : "") +

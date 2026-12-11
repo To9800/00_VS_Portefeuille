@@ -1,7 +1,7 @@
 /* Test (10/12/2026) · 🗓️ l'échéancier compact de l'admin (js/admin-echeancier.js) : 🚧 Chantiers en haut (repliable, absent si tout est validé),
    filtres en pastilles (Tout · 👍 À valider · 🔨 À faire/en cours · 🐞 Bug), mois en accordéon (seul le mois en cours déplié, rien de mémorisé),
    2028 et après en une ligne par année, le passé replié derrière « Voir les N passés », lignes compactes (3 petites icônes d'état lisibles au lecteur d'écran),
-   plus d'« annonce du 20 » sauf le 20 décembre 2026. 390 et 360 px, clair et sombre, cibles ≥ 44 px, 0 erreur JS.
+   l'« annonce du 20 » chaque mois du 20/12/2026 au 20/11/2027 (10/12/2026). 390 et 360 px, clair et sombre, cibles ≥ 44 px, 0 erreur JS.
    Et (Théo, 10/12 : « tout au même endroit ») : chaque ligne à venir a ⏩ Voir (l'appli ce jour-là, comme un joueur, rien d'envoyé) et 👁️ Aperçu quand il existe ;
    ⚠️ la préparation des jeux est dans 🚧 Chantiers ; 📜 « Ce qui s'est passé » (le passé seulement, replié) tout en bas du sous-onglet ;
    ⏩ « Voir l'appli au… » dans 👁️ Voir comme un joueur, sous le choix 🎮 / 👁️ ; 👍 « Je valide » (faux serveur qui garde l'état : action « valider »),
@@ -143,9 +143,9 @@ const vu = p => p.evaluate(() => document.getElementById("ech-zone").innerText);
     const B = await p.evaluate(() => { ECH_ETATS.coffre[2] = "bug"; echRendre(); document.querySelector('[data-ech-filtre="bug"]').click();
       const L = [...document.querySelectorAll("#ech-zone .ech-cal li[data-ech-d]")]; const r = { n: L.length, txt: L.map(l => l.querySelector(".ech-t b").textContent) }; ECH_ETATS.coffre[2] = "?"; echOuvrir(); return r; });
     ok(B.n >= 1 && B.txt.every(t => /coffre/i.test(t)), "un bug déclaré (coffre) : le filtre 🐞 ne montre que lui", B);
-    // 📣 plus d'annonce du 20 sauf décembre 2026
+    // 📣 l'annonce du 20 : le 20/12/2026 (case de l'Avent) puis chaque 20 de janvier à novembre 2027 (Théo, 10/12/2026 : elle revient dans l'appli)
     const A = await p.evaluate(() => { const L = echEvenements().filter(x => x.ico === "📣"); return L.map(x => x.d); });
-    ok(A.length === 1 && A[0] === 20261220, "📣 une seule annonce du 20 : le 20 décembre 2026", A);
+    ok(A.length === 12 && A[0] === 20261220 && A[11] === 20271120 && A.every(d => d % 100 === 20), "📣 l'annonce du 20 : le 20/12/2026 puis chaque mois jusqu'au 20/11/2027", A);
     // 🎯 cibles ≥ 44 px, rien ne déborde
     const C = await p.evaluate(() => { const z = document.getElementById("ech-zone");
       const petits = [...z.querySelectorAll("summary, button")].filter(x => x.offsetParent).map(x => { const r = x.getBoundingClientRect(); return [x.className || x.tagName, Math.round(r.width), Math.round(r.height)]; }).filter(a => a[1] < 44 || a[2] < 44);

@@ -28,7 +28,8 @@ function memMoisCle(k) {
 function memDansFenetre(k) {
   const m = memMoisCle(k); if (!m) return true;
   const d = new Date(), cur = d.getFullYear() * 100 + d.getMonth() + 1, x = d.getFullYear() * 12 + d.getMonth() - 3, min = Math.floor(x / 12) * 100 + x % 12 + 1;
-  return m[0] <= cur && m[1] >= min;
+  const nx = cur % 100 === 12 ? cur + 89 : cur + 1;   // l'annonce du mois suivant se lit dès le 20 : elle voyage tout de suite
+  return m[0] <= (/^versus\.annonce(?:Vue)?\./.test(k) ? nx : cur) && m[1] >= min;
 }
 /** la valeur telle qu'elle voyage (Moi : seulement les champs d'affichage) ; null = rien */
 function memVal(k, brut) {
@@ -44,7 +45,7 @@ function memLocal() {
 }
 /** « vu une fois = vu partout » : de deux valeurs « vu », la plus avancée (nombre : le plus grand ; liste : les deux ; objet : les deux) */
 function memVuMax(a, b) {
-  if (a === null || a === undefined) return b; if (b === null || b === undefined || a === b) return a;
+  if (a === null || a === undefined || a === "") return b; if (b === null || b === undefined || b === "" || a === b) return a;   // un vide n'efface jamais un « vu »
   const na = Number(a), nb = Number(b);
   if (a !== "" && b !== "" && isFinite(na) && isFinite(nb)) return na >= nb ? a : b;
   try { const x = JSON.parse(a), y = JSON.parse(b);
@@ -67,7 +68,12 @@ function memEmpreinte() { const c = String(stock.get(CLES.cle) || ""); let h = 7
 function memEtat() {
   let o = {}; try { o = JSON.parse(stock.get(MEM_CLE) || "{}") || {}; } catch (e) { o = {}; }
   const c = memEmpreinte();
-  if (o.c !== undefined && o.c !== c) { const s = { b: memLocal(), t: {}, i: false, c }; memGarder(s); return s; }   // autre code sur cet appareil
+  if (o.c !== undefined && o.c !== c) {   // autre code sur cet appareil (relecture) : les « vu » de l'ancien joueur quittent l'appareil (il les retrouve au serveur
+    // en remettant son code) pour ne jamais partir chez le nouveau ; ses réglages restent ici sans partir ; puis la mémoire du nouveau joueur arrive
+    const loc = memLocal(), b = {};
+    Object.keys(loc).forEach(k => { if (memType(k) === "v") { try { localStorage.removeItem(k); } catch (e) { /* bloqué */ } } else b[k] = loc[k]; });
+    const s = { b, t: {}, i: false, c }; memGarder(s); return s;
+  }
   return { b: o.b || {}, t: o.t || {}, i: !!o.i, c };
 }
 function memGarder(s) { try { localStorage.setItem(MEM_CLE, JSON.stringify(s)); } catch (e) { /* plein : on réessaiera */ } }
@@ -79,13 +85,15 @@ function memAppliquer(srv) {
   Object.keys(srv).forEach(k => {
     const e = srv[k]; if (!Array.isArray(e) || !memType(k)) return;
     const typ = memType(k), l = loc[k];
+    if (l === undefined && k !== "versus.moi.pref") { let brut = null; try { brut = localStorage.getItem(k); } catch (er) { brut = null; } if (brut !== null) return; }   // (relecture) trop longue pour voyager : on garde celle de l'appareil, jamais écrasée
     // ce que l'appareil a de son côté : déjà au serveur (son heure), une modif pas encore envoyée (maintenant),
     // ou un réglage d'AVANT la mémoire partagée (heure 0 : il ne l'emporte jamais sur le serveur)
     const ici = l === undefined ? null : [l, l === s.b[k] ? (s.t[k] || 0) : (s.i ? Date.now() : 0), typ];
     // (relecture) première synchronisation de CET appareil : un réglage déjà choisi ici n'est jamais écrasé (le serveur ne remplit que le vide) ;
     // on le note « comme au serveur » pour qu'il ne parte pas imposer son choix aux autres appareils ; ensuite, le dernier changé gagne
     if (typ === "p" && !s.i && l !== undefined && l !== e[0]) { s.b[k] = l; s.t[k] = Math.max(Date.now(), +e[1] || 0); return; }
-    const f = ici ? memFusion(ici, [e[0], +e[1] || 0, typ]) : [e[0], +e[1] || 0, typ];
+    let f = ici ? memFusion(ici, [e[0], +e[1] || 0, typ]) : [e[0], +e[1] || 0, typ];
+    if (typ === "v" && l !== undefined && memVuMax(e[0], l) === e[0]) f = [e[0], +e[1] || 0, "v"];   // (relecture) le serveur a déjà tout : on prend son texte (même ordre), sinon deux appareils se renverraient la même liste sans fin
     if (typ === "p" && l !== undefined && l === s.b[k] && f[0] === l) return;   // réglage gardé ici, plus récent que celui du serveur : rien à renvoyer
     if (f[0] !== l && f[0] !== null && f[0] !== undefined) {
       try {
@@ -139,6 +147,7 @@ function memDepuisDemarrage(part) {
 function memDemarrer() {
   if (MEM_MIN) return;
   MEM_MIN = setInterval(() => memEchanger(), 20000);
+  window.addEventListener("online", () => { MEM_ECHECS = 0; memEchanger(); });   // (relecture) retour du réseau : on reprend
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") memEchanger(); });
   setTimeout(() => { if (!MEM_DEJA) memEchanger(true); }, 6000);   // pas de grande question (ancien serveur, repli) : on demande la mémoire seule
 }

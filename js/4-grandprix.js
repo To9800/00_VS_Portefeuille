@@ -430,6 +430,9 @@ function etapesGP(y) {
 }
 /** l'étape montrée par défaut : la course qui vient d'être courue si on ne l'a pas encore vue, sinon le mois en cours */
 function etapeParDefaut(etapes, y) {
+  // Théo, 11/12/2026 : en « Tout afficher » (admin, avant la saison), la page Course s'ouvre sur JANVIER (1re étape) et non plus sur décembre ;
+  // une fois la saison ouverte, l'aperçu n'existe plus et c'est la règle ci-dessous (la dernière course courue, donc le mois en cours)
+  try { if (typeof apercuSaison === "function" && apercuSaison()) { const j = etapes.findIndex(e => e.k && e.k % 100 === 1); return j >= 0 ? j : 0; } } catch (e) { /* règle normale */ }
   const vu = +(stock.get("versus.gpVu." + y) || 0); let j = etapes.length - 1; while (j > 0 && etapes[j].avenir) j--;
   return etapes[j].k && !etapes[j].avenir && etapes[j].k > vu ? j : etapes.length - 1;
 }

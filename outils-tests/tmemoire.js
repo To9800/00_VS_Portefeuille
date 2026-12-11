@@ -8,7 +8,7 @@ const { chromium } = require("playwright"), fs = require("fs"), vm = require("vm
 const PORT = process.env.PORT || 8771, AS = process.env.APP_SCRIPTS || "/home/user/app_scripts";
 /* le faux serveur : le vrai Memoire.js, avec de fausses propriétés */
 const PROPS = {}, ENVOIS = [];
-const sb = { JSON, Math, Date, Object, Array, String, Number, isFinite, console, VS_ADMIN_JOUEUR: "Théo",
+const sb = { JSON, Math, Date, Object, Array, String, Number, isFinite, console, VS_ADMIN_JOUEUR: "Théo", vsAujourdhui_: () => 20261211,
   vsErreur_: (code, m) => Object.assign(new Error(m), { code }),
   PropertiesService: { getScriptProperties: () => ({ getProperty: k => PROPS[k] === undefined ? null : PROPS[k], setProperty: (k, v) => { PROPS[k] = String(v); } }) },
   LockService: { getScriptLock: () => ({ waitLock() { }, releaseLock() { } }) } };
@@ -17,15 +17,15 @@ const versus = { ok: true, genere: "2026-12-11T10:00:00", majTexte: "", envelopp
   marche: { indices: [], mois: [], resume: [], dateComparaison: null, tauxSansRisque: 0.03, libelleDepuis: "" }, marchesMoi: null, objectifs: [], journal: [], joursModif: 7,
   ecurie: {}, exclusifs: {}, cartes: {}, duels: {}, pronos: {}, votes: {}, rivaux: {}, etapes: {}, liaison: { active: false, personnes: [] }, lignes: {}, premierMillion: null,
   session: { role: "perso", nom: "Kévin" }, mesCartes: {}, mesDuels: {}, mesPronos: {}, monRival: {} };
-const SESSION = { role: "perso", nom: "Kévin" };
+const SESSION = { role: "perso", nom: "Kévin" }, SESSIONS = { "code-kevin": SESSION, "code-autre": { role: "perso", nom: "Devlin" } };
 async function appareil(b, avant) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), p = await ctx.newPage(), err = [];
   p.on("pageerror", e => err.push(e.message));
   await p.clock.install({ time: new Date("2026-12-11T22:00:00") });
   await p.route("https://script.google.com/**", r => {
     const c = JSON.parse(r.request().postData() || "{}"), json = x => r.fulfill({ contentType: "application/json", body: JSON.stringify(x) });
-    if (c.action === "memoire") { ENVOIS.push(c); return json(Object.assign({ ok: true }, sb.vsMemoireAction_(c, SESSION))); }
-    if (c.action === "demarrage") return json({ ok: true, demarrage: true, parts: { data: versus, memoire: Object.assign({ ok: true }, sb.vsMemoirePartie_(SESSION)) } });
+    if (c.action === "memoire") { ENVOIS.push(c); return json(Object.assign({ ok: true }, sb.vsMemoireAction_(c, SESSIONS[c.cle] || SESSION))); }
+    if (c.action === "demarrage") return json({ ok: true, demarrage: true, parts: { data: versus, memoire: Object.assign({ ok: true }, sb.vsMemoirePartie_(SESSIONS[c.cle] || SESSION)) } });
     if (c.action === "data") return json(versus);
     return json({ ok: true });
   });
@@ -73,9 +73,25 @@ const echanger = p => p.evaluate(async () => { for (let i = 0; i < 100 && MEM_EN
   ok(!M2["versus.anim"] && !M2["versus.mjFin.202801"] && !M2["versus.annonceVue.202512"], "animations, « vu » d'un mois à venir (simulation) et « vu » de plus de 3 mois ne partent pas");
   await C.p.evaluate(() => stock.set(CLES.theme, "auto")); await echanger(C.p);
   ok(JSON.parse(PROPS["VS_MEM_Kévin"])["versus.theme"][0] === "auto", "ensuite, un vrai changement sur C part bien (le dernier changé gagne)");
-  // 7 · (relecture) un autre code sur le même appareil : ce que l'appareil avait ne part pas chez le nouveau joueur
-  await C.p.evaluate(() => { stock.set(CLES.cle, "code-autre"); memEtat(); });
-  ok(await C.p.evaluate(() => Object.keys(memChangements()).length) === 0, "changement de code : rien de l'ancien joueur ne part chez le nouveau");
+  // 6 bis · (relecture) deux appareils aux listes dans un autre ordre : plus aucun envoi en boucle
+  await A.p.evaluate(() => stock.set("versus.exclVus", '["a","b","c"]')); await echanger(A.p);
+  await B.p.evaluate(() => stock.set("versus.exclVus", '["a","c","d"]')); await echanger(B.p); await echanger(A.p); await echanger(B.p);
+  const n0 = ENVOIS.filter(c => Object.keys(c.changements || {}).length).length;
+  for (let i = 0; i < 3; i++) { await echanger(A.p); await echanger(B.p); }
+  ok(ENVOIS.filter(c => Object.keys(c.changements || {}).length).length === n0 && (await lire(A.p, "versus.exclVus")) === (await lire(B.p, "versus.exclVus")), "listes dans un autre ordre : 0 envoi en boucle, même liste partout");
+  // 6 ter · (relecture) une liste trop longue pour voyager n'est jamais écrasée par l'ancienne du serveur
+  const longue = JSON.stringify(Array.from({ length: 300 }, (_, i) => "objet." + i));
+  await B.p.evaluate(l => stock.set("versus.exclVus", l), longue); await echanger(B.p); await B.p.evaluate(m => memAppliquer(m), JSON.parse(PROPS["VS_MEM_Kévin"]));   // la mémoire du serveur (ancienne liste courte) arrive
+  await echanger(B.p); ok(await lire(B.p, "versus.exclVus") === longue, "liste trop longue : gardée entière sur l'appareil");
+  // 6 quater · (relecture) l'annonce du mois prochain (lue dès le 20) voyage tout de suite
+  await A.p.evaluate(() => stock.set("versus.annonce.202701", "1")); await echanger(A.p);
+  ok(!!JSON.parse(PROPS["VS_MEM_Kévin"])["versus.annonce.202701"], "l'annonce du mois prochain, vue sur A, part tout de suite");
+  // 7 · (relecture) un autre code sur le même appareil : ce que l'appareil avait vu ne part pas chez le nouveau joueur
+  PROPS["VS_MEM_Devlin"] = JSON.stringify({ "versus.gpVu.2026": ["202611", 1, "v"] }); const avD = PROPS["VS_MEM_Devlin"];
+  await C.p.evaluate(() => { stock.set(CLES.cle, "code-autre"); memEtat(); }); await echanger(C.p); await echanger(C.p);
+  const mD = JSON.parse(PROPS["VS_MEM_Devlin"]);
+  ok(mD["versus.gpVu.2026"][0] === "202611" && !mD["versus.ecuVus"] && !mD["versus.theme"], "changement de code : rien de l'ancien joueur ne part chez le nouveau (sa mémoire ne bouge pas)", PROPS["VS_MEM_Devlin"]);
+  ok(await lire(C.p, "versus.gpVu.2026") === "202611", "changement de code : l'appareil prend la mémoire du nouveau joueur");
   ok(!A.err.length && !B.err.length && !C.err.length, "0 erreur JS " + JSON.stringify(A.err.concat(B.err, C.err)));
   await b.close();
   console.log(ko.length ? "\n" + ko.length + " NON" : "\nTout est OUI"); process.exit(ko.length ? 1 : 0);

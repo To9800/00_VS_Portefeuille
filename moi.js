@@ -443,7 +443,8 @@ function injecterStyle() {
 /* lot 58 (Théo : « les jours, les réduire comme sur les Marchés ; Face aux marchés à côté, juste une icône ») : la rangée de périodes reprend
    les petites pastilles des Marchés (.chips.m-filtre, ~30 px), l'icône 📈 à sa droite (zone tactile 40×40, marges négatives : la rangée garde ~30 px) */
 .moi .m-hero-t { display: flex; align-items: center; gap: 6px; min-width: 0; }   /* lot 62 : titre de la carte + 📈 sur la même ligne */
-.moi .m-hero-t .eyebrow { flex: 1 1 auto; min-width: 0; }
+.moi .m-hero-t .eyebrow { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; white-space: pre; overflow: hidden; }   /* 11/12/2026 (Théo) : toujours sur UNE ligne… */
+.moi .m-hero-t .m-titre-h { min-width: 1.5em; overflow: hidden; text-overflow: ellipsis; }   /* …c'est le titre (« Investisseur ») qui se raccourcit d'abord, jamais « 🔒 Fermée · ven. 11/12 » */
 .moi .m-vsmk { all: unset; box-sizing: border-box; flex: none; margin: -5px -5px -5px auto; min-width: 40px; height: 40px; padding: 0 5px; display: grid; place-items: center; cursor: pointer; border-radius: 50%; -webkit-tap-highlight-color: transparent; }
 .moi .m-vsmk span { height: 30px; padding: 0 10px; display: grid; place-items: center; border-radius: 15px; white-space: nowrap; font-weight: 700; color: var(--ink-2); background: var(--panel-2); border: 1px solid var(--rule-2); font-size: 15px; line-height: 1; box-sizing: border-box; }
 .moi .m-vsmk:active span { background: var(--panel); }
@@ -2436,7 +2437,7 @@ function htmlJourBase() {
   const ATT = '<div class="m-hero"><div class="m-hero-t"><span class="eyebrow">' + embHero() + "Bourse</span></div>" +
     '<div class="m-attente" role="status"><b>⏳ Tes lignes arrivent bientôt.</b><span>Ta bourse s\'affichera ici, au cours du jour, dès que tes lignes (PEA, assurance-vie…) seront saisies dans ton fichier. En attendant, tes statistiques et ton « Mois par mois » viennent de tes relevés du Versus.</span></div></div>';
   return (attente ? ATT : '<div class="m-hero">' +
-      '<div class="m-hero-t"><span class="eyebrow">' + embHero() + (fin ? "Patrimoine financier" : v5 ? "Bourse · " + PERIODES_J[VUEJ][2] : bf.ferme ? '<span title="Les chiffres sont ceux de la dernière séance">🔒 Bourse fermée' + (bf.lib ? " · " + esc(bf.lib) : "") + "</span>" : 'Bourse aujourd\'hui' + (!majCourte() && heureCours() ? " · " + esc(heureCours()) : "")) + "</span>" +
+      '<div class="m-hero-t"><span class="eyebrow">' + embHero() + (fin ? "Patrimoine financier" : v5 ? "Bourse · " + PERIODES_J[VUEJ][2] : bf.ferme ? '<span title="Bourse fermée : les chiffres sont ceux de la dernière séance">🔒 Fermée' + (bf.lib ? " · " + esc(bf.lib) : "") + "</span>" : 'Bourse aujourd\'hui' + (!majCourte() && heureCours() ? " · " + esc(heureCours()) : "")) + "</span>" +
       /* v17.75 (Théo) : « Bourse fermée » passe dans la ligne du titre (plus de badge à part, −30 px) */
       /* Théo, 19/11 : pastille Jour | 5 j ; v17.23 : rangée de 6 périodes sous le titre (un toucher bascule, le choix reste sur l'appareil) */
       /* lot 62 (Théo, Conseil) : la rangée des périodes descend au pouce (barre flottante, comme Classement et Mois) ; la carte garde le rappel

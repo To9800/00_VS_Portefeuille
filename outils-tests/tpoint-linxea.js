@@ -216,6 +216,17 @@ const n = s => String(s || "").replace(/[  ]/g, " ");
     await ctx.close();
   }
 
+  /* 7. 🔔 cloche (11/12) : XAD1 ne colle plus → alerte orange (capture) */
+  for (const sombre of [false, true]) {
+    const { ctx, p, err } = await ouvrir(b, { point: POINT, sombre });
+    await p.click("#btn-notif"); await p.waitForTimeout(400);
+    const t = n(await txt(p, "#corps-notifs"));
+    if (!sombre) ok(/Point Linxea : prix de revient à vérifier/.test(t) && /XAD1 ne colle plus \(point du 09\/12\)/.test(t), "cloche : « 📍 Point Linxea : prix de revient à vérifier · XAD1 ne colle plus » (" + t.slice(0, 160) + ")");
+    await p.screenshot({ path: path.join(CAP, "point-cloche-" + (sombre ? "sombre" : "clair") + ".png") });
+    ok(!err.length, "0 erreur JS (cloche) " + JSON.stringify(err));
+    await ctx.close();
+  }
+
   await b.close();
   console.log(ko.length ? "\n" + ko.length + " NON" : "\nTout est OUI. Captures : " + CAP);
   process.exit(ko.length ? 1 : 0);

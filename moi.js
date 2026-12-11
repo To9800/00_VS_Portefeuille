@@ -3220,7 +3220,17 @@ function etatArtema() {
   // v22.77 (Théo) : la valeur unitaire à chaque point (relevé ÷ parts ce jour-là), en % des 100 € de départ, pour la comparer à l'indice
   const u = {}; E.relMont = {}; tous.filter(o => o[1] === "Relevé" && +o[3] > 0).forEach(o => { const d = String(o[0]).slice(0, 10), pa = partsA(d); if (pa > 0) { u[d] = +o[3] / pa / ARTEMA.nominal; E.relMont[d] = +o[3]; } });
   E.unites = Object.keys(u).sort().map(d => [d, u[d]]);
+  E.uDate = {}; E.unites.forEach(([d]) => { E.uDate[d] = valeurPartDu(d); });   // 11/12/2026 (Théo) : la séance que reflète chaque valeur d'une part
   return E;
+}
+/* 11/12/2026 (Théo : « je suis moins en négatif alors que l'indice a baissé ») : l'assureur publie la valeur d'une part SANS date
+   et avec du retard sur l'indice. On la range à la séance d'avant (ART_DECALAGE séances de bourse de Paris, week-ends et fériés sautés),
+   pour la courbe, le détail d'un point et « depuis le » ; ce qui est saisi ne change pas. À revoir sur les vrais points (1 ou 2 séances). */
+const ART_DECALAGE = 1;
+function valeurPartDu(d) {
+  const x = new Date(d + "T12:00:00"); let n = ART_DECALAGE;
+  while (n > 0) { x.setDate(x.getDate() - 1); const iso = isoJour(x); if (x.getDay() % 6 && !ferie(iso, "paris")) n--; }
+  return isoJour(x);
 }
 /** LA fonction de calcul (sans effet de bord) : ce qui se passe au rendez-vous i (0 à 5) si l'indice y est à r × son départ */
 function issueArtema(E, r, i) {
@@ -3348,7 +3358,7 @@ function htmlSim(E) {
 }
 /* ---- ⑦ la courbe des niveaux saisis (points seulement, en % du départ) ---- */
 function svgCourbeArtema(E, tout) {
-  const pts = E.ini ? E.histo.map(([d, n]) => [d, n / E.ini, n]) : [], uns = E.unites || [];
+  const pts = E.ini ? E.histo.map(([d, n]) => [d, n / E.ini, n]) : [], uns = (E.unites || []).map(([d, u]) => [(E.uDate || {})[d] || d, u]);
   const W = 360, H = 186, gl = 34, gr = W - 72, gt = 12, gb = H - 24;
   const d0 = ARTEMA.emission, dMax = [pts.length ? pts[pts.length - 1][0] : d0, uns.length ? uns[uns.length - 1][0] : d0].sort().pop();
   let d1 = tout ? "2034-12-18" : isoJour(new Date(Date.now() + 31 * JOUR_MS)); if (dMax > d1) d1 = dMax; if (jours(d0, d1) < 45) d1 = isoJour(new Date(new Date(d0).getTime() + 45 * JOUR_MS));
@@ -3370,7 +3380,7 @@ function svgCourbeArtema(E, tout) {
   s += '<line x1="' + gl + '" x2="' + gr + '" y1="' + Y(1).toFixed(1) + '" y2="' + Y(1).toFixed(1) + '" class="dep"/><text x="' + gr + '" y="' + (Y(1) + 4).toFixed(1) + '" text-anchor="start" class="lv" dx="6">départ</text>';
   if (dans(.6)) s += '<line x1="' + gl + '" x2="' + gr + '" y1="' + Y(.6).toFixed(1) + '" y2="' + Y(.6).toFixed(1) + '" class="bar"/><text x="' + gr + '" y="' + (Y(.6) + 4).toFixed(1) + '" text-anchor="start" class="lr" dx="6">barrière</text>';
   if (uns.length > 1) s += '<path class="pu" d="' + lisse(uns.map(p => [X(p[0]), Y(p[1])])) + '"/>';
-  uns.forEach((p, k) => { s += '<rect class="pu-pt" data-u="' + k + '" data-cx="' + X(p[0]).toFixed(1) + '" x="' + (X(p[0]) - 3).toFixed(1) + '" y="' + (Y(p[1]) - 3).toFixed(1) + '" width="6" height="6" rx="1.5"><title>' + frDate(p[0]) + " : valeur unitaire " + saisieNombre(p[1] * ARTEMA.nominal, 2) + " €</title></rect>"; });
+  uns.forEach((p, k) => { s += '<rect class="pu-pt" data-u="' + k + '" data-cx="' + X(p[0]).toFixed(1) + '" x="' + (X(p[0]) - 3).toFixed(1) + '" y="' + (Y(p[1]) - 3).toFixed(1) + '" width="6" height="6" rx="1.5"><title>' + "Valeur d'une part (séance du " + frDate(p[0]).slice(0, 5) + ") : " + saisieNombre(p[1] * ARTEMA.nominal, 2) + " €</title></rect>"; });
   if (pts.length > 1) s += '<path class="pl" d="' + lisse(pts.map(p => [X(p[0]), Y(p[1])])) + '"/>';
   pts.forEach((p, k) => { s += '<circle class="pt ' + coulArt(p[1]) + '" cx="' + X(p[0]).toFixed(1) + '" cy="' + Y(p[1]).toFixed(1) + '" r="' + (k === pts.length - 1 ? 4.5 : 3.5) + '" data-k="' + k + '"/>'; });
   /* v22.87 (Théo : « il n'y a pas la valeur concrète de l'indice ») : la dernière valeur écrite à côté du dernier point de chaque courbe */
@@ -3394,7 +3404,7 @@ function htmlCourbeArtema(E) {
 function lignesJournalArtema(E) {
   const h = {}, d0 = d => h[d] || (h[d] = { d });
   E.histo.forEach(([d, n]) => { d0(d).n = n; });
-  (E.unites || []).forEach(([d, u]) => { d0(d).u = u * ARTEMA.nominal; d0(d).m = (E.relMont || {})[d]; });
+  (E.unites || []).forEach(([d, u]) => { d0(d).u = u * ARTEMA.nominal; d0(d).m = (E.relMont || {})[d]; d0(d).ud = (E.uDate || {})[d]; });
   return Object.keys(h).sort().reverse().map(d => h[d]);
 }
 function journalArtema(E) {
@@ -3404,9 +3414,10 @@ function journalArtema(E) {
   const ligne = (x, k) => '<tr' + (k >= 5 ? ' class="art-j-plus" hidden' : "") + "><td>" + frDate(x.d).slice(0, 5) + (x.d.slice(0, 4) !== E.auj.slice(0, 4) ? "/" + x.d.slice(2, 4) : "") +
     (x.d >= lim ? ' <button type="button" class="art-jmod" data-art-mod="' + x.d + '" aria-label="Modifier le point du ' + esc(frDate(x.d)) + '">✏️</button>' : "") + "</td>" +
     td(x.n ? ptsIdx(x.n).replace(/\s*pts$/, "") : null) + (x.n && E.ini ? '<td class="' + coulArt(x.n / E.ini) + '">' + pcIdx(x.n / E.ini) + NBS + "%</td>" : td(null)) +
-    td(x.u ? saisieNombre(x.u, 2) + NBS + "€" : null) + td(x.m ? '<span class="m-num">' + eur(x.m) + "</span>" : null) + "</tr>";
+    td(x.u ? saisieNombre(x.u, 2) + NBS + "€" + (x.ud && x.ud !== x.d ? '<small class="art-ud">séance du ' + frDate(x.ud).slice(0, 5) + "</small>" : "") : null) + td(x.m ? '<span class="m-num">' + eur(x.m) + "</span>" : null) + "</tr>";
   return '<details class="art-d art-journal"><summary>📋 Mes points (' + L.length + ")</summary>" +
-    '<table class="art-t art-jt"><tr><th>Date</th><th>Indice</th><th>% départ</th><th>Une part</th><th>Ta ligne</th></tr>' + L.map(ligne).join("") + "</table>" +
+    '<table class="art-t art-jt"><tr><th>Date</th><th>Indice</th><th>% départ</th><th>Une part¹</th><th>Ta ligne</th></tr>' + L.map(ligne).join("") + "</table>" +
+    '<p class="art-gris art-jaide">¹ La valeur d\'une part est publiée sans date et avec un jour de retard : elle est rangée à la séance d\'avant, pour la comparer au bon indice.</p>' +
     (L.some(x => x.d >= lim) ? '<p class="art-gris art-jaide">✏️ = modifiable encore quelques jours (7 jours après la date), ensuite la ligne est figée.</p>' : "") +
     (L.length > 5 ? '<button type="button" class="lien" data-art-jtout>Tout voir (' + L.length + ") ›</button>" : "") +
     '<button type="button" class="lien art-jsaisir" data-art-point>＋ Saisir un Point Artema</button></details>';
@@ -3494,7 +3505,7 @@ function depuisArtema(E) {
   const h = E.histo, u = E.unites || [], bouts = [];
   if (h.length > 1 && E.ini) { const [d1, n1] = h[h.length - 2], [, n2] = h[h.length - 1], dp = (n2 - n1) / E.ini;
     bouts.push("indice <b class=\"" + sens(dp) + "\">" + (dp >= 0 ? "+" : "−") + pc1(Math.abs(dp)) + NBS + "%</b> depuis le " + frDate(d1).slice(0, 5)); }
-  if (u.length > 1) { const [d1, a] = u[u.length - 2], [, b] = u[u.length - 1], de = (b - a) * ARTEMA.nominal;
+  if (u.length > 1) { const [s1, a] = u[u.length - 2], [, b] = u[u.length - 1], de = (b - a) * ARTEMA.nominal, d1 = (E.uDate || {})[s1] || s1;
     bouts.push("part <b class=\"" + sens(de) + "\">" + (de >= 0 ? "+" : "−") + saisieNombre(Math.abs(de), 2) + NBS + "€</b> depuis le " + frDate(d1).slice(0, 5)); }
   if (!bouts.length && h.length === 1) return '<p class="art-depuis art-gris">Niveau saisi le ' + frDate(h[0][0]).slice(0, 5) + " : l'évolution s'affichera au prochain point.</p>";
   return bouts.length ? '<p class="art-depuis">📈 ' + bouts.join(" · ") + "</p>" : "";

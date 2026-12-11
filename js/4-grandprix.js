@@ -1000,7 +1000,8 @@ function etiquettesGP(api) {
   /* 10/12/2026 (Théo : « les têtes, laisse-les où elles sont dans le décor ; on associe les couleurs aux personnes, il y a juste les couleurs avec le numéro qui bougent ») ·
      carte 2D dont le décor montre déjà les portraits des pilotes (couronnes de Noël, cartouches, hublots…) : plus AUCUNE tête sur la piste, ni au départ, ni en course,
      ni à l'arrivée ; seulement les voitures à leur couleur avec leur place. Les autres cartes gardent les têtes à l'arrivée. */
-  const sansTetes = api.type === "2d";   // 10/12 (Théo : « pour la carte 2D, fais pareil partout, ce sera plus stable ») : toutes les cartes 2D if (C.st !== sansTetes) { C.st = sansTetes; pi.classList.toggle("p2-sans-tetes", sansTetes); }
+  const sansTetes = api.type === "2d";   // 10/12 (Théo : « pour la carte 2D, fais pareil partout, ce sera plus stable ») : toutes les cartes 2D
+  if (C.st !== sansTetes) { C.st = sansTetes; pi.classList.toggle("p2-sans-tetes", sansTetes); }
   if (roule) C.tags.forEach(o => poser1(o, "0", null));
   else C.tags.forEach(o => {
     const gr = egaux && GP_GRILLE ? GP_GRILLE.indexOf(o.n) : -1, r = gr >= 0 ? gr + 1 : 1 + ordre.filter(m => cur[m] > (cur[o.n] || 0) + 1e-9).length; if (o.rg && o.rgv !== r) { o.rg.textContent = r; o.rgv = r; o.e.style.setProperty("--r", r - 1); }   // V16.18 : ex æquo = même rang ; v20.52 : sur la grille, la place de départ

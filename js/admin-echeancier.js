@@ -38,21 +38,29 @@ const ECH_ETATS = {
     clé (6e case) : l'identifiant gardé par le serveur quand Théo touche « 👍 Je valide » (lettres, chiffres, - ; ne jamais la changer) */
 const ECH_CHANTIERS = [
   //  état        validé       icône  intitulé                                   petite note                                       clé                 séances  quand (avant 1er janvier « noel » | « 2027 » | « plus tard »)
-  ["en cours", "à valider", "💻", "Jeux 2027 vérifiés un par un sur ordinateur", "tous jouables ; corrections en cours : fluidité, grand écran, clavier", "ch-jeux-ordi", 1, "noel"],
-  ["en cours", "à valider", "🎄", "Répétition générale du 20/12 au 7/1",      "l'appli rejouée date par date, page de captures", "ch-repetition", 1, "noel"],
-  ["à faire",  "à valider", "📸", "Concours photo chaque 8 du mois (+2) et carte postale en bas de la Bourse", "décidé le 10/12/2026", "ch-photo-mois", 2, "noel"],
-  ["à faire",  "à valider", "🧭", "Course d'orientation les mois pairs, du 22 à la fin du mois", "février, avril, juin, août, octobre ; nouvelles balises", "ch-ori-2027", 1, "noel"],
-  ["fait",     "à valider", "📣", "Annonce du 20 chaque mois dans l'appli + liste 📣 Annonces + « vue par » admin", "10/12/2026 : construit (toi seul la vois), page de captures ; serveur V184", "ch-annonces", 2, "noel"],
-  ["à faire",  "à valider", "🎞️", "Diapo du 1er janvier",                    "", "ch-diapo", 1, "noel"],
+  ["en cours", "à valider", "💻", "Finir et publier les corrections ordinateur", "fluidité, grand écran, molette, clavier", "ch-jeux-ordi", 1, "noel"],
+  ["en cours", "à valider", "🎄", "Corriger ce que la répétition générale trouve", "l'appli rejouée du 20/12 au 7/1, page de captures", "ch-repetition", 1, "noel"],
+  ["en cours", "à valider", "📸", "Concours photo chaque 8 du mois (+2) et carte postale en bas de la Bourse", "décidé le 10/12/2026", "ch-photo-mois", 2, "noel"],
+  ["fait",     "à valider", "📣", "Annonce du 20 chaque mois, de janvier à novembre 2027 + liste 📣 Annonces + « vue par » admin", "11/12/2026 : 2 cartes (la Bourse, les jeux) ; toi seul la vois ; serveur V184", "ch-annonces", 2, "noel"],
+  ["en cours", "à valider", "🧭", "Course d'orientation les mois pairs, du 22 à la fin du mois", "peut glisser en janvier : la première est en février", "ch-ori-2027", 1, "noel"],
   ["à faire",  "à valider", "🎬", "Vidéo « un mois type » 2027 (avec teasing des jeux)", "à envoyer vers le 28/12", "ch-video-mois", 2, "noel"],
-  ["à faire",  "à valider", "🧹", "Petits restes",                            "", "ch-restes", 1, "noel"],
-  ["en cours", "à valider", "💀", "Finale contre le Fléau (le 24/12/2027)",   "le combat final de la guerre des Failles", "ch-finale", 3, "2027"],
+  ["à faire",  "à valider", "🎞️", "Diapo du 1er janvier",                    "", "ch-diapo", 1, "noel"],
+  ["à faire",  "à valider", "🎮", "Ton check-up des grands jeux 2027",        "et les réglages qui en sortent", "ch-checkup-jeux", 2, "noel"],
+  ["à faire",  "à valider", "🐞", "Les retours de Clément, jeu par jeu",      "", "ch-retours-clement", 1, "noel"],
+  ["à faire",  "à valider", "🗳️", "Bandeau du vote de Noël et écurie lente",  "le bandeau ne doit plus cacher l'écurie (1-7/1)", "ch-vote-ecurie", 1, "noel"],
+  ["à faire",  "à valider", "🧹", "Petits restes",                            "une image floutée, « la fouille de août », Pause de l'enquête, fluidité", "ch-restes", 1, "noel"],
+  ["en cours", "à valider", "💀", "Finale contre le Fléau (le 24/12/2027)",   "tes essais des Failles, puis ouverture aux joueurs", "ch-finale", 4, "2027"],
   ["en cours", "à valider", "🎁", "Butin et flou des récompenses",            "ce qui est à gagner reste flou tant qu'on ne l'a pas", "ch-butin", 1, "2027"],
-  ["à faire",  "à valider", "🌀", "Ouvrir les Failles aux joueurs",           "après ton OK sur captures", "ch-ouvrir-failles", 1, "2027"],
-  ["à faire",  "à valider", "🤖", "Pilote automatique",                       "", "ch-pilote", 2, "2027"],
-  ["à faire",  "à valider", "🎬", "Vidéo du Fléau",                           "à l'automne 2027", "ch-video-fleau", 1, "2027"],
-  ["à faire",  "à valider", "🔌", "Branchement 2028",                         "la saison 2028 dans l'appli et le serveur", "ch-branchement-2028", 3, "2027"],
-  ["à faire",  "à valider", "🎬", "Vidéos d'annonce des univers 2028, 2029, 2030", "une par année, avec les cartes 2D, au moment venu", "ch-videos-univers", 3, "plus tard"],
+  ["à faire",  "à valider", "🤖", "Pilote automatique",                       "un e-mail seulement si quelque chose casse", "ch-pilote", 2, "2027"],
+  ["à faire",  "à valider", "🔍", "Relecture complète par les agents de contrôle", "", "ch-relecture", 1, "2027"],
+  ["à faire",  "à valider", "🎬", "Vidéo du Fléau",                           "prête d'avance, à envoyer à l'automne 2027", "ch-video-fleau", 1, "2027"],
+  ["à faire",  "à valider", "🔌", "Brancher 2028 sur le championnat",         "+ diapo « nouvelle année » chaque 1er janvier", "ch-branchement-2028", 3, "plus tard"],
+  ["à faire",  "à valider", "📜", "Calendriers écrits en dur de 2028 à 2035", "", "ch-calendriers", 3, "plus tard"],
+  ["à faire",  "à valider", "🔥", "Paliers qui durcissent sur tous les grands jeux", "", "ch-paliers", 2, "plus tard"],
+  ["à faire",  "à valider", "🎨", "12 nouveaux décors de petits jeux pour 2028", "", "ch-decors-2028", 3, "plus tard"],
+  ["à faire",  "à valider", "🎄", "Avent 2028, 2029, 2030…",                  "mélanges des jeux de Noël", "ch-avent-futur", 2, "plus tard"],
+  ["à faire",  "à valider", "🔍", "L'objet caché sur les cartes 2D",          "", "ch-objet-cache", 2, "plus tard"],
+  ["à faire",  "à valider", "🎬", "Vidéos d'annonce des univers 2028, 2029, 2030", "une par année, avec les cartes 2D, prêtes d'avance", "ch-videos-univers", 3, "plus tard"],
   ["fait",     "à valider", "💻", "Passage des 25 jeux 2027 sur ordinateur",  "10/12/2026 : tous jouables, page de captures", "ch-ordi-passage"],
   ["fait",     "à valider", "🧭", "Course d'orientation : balise montrée, vue de côté (flèches ▲ ▼)", "10/12/2026, retours de Nico", "ch-ori-vue"],
   ["fait",     "à valider", "🆕", "Nico classé dès son premier investissement",  "10/12/2026 : tour de chauffe compris", "ch-nico-premier"],
@@ -65,7 +73,7 @@ const ECH_CHANTIERS = [
   ["idée",     "à valider", "🧩", "Puzzle caché",                             "une idée, rien de construit", "ch-puzzle"]
 ];
 /** ⏱️ estimation (Théo, 10/12/2026) : une séance ≈ 1 h avec Théo (le travail des agents en plus, sans lui) */
-const ECH_SEANCE_H = 1, ECH_QUAND = [["noel", "Avant le 1er janvier"], ["2027", "Pendant 2027"], ["plus tard", "Plus tard (2028-2030)"]];
+const ECH_SEANCE_H = 1, ECH_QUAND = [["noel", "Avant le 1er janvier"], ["2027", "Pendant 2027"], ["plus tard", "2028 → 2035, prêt avant la fin de l'abonnement"]];
 function echEstimation(route) {
   const t = {}; route.filter(c => c[0] !== "fait" && c[0] !== "idée" && c[6]).forEach(c => { t[c[7]] = (t[c[7]] || 0) + c[6]; });
   const l = ECH_QUAND.filter(([k]) => t[k]); if (!l.length) return "";
@@ -111,7 +119,7 @@ function echEvenements() {
   // 📣 l'annonce du 20 : le 20/12/2026 dans la case du 20 de l'Avent ; puis chaque 20 de janvier à novembre 2027, dans l'appli (Théo, 10/12/2026 ; js/35-annonces.js) ;
   // 🏁 le dernier jour : la fin de la manche (la course se découvre le lendemain)
   for (let k = 202612; k <= 202712; k = echSuivant(k)) {
-    if (k <= 202711) add(k * 100 + 20, "📣", "Annonce des jeux de " + echMoisDe(echSuivant(k) * 100 + 1) + (k === 202612 ? " (case du 20 de l'Avent)" : ""), "annonce20", { jour: true });
+    if (k <= 202711) add(k * 100 + 20, "📣", "Annonce de " + echMoisDe(echSuivant(k) * 100 + 1) + (k === 202612 ? " (case du 20 de l'Avent)" : ""), "annonce20", { jour: true });
     add(echDernier(k), "🏁", k === 202712 ? "Finale de la saison 2027 : dernier jour de la dernière manche" : "Fin de la manche de " + echMoisDe(k * 100 + 1) + " (la course se découvre le lendemain)", "manche", { jour: true });
   }
   if (typeof SAISON !== "undefined") add(echNum(SAISON.depart.getTime()), "🎆", "Ouverture de la saison 2027", "saison27", { jour: true });

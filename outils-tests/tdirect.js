@@ -6,7 +6,8 @@
    d'un jour à l'autre, ligne d'arrivée le dernier jour ; janvier 2027 = ordre du tour de chauffe, l'absent (Nicolas) derrière ; décembre (chauffe)
    = ordre de novembre ; après clôture, course complète en 2 tours ; pause / reprise (2D, 3D, plein écran) ; commentaires, bulles et tour
    dans le bandeau sous le dessin (jamais dessus) ; mode photo ; schéma seulement dans les règles (plus jamais sur la page Course, décembre compris) ; 0 erreur JS ; captures 390 px clair et sombre.
-   v20.52 (Théo) : grille 2D alignée en quinconce (pastilles sans chevauchement, ordre de la grille) ; 🎬 course de démonstration seulement
+   v20.52 (Théo) : grille 2D alignée en quinconce (pastilles sans chevauchement, ordre de la grille ; depuis la v22.71 plus de têtes sur la piste 2D :
+   ce sont les disques numérotés des voitures qui ne doivent pas se recouvrir) ; 🎬 course de démonstration seulement
    avant le 1er décembre (aucune requête d'écriture, aucun %, « manche vue » intacte, pause visible, dépassements, 2D, 3D et plein écran) ;
    26/11/2026 (Théo) : plus de météo du marché : que le S&P monte ou s'effondre, aucun pictogramme météo, aucune couche de pluie en 2D, les mêmes
    particules du décor en 3D (beau temps toujours), en 2D et en 3D, sans erreur ; « réduire les animations » : aucune particule. */
@@ -230,17 +231,25 @@ const horsDessin = p => p.evaluate(() => { const sc = document.querySelector("#g
   else console.log("(3D indisponible : boucle des 6 circuits sautée)");
   // 12. v20.52 · avant le 1er décembre : grille 2D alignée, 🎬 course de démonstration (2D, 3D, plein écran), puis plus de démo dès le 1er
   const tags = p => p.evaluate(() => { const l = [...document.querySelectorAll("#gp-piste [data-gpt3]")].map(e => { const r = e.getBoundingClientRect(); return { n: e.dataset.gpt3, x: r.left, y: r.top, w: r.width, h: r.height, rg: e.querySelector(".gp-rg").textContent, op: getComputedStyle(e).opacity }; });
-    const cars = [...document.querySelectorAll("#gp-piste .p2-car")].map((e, k) => { const r = e.getBoundingClientRect(); return { n: D.personnes[k].nom, x: r.left + r.width / 2, y: r.top + r.height / 2 }; }); return { l, cars, grille: GP_GRILLE }; });
+    // v22.71 : en 2D, plus de tête sur la piste (les têtes sont dans le décor) : sur la grille, ce sont les voitures (disque à la couleur du pilote + numéro de place) qu'on lit
+    const norm = c => { const d = document.createElement("i"); d.style.color = c; document.body.appendChild(d); const v = getComputedStyle(d).color; d.remove(); return v; }, coulNom = {};
+    D.personnes.forEach(x => { coulNom[norm(couleurReelle(couleur(x.nom)))] = x.nom; });
+    const cars = [...document.querySelectorAll("#gp-piste .p2-car")].map(e => { const r = e.getBoundingClientRect(), k = e.querySelector("circle[fill]:not([fill='none'])"), d = e.querySelector(":scope > g > circle[fill]:not([fill='none'])") || k;
+      const rd = d ? d.getBoundingClientRect() : r;   // le disque numéroté seul (sans le halo ni le casque)
+      return { n: k ? coulNom[norm(k.getAttribute("fill"))] || "?" : "?", x: r.left + r.width / 2, y: r.top + r.height / 2, rg: ((e.querySelector("text") || {}).textContent || "").trim(), vis: r.width > 0 && +getComputedStyle(e).opacity > .5,
+        d: { n: "", x: rd.left, y: rd.top, w: rd.width, h: rd.height } }; }); cars.forEach(c => { c.d.n = c.n; }); return { l, cars, grille: GP_GRILLE }; });
   const chevauche = l => { const pb = []; l.forEach((a, i) => l.slice(i + 1).forEach(b => { const ix = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), iy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y); if (ix > 1 && iy > 1) pb.push(a.n + "/" + b.n); })); return pb; };
   for (const sombre of [false, true]) {
     const Z = await ouvrir(b, "2026-11-25T12:00:00", donnees(202611), { vu: 0, sombre }); await Z.p.waitForTimeout(800);
-    const g = await tags(Z.p), pb = chevauche(g.l), ordreRg = g.grille ? g.grille.map(n => (g.l.find(t => t.n === n) || {}).rg).join("") : "";
+    const g = await tags(Z.p), ordreRg = g.grille ? g.grille.map(n => (g.l.find(t => t.n === n) || {}).rg).join("") : "";
     const cg = g.grille ? g.grille.map(n => g.cars.find(c => c.n === n)) : [], ecartMin = Math.min(...cg.slice(1).map((c, k) => Math.hypot(c.x - cg[k].x, c.y - cg[k].y)));
     const bt = await Z.p.evaluate(() => ({ demo: !!document.getElementById("gp-demo"), rejouer: !!document.getElementById("gp-rejouer"), pause: !document.getElementById("gp-pause").hidden }));
     await Z.p.evaluate(() => { const e = document.getElementById("gp-piste"); scrollBy(0, e.getBoundingClientRect().top - 150); }); await Z.p.waitForTimeout(300);
     await Z.p.screenshot({ path: DOSSIER + "/grille-2d-" + (sombre ? "sombre" : "clair") + ".png" });
-    ok(g.l.length === 5 && g.l.every(t => t.op !== "0") && !pb.length, "grille 2D (" + (sombre ? "sombre" : "clair") + ") : les 5 pastilles visibles, aucune ne recouvre une autre " + JSON.stringify(pb));
-    ok(ordreRg === "12345" && ecartMin >= 15, "grille 2D : rangs des pastilles = ordre de la grille (" + ordreRg + "), voitures écartées d'au moins 15 px (" + Math.round(ecartMin) + " px)");
+    // v22.71 (Théo, 10/12) : les têtes ne sont plus sur la piste 2D, même sur la grille → toutes cachées ; les 5 voitures numérotées se lisent sans se recouvrir
+    const pbV = chevauche(g.cars.map(c => c.d)), rgVoit = g.grille ? g.grille.map(n => (g.cars.find(c => c.n === n) || {}).rg).join("") : "";
+    ok(g.l.every(t => t.op === "0") && g.cars.length === 5 && g.cars.every(c => c.vis && c.d.w > 6 && c.d.h > 6) && !pbV.length, "grille 2D (" + (sombre ? "sombre" : "clair") + ") : aucune tête sur la piste (v22.71), les 5 voitures visibles, aucun disque numéroté n'en recouvre un autre " + JSON.stringify(pbV) + " (disques " + g.cars.map(c => Math.round(c.d.w)).join("/") + " px)");
+    ok(ordreRg === "12345" && rgVoit === "12345" && ecartMin >= 15, "grille 2D : numéros des voitures (" + rgVoit + ") et rangs = ordre de la grille (" + ordreRg + "), voitures écartées d'au moins 15 px (" + Math.round(ecartMin) + " px)");
     ok(bt.demo && !bt.rejouer && !bt.pause, "avant le 1er décembre : « 🎬 Course de démonstration » à la place de « ↻ Rejouer », pas de ⏸ à l'arrêt");
     // la démo en 2D
     const avantVu = await Z.p.evaluate(() => localStorage.getItem("versus.gpVu.2026")), n0 = Z.req.length;

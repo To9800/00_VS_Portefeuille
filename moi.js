@@ -6895,6 +6895,7 @@ function rendreFormulaire() {
   [["f-date", "date"], ["f-montant", "montant"], ["f-frais", "frais"], ["f-mapport", "montantApport"], ["f-qte", "qte"], ["f-prix", "prix"]].forEach(([id, k]) => {
     const el = $f(id);
     if (!el) return;
+    if (id === "f-date") el.addEventListener("change", () => { if (el.value !== F.date) el.dispatchEvent(new Event("input")); });   // (10/12/2026, signalement de Devlin) iPhone : certains Safari ne signalent le choix d'une date que par « change »
     el.addEventListener("input", () => {
       F[k] = el.value; F.forcer = null; F.erreur = ""; F.okCoherence = false; F.okDoublon = false; F.okEspeces = false;
       if (k === "date") { F.dateChoisie = true; form.querySelectorAll("[data-date]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.date === F.date))); }
@@ -7071,7 +7072,7 @@ function analyser() {
     const jour = new Date(F.date + "T12:00:00").getDay(), env = (r.enveloppes || []).find(e => e.nom === F.env) || {}, ouv = env.ouverture ? String(env.ouverture).slice(0, 10) : "";
     if ((F.type === "Achat" || F.type === "Vente") && (jour === 0 || jour === 6)) msg.push(["warn", "Le " + frDate(F.date) + " est un " + (jour === 0 ? "dimanche" : "samedi") + " : jour sans bourse. Prends la date d'exécution de ton avis."]);
     if ((F.type !== "Solde initial" && joursEntre(F.date, aujourdhuiISO()) > 31) || (ouv && F.date < ouv)) msg.push(["warn", ouv && F.date < ouv ? "Date avant l'ouverture de " + F.env + " (" + frDate(ouv) + ") : c'est bien la bonne ?" : "Ordre ancien : c'est bien la date d'exécution ?"]);
-    if (F.type === "Intérêts" && !F.dateChoisie && F.date === (new Date().getFullYear() - 1) + "-12-31" && estLivretM(F.env)) msg.push(["info", "Date mise au 31/12 : les intérêts d'un livret sont ceux de l'année écoulée, ils comptent ainsi dans la bonne année. Change-la si besoin."]);
+    if (F.type === "Intérêts" && !F.dateChoisie && new Date().getMonth() === 0 && F.date === (new Date().getFullYear() - 1) + "-12-31" && estLivretM(F.env)) msg.push(["info", "Date mise au 31/12 : les intérêts d'un livret sont ceux de l'année écoulée, ils comptent ainsi dans la bonne année. Change-la si besoin."]);
     if (!DATE_OBLIG.includes(F.type) && !F.dateChoisie && F.date === aujourdhuiISO() && new Date().getDate() <= 5)
       msg.push(["info", "Exécuté le mois dernier ? Choisis la date de ton avis."]);
     /* v20.53 (P1, Théo 25/11) : un versement daté AVANT le dernier relevé Versus mais saisi APRÈS n'est plus une fausse performance :
@@ -8745,7 +8746,7 @@ function rappelsFichier() {
 function partielRappel(k) {
   const r = refData(), quint = (r.enveloppes.find(e => /Quintessa/.test(e.nom)) || {}).nom;
   if (k === "releve") return { type: "Relevé", env: quint, actif: "ARTEMA" };
-  if (k === "interets") return { type: "Intérêts", env: (r.enveloppes.find(e => /Livret A/.test(e.nom)) || {}).nom, date: (new Date().getFullYear() - 1) + "-12-31" };
+  if (k === "interets") return Object.assign({ type: "Intérêts", env: (r.enveloppes.find(e => /Livret A/.test(e.nom)) || {}).nom }, new Date().getMonth() === 0 ? { date: (new Date().getFullYear() - 1) + "-12-31" } : {});   // (10/12/2026) le 31/12 de l'an dernier seulement en janvier ; le reste de l'année : aujourd'hui
   if (k === "versement") { const rc = (r.raccourcis || []).find(x => /Quintessa/.test(x.env)); return rc ? depuisRaccourci(rc) : { env: quint }; }
   if (k === "fraisLx") return { type: "Frais en parts", env: envLinxea() };   // v17.77
   if (k === "linxea") { const lx = (r.enveloppes.find(e => /Linxea/.test(e.nom)) || {}).nom, rc = (r.raccourcis || []).find(x => /Linxea/.test(x.env)); return rc ? depuisRaccourci(rc) : { type: "Apport", env: lx }; }

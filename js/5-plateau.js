@@ -735,7 +735,6 @@ function accessoireDeMoisK(k) { if (k < 202612) return null; return ACC_PAR_MOIS
 const ACC_NOMS = { noel: "Bonnet de Noël", dunes: "Chèche des sables", chateau: "Écharpe de maison", terrier: "Chapeau du Chapelier", anneau: "Cape elfique", pandora: "Natte perlée",
   etoiles: "Casque de chasseur", ratatouille: "Toque et petit rat", envers: "Bandeau des années 80", odyssee: "Couronne de laurier", chocolat: "Chapeau violet", titans: "Cape du bataillon", multivers: "Éclat cosmique", fracturee: "Couronne fracturée" };
 let MEMO_ACC_SORTIS = null;
-function moisReelAcc() { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; }
 /** les accessoires déjà sortis (vraie date, jamais l'aperçu admin), du plus ancien au plus récent : [{ k: clé, m: aaaamm de sa sortie }] */
 function accessoiresObtenus() {
   const d = new Date(), fin = d.getFullYear() * 100 + d.getMonth() + 1;
@@ -745,11 +744,7 @@ function accessoiresObtenus() {
   MEMO_ACC_SORTIS = { fin, l }; return l;
 }
 /** le choix enregistré, s'il est valable : "" = celui du mois (automatique), "aucun", ou un accessoire déjà sorti (un accessoire à venir retombe sur l'automatique) */
-function accessoireChoisi(v, nom, m) {
-  /* 🎭 v23.9 (Théo, 11/12/2026 : « le 1er de chaque mois, tout le monde a le même accessoire, ça fait plus roleplay ») · un choix ne vaut que pour le mois
-     où il a été fait (m = aaaamm donné par le serveur ; absent = décembre 2026, mois de tous les anciens choix) : le 1er, chacun repasse à « Du mois ». */
-  if (m !== undefined && v && (parseInt(m, 10) || 202612) !== moisReelAcc()) return "";
-  if (v === "aucun") return "aucun"; if (v === "fracturee") return typeof roiFailles === "function" && roiFailles(nom) ? v : "";   // 👑 la couronne fracturée : au Roi des Failles 2027 seul
+function accessoireChoisi(v, nom) { if (v === "aucun") return "aucun"; if (v === "fracturee") return typeof roiFailles === "function" && roiFailles(nom) ? v : "";   // 👑 la couronne fracturée : au Roi des Failles 2027 seul
   return typeof v === "string" && v && accessoiresObtenus().some(x => x.k === v) ? v : ""; }
 /** v20.60 · ADMIN : la planche des accessoires (12 univers + bonnet) sur les têtes de tous, et « porter partout » le temps de la session */
 function apercuAccessoires() {
@@ -1000,7 +995,7 @@ function htmlChoixAccessoire(qui, e) {
     b("", "Du mois", mois || null, "automatique") + b("aucun", "Aucun", null, "on voit tes cheveux") +
     (typeof roiFailles === "function" && roiFailles(qui) ? b("fracturee", ACC_NOMS.fracturee, "fracturee", "👑 Roi des Failles 2027") : "") +   // 👑 toi seul au monde
     sortis.slice().reverse().map(x => b(x.k, ACC_NOMS[x.k] || x.k, x.k, MOIS_C[x.m % 100 - 1] + " " + String(Math.floor(x.m / 100)).slice(2))).join("") + "</div>" +
-    '<small class="tp-note">Tout le monde voit ton choix, partout (classement, course, cartes…). Le 1er de chaque mois, tout le monde repasse à l\'accessoire du nouveau mois ; ton choix vaut jusqu\'à la fin du mois. Chaque nouvel accessoire s\'ajoute ici, pour tous.</small></div>';
+    '<small class="tp-note">Tout le monde voit ton choix, partout (classement, course, cartes…). « Du mois » change tout seul chaque 1er du mois ; chaque nouvel accessoire s\'ajoute ici, pour tous.</small></div>';
 }
 
 /* ---------- Règles : toujours accessibles (bouton 📖 du Podium et réglages) · V15 : réécrites, courtes, avec schémas ---------- */

@@ -148,7 +148,8 @@ async function jusquIle(p, n) {
       ok(r.iles === 25 && /Éole se déchaîne/.test(r.msg) && r.on, "à la 25e île, la bulle du premier danger renforcé : « " + r.msg.slice(0, 60) + " »", r);
       ok(r.iles === 25 && v.v25 > v.v20 + 6 && v.d < 44 && v.ep === 0, "à la 25e île : la galère file plus vite qu'à Ithaque (" + Math.round(v.v25 * 60 / 16) + " px/s contre " + Math.round(v.v20 * 60 / 16) + "), le chenal a rétréci (" + v.d * 2 + " px), aucune épave", { r, v });
       await p.waitForTimeout(1200); await cap(p, "9b-ile25-clair"); await p.emulateMedia({ colorScheme: "dark" }); await p.waitForTimeout(700); await cap(p, "9b-ile25-sombre"); await p.emulateMedia({ colorScheme: "light" });
-      { const r2 = await jusquIle(p, 30); ok(r2.iles === 30 && /Le Cyclope enrage/.test(r2.msg) && r2.on, "à la 30e île : « " + r2.msg.slice(0, 60) + " »", r2); } }
+      { const r2 = await jusquIle(p, 30), vu = await p.waitForFunction(() => /Le Cyclope enrage/.test(document.querySelector(".tr-msg").textContent) && document.querySelector(".tr-msg").classList.contains("on"), null, { timeout: 4000 }).then(() => true).catch(() => false);
+        ok(r2.iles === 30 && vu, "à la 30e île : la bulle « 👁️ Le Cyclope enrage » (même si un choc arrive au même moment, elle revient juste après ; vu : « " + r2.msg.slice(0, 40) + " »)", r2); } }
     // un choc : −1 ❤️, la bulle le dit
     const tch = await T(p, async () => { __TR_REDEMARRER(); __TR_ILE(3); const J = __TR(); __TR_PILOTE(null); J.S.vies = 3; const v0 = J.S.vies;
       for (let i = 0; i < 1500 && J.S.vies === v0; i++) await new Promise(r => setTimeout(r, 20));

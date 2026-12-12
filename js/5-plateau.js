@@ -994,12 +994,15 @@ function htmlChoixAccessoire(qui, e) {
   const sortis = accessoiresObtenus(); if (!sortis.length) return "";
   const ch = accessoireChoisi(e.accessoire, qui), mois = accessoireDuMois();
   const MOIS_C = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
-  const b = (v, lib, acc, sous) => '<button type="button" class="tp-b tp-por tp-acc" data-acc-choix="' + v + '" aria-pressed="' + (ch === v) + '">' +
+  const b = (v, lib, acc, sous) => '<button type="button" class="tp-b tp-por tp-acc" data-acc-choix="' + v + '" aria-pressed="' + (ch === v || (v === "" && !!mois && ch === mois)) + '">' +
     avatar(qui, Object.assign({}, e, { pilote: "tete", vignette: true, acc })) + '<span class="tp-acc-t">' + esc(lib) + (sous ? "<small>" + esc(sous) + "</small>" : "") + "</span></button>";
-  return '<div class="tp-l tp-accs"><span class="tp-k">🎭 Accessoire</span><div class="tp-o">' +
+  // v23.10 (Théo, 12/12 : « ça prend toute la place ») : « Du mois », « Aucun » et les 3 derniers sortis AVANT le mois en cours (celui du mois = « Du mois », jamais deux fois), du plus récent au plus ancien ; les autres repliés sous « Voir les N autres » (ouvert si le choix y est)
+  const tous = sortis.slice().reverse().filter(x => x.k !== mois).map(x => b(x.k, ACC_NOMS[x.k] || x.k, x.k, MOIS_C[x.m % 100 - 1] + " " + String(Math.floor(x.m / 100)).slice(2)));
+  return '<div class="tp-l tp-accs tp-accs-c"><span class="tp-k">🎭 Accessoire</span><div class="tp-o">' +
     b("", "Du mois", mois || null, "automatique") + b("aucun", "Aucun", null, "on voit tes cheveux") +
     (typeof roiFailles === "function" && roiFailles(qui) ? b("fracturee", ACC_NOMS.fracturee, "fracturee", "👑 Roi des Failles 2027") : "") +   // 👑 toi seul au monde
-    sortis.slice().reverse().map(x => b(x.k, ACC_NOMS[x.k] || x.k, x.k, MOIS_C[x.m % 100 - 1] + " " + String(Math.floor(x.m / 100)).slice(2))).join("") + "</div>" +
+    tous.slice(0, 3).join("") + "</div>" +
+    (tous.length > 3 ? '<details class="tp-acc-plus"' + (tous.slice(3).some(x => x.includes('aria-pressed="true"')) ? " open" : "") + '><summary>Voir les ' + (tous.length - 3) + " autres accessoires</summary><div class=\"tp-o\">" + tous.slice(3).join("") + "</div></details>" : "") +
     '<small class="tp-note">Tout le monde voit ton choix, partout (classement, course, cartes…). Le 1er de chaque mois, tout le monde repasse à l\'accessoire du nouveau mois ; ton choix vaut jusqu\'à la fin du mois. Chaque nouvel accessoire s\'ajoute ici, pour tous.</small></div>';
 }
 

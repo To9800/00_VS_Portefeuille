@@ -4,7 +4,7 @@
       · « Voir » (11/12/2026 : 2 cartes) : 🏁 la Bourse (carte du mois, pronostic et pole quand ils jouent, jusqu'au dernier jour, bouton vers le Stand)
         puis 🎮 les jeux (noms du grand et du petit jeu + images floutées, 📸 sauf décembre, fouille + enquête, 🧭 5·3·2·1 les mois pairs) ;
         rien ne déborde à 390 px ; le serveur reçoit « annonce du mois K vue » une fois ; « J'y vais » mène au Stand ;
-      · 🎮 Jeux › Jouer › 📣 Annonces : seulement les annonces parues, janvier (20/12/2026) compris (jamais une future) ; « Voir » la rouvre ;
+      · 🎮 Jeux › 🏆 Classement › 📣 Annonces : seulement les annonces parues, janvier (20/12/2026) compris (jamais une future) ; « Voir » la rouvre ;
       · 20/12/2027 : aucune annonce (janvier 2028 n'existe pas).
    B. Un joueur qui ouvre l'appli le 27/1 pour la première fois depuis le 20 : l'annonce l'attend ; le 1/2, plus rien (c'est l'affichette du mois).
    C. Verrou fermé (aujourd'hui) : un joueur ne voit rien (ni fenêtre, ni liste) le 20/1.
@@ -142,8 +142,8 @@ async function lirePaquet(p, tag, captures) {
         await aller(X, "2027-01-20T18:00:00+01:00"); ok(!(await teaser(p)), "[" + th + "] 20/1 au soir (réouverture) : l'annonce ne revient pas");
         await aller(X, "2027-01-21T09:00:00+01:00"); ok(!(await teaser(p)), "[" + th + "] 21/1 : l'annonce ne revient pas");
       }
-      // 🎮 Jeux › Jouer › 📣 Annonces
-      await p.evaluate(() => { document.querySelectorAll(".tuto").forEach(x => x.remove()); if (typeof jxActif === "function" && jxActif()) { jxChoisir("jeux"); jxChoisirOnglet("jouer"); } allerA("trophees"); rendreTrophees(); });
+      // 🎮 Jeux › 🏆 Classement › 📣 Annonces (v23.10 : au-dessus de 📜 Mois passés)
+      await p.evaluate(() => { document.querySelectorAll(".tuto").forEach(x => x.remove()); if (typeof jxActif === "function" && jxActif()) { jxChoisir("jeux"); jxChoisirOnglet("classement"); } allerA("trophees"); rendreTrophees(); });
       await p.waitForTimeout(700);
       const L = await p.evaluate(() => ({ ks: [...document.querySelectorAll("[data-ann-voir]")].map(x => +x.dataset.annVoir), html: document.documentElement.innerHTML,
         deb: [...document.querySelectorAll(".ann-liste *")].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).map(e => e.className || e.tagName) }));
@@ -154,7 +154,7 @@ async function lirePaquet(p, tag, captures) {
       ok(!L.deb.length, "[" + th + "] la liste ne déborde pas", L.deb);
       if (CAP && (k === 202703 || k === 202707)) { await p.evaluate(() => { const z = document.querySelector(".ann-liste"); if (z) z.scrollIntoView({ block: "center" }); }); await p.waitForTimeout(200); await capt(p, th + "-liste-" + k); }
       if (k === 202703) {
-        await p.click('[data-ann-voir="202702"]'); await p.waitForTimeout(400);
+        await p.evaluate(() => { const d = document.querySelector(".ann-plus"); if (d) d.open = true; }); await p.click('[data-ann-voir="202702"]'); await p.waitForTimeout(400);
         const r = await p.evaluate(() => { const o = document.querySelector(".ann-ov"); return o ? o.getAttribute("aria-label") + " | " + o.querySelector(".nvs-carte:not([hidden])").textContent.replace(/\s+/g, " ") : ""; });
         ok(/La Bourse de février/.test(r), "[" + th + "] « Voir » dans la liste rouvre l'annonce de février", r);
         await p.keyboard.press("Escape"); await p.waitForTimeout(300);
@@ -183,7 +183,7 @@ async function lirePaquet(p, tag, captures) {
     ok(/Février se prépare/.test(await teaser(X.p)), "27/1, première ouverture depuis le 20 : l'annonce l'attend");
     const Y = await ouvrir(b, { quand: "2027-02-01T10:00:00+01:00" }); tous.push(Y);
     ok(!(await teaser(Y.p)), "1/2 sans l'avoir vue : plus de fenêtre (c'est le mois lui-même)");
-    await Y.p.evaluate(() => { if (typeof jxActif === "function" && jxActif()) { jxChoisir("jeux"); jxChoisirOnglet("jouer"); } allerA("trophees"); rendreTrophees(); }); await Y.p.waitForTimeout(500);
+    await Y.p.evaluate(() => { if (typeof jxActif === "function" && jxActif()) { jxChoisir("jeux"); jxChoisirOnglet("classement"); } allerA("trophees"); rendreTrophees(); }); await Y.p.waitForTimeout(500);
     ok(await Y.p.evaluate(() => /pas encore vue/.test((document.querySelector(".ann-liste") || {}).innerText || "")), "1/2 : la liste la garde, « pas encore vue »");
     ok(X.err.length + Y.err.length === 0, "B : 0 erreur JS", X.err.concat(Y.err));
     await X.ctx.close(); await Y.ctx.close();

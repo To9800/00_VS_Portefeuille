@@ -59,9 +59,9 @@ async function regarder(b, cas) {
   for (const c of ["sans", "zero", "avec"]) ok(!r[c].err.length, "0 erreur JS (" + c + ") " + JSON.stringify(r[c].err));
   ok(/Ma bourse|Patrimoine|Aujourd/.test(r.sans.texte), "l'onglet Moi s'affiche bien avec les fausses données");
   ok(!/artema/i.test(r.sans.texte) && !r.sans.etat.onglet, "sans Artema (Devlin, Kévin) : aucune carte ni mention d'Artema");
-  ok(!/Suivi du produit structuré|Artema : (niveau|rendez-vous|fin)|Point Artema/i.test(r.zero.texte) && !r.zero.etat.onglet, "support Artema à 0 € : pas de carte ni de rappel Artema (seule la ligne du support, venue du fichier, reste listée)");
+  ok(!/🎯 Artema|Artema : (niveau|rendez-vous|fin)|Point Artema/i.test(r.zero.texte) && !r.zero.etat.onglet, "support Artema à 0 € : pas de carte ni de rappel Artema (seule la ligne du support, venue du fichier, reste listée)");
   ok(/artema/i.test(r.avec.texte), "témoin : avec un vrai support Artema (valeurs pas encore saisies), la carte est bien là");
-  ok(!/Suivi du produit structuré|Artema : (niveau|rendez-vous|fin)|Point Artema/i.test(r["avec-coupe"].texte) && !r["avec-coupe"].etat.onglet, "serveur « artema.suivi = faux » : carte cachée même si un support s'appelle Artema");
-  ok(/Suivi du produit structuré/i.test(r["avec-suivi"].texte), "serveur « artema.suivi = vrai » : carte affichée");
+  ok(!/🎯 Artema|Artema : (niveau|rendez-vous|fin)|Point Artema/i.test(r["avec-coupe"].texte) && !r["avec-coupe"].etat.onglet, "serveur « artema.suivi = faux » : carte cachée même si un support s'appelle Artema");
+  ok(/🎯 Artema/i.test(r["avec-suivi"].texte), "serveur « artema.suivi = vrai » : carte affichée");
   process.exit(ko.length ? 1 : 0);
 })();

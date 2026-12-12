@@ -45,7 +45,8 @@ Envoi prévu : vidéo Bourse vers le 18/12, vidéos des jeux ensuite. Aussi dans
 1. **Vidéo Bourse** : remplacer 🗝️ le Flair (supprimé) par 🚀 la Fusée ; « 12 succès » → **24 succès** ; Légendes Bourse : les 5 y sont déjà (OK).
 2. **Vidéo des 12 univers** : **retirer le numéro « Épisode 6 »** (un épisode 7 est déjà sorti ; Théo : enlever juste le numéro, ou « épisode bonus ») ; refaire la fin avec le **nouveau Gant** (après la retouche du gant des Failles, il s'affiche en grand).
 3. **Vidéo des jeux** : elle a le grand jeu, le petit jeu, le concours photo du 8, le 16, la fouille et l'enquête → **ajouter la course d'orientation (mois pairs, une fois tous les 2 mois)**. Légendes des jeux : déjà toutes là (OK).
-4. Puis l'annonce (vidéo « un mois type » 2027, `ch-video-mois`).
+4. ~~Vidéo « un mois type » 2027~~ : ABANDONNÉE (Théo, 12/12 : les vidéos Bourse et jeux le montrent déjà).
+5. Reste à faire plus tard : la vidéo d'annonce épique de la guerre des Failles (automne 2027, `ch-video-fleau`) ; les vidéos des univers 2028-2030 (`ch-videos-univers`) ; idée non validée : « Ton année 2026 » par joueur (`ch-ton-annee`).
 
 ## Fait le 12/12/2026
 - ✅ v23.11-23.12 : 🎬 mode cinéma de la course en plein écran, pour tous.

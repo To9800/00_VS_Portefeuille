@@ -1303,7 +1303,7 @@ function injecterStyle() {
 .moi .art-point span { flex: 1; display: grid; gap: 2px; font-size: 14px; } .moi .art-point small { font-size: 12px; color: var(--ink-2); }
 .moi.pa .pa-expl { margin: -6px 0 0; font-size: 13.5px; line-height: 1.4; color: var(--ink-2); padding: 10px 12px; border-radius: 12px; background: var(--panel); }
 .moi.pa .pa-expl b { color: var(--ink); }
-.moi.pa .pa-sec { margin: 4px 0 -6px; font-weight: 700; font-size: 14px; color: var(--ink); } .moi.pa .pa-sec small { font-weight: 500; color: var(--ink-3); }
+.moi.pa .pa-sec { margin: 4px 0 -6px; font-weight: 700; font-size: 14px; color: var(--ink); } .moi.pa .pa-sec small { font-weight: 500; color: var(--ink-3); } .moi.pa #pa-parts[readonly] { opacity: .75; cursor: default; } .moi.pa .pa-qmod { display: block; margin: 2px 0 0 auto; font-size: 12px; }
 .moi.pa .pa-rang .champ label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .moi.pa .pa-rang input[type=date] { min-width: 0; width: 100%; }
 .moi.pa .pa-vide { margin: 0; font-size: 12.5px; color: var(--ink-3); text-align: center; }
 .moi.pa .pa-aide { display: block; margin: -4px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--ink-2); }
@@ -3472,8 +3472,8 @@ function journalArtema(E) {
       : "Sur tes " + V.nb + " points, pas de retard nettement meilleur (le plus proche : " + (V.best ? jr(V.best) : "aucun") + ").") +
       ' <span class="art-dec" role="group" aria-label="Retard de la part">' + [0, 1, 2].map(n => '<button type="button" data-art-dec="' + n + '" aria-pressed="' + (n === k) + '">' + n + " j" + (!V.flou && n === V.best ? " ✓" : "") + "</button>").join("") + "</span></p>";
   return '<details class="art-d art-journal"' + (artJOuvert ? " open" : "") + '><summary>📋 Mes points (' + L.length + ")</summary>" +
-    '<table class="art-t art-jt"><tr><th>Saisi le</th><th>Indice¹</th><th>% départ</th><th>Une part¹</th><th>Ta ligne</th></tr>' + L.map(ligne).join("") + "</table>" +
-    '<p class="art-gris art-jaide">¹ séance = jour de bourse du chiffre (indice : le « au … » de Natixis ; part : ' + (k ? (k > 1 ? k + " séances" : "une séance") + " avant" : "la même séance") + ").</p>" + verif +
+    '<table class="art-t art-jt"><tr><th>Saisi le</th><th>Indice<button type="button" class="art-n1" data-art-n1 aria-expanded="false" aria-label="Que veut dire « séance » ?">¹</button></th><th>% départ</th><th>Une part<button type="button" class="art-n1" data-art-n1 aria-expanded="false" aria-label="Que veut dire « séance » ?">¹</button></th><th>Ta ligne</th></tr>' + L.map(ligne).join("") + "</table>" +
+    '<p class="art-gris art-jaide art-note1" hidden>¹ séance = jour de bourse du chiffre (indice : le « au … » de Natixis ; part : ' + (k ? (k > 1 ? k + " séances" : "une séance") + " avant" : "la même séance") + ").</p>" + verif +
     (L.some(x => x.d >= lim) ? '<p class="art-gris art-jaide">✏️ modifiable 7 jours.</p>' : "") +
     (L.length > 5 ? '<button type="button" class="lien" data-art-jtout>Tout voir (' + L.length + ") ›</button>" : "") +
     '<button type="button" class="lien art-jsaisir" data-art-point>＋ Saisir un Point Artema</button></details>';
@@ -3564,10 +3564,12 @@ function depuisArtema(E) {
 /** v22.83 (Théo) · ta part vers son objectif : où en est la valeur d'une part face à ce qu'elle paierait au prochain rendez-vous si l'indice y est au moins à son départ */
 function objectifPart(E) {
   const u = E.unites || [], p = E.prochain; if (!u.length || !p || E.arrete) return ""; const f2 = x => x.toFixed(2).replace(".", ",");
-  const v = u[u.length - 1][1] * ARTEMA.nominal, cible = ARTEMA.nominal * (1 + p.c), bas = 90, f = Math.max(0, Math.min(100, (v - bas) / (cible - bas) * 100)), f100 = (100 - bas) / (cible - bas) * 100;
-  return '<div class="art-obj"><div class="art-obj-t"><span>Une part aujourd\'hui <b>' + f2(v) + NBS + "€</b></span><span>objectif " + moisAn(p.ev) + " <b>" + f2(cible) + NBS + "€</b></span></div>" +
-    '<div class="art-obj-b"><i style="width:' + f.toFixed(1) + '%"></i><em style="left:' + f100.toFixed(1) + '%"></em></div>' +
-    '<p class="art-gris">Payé par part si l\'indice ≥ départ ce jour-là · trait = 100' + NBS + "€.</p></div>";
+  const v = u[u.length - 1][1] * ARTEMA.nominal, cible = ARTEMA.nominal * (1 + p.c), bas = Math.min(90, Math.floor(v / 10) * 10 - 10),   // v23.26 : la barre s'élargit si la part passe sous 90 €
+    f = Math.max(0, Math.min(100, (v - bas) / (cible - bas) * 100)), f100 = (100 - bas) / (cible - bas) * 100;
+  // v23.26 (Théo) : une seule ligne · la part aujourd'hui → la barre (trait = 100 € payés) → ce qu'elle paierait au rendez-vous si l'indice y est au moins à son départ
+  return '<div class="art-obj" title="Payé par part le ' + esc(jourCourt(p.ev)) + " si l'indice est au moins à son départ · trait = 100 €\"><span>1 part <b>" + f2(v) + NBS + "€</b></span>" +
+    '<div class="art-obj-b" role="img" aria-label="Une part ' + f2(v) + " € sur " + f2(cible) + ' € visés"><i style="width:' + f.toFixed(1) + '%"></i><em style="left:' + f100.toFixed(1) + '%"></em></div>' +
+    "<span><b>" + f2(cible) + NBS + "€</b> " + moisAn(p.ev) + "</span></div>";
 }
 /* v20.19 (Théo) : « L'indice et les risques » : composition et risques, d'après la brochure Natixis (données au lancement de l'indice, 31/03/2026) et le DIC */
 const INDICE_ARTEMA = {
@@ -3635,6 +3637,7 @@ function brancherArtema(v) {
   });
   const jd = v.querySelector(".art-journal"); if (jd) jd.addEventListener("toggle", () => { artJOuvert = jd.open; });
   v.querySelectorAll("[data-art-dec]").forEach(b => b.addEventListener("click", () => { PREF.artDec = +b.dataset.artDec; garderPref(); artJOuvert = true; garderPlace(b, rendre); }));
+  v.querySelectorAll("[data-art-n1]").forEach(b => b.addEventListener("click", () => { const n = v.querySelector(".art-note1"); if (!n) return; n.hidden = !n.hidden; v.querySelectorAll("[data-art-n1]").forEach(x => x.setAttribute("aria-expanded", String(!n.hidden))); }));   // v23.26 (Théo) : la note « séance » se replie derrière le ¹
   const jt = v.querySelector("[data-art-jtout]");
   if (jt) jt.addEventListener("click", () => { v.querySelectorAll(".art-j-plus").forEach(x => { x.hidden = false; }); jt.remove(); });
   const bt = v.querySelector("[data-art-tout]");
@@ -9287,11 +9290,12 @@ function rendrePA() {
     '<form id="pa-form" class="form" novalidate>' +
       (env ? '<p class="pa-sec">🏦 Ta banque <small>· ligne Artema</small></p>' +
         '<div class="rang pa-rang">' + inp("pa-valeur", "💶 Part (€)", PA.valeur, partPA(E) ? saisieNombre(partPA(E), 2) : "ex. 97,84", "") +
-          inp("pa-parts", "🔢 Quantité", PA.parts || "", saisieNombre(E.partsA(/^\d{4}-\d\d-\d\d$/.test(PA.date || "") ? PA.date : E.auj), 5), "") + "</div>" +
+          (E.partsQ && !PA.qOuverte   // 12/12/2026 (Théo : « la quantité ne bouge pas ») : une fois notée, elle est figée ; « modifier » seulement si ta banque en affiche une autre
+            ? '<div class="champ"><label for="pa-parts">🔢 Quantité 🔒</label><input id="pa-parts" type="text" readonly value="' + esc(saisieNombre(E.partsQ.n, 5)) + '" aria-describedby="pa-qmod"><button type="button" class="lien pa-qmod" id="pa-qmod">modifier</button></div>'
+            : inp("pa-parts", "🔢 Quantité", PA.parts || "", saisieNombre(E.partsA(/^\d{4}-\d\d-\d\d$/.test(PA.date || "") ? PA.date : E.auj), 5), "")) + "</div>" +
         '<div class="rang pa-rang">' + inp("pa-ligne", "💼 Ta ligne (€)" + (PA.ligneMain ? " ✍️" : ""), lignePA(), "part × quantité", "") +
           (PA.mod ? "" : '<div class="champ"><label for="pa-date">📅 Date du point</label><input id="pa-date" type="date" value="' + esc(PA.date) + '" max="' + aujourdhuiISO() + '"></div>') + "</div>" +
-        '<p class="pa-aide pa-aide-b">' + esc(derV) + (E.partsQ ? " · " + saisieNombre(E.partsQ.n, 5) + " parts notées le " + frDate(E.partsQ.d).slice(0, 5) : "") +
-          ". Recopie la « valeur unitaire » et la « quantité » de ta banque : ta ligne se calcule (corrige-la seulement si ta banque affiche un autre total).</p>" : "") +
+        '<p class="pa-aide pa-aide-b">' + esc(derV) + (E.partsQ && !PA.qOuverte ? ". Recopie la « valeur unitaire » : ta ligne se calcule.</p>" : ". Recopie la « valeur unitaire » et la « quantité » de ta banque : ta ligne se calcule.</p>") : "") +
       (PA.indice ? '<p class="pa-sec">📈 Natixis <small>· ' + (PA.annuel ? "le point annuel" : "facultatif") + "</small></p>" +
         '<div class="rang pa-rang">' + inp("pa-niveau", "📈 Niveau (pts)", PA.niveau, E.act ? saisieNombre(E.act, 2) : "ex. 1 234,56", "") +
           '<div class="champ"><label for="pa-seance">📅 Au (date Natixis)</label><input id="pa-seance" type="date" value="' + esc(seancePA()) + '" max="' + esc(PA.date || aujourdhuiISO()) + '"></div></div>' +
@@ -9304,7 +9308,8 @@ function rendrePA() {
     "</form></div>";
   $f("pa-fermer").addEventListener("click", fermerPointArtema);
   const lie = (id, k) => { const el = $f(id); if (el) el.addEventListener("input", () => { PA[k] = el.value; PA.arme = false; PA.forcer = false; PA.erreur = ""; majPA(); }); };
-  lie("pa-valeur", "valeur"); lie("pa-niveau", "niveau"); lie("pa-date", "date"); lie("pa-parts", "parts");
+  lie("pa-valeur", "valeur"); lie("pa-niveau", "niveau"); lie("pa-date", "date"); if (!$f("pa-qmod")) lie("pa-parts", "parts");
+  if ($f("pa-qmod")) $f("pa-qmod").addEventListener("click", () => { PA.qOuverte = true; rendrePA(); const q = $f("pa-parts"); if (q) q.focus(); });
   if ($f("pa-seance")) $f("pa-seance").addEventListener("input", () => { PA.seance = $f("pa-seance").value; PA.seanceMain = true; PA.arme = false; PA.forcer = false; PA.erreur = ""; majPA(); });
   if ($f("pa-date")) $f("pa-date").addEventListener("input", () => { const s2 = $f("pa-seance"); if (s2) { s2.max = PA.date || ""; if (!PA.seanceMain) s2.value = seancePA(); } });
   const majLigne = () => { const l = $f("pa-ligne"); if (l && PA && !PA.ligneMain) l.value = lignePA(); };

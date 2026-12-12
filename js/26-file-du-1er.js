@@ -4,7 +4,7 @@
    Décision de Théo : UNE FILE D'ATTENTE, jamais deux fenêtres en même temps, dans cet ordre :
      (22-25) le 1/1/2027 seulement : l'écran de Noël (plaque dorée du trésor de Noël) ; la fête du tour de chauffe est supprimée (Théo, 08/12) ; plus de fenêtre
              des résultats du vote de Noël depuis la v22.85 (Théo, 10/12) : ils restent dans le bandeau de 🎮 Jeux › Jouer (jusqu'au 7/1) et dans 📊 Stats
-     (30)    « 🎮 Le bilan des jeux de <mois passé> » : UN écran qui remplace les cérémonies séparées du mois passé (grand jeu, petit jeu, fouille + Flair,
+     (30)    « 🎮 Le bilan des jeux de <mois passé> » : UN écran qui remplace les cérémonies séparées du mois passé (grand jeu, petit jeu, fouille,
              enquête, ta place au classement 🎮) ; chaque bloc a « Voir » (l'ancienne cérémonie détaillée, ou le détail des points) ; jamais un montant.
      (35-45) la révélation de la saison (1/1 : nouvelles règles + 12 circuits), puis l'affichette du nouveau mois (thème) et le grand jeu qui s'ouvre
    Rien d'autre (Théo, 08/12, décision finale) : PAS de fenêtre « résultats Bourse » ni d'invitation à la course ; la course et les résultats restent
@@ -147,9 +147,7 @@ function f1Blocs(k) {
   if (T || (M && M.chasse)) {
     const P = f1Points(M && M.chasse ? M.chasse.pts : null, moi), y = Math.floor(k / 100);
     if (T && !P.moi) { const i = (T.chercheurs || []).filter(x => !x.j || Math.floor(x.j / 100) <= k).findIndex(x => x.nom === moi); if (i >= 0 && i < 4) P.moi = { rang: i + 1, pts: [5, 3, 2, 1][i] }; }
-    let fl = ""; try { const f = typeof flairSaison === "function" ? flairSaison(y) : null;
-      if (f && f.nom) { const n = f.val || 0; /* le Flair : le plus de fouilles gagnées dans l'année (flairSaison) */ fl = '<p class="f1-r f1-flair">🗝️ Flair : <b>' + esc(f.nom) + "</b> · " + n + " fouille" + (n > 1 ? "s" : "") + " gagnée" + (n > 1 ? "s" : "") + "</p>"; } } catch (e) { }
-    B.push({ id: "fouille", ico: "🗝️", t: "La fouille", s: T && typeof dureeChrono === "function" && typeof T.vainqueur.s === "number" ? "1er en " + dureeChrono(T.vainqueur.s) : "", r: fl,
+    B.push({ id: "fouille", ico: "🗝️", t: "La fouille", s: T && typeof dureeChrono === "function" && typeof T.vainqueur.s === "number" ? "1er en " + dureeChrono(T.vainqueur.s) : "",
       g: T ? [T.vainqueur.nom] : P.noms, P, voir: T ? "tresor" : "detail", cle: T ? "versus.tresorVainqueur." + T.circuit : "", T });
   }
   if (M && M.enquete) { const P = f1Points(M.enquete.pts, moi); B.push({ id: "enquete", ico: "🔎", t: "L'enquête de la carte", s: "5 questions", g: P.noms, P, voir: "detail" }); }

@@ -74,7 +74,7 @@ const path = require("path"), DOSSIER = process.env.CAPTURES || "";
         await p.evaluate(() => document.querySelector('[data-art-dec="2"]').click()); await p.waitForTimeout(500);
         const apres = await p.evaluate(() => ({ pref: JSON.parse(localStorage.getItem("versus.moi.pref") || "{}").artDec, ouvert: !!(document.querySelector(".art-journal") || {}).open,
           note: (document.querySelector(".art-journal") || {}).innerText || "" }));
-        ok(apres.pref === 2 && apres.ouvert && /2 séances avant celle de l'indice/.test(apres.note), "🔍 un clic sur « 2 j » : retenu, « Mes points » reste ouvert, la note suit");
+        ok(apres.pref === 2 && apres.ouvert && /part : 2 séances avant/.test(apres.note), "🔍 un clic sur « 2 j » : retenu, « Mes points » reste ouvert, la note suit");
         await p.evaluate(() => document.querySelector('[data-art-dec="1"]').click()); await p.waitForTimeout(400);
       }
     }
@@ -89,7 +89,7 @@ const path = require("path"), DOSSIER = process.env.CAPTURES || "";
       ok(/1\s?268,31 séance 17\/12/.test(l11) && /séance 18\/12/.test(l14), "Mes points : sous l'indice, la séance de la veille (" + l11 + " | " + l14 + ")");
       ok(/€ séance 16\/12/.test(l11) && /€ séance 17\/12/.test(l14), "Mes points : sous la part, une séance de plus");
       ok(!l04, "le niveau du 4 déc. n'est plus une ligne de « Mes points » (tout part du 10/12, le départ reste la ligne « départ ») (" + l04 + ")");
-      ok(/date « au … » écrite par Natixis/.test(r.aide) && /une séance avant celle de l'indice/.test(r.aide), "Mes points : la note ¹ explique les deux décalages");
+      ok(/le « au … » de Natixis/.test(r.aide) && /part : une séance avant/.test(r.aide), "Mes points : la note ¹ explique les deux décalages");
       ok(/Vérification du retard dans 6 points/.test(r.aide), "🔍 avant 10 points : une seule petite ligne « dans 6 points »");
       ok(/indice .*depuis le 17\/12/.test(r.dep) && /part .*depuis le 16\/12/.test(r.dep), "« depuis le » compte depuis les séances (" + r.dep + ")");
     }

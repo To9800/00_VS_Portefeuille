@@ -3308,7 +3308,7 @@ const ilYaJ = j => j <= 0 ? "aujourd'hui" : j === 1 ? "hier" : "il y a " + j + N
 const PERIME_J = 35, NBS = "\u00A0";
 /** une issue en une ligne (montant, gain, rendement) */
 function texteIssue(s, avecTra) {
-  if (s.etat === "attente") return "rien ne se passerait : on attendrait " + moisAn(ARTEMA.rdv[ARTEMA.rdv.findIndex(x => x[0] === s.ev) + 1][0]) + ", où le gain possible monte à <b" + (s.r >= ARTEMA.barriere ? ' class="up"' : "") + ">+" + pc1(netArt(ARTEMA.rdv.findIndex(x => x[0] === s.ev) + 1)) + NBS + "% net</b>";
+  if (s.etat === "attente") return "rien, on attend " + moisAn(ARTEMA.rdv[ARTEMA.rdv.findIndex(x => x[0] === s.ev) + 1][0]) + " (<b" + (s.r >= ARTEMA.barriere ? ' class="up"' : "") + ">+" + pc1(netArt(ARTEMA.rdv.findIndex(x => x[0] === s.ev) + 1)) + NBS + "% net</b>)";
   return (s.etat === "arret" ? "Artema s'arrête : " : s.etat === "capital" ? "capital rendu (moins les frais) : " : "perte égale à la baisse : ") +
     "<b>≈ " + e10(s.montant) + "</b> (" + g10(s.gain) + (avecTra && s.tra !== null ? ", ≈ " + pct(s.tra, 1, false) + "/an" : "") + ")";
 }
@@ -3324,8 +3324,8 @@ function jaugeArtema(ratio, mini, E) {
   let marges = "";
   if (!mini && ratio) {
     const b = ARTEMA.barriere;
-    marges = '<div class="art-marges"><div>' + (ratio < 1 ? "Il doit encore monter de <b>+" + pc1(1 / ratio - 1) + " %</b> pour retrouver son départ." : (ratio < 1.0005 ? "<b class=\"up\">Pile à son départ.</b>" : "<b class=\"up\">" + pc1(ratio - 1) + " %</b> au-dessus du départ.")) + "</div><div>" +
-      (ratio >= b ? "Il peut encore baisser de <b>" + pc1(1 - b / ratio) + " %</b> avant la barrière de 2034." : "Sous la barrière : il doit remonter de <b>+" + pc1(b / ratio - 1) + " %</b> d'ici le 1er déc. 2034.") + "</div>" +
+    marges = '<div class="art-marges"><div>' + (ratio < 1 ? "Départ : encore <b>+" + pc1(1 / ratio - 1) + " %</b>" : (ratio < 1.0005 ? "<b class=\"up\">Pile au départ</b>" : "<b class=\"up\">+" + pc1(ratio - 1) + " %</b> au-dessus du départ")) + " · " +
+      (ratio >= b ? "barrière 2034 : marge <b>−" + pc1(1 - b / ratio) + " %</b>" : "sous la barrière : <b>+" + pc1(b / ratio - 1) + " %</b> à reprendre d'ici déc. 2034") + "</div>" +   // v23.25 (Théo) : une seule ligne
       (E && E.ini ? '<div class="g"><span>départ = ' + ptsIdx(E.ini) + "</span> · <span>barrière = " + ptsIdx(E.ini * b) + "</span></div>" : "") + "</div>";
   }
   return '<div class="art-jw' + (mini ? " mini" : "") + '">' + m +
@@ -3345,8 +3345,8 @@ function verdictArtema(E) {
   // v16.85 · lendemain d'un rendez-vous sans niveau saisi ce jour-là : on attend la clôture au lieu de viser déjà le rendez-vous suivant
   if (E.passe && !E.arrete && (!E.dateAct || E.dateAct < E.passe.ev)) return ["o", "⏳ <b>Le rendez-vous du " + jourCourt(E.passe.ev) + " est passé.</b> Saisis le niveau de clôture de l'indice ce jour-là pour savoir si Artema s'est arrêté."];
   const r = E.ratio, s = issueArtema(E, r, E.ip), c = coulArt(r), auJour = E.auj === s.ev;
-  const tete = (c === "v" ? "🟢" : c === "o" ? "🟠" : "🔴") + " Indice à <b>" + pcIdx(r) + NBS + "%</b> de son départ";
-  let t = s.etat === "attente" ? tete + " → " + (auJour ? "au rendez-vous d'aujourd'hui" : "au rendez-vous du " + jourCourt(s.ev)) + ", à ce niveau : " + texteIssue(s) + "."
+  const tete = (c === "v" ? "🟢" : c === "o" ? "🟠" : "🔴") + " Indice à <b>" + pcIdx(r) + NBS + "%</b>";   // v23.25 (Théo : moins de texte)
+  let t = s.etat === "attente" ? tete + " · " + (auJour ? "rendez-vous aujourd'hui" : "au " + jourCourt(s.ev)) + " : " + texteIssue(s)
     : tete + (auJour ? ". <b>Si c'était aujourd'hui…</b>" : ". Au rendez-vous du " + jourCourt(s.ev) + ", à ce niveau :") +
       heroArtema(s.etat === "arret" ? "v" : s.etat === "capital" ? "o" : "r", s.etat === "arret" ? "Artema s'arrête, tu toucherais" : s.etat === "capital" ? "capital rendu (moins les frais)" : "perte égale à la baisse", s);
   if (c === "r" && !s.fin) t += '<small>La barrière des 60 % ne compte qu\'au 1er déc. 2034 : passer dessous avant ne déclenche rien.</small>';   // v22.83 (Théo) : le reste des explications est dans « À savoir », en fin de fiche
@@ -3446,7 +3446,7 @@ function rebArtema(rb) { const u = (n, t) => n ? '<span class="art-rb"><b>' + n 
 function htmlCourbeArtema(E) {
   if (!E.ini) return '<p class="art-gris">La courbe s\'affichera une fois le niveau de départ saisi.</p>';
   if (!E.histo.length && !(E.unites || []).length) return '<p class="art-gris">Elle se remplira à chaque saisie du niveau de l\'indice.</p>';
-  return '<div id="art-courbe">' + svgCourbeArtema(E, artCourbeTout) + '</div><p class="art-gris art-cleg"><b class="cl-i">● indice</b> · <b class="cl-u">■ valeur d\'une part</b> (en % des 100 €) · <b class="cl-v">━ départ</b><br>Les deux en % de leur départ : l\'indice par rapport à son niveau du 4 déc., la part par rapport à 100 €. La ligne « départ » (100 %) vaut pour les deux.</p>' +
+  return '<div id="art-courbe">' + svgCourbeArtema(E, artCourbeTout) + '</div><p class="art-gris art-cleg"><b class="cl-i">● indice</b> · <b class="cl-u">■ part</b> · <b class="cl-v">━ départ</b> = ' + ptsIdx(E.ini) + ' · 100 €</p>' +
     '<div class="art-ctip" id="art-ctip">' + (E.histo.length + (E.unites || []).length < 2 ? "Elle se remplira à chaque Point Artema." : "Touche un point pour voir son détail.") + "</div>" +
     '<div class="art-cbt"><button type="button" class="lien art-ctout" data-art-tout aria-pressed="' + artCourbeTout + '">' + (artCourbeTout ? "‹ Vue rapprochée" : "Jusqu'en 2034 ›") + "</button>" + journalArtema(E) + "</div>";
 }
@@ -3473,8 +3473,8 @@ function journalArtema(E) {
       ' <span class="art-dec" role="group" aria-label="Retard de la part">' + [0, 1, 2].map(n => '<button type="button" data-art-dec="' + n + '" aria-pressed="' + (n === k) + '">' + n + " j" + (!V.flou && n === V.best ? " ✓" : "") + "</button>").join("") + "</span></p>";
   return '<details class="art-d art-journal"' + (artJOuvert ? " open" : "") + '><summary>📋 Mes points (' + L.length + ")</summary>" +
     '<table class="art-t art-jt"><tr><th>Saisi le</th><th>Indice¹</th><th>% départ</th><th>Une part¹</th><th>Ta ligne</th></tr>' + L.map(ligne).join("") + "</table>" +
-    '<p class="art-gris art-jaide">¹ « séance » = le jour de bourse que représente le chiffre. L\'indice : la date « au … » écrite par Natixis. La part, publiée sans date par ta banque : ' + (k ? (k > 1 ? k + " séances" : "une séance") + " avant celle de l\'indice du jour de la saisie" : "la même séance que l\'indice") + ". Chacun est comparé à la bonne séance.</p>" + verif +
-    (L.some(x => x.d >= lim) ? '<p class="art-gris art-jaide">✏️ = modifiable encore quelques jours (7 jours après la date), ensuite la ligne est figée.</p>' : "") +
+    '<p class="art-gris art-jaide">¹ séance = jour de bourse du chiffre (indice : le « au … » de Natixis ; part : ' + (k ? (k > 1 ? k + " séances" : "une séance") + " avant" : "la même séance") + ").</p>" + verif +
+    (L.some(x => x.d >= lim) ? '<p class="art-gris art-jaide">✏️ modifiable 7 jours.</p>' : "") +
     (L.length > 5 ? '<button type="button" class="lien" data-art-jtout>Tout voir (' + L.length + ") ›</button>" : "") +
     '<button type="button" class="lien art-jsaisir" data-art-point>＋ Saisir un Point Artema</button></details>';
 }
@@ -3504,20 +3504,13 @@ function htmlArtema() {
   else if (E.arrete) rdvTxt = "<b>Argent versé vers le " + jourCourt(E.arrete.pay) + "</b> (si Artema s'est bien arrêté le " + jourCourt(E.arrete.ev, true) + ")." + (p ? "<br>Sinon, prochain rendez-vous le " + jourCourt(p.ev) + "." : "");
   else if (!p) rdvTxt = "Artema est terminé.";
   else {
-    const auJour = E.auj === p.ev, dates = "<b>Rendez-vous le " + jourCourt(p.ev) + "</b> · argent versé vers le " + jourCourt(p.pay, true);
+    const auJour = E.auj === p.ev, dates = "<b>Le " + jourCourt(p.ev) + "</b> · versé vers le " + jourCourt(p.pay, true);
     if (E.ratio) rdvTxt = dates + (auJour ? "<br>C'est aujourd'hui : saisis la clôture du jour pour savoir s'il s'arrête." : "");   // v22.83 : le reste est dans « À savoir »
     else rdvTxt = dates + "<br>Si l'indice est ≥ 100 % ce jour-là : " + texteIssue(issueArtema(E, 1, E.ip), true) + "." + (p.fin ? " Entre 60 et 100 % : capital rendu (≈ " + e10(E.finPlat) + "). Sous 60 % : perte égale à la baisse." : " Sinon, rien ne se passe : on attend l'an prochain.");
   }
   const pos = iso => Math.max(0, Math.min(100, jours("2026-12-04", iso) / jours("2026-12-04", "2034-12-01") * 100));
   const frise = '<div class="art-frise"><div class="l"></div><div class="f" style="width:' + pos(E.auj).toFixed(1) + '%"></div><div class="auj-t" style="left:' + pos(E.auj).toFixed(1) + '%"></div><div class="auj" style="left:' + pos(E.auj).toFixed(1) + '%;transform:translateX(' + (pos(E.auj) < 10 ? -12 : pos(E.auj) > 90 ? -88 : -50) + '%)">aujourd\'hui</div>' +
     '<div class="p dep" style="left:0"><i></i>déc.<b>2026</b></div>' + E.ech.map(e => '<div class="p' + (p && e.ev === p.ev ? " next" : "") + (e.fin ? " fin" : "") + (e.ev < E.auj ? " passe" : "") + '" style="left:' + pos(e.ev).toFixed(1) + '%"><i></i>' + (e.fin ? "fin" : "déc.") + "<b>" + e.ev.slice(0, 4) + "</b></div>").join("") + "</div>";
-  // ④ si tu vendais aujourd'hui (prix de marché, jamais recalculé depuis l'indice)
-  let vente = "";
-  if (E.valeur) {
-    const s = E.ratio && p && !E.arrete ? issueArtema(E, E.ratio, E.ip) : null, ecart = s && s.montant !== null ? s.montant - E.valeur : null;
-    vente = "<h4>Si tu vendais aujourd'hui</h4>" +   // v22.83 (Théo) : une ligne ; les explications sont dans « À savoir »
-      '<p class="art-cmp">' + (ecart !== null ? 'Attendre le rendez-vous à ce niveau = <b class="' + (ecart >= 0 ? "up" : "down") + '">' + g10(ecart) + "</b> " + (ecart >= 0 ? "de plus" : "de moins") + ". " : "") + '<span class="art-gris">Tu toucherais la valeur du haut (prix de marché) et tu perdrais la protection.</span></p>';
-  }
   const savoirPq = '<details class="art-pq"><summary>Pourquoi ma ligne baisse plus que l\'indice ?</summary><ul>' +
         "<li><b>Les frais de fabrication</b> : tu as payé environ 100 € la part, mais elle vaut un peu moins dès le départ (≈" + NBS + "4,5" + NBS + "% de frais d'entrée, dont la marge de la banque).</li>" +
         "<li><b>Le prix de revente du jour</b> : la valeur d'une part tient compte du temps qui reste jusqu'au rendez-vous, des taux et de l'agitation de la bourse, pas seulement de l'indice.</li>" +
@@ -3553,9 +3546,8 @@ function htmlArtema() {
     '<h4>' + (avantPhoto ? "Photo de départ" : E.arrete ? "Versement" : "Prochain rendez-vous") + '</h4><div class="art-rdv"><div class="big">' + (rb && rb.total > 0 ? rebArtema(rb) : rbTxt + "<small>" + rbSous + "</small>") + "</div><p>" + rdvTxt + "</p></div>" + frise + objectifPart(E) +
     htmlSim(E) +
     '<details class="art-d"><summary>Tous les rendez-vous</summary>' + tableau + "</details>" +
-    vente +
     '<details class="art-d art-savoir"><summary>📚 À savoir</summary>' + comment + (E.valeur ? savoirPq : "") + savoir50 + htmlIndiceArtema() + "</details>" +
-    '<div class="art-mentions">Montants estimés (tes parts, 0,80' + NBS + '%/an de frais du contrat), avant impôts et prélèvements sociaux. · Capital soumis au risque de défaut de Natixis. · Fiscalité : rien à l\'arrêt d\'Artema, l\'argent reste dans le contrat.</div>' +
+    '<div class="art-mentions">Montants estimés · frais du contrat 0,80' + NBS + '%/an.</div>' +
     "</div></div>";
 }
 /** v22.83 (Théo) · « depuis le dernier point » : ce qui a bougé entre les deux dernières saisies (sans nouvelle saisie) */
@@ -3566,6 +3558,7 @@ function depuisArtema(E) {
   if (u.length > 1) { const [s1, a] = u[u.length - 2], [, b] = u[u.length - 1], de = (b - a) * ARTEMA.nominal, d1 = (E.uDate || {})[s1] || s1;
     bouts.push("part <b class=\"" + sens(de) + "\">" + (de >= 0 ? "+" : "−") + saisieNombre(Math.abs(de), 2) + NBS + "€</b> depuis le " + frDate(d1).slice(0, 5)); }
   if (!bouts.length && h.length === 1) return '<p class="art-depuis art-gris">Niveau saisi le ' + frDate(h[0][0]).slice(0, 5) + " : l'évolution s'affichera au prochain point.</p>";
+  if (bouts.length === 2) { const m = bouts.map(b => b.match(/ depuis le (\d\d\/\d\d)$/)); if (m[0] && m[1] && m[0][1] === m[1][1]) return '<p class="art-depuis">📈 Depuis le ' + m[0][1] + " : " + bouts.map(b => b.replace(/ depuis le .*$/, "")).join(" · ") + "</p>"; }   // v23.25 : la date une fois
   return bouts.length ? '<p class="art-depuis">📈 ' + bouts.join(" · ") + "</p>" : "";
 }
 /** v22.83 (Théo) · ta part vers son objectif : où en est la valeur d'une part face à ce qu'elle paierait au prochain rendez-vous si l'indice y est au moins à son départ */
@@ -3574,7 +3567,7 @@ function objectifPart(E) {
   const v = u[u.length - 1][1] * ARTEMA.nominal, cible = ARTEMA.nominal * (1 + p.c), bas = 90, f = Math.max(0, Math.min(100, (v - bas) / (cible - bas) * 100)), f100 = (100 - bas) / (cible - bas) * 100;
   return '<div class="art-obj"><div class="art-obj-t"><span>Une part aujourd\'hui <b>' + f2(v) + NBS + "€</b></span><span>objectif " + moisAn(p.ev) + " <b>" + f2(cible) + NBS + "€</b></span></div>" +
     '<div class="art-obj-b"><i style="width:' + f.toFixed(1) + '%"></i><em style="left:' + f100.toFixed(1) + '%"></em></div>' +
-    '<p class="art-gris">Si l\'indice est au moins à son départ le ' + jourCourt(p.ev) + ", chaque part paie " + f2(cible) + NBS + "€ (le trait = les 100" + NBS + "€ payés). Plus le rendez-vous approche, plus une part s'en rapproche.</p></div>";
+    '<p class="art-gris">Payé par part si l\'indice ≥ départ ce jour-là · trait = 100' + NBS + "€.</p></div>";
 }
 /* v20.19 (Théo) : « L'indice et les risques » : composition et risques, d'après la brochure Natixis (données au lancement de l'indice, 31/03/2026) et le DIC */
 const INDICE_ARTEMA = {

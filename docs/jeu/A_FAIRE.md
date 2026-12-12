@@ -10,6 +10,10 @@ Ce n'est pas le fichier d'idées (`IDEES_JEU.md` = idées non validées).
 - 🧭 **Course d'orientation 3D de décembre : saccades graves** (Théo, 12/12 : « un vrai enfer », sur tablette ; Clément pareil). Mouchard v23.16 : 28 images/s, 7 % de saccades, 3 gels en 20 s (Android 10, Chrome, 4 Go, 1317×823 @1.8). Chercher la cause (Santé de l'appli + profil sur appareil modeste) et corriger en priorité. VALIDÉ par Théo (12/12) : l'appli allège d'elle-même la 3D sur un appareil modeste ou quand ça rame (moins d'ombres, de détails, résolution réduite) pour rester fluide, sans réglage à faire, dans toute la 3D.
 - 🌌 **Suis l'aurore** (case du 18/12, même moteur que « Suis la faille ») : la boule d'énergie qui saute de temps en temps à corriger ; ajouter une poignée sous la boule pour la tenir avec le doigt sans la cacher (idée de Théo).
 
+## 🗂️ ULTRA IMPORTANT (Théo, 12/12) : tout ranger proprement
+Réorganiser le code pour qu'on s'y retrouve dans 1 an comme en 2050 (Théo, et Claude des prochaines conversations) : dossiers et sous-dossiers clairs et précis, noms parlants, une carte « où est quoi » à jour, code mort retiré, doublons fusionnés. Partout : l'appli (dépôt 00_VS_Portefeuille : `js/` rangé par partie — commun, Bourse, jeux 2026, jeux 2027, Failles, Moi, admin —, `outils-tests/` rangé pareil), le serveur (dépôt app_scripts : `versus/`, `portefeuille-epargne/`, `outils/`) et les projets Apps Script Google liés.
+Méthode : APRÈS les corrections du check-up, en dernier ; par petites étapes, chacune testée (tous les tests + `controle.sh`) et publiée à part ; aucun changement de comportement (le joueur ne voit rien) ; mettre à jour `sw.js`, `index.html`, les tests, les fiches et les scripts de mise en ligne ; adresses des scripts Google inchangées. Si tout ne tient pas lundi soir, faire un plan écrit et finir en plusieurs fois.
+
 ## Prévu pour la répétition générale du lundi 14/12/2026, 22 h 05 (tâche programmée)
 Le détail complet est dans la tâche programmée « Répétition générale Versus + Moi (15/12) ». En résumé :
 

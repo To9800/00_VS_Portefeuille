@@ -1303,8 +1303,10 @@ function injecterStyle() {
 .moi .art-point span { flex: 1; display: grid; gap: 2px; font-size: 14px; } .moi .art-point small { font-size: 12px; color: var(--ink-2); }
 .moi.pa .pa-expl { margin: -6px 0 0; font-size: 13.5px; line-height: 1.4; color: var(--ink-2); padding: 10px 12px; border-radius: 12px; background: var(--panel); }
 .moi.pa .pa-expl b { color: var(--ink); }
-.moi.pa .pa-sec { margin: 4px 0 -6px; font-weight: 700; font-size: 14px; color: var(--ink); } .moi.pa .pa-sec small { font-weight: 500; color: var(--ink-3); } .moi.pa #pa-parts[readonly] { opacity: .75; cursor: default; } .moi.pa .pa-qmod { display: block; margin: 2px 0 0 auto; font-size: 12px; }
+.moi.pa .pa-sec { margin: 4px 0 -6px; font-weight: 700; font-size: 14px; color: var(--ink); } .moi.pa .pa-sec small { font-weight: 500; color: var(--ink-3); } .moi.pa #pa-parts[readonly] { opacity: .75; cursor: default; } .moi.pa .pa-qmod { flex: none; padding: 0; font-size: 13px; line-height: 1; }
 .moi.pa .pa-rang .champ label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .moi.pa .pa-rang input[type=date] { min-width: 0; width: 100%; }
+.moi.pa .pa-rang .champ { align-content: start; } .moi.pa .pa-rang input { height: 48px; box-sizing: border-box; }   /* 12/12/2026 (Théo) : toutes les cases à la même hauteur */
+.moi.pa .pa-lab { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; min-width: 0; } .moi.pa .pa-lab label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .moi.pa .pa-vide { margin: 0; font-size: 12.5px; color: var(--ink-3); text-align: center; }
 .moi.pa .pa-aide { display: block; margin: -4px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--ink-2); }
 .moi.pa .pa-rang .aide:empty { display: none; }
@@ -9314,7 +9316,7 @@ function rendrePA() {
       (env ? '<p class="pa-sec">🏦 Ta banque <small>· ligne Artema</small></p>' +
         '<div class="rang pa-rang">' + inp("pa-valeur", "💶 Part (€)", PA.valeur, partPA(E) ? saisieNombre(partPA(E), 2) : "ex. 97,84", "") +
           (E.partsQ && !PA.qOuverte   // 12/12/2026 (Théo) : une fois notée, la quantité est déjà remplie à chaque point ; « modifier » seulement si ta banque en affiche une autre
-            ? '<div class="champ"><label for="pa-parts">🔢 Quantité 🔒</label><input id="pa-parts" type="text" readonly value="' + esc(saisieNombre(E.partsQ.n, 5)) + '" aria-describedby="pa-qmod"><button type="button" class="lien pa-qmod" id="pa-qmod">modifier</button></div>'
+            ? '<div class="champ"><div class="pa-lab"><label for="pa-parts">🔢 Quantité 🔒</label><button type="button" class="lien pa-qmod" id="pa-qmod">modifier</button></div><input id="pa-parts" type="text" readonly value="' + esc(saisieNombre(E.partsQ.n, 5)) + '"></div>'
             : inp("pa-parts", "🔢 Quantité", PA.parts || "", saisieNombre(E.partsA(/^\d{4}-\d\d-\d\d$/.test(PA.date || "") ? PA.date : E.auj), 5), "")) + "</div>" +
         '<div class="rang pa-rang">' + inp("pa-ligne", "💼 Ta ligne (€)" + (PA.ligneMain ? " ✍️" : ""), lignePA(), "part × quantité", "") +
           (PA.mod ? "" : '<div class="champ"><label for="pa-date">📅 Date du point</label><input id="pa-date" type="date" value="' + esc(PA.date) + '" max="' + aujourdhuiISO() + '"></div>') + "</div>" +
@@ -9456,28 +9458,23 @@ async function envoyerPA() {
     const ar = (M.parametres = M.parametres || {}).artema = Object.assign({}, (M.parametres || {}).artema); ar.parts = { date, n: a.q }; PA.parts = ""; faits.push("parts");
     if (a.v === null && a.n === null) { fermerPointArtema(); toast("Nombre de parts enregistré : ta ligne tombera pile."); artSim.v = null; if (vueMoi()) rendre(); charger(true); return; }
   }
-  if (a.v !== null && !PA.mod && !PA.efface && (((M.ref || {}).journal) || []).some(o => o.type === "Relevé" && String(o.actif || "").toUpperCase() === "ARTEMA" && String(o.date).slice(0, 10) === date))
-    PA.mod = { d: date, m: 1 };   // 12/12/2026 : déjà un relevé ce jour-là → on le remplace (jamais deux relevés le même jour)
-  if (a.v !== null && PA.mod && PA.mod.m) {   // v22.87 : l'ancien relevé de ce jour-là part d'abord (sinon deux lignes le même jour)
-    const vieux = ((M.ref || {}).journal || []).find(o => o.type === "Relevé" && String(o.actif || "").toUpperCase() === "ARTEMA" && String(o.date).slice(0, 10) === date);
-    const rs = vieux ? await posterFichier({ action: "supprimer", ordre: vieux }) : { ok: false, message: "ancienne valeur introuvable dans ton journal" };
-    if (!rs.ok) { PA.erreur = "Pas modifié : " + (rs.message || "suppression impossible") + ". Après 7 jours, une valeur se corrige dans l'onglet Ordres de ton fichier."; PA.arme = false; majPA(); return; }
-    PA.mod.m = null; PA.mod.u = null; PA.efface = true;   // v22.87 : effacée ; si l'envoi suivant échoue, un nouvel appui renvoie la nouvelle valeur sans rien effacer
-    M.ref.journal = M.ref.journal.filter(o => o !== vieux); const h = M.histoAV || {}; if (h.ordres) h.ordres = h.ordres.filter(o => !(String(o[0]).slice(0, 10) === date && o[1] === "Relevé" && o[2] === "ARTEMA"));
-  }
+  // 12/12/2026 : plus d'effacement préalable de l'ancien relevé du jour : le serveur le remplace lui-même (jamais deux relevés le même jour, un appel en moins)
+  // 12/12/2026 (Théo : « ça met 20 secondes ») : la valeur et le niveau partent en même temps (avant : l'un après l'autre)
+  const pRel = a.v !== null ? posterFichier({ action: "ordre", ordres: [{ date, enveloppe: env, type: "Relevé", actif: "ARTEMA", quantite: null, montant: a.total, frais: null }], forcer: !!PA.forcer }) : null;
+  const pNiv = a.n !== null ? posterFichier({ action: "artema", quoi: "actuel", niveau: a.n, date, seance: a.seance || undefined }) : null;
   if (a.v !== null) {
-    const rep = await posterFichier({ action: "ordre", ordres: [{ date, enveloppe: env, type: "Relevé", actif: "ARTEMA", quantite: null, montant: a.total, frais: null }], forcer: !!PA.forcer });
+    const rep = await pRel;
     if (rep.erreur === "simulation") { PA.erreur = rep.message; PA.arme = false; majPA(); return; }
     if (rep.erreur === "cle") { cleRefusee(rep.message); fermerPointArtema(); toast("Clé refusée par ton fichier."); if (vueMoi()) rendre(); return; }
     if (rep.ok || rep.erreur === "incertain") {
       faits.push("releve"); if (PA) { PA.valeur = ""; PA.ligne = ""; PA.ligneMain = false; PA.forcer = false; }
-      if (rep.ok) { const h = (M.histoAV = M.histoAV || {}); h.ordres = (h.ordres || []).concat([[date, "Relevé", "ARTEMA", a.total]]); const r = (M.supports || []).find(x => /artema/i.test(x.nom || "")); if (r && date >= (etatArtema().releve || "")) r.valeur = a.total; }
+      if (rep.ok) { const h = (M.histoAV = M.histoAV || {}); h.ordres = (h.ordres || []).filter(o => !(String(o[0]).slice(0, 10) === date && o[1] === "Relevé" && o[2] === "ARTEMA")).concat([[date, "Relevé", "ARTEMA", a.total]]); const r = (M.supports || []).find(x => /artema/i.test(x.nom || "")); if (r && date >= (etatArtema().releve || "")) r.valeur = a.total; }
       else probleme = "La valeur a peut-être été enregistrée : vérifie l'Historique (➕) avant de la renvoyer.";
     } else if (rep.erreur === "avertissement") { PA.forcer = rep.message || "Ton fichier demande une confirmation."; PA.arme = false; majPA(); return; }
     else { PA.erreur = (PA.efface ? "L'ancienne valeur a été effacée mais la nouvelle n'est pas encore enregistrée (" + (rep.message || "erreur inattendue") + ") : touche Enregistrer pour la renvoyer." : "Valeur non enregistrée : " + (rep.message || "erreur inattendue.")); PA.arme = false; majPA(); return; }
   }
   if (a.n !== null) {
-    const rep = await posterFichier({ action: "artema", quoi: "actuel", niveau: a.n, date, seance: a.seance || undefined });
+    const rep = await pNiv;
     if (rep.erreur === "simulation") { if (PA) { PA.erreur = rep.message; PA.arme = false; majPA(); } return; }
     if (rep.erreur === "cle") { cleRefusee(rep.message); fermerPointArtema(); toast("Clé refusée par ton fichier."); if (vueMoi()) rendre(); return; }
     if (rep.ok) {

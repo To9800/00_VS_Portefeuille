@@ -142,11 +142,13 @@ async function jusquIle(p, n) {
       await cap(p, fic);
     }
     // Ithaque, à la 20e île
-    { const r = await jusquIle(p, 20); ok(r.iles === 20 && /Ithaque/.test(r.msg), "à la 20e île : « 🏛️ Ithaque ! Ulysse est rentré chez lui », et la mer continue", r); await p.waitForTimeout(500); await cap(p, "9-ithaque");
-      ok(/la mer s'emballe/.test(r.msg) && !/La mer continue/.test(r.msg), "à Ithaque, la bulle prévient : « la mer s'emballe »", r.msg); }
+    { const r = await jusquIle(p, 20); ok(r.iles === 20 && /Ithaque/.test(r.msg), "à la 20e île : « 🏛️ Ithaque ! », et la mer continue", r); await p.waitForTimeout(500); await cap(p, "9-ithaque");
+      ok(/🌊 La mer s'emballe !/.test(r.msg) && /toutes les 5 îles/.test(r.msg) && !/La mer continue/.test(r.msg), "à Ithaque, la bulle prévient : « 🌊 La mer s'emballe ! », un danger de plus toutes les 5 îles", r.msg); }
     { const r = await jusquIle(p, 25), v = await T(p, () => { const M = __TR_MOTEUR; return { v20: M.vHaut(20), v25: M.vHaut(25), d: M.demi(25) / M.U, ep: __TR().S.ob.filter(o => o.k === "planche").length }; });   // 09/12 : après Ithaque, la mer s'emballe
+      ok(r.iles === 25 && /Éole se déchaîne/.test(r.msg) && r.on, "à la 25e île, la bulle du premier danger renforcé : « " + r.msg.slice(0, 60) + " »", r);
       ok(r.iles === 25 && v.v25 > v.v20 + 6 && v.d < 44 && v.ep === 0, "à la 25e île : la galère file plus vite qu'à Ithaque (" + Math.round(v.v25 * 60 / 16) + " px/s contre " + Math.round(v.v20 * 60 / 16) + "), le chenal a rétréci (" + v.d * 2 + " px), aucune épave", { r, v });
-      await p.waitForTimeout(1200); await cap(p, "9b-ile25-clair"); await p.emulateMedia({ colorScheme: "dark" }); await p.waitForTimeout(700); await cap(p, "9b-ile25-sombre"); await p.emulateMedia({ colorScheme: "light" }); }
+      await p.waitForTimeout(1200); await cap(p, "9b-ile25-clair"); await p.emulateMedia({ colorScheme: "dark" }); await p.waitForTimeout(700); await cap(p, "9b-ile25-sombre"); await p.emulateMedia({ colorScheme: "light" });
+      { const r2 = await jusquIle(p, 30); ok(r2.iles === 30 && /Le Cyclope enrage/.test(r2.msg) && r2.on, "à la 30e île : « " + r2.msg.slice(0, 60) + " »", r2); } }
     // un choc : −1 ❤️, la bulle le dit
     const tch = await T(p, async () => { __TR_REDEMARRER(); __TR_ILE(3); const J = __TR(); __TR_PILOTE(null); J.S.vies = 3; const v0 = J.S.vies;
       for (let i = 0; i < 1500 && J.S.vies === v0; i++) await new Promise(r => setTimeout(r, 20));

@@ -24,7 +24,7 @@ function vsTrMoteur_() {
   /* après Ithaque, la mer s'emballe (09/12/2026, « trop facile », renforcé le 12/12/2026, « pas de montée en puissance ») : AP = la vitesse gagnée à chaque île
      (en 1/32 px par pas), DEMI_MIN = le chenal le plus étroit (demi-largeur, px), CY_MIN = l'écart le plus court entre deux rochers du Cyclope enragé (pas) ;
      ORAGE_BAS = la vitesse de la tempête quand la voile est basse (% de la voile haute ; +8 et +7 points quand Poséidon gronde) */
-  const AP = 3, DEMI_MIN = 34, CY_MIN = 54, ORAGE_BAS = 85;
+  const AP = 4, DEMI_MIN = 34, CY_MIN = 54, ORAGE_BAS = 85;
   const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   /* les gestes : 0 = doigt levé (voile basse) ; 1 à 73 = doigt posé (voile haute), le bateau vise x = (g − 1) × 5 px ; 74 = fin de la partie (rien) */
   const G_LEVE = 0, G_FIN = 74;
@@ -62,7 +62,7 @@ function vsTrMoteur_() {
   /** les îles passées à la hauteur y */
   const ilesA = y => y < ILE0 ? 0 : 1 + Math.floor((y - ILE0) / ILE);
   /** la demi-largeur du chenal toujours libre, et l'écart de cap entre deux tronçons (240 px) */
-  const demi = k => (k <= ITHAQUE ? Math.max(44 - tr(Math.max(0, k - 15) / 2), 88 - 6 * k) : Math.max(DEMI_MIN, 42 - (k - ITHAQUE))) * U;
+  const demi = k => (k <= ITHAQUE ? Math.max(44 - tr(Math.max(0, k - 12) / 2), 88 - 6 * k) : Math.max(DEMI_MIN, 40 - (k - ITHAQUE))) * U;
   function nouvelle(o) {
     o = o || {};
     const S = { t: 0, g: o.graine === undefined || o.graine === null ? null : semer(o.graine), g0: semer('traversee'), fixe: 0, sansGraine: 0,
@@ -285,7 +285,10 @@ function vsTrMoteur_() {
     /** exact : le centre du chenal un peu devant, moins la dérive ; esquive les rochers du cyclope */
     function exact(S) {
       const devant = S.y + S.v * 10, c = M.chenal(S, devant) / U; let x = c;
-      for (const q of S.tirs) { if (q.t1 - S.t > 36) continue; const qx = q.x / U, cq = M.chenal(S, q.y) / U, cn = M.chenal(S, S.y) / U; if (Math.abs(cq - qx) < 30 || cote[q.t0]) { const e = d => Math.abs(qx + d - cq) + Math.abs(qx + d - cn) / 3; const w = M.demi(S.iles) / U - 12, vt = S.vent && e(30) < w && e(-30) < w ? S.vent.dir : 0; cote[q.t0] = cote[q.t0] || (vt ? -30 * vt : e(30) <= e(-30) ? 30 : -30); /* (12/12) s'il a la place des deux côtés, il s'écarte du côté d'où vient le vent */ x = qx + cote[q.t0]; } }
+      for (const q of S.tirs) { if (q.t1 - S.t > 36) continue; const qx = q.x / U, cq = M.chenal(S, q.y) / U, cn = M.chenal(S, S.y) / U; if (Math.abs(cq - qx) < 30 || cote[q.t0]) { const e = d => Math.abs(qx + d - cq) + Math.abs(qx + d - cn) / 3; const w = M.demi(S.iles) / U - 10, dd = d => [-20, 0, 20].every(f => Math.abs(qx + d - M.chenal(S, q.y + f * U) / U) <= w), a = dd(30), b = dd(-30), dr = S.derive || (S.vent ? S.vent.dir : 0);
+        /* (12/12) il s'écarte du côté où le chenal reste libre ; s'il a la place des deux côtés, contre le courant (vent, Sirènes, tourbillon) */
+        cote[q.t0] = cote[q.t0] || (a && b && dr ? (dr > 0 ? -30 : 30) : a !== b ? (a ? 30 : -30) : e(30) <= e(-30) ? 30 : -30); x = qx + cote[q.t0]; } }
+      const lib = M.demi(S.iles) / U - 10; x = Math.max(c - lib, Math.min(c + lib, x));   // (12/12) sans jamais sortir du chenal en chemin
       return gX(x - (S.derive / U) * M.AMORTI);
     }
     /** ce que le pilote a vu : l'état d'il y a « lat » pas (position du bateau, dérive) et les obstacles apparus à l'écran avant */

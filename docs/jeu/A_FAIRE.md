@@ -14,7 +14,7 @@ Le détail complet est dans la tâche programmée « Répétition générale Ver
 1. ⚡ **Fluidité, lenteurs, erreurs Google** (priorité 1) : ouvertures de 28-31 s (Devlin iPhone, Kévin, Clément), appels « data » 12 s et « demarrage » 17 s, 3D de Clément à 15 images/s, défilement qui saccade au bout d'un moment (une recharge règle tout → chercher ce qui s'accumule). Tout afficher tout de suite depuis l'appareil, le serveur met à jour derrière.
 2. 🩺 **Santé de l'appli lisible** : heure « Sat Dec 30 1899 » → « 11/12 à 17 h 16 » ; phrase simple en haut ; boutons « ✅ Traité » et « 🧹 Vider » ; soucis identiques regroupés.
 3. Relecture générale (sécurité, bugs, 390 px clair/sombre, Firefox Android, Chrome, iPhone), mémoire entre appareils, retouches du 12/12, test `tadmin-mode.js` (1 NON connu).
-4. 🔓 Anciens verrous « admin seul » ouverts à tous, **rien affiché avant sa date** (vérifié date par date).
+4. ✅ (v23.16) 🔓 Anciens verrous « admin seul » ouverts à tous, **rien affiché avant sa date** (vérifié date par date).
 5. ⚖️ **Équilibre de tous les grands jeux, coop et compète** (« ultra important ») : en coop, un seul joueur (ou 3 sur 5) ne doit pas pouvoir réussir pour tous, pas de boss vaincu trop vite ; en compète, classement étalé, pas tout le monde à égalité. Simulations de robots, tableau avant/après par jeu.
 6. 🎩 **Jeux sans fin** (tasses de mars, bonnets de l'Avent) : retirer l'étincelle ✨ avant une repeinture de tasse ; vérifier par robots que personne ne tient indéfiniment (très bon joueur : fin vers la manche 25-35).
    **Élargi à TOUS les petits jeux du mois et de l'Avent** (Théo, 12/12, capture du Sabre lancé de juin) : les passer un par un ; chacun doit être faisable à tout moment (ex. Sabre : trop de vaisseaux en même temps ?) et monter en difficulté sur la durée jusqu'à devenir très dur, pour que personne ne tienne à l'infini. Modèle de bonne montée selon Théo : le jeu des cadeaux de l'Avent du 2 décembre. Objectif de Théo : « une application nickel mardi soir ».
@@ -38,3 +38,4 @@ Le détail complet est dans la tâche programmée « Répétition générale Ver
 - ✅ v23.13 : Ma vitrine compacte (badges et plaques : 4 visibles + « Voir plus »).
 - ✅ v23.14 / V189 : Odyssée durcie.
 - ✅ v23.15 / V190 : 🚀 La Fusée remplace le Flair ; texte du Baron expliqué.
+- ✅ v23.16 / V191 : 🔓 anciens verrous « admin seul » ouverts à tous, rien affiché avant sa date (point 4).

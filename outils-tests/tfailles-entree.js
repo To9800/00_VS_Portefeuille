@@ -1,8 +1,9 @@
 /* Test (09/12/2026) · 🌀 LA PORTE D'ENTRÉE JOUEUR DE « LA GUERRE DES FAILLES » (js/34-failles-entree.js).
    FAUX serveur, fausses données (https://script.google.com/** intercepté). En rôle JOUEUR (Kévin, « perso »), vérifie :
-   1. FA_JOUEURS = false (le fichier tel quel) : le 1/12/2027 et le 21/12/2027, rien de visible dans 🎮 Jeux › Jouer ni dans l'affichette,
+   1. FA_JOUEURS refermé par le test (le 1/12/2027 et le 21/12/2027) ET, verrou ouvert à tous (le fichier tel quel depuis le 12/12/2026, Théo), AVANT LA DATE
+      (12/12/2026, 20/11/2027, 30/11/2027 au soir) : rien de visible dans 🎮 Jeux › Jouer ni dans l'affichette,
       pas de pastille, aucun fichier des Failles demandé (29, 30, 33), aucune requête « failles » ; et pas de grand jeu de décembre (Les portails) ;
-   2. FA_JOUEURS = true (le fichier servi est réécrit, dans ce test seulement), au téléphone (390 px) ET sur ordinateur (1366 × 768) :
+   2. FA_JOUEURS = true (le fichier tel quel), au téléphone (390 px) ET sur ordinateur (1366 × 768) :
       · le 30/11/2027 et le 1/1/2028 : pas de carte (hors période) ;
       · le 1/12/2027 : l'affichette du 1er annonce les Failles (pas de grand jeu) et son bouton ouvre le calendrier ; dans 🎮 Jouer, la carte
         « 🌀 La guerre des Failles » en haut, pastille « à faire », son bouton charge les 3 fichiers et ouvre le calendrier ;
@@ -32,8 +33,10 @@ async function page(b, o) {
   const p = await ctx.newPage(), err = [], req = [], fichiers = [];
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
   p.on("request", r => { if (/js\/(29|30|33)-failles/.test(r.url())) fichiers.push(r.url().replace(/^.*\/js\//, "").replace(/\?.*$/, "")); });
-  if (o.verrou) await p.route(/\/js\/34-failles-entree\.js/, async r => { const t = await (await r.fetch()).text(), a = "let FA_JOUEURS = false;";
-    if (!t.includes(a)) throw new Error("verrou introuvable"); r.fulfill({ contentType: "application/javascript", body: t.replace(a, "let FA_JOUEURS = true;") }); });
+  // 12/12/2026 (Théo) : FA_JOUEURS est ouvert à tous dans le fichier (o.verrou : on vérifie seulement qu'il l'est) ; o.ferme : le test le referme (fichier servi réécrit)
+  if (o.verrou && !fs.readFileSync(path.join(__dirname, "..", "js", "34-failles-entree.js"), "utf8").includes("let FA_JOUEURS = true;")) throw new Error("verrou pas ouvert");
+  if (o.ferme) await p.route(/\/js\/34-failles-entree\.js/, async r => { const t = await (await r.fetch()).text(), a = "let FA_JOUEURS = true;";
+    if (!t.includes(a)) throw new Error("verrou introuvable"); r.fulfill({ contentType: "application/javascript", body: t.replace(a, "let FA_JOUEURS = false;") }); });
   await p.clock.install({ time: new Date(o.quand) });
   const jour = +o.quand.slice(0, 10).replace(/-/g, ""), srv = fauxServeur(jour);
   await p.route("https://script.google.com/**", async r => { let c = {}; try { c = JSON.parse(r.request().postData() || "{}"); } catch (e) { } req.push(c);
@@ -56,24 +59,24 @@ const capt = async (p, nom) => { if (!CAP) return; fs.mkdirSync(CAP, { recursive
 const deborde = (p, sel) => p.evaluate(s => [...document.querySelectorAll(s + ", " + s + " *")].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1) && !e.closest("svg"); }).map(e => e.className || e.tagName).slice(0, 5), sel);
 const carte = p => p.evaluate(() => { const c = document.querySelector("#v-trophees .jxf-zone .fpe"), r = c && c.getBoundingClientRect(), z = document.querySelector("#v-trophees .jxf-zone");
   return { la: !!c && r.width > 0, txt: c ? c.innerText.replace(/\s+/g, " ") : "", premier: !!c && z.firstElementChild === c, zone: z ? z.innerText.replace(/\s+/g, " ") : "",
-    pas: typeof jxAFaire === "function" && jxAFaire(), bouton: !!c && !!c.querySelector("[data-fpe]") && c.querySelector("[data-fpe]").getBoundingClientRect().height >= 44 }; });
+    pas: typeof jxAFaire === "function" && jxAFaire(), fpe: typeof fpeAFaire === "function" && fpeAFaire(), bouton: !!c && !!c.querySelector("[data-fpe]") && c.querySelector("[data-fpe]").getBoundingClientRect().height >= 44 }; });
 
 (async () => {
   const b = await chromium.launch();
-  /* ---------- 1. FA_JOUEURS = false : un joueur ne voit rien et ne charge rien ---------- */
-  for (const quand of ["2027-12-01T10:00:00", "2027-12-21T10:00:00"]) { const d = quand.slice(0, 10);
-    const { ctx, p, err, req, fichiers } = await page(b, { quand, affichette: true });
+  /* ---------- 1. un joueur ne voit rien et ne charge rien : (a) verrou REFERMÉ par le test, en décembre 2027 ; (b) 🗓️ verrou OUVERT (le fichier tel quel, Théo 12/12/2026) mais AVANT LA DATE ---------- */
+  for (const [quand, ferme] of [["2027-12-01T10:00:00", true], ["2027-12-21T10:00:00", true], ["2026-12-12T10:00:00", false], ["2027-11-20T10:00:00", false], ["2027-11-30T22:30:00", false]]) { const d = quand.slice(0, 10) + (ferme ? "" : " (verrou ouvert, avant la date)");
+    const { ctx, p, err, req, fichiers } = await page(b, { quand, affichette: true, ferme });
     await p.waitForTimeout(2500);
     const aff = await p.evaluate(() => ({ fpe: !!document.querySelector(".fpe-aff"), txt: [...document.querySelectorAll(".tuto, .regles")].map(x => x.innerText).join(" ") }));
-    ok(!aff.fpe && !/Failles|portails/i.test(aff.txt), d + " · verrou fermé : l'affichette ne parle ni des Failles ni d'un grand jeu « Les portails »", aff.txt.slice(0, 200));
+    ok(!aff.fpe && !/Failles|portails/i.test(aff.txt), d + " · fermé : l'affichette ne parle ni des Failles ni d'un grand jeu « Les portails »", aff.txt.slice(0, 200));
     await versJouer(p); const c = await carte(p);
-    ok(!c.la && !/Failles|Fléau|portails/i.test(c.zone) && !c.pas, d + " · verrou fermé : rien dans 🎮 Jouer (ni carte des Failles, ni grand jeu de décembre), pas de pastille", c);
-    ok(await p.evaluate(() => typeof FA_JOUEURS !== "undefined" && FA_JOUEURS === false && typeof faOuvrir === "undefined" && typeof fafOuvrirCombat === "undefined" && !document.querySelector("[data-fpe]")), d + " · FA_JOUEURS vaut false, les Failles n'existent pas dans la page");
+    ok(!c.la && !/Failles|Fléau|portails/i.test(c.zone) && !c.fpe, d + " · fermé : rien dans 🎮 Jouer (ni carte des Failles, ni grand jeu de décembre), pas de pastille des Failles (celle de 🎮 Jeux peut venir d'ailleurs : la fouille, les Awards du 10/12/2027)", c);
+    ok(await p.evaluate(f => typeof FA_JOUEURS !== "undefined" && FA_JOUEURS === !f && typeof faOuvrir === "undefined" && typeof fafOuvrirCombat === "undefined" && !document.querySelector("[data-fpe]") && !fpeVisible() && !/guerre des Failles|Fléau/i.test(document.body.innerText), ferme), d + " · FA_JOUEURS vaut " + !ferme + ", les Failles n'existent pas dans la page (ni fichier, ni carte, ni texte)");
     await p.evaluate(() => { try { fpeOuvrir(null); } catch (e) { } }); await p.waitForTimeout(600);
     ok(!fichiers.length && !req.some(x => /^failles/.test(x.action || "")) && !(await p.$(".fa-ov")), d + " · même en forçant fpeOuvrir : aucun fichier des Failles demandé, aucune requête « failles », rien ne s'ouvre", { fichiers, req: req.map(x => x.action).filter(Boolean) });
-    ok(!err.length, d + " · verrou fermé : 0 erreur JS", err); await ctx.close(); }
+    ok(!err.length, d + " · fermé : 0 erreur JS", err); await ctx.close(); }
 
-  /* ---------- 2. FA_JOUEURS = true (dans ce test seulement) ---------- */
+  /* ---------- 2. FA_JOUEURS = true (le fichier tel quel) ---------- */
   for (const pc of [false, true]) { const ap = pc ? "ordinateur" : "téléphone";
     for (const quand of ["2027-11-30T10:00:00", "2028-01-01T10:00:00"]) { const { ctx, p, err } = await page(b, { quand, verrou: true, pc }); await versJouer(p); const c = await carte(p);
       ok(!c.la && !c.pas, ap + " · " + quand.slice(0, 10) + " (hors décembre 2027) : pas de carte des Failles, même verrou ouvert", c);

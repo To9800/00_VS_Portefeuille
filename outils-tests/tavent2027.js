@@ -38,6 +38,8 @@ async function page(b, o) {
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
   p.on("request", r => { if (/29-failles/.test(r.url())) fichiers.push(r.url()); });
   await p.clock.install({ time: new Date(o.quand) });
+  // 12/12/2026 (Théo) : FA_JOUEURS est ouvert à tous dans le fichier ; o.faFerme : le test le referme (fichier servi réécrit)
+  if (o.faFerme) await p.route(/\/js\/34-failles-entree\.js/, async r => { const t = await (await r.fetch()).text(), a = "let FA_JOUEURS = true;"; if (!t.includes(a)) throw new Error("verrou introuvable"); r.fulfill({ contentType: "application/javascript", body: t.replace(a, "let FA_JOUEURS = false;") }); });
   await p.route("https://script.google.com/**", async r => { let c = {}; try { c = JSON.parse(r.request().postData() || "{}"); } catch (e) { } req.push(c);
     const json = x => r.fulfill({ contentType: "application/json", body: JSON.stringify(x) });
     if (c.action === "failles") { if (o.serveur) { const x = await o.serveur(c); if (x === null) return r.abort(); return json(x); } return json({ ok: true, ouvert: false }); }
@@ -293,14 +295,15 @@ const med = l => { const t = l.slice().sort((a, b) => a - b); return t[Math.floo
     ok(!err.length, "robots : 0 erreur JS", err); await ctx.close(); }
 
   /* ---------- 2. un joueur ne voit rien ---------- */
-  if (faire(2)) for (const quand of ["2026-12-08T20:00:00", "2027-12-02T12:00:00"]) {
-    const { ctx, p, err, req, fichiers } = await page(b, { quand, session: { role: "perso", nom: "Kévin" } });
+  // 12/12/2026 (Théo) : FA_JOUEURS ouvert à tous ; rien avant le 1/12/2027 (le fichier tel quel), et rien en décembre 2027 si le test referme le verrou
+  if (faire(2)) for (const [quand, faFerme] of [["2026-12-08T20:00:00", false], ["2026-12-12T10:00:00", false], ["2027-11-30T22:30:00", false], ["2027-12-02T12:00:00", true]]) {
+    const { ctx, p, err, req, fichiers } = await page(b, { quand, faFerme, session: { role: "perso", nom: "Kévin" } });
     await p.waitForTimeout(800);
     const r = await p.evaluate(() => ({ ov: !!document.querySelector(".fa-ov"), def: typeof faOuvrir, tuile: !!document.querySelector("[data-bafailles]") }));
     ok(!r.ov && r.def === "undefined" && !r.tuile && !req.some(c => c.action === "failles") && !fichiers.length, quand.slice(0, 10) + " · joueur : ni calendrier des Failles, ni tuile, ni fichier chargé, ni requête « failles »", { r, fichiers });
     await charger(p);
     const r2 = await p.evaluate(() => { apercuFailles(); ouvrirFailles(); return !!document.querySelector(".fa-ov"); });
-    ok(!r2 && !req.some(c => c.action === "failles"), quand.slice(0, 10) + " · même en forçant (fichier chargé, aperçu et ouverture appelés) : rien ne s'ouvre tant que FA_JOUEURS = false");
+    ok(!r2 && !req.some(c => c.action === "failles"), quand.slice(0, 10) + " · même en forçant (fichier chargé, aperçu et ouverture appelés) : rien ne s'ouvre " + (faFerme ? "quand FA_JOUEURS = false (refermé par le test)" : "avant le 1/12/2027 (verrou ouvert à tous)"));
     ok(!err.length, "0 erreur JS", err); await ctx.close(); }
 
   /* ---------- 3. l'aperçu admin, 390 px clair et sombre ---------- */

@@ -171,8 +171,8 @@ async function sauts(b, ancien) {
     const A = await page(b, o), a = await empreinte(A.p); await A.ctx.close();
     const B = await page(b, Object.assign({ sans: true }, o)), z = await empreinte(B.p); await B.ctx.close();
     const vj = /vue joueur/.test(lib);
-    ok(!a.jx && !/jx-/.test(a.cls) && a.h === z.h && a.tab === z.tab && a.cls === z.cls && a.h.length > 500 && (vj || a.teaser.n === 0), lib + " : le Podium est EXACTEMENT celui de l'appli d'avant (même contenu qu'avec js/18-jeux.js retiré" + (vj ? ", carte « Bientôt » mise à part" : ", aucune carte « Bientôt »") + "), aucun interrupteur", { jx: a.jx, cls: a.cls, memeH: a.h === z.h, memeTab: a.tab === z.tab, teaser: a.teaser.n });
-    if (vj) ok(a.teaser.n === 1 && a.teaser.apres && a.teaser.t === TEASER && a.teaser.html === TEASER_HTML && z.teaser.n === 0, lib + " : en plus, UNE seule chose, pour que l'admin la valide : la carte « 📊 Bientôt dans l'appli » (texte exact, sans date), juste sous le calendrier", { a: a.teaser, sans: z.teaser.n });
+    ok(!a.jx && !/jx-/.test(a.cls) && a.h === z.h && a.tab === z.tab && a.cls === z.cls && a.h.length > 500 && a.teaser.n === 1, lib + " : le 3/12/2026 (avant l'ouverture de 🎮 Jeux à tous, le 4), le Podium est EXACTEMENT celui de l'appli d'avant (même contenu qu'avec js/18-jeux.js retiré, carte « Bientôt » mise à part), aucun interrupteur", { jx: a.jx, cls: a.cls, memeH: a.h === z.h, memeTab: a.tab === z.tab, teaser: a.teaser.n });
+    ok(a.teaser.n === 1 && a.teaser.apres && a.teaser.t === TEASER && a.teaser.html === TEASER_HTML && z.teaser.n === 0 && !/2027|Failles|Awards|Dune|Château|Anneau|Pandora|Chocolaterie|Titans|Multivers|ver\b|hibou|croquet/i.test(a.teaser.t), lib + " : en plus, UNE seule chose (ouverte à tous, Théo 12/12/2026 ; elle ne dévoile rien de 2027) : la carte « 📊 Bientôt dans l'appli » (texte exact, sans date), juste sous le calendrier", { a: a.teaser, sans: z.teaser.n });
     ok(!A.err.length && !B.err.length, lib + " : 0 erreur JS", A.err.concat(B.err));
   }
   { // 6 · un joueur : le bloc vert « course au roi » se déplie comme avant, identique à l'appli sans js/18-jeux.js
@@ -198,7 +198,7 @@ async function sauts(b, ancien) {
     await A.ctx.close(); }
   { const A = await page(b, { session: ADMIN, ouvertes: [1, 2, 3] }), a = await empreinte(A.p); await A.ctx.close();
     ok(a.jx && !A.err.length, "l'admin, mode admin éteint (03/12, Théo) : il voit déjà l'interrupteur 🏁 Bourse / 🎮 Jeux, 0 erreur JS", { jx: a.jx, err: A.err }); }
-  { // 📊 la carte « Bientôt dans l'appli » (joueurs) : lisible clair / sombre, 360 et 390 px, présente dès le premier dessin, jamais chez l'admin, partie quand JX_ADMIN_SEUL = false
+  { // 📊 la carte « Bientôt dans l'appli » (joueurs) : lisible clair / sombre, 360 et 390 px, présente dès le premier dessin, jamais chez l'admin, partie dès le 4/12/2026 (la date décide)
     for (const sombre of [false, true]) for (const w of [390, 360]) {
       const { ctx, p, err } = await page(b, { session: ADMIN, ouvertes: [1, 2], adminOn: true, ls: { "versus.vueJoueur": "1" }, sombre, dsf: 2 });
       await p.setViewportSize({ width: w, height: 800 }); await p.waitForTimeout(250);
@@ -227,17 +227,20 @@ async function sauts(b, ancien) {
       r.err = err; await ctx.close(); return r; };
     const P1 = await premier(false), P0 = await premier(true);
     ok(P1.n === 1 && P1.av > 0 && P1.tz === P1.av && P1.cls <= P0.cls + 0.001 && !P1.err.length, "📊 carte « Bientôt » (admin en « vue joueur ») présente dès le premier dessin du calendrier (même lot de changements), aucun saut de plus qu'avant (CLS " + P1.cls + " / avant " + P0.cls + ")", { P1, P0 });
-    ok(fs.readFileSync(path.join(__dirname, "..", "js", "18-jeux.js"), "utf8").includes("const JX_TEASER_TOUS = false;"), "📊 JX_TEASER_TOUS = false : la carte « Bientôt » n'est pas encore montrée aux joueurs (à passer à true quand Théo l'aura validée)");
-    { const src = fs.readFileSync(path.join(__dirname, "..", "js", "18-jeux.js"), "utf8").replace("const JX_TEASER_TOUS = false;", "const JX_TEASER_TOUS = true;");
-      const { ctx, p, err } = await page(b, { session: CLEMENT, ouvertes: [1, 2], route: { "**/js/18-jeux.js*": src } }), a = await empreinte(p); await ctx.close();
-      ok(a.teaser.n === 1 && a.teaser.apres && a.teaser.html === TEASER_HTML && !a.jx && !err.length, "📊 le jour où JX_TEASER_TOUS = true : un joueur (Clément) voit la carte, sous le calendrier, et rien d'autre de la maquette", a.teaser); }
-    // le jour où JX_ADMIN_SEUL passe à false : la carte disparaît d'elle-même (tout le monde a alors les vraies stats)
-    const src = fs.readFileSync(path.join(__dirname, "..", "js", "18-jeux.js"), "utf8").replace("const JX_ADMIN_SEUL = true, JX_POUR_TOUS", "const JX_ADMIN_SEUL = false, JX_POUR_TOUS").replace("const JX_TEASER_TOUS = false;", "const JX_TEASER_TOUS = true;");
-    const { ctx, p, err } = await page(b, { session: CLEMENT, ouvertes: [1, 2], route: { "**/js/18-jeux.js*": src } });
-    const r = await p.evaluate(() => ({ tz: document.querySelectorAll(".jx-teaser").length, sw: !!document.querySelector(".jx-switch"), seul: JX_ADMIN_SEUL }));
-    ok(r.seul === false && r.sw && r.tz === 0 && !err.length, "📊 JX_ADMIN_SEUL = false : un joueur a l'interrupteur 🏁 / 🎮 et la carte « Bientôt » a disparu d'elle-même", r);
-    await ctx.close(); }
-  ok(/const JX_ADMIN_SEUL = true, JX_POUR_TOUS = 20261204;/.test(fs.readFileSync(path.join(__dirname, "..", "js", "18-jeux.js"), "utf8")), "v22.09 (Théo, 04/12) : 🎮 Jeux ouvert à tous dès le 4/12/2026 (JX_POUR_TOUS), l'admin seul avant");
+    const SRC18 = fs.readFileSync(path.join(__dirname, "..", "js", "18-jeux.js"), "utf8");
+    ok(SRC18.includes("const JX_TEASER_TOUS = true;"), "📊 JX_TEASER_TOUS = true : la carte « Bientôt » est ouverte à tous (Théo, 12/12/2026) ; elle ne se voit qu'avant l'ouverture de 🎮 Jeux (4/12/2026)");
+    { const { ctx, p, err } = await page(b, { session: CLEMENT, ouvertes: [1, 2] }), a = await empreinte(p); await ctx.close();
+      ok(a.teaser.n === 1 && a.teaser.apres && a.teaser.html === TEASER_HTML && !a.jx && !err.length, "📊 JX_TEASER_TOUS = true, le 3/12/2026 : un joueur (Clément) voit la carte, sous le calendrier, et rien d'autre de la maquette", a.teaser); }
+    { // verrou REFERMÉ par le test (le réglage marche toujours) : un joueur ne voit pas la carte
+      const { ctx, p, err } = await page(b, { session: CLEMENT, ouvertes: [1, 2], route: { "**/js/18-jeux.js*": SRC18.replace("const JX_TEASER_TOUS = true;", "const JX_TEASER_TOUS = false;") } }), a = await empreinte(p); await ctx.close();
+      ok(a.teaser.n === 0 && !a.jx && !err.length, "📊 JX_TEASER_TOUS refermé par le test : un joueur ne voit pas la carte", a.teaser); }
+    // 🗓️ JX_ADMIN_SEUL = false (ouvert à tous, Théo 12/12/2026) : la DATE décide seule. Le 3/12 : pas d'interrupteur pour un joueur ; dès le 4/12 : l'interrupteur, et la carte « Bientôt » a disparu d'elle-même
+    for (const [quand, apres] of [["2026-12-03T22:30:00", false], ["2026-12-04T00:30:00", true], ["2026-12-12T10:00:00", true]]) {
+      const { ctx, p, err } = await page(b, { session: CLEMENT, ouvertes: [1, 2], quand });
+      const r = await p.evaluate(() => ({ tz: document.querySelectorAll(".jx-teaser").length, sw: !!document.querySelector(".jx-switch"), seul: JX_ADMIN_SEUL, actif: jxActif() }));
+      ok(r.seul === false && r.sw === apres && r.actif === apres && r.tz === (apres ? 0 : 1) && !err.length, "📊 JX_ADMIN_SEUL = false, joueur, " + quand.slice(0, 16).replace("T", " ") + " : " + (apres ? "l'interrupteur 🏁 / 🎮 est là et la carte « Bientôt » a disparu d'elle-même" : "pas encore d'interrupteur (la date décide), la carte « Bientôt » est là"), r);
+      await ctx.close(); } }
+  ok(/const JX_ADMIN_SEUL = false, JX_POUR_TOUS = 20261204;/.test(fs.readFileSync(path.join(__dirname, "..", "js", "18-jeux.js"), "utf8")), "v22.09 (Théo, 04/12) : 🎮 Jeux ouvert à tous dès le 4/12/2026 (JX_POUR_TOUS), l'admin seul avant ; 12/12/2026 : plus de verrou, la date décide seule");
   // 2 → 5 · l'admin, mode allumé
   const CACHE = () => { const s = document.createElement("style"); s.id = "cap-cache"; s.textContent = ".tabbar, .topbar, header, .fab, .pastille-av { visibility: hidden !important; }"; document.head.appendChild(s); };
   const DECACHE = () => { const x = document.getElementById("cap-cache"); if (x) x.remove(); };

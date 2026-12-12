@@ -273,7 +273,7 @@ function ereCeremonie(pm, o) {
     const fin = '<button class="ere-b" type="button">Entrer dans l\'ère d\'or</button>';
     if (gagnant) {
       let objets = "";
-      const coffre = ceremonieUniqueActive(rep);   // v21.86 · 👑 le coffre royal (CEREMONIE_MILLION_TOUS ; en attendant, admin en répétition)
+      const coffre = ceremonieUniqueActive(rep);   // v21.86 · 👑 le coffre royal (CEREMONIE_MILLION_TOUS, ouvert à tous le 12/12/2026)
       const dessin = fn => rep && typeof sansMystere === "function" ? sansMystere(fn) : fn();   // v21.89 : la répétition admin lève le secret ; le vrai gagnant possède ses objets
       if (!coffre) try { const e = equipDe(pm.nom); objets = dessin(() => GAINS_MILLION.map(([sl, id], i) => '<div class="ere-obj" style="--d:' + (1.4 + i * .55).toFixed(2) + 's"><span class="ere-dos">👑</span><span class="ere-face">' + vignetteItem(sl, id, pm.nom, e) +
         "<b>" + esc(typeof objetMystere === "function" && objetMystere(sl, id) ? "???" : ITEMS[sl][id]) + "</b><small>" + esc((SLOTS.find(x => x[0] === sl) || [0, ""])[1]) + "</small></span></div>").join("")); } catch (er) { objets = ""; }
@@ -404,10 +404,11 @@ function ereDiplome(pm) {
 /* ---------- v21.86 · 👑 LA CÉRÉMONIE « UNIQUE » : le coffre royal (directeur artistique, validée par Théo le 03/12) ----------
    Le sommet de l'échelle de rareté : l'écran s'assombrit, un coffre royal tremble puis s'ouvre, la couronne monte dans un halo,
    une vague d'or traverse l'écran, « un seul au monde ». Puis les autres pièces uniques du millionnaire.
-   Branchée dans le sacre du gagnant (bouton « Ouvrir le coffre royal ») SEULEMENT si CEREMONIE_MILLION_TOUS ; en attendant, l'admin la voit
-   en répétition (?ere=gagnant) et par Réglages › 🛠️ Admin › Outils (aperçu). Elle n'écrit ni n'envoie RIEN, et ne montre jamais un montant.
+   Branchée dans le sacre du gagnant (bouton « Ouvrir le coffre royal ») : CEREMONIE_MILLION_TOUS = true, ouvert à tous (Théo, 12/12/2026). Pas de date : elle ne se
+   joue qu'au VRAI sacre (le serveur a nommé le premier millionnaire, D.premierMillion) et pour le gagnant seul (le coffre refuse tout autre joueur) ; l'admin la voit
+   en avance en répétition (?ere=gagnant) et par Réglages › 🛠️ Admin › Outils (aperçu). Elle n'écrit ni n'envoie RIEN, et ne montre jamais un montant.
    « Réduire les animations » : tout apparaît d'un coup, sans mouvement. Toucher l'écran pendant l'animation : on passe à la fin. */
-const CEREMONIE_MILLION_TOUS = false;
+const CEREMONIE_MILLION_TOUS = true;   // ouvert à tous, Théo, 12/12/2026 (seulement au vrai sacre, pour le gagnant ; jamais un montant)
 function ceremonieUniqueActive(rep) { return CEREMONIE_MILLION_TOUS || (!!rep && typeof vraiAdmin === "function" && vraiAdmin()); }
 function unqStyle() {
   if (document.getElementById("unq-style")) return;

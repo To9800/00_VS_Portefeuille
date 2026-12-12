@@ -2,7 +2,7 @@
    FAUX serveur, fausses données. Vérifie :
    1. aperçu admin (390 px, clair et sombre) : les 5 cases ⚡ s'ouvrent, chacune avec son contenu (« le jour même » et « après »), le Miroir se joue
       (écran retourné, gauche et droite inversées), choisir un allié ou un pari ne part nulle part ; rien n'est envoyé ni gardé ; rien ne déborde ; 0 erreur JS ;
-   2. un joueur ne voit rien (ni fichier chargé, ni requête), même en décembre 2027, tant que FA_JOUEURS = false ;
+   2. un joueur ne voit rien (ni fichier chargé, ni requête) : verrou refermé par le test en décembre 2027, ou verrou ouvert à tous (Théo, 12/12/2026) avant le 1/12/2027 ;
    3. le vrai chemin (décembre 2027, FA_JOUEURS forcé, faux serveur), pour CHAQUE événement : fermé la veille, ouvert le jour même (faille notée
       au serveur), ce qu'on choisit part au serveur, après le jour : verrouillé ou résultat ; les points sont ceux du serveur ; les objets d'écurie
       (plaque Invasion 2027, livrée Ton double 2027) arrivent par le serveur et seulement chez qui les a.
@@ -23,6 +23,8 @@ async function page(b, o) {
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
   p.on("request", r => { if (/failles/.test(r.url())) fichiers.push(r.url()); });
   await p.clock.install({ time: new Date(o.quand) });
+  // 12/12/2026 (Théo) : FA_JOUEURS est ouvert à tous dans le fichier ; o.faFerme : le test le referme (fichier servi réécrit)
+  if (o.faFerme) await p.route(/\/js\/34-failles-entree\.js/, async r => { const t = await (await r.fetch()).text(), a = "let FA_JOUEURS = true;"; if (!t.includes(a)) throw new Error("verrou introuvable"); r.fulfill({ contentType: "application/javascript", body: t.replace(a, "let FA_JOUEURS = false;") }); });
   await p.route("https://script.google.com/**", async r => { let c = {}; try { c = JSON.parse(r.request().postData() || "{}"); } catch (e) { } req.push(c);
     const json = x => r.fulfill({ contentType: "application/json", body: JSON.stringify(x) });
     if (c.action === "failles" || c.action === "faillesEvt") { if (o.serveur) { const x = o.serveur(c); if (x === null) return r.abort(); return json(x); } return json({ ok: true, ouvert: false }); }
@@ -105,13 +107,14 @@ function fauxServeur(jour, E) {
     ok(!err.length, th + " · aperçu : 0 erreur JS", err); await ctx.close();
   }
 
-  /* ---------- 2. un joueur ne voit rien (FA_JOUEURS = false) ---------- */
-  { const { ctx, p, err, req, fichiers } = await page(b, { quand: "2027-12-04T12:00:00", session: { role: "perso", nom: "Kévin" } });
+  /* ---------- 2. un joueur ne voit rien : verrou REFERMÉ par le test le 4/12/2027 ; 🗓️ verrou OUVERT à tous (le fichier tel quel, Théo 12/12/2026) mais AVANT LA DATE (12/12/2026, 30/11/2027) ---------- */
+  for (const [quand, faFerme] of [["2027-12-04T12:00:00", true], ["2026-12-12T12:00:00", false], ["2027-11-30T22:30:00", false]]) { const tag = "joueur, " + quand.slice(0, 10) + (faFerme ? " (FA_JOUEURS refermé)" : " (verrou ouvert, avant la date)");
+    const { ctx, p, err, req, fichiers } = await page(b, { quand, faFerme, session: { role: "perso", nom: "Kévin" } });
     await p.waitForTimeout(800);
-    ok(!fichiers.some(u => /30-failles-evts/.test(u)) && !req.some(c => c.action === "faillesEvt"), "joueur, 4/12/2027 : le fichier des événements n'est pas chargé, aucune requête « faillesEvt »", fichiers);
-    ok(!(await p.evaluate(() => typeof faEvtOuvrir === "function")), "joueur : les événements n'existent pas dans sa page");
-    ok(await p.evaluate(() => !debloques("Kévin").has("livree.double27") && !objetPropose("livree", "double27", "Kévin") && !objetPropose("plaque", "invasion27", "Kévin")), "joueur : la livrée et la plaque des Failles ne sont ni à lui ni visibles dans son écurie");
-    ok(!err.length, "joueur : 0 erreur JS", err); await ctx.close(); }
+    ok(!fichiers.some(u => /30-failles-evts/.test(u)) && !req.some(c => c.action === "faillesEvt"), tag + " : le fichier des événements n'est pas chargé, aucune requête « faillesEvt »", fichiers);
+    ok(await p.evaluate(f => FA_JOUEURS === !f && typeof faEvtOuvrir !== "function" && !document.querySelector("[data-fpe]"), faFerme), tag + " : les événements n'existent pas dans sa page, pas de carte des Failles");
+    ok(await p.evaluate(() => !debloques("Kévin").has("livree.double27") && !objetPropose("livree", "double27", "Kévin") && !objetPropose("plaque", "invasion27", "Kévin")), tag + " : la livrée et la plaque des Failles ne sont ni à lui ni visibles dans son écurie");
+    ok(!err.length, tag + " : 0 erreur JS", err); await ctx.close(); }
 
   /* ---------- 3. le vrai chemin, événement par événement ---------- */
   const vrai = async (quand, E, o) => { const jour = +quand.slice(0, 10).replace(/-/g, "");

@@ -5,8 +5,9 @@
    B0. le 1/12/2027 et le 9/12/2027 au soir, admin : rien (ni carte, ni bandeau, ni pastille, ni annonce, ni appel au serveur).
    B. le 10/12/2027, admin : la carte en haut du Stand, l'annonce s'ouvre toute seule UNE fois (après les autres fenêtres) ; le vote part au serveur (12 + 12 duels valides, le jeu, le mot).
    B2. le 10/12/2027, admin, 🎮 Jeux › Jouer : bandeau « 🏆 Vote aux Versus Awards » + pastille tant qu'on n'a pas voté ; « ✅ Tu as voté », plus de pastille ensuite (captures).
-   C. le 10/12/2027, un joueur (Kévin) : rien (ni carte, ni bandeau, ni annonce, ni appel au serveur) tant que c'est réservé à l'admin.
-   J. 🎮 COMME UN VRAI JOUEUR (Théo, 09/12) : Kévin (rôle « perso »), verrous AW_JOUEURS et FA_JOUEURS mis à true dans le test (le fichier servi est réécrit), le 10/12/2027,
+   C. 🗓️ ouvert à tous (Théo, 12/12/2026), mais rien avant la date : un joueur (Kévin) le 12/12/2026, le 1/12/2027 et le 9/12/2027 au soir : ni carte, ni bandeau, ni annonce, ni appel au serveur ;
+      et, verrou refermé par le test, toujours rien le 10/12/2027.
+   J. 🎮 COMME UN VRAI JOUEUR (Théo, 09/12) : Kévin (rôle « perso »), verrous AW_JOUEURS et FA_JOUEURS ouverts (dans les fichiers depuis le 12/12/2026), le 10/12/2027,
       au téléphone (390 px, doigt) ET sur ordinateur (1366 × 768, souris) : il joue la faille du 10 (🌀 les Failles ouvertes) → l'annonce des Awards attend ;
       il ferme les Failles → l'annonce s'ouvre, une fois ; il vote jusqu'au bout (le vrai chemin serveur, faux serveur) → « ✅ Tu as voté » ; rien ne déborde, 0 erreur JS.
    F. 🏁 le 27/12/2027, tout le monde a voté (le serveur le dit) : le dernier votant voit « Tu étais le dernier » et les résultats ; sinon l'annonce des résultats UNE fois,
@@ -29,18 +30,20 @@ const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " :
 const nettoyer = p => p.evaluate(() => document.querySelectorAll(".revel, .tuto, .ba, .mj-rev, .nvs, .ere-voile, .fc-voile, .bulle-portrait, .av-ov").forEach(x => x.remove()));
 async function ouvrir(b, quand, session, o) {
   o = o || {}; const ctx = await b.newContext(o.pc ? { viewport: { width: 1366, height: 768 }, serviceWorkers: "block", colorScheme: o.sombre ? "dark" : "light" } : { viewport: { width: 390, height: 844 }, serviceWorkers: "block", hasTouch: true, colorScheme: o.sombre ? "dark" : "light" }), p = await ctx.newPage(), err = [], aw = [];
-  if (o.verrous) for (const [f, a, z] of [["22-awards", "let AW_JOUEURS = false;", "let AW_JOUEURS = true;"], ["34-failles-entree", "let FA_JOUEURS = false;", "let FA_JOUEURS = true;"]])   // 🎮 vrai joueur : les verrous ouverts, rien d'autre ne change
+  // 12/12/2026 (Théo) : AW_JOUEURS et FA_JOUEURS sont ouverts à tous dans les fichiers (o.verrous : on vérifie seulement qu'ils le sont) ; o.fermes : le test les referme (fichier servi réécrit)
+  if (o.verrous) for (const [f, z] of [["22-awards", "let AW_JOUEURS = true;"], ["34-failles-entree", "let FA_JOUEURS = true;"]]) if (!require("fs").readFileSync(path.join(__dirname, "..", "js", f + ".js"), "utf8").includes(z)) throw new Error("verrou pas ouvert : " + f);
+  if (o.fermes) for (const [f, a, z] of [["22-awards", "let AW_JOUEURS = true;", "let AW_JOUEURS = false;"], ["34-failles-entree", "let FA_JOUEURS = true;", "let FA_JOUEURS = false;"]])
     await p.route(new RegExp("/js/" + f + "\\.js"), async r => { const t = await (await r.fetch()).text(); if (!t.includes(a)) throw new Error("verrou introuvable : " + f); r.fulfill({ contentType: "application/javascript", body: t.replace(a, z) }); });
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
   await p.clock.setFixedTime(new Date(quand));
   const S = o.serveur || {}, a = aaaammjj(quand), admin = session.role === "admin";
-  /** le faux serveur (comme Awards.js) : ouvert du 10 au 31/12/2027 (VS_AW_JOUEURS : o.verrous) ; 🏁 complet = tout le monde a voté → résultats tout de suite (sans les titres avant le 1/1) */
+  /** le faux serveur (comme Awards.js) : ouvert du 10 au 31/12/2027 (VS_AW_JOUEURS : ouvert à tous depuis le 12/12/2026, refermé par o.fermes ; rien pour un joueur avant le 10/12/2027) ; 🏁 complet = tout le monde a voté → résultats tout de suite (sans les titres avant le 1/1) */
   const etatAw = () => { const res = a >= 20280101 || S.complet ? Object.assign({}, RES, S.complet ? { participants: 5 } : {}, a >= 20280101 ? { titres: [] } : {}) : undefined;
     return { ok: true, visible: true, ouvre: 20271210, ferme: 20271231, ouvert: a >= 20271210 && a <= 20271231 && !S.complet, participants: S.complet ? 5 : 2, nbJoueurs: 5, complet: !!S.complet,
       monVote: S.mon || null, res, mots: res && admin ? ["Les cartes sont superbes"] : undefined }; };
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}");
     if (c.action === "awards") { aw.push(c);
-      if (!admin && !o.verrous) return r.fulfill({ contentType: "application/json", body: JSON.stringify(c.op === "voter" ? { ok: false, erreur: "tot", message: "Les Versus Awards ne sont pas encore ouverts." } : { ok: true, visible: false, joueurs: false }) });
+      if (!admin && (o.fermes || a < 20271210)) return r.fulfill({ contentType: "application/json", body: JSON.stringify(c.op === "voter" ? { ok: false, erreur: "tot", message: "Les Versus Awards ne sont pas encore ouverts." } : o.fermes ? { ok: true, visible: false, joueurs: false } : { ok: true, visible: false }) });
       if (c.op === "voter") { if (S.complet) return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: false, erreur: "tard", message: "Tout le monde a voté : le vote des Versus Awards est clos." }) });
         S.mon = { d2: c.d2, d3: c.d3, j: c.j, m: c.m }; if (S.dernier) S.complet = true;
         return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, message: S.complet ? "Merci ! Tout le monde a voté : les résultats sont arrivés 🏆" : "Merci !", awards: etatAw() }) }); }
@@ -165,12 +168,19 @@ async function duels(p, n, autre) { for (let i = 0; i < n; i++) { await p.click(
       await p.evaluate(() => document.querySelector(".aw-zone").scrollIntoView({ block: "center" })); await p.waitForTimeout(200);
       await p.screenshot({ path: OUT + "/12-bandeau-vote" + suf + ".png" });
       ok(!err.length, "« Tu as voté » : 0 erreur JS" + tag, err.slice(0, 3)); await ctx.close(); } }
-  // C · un joueur, le 10 décembre 2027 (verrou fermé)
-  { const { ctx, p, err, aw } = await ouvrir(b, "2027-12-10T10:00:00", { role: "perso", nom: "Kévin" }, { jeux: "jouer" });
+  // C0 · 🗓️ PAS AVANT LA DATE (Théo, 12/12/2026 : ouvert à tous, mais rien avant le 10/12/2027) : un joueur, aujourd'hui, le 1er et la veille au soir
+  for (const q of ["2026-12-12T10:00:00", "2027-12-01T10:00:00", "2027-12-09T22:30:00"]) { const { ctx, p, err, aw } = await ouvrir(b, q, { role: "perso", nom: "Kévin" }, { jeux: "jouer" });
+    await versJeux(p); const z = await p.evaluate(() => ({ ouvert: AW_JOUEURS, zone: !!document.querySelector(".aw-zone"), pas: awAFaire(), ph: awPhase(), stats: htmlAwardsStats() }));
+    await p.evaluate(() => { ETAT.podium = "stand"; stock.set("versus.podMode", "bourse"); garder(); allerA("trophees"); rendreTrophees(); }); await p.waitForTimeout(1500);
+    const s = await p.evaluate(() => ({ carte: !!document.querySelector("[data-aw-ouvrir]") || /Versus Awards/.test(htmlStand(2027)), ann: !!document.querySelector(".aw-ov"), texte: /Versus Awards/.test(document.body.innerText) }));
+    ok(z.ouvert === true && z.ph === "avant" && !s.carte && !s.ann && !s.texte && !z.zone && !z.pas && z.stats === "" && !aw.length, "joueur, " + q.slice(0, 16).replace("T", " ") + " (verrou ouvert, avant la date) : ni carte, ni bandeau, ni pastille, ni annonce, ni résultat, ni appel au serveur", Object.assign(s, z));
+    ok(!err.length, "joueur avant la date : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
+  // C · un joueur, le 10 décembre 2027, verrou REFERMÉ par le test (le réglage marche toujours)
+  { const { ctx, p, err, aw } = await ouvrir(b, "2027-12-10T10:00:00", { role: "perso", nom: "Kévin" }, { jeux: "jouer", fermes: true });
     await versJeux(p); const z = await p.evaluate(() => ({ zone: !!document.querySelector(".aw-zone"), pas: awAFaire() }));
     await p.evaluate(() => { ETAT.podium = "stand"; stock.set("versus.podMode", "bourse"); garder(); allerA("trophees"); rendreTrophees(); }); await p.waitForTimeout(1500);
     const s = await p.evaluate(() => ({ carte: !!document.querySelector("[data-aw-ouvrir]") || /Versus Awards/.test(htmlStand(2027)), ann: !!document.querySelector(".aw-ov") }));
-    ok(!s.carte && !s.ann && !z.zone && !z.pas && !aw.length, "joueur : ni carte, ni bandeau, ni pastille, ni annonce, ni appel au serveur (réservé à l'admin pour l'instant)", Object.assign(s, z));
+    ok(!s.carte && !s.ann && !z.zone && !z.pas && !aw.length, "joueur, verrou refermé : ni carte, ni bandeau, ni pastille, ni annonce, ni appel au serveur", Object.assign(s, z));
     ok(!err.length, "joueur : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
   // F · 🏁 tout le monde a voté avant le 31
   { // F1 · le dernier votant
@@ -214,12 +224,13 @@ async function duels(p, n, autre) { for (let i = 0; i < n; i++) { await p.click(
       ok(!aw.some(x => x.op === "voter"), "🏁 aucun vote envoyé"); }
     ok(!err.length, "🏁 résultats : 0 erreur JS" + tag, err.slice(0, 3)); await ctx.close(); }
   // D · résultats le 2 janvier 2028
-  for (const admin of [true, false]) { const { ctx, p, err, aw } = await ouvrir(b, "2028-01-02T10:00:00", admin ? { role: "admin" } : { role: "perso", nom: "Kévin" }, { admin, vus: ["versus.awAnnonce.2027"] });
+  for (const [admin, fermes] of [[true, false], [false, false], [false, true]]) { const { ctx, p, err, aw } = await ouvrir(b, "2028-01-02T10:00:00", admin ? { role: "admin" } : { role: "perso", nom: "Kévin" }, { admin, fermes, vus: ["versus.awAnnonce.2027"] });
     const h = await p.evaluate(async () => { const x = htmlAwardsStats(); await new Promise(r => setTimeout(r, 800)); const d = document.createElement("div"); d.innerHTML = htmlAwardsStats(); return d.innerText; });
     if (admin) { ok(/Versus Awards 2027/.test(h) && /92 % de duels gagnés/.test(h) && /🥇 🦩 Le croquet de la Reine/.test(h) && /🥇 de 3 pilotes · 46 % des points/.test(h) && /Les cartes sont superbes/.test(h) && !/tout le monde a voté/.test(h), "2/1/2028, admin : résultats dans 📊 Stats (podiums, jeu, les mots sans nom)", h.slice(0, 300));
       await p.evaluate(() => rendreTrophees()); let vu = null; for (let i = 0; i < 20 && !vu; i++) { await p.waitForTimeout(700); await nettoyer(p); vu = await p.evaluate(() => { const o = document.querySelector(".aw-ov"); return o ? { e: AWV.etape, t: o.innerText.slice(0, 120) } : null; }); }
       ok(vu && vu.e === "res" && /Les résultats sont arrivés/.test(vu.t), "2/1/2028, admin : l'annonce des résultats s'ouvre une fois (file du 1er)", vu); }
-    else ok(h === "" && !aw.length, "2/1/2028, joueur : rien tant que c'est réservé à l'admin", h);
+    else if (fermes) ok(h === "" && !aw.length, "2/1/2028, joueur, verrou refermé : rien", h);
+    else ok(/Versus Awards 2027/.test(h) && /92 % de duels gagnés/.test(h) && /🥇 🦩 Le croquet de la Reine/.test(h) && !/Les cartes sont superbes/.test(h) && !/€/.test(h), "2/1/2028, joueur (ouvert à tous) : les résultats dans 📊 Stats, sans les mots libres (admin seul), aucun montant", h.slice(0, 300));
     ok(!err.length, "résultats : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
   // J · 🎮 comme un vrai joueur : Kévin, verrous ouverts, le 10/12/2027, téléphone puis ordinateur ; la faille du 10 ouverte d'abord
   for (const pc of [false, true]) { const tag = pc ? " (ordinateur 1366 × 768, souris)" : " (téléphone 390 px)", suf = pc ? "-pc" : "-tel", W = pc ? 1366 : 390;

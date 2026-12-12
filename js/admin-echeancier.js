@@ -46,6 +46,7 @@ const ECH_CHANTIERS = [
   ["fait",     "à valider", "📣", "Annonce du 20 chaque mois, de janvier à novembre 2027 + liste 📣 Annonces + « vue par » admin", "11/12/2026 : 2 cartes (la Bourse, les jeux), captures validées ; serveur V184", "ch-annonces", 2, "noel"],
   ["fait",     "à valider", "🧭", "Course d'orientation les mois pairs, du 22 à la fin du mois", "11/12/2026 : une seule tentative, captures validées ; serveur V186", "ch-ori-2027", 1, "noel"],
   ["à faire",  "à valider", "🎬", "Vidéo « un mois type » 2027 (avec teasing des jeux)", "à envoyer vers le 28/12", "ch-video-mois", 2, "noel"],
+  ["à faire",  "à valider", "🎬", "Vidéos à mettre à jour avant envoi (Bourse vers le 18/12, puis jeux)", "Bourse : Fusée au lieu du Flair, 24 succès ; 12 univers : sans numéro d'épisode, nouveau Gant ; jeux : + course d'orientation tous les 2 mois", "ch-videos-maj", 1, "noel"],
   ["à faire",  "à valider", "🎞️", "Diapo du 1er janvier",                    "", "ch-diapo", 1, "noel"],
   ["à faire",  "à valider", "🎮", "Ton check-up des grands jeux 2027",        "et les réglages qui en sortent", "ch-checkup-jeux", 2, "noel"],
   ["à faire",  "à valider", "🐞", "Les retours de Clément, jeu par jeu",      "", "ch-retours-clement", 1, "noel"],

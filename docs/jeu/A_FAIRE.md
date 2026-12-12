@@ -36,6 +36,9 @@ Le détail complet est dans la tâche programmée « Répétition générale Ver
 14. 🕹️ **Joystick et flèches déplaçables** dans la 3D (mode Visite, Théo, 12/12, capture) : un petit bouton de réglage dans l'interface 3D → mode « déplacer » où l'on fait glisser le joystick et les flèches ▲▼ **séparément** où l'on veut → « Valider » ; le réglage redevient une toute petite icône. Position gardée (et partagée entre appareils par la mémoire 🧠, par orientation portrait/paysage). Pas dans le mode photo ni les vues sans joystick. Passe AVANT le mode photo dans la liste.
    **Complément (Théo, 12/12, après la course d'orientation)** : les flèches ▲▼ manquent dans la course d'orientation de décembre → les ajouter (et dans celle de 2027). La position choisie vaut pour TOUTES les cartes et TOUS les jeux 3D (un seul réglage commun, même place partout par défaut), modifiable depuis n'importe lequel de ces jeux.
 
+## Pas prioritaire (à faire lundi s'il reste du temps, sinon ensuite)
+- 🎨 **Retouches de décor** (Théo, 12/12, captures) : (1) carte du mois « cuisine parisienne » : le rat chef assis sur les cheveux du cuisinier n'est pas joli → le redessiner (rat bien posé, cheveux propres). (2) carte de décembre 2027 (Failles) : le gant posé sur son socle est trop pauvre à côté du vrai 🧤 Gant de l'infini qu'on peut gagner → le redessiner dans le même style (pierres, doré, éclat). Agent : `jeu-directeur-artistique`.
+
 ## Fait le 12/12/2026
 - ✅ v23.11-23.12 : 🎬 mode cinéma de la course en plein écran, pour tous.
 - ✅ v23.12 : annonce du 20 (« Suite › » puis le Stand seulement sur la dernière carte).

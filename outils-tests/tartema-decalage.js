@@ -91,7 +91,7 @@ const path = require("path"), DOSSIER = process.env.CAPTURES || "";
       ok(!l04, "le niveau du 4 déc. n'est plus une ligne de « Mes points » (tout part du 10/12, le départ reste la ligne « départ ») (" + l04 + ")");
       ok(/le « au … » de Natixis/.test(r.aide) && /part : une séance avant/.test(r.aide), "Mes points : la note ¹ explique les deux décalages");
       ok(/Vérification du retard dans 6 points/.test(r.aide), "🔍 avant 10 points : une seule petite ligne « dans 6 points »");
-      ok(/indice .*depuis le 17\/12/.test(r.dep) && /part .*depuis le 16\/12/.test(r.dep), "« depuis le » compte depuis les séances (" + r.dep + ")");
+      ok(/^📈 Décembre \(depuis le 16\/12\) : ta ligne \+90\s?€ · indice −0,5\s?%$/.test(r.dep.trim()), "bilan du mois : ta ligne en € et l'indice en %, depuis le 1er point du mois (" + r.dep + ")");
     }
     ok(!err.length, theme + " · 0 erreur JS " + JSON.stringify(err));
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), theme + " · pas de débordement à 390 px");

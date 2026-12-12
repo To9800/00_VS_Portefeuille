@@ -1303,7 +1303,7 @@ function injecterStyle() {
 .moi .art-point span { flex: 1; display: grid; gap: 2px; font-size: 14px; } .moi .art-point small { font-size: 12px; color: var(--ink-2); }
 .moi.pa .pa-expl { margin: -6px 0 0; font-size: 13.5px; line-height: 1.4; color: var(--ink-2); padding: 10px 12px; border-radius: 12px; background: var(--panel); }
 .moi.pa .pa-expl b { color: var(--ink); }
-.moi.pa .pa-sec { margin: 4px 0 -6px; font-weight: 700; font-size: 14px; color: var(--ink); } .moi.pa .pa-sec small { font-weight: 500; color: var(--ink-3); } .moi.pa #pa-parts[readonly] { opacity: .75; cursor: default; }
+.moi.pa .pa-sec { margin: 4px 0 -6px; font-weight: 700; font-size: 14px; color: var(--ink); } .moi.pa .pa-sec small { font-weight: 500; color: var(--ink-3); } .moi.pa #pa-parts[readonly] { opacity: .75; cursor: default; } .moi.pa .pa-qmod { display: block; margin: 2px 0 0 auto; font-size: 12px; }
 .moi.pa .pa-rang .champ label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .moi.pa .pa-rang input[type=date] { min-width: 0; width: 100%; }
 .moi.pa .pa-vide { margin: 0; font-size: 12.5px; color: var(--ink-3); text-align: center; }
 .moi.pa .pa-aide { display: block; margin: -4px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--ink-2); }
@@ -3552,14 +3552,17 @@ function htmlArtema() {
 }
 /** v22.83 (Théo) · « depuis le dernier point » : ce qui a bougé entre les deux dernières saisies (sans nouvelle saisie) */
 function depuisArtema(E) {
-  const h = E.histo, u = E.unites || [], bouts = [];
-  if (h.length > 1 && E.ini) { const [s0, n1] = h[h.length - 2], d1 = (E.iDate || {})[s0] || s0, [, n2] = h[h.length - 1], dp = (n2 - n1) / E.ini;
-    bouts.push("indice <b class=\"" + sens(dp) + "\">" + (dp >= 0 ? "+" : "−") + pc1(Math.abs(dp)) + NBS + "%</b> depuis le " + frDate(d1).slice(0, 5)); }
-  if (u.length > 1) { const [s1, a] = u[u.length - 2], [, b] = u[u.length - 1], de = (b - a) * ARTEMA.nominal, d1 = (E.uDate || {})[s1] || s1;
-    bouts.push("part <b class=\"" + sens(de) + "\">" + (de >= 0 ? "+" : "−") + saisieNombre(Math.abs(de), 2) + NBS + "€</b> depuis le " + frDate(d1).slice(0, 5)); }
+  // 12/12/2026 (Théo : « ce qui sert, c'est le mois en cours, combien j'ai perdu ») : le bilan du mois, en € sur ta ligne et en % pour l'indice,
+  //   depuis le dernier point du mois d'avant (ou, s'il n'y en a pas, depuis le premier point du mois)
+  const m = E.auj.slice(0, 7), debM = m + "-01", h = E.histo, rm = E.relMont || {}, dr = Object.keys(rm).sort();
+  const ref = dates => { const av = dates.filter(d => d < debM), dm = dates.filter(d => d >= debM && d <= E.auj); if (!dm.length) return null; const r = av.length ? av[av.length - 1] : dm[0], f = dm[dm.length - 1]; return r === f ? null : [r, f, !av.length]; };
+  const bouts = []; let depuis = null;
+  const rl = ref(dr); if (rl) { const de = rm[rl[1]] - rm[rl[0]]; bouts.push("ta ligne <b class=\"" + sens(de) + "\">" + eur(de, 0, true) + "</b>"); if (rl[2]) depuis = rl[0]; }
+  const ri = E.ini ? ref(h.map(x => x[0])) : null;
+  if (ri) { const n = d => h.find(x => x[0] === d)[1], dp = (n(ri[1]) - n(ri[0])) / E.ini; bouts.push("indice <b class=\"" + sens(dp) + "\">" + (dp >= 0 ? "+" : "−") + pc1(Math.abs(dp)) + NBS + "%</b>"); if (ri[2] && !depuis) depuis = ri[0]; }
   if (!bouts.length && h.length === 1) return '<p class="art-depuis art-gris">Niveau saisi le ' + frDate(h[0][0]).slice(0, 5) + " : l'évolution s'affichera au prochain point.</p>";
-  if (bouts.length === 2) { const m = bouts.map(b => b.match(/ depuis le (\d\d\/\d\d)$/)); if (m[0] && m[1] && m[0][1] === m[1][1]) return '<p class="art-depuis">📈 Depuis le ' + m[0][1] + " : " + bouts.map(b => b.replace(/ depuis le .*$/, "")).join(" · ") + "</p>"; }   // v23.25 : la date une fois
-  return bouts.length ? '<p class="art-depuis">📈 ' + bouts.join(" · ") + "</p>" : "";
+  const mois = MOIS_RV[+m.slice(5, 7) - 1];
+  return bouts.length ? '<p class="art-depuis">📈 ' + mois.charAt(0).toUpperCase() + mois.slice(1) + (depuis ? " (depuis le " + frDate(depuis).slice(0, 5) + ")" : "") + " : " + bouts.join(" · ") + "</p>" : "";
 }
 /** v22.83 (Théo) · ta part vers son objectif : où en est la valeur d'une part face à ce qu'elle paierait au prochain rendez-vous si l'indice y est au moins à son départ */
 function objectifPart(E) {
@@ -9290,12 +9293,12 @@ function rendrePA() {
     '<form id="pa-form" class="form" novalidate>' +
       (env ? '<p class="pa-sec">🏦 Ta banque <small>· ligne Artema</small></p>' +
         '<div class="rang pa-rang">' + inp("pa-valeur", "💶 Part (€)", PA.valeur, partPA(E) ? saisieNombre(partPA(E), 2) : "ex. 97,84", "") +
-          (E.partsQ   // 12/12/2026 (Théo : « fige-la définitivement », produit gardé jusqu'au bout) : une fois notée, la quantité ne se modifie plus (si un jour ta banque affiche un autre total : « Ta ligne » se corrige à la main ✍️)
-            ? '<div class="champ"><label for="pa-parts">🔢 Quantité 🔒</label><input id="pa-parts" type="text" readonly value="' + esc(saisieNombre(E.partsQ.n, 5)) + '"></div>'
+          (E.partsQ && !PA.qOuverte   // 12/12/2026 (Théo) : une fois notée, la quantité est déjà remplie à chaque point ; « modifier » seulement si ta banque en affiche une autre
+            ? '<div class="champ"><label for="pa-parts">🔢 Quantité 🔒</label><input id="pa-parts" type="text" readonly value="' + esc(saisieNombre(E.partsQ.n, 5)) + '" aria-describedby="pa-qmod"><button type="button" class="lien pa-qmod" id="pa-qmod">modifier</button></div>'
             : inp("pa-parts", "🔢 Quantité", PA.parts || "", saisieNombre(E.partsA(/^\d{4}-\d\d-\d\d$/.test(PA.date || "") ? PA.date : E.auj), 5), "")) + "</div>" +
         '<div class="rang pa-rang">' + inp("pa-ligne", "💼 Ta ligne (€)" + (PA.ligneMain ? " ✍️" : ""), lignePA(), "part × quantité", "") +
           (PA.mod ? "" : '<div class="champ"><label for="pa-date">📅 Date du point</label><input id="pa-date" type="date" value="' + esc(PA.date) + '" max="' + aujourdhuiISO() + '"></div>') + "</div>" +
-        '<p class="pa-aide pa-aide-b">' + esc(derV) + (E.partsQ ? ". Recopie la « valeur unitaire » : ta ligne se calcule.</p>" : ". Recopie la « valeur unitaire » et la « quantité » de ta banque : ta ligne se calcule.</p>") : "") +
+        '<p class="pa-aide pa-aide-b">' + esc(derV) + (E.partsQ && !PA.qOuverte ? ". Recopie la « valeur unitaire » : ta ligne se calcule.</p>" : ". Recopie la « valeur unitaire » et la « quantité » de ta banque : ta ligne se calcule.</p>") : "") +
       (PA.indice ? '<p class="pa-sec">📈 Natixis <small>· ' + (PA.annuel ? "le point annuel" : "facultatif") + "</small></p>" +
         '<div class="rang pa-rang">' + inp("pa-niveau", "📈 Niveau (pts)", PA.niveau, E.act ? saisieNombre(E.act, 2) : "ex. 1 234,56", "") +
           '<div class="champ"><label for="pa-seance">📅 Au (date Natixis)</label><input id="pa-seance" type="date" value="' + esc(seancePA()) + '" max="' + esc(PA.date || aujourdhuiISO()) + '"></div></div>' +
@@ -9308,7 +9311,8 @@ function rendrePA() {
     "</form></div>";
   $f("pa-fermer").addEventListener("click", fermerPointArtema);
   const lie = (id, k) => { const el = $f(id); if (el) el.addEventListener("input", () => { PA[k] = el.value; PA.arme = false; PA.forcer = false; PA.erreur = ""; majPA(); }); };
-  lie("pa-valeur", "valeur"); lie("pa-niveau", "niveau"); lie("pa-date", "date"); if (!E.partsQ) lie("pa-parts", "parts");
+  lie("pa-valeur", "valeur"); lie("pa-niveau", "niveau"); lie("pa-date", "date"); if (!$f("pa-qmod")) lie("pa-parts", "parts");
+  if ($f("pa-qmod")) $f("pa-qmod").addEventListener("click", () => { PA.qOuverte = true; if (!PA.parts && E.partsQ) PA.parts = saisieNombre(E.partsQ.n, 5); rendrePA(); const q = $f("pa-parts"); if (q) q.focus(); });
   if ($f("pa-seance")) $f("pa-seance").addEventListener("input", () => { PA.seance = $f("pa-seance").value; PA.seanceMain = true; PA.arme = false; PA.forcer = false; PA.erreur = ""; majPA(); });
   if ($f("pa-date")) $f("pa-date").addEventListener("input", () => { const s2 = $f("pa-seance"); if (s2) { s2.max = PA.date || ""; if (!PA.seanceMain) s2.value = seancePA(); } });
   const majLigne = () => { const l = $f("pa-ligne"); if (l && PA && !PA.ligneMain) l.value = lignePA(); };

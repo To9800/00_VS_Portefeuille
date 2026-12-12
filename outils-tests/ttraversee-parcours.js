@@ -6,8 +6,9 @@
    4. pilote « humain parfait » (0,25 s pour voir, un geste toutes les 0,18 s) : aucune vie perdue avant 45 s, sur 30 parties, mais il finit TOUJOURS par perdre ;
    5. pilotes bon / moyen / débutant : durées visées (débutant 35-50 s, moyen 55-75 s, bon 90-150 s, médianes), chaque partie finit, le score rejoué
       depuis les gestes et la graine (ce que fait le serveur) est exactement le score affiché ; les 4 paliers de l'objectif commun ;
-   5 bis. après Ithaque, la mer s'emballe (09/12/2026, « trop facile ») : voile haute +5,6 px/s par île, chenal qui rétrécit (jamais moins de 80 px),
-      Cyclope plus vif, épaves aux îles 6, 11, 16 seulement, tempête plus collante voile basse ; le très bon joueur coule en général entre la 25e et la 40e, 63 = un exploit ;
+   5 bis. la vraie montée (12/12/2026, Théo : « pas de montée en puissance ») : la mer accélère dès la 15e île, le chenal se serre dès le détroit,
+      Éole souffle aussi dans le détroit, épaves aux îles 6 et 11 seulement ; après Ithaque +7,5 px/s par île, chenal jusqu'à 68 px, Cyclope plus vif,
+      puis un danger renforcé toutes les 5 îles (Éole 25e, Cyclope 30e, Charybde 35e, Poséidon 40e) ; le moyen coule vers la 16e-18e, le très bon vers la 25e-30e ;
    6. le moteur de l'appli = celui du serveur (versus/Traversee.js), octet pour octet (APP_SCRIPTS=…, sinon ../app_scripts).
    Lancer : node outils-tests/ttraversee-parcours.js   (RAPIDE=1 : moins de parties) */
 const vm = require("vm"), fs = require("fs"), path = require("path");
@@ -60,7 +61,7 @@ console.log("— 4. Le pilote « humain parfait » (0,25 s pour voir, un geste t
   ok(r.every(x => x.fin && x.duree < 1200), "il finit TOUJOURS par perdre : de " + Math.round(Math.min(...r.map(x => x.duree))) + " à " + Math.round(Math.max(...r.map(x => x.duree))) + " s (médiane " + Math.round(med(r.map(x => x.duree))) + " s, " + med(r.map(x => x.pts)) + " îles)", r.map(x => Math.round(x.duree))); }
 
 console.log("— 5. Les autres pilotes (durées visées, paliers de l'objectif commun) —");
-const VISE = { debutant: [35, 50], moyen: [55, 75], bon: [90, 150] }, NB = rapide ? 25 : 41, SC = {};
+const VISE = { debutant: [35, 50], moyen: [55, 75], bon: [75, 150] } /* (12/12) bon : 75 s au moins (la mer s'emballe plus tôt : ~23 îles en ~80 s) */, NB = rapide ? 25 : 41, SC = {};
 for (const niv of ["debutant", "moyen", "bon"]) {
   const r = []; for (let g = 0; g < NB; g++) r.push(sb.__TR_SIM(niv, g * 7 + 1, 900));
   ok(r.every(x => x.fin), niv + " : chaque partie finit (3 vies perdues), aucune sans fin");
@@ -68,35 +69,54 @@ for (const niv of ["debutant", "moyen", "bon"]) {
   const d = med(r.map(x => x.duree)); SC[niv] = med(r.map(x => x.pts));
   ok(d >= VISE[niv][0] && d <= VISE[niv][1], niv + " : durée médiane " + Math.round(d) + " s (visé " + VISE[niv].join("-") + " s) ; " + Math.round(Math.min(...r.map(x => x.duree))) + " à " + Math.round(Math.max(...r.map(x => x.duree))) + " s ; médiane " + SC[niv] + " îles", r.map(x => Math.round(x.duree)));
 }
-{ const P = [7, 12, 18, 24];
+{ const AS = process.env.APP_SCRIPTS || path.join(__dirname, "..", "..", "app_scripts"), fS = path.join(AS, "versus", "Traversee.js");
+  const P = fs.existsSync(fS) ? JSON.parse((/VS_TR_PAR_PILOTE = (\[[^\]]+\])/.exec(fs.readFileSync(fS, "utf8")) || [])[1] || "[7, 12, 16, 20]") : [7, 12, 16, 20];
   ok(SC.debutant >= P[0] && SC.debutant < P[1] && SC.moyen >= P[1] && SC.bon >= P[3], "les 4 paliers (" + P.join(" / ") + " îles par pilote, × le nombre de pilotes) : un débutant apporte sa part de la 1re voile dorée en une partie, un moyen vise la 2e ou la 3e, un bon Ithaque (médianes " + [SC.debutant, SC.moyen, SC.bon].join(" / ") + " îles)", SC); }
 
-console.log("— 5 bis. Après Ithaque, la mer s'emballe (retour de Théo du 09/12/2026 : « trop facile ») —");
+console.log("— 5 bis. La vraie montée : la mer accélère dès la 15e île, puis s'emballe après Ithaque (retours de Théo des 09 et 12/12/2026) —");
 { const px = u => u * 60 / M.U, I = M.ITHAQUE;
   const gain = k => px(M.vHaut(k + 1) - M.vHaut(k)), avant = [...Array(5).keys()].map(i => gain(I - 5 + i)), apres = [...Array(20).keys()].map(i => gain(I + i));
-  ok(Math.max(...avant) <= 4 && Math.min(...apres.map((g, i) => i % 2 ? g + gain(I + i - 1) : 99)) >= 10, "la voile haute accélère nettement après Ithaque : +" + (px(M.vHaut(I + 10) - M.vHaut(I)) / 10).toFixed(1) + " px/s par île (avant : " + Math.max(...avant).toFixed(1) + " au plus) ; " + Math.round(px(M.vHaut(I))) + " px/s à Ithaque, " + Math.round(px(M.vHaut(I + 20))) + " à la 40e", { avant, apres });
+  const v = k => Math.round(px(M.vHaut(k)));
+  ok(px(M.vHaut(I) - M.vHaut(15)) / 5 >= 12 && px(M.vHaut(15) - M.vHaut(10)) / 5 <= 8 && px(M.vHaut(I + 10) - M.vHaut(I)) / 10 >= 7 && Math.min(...apres.map((g, i) => i % 2 ? g + gain(I + i - 1) : 99)) >= 14,
+    "la mer accélère nettement dès la 15e île (+" + (px(M.vHaut(I) - M.vHaut(15)) / 5).toFixed(1) + " px/s par île, contre +" + (px(M.vHaut(15) - M.vHaut(10)) / 5).toFixed(1) + " avant), puis +" + (px(M.vHaut(I + 10) - M.vHaut(I)) / 10).toFixed(1) + " par île après Ithaque : " + v(15) + " px/s à la 15e, " + v(I) + " à Ithaque, " + v(25) + " à la 25e, " + v(30) + " à la 30e", { avant, apres });
   const d = k => M.demi(k) / M.U;
-  ok(d(8) === 44 && d(I) === 44 && d(I + 6) < 44 && d(I + 40) >= 40 && d(I + 40) * 2 >= 4 * (M.POUPE[1] / M.U) * 2, "le chenal libre rétrécit après Ithaque (" + d(I) * 2 + " px de large à la 20e, " + d(I + 6) * 2 + " à la 26e, jamais moins de " + d(I + 200) * 2 + " px : 4 fois la largeur du bateau, " + (M.POUPE[1] / M.U * 2) + " px)");
+  ok(d(8) === 44 && d(12) === 44 && d(I) < 44 && d(I + 3) < d(I) && d(I + 200) >= 34 && d(I + 200) * 2 >= 3.5 * (M.POUPE[1] / M.U) * 2, "le chenal libre se serre dès le détroit (" + d(12) * 2 + " px de large à la 12e, " + d(I) * 2 + " à Ithaque, " + d(25) * 2 + " à la 25e, jamais moins de " + d(I + 200) * 2 + " px : plus de 3,5 fois la largeur du bateau, " + (M.POUPE[1] / M.U * 2) + " px)");
   // le Cyclope : écart entre deux rochers (sur la mer du pilote sans faute)
   const tirsA = (k0, k1) => { const r = []; for (let g = 0; g < 6; g++) { const S = M.nouvelle({ graine: "cy-" + g }); let der = 0;
       while (!S.fin && S.iles < k1 && S.t < 60 * 400) { M.pas(S, 1 + Math.round(M.chenal(S, S.y + S.v * 10) / M.U / 5)); S.vies = M.VIES;
         if (S.ev.includes("tir")) { if (der && S.iles >= k0) r.push(S.t - der); der = S.t; } S.ev.length = 0; } } return r; };
-  const e1 = tirsA(13, 19), e2 = tirsA(30, 36);
-  ok(med(e2) < med(e1) * .8 && Math.min(...e2) >= 66, "le Cyclope tire plus souvent après Ithaque : un rocher toutes les " + (med(e1) / 60).toFixed(1) + " s vers la 15e île, " + (med(e2) / 60).toFixed(1) + " s vers la 33e (jamais moins de " + (Math.min(...e2) / 60).toFixed(1) + " s, le temps de voir son ombre)", { e1: med(e1), e2: med(e2) });
+  const e1 = tirsA(13, 19), e0 = tirsA(22, 28), e2 = tirsA(30, 36);
+  ok(med(e0) < med(e1) * .85 && med(e2) < med(e0) * .8 && Math.min(...e2) >= M.CY_MIN, "le Cyclope tire de plus en plus souvent : un rocher toutes les " + (med(e1) / 60).toFixed(1) + " s vers la 15e île, " + (med(e0) / 60).toFixed(1) + " s vers la 25e, " + (med(e2) / 60).toFixed(1) + " s une fois enragé (33e), jamais moins de " + (Math.min(...e2) / 60).toFixed(1) + " s (chaque ombre se voit 1,1 s avant)", { e1: med(e1), e0: med(e0), e2: med(e2) });
   // les épaves : une toutes les 5 îles (seulement s'il manque une vie), aucune après Ithaque
   const ep = []; for (let g = 0; g < 6; g++) { const S = M.nouvelle({ graine: "ep-" + g }); S.vies = M.VIES - 1;
     while (!S.fin && S.iles < 34) { M.pas(S, 1 + Math.round(M.chenal(S, S.y + S.v * 10) / M.U / 5)); S.vies = M.VIES - 1; S.ev.length = 0;
       for (const o of S.ob) if (o.k === "planche" && !ep.some(q => q.g === g && q.y === o.y)) ep.push({ g, y: o.y, ile: M.ilesA(o.y) }); } }
   const iles = [...new Set(ep.map(q => q.ile))].sort((a, b) => a - b);
-  ok(iles.join() === "6,11,16" && ep.every(q => q.ile < I), "🪵 épaves rares : après les îles " + iles.join(", ") + " seulement (toutes les 5 îles, s'il manque une vie), aucune après Ithaque", iles);
+  ok(iles.join() === "6,11", "🪵 épaves rares : après les îles " + iles.join(" et ") + " seulement (s'il manque une vie), aucune ensuite", iles);
   // la tempête colle à qui traîne voile basse
   const k = 10, avantS = 280 / (px(M.vOrage(k)) - px(M.vBas(k)));   // l'ancienne règle : la tempête à 70 % de la voile haute, même voile basse (sans compter le temps de freiner)
   const S = M.nouvelle({ graine: "orage" }); while (S.iles < k) { M.pas(S, 1 + Math.round(M.chenal(S, S.y + S.v * 10) / M.U / 5)); S.vies = M.VIES; S.ev.length = 0; }
   let t = 0; S.ys = S.y - M.GAP; M.pas(S, M.G_LEVE); while (!S.ev.some(e => e === "choc:tempete") && t < 600) { M.pas(S, -1); t++; }
   ok(t / 60 < 3.6 && t / 60 > 1.5, "⛈️ voile basse, la tempête rattrape la galère en " + (t / 60).toFixed(1) + " s vers la 10e île (avant ce réglage : environ " + avantS.toFixed(1) + " s) : ralentir n'est plus gratuit", { t });
-  // le très bon joueur (proche du jeu de Théo, 63 îles le 09/12 avant ce réglage) : il dépasse Ithaque mais coule en général entre la 25e et la 40e
+  // 💨 le détroit : Éole y souffle aussi (avant le 12/12, les Sirènes de chaque île l'en empêchaient : plus aucun coup de vent après la 11e île)
+  const souffle = {}; for (let g = 0; g < 6; g++) { const S = M.nouvelle({ graine: "vt-" + g });
+    while (!S.fin && S.iles < 34 && S.t < 60 * 400) { M.pas(S, 1 + Math.round(M.chenal(S, S.y + S.v * 10) / M.U / 5)); S.vies = M.VIES; if (S.ev.some(e => /^vent:/.test(e))) souffle[S.iles] = 1; S.ev.length = 0; } }
+  const sv = Object.keys(souffle).map(Number);
+  { const S = M.nouvelle({ graine: "pousse" }); S.t = 10; S.vent = { t0: 0, t1: 1e9, dir: 1, f: 50 }; S.plans[0] = { sir: { y0: -1e6, y1: 1e6, cote: 1, f: 34 }, vents: [] };
+    const d1 = M.derive(S); S.plans[0].sir.cote = -1; const d2 = M.derive(S);
+    ok(d1 === M.POUSSE_MAX && d1 * 10 <= M.LAT * 7 && d2 === 50 - 34, "Sirènes et vent du même côté : la poussée est plafonnée à " + d1 / M.U + " px par pas (la galère en corrige " + M.LAT / M.U + ") ; de côtés opposés, ils s'annulent en partie (" + d2 / M.U + ")", { d1, d2 }); }
+  ok(sv.filter(k => k >= M.K_DETROIT && k < I).length >= 3 && sv.filter(k => k >= M.K_EOLE2).length >= 3, "💨 Éole souffle aussi dans le détroit (après les îles " + sv.filter(k => k >= M.K_DETROIT && k < I).join(", ") + ") et une île sur deux après la 25e", sv);
+  // un danger renforcé toutes les 5 îles après Ithaque, chacun avec sa bulle
+  { const S = M.nouvelle({ graine: "caps" }), q = {}; while (!S.fin && S.iles < 50 && S.t < 60 * 600) { M.pas(S, 1 + Math.round(M.chenal(S, S.y + S.v * 10) / M.U / 5)); S.vies = M.VIES;
+      for (const e of S.ev) { const a = e.split(":"); if (a[0] === "nouveau" && S.iles > I) q[a[1] + "@" + S.iles] = 1; } S.ev.length = 0; }
+    const L = Object.keys(q);
+    ok(L.join() === "eole2@25,cyclope2@30,charybde2@35,orage2@40,vague@45,vague@50", "après Ithaque, un danger se renforce toutes les 5 îles : " + L.join(", "), L); }
+  // 🌀 Charybde déchaînée (35e) : plus de tourbillons, qui attirent plus fort ; ⛈️ Poséidon (40e) : la tempête colle
+  ok(M.P_TOURB2 > M.P_TOURB && px(M.vOrage(40)) > px(M.vOrage(39)) + 20, "Charybde attire plus fort après la 35e (" + M.P_TOURB2 / M.U + " px par pas au lieu de " + M.P_TOURB / M.U + "), la tempête colle après la 40e (" + Math.round(px(M.vOrage(40))) + " px/s contre " + Math.round(px(M.vOrage(39))) + ")");
+  // le moyen et le très bon joueur (Théo : 33 îles le 12/12 avant ce réglage, « j'aurais pu éviter ») : le moyen coule vers la 12e-18e, le très bon vers la 25e-30e
   const NB = rapide ? 12 : 24, r = []; for (let g = 0; g < NB; g++) r.push(sb.__TR_SIM("tresbon", g * 7 + 1, 900).pts);
-  ok(med(r) >= 28 && med(r) <= 40 && r.filter(x => x >= I).length >= NB * .9 && r.filter(x => x >= 63).length <= NB * .05, "très bon joueur : médiane " + med(r) + " îles (de " + Math.min(...r) + " à " + Math.max(...r) + "), Ithaque dépassée " + r.filter(x => x >= I).length + " fois sur " + NB + ", 63 îles ou plus : " + r.filter(x => x >= 63).length + " fois (un exploit)", r); }
+  ok(SC.moyen >= 12 && SC.moyen <= 18, "joueur moyen : médiane " + SC.moyen + " îles (visé 12 à 18)", SC.moyen);
+  ok(med(r) >= 25 && med(r) <= 30 && r.filter(x => x >= I).length >= NB * .75 && r.filter(x => x >= 40).length === 0, "très bon joueur : médiane " + med(r) + " îles (de " + Math.min(...r) + " à " + Math.max(...r) + ", visé 25 à 30), Ithaque dépassée " + r.filter(x => x >= I).length + " fois sur " + NB + ", 40 îles ou plus : jamais", r); }
 
 console.log("— 6. Le même moteur que le serveur —");
 { const AS = process.env.APP_SCRIPTS || path.join(__dirname, "..", "..", "app_scripts"), f = path.join(AS, "versus", "Traversee.js");

@@ -9,6 +9,7 @@ Un check-up **complet et global**, pas seulement la liste ci-dessous : l'appli d
 - ⚡ **Tout s'affiche immédiatement** : pas 5 s, pas 3 s, même pas 1 s d'attente. Chaque écran s'ouvre tout de suite avec ce que l'appareil connaît déjà, le serveur met à jour derrière sans que rien ne saute.
 - 🧈 **Tout est fluide** : aucune saccade (défilement, animations, 3D, changement d'écran), même au bout d'un long moment et sur un téléphone modeste.
 - 🧭 **Tout est pensé pour le joueur** : chaque écran logique du premier coup, rien d'inutile, rien qui se recouvre.
+- ✂️ **Moins de texte, partout dans Moi** (Théo, 12/12, comme la fiche Artema v23.25) : une info par ligne, pas de ligne qui déborde pour un huitième, retirer les phrases d'explication inutiles (les garder repliées derrière un ¹ ou dans « À savoir » si elles servent), sans perdre l'information. Aujourd'hui, Patrimoine, Stats, Missions, fiches des lignes.
 - Preuves : mesures avant/après (temps d'ouverture de chaque écran, images par seconde) sur téléphone simulé modeste, en plus des tests.
 
 ## ⚠️ À faire EN PREMIER lundi 14/12 à 22 h 05 (check-up avancé par Théo le 12/12), à publier AVANT le 17/12

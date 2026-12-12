@@ -121,9 +121,9 @@ const demonter = p => p.evaluate(() => { if (window.H_) H_.stop(); const z = doc
     ok(r.rennes.suite && r.rennes.dedans && r.rennes.pos.every(x => Math.abs(x / 5000 - 1 / 3) < .04), "🔢 rennes : 3 nombres qui se suivent, la bonne réponse à chaque place ≈ 1 fois sur 3", r.rennes);
     ok(r.pileX[1] - r.pileX[0] > 20 && r.pileV[0] >= .9 && r.pileV[1] <= 1.1 && r.pileV[1] - r.pileV[0] > .15, "📦 pile : point de départ et vitesse du cadeau varient (±10 %)", { x: r.pileX, v: r.pileV });
     ok(Math.max(...r.metronome) < 60, "📦 pile : le « métronome » qui ne regarde pas l'écran ne dépasse plus 60 (avant : 400 à chaque partie)", r.metronome);
-    ok(r.bornes[0] === 2.5 && /Un doigt à la fois/.test(r.aideBons), "⛄ bonshommes : minimum 2,5 s dans l'appli ; aide « un doigt à la fois »", r.bornes);
+    ok(r.bornes[0] < 1 && /Un doigt à la fois/.test(r.aideBons), "⛄ bonshommes : plus de minimum dans l'appli (12/12) ; aide « un doigt à la fois »", r.bornes);
     { const t = fs.existsSync(path.join(SRV, "Avent.js")) ? fs.readFileSync(path.join(SRV, "Avent.js"), "utf8") : ""; const m = /bonshommes: \{[^}]*min: ([\d.]+)/.exec(t);
-      ok(m && +m[1] === 2.5, "⛄ bonshommes : le même minimum (2,5 s) au serveur (versus/Avent.js)", m && m[1]); }
+      ok(!m, "⛄ bonshommes : plus de minimum non plus au serveur (versus/Avent.js)", m && m[1]); }
     // 4 · bonshommes : vrais événements tactiles (plusieurs doigts)
     { const box = await monter(p, "bonshommes"), cdp = await ctx.newCDPSession(p);
       const doigts = n => Array.from({ length: n }, (_, i) => ({ x: box.x + 30 + i * 28, y: box.y + 300, id: i + 1 }));

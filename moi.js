@@ -3199,9 +3199,14 @@ function etatArtema() {
   const verse = row.investi || ordres.reduce((a, o) => a + o[3], 0);
   // pas d'ordre « Achat » : on estime à partir du plus ancien ordre Artema de TON fichier (sinon la date d'émission)
   if (!parts && verse) { debut = tous.filter(o => o[1] !== "Relevé").reduce((m, o) => !m || o[0] < m ? o[0] : m, null) || ARTEMA.emission; parts = verse / prixAttente(debut); estime = true; }
-  const partsA = d => parts * Math.pow(1 - ARTEMA.fgse, Math.max(0, jours(debut || auj, d)) / 365.25);
+  const partsEst = d => parts * Math.pow(1 - ARTEMA.fgse, Math.max(0, jours(debut || auj, d)) / 365.25);
+  /* 12/12/2026 (Théo) : la « Quantité » exacte de ta banque, si tu l'as notée : elle fait foi à partir de sa date (jusqu'à aujourd'hui, sans frais estimés) ;
+     avant, l'estimation est recalée dessus ; après aujourd'hui (projections des rendez-vous), les frais du contrat continuent de grignoter les parts. */
+  const pq = ar.parts && +ar.parts.n > 0 && /^\d{4}-\d\d-\d\d$/.test(String(ar.parts.date || "")) ? { d: String(ar.parts.date), n: +ar.parts.n } : null;
+  const kq = pq && partsEst(pq.d) > 0 ? pq.n / partsEst(pq.d) : 1;
+  const partsA = !pq ? partsEst : d => d < pq.d ? partsEst(d) * kq : pq.n * Math.pow(1 - ARTEMA.fgse, Math.max(0, jours(pq.d > auj ? pq.d : auj, d)) / 365.25);
   const ini = +ar.initial || null, act = +ar.actuel || null, ratio = ini && act ? act / ini : null;
-  const E = { row, ar, auj, parts, partsA, debut, estime, verse, ini, act, ratio, valeur: row.valeur || null, pv: row.pv, pvPct: row.pvPct };
+  const E = { row, ar, auj, parts, partsA, partsQ: pq, debut, estime, verse, ini, act, ratio, valeur: row.valeur || null, pv: row.pv, pvPct: row.pvPct };
   E.ech = ARTEMA.rdv.map((x, i) => issueArtema(E, 1, i));   // le cas « au moins au départ » à chaque rendez-vous
   E.finPlat = partsA(ARTEMA.rdv[5][1]) * ARTEMA.nominal;
   E.phase = auj < ARTEMA.photo[0] ? "attente" : auj <= ARTEMA.photo[1] ? "photo" : !ini ? "depart" : "vie";
@@ -3209,6 +3214,9 @@ function etatArtema() {
   E.passe = E.ech.filter(e => e.ev < auj && e.pay >= isoJour(new Date(Date.now() - 40 * JOUR_MS))).pop() || null;
   const rel = tous.filter(o => o[1] === "Relevé").sort((a, b) => a[0] < b[0] ? -1 : 1).pop();
   E.releve = rel ? String(rel[0]).slice(0, 10) : null;
+  // 12/12/2026 (Théo : ligne comptée deux fois) : un relevé Artema enregistré deux fois le même jour est compté deux fois par ton fichier
+  const nbRel = {}; tous.filter(o => o[1] === "Relevé").forEach(o => { const d = String(o[0]).slice(0, 10); nbRel[d] = (nbRel[d] || 0) + 1; });
+  E.doublons = Object.keys(nbRel).filter(d => nbRel[d] > 1).sort().map(d => [d, nbRel[d]]);
   const dAct = /^\d{4}-\d\d-\d\d/.test(String(ar.date || "")) ? String(ar.date).slice(0, 10) : null;
   E.dateAct = dAct; E.age = dAct ? Math.round(jours(dAct, auj)) : null;
   // rendez-vous passé + niveau saisi ce jour-là (ou après) au moins au départ → Artema s'est probablement arrêté
@@ -3224,7 +3232,12 @@ function etatArtema() {
   const u = {}; E.relMont = {}; tous.filter(o => o[1] === "Relevé" && +o[3] > 0 && !cache(String(o[0]).slice(0, 10))).forEach(o => { const d = String(o[0]).slice(0, 10), pa = partsA(d); if (pa > 0) { u[d] = +o[3] / pa / ARTEMA.nominal; E.relMont[d] = +o[3]; } });
   E.unites = Object.keys(u).sort().map(d => [d, u[d]]);
   E.uDate = {}; E.unites.forEach(([d]) => { E.uDate[d] = valeurPartDu(d); });   // 11/12/2026 (Théo) : la séance que reflète chaque valeur d'une part
-  E.iDate = {}; E.histo.forEach(([d]) => { E.iDate[d] = hs[d] || valeurIdxDu(d); });       // … et chaque niveau de l'indice (Natixis affiche celui de la veille)
+  E.iDate = {}; E.histo.forEach(([d]) => { E.iDate[d] = hs[d] || valeurIdxDu(d); });
+  /* 12/12/2026 (Théo : « que Natixis et la part soient à la même date au tout début ») : l'indice et la part démarrent à la même séance */
+  if (E.histo.length && E.unites.length) {
+    const deb = [E.histo.map(([d]) => E.iDate[d]).sort()[0], E.unites.map(([d]) => E.uDate[d]).sort()[0]].sort().pop();
+    E.histo = E.histo.filter(([d]) => E.iDate[d] >= deb); E.unites = E.unites.filter(([d]) => E.uDate[d] >= deb);
+  }       // … et chaque niveau de l'indice (Natixis affiche celui de la veille)
   return E;
 }
 /* 11/12/2026 (Théo : « je suis moins en négatif alors que l'indice a baissé ») : l'assureur publie la valeur d'une part SANS date
@@ -3411,9 +3424,12 @@ function svgCourbeArtema(E, tout) {
   }
   s += '<line x1="' + gl + '" x2="' + gr + '" y1="' + Y(1).toFixed(1) + '" y2="' + Y(1).toFixed(1) + '" class="dep"/><text x="' + gr + '" y="' + (Y(1) + 4).toFixed(1) + '" text-anchor="start" class="lv" dx="6">départ</text>';
   if (dans(.6)) s += '<line x1="' + gl + '" x2="' + gr + '" y1="' + Y(.6).toFixed(1) + '" y2="' + Y(.6).toFixed(1) + '" class="bar"/><text x="' + gr + '" y="' + (Y(.6) + 4).toFixed(1) + '" text-anchor="start" class="lr" dx="6">barrière</text>';
-  if (uns.length > 1) s += '<path class="pu" d="' + lisse(uns.map(p => [X(p[0]), Y(p[1])])) + '"/>';
+  /* 12/12/2026 (Théo) : les deux courbes partent du même point, le départ du 4 déc. (indice à 1 305,12 = 100 %, part à 100 €) */
+  const dep = [ARTEMA.emission, 1], avecDep = l => l.length && l[0][0] > ARTEMA.emission ? [dep].concat(l) : l;
+  if (avecDep(uns).length > 1) s += '<path class="pu" d="' + lisse(avecDep(uns).map(p => [X(p[0]), Y(p[1])])) + '"/>';
   uns.forEach((p, k) => { s += '<rect class="pu-pt" data-u="' + k + '" data-cx="' + X(p[0]).toFixed(1) + '" x="' + (X(p[0]) - 3).toFixed(1) + '" y="' + (Y(p[1]) - 3).toFixed(1) + '" width="6" height="6" rx="1.5"><title>' + "Valeur d'une part (séance du " + frDate(p[0]).slice(0, 5) + ") : " + saisieNombre(p[1] * ARTEMA.nominal, 2) + " €</title></rect>"; });
-  if (pts.length > 1) s += '<path class="pl" d="' + lisse(pts.map(p => [X(p[0]), Y(p[1])])) + '"/>';
+  if (avecDep(pts).length > 1) s += '<path class="pl" d="' + lisse(avecDep(pts).map(p => [X(p[0]), Y(p[1])])) + '"/>';
+  if (pts.length || uns.length) s += '<circle class="pt-dep" cx="' + X(dep[0]).toFixed(1) + '" cy="' + Y(1).toFixed(1) + '" r="4"><title>Départ (4 déc.) : indice à ' + ptsIdx(ARTEMA_DEPART) + " = 100 %, part à 100 €</title></circle>";
   pts.forEach((p, k) => { s += '<circle class="pt ' + coulArt(p[1]) + '" cx="' + X(p[0]).toFixed(1) + '" cy="' + Y(p[1]).toFixed(1) + '" r="' + (k === pts.length - 1 ? 4.5 : 3.5) + '" data-k="' + k + '"/>'; });
   /* v22.87 (Théo : « il n'y a pas la valeur concrète de l'indice ») : la dernière valeur écrite à côté du dernier point de chaque courbe */
   const eti = [];
@@ -3524,6 +3540,8 @@ function htmlArtema() {
   const badge = af ? '<button type="button" class="art-badge" data-af-faire="' + esc(af.k) + '">🎯 <b>' + esc(af.titre) + "</b> · " + esc(af.quand) + " · <u>Faire</u></button>" : "";
   const comment = '<details class="art-pq"><summary>Comment marche Artema ?</summary><div class="art-cas"><div><i>📸</i>Déc. 2026 : photo de départ de l\'indice (moyenne des clôtures du 2 au 4 décembre).</div><div><i>⏳</i>Jusqu\'en 2029 : rien ne se passe, la valeur bouge avec les marchés.</div><div><i>🎯</i>Chaque début décembre de 2029 à 2033 : si l\'indice est au moins à son départ, Artema s\'arrête tout seul et te rembourse avec le gain (+' + pc1(netArt(0)) + NBS + '% net de frais la 1re fois). Sinon, rien ne se passe et le gain net grossit d\'environ ' + pc1(pasNetArt()) + ' points par année d\'attente.</div><div><i>🏁</i>1er décembre 2034 : au moins au départ → +' + pc1(netArt(5)) + NBS + '% net · entre −40' + NBS + '% et 0 → capital rendu (moins les frais) · sous 60' + NBS + '% du départ → perte égale à toute la baisse.</div><div><i>🛡️</i>La protection ne compte qu\'à l\'échéance, et sauf faillite de Natixis. Passer sous la barrière avant 2034 ne déclenche rien.</div><div><i>🙅</i>Rien à décider : sortir avant se fait au prix du marché (protection perdue).</div></div></details>';
   return '<div class="art"><button type="button" class="lien art-retour" data-m-aller="patrimoine">‹ Patrimoine</button>' +
+    (E.doublons.length ? E.doublons.map(([d, n]) => '<div class="alerte warn art-doublon">⚠️ Ton relevé Artema du <b>' + frDate(d) + "</b> est enregistré <b>" + n + " fois</b> dans ton fichier : ta ligne est comptée " + n + " fois. " +
+      '<button type="button" class="btn" data-art-doublon="' + d + '">Garder un seul relevé</button></div>').join("") : "") +
     '<div class="art-carte"><div class="art-h"><div><b><span class="art-pt"></span>Artema Décembre 2026</b><small>Produit structuré · Natixis · jusqu\'en 2034 au plus</small></div>' +
     (E.valeur && E.verse ? '<div class="art-val"><small>' + (E.releve ? "point du " + frDate(E.releve).slice(0, 5) : "dernier point") + '</small><b>' + eur(E.valeur, 2) + '</b><small class="' + sens(E.valeur - E.verse) + '">' + eur(E.valeur - E.verse, 2, true) + " · " + pct((E.valeur - E.verse) / E.verse, 2) + "</small><small>versé " + eur(E.verse) + "</small>"   // v22.76 (Théo) : comme l'appli de la banque
       : '<div class="art-val"><small>versé</small><b>' + eur(E.verse) + "</b>") + (E.estime ? pastilleEstime(E) : "") + "</div></div>" + badge +
@@ -3589,6 +3607,7 @@ function brancherArtema(v) {
   v.querySelectorAll("[data-m-aller]").forEach(b => b.addEventListener("click", () => { PREF.onglet = b.dataset.mAller; garderPref(); rendre(); window.scrollTo(0, 0); }));
   v.querySelectorAll("[data-art-reg]").forEach(b => b.addEventListener("click", () => faireRappel(b.dataset.artReg)));
   v.querySelectorAll("[data-art-point]").forEach(b => b.addEventListener("click", () => ouvrirPointArtema("point")));
+  v.querySelectorAll("[data-art-doublon]").forEach(b => b.addEventListener("click", () => enleverDoublonArtema(b.dataset.artDoublon, b)));
   v.querySelectorAll("[data-art-mod]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); ouvrirPointArtema("point", b.dataset.artMod); }));
   if (!aArtema()) return;
   let E = null; const etat = () => E || (E = etatArtema());
@@ -9274,6 +9293,8 @@ function rendrePA() {
       // v22.89 (Théo) : à côté de la part, le total de ta ligne (calculé tout seul, corrigeable si la banque affiche autre chose)
       (env && ligneVisible() ? '<div class="rang pa-rang">' + inp("pa-valeur", "💶 Valeur d'une part (€)", PA.valeur, partPA(E) ? saisieNombre(partPA(E), 2) : "ex. 97,84", "") +
         inp("pa-ligne", "💼 Ta ligne (€)" + (PA.ligneMain ? " · ton chiffre" : " · calculée"), lignePA(), "se calcule", "") + "</div>" +
+        inp("pa-parts", "🔢 Nombre de parts (« Quantité » de ta banque) · facultatif", PA.parts || "", saisieNombre(E.partsA(/^\d{4}-\d\d-\d\d$/.test(PA.date || "") ? PA.date : E.auj), 5),
+          E.partsQ ? "Notée : " + saisieNombre(E.partsQ.n, 5) + " parts le " + frDate(E.partsQ.d) + ". À changer seulement si ta banque affiche une autre quantité." : "Pour que ta ligne tombe pile au centime : recopie la « Quantité » de ta banque (sinon Moi l'estime).") +
         '<p class="pa-aide">' + esc(derV) + ". La part = la « valeur unitaire » de ta banque (le prix d'<b>une</b> part). Ta ligne se calcule toute seule (part × tes parts) : corrige-la seulement si ta banque affiche un autre total.</p>"
         : env ? inp("pa-valeur", "💶 Valeur unitaire (€)", PA.valeur, partPA(E) ? saisieNombre(partPA(E), 2) : "ex. 97,84", esc(derV) + ". C'est la « valeur unitaire » de ta banque (le prix d'<b>une</b> part), pas le total ni le nombre de parts.") : "") +
       (PA.indice ? inp("pa-niveau", "📈 Niveau de l'indice (pts)" + (PA.annuel ? " · le point annuel" : " · facultatif"), PA.niveau, E.act ? saisieNombre(E.act, 2) : "ex. 1 234,56", esc(derN) + '<br><a class="lien pa-lien" href="' + ARTEMA.lien + '" target="_blank" rel="noopener">↗ Trouver le niveau de l\'indice sur le site de Natixis</a>')
@@ -9287,11 +9308,11 @@ function rendrePA() {
     "</form></div>";
   $f("pa-fermer").addEventListener("click", fermerPointArtema);
   const lie = (id, k) => { const el = $f(id); if (el) el.addEventListener("input", () => { PA[k] = el.value; PA.arme = false; PA.forcer = false; PA.erreur = ""; majPA(); }); };
-  lie("pa-valeur", "valeur"); lie("pa-niveau", "niveau"); lie("pa-date", "date");
+  lie("pa-valeur", "valeur"); lie("pa-niveau", "niveau"); lie("pa-date", "date"); lie("pa-parts", "parts");
   if ($f("pa-seance")) $f("pa-seance").addEventListener("input", () => { PA.seance = $f("pa-seance").value; PA.seanceMain = true; PA.arme = false; PA.forcer = false; PA.erreur = ""; majPA(); });
   if ($f("pa-date")) $f("pa-date").addEventListener("input", () => { const s2 = $f("pa-seance"); if (s2) { s2.max = PA.date || ""; if (!PA.seanceMain) s2.value = seancePA(); } });
   const majLigne = () => { const l = $f("pa-ligne"); if (l && PA && !PA.ligneMain) l.value = lignePA(); };
-  ["pa-valeur", "pa-date"].forEach(id => { const el = $f(id); if (el) el.addEventListener("input", majLigne); });
+  ["pa-valeur", "pa-date", "pa-parts"].forEach(id => { const el = $f(id); if (el) el.addEventListener("input", majLigne); });
   if ($f("pa-ligne")) $f("pa-ligne").addEventListener("input", () => { const el = $f("pa-ligne"); PA.ligne = el.value; PA.ligneMain = el.value.trim() !== ""; PA.arme = false; PA.forcer = false; PA.erreur = "";
     const lab = d.querySelector('label[for="pa-ligne"]'); if (lab) lab.textContent = "💼 Ta ligne (€)" + (PA.ligneMain ? " · ton chiffre" : " · calculée"); majPA(); });
   if ($f("pa-ligne")) $f("pa-ligne").addEventListener("blur", () => { if (PA && !PA.ligneMain) majLigne(); });
@@ -9303,12 +9324,15 @@ function rendrePA() {
 /** v22.89 : case « Ta ligne » d'abord pour l'admin seul (Théo la voit en vrai avant de l'ouvrir à tous) */
 function ligneVisible() { return true; }   // ouvert à tous (Théo, 10/12/2026)
 /** 12/12/2026 (Théo) : la date « au … » du niveau (proposée : la séance d'avant le jour de la saisie ; à corriger si Natixis écrit autre chose) */
+/** 12/12/2026 : le nombre de parts tapé (« Quantité » de la banque), sinon null */
+function partsTapees() { const t = String((PA && PA.parts) || "").trim(); if (!t) return null; const n = lireNombre(t.replace(/\./g, ",")); return n > 0 ? n : NaN; }
+function partsPA(E, d) { const q = partsTapees(); return q > 0 ? q : E.partsA(d); }
 function seancePA() { if (PA.seanceMain) return PA.seance || ""; return /^\d{4}-\d\d-\d\d$/.test(PA.date || "") ? valeurIdxDu(PA.date) : ""; }
 /** v22.89 : le total de ta ligne affiché dans la case (ton chiffre s'il est corrigé, sinon part × parts) */
 function lignePA() {
   if (PA.ligneMain) return PA.ligne || "";
   const v = String(PA.valeur || "").trim() ? lireNombre(String(PA.valeur).replace(/\./g, ",")) : null;
-  const pt = etatArtema().partsA(/^\d{4}-\d\d-\d\d$/.test(PA.date || "") ? PA.date : aujourdhuiISO());
+  const pt = partsPA(etatArtema(), /^\d{4}-\d\d-\d\d$/.test(PA.date || "") ? PA.date : aujourdhuiISO());
   return v > 0 && v <= 500 && pt > 0 ? saisieNombre(Math.round(v * pt * 100) / 100, 2) : "";
 }
 function analysePA() {
@@ -9316,11 +9340,14 @@ function analysePA() {
   const v = $f("pa-valeur") && String(PA.valeur || "").trim() ? lireNombre(String(PA.valeur).replace(/\./g, ",")) : null, n = lireNombre(PA.niveau);
   out.v = v; out.n = n;
   const lt = $f("pa-ligne") && PA.ligneMain && String(PA.ligne || "").trim() ? String(PA.ligne).trim() : null;   // v22.89 : total de ta ligne corrigé à la main
-  if (v === null && n === null && lt === null) { out.bloque = true; out.vide = true; }
+  const q = partsTapees(); out.q = q > 0 ? q : null;
+  if (q !== null && !(q > 0)) { out.bloque = true; out.msg.push(["err", "Nombre de parts illisible (ex. 150,12345)."]); }
+  else if (q > 0) { const est = E.partsA(/^\d{4}-\d\d-\d\d$/.test(PA.date || "") ? PA.date : aujourdhuiISO()); if (est > 0 && Math.abs(q / est - 1) > .03) out.msg.push(["warn", "Ton nombre de parts (" + saisieNombre(q, 5) + ") est loin de celui de Moi (" + saisieNombre(est, 5) + ") : c'est bien la « Quantité » de ta banque ?"]); }
+  if (v === null && n === null && lt === null && !out.q) { out.bloque = true; out.vide = true; }
   if (v !== null) {
     if (isNaN(v) || v <= 0) { out.bloque = true; out.msg.push(["err", "Valeur illisible : écris la valeur unitaire (ex. 97,84)."]); }
     else {
-      out.parts = E.partsA(/^\d{4}-\d\d-\d\d$/.test(PA.date || "") ? PA.date : aujourdhuiISO()); out.total = out.parts > 0 ? Math.round(v * out.parts * 100) / 100 : null;
+      out.parts = partsPA(E, /^\d{4}-\d\d-\d\d$/.test(PA.date || "") ? PA.date : aujourdhuiISO()); out.total = out.parts > 0 ? Math.round(v * out.parts * 100) / 100 : null;
       if (!out.total) { out.bloque = true; out.msg.push(["err", "Nombre de parts inconnu : passe par la saisie classique (➕) avec le total de ta ligne."]); }
       else if (v > 500) { out.bloque = true; out.msg.push(["err", "C'est le total de ta ligne : écris la valeur d'UNE part (vers 100 €, ex. 97,84)."]); }
       else if (v > 200) out.msg.push(["warn", "Plus de 200 € la part : c'est bien la valeur d'UNE part ?"]);
@@ -9328,7 +9355,7 @@ function analysePA() {
     }
   }
   if (lt !== null && !out.bloque) {
-    const m = millierDouteux(lt) ? NaN : lireNombre(lt), pt = E.partsA(/^\d{4}-\d\d-\d\d$/.test(PA.date || "") ? PA.date : aujourdhuiISO());
+    const m = millierDouteux(lt) ? NaN : lireNombre(lt), pt = partsPA(E, /^\d{4}-\d\d-\d\d$/.test(PA.date || "") ? PA.date : aujourdhuiISO());
     if (millierDouteux(lt)) { out.bloque = true; out.msg.push(["err", "« " + lt + " » : écris les milliers sans point (ex. 15 513,90)."]); }
     else if (!(m > 0)) { out.bloque = true; out.msg.push(["err", "Total de ta ligne illisible (ex. 15 513,90)."]); }
     else {
@@ -9375,11 +9402,12 @@ function majPA() {
   if (!a.bloque) {
     if (a.ligneSeule) quoi.push("ta ligne à <b>" + nf(2, 2).format(a.total) + NB + "€</b> (ton chiffre)");
     else if (a.v !== null) quoi.push("la part à <b>" + nf(2, 2).format(a.v) + NB + "€</b> (ta ligne " + (a.corrige ? "= <b>" + nf(2, 2).format(a.total) + NB + "€</b>, ton chiffre)" : "≈ <b>" + nf(0, 0).format(a.total) + NB + "€</b> pour " + nf(2, 2).format(a.parts) + " parts)"));
+    if (a.q) quoi.push("<b>" + saisieNombre(a.q, 5) + " parts</b>");
     if (a.n !== null) quoi.push("le niveau <b>" + ptsIdx(a.n) + "</b>" + (a.seance ? " au <b>" + frDate(a.seance) + "</b> (date de Natixis)" : ""));
   }
   ph.innerHTML = quoi.length ? "📝 Tu enregistres " + quoi.join(" et ") + ", au <b>" + frDate(PA.date) + "</b>." : ""; ph.hidden = !quoi.length;
   btn.disabled = a.bloque;
-  const lib = a.v !== null && a.n !== null ? "Enregistrer la valeur et le niveau" : a.v !== null ? (a.ligneSeule ? "Enregistrer ta ligne" : "Enregistrer la valeur de la part") : a.n !== null ? "Enregistrer le niveau" : "Enregistrer";
+  const lib = a.v !== null && a.n !== null ? "Enregistrer la valeur et le niveau" : a.v !== null ? (a.ligneSeule ? "Enregistrer ta ligne" : "Enregistrer la valeur de la part") : a.n !== null ? "Enregistrer le niveau" : a.q ? "Enregistrer le nombre de parts" : "Enregistrer";
   btn.textContent = (a.avert || PA.forcer) && PA.arme ? "Oui, enregistrer quand même" : lib;
   btn.classList.toggle("arme", !!((a.avert || PA.forcer) && PA.arme));
 }
@@ -9396,6 +9424,16 @@ async function envoyerPA() {
   const btn = $f("pa-envoyer"); btn.disabled = true; btn.textContent = "Enregistrement…";
   const date = PA.date, env = envQuintessa(), faits = [];
   let probleme = "";
+  const E0q = etatArtema().partsQ;
+  if (a.q && !(E0q && Math.abs(E0q.n - a.q) < 1e-7 && E0q.d <= date)) {   // 12/12/2026 : la « Quantité » de la banque, gardée par ton fichier
+    const rq = await posterFichier({ action: "artema", quoi: "parts", parts: a.q, date });
+    if (rq.erreur === "cle") { cleRefusee(rq.message); fermerPointArtema(); toast("Clé refusée par ton fichier."); if (vueMoi()) rendre(); return; }
+    if (!rq.ok) { PA.erreur = "Nombre de parts non enregistré : " + (/Niveau de l'indice/.test(rq.message || "") ? "ton fichier doit d'abord être mis à jour." : rq.message || "erreur inattendue."); PA.arme = false; majPA(); return; }
+    const ar = (M.parametres = M.parametres || {}).artema = Object.assign({}, (M.parametres || {}).artema); ar.parts = { date, n: a.q }; PA.parts = ""; faits.push("parts");
+    if (a.v === null && a.n === null) { fermerPointArtema(); toast("Nombre de parts enregistré : ta ligne tombera pile."); artSim.v = null; if (vueMoi()) rendre(); charger(true); return; }
+  }
+  if (a.v !== null && !PA.mod && !PA.efface && (((M.ref || {}).journal) || []).some(o => o.type === "Relevé" && String(o.actif || "").toUpperCase() === "ARTEMA" && String(o.date).slice(0, 10) === date))
+    PA.mod = { d: date, m: 1 };   // 12/12/2026 : déjà un relevé ce jour-là → on le remplace (jamais deux relevés le même jour)
   if (a.v !== null && PA.mod && PA.mod.m) {   // v22.87 : l'ancien relevé de ce jour-là part d'abord (sinon deux lignes le même jour)
     const vieux = ((M.ref || {}).journal || []).find(o => o.type === "Relevé" && String(o.actif || "").toUpperCase() === "ARTEMA" && String(o.date).slice(0, 10) === date);
     const rs = vieux ? await posterFichier({ action: "supprimer", ordre: vieux }) : { ok: false, message: "ancienne valeur introuvable dans ton journal" };
@@ -9434,6 +9472,24 @@ async function envoyerPA() {
   if (window.SONS && SONS.succes && !probleme) SONS.succes();
   toast(probleme || (faits.length > 1 ? "Point Artema enregistré : valeur et niveau." : faits[0] === "releve" ? "Point Artema enregistré : ta ligne est à jour." : "Niveau de l'indice enregistré."));
   artSim.v = null; signalerCloche(); if (vueMoi()) rendre(); charger(true);
+}
+/** 12/12/2026 (Théo) : garde un seul relevé Artema pour cette date (le dernier saisi), supprime les autres de ton fichier */
+let artDoublonEnCours = false;   // jamais deux suppressions en même temps (elles pourraient effacer les deux relevés)
+async function enleverDoublonArtema(date, btn) {
+  if (artDoublonEnCours) return;
+  const L = (((M || {}).ref || {}).journal || []).filter(o => o.type === "Relevé" && String(o.actif || "").toUpperCase() === "ARTEMA" && String(o.date).slice(0, 10) === date);
+  if (L.length < 2) { toast("Doublon introuvable dans tes derniers ordres : supprime une des deux lignes dans l'onglet Ordres de ton fichier."); return; }
+  artDoublonEnCours = true;
+  if (btn) { btn.disabled = true; btn.textContent = "Suppression…"; }
+  try {
+    for (const o of L.slice(1)) {   // le journal est trié du plus récent au plus ancien : on garde le dernier saisi (L[0])
+      const rs = await posterFichier({ action: "supprimer", ordre: o });
+      if (!rs.ok) { toast("Doublon non supprimé : " + (rs.message || "erreur inattendue.")); charger(true); return; }
+      M.ref.journal = M.ref.journal.filter(x => x !== o);
+    }
+  } finally { artDoublonEnCours = false; }
+  const h = M.histoAV || {}; if (h.ordres) { let vu = false; h.ordres = h.ordres.slice().reverse().filter(o => { if (!(String(o[0]).slice(0, 10) === date && o[1] === "Relevé" && o[2] === "ARTEMA")) return true; if (vu) return false; vu = true; return true; }).reverse(); }
+  toast("Doublon supprimé : un seul relevé le " + frDate(date) + "."); if (vueMoi()) rendre(); charger(true);
 }
 /** en attendant la relecture du fichier : les rappels faits ne sont plus « à faire » */
 function marquerFaits(cles) {

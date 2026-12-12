@@ -2545,7 +2545,7 @@ summary.rm-t { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap
 /* les titres (v20.45) : chacun sa couleur, jamais l'or du Premier millionnaire */
 .bdg.ex.titre { border-color: #E5484D; background: rgba(229,72,77,.14); }
 .bdg.ex.titre.t-flamme { border-color: #FF7A1A; background: rgba(255,122,26,.14); }
-.bdg.ex.titre.t-flair { border-color: #2EC4B6; background: rgba(46,196,182,.14); }
+.bdg.ex.titre.t-fusee { border-color: #9B6BFF; background: rgba(155,107,255,.14); }
 .cour-l { display: grid; gap: 8px; }
 .cour { display: grid; grid-template-columns: 40px minmax(0, 1fr) minmax(86px, auto); gap: 10px; align-items: center; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--rule); border-left: 4px solid var(--c); background: var(--panel); }
 .cour { background-image: linear-gradient(90deg, color-mix(in srgb, var(--tc) 9%, transparent), transparent 60%); }
@@ -3502,7 +3502,7 @@ body:has(.av-ov) .toast, body:has(.av-case) .toast { z-index: 99; }
 .itd-k { display: block; font: 800 11px/1.2 var(--f-text); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 2px; }
 .plaque.pl-drapeau2027 { color: #FFF0F0; background: linear-gradient(180deg, #5A1F24, #3A1216); border: 1px solid #1E0709; box-shadow: inset 0 0 0 1.5px #E5484D, 0 1px 2px rgba(0,0,0,.3); }
 .plaque.pl-flamme2027 { color: #FFF3E8; background: linear-gradient(180deg, #5C2C0C, #3A1A06); border: 1px solid #1E0C02; box-shadow: inset 0 0 0 1.5px #FF7A1A, 0 1px 2px rgba(0,0,0,.3); }
-.plaque.pl-flair2027 { color: #E6FBF8; background: linear-gradient(180deg, #164A46, #0C2E2B); border: 1px solid #061A18; box-shadow: inset 0 0 0 1.5px #2EC4B6, 0 1px 2px rgba(0,0,0,.3); }   /* v20.84 · 🗝️ Flair 2027, gardé pour toujours */
+.plaque.pl-fusee2027 { color: #F1ECFF; background: linear-gradient(180deg, #3A2380, #1C0F48); border: 1px solid #0E0626; box-shadow: inset 0 0 0 1.5px #9B6BFF, 0 1px 2px rgba(0,0,0,.3); }   /* 🚀 Fusée 2027 (Théo, 12/12/2026), gardée pour toujours */
 .plaque.pl-recrue { color: #E9F7F0; background: linear-gradient(180deg, #34424F, #1F2932); border: 1px solid #0E151B; box-shadow: inset 0 0 0 1.5px #9FE3C4, 0 1px 2px rgba(0,0,0,.3); }
 .it-w.it-bloque .it-q { width: 26px; height: 26px; top: 3px; left: 3px; font-size: 14px; font-weight: 800; color: var(--ink); border: 1.5px solid var(--ink-2); background: var(--panel); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
 /* v20.80 · l'affichette « Nouveau : choisis l'affichage des décors 3D » (js/3-podium.js, affichette3D) : une fois par appareil */

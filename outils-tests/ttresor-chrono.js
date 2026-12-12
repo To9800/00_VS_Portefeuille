@@ -2,7 +2,7 @@
    Faux serveur (aucune vraie énigme, aucune vraie cachette : position et textes INVENTÉS) ; aperçu admin pour les captures (cachette d'exemple).
    Vérifie : énigme lisible sans chrono ; « 🗝️ Je lance ma recherche » (2 touchers, une requête) ; pas d'objet avant le départ ; chrono qui tourne ;
    ⏸️ pause → l'objet disparaît et la position est oubliée, chrono arrêté ; ▶️ reprise → caméra au départ du circuit, temps cumulé juste ;
-   trouvaille « Trouvé en … · 🥇 le plus rapide pour l'instant » (éclat normal) ; dorée / Flair seulement quand le mois est fini (final) ;
+   trouvaille « Trouvé en … · 🥇 le plus rapide pour l'instant » (éclat normal) ; dorée seulement quand le mois est fini (final) ;
    annonce du vainqueur le mois suivant ; ancien serveur = ancien fonctionnement ; règles ; Coupe ; 0 erreur JS.
    Lancer depuis la racine : python3 -m http.server 8913 & node outils-tests/ttresor-chrono.js   (captures : CAPTURES=dossier) */
 const { chromium } = require("playwright");
@@ -93,7 +93,7 @@ const lire = p => p.evaluate(() => ({ enig: ((document.querySelector(".gp-piste 
     ok(!err.length, "joueur : 0 erreur JS " + JSON.stringify(err.slice(0, 3)));
     await ctx.close(); }
 
-  /* ---------- 2. L'or (plaque dorée, Flair) : au PLUS RAPIDE, et seulement à la fin du mois ---------- */
+  /* ---------- 2. L'or (plaque dorée) : au PLUS RAPIDE, et seulement à la fin du mois ---------- */
   { const { ctx, p, err } = await page(b, { quand: "2026-12-20T10:00:00", session: { role: "perso", nom: "Kévin" } });
     const r = await p.evaluate(() => {
       const poser = (ch, final) => { TRESORS = { l: [{ circuit: "abudhabi", saison: 2026, chrono: true, final, chercheurs: ch }], trouves: [], total: 0 }; };
@@ -101,15 +101,12 @@ const lire = p => p.evaluate(() => ({ enig: ((document.querySelector(".gp-piste 
       poser(ch1, false); const pend = { k: debloques("Kévin").has("plaque.chercheuror"), kn: debloques("Kévin").has("plaque.chercheur"), q: texteOrigineItem("Kévin", "plaque", "chercheuror").p };
       poser(ch1, true); const fin = { k: debloques("Kévin").has("plaque.chercheuror"), c: debloques("Clément").has("plaque.chercheuror") };
       poser([{ nom: "Devlin", j: 20261215, s: 300 }].concat(ch1), true); const chg = { k: debloques("Kévin").has("plaque.chercheuror"), d: debloques("Devlin").has("plaque.chercheuror"), q: texteOrigineItem("Devlin", "plaque", "chercheuror").p };
-      const fl = final => { TRESORS = { l: [{ circuit: "silverstone", saison: 2027, chrono: true, final, chercheurs: [{ nom: "Clément", j: 20270120, s: 400 }, { nom: "Kévin", j: 20270102, s: 5000 }] }], trouves: [], total: 0 }; const f = flairSaison(2027); return f && f.nom; };
-      TRESORS = { l: [{ circuit: "abudhabi", saison: 2026, mois: 12, chrono: true, final: true, chercheurs: [{ nom: "Devlin", j: 20261210, s: 100 }] }], trouves: [], total: 0 }; const flDec = flairSaison(2027);
-      return { pend, fin, chg, flP: fl(false), flF: fl(true), flDec };
+      return { pend, fin, chg, flair: typeof flairSaison };
     });
     ok(!r.pend.k && r.pend.kn && /pour l'instant : Kévin/.test(r.pend.q) && /31 décembre à minuit/.test(r.pend.q), "pendant le mois : plaque normale tout de suite, la dorée pas encore (« pour l'instant : Kévin »)");
     ok(r.fin.k && !r.fin.c, "mois fini : la dorée au plus rapide (Kévin), pas au premier arrivé (Clément)");
     ok(!r.chg.k && r.chg.d && /1er du classement \(5 min 00 s\)/.test(r.chg.q), "un temps plus petit trouvé plus tard dans le mois : la dorée revient à Devlin");
-    ok(r.flDec === null, "le trésor de décembre 2026 ne compte jamais dans le Flair 2027");
-    ok(r.flP === null && r.flF === "Clément", "🗝️ Flair : rien pendant le mois, puis au 1er du classement (Clément, le plus rapide) une fois le mois fini");
+    ok(r.flair === "undefined", "plus de 🗝️ Flair (Théo, 12/12/2026 : remplacé par 🚀 la Fusée, côté Bourse)");
     ok(!err.length, "0 erreur JS " + JSON.stringify(err.slice(0, 3)));
     await ctx.close(); }
 

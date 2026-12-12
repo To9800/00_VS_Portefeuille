@@ -1,7 +1,7 @@
 /* Test · 📬 la file du 1er (Théo, 08/12/2026 ; js/26-file-du-1er.js)
    Le 1er du mois, une file d'attente : jamais deux fenêtres en même temps, dans l'ordre 1. 🎮 le bilan des jeux du mois passé, 2. l'affichette du mois
    (thème + grand jeu qui s'ouvre). Pas de 3e fenêtre (Théo, 08/12 : la course et les résultats restent dans le Podium, rien ne surgit).
-   A. 1/3/2027 : bilan puis affichette, une seule fenêtre à la fois ; le bilan montre grand jeu (objectif commun + trophée), petit jeu, fouille + Flair,
+   A. 1/3/2027 : bilan puis affichette, une seule fenêtre à la fois ; le bilan montre grand jeu (objectif commun + trophée), petit jeu, fouille (plus de Flair : 🚀 la Fusée, côté Bourse, 12/12/2026),
       enquête, ma place au classement 🎮 ; jamais « € » ; « Voir » ouvre l'ancienne cérémonie puis ramène au bilan ; rien de plus au 2e lancement.
    B. 1/3/2027, manche de février close et course pas encore vue : toujours bilan → affichette, aucune fenêtre résultats ni course qui surgit.
    C. 1/3/2027, course déjà vue la veille : bilan → affichette, rien d'autre.
@@ -75,8 +75,8 @@ const fermer = async (p, sel) => { await p.click(sel); await p.waitForTimeout(22
     const t = await p.evaluate(() => { const o = document.querySelector(".f1-bil"); return o ? { txt: o.innerText, blocs: [...o.querySelectorAll("[data-f1-b]")].map(x => x.dataset.f1B), voir: o.querySelectorAll("[data-f1-voir]").length } : null; });
     ok(a.l.length === 1 && a.l[0] === "bilan" && a.ouvertes === 1, "1/3 : d'abord le bilan des jeux, seul" + tag, a);
     ok(t && t.blocs.join() === "grand,petit0,fouille,enquete" && t.voir === 4, "le bilan : grand jeu, petit jeu, fouille, enquête, chacun avec « Voir »" + tag, t && t.blocs);
-    ok(t && /Février 2027/i.test(t.txt) && /Objectif commun réussi/.test(t.txt) && /Trophée d'essai/.test(t.txt) && /Les sortilèges/.test(t.txt) && /Flair : Clément · 2 fouilles gagnées/.test(t.txt)
-      && /L'enquête de la carte/i.test(t.txt) && /2e/.test(t.txt) && /21 pts · \+16 en février/.test(t.txt) && /toi : 1er · \+5 pts/.test(t.txt) && /toi : 2e · \+3 pts/.test(t.txt), "contenu : trophée, sortilèges, 🔍 Flair « 2 fouilles gagnées », ma place (2e, 21 pts, +16 en février), mes points par jeu" + tag, t && t.txt);
+    ok(t && /Février 2027/i.test(t.txt) && /Objectif commun réussi/.test(t.txt) && /Trophée d'essai/.test(t.txt) && /Les sortilèges/.test(t.txt) && !/Flair/.test(t.txt)
+      && /L'enquête de la carte/i.test(t.txt) && /2e/.test(t.txt) && /21 pts · \+16 en février/.test(t.txt) && /toi : 1er · \+5 pts/.test(t.txt) && /toi : 2e · \+3 pts/.test(t.txt), "contenu : trophée, sortilèges, plus de Flair, ma place (2e, 21 pts, +16 en février), mes points par jeu" + tag, t && t.txt);
     ok(t && !/€/.test(t.txt), "jamais un montant (€) dans le bilan" + tag);
     ok(!(await deborde(p)).length, "rien ne déborde à 390 px (bilan)" + tag, await deborde(p));
     await p.screenshot({ path: CAP + "/1-bilan-" + (sombre ? "sombre" : "clair") + ".png" });

@@ -4,14 +4,14 @@
    Lancer : python3 -m http.server 8771 &  puis  node outils-tests/tartema-decalage.js  (CAPTURES=dossier pour les images) */
 const { chromium } = require("playwright");
 const PORT = process.env.PORT || 8771;
-let CAS = "jan", QUAND = "2026-12-14", SANS_INI = false, GEN = null;
-const AR = () => GEN ? GEN.ar : ({ suivi: true, initial: SANS_INI ? null : 1305.12, actuel: 1268.31, date: "2026-12-14", histo: [["2026-12-04", 1305.12], ["2026-12-08", 1275], ["2026-12-09", 1270], ["2026-12-10", 1299.39], ["2026-12-11", 1268.31], ["2026-12-14", 1268.31]] });
+let CAS = "jan", QUAND = "2026-12-21", SANS_INI = false, GEN = null;
+const AR = () => GEN ? GEN.ar : ({ suivi: true, initial: SANS_INI ? null : 1305.12, actuel: 1268.31, date: "2026-12-21", histo: [["2026-12-04", 1305.12], ["2026-12-15", 1275], ["2026-12-16", 1270], ["2026-12-17", 1299.39], ["2026-12-18", 1268.31], ["2026-12-21", 1268.31]] });
 const sup = [{ nom: "Fonds euros", investi: 20000, valeur: 20300 }, { nom: "Artema Décembre 2026", investi: 10000, valeur: 9790, pv: -210, pvPct: -0.021 }, { nom: "Total AV", investi: 30000, valeur: 30090 }];
 const moi = () => ({ ok: true, version: 13, genere: "2026-12-10T10:00:00", majTexte: "", versusLie: true, anomalies: "", rappel: "", marches: "",
   synthese: { valeur: 50000, apports: 48000, gain: 2000, gainPct: 0.04, epargne: 10000 }, indices: [],
   enveloppes: [{ nom: "PEA", type: "env", valeur: 20000, gain: 300, gainPct: 0.01, twr: 0.01 }, { nom: "Assurance-vie", type: "env", valeur: 30090, gain: 90, gainPct: 0.003, twr: 0.003 }],
   groupes: [], fiscalite: [], epargne: [{ nom: "Livret A", solde: 10000, taux: 0.017 }, { nom: "Total épargne", solde: 10000 }],
-  supports: sup, histoAV: { dates: [], ordres: GEN ? GEN.ordres : [["2026-08-19", "Achat", "ARTEMA", 10000], ["2026-12-09", "Relevé", "ARTEMA", 10060], ["2026-12-10", "Relevé", "ARTEMA", 10060], ["2026-12-11", "Relevé", "ARTEMA", 10155], ["2026-12-14", "Relevé", "ARTEMA", 10150]] }, immo: [], versus: null, frais: [], moisParMois: [], cibles: null, objectif: null,
+  supports: sup, histoAV: { dates: [], ordres: GEN ? GEN.ordres : [["2026-08-19", "Achat", "ARTEMA", 10000], ["2026-12-16", "Relevé", "ARTEMA", 10060], ["2026-12-17", "Relevé", "ARTEMA", 10060], ["2026-12-18", "Relevé", "ARTEMA", 10155], ["2026-12-21", "Relevé", "ARTEMA", 10150]] }, immo: [], versus: null, frais: [], moisParMois: [], cibles: null, objectif: null,
   parametres: { rappels: [
     { nom: "Artema : niveau initial de l'indice", derniere: "saisi", prochaine: "", statut: "✓ Fait" },
     { nom: "Artema : niveau actuel de l'indice", derniere: "2026-12-04", prochaine: "2027-12-01", statut: CAS === "dec" ? "⚠ À faire" : "✓ À jour" },
@@ -50,7 +50,7 @@ const path = require("path"), DOSSIER = process.env.CAPTURES || "";
 (async () => {
   const b = await chromium.launch(), ko = [], ok = (c, t) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t); };
   for (const [theme, mode] of [["clair", "base"], ["sombre", "base"], ["clair", "verif"], ["sombre", "verif"]]) {
-    GEN = mode === "verif" ? genere() : null; QUAND = GEN ? GEN.quand : "2026-12-14";
+    GEN = mode === "verif" ? genere() : null; QUAND = GEN ? GEN.quand : "2026-12-21";
     const { p, ctx, err } = await page(b, theme, []);
     await p.evaluate(() => { document.querySelectorAll('.revel').forEach(e => e.remove()); const t = document.querySelector('#v-moi [data-m-ong="patrimoine"]'); if (t) t.click(); }); await p.waitForTimeout(600);
     await p.evaluate(() => { const a = document.querySelector('#v-moi [data-m-aller="artema"]'); if (a) a.click(); });
@@ -74,7 +74,7 @@ const path = require("path"), DOSSIER = process.env.CAPTURES || "";
         await p.evaluate(() => document.querySelector('[data-art-dec="2"]').click()); await p.waitForTimeout(500);
         const apres = await p.evaluate(() => ({ pref: JSON.parse(localStorage.getItem("versus.moi.pref") || "{}").artDec, ouvert: !!(document.querySelector(".art-journal") || {}).open,
           note: (document.querySelector(".art-journal") || {}).innerText || "" }));
-        ok(apres.pref === 2 && apres.ouvert && /2 séances de retard en plus/.test(apres.note), "🔍 un clic sur « 2 j » : retenu, « Mes points » reste ouvert, la note suit");
+        ok(apres.pref === 2 && apres.ouvert && /2 séances avant celle de l'indice/.test(apres.note), "🔍 un clic sur « 2 j » : retenu, « Mes points » reste ouvert, la note suit");
         await p.evaluate(() => document.querySelector('[data-art-dec="1"]').click()); await p.waitForTimeout(400);
       }
     }
@@ -82,16 +82,16 @@ const path = require("path"), DOSSIER = process.env.CAPTURES || "";
       // indices : 04, 08, 09, 10, 11, 14 → cx[0..5] ; parts saisies le 09, 10, 11, 14 → rangées au 08, 09, 10, 11
       // indice saisi le 08, 09, 10, 11, 14 → séances 07, 08, 09, 10, 11 (Natixis : niveau de la veille) ; le départ du 04 reste au 04
       // part saisie le 09, 10, 11, 14 → séances 07, 08, 09, 10 (une séance de plus)
-      ok(Math.abs(r.ux[0] - r.cx[1]) < 0.2 && Math.abs(r.ux[1] - r.cx[2]) < 0.2 && Math.abs(r.ux[2] - r.cx[3]) < 0.2, "courbe : la part saisie le 11/12 est sur la même séance (09/12) que l'indice saisi le 10/12");
-      ok(Math.abs(r.ux[3] - r.cx[4]) < 0.2, "week-end sauté : la part saisie le lundi 14/12 est sur le jeudi 10/12, comme l'indice saisi le vendredi 11/12");
-      ok(/séance du 09\/12/.test(r.t[2]), "détail du carré : « Valeur d'une part (séance du 09/12) » (" + r.t[2] + ")");
-      const l11 = r.rows.find(x => /^11\/12/.test(x)) || "", l14 = r.rows.find(x => /^14\/12/.test(x)) || "", l04 = r.rows.find(x => /^04\/12/.test(x)) || "";
-      ok(/1\s?268,31 séance 10\/12/.test(l11) && /séance 11\/12/.test(l14), "Mes points : sous l'indice, la séance de la veille (" + l11 + " | " + l14 + ")");
-      ok(/€ séance 09\/12/.test(l11) && /€ séance 10\/12/.test(l14), "Mes points : sous la part, une séance de plus");
-      ok(l04 && !/séance/.test(l04), "le départ du 4 déc. (officiel) n'est pas décalé (" + l04 + ")");
-      ok(/Natixis affiche l'indice de la veille/.test(r.aide) && /une séance de retard en plus/.test(r.aide), "Mes points : la note ¹ explique les deux décalages");
+      ok(Math.abs(r.ux[0] - r.cx[0]) < 0.2 && Math.abs(r.ux[1] - r.cx[1]) < 0.2 && Math.abs(r.ux[2] - r.cx[2]) < 0.2, "courbe : la part saisie le 18/12 est sur la même séance (16/12) que l'indice saisi le 17/12");
+      ok(Math.abs(r.ux[3] - r.cx[3]) < 0.2, "week-end sauté : la part saisie le lundi 21/12 est sur le jeudi 17/12, comme l'indice saisi le vendredi 18/12");
+      ok(/séance du 16\/12/.test(r.t[2]), "détail du carré : « Valeur d'une part (séance du 16/12) » (" + r.t[2] + ")");
+      const l11 = r.rows.find(x => /^18\/12/.test(x)) || "", l14 = r.rows.find(x => /^21\/12/.test(x)) || "", l04 = r.rows.find(x => /^04\/12/.test(x)) || "";
+      ok(/1\s?268,31 séance 17\/12/.test(l11) && /séance 18\/12/.test(l14), "Mes points : sous l'indice, la séance de la veille (" + l11 + " | " + l14 + ")");
+      ok(/€ séance 16\/12/.test(l11) && /€ séance 17\/12/.test(l14), "Mes points : sous la part, une séance de plus");
+      ok(!l04, "le niveau du 4 déc. n'est plus une ligne de « Mes points » (tout part du 10/12, le départ reste la ligne « départ ») (" + l04 + ")");
+      ok(/date « au … » écrite par Natixis/.test(r.aide) && /une séance avant celle de l'indice/.test(r.aide), "Mes points : la note ¹ explique les deux décalages");
       ok(/Vérification du retard dans 6 points/.test(r.aide), "🔍 avant 10 points : une seule petite ligne « dans 6 points »");
-      ok(/indice .*depuis le 10\/12/.test(r.dep) && /part .*depuis le 09\/12/.test(r.dep), "« depuis le » compte depuis les séances (" + r.dep + ")");
+      ok(/indice .*depuis le 17\/12/.test(r.dep) && /part .*depuis le 16\/12/.test(r.dep), "« depuis le » compte depuis les séances (" + r.dep + ")");
     }
     ok(!err.length, theme + " · 0 erreur JS " + JSON.stringify(err));
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), theme + " · pas de débordement à 390 px");

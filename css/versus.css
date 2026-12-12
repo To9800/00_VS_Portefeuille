@@ -2295,9 +2295,22 @@ html.sans-qm .qm, html.sans-qm .qm-b { display: none !important; }
 @media (max-width: 400px) { .art-lien .art-mini, .art-lien .art-jw.mini { display: none; } }
 /* 12/12/2026 (Théo) : carte Artema compacte, deux lignes, flèche ronde */
 .art-lien { padding: 8px 10px 8px 12px; gap: 8px; }
-.art-lien > span { gap: 1px; } .art-lien small.art-lbil { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.art-lien > span { gap: 1px; } .art-lien small.art-lbil, .art-lien small.art-lbil b { white-space: nowrap; } .art-lien small.art-lbil { overflow: hidden; text-overflow: ellipsis; }
 .art-lien .art-voir { width: 30px; height: 30px; padding: 0; display: grid; place-items: center; font-size: 20px; line-height: 1; }
 @media (max-width: 400px) { .art-lien .art-mini { display: block; max-width: 110px; } }
+.art-lien .art-mini { flex: none; width: 100px; min-width: 0; height: 30px; }
+/* 12/12/2026 (Théo) : Patrimoine plus compact — 4 tuiles de l'AV sur une rangée, supports sur 2 lignes, rendez-vous sur 1 ligne */
+.moi .tuiles.av-tu { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.moi .tuiles.av-tu > div { padding: 7px 8px; gap: 2px; }
+.moi .tuiles.av-tu .lab { font-size: 11px; white-space: nowrap; }
+.moi .tuiles.av-tu .val { font-size: 14px; white-space: nowrap; letter-spacing: -.02em; }
+.moi .tuiles.av-tu.av-tu2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 374px) { .moi .tuiles.av-tu { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.moi .av-s { padding: 8px 12px; align-items: center; }
+.moi .av-n small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.moi .av-rdv > div { align-items: center; }
+.moi .av-rdv small { display: inline; } .moi .av-rdv small::before { content: " · "; }
+.moi .acc summary .t small { display: inline-block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
 
 /* ---------- lot47 · Conseil du Classement : une ligne = 3 zones, 2 lignes de texte, un seul « gadget » vivant ---------- */
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -5456,3 +5469,5 @@ html.ordi :is(.ver-hud, .ver-barres, .hib-hud, .cq-hud, .fu-hud, .cho-hud, .cf-h
 .art-verif .art-dec button { all: unset; cursor: pointer; font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line, #ccc); color: var(--ink-2); white-space: nowrap; }
 .art-verif .art-dec button[aria-pressed="true"] { background: var(--ink); color: var(--bg, #fff); border-color: var(--ink); }
 .adm-onglets .adm-badge.adm-bug7 { background: color-mix(in srgb, var(--txt2, #8A93A6) 18%, transparent); color: var(--txt2, #8A93A6); }   /* 🐞 Théo, 12/12/2026 : signalements en gris discret, plus en rouge */
+.moi .av-rdv .mini-btn { margin: 0; align-self: center; }
+@media (max-width: 374px) { .art-lien .art-mini { width: 78px; } }

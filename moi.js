@@ -3323,10 +3323,10 @@ function jaugeArtema(ratio, mini, E) {
   }
   let marges = "";
   if (!mini && ratio) {
-    const b = ARTEMA.barriere;
-    marges = '<div class="art-marges"><div>' + (ratio < 1 ? "Départ : encore <b>+" + pc1(1 / ratio - 1) + " %</b>" : (ratio < 1.0005 ? "<b class=\"up\">Pile au départ</b>" : "<b class=\"up\">+" + pc1(ratio - 1) + " %</b> au-dessus du départ")) + " · " +
-      (ratio >= b ? "barrière 2034 : marge <b>−" + pc1(1 - b / ratio) + " %</b>" : "sous la barrière : <b>+" + pc1(b / ratio - 1) + " %</b> à reprendre d'ici déc. 2034") + "</div>" +   // v23.25 (Théo) : une seule ligne
-      (E && E.ini ? '<div class="g"><span>départ = ' + ptsIdx(E.ini) + "</span> · <span>barrière = " + ptsIdx(E.ini * b) + "</span></div>" : "") + "</div>";
+    const b = ARTEMA.barriere, pt = v => v ? ' <small class="art-gris">' + ptsIdx(v).replace(/,\d\d(\u00A0pts)$/, "$1") + "</small>" : "";   // une seule ligne : le % et les points (arrondis) côte à côte
+    marges = '<div class="art-marges"><div>' + (ratio < 1 ? "Départ" + pt(E && E.ini) + " : <b>−" + pc1(1 - ratio) + " %</b>" : (ratio < 1.0005 ? "<b class=\"up\">Pile au départ</b>" : "<b class=\"up\">+" + pc1(ratio - 1) + " %</b> au-dessus du départ")) + " · " +
+      (ratio >= b ? "barrière" + pt(E && E.ini && E.ini * b) + " : marge <b>" + pc1(ratio - b) + " %</b>" : "sous la barrière" + pt(E && E.ini && E.ini * b) + " de <b>" + pc1(b - ratio) + " %</b>") + "</div>" +   // v23.25 (Théo) : une seule ligne   // 12/12/2026 (Théo) : tout en % du départ, comme la jauge (97,2 % → il manque 2,8 %)
+      "</div>";
   }
   return '<div class="art-jw' + (mini ? " mini" : "") + '">' + m +
     '<div class="art-jauge"><span class="r" style="width:' + x(.6).toFixed(1) + '%"></span><span class="o" style="width:' + (x(1) - x(.6)).toFixed(1) + '%"></span><span class="v"></span></div>' +
@@ -3346,7 +3346,7 @@ function verdictArtema(E) {
   if (E.passe && !E.arrete && (!E.dateAct || E.dateAct < E.passe.ev)) return ["o", "⏳ <b>Le rendez-vous du " + jourCourt(E.passe.ev) + " est passé.</b> Saisis le niveau de clôture de l'indice ce jour-là pour savoir si Artema s'est arrêté."];
   const r = E.ratio, s = issueArtema(E, r, E.ip), c = coulArt(r), auJour = E.auj === s.ev;
   const tete = (c === "v" ? "🟢" : c === "o" ? "🟠" : "🔴") + " Indice à <b>" + pcIdx(r) + NBS + "%</b>";   // v23.25 (Théo : moins de texte)
-  let t = s.etat === "attente" ? tete + " · " + (auJour ? "rendez-vous aujourd'hui" : "au " + jourCourt(s.ev)) + " : " + texteIssue(s)
+  let t = s.etat === "attente" ? tete.slice(0, 2) + " " + (auJour ? "Rendez-vous aujourd'hui" : "Au " + jourCourt(s.ev)) + ", à ce niveau : " + texteIssue(s)   // le % est sur la jauge juste en dessous
     : tete + (auJour ? ". <b>Si c'était aujourd'hui…</b>" : ". Au rendez-vous du " + jourCourt(s.ev) + ", à ce niveau :") +
       heroArtema(s.etat === "arret" ? "v" : s.etat === "capital" ? "o" : "r", s.etat === "arret" ? "Artema s'arrête, tu toucherais" : s.etat === "capital" ? "capital rendu (moins les frais)" : "perte égale à la baisse", s);
   if (c === "r" && !s.fin) t += '<small>La barrière des 60 % ne compte qu\'au 1er déc. 2034 : passer dessous avant ne déclenche rien.</small>';   // v22.83 (Théo) : le reste des explications est dans « À savoir », en fin de fiche
@@ -3457,7 +3457,7 @@ function lignesJournalArtema(E) {
   const h = {}, d0 = d => h[d] || (h[d] = { d });
   E.histo.forEach(([d, n]) => { d0(d).n = n; d0(d).id = (E.iDate || {})[d]; });
   (E.unites || []).forEach(([d, u]) => { d0(d).u = u * ARTEMA.nominal; d0(d).m = (E.relMont || {})[d]; d0(d).ud = (E.uDate || {})[d]; });
-  if (E.ini && E.auj >= ARTEMA.emission && !h[ARTEMA.emission]) { const q = E.partsA(ARTEMA.emission); h[ARTEMA.emission] = { d: ARTEMA.emission, n: E.ini, u: ARTEMA.nominal, m: q > 0 ? q * ARTEMA.nominal : null, dep: true }; }   // 12/12/2026 (Théo) : la ligne du départ, 1er point
+  if (E.ini && E.auj >= ARTEMA.emission && !h[ARTEMA.emission]) { const q = E.partsA(ARTEMA.emission); h[ARTEMA.emission] = { d: ARTEMA.emission, n: E.ini, u: ARTEMA.nominal, m: E.verse > 0 ? E.verse : q > 0 ? q * ARTEMA.nominal : null, dep: true }; }   // 12/12/2026 (Théo) : la ligne du départ, 1er point
   return Object.keys(h).sort().reverse().map(d => h[d]);
 }
 function journalArtema(E) {
@@ -3544,7 +3544,7 @@ function htmlArtema() {
     (E.valeur && E.verse ? '<div class="art-val"><small>' + (E.releve ? "point du " + frDate(E.releve).slice(0, 5) : "dernier point") + '</small><b>' + eur(E.valeur, 2) + '</b><small class="' + sens(E.valeur - E.verse) + '">' + eur(E.valeur - E.verse, 2, true) + " · " + pct((E.valeur - E.verse) / E.verse, 2) + "</small><small>versé " + eur(E.verse) + "</small>"   // v22.76 (Théo) : comme l'appli de la banque
       : '<div class="art-val"><small>versé</small><b>' + eur(E.verse) + "</b>") + (E.estime ? pastilleEstime(E) : "") + "</div></div>" + badge +
     apres + '<div class="art-verdict ' + vc + vieux + '">' + vt + fraicheurArtema(E) + (E.estime ? '<small class="art-gris">' + pastilleEstime(E) + " ajoute ton ordre d'achat pour un calcul exact.</small>" : "") + "</div>" + bientot +
-    (avantPhoto || !E.ini ? "<h4>" + (E.ini ? "Niveau de l'indice" : "Niveau de départ") + "</h4>" + htmlSaisieArtema(E) : "<h4>L'indice par rapport à son départ</h4><div class=\"art-jz" + vieux + "\">" + jaugeArtema(E.ratio, false, E) + "</div>" + depuisArtema(E)) +
+    (avantPhoto || !E.ini ? "<h4>" + (E.ini ? "Niveau de l'indice" : "Niveau de départ") + "</h4>" + htmlSaisieArtema(E) : "<h4>L'indice par rapport à son départ</h4><div class=\"art-jz" + vieux + "\">" + jaugeArtema(E.ratio, false, E) + "</div>") +   // 12/12/2026 (Théo) : plus de « Décembre : … » ici (déjà dans l'en-tête et 📅 Mois par mois)
     "<h4>L'indice et la valeur d'une part</h4>" + htmlCourbeArtema(E) +
     '<h4>' + (avantPhoto ? "Photo de départ" : E.arrete ? "Versement" : "Prochain rendez-vous") + '</h4><div class="art-rdv"><div class="big">' + (rb && rb.total > 0 ? rebArtema(rb) : rbTxt + "<small>" + rbSous + "</small>") + "</div><p>" + rdvTxt + "</p></div>" + frise + objectifPart(E) +
     htmlSim(E) +
@@ -3558,7 +3558,7 @@ function htmlArtema() {
 function bilanMoisArtema(E, m) {
   // 12/12/2026 (Théo : « un premier point équitable ») : le départ compte comme 1er point, le 4 déc. : indice = son départ, une part = 100 € (ta ligne = tes parts × 100 €)
   const dep = ARTEMA.emission, rm = Object.assign({}, E.relMont || {}), h0 = E.histo.slice();
-  if (E.ini && E.auj >= dep) { const q = E.partsA(dep); if (q > 0 && !(dep in rm)) rm[dep] = q * ARTEMA.nominal; if (!h0.some(x => x[0] === dep)) h0.unshift([dep, E.ini]); }
+  if (E.ini && E.auj >= dep) { const q = E.partsA(dep); if ((E.verse > 0 || q > 0) && !(dep in rm)) rm[dep] = E.verse > 0 ? E.verse : q * ARTEMA.nominal; if (!h0.some(x => x[0] === dep)) h0.unshift([dep, E.ini]); }   // Théo : la ligne de départ = ce que tu as versé
   const debM = m + "-01", finM = m + "-31", h = h0.sort((a, b) => a[0] < b[0] ? -1 : 1), dr = Object.keys(rm).sort();
   const ref = dates => { const av = dates.filter(d => d < debM), dm = dates.filter(d => d >= debM && d <= finM && d <= E.auj); if (!dm.length) return null; const r = av.length ? av[av.length - 1] : dm[0], f = dm[dm.length - 1]; return r === f ? null : [r, f, !av.length]; };
   const rl = ref(dr), ri = E.ini ? ref(h.map(x => x[0])) : null; if (!rl && !ri) return null;
@@ -3573,8 +3573,8 @@ function depuisArtema(E) {
   const m = E.auj.slice(0, 7), B = bilanMoisArtema(E, m), h = E.histo;
   if (!B && h.length === 1) return '<p class="art-depuis art-gris">Niveau saisi le ' + frDate(h[0][0]).slice(0, 5) + " : l'évolution s'affichera au prochain point.</p>";
   if (!B) return "";
-  const bouts = []; if (B.de !== null) bouts.push("ta ligne " + deArtTxt(B.de)); if (B.dp !== null) bouts.push("indice " + dpArtTxt(B.dp));
-  return '<p class="art-depuis">📈 ' + moisArtTxt(m) + (B.depuis ? (B.depuis === B.dep ? " (depuis le départ)" : " (depuis le " + frDate(B.depuis).slice(0, 5) + ")") : "") + " : " + bouts.join(" · ") + "</p>";
+  const bouts = []; if (B.de !== null) bouts.push("ligne " + deArtTxt(B.de)); if (B.dp !== null) bouts.push("indice " + dpArtTxt(B.dp));
+  return '<p class="art-depuis">📈 ' + moisArtTxt(m) + (B.depuis && B.depuis !== B.dep ? " (dès le " + frDate(B.depuis).slice(0, 5) + ")" : "") + " : " + bouts.join(" · ") + "</p>";   // une seule ligne (Théo)
 }
 /** 12/12/2026 (Théo) · 📅 mois par mois (replié, dans « Mes points ») : le bilan de chaque mois, le plus récent en haut */
 function moisParMoisArtema(E) {

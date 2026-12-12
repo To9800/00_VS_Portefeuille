@@ -5450,3 +5450,4 @@ html.ordi :is(.ver-hud, .ver-barres, .hib-hud, .cq-hud, .fu-hud, .cho-hud, .cf-h
 .art-verif .art-dec { display: inline-flex; gap: 4px; margin-left: 4px; vertical-align: middle; }
 .art-verif .art-dec button { all: unset; cursor: pointer; font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line, #ccc); color: var(--ink-2); white-space: nowrap; }
 .art-verif .art-dec button[aria-pressed="true"] { background: var(--ink); color: var(--bg, #fff); border-color: var(--ink); }
+.adm-onglets .adm-badge.adm-bug7 { background: color-mix(in srgb, var(--txt2, #8A93A6) 18%, transparent); color: var(--txt2, #8A93A6); }   /* 🐞 Théo, 12/12/2026 : signalements en gris discret, plus en rouge */

@@ -44,8 +44,8 @@ function serveurEcurie(c) {
     await p.evaluate(() => document.querySelectorAll(".ecu-rev, .revel, .regles, .tuto, .bulle-portrait, .ba, .lutin-an").forEach(x => x.remove()));
     return { ctx, p };
   }
-  const ouvrirEcurie = p => p.evaluate(async () => { document.querySelectorAll(".ecu-rev, .revel, .regles, .tuto, .bulle-portrait, .ba, .lutin-an").forEach(x => x.remove());
-    ETAT.podium = "ecurie"; garder(); allerA("trophees"); rendreTrophees(); await new Promise(r => setTimeout(r, 400)); });
+  const ouvrirEcurie = p => p.addStyleTag({ content: ".tuto.nvs { display: none !important; }" }).then(() => p.evaluate(async () => { document.querySelectorAll(".ecu-rev, .revel, .regles, .tuto, .bulle-portrait, .ba, .lutin-an").forEach(x => x.remove());
+    ETAT.podium = "ecurie"; garder(); allerA("trophees"); rendreTrophees(); await new Promise(r => setTimeout(r, 400)); }));
   const cats = p => p.evaluate(() => [...document.querySelectorAll("[data-ecu-cat]")].map(x => x.dataset.ecuCat));
   const ouvrirBadges = async p => { await p.evaluate(() => document.querySelectorAll(".nvs, .tuto, .revel, .lutin-an").forEach(x => x.remove())); await p.click('[data-ecu-cat="badges"]'); await p.waitForTimeout(250); };
   const lignes = p => p.evaluate(() => { allerA("classement"); return [...document.querySelectorAll("#v-classement .pos[data-nom]")].map(el => ({ nom: el.dataset.nom, lutin: el.querySelectorAll(".bdg.lutin").length, plus: el.querySelectorAll(".bdg-plus").length, bdg: el.querySelectorAll(".bdg").length })); });
@@ -134,7 +134,7 @@ function serveurEcurie(c) {
     await p.click('[data-ecu-bdgq="t-flamme"]'); await p.waitForTimeout(150); await p.click('[data-ecu-bdg="t-flamme"]'); await p.waitForTimeout(250);
     const r = await p.evaluate(() => ({ e: ECU.e.badges.slice(), toast: (document.querySelector("#toast .tst-t") || document.querySelector("#toast") || {}).textContent || "", ap: document.querySelectorAll(".bdg-apercu .bdg:not(.bdg-plus)").length, plus: (document.querySelector(".bdg-apercu .bdg-plus") || {}).textContent }));
     ok(r.e.join() === "lutin,gant,ticket" && /3 badges au plus/.test(r.toast), "janvier : 3 épinglés, le 4e est refusé (« 3 badges au plus ») " + JSON.stringify(r));
-    ok(r.ap === 3 && r.plus === "+2", "aperçu : 3 badges puis « +2 » " + JSON.stringify(r));
+    ok(r.ap === 3 && r.plus === "+" + (ids.length - 3), "aperçu : 3 badges puis « +N » (les autres badges possédés, 🪞 Miroir compris s'il est gagné) " + JSON.stringify([r, ids.length]));
     await p.click("#ecu-bdg-aucun"); await p.waitForTimeout(200);
     ok(await p.evaluate(() => !document.querySelector(".bdg-apercu .bdg")), "janvier, « aucun badge » : ni badge, ni « +N » sur l'aperçu");
     await garderBtn(p);

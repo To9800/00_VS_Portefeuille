@@ -2,7 +2,7 @@
    Faux serveur : noms, temps, énigme et cachette INVENTÉS (rien d'un vrai trésor). Captures 390 px clair / sombre (CAPTURES=dossier).
    Vérifie : la liste « ⏱️ Classement du trésor » (rang, nom, temps, 🥇🥈🥉) visible aussi par qui cherche encore ; « 3 sur 5 ont trouvé » ;
    mise à jour en direct (60 s) sans casser la recherche ; 5/5 → définitif tout de suite + annonce ; 4/5 → provisoire ; règles de décembre sans
-   « éclat » ni « Flair » ; règles de janvier (or, argent, bronze, fer, pierre ; Flair) ; aide de l'encadré ; Coupe ; aucune position dans les requêtes ; 0 erreur JS.
+   « éclat » ni « Flair » ; règles de janvier (or, argent, bronze, fer, pierre) ; 🚀 Fusée (à la place du Flair, 12/12/2026) ; aide de l'encadré ; Coupe ; aucune position dans les requêtes ; 0 erreur JS.
    Lancer depuis la racine : python3 -m http.server 8945 & PORT=8945 node outils-tests/ttresor-direct.js */
 const { chromium } = require("playwright");
 const PORT = process.env.PORT || 8945, CAP = process.env.CAPTURES || "/tmp";
@@ -108,7 +108,7 @@ const sansPos = req => req.every(c => !("p" in c) && !JSON.stringify(c).includes
     ok(!err.length, "4/5 : 0 erreur JS " + JSON.stringify(err.slice(0, 3)));
     await ctx.close(); }
 
-  /* ---------- 3. Règles en images : décembre (entraînement) et janvier (or · argent · bronze · fer · pierre ; Flair) ---------- */
+  /* ---------- 3. Règles en images : décembre (entraînement) et janvier (or · argent · bronze · fer · pierre) ---------- */
   for (const sombre of [false, true]) { const tag = sombre ? "sombre" : "clair";
     for (const [quand, nom] of [["2026-12-03T10:00:00", "decembre"], ["2027-01-05T10:00:00", "janvier"]]) {
       const { ctx, p, err } = await page(b, { quand, session: { role: "perso", nom: "Kévin" }, sombre });
@@ -118,8 +118,8 @@ const sansPos = req => req.every(c => !("p" in c) && !JSON.stringify(c).includes
         return { tout: o ? o.innerText : "", li: li ? li.innerText : "", etapes: li ? li.querySelectorAll(".tr-etapes > li").length : 0, deb: document.documentElement.scrollWidth > innerWidth + 1 }; });
       if (nom === "decembre") ok(r.etapes === 4 && /entraînement/.test(r.li) && /ne compte pas encore pour 2027/.test(r.li) && /plaque dorée Chercheur de Noël/.test(r.li) && /Dès que les 5 pilotes ont trouvé/.test(r.li) && /Moins tu as d'aide, plus tu passes devant/.test(r.li) && /Avec la 🌡️ jauge chaud-froid \(la dernière aide\)/.test(r.li) && /les aides se débloquent une par une/.test(r.li) && /L'énigme apparaît et le chrono démarre/.test(r.li) && !/éclat|Flair/i.test(r.tout) && !r.deb,
         "règles de décembre (" + tag + ") : 4 étapes, entraînement, plaque dorée, paliers (« moins tu as d'aide, plus tu passes devant »), « dès que les 5 », coincé ; AUCUN « éclat » ni « Flair »");
-      else ok(r.etapes === 4 && /or/.test(r.li) && /argent/.test(r.li) && /bronze/.test(r.li) && /fer/.test(r.li) && /pierre/.test(r.li) && /Pas trouvé : rien/.test(r.li) && /Flair/.test(r.li) && /le plus de fouilles dans l'année/.test(r.li) && !/dernière fouille/.test(r.li) && /5, 3, 2 et 1 points aux 4 premiers/.test(r.li) && !/3, 2 et 1 points aux 3/.test(r.li) && /Dès que les 5 pilotes ont trouvé/.test(r.li) && !r.deb,
-        "règles de janvier (" + tag + ") : or · argent · bronze · fer · pierre, pas trouvé = rien, 🎮 5·3·2·1 au classement des jeux, Flair au pilote qui a gagné le plus de fouilles dans l'année (plus de 3/2/1), « dès que les 5 »");
+      else ok(r.etapes === 4 && /or/.test(r.li) && /argent/.test(r.li) && /bronze/.test(r.li) && /fer/.test(r.li) && /pierre/.test(r.li) && /Pas trouvé : rien/.test(r.li) && !/Flair/.test(r.li) && !/dernière fouille/.test(r.li) && /5, 3, 2 et 1 points aux 4 premiers/.test(r.li) && !/3, 2 et 1 points aux 3/.test(r.li) && /Dès que les 5 pilotes ont trouvé/.test(r.li) && !r.deb,
+        "règles de janvier (" + tag + ") : or · argent · bronze · fer · pierre, pas trouvé = rien, 🎮 5·3·2·1 au classement des jeux, plus de titre 🗝️ Flair (devenu 🚀 Fusée, côté Bourse, 12/12/2026), « dès que les 5 »");
       await p.evaluate(() => { const li = document.querySelector("#rg-tresor"), c = document.querySelector(".rg-corps"); if (li && c) c.scrollTop += li.getBoundingClientRect().top - c.getBoundingClientRect().top - 8; }); await p.waitForTimeout(200);
       await p.screenshot({ path: CAP + "/direct-5-regles-" + nom + "-" + tag + ".png" });
       ok(!err.length, "règles " + nom + " (" + tag + ") : 0 erreur JS " + JSON.stringify(err.slice(0, 3)));
@@ -143,31 +143,20 @@ const sansPos = req => req.every(c => !("p" in c) && !JSON.stringify(c).includes
     ok(!err.length, "janvier (" + tag + ") : 0 erreur JS " + JSON.stringify(err.slice(0, 3)));
     await ctx.close(); }
 
-  /* ---------- 5. 🗝️ Flair : carte du titre (définition courte) ; gardé pour toujours en fin de saison (plaque « Flair 2027 », dès le 1/1/2028) ---------- */
-  const tresors2027 = () => ["silverstone", "djeddah", "melbourne"].map((c, i) => ({ circuit: c, saison: 2027, mois: i + 1, type: "trefle", enigme: ENIGME, chrono: true, final: true, fige: false, pilotes: 5, lance: false, actif: false, cumul: 0,
-    chercheurs: [{ nom: "Devlin", j: 20270104 + i * 100, s: 300 }, { nom: "Clément", j: 20270105 + i * 100, s: 500 }, { nom: "Kévin", j: 20270106 + i * 100, s: 900 }] }));
+  /* ---------- 5. 🚀 la Fusée (Théo, 12/12/2026, à la place du 🗝️ Flair) : carte du titre, définition courte, détenteur « … % en <mois> » ---------- */
   for (const sombre of [false, true]) { const tag = sombre ? "sombre" : "clair";
-    const serveur = { tresors: (c, m) => ({ ok: true, maintenant: m, trouves: [], total: 0, tresors: tresors2027() }) };
-    const { ctx, p, err } = await page(b, { quand: "2027-04-10T10:00:00", session: { role: "perso", nom: "Kévin" }, serveur, sombre });
-    const r = await p.evaluate(async () => { TRESORS = null; TRESORS_T = 0; await chargerTresors(); document.querySelectorAll(".revel, .regles, .tuto, .tv-rev").forEach(x => x.remove());
+    const { ctx, p, err } = await page(b, { quand: "2027-04-10T10:00:00", session: { role: "perso", nom: "Kévin" }, sombre });
+    const r = await p.evaluate(async () => { document.querySelectorAll(".revel, .regles, .tuto, .tv-rev").forEach(x => x.remove());
       ETAT.podium = "defis"; VIT_ONGLET = "titres"; garder(); montrerVue("trophees"); rendreTrophees(); await new Promise(r => setTimeout(r, 900));
-      const c = document.querySelector('#vit-titres [data-cour="flair"]'), d = document.querySelector('#vit-titres [data-cour="drapeau"]'); if (c) c.scrollIntoView({ block: "center" });
+      const c = document.querySelector('#vit-titres [data-cour="fusee"]'), d = document.querySelector('#vit-titres [data-cour="drapeau"]'); if (c) c.scrollIntoView({ block: "center" });
       const sm = c && c.querySelector(".cour-t small"), lh = sm ? parseFloat(getComputedStyle(sm).lineHeight) : 1;
       return { def: sm ? sm.textContent : "", lignes: sm ? Math.round(sm.getBoundingClientRect().height / lh) : 99, h: c ? Math.round(c.getBoundingClientRect().height) : 0, hd: d ? Math.round(d.getBoundingClientRect().height) : 0, qui: c ? c.querySelector(".cour-q").textContent : "",
-        avant: debloques("Devlin").has("plaque.flair2027"), deb: document.documentElement.scrollWidth > innerWidth + 1 }; });
-    ok(r.def.length <= 160 && r.lignes <= 5 && r.h <= r.hd * 1.6 && /le plus de fouilles dans l'année/.test(r.def) && /meilleur temps total/.test(r.def) && /ex æquo/.test(r.def) && !/points/.test(r.def) && !r.deb, "carte du 🗝️ Flair (" + tag + ") : définition courte (" + r.def.length + " car., " + r.lignes + " lignes ; hauteur " + r.h + " px contre " + r.hd + " px pour le Drapeau)");
-    ok(/Devlin/.test(r.qui) && /depuis janvier 2027/.test(r.qui) && /3 fouilles gagnées/.test(r.qui) && !r.avant, "en cours de saison : Devlin tient le titre (3 fouilles gagnées sur 3, depuis janvier ; provisoire, il bouge de mois en mois), pas encore de souvenir");
-    await p.waitForTimeout(1500); await p.evaluate(() => { document.querySelectorAll(".revel, .regles, .tuto, [role=dialog], .confettis, .confetti, #toast, .toast").forEach(x => x.remove()); document.documentElement.classList.remove("fige"); const c = document.querySelector('#vit-titres [data-cour="flair"]'); if (c) c.scrollIntoView({ block: "center" }); });
-    await p.waitForTimeout(300); await p.screenshot({ path: CAP + "/direct-7-flair-titre-" + tag + ".png" });
-    ok(!err.length, "Flair (" + tag + ") : 0 erreur JS " + JSON.stringify(err.slice(0, 3)));
-    await ctx.close(); }
-  { const serveur = { tresors: (c, m) => ({ ok: true, maintenant: m, trouves: [], total: 0, tresors: tresors2027() }) };
-    const { ctx, p, err } = await page(b, { quand: "2028-01-02T10:00:00", session: { role: "perso", nom: "Kévin" }, serveur });
-    const r = await p.evaluate(async () => { TRESORS = null; TRESORS_T = 0; await chargerTresors();
-      return { d: debloques("Devlin").has("plaque.flair2027"), k: debloques("Kévin").has("plaque.flair2027"), c: debloques("Clément").has("plaque.flair2027"), txt: texteOrigineItem("Devlin", "plaque", "flair2027").p, rar: rareteItem("plaque", "flair2027").lib, vit: vitrineFiche("Devlin"), vitK: vitrineFiche("Kévin") }; });
-    ok(r.d && !r.k && !r.c && /pour toujours/.test(r.txt) && r.rar === "Titre", "1/1/2028 : Devlin (Flair en fin de saison) GARDE la plaque « Flair 2027 » pour toujours ; personne d'autre");
-    ok(/Flair 2027 · pour toujours/.test(r.vit) && !/Flair 2027/.test(r.vitK), "visible sur la fiche de Devlin (vitrine), pas sur celle de Kévin");
-    ok(!err.length, "Flair 2028 : 0 erreur JS " + JSON.stringify(err.slice(0, 3)));
+        flair: !!document.querySelector('#vit-titres [data-cour="flair"]'), mois: championnat(2027).mois.length, svg: c ? c.querySelectorAll(".titre-svg").length : 0, deb: document.documentElement.scrollWidth > innerWidth + 1 }; });
+    ok(r.def.length <= 170 && r.lignes <= 5 && r.h <= r.hd * 1.6 && /meilleur mois de l'année/.test(r.def) && /se vole/.test(r.def) && /garde/.test(r.def) && !r.flair && r.svg === 1 && !r.deb, "carte de la 🚀 Fusée (" + tag + ") : définition courte (" + r.def.length + " car., " + r.lignes + " lignes), son dessin, plus de carte Flair " + JSON.stringify(r));
+    ok(r.mois ? /%/.test(r.qui) && / en /.test(r.qui) && /depuis/.test(r.qui) : /Personne/.test(r.qui), "la Fusée en cours de saison : un détenteur « … % en <mois> » (ou personne sans mois joué ; le détenteur est vérifié par tbadges) " + JSON.stringify([r.mois, r.qui]));
+    await p.waitForTimeout(1500); await p.evaluate(() => { document.querySelectorAll(".revel, .regles, .tuto, [role=dialog], .confettis, .confetti, #toast, .toast").forEach(x => x.remove()); document.documentElement.classList.remove("fige"); const c = document.querySelector('#vit-titres [data-cour="fusee"]'); if (c) c.scrollIntoView({ block: "center" }); });
+    await p.waitForTimeout(300); await p.screenshot({ path: CAP + "/direct-7-fusee-titre-" + tag + ".png" });
+    ok(!err.length, "Fusée (" + tag + ") : 0 erreur JS " + JSON.stringify(err.slice(0, 3)));
     await ctx.close(); }
 
   /* ---------- 6. ⚔️ Les 3 titres : égalités (détenteur qui garde ; sinon départage) et souvenirs pour toujours au 1/1/2028 (championnat simulé, aucun point changé) ---------- */
@@ -176,7 +165,7 @@ const sansPos = req => req.every(c => !("p" in c) && !JSON.stringify(c).includes
     const r = await p.evaluate(() => {
       premiersExclusifs();   // 📬 file du 1er (08/12) : l'annonce des exclusifs (qui remplissait ce cache à l'ouverture) attend la fin de la file ; on le remplit ici avec le vrai championnat
       const ancien = championnat, out = {};
-      const moisDe = (k, places, cumul, derniers) => ({ k, places, cumul, l: Object.keys(places).map(nom => ({ nom, dernier: derniers.includes(nom) })) });
+      const moisDe = (k, places, cumul, derniers, rs) => ({ k, places, cumul, l: Object.keys(places).map(nom => ({ nom, rg: places[nom], r: rs ? rs[nom] : 0, dernier: derniers.includes(nom) })) });
       const avec = (mois, complete, f) => { championnat = y => y === 2027 ? { y, chauffe: false, mois, complete, classement: Object.keys(mois[mois.length - 1].places).sort((a, b) => mois[mois.length - 1].places[a] - mois[mois.length - 1].places[b]) } : ancien(y); MEMO_TITRES = { d: null, m: {} }; try { return f(); } finally { championnat = ancien; MEMO_TITRES = { d: null, m: {} }; } };
       const P = (o) => o;
       // 🚩 Drapeau : Kévin en tête en janvier ; en février Clément le rejoint à 5 points et passe devant au départage officiel → Kévin GARDE le Drapeau
@@ -186,32 +175,27 @@ const sansPos = req => req.every(c => !("p" in c) && !JSON.stringify(c).includes
       // 🔥 Flamme : séries égales dès janvier (Kévin, Clément) : le mieux classé au général (Clément) ; en février, Kévin passe devant au général mais Clément GARDE la Flamme
       out.fl = avec([moisDe(202701, P({ Clément: 1, Kévin: 2, Devlin: 3 }), { Clément: 3, Kévin: 2, Devlin: 0 }, ["Devlin"]), moisDe(202702, P({ Kévin: 1, Clément: 2, Devlin: 3 }), { Kévin: 6, Clément: 5, Devlin: 0 }, ["Devlin"])], false,
         () => { const C = etatTitres(2027); return (C.flamme || {}).nom + "/" + (C.flamme || {}).val; });
-      // 🗝️ Flair (Théo, 08/12/2026, le soir) : au pilote qui a GAGNÉ LE PLUS DE FOUILLES dans l'année ; à égalité, le meilleur temps total sur ces fouilles ; sinon ex æquo
-      const T = (c, m, ch, final = true, j) => ({ circuit: c, saison: 2027, mois: m, chrono: true, final, chercheurs: ch.map(([nom, s]) => ({ nom, j: j || 20270000 + m * 100 + 5, s })) });
-      // A (Kévin) gagne 3 fouilles en 100 s chacune, B (Clément) 3 fouilles en 50 s chacune, C (Devlin) gagne la DERNIÈRE fouille (juillet) mais 1 seule
-      TRESORS = { l: [T("silverstone", 1, [["Kévin", 100], ["Clément", 120]]), T("djeddah", 2, [["Clément", 50], ["Kévin", 60]]), T("melbourne", 3, [["Kévin", 100], ["Devlin", 300]]),
-        T("suzuka", 4, [["Clément", 50]]), T("miami", 5, [["Kévin", 100]]), T("montreal", 6, [["Clément", 50], ["Kévin", 70]]), T("bahrein", 7, [["Devlin", 30], ["Kévin", 900]])], trouves: [], total: 0 };
-      const fA = flairSaison(2027) || {}; out.flAB = fA.nom + "/" + fA.val + "/" + fA.s + "/" + fA.txt;   // Clément : 3 fouilles, 150 s (Kévin 3 fouilles, 300 s ; Devlin 1)
-      TRESORS.l = TRESORS.l.slice(0, 3); const fM = flairSaison(2027) || {}; out.flMars = fM.nom + "/" + fM.depuis + "/" + fM.val;   // à fin mars : Kévin mène (2 fouilles) depuis mars (Kévin seul en janvier, ex æquo en février)
-      TRESORS.l = TRESORS.l.slice(0, 2); out.flFev = (flairSaison(2027) || {}).nom;   // fin février : 1 fouille chacun, Clément plus rapide (50 s contre 100 s)
-      TRESORS.l = [T("silverstone", 1, [["Kévin", 100]]), T("djeddah", 2, [["Clément", 100]])]; const fE = flairSaison(2027) || {}; out.flEx = fE.nom + "/" + (fE.noms || []).join(",");   // même nombre, même temps : ex æquo
-      TRESORS.l.push(T("melbourne", 3, [["Devlin", 10]], false)); out.flP = (flairSaison(2027) || {}).nom;   // mars pas encore terminé : ne compte pas
-      TRESORS.l.push(T("suzuka", 4, [["Théo", 40]], true, 20270510)); out.flL = (flairSaison(2027) || {}).nom;   // avril : trouvé seulement en mai, pas de gagnant
-      TRESORS = { l: [Object.assign(T("silverstone", 1, [["Kévin", 100], ["Devlin", 50]]), { vainqueur: { nom: "Devlin", s: 50 } })], trouves: [], total: 0 }; out.flO = (flairSaison(2027) || {}).nom;   // le vainqueur du serveur fait foi
+      // 🚀 Fusée (Théo, 12/12/2026) : le meilleur mois de l'année en % ; un record qui se vole ; à égalité, le détenteur la garde ; même mois, sans détenteur : le mieux classé du mois
+      const fz = mois => avec(mois, false, () => { const f = etatTitres(2027).fusee || {}; return f.nom + "/" + f.depuis + "/" + f.txt; });
+      const J = moisDe(202701, P({ Kévin: 1, Clément: 2, Devlin: 3 }), { Kévin: 3, Clément: 1, Devlin: 0 }, ["Devlin"], { Kévin: 0.05, Clément: 0.03, Devlin: -0.01 }),
+        F = moisDe(202702, P({ Clément: 1, Kévin: 2, Devlin: 3 }), { Kévin: 5, Clément: 4, Devlin: 1 }, ["Devlin"], { Clément: 0.05, Kévin: 0.01, Devlin: 0 }),
+        M = moisDe(202703, P({ Devlin: 1, Kévin: 2, Clément: 3 }), { Kévin: 7, Clément: 4, Devlin: 4 }, ["Clément"], { Devlin: 0.061, Kévin: 0.02, Clément: -0.02 });
+      out.fu = [fz([J]), fz([J, F]), fz([J, F, M]),
+        fz([moisDe(202701, P({ Clément: 1, Kévin: 2, Devlin: 3 }), { Clément: 3, Kévin: 2, Devlin: 0 }, ["Devlin"], { Kévin: 0.04, Clément: 0.04, Devlin: 0 })])];
       // ⚔️ souvenirs pour toujours (saison complète)
-      const m12 = [moisDe(202712, P({ Kévin: 1, Clément: 2, Devlin: 3 }), { Kévin: 40, Clément: 30, Devlin: 20 }, ["Devlin"])];
-      out.garde = avec(m12, true, () => { const G = titresGardes(); return { G, k: ["drapeau2027", "flamme2027", "flair2027"].filter(id => debloques("Kévin").has("plaque." + id)), d: ["drapeau2027", "flamme2027", "flair2027"].filter(id => debloques("Devlin").has("plaque." + id)), vit: vitrineFiche("Kévin"),
+      const m12 = [moisDe(202712, P({ Kévin: 1, Clément: 2, Devlin: 3 }), { Kévin: 40, Clément: 30, Devlin: 20 }, ["Devlin"], { Kévin: 0.02, Clément: 0.01, Devlin: 0.08 })];
+      out.garde = avec(m12, true, () => { const G = titresGardes(); return { G, k: ["drapeau2027", "flamme2027", "fusee2027"].filter(id => debloques("Kévin").has("plaque." + id)), d: ["drapeau2027", "flamme2027", "fusee2027"].filter(id => debloques("Devlin").has("plaque." + id)), vit: vitrineFiche("Kévin"),
         titres: (() => { VIT_ONGLET = "titres"; ETAT.podium = "defis"; montrerVue("trophees"); rendreTrophees(); const t = (document.querySelector(".titres-gardes") || {}).textContent || ""; return t; })(), o: texteOrigineItem("Kévin", "plaque", "drapeau2027").p }; });
       return out; });
     const an = quand.slice(0, 4);
     ok(r.dr1 === "Kévin" && r.dr2 === "Clément", an + " · 🚩 Drapeau : à égalité de points, Kévin (détenteur) le garde ; première attribution à égalité : Clément (départage du championnat) " + JSON.stringify([r.dr1, r.dr2]));
     ok(r.fl === "Clément/2", an + " · 🔥 Flamme : séries égales → le mieux classé (Clément) ; ensuite il la garde à égalité " + r.fl);
-    ok(r.flAB === "Clément/3/150/3 fouilles gagnées" && r.flMars === "Kévin/202703/2" && r.flFev === "Clément" && r.flEx === "Clément et Kévin/Clément,Kévin" && r.flP === "Clément et Kévin" && r.flL === "Clément et Kévin" && r.flO === "Devlin",
-      an + " · 🗝️ Flair : le plus de fouilles gagnées (Kévin 3 et Clément 3 → Clément, 150 s contre 300 s ; Devlin, gagnant de la dernière fouille avec 1 seule, ne l'a pas) ; provisoire à date ; même compte et même temps : ex æquo ; mois pas fini ou trouvé après le mois : ne compte pas ; vainqueur du serveur " + JSON.stringify([r.flAB, r.flMars, r.flFev, r.flEx, r.flP, r.flL, r.flO]));
+    ok(r.fu[0] === "Kévin/202701/+5,0 % en janvier 2027" && r.fu[1] === "Kévin/202701/+5,0 % en janvier 2027" && r.fu[2] === "Devlin/202703/+6,1 % en mars 2027" && r.fu[3] === "Clément/202701/+4,0 % en janvier 2027",
+      an + " · 🚀 Fusée : meilleur mois (Kévin +5 %), égalé en février → Kévin la garde, battu en mars → Devlin (+6,1 %) ; même mois à égalité sans détenteur → le mieux classé du mois " + JSON.stringify(r.fu));
     if (an === "2027") ok(!Object.keys(r.garde.G).length && !r.garde.k.length, "2027 : aucun titre gardé pour toujours avant la fin de la saison");
-    else ok(r.garde.G.drapeau === "Kévin" && r.garde.G.flamme === "Kévin" && r.garde.k.join() === "drapeau2027,flamme2027" + (r.garde.G.flair === "Kévin" ? ",flair2027" : "") && r.garde.d.join() === (r.garde.G.flair === "Devlin" ? "flair2027" : "") &&
+    else ok(r.garde.G.drapeau === "Kévin" && r.garde.G.flamme === "Kévin" && r.garde.G.fusee === "Devlin" && r.garde.k.join() === "drapeau2027,flamme2027" && r.garde.d.join() === "fusee2027" &&
       /Drapeau de tête 2027 · pour toujours/.test(r.garde.vit) && /Flamme 2027 · pour toujours/.test(r.garde.vit) && /Gardés pour toujours, saison 2027/.test(r.garde.titres) && /pour toujours/.test(r.garde.o),
-      "1/1/2028 : Kévin garde 🚩 Drapeau 2027 et 🔥 Flamme 2027 pour toujours (plaques, fiche, Trophées › Titres) ; Flair 2027 à " + r.garde.G.flair + " " + JSON.stringify(r.garde.G));
+      "1/1/2028 : Kévin garde 🚩 Drapeau 2027 et 🔥 Flamme 2027 pour toujours (plaques, fiche, Trophées › Titres) ; 🚀 Fusée 2027 à Devlin (meilleur mois, +8 %) "  + JSON.stringify(r.garde.G));
     ok(!err.length, an + " · titres : 0 erreur JS " + JSON.stringify(err.slice(0, 3)));
     await ctx.close(); }
 

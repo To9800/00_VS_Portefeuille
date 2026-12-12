@@ -356,7 +356,7 @@ const ITEMS = {
   livree: { couleur: "Couleur", chrome: "Chrome", or: "Or", neon: "Néon", arcenciel: "Prisme", oranime: "Or vivant", platine: "Platine", rubis: "Rubis", galaxie: "Galaxie", orrose: "Or rose", chocolat: "Chocolat fondant", roinoel: "Roi de Noël", carte: "Carte à jouer", ver: "Peau des sables", rayures: "Rayures", damier: "Damier", bicolore: "Bicolore", flammes: "Flammes" },
   trainee: { simple: "Simple", halo: "Halo", flammes: "Flammes", etincelles: "Étincelles", comete: "Comète", supernova: "Supernova", turbo: "Turbo", arcenciel: "Arc-en-ciel", cables: "Câbles d'acier", flocons: "Flocons", sabre: "Sabre lumineux", glitch: "Faille", pointilles: "Pointillés", double: "Double", ruban: "Ruban", fumee: "Fumée", doublor: "Double or", brasier: "Brasier", oracle: "Brume d'oracle", filantes: "Étoiles filantes", empreintes: "Empreintes", sentier: "Sentier au trésor", parfaite: "Ligne parfaite", forge: "Forge" },
   klaxon: { confettis: "Confettis", damier: "Damier", feu: "Feu d'artifice", parade: "Parade", billets: "Pluie de billets", fanfare: "Fanfare royale", cibles: "Dans le mille", fusees: "Décollage", trophees: "Pluie de trophées", ouvriers: "Fanfare de la chocolaterie", pouet: "Pouet", trompette: "Trompette", sifflet: "Sifflet" },
-  plaque: { aucune: "Aucune", metronome: "Le Métronome", bouclier: "Bouclier", contre: "Contre-attaque", remontada: "Roi de la remontée", premiersang: "Premier sang", fidele: "Fidèle au poste", vingt: "Pointeur", ratatouille: "Ratatouille", ticketor: "Ticket d'or", carredas: "Carré d'as", epice: "Meilleur de janvier", voliere: "Meilleur de février", cheshire: "Meilleur de mars", precieux: "Meilleur d'avril", eywa: "Meilleur de mai", kyber: "Meilleur de juin", toquedor: "Meilleur de juillet", joyce: "Meilleur d'août", ithaque: "Meilleur de septembre", chocolat: "Meilleur d'octobre", bataillon: "Meilleur de novembre", cheval: "Cheval de bois", hiver26: "Hiver 2026", hiverdore: "Hiver 2026 doré", roinoel26: "Roi de Noël 2026", chercheur: "Chercheur de Noël", chercheuror: "Chercheur de Noël d'or", recrue: "Hiver 2026 Recrue", drapeau2027: "Drapeau 2027", flamme2027: "Flamme 2027", flair2027: "Flair 2027", doublee: "Le Doublé", comeback: "Remontada", devin: "Le Devin", chelem: "Grand Chelem", detective27: "Détective 2027", explorateur: "Explorateur", perfection: "La Perfection", reforgee: "La Coupe reforgée" }
+  plaque: { aucune: "Aucune", metronome: "Le Métronome", bouclier: "Bouclier", contre: "Contre-attaque", remontada: "Roi de la remontée", premiersang: "Premier sang", fidele: "Fidèle au poste", vingt: "Pointeur", ratatouille: "Ratatouille", ticketor: "Ticket d'or", carredas: "Carré d'as", epice: "Meilleur de janvier", voliere: "Meilleur de février", cheshire: "Meilleur de mars", precieux: "Meilleur d'avril", eywa: "Meilleur de mai", kyber: "Meilleur de juin", toquedor: "Meilleur de juillet", joyce: "Meilleur d'août", ithaque: "Meilleur de septembre", chocolat: "Meilleur d'octobre", bataillon: "Meilleur de novembre", cheval: "Cheval de bois", hiver26: "Hiver 2026", hiverdore: "Hiver 2026 doré", roinoel26: "Roi de Noël 2026", chercheur: "Chercheur de Noël", chercheuror: "Chercheur de Noël d'or", recrue: "Hiver 2026 Recrue", drapeau2027: "Drapeau 2027", flamme2027: "Flamme 2027", fusee2027: "Fusée 2027", doublee: "Le Doublé", comeback: "Remontada", devin: "Le Devin", chelem: "Grand Chelem", detective27: "Détective 2027", explorateur: "Explorateur", perfection: "La Perfection", reforgee: "La Coupe reforgée" }
 };
 const BASE_ECURIE = { casque: "uni", circuit: "classique", fond: "couleur", finition: "aucune", livree: "couleur", trainee: "simple", klaxon: "confettis", plaque: "aucune" };
 /* v20.61 (Théo, 25/11) · objets de DÉPART en plus de la série : à tout le monde, dès l'ouverture de l'écurie (1/12/2026). Les objets génériques
@@ -484,17 +484,16 @@ function recrueChauffe(nom) {
   try { const B = typeof D_BRUT !== "undefined" && D_BRUT && D_BRUT.personnes && D_BRUT.personnes.some(x => x.nom === nom) ? D_BRUT : D, p = B.personnes.find(x => x.nom === nom); if (!p) return false;
     const s = serie(p, 0); return s.some(z => z.k === CHAUFFE_K && typeof z.r === "number") && s.some(z => z.k < CHAUFFE_K && z.val > 0); } catch (e) { return false; }
 }
-/* v20.84 (Théo, 26/11) · ⚔️ les 3 titres (🚩 Drapeau, 🔥 Flamme, 🗝️ Flair) bougent de mois en mois ; à la fin de la saison, leur détenteur les GARDE
-   POUR TOUJOURS : plaques souvenirs exclusives « Drapeau 2027 », « Flamme 2027 », « Flair 2027 », attribuées le 1/1 de l'année suivante
-   (Drapeau et Flamme : une fois la saison complète, dernier relevé compris ; Flair : trésors tous définitifs, au pilote qui a gagné le plus de fouilles de l'année, ex æquo possible). Déduites des titres (etatTitres), aucun point. */
-const TITRES_AN = 2027, GAINS_TITRES = { drapeau: ["plaque", "drapeau2027"], flamme: ["plaque", "flamme2027"], flair: ["plaque", "flair2027"] };
+/* v20.84 (Théo, 26/11) · ⚔️ les 3 titres (🚩 Drapeau, 🔥 Flamme, 🚀 Fusée) bougent de mois en mois ; à la fin de la saison, leur détenteur les GARDE
+   POUR TOUJOURS : plaques souvenirs exclusives « Drapeau 2027 », « Flamme 2027 », « Fusée 2027 », attribuées le 1/1 de l'année suivante
+   (une fois la saison complète, dernier relevé compris ; 🚀 Fusée, Théo 12/12/2026, à la place du 🗝️ Flair : le meilleur mois de l'année en %). Déduites des titres (etatTitres), aucun point. */
+const TITRES_AN = 2027, GAINS_TITRES = { drapeau: ["plaque", "drapeau2027"], flamme: ["plaque", "flamme2027"], fusee: ["plaque", "fusee2027"] };
 function titreDeGain(slot, id) { return slot === "plaque" ? Object.keys(GAINS_TITRES).find(t => GAINS_TITRES[t][1] === id) || null : null; }
-/** { drapeau: nom, flamme: nom, flair: nom } : les détenteurs définitifs de la saison TITRES_AN (à partir du 1/1 suivant) ; {} avant */
+/** { drapeau: nom, flamme: nom, fusee: nom } : les détenteurs définitifs de la saison TITRES_AN (à partir du 1/1 suivant) ; {} avant */
 function titresGardes() {
   if (Date.now() < new Date(TITRES_AN + 1, 0, 1).getTime() || (typeof TRESOR_APERCU !== "undefined" && TRESOR_APERCU)) return {};
   try { const C = etatTitres(TITRES_AN), c = championnat(TITRES_AN), o = {};
-    if (c && c.complete) ["drapeau", "flamme"].forEach(t => { if (C[t]) o[t] = C[t].nom; });
-    if (C.flair) o.flair = C.flair.nom;
+    if (c && c.complete) ["drapeau", "flamme", "fusee"].forEach(t => { if (C[t]) o[t] = C[t].nom; });
     return o; } catch (e) { return {}; }
 }
 /* v20.70 (Théo, 25/11) · 🎨 couleur au choix des objets à motif neutres : Rayures (livrée), Rayé et Bicolore (casque), Liseré blanc / noir (finition).
@@ -587,11 +586,11 @@ function origineItem(slot, id) {
   return {};
 }
 /* v22.06 (Théo, 04/12 : « on va s'y perdre ») · 🏁 / 🎮 l'origine de chaque objet : gagné à la Bourse (le championnat) ou aux Jeux
-   (grands jeux, calendrier de l'Avent, chasse au trésor, titre 🗝️ Flair) ; « depart » = fourni à tous (rangé avec la Bourse : c'est la voiture de base).
+   (grands jeux, calendrier de l'Avent, chasse au trésor) ; « depart » = fourni à tous (rangé avec la Bourse : c'est la voiture de base).
    Filtre « Tout · 🏁 Bourse · 🎮 Jeux » en haut de la grille de l'Écurie ; 🔒 UN SEUL DRAPEAU : ECU_FIL_ADMIN_SEUL (true = l'admin seul, en essai). */
 function familleItem(slot, id) { const o = origineItem(slot, id);
   if (o.depart) return "depart";
-  if (o.monde || o.ticket || o.mj || o.roi || o.roiFa || o.faEvt || o.legendeJeux || o.chercheur || o.dore || o.titre === "flair" || (o.souvenir && !o.recrue && !o.titre)) return "jeux";
+  if (o.monde || o.ticket || o.mj || o.roi || o.roiFa || o.faEvt || o.legendeJeux || o.chercheur || o.dore || (o.souvenir && !o.recrue && !o.titre)) return "jeux";
   return "bourse"; }
 const ECU_FIL_ADMIN_SEUL = false,   /* v22.09 (Théo, 04/12) : avec la vitrine, pour tous */ ECU_FAMILLES = [["tout", "Tout"], ["bourse", "🏁 Bourse"], ["jeux", "🎮 Jeux"]];
 function filtreEcuActif() { try { return !ECU_FIL_ADMIN_SEUL || (roleAdminServeur() && !vueJoueur()); } catch (e) { return false; } }
@@ -672,7 +671,7 @@ function pastillePlaque(nom) {
   } catch (e) { return ""; }
 }
 /** v20.46 · plaques émaillées à part : Ratatouille (plaque de rue parisienne, bleue), Ticket d'or (feuille d'or), Carré d'as, et les plaques des mini-jeux ; les autres restent en métal */
-function classePlaque(id) { return ["ratatouille", "ticketor", "carredas", "epice", "voliere", "cheshire", "precieux", "eywa", "kyber", "toquedor", "joyce", "ithaque", "chocolat", "bataillon", "cheval", "hiver26", "hiverdore", "roinoel26", "roifailles27", "chercheur", "chercheuror", "recrue", "drapeau2027", "flamme2027", "flair2027"].includes(id) ? " pl-" + id : ""; }
+function classePlaque(id) { return ["ratatouille", "ticketor", "carredas", "epice", "voliere", "cheshire", "precieux", "eywa", "kyber", "toquedor", "joyce", "ithaque", "chocolat", "bataillon", "cheval", "hiver26", "hiverdore", "roinoel26", "roifailles27", "chercheur", "chercheuror", "recrue", "drapeau2027", "flamme2027", "fusee2027"].includes(id) ? " pl-" + id : ""; }
 /** leur petit dessin, à nous : un tian de légumes en rosace (Ratatouille), un ticket doré (Ticket d'or) */
 function iconePlaque(id) {
   if (id === "roinoel26" && STYLES_LEGENDE.plaqueRoi) return iconeRoiNoel(STYLES_LEGENDE.plaqueRoi);   // v21.83 · plus de couronne (réservée au millionnaire)
@@ -708,7 +707,7 @@ function iconePlaque(id) {
     [0, 60, 120].map(a => '<path d="M10 4.2V15.8M10 6 8.6 4.8M10 6 11.4 4.8M10 14 8.6 15.2M10 14 11.4 15.2" transform="rotate(' + a + ' 10 10)"/>').join("") + '</g><circle cx="10" cy="10" r="1.6" fill="#FFF6CC" stroke="#1E4E8C" stroke-width=".6"/><path d="M15.6 2.2l.5 1.2 1.2.5-1.2.5-.5 1.2-.5-1.2-1.2-.5 1.2-.5Z" fill="#fff"/></svg>';
   if (id === "drapeau2027") return '<svg class="pl-ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.4V18" stroke="#C9D0D8" stroke-width="1.6" stroke-linecap="round"/><path d="M5.8 3.4C9 2 11.4 4.6 14.6 3.4S17.6 3 18 3.4V10.6C17 10 16 10 14.6 10.6S9 9.4 5.8 10.6Z" fill="#E5484D" stroke="#7E1A20" stroke-width=".7"/></svg>';   // v20.84 · 🚩 Drapeau 2027
   if (id === "flamme2027") return '<svg class="pl-ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18.4C5.4 18.4 3.4 15.2 4 11.6 4.6 8.4 7.2 6.8 7.2 3.6 9.2 5.2 9.8 7.4 9.2 9.4 10.8 8.4 11.8 5.8 11.2 2 15.4 4.6 16.8 9.6 16.2 12.8 15.6 16 13.6 18.4 10 18.4Z" fill="#FF7A1A" stroke="#8E2E06" stroke-width=".8"/></svg>';   // v20.84 · 🔥 Flamme 2027
-  if (id === "flair2027") return '<svg class="pl-ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="6.2" cy="10" r="4.2" fill="#0F3A37" stroke="#2EC4B6" stroke-width="1.8"/><circle cx="6.2" cy="10" r="1.3" fill="#2EC4B6"/><path d="M10.2 10H18.2M15.4 10V13.4M17.8 10V12.6" stroke="#2EC4B6" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M4.4 7.8C5 7 5.8 6.7 6.6 6.8" stroke="#BFF3EC" stroke-width=".9" fill="none" stroke-linecap="round"/></svg>';   // v20.84 · 🗝️ Flair 2027 (une clé, 09/12/2026 : la loupe reste à l'enquête)
+  if (id === "fusee2027") return '<svg class="pl-ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.6C13 4 14 7.4 13.4 12H6.6C6 7.4 7 4 10 1.6Z" fill="#E9E4FF" stroke="#3A1F7A" stroke-width=".8"/><circle cx="10" cy="7.2" r="1.7" fill="#7B4DFF" stroke="#3A1F7A" stroke-width=".6"/><path d="M6.6 9.6 4 13.6H6.8M13.4 9.6 16 13.6H13.2" fill="#9B6BFF" stroke="#3A1F7A" stroke-width=".6"/><path d="M8 12.4 10 18.4 12 12.4Z" fill="#FF8A1A"/><path d="M9 12.4 10 15.6 11 12.4Z" fill="#FFE38A"/></svg>';   // 🚀 Fusée 2027 (Théo, 12/12/2026, à la place du Flair)
   if (id === "recrue") return '<svg class="pl-ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.4 17 4V9.6C17 13.8 14 16.9 10 18.6 6 16.9 3 13.8 3 9.6V4Z" fill="#26313C" stroke="#9FE3C4" stroke-width="1"/>' +   // v20.70 · 🔰 Recrue 2026 : un écusson, deux chevrons de recrue
     '<path d="M6 9.4 10 6.6 14 9.4M6 12.8 10 10 14 12.8" fill="none" stroke="#9FE3C4" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="15.2" r=".9" fill="#E9EEF3"/></svg>';
   if (id === "ticketor") return '<svg class="pl-ico" viewBox="0 0 24 16" aria-hidden="true"><path d="M1 2H23V6A2 2 0 0 0 23 10V14H1V10A2 2 0 0 0 1 6Z" fill="#F7CF55" stroke="#7A4A0C" stroke-width="1"/><path d="M6 2.5V13.5" stroke="#7A4A0C" stroke-width=".7" stroke-dasharray="1.2 1"/><path d="M14 4.6L15 7 17.6 7.2 15.6 8.8 16.2 11.4 14 10 11.8 11.4 12.4 8.8 10.4 7.2 13 7Z" fill="#FFF6CC" stroke="#9A6716" stroke-width=".5"/></svg>';
@@ -2965,11 +2964,11 @@ function etatGant(y) {
   return out;
 }
 /* ⚔️ Les titres : 3 badges qu'on se vole, recalculés à chaque mois joué, aucun point (v20.45, Théo : rien qui ressemble au 👑 du Premier millionnaire).
-   c = couleur du titre (jamais l'or du millionnaire) ; embleme() = son dessin à nous (fanion, flamme, clé) */
+   c = couleur du titre (jamais l'or du millionnaire) ; embleme() = son dessin à nous (fanion, flamme, fusée). Tous les 3 côté Bourse (Théo, 12/12/2026 : le 🗝️ Flair des fouilles devient 🚀 la Fusée). */
 const TITRES = [
   { id: "drapeau", ico: "🚩", c: "#E5484D", nom: "Le Drapeau de tête", court: "en tête du championnat", def: "Au pilote en tête du championnat. À égalité : celui qui le tient le garde, sinon le mieux classé au championnat." },
   { id: "flamme", ico: "🔥", c: "#FF7A1A", nom: "La Flamme", court: "la plus longue série sans finir dernier", def: "À la plus longue série en cours de mois sans finir dernier. À égalité : celui qui la tient la garde, sinon le mieux classé." },
-  { id: "flair", ico: "🗝️", c: "#2EC4B6", nom: "Le Flair", court: "le plus de fouilles gagnées dans l'année", def: "Au pilote qui a gagné le plus de fouilles dans l'année. À égalité : le meilleur temps total sur ces fouilles, sinon ex æquo." }   // Théo, 08/12/2026 (le soir) : plus « le gagnant de la dernière fouille » ; aucun point (la fouille compte déjà au classement 🎮 des jeux)
+  { id: "fusee", ico: "🚀", c: "#9B6BFF", nom: "La Fusée", court: "le meilleur mois de l'année", def: "Le meilleur mois de l'année en %. Un record qui se vole ; à égalité, celui qui la tient la garde." }   // Théo, 12/12/2026 : remplace le 🗝️ Flair (les fouilles comptent déjà aux jeux)
 ];
 /** L'emblème d'un titre, dessiné par nous (même rendu sur tous les téléphones) */
 function emblemeTitre(id) {
@@ -2979,19 +2978,21 @@ function emblemeTitre(id) {
     '<path d="M11.5 7C17 4.5 22 9.5 28 7S34 6 35 7V12C33 11 31 11 28 12S17 9.5 11.5 12Z" fill="#fff" opacity=".18"/><path d="M19 10.5L20.6 13.6 24 14 21.5 16.3 22.2 19.6 19 18 15.8 19.6 16.5 16.3 14 14 17.4 13.6Z" fill="#fff"/>');
   if (id === "flamme") return svg('<path class="ti-flamme" d="M20 36C11 36 7 30 8 23 9 17 14 14 14 8 18 11 19 15 18 19 21 17 23 12 22 5 30 10 33 19 32 25 31 31 27 36 20 36Z" fill="#FF5A1F" stroke="#9A2A06" stroke-width="1"/>' +
     '<path d="M20 35C15 35 13 31 14 27 15 24 18 22 18 19 21 21 22 24 21.5 27 23 26 24 24 24 22 27 25 27 29 26 31 25 34 22.5 35 20 35Z" fill="#FFC23D"/><path d="M20 34C18 34 17 32 17.6 30 18.2 28.6 19.6 27.8 20 26.6 21.6 28 22.6 30 22 32 21.6 33.4 20.8 34 20 34Z" fill="#FFF6D6"/>');
-  // 🗝️ le Flair : une clé (Théo, 09/12/2026 : la loupe reste à l'enquête)
-  return svg('<path d="M19 20H35M30 20V26.5M34.5 20V25" stroke="#155E57" stroke-width="5.4" stroke-linecap="round" fill="none"/><path d="M19 20H35M30 20V26.5M34.5 20V25" stroke="#2EC4B6" stroke-width="2.6" stroke-linecap="round" fill="none"/>' +
-    '<circle cx="12" cy="20" r="8" fill="#2EC4B6" fill-opacity=".18" stroke="#2EC4B6" stroke-width="3.4"/><circle cx="12" cy="20" r="2.6" fill="#2EC4B6"/><path d="M7.4 16.4C8.4 14 10.2 13.2 12 13.2" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/>');
+  // 🚀 la Fusée : une fusée qui décolle (Théo, 12/12/2026)
+  return svg('<path d="M14 31C12 33 9 34 6 34 6 31 7 28 9 26" fill="#FF8A1A" stroke="#9A2A06" stroke-width="1"/><path d="M13 29C12 30.6 10.6 31.4 9 31.6 9.2 30 10 28.6 11 27.4" fill="#FFE38A"/>' +
+    '<path d="M11 21 6 20 10 14 16 15Z M19 29 20 34 26 30 25 24Z" fill="#7B4DFF" stroke="#3A1F7A" stroke-width="1"/>' +
+    '<path d="M11.5 28.5 C10 22 16 10 33 7 30 24 18 30 11.5 28.5Z" fill="#EDE8FF" stroke="#3A1F7A" stroke-width="1.2"/>' +
+    '<circle cx="23" cy="17" r="3.4" fill="#9B6BFF" stroke="#3A1F7A" stroke-width="1"/><circle cx="22" cy="16" r="1" fill="#fff" opacity=".8"/><path d="M28 8.2C30 8 31.6 7.6 33 7 32.4 8.6 32 10.2 31.8 12" fill="#9B6BFF"/>');
 }
 let MEMO_TITRES = { d: null, m: {} };
-/** Qui détient chaque titre (saison y) : { drapeau|flamme|flair: { nom, depuis (mois), val, txt } | null } */
+/** Qui détient chaque titre (saison y) : { drapeau|flamme|fusee: { nom, depuis (mois), val, txt } | null } */
 function etatTitres(y) {
   if (!y || !D) return {};
   const cle = y + (apercuSaison() ? "a" : "");
   if (MEMO_TITRES.d !== D) MEMO_TITRES = { d: D, m: {} };
   let base = MEMO_TITRES.m[cle];
   if (!base) {
-    const c = championnat(y); let co = null, fl = null; const run = {};
+    const c = championnat(y); let co = null, fl = null, fu = null; const run = {};
     if (!c.chauffe) c.mois.forEach(m => {
       // le Drapeau de tête : 1re place du championnat après ce mois (classement final, bonus compris, pour le dernier mois d'une saison complète)
       const der = m === c.mois[c.mois.length - 1] && c.complete, leads = der ? [c.classement[0]] : Object.keys(m.places).filter(n => m.places[n] === 1);
@@ -2999,6 +3000,12 @@ function etatTitres(y) {
       // v20.84 (Théo, 26/11) : à égalité de points, celui qui le tient le garde ; sinon le 1er du classement officiel (même départage que le championnat)
       const ptsMax = Math.max(...Object.values(m.cumul)), egaux = Object.keys(m.cumul).filter(n => m.cumul[n] === ptsMax);
       if (co && (leads.includes(co.nom) || (!der && egaux.includes(co.nom)))) { /* il le garde */ } else co = leads.length ? { nom: leads[0], depuis: m.k } : null; if (co) co.val = m.cumul[co.nom];
+      // 🚀 la Fusée (Théo, 12/12/2026) : le meilleur mois de l'année en %, un record qui se vole ; à égalité le détenteur la garde
+      // (deux pilotes à égalité le même mois, sans détenteur devant : le mieux classé du mois)
+      const rs = m.l.filter(x => typeof x.r === "number" && isFinite(x.r));
+      if (rs.length) { const best = Math.max(...rs.map(x => x.r));
+        if (!fu || best > fu.val + 1e-12) { const x = rs.filter(z => z.r >= best - 1e-12).sort((a, b) => (a.rg || 99) - (b.rg || 99) || a.nom.localeCompare(b.nom))[0];
+          fu = { nom: x.nom, depuis: m.k, val: x.r }; } }
       // la Flamme : série en cours de mois sans finir dernier (absent = série remise à zéro)
       D.personnes.forEach(p => { const x = m.l.find(z => z.nom === p.nom); run[p.nom] = x ? (x.dernier ? 0 : (run[p.nom] || 0) + 1) : 0; });
       const mx = Math.max(0, ...Object.values(run));
@@ -3010,35 +3017,13 @@ function etatTitres(y) {
     });
     base = MEMO_TITRES.m[cle] = {
       drapeau: co ? Object.assign(co, { txt: co.val + " points" }) : null,
-      flamme: fl ? Object.assign(fl, { txt: fl.val + " mois sans finir dernier" }) : null
+      flamme: fl ? Object.assign(fl, { txt: fl.val + " mois sans finir dernier" }) : null,
+      fusee: fu ? Object.assign(fu, { txt: pct(fu.val) + " en " + moisLong(fu.depuis) }) : null
     };
   }
-  return Object.assign({}, base, { flair: flairSaison(y) });
+  return Object.assign({}, base);
 }
-/** Le Flair (Théo, 08/12/2026, le soir) : au pilote qui a GAGNÉ LE PLUS DE FOUILLES dans la saison y (fouille gagnée = 1er définitif du classement de
- *  la fouille du mois : or attribué, tresorFinal, le 1er du mois suivant ou dès que tous ont trouvé). À égalité : le meilleur temps total sur ses fouilles
- *  gagnées (plus petit = mieux ; Claude : sur les fouilles GAGNÉES, le même nombre pour chacun des ex æquo, pour que sauter une fouille ne fasse pas gagner
- *  de temps) ; s'il reste égalité : ex æquo (nom = « A et B », noms = [A, B]). En cours d'année : le détenteur provisoire = qui mène ce compte à date.
- *  Le gagnant d'une fouille : t.vainqueur (serveur V92), sinon le 1er des chercheurs trouvés dans le mois. Aucun point (la fouille compte déjà au
- *  classement 🎮 des jeux). null sans trésors chargés ou sans fouille gagnée. */
-function flairSaison(y) {
-  const T = typeof TRESORS !== "undefined" && TRESORS && TRESORS.l; if (!T || !T.length) return null;
-  const dansMois = t => !t.chrono || !t.saison || !t.mois ? t.chercheurs : t.chercheurs.filter(x => !x.j || Math.floor(x.j / 100) <= t.saison * 100 + t.mois);   // v20.74 : trouvé après le mois = ne gagne pas
-  const tr = T.filter(t => CAL_GP.includes(t.circuit) && (!t.saison || t.saison === y) && (t.chercheurs || []).length && (!t.chrono || t.final))
-    .map(t => { const v = (t.vainqueur && t.vainqueur.nom) || ((dansMois(t) || [])[0] || {}).nom, x = v ? (t.vainqueur && t.vainqueur.nom === v ? t.vainqueur : (t.chercheurs || []).find(z => z.nom === v)) : null;
-      return { k: y * 100 + CAL_GP.indexOf(t.circuit) + 1, v, s: x && typeof x.s === "number" ? x.s : 0 }; }).filter(t => t.v).sort((a, b) => a.k - b.k);
-  const n = {}, s = {}; let f = null;
-  tr.forEach(t => {
-    n[t.v] = (n[t.v] || 0) + 1; s[t.v] = (s[t.v] || 0) + t.s;
-    const mx = Math.max(...Object.values(n)), a = Object.keys(n).filter(x => n[x] === mx), mn = Math.min(...a.map(x => s[x])), noms = a.filter(x => s[x] === mn).sort((p, q) => p.localeCompare(q));
-    const nom = noms.join(" et ");
-    if (!f || f.nom !== nom) f = { nom, noms, depuis: t.k };   // le détenteur (ou les ex æquo) depuis ce mois-là
-    Object.assign(f, { der: t.k, val: mx, s: mn });
-  });
-  if (!f) return null;
-  return Object.assign(f, { txt: f.val + (f.val > 1 ? " fouilles gagnées" : " fouille gagnée") });   // court : la carte du titre affiche déjà « depuis … »
-}
-/** ce pilote détient-il ce titre ? (nom seul, ou ex æquo « A et B » du Flair) */
+/** ce pilote détient-il ce titre ? (nom seul, ou ex æquo « A et B ») */
 function detientTitre(v, nom) { if (!v || !nom) return false; const x = typeof v === "string" ? v : v.nom; return x === nom || (Array.isArray(v.noms) && v.noms.includes(nom)) || String(x).split(" et ").includes(nom); }
 /* Une carte de collection (HTML + SVG) ; taille « m » (route), « g » (grande, ouverte) */
 function htmlCarteColl(id, taille, detenteurs) {
@@ -3463,10 +3448,10 @@ function htmlLegendes(apercu, noms, moi, part) {   // part : "jeux" = les Légen
 function htmlTitres(apercu, y) {
   const C = apercu ? {} : etatTitres(y), moi = moiPilote();
   return '<section class="vit" id="vit-titres"><h3 class="vit-h">⚔️ Les titres <small>' + (vitTitresOnglet() ? "" : "à part · ") + 'ils se volent · gardés en fin de saison</small></h3>' +
-    '<p class="info">Recalculés à chaque mois joué. Aucun point : l\'honneur de les tenir, jusqu\'à ce qu\'un autre te les prenne. À la fin de la saison, chaque détenteur garde son titre pour toujours (plaque souvenir « Drapeau ' + TITRES_AN + ' », « Flamme ' + TITRES_AN + ' » ou « Flair ' + TITRES_AN + ' »).</p>' +
+    '<p class="info">Recalculés à chaque mois joué. Aucun point : l\'honneur de les tenir, jusqu\'à ce qu\'un autre te les prenne. À la fin de la saison, chaque détenteur garde son titre pour toujours (plaque souvenir « Drapeau ' + TITRES_AN + ' », « Flamme ' + TITRES_AN + ' » ou « Fusée ' + TITRES_AN + ' »).</p>' +
     (G0 => Object.keys(G0).length ? '<p class="info titres-gardes">🏛️ Gardés pour toujours, saison ' + TITRES_AN + " : " + TITRES.filter(c => G0[c.id]).map(c => c.ico + " <b>" + esc(G0[c.id]) + "</b>").join(" · ") + "</p>" : "")(titresGardes()) + '<div class="cour-l">' +
     TITRES.map(c => {
-      const o = C[c.id], vide = apercu ? "À prendre dès janvier" : c.id === "flair" && !o ? (typeof TRESORS !== "undefined" && TRESORS && TRESORS.l && TRESORS.l.length ? "Personne pour l'instant" : "Non attribuée : pas encore de trésor") : "Personne pour l'instant";
+      const o = C[c.id], vide = apercu ? "À prendre dès janvier" : "Personne pour l'instant";
       return '<div class="cour' + (detientTitre(o, moi) ? " a-moi" : "") + (o ? "" : " libre") + '" data-cour="' + c.id + '" style="--c:' + (o ? couleur(o.nom) : "var(--rule)") + ";--tc:" + c.c + '"><span class="cour-i" aria-hidden="true">' + emblemeTitre(c.id) + '</span><div class="cour-t"><b>' + esc(c.nom) + "</b><small>" + esc(c.def) + "</small></div>" +
         '<div class="cour-q">' + (o ? '<b>' + esc(o.nom) + "</b><small>depuis " + esc(moisLong(o.depuis)) + "</small><small>" + esc(o.txt) + "</small>" : "<small>" + esc(vide) + "</small>") + "</div></div>";
     }).join("") + "</div></section>";
@@ -3569,8 +3554,6 @@ function brancherVitrines(v) {
   v.querySelectorAll("[data-succes]").forEach(b => b.addEventListener("click", () => ouvrirSucces(b.dataset.succes)));
   v.querySelectorAll("[data-sc-pal]").forEach(b => b.addEventListener("click", () => { choisirSuccesPal(+b.dataset.scPal); rendreTrophees(); const n = document.querySelector(".sc-pals"); if (n && n.getBoundingClientRect().top < 0) n.scrollIntoView({ block: "start", behavior: reduit ? "auto" : "smooth" }); }));   // 🏅 sous-onglets par rareté (11/12/2026)
   v.querySelectorAll("[data-monde]").forEach(b => b.addEventListener("click", () => ouvrirMonde(b.dataset.monde)));
-  // le Flair a besoin des trésors (qui a trouvé quoi) : on les charge, puis on redessine une fois
-  if (saisonJouee() && VIT_ONGLET === "titres" && typeof chargerTresors === "function" && typeof TRESORS !== "undefined" && !TRESORS) chargerTresors().then(() => { if (TRESORS && vueActive() === "trophees" && ongletPodium() === "defis") rendreTrophees(); }).catch(() => {});
   // v20.47 · 🎫 le ticket d'or (badges, Légendes, plaque) : chargé à partir d'octobre 2027, puis on redessine une fois
   if (saisonJouee() && typeof chargerTickets === "function" && !TICKETS && Date.now() >= TICKET_MOIS.debut.getTime()) chargerTickets().then(() => { if (TICKETS && vueActive() === "trophees" && ongletPodium() !== "gp") rendreTrophees(); }).catch(() => {});
 }

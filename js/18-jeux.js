@@ -658,7 +658,7 @@ function htmlRecordJeu(jeu, l, moi) {
   return '<div class="jx-rec ouvert" data-jxb="rec-' + esc(jeu) + '">' + ligne + '<div class="jx-rdet" id="jx-rd-' + esc(jeu) + '">' + pal + phrase + "</div></div>";
 }
 /* ---------- 🎁 Objets (Théo, 04/12 : séparer les objets des jeux de ceux de la Bourse) ----------
-   Les objets dont l'origine est un jeu (familleItem = "jeux" : grands jeux, calendrier de l'Avent, chasse au trésor, 🗝️ Flair) : à toi (bouton « Équiper », qui ouvre
+   Les objets dont l'origine est un jeu (familleItem = "jeux" : grands jeux, calendrier de l'Avent, chasse au trésor) : à toi (bouton « Équiper », qui ouvre
    l'Écurie avec l'objet essayé) puis à gagner (🔒). Mêmes secrets que l'Écurie : on ne montre que ce que l'Écurie montre (idsSlot), ce qu'on a,
    et les souvenirs du calendrier déjà annoncés à tous (plaque Hiver 2026, traînée Flocons, plaque dorée). Toucher une ligne : comment on l'a eu / comment l'avoir. */
 const JX_OBJ = { q: "", nouv: null, sous: "coupe" };

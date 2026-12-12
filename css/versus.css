@@ -4907,7 +4907,8 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 /* v22.09 · 🗄️ Ma vitrine : « 👤 Modifier mon portrait » sous le nom, « Changer · Retirer » pour la pièce maîtresse */
 .vit-ecu { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin: 14px 0 6px; font-size: 15px; }
 .vit-modifs { display: flex; gap: 8px; margin: 10px 0 0; } .vit-modifs .vit-modif { flex: 1 1 0; min-width: 0; margin: 0; }
-.vit-hero .vit-pts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .vit-hero .vit-pts .vit-pt { margin-top: 0; }
+.vit-hero .vit-pts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 0; } .vit-bdg-plus { margin-top: 6px; } .vit-bdg-plus > summary { cursor: pointer; color: var(--accent); font-weight: 700; font-size: 13.5px; padding: 6px 2px; list-style: none; } .vit-bdg-plus > summary::-webkit-details-marker { display: none; } .vit-bdg-plus > summary::after { content: " ▾"; } .vit-bdg-plus[open] > summary::after { content: " ▴"; } .vit-bdg-plus .vit-bdgs { margin-top: 4px; }
+.vit-hero .vit-pts.un { grid-template-columns: 1fr; } .vit-hero .vit-pts .vit-pt { margin-top: 0; padding: 6px 4px; white-space: nowrap; text-align: center; }   /* Théo, 12/12 : Portrait · Accessoire · Écurie sur une seule ligne */
 .tp-accs.tp-eclaire { outline: 2px solid var(--acc, #f5b041); outline-offset: 4px; border-radius: 10px; transition: outline-color .4s; }
 .vit-hero .vit-pt { margin-top: 8px; min-height: 36px; padding: 6px 12px; font-size: 13px; }
 .vit-maitre .vit-mb { display: flex; flex-direction: column; gap: 6px; flex: none; }

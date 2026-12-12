@@ -1,0 +1,28 @@
+# À faire : décisions validées par Théo, pas encore construites
+
+Ce fichier garde **par écrit** tout ce que Théo a demandé et validé dans la conversation, pour que rien ne se perde (Théo, 12/12/2026 : « ne le mets pas uniquement dans la conversation actuelle »).
+Règle : chaque demande validée y est ajoutée tout de suite, avec sa date ; une fois construite, testée et publiée, on la coche ✅ avec la version, puis on la retire au ménage suivant.
+Ce n'est pas le fichier d'idées (`IDEES_JEU.md` = idées non validées).
+
+## Prévu pour la répétition générale du mardi 15/12/2026, 4 h (tâche programmée)
+Le détail complet est dans la tâche programmée « Répétition générale Versus + Moi (15/12) ». En résumé :
+
+1. ⚡ **Fluidité, lenteurs, erreurs Google** (priorité 1) : ouvertures de 28-31 s (Devlin iPhone, Kévin, Clément), appels « data » 12 s et « demarrage » 17 s, 3D de Clément à 15 images/s, défilement qui saccade au bout d'un moment (une recharge règle tout → chercher ce qui s'accumule). Tout afficher tout de suite depuis l'appareil, le serveur met à jour derrière.
+2. 🩺 **Santé de l'appli lisible** : heure « Sat Dec 30 1899 » → « 11/12 à 17 h 16 » ; phrase simple en haut ; boutons « ✅ Traité » et « 🧹 Vider » ; soucis identiques regroupés.
+3. Relecture générale (sécurité, bugs, 390 px clair/sombre, Firefox Android, Chrome, iPhone), mémoire entre appareils, retouches du 12/12, test `tadmin-mode.js` (1 NON connu).
+4. 🔓 Anciens verrous « admin seul » ouverts à tous, **rien affiché avant sa date** (vérifié date par date).
+5. ⚖️ **Équilibre de tous les grands jeux, coop et compète** (« ultra important ») : en coop, un seul joueur (ou 3 sur 5) ne doit pas pouvoir réussir pour tous, pas de boss vaincu trop vite ; en compète, classement étalé, pas tout le monde à égalité. Simulations de robots, tableau avant/après par jeu.
+6. 🎩 **Jeux sans fin** (tasses de mars, bonnets de l'Avent) : retirer l'étincelle ✨ avant une repeinture de tasse ; vérifier par robots que personne ne tient indéfiniment (très bon joueur : fin vers la manche 25-35).
+7. 👥 **Barre par joueur dans tous les grands jeux du mois** (Théo, 12/12) : sous l'objectif commun (Baron, paliers, boss…), chacun voit sa propre part et ce qu'il lui manque pour sa part minimum (les 10 %), sans montrer de montant.
+8. 🎯 **« Prochain palier » dans tous les grands jeux du mois** (Théo, 12/12) : sur l'écran de fin, une phrase concrète du genre « encore 2 s plus vite = +10 dégâts » (ou l'équivalent du jeu), plutôt qu'une formule.
+9. 🚀 **Annonce « Fusée volée ! »** (Théo, 12/12) : dans la file du 1er du mois, quand le record de la Fusée change de main (qui l'a prise, à qui, avec quel %). Jamais un montant. Visible seulement à partir de 2027.
+10. 🧤 Gant de l'infini (règle d'une saison à l'autre, livrée « Gant de l'infini » spectaculaire), 🚀 Fusée vérifiée par l'arbitre, 💰 Premier millionnaire grandiose (toute l'appli dorée pendant un jour, souvenirs pour les 2e à 5e), ⚖️ récompenses à la hauteur de la difficulté.
+11. 🎮 2028-2030 sans beaucoup de crédit (puzzle 2028, ajouts sur les cartes 2D, Avent ré-habillés) ; après 2030 : circuits tirés au hasard figé jusqu'en 2050, Avent ré-habillés, centré sur la Bourse.
+12. Artema : décalage d'une séance, si assez de points.
+
+## Fait le 12/12/2026
+- ✅ v23.11-23.12 : 🎬 mode cinéma de la course en plein écran, pour tous.
+- ✅ v23.12 : annonce du 20 (« Suite › » puis le Stand seulement sur la dernière carte).
+- ✅ v23.13 : Ma vitrine compacte (badges et plaques : 4 visibles + « Voir plus »).
+- ✅ v23.14 / V189 : Odyssée durcie.
+- ✅ v23.15 / V190 : 🚀 La Fusée remplace le Flair ; texte du Baron expliqué.

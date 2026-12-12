@@ -3340,7 +3340,7 @@ function htmlMondes(apercu, noms, moi) {
     '<div class="cc-grille">' + TROPHEES_MONDES.map(t => htmlCaseMonde(t, apercu, noms, moi)).join("") + "</div></section>";
 }
 
-/* ---------- 🏅 Les Succès : 12 objectifs visibles ; le dessin monte avec la difficulté (bronze, argent, or, légendaire) ---------- */
+/* ---------- 🏅 Les Succès : 24 objectifs visibles (SUCCES.length) ; le dessin monte avec la difficulté (bronze, argent, or, légendaire) ---------- */
 function htmlCaseSucces(x, r, moi) {
   const P = PALIERS[x.palier], premier = r.or && r.or.noms.includes(moi), aMoi = premier || r.autres.some(o => o.nom === moi), qui = r.or ? r.or.noms.concat(r.autres.map(o => o.nom)) : [];
   const st = premier ? "premier" : aMoi ? "moi" : qui.length ? "autres" : "a-faire";

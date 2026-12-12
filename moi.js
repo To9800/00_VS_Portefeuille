@@ -1303,7 +1303,7 @@ function injecterStyle() {
 .moi .art-point span { flex: 1; display: grid; gap: 2px; font-size: 14px; } .moi .art-point small { font-size: 12px; color: var(--ink-2); }
 .moi.pa .pa-expl { margin: -6px 0 0; font-size: 13.5px; line-height: 1.4; color: var(--ink-2); padding: 10px 12px; border-radius: 12px; background: var(--panel); }
 .moi.pa .pa-expl b { color: var(--ink); }
-.moi.pa .pa-sec { margin: 4px 0 -6px; font-weight: 700; font-size: 14px; color: var(--ink); } .moi.pa .pa-sec small { font-weight: 500; color: var(--ink-3); } .moi.pa #pa-parts[readonly] { opacity: .75; cursor: default; } .moi.pa .pa-qmod { display: block; margin: 2px 0 0 auto; font-size: 12px; }
+.moi.pa .pa-sec { margin: 4px 0 -6px; font-weight: 700; font-size: 14px; color: var(--ink); } .moi.pa .pa-sec small { font-weight: 500; color: var(--ink-3); } .moi.pa #pa-parts[readonly] { opacity: .75; cursor: default; }
 .moi.pa .pa-rang .champ label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .moi.pa .pa-rang input[type=date] { min-width: 0; width: 100%; }
 .moi.pa .pa-vide { margin: 0; font-size: 12.5px; color: var(--ink-3); text-align: center; }
 .moi.pa .pa-aide { display: block; margin: -4px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--ink-2); }
@@ -9290,12 +9290,12 @@ function rendrePA() {
     '<form id="pa-form" class="form" novalidate>' +
       (env ? '<p class="pa-sec">🏦 Ta banque <small>· ligne Artema</small></p>' +
         '<div class="rang pa-rang">' + inp("pa-valeur", "💶 Part (€)", PA.valeur, partPA(E) ? saisieNombre(partPA(E), 2) : "ex. 97,84", "") +
-          (E.partsQ && !PA.qOuverte   // 12/12/2026 (Théo : « la quantité ne bouge pas ») : une fois notée, elle est figée ; « modifier » seulement si ta banque en affiche une autre
-            ? '<div class="champ"><label for="pa-parts">🔢 Quantité 🔒</label><input id="pa-parts" type="text" readonly value="' + esc(saisieNombre(E.partsQ.n, 5)) + '" aria-describedby="pa-qmod"><button type="button" class="lien pa-qmod" id="pa-qmod">modifier</button></div>'
+          (E.partsQ   // 12/12/2026 (Théo : « fige-la définitivement », produit gardé jusqu'au bout) : une fois notée, la quantité ne se modifie plus (si un jour ta banque affiche un autre total : « Ta ligne » se corrige à la main ✍️)
+            ? '<div class="champ"><label for="pa-parts">🔢 Quantité 🔒</label><input id="pa-parts" type="text" readonly value="' + esc(saisieNombre(E.partsQ.n, 5)) + '"></div>'
             : inp("pa-parts", "🔢 Quantité", PA.parts || "", saisieNombre(E.partsA(/^\d{4}-\d\d-\d\d$/.test(PA.date || "") ? PA.date : E.auj), 5), "")) + "</div>" +
         '<div class="rang pa-rang">' + inp("pa-ligne", "💼 Ta ligne (€)" + (PA.ligneMain ? " ✍️" : ""), lignePA(), "part × quantité", "") +
           (PA.mod ? "" : '<div class="champ"><label for="pa-date">📅 Date du point</label><input id="pa-date" type="date" value="' + esc(PA.date) + '" max="' + aujourdhuiISO() + '"></div>') + "</div>" +
-        '<p class="pa-aide pa-aide-b">' + esc(derV) + (E.partsQ && !PA.qOuverte ? ". Recopie la « valeur unitaire » : ta ligne se calcule.</p>" : ". Recopie la « valeur unitaire » et la « quantité » de ta banque : ta ligne se calcule.</p>") : "") +
+        '<p class="pa-aide pa-aide-b">' + esc(derV) + (E.partsQ ? ". Recopie la « valeur unitaire » : ta ligne se calcule.</p>" : ". Recopie la « valeur unitaire » et la « quantité » de ta banque : ta ligne se calcule.</p>") : "") +
       (PA.indice ? '<p class="pa-sec">📈 Natixis <small>· ' + (PA.annuel ? "le point annuel" : "facultatif") + "</small></p>" +
         '<div class="rang pa-rang">' + inp("pa-niveau", "📈 Niveau (pts)", PA.niveau, E.act ? saisieNombre(E.act, 2) : "ex. 1 234,56", "") +
           '<div class="champ"><label for="pa-seance">📅 Au (date Natixis)</label><input id="pa-seance" type="date" value="' + esc(seancePA()) + '" max="' + esc(PA.date || aujourdhuiISO()) + '"></div></div>' +
@@ -9308,8 +9308,7 @@ function rendrePA() {
     "</form></div>";
   $f("pa-fermer").addEventListener("click", fermerPointArtema);
   const lie = (id, k) => { const el = $f(id); if (el) el.addEventListener("input", () => { PA[k] = el.value; PA.arme = false; PA.forcer = false; PA.erreur = ""; majPA(); }); };
-  lie("pa-valeur", "valeur"); lie("pa-niveau", "niveau"); lie("pa-date", "date"); if (!$f("pa-qmod")) lie("pa-parts", "parts");
-  if ($f("pa-qmod")) $f("pa-qmod").addEventListener("click", () => { PA.qOuverte = true; rendrePA(); const q = $f("pa-parts"); if (q) q.focus(); });
+  lie("pa-valeur", "valeur"); lie("pa-niveau", "niveau"); lie("pa-date", "date"); if (!E.partsQ) lie("pa-parts", "parts");
   if ($f("pa-seance")) $f("pa-seance").addEventListener("input", () => { PA.seance = $f("pa-seance").value; PA.seanceMain = true; PA.arme = false; PA.forcer = false; PA.erreur = ""; majPA(); });
   if ($f("pa-date")) $f("pa-date").addEventListener("input", () => { const s2 = $f("pa-seance"); if (s2) { s2.max = PA.date || ""; if (!PA.seanceMain) s2.value = seancePA(); } });
   const majLigne = () => { const l = $f("pa-ligne"); if (l && PA && !PA.ligneMain) l.value = lignePA(); };

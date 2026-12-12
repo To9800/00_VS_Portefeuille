@@ -58,8 +58,12 @@ async function page(b, o) {
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource|WebGL|GPU stall|GL Driver/.test(m.text())) err.push(m.text()); });
   await p.clock.setFixedTime(new Date(o.quand || "2026-12-13T10:00:00"));
   const etat = { vue: o.vue === undefined ? "photo" : o.vue };
-  await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}"); posts.push(c);
+  await p.route("https://script.google.com/**", async r => { const c = JSON.parse(r.request().postData() || "{}"); posts.push(c);
     let rep;
+    if (o.course && c.action === "aventCase") { await new Promise(f => setTimeout(f, 1500)); etat.caseOk = true;
+      return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, accepte: true, ouvert: true, aujourdhui: 20261213, cases: [13], classements: {}, roi: [], mes: {}, photoBonus: {}, nouveaux: [13] }) }); }
+    if (o.course && c.action === "photo" && c.op === "etat" && !etat.caseOk) { const W = JSON.parse(JSON.stringify(VUES.photo)); W.peut = false; W.moi = null; W.compte = { photos: 0, votes: 0, sur: 0 };   // le serveur n'a pas encore noté la case
+      return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, photo: W }) }); }
     if (c.action === "photo") {
       const V = etat.vue ? JSON.parse(JSON.stringify(VUES[etat.vue])) : null;
       if (c.op === "image") rep = { ok: true, id: c.id, tok: c.tok, image: IMGS[Math.max(0, TOKS.indexOf(c.tok))] };
@@ -69,7 +73,7 @@ async function page(b, o) {
       else if (c.op === "voter") { V.aVote = true; V.monVote = c.ordre; V.compte.votes++; rep = { ok: true, message: "🗳️ Vote enregistré (" + V.compte.votes + " votes sur 5).", photo: V }; etat.vue = null; etat.apres = V; }
       else rep = { ok: true, photo: etat.apres || V };
     } else if (c.action === "avent" && c.op === "historique") rep = { ok: true, historique: { courant: null, archives: [] } };
-    else if (c.action === "avent") rep = { ok: true, ouvert: true, aujourdhui: 20261213, cases: [13], classements: {}, roi: [], mes: {}, photoBonus: o.bonus ? { "Kévin": 2 } : {}, nouveaux: o.nouveaux || [] };
+    else if (c.action === "avent") rep = { ok: true, ouvert: true, aujourdhui: 20261213, cases: o.course && !etat.caseOk ? [] : [13], classements: {}, roi: [], mes: {}, photoBonus: o.bonus ? { "Kévin": 2 } : {}, nouveaux: o.nouveaux || [] };
     else if (c.action === "tickets" || c.action === "mj") rep = { ok: true, ouvert: false };
     else if (c.action === "tresors") rep = { ok: true, tresors: [], trouves: [], total: 0 };
     else if (c.action === "journal") rep = { ok: true, journal: [] };
@@ -179,16 +183,26 @@ const zoneEnBas = p => p.evaluate(() => { const z = document.querySelector(".ph-
     await p.click("[data-ph-pp-retour]"); await p.waitForTimeout(500);
     ok(await p.isVisible(".av-case .ph-zone") && !posts.some(c => c.op === "envoyer"), "« Retour à la case » : la case 13 revient, rien n'est parti");
     ok(!err.length, "0 erreur JS (sans 3D)", err); await ctx.close(); }
+  // 🐞 13/12/2026 (Théo, 0 h 02) : la case du jour tout juste ouverte, le serveur la note en 1,5 s ; l'état du concours ne doit être demandé qu'après
+  { const { ctx, p, err, posts } = await page(b, { session: { role: "perso" }, vue: "photo", course: true, nouveaux: [13] });
+    await p.evaluate(() => { stock.set("versus.avent", "[]"); localStorage.removeItem("versus.photoEtat"); PHOTO = null; });
+    await p.evaluate(() => { document.querySelectorAll(".av-case").forEach(x => x.remove()); marquerOuverte(13); ouvrirCaseAvent(13); }); await p.waitForTimeout(3500); const t = await p.textContent(".ph-zone", { timeout: 3000 }).catch(() => "");
+    const iCase = posts.findIndex(c => c.action === "aventCase"), iEtat = posts.map(c => c.action === "photo" && c.op === "etat").lastIndexOf(true);
+    ok(iCase >= 0 && iEtat > iCase && !/Il fallait ouvrir/.test(t) && /Prendre ma photo|Refaire ma photo/.test(t), "case ouverte à minuit : l'état du concours est demandé APRÈS « case 13 ouverte », plus de « Il fallait ouvrir cette case le jour même »", t.slice(0, 160));
+    await p.evaluate(() => { document.querySelectorAll(".av-case").forEach(x => x.remove()); ouvrirCaseAvent(13); }); await p.waitForTimeout(200);
+    const t2 = await p.textContent(".ph-zone").catch(() => "");
+    ok(/Prendre ma photo|Refaire ma photo/.test(t2) && !/Chargement/.test(t2), "⚡ case rouverte : le concours s'affiche tout de suite (dernier état connu, < 0,2 s), le serveur met à jour derrière", t2.slice(0, 120));
+    ok(!err.length, "0 erreur JS (case tout juste ouverte)", err); await ctx.close(); }
   // 3 · les phases, en clair et en sombre
   for (const sombre of [false, true]) { const th = sombre ? "sombre" : "clair";
     { const { ctx, p, err, posts } = await page(b, { session: { role: "admin" }, adminOn: true, vue: "photo", sombre });
       await ouvrir13(p); await p.waitForTimeout(600); const t = await p.textContent(".ph-zone");
-      ok(/3 photos sur 5/.test(t) && /Refaire ma photo/.test(t) && await p.$("img[data-ph-tok][src]"), "phase photos (" + th + ") : « 3 photos sur 5 », ta photo, « Refaire »", t.slice(0, 120));
+      ok(/3 photos pour l'instant/.test(t) && !/sur 5/.test(t) && /Refaire ma photo/.test(t) && await p.$("img[data-ph-tok][src]"), "phase photos le 13 (" + th + ") : « 3 photos pour l'instant » (pas de « sur N » le jour de la case), ta photo, « Refaire »", t.slice(0, 120));
       ok(posts.filter(c => c.op === "image").every(c => c.tok === TOKS[0]), "phase photos : seule SA photo est demandée au serveur, jamais celle des autres");
       await zoneEnBas(p); await cap(p, "ph-3-phase-photos-" + th); ok(!(await deborde(p)).length, "rien ne déborde à 390 px (phase photos, " + th + ")", await deborde(p)); ok(!err.length, "0 erreur JS", err); await ctx.close(); }
     { const { ctx, p, err, posts } = await page(b, { session: { role: "admin" }, adminOn: true, vue: "vote5", sombre });
       await ouvrir13(p); await p.waitForTimeout(800); const t = await p.textContent(".ph-zone");
-      ok(/5 pts de vote à sa photo préférée, 3 à la 2e, 2 à la 3e, 1 à la 4e/.test(t) && /au plus tard le 23 décembre à 23 h 59 ; en cas d'égalité en tête, finale jusqu'au 24 décembre à 20 h/.test(t), "règle affichée (" + th + ") : barème 5·3·2·1, 1er vote jusqu'au 23 à 23 h 59, finale jusqu'au 24 à 20 h", t.slice(-420));
+      ok(/\(5 · 3 · 2 · 1 pts de vote\)/.test(t) && /au plus tard le 23 décembre à 23 h 59 ; en cas d'égalité en tête, finale jusqu'au 24 décembre à 20 h/.test(t), "règle affichée (" + th + ") : barème 5·3·2·1, 1er vote jusqu'au 23 à 23 h 59, finale jusqu'au 24 à 20 h", t.slice(-420));
       ok(/📸 Les 5 photos sont là : à toi de voter !/.test(t) && /2 votes sur 5/.test(t), "vote dès les 5 photos (" + th + ") : le message bien visible et « 2 votes sur 5 »", t.slice(0, 140));
       await p.waitForFunction(() => document.querySelectorAll(".ph-it img[src]").length === 5, null, { timeout: 6000 }).catch(() => { });
       const fo = await p.evaluate(sansDeformation, ".ph-it");

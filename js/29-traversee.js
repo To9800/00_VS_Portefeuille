@@ -24,7 +24,7 @@ function vsTrMoteur_() {
   /* après Ithaque, la mer s'emballe (09/12/2026, « trop facile », renforcé le 12/12/2026, « pas de montée en puissance ») : AP = la vitesse gagnée à chaque île
      (en 1/32 px par pas), DEMI_MIN = le chenal le plus étroit (demi-largeur, px), CY_MIN = l'écart le plus court entre deux rochers du Cyclope enragé (pas) ;
      ORAGE_BAS = la vitesse de la tempête quand la voile est basse (% de la voile haute ; +8 et +7 points quand Poséidon gronde) */
-  const AP = 4, DEMI_MIN = 34, CY_MIN = 54, ORAGE_BAS = 85;
+  const AP = 3, DEMI_MIN = 34, CY_MIN = 54, ORAGE_BAS = 85;
   const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   /* les gestes : 0 = doigt levé (voile basse) ; 1 à 73 = doigt posé (voile haute), le bateau vise x = (g − 1) × 5 px ; 74 = fin de la partie (rien) */
   const G_LEVE = 0, G_FIN = 74;
@@ -53,7 +53,7 @@ function vsTrMoteur_() {
   const alea = (S, n) => n <= 1 ? 0 : tirer(S) % n;
   /** la vitesse voile haute après k îles (1/16 px par pas) : 150 px/s au départ, +7 px/s par île jusqu'à la 15e, +9 px/s jusqu'à Ithaque (20e, 300 px/s),
    *  puis la mer s'emballe : +7,5 px/s par île (AP = 4), sans fin */
-  const vHaut = k => 40 + tr(Math.min(k, 15) * 28 / 15) + tr(Math.max(0, Math.min(k, ITHAQUE) - 15) * 14 / 5) + tr(Math.max(0, k - ITHAQUE) * AP / 2);
+  const vHaut = k => 40 + tr(Math.min(k, 15) * 28 / 15) + tr(Math.max(0, Math.min(k, ITHAQUE) - 15) * 18 / 5) + tr(Math.max(0, k - ITHAQUE) * AP / 2);
   const vBas = k => tr(vHaut(k) * 40 / 100);
   const vOrage = k => tr(vHaut(k) * (k >= K_ORAGE2 ? ORAGE + 8 : ORAGE) / 100);
   const vOrageBas = k => tr(vHaut(k) * (k >= K_ORAGE2 ? ORAGE_BAS + 7 : ORAGE_BAS) / 100);
@@ -160,11 +160,11 @@ function vsTrMoteur_() {
     if (S.vent && S.t >= S.vent.t0 && S.t < S.vent.t1) d += S.vent.dir * S.vent.f;
     return d;
   }
-  /** l'attente avant le prochain rocher du Cyclope (pas) : de 3,5 s à 2,3 s jusqu'à Ithaque, puis de plus en plus vite ; enragé après la 30e île (1,2 s à 0,9 s, plus 0 à 0,5 s) */
+  /** l'attente avant le prochain rocher du Cyclope (pas) : de 3,5 s à 1,8 s jusqu'à Ithaque, puis de plus en plus vite (1,3 s) ; enragé après la 30e île (1,2 s à 0,9 s, plus 0 à 0,5 s) */
   function cyAttente(S) { const k = S.iles;
     if (k >= K_CYCLO2) return Math.max(CY_MIN, 70 - 2 * (k - K_CYCLO2)) + alea(S, 30);
-    if (k > ITHAQUE) return Math.max(80, 126 - 5 * (k - ITHAQUE)) + alea(S, 60);
-    return Math.max(110, (k >= K_DETROIT ? 170 : 210) - 4 * (k - K_CYCLO)) + alea(S, 60); }
+    if (k > ITHAQUE) return Math.max(80, 110 - 4 * (k - ITHAQUE)) + alea(S, 60);
+    return Math.max(110, (k >= K_DETROIT ? 176 : 210) - (k >= K_DETROIT ? 6 : 4) * (k - K_CYCLO)) + alea(S, 60); }
   /** un pas de temps (1/60 s) ; g = le geste de ce pas (−1 : aucun) */
   function pas(S, g) {
     if (S.fin) return;
@@ -573,7 +573,7 @@ function vsTrMoteur_() {
     // la graine : celle du serveur (le jeton de départ) ; dans l'aperçu, une graine d'ici (la partie ne part nulle part)
     J.S = M.nouvelle({ graine: window.__TR_SANS_ENVOI ? "apercu" + Date.now() + Math.random() : null });
     J.etat = "jeu"; J.acc = 0; J.dernier = 0; J.gR = J.gJ = 0; J.pause = false; J.attendDoigt = false; J.o.classList.remove("en-pause");
-    J.moisDepart = moisCourant(); J.S.mois = J.moisDepart; J.envoye = false; J.gestes = []; J.test = false; J.vu = {}; J.flash = 0; J.secousse = 0; J.flots = [];
+    J.moisDepart = moisCourant(); J.S.mois = J.moisDepart; J.envoye = false; J.gestes = []; J.test = false; J.vu = {}; J.flash = 0; J.secousse = 0; J.vague = 0; J.flots = [];
     J.derGeste = 0; J.dernierG = M.G_LEVE; J.msgFile = []; J.doigt = false; J.touche = false; J.clefX = undefined; J.sillage = []; J.yPrec = 0; J.alerte = false; J.eclair = 0;
     for (const p of J.parts) p.v = 0;
     if (window.__TR_SANS_ENVOI && J.depart > 1) aller(J, J.depart - 1);   // 🧪 aperçu : partir plus loin (la partie est « de test »)
@@ -626,7 +626,7 @@ function vsTrMoteur_() {
       maj();
       J.qn++; J.qs += dt; if (J.qn >= 60) { if (J.qs / J.qn > 1 / 40 && J.qual > .56) { J.qual = Math.max(.55, J.qual - .15); J.taille(); } J.qn = 0; J.qs = 0; }
     }
-    particules(J, dt); if (J.flash > 0) J.flash -= dt * 2.5; if (J.secousse > 0) J.secousse -= dt * 3; if (J.eclair > 0) J.eclair -= dt;
+    particules(J, dt); if (J.flash > 0) J.flash -= dt * 2.5; if (J.secousse > 0) J.secousse -= dt * 3; if (J.eclair > 0) J.eclair -= dt; if (J.vague > 0) J.vague -= dt / 1.4;
     dessiner(J, now / 1000, dt);
     if (J.etat === "jeu" && !J.pause) prechauffer(J);
     const c = performance.now() - t0; J.cout = J.cout ? J.cout * .95 + c * .05 : c;
@@ -802,6 +802,10 @@ function vsTrMoteur_() {
       g.globalAlpha = 1 - u * u; g.font = "900 " + (f.gros ? 20 : 15) + "px system-ui,sans-serif"; g.lineWidth = 4; g.strokeStyle = "rgba(10,20,40,.85)"; g.strokeText(f.txt, f.x, f.y - u * 40); g.fillStyle = f.c; g.fillText(f.txt, f.x, f.y - u * 40); }
     g.globalAlpha = 1;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // 🌊 la mer s'emballe (Ithaque, puis toutes les 5 îles) : une déferlante d'écume traverse l'écran de haut en bas (12/12/2026 ; rien si « animations réduites »)
+    if (J.vague > 0 && !R) { const a = Math.min(1, J.vague * 2.5), y = (1 - J.vague) * (J.H + 40) - 20;
+      g.globalAlpha = a * .22; g.fillStyle = "#FFFFFF"; g.fillRect(0, y - 34, J.W, 34); g.globalAlpha = a * .75; g.fillRect(0, y - 3, J.W, 5);
+      g.strokeStyle = "#FFFFFF"; g.lineWidth = 3; g.beginPath(); for (let x = -10; x < J.W + 30; x += 30) { g.moveTo(x + 26, y); g.arc(x + 13, y, 13, 0, Math.PI, true); } g.stroke(); g.globalAlpha = 1; }
     if (J.flash > 0) { g.fillStyle = "rgba(255,60,60," + (Math.max(0, J.flash) * .22).toFixed(3) + ")"; g.fillRect(0, 0, J.W, J.H); }
     if (J.eclair > 0 && !R) { g.fillStyle = "rgba(230,235,255," + (J.eclair * .6).toFixed(3) + ")"; g.fillRect(0, 0, J.W, J.H); }
   }

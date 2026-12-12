@@ -73,9 +73,9 @@ const path = require("path"), DOSSIER = process.env.CAPTURES || "";
     if (DOSSIER) { await p.evaluate(() => { const c = document.querySelector("#art-courbe"); if (c) c.scrollIntoView({ block: "center" }); }); await p.waitForTimeout(300); await p.screenshot({ path: path.join(DOSSIER, "artema-courbe-" + theme + ".png") }); }
     // le formulaire, un samedi : la date proposée est la séance d'avant (11/12), on la corrige en 10/12 comme sur Natixis
     await p.evaluate(() => { const x = document.querySelector("[data-art-point]"); if (x) x.click(); }); await p.waitForSelector("#pa-seance", { timeout: 8000 }).catch(() => {});
-    const f0 = await p.evaluate(() => ({ se: ($f = id => document.getElementById(id), $f("pa-seance") || {}).value, aide: (document.querySelector("#pa-niveau") || {}).parentNode ? document.querySelector("#pa-niveau").parentNode.innerText : "", lab: (document.querySelector('label[for="pa-seance"]') || {}).innerText || "" }));
+    const f0 = await p.evaluate(() => ({ se: ($f = id => document.getElementById(id), $f("pa-seance") || {}).value, aide: (document.querySelector(".pa-aide-n") || {}).innerText || "", lab: (document.querySelector('label[for="pa-seance"]') || {}).innerText || "" }));
     ok(f0.se === "2026-12-11" && /Natixis/.test(f0.lab), theme + " · case « Niveau au » proposée au 11/12, à corriger d'après Natixis (" + f0.se + ")");
-    ok(/au 10\/12\/2026 \(noté le 11\/12\/2026\)/.test(f0.aide) && /Ne le renote que si/.test(f0.aide), theme + " · dernier niveau : « au 10/12 (noté le 11/12) » (" + f0.aide.split("\n")[0] + ")");
+    ok(/au 10\/12\/2026 \(noté le 11\/12\/2026\)/.test(f0.aide) && /inutile de le renoter tant que cette date ne change pas/.test(f0.aide), theme + " · dernier niveau : « au 10/12 (noté le 11/12) » (" + f0.aide.split("\n")[0] + ")");
     const tape = async (id, v) => { await p.fill("#" + id, v); await p.dispatchEvent("#" + id, "input"); await p.waitForTimeout(150); };
     await tape("pa-niveau", "1268,31"); await tape("pa-seance", "2026-12-10");
     const f1 = await p.evaluate(() => (document.getElementById("pa-alertes") || {}).innerText || "");

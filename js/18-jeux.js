@@ -156,7 +156,7 @@ function jxHtmlJouer() {
     if (typeof coffreCarteJeux === "function") h += coffreCarteJeux(j);   // 🏆 le coffre de la Coupe (décembre 2027, js/28-coffre.js), juste sous la fouille
     if (typeof enqCarte2027 === "function" && mois >= 202701 && mois <= 202712) { h += enqCarte2027(mois, j); if (!sim && j >= mois * 100 + 16 && typeof enqCharger === "function") enqCharger(); }   // 🔎 l'enquête du mois (du 16 au dernier jour)
     if (typeof ori27Carte === "function") { const c = ori27Carte(mois, j); h += c; if (c && !sim) ori27Charger(); }   // 🧭 la course d'orientation des mois pairs (du 22 au dernier jour, 10/12/2026)
-    if (!sim && typeof annHtmlListe === "function") h += annHtmlListe();   // 📣 (10/12/2026) les annonces du 20 déjà parues (js/35-annonces.js)
+    // 📣 les annonces du 20 déjà parues : déplacées dans 🏆 Classement, juste au-dessus de 📜 Mois passés (v23.10, Théo 12/12/2026)
     if (jxApercuTout()) h += jxHtmlApercu();
     return h;
   } catch (e) { return ""; }
@@ -516,7 +516,7 @@ function jxDonnees() {
 /** le contenu du sous-onglet choisi (la section .jx-stats ; vide pour 🎮 Jouer, dont les blocs vivent à côté) */
 function htmlJeuxOnglet() {
   const o = jxOnglet();
-  if (o === "classement") return JX_ARCHV.on ? '<button type="button" class="jx-retour" data-jx-archv="0">‹ Retour au classement</button>' + htmlArchivesJeux() : (typeof htmlSaisonJeux === "function" ? htmlSaisonJeux() : "") + (typeof jxsSaison === "function" && jxsSaison() && typeof jxsVisible === "function" && jxsVisible() ? "" : htmlClassementJeux()) +   /* v22.08 : 🎮 la saison 2027 en haut ; en 2027, le roi de Noël est dans 📜 Mois passés */ '<button type="button" class="jx-lien" data-jx-archv="1"><span>📜 <b>Mois passés</b><small>les jeux de chaque mois, figés pour toujours</small></span><i aria-hidden="true">›</i></button>';
+  if (o === "classement") return JX_ARCHV.on ? '<button type="button" class="jx-retour" data-jx-archv="0">‹ Retour au classement</button>' + htmlArchivesJeux() : (typeof htmlSaisonJeux === "function" ? htmlSaisonJeux() : "") + (typeof jxsSaison === "function" && jxsSaison() && typeof jxsVisible === "function" && jxsVisible() ? "" : htmlClassementJeux()) +   /* v22.08 : 🎮 la saison 2027 en haut ; en 2027, le roi de Noël est dans 📜 Mois passés */ (typeof annHtmlListe === "function" ? annHtmlListe() : "") +   /* 📣 v23.10 (Théo, 12/12) : les annonces déjà parues, juste au-dessus des mois passés */ '<button type="button" class="jx-lien" data-jx-archv="1"><span>📜 <b>Mois passés</b><small>les jeux de chaque mois, figés pour toujours</small></span><i aria-hidden="true">›</i></button>';
   if (o === "stats") return (typeof htmlVoteNoelStats === "function" ? htmlVoteNoelStats() : "") + (typeof htmlAwardsStats === "function" ? htmlAwardsStats() : "") + (typeof htmlVoteAventStats === "function" ? htmlVoteAventStats() : "") + (typeof htmlStatsJeux === "function" ? htmlStatsJeux() : htmlStatsNoel()) + (typeof htmlVoteNoelStats === "function" ? htmlVoteNoelStats(true) : "") + (typeof htmlVoteAventStats === "function" ? htmlVoteAventStats(true) : "");   // 🌀 le vote de l'Avent 2027 (js/32-vote-avent27.js) : pareil, en 2028   // 🗳️ le vote de Noël 2026 : en haut en janvier 2027, en bas ensuite (js/25-vote-noel.js)   // v22.14 : 🏆 les résultats des Versus Awards (à partir du 1/1/2028) ; 📊 (05/12/2026) dès le 1/1/2027, les stats des jeux 2027 (js/20-saison-jeux.js), Noël dans 📜 Mois passés
   if (o === "objets") return htmlObjetsJeux();
   return "";

@@ -201,8 +201,15 @@ const deborde = p => p.evaluate(() => [...document.querySelectorAll("#regl-adm *
     await S.ctx.close();
   }
 
-  // ---------- 8. 🎮 vrai joueur (et verrous) depuis 👁️ Voir comme un joueur ----------
+  // ---------- 8. 🎮 vrai joueur : retiré des boutons le 12/12/2026 (Théo : « autant garder uniquement la vue joueur », v23.10) ----------
   {
+    const S = await page(b, { session: { role: "admin" }, adminOn: true }), { p, err } = S;
+    await ouvrirRegl(p); await p.waitForTimeout(300); await toucherOnglet(p, "outils");
+    ok(!(await p.$('#adm-corps-outils [data-voir-mode="vrai"]')) && !!(await p.$('#adm-corps-outils [data-dsim]')), "👁️ Voir comme un joueur : plus de bouton « 🎮 Vrai joueur », la vue joueur par date reste");
+    ok(!err.length, "vue joueur seule : 0 erreur JS", err); await S.ctx.close();
+  }
+  // (l'ancien essai du vrai joueur, gardé pour le jour où VRAI_JOUEUR_DISPO repasse à true : VRAI_JOUEUR=1 node outils-tests/tadmin-themes.js)
+  if (process.env.VRAI_JOUEUR) {
     const S = await page(b, { session: { role: "admin" }, adminOn: true }), { p, err, posts } = S;
     await ouvrirRegl(p); await p.waitForTimeout(300); await toucherOnglet(p, "outils");
     await p.tap('#adm-corps-outils [data-voir-mode="vrai"]'); await p.waitForTimeout(800);

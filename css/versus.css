@@ -2688,6 +2688,16 @@ summary.rm-t { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap
 .gp-plein.photo :is(.gpp-bar, .gp-st, .gp-tags3, .gp-suivi, .gp-enigme, .gp-jauge, .gp-tresor-appel, .gp-tresor, .p3-joy, .p2-recentre, .gpp-tourne, .gp-tablette, .gp-zones, .gp-pops) { display: none !important; }
 .gp-plein.photo .gp-piste.v2 { --st: 0px; }
 .gp-plein.photo .gp-piste.v2 .gp-scene { bottom: 0; }
+/* v23.11 · 🎬 mode cinéma (course en plein écran, 3 s sans toucher) : rien en haut ni en bas, un petit ⏸ ✕ dans le coin */
+.gpp-mini { display: none; }
+.gp-plein.cine :is(.gpp-bar, .gp-st, .gp-tags3, .gp-suivi, .p2-recentre, .gpp-tourne, .gp-pops) { display: none !important; }
+.gp-plein.cine .gp-piste.v2 { --st: 0px; padding-bottom: 0; }
+.gp-plein.cine .gp-piste.v2 .gp-scene { bottom: 0; }
+.gp-plein.cine .gpp-mini { position: absolute; z-index: 6; top: calc(env(safe-area-inset-top, 0px) + 8px); right: calc(env(safe-area-inset-right, 0px) + 8px); display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: rgba(8,10,14,.38); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); opacity: .7; animation: gppMini .5s ease; }
+.gpp-mb { width: 30px; height: 30px; border-radius: 50%; border: 0; background: transparent; color: #fff; font: 700 13px/1 var(--f-text); cursor: pointer; padding: 0; }
+.gpp-mb:active { background: rgba(255,255,255,.2); }
+@keyframes gppMini { from { opacity: 0; } to { opacity: .7; } }
+@media (prefers-reduced-motion: reduce) { .gp-plein.cine .gpp-mini { animation: none; } }
 .gpp-photo-aide { position: absolute; z-index: 7; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 14px); transform: translateX(-50%); padding: 8px 14px; border-radius: 999px; background: rgba(8,10,14,.7); color: #fff; font: 600 13px/1.2 var(--f-text); pointer-events: none; animation: gpPop 2.6s ease forwards; white-space: nowrap; }
 /* 📐 le schéma de la course (sous la piste et dans les règles) */
 .gp-schema { margin: 8px 0 6px; border: 1px solid var(--rule); border-radius: 14px; background: var(--panel-2); }

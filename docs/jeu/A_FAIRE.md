@@ -4,6 +4,13 @@ Ce fichier garde **par écrit** tout ce que Théo a demandé et validé dans la 
 Règle : chaque demande validée y est ajoutée tout de suite, avec sa date ; une fois construite, testée et publiée, on la coche ✅ avec la version, puis on la retire au ménage suivant.
 Ce n'est pas le fichier d'idées (`IDEES_JEU.md` = idées non validées).
 
+## 🥇 LE PLUS IMPORTANT, fil rouge de tout le check-up (Théo, 12/12)
+Un check-up **complet et global**, pas seulement la liste ci-dessous : l'appli doit être « nickel chrome ».
+- ⚡ **Tout s'affiche immédiatement** : pas 5 s, pas 3 s, même pas 1 s d'attente. Chaque écran s'ouvre tout de suite avec ce que l'appareil connaît déjà, le serveur met à jour derrière sans que rien ne saute.
+- 🧈 **Tout est fluide** : aucune saccade (défilement, animations, 3D, changement d'écran), même au bout d'un long moment et sur un téléphone modeste.
+- 🧭 **Tout est pensé pour le joueur** : chaque écran logique du premier coup, rien d'inutile, rien qui se recouvre.
+- Preuves : mesures avant/après (temps d'ouverture de chaque écran, images par seconde) sur téléphone simulé modeste, en plus des tests.
+
 ## ⚠️ À faire EN PREMIER lundi 14/12 à 22 h 05 (check-up avancé par Théo le 12/12), à publier AVANT le 17/12
 - 🔢 **Compte les rennes** (case du 17/12) en sans fin : 3 vies, de plus en plus dur, plus de « 5 manches » (Théo, 12/12 : « il faut pas que ça soit 5 manches »). Même moteur pour « Compte les héros » des Failles.
 - 🐞 **Nicolas, bonshommes de neige, « ça a figé ou planté »** (signalement du 12/12 à 14 h 27, v23.18, Android 10, Chrome 159) : regarder dans la Santé ce qui s'est passé à ce moment (erreur, départ du serveur qui n'arrive pas ?), rejouer la course sur un téléphone simulé du même genre, corriger.
@@ -14,6 +21,13 @@ Ce n'est pas le fichier d'idées (`IDEES_JEU.md` = idées non validées).
 Réorganiser le code pour qu'on s'y retrouve dans 1 an comme en 2050 (Théo, et Claude des prochaines conversations) : dossiers et sous-dossiers clairs et précis, noms parlants, une carte « où est quoi » à jour, code mort retiré, doublons fusionnés. Partout : l'appli (dépôt 00_VS_Portefeuille : `js/` rangé par partie — commun, Bourse, jeux 2026, jeux 2027, Failles, Moi, admin —, `outils-tests/` rangé pareil), le serveur (dépôt app_scripts : `versus/`, `portefeuille-epargne/`, `outils/`) et les projets Apps Script Google liés.
 Méthode : APRÈS les corrections du check-up, en dernier ; par petites étapes, chacune testée (tous les tests + `controle.sh`) et publiée à part ; aucun changement de comportement (le joueur ne voit rien) ; mettre à jour `sw.js`, `index.html`, les tests, les fiches et les scripts de mise en ligne ; adresses des scripts Google inchangées. Si tout ne tient pas lundi soir, faire un plan écrit et finir en plusieurs fois.
 **Priorité de Théo (12/12)** : un code nickel, propre, sans faille de sécurité, et RIEN de sensible en public passe AVANT la peur de casser (« quitte à ce que le lien soit cassé, ils reprendront l'application »). But : un autre Claude (ou autre) branché plus tard doit s'y retrouver directement. Donc : audit sécurité et « rien de sensible dans le dépôt public » (dont la fiche de transfert PDF de `docs/transferts/` et les identifiants de fichiers Google dans `archives/`, déjà signalés dans CLAUDE.md « À revoir », et l'historique Git) ; une fiche d'entrée unique et courte qui explique où est quoi et comment mettre en ligne.
+
+## 💡 À la fin du check-up : propositions à faire à Théo (pas prioritaire, Théo 12/12)
+- 🧩 **Puzzle caché : VALIDÉ** (« une super idée »), pour la fin. Proposer comment il vit sur les cartes 2D différentes de 2028 à 2030 (au moins), et s'il peut **remplacer la fouille des circuits 3D** ces années-là.
+- 🌀 **Incursions de la 4e semaine** (un univers voisin fait irruption) : Théo trouve ça « stylé », faire une proposition concrète.
+- 🎲 **Variantes des jeux réutilisés** (miroir, vent, brouillard…) : proposer pour les Failles 2027 et pour l'Avent des années suivantes.
+- 🎞️ **Best-of de l'année 2027 : VALIDÉ**, sous forme de **vidéo** faite avec Claude vers la fin de 2027 et envoyée sur le groupe (pas dans l'appli). Théo reviendra vers Claude d'ici là ; rien à construire maintenant.
+- Mettre la feuille de route de l'appli (`ECH_CHANTIERS`) à jour : puzzle validé, best-of vidéo.
 
 ## Prévu pour la répétition générale du lundi 14/12/2026, 22 h 05 (tâche programmée)
 Le détail complet est dans la tâche programmée « Répétition générale Versus + Moi (15/12) ». En résumé :

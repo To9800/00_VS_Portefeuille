@@ -60,7 +60,6 @@ const ECH_CHANTIERS = [
   ["à faire",  "oui",       "🎞️", "Diapo du 1er janvier + « Ton année 2026 »", "d'abord ton année au Versus (places, points, trophées, en %), puis 2027", "ch-diapo", 1, "noel"],
   ["à faire",  "à valider", "💻", "Finir les corrections ordinateur",         "fluidité, grand écran, molette, clavier", "ch-jeux-ordi", 1, "noel"],
   ["à faire",  "à valider", "🎮", "Ton check-up des grands jeux 2027",        "et les réglages qui en sortent", "ch-checkup-jeux", 2, "noel"],
-  ["à faire",  "à valider", "🐞", "Les retours de Clément, jeu par jeu",      "", "ch-retours-clement", 1, "noel"],
   ["à faire",  "à valider", "🗳️", "Bandeau du vote de Noël et écurie lente",  "le bandeau ne doit plus cacher l'écurie (1-7/1)", "ch-vote-ecurie", 1, "noel"],
   ["à faire",  "à valider", "🧹", "Petits restes",                            "une image floutée, « la fouille de août », Pause de l'enquête", "ch-restes", 1, "noel"],
   // pendant 2027

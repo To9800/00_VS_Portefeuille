@@ -6,6 +6,7 @@ Ce n'est pas le fichier d'idées (`IDEES_JEU.md` = idées non validées).
 
 ## ⚠️ À faire EN PREMIER lundi 14/12 à 22 h 05 (check-up avancé par Théo le 12/12), à publier AVANT le 17/12
 - 🔢 **Compte les rennes** (case du 17/12) en sans fin : 3 vies, de plus en plus dur, plus de « 5 manches » (Théo, 12/12 : « il faut pas que ça soit 5 manches »). Même moteur pour « Compte les héros » des Failles.
+- 🧭 **Course d'orientation 3D de décembre : saccades graves** (Théo, 12/12 : « un vrai enfer », sur tablette ; Clément pareil). Mouchard v23.16 : 28 images/s, 7 % de saccades, 3 gels en 20 s (Android 10, Chrome, 4 Go, 1317×823 @1.8). Chercher la cause (Santé de l'appli + profil sur appareil modeste) et corriger en priorité, avant les autres joueurs.
 - 🌌 **Suis l'aurore** (case du 18/12, même moteur que « Suis la faille ») : la boule d'énergie qui saute de temps en temps à corriger ; ajouter une poignée sous la boule pour la tenir avec le doigt sans la cacher (idée de Théo).
 
 ## Prévu pour la répétition générale du lundi 14/12/2026, 22 h 05 (tâche programmée)
@@ -33,6 +34,7 @@ Le détail complet est dans la tâche programmée « Répétition générale Ver
 15. 🧪 **Laissé par le chantier des verrous (12/12)** : ordre des cartes du 1er au 7/12/2027 (la ligne « Fini » du petit jeu de novembre passe au-dessus de la carte des Failles chez un joueur) ; 6 tests déjà en NON avant : `troi-failles` (couronne sur la tête de Kévin), `tjoueur-drapeaux` (plante, `NAV.pile`), `tstats-2027`, `tsecrets-mj` (2 identifiants dans `tpoint-linxea.js` et `tpoint-pea.js`), `tadmin-mode`, `tadmin-themes`.
 16. 📊 **Pas de paliers 🥉🥈🥇 dans les stats des jeux 2027** (Théo, 12/12, VALIDÉ) : fixés par les robots, souvent « hors sol ». Les garder pour Noël 2026 seulement. La courbe jour par jour et les autres graphiques restent. Attention : les tuiles « médailles d'or de la bande » et « du premier coup » (et la comparaison entre jeux `jxForce`) s'appuient sur ces paliers → pour 2027, se mesurer au vrai record de la bande à la place (VALIDÉ par Théo le 12/12 : ex. « à 95 % du record dès sa première partie ») ; courbe jour par jour cachée tant qu’il y a moins de 3 jours de parties.
 14. 🕹️ **Joystick et flèches déplaçables** dans la 3D (mode Visite, Théo, 12/12, capture) : un petit bouton de réglage dans l'interface 3D → mode « déplacer » où l'on fait glisser le joystick et les flèches ▲▼ **séparément** où l'on veut → « Valider » ; le réglage redevient une toute petite icône. Position gardée (et partagée entre appareils par la mémoire 🧠, par orientation portrait/paysage). Pas dans le mode photo ni les vues sans joystick. Passe AVANT le mode photo dans la liste.
+   **Complément (Théo, 12/12, après la course d'orientation)** : les flèches ▲▼ manquent dans la course d'orientation de décembre → les ajouter (et dans celle de 2027). La position choisie vaut pour TOUTES les cartes et TOUS les jeux 3D (un seul réglage commun, même place partout par défaut), modifiable depuis n'importe lequel de ces jeux.
 
 ## Fait le 12/12/2026
 - ✅ v23.11-23.12 : 🎬 mode cinéma de la course en plein écran, pour tous.

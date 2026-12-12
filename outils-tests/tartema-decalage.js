@@ -62,7 +62,7 @@ const path = require("path"), DOSSIER = process.env.CAPTURES || "";
       const t = [...svg.querySelectorAll("rect[data-u] title")].map(x => x.textContent);
       const rows = [...document.querySelectorAll(".art-jt tr")].slice(1).map(tr => tr.innerText.replace(/\s+/g, " "));
       const dep = (document.querySelector(".art-depuis") || {}).innerText || "";
-      return { cx, ux, t, rows, dep, aide: (document.querySelector(".art-journal") || {}).innerText || "" };
+      return { cx, ux, t, rows, dep, aide: (document.querySelector(".art-journal") || {}).textContent || "" };
     });
     if (!r) { ok(false, theme + " · écran Artema et sa courbe"); await ctx.close(); continue; }
     if (mode === "verif") {
@@ -73,7 +73,7 @@ const path = require("path"), DOSSIER = process.env.CAPTURES || "";
         ok(ch === "0 j 1 j ✓* 2 j", "🔍 trois petits boutons 0 / 1 ✓ / 2, 1 choisi par défaut (" + ch + ")");
         await p.evaluate(() => document.querySelector('[data-art-dec="2"]').click()); await p.waitForTimeout(500);
         const apres = await p.evaluate(() => ({ pref: JSON.parse(localStorage.getItem("versus.moi.pref") || "{}").artDec, ouvert: !!(document.querySelector(".art-journal") || {}).open,
-          note: (document.querySelector(".art-journal") || {}).innerText || "" }));
+          note: (document.querySelector(".art-journal") || {}).textContent || "" }));
         ok(apres.pref === 2 && apres.ouvert && /part : 2 séances avant/.test(apres.note), "🔍 un clic sur « 2 j » : retenu, « Mes points » reste ouvert, la note suit");
         await p.evaluate(() => document.querySelector('[data-art-dec="1"]').click()); await p.waitForTimeout(400);
       }

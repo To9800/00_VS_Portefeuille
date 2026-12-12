@@ -213,15 +213,15 @@ function avBiscuit(c, x, y, s, k, a) {
   c.restore();
 }
 /** v20.62 · bornes des scores, les MÊMES que le serveur (app_scripts/versus/Avent.js, VS_AVENT_JEUX) : un score hors bornes n'est ni gardé ni envoyé */
-const AV_BORNES = { cadeaux: [0, 10000], renne: [0, 1500], pile: [0, 400], boules: [0, 10000], memory: [4, 900], cheminees: [0, 5000], flocons: [0, 20000], chaussettes: [0, 5000],
-  bonshommes: [2.5, 30], guirlande: [0, 200], livraison: [0, 5000], biscuits: [0, 8000], rennes: [0, 5], luge: [0, 200000], gobelets: [0, 200], feux: [100, 5000], enquete: [-999999, 5e6], suisaurore: [0, 100] };   // 🔎 l'enquête : bonnes × 1 000 000 − secondes (écrit par le serveur seul)
-// v21.71 (chasseur de failles, serveur V127) : bonshommes au moins 2,5 s (30 touchers, un doigt à la fois, au moins 0,06 s entre deux : ~12 par seconde, déjà hors du commun)
+const AV_BORNES = { cadeaux: [0, 10000], renne: [0, 1500], pile: [0, 400], boules: [0, 10000], memory: [0.1, 900], cheminees: [0, 5000], flocons: [0, 20000], chaussettes: [0, 5000],
+  bonshommes: [0.1, 30], guirlande: [0, 200], livraison: [0, 5000], biscuits: [0, 8000], rennes: [0, 5], luge: [0, 200000], gobelets: [0, 200], feux: [1, 5000], enquete: [-999999, 5e6], suisaurore: [0, 100] };   // 🔎 l'enquête : bonnes × 1 000 000 − secondes (écrit par le serveur seul)
+// 12/12/2026 (Théo) : plus de score minimum (le 2,4 s de Clément était refusé) ; v21.71 : bonshommes au moins 2,5 s (30 touchers, un doigt à la fois, au moins 0,06 s entre deux : ~12 par seconde, déjà hors du commun)
 // 02/12 (Théo : pas de durée maximale) : pour les 9 jeux d'adresse et à vies, au moins 2 fois ce que fait l'« humain parfait » automatique en 20 min
 // (outils-tests/tavent-faisable.js, MESURE=1 TMAX=1200) : une vraie longue partie n'est jamais coupée. Mêmes bornes à mettre côté serveur (versus/Avent.js).
 /** Avent 26/11 · les décimales gardées par le serveur (Avent.js, dec ; les autres jeux : entiers) : le score est arrondi PAREIL avant d'être comparé, gardé et envoyé */
 const AV_DEC = { memory: 1, bonshommes: 1, feux: 0, suisaurore: 1 };
 // 🧭 (Théo, 05/12/2026) la course d'orientation (case 9, js/orientation.js) : un temps en secondes, au dixième ; au moins 6 balises × 2 s (serveur : Orientation.js)
-AV_BORNES.orientation = [12, 3600]; AV_DEC.orientation = 1;
+AV_BORNES.orientation = [0.1, 3600]; AV_DEC.orientation = 1;
 function avArrondi(id, v) { if (typeof v !== "number" || !isFinite(v)) return v; const d = AV_DEC[id]; if (d === undefined) return Math.round(v); const p = Math.pow(10, d); return Math.round(v * p) / p; }
 function scoreValide(id, v) { const b = AV_BORNES[id]; return typeof v === "number" && isFinite(v) && (!b || (v >= b[0] && v <= b[1])); }
 /** « 1 cadeau », « 3 cadeaux » : l'unité s'accorde (rien à faire pour s, ms, m, « sur 5 ») */

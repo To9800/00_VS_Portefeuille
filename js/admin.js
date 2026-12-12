@@ -61,7 +61,7 @@ function squeletteAdmin() {
 /** 🗂️ les sous-onglets : id, icône, titre, sous-titre, nom court sur la ligne d'onglets */
 const ADM_ONGLETS = [["echeancier", "🗓️", "Échéancier", "les chantiers, tout ce qui arrive (⏩ Voir, 👁️ Aperçu) et, tout en bas, ce qui s'est passé", "Échéancier"],
   ["apercus", "👁️", "Aperçus", "chaque aperçu, rangé dans l'ordre du calendrier ; rien n'est envoyé", "Aperçus"],
-  ["outils", "🎮", "Voir comme un joueur", "vrai joueur, vue joueur, voir l'appli au…, date par date", "Voir en joueur"],
+  ["outils", "🎮", "Voir comme un joueur", "vue joueur, voir l'appli au…, date par date", "Voir en joueur"],
   ["sante", "🩺", "Santé", "l'appli, les relevés, le rangement du serveur", "Santé"]];
 /** 👁️ les groupes de l'onglet Aperçus, dans l'ordre du calendrier : id, titre, période [début, fin] (aaaammjj) ; le groupe en cours est déplié, les autres repliés */
 const ADM_GROUPES = [["dec26", "🎄 Décembre 2026", 20261201, 20261231], ["jeux27", "🎮 Jeux 2027", 20270101, 20271130], ["saison27", "🏁 Saison 2027 · course et cérémonies", 20270101, 20271130],
@@ -127,8 +127,8 @@ function htmlOutils() {
   const ds = stock.get("versus.dateSim") || "", auj = maintenantReel(), vrai = admVoirVrai(), ver = sesGet("versus.admVerrous") === "1";
   const dates = [["", "Aujourd'hui"]].concat(DATES_SIM.filter(([d]) => new Date(d + "T23:59:59").getTime() >= auj));
   const L = admVerrousListe();
-  return '<div class="adm-boite adm-vj"><b>Comment veux-tu voir l\'appli ?</b><div class="adm-seg" role="group" aria-label="Comment voir l\'appli">' +
-    '<button type="button" data-voir-mode="vrai" aria-pressed="' + vrai + '">🎮 Vrai joueur</button><button type="button" data-voir-mode="simple" aria-pressed="' + !vrai + '">👁️ Vue joueur</button></div>' +
+  return '<div class="adm-boite adm-vj">' + (VRAI_JOUEUR_DISPO ? '<b>Comment veux-tu voir l\'appli ?</b><div class="adm-seg" role="group" aria-label="Comment voir l\'appli">' +
+    '<button type="button" data-voir-mode="vrai" aria-pressed="' + vrai + '">🎮 Vrai joueur</button><button type="button" data-voir-mode="simple" aria-pressed="' + !vrai + '">👁️ Vue joueur</button></div>' : "") +
     '<p class="info adm-txt">' + (vrai ? "🎮 <b>Vrai joueur</b> : l'appli oublie que tu es admin (aucun bouton ni raccourci admin, nulle part), exactement comme chez Kévin ou Clément. Un bandeau en haut permet de revenir. Aujourd'hui, tes actions comptent comme celles d'un joueur ; à une autre date, rien n'est envoyé."
       : "👁️ <b>Vue joueur</b> : ton écran de joueur, mais l'admin reste allumé en coulisses. Rien n'est envoyé.") + "</p>" +
     '<div class="jn-voirau adm-voirau"><label for="adm-date">⏩ Voir l\'appli au…</label><input id="adm-date" type="date" value="' + admIsoDemain() + '"><button class="btn ghost" type="button" data-adm-voirau="1">Voir</button></div>' +   // ⏩ (05/12, venu du 📜 journal le 10/12/2026)
@@ -184,7 +184,10 @@ function allerDateSim(d) {
 }
 /* ---------- 🎮 Vrai joueur (Théo, 09/12/2026) : le cœur est dans js/1-base.js (masquerAdmin, ouvrirVerrous) ; ici, les boutons ---------- */
 /** l'interrupteur du sous-onglet « Voir comme un joueur » : 🎮 vrai joueur (vrai) ou 👁️ vue joueur (simple, celle d'avant) ; gardé pour la session */
-function admVoirVrai() { return sesGet("versus.admVoirMode") === "vrai"; }
+/* v23.10 (Théo, 12/12/2026 : « le vrai joueur ne fonctionne pas, la vue joueur oui : autant garder uniquement la vue joueur ») : 🎮 vrai joueur retiré
+   des boutons (le code reste, VRAI_JOUEUR_DISPO = true pour le remettre) ; un « vrai joueur » encore ouvert sur ce téléphone garde son bandeau pour revenir. */
+const VRAI_JOUEUR_DISPO = false;
+function admVoirVrai() { return VRAI_JOUEUR_DISPO && sesGet("versus.admVoirMode") === "vrai"; }
 const ADM_VERROUS_NOMS = { FA_JOUEURS: "la guerre des Failles", FA_ROI_JOUEURS: "le Roi des Failles", AW_JOUEURS: "les Versus Awards 2027", LEG_ANN_JOUEURS: "l'annonce d'une Légende",
   VA27_JOUEURS: "le vote de l'Avent 2027", LEG_NOUV_JOUEURS: "les nouvelles Légendes", RACC_ACC_JOUEURS: "les raccourcis Accessoire / Écurie", ACC_PROFIL_JOUEURS: "l'accessoire du profil" };
 /** les verrous encore fermés : ceux des fichiers déjà chargés valent false ; ceux des fichiers chargés à la demande (Failles) : d'après la lecture des fichiers */
@@ -382,11 +385,11 @@ function majBlocAdmin() {
   }
   majBadgeSante();
   if (typeof majBadgeValider === "function") try { majBadgeValider(); } catch (e) { }   // 🔴 à valider · 🐞 signalements de la semaine (sous-onglets tout juste dessinés)
-  if (SOURCE !== "api") return;
+  // après un changement de mode (allumer/éteindre, revenir à l'admin) : on rouvre TOUT DE SUITE le bloc admin, dès la copie locale affichée
+  // (v23.10, Théo 12/12 : « quand j'active le mode admin, ça me renvoie sur un autre onglet ») ; une seule fois par rechargement, et jamais
+  // plus tard (10/12 : « ça saute ») : si l'admin a déjà touché l'écran ou est parti ailleurs, on ne le ramène pas de force aux Réglages
   let r = null; try { r = sessionStorage.getItem("versus.admRouvrir"); if (r) sessionStorage.removeItem("versus.admRouvrir"); } catch (e) { /* indisponible */ }
-  // après un changement de mode : on revient sur le bloc (données du serveur arrivées) ; (10/12/2026, Théo : « ça saute ») seulement dans les 15 s
-  // et si l'admin n'a encore rien touché depuis le rechargement (sinon il regarde déjà autre chose : on ne le ramène pas de force aux Réglages)
-  if (r && Date.now() - (+r || 0) < 15000 && !ADM_TOUCHE) setTimeout(() => { if (!ADM_TOUCHE) ouvrirReglages("regl-adm"); }, 300);
+  if (r && Date.now() - (+r || 0) < 15000 && !ADM_TOUCHE) { try { ouvrirReglages("regl-adm"); } catch (e) { /* plus tard : rien */ } }
 }
 if (typeof D !== "undefined" && D) majBlocAdmin();   // la copie locale s'est affichée avant le chargement de ce fichier
 /* 🌀 chargerFailles (les Failles chargées à la demande) : dans js/34-failles-entree.js depuis le 09/12/2026, pour servir aussi aux joueurs */

@@ -69,9 +69,10 @@ const path = require("path"), DOSSIER = process.env.CAPTURES || "";
     ok(/1\s?268,31 séance 10\/12/.test(r.rows[1] || ""), theme + " · l'indice noté le 11/12 reste à la séance du 10/12 (" + (r.rows[1] || "") + ")");
     if (DOSSIER) { const c = await p.$(".art-carte"); if (c) await c.screenshot({ path: path.join(DOSSIER, "artema-fiche-" + theme + ".png") }); }   // v23.25 : la fiche entière
     { const x = await p.evaluate(() => ({ lien: window.__lien, mt: [...document.querySelectorAll(".art-mt tr")].map(t => [...t.cells].map(c => c.textContent).join(" ").replace(/\s+/g, " ").trim()), ouvert: !!(document.querySelector(".art-mois") || {}).open }));
-      ok(/Décembre : ta ligne −286\s?€/.test(x.lien), theme + " · Patrimoine : la ligne Artema montre le bilan du mois (" + x.lien + ")");
-      ok(x.mt.length === 2 && /^Déc\. 2026 −286\s?€ −2,8\s?%$/.test(x.mt[1]) && !x.ouvert, theme + " · 📅 Mois par mois, replié : " + JSON.stringify(x.mt)); }
-    { const dep = await p.evaluate(() => (document.querySelector(".art-depuis") || {}).innerText || ""); ok(/^📈 Décembre \(depuis le départ\) : ta ligne −286\s?€ · indice −2,8\s?%$/.test(dep.trim()), theme + " · bilan du mois : depuis le départ (100 € la part, 1 305,12 pts) (" + dep + ")"); }
+      ok(/Décembre : ta ligne −280\s?€/.test(x.lien), theme + " · Patrimoine : la ligne Artema montre le bilan du mois (" + x.lien + ")");
+      ok(x.mt.length === 2 && /^Déc\. 2026 −280\s?€ −2,8\s?%$/.test(x.mt[1]) && !x.ouvert, theme + " · 📅 Mois par mois, replié : " + JSON.stringify(x.mt)); }
+    { const x2 = await p.evaluate(() => ({ dep: !!document.querySelector(".art-depuis"), m: (document.querySelector(".art-marges") || {}).innerText || "", v: (document.querySelector(".art-verdict") || {}).innerText || "" }));
+      ok(!x2.dep && /^Départ 1\s?305\s?pts : −2,8\s?% · barrière 783\s?pts : marge 37,2\s?%$/.test(x2.m.trim()) && !/Indice à/.test(x2.v), theme + " · plus de redite : pas de ligne « Décembre », départ et barrière sur une ligne en % du départ (" + x2.m.trim() + " | " + x2.v.trim() + ")"); }
     { const o = await p.evaluate(() => { const b = document.querySelector(".art-obj"), r = b && b.getBoundingClientRect(), n = document.querySelector(".art-note1"), avant = n && n.hidden; document.querySelector("[data-art-n1]").click(); return { h: r ? r.height : 0, w: b ? b.scrollWidth <= b.clientWidth + 1 : false, t: b ? b.innerText.replace(/\s+/g, " ") : "", avant, apres: n && !n.hidden }; });
       ok(o.h > 0 && o.h < 24 && o.w, theme + " · « 1 part → objectif » sur une seule ligne, sans débordement (" + o.t + ", " + Math.round(o.h) + " px)");
       ok(o.avant === true && o.apres === true, theme + " · la note « séance » est repliée, le ¹ l'ouvre");

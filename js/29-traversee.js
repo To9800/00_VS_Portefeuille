@@ -40,6 +40,7 @@ function vsTrMoteur_() {
   /* après Ithaque, un danger se renforce toutes les 5 îles (12/12/2026, Théo : « pas de montée en puissance ») : Éole déchaîné (25e), le Cyclope enragé (30e),
      Charybde déchaînée (35e), Poséidon qui gronde (40e), puis « la mer s'emballe encore » toutes les 5 îles */
   const K_EOLE2 = 25, K_CYCLO2 = 30, K_CHARYBDE2 = 35, K_ORAGE2 = 40, CAP = 5;
+  const POUSSE_MAX = LAT * 70 / 100;   // le chant des Sirènes et le vent, même ensemble, ne poussent jamais plus que 3,5 px par pas (la galère en corrige 5)
   const R_TOURB = 96 * U, C_TOURB = 20 * U, P_TOURB = 7 * U, P_TOURB2 = 9 * U;          // le tourbillon : attire à 96 px, son cœur (20 px) fait chavirer
   const tr = x => Math.trunc(x);
   const de = (L, k) => L[Math.min(k, L.length - 1)];
@@ -156,9 +157,9 @@ function vsTrMoteur_() {
     let d = 0;
     for (const o of S.ob) if (o.k === 'tourb') { const dx = o.x - S.x, dy = o.y - S.y; if (Math.abs(dy) > R_TOURB || Math.abs(dx) > R_TOURB) continue;
       const r = racine(dx * dx + dy * dy); if (r < R_TOURB && r > 0) d += tr(tr(o.p * (R_TOURB - r) / R_TOURB) * dx / r); }
-    const s = sirA(S, S.y); if (s && S.y >= s.y0 && S.y <= s.y1) d += s.cote * s.f;
-    if (S.vent && S.t >= S.vent.t0 && S.t < S.vent.t1) d += S.vent.dir * S.vent.f;
-    return d;
+    const s = sirA(S, S.y); let p = 0; if (s && S.y >= s.y0 && S.y <= s.y1) p += s.cote * s.f;
+    if (S.vent && S.t >= S.vent.t0 && S.t < S.vent.t1) p += S.vent.dir * S.vent.f;
+    return d + Math.max(-POUSSE_MAX, Math.min(POUSSE_MAX, p));   // (12/12) Sirènes + vent ensemble : jamais plus de 70 % de ce que la galère peut corriger
   }
   /** l'attente avant le prochain rocher du Cyclope (pas) : de 3,5 s à 1,8 s jusqu'à Ithaque, puis de plus en plus vite (1,3 s) ; enragé après la 30e île (1,2 s à 0,9 s, plus 0 à 0,5 s) */
   function cyAttente(S) { const k = S.iles;
@@ -227,7 +228,7 @@ function vsTrMoteur_() {
   }
   function bilan(S) { return { pts: S.iles, iles: S.iles, vies: S.vies, fin: S.fin, pas: S.t, duree: S.t * PAS, chocs: S.chocs, tempetes: S.tempetes, planches: S.planches, esquives: S.esquives, sansGraine: S.sansGraine }; }
   return { PAS, VIES, U, LARG, SEG, ILE0, ILE, FIXE, ITHAQUE, LAT, AMORTI, GAP, G_LEVE, G_FIN, PROUE, POUPE, R_TOURB, C_TOURB, P_TOURB,
-    K_ORAGE, K_TOURB, K_SIRENE, K_VENT, K_CYCLO, K_DETROIT, K_EOLE2, K_CYCLO2, K_CHARYBDE2, K_ORAGE2, CAP, CY_MIN, P_TOURB2,
+    K_ORAGE, K_TOURB, K_SIRENE, K_VENT, K_CYCLO, K_DETROIT, K_EOLE2, K_CYCLO2, K_CHARYBDE2, K_ORAGE2, CAP, CY_MIN, P_TOURB2, POUSSE_MAX,
     nouvelle, pas, geste, rejouer, bilan, coder, lire, coderGestes, lireGestes, semer, chenal, ileY, ilesA, vHaut, vBas, vOrage, demi, sirA, derive, touche, racine };
 }
 /* MOTEUR-TRAVERSEE>> */
@@ -605,14 +606,14 @@ function vsTrMoteur_() {
     if (J.son) J.son.fin(); J.o.remove(); document.body.classList.remove("tr-ouvert"); JEU = null;
   }
   /** une bulle (en haut, loin devant la galère) ; les bulles importantes (une nouveauté) passent l'une après l'autre */
-  function message(html, duree, fin) { const J = JEU; if (!J) return; const m = J.o.querySelector(".tr-msg"); m.className = "tr-msg" + (html ? " on" : "") + (fin ? " fin" : ""); m.innerHTML = "<span>" + html + "</span>"; J.msgT = duree || 1.4; J.msgFin = !!fin; }
+  function message(html, duree, fin) { const J = JEU; if (!J) return; J.msgHtml = html; J.msgNouv = false; const m = J.o.querySelector(".tr-msg"); m.className = "tr-msg" + (html ? " on" : "") + (fin ? " fin" : ""); m.innerHTML = "<span>" + html + "</span>"; J.msgT = duree || 1.4; J.msgFin = !!fin; }
   function astuce(html, duree) { const J = JEU; if (J && J.msgImp && J.msgT > 0 && J.msgT < 90) return; message(html, duree); J.msgImp = false; }
-  function annoncer(J, html, d) { if (J.msgT > 0 && J.msgT < 90 && J.msgImp) J.msgFile.push([html, d]); else { message(html, d); J.msgImp = true; } }
+  function annoncer(J, html, d) { if (J.msgT > 0 && J.msgT < 90 && J.msgImp) J.msgFile.push([html, d]); else { message(html, d); J.msgImp = true; J.msgNouv = true; } }
   function boucle(now) {
     const J = JEU; if (!J) return; const t0 = performance.now();
     if (!J.dernier) J.grace = 6; else if (J.grace > 0) J.grace--;
     const brut = J.dernier ? (now - J.dernier) / 1000 : 1 / 60, dt = Math.min(IMG_MAX, brut); J.dernier = now;
-    if (J.msgT > 0 && J.msgT < 90 && (J.msgT -= dt) <= 0) { J.msgImp = false; const f = J.msgFile && J.msgFile.shift(); if (f) { message(f[0], f[1]); J.msgImp = true; } else J.o.querySelector(".tr-msg").classList.remove("on"); }
+    if (J.msgT > 0 && J.msgT < 90 && (J.msgT -= dt) <= 0) { J.msgImp = false; const f = J.msgFile && J.msgFile.shift(); if (f) { message(f[0], f[1]); J.msgImp = true; J.msgNouv = true; } else J.o.querySelector(".tr-msg").classList.remove("on"); }
     const tourne = J.tourneQ || (J.tourneQ = (() => { try { return matchMedia("(orientation: landscape) and (pointer: coarse) and (max-height: 560px)"); } catch (e) { return { matches: false }; } })());
     if (J.etat === "jeu" && !J.pause && !tourne.matches && brut > IMG_MAX && !(J.grace > 0)) pauseTr(J);
     else if (J.etat === "jeu" && !J.pause && !tourne.matches) {
@@ -666,7 +667,8 @@ function vsTrMoteur_() {
       else if (k === "plouf") { const x = +a[1], y = ty(J, S, +a[2] * M.U); eclats(J, x, y, "#E8F6FF", 12, 110); if (J.son) J.son.plouf(); if ((J.vu.plouf = (J.vu.plouf || 0) + 1) <= 2) flot(J, "Esquivé !", x, y - 10, "#BFF0FF"); }
       else if (k === "planche") { if (J.son) J.son.planche(); flot(J, "+1 ❤️", S.x / M.U, BATY - 36, "#FF8FA3", true); astuce("🪵 Une épave : la coque est réparée (+1 ❤️)", 1.6); maj(true); }
       else if (k === "choc") { const q = a[1]; if (J.son) { J.son.choc(); if (q === "tempete") J.son.tonnerre(); } vibrer([60, 40, 90]); if (!J.reduit) { J.flash = 1; J.secousse = 1; } if (q === "tempete") J.eclair = .25;
-        eclats(J, S.x / M.U, BATY - 8, q === "tourb" ? "#BFE6FF" : "#8A6A44", 14, 140); message((CHOC[q] || "💥 Choc !") + " −1 ❤️" + (S.vies === 1 ? " · dernière vie !" : ""), 1.8); J.msgImp = true; maj(true); }
+        eclats(J, S.x / M.U, BATY - 8, q === "tourb" ? "#BFE6FF" : "#8A6A44", 14, 140); if (J.msgNouv && J.msgT > .8 && J.msgT < 90) J.msgFile.unshift([J.msgHtml, Math.max(1.8, J.msgT)]);   // (12/12) l'annonce en cours revient juste après
+        message((CHOC[q] || "💥 Choc !") + " −1 ❤️" + (S.vies === 1 ? " · dernière vie !" : ""), 1.8); J.msgImp = true; maj(true); }
     }
     E.length = 0;
     if (ile && !nouv) astuce("🏝️ " + ORD(ile) + " île : " + nomIle(ile), 1.3);
@@ -807,8 +809,8 @@ function vsTrMoteur_() {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     // 🌊 la mer s'emballe (Ithaque, puis toutes les 5 îles) : une déferlante d'écume traverse l'écran de haut en bas (12/12/2026 ; rien si « animations réduites »)
     if (J.vague > 0 && !R) { const a = Math.min(1, J.vague * 2.5), y = (1 - J.vague) * (J.H + 40) - 20;
-      g.globalAlpha = a * .22; g.fillStyle = "#FFFFFF"; g.fillRect(0, y - 34, J.W, 34); g.globalAlpha = a * .75; g.fillRect(0, y - 3, J.W, 5);
-      g.strokeStyle = "#FFFFFF"; g.lineWidth = 3; g.beginPath(); for (let x = -10; x < J.W + 30; x += 30) { g.moveTo(x + 26, y); g.arc(x + 13, y, 13, 0, Math.PI, true); } g.stroke(); g.globalAlpha = 1; }
+      g.globalAlpha = a * .2; g.fillStyle = "#FFFFFF"; g.fillRect(0, y - 40, J.W, 40); g.globalAlpha = a * .55; g.fillRect(0, y - 2, J.W, 4);
+      g.strokeStyle = "#FFFFFF"; g.lineWidth = 2; g.beginPath(); for (let x = -10; x < J.W + 30; x += 30) { g.moveTo(x + 26, y); g.arc(x + 13, y, 13, 0, Math.PI, true); } g.stroke(); g.globalAlpha = 1; }
     if (J.flash > 0) { g.fillStyle = "rgba(255,60,60," + (Math.max(0, J.flash) * .22).toFixed(3) + ")"; g.fillRect(0, 0, J.W, J.H); }
     if (J.eclair > 0 && !R) { g.fillStyle = "rgba(230,235,255," + (J.eclair * .6).toFixed(3) + ")"; g.fillRect(0, 0, J.W, J.H); }
   }

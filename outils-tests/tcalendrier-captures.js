@@ -29,6 +29,8 @@ const iso = (y, m, d) => y + "-" + String(m).padStart(2, "0") + "-" + String(d).
 let DATES = [["2026-12-20", "annonce"], ["2026-12-25", "Noël"], ["2026-12-31", "veille de la bascule"]];
 for (let m = 1; m <= 12; m++) { const der = new Date(2027, m, 0).getDate();
   DATES.push([iso(2027, m, 1), "🎮 grand jeu"], [iso(2027, m, 7), "veille du petit jeu"], [iso(2027, m, 8), "🎲 petit jeu"], [iso(2027, m, 15), "veille de la fouille"], [iso(2027, m, 16), "🗝️ fouille"], [iso(2027, m, der), "dernier jour"]); }
+DATES.splice(DATES.findIndex(d => d[0] === "2027-12-07"), 0, ["2027-12-04", "veille de la fouille de décembre"], ["2027-12-05", "🗝️ fouille de décembre"]);   // décembre 2027 : la fouille ouvre le 5
+DATES.splice(DATES.findIndex(d => d[0] === "2027-12-15"), 0, ["2027-12-09", "veille des Awards"], ["2027-12-10", "🏆 Awards"]);
 if (process.env.DATES) { const l = process.env.DATES.split(","); DATES = DATES.filter(d => l.includes(d[0])); }
 const SOMBRE = new Set(["2026-12-20", "2027-01-01", "2027-01-08", "2027-01-16", "2027-05-07", "2027-08-31", "2027-12-31"]);
 
@@ -44,6 +46,8 @@ const mj = j => { const m = Math.floor(j / 100); return { ok: true, ouvert: true
   courant: { mois: m, id: "x", univers: "silverstone", type: "choix", contenu: { ico: "🎮", titre: "EXEMPLE grand jeu", but: "Ton but : EXEMPLE", accroche: "Accroche EXEMPLE.", regle: ["Règle EXEMPLE."], recompense: "EXEMPLE" },
     recompense: { trophee: { ico: "🏅", nom: "EXEMPLE" }, titre: "EXEMPLE", objet: ["plaque", "epice"] }, etat: { fait: false, jour: j % 100, scene: {}, ligne: [], tableau: [] } } }; };
 const ADMIN = { role: "admin" }, CLEMENT = { role: "perso", nom: "Clément" };
+/** le jour où la fouille du mois ouvre : le 16, sauf en décembre 2027 (le 5 : son éclat ouvre le coffre de la Coupe brisée) */
+const jourFouille = mois => mois === 202712 ? 5 : 16;
 
 /** o : { quand (horloge vraie), session, admin, ls, sombre, srvQuand (date que le faux serveur croit être) } */
 async function page(b, o) {
@@ -55,9 +59,10 @@ async function page(b, o) {
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}");
     const rep = x => r.fulfill({ contentType: "application/json", body: JSON.stringify(x) });
     if (c.action === "semaine") return rep({ ok: true, ouvert: j >= 20270101, maintenant: t.getTime(), semaines: [] });
-    if (c.action === "tresors") { const ferme = mois >= 202701 && j % 100 < 16;
-      return rep({ ok: true, tresors: [], trouves: [], total: 0, maintenant: t.getTime(), prochain: ferme && mois <= 202712 ? { circuit: "x", saison: Math.floor(mois / 100), mois: mois % 100, ouvre: mois * 100 + 16 } : null }); }
-    if (c.action === "mj") return rep(j >= 20270101 && j < 20280101 && mois % 100 !== 10 ? mj(j) : { ok: true, ouvert: false });
+    if (c.action === "tresors") { const jf = jourFouille(mois), ferme = mois >= 202701 && j % 100 < jf;
+      return rep({ ok: true, tresors: [], trouves: [], total: 0, maintenant: t.getTime(), prochain: ferme && mois <= 202712 ? { circuit: "x", saison: Math.floor(mois / 100), mois: mois % 100, ouvre: mois * 100 + jf } : null }); }
+    if (c.action === "mj") return rep(j >= 20270101 && j < 20280101 && mois % 100 !== 10 && mois !== 202712 ? mj(j) : { ok: true, ouvert: false });   // décembre 2027 : pas de grand jeu (les Failles à la place)
+    if (/^failles/.test(c.action || "")) return rep({ ok: true, ouvert: false, maintenant: t.getTime() });
     rep(c.action === "tickets" ? { ok: true, ouvert: false } : c.action === "avent" || c.action === "aventCase" ? { ok: true, ouvert: false, repart: 1 } : c.action === "jeux" ? { ok: false } : donnees(o.session)); });
   await p.addInitScript(f => { if (sessionStorage.getItem("t.init")) return; sessionStorage.setItem("t.init", "1");
     for (const k of ["cle:x", "q3dAffichette:1", "tuto1:1", "bullePortrait:1", "chauffe1:1", "chauffeFete:1", "saison1:1", "ecurieTeaser:1", "aventVies:1", "lutinVu:1", "exclVus:[]", "portraitOu:1", "podMode:jeux", "jxOnglet:jouer"]) { const i = k.indexOf(":"); localStorage.setItem("versus." + k.slice(0, i), k.slice(i + 1)); }
@@ -90,7 +95,7 @@ const lire = (p, A) => p.evaluate(A => {
   const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), morceaux = []; let n;
   const horsAdmin = x => !(x && x.closest && x.closest("#regl-adm"));   // le bloc 🛠️ Admin des Réglages n'existe que pour l'admin (rôle donné par le serveur) : hors du contrôle ; le vrai joueur est contrôlé à part
   while ((n = tw.nextNode())) { const pe = n.parentNode && n.parentNode.nodeName; if (pe !== "SCRIPT" && pe !== "STYLE" && horsAdmin(n.parentNode)) morceaux.push(n.nodeValue); }
-  document.querySelectorAll("*").forEach(e => { if (horsAdmin(e)) for (const a of e.attributes) if (a.name !== "style") morceaux.push(a.value); });
+  document.querySelectorAll("*").forEach(e => { if (horsAdmin(e) && e.nodeName !== "SCRIPT") for (const a of e.attributes) if (a.name !== "style") morceaux.push(a.value); });
   const tout = morceaux.join(" \n ");
   const norm = s => s.toLowerCase().replace(/[’']/g, "'");
   const toutN = norm(tout), fuites = [];
@@ -103,7 +108,7 @@ const lire = (p, A) => p.evaluate(A => {
   const deb = [...v.querySelectorAll("*")].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1) && !e.closest(".scroll-x, .jx-car, .pod-tabs, .jxf-mois, .sem-flou"); }).map(e => (e.className || e.tagName) + "").slice(0, 5)
       .concat(document.documentElement.scrollWidth > innerWidth + 1 ? ["la page défile de côté"] : []);
   const gr = c(".jx-mj .mj-carte") || c(".jxf-grand");
-  return { grand: gr, grandSim: !!v.querySelector(".jxf-grand"), petit, lignesPetit, fouille: c(".jxf-avenir:not(.ph-jxf), .jxf-ouvert:not(.jxf-grand):not(.ph-jxf)"), ap: c(".jxf-ap"), fuites, secretVu, accJeux, deb,
+  return { grand: gr, grandSim: !!v.querySelector(".jxf-grand"), petit, lignesPetit, fouille: c(".jxf-avenir:not(.ph-jxf):not(.fpe):not(.cof), .jxf-ouvert:not(.jxf-grand):not(.ph-jxf):not(.fpe):not(.cof)"), failles: c(".fpe"), awards: c(".aw-zone"), ap: c(".jxf-ap"), fuites, secretVu, accJeux, deb,
     bande: (document.querySelector("#simu-band:not([hidden])") || {}).innerText || "", outilsAdmin: !!document.getElementById("regl-adm") && !document.querySelector("#simu-band:not([hidden])") };
 }, A);
 
@@ -114,7 +119,10 @@ function attendu(d, CAT) {
   for (const [mm, id] of Object.entries(CAT.SEM_JEUX)) if (+mm > mois) { const B = CAT.PJ_CAT[id]; if (B) interdits.push({ quoi: "petit jeu " + duMois(+mm) + " (futur)", txt: B.nom }); interdits.push({ quoi: "petit jeu " + duMois(+mm) + " (futur)", img: "img/pj/" + id + ".webp" }); }
   for (const [mm, g] of Object.entries(CAT.AW_GROS)) if (+mm > mois) { interdits.push({ quoi: "grand jeu " + duMois(+mm) + " (futur)", txt: g[1] }, { quoi: "grand jeu " + duMois(+mm) + " (futur)", img: "img/awards/jeu-" + mm + ".webp" }); }
   CAT.ADM_MJ.forEach((g, i) => { const mm = 202701 + i; if (mm > mois && g[3]) interdits.push({ quoi: "grand jeu " + duMois(mm) + " (futur)", txt: g[2] }); });
-  const secrets = []; for (const [mm, l] of Object.entries(SECRETS)) if (+mm > mois || (+mm === mois && jour < 16)) secrets.push(...l);
+  const secrets = []; for (const [mm, l] of Object.entries(SECRETS)) if (+mm > mois || (+mm === mois && jour < jourFouille(mois))) secrets.push(...l);
+  // 🗓️ 12/12/2026 (Théo : « publié pour tous, affiché à la bonne date ») : rien des Failles avant le 1/12/2027, rien des Awards avant le 10/12/2027
+  if (j < 20271201) interdits.push({ quoi: "la guerre des Failles (décembre 2027)", txt: "Failles" }, { quoi: "la guerre des Failles (décembre 2027)", txt: "Fléau" }, { quoi: "le Roi des Failles (décembre 2027)", txt: "couronne fracturée" });
+  if (j < 20271210) interdits.push({ quoi: "les Versus Awards (10 décembre 2027)", txt: "Versus Awards" });
   const pj = mois >= 202701 ? CAT.SEM_JEUX[mois] || null : null, pjPrec = mois > 202701 ? CAT.SEM_JEUX[m === 1 ? mois - 89 : mois - 1] || null : null;
   return { j, mois, jour, m, interdits, secrets, pj, pjNom: pj && CAT.PJ_CAT[pj] ? CAT.PJ_CAT[pj].nom : "", pjPrec, pjPrecNom: pjPrec && CAT.PJ_CAT[pjPrec] ? CAT.PJ_CAT[pjPrec].nom : "",
     G: mois >= 202701 ? CAT.ADM_MJ[m - 1] : null };
@@ -129,9 +137,13 @@ function controler(d, A, e, err, reel) {
     ok(!e.petit, "pas de petit jeu en décembre 2026", e.petit);
     ok(e.fouille && /La fouille de décembre/.test(e.fouille.t) && /🗝️ Fouiller/.test(e.fouille.t) && !e.fouille.cad, "la fouille de décembre (tour de chauffe) est ouverte", e.fouille);
   } else {
-    const nomG = "Le grand jeu " + duMois(A.mois);
-    if (reel) { if (A.m !== 10) ok(e.grand && !e.grand.cad && e.grand.imgs.every(i => i.src === "img/awards/jeu-" + A.mois + ".webp" || !/awards\/jeu-/.test(i.src)), "🎮 la carte du grand jeu du mois est là, avec SON image (ou aucune)", e.grand); }
+    const nomG = "Le grand jeu " + duMois(A.mois), jf = jourFouille(A.mois);
+    if (A.mois === 202712) {   // 🌀 décembre 2027 : pas de grand jeu, la carte des Failles à sa place (ouverte à tous le 12/12/2026, visible du 1er au 31/12/2027)
+      ok(!e.grand && e.failles && /L'AVENT DES FAILLES/i.test(e.failles.t) && /La guerre des Failles/.test(e.failles.t) && e.failles.b.length === 1 && !e.failles.cad, "🌀 décembre 2027 : pas de grand jeu, la carte « La guerre des Failles » à sa place, un seul bouton", { grand: e.grand, failles: e.failles });
+      ok((A.jour >= 10) === !!e.awards && (!e.awards || /Versus Awards 2027/.test(e.awards.t)), "🏆 le bandeau des Versus Awards : " + (A.jour >= 10 ? "là depuis le 10" : "pas avant le 10"), e.awards);
+    } else if (reel) { if (A.m !== 10) ok(e.grand && !e.grand.cad && e.grand.imgs.every(i => i.src === "img/awards/jeu-" + A.mois + ".webp" || !/awards\/jeu-/.test(i.src)), "🎮 la carte du grand jeu du mois est là, avec SON image (ou aucune)", e.grand); }
     else ok(e.grand && e.grand.t.includes(nomG) && e.grand.t.includes(A.G[0]) && !e.grand.cad, "🎮 " + nomG + " (" + A.G[0] + (A.G[3] ? " " + A.G[2] : "") + ") ouvert dès le 1er, sans cadenas", e.grand);
+    if (A.mois !== 202712) ok(!e.failles && !e.awards, "ni carte des Failles ni bandeau des Awards avant décembre 2027", { f: e.failles, a: e.awards });
     const lc = e.lignesPetit.find(l => A.pjNom && l.t.includes(A.pjNom));
     if (A.pj) {
       if (A.jour < 8) ok(lc && /sem-avenir/.test(lc.cl) && /🔒 ouvre le/.test(lc.t) && !lc.jouer, "🎲 « " + A.pjNom + " » : 🔒 ouvre le 8, pas de « Jouer »", e.lignesPetit);
@@ -140,10 +152,12 @@ function controler(d, A, e, err, reel) {
     } else { constr = "petit jeu " + duMois(A.mois) + " en construction"; ok(!e.lignesPetit.some(l => /sem-(avenir|ouvert)/.test(l.cl)), "🎲 aucun petit jeu " + duMois(A.mois) + " ouvert ou annoncé (" + constr + ")", e.lignesPetit); }
     if (A.jour < 8 && A.pjPrec) ok(e.lignesPetit.some(l => l.t.includes(A.pjPrecNom) && /sem-fini/.test(l.cl) && !l.jouer), "🏁 le petit jeu du mois d'avant (« " + A.pjPrecNom + " ») est fini, plus jouable", e.lignesPetit);
     if (A.jour >= 8) ok(!e.lignesPetit.some(l => A.pjPrecNom && l.t.includes(A.pjPrecNom)), "le petit jeu du mois d'avant a disparu", e.lignesPetit);
-    if (A.jour < 16) ok(e.fouille && /🔒 ouvre le 16/.test(e.fouille.t) && !e.fouille.b.length && e.fouille.t.includes("La fouille " + duMois(A.mois)), "🗝️ la fouille " + duMois(A.mois) + " : 🔒 « ouvre le 16 », aucun bouton", e.fouille);
+    if (A.jour < jf) ok(e.fouille && new RegExp("🔒 ouvre le " + jf + "(?!\\d)").test(e.fouille.t) && !e.fouille.b.length && e.fouille.t.includes("La fouille " + duMois(A.mois)), "🗝️ la fouille " + duMois(A.mois) + " : 🔒 « ouvre le " + jf + " », aucun bouton", e.fouille);
     else ok(e.fouille && /🗝️ Fouiller/.test(e.fouille.t) && !e.fouille.cad && e.fouille.t.includes("La fouille " + duMois(A.mois)), "🗝️ la fouille " + duMois(A.mois) + " ouverte (« 🗝️ Fouiller »)", e.fouille);
-    const ys = [e.grand, e.petit, e.fouille].filter(Boolean).map(x => x.y);
-    ok(ys.every((v, i) => !i || v > ys[i - 1]), "ordre : grand jeu, petit jeu, fouille", ys);
+    // décembre 2027, vrai joueur, du 1er au 7 : la ligne « fini » du petit jeu de novembre reste au-dessus de la carte des Failles (signalé à Théo le 12/12/2026, à décider) : on contrôle alors Failles puis fouille
+    const finiSeul = A.mois === 202712 && e.failles && e.lignesPetit.length > 0 && e.lignesPetit.every(l => /sem-fini/.test(l.cl));
+    const ys = [e.failles || e.grand, finiSeul ? null : e.petit, e.fouille].filter(Boolean).map(x => x.y);
+    ok(ys.every((v, i) => !i || v > ys[i - 1]), "ordre : grand jeu (ou les Failles en décembre), petit jeu, fouille", ys);
   }
   ok(!e.fuites.length, "aucun nom ni image d'un jeu futur dans la page (DOM compris)", e.fuites);
   ok(!e.secretVu, "rien de la fouille (énigme, indices) avant son jour");

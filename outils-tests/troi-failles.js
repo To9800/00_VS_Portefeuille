@@ -4,7 +4,8 @@
       « comme Noël, le gagnant en compact ») mais une ligne « Voir dans 🎖️ Butin › » ; elle ouvre 🎮 Jeux › 🎖️ Butin › 🎁 Objets où la couronne fracturée,
       la plaque et la livrée du roi, l'étoile des Failles, les 3 objets du monde de décembre, la plaque Invasion et la livrée Ton double sont dans
       « 🔒 À gagner », toutes FLOUES (et tous les autres objets à gagner aussi) ; « ne compte pas au classement des jeux » ; l'aperçu de l'annonce (un autre pilote, puis « C'est toi ! ») ; la planche des accessoires montre la couronne fracturée ; rien n'est envoyé ;
-   2. un joueur, verrous fermés (FA_ROI_JOUEURS = false) : ni roi, ni objet, ni annonce, même avec les gagnants dans la réponse du serveur ;
+   2. un joueur, verrou refermé par le test (FA_ROI_JOUEURS = false) OU verrou ouvert à tous (Théo, 12/12/2026) mais avant le 1/12/2027 : ni roi, ni objet, ni annonce,
+      ni carte dans les Légendes, même avec les gagnants dans la réponse du serveur ; le 1/12/2027 : la carte « Roi des Failles 2027 » apparaît (sans gagnant) ;
    3. le vrai chemin (verrous ouverts dans le test, faux serveur qui suit RoiFailles.js), en rôle « perso », téléphone 390 px tactile ET ordinateur
       1366×768 à la souris : avant le 25/12/2027 tout est flou ; le 25, Kévin est roi : annonce UNE seule fois (même après rechargement), couronne
       visible partout (classement, choix « Mon portrait »), refusée chez Clément ; récompenses NETTES chez lui, floues chez les autres ; ⭐ dans la vitrine ;
@@ -32,6 +33,8 @@ async function page(b, o) {
   const p = await ctx.newPage(), err = [], req = [];
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
   await p.clock.install({ time: new Date(o.quand) });
+  // 12/12/2026 (Théo) : FA_ROI_JOUEURS est ouvert à tous dans le fichier ; o.roiFerme : le test le referme (fichier servi réécrit)
+  if (o.roiFerme) await p.route(/\/js\/3-podium\.js/, async r => { const t = await (await r.fetch()).text(), a = "let FA_ROI_JOUEURS = true;"; if (!t.includes(a)) throw new Error("verrou introuvable"); r.fulfill({ contentType: "application/javascript", body: t.replace(a, "let FA_ROI_JOUEURS = false;") }); });
   await p.route("https://script.google.com/**", async r => { let c = {}; try { c = JSON.parse(r.request().postData() || "{}"); } catch (e) { } req.push(c);
     const json = x => r.fulfill({ contentType: "application/json", body: JSON.stringify(x) });
     if (c.action === "failles") return json(o.failles ? srvFailles(o.failles) : { ok: true, ouvert: false });
@@ -122,12 +125,21 @@ const attendreAnnonce = async p => { for (let i = 0; i < 30; i++) { if (await p.
     ok(!err.length, th + " · aperçu : 0 erreur JS", err);
     await r.ctx.close(); }
 
-  /* ---------- 2. un joueur, verrous fermés : rien ---------- */
-  { const o = { quand: "2027-12-26T10:00:00", session: { role: "perso", nom: "Kévin" }, jeux: { gagnants: GAGNANTS, finale: true }, ecurie: { Kévin: { equip: { pilote: "tete", accessoire: "fracturee", plaque: "roifailles27" } } } };
+  /* ---------- 2. un joueur ne voit rien : (a) verrou REFERMÉ par le test, le 26/12/2027 ; (b) 🗓️ verrou OUVERT à tous (le fichier tel quel, Théo 12/12/2026) mais AVANT LE 1/12/2027,
+     même si le serveur envoyait déjà des gagnants (il ne le fait pas : pire cas) ; (c) le 1/12/2027 : la carte « Roi des Failles » des Légendes apparaît, sans gagnant ---------- */
+  for (const [quand, roiFerme] of [["2027-12-26T10:00:00", true], ["2026-12-12T10:00:00", false], ["2027-01-01T10:00:00", false], ["2027-11-30T22:30:00", false]]) {
+    const o = { quand, roiFerme, session: { role: "perso", nom: "Kévin" }, jeux: { gagnants: GAGNANTS, finale: true }, ecurie: { Kévin: { equip: { pilote: "tete", accessoire: "fracturee", plaque: "roifailles27" } } } };
     const { ctx, p, err } = await page(b, o); await p.waitForTimeout(3500);
-    const e = await p.evaluate(() => ({ roi: faRoiNom(), deb: debloques("Kévin").has("plaque.roifailles27"), acc: equipDe("Kévin").accessoire, ann: !!document.querySelector(".fa-roi-an"), tete: /acc-cf/.test(avatar("Kévin")), et: etoilesFailles("Kévin") }));
-    ok(!e.roi && !e.deb && e.acc !== "fracturee" && !e.ann && !e.tete && !e.et, "verrou fermé (FA_ROI_JOUEURS = false) : un joueur ne voit ni roi, ni objet, ni couronne, ni annonce", e);
-    ok(!err.length, "verrou fermé : 0 erreur JS", err); await ctx.close(); }
+    const e = await p.evaluate(() => ({ drapeau: FA_ROI_JOUEURS, ouvert: faRoiOuvert(), butin: faButinVisible(), roi: faRoiNom(), deb: debloques("Kévin").has("plaque.roifailles27"), acc: equipDe("Kévin").accessoire, ann: !!document.querySelector(".fa-roi-an"), tete: /acc-cf/.test(avatar("Kévin")), et: etoilesFailles("Kévin"),
+      leg: /Roi des Failles|Couronne fracturée/i.test(htmlLegendes(false, D.personnes.map(x => x.nom), "Kévin", "jeux") + htmlLegendes(false, D.personnes.map(x => x.nom), "Kévin")), page: /Roi des Failles|couronne fracturée/i.test(document.body.innerText) }));
+    const quoi = roiFerme ? "verrou refermé (FA_ROI_JOUEURS = false), 26/12/2027" : "verrou ouvert, avant la date (" + quand.slice(0, 10) + ")";
+    ok(e.drapeau === !roiFerme && !e.ouvert && (roiFerme || !e.butin) && !e.roi && !e.deb && e.acc !== "fracturee" && !e.ann && !e.tete && !e.et && !e.leg && !e.page, quoi + " : un joueur ne voit ni roi, ni objet, ni couronne, ni annonce, ni carte « Roi des Failles » dans les Légendes", e);
+    ok(!err.length, quoi + " : 0 erreur JS", err); await ctx.close(); }
+  { const { ctx, p, err } = await page(b, { quand: "2027-12-01T10:00:00", session: { role: "perso", nom: "Kévin" } }); await p.waitForTimeout(2500);
+    const e = await p.evaluate(() => { const h = htmlLegendes(false, D.personnes.map(x => x.nom), "Kévin", "jeux"), d = document.createElement("div"); d.innerHTML = h; const c = d.querySelector('[data-lg="roifailles"]');
+      return { ouvert: faRoiOuvert(), roi: faRoiNom(), carte: !!c && /Roi des Failles 2027/.test(c.textContent) && !c.classList.contains("prise"), ann: !!document.querySelector(".fa-roi-an"), deb: debloques("Kévin").has("plaque.roifailles27") }; });
+    ok(e.ouvert && e.carte && !e.roi && !e.ann && !e.deb, "le 1/12/2027 (jour d'ouverture) : un joueur voit la carte « Roi des Failles 2027 » dans les Légendes des jeux, sans gagnant, sans annonce, objets pas encore gagnés", e);
+    ok(!err.length, "1/12/2027 : 0 erreur JS", err); await ctx.close(); }
 
   /* ---------- 3. le vrai chemin (verrous ouverts dans le test), téléphone et ordinateur ---------- */
   const ouvrir = async (r, flags) => { await r.p.evaluate(() => { FA_ROI_JOUEURS = true; }); await charger(r.p);

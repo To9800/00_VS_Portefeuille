@@ -13,7 +13,7 @@
       disparaît pour l’admin, sa ligne mène ici. Le serveur (Avent.js, vsAventRoi_) attribue le roi aux points depuis V134 (03/12).
    🎯 Records (📊 Stats = TOI) : une ligne par jeu, à hauteur fixe (« Ton record 106 cadeaux · 🥉 Bien joué », « encore 69 pour 🥈 Très bien » + une fine barre, ma médaille à droite),
       dépliée au toucher (les 3 paliers, une phrase sur les médailles) ; le jeu du jour déplié d’office. Le meneur et les places : dans 🏆 Classement (un mini-podium par jeu).
-   📊 Carte « Bientôt dans l'appli » sous le calendrier : drapeau JX_TEASER_TOUS (false = seul l'admin en « vue joueur » la voit, pour la valider).
+   📊 Carte « Bientôt dans l'appli » sous le calendrier : drapeau JX_TEASER_TOUS (true, Théo, 12/12/2026) ; elle ne se voit qu'AVANT l'ouverture de 🎮 Jeux (4/12/2026), donc plus jamais aujourd'hui.
    📊 (03/12, Théo : « 1 + 2 c'est parfait ») en haut des Stats : UNE carte « ⭐ Stat du jour » en vedette (règle : jxVedette), puis les autres petites stats
       en tuiles rangées en 3 familles (🏅 Exploits · 🕐 Habitudes · 🎁 La bande), une rangée chacune, 3 visibles et le reste en glissant ; phrase entière au toucher ;
       🦉 record de nuit (serveur V132 : nuit). Plus de « 🎯 Toi face au 1er » (dans chaque ligne de record).
@@ -21,12 +21,13 @@
    🗂️ (03/12, Théo) 4 sous-onglets : 🎮 Jouer (calendrier, grand jeu du mois, petit jeu de la semaine, trésor) · 🏆 Classement (roi aux points, qui mène chaque jeu :
       un mini-podium 🥇🥈🥉 4e avec les points) · 📊 Stats (tuiles dont 🏃 le plus gros bond du jour, course au roi jour par jour, records et paliers avec une phrase sur les médailles, courbe d'un record)
       · 📜 Archives (les mois figés). Courbes et archives : op « historique » du serveur (app_scripts/versus/Historique.js) ; ancien serveur = « Les courbes arrivent bientôt ».
-   🔒 UN SEUL DRAPEAU : JX_ADMIN_SEUL. Tant qu'il vaut true, seul l'admin (mode admin allumé, hors « vue joueur ») voit tout ça ;
-   pour un joueur, rien ne change (aucune classe, aucun bloc, aucun écouteur actif). Pour l'ouvrir à tous : JX_ADMIN_SEUL = false.
+   ✅ UN SEUL DRAPEAU : JX_ADMIN_SEUL = false, ouvert à tous (Théo, 12/12/2026 : « publie tout pour tout le monde, mais que ça ne s'affiche qu'à la bonne date »).
+   🗓️ La date décide seule (JX_POUR_TOUS) : à partir du 4/12/2026, tout le monde ; avant, l'admin seul (hors « vue joueur ») et, pour un joueur, rien
+   (aucune classe, aucun bloc, aucun écouteur actif).
    Test : outils-tests/tjeux-onglet.js
    ============================================================ */
-const JX_ADMIN_SEUL = true, JX_POUR_TOUS = 20261204;   // v22.09 (Théo, 04/12 : « dès ce soir ce serait bien d'avoir ouvert Jeux et Vitrine sans le contenu de 2027 ») : à partir du 4/12/2026, tout le monde
-const JX_STATS_ADMIN_SEUL = false;   // 📊 Stats : l'admin seul (Théo, 04/12 : « pour les stats on attend »)
+const JX_ADMIN_SEUL = false, JX_POUR_TOUS = 20261204;   // ouvert à tous, Théo, 12/12/2026 (la date JX_POUR_TOUS décide seule) · v22.09 (Théo, 04/12 : « dès ce soir ce serait bien d'avoir ouvert Jeux et Vitrine sans le contenu de 2027 ») : à partir du 4/12/2026, tout le monde
+const JX_STATS_ADMIN_SEUL = false;   // 📊 Stats : pour tous (false) ; true = l'admin seul (Théo, 04/12 : « pour les stats on attend », ouvert depuis)
 function jxStatsOn() { try { return !JX_STATS_ADMIN_SEUL || (roleAdminServeur() && !vueJoueur()); } catch (e) { return false; } }
 /** 🥉 Bien joué / 🥈 Très bien / 🥇 Légende, jeu par jeu : LA table à réajuster (Théo, mi-décembre, sur les vrais scores).
  *  M = médiane de 15 parties du robot « moyen » d'outils-tests/tavent-faisable.js (réaction 0,5 s, imprécision ~10 px) sur le vrai parcours (03/12/2026).
@@ -56,7 +57,7 @@ const JX_PALIERS = [["🥉", "Bien joué"], ["🥈", "Très bien"], ["🥇", "L�
 function jxActif() {
   try {
     if (typeof D === "undefined" || !D || !saisonVisible()) return false;
-    if (JX_ADMIN_SEUL && aujNum() < JX_POUR_TOUS && !(roleAdminServeur() && !vueJoueur())) return false;   // 03/12 (Théo) : l'admin la voit même mode admin éteint ; jamais un joueur
+    if (aujNum() < JX_POUR_TOUS && !(roleAdminServeur() && !vueJoueur())) return false;   // 03/12 (Théo) : l'admin la voit même mode admin éteint ; jamais un joueur
     return true;
   } catch (e) { return false; }
 }
@@ -1114,16 +1115,16 @@ if (typeof window.poserMJDOM === "function") { const f0 = window.poserMJDOM; win
 if (typeof window.poserTresorDOM === "function") { const f0 = window.poserTresorDOM; window.poserTresorDOM = function () { const r = f0.apply(this, arguments); try { if (jxActif() && jxMode() === "jeux") jxMajJouer(); } catch (e) { } return r; }; }   // 🗝️ les trésors sont arrivés : la carte de la fouille se met à jour
 /** 📊 (03/12, Théo) la carte « Bientôt dans l'appli », juste sous le calendrier (là où vivent la course au roi et les records) :
  *  posée dans le même dessin que le calendrier (rien ne saute) ; jamais dans la maquette de l'admin (il voit déjà tout) ;
- *  disparaît d'elle-même le jour où JX_ADMIN_SEUL passe à false (tout le monde a alors les vraies stats). Pas de date.
- *  🔒 (03/12, Théo) PAS ENCORE POUR LES JOUEURS : tant que JX_TEASER_TOUS vaut false, seul l'admin en « vue joueur » la voit (pour la valider telle qu'un joueur la verra) ;
- *  un joueur ne voit rien de changé. Pour la montrer à tous : JX_TEASER_TOUS = true. */
-const JX_TEASER_TOUS = false;
+ *  disparaît d'elle-même le jour où 🎮 Jeux s'ouvre à tous (JX_POUR_TOUS = 4/12/2026 : tout le monde a alors les vraies stats).
+ *  ✅ JX_TEASER_TOUS = true (Théo, 12/12/2026 : ouvert à tous). Elle n'annonce que « de nouvelles stats » (aucun nom de jeu, de monde ni de règle de 2027) et ne peut
+ *  plus s'afficher depuis le 4/12/2026 : elle ne sert qu'à revoir une date passée (date simulée de l'admin). */
+const JX_TEASER_TOUS = true;
 function jxTeaserPourMoi() { try { return JX_TEASER_TOUS || (roleAdminServeur() && vueJoueur()); } catch (e) { return false; } }
 const JX_TEASER ="📊 <b>Bientôt dans l'appli</b> : de nouvelles stats, avec la course au roi jour par jour, les courbes de vos records, votre temps de jeu… et qui est le plus acharné 🔥";
 function jxPoserTeaser() {
   try {
     const v = document.querySelector("#v-trophees"); if (!v) return;
-    const bl = v.querySelector(":scope > .av-bloc"), t = v.querySelector(":scope > .jx-teaser"), voir = JX_ADMIN_SEUL && !!bl && !jxActif() && jxTeaserPourMoi();
+    const bl = v.querySelector(":scope > .av-bloc"), t = v.querySelector(":scope > .jx-teaser"), voir = !!bl && !jxActif() && jxTeaserPourMoi();
     if (!voir) { if (t) t.remove(); return; }
     if (t && t.previousElementSibling === bl) return;
     if (t) t.remove();

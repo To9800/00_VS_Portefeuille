@@ -3,7 +3,7 @@
    1. aperçu admin (390 px, clair et sombre) : le bandeau du combat au-dessus des cases (les cases 21, 22, 23 restent), la case 24, le combat se
       joue (le héros suit le doigt, tire tout seul, dégâts), les phases arrivent, la fin résume ; le dénouement « tombé » et « debout » ; rien n'est
       envoyé ; rien ne déborde ; fluide (processeur ralenti ×4 : aucune image de plus de 50 ms en plein combat) ; 0 erreur JS ;
-   2. un joueur ne voit rien tant que FA_JOUEURS = false (ni fichier, ni requête « faillesFin »), même le 22/12/2027 ;
+   2. un joueur ne voit rien (ni fichier, ni requête « faillesFin ») : verrou refermé par le test le 22/12/2027, ou verrou ouvert à tous (Théo, 12/12/2026) avant le 1/12/2027 ;
    3. EN CONDITIONS RÉELLES DE JOUEUR (rôle « perso », FA_JOUEURS mis à vrai dans le test seulement), au téléphone (390 px) ET sur ordinateur
       (1366 × 768, souris et flèches) : rien avant le 21 ; le 21 le bandeau, on joue, le départ et les dégâts partent au serveur, la barre
       commune baisse ; le 23 la barre tombe ; le 24 plus de combat, la case 24 ouvre le dénouement (faille notée), la cérémonie UNE fois,
@@ -50,6 +50,8 @@ async function page(b, o) {
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
   p.on("request", r => { if (/failles/.test(r.url())) fichiers.push(r.url()); });
   await p.clock.install({ time: new Date(o.quand) });
+  // 12/12/2026 (Théo) : FA_JOUEURS est ouvert à tous dans le fichier ; o.faFerme : le test le referme (fichier servi réécrit)
+  if (o.faFerme) await p.route(/\/js\/34-failles-entree\.js/, async r => { const t = await (await r.fetch()).text(), a = "let FA_JOUEURS = true;"; if (!t.includes(a)) throw new Error("verrou introuvable"); r.fulfill({ contentType: "application/javascript", body: t.replace(a, "let FA_JOUEURS = false;") }); });
   await p.route("https://script.google.com/**", async r => { let c = {}; try { c = JSON.parse(r.request().postData() || "{}"); } catch (e) { } req.push(c);
     const json = x => r.fulfill({ contentType: "application/json", body: JSON.stringify(x) });
     if (o.serveur) { const x = o.serveur(c); if (x) return json(x); }
@@ -136,12 +138,13 @@ const sauter = (p, sec, garde) => p.evaluate(([sec, garde]) => { const S = docum
     ok(await p.evaluate(() => !localStorage.getItem("versus.fafCer") && !localStorage.getItem("versus.fafFile")), th + " · aperçu : rien n'est gardé (cérémonie, file d'envoi)");
     ok(!err.length, th + " · aperçu : 0 erreur JS", err); await ctx.close(); }
 
-  /* ---------- 2. un joueur ne voit rien (FA_JOUEURS = false) ---------- */
-  { const { ctx, p, err, req, fichiers } = await page(b, { quand: "2027-12-22T12:00:00", session: { role: "perso", nom: "Kévin" } });
+  /* ---------- 2. un joueur ne voit rien : verrou REFERMÉ par le test le 22/12/2027 ; 🗓️ verrou OUVERT à tous (le fichier tel quel, Théo 12/12/2026) mais AVANT LA DATE (12/12/2026, 30/11/2027) ---------- */
+  for (const [quand, faFerme] of [["2027-12-22T12:00:00", true], ["2026-12-12T12:00:00", false], ["2027-11-30T22:30:00", false]]) { const tag = "joueur, " + quand.slice(0, 10) + (faFerme ? " (FA_JOUEURS refermé)" : " (verrou ouvert, avant la date)");
+    const { ctx, p, err, req, fichiers } = await page(b, { quand, faFerme, session: { role: "perso", nom: "Kévin" } });
     await p.waitForTimeout(800);
-    ok(!fichiers.some(u => /33-failles-finale/.test(u)) && !req.some(c => c.action === "faillesFin"), "joueur, 22/12/2027 (FA_JOUEURS = false) : le fichier du combat n'est pas chargé, aucune requête « faillesFin »", fichiers);
-    ok(await p.evaluate(() => typeof fafOuvrirCombat !== "function" && !debloques("Kévin").has("casque.fracture")), "joueur : le combat n'existe pas dans sa page, aucun objet de décembre");
-    ok(!err.length, "joueur : 0 erreur JS", err); await ctx.close(); }
+    ok(!fichiers.some(u => /33-failles-finale/.test(u)) && !req.some(c => c.action === "faillesFin"), tag + " : le fichier du combat n'est pas chargé, aucune requête « faillesFin »", fichiers);
+    ok(await p.evaluate(f => FA_JOUEURS === !f && typeof fafOuvrirCombat !== "function" && !debloques("Kévin").has("casque.fracture") && !document.querySelector("[data-fpe]") && !/Fléau/.test(document.body.innerText), faFerme), tag + " : le combat n'existe pas dans sa page, aucun objet de décembre, rien sur le Fléau");
+    ok(!err.length, tag + " : 0 erreur JS", err); await ctx.close(); }
 
   /* ---------- 3. le vrai chemin, en joueur, au téléphone puis sur ordinateur ---------- */
   const vrai = async (quand, E, o) => { const jour = +quand.slice(0, 10).replace(/-/g, "");

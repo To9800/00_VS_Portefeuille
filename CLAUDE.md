@@ -9,7 +9,7 @@ Ne lire que la fiche de la partie du chantier en cours. Ancienne fiche et journa
 ## Règles de travail (communes)
 - Théo est **non technique** : Claude fait tout, en français simple, sans jargon.
 - Claude propose → Théo valide → Claude construit, teste, publie. Une idée **nouvelle** de Claude se propose avant d'être construite.
-- **Tout ce qui est visuel (Théo, 03/12/2026)** : écran, texte affiché, bouton, cosmétique, animation… Captures envoyées à Théo et **son OK avant toute mise en ligne pour les joueurs**. On peut d'abord publier pour l'admin seul pour qu'il le voie en vrai. Pas de surprise. Les corrections invisibles (serveur, calculs, fiabilité) se publient sans attendre.
+- **Mise en ligne : pour tout le monde, par défaut (Théo, 12/12/2026, remplace la règle « admin seul d'abord » du 03/12)** : tout ce qui est fini et testé se publie pour tout le monde, sans drapeau « admin seul ». Mais **rien ne s'affiche avant sa date** : chaque nouveauté liée au calendrier s'ouvre au bon jour pour les joueurs, et seul le mode admin (« Tout afficher », date simulée) permet de la voir en avance. Captures toujours envoyées à Théo (écran, texte, bouton, cosmétique, animation), sans attendre son OK pour publier ; il réagit après. Exceptions qui attendent Théo : une idée vraiment nouvelle de Claude (se propose avant d'être construite) et toute opération destructive sur un Google Sheet.
 - Une chose à la fois, étape par étape. Une version publiée par lot terminé (pas de rafale).
 - **Idées** : toute idée non finalisée va dans le fichier d'idées de sa partie (jamais dans les fiches). Ne le lire que si Théo le demande.
 - Pas de tâche programmée sans demande explicite de Théo, une seule à la fois.
@@ -30,7 +30,7 @@ Ne lire que la fiche de la partie du chantier en cours. Ancienne fiche et journa
 | Fichier | Partie |
 |---|---|
 | `index.html`, `css/versus.css`, `sw.js`, `manifest.webmanifest` | communs |
-| `version.js` (`app` + `date`) : **seul endroit à changer** à chaque mise en ligne (sert aussi au cache hors connexion). Version actuelle : **23.10** | commun |
+| `version.js` (`app` + `date`) : **seul endroit à changer** à chaque mise en ligne (sert aussi au cache hors connexion). Version actuelle : **23.12** | commun |
 | `js/1-base.js` … `js/8-eredor-demarrage.js`, `js/icones.js`, `js/sons.js`, `piste.js`, `img/cartes/` | jeu |
 | `js/mouchard.js` (chargé juste après `version.js`) : 🩺 le mouchard, envoie tout seul au serveur les erreurs, lenteurs d'animation et ouvertures lentes (jamais un montant) ; lu par l'admin dans Réglages › 🩺 Santé de l'appli ; test `outils-tests/tmouchard.js` | commun |
 | `js/memoire.js` (+ serveur `versus/Memoire.js`) : 🧠 la même mémoire sur tous les appareils d'un joueur (« vu une fois = vu partout », le dernier réglage changé gagne ; thème, couleur, aides, affichage de Moi ; jamais un montant, ni animations/vibrations) ; test `outils-tests/tmemoire.js` | commun |

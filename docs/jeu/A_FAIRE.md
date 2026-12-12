@@ -4,11 +4,11 @@ Ce fichier garde **par écrit** tout ce que Théo a demandé et validé dans la 
 Règle : chaque demande validée y est ajoutée tout de suite, avec sa date ; une fois construite, testée et publiée, on la coche ✅ avec la version, puis on la retire au ménage suivant.
 Ce n'est pas le fichier d'idées (`IDEES_JEU.md` = idées non validées).
 
-## ⚠️ À faire EN PREMIER mardi 15/12 (Théo, 12/12 : reporté à mardi pour garder du crédit), à publier AVANT le 17/12
+## ⚠️ À faire EN PREMIER lundi 14/12 à 22 h 05 (check-up avancé par Théo le 12/12), à publier AVANT le 17/12
 - 🔢 **Compte les rennes** (case du 17/12) en sans fin : 3 vies, de plus en plus dur, plus de « 5 manches » (Théo, 12/12 : « il faut pas que ça soit 5 manches »). Même moteur pour « Compte les héros » des Failles.
 - 🌌 **Suis l'aurore** (case du 18/12, même moteur que « Suis la faille ») : la boule d'énergie qui saute de temps en temps à corriger ; ajouter une poignée sous la boule pour la tenir avec le doigt sans la cacher (idée de Théo).
 
-## Prévu pour la répétition générale du mardi 15/12/2026, 4 h (tâche programmée)
+## Prévu pour la répétition générale du lundi 14/12/2026, 22 h 05 (tâche programmée)
 Le détail complet est dans la tâche programmée « Répétition générale Versus + Moi (15/12) ». En résumé :
 
 1. ⚡ **Fluidité, lenteurs, erreurs Google** (priorité 1) : ouvertures de 28-31 s (Devlin iPhone, Kévin, Clément), appels « data » 12 s et « demarrage » 17 s, 3D de Clément à 15 images/s, défilement qui saccade au bout d'un moment (une recharge règle tout → chercher ce qui s'accumule). Tout afficher tout de suite depuis l'appareil, le serveur met à jour derrière.
@@ -26,6 +26,11 @@ Le détail complet est dans la tâche programmée « Répétition générale Ver
 10. 🧤 Gant de l'infini (règle d'une saison à l'autre, livrée « Gant de l'infini » spectaculaire), 🚀 Fusée vérifiée par l'arbitre, 💰 Premier millionnaire grandiose (toute l'appli dorée pendant un jour, souvenirs pour les 2e à 5e), ⚖️ récompenses à la hauteur de la difficulté.
 11. 🎮 2028-2030 sans beaucoup de crédit (puzzle 2028, ajouts sur les cartes 2D, Avent ré-habillés) ; après 2030 : circuits tirés au hasard figé jusqu'en 2050, Avent ré-habillés, centré sur la Bourse.
 12. Artema : décalage d'une séance, si assez de points.
+13. 🧹 **Écrans plus compacts, demandé par Théo le 12/12 avec captures** (« il faut vraiment que tu n'oublies rien ») :
+   a. **Stand › carte « Fenêtre ouverte pour janvier 2027 »** : trop grande pour ce qu'elle apporte. La réduire à une ligne compacte du genre « 🃏 Cartes à poser jusqu'au 31/12 · révélation le 1er » ; retirer le bloc du circuit (déjà dans la carte « Le mois prochain » juste en dessous) pour qu'on voie tout de suite MES CARTES. Revoir tout le Stand dans ce sens.
+   b. **Trophées › Succès** : toucher le nom d'un joueur (Théo, Kévin, Devlin, Clément, Nicolas) dans le tableau « Succès réussis · dont en premier » doit afficher SES succès (filtrer la liste sur lui, nom bien visible, toucher à nouveau = tout le monde). Aujourd'hui il ne se passe rien.
+   c. **Phrases sur une seule ligne, partout** : ex. la ligne bleue « TOUR DE CHAUFFE · EN DIRECT · DÉCEMBRE 2026 » de la Course passe sur 2 lignes à 390 px → la raccourcir (ex. « EN DIRECT · DÉC. 2026 », le titre de la page dit déjà « Tour de chauffe »). Passer TOUT l'appli à 390 px : chaque titre, sous-titre ou petite explication qui passe sur 2-3 lignes alors qu'une version plus courte donne la même info → raccourcir.
+14. 🕹️ **Joystick et flèches déplaçables** dans la 3D (mode Visite, Théo, 12/12, capture) : un petit bouton de réglage dans l'interface 3D → mode « déplacer » où l'on fait glisser le joystick et les flèches ▲▼ **séparément** où l'on veut → « Valider » ; le réglage redevient une toute petite icône. Position gardée (et partagée entre appareils par la mémoire 🧠, par orientation portrait/paysage). Pas dans le mode photo ni les vues sans joystick. Passe AVANT le mode photo dans la liste.
 
 ## Fait le 12/12/2026
 - ✅ v23.11-23.12 : 🎬 mode cinéma de la course en plein écran, pour tous.

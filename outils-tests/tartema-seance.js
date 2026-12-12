@@ -4,20 +4,20 @@
    Lancer : python3 -m http.server 8771 &  puis  node outils-tests/tartema-decalage.js  (CAPTURES=dossier pour les images) */
 const { chromium } = require("playwright");
 const PORT = process.env.PORT || 8771;
-let CAS = "dec", QUAND = "2026-12-12", SANS_INI = false, GEN = null, SE11 = "";
+let CAS = "dec", QUAND = "2026-12-12", SANS_INI = false, GEN = null, SE11 = "", DOUBLE = false;
 const AR = () => ({ suivi: true, initial: 1305.12, actuel: 1268.31, date: "2026-12-11", histo: [["2026-12-04", 1305.12], ["2026-12-07", 1290], ["2026-12-10", 1299.39], ["2026-12-11", 1268.31]].concat(SE11 ? [SE11] : []) });
 const sup = [{ nom: "Fonds euros", investi: 20000, valeur: 20300 }, { nom: "Artema Décembre 2026", investi: 10000, valeur: 9790, pv: -210, pvPct: -0.021 }, { nom: "Total AV", investi: 30000, valeur: 30090 }];
 const moi = () => ({ ok: true, version: 13, genere: "2026-12-10T10:00:00", majTexte: "", versusLie: true, anomalies: "", rappel: "", marches: "",
   synthese: { valeur: 50000, apports: 48000, gain: 2000, gainPct: 0.04, epargne: 10000 }, indices: [],
   enveloppes: [{ nom: "PEA", type: "env", valeur: 20000, gain: 300, gainPct: 0.01, twr: 0.01 }, { nom: "Assurance-vie", type: "env", valeur: 30090, gain: 90, gainPct: 0.003, twr: 0.003 }],
   groupes: [], fiscalite: [], epargne: [{ nom: "Livret A", solde: 10000, taux: 0.017 }, { nom: "Total épargne", solde: 10000 }],
-  supports: sup, histoAV: { dates: [], ordres: GEN ? GEN.ordres : [["2026-08-19", "Achat", "ARTEMA", 10000], ["2026-08-31", "Relevé", "ARTEMA", 9990], ["2026-09-30", "Relevé", "ARTEMA", 10000], ["2026-12-07", "Relevé", "ARTEMA", 9800], ["2026-12-10", "Relevé", "ARTEMA", 9805], ["2026-12-11", "Relevé", "ARTEMA", 9900], ["2026-12-12", "Relevé", "ARTEMA", 9720]] }, immo: [], versus: null, frais: [], moisParMois: [], cibles: null, objectif: null,
+  supports: sup, histoAV: { dates: [], ordres: GEN ? GEN.ordres : [["2026-08-19", "Achat", "ARTEMA", 10000], ["2026-08-31", "Relevé", "ARTEMA", 9990], ["2026-09-30", "Relevé", "ARTEMA", 10000], ["2026-12-07", "Relevé", "ARTEMA", 9800], ["2026-12-10", "Relevé", "ARTEMA", 9805], ["2026-12-11", "Relevé", "ARTEMA", 9900], ["2026-12-12", "Relevé", "ARTEMA", 9720]].concat(DOUBLE ? [["2026-12-12", "Relevé", "ARTEMA", 9720]] : []) }, immo: [], versus: null, frais: [], moisParMois: [], cibles: null, objectif: null,
   parametres: { rappels: [
     { nom: "Artema : niveau initial de l'indice", derniere: "saisi", prochaine: "", statut: "✓ Fait" },
     { nom: "Artema : niveau actuel de l'indice", derniere: "2026-12-04", prochaine: "2027-12-01", statut: CAS === "dec" ? "⚠ À faire" : "✓ À jour" },
     { nom: "Relevé Quintessa (Artema) de fin de mois (Ordres)", derniere: "2026-12-04", prochaine: CAS === "dec" ? "2027-12-01" : "2027-01-01", statut: "⚠ À faire" }],
     taux: { livretA: 0.017, ldds: 0.017, lep: 0.025 }, fondsEuros: {}, artema: AR(), appart: null },
-  prets: null, alertes: [], perfLignes: null, historique: null, ref: { enveloppes: [{ nom: "AV Quintessa Banque Pop." }], actifs: [], journal: [] }, signal: null });
+  prets: null, alertes: [], perfLignes: null, historique: null, ref: { enveloppes: [{ nom: "AV Quintessa Banque Pop." }], actifs: [], journal: DOUBLE ? [1, 2].map(i => ({ date: "2026-12-12", enveloppe: "AV Quintessa Banque Pop.", type: "Relevé", actif: "ARTEMA", quantite: null, montant: 9720, frais: null, n: i })) : [] }, signal: null });
 const versus = { ok: true, genere: "2026-12-10T10:00:00", majTexte: "", enveloppes: ["Portefeuille"], personnes: [{ nom: "Théo", rows: [] }],
   marche: { indices: [], mois: [], resume: [], dateComparaison: null, tauxSansRisque: 0.03, libelleDepuis: "" }, marchesMoi: null, objectifs: [], journal: [], joursModif: 7,
   ecurie: {}, exclusifs: {}, cartes: {}, duels: {}, pronos: {}, votes: {}, rivaux: {}, etapes: {}, liaison: { active: false, personnes: [] }, lignes: {}, premierMillion: null,
@@ -68,6 +68,9 @@ const path = require("path"), DOSSIER = process.env.CAPTURES || "";
     ok(!r.rows.some(x => /^(07\/12|30\/09|31\/08)/.test(x)), theme + " · les points du 31/08, 30/09 et 07/12 sont masqués");
     ok(/1\s?268,31 séance 10\/12/.test(r.rows[1] || ""), theme + " · l'indice noté le 11/12 reste à la séance du 10/12 (" + (r.rows[1] || "") + ")");
     if (DOSSIER) { await p.evaluate(() => { const j = document.querySelector(".art-journal"); if (j) j.scrollIntoView({ block: "start" }); }); await p.waitForTimeout(300); await p.screenshot({ path: path.join(DOSSIER, "artema-points-" + theme + ".png") }); }
+    const dep = await p.evaluate(() => { const c = document.querySelector("#art-courbe .pt-dep"), pu = document.querySelector("#art-courbe path.pu"), pl = document.querySelector("#art-courbe path.pl"); return c ? { x: +c.getAttribute("cx"), pu: (pu || {}).getAttribute && pu.getAttribute("d").slice(0, 12), pl: (pl || {}).getAttribute && pl.getAttribute("d").slice(0, 12) } : null; });
+    ok(dep && dep.pu && dep.pl && dep.pu.startsWith("M" + dep.x.toFixed(1).replace(/\.0$/, "")) || (dep && dep.pu && dep.pu.indexOf(String(Math.round(dep.x))) > 0), theme + " · les deux courbes partent du point de départ du 4 déc. (" + JSON.stringify(dep) + ")");
+    if (DOSSIER) { await p.evaluate(() => { const c = document.querySelector("#art-courbe"); if (c) c.scrollIntoView({ block: "center" }); }); await p.waitForTimeout(300); await p.screenshot({ path: path.join(DOSSIER, "artema-courbe-" + theme + ".png") }); }
     // le formulaire, un samedi : la date proposée est la séance d'avant (11/12), on la corrige en 10/12 comme sur Natixis
     await p.evaluate(() => { const x = document.querySelector("[data-art-point]"); if (x) x.click(); }); await p.waitForSelector("#pa-seance", { timeout: 8000 }).catch(() => {});
     const f0 = await p.evaluate(() => ({ se: ($f = id => document.getElementById(id), $f("pa-seance") || {}).value, aide: (document.querySelector("#pa-niveau") || {}).parentNode ? document.querySelector("#pa-niveau").parentNode.innerText : "", lab: (document.querySelector('label[for="pa-seance"]') || {}).innerText || "" }));
@@ -91,6 +94,15 @@ const path = require("path"), DOSSIER = process.env.CAPTURES || "";
     await p.waitForTimeout(1200);
     const pa = posts.find(x => x.action === "artema");
     ok(pa && pa.seance === "2026-12-11" && pa.date === "2026-12-12" && Math.abs(pa.niveau - 1270.5) < 1e-6, theme + " · envoyé au fichier : niveau, jour de saisie ET date « au » (" + JSON.stringify(pa || null) + ")");
+    // 🔢 la « Quantité » exacte de la banque : ta ligne tombe pile au centime (part × quantité)
+    await p.evaluate(() => { window.Moi && document.querySelectorAll(".art-journal").forEach(d => d.open = true); const x = document.querySelector("[data-art-point]"); if (x) x.click(); }); await p.waitForSelector("#pa-parts", { timeout: 8000 }).catch(() => {});
+    await tape("pa-valeur", "97"); await tape("pa-parts", "150,12345");
+    const lg = await p.evaluate(() => (document.getElementById("pa-ligne") || {}).value || "");
+    ok(lg.replace(/\D/g, "") === "1456197", theme + " · 97 € × 150,12345 parts = ta ligne 14 561,97 € au centime (" + lg + ")");
+    if (DOSSIER) { await p.evaluate(() => { const f = document.querySelector("#pa-parts"); if (f) f.scrollIntoView({ block: "center" }); }); await p.waitForTimeout(200); await p.screenshot({ path: path.join(DOSSIER, "artema-parts-" + theme + ".png") }); }
+    const n0 = posts.length; await p.click("#pa-envoyer"); await p.waitForTimeout(400); if (await p.$("#pa-envoyer.arme")) await p.click("#pa-envoyer"); await p.waitForTimeout(1200);
+    const nv = posts.slice(n0), pq = nv.find(x => x.action === "artema" && x.quoi === "parts"), po = nv.find(x => x.action === "ordre");
+    ok(pq && Math.abs(pq.parts - 150.12345) < 1e-9 && po && Math.abs(po.ordres[0].montant - 14561.97) < 1e-6, theme + " · envoyé : la quantité, puis le relevé à 14 561,97 € (" + JSON.stringify([pq, po && po.ordres[0].montant]) + ")");
     ok(err.length === 0, theme + " · 0 erreur JS " + JSON.stringify(err));
     await ctx.close();
     // une date « au » enregistrée par le serveur (3e valeur) est bien utilisée
@@ -103,6 +115,20 @@ const path = require("path"), DOSSIER = process.env.CAPTURES || "";
     ok(/^12\/12.*1\s?270,5\d? séance 09\/12/.test(r2[0] || ""), theme + " · date « au » du fichier affichée sous l'indice (" + (r2[0] || "") + ")");
     ok(q.err.length === 0, theme + " · 0 erreur JS (date du fichier) " + JSON.stringify(q.err));
     await q.ctx.close();
+    // un relevé enregistré deux fois le même jour : alerte + « Garder un seul relevé » (supprime l'autre)
+    SE11 = ""; DOUBLE = true; const pd = [];
+    const z = await page(b, theme, pd);
+    await z.p.evaluate(() => { document.querySelectorAll('.revel').forEach(e => e.remove()); const t = document.querySelector('#v-moi [data-m-ong="patrimoine"]'); if (t) t.click(); }); await z.p.waitForTimeout(600);
+    await z.p.evaluate(() => { const a = document.querySelector('#v-moi [data-m-aller="artema"]'); if (a) a.click(); }); await z.p.waitForSelector(".art-doublon", { timeout: 10000 }).catch(() => {});
+    const al = await z.p.evaluate(() => (document.querySelector(".art-doublon") || {}).innerText || "");
+    ok(/12\/12\/2026/.test(al) && /2 fois/.test(al), theme + " · relevé en double : alerte claire (" + al.replace(/\n/g, " ") + ")");
+    if (DOSSIER) await z.p.screenshot({ path: path.join(DOSSIER, "artema-doublon-" + theme + ".png") });
+    await z.p.evaluate(() => { const b = document.querySelector("[data-art-doublon]"); if (b) { b.click(); b.disabled = false; b.click(); } }).catch(() => {});   // deux appuis pendant la suppression
+    await z.p.waitForTimeout(1200);
+    const sup = pd.filter(x => x.action === "supprimer");
+    ok(sup.length === 1 && sup[0].ordre.n === 2, theme + " · un seul des deux relevés supprimé, le plus ancien (même si on retouche le bouton) (" + JSON.stringify(sup.map(x => x.ordre.n)) + ")");
+    ok(z.err.length === 0, theme + " · 0 erreur JS (doublon) " + JSON.stringify(z.err));
+    await z.ctx.close(); DOUBLE = false;
   }
   await b.close();
   console.log(ko.length ? "\n❌ " + ko.length + " contrôle(s) NON" : "\nTout est OUI"); process.exit(ko.length ? 1 : 0);

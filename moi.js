@@ -3214,14 +3214,17 @@ function etatArtema() {
   // rendez-vous passé + niveau saisi ce jour-là (ou après) au moins au départ → Artema s'est probablement arrêté
   E.arrete = E.passe && ratio >= 1 && dAct && dAct >= E.passe.ev ? issueArtema(E, ratio, E.ech.indexOf(E.passe)) : null;
   // historique des niveaux saisis (serveur V-B : parametres.artema.histo) + la dernière saisie ; un point par jour
-  const h = {}; (Array.isArray(ar.histo) ? ar.histo : []).forEach(x => { const d = String((x || [])[0] || "").slice(0, 10), n = +(x || [])[1]; if (/^\d{4}-\d\d-\d\d$/.test(d) && n > 0) h[d] = n; });
-  if (dAct && act) h[dAct] = act;
+  // 12/12/2026 (Théo) : 3e valeur = la séance « au … » écrite par Natixis ; les points d'avant le 10/12 ne s'affichent plus (tout le monde part du même endroit)
+  const h = {}, hs = {}, cache = d => d < ART_POINTS_DES;   // tout le monde part du 10/12 (le départ reste la ligne « départ » de la courbe)
+  (Array.isArray(ar.histo) ? ar.histo : []).forEach(x => { const d = String((x || [])[0] || "").slice(0, 10), n = +(x || [])[1], se = String((x || [])[2] || "").slice(0, 10);
+    if (/^\d{4}-\d\d-\d\d$/.test(d) && n > 0 && !cache(d)) { h[d] = n; if (/^\d{4}-\d\d-\d\d$/.test(se) && se <= d) hs[d] = se; else delete hs[d]; } });
+  if (dAct && act && !cache(dAct)) h[dAct] = act;
   E.histo = Object.keys(h).sort().map(d => [d, h[d]]); E.histoServeur = Array.isArray(ar.histo);
   // v22.77 (Théo) : la valeur unitaire à chaque point (relevé ÷ parts ce jour-là), en % des 100 € de départ, pour la comparer à l'indice
-  const u = {}; E.relMont = {}; tous.filter(o => o[1] === "Relevé" && +o[3] > 0).forEach(o => { const d = String(o[0]).slice(0, 10), pa = partsA(d); if (pa > 0) { u[d] = +o[3] / pa / ARTEMA.nominal; E.relMont[d] = +o[3]; } });
+  const u = {}; E.relMont = {}; tous.filter(o => o[1] === "Relevé" && +o[3] > 0 && !cache(String(o[0]).slice(0, 10))).forEach(o => { const d = String(o[0]).slice(0, 10), pa = partsA(d); if (pa > 0) { u[d] = +o[3] / pa / ARTEMA.nominal; E.relMont[d] = +o[3]; } });
   E.unites = Object.keys(u).sort().map(d => [d, u[d]]);
   E.uDate = {}; E.unites.forEach(([d]) => { E.uDate[d] = valeurPartDu(d); });   // 11/12/2026 (Théo) : la séance que reflète chaque valeur d'une part
-  E.iDate = {}; E.histo.forEach(([d]) => { E.iDate[d] = valeurIdxDu(d); });       // … et chaque niveau de l'indice (Natixis affiche celui de la veille)
+  E.iDate = {}; E.histo.forEach(([d]) => { E.iDate[d] = hs[d] || valeurIdxDu(d); });       // … et chaque niveau de l'indice (Natixis affiche celui de la veille)
   return E;
 }
 /* 11/12/2026 (Théo : « je suis moins en négatif alors que l'indice a baissé ») : l'assureur publie la valeur d'une part SANS date
@@ -3230,6 +3233,9 @@ function etatArtema() {
    Précision de Théo (11/12) : la page Natixis affiche le niveau de l'indice « au » jour de bourse de la VEILLE. Chaque niveau saisi est donc
    rangé à la séance d'avant (sauf le départ du 4 déc., officiel), et la part ART_DECALAGE séance(s) plus tôt encore (retard de la part sur l'indice). */
 const ART_DECALAGE = 1, ART_RETARD_IDX = 1;
+/* 12/12/2026 (Théo) : on note désormais la date « au … » que Natixis écrit à côté du niveau (un samedi, ce n'est pas forcément la veille) ;
+   la règle « séance d'avant » ne sert plus qu'aux anciens niveaux sans date. Points d'avant le 10/12 masqués (relevés gardés dans le fichier). */
+const ART_POINTS_DES = "2026-12-10";
 function artDecalage() { return [0, 1, 2].includes(PREF.artDec) ? PREF.artDec : ART_DECALAGE; }   // le retard choisi d'un clic (🔍), sinon 1 séance
 function seanceAvant(d, n) {
   const x = new Date(d + "T12:00:00");
@@ -3243,7 +3249,7 @@ function valeurPartDu(d, k) { return seanceAvant(d, ART_RETARD_IDX + (k === unde
 const ART_VERIF = 10;
 let artJOuvert = false;   // « Mes points » reste ouvert quand on change le retard
 function verifDecalage(E) {
-  const idx = {}; (E.histo || []).forEach(([d, n]) => { idx[valeurIdxDu(d)] = n; });
+  const idx = {}; (E.histo || []).forEach(([d, n]) => { idx[(E.iDate || {})[d] || valeurIdxDu(d)] = n; });
   const nb = (E.unites || []).length; if (nb < ART_VERIF) return { reste: ART_VERIF - nb };
   const score = k => {
     const P = E.unites.map(([d, u]) => [u, idx[valeurPartDu(d, k)]]).filter(x => x[1] > 0 && x[0] > 0), a = [], b = [];
@@ -3449,7 +3455,7 @@ function journalArtema(E) {
       ' <span class="art-dec" role="group" aria-label="Retard de la part">' + [0, 1, 2].map(n => '<button type="button" data-art-dec="' + n + '" aria-pressed="' + (n === k) + '">' + n + " j" + (!V.flou && n === V.best ? " ✓" : "") + "</button>").join("") + "</span></p>";
   return '<details class="art-d art-journal"' + (artJOuvert ? " open" : "") + '><summary>📋 Mes points (' + L.length + ")</summary>" +
     '<table class="art-t art-jt"><tr><th>Saisi le</th><th>Indice¹</th><th>% départ</th><th>Une part¹</th><th>Ta ligne</th></tr>' + L.map(ligne).join("") + "</table>" +
-    '<p class="art-gris art-jaide">¹ Natixis affiche l\'indice de la veille : il est rangé à la séance d\'avant. La part, publiée sans date, ' + (k ? "a " + (k > 1 ? k + " séances" : "une séance") + " de retard en plus" : "est rangée à la même séance") + " : chacun est comparé à la bonne séance.</p>" + verif +
+    '<p class="art-gris art-jaide">¹ « séance » = le jour de bourse que représente le chiffre. L\'indice : la date « au … » écrite par Natixis. La part, publiée sans date par ta banque : ' + (k ? (k > 1 ? k + " séances" : "une séance") + " avant celle de l\'indice du jour de la saisie" : "la même séance que l\'indice") + ". Chacun est comparé à la bonne séance.</p>" + verif +
     (L.some(x => x.d >= lim) ? '<p class="art-gris art-jaide">✏️ = modifiable encore quelques jours (7 jours après la date), ensuite la ligne est figée.</p>' : "") +
     (L.length > 5 ? '<button type="button" class="lien" data-art-jtout>Tout voir (' + L.length + ") ›</button>" : "") +
     '<button type="button" class="lien art-jsaisir" data-art-point>＋ Saisir un Point Artema</button></details>';
@@ -9237,7 +9243,7 @@ function ouvrirPointArtema(k, dMod) {
   PA = { valeur: "", niveau: "", date: aujourdhuiISO(), arme: false, forcer: false, erreur: "", cle: k || "" };
   if (dMod) {   // v22.87 (Théo) : ✏️ dans 📋 Mes points : le point de cette date, déjà rempli ; on complète ou on corrige (la ligne est remplacée, pas doublée)
     const x = lignesJournalArtema(etatArtema()).find(l => l.d === dMod) || { d: dMod };
-    PA.date = dMod; PA.mod = { d: dMod, u: x.u || null, n: x.n || null, m: x.m || null };
+    PA.date = dMod; PA.mod = { d: dMod, u: x.u || null, n: x.n || null, m: x.m || null, id: x.id || null }; if (x.id) { PA.seance = x.id; PA.seanceMain = true; }
     PA.valeur = x.u ? saisieNombre(x.u, 2) : ""; PA.niveau = x.n ? saisieNombre(x.n, 2) : "";
     if (x.m) { const pt = etatArtema().partsA(dMod), calc = x.u && pt > 0 ? x.u * pt : null;   // v22.89 : total enregistré différent du calcul (déjà corrigé à la main) → on le montre tel quel
       if (!calc || Math.abs(x.m - calc) > .5) { PA.ligne = saisieNombre(x.m, 2); PA.ligneMain = true; } }
@@ -9258,11 +9264,12 @@ function rendrePA() {
   const d = $f("m-pa"); if (!d || !PA) return;
   const E = etatArtema(), env = envQuintessa(), linxea = rappelsFichier().some(x => cleRappel(x.nom) === "releve" && /Linxea/i.test(x.nom));
   const derV = E.releve && E.valeur && partPA(E) ? "Dernière fois : " + saisieNombre(partPA(E), 2) + " € la part le " + frDate(E.releve) + " (ta ligne " + eur(E.valeur) + ")" : E.releve && E.valeur ? "Dernier relevé : " + eur(E.valeur) + " le " + frDate(E.releve) : E.valeur ? "Valeur actuelle : " + eur(E.valeur) : "Aucun relevé saisi pour l'instant";
-  const derN = E.act ? "Dernière saisie : " + ptsIdx(E.act) + (E.dateAct ? " le " + frDate(E.dateAct) : "") : E.phase === "attente" || E.phase === "photo" ? "Le niveau de départ sera connu le 5 décembre" : "Aucun niveau saisi pour l'instant";
+  const sAct = E.dateAct ? (E.iDate || {})[E.dateAct] || valeurIdxDu(E.dateAct) : null;
+  const derN = E.act ? "Dernier niveau : " + ptsIdx(E.act) + (sAct ? " au " + frDate(sAct) + (E.dateAct !== sAct ? " (noté le " + frDate(E.dateAct) + ")" : "") : "") + ". Ne le renote que si la date « au … » de Natixis a changé." : E.phase === "attente" || E.phase === "photo" ? "Le niveau de départ sera connu le 5 décembre" : "Aucun niveau saisi pour l'instant";
   const inp = (id, lab, val, ph, aide) => '<div class="champ"><label for="' + id + '">' + lab + '</label><input id="' + id + '" type="text" inputmode="decimal" autocomplete="off" value="' + esc(val) + '" placeholder="' + esc(ph) + '"><span class="aide">' + aide + "</span></div>";
   d.innerHTML = '<div class="feuille moi m-feuille pa" role="dialog" aria-modal="true" aria-labelledby="pa-titre">' +
     '<h3 id="pa-titre">🎯 ' + (PA.mod ? "Modifier le point du " + esc(frDate(PA.mod.d)) : "Point Artema") + ' <button class="icon-btn" type="button" id="pa-fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></h3>' +
-    '<p class="pa-expl"><b>La valeur unitaire</b> (le prix d\'une part) se lit dans l\'appli de ta banque. Moi la multiplie par tes parts.' + (PA.annuel ? " <b>Le niveau de l\'indice</b> : c\'est le point annuel de décembre." : " Le niveau de l\'indice est facultatif.") + "</p>" +
+    '<p class="pa-expl"><b>La valeur unitaire</b> (le prix d\'une part) se lit dans l\'appli de ta banque. Moi la multiplie par tes parts.' + (PA.annuel ? " <b>Le niveau de l\'indice</b> : c\'est le point annuel de décembre." : " Le niveau de l\'indice est facultatif.") + " Avec le niveau, recopie aussi la date « au … » écrite par Natixis.</p>" +
     '<form id="pa-form" class="form" novalidate>' +
       // v22.89 (Théo) : à côté de la part, le total de ta ligne (calculé tout seul, corrigeable si la banque affiche autre chose)
       (env && ligneVisible() ? '<div class="rang pa-rang">' + inp("pa-valeur", "💶 Valeur d'une part (€)", PA.valeur, partPA(E) ? saisieNombre(partPA(E), 2) : "ex. 97,84", "") +
@@ -9271,6 +9278,7 @@ function rendrePA() {
         : env ? inp("pa-valeur", "💶 Valeur unitaire (€)", PA.valeur, partPA(E) ? saisieNombre(partPA(E), 2) : "ex. 97,84", esc(derV) + ". C'est la « valeur unitaire » de ta banque (le prix d'<b>une</b> part), pas le total ni le nombre de parts.") : "") +
       (PA.indice ? inp("pa-niveau", "📈 Niveau de l'indice (pts)" + (PA.annuel ? " · le point annuel" : " · facultatif"), PA.niveau, E.act ? saisieNombre(E.act, 2) : "ex. 1 234,56", esc(derN) + '<br><a class="lien pa-lien" href="' + ARTEMA.lien + '" target="_blank" rel="noopener">↗ Trouver le niveau de l\'indice sur le site de Natixis</a>')
         : '<p class="pa-pied"><button class="lien" type="button" id="pa-indice">＋ Ajouter le niveau de l\'indice (facultatif)</button></p>') +
+      (PA.indice ? '<div class="champ"><label for="pa-seance">📅 Niveau « au » (la date écrite par Natixis)</label><input id="pa-seance" type="date" value="' + esc(seancePA()) + '" max="' + esc(PA.date || aujourdhuiISO()) + '"><span class="aide">Sur la page de Natixis, à côté du niveau. Souvent la veille, mais pas toujours (week-end, retard).</span></div>' : "") +
       (PA.mod ? '<p class="pa-pied">Complète ou corrige : ce qui change remplace l\'ancienne valeur de ce jour-là.</p>'
         : '<div class="champ"><label for="pa-date">Date (aujourd\'hui, déjà remplie)</label><input id="pa-date" type="date" value="' + esc(PA.date) + '" max="' + aujourdhuiISO() + '"></div>') +
       '<div class="alertes" id="pa-alertes"></div><p class="phrase-ordre" id="pa-phrase" hidden></p>' +
@@ -9280,6 +9288,8 @@ function rendrePA() {
   $f("pa-fermer").addEventListener("click", fermerPointArtema);
   const lie = (id, k) => { const el = $f(id); if (el) el.addEventListener("input", () => { PA[k] = el.value; PA.arme = false; PA.forcer = false; PA.erreur = ""; majPA(); }); };
   lie("pa-valeur", "valeur"); lie("pa-niveau", "niveau"); lie("pa-date", "date");
+  if ($f("pa-seance")) $f("pa-seance").addEventListener("input", () => { PA.seance = $f("pa-seance").value; PA.seanceMain = true; PA.arme = false; PA.forcer = false; PA.erreur = ""; majPA(); });
+  if ($f("pa-date")) $f("pa-date").addEventListener("input", () => { const s2 = $f("pa-seance"); if (s2) { s2.max = PA.date || ""; if (!PA.seanceMain) s2.value = seancePA(); } });
   const majLigne = () => { const l = $f("pa-ligne"); if (l && PA && !PA.ligneMain) l.value = lignePA(); };
   ["pa-valeur", "pa-date"].forEach(id => { const el = $f(id); if (el) el.addEventListener("input", majLigne); });
   if ($f("pa-ligne")) $f("pa-ligne").addEventListener("input", () => { const el = $f("pa-ligne"); PA.ligne = el.value; PA.ligneMain = el.value.trim() !== ""; PA.arme = false; PA.forcer = false; PA.erreur = "";
@@ -9292,6 +9302,8 @@ function rendrePA() {
 }
 /** v22.89 : case « Ta ligne » d'abord pour l'admin seul (Théo la voit en vrai avant de l'ouvrir à tous) */
 function ligneVisible() { return true; }   // ouvert à tous (Théo, 10/12/2026)
+/** 12/12/2026 (Théo) : la date « au … » du niveau (proposée : la séance d'avant le jour de la saisie ; à corriger si Natixis écrit autre chose) */
+function seancePA() { if (PA.seanceMain) return PA.seance || ""; return /^\d{4}-\d\d-\d\d$/.test(PA.date || "") ? valeurIdxDu(PA.date) : ""; }
 /** v22.89 : le total de ta ligne affiché dans la case (ton chiffre s'il est corrigé, sinon part × parts) */
 function lignePA() {
   if (PA.ligneMain) return PA.ligne || "";
@@ -9326,9 +9338,19 @@ function analysePA() {
       out.total = Math.round(m * 100) / 100; out.corrige = true;
     }
   }
+  if (n !== null) out.seance = seancePA();
+  const dejaSe = n !== null && out.seance ? (E.histo || []).find(([d]) => ((E.iDate || {})[d] || d) === out.seance && d !== PA.date) : null;
+  if (n !== null && !isNaN(n) && n > 0) {
+    const se = out.seance;
+    if (!/^\d{4}-\d\d-\d\d$/.test(se || "")) { out.bloque = true; out.msg.push(["err", "Recopie la date « au … » écrite par Natixis à côté du niveau."]); }
+    else if (/^\d{4}-\d\d-\d\d$/.test(PA.date || "") && se > PA.date) { out.bloque = true; out.msg.push(["err", "La date « au … » de l'indice ne peut pas être après le jour de la saisie."]); }
+    else if (!(new Date(se + "T12:00:00").getDay() % 6) || ferie(se, "paris")) out.msg.push(["warn", "Pas de bourse le " + frDate(se) + " (week-end ou férié) : c'est bien la date écrite par Natixis ?"]);
+    else if (/^\d{4}-\d\d-\d\d$/.test(PA.date || "") && jours(se, PA.date) > 10) out.msg.push(["warn", "Niveau au " + frDate(se) + ", plus de 10 jours avant la saisie : c'est bien la bonne date ?"]);
+  }
   if (n !== null) {
     if (isNaN(n) || n <= 0) { out.bloque = true; out.msg.push(["err", "Niveau illisible : écris le cours de l'indice (ex. 1 234,56)."]); }
     else if (PA.mod && PA.mod.n && Math.abs(n - PA.mod.n) < .005) { /* v22.87 : modification, niveau inchangé : rien à signaler */ }
+    else if (dejaSe) out.msg.push(["warn", "Tu as déjà le niveau au " + frDate(out.seance) + " (" + ptsIdx(dejaSe[1]) + ", noté le " + frDate(dejaSe[0]) + ") : inutile de le renoter tant que Natixis affiche la même date."]);
     else if (E.act && Math.abs(n - E.act) < 1e-9) out.msg.push(["warn", "Niveau identique à ta dernière saisie (" + ptsIdx(E.act) + ") : c'est bien le cours du jour ?"]);
     else if (E.act && Math.abs(n / E.act - 1) > .3) out.msg.push(["warn", "Plus de 30 % d'écart avec ta dernière saisie (" + ptsIdx(E.act) + ") : faute de frappe ?"]);
     else if (!E.act && E.ini && (n < E.ini / 3 || n > E.ini * 3)) out.msg.push(["warn", "Niveau très loin du départ (" + ptsIdx(E.ini) + ") : faute de frappe ?"]);
@@ -9353,7 +9375,7 @@ function majPA() {
   if (!a.bloque) {
     if (a.ligneSeule) quoi.push("ta ligne à <b>" + nf(2, 2).format(a.total) + NB + "€</b> (ton chiffre)");
     else if (a.v !== null) quoi.push("la part à <b>" + nf(2, 2).format(a.v) + NB + "€</b> (ta ligne " + (a.corrige ? "= <b>" + nf(2, 2).format(a.total) + NB + "€</b>, ton chiffre)" : "≈ <b>" + nf(0, 0).format(a.total) + NB + "€</b> pour " + nf(2, 2).format(a.parts) + " parts)"));
-    if (a.n !== null) quoi.push("le niveau <b>" + ptsIdx(a.n) + "</b>");
+    if (a.n !== null) quoi.push("le niveau <b>" + ptsIdx(a.n) + "</b>" + (a.seance ? " au <b>" + frDate(a.seance) + "</b> (date de Natixis)" : ""));
   }
   ph.innerHTML = quoi.length ? "📝 Tu enregistres " + quoi.join(" et ") + ", au <b>" + frDate(PA.date) + "</b>." : ""; ph.hidden = !quoi.length;
   btn.disabled = a.bloque;
@@ -9367,7 +9389,7 @@ async function envoyerPA() {
   const a = Object.assign({}, analysePA()); if (a.bloque) return;
   if (PA.mod) {   // v22.87 : en modification, on n'envoie que ce qui change
     if (a.v !== null && (PA.mod.m ? Math.abs(a.total - PA.mod.m) < .005 : PA.mod.u && Math.abs(a.v - PA.mod.u) < .005)) a.v = null;   // v22.89 : c'est le total de la ligne qui compte (part ou ligne corrigée)
-    if (a.n !== null && PA.mod.n && Math.abs(a.n - PA.mod.n) < .005) a.n = null;
+    if (a.n !== null && PA.mod.n && Math.abs(a.n - PA.mod.n) < .005 && (a.seance || "") === (PA.mod.id || "")) a.n = null;
     if (a.v === null && a.n === null) { fermerPointArtema(); toast("Rien n'a changé."); return; }
   }
   if ((a.avert || PA.forcer) && !PA.arme) { PA.arme = true; majPA(); $f("pa-envoyer").focus(); return; }
@@ -9393,14 +9415,14 @@ async function envoyerPA() {
     else { PA.erreur = (PA.efface ? "L'ancienne valeur a été effacée mais la nouvelle n'est pas encore enregistrée (" + (rep.message || "erreur inattendue") + ") : touche Enregistrer pour la renvoyer." : "Valeur non enregistrée : " + (rep.message || "erreur inattendue.")); PA.arme = false; majPA(); return; }
   }
   if (a.n !== null) {
-    const rep = await posterFichier({ action: "artema", quoi: "actuel", niveau: a.n, date });
+    const rep = await posterFichier({ action: "artema", quoi: "actuel", niveau: a.n, date, seance: a.seance || undefined });
     if (rep.erreur === "simulation") { if (PA) { PA.erreur = rep.message; PA.arme = false; majPA(); } return; }
     if (rep.erreur === "cle") { cleRefusee(rep.message); fermerPointArtema(); toast("Clé refusée par ton fichier."); if (vueMoi()) rendre(); return; }
     if (rep.ok) {
       faits.push("artemaActuel");
       const ar = (M.parametres = M.parametres || {}).artema = Object.assign({}, (M.parametres || {}).artema);
       if (!ar.date || date >= String(ar.date).slice(0, 10)) { ar.actuel = a.n; ar.date = date; }   // v22.87 : corriger un point plus ancien ne remplace pas le niveau actuel
-      if (Array.isArray(ar.histo)) ar.histo = ar.histo.filter(x => String(x[0]).slice(0, 10) !== date).concat([[date, a.n]]);
+      if (Array.isArray(ar.histo)) ar.histo = ar.histo.filter(x => String(x[0]).slice(0, 10) !== date).concat([a.seance ? [date, a.n, a.seance] : [date, a.n]]);
     } else {
       if (PA) { PA.erreur = (faits.length ? "Valeur enregistrée. " : "") + "Niveau non enregistré : " + (rep.message || "erreur inattendue."); PA.arme = false; PA.niveau = String(PA.niveau); rendrePA(); }
       marquerFaits(faits); signalerCloche(); if (faits.length) charger(true);

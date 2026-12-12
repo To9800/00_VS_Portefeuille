@@ -21,21 +21,26 @@ function vsTrMoteur_() {
   const PAS = 1 / 60, VIES = 3, U = 16, LARG = 360 * U, SEG = 240 * U, VUE = 900 * U, DERRIERE = 320 * U;
   const ILE0 = 520 * U, ILE = 760 * U, FIXE = 3, ITHAQUE = 20;
   const LAT = 5 * U, AMORTI = 4, INVUL = 90, GAP = 300 * U, ORAGE = 70;   // le bateau va de côté à 5 px par pas au plus ; 1,5 s sans choc après un choc ; la tempête à 70 % de la vitesse voile haute
-  /* après Ithaque, la mer s'emballe (09/12/2026, « trop facile ») : AP = la vitesse gagnée à chaque île (en 1/32 px par pas), DEMI_MIN = le chenal le plus étroit (demi-largeur, px),
-     CY_MIN = l'écart le plus court entre deux rochers du Cyclope (pas) ; ORAGE_BAS = la vitesse de la tempête quand la voile est basse (% de la voile haute) */
-  const AP = 3, DEMI_MIN = 40, CY_MIN = 70, ORAGE_BAS = 85;
+  /* après Ithaque, la mer s'emballe (09/12/2026, « trop facile », renforcé le 12/12/2026, « pas de montée en puissance ») : AP = la vitesse gagnée à chaque île
+     (en 1/32 px par pas), DEMI_MIN = le chenal le plus étroit (demi-largeur, px), CY_MIN = l'écart le plus court entre deux rochers du Cyclope enragé (pas) ;
+     ORAGE_BAS = la vitesse de la tempête quand la voile est basse (% de la voile haute ; +8 et +7 points quand Poséidon gronde) */
+  const AP = 4, DEMI_MIN = 34, CY_MIN = 54, ORAGE_BAS = 85;
   const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   /* les gestes : 0 = doigt levé (voile basse) ; 1 à 73 = doigt posé (voile haute), le bateau vise x = (g − 1) × 5 px ; 74 = fin de la partie (rien) */
   const G_LEVE = 0, G_FIN = 74;
   /* le bateau : deux cercles (la proue, la poupe), un peu plus petits que le dessin */
   const PROUE = [12 * U, 8 * U], POUPE = [-10 * U, 9 * U];
   /* les nouveautés, île après île (k = îles déjà passées) : la tempête après la 2e, Charybde (tourbillons) après la 3e, les sirènes après la 5e,
-     les coups de vent d'Éole après la 7e, le cyclope après la 9e, le détroit (tout se mélange, et plus souvent) après la 12e ;
-     après Ithaque (la 20e), la mer s'emballe : +5,6 px/s à chaque île (au lieu de +2), le chenal libre rétrécit (de 88 à 80 px de large, 1 px de moins
-     de chaque côté toutes les 1,5 île), le Cyclope tire de plus en plus souvent (un rocher toutes les 1,2 à 2,2 s), plus aucune épave.
-     Réglage (09/12/2026, retour de Théo « trop facile ») avec les pilotes automatiques : un très bon joueur coule en général entre la 25e et la 40e île. */
+     les coups de vent d'Éole après la 7e, le cyclope après la 9e, le détroit (tout se mélange : Sirènes deux îles sur trois, Éole la troisième) après la 12e ;
+     la mer accélère de la 15e à Ithaque (+9 px/s par île) et le chenal commence à se serrer ; plus d'épave après la 11e ;
+     après Ithaque (la 20e), la mer s'emballe : +7,5 px/s à chaque île, le chenal libre rétrécit d'1 px de chaque côté par île (84 px à Ithaque, 68 au plus étroit),
+     le Cyclope tire de plus en plus souvent ; puis un danger se renforce toutes les 5 îles (K_EOLE2…K_ORAGE2).
+     Réglage (12/12/2026, retour de Théo « pas de montée en puissance ») avec les pilotes automatiques : un joueur moyen coule vers la 16e-18e île, un très bon vers la 26e-28e. */
   const K_ORAGE = 2, K_TOURB = 3, K_SIRENE = 5, K_VENT = 7, K_CYCLO = 9, K_DETROIT = 12;
-  const R_TOURB = 96 * U, C_TOURB = 20 * U, P_TOURB = 7 * U;          // le tourbillon : attire à 96 px, son cœur (20 px) fait chavirer
+  /* après Ithaque, un danger se renforce toutes les 5 îles (12/12/2026, Théo : « pas de montée en puissance ») : Éole déchaîné (25e), le Cyclope enragé (30e),
+     Charybde déchaînée (35e), Poséidon qui gronde (40e), puis « la mer s'emballe encore » toutes les 5 îles */
+  const K_EOLE2 = 25, K_CYCLO2 = 30, K_CHARYBDE2 = 35, K_ORAGE2 = 40, CAP = 5;
+  const R_TOURB = 96 * U, C_TOURB = 20 * U, P_TOURB = 7 * U, P_TOURB2 = 9 * U;          // le tourbillon : attire à 96 px, son cœur (20 px) fait chavirer
   const tr = x => Math.trunc(x);
   const de = (L, k) => L[Math.min(k, L.length - 1)];
   function racine(n) { if (n < 2) return n; let x = n, y = Math.floor((x + 1) / 2); while (y < x) { x = y; y = Math.floor((x + Math.floor(n / x)) / 2); } return x; }
@@ -46,17 +51,18 @@ function vsTrMoteur_() {
     if (S.g === null) { S.g = semer('local'); S.sansGraine = 1; }
     let a = S.g = (S.g + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return (t ^ (t >>> 14)) >>> 0; }
   const alea = (S, n) => n <= 1 ? 0 : tirer(S) % n;
-  /** la vitesse voile haute après k îles (1/16 px par pas) : 150 px/s au départ, +7 px/s par île jusqu'à la 15e, +2 px/s jusqu'à Ithaque (20e),
-   *  puis la mer s'emballe : +5,6 px/s par île (AP = 3), sans fin */
-  const vHaut = k => 40 + tr(Math.min(k, 15) * 28 / 15) + tr(Math.max(0, Math.min(k, ITHAQUE) - 15) * 8 / 15) + tr(Math.max(0, k - ITHAQUE) * AP / 2);
+  /** la vitesse voile haute après k îles (1/16 px par pas) : 150 px/s au départ, +7 px/s par île jusqu'à la 15e, +9 px/s jusqu'à Ithaque (20e, 300 px/s),
+   *  puis la mer s'emballe : +7,5 px/s par île (AP = 4), sans fin */
+  const vHaut = k => 40 + tr(Math.min(k, 15) * 28 / 15) + tr(Math.max(0, Math.min(k, ITHAQUE) - 15) * 14 / 5) + tr(Math.max(0, k - ITHAQUE) * AP / 2);
   const vBas = k => tr(vHaut(k) * 40 / 100);
-  const vOrage = k => tr(vHaut(k) * ORAGE / 100);
+  const vOrage = k => tr(vHaut(k) * (k >= K_ORAGE2 ? ORAGE + 8 : ORAGE) / 100);
+  const vOrageBas = k => tr(vHaut(k) * (k >= K_ORAGE2 ? ORAGE_BAS + 7 : ORAGE_BAS) / 100);
   /** l'île n (1 = la première) : sa hauteur dans la mer */
   const ileY = n => ILE0 + (n - 1) * ILE;
   /** les îles passées à la hauteur y */
   const ilesA = y => y < ILE0 ? 0 : 1 + Math.floor((y - ILE0) / ILE);
   /** la demi-largeur du chenal toujours libre, et l'écart de cap entre deux tronçons (240 px) */
-  const demi = k => (k <= ITHAQUE ? Math.max(44, 88 - 6 * k) : Math.max(DEMI_MIN, 44 - tr((k - ITHAQUE) * 2 / 3))) * U;
+  const demi = k => (k <= ITHAQUE ? Math.max(44 - tr(Math.max(0, k - 15) / 2), 88 - 6 * k) : Math.max(DEMI_MIN, 42 - (k - ITHAQUE))) * U;
   function nouvelle(o) {
     o = o || {};
     const S = { t: 0, g: o.graine === undefined || o.graine === null ? null : semer(o.graine), g0: semer('traversee'), fixe: 0, sansGraine: 0,
@@ -76,13 +82,13 @@ function vsTrMoteur_() {
     const P = S.plans[n] = { n: n, cote: 0, sir: null, vents: [], planche: 0 };
     const y = ileY(n), cx = chenal(S, y);
     P.cote = cx < 180 * U ? 1 : -1;                                              // l'île se montre du côté où le chenal n'est pas
-    if (n >= K_SIRENE && (n % 2 === 1 || n >= K_DETROIT)) {                     // 🎶 les sirènes (une île sur deux, puis à chaque île dans le détroit)
+    if (n >= K_SIRENE && (n >= K_EOLE2 || n < K_DETROIT ? n % 2 === 1 : n % 3 !== 0)) {   // 🎶 les sirènes : une île sur deux, deux sur trois dans le détroit, une sur deux après la 25e
       const y0 = y + 300 * U; P.sir = { y0: y0, y1: y0 + (440 + Math.min(240, 20 * (n - K_SIRENE))) * U, cote: -P.cote, f: Math.min(34, 24 + (n - K_SIRENE)) }; }
     if (n >= K_VENT) {                                                          // 💨 Éole : un coup de vent par île (deux dans le détroit), jamais dans les sirènes
-      const nb = n >= K_DETROIT ? 2 : 1;
+      const nb = 1;
       for (let k = 0; k < nb; k++) { let yv = y + (160 + alea(S, 520)) * U + k * 380 * U; if (P.sir && yv + 400 * U > P.sir.y0 && yv < P.sir.y1 + 100 * U) yv = P.sir.y1 + 120 * U;
-        if (yv < y + ILE - 200 * U) P.vents.push({ y: yv, dir: alea(S, 2) ? 1 : -1, f: Math.min(40, 30 + (n - K_VENT)), fait: 0 }); } }
-    if (n >= 6 && n % 5 === 1 && n < ITHAQUE && S.vies < VIES) P.planche = 1;   // 🪵 une épave (une coque à réparer) toutes les 5 îles, si on a perdu une vie ; aucune après Ithaque
+        if (yv < y + ILE - 200 * U) P.vents.push({ y: yv, dir: alea(S, 2) ? 1 : -1, f: n >= K_EOLE2 ? 50 : Math.min(40, 30 + (n - K_VENT)), long: n >= K_EOLE2 ? 100 : 75, fait: 0 }); } }
+    if (n >= 6 && n % 5 === 1 && n < 15 && S.vies < VIES) P.planche = 1;   // 🪵 une épave (une coque à réparer) après les îles 6 et 11, si on a perdu une vie ; aucune ensuite
     return P;
   }
   /** les sirènes et les vents de la hauteur y */
@@ -109,16 +115,17 @@ function vsTrMoteur_() {
       S.cor.push({ y: y1, x: cx, w: w });
       // 🌀 Charybde : un tourbillon, à côté du chenal (jamais dans les sirènes ni sur un coup de vent)
       const P = S.plans[k], venteux = P && P.vents.some(v => v.y < y1 + 200 * U && v.y + 700 * U > y0);
-      if (k >= K_TOURB && !sir && !venteux && y0 - S.derTourb >= 480 * U && alea(S, 100) < (k >= K_DETROIT ? 55 : 40)) {
+      const fou = k >= K_CHARYBDE2;
+      if (k >= K_TOURB && !sir && !venteux && y0 - S.derTourb >= (fou ? 360 : 480) * U && alea(S, 100) < (fou ? 80 : k >= K_DETROIT ? 55 : 40)) {
         const ty = y0 + (60 + alea(S, 120)) * U, c = chenal(S, ty), cote = c < 180 * U ? 1 : -1, tx = c + cote * (w + 30 * U + alea(S, 24) * U);
-        if (tx > 40 * U && tx < 320 * U) { S.ob.push({ k: 'tourb', x: tx, y: ty, r: C_TOURB }); S.derTourb = y0; } }
+        if (tx > 40 * U && tx < 320 * U) { S.ob.push({ k: 'tourb', x: tx, y: ty, r: C_TOURB, p: fou ? P_TOURB2 : P_TOURB }); S.derTourb = y0; } }
       // les écueils, hors du chenal
       let nb = Math.min(8, 1 + tr(k * 2 / 3)) + alea(S, 2); if (sir) nb = Math.max(1, nb - 2);
       if (y0 < 300 * U) nb = 0;
       for (let q = 0; q < nb; q++) for (let essai = 0; essai < 10; essai++) {
         const ry = y0 + alea(S, 240) * U, r = (12 + alea(S, 8 + Math.min(12, k))) * U, bord = alea(S, 10) < 6;   // 6 sur 10 bordent le chenal (les brisants), les autres au large
         const rx = bord ? chenal(S, ry) + (alea(S, 2) ? 1 : -1) * (w + r + (6 + alea(S, 26)) * U) : alea(S, 360) * U;
-        if (Math.abs(rx - chenal(S, ry)) < w + r + 4 * U) continue;
+        if ([0, -20, 20].some(e => Math.abs(rx - chenal(S, ry + e * U)) < w + r + 4 * U)) continue;   // loin du chenal, même là où il tourne (la longueur de la galère)
         if (S.ob.some(o => { const dx = o.x - rx, dy = o.y - ry, m = o.r + r + (o.k === 'tourb' ? 40 * U : 10 * U); return dx * dx + dy * dy < m * m; })) continue;
         S.ob.push({ k: 'roc', x: rx, y: ry, r: r }); break; }
       // 🪵 l'épave : au milieu du chenal, au milieu de l'île
@@ -148,11 +155,16 @@ function vsTrMoteur_() {
   function derive(S) {
     let d = 0;
     for (const o of S.ob) if (o.k === 'tourb') { const dx = o.x - S.x, dy = o.y - S.y; if (Math.abs(dy) > R_TOURB || Math.abs(dx) > R_TOURB) continue;
-      const r = racine(dx * dx + dy * dy); if (r < R_TOURB && r > 0) d += tr(tr(P_TOURB * (R_TOURB - r) / R_TOURB) * dx / r); }
+      const r = racine(dx * dx + dy * dy); if (r < R_TOURB && r > 0) d += tr(tr(o.p * (R_TOURB - r) / R_TOURB) * dx / r); }
     const s = sirA(S, S.y); if (s && S.y >= s.y0 && S.y <= s.y1) d += s.cote * s.f;
     if (S.vent && S.t >= S.vent.t0 && S.t < S.vent.t1) d += S.vent.dir * S.vent.f;
     return d;
   }
+  /** l'attente avant le prochain rocher du Cyclope (pas) : de 3,5 s à 2,3 s jusqu'à Ithaque, puis de plus en plus vite ; enragé après la 30e île (1,2 s à 0,9 s, plus 0 à 0,5 s) */
+  function cyAttente(S) { const k = S.iles;
+    if (k >= K_CYCLO2) return Math.max(CY_MIN, 70 - 2 * (k - K_CYCLO2)) + alea(S, 30);
+    if (k > ITHAQUE) return Math.max(80, 126 - 5 * (k - ITHAQUE)) + alea(S, 60);
+    return Math.max(110, (k >= K_DETROIT ? 170 : 210) - 4 * (k - K_CYCLO)) + alea(S, 60); }
   /** un pas de temps (1/60 s) ; g = le geste de ce pas (−1 : aucun) */
   function pas(S, g) {
     if (S.fin) return;
@@ -167,21 +179,22 @@ function vsTrMoteur_() {
     // les îles passées
     while (S.y >= ileY(S.iles + 1)) { S.iles++; S.ev.push('ile:' + S.iles);
       if (S.iles === K_ORAGE) { S.orage = 1; S.ys = S.y - GAP; S.ev.push('nouveau:orage'); }
-      const nv = S.iles === K_TOURB ? 'tourb' : S.iles === K_SIRENE ? 'sirene' : S.iles === K_VENT ? 'vent' : S.iles === K_CYCLO ? 'cyclope' : S.iles === K_DETROIT ? 'detroit' : ''; if (nv) S.ev.push('nouveau:' + nv);
+      const nv = S.iles === K_TOURB ? 'tourb' : S.iles === K_SIRENE ? 'sirene' : S.iles === K_VENT ? 'vent' : S.iles === K_CYCLO ? 'cyclope' : S.iles === K_DETROIT ? 'detroit' : S.iles === K_EOLE2 ? 'eole2' : S.iles === K_CYCLO2 ? 'cyclope2'
+        : S.iles === K_CHARYBDE2 ? 'charybde2' : S.iles === K_ORAGE2 ? 'orage2' : S.iles > K_ORAGE2 && S.iles % CAP === 0 ? 'vague' : ''; if (nv) S.ev.push('nouveau:' + nv);
       if (S.iles === K_CYCLO) S.cyT = S.t + 90;
       if (S.iles === ITHAQUE) S.ev.push('ithaque'); }
     // 💨 les coups de vent : annoncés 0,75 s avant, ils poussent 1,25 s
     const P = S.plans[S.iles];
-    if (P) for (const v of P.vents) if (!v.fait && S.y >= v.y) { v.fait = 1; S.vent = { t0: S.t + 45, t1: S.t + 120, dir: v.dir, f: v.f }; S.ev.push('vent:' + v.dir); }
+    if (P) for (const v of P.vents) if (!v.fait && S.y >= v.y) { v.fait = 1; S.vent = { t0: S.t + 45, t1: S.t + 45 + v.long, dir: v.dir, f: v.f }; S.ev.push('vent:' + v.dir); }
     if (S.vent && S.t === S.vent.t0) S.ev.push('souffle'); if (S.vent && S.t >= S.vent.t1) S.vent = null;
     // 👁️ le cyclope lance un rocher là où le bateau sera dans 1,1 s s'il garde son cap ; son ombre grandit, puis il tombe
     if (S.iles >= K_CYCLO && S.cyT && S.t >= S.cyT) { const T = 66, a = (alea(S, 41) - 20) * U;
       S.tirs.push({ x: Math.max(20 * U, Math.min(340 * U, S.x + a)), y: S.y + S.v * T + 12 * U, t0: S.t, t1: S.t + T, r: 16 * U, cote: S.x < 180 * U ? 1 : -1 });
-      S.cyT = S.t + Math.max(S.iles > ITHAQUE ? Math.max(CY_MIN, 110 - 3 * (S.iles - ITHAQUE)) : 110, (S.iles >= K_DETROIT ? 170 : 210) - 4 * (S.iles - K_CYCLO)) + alea(S, 60); S.ev.push('tir'); }
+      S.cyT = S.t + cyAttente(S); S.ev.push('tir'); }
     for (let i = S.tirs.length - 1; i >= 0; i--) { const q = S.tirs[i]; if (S.t < q.t1) continue; S.tirs.splice(i, 1);
       if (touche(S, q)) choc(S, 'cyclope'); else { S.esquives++; S.ev.push('plouf:' + tr(q.x / U) + ':' + tr(q.y / U)); } if (S.fin) return; }
     // ⛈️ la tempête de Poséidon suit le bateau (à 70 % de sa vitesse voile haute, 85 % quand la voile est basse : traîner se paie) ; elle le rattrape : −1 vie, et elle recule un peu
-    if (S.orage) { S.ys = Math.max(S.ys + (S.doigt ? vOrage(k) : tr(vHaut(k) * ORAGE_BAS / 100)), S.y - GAP);
+    if (S.orage) { S.ys = Math.max(S.ys + (S.doigt ? vOrage(k) : vOrageBas(k)), S.y - GAP);
       if (S.ys >= S.y - 20 * U) { choc(S, 'tempete', 1); S.tempetes++; S.ys = S.y - tr(GAP * 55 / 100); if (S.fin) return; } }
     // les chocs : écueils, îles, rocher des sirènes, cœur du tourbillon ; l'épave répare la coque
     for (let i = 0; i < S.ob.length; i++) { const o = S.ob[i];
@@ -214,7 +227,7 @@ function vsTrMoteur_() {
   }
   function bilan(S) { return { pts: S.iles, iles: S.iles, vies: S.vies, fin: S.fin, pas: S.t, duree: S.t * PAS, chocs: S.chocs, tempetes: S.tempetes, planches: S.planches, esquives: S.esquives, sansGraine: S.sansGraine }; }
   return { PAS, VIES, U, LARG, SEG, ILE0, ILE, FIXE, ITHAQUE, LAT, AMORTI, GAP, G_LEVE, G_FIN, PROUE, POUPE, R_TOURB, C_TOURB, P_TOURB,
-    K_ORAGE, K_TOURB, K_SIRENE, K_VENT, K_CYCLO, K_DETROIT,
+    K_ORAGE, K_TOURB, K_SIRENE, K_VENT, K_CYCLO, K_DETROIT, K_EOLE2, K_CYCLO2, K_CHARYBDE2, K_ORAGE2, CAP, CY_MIN, P_TOURB2,
     nouvelle, pas, geste, rejouer, bilan, coder, lire, coderGestes, lireGestes, semer, chenal, ileY, ilesA, vHaut, vBas, vOrage, demi, sirA, derive, touche, racine };
 }
 /* MOTEUR-TRAVERSEE>> */
@@ -241,7 +254,14 @@ function vsTrMoteur_() {
     sirene: ["🎶 Le chant des Sirènes", "Il tire la galère vers leur rocher : tiens bon de l'autre côté"],
     vent: ["💨 Éole souffle", "La flèche annonce le coup de vent : prépare-toi à corriger"],
     cyclope: ["👁️ Le Cyclope lance des rochers", "L'ombre montre où ils tombent : écarte-toi"],
-    detroit: ["⚓ Le détroit : tout à la fois", "Et la mer va de plus en plus vite"] };
+    detroit: ["⚓ Le détroit : tout à la fois", "Et la mer va de plus en plus vite"],
+    /* après Ithaque, un danger se renforce toutes les 5 îles (12/12/2026) */
+    eole2: ["💨 Éole se déchaîne", "Des coups de vent plus forts et plus longs"],
+    cyclope2: ["👁️ Le Cyclope enrage", "Ses rochers tombent deux fois plus souvent"],
+    charybde2: ["🌀 Charybde se réveille", "Plus de tourbillons, et ils attirent plus fort"],
+    orage2: ["⛈️ Poséidon gronde", "La tempête te colle : garde la voile haute"],
+    vague: ["🌊 La mer s'emballe encore !", "Toujours plus vite"] };
+  const CAPS = { eole2: 1, cyclope2: 1, charybde2: 1, orage2: 1, vague: 1 };
   const CHOC = { roc: "💥 Un écueil !", ile: "💥 Échoué sur la côte !", sirene: "💥 Brisé sur le rocher des Sirènes !", tourb: "🌀 Charybde t'a avalé !", cyclope: "👁️ Touché par le Cyclope !", tempete: "⛈️ La tempête t'a rattrapé !" };
   const BATY = 470;   // la galère, en pixels du terrain (360 × 640) ; la mer devant monte vers le haut de l'écran
 
@@ -265,7 +285,7 @@ function vsTrMoteur_() {
     /** exact : le centre du chenal un peu devant, moins la dérive ; esquive les rochers du cyclope */
     function exact(S) {
       const devant = S.y + S.v * 10, c = M.chenal(S, devant) / U; let x = c;
-      for (const q of S.tirs) { if (q.t1 - S.t > 36) continue; const qx = q.x / U, cq = M.chenal(S, q.y) / U, cn = M.chenal(S, S.y) / U; if (Math.abs(cq - qx) < 30 || cote[q.t0]) { const e = d => Math.max(Math.abs(qx + d - cq), Math.abs(qx + d - cn)); cote[q.t0] = cote[q.t0] || (e(30) <= e(-30) ? 30 : -30); x = qx + cote[q.t0]; } }
+      for (const q of S.tirs) { if (q.t1 - S.t > 36) continue; const qx = q.x / U, cq = M.chenal(S, q.y) / U, cn = M.chenal(S, S.y) / U; if (Math.abs(cq - qx) < 30 || cote[q.t0]) { const e = d => Math.abs(qx + d - cq) + Math.abs(qx + d - cn) / 3; const w = M.demi(S.iles) / U - 12, vt = S.vent && e(30) < w && e(-30) < w ? S.vent.dir : 0; cote[q.t0] = cote[q.t0] || (vt ? -30 * vt : e(30) <= e(-30) ? 30 : -30); /* (12/12) s'il a la place des deux côtés, il s'écarte du côté d'où vient le vent */ x = qx + cote[q.t0]; } }
       return gX(x - (S.derive / U) * M.AMORTI);
     }
     /** ce que le pilote a vu : l'état d'il y a « lat » pas (position du bateau, dérive) et les obstacles apparus à l'écran avant */
@@ -536,11 +556,11 @@ function vsTrMoteur_() {
       '<p class="tr-geste">👆 Doigt posé sous la galère : la voile se hisse et la galère suit ton doigt. Doigt levé : elle ralentit.</p>' +
       '<p class="tr-base ordi-clavier">⌨️ Au clavier : <kbd>←</kbd> <kbd>→</kbd> déplacent la galère, <kbd>Espace</kbd> hisse la voile, <kbd>↓</kbd> l\'abaisse</p>' +   // ⌨️ (10/12/2026) seulement en version ordinateur
       '<p class="tr-base">❤️ 3 vies : évite les écueils et les côtes. 🏝️ Passe le plus d\'îles possible.</p>' +
-      '<p class="tr-base">Une nouveauté à chaque étape : ⛈️ la tempête qui te suit, 🌀 Charybde, 🎶 les Sirènes, 💨 Éole, 👁️ le Cyclope…</p>' +
+      '<p class="tr-base">Une nouveauté à chaque étape : ⛈️ la tempête qui te suit, 🌀 Charybde, 🎶 les Sirènes, 💨 Éole, 👁️ le Cyclope… Après Ithaque (20e île), la mer s\'emballe.</p>' +
       '<p class="tr-base">🎲 Chaque partie est différente : la mer est tirée au hasard.</p>' +
       (pal ? '<p class="tr-pal">⛵ ' + PAL_TXT[pal] + "</p>" : "") +
       (K.regle && K.regle.length ? '<details class="tr-plus"><summary>La règle complète</summary><ul>' + K.regle.map(l => "<li>" + esc2(l) + "</li>").join("") + "</ul></details>" : "") +
-      (ap ? '<div class="tr-essais"><small>🧪 Aperçu, partir de :</small>' + [[1, "l'île 1"], [5, "5 · Sirènes"], [9, "9 · Cyclope"], [12, "12 · détroit"], [20, "20 · Ithaque"]].map(([n, t]) => '<label><input type="radio" name="tr-dep" value="' + n + '"' + (J.depart === n ? " checked" : "") + "> " + t + "</label>").join("") + "</div>" : "") +
+      (ap ? '<div class="tr-essais"><small>🧪 Aperçu, partir de :</small>' + [[1, "l'île 1"], [5, "5 · Sirènes"], [9, "9 · Cyclope"], [12, "12 · détroit"], [20, "20 · Ithaque"], [25, "25"], [30, "30"]].map(([n, t]) => '<label><input type="radio" name="tr-dep" value="' + n + '"' + (J.depart === n ? " checked" : "") + "> " + t + "</label>").join("") + "</div>" : "") +
       "<small>" + (rec ? "🏆 Ton record du mois : " + iles(rec) : "Première traversée du mois") + (ap ? " · aperçu : rien n'est envoyé" : "") + "</small>" +
       '<button type="button" class="tr-go">⛵ Prendre la mer</button></div>';
     el.classList.add("on"); J.etat = "intro";
@@ -634,8 +654,9 @@ function vsTrMoteur_() {
       if (k === "pose") { if (J.son) J.son.hisse(); }
       else if (k === "leve") { if (J.son) J.son.amene(); }
       else if (k === "ile") { ile = +a[1]; if (J.son) J.son.ile(); flot(J, "+1 🏝️", S.x / M.U, BATY - 40, "#FFE27A", true); }
-      else if (k === "nouveau") { const L = NOUV[a[1]]; if (L) { nouv = true; if (J.son) J.son.nouveau(); annoncer(J, L[0] + "<small>" + L[1] + "</small>", 3.4); } }
-      else if (k === "ithaque") { nouv = true; if (J.son) J.son.ithaque(); annoncer(J, "🏛️ Ithaque ! Ulysse est rentré chez lui<small>Bravo ! Mais attention : la mer s'emballe</small>", 3.6);
+      else if (k === "nouveau") { const L = NOUV[a[1]]; if (L) { nouv = true; if (J.son) J.son.nouveau(); annoncer(J, L[0] + "<small>" + L[1] + "</small>", 3.4);
+        if (CAPS[a[1]]) { J.vague = 1; for (let q = 0; q < 3; q++) eclats(J, S.x / M.U, BATY - 10, ["#FFFFFF", "#7CE0FF", "#BFF0FF"][q], 7, 160); } } }
+      else if (k === "ithaque") { nouv = true; if (J.son) J.son.ithaque(); annoncer(J, "🏛️ Ithaque ! 🌊 La mer s'emballe !<small>Bravo ! Désormais, plus vite à chaque île et un danger de plus toutes les 5 îles</small>", 3.8); J.vague = 1;
         for (let q = 0; q < 4; q++) eclats(J, S.x / M.U, BATY - 10, ["#FFD84A", "#FFFFFF", "#7CE0FF", "#FF9AB8"][q], 8, 170); }
       else if (k === "vent") { if (J.son) J.son.vent(); }
       else if (k === "tir") { if (J.son) J.son.tir(); }

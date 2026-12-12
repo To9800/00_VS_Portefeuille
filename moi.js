@@ -1303,6 +1303,8 @@ function injecterStyle() {
 .moi .art-point span { flex: 1; display: grid; gap: 2px; font-size: 14px; } .moi .art-point small { font-size: 12px; color: var(--ink-2); }
 .moi.pa .pa-expl { margin: -6px 0 0; font-size: 13.5px; line-height: 1.4; color: var(--ink-2); padding: 10px 12px; border-radius: 12px; background: var(--panel); }
 .moi.pa .pa-expl b { color: var(--ink); }
+.moi.pa .pa-sec { margin: 4px 0 -6px; font-weight: 700; font-size: 14px; color: var(--ink); } .moi.pa .pa-sec small { font-weight: 500; color: var(--ink-3); }
+.moi.pa .pa-rang .champ label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .moi.pa .pa-rang input[type=date] { min-width: 0; width: 100%; }
 .moi.pa .pa-vide { margin: 0; font-size: 12.5px; color: var(--ink-3); text-align: center; }
 .moi.pa .pa-aide { display: block; margin: -4px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--ink-2); }
 .moi.pa .pa-rang .aide:empty { display: none; }
@@ -9282,26 +9284,27 @@ function fermerPointArtema() { const d = $f("m-pa"); if (d) d.hidden = true; PA 
 function rendrePA() {
   const d = $f("m-pa"); if (!d || !PA) return;
   const E = etatArtema(), env = envQuintessa(), linxea = rappelsFichier().some(x => cleRappel(x.nom) === "releve" && /Linxea/i.test(x.nom));
-  const derV = E.releve && E.valeur && partPA(E) ? "Dernière fois : " + saisieNombre(partPA(E), 2) + " € la part le " + frDate(E.releve) + " (ta ligne " + eur(E.valeur) + ")" : E.releve && E.valeur ? "Dernier relevé : " + eur(E.valeur) + " le " + frDate(E.releve) : E.valeur ? "Valeur actuelle : " + eur(E.valeur) : "Aucun relevé saisi pour l'instant";
+  const derV = E.releve && E.valeur && partPA(E) ? "Dernière fois : " + saisieNombre(partPA(E), 2) + " € la part le " + frDate(E.releve).slice(0, 5) + " (ligne " + eur(E.valeur) + ")" : E.releve && E.valeur ? "Dernier relevé : " + eur(E.valeur) + " le " + frDate(E.releve) : E.valeur ? "Valeur actuelle : " + eur(E.valeur) : "Aucun relevé saisi pour l'instant";
   const sAct = E.dateAct ? (E.iDate || {})[E.dateAct] || valeurIdxDu(E.dateAct) : null;
-  const derN = E.act ? "Dernier niveau : " + ptsIdx(E.act) + (sAct ? " au " + frDate(sAct) + (E.dateAct !== sAct ? " (noté le " + frDate(E.dateAct) + ")" : "") : "") + ". Ne le renote que si la date « au … » de Natixis a changé." : E.phase === "attente" || E.phase === "photo" ? "Le niveau de départ sera connu le 5 décembre" : "Aucun niveau saisi pour l'instant";
+  const derN = E.act ? "Dernier : " + ptsIdx(E.act) + (sAct ? " au " + frDate(sAct) + (E.dateAct !== sAct ? " (noté le " + frDate(E.dateAct) + ")" : "") : "") + ". Recopie le niveau et sa date « au … » ; inutile de le renoter tant que cette date ne change pas." : E.phase === "attente" || E.phase === "photo" ? "Le niveau de départ sera connu le 5 décembre" : "Aucun niveau saisi pour l'instant";
   const inp = (id, lab, val, ph, aide) => '<div class="champ"><label for="' + id + '">' + lab + '</label><input id="' + id + '" type="text" inputmode="decimal" autocomplete="off" value="' + esc(val) + '" placeholder="' + esc(ph) + '"><span class="aide">' + aide + "</span></div>";
   d.innerHTML = '<div class="feuille moi m-feuille pa" role="dialog" aria-modal="true" aria-labelledby="pa-titre">' +
     '<h3 id="pa-titre">🎯 ' + (PA.mod ? "Modifier le point du " + esc(frDate(PA.mod.d)) : "Point Artema") + ' <button class="icon-btn" type="button" id="pa-fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></h3>' +
-    '<p class="pa-expl"><b>La valeur unitaire</b> (le prix d\'une part) se lit dans l\'appli de ta banque. Moi la multiplie par tes parts.' + (PA.annuel ? " <b>Le niveau de l\'indice</b> : c\'est le point annuel de décembre." : " Le niveau de l\'indice est facultatif.") + " Avec le niveau, recopie aussi la date « au … » écrite par Natixis.</p>" +
+    // 12/12/2026 (Théo : « plus intuitif et compact ») : deux blocs, ta banque puis Natixis, deux cases par ligne, une seule phrase d'aide chacun
     '<form id="pa-form" class="form" novalidate>' +
-      // v22.89 (Théo) : à côté de la part, le total de ta ligne (calculé tout seul, corrigeable si la banque affiche autre chose)
-      (env && ligneVisible() ? '<div class="rang pa-rang">' + inp("pa-valeur", "💶 Valeur d'une part (€)", PA.valeur, partPA(E) ? saisieNombre(partPA(E), 2) : "ex. 97,84", "") +
-        inp("pa-ligne", "💼 Ta ligne (€)" + (PA.ligneMain ? " · ton chiffre" : " · calculée"), lignePA(), "se calcule", "") + "</div>" +
-        inp("pa-parts", "🔢 Nombre de parts (« Quantité » de ta banque) · facultatif", PA.parts || "", saisieNombre(E.partsA(/^\d{4}-\d\d-\d\d$/.test(PA.date || "") ? PA.date : E.auj), 5),
-          E.partsQ ? "Notée : " + saisieNombre(E.partsQ.n, 5) + " parts le " + frDate(E.partsQ.d) + ". À changer seulement si ta banque affiche une autre quantité." : "Pour que ta ligne tombe pile au centime : recopie la « Quantité » de ta banque (sinon Moi l'estime).") +
-        '<p class="pa-aide">' + esc(derV) + ". La part = la « valeur unitaire » de ta banque (le prix d'<b>une</b> part). Ta ligne se calcule toute seule (part × tes parts) : corrige-la seulement si ta banque affiche un autre total.</p>"
-        : env ? inp("pa-valeur", "💶 Valeur unitaire (€)", PA.valeur, partPA(E) ? saisieNombre(partPA(E), 2) : "ex. 97,84", esc(derV) + ". C'est la « valeur unitaire » de ta banque (le prix d'<b>une</b> part), pas le total ni le nombre de parts.") : "") +
-      (PA.indice ? inp("pa-niveau", "📈 Niveau de l'indice (pts)" + (PA.annuel ? " · le point annuel" : " · facultatif"), PA.niveau, E.act ? saisieNombre(E.act, 2) : "ex. 1 234,56", esc(derN) + '<br><a class="lien pa-lien" href="' + ARTEMA.lien + '" target="_blank" rel="noopener">↗ Trouver le niveau de l\'indice sur le site de Natixis</a>')
+      (env ? '<p class="pa-sec">🏦 Ta banque <small>· ligne Artema</small></p>' +
+        '<div class="rang pa-rang">' + inp("pa-valeur", "💶 Part (€)", PA.valeur, partPA(E) ? saisieNombre(partPA(E), 2) : "ex. 97,84", "") +
+          inp("pa-parts", "🔢 Quantité", PA.parts || "", saisieNombre(E.partsA(/^\d{4}-\d\d-\d\d$/.test(PA.date || "") ? PA.date : E.auj), 5), "") + "</div>" +
+        '<div class="rang pa-rang">' + inp("pa-ligne", "💼 Ta ligne (€)" + (PA.ligneMain ? " ✍️" : ""), lignePA(), "part × quantité", "") +
+          (PA.mod ? "" : '<div class="champ"><label for="pa-date">📅 Date du point</label><input id="pa-date" type="date" value="' + esc(PA.date) + '" max="' + aujourdhuiISO() + '"></div>') + "</div>" +
+        '<p class="pa-aide pa-aide-b">' + esc(derV) + (E.partsQ ? " · " + saisieNombre(E.partsQ.n, 5) + " parts notées le " + frDate(E.partsQ.d).slice(0, 5) : "") +
+          ". Recopie la « valeur unitaire » et la « quantité » de ta banque : ta ligne se calcule (corrige-la seulement si ta banque affiche un autre total).</p>" : "") +
+      (PA.indice ? '<p class="pa-sec">📈 Natixis <small>· ' + (PA.annuel ? "le point annuel" : "facultatif") + "</small></p>" +
+        '<div class="rang pa-rang">' + inp("pa-niveau", "📈 Niveau (pts)", PA.niveau, E.act ? saisieNombre(E.act, 2) : "ex. 1 234,56", "") +
+          '<div class="champ"><label for="pa-seance">📅 Au (date Natixis)</label><input id="pa-seance" type="date" value="' + esc(seancePA()) + '" max="' + esc(PA.date || aujourdhuiISO()) + '"></div></div>' +
+        '<p class="pa-aide pa-aide-n">' + esc(derN) + ' <a class="lien pa-lien" href="' + ARTEMA.lien + '" target="_blank" rel="noopener">↗ Page Natixis</a></p>'
         : '<p class="pa-pied"><button class="lien" type="button" id="pa-indice">＋ Ajouter le niveau de l\'indice (facultatif)</button></p>') +
-      (PA.indice ? '<div class="champ"><label for="pa-seance">📅 Niveau « au » (la date écrite par Natixis)</label><input id="pa-seance" type="date" value="' + esc(seancePA()) + '" max="' + esc(PA.date || aujourdhuiISO()) + '"><span class="aide">Sur la page de Natixis, à côté du niveau. Souvent la veille, mais pas toujours (week-end, retard).</span></div>' : "") +
-      (PA.mod ? '<p class="pa-pied">Complète ou corrige : ce qui change remplace l\'ancienne valeur de ce jour-là.</p>'
-        : '<div class="champ"><label for="pa-date">Date (aujourd\'hui, déjà remplie)</label><input id="pa-date" type="date" value="' + esc(PA.date) + '" max="' + aujourdhuiISO() + '"></div>') +
+      (PA.mod ? '<p class="pa-pied">Ce qui change remplace l\'ancienne valeur de ce jour-là.</p>' : "") +
       '<div class="alertes" id="pa-alertes"></div><p class="phrase-ordre" id="pa-phrase" hidden></p>' +
       '<button class="btn plein acc" type="submit" id="pa-envoyer">Enregistrer</button>' +
       (linxea ? '<p class="pa-pied">Relevé Linxea aussi ? <button class="lien" type="button" id="pa-autre">Saisie classique ›</button></p>' : "") +
@@ -9314,7 +9317,7 @@ function rendrePA() {
   const majLigne = () => { const l = $f("pa-ligne"); if (l && PA && !PA.ligneMain) l.value = lignePA(); };
   ["pa-valeur", "pa-date", "pa-parts"].forEach(id => { const el = $f(id); if (el) el.addEventListener("input", majLigne); });
   if ($f("pa-ligne")) $f("pa-ligne").addEventListener("input", () => { const el = $f("pa-ligne"); PA.ligne = el.value; PA.ligneMain = el.value.trim() !== ""; PA.arme = false; PA.forcer = false; PA.erreur = "";
-    const lab = d.querySelector('label[for="pa-ligne"]'); if (lab) lab.textContent = "💼 Ta ligne (€)" + (PA.ligneMain ? " · ton chiffre" : " · calculée"); majPA(); });
+    const lab = d.querySelector('label[for="pa-ligne"]'); if (lab) lab.textContent = "💼 Ta ligne (€)" + (PA.ligneMain ? " ✍️" : ""); majPA(); });
   if ($f("pa-ligne")) $f("pa-ligne").addEventListener("blur", () => { if (PA && !PA.ligneMain) majLigne(); });
   if ($f("pa-indice")) $f("pa-indice").addEventListener("click", () => { PA.indice = true; rendrePA(); const n = $f("pa-niveau"); if (n) n.focus(); });
   if ($f("pa-autre")) $f("pa-autre").addEventListener("click", () => { fermerPointArtema(); ouvrirSaisieM({ type: "Relevé", env: envQuintessa() }); });

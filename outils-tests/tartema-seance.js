@@ -4,8 +4,8 @@
    Lancer : python3 -m http.server 8771 &  puis  node outils-tests/tartema-decalage.js  (CAPTURES=dossier pour les images) */
 const { chromium } = require("playwright");
 const PORT = process.env.PORT || 8771;
-let CAS = "dec", QUAND = "2026-12-12", SANS_INI = false, GEN = null, SE11 = "", DOUBLE = false;
-const AR = () => ({ suivi: true, initial: 1305.12, actuel: 1268.31, date: "2026-12-11", histo: [["2026-12-04", 1305.12], ["2026-12-07", 1290], ["2026-12-10", 1299.39], ["2026-12-11", 1268.31]].concat(SE11 ? [SE11] : []) });
+let CAS = "dec", QUAND = "2026-12-12", SANS_INI = false, GEN = null, SE11 = "", DOUBLE = false, PARTS = null;
+const AR = () => ({ suivi: true, initial: 1305.12, actuel: 1268.31, date: "2026-12-11", histo: [["2026-12-04", 1305.12], ["2026-12-07", 1290], ["2026-12-10", 1299.39], ["2026-12-11", 1268.31]].concat(SE11 ? [SE11] : []), parts: PARTS });
 const sup = [{ nom: "Fonds euros", investi: 20000, valeur: 20300 }, { nom: "Artema Décembre 2026", investi: 10000, valeur: 9790, pv: -210, pvPct: -0.021 }, { nom: "Total AV", investi: 30000, valeur: 30090 }];
 const moi = () => ({ ok: true, version: 13, genere: "2026-12-10T10:00:00", majTexte: "", versusLie: true, anomalies: "", rappel: "", marches: "",
   synthese: { valeur: 50000, apports: 48000, gain: 2000, gainPct: 0.04, epargne: 10000 }, indices: [],
@@ -28,7 +28,7 @@ async function page(b, theme, posts) {
   await p.clock.setFixedTime(new Date(QUAND + "T10:00:00"));
   await p.route("https://script.google.com/**", r => {
     const d = r.request().postData() || "";
-    if (/FAUXMOI/.test(r.request().url()) && !/"action":"data"/.test(d) && r.request().method() === "POST") { posts.push(JSON.parse(d)); return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true }) }); }
+    if (/FAUXMOI/.test(r.request().url()) && !/"action":"data"/.test(d) && r.request().method() === "POST") { { const o = JSON.parse(d); posts.push(o); if (o.action === "artema" && o.quoi === "parts") PARTS = { date: o.date, n: o.parts }; } return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true }) }); }
     return r.fulfill({ contentType: "application/json", body: JSON.stringify(/FAUXMOI/.test(r.request().url()) ? moi() : versus) });
   });
   await p.addInitScript(() => { localStorage.setItem("versus.cle", "c"); localStorage.setItem("versus.q3dAffichette", "1"); localStorage.setItem("versus.tuto1", "1"); localStorage.setItem("versus.bullePortrait", "1");
@@ -57,7 +57,7 @@ const path = require("path"), DOSSIER = process.env.CAPTURES || "";
 (async () => {
   const b = await chromium.launch(), ko = [], ok = (c, t) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t); };
   for (const theme of ["clair", "sombre"]) {
-    SE11 = ""; const posts = [];
+    SE11 = ""; PARTS = null; const posts = [];
     const { p, ctx, err } = await page(b, theme, posts);
     const ouvrirArt = async () => { await p.evaluate(() => { document.querySelectorAll('.revel').forEach(e => e.remove()); const t = document.querySelector('#v-moi [data-m-ong="patrimoine"]'); if (t) t.click(); }); await p.waitForTimeout(600);
       await p.evaluate(() => { const a = document.querySelector('#v-moi [data-m-aller="artema"]'); if (a) a.click(); });
@@ -68,6 +68,10 @@ const path = require("path"), DOSSIER = process.env.CAPTURES || "";
     ok(!r.rows.some(x => /^(07\/12|30\/09|31\/08)/.test(x)), theme + " · les points du 31/08, 30/09 et 07/12 sont masqués");
     ok(/1\s?268,31 séance 10\/12/.test(r.rows[1] || ""), theme + " · l'indice noté le 11/12 reste à la séance du 10/12 (" + (r.rows[1] || "") + ")");
     if (DOSSIER) { const c = await p.$(".art-carte"); if (c) await c.screenshot({ path: path.join(DOSSIER, "artema-fiche-" + theme + ".png") }); }   // v23.25 : la fiche entière
+    { const o = await p.evaluate(() => { const b = document.querySelector(".art-obj"), r = b && b.getBoundingClientRect(), n = document.querySelector(".art-note1"), avant = n && n.hidden; document.querySelector("[data-art-n1]").click(); return { h: r ? r.height : 0, w: b ? b.scrollWidth <= b.clientWidth + 1 : false, t: b ? b.innerText.replace(/\s+/g, " ") : "", avant, apres: n && !n.hidden }; });
+      ok(o.h > 0 && o.h < 24 && o.w, theme + " · « 1 part → objectif » sur une seule ligne, sans débordement (" + o.t + ", " + Math.round(o.h) + " px)");
+      ok(o.avant === true && o.apres === true, theme + " · la note « séance » est repliée, le ¹ l'ouvre");
+      await p.evaluate(() => document.querySelector("[data-art-n1]").click()); }
     { const t = await p.evaluate(() => document.querySelector(".art-carte").innerText); ok(!/Si tu vendais|défaut de Natixis|prélèvements sociaux/.test(t), theme + " · fiche concise : plus de « si tu vendais » ni de mentions longues"); }
     if (DOSSIER) { await p.evaluate(() => { const j = document.querySelector(".art-journal"); if (j) j.scrollIntoView({ block: "start" }); }); await p.waitForTimeout(300); await p.screenshot({ path: path.join(DOSSIER, "artema-points-" + theme + ".png") }); }
     const dep = await p.evaluate(() => { const c = document.querySelector("#art-courbe .pt-dep"), pu = document.querySelector("#art-courbe path.pu"), pl = document.querySelector("#art-courbe path.pl"); return c ? { x: +c.getAttribute("cx"), pu: (pu || {}).getAttribute && pu.getAttribute("d").slice(0, 12), pl: (pl || {}).getAttribute && pl.getAttribute("d").slice(0, 12) } : null; });
@@ -105,10 +109,19 @@ const path = require("path"), DOSSIER = process.env.CAPTURES || "";
     const n0 = posts.length; await p.click("#pa-envoyer"); await p.waitForTimeout(400); if (await p.$("#pa-envoyer.arme")) await p.click("#pa-envoyer"); await p.waitForTimeout(1200);
     const nv = posts.slice(n0), pq = nv.find(x => x.action === "artema" && x.quoi === "parts"), po = nv.find(x => x.action === "ordre");
     ok(pq && Math.abs(pq.parts - 150.12345) < 1e-9 && po && Math.abs(po.ordres[0].montant - 14561.97) < 1e-6, theme + " · envoyé : la quantité, puis le relevé à 14 561,97 € (" + JSON.stringify([pq, po && po.ordres[0].montant]) + ")");
+    // 🔒 la quantité notée est figée au point suivant ; « modifier » la rouvre
+    await p.evaluate(() => { const x = document.querySelector("[data-art-point]"); if (x) x.click(); }); await p.waitForSelector("#pa-parts", { timeout: 8000 }).catch(() => {});
+    const qf = await p.evaluate(() => { const q = document.getElementById("pa-parts"); return { ro: !!(q && q.readOnly), v: q ? q.value : "", mod: !!document.getElementById("pa-qmod") }; });
+    await tape("pa-valeur", "98"); const lg2 = await p.evaluate(() => (document.getElementById("pa-ligne") || {}).value || "");
+    ok(qf.ro && qf.v === "150,12345" && qf.mod && lg2.replace(/\D/g, "") === "147121", theme + " · la quantité notée est figée 🔒 (" + qf.v + ") et sert au calcul : 98 € → " + lg2);
+    if (DOSSIER) await p.screenshot({ path: path.join(DOSSIER, "artema-qfigee-" + theme + ".png") });
+    await p.click("#pa-qmod"); await p.waitForTimeout(200);
+    const qo = await p.evaluate(() => { const q = document.getElementById("pa-parts"); return { ro: !!(q && q.readOnly), val: (document.getElementById("pa-valeur") || {}).value }; });
+    ok(!qo.ro && qo.val === "98", theme + " · « modifier » rouvre la case sans perdre la part tapée");
     ok(err.length === 0, theme + " · 0 erreur JS " + JSON.stringify(err));
     await ctx.close();
     // une date « au » enregistrée par le serveur (3e valeur) est bien utilisée
-    SE11 = ["2026-12-12", 1270.5, "2026-12-09"];
+    SE11 = ["2026-12-12", 1270.5, "2026-12-09"]; PARTS = null;
     const q = await page(b, theme, []); const pp = q.p;
     const r2 = await (async () => { await pp.evaluate(() => { document.querySelectorAll('.revel').forEach(e => e.remove()); const t = document.querySelector('#v-moi [data-m-ong="patrimoine"]'); if (t) t.click(); }); await pp.waitForTimeout(600);
       await pp.evaluate(() => { const a = document.querySelector('#v-moi [data-m-aller="artema"]'); if (a) a.click(); }); await pp.waitForFunction(() => document.querySelector(".art-journal"), null, { timeout: 15000 }).catch(() => {});
@@ -118,7 +131,7 @@ const path = require("path"), DOSSIER = process.env.CAPTURES || "";
     ok(q.err.length === 0, theme + " · 0 erreur JS (date du fichier) " + JSON.stringify(q.err));
     await q.ctx.close();
     // un relevé enregistré deux fois le même jour : alerte + « Garder un seul relevé » (supprime l'autre)
-    SE11 = ""; DOUBLE = true; const pd = [];
+    SE11 = ""; PARTS = null; DOUBLE = true; const pd = [];
     const z = await page(b, theme, pd);
     await z.p.evaluate(() => { document.querySelectorAll('.revel').forEach(e => e.remove()); const t = document.querySelector('#v-moi [data-m-ong="patrimoine"]'); if (t) t.click(); }); await z.p.waitForTimeout(600);
     await z.p.evaluate(() => { const a = document.querySelector('#v-moi [data-m-aller="artema"]'); if (a) a.click(); }); await z.p.waitForSelector(".art-doublon", { timeout: 10000 }).catch(() => {});

@@ -215,9 +215,9 @@ function majBadgeValider() {
   const nb = ECH_VAL.lu && echPeutValider() ? Math.max(0, Number(ECH_VAL.bugs7) || 0) : 0;
   const g = document.getElementById("btn-reglages");
   if (g) { let i = g.querySelector(".regl-pastille"); const lab = "Réglages" + (n ? " · " + n + " à valider aujourd'hui" : "") + (nb ? " · " + nb + " signalement" + (nb > 1 ? "s" : "") + " de joueur cette semaine" : "");
-    if ((n || nb) && !i) g.insertAdjacentHTML("beforeend", '<i class="regl-pastille" aria-hidden="true"></i>'); else if (!(n || nb) && i) i.remove(); g.setAttribute("aria-label", lab); }
+    if (n && !i) g.insertAdjacentHTML("beforeend", '<i class="regl-pastille" aria-hidden="true"></i>'); else if (!n && i) i.remove(); g.setAttribute("aria-label", lab); }   // Théo, 12/12/2026 : plus de point rouge sur ⚙️ pour un signalement (le mail suffit)
   const sa = document.querySelector('[data-adm-onglet="sante"]');
-  if (sa) { let t = sa.querySelector(".adm-bug7"); if (nb) { if (!t) { sa.insertAdjacentHTML("beforeend", '<span class="adm-badge rouge adm-bug7"></span>'); t = sa.querySelector(".adm-bug7"); } t.textContent = "🐞 " + nb; const l = nb + " signalement" + (nb > 1 ? "s" : "") + " de joueur cette semaine, à regarder"; t.setAttribute("aria-label", l); t.title = l; } else if (t) t.remove(); }
+  if (sa) { let t = sa.querySelector(".adm-bug7"); if (nb) { if (!t) { sa.insertAdjacentHTML("beforeend", '<span class="adm-badge adm-bug7"></span>'); t = sa.querySelector(".adm-bug7"); } t.textContent = "🐞 " + nb; const l = nb + " signalement" + (nb > 1 ? "s" : "") + " de joueur cette semaine, à regarder"; t.setAttribute("aria-label", l); t.title = l; } else if (t) t.remove(); }
   const b = document.querySelector('[data-adm-onglet="echeancier"]');
   if (b) { let t = b.querySelector(".adm-badge"); if (n) { if (!t) { b.insertAdjacentHTML("beforeend", '<span class="adm-badge rouge"></span>'); t = b.querySelector(".adm-badge"); } t.textContent = String(n); t.setAttribute("aria-label", n + " à valider aujourd'hui"); t.title = n + " à valider aujourd'hui"; } else if (t) t.remove(); }
 }

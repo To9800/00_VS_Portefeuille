@@ -72,7 +72,7 @@ const ECH_CHANTIERS = [
   ["fait",     "à valider", "📈", "Moi : Artema et Linxea (points, courbe, rappels)", "10/12/2026", "ch-moi-artema"],
   ["fait",     "à valider", "🗂️", "Admin rangé par thème + échéancier + vrai joueur", "09/12/2026", "ch-admin-range"],
   ["fait",     "à valider", "🗺️", "Cartes 2029 et 2030",                     "à regarder dans 🗺️ 2028-2030", "ch-cartes-2029-2030"],
-  ["idée",     "à valider", "🎞️", "« Ton année 2026 » : une petite vidéo par joueur", "à envoyer le 1er janvier", "ch-ton-annee", 1, "noel"],
+  ["à faire",  "oui",       "🎞️", "« Ton année 2026 » au Versus (si on a le temps)", "places, points, trophées, en % ; pas l'argent (déjà dans le récap de Moi) ; à fondre avec la diapo du 1er janvier ?", "ch-ton-annee", 1, "noel"],
   ["idée",     "à valider", "🧩", "Puzzle caché",                             "une idée, rien de construit", "ch-puzzle"]
 ];
 /** ⏱️ estimation (Théo, 10/12/2026) : une séance ≈ 1 h avec Théo (le travail des agents en plus, sans lui) */

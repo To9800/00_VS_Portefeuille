@@ -3368,9 +3368,11 @@ const pastilleEstime = E => E.estime ? '<span class="art-est" title="ajoute ton 
 function lienArtema() {
   if (!aArtema()) return "";
   const E = etatArtema(), p = E.prochain, txt = E.phase === "attente" || E.phase === "photo" ? "photo de départ les 2–4 déc." : E.phase === "depart" ? "niveau de départ à saisir" : p ? "prochain rendez-vous : " + moisAn(p.ev) : "terminé";
+  const B = E.ini && E.phase !== "attente" && E.phase !== "photo" ? bilanMoisArtema(E, E.auj.slice(0, 7)) : null;   // 12/12/2026 (Théo) : le bilan du mois aussi ici
+  const bil = B && B.de !== null ? '<small class="art-lbil">' + moisArtTxt(E.auj.slice(0, 7)) + " : ta ligne " + deArtTxt(B.de) + "</small>" : "";
   const X = r => (Math.max(0, Math.min(1, (r - .4) / .9)) * 96 + 2).toFixed(1);
   const mini = E.ratio ? '<svg class="art-mini" viewBox="0 0 100 22" aria-label="Indice à ' + pcIdx(E.ratio) + ' % de son départ"><rect x="2" y="12" width="' + (X(.6) - 2) + '" height="6" rx="3" fill="#C8414E"/><rect x="' + X(.6) + '" y="12" width="' + (X(1) - X(.6)) + '" height="6" fill="#F2B33A"/><rect x="' + X(1) + '" y="12" width="' + (98 - X(1)) + '" height="6" rx="3" fill="#3DDC97"/><path d="M' + X(E.ratio) + ' 10l-3-5h6z" fill="currentColor"/><text x="' + X(E.ratio) + '" y="4.5" text-anchor="middle" font-size="7" font-weight="700" fill="currentColor">' + pcIdx(E.ratio) + ' %</text></svg>' : "";
-  return '<button type="button" class="art-lien" data-m-aller="artema" style="--c:' + COUL_AV.artema + '"><span><b>🎯 Suivi du produit structuré Artema</b><small>' + esc(txt) + "</small></span>" + mini + '<em class="art-voir">Voir le détail ›</em></button>';   // v17.45 (Théo) : plus visible, on voit que ça s'ouvre
+  return '<button type="button" class="art-lien" data-m-aller="artema" style="--c:' + COUL_AV.artema + '"><span><b>🎯 Suivi du produit structuré Artema</b><small>' + esc(txt) + "</small>" + bil + "</span>" + mini + '<em class="art-voir">Voir le détail ›</em></button>';   // v17.45 (Théo) : plus visible, on voit que ça s'ouvre
 }
 /* ---- ⑥ le simulateur « Et si ? » : un curseur, six rendez-vous, un seul calcul (issueArtema) ---- */
 let artSim = { v: null, i: null, ouvert: false }, artCourbeTout = false, artTrois = false;
@@ -3455,6 +3457,7 @@ function lignesJournalArtema(E) {
   const h = {}, d0 = d => h[d] || (h[d] = { d });
   E.histo.forEach(([d, n]) => { d0(d).n = n; d0(d).id = (E.iDate || {})[d]; });
   (E.unites || []).forEach(([d, u]) => { d0(d).u = u * ARTEMA.nominal; d0(d).m = (E.relMont || {})[d]; d0(d).ud = (E.uDate || {})[d]; });
+  if (E.ini && E.auj >= ARTEMA.emission && !h[ARTEMA.emission]) { const q = E.partsA(ARTEMA.emission); h[ARTEMA.emission] = { d: ARTEMA.emission, n: E.ini, u: ARTEMA.nominal, m: q > 0 ? q * ARTEMA.nominal : null, dep: true }; }   // 12/12/2026 (Théo) : la ligne du départ, 1er point
   return Object.keys(h).sort().reverse().map(d => h[d]);
 }
 function journalArtema(E) {
@@ -3462,7 +3465,7 @@ function journalArtema(E) {
   const td = x => "<td>" + (x === undefined || x === null ? "—" : x) + "</td>";
   const lim = isoJour(new Date(Date.now() - 7 * JOUR_MS));   // v22.87 (Théo) : une ligne reste modifiable 7 jours, ensuite elle est figée
   const ligne = (x, k) => '<tr' + (k >= 5 ? ' class="art-j-plus" hidden' : "") + "><td>" + frDate(x.d).slice(0, 5) + (x.d.slice(0, 4) !== E.auj.slice(0, 4) ? "/" + x.d.slice(2, 4) : "") +
-    (x.d >= lim ? ' <button type="button" class="art-jmod" data-art-mod="' + x.d + '" aria-label="Modifier le point du ' + esc(frDate(x.d)) + '">✏️</button>' : "") + "</td>" +
+    (x.dep ? ' <small class="art-ud">départ</small>' : "") + (x.d >= lim && !x.dep ? ' <button type="button" class="art-jmod" data-art-mod="' + x.d + '" aria-label="Modifier le point du ' + esc(frDate(x.d)) + '">✏️</button><button type="button" class="art-jsup" data-art-sup="' + x.d + '" aria-label="Supprimer le point du ' + esc(frDate(x.d)) + '">✕</button>' : "") + "</td>" +
     td(x.n ? ptsIdx(x.n).replace(/\s*pts$/, "") + (x.id && x.id !== x.d ? '<small class="art-ud">séance ' + frDate(x.id).slice(0, 5) + "</small>" : "") : null) + (x.n && E.ini ? '<td class="' + coulArt(x.n / E.ini) + '">' + pcIdx(x.n / E.ini) + NBS + "%</td>" : td(null)) +
     td(x.u ? saisieNombre(x.u, 2) + NBS + "€" + (x.ud && x.ud !== x.d ? '<small class="art-ud">séance ' + frDate(x.ud).slice(0, 5) + "</small>" : "") : null) + td(x.m ? '<span class="m-num">' + eur(x.m) + "</span>" : null) + "</tr>";
   const V = verifDecalage(E), k = artDecalage(), jr = n => n + (n > 1 ? " jours" : " jour");
@@ -3472,9 +3475,9 @@ function journalArtema(E) {
       : "Sur tes " + V.nb + " points, pas de retard nettement meilleur (le plus proche : " + (V.best ? jr(V.best) : "aucun") + ").") +
       ' <span class="art-dec" role="group" aria-label="Retard de la part">' + [0, 1, 2].map(n => '<button type="button" data-art-dec="' + n + '" aria-pressed="' + (n === k) + '">' + n + " j" + (!V.flou && n === V.best ? " ✓" : "") + "</button>").join("") + "</span></p>";
   return '<details class="art-d art-journal"' + (artJOuvert ? " open" : "") + '><summary>📋 Mes points (' + L.length + ")</summary>" +
-    '<table class="art-t art-jt"><tr><th>Saisi le</th><th>Indice<button type="button" class="art-n1" data-art-n1 aria-expanded="false" aria-label="Que veut dire « séance » ?">¹</button></th><th>% départ</th><th>Une part<button type="button" class="art-n1" data-art-n1 aria-expanded="false" aria-label="Que veut dire « séance » ?">¹</button></th><th>Ta ligne</th></tr>' + L.map(ligne).join("") + "</table>" +
+    moisParMoisArtema(E) + '<table class="art-t art-jt"><tr><th>Saisi le</th><th>Indice<button type="button" class="art-n1" data-art-n1 aria-expanded="false" aria-label="Que veut dire « séance » ?">¹</button></th><th>% départ</th><th>Une part<button type="button" class="art-n1" data-art-n1 aria-expanded="false" aria-label="Que veut dire « séance » ?">¹</button></th><th>Ta ligne</th></tr>' + L.map(ligne).join("") + "</table>" +
     '<p class="art-gris art-jaide art-note1" hidden>¹ séance = jour de bourse du chiffre (indice : le « au … » de Natixis ; part : ' + (k ? (k > 1 ? k + " séances" : "une séance") + " avant" : "la même séance") + ").</p>" + verif +
-    (L.some(x => x.d >= lim) ? '<p class="art-gris art-jaide">✏️ modifiable 7 jours.</p>' : "") +
+    (L.some(x => x.d >= lim) ? '<p class="art-gris art-jaide">✏️ modifier · ✕ supprimer : pendant 7 jours.</p>' : "") +
     (L.length > 5 ? '<button type="button" class="lien" data-art-jtout>Tout voir (' + L.length + ") ›</button>" : "") +
     '<button type="button" class="lien art-jsaisir" data-art-point>＋ Saisir un Point Artema</button></details>';
 }
@@ -3550,19 +3553,36 @@ function htmlArtema() {
     '<div class="art-mentions">Montants estimés · frais du contrat 0,80' + NBS + '%/an.</div>' +
     "</div></div>";
 }
-/** v22.83 (Théo) · « depuis le dernier point » : ce qui a bougé entre les deux dernières saisies (sans nouvelle saisie) */
+/** 12/12/2026 (Théo) · le bilan d'un mois (aaaa-mm) : ta ligne en €, l'indice en % du départ, depuis le dernier point du mois d'avant
+ *  (ou, s'il n'y en a pas, depuis le premier point du mois) → { de, dp, depuis } ou null */
+function bilanMoisArtema(E, m) {
+  // 12/12/2026 (Théo : « un premier point équitable ») : le départ compte comme 1er point, le 4 déc. : indice = son départ, une part = 100 € (ta ligne = tes parts × 100 €)
+  const dep = ARTEMA.emission, rm = Object.assign({}, E.relMont || {}), h0 = E.histo.slice();
+  if (E.ini && E.auj >= dep) { const q = E.partsA(dep); if (q > 0 && !(dep in rm)) rm[dep] = q * ARTEMA.nominal; if (!h0.some(x => x[0] === dep)) h0.unshift([dep, E.ini]); }
+  const debM = m + "-01", finM = m + "-31", h = h0.sort((a, b) => a[0] < b[0] ? -1 : 1), dr = Object.keys(rm).sort();
+  const ref = dates => { const av = dates.filter(d => d < debM), dm = dates.filter(d => d >= debM && d <= finM && d <= E.auj); if (!dm.length) return null; const r = av.length ? av[av.length - 1] : dm[0], f = dm[dm.length - 1]; return r === f ? null : [r, f, !av.length]; };
+  const rl = ref(dr), ri = E.ini ? ref(h.map(x => x[0])) : null; if (!rl && !ri) return null;
+  const n = d => h.find(x => x[0] === d)[1];
+  return { de: rl ? rm[rl[1]] - rm[rl[0]] : null, dp: ri ? (n(ri[1]) - n(ri[0])) / E.ini : null, depuis: rl && rl[2] ? rl[0] : !rl && ri && ri[2] ? ri[0] : null, dep };
+}
+const moisArtTxt = m => { const t = MOIS_RV[+m.slice(5, 7) - 1]; return t.charAt(0).toUpperCase() + t.slice(1); };
+const deArtTxt = de => '<b class="' + sens(de) + '">' + eur(de, 0, true) + "</b>";
+const dpArtTxt = dp => '<b class="' + sens(dp) + '">' + (dp >= 0 ? "+" : "−") + pc1(Math.abs(dp)) + NBS + "%</b>";
 function depuisArtema(E) {
-  // 12/12/2026 (Théo : « ce qui sert, c'est le mois en cours, combien j'ai perdu ») : le bilan du mois, en € sur ta ligne et en % pour l'indice,
-  //   depuis le dernier point du mois d'avant (ou, s'il n'y en a pas, depuis le premier point du mois)
-  const m = E.auj.slice(0, 7), debM = m + "-01", h = E.histo, rm = E.relMont || {}, dr = Object.keys(rm).sort();
-  const ref = dates => { const av = dates.filter(d => d < debM), dm = dates.filter(d => d >= debM && d <= E.auj); if (!dm.length) return null; const r = av.length ? av[av.length - 1] : dm[0], f = dm[dm.length - 1]; return r === f ? null : [r, f, !av.length]; };
-  const bouts = []; let depuis = null;
-  const rl = ref(dr); if (rl) { const de = rm[rl[1]] - rm[rl[0]]; bouts.push("ta ligne <b class=\"" + sens(de) + "\">" + eur(de, 0, true) + "</b>"); if (rl[2]) depuis = rl[0]; }
-  const ri = E.ini ? ref(h.map(x => x[0])) : null;
-  if (ri) { const n = d => h.find(x => x[0] === d)[1], dp = (n(ri[1]) - n(ri[0])) / E.ini; bouts.push("indice <b class=\"" + sens(dp) + "\">" + (dp >= 0 ? "+" : "−") + pc1(Math.abs(dp)) + NBS + "%</b>"); if (ri[2] && !depuis) depuis = ri[0]; }
-  if (!bouts.length && h.length === 1) return '<p class="art-depuis art-gris">Niveau saisi le ' + frDate(h[0][0]).slice(0, 5) + " : l'évolution s'affichera au prochain point.</p>";
-  const mois = MOIS_RV[+m.slice(5, 7) - 1];
-  return bouts.length ? '<p class="art-depuis">📈 ' + mois.charAt(0).toUpperCase() + mois.slice(1) + (depuis ? " (depuis le " + frDate(depuis).slice(0, 5) + ")" : "") + " : " + bouts.join(" · ") + "</p>" : "";
+  // 12/12/2026 (Théo : « ce qui sert, c'est le mois en cours, combien j'ai perdu ») : le bilan du mois en cours
+  const m = E.auj.slice(0, 7), B = bilanMoisArtema(E, m), h = E.histo;
+  if (!B && h.length === 1) return '<p class="art-depuis art-gris">Niveau saisi le ' + frDate(h[0][0]).slice(0, 5) + " : l'évolution s'affichera au prochain point.</p>";
+  if (!B) return "";
+  const bouts = []; if (B.de !== null) bouts.push("ta ligne " + deArtTxt(B.de)); if (B.dp !== null) bouts.push("indice " + dpArtTxt(B.dp));
+  return '<p class="art-depuis">📈 ' + moisArtTxt(m) + (B.depuis ? (B.depuis === B.dep ? " (depuis le départ)" : " (depuis le " + frDate(B.depuis).slice(0, 5) + ")") : "") + " : " + bouts.join(" · ") + "</p>";
+}
+/** 12/12/2026 (Théo) · 📅 mois par mois (replié, dans « Mes points ») : le bilan de chaque mois, le plus récent en haut */
+function moisParMoisArtema(E) {
+  const ds = Object.keys(E.relMont || {}).concat(E.histo.map(x => x[0]), E.ini ? [ARTEMA.emission] : []).filter(d => d <= E.auj).sort(); if (!ds.length) return "";
+  const L = []; for (let m = ds[0].slice(0, 7); m <= E.auj.slice(0, 7); m = isoJour(new Date(+m.slice(0, 4), +m.slice(5, 7), 1)).slice(0, 7)) { const B = bilanMoisArtema(E, m); if (B) L.unshift([m, B]); }
+  if (!L.length) return "";
+  return '<details class="art-mois"><summary>📅 Mois par mois</summary><table class="art-t art-mt"><tr><th>Mois</th><th>Ta ligne</th><th>Indice</th></tr>' +
+    L.map(([m, B]) => "<tr><td>" + (t => t.charAt(0).toUpperCase() + t.slice(1))(MOIS_C[+m.slice(5, 7) - 1]) + " " + m.slice(0, 4) + "</td><td>" + (B.de !== null ? deArtTxt(B.de) : "—") + "</td><td>" + (B.dp !== null ? dpArtTxt(B.dp) : "—") + "</td></tr>").join("") + "</table></details>";
 }
 /** v22.83 (Théo) · ta part vers son objectif : où en est la valeur d'une part face à ce qu'elle paierait au prochain rendez-vous si l'indice y est au moins à son départ */
 function objectifPart(E) {
@@ -3608,6 +3628,7 @@ function brancherArtema(v) {
   v.querySelectorAll("[data-art-reg]").forEach(b => b.addEventListener("click", () => faireRappel(b.dataset.artReg)));
   v.querySelectorAll("[data-art-point]").forEach(b => b.addEventListener("click", () => ouvrirPointArtema("point")));
   v.querySelectorAll("[data-art-doublon]").forEach(b => b.addEventListener("click", () => enleverDoublonArtema(b.dataset.artDoublon, b)));
+  v.querySelectorAll("[data-art-sup]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); supprimerPointArtema(b.dataset.artSup, b); }));
   v.querySelectorAll("[data-art-mod]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); ouvrirPointArtema("point", b.dataset.artMod); }));
   if (!aArtema()) return;
   let E = null; const etat = () => E || (E = etatArtema());
@@ -9477,8 +9498,34 @@ async function envoyerPA() {
   toast(probleme || (faits.length > 1 ? "Point Artema enregistré : valeur et niveau." : faits[0] === "releve" ? "Point Artema enregistré : ta ligne est à jour." : "Niveau de l'indice enregistré."));
   artSim.v = null; signalerCloche(); if (vueMoi()) rendre(); charger(true);
 }
+let artDoublonEnCours = false;   // jamais deux suppressions en même temps (doublon ou ✕ : elles pourraient effacer les deux relevés)
+/** 12/12/2026 (Théo : « supprimer une ligne si on a fait une erreur, avec une petite croix ») : ✕ dans « Mes points » (moins de 7 jours, comme ✏️)
+ *  retire le relevé de ta ligne ce jour-là (onglet Ordres) et le niveau de l'indice noté ce jour-là (onglet « Artema histo ») */
+async function supprimerPointArtema(date, btn) {
+  if (artDoublonEnCours) return;
+  const rel = (((M || {}).ref || {}).journal || []).filter(o => o.type === "Relevé" && String(o.actif || "").toUpperCase() === "ARTEMA" && String(o.date).slice(0, 10) === date);
+  const ar = ((M || {}).parametres || {}).artema || {}, niv = (ar.histo || []).some(x => x[0] === date) || String(ar.date || "").slice(0, 10) === date;
+  if (!rel.length && !niv) { toast("Ce point n'est plus dans tes derniers ordres : supprime-le dans ton fichier (onglets Ordres et « Artema histo »)."); return; }
+  if (!confirm("Supprimer le point Artema du " + frDate(date) + " ?\n\n" + [rel.length ? "la valeur de ta ligne" : "", niv ? "le niveau de l'indice" : ""].filter(Boolean).join(" et ") + " noté" + (rel.length && niv ? "s" : "") + " ce jour-là.")) return;
+  artDoublonEnCours = true; if (btn) btn.disabled = true;
+  try {
+    for (const o of rel) {
+      const rs = await posterFichier({ action: "supprimer", ordre: o });
+      if (rs.erreur === "cle") { cleRefusee(rs.message); toast("Clé refusée par ton fichier."); return; }
+      if (!rs.ok) { toast("Point non supprimé : " + (rs.message || "erreur inattendue.")); charger(true); return; }
+      M.ref.journal = M.ref.journal.filter(x => x !== o);
+    }
+    if (niv) {
+      const rn = await posterFichier({ action: "artema", quoi: "oublier", date });
+      if (!rn.ok) { toast((rel.length ? "La valeur de ta ligne est supprimée, mais pas le niveau de l'indice : " : "Niveau de l'indice non supprimé : ") + (/Niveau de l'indice invalide/.test(rn.message || "") ? "ton fichier doit d'abord être mis à jour." : rn.message || "erreur inattendue.")); charger(true); return; }
+      const a = M.parametres.artema = Object.assign({}, ar); a.histo = (ar.histo || []).filter(x => x[0] !== date);
+      if (String(a.date || "").slice(0, 10) === date) { const p = a.histo[a.histo.length - 1]; a.actuel = p ? p[1] : null; a.date = p ? p[0] : null; }
+    }
+  } finally { artDoublonEnCours = false; if (btn) btn.disabled = false; }
+  const h = M.histoAV || {}; if (h.ordres && rel.length) h.ordres = h.ordres.filter(o => !(String(o[0]).slice(0, 10) === date && o[1] === "Relevé" && o[2] === "ARTEMA"));
+  artJOuvert = true; toast("Point Artema du " + frDate(date) + " supprimé."); if (vueMoi()) rendre(); charger(true);
+}
 /** 12/12/2026 (Théo) : garde un seul relevé Artema pour cette date (le dernier saisi), supprime les autres de ton fichier */
-let artDoublonEnCours = false;   // jamais deux suppressions en même temps (elles pourraient effacer les deux relevés)
 async function enleverDoublonArtema(date, btn) {
   if (artDoublonEnCours) return;
   const L = (((M || {}).ref || {}).journal || []).filter(o => o.type === "Relevé" && String(o.actif || "").toUpperCase() === "ARTEMA" && String(o.date).slice(0, 10) === date);

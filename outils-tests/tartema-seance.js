@@ -4,7 +4,7 @@
    Lancer : python3 -m http.server 8771 &  puis  node outils-tests/tartema-decalage.js  (CAPTURES=dossier pour les images) */
 const { chromium } = require("playwright");
 const PORT = process.env.PORT || 8771;
-let CAS = "dec", QUAND = "2026-12-12", SANS_INI = false, GEN = null, SE11 = "", DOUBLE = false, PARTS = null;
+let CAS = "dec", QUAND = "2026-12-12", SANS_INI = false, GEN = null, SE11 = "", DOUBLE = false, PARTS = null, SUPPR = false, VIEUX = false;
 const AR = () => ({ suivi: true, initial: 1305.12, actuel: 1268.31, date: "2026-12-11", histo: [["2026-12-04", 1305.12], ["2026-12-07", 1290], ["2026-12-10", 1299.39], ["2026-12-11", 1268.31]].concat(SE11 ? [SE11] : []), parts: PARTS });
 const sup = [{ nom: "Fonds euros", investi: 20000, valeur: 20300 }, { nom: "Artema Décembre 2026", investi: 10000, valeur: 9790, pv: -210, pvPct: -0.021 }, { nom: "Total AV", investi: 30000, valeur: 30090 }];
 const moi = () => ({ ok: true, version: 13, genere: "2026-12-10T10:00:00", majTexte: "", versusLie: true, anomalies: "", rappel: "", marches: "",
@@ -17,7 +17,7 @@ const moi = () => ({ ok: true, version: 13, genere: "2026-12-10T10:00:00", majTe
     { nom: "Artema : niveau actuel de l'indice", derniere: "2026-12-04", prochaine: "2027-12-01", statut: CAS === "dec" ? "⚠ À faire" : "✓ À jour" },
     { nom: "Relevé Quintessa (Artema) de fin de mois (Ordres)", derniere: "2026-12-04", prochaine: CAS === "dec" ? "2027-12-01" : "2027-01-01", statut: "⚠ À faire" }],
     taux: { livretA: 0.017, ldds: 0.017, lep: 0.025 }, fondsEuros: {}, artema: AR(), appart: null },
-  prets: null, alertes: [], perfLignes: null, historique: null, ref: { enveloppes: [{ nom: "AV Quintessa Banque Pop." }], actifs: [], journal: DOUBLE ? [1, 2].map(i => ({ date: "2026-12-12", enveloppe: "AV Quintessa Banque Pop.", type: "Relevé", actif: "ARTEMA", quantite: null, montant: 9720, frais: null, n: i })) : [] }, signal: null });
+  prets: null, alertes: [], perfLignes: null, historique: null, ref: { enveloppes: [{ nom: "AV Quintessa Banque Pop." }], actifs: [], journal: DOUBLE ? [1, 2].map(i => ({ date: "2026-12-12", enveloppe: "AV Quintessa Banque Pop.", type: "Relevé", actif: "ARTEMA", quantite: null, montant: 9720, frais: null, n: i })) : SUPPR ? [{ date: "2026-12-11", enveloppe: "AV Quintessa Banque Pop.", type: "Relevé", actif: "ARTEMA", quantite: null, montant: 9900, frais: null, n: 1 }] : [] }, signal: null });
 const versus = { ok: true, genere: "2026-12-10T10:00:00", majTexte: "", enveloppes: ["Portefeuille"], personnes: [{ nom: "Théo", rows: [] }],
   marche: { indices: [], mois: [], resume: [], dateComparaison: null, tauxSansRisque: 0.03, libelleDepuis: "" }, marchesMoi: null, objectifs: [], journal: [], joursModif: 7,
   ecurie: {}, exclusifs: {}, cartes: {}, duels: {}, pronos: {}, votes: {}, rivaux: {}, etapes: {}, liaison: { active: false, personnes: [] }, lignes: {}, premierMillion: null,
@@ -28,7 +28,7 @@ async function page(b, theme, posts) {
   await p.clock.setFixedTime(new Date(QUAND + "T10:00:00"));
   await p.route("https://script.google.com/**", r => {
     const d = r.request().postData() || "";
-    if (/FAUXMOI/.test(r.request().url()) && !/"action":"data"/.test(d) && r.request().method() === "POST") { { const o = JSON.parse(d); posts.push(o); if (o.action === "artema" && o.quoi === "parts") PARTS = { date: o.date, n: o.parts }; } return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true }) }); }
+    if (/FAUXMOI/.test(r.request().url()) && !/"action":"data"/.test(d) && r.request().method() === "POST") { { const o = JSON.parse(d); posts.push(o); if (VIEUX && o.quoi === "oublier") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: false, erreur: "saisie", message: "Niveau de l'indice invalide." }) }); if (o.action === "artema" && o.quoi === "parts") PARTS = { date: o.date, n: o.parts }; } return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true }) }); }
     return r.fulfill({ contentType: "application/json", body: JSON.stringify(/FAUXMOI/.test(r.request().url()) ? moi() : versus) });
   });
   await p.addInitScript(() => { localStorage.setItem("versus.cle", "c"); localStorage.setItem("versus.q3dAffichette", "1"); localStorage.setItem("versus.tuto1", "1"); localStorage.setItem("versus.bullePortrait", "1");
@@ -60,15 +60,18 @@ const path = require("path"), DOSSIER = process.env.CAPTURES || "";
     SE11 = ""; PARTS = null; const posts = [];
     const { p, ctx, err } = await page(b, theme, posts);
     const ouvrirArt = async () => { await p.evaluate(() => { document.querySelectorAll('.revel').forEach(e => e.remove()); const t = document.querySelector('#v-moi [data-m-ong="patrimoine"]'); if (t) t.click(); }); await p.waitForTimeout(600);
-      await p.evaluate(() => { const a = document.querySelector('#v-moi [data-m-aller="artema"]'); if (a) a.click(); });
+      await p.evaluate(() => { const a = document.querySelector('#v-moi [data-m-aller="artema"]'); window.__lien = a ? a.innerText.replace(/\s+/g, " ") : ""; if (a) a.click(); });
       await p.waitForFunction(() => document.querySelector(".art-journal"), null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(400);
       return p.evaluate(() => { document.querySelectorAll(".art-journal").forEach(d => d.open = true); return { rows: [...document.querySelectorAll(".art-jt tr")].slice(1).map(tr => tr.innerText.replace(/\s+/g, " ")), aide: (document.querySelector(".art-journal") || {}).innerText || "" }; }); };
     const r = await ouvrirArt();
-    ok(r.rows.length === 3 && /^12\/12/.test(r.rows[0]) && /^10\/12/.test(r.rows[2]), theme + " · Mes points : seulement 12/12, 11/12, 10/12 (" + r.rows.map(x => x.slice(0, 5)).join(" ") + ")");
+    ok(r.rows.length === 4 && /^12\/12/.test(r.rows[0]) && /^10\/12/.test(r.rows[2]) && /^04\/12 ?départ ?1\s?305,12 ?100\s?% ?100\s?€/.test(r.rows[3]), theme + " · Mes points : 12/12, 11/12, 10/12 puis la ligne du départ 04/12 (1 305,12 · 100 % · 100 €) (" + r.rows.map(x => x.slice(0, 5)).join(" ") + ")");
     ok(!r.rows.some(x => /^(07\/12|30\/09|31\/08)/.test(x)), theme + " · les points du 31/08, 30/09 et 07/12 sont masqués");
     ok(/1\s?268,31 séance 10\/12/.test(r.rows[1] || ""), theme + " · l'indice noté le 11/12 reste à la séance du 10/12 (" + (r.rows[1] || "") + ")");
     if (DOSSIER) { const c = await p.$(".art-carte"); if (c) await c.screenshot({ path: path.join(DOSSIER, "artema-fiche-" + theme + ".png") }); }   // v23.25 : la fiche entière
-    { const dep = await p.evaluate(() => (document.querySelector(".art-depuis") || {}).innerText || ""); ok(/^📈 Décembre \(depuis le 10\/12\) : ta ligne −85\s?€/.test(dep.trim()), theme + " · bilan du mois : ta ligne depuis le 1er point de décembre (" + dep + ")"); }
+    { const x = await p.evaluate(() => ({ lien: window.__lien, mt: [...document.querySelectorAll(".art-mt tr")].map(t => [...t.cells].map(c => c.textContent).join(" ").replace(/\s+/g, " ").trim()), ouvert: !!(document.querySelector(".art-mois") || {}).open }));
+      ok(/Décembre : ta ligne −286\s?€/.test(x.lien), theme + " · Patrimoine : la ligne Artema montre le bilan du mois (" + x.lien + ")");
+      ok(x.mt.length === 2 && /^Déc\. 2026 −286\s?€ −2,8\s?%$/.test(x.mt[1]) && !x.ouvert, theme + " · 📅 Mois par mois, replié : " + JSON.stringify(x.mt)); }
+    { const dep = await p.evaluate(() => (document.querySelector(".art-depuis") || {}).innerText || ""); ok(/^📈 Décembre \(depuis le départ\) : ta ligne −286\s?€ · indice −2,8\s?%$/.test(dep.trim()), theme + " · bilan du mois : depuis le départ (100 € la part, 1 305,12 pts) (" + dep + ")"); }
     { const o = await p.evaluate(() => { const b = document.querySelector(".art-obj"), r = b && b.getBoundingClientRect(), n = document.querySelector(".art-note1"), avant = n && n.hidden; document.querySelector("[data-art-n1]").click(); return { h: r ? r.height : 0, w: b ? b.scrollWidth <= b.clientWidth + 1 : false, t: b ? b.innerText.replace(/\s+/g, " ") : "", avant, apres: n && !n.hidden }; });
       ok(o.h > 0 && o.h < 24 && o.w, theme + " · « 1 part → objectif » sur une seule ligne, sans débordement (" + o.t + ", " + Math.round(o.h) + " px)");
       ok(o.avant === true && o.apres === true, theme + " · la note « séance » est repliée, le ¹ l'ouvre");
@@ -145,6 +148,30 @@ const path = require("path"), DOSSIER = process.env.CAPTURES || "";
     ok(sup.length === 1 && sup[0].ordre.n === 2, theme + " · un seul des deux relevés supprimé, le plus ancien (même si on retouche le bouton) (" + JSON.stringify(sup.map(x => x.ordre.n)) + ")");
     ok(z.err.length === 0, theme + " · 0 erreur JS (doublon) " + JSON.stringify(z.err));
     await z.ctx.close(); DOUBLE = false;
+    // ✕ supprimer le point du 11/12 (relevé de ta ligne + niveau de l'indice), après confirmation ; « Annuler » ne supprime rien
+    SUPPR = true; const ps = []; const y = await page(b, theme, ps);
+    await y.p.evaluate(() => { document.querySelectorAll('.revel').forEach(e => e.remove()); const t = document.querySelector('#v-moi [data-m-ong="patrimoine"]'); if (t) t.click(); }); await y.p.waitForTimeout(600);
+    await y.p.evaluate(() => { const a = document.querySelector('#v-moi [data-m-aller="artema"]'); if (a) a.click(); }); await y.p.waitForSelector(".art-journal", { timeout: 10000 }).catch(() => {});
+    await y.p.evaluate(() => document.querySelectorAll(".art-journal").forEach(d => d.open = true));
+    const croix = await y.p.evaluate(() => [...document.querySelectorAll("[data-art-sup]")].map(b => b.dataset.artSup));
+    ok(croix.includes("2026-12-11") && !croix.includes("2026-12-04"), theme + " · une petite croix ✕ sur les points récents, pas sur le départ (" + croix + ")");
+    let msg = ""; y.p.once("dialog", d => { msg = d.message(); d.dismiss(); }); await y.p.click('[data-art-sup="2026-12-11"]'); await y.p.waitForTimeout(500);
+    ok(/Supprimer le point Artema du 11\/12\/2026/.test(msg) && !ps.length, theme + " · ✕ demande confirmation ; « Annuler » ne supprime rien");
+    if (DOSSIER) { await y.p.evaluate(() => { const j = document.querySelector(".art-journal"); if (j) j.scrollIntoView({ block: "start" }); }); await y.p.screenshot({ path: path.join(DOSSIER, "artema-croix-" + theme + ".png") }); }
+    y.p.once("dialog", d => d.accept()); await y.p.click('[data-art-sup="2026-12-11"]'); await y.p.waitForTimeout(1500);
+    const s1 = ps.find(x => x.action === "supprimer"), s2 = ps.find(x => x.action === "artema" && x.quoi === "oublier");
+    ok(s1 && s1.ordre.date === "2026-12-11" && s2 && s2.date === "2026-12-11" && ps.length === 2, theme + " · OK : supprime le relevé et le niveau du 11/12 " + JSON.stringify(ps.map(x => x.action + ":" + (x.quoi || x.ordre && x.ordre.date))));
+    ok(y.err.length === 0, theme + " · 0 erreur JS (suppression) " + JSON.stringify(y.err));
+    await y.ctx.close();
+    // script du joueur pas encore à jour : le message dit ce qui est déjà supprimé
+    VIEUX = true; const pv = []; const w = await page(b, theme, pv);
+    await w.p.evaluate(() => { document.querySelectorAll('.revel').forEach(e => e.remove()); const t = document.querySelector('#v-moi [data-m-ong="patrimoine"]'); if (t) t.click(); }); await w.p.waitForTimeout(600);
+    await w.p.evaluate(() => { const a = document.querySelector('#v-moi [data-m-aller="artema"]'); if (a) a.click(); }); await w.p.waitForSelector(".art-journal", { timeout: 10000 }).catch(() => {});
+    await w.p.evaluate(() => document.querySelectorAll(".art-journal").forEach(d => d.open = true));
+    w.p.once("dialog", d => d.accept()); await w.p.click('[data-art-sup="2026-12-11"]'); await w.p.waitForTimeout(1200);
+    const tv = await w.p.evaluate(() => (document.getElementById("toast") || {}).textContent || "");
+    ok(/La valeur de ta ligne est supprimée, mais pas le niveau de l'indice : ton fichier doit d'abord être mis à jour/.test(tv), theme + " · ancien script : le message dit ce qui est déjà supprimé (" + tv.trim() + ")");
+    await w.ctx.close(); SUPPR = false; VIEUX = false;
   }
   await b.close();
   console.log(ko.length ? "\n❌ " + ko.length + " contrôle(s) NON" : "\nTout est OUI"); process.exit(ko.length ? 1 : 0);

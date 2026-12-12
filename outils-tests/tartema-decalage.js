@@ -88,10 +88,10 @@ const path = require("path"), DOSSIER = process.env.CAPTURES || "";
       const l11 = r.rows.find(x => /^18\/12/.test(x)) || "", l14 = r.rows.find(x => /^21\/12/.test(x)) || "", l04 = r.rows.find(x => /^04\/12/.test(x)) || "";
       ok(/1\s?268,31 séance 17\/12/.test(l11) && /séance 18\/12/.test(l14), "Mes points : sous l'indice, la séance de la veille (" + l11 + " | " + l14 + ")");
       ok(/€ séance 16\/12/.test(l11) && /€ séance 17\/12/.test(l14), "Mes points : sous la part, une séance de plus");
-      ok(!l04, "le niveau du 4 déc. n'est plus une ligne de « Mes points » (tout part du 10/12, le départ reste la ligne « départ ») (" + l04 + ")");
+      ok(/^04\/12 ?départ ?1\s?305,12 ?100\s?% ?100\s?€/.test(l04), "le 4 déc. est la ligne « départ » de « Mes points » (1 305,12 · 100 % · 100 €) (" + l04 + ")");
       ok(/le « au … » de Natixis/.test(r.aide) && /part : une séance avant/.test(r.aide), "Mes points : la note ¹ explique les deux décalages");
       ok(/Vérification du retard dans 6 points/.test(r.aide), "🔍 avant 10 points : une seule petite ligne « dans 6 points »");
-      ok(/^📈 Décembre \(depuis le 16\/12\) : ta ligne \+90\s?€ · indice −0,5\s?%$/.test(r.dep.trim()), "bilan du mois : ta ligne en € et l'indice en %, depuis le 1er point du mois (" + r.dep + ")");
+      ok(/^📈 Décembre \(depuis le départ\) : ta ligne \+144\s?€ · indice −2,8\s?%$/.test(r.dep.trim()), "bilan du mois : ta ligne en € et l'indice en %, depuis le départ (" + r.dep + ")");
     }
     ok(!err.length, theme + " · 0 erreur JS " + JSON.stringify(err));
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), theme + " · pas de débordement à 390 px");

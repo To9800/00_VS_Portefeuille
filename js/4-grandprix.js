@@ -2387,8 +2387,8 @@ function pleinV2(o, y) {
 }
 /* v23.11 (Théo, 12/12) · 🎬 mode cinéma : pendant la course en plein écran, 3 s sans toucher → la barre du haut et la ligne du bas s'effacent,
    il ne reste qu'un petit ⏸ ↻ ✕ dans le coin (⏸ devient ▶ en pause, sans quitter le cinéma). Un toucher (pas un glissé ni un pincement) fait revenir tout pour 3 s.
-   Jamais pendant une recherche de trésor, une enquête ou en mode photo. CINE_TOUS = false : d'abord pour l'admin seul (validation de Théo). */
-const CINE_TOUS = false;
+   Jamais pendant une recherche de trésor, une enquête ou en mode photo. CINE_TOUS : pour tout le monde (Théo, 12/12). */
+const CINE_TOUS = true;   // Théo, 12/12 : pour tout le monde
 function cineDispo() { return CINE_TOUS || (typeof vraiAdmin === "function" && vraiAdmin()); }
 function brancherCinema(o) {
   const P = GP_PLEIN; P.geste = performance.now(); P.cine = false;

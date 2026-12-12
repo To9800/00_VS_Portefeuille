@@ -1,5 +1,5 @@
 /* Test (v23.11) · 🎬 mode cinéma du plein écran de la course (Théo, 12/12) : pendant la course, 3 s sans toucher → rien en haut ni en bas, un petit ⏸ ↻ ✕ (⏸ ↔ ▶ sans quitter le cinéma) ;
-   un toucher ramène tout, un glissé non ; ⏸ du coin met en pause ; d'abord pour l'admin seul (CINE_TOUS). Paysage 844×390. Fausses données (serveur intercepté) ; node outils-tests/tplein.js (PORT=…). */
+   un toucher ramène tout, un glissé non ; ⏸ du coin met en pause ; pour tout le monde depuis v23.12 (CINE_TOUS). Paysage 844×390. Fausses données (serveur intercepté) ; node outils-tests/tplein.js (PORT=…). */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
 const DOSSIER = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "ecurie-dec");
@@ -32,7 +32,7 @@ async function page(b, o) {
     const m = o && o.querySelector(".gpp-mini"), r = m && m.getBoundingClientRect();
     return { cine: !!o && o.classList.contains("cine"), bar: vis(".gpp-bar"), st: vis(".gp-st"), suivi: vis(".gp-suivi"), mini: vis(".gpp-mini"), miniR: r ? [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)] : null,
       scene: (() => { const s = o && o.querySelector(".gp-scene"); return s ? Math.round(s.getBoundingClientRect().height) : 0; })(), en: !!(GP_INST && GP_INST.api.enCours()), pause: enPauseGP() }; });
-  for (const [role, vp, sombre] of [["admin", null, false], ["admin", null, true], ["admin", { width: 390, height: 844 }, false], ["perso", null, false]]) {
+  for (const [role, vp, sombre] of [["admin", null, false], ["admin", null, true], ["admin", { width: 390, height: 844 }, false], ["perso", { width: 390, height: 844 }, false]]) {
     const sess = role === "admin" ? { role: "admin", nom: "Théo" } : { role: "perso", nom: "Kévin" };
     const { ctx, p, err } = await page(b, { quand: "2026-12-12T10:00:00", sombre, vp, session: sess });
     const tag = " [" + role + (vp ? " portrait" : " paysage") + (sombre ? " sombre" : "") + "]";
@@ -44,8 +44,7 @@ async function page(b, o) {
     ok(e0.en && !e0.cine && e0.bar, "au départ de la course, la barre est là" + tag + " " + JSON.stringify(e0));
     await p.waitForTimeout(3800); const e1 = await etat(p);
     await p.screenshot({ path: CAP + "/cine-" + role + (vp ? "-portrait" : "") + (sombre ? "-sombre" : "") + ".png" });
-    if (role === "perso") { ok(!e1.cine && e1.bar && !e1.mini, "joueur : pas encore de mode cinéma (en attente de l'OK de Théo)" + tag); }
-    else {
+    {
       ok(e1.en && e1.cine && !e1.bar && !e1.st && !e1.suivi && e1.mini, "après 3 s sans toucher : rien en haut ni en bas, seulement le petit ⏸ ↻ ✕" + tag + " " + JSON.stringify(e1));
       ok(e1.miniR && e1.miniR[2] <= 110 && e1.miniR[3] <= 40, "le petit ⏸ ↻ ✕ est compact (≤ 110×40 px)" + tag + " " + JSON.stringify(e1.miniR));
       ok(e1.scene > e0.scene, "la course prend toute la hauteur (" + e0.scene + " → " + e1.scene + " px)" + tag);

@@ -12,9 +12,10 @@
    (Pas de bouton dans le calendrier de décembre 2027 : c'est 🌀 la guerre des Failles, js/29-failles.js, qui ne bouge pas.)
    🎬 La galerie des cartes : chaque monde en 2D et en 3D, côte à côte, pour mettre le travail en avant.
    Les photos des cartes sont fixes (img/awards/, faites par outils-tests/photos-awards.js) : rien de lourd à charger pendant les duels.
-   Pour l'instant réservé à l'admin (AW_JOUEURS = false, et pareil côté serveur : Awards.js, VS_AW_JOUEURS) ; l'aperçu admin n'envoie rien.
+   Ouvert à tous (Théo, 12/12/2026 : « publie tout pour tout le monde, mais que ça ne s'affiche qu'à la bonne date ») : AW_JOUEURS = true, et pareil côté serveur (Awards.js, VS_AW_JOUEURS).
+   🗓️ Rien avant le 10/12/2027 pour un joueur (awPhase « avant » : ni carte, ni bandeau, ni pastille, ni question au serveur) ; l'admin voit en avance (aperçu, date simulée) ; l'aperçu admin n'envoie rien.
    Serveur : action « awards » (op « etat » : lecture ; op « voter »). Test : outils-tests/tawards.js */
-let AW_JOUEURS = false;   // let : la « vue joueur, verrous ouverts » de l'admin peut l'ouvrir pour sa session (js/1-base.js, ouvrirVerrous)
+let AW_JOUEURS = true;   // ouvert à tous, Théo, 12/12/2026 (rien avant le 10/12/2027 : awPhase) ; let : la « vue joueur, verrous ouverts » de l'admin peut l'ouvrir pour sa session (js/1-base.js, ouvrirVerrous)
 const AW = { annee: 2027, ouvre: 20271210, ferme: 20271231, resultats: 20280101, annonceFin: 20280107, bandeauFin: 20280107 };
 const AW_CARTES = ["abudhabi", "silverstone", "djeddah", "melbourne", "suzuka", "miami", "montreal", "bahrein", "spa", "lasvegas", "singapour", "interlagos", "monza"];
 const AW_MOIS = ["janv.", "févr.", "mars", "avril", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];

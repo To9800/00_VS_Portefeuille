@@ -213,6 +213,6 @@ function f1OuvrirAffichette(k) {
     box.insertBefore(d, row);
     d.querySelector('[data-f1-gj="regles"]').addEventListener("click", () => { f1VoirPardessus(o, () => revelationMJ(C, true)); });
     d.querySelector('[data-f1-gj="go"]').addEventListener("click", () => { o.remove(); try { allerCarteMJ(); } catch (e) { } });
-  } else if (box && k === 202712 && typeof fpeAffichette === "function") fpeAffichette(box, o);   // 🌀 décembre 2027 : pas de grand jeu, l'Avent des Failles à la place (js/34-failles-entree.js, seulement si FA_JOUEURS)
+  } else if (box && k === 202712 && typeof fpeAffichette === "function") fpeAffichette(box, o);   // 🌀 décembre 2027 : pas de grand jeu, l'Avent des Failles à la place (js/34-failles-entree.js ; FA_JOUEURS ouvert à tous le 12/12/2026)
   return o || undefined;
 }

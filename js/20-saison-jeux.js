@@ -6,9 +6,11 @@
    Égalité : le plus de victoires (1res places), puis le meilleur total au grand jeu. Le mois en cours est provisoire.
    Tout est calculé par le SERVEUR (V136, JeuxSaison.js, action « jeux ») : l'appli ne fait qu'afficher (jamais un montant).
    Place : 🎮 Jeux › 🏆 Classement, en haut ; à partir de 2027, le roi de Noël part dans « 📜 Mois passés ».
-   🔒 DRAPEAU : JXS_ADMIN_SEUL. Tant qu'il vaut true : en décembre 2026, l'admin seul (hors « vue joueur ») voit un EXEMPLE inventé ; dès le 1er janvier 2027, tout le monde voit le vrai (sans mise à jour).
+   ✅ DRAPEAU : JXS_ADMIN_SEUL = false, ouvert à tous (Théo, 12/12/2026 : « publie tout pour tout le monde, mais que ça ne s'affiche qu'à la bonne date »).
+   🗓️ La date décide seule (JXS_DEBUT) : dès le 1er janvier 2027, tout le monde voit le vrai classement ; avant, un joueur ne voit RIEN (jamais l'exemple inventé),
+   l'admin seul (mode admin, « Tout afficher », hors « vue joueur ») voit un EXEMPLE inventé, et c'est écrit dessus.
    ============================================================ */
-const JXS_ADMIN_SEUL = true;
+const JXS_ADMIN_SEUL = false;   // ouvert à tous, Théo, 12/12/2026 : plus aucun réglage à changer, seule la date compte (jxsVisible)
 const JXS = { r: null, t: 0, charge: false, nom: "", regles: false, vue: "jour", mois: {}, ferme: [] };   // vue : la courbe jour par jour ou mois par mois ; mois : les mois dépliés à la main
 /* ⚡ v22.14 : la dernière copie du classement des jeux (le mien, sur ce téléphone) s'affiche tout de suite ; le serveur la remplace dès qu'il répond */
 const JXS_COPIE = "versus.jxsCopie";
@@ -17,7 +19,7 @@ document.addEventListener("DOMContentLoaded", () => { try { if (jxsVisible() && 
 const JXS_DEBUT = 20270101;
 function jxsSaison() { try { return aujNum() >= JXS_DEBUT; } catch (e) { return false; } }
 /* v22.85 (répétition, n° 10) : en « Le réel », l'admin voit comme un joueur (plus d'exemple inventé) ; l'exemple reste en « Tout afficher » et la simulation par date */
-function jxsVisible() { try { return typeof jxActif === "function" && jxActif() && (!JXS_ADMIN_SEUL || jxsSaison() || (adminActif() && !vueJoueur() && apercuSaison())); } catch (e) { return false; } }   // v22.09 (Théo, 04/12) : tout le monde le 1er janvier 2027, tout seul ; avant, l'aperçu (exemple) pour l'admin seul, v22.11 : seulement quand le mode admin est allumé
+function jxsVisible() { try { return typeof jxActif === "function" && jxActif() && (jxsSaison() || (adminActif() && !vueJoueur() && apercuSaison())); } catch (e) { return false; } }   // v22.09 (Théo, 04/12) : tout le monde le 1er janvier 2027, tout seul ; avant, l'aperçu (exemple) pour l'admin seul, v22.11 : seulement quand le mode admin est allumé
 /** 🎲 un tirage pseudo-aléatoire RÉPÉTABLE (même graine = mêmes nombres) : l'exemple inventé est le même à chaque ouverture */
 function jxsAlea(g) { let a = g >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 /** les mêmes règles que le serveur (JeuxSaison.js) : rangs « olympiques », 5 · 3 · 2 · 1, classement (points, puis victoires, puis grand jeu) */

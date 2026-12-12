@@ -1329,7 +1329,7 @@ function avBonusJeux() { const o = {}; try { Object.keys(JEUX_AVENT).filter(j =>
 function avPourTous() { return "Pour tous : " + (aventNum() < 20261224 ? "un cadeau le 24" : "le souvenir du 24 (plaque Hiver 2026 + traînée Flocons)") + ", la plaque dorée si 24/24, une ⭐ par jeu gagné"; }
 /* 👑 03/12/2026 (Théo) · LE roi de Noël AUX POINTS : 5·3·2·1 par jeu (1er à 4e), à égalité le plus de ⭐ (1res places), puis de 2es, de 3es, de 4es places.
    POUR TOUT LE MONDE (03/12, serveur V134 aux points). avRoiPoints() = jxActif() ne dit plus que « la ligne du calendrier mène à 🏆 Classement (onglet Jeux) » :
-   sinon (joueur, tant que JX_ADMIN_SEUL) elle déplie la course au roi sous le calendrier, aux points elle aussi.
+   sinon (joueur, avant l'ouverture de 🎮 Jeux à tous le 4/12/2026) elle déplie la course au roi sous le calendrier, aux points elle aussi.
    Mêmes jeux comptés que la course au roi (classementJeuAvent : seuls les jeux des cases ouvertes le jour même, comme le serveur).
    Le serveur (app_scripts/versus/Avent.js, vsAventRoi_) attribue le roi aux points depuis V134 (03/12). */
 const AV_POINTS_ROI = [5, 3, 2, 1];

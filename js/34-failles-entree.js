@@ -7,12 +7,12 @@
      js/33-failles-finale.js (le Réveil du Fléau) ; sorti de js/admin.js pour servir aussi aux joueurs ;
    · la carte « 🌀 La guerre des Failles » de 🎮 Jeux › Jouer (là où était le grand jeu du mois : décembre 2027 n'en a pas, Théo 05/12/2026)
      et sa ligne dans l'affichette du 1er décembre 2027.
-   🔒 Tant que FA_JOUEURS vaut false (aujourd'hui) : rien n'est visible pour un joueur, et aucun fichier des Failles n'est demandé.
-   Quand Théo le passe à true : la carte apparaît seulement du 1er au 31 décembre 2027 (heure du serveur, Paris) ; du 1er au 20 elle ouvre le
+   ✅ FA_JOUEURS = true : ouvert à tous (Théo, 12/12/2026 : « publie tout pour tout le monde, mais que ça ne s'affiche qu'à la bonne date »).
+   🗓️ Avant le 1er décembre 2027 : rien n'est visible pour un joueur, et aucun fichier des Failles n'est demandé (fpeVisible). La carte apparaît seulement du 1er au 31 décembre 2027 (heure du serveur, Paris) ; du 1er au 20 elle ouvre le
    calendrier, du 21 au 23 elle mène droit au combat contre le Fléau (calendrier derrière), le 24 au dénouement, du 25 au 31 on revoit tout.
    Test : outils-tests/tfailles-entree.js */
 "use strict";
-let FA_JOUEURS = false;   // ⚠️ false tant que Théo n'a pas validé sur captures (comme AW_JOUEURS) ; le reste des Failles lit ce même drapeau
+let FA_JOUEURS = true;   // ouvert à tous, Théo, 12/12/2026 (rien avant le 1/12/2027 : fpeVisible, faPourJoueurs) ; le reste des Failles lit ce même drapeau
 const FPE = { debut: 20271201, fin: 20271231, fleau: 21, finFleau: 23, derniere: 24 };
 /** aujourd'hui (aaaammjj), à l'heure du serveur dès qu'il a répondu (la même horloge que les Failles : faNum) */
 function fpeNum() { try { if (typeof semNum === "function") return semNum(); } catch (e) { } try { return typeof aventNum === "function" ? aventNum() : aujNum(); } catch (e) { return 0; } }

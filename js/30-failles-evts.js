@@ -8,7 +8,7 @@
      16 🔮 La Prophétie  : parie sur le pilote qui fera le plus de dégâts au Fléau (combat du 21 au 23) ; si tu vois juste : +1 (une fois la finale jouée).
      20 👥 Ton double    : ta voiture « d'un autre monde » (livrée « Ton double 2027 », couleurs inversées et néon), pour toujours.
    · Chargé À LA DEMANDE juste après js/29-failles.js (chargerFailles, js/34-failles-entree.js) ; quelques accroches dans 29-failles.js (typeof faEvt…).
-   · Aperçu admin (FA_JOUEURS = false) : tout se voit avec des données inventées, un interrupteur montre « le jour même » ou « après » ; rien n'est envoyé.
+   · Aperçu admin (les joueurs : FA_JOUEURS = true depuis le 12/12/2026, seulement en décembre 2027) : tout se voit avec des données inventées, un interrupteur montre « le jour même » ou « après » ; rien n'est envoyé.
    · Objets d'écurie : déclarés dans js/3-podium.js (bloc « ⚡ Avent 2027 »), gagnés au serveur, gardés sur l'appareil (versus.faGains).
    Tests : outils-tests/tfailles-evts.js ; serveur : app_scripts/outils/tester-failles-evts.js */
 "use strict";

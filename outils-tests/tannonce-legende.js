@@ -19,6 +19,8 @@ async function page(b, o) {
   const p = await ctx.newPage(), err = [];
   p.on("pageerror", e => err.push(e.message));
   await p.clock.install({ time: new Date(o.quand || "2027-03-05T10:00:00") });
+  // 12/12/2026 (Théo) : LEG_ANN_JOUEURS est ouvert à tous dans le fichier ; o.annFerme : le test le referme (fichier servi réécrit)
+  if (o.annFerme) await p.route(/\/js\/3-podium\.js/, async r => { const t = await (await r.fetch()).text(), a = "let LEG_ANN_JOUEURS = true;"; if (!t.includes(a)) throw new Error("verrou introuvable"); r.fulfill({ contentType: "application/javascript", body: t.replace(a, "let LEG_ANN_JOUEURS = false;") }); });
   await p.route("https://script.google.com/**", async r => { let c = {}; try { c = JSON.parse(r.request().postData() || "{}"); } catch (e) { }
     const json = x => r.fulfill({ contentType: "application/json", body: JSON.stringify(x) });
     if (c.action === "jeux") return json(jeuxRep(o.legendes || {}));
@@ -88,13 +90,25 @@ const CHELEM_K = { chelem: { noms: ["Kévin"], mois: 202703, n: 3, date: 2027030
     ok(!r && /jx\.chelem/.test(v), "Légende figée il y a plus de 45 jours (nouvel appareil) : pas de fenêtre, notée vue");
     ok(!err.length, "0 erreur JS", err); await ctx.close(); }
 
-  /* 0. 🔒 verrou (LEG_ANN_JOUEURS = false) : un joueur ne voit RIEN tant que Théo n'a pas validé */
+  /* 0. ✅ ouvert à tous (Théo, 12/12/2026), sans le passe-droit des tests (verrou: true = pas de LEG_ANN_TEST) : un joueur voit l'annonce SEULEMENT quand une Légende est réellement figée */
   { const { ctx, p, err } = await page(b, { verrou: true, session: { role: "perso", nom: "Devlin" }, legendes: CHELEM_K });
+    const r = await attendre(p), d = await p.evaluate(() => LEG_ANN_JOUEURS);
+    ok(d === true && r && /🏆 Kévin décroche la Légende/.test(r.txt) && !/€/.test(r.txt), "ouvert à tous : un joueur (Devlin) voit l'annonce d'une Légende réellement gagnée (Kévin), jamais un montant", r);
+    ok(!err.length, "ouvert à tous : 0 erreur JS", err); await ctx.close(); }
+  for (const [quand, legendes, quoi] of [["2026-12-12T10:00:00", {}, "aujourd'hui (12/12/2026), aucune Légende gagnée"], ["2027-01-01T10:00:00", {}, "le 1/1/2027, aucune Légende gagnée"], ["2027-12-23T10:00:00", { reforgee: null, reforgeeProv: { noms: ["Kévin"], s: 60, j: 20271222 } }, "le 23/12/2027, une Légende seulement provisoire"]]) {
+    const { ctx, p, err } = await page(b, { verrou: true, quand, session: { role: "perso", nom: "Devlin" }, legendes });
+    await p.clock.runFor(4000);
+    await p.evaluate(() => { document.querySelectorAll(".revel:not(.leg-an), .regles, .tuto, .nvs").forEach(x => x.remove()); annoncerLegendes(); });
+    await p.clock.runFor(3000);
+    const v = await p.evaluate(() => ({ an: !!document.querySelector(".leg-an"), txt: /décroche/.test(document.body.innerText), vues: localStorage.getItem("versus.legVues") || "" }));
+    ok(!v.an && !v.txt && !/jx\.|ex\./.test(v.vues) && !err.length, "ouvert à tous, " + quoi + " : aucune annonce (rien d'inventé, rien de provisoire)", { v, err }); await ctx.close(); }
+  /* 0 bis. 🔒 verrou REFERMÉ par le test (LEG_ANN_JOUEURS = false) : un joueur ne voit RIEN */
+  { const { ctx, p, err } = await page(b, { verrou: true, annFerme: true, session: { role: "perso", nom: "Devlin" }, legendes: CHELEM_K });
     await p.clock.runFor(4000);
     await p.evaluate(() => { document.querySelectorAll(".revel, .regles, .tuto, .nvs").forEach(x => x.remove()); annoncerLegendes(); });
     await p.clock.runFor(3000);
     const v = await p.evaluate(() => !![...document.querySelectorAll(".revel")].find(x => /décroche/.test(x.textContent)));
-    ok(!v && !err.length, "verrou : un joueur ne voit pas l'annonce tant que LEG_ANN_JOUEURS = false", { v, err }); await ctx.close(); }
+    ok(!v && !err.length, "verrou refermé : un joueur ne voit pas l'annonce quand LEG_ANN_JOUEURS = false", { v, err }); await ctx.close(); }
 
   /* 6. stockage local bloqué : l'annonce s'affiche, sans erreur */
   { const { ctx, p, err } = await page(b, { session: { role: "perso", nom: "Devlin" }, legendes: {} });

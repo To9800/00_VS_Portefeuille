@@ -67,7 +67,7 @@ const path = require("path"), DOSSIER = process.env.CAPTURES || "";
     if (!r) { ok(false, theme + " · écran Artema et sa courbe"); await ctx.close(); continue; }
     if (mode === "verif") {
       const v = r.aide.match(/🔍[^\n]*/) || [""];
-      ok(/Sur tes 12 points, la part suit le mieux l'indice avec 1 jour de retard en plus/.test(r.aide), theme + " · 🔍 12 points : 1 jour trouvé (" + v[0] + ")");
+      ok(/Sur tes 11 points, la part suit le mieux l'indice avec 1 jour de retard en plus/.test(r.aide), theme + " · 🔍 11 points (le 1er, avant le 1er indice, n'est plus montré) : 1 jour trouvé (" + v[0] + ")");
       if (theme === "clair") {
         const ch = await p.evaluate(() => [...document.querySelectorAll("[data-art-dec]")].map(b => b.textContent + (b.getAttribute("aria-pressed") === "true" ? "*" : "")).join(" "));
         ok(ch === "0 j 1 j ✓* 2 j", "🔍 trois petits boutons 0 / 1 ✓ / 2, 1 choisi par défaut (" + ch + ")");

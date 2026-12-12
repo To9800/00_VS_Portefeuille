@@ -2293,6 +2293,11 @@ html.sans-qm .qm, html.sans-qm .qm-b { display: none !important; }
 .art-lien b { font-size: 14px; white-space: normal; }
 .art-lien .art-voir { flex: none; margin-left: auto; padding: 6px 10px; border-radius: 999px; background: var(--c); color: #fff; font: 700 12px/1 var(--f-text); font-style: normal; white-space: nowrap; }
 @media (max-width: 400px) { .art-lien .art-mini, .art-lien .art-jw.mini { display: none; } }
+/* 12/12/2026 (Théo) : carte Artema compacte, deux lignes, flèche ronde */
+.art-lien { padding: 8px 10px 8px 12px; gap: 8px; }
+.art-lien > span { gap: 1px; } .art-lien small.art-lbil { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.art-lien .art-voir { width: 30px; height: 30px; padding: 0; display: grid; place-items: center; font-size: 20px; line-height: 1; }
+@media (max-width: 400px) { .art-lien .art-mini { display: block; max-width: 110px; } }
 
 /* ---------- lot47 · Conseil du Classement : une ligne = 3 zones, 2 lignes de texte, un seul « gadget » vivant ---------- */
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

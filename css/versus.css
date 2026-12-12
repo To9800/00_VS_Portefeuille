@@ -1629,7 +1629,7 @@ details.ex-bloc > summary .ex-niv small::after { content: " ▾"; } details.ex-b
 
 /* V16.7 · Artema : écran à part (Moi) + ligne compacte dans Quintessa */
 .art-lien { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--c) 45%, var(--rule)); background: color-mix(in srgb, var(--c) 10%, var(--panel-2)); color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
-.art-lien > span { display: grid; flex: none; } .art-lien b { font-size: 13.5px; } .art-lien small { color: var(--ink-3); font-size: 11.5px; }
+.art-lien > span { display: grid; flex: none; } .art-lien b { font-size: 13.5px; } .art-lien small { color: var(--ink-3); font-size: 11.5px; } .art-lien small b { font-size: inherit; }   /* 12/12/2026 : bilan du mois */ .art-mois { margin: 6px 0 8px; } .art-mois summary { cursor: pointer; font-size: 13px; font-weight: 600; } .art-mt td:nth-child(n+2), .art-mt th:nth-child(n+2) { text-align: right; }
 .art-lien > i { margin-left: auto; font-style: normal; font-size: 20px; color: var(--c); } .art-lien .art-jw.mini { flex: 1; margin: 0 4px; }
 .art { display: grid; gap: 10px; } .art-retour { justify-self: start; }
 .art-carte { background: var(--panel); border: 1px solid color-mix(in srgb, #9B6BFF 55%, var(--rule)); border-radius: 16px; padding: 14px; }
@@ -1718,7 +1718,7 @@ details.ex-bloc > summary .ex-niv small::after { content: " ▾"; } details.ex-b
 .art-alerte.v { border-color: var(--up); background: rgba(61,220,151,.12); } .art-alerte.o { border-color: #E0A02A; background: rgba(242,179,58,.12); }
 .art-c .pt { stroke: var(--panel); stroke-width: 1.5; } .art-c .pt, .art-c .pt.v, .art-c .pt.o, .art-c .pt.r { fill: #9B6BFF; }   /* v22.87 (Théo) : les points de l'indice de la couleur de la légende */
 .art-c .et { font: 700 10.5px/1 var(--f-num, inherit); } .art-c .et.i { fill: #9B6BFF; } .art-c .et.u { fill: #2F9BE0; }
-.art-jmod { all: unset; cursor: pointer; padding: 2px 4px; font-size: 12px; } .art-jaide { margin: 4px 0 0; font-size: 11.5px; } .art-n1 { all: unset; cursor: pointer; color: var(--accent, #4C9BFF); font-weight: 700; padding: 0 3px; vertical-align: super; font-size: 10px; } .art-c .pt.sel { stroke: var(--ink); stroke-width: 2.5; }
+.art-jmod { all: unset; cursor: pointer; padding: 2px 4px; font-size: 12px; } .art-jsup { all: unset; cursor: pointer; padding: 2px 5px; font-size: 12px; color: var(--ink-3); } .art-jsup:hover { color: #E5484D; } .art-jaide { margin: 4px 0 0; font-size: 11.5px; } .art-n1 { all: unset; cursor: pointer; color: var(--accent, #4C9BFF); font-weight: 700; padding: 0 3px; vertical-align: super; font-size: 10px; } .art-c .pt.sel { stroke: var(--ink); stroke-width: 2.5; }
 .art-ctip { margin-top: 5px; min-height: 16px; font-size: 12px; color: var(--ink-2); text-align: center; } .art-ctout { display: block; margin: 4px auto 0; font-size: 12.5px; }
 .art-cleg { text-align: center; } .art-cleg b.cl-v { color: var(--up); font-weight: 700; font-style: normal; } .art-cleg b.cl-r { color: var(--down); font-weight: 700; }
 .art-hero { margin: 8px 0 2px; } .art-hero small { display: block; font-size: 12px; color: var(--ink-2); } .art-hero b { display: block; font: 800 30px/1.1 var(--f-num); letter-spacing: -.01em; }

@@ -194,9 +194,9 @@ const deborde = p => p.evaluate(() => [...document.querySelectorAll("#regl-adm *
   // ---------- 7. un joueur : rien ----------
   {
     const S = await page(b, { session: { role: "perso", nom: "Kévin" }, forceVrai: true }), { p, err, fichiers } = S;
-    const r = await p.evaluate(() => { try { ouvrirReglages(); } catch (e) { } return { blk: !!document.getElementById("regl-adm"), aw: AW_JOUEURS, band: !document.getElementById("simu-band").hidden, vj: vraiJoueurActif(), adm: estAdmin() || adminActif() }; });
+    const r = await p.evaluate(() => { try { ouvrirReglages(); } catch (e) { } return { blk: !!document.getElementById("regl-adm"), aw: (() => { AW_JOUEURS = false; try { ouvrirVerrous(); } catch (e) { } const v = AW_JOUEURS; AW_JOUEURS = true; return v; })(),   /* 12/12/2026 : tous les verrous sont ouverts dans les fichiers ; on en referme un le temps du contrôle */ band: !document.getElementById("simu-band").hidden, vj: vraiJoueurActif(), adm: estAdmin() || adminActif() }; });
     ok(!r.blk && !r.adm && !fichiers.some(f => /admin-echeancier/.test(f)), "joueur : ni bloc admin, ni fichier de l'échéancier", r);
-    ok(r.aw === false && !r.band && !r.vj, "joueur qui force « vrai joueur + verrous » : aucun verrou ouvert, aucun bandeau", r);
+    ok(r.aw === false && !r.band && !r.vj, "joueur qui force « vrai joueur + verrous » : un verrou refermé (pour le contrôle) n'est pas rouvert par « ouvrir les verrous », aucun bandeau", r);
     ok(!err.length, "joueur : 0 erreur JS", err);
     await S.ctx.close();
   }

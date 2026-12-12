@@ -421,9 +421,12 @@ function couleurDouble(nom) {
    🌀 Les 3 objets du monde de décembre (TROPHEES_MONDES m-monza) vont à TOUS si le groupe bat le Fléau ensemble au combat final du 21 au 23 (faFinaleReussie, connu le 24).
    Les infos arrivent avec la réponse « jeux » (JXS.r.failles, même réponse pour tous, chargée à l'ouverture) et avec l'état des Failles (FA_SRV) ;
    gardées sur l'appareil (versus.faRoi). Jamais un montant : des noms, des nombres de 1res places, un oui / non.
-   🔒 UN SEUL DRAPEAU : FA_ROI_JOUEURS. Tant qu'il vaut false, seul l'admin (hors « vue joueur ») voit le roi, ses objets et l'annonce ; true après l'OK de Théo. */
-let FA_ROI_JOUEURS = false;
-function faRoiOuvert() { try { return FA_ROI_JOUEURS === true || (adminActif() && !vueJoueur()); } catch (e) { return false; } }
+   ✅ UN SEUL DRAPEAU : FA_ROI_JOUEURS = true, ouvert à tous (Théo, 12/12/2026 : « publie tout pour tout le monde, mais que ça ne s'affiche qu'à la bonne date »).
+   🗓️ Garde de date (FA_ROI_DES) : avant le 1/12/2027 (le début des Failles), un joueur ne voit ni la carte « Roi des Failles » des Légendes, ni ses objets, ni l'annonce ;
+   le nom du roi n'arrive du serveur que le 25/12/2027 à 0 h 02. L'admin (hors « vue joueur ») voit tout en avance. */
+let FA_ROI_JOUEURS = true;
+const FA_ROI_DES = 20271201;
+function faRoiOuvert() { try { return (FA_ROI_JOUEURS === true && aujNum() >= FA_ROI_DES) || (adminActif() && !vueJoueur()); } catch (e) { return false; } }
 /** 🎖️ (Théo, 09/12/2026) les récompenses de la guerre des Failles dans 🎮 Jeux › 🎖️ Butin › 🎁 Objets (jxObjetsFailles, js/18-jeux.js) : pour l'admin
  *  (hors « vue joueur ») tout de suite, en aperçu ; pour les joueurs quand les Failles leur sont ouvertes (FA_JOUEURS de js/34-failles-entree.js, chargé
  *  au démarrage) et à partir du 1/12/2027. Le roi garde son propre verrou en plus (faRoiOuvert). */
@@ -1100,8 +1103,9 @@ function legendesFigees() {
 function legVues() { try { const v = JSON.parse(stock.get("versus.legVues") || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
 function legRecente(x) { if (!x.j) return true; try { const a = aujNum(), d = n => new Date(Math.floor(n / 10000), Math.floor(n / 100) % 100 - 1, n % 100).getTime(); return (d(a) - d(x.j)) / 864e5 <= LEG_ANN_JOURS; } catch (e) { return true; } }
 let LEG_ANN_ESSAIS = 0;
-/* 🔒 08/12/2026 : l'annonce ne s'affiche qu'à l'admin (vrai admin) tant que Théo n'a pas validé les captures ; true après son OK */
-let LEG_ANN_JOUEURS = false;   // let : ouvrable par la « vue joueur, verrous ouverts » de l'admin (js/1-base.js)
+/* ✅ ouvert à tous (Théo, 12/12/2026 : « publie tout pour tout le monde, mais que ça ne s'affiche qu'à la bonne date »). Pas de date : l'annonce ne part que le jour où une Légende est
+   RÉELLEMENT figée par le serveur (legendesFigees : jamais une provisoire, jamais un exemple inventé, jamais en simulation), une fois par appareil. */
+let LEG_ANN_JOUEURS = true;   // let : ouvrable par la « vue joueur, verrous ouverts » de l'admin (js/1-base.js)
 /** à l'ouverture (après les données et le classement des jeux) : les Légendes pas encore annoncées sur cet appareil */
 function annoncerLegendes() {
   try { if (typeof f1Apres === "function" && f1Apres(annoncerLegendes)) return;   // 📬 après la file du 1er
@@ -1322,7 +1326,9 @@ function texteOrigineItem(qui, slot, id) {
     if (d.noms.includes(qui)) return { t: "🥇 Exclusif du succès · " + x.ico + " " + x.nom, p: (d.noms.length > 1 ? "À toi, avec " + d.noms.filter(n => n !== qui).join(" et ") + " (le même mois)" : "À toi seul") + " : tu as été le premier à " + obj + " (" + moisLong(d.k) + ")." };
     return { t: "🥇 Exclusif du succès · " + x.ico + " " + x.nom, p: d.nom + " l'" + (d.noms.length > 1 ? "ont" : "a") + " décroché en premier en " + moisLong(d.k) + " : plus personne ne pourra avoir cet objet" + (moiOk ? " (toi, tu as le badge et l'objet commun du succès)." : " ; les suivants gagnent le badge et l'objet commun du succès.") };
   }
-  if (org.monde && org.monde.univers === "monza") return ouvert ? { t: "🌀 Monde de décembre · Le Fléau vaincu", p: "Gagné tous ensemble : le groupe a battu le Fléau au combat final du 21 au 23 décembre 2027 (la guerre des Failles)." }   // 🌀 Théo, 09/12/2026
+  /* 🗓️ 12/12/2026 (fuite trouvée par outils-tests/tverrous-dates.js) : avant le 1/12/2027, un joueur ne lit RIEN des Failles ni du Fléau ici (🎖️ Butin › 🎁 Objets montrait
+     « 🌀 Monde de décembre · La guerre des Failles » dès le 1/1/2027) : les objets du monde de décembre gardent le texte commun des mondes, comme la carte du monde (« objectif commun »). */
+  if (org.monde && org.monde.univers === "monza" && (ouvert || faButinVisible())) return ouvert ? { t: "🌀 Monde de décembre · Le Fléau vaincu", p: "Gagné tous ensemble : le groupe a battu le Fléau au combat final du 21 au 23 décembre 2027 (la guerre des Failles)." }   // 🌀 Théo, 09/12/2026
     : { t: "🌀 Monde de décembre · La guerre des Failles", p: faFinaleReussie() === false ? "Le Fléau a résisté au combat final du 21 au 23 décembre 2027 : cet objet n'a pas été gagné." : "Battez le Fléau tous ensemble du 21 au 23 décembre 2027, au combat final de la guerre des Failles : chaque pilote gagne alors cet objet." };
   if (org.monde) {
     const t = org.monde, o = (etatTropheesMondes()[t.id] || {})[qui] || { ok: false, p: 0, c: 1 }, mois = MOIS_L[t.mois - 1];

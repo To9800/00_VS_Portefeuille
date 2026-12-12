@@ -13,7 +13,7 @@
      dégâts, et si le Fléau est tombé, les 3 objets du monde de décembre pour tous (js/3-podium.js : faFinaleReussie, serveur RoiFailles.js).
    · Le moteur (bloc FINALE-MOTEUR) est le même, au caractère près, qu'au serveur (app_scripts/versus/FaillesFinale.js) qui REJOUE chaque partie.
    · Chargé À LA DEMANDE après js/30-failles-evts.js (chargerFailles, js/34-failles-entree.js) ; accroches dans js/29-failles.js (typeof faFin…).
-   · Aperçu admin (FA_JOUEURS = false) : tout se voit avec des données inventées (interrupteur « combat · tombé · debout »), rien n'est envoyé.
+   · Aperçu admin (les joueurs : FA_JOUEURS = true depuis le 12/12/2026, seulement du 21 au 31/12/2027) : tout se voit avec des données inventées (interrupteur « combat · tombé · debout »), rien n'est envoyé.
    Tests : outils-tests/tfailles-finale.js ; serveur : app_scripts/outils/tester-failles-finale.js (robots, rejeu, dates, anti-triche). */
 "use strict";
 /* FINALE-MOTEUR-DEBUT */

@@ -16,7 +16,7 @@
      Case 23 (09/12/2026) : 🧱 « La pluie de blocs », un jeu à nous (esquiver au doigt, ombres au sol, 3 vies, doux 20 s puis accélère ; faPluie…).
    · Anti-triche comme l'Avent 2026 (serveur app_scripts/versus/Failles.js) : jeton de départ au toucher de « Jouer », record envoyé avec sa
      durée, bornes et vitesse plausibles vérifiées au serveur. FA_JEUX_CASES = les jeux et leur case, les mêmes qu'au serveur (VS_FA_JEUX, testé).
-   · Ouvert aux joueurs seulement quand FA_JOUEURS = true (après l'OK de Théo sur captures) ET en décembre 2027. Avant : aperçu admin
+   · Ouvert aux joueurs quand FA_JOUEURS = true (ouvert à tous, Théo 12/12/2026) ET en décembre 2027 seulement (faPourJoueurs). Avant : aperçu admin
      (double sécurité apercuAutorise + apercuVisible("failles")), toutes les failles construites jouables, rien n'est gardé ni envoyé.
    · 👑 Le Roi des Failles 2027 (Théo, 09/12/2026) : une course À PART, elle ne compte PAS au classement 🎮 des jeux de l'année. Figé par le serveur le
      25/12/2027 à 0 h 02 (RoiFailles.js) ; ses récompenses, les ⭐ et les objets du monde de décembre : js/3-podium.js (roiFailles, faFinaleReussie).

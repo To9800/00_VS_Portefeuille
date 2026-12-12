@@ -60,7 +60,8 @@ const path = require("path"), DOSSIER = process.env.CAPTURES || "";
     SE11 = ""; PARTS = null; const posts = [];
     const { p, ctx, err } = await page(b, theme, posts);
     const ouvrirArt = async () => { await p.evaluate(() => { document.querySelectorAll('.revel').forEach(e => e.remove()); const t = document.querySelector('#v-moi [data-m-ong="patrimoine"]'); if (t) t.click(); }); await p.waitForTimeout(600);
-      await p.evaluate(() => { const a = document.querySelector('#v-moi [data-m-aller="artema"]'); window.__lien = a ? a.innerText.replace(/\s+/g, " ") : ""; if (a) a.click(); });
+      if (DOSSIER && !ouvrirArt.fait) { ouvrirArt.fait = 1; const l = await p.$('#v-moi [data-m-aller="artema"]'); if (l) { await l.scrollIntoViewIfNeeded(); await l.screenshot({ path: path.join(DOSSIER, "artema-carte-" + theme + ".png") }); } }   // 12/12/2026 : la carte compacte
+      await p.evaluate(() => { const a = document.querySelector('#v-moi [data-m-aller="artema"]'); window.__lien = a ? a.innerText.replace(/\s+/g, " ") : ""; if (a) { const r = a.getBoundingClientRect(), s = a.querySelector("small").getBoundingClientRect(); window.__carte = { h: Math.round(r.height), deb: a.scrollWidth > a.clientWidth + 1, lignes: Math.round(s.height / parseFloat(getComputedStyle(a.querySelector("small")).lineHeight || 15)) }; } if (a) a.click(); });
       await p.waitForFunction(() => document.querySelector(".art-journal"), null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(400);
       return p.evaluate(() => { document.querySelectorAll(".art-journal").forEach(d => d.open = true); return { rows: [...document.querySelectorAll(".art-jt tr")].slice(1).map(tr => tr.innerText.replace(/\s+/g, " ")), aide: (document.querySelector(".art-journal") || {}).innerText || "" }; }); };
     const r = await ouvrirArt();
@@ -69,7 +70,8 @@ const path = require("path"), DOSSIER = process.env.CAPTURES || "";
     ok(/1\s?268,31 séance 10\/12/.test(r.rows[1] || ""), theme + " · l'indice noté le 11/12 reste à la séance du 10/12 (" + (r.rows[1] || "") + ")");
     if (DOSSIER) { const c = await p.$(".art-carte"); if (c) await c.screenshot({ path: path.join(DOSSIER, "artema-fiche-" + theme + ".png") }); }   // v23.25 : la fiche entière
     { const x = await p.evaluate(() => ({ lien: window.__lien, mt: [...document.querySelectorAll(".art-mt tr")].map(t => [...t.cells].map(c => c.textContent).join(" ").replace(/\s+/g, " ").trim()), ouvert: !!(document.querySelector(".art-mois") || {}).open }));
-      ok(/Décembre : ta ligne −280\s?€/.test(x.lien), theme + " · Patrimoine : la ligne Artema montre le bilan du mois (" + x.lien + ")");
+      ok(/🎯 Artema Décembre −280\s?€ · rdv déc\. 2029/.test(x.lien), theme + " · Patrimoine : carte compacte « 🎯 Artema · Décembre −280 € · rdv déc. 2029 » (" + x.lien + ")");
+      { const c = await p.evaluate(() => window.__carte); ok(c && c.h <= 62 && !c.deb, theme + " · carte Artema : 2 lignes, hauteur " + (c && c.h) + " px (≤ 62), rien ne dépasse"); }
       ok(x.mt.length === 2 && /^Déc\. 2026 −280\s?€ −2,8\s?%$/.test(x.mt[1]) && !x.ouvert, theme + " · 📅 Mois par mois, replié : " + JSON.stringify(x.mt)); }
     { const x2 = await p.evaluate(() => ({ dep: !!document.querySelector(".art-depuis"), m: (document.querySelector(".art-marges") || {}).innerText || "", v: (document.querySelector(".art-verdict") || {}).innerText || "" }));
       ok(!x2.dep && /^Départ 1\s?305\s?pts : −2,8\s?% · barrière 783\s?pts : marge 37,2\s?%$/.test(x2.m.trim()) && !/Indice à/.test(x2.v), theme + " · plus de redite : pas de ligne « Décembre », départ et barrière sur une ligne en % du départ (" + x2.m.trim() + " | " + x2.v.trim() + ")"); }

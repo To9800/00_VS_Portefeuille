@@ -58,10 +58,10 @@ function htmlVitMontrer(qui, e, col) {
   const fam = { bourse: 0, jeux: 0 }; col.forEach(k => { const [s, id] = k.split("."); const f = familleItem(s, id); if (fam[f] !== undefined) fam[f]++; });
   const hero = '<div class="vit-hero" style="--c:' + couleur(qui) + '">' + avatar(qui, Object.assign({}, e, { vignette: true })) +
     '<div><b class="vit-nom">' + nomLivree(qui, e) + '</b><small>#' + e.numero + " · " + col.length + " objet" + (col.length > 1 ? "s" : "") + " gagné" + (col.length > 1 ? "s" : "") + "</small>" +
-    '<span class="vit-chips"><span>🏁 Bourse ' + fam.bourse + "</span><span>🎮 Jeux " + fam.jeux + "</span></span>" +
+    '<span class="vit-chips"><span>🏁 Bourse ' + fam.bourse + "</span><span>🎮 Jeux " + fam.jeux + "</span></span></div>" +   // Théo, 12/12 : les 3 boutons sur une seule ligne, sous le portrait (toute la largeur)
     (raccAccOk() && typeof htmlChoixAccessoire === "function" && htmlChoixAccessoire(qui, e)
       ? '<span class="vit-pts"><button class="btn ghost vit-pt" type="button" data-vit-portrait>👤 Portrait</button><button class="btn ghost vit-pt" type="button" data-vit-acc>🎭 Accessoire</button><button class="btn ghost vit-pt" type="button" data-vit-ecurie>🏎️ Écurie</button></span>'   // 🎭 09/12 (Théo) : portrait, accessoire et écurie, en haut et en compact
-      : '<button class="btn ghost vit-pt" type="button" data-vit-portrait>👤 Modifier mon portrait</button>') + "</div></div>";   // v22.09 (Théo, 04/12) : le raccourci vers le portrait ; ✕ ou retour = on revient ici
+      : '<span class="vit-pts un"><button class="btn ghost vit-pt" type="button" data-vit-portrait>👤 Modifier mon portrait</button></span>') + "</div>";   // v22.09 (Théo, 04/12) : le raccourci vers le portrait ; ✕ ou retour = on revient ici
   // ⭐ la pièce maîtresse
   let m = "";
   if (e.maitre) { const [s, id] = e.maitre.split("."); let o = { t: "" }; try { o = texteOrigineItem(qui, s, id) || o; } catch (er) { }
@@ -73,16 +73,25 @@ function htmlVitMontrer(qui, e, col) {
   const ligne = '<div class="vit-ligne" aria-label="Ta ligne au Classement">' + avatar(qui, Object.assign({}, e, { vignette: true })) + '<b class="vit-ln">' + nomLivree(qui, e) + "</b>" + pastillePlaque(qui) + '<span class="vit-lb">' + badgesLigne(qui, e) + "</span></div>";
   // 🏅 badges
   const tous = badgesChoix(qui), vus = badgesAffiches(qui, e).map(b => b.id), auto = !Array.isArray(e.badges), aucun = !auto && !e.badges.length;
-  const bdg = tous.length ? '<div class="vit-bdgs" role="group" aria-label="Badges à côté de ton nom">' + tous.map(b => { const on = vus.includes(b.id);
-      return '<button type="button" class="vit-bdg' + (on ? " on" : "") + '" data-vit-bdg="' + esc(b.id) + '" aria-pressed="' + on + '"><span class="ico" aria-hidden="true">' + b.ico + "</span>" + esc(b.nom) + (on && !auto ? ' <i aria-hidden="true">📌</i>' : "") + "</button>"; }).join("") + "</div>" +
+  // Théo, 12/12 : 4 badges visibles (ceux affichés d'abord), les autres sous « Voir les N autres badges »
+  const btnB = b => { const on = vus.includes(b.id);
+      return '<button type="button" class="vit-bdg' + (on ? " on" : "") + '" data-vit-bdg="' + esc(b.id) + '" aria-pressed="' + on + '"><span class="ico" aria-hidden="true">' + b.ico + "</span>" + esc(b.nom) + (on && !auto ? ' <i aria-hidden="true">📌</i>' : "") + "</button>"; };
+  const triB = tous.filter(b => vus.includes(b.id)).concat(tous.filter(b => !vus.includes(b.id))), resteB = triB.slice(4);
+  const bdg = tous.length ? '<div class="vit-bdgs" role="group" aria-label="Badges à côté de ton nom">' + triB.slice(0, 4).map(btnB).join("") + "</div>" +
+      (resteB.length ? '<details class="vit-bdg-plus"><summary>Voir ' + (resteB.length > 1 ? "les " + resteB.length + " autres badges" : "l'autre badge") + '</summary><div class="vit-bdgs" role="group" aria-label="Autres badges">' + resteB.map(btnB).join("") + "</div></details>" : "") +
       '<p class="vit-aide">' + (aucun ? "Aucun badge affiché." : auto ? "L'appli choisit tes 3 plus beaux badges." : "Jusqu'à 3 badges ; touche-en un pour l'afficher ou le retirer.") + "</p>" +
       '<div class="vit-modes">' + (aucun ? "" : '<button class="btn ghost" type="button" data-vit-bdg-mode="aucun">🚫 Aucun</button>') + (auto ? "" : '<button class="btn ghost" type="button" data-vit-bdg-mode="auto">✨ L\'appli choisit</button>') + "</div>"
     : '<p class="vit-aide">Pas encore de badge : ils se gagnent avec les succès de la saison.</p>';
   // 🏷️ plaques : celles qu'on a (départ compris)
   const own = debloques(qui), plaques = idsSlot("plaque").filter(id => own.has("plaque." + id));
-  const pl = '<div class="vit-pls">' + plaques.map(id => { const on = e.plaque === id;
+  const btnP = id => { const on = e.plaque === id;
     return '<button type="button" class="vit-pl' + (on ? " on" : "") + '" data-vit-plaque="' + esc(id) + '" aria-pressed="' + on + '" aria-label="' + esc("Plaque " + ITEMS.plaque[id] + (medaillonDe(id) ? ", avec médaillon" : "")) + '">' + vignetteItem("plaque", id, qui, e) +
-      (medaillonDe(id) ? '<i class="vit-plm" aria-hidden="true">🔘</i>' : "") + "</button>"; }).join("") + "</div>";
+      (medaillonDe(id) ? '<i class="vit-plm" aria-hidden="true">🔘</i>' : "") + "</button>"; };
+  // Théo, 12/12 : 4 plaques visibles (celle portée toujours dedans), les autres sous « Voir les N autres plaques »
+  const triP = plaques.slice(), iP = triP.indexOf(e.plaque); if (iP >= 4) { triP.splice(iP, 1); triP.splice(1, 0, e.plaque); }
+  const resteP = triP.slice(4);
+  const pl = '<div class="vit-pls">' + triP.slice(0, 4).map(btnP).join("") + "</div>" +
+    (resteP.length ? '<details class="vit-bdg-plus"><summary>Voir ' + (resteP.length > 1 ? "les " + resteP.length + " autres plaques" : "l'autre plaque") + '</summary><div class="vit-pls">' + resteP.map(btnP).join("") + "</div></details>" : "");
   // 🔘 le médaillon : expliqué en une phrase, avec son dessin
   const md = medaillonDe(e.plaque), on = e.medaillon !== false;
   const med = md ? '<div class="vit-med"><span class="vit-mdi" aria-hidden="true">' + md + '</span><span class="vit-mt"><b>Le médaillon de ta plaque</b><small>Le petit rond à côté de ton nom au Classement. Il vient de ta plaque « ' + esc(ITEMS.plaque[e.plaque]) + " » : pour en changer, change de plaque.</small></span>" +

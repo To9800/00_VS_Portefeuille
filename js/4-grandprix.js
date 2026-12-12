@@ -2354,12 +2354,14 @@ function pleinV2(o, y) {
   /* Théo, 19/11 : [Carte | Visite | Hélico | Survol] puis ▶ ⏭ ✕, ronds et en icônes seules */
   o.insertAdjacentHTML("beforeend", '<div class="gpp-bar">' + selVuesGP(vueGP(document.getElementById("gp-piste").dataset.circuit), "mini", true) +
     '<button class="gpp-b gpp-son" type="button" data-son aria-label="Couper le son">🔊</button><button class="gpp-b gpp-sens gpp-texte" type="button" hidden></button><button class="gpp-b gpp-pause" type="button" aria-label="Mettre la course en pause" hidden>⏸\uFE0F Pause</button><button class="gpp-b gpp-play gpp-texte" type="button" aria-label="Revoir la course" title="Revoir">↻ Revoir</button><button class="gpp-b gpp-fin" type="button" aria-label="Aller à l\'arrivée" title="Aller à l\'arrivée" hidden>⏭</button><button class="gpp-b gpp-photo" type="button" aria-label="Mode photo : cacher toute l\'interface" title="Mode photo">📷</button><button class="gpp-b gpp-fermer" type="button" aria-label="Fermer le plein écran">✕</button></div>' +
-    '<div class="gpp-tourne" hidden><b>📱↻</b> Tourne ton téléphone<br><small>pour voir le circuit en grand</small></div>');
+    '<div class="gpp-tourne" hidden><b>📱↻</b> Tourne ton téléphone<br><small>pour voir le circuit en grand</small></div>' +
+    '<div class="gpp-mini" aria-label="Commandes de la course"><button class="gpp-mb gpp-mpause" type="button" aria-label="Mettre la course en pause">⏸\uFE0F</button><button class="gpp-mb gpp-mrevoir" type="button" aria-label="Revoir la course depuis le départ">↻</button><button class="gpp-mb gpp-mfermer" type="button" aria-label="Fermer le plein écran">✕</button></div>');
+  brancherCinema(o);
   const stopSv = () => { try { if (GP_INST && GP_INST.api.arreterSurvol) GP_INST.api.arreterSurvol(); } catch (e) { } };
   o.querySelectorAll(".gpp-bar [data-gpv]").forEach(b => b.addEventListener("click", () => { stopSv(); choisirVueGP(b.dataset.gpv, y); majSurvolPlein(true); }));
   const sv = o.querySelector(".gpp-bar [data-gpv-survol]");   // même action que « 🛸 Survol guidé » sous la piste (passe en 📺 Visite puis survole) ; re-toucher l'arrête
   if (sv) sv.addEventListener("click", () => { if (P.survol) { stopSv(); majSurvolPlein(true); return; } const x = document.getElementById("gp-survol"); if (x) x.click(); sv.setAttribute("aria-pressed", "true"); P.svDemande = performance.now(); });
-  P.svTimer = setInterval(() => { majSurvolPlein(); majEcranRecherche(); }, 250);   // le segment reste allumé pendant le survol
+  P.svTimer = setInterval(() => { majSurvolPlein(); majEcranRecherche(); majCinema(); }, 250);   // le segment reste allumé pendant le survol
   o.querySelector(".gpp-play").addEventListener("click", () => { const rj = document.getElementById("gp-rejouer") || document.getElementById("gp-demo"); if (rj) rj.click(); });   // v20.52 : avant le 1er décembre, ↻ lance la 🎬 démo
   majPlayPlein();
   o.querySelector(".gpp-pause").addEventListener("click", () => basculerPauseGP());   // v20.47
@@ -2382,6 +2384,30 @@ function pleinV2(o, y) {
   if (rq) { try { const r = rq.call(o, { navigationUI: "hide" }); P.natif = true; document.addEventListener("fullscreenchange", P.fsc); document.addEventListener("webkitfullscreenchange", P.fsc);
     Promise.resolve(r).then(() => paysage(), () => { P.natif = false; return false; }).then(conseil); } catch (e) { P.natif = false; conseil(false); } }
   else conseil(false);   // iPhone : pas de plein écran natif → la couche fixe couvre l'écran, et on propose de tourner le téléphone
+}
+/* v23.11 (Théo, 12/12) · 🎬 mode cinéma : pendant la course en plein écran, 3 s sans toucher → la barre du haut et la ligne du bas s'effacent,
+   il ne reste qu'un petit ⏸ ↻ ✕ dans le coin (⏸ devient ▶ en pause, sans quitter le cinéma). Un toucher (pas un glissé ni un pincement) fait revenir tout pour 3 s.
+   Jamais pendant une recherche de trésor, une enquête ou en mode photo. CINE_TOUS = false : d'abord pour l'admin seul (validation de Théo). */
+const CINE_TOUS = false;
+function cineDispo() { return CINE_TOUS || (typeof vraiAdmin === "function" && vraiAdmin()); }
+function brancherCinema(o) {
+  const P = GP_PLEIN; P.geste = performance.now(); P.cine = false;
+  let d = null; const doigts = new Set();
+  o.addEventListener("pointerdown", ev => { doigts.add(ev.pointerId); if (doigts.size === 1) d = { x: ev.clientX, y: ev.clientY, t: performance.now(), multi: false }; else if (d) d.multi = true; }, true);
+  o.addEventListener("pointerup", ev => { doigts.delete(ev.pointerId); if (!d) return; const tap = !d.multi && !doigts.size && Math.hypot(ev.clientX - d.x, ev.clientY - d.y) < 8 && performance.now() - d.t < 350; if (!doigts.size) d = null;
+    if (tap && !(ev.target && ev.target.closest && ev.target.closest(".gpp-mini"))) { P.geste = performance.now(); majCinema(); } }, true);
+  o.addEventListener("pointercancel", ev => { doigts.delete(ev.pointerId); if (!doigts.size) d = null; }, true);
+  o.querySelector(".gpp-mpause").addEventListener("click", () => { basculerPauseGP(); majCinema(); });   // Théo, 12/12 : ⏸ ↔ ▶ sans quitter le mode cinéma
+  o.querySelector(".gpp-mrevoir").addEventListener("click", () => { const rj = document.getElementById("gp-rejouer") || document.getElementById("gp-demo"); if (rj) rj.click(); });
+  o.querySelector(".gpp-mfermer").addEventListener("click", fermerPleinGP);
+}
+function majCinema() {
+  const P = GP_PLEIN; if (!P || !P.v2 || !P.o) return; const o = P.o, api = GP_INST && GP_INST.api;
+  const en = !!(api && api.enCours && api.enCours()), pz = en && enPauseGP(), mp = o.querySelector(".gpp-mpause");
+  if (mp && mp.dataset.p !== String(pz)) { mp.dataset.p = String(pz); mp.textContent = pz ? "▶" : "⏸\uFE0F"; mp.setAttribute("aria-label", pz ? "Reprendre la course" : "Mettre la course en pause"); }
+  const on = cineDispo() && en && !P.photo && !o.classList.contains("recherche") && !o.classList.contains("net") && !o.querySelector(".gp-enigme.actif, .enq-jeu") && performance.now() - (P.geste || 0) > 3000;
+  if (on === P.cine) return; P.cine = on; o.classList.toggle("cine", on);
+  GP_ETQ = null; if (GP_INST) { GP_INST.api.redim(); requestAnimationFrame(() => GP_INST && GP_INST.api.redim()); }
 }
 /** 19/11 · plein écran : le segment 🛸 Survol est allumé pendant le survol, la vue choisie sinon */
 /* v21.26 (Théo, 30/11) · recherche du trésor en plein écran : écran « image maximum » (comme le mode photo), mais le chrono, la pause et l'énigme restent.

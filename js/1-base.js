@@ -216,7 +216,7 @@ async function charger(frais) {
    prend SA partie comme si sa réponse était arrivée seule (depuisDemarrage), une seule fois, dans la minute.
    Repli : ancien serveur (« Action inconnue »), réseau coupé, partie en erreur ou absente → l'appel séparé d'avant, rien ne change.
    Simulation (date simulée, vue joueur) : jamais (tout reste comme avant). Rafraîchissements et envois : inchangés (appels séparés). */
-const DEM_NOMS = ["data", "tresors", "tickets", "avent", "mj", "ver", "semaine", "voteNoel"], DEM_VIE = 60000, DEM_NON = "versus.demNon";   // (10/12/2026, répétition) + « voteNoel » (serveur V183 ; un serveur d'avant l'ignore : appel séparé comme avant)
+const DEM_NOMS = ["data", "tresors", "tickets", "avent", "mj", "ver", "semaine", "voteNoel", "memoire"], DEM_VIE = 60000, DEM_NON = "versus.demNon";   // (10/12/2026, répétition) + « voteNoel » (serveur V183 ; un serveur d'avant l'ignore : appel séparé comme avant)
 /** la grande question est-elle à poser ? (pas en simulation ; pas à un ancien serveur qui l'a refusée il y a moins de 6 h) */
 function demarrageAPoser() { if (simulation()) return false; const n = Number(stock.get(DEM_NON)) || 0; return !(n > 0 && Date.now() - n < 6 * 3600e3 && Date.now() >= n); }
 let DEM_ESSAYE = false, DEM_ATTENTE = null, DEM_PARTS = null, DEM_T = 0;
@@ -227,7 +227,9 @@ async function questionDemarrage(url, cle, frais, signal) {
   try {
     const j = await lireApi(url, cle, "demarrage", { frais: !!frais, moi: moiVrai() || undefined, parts: DEM_NOMS }, signal);
     if (j && j.ok === true && j.demarrage === true && j.parts && typeof j.parts === "object") {
-      DEM_PARTS = j.parts; DEM_T = Date.now(); fin(true);
+      DEM_PARTS = j.parts; DEM_T = Date.now();
+      try { if (typeof memDepuisDemarrage === "function") memDepuisDemarrage(j.parts.memoire); } catch (e) { /* 🧠 v23.8 : mémoire partagée (js/memoire.js), jamais bloquante */ }
+      fin(true);
       const d = j.parts.data; return d && d.ok === true && Array.isArray(d.personnes) ? d : null;
     }
     fin(false);

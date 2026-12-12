@@ -114,7 +114,7 @@ async function lirePaquet(p, tag, captures) {
       const attT = !A.n ? /^🏁 Tout le monde part à 0 point$/ : A.rang === 1 ? new RegExp("^🏁 1er") : new RegExp("^🏁 " + A.rang + "e( ex æquo)? · il te manque " + (A.top - A.me) + "\u00a0pts? sur ");
       ok(attT.test(Bo.tete) && !/€|euro/i.test(Bo.tete), "[" + th + "] " + M + " : ma place « " + Bo.tete + " »", A);
       ok(!/\+1 %/.test(Bo.brut) && (!R.prono || Bo.brut.includes("+1\u00a0%")), "[" + th + "] " + M + " : « +1 % » avec une espace insécable");
-      ok(/J'y vais/.test(Bo.t), "[" + th + "] " + M + " : bouton « J'y vais (le Stand) »");
+      ok(!/J'y vais/.test(Bo.t) && /Suite : les jeux du mois/.test(Bo.t), "[" + th + "] " + M + " : 1re carte : « Suite : les jeux du mois › » (pas de « J'y vais » qui ferait sauter la 2e, Théo 12/12)");
       // 🎮 les jeux : noms montrés dès le 20 (Théo, 11/12/2026), images floutées
       const J = await p.evaluate(k => (typeof PREPA !== "undefined" ? PREPA.jeux : []).filter(j => Math.floor(j.d / 100) === k).map(j => ({ type: j.type, nom: j.nom, id: j.id })), k);
       const gj = J.find(j => j.type === "grand"), pj = J.find(j => j.type === "petit"), pair = k % 2 === 0 && k <= 202710;
@@ -124,11 +124,13 @@ async function lirePaquet(p, tag, captures) {
       ok(/concours photo/i.test(Je.t) === (k !== 202712), "[" + th + "] " + M + " : 📸 concours photo " + (k !== 202712 ? "annoncé" : "absent (décembre)"));
       ok(/fouille/i.test(Je.t) && /enquête/i.test(Je.t) && (k === 202712 ? /le 5/.test(Je.t) : /le 16/.test(Je.t)), "[" + th + "] " + M + " : fouille et enquête (" + (k === 202712 ? "fouille le 5" : "le 16") + ")", Je.lignes);
       ok(/orientation/i.test(Je.t) === pair && (!pair || /le 22/.test(Je.t) && /5·3·2·1/.test(Je.t)), "[" + th + "] " + M + " : 🧭 orientation " + (pair ? "le 22, 5·3·2·1" : "absente (mois impair ou décembre)"), Je.lignes);
-      ok(/Compris 🏁/.test(Je.t) && !/Toutes les règles|À toi de jouer/.test(Je.t), "[" + th + "] " + M + " : « Compris 🏁 » à la fin");
+      ok(/Compris 🏁/.test(Je.t) && /J'y vais \(le Stand\)/.test(Je.t) && !/Toutes les règles|À toi de jouer/.test(Je.t), "[" + th + "] " + M + " : « J'y vais (le Stand) » et « Compris 🏁 » à la fin");
       const txt = P.cartes.map(c => c.t).join(" ");
       ok(!/€|\d+[  ]?euros?/i.test(txt), "[" + th + "] " + M + " : aucun montant");
-      if (k === 202704) {   // « J'y vais » (sur la 1re carte) : ferme l'annonce et ouvre le Stand
+      if (k === 202704) {   // « J'y vais » (sur la dernière carte) : ferme l'annonce et ouvre le Stand ; sur la 1re, « Suite › » mène à la 2e
         await p.keyboard.press("ArrowLeft"); await p.waitForTimeout(250);
+        await p.click('.ann-ov .nvs-fin-b [data-nvs="1"]'); await p.waitForTimeout(500);
+        ok(await p.evaluate(() => document.querySelector(".ann-ov .nvs-n").textContent === "2"), "[" + th + "] « Suite : les jeux du mois › » mène à la 2e carte");
         await p.click(".ann-ov [data-ann-stand]"); await p.waitForTimeout(700);
         const st = await p.evaluate(() => ({ ov: !!document.querySelector(".ann-ov"), pod: ETAT.podium }));
         ok(!st.ov && st.pod === "stand", "[" + th + "] « J'y vais » ferme l'annonce et ouvre le Stand", st);

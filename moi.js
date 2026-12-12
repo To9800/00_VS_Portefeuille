@@ -9873,6 +9873,7 @@ function rendreSimple() {
 
 /* ---------- Interface publique ---------- */
 window.Moi = {
+  prefDepuis(o) { if (o && typeof o === "object") Object.assign(PREF, o); },   // 🧠 v23.8 : un réglage d'affichage changé sur un autre appareil (js/memoire.js)
   rendre,
   __ix: { svgBaisses, svgProjection, courbeAV, dessinerPret, isoJour, gardeFouRetrait, fiscEnveloppe, triXirr, triDietz, triSerie, triDebut, prets: p => { if (M && navigator.webdriver) M.prets = Object.assign({}, M.prets || {}, p); } },   // tests seulement (v21.43 : graphiques interactifs)
   prechauffer() { injecterStyle(); if (!configure()) { signalerCloche(); return; } lireCache(); signalerCloche(); if (Date.now() - dernierAppel > 5 * 60e3) charger(false); },

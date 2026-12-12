@@ -86,7 +86,7 @@ function annCartes(k, o) {
   const place = o && o.apercu ? "" : annPlace(k);   // l'aperçu de l'admin : pas de ligne (rien de faux)
   C.push({ id: "bourse", vis: "🏁", h: 45, tete: place, t: "🏁 La Bourse " + annDu(k), ph: place ? "" : "Dès maintenant, prépare ton mois :", liste: B,
     q: "⏳ " + (place ? "dès maintenant et " : "") + "jusqu'au " + fin + " à 23 h 59 · tout est révélé le 1er " + m,
-    boutons: '<button class="btn acc" type="button" data-ann-stand>🃏 J\'y vais (le Stand)</button>' });
+    boutons: '<button class="btn acc" type="button" data-nvs="1">Suite : les jeux du mois ›</button>' });   // Théo, 12/12 : « J'y vais » ici faisait sauter la 2e carte → le Stand est sur la dernière
   // 2 · 🎮 les jeux
   const J = [], P = typeof PREPA !== "undefined" && PREPA.jeux ? PREPA.jeux.filter(x => Math.floor(x.d / 100) === k) : [], de = t => P.find(x => x.type === t);
   const j8 = typeof SEM_JOURS !== "undefined" ? SEM_JOURS[0] : 8, jour = d => d % 100 === 1 ? "le 1er" : "le " + d % 100;
@@ -99,7 +99,7 @@ function annCartes(k, o) {
   else { if (fo) J.push({ ico: "🗝️", d: jour(fo.d), t: "La fouille", s: "le trésor caché" }); if (en) J.push({ ico: "🔎", d: jour(en.d), t: "L'enquête", s: (en.q || 3) + " questions sur la carte" }); }
   if (ANN.ori.includes(k)) J.push({ ico: "🧭", d: "le 22", t: "La course d'orientation", s: "jusqu'au " + annDernier(k) + " · 5·3·2·1" });
   C.push({ id: "jeux", vis: "🎮", h: 265, t: "🎮 Les jeux " + annDu(k), ph: "Le programme du mois :", liste: J, q: "🎮 5·3·2·1 au classement des jeux · ouvert jusqu'à la fin du mois",
-    boutons: '<button class="btn acc" type="button" data-nv="ok">Compris 🏁</button>' });
+    boutons: '<button class="btn acc" type="button" data-ann-stand>🃏 J\'y vais (le Stand)</button><button class="btn ghost" type="button" data-nv="ok">Compris 🏁</button>' });
   // 11/12/2026 : jamais un « % » seul à la ligne (espace insécable), même dans les textes venus des règles (défi…)
   const nb = t => typeof t === "string" ? t.replace(/ %/g, "\u00a0%").replace(/1er (?=[a-zéû])/g, "1er\u00a0") : t;
   C.forEach(c => { c.ph = nb(c.ph); c.q = nb(c.q); c.tete = nb(c.tete); (c.liste || []).forEach(x => { x.t = nb(x.t); x.s = nb(x.s); }); });

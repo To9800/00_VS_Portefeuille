@@ -61,7 +61,7 @@ console.log("— 4. Le pilote « humain parfait » (0,25 s pour voir, un geste t
   ok(r.every(x => x.fin && x.duree < 1200), "il finit TOUJOURS par perdre : de " + Math.round(Math.min(...r.map(x => x.duree))) + " à " + Math.round(Math.max(...r.map(x => x.duree))) + " s (médiane " + Math.round(med(r.map(x => x.duree))) + " s, " + med(r.map(x => x.pts)) + " îles)", r.map(x => Math.round(x.duree))); }
 
 console.log("— 5. Les autres pilotes (durées visées, paliers de l'objectif commun) —");
-const VISE = { debutant: [35, 50], moyen: [55, 75], bon: [75, 150] }   // (12/12) bon : 75 s au moins (la mer s'emballe plus tôt : ~23 îles en ~80 s), NB = rapide ? 25 : 41, SC = {};
+const VISE = { debutant: [35, 50], moyen: [55, 75], bon: [75, 150] } /* (12/12) bon : 75 s au moins (la mer s'emballe plus tôt : ~23 îles en ~80 s) */, NB = rapide ? 25 : 41, SC = {};
 for (const niv of ["debutant", "moyen", "bon"]) {
   const r = []; for (let g = 0; g < NB; g++) r.push(sb.__TR_SIM(niv, g * 7 + 1, 900));
   ok(r.every(x => x.fin), niv + " : chaque partie finit (3 vies perdues), aucune sans fin");
@@ -102,6 +102,9 @@ console.log("— 5 bis. La vraie montée : la mer accélère dès la 15e île, p
   const souffle = {}; for (let g = 0; g < 6; g++) { const S = M.nouvelle({ graine: "vt-" + g });
     while (!S.fin && S.iles < 34 && S.t < 60 * 400) { M.pas(S, 1 + Math.round(M.chenal(S, S.y + S.v * 10) / M.U / 5)); S.vies = M.VIES; if (S.ev.some(e => /^vent:/.test(e))) souffle[S.iles] = 1; S.ev.length = 0; } }
   const sv = Object.keys(souffle).map(Number);
+  { const S = M.nouvelle({ graine: "pousse" }); S.t = 10; S.vent = { t0: 0, t1: 1e9, dir: 1, f: 50 }; S.plans[0] = { sir: { y0: -1e6, y1: 1e6, cote: 1, f: 34 }, vents: [] };
+    const d1 = M.derive(S); S.plans[0].sir.cote = -1; const d2 = M.derive(S);
+    ok(d1 === M.POUSSE_MAX && d1 * 10 <= M.LAT * 7 && d2 === 50 - 34, "Sirènes et vent du même côté : la poussée est plafonnée à " + d1 / M.U + " px par pas (la galère en corrige " + M.LAT / M.U + ") ; de côtés opposés, ils s'annulent en partie (" + d2 / M.U + ")", { d1, d2 }); }
   ok(sv.filter(k => k >= M.K_DETROIT && k < I).length >= 3 && sv.filter(k => k >= M.K_EOLE2).length >= 3, "💨 Éole souffle aussi dans le détroit (après les îles " + sv.filter(k => k >= M.K_DETROIT && k < I).join(", ") + ") et une île sur deux après la 25e", sv);
   // un danger renforcé toutes les 5 îles après Ithaque, chacun avec sa bulle
   { const S = M.nouvelle({ graine: "caps" }), q = {}; while (!S.fin && S.iles < 50 && S.t < 60 * 600) { M.pas(S, 1 + Math.round(M.chenal(S, S.y + S.v * 10) / M.U / 5)); S.vies = M.VIES;

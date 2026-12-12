@@ -42,7 +42,7 @@ async function page(b, { session, quand, valides, vueJ, schema, bugs7 }) {
   { const { p, err, etat } = await page(b, { session: { role: "admin" }, quand: "2026-12-10T10:00:00", valides: {} });
     const e = await etat(); ok(!e.point, "10/12/2026 : tout ce qui se passe aujourd'hui est validé → pas de point rouge", e); ok(!err.length, "0 erreur JS (aujourd'hui)", err); await p.context().close(); }
   { const { p, err, etat } = await page(b, { session: { role: "admin" }, quand: "2026-12-10T10:00:00", valides: {}, bugs7: 2 });
-    let e = await etat(); ok(e.point, "10/12/2026, 2 signalements de joueurs cette semaine : point rouge sur ⚙️", e);
+    let e = await etat(); ok(!e.point, "10/12/2026, 2 signalements de joueurs cette semaine : PAS de point rouge sur ⚙️ (Théo, 12/12 : le mail suffit)", e);
     await p.evaluate(() => { document.querySelectorAll(".tuto, .nvs, .av-ov, .revel, .ba, .mj-rev").forEach(x => x.remove()); document.getElementById("btn-reglages").click(); }); await p.waitForTimeout(900);
     await p.evaluate(() => { const d = document.querySelector("#regl-adm"); if (d && d.tagName === "DETAILS") d.open = true; const s = document.querySelector('[data-adm-onglet="sante"]'); if (s) s.scrollIntoView({ block: "center" }); }); await p.waitForTimeout(400);
     e = await etat(); ok(e.bug7 === "🐞 2", "le bouton 🩺 Santé porte « 🐞 2 »", e);

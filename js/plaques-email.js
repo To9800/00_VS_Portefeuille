@@ -233,6 +233,13 @@ const PE_EMB = {
     let s = ""; for (let i = 0; i < 7; i++) { const a = (-150 + i * 20) * Math.PI / 180; s += '<path d="M' + peF(20 + 10.6 * Math.cos(a)) + " " + peF(21 + 10.6 * Math.sin(a)) + "L" + peF(20 + 13.6 * Math.cos(a)) + " " + peF(21 + 13.6 * Math.sin(a)) + '" stroke="' + m + '" stroke-width="1.1" stroke-linecap="round"/>'; }
     return s + '<path d="M7.6 21Q20 9.4 32.4 21Q20 32.6 7.6 21Z" fill="#E9FFFB" stroke="' + m + '" stroke-width="1.4"/><circle cx="20" cy="21" r="5.4" fill="url(#' + u + 'ir)" stroke="' + k + '" stroke-width=".5"/>' +
       '<path d="' + peEtoile(20, 21, 3, 1.1, 4, -90) + '" fill="#0A1F1D"/><circle cx="18.2" cy="19.2" r="1.1" fill="#fff"/>'; }, defs: u => peRg(u, "ir", [[0, "#9FFFF0"], [.6, "#14A89A"], [1, "#0A4A44"]]) },
+  /* 🚀 la Fusée 2027 : une fusée qui décolle, flamme d'émail */
+  fusee: { dessin: (u, m, k) =>
+    '<path d="M15 30C13.4 32 11 33 8.4 33.2 8.6 30.6 9.6 28.2 11.4 26.6" fill="url(#' + u + 'fz)" stroke="' + k + '" stroke-width=".6"/>' +
+    '<path d="M12.6 22 8 21 11.6 15.6 17 16.4Z M18.4 27.6 19.4 32 24.6 28.4 23.6 23Z" fill="' + m + '" stroke="' + k + '" stroke-width=".6"/>' +
+    '<path d="M12.6 27.6C11.4 21.6 16.6 11 31 8.6 28.6 23.4 18.6 28.6 12.6 27.6Z" fill="' + m + '" stroke="' + k + '" stroke-width=".8"/>' +
+    '<circle cx="22.6" cy="17.6" r="3" fill="#2A1660" stroke="' + k + '" stroke-width=".6"/><circle cx="21.8" cy="16.8" r=".9" fill="#fff" opacity=".85"/>',
+    defs: u => peLg(u, "fz", [[0, "#FFF6D6"], [.45, "#FFB23D"], [1, "#E0400A"]], 'x1="1" y1="0" x2="0" y2="1"') },
   /* série (palier 1) : une roue de course estampée */
   roue: { dessin: (u, m, k) => {
     let s = '<circle cx="20" cy="20" r="10" fill="none" stroke="' + k + '" stroke-width="3.4" opacity=".55"/><circle cx="20" cy="20" r="10" fill="none" stroke="' + m + '" stroke-width="2.4"/>';
@@ -363,7 +370,7 @@ const PE_DEF = {
   multivers: { n: 3, metal: "or", disque: "multivers", emb: "multivers", email: "multivers", nom: "Meilleur de décembre" },
   drapeau2027: { n: 3, metal: "or", disque: "ardoise", emb: "drapeau", email: "rubis", nom: "Drapeau 2027" },
   flamme2027: { n: 3, metal: "or", disque: "braise", emb: "flamme", email: "braise", nom: "Flamme 2027" },
-  flair2027: { n: 3, metal: "or", disque: "sarcelle", emb: "oeil", email: "sarcelle", nom: "Flair 2027" },
+  fusee2027: { n: 3, metal: "or", disque: "nuit", emb: "fusee", email: "amethyste", nom: "Fusée 2027" },   // 🚀 Théo, 12/12/2026 (à la place du Flair)
   recrue: { n: 2, metal: "ar", disque: "glace", emb: "flocon", email: "glace", nom: "Hiver 2026", tag: "Recrue" },   // 🔰 Recrue 2026 = la mention « Recrue » de la plaque Hiver 2026
   /* médaillon gardé pour une future récompense (non attribué) : les chevrons de l'ancienne Recrue */
   roifailles27: { n: 4, metal: "or", disque: "multivers", emb: "couronnefr", email: "multivers", nom: "Roi des Failles 2027" },   // 👑 le Roi des Failles 2027 (js/3-podium.js, serveur RoiFailles.js)

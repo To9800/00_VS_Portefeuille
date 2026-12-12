@@ -438,7 +438,7 @@ function injecterStyle() {
 .moi .av-courbe { margin-top: 10px; padding: 10px; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel); }
 .moi .av-leg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--ink-2); margin-top: 4px; }
 .moi .av-leg i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; } .moi .av-leg i.pt { background: repeating-linear-gradient(90deg, var(--ink-3) 0 4px, transparent 4px 7px); } .moi .av-leg i.rd { width: 7px; height: 7px; border-radius: 50%; }
-.moi .av-rdv { display: grid; gap: 6px; } .moi .av-rdv > div { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; } .moi .av-rdv > div > span { flex: 1; } .moi .av-rdv .mini-btn { flex: none; } .moi .av-rdv i { font-style: normal; } .moi .av-rdv small { display: block; color: var(--ink-3); font-size: 12px; }
+.moi .av-rdv { display: grid; gap: 6px; } .moi .av-rdv > div { display: flex; gap: 8px; align-items: center; font-size: 13px; } .moi .av-rdv > div > span { flex: 1; } .moi .av-rdv .mini-btn { flex: none; } .moi .av-rdv i { font-style: normal; } .moi .av-rdv small { display: block; color: var(--ink-3); font-size: 12px; }
 /* 19/11 · pastille Jour | 5 j en haut à droite de la carte (remplace le bandeau « Voir la semaine ») */
 /* lot 58 (Théo : « les jours, les réduire comme sur les Marchés ; Face aux marchés à côté, juste une icône ») : la rangée de périodes reprend
    les petites pastilles des Marchés (.chips.m-filtre, ~30 px), l'icône 📈 à sa droite (zone tactile 40×40, marges négatives : la rangée garde ~30 px) */
@@ -2956,7 +2956,7 @@ function htmlPatrimoine() { const ORDI_P = document.documentElement.classList.co
       '<span class="c">' + (r.note ? esc(r.note) : "Investi " + eur(r.investi)) + '</span><span class="d ' + sens(r.pv) + '">' + eur(r.pv, 2, true) + " · " + pct(r.pvPct, 2) + "</span></div>"; };
   const rImm = r => { const t = /^Patrimoine net/.test(r.nom);
     return '<div class="r' + (t ? " total" : "") + '"><span class="a">' + esc(r.nom) + '</span><span class="b">' + eur(r.montant) + "</span>" +
-      (r.note ? '<span class="c" style="grid-column:1/-1">' + esc(r.note) + "</span>" : "") + "</div>"; };
+      (r.note ? '<span class="c" style="grid-column:1/-1">' + esc(noteCourte(r.note)) + "</span>" : "") + "</div>"; };
   const rFis = r => { const t = r.nom === "Portefeuille";
     return '<div class="r' + (t ? " total" : "") + '"><span class="a">' + esc(r.nom) + '</span><span class="b ' + sens(r.gainNet) + '">' + eur(r.gainNet, 0, true) + "</span>" +
       '<span class="c">' + (r.fiscal && r.fiscal !== "—" ? "Fiscalité allégée le " + esc(r.fiscal) : t ? "Après impôt estimé" : "Pas d'avantage fiscal de durée") + '</span><span class="d">impôt ≈ ' + eur(r.impot) + "</span></div>"; };
@@ -3120,6 +3120,14 @@ function courbeAV(S, k) {
     '<text x="' + g + '" y="' + (H - 4) + '">' + mois(S.dates[0]) + '</text><text x="' + (W - dr) + '" y="' + (H - 4) + '" text-anchor="end">' + mois(S.dates[n - 1]) + "</text></svg>" +
     '<div class="av-leg"><span><i style="background:' + c + '"></i>valeur' + (x.estime ? " (estimée entre les relevés)" : "") + '</span><span><i class="pt"></i>versé</span>' + (releves ? '<span><i class="rd" style="background:' + c + '"></i>tes relevés</span>' : "") + "</div>";
 }
+/* 13/12/2026 (Théo) · les notes venues du fichier, en plus court à l'affichage (le fichier n'est pas touché) :
+   Artema : seulement « Indice −2,8 % » ; échéance de prêt : le total, assurance comprise, sans le détail de l'assurance. */
+function noteCourte(n, k) {
+  n = String(n || "");
+  if (k === "artema") { const i = n.split(" · ").find(x => /^Indice/i.test(x.trim())); if (i) return i.trim().replace(/(\d)%/, "$1" + NBS + "%"); }
+  const m = n.match(/^(Prochaine échéance le [^:]+?)\s*:\s*[^=]*assurance[^=]*=\s*(.+?)\s*\.?$/i);
+  return m ? m[1] + " : " + m[2] + " assurance comprise" : n;
+}
 function htmlAV(sup) {
   const tot = sup.find(r => /^Total/.test(r.nom)) || {}, rows = sup.filter(r => !/^Total/.test(r.nom)), p = (M.parametres || {});
   const S = seriesAV(sup), fe = p.fondsEuros || {}, ar = p.artema || {};
@@ -3140,7 +3148,7 @@ function htmlAV(sup) {
     "</div>" +
     '<div class="stack av-stack" role="img" aria-label="Répartition">' + rows.map(r => '<i style="flex:' + Math.max(0, r.valeur || 0) + ";background:" + (COUL_AV[cleSupport(r.nom)] || "var(--ink-3)") + '"></i>').join("") + "</div>" +
     '<div class="av-sups">' + rows.map(r => { const k = cleSupport(r.nom);
-      return '<button type="button" class="av-s" data-av="' + k + '" aria-pressed="' + (sel === k) + '" style="--c:' + (COUL_AV[k] || "var(--ink-3)") + '"><span class="av-n"><b><i></i>' + esc(r.nom) + "</b><small>versé " + eur(r.investi) + (r.note ? " · " + esc(r.note) : "") + "</small></span>" +   // 12/12/2026 (Théo) : 2 lignes, le versé à gauche
+      return '<button type="button" class="av-s" data-av="' + k + '" aria-pressed="' + (sel === k) + '" style="--c:' + (COUL_AV[k] || "var(--ink-3)") + '"><span class="av-n"><b><i></i>' + esc(r.nom) + "</b><small>versé " + eur(r.investi) + (r.note ? " · " + esc(noteCourte(r.note, k)) : "") + "</small></span>" +   // 12/12/2026 (Théo) : 2 lignes, le versé à gauche
         '<span class="av-v"><b>' + eur(r.valeur) + '</b><small class="' + sens(r.pv) + '">' + eur(r.pv, 0, true) + " · " + pct(r.pvPct, 1) + "</small></span></button>"; }).join("") +
       (S ? '<button type="button" class="av-s av-tout" data-av="total" aria-pressed="' + (sel === "total") + '">Toute l\'AV</button>' : "") + "</div>" + lienArtema() +
     (S ? '<div class="av-courbe" id="av-courbe">' + courbeAV(S, sel) + "</div>" : '<p class="info">Les courbes arrivent dès que ton fichier envoie l\'historique (mise à jour du script).</p>') +
@@ -3720,7 +3728,7 @@ function pretHtml() {
   return '<div class="m-pret">' +
     (p.prochaine ? (p.banque   // v16.83 : tableau de la banque (profil simple) : l'échéance contient déjà l'assurance, et c'est ta part
       ? cell("Prochaine échéance", eur(p.prochaine.echeance, 2), "le " + frDate(p.prochaine.date) + " · assurance comprise (ta part)")
-      : cell("Prochaine échéance", eur(p.prochaine.echeance + (p.prochaine.assurance || 0), 2), "le " + frDate(p.prochaine.date) + (p.prochaine.assurance ? " · assurance comprise (" + eur(p.prochaine.assurance, 2) + ")" : p.prochaine.assurance === 0 ? "" : " · hors assurance"))) : "") +
+      : cell("Prochaine échéance", eur(p.prochaine.echeance + (p.prochaine.assurance || 0), 2), "le " + frDate(p.prochaine.date) + (p.prochaine.assurance ? " · assurance comprise" : p.prochaine.assurance === 0 ? "" : " · hors assurance"))) : "") +
     (p.actuel ? cell("Capital restant dû", eur(p.actuel.restant), "après l'échéance du " + frDate(p.actuel.date)) : "") +
     cell("Intérêts payés en " + new Date().getFullYear(), eur(p.interetsAnnee), "prêt classique") +
     (p.fin ? cell(/^dans /.test(dansDuree(p.fin)) ? "Fin des prêts dans" : "Fin des prêts", dansDuree(p.fin).replace(/^dans /, ""), "le " + frDate(p.fin) + (p.interetsRestants ? " · encore " + eur(p.interetsRestants) + " d'intérêts" : "")) : (p.prochaine ? cell("Après la prochaine", eur(p.prochaine.restant), "restant dû") : "")) +
@@ -10002,7 +10010,7 @@ function rendreSimple() {
 window.Moi = {
   prefDepuis(o) { if (o && typeof o === "object") Object.assign(PREF, o); },   // 🧠 v23.8 : un réglage d'affichage changé sur un autre appareil (js/memoire.js)
   rendre,
-  __ix: { svgBaisses, svgProjection, courbeAV, dessinerPret, isoJour, gardeFouRetrait, fiscEnveloppe, triXirr, triDietz, triSerie, triDebut, prets: p => { if (M && navigator.webdriver) M.prets = Object.assign({}, M.prets || {}, p); } },   // tests seulement (v21.43 : graphiques interactifs)
+  __ix: { noteCourte, svgBaisses, svgProjection, courbeAV, dessinerPret, isoJour, gardeFouRetrait, fiscEnveloppe, triXirr, triDietz, triSerie, triDebut, prets: p => { if (M && navigator.webdriver) M.prets = Object.assign({}, M.prets || {}, p); } },   // tests seulement (v21.43 : graphiques interactifs)
   prechauffer() { injecterStyle(); if (!configure()) { signalerCloche(); return; } lireCache(); signalerCloche(); if (Date.now() - dernierAppel > 5 * 60e3) charger(false); },
   notifications: htmlNotifications,
   retour() { if (fermerBulleVs()) return true;   // v21.01 : la bulle d'explication du Vestiaire se ferme d'abord

@@ -24,8 +24,21 @@ function phMois(m) { return PH_MOIS[m % 100 - 1] + " " + Math.floor(m / 100); }
 async function photoCharger(force) {
   if (!force && PHOTO && Date.now() - PHOTO_T < 15000) return PHOTO;
   const r = await posterAdmin({ action: "photo", op: "etat" }, 15000).catch(e => ({ ok: false, message: e && e.message }));   // 08/12 (Théo : « chargement infini ») : 15 s au plus, et la vraie cause gardée
-  if (r && r.ok) { PHOTO = r.photo || null; PHOTO_T = Date.now(); PHOTO_ERR = ""; } else PHOTO_ERR = (r && r.message) || "";
+  if (r && r.ok) { PHOTO = r.photo || null; PHOTO_T = Date.now(); PHOTO_ERR = ""; try { stock.set("versus.photoEtat", JSON.stringify({ t: PHOTO_T, P: PHOTO })); } catch (e) { } } else PHOTO_ERR = (r && r.message) || "";
   return PHOTO;
+}
+/* ⚡ 13/12/2026 (Théo : « 5 secondes pour afficher ») : le dernier état connu s'affiche tout de suite (mémoire, sinon l'appareil, moins de 2 jours ;
+   jamais une image : des nombres, des dates et MON jeton), puis le serveur met à jour derrière. */
+function photoConnu() {
+  if (PHOTO) return PHOTO;
+  try { const o = JSON.parse(stock.get("versus.photoEtat") || "null"); return o && o.P && Date.now() - o.t < 2 * 864e5 ? o.P : null; } catch (e) { return null; }
+}
+/* 🐞 13/12/2026 (Théo, 0 h 02 : « il fallait ouvrir cette case le jour même » alors qu'il venait de l'ouvrir) : l'appli envoyait « case 13 ouverte » ET
+   demandait le concours en même temps ; le serveur répondait au concours avant d'avoir noté la case. On attend donc que la case du jour soit
+   confirmée (file vide, 12 s au plus) avant de demander l'état du concours. */
+function photoCaseConfirmee() {
+  return new Promise(res => { const t0 = Date.now(), k = () => { let att = false; try { att = typeof fileCases === "function" && fileCases().length > 0; } catch (e) { }
+    if (!att || Date.now() - t0 > 12000) return res(); setTimeout(k, 250); }; k(); });
 }
 async function photoImage(id, tok) {
   const k = id + "|" + tok; if (PHOTO_IMG[k]) return PHOTO_IMG[k];
@@ -45,8 +58,9 @@ function phFond(u) { return ' style="--ph-fond:url(&quot;' + u + '&quot;)"'; }
 function photoMonter(zone) {
   if (!zone) return null;
   const charger = () => {   // 08/12 (Théo : « chargement infini ») : jamais bloqué sur « Chargement » ; l'essai admin est là tout de suite (il n'a pas besoin du serveur)
-    zone.innerHTML = '<p class="ph-att">📸 Chargement du concours…</p>' + htmlPhotoEssai();
-    photoCharger(true).then(P => { if (zone.isConnected) photoRendre(zone, P); }).catch(e => {
+    const connu = photoConnu();
+    if (connu) photoRendre(zone, connu, true); else zone.innerHTML = '<p class="ph-att">📸 Chargement du concours…</p>' + htmlPhotoEssai();
+    photoCaseConfirmee().then(() => photoCharger(true)).then(P => { if (zone.isConnected) photoRendre(zone, P); }).catch(e => {
       if (zone.isConnected) zone.innerHTML = '<p class="ph-att">📴 Le concours photo n\'a pas pu s\'afficher.</p><p class="ph-quand"><button class="btn ghost" type="button" data-ph-reessayer>🔁 Réessayer</button></p>' + htmlPhotoEssai();
       setTimeout(() => { throw e; }, 0);   // 🩺 le mouchard la voit
     });
@@ -63,19 +77,20 @@ function phDuMois(m) { const n = PH_MOIS[m % 100 - 1]; return /^[aeiou]/.test(n)
 /** où retrouver la carte postale */
 function phOuCarte(P) { return P && P.mois ? "un petit bandeau tout en bas de 🏁 Bourse › Course" : "Podium › 🗄️ Vitrine"; }
 function photoCompteTxt(c, quoi) { return c.n + " " + quoi + (c.n > 1 ? "s" : "") + " sur " + c.sur; }
-function photoRendre(zone, P) {
+function photoRendre(zone, P, provisoire) {
   if (!P) { zone.innerHTML = '<p class="ph-att">📴 Le concours photo n\'a pas pu se charger.' + (PHOTO_ERR ? " " + esc(PHOTO_ERR) : "") + '</p><p class="ph-quand"><button class="btn ghost" type="button" data-ph-reessayer>🔁 Réessayer</button></p>' + htmlPhotoEssai(); return; }
-  const c = P.compte || { photos: P.nb || 0, votes: 0, sur: 5 }, regle = '<p class="ph-regle">Chaque vote donne ' + P.points[0] + " pts de vote à sa photo préférée, " + P.points[1] + " à la 2e, " + P.points[2] + " à la 3e, " + P.points[3] + " à la 4e · la photo qui a le plus de pts de vote gagne · il faut avoir voté pour gagner · ⚖️ égalité en tête : une finale entre les photos à égalité (les autres choisissent leur préférée), encore à égalité : ex aequo · 🏆 le gagnant : +" + P.bonus + " points" + phOuCompte(P) + ".</p>";
+  const c = P.compte || { photos: P.nb || 0, votes: 0, sur: 5 }, regle = '<p class="ph-regle">Chacun classe les photos des autres (' + P.points.join(" · ") + " pts de vote) · le plus de pts gagne, s'il a voté · ⚖️ égalité : finale · 🏆 +" + P.bonus + " points" + phOuCompte(P) + ".</p>";   // 13/12/2026 (Théo) : plus court
   let h = "";
   const theme = P.theme ? '<p class="ph-theme">🎨 Le thème du mois : <b>« ' + esc(P.theme) + ' »</b></p>' : "", pasLa = P.avent ? "❄️ Il fallait ouvrir cette case le jour même pour " : "Tu ne participes pas à ce concours : impossible de ";
   if (P.phase === "avant") h = '<p class="ph-t">Le concours photo ouvre le ' + phDate(P.dates.photoDe) + ".</p>";
   else if (P.phase === "photo") {
-    h = theme + '<p class="ph-t">Sur la carte 3D' + (P.carte ? " de " + esc(P.carte) : P.mois ? " du mois" : "") + ", cadre ta plus belle vue (glisse pour tourner, pince pour zoomer) et prends-la en photo. Une seule photo par personne : tu peux la refaire tant que le vote n'est pas ouvert.</p>" +
-      '<p class="ph-compte" data-ph-compte>📸 <b>' + photoCompteTxt({ n: c.photos, sur: c.sur }, "photo") + "</b></p>" +
+    const jourCase = P.avent && typeof aventJour === "function" && aventJour() === P.avent;   // le jour de la case, d'autres peuvent encore l'ouvrir : pas de « sur N »
+    h = theme + '<p class="ph-t">Ta plus belle vue de la carte 3D' + (P.carte ? " de " + esc(P.carte) : P.mois ? " du mois" : "") + " en photo : une chacun, à refaire jusqu'au vote.</p>" +   // 13/12/2026 (Théo) : plus court
+      '<p class="ph-compte" data-ph-compte>📸 <b>' + (jourCase ? c.photos + " photo" + (c.photos > 1 ? "s" : "") + " pour l'instant" : photoCompteTxt({ n: c.photos, sur: c.sur }, "photo")) + "</b></p>" +
       (P.moi ? '<div class="ph-mienne"><span class="ph-cadre"><img data-ph-tok="' + esc(P.moi.tok) + '" alt="Ta photo"></span><small>✓ Ta photo est envoyée. Les autres ne la verront qu\'au vote.</small></div>' : "") +
       (P.peut ? '<div class="btn-row"><button class="btn acc" type="button" data-ph-carte>' + (P.moi ? "🔁 Refaire ma photo" : "📸 Prendre ma photo") + "</button></div>"
-        : '<p class="ph-t">' + pasLa + "participer.</p>") +
-      '<p class="ph-quand">🗳️ Le vote s\'ouvre dès que les ' + c.sur + " photos sont là, au plus tard le " + phDate(P.dates.voteDe) + ".</p>" + regle;
+        : provisoire ? '<p class="ph-att">⏳ Mise à jour…</p>' : '<p class="ph-t">' + pasLa + "participer.</p>") +
+      '<p class="ph-quand">🗳️ Vote dès que toutes les photos sont là, au plus tard le ' + phDate(P.dates.voteDe) + ".</p>" + regle;
   } else if (P.phase === "vote") {
     if (PHOTO_VOTE.id !== P.id) { PHOTO_VOTE.id = P.id; PHOTO_VOTE.l = (P.monVote || []).slice(); }
     const autres = (P.photos || []).filter(x => !x.mienne), attendu = Math.min(P.points.length, autres.length), complet = c.photos >= c.sur;
@@ -282,12 +297,12 @@ function photoEssaiEcran(etape) {
   if (!o) { o = document.createElement("div"); o.className = "ph-apercu ph-essai-ov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Essai du concours photo"); document.body.appendChild(o); o.addEventListener("click", photoEssaiClic); }
   const avant = o.dataset.etape, c0 = o.querySelector(".ph-ap-c"), st = c0 ? c0.scrollTop : 0; o.dataset.etape = etape;
   const ou = PHOTO && PHOTO.mois ? phOuCompte(PHOTO) : " dans la course au roi de Noël", ouCase = PHOTO && PHOTO.mois ? "la carte « 📸 Le concours photo du mois » de 🎮 Jeux › Jouer" : "la case 13 du calendrier";
-  const regle = '<p class="ph-regle">Chaque vote donne 5 pts de vote à sa photo préférée, 3 à la 2e, 2 à la 3e, 1 à la 4e · la photo qui a le plus de pts de vote gagne · il faut avoir voté pour gagner · 🏆 le gagnant : +2 points' + ou + '.</p>';
+  const regle = '<p class="ph-regle">Chacun classe les photos des autres (5 · 3 · 2 · 1 pts de vote) · le plus de pts gagne, s\'il a voté · 🏆 +2 points' + ou + '.</p>';
   const img = s => '<span class="ph-cadre ok"' + phFond(s) + '><img alt="" src="' + s + '"></span>';
   let h = "";
   if (etape === "envoye") {
     h = '<b>🧪 Ce que voit un joueur</b><small>Juste après « Envoyer », le joueur lit : « 📸 Photo envoyée. Tu la retrouves dans ' + ouCase + '. » Puis :</small>' +
-      '<div class="ph-zone">' + '<p class="ph-t">Sur la carte 3D, cadre ta plus belle vue (glisse pour tourner, pince pour zoomer) et prends-la en photo. Une seule photo par personne : tu peux la refaire tant que le vote n\'est pas ouvert.</p>' +
+      '<div class="ph-zone">' + '<p class="ph-t">Ta plus belle vue de la carte 3D en photo : une chacun, à refaire jusqu\'au vote.</p>' +
       '<p class="ph-compte">📸 <b>1 photo sur 5</b></p><div class="ph-mienne">' + img(E.moi) + '<small>✓ Ta photo est envoyée. Les autres ne la verront qu\'au vote.</small></div>' +
       '<p class="ph-quand">🗳️ Le vote s\'ouvre dès que les 5 photos sont là.</p></div>' +
       '<div class="btn-row"><button class="btn ghost" type="button" data-phe-refaire>🔁 Refaire la photo</button><button class="btn acc" type="button" data-phe-suite>Suite : le vote ›</button></div>';

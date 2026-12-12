@@ -423,7 +423,7 @@ function injecterStyle() {
 .moi .m-rappel .t { flex: 1; display: grid; font-size: 14px; line-height: 1.25; }
 .moi .m-rappel .t small { font-size: 12px; color: var(--ink-2); }
 .moi .m-rappel .lien { white-space: nowrap; }
-.moi .av-t > div:nth-child(2) .sub { font-size: 11px; }
+.moi .av-tu > div:nth-child(2) .sub { font-size: 11px; }
 .moi .pret-an { padding: 10px; } .moi .pret-an .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--ink-2); margin-bottom: 6px; }
 .moi .pret-an .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; border: 5px solid; margin-right: 5px; vertical-align: -1px; box-sizing: border-box; }
 .moi .pret-an .legend .pa { color: var(--ink-3); } .moi .pret-an-t { margin: 6px 2px 0; font-size: 12.5px; color: var(--ink-2); line-height: 1.45; }
@@ -3123,7 +3123,7 @@ function courbeAV(S, k) {
 function htmlAV(sup) {
   const tot = sup.find(r => /^Total/.test(r.nom)) || {}, rows = sup.filter(r => !/^Total/.test(r.nom)), p = (M.parametres || {});
   const S = seriesAV(sup), fe = p.fondsEuros || {}, ar = p.artema || {};
-  const tuile = (lab, val, cls, sub) => '<div><span class="lab">' + lab + '</span><span class="val ' + (cls || "") + '">' + val + '</span><span class="sub">' + sub + "</span></div>";
+  const tuile = (lab, val, cls, sub, aide) => '<div title="' + esc(aide || "") + '"><span class="lab">' + lab + '</span><span class="val ' + (cls || "") + '">' + val + "</span>" + (sub ? '<span class="sub">' + sub + "</span>" : "") + "</div>";   // 12/12/2026 (Théo) : plus compact, 4 tuiles sur une rangée
   const rap = k => (rappelsFichier().find(x => cleRappel(x.nom) === k) || {}).prochaine;
   const du = k => rappelsFichier().some(x => cleRappel(x.nom) === k && rappelDu(x));   // v16.83 : un rappel déjà dû est dans la cloche, pas répété ici
   const rdv = [];
@@ -3132,15 +3132,16 @@ function htmlAV(sup) {
   if (fe.taux) rdv.push(["💶", "Fonds euros : " + pct(fe.taux, 2, false) + " net (" + (fe.annee || "—") + ")" + (fe.bonus ? " + bonus " + pct(fe.bonus, 2, false) + (fe.bonusFin ? " jusqu'au " + frDate(fe.bonusFin) : "") : ""), (rap("fondsEuros") ? "vrai taux vers le " + frDate(rap("fondsEuros")) + " · " : "") + "estimation ajustable", "fondsEuros"]);
   const sel = S && S.s[avSel] ? avSel : "total";
   const nDus = tachesAFaire().filter(t => t.cles.some(k => /^(artema|releve|fondsEuros|versement)/.test(k))).length;   // v16.87 : ce qui est dû vit dans « À faire »
-  if (nDus) rdv.unshift(["◷", nDus + " chose" + (nDus > 1 ? "s" : "") + " à faire sur l'assurance-vie", "dans « À faire » (onglet Aujourd'hui)", null, "jour"]);
-  return '<div class="tuiles m-petit av-t">' +
-      tuile("Valeur", eur(tot.valeur), "", "aujourd'hui") + tuile("Versé", eur(tot.investi), "", "à ce jour") +
-      tuile("Gain", eur(tot.pv, 0, true), sens(tot.pv), pct(tot.pvPct, 2) + " depuis l'ouverture") + tuile("Garanti", pct(rows.filter(r => cleSupport(r.nom) === "fe").reduce((a, r) => a + (r.poids || 0), 0), 0, false), "", "part en fonds euros") +
+  if (nDus) rdv.unshift(["◷", nDus + " chose" + (nDus > 1 ? "s" : "") + " à faire sur l'assurance-vie", "", null, "jour"]);   // 12/12/2026 : le bouton « Voir » suffit
+  const long = [tot.valeur, tot.investi].some(v => Math.abs(v || 0) >= 1e5);   // à partir de 100 000 € : 2 × 2, sinon les montants seraient coupés
+  return '<div class="tuiles m-petit av-tu' + (long ? " av-tu2" : "") + '">' +   /* av-tu (et plus av-t, pris par le calendrier de l'Avent) */
+      tuile("Valeur", eur(tot.valeur), "", "", "aujourd'hui") + tuile("Versé", eur(tot.investi), "", "", "à ce jour") +
+      tuile("Gain", eur(tot.pv, 0, true), sens(tot.pv), "", pct(tot.pvPct, 2) + " depuis l'ouverture") + tuile("Garanti", pct(rows.filter(r => cleSupport(r.nom) === "fe").reduce((a, r) => a + (r.poids || 0), 0), 0, false), "", "", "part en fonds euros") +
     "</div>" +
     '<div class="stack av-stack" role="img" aria-label="Répartition">' + rows.map(r => '<i style="flex:' + Math.max(0, r.valeur || 0) + ";background:" + (COUL_AV[cleSupport(r.nom)] || "var(--ink-3)") + '"></i>').join("") + "</div>" +
     '<div class="av-sups">' + rows.map(r => { const k = cleSupport(r.nom);
-      return '<button type="button" class="av-s" data-av="' + k + '" aria-pressed="' + (sel === k) + '" style="--c:' + (COUL_AV[k] || "var(--ink-3)") + '"><span class="av-n"><b><i></i>' + esc(r.nom) + "</b><small>" + esc(r.note || "") + "</small></span>" +
-        '<span class="av-v"><b>' + eur(r.valeur) + '</b><small>versé ' + eur(r.investi) + '</small><small class="' + sens(r.pv) + '">' + eur(r.pv, 2, true) + " · " + pct(r.pvPct, 2) + "</small></span></button>"; }).join("") +
+      return '<button type="button" class="av-s" data-av="' + k + '" aria-pressed="' + (sel === k) + '" style="--c:' + (COUL_AV[k] || "var(--ink-3)") + '"><span class="av-n"><b><i></i>' + esc(r.nom) + "</b><small>versé " + eur(r.investi) + (r.note ? " · " + esc(r.note) : "") + "</small></span>" +   // 12/12/2026 (Théo) : 2 lignes, le versé à gauche
+        '<span class="av-v"><b>' + eur(r.valeur) + '</b><small class="' + sens(r.pv) + '">' + eur(r.pv, 0, true) + " · " + pct(r.pvPct, 1) + "</small></span></button>"; }).join("") +
       (S ? '<button type="button" class="av-s av-tout" data-av="total" aria-pressed="' + (sel === "total") + '">Toute l\'AV</button>' : "") + "</div>" + lienArtema() +
     (S ? '<div class="av-courbe" id="av-courbe">' + courbeAV(S, sel) + "</div>" : '<p class="info">Les courbes arrivent dès que ton fichier envoie l\'historique (mise à jour du script).</p>') +
     (rdv.length ? '<h3 class="m-sous">Rendez-vous</h3><div class="av-rdv">' + rdv.map(([i, t, q, k, al]) => '<div' + (al ? ' class="av-du"' : "") + '><i>' + i + "</i><span>" + esc(t) + (q ? "<small>" + esc(q) + "</small>" : "") + "</span>" + (k ? '<button class="mini-btn" type="button" data-av-reg="' + k + '">Ajuster</button>' : al ? '<button class="mini-btn" type="button" data-m-aller="' + al + '">Voir</button>' : "") + "</div>").join("") + "</div>" : "");
@@ -3371,9 +3372,10 @@ function lienArtema() {
   if (!aArtema()) return "";
   const E = etatArtema(), p = E.prochain, txt = E.phase === "attente" || E.phase === "photo" ? "photo de départ les 2–4 déc." : E.phase === "depart" ? "niveau de départ à saisir" : p ? "rdv " + moisAn(p.ev) : "terminé";   // 12/12/2026 (Théo) : carte compacte
   const B = E.ini && E.phase !== "attente" && E.phase !== "photo" ? bilanMoisArtema(E, E.auj.slice(0, 7)) : null;   // 12/12/2026 (Théo) : le bilan du mois aussi ici
-  const bil = B && B.de !== null ? moisArtTxt(E.auj.slice(0, 7)) + " " + deArtTxt(B.de) + " · " : "";
+  const bil = B && B.de !== null ? (t => t.charAt(0).toUpperCase() + t.slice(1))(MOIS_C[+E.auj.slice(5, 7) - 1]) + " " + deArtTxt(B.de) + " · " : "";   // « Déc. −280 € » : tient sur une ligne même à 360 px
   const X = r => (Math.max(0, Math.min(1, (r - .4) / .9)) * 96 + 2).toFixed(1);
-  const mini = E.ratio ? '<svg class="art-mini" viewBox="0 0 100 22" aria-label="Indice à ' + pcIdx(E.ratio) + ' % de son départ"><rect x="2" y="12" width="' + (X(.6) - 2) + '" height="6" rx="3" fill="#C8414E"/><rect x="' + X(.6) + '" y="12" width="' + (X(1) - X(.6)) + '" height="6" fill="#F2B33A"/><rect x="' + X(1) + '" y="12" width="' + (98 - X(1)) + '" height="6" rx="3" fill="#3DDC97"/><path d="M' + X(E.ratio) + ' 10l-3-5h6z" fill="currentColor"/><text x="' + X(E.ratio) + '" y="4.5" text-anchor="middle" font-size="7" font-weight="700" fill="currentColor">' + pcIdx(E.ratio) + ' %</text></svg>' : "";
+  const tx = Math.max(15, Math.min(85, +X(E.ratio)));   // 12/12/2026 (Théo) : le % plus gros, jamais coupé au bord
+  const mini = E.ratio ? '<svg class="art-mini" viewBox="0 0 100 30" aria-label="Indice à ' + pcIdx(E.ratio) + ' % de son départ"><rect x="2" y="21" width="' + (X(.6) - 2) + '" height="6" rx="3" fill="#C8414E"/><rect x="' + X(.6) + '" y="21" width="' + (X(1) - X(.6)) + '" height="6" fill="#F2B33A"/><rect x="' + X(1) + '" y="21" width="' + (98 - X(1)) + '" height="6" rx="3" fill="#3DDC97"/><path d="M' + X(E.ratio) + ' 20l-3.5-5h7z" fill="currentColor"/><text x="' + tx + '" y="12" text-anchor="middle" font-size="12.5" font-weight="800" fill="currentColor">' + pcIdx(E.ratio) + ' %</text></svg>' : "";
   return '<button type="button" class="art-lien" data-m-aller="artema" style="--c:' + COUL_AV.artema + '"><span><b>🎯 Artema</b><small class="art-lbil">' + bil + esc(txt) + "</small></span>" + mini + '<em class="art-voir" aria-label="Voir le détail">›</em></button>';   // v17.45 (Théo) : plus visible, on voit que ça s'ouvre
 }
 /* ---- ⑥ le simulateur « Et si ? » : un curseur, six rendez-vous, un seul calcul (issueArtema) ---- */

@@ -6,6 +6,7 @@ Ce n'est pas le fichier d'idées (`IDEES_JEU.md` = idées non validées).
 
 ## ⚠️ À faire EN PREMIER lundi 14/12 à 22 h 05 (check-up avancé par Théo le 12/12), à publier AVANT le 17/12
 - 🔢 **Compte les rennes** (case du 17/12) en sans fin : 3 vies, de plus en plus dur, plus de « 5 manches » (Théo, 12/12 : « il faut pas que ça soit 5 manches »). Même moteur pour « Compte les héros » des Failles.
+- 🐞 **Nicolas, bonshommes de neige, « ça a figé ou planté »** (signalement du 12/12 à 14 h 27, v23.18, Android 10, Chrome 159) : regarder dans la Santé ce qui s'est passé à ce moment (erreur, départ du serveur qui n'arrive pas ?), rejouer la course sur un téléphone simulé du même genre, corriger.
 - 🧭 **Course d'orientation 3D de décembre : saccades graves** (Théo, 12/12 : « un vrai enfer », sur tablette ; Clément pareil). Mouchard v23.16 : 28 images/s, 7 % de saccades, 3 gels en 20 s (Android 10, Chrome, 4 Go, 1317×823 @1.8). Chercher la cause (Santé de l'appli + profil sur appareil modeste) et corriger en priorité. VALIDÉ par Théo (12/12) : l'appli allège d'elle-même la 3D sur un appareil modeste ou quand ça rame (moins d'ombres, de détails, résolution réduite) pour rester fluide, sans réglage à faire, dans toute la 3D.
 - 🌌 **Suis l'aurore** (case du 18/12, même moteur que « Suis la faille ») : la boule d'énergie qui saute de temps en temps à corriger ; ajouter une poignée sous la boule pour la tenir avec le doigt sans la cacher (idée de Théo).
 

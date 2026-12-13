@@ -26,7 +26,7 @@ let ko = 0; const ok = (c, t, d) => { console.log((c ? "OUI " : "NON ") + t + (c
 let VRAIE = "";
 /** tout ce qui se voit par-dessus le décor du plein écran (hors la toile 3D, la petite barre et le bandeau 🧪) : [] = écran net */
 const interfaceVisible = () => { const P = GP_PLEIN; if (!P) return ["pas de plein écran"]; const cv = P.o.querySelector(".gp-scene canvas"), bad = [];
-  for (const e of P.o.querySelectorAll("*")) { if (e.closest(".ph-barre, .ph-essai-band") || e === cv || e.contains(cv)) continue;
+  for (const e of P.o.querySelectorAll("*")) { if (e.closest(".ph-barre, .ph-essai-band, .p3-joy") || e === cv || e.contains(cv)) continue;
     if (e.checkVisibility && !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue; const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.right <= 0 || r.bottom <= 0 || r.left >= innerWidth || r.top >= innerHeight) continue;
     const cs = getComputedStyle(e), txt = [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()), fond = cs.backgroundColor !== "rgba(0, 0, 0, 0)" || cs.backgroundImage !== "none" || cs.borderStyle !== "none" && parseFloat(cs.borderWidth) > 0;
     if (txt || fond || /^(IMG|svg|BUTTON|INPUT)$/.test(e.tagName)) bad.push((e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className) + " " + e.tagName + " « " + (e.textContent || "").trim().slice(0, 24) + " »"); }

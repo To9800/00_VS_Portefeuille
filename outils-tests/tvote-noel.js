@@ -115,7 +115,7 @@ const imgsOk = p => p.evaluate(() => Promise.all([...document.querySelectorAll("
       await p.evaluate(() => document.querySelector(".vn-ov .rg-x").click()); }
     await p.click("#v-trophees .vn-band"); await p.waitForTimeout(500);
     const intro = await p.evaluate(() => document.querySelector(".vn-ov").innerText);
-    ok(/Quel jeu de Noël as-tu préféré/i.test(intro) && /revoter jusqu'au 31 décembre/.test(intro) && /2 pilotes ont déjà voté/.test(intro), "intro : règle, revote jusqu'au 31/12, participants" + tag, intro);
+    ok(/Quel jeu de Noël as-tu préféré/i.test(intro) && /revoter jusqu'au 31 décembre/.test(intro) && /2 sur 5 ont voté/.test(intro), "intro : règle, revote jusqu'au 31/12, compteur « 2 sur 5 ont voté » (sans nom)" + tag, intro);
     ok(!(await deborde(".vn-ov")(p)).length, "intro : rien ne déborde" + tag, await deborde(".vn-ov")(p));
     await p.screenshot({ path: OUT + "/2-intro" + suf + ".png" });
     await p.click('[data-vn="go"]'); await p.waitForTimeout(400);

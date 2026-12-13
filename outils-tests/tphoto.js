@@ -18,7 +18,7 @@ const NOMS = ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"];
 const VS_PHOTO_MAX = (() => { try { const m = fs.readFileSync(path.join(__dirname, "../../app_scripts/versus/Photo.js"), "utf8").match(/VS_PHOTO_MAX = (\d+)/) || fs.readFileSync("/home/user/app_scripts/versus/Photo.js", "utf8").match(/VS_PHOTO_MAX = (\d+)/); return m ? +m[1] : 160000; } catch (e) { return 160000; } })();
 /** tout ce qui se voit par-dessus le décor du plein écran (hors la toile 3D, la petite barre et le bandeau 🧪) : [] = écran net */
 const interfaceVisible = () => { const P = GP_PLEIN; if (!P) return ["pas de plein écran"]; const cv = P.o.querySelector(".gp-scene canvas"), bad = [];
-  for (const e of P.o.querySelectorAll("*")) { if (e.closest(".ph-barre, .ph-essai-band") || e === cv || e.contains(cv) || e.closest(".gp-scene") && e.tagName === "CANVAS") continue;
+  for (const e of P.o.querySelectorAll("*")) { if (e.closest(".ph-barre, .ph-essai-band, .p3-joy") || e === cv || e.contains(cv) || e.closest(".gp-scene") && e.tagName === "CANVAS") continue;
     if (e.checkVisibility && !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue; const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.right <= 0 || r.bottom <= 0 || r.left >= innerWidth || r.top >= innerHeight) continue;
     const cs = getComputedStyle(e), txt = [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()), fond = cs.backgroundColor !== "rgba(0, 0, 0, 0)" || cs.backgroundImage !== "none" || cs.borderStyle !== "none" && parseFloat(cs.borderWidth) > 0;
     if (txt || fond || /^(IMG|svg|BUTTON|INPUT)$/.test(e.tagName)) bad.push((e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className) + " " + e.tagName + " « " + (e.textContent || "").trim().slice(0, 24) + " »"); }
@@ -55,7 +55,7 @@ let ko = 0; const ok = (c, t, d) => { console.log((c ? "OUI " : "NON ") + t + (c
 let IMGS = [];
 async function page(b, o) {
   const ctx = await b.newContext({ viewport: o.paysage ? { width: 844, height: 390 } : { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: "block", colorScheme: o.sombre ? "dark" : "light" }), p = await ctx.newPage(), err = [], posts = [];
-  p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource|WebGL|GPU stall|GL Driver/.test(m.text())) err.push(m.text()); });
+  p.on("pageerror", e => err.push(e.message)); p.on("console", m => {  if (m.type() === "error" && !/Failed to load resource|WebGL|GPU stall|GL Driver/.test(m.text())) err.push(m.text()); });
   await p.clock.setFixedTime(new Date(o.quand || "2026-12-13T10:00:00"));
   const etat = { vue: o.vue === undefined ? "photo" : o.vue };
   await p.route("https://script.google.com/**", async r => { const c = JSON.parse(r.request().postData() || "{}"); posts.push(c);
@@ -128,7 +128,16 @@ const zoneEnBas = p => p.evaluate(() => { const z = document.querySelector(".ph-
       "le plein écran s'ouvre (" + nomCas + ") : carte 3D Visite, toile " + (info.cv || []).join("×") + " = l'écran, " + (info.natif ? "plein écran natif" : "calque de l'appli (comme sur iPhone)"), info);
     await p.waitForTimeout(4200);   // l'aide « Glisse pour tourner » s'efface
     const rien = await p.evaluate(interfaceVisible);
-    ok(!rien.length, "écran net (" + nomCas + ") : rien par-dessus le décor, sauf la petite barre « 📸 Prendre la photo · ✕ »", rien);
+    ok(!rien.length, "écran net (" + nomCas + ") : rien par-dessus le décor, sauf la petite barre « 📸 Prendre la photo · ✕ » et le joystick", rien);
+    const joy = await p.evaluate(() => { const j = document.querySelector(".gp-plein.ph-pp .p3-joy"), b = document.querySelector(".ph-barre"), f = j && j.querySelectorAll(".p3-incl button");
+      if (!j || !b) return null; const r = j.getBoundingClientRect(), rb = b.getBoundingClientRect(), fl = f ? [...f].map(x => x.getBoundingClientRect()) : [];
+      const sep = (a, c) => a.right <= c.left || c.right <= a.left || a.bottom <= c.top || c.bottom <= a.top;
+      return { vis: j.checkVisibility() && r.width > 40, fleches: fl.length === 2 && fl.every(x => x.width > 20), dedans: r.right <= innerWidth && r.bottom <= innerHeight && fl.every(x => x.left >= 0), libre: sep(r, rb) && fl.every(x => sep(x, rb)) }; });
+    ok(joy && joy.vis && joy.fleches && joy.dedans && joy.libre, "🕹️ pendant la photo (" + nomCas + ") : joystick et flèches ▲ ▼ visibles d'emblée, dans l'écran, sans toucher la barre", joy);
+    { const z0 = await p.evaluate(() => GP_INST.api.cible ? JSON.stringify(GP_INST.api.cible()) : ""); const jb = await p.$eval(".gp-plein .p3-joy", e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+      await p.mouse.move(jb[0], jb[1]); await p.mouse.down(); await p.mouse.move(jb[0], jb[1] - 30, { steps: 4 }); await p.waitForTimeout(500); await p.mouse.up(); await p.waitForTimeout(200);
+      const z1 = await p.evaluate(() => GP_INST.api.cible ? JSON.stringify(GP_INST.api.cible()) : ""); await p.waitForTimeout(600); const encore = await p.$eval(".gp-plein .p3-joy", e => !e.hidden && e.checkVisibility());
+      ok(z0 !== z1 && encore && !!(await p.$(".gp-plein.ph-pp .ph-barre")), "🕹️ pousser le joystick déplace la vue, il reste affiché, la prise de vue reste ouverte", { z0, z1, encore }); }
     const bar = await p.evaluate(() => { const b = document.querySelector(".ph-barre"), r = b.getBoundingClientRect(); return { txt: b.innerText.replace(/\s+/g, " ").trim(), surf: r.width * r.height / (innerWidth * innerHeight), dedans: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight }; });
     ok(/^📸 Prendre la photo ✕$/.test(bar.txt) && bar.surf < .06 && bar.dedans, "la barre est petite (" + Math.round(bar.surf * 100) + " % de l'écran) : « 📸 Prendre la photo » et « ✕ »", bar);
     // glisser pour tourner, la molette (le pincement de l'ordinateur) pour zoomer
@@ -199,6 +208,8 @@ const zoneEnBas = p => p.evaluate(() => { const z = document.querySelector(".ph-
       await ouvrir13(p); await p.waitForTimeout(600); const t = await p.textContent(".ph-zone");
       ok(/3 sur \d ont pris leur photo/.test(t) && !/ouvert la case/.test(t) && /Refaire ma photo/.test(t) && await p.$("img[data-ph-tok][src]"), "phase photos le 13 (" + th + ") : « 3 sur N ont pris leur photo » (une seule ligne, sans « ouvert la case »), ta photo, « Refaire »", t.slice(0, 120));
       ok(posts.filter(c => c.op === "image").every(c => c.tok === TOKS[0]), "phase photos : seule SA photo est demandée au serveur, jamais celle des autres");
+      { await p.click(".ph-mienne .ph-voir"); await p.waitForTimeout(250); const ok3 = await p.isVisible(".ph-grand img"); await p.keyboard.press("Escape");
+        ok(ok3 && !(await p.$(".ph-grand")) && await p.isVisible(".ph-zone"), "🔍 sa propre photo s'ouvre en grand (⤢), Échap la referme, la case reste ouverte"); }
       await zoneEnBas(p); await cap(p, "ph-3-phase-photos-" + th); ok(!(await deborde(p)).length, "rien ne déborde à 390 px (phase photos, " + th + ")", await deborde(p)); ok(!err.length, "0 erreur JS", err); await ctx.close(); }
     { const { ctx, p, err, posts } = await page(b, { session: { role: "admin" }, adminOn: true, vue: "vote5", sombre });
       await ouvrir13(p); await p.waitForTimeout(800); const t = await p.textContent(".ph-zone");
@@ -209,6 +220,12 @@ const zoneEnBas = p => p.evaluate(() => { const z = document.querySelector(".ph-
       ok(fo.n === 5 && fo.portrait >= 2 && fo.paysage >= 2 && fo.ok, "vote (" + th + ") : photos portrait (" + fo.portrait + ") ET paysage (" + fo.paysage + ") entières, sans déformation (object-fit: contain, fond flou)", fo);
       await zoneEnBas(p); await cap(p, "ph-4-vote-5-photos-" + th);
       ok(await p.$eval('[data-ph-classer="' + TOKS[0] + '"]', e => e.disabled) && await p.$eval("[data-ph-voter]", e => e.disabled), "sa propre photo n'est pas choisissable ; « Valider » attend le top 4");
+      { const nl = (await p.$$(".ph-itz .ph-loupe")).length; await p.click('.ph-itz:has([data-ph-classer="' + TOKS[2] + '"]) .ph-loupe'); await p.waitForTimeout(250);
+        const g = await p.evaluate(() => { const o = document.querySelector(".ph-grand"), im = o && o.querySelector("img"), r = im && im.getBoundingClientRect(); return o && im ? { src: (im.src || "").slice(0, 12), tourne: o.classList.contains("tourne"), pay: im.naturalWidth > im.naturalHeight, w: r.width, h: r.height, vw: innerWidth, vh: innerHeight, dedans: r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, plein: Math.max(r.width / innerWidth, r.height / innerHeight) > .97 } : null; });
+        const rien = await p.$$eval(".ph-it .ph-badge:not(.moi)", l => l.length);
+        ok(nl === 5 && g && /^data:image\//.test(g.src) && rien === 0 && g.dedans && g.plein && (g.pay ? g.tourne : !g.tourne), "🔍 vote (" + th + ") : ⤢ sur les 5 photos, la photo s'ouvre en grand (en paysage : tournée pour remplir l'écran), sans la classer", g);
+        if (th === "sombre") await cap(p, "ph-4b-photo-en-grand");
+        await p.click(".ph-grand"); ok(!(await p.$(".ph-grand")) && (await p.$$(".ph-it .ph-badge:not(.moi)")).length === 0, "🔍 toucher referme, rien n'est classé"); }
       for (const t2 of [TOKS[2], TOKS[4], TOKS[1], TOKS[3]]) await p.click('[data-ph-classer="' + t2 + '"]');
       const rangs = await p.$$eval(".ph-it .ph-badge:not(.moi)", l => l.map(x => x.textContent).join(","));
       ok(rangs.split(",").sort().join() === "1,2,3,4" && !(await p.$eval("[data-ph-voter]", e => e.disabled)), "toucher 4 photos les classe 1 · 2 · 3 · 4, « Valider mon vote » s'allume", rangs);
@@ -226,6 +243,8 @@ const zoneEnBas = p => p.evaluate(() => { const z = document.querySelector(".ph-
       ok(/Kévin gagne le concours photo : \+2 points/.test(t) && /n'a pas voté : ne peut pas gagner/.test(t) && (await p.$$(".ph-res li")).length === 5, "résultat (" + th + ") : le gagnant, +2, et « Devlin n'a pas voté : ne peut pas gagner »", t.slice(0, 160));
       await p.waitForFunction(() => document.querySelectorAll(".ph-res img[src]").length === 5, null, { timeout: 6000 }).catch(() => { });
       const fr = await p.evaluate(sansDeformation, ".ph-res li");
+      { await p.click(".ph-res li .ph-voir"); await p.waitForTimeout(250); const ok4 = await p.isVisible(".ph-grand img"); await p.click(".ph-grand-x");
+        ok(ok4 && !(await p.$(".ph-grand")), "🔍 résultat : chaque photo s'ouvre en grand, ✕ referme"); }
       ok(fr.n === 5 && fr.portrait && fr.paysage && fr.ok, "résultat (" + th + ") : portrait et paysage sans déformation", fr);
       await zoneEnBas(p); await cap(p, "ph-7-resultat-" + th);
       const roi = await p.evaluate(() => htmlCourseRoi());

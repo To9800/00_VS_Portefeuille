@@ -82,6 +82,27 @@ function photoCompteTxt(c, quoi) { return c.n + " " + quoi + (c.n > 1 ? "s" : ""
 function phQui(n, sur, quoi) { return n === 0 ? "Personne " + quoi[2] + (sur ? " (0 sur " + sur + ")" : "") : n + " sur " + sur + " " + (n > 1 ? quoi[1] : quoi[0]); }
 const PH_QUI = { photo: ["a pris sa photo", "ont pris leur photo", "n'a encore pris sa photo"], vote: ["a voté", "ont voté", "n'a encore voté"], choix: ["a choisi", "ont choisi", "n'a encore choisi"],
   cases: ["a ouvert la case", "ont ouvert la case", "n'a encore ouvert la case"] };
+const PH_LOUPE = '<button type="button" class="ph-loupe" data-ph-grand aria-label="Voir la photo en grand">⤢</button>';
+/* 🔍 (Théo, 13/12/2026 : « l'afficher en grand avant de choisir », « notre propre photo en grand et en mode paysage, c'est là qu'elle prend tout son sens »)
+   ⤢ sur chaque photo (la sienne, le vote, la finale, le résultat) : la photo en plein écran, sur fond noir. Une photo en paysage sur un téléphone
+   tenu debout est tournée d'un quart de tour pour remplir l'écran (on tourne le téléphone) ; téléphone couché, elle s'affiche droite. Toucher,
+   ✕, Échap ou le bouton retour : on referme. Le vote ne change pas (toucher la photo classe toujours). */
+function photoGrand(src, titre) {
+  if (!src) return;
+  document.querySelectorAll(".ph-grand").forEach(x => x._fermer ? x._fermer() : x.remove());
+  const o = document.createElement("div"); o.className = "ph-grand"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", titre || "La photo en grand");
+  o.innerHTML = '<img alt=""><button type="button" class="ph-grand-x" aria-label="Fermer">✕</button>';
+  const im = o.querySelector("img"); im.alt = titre || "La photo";
+  const caler = () => { const pay = im.naturalWidth > im.naturalHeight * 1.05, debout = innerHeight > innerWidth; o.classList.toggle("tourne", pay && debout); };
+  const touche = e => { if (e.key === "Escape") fermer(); };
+  const fermer = () => { o.remove(); removeEventListener("resize", caler); document.removeEventListener("keydown", touche); };
+  o._fermer = fermer; im.onload = caler; im.src = src; if (im.complete) caler();
+  o.addEventListener("click", e => { e.stopPropagation(); fermer(); });
+  addEventListener("resize", caler); document.addEventListener("keydown", touche);
+  document.body.appendChild(o); const x = o.querySelector(".ph-grand-x"); if (x) x.focus({ preventScroll: true });
+}
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ph-grand]"); if (!b) return;
+  const z = b.closest(".ph-itz, .ph-mienne, li") || b, im = z.querySelector("img[src]"); e.stopPropagation(); if (im) photoGrand(im.src, im.alt); }, true);
 function phNbJoueurs() { try { return typeof D !== "undefined" && D && Array.isArray(D.personnes) ? D.personnes.length : 0; } catch (e) { return 0; } }
 function photoRendre(zone, P, provisoire) {
   if (!P) { zone.innerHTML = '<p class="ph-att">📴 Le concours photo n\'a pas pu se charger.' + (PHOTO_ERR ? " " + esc(PHOTO_ERR) : "") + '</p><p class="ph-quand"><button class="btn ghost" type="button" data-ph-reessayer>🔁 Réessayer</button></p>' + htmlPhotoEssai(); return; }
@@ -92,7 +113,7 @@ function photoRendre(zone, P, provisoire) {
   else if (P.phase === "photo") {
     h = theme + '<p class="ph-t">Ta plus belle vue de la carte 3D' + (P.carte ? " de " + esc(P.carte) : P.mois ? " du mois" : "") + " en photo : une chacun, à refaire jusqu'au vote.</p>" +   // 13/12/2026 (Théo) : plus court
       '<p class="ph-compte" data-ph-compte>📸 <b>' + phQui(c.photos, c.sur, PH_QUI.photo) + "</b></p>" +   // 13/12 (Théo) : une seule ligne, « 1 sur 2 a pris sa photo » (sur = ceux qui peuvent participer), même le jour de la case
-      (P.moi ? '<div class="ph-mienne"><span class="ph-cadre"><img data-ph-tok="' + esc(P.moi.tok) + '" alt="Ta photo"></span><small>✓ Ta photo est envoyée. Les autres ne la verront qu\'au vote.</small></div>' : "") +
+      (P.moi ? '<div class="ph-mienne"><button type="button" class="ph-voir" data-ph-grand aria-label="Voir ta photo en grand"><span class="ph-cadre"><img data-ph-tok="' + esc(P.moi.tok) + '" alt="Ta photo"></span><i class="ph-loupe" aria-hidden="true">⤢</i></button><small>✓ Ta photo est envoyée. Les autres ne la verront qu\'au vote.</small></div>' : "") +
       (P.peut ? '<div class="btn-row"><button class="btn acc" type="button" data-ph-carte>' + (P.moi ? "🔁 Refaire ma photo" : "📸 Prendre ma photo") + "</button></div>"
         : provisoire ? '<p class="ph-att">⏳ Mise à jour…</p>' : '<p class="ph-t">' + pasLa + "participer.</p>") +
       '<p class="ph-quand">🗳️ Vote dès que toutes les photos sont là, au plus tard le ' + phDate(P.dates.voteDe) + ".</p>" + regle;
@@ -102,8 +123,8 @@ function photoRendre(zone, P, provisoire) {
     h = '<p class="ph-banniere">' + (complet ? "📸 Les " + c.sur + " photos sont là : à toi de voter !" : "📸 Le vote est ouvert (" + photoCompteTxt({ n: c.photos, sur: c.sur }, "photo") + ")") + "</p>" +
       theme + (P.peut ? '<p class="ph-t">Touche les photos des autres dans l\'ordre de tes préférences : ta 1re, puis ta 2e… (' + attendu + " à classer). Retouche une photo pour la retirer. Le vote est anonyme : personne ne sait qui a pris quoi avant le résultat.</p>" : '<p class="ph-t">' + pasLa + "voter.</p>") +
       '<div class="ph-grille">' + (P.photos || []).map(x => { const r = PHOTO_VOTE.l.indexOf(x.tok);
-        return '<button type="button" class="ph-it' + (x.mienne ? " mienne" : "") + (r >= 0 ? " choisie" : "") + '" ' + (x.mienne || !P.peut ? "disabled " : "") + 'data-ph-classer="' + esc(x.tok) + '" aria-label="' + (x.mienne ? "Ta photo (on ne vote pas pour soi)" : r >= 0 ? "Classée " + (r + 1) + "e" : "Photo à classer") + '">' +
-          '<span class="ph-cadre"><img data-ph-tok="' + esc(x.tok) + '" alt=""></span>' + (x.mienne ? '<i class="ph-badge moi">ta photo</i>' : r >= 0 ? '<i class="ph-badge">' + (r + 1) + "</i>" : "") + "</button>"; }).join("") + "</div>" +
+        return '<div class="ph-itz"><button type="button" class="ph-it' + (x.mienne ? " mienne" : "") + (r >= 0 ? " choisie" : "") + '" ' + (x.mienne || !P.peut ? "disabled " : "") + 'data-ph-classer="' + esc(x.tok) + '" aria-label="' + (x.mienne ? "Ta photo (on ne vote pas pour soi)" : r >= 0 ? "Classée " + (r + 1) + "e" : "Photo à classer") + '">' +
+          '<span class="ph-cadre"><img data-ph-tok="' + esc(x.tok) + '" alt=""></span>' + (x.mienne ? '<i class="ph-badge moi">ta photo</i>' : r >= 0 ? '<i class="ph-badge">' + (r + 1) + "</i>" : "") + "</button>" + PH_LOUPE + "</div>"; }).join("") + "</div>" +
       (P.peut ? '<div class="btn-row"><button class="btn acc" type="button" data-ph-voter' + (PHOTO_VOTE.l.length === attendu && attendu ? "" : " disabled") + ">🗳️ " + (P.aVote ? "Changer mon vote" : "Valider mon vote") + "</button></div>" : "") +
       '<p class="ph-compte" data-ph-compte>🗳️ <b>' + phQui(c.votes, c.sur, PH_QUI.vote) + "</b>" + (P.aVote ? " · ✓ tu as voté" : "") + "</p>" +
       '<p class="ph-quand">🏆 Le vote se ferme quand les ' + c.sur + " votes sont faits, au plus tard le " + phDate(P.dates.voteA) + " à 23 h 59" + (P.dates.finaleA ? " ; en cas d'égalité en tête, finale jusqu'au " + phHeure(P.dates.finaleA) : "") + ".</p>" + regle;
@@ -113,8 +134,8 @@ function photoRendre(zone, P, provisoire) {
     h = '<p class="ph-banniere ph-finale">' + (F.enFinale ? "⚖️ Égalité ! Ta photo est en finale : les autres départagent" : "⚖️ Égalité ! Finale entre " + nf + " photos : à toi de départager") + "</p>" +
       '<p class="ph-t">' + (F.peut ? "Touche ta photo préférée parmi les " + nf + " à égalité, puis valide : une seule voix (tu peux changer d'avis jusqu'à la fin). Toujours anonyme." : F.enFinale ? "Les auteurs des photos en finale ne votent pas : on attend le choix des autres. Toujours anonyme." : pasLa + "voter.") + "</p>" +
       '<div class="ph-grille">' + F.photos.map(x => { const on = PHOTO_VOTE.l[0] === x.tok;
-        return '<button type="button" class="ph-it' + (x.mienne ? " mienne" : "") + (on ? " choisie" : "") + '" ' + (F.peut && !x.mienne ? "" : "disabled ") + 'data-ph-finale="' + esc(x.tok) + '" aria-pressed="' + on + '" aria-label="' + (x.mienne ? "Ta photo, en finale" : on ? "Ta préférée" : "Photo de la finale") + '">' +
-          '<span class="ph-cadre"><img data-ph-tok="' + esc(x.tok) + '" alt=""></span>' + (x.mienne ? '<i class="ph-badge moi">ta photo</i>' : on ? '<i class="ph-badge">❤️</i>' : "") + "</button>"; }).join("") + "</div>" +
+        return '<div class="ph-itz"><button type="button" class="ph-it' + (x.mienne ? " mienne" : "") + (on ? " choisie" : "") + '" ' + (F.peut && !x.mienne ? "" : "disabled ") + 'data-ph-finale="' + esc(x.tok) + '" aria-pressed="' + on + '" aria-label="' + (x.mienne ? "Ta photo, en finale" : on ? "Ta préférée" : "Photo de la finale") + '">' +
+          '<span class="ph-cadre"><img data-ph-tok="' + esc(x.tok) + '" alt=""></span>' + (x.mienne ? '<i class="ph-badge moi">ta photo</i>' : on ? '<i class="ph-badge">❤️</i>' : "") + "</button>" + PH_LOUPE + "</div>"; }).join("") + "</div>" +
       (F.peut ? '<div class="btn-row"><button class="btn acc" type="button" data-ph-fvoter' + (PHOTO_VOTE.l.length ? "" : " disabled") + ">⚖️ " + (F.monChoix ? "Changer mon choix" : "Valider mon choix") + "</button></div>" : "") +
       '<p class="ph-compte" data-ph-compte>⚖️ <b>' + phQui(F.compte.n, F.compte.sur, PH_QUI.choix) + "</b>" + (F.monChoix ? " · ✓ tu as choisi" : "") + "</p>" +
       '<p class="ph-quand">🏆 La finale se ferme quand tous ont choisi, au plus tard le ' + phHeure(P.dates.finaleA) + ". Le plus de voix gagne ; encore à égalité : les photos gagnent ex aequo.</p>";
@@ -123,7 +144,7 @@ function photoRendre(zone, P, provisoire) {
     const roi = phOuCompte(P);
     h = '<p class="ph-banniere">' + (G.length > 1 ? "🏆 Ex aequo ! " + esc(ou(G.map(x => x.nom))) + " gagnent le concours photo : +" + P.bonus + " points chacun" + roi + " !"
         : g ? "🏆 " + esc(g.nom) + " gagne le concours photo" + (FV ? " en finale" : "") + " : +" + P.bonus + " points" + roi + " !" : "🏆 Pas de gagnant : personne n'a voté.") + "</p>" +
-      '<ol class="ph-res">' + R.map((x, k) => '<li class="' + (x.gagnant ? "or" : "") + '"><span class="ph-cadre"><img data-ph-tok="' + esc(x.tok) + '" alt="La photo de ' + esc(x.nom) + '"></span><span class="ph-rl"><b>' + (x.gagnant ? "🥇" : MED[k] || k + 1 + "e") + " " + esc(x.nom) + "</b><small>" + x.pts + " pt" + (x.pts > 1 ? "s" : "") +
+      '<ol class="ph-res">' + R.map((x, k) => '<li class="' + (x.gagnant ? "or" : "") + '"><button type="button" class="ph-voir" data-ph-grand aria-label="Voir la photo de ' + esc(x.nom) + ' en grand"><span class="ph-cadre"><img data-ph-tok="' + esc(x.tok) + '" alt="La photo de ' + esc(x.nom) + '"></span><i class="ph-loupe" aria-hidden="true">⤢</i></button><span class="ph-rl"><b>' + (x.gagnant ? "🥇" : MED[k] || k + 1 + "e") + " " + esc(x.nom) + "</b><small>" + x.pts + " pt" + (x.pts > 1 ? "s" : "") +
         (FV && x.nom in FV ? " · ⚖️ finale : " + FV[x.nom] + " voix" : "") + (x.vote ? "" : " · n'a pas voté : ne peut pas gagner") + "</small></span></li>").join("") + "</ol>" +
       (G.length > 1 ? '<p class="ph-quand">⚖️ Toujours à égalité après la finale : ' + G.length + " gagnants. 📸 Leurs photos deviennent toutes cartes postales du mois : " + phOuCarte(P) + ".</p>"
         : g ? '<p class="ph-quand">📸 Sa photo devient la carte postale du mois : ' + phOuCarte(P) + ".</p>" : "");
@@ -187,6 +208,7 @@ function photoPPVeiller(R) {
   if (en3d && pi && P.o.contains(pi) && api.taille && api.taille().w > 0) {
     R.pret = true; R.api = api;
     try { if (api.fixe) api.fixe(true); } catch (er) { }   // la Visite ne tourne plus toute seule : le cadrage ne bouge que sous le doigt
+    try { if (api.arreterSurvol) api.arreterSurvol(); if (api.pause) api.pause(false); P.o.querySelectorAll(".p3-joy, .p3-incl").forEach(x => { x.hidden = false; }); } catch (er) { }   // 13/12 (Théo) : la 3D se réveille, le joystick et les flèches apparaissent tout de suite
     try { api.redim(); requestAnimationFrame(() => GP_INST && GP_INST.api.redim()); } catch (er) { }
     photoBarre();
   }

@@ -113,7 +113,7 @@ const serveurTouche = posts => posts.filter(c => c.action === "photo" && (c.op =
     await p.click("[data-ph-prendre]"); await p.waitForSelector(".ph-apercu img");
     await p.click("[data-ph-envoyer]"); await p.waitForSelector(".ph-essai-ov", { timeout: 8000 }).catch(() => { });
     const t2 = await p.textContent(".ph-essai-ov").catch(() => "");
-    ok(/1 photo sur 5/.test(t2) && /Ta photo est envoyée/.test(t2) && await p.$(".ph-essai-ov .ph-mienne img[src^='data:image/jpeg']") && await p.isVisible(".ph-essai-band"), "« Envoyer » : ce que voit un joueur, sa photo et « 📸 1 photo sur 5 » (" + th + ")", t2.slice(0, 160));
+    ok(/1 sur 5 a pris sa photo/.test(t2) && /Ta photo est envoyée/.test(t2) && await p.$(".ph-essai-ov .ph-mienne img[src^='data:image/jpeg']") && await p.isVisible(".ph-essai-band"), "« Envoyer » : ce que voit un joueur, sa photo et « 📸 1 photo sur 5 » (" + th + ")", t2.slice(0, 160));
     ok(!(await p.$(".gp-plein")) && !(await p.$(".ph-barre")) && await p.evaluate(() => !document.fullscreenElement && PH_PP === null), "« Envoyer » quitte le plein écran (comme le vrai)");
     // « Refaire la photo » depuis l'écran du joueur : le plein écran revient
     await p.click("[data-phe-refaire]"); const re = await p.waitForSelector(".gp-plein.ph-pp .ph-barre.essai", { timeout: 20000 }).then(() => true).catch(() => false);

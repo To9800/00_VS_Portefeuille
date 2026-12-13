@@ -20,6 +20,9 @@ function vnPhase() { const a = vnAuj(); return a < VN.ouvre ? "avant" : a <= VN.
 /** 🏁 tout le monde a voté (le serveur le dit) : vote fermé, résultats tout de suite */
 function vnComplet() { return !!(VNS.srv && VNS.srv.complet && VNS.srv.res); }
 /** « les 5 pilotes » : le nombre de joueurs du championnat */
+/** 👥 13/12/2026 (Théo) : « 2 sur 5 ont voté », jamais un nom */
+function vnCompte() { const S = VNS.srv, n = S && S.participants || 0, t = (S && S.joueurs) || (typeof D !== "undefined" && D && Array.isArray(D.personnes) ? D.personnes.length : 0);
+  return t ? (n === 0 ? "Personne n'a encore voté (0 sur " + t + ")" : n + " sur " + t + (n > 1 ? " ont voté" : " a voté")) : ""; }
 function vnNbJoueurs() { const n = (VNS.srv && VNS.srv.joueurs) || (typeof D !== "undefined" && D && Array.isArray(D.personnes) ? D.personnes.length : 0); return n > 1 ? "les " + n + " pilotes" : "tout le monde"; }
 /** le jeu tel que le joueur l'a connu : la case du 18 est « Suis l'aurore » si elle a été ouverte à tous, sinon le dessin libre « Dessine ton aurore boréale » */
 function vnCle(id) {
@@ -74,7 +77,7 @@ function vnPoser() {
 }
 /** le bouton dans le calendrier de l'Avent (du 25 au 31) */
 function htmlVnAvent() { if (vnPhase() !== "vote" || typeof D === "undefined" || !D) return ""; const c = vnMonChoix();
-  return '<button type="button" class="vn-avent" data-vn-ouvrir>' + (c ? "✅ Tu as voté · changer mon vote ›" : "🗳️ Vote pour ton jeu de Noël préféré ›") + "</button>"; }
+  return '<button type="button" class="vn-avent" data-vn-ouvrir>' + (c ? "✅ Tu as voté · changer mon vote ›" : "🗳️ Vote pour ton jeu de Noël préféré ›") + (vnCompte() ? "<small>" + vnCompte() + "</small>" : "") + "</button>"; }
 /** 📣 le 1er janvier (jusqu'au 7) : les résultats s'ouvrent une fois, après les autres fenêtres */
 let VN_ESSAIS = 0;
 function vnAnnonceUneFois() {
@@ -121,7 +124,7 @@ function vnHtmlIntro() {
     '<ol class="aw-etapes"><li><span aria-hidden="true">⚔️</span><b>Deux jeux à la fois</b><small>touche celui que tu as préféré : il passe au tour suivant</small></li>' +
     '<li><span aria-hidden="true">👑</span><b>' + VN_JEUX.length + " jeux, " + VN_NDUELS + " duels</b><small>environ 2 minutes, jusqu'à ton préféré</small></li></ol>" +
     '<p class="info">🤫 Anonyme : personne ne voit ton vote, seulement les totaux en %. ' + (VNV.apercu ? "Aperçu admin : rien n'est envoyé." : "Tu peux revoter jusqu'au 31 décembre (le dernier vote compte). Résultats le 1<sup>er</sup> janvier dans 🎮 Jeux › 📊 Stats, ou dès que " + vnNbJoueurs() + " ont voté (le vote se ferme alors).") +
-    (!VNV.apercu && S && S.participants ? " " + S.participants + (S.participants > 1 ? " pilotes ont" : " pilote a") + " déjà voté." : "") + "</p>" +
+"</p>" + (!VNV.apercu && vnCompte() ? '<p class="ph-compte">🗳️ <b>' + vnCompte() + "</b></p>" : "") +
     (choix ? '<p class="aw-ok">✅ Tu as voté · ton préféré : <b>' + esc(vnIco(choix) + " " + vnNom(choix)) + "</b></p>" : "") +
     (clos ? '<p class="info">Le vote est clos.</p>' : '<button class="btn acc aw-go" type="button" data-vn="go" data-vn-focus>' + (choix ? "Revoter" : "C'est parti") + " ▸</button>") +
     (VNV.apercu ? '<button class="btn aw-gal" type="button" data-vn="res">📊 Les résultats (inventés)</button>' : "") + "</div>";

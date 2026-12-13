@@ -121,7 +121,7 @@ async function dessins(b) {
     await p.evaluate(() => document.querySelector(".ph-jxf").scrollIntoView({ block: "center" })); await cap(p, "02-carte-8janv" + suf);
     await p.click(".ph-jxf [data-ph-mois]"); await p.waitForSelector(".ph-ov [data-ph-carte]", { timeout: 15000 });
     const z = await p.textContent(".ph-ov .ph-zone");
-    ok(/Le thème du mois/.test(z) && /0 photo sur 5/.test(z) && /au plus tard le 16 janvier/.test(z) && /classement 🎮 des jeux de janvier/.test(z) && !/case|roi de Noël/.test(z), "8/01" + suf + " : la fenêtre du concours : thème, « 0 photo sur 5 », vote au plus tard le 16, +2 au classement 🎮 des jeux de janvier (rien sur Noël)", z.slice(0, 300));
+    ok(/Le thème du mois/.test(z) && /Personne n'a encore pris sa photo \(0 sur 5\)/.test(z) && /au plus tard le 16 janvier/.test(z) && /classement 🎮 des jeux de janvier/.test(z) && !/case|roi de Noël/.test(z), "8/01" + suf + " : la fenêtre du concours : thème, « 0 photo sur 5 », vote au plus tard le 16, +2 au classement 🎮 des jeux de janvier (rien sur Noël)", z.slice(0, 300));
     await cap(p, "03-fenetre-8janv" + suf);
     // la vraie prise de vue : carte 3D en plein écran, « 📸 Prendre la photo », « ✓ Envoyer »
     await p.click(".ph-ov [data-ph-carte]");
@@ -133,13 +133,13 @@ async function dessins(b) {
     const env = posts.find(c => c.action === "photo" && c.op === "envoyer");
     ok(env && env.id === "m202701" && /^data:image\/jpeg/.test(env.image) && env.image.length < 160000, "8/01" + suf + " : la photo part au serveur (JPEG, sous la limite)", env && env.image.length);
     const vk = S.post("k", { action: "photo" }).photo; ok(vk.moi && vk.compte.photos === 1, "8/01" + suf + " : le serveur a gardé la photo de Kévin", vk.compte);
-    ok(await p.isVisible(".ph-ov .ph-mienne") && /1 photo sur 5/.test(await p.textContent(".ph-ov .ph-zone")), "8/01" + suf + " : retour dans la fenêtre du concours : « ✓ Ta photo est envoyée », « 1 photo sur 5 »");
+    ok(await p.isVisible(".ph-ov .ph-mienne") && /1 sur 5 a pris sa photo/.test(await p.textContent(".ph-ov .ph-zone")), "8/01" + suf + " : retour dans la fenêtre du concours : « ✓ Ta photo est envoyée », « 1 photo sur 5 »");
     await p.waitForTimeout(800); await cap(p, "05-envoyee" + suf);
     // les autres envoient (sauf Nicolas)
     ["c", "d", "t"].forEach((c, i) => S.post(c, { action: "photo", op: "envoyer", id: "m202701", image: IM[i + 2] }));
     S.quand("2027-01-15 21:00"); await p.clock.setFixedTime(new Date("2027-01-15T21:00:00+01:00")); await ouvrirConcours(p);
     const z15 = await p.textContent(".ph-ov .ph-zone");
-    ok(/4 photos sur 5/.test(z15) && !(await p.$(".ph-ov .ph-grille")), "15/01" + suf + " : « 4 photos sur 5 », toujours la phase photos, aucune photo des autres", z15.slice(0, 160));
+    ok(/4 sur 5 ont pris leur photo/.test(z15) && !(await p.$(".ph-ov .ph-grille")), "15/01" + suf + " : « 4 photos sur 5 », toujours la phase photos, aucune photo des autres", z15.slice(0, 160));
     ok(!posts.some(c => c.op === "image" && c.tok !== vk.moi.tok), "15/01" + suf + " : l'appli n'a jamais demandé la photo d'un autre");
     await cap(p, "06-attente-15janv" + suf);
     S.quand("2027-01-16 09:00"); await p.clock.setFixedTime(new Date("2027-01-16T09:00:00+01:00")); await ouvrirConcours(p);
@@ -163,11 +163,11 @@ async function dessins(b) {
     for (const n of ordre) await p.click('.ph-ov [data-ph-classer="' + tk(n) + '"]');
     await cap(p, "08-vote-classe" + suf);
     await p.click(".ph-ov [data-ph-voter]"); await p.waitForTimeout(800);
-    ok(/1 vote sur 5/.test(await p.textContent(".ph-ov .ph-zone")) && /tu as voté/.test(await p.textContent(".ph-ov .ph-zone")), "9/01" + suf + " : vote de Kévin enregistré : « 1 vote sur 5 · ✓ tu as voté », pas de résultat");
+    ok(/1 sur 5 a voté/.test(await p.textContent(".ph-ov .ph-zone")) && /tu as voté/.test(await p.textContent(".ph-ov .ph-zone")), "9/01" + suf + " : vote de Kévin enregistré : « 1 vote sur 5 · ✓ tu as voté », pas de résultat");
     ok(JSON.stringify(S.PROPS.VS_PHOTO_m202701 && JSON.parse(S.PROPS.VS_PHOTO_m202701).v["Kévin"]) === JSON.stringify(ordre.map(tk)), "le serveur a reçu le classement de Kévin, dans l'ordre touché");
     const autres = { c: ["Kévin", "Devlin", "Théo", "Nicolas"], d: ["Clément", "Kévin", "Théo", "Nicolas"], t: ["Clément", "Kévin", "Devlin", "Nicolas"] };
     Object.keys(autres).forEach(c => S.post(c, { action: "photo", op: "voter", id: "m202701", ordre: autres[c].map(tk) }));
-    await ouvrirConcours(p); ok(/4 votes sur 5/.test(await p.textContent(".ph-ov .ph-zone")), "9/01" + suf + " : 4 votes sur 5 : toujours pas de résultat");
+    await ouvrirConcours(p); ok(/4 sur 5 ont voté/.test(await p.textContent(".ph-ov .ph-zone")), "9/01" + suf + " : 4 votes sur 5 : toujours pas de résultat");
     S.post("n", { action: "photo", op: "voter", id: "m202701", ordre: ["Clément", "Kévin", "Devlin", "Théo"].map(tk) });
     await ouvrirConcours(p);
     const zr = await p.textContent(".ph-ov .ph-zone");

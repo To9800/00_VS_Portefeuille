@@ -134,7 +134,7 @@ async function moisCourse(b, m, sombre) {
   await cap(p, nom + "-6-classement");
   const re = await p.evaluate(m => posterAdmin({ action: "orientation", op: "debut", id: "ori" + m }, 8000).catch(e => ({ erreur: String(e) })), m);
   ok(re && re.ok === false && /seule tentative/.test(re.message || ""), tag + " · un 2e départ est refusé (une seule tentative)", re);
-  { await p.evaluate(() => document.querySelectorAll(".ori27-ov").forEach(x => x.remove())); const j2 = await jouer(p); ok(/Course courue/.test(j2.carte) && /Voir/.test(j2.carte), tag + " · la carte de Jouer dit « Course courue » + mon temps", j2.carte.slice(0, 200)); }
+  { await p.evaluate(() => document.querySelectorAll(".ori27-ov").forEach(x => x.remove())); const j2 = await jouer(p); ok(/Course courue/.test(j2.carte) && /Voir/.test(j2.carte) && /\d sur \d (a|ont) couru/.test(j2.carte), tag + " · la carte de Jouer dit « Course courue » + mon temps + « N sur 5 ont couru » (sans nom)", j2.carte.slice(0, 200)); }
   ok(err.length === 0, tag + " · 0 erreur JS", err.slice(0, 3));
   await ctx.close();
 }

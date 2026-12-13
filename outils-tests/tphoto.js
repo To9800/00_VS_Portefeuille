@@ -197,7 +197,7 @@ const zoneEnBas = p => p.evaluate(() => { const z = document.querySelector(".ph-
   for (const sombre of [false, true]) { const th = sombre ? "sombre" : "clair";
     { const { ctx, p, err, posts } = await page(b, { session: { role: "admin" }, adminOn: true, vue: "photo", sombre });
       await ouvrir13(p); await p.waitForTimeout(600); const t = await p.textContent(".ph-zone");
-      ok(/3 photos · \d sur \d ont ouvert la case/.test(t) && /Refaire ma photo/.test(t) && await p.$("img[data-ph-tok][src]"), "phase photos le 13 (" + th + ") : « 3 photos · N sur 5 ont ouvert la case » (le total n'est connu qu'à minuit), ta photo, « Refaire »", t.slice(0, 120));
+      ok(/3 sur \d ont pris leur photo/.test(t) && !/ouvert la case/.test(t) && /Refaire ma photo/.test(t) && await p.$("img[data-ph-tok][src]"), "phase photos le 13 (" + th + ") : « 3 sur N ont pris leur photo » (une seule ligne, sans « ouvert la case »), ta photo, « Refaire »", t.slice(0, 120));
       ok(posts.filter(c => c.op === "image").every(c => c.tok === TOKS[0]), "phase photos : seule SA photo est demandée au serveur, jamais celle des autres");
       await zoneEnBas(p); await cap(p, "ph-3-phase-photos-" + th); ok(!(await deborde(p)).length, "rien ne déborde à 390 px (phase photos, " + th + ")", await deborde(p)); ok(!err.length, "0 erreur JS", err); await ctx.close(); }
     { const { ctx, p, err, posts } = await page(b, { session: { role: "admin" }, adminOn: true, vue: "vote5", sombre });

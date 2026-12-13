@@ -13270,7 +13270,7 @@
       ["pointerup", "pointercancel", "lostpointercapture"].forEach(t => b.addEventListener(t, lacher));
       b.addEventListener("click", ev => ev.stopPropagation());
     });
-    function majJoy() { const voir = I.mode === "helico" && !I.survol && (I.zoom < ZOOM_EXPLO || !!I.joy || !!I.inclV); if (joy.hidden === voir) joy.hidden = !voir; if (incl.hidden === voir) incl.hidden = !voir;
+    function majJoy() { const voir = I.mode === "helico" && !I.survol && (I.zoom < ZOOM_EXPLO || !!I.joy || !!I.inclV || !!(hote && hote.closest(".ph-pp")));   // 13/12/2026 (Théo) : pendant la prise de photo, joystick et flèches toujours là if (joy.hidden === voir) joy.hidden = !voir; if (incl.hidden === voir) incl.hidden = !voir;
       if (I.inclV) { const dt = Math.min(.05, (performance.now() - (I.inclT || 0)) / 1000); I.incl = clamp((I.incl || .72) + I.inclV * dt * .9, .18, 1.4); } I.inclT = performance.now();
       /* v20.66 (Théo : « difficile de manipuler la carte ») : de près, un doigt déplace la carte dans tous les sens ; avant, glisser vers le haut ou le bas
          faisait défiler la page (touch-action pan-y) et le geste s'arrêtait net. Loin, la page défile toujours en glissant sur la carte. */

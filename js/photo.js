@@ -90,9 +90,8 @@ function photoRendre(zone, P, provisoire) {
   const theme = P.theme ? '<p class="ph-theme">🎨 Le thème du mois : <b>« ' + esc(P.theme) + ' »</b></p>' : "", pasLa = P.avent ? "❄️ Il fallait ouvrir cette case le jour même pour " : "Tu ne participes pas à ce concours : impossible de ";
   if (P.phase === "avant") h = '<p class="ph-t">Le concours photo ouvre le ' + phDate(P.dates.photoDe) + ".</p>";
   else if (P.phase === "photo") {
-    const jourCase = P.avent && typeof aventJour === "function" && aventJour() === P.avent;   // le jour de la case, d'autres peuvent encore l'ouvrir : pas de « sur N »
     h = theme + '<p class="ph-t">Ta plus belle vue de la carte 3D' + (P.carte ? " de " + esc(P.carte) : P.mois ? " du mois" : "") + " en photo : une chacun, à refaire jusqu'au vote.</p>" +   // 13/12/2026 (Théo) : plus court
-      '<p class="ph-compte" data-ph-compte>📸 <b>' + (jourCase ? c.photos + " photo" + (c.photos > 1 ? "s" : "") + "</b> · " + phQui(c.sur, phNbJoueurs() || c.sur, PH_QUI.cases) + "<b>" : phQui(c.photos, c.sur, PH_QUI.photo)) + "</b></p>" +   // le 13 : le total n'est connu qu'à minuit
+      '<p class="ph-compte" data-ph-compte>📸 <b>' + phQui(c.photos, c.sur, PH_QUI.photo) + "</b></p>" +   // 13/12 (Théo) : une seule ligne, « 1 sur 2 a pris sa photo » (sur = ceux qui peuvent participer), même le jour de la case
       (P.moi ? '<div class="ph-mienne"><span class="ph-cadre"><img data-ph-tok="' + esc(P.moi.tok) + '" alt="Ta photo"></span><small>✓ Ta photo est envoyée. Les autres ne la verront qu\'au vote.</small></div>' : "") +
       (P.peut ? '<div class="btn-row"><button class="btn acc" type="button" data-ph-carte>' + (P.moi ? "🔁 Refaire ma photo" : "📸 Prendre ma photo") + "</button></div>"
         : provisoire ? '<p class="ph-att">⏳ Mise à jour…</p>' : '<p class="ph-t">' + pasLa + "participer.</p>") +

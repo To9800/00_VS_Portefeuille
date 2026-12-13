@@ -5472,3 +5472,18 @@ html.ordi :is(.ver-hud, .ver-barres, .hib-hud, .cq-hud, .fu-hud, .cho-hud, .cf-h
 .moi .av-rdv .mini-btn { margin: 0; align-self: center; }
 @media (max-width: 374px) { .art-lien .art-mini { width: 78px; } }
 .vn-avent small { display: block; margin-top: 2px; font: 600 12px/1.3 var(--f-text); opacity: .8; }   /* 13/12/2026 : « 2 sur 5 ont voté » */
+
+/* 🔍 (Théo, 13/12/2026) les photos du concours en grand (js/photo.js, photoGrand) · ⤢ sur chaque photo */
+.ph-itz { position: relative; display: grid; }
+.ph-loupe { position: absolute; right: 6px; bottom: 6px; width: 34px; height: 34px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.6); background: rgba(10,18,42,.72); color: #fff; font: 700 17px/1 var(--f-text); font-style: normal; cursor: zoom-in; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+.ph-loupe:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.ph-voir { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: 10px; background: none; cursor: zoom-in; overflow: hidden; }
+.ph-voir .ph-loupe { width: 28px; height: 28px; font-size: 14px; right: 4px; bottom: 4px; pointer-events: none; }
+.ph-grand { position: fixed; inset: 0; z-index: 2147483000; background: #000; display: grid; place-items: center; overflow: hidden; cursor: zoom-out; animation: ph-grand-in .18s ease-out; }
+.ph-grand img { display: block; max-width: none; max-height: none; width: 100vw; height: 100vh; height: 100dvh; object-fit: contain; }
+.ph-grand.tourne img { position: absolute; left: 50%; top: 50%; width: 100vh; width: 100dvh; height: 100vw; transform: translate(-50%, -50%) rotate(90deg); }
+.ph-grand-x { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 10px); right: calc(env(safe-area-inset-right, 0px) + 10px); width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.6); background: rgba(0,0,0,.55); color: #fff; font: 700 18px/1 var(--f-text); cursor: pointer; }
+@keyframes ph-grand-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ph-grand { animation: none; } }
+/* 🕹️ (Théo, 13/12/2026) pendant la prise de photo : joystick et flèches ▲ ▼ comme en Visite, au-dessus de la barre « Prendre la photo » (jamais sur la photo : seule la 3D est prise) */
+.gp-plein.photo.ph-pp .p3-joy:not([hidden]) { display: block !important; bottom: calc(env(safe-area-inset-bottom, 0px) + 118px) !important; right: calc(env(safe-area-inset-right, 0px) + 12px) !important; top: auto !important; left: auto !important; }

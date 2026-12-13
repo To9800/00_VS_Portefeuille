@@ -77,6 +77,8 @@ function ori27Carte(mois, j) {
   else if (c && c.fin && !c.envoye) { det = "🏁 Arrivé, mais ton temps n'est pas encore parti"; bt = "📤 Envoyer"; }
   else if (c && c.fin && c.refus) { det = "❌ Temps refusé : " + c.refus; bt = "Voir"; }
   else if ((v && v.moi && v.moi.parti) || c) { det = "⏱️ Ta course est lancée : le chrono tourne !"; bt = "Reprendre"; }
+  if (v && Array.isArray(v.classement) && typeof D !== "undefined" && D && Array.isArray(D.personnes) && D.personnes.length) {   // 👥 13/12/2026 (Théo) : « 2 sur 5 ont couru »
+    const n = v.classement.length, t = D.personnes.length; det += " · " + (n === 0 ? "personne n'a encore couru" : n + " sur " + t + (n > 1 ? " ont couru" : " a couru")); }
   return '<section class="jxf jxf-ouvert ori27-c" aria-label="' + esc(nom) + '">' + tete + '<div class="jxf-l"><span class="jxf-i" aria-hidden="true">🧭</span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) +
     '</small><small class="jxf-d">' + esc(det) + '</small></span><button type="button" class="btn acc jxf-b" data-jxori="' + mois + '">' + esc(bt) + "</button></div></section>";
 }

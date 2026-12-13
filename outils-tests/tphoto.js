@@ -197,13 +197,13 @@ const zoneEnBas = p => p.evaluate(() => { const z = document.querySelector(".ph-
   for (const sombre of [false, true]) { const th = sombre ? "sombre" : "clair";
     { const { ctx, p, err, posts } = await page(b, { session: { role: "admin" }, adminOn: true, vue: "photo", sombre });
       await ouvrir13(p); await p.waitForTimeout(600); const t = await p.textContent(".ph-zone");
-      ok(/3 photos pour l'instant/.test(t) && !/sur 5/.test(t) && /Refaire ma photo/.test(t) && await p.$("img[data-ph-tok][src]"), "phase photos le 13 (" + th + ") : « 3 photos pour l'instant » (pas de « sur N » le jour de la case), ta photo, « Refaire »", t.slice(0, 120));
+      ok(/3 photos · \d sur \d ont ouvert la case/.test(t) && /Refaire ma photo/.test(t) && await p.$("img[data-ph-tok][src]"), "phase photos le 13 (" + th + ") : « 3 photos · N sur 5 ont ouvert la case » (le total n'est connu qu'à minuit), ta photo, « Refaire »", t.slice(0, 120));
       ok(posts.filter(c => c.op === "image").every(c => c.tok === TOKS[0]), "phase photos : seule SA photo est demandée au serveur, jamais celle des autres");
       await zoneEnBas(p); await cap(p, "ph-3-phase-photos-" + th); ok(!(await deborde(p)).length, "rien ne déborde à 390 px (phase photos, " + th + ")", await deborde(p)); ok(!err.length, "0 erreur JS", err); await ctx.close(); }
     { const { ctx, p, err, posts } = await page(b, { session: { role: "admin" }, adminOn: true, vue: "vote5", sombre });
       await ouvrir13(p); await p.waitForTimeout(800); const t = await p.textContent(".ph-zone");
       ok(/\(5 · 3 · 2 · 1 pts de vote\)/.test(t) && /au plus tard le 23 décembre à 23 h 59 ; en cas d'égalité en tête, finale jusqu'au 24 décembre à 20 h/.test(t), "règle affichée (" + th + ") : barème 5·3·2·1, 1er vote jusqu'au 23 à 23 h 59, finale jusqu'au 24 à 20 h", t.slice(-420));
-      ok(/📸 Les 5 photos sont là : à toi de voter !/.test(t) && /2 votes sur 5/.test(t), "vote dès les 5 photos (" + th + ") : le message bien visible et « 2 votes sur 5 »", t.slice(0, 140));
+      ok(/📸 Les 5 photos sont là : à toi de voter !/.test(t) && /2 sur 5 ont voté/.test(t), "vote dès les 5 photos (" + th + ") : le message bien visible et « 2 votes sur 5 »", t.slice(0, 140));
       await p.waitForFunction(() => document.querySelectorAll(".ph-it img[src]").length === 5, null, { timeout: 6000 }).catch(() => { });
       const fo = await p.evaluate(sansDeformation, ".ph-it");
       ok(fo.n === 5 && fo.portrait >= 2 && fo.paysage >= 2 && fo.ok, "vote (" + th + ") : photos portrait (" + fo.portrait + ") ET paysage (" + fo.paysage + ") entières, sans déformation (object-fit: contain, fond flou)", fo);
@@ -214,7 +214,7 @@ const zoneEnBas = p => p.evaluate(() => { const z = document.querySelector(".ph-
       ok(rangs.split(",").sort().join() === "1,2,3,4" && !(await p.$eval("[data-ph-voter]", e => e.disabled)), "toucher 4 photos les classe 1 · 2 · 3 · 4, « Valider mon vote » s'allume", rangs);
       await zoneEnBas(p); await cap(p, "ph-5-vote-classe-" + th);
       await p.click("[data-ph-voter]"); await p.waitForTimeout(700); const v = posts.find(c => c.op === "voter");
-      ok(v && v.ordre.join() === [TOKS[2], TOKS[4], TOKS[1], TOKS[3]].join() && /3 votes sur 5/.test(await p.textContent(".ph-zone")) && /tu as voté/.test(await p.textContent(".ph-zone")), "le vote part dans l'ordre choisi ; « 3 votes sur 5 · ✓ tu as voté », aucun nom", v && v.ordre);
+      ok(v && v.ordre.join() === [TOKS[2], TOKS[4], TOKS[1], TOKS[3]].join() && /3 sur 5 ont voté/.test(await p.textContent(".ph-zone")) && /tu as voté/.test(await p.textContent(".ph-zone")), "le vote part dans l'ordre choisi ; « 3 votes sur 5 · ✓ tu as voté », aucun nom", v && v.ordre);
       ok(!/Kévin|Clément|Devlin|Nicolas/.test(await p.textContent(".ph-zone")), "pendant le vote : aucun nom d'auteur affiché");
       ok(!(await deborde(p)).length, "rien ne déborde (vote, " + th + ")", await deborde(p)); ok(!err.length, "0 erreur JS", err); await ctx.close(); }
     { const { ctx, p, err } = await page(b, { session: { role: "admin" }, adminOn: true, vue: "filet", sombre });
@@ -233,13 +233,13 @@ const zoneEnBas = p => p.evaluate(() => { const z = document.querySelector(".ph-
       ok(!(await deborde(p)).length, "rien ne déborde (résultat, " + th + ")", await deborde(p)); ok(!err.length, "0 erreur JS", err); await ctx.close(); }
     { const { ctx, p, err, posts } = await page(b, { session: { role: "admin" }, adminOn: true, vue: "finale", sombre });
       await ouvrir13(p); await p.waitForTimeout(800); const t = await p.textContent(".ph-zone");
-      ok(/⚖️ Égalité ! Finale entre 2 photos : à toi de départager/.test(t) && (await p.$$(".ph-it")).length === 2 && /1 voix sur 3/.test(t) && /24 décembre à 20 h/.test(t), "⚖️ finale (" + th + ") : le message bien visible, les 2 photos à égalité seulement, « 1 voix sur 3 », limite le 24 à 20 h", t.slice(0, 200));
+      ok(/⚖️ Égalité ! Finale entre 2 photos : à toi de départager/.test(t) && (await p.$$(".ph-it")).length === 2 && /1 sur 3 a choisi/.test(t) && /24 décembre à 20 h/.test(t), "⚖️ finale (" + th + ") : le message bien visible, les 2 photos à égalité seulement, « 1 sur 3 a choisi », limite le 24 à 20 h", t.slice(0, 200));
       ok(!/Kévin|Clément|Devlin|Nicolas|pts/.test(t) && await p.$eval("[data-ph-fvoter]", e => e.disabled), "finale anonyme (aucun nom, aucun point) ; « Valider » attend un choix");
       await p.click('[data-ph-finale="' + TOKS[1] + '"]'); await p.click('[data-ph-finale="' + TOKS[2] + '"]');
       ok((await p.$$(".ph-it.choisie")).length === 1 && await p.$eval('[data-ph-finale="' + TOKS[2] + '"]', e => e.classList.contains("choisie")), "une seule photo choisie à la fois (une voix)");
       await zoneEnBas(p); await cap(p, "ph-9-finale-" + th);
       await p.click("[data-ph-fvoter]"); await p.waitForTimeout(600); const v = posts.find(c => c.op === "voter");
-      ok(v && v.choix === TOKS[2] && !v.ordre && /2 voix sur 3/.test(await p.textContent(".ph-zone")), "le choix part au serveur (une voix) : « 2 voix sur 3 · ✓ tu as choisi »", v);
+      ok(v && v.choix === TOKS[2] && !v.ordre && /2 sur 3 ont choisi/.test(await p.textContent(".ph-zone")), "le choix part au serveur (une voix) : « 2 sur 3 ont choisi · ✓ tu as choisi »", v);
       ok(!(await deborde(p)).length, "rien ne déborde (finale, " + th + ")", await deborde(p)); ok(!err.length, "0 erreur JS", err); await ctx.close(); }
     { const { ctx, p, err } = await page(b, { session: { role: "admin" }, adminOn: true, vue: "finaleAuteur", sombre });
       await ouvrir13(p); await p.waitForTimeout(700); const t = await p.textContent(".ph-zone");

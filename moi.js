@@ -9329,7 +9329,7 @@ function rendrePA() {
           (   // v23.46 (Théo, 14/12 : « enlève le cadenas, on la modifiera à chaque fois ») : la quantité baisse un peu chaque jour (frais du contrat) : case normale, préremplie avec la dernière notée
             inp("pa-parts", "🔢 Quantité", PA.parts || "", saisieNombre(E.partsA(/^\d{4}-\d\d-\d\d$/.test(PA.date || "") ? PA.date : E.auj), 5), "")) + "</div>" +
         '<div class="rang pa-rang">' + inp("pa-ligne", "💼 Valorisation (€)" + (PA.ligneMain ? " ✍️" : ""), lignePA(), "val. unit. × quantité", "") +
-          (PA.mod ? "" : '<div class="champ"><label for="pa-date">📅 Date du point 🔒</label><input id="pa-date" type="date" readonly value="' + esc(PA.date) + '" max="' + aujourdhuiISO() + '"></div>') + "</div>" +
+          (PA.mod ? "" : '<div class="champ"><label for="pa-date">📅 Val. unit. du 🔒</label><input id="pa-date" type="date" readonly title="La séance de bourse que reflète la valeur unitaire de ta banque (2 jours de bourse avant aujourd\'hui)" value="' + esc(/^\d{4}-\d\d-\d\d$/.test(PA.date || "") ? valeurPartDu(PA.date) : PA.date) + '" max="' + aujourdhuiISO() + '"></div>') + "</div>" +
         '<p class="pa-aide pa-aide-b">' + esc(derV) + ". Recopie la « valeur unitaire » et la « quantité » de ta banque : la valorisation se calcule.</p>" : "") +
       (PA.indice ? '<p class="pa-sec">📈 Natixis <small>· ' + (PA.annuel ? "le point annuel" : "facultatif") + "</small></p>" +
         '<div class="rang pa-rang">' + inp("pa-niveau", "📈 Niveau (pts)", PA.niveau, E.act ? saisieNombre(E.act, 2) : "ex. 1 234,56", "") +

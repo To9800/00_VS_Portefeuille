@@ -41,7 +41,7 @@ async function ouvrir(b, quand, session, o) {
     await p.route(new RegExp("/js/" + f + "\\.js"), async r => { const t = await (await r.fetch()).text(); if (!a.test(t)) throw new Error("verrou introuvable : " + f); r.fulfill({ contentType: "application/javascript", body: t.replace(a, z) }); });
   await p.clock.setFixedTime(new Date(quand));
   const a = aaaammjj(quand), admin = session.role === "admin";
-  const etat = () => ({ ok: true, visible: true, ouvre: 20271225, ferme: 20271231, ouvert: a >= 20271225 && a <= 20271231 && !S.complet, participants: S.complet ? 5 : 2, joueurs: 5, complet: !!S.complet,
+  const etat = () => ({ ok: true, visible: true, ouvre: 20271225, ferme: 20271231, ouvert: a >= 20271225 && a <= 20271231 && !S.complet, participants: S.complet ? 5 : 2, manquent: S.complet ? [] : ["Devlin", "Nicolas", "Clément"], joueurs: 5, complet: !!S.complet,
     monVote: S.mon ? { d: S.mon } : null, res: a >= 20280101 || S.complet ? RES : undefined });
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}"), rep = x => r.fulfill({ contentType: "application/json", body: JSON.stringify(x) });
     if (c.action === "voteAvent") { va.push(c); const vis = admin || (o.verrous && a >= 20271225);   // = VoteAvent27.js (verrou VS_VA27_JOUEURS : o.verrous)
@@ -134,7 +134,8 @@ async function duels(p, n, autre) { for (let i = 0; i < n; i++) { await nettoyer
     await nettoyer(p); await p.evaluate(() => document.querySelector(".va-zone").scrollIntoView({ block: "center" })); await p.waitForTimeout(200);
     await p.screenshot({ path: OUT + "/C1-bandeau" + suf + ".png" });
     await nettoyer(p); await p.click(".va-band"); await p.waitForTimeout(600);
-    ok(await etape(p) === "intro" && /Quel jeu des Failles/i.test(await p.evaluate(() => document.querySelector(".va-ov").innerText)), "toucher le bandeau ouvre le vote" + tag);
+    { const ti = await p.evaluate(() => document.querySelector(".va-ov").innerText);
+      ok(await etape(p) === "intro" && /Quel jeu des Failles/i.test(ti) && /2 sur 5 ont voté/.test(ti) && /⏳ Pas encore voté : Devlin, Nicolas, Clément/.test(ti), "toucher le bandeau ouvre le vote : « 2 sur 5 ont voté » et « ⏳ Pas encore voté : … » (14/12, Théo)" + tag, ti.slice(0, 400)); }
     await nettoyer(p); await p.click('.va-ov [data-va="go"]'); await p.waitForTimeout(400);
     const d1 = await p.evaluate(H => Promise.all([...document.querySelectorAll(".va-ov .vn-c img")].map(i => i.decode().then(() => i.naturalWidth, () => 0))).then(w => ({ w,
       vus: [...document.querySelectorAll(".va-ov .vn-c")].every(x => { const r = x.getBoundingClientRect(); return r.top >= 0 && r.bottom <= H + 1 && r.width > 120; }) })), H);

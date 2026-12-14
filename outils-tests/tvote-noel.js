@@ -39,8 +39,8 @@ async function ouvrir(b, quand, session, o) {
       if (c.op === "voter") { if (S.complet) return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: false, erreur: "tard", message: "Tout le monde a voté : le vote de Noël est clos." }) });
         S.mon = c.d; if (S.dernier) S.complet = true;   // 🏁 le 5e vote : le serveur ferme le vote et renvoie les résultats
         return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, message: S.complet ? "Merci ! Tout le monde a voté : les résultats sont arrivés 🗳️" : "Merci ! Ton vote est enregistré 🗳️",
-          voteNoel: { ok: true, visible: true, ouvert: !S.complet, participants: S.complet ? 5 : 2, joueurs: 5, complet: !!S.complet, monVote: { d: c.d }, res: S.complet ? RES : undefined } }) }); }
-      return r.fulfill({ contentType: "application/json", body: JSON.stringify(!vis ? { ok: true, visible: false } : { ok: true, visible: true, ouvert: a >= 20261225 && a <= 20261231 && !S.complet, participants: S.complet ? 5 : 2, joueurs: 5, complet: !!S.complet,
+          voteNoel: { ok: true, visible: true, ouvert: !S.complet, participants: S.complet ? 5 : 2, manquent: S.complet ? [] : ["Devlin", "Nicolas", "Clément"], joueurs: 5, complet: !!S.complet, monVote: { d: c.d }, res: S.complet ? RES : undefined } }) }); }
+      return r.fulfill({ contentType: "application/json", body: JSON.stringify(!vis ? { ok: true, visible: false } : { ok: true, visible: true, ouvert: a >= 20261225 && a <= 20261231 && !S.complet, participants: S.complet ? 5 : 2, manquent: S.complet ? [] : ["Devlin", "Nicolas", "Clément"], joueurs: 5, complet: !!S.complet,
         monVote: S.mon ? { d: S.mon } : null, res: a >= 20270101 || S.complet ? RES : undefined }) }); }
     if (c.action === "avent" || c.action === "aventCase") return r.fulfill({ contentType: "application/json", body: JSON.stringify(c.op === "historique" ? { ok: true, historique: { courant: null, archives: [] } } : avent(quand, o.nouveaux || [9, 13, 18, 22])) });
     r.fulfill({ contentType: "application/json", body: JSON.stringify(c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : /^(semaine|tickets|mj|jeux|awards|photo|enquete|orientation)$/.test(c.action) ? { ok: true, ouvert: false } : donnees(session)) }); });
@@ -115,7 +115,7 @@ const imgsOk = p => p.evaluate(() => Promise.all([...document.querySelectorAll("
       await p.evaluate(() => document.querySelector(".vn-ov .rg-x").click()); }
     await p.click("#v-trophees .vn-band"); await p.waitForTimeout(500);
     const intro = await p.evaluate(() => document.querySelector(".vn-ov").innerText);
-    ok(/Quel jeu de Noël as-tu préféré/i.test(intro) && /revoter jusqu'au 31 décembre/.test(intro) && /2 sur 5 ont voté/.test(intro), "intro : règle, revote jusqu'au 31/12, compteur « 2 sur 5 ont voté » (sans nom)" + tag, intro);
+    ok(/Quel jeu de Noël as-tu préféré/i.test(intro) && /revoter jusqu'au 31 décembre/.test(intro) && /2 sur 5 ont voté/.test(intro) && /⏳ Pas encore voté : Devlin, Nicolas, Clément/.test(intro), "intro : règle, revote jusqu'au 31/12, « 2 sur 5 ont voté » et « ⏳ Pas encore voté : … » (14/12, Théo)" + tag, intro);
     ok(!(await deborde(".vn-ov")(p)).length, "intro : rien ne déborde" + tag, await deborde(".vn-ov")(p));
     await p.screenshot({ path: OUT + "/2-intro" + suf + ".png" });
     await p.click('[data-vn="go"]'); await p.waitForTimeout(400);

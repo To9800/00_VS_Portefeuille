@@ -39,7 +39,7 @@ async function ouvrir(b, quand, session, o) {
   const S = o.serveur || {}, a = aaaammjj(quand), admin = session.role === "admin";
   /** le faux serveur (comme Awards.js) : ouvert du 10 au 31/12/2027 (VS_AW_JOUEURS : ouvert à tous depuis le 12/12/2026, refermé par o.fermes ; rien pour un joueur avant le 10/12/2027) ; 🏁 complet = tout le monde a voté → résultats tout de suite (sans les titres avant le 1/1) */
   const etatAw = () => { const res = a >= 20280101 || S.complet ? Object.assign({}, RES, S.complet ? { participants: 5 } : {}, a >= 20280101 ? { titres: [] } : {}) : undefined;
-    return { ok: true, visible: true, ouvre: 20271210, ferme: 20271231, ouvert: a >= 20271210 && a <= 20271231 && !S.complet, participants: S.complet ? 5 : 2, nbJoueurs: 5, complet: !!S.complet,
+    return { ok: true, visible: true, ouvre: 20271210, ferme: 20271231, ouvert: a >= 20271210 && a <= 20271231 && !S.complet, participants: S.complet ? 5 : 2, manquent: S.complet ? [] : ["Devlin", "Nicolas", "Clément"], nbJoueurs: 5, complet: !!S.complet,
       monVote: S.mon || null, res, mots: res && admin ? ["Les cartes sont superbes"] : undefined }; };
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}");
     if (c.action === "awards") { aw.push(c);
@@ -138,6 +138,7 @@ async function duels(p, n, autre) { for (let i = 0; i < n; i++) { await p.click(
     const s = await p.evaluate(() => ({ carte: !!document.querySelector("#v-trophees [data-aw-ouvrir]"), ann: !!document.querySelector(".aw-ov"), vu: localStorage.getItem("versus.awAnnonce.2027"), txt: (document.querySelector(".aw-carte") || {}).innerText || "" }));
     ok(s.carte && s.ann && s.vu === "1" && /dès que tout le monde a voté/.test(s.txt), "10/12/2027 : la carte « 🏆 Les Versus Awards » au Stand, et l'annonce s'ouvre toute seule" + tag, s);
     const ann = await p.evaluate(() => document.querySelector(".aw-ov").innerText);
+    ok(/2 sur 5 ont voté/.test(ann) && /⏳ Pas encore voté : Devlin, Nicolas, Clément/.test(ann), "Awards : « 2 sur 5 ont voté » et « ⏳ Pas encore voté : … » (14/12, Théo)" + tag, ann.slice(0, 400));
     ok(/Nouveau · les Versus Awards 2027 sont ouverts/.test(ann) && !/Noël/.test(ann) && /31 décembre/.test(ann) && /les 5 pilotes ont voté/.test(ann), "l'annonce : « 📣 Nouveau · les Versus Awards 2027 sont ouverts ! » (plus de « joyeux Noël »), revote jusqu'au 31, fermeture si les 5 pilotes ont voté" + tag, ann);
     ok(!(await p.evaluate(deborde)).length, "l'annonce : rien ne déborde à 390 px" + tag, await p.evaluate(deborde));
     await p.screenshot({ path: OUT + "/10-annonce-10" + suf + ".png" });

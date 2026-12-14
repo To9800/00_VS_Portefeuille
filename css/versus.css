@@ -5489,5 +5489,5 @@ html.ordi :is(.ver-hud, .ver-barres, .hib-hud, .cq-hud, .fu-hud, .cho-hud, .cf-h
 .gp-plein.photo.ph-pp .p3-joy:not([hidden]) { display: block !important; bottom: calc(env(safe-area-inset-bottom, 0px) + 118px) !important; right: calc(env(safe-area-inset-right, 0px) + 12px) !important; top: auto !important; left: auto !important; }
 
 /* ⏳ (Théo, 14/12/2026) concours photo : les noms de ceux qui manquent */
-.ph-manque { margin: -2px 0 8px; text-align: center; font: 500 13.5px/1.4 var(--f-text); color: #CFE0FF; }
-.ph-manque b { color: #fff; font-weight: 700; }
+.ph-manque { margin: -2px 0 8px; text-align: center; font: 500 13.5px/1.4 var(--f-text); color: inherit; opacity: .9; }
+.ph-manque b { font-weight: 700; }   /* 14/12 : couleur du texte autour (fenêtres claires ou sombres) */

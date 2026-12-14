@@ -26,15 +26,22 @@
       return v || "?";
     } catch (e) { return "?"; }
   }
+  /* 📱 14/12/2026 (Théo : « je suis en Android 17, toi tu mets 10 partout ») : Chrome cache la vraie version d'Android (il écrit toujours « Android 10; K »
+     dans son identité, pour la vie privée). La vraie version et le modèle du téléphone se demandent à part (navigator.userAgentData, Chrome et Edge) :
+     demandés une fois au démarrage, gardés ici ; Firefox et iPhone ne la cachent pas (on garde alors l'identité). */
+  const VRAI = { os: "", modele: "" };
+  try { const ud = navigator.userAgentData; if (ud && ud.getHighEntropyValues) ud.getHighEntropyValues(["platformVersion", "model"]).then(v => {
+    if (v && /android/i.test(v.platform || ud.platform || "") && v.platformVersion) VRAI.os = "Android " + String(v.platformVersion).split(".")[0];
+    if (v && v.model && v.model !== "K") VRAI.modele = String(v.model).slice(0, 40); }).catch(() => null); } catch (e) { /* navigateur sans cette question */ }
   function appareil() {
     try {
       const n = navigator, ua = n.userAgent || "";
-      const os = /iPhone|iPad/.test(ua) ? "iPhone/iPad " + ((ua.match(/OS (\d+)/) || [])[1] || "") : /Android/.test(ua) ? "Android " + ((ua.match(/Android ([\d.]+)/) || [])[1] || "")
+      const os = /iPhone|iPad/.test(ua) ? "iPhone/iPad " + ((ua.match(/OS (\d+)/) || [])[1] || "") : /Android/.test(ua) ? (VRAI.os || (/Android 10; K\b/.test(ua) ? "Android" : "Android " + ((ua.match(/Android ([\d.]+)/) || [])[1] || "")))
         : /Windows/.test(ua) ? "Windows" : /Mac OS/.test(ua) ? "Mac" : /Linux/.test(ua) ? "Linux" : "autre";
       const nav = (ua.match(/Firefox\/(\d+)/) && "Firefox " + ua.match(/Firefox\/(\d+)/)[1]) || (/EdgA?\//.test(ua) && "Edge") || (/SamsungBrowser/.test(ua) && "Samsung")
         || (ua.match(/(?:Chrome|CriOS)\/(\d+)/) && "Chrome " + ua.match(/(?:Chrome|CriOS)\/(\d+)/)[1]) || (/Safari/.test(ua) && "Safari") || "?";
       const ga = (n.connection && n.connection.saveData) ? "économie de données" : "";
-      return [os.trim(), nav, (n.hardwareConcurrency || "?") + " cœurs", n.deviceMemory ? n.deviceMemory + " Go" : "", screen.width + "×" + screen.height + " @" + (Math.round((window.devicePixelRatio || 1) * 10) / 10),
+      return [os.trim() + (VRAI.modele ? " (" + VRAI.modele + ")" : ""), nav, (n.hardwareConcurrency || "?") + " cœurs", n.deviceMemory ? (n.deviceMemory >= 8 ? "8 Go ou +" : n.deviceMemory + " Go") : "", screen.width + "×" + screen.height + " @" + (Math.round((window.devicePixelRatio || 1) * 10) / 10),
         (n.connection && n.connection.effectiveType) || "", ga].filter(Boolean).join(" · ");
     } catch (e) { return "?"; }
   }

@@ -51,6 +51,11 @@ const VUES = {
     resultat: [{ nom: "Kévin", tok: TOKS[1], pts: 11, voix: 4, vote: true, gagnant: true }, { nom: "Clément", tok: TOKS[2], pts: 11, voix: 4, vote: true }, { nom: "Théo", tok: TOKS[0], pts: 6, voix: 4, vote: true },
       { nom: "Nicolas", tok: TOKS[4], pts: 1, voix: 1, vote: true }, { nom: "Devlin", tok: TOKS[3], pts: 1, voix: 2, vote: false }] })
 };
+// 🗳️ 14/12 : le vote de chacun (cohérent : K C5 T3 N2 D1 · C K5 T3 D2 N1 · T K5 C3 D2 N1 · N K5 C3 T2 D1 ; Devlin n'a pas voté)
+VUES.chacun = base({ phase: "resultat", nb: 5, compte: { photos: 5, votes: 4, sur: 5 }, votes: { n: 4, sur: 5 }, aVote: true, moi: { ms: 1, tok: TOKS[0] }, gagnant: "Kévin", gagnants: ["Kévin"],
+  resultat: [{ nom: "Kévin", tok: TOKS[1], pts: 15, voix: 3, vote: true, gagnant: true }, { nom: "Clément", tok: TOKS[2], pts: 11, voix: 3, vote: true }, { nom: "Théo", tok: TOKS[0], pts: 8, voix: 3, vote: true },
+    { nom: "Nicolas", tok: TOKS[4], pts: 4, voix: 3, vote: true }, { nom: "Devlin", tok: TOKS[3], pts: 6, voix: 4, vote: false }],
+  qui: { "Kévin": ["Clément", "Théo", "Nicolas", "Devlin"], "Clément": ["Kévin", "Théo", "Devlin", "Nicolas"], "Théo": ["Kévin", "Clément", "Devlin", "Nicolas"], "Nicolas": ["Kévin", "Clément", "Théo", "Devlin"] } });
 let ko = 0; const ok = (c, t, d) => { console.log((c ? "OUI " : "NON ") + t + (c || d === undefined ? "" : "  →  " + JSON.stringify(d).slice(0, 300))); if (!c) ko++; };
 let IMGS = [];
 async function page(b, o) {
@@ -271,6 +276,21 @@ const zoneEnBas = p => p.evaluate(() => { const z = document.querySelector(".ph-
       ok(/Ex aequo ! Kévin et Clément gagnent le concours photo : \+2 points chacun/.test(t) && (await p.$$(".ph-res li.or")).length === 2 && /finale : 1 voix/.test(t) && /cartes postales/.test(t), "résultat ex aequo (" + th + ") : les 2 gagnants, +2 chacun, voix de la finale, toutes cartes postales", t.slice(0, 200));
       await zoneEnBas(p); await cap(p, "ph-11-exaequo-" + th);
       ok(!(await deborde(p)).length, "rien ne déborde (ex aequo, " + th + ")", await deborde(p)); ok(!err.length, "0 erreur JS", err); await ctx.close(); }
+    { const { ctx, p, err } = await page(b, { session: { role: "perso", nom: "Théo" }, vue: "chacun", sombre, nouveaux: [13] });
+      await ouvrir13(p); await p.waitForTimeout(800); const t = await p.textContent(".ph-zone");
+      ok((await p.$$(".ph-res li")).length === 5, "Noël 2026 : le résultat directement (pas de cérémonie)");
+      const kev = await p.$eval(".ph-res li:first-child .ph-dequi", e => e.textContent);
+      ok(/Clément 5/.test(kev) && /Nicolas 5/.test(kev) && /Théo 5/.test(kev) && !/Kévin/.test(kev), "sous la photo de Kévin : d'où viennent ses points (Clément 5 · Nicolas 5 · Théo 5)", kev);
+      ok(/Le vote de chacun/.test(t) && (await p.$$(".ph-nom")).length === 4 && /Pas de vote : Devlin/.test(t), "« 🗳️ Le vote de chacun » : 4 noms (ceux qui ont voté), « Pas de vote : Devlin »", t.slice(-200));
+      const vis = () => p.$$eval(".ph-son:not([hidden]) .ph-son-l li", l => l.map(x => x.textContent.replace(/\s+/g, " ").trim()));
+      const v1 = await vis(); ok(v1.length === 4 && /🥇 Clément/.test(v1[0]) && /4e Devlin/.test(v1[3]), "1er nom (Kévin) choisi d'office : son top 4, 🥇 Clément … 4e Devlin", v1);
+      await p.click('[data-ph-qui="Nicolas"]'); await p.waitForTimeout(150); const v2 = await vis();
+      ok(v2.length === 4 && /🥇 Kévin/.test(v2[0]) && /🥈 Clément/.test(v2[1]) && await p.$eval('[data-ph-qui="Nicolas"]', e => e.getAttribute("aria-pressed") === "true") && (await p.$$(".ph-son:not([hidden])")).length === 1, "toucher « Nicolas » : SON top 4 (🥇 Kévin, 🥈 Clément), un seul affiché", v2);
+      await p.waitForFunction(() => document.querySelectorAll(".ph-son:not([hidden]) img[src]").length === 4, null, { timeout: 6000 }).catch(() => { });
+      ok((await p.$$(".ph-son:not([hidden]) img[src]")).length === 4, "les 4 vignettes sont chargées");
+      await p.click(".ph-son:not([hidden]) .ph-voir"); await p.waitForTimeout(250); ok(await p.isVisible(".ph-grand img"), "une vignette s'ouvre en grand"); await p.click(".ph-grand-x");
+      await p.$eval(".ph-chacun", e => e.scrollIntoView({ block: "center" })); await cap(p, "ph-12-chacun-" + th);
+      ok(!(await deborde(p)).length, "rien ne déborde (vote de chacun, " + th + ")", await deborde(p)); ok(!err.length, "0 erreur JS", err); await ctx.close(); }
     // la vitrine et le lien des stats
     { const { ctx, p, err } = await page(b, { session: { role: "perso", nom: "Théo" }, nouveaux: [13], cartes: true, sombre });
       await p.evaluate(() => ouvrirVitrine("montrer")); await p.waitForTimeout(1500);

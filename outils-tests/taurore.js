@@ -3,7 +3,8 @@
    Vérifie : le joueur garde « Dessine ton aurore boréale » tant que le serveur n'a pas ouvert la case 18 à tous (état « nouveaux ») ; l'admin voit déjà « Suis l'aurore » ;
    un robot suit la lueur au doigt 20 s : % de ressemblance affiché, record envoyé AVEC sa trace (400 positions), et le % envoyé est celui que le serveur recalcule
    (même moteur AURORE_MOTEUR) ; la course au roi : seul le meilleur % gagne +2 (🌌 +2), aucun 5·3·2·1, et rien tant que la case n'est pas ouverte à tous ;
-   « Qui mène chaque jeu » : la ligne de l'aurore « seul le 1er gagne +2 pts » ; 0 erreur JS ; 390 px clair et sombre, sans débordement. */
+   « Qui mène chaque jeu » : la ligne de l'aurore « seul le 1er gagne +2 pts » ; 0 erreur JS ; 390 px clair et sombre, sans débordement.
+   (14/12/2026) Le robot tient la poignée (doigt AV_POIGNEE sous la lueur) ; la boule qui saute et la poignée : outils-tests/tsuis-poignee.js. */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
 const DOSSIER = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "aurore");
@@ -64,8 +65,8 @@ const deborde = () => [...document.querySelectorAll(".av-case *, .av-roid *")].f
     await p.click(".av-case [data-avj='go']");
     await p.evaluate(() => { const cv = document.querySelector(".av-case canvas"), M = AURORE_MOTEUR, t0 = performance.now(); let g = 1;
       const ev = (type, t) => { const r = cv.getBoundingClientRect(), c = M.tete(Math.max(0, t)); g = (g * 16807) % 2147483647; const bx = Math.sin(t * 3.1) * 7 + (g % 9 - 4);
-        cv.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, isPrimary: true, clientX: r.left + (c[0] + bx) * r.width / M.W, clientY: r.top + (c[1] + Math.cos(t * 2.3) * 6) * r.height / M.H })); };
-      ev("pointerdown", 0); window.__rob = setInterval(() => { const t = (performance.now() - t0) / 1000 - M.PREP - .12; if (t > M.DUREE + 1) { clearInterval(window.__rob); ev("pointerup", t); return; } ev("pointermove", t); }, 16); });
+        cv.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, isPrimary: true, pointerType: "touch", clientX: r.left + (c[0] + bx) * r.width / M.W, clientY: r.top + (c[1] + AV_POIGNEE + Math.cos(t * 2.3) * 6) * r.height / M.H })); };   // 🌌 (14/12) le doigt tient la poignée, AV_POIGNEE sous la lueur
+      ev("pointerdown", 0); const jeu = document.querySelector(".av-case").jeu; window.__rob = setInterval(() => { const G = jeu.etat(), t = G.t - M.PREP - .12; if (!G.enJeu || t > M.DUREE + 1) { clearInterval(window.__rob); ev("pointerup", t); return; } ev("pointermove", t); }, 16); });   // (14/12) il suit le temps du jeu (pas l'horloge : sous une machine chargée, le jeu ralentit au lieu de sauter)
     await p.waitForTimeout(11000); await p.screenshot({ path: path.join(DOSSIER, "aurore-en-jeu" + tag + ".png") });
     await p.waitForFunction(() => /Rejouer/.test(document.querySelector(".avj-voile").textContent), null, { timeout: 30000 }).catch(() => {});
     await p.waitForTimeout(1500);

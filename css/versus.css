@@ -3293,7 +3293,14 @@ body:has(.av-ov) .toast, body:has(.av-case) .toast { z-index: 99; }
     radial-gradient(1px 1px at 94% 46%, #fff 50%, transparent 51%), radial-gradient(1.2px 1.2px at 24% 52%, #fff 50%, transparent 51%),
     radial-gradient(120% 80% at 50% 0%, #1B2C5C, #070B1C 70%); }
 .av-paysage { position: fixed; left: 0; bottom: 0; width: 100%; height: 190px; pointer-events: none; z-index: 0; }
-.av-case { z-index: 98; background: rgba(4,7,18,.94); }   /* v23.41 (14/12, Clément « ça rame ») : plus de flou derrière les cases : sur un écran très fin (@2,8), le recalculer à chaque image du jeu coûtait cher */
+.av-case { z-index: 98; background: #05080F; }   /* v23.41 (14/12, Clément « ça rame ») : plus de flou derrière les cases : sur un écran très fin (@2,8), le recalculer à chaque image du jeu coûtait cher */
+/* v23.53 (14/12, Clément « tous les jeux rament ») : pendant une case ouverte, ce qui est caché derrière (accueil, barre du bas, calendrier, carte des Failles)
+   ne se dessine plus et ses animations (neige, dessins animés de l'accueil : une soixantaine) sont en pause ; tout reprend à la fermeture de la case.
+   Pendant la partie (consigne cachée), la neige de la case s'arrête aussi : elle tombait par-dessus le jeu.
+   (une simple classe posée par js/10-avent.js, avToastDessus, et pas :has : un :has sur body recalculait toute la page à chaque petit changement) */
+body.av-case-ouverte .app, body.av-case-ouverte .tabbar, body.av-case-ouverte .av-ov, body.av-case-ouverte .fa-ov { visibility: hidden; }
+body.av-case-ouverte .app *, body.av-case-ouverte .av-ov *, body.av-case-ouverte .fa-ov * { animation-play-state: paused !important; }
+.av-case:has(.avj-voile[hidden]) .av-neige { display: none; }
 .av-boite, .av-carte { position: relative; z-index: 1; margin: auto; width: 100%; max-width: 420px; }
 .av-h { text-align: center; margin: 6px 36px 16px; }
 .av-h b { display: block; font: italic 800 24px/1.05 var(--f-display); letter-spacing: .04em; text-transform: uppercase; color: #FFE596; text-shadow: 0 2px 0 #8a5a10, 0 0 18px rgba(247,207,85,.45); }

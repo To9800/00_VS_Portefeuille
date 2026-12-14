@@ -225,12 +225,13 @@ const fmtS = s => s < 60 ? Math.round(s) + " s" : Math.floor(s / 60) + " min " +
       await p.click(".av-case [data-avj='go']");
       // jusqu'à la première vie perdue (sans rien toucher, le jeu fait perdre une vie tout seul)
       await p.waitForFunction(() => { const G = document.querySelector(".av-case").jeu.etat(); return G.vies < 3; }, null, { timeout: 30000 }).catch(() => { });
-      const g1 = await p.evaluate(() => { const G = document.querySelector(".av-case").jeu.etat(); return { vies: G.vies, rouge: G.rouge > 0 || G.inv > 0, fin: G.fin, t: G.t }; });
+      const g1 = await p.evaluate(() => { const G = document.querySelector(".av-case").jeu.etat(); const c = document.querySelector(".av-case canvas"), x = c.getContext("2d"), k = c.width / 320; const d = x.getImageData(Math.round(226 * k), Math.round(12 * k), Math.round(80 * k), Math.round(20 * k)).data; let r = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] < 110 && d[i + 2] < 120) r++; return { vies: G.vies, rouge: G.rouge > 0 || G.inv > 0, fin: G.fin, t: G.t, coeurs: r }; });
       await p.waitForTimeout(60);
       if (!reduit) await p.locator(".av-case .avj").screenshot({ path: DOSSIER + "/vie-perdue-" + id + ".png" });
       ok((g1.vies === 2 || (id === "flocons" && g1.vies === 1)) && g1.rouge && !g1.fin, id + " · en jeu : une vie se perd (❤️❤️ restent ; aux flocons, deux flocons ratés coup sur coup en coûtent deux depuis le 02/12), la partie continue " + JSON.stringify(g1) + tag);
       // les cœurs sont dessinés en haut à droite (pixels rouges dans la zone)
-      const coeurs = await p.evaluate(() => { const c = document.querySelector(".av-case canvas"), x = c.getContext("2d"), k = c.width / 320; const d = x.getImageData(Math.round(226 * k), Math.round(12 * k), Math.round(80 * k), Math.round(20 * k)).data; let r = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] < 110 && d[i + 2] < 120) r++; return r; });
+      // v23.53 : lu tout de suite (sans attendre) : un jeu plus fluide avance plus vite, aux flocons la 3e vie pouvait partir avant la lecture
+      const coeurs = g1.coeurs !== undefined ? g1.coeurs : await p.evaluate(() => { const c = document.querySelector(".av-case canvas"), x = c.getContext("2d"), k = c.width / 320; const d = x.getImageData(Math.round(226 * k), Math.round(12 * k), Math.round(80 * k), Math.round(20 * k)).data; let r = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] < 110 && d[i + 2] < 120) r++; return r; });
       ok(coeurs > (id === "flocons" ? 12 : 30), id + " · les cœurs sont dessinés en haut à droite " + coeurs + tag);
       // la fin : on ne garde qu'une vie, la prochaine perte arrête la partie (vrai moteur, vraie fin)
       await p.evaluate(() => { const G = document.querySelector(".av-case").jeu.etat(); G.vies = 1; G.inv = 0; if (G.score < 1) G.score = 1; });

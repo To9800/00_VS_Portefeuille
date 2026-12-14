@@ -3487,7 +3487,7 @@ function journalArtema(E) {
       : "Sur tes " + V.nb + " points, pas de retard nettement meilleur (le plus proche : " + (V.best ? jr(V.best) : "aucun") + ").") +
       ' <span class="art-dec" role="group" aria-label="Retard de la part">' + [0, 1, 2].map(n => '<button type="button" data-art-dec="' + n + '" aria-pressed="' + (n === k) + '">' + n + " j" + (!V.flou && n === V.best ? " ✓" : "") + "</button>").join("") + "</span></p>";
   return '<details class="art-d art-journal"' + (artJOuvert ? " open" : "") + '><summary>📋 Mes points (' + L.length + ")</summary>" +
-    moisParMoisArtema(E) + '<table class="art-t art-jt"><tr><th>Saisi le</th><th>Indice<button type="button" class="art-n1" data-art-n1 aria-expanded="' + artN1 + '" aria-label="Que veut dire « séance » ?">¹</button></th><th>% départ</th><th>Val. unit.<button type="button" class="art-n1" data-art-n1 aria-expanded="' + artN1 + '" aria-label="Que veut dire « séance » ?">¹</button></th><th>Ta ligne</th></tr>' + L.map(ligne).join("") + "</table>" +
+    moisParMoisArtema(E) + '<table class="art-t art-jt"><tr><th>Saisi le</th><th>Indice<button type="button" class="art-n1" data-art-n1 aria-expanded="' + artN1 + '" aria-label="Que veut dire « séance » ?">¹</button></th><th>% départ</th><th>Val. unit.<button type="button" class="art-n1" data-art-n1 aria-expanded="' + artN1 + '" aria-label="Que veut dire « séance » ?">¹</button></th><th>Valorisation</th></tr>' + L.map(ligne).join("") + "</table>" +
     '<p class="art-gris art-jaide art-note1"' + (artN1 ? "" : " hidden") + '>¹ séance = jour de bourse du chiffre (indice : le « au … » de Natixis ; part : ' + (k ? (k > 1 ? k + " séances" : "une séance") + " avant" : "la même séance") + ").</p>" + verif +
     (L.length > 5 ? '<button type="button" class="lien" data-art-jtout>Tout voir (' + L.length + ") ›</button>" : "") +
     '<button type="button" class="lien art-jsaisir" data-art-point>＋ Saisir un Point Artema</button></details>';
@@ -3592,7 +3592,7 @@ function moisParMoisArtema(E) {
   const ds = Object.keys(E.relMont || {}).concat(E.histo.map(x => x[0]), E.ini ? [ARTEMA.emission] : []).filter(d => d <= E.auj).sort(); if (!ds.length) return "";
   const L = []; for (let m = ds[0].slice(0, 7); m <= E.auj.slice(0, 7); m = isoJour(new Date(+m.slice(0, 4), +m.slice(5, 7), 1)).slice(0, 7)) { const B = bilanMoisArtema(E, m); if (B) L.unshift([m, B]); }
   if (!L.length) return "";
-  return '<details class="art-mois"><summary>📅 Mois par mois</summary><table class="art-t art-mt"><tr><th>Mois</th><th>Ta ligne</th><th>Indice</th></tr>' +
+  return '<details class="art-mois"><summary>📅 Mois par mois</summary><table class="art-t art-mt"><tr><th>Mois</th><th>Valorisation</th><th>Indice</th></tr>' +
     L.map(([m, B]) => "<tr><td>" + (t => t.charAt(0).toUpperCase() + t.slice(1))(MOIS_C[+m.slice(5, 7) - 1]) + " " + m.slice(0, 4) + "</td><td>" + (B.de !== null ? deArtTxt(B.de) : "—") + "</td><td>" + (B.dp !== null ? dpArtTxt(B.dp) : "—") + "</td></tr>").join("") + "</table></details>";
 }
 /** v22.83 (Théo) · ta part vers son objectif : où en est la valeur d'une part face à ce qu'elle paierait au prochain rendez-vous si l'indice y est au moins à son départ */
@@ -9314,6 +9314,7 @@ function ouvrirPointArtema(k, dMod) {
 function fermerPointArtema() { const d = $f("m-pa"); if (d) d.hidden = true; PA = null; }
 function rendrePA() {
   const d = $f("m-pa"); if (!d || !PA) return;
+  if (!PA.qInit) { PA.qInit = true; const Q = etatArtema().partsQ; if (!PA.parts && Q) PA.parts = saisieNombre(Q.n, 5); }   // v23.46 : la dernière quantité notée, déjà écrite (à corriger si la banque en montre une autre)
   const E = etatArtema(), env = envQuintessa(), linxea = rappelsFichier().some(x => cleRappel(x.nom) === "releve" && /Linxea/i.test(x.nom));
   const derV = E.releve && E.valeur && partPA(E) ? "Dernière fois : " + saisieNombre(partPA(E), 2) + " € la part le " + frDate(E.releve).slice(0, 5) + " (ligne " + eur(E.valeur) + ")" : E.releve && E.valeur ? "Dernier relevé : " + eur(E.valeur) + " le " + frDate(E.releve) : E.valeur ? "Valeur actuelle : " + eur(E.valeur) : "Aucun relevé saisi pour l'instant";
   const sAct = E.dateAct ? (E.iDate || {})[E.dateAct] || valeurIdxDu(E.dateAct) : null;
@@ -9325,12 +9326,11 @@ function rendrePA() {
     '<form id="pa-form" class="form" novalidate>' +
       (env ? '<p class="pa-sec">🏦 Ta banque <small>· ligne Artema</small></p>' +
         '<div class="rang pa-rang">' + inp("pa-valeur", "💶 Val. unit. (€)", PA.valeur, partPA(E) ? saisieNombre(partPA(E), 2) : "ex. 97,84", "") +
-          (E.partsQ && !PA.qOuverte   // 12/12/2026 (Théo) : une fois notée, la quantité est déjà remplie à chaque point ; « modifier » seulement si ta banque en affiche une autre
-            ? '<div class="champ"><div class="pa-lab"><label for="pa-parts">🔢 Quantité 🔒</label><button type="button" class="lien pa-qmod" id="pa-qmod">modifier</button></div><input id="pa-parts" type="text" readonly value="' + esc(saisieNombre(E.partsQ.n, 5)) + '"></div>'
-            : inp("pa-parts", "🔢 Quantité", PA.parts || "", saisieNombre(E.partsA(/^\d{4}-\d\d-\d\d$/.test(PA.date || "") ? PA.date : E.auj), 5), "")) + "</div>" +
-        '<div class="rang pa-rang">' + inp("pa-ligne", "💼 Ta ligne (€)" + (PA.ligneMain ? " ✍️" : ""), lignePA(), "part × quantité", "") +
-          (PA.mod ? "" : '<div class="champ"><label for="pa-date">📅 Date du point</label><input id="pa-date" type="date" value="' + esc(PA.date) + '" max="' + aujourdhuiISO() + '"></div>') + "</div>" +
-        '<p class="pa-aide pa-aide-b">' + esc(derV) + (E.partsQ && !PA.qOuverte ? ". Recopie la « valeur unitaire » : ta ligne se calcule.</p>" : ". Recopie la « valeur unitaire » et la « quantité » de ta banque : ta ligne se calcule.</p>") : "") +
+          (   // v23.46 (Théo, 14/12 : « enlève le cadenas, on la modifiera à chaque fois ») : la quantité baisse un peu chaque jour (frais du contrat) : case normale, préremplie avec la dernière notée
+            inp("pa-parts", "🔢 Quantité", PA.parts || "", saisieNombre(E.partsA(/^\d{4}-\d\d-\d\d$/.test(PA.date || "") ? PA.date : E.auj), 5), "")) + "</div>" +
+        '<div class="rang pa-rang">' + inp("pa-ligne", "💼 Valorisation (€)" + (PA.ligneMain ? " ✍️" : ""), lignePA(), "val. unit. × quantité", "") +
+          (PA.mod ? "" : '<div class="champ"><label for="pa-date">📅 Date du point 🔒</label><input id="pa-date" type="date" readonly value="' + esc(PA.date) + '" max="' + aujourdhuiISO() + '"></div>') + "</div>" +
+        '<p class="pa-aide pa-aide-b">' + esc(derV) + ". Recopie la « valeur unitaire » et la « quantité » de ta banque : la valorisation se calcule.</p>" : "") +
       (PA.indice ? '<p class="pa-sec">📈 Natixis <small>· ' + (PA.annuel ? "le point annuel" : "facultatif") + "</small></p>" +
         '<div class="rang pa-rang">' + inp("pa-niveau", "📈 Niveau (pts)", PA.niveau, E.act ? saisieNombre(E.act, 2) : "ex. 1 234,56", "") +
           '<div class="champ"><label for="pa-seance">📅 Au (date Natixis)</label><input id="pa-seance" type="date" value="' + esc(seancePA()) + '" max="' + esc(PA.date || aujourdhuiISO()) + '"></div></div>' +
@@ -9343,14 +9343,14 @@ function rendrePA() {
     "</form></div>";
   $f("pa-fermer").addEventListener("click", fermerPointArtema);
   const lie = (id, k) => { const el = $f(id); if (el) el.addEventListener("input", () => { PA[k] = el.value; PA.arme = false; PA.forcer = false; PA.erreur = ""; majPA(); }); };
-  lie("pa-valeur", "valeur"); lie("pa-niveau", "niveau"); lie("pa-date", "date"); if (!$f("pa-qmod")) lie("pa-parts", "parts");
+  lie("pa-valeur", "valeur"); lie("pa-niveau", "niveau"); lie("pa-date", "date"); lie("pa-parts", "parts");
   if ($f("pa-qmod")) $f("pa-qmod").addEventListener("click", () => { PA.qOuverte = true; if (!PA.parts && E.partsQ) PA.parts = saisieNombre(E.partsQ.n, 5); rendrePA(); const q = $f("pa-parts"); if (q) q.focus(); });
   if ($f("pa-seance")) $f("pa-seance").addEventListener("input", () => { PA.seance = $f("pa-seance").value; PA.seanceMain = true; PA.arme = false; PA.forcer = false; PA.erreur = ""; majPA(); });
   if ($f("pa-date")) $f("pa-date").addEventListener("input", () => { const s2 = $f("pa-seance"); if (s2) { s2.max = PA.date || ""; if (!PA.seanceMain) s2.value = seancePA(); } });
   const majLigne = () => { const l = $f("pa-ligne"); if (l && PA && !PA.ligneMain) l.value = lignePA(); };
   ["pa-valeur", "pa-date", "pa-parts"].forEach(id => { const el = $f(id); if (el) el.addEventListener("input", majLigne); });
   if ($f("pa-ligne")) $f("pa-ligne").addEventListener("input", () => { const el = $f("pa-ligne"); PA.ligne = el.value; PA.ligneMain = el.value.trim() !== ""; PA.arme = false; PA.forcer = false; PA.erreur = "";
-    const lab = d.querySelector('label[for="pa-ligne"]'); if (lab) lab.textContent = "💼 Ta ligne (€)" + (PA.ligneMain ? " ✍️" : ""); majPA(); });
+    const lab = d.querySelector('label[for="pa-ligne"]'); if (lab) lab.textContent = "💼 Valorisation (€)" + (PA.ligneMain ? " ✍️" : ""); majPA(); });
   if ($f("pa-ligne")) $f("pa-ligne").addEventListener("blur", () => { if (PA && !PA.ligneMain) majLigne(); });
   if ($f("pa-indice")) $f("pa-indice").addEventListener("click", () => { PA.indice = true; rendrePA(); const n = $f("pa-niveau"); if (n) n.focus(); });
   if ($f("pa-autre")) $f("pa-autre").addEventListener("click", () => { fermerPointArtema(); ouvrirSaisieM({ type: "Relevé", env: envQuintessa() }); });
@@ -9384,8 +9384,8 @@ function analysePA() {
     if (isNaN(v) || v <= 0) { out.bloque = true; out.msg.push(["err", "Valeur illisible : écris la valeur unitaire (ex. 97,84)."]); }
     else {
       out.parts = partsPA(E, /^\d{4}-\d\d-\d\d$/.test(PA.date || "") ? PA.date : aujourdhuiISO()); out.total = out.parts > 0 ? Math.round(v * out.parts * 100) / 100 : null;
-      if (!out.total) { out.bloque = true; out.msg.push(["err", "Nombre de parts inconnu : passe par la saisie classique (➕) avec le total de ta ligne."]); }
-      else if (v > 500) { out.bloque = true; out.msg.push(["err", "C'est le total de ta ligne : écris la valeur d'UNE part (vers 100 €, ex. 97,84)."]); }
+      if (!out.total) { out.bloque = true; out.msg.push(["err", "Nombre de parts inconnu : passe par la saisie classique (➕) avec la valorisation."]); }
+      else if (v > 500) { out.bloque = true; out.msg.push(["err", "C'est la valorisation : écris la valeur unitaire (vers 100 €, ex. 97,84)."]); }
       else if (v > 200) out.msg.push(["warn", "Plus de 200 € la part : c'est bien la valeur d'UNE part ?"]);
       else if (v < 30) out.msg.push(["warn", "Moins de 30 € la part : faute de frappe ?"]);
     }
@@ -9395,7 +9395,7 @@ function analysePA() {
     if (millierDouteux(lt)) { out.bloque = true; out.msg.push(["err", "« " + lt + " » : écris les milliers sans point (ex. 15 513,90)."]); }
     else if (!(m > 0)) { out.bloque = true; out.msg.push(["err", "Total de ta ligne illisible (ex. 15 513,90)."]); }
     else {
-      if (v !== null && out.total && Math.abs(m / out.total - 1) > .03) out.msg.push(["warn", "Ta ligne (" + eur(m) + ") est loin du calcul part × parts (" + eur(out.total) + ") : c'est bien le total affiché par ta banque ?"]);
+      if (v !== null && out.total && Math.abs(m / out.total - 1) > .03) out.msg.push(["warn", "La valorisation (" + eur(m) + ") est loin du calcul val. unit. × quantité (" + eur(out.total) + ") : c'est bien le total affiché par ta banque ?"]);
       else if (v === null && E.valeur && Math.abs(m / E.valeur - 1) > .3) out.msg.push(["warn", "Plus de 30 % d'écart avec ta dernière valeur (" + eur(E.valeur) + ") : faute de frappe ?"]);
       if (v === null) { out.v = pt > 0 ? m / pt : m; out.ligneSeule = true; out.parts = pt > 0 ? pt : null; }
       out.total = Math.round(m * 100) / 100; out.corrige = true;

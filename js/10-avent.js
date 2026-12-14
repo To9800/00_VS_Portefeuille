@@ -613,16 +613,17 @@ const JEUX_AVENT = {
 
   /* 🌌 (Théo, 05/12/2026) « Suis l'aurore », à la place du dessin libre (case du 18) : l'admin seul tant que VS_AVENT_NOUVEAU_18 ≠ « oui » (les joueurs gardent
      « Dessine ton aurore boréale »). Score = % de ressemblance (AURORE_MOTEUR, rejoué par le serveur). Pas de 5·3·2·1 : seul le meilleur % gagne +2 au roi (bonus). */
-  suisaurore: { nom: "Suis l'aurore", ico: "🌌", unite: "%", bonus: 2, pasMax: .05, fmt: v => (Math.round(v * 10) / 10).toFixed(1).replace(".", ",") + " %",
-    aide: "Une lueur glisse le long de l'aurore boréale. Pose ton doigt dessus et suis-la 20 secondes sans le lever : plus tu colles à elle, plus ton % de ressemblance monte. Très dur ! Seul le meilleur % gagne +2 points dans la course au roi de Noël.",
+  suisaurore: { nom: "Suis l'aurore", ico: "🌌", unite: "%", bonus: 2, pasLisse: true,   // 🌌 (14/12) pasLisse : la lueur ne saute plus (avPasLisse)
+    fmt: v => (Math.round(v * 10) / 10).toFixed(1).replace(".", ",") + " %",
+    aide: "Une lueur glisse le long de l'aurore boréale. Pose ton doigt sur la poignée, sous la lueur : ton rond est juste au-dessus. Garde la lueur dans ton rond 20 secondes sans lever le doigt : plus tu colles à elle, plus ton % de ressemblance monte. Très dur ! Seul le meilleur % gagne +2 points dans la course au roi de Noël.",
     preuveTrace(G) { return AURORE_MOTEUR.coder(G.s.pts); },
-    init(G) { const S = G.s; S.pts = []; S.doigt = null; S.som = 0; S.trail = []; },
+    init(G) { const S = G.s; S.pts = []; S.doigt = null; S.main = null; S.som = 0; S.trail = []; },
     maj(G, dt) { const S = G.s, M = AURORE_MOTEUR, tj = G.t - M.PREP;
       while (tj >= 0 && S.pts.length < M.N && tj >= S.pts.length / M.HZ) { const p = S.doigt ? [Math.round(S.doigt[0]), Math.round(S.doigt[1])] : null; S.som += M.note(p, S.pts.length); S.pts.push(p);
         if (p) { S.trail.push(p); if (S.trail.length > 16) S.trail.shift(); } else S.trail.length = 0; }
       G.score = S.pts.length ? Math.round(1000 * S.som / S.pts.length) / 10 : 0;
       if (S.pts.length >= M.N) { G.score = M.noter(S.pts); G.msg = "🌌 Ta trace ressemble à " + avFmt(G.J, G.score) + " à l'aurore."; G.finir(); } },
-    dessin(G, c) { const S = G.s, M = AURORE_MOTEUR, tj = Math.max(0, G.t - M.PREP), ht = G.enJeu ? tj : G.horloge * .5; avFond(G, c);
+    dessin(G, c) { const S = G.s, M = AURORE_MOTEUR, tj = Math.max(0, G.t - M.PREP), ht = G.enJeu || G.fin ? tj : G.horloge * .5; avFond(G, c);   // 🌌 (14/12) à la fin, l'aurore s'arrête avec la lueur (avant : elle repartait seule et la lueur n'était plus dessus)
       c.globalCompositeOperation = "lighter";   // le voile de l'aurore : des rayons verticaux qui suivent le ruban, puis le ruban lui-même
       for (let x = -6; x <= G.W + 6; x += reduit ? 16 : 8) { const y = M.ruban(x, ht), g = c.createLinearGradient(0, y - 70, 0, y + 14), a = .10 + .06 * Math.sin(x * .07 + G.horloge * 1.3);
         g.addColorStop(0, "rgba(140,90,255,0)"); g.addColorStop(.55, "rgba(90,255,180," + a.toFixed(3) + ")"); g.addColorStop(1, "rgba(60,255,160,0)"); c.fillStyle = g; c.fillRect(x - 5, y - 70, 10, 84); }
@@ -635,12 +636,15 @@ const JEUX_AVENT = {
       const h = c.createRadialGradient(L[0], L[1], 0, L[0], L[1], 30); h.addColorStop(0, "rgba(255,250,210,.95)"); h.addColorStop(.35, "rgba(255,226,120,.55)"); h.addColorStop(1, "rgba(255,200,80,0)");
       c.fillStyle = h; c.beginPath(); c.arc(L[0], L[1], 30, 0, 7); c.fill();
       c.strokeStyle = "rgba(255,240,180,.9)"; c.lineWidth = 2; c.beginPath(); c.arc(L[0], L[1], 24 * (pr ? pul : 1), 0, 7); c.stroke();
-      if (S.trail.length > 1) { c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = 3; c.beginPath(); S.trail.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); }
-      if (S.doigt && !pr) { const d = Math.hypot(S.doigt[0] - L[0], S.doigt[1] - L[1]), ok = d < M.SIG, moy = d < 2.2 * M.SIG;   // le retour : vert collé, jaune proche, rouge loin
-        c.strokeStyle = ok ? "#5BFFB0" : moy ? "#FFD25A" : "#FF6B7A"; c.lineWidth = 3; c.beginPath(); c.arc(S.doigt[0], S.doigt[1], 32, 0, 7); c.stroke(); }
-      if (pr) { avTexte(c, "Pose ton doigt sur la lueur", 160, 270, 17); avTexte(c, String(Math.ceil(M.PREP - G.t)), 160, 304, 30, "#FFE58A"); }
+      S.vu = L; S.vuPoignee = null;   // ce qui est dessiné (lu par les tests)
+      if (S.trail.length > 1 || (S.trail.length && S.doigt)) { c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = 3; c.beginPath(); S.trail.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); if (S.doigt) c.lineTo(S.doigt[0], S.doigt[1]); c.stroke(); }   // 🌌 (14/12) le sillage finit au rond (avant : il avançait par bonds de 0,05 s)
+      if (S.doigt) { const d = Math.hypot(S.doigt[0] - L[0], S.doigt[1] - L[1]), ok = d < M.SIG, moy = d < 2.2 * M.SIG, col = pr ? "rgba(255,255,255,.85)" : ok ? "#5BFFB0" : moy ? "#FFD25A" : "#FF6B7A";   // le retour : vert collé, jaune proche, rouge loin (blanc au compte à rebours)
+        c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); c.arc(S.doigt[0], S.doigt[1], 32, 0, 7); c.stroke();
+        if (S.main) avPoignee(c, S.doigt[0], S.doigt[1], 32, S.main[0], S.main[1], col); }   // 🌌 la poignée tenue : le doigt dessous, le rond au-dessus
+      else if (G.enJeu && !document.documentElement.classList.contains("ordi")) { S.vuPoignee = [L[0], L[1] + AV_POIGNEE]; avPoignee(c, L[0], L[1], 24, L[0], L[1] + AV_POIGNEE, "rgba(255,240,180,.95)", true, G.horloge); }   // 🌌 doigt levé : la poignée pend sous la lueur, on la reprend là
+      if (pr) { avTexte(c, document.documentElement.classList.contains("ordi") ? "Clique sur la lueur et garde le bouton appuyé" : "Pose ton doigt sur la poignée", 160, 290, 17); avTexte(c, String(Math.ceil(M.PREP - G.t)), 160, 324, 30, "#FFE58A"); }
       else if (G.enJeu) { const r = Math.max(0, M.DUREE - tj); c.fillStyle = "rgba(0,0,0,.45)"; avRond(c, 232, 8, 80, 28, 14); c.fill(); avTexte(c, "⏱ " + Math.ceil(r) + " s", 272, 22, 15); } },
-    toucher(G, x, y, t) { const S = G.s; S.doigt = t === "up" ? null : [avBorne(x, 0, AURORE_MOTEUR.W), avBorne(y, 0, AURORE_MOTEUR.H)]; } },
+    toucher(G, x, y, t, type) { const S = G.s; if (t === "up") { S.doigt = S.main = null; return; } const r = avRondPoignee(x, y, type); S.doigt = r.rond; S.main = r.main; } },   // 🌌 (14/12) au doigt, le rond est AV_POIGNEE au-dessus (la poignée)
 
   luge: { nom: "La descente en luge", ico: "🛝", parcours: true, unite: "m", aide: "Glisse le doigt à gauche et à droite pour éviter les sapins et les rochers. Va le plus loin possible !",
     init(G) { G.s.x = 160; G.s.c = 160; G.s.o = []; G.s.p = .6; G.s.d = 0; G.s.tr = []; },
@@ -820,6 +824,36 @@ function avPerdre(G, rate) {
 }
 /** un pas de jeu (dt en s) : le temps, l'invincibilité, puis le jeu ; aussi utilisé tel quel par les tests (pilotes automatiques) */
 function avPas(J, G, dt) { G.t += dt; if (G.inv > 0) G.inv = Math.max(0, G.inv - dt); if (G.rouge > 0) G.rouge = Math.max(0, G.rouge - dt); J.maj(G, dt); if (G.trace && J.fantX) avTracer(J, G); }
+/** 🌌⚡ (14/12/2026, Théo : « la boule saute de temps en temps ») LE PAS DE TEMPS LISSÉ des jeux où l'on suit une boule au doigt (J.pasLisse : Suis l'aurore,
+    Suis la faille). Avant, une image en retard (à-coup du téléphone, ramasse-miettes, Firefox qui répartit mal ses images) faisait avancer la boule d'un coup
+    jusqu'à 0,05 s, 3 fois plus loin qu'une image normale : elle « sautait ». Désormais une image n'avance le jeu que de 1,35 × la cadence habituelle
+    de l'appareil (au plus 0,05 s) ; le retard est rattrapé en douceur sur les images suivantes, et au-delà de 0,25 s il est oublié (pause, comme un
+    onglet caché). Le jeu ne va jamais plus vite que le vrai temps. H = { moy, dette } propre à la partie ; brut = le temps depuis l'image d'avant (s). */
+function avPasLisse(H, brut) {
+  if (!(brut > 0) || brut > .5) { H.dette = 0; return 0; }   // 1re image, ou pause (onglet caché, gros blocage) : rien à rattraper
+  H.moy += (Math.min(brut, 2 * H.moy) - H.moy) * .1;   // la cadence habituelle (un à-coup isolé la bouge à peine ; un téléphone à 30 i/s s'y règle en 1 s)
+  const plafond = Math.min(.05, 1.35 * H.moy), d = H.dette + brut, pas = Math.min(d, plafond);
+  H.dette = Math.min(.25, d - pas); return pas;
+}
+/** 🌌⚡ (14/12/2026, idée de Théo : « on ne voit rien sous le doigt ») la POIGNÉE : au doigt (pas à la souris), le rond qui compte est AV_POIGNEE points
+    au-dessus du doigt ; le doigt tient une poignée, la boule reste visible au-dessus. Ce décalage ne touche que le geste : la trace envoyée (le rond)
+    et le calcul du % sont les mêmes qu'avant. */
+const AV_POIGNEE = 54;
+/** le doigt (x, y, type de pointeur) → { rond, main } en points de jeu (320 × 400) ; le rond reste toujours dans le cadre */
+function avRondPoignee(x, y, type) { const D = type === "mouse" ? 0 : AV_POIGNEE, mx = avBorne(x, 0, 320), my = avBorne(y, -40, 440);
+  return { rond: [mx, avBorne(my - D, 0, 400)], main: D ? [mx, my] : null }; }
+/** la poignée dessinée : une tige fine depuis le bas du rond (vx, vy, rayon r) jusqu'à la prise (gx, gy), sous le doigt. col = sa couleur ; invite = elle
+    pend sous la boule en attendant le doigt (elle respire doucement) */
+function avPoignee(c, vx, vy, r, gx, gy, col, invite, h) {
+  const R = 13 * (invite && !reduit ? 1 + .1 * Math.sin((h || 0) * 5) : 1), y0 = vy + r + 2, y1 = gy - R - 1;
+  c.save(); c.lineCap = "round";
+  if (y1 > y0) { c.strokeStyle = "rgba(0,0,0,.35)"; c.lineWidth = 5; c.beginPath(); c.moveTo(gx, y0); c.lineTo(gx, y1); c.stroke();
+    c.strokeStyle = col; c.lineWidth = 2; c.globalAlpha = invite ? .8 : .9; c.beginPath(); c.moveTo(gx, y0); c.lineTo(gx, y1); c.stroke(); c.globalAlpha = 1; }
+  c.fillStyle = "rgba(8,12,30,.55)"; c.beginPath(); c.arc(gx, gy, R, 0, 7); c.fill();
+  c.strokeStyle = col; c.lineWidth = 2.5; c.beginPath(); c.arc(gx, gy, R, 0, 7); c.stroke();
+  c.lineWidth = 1.6; c.globalAlpha = .75; c.beginPath(); c.moveTo(gx - 5, gy - 3); c.lineTo(gx + 5, gy - 3); c.moveTo(gx - 5, gy + 1); c.lineTo(gx + 5, gy + 1); c.moveTo(gx - 3, gy + 5); c.lineTo(gx + 3, gy + 5); c.stroke();   // les stries de la prise
+  c.restore();
+}
 
 /* ---------- 👻 v21.64 (Théo, 02/12) · FANTÔMES de la luge et des cadeaux du traîneau (serveur V124) ----------
    Pendant une partie, la position de la luge ou de la hotte (x, arrondi au pixel, de 0 à 320) est notée 10 fois par seconde, les 3 PREMIÈRES MINUTES
@@ -934,6 +968,7 @@ function jeuAvent(zone, id) {
   const cv = zone.querySelector("canvas"), ctx = cv.getContext("2d"), voile = zone.querySelector(".avj-voile");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   let G = null, raf = 0, last = 0, vivant = true, appui = false;
+  const lisse = { moy: 1 / 60, dette: 0 };   // 🌌 le pas lissé (J.pasLisse)
   const doigts = new Set();   // ⛄ v21.71 : les doigts posés (jeux « un doigt à la fois »)
   const fmt = v => avFmt(J, v);
   const majRecord = () => { const r = recordsAvent()[id]; voile.querySelector(".avj-rec").textContent = (!J.libre && r !== undefined ? "🏅 Ton record : " + fmt(r) : "") + avGardeTexte(id, r, fmt); };
@@ -984,7 +1019,7 @@ function jeuAvent(zone, id) {
     // chasseur de failles 02/12 : un appareil qui rame ne fait plus jouer au ralenti : une grande image est découpée en pas de 0,05 s
     // qui rattrapent le temps réel jusqu'à 0,5 s (au-delà : pause, comme un changement d'onglet, pour ne jamais perdre de vie sur un blocage)
     // J.pasMax (s, un jeu à suivre des yeux : 🎅 Où est le cadeau ?) : une image en retard n'avance le jeu que de pasMax (ralenti d'un instant, jamais de saut)
-    const brut = last ? (ts - last) / 1000 : 0, dt = brut > .5 ? 0 : J.pasMax ? Math.min(brut, J.pasMax) : brut; last = ts;
+    const brut = last ? (ts - last) / 1000 : 0, dt = J.pasLisse ? avPasLisse(lisse, brut) : brut > .5 ? 0 : J.pasMax ? Math.min(brut, J.pasMax) : brut; last = ts;   // 🌌 J.pasLisse : avPasLisse (la boule ne saute plus)
     try {
       G.horloge += dt;
       if (G.enJeu && !G.fin) { let r = dt; while (r > 1e-9 && G.enJeu && !G.fin) { const p = Math.min(.05, r); avPas(J, G, p); r -= p; } }
@@ -997,7 +1032,7 @@ function jeuAvent(zone, id) {
     } catch (e) { vivant = false; console.error(e); }
   }
   const pos = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
-  const envoyer = (e, t) => { if (!G || !G.enJeu || G.fin || !J.toucher) return; const p = pos(e); try { J.toucher(G, p.x, p.y, t); } catch (er) { console.error(er); } };
+  const envoyer = (e, t) => { if (!G || !G.enJeu || G.fin || !J.toucher) return; const p = pos(e); try { J.toucher(G, p.x, p.y, t, e.pointerType); } catch (er) { console.error(er); } };   // 🌌 + le type de pointeur (la poignée : au doigt seulement)
   cv.addEventListener("pointerdown", e => { e.preventDefault();
     if (J.unDoigt) { const autre = doigts.size > 0; doigts.add(e.pointerId); if (autre) { try { cv.setPointerCapture(e.pointerId); } catch (er) { } return; } }   // ⛄ v21.71 : un autre doigt est déjà posé : ce doigt-ci ne compte pas
     appui = true; try { cv.setPointerCapture(e.pointerId); } catch (er) { /* rien */ } envoyer(e, "down"); });

@@ -1346,17 +1346,81 @@ document.addEventListener("change", async ev => {
   if (r && r.ok && r.mails) { c.checked = r.mails[c.dataset.mailAdm] !== false; toast(c.checked ? "✉️ Mails rallumés" : "🔕 Plus de mails de cette sorte"); }
   else { c.checked = !voulu; toast((r && r.message) || "Pas enregistré : réessaie."); }
 });
+/* 🩺 14/12/2026 (Théo : « lisible ») · Santé de l'appli : une phrase en haut, les soucis identiques regroupés (×12, dernier le 14/12 à 21 h 03, appareils),
+   « ✅ Traité » par souci (il disparaît, gardé au serveur) et « 🧹 Vider » (avec confirmation). Heures lisibles même si le serveur renvoie encore « Sat Dec 30 1899 … ». */
+const SANTE_ICO = { erreur: "🔴", lent: "🐢", demarrage: "⏳", refus: "🚫" }, SANTE_LIB = { erreur: "erreur", lent: "lenteur", demarrage: "ouverture lente", refus: "score refusé" };
+const SANTE_PLUR = { erreur: "erreurs", lent: "lenteurs", demarrage: "ouvertures lentes", refus: "scores refusés" };
+let SANTE_REP = null, SANTE_GROUPES = [];
+/** « 17:16 » à partir de ce que le serveur a pu renvoyer (« 17:16 », « '9:05 », « Sat Dec 30 1899 17:16:00 GMT+0009 … ») ; "" si rien de lisible */
+function santeHeure(h) { const m = /\b(\d{1,2}):(\d{2})\b/.exec(String(h == null ? "" : h)); return m ? ("0" + m[1]).slice(-2) + ":" + m[2] : ""; }
+/** « le 14/12 à 21 h 03 » (heure de Paris, celle du classeur) */
+function santeQuand(jour, heure) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(jour || "")), h = santeHeure(heure);
+  return (m ? "le " + m[3] + "/" + m[2] : "") + (h ? (m ? " à " : "à ") + h.replace(/^0(\d)/, "$1").replace(":", " h ") : "");
+}
+/** les soucis pas encore traités, regroupés quand type, écran et détail sont les mêmes (tous joueurs, tous jours), le plus récent d'abord */
+function santeGrouper(soucis) {
+  const g = {}, cle = s => s.type + "\u0001" + s.ecran + "\u0001" + s.detail;
+  (soucis || []).filter(s => s && !s.traite).forEach(s => {
+    const k = cle(s), q = String(s.jour || "") + " " + santeHeure(s.heure), x = g[k] = g[k] || { type: s.type, ecran: s.ecran, detail: s.detail, fois: 0, dernier: null, premier: null, app: {} };
+    x.fois += Number(s.fois) || 1;
+    if (!x.dernier || q > x.dernier.q) x.dernier = { q: q, jour: s.jour, heure: s.heure };
+    if (!x.premier || q < x.premier.q) x.premier = { q: q, jour: s.jour, heure: s.heure };
+    const a = x.app[s.nom]; if (!a || q > a.q) x.app[s.nom] = { q: q, appareil: s.appareil, version: s.version };
+  });
+  return Object.keys(g).map(k => g[k]).sort((a, b) => a.dernier.q < b.dernier.q ? 1 : a.dernier.q > b.dernier.q ? -1 : 0);
+}
+/** la phrase du haut : « ✅ Tout va bien » ou « ⚠️ 2 soucis à regarder : … » */
+function santePhrase(gr) {
+  if (!gr.length) return '<p class="sante-phrase ok">✅ <b>Tout va bien</b> : aucune erreur, lenteur ni score refusé à regarder.</p>';
+  const chez = x => Object.keys(x.app).join(", ");
+  const corps = gr.length <= 3 ? gr.map(x => esc(SANTE_LIB[x.type] || x.type) + " sur « " + esc(x.ecran || "?") + " » chez " + esc(chez(x))).join(" ; ")
+    : Object.entries(gr.reduce((t, x) => { t[x.type] = (t[x.type] || 0) + 1; return t; }, {})).sort((a, b) => b[1] - a[1]).map(([t, n]) => n + " " + esc(n > 1 ? SANTE_PLUR[t] || t : SANTE_LIB[t] || t)).join(", ") + " ; le plus récent " + esc(santeQuand(gr[0].dernier.jour, gr[0].dernier.heure));
+  const grave = gr.some(x => x.type === "erreur" || x.type === "refus");
+  return '<p class="sante-phrase ' + (grave ? "rouge" : "att") + '">' + (grave ? "⚠️" : "🐢") + " <b>" + gr.length + " souci" + (gr.length > 1 ? "s" : "") + " à regarder</b> : " + corps + ".</p>";
+}
+function santeCarte(x, i) {
+  const noms = Object.keys(x.app), depuis = x.premier.q !== x.dernier.q && x.premier.jour !== x.dernier.jour ? " · depuis " + santeQuand(x.premier.jour, "") : "";
+  return '<div class="sante sante-gr' + (x.type === "erreur" || x.type === "refus" ? " rouge" : " attente") + '" data-souci="' + i + '"><span class="sante-ico" aria-hidden="true">' + (SANTE_ICO[x.type] || "•") + "</span>" +
+    "<p><b>" + esc((SANTE_LIB[x.type] || x.type).replace(/^./, c => c.toUpperCase())) + " · " + esc(x.ecran || "?") + "</b>" + (x.fois > 1 ? ' <span class="sante-fois">×' + x.fois + "</span>" : "") +
+    '<span class="sante-detail">' + esc(x.detail) + "</span>" +
+    "<small>" + esc((x.fois > 1 ? "dernier " : "") + santeQuand(x.dernier.jour, x.dernier.heure) + depuis) + "</small>" +
+    noms.map(n => { const a = x.app[n]; return '<small class="sante-app">📱 <b>' + esc(n) + "</b> · " + esc(a.appareil || "appareil inconnu") + (a.version ? " · v" + esc(a.version) : "") + "</small>"; }).join("") +
+    '</p><button type="button" class="sante-btn" data-sante-traite="' + i + '" aria-label="Marquer comme traité : ' + esc(SANTE_LIB[x.type] || x.type) + " sur " + esc(x.ecran) + '">✅ Traité</button></div>';
+}
+function rendreSante(rep) {
+  SANTE_REP = rep; SANTE_GROUPES = santeGrouper(rep.soucis);
+  const autres = blocSignalements(rep.signalements) + blocMailsAdmin(rep.mails) + blocVitesse(rep.vitesse);   // 🐞 signalements des joueurs et ✉️ mes mails (serveur V178), ⏱️ vitesse du serveur (V133)
+  const nLignes = (rep.soucis || []).length;
+  $("#liaison-res").innerHTML = santePhrase(SANTE_GROUPES) +
+    SANTE_GROUPES.map(santeCarte).join("") +
+    (nLignes && rep.lu ? '<p class="sante-vider"><button type="button" class="sante-btn" id="sante-vider">🧹 Vider</button><small>efface du journal tout ce qui est déjà là' + (nLignes > SANTE_GROUPES.length ? ", traités compris" : "") + "</small></p>" : "") +
+    autres;
+}
 surClicAdmin("#liaison-mouchard", async () => {
   const b = $("#liaison-mouchard"); b.disabled = true; $("#liaison-res").innerHTML = '<p class="info">⏳ Lecture…</p>';
   const rep = await posterAdmin({ action: "mouchard" }); b.disabled = false;
   if (!rep.ok || !rep.soucis) { $("#liaison-res").innerHTML = '<p class="info">' + esc(rep.message || "Lecture impossible.") + "</p>"; return; }
-  const vit = blocSignalements(rep.signalements) + blocMailsAdmin(rep.mails) + blocVitesse(rep.vitesse);   // 🐞 signalements des joueurs et ✉️ mes mails (serveur V178), puis ⏱️ vitesse du serveur (V133)
-  if (!rep.soucis.length) { $("#liaison-res").innerHTML = vit + '<p class="info sante-titre">✅ Rien à signaler : aucune erreur, lenteur ni score refusé chez personne.</p>'; return; }
-  const ICO = { erreur: "🔴", lent: "🐢", demarrage: "⏳", refus: "🚫" }, LIB = { erreur: "erreur", lent: "lenteur", demarrage: "ouverture lente", refus: "score refusé" };   // 🔁 v21.81 : + score de jeu refusé par le serveur (raison, essais de jeton)
-  const jj = s => { const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3] + "/" + m[2] : s; };
-  $("#liaison-res").innerHTML = vit + '<p class="info sante-titre">🩺 ' + rep.soucis.length + " souci" + (rep.soucis.length > 1 ? "s" : "") + " repéré" + (rep.soucis.length > 1 ? "s" : "") + " (les plus récents d'abord)</p>" +
-    rep.soucis.map(s => '<div class="sante' + (s.type === "erreur" || s.type === "refus" ? " rouge" : " attente") + '"><span class="sante-ico" aria-hidden="true">' + (ICO[s.type] || "•") + "</span><p><b>" + esc(s.nom) + "</b> · " + esc(LIB[s.type] || s.type) + " · " + esc(s.ecran) +
-      (s.fois > 1 ? " · ×" + s.fois : "") + "<br>" + esc(s.detail) + '<br><small>' + esc(jj(s.jour) + " " + s.heure + " · v" + s.version + " · " + s.appareil) + "</small></p></div>").join("");
+  rendreSante(rep);
+});
+surClicAdmin("[data-sante-traite]", async e => {
+  const bt = e.target.closest("[data-sante-traite]"), x = SANTE_GROUPES[+bt.dataset.santeTraite]; if (!x || bt.disabled) return;
+  bt.disabled = true; bt.textContent = "⏳";
+  const rep = await posterAdmin({ action: "mouchard", op: "traite", type: x.type, ecran: x.ecran, detail: x.detail });
+  if (!rep.ok || !rep.soucis) { bt.disabled = false; bt.textContent = "✅ Traité"; toast(rep.message || "Pas enregistré : réessaie."); return; }
+  rendreSante(rep);
+  toast(rep.fait && rep.fait.traites ? "✅ Rangé : il ne s'affiche plus (gardé au serveur)" : "Le serveur n'a rien rangé : il n'est peut-être pas encore à jour.");
+});
+surClicAdmin(".sante-detail", e => { e.target.closest(".sante-detail").classList.toggle("ouvert"); });   // un long détail tient sur 3 lignes ; toucher = tout lire
+surClicAdmin("#sante-vider", async () => {
+  const rep0 = SANTE_REP; if (!rep0 || !rep0.lu) return;
+  const n = (rep0.soucis || []).length;
+  if (!confirm("🧹 Vider la Santé de l'appli ?\n\nLes " + n + " ligne" + (n > 1 ? "s" : "") + " déjà dans le journal (traitées ou non) seront effacées pour de bon. Un souci qui arrive après restera.")) return;
+  const bt = $("#sante-vider"); if (bt) { bt.disabled = true; bt.textContent = "⏳"; }
+  const rep = await posterAdmin({ action: "mouchard", op: "vider", lu: rep0.lu });
+  if (!rep.ok || !rep.soucis) { if (bt) { bt.disabled = false; bt.textContent = "🧹 Vider"; } toast(rep.message || "Pas vidé : réessaie."); return; }
+  rendreSante(rep);
+  toast(rep.fait && rep.fait.effaces ? "🧹 " + rep.fait.effaces + " ligne" + (rep.fait.effaces > 1 ? "s" : "") + " effacée" + (rep.fait.effaces > 1 ? "s" : "") : "Rien à effacer.");
 });
 surClicAdmin("#liaison-import", async () => { const rep = await actionLiaison("importer"); if (rep.ok) { await charger(true); majLiaison(); } });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !(window.Ordi && Ordi.actif())) { $("#saisie").hidden = true;   // v21.34 · ordinateur : js/ordi.js ferme seulement la fenêtre du dessus (avant : les trois d'un coup)

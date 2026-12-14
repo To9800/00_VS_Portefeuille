@@ -5334,6 +5334,8 @@ textarea.sig-mot { resize: vertical; min-height: 64px; font: 400 15px/1.35 var(-
 /* ✉️ Admin › Santé › Mes mails (10/12/2026) */
 .mails-adm { display: block; margin: 8px 0 14px; width: 100%; max-width: 560px; }   /* v23.42 (Théo, 14/12 : « plus lisible ») : une ligne par mail, l'interrupteur à droite */
 .mails-adm > .sante-titre { display: block; margin: 0 0 6px; }
+.liaison-res div.mails-adm { display: block; padding: 6px 0; justify-content: initial; }   /* v23.43 : la règle « .liaison-res div » (flex en ligne) prenait le dessus */
+.liaison-res .mails-l b { font-family: var(--f-text); }
 .mails-l { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; margin: 0 0 6px; border: 1px solid var(--line, rgba(255,255,255,.12)); border-radius: 12px; background: var(--panel-2, transparent); cursor: pointer; }
 .mails-l > span:first-child { font-size: 18px; text-align: center; }
 .mails-l b { display: block; font: 700 14px/1.3 var(--f-text); }

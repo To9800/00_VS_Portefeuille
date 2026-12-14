@@ -82,7 +82,7 @@ function htmlAwards() {
   const tete = '<div><h3 class="s-h3">🏆 Les Versus Awards <small>' + AW.annee + "</small></h3></div>";
   if (ph === "res") return tete + '<div class="c-action aw-carte"><p>' + (awComplet() && awAuj() <= AW.ferme ? "🏁 " + awNbJoueurs() + " ont voté : le vote est fermé. " : "Le vote est clos. ") + "Les plus belles cartes 2D et 3D et le grand jeu de l'année : voici les résultats.</p>" +
     '<button class="btn acc" type="button" data-aw-res>📊 Voir les résultats</button></div>';
-  return tete + '<div class="c-action aw-carte"><p>Vote pour <b>la plus belle carte 2D</b>, <b>la plus belle carte 3D</b> et ton <b>top 3 des grands jeux de l\'année</b>. 3 minutes, anonyme, jusqu\'au 31 décembre. Résultats le 1<sup>er</sup> janvier, ou dès que tout le monde a voté.</p>' + (awCompte() ? '<p class="ph-compte">🗳️ <b>' + awCompte() + "</b></p>" : "") +
+  return tete + '<div class="c-action aw-carte"><p>Vote pour <b>la plus belle carte 2D</b>, <b>la plus belle carte 3D</b> et ton <b>top 3 des grands jeux de l\'année</b>. 3 minutes, anonyme, jusqu\'au 31 décembre. Résultats le 1<sup>er</sup> janvier, ou dès que tout le monde a voté.</p>' + ((awCompte() ? '<p class="ph-compte">🗳️ <b>' + awCompte() + "</b></p>" : "") + (typeof phManque === "function" && AWS.srv ? phManque(AWS.srv.manquent, "Pas encore voté") : "")) +
     '<button class="btn acc" type="button" data-aw-ouvrir>' + (awAVote() ? "✓ Revoir ou changer mon vote" : "🏆 Voter") + "</button></div>";
 }
 let AW_ESSAIS = 0, AW_ESSAIS_RES = 0;
@@ -169,7 +169,7 @@ function awHtmlIntro() {
     '<li><span aria-hidden="true">🎮</span><b>Le grand jeu de l\'année</b><small>ton top 3 parmi les 11 grands jeux du mois</small></li>' +
     '<li><span aria-hidden="true">💬</span><b>Un mot, si tu veux</b><small>ce que tu as préféré en ' + AW.annee + "</small></li></ol>" +
     '<p class="info">🤫 Anonyme : personne ne voit ton vote, seulement les totaux en %. ' + (AWV.apercu ? "Aperçu admin : rien n'est envoyé." : "Tu peux revoter jusqu'au 31 décembre (le dernier vote compte). Résultats le 1<sup>er</sup> janvier dans 🎮 Jeux › 📊 Stats, ou dès que " + awNbJoueurs() + " ont voté (le vote se ferme alors).") +
-"</p>" + (!AWV.apercu && awCompte() ? '<p class="ph-compte">🗳️ <b>' + awCompte() + "</b></p>" : "") +
+"</p>" + (!AWV.apercu && awCompte() ? '<p class="ph-compte">🗳️ <b>' + awCompte() + "</b></p>" + (typeof phManque === "function" && AWS.srv ? phManque(AWS.srv.manquent, "Pas encore voté") : "") : "") +
     (fait ? '<p class="aw-ok">✓ Tu as voté' + (fait.d2 && fait.d2.length ? " · carte 2D : <b>" + esc(awNomCarte(fait.d2[fait.d2.length - 1][2])) + "</b>" : "") + (fait.d3 && fait.d3.length ? " · carte 3D : <b>" + esc(awNomCarte(fait.d3[fait.d3.length - 1][2])) + "</b>" : "") + "</p>" : "") +
     (clos ? '<p class="info">Le vote est clos.</p>' + (S && S.res ? '<button class="btn acc aw-go" type="button" data-aw="res" data-aw-focus>📊 Voir les résultats</button>' : "") : '<button class="btn acc aw-go" type="button" data-aw="go" data-aw-focus>' + (fait ? "Revoter" : "C'est parti") + " ▸</button>") +
     '<button class="btn aw-gal" type="button" data-aw="galerie">🎬 La galerie des cartes</button>' +

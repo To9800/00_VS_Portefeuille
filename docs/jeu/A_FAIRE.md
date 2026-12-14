@@ -9,6 +9,7 @@ Ce n'est pas le fichier d'idées (`IDEES_JEU.md` = idées non validées).
 - Ne pas se limiter aux priorités : faire **tout ce fichier**, phase par phase (ordre de la tâche programmée : Clément et jeux datés → fluidité → relecture → équilibre et jeux sans fin → écrans compacts et retouches → Artema → grand rangement), chaque lot fini, testé, relu, publié, captures envoyées, puis le suivant.
 - Les « propositions à faire » (puzzle, incursions, variantes) se rédigent et se présentent à Théo ; une idée vraiment nouvelle attend toujours son OK.
 - Qualité avant vitesse : « il faut que ça rende super bien ».
+- **Délai (Théo, 14/12 à 13 h)** : 4 jours, du 14/12 au soir au 18/12, pour TOUTE la feuille de route du Versus (ce fichier + la tâche programmée) : petit à petit, en parallélisant ce qui touche des fichiers différents, bien organisé, une mise en ligne par bloc fini avec captures, pour que Théo puisse faire ses retours au fil de l'eau. Rennes (17/12) et aurore (18/12) d'abord.
 
 ## 💸 Minutes GitHub presque épuisées : UNE seule mise en ligne du serveur (Théo, 14/12/2026)
 « Mes minutes GitHub sont presque au bout (1 802 / 2 000, remise à zéro le 1er janvier) : fais toutes les mises à jour prévues avant de tout mettre en ligne d'un coup, comme ça il n'y a qu'un seul contrôle. »

@@ -293,6 +293,9 @@ const zoneEnBas = p => p.evaluate(() => { const z = document.querySelector(".ph-
       await p.waitForFunction(() => document.querySelectorAll(".ph-son:not([hidden]) img[src]").length === 4, null, { timeout: 6000 }).catch(() => { });
       ok((await p.$$(".ph-son:not([hidden]) img[src]")).length === 4, "les 4 vignettes sont chargées");
       await p.click(".ph-son:not([hidden]) .ph-voir"); await p.waitForTimeout(250); ok(await p.isVisible(".ph-grand img"), "une vignette s'ouvre en grand"); await p.click(".ph-grand-x");
+      { const l = await p.$eval(".ph-cp-voir", e => ({ h: e.getBoundingClientRect().height, t: e.textContent })); await p.click(".ph-cp-voir"); await p.waitForTimeout(400);
+        const gr = await p.isVisible(".ph-grand img"); const alt = gr ? await p.$eval(".ph-grand img", e => e.alt) : ""; if (gr) await p.click(".ph-grand-x");
+        ok(l.h < 48 && /La carte postale du mois/.test(l.t) && gr && /Kévin/.test(alt), "📸 « La carte postale du mois · la voir › » sur une ligne ; un toucher l'ouvre en grand (photo de Kévin)", { l, alt }); }
       await p.$eval(".ph-chacun", e => e.scrollIntoView({ block: "center" })); await cap(p, "ph-12-chacun-" + th);
       ok(!(await deborde(p)).length, "rien ne déborde (vote de chacun, " + th + ")", await deborde(p)); ok(!err.length, "0 erreur JS", err); await ctx.close(); }
     // la vitrine et le lien des stats

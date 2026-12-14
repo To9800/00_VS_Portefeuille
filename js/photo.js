@@ -109,6 +109,32 @@ function phHors(P, c) { if (!P.avent || !Array.isArray(c.horsJeu) || !c.horsJeu.
   const jour = typeof aventJour === "function" && aventJour() === P.avent;
   return '<p class="ph-manque">' + (jour ? "🎄 Pas encore ouvert la case : <b>" : "🚪 Case pas ouverte le jour même, hors concours : <b>") + c.horsJeu.map(esc).join(", ") + "</b></p>"; }
 function phNbJoueurs() { try { return typeof D !== "undefined" && D && Array.isArray(D.personnes) ? D.personnes.length : 0; } catch (e) { return 0; } }
+/* 🗳️ 14/12/2026 (Théo : « voir où les gens ont voté… il faut que l'interface soit bien faite ») : APRÈS le résultat seulement (le serveur n'envoie
+   P.qui = { votant: [auteur de sa 1re, 2e…] } et P.finaleQui = { votant: auteur choisi } qu'en phase résultat).
+   1. sous chaque photo : d'où viennent ses points (« Kévin 5 · Clément 3… ») ; 2. « Le vote de chacun » : toucher un nom → son top 4 en vignettes. */
+let PH_QUI_SEL = "";
+function phDeQui(P, nom) {
+  const Q = P.qui; if (!Q || typeof Q !== "object") return "";
+  const l = []; Object.keys(Q).forEach(v => (Q[v] || []).forEach((a, k) => { if (a === nom && P.points[k]) l.push({ v, p: P.points[k] }); }));
+  if (!l.length) return '<small class="ph-dequi">aucun point reçu</small>';
+  l.sort((a, b) => b.p - a.p || a.v.localeCompare(b.v));
+  return '<small class="ph-dequi">' + l.map(x => '<span class="ph-pq">' + esc(x.v) + " <b>" + x.p + "</b></span>").join("") + "</small>";
+}
+function htmlPhChacun(P, R) {
+  const Q = P.qui; if (!Q || typeof Q !== "object") return "";
+  const tok = {}; R.forEach(x => { tok[x.nom] = x.tok; });
+  const V = R.map(x => x.nom).filter(n => Array.isArray(Q[n])).concat(Object.keys(Q).filter(n => Array.isArray(Q[n]) && !(n in tok)));
+  if (!V.length) return "";
+  if (V.indexOf(PH_QUI_SEL) < 0) PH_QUI_SEL = V[0];
+  const MED = ["🥇", "🥈", "🥉", "4e"], FQ = P.finaleQui || null, sans = R.filter(x => !Array.isArray(Q[x.nom])).map(x => x.nom);
+  return '<section class="ph-chacun" aria-label="Le vote de chacun"><p class="ph-chacun-t"><b>🗳️ Le vote de chacun</b> <small>touche un nom</small></p>' +
+    '<div class="ph-noms" role="group">' + V.map(n => '<button type="button" class="ph-nom" data-ph-qui="' + esc(n) + '" aria-pressed="' + (n === PH_QUI_SEL) + '">' + esc(n) + "</button>").join("") + "</div>" +
+    V.map(n => '<div class="ph-son" data-ph-son="' + esc(n) + '"' + (n === PH_QUI_SEL ? "" : " hidden") + '><ol class="ph-son-l">' +
+      Q[n].map((a, k) => a && tok[a] ? '<li><button type="button" class="ph-voir" data-ph-grand aria-label="Voir en grand la photo de ' + esc(a) + '"><span class="ph-cadre"><img data-ph-tok="' + esc(tok[a]) + '" alt="La photo de ' + esc(a) + '"></span></button>' +
+        '<span><i>' + (MED[k] || k + 1 + "e") + "</i> " + esc(a) + "<small>" + (P.points[k] || 0) + " pt" + ((P.points[k] || 0) > 1 ? "s" : "") + "</small></span></li>" : "").join("") + "</ol>" +
+      (FQ && FQ[n] ? '<p class="ph-quand">⚖️ En finale, ' + esc(n) + " a choisi la photo de <b>" + esc(FQ[n]) + "</b>.</p>" : "") + "</div>").join("") +
+    (sans.length ? '<p class="ph-quand">Pas de vote : ' + sans.map(esc).join(", ") + ".</p>" : "") + "</section>";
+}
 function photoRendre(zone, P, provisoire) {
   if (!P) { zone.innerHTML = '<p class="ph-att">📴 Le concours photo n\'a pas pu se charger.' + (PHOTO_ERR ? " " + esc(PHOTO_ERR) : "") + '</p><p class="ph-quand"><button class="btn ghost" type="button" data-ph-reessayer>🔁 Réessayer</button></p>' + htmlPhotoEssai(); return; }
   const c = P.compte || { photos: P.nb || 0, votes: 0, sur: 5 }, regle = '<p class="ph-regle">Chacun classe les photos des autres (' + P.points.join(" · ") + " pts de vote) · le plus de pts gagne, s'il a voté · ⚖️ égalité : finale · 🏆 +" + P.bonus + " points" + phOuCompte(P) + ".</p>";   // 13/12/2026 (Théo) : plus court
@@ -126,7 +152,7 @@ function photoRendre(zone, P, provisoire) {
     if (PHOTO_VOTE.id !== P.id) { PHOTO_VOTE.id = P.id; PHOTO_VOTE.l = (P.monVote || []).slice(); }
     const autres = (P.photos || []).filter(x => !x.mienne), attendu = Math.min(P.points.length, autres.length), complet = c.photos >= c.sur;
     h = '<p class="ph-banniere">' + (complet ? "📸 Les " + c.sur + " photos sont là : à toi de voter !" : "📸 Le vote est ouvert (" + photoCompteTxt({ n: c.photos, sur: c.sur }, "photo") + ")") + "</p>" +
-      theme + (P.peut ? '<p class="ph-t">Touche les photos des autres dans l\'ordre de tes préférences : ta 1re, puis ta 2e… (' + attendu + " à classer). Retouche une photo pour la retirer. Le vote est anonyme : personne ne sait qui a pris quoi avant le résultat.</p>" : '<p class="ph-t">' + pasLa + "voter.</p>") +
+      theme + (P.peut ? '<p class="ph-t">Touche les photos des autres dans l\'ordre de tes préférences : ta 1re, puis ta 2e… (' + attendu + " à classer). Retouche une photo pour la retirer. Personne ne sait qui a pris quoi avant le résultat ; ensuite, chacun voit le classement de tous.</p>" : '<p class="ph-t">' + pasLa + "voter.</p>") +
       '<div class="ph-grille">' + (P.photos || []).map(x => { const r = PHOTO_VOTE.l.indexOf(x.tok);
         return '<div class="ph-itz"><button type="button" class="ph-it' + (x.mienne ? " mienne" : "") + (r >= 0 ? " choisie" : "") + '" ' + (x.mienne || !P.peut ? "disabled " : "") + 'data-ph-classer="' + esc(x.tok) + '" aria-label="' + (x.mienne ? "Ta photo (on ne vote pas pour soi)" : r >= 0 ? "Classée " + (r + 1) + "e" : "Photo à classer") + '">' +
           '<span class="ph-cadre"><img data-ph-tok="' + esc(x.tok) + '" alt=""></span>' + (x.mienne ? '<i class="ph-badge moi">ta photo</i>' : r >= 0 ? '<i class="ph-badge">' + (r + 1) + "</i>" : "") + "</button>" + PH_LOUPE + "</div>"; }).join("") + "</div>" +
@@ -137,7 +163,7 @@ function photoRendre(zone, P, provisoire) {
     const F = P.finale || { photos: [], compte: { n: 0, sur: 0 } }, nf = F.photos.length;
     if (PHOTO_VOTE.id !== P.id + "/f") { PHOTO_VOTE.id = P.id + "/f"; PHOTO_VOTE.l = F.monChoix ? [F.monChoix] : []; }
     h = '<p class="ph-banniere ph-finale">' + (F.enFinale ? "⚖️ Égalité ! Ta photo est en finale : les autres départagent" : "⚖️ Égalité ! Finale entre " + nf + " photos : à toi de départager") + "</p>" +
-      '<p class="ph-t">' + (F.peut ? "Touche ta photo préférée parmi les " + nf + " à égalité, puis valide : une seule voix (tu peux changer d'avis jusqu'à la fin). Toujours anonyme." : F.enFinale ? "Les auteurs des photos en finale ne votent pas : on attend le choix des autres. Toujours anonyme." : pasLa + "voter.") + "</p>" +
+      '<p class="ph-t">' + (F.peut ? "Touche ta photo préférée parmi les " + nf + " à égalité, puis valide : une seule voix (tu peux changer d'avis jusqu'à la fin). Aucun nom avant le résultat." : F.enFinale ? "Les auteurs des photos en finale ne votent pas : on attend le choix des autres. Toujours anonyme." : pasLa + "voter.") + "</p>" +
       '<div class="ph-grille">' + F.photos.map(x => { const on = PHOTO_VOTE.l[0] === x.tok;
         return '<div class="ph-itz"><button type="button" class="ph-it' + (x.mienne ? " mienne" : "") + (on ? " choisie" : "") + '" ' + (F.peut && !x.mienne ? "" : "disabled ") + 'data-ph-finale="' + esc(x.tok) + '" aria-pressed="' + on + '" aria-label="' + (x.mienne ? "Ta photo, en finale" : on ? "Ta préférée" : "Photo de la finale") + '">' +
           '<span class="ph-cadre"><img data-ph-tok="' + esc(x.tok) + '" alt=""></span>' + (x.mienne ? '<i class="ph-badge moi">ta photo</i>' : on ? '<i class="ph-badge">❤️</i>' : "") + "</button>" + PH_LOUPE + "</div>"; }).join("") + "</div>" +
@@ -150,7 +176,7 @@ function photoRendre(zone, P, provisoire) {
     h = '<p class="ph-banniere">' + (G.length > 1 ? "🏆 Ex aequo ! " + esc(ou(G.map(x => x.nom))) + " gagnent le concours photo : +" + P.bonus + " points chacun" + roi + " !"
         : g ? "🏆 " + esc(g.nom) + " gagne le concours photo" + (FV ? " en finale" : "") + " : +" + P.bonus + " points" + roi + " !" : "🏆 Pas de gagnant : personne n'a voté.") + "</p>" +
       '<ol class="ph-res">' + R.map((x, k) => '<li class="' + (x.gagnant ? "or" : "") + '"><button type="button" class="ph-voir" data-ph-grand aria-label="Voir la photo de ' + esc(x.nom) + ' en grand"><span class="ph-cadre"><img data-ph-tok="' + esc(x.tok) + '" alt="La photo de ' + esc(x.nom) + '"></span><i class="ph-loupe" aria-hidden="true">⤢</i></button><span class="ph-rl"><b>' + (x.gagnant ? "🥇" : MED[k] || k + 1 + "e") + " " + esc(x.nom) + "</b><small>" + x.pts + " pt" + (x.pts > 1 ? "s" : "") +
-        (FV && x.nom in FV ? " · ⚖️ finale : " + FV[x.nom] + " voix" : "") + (x.vote ? "" : " · n'a pas voté : ne peut pas gagner") + "</small></span></li>").join("") + "</ol>" +
+        (FV && x.nom in FV ? " · ⚖️ finale : " + FV[x.nom] + " voix" : "") + (x.vote ? "" : " · n'a pas voté : ne peut pas gagner") + "</small>" + phDeQui(P, x.nom) + "</span></li>").join("") + "</ol>" + htmlPhChacun(P, R) +
       (G.length > 1 ? '<p class="ph-quand">⚖️ Toujours à égalité après la finale : ' + G.length + " gagnants. 📸 Leurs photos deviennent toutes cartes postales du mois : " + phOuCarte(P) + ".</p>"
         : g ? '<p class="ph-quand">📸 Sa photo devient la carte postale du mois : ' + phOuCarte(P) + ".</p>" : "");
   }
@@ -158,6 +184,8 @@ function photoRendre(zone, P, provisoire) {
 }
 async function photoClic(e, zone) {
   const b = e.target.closest("button"); if (!b || !zone.contains(b) || b.disabled) return;
+  if (b.dataset.phQui) { PH_QUI_SEL = b.dataset.phQui; zone.querySelectorAll("[data-ph-qui]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    zone.querySelectorAll("[data-ph-son]").forEach(x => { x.hidden = x.dataset.phSon !== PH_QUI_SEL; }); return; }
   if (b.dataset.phCarte !== undefined) { photoAllerCarte(); return; }
   if (b.dataset.phEssai !== undefined) { photoEssaiCommencer(); return; }   // 🧪 admin : l'essai, rien n'est envoyé
   if (b.dataset.phClasser) { const t = b.dataset.phClasser, i = PHOTO_VOTE.l.indexOf(t), P = PHOTO, n = Math.min(P.points.length, (P.photos || []).filter(x => !x.mienne).length);
@@ -341,7 +369,7 @@ function photoEssaiEcran(etape) {
   } else if (etape === "vote") {
     const n = E.ordre.length, L = [0, 1, -1, 2, 3];   // -1 : ta photo, au milieu des autres
     h = '<b>🧪 Le vote (exemple)</b><div class="ph-zone"><p class="ph-banniere">📸 Les 5 photos sont là : à toi de voter !</p>' +
-      '<p class="ph-t">Touche les photos des autres dans l\'ordre de tes préférences : ta 1re, puis ta 2e… (4 à classer). Retouche une photo pour la retirer. Le vote est anonyme : personne ne sait qui a pris quoi avant le résultat.</p>' +
+      '<p class="ph-t">Touche les photos des autres dans l\'ordre de tes préférences : ta 1re, puis ta 2e… (4 à classer). Retouche une photo pour la retirer. Personne ne sait qui a pris quoi avant le résultat ; ensuite, chacun voit le classement de tous.</p>' +
       '<div class="ph-grille">' + L.map(k => { if (k < 0) return '<button type="button" class="ph-it mienne" disabled aria-label="Ta photo (on ne vote pas pour soi)">' + img(E.moi) + '<i class="ph-badge moi">ta photo</i></button>';
         const r = E.ordre.indexOf(k); return '<button type="button" class="ph-it' + (r >= 0 ? " choisie" : "") + '" data-phe-classer="' + k + '" aria-label="' + (r >= 0 ? "Classée " + (r + 1) + "e" : "Photo à classer") + '">' + img(E.ex[k]) + (r >= 0 ? '<i class="ph-badge">' + (r + 1) + "</i>" : "") + "</button>"; }).join("") + "</div>" +
       '<div class="btn-row"><button class="btn acc" type="button" data-phe-voter' + (n === 4 ? "" : " disabled") + ">🗳️ Valider mon vote</button></div>" +

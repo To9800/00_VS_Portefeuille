@@ -126,7 +126,7 @@ function htmlPhChacun(P, R) {
   const V = R.map(x => x.nom).filter(n => Array.isArray(Q[n])).concat(Object.keys(Q).filter(n => Array.isArray(Q[n]) && !(n in tok)));
   if (!V.length) return "";
   if (V.indexOf(PH_QUI_SEL) < 0) PH_QUI_SEL = V[0];
-  const MED = ["🥇", "🥈", "🥉", "4e"], FQ = P.finaleQui || null, sans = R.filter(x => !Array.isArray(Q[x.nom])).map(x => x.nom);
+  const MED = ["🥇", "🥈", "🥉", "4."], FQ = P.finaleQui || null, sans = R.filter(x => !Array.isArray(Q[x.nom])).map(x => x.nom);
   return '<section class="ph-chacun" aria-label="Le vote de chacun"><p class="ph-chacun-t"><b>🗳️ Le vote de chacun</b> <small>touche un nom</small></p>' +
     '<div class="ph-noms" role="group">' + V.map(n => '<button type="button" class="ph-nom" data-ph-qui="' + esc(n) + '" aria-pressed="' + (n === PH_QUI_SEL) + '">' + esc(n) + "</button>").join("") + "</div>" +
     V.map(n => '<div class="ph-son" data-ph-son="' + esc(n) + '"' + (n === PH_QUI_SEL ? "" : " hidden") + '><ol class="ph-son-l">' +

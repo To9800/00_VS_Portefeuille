@@ -45,6 +45,14 @@ Un check-up **complet et global**, pas seulement la liste ci-dessous : l'appli d
 - 🧭 **Course d'orientation 3D de décembre : saccades graves** (Théo, 12/12 : « un vrai enfer », sur tablette ; Clément pareil). Mouchard v23.16 : 28 images/s, 7 % de saccades, 3 gels en 20 s (Android 10, Chrome, 4 Go, 1317×823 @1.8). Chercher la cause (Santé de l'appli + profil sur appareil modeste) et corriger en priorité. VALIDÉ par Théo (12/12) : l'appli allège d'elle-même la 3D sur un appareil modeste ou quand ça rame (moins d'ombres, de détails, résolution réduite) pour rester fluide, sans réglage à faire, dans toute la 3D.
 - 🌌 **Suis l'aurore** (case du 18/12, même moteur que « Suis la faille ») : la boule d'énergie qui saute de temps en temps à corriger ; ajouter une poignée sous la boule pour la tenir avec le doigt sans la cacher (idée de Théo).
 
+## 🗳️ Votes à visage découvert après le résultat (Théo, 14/12/2026, VALIDÉ, à faire pendant le check-up)
+« C'est d'autant plus intéressant de voir le top 3 de chacun » : vote de Noël 2026 (calendrier de l'Avent), vote de l'Avent 2027, Versus Awards 2027 et suivants.
+- Une fois le résultat publié (jamais avant) : toucher le nom d'un joueur → SON top 3 (🥇🥈🥉, avec les images des jeux). Le top final reste la somme des points.
+- Petites stats de goûts : par type de jeu (agilité, réflexes, mémoire, logique…) qui préfère quoi (ex. « Clément : 🧠 mémoire »), et « goûts les plus proches » entre deux joueurs. Classer chaque jeu par type (une étiquette par jeu, appli + serveur).
+- Serveur : renvoyer les votes de chacun SEULEMENT après le résultat (avant : rien, comme aujourd'hui) ; le mot libre reste anonyme et lu par l'admin seul.
+- ⚠️ Loyauté : des votes ont pu être donnés sous la promesse « anonyme » (vote de Noël en cours ?) → changer le texte de l'écran de vote (« ton top 3 sera visible de tous au résultat ») et prévenir ceux qui ont déjà voté (bandeau « tu peux revoter »), avant de révéler quoi que ce soit.
+- jeu-arbitre + jeu-joueur relisent ; captures.
+
 ## 🎚️ Objectifs communs : l'admin choisit qui compte (Théo, 12/12/2026 au soir) — VALIDÉ, à construire lundi 14/12 à 22 h 05 (check-up)
 Problème : un joueur qui joue une seule partie avec un tout petit score (ex. Kévin) compte quand même, fait monter l'objectif et peut faire échouer le trophée de toute l'équipe (règle actuelle des jeux 2027 : seul un joueur à 0 est retiré, et chacun doit apporter au moins 10 % de l'objectif).
 - **Interrupteur admin** : en mode admin, désactiver 1, 2 ou 3 personnes de son choix, **séparément** pour 🏁 Bourse et pour 🎮 Jeux (désactivé dans l'un ≠ désactivé dans l'autre). Désactivé = ne compte pas dans l'objectif commun, qui se recalcule automatiquement à 4 ou à 3.

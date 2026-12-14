@@ -5016,6 +5016,23 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .ph-res li.or { background: rgba(247,207,85,.16); box-shadow: inset 0 0 0 1.5px #F7CF55; }
 .ph-rl b { display: block; font: 700 15px/1.3 var(--f-text); }
 .ph-rl small { font: 500 13px/1.35 var(--f-text); color: #B9C6E0; }
+/* 🗳️ 14/12/2026 : d'où viennent les points, et le vote de chacun (après le résultat seulement) */
+.ph-dequi { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.ph-pq { font: 500 12px/1.2 var(--f-text); padding: 3px 7px; border-radius: 999px; background: rgba(255,255,255,.10); color: #DCE4F5; white-space: nowrap; }
+.ph-rl .ph-pq b, .ph-pq b { display: inline; font: 700 12px/1.2 var(--f-text); color: #F7CF55; }
+.ph-chacun-t { margin: 0; color: #E8EEFA; }
+.ph-chacun-t b { font: 700 16px/1.3 var(--f-text); }
+.ph-chacun-t small { font: 500 13px/1.3 var(--f-text); color: #B9C6E0; margin-left: 4px; }
+.ph-chacun { margin: 14px 0 6px; padding: 10px; border-radius: 14px; background: rgba(255,255,255,.05); }
+.ph-noms { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+.ph-nom { min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.25); background: transparent; color: #E8EEFA; font: 600 14px/1 var(--f-text); cursor: pointer; }
+.ph-nom[aria-pressed="true"] { background: #F7CF55; border-color: #F7CF55; color: #1A1400; }
+.ph-son-l { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.ph-son-l li { display: grid; gap: 4px; }
+.ph-son-l .ph-voir { padding: 0; border: 0; background: none; width: 100%; cursor: zoom-in; }
+.ph-son-l span { font: 600 13px/1.3 var(--f-text); color: #E8EEFA; }
+.ph-son-l span i { font-style: normal; }
+.ph-son-l small { display: block; font: 500 12px/1.3 var(--f-text); color: #B9C6E0; }
 .ph-barre { position: fixed; left: 12px; right: 12px; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); z-index: 60; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; border-radius: 16px; background: #13224A; color: #fff; box-shadow: 0 10px 28px rgba(0,0,0,.45), inset 0 0 0 1.5px #F7CF55; font: 600 14px/1.35 var(--f-text); }
 .ph-barre > span { flex: 1 1 180px; }
 .ph-barre > div { display: flex; gap: 8px; margin-left: auto; }

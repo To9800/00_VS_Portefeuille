@@ -3296,9 +3296,10 @@ body:has(.av-ov) .toast, body:has(.av-case) .toast { z-index: 99; }
 .av-case { z-index: 98; background: #05080F; }   /* v23.41 (14/12, Clément « ça rame ») : plus de flou derrière les cases : sur un écran très fin (@2,8), le recalculer à chaque image du jeu coûtait cher */
 /* v23.53 (14/12, Clément « tous les jeux rament ») : pendant une case ouverte, ce qui est caché derrière (accueil, barre du bas, calendrier, carte des Failles)
    ne se dessine plus et ses animations (neige, dessins animés de l'accueil : une soixantaine) sont en pause ; tout reprend à la fermeture de la case.
-   Pendant la partie (consigne cachée), la neige de la case s'arrête aussi : elle tombait par-dessus le jeu. */
-body:has(.av-case, .fa-case) .app, body:has(.av-case, .fa-case) .tabbar, body:has(.av-case, .fa-case) .av-ov, body:has(.fa-case) .fa-ov { visibility: hidden; }
-body:has(.av-case, .fa-case) .app *, body:has(.av-case, .fa-case) .av-ov *, body:has(.fa-case) .fa-ov * { animation-play-state: paused !important; }
+   Pendant la partie (consigne cachée), la neige de la case s'arrête aussi : elle tombait par-dessus le jeu.
+   (une simple classe posée par js/10-avent.js, avToastDessus, et pas :has : un :has sur body recalculait toute la page à chaque petit changement) */
+body.av-case-ouverte .app, body.av-case-ouverte .tabbar, body.av-case-ouverte .av-ov, body.av-case-ouverte .fa-ov { visibility: hidden; }
+body.av-case-ouverte .app *, body.av-case-ouverte .av-ov *, body.av-case-ouverte .fa-ov * { animation-play-state: paused !important; }
 .av-case:has(.avj-voile[hidden]) .av-neige { display: none; }
 .av-boite, .av-carte { position: relative; z-index: 1; margin: auto; width: 100%; max-width: 420px; }
 .av-h { text-align: center; margin: 6px 36px 16px; }

@@ -58,7 +58,8 @@ const AV_ROI = "🎅 Le roi des jeux de Noël gagne : plaque Roi de Noël 2026, 
 function aventFige() { return aventNum() > 20261224; }
 /** le message (toast) passe au-dessus du calendrier tant qu'il est ouvert (secours des navigateurs sans :has) */
 function avToastDessus() { try { const ouvert = !!document.querySelector(".av-ov, .av-case"), t = document.getElementById("toast"); if (t) t.classList.toggle("av-dessus", ouvert);
-  document.body.classList.toggle("av-page-cachee", ouvert); } catch (e) { } }   // Avent 26/11 : sous le calendrier (plein écran), la page n'est plus dessinée : défilement fluide même sur le Podium
+  document.body.classList.toggle("av-page-cachee", ouvert);
+  document.body.classList.toggle("av-case-ouverte", !!document.querySelector("body > .av-case, body > .fa-case")); } catch (e) { } }   // v23.53 (Clément) : une case de jeu ouverte, ce qui est derrière s'arrête (css)   // Avent 26/11 : sous le calendrier (plein écran), la page n'est plus dessinée : défilement fluide même sur le Podium
 try { const go = () => new MutationObserver(avToastDessus).observe(document.body, { childList: true }); if (document.body) go(); else document.addEventListener("DOMContentLoaded", go); } catch (e) { }   // une fenêtre retirée par n'importe quel chemin : la page réapparaît
 /** le message d'une case manquée (la 24 : le souvenir reste à chacun) */
 function msgManquee(n) { return "❄️ Case manquée : elle ne s'ouvrait que le " + n + " décembre." + (n === 24 ? " Ton souvenir (plaque Hiver 2026 et traînée Flocons) t'attend quand même dans l'écurie." : ""); }
@@ -832,7 +833,8 @@ function avPas(J, G, dt) { G.t += dt; if (G.inv > 0) G.inv = Math.max(0, G.inv -
 function avPasLisse(H, brut) {
   if (!(brut > 0) || brut > .5) { H.dette = 0; return 0; }   // 1re image, ou pause (onglet caché, gros blocage) : rien à rattraper
   H.moy += (Math.min(brut, 2 * H.moy) - H.moy) * .1;   // la cadence habituelle (un à-coup isolé la bouge à peine ; un téléphone à 30 i/s s'y règle en 1 s)
-  const plafond = Math.min(.05, 1.35 * H.moy), d = H.dette + brut, pas = Math.min(d, plafond);
+  const plafond = Math.min(.05, Math.max(.022, 1.35 * H.moy)),   // v23.53 : au moins 0,022 s, sinon des images par paquets (2, 2, 2 puis 60 ms) faisaient tourner le jeu au ralenti (jusqu'à ×0,24)
+    d = H.dette + brut, pas = Math.min(d, plafond);
   H.dette = Math.min(.25, d - pas); return pas;
 }
 /** 🌌⚡ (14/12/2026, idée de Théo : « on ne voit rien sous le doigt ») la POIGNÉE : au doigt (pas à la souris), le rond qui compte est AV_POIGNEE points
@@ -840,7 +842,8 @@ function avPasLisse(H, brut) {
     et le calcul du % sont les mêmes qu'avant. */
 const AV_POIGNEE = 54;
 /** le doigt (x, y, type de pointeur) → { rond, main } en points de jeu (320 × 400) ; le rond reste toujours dans le cadre */
-function avRondPoignee(x, y, type) { const D = type === "mouse" ? 0 : AV_POIGNEE, mx = avBorne(x, 0, 320), my = avBorne(y, -40, 440);
+function avRondPoignee(x, y, type) { const D = type === "mouse" || document.documentElement.classList.contains("ordi") ? 0 : AV_POIGNEE,   // affichage ordinateur (même tactile) : consigne « clique sur la lueur », pas de décalage
+   mx = avBorne(x, 0, 320), my = avBorne(y, -40, 440);
   return { rond: [mx, avBorne(my - D, 0, 400)], main: D ? [mx, my] : null }; }
 /** la poignée dessinée : une tige fine depuis le bas du rond (vx, vy, rayon r) jusqu'à la prise (gx, gy), sous le doigt. col = sa couleur ; invite = elle
     pend sous la boule en attendant le doigt (elle respire doucement) */

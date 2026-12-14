@@ -85,6 +85,8 @@
     [/\bGlisse à gauche ou à droite\b/g, "Glisse la souris à gauche ou à droite (ou ← →)"], [/\bGlisse pour changer de couloir\b/g, "Glisse la souris (ou ← →) pour changer de couloir"],
     [/\bglisse toujours à gauche ou à droite/g, "glisse toujours la souris à gauche ou à droite"], [/\bGlisse pour déplacer\b/g, "Glisse la souris pour déplacer"], [/\bGlisse d(['’])un coup sec/g, "Glisse la souris d$1un coup sec"],
     [/\bgarde le doigt appuyé/g, "garde le bouton de la souris appuyé (ou Espace)"], [/\b([Tt])ape quand\b/g, (m, t) => maj(t, "clique quand")], [/\bPose ton doigt dessus et suis-la (\d+) secondes sans le lever/g, "Garde le bouton de la souris appuyé dessus et suis-la $1 secondes sans le relâcher"],
+    [/\bPose ton doigt sur la poignée, sous (la lueur|l['’]étincelle) : ton rond est juste au-dessus\. Garde (?:la lueur|l['’]étincelle) dans ton rond (\d+) secondes sans lever le doigt/g, "Clique sur $1, garde le bouton de la souris appuyé et suis-la $2 secondes sans le relâcher"],   // 🌌⚡ 14/12/2026 : la poignée, au doigt seulement
+    [/\(le doigt sur la poignée, juste dessous\)/g, "(bouton de la souris appuyé)"],
     /* 10/12/2026 (audit ordinateur) : les formes du doigt qui restaient dans les jeux 2027 (anneau, montagnes, croquet, fuite, traversée, marteleurs, lueur,
        bulle, enquête, orientation) ; « tu touches » seulement devant un bouton (« », le, ▶…) */
     [/\bGarde le doigt appuyé/g, "Garde le bouton de la souris appuyé"], [/\b([Gg])arde le doigt posé/g, (m, g) => maj(g, "garde le bouton de la souris appuyé")],

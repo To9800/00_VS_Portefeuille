@@ -757,31 +757,35 @@ Object.assign(FA_DEFS, {
     dessin(G, c) { const S = G.s; faFond(G, c, "soucoupe");
       S.o.forEach(o => { faColonne(c, o.x, 0, o.cy - o.gap / 2, true); faColonne(c, o.x, o.cy + o.gap / 2, G.H - 30, false); });
       faSoucoupe(c, 80, S.y, avBorne(S.vy / 900, -.4, .5), G.couleur, G.horloge); } },
-  suisfaille: { nom: "Suis la faille", ico: "⚡", unite: "%", dec: 1, monde: 22, exemple: [38.6, 27.4, 15.9], pasMax: .05,
+  suisfaille: { nom: "Suis la faille", ico: "⚡", unite: "%", dec: 1, monde: 22, exemple: [38.6, 27.4, 15.9], pasLisse: true,   // ⚡ (14/12/2026) pasLisse : l'étincelle ne saute plus (avPasLisse)
+   
     fmt: v => (Math.round(v * 10) / 10).toFixed(1).replace(".", ",") + " %",
-    regle: "Garde le doigt sur l'étincelle qui file le long de la faille, 20 s, même quand elle disparaît.",
-    aide: "Pose ton doigt sur l'étincelle et suis-la 20 secondes sans le lever. Plus rapide que l'aurore de Noël, et 4 fois elle plonge dans la faille : continue sur la fissure, elle ressort plus loin. Plus tu colles, plus ton % monte.",
+    regle: "Garde l'étincelle dans ton rond (le doigt sur la poignée, juste dessous) 20 s, même quand elle disparaît.",
+    aide: "Pose ton doigt sur la poignée, sous l'étincelle : ton rond est juste au-dessus. Garde l'étincelle dans ton rond 20 secondes sans lever le doigt. Plus rapide que l'aurore de Noël, et 4 fois elle plonge dans la faille : continue sur la fissure, elle ressort plus loin. Plus tu colles, plus ton % monte.",
     preuveTrace: G => FAILLE_MOTEUR.coder(G.s.pts),
-    init(G) { const S = G.s; S.pts = []; S.doigt = null; S.som = 0; S.trail = []; },
+    init(G) { const S = G.s; S.pts = []; S.doigt = null; S.main = null; S.som = 0; S.trail = []; },
     maj(G, dt) { const S = G.s, M = FAILLE_MOTEUR, tj = G.t - M.PREP;
       while (tj >= 0 && S.pts.length < M.N && tj >= S.pts.length / M.HZ) { const p = S.doigt ? [Math.round(S.doigt[0]), Math.round(S.doigt[1])] : null; S.som += M.note(p, S.pts.length); S.pts.push(p);
         if (p) { S.trail.push(p); if (S.trail.length > 12) S.trail.shift(); } else S.trail.length = 0; }
       G.score = S.pts.length ? Math.round(1000 * S.som / S.pts.length) / 10 : 0;
       if (S.pts.length >= M.N) { G.score = M.noter(S.pts); G.msg = "⚡ Ta trace colle à " + faFmt("suisfaille", G.score) + " à l'étincelle."; G.finir(); } },
-    dessin(G, c) { const S = G.s, M = FAILLE_MOTEUR, tj = Math.max(0, G.t - M.PREP), ht = G.enJeu ? tj : G.horloge * .5; faFond(G, c, "suisfaille");
+    dessin(G, c) { const S = G.s, M = FAILLE_MOTEUR, tj = Math.max(0, G.t - M.PREP), ht = G.enJeu || G.fin ? tj : G.horloge * .5; faFond(G, c, "suisfaille");   // ⚡ (14/12) à la fin, la faille s'arrête avec l'étincelle
       const P = []; for (let x = 0; x <= 320; x += 8) P.push([x, M.faille(x, ht)]);
       const trait = (l, col, dy, dent) => { c.strokeStyle = col; c.lineWidth = l; c.beginPath(); P.forEach(([x, y], i) => { const z = y + dy + (dent ? (i % 2 ? dent : -dent) : 0); if (i) c.lineTo(x, z); else c.moveTo(x, z); }); c.stroke(); };   // dent : le bord dentelé d'une fissure (dessin seulement)
       c.lineCap = "round"; c.lineJoin = "round"; trait(22, "rgba(255,123,242,.14)", 0); trait(8, "rgba(255,123,242,.5)", 0); trait(1.5, "rgba(52,230,255,.55)", 5, 2); trait(2.5, "#FFF0FC", 0, 2.5);
       if (!G.enJeu && !G.fin) return;
       const L = M.tete(tj), pr = G.enJeu && G.t < M.PREP, cache = G.enJeu && !pr && M.cachee(tj);
       if (!cache) faEtincelle(c, L[0], L[1], G.horloge, 22 * (pr && !reduit ? 1 + .18 * Math.sin(G.horloge * 7) : 1));
-      if (S.trail.length > 1) { c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = 3; c.beginPath(); S.trail.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); }
-      if (S.doigt && !pr) { const d = Math.hypot(S.doigt[0] - L[0], S.doigt[1] - L[1]), ok = d < M.SIG, moy = d < 2.2 * M.SIG;   // le retour : vert collé, jaune proche, rouge loin (blanc pendant une plongée)
-        c.strokeStyle = cache ? "rgba(255,255,255,.8)" : ok ? "#5BFFB0" : moy ? "#FFD25A" : "#FF6B7A"; c.lineWidth = 3; c.beginPath(); c.arc(S.doigt[0], S.doigt[1], 32, 0, 7); c.stroke(); }
-      if (pr) { avTexte(c, "Pose ton doigt sur l'étincelle", 160, 330, 17); avTexte(c, String(Math.ceil(M.PREP - G.t)), 160, 362, 30, "#FFE58A"); }
+      S.vu = L; S.vuPoignee = null;   // où est l'étincelle (même cachée), lu par les tests
+      if (S.trail.length > 1 || (S.trail.length && S.doigt)) { c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = 3; c.beginPath(); S.trail.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); if (S.doigt) c.lineTo(S.doigt[0], S.doigt[1]); c.stroke(); }   // ⚡ (14/12) le sillage finit au rond
+      if (S.doigt) { const d = Math.hypot(S.doigt[0] - L[0], S.doigt[1] - L[1]), ok = d < M.SIG, moy = d < 2.2 * M.SIG;   // le retour : vert collé, jaune proche, rouge loin (blanc pendant une plongée et au compte à rebours)
+        const col = pr || cache ? "rgba(255,255,255,.85)" : ok ? "#5BFFB0" : moy ? "#FFD25A" : "#FF6B7A"; c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); c.arc(S.doigt[0], S.doigt[1], 32, 0, 7); c.stroke();
+        if (S.main) avPoignee(c, S.doigt[0], S.doigt[1], 32, S.main[0], S.main[1], col); }   // ⚡ la poignée tenue : le doigt dessous, le rond au-dessus
+      else if (G.enJeu && !cache && !document.documentElement.classList.contains("ordi")) { S.vuPoignee = [L[0], L[1] + AV_POIGNEE]; avPoignee(c, L[0], L[1], 22, L[0], L[1] + AV_POIGNEE, "rgba(130,240,255,.95)", true, G.horloge); }   // ⚡ doigt levé : la poignée pend sous l'étincelle (pas pendant une plongée : elle la trahirait)
+      if (pr) { avTexte(c, document.documentElement.classList.contains("ordi") ? "Clique sur l'étincelle et garde le bouton appuyé" : "Pose ton doigt sur la poignée", 160, 316, 17); avTexte(c, String(Math.ceil(M.PREP - G.t)), 160, 346, 28, "#FFE58A"); }
       else if (G.enJeu) { if (cache) avTexte(c, "⚡ Elle plonge dans la faille : continue !", 160, 342, 15, "#FFE58A");
         const r = Math.max(0, M.DUREE - tj); c.fillStyle = "rgba(0,0,0,.5)"; avRond(c, 232, 8, 80, 28, 14); c.fill(); avTexte(c, "⏱ " + Math.ceil(r) + " s", 272, 22, 15); } },
-    toucher(G, x, y, t) { G.s.doigt = t === "up" ? null : [avBorne(x, 0, FAILLE_MOTEUR.W), avBorne(y, 0, FAILLE_MOTEUR.H)]; } }
+    toucher(G, x, y, t, type) { const S = G.s; if (t === "up") { S.doigt = S.main = null; return; } const r = avRondPoignee(x, y, type); S.doigt = r.rond; S.main = r.main; } }   // ⚡ (14/12) au doigt, le rond est AV_POIGNEE au-dessus (la poignée)
 });
 /* ---------- 🧱 « La pluie de blocs » (case du 23, 09/12/2026) : un jeu À NOUS (pas un habillage de Noël) ----------
    Le Fléau fait pleuvoir des blocs de pierre par une faille du plafond ; on glisse le doigt pour déplacer le héros et les esquiver. Chaque bloc qui
@@ -907,7 +911,7 @@ function jeuFailles(zone, id, o) {
     '<button class="btn acc" type="button" data-faj="go">▶ Jouer</button></div></div>';
   const cv = zone.querySelector("canvas"), ctx = cv.getContext("2d"), voile = zone.querySelector(".avj-voile");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  let G = null, raf = 0, last = 0, vivant = true, appui = false; const doigts = new Set();
+  let G = null, raf = 0, last = 0, vivant = true, appui = false; const doigts = new Set(), lisse = { moy: 1 / 60, dette: 0 };   // ⚡ le pas lissé (J.pasLisse)
   const majRecord = () => { const r = apercu ? undefined : faRecords()[id], z = voile.querySelector(".avj-rec"); if (z) z.textContent = r !== undefined ? "🏅 Ton record : " + fmt(r) : apercu ? "👁️ Aperçu admin : rien n'est gardé ni envoyé." : ""; };
   function nouveau(enJeu) {
     G = { W, H, t: 0, horloge: G ? G.horloge : 0, score: 0, fin: false, enJeu, s: {}, msg: "", vies: J.vies ? AV_VIES : 0, inv: 0, rouge: 0,
@@ -953,7 +957,7 @@ function jeuFailles(zone, id, o) {
     if (!vivant || !cv.isConnected) { vivant = false; return; }
     raf = requestAnimationFrame(boucle);
     if (document.hidden) { last = 0; return; }
-    const brut = last ? (ts - last) / 1000 : 0, dt = brut > .5 ? 0 : J.pasMax ? Math.min(brut, J.pasMax) : brut; last = ts;
+    const brut = last ? (ts - last) / 1000 : 0, dt = J.pasLisse ? avPasLisse(lisse, brut) : brut > .5 ? 0 : J.pasMax ? Math.min(brut, J.pasMax) : brut; last = ts;   // ⚡ J.pasLisse : la boule ne saute plus (js/10-avent.js)
     try {
       G.horloge += dt;
       if (G.enJeu && !G.fin) { let r = dt; while (r > 1e-9 && G.enJeu && !G.fin) { const p = Math.min(.05, r); avPas(M, G, p); r -= p; } }
@@ -966,7 +970,7 @@ function jeuFailles(zone, id, o) {
     } catch (e) { vivant = false; console.error(e); }
   }
   const pos = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
-  const envoyer = (e, t) => { if (!G || !G.enJeu || G.fin || !M.toucher) return; const p = pos(e); try { M.toucher(G, p.x, p.y, t); } catch (er) { console.error(er); } };
+  const envoyer = (e, t) => { if (!G || !G.enJeu || G.fin || !M.toucher) return; const p = pos(e); try { M.toucher(G, p.x, p.y, t, e.pointerType); } catch (er) { console.error(er); } };   // ⚡ + le type de pointeur (la poignée)
   cv.addEventListener("pointerdown", e => { e.preventDefault();
     if (J.unDoigt) { const autre = doigts.size > 0; doigts.add(e.pointerId); if (autre) { try { cv.setPointerCapture(e.pointerId); } catch (er) { } return; } }
     appui = true; try { cv.setPointerCapture(e.pointerId); } catch (er) { } envoyer(e, "down"); });

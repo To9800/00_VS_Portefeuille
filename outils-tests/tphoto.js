@@ -35,9 +35,9 @@ const DATES = { photoDe: 20261213, photoA: 20261219, voteDe: 20261220, voteA: 20
 const base = o => Object.assign({ id: "noel2026", titre: "Le concours photo de Noël", carte: "l'Atelier du Père Noël", circuit: "abudhabi", avent: 13, dates: DATES, peut: true, points: [5, 3, 2, 1], bonus: 2, aVote: false }, o);
 const TOKS = ["t0aaaa", "t1bbbb", "t2cccc", "t3dddd", "t4eeee"];
 const VUES = {
-  photo: base({ phase: "photo", nb: 3, compte: { photos: 3, votes: 0, sur: 5 }, votes: { n: 0, sur: 5 }, moi: { ms: 1, tok: TOKS[0] } }),
+  photo: base({ phase: "photo", nb: 3, compte: { photos: 3, votes: 0, sur: 5, sansPhoto: ["Kévin", "Devlin"], sansVote: [], horsJeu: [] }, votes: { n: 0, sur: 5 }, moi: { ms: 1, tok: TOKS[0] } }),
   vide: base({ phase: "photo", nb: 0, compte: { photos: 0, votes: 0, sur: 5 }, votes: { n: 0, sur: 5 }, moi: null }),
-  vote5: base({ phase: "vote", voteAvant: true, nb: 5, compte: { photos: 5, votes: 2, sur: 5 }, votes: { n: 2, sur: 5 }, moi: { ms: 1, tok: TOKS[0] }, photos: TOKS.map((t, i) => ({ tok: t, mienne: i === 0 })), monVote: [] }),
+  vote5: base({ phase: "vote", voteAvant: true, nb: 5, compte: { photos: 5, votes: 2, sur: 5, sansPhoto: [], sansVote: ["Kévin", "Clément", "Devlin"], horsJeu: [] }, votes: { n: 2, sur: 5 }, moi: { ms: 1, tok: TOKS[0] }, photos: TOKS.map((t, i) => ({ tok: t, mienne: i === 0 })), monVote: [] }),
   filet: base({ phase: "vote", nb: 4, compte: { photos: 4, votes: 0, sur: 5 }, votes: { n: 0, sur: 5 }, moi: { ms: 1, tok: TOKS[0] }, photos: TOKS.slice(0, 4).map((t, i) => ({ tok: t, mienne: i === 0 })), monVote: [] }),
   finale: base({ phase: "finale", nb: 5, compte: { photos: 5, votes: 5, sur: 5 }, votes: { n: 5, sur: 5 }, aVote: true, moi: { ms: 1, tok: TOKS[0] },
     finale: { photos: [{ tok: TOKS[2], mienne: false }, { tok: TOKS[1], mienne: false }], compte: { n: 1, sur: 3 }, peut: true, enFinale: false, monChoix: null } }),
@@ -206,6 +206,7 @@ const zoneEnBas = p => p.evaluate(() => { const z = document.querySelector(".ph-
   for (const sombre of [false, true]) { const th = sombre ? "sombre" : "clair";
     { const { ctx, p, err, posts } = await page(b, { session: { role: "admin" }, adminOn: true, vue: "photo", sombre });
       await ouvrir13(p); await p.waitForTimeout(600); const t = await p.textContent(".ph-zone");
+      ok(/⏳ Il manque : Kévin, Devlin/.test(t), "⏳ 14/12 (Théo) : « Il manque : Kévin, Devlin » sous le compteur des photos", t.slice(0, 200));
       ok(/3 sur \d ont pris leur photo/.test(t) && !/ouvert la case/.test(t) && /Refaire ma photo/.test(t) && await p.$("img[data-ph-tok][src]"), "phase photos le 13 (" + th + ") : « 3 sur N ont pris leur photo » (une seule ligne, sans « ouvert la case »), ta photo, « Refaire »", t.slice(0, 120));
       ok(posts.filter(c => c.op === "image").every(c => c.tok === TOKS[0]), "phase photos : seule SA photo est demandée au serveur, jamais celle des autres");
       { await p.click(".ph-mienne .ph-voir"); await p.waitForTimeout(250); const ok3 = await p.isVisible(".ph-grand img"); await p.keyboard.press("Escape");
@@ -214,6 +215,7 @@ const zoneEnBas = p => p.evaluate(() => { const z = document.querySelector(".ph-
     { const { ctx, p, err, posts } = await page(b, { session: { role: "admin" }, adminOn: true, vue: "vote5", sombre });
       await ouvrir13(p); await p.waitForTimeout(800); const t = await p.textContent(".ph-zone");
       ok(/\(5 · 3 · 2 · 1 pts de vote\)/.test(t) && /au plus tard le 23 décembre à 23 h 59 ; en cas d'égalité en tête, finale jusqu'au 24 décembre à 20 h/.test(t), "règle affichée (" + th + ") : barème 5·3·2·1, 1er vote jusqu'au 23 à 23 h 59, finale jusqu'au 24 à 20 h", t.slice(-420));
+      ok(/⏳ Pas encore voté : Kévin, Clément, Devlin/.test(t), "⏳ 14/12 : « Pas encore voté : Kévin, Clément, Devlin » sous le compteur des votes");
       ok(/📸 Les 5 photos sont là : à toi de voter !/.test(t) && /2 sur 5 ont voté/.test(t), "vote dès les 5 photos (" + th + ") : le message bien visible et « 2 votes sur 5 »", t.slice(0, 140));
       await p.waitForFunction(() => document.querySelectorAll(".ph-it img[src]").length === 5, null, { timeout: 6000 }).catch(() => { });
       const fo = await p.evaluate(sansDeformation, ".ph-it");
@@ -232,7 +234,7 @@ const zoneEnBas = p => p.evaluate(() => { const z = document.querySelector(".ph-
       await zoneEnBas(p); await cap(p, "ph-5-vote-classe-" + th);
       await p.click("[data-ph-voter]"); await p.waitForTimeout(700); const v = posts.find(c => c.op === "voter");
       ok(v && v.ordre.join() === [TOKS[2], TOKS[4], TOKS[1], TOKS[3]].join() && /3 sur 5 ont voté/.test(await p.textContent(".ph-zone")) && /tu as voté/.test(await p.textContent(".ph-zone")), "le vote part dans l'ordre choisi ; « 3 votes sur 5 · ✓ tu as voté », aucun nom", v && v.ordre);
-      ok(!/Kévin|Clément|Devlin|Nicolas/.test(await p.textContent(".ph-zone")), "pendant le vote : aucun nom d'auteur affiché");
+      ok(!/Kévin|Clément|Devlin|Nicolas/.test(await p.$eval(".ph-zone", z => { const c = z.cloneNode(true); c.querySelectorAll(".ph-manque").forEach(x => x.remove()); return c.textContent; })), "pendant le vote : aucun nom d'auteur affiché (seulement « Pas encore voté »)");
       ok(!(await deborde(p)).length, "rien ne déborde (vote, " + th + ")", await deborde(p)); ok(!err.length, "0 erreur JS", err); await ctx.close(); }
     { const { ctx, p, err } = await page(b, { session: { role: "admin" }, adminOn: true, vue: "filet", sombre });
       await ouvrir13(p); await p.waitForTimeout(700); const t = await p.textContent(".ph-zone");

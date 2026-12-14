@@ -124,7 +124,7 @@ function vnHtmlIntro() {
     '<ol class="aw-etapes"><li><span aria-hidden="true">⚔️</span><b>Deux jeux à la fois</b><small>touche celui que tu as préféré : il passe au tour suivant</small></li>' +
     '<li><span aria-hidden="true">👑</span><b>' + VN_JEUX.length + " jeux, " + VN_NDUELS + " duels</b><small>environ 2 minutes, jusqu'à ton préféré</small></li></ol>" +
     '<p class="info">🤫 Anonyme : personne ne voit ton vote, seulement les totaux en %. ' + (VNV.apercu ? "Aperçu admin : rien n'est envoyé." : "Tu peux revoter jusqu'au 31 décembre (le dernier vote compte). Résultats le 1<sup>er</sup> janvier dans 🎮 Jeux › 📊 Stats, ou dès que " + vnNbJoueurs() + " ont voté (le vote se ferme alors).") +
-"</p>" + (!VNV.apercu && vnCompte() ? '<p class="ph-compte">🗳️ <b>' + vnCompte() + "</b></p>" : "") +
+"</p>" + (!VNV.apercu && vnCompte() ? '<p class="ph-compte">🗳️ <b>' + vnCompte() + "</b></p>" + (typeof phManque === "function" && VNS.srv ? phManque(VNS.srv.manquent, "Pas encore voté") : "") : "") +
     (choix ? '<p class="aw-ok">✅ Tu as voté · ton préféré : <b>' + esc(vnIco(choix) + " " + vnNom(choix)) + "</b></p>" : "") +
     (clos ? '<p class="info">Le vote est clos.</p>' : '<button class="btn acc aw-go" type="button" data-vn="go" data-vn-focus>' + (choix ? "Revoter" : "C'est parti") + " ▸</button>") +
     (VNV.apercu ? '<button class="btn aw-gal" type="button" data-vn="res">📊 Les résultats (inventés)</button>' : "") + "</div>";

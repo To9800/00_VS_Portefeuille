@@ -82,6 +82,8 @@ function awRepEtat(T) {
   if (!S.champ) o.duel = awDuel(S); else { o.duel = [S.champ, F]; o.second = true; }
   return o;
 }
+/** le nombre maximal de duels de repêchage d'un tournoi de n duels (= le nombre de tours - 1 : Noël 19 duels → 4 ; cartes 12 duels → 3) */
+function awRepMax(n) { const t = awToursIdx(n); return t.length ? t[t.length - 1] : 0; }
 function awRepChoisir(T, w) { const e = awRepEtat(T); if (!e.duel) return T; T.r = (Array.isArray(T.r) ? T.r : []).concat([[e.duel[0], e.duel[1], w]]); return T; }
 /** des duels de repêchage reçus (du serveur) collent-ils au tournoi d ? sinon on les ignore */
 function awRepValide(d, r) {
@@ -120,10 +122,10 @@ function awSimuler(liste, gout) {
 const VT_MED = ["🥇", "🥈", "🥉"];
 /** la ligne de noms (pilules) ; o.cle : préfixe des attributs (vn, aw) */
 function vtNoms(noms, sel, cle) { return '<div class="vt-noms" role="group" aria-label="Le vote de chacun">' + noms.map(n => '<button type="button" class="vt-nom" data-vt-qui="' + esc(n) + '" data-vt-de="' + cle + '" aria-pressed="' + (n === sel) + '">' + esc(n) + "</button>").join("") + "</div>"; }
-/** une rangée de vignettes : L = [{ img, nom, pl, eq }] ; port : images en portrait (Noël) */
-function vtVignettes(L, port) {
-  return '<ol class="vt-v' + (port ? " port" : "") + '" style="--n:' + Math.max(3, L.length) + '">' + L.map(x => '<li class="pl' + Math.min(x.pl, 4) + '"><span class="vt-im">' + (x.img ? '<img src="' + x.img + '" alt="" loading="lazy" decoding="async">' : '<span class="vt-ico" aria-hidden="true">' + esc(x.ico || "🎮") + "</span>") +
-    '<i class="vt-pl" aria-label="' + (x.pl === 1 ? "1re" : x.pl + "e") + " place" + (x.eq ? " ex aequo" : "") + '">' + x.pl + "</i></span><span class=\"vt-n\">" + esc(x.nom) + "</span>" + (x.eq ? '<small class="vt-eq">ex æquo</small>' : "") + "</li>").join("") + "</ol>";
+/** une rangée de vignettes : L = [{ img, e (émoji, dans le coin de l'image), nom, pl, eq }] ; port : images carrées (Noël) ; cols : colonnes (Noël : 3, puis 2 en dessous) */
+function vtVignettes(L, port, cols) {
+  return '<ol class="vt-v' + (port ? " port" : "") + '" style="--n:' + (cols || Math.max(3, L.length)) + '">' + L.map(x => '<li class="pl' + Math.min(x.pl, 4) + '"><span class="vt-im">' + (x.img ? '<img src="' + x.img + '" alt="" loading="lazy" decoding="async">' : '<span class="vt-ico" aria-hidden="true">' + esc(x.ico || "🎮") + "</span>") +
+    (x.e ? '<i class="vt-e" aria-hidden="true">' + esc(x.e) + "</i>" : "") + '<i class="vt-pl" aria-label="' + (x.pl === 1 ? "1re" : x.pl + "e") + " place" + (x.eq ? " ex aequo" : "") + '">' + x.pl + "</i></span><span class=\"vt-n\">" + esc(x.nom) + "</span>" + (x.eq ? '<small class="vt-eq">ex æquo</small>' : "") + "</li>").join("") + "</ol>";
 }
 /** « Pas de vote : … » (ceux du championnat qui n'ont pas voté ; jamais un votant) */
 function vtSans(manquent, noms) { const l = Array.isArray(manquent) ? manquent.filter(n => noms.indexOf(n) < 0) : []; return l.length ? '<p class="vt-rien">Pas de vote : ' + l.map(esc).join(", ") + ".</p>" : ""; }
@@ -237,11 +239,11 @@ function awHtmlIntro() {
   const S = AWS.srv, fait = !AWV.apercu && S && S.monVote, clos = !AWV.apercu && !awOuvert();
   return '<div class="aw-intro">' + (AWV.annonce ? '<p class="aw-tag">📣 Nouveau · les Versus Awards ' + AW.annee + " sont ouverts !</p>" : "") +
     "<h4>Les plus belles cartes de l'année, c'est vous qui choisissez</h4>" +
-    '<ol class="aw-etapes"><li><span aria-hidden="true">🗺️</span><b>La plus belle carte 2D</b><small>12 duels rapides : touche la carte que tu préfères, puis un petit 🔁 repêchage</small></li>' +
+    '<ol class="aw-etapes"><li><span aria-hidden="true">🗺️</span><b>La plus belle carte 2D</b><small>' + AW_NDUELS + " duels + jusqu'à " + awRepMax(AW_NDUELS) + ' de 🔁 repêchage : touche la carte que tu préfères</small></li>' +
     '<li><span aria-hidden="true">🌐</span><b>La plus belle carte 3D</b><small>pareil, vue d\'hélicoptère</small></li>' +
     '<li><span aria-hidden="true">🎮</span><b>Le grand jeu de l\'année</b><small>ton top 3 parmi les 11 grands jeux du mois</small></li>' +
     '<li><span aria-hidden="true">💬</span><b>Un mot, si tu veux</b><small>ce que tu as préféré en ' + AW.annee + "</small></li></ol>" +
-    '<p class="info">👀 Tes duels et ton top 3 seront visibles de tous après le résultat (pas avant). ' + (AWV.apercu ? "Aperçu admin : rien n'est envoyé." : "Tu peux revoter jusqu'au 31 décembre (le dernier vote compte). Résultats le 1<sup>er</sup> janvier dans 🎮 Jeux › 📊 Stats, ou dès que " + awNbJoueurs() + " ont voté (le vote se ferme alors).") +
+    '<p class="info">👀 Après le résultat (pas avant), chacun verra tes cartes préférées et ton top 3 ; ton mot reste anonyme. ' + (AWV.apercu ? "Aperçu admin : rien n'est envoyé." : "Tu peux revoter jusqu'au 31 décembre (le dernier vote compte). Résultats le 1<sup>er</sup> janvier dans 🎮 Jeux › 📊 Stats, ou dès que " + awNbJoueurs() + " ont voté (le vote se ferme alors).") +
 "</p>" + (!AWV.apercu && awCompte() ? '<p class="ph-compte">🗳️ <b>' + awCompte() + "</b></p>" + (typeof phManque === "function" && AWS.srv ? phManque(AWS.srv.manquent, "Pas encore voté") : "") : "") +
     (fait ? '<p class="aw-ok">✓ Tu as voté' + (fait.d2 && fait.d2.length ? " · carte 2D : <b>" + esc(awNomCarte(fait.d2[fait.d2.length - 1][2])) + "</b>" : "") + (fait.d3 && fait.d3.length ? " · carte 3D : <b>" + esc(awNomCarte(fait.d3[fait.d3.length - 1][2])) + "</b>" : "") + "</p>" : "") +
     (clos ? '<p class="info">Le vote est clos.</p>' + (S && S.res ? '<button class="btn acc aw-go" type="button" data-aw="res" data-aw-focus>📊 Voir les résultats</button>' : "") : '<button class="btn acc aw-go" type="button" data-aw="go" data-aw-focus>' + (fait ? "Revoter" : "C'est parti") + " ▸</button>") +
@@ -258,11 +260,11 @@ function awHtmlDuel(cat) {
 }
 /** 🔁 un duel du repêchage (cartes) */
 function awHtmlRep(cat) {
-  const T = AWV[cat], e = awRepEtat(T), d = e.duel, v = cat === "d2" ? "2d" : "3d";
-  return '<div class="aw-duel-t" tabindex="-1" data-aw-focus aria-label="Repêchage, duel ' + e.n + " sur " + e.total + '"><b>🔁 Repêchage ' + v.toUpperCase() + "</b><small>duel " + e.n + " / " + e.total + "</small></div>" +
-    '<div class="aw-barre vt-rbarre" aria-hidden="true"><i style="width:' + Math.round(100 * (e.n - 1) / e.total) + '%"></i></div>' +
-    (e.second ? '<p class="vt-rep">🥈 <b>Pour la 2<sup>e</sup> place</b> : ta finaliste contre la gagnante du repêchage.</p>'
-      : '<p class="vt-rep">Ces cartes n\'ont perdu que contre ta n°1 (👑 ' + esc(awNomCarte(T.champ)) + ") : rejoue-les pour ne pas perdre une carte que tu aimes.</p>") +
+  const T = AWV[cat], e = awRepEtat(T), d = e.duel, v = cat === "d2" ? "2d" : "3d", n = AW_NDUELS + e.n, t = AW_NDUELS + e.total;   // compteur continu : duel 13 / 15
+  return '<div class="aw-duel-t" tabindex="-1" data-aw-focus aria-label="' + (e.second ? "Ta 2e place" : "Repêchage") + ", duel " + n + " sur " + t + '"><b>' + (e.second ? "🥈 Ta 2<sup>e</sup> place " : "🔁 Repêchage ") + v.toUpperCase() + "</b><small>duel " + n + " / " + t + "</small></div>" +
+    '<div class="aw-barre vt-rbarre" aria-hidden="true"><i style="width:' + Math.round(100 * (n - 1) / t) + '%"></i></div>' +
+    (e.second ? '<p class="vt-rep">🥈 <b>Pour ta 2<sup>e</sup> place</b> : ' + esc(awNomCarte(e.duel[1])) + " (battue en finale par ta n°1) contre " + esc(awNomCarte(e.duel[0])) + (e.total > 1 ? " (gagnante du repêchage)" : " (repêchée)") + ".</p>"
+      : '<p class="vt-rep">Ces cartes n\'ont perdu que contre ta n°1 (👑 ' + esc(awNomCarte(T.champ)) + ") : on les rejoue pour ne pas perdre une carte que tu aimes.</p>") +
     '<div class="aw-duo">' + d.map(c => '<button type="button" class="aw-c" data-aw-pick="' + c + '" aria-label="' + esc(awNomCarte(c)) + '"><img src="' + awImg(c, v) + '" alt="" width="960" height="600" decoding="async"><span>' + esc(awNomCarte(c)) + "<small>" + esc(awQuand(c)) + "</small></span></button>").join('<span class="aw-vs" aria-hidden="true">VS</span>') + "</div>" +
     '<button type="button" class="aw-lien" data-aw="annuler">↩︎ Revenir au duel d\'avant</button>';
 }

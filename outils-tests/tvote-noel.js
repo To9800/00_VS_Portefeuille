@@ -8,7 +8,7 @@
    F. 🏁 le 27/12, les 5 ont voté : le dernier voit « Tu étais le dernier » et les résultats ; les autres : l'annonce une fois, plus de revote, plus de pastille.
    E. le 1/1/2027 (joueur) : l'annonce s'ouvre une fois (podium 🥇🥈🥉, % seulement), le bandeau des résultats, 📊 Stats ; recharger : pas de 2e annonce ; aucun montant ni nom de votant.
    14/12/2026 (Théo) : 20 jeux (+ 🔎 l'enquête, 📸 le concours photo), 19 duels puis 🔁 le repêchage (envoyé avec le vote), texte « visibles de tous après le résultat » ;
-      après le résultat seulement : « 🗳️ Le top 5 de chacun » (toucher un nom → son top 5 en vignettes + ses goûts) ; rien de nominatif avant.
+      après le résultat seulement : « 🗳️ Le vote de chacun › Son top 5 » (toucher un nom → son top 5 en vignettes + ses goûts) ; rien de nominatif avant.
    Partout : 390 px, clair et sombre, rien ne déborde, 0 erreur JS. Captures dans CAPTURES (par défaut /tmp/versus-captures/vote-noel).
    Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/tvote-noel.js  (PORT=…, CAPTURES=…) */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
@@ -82,7 +82,7 @@ const imgsOk = p => p.evaluate(() => Promise.all([...document.querySelectorAll("
     if (tuile) await p.evaluate(() => document.querySelector('[data-bavn="1"]').click()); else await p.evaluate(() => ouvrirVoteNoel({ apercu: true }));
     await p.waitForTimeout(400);
     const intro = await p.evaluate(() => document.querySelector(".vn-ov").innerText);
-    ok(/Quel jeu de Noël as-tu préféré/i.test(intro) && /20 jeux, 19 duels/.test(intro) && /repêchage/.test(intro) && /visibles de tous après le résultat/.test(intro) && !/Anonyme/i.test(intro) && /rien n'est envoyé/.test(intro), "aperçu : intro (20 jeux, 19 duels, repêchage, « tes duels seront visibles de tous après le résultat », rien n'est envoyé)" + tag, intro);
+    ok(/Quel jeu de Noël as-tu préféré/i.test(intro) && /20 jeux, 19 duels \+ jusqu'à 4 de repêchage/.test(intro) && /on les rejoue/.test(intro) && /Après le résultat \(pas avant\), chacun pourra voir ton top 5\./.test(intro) && !/Anonyme/i.test(intro) && /rien n'est envoyé/.test(intro), "aperçu : intro (20 jeux, 19 duels, repêchage, « tes duels seront visibles de tous après le résultat », rien n'est envoyé)" + tag, intro);
     await p.click('[data-vn="go"]'); await p.waitForTimeout(300);
     const d1 = await p.evaluate(() => ({ n: document.querySelectorAll(".vn-c").length, t: document.querySelector(".aw-duel-t").innerText, bas: Math.max(...[...document.querySelectorAll(".vn-c")].map(x => x.getBoundingClientRect().bottom)) }));
     ok(d1.n === 2 && /duel 1 \/ 19/.test(d1.t) && d1.bas <= 844, "aperçu : duel 1 / 19, deux jeux visibles sans défiler" + tag, d1);
@@ -94,7 +94,7 @@ const imgsOk = p => p.evaluate(() => Promise.all([...document.querySelectorAll("
     const res = await p.evaluate(() => ({ pod: document.querySelectorAll(".vn-pod figure").length, l: document.querySelectorAll(".vn-l li").length, t: document.querySelector(".vn-ov").innerText }));
     ok(res.pod === 3 && res.l === 17 && /inventés/.test(res.t) && /%/.test(res.t), "aperçu : résultats inventés (podium + 17 lignes en %)" + tag, res);
     const av = await p.evaluate(() => { const z = document.querySelector(".vn-ov .vt-chacun"); return z ? { noms: z.querySelectorAll(".vt-nom").length, v: z.querySelectorAll(".vt-son:not([hidden]) .vt-v li").length, g: /Ses goûts/.test(z.innerText) } : null; });
-    ok(!!av && av.noms === 5 && av.v >= 5 && av.g, "aperçu : « Le top 5 de chacun » inventé (5 noms, top 5, ses goûts)" + tag, av);
+    ok(!!av && av.noms === 5 && av.v >= 5 && av.g, "aperçu : « Le vote de chacun » inventé (5 noms, top 5, ses goûts)" + tag, av);
     ok(!vn.some(c => c.op === "voter"), "aperçu : aucun vote envoyé au serveur" + tag, vn);
     ok(!err.length, "aperçu : 0 erreur JS" + tag, err);
     await ctx.close();
@@ -143,16 +143,17 @@ const imgsOk = p => p.evaluate(() => Promise.all([...document.querySelectorAll("
     ok(await p.evaluate(() => VNV.T.duels.length === 2), "« Revenir au duel d'avant » : un duel en moins" + tag);
     await duels(p, 17, true);
     ok(await etape(p) === "rep" && await p.evaluate(() => VNV.T.duels.length === 19 && !!VNV.T.champ), "19 duels → 🔁 le repêchage commence (pas encore le préféré)" + tag);
-    const rp = await p.evaluate(() => { const e = awRepEtat(VNV.T); return { t: document.querySelector(".vn-ov").innerText, n: document.querySelectorAll(".vn-c").length, liste: e.liste, d: e.duel, champ: VNV.T.champ, bas: Math.max(...[...document.querySelectorAll(".vn-c")].map(x => x.getBoundingClientRect().bottom)) }; });
-    ok(/🔁 Repêchage/i.test(rp.t) && /n'ont perdu que contre ton n°1/.test(rp.t) && /duel 1 \/ \d/.test(rp.t) && rp.n === 2 && rp.bas <= 844 && rp.liste.indexOf(rp.d[0]) >= 0 && rp.d[0] !== rp.champ && rp.d[1] !== rp.champ, "🔁 repêchage : « ces jeux n'ont perdu que contre ton n°1 », deux jeux battus par le n°1 (pas lui), visibles sans défiler" + tag, rp);
+    const rp = await p.evaluate(() => { const e = awRepEtat(VNV.T); return { tot: e.total, t: document.querySelector(".vn-ov").innerText, n: document.querySelectorAll(".vn-c").length, liste: e.liste, d: e.duel, champ: VNV.T.champ, bas: Math.max(...[...document.querySelectorAll(".vn-c")].map(x => x.getBoundingClientRect().bottom)) }; });
+    ok(/🔁 Repêchage/i.test(rp.t) && /n'ont perdu que contre ton n°1/.test(rp.t) && /on les rejoue/.test(rp.t) && new RegExp("duel 20 / " + (19 + rp.tot)).test(rp.t) && rp.tot >= 1 && rp.tot <= 4 && rp.n === 2 && rp.bas <= 844 && rp.liste.indexOf(rp.d[0]) >= 0 && rp.d[0] !== rp.champ && rp.d[1] !== rp.champ, "🔁 repêchage : « duel 20 / 19 + n » (compteur continu), « on les rejoue », « ces jeux n'ont perdu que contre ton n°1 », deux jeux battus par le n°1 (pas lui), visibles sans défiler" + tag, rp);
     ok(!(await deborde(".vn-ov")(p)).length, "repêchage : rien ne déborde" + tag, await deborde(".vn-ov")(p));
     ok((await imgsOk(p)).every(Boolean), "repêchage : les images s'affichent" + tag);
     await p.screenshot({ path: OUT + "/3b-repechage" + suf + ".png" });
     { const nrep = await p.evaluate(() => awRepEtat(VNV.T).total); if (nrep > 1) { await duels(p, 1); await p.click('[data-vn="annuler"]'); await p.waitForTimeout(250);
         ok(await p.evaluate(() => VNV.etape === "rep" && (VNV.T.r || []).length === 0), "repêchage : « Revenir au duel d'avant » marche aussi" + tag); } }
     for (let k = 0; k < 6 && await p.evaluate(() => VNV.etape === "rep" && !awRepEtat(VNV.T).second); k++) { await p.click(".vn-c >> nth=0"); await p.waitForTimeout(320); }
-    if (await etape(p) === "rep") { const sec = await p.evaluate(() => ({ s: awRepEtat(VNV.T).second, t: document.querySelector(".vn-ov").innerText, fin: awFinaliste(VNV.T.duels), d: awRepEtat(VNV.T).duel }));
-      ok(sec.d.indexOf(sec.fin) >= 0 && (!sec.s || /Pour ta 2e place/.test(sec.t.replace(/\s+/g, " "))), "🔁 le dernier duel : le gagnant du repêchage contre le finaliste, « 🥈 Pour ta 2e place »" + tag, sec);
+    if (await etape(p) === "rep") { const sec = await p.evaluate(() => { const e = awRepEtat(VNV.T); return { s: e.second, t: document.querySelector(".vn-ov").innerText.replace(/\s+/g, " "), fin: awFinaliste(VNV.T.duels), d: e.duel, nf: vnIco(e.duel[1]) + " " + vnNom(e.duel[1]), ng: vnIco(e.duel[0]) + " " + vnNom(e.duel[0]), tot: 19 + e.total }; });
+      ok(sec.d.indexOf(sec.fin) >= 0 && sec.s && /🥈 Ta 2e place/i.test(sec.t) && !/🔁 Repêchage/i.test(sec.t) && sec.t.indexOf("Pour ta 2e place : " + sec.nf + " (battu en finale par ton n°1) contre " + sec.ng + (sec.tot === 20 ? " (repêché)" : " (gagnant du repêchage)")) >= 0 && sec.t.indexOf("duel " + sec.tot + " / " + sec.tot) >= 0,
+        "🥈 le dernier duel : en-tête « 🥈 Ta 2e place », les deux jeux nommés (battu en finale par ton n°1 / gagnant du repêchage), « duel " + sec.tot + " / " + sec.tot + " »" + tag, sec);
       if (!sombre && sec.s) await p.screenshot({ path: OUT + "/3c-deuxieme-place" + suf + ".png" }); }
     await bout(p, true);
     const ch = await p.evaluate(() => ({ e: VNV.etape, n: VNV.T.duels.length, t: document.querySelector(".vn-ov").innerText }));
@@ -211,7 +212,7 @@ const imgsOk = p => p.evaluate(() => Promise.all([...document.querySelectorAll("
     await p.evaluate(() => { document.querySelectorAll(".revel, .tuto, .regles, .nvs, .ba, .nv-bulle").forEach(x => x.remove()); jxChoisir("jeux"); jxChoisirOnglet("classement"); JX_ARCHV.on = true; allerA("trophees"); rendreTrophees(); }); await p.waitForTimeout(1500);
     const s0 = await p.evaluate(() => { const d = document.querySelector(".vn-arch-d"); if (!d) return null; d.open = true; d.scrollIntoView({ block: "start" }); return true; }); await p.waitForTimeout(500);
     const r = await p.evaluate(() => { const d = document.querySelector(".vn-arch-d"); return d ? { t: d.innerText, pod: d.querySelectorAll(".vn-pod figure").length, l: d.querySelectorAll(".vn-l li").length } : null; });
-    ok(!!s0 && r && r.pod === 3 && r.l === 17 && /Le jeu de Noël préféré/.test(r.t) && /top 5 de chacun/.test(r.t) && !/€/.test(r.t), "5/2 : 📜 Mois passés › 🗳️ Le jeu de Noël préféré (podium + 17 lignes en % + le top 5 de chacun)" + tag, r && { pod: r.pod, l: r.l });
+    ok(!!s0 && r && r.pod === 3 && r.l === 17 && /Le jeu de Noël préféré/.test(r.t) && /vote de chacun/.test(r.t) && /Son top 5/.test(r.t) && /% = part des duels gagnés · 👑 = préféré d'un pilote/.test(r.t) && !/€/.test(r.t), "5/2 : 📜 Mois passés › 🗳️ Le jeu de Noël préféré (podium + 17 lignes en % + le top 5 de chacun)" + tag, r && { pod: r.pod, l: r.l });
     ok(!(await p.evaluate(() => !!document.querySelector(".ba"))), "5/2 : aucune bande-annonce toute seule" + tag);
     ok(!(await deborde("#v-trophees")(p)).length, "5/2 : rien ne déborde" + tag, await deborde("#v-trophees")(p));
     await p.evaluate(() => { document.querySelectorAll(".revel, .tuto, .regles, .nvs, .ba, .nv-bulle, .mj-rev, [aria-modal=true]").forEach(x => x.remove()); const d = document.querySelector(".vn-arch-d"); if (d) d.scrollIntoView({ block: "start" }); }); await p.waitForTimeout(300);
@@ -232,14 +233,14 @@ const imgsOk = p => p.evaluate(() => Promise.all([...document.querySelectorAll("
     // 👀 le top 5 de chacun (après le résultat)
     const c0 = await p.evaluate(() => { const z = document.querySelector(".vn-ov .vt-chacun"); if (!z) return null; z.scrollIntoView({ block: "center" });
       return { noms: [...z.querySelectorAll(".vt-nom")].map(x => x.textContent), sel: (z.querySelector('.vt-nom[aria-pressed="true"]') || {}).textContent, vis: z.querySelectorAll(".vt-son:not([hidden])").length }; });
-    ok(!!c0 && c0.noms.join() === "Clément,Devlin,Kévin,Nicolas,Théo" && c0.vis === 1, "1/1 : « 🗳️ Le top 5 de chacun » : les 5 noms sur une ligne, un seul vote affiché" + tag, c0);
+    ok(!!c0 && c0.noms.join() === "Clément,Devlin,Kévin,Nicolas,Théo" && c0.vis === 1, "1/1 : « 🗳️ Le vote de chacun » : les 5 noms sur une ligne, un seul vote affiché" + tag, c0);
     await p.click('.vn-ov .vt-nom:has-text("Kévin")'); await p.waitForTimeout(250);
     const c1 = await p.evaluate(() => { const z = document.querySelector('.vn-ov .vt-son:not([hidden])'), L = [...z.querySelectorAll(".vt-v li")], r = L.map(x => x.getBoundingClientRect());
-      return { qui: z.dataset.vtSon, n: L.length, pl: L.map(x => x.querySelector(".vt-pl").textContent).join(""), uneLigne: r.every(x => Math.abs(x.top - r[0].top) < 2), g: (z.querySelector(".vt-gout") || {}).textContent || "", noms: L.map(x => x.querySelector(".vt-n").textContent),
+      return { qui: z.dataset.vtSon, n: L.length, pl: L.map(x => x.querySelector(".vt-pl").textContent).join(""), lignes: r.slice(0, 3).every(x => Math.abs(x.top - r[0].top) < 2) && r[3].top > r[0].top + 20 && Math.abs(r[4].top - r[3].top) < 2, propre: L.every(x => { const n = x.querySelector(".vt-n"), f = parseFloat(getComputedStyle(n).fontSize); return f >= 11 && n.scrollHeight <= 2 * parseFloat(getComputedStyle(n).lineHeight) + 3 && n.scrollWidth <= n.clientWidth + 1 && getComputedStyle(n).overflowWrap === "normal"; }), titre: (z.closest(".vt-chacun").querySelector(".vt-t") || {}).textContent, sous: (z.querySelector(".vt-cat") || {}).textContent, g: (z.querySelector(".vt-gout") || {}).textContent || "", noms: L.map(x => x.querySelector(".vt-n").textContent),
         img: L.every(x => x.querySelector("img")), or: getComputedStyle(L[0].querySelector(".vt-pl")).backgroundImage }; });
     { const k = CHACUN["Kévin"], z = k.r[k.r.length - 1];
-      ok(c1.qui === "Kévin" && c1.n >= 5 && c1.n <= 6 && /^12345/.test(c1.pl) && c1.uneLigne && c1.img && /gradient/.test(c1.or), "toucher « Kévin » : SON top 5 en vignettes sur une ligne (badges 1 à 5, le 1er en or)" + tag, c1);
-      ok(await p.evaluate(([c, w]) => { const z = document.querySelector('.vn-ov .vt-son:not([hidden])'), n = [...z.querySelectorAll(".vt-n")].map(x => x.textContent); return n[0] === vnNom(c) && n[1] === vnNom(w); }, [k.d[18][2], z[2]]), "son 🥇 = son n°1, son 🥈 = le gagnant de son duel pour la 2e place" + tag);
+      ok(c1.qui === "Kévin" && c1.n >= 5 && c1.n <= 6 && /^12345/.test(c1.pl) && c1.lignes && c1.propre && /🗳️ Le vote de chacun/.test(c1.titre) && /Son top 5/.test(c1.sous) && c1.img && /gradient/.test(c1.or), "toucher « Kévin » : « 🗳️ Le vote de chacun › Son top 5 », vignettes 3 puis 2, noms jamais coupés (≥ 11 px, 2 lignes au plus), badges 1 à 5, le 1er en or" + tag, c1);
+      ok(await p.evaluate(([c, w]) => { const z = document.querySelector('.vn-ov .vt-son:not([hidden])'), n = [...z.querySelectorAll(".vt-n")].map(x => x.textContent), e = [...z.querySelectorAll(".vt-e")].map(x => x.textContent); return n[0] === vnCourt(c) && n[1] === vnCourt(w) && e[0] === vnIco(c) && e[1] === vnIco(w) && e.length === n.length; }, [k.d[18][2], z[2]]), "son 🥇 = son n°1, son 🥈 = le gagnant de son duel pour la 2e place" + tag);
       ok(/Ses goûts : (🏃|⚡|🧠|👀|🎯|🧩|🎨)/.test(c1.g), "« Ses goûts : … » (son type de jeu préféré)" + tag, c1.g); }
     ok(!(await deborde(".vn-ov")(p)).length, "1/1 : le top 5 de chacun ne déborde pas" + tag, await deborde(".vn-ov")(p));
     ok((await imgsOk(p)).every(Boolean), "1/1 : les vignettes s'affichent" + tag);

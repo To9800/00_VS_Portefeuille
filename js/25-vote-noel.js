@@ -21,6 +21,11 @@ const VN_TYPE = { cadeaux: "agilite", cheminees: "agilite", suisaurore: "agilite
 /** les « jeux » du vote qui ne sont pas dans JEUX_AVENT (📸 le concours photo, case du 13) */
 const VN_AUTRES = { photo: { nom: "Le concours photo", ico: "📸" } };
 const VN_NDUELS = VN_JEUX.length - 1;
+/** les noms courts (vignettes du vote de chacun : jamais un mot coupé, 2 lignes au plus) */
+const VN_COURT = { cadeaux: "Cadeaux du traîneau", cheminees: "Entre les cheminées", renne: "Le renne intrus", boules: "Boules de neige", memory: "Memory de Noël", chaussettes: "Les chaussettes", guirlande: "La guirlande", luge: "Descente en luge",
+  bonshommes: "Course des bonshommes", livraison: "Livraison cheminée", biscuits: "Biscuits du Père Noël", aurore: "Dessine ton aurore", gobelets: "Où est le cadeau ?", feux: "Départ du traîneau",
+  orientation: "Course d'orientation", enquete: "L'enquête" };
+function vnCourt(id) { return VN_COURT[vnCle(id)] || vnNom(id); }
 let VNS = { srv: null, charge: false, t: 0 }, VNV = null;   // VNS : ce que dit le serveur ; VNV : le vote en cours (gardé tant que l'appli est ouverte)
 
 /** aujourd'hui à Paris (heure du serveur dès qu'il a répondu) */
@@ -132,9 +137,9 @@ function vnHtmlIntro() {
   return '<div class="aw-intro vn-intro"><p class="aw-tag">🎄 Le calendrier de l\'Avent 2026</p><h4>Quel jeu de Noël as-tu préféré ?</h4>' +
     '<p class="vn-icos" aria-hidden="true">' + VN_JEUX.map(vnIco).join(" ") + "</p>" +
     '<ol class="aw-etapes"><li><span aria-hidden="true">⚔️</span><b>Deux jeux à la fois</b><small>touche celui que tu as préféré : il passe au tour suivant</small></li>' +
-    '<li><span aria-hidden="true">👑</span><b>' + VN_JEUX.length + " jeux, " + VN_NDUELS + " duels</b><small>environ 2 minutes, jusqu'à ton préféré</small></li>" +
-    '<li><span aria-hidden="true">🔁</span><b>Un petit repêchage</b><small>les jeux battus seulement par ton n°1 se rejouent pour ta 2<sup>e</sup> place</small></li></ol>' +
-    '<p class="info">👀 Tes duels seront visibles de tous après le résultat (pas avant) : chacun verra ton top 5. ' + (VNV.apercu ? "Aperçu admin : rien n'est envoyé." : "Tu peux revoter jusqu'au 31 décembre (le dernier vote compte). Résultats le 1<sup>er</sup> janvier dans 🎮 Jeux › 📊 Stats, ou dès que " + vnNbJoueurs() + " ont voté (le vote se ferme alors).") +
+    '<li><span aria-hidden="true">👑</span><b>' + VN_JEUX.length + " jeux, " + VN_NDUELS + " duels + jusqu'à " + awRepMax(VN_NDUELS) + " de repêchage</b><small>environ 2 minutes, jusqu'à ton préféré</small></li>" +
+    '<li><span aria-hidden="true">🔁</span><b>Un petit repêchage</b><small>les jeux battus seulement par ton n°1 : on les rejoue pour ta 2<sup>e</sup> place</small></li></ol>' +
+    '<p class="info">👀 Après le résultat (pas avant), chacun pourra voir ton top 5. ' + (VNV.apercu ? "Aperçu admin : rien n'est envoyé." : "Tu peux revoter jusqu'au 31 décembre (le dernier vote compte). Résultats le 1<sup>er</sup> janvier dans 🎮 Jeux › 📊 Stats, ou dès que " + vnNbJoueurs() + " ont voté (le vote se ferme alors).") +
 "</p>" + (!VNV.apercu && vnCompte() ? '<p class="ph-compte">🗳️ <b>' + vnCompte() + "</b></p>" + (typeof phManque === "function" && VNS.srv ? phManque(VNS.srv.manquent, "Pas encore voté") : "") : "") +
     (choix ? '<p class="aw-ok">✅ Tu as voté · ton préféré : <b>' + esc(vnIco(choix) + " " + vnNom(choix)) + "</b></p>" : "") +
     (clos ? '<p class="info">Le vote est clos.</p>' : '<button class="btn acc aw-go" type="button" data-vn="go" data-vn-focus>' + (choix ? "Revoter" : "C'est parti") + " ▸</button>") +
@@ -153,10 +158,10 @@ function vnHtmlDuel() {
 }
 /** 🔁 un duel du repêchage */
 function vnHtmlRep() {
-  const T = VNV.T, e = awRepEtat(T), d = e.duel;
-  return '<div class="aw-duel-t" tabindex="-1" data-vn-focus aria-label="Repêchage, duel ' + e.n + " sur " + e.total + '"><b>🔁 Repêchage</b><small>duel ' + e.n + " / " + e.total + "</small></div>" +
-    '<div class="aw-barre vt-rbarre" aria-hidden="true"><i style="width:' + Math.round(100 * (e.n - 1) / e.total) + '%"></i></div>' +
-    (e.second ? '<p class="vt-rep">🥈 <b>Pour ta 2<sup>e</sup> place</b> : ton finaliste contre le gagnant du repêchage.</p>'
+  const T = VNV.T, e = awRepEtat(T), d = e.duel, n = VN_NDUELS + e.n, t = VN_NDUELS + e.total, J = id => esc(vnIco(id) + " " + vnNom(id));   // compteur continu : duel 20 / 23
+  return '<div class="aw-duel-t" tabindex="-1" data-vn-focus aria-label="' + (e.second ? "Ta 2e place" : "Repêchage") + ", duel " + n + " sur " + t + '"><b>' + (e.second ? "🥈 Ta 2<sup>e</sup> place" : "🔁 Repêchage") + "</b><small>duel " + n + " / " + t + "</small></div>" +
+    '<div class="aw-barre vt-rbarre" aria-hidden="true"><i style="width:' + Math.round(100 * (n - 1) / t) + '%"></i></div>' +
+    (e.second ? '<p class="vt-rep">🥈 <b>Pour ta 2<sup>e</sup> place</b> : ' + J(e.duel[1]) + " (battu en finale par ton n°1) contre " + J(e.duel[0]) + (e.total > 1 ? " (gagnant du repêchage)" : " (repêché)") + ".</p>"
       : '<p class="vt-rep">Ces jeux n\'ont perdu que contre ton n°1 (👑 ' + esc(vnIco(T.champ) + " " + vnNom(T.champ)) + ") : on les rejoue pour ne pas perdre un jeu que tu aimes.</p>") +
     '<div class="vn-duo">' + vnCarte(d[0]) + '<span class="vn-vs" aria-hidden="true">VS</span>' + vnCarte(d[1]) + "</div>" +
     '<button type="button" class="aw-lien" data-vn="annuler">↩︎ Revenir au duel d\'avant</button>';
@@ -174,7 +179,7 @@ function vnHtmlMerci() {
     '<p class="info">🏁 Tu étais le dernier : ' + vnNbJoueurs() + " ont voté, le vote est fermé. Les résultats sont arrivés !</p>" +
     '<button class="btn acc" type="button" data-vn="res" data-vn-focus>📊 Voir les résultats</button></div>';
   return '<div class="aw-champ vn-champ"><p class="aw-tag">' + (VNV.apercu ? "Fin de l'aperçu" : "✅ Tu as voté !") + "</p>" + (c ? '<img src="' + vnImg(c) + '" alt="" width="360" height="450"><h4>' + esc(vnIco(c) + " " + vnNom(c)) + "</h4>" : "") +
-    '<p class="info">' + (VNV.apercu ? "Aperçu : rien n'a été envoyé." : "Tu peux revoter jusqu'au 31 décembre (le dernier compte). Après le résultat, chacun verra ton top 5.") + " Résultats le 1<sup>er</sup> janvier dans 🎮 Jeux › 📊 Stats.</p>" +
+    '<p class="info">' + (VNV.apercu ? "Aperçu : rien n'a été envoyé." : "Tu peux revoter jusqu'au 31 décembre (le dernier compte). 👀 Après le résultat (pas avant), chacun pourra voir ton top 5.") + " Résultats le 1<sup>er</sup> janvier dans 🎮 Jeux › 📊 Stats.</p>" +
     (VNV.apercu ? '<button class="btn" type="button" data-vn="res">📊 Les résultats (inventés)</button>' : "") + '<button class="btn acc" type="button" data-vn="fermer">Fermer ✓</button></div>';
 }
 
@@ -197,16 +202,16 @@ function htmlVnChacun(ch, manquent) {
   if (!ch || typeof ch !== "object") return "";
   const noms = Object.keys(ch).filter(n => ch[n] && Array.isArray(ch[n].d) && ch[n].d.length).sort((a, b) => a.localeCompare(b)); if (!noms.length) return "";
   if (noms.indexOf(VN_QUI) < 0) VN_QUI = noms[0];
-  return '<section class="vt-chacun vn-chacun" aria-label="Le vote de chacun"><p class="vt-t"><b>🗳️ Le top 5 de chacun</b> <small>touche un nom</small></p>' + vtNoms(noms, VN_QUI, "vn") +
+  return '<section class="vt-chacun vn-chacun" aria-label="Le vote de chacun"><p class="vt-t"><b>🗳️ Le vote de chacun</b> <small>touche un nom</small></p>' + vtNoms(noms, VN_QUI, "vn") +
     noms.map(n => { const top = awTopN(ch[n].d, ch[n].r, 5), g = vnGouts(top);
-      return '<div class="vt-son" data-vt-son="' + esc(n) + '"' + (n === VN_QUI ? "" : " hidden") + ">" + vtVignettes(top.map(x => ({ img: vnImg(x.c), nom: vnNom(x.c), pl: x.pl, eq: x.eq })), true) +
+      return '<div class="vt-son" data-vt-son="' + esc(n) + '"' + (n === VN_QUI ? "" : " hidden") + ">" + '<p class="vt-cat">🎄 Son top 5</p>' + vtVignettes(top.map(x => ({ img: vnImg(x.c), e: vnIco(x.c), nom: vnCourt(x.c), pl: x.pl, eq: x.eq })), true, 3) +
         (g ? '<p class="vt-gout">Ses goûts : <b>' + esc(g) + "</b></p>" : "") + "</div>"; }).join("") +
     vtSans(manquent, noms) + "</section>";
 }
 function htmlVnRes(r, ch, manquent) {
   if (!r || !r.participants || !Array.isArray(r.jeux) || !r.jeux.length) return '<p class="info">Personne n\'a voté.</p>';
   const MED = ["🥇", "🥈", "🥉"], L = r.jeux.filter(x => VN_JEUX.indexOf(x.j) >= 0);
-  return '<p class="info">' + r.participants + " pilote" + (r.participants > 1 ? "s ont" : " a") + " voté ; chacun a fait " + VN_NDUELS + " duels (le % compte ces duels ; le 🔁 repêchage sert seulement au top 5 de chacun). 👑 = le préféré d'un pilote." + (r.invente ? " <b>Résultats inventés (aperçu).</b>" : "") + "</p>" +
+  return '<p class="info">' + r.participants + " pilote" + (r.participants > 1 ? "s ont" : " a") + " voté." + (r.invente ? " <b>Résultats inventés (aperçu).</b>" : "") + '</p><p class="vn-leg">% = part des duels gagnés · 👑 = préféré d\'un pilote</p>' +
     '<div class="vn-pod">' + L.slice(0, 3).map((x, i) => '<figure class="p' + (i + 1) + '"><img src="' + vnImg(x.j) + '" alt="" loading="lazy" width="360" height="450"><figcaption><b>' + MED[i] + " " + esc(vnIco(x.j) + " " + vnNom(x.j)) + "</b><small>" +
       (x.champ ? "👑 préféré de " + x.champ + " pilote" + (x.champ > 1 ? "s" : "") + " · " : "") + x.pct + " % de duels gagnés</small></figcaption></figure>").join("") + "</div>" +
     (L.length > 3 ? '<h5 class="vn-lt">Tout le classement</h5><ol class="aw-l vn-l" start="4">' + L.slice(3).map(x => "<li><span>" + esc(vnIco(x.j) + " " + vnNom(x.j)) + (x.champ ? " 👑" : "") + '</span><i style="--p:' + x.pct + '%"></i><b>' + x.pct + " %</b></li>").join("") + "</ol>" : "") + htmlVnChacun(ch || r.chacun, manquent);

@@ -90,7 +90,7 @@ async function bout(p, autre) { for (let i = 0; i < 30 && /^(d2|d3|r2|r3)$/.test
     if (!sombre) ok(!!tuile && /Versus Awards 2027/.test(tuile), "Réglages › Aperçus : la tuile « 🏆 Versus Awards 2027 »", tuile);
     await p.waitForTimeout(400);
     const intro = await p.evaluate(() => document.querySelector(".aw-ov").innerText);
-    ok(/plus belle carte 2D/i.test(intro) && /3D/.test(intro) && /grand jeu de l'année/i.test(intro) && /top 3/i.test(intro) && /repêchage/.test(intro) && /visibles de tous après le résultat/.test(intro) && !/Anonyme/i.test(intro) && /rien n'est envoyé/.test(intro), "intro : 2D, 3D (avec repêchage), top 3 des grands jeux, mot, « visibles de tous après le résultat », « aperçu : rien n'est envoyé »" + tag);
+    ok(/plus belle carte 2D/i.test(intro) && /3D/.test(intro) && /grand jeu de l'année/i.test(intro) && /top 3/i.test(intro) && /12 duels \+ jusqu'à 3 de 🔁 repêchage/.test(intro) && /Après le résultat \(pas avant\), chacun verra tes cartes préférées et ton top 3 ; ton mot reste anonyme\./.test(intro) && /rien n'est envoyé/.test(intro), "intro : 2D, 3D (avec repêchage), top 3 des grands jeux, mot, « visibles de tous après le résultat », « aperçu : rien n'est envoyé »" + tag);
     ok(!(await p.evaluate(deborde)).length, "intro : rien ne déborde à 390 px" + tag, await p.evaluate(deborde));
     await p.screenshot({ path: OUT + "/1-intro" + suf + ".png" });
     await p.click('[data-aw="go"]'); await p.waitForTimeout(300);
@@ -102,10 +102,15 @@ async function bout(p, autre) { for (let i = 0; i < 30 && /^(d2|d3|r2|r3)$/.test
     await duels(p, 2); await p.click('[data-aw="annuler"]'); await p.waitForTimeout(200);
     ok(await p.evaluate(() => AWV.d2.duels.length === 2), "« Revenir au duel d'avant » : un duel en moins" + tag);
     await duels(p, 10, true);
-    const rp = await p.evaluate(() => ({ e: AWV.etape, t: document.querySelector(".aw-ov").innerText, n: document.querySelectorAll(".aw-c").length, d: awRepEtat(AWV.d2).duel, l: awRepListe(AWV.d2.duels), c: AWV.d2.champ, bas: Math.max(...[...document.querySelectorAll(".aw-c")].map(x => x.getBoundingClientRect().bottom)) }));
-    ok(rp.e === "r2" && /Repêchage 2D/i.test(rp.t) && /n'ont perdu que contre ta n°1/.test(rp.t) && rp.n === 2 && rp.d.indexOf(rp.c) < 0 && (rp.l.indexOf(rp.d[0]) >= 0 || rp.d.indexOf(awFinaliste(AWV.d2.duels)) >= 0), "12 duels → 🔁 « Repêchage 2D » : les cartes battues par la n°1 se rejouent" + tag, rp);
+    const rp = await p.evaluate(() => ({ tot: awRepEtat(AWV.d2).total, e: AWV.etape, t: document.querySelector(".aw-ov").innerText, n: document.querySelectorAll(".aw-c").length, d: awRepEtat(AWV.d2).duel, l: awRepListe(AWV.d2.duels), c: AWV.d2.champ, bas: Math.max(...[...document.querySelectorAll(".aw-c")].map(x => x.getBoundingClientRect().bottom)) }));
+    ok(rp.e === "r2" && /Repêchage 2D/i.test(rp.t) && /n'ont perdu que contre ta n°1/.test(rp.t) && /on les rejoue/.test(rp.t) && new RegExp("duel 13 / " + (12 + rp.tot)).test(rp.t) && rp.n === 2 && rp.d.indexOf(rp.c) < 0 && (rp.l.indexOf(rp.d[0]) >= 0 || rp.d.indexOf(awFinaliste(AWV.d2.duels)) >= 0), "12 duels → 🔁 « Repêchage 2D » : les cartes battues par la n°1 se rejouent" + tag, rp);
     ok(!(await p.evaluate(deborde)).length, "repêchage : rien ne déborde à 390 px" + tag, await p.evaluate(deborde));
     await p.screenshot({ path: OUT + "/2b-repechage" + suf + ".png" });
+    for (let k = 0; k < 5 && await p.evaluate(() => AWV.etape === "r2" && !awRepEtat(AWV.d2).second); k++) { await p.click(".aw-c >> nth=0"); await p.waitForTimeout(340); }
+    if (await etape(p) === "r2") { const sec = await p.evaluate(() => { const e = awRepEtat(AWV.d2); return { s: e.second, t: document.querySelector(".aw-ov").innerText.replace(/\s+/g, " "), nf: awNomCarte(e.duel[1]), ng: awNomCarte(e.duel[0]), tot: 12 + e.total, un: e.total === 1 }; });
+      ok(sec.s && /🥈 Ta 2e place 2D/i.test(sec.t) && !/🔁 Repêchage/i.test(sec.t) && sec.t.indexOf("Pour ta 2e place : " + sec.nf + " (battue en finale par ta n°1) contre " + sec.ng + (sec.un ? " (repêchée)" : " (gagnante du repêchage)")) >= 0 && sec.t.indexOf("duel " + sec.tot + " / " + sec.tot) >= 0,
+        "🥈 le dernier duel 2D : en-tête « 🥈 Ta 2e place 2D », les deux cartes nommées (battue en finale par ta n°1 / gagnante du repêchage)" + tag, sec);
+      if (!sombre) await p.screenshot({ path: OUT + "/2c-deuxieme-place.png" }); }
     await bout(p, true);
     const f2 = await p.evaluate(() => document.querySelector(".aw-ov").innerText);
     ok(await etape(p) === "fin2" && await p.evaluate(() => AWV.d2.duels.length === 12 && !!AWV.d2.champ && (AWV.d2.r || []).length === awRepListe(AWV.d2.duels).length) && /🥈/.test(f2) && /🥉/.test(f2), "12 duels + repêchage → « 👑 Ta préférée en 2D », 🥈 et 🥉" + tag, f2.slice(0, 300));
@@ -162,7 +167,7 @@ async function bout(p, autre) { for (let i = 0; i < 30 && /^(d2|d3|r2|r3)$/.test
     ok(/2 sur 5 ont voté/.test(ann) && /⏳ Pas encore voté : Devlin, Nicolas, Clément/.test(ann), "Awards : « 2 sur 5 ont voté » et « ⏳ Pas encore voté : … » (14/12, Théo)" + tag, ann.slice(0, 400));
     ok(/Nouveau · les Versus Awards 2027 sont ouverts/.test(ann) && !/Noël/.test(ann) && /31 décembre/.test(ann) && /les 5 pilotes ont voté/.test(ann), "l'annonce : « 📣 Nouveau · les Versus Awards 2027 sont ouverts ! » (plus de « joyeux Noël »), revote jusqu'au 31, fermeture si les 5 pilotes ont voté" + tag, ann);
     ok(!(await p.evaluate(deborde)).length, "l'annonce : rien ne déborde à 390 px" + tag, await p.evaluate(deborde));
-    ok(await p.evaluate(() => !document.querySelector(".vt-chacun") && /visibles de tous après le résultat/.test(document.querySelector(".aw-ov").innerText)), "pendant le vote : rien de nominatif (pas de « vote de chacun »), et la promesse « visibles de tous après le résultat »" + tag);
+    ok(await p.evaluate(() => !document.querySelector(".vt-chacun") && /Après le résultat \(pas avant\), chacun verra tes cartes préférées/.test(document.querySelector(".aw-ov").innerText)), "pendant le vote : rien de nominatif (pas de « vote de chacun »), et la promesse « visibles de tous après le résultat »" + tag);
     await p.screenshot({ path: OUT + "/10-annonce-10" + suf + ".png" });
     if (!sombre) { await p.click('[data-aw="go"]'); await p.waitForTimeout(250); await bout(p); await p.click('[data-aw="suite"]'); await p.waitForTimeout(200); await bout(p, true);
       await p.click('[data-aw="suite"]'); await p.waitForTimeout(200); for (const k of ["202703", "202701", "202702"]) await p.click('[data-aw-jeu="' + k + '"]'); await p.click('[data-aw="jeuok"]'); await p.waitForTimeout(150);

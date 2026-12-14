@@ -8,6 +8,7 @@ Ce n'est pas le fichier d'idées (`IDEES_JEU.md` = idées non validées).
 « Mes minutes GitHub sont presque au bout (1 802 / 2 000, remise à zéro le 1er janvier) : fais toutes les mises à jour prévues avant de tout mettre en ligne d'un coup, comme ça il n'y a qu'un seul contrôle. »
 - Jusqu'au 1er janvier 2027 : tout le travail du check-up (et ce qui s'ajoute) se prépare et se teste **sur la machine** (`sh outils/controle.sh` + tests Playwright), puis **une seule** demande de fusion `app_scripts` + **une seule** mise en ligne du serveur à la fin. Pas de mise en ligne serveur par petit lot.
 - Seul le serveur (`app_scripts`, privé) consomme ces minutes. L'appli (`00_VS_Portefeuille`, public) n'en consomme pas : elle peut se publier par lots comme d'habitude, tant qu'elle n'attend pas un changement du serveur encore en préparation (sinon elle part avec lui).
+- 14/12 : contrôle automatique GitHub ARRÊTÉ (85 % des minutes) ; budget Actions mis à 1 $ par Théo pour une semaine (environ 120 à 160 minutes payantes, une mise en ligne ≈ 2 min) ; vérifications toujours sur la machine.
 - Avant toute mise en ligne serveur : vérifier les minutes restantes ; s'il n'en reste plus, donner à Théo la commande à lancer sur son ordinateur (`sh outils/mettre-en-ligne-versus.sh`), qui ne consomme aucune minute.
 
 ## 🥇 LE PLUS IMPORTANT, fil rouge de tout le check-up (Théo, 12/12)
@@ -27,6 +28,7 @@ Un check-up **complet et global**, pas seulement la liste ci-dessous : l'appli d
 - Preuves : mesures avant/après (temps d'ouverture de chaque écran, images par seconde) sur téléphone simulé modeste, en plus des tests.
 
 ## ⚠️ À faire EN PREMIER lundi 14/12 à 22 h 05 (check-up avancé par Théo le 12/12), à publier AVANT le 17/12
+- 🚨 **Clément : « tous les jeux buggent et ça rame grave »** (rapporté par Théo le 14/12 ; Théo lui a promis que ce serait corrigé dès ce soir) : PRIORITÉ N° 1 du check-up. Lire la Santé de l'appli (erreurs, lenteurs, appareil de Clément), reproduire sur téléphone modeste simulé, corriger, mesurer avant/après.
 - 🔢 **Compte les rennes** (case du 17/12) en sans fin : 3 vies, de plus en plus dur, plus de « 5 manches » (Théo, 12/12 : « il faut pas que ça soit 5 manches »). Même moteur pour « Compte les héros » des Failles.
 - 🐞 **Nicolas, bonshommes de neige, « ça a figé ou planté »** (signalement du 12/12 à 14 h 27, v23.18, Android 10, Chrome 159) : regarder dans la Santé ce qui s'est passé à ce moment (erreur, départ du serveur qui n'arrive pas ?), rejouer la course sur un téléphone simulé du même genre, corriger.
 - 🧭 **Course d'orientation 3D de décembre : saccades graves** (Théo, 12/12 : « un vrai enfer », sur tablette ; Clément pareil). Mouchard v23.16 : 28 images/s, 7 % de saccades, 3 gels en 20 s (Android 10, Chrome, 4 Go, 1317×823 @1.8). Chercher la cause (Santé de l'appli + profil sur appareil modeste) et corriger en priorité. VALIDÉ par Théo (12/12) : l'appli allège d'elle-même la 3D sur un appareil modeste ou quand ça rame (moins d'ombres, de détails, résolution réduite) pour rester fluide, sans réglage à faire, dans toute la 3D.

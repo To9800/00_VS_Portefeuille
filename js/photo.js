@@ -135,6 +135,27 @@ function htmlPhChacun(P, R) {
       (FQ && FQ[n] ? '<p class="ph-quand">⚖️ En finale, ' + esc(n) + " a choisi la photo de <b>" + esc(FQ[n]) + "</b>.</p>" : "") + "</div>").join("") +
     (sans.length ? '<p class="ph-quand">Pas de vote : ' + sans.map(esc).join(", ") + ".</p>" : "") + "</section>";
 }
+/* 🏆 14/12/2026 (Théo : « plus compact… le premier et le deuxième avec les points, et le 3e, 4e, 5e juste après ; pas par liste ») : le résultat en
+   podium : les 2 premiers côte à côte (grandes photos), puis les suivants par 3 ; sous chaque photo, d'où viennent ses points. */
+function htmlPhPodium(P, R, MED, FV) {
+  return '<ol class="ph-res ph-pod">' + R.map((x, k) => '<li class="' + (k < 2 ? "haut" : "bas") + (x.gagnant ? " or" : "") + '"><button type="button" class="ph-voir" data-ph-grand aria-label="Voir la photo de ' + esc(x.nom) + ' en grand"><span class="ph-cadre"><img data-ph-tok="' + esc(x.tok) + '" alt="La photo de ' + esc(x.nom) + '"></span>' + (k < 2 ? '<i class="ph-loupe" aria-hidden="true">⤢</i>' : "") + '</button><span class="ph-rl"><b>' + (x.gagnant ? "🥇" : MED[k] || k + 1 + "e") + " " + esc(x.nom) + "</b><small>" + x.pts + " pt" + (x.pts > 1 ? "s" : "") +
+    (FV && x.nom in FV ? " · ⚖️ finale : " + FV[x.nom] + " voix" : "") + (x.vote ? "" : " · n'a pas voté") + "</small>" + phDeQui(P, x.nom) + "</span></li>").join("") + "</ol>" +
+    (R.some(x => !x.vote) ? '<p class="ph-quand">🗳️ ' + R.filter(x => !x.vote).map(x => esc(x.nom)).join(", ") + " n'a pas voté : ne peut pas gagner.</p>" : "");
+}
+/** 📸 « la voir › » (Théo, 14/12) : Noël → la vitrine, à l'endroit des cartes postales (la carte gagnante clignote) ; 2027 → en grand */
+async function photoVersVitrine(tok, nom) {
+  const voirGrand = async () => { const u = await photoImage(PHOTO.id, tok); if (u) photoGrand(u, "La photo de " + nom); else toast("📴 La photo n'a pas pu se charger."); };
+  if (!PHOTO || PHOTO.mois || typeof ouvrirVitrine !== "function") return voirGrand();
+  document.querySelectorAll(".av-case").forEach(x => { try { if (x.jeu && x.jeu.stop) x.jeu.stop(); } catch (er) { } x.remove(); });
+  document.querySelectorAll(".av-ov").forEach(x => { try { x.fermer ? x.fermer() : x.remove(); } catch (er) { x.remove(); } });
+  if (!(PHOTO_CP || []).some(c => c.id === PHOTO.id)) { PHOTO_CP = null; PHOTO_CP_T = 0; }   // la carte vient de tomber : on recharge la liste
+  ouvrirVitrine("montrer");
+  const t0 = Date.now(), cherche = () => { const sec = document.getElementById("ph-cp");
+    if (sec) { const it = [...sec.querySelectorAll(".ph-cp-it")].find(f => (f.querySelector("img") || {}).dataset && f.querySelector("img").dataset.phCp === PHOTO.id) || sec;
+      it.scrollIntoView({ block: "center", behavior: typeof reduit !== "undefined" && reduit ? "auto" : "smooth" }); it.classList.add("ph-cp-flash"); setTimeout(() => it.classList.remove("ph-cp-flash"), 2600); return; }
+    if (Date.now() - t0 < 8000) setTimeout(cherche, 250); else voirGrand(); };
+  setTimeout(cherche, 150);
+}
 function photoRendre(zone, P, provisoire) {
   if (!P) { zone.innerHTML = '<p class="ph-att">📴 Le concours photo n\'a pas pu se charger.' + (PHOTO_ERR ? " " + esc(PHOTO_ERR) : "") + '</p><p class="ph-quand"><button class="btn ghost" type="button" data-ph-reessayer>🔁 Réessayer</button></p>' + htmlPhotoEssai(); return; }
   const c = P.compte || { photos: P.nb || 0, votes: 0, sur: 5 }, regle = '<p class="ph-regle">Chacun classe les photos des autres (' + P.points.join(" · ") + " pts de vote) · le plus de pts gagne, s'il a voté · ⚖️ égalité : finale · 🏆 +" + P.bonus + " points" + phOuCompte(P) + ".</p>";   // 13/12/2026 (Théo) : plus court
@@ -175,16 +196,15 @@ function photoRendre(zone, P, provisoire) {
     const roi = phOuCompte(P);
     h = '<p class="ph-banniere">' + (G.length > 1 ? "🏆 Ex aequo ! " + esc(ou(G.map(x => x.nom))) + " gagnent le concours photo : +" + P.bonus + " points chacun" + roi + " !"
         : g ? "🏆 " + esc(g.nom) + " gagne le concours photo" + (FV ? " en finale" : "") + " : +" + P.bonus + " points" + roi + " !" : "🏆 Pas de gagnant : personne n'a voté.") + "</p>" +
-      '<ol class="ph-res">' + R.map((x, k) => '<li class="' + (x.gagnant ? "or" : "") + '"><button type="button" class="ph-voir" data-ph-grand aria-label="Voir la photo de ' + esc(x.nom) + ' en grand"><span class="ph-cadre"><img data-ph-tok="' + esc(x.tok) + '" alt="La photo de ' + esc(x.nom) + '"></span><i class="ph-loupe" aria-hidden="true">⤢</i></button><span class="ph-rl"><b>' + (x.gagnant ? "🥇" : MED[k] || k + 1 + "e") + " " + esc(x.nom) + "</b><small>" + x.pts + " pt" + (x.pts > 1 ? "s" : "") +
-        (FV && x.nom in FV ? " · ⚖️ finale : " + FV[x.nom] + " voix" : "") + (x.vote ? "" : " · n'a pas voté : ne peut pas gagner") + "</small>" + phDeQui(P, x.nom) + "</span></li>").join("") + "</ol>" + htmlPhChacun(P, R) +
+      htmlPhPodium(P, R, MED, FV) + htmlPhChacun(P, R) +
       (G.length > 1 ? '<p class="ph-quand">⚖️ Toujours à égalité après la finale : ' + G.length + " gagnants. 📸 Leurs photos deviennent toutes cartes postales du mois : " + phOuCarte(P) + ".</p>"
-        : g ? '<button type="button" class="ph-cp-voir" data-ph-cpvoir="' + esc(g.tok) + '" data-ph-cpnom="' + esc(g.nom) + '" title="Elle est aussi dans ' + esc(phOuCarte(P)) + '"><span aria-hidden="true">📸</span> <b>La carte postale du mois</b> <i>· la voir ›</i></button>' : "");
+        : g ? '<button type="button" class="ph-cp-voir" data-ph-cpvoir="' + esc(g.tok) + '" data-ph-cpnom="' + esc(g.nom) + '"><span aria-hidden="true">📸</span> <b>La carte postale du mois</b> <i>· la voir ›</i></button>' : "");
   }
   zone.innerHTML = h + htmlPhotoEssai(); photoRemplir(zone, P.id);
 }
 async function photoClic(e, zone) {
   const b = e.target.closest("button"); if (!b || !zone.contains(b) || b.disabled) return;
-  if (b.dataset.phCpvoir !== undefined) { const u = await photoImage(PHOTO.id, b.dataset.phCpvoir); if (u) photoGrand(u, "La photo de " + b.dataset.phCpnom); else toast("📴 La photo n'a pas pu se charger."); return; }   // 14/12 (Théo) : la carte postale en grand, d'un toucher
+  if (b.dataset.phCpvoir !== undefined) { photoVersVitrine(b.dataset.phCpvoir, b.dataset.phCpnom); return; }   // 14/12 (Théo) : la carte postale en grand, d'un toucher
   if (b.dataset.phQui) { PH_QUI_SEL = b.dataset.phQui; zone.querySelectorAll("[data-ph-qui]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
     zone.querySelectorAll("[data-ph-son]").forEach(x => { x.hidden = x.dataset.phSon !== PH_QUI_SEL; }); return; }
   if (b.dataset.phCarte !== undefined) { photoAllerCarte(); return; }
@@ -407,7 +427,7 @@ async function photoChargerCartes() {
 function htmlCartesPostales() {
   if (PHOTO_CP === null) { if (typeof SOURCE !== "undefined" && SOURCE === "api") photoChargerCartes().then(l => { if (l && l.length && typeof rendreTrophees === "function" && document.querySelector(".mvit")) rendreTrophees(); }); return ""; }
   if (!PHOTO_CP.length) return "";
-  return '<section class="ph-cp" id="ph-cp"><h3 class="s-h3">📸 Cartes postales <small>les photos gagnantes des concours photo</small></h3><div class="ph-cp-l">' + PHOTO_CP.map(c => '<figure class="ph-cp-it"><span class="ph-cadre"><img data-ph-cp="' + esc(c.id) + '" data-ph-tok="' + esc(c.tok) + '" alt="La carte postale de ' + esc(phMois(c.quand)) + '"></span><figcaption><b>' + esc(phMois(c.quand)) + "</b><small>📸 " + esc(c.gagnant) + (c.exaequo ? " · ex aequo" : "") + (c.carte ? " · " + esc(c.carte) : "") + "</small></figcaption></figure>").join("") + "</div></section>";
+  return '<section class="ph-cp" id="ph-cp"><h3 class="s-h3">📸 Cartes postales <small>les photos gagnantes des concours photo</small></h3><div class="ph-cp-l">' + PHOTO_CP.map(c => '<figure class="ph-cp-it"><span class="ph-cadre"><img data-ph-cp="' + esc(c.id) + '" data-ph-tok="' + esc(c.tok) + '" alt="La carte postale de ' + esc(phMois(c.quand)) + '"></span><figcaption><b>' + esc(phMois(c.quand)) + "</b>" + '<small class="ph-cp-par">📸 Prise par <b>' + esc(c.gagnant) + "</b>" + (c.exaequo ? " · ex aequo" : "") + "</small>" + (c.carte ? "<small>🗺️ " + esc(c.carte) + "</small>" : "") + "</figcaption></figure>").join("") + "</div></section>";
 }
 function photoRemplirCartes() { document.querySelectorAll("img[data-ph-cp]:not([src])").forEach(async im => { const u = await photoImage(im.dataset.phCp, im.dataset.phTok); if (u && im.isConnected) phPoser(im, u); }); }
 /** le lien discret, en bas des stats du mois */

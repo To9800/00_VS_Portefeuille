@@ -296,6 +296,8 @@ const zoneEnBas = p => p.evaluate(() => { const z = document.querySelector(".ph-
       { const pod = await p.evaluate(() => { const L = [...document.querySelectorAll(".ph-pod li")], top = e => Math.round(e.getBoundingClientRect().top);
           return { n: L.length, haut: L.filter(x => x.classList.contains("haut")).length, l1: new Set(L.slice(0, 2).map(top)).size, l2: new Set(L.slice(2).map(top)).size,
             ordre: [...document.querySelector(".ph-zone").children].map(e => e.className).filter(c => /ph-res|ph-cp-voir|ph-chacun/.test(c)).join(" > ") }; });
+        const bad = await p.evaluate(() => [...document.querySelectorAll(".ph-pod li")].map(l => ({ pl: (l.querySelector(".ph-place") || {}).textContent, pts: !!l.querySelector(".ph-pt .ph-ps") })));
+        ok(bad.map(x => x.pl).join() === "1,2,3,4,5" && bad.every(x => x.pts), "chaque photo a son badge de place (1 à 5) et ses points à côté du nom", bad);
         ok(pod.n === 5 && pod.haut === 2 && pod.l1 === 1 && pod.l2 === 1 && /ph-res.*> ph-chacun > ph-cp-voir$/.test(pod.ordre), "🏆 podium compact : le 1er et le 2e côte à côte, 3e-4e-5e sur une ligne ; puis le vote de chacun, la carte postale tout en bas", pod); }
       await p.$eval(".ph-pod", e => e.scrollIntoView({ block: "start" })); await cap(p, "ph-13-podium-" + th);
       await p.$eval(".ph-chacun", e => e.scrollIntoView({ block: "center" })); await cap(p, "ph-12-chacun-" + th);
@@ -312,6 +314,8 @@ const zoneEnBas = p => p.evaluate(() => { const z = document.querySelector(".ph-
       const fv = await p.evaluate(sansDeformation, ".ph-cp-it");
       ok(fv.n === 1 && fv.portrait === 1 && fv.ok, "vitrine (" + th + ") : la carte postale en portrait, entière et sans déformation", fv);
       await p.$eval("#ph-cp", e => e.scrollIntoView({ block: "start" })); await cap(p, "ph-8-vitrine-" + th);
+      { const lp = await p.isVisible("#ph-cp .ph-cp-it .ph-loupe"); await p.click("#ph-cp .ph-cp-it .ph-voir"); await p.waitForTimeout(250); const g = await p.isVisible(".ph-grand img"); if (g) await p.click(".ph-grand-x");
+        ok(lp && g, "vitrine (" + th + ") : la loupe ⤢ sur la carte postale, un toucher l'ouvre en grand"); }
       ok(/data-ph-cartes/.test(await p.evaluate(() => htmlLienCartesPostales())), "le lien discret « 📸 Les cartes postales » est prêt pour le bas des stats");
       ok(!(await deborde(p)).length, "rien ne déborde (vitrine, " + th + ")", await deborde(p)); ok(!err.length, "0 erreur JS", err); await ctx.close(); }
   }

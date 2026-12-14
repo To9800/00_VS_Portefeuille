@@ -102,7 +102,7 @@ function photoGrand(src, titre) {
   document.body.appendChild(o); const x = o.querySelector(".ph-grand-x"); if (x) x.focus({ preventScroll: true });
 }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ph-grand]"); if (!b) return;
-  const z = b.closest(".ph-itz, .ph-mienne, li") || b, im = z.querySelector("img[src]"); e.stopPropagation(); if (im) photoGrand(im.src, im.alt); }, true);
+  const z = b.closest(".ph-itz, .ph-mienne, .ph-cp-it, li") || b, im = z.querySelector("img[src]"); e.stopPropagation(); if (im) photoGrand(im.src, im.alt); }, true);
 /** 14/12/2026 (Théo : « mets les noms, comme ça je peux les relancer ») · qui manque encore, en clair ; jamais à qui est quelle photo */
 function phManque(l, quoi) { return Array.isArray(l) && l.length ? '<p class="ph-manque">⏳ ' + quoi + " : <b>" + l.map(esc).join(", ") + "</b></p>" : ""; }
 function phHors(P, c) { if (!P.avent || !Array.isArray(c.horsJeu) || !c.horsJeu.length) return "";
@@ -116,9 +116,9 @@ let PH_QUI_SEL = "";
 function phDeQui(P, nom) {
   const Q = P.qui; if (!Q || typeof Q !== "object") return "";
   const l = []; Object.keys(Q).forEach(v => (Q[v] || []).forEach((a, k) => { if (a === nom && P.points[k]) l.push({ v, p: P.points[k] }); }));
-  if (!l.length) return '<small class="ph-dequi">aucun point reçu</small>';
+  if (!l.length) return '<div class="ph-dequi vide">aucune voix</div>';
   l.sort((a, b) => b.p - a.p || a.v.localeCompare(b.v));
-  return '<small class="ph-dequi">' + l.map(x => '<span class="ph-pq">' + esc(x.v) + " <b>" + x.p + "</b></span>").join("") + "</small>";
+  return '<div class="ph-dequi">' + l.map(x => '<span class="ph-pq"><span>' + esc(x.v) + "</span> <b>" + x.p + "</b></span>").join("") + "</div>";
 }
 function htmlPhChacun(P, R) {
   const Q = P.qui; if (!Q || typeof Q !== "object") return "";
@@ -138,8 +138,12 @@ function htmlPhChacun(P, R) {
 /* 🏆 14/12/2026 (Théo : « plus compact… le premier et le deuxième avec les points, et le 3e, 4e, 5e juste après ; pas par liste ») : le résultat en
    podium : les 2 premiers côte à côte (grandes photos), puis les suivants par 3 ; sous chaque photo, d'où viennent ses points. */
 function htmlPhPodium(P, R, MED, FV) {
-  return '<ol class="ph-res ph-pod">' + R.map((x, k) => '<li class="' + (k < 2 ? "haut" : "bas") + (x.gagnant ? " or" : "") + '"><button type="button" class="ph-voir" data-ph-grand aria-label="Voir la photo de ' + esc(x.nom) + ' en grand"><span class="ph-cadre"><img data-ph-tok="' + esc(x.tok) + '" alt="La photo de ' + esc(x.nom) + '"></span>' + (k < 2 ? '<i class="ph-loupe" aria-hidden="true">⤢</i>' : "") + '</button><span class="ph-rl"><b>' + (x.gagnant ? "🥇" : MED[k] || k + 1 + "e") + " " + esc(x.nom) + "</b><small>" + x.pts + " pt" + (x.pts > 1 ? "s" : "") +
-    (FV && x.nom in FV ? " · ⚖️ finale : " + FV[x.nom] + " voix" : "") + (x.vote ? "" : " · n'a pas voté") + "</small>" + phDeQui(P, x.nom) + "</span></li>").join("") + "</ol>" +
+  const place = (x, k) => x.gagnant ? 1 : k + 1;
+  return '<ol class="ph-res ph-pod">' + R.map((x, k) => { const pl = place(x, k), c = pl <= 3 ? " pl" + pl : "";
+    return '<li class="' + (k < 2 ? "haut" : "bas") + c + (x.gagnant ? " or" : "") + '"><button type="button" class="ph-voir" data-ph-grand aria-label="Voir la photo de ' + esc(x.nom) + ' en grand"><span class="ph-cadre"><img data-ph-tok="' + esc(x.tok) + '" alt="La photo de ' + esc(x.nom) + '"></span>' +
+      '<i class="ph-place" aria-label="' + (pl === 1 ? "1re" : pl + "e") + ' place">' + pl + "</i>" + (k < 2 ? '<i class="ph-loupe" aria-hidden="true">⤢</i>' : "") + "</button>" +
+      '<div class="ph-pt"><b class="ph-pn">' + esc(x.nom) + '</b><span class="ph-ps">' + x.pts + " pt" + (x.pts > 1 ? "s" : "") + "</span></div>" +
+      (FV && x.nom in FV ? '<small class="ph-pf">⚖️ finale : ' + FV[x.nom] + " voix</small>" : "") + (x.vote ? "" : '<small class="ph-pf nv">n\'a pas voté</small>') + phDeQui(P, x.nom) + "</li>"; }).join("") + "</ol>" +
     (R.some(x => !x.vote) ? '<p class="ph-quand">🗳️ ' + R.filter(x => !x.vote).map(x => esc(x.nom)).join(", ") + " n'a pas voté : ne peut pas gagner.</p>" : "");
 }
 /** 📸 « la voir › » (Théo, 14/12) : Noël → la vitrine, à l'endroit des cartes postales (la carte gagnante clignote) ; 2027 → en grand */
@@ -427,7 +431,7 @@ async function photoChargerCartes() {
 function htmlCartesPostales() {
   if (PHOTO_CP === null) { if (typeof SOURCE !== "undefined" && SOURCE === "api") photoChargerCartes().then(l => { if (l && l.length && typeof rendreTrophees === "function" && document.querySelector(".mvit")) rendreTrophees(); }); return ""; }
   if (!PHOTO_CP.length) return "";
-  return '<section class="ph-cp" id="ph-cp"><h3 class="s-h3">📸 Cartes postales <small>les photos gagnantes des concours photo</small></h3><div class="ph-cp-l">' + PHOTO_CP.map(c => '<figure class="ph-cp-it"><span class="ph-cadre"><img data-ph-cp="' + esc(c.id) + '" data-ph-tok="' + esc(c.tok) + '" alt="La carte postale de ' + esc(phMois(c.quand)) + '"></span><figcaption><b>' + esc(phMois(c.quand)) + "</b>" + '<small class="ph-cp-par">📸 Prise par <b>' + esc(c.gagnant) + "</b>" + (c.exaequo ? " · ex aequo" : "") + "</small>" + (c.carte ? "<small>🗺️ " + esc(c.carte) + "</small>" : "") + "</figcaption></figure>").join("") + "</div></section>";
+  return '<section class="ph-cp" id="ph-cp"><h3 class="s-h3">📸 Cartes postales <small>les photos gagnantes des concours photo</small></h3><div class="ph-cp-l">' + PHOTO_CP.map(c => '<figure class="ph-cp-it"><button type="button" class="ph-voir" data-ph-grand aria-label="Voir en grand la carte postale de ' + esc(phMois(c.quand)) + '"><span class="ph-cadre"><img data-ph-cp="' + esc(c.id) + '" data-ph-tok="' + esc(c.tok) + '" alt="La carte postale de ' + esc(phMois(c.quand)) + '"></span><i class="ph-loupe" aria-hidden="true">⤢</i></button><figcaption><b>' + esc(phMois(c.quand)) + "</b>" + '<small class="ph-cp-par">📸 Prise par <b>' + esc(c.gagnant) + "</b>" + (c.exaequo ? " · ex aequo" : "") + "</small>" + (c.carte ? "<small>🗺️ " + esc(c.carte) + "</small>" : "") + "</figcaption></figure>").join("") + "</div></section>";
 }
 function photoRemplirCartes() { document.querySelectorAll("img[data-ph-cp]:not([src])").forEach(async im => { const u = await photoImage(im.dataset.phCp, im.dataset.phTok); if (u && im.isConnected) phPoser(im, u); }); }
 /** le lien discret, en bas des stats du mois */

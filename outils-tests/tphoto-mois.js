@@ -145,7 +145,8 @@ async function dessins(b) {
     S.quand("2027-01-16 09:00"); await p.clock.setFixedTime(new Date("2027-01-16T09:00:00+01:00")); await ouvrirConcours(p);
     const z16 = await p.textContent(".ph-ov .ph-zone");
     ok(/Le vote est ouvert \(4 photos sur 5\)/.test(z16) && (await p.$$(".ph-ov .ph-it")).length === 4, "16/01" + suf + " : le vote s'ouvre sans la photo de Nicolas (4 photos)", z16.slice(0, 120));
-    ok(!(await p.textContent(".ph-ov")).match(/Clément|Devlin|Nicolas/), "16/01" + suf + " : vote anonyme, aucun nom dans la fenêtre");
+    { const tv = await p.$eval(".ph-ov", z => { const c = z.cloneNode(true); c.querySelectorAll(".ph-manque").forEach(x => x.remove()); return c.textContent; }), man = await p.$$eval(".ph-ov .ph-manque", l => l.map(x => x.textContent).join(" | "));
+      ok(!tv.match(/Clément|Devlin|Nicolas/) && /Pas encore voté : /.test(man), "16/01" + suf + " : vote anonyme (aucun nom d'auteur), seulement « ⏳ Pas encore voté : … » (14/12, Théo)", man); }
     ok(!(await deborde(p)).length, "8-16/01" + suf + " : rien ne déborde à 390 px", await deborde(p));
     tous.push(...err); await ctx.close(); }
   /* ===== C · les 5 photos dès le 9 : vote tout de suite ; résultat quand tous ont voté ; +2 ; carte postale ===== */

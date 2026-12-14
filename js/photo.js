@@ -103,6 +103,11 @@ function photoGrand(src, titre) {
 }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ph-grand]"); if (!b) return;
   const z = b.closest(".ph-itz, .ph-mienne, li") || b, im = z.querySelector("img[src]"); e.stopPropagation(); if (im) photoGrand(im.src, im.alt); }, true);
+/** 14/12/2026 (Théo : « mets les noms, comme ça je peux les relancer ») · qui manque encore, en clair ; jamais à qui est quelle photo */
+function phManque(l, quoi) { return Array.isArray(l) && l.length ? '<p class="ph-manque">⏳ ' + quoi + " : <b>" + l.map(esc).join(", ") + "</b></p>" : ""; }
+function phHors(P, c) { if (!P.avent || !Array.isArray(c.horsJeu) || !c.horsJeu.length) return "";
+  const jour = typeof aventJour === "function" && aventJour() === P.avent;
+  return '<p class="ph-manque">' + (jour ? "🎄 Pas encore ouvert la case : <b>" : "🚪 Case pas ouverte le jour même, hors concours : <b>") + c.horsJeu.map(esc).join(", ") + "</b></p>"; }
 function phNbJoueurs() { try { return typeof D !== "undefined" && D && Array.isArray(D.personnes) ? D.personnes.length : 0; } catch (e) { return 0; } }
 function photoRendre(zone, P, provisoire) {
   if (!P) { zone.innerHTML = '<p class="ph-att">📴 Le concours photo n\'a pas pu se charger.' + (PHOTO_ERR ? " " + esc(PHOTO_ERR) : "") + '</p><p class="ph-quand"><button class="btn ghost" type="button" data-ph-reessayer>🔁 Réessayer</button></p>' + htmlPhotoEssai(); return; }
@@ -112,7 +117,7 @@ function photoRendre(zone, P, provisoire) {
   if (P.phase === "avant") h = '<p class="ph-t">Le concours photo ouvre le ' + phDate(P.dates.photoDe) + ".</p>";
   else if (P.phase === "photo") {
     h = theme + '<p class="ph-t">Ta plus belle vue de la carte 3D' + (P.carte ? " de " + esc(P.carte) : P.mois ? " du mois" : "") + " en photo : une chacun, à refaire jusqu'au vote.</p>" +   // 13/12/2026 (Théo) : plus court
-      '<p class="ph-compte" data-ph-compte>📸 <b>' + phQui(c.photos, c.sur, PH_QUI.photo) + "</b></p>" +   // 13/12 (Théo) : une seule ligne, « 1 sur 2 a pris sa photo » (sur = ceux qui peuvent participer), même le jour de la case
+      '<p class="ph-compte" data-ph-compte>📸 <b>' + phQui(c.photos, c.sur, PH_QUI.photo) + "</b></p>" + phManque(c.sansPhoto, "Il manque") + phHors(P, c) +   // 13/12 (Théo) : une seule ligne, « 1 sur 2 a pris sa photo » (sur = ceux qui peuvent participer), même le jour de la case
       (P.moi ? '<div class="ph-mienne"><button type="button" class="ph-voir" data-ph-grand aria-label="Voir ta photo en grand"><span class="ph-cadre"><img data-ph-tok="' + esc(P.moi.tok) + '" alt="Ta photo"></span><i class="ph-loupe" aria-hidden="true">⤢</i></button><small>✓ Ta photo est envoyée. Les autres ne la verront qu\'au vote.</small></div>' : "") +
       (P.peut ? '<div class="btn-row"><button class="btn acc" type="button" data-ph-carte>' + (P.moi ? "🔁 Refaire ma photo" : "📸 Prendre ma photo") + "</button></div>"
         : provisoire ? '<p class="ph-att">⏳ Mise à jour…</p>' : '<p class="ph-t">' + pasLa + "participer.</p>") +
@@ -126,7 +131,7 @@ function photoRendre(zone, P, provisoire) {
         return '<div class="ph-itz"><button type="button" class="ph-it' + (x.mienne ? " mienne" : "") + (r >= 0 ? " choisie" : "") + '" ' + (x.mienne || !P.peut ? "disabled " : "") + 'data-ph-classer="' + esc(x.tok) + '" aria-label="' + (x.mienne ? "Ta photo (on ne vote pas pour soi)" : r >= 0 ? "Classée " + (r + 1) + "e" : "Photo à classer") + '">' +
           '<span class="ph-cadre"><img data-ph-tok="' + esc(x.tok) + '" alt=""></span>' + (x.mienne ? '<i class="ph-badge moi">ta photo</i>' : r >= 0 ? '<i class="ph-badge">' + (r + 1) + "</i>" : "") + "</button>" + PH_LOUPE + "</div>"; }).join("") + "</div>" +
       (P.peut ? '<div class="btn-row"><button class="btn acc" type="button" data-ph-voter' + (PHOTO_VOTE.l.length === attendu && attendu ? "" : " disabled") + ">🗳️ " + (P.aVote ? "Changer mon vote" : "Valider mon vote") + "</button></div>" : "") +
-      '<p class="ph-compte" data-ph-compte>🗳️ <b>' + phQui(c.votes, c.sur, PH_QUI.vote) + "</b>" + (P.aVote ? " · ✓ tu as voté" : "") + "</p>" +
+      '<p class="ph-compte" data-ph-compte>🗳️ <b>' + phQui(c.votes, c.sur, PH_QUI.vote) + "</b>" + (P.aVote ? " · ✓ tu as voté" : "") + "</p>" + phManque(c.sansVote, "Pas encore voté") +
       '<p class="ph-quand">🏆 Le vote se ferme quand les ' + c.sur + " votes sont faits, au plus tard le " + phDate(P.dates.voteA) + " à 23 h 59" + (P.dates.finaleA ? " ; en cas d'égalité en tête, finale jusqu'au " + phHeure(P.dates.finaleA) : "") + ".</p>" + regle;
   } else if (P.phase === "finale") {   // ⚖️ la finale : une voix, jamais pour les auteurs en finale
     const F = P.finale || { photos: [], compte: { n: 0, sur: 0 } }, nf = F.photos.length;

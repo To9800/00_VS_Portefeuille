@@ -3443,14 +3443,14 @@ function svgCourbeArtema(E, tout) {
   /* 12/12/2026 (Théo) : les deux courbes partent du même point, le départ du 4 déc. (indice à 1 305,12 = 100 %, part à 100 €) */
   const dep = [ARTEMA.emission, 1], avecDep = l => l.length && l[0][0] > ARTEMA.emission ? [dep].concat(l) : l;
   if (avecDep(uns).length > 1) s += '<path class="pu" d="' + lisse(avecDep(uns).map(p => [X(p[0]), Y(p[1])])) + '"/>';
-  uns.forEach((p, k) => { s += '<rect class="pu-pt" data-u="' + k + '" data-cx="' + X(p[0]).toFixed(1) + '" x="' + (X(p[0]) - 3).toFixed(1) + '" y="' + (Y(p[1]) - 3).toFixed(1) + '" width="6" height="6" rx="1.5"><title>' + "Valeur d'une part (séance du " + frDate(p[0]).slice(0, 5) + ") : " + saisieNombre(p[1] * ARTEMA.nominal, 2) + " €</title></rect>"; });
+  uns.forEach((p, k) => { s += '<rect class="pu-pt" data-u="' + k + '" data-cx="' + X(p[0]).toFixed(1) + '" x="' + (X(p[0]) - 3).toFixed(1) + '" y="' + (Y(p[1]) - 3).toFixed(1) + '" width="6" height="6" rx="1.5"><title>' + "Valeur d'val. unit. (séance du " + frDate(p[0]).slice(0, 5) + ") : " + saisieNombre(p[1] * ARTEMA.nominal, 2) + " €</title></rect>"; });
   if (avecDep(pts).length > 1) s += '<path class="pl" d="' + lisse(avecDep(pts).map(p => [X(p[0]), Y(p[1])])) + '"/>';
   if (pts.length || uns.length) s += '<circle class="pt-dep" cx="' + X(dep[0]).toFixed(1) + '" cy="' + Y(1).toFixed(1) + '" r="4"><title>Départ (4 déc.) : indice à ' + ptsIdx(ARTEMA_DEPART) + " = 100 %, part à 100 €</title></circle>";
   pts.forEach((p, k) => { s += '<circle class="pt ' + coulArt(p[1]) + '" cx="' + X(p[0]).toFixed(1) + '" cy="' + Y(p[1]).toFixed(1) + '" r="' + (k === pts.length - 1 ? 4.5 : 3.5) + '" data-k="' + k + '"/>'; });
   /* v22.87 (Théo : « il n'y a pas la valeur concrète de l'indice ») : la dernière valeur écrite à côté du dernier point de chaque courbe */
   const eti = [];
   if (pts.length) { const p = pts[pts.length - 1]; eti.push({ x: X(p[0]), y: Y(p[1]), t: "indice " + pcIdx(p[1]) + NBS + "%", c: "i" }); }
-  if (uns.length) { const p = uns[uns.length - 1]; eti.push({ x: X(p[0]), y: Y(p[1]), t: "part " + saisieNombre(p[1] * ARTEMA.nominal, 2) + NBS + "€", c: "u" }); }
+  if (uns.length) { const p = uns[uns.length - 1]; eti.push({ x: X(p[0]), y: Y(p[1]), t: "val. unit. " + saisieNombre(p[1] * ARTEMA.nominal, 2) + NBS + "€", c: "u" }); }
   if (eti.length === 2 && Math.abs(eti[0].y - eti[1].y) < 13) { const h = eti[0].y <= eti[1].y ? 0 : 1; eti[h].y -= 7; eti[1 - h].y += 7; }
   eti.forEach(e => { const g = e.x > gr - 70; s += '<text class="et ' + e.c + '" x="' + (e.x + (g ? -8 : 8)).toFixed(1) + '" y="' + (e.y + 3.5).toFixed(1) + '" text-anchor="' + (g ? "end" : "start") + '">' + esc(e.t) + "</text>"; });
   return s + "</svg>";
@@ -3460,7 +3460,7 @@ function rebArtema(rb) { const u = (n, t) => n ? '<span class="art-rb"><b>' + n 
 function htmlCourbeArtema(E) {
   if (!E.ini) return '<p class="art-gris">La courbe s\'affichera une fois le niveau de départ saisi.</p>';
   if (!E.histo.length && !(E.unites || []).length) return '<p class="art-gris">Elle se remplira à chaque saisie du niveau de l\'indice.</p>';
-  return '<div id="art-courbe">' + svgCourbeArtema(E, artCourbeTout) + '</div><p class="art-gris art-cleg"><b class="cl-i">● indice</b> · <b class="cl-u">■ part</b> · <b class="cl-v">━ départ</b> = ' + ptsIdx(E.ini) + ' · 100 €</p>' +
+  return '<div id="art-courbe">' + svgCourbeArtema(E, artCourbeTout) + '</div><p class="art-gris art-cleg"><b class="cl-i">● indice</b> · <b class="cl-u">■ val. unit.</b> · <b class="cl-v">━ départ</b> = ' + ptsIdx(E.ini) + ' · 100 €</p>' +
     '<div class="art-ctip" id="art-ctip">' + (E.histo.length + (E.unites || []).length < 2 ? "Elle se remplira à chaque Point Artema." : "Touche un point pour voir son détail.") + "</div>" +
     '<div class="art-cbt"><button type="button" class="lien art-ctout" data-art-tout aria-pressed="' + artCourbeTout + '">' + (artCourbeTout ? "‹ Vue rapprochée" : "Jusqu'en 2034 ›") + "</button>" + journalArtema(E) + "</div>";
 }
@@ -3487,7 +3487,7 @@ function journalArtema(E) {
       : "Sur tes " + V.nb + " points, pas de retard nettement meilleur (le plus proche : " + (V.best ? jr(V.best) : "aucun") + ").") +
       ' <span class="art-dec" role="group" aria-label="Retard de la part">' + [0, 1, 2].map(n => '<button type="button" data-art-dec="' + n + '" aria-pressed="' + (n === k) + '">' + n + " j" + (!V.flou && n === V.best ? " ✓" : "") + "</button>").join("") + "</span></p>";
   return '<details class="art-d art-journal"' + (artJOuvert ? " open" : "") + '><summary>📋 Mes points (' + L.length + ")</summary>" +
-    moisParMoisArtema(E) + '<table class="art-t art-jt"><tr><th>Saisi le</th><th>Indice<button type="button" class="art-n1" data-art-n1 aria-expanded="' + artN1 + '" aria-label="Que veut dire « séance » ?">¹</button></th><th>% départ</th><th>Une part<button type="button" class="art-n1" data-art-n1 aria-expanded="' + artN1 + '" aria-label="Que veut dire « séance » ?">¹</button></th><th>Ta ligne</th></tr>' + L.map(ligne).join("") + "</table>" +
+    moisParMoisArtema(E) + '<table class="art-t art-jt"><tr><th>Saisi le</th><th>Indice<button type="button" class="art-n1" data-art-n1 aria-expanded="' + artN1 + '" aria-label="Que veut dire « séance » ?">¹</button></th><th>% départ</th><th>Val. unit.<button type="button" class="art-n1" data-art-n1 aria-expanded="' + artN1 + '" aria-label="Que veut dire « séance » ?">¹</button></th><th>Ta ligne</th></tr>' + L.map(ligne).join("") + "</table>" +
     '<p class="art-gris art-jaide art-note1"' + (artN1 ? "" : " hidden") + '>¹ séance = jour de bourse du chiffre (indice : le « au … » de Natixis ; part : ' + (k ? (k > 1 ? k + " séances" : "une séance") + " avant" : "la même séance") + ").</p>" + verif +
     (L.length > 5 ? '<button type="button" class="lien" data-art-jtout>Tout voir (' + L.length + ") ›</button>" : "") +
     '<button type="button" class="lien art-jsaisir" data-art-point>＋ Saisir un Point Artema</button></details>';
@@ -3668,7 +3668,7 @@ function brancherArtema(v) {
     const L = lignesJournalArtema(E2).find(x => x.d === d) || {};
     const estK = best.dataset.k !== undefined;   // 11/12 : chaque point dit la séance qu'il reflète (indice : la veille ; part : plus tôt encore)
     tip.innerHTML = "<b>Séance du " + frDate(estK ? L.id || d : L.ud || d) + "</b>" + (estK ? (L.n ? " · indice " + ptsIdx(L.n) + " · <b>" + pcIdx(L.n / E2.ini) + NBS + "%</b> du départ" : "")
-      : (L.u ? " · une part <b>" + saisieNombre(L.u, 2) + NBS + "€</b>" : "")) + ' <small class="art-gris">(saisi le ' + frDate(d).slice(0, 5) + ")</small>";
+      : (L.u ? " · val. unit. <b>" + saisieNombre(L.u, 2) + NBS + "€</b>" : "")) + ' <small class="art-gris">(saisi le ' + frDate(d).slice(0, 5) + ")</small>";
   });
   const jd = v.querySelector(".art-journal"); if (jd) jd.addEventListener("toggle", () => { artJOuvert = jd.open; });
   v.querySelectorAll("[data-art-dec]").forEach(b => b.addEventListener("click", () => { PREF.artDec = +b.dataset.artDec; garderPref(); artJOuvert = true; garderPlace(b, rendre); }));
@@ -9324,7 +9324,7 @@ function rendrePA() {
     // 12/12/2026 (Théo : « plus intuitif et compact ») : deux blocs, ta banque puis Natixis, deux cases par ligne, une seule phrase d'aide chacun
     '<form id="pa-form" class="form" novalidate>' +
       (env ? '<p class="pa-sec">🏦 Ta banque <small>· ligne Artema</small></p>' +
-        '<div class="rang pa-rang">' + inp("pa-valeur", "💶 Part (€)", PA.valeur, partPA(E) ? saisieNombre(partPA(E), 2) : "ex. 97,84", "") +
+        '<div class="rang pa-rang">' + inp("pa-valeur", "💶 Val. unit. (€)", PA.valeur, partPA(E) ? saisieNombre(partPA(E), 2) : "ex. 97,84", "") +
           (E.partsQ && !PA.qOuverte   // 12/12/2026 (Théo) : une fois notée, la quantité est déjà remplie à chaque point ; « modifier » seulement si ta banque en affiche une autre
             ? '<div class="champ"><div class="pa-lab"><label for="pa-parts">🔢 Quantité 🔒</label><button type="button" class="lien pa-qmod" id="pa-qmod">modifier</button></div><input id="pa-parts" type="text" readonly value="' + esc(saisieNombre(E.partsQ.n, 5)) + '"></div>'
             : inp("pa-parts", "🔢 Quantité", PA.parts || "", saisieNombre(E.partsA(/^\d{4}-\d\d-\d\d$/.test(PA.date || "") ? PA.date : E.auj), 5), "")) + "</div>" +

@@ -283,7 +283,11 @@ const zoneEnBas = p => p.evaluate(() => { const z = document.querySelector(".ph-
       ok(/Clément 5/.test(kev) && /Nicolas 5/.test(kev) && /Théo 5/.test(kev) && !/Kévin/.test(kev), "sous la photo de Kévin : d'où viennent ses points (Clément 5 · Nicolas 5 · Théo 5)", kev);
       ok(/Le vote de chacun/.test(t) && (await p.$$(".ph-nom")).length === 4 && /Pas de vote : Devlin/.test(t), "« 🗳️ Le vote de chacun » : 4 noms (ceux qui ont voté), « Pas de vote : Devlin »", t.slice(-200));
       const vis = () => p.$$eval(".ph-son:not([hidden]) .ph-son-l li", l => l.map(x => x.textContent.replace(/\s+/g, " ").trim()));
-      const v1 = await vis(); ok(v1.length === 4 && /🥇 Clément/.test(v1[0]) && /4e Devlin/.test(v1[3]), "1er nom (Kévin) choisi d'office : son top 4, 🥇 Clément … 4e Devlin", v1);
+      const v1 = await vis(); ok(v1.length === 4 && /🥇 Clément/.test(v1[0]) && /4\. Devlin/.test(v1[3]), "1er nom (Kévin) choisi d'office : son top 4, 🥇 Clément … 4. Devlin", v1);
+      const ligne = await p.evaluate(() => { const t = l => new Set([...document.querySelectorAll(l)].filter(e => e.offsetParent).map(e => Math.round(e.getBoundingClientRect().top))).size;
+        const noms = t(".ph-chacun .ph-nom"), top4 = t(".ph-son:not([hidden]) .ph-son-l li"), z = document.querySelector(".ph-chacun"), Q = Object.assign({}, PHOTO.qui, { "Devlin": ["Kévin", "Clément", "Théo", "Nicolas"] }), d = document.createElement("div"); d.className = "ph-zone"; d.style.width = z.clientWidth + "px";
+        z.after(d); d.innerHTML = htmlPhChacun(Object.assign({}, PHOTO, { qui: Q }), PHOTO.resultat); const n5 = d.querySelector(".ph-noms"), r = { noms, top4, cinq: new Set([...d.querySelectorAll(".ph-nom")].map(e => Math.round(e.getBoundingClientRect().top))).size, deb5: n5.scrollWidth - n5.clientWidth }; d.remove(); return r; });
+      ok(ligne.noms === 1 && ligne.top4 === 1 && ligne.cinq === 1 && ligne.deb5 <= 0, "compact (Théo, 14/12) : les noms sur UNE ligne (même à 5), le top 4 sur UNE ligne", ligne);
       await p.click('[data-ph-qui="Nicolas"]'); await p.waitForTimeout(150); const v2 = await vis();
       ok(v2.length === 4 && /🥇 Kévin/.test(v2[0]) && /🥈 Clément/.test(v2[1]) && await p.$eval('[data-ph-qui="Nicolas"]', e => e.getAttribute("aria-pressed") === "true") && (await p.$$(".ph-son:not([hidden])")).length === 1, "toucher « Nicolas » : SON top 4 (🥇 Kévin, 🥈 Clément), un seul affiché", v2);
       await p.waitForFunction(() => document.querySelectorAll(".ph-son:not([hidden]) img[src]").length === 4, null, { timeout: 6000 }).catch(() => { });

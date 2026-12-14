@@ -178,12 +178,13 @@ function photoRendre(zone, P, provisoire) {
       '<ol class="ph-res">' + R.map((x, k) => '<li class="' + (x.gagnant ? "or" : "") + '"><button type="button" class="ph-voir" data-ph-grand aria-label="Voir la photo de ' + esc(x.nom) + ' en grand"><span class="ph-cadre"><img data-ph-tok="' + esc(x.tok) + '" alt="La photo de ' + esc(x.nom) + '"></span><i class="ph-loupe" aria-hidden="true">⤢</i></button><span class="ph-rl"><b>' + (x.gagnant ? "🥇" : MED[k] || k + 1 + "e") + " " + esc(x.nom) + "</b><small>" + x.pts + " pt" + (x.pts > 1 ? "s" : "") +
         (FV && x.nom in FV ? " · ⚖️ finale : " + FV[x.nom] + " voix" : "") + (x.vote ? "" : " · n'a pas voté : ne peut pas gagner") + "</small>" + phDeQui(P, x.nom) + "</span></li>").join("") + "</ol>" + htmlPhChacun(P, R) +
       (G.length > 1 ? '<p class="ph-quand">⚖️ Toujours à égalité après la finale : ' + G.length + " gagnants. 📸 Leurs photos deviennent toutes cartes postales du mois : " + phOuCarte(P) + ".</p>"
-        : g ? '<p class="ph-quand">📸 Sa photo devient la carte postale du mois : ' + phOuCarte(P) + ".</p>" : "");
+        : g ? '<button type="button" class="ph-cp-voir" data-ph-cpvoir="' + esc(g.tok) + '" data-ph-cpnom="' + esc(g.nom) + '" title="Elle est aussi dans ' + esc(phOuCarte(P)) + '"><span aria-hidden="true">📸</span> <b>La carte postale du mois</b> <i>· la voir ›</i></button>' : "");
   }
   zone.innerHTML = h + htmlPhotoEssai(); photoRemplir(zone, P.id);
 }
 async function photoClic(e, zone) {
   const b = e.target.closest("button"); if (!b || !zone.contains(b) || b.disabled) return;
+  if (b.dataset.phCpvoir !== undefined) { const u = await photoImage(PHOTO.id, b.dataset.phCpvoir); if (u) photoGrand(u, "La photo de " + b.dataset.phCpnom); else toast("📴 La photo n'a pas pu se charger."); return; }   // 14/12 (Théo) : la carte postale en grand, d'un toucher
   if (b.dataset.phQui) { PH_QUI_SEL = b.dataset.phQui; zone.querySelectorAll("[data-ph-qui]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
     zone.querySelectorAll("[data-ph-son]").forEach(x => { x.hidden = x.dataset.phSon !== PH_QUI_SEL; }); return; }
   if (b.dataset.phCarte !== undefined) { photoAllerCarte(); return; }

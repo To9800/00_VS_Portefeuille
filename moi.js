@@ -5599,7 +5599,7 @@ function calculProjection(plus, rCentral, h, o) {
 function dateDansMois(n) { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + n, 1); }
 function jalonsProjection(fin) {
   fin = fin || FIN_PROJ; const l = [], auj = isoJour(new Date());
-  if (aArtema()) ARTEMA.rdv.forEach((x, i) => { if (x[0] >= auj && x[0] <= fin) l.push({ d: x[0], k: "artema", t: x[3] ? "Artema : fin" : "Artema : rendez-vous " + (i + 1) }); });
+  // v23.44 (Théo, 14/12 : « ce n'est pas l'objectif de voir Artema là ») : plus de jalons Artema sur la courbe de projection (seule la fin du prêt reste)
   const p = M.prets; if (p && p.fin && p.fin >= auj && p.fin <= fin) l.push({ d: p.fin, k: "pret", t: "Fin du prêt" });
   return l;
 }
@@ -5671,7 +5671,7 @@ function hypProj(P) {
   return "<li>Départ : ton patrimoine financier d'aujourd'hui, " + arrK(P.v) + " (épargne, bourse, assurance-vie). L'immobilier ne compte pas.</li>" +
     "<li>Chaque mois : " + eur(P.c) + (P.plus ? " + " + eur(P.plus) + " (curseur)" : "") + " versés" + (P.source ? " (ton rythme : " + esc(P.source) + ")" : "") + ". Fin " + P.h + ", tu auras versé en tout ≈ " + arrK(P.verse) + (P.reel ? " (en euros courants ; les montants de la courbe sont en euros d'aujourd'hui, inflation 2 %/an)." : ", le reste vient des intérêts.") + "</li>" +
     "<li>Rendement central : " + pctR(ce.r) + " par an" + (P.choisi ? ", choisi avec le curseur (ton fichier : " + pctR(P.rF) + " : " + esc(familles) + ")." : " (" + esc(familles) + ").") + "</li>" +
-    (aArtema() ? "<li>Artema : rendez-vous chaque début décembre de 2029 à 2033, fin le 1er décembre 2034 (◆ sur la frise). La courbe ne suppose aucun remboursement anticipé.</li>" : "") + apresPret +
+    (aArtema() ? "<li>Artema : rendez-vous chaque début décembre de 2029 à 2033, fin le 1er décembre 2034. La courbe ne suppose aucun remboursement anticipé.</li>" : "") + apresPret +
     "<li>Ni impôts, ni inflation, ni retraits. Un repère pour se projeter, pas une prévision.</li>";
 }
 function htmlProjection() {

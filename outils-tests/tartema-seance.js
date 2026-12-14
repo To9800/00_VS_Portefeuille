@@ -126,17 +126,16 @@ const path = require("path"), DOSSIER = process.env.CAPTURES || "";
     const nv = posts.slice(n0), pq = nv.find(x => x.action === "artema" && x.quoi === "parts"), po = nv.find(x => x.action === "ordre");
     ok(pq && Math.abs(pq.parts - 150.12345) < 1e-9 && po && Math.abs(po.ordres[0].montant - 14561.97) < 1e-6, theme + " · envoyé : la quantité, puis le relevé à 14 561,97 € (" + JSON.stringify([pq, po && po.ordres[0].montant]) + ")");
     ok(!nv.some(x => x.action === "supprimer"), theme + " · un seul appel pour la valeur (plus d'effacement préalable : le serveur remplace le relevé du jour)");
-    // 🔒 la quantité notée est figée au point suivant ; « modifier » la rouvre
+    // v23.46 : la quantité notée est préremplie au point suivant, dans une case normale (plus de 🔒)
     await p.evaluate(() => { const x = document.querySelector("[data-art-point]"); if (x) x.click(); }); await p.waitForSelector("#pa-parts", { timeout: 8000 }).catch(() => {});
     const qf = await p.evaluate(() => { const q = document.getElementById("pa-parts"); return { ro: !!(q && q.readOnly), v: q ? q.value : "", mod: !!document.getElementById("pa-qmod") }; });
     await tape("pa-valeur", "98"); const lg2 = await p.evaluate(() => (document.getElementById("pa-ligne") || {}).value || "");
-    ok(qf.ro && qf.v === "150,12345" && qf.mod && lg2.replace(/\D/g, "") === "147121", theme + " · la quantité notée est figée 🔒 (" + qf.v + ") et sert au calcul : 98 € → " + lg2);
+    ok(!qf.ro && qf.v === "150,12345" && !qf.mod && lg2.replace(/\D/g, "") === "147121", theme + " · la quantité notée est préremplie, modifiable, sans 🔒 (" + qf.v + ") et sert au calcul : 98 € → " + lg2);
     if (DOSSIER) await p.screenshot({ path: path.join(DOSSIER, "artema-qfigee-" + theme + ".png") });
     { const al = await p.evaluate(() => { const t = id => { const e = document.getElementById(id); return e ? Math.round(e.getBoundingClientRect().top) + "/" + Math.round(e.getBoundingClientRect().height) : "?"; }; return [t("pa-valeur"), t("pa-parts"), t("pa-ligne"), t("pa-date"), t("pa-niveau"), t("pa-seance")]; });
       ok(al[0] === al[1] && al[2] === al[3] && al[4] === al[5] && new Set(al.map(x => x.split("/")[1])).size === 1, theme + " · les cases côte à côte sont à la même hauteur et de même taille (" + al.join(" ") + ")"); }
-    await p.click("#pa-qmod"); await p.waitForTimeout(200);
-    const qo = await p.evaluate(() => { const q = document.getElementById("pa-parts"); return { ro: !!(q && q.readOnly), qv: q ? q.value : "", val: (document.getElementById("pa-valeur") || {}).value }; });
-    ok(!qo.ro && qo.val === "98" && qo.qv === "150,12345", theme + " · « modifier » rouvre la case déjà remplie, sans perdre la part tapée");
+    const qo = await p.evaluate(() => { const q = document.getElementById("pa-parts"), dt = document.getElementById("pa-date"); return { ro: !!(q && q.readOnly), qv: q ? q.value : "", val: (document.getElementById("pa-valeur") || {}).value, dro: !!(dt && dt.readOnly), lab: (document.querySelector('label[for="pa-ligne"]') || {}).textContent || "" }; });
+    ok(!qo.ro && qo.val === "98" && qo.qv === "150,12345" && qo.dro && /Valorisation/.test(qo.lab), theme + " · v23.46 : quantité modifiable et remplie, date du point 🔒, « Valorisation » (" + JSON.stringify(qo) + ")");
     ok(err.length === 0, theme + " · 0 erreur JS " + JSON.stringify(err));
     await ctx.close();
     // une date « au » enregistrée par le serveur (3e valeur) est bien utilisée

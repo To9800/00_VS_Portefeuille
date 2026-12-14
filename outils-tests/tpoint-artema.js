@@ -48,7 +48,7 @@ const path = require("path"), DOSSIER = process.env.CAPTURES || "";
     await p.evaluate(() => { D.session.role = "admin"; document.querySelector("#v-moi [data-af-faire]").click(); }); await p.waitForTimeout(600);   // v22.89 : la case « Ta ligne » est d'abord pour l'admin
     ok(await p.locator("#pa-valeur").count() === 1 && await p.locator("#pa-niveau").count() === 1 && /Natixis · facultatif/.test(await p.evaluate(() => [...document.querySelectorAll("#m-pa .pa-sec")].map(x => x.innerText).join(" "))) && await p.locator("#m-pa a.pa-lien").count() === 1, theme + " · en janvier : valeur unitaire + case de l'indice facultative, avec le lien vers le site de l'indice");
     await p.fill("#pa-valeur", "15 513,90"); await p.waitForTimeout(200);
-    ok(/total de ta ligne/.test(await p.evaluate(() => document.querySelector("#pa-alertes").innerText)) && await p.evaluate(() => document.getElementById("pa-envoyer").disabled), theme + " · un total tapé à la place d'une part : bloqué (impossible de l'enregistrer)");
+    ok(/la valorisation/.test(await p.evaluate(() => document.querySelector("#pa-alertes").innerText)) && await p.evaluate(() => document.getElementById("pa-envoyer").disabled), theme + " · un total tapé à la place d'une part : bloqué (impossible de l'enregistrer)");
     await p.fill("#pa-valeur", "97.84"); await p.waitForTimeout(200);
     ok(/97,84/.test(await p.evaluate(() => document.getElementById("pa-phrase").innerText)), theme + " · « 97.84 » avec un point : lu 97,84 €");
     await p.fill("#pa-valeur", "97,84"); await p.waitForTimeout(200);

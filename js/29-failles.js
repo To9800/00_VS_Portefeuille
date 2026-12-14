@@ -481,9 +481,9 @@ function faCape(c, x, y, s, col, m) {
 }
 /** 🏃 un héros qui court vers la droite (compte les héros) : cape au vent, masque, jambes qui bougent */
 const FA_COUL_HEROS = ["#E63946", "#2FD3FF", "#F4B400", "#2EC46B", "#FF8A3D", "#4C9AFF"];
-function faCoureur(c, x, y, s, col, ph) {
+function faCoureur(c, x, y, s, col, ph, sansCape) {   // 🔢 sansCape : le double (un piège qui ressemble, à ne pas compter)
   c.save(); c.translate(x, y); c.scale(s, s); c.lineCap = "round";
-  c.fillStyle = "#C1121F"; c.beginPath(); c.moveTo(-4, -12); c.quadraticCurveTo(-22, -6 + Math.sin(ph) * 3, -26, 6); c.lineTo(-6, 4); c.closePath(); c.fill();
+  if (!sansCape) { c.fillStyle = "#C1121F"; c.beginPath(); c.moveTo(-4, -12); c.quadraticCurveTo(-22, -6 + Math.sin(ph) * 3, -26, 6); c.lineTo(-6, 4); c.closePath(); c.fill(); }
   c.strokeStyle = "#1A1033"; c.lineWidth = 4; c.beginPath(); c.moveTo(-2, 6); c.lineTo(-2 + Math.sin(ph) * 7, 18); c.moveTo(2, 6); c.lineTo(2 - Math.sin(ph) * 7, 18); c.stroke();
   c.fillStyle = col; c.beginPath(); c.ellipse(0, -3, 8, 11, 0, 0, 7); c.fill();
   c.strokeStyle = col; c.lineWidth = 3.5; c.beginPath(); c.moveTo(3, -6); c.lineTo(13, -10 + Math.cos(ph) * 2); c.stroke();
@@ -721,15 +721,14 @@ Object.assign(FA_DEFS, {
         if (S.sel === i) { c.fillStyle = "rgba(255,201,74,.4)"; avRond(c, x - 22, y - 34, 44, 62, 8); c.fill(); c.strokeStyle = "#FFC94A"; c.lineWidth = 2; avRond(c, x - 22, y - 34, 44, 62, 8); c.stroke(); }
         faCape(c, x, y, 1, AV_COUL[z.c], z.m); });
       if (G.enJeu) avBarreLimite(c, S.nv ? S.lim : S.reste, S.lim); } },
-  compte: { base: "rennes", nom: "Compte les héros", ico: "🔢", unite: "sur 5", monde: 9, exemple: [5, 4, 3],
-    regle: "Compte seulement les héros qui passent en courant (pas les intrus), puis touche le bon nombre.",
-    aide: "Une troupe traverse le marais à toute vitesse, avec des intrus violets pour te piéger. Compte seulement les héros à cape, puis touche le bon nombre. 5 manches.",
+  compte: { base: "rennes", nom: "Compte les héros", ico: "🔢", unite: "manches", vies: true, manches: true, monde: 9, exemple: [2299587, 1799512, 1199468],   // 🔢 sans fin (Théo, 12/12/2026), même moteur que les rennes : 22 · 17 · 11 manches
+    fmt: v => avRenFmt(v), court: v => avRenCourt(v), hud: G => avRenHud(G),
+    regle: "Compte seulement les héros à cape (pas les intrus, ni les doubles sans cape), puis touche le bon nombre. 3 vies, sans fin.",
+    aide: "Une troupe traverse le marais à toute vitesse. Compte seulement les héros à cape : pas les intrus violets, ni les doubles sans cape. Puis touche le bon nombre. Chaque manche est plus dure, sans fin. 3 vies : une erreur en coûte une. À égalité de manches, le plus rapide à répondre passe devant.",
     dessin(G, c) { const S = G.s; faFond(G, c, "compte");
-      if (S.ph === "defile") S.l.forEach((o, k) => { const x = -40 + (S.tm - o.d) * o.v; if (x > -40 && x < G.W + 40) { if (o.lutin) faIntrus(c, x, o.y, .62, k); else faCoureur(c, x, o.y, 1.05, FA_COUL_HEROS[k % 6], S.tm * 14 + k); } });
-      else { avTexte(c, S.ph === "rep" ? (S.bon ? "Bravo ! " : "Raté : ") + S.n + " héros" : "Combien de héros ?", 160, 120, 20);
-        S.ch.forEach((v, i) => { const x = 60 + i * 100, y = 230, on = S.ph === "rep" && v === S.n;
-          c.fillStyle = on ? "#2EC46B" : "rgba(255,255,255,.14)"; c.beginPath(); c.arc(x, y, 38, 0, 7); c.fill(); c.strokeStyle = "#A6D83C"; c.lineWidth = 2.5; c.stroke(); avTexte(c, String(v), x, y + 1, 30); }); }
-      avTexte(c, "Manche " + Math.min(5, S.m) + " / 5", 160, 56, 13, "rgba(255,255,255,.85)"); } },
+      if (S.ph === "defile") S.l.forEach((o, k) => { const x = -40 + (S.tm - o.d) * o.v; if (x > -40 && x < G.W + 40) { if (o.lutin) faIntrus(c, x, o.y, .62, k); else faCoureur(c, x, o.y, 1.05, FA_COUL_HEROS[k % 6], S.tm * 14 + k, o.sosie); } });
+      else avRenChoix(G, c, "héros", "héros", "#A6D83C");
+      avRenManche(G, c); } },
   reacteurs: { base: "livraison", nom: "Les réacteurs", ico: "🔋", unite: "piles", vies: true, parcours: true, monde: 10, exemple: [88, 52, 27],
     maj: faReacMaj,   // 2027 : accélère après 1 min (Noël inchangé)
     regle: "Le cargo survole les tours : touche pour lâcher une pile d'énergie dans chaque réacteur.",
@@ -893,7 +892,7 @@ Object.assign(FA_DEFS, {
 });
 /** les bornes de l'appli = celles du serveur (Failles.js) : un score hors bornes ne part pas */
 const FA_BORNES = { portails: [0, 10000], marteau: [0, 400], fragments: [0, 20000], poing: [0.1, 30], ecussons: [0.1, 900], gemme: [0, 200], sequence: [0, 200], toile: [0, 10000],
-  decollage: [1, 5000], sbire: [0, 1500], mondes: [0, 8000], lessive: [0, 5000], compte: [0, 5], reacteurs: [0, 5000], surf: [0, 200000], soucoupe: [0, 5000], suisfaille: [0, 100], pluie: [0, 20000] };   // étape 3 : celles des mêmes jeux de Noël (AV_BORNES)
+  decollage: [1, 5000], sbire: [0, 1500], mondes: [0, 8000], lessive: [0, 5000], compte: [0, 1e12], reacteurs: [0, 5000], surf: [0, 200000], soucoupe: [0, 5000], suisfaille: [0, 100], pluie: [0, 20000] };   // étape 3 : celles des mêmes jeux de Noël (AV_BORNES)
 function faArrondi(id, v) { const d = FA_DEFS[id].dec !== undefined ? FA_DEFS[id].dec : FA_DEFS[id].bas ? 1 : 0, p = Math.pow(10, d); return Math.round(v * p) / p; }
 function faFmt(id, v) { return avFmt(FA_DEFS[id], v); }
 

@@ -112,6 +112,7 @@ const deborde = () => [...document.querySelectorAll(".av-ov *, .av-case *, .av-b
       }
       if (n === 24) await p.screenshot({ path: DOSSIER + "/case-24.png" });
       if (n === 13) await p.screenshot({ path: DOSSIER + "/case-13.png" });
+      await p.evaluate(() => document.querySelectorAll(".sig-ov").forEach(x => x.remove()));   // un toucher au hasard a pu ouvrir « 🐞 Un souci ? » sur l'écran de fin
       await p.click(".av-case [data-av-fermer]"); await p.waitForTimeout(80);
       if (await p.evaluate(() => !!document.querySelector(".av-case"))) pb.push(n + " pas fermée");
     }
@@ -183,7 +184,7 @@ const deborde = () => [...document.querySelectorAll(".av-ov *, .av-case *, .av-b
     const bo = await p.evaluate(async () => { document.querySelectorAll(".av-case [data-av-fermer]").forEach(x => x.click()); ouvrirCaseAvent(2); document.querySelector(".av-case [data-avj='go']").click(); await new Promise(r => setTimeout(r, 100));
       const G = document.querySelector(".av-case").jeu.etat(), max = AV_BORNES.cadeaux[1]; G.score = max + 100; G.finir(); await new Promise(r => setTimeout(r, 200));
       return { max, rec: recordsAvent().cadeaux, file: fileAvent().cadeaux || null, v: document.querySelector(".avj-voile").innerText, bornes: [scoreValide("cadeaux", max), scoreValide("cadeaux", max + 1), scoreValide("feux", 99), scoreValide("memory", 3)] }; });
-    ok(bo.rec !== bo.max + 100 && !bo.file && /hors des limites/.test(bo.v) && bo.bornes.join() === "true,false,false,false", "bornes de l'appli = celles du serveur : un score au-dessus du maximum (" + (bo.max + 100) + " cadeaux) ni gardé ni envoyé " + JSON.stringify(bo));
+    ok(bo.rec !== bo.max + 100 && !bo.file && /hors des limites/.test(bo.v) && bo.bornes.join() === "true,false,true,true", "bornes de l'appli = celles du serveur : un score au-dessus du maximum (" + (bo.max + 100) + " cadeaux) ni gardé ni envoyé ; plus de minimum (Théo, 12/12 : 99 ms aux feux, 3 s au memory acceptés) " + JSON.stringify(bo));
     // le serveur refuse un record : il n'est pas gardé comme record local et ne bloque pas les suivants
     o.refuse = true;
     const rf = await p.evaluate(async () => { const R = recordsAvent(); R.pile = 300; stock.set("versus.aventRecords", JSON.stringify(R)); mettreEnFileAvent("pile", 300); await new Promise(r => setTimeout(r, 900)); return { rec: recordsAvent().pile, file: fileAvent().pile || null }; });
@@ -196,7 +197,7 @@ const deborde = () => [...document.querySelectorAll(".av-ov *, .av-case *, .av-b
     ok(hc.f && hc.f.s === 12 && !hc.apres && o.srv.envois.slice(n0).some(c => c.jeu === "boules"), "record fait hors connexion : mis en file, envoyé au retour du réseau " + JSON.stringify(hc));
     // accords et textes muets sous la consigne
     const fm = await p.evaluate(() => [avFmt(JEUX_AVENT.cadeaux, 1), avFmt(JEUX_AVENT.cadeaux, 3), avFmt(JEUX_AVENT.renne, 1), avFmt(JEUX_AVENT.rennes, 1), avFmt(JEUX_AVENT.luge, 1)]);
-    ok(fm.join("|") === "1 cadeau|3 cadeaux|1 trouvé|1 sur 5|1 m", "accords : « 1 cadeau », « 3 cadeaux », « 1 trouvé » " + JSON.stringify(fm));
+    ok(fm.join("|") === "1 cadeau|3 cadeaux|1 trouvé|0 manche|1 m", "accords : « 1 cadeau », « 3 cadeaux », « 1 trouvé » " + JSON.stringify(fm));
     const mu = await p.evaluate(async () => { document.querySelectorAll(".av-case [data-av-fermer]").forEach(x => x.click()); let n = 0; const ft = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function () { n++; return ft.apply(this, arguments); };
       ouvrirCaseAvent(23); await new Promise(r => setTimeout(r, 500)); const avant = n; document.querySelector(".av-case [data-avj='go']").click(); await new Promise(r => setTimeout(r, 500)); CanvasRenderingContext2D.prototype.fillText = ft; return { avant, apres: n - avant }; });
     ok(mu.avant === 0 && mu.apres > 0, "les textes du jeu ne se dessinent pas sous la consigne avant « Jouer » " + JSON.stringify(mu));

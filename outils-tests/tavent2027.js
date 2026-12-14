@@ -158,7 +158,7 @@ function installer() {
       return () => { const S = G.s; if (S.ph !== "choix") { cle = null; return; } if (cle !== S.l) { cle = S.l; quand = G.t + P.lat * 2; } if (G.t < quand) return;
         const pE = P === PROF.parfait ? 0 : Math.min(.85, P.err * 2 + (S.n * .025 + S.m * .03) * (P.vise / 5));
         let v = S.n; if (rnd() < pE) v = S.n + (rnd() < .5 ? -1 : 1); let i = S.ch.indexOf(v); if (i < 0) i = S.ch.indexOf(S.n) === 0 ? 1 : 0;
-        M.toucher(G, 60 + i * 100, 230, "down"); quand = 1e9; }; },
+        M.toucher(G, avRenPos(S.ch.length).x[i], 230, "down"); quand = 1e9; }; },   // 🔢 sans fin (14/12/2026) : 3 ou 4 cercles
     reacteurs(G, P, rnd, M) { const vise = new WeakSet(), jit = new WeakMap(), vu = new WeakMap(); let pret = 0;
       return () => { const S = G.s, v = faReacV(G.t);
         S.m.forEach(m => { if (!vu.has(m) && m.x + m.cx < G.W) vu.set(m, G.t); if (vise.has(m) || m.servie || m.ratee || G.t < pret || !vu.has(m) || G.t - vu.get(m) < P.lat) return;

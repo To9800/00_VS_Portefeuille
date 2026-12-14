@@ -4,6 +4,12 @@ Ce fichier garde **par écrit** tout ce que Théo a demandé et validé dans la 
 Règle : chaque demande validée y est ajoutée tout de suite, avec sa date ; une fois construite, testée et publiée, on la coche ✅ avec la version, puis on la retire au ménage suivant.
 Ce n'est pas le fichier d'idées (`IDEES_JEU.md` = idées non validées).
 
+## 🌙 Soir du 14/12/2026 : TOUT faire (Théo, 14/12 à midi)
+« Ce soir, c'est crédit illimité… Je veux que tu fasses toute la feuille de route qu'on a définie à la base et toutes les idées qu'on avait prévues et le check-up, tout. »
+- Ne pas se limiter aux priorités : faire **tout ce fichier**, phase par phase (ordre de la tâche programmée : Clément et jeux datés → fluidité → relecture → équilibre et jeux sans fin → écrans compacts et retouches → Artema → grand rangement), chaque lot fini, testé, relu, publié, captures envoyées, puis le suivant.
+- Les « propositions à faire » (puzzle, incursions, variantes) se rédigent et se présentent à Théo ; une idée vraiment nouvelle attend toujours son OK.
+- Qualité avant vitesse : « il faut que ça rende super bien ».
+
 ## 💸 Minutes GitHub presque épuisées : UNE seule mise en ligne du serveur (Théo, 14/12/2026)
 « Mes minutes GitHub sont presque au bout (1 802 / 2 000, remise à zéro le 1er janvier) : fais toutes les mises à jour prévues avant de tout mettre en ligne d'un coup, comme ça il n'y a qu'un seul contrôle. »
 - Jusqu'au 1er janvier 2027 : tout le travail du check-up (et ce qui s'ajoute) se prépare et se teste **sur la machine** (`sh outils/controle.sh` + tests Playwright), puis **une seule** demande de fusion `app_scripts` + **une seule** mise en ligne du serveur à la fin. Pas de mise en ligne serveur par petit lot.

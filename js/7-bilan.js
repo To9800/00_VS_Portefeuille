@@ -1347,7 +1347,7 @@ document.addEventListener("change", async ev => {
   else { c.checked = !voulu; toast((r && r.message) || "Pas enregistré : réessaie."); }
 });
 /* 🩺 14/12/2026 (Théo : « lisible ») · Santé de l'appli : une phrase en haut, les soucis identiques regroupés (×12, dernier le 14/12 à 21 h 03, appareils),
-   « ✅ Traité » par souci (il disparaît, gardé au serveur) et « 🧹 Vider » (avec confirmation). Heures lisibles même si le serveur renvoie encore « Sat Dec 30 1899 … ». */
+   « ✅ Traité » par souci (il disparaît, gardé au serveur) et « 🧹 Tout ranger » (avec confirmation, rien n'est effacé). Heures lisibles même si le serveur renvoie encore « Sat Dec 30 1899 … ». */
 const SANTE_ICO = { erreur: "🔴", lent: "🐢", demarrage: "⏳", refus: "🚫" }, SANTE_LIB = { erreur: "erreur", lent: "lenteur", demarrage: "ouverture lente", refus: "score refusé" };
 const SANTE_PLUR = { erreur: "erreurs", lent: "lenteurs", demarrage: "ouvertures lentes", refus: "scores refusés" };
 let SANTE_REP = null, SANTE_GROUPES = [];
@@ -1391,10 +1391,9 @@ function santeCarte(x, i) {
 function rendreSante(rep) {
   SANTE_REP = rep; SANTE_GROUPES = santeGrouper(rep.soucis);
   const autres = blocSignalements(rep.signalements) + blocMailsAdmin(rep.mails) + blocVitesse(rep.vitesse);   // 🐞 signalements des joueurs et ✉️ mes mails (serveur V178), ⏱️ vitesse du serveur (V133)
-  const nLignes = (rep.soucis || []).length;
   $("#liaison-res").innerHTML = santePhrase(SANTE_GROUPES) +
     SANTE_GROUPES.map(santeCarte).join("") +
-    (nLignes && rep.lu ? '<p class="sante-vider"><button type="button" class="sante-btn" id="sante-vider">🧹 Vider</button><small>efface du journal tout ce qui est déjà là' + (nLignes > SANTE_GROUPES.length ? ", traités compris" : "") + "</small></p>" : "") +
+    (SANTE_GROUPES.length > 1 && rep.lu ? '<p class="sante-vider"><button type="button" class="sante-btn" id="sante-vider">🧹 Tout ranger</button><small>marque « traité » tous les soucis de la liste (rien n\'est effacé)</small></p>' : "") +
     autres;
 }
 surClicAdmin("#liaison-mouchard", async () => {
@@ -1414,13 +1413,13 @@ surClicAdmin("[data-sante-traite]", async e => {
 surClicAdmin(".sante-detail", e => { e.target.closest(".sante-detail").classList.toggle("ouvert"); });   // un long détail tient sur 3 lignes ; toucher = tout lire
 surClicAdmin("#sante-vider", async () => {
   const rep0 = SANTE_REP; if (!rep0 || !rep0.lu) return;
-  const n = (rep0.soucis || []).length;
-  if (!confirm("🧹 Vider la Santé de l'appli ?\n\nLes " + n + " ligne" + (n > 1 ? "s" : "") + " déjà dans le journal (traitées ou non) seront effacées pour de bon. Un souci qui arrive après restera.")) return;
+  const n = SANTE_GROUPES.length;
+  if (!confirm("🧹 Tout ranger ?\n\nLes " + n + " soucis de la liste seront marqués « traité » et disparaîtront d'ici. Rien n'est effacé : ils restent gardés au serveur. Un souci qui arrive après s'affichera.")) return;
   const bt = $("#sante-vider"); if (bt) { bt.disabled = true; bt.textContent = "⏳"; }
-  const rep = await posterAdmin({ action: "mouchard", op: "vider", lu: rep0.lu });
-  if (!rep.ok || !rep.soucis) { if (bt) { bt.disabled = false; bt.textContent = "🧹 Vider"; } toast(rep.message || "Pas vidé : réessaie."); return; }
+  const rep = await posterAdmin({ action: "mouchard", op: "toutRanger", lu: rep0.lu });
+  if (!rep.ok || !rep.soucis) { if (bt) { bt.disabled = false; bt.textContent = "🧹 Tout ranger"; } toast(rep.message || "Pas rangé : réessaie."); return; }
   rendreSante(rep);
-  toast(rep.fait && rep.fait.effaces ? "🧹 " + rep.fait.effaces + " ligne" + (rep.fait.effaces > 1 ? "s" : "") + " effacée" + (rep.fait.effaces > 1 ? "s" : "") : "Rien à effacer.");
+  toast(rep.fait && rep.fait.traites ? "🧹 Tout est rangé (gardé au serveur)" : "Le serveur n'a rien rangé : il n'est peut-être pas encore à jour.");
 });
 surClicAdmin("#liaison-import", async () => { const rep = await actionLiaison("importer"); if (rep.ok) { await charger(true); majLiaison(); } });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !(window.Ordi && Ordi.actif())) { $("#saisie").hidden = true;   // v21.34 · ordinateur : js/ordi.js ferme seulement la fenêtre du dessus (avant : les trois d'un coup)

@@ -2,7 +2,7 @@
    A. heures lisibles (« le 11/12 à 17 h 16 »), même quand le serveur renvoie encore « Sat Dec 30 1899 … » ;
    B. une phrase simple en haut (« ⚠️ 2 soucis à regarder : … » / « ✅ Tout va bien ») ;
    C. soucis identiques regroupés (×12, dernier le 14/12 à 21 h 03, appareils concernés) ; les blocs existants restent (vitesse, mails, signalements) ;
-   D. « ✅ Traité » : le souci disparaît (le serveur le garde) ; E. « 🧹 Vider » demande confirmation (Annuler = rien), puis vide ;
+   D. « ✅ Traité » : le souci disparaît (le serveur le garde) ; E. « 🧹 Tout ranger » demande confirmation (Annuler = rien), puis tout passe « traité » sans rien effacer ;
    F. 390 px, clair et sombre : rien ne déborde, 0 erreur JS ; captures.
    Fausses données (serveur Google intercepté). Lancer depuis la racine : python3 -m http.server 8786 &  puis  PORT=8786 node outils-tests/tsante-lisible.js */
 const { chromium } = require("playwright"); const os = require("os"), path = require("path"), fs = require("fs");
@@ -17,7 +17,7 @@ const donnees = session => ({ ok: true, version: 190, genere: "2026-12-14T10:00:
   mesCartes: {}, mesDuels: {}, mesPronos: {}, monRival: {}, monVote: {} });
 const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t + (c || d === undefined ? "" : "  →  " + JSON.stringify(d))); };
 const APP_K = "Android 14 · Firefox 133 · 8 cœurs · 4 Go · écran 412×915", APP_C = "iPhone/iPad 18 · Safari · 6 cœurs · écran 390×844";
-/* le faux serveur : un journal en mémoire, « traite » et « vider » comme le vrai Mouchard.js */
+/* le faux serveur : un journal en mémoire, « traite » et « toutRanger » comme le vrai Mouchard.js (rien n'est jamais effacé) */
 function journal() {
   return [
     { jour: "2026-12-14", heure: "21:03", nom: "Kévin", version: "23.40", type: "lent", ecran: "course 3D", detail: "14 images/s · 40 % de saccades", appareil: APP_K, fois: 7, traite: false },
@@ -37,7 +37,7 @@ async function ouvrir(b, theme) {
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}");
     if (c.action === "mouchard") { OPS.push(c); let fait = null;
       if (c.op === "traite") { let n = 0; J.forEach(s => { if (!s.traite && s.type === c.type && s.ecran === c.ecran && s.detail === c.detail) { s.traite = true; n++; } }); fait = { traites: n }; }
-      if (c.op === "vider") { fait = { effaces: c.lu === 1765746000000 ? J.length : 0 }; if (fait.effaces) J = []; }
+      if (c.op === "toutRanger") { let n = 0; if (c.lu === 1765746000000) J.forEach(s => { if (!s.traite) { s.traite = true; n++; } }); fait = { traites: n }; }
       return r.fulfill({ contentType: "application/json", body: JSON.stringify(rep(fait)) }); }
     if (c.action === "bug") return r.fulfill({ contentType: "application/json", body: '{"ok":true}' });
     r.fulfill({ contentType: "application/json", body: JSON.stringify(c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : donnees({ role: "admin" })) }); });
@@ -86,15 +86,18 @@ const texte = p => p.evaluate(() => document.querySelector("#liaison-res").inner
       ok(op && op.op === "traite" && op.type === "erreur" && op.ecran === "classement" && /TypeError/.test(op.detail), "D. « ✅ Traité » envoie au serveur le souci à ranger (type, écran, détail)", op);
       ok(!/TypeError/.test(t) && /1 souci à regarder/.test(t) && (await p.evaluate(() => document.querySelectorAll("#liaison-res [data-souci]").length)) === 1, "D. le souci disparaît de la liste et la phrase du haut se met à jour");
       await p.screenshot({ path: path.join(OUT, "sante-390-apres-traite.png") });
-      /* E. 🧹 Vider : Annuler, puis OK */
+      /* E. 🧹 Tout ranger : il faut au moins 2 soucis ; on remet le journal de départ et on relit */
+      J = journal(); await lireSante(p);
       let vu = ""; p.once("dialog", d => { vu = d.message(); d.dismiss(); });
       await p.evaluate(() => document.querySelector("#sante-vider").click()); await p.waitForTimeout(500);
-      ok(/Vider/.test(vu) && /effacées/.test(vu) && !OPS.some(o => o.op === "vider"), "E. « 🧹 Vider » demande confirmation ; « Annuler » n'efface rien", vu);
-      p.once("dialog", d => d.accept());
+      ok(/Tout ranger/.test(vu) && /Rien n'est effacé/.test(vu) && !OPS.some(o => o.op === "toutRanger"), "E. « 🧹 Tout ranger » demande confirmation ; « Annuler » ne fait rien", vu);
+      ok(await p.evaluate(() => document.querySelector("#sante-vider").textContent) === "🧹 Tout ranger", "E. le bouton s'appelle « 🧹 Tout ranger »");
+      const nAvant = J.length; p.once("dialog", d => d.accept());
       await p.evaluate(() => document.querySelector("#sante-vider").click()); await p.waitForTimeout(800);
-      const ov = OPS.find(o => o.op === "vider"); t = await texte(p);
-      ok(ov && ov.lu === 1765746000000 && /Tout va bien/.test(t), "E. confirmé : le serveur vide ce qui a été lu (heure de lecture envoyée), la phrase dit « ✅ Tout va bien »", { ov, t: t.slice(0, 120) });
-      ok(!(await p.$("#sante-vider")), "E. journal vide : plus de bouton « Vider »");
+      const ov = OPS.find(o => o.op === "toutRanger"); t = await texte(p);
+      ok(ov && ov.lu === 1765746000000 && /Tout va bien/.test(t) && J.length === nAvant && J.every(s => s.traite), "E. confirmé : tout passe « traité » (heure de lecture envoyée), aucune ligne effacée, la phrase dit « ✅ Tout va bien »", { ov, n: J.length, t: t.slice(0, 120) });
+      ok(!OPS.some(o => o.op === "vider"), "E. l'appli n'envoie jamais d'effacement");
+      ok(!(await p.$("#sante-vider")), "E. plus rien à ranger : plus de bouton « Tout ranger »");
       await p.evaluate(() => document.querySelector("#liaison-res").scrollIntoView({ block: "start" })); await p.waitForTimeout(4500);   // le petit message s'en va
       await p.screenshot({ path: path.join(OUT, "sante-390-tout-va-bien.png") });
     }

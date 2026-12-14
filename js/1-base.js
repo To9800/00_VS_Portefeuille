@@ -435,9 +435,12 @@ async function posterAdmin(corps, ms) {   // v20.84 : délai optionnel (ms), 30 
   /* ⏱️ 14/12/2026 · RÉESSAI SILENCIEUX : Google échoue parfois (page d'erreur, serveur occupé, réseau qui saute). Jusqu'à 2 nouveaux essais (après 1,5 s puis 4 s),
      sans rien montrer, seulement quand c'est sans risque : une LECTURE ; « occupé » (le serveur n'a rien fait) ; ou une écriture portant son identifiant
      d'envoi (rid) à un serveur qui sait le reconnaître (D.rejeu, serveur du 14/12/2026 : le même rid n'est fait qu'une fois, la réponse d'alors est renvoyée).
-     Jamais après un délai dépassé (déjà 30 s d'attente), jamais pour les actions de gestion (codes, clé, rangement, mails). */
+     Jamais après un délai dépassé (déjà 30 s d'attente), jamais pour les actions de gestion (codes, clé, rangement, mails) ni un départ de partie. */
   const env = Object.assign({ cle: stock.get(CLES.cle) }, corps), action = String(corps && corps.action || "");
-  if (!env.rid && rejeuServeur() && !lectureApi(corps) && !REESSAI_JAMAIS.test(action) && !(/^(avent|orientation)$/.test(action) && /^(balise|pause|reprise)$/.test(corps.op))) env.rid = nouveauRid();
+  /* jamais pour un départ de partie (op « debut ») : son heure d'arrivée compte au serveur (jeton), et chaque jeu a déjà sa propre relance avec « retard » ;
+     ni pour les balises et pauses de la course d'orientation (heure du serveur) */
+  const jamais = REESSAI_JAMAIS.test(action) || (corps && corps.op === "debut") || (/^(avent|orientation)$/.test(action) && /^(balise|pause|reprise)$/.test(corps.op));
+  if (!env.rid && !jamais && rejeuServeur() && !lectureApi(corps)) env.rid = nouveauRid();
   const debut = Date.now(); let r;
   for (let essai = 0; ; essai++) {
     const t0 = Date.now();
@@ -445,7 +448,7 @@ async function posterAdmin(corps, ms) {   // v20.84 : délai optionnel (ms), 30 
     catch (e) { mes(t0, e); r = { ok: false, message: e.message, _g: /^⏱️/.test(e.message) ? "delai" : /^🧩/.test(e.message) ? "illisible" : "reseau" }; }
     const g = r && r.ok === false ? (r.erreur === "occupe" ? "occupe" : r._g) : "";
     const permis = g === "occupe" || ((g === "illisible" || (g === "reseau" && navigator.onLine !== false)) && (lectureApi(corps) || !!env.rid));
-    if (!permis || essai >= 2 || REESSAI_JAMAIS.test(action) || Date.now() - debut > 40000) break;
+    if (!permis || essai >= 2 || jamais || Date.now() - debut > 40000) break;
     await new Promise(x => setTimeout(x, essai ? 4000 : 1500));
   }
   if (r && r._g) { const x = Object.assign({}, r); delete x._g; return x; }

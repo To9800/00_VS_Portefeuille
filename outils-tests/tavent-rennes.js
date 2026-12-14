@@ -16,7 +16,7 @@
       arrive quand même, l'écran de fin dit « Plus de vies ! 11 manches réussies sur 14 » et le score part au serveur avec ses 3 vies et son jeton.
    8. 📸 captures 390 px, clair et sombre : la règle, le défilé (manche 14 : biches et lutins), les 4 réponses, une réponse ratée, la fin ;
       « Compte les héros » (aperçu admin des Failles) : le défilé avec des doubles sans cape, la fin ; rien ne déborde ; 0 erreur JS.
-   9. 🏆 l'écriture ailleurs : mini-podium (« 12 · 41 s »), paliers (« 5 manches »), « encore 2 manches pour 🥈 ».
+   9. 🏆 l'écriture ailleurs : mini-podium (« 12 · 41 s »), paliers (« 8 manches »), « encore 2 manches pour 🥈 ».
    Serveur local ouvert : python3 -m http.server 8771 &  puis  node outils-tests/tavent-rennes.js   (PORT=… ; SRV=…/app_scripts/versus ; CAPTURES=…) */
 const { chromium } = require("playwright");
 const vm = require("vm"), fs = require("fs"), path = require("path"), os = require("os");
@@ -56,7 +56,7 @@ const deborde = (p, sel) => p.evaluate(sel => { const l = []; document.querySele
   /* ---------- 1 à 5 : le vrai moteur (extrait de js/10-avent.js), dans node ---------- */
   const ctxN = { Math: Object.create(Math) }; vm.createContext(ctxN);
   vm.runInContext("const avMelange = l => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };\n" +
-    SRC.slice(SRC.indexOf("const AV_REN_K"), SRC.indexOf("/** une fois par appareil : un record « sur 5 »")) + "\nthis.F = { avRenRegle, avNouvelleManche, avRenScore, avRenLire, avRenFmt, avRenCourt };", ctxN);
+    SRC.slice(SRC.indexOf("const AV_REN_K"), SRC.indexOf("/** une fois par appareil : un record « sur 5 »")) + "\nthis.F = { avRenRegle, avNouvelleManche, avRenScore, avRenLire, avRenFmt, avRenCourt, avRenClas };", ctxN);
   const F = ctxN.F, manche = (m, rnd) => { ctxN.Math.random = rnd; const G = { W: 320, s: { m: m - 1 } }; F.avNouvelleManche(G); return G.s; };
   { const R = m => F.avRenRegle(m), moy = (m, k) => { let s = 0; const rnd = hasard(m * 31 + 7); for (let i = 0; i < 400; i++) { const S = manche(m, rnd); s += k(S); } return s / 400; };
     const n = m => moy(m, S => S.n), piege = m => moy(m, S => S.l.filter(o => o.lutin || o.sosie).length), sos = m => moy(m, S => S.l.filter(o => o.sosie).length), dur = m => moy(m, S => S.dur);
@@ -73,8 +73,16 @@ const deborde = (p, sel) => p.evaluate(sel => { const l = []; document.querySele
       if (S.dur < Math.max(...l.map(o => o.d + 400 / o.v))) bad.push({ g, m, quoi: "défilé coupé" }); } }
     ok(!bad.length && vis >= .69 && gap >= .12 - 1e-9 && nb > 100000, "jamais impossible (300 parties × 40 manches, " + nb + " bêtes) : chacune au moins " + vis.toFixed(2) + " s à l'écran, deux entrées jamais à moins de " + gap.toFixed(2) + " s, personne ne rattrape ni ne cache la bête d'avant dans son couloir, la bonne réponse toujours proposée, le défilé n'est jamais coupé", bad.slice(0, 5)); }
   { const s1 = F.avRenScore(12, 41.3), s2 = F.avRenScore(12, 27.1), s3 = F.avRenScore(13, 300), lu = F.avRenLire(s1);
-    ok(s1 === 1299586 && s2 > s1 && s3 > s2 && F.avRenScore(0, 12) === 0 && lu.m === 12 && lu.t === 41.3 && F.avRenFmt(s1) === "12 manches · 41,3 s" && F.avRenFmt(F.avRenScore(1, 2)) === "1 manche · 2,0 s" && F.avRenFmt(5e5) === "5 manches" && F.avRenFmt(0) === "0 manche" && F.avRenCourt(s1) === "12 · 41 s" && F.avRenScore(3, 1e9) === 300000,
-      "score : 12 manches en 41,3 s = 1 299 586 ; à 12 manches, 27,1 s passe devant ; 13 manches devant tout 12 ; 0 sans manche ; écrit « 12 manches · 41,3 s », « 5 manches » pour un palier, « 12 · 41 s » en court", { s1, s2, s3, lu }); }
+    ok(s1 === 1299586 && s2 > s1 && s3 > s2 && F.avRenScore(0, 12) === 0 && lu.m === 12 && lu.t === 41.3 && F.avRenFmt(s1) === "12 manches · 41,3 s" && F.avRenFmt(F.avRenScore(1, 2)) === "1 manche · 2,0 s" && F.avRenFmt(5e5) === "5 manches" && F.avRenFmt(0) === "0 manche" && F.avRenCourt(s1) === "12 · 41 s" && F.avRenScore(3, 1e9) === 300000 && F.avRenScore(12, 0) === 1299975 && F.avRenFmt(1299999) === "12 manches · 2,4 s" && F.avRenClas(1299999) === "12 · 2,4 s",
+      "score : 12 manches en 41,3 s = 1 299 586 ; à 12 manches, 27,1 s passe devant ; 13 manches devant tout 12 ; 0 sans manche ; écrit « 12 manches · 41,3 s », « 5 manches » pour un palier, « 12 · 41 s » en court ; plancher : 12 manches en 0,0 s comptent et s'écrivent 2,4 s (0,2 s par manche, comme le serveur)", { s1, s2, s3, lu }); }
+  { // ⏱️ le temps de réponse en TEMPS RÉEL : l'appli cachée 30 s pendant la question (le jeu, lui, ne compte pas ce temps) → 30 s de réponse
+    let maintenant = 1000; ctxN.performance = { now: () => maintenant * 1000 };
+    ctxN.Math.random = hasard(77); const G = { W: 320, vies: 3, son() { }, perdre() { }, s: {} }; G.s.m = 0; G.s.ok = 0; G.s.trep = 0; F.avNouvelleManche(G); const S = G.s;
+    vm.runInContext("this.F.avRenMaj = avRenMaj; this.F.avRenToucher = avRenToucher; this.F.avRenPos = avRenPos;", ctxN);
+    while (S.ph !== "choix") { F.avRenMaj(G, .05); maintenant += .05; }
+    maintenant += 30; F.avRenMaj(G, .5); const P = F.avRenPos(S.ch.length); F.avRenToucher(G, P.x[S.ch.indexOf(S.n)], 230, "down");
+    ok(S.ok === 1 && S.trep > 29.9 && S.trep < 31 && F.avRenLire(G.score).t === Math.round(S.trep * 10) / 10, "temps de réponse compté en temps réel : l'appli cachée 30 s pendant la question (0,5 s de jeu) compte 30 s, cacher l'appli ne fait rien gagner", { trep: S.trep, score: G.score });
+    delete ctxN.performance; }
   { // 🤖 robots : à chaque bête, une erreur de comptage possible (p = a × (0,4 s / écart)² × (vitesse) × (1 + 5 % par bête déjà passée)) ; une biche prise pour un renne : b × 0,4 s / écart
     const partie = (o, seed) => { const r = hasard(seed), jeu = hasard(seed * 7919 + 13); let vies = 3, okm = 0, m = 0;
       while (vies > 0 && m < 1000) { m++; const S = manche(m, jeu), l = S.l.slice().sort((x, y) => x.d - y.d), Tv = 400 / F.avRenRegle(m).v; let c = 0;
@@ -92,10 +100,10 @@ const deborde = (p, sel) => p.evaluate(sel => { const l = []; document.querySele
     let fichier = null; try { fichier = fs.readFileSync(path.join(SRV, "Avent.js"), "utf8"); } catch (e) { }
     if (!fichier) console.log("   (serveur introuvable : contrôle 5 sauté ; SRV=…/app_scripts/versus)");
     else { const a = fichier.indexOf("/* 🔢 « Compte les rennes » SANS FIN"), b = fichier.indexOf("function vsAventJetonsLire_"); const sb = { Math }; vm.createContext(sb);
-      vm.runInContext("const VS_AVENT_JEUX = { rennes: { manches: true } };\n" + fichier.slice(a, b) + "\nthis.DM = vsAventRenDureeMin_;", sb);
+      vm.runInContext("const VS_AVENT_JEUX = { rennes: { manches: true } };\n" + fichier.slice(a, b) + "\nthis.DM = vsAventRenDureeMin_; this.RM = vsAventRenReelMin_;", sb);
       let pire = 1e9, ou = 0, pireT = 1e9; for (let i = 0; i < 200; i++) { const rnd = hasard(5000 + i), rt = hasard(9000 + i); let T = 0, rep = 0;
-        for (let m = 1; m <= 60; m++) { const S = manche(m, rnd); T += S.dur + 1.1 + .02; const marge = T - sb.DM(F.avRenScore(m, 0)); if (marge < pire) { pire = marge; ou = m; }
-          rep += .3 + rt() * 2; const m2 = (T + rep) - sb.DM(F.avRenScore(m, rep)); if (m2 < pireT) pireT = m2; } }
+        for (let m = 1; m <= 60; m++) { const S = manche(m, rnd); T += S.dur + 1.1 + .02; const marge = T - sb.RM(F.avRenScore(m, 0)); if (marge < pire) { pire = marge; ou = m; }
+          rep += .3 + rt() * 2; const m2 = Math.min((T + rep) - sb.RM(F.avRenScore(m, rep)), T - sb.DM(F.avRenScore(m, rep))); if (m2 < pireT) pireT = m2; } }
       ok(pire > 0 && pireT > 0, "serveur (versus/Avent.js) : la durée minimale exigée pour 1 à 60 manches reste toujours sous la partie parfaite la plus rapide (marge la plus faible : " + pire.toFixed(1) + " s, à " + ou + " manches ; avec du temps de réponse : " + pireT.toFixed(1) + " s) : jamais un vrai score refusé", { pire, ou, pireT }); } }
 
   const b = await chromium.launch();
@@ -116,12 +124,14 @@ const deborde = (p, sel) => p.evaluate(sel => { const l = []; document.querySele
       // 🎮 une vraie partie au doigt : 11 bonnes réponses, puis 3 fausses
       const r = await p.evaluate(() => new Promise(fin => { const ov = document.querySelector(".av-case"), cv = ov.querySelector("canvas"); let vu = 0; const t0 = performance.now(), vies = [];
         const ev = (type, x, y) => { const b = cv.getBoundingClientRect(); cv.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, clientX: b.left + x * b.width / 320, clientY: b.top + y * b.height / 400, pointerType: "touch", pointerId: 3, isPrimary: true })); };
-        (function image() { const G = ov.jeu.etat(), S = G.s; if (G.fin || performance.now() - t0 > 240000) return fin({ fin: !!G.fin, ok: S.ok, m: S.m, score: G.score, trep: S.trep, vies, voile: ov.querySelector(".avj-voile").innerText });
+        (function image() { const G = ov.jeu.etat(), S = G.s; if (G.fin || performance.now() - t0 > 240000) return fin({ fin: !!G.fin, ok: S.ok, m: S.m, score: G.score, trep: S.trep, vies, voile: ov.querySelector(".avj-voile").textContent, cache: ov.querySelector(".avj-voile").hidden, ph: S.ph, rec: recordsAvent().rennes });
           if (S.ph === "choix" && vu !== S.m && S.tm - S.tc >= .45 + (S.m % 4) * .1) { vu = S.m; const P = avRenPos(S.ch.length), k = S.m <= 11 ? S.ch.indexOf(S.n) : (S.ch.indexOf(S.n) + 1) % S.ch.length; vies.push(G.vies); ev("pointerdown", P.x[k], 230); ev("pointerup", P.x[k], 230); }
           requestAnimationFrame(image); })(); }));
       const sc = await p.evaluate(r => avRenScore(11, r.trep), r);
       ok(r.fin && r.ok === 11 && r.m === 14 && r.score === sc && r.vies.join() === "3,3,3,3,3,3,3,3,3,3,3,3,2,1" && /Plus de vies ! 11 manches réussies sur 14/.test(r.voile) && /11 manches · \d+,\d s/i.test(r.voile) && r.trep > 14 * .45 && r.trep < 14 * 1.5,
         "une vraie partie au doigt (vraie boucle, 390 px) : 11 manches trouvées, puis 3 erreurs (les cœurs 3 → 2 → 1, la partie continue) ; fin : « Plus de vies ! 11 manches réussies sur 14 », score " + sc + " = 11 manches · " + r.trep.toFixed(1) + " s de réponse", r);
+      const apres = await p.evaluate(() => new Promise(ok => setTimeout(() => ok(!document.querySelector(".av-case .avj-voile").hidden), 1300)));
+      ok(r.cache === true && r.ph === "rep" && r.rec === sc && apres, "dernière vie : la partie est finie et gardée TOUT DE SUITE (record " + r.rec + " au moment de l'erreur), la bonne réponse reste affichée, l'écran de fin vient 1,1 s après", { cache: r.cache, ph: r.ph, rec: r.rec, apres });
       await p.locator(".av-case .av-carte").screenshot({ path: DOSSIER + "/rennes-fin-" + S_ + ".png" });
       const cl = await p.evaluate(() => { const z = document.querySelector(".av-case .av-clas"), nm = z && z.querySelector("li.moi .av-nm"); return { t: z ? z.innerText.replace(/\s+/g, " ") : "", coupe: nm ? nm.scrollWidth > nm.clientWidth + 1 : null }; });
       ok(/manches réussies · temps de réponse ; à égalité de manches, le plus rapide passe devant/.test(cl.t) && !/premier arrivé/.test(cl.t) && /Clément \(toi\).*11 · \d+,\d s/.test(cl.t) && cl.coupe === false,
@@ -147,11 +157,11 @@ const deborde = (p, sel) => p.evaluate(sel => { const l = []; document.querySele
     const deb = await deborde(p, ".av-case");
     ok(d.vis >= 3 && d.sos >= 1 && c.ch === 4 && e.ch === 4 && /^✓ \d+ réussies$/.test(hud) && !deb.length, "captures (" + S_ + ", 390 px) : défilé de la 14e manche (" + d.vis + " bêtes à l'écran dont " + d.sos + " biche(s) et " + d.lut + " lutin(s)), 4 réponses, une réponse ratée (la bonne en vert, la mienne en rouge) ; tableau de bord « " + hud + " » ; rien ne déborde", { d, c, e, deb });
     if (!sombre) { // 🏆 l'écriture ailleurs (classement, paliers, objectifs)
-      const w = await p.evaluate(() => { const l = [{ nom: "Devlin", score: 1899910 }, { nom: "Kévin", score: 1299587 }, { nom: "Clément", score: 799400 }];
-        const pod = htmlPodiumJeu("rennes", l, "Clément", null).replace(/<[^>]+>/g, " ").replace(/\s+/g, " "), O = jxObjectif("rennes", 799400), O0 = jxObjectif("rennes", null), O3 = jxObjectif("rennes", 1700000);
-        return { pod, l1: O.l1, l2: O.l2, l20: O0.l2, l23: O3.l2, med: jxMedaille("rennes", 799400), pal: PALIERS_NOEL.rennes.map(v => avFmt(JEUX_AVENT.rennes, v)) }; });
-      ok(/Devlin 18 · 9 s/.test(w.pod) && /Kévin 12 · 41 s/.test(w.pod) && w.l1 === "Ton record 7 manches · 59,9 s · 🥉 Bien joué" && w.l2 === "encore 3 manches pour 🥈 Très bien" && /dès 5 manches/.test(w.l20) && /Légende atteinte/.test(w.l23) && w.pal.join() === "5 manches,10 manches,15 manches",
-        "écritures : mini-podium « 18 · 9 s », « 12 · 41 s » ; « Ton record 7 manches · 59,9 s · 🥉 Bien joué », « encore 3 manches pour 🥈 Très bien » ; paliers 5, 10, 15 manches", w); }
+      const w = await p.evaluate(() => { const l = [{ nom: "Devlin", score: 1899910 }, { nom: "Kévin", score: 1299587 }, { nom: "Clément", score: 1199400 }];
+        const pod = htmlPodiumJeu("rennes", l, "Clément", null).replace(/<[^>]+>/g, " ").replace(/\s+/g, " "), O = jxObjectif("rennes", 1199400), O0 = jxObjectif("rennes", null), O3 = jxObjectif("rennes", 2300000);
+        return { pod, l1: O.l1, l2: O.l2, l20: O0.l2, l23: O3.l2, med: jxMedaille("rennes", 1199400), pal: PALIERS_NOEL.rennes.map(v => avFmt(JEUX_AVENT.rennes, v)) }; });
+      ok(/Devlin 18 · 9 s/.test(w.pod) && /Kévin 12 · 41 s/.test(w.pod) && w.l1 === "Ton record 11 manches · 59,9 s · 🥉 Bien joué" && w.l2 === "encore 4 manches pour 🥈 Très bien" && /dès 8 manches/.test(w.l20) && /Légende atteinte/.test(w.l23) && w.pal.join() === "8 manches,15 manches,22 manches",
+        "écritures : mini-podium « 18 · 9 s », « 12 · 41 s » ; « Ton record 11 manches · 59,9 s · 🥉 Bien joué », « encore 4 manches pour 🥈 Très bien » ; paliers 8, 15, 22 manches", w); }
     ok(!err.length, "Compte les rennes (" + S_ + ") : 0 erreur JS", err); await ctx.close(); }
 
   /* ---------- 8 bis · « Compte les héros » (Failles 2027, aperçu admin : rien n'est envoyé) ---------- */
@@ -171,7 +181,12 @@ const deborde = (p, sel) => p.evaluate(sel => { const l = []; document.querySele
     const f = await p.evaluate(() => new Promise(fin => { const o = document.querySelector(".fa-case"), G = o.jeu.etat(), S = G.s, M = o.jeu.M; M.maj = o.vraie; G.vies = 1;
       const t0 = performance.now(); (function image() { if (G.fin || performance.now() - t0 > 30000) return fin({ fin: G.fin, voile: o.querySelector(".avj-voile").innerText, score: G.score });
         if (S.ph === "choix" && S.tm - S.tc >= .6) { const k = (S.ch.indexOf(S.n) + 1) % S.ch.length; M.toucher(G, avRenPos(S.ch.length).x[k], 230, "down"); } requestAnimationFrame(image); })(); }));
-    await p.waitForTimeout(200); await p.locator(".fa-case").screenshot({ path: DOSSIER + "/heros-fin-" + S_ + ".png" });
+    await p.waitForTimeout(1300); await p.locator(".fa-case").screenshot({ path: DOSSIER + "/heros-fin-" + S_ + ".png" });
+    if (!sombre) { const w = await p.evaluate(() => { const c = faHtmlClassement("compte").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+        localStorage.setItem("versus.aventGardes", JSON.stringify({ rennes: 4, cadeaux: 50 })); localStorage.removeItem("versus.renSansFin"); avRenOublierAncien();
+        return { c, arch: jxFmtJeu({ cle: "failles2027" }, "compte", 2299587), archN: jxFmtJeu({ cle: "noel2026" }, "rennes", 2299587), autre: jxFmtJeu({ cle: "failles2027" }, "sbire", 41), gardes: localStorage.getItem("versus.aventGardes") }; });
+      ok(/à égalité de manches, le plus rapide passe devant/.test(w.c) && /Pilote A 22 · 41,2 s/.test(w.c) && !/2299587|2 299 587/.test(w.c) && w.arch === "22 manches · 41,2 s" && w.archN === w.arch && w.autre === "41" && w.gardes === JSON.stringify({ cadeaux: 50 }),
+        "Compte les héros : classement des Failles « 22 · 41,2 s » avec la légende du départage ; archives et courbe de décembre 2027 « 22 manches · 41,2 s » (jamais 2 299 587), les autres jeux inchangés ; un vieux « 4 sur 5 » gardé sur le téléphone (aventGardes) est oublié", w); }
     const deb = await deborde(p, ".fa-case");
     ok(/doubles sans cape/.test(regle) && /3 vies/.test(regle) && /plus rapide à répondre/.test(regle) && !/5 manches/.test(regle) && h.sos >= 1 && /^✓ 12 réussies$/.test(h.hud) && f.fin && /Plus de vies ! 12 manches réussies sur 14/.test(f.voile) && /12 manches · 3\d,\d s/i.test(f.voile) && !deb.length,
       "🔢 Compte les héros (" + S_ + ", aperçu admin) : la règle (sans fin, 3 vies, doubles sans cape, le plus rapide devant), le défilé avec " + h.sos + " double(s) sans cape, la fin « 12 manches réussies sur 14 » ; rien ne déborde", { regle: regle.slice(0, 300), h, f, deb });

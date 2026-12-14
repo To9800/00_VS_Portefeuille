@@ -722,7 +722,7 @@ Object.assign(FA_DEFS, {
         faCape(c, x, y, 1, AV_COUL[z.c], z.m); });
       if (G.enJeu) avBarreLimite(c, S.nv ? S.lim : S.reste, S.lim); } },
   compte: { base: "rennes", nom: "Compte les héros", ico: "🔢", unite: "manches", vies: true, manches: true, monde: 9, exemple: [2299587, 1799512, 1199468],   // 🔢 sans fin (Théo, 12/12/2026), même moteur que les rennes : 22 · 17 · 11 manches
-    fmt: v => avRenFmt(v), court: v => avRenCourt(v), hud: G => avRenHud(G),
+    fmt: v => avRenFmt(v), court: v => avRenCourt(v), clas: v => avRenClas(v), hud: G => avRenHud(G),
     regle: "Compte seulement les héros à cape (pas les intrus, ni les doubles sans cape), puis touche le bon nombre. 3 vies, sans fin.",
     aide: "Une troupe traverse le marais à toute vitesse. Compte seulement les héros à cape : pas les intrus violets, ni les doubles sans cape. Puis touche le bon nombre. Chaque manche est plus dure, sans fin. 3 vies : une erreur en coûte une. À égalité de manches, le plus rapide à répondre passe devant.",
     dessin(G, c) { const S = G.s; faFond(G, c, "compte");
@@ -936,7 +936,9 @@ function jeuFailles(zone, id, o) {
     const unit = J.bas ? "⏱️ " + fmt(sc) : "🎯 " + fmt(sc), rec = mieux && !apercu ? (av === undefined ? "★ Premier score : c'est ton record !" : "★ Nouveau record !") : av !== undefined ? "★ Ton record : " + fmt(av) : "";
     voile.innerHTML = '<span class="avj-ico" aria-hidden="true">' + (mieux && !apercu ? "🏅" : J.ico) + "</span><b>" + esc(G.nonClasse ? "Non classée" : unit) + "</b>" + (G.msg ? "<p>" + esc(G.msg) + "</p>" : "") +
       '<p class="avj-rec">' + esc(rec) + '</p><p class="fa-envoi" aria-live="polite">' + esc(etat) + '</p><button class="btn acc" type="button" data-faj="go">🔁 Rejouer</button>';
-    voile.classList.add("fin"); voile.hidden = false; brancherGo();
+    const montrer = () => { voile.classList.add("fin"); voile.hidden = false; };   // 🔢 G.finApres : comme l'Avent (js/10-avent.js), l'écran de fin vient un peu après
+    if (G.finApres > 0) { const g = G; setTimeout(() => { if (G === g && voile.isConnected) montrer(); }, G.finApres * 1000); } else montrer();
+    brancherGo();
     if (typeof o.apres === "function") try { o.apres(); } catch (e) { }
   }
   function brancherGo() { const b = voile.querySelector('[data-faj="go"]'); if (!b) return; b.addEventListener("click", ev => { ev.stopPropagation(); if (b.dataset.attente) return;
@@ -1045,7 +1047,9 @@ function faHtmlClassement(id) {
   const l = faApercu() ? faApercuClas(id) : (FA_SRV && FA_SRV.classements && FA_SRV.classements[id]) || [];
   let moi = ""; try { moi = moiVrai() || ""; } catch (e) { }
   if (!l.length) return '<p class="fa-vide">Personne n\'a encore de score : le premier record sera en tête.</p>';
-  return '<ol class="fa-liste">' + l.map((x, i) => '<li class="' + (x.nom === moi ? "moi" : "") + '"><span class="r">' + (["🥇", "🥈", "🥉"][i] || i + 1 + "e") + "</span><span class=\"nm\">" + esc(x.nom) + '</span><b>' + esc(faFmt(id, x.score)) + "</b></li>").join("") + "</ol>";
+  const d = FA_DEFS[id], f = d.clas || (v => faFmt(id, v));   // 🔢 compte : « 22 · 41,3 s » et la légende du départage, comme l'Avent
+  return (d.manches ? '<p class="fa-mut">Manches réussies · temps de réponse ; à égalité de manches, le plus rapide passe devant.</p>' : "") +
+    '<ol class="fa-liste">' + l.map((x, i) => '<li class="' + (x.nom === moi ? "moi" : "") + '"><span class="r">' + (["🥇", "🥈", "🥉"][i] || i + 1 + "e") + "</span><span class=\"nm\">" + esc(x.nom) + '</span><b>' + esc(f(x.score)) + "</b></li>").join("") + "</ol>";
 }
 function faHtmlRoi() {
   const l = faApercu() ? [{ nom: "Pilote A", pts: 21, or: 3 }, { nom: "Pilote B", pts: 15, or: 2 }, { nom: "Pilote C", pts: 9, or: 1 }] : (FA_SRV && FA_SRV.roi) || [];

@@ -766,9 +766,12 @@ function avRenRegle(m) { const k = m - 1, c = 4 + .4 * k, e = 1 + Math.floor(k /
   return { nMin: Math.max(2, Math.round(c - e)), nMax: Math.round(c + e), lMin: Math.floor(k / 6), lMax: 1 + Math.floor(k / 4),
     sMin: m < 6 ? 0 : Math.floor((m - 6) / 6), sMax: m < 6 ? 0 : 1 + Math.floor((m - 6) / 4),
     v: Math.min(500, 180 + 12 * k), g: Math.max(.16, .6 - .018 * k), ecart: m <= 2 ? 2 : 1, nb: m >= 10 ? 4 : 3 }; }
-function avRenScore(ok, t) { return ok > 0 ? ok * AV_REN_K + AV_REN_K - 1 - Math.min(AV_REN_K - 1, Math.round(t * 10)) : 0; }
-/** le score relu : { m (manches réussies), t (secondes de réponse, null s'il n'y en a pas) } */
-function avRenLire(v) { v = Math.max(0, Math.round(+v || 0)); const m = Math.floor(v / AV_REN_K), r = v % AV_REN_K; return { m, t: m && r ? (AV_REN_K - 1 - r) / 10 : null }; }
+/** 🔢 plancher (arbitre, 14/12/2026) : au moins 0,2 s de réponse par manche réussie ; un temps plus court est remonté (jamais refusé), ici comme au serveur
+ *  (vsAventRenLire_ / vsAventRenNorme_) : « 12 manches · 0,0 s » s'écrit partout « 12 manches · 2,4 s » */
+const avRenPlancher = m => Math.round(2 * m) / 10;
+function avRenScore(ok, t) { return ok > 0 ? ok * AV_REN_K + AV_REN_K - 1 - Math.min(AV_REN_K - 1, Math.round(Math.max(t, avRenPlancher(ok)) * 10)) : 0; }
+/** le score relu : { m (manches réussies), t (secondes de réponse, au moins le plancher ; null s'il n'y en a pas : un palier) } */
+function avRenLire(v) { v = Math.max(0, Math.round(+v || 0)); const m = Math.floor(v / AV_REN_K), r = v % AV_REN_K; return { m, t: m && r ? Math.max((AV_REN_K - 1 - r) / 10, avRenPlancher(m)) : null }; }
 const avRenS = t => t.toFixed(1).replace(".", ",") + " s";
 /** « 12 manches · 41,3 s » ; un palier (sans temps) : « 10 manches » */
 function avRenFmt(v) { const o = avRenLire(v); return o.m + " manche" + (o.m > 1 ? "s" : "") + (o.t !== null ? " · " + avRenS(o.t) : ""); }
@@ -790,20 +793,21 @@ function avRenChoix(G, c, un, plusieurs, trait) { const S = G.s, P = avRenPos(S.
     c.strokeStyle = trait; c.lineWidth = 2.5; c.stroke(); avTexte(c, String(v), x, y + 1, P.f); }); }
 function avRenManche(G, c) { if (G.s.m) avTexte(c, "Manche " + G.s.m, 160, 56, 14, "rgba(255,255,255,.92)"); }
 function avRenMaj(G, dt) { const S = G.s; S.tm += dt;
-  if (S.ph === "defile") { if (S.tm > S.dur) { S.ph = "choix"; S.tc = S.tm; } }
-  else if (S.ph === "rep" && S.tm > 1.1) { if (!S.fini) { avNouvelleManche(G); return; }
-    const jouees = S.m;
-    G.msg = "💔 Plus de vies ! " + S.ok + " manche" + (S.ok > 1 ? "s réussies" : " réussie") + " sur " + jouees + ", " + avRenS(Math.round(S.trep * 10) / 10) + " pour répondre en tout.";
-    G.finir(); } }
+  if (S.ph === "defile") { if (S.tm > S.dur) { S.ph = "choix"; S.tc = S.tm; S.tr = avRenMaintenant(); } }
+  else if (S.ph === "rep" && S.tm > 1.1 && !S.fini) avNouvelleManche(G); }
+/** ⏱️ l'heure réelle (s) : le temps de réponse se compte en temps réel (arbitre, 14/12/2026) : cacher l'appli pendant une question ne fait rien gagner */
+const avRenMaintenant = () => (typeof performance !== "undefined" && performance.now ? performance.now() : Date.now()) / 1000;
 function avRenToucher(G, x, y, t) { const S = G.s; if (t !== "down" || S.ph !== "choix") return; const P = avRenPos(S.ch.length);
   const i = S.ch.findIndex((v, k) => Math.hypot(P.x[k] - x, 230 - y) < P.r + 6); if (i < 0) return;
-  S.trep += Math.max(0, S.tm - S.tc); S.bon = S.ch[i] === S.n; S.pris = i; S.ph = "rep"; S.tm = 0;
-  if (S.bon) { S.ok++; G.son("ok"); }
+  S.trep += Math.max(0, S.tm - S.tc, S.tr ? avRenMaintenant() - S.tr : 0); S.bon = S.ch[i] === S.n; S.pris = i; S.ph = "rep"; S.tm = 0;   // le plus long des deux : temps de jeu ou temps réel
+  if (S.bon) S.ok++;
+  G.score = avRenScore(S.ok, S.trep);
+  if (S.bon) G.son("ok");
   else if (G.vies > 1) G.perdre(true);
-  else {   // la dernière vie : la bonne réponse reste affichée 1,1 s, puis c'est fini (avRenMaj)
-    G.vies = 0; G.inv = AV_INVINCIBLE; G.rouge = .3; G.son("rate"); S.fini = true;
-    try { if (window.SONS && SONS.actif && SONS.actif() && SONS.vibrer) SONS.vibrer(60); } catch (e) { /* sans vibreur */ } }
-  G.score = avRenScore(S.ok, S.trep); }
+  else {   // la dernière vie : la partie se termine et part TOUT DE SUITE (comme les autres jeux à vies) ; la bonne réponse reste affichée 1,1 s sous l'écran de fin (G.finApres)
+    S.fini = true; const o = avRenLire(G.score);
+    G.msg = "💔 Plus de vies ! " + S.ok + " manche" + (S.ok > 1 ? "s réussies" : " réussie") + " sur " + S.m + (o.t !== null ? ", " + avRenS(o.t) + " pour répondre en tout." : ".");
+    G.finApres = 1.1; G.perdre(true); } }
 function avNouvelleManche(G) { const S = G.s; S.m++; const R = avRenRegle(S.m), rnd = Math.random;
   const n = R.nMin + Math.floor(rnd() * (R.nMax - R.nMin + 1)), lut = R.lMin + Math.floor(rnd() * (R.lMax - R.lMin + 1)), sos = R.sMin + Math.floor(rnd() * (R.sMax - R.sMin + 1));
   const vl = AV_REN_Y.map(() => R.v * (.85 + rnd() * .3)), libre = AV_REN_Y.map(() => -9);   // la vitesse de chaque couloir, et quand il est de nouveau libre
@@ -819,7 +823,7 @@ function avNouvelleManche(G) { const S = G.s; S.m++; const R = avRenRegle(S.m), 
 /** une fois par appareil : un record « sur 5 » de l'ancienne règle (1 à 5) ne se compare plus aux manches sans fin */
 function avRenOublierAncien() {   // (appelée au chargement, avant la ligne AV_REN_K : 100 000 écrit en clair)
   try { if (stock.get("versus.renSansFin") === "1") return; const vieux = v => typeof v === "number" && v > 0 && v < 100000;
-    [["versus.aventRecords", "rennes"], ["versus.aventFile", "rennes"], ["versus.faRecords", "compte"], ["versus.faFile", "compte"]].forEach(([cle, id]) => {
+    [["versus.aventRecords", "rennes"], ["versus.aventFile", "rennes"], ["versus.aventGardes", "rennes"], ["versus.faRecords", "compte"], ["versus.faFile", "compte"]].forEach(([cle, id]) => {
       const o = JSON.parse(stock.get(cle) || "{}") || {}, x = o[id], v = x && typeof x === "object" ? (x.s !== undefined ? x.s : x.score) : x;
       if (id in o && vieux(v)) { delete o[id]; stock.set(cle, JSON.stringify(o)); } });
     stock.set("versus.renSansFin", "1"); } catch (e) { /* jamais bloquant */ }
@@ -1032,7 +1036,9 @@ function jeuAvent(zone, id) {
     voile.innerHTML = '<span class="avj-ico" aria-hidden="true">' + (mieux ? "🏅" : J.ico) + "</span><b>" + esc(G.nonClasse ? "Non classée" : fmt(G.score)) + "</b>" + (G.msg ? "<p>" + esc(G.msg) + "</p>" : "") +
       '<p class="avj-rec">' + (fige ? "🔒 Classement figé le 24 décembre à 23 h 59 : ce score est pour le plaisir." + (av !== undefined ? " Ton record : " + esc(fmt(av)) : "") : mieux ? (av === undefined ? "Premier score : c'est ton record !" : "Nouveau record !" + (sansJeton ? "" : " Il compte au classement.")) : av !== undefined ? "🏅 Ton record : " + esc(fmt(av)) : "") + esc(avGardeTexte(id, mieux ? sc : av, fmt)) + '</p>' + (J.fantX ? '<div class="avj-fant" hidden></div>' : "") + '<button class="btn acc" type="button" data-avj="go">🔁 Rejouer</button>';
     if (typeof sigLien === "function" && !J.libre) voile.insertAdjacentHTML("beforeend", sigLien("avent · " + id, (J.ico || "🎄") + " " + (J.nom || id) + " (Avent)", G.pid || id + "|" + G.tj));   // 🐞 10/12 (Théo) : « Un souci ? », discret, sous le résultat (js/signaler.js)
-    voile.classList.add("fin"); voile.hidden = false; brancherGo(); majLegende(); chargerFantomeAvent(id, majLegende); if (sansJeton) avAjouterBandeau(G);   // 🔁 v21.81 : sous le cadre du jeu (relecture jeu-joueur : dans le cadre, il chevauchait à 360 px)
+    const montrer = () => { voile.classList.add("fin"); voile.hidden = false; };   // 🔢 G.finApres (s) : la partie est finie et envoyée, l'écran de fin vient un peu après (rennes : la bonne réponse reste 1,1 s)
+    if (G.finApres > 0) { const g = G; setTimeout(() => { if (G === g && voile.isConnected) montrer(); }, G.finApres * 1000); } else montrer();
+    brancherGo(); majLegende(); chargerFantomeAvent(id, majLegende); if (sansJeton) avAjouterBandeau(G);   // 🔁 v21.81 : sous le cadre du jeu (relecture jeu-joueur : dans le cadre, il chevauchait à 360 px)
   }
   function brancherGo() { const b = voile.querySelector('[data-avj="go"]'); if (b) b.addEventListener("click", ev => { ev.stopPropagation();
     const pz = J.libre ? "" : pauseAvent(); if (pz) { let m = voile.querySelector(".avj-pause"); if (!m) { m = document.createElement("p"); m.className = "avj-pause"; b.before(m); } m.textContent = pz; return; }   // 02/12 (Théo) : en pause tant que le serveur n'a pas remis les scores à zéro

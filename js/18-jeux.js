@@ -45,7 +45,7 @@ const PALIERS_NOEL = {
   guirlande: [3, 6, 9],         // M = 6 (modèle de mémoire, voir le rapport)
   livraison: [20, 35, 55],      // M = 37
   biscuits: [30, 60, 90],       // M = 61
-  rennes: [5e5, 10e5, 15e5],    // 🔢 sans fin (14/12/2026) : 5, 10 et 15 manches (score = manches × 100 000 + temps, js/10-avent.js avRenScore)
+  rennes: [8e5, 15e5, 22e5],    // 🔢 sans fin (14/12/2026) : 8, 15 et 22 manches (simulation : un joueur moyen finit vers la 18e) (score = manches × 100 000 + temps, js/10-avent.js avRenScore)
   luge: [750, 1450, 2200],      // M = 1 456 m
   gobelets: [2, 4, 6],          // M = 4
   feux: [700, 450, 300]         // M = 458 ms (temps)
@@ -754,8 +754,14 @@ function htmlArchivesJeux() {
   return tete + A.map((m, i) => htmlMoisArchive(m, JX_ARCH[m.cle] === true)).join("");
 }
 function jxJourTexte(j) { const M = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]; return (j % 100) + " " + M[Math.floor(j / 100) % 100 - 1]; }
+/** la fiche d'un jeu archivé qui a sa propre écriture : un jeu de Noël 2026, ou 🔢 « Compte les héros » des Failles 2027 (score codé
+ *  manches + temps : jamais montré brut, « 22 manches · 41,3 s ») */
+function jxDefJeu(m, jeu) {
+  if (m && m.cle === "noel2026") return typeof JEUX_AVENT !== "undefined" && JEUX_AVENT[jeu] || null;
+  return typeof FA_DEFS !== "undefined" && FA_DEFS[jeu] && FA_DEFS[jeu].manches ? FA_DEFS[jeu] : null;
+}
 function jxFmtJeu(m, jeu, v) {
-  const J = typeof JEUX_AVENT !== "undefined" && JEUX_AVENT[jeu] && m.cle === "noel2026" ? JEUX_AVENT[jeu] : null;
+  const J = jxDefJeu(m, jeu);
   return J ? avFmt(J, v) : jxNombre(v);
 }
 function htmlMoisArchive(m, ouv) {
@@ -855,7 +861,7 @@ function htmlCourbeRecord(H, id, jeu, jeux) {
   const J = H.jeux[jeu], S = Object.keys(J.s).map(nom => ({ nom, v: J.s[nom] }));
   const menu = '<label class="jx-gsel"><span>Jeu :</span><select data-jx-gsel="' + esc(id) + '" aria-label="Le jeu de la courbe">' + L.map(j => '<option value="' + esc(j) + '"' + (j === jeu ? " selected" : "") + ">" + esc(H.jeux[j].ico + " " + H.jeux[j].nom) + "</option>").join("") + "</select></label>";
   if (jxJoursJeu(J) < 2) return menu + htmlCourbeAttente("📈 La courbe se dessine dès le 2e jour de jeu.", true);
-  return menu + htmlCourbes("rec-" + id, H.jours, S, { bas: J.bas, fmt: v => jxFmtJeu(H, jeu, v), axe: (H.cle === "noel2026" && typeof JEUX_AVENT !== "undefined" && JEUX_AVENT[jeu] && JEUX_AVENT[jeu].axe) || jxNombre, note: J.bas ? "plus haut = plus rapide (meilleur)" : "" });
+  return menu + htmlCourbes("rec-" + id, H.jours, S, { bas: J.bas, fmt: v => jxFmtJeu(H, jeu, v), axe: (jxDefJeu(H, jeu) && (jxDefJeu(H, jeu).axe || (jxDefJeu(H, jeu).manches && JEUX_AVENT.rennes.axe))) || jxNombre, note: J.bas ? "plus haut = plus rapide (meilleur)" : "" });
 }
 /** 🖊️ le dessin : une ligne par joueur (sa couleur de pilote, « toi » plus épais et devant), axe des jours, quelques repères, légende simple ; au toucher, la valeur de chacun ce jour-là */
 function jxPasNet(lo, hi) { const brut = (hi - lo) / 3 || 1, p = Math.pow(10, Math.floor(Math.log10(brut))), m = brut / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }

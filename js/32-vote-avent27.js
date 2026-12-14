@@ -121,7 +121,7 @@ function vaHtmlIntro() {
     '<ol class="aw-etapes"><li><span aria-hidden="true">⚔️</span><b>Deux jeux à la fois</b><small>touche celui que tu as préféré : il passe au tour suivant</small></li>' +
     '<li><span aria-hidden="true">👑</span><b>' + VA_JEUX.length + " jeux, " + VA_NDUELS + " duels</b><small>environ 2 minutes, jusqu'à ton préféré</small></li></ol>" +
     '<p class="info">🤫 Anonyme : personne ne voit ton vote, seulement les totaux en %. ' + (VAV.apercu ? "Aperçu admin : rien n'est envoyé." : "Tu peux revoter jusqu'au 31 décembre (le dernier vote compte). Résultats le 1<sup>er</sup> janvier dans 🎮 Jeux › 📊 Stats, ou dès que " + vaNbJoueurs() + " ont voté (le vote se ferme alors).") +
-    (!VAV.apercu && S && S.participants ? " " + S.participants + (S.participants > 1 ? " pilotes ont" : " pilote a") + " déjà voté." : "") + "</p>" +
+    "</p>" + (!VAV.apercu && S && S.joueurs ? '<p class="ph-compte">🗳️ <b>' + (typeof phQui === "function" ? phQui(S.participants || 0, S.joueurs, PH_QUI.vote) : (S.participants || 0) + " sur " + S.joueurs) + "</b></p>" + (typeof phManque === "function" ? phManque(S.manquent, "Pas encore voté") : "") : "") +   // 14/12/2026 (Théo) : le compteur et les noms qui manquent
     (choix ? '<p class="aw-ok">✅ Tu as voté · ton préféré : <b>' + esc(vaIco(choix) + " " + vaNom(choix)) + "</b></p>" : "") +
     (clos ? '<p class="info">Le vote est clos.</p>' : '<button class="btn acc aw-go" type="button" data-va="go" data-va-focus>' + (choix ? "Revoter" : "C'est parti") + " ▸</button>") +
     (VAV.apercu ? '<button class="btn aw-gal" type="button" data-va="res">📊 Les résultats (inventés)</button>' : "") + "</div>";

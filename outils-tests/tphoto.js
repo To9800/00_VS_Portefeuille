@@ -276,7 +276,7 @@ const zoneEnBas = p => p.evaluate(() => { const z = document.querySelector(".ph-
       ok(/Ex aequo ! Kévin et Clément gagnent le concours photo : \+2 points chacun/.test(t) && (await p.$$(".ph-res li.or")).length === 2 && /finale : 1 voix/.test(t) && /cartes postales/.test(t), "résultat ex aequo (" + th + ") : les 2 gagnants, +2 chacun, voix de la finale, toutes cartes postales", t.slice(0, 200));
       await zoneEnBas(p); await cap(p, "ph-11-exaequo-" + th);
       ok(!(await deborde(p)).length, "rien ne déborde (ex aequo, " + th + ")", await deborde(p)); ok(!err.length, "0 erreur JS", err); await ctx.close(); }
-    { const { ctx, p, err } = await page(b, { session: { role: "perso", nom: "Théo" }, vue: "chacun", sombre, nouveaux: [13] });
+    { const { ctx, p, err } = await page(b, { session: { role: "perso", nom: "Théo" }, vue: "chacun", sombre, nouveaux: [13], cartes: true });
       await ouvrir13(p); await p.waitForTimeout(800); const t = await p.textContent(".ph-zone");
       ok((await p.$$(".ph-res li")).length === 5, "Noël 2026 : le résultat directement (pas de cérémonie)");
       const kev = await p.$eval(".ph-res li:first-child .ph-dequi", e => e.textContent);
@@ -293,11 +293,17 @@ const zoneEnBas = p => p.evaluate(() => { const z = document.querySelector(".ph-
       await p.waitForFunction(() => document.querySelectorAll(".ph-son:not([hidden]) img[src]").length === 4, null, { timeout: 6000 }).catch(() => { });
       ok((await p.$$(".ph-son:not([hidden]) img[src]")).length === 4, "les 4 vignettes sont chargées");
       await p.click(".ph-son:not([hidden]) .ph-voir"); await p.waitForTimeout(250); ok(await p.isVisible(".ph-grand img"), "une vignette s'ouvre en grand"); await p.click(".ph-grand-x");
-      { const l = await p.$eval(".ph-cp-voir", e => ({ h: e.getBoundingClientRect().height, t: e.textContent })); await p.click(".ph-cp-voir"); await p.waitForTimeout(400);
-        const gr = await p.isVisible(".ph-grand img"); const alt = gr ? await p.$eval(".ph-grand img", e => e.alt) : ""; if (gr) await p.click(".ph-grand-x");
-        ok(l.h < 48 && /La carte postale du mois/.test(l.t) && gr && /Kévin/.test(alt), "📸 « La carte postale du mois · la voir › » sur une ligne ; un toucher l'ouvre en grand (photo de Kévin)", { l, alt }); }
+      { const pod = await p.evaluate(() => { const L = [...document.querySelectorAll(".ph-pod li")], top = e => Math.round(e.getBoundingClientRect().top);
+          return { n: L.length, haut: L.filter(x => x.classList.contains("haut")).length, l1: new Set(L.slice(0, 2).map(top)).size, l2: new Set(L.slice(2).map(top)).size,
+            ordre: [...document.querySelector(".ph-zone").children].map(e => e.className).filter(c => /ph-res|ph-cp-voir|ph-chacun/.test(c)).join(" > ") }; });
+        ok(pod.n === 5 && pod.haut === 2 && pod.l1 === 1 && pod.l2 === 1 && /ph-res.*> ph-chacun > ph-cp-voir$/.test(pod.ordre), "🏆 podium compact : le 1er et le 2e côte à côte, 3e-4e-5e sur une ligne ; puis le vote de chacun, la carte postale tout en bas", pod); }
+      await p.$eval(".ph-pod", e => e.scrollIntoView({ block: "start" })); await cap(p, "ph-13-podium-" + th);
       await p.$eval(".ph-chacun", e => e.scrollIntoView({ block: "center" })); await cap(p, "ph-12-chacun-" + th);
-      ok(!(await deborde(p)).length, "rien ne déborde (vote de chacun, " + th + ")", await deborde(p)); ok(!err.length, "0 erreur JS", err); await ctx.close(); }
+      ok(!(await deborde(p)).length, "rien ne déborde (vote de chacun, " + th + ")", await deborde(p));
+      { const l = await p.$eval(".ph-cp-voir", e => ({ h: e.getBoundingClientRect().height, t: e.textContent })); await p.click(".ph-cp-voir");
+        const vu = await p.waitForFunction(() => { const f = document.querySelector("#ph-cp .ph-cp-it"); if (!f) return false; const r = f.getBoundingClientRect(); return !document.querySelector(".av-case") && r.top >= 0 && r.bottom <= innerHeight + 2; }, null, { timeout: 8000 }).then(() => true).catch(() => false);
+        await p.waitForTimeout(500); await cap(p, "ph-14-vitrine-carte-" + th);
+        ok(l.h < 48 && /La carte postale du mois/.test(l.t) && vu, "📸 « la voir › » (Noël) : la case se ferme, la vitrine s'ouvre À l'endroit de la carte postale, bien visible", l); } ok(!err.length, "0 erreur JS", err); await ctx.close(); }
     // la vitrine et le lien des stats
     { const { ctx, p, err } = await page(b, { session: { role: "perso", nom: "Théo" }, nouveaux: [13], cartes: true, sombre });
       await p.evaluate(() => ouvrirVitrine("montrer")); await p.waitForTimeout(1500);

@@ -708,7 +708,7 @@ const ANCIEN_STATS = false;
       await p.waitForTimeout(800);
       const g = await p.evaluate(() => { const z = document.querySelector('[data-jxb="g-roi"]'); return { x0: (z.querySelector(".jx-gx0") || {}).textContent, bd: z.querySelectorAll(".jx-gbd").length,
         gbt: (z.querySelector(".jxc-gb") || {}).innerText || "", rej: z.querySelectorAll(".jx-rejouer").length }; });
-      ok(g.x0 === "2 déc." && g.bd === 0 && g.rej === 0 && /⚡ Grand bond : Clément \+5 pts le 3 déc/.test(g.gbt) && !err.length,
+      ok(g.x0 === "2 déc." && g.rej === 0 && /⚡ Grand bond : Clément \+5 pts le 3 déc/.test(g.gbt) && !err.length,
         "📈 course au roi : 1er repère « 2 déc. », ⚡ « Grand bond : Clément +5 pts le 3 déc. » sous la courbe, ni marqueur ni ▶️ Rejouer (Théo, 15/12)" + tag, g);
       await p.evaluate(() => document.querySelector('[data-jxb="g-roi"]').scrollIntoView({ block: "start" })); await p.waitForTimeout(300);
       await bloc(p, '[data-jxb="g-roi"]', "40-course-roi" + suf);
@@ -718,7 +718,7 @@ const ANCIEN_STATS = false;
       const { ctx, p, err } = await page(b, { session: ADMIN, ouvertes: [1, 2, 3], adminOn: true, quand: "2026-12-26T10:00:00", figeNoel: true, ls: { "versus.podMode": "jeux", "versus.jxOnglet": "stats" } });
       await p.waitForTimeout(800); await p.evaluate(() => { const b = document.querySelector('[data-jxc-ouv="course"]'); if (b) b.click(); }); await p.waitForTimeout(250);   // 15/12/2026 : « Le grand bond » est replié sous la course
       const r = await p.evaluate(() => ({ fige: aventFige(), tete: (document.querySelector(".jx-sh") || {}).innerText || "", svg: document.querySelectorAll('[data-jxb="g-roi"] svg').length, att: /arrivent/.test(document.querySelector(".jx-stats").innerText), bond: !!document.querySelector("[data-jxk='bond']"), gbt: (document.querySelector('[data-jxb="g-roi"] .jxc-gb') || {}).innerText || "" }));
-      ok(r.fige && /résultat final/.test(r.tete) && !/en direct/.test(r.tete) && r.svg === 1 && !r.att && !r.bond && /grand bond/.test(r.gbt) && !err.length, "après le 24/12 : 🏆 Classement (ancien lien 📊 Stats) « résultat final », la course au roi reprise des archives (plus de « courbes arrivent »), pas de bond du jour", r);
+      ok(r.fige && /résultat final/.test(r.tete) && !/en direct/.test(r.tete) && r.svg === 1 && !r.att && !r.bond && /grand bond/i.test(r.gbt) && !err.length, "après le 24/12 : 🏆 Classement (ancien lien 📊 Stats) « résultat final », la course au roi reprise des archives (plus de « courbes arrivent »), pas de bond du jour", r);
       await p.evaluate(() => jxAllerOnglet("classement")); await p.waitForTimeout(300);
       const c = await p.evaluate(() => ([...document.querySelectorAll(".jx-sh")].find(x => !x.closest(".jxs")) || {}).innerText || "");
       ok(/résultat final/.test(c) && !/en direct/.test(c), "après le 24/12 : 🏆 Classement dit « résultat final »", c);

@@ -1865,7 +1865,10 @@ function avatar(nom, e) {
  *  « Classement » sous la course (comme au classement de l'accueil, avec avatar()). La voiture, elle, reste personnalisée. extra = réglages en plus (skin, vignette…). */
 function avatarCourse(nom, extra) {
   let sk = null; try { sk = accessoireMerite(nom); } catch (er) { sk = null; }
-  return avatar(nom, Object.assign({}, equipDe(nom), sk ? { skin: sk } : {}, extra || {}, { pilote: "tete", fond: "couleur", sansFond: true }));
+  /* 🎭 Théo, 16/12/2026 : sur la carte (course, portraits posés sur le décor), chacun porte l'accessoire du thème en cours, quel que soit son choix de « Mon portrait »
+     (ailleurs, chacun garde ce qu'il a choisi) ; seul le costume mérité du dernier vainqueur passe devant */
+  let acM = null; try { acM = sk ? undefined : accessoireDuMois(); } catch (er) { acM = null; }
+  return avatar(nom, Object.assign({}, equipDe(nom), sk ? { skin: sk } : {}, acM ? { acc: acM, dore: (() => { try { return leadersSaison().includes(nom); } catch (er) { return false; } })() } : {}, extra || {}, { pilote: "tete", fond: "couleur", sansFond: true }));
 }
 function svgCasque(nom, e) {
   const eq = e || equipDe(nom), u = "sv" + (++NSVG), c = couleur(nom), lead = !eq.vignette && saisonVisible() && leaderSaison() === nom;

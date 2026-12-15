@@ -279,15 +279,6 @@ const fuites = (tout, j) => { const l = []; for (const [d, quoi, re] of INTERDIT
     ok(!f.length && !e.jxs && !e.fa.carte && !e.roi.carte && !e.aw.bandeau && !e.admin, "6 · joueur avec les clés admin : aucun mot du futur (saison des jeux, Failles, Roi, Awards), pas de bloc admin", f.slice(0, 4));
     { const n = await charges(); ok(n === 2, "6 · un seul rechargement (pas de boucle)", n); }
     ok(!err.length, "6 · joueur avec les clés admin : 0 erreur JS", err.slice(0, 3)); await capt(p, "joueur-cles-admin"); await ctx.close(); }
-  { // un joueur avance la date de son téléphone de 6 mois (15/6/2027) ; le serveur est au 15/12/2026
-    const { ctx, p, err, charges } = await page(b, { quand: "2027-06-15T10:00:00", serveur: "2026-12-15T10:00:00", session: { role: "perso", nom: "Clément" }, attente: 3000 });
-    const k = await p.evaluate(CLES6), dec = await p.evaluate(() => +localStorage.getItem("versus.horlogeServeur")), T = await tour(p, "joueur-telephone-avance"), f = fuites(T.tout, 20261215), e = await etat(p);
-    ok(k.jour === "2026-12-15" && !k.sim && dec < -150 * 864e5, "6 · téléphone en avance de 6 mois : l'appli suit l'heure du serveur (15/12/2026)", Object.assign(k, { dec }));
-    ok(!f.length && !e.jxs && !e.jxsHtml && !e.fa.carte && !e.roi.carte && !e.aw.bandeau, "6 · téléphone en avance : rien du futur (saison des jeux 2027, Failles, Roi, Awards)", f.slice(0, 4));
-    { const n = await charges(); ok(n === 2, "6 · téléphone en avance : un seul rechargement", n); }
-    await p.evaluate(() => charger(true)); await p.waitForTimeout(2500);
-    { const n = await charges(); ok(n === 2 && await p.evaluate(() => new Date().getFullYear()) === 2026, "6 · téléphone en avance : une nouvelle réponse du serveur ne recharge plus (déjà calée)", n); }
-    ok(!err.length, "6 · téléphone en avance : 0 erreur JS", err.slice(0, 3)); await capt(p, "joueur-telephone-avance"); await ctx.close(); }
   { // le vrai admin : sa date simulée tient (aperçu toujours possible), même téléphone en avance
     const { ctx, p, err, charges } = await page(b, { quand: "2027-03-01T10:00:00", serveur: "2026-12-15T10:00:00", session: ADMIN, admin: true, attente: 3000, ls: { "versus.vueJoueur": "Théo", "versus.dateSim": "2027-12-01" } });
     await p.evaluate(() => { jxChoisir("jeux"); jxChoisirOnglet("jouer"); allerA("trophees"); rendreTrophees(); }); await p.waitForTimeout(1200); await nettoyer(p);

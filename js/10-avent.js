@@ -769,9 +769,11 @@ function avMaison(p, rnd, te) { const u = Math.max(0, (te || 0) - 600 / 11), lo 
 /* 🔢 « Compte les rennes » SANS FIN (Théo, 12/12/2026 : « il faut pas que ça soit 5 manches ») · le même moteur sert à « Compte les héros » des Failles
    (js/29-failles.js, case du 9/12/2027). On enchaîne les manches tant qu'il reste des vies (3) ; une mauvaise réponse en coûte une, et la manche suivante
    arrive quand même (toujours plus dure). La montée (avRenRegle, m = la manche, 1 = la 1re), sur le modèle des cadeaux du 2/12 (« ça accélère sans fin ») :
-   · plus de bêtes à compter : environ 4 + 0,4 par manche (3-5 à la 1re, 7-11 à la 10e, 11-16 à la 20e, 14-20 à la 30e…, sans plafond) ;
-   · plus vite : 180 px/s, +12 par manche, 500 au plus (28e manche) : chaque bête reste au moins 0,7 s à l'écran ;
+   · plus de bêtes à compter : environ 4 + 0,5 par manche (3-5 à la 1re, 7-12 à la 10e, 10-17 à la 20e, 15-22 à la 30e…, sans plafond) ;
+   · plus vite : 180 px/s, +17 par manche, 500 au plus (dès la 20e manche) : chaque bête reste au moins 0,7 s à l'écran ;
    · plus serré : une entrée toutes les 0,6 s environ à la 1re, puis 0,018 s de moins par manche, 0,16 s au plus serré (26e) ; jamais deux à moins de 0,12 s ;
+   · ⏱️ défilé court (Théo, 15/12/2026 : parties trop longues) : les entrées tiennent en 3,6 s au plus (AV_REN_ENTREES), le défilé dure donc environ 5 s
+     même aux manches chargées (les écarts sont resserrés d'autant, jamais sous 0,12 s) ;
    · plus de pièges : des lutins (0-1, puis de plus en plus), et dès la 6e manche des biches (sans bois, nez brun) qui ressemblent aux rennes ;
    · des réponses plus proches : 3 choix espacés de 2 (manches 1-2), puis 3 nombres qui se suivent, 4 dès la 10e ; la bonne à une place tirée au hasard.
    Jamais impossible : 5 couloirs ; dans un couloir, tout le monde va à la même vitesse et entre seulement quand la bête d'avant a avancé de 64 px
@@ -780,11 +782,11 @@ function avMaison(p, rnd, te) { const u = Math.max(0, (te || 0) - 600 / 11), lo 
    m × 100 000 + (99 999 − dixièmes), 0 sans manche réussie. Un entier, plus grand = mieux : à égalité de manches, le plus rapide passe devant (jamais
    « le premier arrivé »). Le serveur (versus/Avent.js et Failles.js, vsAventRenLire_ / vsAventRenDureeMin_) relit ce score de la même façon.
    Robots, captures et contrôles : outils-tests/tavent-rennes.js. */
-const AV_REN_K = 100000, AV_REN_Y = [112, 162, 212, 262, 312];
-function avRenRegle(m) { const k = m - 1, c = 4 + .4 * k, e = 1 + Math.floor(k / 6);
+const AV_REN_K = 100000, AV_REN_Y = [112, 162, 212, 262, 312], AV_REN_ENTREES = 3.6;   // ⏱️ 15/12/2026 : toutes les entrées d'une manche en 3,6 s au plus (serveur : VS_AVENT_REN_ENTREES)
+function avRenRegle(m) { const k = m - 1, c = 4 + .5 * k, e = 1 + Math.floor(k / 6);
   return { nMin: Math.max(2, Math.round(c - e)), nMax: Math.round(c + e), lMin: Math.floor(k / 6), lMax: 1 + Math.floor(k / 4),
     sMin: m < 6 ? 0 : Math.floor((m - 6) / 6), sMax: m < 6 ? 0 : 1 + Math.floor((m - 6) / 4),
-    v: Math.min(500, 180 + 12 * k), g: Math.max(.16, .6 - .018 * k), ecart: m <= 2 ? 2 : 1, nb: m >= 10 ? 4 : 3 }; }
+    v: Math.min(500, 180 + 17 * k), g: Math.max(.16, .6 - .018 * k), ecart: m <= 2 ? 2 : 1, nb: m >= 10 ? 4 : 3 }; }
 /** 🔢 plancher (arbitre, 14/12/2026) : au moins 0,2 s de réponse par manche réussie ; un temps plus court est remonté (jamais refusé), ici comme au serveur
  *  (vsAventRenLire_ / vsAventRenNorme_) : « 12 manches · 0,0 s » s'écrit partout « 12 manches · 2,4 s » */
 const avRenPlancher = m => Math.round(2 * m) / 10;
@@ -833,7 +835,9 @@ function avNouvelleManche(G) { const S = G.s; S.m++; const R = avRenRegle(S.m), 
   const n = R.nMin + Math.floor(rnd() * (R.nMax - R.nMin + 1)), lut = R.lMin + Math.floor(rnd() * (R.lMax - R.lMin + 1)), sos = R.sMin + Math.floor(rnd() * (R.sMax - R.sMin + 1));
   const vl = AV_REN_Y.map(() => R.v * (.85 + rnd() * .3)), libre = AV_REN_Y.map(() => -9);   // la vitesse de chaque couloir, et quand il est de nouveau libre
   let t = .3, fin = 0;
-  S.l = avMelange(Array(n).fill(0).concat(Array(lut).fill(1), Array(sos).fill(2))).map((q, i) => { if (i) t += R.g * (.75 + rnd() * .5);
+  const q0 = avMelange(Array(n).fill(0).concat(Array(lut).fill(1), Array(sos).fill(2))), ec = q0.map((q, i) => i ? R.g * (.75 + rnd() * .5) : 0), tot = ec.reduce((a, b) => a + b, 0);
+  if (tot > AV_REN_ENTREES) for (let i = 1; i < ec.length; i++) ec[i] = Math.max(.12, ec[i] * AV_REN_ENTREES / tot);   // ⏱️ défilé court : écarts resserrés, jamais sous 0,12 s
+  S.l = q0.map((q, i) => { t += ec[i];
     let ok = []; for (;;) { ok = libre.map((l, k) => l <= t ? k : -1).filter(k => k >= 0); if (ok.length) break; t += .02; }
     const k = ok[Math.floor(rnd() * ok.length)]; libre[k] = t + 64 / vl[k]; fin = Math.max(fin, t + (G.W + 80) / vl[k]);
     return { lutin: q === 1, sosie: q === 2, d: t, v: vl[k], y: AV_REN_Y[k] }; });

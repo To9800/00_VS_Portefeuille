@@ -610,6 +610,50 @@ function ereDor() {
   else if (!ERE.param) { ERE.param = true; let q = null; try { q = new URLSearchParams(location.search).get("ere"); } catch (e) { q = null; }
     if (q && vraiAdmin()) setTimeout(() => ereRepetition(q === "temoin" ? "temoin" : "gagnant"), 400); }
   majReglageOr();
+  jourOr();
+}
+/* ---------- 👑 LE JOUR D'OR (Théo, A_FAIRE n° 10, construit le 15-16/12/2026) ----------
+   Le jour du premier million, toute l'appli est dorée pendant 24 h pour tout le monde : accent doré, en-tête doré, bannière « 👑 X est le premier
+   millionnaire du groupe ! » (toucher = le rappel du badge). Puis tout revient comme avant (l'ère d'or durable, elle, reste : ereDorActive).
+   Fenêtre : 24 h à partir de pm.pose (« aaaa-mm-jjThh:mm », l'instant où le serveur a posé le premier million, s'il l'envoie), sinon le jour pm.date entier.
+   Comme l'ère d'or : rien avant la cérémonie sur cet appareil (c'est elle qui transforme l'appli), sauf en aperçu (date simulée, admin). Jamais un montant. */
+const JOUR_OR = { minuteur: null, apercu: null };
+/** { debut, fin } en ms (heure de l'appareil) ; null si la date est illisible */
+function jourOrFenetre(pm) {
+  const src = pm && (pm.pose || pm.date), m = src && String(src).match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/); if (!m) return null;
+  const debut = new Date(+m[1], +m[2] - 1, +m[3], m[4] ? +m[4] : 0, m[5] ? +m[5] : 0).getTime();
+  return isFinite(debut) ? { debut, fin: debut + 864e5 } : null;
+}
+/** le premier millionnaire à fêter en ce moment (ou l'aperçu de l'admin), sinon null */
+function jourOrActif() {
+  if (JOUR_OR.apercu) return JOUR_OR.apercu;
+  const pm = typeof D !== "undefined" && D && D.premierMillion; if (!pm || !pm.nom || pm.repetition || ERE.enCours) return null;
+  if (ereDue(pm) && !simulation()) return null;   // la cérémonie d'abord
+  const f = jourOrFenetre(pm), t = Date.now();
+  return f && t >= f.debut && t < f.fin ? pm : null;
+}
+/** pose (ou retire) le jour d'or ; un minuteur le retire tout seul à la fin des 24 h si l'appli reste ouverte */
+function jourOr() {
+  const pm = jourOrActif(), r = document.documentElement;
+  r.classList.toggle("jour-or", !!pm);
+  let b = document.querySelector(".jour-or-b");
+  if (pm) {
+    const txt = "👑 " + pm.nom + " est le premier millionnaire du groupe !";
+    if (!b) { b = document.createElement("button"); b.type = "button"; b.className = "jour-or-b"; b.addEventListener("click", () => { if (typeof toast === "function" && typeof texteMillion === "function") toast(JOUR_OR.apercu ? "Aperçu du jour d'or : pour toi seul, rien n'est envoyé. Retouche la tuile de l'Admin pour l'arrêter." : texteMillion()); });
+      const top = document.querySelector(".app > .top"); if (top) top.insertAdjacentElement("afterend", b); else document.body.prepend(b); }
+    if (b.dataset.nom !== pm.nom) { b.dataset.nom = pm.nom; b.setAttribute("aria-label", txt);
+      b.innerHTML = '<span class="jo-c" aria-hidden="true">👑</span><span class="jo-t">' + esc(pm.nom) + " est le premier millionnaire du groupe !<small>Toute l'appli est en or pendant 24 h</small></span>"; }
+  } else if (b) b.remove();
+  clearTimeout(JOUR_OR.minuteur); JOUR_OR.minuteur = null;
+  const pmv = typeof D !== "undefined" && D && D.premierMillion, f = !JOUR_OR.apercu && pmv && jourOrFenetre(pmv), t = Date.now();
+  if (f && t < f.fin && f.fin - t < 2e9) JOUR_OR.minuteur = setTimeout(jourOr, Math.max(1000, (t < f.debut ? f.debut : f.fin) - t + 500));
+}
+/** 🛠️ aperçu admin (Réglages › 🛠️ Admin) : le jour d'or sur cet appareil seulement, avec toi (ou le vrai premier millionnaire) ; retoucher = arrêter */
+function jourOrApercu() {
+  if (typeof apercuAutorise === "function" && !apercuAutorise()) return;
+  JOUR_OR.apercu = JOUR_OR.apercu ? null : { nom: (D && D.premierMillion && D.premierMillion.nom) || (typeof moiVrai === "function" && moiVrai()) || "Théo", apercu: true };
+  jourOr();
+  if (typeof toast === "function") toast(JOUR_OR.apercu ? "👑 Aperçu du jour d'or : pour toi seul, rien n'est envoyé." : "Aperçu du jour d'or arrêté.");
 }
 /** Réglage réservé au premier millionnaire : afficher ou masquer l'ère d'or pour tout le monde (visible seulement après sa cérémonie) */
 function majReglageOr() {

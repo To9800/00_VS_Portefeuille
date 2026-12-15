@@ -12306,8 +12306,8 @@
   /* ---------- v20.48 · Écurie : la personnalisation se voit sur LA voiture (course 3D et showroom) ----------
      v.livree, v.casqueModele, v.finition, v.numero (facultatifs) : sans eux, la voiture reste celle d'avant (couleur du pilote, casque uni, pas de numéro).
      La couleur du pilote reste toujours lisible (bande centrale, aileron de requin, caméra T, volet avant et dérives arrière). */
-  const LV_METAL = { chrome: "#C9D2DC", or: "#E8C15A", oranime: "#F2C94C", platine: "#E5E8EC", orrose: "#F2B8A6", rubis: "#B0122E", galaxie: "#2B1B5A", roinoel: "#C8142A" };   // Avent 26/11 · 🎅 Roi de Noël : rouge vernis (+ ruban d'or, ci-dessous)
-  const LV_CLAIRES = ["chrome", "or", "oranime", "platine", "orrose", "carte"];
+  const LV_METAL = { chrome: "#C9D2DC", or: "#E8C15A", oranime: "#F2C94C", platine: "#E5E8EC", orrose: "#F2B8A6", rubis: "#B0122E", galaxie: "#2B1B5A", roinoel: "#C8142A", gantinfini: "#E6B443" };   // Avent 26/11 · 🎅 Roi de Noël : rouge vernis (+ ruban d'or, ci-dessous)
+  const LV_CLAIRES = ["chrome", "or", "oranime", "platine", "orrose", "carte", "gantinfini"];
   const FIN_COL = { argent: ["#E6EBF0", 0], or: ["#F2C14E", .1], neon: [null, 1], diamant: ["#C9F6FF", .35], lauriers: ["#E9C25A", .1], etoilee: ["#FFE596", .25], soleil: ["#FF9A2E", .45],
     ailee: ["#F2C14E", .3], elfique: ["#8FCB9A", .15], biolum: ["#5CF2E6", 1], feuilledor: ["#F5C842", .45], houx: ["#F2C94C", .35],
     lisblanc: ["#FFFFFF", .12], lisnoir: ["#14171C", 0], mat: ["#3A3F48", 0], brillant: ["#F4F8FF", .45] };   // v20.68 · finitions de départ   // v20.61 · finitions des mondes + Feuille d'or (ticket d'or)
@@ -12388,7 +12388,7 @@
     const corps0 = neon ? hex("#0B0D12") : lv === "oranime" && v.orVivant ? hex("#D99A26") : metal ? hex(metal) : choco ? hex("#6B3A1E") : carte ? hex("#F4F0E6") : ver ? hex("#D9A35A") : c, em = neon ? 1 : 0;
     const corps = mat ? mel(corps0, [.3, .32, .35], .3) : corps0;   // Mat : la peinture adoucie, moins vive
     // accent : la couleur du pilote sur les livrées métal / néon / spéciales, sinon un blanc cassé teinté
-    const perso = !!(neon || metal || choco || carte || prisme || ver), accent = lv === "roinoel" ? hex("#F2C94C") : perso ? c : mel(c, [1, 1, 1], .82), emA = neon ? 1 : 0;
+    const perso = !!(neon || metal || choco || carte || prisme || ver), accent = lv === "roinoel" ? hex("#F2C94C") : lv === "gantinfini" ? hex("#4A22A8") : perso ? c : mel(c, [1, 1, 1], .82), emA = neon ? 1 : 0;
     const carbone = hex("#16191F"), carbone2 = hex("#23272F"), cockpit = hex("#0C0E12"), titane = hex("#2C3038");
     const fonce = mel(corps, [0, 0, 0], .35), nappeChoco = hex("#2E1407");
     /** peinture à l'abscisse x (Prisme : un dégradé arc-en-ciel du museau à l'aileron) */
@@ -12397,8 +12397,8 @@
     const roi = lv === "roinoel", orRoi = hex("#F2C94C"), vertRoi = hex("#1E6B3E");
     /* v21.86 · 👑 Or vivant ciselé (le premier millionnaire ; v.orVivant, donné par l'appli derrière son drapeau) : facettes d'or qui accrochent
        la lumière une sur deux, rinceaux gravés et rubis sur les pontons, couronne d'or sur l'aileron de requin. Sans v.orVivant : l'Or vivant d'avant. */
-    const orv = lv === "oranime" && !!v.orVivant;
-    const cisele = (col, i, j) => orv ? mel(col, (i + j) % 2 ? [1, .95, .7] : [.42, .24, .03], (i + j) % 2 ? .2 : .12) : col;   // Avent 26/11 · 🎅 Roi de Noël : ruban d'or derrière le cockpit, bande de houx vert sur le nez
+    const orv = lv === "oranime" && !!v.orVivant, gi = lv === "gantinfini";   // 🧤 15-16/12/2026 · livrée « Gant de l'infini » : or ciselé, le fil des 6 pierres sur les pontons, les 6 pierres serties sur l'aileron de requin
+    const cisele = (col, i, j) => orv ? mel(col, (i + j) % 2 ? [1, .95, .7] : [.42, .24, .03], (i + j) % 2 ? .2 : .12) : gi ? mel(col, (i + j) % 2 ? [1, .97, .8] : [.5, .3, .05], (i + j) % 2 ? .12 : .06) : col;   // Avent 26/11 · 🎅 Roi de Noël : ruban d'or derrière le cockpit, bande de houx vert sur le nez
     const peint = x => roi ? (x > -1.05 && x < -.7 ? orRoi : x > 2.6 && x < 2.95 ? vertRoi : corps) : prisme ? hex(hsl(((x + 4) / 9.2) * 300, .78, .56)) : ver ? anneauVer[Math.floor((x + 4) * 1.15) % 2] : bico && x < -.35 ? anthracite : corps;
     /** Chocolat fondant : le dessus est nappé de chocolat noir qui coule en gouttes sur les flancs (une section sur deux) */
     const nappage = (i, j, haut, bord) => choco && (haut.includes(j) || (bord.includes(j) && i % 2 === 0));
@@ -12446,6 +12446,19 @@
         decal(g, [-2.84, 1.26, s * .011], U, Vy, N, cour(.13), hex("#FFD966"), .4);
         decal(g, [-2.84, 1.26 - .045, s * .016], U, Vy, N, [rond(0, 0, .022, 8)], hex("#E0213A"), .8);
         [-.07, .07].forEach(dx => decal(g, [-2.84 + dx, 1.26 - .05, s * .016], U, Vy, N, [rond(0, 0, .013, 6)], hex("#2E8BFF"), .7)); }); }
+    if (gi) {   // 🧤 les 6 pierres serties sur l'arête du museau, sur la bande violette (visibles d'en haut, en course), griffes d'or, qui brillent la nuit
+      const PC = ["#9B5CFF", "#3D8BFF", "#FF3B4E", "#FFD23D", "#2FD16A", "#FF8A2B"], BD = [[2.25, .805], [3.2, .675], [4.05, .545], [4.5, .455]];
+      const yB = x => { let k = 0; while (k < BD.length - 2 && x > BD[k + 1][0]) k++; const [a, b] = [BD[k], BD[k + 1]]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); };
+      PC.forEach((col, i) => { const x = 2.96 + i * .18, y = yB(x), pe = norme([1, (yB(x + .05) - yB(x - .05)) / .1, 0]), nn = norme([-pe[1], pe[0], 0]), Z = [0, 0, 1];
+        decal(g, [x, y + .006, 0], Z, pe, nn, [[[-.1, 0], [0, .125], [.1, 0], [0, -.125]]], hex("#F2C440"), .3);
+        decal(g, [x, y + .011, 0], Z, pe, nn, [[[-.078, 0], [0, .1], [.078, 0], [0, -.1]]], hex(col), 1);
+        decal(g, [x + .012, y + .015, -.02], Z, pe, nn, [rond(0, 0, .014, 6)], hex("#FFFFFF"), 1); }); }
+    if (gi) { const PC = ["#9B5CFF", "#3D8BFF", "#FF3B4E", "#FFD23D", "#2FD16A", "#FF8A2B"], U = [1, 0, 0], Vy = [0, 1, 0];
+      [1, -1].forEach(s => { const N = [0, 0, s];
+        PC.forEach((col, i) => { const x = -2.3 - i * .22, y = 1.335;   // sous l'arête de l'aileron (le bas de la dérive passe à 1,25 en x = −2,3)
+          decal(g, [x, y, s * .006], U, Vy, N, [[[-.085, 0], [0, .075], [.085, 0], [0, -.075]]], hex("#4A2C05"));
+          decal(g, [x, y, s * .011], U, Vy, N, [[[-.068, 0], [0, .06], [.068, 0], [0, -.06]]], hex(col), .85);
+          decal(g, [x - .018, y + .016, s * .016], U, Vy, N, [rond(0, 0, .012, 6)], hex("#FFFFFF"), 1); }); }); }
     // ---- cockpit : rebord, casque, halo, rétroviseurs
     casque3D(g, v, accent);
     // halo : arceau de titane au-dessus du casque, pilier central jusqu'au museau (la finition le colore : or, argent, néon…)
@@ -12523,7 +12536,7 @@
     });
     // ---- v20.68 · livrées et finition de DÉPART, peintes sur le flanc des pontons (qui suit la courbe de la carrosserie) :
     //      Rayures (bandes blanches), Damier (deux rangées de cases), Flammes (langues de feu qui partent de l'entrée d'air), Brillant (un reflet de vernis)
-    if (ray || lv === "damier" || lv === "flammes" || v.finition === "brillant" || orv) {
+    if (ray || lv === "damier" || lv === "flammes" || v.finition === "brillant" || orv || gi) {
       const PT = [[1.08, .95, .36, .3, .82, .3], [.62, .98, .42, .27, .86, .35], [-.4, .95, .42, .25, .8, .45], [-1.4, .84, .33, .25, .64, .5]];   // = sections des pontons ci-dessus
       const zFlanc = (x, y) => { x = Math.max(-1.4, Math.min(1.08, x)); let k = 0; while (k < PT.length - 2 && x < PT[k + 1][0]) k++;
         const A = PT[k], B = PT[k + 1], t = (A[0] - x) / (A[0] - B[0]), q = A.map((a, i) => a + (B[i] - a) * t), ym = (q[3] + q[4]) / 2, hh = (q[4] - q[3]) / 2;
@@ -12546,6 +12559,11 @@
           [[.43, .51, -.42, .465], [.53, .62, -.78, .575], [.63, .71, -.18, .675]].forEach(([y0, y1, tx, ty]) => flanc(s, [[.86, y0], [.86, y1], [tx, ty]], jaune));
           [[.5, .58, .3, .54], [.6, .66, .5, .63]].forEach(([y0, y1, tx, ty]) => flanc(s, [[.98, y0], [.98, y1], [tx, ty]], blanc, .2)); }
         if (v.finition === "brillant") { flanc(s, [[-1.05, .7], [.86, .74], [.86, .765], [-1.05, .72]], hex("#FFFFFF"), .6); flanc(s, [[-.6, .62], [.5, .645], [.5, .655], [-.6, .63]], hex("#FFFFFF"), .4); }
+        if (gi) {   // 🧤 deux filets gravés et, entre eux, le fil de lumière aux 6 couleurs des pierres (une couleur par tronçon), qui brille la nuit
+          const grave = hex("#4A2C05"), fil = hex("#FFF6CC"), PC = ["#9B5CFF", "#3D8BFF", "#FF3B4E", "#FFD23D", "#2FD16A", "#FF8A2B"];
+          flanc(s, rect(-1.32, 1.02, .455, .47), grave); flanc(s, rect(-1.32, 1.02, .47, .478), fil, .4);
+          flanc(s, rect(-1.32, 1.02, .69, .705), grave); flanc(s, rect(-1.32, 1.02, .705, .713), fil, .4);
+          PC.forEach((col, k) => { const xa = -1.3 + k * .385, xb = xa + .36; flanc(s, rect(xa, xb, .492, .512), hex(col), .9); }); }
         if (orv) {   // v21.86 · 👑 rinceau gravé (trait sombre + fil de lumière), filets d'or, trois rubis sertis
           const grave = hex("#4A2C05"), fil = hex("#FFF6CC"), y0 = .575, A = .075, ox = x => y0 + A * Math.sin(x * 6.2);
           for (let k = 0; k < 22; k++) { const xa = -1.28 + k * .104, xb = xa + .104, ya = ox(xa), yb = ox(xb);
@@ -14534,7 +14552,7 @@
       return '<path class="p2-gem" d="M' + x.toFixed(2) + " " + (y - 2.8).toFixed(2) + "L" + (x + 1.95).toFixed(2) + " " + y.toFixed(2) + "L" + x.toFixed(2) + " " + (y + 2.8).toFixed(2) + "L" + (x - 1.95).toFixed(2) + " " + y.toFixed(2) + 'Z" fill="' + PIERRES_COL[i] + '" stroke="#FFF6D8" stroke-width=".6"/>'; }).join("") + "</g>";
   }
   const LV_2D = { chrome: ["#DCE3EA", "#6E7884"], or: ["#E9B949", "#7A5300"], oranime: ["#F2C452", "#7A5300"], platine: ["#EEF3FA", "#8A94A0"], rubis: ["#B0002E", "#4A0012"], orrose: ["#E3A792", "#7A4A42"],
-    galaxie: ["#2A1458", "#B98CFF"], neon: ["#0D1017", null], arcenciel: [null, null], chocolat: ["#5A2D14", "#2A1205"], roinoel: ["#C8142A", "#F7CF55"], carte: ["#F6F2E8", "#15171B"], ver: ["#D9A35A", "#6B3A12"],
+    galaxie: ["#2A1458", "#B98CFF"], neon: ["#0D1017", null], arcenciel: [null, null], chocolat: ["#5A2D14", "#2A1205"], roinoel: ["#C8142A", "#F7CF55"], gantinfini: ["#E9B949", "#5E3A07"], carte: ["#F6F2E8", "#15171B"], ver: ["#D9A35A", "#6B3A12"],
     rayures: [null, "#11151B"], damier: ["#F5F5F2", "#101215"], bicolore: [null, "#11151B"], flammes: ["#FF6A1A", "#8A1A05"] };   // v20.68 · livrées de départ (null : couleur du pilote)
   const marqueLivree = v => !!(v.ecurie && v.livree && LV_2D[v.livree]);
   /** pastille de la carte 2D : le disque reste à la couleur du pilote (repère du classement) ; la livrée fait l'anneau, la finition le liseré */
@@ -14554,6 +14572,7 @@
       if (v.livree === "chocolat") h += [[-5, 7.6, 2.6], [1, 8.6, 3.4], [6, 7.2, 2.2]].map(([x, y, l]) => '<path d="M' + (x - 1.4) + " " + (y - 1) + "Q" + x + " " + (y + l) + " " + (x + 1.4) + " " + (y - 1) + 'Z" fill="#2A1205"/>').join("") + '<circle cx="-4" cy="-7.4" r=".9" fill="#F3C99B" opacity=".7"/>';
       if (v.livree === "carte") h += '<path d="M-8.6 -1.4c-1.2-1-1.8-1.6-1.8-2.3 0-.6.4-1 1-1 .4 0 .7.2.8.5.2-.3.5-.5.9-.5.6 0 1 .4 1 1 0 .7-.7 1.3-1.9 2.3z" fill="#D62839" transform="translate(1.6 4)"/><path d="M8.4 -3.4c-1.2 1-1.9 1.6-1.9 2.3 0 .6.4 1 1 1 .3 0 .6-.1.8-.4l-.4 1.3h1l-.4-1.3c.2.3.5.4.8.4.6 0 1-.4 1-1 0-.7-.7-1.3-1.9-2.3z" fill="#15171B" transform="translate(-.6 4.6)"/>';
       if (v.livree === "ver") h += [-6.4, -2.2, 2.2, 6.4].map(x => '<path d="M' + x + ' -8.4Q' + (x + 1.6) + " 0 " + x + ' 8.4" stroke="#7A4A1A" stroke-width="1.1" fill="none" opacity=".75"/>').join("") + '<circle cx="5" cy="-5" r=".8" fill="#8FC8FF"/>';
+      if (v.livree === "gantinfini") h += ["#9B5CFF", "#3D8BFF", "#FF3B4E", "#FFD23D", "#2FD16A", "#FF8A2B"].map((col, i) => { const a = (i * 60 - 90) * PI / 180; return '<circle cx="' + (Math.cos(a) * 8.6).toFixed(2) + '" cy="' + (Math.sin(a) * 8.6).toFixed(2) + '" r=".85" fill="' + col + '"/>'; }).join("");   // 🧤 les 6 pierres sur l'anneau d'or
       if (v.livree === "galaxie") h += [[-6, -5], [5, -6.5], [7, 4], [-3, 7.5]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r=".7" fill="#fff"/>').join("");
       if (v.livree === "or" || v.livree === "oranime" || v.livree === "chrome" || v.livree === "platine") h += '<path d="M-6.5 -6.5A9.3 9.3 0 0 1 4 -8.4" stroke="#fff" stroke-width="1.2" fill="none" opacity=".8" stroke-linecap="round"/>';
     }

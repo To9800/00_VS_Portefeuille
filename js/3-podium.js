@@ -435,6 +435,27 @@ function faButinVisible() { try { return (adminActif() && !vueJoueur()) || (type
 ITEMS.plaque.roifailles27 = "Roi des Failles 2027"; ITEMS.livree.roifailles = "Roi des Failles";
 const GAINS_ROI_FA = [["plaque", "roifailles27"], ["livree", "roifailles"]], FA_ROI_ACC = "fracturee";
 function estGainRoiFa(slot, id) { return GAINS_ROI_FA.some(g => g[0] === slot && g[1] === id); }
+/* 🧤 (Théo, A_FAIRE n° 10, construit le 15-16/12/2026) · la livrée « Gant de l'infini » : or ciselé, les 6 pierres serties, un fil de lumière aux 6 couleurs.
+   Gagnée avec le Gant complet (les 6 pierres dans une saison : GANT.gain, plus bas) ; dessin 2D (svgVoiture : habillageGant), nom (.lv-gantinfini),
+   carte 2D de la course (piste.js : marque2D) et voiture 3D (piste.js : voiture, lv === "gantinfini"). */
+ITEMS.livree.gantinfini = "Gant de l'infini"; ITEMS.plaque.gantinfini = "Gant de l'infini";
+/* 💰 (Théo, A_FAIRE n° 10) · souvenirs des 2e à 5e millionnaires : une plaque émaillée chacun (argent, plus modeste que les Légendes du 1er).
+   L'ordre vient du serveur (D.millionnaires, voir millionnaires()) ; sans lui, personne n'a de souvenir (rien d'inventé côté appli). */
+const GAINS_MILLION_RANG = { 2: ["plaque", "million2"], 3: ["plaque", "million3"], 4: ["plaque", "million4"], 5: ["plaque", "million5"] };
+Object.keys(GAINS_MILLION_RANG).forEach(r => { ITEMS.plaque[GAINS_MILLION_RANG[r][1]] = r + "e millionnaire"; });
+/** le rang (2 à 5) d'un objet souvenir du million, 0 sinon */
+function rangGainMillion(slot, id) { const r = Object.keys(GAINS_MILLION_RANG).find(k => GAINS_MILLION_RANG[k][0] === slot && GAINS_MILLION_RANG[k][1] === id); return r ? +r : 0; }
+/** les millionnaires du groupe dans l'ordre (le 1er = D.premierMillion, puis la liste du serveur D.millionnaires : [{ nom, date, rang }]) ; jamais un montant */
+function millionnaires() {
+  try {
+    const pm = D && D.premierMillion, connus = ((D && D.personnes) || []).map(p => p.nom), out = pm && pm.nom && !pm.repetition ? [pm.nom] : [];
+    const l = D && Array.isArray(D.millionnaires) ? D.millionnaires.filter(x => x && typeof x.nom === "string" && connus.includes(x.nom)) : [];
+    l.map((x, i) => ({ x, i, r: Number(x.rang) > 0 ? Number(x.rang) : 99 + i })).sort((a, b) => a.r - b.r || a.i - b.i).forEach(({ x }) => { if (!out.includes(x.nom)) out.push(x.nom); });
+    return out;
+  } catch (e) { return []; }
+}
+/** 1 = premier millionnaire, 2 à 5 = souvenir, 0 = pas (encore) millionnaire ou pas dans la liste */
+function rangMillion(nom) { const i = millionnaires().indexOf(nom); return i < 0 ? 0 : i + 1; }
 /** { gagnants: { roi, etoiles, date, annee } | null, finale: true | false | null } : nettoyé (rien d'autre ne passe) */
 function faInfoPropre(s) {
   const G = s && s.gagnants && typeof s.gagnants === "object" ? s.gagnants : null, et = {};
@@ -539,6 +560,7 @@ function debloques(nom) {
   if (recrueChauffe(nom)) o.add(GAIN_RECRUE.join("."));
   if (nom) { const G = titresGardes(); Object.keys(G).forEach(t => { if (detientTitre(G[t], nom)) o.add(GAINS_TITRES[t].join(".")); }); }   // ⚔️ titres 2027 gardés pour toujours (dès le 1/1/2028)   // 🔰 Recrue 2026 : a joué le tour de chauffe (dès le 1/1/2027)
   if (D.premierMillion && D.premierMillion.nom === nom) GAINS_MILLION.forEach(g => o.add(g.join(".")));
+  { const r = nom ? rangMillion(nom) : 0; if (GAINS_MILLION_RANG[r]) o.add(GAINS_MILLION_RANG[r].join(".")); }   // 💰 souvenir des 2e à 5e millionnaires (ordre du serveur : D.millionnaires)
   succesDe(nom).forEach(x => o.add(x.gain.join(".")));                      // 🏅 l'objet commun : pour chacun qui réussit
   exclusifsDe(nom).forEach(x => gainsSecret(x).forEach(g => o.add(g.join("."))));   // 🥇 + l'exclusif : pour le premier
   if (possede(CHAMPION_EX.id, nom)) gainsSecret(CHAMPION_EX).forEach(g => o.add(g.join(".")));   // 💎 Légende : le premier champion
@@ -570,6 +592,7 @@ function origineItem(slot, id) {
   if (estGainRoi(slot, id)) return { roi: true, legende: true };
   if (estGainFaEvt(slot, id)) return { faEvt: true };   // ⚡ Failles 2027
   if (estGainRoiFa(slot, id)) return { roiFa: true, legende: true };   // 👑 Roi des Failles 2027
+  { const r = rangGainMillion(slot, id); if (r) return { millionRang: r }; }   // 💰 souvenir du 2e au 5e millionnaire
   if (estDepart(slot, id)) return { depart: true };
   if (estGainRecrue(slot, id)) return { souvenir: true, recrue: true };
   if (titreDeGain(slot, id)) return { souvenir: true, titre: titreDeGain(slot, id) };
@@ -641,7 +664,7 @@ function plaqueDe(nom) {
   if (!saisonVisible()) return "";
   const p = equipDe(nom).plaque;
   if (p === "aucune") return "";
-  const o = origineItem("plaque", p), quoi = o.roi ? "titre de 🎅 roi des jeux de Noël 2026 (le plus de points aux jeux du calendrier de l'Avent)" : o.roiFa ? "titre de 👑 Roi des Failles 2027 (le plus de points aux jeux de la guerre des Failles)" : o.dore ? "calendrier de l'Avent ouvert 24 jours sur 24" : o.chercheur ? "trésor de la fouille de décembre" + (p === GAIN_CHERCHEUR_OR[1] ? " (1er du classement)" : "") : o.titre ? "titre " + TITRES.find(c => c.id === o.titre).ico + " " + TITRES.find(c => c.id === o.titre).nom + " de la saison " + TITRES_AN + " (gardé pour toujours)" : o.exclusif ? "succès doré « " + o.exclusif.nom + " » (le premier)" : o.succes ? "succès « " + o.succes.nom + " »" : o.monde ? "trophée du monde « " + nomMonde(o.monde) + " »" : o.gant ? "Gant de l'infini complet" : "";
+  const o = origineItem("plaque", p), quoi = o.roi ? "titre de 🎅 roi des jeux de Noël 2026 (le plus de points aux jeux du calendrier de l'Avent)" : o.roiFa ? "titre de 👑 Roi des Failles 2027 (le plus de points aux jeux de la guerre des Failles)" : o.dore ? "calendrier de l'Avent ouvert 24 jours sur 24" : o.chercheur ? "trésor de la fouille de décembre" + (p === GAIN_CHERCHEUR_OR[1] ? " (1er du classement)" : "") : o.titre ? "titre " + TITRES.find(c => c.id === o.titre).ico + " " + TITRES.find(c => c.id === o.titre).nom + " de la saison " + TITRES_AN + " (gardé pour toujours)" : o.exclusif ? "succès doré « " + o.exclusif.nom + " » (le premier)" : o.succes ? "succès « " + o.succes.nom + " »" : o.monde ? "trophée du monde « " + nomMonde(o.monde) + " »" : o.gant ? "Gant de l'infini complet" : o.millionRang ? "passage du million (" + o.millionRang + "e du groupe)" : "";
   const bdg = esc("Plaque « " + ITEMS.plaque[p] + " » de " + nom + (quoi ? ", gagnée avec le " + quoi : o.ticket ? ", gagnée avec le 🎫 ticket d'or de la Chocolaterie" : o.mj ? ", gagnée comme 🥇 meilleur du grand jeu " + (/^[aeiou]/.test(MOIS_L[o.mj % 100 - 1]) ? "d'" : "de ") + MOIS_L[o.mj % 100 - 1] : o.souvenir ? ", souvenir du tour de chauffe (décembre 2026)" : "") + ".");
   const pe = plaqueEmail(p); if (pe) return '<span class="pq-pe" data-bdg="' + bdg + '">' + pe + "</span> ";   // v21.89 · plaque émaillée (si STYLE_PLAQUE est choisi)
   return '<span class="plaque' + classePlaque(p) + '" data-bdg="' + bdg + '">' + iconePlaque(p) + esc(ITEMS.plaque[p]) + "</span> ";
@@ -662,6 +685,7 @@ function objetPropose(slot, id, moi) {
     if (objetRetire(slot, id)) return false;
     if (estGainFaEvt(slot, id)) return debloques(moi || "").has(slot + "." + id);   // ⚡ Failles 2027 : seulement chez qui l'a gagné
     if (estGainRoiFa(slot, id)) return debloques(moi || "").has(slot + "." + id);   // 👑 Roi des Failles 2027 : seulement chez le roi
+    if (rangGainMillion(slot, id)) return debloques(moi || "").has(slot + "." + id);   // 💰 souvenir du million : seulement chez qui l'a (rien d'affiché avant)
     const m = slot === "plaque" && typeof MJ_OBJETS !== "undefined" ? MJ_OBJETS["plaque." + id] : 0;
     if (m) return debloques(moi || "").has("plaque." + id) || (typeof mjMoisNum === "function" && mjMoisNum() === m);
     return true;
@@ -1252,6 +1276,7 @@ function badgesPossedes(nom) {
   const C = etatTitres(anneesSaison().slice(-1)[0]);
   TITRES.forEach(c => { const o = C[c.id]; if (detientTitre(o, nom)) l.push({ id: "t-" + c.id, ico: c.ico, nom: c.nom, niv: 4, html: '<span class="bdg ex titre t-' + c.id + '" data-bdg="' + esc(c.ico + " " + c.nom + " : titre détenu par " + nom + " depuis " + moisLong(o.depuis) + " (" + c.court + "). Il se vole chaque mois.") + '">' + c.ico + "</span>" }); });
   { const tk = gagnantsTicket().find(g => g.nom === nom); if (tk) l.push({ id: "ticket", ico: "🎫", nom: "Ticket d'or", niv: 4, html: '<span class="bdg ex n4 ticket" data-bdg="' + esc("🎫 Ticket d'or : " + nom + " l'a trouvé dans sa tablette de la Chocolaterie (un seul dans toute l'année).") + '">🎫</span>' }); }
+  { const r = rangMillion(nom); if (GAINS_MILLION_RANG[r]) l.push({ id: "million" + r, ico: "💰", nom: r + "e millionnaire", niv: 3, html: '<span class="bdg ex n3 bdg-million" data-bdg="' + esc("💰 " + r + "e millionnaire : " + nom + " est le " + r + "e du groupe à passer le million de patrimoine financier. Souvenir pour toujours.") + '">💰</span>' }); }   // 💰 2e à 5e millionnaire
   if (anneesSaison().some(y => (etatGant(y)[nom] || { n: 0 }).n === 6)) l.push({ id: "gant", ico: "🧤", nom: "Gant de l'infini", niv: 4, html: '<span class="bdg ex n4" data-bdg="' + esc("🧤 Gant de l'infini : " + nom + " a allumé les 6 pierres dans une saison.") + '">🧤</span>' });
   if (possede(CHAMPION_EX.id, nom)) l.push({ id: CHAMPION_EX.id, ico: CHAMPION_EX.ico, nom: CHAMPION_EX.nom, niv: 4, html: '<span class="bdg ex n4 or" data-bdg="' + esc("💎 🌿 Premier champion · Légende : " + nom + " a remporté la première saison. Il garde " + libGains(gainsSecret(CHAMPION_EX)) + ", en un seul exemplaire.") + '">' + CHAMPION_EX.ico + "</span>" });
   // Trophées v2 : succès DORÉS (le premier) puis succès réussis ensuite (badge à la couleur du palier)
@@ -1367,6 +1392,8 @@ function texteOrigineItem(qui, slot, id) {
   if (org.legendeBourse) { const x = org.legendeBourse, d = detenteur(x.id); return { t: "💎 Légende · " + x.ico + " " + x.nom, p: d ? (d.noms.includes(qui) ? "À toi pour toujours : " + x.def + " (" + moisLong(d.k) + ")." : "Réservé à " + d.nom + " : plus personne ne pourra l'avoir.") : "Un seul gagnant au monde : " + x.def + "." }; }   // 💎 v22.41
   if (org.legendeJeux) { const x = org.legendeJeux, v = legendeJeux(x.id); return { t: "💎 Légende des jeux · " + x.ico + " " + x.nom, p: v ? (v.noms.includes(qui) ? "À toi pour toujours : " + x.def + "." : "Réservé à " + v.noms.join(" et ") + " : plus personne ne pourra l'avoir.") : "Un seul gagnant au monde : " + x.def + "." }; }
   if (org.champion) { const d = detenteur(CHAMPION_EX.id); return { t: "💎 Légende · 🌿 Premier champion", p: d ? (d.noms.includes(qui) ? "À toi : tu as remporté la première saison." : "Réservé à " + d.nom + ", premier champion.") : "Réservé au vainqueur de la première saison complète." }; }
+  if (org.millionRang) { const r = org.millionRang, l = millionnaires(), qu = l[r - 1];
+    return { t: "💰 Souvenir · " + r + "e millionnaire", p: qu === qui ? "À toi pour toujours : tu es le " + r + "e du groupe à passer le million de patrimoine financier." : qu ? "Réservé à " + qu + ", " + r + "e du groupe à passer le million." : "Pour le " + r + "e du groupe qui passera le million de patrimoine financier." }; }
   if (org.million) return { t: "💎 Légende · 👑 Premier millionnaire", p: D.premierMillion ? (D.premierMillion.nom === qui ? "À toi : premier millionnaire du groupe." : "Réservé à " + D.premierMillion.nom + ", premier millionnaire du groupe.") : "Réservé au premier du groupe qui atteindra 1 000 000 €. Récompense secrète : on ne découvre à quoi elle ressemble qu'en la gagnant." };
   if (org.reserve) return { t: "🔒 Saison 2028", p: "Cet objet se gagnera à partir de la saison 2." };
   return { t: ITEMS[slot][id], p: ouvert ? "Déjà à toi." : "Pas encore débloqué." };
@@ -1412,15 +1439,16 @@ function defsMotif(u, motif, c) {
   if (motif === "roifailles") return '<pattern id="' + u + 'm" width="34" height="34" patternUnits="userSpaceOnUse"><rect width="34" height="34" fill="#1A0D38"/><rect width="34" height="17" fill="#3E1F7E" opacity=".5"/>' +   // 👑 Roi des Failles 2027 : nuit violette fendue de failles d'or et de lumière
     '<path d="M0 10 7 13 11 6 18 11 23 4 34 9" fill="none" stroke="#F7CF55" stroke-width="1.3" stroke-linejoin="bevel"/><path d="M3 27 10 22 15 29 22 23 29 28 34 25" fill="none" stroke="#3FE0FF" stroke-width=".8" opacity=".85"/>' +
     '<path d="M18 11 17 17 20 20" fill="none" stroke="#FF3FD2" stroke-width=".7" opacity=".8"/><circle cx="28" cy="16" r=".7" fill="#FFF6CC"/><circle cx="6" cy="19" r=".5" fill="#fff"/></pattern>';
+  if (motif === "gantinfini") return lg([[0, "#FFF8D6"], [.16, "#FFD95C"], [.4, "#B47A14"], [.56, "#FFE79A"], [.78, "#C8901E"], [1, "#4A2C05"]]) + "</linearGradient>";   // 🧤 l'or du Gant (les pierres : habillageGant)
   if (motif === "fracture") return lg([[0, "#3A2F5C"], [.45, "#171230"], [1, "#07060F"]]) + "</linearGradient>";
   if (motif === "holo" || motif === "arcenciel") return '<linearGradient id="' + u + 'm" x1="0" y1="0" x2="1" y2=".35" spreadMethod="reflect">' +
     [["#FF6B9A", 0], ["#FFC15E", .2], ["#E9F27A", .38], ["#5CF0B5", .55], ["#5AB8FF", .72], ["#B98CFF", .88], ["#FF6B9A", 1]].map(([col, o]) => '<stop offset="' + o + '" stop-color="' + col + '"/>').join("") +
     (ANIM ? '<animateTransform attributeName="gradientTransform" type="translate" values="0 0;1 0" dur="5s" repeatCount="indefinite"/>' : "") + "</linearGradient>";
   return "";
 }
-const MOTIFS_PLEINS = ["carbone", "damier", "tortue", "chrome", "or", "couronne", "oranime", "holo", "arcenciel", "foudre", "phenix", "platine", "glace", "rubis", "orrose", "empereur", "galaxie", "eclaireur", "toque", "chocolat", "roinoel", "carte", "ver", "anneau", "rebelle", "hoplite", "fracture", "roifailles"];
+const MOTIFS_PLEINS = ["carbone", "damier", "tortue", "chrome", "or", "couronne", "oranime", "holo", "arcenciel", "foudre", "phenix", "platine", "glace", "rubis", "orrose", "empereur", "galaxie", "eclaireur", "toque", "chocolat", "roinoel", "carte", "ver", "anneau", "rebelle", "hoplite", "fracture", "roifailles", "gantinfini"];
 /** livrées claires : numéro et inscriptions en noir */
-const LIVREES_CLAIRES = ["chrome", "or", "oranime", "platine", "orrose", "carte"];
+const LIVREES_CLAIRES = ["chrome", "or", "oranime", "platine", "orrose", "carte", "gantinfini"];
 function remplissage(u, motif, c) { return MOTIFS_PLEINS.includes(motif) ? "fill:url(#" + u + "m)" : "fill:" + c; }
 
 /* ---------- v21.83 (directeur artistique, Théo 03/12 : « les cosmétiques sont ultra moches ») · objets UNIQUES redessinés ----------
@@ -1851,6 +1879,39 @@ function habillageCarte() {
   return '<path d="M226 118C210 106 202 99 202 91 202 85 206.5 81 212 81 216 81 219.5 83.5 222 87 224.5 83.5 228 81 232 81 237.5 81 242 85 242 91 242 99 234 106 218 118Z" fill="#D62839" opacity=".92"/>' +
     '<text x="150" y="104" style="font:800 13px Georgia,serif;fill:#D62839">A</text><path d="M155.5 114C151.2 110.6 149.6 109.2 149.6 107.6 149.6 106.4 150.5 105.6 151.6 105.6 152.4 105.6 153 106 153.4 106.6 153.8 106 154.4 105.6 155.2 105.6 156.3 105.6 157.2 106.4 157.2 107.6 157.2 109.2 155.6 110.6 155.5 114Z" fill="#D62839"/>';
 }
+/** 🧤 livrée « Gant de l'infini » (dessin 2D, sur l'or de defsMotif) : un filet gravé, le fil de lumière aux 6 couleurs des pierres,
+ *  les 6 pierres taillées serties d'or sur le capot (derrière le pilote, là où rien d'autre n'est écrit) et deux éclats.
+ *  Vivant mais léger : seules les pierres « respirent » (opacité, CSS .gi-p), rien avec « réduire les animations ». */
+function habillageGant(u) {
+  const C = GANT_COULEURS, f = n => +n.toFixed(2);
+  let s = '<defs><linearGradient id="' + u + 'gf" x1="0" x2="1">' + C.map((c, k) => '<stop offset="' + (k / 5).toFixed(2) + '" stop-color="' + c + '"/>').join("") + "</linearGradient>" +
+    '<linearGradient id="' + u + 'gv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4B2A9E"/><stop offset=".5" stop-color="#22105A"/><stop offset="1" stop-color="#0C0626"/></linearGradient>' +
+    '<linearGradient id="' + u + 'go" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6CC"/><stop offset=".45" stop-color="#E8B23A"/><stop offset="1" stop-color="#6B430C"/></linearGradient>' +
+    C.map((c, k) => '<radialGradient id="' + u + "gh" + k + '"><stop offset="0" stop-color="' + c + '" stop-opacity=".95"/><stop offset=".45" stop-color="' + c + '" stop-opacity=".4"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>').join("") + "</defs>";
+  // rinceaux d'or gravés sur le museau et l'arrière (l'or ciselé du Gant)
+  s += '<g fill="none" stroke="#6B430C" stroke-width="1.3" opacity=".8"><path d="M296 100C306 90 322 90 326 99S314 110 310 103"/><path d="M326 99C340 88 362 91 376 101"/><path d="M380 103C392 96 408 98 414 106"/></g>' +
+    '<g fill="none" stroke="#FFF3B8" stroke-width=".6" opacity=".75"><path d="M297 101C307 91 322 91 325 100"/><path d="M327 100C340 89 361 92 375 102"/></g>';
+  // le fil de lumière aux 6 couleurs, du gantelet jusqu'au museau
+  s += '<path d="M268 102.6C330 99 400 100 470 104" stroke="#4A2C05" stroke-width="3.6" fill="none"/><path d="M268 102.6C330 99 400 100 470 104" stroke="url(#' + u + 'gf)" stroke-width="1.8" fill="none"/>';
+  // le gantelet : une plaque de nuit cosmique sertie d'or sur le ponton, et les 6 pierres taillées qui brillent
+  const P = "M136 98.5Q136 95.5 139 95.5H231Q235 95.5 235 99V110.5Q235 113.5 232 113.5H139Q136 113.5 136 110.5Z";
+  s += '<path d="' + P + '" fill="url(#' + u + 'gv)" stroke="url(#' + u + 'go)" stroke-width="2"/><path d="M139.5 98.6H231.6V110.4H139.5Z" fill="none" stroke="#FFE79A" stroke-width=".5" opacity=".6"/>' +
+    [[150, 99], [170, 108.5], [204, 98.6], [221, 109.6]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r=".55" fill="#fff" opacity=".85"/>').join("");
+  C.forEach((c, i) => { const x = 145 + i * 16.4, y = 104.5, r = 5.2, h = r * 1.25;
+    s += '<circle class="gi-p" style="--gd:' + (i * .5).toFixed(2) + 's" cx="' + f(x) + '" cy="' + y + '" r="9.5" fill="url(#' + u + "gh" + i + ')"/>' +
+      '<path d="M' + f(x) + " " + f(y - h - 1.6) + "L" + f(x + r + 1.5) + " " + y + "L" + f(x) + " " + f(y + h + 1.6) + "L" + f(x - r - 1.5) + " " + y + 'Z" fill="url(#' + u + 'go)" stroke="#4A2C05" stroke-width=".5"/>' +
+      '<path d="M' + f(x) + " " + f(y - h) + "L" + f(x + r) + " " + y + "L" + f(x) + " " + f(y + h) + "L" + f(x - r) + " " + y + 'Z" class="gi-s" fill="' + c + '"/>' +
+      '<path d="M' + f(x) + " " + f(y - h) + "L" + f(x + r) + " " + y + "L" + f(x) + " " + y + 'Z" fill="#fff" opacity=".42"/><path d="M' + f(x) + " " + f(y + h) + "L" + f(x - r) + " " + y + "L" + f(x) + " " + y + 'Z" fill="#000" opacity=".3"/>' +
+      '<path d="M' + f(x) + " " + f(y - h * .45) + "L" + f(x + r * .42) + " " + y + "L" + f(x) + " " + f(y + h * .45) + "L" + f(x - r * .42) + " " + y + 'Z" fill="#fff" opacity=".3"/>' +
+      '<circle cx="' + f(x - 1.4) + '" cy="' + f(y - 2.2) + '" r="1" fill="#fff"/>';
+  });
+  return s + legEclat(186, 86, 4) + legEclat(352, 92, 3) + legEclat(430, 103, 2.6);
+}
+/** 🧤 la dérive de l'aileron arrière du Gant : une colonne d'or sertie des 6 pierres (dessinée par-dessus le carbone, hors de la caisse) */
+function aileronGant() {
+  return '<path d="M15.6 40.6H26.4L27.6 101H16.8Z" fill="#E8B23A" stroke="#4A2C05" stroke-width=".7"/>' + GANT_COULEURS.map((c, i) => { const y = 44 + i * 9.6;
+    return '<rect x="' + (17.4 + i * .19).toFixed(2) + '" y="' + y + '" width="8.6" height="7.4" rx="1.2" fill="' + c + '" stroke="#FFF3B8" stroke-width=".5"/><rect x="' + (18.4 + i * .19).toFixed(2) + '" y="' + (y + 1) + '" width="3" height="1.6" rx=".6" fill="#fff" opacity=".7"/>'; }).join("");
+}
 /* ---------- Voiture : F1 de profil, ombrée, avec reflet au sol ---------- */
 /** o = { nom, e (équipement), drapeau (texte ou null), roule, reflet, label } */
 /** v20.80 (Théo) · vue de la voiture dans l'écurie : 3D par défaut, 2D (dessin d'origine) au choix, gardé sur l'appareil */
@@ -1861,7 +1922,7 @@ function svgVoiture(o) {
   const haut = avecDrapeau ? 92 : 10, sol = haut + 150, H = sol + (o.reflet ? 46 : 10);
   const neon = lv === "neon" || lv === "double27", claire = LIVREES_CLAIRES.includes(lv) && !(lv === "oranime" && STYLES_LEGENDE.oranime === "C");   // v21.83 : l'Or vivant « néon » est noir
   const peinture = neon ? "fill:#0a0c11" : remplissage(u, lv === "couleur" || lv === "damier" ? "" : lv, c);   // v20.68 : la livrée Damier = une bande, pas toute la caisse
-  const filet = neon ? c : lv === "oranime" && STYLES_LEGENDE.oranime === "C" ? "#FFD84A" : lv === "or" || lv === "oranime" ? "#3B2405" : lv === "chrome" || lv === "platine" || lv === "orrose" ? "#11151B" : lv === "rubis" ? "#FFD1DC" : lv === "galaxie" ? "#FFB8F0" : lv === "chocolat" ? "#E8B07A" : lv === "roinoel" || lv === "roifailles" ? "#F7CF55" : lv === "carte" ? "#D62839" : lv === "ver" ? "#F6DCAA" : "#ffffff";
+  const filet = neon ? c : lv === "oranime" && STYLES_LEGENDE.oranime === "C" ? "#FFD84A" : lv === "or" || lv === "oranime" || lv === "gantinfini" ? "#3B2405" : lv === "chrome" || lv === "platine" || lv === "orrose" ? "#11151B" : lv === "rubis" ? "#FFD1DC" : lv === "galaxie" ? "#FFB8F0" : lv === "chocolat" ? "#E8B07A" : lv === "roinoel" || lv === "roifailles" ? "#F7CF55" : lv === "carte" ? "#D62839" : lv === "ver" ? "#F6DCAA" : "#ffffff";
   const CORPS = "M36 112L40 98C70 94 110 88 140 82C156 76 178 56 196 48L210 48C213 58 215 72 216 86L262 86C276 88 300 92 330 96L420 104C440 106 452 110 458 114L456 119C420 121 380 121 330 122L120 124L40 124Z";
   const PONTON = "M118 123C124 106 148 97 184 95L298 94C305 94 309 98 309 104V122Z";
   const traineeFx = {
@@ -1924,7 +1985,7 @@ function svgVoiture(o) {
     (o.reflet ? '<linearGradient id="' + u + 'rm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".32"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="' + u + 'mk" maskUnits="userSpaceOnUse" x="0" y="' + sol + '" width="480" height="60"><rect x="0" y="' + sol + '" width="480" height="60" fill="url(#' + u + 'rm)"/></mask>' : "") + "</defs>";
   const voiture = '<g id="' + u + 'car"><g class="vt-caisse">' +
     // aileron arrière
-    '<path d="M8 30L32 26 36 110 14 112Z" fill="url(#' + u + 'cb)"/><path d="M8 30L32 26 32.5 32 8.5 36Z" style="fill:' + (neon ? c : c) + '"/>' +
+    '<path d="M8 30L32 26 36 110 14 112Z" fill="url(#' + u + 'cb)"/>' + (lv === "gantinfini" ? aileronGant() : "") + '<path d="M8 30L32 26 32.5 32 8.5 36Z" style="fill:' + (neon ? c : c) + '"/>' +
     '<path d="M44 56L52 56 58 100 48 102Z" fill="url(#' + u + 'cb)"/>' +
     '<path d="M2 50C18 44 40 44 62 48L62 55C40 53 18 53 2 59Z" fill="url(#' + u + 'cb)"/>' +
     '<path d="M4 34C20 28 42 28 62 32L62 39C42 37 20 37 4 43Z" style="' + peinture + '"/><path d="M4 34C20 28 42 28 62 32L62 39C42 37 20 37 4 43Z" fill="url(#' + u + 'sh)"/>' +
@@ -1938,9 +1999,9 @@ function svgVoiture(o) {
       '<rect x="0" y="113" width="480" height="20" fill="url(#' + u + 'cb)" opacity=".92"/>' +
       '<path d="M0 113H480" stroke="' + filet + '" stroke-width="1.6" opacity=".9"/>' +
       '<rect x="0" y="40" width="480" height="92" fill="url(#' + u + 'sh)"/>' +
-      (lv === "oranime" && STYLES_LEGENDE.oranime ? habillageOrVivant(u, STYLES_LEGENDE.oranime) : lv === "roinoel" && STYLES_LEGENDE.livreeRoi ? habillageRoiNoelStyle(u, STYLES_LEGENDE.livreeRoi) : lv === "chocolat" ? habillageChocolat() : lv === "roinoel" ? habillageRoiNoel() : lv === "carte" ? habillageCarte() : lv === "ver" ? habillageVer() : habillageDepart(lv, u, hexTeinte(o.nom, "livree", e))) +
+      (lv === "oranime" && STYLES_LEGENDE.oranime ? habillageOrVivant(u, STYLES_LEGENDE.oranime) : lv === "roinoel" && STYLES_LEGENDE.livreeRoi ? habillageRoiNoelStyle(u, STYLES_LEGENDE.livreeRoi) : lv === "chocolat" ? habillageChocolat() : lv === "roinoel" ? habillageRoiNoel() : lv === "carte" ? habillageCarte() : lv === "ver" ? habillageVer() : lv === "gantinfini" ? habillageGant(u) : habillageDepart(lv, u, hexTeinte(o.nom, "livree", e))) +
       (e.finition === "mat" ? '<rect x="0" y="40" width="480" height="92" fill="#2A2E35" opacity=".22"/>' : "") +   // v20.68 · finition Mat : la caisse adoucie
-      (["oranime", "chrome", "or", "platine", "rubis", "orrose", "chocolat", "roinoel"].includes(lv) || e.finition === "brillant" ? '<rect class="vt-brille" x="-90" y="40" width="70" height="92" fill="url(#' + u + 'br)" transform="skewX(-20)" opacity="' + (lv === "oranime" ? ".9" : e.finition === "brillant" ? ".6" : ".35") + '"/>' : "") +
+      (["oranime", "chrome", "or", "platine", "rubis", "orrose", "chocolat", "roinoel", "gantinfini"].includes(lv) || e.finition === "brillant" ? '<rect class="vt-brille" x="-90" y="40" width="70" height="92" fill="url(#' + u + 'br)" transform="skewX(-20)" opacity="' + (lv === "oranime" || lv === "gantinfini" ? ".9" : e.finition === "brillant" ? ".6" : ".35") + '"/>' : "") +
     "</g>" +
     (neon ? '<path d="' + CORPS + '" fill="none" style="stroke:' + c + ';filter:drop-shadow(0 0 4px ' + c + ') drop-shadow(0 0 9px ' + c + ')" stroke-width="2"/>' : "") +
     // entrée d'air du ponton, reflets
@@ -1952,7 +2013,7 @@ function svgVoiture(o) {
     '<rect x="197" y="43" width="12" height="5" rx="1.5" fill="#0b0d11"/><rect x="199" y="44" width="8" height="1.6" style="fill:' + c + '"/>' +
     '<path d="M284 92L286 84" stroke="#0b0d11" stroke-width="2"/><rect x="278" y="78" width="15" height="7" rx="3" style="' + peinture + '"/><rect x="278" y="78" width="15" height="7" rx="3" fill="url(#' + u + 'sh)"/>' +
     '<text x="250" y="117" text-anchor="middle" style="font:italic 800 21px var(--f-display);' + (lv === "roinoel" && STYLES_LEGENDE.livreeRoi === "B" ? "fill:#8E0B1C;stroke:#FFFDF6;stroke-width:3.4;stroke-linejoin:round;paint-order:stroke" : "fill:" + (claire ? "#11151B" : "#fff") + ";stroke:rgba(0,0,0,.35);stroke-width:.6;paint-order:stroke") + '">' + e.numero + "</text>" +   // v21.86 : en manteau du Père Noël (B), le numéro passe sur l'hermine blanche : rouge cerné de blanc, lisible partout
-    '<text x="160" y="108" text-anchor="middle" style="font:italic 800 8px var(--f-display);letter-spacing:.2em;fill:' + (claire ? "#11151B" : "#fff") + '" opacity=".75">VERSUS</text>' +
+    (lv === "gantinfini" ? "" : '<text x="160" y="108" text-anchor="middle" style="font:italic 800 8px var(--f-display);letter-spacing:.2em;fill:' + (claire ? "#11151B" : "#fff") + '" opacity=".75">VERSUS</text>') +   // 🧤 le gantelet prend sa place
     // pilote, rebord du cockpit, halo
     '<g transform="translate(236 75) scale(1.08)">' + casqueForme(u + "c", e.casque, c, e.finition, false, teintesHex(o.nom, e)) + "</g>" +
     '<path d="M214 87C230 83 250 83 264 87" stroke="#0b0d11" stroke-width="3.2" fill="none" stroke-linecap="round"/>' +
@@ -2267,6 +2328,7 @@ function rareteItem(slot, id) {
   const o = origineItem(slot, id);
   if (o.legende) return { cls: "r-unique" + (o.ticket ? " r-excl" : ""), lib: "Légende" };
   if (o.recrue) return { cls: "r-argent", lib: "Souvenir" };
+  if (o.millionRang) return { cls: "r-argent", lib: "Souvenir" };   // 💰 2e à 5e millionnaire
   if (o.titre) return { cls: "r-unique r-excl", lib: "Titre" };
   if (o.chercheur) return o.exclusif ? { cls: "r-unique r-excl", lib: "Exclusif" } : { cls: "r-argent", lib: "Souvenir" };
   if (o.exclusif || o.mj) return { cls: "r-unique r-excl", lib: "Exclusif" };
@@ -3297,7 +3359,8 @@ const OBJ_TEINTES = {
   detective27: ["#DFF7F3", "#17736A", "#0B2A26"], empreintes: ["#DFF7F3", "#2EC4B6", "#0B3A37"], explorateur: ["#FFE8C8", "#C9853A", "#4A2A0C"], sentier: ["#FFE8C8", "#D62839", "#4A2A0C"],
   perfection: ["#FFFFFF", "#F2F6FF", "#8A9BC0"], parfaite: ["#FFFFFF", "#DDE8FF", "#6E8FB5"],
   reforgee: ["#FFF6CC", "#F7CF55", "#7A4A0C"], forge: ["#FFE08A", "#F28C28", "#5A2A06"],
-  roifailles27: ["#FFF6CC", "#F7CF55", "#2A1660"], roifailles: ["#C9B6FF", "#3E1F7E", "#1A0D38"]   // 👑 Roi des Failles 2027
+  roifailles27: ["#FFF6CC", "#F7CF55", "#2A1660"], roifailles: ["#C9B6FF", "#3E1F7E", "#1A0D38"],
+  gantinfini: ["#FFF6CC", "#F7CF55", "#6B430C"], million2: ["#FFFFFF", "#C9D6EA", "#2E6B4A"], million3: ["#FFFFFF", "#C9D6EA", "#2E6B4A"], million4: ["#FFFFFF", "#C9D6EA", "#2E6B4A"], million5: ["#FFFFFF", "#C9D6EA", "#2E6B4A"]   // 👑 Roi des Failles 2027
 };
 function svgObjet(slot, id, px) {
   if (objetMystere(slot, id)) { const z = px || 64; return '<svg class="ob-mystere" width="' + z + '" height="' + z + '" viewBox="0 0 64 64" role="img" aria-label="Récompense secrète"><circle cx="32" cy="32" r="28" fill="#2A2E35" stroke="#8A8F98" stroke-width="2"/><text x="32" y="43" text-anchor="middle" style="font:800 32px var(--f-display, sans-serif);fill:#E6E8EB">?</text></svg>'; }   // v21.89
@@ -3324,7 +3387,7 @@ function svgObjet(slot, id, px) {
   } else if (slot === "livree") {
     b = `<path d="M4 40L10 34H22L28 28H40L46 34H58L60 40L58 44H6Z" fill="${F}" stroke="${dk}" stroke-width="1.5" stroke-linejoin="round"/>` +
       `<path d="M30 30H38L42 34H27Z" fill="#141821"/><rect x="2" y="30" width="6" height="12" rx="1" fill="${dk}"/><rect x="56" y="36" width="7" height="6" rx="1" fill="${dk}"/>` +
-      (id === "carte" ? `<path d="M15 39c0-2 2-3 3-1.5 1-1.5 3-.5 3 1.5 0 2-3 3.5-3 3.5s-3-1.5-3-3.5z" fill="#C21F3A"/>` : id === "ver" ? `<path d="M16 34C17 37 17 40 16 43M24 33C25 36 25 40 24 43M44 34C45 37 45 40 44 43M52 36C53 38 53 40 52 43" stroke="${dk}" stroke-width="1.8" fill="none" opacity=".7"/><circle cx="34" cy="38" r="1" fill="#7FB8FF"/><circle cx="40" cy="36" r=".8" fill="#7FB8FF"/>` : "") +
+      (id === "carte" ? `<path d="M15 39c0-2 2-3 3-1.5 1-1.5 3-.5 3 1.5 0 2-3 3.5-3 3.5s-3-1.5-3-3.5z" fill="#C21F3A"/>` : id === "ver" ? `<path d="M16 34C17 37 17 40 16 43M24 33C25 36 25 40 24 43M44 34C45 37 45 40 44 43M52 36C53 38 53 40 52 43" stroke="${dk}" stroke-width="1.8" fill="none" opacity=".7"/><circle cx="34" cy="38" r="1" fill="#7FB8FF"/><circle cx="40" cy="36" r=".8" fill="#7FB8FF"/>` : id === "gantinfini" ? GANT_COULEURS.map((c, i) => `<path d="M${13 + i * 7.6} 35.4l2.2 2.6-2.2 2.6-2.2-2.6z" fill="${c}" stroke="#4A2C05" stroke-width=".5"/>`).join("") : "") +
       `<circle cx="16" cy="44" r="6.5" fill="#15181E" stroke="#444B57" stroke-width="2"/><circle cx="48" cy="44" r="6.5" fill="#15181E" stroke="#444B57" stroke-width="2"/><circle cx="16" cy="44" r="2" fill="#8A94A2"/><circle cx="48" cy="44" r="2" fill="#8A94A2"/>` + reflet("M12 36H24L29 31H38", .5);
   } else if (slot === "plaque") {
     b = `<path d="M32 8L52 16V30C52 44 43 52 32 57C21 52 12 44 12 30V16Z" fill="url(#${k}l)" stroke="${dk}" stroke-width="1.6"/><path d="M32 13L47 19V30C47 41 40 47 32 51C24 47 17 41 17 30V19Z" fill="none" stroke="${hi}" stroke-width="1.2" opacity=".8"/>` +
@@ -3601,7 +3664,7 @@ function htmlSucces(apercu, noms, moi) {
 }
 
 /* ---------- 🧤 Le Gant de l'infini (direction C : cristal cosmique) ---------- */
-const GANT = { gain: [["livree", "chrome"], ["plaque", "remontada"]] };
+const GANT = { gain: [["livree", "gantinfini"], ["plaque", "gantinfini"], ["livree", "chrome"], ["plaque", "remontada"]] };   // 🧤 15-16/12/2026 (Théo : « pas assez beau pour 6 pierres ») : + la livrée et la plaque émaillée « Gant de l'infini » (or, N4), en tête ; Chrome et Remontada (plaque retirée) gardés (règle d'honneur)
 const PIERRES = [
   { id: "victoire", c: "#9B5CFF", nom: "Pierre de la victoire", def: "gagner un mois" },
   { id: "indice", c: "#3D8BFF", nom: "Pierre de l'indice", def: "3 mois devant l'indice dans la saison" },

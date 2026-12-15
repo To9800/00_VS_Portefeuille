@@ -20,7 +20,7 @@ function sigLien(jeu, lib, partie) {
   if (!sigVisible()) return "";
   const k = String(partie || jeu + "|" + Date.now());
   if (SIG_ENVOYES.has(k)) return '<p class="sig-merci">🐞 Souci signalé, merci !</p>';
-  return '<button type="button" class="sig-lien" data-sig="' + esc(jeu) + '" data-sig-lib="' + esc(lib || jeu) + '" data-sig-k="' + esc(k) + '">🐞 Un souci pendant la partie ?</button>';
+  return '<button type="button" class="sig-lien" data-sig="' + esc(jeu) + '" data-sig-lib="' + esc(lib || jeu) + '" data-sig-k="' + esc(k) + '" title="Un souci pendant la partie ?" aria-label="Un souci pendant la partie ? Le signaler">🐞 Un souci pendant la partie ?</button>';
 }
 
 function sigOuvrir(b) {

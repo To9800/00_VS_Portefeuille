@@ -53,7 +53,9 @@
   /** un trou fabriqué : plus on va loin, plus c'est serré (arceaux plus étroits, plus mobiles et plus vifs, roses près de la ligne idéale, soldats, brouillard) */
   function genere(n) {
     const r = alea(270300 + n * 7919), rnd = (a, b) => a + r() * (b - a), k = n - 9, modele = MODELES[k % MODELES.length], u = durete(n);
-    const l = Math.round(clamp(66 - k * .6, 40, 66)), A = [], roses = [], haies = [], sol = [];
+    // 15/12/2026 (Théo : « corrige 2027 ») : dès le trou 12, les arceaux rétrécissent plus vite (4 de moins par trou jusqu'à 50 de large, atteint au
+    // trou 15 au lieu du trou 36), puis comme avant (40 au trou 52)
+    const l0 = clamp(66 - k * .6, 40, 66), l = Math.round(Math.max(Math.min(l0, 50), l0 - (n >= 12 ? 4 * (n - 11) : 0))), A = [], roses = [], haies = [], sol = [];
     let dep = { x: 180, y: 542 }, nom = "";
     if (modele === "ligne") { nom = "Trois en ligne"; const th = (r() - .5) * .5, ux = Math.sin(th), uy = -Math.cos(th); dep = { x: Math.round(180 - ux * 190), y: 542 };
       for (let i = 0; i < 3; i++) { const dd = 125 + i * 118; A.push(ar(dep.x + ux * dd, dep.y + uy * dd, l, th)); } }
@@ -68,8 +70,10 @@
     else { nom = "Le zigzag"; const s = r() < .5 ? 1 : -1, X = x => s > 0 ? x : LW - x; dep = { x: X(250), y: 545 };
       A.push(ar(X(90 + rnd(-10, 15)), 430 + rnd(-15, 15), l, .7 * s), ar(X(270 + rnd(-15, 10)), 300 + rnd(-15, 15), l, -.7 * s), ar(X(90 + rnd(-10, 15)), 165 + rnd(-15, 15), l, .7 * s));
       haies.push(ha(158 + rnd(-8, 8), 345, 44, 34)); }
-    // arceaux mobiles, de plus en plus nombreux, amples et vifs
-    const nm = Math.min(3, 1 + Math.floor(k / 9)), amp = Math.min(70, 26 + k * 1.3) + 20 * u, vit = Math.min(3.2, 1.15 + k * .04) + .9 * u;
+    // arceaux mobiles, de plus en plus nombreux, amples et vifs ; 15/12/2026 (Théo : « corrige 2027 », un bon joueur jouait trop longtemps) : dès le
+    // trou 12, ils accélèrent bien plus vite (+0,1 par trou en plus : 1,4 au trou 13, 2,1 au trou 18, au plus 3,2 vers le trou 25 au lieu du 60)
+    // et ils sont plus nombreux (2 arceaux qui dansent dès le trou 12, 3 dès le trou 15, au lieu des trous 18 et 27)
+    const nm = n >= 12 ? Math.min(3, 2 + Math.floor((n - 12) / 3)) : Math.min(3, 1 + Math.floor(k / 9)), amp = Math.min(70, 26 + k * 1.3) + 20 * u, vit = Math.min(3.2, 1.15 + k * .04 + (n >= 12 ? .1 * (n - 11) : 0)) + .9 * u;
     const ordre = [1, 0, 2].slice(0, modele === "ligne" && k < 5 ? 0 : nm);
     ordre.forEach((i, j) => { const a = A[i]; a.bouge = modele === "couloir" ? Math.min(16, amp * (j ? .7 : 1)) : amp * (j ? .7 : 1);   // dans le couloir, un arceau ne danse jamais jusque dans les roses
     a.vit = vit; a.ph = rnd(0, 6.28); a.axe = modele === "couloir" || modele === "ligne" ? "x" : r() < .5 ? "x" : "y"; });

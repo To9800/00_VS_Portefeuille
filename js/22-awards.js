@@ -46,7 +46,7 @@ function awQuand(c) { const i = CAL_GP.indexOf(c); return i < 0 ? "Chauffe · d�
 const AW_GROS = { 202701: ["🪱", "Chevaucher le ver"], 202702: ["🦉", "Le hibou postal"], 202703: ["🦩", "Le croquet de la Reine"], 202704: ["💍", "L'Anneau invisible"], 202705: ["🪨", "Les montagnes flottantes"], 202706: ["🚀", "L'assaut du croiseur"], 202707: ["🍳", "Le coup de feu"], 202708: ["🔦", "La fuite"], 202709: ["⛵", "La traversée"], 202710: ["🍬", "La chaîne à bonbons"], 202711: ["🪝", "Le grappin"] };
 const AW_MOIS_LONG = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 function awJeux() { return Array.from({ length: 11 }, (_, i) => String(202701 + i)); }   // janvier → novembre : décembre 2027 n'a pas de grand jeu (les Failles, Théo 05/12/2026)
-function awNomJeu(k) { const g = AW_GROS[k], i = Number(k) % 100 - 1; return g ? g[0] + " " + g[1] : "🎮 Le grand jeu de " + (AW_MOIS_LONG[i] || "?"); }
+function awNomJeu(k) { const g = AW_GROS[k], i = Number(k) % 100 - 1; return g ? g[0] + " " + g[1] : "🎮 Le grand jeu " + deMois(AW_MOIS_LONG[i] || "?"); }
 function awImgJeu(k) { return AW_GROS[k] ? "img/awards/jeu-" + k + ".webp" : ""; }
 /** l'image d'un grand jeu (ou, s'il n'a pas encore d'image, une carte avec son icône) */
 function awVignJeu(k) { const u = awImgJeu(k); return u ? '<img src="' + u + '" alt="" loading="lazy" width="640" height="400">' : '<span class="aw-jv" aria-hidden="true">' + awNomJeu(k).split(" ")[0] + "</span>"; }

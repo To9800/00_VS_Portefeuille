@@ -129,7 +129,7 @@ function feterChampion(v) {
   if (deja === String(v.k)) return;
   stock.set(cle, String(v.k));
   if (!deja) return;                       // première ouverture : on ne fête pas un mois ancien
-  toast("Champion de " + moisLong(v.k) + " 🏆");
+  toast("Champion " + deMois(moisLong(v.k)) + " 🏆");
   confettis(saisonVisible() ? equipDe(ETAT.moi).klaxon : "confettis");
 }
 /** Confettis et klaxons de l'écurie : confettis, damier, feu (d'artifice), parade, billets */

@@ -115,7 +115,7 @@ const pctTxt = s => s && parseFloat(s.replace(/\s/g, "").replace(",", ".")) / 10
         deb: [...document.querySelectorAll(".m-envs *")].filter(x => { const q = x.getBoundingClientRect(); return q.width && q.right > innerWidth + 1; }).length }; });
     await p.evaluate(() => { const h = document.querySelector('.m-enve:not(.ouvert) .nv-h'); if (h) h.click(); }); await p.waitForTimeout(200);
     const j = await lire();
-    ok(j.tot && j.tot.replace(/\s/g, " ").endsWith("vol. " + Math.round(ATT["1a"].moi.v * 100) + " %") && /Volatilité sur 1 an/.test(j.title) && /^Vol\. = volatilité sur 1 an/.test(j.aide) && /🔴 vol\. 34/.test(j.lqq || ""), "« Jour » : total et ligne sur 1 an « " + j.tot + " » / « " + j.lqq + " »" + tag);
+    ok(j.tot && j.tot.replace(/\s/g, " ").endsWith("vol. " + Math.round(ATT["1a"].moi.v * 100) + " %") && /Volatilité sur 1 an/.test(j.title) && /^Volatilité sur 1 an/.test(j.aide) && /🔴 (vol\. )?34/.test(j.lqq || ""), "« Jour » : total et ligne sur 1 an « " + j.tot + " » / « " + j.lqq + " »" + tag);
     for (const k of ["1m", "6m", "ytd", "1a", "tout", "5j"]) {
       await p.evaluate(k => { const c = document.querySelector('.m-per-flot [data-per="' + k + '"]'); if (c) c.click(); }, k); await p.waitForTimeout(400);
       await p.evaluate(() => { const h = document.querySelector('.m-enve:not(.ouvert) .nv-h'); if (h) h.click(); }); await p.waitForTimeout(150);
@@ -123,9 +123,9 @@ const pctTxt = s => s && parseFloat(s.replace(/\s/g, "").replace(",", ".")) / 10
       if (k === "5j") { ok(/vol\. —$/.test(r.tot || "") && /5 séances : trop court/.test(r.title || "") && /trop courte/.test(r.aide || "") && /vol\. —$/.test(r.lqq || "") && /trop court/.test(r.lqqT || ""), "5 j : total et ligne « vol. — » (trop court, dit au toucher et dans l'aide)" + tag); continue; }
       const a = ATT[k], att = "vol. " + Math.round(a.moi.v * 100) + " %";
       /* fichier d'avant le 26/11 (Volatilite.js sans les périodes) : la ligne n'invente rien hors 1 an, « vol. — » « pas encore calculée » */
-      const lOk = k === "1a" ? /🔴 vol\. 34\s%/.test(r.lqq || "") : /vol\. —$/.test(r.lqq || "") && /pas encore calculée/.test(r.lqqT || "");
+      const lOk = k === "1a" ? /🔴 (vol\. )?34\s%/.test(r.lqq || "") : /vol\. —$/.test(r.lqq || "") && /pas encore calculée/.test(r.lqqT || "");
       ok(r.tot && r.tot.replace(/\s/g, " ").endsWith(att) && lOk, k + " : total « " + r.tot + " » = Stats (" + (a.moi.v * 100).toFixed(2) + " %), ligne LQQ « " + r.lqq + " » (" + (k === "1a" ? "1 an" : "fichier sans périodes : rien d'inventé") + ")" + tag);
-      if (k !== "1a") ok(/^Vol\. = volatilité (sur|depuis) .*\(la période choisie\)/.test(r.aide || "") && /indicatif/.test(r.aide || "") === (a.moi.n < 60) && /pas encore calculée/.test(r.aide || ""), k + " : aide « " + (r.aide || "").slice(0, 60) + "… »" + tag);
+      if (k !== "1a") ok(/^Volatilité (sur|depuis) .*\(la période choisie\)/.test(r.aide || "") && /indicatif/.test(r.aide || "") === (a.moi.n < 60) && /pas encore calculée/.test(r.aide || ""), k + " : aide « " + (r.aide || "").slice(0, 60) + "… »" + tag);
       ok(r.deb === 0, k + " : rien ne déborde à 390 px" + tag);
       if (k === "1m") { await p.evaluate(() => { const e = document.querySelector(".nv-tot"); window.scrollBy(0, e.getBoundingClientRect().top - 300); }); await p.waitForTimeout(200); await p.screenshot({ path: path.join(CAP, "aujourdhui-1m-" + (sombre ? "sombre" : "clair") + ".png") }); }
     }

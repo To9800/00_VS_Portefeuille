@@ -61,15 +61,16 @@ const PARCOURS = async ({ moi }) => {
   const scan = ou => { const v = document.querySelector("#v-fiche"); const h = v.innerHTML.replace(/<[^>]+>/g, " ") + " " + [...v.querySelectorAll("[title],[aria-label],[data-cv]")].map(e => (e.getAttribute("title") || "") + " " + (e.getAttribute("aria-label") || "") + " " + (e.dataset.cf === "eur" ? e.dataset.cv + " €" : "")).join(" ");
     (h.match(re) || []).forEach(x => { const n = Math.abs(parseFloat(x.replace(/[^\d,]/g, "").replace(",", "."))); if (n > 0.5 && n < 60000) out.euros.push(ou + " : " + x.trim()); }); };
   const nettoie = () => document.querySelectorAll(".revel, .regles, .tuto, .ba, .av-ov").forEach(x => x.remove());
-  const podium = async (onglet, avant) => { ETAT.podium = onglet; GP_ETAPE = null; garder(); allerA("trophees"); rendreTrophees(); await w(500); nettoie(); if (avant) await avant(); };
+  const podium = async (onglet, avant) => { if (typeof CS_OUVERT !== "undefined") CS_OUVERT = ""; ETAT.podium = onglet; GP_ETAPE = null; garder(); allerA("trophees"); rendreTrophees(); await w(500); nettoie(); if (avant) await avant(); };
   const essai = async (lieu, onglet, sel, avant, retour) => {
     await podium(onglet, avant);
-    const noms = [...document.querySelectorAll(sel)].map(e => e.dataset.gpFiche || e.dataset.voir);
+    const noms = [...document.querySelectorAll(sel)].map(e => e.dataset.gpFiche || e.dataset.voir || e.dataset.cs);
     out.places[lieu] = noms.length;
     for (let i = 0; i < noms.length; i++) {
       await podium(onglet, avant);
       const el = [...document.querySelectorAll(sel)][i]; if (!el) { out.ko.push(lieu + " : élément " + i + " disparu"); continue; }
       el.scrollIntoView({ block: "center" }); el.click(); await w(400);
+      if (el.dataset.cs) { const vt = document.querySelector(".cs-l.ouvert .cs-vit"); if (vt) { vt.click(); await w(400); } }   // ★ (15/12/2026) : la ligne s'ouvre, « 🏆 Sa vitrine › » ouvre la fiche
       const n = noms[i], f = document.querySelector("#v-fiche");
       const pressee = f && f.querySelector('.chips [data-fiche][aria-pressed="true"]');
       if (vueActive() !== "fiche" || ETAT.fiche !== n || !pressee || pressee.dataset.fiche !== n || f.hidden) out.ko.push(lieu + " : " + n + " → vue " + vueActive() + ", fiche " + ETAT.fiche);
@@ -82,10 +83,10 @@ const PARCOURS = async ({ moi }) => {
       await w(400); if (vueActive() !== "trophees") out.ko.push(lieu + " : " + n + " → le retour mène à " + vueActive());
     }
   };
-  // 1. liste de la course (classement du mois)
-  await essai("course", "gp", ".gp-liste [data-gp-fiche]");
-  // 2. détail des points (bilan), s'il y a déjà des manches
-  await essai("points", "gp", "#pts-det [data-gp-fiche]", async () => { const d = document.querySelector("#pts-det"); if (d) d.open = true; }, "pop");
+  // 1. liste de la course : la ligne ouvre la vitrine (aucun mois révélé) ou se déplie, puis « 🏆 Sa vitrine › » (★, 15/12/2026)
+  await essai("course", "gp", ".gp-liste .cs-lg");
+  // 2. (★, 15/12/2026) : plus de liste de noms dans « 📊 Mois par mois » : la vitrine est dans la ligne dépliée du classement (essai 1, retour du téléphone)
+  await essai("points", "gp", ".gp-liste [data-cs]", null, "pop");
   // 3. grille de l'Écurie : 🏆 Vitrine → fiche
   await essai("grille", "ecurie", ".grille-dep .gr-f");
   // 4. la ligne de la grille ouvre toujours l'écurie (pas la fiche), puis le garage propose la fiche
@@ -131,7 +132,9 @@ const PARCOURS = async ({ moi }) => {
     await net(); await p.locator("#garage").screenshot({ path: DOSSIER + "/" + nom + "-garage" + s + ".png" });
     await p.evaluate(async () => { ECU_VOIR = null; ETAT.podium = "gp"; GP_ETAPE = null; garder(); rendreTrophees(); await new Promise(r => setTimeout(r, 700)); document.querySelectorAll(".revel, .ba").forEach(x => x.remove()); });
     await p.locator(".gp-liste").screenshot({ path: DOSSIER + "/" + nom + "-course" + s + ".png" });
-    await net(); await p.locator('.gp-liste [data-gp-fiche="Devlin"]').click(); await p.waitForTimeout(900);
+    // ★ (15/12/2026) : la ligne de Devlin (vitrine directe, ou ligne dépliée puis « 🏆 La vitrine de Devlin › ») ; touchée par le code : une bulle « Ce mois-ci » peut s'ouvrir entre-temps
+    await net(); await p.evaluate(() => document.querySelector('.gp-liste [data-gp-fiche="Devlin"], .gp-liste [data-cs="Devlin"]').click()); await p.waitForTimeout(500);
+    await net(); await p.evaluate(() => { const v = document.querySelector(".cs-l.ouvert .cs-vit"); if (v) v.click(); }); await p.waitForTimeout(900);
     await net(); await p.screenshot({ path: DOSSIER + "/" + nom + "-fiche-devlin" + s + ".png" });
     const large = await p.evaluate(() => document.documentElement.scrollWidth <= 390);
     ok(large && !err.length, "captures " + nom + s + " : rien ne déborde à 390 px, 0 erreur JS " + err.slice(0, 2).join(" | "));

@@ -448,7 +448,6 @@ function brancherPucesGP(root) {
   root.querySelectorAll("[data-gpe]").forEach(b => b.addEventListener("click", () => { GP_CHAUFFE = false; GP_ETAPE = +b.dataset.gpe; GP_REJOUER = true; rendreTrophees(); }));
   root.querySelectorAll("[data-gpch]").forEach(b => b.addEventListener("click", () => { if (!GP_CHAUFFE) { GP_CHAUFFE = true; GP_ETAPE = null; } GP_REJOUER = true; rendreTrophees(); }));
 }
-const GP_OUVERTS = new Set();   // lot53 : lignes du mois dépliées pendant la visite seulement (tout revient replié à la réouverture, règle de Théo)
 /** v20.16 (Théo) : PLUS AFFICHÉ (doublon avec l'onglet Classement ; le Podium = les points). lot47 · tour de chauffe (jusqu'au 31/12/2026) : un classement d'EXEMPLE sous la grille = la performance 2026 (PEA + assurance-vie,
  *  depuis le 1er janvier 2026), comme l'onglet Classement. Il ne compte pas et ne dévoile rien de la saison 2027. */
 function classementExemple() {
@@ -522,6 +521,97 @@ function allerVoirCourse(y) {
 document.addEventListener("click", ev => { const b = ev.target.closest && ev.target.closest("[data-rideau-voir], [data-nv-manche]"); if (!b) return;
   allerVoirCourse(+(b.dataset.rideauVoir || b.dataset.nvManche)); });
 function quitterApercuRideau() { APERCU_RIDEAU = null; GP_DEMO = null; RIDEAU_LEVE = 0; if (vueActive() === "trophees") rendreTrophees(); else rendreVue(vueActive()); }
+/* ============================================================
+   ★ 🏁 Bourse › Course (maquette validée par Théo le 15/12/2026) : le classement compact, et le détail des points DANS le classement
+   · une ligne par pilote : place, tête, écart avec le 1er, points, ▲▼ places gagnées avec le dernier mois révélé (pas de barre de couleur : Théo) ;
+   · toucher sa ligne la déplie (une seule à la fois) : les mois révélés en boutons, le pourquoi du mois choisi (pourquoiPoints, le même calcul
+     que partout : la somme = le total du mois), 🔥 série / 🛡️ régularité, 😈 le rival secret sur MA ligne seulement, « 🏆 Ta vitrine › » ;
+     la courbe du pilote ressort en même temps (dessinerChampionnat). Seulement de l'affichage : rien ne change au calcul des points.
+   ============================================================ */
+let CS_OUVERT = "", CS_MOIS = 0;   // la ligne dépliée (un nom, "" = aucune) et le mois choisi dans cette ligne (0 = le dernier mois montré)
+/** la règle du mois en une ligne (le détail est dans le « ? » et les 📖 Règles) */
+function regleCourte(spe) {
+  const c = { monaco: "le dernier marque double", silverstone: "le vainqueur gagne 2 points de plus", monza: "le 🎯 vaut 2 points", finale: spe && spe.heros ? "points de place doublés, le 🎯 vaut 2 points" : "points de place doublés" }[spe && spe.id];
+  return c || (spe ? spe.bref || spe.txt : "");
+}
+/** l'ordre du classement à l'étape j (même tri que la liste de la Course : points, puis victoires) */
+function ordreEtapeGP(et, c) { return Object.keys(et.pts).sort((a, b) => et.pts[b] - et.pts[a] || (c.tot[b] ? c.tot[b].v : 0) - (c.tot[a] ? c.tot[a].v : 0)); }
+/** l'ordre de la liste de la Course à l'étape i (le même calcul que htmlGrandPrix : sur la grille, l'ordre de départ) */
+function ordreCourse(y, etapes, i) {
+  const et = etapes[i], c = championnat(y), kGP = et.k || (c.chauffe ? CHAUFFE_K : y * 100 + 1);
+  const mc0 = !et.m ? mancheGP(etapes, i, kGP) : null; return mc0 && mc0.grilleDe ? mc0.grille : ordreEtapeGP(et, c);
+}
+const ptsTxt = v => v + " pt" + (Math.abs(v) > 1 ? "s" : "");
+/** le bloc 🏆 Le classement de la page Course (étape i) */
+/** ce que montre la Course à l'étape i : le dernier mois révélé (ref), l'ordre d'avant (▲▼), les mois révélés, les bonus de saison */
+function ctxCourse(y, etapes, i) {
+  const et = etapes[i], c = championnat(y), jRef = et.m ? i : i - 1, ref = etapes[jRef] && etapes[jRef].m ? etapes[jRef] : null;   // le dernier mois révélé montré (ses points font le classement)
+  return { et, c, ref, prec: ref && etapes[jRef - 1] && etapes[jRef - 1].m ? ordreEtapeGP(etapes[jRef - 1], c) : null,   // ▲▼ : l'ordre d'avant ce mois-là
+    moisOk: etapes.slice(1, jRef + 1).filter(e => e.m).map(e => e.m),   // les mois révélés jusqu'ici (jamais un mois à venir)
+    B: ref ? etatBonusSaison(c, y, ref.k) : null };
+}
+function htmlClassementCourse(y, etapes, i, ordre) {
+  const { et, c, ref, prec, moisOk, B } = ctxCourse(y, etapes, i), qui = quiEcurie();
+  if (CS_OUVERT && !ordre.includes(CS_OUVERT)) CS_OUVERT = "";
+  const L = ordre[0], pL = et.pts[L] || 0;
+  const vict = n => moisOk.filter(m => m.l.some(x => x.nom === n && x.rg === 1)).length;
+  const lignes = ordre.map((n, r) => {
+    const ouv = CS_OUVERT === n, d = prec ? prec.indexOf(n) - r : null, e = pL - (et.pts[n] || 0), moi = n === qui;
+    const fo = d === null ? "" : d > 0 ? '<span class="cs-fo up" aria-label="gagne ' + d + " place" + (d > 1 ? "s" : "") + '">▲ ' + d + "</span>" : d < 0 ? '<span class="cs-fo dn" aria-label="perd ' + -d + " place" + (d < -1 ? "s" : "") + '">▼ ' + -d + "</span>" : '<span class="cs-fo eq" aria-label="même place">=</span>';
+    const sous = !ref ? "" : r === 0 ? (ordre.length > 1 && e === 0 && et.pts[ordre[1]] === pL ? "en tête, à égalité" : "en tête") + (vict(n) ? " · " + vict(n) + " victoire" + (vict(n) > 1 ? "s" : "") : "") : e ? "à " + ptsTxt(e) + " de " + esc(L) : "à égalité avec " + esc(L);
+    const ouvrable = moisOk.length > 0;
+    return '<li class="gp-l cs-l' + (moi ? " ici" : "") + (ouv ? " ouvert" : "") + '" style="--c:' + couleur(n) + '">' +
+      (ouvrable ? '<button type="button" class="cs-lg" data-cs="' + esc(n) + '" aria-expanded="' + ouv + '" aria-controls="cs-d-' + r + '" aria-label="' + esc(n + ", " + (r + 1) + (r ? "e" : "er") + ", " + ptsTxt(et.pts[n] || 0) + ". Toucher pour le détail de ses points.") + '">'
+        : '<button type="button" class="cs-lg" data-gp-fiche="' + esc(n) + '" aria-label="' + esc("Vitrine de " + n) + '">') +   // pas encore de mois révélé : la ligne ouvre la vitrine
+      '<span class="rk">' + (r + 1) + "</span>" + avatar(n) + '<span class="nm"><b><span class="gp-nom">' + nomLivree(n) + "</span>" + (moi ? " <i>(toi)</i>" : "") + (typeof plaqueDe === "function" ? plaqueDe(n).replace('class="plaque', 'class="plaque gp-pla') : "") + "</b>" + (sous ? "<small>" + sous + "</small>" : "") + "</span>" +
+      '<span class="pt"><b>' + (et.pts[n] || 0) + "</b><small>pts</small></span>" + '<span class="cs-foz">' + fo + "</span>" + '<span class="cs-chev" aria-hidden="true">' + (ouvrable ? "▾" : "›") + "</span></button>" +
+      (ouvrable ? '<div class="cs-det" id="cs-d-' + r + '">' + htmlDetailLigne(y, c, n, moisOk, B, ouv ? CS_MOIS : 0) + "</div>" : "") + "</li>";   // le détail est déjà là, caché : toucher la ligne ne fait que l'afficher (fluide)
+  }).join("");
+  const une = !ref || !pL ? "" : (() => { const D2 = ordre[1], e2 = D2 ? pL - (et.pts[D2] || 0) : 0;
+    if (!D2) return ""; const t = L === qui ? "<em>Tu mènes</em>, " + esc(D2) + (e2 ? " à " + ptsTxt(e2) : " à égalité") : D2 === qui ? "<em>" + esc(L) + " mène</em>, " + (e2 ? "tu es à " + ptsTxt(e2) : "tu es à égalité") : "<em>" + esc(L) + " mène</em>, " + esc(D2) + (e2 ? " à " + ptsTxt(e2) : " à égalité");
+    return '<p class="cs-une">' + t + "</p>"; })();
+  return une + '<ul class="gp-liste cs-liste' + (RIDEAU_LEVE && RIDEAU_LEVE === et.k ? " leve" : "") + '" aria-label="Classement">' + lignes + "</ul>" +
+    (prec ? '<p class="cs-note">▲▼ places gagnées avec ' + esc(MOIS_L[ref.k % 100 - 1]) + "</p>" : "");
+}
+/** la ligne dépliée d'un pilote : les mois en boutons, le pourquoi du mois choisi, ses bonus de saison, sa vitrine */
+function htmlDetailLigne(y, c, n, moisOk, B, kMois) {
+  const qui = quiEcurie(), m = moisOk.find(z => z.k === kMois) || moisOk[moisOk.length - 1];
+  const boutons = '<div class="cs-mo" role="group" aria-label="Le mois" style="--n:' + Math.min(6, moisOk.length) + '">' + moisOk.map(z => { const xz = z.l.find(w => w.nom === n);
+    return '<button type="button" data-cs-mois="' + z.k + '" aria-pressed="' + (z === m) + '" aria-label="' + esc(moisLong(z.k) + " : " + (xz ? ptsTxt(xz.p) : "pas classé")) + '"><small>' + esc(MOIS[z.k % 100 - 1]) + "</small><b>" + (xz ? signePts(xz.p) : "·") + "</b></button>"; }).join("") + "</div>";
+  return boutons + htmlPqCourse(m, n) + htmlBonusLigne(B, n) + '<button type="button" class="cs-vit" data-gp-fiche="' + esc(n) + '">🏆 ' + (n === qui ? "Ta vitrine" : "La vitrine de " + esc(n)) + " ›</button>";
+}
+/** le pourquoi des points d'un pilote pour le mois m (pourquoiPoints : le même calcul que partout ; la somme = le total du mois) */
+function htmlPqCourse(m, n) {
+  const x = m.l.find(z => z.nom === n);
+  if (!x) return '<p class="cs-abs">Pas classé en ' + esc(MOIS_L[m.k % 100 - 1]) + " (pas de relevé ce mois-là).</p>";
+  const P = pourquoiPoints(m, x, quiEcurie());
+  return '<ul class="cs-pq" aria-label="' + esc("Le pourquoi des points de " + n + ", " + moisLong(m.k)) + '">' + P.map(z => '<li><span class="i" aria-hidden="true">' + z.ico + "</span><span>" + esc(z.t) + '</span><b class="' + (z.v < 0 ? "neg" : z.v === 0 ? "z" : "") + '">' + signePts(z.v) + "</b></li>").join("") +
+    '<li class="tot"><span class="i"></span><span>Total ' + esc(deMois(MOIS_L[m.k % 100 - 1])) + "</span><b>" + signePts(x.p) + "</b></li></ul>";
+}
+/** toucher une ligne : elle s'ouvre (les autres se ferment) ; toucher un mois : son pourquoi. On ne touche qu'aux lignes concernées et à la courbe
+ *  (pas de nouveau dessin de la liste ni de la piste : fluide sur Firefox Android avec le processeur ralenti). */
+function etapeCourse() { const y = yCourseGP(saisonCourante()), etapes = etapesGP(y), i = GP_ETAPE !== null && GP_ETAPE < etapes.length ? GP_ETAPE : etapeParDefaut(etapes, y); return { y, etapes, i }; }
+function basculerLigneCourse(n) {
+  const liste = document.querySelector("#v-trophees .cs-liste"); if (!liste) return;
+  const avant = CS_OUVERT, moisAvant = CS_MOIS; CS_OUVERT = CS_OUVERT === n ? "" : n; CS_MOIS = 0;
+  let ouverte = null;
+  liste.querySelectorAll(".cs-l").forEach(li => { const b = li.querySelector("[data-cs]"); if (!b) return; const ouv = b.dataset.cs === CS_OUVERT;
+    if (ouv) ouverte = li; if (li.classList.contains("ouvert") === ouv) return;
+    li.classList.toggle("ouvert", ouv); b.setAttribute("aria-expanded", String(ouv));
+    if (!ouv && b.dataset.cs === avant && moisAvant) { const d = li.querySelector(".cs-det"), { y, etapes, i } = etapeCourse(), X = ctxCourse(y, etapes, i); if (d) d.innerHTML = htmlDetailLigne(y, X.c, avant, X.moisOk, X.B, 0); } });   // refermée : elle revient au dernier mois (en coulisses, cachée)
+  fortCourbe();
+  if (ouverte && ouverte.scrollIntoView) requestAnimationFrame(() => { const r = ouverte.getBoundingClientRect(); if (r.bottom > innerHeight - 70) ouverte.scrollIntoView({ block: "nearest", behavior: ANIM ? "smooth" : "auto" }); });
+}
+function choisirMoisCourse(k) {
+  const li = document.querySelector("#v-trophees .cs-l.ouvert"), b = li && li.querySelector("[data-cs]"), pq = li && li.querySelector(".cs-pq, .cs-abs"); if (!pq) return;
+  const { y, etapes, i } = etapeCourse(), X = ctxCourse(y, etapes, i), m = X.moisOk.find(z => z.k === k); if (!m) return;
+  CS_MOIS = k; li.querySelectorAll("[data-cs-mois]").forEach(z => z.setAttribute("aria-pressed", String(+z.dataset.csMois === k)));
+  pq.outerHTML = htmlPqCourse(m, b.dataset.cs);   // seulement le pourquoi change
+}
+document.addEventListener("click", ev => {
+  const t = ev.target.closest && ev.target.closest("#v-trophees [data-cs], #v-trophees [data-cs-mois]"); if (!t) return;
+  if (t.dataset.csMois) choisirMoisCourse(+t.dataset.csMois); else basculerLigneCourse(t.dataset.cs);
+});
 function htmlGrandPrix(y) {
   if (GP_DEMO && GP_DEMO.fini && !GP_DEMO.lance) GP_DEMO = null;   // v20.52 : une démo finie s'efface au prochain affichage (voitures sur la grille)
   const etapes = etapesGP(y), c = championnat(y);
@@ -559,34 +649,6 @@ function htmlGrandPrix(y) {
   const chips = '<div class="gp-mois">' + (avecCh ? puceCh('data-gpch="1"', enCh) + e27.map((x, j) => x.k ? puceM(x, j, !enCh && j === i) : "").join("")
     : c.chauffe ? etapes.map((x, j) => x.k || etapes.length === 1 ? puceCh('data-gpe="' + j + '"', true) : "").join("")   // décembre : une seule puce, la chauffe (sa grille, puis sa course)
     : etapes.map((x, j) => puceM(x, j, j === i)).join("")) + "</div>";
-  const lignes = ordre.map((n, r) => {
-    const devant = r ? ordre[r - 1] : null, ecart = devant ? et.pts[devant] - et.pts[n] : 0, x = et.m ? et.m.l.find(z => z.nom === n) : null;
-    const ca = et.k ? carteDe(y, n, et.k) : null, idsCa = [basePosee(ca), bonusPosee(ca)].filter(Boolean);   // Théo, 26/11 : carte du mois + carte bonus en plus
-    const res = z => z.invalide ? (z.piege ? " Interdite ce mois-ci (piège " + (et.m && et.m.piege ? et.m.piege.ico + " " + et.m.piege.nom : "du circuit") + ") : sans effet." : z.deja ? " Déjà jouée cette saison : sans effet." : " Pas encore piochée à ce moment-là : sans effet.") : " Résultat : " + (z.gain > 0 ? "+" : "") + z.gain + " pt" + (Math.abs(z.gain) > 1 ? "s" : "") + (z.sab ? " · " + z.cible + " " + z.sab : "") + ".";
-    // lot53 (Conseil, règle « une ligne = 3 zones ») : place · tête + NOM › + 2 pastilles au plus · total ; le calcul du mois ne s'ouvre qu'en touchant la ligne
-    const P = [], I = [], pas = (w, pr, h) => P.push({ w, pr, h });   // P = bonus qui comptent (triés), I = infos sans point (seulement dans le détail)
-    if (ca && !x) { if (ca.cache && !idsCa.length) P.push({ w: 0, pr: 0, h: '<span class="gp-x gp-xc cache" data-bdg="Carte posée face cachée : révélée le 1er du mois.">🂠</span>' }); else idsCa.forEach(id => { const cdef = carteDef(id); P.push({ w: 0, pr: 0, h: '<span class="gp-x gp-xc" data-bdg="' + esc(cdef.ico + " " + cdef.nom + (cdef.bonus ? " (carte bonus, en plus)" : "") + " : " + cdef.def) + '">' + cdef.ico + "</span>" }); }); }
-    if (x) {
-      cartesLigne(x).forEach(z => { const cdef = carteDef(z.id); if (!cdef) return; const g = z.gain, h = '<span class="gp-x gp-xc' + (g < 0 ? " mal" : "") + '" data-bdg="' + esc(cdef.ico + " " + cdef.nom + (cdef.bonus ? " (carte bonus, en plus)" : "") + " : " + cdef.def + res(z)) + '">' + cdef.ico + (g ? (g > 0 ? "+" : "−") + Math.abs(g) : "") + "</span>"; if (g) pas(Math.abs(g), g > 0 ? 2 : 0, h); else I.push(h); });
-      if (x.vainq) pas(x.vainq, 3, '<span class="gp-x or" data-bdg="🪱 Le Chevaucheur des sables : vainqueur du mois, +2.">🪱+2</span>');
-      if (x.piege === "nuit" && x.dernier) pas(2, 3, '<span class="gp-x" data-bdg="🌃 Safety car de nuit : le dernier du mois marque 2 points de place.">🌃+2</span>');
-      if (x.equipe) pas(1, 1, '<span class="gp-x" data-bdg="🤝 Bonus d\'équipe : tout le monde a battu le S&P 500 ce mois-ci, +1.">🤝+1</span>');
-      if (x.serie) pas(1, 1, '<span class="gp-x" data-bdg="🔥 Série : ' + x.serie + ' mois d\'affilée sans finir dernier, +1.">🔥+1</span>');
-      if (x.defi) pas(1, 1, '<span class="gp-x" data-bdg="' + esc((defiDuMois(et.k) || {}).ico + " Défi du mois réussi : " + (defiDuMois(et.k) || {}).txt + ", +1.") + '">🏁+1</span>');
-      if (x.prono) { const h = '<span class="gp-x' + (x.prono.pts < 0 ? " mal" : "") + '" data-bdg="🔮 Pronostic : ' + esc((x.prono.v || "—") + (x.prono.i ? ", S&P " + (x.prono.i === "h" ? "plus de +1 %" : "pas plus de +1 %") : "") + (x.prono.p !== null && x.prono.p !== undefined ? ", pole " + String(x.prono.p).replace(".", ",") + " %" + (x.prono.pole ? " (la plus proche)" : "") : "")) + " → " + (x.prono.pts < 0 ? "−" + -x.prono.pts : "+" + x.prono.pts) + '.">🔮' + (x.prono.pts < 0 ? "−" + -x.prono.pts : "+" + x.prono.pts) + "</span>"; if (x.prono.pts) pas(Math.abs(x.prono.pts), x.prono.pts > 0 ? 1.5 : 0, h); else I.push(h); }
-      if (x.rival) pas(3, 4, '<span class="gp-x or" data-bdg="😈 Rival de la saison : devant ' + esc(x.rival) + ' au championnat en fin de saison, +3.">😈+3</span>');
-      if (x.regul !== undefined) pas(3, 4, '<span class="gp-x or" data-bdg="🛡️ Trophée de la régularité : le moins souvent dernier de la saison, +3 en fin de saison.">🛡️+3</span>');
-      if (x.mult > 1) { const h = '<span class="gp-x or" data-bdg="' + esc((et.m.spec ? et.m.spec.ico + " " + et.m.spec.nom + " : points de place doublés" : "Points doublés") + (x.plancher ? ", 2 au moins." : ".")) + '">×2</span>'; if (x.base || x.plancher) pas(x.base * (x.mult - 1) + (x.plancher || 0), 3, h); else I.push(h); }   // v20.52 : plancher du Côté obscur
-      (x.vise || []).forEach(z => I.push('<span class="gp-x" data-bdg="🎲 Pari de ' + esc(z.par) + " contre " + esc(n) + " : " + (z.gain > 0 ? esc(z.par) + " a fini devant, +2 pour lui." : z.gain < 0 ? esc(n) + " a tenu bon, " + esc(z.par) + " perd 1 point." : "égalité parfaite, 0.") + '">🎲' + (z.gain > 0 ? "" : "✓") + "</span>"));
-      if (x.pioche && x.pioche.length && regleVisible("pioche") && !estChauffe(y)) I.push('<span class="gp-x" data-bdg="🎴 Carte' + (x.pioche.length > 1 ? "s" : "") + " piochée" + (x.pioche.length > 1 ? "s" : "") + " ce mois-ci" + (n === qui ? " : " + esc(x.pioche.map(c => carteDef(c).nom).join(", ")) : "") + '.">🎴</span>');
-    }
-    P.sort((u, v) => v.w - u.w || v.pr - u.pr);
-    const reste = P.length > 2, extra = P.slice(0, 2).map(z => z.h).join("") + (reste ? '<span class="gp-x plus" aria-hidden="true">…</span>' : "");
-    const det = x ? '<div class="gp-det"><small class="gp-dec">' + esc(decompte(x, et.m.spec)) + "</small>" + (P.length > 2 || I.length ? '<span class="gp-det-x">' + P.slice(2).map(z => z.h).join("") + I.join("") + "</span>" : "") + "</div>" : "";
-    const jn = (c.jeu || {})[n], niv = x ? x.niv + (x.monte || 0) : jn && !et.m ? 1 : (jn ? jn.niv : 1), cle = n + "|" + et.k, ouv = x && GP_OUVERTS.has(cle), top = x && x.rg === 1;
-    return '<div class="gp-l' + (n === qui ? " ici" : "") + (x ? " dep" : "") + (ouv ? " ouvert" : "") + '"' + (x ? ' data-gp-det="' + esc(cle) + '" tabindex="0" aria-expanded="' + !!ouv + '" aria-label="' + esc(n + " : " + (x.p > 0 ? "+" : "") + x.p + " pt" + (Math.abs(x.p) > 1 ? "s" : "") + " ce mois-ci" + (top ? ", meilleur du mois" : "") + ". Toucher pour le détail.") + '"' : "") + '><span class="rk">' + (r + 1) + "</span>" + avatar(n) + '<div class="nm"><b><span class="gp-nom" data-gp-fiche="' + esc(n) + '" role="button" tabindex="0" aria-label="' + "Vitrine de " + esc(n) + '">' + nomLivree(n) + '<i class="gp-vers-fiche" aria-hidden="true">›</i></span>' + (typeof plaqueDe === "function" ? plaqueDe(n).replace('class="plaque', 'class="plaque gp-pla') : "") + (regleVisible("niveaux") ? '<span class="gp-niv" data-bdg="Niveau d\'écurie ' + niv + ' : chaque niveau gagné donne une carte bonus.">N' + niv + "</span>" : "") + extra + "</b>" +
-      det + "</div>" + '<span class="pt"><b>' + et.pts[n] + "</b><small" + (top ? ' class="top"' : "") + ">" + (x ? (x.p > 0 ? "+" : "") + x.p : "pts") + "</small></span></div>";
-  }).join("");
   const cal = htmlCalendrierGP(y, kGP);
   const rap = rappelCartes(), versStand = rap ? '<button class="gp-stand" type="button" data-aller-stand>🃏 <span><b>Pose ta carte de ' + esc(moisLong(rap.k).replace(/ \d{4}$/, "")) + "</b> · jusqu'au " + finFenetreCourt(rap.k) + "</span> ›</button>" : "";
   const infoCh = c.chauffe && saisonOuverte() ? '<p class="info gp-depart gp-ch-info">🔥 <b>Tour de chauffe</b> (décembre 2026) : ne compte pas au championnat. Il a seulement servi de grille de départ de janvier : son classement a donné l\'ordre de départ (le 1<sup>er</sup> en pole).</p>' : "";
@@ -597,12 +659,13 @@ function htmlGrandPrix(y) {
   // le détail des points, le calendrier, le petit texte des règles, et la carte postale tout en bas. Plus de schéma « Comment avance la course » ici (les « ? » et la fiche « La course » des règles l'expliquent).
   const annonces = att + versStand;
   // 🧹 Théo, 12/12/2026 : la ligne bleue tient sur une ligne à 390 px (« En direct · déc. 2026 » : le titre de la page dit déjà « La chauffe »)
-  return '<div class="gp-h"><div><span class="s-k">' + (demo ? "🎬 Démo · rien ne compte" : c.chauffe ? (dir ? (dir.dv.fini ? "Tour 1 terminé" : "En direct") : "Tour de chauffe") : et.avenir ? "Manche " + nM + (dir ? (dir.dv.fini ? " · tour 1 fini" : " · en direct") : " · sur la grille") : et.k ? "Manche " + nM : "Départ") + " · " + esc(MOIS[kGP % 100 - 1] + " " + anAff(kGP)) + '</span><h3 class="gp-titre">' + G.drap + " " + esc(G.gp) + '</h3><p class="gp-met">' + [villeGP(G) ? esc(villeGP(G)) : "", spe ? spe.ico + " <b>" + esc(spe.nom) + "</b> : " + esc(spe.txt) : vuesV2(ci) && pgm ? '<span data-bdg="' + esc("Piège du circuit · " + pgm.nom + " : " + pgm.txt) + '">' + pgm.ico + " <b>" + esc(pgm.nom) + "</b></span>" : ""].filter(Boolean).join(" · ") + '</p></div><div class="gp-hb"><button class="btn ghost gp-pause" type="button" id="gp-pause" aria-label="Mettre la course en pause" hidden>⏸\uFE0F Pause</button>' + (demoOk ? '<button class="btn ghost gp-rejouer gp-demo" type="button" id="gp-demo" aria-label="Course de démonstration : une course pour de faux, rien ne compte">🎬 Course de<br>démonstration</button>' : '<button class="btn ghost gp-rejouer" type="button" id="gp-rejouer">' + (rideauGP(y, et) ? "▶ Regarder" : "↻ Revoir") + '</button>') + "</div></div>" +
+  return '<div class="gp-h"><div><span class="s-k">' + (demo ? "🎬 Démo · rien ne compte" : c.chauffe ? (dir ? (dir.dv.fini ? "Tour 1 terminé" : "En direct") : "Tour de chauffe") : et.avenir ? "Manche " + nM + (dir ? (dir.dv.fini ? " · tour 1 fini" : " · en direct") : " · sur la grille") : et.k ? "Manche " + nM : "Départ") + " · " + esc(MOIS[kGP % 100 - 1] + " " + anAff(kGP)) + '</span><h3 class="gp-titre">' + G.drap + " " + esc(G.gp) + '</h3><p class="gp-met">' + [villeGP(G) && !spe && !pgm ? esc(villeGP(G)) : "", spe ? spe.ico + " <b>" + esc(spe.nom) + "</b> : " + esc(regleCourte(spe)) : vuesV2(ci) && pgm ? '<span data-bdg="' + esc("Piège du circuit · " + pgm.nom + " : " + pgm.txt) + '">' + pgm.ico + " <b>" + esc(pgm.nom) + "</b></span>" : ""].filter(Boolean).join(" · ") + '</p></div><div class="gp-hb"><button class="btn ghost gp-pause" type="button" id="gp-pause" aria-label="Mettre la course en pause" hidden>⏸\uFE0F Pause</button>' + (demoOk ? '<button class="btn ghost gp-rejouer gp-demo" type="button" id="gp-demo" aria-label="Course de démonstration : une course pour de faux, rien ne compte">🎬 Course de<br>démonstration</button>' : '<button class="btn ghost gp-rejouer" type="button" id="gp-rejouer">' + (rideauGP(y, et) ? "▶ Regarder" : "↻ Revoir") + '</button>') + "</div></div>" +
     piste + (v2 ? '<div class="gp-vues2">' + selVuesGP(vue, "") + menuV2 + '<button class="gp-plein-gros" type="button" id="gp-plein-gros"><span aria-hidden="true">⛶</span> Plein écran</button></div>' : "") + chips +
-    '<div class="gp-lh"><b>Classement</b>' + (D.personnes.some(p => p.nom === moiPilote()) ? '<button class="vers-fiches" type="button" data-gp-fiche="' + esc(moiPilote()) + '" aria-label="Ma vitrine (puis celles des autres pilotes)">🏆 Vitrines</button>' : "") + "</div>" + aideVitrines() +   // Théo, 26/11 : le raccourci vers les vitrines
-    (APERCU_RIDEAU && APERCU_RIDEAU.leve ? htmlListeApercu() + annonces : rideauGP(y, et) ? htmlRideau(APERCU_RIDEAU ? APERCU_RIDEAU.k : kGP) + annonces :   // v21.44 : la course avant le résultat
-      '<div class="gp-liste' + (RIDEAU_LEVE && RIDEAU_LEVE === et.k ? " leve" : "") + '">' + lignes + "</div>" + htmlDetailPoints(y, annonces)) + cal +
-    '<p class="info">Chaque mois, une manche sur un nouveau circuit : départ dans l\'ordre du championnat, et le meilleur du mois boucle le tour.' + " Touche un nom pour ouvrir sa vitrine, une icône pour le détail, une voiture pour la suivre." + (c.chauffe ? " 🔥 La chauffe ne compte pas au championnat : elle donne seulement la grille de départ de janvier." : "") + ' <a href="#" class="lien-regles" data-regles="gp">Règles</a></p>' +
+    // ★ (Théo, 15/12/2026) : 🏆 le classement compact (le détail des points dans la ligne touchée), 📈 la courbe, puis 📊 Mois par mois et 📅 Calendrier repliés.
+    // Retirés : « Touche un pilote pour voir sa vitrine », le paragraphe de règles du bas (tout est dans 📖 Règles), le barème et le tableau des bonus de tout le monde.
+    '<section class="cs-bloc cs-bloc-cl"><div class="gp-lh cs-bh"><b>🏆 Le classement</b>' + (D.personnes.some(p => p.nom === moiPilote()) ? '<button class="vers-fiches" type="button" data-gp-fiche="' + esc(moiPilote()) + '" aria-label="Ma vitrine (puis celles des autres pilotes)">🏆 Vitrines</button>' : "") + "</div>" +
+    (APERCU_RIDEAU && APERCU_RIDEAU.leve ? htmlListeApercu() + "</section>" + annonces : rideauGP(y, et) ? htmlRideau(APERCU_RIDEAU ? APERCU_RIDEAU.k : kGP) + "</section>" + annonces :   // v21.44 : la course avant le résultat
+      '<div class="cs-corps">' + htmlClassementCourse(y, etapes, i, ordre) + "</div></section>" + htmlDetailPoints(y, annonces)) + cal +
     (et.m ? '<button class="btn ghost gp-carte" type="button" id="gp-carte">📸 Carte postale · ' + esc(moisLong(et.k)) + "</button>" : "") +
     (!demo && typeof htmlBandeauCartePostale === "function" ? htmlBandeauCartePostale(kGP) : "");   // 📸 (Théo, 10/12/2026) la photo gagnante du concours du mois : un petit bandeau tout en bas (js/photo.js)
 }
@@ -622,7 +685,7 @@ function htmlCalendrierGP(y, kIci) {
       "<span><b>" + g.drap + " " + esc(g.ville) + (spe && spe.ico !== g.drap ? " " + spe.ico : "") + "</b><small>" + esc(g.gp) + (spe ? " · " + esc(spe.nom) : pg ? " · " + pg.ico + " " + esc(pg.nom) : "") + "</small></span>" +
       '<span class="ap"></span></div>';
   }).join("");
-  return '<details class="gp-calend" id="gp-calend"' + (ETAT.calOuvert === "1" ? " open" : "") + '><summary>📅 ' + (ch ? "Le circuit du tour de chauffe" : "Calendrier de la saison") + " <small>" + (ch ? "1 Grand Prix" : "12 circuits, un par mois") + "</small></summary>" + lignes + "</details>";
+  return '<details class="gp-calend" id="gp-calend"' + (ETAT.calOuvert === "1" ? " open" : "") + '><summary>📅 ' + (ch ? "Le circuit du tour de chauffe" : "Calendrier") + " <small>" + (ch ? "1 Grand Prix" : "12 circuits, un par mois") + "</small></summary>" + lignes + "</details>";
 }
 /* ---------- Mes cartes ---------- */
 let CARTE_CHOIX = null;
@@ -1868,10 +1931,6 @@ function scenarioCourse(mc) {
   return { scen, gains: G, noms, wTour2: wDe(1), wLigne: wDe(TOURS_GP) };
 }
 function clampN(v, a, b) { return v < a ? a : v > b ? b : v; }
-/** lot53 · toucher une ligne du mois déplie / replie le calcul (le nom › ouvre la fiche, une pastille explique son bonus) */
-function basculerLigneGP(l) { const k = l.dataset.gpDet, o = !l.classList.contains("ouvert"); l.classList.toggle("ouvert", o); l.setAttribute("aria-expanded", String(o)); if (o) GP_OUVERTS.add(k); else GP_OUVERTS.delete(k); }
-document.addEventListener("click", ev => { const l = ev.target.closest && ev.target.closest(".gp-l[data-gp-det]"); if (!l || ev.target.closest("[data-bdg], [data-gp-fiche], a, button")) return; basculerLigneGP(l); });
-document.addEventListener("keydown", ev => { if (ev.key !== "Enter" && ev.key !== " ") return; const l = ev.target.classList && ev.target.classList.contains("gp-l") && ev.target.dataset.gpDet ? ev.target : null; if (!l) return; ev.preventDefault(); basculerLigneGP(l); });
 /* ---------- V16.18 · Le décompte des points d'un pilote : « 4 place + 1 🎯 + 2 🎲 = 7 » ---------- */
 function decompte(x, spec) {
   const l = [(x.plancher ? x.base + "×2 → " + (x.base * x.mult + x.plancher) : x.mult > 1 ? x.base + "×2" : String(x.base)) + " de place"], add = (v, t) => { if (v) l.push((v > 0 ? "+ " : "− ") + Math.abs(v) + " " + t); };

@@ -220,9 +220,12 @@ function vsCrMoteur_() {
   }
   const P = lirePartition(PARTITION);
   const SURCHARGE = 14;   // à chaque tour de la surcharge : 14 % de vitesse en plus, annonces plus courtes, rayons plus larges et passages plus étroits (5 px) : même le meilleur finit par tomber
+  /** 15/12/2026 (Théo : « corrige 2027 », règles 2) : après 3 minutes, la surcharge monte 1,5 fois plus vite (21 % par tour au lieu de 14) : le meilleur
+   *  tombe vers 5 min (avant 6 min 50) ; un bon joueur (≈ 2 min) ne voit rien changer. Règles 1 (l'ancienne appli, rejouée par le serveur) : inchangé. */
+  const T_VITE = 180 * 60, SURCHARGE_VITE = 21;
 
-  function nouvelle() {
-    const S = { t: 0, x: X0, y: Y0, tx: X0, ty: Y0, vies: VIES, pts: 0, fin: false, inv: 0, ip: 0, tour: 0, base: 0, phase: 0, acc: 100,
+  function nouvelle(v) {
+    const S = { v: v === 1 ? 1 : 2, t: 0, x: X0, y: Y0, tx: X0, ty: Y0, vies: VIES, pts: 0, fin: false, inv: 0, ip: 0, tour: 0, base: 0, phase: 0, acc: 100,
       b: [], p: [], bo: [], la: [], mi: [], ch: [], tu: SOURCES.map((s, i) => ({ x: s[0] * F, y: s[1] * F, hp: i < 4 ? 14 : 0, max: i < 4 ? 14 : 0, niv: 0, mort: -1, fixe: i === 4 })),
       tourelles: 0, mines: 0, chasseurs: 0, frole: 0, touche: 0, coque: 0, ev: [], leger: false, rj: RJ, nid: 0 };
     return S;
@@ -266,7 +269,7 @@ function vsCrMoteur_() {
   /** le prochain événement de la partition, puis la surcharge : le bloc « boucle » rejoué sans fin, SURCHARGE % plus vite à chaque tour */
   const DEBUT_BOUCLE = Math.max(0, P.L.findIndex(x => x.t >= P.boucle)), LG_BOUCLE = Math.max(60, P.fin - P.boucle);
   function partition(S) {
-    if (S.t >= S.base + (S.tour ? LG_BOUCLE : P.fin)) { S.base = S.tour ? S.base + LG_BOUCLE : P.fin; S.tour++; S.acc = 100 + SURCHARGE * S.tour; S.ip = DEBUT_BOUCLE; S.ev.push('surcharge'); }
+    if (S.t >= S.base + (S.tour ? LG_BOUCLE : P.fin)) { S.base = S.tour ? S.base + LG_BOUCLE : P.fin; S.tour++; S.acc = S.v === 1 ? 100 + SURCHARGE * S.tour : S.acc + (S.t >= T_VITE ? SURCHARGE_VITE : SURCHARGE); S.ip = DEBUT_BOUCLE; S.ev.push('surcharge'); }
     while (S.ip < P.L.length) { const e = P.L[S.ip], t = S.tour ? S.base + e.t - P.boucle : e.t; if (t > S.t) return; evenement(S, e); S.ip++; }
   }
   function toucher(S, cause) {
@@ -344,10 +347,10 @@ function vsCrMoteur_() {
   function lireGestes(code) { const L = lire(code); if (!L || !L.length || L.length % 3 || L.length > 90000) return null; const R = []; let px = 180, py = 560;
     for (let j = 0; j < L.length; j += 3) { px += dz(L[j + 1]); py += dz(L[j + 2]); if (L[j] < 1 || px < -50 || px > 410 || py < -50 || py > 700) return null; R.push([L[j], px, py]); } return R; }
   /** une partie rejouée depuis ses gestes → { pts, … } ou null si elle est illisible ou continue après sa fin */
-  function rejouer(code, maxPas) {
+  function rejouer(code, maxPas, v) {
     const R = lireGestes(code); if (!R) return null;
     let tot = 0; for (const r of R) tot += r[0]; if (tot < 1 || tot > maxPas) return null;
-    const S = nouvelle();
+    const S = nouvelle(v);
     for (const r of R) for (let q = 0; q < r[0]; q++) { if (S.fin) return null; pas(S, r[1], r[2]); S.ev.length = 0; }
     return bilan(S);
   }
@@ -732,7 +735,7 @@ function vsCrMoteur_() {
     const d = S.depart ? await S.depart : null;
     if (!d || !d.ok) { dire("⚠️ " + (d && d.message ? d.message + " Elle ne compte pas." : "Le départ de cette partie n'a pas été noté (pas de réseau) : elle ne compte pas. Rejoue avec du réseau.")); return; }
     let r = null;
-    try { r = typeof posterAdmin === "function" ? await posterAdmin({ action: "croiseur", op: "partie", points: S.pts, mois: S.mois || MOIS_K, jeton: d.jeton, gestes, app: typeof appareilJeu === "function" ? appareilJeu() : "" }, 25000) : null; } catch (e) { r = null; }
+    try { r = typeof posterAdmin === "function" ? await posterAdmin({ action: "croiseur", op: "partie", points: S.pts, mois: S.mois || MOIS_K, jeton: d.jeton, gestes, regles: 2, app: typeof appareilJeu === "function" ? appareilJeu() : "" }, 25000) : null; } catch (e) { r = null; }
     if (r && r.ok) {
       dire("✅ " + (r.message || "Partie enregistrée.") + (typeof r.total === "number" && Array.isArray(r.paliers) ? " · coque : " + mille(r.total) + " / " + mille(r.paliers[r.paliers.length - 1]) : "") + (r.manque ? " · " + r.manque : "") + (r.mesEssais > 0 ? " · ✋ " + (typeof texteEssais === "function" ? texteEssais(r.mesEssais) : r.mesEssais + " essais") + " ce mois-ci" : ""));
       try { if (typeof chargerMJ === "function") chargerMJ(true); } catch (x) { /* plus tard */ } }

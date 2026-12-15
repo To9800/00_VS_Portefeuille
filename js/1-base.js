@@ -63,7 +63,7 @@ const stock = {
 const $ = s => document.querySelector(s);
 const reduit = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 let D = null, SOURCE = "";   // "" = rien de chargé, "api" ou "cache" (audit E3 : plus de mode démo)
-const ETAT = Object.assign({ env: 0, per: "ytd", i1: 0, i2: 1, moi: "Théo", fiche: null, bandeau: "fige", discret: "non", ouverture: "dernier" }, (() => { try { return JSON.parse(stock.get(CLES.etat) || "{}"); } catch (e) { return {}; } })());
+const ETAT = Object.assign({ env: 0, per: "", i1: 0, i2: 1, moi: "Théo", fiche: null, bandeau: "fige", discret: "non", ouverture: "dernier" }, (() => { try { return JSON.parse(stock.get(CLES.etat) || "{}"); } catch (e) { return {}; } })());
 if (!(ETAT.env >= 0 && ETAT.env <= 2)) ETAT.env = 0;   // v17.29 : CTO et crypto ne sont plus dans le Versus
 ETAT.gp2d = "1";   // Théo, 25/11 : la course s'ouvre toujours sur la 🗺️ Carte 2D ; le choix 3D n'est gardé que pendant la visite de l'appli
 function garder() { stock.set(CLES.etat, JSON.stringify(ETAT)); }
@@ -129,10 +129,17 @@ function couleur(nom) { const i = D.personnes.findIndex(p => p.nom === nom); ret
 function css(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
 function couleurReelle(c) { const m = /var\((--[\w-]+)\)/.exec(c); return m ? css(m[1]) : c; }
 
-const PERIODES = [["mois", "Mois en cours (dernier relevé)"], ["6m", "6 derniers mois"], ["ytd", "Depuis le 1er janvier (YTD, year to date) : à partir de 2027, c'est le championnat"], ["12m", "12 derniers mois"], ["tout", "Depuis le début"]];   // v17.94 (Théo) : mêmes périodes que Moi (1 M · 6 M · Janv. · 1 an · Tout) ; « 3 m » et « Championnat » retirés
+/* Périodes du Classement et de Mois (Théo, 15/12/2026) : « 1 M » retiré (un seul mois, c'est déjà le Podium), « 3 M » remis, et « 2027+ » = depuis janvier 2027, pour toujours
+   (tout le monde au même point de départ). Décembre 2026 : 3 M · 6 M · YTD · 1 an · Tout ; en 2027 : 3 M · 6 M · 1 an · 2027+ · Tout (YTD = 2027+ cette année-là : caché) ;
+   dès 2028 : 3 M · 6 M · YTD · 1 an · 2027+ · Tout. Par défaut (et chaque 1er janvier) : « 2027+ » dès 2027, « YTD » avant. Rien de 2027 ne s'affiche avant sa date. */
+const PERIODES_TOUTES = [["3m", "3 derniers mois"], ["6m", "6 derniers mois"], ["ytd", "Depuis le 1er janvier (YTD, year to date)"], ["12m", "12 derniers mois"], ["d27", "Depuis janvier 2027 : tout le monde au même point de départ"], ["tout", "Depuis le début"]];
+function anPeriodes() { try { return typeof aujNum === "function" ? Math.floor(aujNum() / 10000) : new Date().getFullYear(); } catch (e) { return new Date().getFullYear(); } }
+function periodes() { const y = anPeriodes(); return PERIODES_TOUTES.filter(([k]) => k === "d27" ? y >= 2027 : k === "ytd" ? y !== 2027 : true); }
+function periodeParDefaut() { return anPeriodes() >= 2027 ? "d27" : "ytd"; }
+const PERIODES = periodes();   // (ancien nom, gardé pour ce qui le lit encore au démarrage)
 delete ETAT.ptsOuvert; delete ETAT.calOuvert;   // v17.58 (Théo) : à chaque ouverture de l'appli, les rubriques dépliables reviennent repliées (l'ouverture ne vaut que pendant la visite)
-if (!PERIODES.some(([k]) => k === ETAT.per)) ETAT.per = "ytd";
-if (ETAT.perAn !== new Date().getFullYear()) { if (ETAT.perAn) ETAT.per = "ytd"; ETAT.perAn = new Date().getFullYear(); garder(); }   // v17.57 (Théo) : chaque 1er janvier, la période revient sur « Année » (= début du championnat) ; ensuite le choix reste mémorisé   // lot47 : filtres mémorisés sur l'appareil (versus.etat) ; un choix disparu revient au défaut
+if (!periodes().some(([k]) => k === ETAT.per)) ETAT.per = periodeParDefaut();
+if (ETAT.perAn !== new Date().getFullYear()) { if (ETAT.perAn) ETAT.per = periodeParDefaut(); ETAT.perAn = new Date().getFullYear(); garder(); }   // v17.57 (Théo) : chaque 1er janvier, la période revient au défaut ; ensuite le choix reste mémorisé
 
 const F0_2 = nf(0, 2);
 function axeEur(t) { return ETAT.discret === "oui" ? "" : Math.abs(t) >= 1000 ? (t < 0 ? "−" : "") + F0_2.format(Math.abs(t) / 1000) + "k" : F0.format(t); }   // v16.83 : « 22,5k », plus « 23k »
@@ -556,7 +563,7 @@ function rendreTicker() {
 function i2Actif() { return ok(ETAT.i2c) && ETAT.i2c >= 0 && ETAT.i2c !== ETAT.i1 && ETAT.i2c < D.marche.indices.length ? ETAT.i2c : -1; }
 /* lot47 (Théo, 20/11) · filtres compacts : enveloppe et période en petites pastilles (un toucher), indices en petites listes (trop de choix) ;
    ils prennent le moins de place possible pour laisser la place au classement, aux graphiques et aux images. Mêmes réglages qu'avant (ETAT.env/per/i1/i2c). */
-const PER_COURT = { mois: "1 M", "6m": "6 M", ytd: "YTD", "12m": "1 an", tout: "Tout" };
+const PER_COURT = { "3m": "3 M", "6m": "6 M", ytd: "YTD", "12m": "1 an", d27: "2027+", tout: "Tout" };
 const ENV_COURT = ["Tout", "PEA", "AV"];
 function filtres(avecIndices, avecPeriode = true, avecSecond = true) {
   const opt = (v, l, cur) => '<option value="' + v + '"' + (String(v) === String(cur) ? " selected" : "") + ">" + esc(l) + "</option>";
@@ -564,7 +571,7 @@ function filtres(avecIndices, avecPeriode = true, avecSecond = true) {
   const env = '<div class="f-seg f-env" role="group" aria-label="Enveloppe">' + ENVELOPPES.slice(0, 3).map((e, i) => pastille("data-f-env", i, ENV_COURT[i], i ? e : "Portefeuille (PEA + assurance-vie)", ETAT.env)).join("") + "</div>";   /* v17.29 : le Versus ne compte que PEA + assurance-vie */
   const idx = avecIndices ? '<label class="f-mini"><span class="sr">Indice</span><select id="f-i1" aria-label="Indice">' + D.marche.indices.map((n, i) => opt(i, n, ETAT.i1)).join("") + "</select></label>" : "";
   const idx2 = avecIndices && avecSecond ? '<label class="f-mini f-i2"><span class="sr">2e indice</span><select id="f-i2c" aria-label="2e indice">' + opt(-1, "+ 2e indice", i2Actif()) + D.marche.indices.map((n, i) => i === ETAT.i1 ? "" : opt(i, "+ " + n, i2Actif())).join("") + "</select></label>" : "";
-  const per = avecPeriode ? '<div class="f-seg f-per" role="group" aria-label="Période">' + PERIODES.map(([k, l]) => pastille("data-f-per", k, PER_COURT[k] || l, l, ETAT.per)).join("") + "</div>" : "";
+  const per = avecPeriode ? '<div class="f-seg f-per" role="group" aria-label="Période">' + periodes().map(([k, l]) => pastille("data-f-per", k, PER_COURT[k] || l, l, ETAT.per)).join("") + "</div>" : "";
   return '<div class="filtres-c"><div class="f-l1">' + env + (idx || idx2 ? '<div class="f-idx">' + idx + idx2 + "</div>" : "") + "</div>" + per + "</div>";
 }
 function brancherFiltres(vue) {

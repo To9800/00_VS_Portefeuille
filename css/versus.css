@@ -2040,6 +2040,7 @@ details.ex-bloc > summary .ex-niv small::after { content: " ▾"; } details.ex-b
 .tc-aide, .tc-voir { margin-top: 5px; padding: 5px 10px; border-radius: 999px; border: 1px solid currentColor; background: transparent; color: inherit; font: 700 11.5px/1.1 var(--f-text); cursor: pointer; opacity: .9; }
 .tc-b .rg-corps { padding: 12px 16px 18px; } .tc-b .tc-cl { margin: 0 0 10px; } .tc-b .tc-l li { font-size: 14px; padding: 6px 8px; } .tc-b .tc-t { font-size: 15px; margin-bottom: 6px; } .tc-b .tc-etat { font-size: 12.5px; }
 .tc-b .btn.tc-aide { opacity: 1; }
+.tc-b .tc-noel { margin: 0 0 10px; font-size: 12.5px; line-height: 1.4; color: var(--ink-2); }   /* 🎁 la plaque Chercheur de Noël, dans la fenêtre du classement de la fouille de décembre 2026 (15/12/2026) */
 .gp-tresor-appel .tc-mini { color: #FFE08A; opacity: 1; }
 .tv-fige { font-weight: 800; color: #F7CF55; }
 /* v20.84 · la règle du trésor en images : 4 étapes, gains, quand, coincé */
@@ -4679,6 +4680,12 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .jxf-b { flex: none; min-height: 44px; padding: 8px 12px; white-space: nowrap; }
 .jxf-mois { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; } .jxf-mois::-webkit-scrollbar { display: none; } .jxf-mois .chip { flex: none; }
 .jx-semsim .sem-jouer { flex: none; }
+/* ⏱️ (Théo, 15/12/2026, A_FAIRE 24) 2027 : la tuile « ✅ Effectuée » de la fouille est un bouton qui ouvre le classement du trésor */
+button.jxf-cl { width: 100%; min-height: 44px; font: inherit; color: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button.jxf-cl .jxf-d u { text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+button.jxf-cl:focus-visible { outline: 2px solid #E8791E; outline-offset: 2px; }
+.jxf-fl { flex: none; font: 700 22px/1 var(--f-text); color: var(--ink-2); }
+.jxs-tc { list-style: none; } .jxs-tc .jxc-plus { margin: 0; }
 .jxf-ouvert .jxf-b.btn { min-height: 0; padding: 9px 12px; border-radius: 11px; font: 700 14px/1 var(--f-text); background: linear-gradient(180deg, #F08A24, #B5520C); color: #fff; border: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 2px 0 #7A3407; }
 /* 🌀 (09/12/2026) la porte d'entrée de « La guerre des Failles » dans 🎮 Jeux › Jouer (js/34-failles-entree.js ; décembre 2027, si FA_JOUEURS) */
 .jxf.fpe { border-color: color-mix(in srgb, #B57BFF 60%, var(--rule)); background: radial-gradient(130% 90% at 50% 0%, color-mix(in srgb, #8A3DFF 18%, var(--panel)), color-mix(in srgb, #2FD3FF 6%, var(--panel))); }
@@ -4819,7 +4826,10 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .jxc-det p { margin: 0; } .jxc-det b { color: var(--ink); }
 .jxc-note { margin: 0; font-size: 12px; color: var(--ink-3); line-height: 1.35; }
 .jxc-vert { color: var(--up); }
-.jxc-g .jx-leg { gap: 6px; }
+.jxc-g .jx-leg { gap: 2px 12px; margin-top: 6px; min-height: 0; font-size: 12px; }   /* Théo, 15/12/2026 : légende compacte, 1 ou 2 lignes, pas cliquable */
+.jxc-g .jx-leg li { display: inline-flex; align-items: center; gap: 4px; }
+.jxc-g .jx-leg i { display: inline-block; width: 10px; height: 4px; border-radius: 2px; }
+.jxc-gb { margin: 6px 2px 0; font-size: 12.5px; line-height: 1.35; color: var(--ink-2); } .jxc-gb b { color: var(--ink); }
 .jxc-g .jx-leg li { display: block; }
 .jxc-fx { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--rule); background: var(--panel-2); border-radius: 999px; padding: 4px 10px 4px 8px; min-height: 32px; font: inherit; color: inherit; cursor: pointer; }
 .jxc-fx[aria-pressed="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 18%, var(--panel)); }
@@ -5848,6 +5858,44 @@ html.ordi :is(.ver-hud, .ver-barres, .hib-hud, .cq-hud, .fu-hud, .cho-hud, .cf-h
 /* relecture moi-utilisateur (15/12/2026) : la légende de la volatilité, visible sous le Portefeuille ; la sous-ligne du fonds euros en bloc */
 .moi .m-envs .nv-vo-leg { margin: 0; padding: 6px 12px 0 15px; background: var(--panel-2); font: 500 11.5px/1.35 var(--f-text); color: var(--ink-2); }
 .moi .av-rdv small.bl { display: block; } .moi .av-rdv small.bl::before { content: none; }
+
+/* ============ 🏆 LE CLASSEMENT EN DIRECT DE CHAQUE JEU DE 2027 (Théo, 15/12/2026, A_FAIRE 25 ; js/39-par-jeu.js) ============ */
+/* ① sous chaque carte ouverte de 🎮 Jouer : « Toi : 2e · 3 pts pour l'instant » + « 🏆 classement » */
+.pjx-b { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; margin-top: 2px; }
+.sem-bloc > .pjx-b, .mj-carte > .pjx-b { margin: 8px 12px 10px; }
+.pjx-moi { flex: 1; min-width: 0; font: 700 13px/1.3 var(--f-text); color: #F2C94C; overflow-wrap: anywhere; }
+:root[data-theme="light"] :is(.pjx-moi, .pjx-t td:last-child) { color: #9A6512; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) :is(.pjx-moi, .pjx-t td:last-child) { color: #9A6512; } }
+.pjx-go { flex: none; min-height: 36px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--rule-2); background: var(--panel-2); color: var(--ink); font: 700 12.5px/1 var(--f-text); cursor: pointer; white-space: nowrap; }
+.pjx-go:focus-visible, .pjx-th:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* ② la fenêtre commune */
+.pjx-ov .rg-corps { padding: 10px 14px 18px; }
+.pjx-sous { margin: 0 0 8px; font-size: 12.5px; color: var(--ink-2); line-height: 1.35; }
+.pjx-toi { margin: 0 0 8px; padding: 8px 10px; border-radius: 10px; font-size: 13.5px; line-height: 1.35; background: color-mix(in srgb, var(--accent) 14%, var(--panel-2)); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--rule)); }
+.pjx-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.pjx-l li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto 52px; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--panel-2) 90%, transparent); font-size: 14px; }
+.pjx-l li.moi { background: rgba(247,207,85,.22); box-shadow: inset 0 0 0 1.5px rgba(247,207,85,.7); }
+.pjx-l li.absent { opacity: .7; }
+.pjx-rg { font-size: 18px; text-align: center; line-height: 1; } .pjx-rg.n { justify-self: center; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 700 12px/1 var(--f-text); background: var(--panel); border: 1px solid var(--rule-2); }
+.pjx-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pjx-nm small { font-weight: 500; color: var(--ink-2); }
+.pjx-sc { font-size: 12.5px; color: var(--ink-2); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; }
+.pjx-pt { text-align: center; font: 800 13px/1 var(--f-text); padding: 5px 0; border-radius: 8px; background: var(--panel); border: 1px solid var(--rule-2); white-space: nowrap; } .pjx-pt.z { font-weight: 500; color: var(--ink-2); }
+.pjx-note { margin: 8px 0 0; font-size: 11.5px; line-height: 1.4; color: var(--ink-2); }
+.pjx-att { margin: 6px 0; color: var(--ink-2); }
+.pjx-jouer { display: block; width: 100%; margin-top: 10px; min-height: 44px; }
+/* ③ le tableau du mois (🏆 Classement) */
+.pjx-tw { overflow-x: auto; margin: 0 -2px; }
+.pjx-t { width: 100%; border-collapse: separate; border-spacing: 0 4px; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.pjx-t th { font-weight: 500; font-size: 11px; color: var(--ink-2); padding: 0 1px 2px; text-align: center; }
+.pjx-t th.pjx-tn { text-align: left; } .pjx-t th.pjx-tt { text-align: center; }
+.pjx-th { min-width: 34px; min-height: 34px; padding: 2px 3px; border-radius: 8px; border: 1px dashed var(--rule-2); background: none; font-size: 17px; line-height: 1; cursor: pointer; }
+.pjx-t td { padding: 8px 2px; text-align: center; background: color-mix(in srgb, var(--panel-2) 90%, transparent); }
+.pjx-t td:first-child { border-radius: 10px 0 0 10px; text-align: left; padding-left: 8px; white-space: nowrap; max-width: 30vw; overflow: hidden; text-overflow: ellipsis; }
+.pjx-t td:last-child { border-radius: 0 10px 10px 0; font-weight: 800; color: #F2C94C; }
+.pjx-t td.z { color: color-mix(in srgb, var(--ink-2) 60%, transparent); }
+.pjx-t tr.moi td { background: rgba(247,207,85,.22); }
+.pjx-tm { display: inline-block; min-width: 18px; text-align: center; }
+.pjx-leg { margin: 4px 0 0; font-size: 11.5px; line-height: 1.4; color: var(--ink-2); }
 /* =====================================================   ★ 🏁 Bourse › Course (maquette validée par Théo, 15/12/2026) : classement compact, détail des points dans la ligne touchée,
    courbe avec le prénom au bout, 📊 Mois par mois et 📅 Calendrier repliés. Pas de barre de couleur sous les lignes (Théo).
    ============================================================ */
@@ -5923,7 +5971,6 @@ button.cs-lg:focus-visible { outline: 2px solid var(--accent); outline-offset: -
 @media (prefers-reduced-motion: reduce) { .cs-chev { transition: none; } }
 /* ★ version ordinateur : le classement (dans son bloc) et tout ce qui suit passent dans la colonne de droite, comme avant */
 html.ordi #v-trophees .s-corps > :is(.cs-bloc-cl, .cs-bloc-cl ~ *) { grid-column: 2; --ordi-d: 1; }
-=======
 /* 🆕 15/12/2026 · la bannière « Ça s'ouvre aujourd'hui » (js/38-ouvre-auj.js) : petite, en haut, ne bloque rien (même forme que .titres-bd) */
 .ouvre-bd { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin: 6px 0 2px; padding: 6px 8px 6px 10px; border-radius: 12px; background: var(--panel-2); color: var(--ink); border: 1px solid var(--rule); border-left: 3px solid var(--accent, var(--gold)); }
 .ouvre-bd .ob-ap { flex-basis: 100%; font-size: 11px; color: var(--ink-3); }
@@ -5933,3 +5980,17 @@ html.ordi #v-trophees .s-corps > :is(.cs-bloc-cl, .cs-bloc-cl ~ *) { grid-column
 .ouvre-bd .ob-fl { flex: none; font-size: 20px; line-height: 1; color: var(--ink-3); }
 .ouvre-bd .ob-x { flex: none; border: 0; background: rgba(127,127,127,.18); color: inherit; width: 28px; height: 28px; border-radius: 50%; font-size: 13px; line-height: 28px; padding: 0; cursor: pointer; }
 @media (prefers-reduced-motion: no-preference) { .ouvre-bd { animation: tbVient .35s ease-out both; } }
+
+/* 🐞 v23.75 (Théo, 15/12/2026, capture de la pile de cadeaux : « très chiant… mets-le en haut, ça évite qu'on clique dessus quand on finit un jeu ») :
+   le lien « Un souci pendant la partie ? » quitte le dessous du bouton Rejouer et se pose en petite pastille en haut à gauche de l'écran
+   (la croix ✕ des fenêtres est à droite), pour tous les jeux de Noël et de 2027 */
+.sig-lien, .avj-voile .sig-lien, .sig-merci, .avj-voile .sig-merci,
+[class] .sig-lien.sig-lien, [class] .sig-merci.sig-merci { position: fixed; top: calc(10px + env(safe-area-inset-top)); left: 10px; z-index: 8500; margin: 0; max-width: calc(100vw - 90px);
+  min-height: 32px; padding: 6px 11px; border-radius: 999px; background: rgba(10,14,30,.72); color: #e8ecf5; opacity: 1; border: 1px solid rgba(255,255,255,.22);
+  font: 500 12px/1.2 var(--f-text); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 2px 10px rgba(0,0,0,.25); display: inline-flex; align-items: center; }
+/* … sauf dans la boîte de fin des grands jeux 2027 (le haut de l'écran y est pris par le score et la croix) : un petit 🐞 rond dans le coin haut gauche de la boîte, loin de « Rejouer » */
+:where(.ver-carte, .hib-msg, .cq-msg, .an-msg, .mt-msg, .cr-msg, .cf-msg, .fu-msg, .cho-msg, .tr-msg, .grp-msg) { position: relative; }
+:is(.ver-carte, .hib-msg, .cq-msg, .an-msg, .mt-msg, .cr-msg, .cf-msg, .fu-msg, .cho-msg, .tr-msg, .grp-msg) .sig-lien.sig-lien { position: absolute; top: 8px; left: 8px; width: 34px; min-height: 34px; height: 34px; padding: 0; justify-content: center;
+  font-size: 0; color: transparent; border-radius: 50%; }
+:is(.ver-carte, .hib-msg, .cq-msg, .an-msg, .mt-msg, .cr-msg, .cf-msg, .fu-msg, .cho-msg, .tr-msg, .grp-msg) .sig-lien.sig-lien::before { content: "🐞"; font-size: 16px; color: #fff; }
+:is(.ver-carte, .hib-msg, .cq-msg, .an-msg, .mt-msg, .cr-msg, .cf-msg, .fu-msg, .cho-msg, .tr-msg, .grp-msg) .sig-merci.sig-merci { position: absolute; top: 8px; left: 8px; }

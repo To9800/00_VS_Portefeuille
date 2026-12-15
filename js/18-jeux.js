@@ -174,10 +174,14 @@ function jxHtmlFouille(F, j) {
   if (avenir) return '<section class="jxf jxf-avenir" aria-label="' + esc(nom + " : ouvre le " + jxJ(F.debut, true)) + '">' +
     '<div class="jxf-l"><span class="jxf-v" aria-hidden="true"><i>🗝️</i><span class="jxf-c">🔒 ouvre le ' + jd + '</span></span><span class="jxf-t"><b><span aria-hidden="true">🗝️</span> ' + esc(nom) + "</b><small>" + esc(jours) +
     '</small><small class="jxf-d">🔒 ouvre le ' + esc(jxJ(F.debut, true)) + ", 0 h · l'énigme arrive ce jour-là</small></span></div></section>";
-  let det = "🗝️ Ouverte : l'énigme t'attend sur la piste";
-  try { if (!simulation() && TRESORS && Array.isArray(TRESORS.l)) { const t = TRESORS.l.find(x => Number(x.saison) * 100 + Number(x.mois) === F.mois); if (t && (TRESORS.trouves || []).includes(t.circuit)) det = "✅ Trouvé ! Ton temps et ton rang sont sur la piste"; } } catch (e) { }
+  let det = "🗝️ Ouverte : l'énigme t'attend sur la piste", ci = "";
+  try { if (!simulation() && TRESORS && Array.isArray(TRESORS.l)) { const t = TRESORS.l.find(x => Number(x.saison) * 100 + Number(x.mois) === F.mois); if (t && (TRESORS.trouves || []).includes(t.circuit)) { det = "✅ Trouvé ! Ton temps et ton rang sont sur la piste"; ci = t.circuit; } } } catch (e) { }
   const fait = /^✅/.test(det); if (fait) det = "✅ Effectuée · ton temps et ton rang sont sur la piste";   // 15/12/2026 (Théo) : trésor trouvé → la tuile dit juste « effectuée », sans bouton
-  return '<section class="jxf jxf-ouvert" aria-label="' + esc(nom) + '">' + '<div class="jxf-l"><span class="jxf-i" aria-hidden="true">🗝️</span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) +
+  /* 15/12/2026 (Théo, A_FAIRE 24) : en 2027, la fouille et son classement vivent ICI (plus sur la Bourse) : la tuile « Effectuée » entière ouvre
+     ⏱️ le classement du trésor (ouvrirClassementTresor, js/4-grandprix.js) ; décembre 2026 (la chauffe) aussi, « un aperçu » (Théo, 15/12, 19 h) */
+  if (fait && F.mois >= 202612 && ci) return '<section class="jxf jxf-ouvert jxf-fait jxf-fouille" aria-label="' + esc(nom) + '">' + '<button type="button" class="jxf-l jxf-cl" data-jxf-cl="' + esc(ci) + '" aria-label="' + esc(nom + " : effectuée. Voir le classement du trésor") + '"><span class="jxf-i" aria-hidden="true">🗝️</span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) +
+    '</small><small class="jxf-d">✅ Effectuée · <u>⏱️ voir le classement du trésor</u></small></span><span class="jxf-fl" aria-hidden="true">›</span></button></section>';
+  return '<section class="jxf jxf-ouvert' + (F.mois >= 202701 ? " jxf-fouille" : "") + '" aria-label="' + esc(nom) + '">' + '<div class="jxf-l"><span class="jxf-i" aria-hidden="true">🗝️</span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) +
     '</small><small class="jxf-d">' + det + '</small></span>' + (fait ? "" : '<button type="button" class="btn acc jxf-b" data-jxf-piste>🗝️ Fouiller</button>') + '</div></section>';
 }
 /** 🛠️ vue joueur simulée : le grand jeu du mois (sa vraie carte vient du serveur, qui n'est jamais appelé en simulation : une carte simple à sa place) */
@@ -228,6 +232,7 @@ function jxAllerFouille() {
   let ci = null;
   try { const F = jxFouilleDe(Math.floor(jxJour() / 100)), L = typeof TRESORS !== "undefined" && TRESORS && Array.isArray(TRESORS.l) ? TRESORS.l : [];
     const t = F && L.find(x => Number(x.saison) * 100 + Number(x.mois) === F.mois); ci = t ? t.circuit : null; } catch (x) { }
+  try { FOUILLE_ICI = ci; } catch (x) { }   // 2027 : l'encadré « ▶ Lancer » de la Bourse n'apparaît que pour la fouille ouverte d'ici (js/4-grandprix.js fouilleDansJeux)
   try { jxChoisir("bourse"); ETAT.podium = "gp"; GP_ETAPE = null; ETAT.gp2d = "0"; ETAT.gpVue3 = "visite"; garder(); } catch (x) { }
   try { if (typeof vueActive === "function" && vueActive() !== "trophees") allerA("trophees"); else rendreTrophees(); } catch (x) { }
   try { const pi0 = document.getElementById("gp-piste");   // le circuit affiché n'est pas celui du trésor : la 🔥 chauffe (décembre 2026 vu de 2027) l'est peut-être
@@ -237,7 +242,8 @@ function jxAllerFouille() {
 }
 function jxClicJouer(e) {
   const b = e.target.closest && e.target.closest("button"); if (!b) return; const d = b.dataset;
-  if (d.jxfPiste !== undefined) { jxAllerFouille(); return; }   // 🗝️ la fouille se joue sur la piste, directement en 3D (Visite)
+  if (d.jxfPiste !== undefined) { jxAllerFouille(); return; }
+  if (d.jxfCl || d.jxsTresor) { if (typeof ouvrirClassementTresor === "function") ouvrirClassementTresor(d.jxfCl || d.jxsTresor); return; }   // ⏱️ 2027 : le classement du trésor, depuis 🎮 Jeux (tuile Effectuée, 🏆 Classement)   // 🗝️ la fouille se joue sur la piste, directement en 3D (Visite)
   if (d.jxenq !== undefined) { if (typeof enqOuvrir === "function") enqOuvrir(+d.jxenq); return; }   // 🔎 l'enquête du mois
   if (d.jxori !== undefined) { if (typeof ori27Ouvrir === "function") ori27Ouvrir(+d.jxori); return; }   // 🧭 la course d'orientation du mois
   if (!apercuAutorise()) return;   // 🛠️ tout ce qui suit est réservé à l'admin (double sécurité)
@@ -899,7 +905,7 @@ function htmlCourbes(id, jours, S, o) {
   const der = s => { for (let i = s.v.length - 1; i >= 0; i--) if (typeof s.v[i] === "number") return s.v[i]; return null; };
   const meilleur = (a, c) => { const x = der(a), y = der(c); if (x === null) return 1; if (y === null) return -1; return o.bas ? x - y : y - x; };
   // 🏆 (Théo, 15/12/2026) avec o.fx (le Classement) : chaque nom de la légende est un bouton qui fait ressortir sa ligne (retoucher : tout le monde)
-  const leg = S.slice().sort(meilleur).map(s => { const v = der(s), dedans = '<i style="background:' + coul(s.nom) + '" aria-hidden="true"></i>' + esc(s.nom) + (s.nom === moi ? " (toi)" : "") + (v !== null ? " <b>" + esc(o.fmt(v)) + "</b>" : "");
+  const leg = S.slice().sort(meilleur).map(s => { const v = der(s), dedans = '<i style="background:' + coul(s.nom) + '" aria-hidden="true"></i>' + esc(s.nom) + (s.nom === moi && !o.fmtLeg ? " (toi)" : "") + (v !== null ? " <b>" + esc((o.fmtLeg || o.fmt)(v)) + "</b>" : "");   // o.fmtLeg : la légende courte du Classement (Théo, 15/12/2026)
     return '<li class="' + (s.nom === moi ? "moi" : "") + '">' + (o.fx !== undefined ? '<button type="button" class="jxc-fx" data-jxc-fx="' + esc(s.nom) + '" aria-pressed="' + (o.fx === s.nom) + '" style="--c:' + coul(s.nom) + '">' + dedans + "</button>" : dedans) + "</li>"; }).join("");
   // ⚡ le grand bond (03/12, Théo : « montre-moi pour voir ») : sur la course au roi, LE jour où quelqu'un a gagné le plus de points d'un coup (le 1er arrivé à égalité)
   const finDe = nom => { const s = S.find(x => x.nom === nom); let f = -1; if (s) s.v.forEach((v, i) => { if (typeof v === "number") f = i; }); return f; };
@@ -910,9 +916,9 @@ function htmlCourbes(id, jours, S, o) {
   return '<div class="jx-gz"><svg class="jx-svg' + (o.fx ? " fx" : "") + '" data-jxg="' + esc(id) + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(o.aria ? o.aria + " ; à la fin : " + resume : "Courbe jour par jour, du " + jxJourTexte(jours[0]) + " au " + jxJourTexte(jours[n - 1]) + " ; dernier jour : " + resume) + '">' +
     '<defs><clipPath id="jx-clip-' + esc(id) + '"><rect class="jx-gclip" x="0" y="0" width="' + W + '" height="' + H + '"/></clipPath></defs>' +
     grille + axeX + '<line class="jx-gx" x1="0" x2="0" y1="' + h + '" y2="' + (H - b) + '" visibility="hidden"/><g class="jx-glig" clip-path="url(#jx-clip-' + esc(id) + ')">' + lignes + bond + "</g></svg></div>" +
-    '<ul class="jx-leg">' + leg + '</ul><p class="jx-glu" aria-live="polite">' + (o.note ? esc(o.note) + " · " : "") + esc(o.aide || "touche la courbe pour lire un jour") + "</p>" +
+    '<ul class="jx-leg">' + leg + '</ul><p class="jx-glu" aria-live="polite"' + (o.lecture === false ? " hidden" : "") + '>' + (o.note ? esc(o.note) + " · " : "") + esc(o.aide || "touche la courbe pour lire un jour") + "</p>" +
     (gb && !o.sansBond ? '<p class="jx-gbt"><span aria-hidden="true">⚡</span> Le grand bond : <b>' + esc(gb.nom) + "</b>, +" + esc(o.fmt(gb.d)) + " " + esc(xBond(gb.i)) + "</p>" : "") +   // ⚡ sous la lecture du jour (qui garde sa place de 2 lignes)
-    (o.roi && n > 1 ? '<button type="button" class="jx-rejouer" data-jx-rejouer="' + esc(id) + '"><span aria-hidden="true">▶️</span> Rejouer la course</button>' : "");
+    (o.roi && n > 1 && o.rejouer !== false ? '<button type="button" class="jx-rejouer" data-jx-rejouer="' + esc(id) + '"><span aria-hidden="true">▶️</span> Rejouer la course</button>' : "");
 }
 /** ⚡ le grand bond sur la courbe du roi : à montrer à Théo avant de le garder (03/12) */
 const JX_GRAND_BOND = true;

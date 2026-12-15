@@ -111,7 +111,7 @@ function jxcABattreNoel(G, moi) {
 function jxcModele27() {
   const { R, ex } = jxsSource(), quand = ex === "sim" ? new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "";
   const tous = R ? (R.mois || []).map(M => M.mois) : [], per = JXC.p27 !== "saison" && tous.indexOf(+JXC.p27) >= 0 ? +JXC.p27 : "saison";
-  const pers = tous.map(m => ({ k: String(m), lab: JXS_MOIS[m % 100 - 1] })).concat([{ k: "saison", lab: "🗓️ Saison", tout: true }]);
+  const pers = [{ k: "saison", lab: "🗓️ Saison", tout: true }].concat(tous.slice().sort((a, b) => b - a).map(m => ({ k: String(m), lab: JXS_MOIS[m % 100 - 1] })));   // v23.75 (Théo, 15/12) : la saison d'abord (par défaut), puis le mois en cours, puis les mois d'avant
   const enCours = R && Math.floor((Number(R.aujourdhui) || 0) / 100);
   const base = { mode: "2027", ex, pers, per: pers.find(p => p.k === String(per)), titre: "🏆 Saison 2027 des jeux",
     sous: ex === "dec" ? "🛠️ aperçu admin · EXEMPLE INVENTÉ : janvier → juin 2027 simulés, faux points (le vrai classement démarre vide le 1er janvier)"
@@ -203,14 +203,14 @@ function htmlJxcClassement(M) {
 function htmlJxcCourse(M) {
   const C = M.course, t = '<h4>📈 La course, jour par jour <small>points cumulés' + (M.per.tout ? "" : " · " + esc(M.per.lab)) + (M.ex ? ' · <b class="jxs-ex">exemple inventé</b>' : "") + "</small></h4>";
   if (!C || C.attente) return '<div class="jx-bloc jx-graph jxc-g" data-jxb="g-roi">' + t + htmlCourbeAttente((C && C.attente) || "⏳ La course arrive…", true) + "</div>";
-  const fx = M.cl.some(x => x.nom === JXC.fx) ? JXC.fx : "", id = "jxc-" + M.mode;
-  const o = Object.assign({ min0: true, roi: true, fmt: jxcPts, axe: v => String(v), fx, sansBond: true, aide: "touche un nom pour le faire ressortir, la courbe pour lire un jour" }, C.o || {});
+  const fx = undefined, id = "jxc-" + M.mode;   // Théo, 15/12/2026 : les noms ne sont plus des boutons (« ça sert à rien »), juste une légende compacte
+  const o = Object.assign({ min0: true, roi: true, fmt: jxcPts, axe: v => String(v), fx, sansBond: true, rejouer: false, lecture: false, fmtLeg: v => String(v) }, C.o || {});   // Théo, 15/12/2026 : ni « Rejouer la course », ni la lecture d'un jour
   const svg = htmlCourbes(id, C.jours, C.S, o), gd = JX_GDATA[id], n = C.S[0].v.length;
   let det = "";
-  if (JXC.ouv.course) { const k = Math.max(0, n - 8), L = C.S.slice().sort((a, b) => (b.v[k] || 0) - (a.v[k] || 0));
-    det = '<div class="jxc-det">' + (gd && gd.gb ? "<p>⚡ Le grand bond : <b>" + esc(gd.gb.nom) + "</b>, +" + jxcPts(gd.gb.d) + " " + esc(gd.gb.quand) + (/\.$/.test(gd.gb.quand) ? "" : ".") + "</p>" : "") +
-      (n >= 8 && L[0] && L[0].v[k] ? "<p>Il y a 7 jours, <b>" + esc(L[0].nom) + "</b> menait avec " + jxcPts(L[0].v[k]) + ".</p>" : "") + "</div>"; }
-  return '<div class="jx-bloc jx-graph jxc-g" data-jxb="g-roi">' + t + svg + (C.apres || "") + det + jxcPlie("course", "Le grand bond" + (n >= 8 ? " et il y a 7 jours" : "")) + "</div>";
+  { const k = Math.max(0, n - 8), L = C.S.slice().sort((a, b) => (b.v[k] || 0) - (a.v[k] || 0));   // Théo, 15/12/2026 : le grand bond et il y a 7 jours, collés aux noms, sans bouton
+    const l1 = gd && gd.gb ? "⚡ Grand bond : <b>" + esc(gd.gb.nom) + "</b> +" + jxcPts(gd.gb.d) + " " + esc(gd.gb.quand.replace(/\.$/, "")) : "", l2 = n >= 8 && L[0] && L[0].v[k] ? "⏪ il y a 7 jours, <b>" + esc(L[0].nom) + "</b> menait (" + jxcPts(L[0].v[k]) + ")" : "";
+    det = l1 || l2 ? '<p class="jxc-gb">' + [l1, l2].filter(Boolean).join(" · ") + "</p>" : ""; }
+  return '<div class="jx-bloc jx-graph jxc-g" data-jxb="g-roi">' + t + svg + (C.apres || "") + det + "</div>";
 }
 function htmlJxcQbq(M) {
   const N = M.cl.map(x => x.nom), moi = M.moi, cel = JXC.cel.split("|"), ok = cel.length === 2 && N.indexOf(cel[0]) >= 0 && N.indexOf(cel[1]) >= 0;
@@ -222,14 +222,14 @@ function htmlJxcQbq(M) {
   let det = "";
   if (ok) { const [a, b] = cel, P = {}; M.cl.forEach(x => { P[x.nom] = x.pts; });
     const v1 = n => M.G.filter(x => x.pts[n] === 5).length;
-    const R = [["🏆 Points", P[a] || 0, P[b] || 0, jxcPts], ["🥇 Jeux gagnés", v1(a), v1(b), String], ["🎯 Devant l'autre", jxcBat(M, a, b), jxcBat(M, b, a), v => v + (v > 1 ? " jeux" : " jeu")],
-      ["🔁 Essais", M.ess[a] || 0, M.ess[b] || 0, v => jxFr(v)], ["⏱️ Temps de jeu", M.tps[a] || 0, M.tps[b] || 0, v => v ? jxDuree(v) : "–"]];
-    if (!R[4][1] && !R[4][2]) R.pop();   // ⏱️ pas de temps de jeu mesuré : pas de ligne vide
-    let sa = 0, sb = 0; R.forEach(r => { if (r[1] > r[2]) sa++; else if (r[2] > r[1]) sb++; });
+    const R = [["🏆 Points", P[a] || 0, P[b] || 0, jxcPts], ["🥇 Jeux gagnés", v1(a), v1(b), String], ["🔁 Essais", M.ess[a] || 0, M.ess[b] || 0, v => jxFr(v)], ["⏱️ Temps de jeu", M.tps[a] || 0, M.tps[b] || 0, v => v ? jxDuree(v) : "–"]];
+    if (!R[3][1] && !R[3][2]) R.pop();   // ⏱️ pas de temps de jeu mesuré : pas de ligne vide
+    const sa = jxcBat(M, a, b), sb = jxcBat(M, b, a);   // Théo, 15/12/2026 : le score du duel = les jeux où chacun est devant l'autre (plus de « lignes gagnées »)
+    const inverse = r => /Essais|Temps/.test(r[0]);   // 🔁⏱️ Théo, 15/12/2026 : essais et temps comptent à l'envers : la ligne est gagnée par celui qui en a eu besoin de MOINS (si les deux ont joué)
     const jeux = M.G.map(x => { const w = jxcDevant(x, a, b) ? a : jxcDevant(x, b, a) ? b : "";
       return '<span class="jxc-jj' + (w ? " w" : "") + '" style="--c:' + (w ? jxcCoul(w) : "var(--ink-3)") + '" title="' + esc(x.nom + " : " + (w || "égalité ou personne")) + '" role="img" aria-label="' + esc(x.nom + " : " + (w ? w + " devant" : "personne devant")) + '">' + x.ico + "</span>"; }).join("");
-    det = '<div class="jxc-det jxc-duel" id="jxc-duel"><div class="jxc-face"><span class="jxc-j">' + jxcAv(a) + esc(a) + '</span><b class="jxc-sc">' + sa + " – " + sb + '<small>lignes gagnées</small></b><span class="jxc-j">' + jxcAv(b) + esc(b) + "</span></div>" +
-      '<div class="jxc-lig">' + R.map(r => { const m = Math.max(1, r[1], r[2]), g1 = r[1] > r[2], g2 = r[2] > r[1];
+    det = '<div class="jxc-det jxc-duel" id="jxc-duel"><div class="jxc-face"><span class="jxc-j">' + jxcAv(a) + esc(a) + '</span><b class="jxc-sc">' + sa + " – " + sb + '<small>' + (sa + sb > 1 ? "jeux" : "jeu") + " devant l’autre</small></b>" + '<span class="jxc-j">' + jxcAv(b) + esc(b) + "</span></div>" +
+      '<div class="jxc-lig">' + R.map(r => { const m = Math.max(1, r[1], r[2]), inv = inverse(r), g1 = inv ? r[1] > 0 && r[2] > 0 && r[1] < r[2] : r[1] > r[2], g2 = inv ? r[1] > 0 && r[2] > 0 && r[2] < r[1] : r[2] > r[1];
         return '<div class="jxc-lg"><div class="jxc-lab">' + r[0] + '</div><div class="jxc-row"><span class="jxc-vv' + (g1 ? " g" : "") + '">' + esc(r[3](r[1])) + '</span><span class="jxc-b ga" style="--c:' + jxcCoul(a) + '"><i class="' + (g1 ? "g" : "") + '" style="--s:' + (r[1] / m).toFixed(3) + '"></i></span>' +
           '<span class="jxc-b dr" style="--c:' + jxcCoul(b) + '"><i class="' + (g2 ? "g" : "") + '" style="--s:' + (r[2] / m).toFixed(3) + '"></i></span><span class="jxc-vv' + (g2 ? " g" : "") + '">' + esc(r[3](r[2])) + "</span></div></div>"; }).join("") + "</div>" +
       '<p class="jxc-note">Jeu par jeu (couleur = qui est devant) :</p><div class="jxc-jeux">' + jeux + "</div>" +
@@ -285,7 +285,7 @@ function htmlJxcEcran(M) {
     z.classList.add("jxc-anim"); clearTimeout(z._jxcA); z._jxcA = setTimeout(() => z.classList.remove("jxc-anim"), 1600); }); }); }
   const tete = '<div class="jx-sh jxc-tete" data-jxb="tete"><b>' + M.titre + "</b><small>" + esc(M.sous) + "</small></div>";
   if (M.attente) return tete + (M.pers.length > 1 ? htmlJxcPeriodes(M) : "") + '<p class="jx-vide" data-jxb="att">' + esc(M.attente) + "</p>";
-  return '<div class="jxc" data-jxb="jxc-' + M.mode + '" data-jxp>' + tete + htmlJxcPeriodes(M) + htmlJxcClassement(M) + htmlJxcCourse(M) + htmlJxcQbq(M) + htmlJxcDuo(M) + htmlJxcMenent(M) + "</div>";
+  return '<div class="jxc" data-jxb="jxc-' + M.mode + '" data-jxp>' + tete + htmlJxcPeriodes(M) + (M.mode === "2027" && !M.per.tout && typeof htmlPjxTableau === "function" && htmlPjxTableau(M) || htmlJxcClassement(M)) + htmlJxcCourse(M) + htmlJxcQbq(M) + htmlJxcDuo(M) + htmlJxcMenent(M) + "</div>";
 }
 /** le contenu du sous-onglet 🏆 Classement (appelé par htmlJeuxOnglet, js/18-jeux.js), avant les annonces et 📜 Mois passés */
 function htmlClassementOnglet() {

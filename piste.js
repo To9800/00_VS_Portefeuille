@@ -23,7 +23,7 @@
      ni pendant une course, ni en plein écran (js/4-grandprix.js : permettreQualiteGP, GP_INST.niv). Le niveau ne remonte jamais pendant la visite.
      window.VERSUS_APPAREIL (tests) remplace la mesure de l'appareil : { memoire, coeurs, gpu, texMax, tactileEtroit, reduit, eco }.
      14/12/2026 · en plus, dans les deux niveaux, l'ALLÈGEMENT AUTOMATIQUE (monter3D, allegerOuRemonter ; test outils-tests/tallegement.js) : si les images
-     rament pendant qu'il se passe quelque chose, la définition baisse d'elle-même par crans (jusqu'à 0,6 en léger), puis remonte quand ça va mieux, sans clignoter. */
+     rament pendant qu'il se passe quelque chose, la définition baisse d'elle-même par crans (jusqu'à 0,6 en léger, 0,7 sur téléphone), puis remonte quand ça va mieux, sans clignoter. */
   /** Navigateurs qui ne donnent pas leur mémoire (Firefox Android ; iPhone, probablement léger de toute façon : la règle des 4 cœurs passe avant) :
       false (décision du 26/11 : Théo est en léger sur Firefox Android et trouve Noël parfait) = ils partent en léger par prudence, Complet reste possible
       à la main dans les Réglages ; true = ils partent en complet, et passent en léger à la vue suivante si ça saccade plus de 2,5 s. */
@@ -31,9 +31,9 @@
   const Q3D = { niveau: null, raison: "", descendu: false, choix: null };   // choix : le choix des Réglages, gardé ici si la mémoire du téléphone est bloquée
   const Q3D_LENT = 30 * 864e5;
   /* 14/12/2026 · réglages de l'ALLÈGEMENT AUTOMATIQUE (voir allegerOuRemonter dans monter3D) : définition la plus basse (pixels calculés par point
-     de l'écran) en léger / en complet, pas d'un cran, temps minimal entre deux changements, fluidité demandée avant de remonter (doublée à chaque
+     de l'écran) en léger (0,6 ; 0,7 sur un téléphone, écran étroit < 600 px, où 0,6 devient trop flou) / en complet, pas d'un cran, temps minimal entre deux changements, fluidité demandée avant de remonter (doublée à chaque
      remontée ratée, jusqu'au maximum), plafond de pixels calculés, définition retenue 7 jours sur l'appareil */
-  const AL_QMIN_LEGER = .6, AL_QMIN_COMPLET = .85, AL_PAS = .85, AL_PAUSE = 1200, AL_ATTENTE = 8000, AL_ATTENTE_MAX = 60000, AL_PIX_LEGER = 1.1e6, AL_PIX_COMPLET = 1.5e6, AL_RETENU = 7 * 864e5;
+  const AL_QMIN_LEGER = .6, AL_QMIN_TEL = .7, AL_QMIN_COMPLET = .85, AL_PAS = .85, AL_PAUSE = 1200, AL_ATTENTE = 8000, AL_ATTENTE_MAX = 60000, AL_PIX_LEGER = 1.1e6, AL_PIX_COMPLET = 1.5e6, AL_RETENU = 7 * 864e5;
   /** pixels calculés retenus la dernière fois qu'il a fallu alléger sur cet appareil (0 : rien de retenu, définition pleine) */
   function pxRetenu() { try { const o = JSON.parse(lireQ("versus.q3dPx") || "null"); return o && o.px > 0 && Date.now() - o.t < AL_RETENU ? o.px : 0; } catch (e) { return 0; } }
   function lireQ(k) { try { return window.localStorage ? localStorage.getItem(k) : null; } catch (e) { return null; } }
@@ -91,7 +91,7 @@
       const n = window.VERSUS_LEGER !== undefined || Q3D.niveau ? niveauQualite() : (niveauAuto(true)[0] ? "leger" : "complet"), r = Q3D.niveau ? Q3D.raison : niveauAuto(true)[1];
       i.textContent = (c === "auto" ? "Sur ce téléphone : " + (n === "leger" ? "léger" : "complet") + (r ? " (" + r + ")" : "") + "." : "Choisi à la main sur ce téléphone. Touche Auto pour laisser l'appli décider.") + (Q3D.nonGarde ? " Choix non mémorisé sur ce téléphone." : ""); };
     bs.forEach(b => b.addEventListener("click", () => { const v = b.dataset.q3d; Q3D.choix = v;
-      Q3D.nonGarde = !ecrireQ("versus.q3d", v === "auto" ? null : v); if (v === "auto") ecrireQ("versus.q3dLent", null);
+      Q3D.nonGarde = !ecrireQ("versus.q3d", v === "auto" ? null : v); if (v === "auto") { ecrireQ("versus.q3dLent", null); ecrireQ("versus.q3dPx", null); }   // « Auto » : on oublie aussi la définition allégée retenue
       // la piste du Podium suit tout de suite, sauf pendant une course ou en plein écran (alors à la prochaine ouverture de la vue Course)
       maj(); try { if (typeof window.vueActive === "function" && window.vueActive() === "trophees" && typeof window.permettreQualiteGP === "function" && window.permettreQualiteGP()) window.rendreVue("trophees"); } catch (e) { /* la piste suivra à la prochaine ouverture */ } }));
     const rg = document.getElementById("btn-reglages"); if (rg) rg.addEventListener("click", maj);
@@ -13189,7 +13189,7 @@
     }
     function imageCorps(now, calme, plafond, horsEcran) {
       const t = (now - I.t0) / 1000, dt = Math.min(.05, I.dernier ? (now - I.dernier) / 1000 : .016);
-      if (!calme && I.dernier) { const brut = now - I.dernier, dms = brut - (plafond ? 16.7 : 0); I.ft = I.ft * .92 + dms * .08; I.fb = (I.fb || brut) * .9 + brut * .1;
+      if (!calme && I.dernier) { const brut = now - I.dernier, dms = brut - (plafond ? 16.7 : 0); I.ft = I.ft * .92 + dms * .08;
         if (!allegerOuRemonter(now, brut, plafond ? 33.3 : 16.7)) {
           if (!LGR && !I.descente && I.qEff <= I.qMin + .01 && I.ft > 30) { I.tLent += Math.min(dms, 1000); if (++I.lents > 20 && I.tLent > 2500) { I.descente = descendreQualite() || "non"; I.lents = 0; } }   // qualité 3D : images toujours lentes en complet automatique, même allégé → léger pour la VUE SUIVANTE (rien ne change sous les yeux)
           else { I.lents = 0; I.tLent = 0; } } }
@@ -13212,18 +13212,24 @@
     /* 14/12/2026 (Théo, 12/12 : « un vrai enfer » sur tablette ; VALIDÉ : « l'appli allège d'elle-même la 3D quand ça rame, sans réglage ») ·
        ALLÈGEMENT AUTOMATIQUE, dans toute la 3D (Podium, Visite, course d'orientation, fouilles…) : on mesure les images PENDANT qu'il se passe
        quelque chose (course, doigt, joystick, caméra qui glisse) ; trop lentes (moyenne > 1,45 × la cadence visée, 60 ou 30 images/s, pendant ~25 images) ou deux gels
-       (> 1/4 s) en 10 s → la définition baisse d'un cran (× 0,85), jusqu'à 0,6 pixel par point en léger (0,85 en complet), puis les flocons diminuent
+       (> 1/4 s) en 10 s → la définition baisse d'un cran (× 0,85), jusqu'à 0,6 pixel par point en léger (0,7 sur téléphone ; 0,85 en complet), puis les flocons diminuent
        de moitié au plus bas. Ça redevient fluide → elle remonte d'un cran, mais seulement après 8 s de fluidité sans faute ; si la remontée refait
        ramer, l'attente double (16 s, 32 s… jusqu'à 1 min) : jamais de va-et-vient. Au plus un changement toutes les 1,2 s. Un bon appareil reste à
        sa définition pleine. La définition atteinte est retenue sur l'appareil (versus.q3dPx, 7 jours) : la vue suivante part directement du bon cran. */
     function allegerOuRemonter(now, brut, cible) {
       const L = I.al; L.n++;
+      // écran bridé à 30 images/s (iPhone en économie d'énergie, certains Firefox) : des images RÉGULIÈRES autour de 33 ms (30 de suite) ne sont pas
+      // un appareil qui rame : la cadence visée devient 30 images/s (sinon la définition baisserait pour rien)
+      L.r30 = brut > 27 && brut < 40 ? (L.r30 || 0) + 1 : 0; if (L.r30 >= 30) cible = Math.max(cible, 33.3);
+      if (L.n <= 8) return I.qEff > I.qMin + .01;   // la chauffe (8 premières images : scène qui se charge, programmes préparés) ne compte ni comme lenteur ni comme gel
       if (brut > 250) { L.gels.push(now); }
+      I.fb = (I.fb || brut) * .9 + Math.min(brut, 100) * .1;   // un gel compte à part (L.gels) : il ne fausse pas la moyenne trop longtemps
       while (L.gels.length && now - L.gels[0] > 10000) L.gels.shift();
-      if (I.fb > cible * 1.45) { L.lent++; L.rapide = 0; }
+      if (L.r30 >= 10 && L.r30 < 30) { L.rapide = 0; }   // rythme régulier de 33 ms en train de se confirmer (10 images de suite) : on attend avant de juger
+      else if (I.fb > cible * 1.45) { L.lent++; L.rapide = 0; }
       else if (I.fb < cible * 1.12 && brut < cible * 1.6) { L.lent = Math.max(0, L.lent - 1); L.rapide += Math.min(brut, 100); }
       else { L.lent = Math.max(0, L.lent - 1); L.rapide = Math.max(0, L.rapide - brut); }
-      if (now - L.chgt < AL_PAUSE || L.n < 8) return I.qEff > I.qMin + .01;
+      if (now - L.chgt < AL_PAUSE) return I.qEff > I.qMin + .01;
       if ((L.lent > 24 || L.gels.length >= 2) && I.qEff > I.qMin + .01) {
         if (L.monte && now - L.monte < 5000) { L.echecs++; L.attente = Math.min(AL_ATTENTE_MAX, AL_ATTENTE * Math.pow(2, L.echecs)); }   // la dernière remontée a refait ramer : on attendra plus longtemps
         I.q = Math.max(I.qMin, I.qEff * AL_PAS); L.chgt = now; L.lent = 0; L.rapide = 0; L.gels.length = 0; I.fb = cible; redim(); retenirQ(); return true;
@@ -13351,6 +13357,7 @@
     function toucher(cx, cy) { const r = cv.getBoundingClientRect(); let best = null, bd = 44; V.forEach(x => { const e = ecran(x.v.nom); if (!e || !e.vis) return; const d = Math.hypot(e.x + r.left - cx, e.y + r.top - cy); if (d < bd) { bd = d; best = x.v.nom; } }); return best; }
     function redim() {
       const r = boite.getBoundingClientRect(); I.cssW = Math.max(1, r.width); I.cssH = Math.max(1, r.height);
+      if (LGR) I.qMin = Math.min(window.innerWidth || 9999, window.innerHeight || 9999) < 600 ? AL_QMIN_TEL : AL_QMIN_LEGER;   // 14/12 : plancher 0,7 sur téléphone, 0,6 sur tablette et grand écran
       I.qPlein = Math.sqrt((LGR ? AL_PIX_LEGER : AL_PIX_COMPLET) / (I.cssW * I.cssH));   // jamais plus de 1,5 million de pixels à calculer (1,1 million en léger)
       if (I.pxDepart) { I.q = Math.min(I.q, Math.max(I.qMin, Math.sqrt(I.pxDepart / (I.cssW * I.cssH)))); I.pxDepart = 0; }   // la définition retenue la dernière fois sur cet appareil
       const q = I.qEff = Math.max(Math.min(I.qMin, I.qPlein), Math.min(I.q, I.qPlein));

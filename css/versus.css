@@ -5988,3 +5988,12 @@ html.ordi #v-trophees .s-corps > :is(.cs-bloc-cl, .cs-bloc-cl ~ *) { grid-column
   font-size: 0; color: transparent; border-radius: 50%; }
 :is(.ver-carte, .hib-msg, .cq-msg, .an-msg, .mt-msg, .cr-msg, .cf-msg, .fu-msg, .cho-msg, .tr-msg, .grp-msg) .sig-lien.sig-lien::before { content: "🐞"; font-size: 16px; color: #fff; }
 :is(.ver-carte, .hib-msg, .cq-msg, .an-msg, .mt-msg, .cr-msg, .cf-msg, .fu-msg, .cho-msg, .tr-msg, .grp-msg) .sig-merci.sig-merci { position: absolute; top: 8px; left: 8px; }
+
+/* 🕹️ v23.76 (Théo, 15/12/2026 : « à part moi, c'est invisible ») : l'icône ✥ devient une petite pastille « ✥ / Déplacer » bien visible,
+   centrée au-dessus du joystick, pas plus large que lui (56 × 44 : cible de 44 px, ne touche jamais les flèches ni le bord) */
+.p3-regl.p3-regl { width: 56px; height: 44px; margin-left: -28px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0; color: #fff; }
+.p3-regl.p3-regl::before { width: 56px; height: 38px; margin: -19px 0 0 -28px; border-radius: 12px; background: rgba(10,14,22,.62); border: 1px solid rgba(255,255,255,.6); box-shadow: 0 1px 6px rgba(0,0,0,.4); }
+.p3-regl.p3-regl svg { position: relative; width: 14px; height: 14px; margin: 0; opacity: 1; }
+.p3-regl.p3-regl span { position: relative; font: 700 9.5px/1 var(--f-text); letter-spacing: .01em; }
+.p3-regl.p3-regl:active::before { background: rgba(255,255,255,.9); } .p3-regl.p3-regl:active { color: #111; }
+.p3-bouge .p3-regl.p3-regl, .ph-pp .p3-regl.p3-regl, .photo .p3-regl.p3-regl { display: none; }

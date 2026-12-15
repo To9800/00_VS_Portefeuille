@@ -13466,7 +13466,7 @@
        sur ordinateur, le joystick n'existe pas (html.ordi) : rien ne change. Fluidité : rien à chaque image, seulement au doigt, à l'apparition,
        au changement de taille, et un contrôle d'une seconde. Test : outils-tests/tjoystick.js. */
     const regl = document.createElement("button"); regl.type = "button"; regl.className = "p3-regl"; regl.setAttribute("aria-label", "Déplacer le joystick et les flèches");
-    regl.innerHTML = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0-10L-3.4-6.2H-1.2V-1.2H-6.2V-3.4L-10 0-6.2 3.4V1.2H-1.2V6.2H-3.4L0 10 3.4 6.2H1.2V1.2H6.2V3.4L10 0 6.2-3.4V-1.2H1.2V-6.2H3.4Z" fill="currentColor"/></svg>';
+    regl.innerHTML = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0-10L-3.4-6.2H-1.2V-1.2H-6.2V-3.4L-10 0-6.2 3.4V1.2H-1.2V6.2H-3.4L0 10 3.4 6.2H1.2V1.2H6.2V3.4L10 0 6.2-3.4V-1.2H1.2V-6.2H3.4Z" fill="currentColor"/></svg><span>Déplacer</span>';   // 15/12/2026 (Théo : « à part moi, c'est invisible ») : l'icône ✥ + le mot « Déplacer », bien visibles, centrés au-dessus du joystick
     joy.appendChild(regl);
     regl.addEventListener("pointerdown", ev => { ev.stopPropagation(); });
     regl.addEventListener("click", ev => { ev.stopPropagation(); ev.preventDefault(); placeDebut(); });

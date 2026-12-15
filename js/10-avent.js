@@ -1106,8 +1106,57 @@ function jeuAvent(zone, id) {
     if (G.finApres > 0) { const g = G; setTimeout(() => { if (G === g && voile.isConnected) montrer(); }, G.finApres * 1000); } else montrer();
     brancherGo(); majLegende(); chargerFantomeAvent(id, majLegende); if (sansJeton) avAjouterBandeau(G);   // 🔁 v21.81 : sous le cadre du jeu (relecture jeu-joueur : dans le cadre, il chevauchait à 360 px)
   }
-  function brancherGo() { const b = voile.querySelector('[data-avj="go"]'); if (b) b.addEventListener("click", ev => { ev.stopPropagation();
-    const pz = J.libre ? "" : pauseAvent(); if (pz) { let m = voile.querySelector(".avj-pause"); if (!m) { m = document.createElement("p"); m.className = "avj-pause"; b.before(m); } m.textContent = pz; return; }   // 02/12 (Théo) : en pause tant que le serveur n'a pas remis les scores à zéro
+  /* 🐢 15/12/2026 (Nicolas, bonshommes : « ⏳ Connexion au serveur… réessaie », le jeu semblait figé) · RÉESSAI AUTOMATIQUE VISIBLE quand l'état des jeux de Noël
+     n'est pas encore arrivé au toucher de « Jouer » : une seule lecture à la fois (jamais deux questions en même temps), jusqu'à 4 essais
+     (attente de chaque essai 8, 10, 12, 15 s, puis nouvel essai dans 3, 6, 12 s, compte à rebours affiché), « 🔁 Réessayer » toujours touchable,
+     et la partie part TOUTE SEULE dès que le serveur répond (par le même chemin que le bouton : jeton, jamais deux départs). Après le 4e essai
+     raté, plus de départ automatique : « Réessayer » relance une série. Rien n'est perdu (records et parties en attente restent sur l'appareil). */
+  let att = null;   // l'attente en cours : { n: essais faits, en: essai en cours, minu: compte à rebours, auto: départ tout seul permis }
+  const AV_ATT_ESSAI = [8, 10, 12, 15], AV_ATT_PAUSE = [3, 6, 12], AV_ATT_AUTO = 20000;
+  /** le message d'attente : construit UNE fois (texte, compte à rebours à part, bouton « Réessayer ») ; ensuite seuls les textes changent
+      (relecture 15/12 : un bouton recréé chaque seconde perdait l'appui à cheval sur deux secondes, et le lecteur d'écran relisait tout) */
+  function direPause(b, t, reessai, compte) {
+    let m = voile.querySelector(".avj-pause"); if (!m) { m = document.createElement("p"); m.className = "avj-pause"; (b && b.isConnected ? b : voile.lastElementChild).before(m); }
+    let tx = m.querySelector(".avj-pause-t"), cp = m.querySelector(".avj-pause-n"), r = m.querySelector(".avj-reessai");
+    if (!tx) { m.textContent = ""; tx = document.createElement("span"); tx.className = "avj-pause-t"; tx.setAttribute("aria-live", "polite"); cp = document.createElement("span"); cp.className = "avj-pause-n"; m.append(tx, cp); }
+    if (tx.textContent !== t) tx.textContent = t;
+    const c = compte ? " " + compte : ""; if (cp.textContent !== c) cp.textContent = c;
+    if (reessai && !r) { r = document.createElement("button"); r.type = "button"; r.className = "btn ghost avj-reessai"; r.textContent = "🔁 Réessayer"; r.addEventListener("click", ev => { ev.stopPropagation(); attendreServeur(true); }); m.appendChild(r); }
+    else if (!reessai && r) r.remove();
+  }
+  function finAttente() { if (att) { clearInterval(att.minu); att = null; } }
+  function attendreServeur(main) {
+    if (!vivant) return;
+    if (att && (att.en || !main)) { if (att.en) direPause(goBtn(), "⏳ Toujours en attente du serveur…", true); return; }   // un essai est déjà en route : jamais une 2e question
+    if (att) clearInterval(att.minu); else att = { n: 0 };
+    if (main) { att.n = 0; att.t0 = Date.now(); } att.auto = true; essayer();   // t0 : le toucher (départ tout seul seulement dans les 20 s qui suivent)
+  }
+  function goBtn() { return voile.querySelector('[data-avj="go"]'); }
+  function essayer() {
+    const A = att; if (!A || !vivant) return; clearInterval(A.minu); A.en = true; A.n++;
+    direPause(goBtn(), A.n === 1 ? "⏳ Connexion au serveur…" : "⏳ Nouvel essai (" + A.n + " sur " + AV_ATT_ESSAI.length + ")…", true);
+    Promise.race([essaiAvent().catch(() => null), new Promise(r => setTimeout(r, AV_ATT_ESSAI[Math.min(A.n, AV_ATT_ESSAI.length) - 1] * 1000))]).then(() => {
+      if (att !== A) return; A.en = false; if (verifier(A)) return;
+      const d = AV_ATT_PAUSE[A.n - 1];
+      if (d === undefined) { A.auto = false; direPause(goBtn(), "📶 Le serveur ne répond pas pour l'instant. Touche « Réessayer » dans un moment : rien n'est perdu.", true); return; }
+      let r = d; const dire = () => direPause(goBtn(), "🐢 Le serveur met du temps…", true, "nouvel essai dans " + r + " s"); dire();
+      A.minu = setInterval(() => { if (att !== A) return clearInterval(A.minu); if (verifier(A)) return; if (--r <= 0) essayer(); else dire(); }, 1000);
+    });
+  }
+  /** le serveur a-t-il répondu ? oui : la partie part (ou le vrai message de pause s'affiche) et l'attente s'arrête */
+  function verifier(A) {
+    if (!vivant || !voile.isConnected || voile.hidden || (G && G.enJeu)) { finAttente(); return true; }
+    const pz = pauseAvent(); if (pz && !AVENT_SRV && aventEnLigne()) return false;   // toujours rien du serveur
+    const auto = A.auto && Date.now() - (A.t0 || 0) <= AV_ATT_AUTO; finAttente();   // relecture 15/12 : au-delà de 20 s après le toucher, le joueur relance lui-même
+    if (pz) { direPause(goBtn(), pz); return true; }   // il a répondu : jeux en pause (remise à zéro)
+    const b = goBtn();
+    if (auto && b && !document.hidden) jouer(b); else direPause(b, "✅ Le serveur a répondu : touche « Jouer » !");
+    return true;
+  }
+  function brancherGo() { const b = voile.querySelector('[data-avj="go"]'); if (b) b.addEventListener("click", ev => { ev.stopPropagation(); jouer(b); }); }
+  function jouer(b) {
+    const pz = J.libre ? "" : pauseAvent(); if (pz) { if (!AVENT_SRV && aventEnLigne()) attendreServeur(true); else direPause(b, pz); return; }   // 02/12 (Théo) : en pause tant que le serveur n'a pas remis les scores à zéro
+    finAttente(); { const m = voile.querySelector(".avj-pause"); if (m) m.remove(); }
     // 🔑 v21.86 (Théo, 03/12 : « le jeton avant ») : la demande de jeton part AU TOUCHER, et la partie attend sa réponse jusqu'à 3 s (« ⏳ Connexion… »).
     // Réponse à temps : la partie démarre avec son jeton. Pas de réponse en 3 s (réseau faible ou absent) : elle démarre quand même, la même demande
     // continue et le rattrapage silencieux (v21.81, 2 h) prend le relais. Jamais d'attente hors ligne, en simulation, en aperçu ni pour un jeu libre.
@@ -1116,7 +1165,7 @@ function jeuAvent(zone, id) {
     const tj = Date.now(), deja = posterAdmin({ action: "avent", op: "debut", jeu: id }, 25000).catch(() => null);
     b.dataset.avjAttente = "1"; b.setAttribute("aria-busy", "true"); const txt = b.innerHTML; b.textContent = "⏳ Connexion…";
     let parti = false; const go = () => { if (parti) return; parti = true; try { b.innerHTML = txt; b.removeAttribute("aria-busy"); delete b.dataset.avjAttente; } catch (e) { } if (vivant && voile.isConnected) lancer(tj, deja); };
-    deja.then(go); setTimeout(go, 3000); }); }
+    deja.then(go); setTimeout(go, 3000); }
   function boucle(ts) {
     if (!vivant || !cv.isConnected) { vivant = false; return; }   // Avent 26/11 : la case a été retirée, la boucle s'arrête (jamais de jeu fantôme)
     raf = requestAnimationFrame(boucle);
@@ -1152,7 +1201,7 @@ function jeuAvent(zone, id) {
   /** 👻 la petite légende des fantômes de la prochaine partie, sur le voile (luge et cadeaux seulement) */
   function majLegende() { try { avFantChoix(voile.querySelector(".avj-fant"), avFantomesPartie(id), majLegende); } catch (e) { } }
   nouveau(false); majRecord(); brancherGo(); majLegende(); if (J.fantX) chargerFantomeAvent(id, majLegende); raf = requestAnimationFrame(boucle);
-  return { stop() { vivant = false; cancelAnimationFrame(raf); document.removeEventListener("visibilitychange", vis); }, demarrer() { nouveau(true); voile.hidden = true; }, etat: () => G };
+  return { stop() { vivant = false; finAttente(); cancelAnimationFrame(raf); document.removeEventListener("visibilitychange", vis); }, demarrer() { nouveau(true); voile.hidden = true; }, etat: () => G };
 }
 
 /* ---------- Les 24 cases ---------- */
@@ -1660,7 +1709,7 @@ function aventFile() { try { return !simulation() && !aventApercu() && aventPeri
 function pauseAvent() {
   try { if (!aventEnLigne() || aventFige()) return "";
     if (AVENT_SRV && AVENT_SRV.repart) return "";
-    if (!AVENT_SRV) { chargerAvent(true); return "⏳ Connexion au serveur… réessaie dans quelques secondes."; }
+    if (!AVENT_SRV) return "⏳ Connexion au serveur…";   // 🐢 15/12 : le jeu relit lui-même l'état, avec un réessai automatique visible (jeuAvent, attendreServeur)
     return "⏸️ Jeux de Noël en pause : ce soir, tous les scores repartent à zéro, avec le même parcours pour tout le monde. Reviens au signal de Théo !"; } catch (e) { return ""; }
 }
 /** 🔁 v21.85 : un jeton peut être demandé (même si les données affichées viennent encore de la mémoire du téléphone) */
@@ -1987,10 +2036,16 @@ async function chargerDoresAvent() {
     const o = JSON.parse(stock.get("versus.aventDores") || "null"), g = JSON.parse(stock.get("versus.aventRoi") || "null"); if (o && o.fin && g) return;   // Avent 26/11 : et le roi de Noël
     AVENT_DORES_T = Date.now(); recevoirAvent(await depuisDemarrage("avent", () => posterAdmin({ action: "avent", op: "etat" }))); } catch (e) { }
 }
-async function chargerAvent(force) {   // force : true = tout de suite ; un nombre = pas plus souvent que ce délai (ms) ; rien = une fois par minute
+/** 🐢 15/12 · une lecture de l'état pour un jeu qui attend le serveur : celle déjà en route s'il y en a une (jamais deux questions en même temps) */
+let AVENT_LECTURE = null;
+function essaiAvent() { return AVENT_LECTURE || chargerAvent(true); }
+function chargerAvent(force) {   // force : true = tout de suite ; un nombre = pas plus souvent que ce délai (ms) ; rien = une fois par minute
   const min = force === true ? 0 : typeof force === "number" ? force : 60000;
-  if (!aventEnLigne() || Date.now() - AVENT_SRV_T < min) return;
+  if (!aventEnLigne() || Date.now() - AVENT_SRV_T < min) return Promise.resolve();
   AVENT_SRV_T = Date.now();
+  const l = lireAvent(); AVENT_LECTURE = l; const fin = () => { if (AVENT_LECTURE === l) AVENT_LECTURE = null; }; l.then(fin, fin); return l;
+}
+async function lireAvent() {
   try { const rep = await depuisDemarrage("avent", () => posterAdmin({ action: "avent", op: "etat" })); AVENT_ECHEC = !(rep && rep.ok); recevoirAvent(rep); } catch (e) { AVENT_ECHEC = true; /* hors ligne : les jeux marchent quand même */ }
   majClassementsAvent(); envoyerFileAvent();
 }

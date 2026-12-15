@@ -805,22 +805,23 @@ function jxMoisPropre(m) {
       records: (Array.isArray(F.records) ? F.records : []).filter(x => x && typeof x.nom === "string" && typeof x.jeu === "string" && isFinite(+x.score)).map(x => ({ jeu: x.jeu, nom: x.nom, score: +x.score })) } };
 }
 /** demande l'historique au serveur (seulement pour 📊 Stats et 📜 Archives ; au plus toutes les 2 minutes) */
-function jxChargerHisto(force) {
+function jxChargerHisto(force, pre) {   // pre : ⚡ 15/12 préchargement silencieux après l'ouverture (js/etat-connu.js, ecPrechargerHisto), quel que soit l'onglet
   try {
-    if (!jxActif() || jxMode() !== "jeux" || !(jxOnglet() === "stats" || (jxOnglet() === "classement" && JX_ARCHV.on)) || JX_HISTO.en) return;
+    if (!jxActif() || (!pre && (jxMode() !== "jeux" || !(jxOnglet() === "stats" || (jxOnglet() === "classement" && JX_ARCHV.on)))) || JX_HISTO.en) return;
     if (!force && JX_HISTO.vieuxSrv) return;   // ancien serveur : on ne réinsiste pas (une nouvelle ouverture de l'appli redemande) ; hors ligne, on redemande dès que le serveur répond
     // (relecture jeu-code-donnees) en cas d'échec, l'attente double à chaque fois : 20 s, 40 s, 80 s… jusqu'à 10 min, pour ne pas marteler le serveur
     const pause = JX_HISTO.etat === "ok" ? 120000 : Math.min(600000, 20000 * Math.pow(2, JX_HISTO.rate));
     if (!force && Date.now() - JX_HISTO.t < pause) return;
     let enLigne = false; try { enLigne = SOURCE === "api" && !simulation(); } catch (e) { }
-    if (!enLigne) { if (!JX_HISTO.h && JX_HISTO.etat !== "vieux") { JX_HISTO.etat = "vieux"; jxMajStats(); } return; }   // hors ligne : simple affichage, sans bloquer la prochaine demande
+    if (!enLigne) { if (pre) return; if (!JX_HISTO.h && JX_HISTO.etat !== "vieux") { JX_HISTO.etat = "vieux"; jxMajStats(); } return; }   // hors ligne : simple affichage, sans bloquer la prochaine demande
     JX_HISTO.en = true; JX_HISTO.t = Date.now(); if (!JX_HISTO.h) JX_HISTO.etat = "attente";
+    const rate = () => { if (pre) { JX_HISTO.t = 0; if (!JX_HISTO.h) JX_HISTO.etat = ""; return; } JX_HISTO.rate++; if (!JX_HISTO.h) JX_HISTO.etat = "echec"; };   // préchargement raté : ne compte pas (les Stats redemandent dès leur ouverture)
     posterAdmin({ action: "avent", op: "historique" }).then(rep => {
       if (rep && rep.ok && rep.historique && typeof rep.historique === "object") {
         JX_HISTO.h = { courant: jxMoisPropre(rep.historique.courant), archives: (Array.isArray(rep.historique.archives) ? rep.historique.archives : []).map(jxMoisPropre).filter(Boolean) }; JX_HISTO.etat = "ok"; JX_HISTO.rate = 0; }
       else if (rep && rep.ok) { JX_HISTO.etat = "vieux"; JX_HISTO.vieuxSrv = true; }   // ancien serveur : il répond l'état de l'Avent, sans historique
-      else { JX_HISTO.rate++; if (!JX_HISTO.h) JX_HISTO.etat = "echec"; }
-    }).catch(() => { JX_HISTO.rate++; if (!JX_HISTO.h) JX_HISTO.etat = "echec"; }).then(() => { JX_HISTO.en = false; jxMajStats(); });
+      else rate();
+    }).catch(rate).then(() => { JX_HISTO.en = false; jxMajStats(); });
   } catch (e) { JX_HISTO.en = false; }
 }
 /** combien de jours ont au moins un score, pour un jeu */

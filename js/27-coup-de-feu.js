@@ -815,7 +815,7 @@ function vsCfMoteur_() {
     if (c.cuire) return S.poele ? null : sortir({ po: 1, rat: hes });
     return sortir({ j: jc, rat: hes });
   }
-  /** 🐭 le petit chef : un petit rat gris-bleu aux gros yeux, toque blanche, qui sort de sa cachette et tend la patte vers ce qu'il faut toucher.
+  /** 🐭 le petit chef : un petit rat gris-bleu aux gros yeux, toque blanche, qui surgit de son coin et tend la patte vers ce qu'il faut toucher.
    *  (x, y) = ses pieds ; u = 0 → 1 son apparition ; cote : −1 il montre à gauche, 1 à droite, 0 vers le bas ; haut : il montre le ticket au-dessus de lui */
   function petitChef(g, x, y, ts, u, cote, haut) {
     const e = u * u * (3 - 2 * u), bob = ts ? Math.sin(ts * 5) * 1.5 : 0, q = cote || 1;

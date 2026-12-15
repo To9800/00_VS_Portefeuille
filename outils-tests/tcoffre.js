@@ -72,7 +72,7 @@ const capt = async (p, nom) => { if (!CAP) return; await p.evaluate(() => docume
   { const { ctx, p, err, req } = await page(b, { quand: "2027-12-04T12:00:00", session: { role: "perso", nom: "Kévin" }, serveur: serveurCoffre({ rien: true, tr: [] }) });
     const t = await jeux(p);
     ok(!t && !req.some(c => c.action === "coffre"), "4/12/2027 : ni carte du coffre ni requête « coffre »");
-    const f = await p.evaluate(() => (document.querySelector("#v-trophees .jxf") || {}).textContent || "");
+    const f = await p.evaluate(() => [...document.querySelectorAll("#v-trophees .jxf")].map(x => x.textContent).find(t => /🗝️/.test(t)) || "");   // la carte de la fouille (l'Avent des Failles est aussi une carte .jxf, au-dessus)
     ok(/ouvre le 5/.test(f), "la fouille de décembre 2027 : « 🔒 ouvre le 5 »", f.slice(0, 160));
     ok(!err.length, "0 erreur JS (" + err.join(" | ") + ")"); await ctx.close(); }
   { const { ctx, p, req } = await page(b, { quand: "2027-11-20T12:00:00", session: { role: "perso", nom: "Kévin" }, serveur: serveurCoffre({ rien: true, tr: [] }) });

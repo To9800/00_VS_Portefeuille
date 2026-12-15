@@ -111,8 +111,11 @@ if (typeof questionDemarrage === "function") questionDemarrage = (function (pose
 /* ses parties sont gardées UNE fois par grande question (un rafraîchissement redistribue les mêmes : jamais une vieille partie par-dessus une copie fraîche) ;
    et, à chaque réponse du classement, le concours photo se prépare (js/photo.js) */
 if (typeof distribuerDemarrage === "function") distribuerDemarrage = (function (distribuer) {
-  return function () { try { if (DEM_PARTS && DEM_T && DEM_T !== EC_DEM_T && Date.now() - DEM_T < DEM_VIE && EC_DEM_DEPUIS && EC_DEM_DEPUIS <= DEM_T) { EC_DEM_T = DEM_T;
-      Object.keys(EC_PARTIES).forEach(n => { const r = DEM_PARTS[n]; if (r && r.ok === true) ecGarder(EC_PARTIES[n], r, EC_DEM_DEPUIS); }); } } catch (e) { /* jamais gênant */ }
+  return function () { try { if (DEM_PARTS && DEM_T && DEM_T !== EC_DEM_T && Date.now() - DEM_T < DEM_VIE) { EC_DEM_T = DEM_T;
+      // la toute première grande question part avant le chargement de ce fichier (js/8-eredor-demarrage.js) : son heure d'envoi n'est pas connue,
+      // elle compte alors comme la plus ancienne (0) : gardée, mais jamais par-dessus une lecture faite depuis ni après mon vote
+      const dep = EC_DEM_DEPUIS && EC_DEM_DEPUIS <= DEM_T ? EC_DEM_DEPUIS : 0;
+      Object.keys(EC_PARTIES).forEach(n => { const r = DEM_PARTS[n]; if (r && r.ok === true) ecGarder(EC_PARTIES[n], r, dep); }); } } catch (e) { /* jamais gênant */ }
     try { if (typeof photoPrecharger === "function") photoPrecharger(); } catch (e) { /* jamais gênant */ }
     return distribuer.apply(this, arguments); };
 })(distribuerDemarrage);

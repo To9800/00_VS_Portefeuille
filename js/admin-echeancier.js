@@ -50,7 +50,7 @@ const ECH_CHANTIERS = [
   ["en cours", "oui",       "👥", "Barre par joueur, prochain palier, « Fusée volée ! »", "✅ v23.61 barre par joueur · reste : 🎯 prochain palier, « Fusée volée ! »", "ch-barres-paliers", 1, "noel"],
   ["à faire",  "oui",       "🧤", "Gant de l'infini, Premier millionnaire grandiose, récompenses à la hauteur", "livrée du Gant ; appli dorée un jour ; souvenirs 2e à 5e", "ch-recompenses", 2, "noel"],
   ["à faire",  "oui",       "🧹", "Écrans compacts",                          "Stand, succès par joueur, phrases sur une ligne", "ch-compact", 1, "noel"],
-  ["à faire",  "oui",       "🕹️", "Joystick et flèches déplaçables, un réglage pour toute la 3D", "flèches ajoutées à la course d'orientation", "ch-joystick", 1, "noel"],
+  ["fait",     "à valider", "🕹️", "Joystick et flèches déplaçables, un réglage pour toute la 3D", "✅ v23.67 · icône ✥ → déplacer → Valider ; même place partout, debout/couché à part, mémoire 🧠 ; flèches ajoutées à la course d'orientation ; joystick revenu en Visite (disparu depuis v23.38)", "ch-joystick", 1, "noel"],
   ["à faire",  "oui",       "📊", "Stats 2027 sans paliers des robots",       "mesurées au vrai record de la bande ; courbe dès 3 jours", "ch-stats-2027", 1, "noel"],
   ["fait",     "à valider", "🧮", "Détail des points Bourse : le pourquoi de chaque mois + bonus de saison en cours", "✅ v23.60 · série, rival secret, régularité ; « en fin de saison » écrit clairement", "ch-detail-points", 1, "noel"],
   ["fait",     "oui",       "🎨", "Décors : rat chef et gant des Failles",    "✅ v23.58 cartes, v23.62 3D", "ch-decors-retouches", 1, "noel"],

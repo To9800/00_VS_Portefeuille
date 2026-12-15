@@ -7,6 +7,7 @@
    un joueur n'a rien (ni bloc, ni fichier de l'échéancier) ; 0 erreur JS ; captures 390 px clair et sombre de chaque sous-onglet + une PC.
    Lancer depuis la racine : python3 -m http.server 9045 &  puis  PORT=9045 node outils-tests/tadmin-themes.js   (CAPTURES=dossier, BASE=commit d'avant) */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os"), { execFileSync } = require("child_process");
+const { genereDe } = require("./heure-serveur.js");
 const PORT = process.env.PORT || 9045, URL = "http://localhost:" + PORT + "/index.html", RACINE = path.join(__dirname, "..");
 const DOSSIER = process.env.CAPTURES || path.join(os.tmpdir(), "versus-admin-themes");
 try { fs.mkdirSync(DOSSIER, { recursive: true }); } catch (e) { /* déjà là */ }
@@ -40,7 +41,7 @@ async function page(b, o) {
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}"); posts.push(c);
     const rep = c.action === "journal" ? SRV_JOURNAL : c.action === "tickets" ? { ok: true, ouvert: false } : c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : c.action === "mj" ? { ok: true, ouvert: false }
       : c.action === "avent" && c.op === "historique" ? { ok: true, historique: { courant: null, archives: [] } } : c.action === "avent" ? { ok: true, ouvert: true, cases: [], classements: {}, roi: [], mes: {} }
-      : c.action === "demarrage" ? { ok: false, erreur: "format", message: "Action inconnue." } : donnees(o.session);
+      : c.action === "demarrage" ? { ok: false, erreur: "format", message: "Action inconnue." } : Object.assign(donnees(o.session), { genere: genereDe(Date.parse(o.quand || "2026-12-09T10:00:00")) });   // audit 15/12 : datées à l'heure du test
     r.fulfill({ contentType: "application/json", body: JSON.stringify(rep) }); });
   await p.addInitScript(f => { for (const k of ["cle:x", "q3dAffichette:1", "tuto1:1", "bullePortrait:1", "chauffe1:1", "saison1:1", "ecurieTeaser:1", "aventVies:1", "lutinVu:1", "exclVus:[]"]) { const i = k.indexOf(":"); localStorage.setItem("versus." + k.slice(0, i), k.slice(i + 1)); }
     localStorage.setItem("versus.api", "https://script.google.com/macros/s/faux/exec");

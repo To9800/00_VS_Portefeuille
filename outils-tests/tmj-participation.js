@@ -19,8 +19,15 @@ const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " :
 /* ---------- 1. la règle, et l'appli = le serveur ---------- */
 const src = fs.readFileSync(path.join(__dirname, "..", "js", "9-minijeux.js"), "utf8");
 const bout = nom => { const m = src.match(new RegExp("^(function " + nom + "\\(|const " + nom + " =).*$", "m")); if (!m) throw new Error(nom + " introuvable"); return m[0]; };
-const A = vm.createContext({}); vm.runInContext(["MJ_PART_PCT", "plafondMJ", "jourPlafondMJ", "participationMJ", "nbPartMJ", "participationTextesMJ"].map(bout).join("\n") + "\n;this.P = participationMJ; this.T = participationTextesMJ;", A);
+const A = vm.createContext({}); vm.runInContext(["MJ_PART_PCT", "MJ_PARIS", "aujParisMJ", "plafondMJ", "jourPlafondMJ", "participationMJ", "nbPartMJ", "participationTextesMJ"].map(bout).join("\n") + "\n;this.P = participationMJ; this.T = participationTextesMJ;", A);
 const { P, T } = A;
+/* arbitre (15/12) : le jour du plafond se compte en heure de Paris, comme le serveur : un téléphone à New York le 15/01 à 18 h 30 (= le 16 à 0 h 30 à Paris) est le 16 */
+{ const TZ0 = process.env.TZ; process.env.TZ = "America/New_York"; const T0 = Date.UTC(2027, 0, 15, 23, 30), D0 = Date;
+  const Faux = class extends D0 { constructor(...a) { if (a.length) super(...a); else super(T0); } static now() { return T0; } };
+  const B = vm.createContext({ Date: Faux, Intl }); vm.runInContext(["MJ_PART_PCT", "MJ_PARIS", "aujParisMJ", "MJ_PLAFOND_PCT", "plafondMJ", "jourPlafondMJ"].map(n => n === "MJ_PLAFOND_PCT" ? "" : bout(n)).join("\n") + "\n;this.j = jourPlafondMJ;", B);
+  const local = new Faux().getDate(), j16 = B.j(202701), avant = B.j(202702), apres = B.j(202612);
+  ok(local === 15 && j16 === 16 && avant === 0 && apres === 31, "jour du plafond en heure de Paris : téléphone à New York le 15/01 à 18 h 30 (le 16 à 0 h 30 à Paris) → jour 16 comme le serveur (et non " + local + ") ; février pas commencé → 0 ; décembre 2026 fini → 31", [local, j16, avant, apres]);
+  if (TZ0 === undefined) delete process.env.TZ; else process.env.TZ = TZ0; }
 const ap = (o, j) => P(o, NOMS, 98, 202701, j === undefined ? 31 : j);
 ok(ap({}).objectif === 392 && ap({ "Théo": 1 }).objectif === 392 && ap({ "Théo": 1, "Kévin": 1, "Clément": 1, "Devlin": 1 }).objectif === 392 && ap({ "Théo": 1, "Kévin": 1, "Clément": 1, "Devlin": 1, "Nicolas": 1 }).objectif === 490,
   "Baron : 392 tant qu'un pilote n'a pas couru (un seul retiré), 490 quand les 5 ont couru");
@@ -37,11 +44,11 @@ ok(ap({ "Théo": 98, "Kévin": 98, "Clément": 98, "Devlin": 98 }, 16).reussi &&
 ok(!ap({ "Théo": 200, "Kévin": 200, "Clément": 200, "Devlin": 75, "Nicolas": 48 }).reussi && ap({ "Théo": 200, "Kévin": 200, "Clément": 200, "Devlin": 75, "Nicolas": 49 }).reussi && !ap({ "Théo": 200, "Kévin": 200, "Clément": 200, "Devlin": 20, "Nicolas": 90 }).reussi,
   "5 pilotes : il faut 49 (10 % de 490) à chacun ; Nicolas à 48 bloque, à 49 le Baron tombe ; Devlin à 20 bloque même avec 476 comptés");
 const t1 = T(ap({ "Théo": 200, "Kévin": 200, "Clément": 200, "Devlin": 40, "Nicolas": 30 }), 202701);
-ok(t1.manque === "" && T(ap({ "Théo": 200, "Kévin": 200, "Clément": 200, "Devlin": 110, "Nicolas": 30 }), 202701).manque === "🔒 Il manque le coup de Nicolas : encore 4 %." && /^Il faut tout le monde : chacun doit apporter au moins 10 %/.test(t1.regle),
+ok(t1.manque === "" && T(ap({ "Théo": 200, "Kévin": 200, "Clément": 200, "Devlin": 110, "Nicolas": 30 }), 202701).manque === "🔒 Il manque le coup de Nicolas : encore 4 %." && t1.regle === "Chacun doit apporter au moins 10 % (un pilote qui n'a pas joué du mois est retiré).",
   "texte : « 🔒 Il manque le coup de Nicolas : encore 4 %. » seulement quand le total compté est atteint", t1);
-ok(T(ap({}, 10), 202701).part === "Ta part compte jusqu'à 61 aujourd'hui (98 le 16, 122 dès le 20)." && T(ap({}, 17), 202701).part === "Ta part compte jusqu'à 104 aujourd'hui (122 dès le 20)." &&
+ok(T(ap({}, 10), 202701).part === "Ta part compte jusqu'à 61 aujourd'hui, 122 dès le 20 (l'objectif ne peut pas être atteint avant le 16)." && T(ap({}, 17), 202701, "le Baron ne peut pas tomber").part === "Ta part compte jusqu'à 104 aujourd'hui, 122 dès le 20 (le Baron ne peut pas tomber avant le 16)." &&
   T(ap({}, 20), 202701).part === "Ta part compte jusqu'à 122 : au-delà, ton score compte encore pour ton classement." && T(P({}, NOMS, 970, 202704, 20), 202704).part === "Ta part compte jusqu'à 1 212 : au-delà, ton score compte encore pour ton classement.",
-  "texte de la part : « Ta part compte jusqu'à 61 aujourd'hui (98 le 16, 122 dès le 20). », puis « … jusqu'à 122 : au-delà, ton score compte encore pour ton classement. »");
+  "texte de la part : « Ta part compte jusqu'à 61 aujourd'hui, 122 dès le 20 (l'objectif ne peut pas être atteint avant le 16). » (le Baron : « le Baron ne peut pas tomber »), puis « … jusqu'à 122 : au-delà, ton score compte encore pour ton classement. »");
 ok(T(ap({ "Théo": 100 }), 202701).manque === "" && T(P({ "Théo": 999 }, NOMS, 120, 202612), 202612).regle === "" && P({ "Théo": 999 }, NOMS, 120, 202612).reussi === true && P({ "Théo": 999 }, NOMS, 120, 202612).total === 999,
   "pas de « il manque » tant que le total n'est pas atteint ; rien avant janvier 2027 (l'ancienne somme, sans plafond)");
 const SRV = process.env.APP_SCRIPTS;
@@ -52,7 +59,7 @@ if (SRV) {
   const alea = () => (r = (r * 16807) % 2147483647) / 2147483647;
   for (const par of [6, 17, 45, 62, 98, 120, 510, 970, 1000]) for (const mois of [202612, 202701, 202705]) for (const jour of [0, 1, 7, 15, 16, 17, 19, 20, 31, 99]) for (let k = 0; k <= 5; k++) for (let e = 0; e < 12; e++) {
     const noms = NOMS.slice(0, k), o = {}; noms.forEach(x => { const u = alea(); o[x] = u < 0.3 ? 0 : Math.floor(alea() * par * (u < 0.6 ? 0.3 : 2)); });
-    const a = JSON.stringify([P(o, noms, par, mois, jour), T(P(o, noms, par, mois, jour), mois)]), b = JSON.stringify([S.f(o, noms, par, mois, jour), S.g(S.f(o, noms, par, mois, jour), mois)]); n++;
+    const fin = e % 2 ? "le Baron ne peut pas tomber" : undefined, a = JSON.stringify([P(o, noms, par, mois, jour), T(P(o, noms, par, mois, jour), mois, fin)]), b = JSON.stringify([S.f(o, noms, par, mois, jour), S.g(S.f(o, noms, par, mois, jour), mois, fin)]); n++;
     if (a !== b) diff.push([o, par, mois, jour, a, b]);
   }
   ok(!diff.length, "appli = serveur : participationMJ / participationTextesMJ donnent exactement vsMjParticipation_ / vsMjParticipationTextes_ (" + n + " cas, jours 0 à 31)", diff.slice(0, 2));
@@ -68,7 +75,7 @@ if (SRV) {
 /* ---------- 2 et 3. à l'écran ---------- */
 const CONTENU = { ico: "🦉", titre: "EXEMPLE jeu", but: "Ton but : EXEMPLE", ensemble: "Ensemble : EXEMPLE", accroche: "Accroche EXEMPLE.", regle: ["Règle EXEMPLE une."], recompense: "EXEMPLE" };
 const REC = { trophee: { ico: "🦉", nom: "EXEMPLE" }, titre: "EXEMPLE", objet: null };
-const REGLE = "Il faut tout le monde : chacun doit apporter au moins 10 % (un joueur qui n'a pas joué du mois ne compte pas).", MANQUE = "🔒 Il manque le coup de Devlin : encore 3 %.", PART = "Ta part compte jusqu'à 77 aujourd'hui (dès le 20 : EXEMPLE).";
+const REGLE = "Chacun doit apporter au moins 10 % (un pilote qui n'a pas joué du mois est retiré).", SEUL = "👥 Personne ne peut finir seul : la part de chacun est limitée.", MANQUE = "🔒 Il manque le coup de Devlin : encore 3 %.", PART = "Ta part compte jusqu'à 77 aujourd'hui (dès le 20 : EXEMPLE).";
 const PARTS = { parts: [{ nom: "Théo", v: 77, c: 50, ok: true }, { nom: "Kévin", v: 60, c: 50, ok: true }, { nom: "Clément", v: 55, c: 50, ok: true }, { nom: "Devlin", v: 20, c: 20, ok: false }, { nom: "Nicolas", v: 0, c: 0, ok: true, hors: true }], mini: 31, plafond: 50, plafondMax: 77 };
 const etatCarte = (manque, reussi) => ({ fait: false, jour: 5, ligne: ["EXEMPLE ligne une."], compteurs: [{ ico: "🦉", lib: "EXEMPLE", val: 3 }],
   options: [{ id: "a", ico: "🅰️", lib: "Option A", sous: "effet EXEMPLE" }],
@@ -104,16 +111,22 @@ const deborde = sel => `[...document.querySelectorAll(${JSON.stringify(sel)})].f
     const tag = sombre ? " (sombre)" : " (clair)", sfx = sombre ? "-sombre" : "";
     { const { ctx, p, err } = await ouvrir(b, { quand: "2027-02-05T10:00:00", mois: 202702, etat: etatCarte(true), sombre });
       const c = await p.$(".mj-carte .mj-commun"); const t = c ? await c.innerText() : "";
-      ok(t.includes(MANQUE) && t.includes(REGLE) && t.includes(PART) && /🔒 540 trophée/.test(t) && /✅ 425/.test(t), "carte : sous la jauge, « 🔒 Il manque le coup de … », « Ta part compte jusqu'à … » et la règle des 10 % ; le palier du trophée reste 🔒" + tag, t);
+      ok(t.includes(MANQUE) && t.includes(SEUL) && !t.includes(REGLE) && !t.includes(PART) && !/⏳/.test(t) && /🔒 540 trophée/.test(t) && /✅ 425/.test(t), "carte (relecture joueur, 15/12) : sous les barres, « 🔒 Il manque le coup de … » puis une seule ligne « 👥 Personne ne peut finir seul … » (plus de ⏳ ni de règle longue) ; le palier du trophée reste 🔒" + tag, t);
+      const lg = await p.evaluate(() => { const l = document.querySelector(".mj-carte .mj-pb-leg"), h = l && l.querySelector(".mj-hach"), cs = h && getComputedStyle(h); return { t: l ? l.textContent : "", h: !!h, img: cs ? cs.backgroundImage : "", w: h ? Math.round(h.getBoundingClientRect().width) : 0 }; });
+      ok(lg.t === "┃ = le minimum de chacun ·  = trop d'avance : comptera les jours suivants (tout dès le 20)" && lg.h && /repeating-linear-gradient/.test(lg.img) && lg.w >= 9, "légende : « ┃ = le minimum de chacun · ▨ = trop d'avance : comptera les jours suivants (tout dès le 20) », le ▨ est un petit carré hachuré comme les barres" + tag, lg);
+      const mo = await p.evaluate(() => { const l = document.querySelector(".mj-carte .mj-parts li.moi"); return l ? { n: l.querySelector(".nmp").textContent, fw: getComputedStyle(l.querySelector(".nmp")).fontWeight, bg: getComputedStyle(l).backgroundColor } : null; });
+      ok(mo && +mo.fw >= 700 && mo.bg !== "rgba(0, 0, 0, 0)" && mo.bg !== "transparent", "ta ligne est mise en évidence (prénom en gras, fond léger)" + tag, mo);
       const pb = await p.evaluate(() => [...document.querySelectorAll(".mj-carte .mj-parts li")].map(l => ({ t: l.innerText.replace(/\s+/g, " "), w: (l.querySelector(".mj-pb i") || {}).style.width, s: !!l.querySelector(".mj-pb s"), b: (l.querySelector(".mj-pb b") || {}).style.left, h: Math.round(l.getBoundingClientRect().height) })));
-      ok(pb.length === 5 && pb[0].w === "100%" && pb[3].w === "26%" && pb.every(x => x.s && x.b === "40.3%" && x.h <= 22) && /Théo ✅/.test(pb[0].t) && /Devlin encore 3 %/.test(pb[3].t) && /Nicolas pas encore joué/.test(pb[4].t),
-        "👥 la barre de chacun : score sur l'échelle du plafond, repère des 10 %, zone pas encore comptée, ✅, « encore N % » ou « pas encore joué » (le joueur retiré) ; une ligne chacun" + tag, pb);
+      ok(pb.length === 5 && pb[0].w === "100%" && pb[3].w === "26%" && pb.every(x => x.s && x.b === "40.3%" && x.h <= 22) && /Théo ✅/.test(pb[0].t) && /Devlin encore 3 %/.test(pb[3].t) && /Nicolas pas joué : hors calcul/.test(pb[4].t),
+        "👥 la barre de chacun : score sur l'échelle du plafond, repère des 10 %, zone pas encore comptée, ✅, « encore N % » ou « pas joué : hors calcul » (le joueur retiré) ; une ligne chacun" + tag, pb);
       if (c) { await c.evaluate(x => x.scrollIntoView({ block: "center" })); await p.waitForTimeout(300); await p.screenshot({ path: OUT + "/carte-il-manque" + sfx + ".png" }); }
       const deb = await p.evaluate(deborde(".mj-carte *")); ok(!err.length && !deb.length, "carte : 0 erreur JS, rien ne déborde à 390 px" + tag, [err, deb]);
       await ctx.close(); }
     { const { ctx, p, err } = await ouvrir(b, { quand: "2027-02-05T10:00:00", mois: 202702, etat: etatCarte(false), sombre });
       const c = await p.$(".mj-carte .mj-commun"), t = c ? await c.innerText() : "";
-      ok(t.includes(REGLE) && t.includes(PART) && !/Il manque/.test(t), "carte : total pas encore atteint : la part du jour et la règle, pas de « il manque »" + tag, t);
+      ok(t.includes(SEUL) && !t.includes(REGLE) && !t.includes(PART) && !/Il manque/.test(t), "carte : total pas encore atteint : « 👥 Personne ne peut finir seul … », pas de « il manque »" + tag, t);
+      ok(await p.evaluate(() => { const c = document.querySelector(".mj-carte .mj-commun"); if (!c) return false; const k = { parts: [{ nom: "Théo", v: 77, c: 77, ok: true }], mini: 31, plafond: 77, plafondMax: 77, objectif: 540 }, h = htmlPartMJ(k); return /┃ = le minimum de chacun \(10 %\)/.test(h) && !/mj-hach/.test(h) && /👥 Au-delà de 77, ton score compte encore pour ton classement\./.test(h); }),
+        "après le 20 (plus de hachures) : légende « ┃ = le minimum de chacun (10 %) » et « 👥 Au-delà de N, ton score compte encore pour ton classement. »" + tag);
       if (c) { await c.evaluate(x => x.scrollIntoView({ block: "center" })); await p.waitForTimeout(300); await p.screenshot({ path: OUT + "/carte-regle" + sfx + ".png" }); }
       ok(!err.length, "0 erreur JS" + tag, err); await ctx.close(); }
     { const { ctx, p, err } = await ouvrir(b, { quand: "2027-02-05T10:00:00", mois: 202702, etat: etatCarte(false, true), sombre });
@@ -123,7 +136,7 @@ const deborde = sel => `[...document.querySelectorAll(${JSON.stringify(sel)})].f
     { const { ctx, p, err } = await ouvrir(b, { quand: "2027-01-25T10:00:00", mois: 202701, etat: { fait: true, jour: 25, ligne: ["EXEMPLE"], compteurs: [], commun: { ico: "👹", lib: "EXEMPLE", val: 392, objectif: 392, reussi: false }, tableau: [], scene: {} }, sombre, coups: COUPS_A });
       await p.waitForSelector(".vb-entree", { timeout: 8000 }).catch(() => null); await p.waitForTimeout(1200);
       const e = await p.evaluate(() => (document.querySelector(".vb-entree") || {}).innerText || "");
-      ok(/\b0 \/ 392\b/.test(e) && /98 par pilote/.test(e) && /🔒 Il manque le coup de Devlin : encore 2 %\./.test(e) && /Ta part compte jusqu'à 122 : au-delà/.test(e) && /chacun doit apporter au moins 10 %/.test(e) && !/vaincu/.test(e), "Baron (le 25) : 0 / 392 mais pas vaincu, « 🔒 Il manque le coup de Devlin : encore 2 %. », la part et la règle" + tag, e);
+      ok(/\b0 \/ 392\b/.test(e) && /98 par pilote/.test(e) && /🔒 Il manque le coup de Devlin : encore 2 %\./.test(e) && /Ta part compte jusqu'à 122 : au-delà/.test(e) && /⏳ Ta part[^\n]*\n👥 Chacun doit apporter au moins 10 %[^\n]*\n🔒 Il manque/.test(e) && !/vaincu/.test(e), "Baron (le 25) : 0 / 392 mais pas vaincu, « 🔒 Il manque le coup de Devlin : encore 2 %. », sous les points de vie : ⏳ la part, 👥 la règle, puis 🔒 il manque" + tag, e);
       const ent = await p.$(".ver-bloc"); if (ent) { await ent.scrollIntoViewIfNeeded(); await ent.screenshot({ path: OUT + "/baron-il-manque" + sfx + ".png" }); }
       await p.evaluate(() => window.ouvrirCoupsBaron && window.ouvrirCoupsBaron()); await p.waitForTimeout(400);
       const f = await p.$(".vb-fiche"); if (f) await f.screenshot({ path: OUT + "/baron-coups" + sfx + ".png" });
@@ -134,7 +147,7 @@ const deborde = sel => `[...document.querySelectorAll(${JSON.stringify(sel)})].f
       await p.waitForSelector(".vb-entree", { timeout: 8000 }).catch(() => null); await p.waitForTimeout(1200);
       const e = await p.evaluate(() => (document.querySelector(".vb-entree") || {}).innerText || "");
       if (tombe) ok(/vaincu/.test(e) && !/Il manque/.test(e), "Baron (le 25) : Devlin à 50 dégâts (≥ 10 %) : le Baron est vaincu" + tag, e);
-      else { ok(!/vaincu/.test(e) && /\b159 \/ 392\b/.test(e) && /Ta part compte jusqu'à 61 aujourd'hui \(98 le 16, 122 dès le 20\)\./.test(e), "Baron (le 10) : les mêmes coups ne comptent que 61 chacun : 159 / 392, « Ta part compte jusqu'à 61 aujourd'hui (98 le 16, 122 dès le 20). »" + tag, e);
+      else { ok(!/vaincu/.test(e) && /\b159 \/ 392\b/.test(e) && /Ta part compte jusqu'à 61 aujourd'hui, 122 dès le 20 \(le Baron ne peut pas tomber avant le 16\)\./.test(e), "Baron (le 10) : les mêmes coups ne comptent que 61 chacun : 159 / 392, « Ta part compte jusqu'à 61 aujourd'hui, 122 dès le 20 (le Baron ne peut pas tomber avant le 16). »" + tag, e);
         const ent = await p.$(".ver-bloc"); if (ent) { await ent.scrollIntoViewIfNeeded(); await ent.screenshot({ path: OUT + "/baron-le-10" + sfx + ".png" }); } }
       ok(!err.length, "0 erreur JS" + tag, err); await ctx.close(); }
   }

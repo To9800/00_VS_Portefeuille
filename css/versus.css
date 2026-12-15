@@ -5585,7 +5585,9 @@ html.ordi :is(.ver-hud, .ver-barres, .hib-hud, .cq-hud, .fu-hud, .cho-hud, .cf-h
 .mj-parts { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 3px; }
 .mj-parts li { display: grid; grid-template-columns: minmax(0, 6.2em) 1fr auto; align-items: center; gap: 6px; font-size: 11.5px; }
 .mj-parts li .nmp { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mj-parts li.moi .nmp { font-weight: 800; }
+.mj-parts li.moi { margin: 0 -4px; padding: 2px 4px; border-radius: 6px; background: color-mix(in srgb, var(--accent) 13%, transparent); }
+.mj-parts li.moi .nmp { font-weight: 800; color: var(--ink); }
+.mj-hach { display: inline-block; width: 11px; height: 9px; vertical-align: -1px; border-radius: 2px; background: var(--panel-2) repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 30%, transparent) 0 2px, transparent 2px 5px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent); }
 .mj-parts li small { font-variant-numeric: tabular-nums; color: var(--ink-2, var(--muted)); min-width: 5.4em; text-align: right; }
 .mj-pb { position: relative; display: block; height: 7px; border-radius: 999px; background: var(--panel-2); overflow: hidden; }
 .mj-pb i { position: absolute; left: 0; top: 0; bottom: 0; background: color-mix(in srgb, var(--accent) 70%, transparent); border-radius: inherit; }

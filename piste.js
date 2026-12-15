@@ -33,7 +33,7 @@
   /* 14/12/2026 · réglages de l'ALLÈGEMENT AUTOMATIQUE (voir allegerOuRemonter dans monter3D) : définition la plus basse (pixels calculés par point
      de l'écran) en léger (0,6 ; 0,7 sur un téléphone, écran étroit < 600 px, où 0,6 devient trop flou) / en complet, pas d'un cran, temps minimal entre deux changements, fluidité demandée avant de remonter (doublée à chaque
      remontée ratée, jusqu'au maximum), plafond de pixels calculés, définition retenue 7 jours sur l'appareil */
-  const AL_QMIN_LEGER = .6, AL_QMIN_TEL = .7, AL_QMIN_COMPLET = .85, AL_PAS = .85, AL_PAUSE = 1200, AL_ATTENTE = 8000, AL_ATTENTE_MAX = 60000, AL_PIX_LEGER = 1.1e6, AL_PIX_COMPLET = 1.5e6, AL_RETENU = 7 * 864e5;
+  const AL_QMIN_LEGER = .6, AL_QMIN_TEL = .7, AL_QMIN_COMPLET = .85, AL_PAS = .85, AL_PAUSE = 1200, AL_ATTENTE = 8000, AL_ATTENTE_MAX = 60000, AL_PIX_LEGER = 1.1e6, AL_PIX_COMPLET = 1.5e6, AL_RETENU = 7 * 864e5, AL_BAS = .6;
   /** pixels calculés retenus la dernière fois qu'il a fallu alléger sur cet appareil (0 : rien de retenu, définition pleine) */
   function pxRetenu() { try { const o = JSON.parse(lireQ("versus.q3dPx") || "null"); return o && o.px > 0 && Date.now() - o.t < AL_RETENU ? o.px : 0; } catch (e) { return 0; } }
   function lireQ(k) { try { return window.localStorage ? localStorage.getItem(k) : null; } catch (e) { return null; } }
@@ -13295,7 +13295,7 @@
           trMorceau(k, o, wa, wb, cb, al * fa, al * fb, false); trMorceau(k, o, wa * .8, wb * .8, cb, al * .8 * fa, al * .8 * fb, true); } }   // cœur fin et vif, en croix
     }
     /** flocons (particules du thème) dessinés : la moitié quand la définition est déjà au plus bas (allègement automatique) */
-    function nbPVus() { return I.qEff <= I.qMin + .01 && I.qEff < Math.min(I.qPlein, DPR) - .01 ? nbP >> 1 : nbP; }
+    function nbPVus() { return I.qEff <= qBas() + .01 && I.qEff < Math.min(I.qPlein, DPR) - .01 ? nbP >> 1 : nbP; }
     // ----- boucle -----
     /* 14/12/2026 · UNE SEULE BOUCLE D'IMAGES (cause n° 1 des saccades de la course d'orientation, tablette de Théo et 3D de Clément) :
        avant, un reveiller() appelé PENDANT une image (redim() quand la définition baissait, plein écran « net » de la course d'orientation…)
@@ -13324,7 +13324,7 @@
       const t = (now - I.t0) / 1000, dt = Math.min(.05, I.dernier ? (now - I.dernier) / 1000 : .016);
       if (!calme && I.dernier) { const brut = now - I.dernier, dms = brut - (plafond ? 16.7 : 0); I.ft = I.ft * .92 + dms * .08;
         if (!allegerOuRemonter(now, brut, plafond ? 33.3 : 16.7)) {
-          if (!LGR && !I.descente && I.qEff <= I.qMin + .01 && I.ft > 30) { I.tLent += Math.min(dms, 1000); if (++I.lents > 20 && I.tLent > 2500) { I.descente = descendreQualite() || "non"; I.lents = 0; } }   // qualité 3D : images toujours lentes en complet automatique, même allégé → léger pour la VUE SUIVANTE (rien ne change sous les yeux)
+          if (!LGR && !I.descente && I.qEff <= qBas() + .01 && I.ft > 30) { I.tLent += Math.min(dms, 1000); if (++I.lents > 20 && I.tLent > 2500) { I.descente = descendreQualite() || "non"; I.lents = 0; } }   // qualité 3D : images toujours lentes en complet automatique, même allégé → léger pour la VUE SUIVANTE (rien ne change sous les yeux)
           else { I.lents = 0; I.tLent = 0; } } }
       I.dernier = now;
       // animation des points
@@ -13354,7 +13354,7 @@
       // écran bridé à 30 images/s (iPhone en économie d'énergie, certains Firefox) : des images RÉGULIÈRES autour de 33 ms (30 de suite) ne sont pas
       // un appareil qui rame : la cadence visée devient 30 images/s (sinon la définition baisserait pour rien)
       L.r30 = brut > 27 && brut < 40 ? (L.r30 || 0) + 1 : 0; if (L.r30 >= 30) cible = Math.max(cible, 33.3);
-      if (L.n <= 8) return I.qEff > I.qMin + .01;   // la chauffe (8 premières images : scène qui se charge, programmes préparés) ne compte ni comme lenteur ni comme gel
+      if (L.n <= 8) return I.qEff > qBas() + .01;   // la chauffe (8 premières images : scène qui se charge, programmes préparés) ne compte ni comme lenteur ni comme gel
       if (brut > 250) { L.gels.push(now); }
       I.fb = (I.fb || brut) * .9 + Math.min(brut, 100) * .1;   // un gel compte à part (L.gels) : il ne fausse pas la moyenne trop longtemps
       while (L.gels.length && now - L.gels[0] > 10000) L.gels.shift();
@@ -13362,15 +13362,15 @@
       else if (I.fb > cible * 1.45) { L.lent++; L.rapide = 0; }
       else if (I.fb < cible * 1.12 && brut < cible * 1.6) { L.lent = Math.max(0, L.lent - 1); L.rapide += Math.min(brut, 100); }
       else { L.lent = Math.max(0, L.lent - 1); L.rapide = Math.max(0, L.rapide - brut); }
-      if (now - L.chgt < AL_PAUSE) return I.qEff > I.qMin + .01;
-      if ((L.lent > 24 || L.gels.length >= 2) && I.qEff > I.qMin + .01) {
+      if (now - L.chgt < AL_PAUSE) return I.qEff > qBas() + .01;
+      if ((L.lent > 24 || L.gels.length >= 2) && I.qEff > qBas() + .01) {
         if (L.monte && now - L.monte < 5000) { L.echecs++; L.attente = Math.min(AL_ATTENTE_MAX, AL_ATTENTE * Math.pow(2, L.echecs)); }   // la dernière remontée a refait ramer : on attendra plus longtemps
-        I.q = Math.max(I.qMin, I.qEff * AL_PAS); L.chgt = now; L.lent = 0; L.rapide = 0; L.gels.length = 0; I.fb = cible; redim(); retenirQ(); return true;
+        I.q = Math.max(qBas(), I.qEff * AL_PAS); L.chgt = now; L.lent = 0; L.rapide = 0; L.gels.length = 0; I.fb = cible; redim(); retenirQ(); return true;
       }
       if (L.rapide > L.attente && I.qEff < Math.min(I.qPlein, DPR) - .01) {
         I.q = Math.min(DPR, I.qEff / AL_PAS); L.chgt = L.monte = now; L.rapide = 0; L.lent = 0; redim(); retenirQ(); return true;
       }
-      return I.qEff > I.qMin + .01;   // encore de la marge pour alléger : pas question de passer en léger pour la vue suivante
+      return I.qEff > qBas() + .01;   // encore de la marge pour alléger : pas question de passer en léger pour la vue suivante
     }
     /** la définition atteinte, gardée sur l'appareil en nombre de pixels (pareil en portrait, en paysage ou en plein écran) */
     function retenirQ() { if (I.qEff >= Math.min(I.qPlein, DPR) - .01) ecrireQ("versus.q3dPx", null); else ecrireQ("versus.q3dPx", JSON.stringify({ px: Math.round(I.cssW * I.cssH * I.qEff * I.qEff), t: Date.now() })); }
@@ -13561,12 +13561,16 @@
         const h = (e2x * qx + e2y * qy + e2z * qz) * iv; if (h > 0 && h < L - .25) { r = true; break; } }
       MASQ.e = e.slice(); MASQ.r = r; return r; }
     function toucher(cx, cy) { const r = cv.getBoundingClientRect(); let best = null, bd = 44; V.forEach(x => { const e = ecran(x.v.nom); if (!e || !e.vis) return; const d = Math.hypot(e.x + r.left - cx, e.y + r.top - cy); if (d < bd) { bd = d; best = x.v.nom; } }); return best; }
+    /** 15/12/2026 (Kévin, ordinateur Windows 2560×1440, 16 images/s dans la course d'orientation) : le plancher de l'allègement. Sur un grand écran,
+        le plafond de pixels (1,5 million, 1,1 en léger) donne déjà une définition SOUS le plancher (0,85 / 0,6) : avant, rien ne pouvait plus baisser.
+        Désormais on peut toujours descendre jusqu'à 60 % de la définition pleine (AL_BAS), même sous le plancher habituel. */
+    function qBas() { return Math.min(I.qMin, Math.min(I.qPlein, DPR) * AL_BAS); }
     function redim() {
       const r = boite.getBoundingClientRect(); I.cssW = Math.max(1, r.width); I.cssH = Math.max(1, r.height);
       if (LGR) I.qMin = Math.min(window.innerWidth || 9999, window.innerHeight || 9999) < 600 ? AL_QMIN_TEL : AL_QMIN_LEGER;   // 14/12 : plancher 0,7 sur téléphone, 0,6 sur tablette et grand écran
       I.qPlein = Math.sqrt((LGR ? AL_PIX_LEGER : AL_PIX_COMPLET) / (I.cssW * I.cssH));   // jamais plus de 1,5 million de pixels à calculer (1,1 million en léger)
-      if (I.pxDepart) { I.q = Math.min(I.q, Math.max(I.qMin, Math.sqrt(I.pxDepart / (I.cssW * I.cssH)))); I.pxDepart = 0; }   // la définition retenue la dernière fois sur cet appareil
-      const q = I.qEff = Math.max(Math.min(I.qMin, I.qPlein), Math.min(I.q, I.qPlein));
+      if (I.pxDepart) { I.q = Math.min(I.q, Math.max(qBas(), Math.sqrt(I.pxDepart / (I.cssW * I.cssH)))); I.pxDepart = 0; }   // la définition retenue la dernière fois sur cet appareil
+      const q = I.qEff = Math.max(qBas(), Math.min(I.q, I.qPlein));
       const w = Math.max(2, Math.round(I.cssW * q)), h = Math.max(2, Math.round(I.cssH * q));
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
       reveiller(true);   // v21.64 : une taille qui change (barre du navigateur en défilant) redessine sans relancer le décor

@@ -19,8 +19,8 @@ const { chromium } = require("playwright");
 const PORT = process.env.PORT || 8771, ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t + (!c && d !== undefined ? " → " + JSON.stringify(d).slice(0, 400) : "")); };
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }), errs = [];
-  async function page(w, h, ls) {
-    const ctx = await b.newContext({ viewport: { width: Math.max(w, 300), height: Math.max(h, 300) }, deviceScaleFactor: 2 }), p = await ctx.newPage();
+  async function page(w, h, ls, dsf) {
+    const ctx = await b.newContext({ viewport: { width: Math.max(w, 300), height: Math.max(h, 300) }, deviceScaleFactor: dsf || 2 }), p = await ctx.newPage();
     p.on("pageerror", e => errs.push(e.message)); p.on("console", m => { if (m.type() === "error") errs.push(m.text()); });
     await p.goto("http://localhost:" + PORT + "/version.js");
     await p.evaluate(([w, h, ls]) => { localStorage.clear(); Object.entries(ls || {}).forEach(([k, v]) => localStorage.setItem(k, v));
@@ -79,6 +79,13 @@ const PORT = process.env.PORT || 8771, ko = [], ok = (c, t, d) => { if (!c) ko.p
   { const { ctx, p } = await page(1000, 700); const q0 = await monter(p, 30); await p.waitForTimeout(500);
     const r = await mesurer(p, 12500);
     ok(Math.abs(r.q.q - .6) < 1e-6 && r.q.qMin === .6 && r.ipsFin >= 55, "2. tablette lente : plancher 0,6 (" + q0.q.toFixed(2) + " → " + r.q.q.toFixed(2) + "), puis " + r.ipsFin.toFixed(0) + " images/s", r.qs);
+    await ctx.close(); }
+
+  // 2 ter. 🖥️ grand écran lent (15/12/2026 : Kévin, Windows 2560 × 1440, 16 images/s dans la course d'orientation) : le plafond de pixels donnait déjà
+  // une définition sous le plancher (0,55 < 0,6) → avant, plus rien ne pouvait baisser. Maintenant : jusqu'à 60 % de la définition pleine, et ça devient fluide.
+  { const { ctx, p } = await page(2560, 1440, null, 1); const q0 = await monter(p, 20); await p.waitForTimeout(500);
+    const r = await mesurer(p, 14000);
+    ok(q0.qPleine < .6 && r.q.q < q0.qPleine * .75 && r.q.q >= q0.qPleine * .6 - 1e-6 && r.ipsFin >= 50, "2. grand écran lent (2560 × 1440) : la définition baisse sous l'ancien plancher (" + q0.q.toFixed(2) + " → " + r.q.q.toFixed(2) + ", jamais sous 60 % de " + q0.qPleine.toFixed(2) + "), puis " + r.ipsFin.toFixed(0) + " images/s (avant : bloquée, ≈ 25 images/s)", { qs: r.qs, ips: r.ipsFin });
     await ctx.close(); }
 
   // 3. appareil « limite » : pas de va-et-vient (au plus 2 remontées ratées en 25 s)

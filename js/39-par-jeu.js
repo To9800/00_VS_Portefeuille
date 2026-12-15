@@ -32,12 +32,20 @@ function pjxMois(mois) {
   if (!noms.length) try { noms = (D.personnes || []).map(p => p.nom); } catch (e) { }
   return { M, ex: S.ex || "", noms };
 }
+/** ⏱️ (16/12/2026, équilibre de la compète) le départage du grand jeu d'un mois : au temps là où les robots montraient trop d'égalités (même règle que le serveur, vsMjDepartage_) */
+function pjxNoteGrand(mois) {
+  const m = +mois % 100, z = " ; un score de 0 compte dès que tu as joué.";
+  if (+mois >= 202701 && +mois <= 202712 && m === 1) return "le meilleur chrono, au centième de seconde (égalité parfaite : mêmes points)" + z;
+  if (+mois >= 202701 && +mois <= 202712 && (m === 2 || m === 4)) return "à score égal, le plus rapide à l'atteindre passe devant" + z;
+  if (+mois >= 202701 && +mois <= 202712 && m === 9) return "à score égal, la galère allée le plus loin vers l'île suivante passe devant" + z;
+  return "à égalité de score, mêmes points" + z;
+}
 /** ce que l'on sait d'un jeu k du mois : ico, nom, jours, mode, note, pts (serveur), l (le score de chacun, dans l'ordre du jeu), ecart(moi, 1er) */
 function pjxDef(k, mois, ex) {
   const dern = typeof jxDernier === "function" ? jxDernier(mois) : 28, ml = MOIS_L[mois % 100 - 1] || "", fin = dern + " " + ml;
   let o = null;
   if (k === "grand") { const g = typeof jx27Grand === "function" ? jx27Grand(mois) : { ico: "🎮", nom: "le grand jeu" }, G = typeof ADM_MJ !== "undefined" ? ADM_MJ[mois % 100 - 1] : null;
-    o = { ico: g.ico, nom: G && G[3] ? G[2] : "Le grand jeu", debut: 1, mode: "rejoue autant que tu veux", note: "à égalité de score, mêmes points ; un score de 0 compte dès que tu as joué." };
+    o = { ico: g.ico, nom: G && G[3] ? G[2] : "Le grand jeu", debut: 1, mode: "rejoue autant que tu veux", note: pjxNoteGrand(mois) };
     if (!ex) try { const C = MJ && MJ.courant; if (C && +C.mois === +mois && C.etat && Array.isArray(C.etat.tableau)) o.l = C.etat.tableau.filter(t => t && typeof t.nom === "string").map(t => ({ nom: t.nom, txt: t.txt || String(t.val) })); } catch (e) { } }
   else if (k === "petit") { const id = typeof SEM_JEUX !== "undefined" ? SEM_JEUX[mois] : null, B = id && typeof semDef === "function" ? semDef(id) : null;
     o = { ico: B ? B.ico : "🎲", nom: B ? B.nom : "Le petit jeu", debut: 8, mode: "rejoue autant que tu veux", note: "à score égal, le plus rapide à l'atteindre passe devant." };

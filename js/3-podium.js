@@ -3147,6 +3147,7 @@ function fuseeVolAVoir() {
       if (y < TITRES_AN) continue;
       const c = championnat(y), der = c.mois.length ? c.mois[c.mois.length - 1].k : 0, l = volsFusee(y), v = l[l.length - 1];
       if (!v || v.k !== der || vu === y + "-" + v.k) continue;
+      { const rd = typeof moisSousRideau === "function" ? moisSousRideau() : 0; if (rd && rd <= v.k) return null; }   // 🏁 le mois pas encore regardé en course : rien n'est dévoilé (l'annonce partira à l'ouverture suivante)
       const fin = new Date(Math.floor(v.k / 100), v.k % 100, 1).getTime(), auj = new Date(Math.floor(aujNum() / 10000), Math.floor(aujNum() / 100) % 100 - 1, aujNum() % 100).getTime();
       if ((auj - fin) / 864e5 > FUSEE_JOURS) continue;
       return v;

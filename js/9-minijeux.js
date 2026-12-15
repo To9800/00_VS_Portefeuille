@@ -228,7 +228,9 @@ function prochainPalierMJ(type, score, ancien) {
     const a = ap(rec), plaf = Number(K.plafond) > 0 ? Number(K.plafond) : Infinity, P = (Array.isArray(K.parts) ? K.parts : []).find(x => x && x.nom === moi);
     const hors = !!(P && P.hors), T = (Number(K.val) || 0) - (P ? Number(P.c) || 0 : Math.min(ap(srv), plaf)) + Math.min(a, plaf);
     // ce qu'il faut de plus (secondes pour le ver, unités du jeu sinon) pour un apport « but » ; null si impossible
-    const pour = but => { if (!bas) return Math.max(1, Math.ceil(but - a - 1e-9)); if (but > 200) return null; const t = Math.floor((100 - (but - .5) / 5) * 10 + 1e-6) / 10; return t > 0 ? Math.max(.1, Math.round((rec - t) * 10) / 10) : null; };
+    const pour = but => { if (!bas) return Math.max(1, Math.ceil(but - a - 1e-9)); if (but > 200) return null; let t = Math.floor((100 - (but - .5) / 5) * 10 + 1e-6) / 10;
+      while (t > 0 && verDegatsMJ(t) < but) t = Math.round((t - .1) * 10) / 10;   // même arrondi que le serveur (au dixième, (100 - t) × 5 peut tomber à x,4999…)
+      return t > 0 ? Math.max(.1, Math.round((rec - t) * 10) / 10) : null; };
     const dire = (x, quoi) => x === null || !(x > 0) ? "" : "🎯 Encore " + (bas ? secMJ(x) + " s plus vite" : nbPartMJ(x) + " " + (x > 1 ? U[1] : U[0])) + " = " + quoi;
     let r = "";
     if (!hors && !K.reussi) {
@@ -236,9 +238,12 @@ function prochainPalierMJ(type, score, ancien) {
       if (mini > 0 && a < mini) r = dire(pour(mini), "ta part minimum (10 %)");
       if (!r && a < plaf) {
         const pal = (Array.isArray(K.paliers) && K.paliers.length ? K.paliers : [obj]).map(Number), i = pal.findIndex(p => p > T + 1e-9);
+        // l'objectif ne compte que si chaque pilote du calcul a ses 10 % (vsMjParticipation_) : sinon, on ne le promet pas
+        const sous = (Array.isArray(K.parts) ? K.parts : []).filter(x => x && x.nom !== moi && x.ok === false && !x.hors).map(x => x.nom);
+        const fin = q => sous.length ? q + " (manque les 10 % de " + (sous.length > 2 ? sous.length + " pilotes" : sous.join(" et ")) + ")" : q;
         if (i >= 0) { const besoin = pal[i] - T;
-          if (a + besoin <= plaf) r = bas ? (besoin <= 10 ? dire(pour(a + besoin), "le Baron à 0 PV") : dire(pour(a + 10), "+10 dégâts"))
-            : dire(pour(a + besoin), i === pal.length - 1 ? "objectif commun atteint" : "palier " + (i + 1) + " pour tous");
+          if (a + besoin <= plaf) r = bas ? (besoin <= 10 ? dire(pour(a + besoin), sous.length ? fin("0 PV au total") : "le Baron à 0 PV") : dire(pour(a + 10), "+10 dégâts"))
+            : dire(pour(a + besoin), i === pal.length - 1 ? (sous.length ? fin("le total") : "objectif commun atteint") : "palier " + (i + 1) + " pour tous");
           else if (bas) { const g = Math.min(10, plaf - a); r = dire(pour(a + g), "+" + g + " dégâts"); }
           else if (plaf < Infinity) r = dire(pour(plaf), "ta part pleine du jour"); }
       }

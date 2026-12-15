@@ -5,6 +5,7 @@
    B. le même vol vu par Théo : « Kévin prend la Fusée à Devlin » ; vu par Devlin : « Kévin te prend la Fusée ! ».
    C. pas de vol (le détenteur bat son propre record, ou égalité : le détenteur la garde) : rien.
    D. un vol plus ancien que le dernier mois joué (janvier, puis rien en février) : rien le 1/3.
+   F. le rideau : tant que la course du mois n'est pas regardée, rien n'est annoncé (le résultat ne se dévoile pas) ; ensuite, à l'ouverture suivante.
    E. 15/12/2026 (même avec des mois 2027 dans les données) : rien, jamais (fuseeVolAVoir = null) ; et l'aperçu admin (Réglages › Aperçus) montre l'exemple, sans rien noter.
    Fausses données uniquement (https://script.google.com/** intercepté, % inventés). Lancer depuis la racine :
      python3 -m http.server 8771 &  puis  PORT=8771 CAPTURES=dossier node outils-tests/tfusee-volee.js */
@@ -81,6 +82,14 @@ async function jusquFusee(p) {
     if (nom === "Devlin") await p.screenshot({ path: OUT + "/fusee-volee-devlin.png" });
     ok(!err.length, "B. " + nom + " : 0 erreur JS", err.slice(0, 3)); await ctx.close();
   }
+  // F. 🏁 le rideau : la course de février pas encore regardée → rien (le résultat ne se dévoile pas) ; une fois regardée → l'annonce à l'ouverture suivante
+  { const { ctx, p, err } = await ouvrir(b, { quand: "2027-03-01T09:00:00", nom: "Kévin", R: VOL, stock: { "versus.gpVu.2027": "202701" } }), f = await jusquFusee(p);
+    const v = await p.evaluate(() => ({ rideau: moisSousRideau(), a: fuseeVolAVoir(), vu: localStorage.getItem("versus.fuseeVol") }));
+    ok(!f && v.rideau === 202702 && v.a === null && v.vu === null, "F. 1/3/2027, la course de février pas encore regardée (rideau) : aucune annonce, rien de noté", { f, v });
+    await p.evaluate(() => localStorage.setItem("versus.gpVu.2027", "202702")); await p.reload(); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(6000);
+    const f2 = await jusquFusee(p);
+    ok(f2 && /Tu prends la Fusée à Devlin !/.test(f2.txt), "F. la course regardée : l'annonce arrive à l'ouverture suivante", f2 && f2.txt);
+    ok(!err.length, "F. 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
   // C et D : pas de vol au dernier mois joué → rien
   for (const [lib, R] of [["C. le détenteur bat son propre record, l'autre l'égale (à égalité, il la garde)", GARDE], ["D. pas de vol en février (record de janvier, 1er mois, gardé)", ANCIEN]]) {
     const { ctx, p, err } = await ouvrir(b, { quand: "2027-03-01T09:00:00", nom: "Kévin", R }), f = await jusquFusee(p), v = await p.evaluate(() => ({ a: fuseeVolAVoir(), vols: volsFusee(2027).length }));

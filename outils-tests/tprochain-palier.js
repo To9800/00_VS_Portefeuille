@@ -87,6 +87,15 @@ async function ouvrir(b, o) {
       cas("verBaron", "ver", k => { k.val = 290; });
       cas("verMini", "ver", (k, t) => { t[1].val = 95; k.parts[0].c = k.parts[0].v = 25; k.val = 86; });
       cas("verTete", "ver", (k, t) => { k.reussi = true; t[1].val = 70; });
+      cas("sous10", "traversee", k => { k.val = 280; k.parts.push({ nom: "Théo", v: 5, c: 5, ok: false }); });   // l'objectif exige aussi les 10 % de chacun
+      cas("verSous10", "ver", k => { k.val = 290; k.parts.push({ nom: "Devlin", v: 20, c: 20, ok: false }); });
+      // le ver : chaque chrono de 60,0 à 99,9 s (au dixième, comme le serveur) : « encore X s » donne bien les dégâts promis, et pas un dixième de trop
+      out.verFaux = []; for (let r = 600; r < 1000; r++) { const rec = r / 10, a = verDegatsMJ(rec);
+        for (const [quoi, g] of [["+10 dégâts", 10], ["le Baron à 0 PV", 5]]) { if (a + g > 200) continue;
+          C.type = "ver"; C.etat = JSON.parse(JSON.stringify(base.ver)); const k = C.etat.commun; k.plafond = 999; k.mini = 1; k.parts[0].v = k.parts[0].c = a; C.etat.tableau[1].val = rec;
+          k.objectif = 5000; k.val = g === 5 ? k.objectif - 5 : 1000;
+          const t = prochainPalierMJ("ver", 0, 0), m = /Encore (\d+(?:,\d)?) s plus vite = (.+)$/.exec(t), x = m ? Number(m[1].replace(",", ".")) : 0, tt = Math.round((rec - x) * 10) / 10;
+          if (!m || m[2] !== quoi || verDegatsMJ(tt) < a + g || (x > .1 && verDegatsMJ(Math.round((tt + .1) * 10) / 10) >= a + g)) out.verFaux.push([rec, quoi, t]); } }
       C.type = "traversee"; C.etat = JSON.parse(E0);
       const m0 = C.mois; C.mois = 202708; out.autreMois = prochainPalierMJ("traversee", 50, 0); C.mois = m0;
       out.autreJeu = prochainPalierMJ("grappin", 50, 0);
@@ -96,8 +105,11 @@ async function ouvrir(b, o) {
       tete: "🏆 Tu mènes le mois · 10 îles d'avance", egal: "🎯 Encore 1 île = seul en tête", hors: "🎯 Encore 11 îles = devant Devlin", devant: "🎯 Encore 11 points = devant Devlin",
       metres: "🎯 Encore 50 m = palier 2 pour tous", bonbons: "🎯 Encore 1 bonbon = palier 2 pour tous",
       ver10: "🎯 Encore 1,9 s plus vite = +10 dégâts", verBaron: "🎯 Encore 0,7 s plus vite = le Baron à 0 PV", verMini: "🎯 Encore 0,7 s plus vite = ta part minimum (10 %)", verTete: "🏆 Tu mènes le mois · 15 s d'avance",
+      sous10: "🎯 Encore 20 îles = le total (manque les 10 % de Théo)", verSous10: "🎯 Encore 0,7 s plus vite = 0 PV au total (manque les 10 % de Devlin)",
       autreMois: "", autreJeu: "" };
     Object.keys(att).forEach(k => ok(R[k] === att[k], "calcul « " + k + " » : " + (att[k] || "(rien)"), R[k]));
+    ok(Array.isArray(R.verFaux) && !R.verFaux.length, "le ver, chaque chrono de 60,0 à 99,9 s : « encore X s plus vite » donne au moins les dégâts promis (formule du serveur), sans un dixième de trop", (R.verFaux || []).slice(0, 4));
+    delete R.verFaux;
     ok(Object.values(R).every(t => !/€|\d[\d\s]*,\d\d\s?€/.test(t)), "jamais un montant (seulement des unités de jeu)");
     ok(!err.length, "calcul : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
   // 2. les 11 grands jeux : une vraie partie finie, la phrase sur l'écran de fin

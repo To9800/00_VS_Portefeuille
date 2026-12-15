@@ -21,17 +21,49 @@ const PHOTO_IMG = {}, PHOTO_VOTE = { id: "", l: [] };
 const PH_MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 function phDate(j) { return (j % 100 === 1 ? "1er" : j % 100) + " " + PH_MOIS[Math.floor(j / 100) % 100 - 1]; }
 function phMois(m) { return PH_MOIS[m % 100 - 1] + " " + Math.floor(m / 100); }
-async function photoCharger(force) {
+let PHOTO_EN = null, PHOTO_EN_T = 0, PHOTO_SEQ = 0;   // ⚡ 15/12/2026 : la demande en route (préparée au démarrage, carte de 🎮 Jouer, fenêtre du concours) : une seule à la fois
+/** depuis (ms) : une demande déjà en route ne sert que si elle est partie après ce moment (Noël : après la case 13 confirmée, voir photoCaseConfirmee) */
+async function photoCharger(force, depuis) {
   if (!force && PHOTO && Date.now() - PHOTO_T < 15000) return PHOTO;
-  const r = await posterAdmin({ action: "photo", op: "etat" }, 15000).catch(e => ({ ok: false, message: e && e.message }));   // 08/12 (Théo : « chargement infini ») : 15 s au plus, et la vraie cause gardée
-  if (r && r.ok) { PHOTO = r.photo || null; PHOTO_T = Date.now(); PHOTO_ERR = ""; try { stock.set("versus.photoEtat", JSON.stringify({ t: PHOTO_T, P: PHOTO })); } catch (e) { } } else PHOTO_ERR = (r && r.message) || "";
-  return PHOTO;
+  if (PHOTO_EN && Date.now() - PHOTO_EN_T < 15000 && PHOTO_EN_T >= (depuis || 0)) return PHOTO_EN;   // déjà demandé il y a moins de 15 s : on attend CETTE réponse (pas de 2e question au serveur)
+  PHOTO_EN_T = Date.now();
+  const n = ++PHOTO_SEQ, en = PHOTO_EN = (async () => {
+    const r = await posterAdmin({ action: "photo", op: "etat" }, 15000).catch(e => ({ ok: false, message: e && e.message }));   // 08/12 (Théo : « chargement infini ») : 15 s au plus, et la vraie cause gardée
+    if (n !== PHOTO_SEQ) return PHOTO;   // une demande plus récente est partie entre-temps : c'est elle qui fait foi (jamais une réponse d'avant la case confirmée par-dessus)
+    if (r && r.ok) { PHOTO = r.photo || null; PHOTO_T = Date.now(); PHOTO_ERR = ""; phGarder(); } else PHOTO_ERR = (r && r.message) || "";
+    return PHOTO;
+  })();
+  try { return await en; } finally { if (PHOTO_EN === en) PHOTO_EN = null; }
 }
+/** l'état reçu du serveur (état, vote, photo envoyée) : il fait foi (une lecture partie avant ne passera pas par-dessus), et il est gardé sur l'appareil */
+function phGarder() { PHOTO_SEQ++; PHOTO_C = phEmpreinte();
+  try { if (phPermis()) stock.set("versus.photoEtat", JSON.stringify({ t: PHOTO_T, qui: moiVrai() || "", c: PHOTO_C, v: phVersion(), P: PHOTO })); } catch (e) { } }
+/* 🔑 (relecture 15/12, appareil partagé) : la copie du concours (avec MON jeton) est marquée à l'empreinte de la clé de l'appareil et à la version ;
+   mêmes règles que les autres copies (js/etat-connu.js) : jamais en simulation, en aperçu admin ni en « vrai joueur » */
+let PHOTO_C = "";
+function phPermis() { try { return typeof ecPermis === "function" ? ecPermis() : !simulation(); } catch (e) { return false; } }
+function phEmpreinte() { try { return typeof ecEmpreinte === "function" ? ecEmpreinte() : ""; } catch (e) { return ""; } }
+function phVersion() { try { return String(self.VERSUS_VERSION && self.VERSUS_VERSION.app || ""); } catch (e) { return ""; } }
 /* ⚡ 13/12/2026 (Théo : « 5 secondes pour afficher ») : le dernier état connu s'affiche tout de suite (mémoire, sinon l'appareil, moins de 2 jours ;
-   jamais une image : des nombres, des dates et MON jeton), puis le serveur met à jour derrière. */
+   jamais une image : des nombres, des dates et MON jeton), puis le serveur met à jour derrière.
+   ⚡ 15/12/2026 : seulement le concours d'aujourd'hui (Noël en décembre, celui du mois en 2027) et seulement pour le même joueur. */
 function photoConnu() {
-  if (PHOTO) return PHOTO;
-  try { const o = JSON.parse(stock.get("versus.photoEtat") || "null"); return o && o.P && Date.now() - o.t < 2 * 864e5 ? o.P : null; } catch (e) { return null; }
+  const bon = P => { if (!P) return false; const mois = Math.floor(phAuj() / 100); return mois >= PH_2027.de ? P.mois === mois : !!P.avent; };
+  if (PHOTO) return bon(PHOTO) && PHOTO_C === phEmpreinte() ? PHOTO : null;   // la clé a changé depuis (autre joueur) : rien du précédent
+  try { if (!phPermis()) return null; const o = JSON.parse(stock.get("versus.photoEtat") || "null");
+    return o && o.P && Date.now() - o.t < 2 * 864e5 && Date.now() >= o.t && o.qui && o.qui === moiVrai() && o.c === phEmpreinte() && o.v === phVersion() && bon(o.P) ? o.P : null; } catch (e) { return null; }
+}
+/** aujourd'hui (aaaammjj), comme le reste des jeux */
+function phAuj() { try { return typeof jxJour === "function" ? jxJour() : aujNum(); } catch (e) { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); } }
+/* ⚡ 📸 15/12/2026 (Théo, 13/12 : « ça met un peu de temps encore pour charger ») · LE CONCOURS PRÉPARÉ EN AVANCE : les jours de concours (Noël : du 13 au
+   31 décembre ; 2027 : du 8 à la fin du mois, de janvier à novembre), l'état du concours est demandé en silence dès l'ouverture de l'appli, en même
+   temps que la grande question (une lecture, sans verrou au serveur) : la PREMIÈRE ouverture du concours (case 13, 🎮 Jouer, sa fenêtre) l'a déjà.
+   Jamais en simulation ni en aperçu ; au plus une fois toutes les 10 minutes ; rien d'autre ne change (les photos elles-mêmes restent lues à l'ouverture). */
+const PH_PRE = { t: 0 };
+function photoJourDeConcours(j) { const m = Math.floor(j / 100); return (j >= 20261213 && j <= 20261231) || (photoMoisOuvert(m) && j % 100 >= PH_2027.jour); }
+function photoPrecharger() {
+  try { if (simulation() || apercuPose() || !stock.get(CLES.cle) || !photoJourDeConcours(phAuj()) || Date.now() - PH_PRE.t < 600000 || (PHOTO && Date.now() - PHOTO_T < 600000)) return;
+    PH_PRE.t = Date.now(); photoCharger(true).then(() => { try { if (typeof jxMajJouer === "function") jxMajJouer(); } catch (e) { } }).catch(() => { }); } catch (e) { /* jamais bloquant */ }
 }
 /* 🐞 13/12/2026 (Théo, 0 h 02 : « il fallait ouvrir cette case le jour même » alors qu'il venait de l'ouvrir) : l'appli envoyait « case 13 ouverte » ET
    demandait le concours en même temps ; le serveur répondait au concours avant d'avoir noté la case. On attend donc que la case du jour soit
@@ -60,7 +92,10 @@ function photoMonter(zone) {
   const charger = () => {   // 08/12 (Théo : « chargement infini ») : jamais bloqué sur « Chargement » ; l'essai admin est là tout de suite (il n'a pas besoin du serveur)
     const connu = photoConnu();
     if (connu) photoRendre(zone, connu, true); else zone.innerHTML = '<p class="ph-att">📸 Chargement du concours…</p>' + htmlPhotoEssai();
-    photoCaseConfirmee().then(() => photoCharger(true)).then(P => { if (zone.isConnected) photoRendre(zone, P); }).catch(e => {
+    photoCaseConfirmee().then(() => photoCharger(true, phAuj() < 20270101 ? Date.now() : 0)).then(P => {   // Noël : jamais la réponse d'une demande partie avant la case confirmée
+      if (!zone.isConnected) return;   // la fenêtre a été fermée avant la réponse : rien à redessiner
+      if (connu && P && JSON.stringify(P) === JSON.stringify(connu) && !zone.querySelector(".ph-att")) return;   // ⚡ 15/12 : rien de neuf → pas de 2e dessin (rien ne saute)
+      photoRendre(zone, P); }).catch(e => {
       if (zone.isConnected) zone.innerHTML = '<p class="ph-att">📴 Le concours photo n\'a pas pu s\'afficher.</p><p class="ph-quand"><button class="btn ghost" type="button" data-ph-reessayer>🔁 Réessayer</button></p>' + htmlPhotoEssai();
       setTimeout(() => { throw e; }, 0);   // 🩺 le mouchard la voit
     });
@@ -384,11 +419,11 @@ async function photoClic(e, zone) {
   if (b.dataset.phFinale) { PHOTO_VOTE.l = PHOTO_VOTE.l[0] === b.dataset.phFinale ? [] : [b.dataset.phFinale]; photoRendre(zone, PHOTO); return; }
   if (b.dataset.phFvoter !== undefined) { b.disabled = true;
     const r = await posterAdmin({ action: "photo", op: "voter", id: PHOTO.id, choix: PHOTO_VOTE.l[0] });
-    if (r && r.ok) { PHOTO = r.photo; PHOTO_T = Date.now(); toast(r.message || "⚖️ Voix enregistrée."); } else { toast("⚠️ " + ((r && r.message) || "Choix impossible pour le moment.")); await photoCharger(true); }
+    if (r && r.ok) { PHOTO = r.photo; PHOTO_T = Date.now(); phGarder(); toast(r.message || "⚖️ Voix enregistrée."); } else { toast("⚠️ " + ((r && r.message) || "Choix impossible pour le moment.")); await photoCharger(true); }
     if (zone.isConnected) photoRendre(zone, PHOTO); return; }
   if (b.dataset.phVoter !== undefined) { b.disabled = true;
     const r = await posterAdmin({ action: "photo", op: "voter", id: PHOTO.id, ordre: PHOTO_VOTE.l.slice() });
-    if (r && r.ok) { PHOTO = r.photo; PHOTO_T = Date.now(); toast(r.message || "🗳️ Vote enregistré."); } else { toast("⚠️ " + ((r && r.message) || "Vote impossible pour le moment.")); await photoCharger(true); }
+    if (r && r.ok) { PHOTO = r.photo; PHOTO_T = Date.now(); phGarder(); toast(r.message || "🗳️ Vote enregistré."); } else { toast("⚠️ " + ((r && r.message) || "Vote impossible pour le moment.")); await photoCharger(true); }
     if (zone.isConnected) photoRendre(zone, PHOTO); }
 }
 /* ---------- 📸 la prise de vue EN PLEIN ÉCRAN (Théo, 08/12/2026, sur iPhone : « cadrer et prendre la photo en plein écran, puis la valider ») ----------
@@ -497,7 +532,7 @@ function photoPrendre() {
     if (x.dataset.phEnvoyer !== undefined && PHOTO_ESSAI) { photoEssaiEnvoye(u); return; }   // 🧪 essai : JAMAIS le serveur
     if (x.dataset.phEnvoyer !== undefined) { x.disabled = true; x.textContent = "Envoi…";
       const r = await posterAdmin({ action: "photo", op: "envoyer", id: PHOTO_MODE || (PHOTO && PHOTO.id), image: u });
-      if (r && r.ok) { PHOTO = r.photo; PHOTO_T = Date.now(); if (PHOTO && PHOTO.moi) PHOTO_IMG[PHOTO.id + "|" + PHOTO.moi.tok] = u; const ap = !!(PH_PP && PH_PP.apercu); photoQuitter(); toast(r.message || "📸 Photo envoyée."); photoRetourCase(ap); }
+      if (r && r.ok) { PHOTO = r.photo; PHOTO_T = Date.now(); phGarder(); if (PHOTO && PHOTO.moi) PHOTO_IMG[PHOTO.id + "|" + PHOTO.moi.tok] = u; const ap = !!(PH_PP && PH_PP.apercu); photoQuitter(); toast(r.message || "📸 Photo envoyée."); photoRetourCase(ap); }
       else { x.disabled = false; x.textContent = "✓ Envoyer cette photo"; toast("⚠️ " + ((r && r.message) || "Envoi impossible pour le moment, réessaie.")); } } });
 }
 /* ---------- 🧪 LE MODE ESSAI DE L'ADMIN (Théo, 08/12/2026) ----------
@@ -587,11 +622,14 @@ function photoEssaiClic(e) {
   if (x.dataset.pheFin !== undefined) { const ap = !!E.apercu, mois = PHOTO && PHOTO.mois; photoQuitter(); toast("🧪 Essai terminé : rien n'a été envoyé."); if (mois) setTimeout(() => photoRetourMois(), 60); else photoRetourCase(ap); }
 }
 /* ---------- 📸 les cartes postales (vitrine) ---------- */
+let PHOTO_CP_EN = null;   // ⚡ 15/12/2026 : la demande en route (la vitrine, le lien des stats et le bandeau la demandaient chacun : jusqu'à 5 questions à l'ouverture de 📊 Stats)
 async function photoChargerCartes() {
   if (PHOTO_CP && Date.now() - PHOTO_CP_T < 600000) return PHOTO_CP;
-  const r = await posterAdmin({ action: "photo", op: "cartes" }).catch(() => null);
-  if (r && r.ok) { PHOTO_CP = Array.isArray(r.cartes) ? r.cartes : []; PHOTO_CP_T = Date.now(); }
-  return PHOTO_CP;
+  if (PHOTO_CP_EN) return PHOTO_CP_EN;
+  const en = PHOTO_CP_EN = (async () => { const r = await posterAdmin({ action: "photo", op: "cartes" }).catch(() => null);
+    if (r && r.ok) { PHOTO_CP = Array.isArray(r.cartes) ? r.cartes : []; PHOTO_CP_T = Date.now(); }
+    return PHOTO_CP; })();
+  try { return await en; } finally { if (PHOTO_CP_EN === en) PHOTO_CP_EN = null; }
 }
 /** la rubrique de la vitrine : rien tant qu'aucune carte postale n'existe */
 function htmlCartesPostales() {
@@ -619,11 +657,11 @@ function photoCarte2027(mois, j) {
   if (!photoMoisOuvert(mois)) return "";
   const debut = mois * 100 + PH_2027.jour, dern = typeof jxDernier === "function" ? jxDernier(mois) : 28, nom = "Le concours photo " + phDuMois(mois);
   let sim = false; try { sim = typeof jxSimAdmin === "function" && jxSimAdmin(); } catch (e) { }
-  const tete = '<div class="jxf-h"><b>📸 Le concours photo du mois</b><small>du 8 au 15 : ta plus belle photo de la carte 3D du mois, sur un thème · vote dès le 16 (ou dès que les 5 photos sont là) · 🥇 +3 au gagnant, 🥈 +1 au 2e, au classement 🎮 des jeux</small></div>';
+  const tete = '<div class="jxf-h"><b>📸 Le concours photo du mois</b><small>ta plus belle vue de la carte 3D, sur un thème · 🥇 +' + PH_GAINS_2027[0] + " au gagnant, 🥈 +" + PH_GAINS_2027[1] + " au 2e (classement 🎮)</small></div>";   // ✂️ 15/12/2026 (Théo) : plus court ; les dates sont juste en dessous
   const jours = "photos du 8 au 15 · vote jusqu'au " + dern + " " + PH_MOIS[mois % 100 - 1];
   if (j < debut) return '<section class="jxf jxf-avenir ph-jxf" aria-label="' + esc(nom + " : ouvre le 8") + '">' + tete + '<div class="jxf-l"><span class="jxf-v" aria-hidden="true"><i>📸</i><span class="jxf-c">🔒 ouvre le 8</span></span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) + '</small><small class="jxf-d">🔒 ouvre le 8 · le thème arrive ce jour-là</small></span></div></section>';
   if (!sim && typeof SOURCE !== "undefined" && SOURCE === "api" && Date.now() - PH_CARTE.t > 60000) { PH_CARTE.t = Date.now(); photoCharger(true).then(() => { if (typeof jxMajJouer === "function") jxMajJouer(); }).catch(() => { }); }
-  const P = PHOTO && PHOTO.mois === mois ? PHOTO : null; let det = "", bt = "📸 Ouvrir";
+  const C = sim ? null : photoConnu(), P = C && C.mois === mois ? C : null; let det = "", bt = "📸 Ouvrir";   // ⚡ 15/12/2026 : le dernier état connu (mémoire, sinon l'appareil), tout de suite
   if (sim) det = "▶ ouvert · 👁️ simulation : le concours vient du serveur (pas appelé ici) · 🎬 l'aperçu montre un résultat d'exemple";
   else if (!P) det = PHOTO_ERR ? "📴 Le concours n'a pas pu se charger : touche « Ouvrir » pour réessayer" : "⏳ Chargement du concours…";
   else {

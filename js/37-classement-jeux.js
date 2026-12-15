@@ -208,7 +208,7 @@ function htmlJxcCourse(M) {
   const svg = htmlCourbes(id, C.jours, C.S, o), gd = JX_GDATA[id], n = C.S[0].v.length;
   let det = "";
   if (JXC.ouv.course) { const k = Math.max(0, n - 8), L = C.S.slice().sort((a, b) => (b.v[k] || 0) - (a.v[k] || 0));
-    det = '<div class="jxc-det">' + (gd && gd.gb ? "<p>⚡ Le grand bond : <b>" + esc(gd.gb.nom) + "</b>, +" + jxcPts(gd.gb.d) + " " + esc(gd.gb.quand) + ".</p>" : "") +
+    det = '<div class="jxc-det">' + (gd && gd.gb ? "<p>⚡ Le grand bond : <b>" + esc(gd.gb.nom) + "</b>, +" + jxcPts(gd.gb.d) + " " + esc(gd.gb.quand) + (/\.$/.test(gd.gb.quand) ? "" : ".") + "</p>" : "") +
       (n >= 8 && L[0] && L[0].v[k] ? "<p>Il y a 7 jours, <b>" + esc(L[0].nom) + "</b> menait avec " + jxcPts(L[0].v[k]) + ".</p>" : "") + "</div>"; }
   return '<div class="jx-bloc jx-graph jxc-g" data-jxb="g-roi">' + t + svg + (C.apres || "") + det + jxcPlie("course", "Le grand bond" + (n >= 8 ? " et il y a 7 jours" : "")) + "</div>";
 }

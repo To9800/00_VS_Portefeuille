@@ -67,7 +67,7 @@ const debord = p => p.evaluate(() => [...document.querySelectorAll("#v-trophees 
 /** 🏆 (15/12/2026, Théo : « fusionne les onglets ») les stats sont dans 🏆 Classement : titre, texte, classement lu dans la page */
 const lire = p => p.evaluate(() => { const z = document.querySelector("#v-trophees .jx-stats");
   return { titre: (z.querySelector(".jxc-tete b") || z.querySelector(".jx-sh b") || {}).textContent || "", texte: z.innerText, html: z.innerHTML,
-    cl: [...z.querySelectorAll(".jxc-l li")].map(li => li.querySelector(".jxc-nm > span").textContent.replace(/ \(toi\)| 🎅/g, "").trim() + ":" + li.querySelector(".jxc-v").firstChild.textContent) }; });
+    cl: [...z.querySelectorAll(".jxc-l li")].map(li => li.querySelector(".jxc-nm > span").textContent.replace(/ \(toi\)| 🎅/g, "").trim() + ":" + li.querySelector(".jxc-v").firstChild.textContent.trim()) }; });
 (async () => { const b = await chromium.launch();
   for (const sombre of [false, true]) { const tag = sombre ? " (sombre)" : " (clair)", suf = sombre ? "-sombre" : "-clair";
     /* 1 · décembre, joueur : Noël seulement */

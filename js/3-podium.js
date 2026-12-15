@@ -2028,7 +2028,7 @@ function blocSaison() {
     '<button class="regles-b" type="button" id="regles-ouvrir" aria-label="Règles du jeu">' + icoOu("regles", "📖") + ' Règles</button></div></div>' +
     (ys.length > 1 ? '<div class="s-ys">' + ys.map(a => '<button type="button" class="chip-s' + (a === y ? " on" : "") + '" data-saison="' + a + '">' + (estChauffe(a) ? "🔥 Chauffe" : "Saison " + numeroSaison(a)) + "</button>").join("") + "</div>" : "") +
     /* v21.12 (Théo, 26/11) : plus de bandeau « Tour de chauffe » sous le titre (la piste remonte) ; la chauffe reste expliquée dans 📖 Règles (Ce mois-ci, L'essentiel) */
-    (standSeul(y) ? '<div class="chauffe-b">🏁 <span><b>Saison 1</b> : le championnat démarre le 1<sup>er</sup> janvier. Jusqu\'au 31 décembre, dans le Stand : pose ta carte, fais ton pronostic (avec ta pole) et choisis ton rival.</span></div>' : "") +
+    (standSeul(y) ? '<div class="chauffe-b">🏁 <span><b>Saison 1</b> le 1<sup>er</sup> janvier · d\'ici le 31/12, au Stand : ta carte, ton pronostic (et ta pole), ton rival.</span></div>' : "") +
     '<div class="pod-tabs" role="group" aria-label="Saison">' + (standSeul(y) ? "" : b("gp", "<span>" + icoOu("course", "🏁") + "</span>Course")) + b("stand", "<span>" + icoOu("stand", "🃏") + "</span>Stand" + compteCartesTab(y) + (rappelCartes() ? '<i class="pastille" aria-label="à faire"></i>' : "")) + (ecurieOuverte() ? b("ecurie", "<span>" + icoOu("ecurie", "🏎️") + "</span>Écurie" + (o !== "ecurie" && !vitOn() && nouveauxEcurie(quiEcurie()).length ? '<i class="pastille ecu-nb" aria-label="' + nouveauxEcurie(quiEcurie()).length + ' nouvel objet">' + nouveauxEcurie(quiEcurie()).length + "</i>" : "")) : "") +
     (basesSeules() && !trophAVenir() ? "" : b("defis", "<span>" + icoOu("trophees", "🏆") + "</span>Trophées")) + "</div>" +
     '<div class="s-corps">' + (o === "ecurie" ? htmlEcurie() : o === "defis" ? (basesSeules() && !(adminActif() && !vueJoueur()) ? htmlTrophAVenir() : htmlVitrines()) : o === "stand" ? htmlStand(y) : htmlGrandPrix(yCourseGP(y))) + "</div></section>";   // v21.65 : « Règles et idées en réserve » est dans Réglages › 🛠️ Admin › Archives
@@ -2054,7 +2054,7 @@ function htmlDetailPoints(y, annonces) {   // Théo, 26/11 : la courbe d'abord, 
   const bilan = noms.map(n => { const t = c.tot[n]; return '<li><b class="pts-nom" data-gp-fiche="' + esc(n) + '" role="button" tabindex="0" aria-label="Vitrine de ' + esc(n) + '">' + esc(n) + ' <i class="gp-vers-fiche" aria-hidden="true">›</i></b> : ' + t.pts + " pts · " + t.v + " victoire" + (t.v > 1 ? "s" : "") + " · " + t.pod + " podium" + (t.pod > 1 ? "s" : "") + " · " + t.bonus + " 🎯</li>"; }).join("");
   return (c.mois.length ? '<div class="pts-courbe">' + boiteGraphe("g-champ", noms.map(n => ({ nom: n, c: couleur(n) }))) + "</div>" : "") +
     (c.complete ? '<div class="bref">🏆 <b>' + (c.chauffe ? premiersChauffe(c).map(esc).join("</b> & <b>") : esc(c.classement[0])) + "</b> " + (c.chauffe ? (premiersChauffe(c).length > 1 ? "remportent ex æquo le tour de chauffe." : "remporte le tour de chauffe.") : "est champion de la saison " + numeroSaison(y) + ".") + "</div>" : "") + annonces +   // v17.66 (Théo) : la courbe du championnat reste toujours visible
-    '<details class="pts-det" id="pts-det"' + (ETAT.ptsOuvert === "1" ? " open" : "") + '><summary>📊 Détail des points <small>bilan, mois par mois, barème</small></summary>' +
+    '<details class="pts-det" id="pts-det"' + (ETAT.ptsOuvert === "1" ? " open" : "") + '><summary>📊 Détail des points <small>par mois, barème</small></summary>' +
     '<ul class="pts-bilan">' + bilan + "</ul>" + tab + htmlBonusSaison(c, y) +
     '<p class="info">' + (c.chauffe ? "Tour de chauffe : " + baremeJ(nbPilotesEnJeu(), CHAUFFE_K).join(" · ") + " points (dès janvier 2027 : " + baremeAffiche().join(" · ") + ")" : "Chaque mois : " + baremeAffiche().join(" · ") + " points") + ', <b>+1</b> 🎯 si ton mois bat le ' + esc(D.marche.indices[iRef()]) + ", plus les cartes" + (regleVisible("duels") ? " et les duels" : "") + ". Ex æquo : même place, mêmes points. À égalité au total : le plus de victoires, puis la meilleure performance.</p></details>";
 }
@@ -2484,11 +2484,11 @@ function htmlEcurie() {
     '<div class="sr-3d" id="sr-3d">' + svgVoiture({ nom: qui, e, reflet: true, idle: true }) + "</div>" +
     '<span class="sr-aide" aria-hidden="true">' + (window.Piste && Piste.supporte() && !ecuVue2D() ? "<em>↔ Tourne-la · 🤏 zoome</em>" : "") + "</span>" + btnVueEcu() + '<button class="sr-klaxon sr-hasard" type="button" id="ecu-hasard">🎲 Au hasard</button><button class="sr-klaxon" type="button" id="ecu-klaxon">📯 Klaxonner</button></div>';   // v20.48 : la voiture de la course, en 3D
   const etageres = htmlCatsEcu(qui, e, ouverts) + '<div class="etageres ecu-v">' + (r ? htmlEtagere(qui, r[0], r[1], e, ouverts) : "") + "</div>" +
-    '<p class="eta-aide">Touche un objet pour l\'essayer sur ta F1, ou « ? » pour savoir d\'où il vient.</p>' + aideVuEcu() +
+    '<p class="eta-aide">Touche un objet pour l\'essayer, « ? » pour son origine.</p>' + aideVuEcu() +
     (vitOn() ? '<button type="button" class="vit-lien" data-vit-aller>🏷️ Ta plaque et 🏅 tes badges sont dans 🗄️ Vitrine <span aria-hidden="true">›</span></button>' : "");   // v22.07 (étape 4)
   return showroom + htmlCollantEcu(qui, e) + htmlHasardEcu(qui, e) + etageres + htmlMesF1(qui, e) +   // v21.38 : « Mes F1 » sous la grille (le premier écran garde catégories et objets)
     '<button class="btn acc plein" type="button" id="ecu-garder">Enregistrer mon écurie</button>' +
-    '<p class="info">Ta voiture de course porte ta livrée, ton casque, ta finition, ton numéro et ta traînée. En course, on garde ton visage pour qu\'on te reconnaisse.' + (ecurieDepart() ? " Jusqu'au 31 décembre, les objets de départ ; de nouveaux objets se gagneront tout au long de 2027." : "") + "</p>" +
+    '<p class="info">Ta F1 porte tes objets ; en course, ton visage reste pour qu\'on te reconnaisse.' + (ecurieDepart() ? " Jusqu'au 31 décembre, les objets de départ ; de nouveaux objets se gagneront tout au long de 2027." : "") + "</p>" +
     '<div><h3 class="s-h3">La grille <small>touche une écurie pour la voir, 🏆 pour sa vitrine</small></h3></div><div class="grille-dep">' + htmlGrilleEcu(qui, e) + "</div>" + htmlGarage(qui);
 }
 /** v21.11 · une ligne discrète : ce que les autres voient de mon écurie au classement (et au Podium).
@@ -3080,15 +3080,15 @@ function emblemeTitre(id) {
     '<path d="M11.5 28.5 C10 22 16 10 33 7 30 24 18 30 11.5 28.5Z" fill="#EDE8FF" stroke="#3A1F7A" stroke-width="1.2"/>' +
     '<circle cx="23" cy="17" r="3.4" fill="#9B6BFF" stroke="#3A1F7A" stroke-width="1"/><circle cx="22" cy="16" r="1" fill="#fff" opacity=".8"/><path d="M28 8.2C30 8 31.6 7.6 33 7 32.4 8.6 32 10.2 31.8 12" fill="#9B6BFF"/>');
 }
-let MEMO_TITRES = { d: null, m: {} };
+let MEMO_TITRES = { d: null, m: {}, h: {} };
 /** Qui détient chaque titre (saison y) : { drapeau|flamme|fusee: { nom, depuis (mois), val, txt } | null } */
 function etatTitres(y) {
   if (!y || !D) return {};
   const cle = y + (apercuSaison() ? "a" : "");
-  if (MEMO_TITRES.d !== D) MEMO_TITRES = { d: D, m: {} };
+  if (MEMO_TITRES.d !== D) MEMO_TITRES = { d: D, m: {}, h: {} };
   let base = MEMO_TITRES.m[cle];
   if (!base) {
-    const c = championnat(y); let co = null, fl = null, fu = null; const run = {};
+    const c = championnat(y); let co = null, fl = null, fu = null; const run = {}, hist = [];
     if (!c.chauffe) c.mois.forEach(m => {
       // le Drapeau de tête : 1re place du championnat après ce mois (classement final, bonus compris, pour le dernier mois d'une saison complète)
       const der = m === c.mois[c.mois.length - 1] && c.complete, leads = der ? [c.classement[0]] : Object.keys(m.places).filter(n => m.places[n] === 1);
@@ -3105,12 +3105,16 @@ function etatTitres(y) {
       // la Flamme : série en cours de mois sans finir dernier (absent = série remise à zéro)
       D.personnes.forEach(p => { const x = m.l.find(z => z.nom === p.nom); run[p.nom] = x ? (x.dernier ? 0 : (run[p.nom] || 0) + 1) : 0; });
       const mx = Math.max(0, ...Object.values(run));
-      if (!mx) { fl = null; return; }
-      const cands = Object.keys(run).filter(n => run[n] === mx);
-      if (fl && cands.includes(fl.nom)) { fl.val = mx; return; }   // à égalité, le détenteur la garde
-      const tri = cands.sort((a, b) => (m.places[a] || 99) - (m.places[b] || 99) || a.localeCompare(b));   // séries égales : le mieux classé au général (places uniques : jamais de trou)
-      fl = { nom: tri[0], depuis: m.k, val: mx };
+      if (!mx) fl = null;
+      else { const cands = Object.keys(run).filter(n => run[n] === mx);
+        if (fl && cands.includes(fl.nom)) fl.val = mx;   // à égalité, le détenteur la garde
+        else { const tri = cands.sort((a, b) => (m.places[a] || 99) - (m.places[b] || 99) || a.localeCompare(b));   // séries égales : le mieux classé au général (places uniques : jamais de trou)
+          fl = { nom: tri[0], depuis: m.k, val: mx }; } }
+      // ⚔️ 15/12/2026 · qui tient chaque titre après ce mois (pour l'annonce « Les titres ont bougé ! » du 1er) : une copie, aucune règle changée
+      const cp = t => t ? { nom: t.nom, depuis: t.depuis, val: t.val } : null;
+      hist.push({ k: m.k, drapeau: cp(co), flamme: cp(fl), fusee: cp(fu) });
     });
+    MEMO_TITRES.h[cle] = hist;
     base = MEMO_TITRES.m[cle] = {
       drapeau: co ? Object.assign(co, { txt: co.val + " points" }) : null,
       flamme: fl ? Object.assign(fl, { txt: fl.val + " mois sans finir dernier" }) : null,
@@ -3119,10 +3123,14 @@ function etatTitres(y) {
   }
   return Object.assign({}, base);
 }
-/* ---------- 🚀 « FUSÉE VOLÉE ! » (Théo, 12/12/2026) : dans la file du 1er (js/26-file-du-1er.js), quand le record de la Fusée change de main ----------
-   Qui l'a prise, à qui, avec quel % (jamais un montant). Rien avant la saison 2027 (la file ne s'ouvre que le 1/1/2027 ; le tour de chauffe n'a pas de Fusée) ;
-   une fois par vol et par appareil (versus.fuseeVol) ; un vol de plus de 45 jours n'est plus annoncé. L'admin la voit en avance : 👁️ Aperçus › 🚀. */
-const FUSEE_VU = "versus.fuseeVol", FUSEE_JOURS = 45;
+/* ---------- ⚔️ « LES TITRES ONT BOUGÉ ! » (Théo, 15/12/2026 ; remplace l'annonce « Fusée volée ! » du 12/12) : dans la file du 1er (js/26-file-du-1er.js) ----------
+   Après la course du dernier mois joué (rideau levé), une seule annonce pour les 3 titres (🚩 Drapeau, 🔥 Flamme, 🚀 Fusée) :
+   - au moins un titre a changé de main → une fenêtre : chaque titre volé mis en avant (« 🚩 Kévin prend le Drapeau à Théo »), les autres en une ligne sobre (« 🔥 Théo garde son titre ») ;
+   - aucun n'a bougé → pas de fenêtre : une petite bannière discrète en haut de la page (« Personne n'a perdu son titre ce mois-ci »), fermée d'un toucher.
+   Mêmes calculs qu'etatTitres (aucune règle changée). Que des % et des points (jamais un montant). Rien avant la saison 2027 (ni pendant le tour de chauffe) ;
+   une fois par mois et par appareil (versus.titresVu, partagé entre les appareils par la mémoire 🧠) ; plus annoncé 45 jours après la fin du mois.
+   L'admin la voit en avance : 👁️ Aperçus › ⚔️ (1 vol, 3 vols, bannière, à tour de rôle ; rien n'est noté). Test : outils-tests/tannonce-titres.js */
+const TITRES_VU = "versus.titresVu", FUSEE_JOURS = 45;
 /** les vols de la Fusée de la saison y (même calcul qu'etatTitres : un record qui se vole, à égalité le détenteur la garde ; le détenteur qui bat son propre record ne « vole » rien) :
  *  [{ y, k (mois du vol), nom (qui la prend), r (son %), de (à qui), deR (l'ancien record en %), deK (son mois) }] */
 function volsFusee(y) {
@@ -3138,52 +3146,87 @@ function volsFusee(y) {
     return L;
   } catch (e) { return []; }
 }
-/** le vol à annoncer sur cet appareil : le dernier vol de la saison, s'il a eu lieu au DERNIER mois joué, pas encore vu, et récent ; sinon null */
-function fuseeVolAVoir() {
+/** les 3 titres avant / après le mois k de la saison y : { y, k, l: [{ id, avant: {nom,…}|null, apres: {nom, depuis, val}|null, bouge }], bouge: nombre de titres changés de main } ; null si k n'est pas joué */
+function changementsTitres(y, k) {
+  try {
+    etatTitres(y); const h = MEMO_TITRES.h[y + (apercuSaison() ? "a" : "")] || [], i = h.findIndex(x => x.k === k); if (i < 0) return null;
+    const av = h[i - 1] || {}, ap = h[i];
+    const l = TITRES.map(T => { const a = av[T.id] || null, b = ap[T.id] || null; return { id: T.id, avant: a, apres: b, bouge: (a ? a.nom : "") !== (b ? b.nom : "") }; });
+    return { y, k, l, bouge: l.filter(x => x.bouge).length };
+  } catch (e) { return null; }
+}
+/** l'annonce à montrer sur cet appareil : les titres après le DERNIER mois joué, pas encore vus, course regardée, récente ; sinon null */
+function titresAVoir() {
   try {
     if (!D || simulation() || apercuSaison() || aujNum() < 20270101) return null;
-    const a = Math.floor(aujNum() / 10000), vu = stock.get(FUSEE_VU) || "";
+    const a = Math.floor(aujNum() / 10000), vu = stock.get(TITRES_VU) || "";
     for (const y of [a, a - 1]) {
       if (y < TITRES_AN) continue;
-      const c = championnat(y), der = c.mois.length ? c.mois[c.mois.length - 1].k : 0, l = volsFusee(y), v = l[l.length - 1];
-      if (!v || v.k !== der || vu === y + "-" + v.k) continue;
-      { const rd = typeof moisSousRideau === "function" ? moisSousRideau() : 0; if (rd && rd <= v.k) return null; }   // 🏁 le mois pas encore regardé en course : rien n'est dévoilé (l'annonce partira à l'ouverture suivante)
-      const fin = new Date(Math.floor(v.k / 100), v.k % 100, 1).getTime(), auj = new Date(Math.floor(aujNum() / 10000), Math.floor(aujNum() / 100) % 100 - 1, aujNum() % 100).getTime();
+      const c = championnat(y); if (c.chauffe || !c.mois.length) continue;
+      const der = c.mois[c.mois.length - 1].k; if (vu === y + "-" + der) continue;
+      { const rd = typeof moisSousRideau === "function" ? moisSousRideau() : 0; if (rd && rd <= der) return null; }   // 🏁 le mois pas encore regardé en course : rien n'est dévoilé (l'annonce partira à l'ouverture suivante)
+      const fin = new Date(Math.floor(der / 100), der % 100, 1).getTime(), auj = new Date(Math.floor(aujNum() / 10000), Math.floor(aujNum() / 100) % 100 - 1, aujNum() % 100).getTime();
       if ((auj - fin) / 864e5 > FUSEE_JOURS) continue;
-      return v;
+      const t = changementsTitres(y, der); if (t && t.l.some(x => x.apres)) return t;
     }
   } catch (e) { /* jamais bloquant */ }
   return null;
 }
-/** la fenêtre (vraie, ou aperçu admin : o.apercu, rien n'est noté) ; renvoie la fenêtre */
-function ouvrirFuseeVolee(v, o) {
+/** une liste de prénoms « A, B et C » */
+function listeNoms(l) { return l.length < 2 ? (l[0] || "") : l.slice(0, -1).join(", ") + " et " + l[l.length - 1]; }
+/** l'annonce (vraie, ou aperçu admin : o.apercu, rien n'est noté) : la fenêtre si un titre a bougé, sinon la bannière ; renvoie la fenêtre, ou true (bannière : elle ne bloque pas la file) */
+function ouvrirTitres(t, o) {
   o = o || {};
-  if (!o.apercu) stock.set(FUSEE_VU, v.y + "-" + v.k);
-  document.querySelectorAll(".fusee-an").forEach(x => x.remove());
-  const moi = (typeof moiVrai === "function" && moiVrai()) || "", toi = v.nom === moi, vole = v.de === moi;
-  const qui = toi ? "Tu prends la Fusée à <b>" + esc(v.de) + "</b> !" : vole ? "<b>" + esc(v.nom) + "</b> te prend la Fusée !" : "<b>" + esc(v.nom) + "</b> prend la Fusée à <b>" + esc(v.de) + "</b>";
-  const ov = document.createElement("div"); ov.className = "revel excl-an fusee-an" + (toi ? " leg-toi" : ""); ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "Fusée volée");
-  ov.innerHTML = '<div class="rv-c">' + (o.apercu ? '<small class="leg-ap">👁️ Aperçu admin · exemple inventé, rien n\'est noté</small>' : "") +
-    '<span class="tuto-k">🚀 La Fusée · le meilleur mois de l\'année</span>' +
-    '<div class="ea-l"><span class="ea-ico fusee-em" aria-hidden="true">' + emblemeTitre("fusee") + "</span><b>Fusée volée !</b></div>" +
-    '<p class="fusee-qui">' + qui + "</p>" +
-    '<p class="fusee-pct"><b>' + esc(pct(v.r)) + "</b> en " + esc(moisLong(v.k)) + "<small>nouveau meilleur mois de " + v.y + " · l'ancien : " + esc(pct(v.deR)) + " en " + esc(MOIS_L[v.deK % 100 - 1]) + " (" + esc(v.de) + ")</small></p>" +
-    '<p class="lt-txt">Un record qui se vole : à égalité, celui qui la tient la garde. Fin de saison : son détenteur la garde pour toujours.</p>' +
-    '<div class="btn-row"><button class="btn acc" type="button" data-fus="ok">' + (toi ? "Génial !" : vole ? "Je la reprendrai !" : "Bravo !") + "</button></div></div>";
+  if (!o.apercu) stock.set(TITRES_VU, t.y + "-" + t.k);
+  document.querySelectorAll(".titres-an, .titres-bd").forEach(x => x.remove());
+  const moi = (typeof moiVrai === "function" && moiVrai()) || "", art = { drapeau: "le Drapeau", flamme: "la Flamme", fusee: "la Fusée" }, ap = o.apercu ? '<small class="leg-ap">👁️ Aperçu admin · exemple inventé, rien n\'est noté</small>' : "";
+  const T = id => TITRES.find(x => x.id === id);
+  if (!t.bouge) {   // 🤫 rien n'a bougé : une petite bannière, pas de fenêtre
+    const tenus = t.l.filter(x => x.apres), noms = [...new Set(tenus.map(x => x.apres.nom))];
+    const garde = noms.length === 1 ? (noms[0] === moi ? "Tu gardes " + (tenus.length > 1 ? "tes " + tenus.length + " titres" : "ton titre") : esc(noms[0]) + " garde " + (tenus.length > 1 ? "ses " + tenus.length + " titres" : "son titre"))
+      : esc(listeNoms(noms.includes(moi) ? noms.filter(n => n !== moi).concat("toi") : noms)) + (noms.includes(moi) ? " gardez vos titres" : " gardent leur titre");   // arbitre 15/12 : « Kévin et toi gardez vos titres » (toi en dernier)
+    const bd = document.createElement("div"); bd.className = "titres-bd"; bd.setAttribute("role", "status"); bd.setAttribute("aria-label", "Titres : personne n'a perdu son titre");
+    bd.innerHTML = (o.apercu ? '<small class="tb-ap">👁️ Aperçu admin · rien n\'est noté</small>' : "") + '<span class="tb-ico" aria-hidden="true">' + tenus.map(x => T(x.id).ico).join("") + "</span>" +
+      '<span class="tb-t"><b>Personne n\'a perdu son titre ce mois-ci</b><small>' + garde + "</small></span>" + '<button class="tb-x" type="button" aria-label="Fermer">✕</button>';
+    const main = document.querySelector("main"); if (main && main.parentNode) main.parentNode.insertBefore(bd, main); else document.body.appendChild(bd);   // dans le fil, en haut de la page : ne recouvre rien
+    bd.addEventListener("click", () => bd.remove());
+    return true;
+  }
+  const pris = t.l.filter(x => x.bouge && x.apres && x.apres.nom === moi).length, perdus = t.l.filter(x => x.bouge && x.avant && x.avant.nom === moi).length;
+  const premiers = t.l.every(x => !x.avant);   // le 1er mois de la saison : personne à qui prendre
+  const ligne = x => { const Ti = T(x.id), a = x.avant && x.avant.nom, n = x.apres && x.apres.nom, ar = art[x.id];
+    if (!x.bouge) return '<li class="tt-garde"><span aria-hidden="true">' + Ti.ico + "</span> " + (!n ? "personne ne tient " + ar : n === moi ? "Tu gardes ton titre" : "<b>" + esc(n) + "</b> garde son titre") + "</li>";
+    const qui = !n ? "Personne ne tient plus " + ar : n === moi ? "Tu prends " + ar + (a ? " à <b>" + esc(a) + "</b>" : "") + " !" : a === moi ? "<b>" + esc(n) + "</b> te prend " + ar + " !" : "<b>" + esc(n) + "</b> prend " + ar + (a ? " à <b>" + esc(a) + "</b>" : "");
+    const v = x.apres, det = !v ? "" : x.id === "drapeau" ? "en tête du championnat · " + v.val + " pt" + (v.val > 1 ? "s" : "") : x.id === "flamme" ? v.val + " mois sans finir dernier"
+      : esc(pct(v.val)) + " en " + esc(MOIS_L[v.depuis % 100 - 1]) + (x.avant ? " · avant : " + esc(pct(x.avant.val)) : "");
+    return '<li class="tt-vol' + (n === moi ? " a-moi" : "") + '" style="--tc:' + Ti.c + '"><span class="tt-em" aria-hidden="true">' + emblemeTitre(x.id) + '</span><span class="tt-t"><span class="tt-qui">' + qui + "</span>" + (det ? "<small>" + det + "</small>" : "") + "</span></li>"; };
+  const ordre = t.l.filter(x => x.bouge).concat(t.l.filter(x => !x.bouge));
+  const ov = document.createElement("div"); ov.className = "revel excl-an titres-an" + (pris ? " leg-toi" : ""); ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "Les titres ont bougé");
+  ov.innerHTML = '<div class="rv-c">' + ap + '<span class="tuto-k">⚔️ Les titres · après ' + esc(moisLong(t.k)) + "</span>" +
+    '<div class="ea-l"><b>' + (premiers ? "Les premiers titres !" : "Les titres ont bougé !") + "</b></div>" +
+    '<ul class="tt-l">' + ordre.map(ligne).join("") + "</ul>" +
+    (t.y === TITRES_AN ? '<p class="lt-txt">Tenu au 31 décembre = gardé pour toujours.</p>' : "") +   // arbitre 15/12 : les plaques gardées n'existent que pour la saison 2027
+    '<div class="btn-row"><button class="btn acc" type="button" data-tit="ok">' + (pris ? "Génial !" : perdus ? "Je le reprendrai !" : "Bravo !") + "</button></div></div>";
   (typeof hoteFenetre === "function" ? hoteFenetre() : document.body).appendChild(ov);
   const t0 = Date.now(), fermer = () => ov.remove();
   ov.addEventListener("click", e => { if (e.target === ov && Date.now() - t0 > 1500) fermer(); });
   ov.addEventListener("keydown", e => { if (e.key === "Escape") fermer(); });
-  ov.querySelector('[data-fus="ok"]').addEventListener("click", fermer);
-  ov.querySelector('[data-fus="ok"]').focus();
-  if (toi) { try { confettis("fusees"); } catch (e) { } }
+  ov.querySelector('[data-tit="ok"]').addEventListener("click", fermer);
+  ov.querySelector('[data-tit="ok"]').focus();
+  if (pris) { try { confettis("fusees"); } catch (e) { } }
   return ov;
 }
-/** 🛠️ aperçu admin : un exemple inventé (deux pilotes, des % inventés), rien n'est noté */
-function apercuFuseeVolee() {
+/** 🛠️ aperçu admin : des exemples inventés (pilotes réels, points et % inventés), rien n'est noté ; à chaque toucher l'exemple suivant : 1 vol → 3 vols → bannière */
+let APERCU_TITRES = 0;
+function apercuTitres(n) {
   if (typeof apercuAutorise === "function" && !apercuAutorise()) return;
-  const moi = moiVrai() || "Théo", l = ((D && D.personnes) || []).map(p => p.nom).filter(x => x !== moi), a = l[0] || "Pilote A", b = l[1] || "Pilote B";
-  ouvrirFuseeVolee({ y: 2027, k: 202703, nom: a, r: 0.062, de: b, deR: 0.051, deK: 202701 }, { apercu: true });
+  const moi = moiVrai() || "Théo", l = ((D && D.personnes) || []).map(p => p.nom).filter(x => x !== moi), a = l[0] || "Pilote A", c = l[1] || "Pilote B", d = l[2] || "Pilote C";
+  const cas = n === undefined ? APERCU_TITRES++ % 3 : n, k = 202703, x = (nom, depuis, val) => ({ nom, depuis, val });
+  const ex = cas === 0 ? [[x(moi, 202701, 23), x(a, 202703, 25)], [x(c, 202701, 3), x(c, 202701, 3)], [x(d, 202702, 0.031), x(d, 202702, 0.031)]]
+    : cas === 1 ? [[x(moi, 202701, 23), x(a, 202703, 25)], [x(a, 202701, 2), x(c, 202703, 3)], [x(d, 202702, 0.031), x(moi, 202703, 0.062)]]
+      : [[x(a, 202701, 23), x(a, 202701, 25)], [x(moi, 202701, 2), x(moi, 202701, 3)], [x(d, 202702, 0.031), x(d, 202702, 0.031)]];
+  const L = TITRES.map((T, i) => ({ id: T.id, avant: ex[i][0], apres: ex[i][1], bouge: ex[i][0].nom !== ex[i][1].nom }));
+  return ouvrirTitres({ y: 2027, k, l: L, bouge: L.filter(z => z.bouge).length }, { apercu: true });
 }
 /** ce pilote détient-il ce titre ? (nom seul, ou ex æquo « A et B ») */
 function detientTitre(v, nom) { if (!v || !nom) return false; const x = typeof v === "string" ? v : v.nom; return x === nom || (Array.isArray(v.noms) && v.noms.includes(nom)) || String(x).split(" et ").includes(nom); }
@@ -3491,7 +3534,7 @@ function htmlCaseMonde(t, apercu, noms, moi) {
 }
 function htmlMondes(apercu, noms, moi) {
   const TM = apercu ? null : etatTropheesMondes(), mes = TM && moi ? TROPHEES_MONDES.filter(t => TM[t.id][moi] && TM[t.id][moi].ok).length : 0;
-  return '<section class="vit" id="vit-mondes"><h3 class="vit-h">🗺️ Les 12 mondes <small>un trophée par grand jeu du mois · tout le monde peut tout avoir' + (TM && moi ? " · " + mes + " / 12 à toi" : "") + "</small></h3>" +
+  return '<section class="vit" id="vit-mondes"><h3 class="vit-h">🗺️ Les 12 mondes <small>un par grand jeu · chacun peut tout avoir' + (TM && moi ? " · " + mes + "/12 à toi" : "") + "</small></h3>" +
     '<p class="info">Chaque mois, réussissez <b>ensemble</b> l\'objectif commun du grand jeu de l\'univers : chacun gagne son trophée et ses objets d\'écurie. Le <b>meilleur du mois</b> gagne en plus son <b>surnom du mois</b> et un <b>objet exclusif doré</b> 🌟.</p>' +
     '<div class="cc-grille">' + TROPHEES_MONDES.map(t => htmlCaseMonde(t, apercu, noms, moi)).join("") + "</div></section>";
 }
@@ -3513,17 +3556,23 @@ function htmlCaseSucces(x, r, moi) {
 function succesPal() { let v = ""; try { v = stock.get("versus.succesPal") || ""; } catch (e) { v = ""; } return ["1", "2", "3", "4"].includes(v) ? +v : 0; }
 function choisirSuccesPal(p) { try { stock.set("versus.succesPal", String(p || "")); } catch (e) { /* mémoire indisponible : le choix dure le temps de l'écran */ } SC_PAL_MEM = p || 0; }
 let SC_PAL_MEM = null;
+let SC_NOM = null;   // 👆 le pilote dont on regarde les succès (null = tout le monde) ; pas gardé sur l'appareil
 function palSucces() { return SC_PAL_MEM === null ? succesPal() : SC_PAL_MEM; }
 function htmlSucces(apercu, noms, moi) {
   const R = {}; SUCCES.forEach(x => { R[x.id] = apercu ? { or: null, autres: [], tous: [] } : rangsSucces(x.id); });
   const nb = n => ({ or: SUCCES.filter(x => R[x.id].or && R[x.id].or.noms.includes(n)).length, tous: SUCCES.filter(x => (R[x.id].or && R[x.id].or.noms.includes(n)) || R[x.id].autres.some(o => o.nom === n)).length });
-  const tab = apercu ? "" : '<div class="ex-tab"><small class="ex-leg">Succès réussis · dont en premier</small>' + noms.slice().sort((a, b) => nb(b).tous - nb(a).tous || nb(b).or - nb(a).or).map(n => { const c = nb(n); return '<span style="--c:' + couleur(n) + '" aria-label="' + esc(n) + " : " + c.tous + " réussi" + (c.tous > 1 ? "s" : "") + ", dont " + c.or + ' en premier"><em>' + esc(n) + "</em> <b>" + c.tous + "</b><i>· " + c.or + "</i></span>"; }).join("") + "</div>"; // Théo, 11/12/2026 : compteurs en plus compact (3 par ligne, une légende)
+  // 👆 Théo, 12/12/2026 : toucher un nom du tableau = SES succès (filtre, nom bien visible) ; toucher à nouveau = tout le monde
+  if (SC_NOM && (apercu || !noms.includes(SC_NOM))) SC_NOM = null;
+  const aLui = (x, n) => !!(R[x.id].or && R[x.id].or.noms.includes(n)) || R[x.id].autres.some(o => o.nom === n);
+  const tab = apercu ? "" : '<div class="ex-tab"><small class="ex-leg">Succès réussis · dont en premier · 👆 un nom = ses succès</small>' + noms.slice().sort((a, b) => nb(b).tous - nb(a).tous || nb(b).or - nb(a).or).map(n => { const c = nb(n); return '<button type="button" class="' + (SC_NOM === n ? "on" : "") + '" data-sc-nom="' + esc(n) + '" aria-pressed="' + (SC_NOM === n) + '" style="--c:' + couleur(n) + '" aria-label="' + esc(n) + " : " + c.tous + " réussi" + (c.tous > 1 ? "s" : "") + ", dont " + c.or + " en premier. " + (SC_NOM === n ? "Toucher pour revoir tout le monde." : "Toucher pour voir ses succès.") + '"><em>' + esc(n) + "</em> <b>" + c.tous + "</b><i>· " + c.or + "</i></button>"; }).join("") + "</div>" +
+    (SC_NOM ? '<div class="sc-filtre" style="--c:' + couleur(SC_NOM) + '" role="status">' + avatar(SC_NOM) + '<b>Succès de ' + esc(SC_NOM) + "</b><small>" + nb(SC_NOM).tous + " / " + SUCCES.length + '</small><button type="button" data-sc-nom="' + esc(SC_NOM) + '" aria-label="Revoir les succès de tout le monde">✕ Tous</button></div>' : ""); // Théo, 11/12/2026 : compteurs en plus compact (3 par ligne, une légende)
   let h = "";
-  const pal = palSucces(), aMoi = x => !apercu && moi && (R[x.id].or && R[x.id].or.noms.includes(moi) || R[x.id].autres.some(o => o.nom === moi));
+  const pal = palSucces(), qui = SC_NOM || moi, aMoi = x => !apercu && qui && aLui(x, qui);   // 👆 filtré sur un pilote : les compteurs des paliers sont les siens
   const sous = '<div class="ecu-fil sc-pals" role="group" aria-label="Trier les succès par rareté">' + [[0, "Tous", SUCCES]].concat([1, 2, 3, 4].map(p => [p, PALIERS[p].ico, SUCCES.filter(x => x.palier === p)]))
-    .map(([p, lib, l]) => '<button type="button" data-sc-pal="' + p + '" aria-pressed="' + (pal === p) + '" aria-label="' + esc((p ? PALIERS[p].nom : "Tous") + " : " + l.length + " succès" + (moi && !apercu ? ", " + l.filter(aMoi).length + " à toi" : "")) + '">' + lib + " <small>" + (moi && !apercu ? l.filter(aMoi).length + "/" : "") + l.length + "</small></button>").join("") + "</div>";
-  [1, 2, 3, 4].filter(p => !pal || p === pal).forEach(p => { const l = SUCCES.filter(x => x.palier === p); if (!l.length) return;
+    .map(([p, lib, l]) => '<button type="button" data-sc-pal="' + p + '" aria-pressed="' + (pal === p) + '" aria-label="' + esc((p ? PALIERS[p].nom : "Tous") + " : " + l.length + " succès" + (qui && !apercu ? ", " + l.filter(aMoi).length + (SC_NOM && SC_NOM !== moi ? " à " + SC_NOM : " à toi") : "")) + '">' + lib + " <small>" + (qui && !apercu ? l.filter(aMoi).length + "/" : "") + l.length + "</small></button>").join("") + "</div>";
+  [1, 2, 3, 4].filter(p => !pal || p === pal).forEach(p => { const l = SUCCES.filter(x => x.palier === p && (!SC_NOM || aLui(x, SC_NOM))); if (!l.length) return;
     h += '<h4 class="vit-h4 pal-h p-' + PALIERS[p].id + '">' + PALIERS[p].ico + " " + esc(PALIERS[p].nom) + " <small>" + esc(PALIERS[p].txt) + " · " + l.length + " succès</small></h4>" + '<div class="cc-grille sc-compact">' + l.map(x => htmlCaseSucces(x, R[x.id], moi)).join("") + "</div>"; });
+  if (SC_NOM && !h) h = '<p class="vide sc-vide">' + esc(SC_NOM) + (pal ? " n'a aucun succès " + esc(PALIERS[pal].nom.toLowerCase()) + " pour l'instant." : " n'a encore aucun succès.") + "</p>";
   // 🏅 Théo, 11/12/2026 : 24 succès Bourse en 2027 (12 de plus) ; plus de case « ??? 2028 » (la réserve 2028 reste dans le code, invisible)
   return '<section class="vit" id="vit-succes"><h3 class="vit-h">🏅 Les succès <small>' + SUCCES.length + " objectifs de bourse · " + (apercu ? "à réussir dès janvier" : (moi ? nb(moi).tous + " / " + SUCCES.length + " à toi" : "")) + "</small></h3>" +
     '<p class="info">Chacun qui réussit gagne le <b>badge</b> et l\'<b>objet</b> du succès. Le <b>premier</b> gagne en plus la version <b>dorée</b>, son nom gravé et, s\'il y en a un (la petite icône cerclée d\'or en haut à droite), un <b>objet exclusif</b> que personne d\'autre n\'aura.</p>' + tab + sous + h + "</section>";
@@ -3596,10 +3645,10 @@ function htmlLegendes(apercu, noms, moi, part) {   // part : "jeux" = les Légen
       cRoiFa = carte("roifailles", typeof svgCouronneFracturee === "function" ? svgCouronneFracturee(30) : "👑", "Roi des Failles 2027", "le plus de points aux jeux de la guerre des Failles (Avent 2027), au 24 décembre 2027 à 23 h 59", GAINS_ROI_FA, rf, rf ? "pour toujours" : "", "",
         '<div class="lg-gr">' + htmlGainsRoiFa(rf || moi, !!rf) + "</div>", apercu ? "" : "Décembre 2027").replace('<span class="lg-o">🎁 ', '<span class="lg-o">🎁 Couronne fracturée + '); }
           return '<section class="vit" id="vit-legendes-jeux"><h3 class="vit-h">💎 Les Légendes des jeux <small>un seul gagnant au monde, pour toujours</small></h3>' +
-      (nouv ? '<p class="info">Des objets uniques : une fois gagnés, plus personne ne pourra les avoir. Leur récompense reste <b>floue</b> jusqu\'à ce qu\'un pilote la gagne.</p>' : "") +
+      (nouv ? '<p class="info">Objets uniques : une fois gagnés, plus personne ne les aura. Récompense <b>floue</b> jusqu\'au premier gagnant.</p>' : "") +
 '<div class="lg-l">' + cRoi + cRoiFa + (tkOk ? ticket : "") + (nouv ? cJeux() : "") + "</div></section>"; }
   return '<section class="vit" id="vit-legendes"><h3 class="vit-h">💎 Les Légendes <small>un seul gagnant au monde, pour toujours</small></h3>' +
-    '<p class="info">Des objets uniques : une fois gagnés, plus personne ne pourra les avoir.' + (nouv ? " Leur récompense reste <b>floue</b> jusqu'à ce qu'un pilote la gagne." : "") + (sepa ? " Celles des jeux (🎅 Roi de Noël" + (nouv ? ", 🎩 Grand Chelem, 🕵️ Détective, 🗺️ Explorateur, ⭐ Perfection, 🏆 Coupe reforgée" : "") + (tkOk ? ", 🎫 Ticket d'or" : "") + ") sont dans 🎮 Jeux › 🎖️ Butin." : "") + '</p><div class="lg-l">' +
+    '<p class="info">Objets uniques : une fois gagnés, plus personne ne les aura.' + (nouv ? " Récompense <b>floue</b> jusqu'au premier gagnant." : "") + (sepa ? " Celles des jeux (🎅 Roi de Noël" + (nouv ? ", 🎩 Grand Chelem, 🕵️ Détective, 🗺️ Explorateur, ⭐ Perfection, 🏆 Coupe reforgée" : "") + (tkOk ? ", 🎫 Ticket d'or" : "") + ") sont dans 🎮 Jeux › 🎖️ Butin." : "") + '</p><div class="lg-l">' +
     carte("million", "👑", "Premier millionnaire", "le premier du groupe à atteindre 1 000 000 € de patrimoine financier", GAINS_MILLION, pm ? pm.nom : null, pm ? "pour toujours" : "", "", htmlGainLegende(GAINS_MILLION, !!pm, moi).replace(" lg-flou", " lg-flou lg-tres-flou")) +   /* 09/12 (Théo) : ce qui est à gagner se voit, mais TRÈS flou */
     carte("champion", "🌿", "Premier champion", "remporter la première saison complète", gainsSecret(CHAMPION_EX), ch ? ch.nom : null, ch ? moisLong(ch.k) : "",
       champions.length ? '<span class="lg-x">🏆 ' + champions.map(c => "Saison " + numeroSaison(c.y) + " : " + esc(c.nom)).join(" · ") + "</span>" : "", htmlGainLegende(gainsSecret(CHAMPION_EX), !!ch, moi)) +   /* 09/12 (Théo) : sa récompense aussi, floue */
@@ -3715,6 +3764,7 @@ function brancherVitrines(v) {
   }));
   v.querySelectorAll("[data-succes]").forEach(b => b.addEventListener("click", () => ouvrirSucces(b.dataset.succes)));
   v.querySelectorAll("[data-sc-pal]").forEach(b => b.addEventListener("click", () => { choisirSuccesPal(+b.dataset.scPal); rendreTrophees(); const n = document.querySelector(".sc-pals"); if (n && n.getBoundingClientRect().top < 0) n.scrollIntoView({ block: "start", behavior: reduit ? "auto" : "smooth" }); }));   // 🏅 sous-onglets par rareté (11/12/2026)
+  v.querySelectorAll("[data-sc-nom]").forEach(b => b.addEventListener("click", () => { SC_NOM = SC_NOM === b.dataset.scNom ? null : b.dataset.scNom; rendreTrophees(); const n = document.querySelector("#vit-succes .ex-tab"); if (n && n.getBoundingClientRect().top < 0) n.scrollIntoView({ block: "start", behavior: reduit ? "auto" : "smooth" }); }));   // 👆 les succès d'un pilote (12/12/2026)
   v.querySelectorAll("[data-monde]").forEach(b => b.addEventListener("click", () => ouvrirMonde(b.dataset.monde)));
   // v20.47 · 🎫 le ticket d'or (badges, Légendes, plaque) : chargé à partir d'octobre 2027, puis on redessine une fois
   if (saisonJouee() && typeof chargerTickets === "function" && !TICKETS && Date.now() >= TICKET_MOIS.debut.getTime()) chargerTickets().then(() => { if (TICKETS && vueActive() === "trophees" && ongletPodium() !== "gp") rendreTrophees(); }).catch(() => {});

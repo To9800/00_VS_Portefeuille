@@ -58,14 +58,14 @@ const deborde = () => [...document.querySelectorAll(".av-ov *, .av-case *, .av-b
     const tag = sombre ? " (sombre)" : " (clair)", o = { tel: "2026-12-09T10:00:00", sombre, ouvertes: [1, 2, 5, 7], casesSrv: [1, 2, 5, 7] };
     const { ctx, p, err } = await page(b, o);
     const e = await p.evaluate(entree);
-    ok(e && /Case du jour : à ouvrir/.test(e.t) && /❄️ 4\/24/.test(e.t) && /la case du 9 décembre t'attend/.test(e.a) && /plaque dorée perdue \(case du 3 manquée\)/.test(e.a) && /Une case par jour : à ouvrir le jour même, sinon elle est perdue ❄️/.test(e.aide) && /plaque dorée perdue \(case du 3 manquée\)/.test(e.aide) && !/t'attend le 24/.test(e.aide) && e.pas, "9/12 · la carte compacte : case du jour (pastille), « ❄️ 4/24 » ; sous le « ? » : la règle, « ❄️ plaque dorée perdue (case du 3 manquée) » " + JSON.stringify(e) + tag);
+    ok(e && /Case du jour : à ouvrir/.test(e.t) && /❄️ 4\/24/.test(e.t) && /la case du 9 décembre t'attend/.test(e.a) && /plaque dorée perdue \(case du 3 manquée\)/.test(e.a) && /Une case par jour, le jour même, sinon perdue ❄️/.test(e.aide) && /plaque dorée perdue \(case du 3 manquée\)/.test(e.aide) && !/t'attend le 24/.test(e.aide) && e.pas, "9/12 · la carte compacte : case du jour (pastille), « ❄️ 4/24 » ; sous le « ? » : la règle, « ❄️ plaque dorée perdue (case du 3 manquée) » " + JSON.stringify(e) + tag);
     ok(!(await p.evaluate(deborde)).length, "390 px : l'entrée ne déborde pas" + tag);
     await p.screenshot({ path: DOSSIER + "/entree-9dec" + (sombre ? "-sombre" : "") + ".png", clip: { x: 0, y: 0, width: 390, height: 360 } });
     await p.click(".av-entree"); await p.waitForTimeout(500);
     const g = await p.evaluate(grille);
     ok(g.manquee.join() === "3,4,6,8" && g.vue.join() === "1,2,5,7" && g.jour.join() === "9" && g.ferme.length === 15 && g.ferme[0] === 10 && !g.libre.length, "9/12 · manquées 3, 4, 6, 8 ; ouvertes 1, 2, 5, 7 ; du jour 9 ; fermées 10 à 24 " + JSON.stringify(g) + tag);
     const h = await p.evaluate(() => ({ h: document.querySelector(".av-h").innerText, m: document.querySelector('.av-c[data-av="3"]').innerText, a: document.querySelector('.av-c[data-av="3"]').getAttribute("aria-label") }));
-    ok(/à ouvrir le jour même, sinon elle est perdue ❄️/.test(h.h) && !/t'attend le 24/.test(h.h) && /plaque dorée perdue/.test(h.h) && /❄️ Manquée/.test(h.m) && /manquée/.test(h.a), "l'aide du calendrier : la règle et le compte (plaque dorée perdue : plus de « t'attend le 24 ») ; la porte 3 dit « ❄️ Manquée » " + JSON.stringify(h) + tag);
+    ok(/Une case par jour, le jour même, sinon perdue ❄️/.test(h.h) && !/t'attend le 24/.test(h.h) && /plaque dorée perdue/.test(h.h) && /❄️ Manquée/.test(h.m) && /manquée/.test(h.a), "l'aide du calendrier : la règle et le compte (plaque dorée perdue : plus de « t'attend le 24 ») ; la porte 3 dit « ❄️ Manquée » " + JSON.stringify(h) + tag);
     ok(!(await p.evaluate(deborde)).length, "390 px : le calendrier ne déborde pas" + tag);
     await p.screenshot({ path: DOSSIER + "/calendrier-9dec" + (sombre ? "-sombre" : "") + ".png" });
     await p.click('.av-c[data-av="3"]'); await p.waitForTimeout(400);

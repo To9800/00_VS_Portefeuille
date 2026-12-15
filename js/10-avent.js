@@ -51,9 +51,9 @@ function aventCompte() {
   let perdue = 0; for (let k = 1; k <= jd && !perdue; k++) if (caseManquee(k)) perdue = k;
   return { n, jd, perdue, attente: att, toutes: n === 24 };   // une case qui attend le serveur n'est pas encore comptée
 }
-const AV_REGLE = "Une case par jour : à ouvrir le jour même, sinon elle est perdue ❄️";
+const AV_REGLE = "Une case par jour, le jour même, sinon perdue ❄️";
 const AV_DOREE = "🏅 Ouvre les 24 cases, chacune le jour même : la plaque Hiver 2026 dorée t'attend le 24";
-const AV_ROI = "🎅 Le roi des jeux de Noël gagne : plaque Roi de Noël 2026, la couronne de houx d'or, la livrée « Roi de Noël »";
+const AV_ROI = "🎅 Le roi de Noël gagne : plaque Roi de Noël 2026, couronne de houx d'or, livrée « Roi de Noël »";
 /** 🔒 le 25/12 à 0 h (heure de Paris, celle du serveur dès qu'il a répondu) : records et classements figés */
 function aventFige() { return aventNum() > 20261224; }
 /** le message (toast) passe au-dessus du calendrier tant qu'il est ouvert (secours des navigateurs sans :has) */
@@ -1353,7 +1353,7 @@ function htmlAideAvent() {
   else L.push(fige ? "🎅 Course au roi : résultat final, figé le 24 décembre à 23 h 59" : "🎅 " + esc(regleRoiPts()) + " · tout se fige le 24 décembre à 23 h 59");
   L.push(esc(AV_ROI)); L.push(esc(avPourTous()));
   if (!fige) L.push("📶 Lance tes parties avec du réseau : sans réseau au départ, l'appli réessaie 2 h, sinon le record reste sur ton téléphone (pas compté).");   // 🔁 v21.81 (relecture jeu-joueur)
-  L.push("Tour de chauffe · rien ne compte au championnat, tout pour le plaisir");
+  L.push("Tour de chauffe · rien ne compte, tout pour le plaisir");
   return '<b class="ava-h">🎄 Les règles du calendrier</b><ul>' + L.map(x => "<li>" + x + "</li>").join("") + "</ul>";
 }
 function poserAventEntree() {

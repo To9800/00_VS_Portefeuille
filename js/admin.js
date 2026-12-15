@@ -120,7 +120,7 @@ function htmlApercus() {
   h += '<div class="adm-etiq">🏆 Fin de saison</div>' + admTuile('data-baaw="1"', "🏆", "Versus Awards 2027", "le vote du 10 au 31 décembre 2027 : cartes 2D et 3D, top 3 des grands jeux ; rien n'est envoyé", '<em class="fin">→ 10/12/27<small>résultats 1/1/28</small></em>') +
     admTuile('data-bava="1"', "🌀", "Le jeu des Failles préféré", "le vote de l'Avent 2027, du 25 au 31 décembre 2027 : 17 duels entre les 18 jeux des Failles ; rien n'est envoyé", '<em class="fin">→ 25/12/27<small>résultats 1/1/28</small></em>') +   // js/32-vote-avent27.js
     admTuile('data-baleg="1"', "✨", "Annonce d'une Légende", "ce que voit chaque joueur quand quelqu'un décroche une Légende (et la version « C'est toi ! ») ; exemple inventé", '<em class="fin">dès la 1<sup>re</sup><small>›</small></em>') +
-    admTuile('data-bafusee="1"', "🚀", "Annonce « Fusée volée ! »", "ce que voit chaque joueur dans la file du 1er quand le record de la Fusée change de main (qui, à qui, quel %) ; exemple inventé", '<em class="fin">dès le 1/3/2027<small>›</small></em>');   // 🚀 js/3-podium.js
+    admTuile('data-bafusee="1"', "⚔️", "Annonce « Les titres ont bougé ! »", "le 1er, après la course : 🚩 🔥 🚀 qui prend quel titre à qui, ou une petite bannière si personne n'a perdu le sien ; à chaque toucher : 1 vol, 3 vols, bannière (exemples inventés)", '<em class="fin">dès le 1/2/2027<small>›</small></em>');   // ⚔️ js/3-podium.js
   if (janv.length) h += '<div class="adm-etiq">📅 ' + (avant ? "Avant le 1<sup>er</sup> janvier" : "Sortis en janvier") + "</div>" + janv.map(a => admTuile(a[1] + '="1"', a[2], a[3], a[4],
     '<em class="fin">→ ' + sortieApercu(a[0]) + "<small>fin " + finLisible(a[0]) + "</small></em>")).join("");
   return { html: h || '<p class="info">Plus d\'aperçu en cours : tout est sorti. Les prochains apparaîtront ici.</p>', n: (mj.length ? 1 : 0) + janv.length + (apercuVisible("sem1") ? 1 : 0) + (apercuVisible("cartes2028") ? 1 : 0) };
@@ -344,7 +344,7 @@ function brancherBlocAdmin(blk) {
     else if (ds.bavn) admLancer("votenoel", () => ouvrirVoteNoel({ apercu: true }));   // 🗳️ js/25-vote-noel.js
     else if (ds.baaw) admLancer("", () => ouvrirAwards({ apercu: true }));
     else if (ds.bava) admLancer("", () => ouvrirVoteAvent({ apercu: true }));   // 🌀 js/32-vote-avent27.js
-    else if (ds.bafusee) admLancer("", () => { if (typeof apercuFuseeVolee === "function") apercuFuseeVolee(); });   // 🚀 js/3-podium.js
+    else if (ds.bafusee) admLancer("", () => { if (typeof apercuTitres === "function") apercuTitres(); });   // ⚔️ js/3-podium.js
     else if (ds.baleg) admLancer("", () => { if (typeof apercuAnnonceLegende === "function") apercuAnnonceLegende(false); });   // ✨ js/3-podium.js   // 🏆 js/22-awards.js
     else if (ds.basem) admLancer("sem1", () => { if (typeof apercuSemaine === "function") apercuSemaine(); });   // 🎲 js/17-semaine.js
     else if (ds.baavent) admLancer("avent", () => { if (typeof apercuAvent === "function") apercuAvent(); });

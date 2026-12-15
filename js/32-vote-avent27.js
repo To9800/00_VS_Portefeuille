@@ -180,7 +180,7 @@ function vaHtmlResOv() {
 function htmlVoteAventStats(bas) {
   if (typeof D === "undefined" || !D || !vaVisible() || vaPhase() !== "res" || (!!bas !== (vaAuj() > VA.statsHaut))) return "";
   const S = VAS.srv; if (!S || !S.res) vaCharger().then(s => { const el = document.getElementById("va-stats"); if (el && s && s.res) el.innerHTML = vaStatsCorps(s); });
-  return '<section class="jx-bloc vn-stats va-stats" id="va-stats">' + (S && S.res ? vaStatsCorps(S) : '<h4>🌀 Le jeu des Failles préféré</h4><p class="info">Chargement…</p>') + "</section>";
+  return '<section class="jx-bloc vn-stats va-stats" id="va-stats" data-jxb="va-stats">' + (S && S.res ? vaStatsCorps(S) : '<h4>🌀 Le jeu des Failles préféré</h4><p class="info">Chargement…</p>') + "</section>";
 }
 function vaStatsCorps(S) { return "<h4>🌀 Le jeu des Failles préféré <small>vote de l'Avent 2027" + (S.complet && vaAuj() <= VA.ferme ? " · tout le monde a voté" : "") + "</small></h4>" + htmlVaRes(S.res); }
 

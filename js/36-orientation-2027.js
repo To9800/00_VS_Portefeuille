@@ -67,9 +67,9 @@ function ori27Retour(jeu) {
 /* ---------- 🎮 la carte de Jeux › Jouer : RIEN avant le 22 ---------- */
 function ori27Carte(mois, j) {
   const P = ori27Def(mois); if (!P || j < ori27Ouvre(mois) || j > ori27Ferme(mois)) return "";
-  const jeu = "ori" + mois, ap = ori27Apercu(), v = ap ? null : ori27Vue(mois), c = ap ? null : oriCourseLue(jeu), nom = "La course d'orientation " + jxDuMois(mois);
+  const jeu = "ori" + mois, ap = ori27Apercu(), v = ap ? null : ori27Vue(mois), c = ap ? null : oriCourseLue(jeu), nom = "La course " + jxDuMois(mois);
   const jours = "du 22 au " + jxDernier(mois) + " " + MOIS[mois % 100 - 1];
-  const tete = '<div class="jxf-h"><b>🧭 La course d\'orientation</b><small>' + ORI27.n + " balises à trouver dans l'ordre sur la carte 3D du mois, du 22 au dernier jour · une seule tentative · le plus rapide gagne" + (typeof JX_PTS === "string" ? esc(JX_PTS) : "") + "</small></div>";
+  const tete = '<div class="jxf-h"><b>🧭 La course d\'orientation</b><small>' + ORI27.n + " balises dans l'ordre sur la carte 3D · une seule tentative · le plus rapide gagne · 🎮 5·3·2·1</small></div>";
   let det = "🧭 Ouverte : " + ORI27.n + " balises t'attendent sur la carte du mois", bt = "🧭 Courir";
   if (ap) det = "👁️ Aperçu admin : balises d'exemple, rien n'est envoyé";
   else if (!v && !O27.srv) det = O27.echec ? "📶 Pas encore chargée (réseau ?)" : "⏳ Chargement…";

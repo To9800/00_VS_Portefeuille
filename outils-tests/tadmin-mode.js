@@ -89,9 +89,10 @@ const aller = (p, o) => p.evaluate(o => { document.querySelectorAll(".nv-bulle")
   for (const [on, tout] of [[false, false], [true, false], [true, true]]) {
     const tag = !on ? " (mode admin éteint)" : tout ? " (mode admin allumé, Tout afficher)" : " (mode admin allumé, Le réel)";
     const { ctx, p, err } = await page(b, { session: ADMIN, ouvertes: [1, 2, 3, 4], quand: "2026-12-04T20:00:00", adminOn: on, ls: { "versus.apercuSaison": tout ? "1" : "0" } });
-    await aller(p, "classement"); await p.waitForTimeout(1200); const e = await etat(p);
-    const det = await p.evaluate(() => document.querySelectorAll("#v-trophees .jxs-det").length);
-    if (on && tout) { ok(/EXEMPLE INVENTÉ/.test(e.txt) && det >= 4, "admin, mode allumé : l'exemple 2027 avec tous les détails ouverts" + tag, { ex: /EXEMPLE INVENTÉ/.test(e.txt), det });
+    await aller(p, "classement"); await p.waitForTimeout(1200);
+    const puce = await p.evaluate(() => { const c = document.querySelector('[data-jx27-vue="2027"]'); if (c) c.click(); return !!c; }); await p.waitForTimeout(400);   // 15/12/2026 : Noël d'abord, la puce « 🎮 2027 · aperçu » ouvre l'exemple
+    const e = await etat(p), det = await p.evaluate(() => document.querySelectorAll("#v-trophees .jxs-det, #v-trophees .jxc[data-jxb='jxc-2027']").length);
+    if (on && tout) { ok(puce && /EXEMPLE INVENTÉ/.test(e.txt) && det >= 1, "admin, mode allumé : la puce « 🎮 2027 · aperçu » ouvre l'exemple 2027 (Noël 2026 d'abord)" + tag, { puce, ex: /EXEMPLE INVENTÉ/.test(e.txt), det });
       await p.screenshot({ path: DOSSIER + "/admin-on-classement.png", fullPage: false }); }
     else if (on) ok(!/EXEMPLE INVENTÉ|Saison 2027 des jeux/.test(e.txt) && det === 0, "admin, mode allumé en « Le réel » : pas d'exemple 2027, comme un joueur" + tag, e.txt.slice(0, 200));
     else ok(!/EXEMPLE INVENTÉ|Saison 2027 des jeux/.test(e.txt) && det === 0, "admin, mode éteint : pas d'exemple 2027, comme un joueur" + tag, e.txt.slice(0, 200));

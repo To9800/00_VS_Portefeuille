@@ -641,7 +641,7 @@ function htmlCartesPostales() {
 function photoRemplirCartes() { document.querySelectorAll("img[data-ph-cp]:not([src])").forEach(async im => { const u = await photoImage(im.dataset.phCp, im.dataset.phTok); if (u && im.isConnected) phPoser(im, u); }); }
 /** le lien discret, en bas des stats du mois */
 function htmlLienCartesPostales() { if (PHOTO_CP === null && typeof SOURCE !== "undefined" && SOURCE === "api") photoChargerCartes().then(l => { if (l && l.length && typeof rendreTrophees === "function" && vueActive() === "trophees") rendreTrophees(); });
-  return PHOTO_CP && PHOTO_CP.length ? '<p class="ph-lien"><button type="button" class="lien" data-ph-cartes>📸 Les cartes postales des concours photo ›</button></p>' : ""; }
+  return PHOTO_CP && PHOTO_CP.length ? '<p class="ph-lien" data-jxb="ph-cp"><button type="button" class="lien" data-ph-cartes>📸 Les cartes postales des concours photo ›</button></p>' : ""; }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ph-cartes]"); if (!b) return;
   if (typeof ouvrirVitrine === "function") { ouvrirVitrine("montrer"); setTimeout(() => { const s = document.getElementById("ph-cp"); if (s) s.scrollIntoView({ block: "start", behavior: typeof reduit !== "undefined" && reduit ? "auto" : "smooth" }); }, 120); } });
 new MutationObserver(() => { if (document.querySelector("img[data-ph-cp]:not([src])")) photoRemplirCartes(); if (document.querySelector(".ph-cpb-z:not([data-ok])")) photoBandeauRemplir(); }).observe(document.documentElement, { childList: true, subtree: true });
@@ -655,10 +655,10 @@ function photoMoisOuvert(mois) { return mois >= PH_2027.de && mois <= PH_2027.a;
 /** la carte de 🎮 Jeux › Jouer (rien hors janvier → novembre 2027) */
 function photoCarte2027(mois, j) {
   if (!photoMoisOuvert(mois)) return "";
-  const debut = mois * 100 + PH_2027.jour, dern = typeof jxDernier === "function" ? jxDernier(mois) : 28, nom = "Le concours photo " + phDuMois(mois);
+  const debut = mois * 100 + PH_2027.jour, dern = typeof jxDernier === "function" ? jxDernier(mois) : 28, nom = "Le concours " + phDuMois(mois);
   let sim = false; try { sim = typeof jxSimAdmin === "function" && jxSimAdmin(); } catch (e) { }
-  const tete = '<div class="jxf-h"><b>📸 Le concours photo du mois</b><small>ta plus belle vue de la carte 3D, sur un thème · 🥇 +' + PH_GAINS_2027[0] + " au gagnant, 🥈 +" + PH_GAINS_2027[1] + " au 2e (classement 🎮)</small></div>";   // ✂️ 15/12/2026 (Théo) : plus court ; les dates sont juste en dessous
-  const jours = "photos du 8 au 15 · vote jusqu'au " + dern + " " + PH_MOIS[mois % 100 - 1];
+  const tete = '<div class="jxf-h"><b>📸 Le concours photo du mois</b><small>ta plus belle vue 3D sur un thème · 🎮 🥇 +' + PH_GAINS_2027[0] + ", 🥈 +" + PH_GAINS_2027[1] + "</small></div>";   // ✂️ 15/12/2026 (Théo) : plus court ; les dates sont juste en dessous
+  const jours = "photos du 8 au 15 · vote jusqu'au " + dern;   // 🧹 12/12 (Théo) : le mois est déjà dans le nom de la carte
   if (j < debut) return '<section class="jxf jxf-avenir ph-jxf" aria-label="' + esc(nom + " : ouvre le 8") + '">' + tete + '<div class="jxf-l"><span class="jxf-v" aria-hidden="true"><i>📸</i><span class="jxf-c">🔒 ouvre le 8</span></span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) + '</small><small class="jxf-d">🔒 ouvre le 8 · le thème arrive ce jour-là</small></span></div></section>';
   if (!sim && typeof SOURCE !== "undefined" && SOURCE === "api" && Date.now() - PH_CARTE.t > 60000) { PH_CARTE.t = Date.now(); photoCharger(true).then(() => { if (typeof jxMajJouer === "function") jxMajJouer(); }).catch(() => { }); }
   const C = sim ? null : photoConnu(), P = C && C.mois === mois ? C : null; let det = "", bt = "📸 Ouvrir";   // ⚡ 15/12/2026 : le dernier état connu (mémoire, sinon l'appareil), tout de suite

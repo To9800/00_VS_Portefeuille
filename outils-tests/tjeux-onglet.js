@@ -139,7 +139,7 @@ async function sauts(b, ancien) {
       const body = av && c.op === "historique" ? histo(false) : av ? avent("Théo", [1, 2]) : a === "tickets" ? { ok: true, ouvert: false } : a === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : a === "mj" || a === "semaine" ? { ok: true, ouvert: false } : donnees(ADMIN);
       r.fulfill({ contentType: "application/json", body: JSON.stringify(body) }).catch(() => {}); });
     await p.addInitScript(sc => { for (const k of ["cle:x", "q3dAffichette:1", "tuto1:1", "bullePortrait:1", "chauffe1:1", "saison1:1", "ecurieTeaser:1", "aventVies:1", "lutinVu:1", "exclVus:[]"]) { const i = k.indexOf(":"); localStorage.setItem("versus." + k.slice(0, i), k.slice(i + 1)); }
-      localStorage.setItem("versus.avent", "[1,2]"); localStorage.setItem("versus.aventAuto", "20261203"); sessionStorage.setItem("versus.adminOn", "1"); localStorage.setItem("versus.podMode", sc === "bascule" ? "bourse" : "jeux"); localStorage.setItem("versus.jxOnglet", sc === "lecture" ? "stats" : "jouer");
+      localStorage.setItem("versus.avent", "[1,2]"); localStorage.setItem("versus.aventAuto", "20261203"); sessionStorage.setItem("versus.adminOn", "1"); localStorage.setItem("versus.podMode", sc === "bascule" ? "bourse" : "jeux"); localStorage.setItem("versus.jxOnglet", sc === "lecture" ? "classement" : "jouer");
       window.__ls = []; new PerformanceObserver(l => l.getEntries().forEach(e => window.__ls.push({ v: e.value, inp: e.hadRecentInput, src: (e.sources || []).map(s => s.node && s.node.className ? String(s.node.className).slice(0, 30) + " " + Math.round(s.previousRect.y) + "→" + Math.round(s.currentRect.y) : "?").slice(0, 3).join(", ") }))).observe({ type: "layout-shift", buffered: true }); }, sc);
     await p.goto(URL + "#trophees"); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 });
     const cls = () => p.evaluate(() => { const l = window.__ls; return { cls: +l.filter(x => !x.inp).reduce((s, x) => s + x.v, 0).toFixed(4), tout: +l.reduce((s, x) => s + x.v, 0).toFixed(4), n: l.length, src: l.map(x => x.v.toFixed(3) + (x.inp ? "*" : "") + " " + x.src) }; });
@@ -151,18 +151,21 @@ async function sauts(b, ancien) {
       const y1 = await p.evaluate(() => document.querySelector(".jx-switch").getBoundingClientRect().top);
       R.bascule = Object.assign(await cls(), { interrupteur: Math.round(y1 - y0) });
     } else {   // on lit les records quand les scores de la bande changent (une nouvelle partie de Devlin, des essais en plus)
-      await p.waitForTimeout(3500); await p.evaluate(() => { document.querySelector(".jx-recs").scrollIntoView({ block: "center" }); }); await p.waitForTimeout(600);
-      await p.evaluate(() => { window.__ls.length = 0; window.__y0 = document.querySelector(".jx-recs").getBoundingClientRect().top; window.__n0 = [document.querySelector(".jx-sh"), document.querySelector(".jx-rec[data-jxb=rec-cadeaux]")];
+      // 15/12/2026 : 🏆 Classement fusionné : on lit le classement en points (l'ancien onglet 📊 Stats et ses records sont retirés)
+      await p.waitForTimeout(3500); await p.evaluate(() => { document.querySelector(".jxc-cl").scrollIntoView({ block: "center" }); }); await p.waitForTimeout(600);
+      await p.evaluate(() => { window.__ls.length = 0; window.__y0 = document.querySelector(".jxc-cl").getBoundingClientRect().top; window.__n0 = [document.querySelector(".jxc-tete"), document.querySelector(".jxc-per")]; window.__t0 = document.querySelector(".jxc-ach").innerText;
         const S = JSON.parse(JSON.stringify(AVENT_SRV)); S.classements.cadeaux.forEach(x => { x.essais = (x.essais || 0) + 3; }); S.classements.renne.find(x => x.nom === "Devlin").score = 33; S.classements.renne.sort((a, b) => b.score - a.score); S.groupe.attrapes.cadeaux += 50;
         AVENT_SRV = S; poserAventEntree(); });
       await p.waitForTimeout(900);
-      const r = await p.evaluate(() => ({ dy: Math.round(document.querySelector(".jx-recs").getBoundingClientRect().top - window.__y0), memes: document.querySelector(".jx-sh") === window.__n0[0] && document.querySelector(".jx-rec[data-jxb=rec-cadeaux]") === window.__n0[1], maj: /🥇 Légende : personne · 🥈 Très bien : 3 joueurs · 🥉 Bien joué : 1 joueur/.test(document.querySelector(".jx-recs").innerText) }));
+      const r = await p.evaluate(() => ({ dy: Math.round(document.querySelector(".jxc-cl").getBoundingClientRect().top - window.__y0), memes: document.querySelector(".jxc-tete") === window.__n0[0] && document.querySelector(".jxc-per") === window.__n0[1], maj: document.querySelector(".jxc-ach").innerText !== window.__t0 }));
       R.lecture = Object.assign(await cls(), r);
     }
     R[sc].err = err; await ctx.close();
   }
   return R;
 }
+/** 📊 l'ancien onglet Stats a été fondu dans 🏆 Classement le 15/12/2026 (js/37-classement-jeux.js, vérifié par tclassement-jeux.js) : ses vérifications ne tournent plus. */
+const ANCIEN_STATS = false;
 (async () => {
   const b = await chromium.launch(), ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t + (c || d === undefined ? "" : "  →  " + JSON.stringify(d).slice(0, 400))); };
   // 1 · rien ne change pour un joueur (ni pour l'admin mode éteint, ni en « vue joueur »)
@@ -184,7 +187,7 @@ async function sauts(b, ancien) {
       "un joueur : la ligne « 🎅 Course au roi » déplie toujours le bloc vert, EXACTEMENT comme avant (aux ⭐)", { memeH: a.h === z.h, ligne: a.ligne, exp: a.exp, err: a.err }); }
   { // 6 · mêmes jeux comptés que la course au roi : le record de l'appareil d'une case PAS ouverte le jour même (case 2, les cadeaux) ne donne aucun point
     const A = await page(b, { session: ADMIN, ouvertes: [1, 3], adminOn: true, sansTheoCadeaux: true, ls: { "versus.aventRecords": JSON.stringify({ cadeaux: 300 }), "versus.aventRepart": "1", "versus.podMode": "jeux", "versus.jxOnglet": "classement" } });
-    const r = await A.p.evaluate(() => { const th = l => l.find(x => x.nom === "Théo") || {}, P = th(courseRoiAvent(true)), E = th(courseRoiAvent()), li = [...document.querySelectorAll(".jx-roi .jx-l li")].map(x => { const c = [...x.querySelectorAll(".jx-et, .jx-feu")]; c.forEach(e => e.style.display = "none"); const t = x.innerText.replace(/\s+/g, " ").trim(); c.forEach(e => e.style.display = ""); return t; });   /* 🔁⏱️ (06/12) sans la ligne grise des essais et du temps (tessais-temps.js) */
+    const r = await A.p.evaluate(() => { const th = l => l.find(x => x.nom === "Théo") || {}, P = th(courseRoiAvent(true)), E = th(courseRoiAvent()), li = [...document.querySelectorAll(".jxc-l li")].map(x => x.querySelector(".jxc-nm > span").textContent.trim() + " " + x.querySelector(".jxc-v").textContent.replace(/\s+/g, " ").trim());   /* 15/12/2026 : 🏆 Classement fusionné (js/37-classement-jeux.js) */   /* 🔁⏱️ (06/12) sans la ligne grise des essais et du temps (tessais-temps.js) */
       return { rec: recordsAvent().cadeaux, manquee: caseManquee(2), cadeaux: classementJeuAvent("cadeaux").map(x => x.nom), pts: P.pts, jeuxP: P.jeux, jeuxE: E.jeux, li, ligne: (document.querySelector(".av-roiligne") || {}).innerText }; });
     // 6 · égalité (Théo, 03/12) : points, puis ⭐, puis 2es, puis 3es, puis 4es places. Clément (trois 3es) et Kévin (une 3e, quatre 4es) : 6 pts, 0 ⭐, 0 2e chacun → Clément devant
     const eg = await A.p.evaluate(() => { const S0 = AVENT_SRV, L = (...n) => n.map((nom, i) => ({ nom, score: 100 - i }));
@@ -267,8 +270,8 @@ async function sauts(b, ancien) {
         h: tb ? Math.round(tb.getBoundingClientRect().height) : 0, pod: tb && v.querySelector(".saison .pod-tabs") === null && getComputedStyle(tb.querySelector("button")).borderRadius }; });
     ok(/jx-jeux/.test(s1.cls) && /jxo-jouer/.test(s1.cls) && !s1.saison && s1.ordre && s1.avent !== "none" && s1.mode === "jeux" && s1.vide, "🎮 Jeux : l'interrupteur, puis les sous-onglets, puis le calendrier ; plus de piste ni d'onglets de bourse ; 🎮 Jouer ne montre ni roi ni stats" + tag, s1);
     ok(!(await p.evaluate(() => document.querySelectorAll(".jx-teaser").length)), "📊 la maquette de l'admin n'a pas la carte « Bientôt » (il voit déjà tout)" + tag);
-    ok(s1.tabs.join("|").toLowerCase() === "🎮 jouer:true|🏆 classement:false|📊 stats:false|🎖️ butin:false" && s1.h >= 44 && s1.h <= 70 && s1.pod === "14px",
-      "🗂️ 4 sous-onglets « 🎮 Jouer · 🏆 Classement · 📊 Stats · 🎖️ Butin » (v22.07), Jouer par défaut, même dessin que Course · Stand · Écurie (tuiles arrondies)" + tag, s1);
+    ok(s1.tabs.join("|").toLowerCase() === "🎮 jouer:true|🏆 classement:false|🎖️ butin:false" && s1.h >= 44 && s1.h <= 70 && s1.pod === "14px",
+      "🗂️ 3 sous-onglets « 🎮 Jouer · 🏆 Classement · 🎖️ Butin » (15/12/2026 : 📊 Stats fondu dans Classement), Jouer par défaut, même dessin que Course · Stand · Écurie (tuiles arrondies)" + tag, s1);
     await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: DOSSIER + "/01-jouer" + suf + ".png" });
     const cal = await p.evaluate(() => { const bl = document.querySelector("#v-trophees > .av-bloc"), l = bl && bl.querySelector(".av-roiligne");
       return { ligne: l ? l.innerText.replace(/\s+/g, " ").trim() : "", exp: l ? l.getAttribute("aria-expanded") : "absent", vert: !!document.querySelector(".av-roicarte"), aria: l ? l.getAttribute("aria-label") : "" }; });
@@ -281,39 +284,23 @@ async function sauts(b, ancien) {
     await p.click("#v-trophees .av-roiligne"); await p.waitForTimeout(900);
     const va = await p.evaluate(() => { const r = document.querySelector(".jx-roi"), b = r && r.getBoundingClientRect(); return { top: b ? Math.round(b.top) : -1, vert: !!document.querySelector(".av-roicarte"), y: Math.round(scrollY), focus: document.activeElement && document.activeElement.closest(".jx-roi") ? 1 : 0, o: localStorage.getItem("versus.jxOnglet"), cal: getComputedStyle(document.querySelector("#v-trophees > .av-bloc")).display }; });
     ok(va.top >= 0 && va.top < 200 && !va.vert && va.focus && va.o === "classement" && va.cal === "none", "un toucher sur la ligne du roi : 🏆 Classement s'ouvre, au classement du roi (aucun bloc vert ; le calendrier reste dans 🎮 Jouer)" + tag, va);
-    // 🏆 Classement : le roi aux points, puis qui mène chaque jeu, avec la médaille de chacun
-    const t = await p.evaluate(() => { const x = [...document.querySelectorAll(".jx-stats .jxs, .jx-stats .jx-et, .jx-stats .jx-feu")]; x.forEach(e => e.style.display = "none");   /* 🔁⏱️ (06/12) + sans la ligne grise des essais et du temps */ const r = document.querySelector(".jx-stats").innerText; x.forEach(e => e.style.display = ""); return r; });   /* v22.08 : sans l'aperçu admin 🎮 (tsaison-jeux.js) */
-    ok(/Le roi des jeux de Noël[\s\S]*aux points/.test(t) && /Kévin\s*7 pts\s*⭐ 1[\s\S]*Clément\s*7 pts\s*⭐ 1[\s\S]*Théo \(toi\)\s*6 pts[\s\S]*Devlin\s*2 pts[\s\S]*Nicolas\s*0 pt(?!s)/.test(t) && /5·3·2·1 pts par jeu · égalité : ⭐ puis 2es, 3es, 4es places/.test(t) && !/1er 5 pts · 2e 3/.test(t),
-      "👑 roi AUX POINTS : Kévin 7, Clément 7 (⭐ en vitrine), Théo 6 sans aucune 1re place, Devlin 2, Nicolas 0 ; une ligne courte de règle, le détail derrière le « ? »" + tag, t.slice(0, 400));
-    await p.click(".jx-roi .jx-q"); await p.waitForTimeout(150);
-    const rq = await p.evaluate(() => ({ exp: document.querySelector(".jx-roi .jx-q").getAttribute("aria-expanded"), t: document.querySelector(".jx-stats").innerText, focus: document.activeElement === document.querySelector(".jx-roi .jx-q"), court: /5·3·2·1 pts par jeu · égalité/.test(document.querySelector(".jx-roi").innerText) }));
-    ok(rq.exp === "true" && rq.focus && !rq.court && /1er 5 pts · 2e 3 · 3e 2 · 4e 1/.test(rq.t) && /puis le premier arrivé à son dernier record/.test(rq.t) && /trophée de vitrine/.test(rq.t), "👑 le « ? » déplie les règles (dernière égalité : le premier arrivé) et la ligne courte disparaît (pas en double) ; aria-expanded, le bouton garde le focus" + tag, rq.t.slice(0, 900));
-    await bloc(p, ".jx-roi", "05b-roi-regles" + suf);
-    { const t = rq.t;
-    ok(/Ton rang : 3e sur 5 · 6 pts/.test(t) && /À égalité : le plus de ⭐, puis de 2es, de 3es, de 4es places/.test(t) && /Seuls les jeux des cases ouvertes le jour même comptent/.test(t) && /plaque Roi de Noël 2026/.test(t),
-      "👑 UN SEUL classement du roi (aux points) : ton rang, la règle (⭐ puis 2es, cases ouvertes le jour même), le gain" + tag, t.slice(0, 700)); }
-    await p.click(".jx-roi .jx-q"); await p.waitForTimeout(150);
-    ok(await p.evaluate(() => document.querySelector(".jx-roi .jx-q").getAttribute("aria-expanded") === "false" && document.getElementById("jx-regles").hidden && /5·3·2·1 pts par jeu · égalité/.test(document.querySelector(".jx-roi").innerText)), "👑 un 2e toucher sur « ? » replie les règles (la ligne courte revient)" + tag);
-    { const lb = await p.evaluate(() => { const b = document.querySelector(".jx-roi .jx-vcourbe"), r = b && b.getBoundingClientRect(); return b ? { t: b.innerText.replace(/\s+/g, " ").trim(), h: r.height, l: r.left, r: r.right, w: innerWidth } : null; });
-      ok(lb && /Voir la course au roi, jour par jour/.test(lb.t) && lb.h >= 40 && lb.l >= 0 && lb.r <= lb.w, "📈 sous le classement du roi : le lien « Voir la course au roi, jour par jour › » (≥ 40 px, dans l'écran)" + tag, lb);
-      await bloc(p, ".jx-roi", "06b-lien-courbe" + suf);
-      await p.click(".jx-roi .jx-vcourbe"); await p.waitForTimeout(700);
-      // (05/12/2026) au-dessus du roi de Noël, l'aperçu 2027 de l'admin est plus long (courbe + 6 mois inventés) : le défilement doux met plus de 0,7 s ; on attend qu'il s'arrête (3 s au plus)
-      await p.waitForFunction(() => { const y = scrollY, ok = window.__yAv === y; window.__yAv = y; return ok; }, null, { polling: 150, timeout: 3000 }).catch(() => {});
-      const vc = await p.evaluate(() => { const g = document.querySelector('[data-jxb="g-roi"]'), r = g && g.getBoundingClientRect(); return { o: jxOnglet(), g: !!g, top: r ? Math.round(r.top) : -1, focus: !!g && g.contains(document.activeElement), tab: (document.querySelector('.jx-tabs [data-jxo="stats"]') || {}).ariaPressed }; });
-      ok(vc.o === "stats" && vc.g && vc.top >= -5 && vc.top < 300 && vc.tab === "true", "📈 un toucher sur le lien : 📊 Stats s'ouvre, à la courbe du roi (en haut de l'écran)" + tag, vc);
-      await p.evaluate(() => { jxAllerOnglet("classement", document.querySelector('.jx-tabs [data-jxo="classement"]')); scrollTo(0, 0); }); await p.waitForTimeout(300); }
+    // 🏆 Classement (fusionné le 15/12/2026, js/37-classement-jeux.js ; le détail est vérifié par tclassement-jeux.js) : le roi aux points en tête, puis « Jeu par jeu » (replié, dans 🔁⏱️ L'acharnement)
+    const t = await p.evaluate(() => { const c = document.querySelector(".jx-stats").cloneNode(true); c.querySelectorAll(".jx27-vues").forEach(x => x.remove()); document.body.appendChild(c); const r = c.innerText; c.remove(); return r; });
+    const cl = await p.evaluate(() => [...document.querySelectorAll(".jxc-l li")].map(li => li.querySelector(".jxc-nm > span").textContent.replace(/ \(toi\)| 🎅/g, "").trim() + " " + li.querySelector(".jxc-v").firstChild.textContent.trim()));
+    ok(cl.join("|") === "Kévin 7|Clément 7|Théo 6|Devlin 2|Nicolas 0" && /Kévin et Clément à égalité/.test(t) && /Toi : 3e/.test(t),
+      "👑 roi AUX POINTS (🏆 Classement fusionné) : Kévin 7, Clément 7, Théo 6, Devlin 2, Nicolas 0 ; « Kévin et Clément à égalité », « Toi : 3e »" + tag, { cl, t: t.slice(0, 400) });
+    await p.evaluate(() => document.querySelector('[data-jxc-ouv="menent"]').click()); await p.waitForTimeout(300);
     const mn = await p.evaluate(() => [...document.querySelectorAll(".jx-menent .jx-mn")].map(x => ({ jeu: x.querySelector(".jx-rn").innerText, cases: [...x.querySelectorAll(".jx-pc")].map(c => c.innerText.replace(/\s+/g, " ").trim()), moi: [...x.querySelectorAll(".jx-pc.moi")].map(c => c.innerText.replace(/\s+/g, " ").trim()),
       toi: (x.querySelector(".jx-ptoi") || {}).innerText || "", chips: x.querySelectorAll(".jx-chip, .jx-qui").length, h: Math.round(x.getBoundingClientRect().height) })));
     const leg = await p.evaluate(() => document.querySelector(".jx-menent").innerText);
     ok(mn.length === 2 && mn[0].cases.join("|") === "🥇 Kévin 212 5 pts|🥈 Théo 175 3 pts|🥉 Clément 160 2 pts|4e Devlin 88 1 pt" && mn[0].moi.join() === "🥈 Théo 175 3 pts" && !mn[0].toi &&
-      mn[1].cases.join("|") === "🥇 Clément 34 5 pts|🥈 Théo 31 3 pts|🥉 Kévin 27 2 pts|4e Devlin 16 1 pt" && /Qui mène chaque jeu/.test(t),
-      "🏆 « qui mène chaque jeu » = un mini-podium par jeu : 🥇 Kévin 212 · 5 pts, 🥈 Théo 175 · 3 pts, 🥉 Clément 160 · 2 pts, 4e Devlin 88 · 1 pt (ma case surlignée)" + tag, mn);
+      mn[1].cases.join("|") === "🥇 Clément 34 5 pts|🥈 Théo 31 3 pts|🥉 Kévin 27 2 pts|4e Devlin 16 1 pt" && /par jeu/i.test(leg),
+      "🏆 « Jeu par jeu » = un mini-podium par jeu : 🥇 Kévin 212 · 5 pts, 🥈 Théo 175 · 3 pts, 🥉 Clément 160 · 2 pts, 4e Devlin 88 · 1 pt (ma case surlignée)" + tag, mn);
     ok(mn.every(x => !x.chips) && !/Bien joué|Très bien|Légende/.test(leg), "🏆 plus de pastilles de paliers ni de légende des paliers dans Classement : ici 🥇🥈🥉 = des places" + tag, leg);
     const toi = await p.evaluate(() => { const l = classementJeuAvent("cadeaux"), d = document.createElement("ul"), lire = n => { d.innerHTML = htmlPodiumJeu("cadeaux", l, n); return (d.querySelector(".jx-ptoi") || {}).textContent || ""; };
       return [lire("Nicolas"), lire("Zoé"), lire("Kévin"), lire("Devlin")]; });
     ok(toi.join("|") === "toi : 5e · 0 pt|toi : pas encore joué · 0 pt||", "🏆 hors des 4 premiers, ta ligne en dessous : « toi : 5e · 0 pt » (ou « pas encore joué ») ; dans les 4 : pas de ligne en plus" + tag, toi);
-    ok(!/€|PEA|portefeuille|assurance|2027|pile de cadeaux|memory|Les biscuits/i.test(t), "aucun montant, aucune donnée de bourse, rien de 2027, aucun jeu d'une case à venir" + tag, t.match(/€|PEA|portefeuille|assurance|2027|pile de cadeaux|memory|Les biscuits/i));
+    ok(!/€|PEA|portefeuille|assurance|2027|pile de cadeaux|memory|Les biscuits/i.test(t), "aucun montant, aucune donnée de bourse, rien de 2027 (hors puce d'aperçu admin), aucun jeu d'une case à venir" + tag, t.match(/€|PEA|portefeuille|assurance|2027|pile de cadeaux|memory|Les biscuits/i));
     await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: DOSSIER + "/02-classement" + suf + ".png" });
     await bloc(p, ".jx-menent", "03-classement-qui-mene" + suf);
     await p.setViewportSize({ width: 360, height: 800 }); await p.waitForTimeout(250);
@@ -322,6 +309,8 @@ async function sauts(b, ancien) {
     ok(!c360.d && !c360.coupe.length, "📱 360 px : les mini-podiums tiennent (2 colonnes), aucun nom coupé" + tag, c360);
     await bloc(p, ".jx-menent", "03b-classement-qui-mene-360" + suf);
     await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(250);
+    await p.evaluate(() => document.querySelector('[data-jxc-ouv="menent"]').click()); await p.waitForTimeout(200);
+    if (ANCIEN_STATS) {   // 📊 l'ancien onglet Stats (tuiles, stat du jour, records et paliers, 2 courbes) : retiré le 15/12/2026 (Théo : « fusionne les onglets »)
     // 📊 Stats
     await onglet(p, "stats"); await p.waitForTimeout(500);
     const kp = await p.evaluate(() => { const st = document.querySelector(".jx-stats"), v = st.querySelector(".jx-ved"), k = st.querySelector(".jx-kpi"), r = k ? k.getBoundingClientRect() : {}, rv = v ? v.getBoundingClientRect() : {};
@@ -521,6 +510,7 @@ async function sauts(b, ancien) {
     const anim = await p.evaluate(() => [...document.querySelectorAll(".jx-switch, .jx-switch *, .jx-page, .jx-page *, .jx-tabs button")].filter(e => getComputedStyle(e).animationName !== "none").map(e => e.className));
     ok(!anim.length, "aucune animation nouvelle" + tag, anim);
     await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: DOSSIER + "/04-stats-haut" + suf + ".png" });
+    }   // fin de l'ancien onglet 📊 Stats
     // 📜 Archives (aucun mois figé pour l'instant)
     await onglet(p, "archives");
     const ar = await p.evaluate(() => ({ t: document.querySelector(".jx-stats").innerText, n: document.querySelectorAll(".jx-arch").length }));
@@ -544,11 +534,11 @@ async function sauts(b, ancien) {
     ok(!err.length, "0 erreur JS" + tag, err);
     await ctx.close();
   }
-  { // 🗂️ passer d'un sous-onglet à l'autre : les onglets restent sous le doigt, rien ne saute ; Stats → Classement → Archives → Jouer
+  { // 🗂️ passer d'un sous-onglet à l'autre : les onglets restent sous le doigt, rien ne saute ; Classement → Butin → Jouer
     const { ctx, p, err } = await page(b, { session: ADMIN, ouvertes: [1, 2, 3], adminOn: true, ls: { "versus.podMode": "jeux", "versus.jxOnglet": "stats" } });
     await p.evaluate(() => { window.__ls = []; new PerformanceObserver(l => l.getEntries().forEach(e => window.__ls.push(e.value))).observe({ type: "layout-shift", buffered: false }); scrollTo(0, document.querySelector(".jx-tabs").getBoundingClientRect().top + scrollY - 90); });
     await p.waitForTimeout(300); const R = [];
-    for (const o of ["classement", "objets", "jouer", "stats"]) {
+    for (const o of ["classement", "objets", "jouer"]) {
       const y0 = await p.evaluate(() => document.querySelector(".jx-tabs").getBoundingClientRect().top);
       await p.click(".jx-tabs [data-jxo='" + o + "']"); await p.waitForTimeout(500);
       R.push(await p.evaluate(([o, y0]) => ({ o, dy: Math.round(document.querySelector(".jx-tabs").getBoundingClientRect().top - y0), cls: new RegExp("jxo-" + o).test(document.querySelector("#v-trophees").className), ls: localStorage.getItem("versus.jxOnglet") }), [o, y0]));
@@ -575,7 +565,7 @@ async function sauts(b, ancien) {
       await bloc(p, ".jx-arch", "11-archives-faux-mois-entier" + suf);
       await p.click(".jx-arch .jx-al"); await p.waitForTimeout(200);
       ok(await p.evaluate(() => document.querySelector(".jx-arch .jx-al").getAttribute("aria-expanded") === "false" && !document.querySelector(".jx-arch svg")), "📜 un toucher replie le mois" + tag);
-      await p.click(".jx-arch .jx-al"); await p.waitForTimeout(150); await p.click(".jx-tabs [data-jxo='stats']"); await p.waitForTimeout(200); await onglet(p, "archives"); await p.waitForTimeout(250);
+      await p.click(".jx-arch .jx-al"); await p.waitForTimeout(150); await p.click(".jx-tabs [data-jxo='objets']"); await p.waitForTimeout(200); await onglet(p, "archives"); await p.waitForTimeout(250);
       ok(await p.evaluate(() => document.querySelector(".jx-arch .jx-al").getAttribute("aria-expanded") === "false"), "📜 déplié, puis on revient dans 📜 Archives : il est de nouveau replié (Théo préfère les rubriques repliées)" + tag);
       ok(!(await p.evaluate(deborde)).length && !err.length, "📜 390 px : rien ne déborde, 0 erreur JS" + tag, { d: await p.evaluate(deborde), err });
       await ctx.close();
@@ -586,7 +576,7 @@ async function sauts(b, ancien) {
       const { ctx, p, err } = await page(b, { session: ADMIN, ouvertes: [1, 2, 3], adminOn: true, sombre, dsf: 2, vieuxServeur: true, ls: { "versus.podMode": "jeux", "versus.jxOnglet": "stats" } });
       const r = await p.evaluate(() => ({ g: [...document.querySelectorAll(".jx-graph")].map(x => x.innerText.replace(/\s+/g, " ")), bond: !!document.querySelector("[data-jxk='bond'], .jx-ved[data-jxv='bond']"), ved: (document.querySelector(".jx-ved") || {}).innerText || "", svg: document.querySelectorAll(".jx-graph svg").length, etat: JX_HISTO.etat,
         h: [...document.querySelectorAll(".jx-graph .jx-gz")].map(x => Math.round(x.getBoundingClientRect().height)), c: [...document.querySelectorAll(".jx-graph .jx-gcourt")].map(x => Math.round(x.getBoundingClientRect().height)) }));
-      ok(r.g.length === 2 && r.g.every(x => /Les courbes arrivent bientôt\./.test(x)) && !r.svg && !r.bond && r.etat === "vieux" && r.h.length === 0 && r.c.every(h => h >= 60 && h <= 90) && !err.length, "ancien serveur (sans historique) : « 📈 Les courbes arrivent bientôt. » à la place des courbes (une petite boîte, pas de grand vide), pas de 🏃 (ni tuile ni vedette), 0 erreur JS" + tag, r);
+      ok(r.g.length === 1 && r.g.every(x => /Les courbes arrivent bientôt\./.test(x)) && !r.svg && !r.bond && r.etat === "vieux" && r.h.length === 0 && r.c.every(h => h >= 60 && h <= 90) && !err.length, "ancien serveur (sans historique) : « 📈 Les courbes arrivent bientôt. » à la place de la course (🏆 Classement fusionné : une seule courbe) (une petite boîte, pas de grand vide), pas de 🏃 (ni tuile ni vedette), 0 erreur JS" + tag, r);
       if (!sombre) { await p.evaluate(() => { const g = document.querySelector(".jx-graph"); g.scrollIntoView({ block: "start" }); scrollBy(0, -80); }); }
       await bloc(p, ".jx-stats", "12-ancien-serveur-courbes-bientot" + suf);
       await onglet(p, "archives");
@@ -599,10 +589,10 @@ async function sauts(b, ancien) {
     if (V) ligneS(V, "AVANT"); ligneS(A, "APRÈS");
     ok(A.ouverture.cls <= 0.01 && !A.ouverture.err.length, "🧘 ouvrir Podium › Jeux, réponses du serveur à 0,3 s, 1,2 s et 2,5 s : rien ne saute (CLS ≤ 0,01)", A.ouverture);
     ok(Math.abs(A.bascule.interrupteur) <= 2 && A.bascule.tout <= 0.01 && !A.bascule.err.length, "🧘 Bourse → Jeux, page un peu descendue : l'interrupteur reste sous le doigt, rien ne saute", A.bascule);
-    ok(A.lecture.cls <= 0.01 && Math.abs(A.lecture.dy) <= 1 && A.lecture.memes && A.lecture.maj && !A.lecture.err.length, "🧘 les scores changent pendant qu'on lit les records : seuls les blocs changés sont refaits (le titre et la ligne des cadeaux restent les mêmes nœuds, la ligne de la renne se met à jour), rien ne bouge", A.lecture);
+    ok(A.lecture.cls <= 0.01 && Math.abs(A.lecture.dy) <= 1 && A.lecture.memes && A.lecture.maj && !A.lecture.err.length, "🧘 les scores changent pendant qu'on lit le classement : seuls les blocs changés sont refaits (le titre et le sélecteur restent les mêmes nœuds, la ligne de la renne se met à jour), rien ne bouge", A.lecture);
     if (V) ok(A.ouverture.cls <= V.ouverture.cls && Math.abs(A.bascule.interrupteur) <= Math.abs(V.bascule.interrupteur), "🧘 mieux qu'avant", { avant: V, apres: A });
   }
-  { // 11 · ⭐ avec le VRAI serveur (versus/Avent.js + Essais.js + Historique.js) branché derrière l'interception, fausses lignes (nuit comprise) : 4 journées types
+  if (ANCIEN_STATS) { // 11 · ⭐ (ancien onglet 📊 Stats, retiré le 15/12/2026) avec le VRAI serveur (versus/Avent.js + Essais.js + Historique.js) branché derrière l'interception, fausses lignes (nuit comprise) : 4 journées types
     const base = srvLignes([[2, "Théo", "cadeaux", 90, 2, 10], [2, "Kévin", "cadeaux", 150, 12, 0], [2, "Théo", "cadeaux", 120, 18, 30], [2, "Clément", "cadeaux", 100, 20, 0], [2, "Devlin", "cadeaux", 60, 21, 15], [2, "Nicolas", "cadeaux", 40, 22, 0]]);
     const JOURS = {
       nuit: base.concat(srvLignes([[3, "Devlin", "cadeaux", 212, 1, 47]])),       // Devlin bat son record à 1 h 47 cette nuit (et passe 1er, et fait le bond du jour)
@@ -638,7 +628,7 @@ async function sauts(b, ancien) {
         "⭐ jour sans événement : la stat du mois du jour (le 3 décembre : 🌅 le lève-tôt), pas répétée en tuile ; les 4 familles", z);
     }
   }
-  { // 12 · ⏱️ le temps de jeu (03/12, Théo : 3 tuiles validées) : ⏱️ « Ton temps » et 🔥 « Le plus acharné » (🕐 Habitudes), 👥 « La bande » (🎁 La bande) ; admin seul ;
+  if (ANCIEN_STATS) { // 12 · (ancien onglet 📊 Stats, retiré le 15/12/2026 ; les essais et le temps sont dans 🔁⏱️ L'acharnement, tessais-temps.js) ⏱️ le temps de jeu (03/12, Théo : 3 tuiles validées) : ⏱️ « Ton temps » et 🔥 « Le plus acharné » (🕐 Habitudes), 👥 « La bande » (🎁 La bande) ; admin seul ;
     //      « ≈ » devant dès qu'une part est estimée (tempsEstime), jamais sinon ; formats français à la minute (« 2 h 14 », « 45 min », « 1 h »), espaces insécables
     const CAP = process.env.CAP_TEMPS || DOSSIER;
     try { fs.mkdirSync(CAP, { recursive: true }); } catch (e) { /* déjà là */ }
@@ -702,11 +692,11 @@ async function sauts(b, ancien) {
     }
   }
   { // 9 · aucune mise à jour pendant que la page défile : elle attend que ce soit calme
-    const { ctx, p, err } = await page(b, { session: ADMIN, ouvertes: [1, 2], adminOn: true, ls: { "versus.podMode": "jeux", "versus.jxOnglet": "stats" } });
-    const r = await p.evaluate(async () => { const z = document.querySelector(".jx-stats"), av = z.querySelector(".jx-kpi").outerHTML;
+    const { ctx, p, err } = await page(b, { session: ADMIN, ouvertes: [1, 2], adminOn: true, ls: { "versus.podMode": "jeux", "versus.jxOnglet": "classement" } });
+    const r = await p.evaluate(async () => { const z = document.querySelector(".jx-stats"), av = z.querySelector(".jxc-ach").innerText;   // 15/12/2026 : 🔁⏱️ L'acharnement du Classement fusionné
       const S = JSON.parse(JSON.stringify(AVENT_SRV)); S.classements.cadeaux[0].essais = 99; AVENT_SRV = S;
-      JX_GESTE.t = performance.now(); poserAventEntree(); const pendant = z.querySelector(".jx-kpi").outerHTML === av;
-      await new Promise(f => setTimeout(f, 900)); return { pendant, apres: /99 essais/.test(z.querySelector(".jx-kpi").innerText) }; });
+      JX_GESTE.t = performance.now(); poserAventEntree(); const pendant = z.querySelector(".jxc-ach").innerText === av;
+      await new Promise(f => setTimeout(f, 900)); return { pendant, apres: z.querySelector(".jxc-ach").innerText !== av && /🔁\s*\d*99|🔁\s*1\d\d/.test(z.querySelector(".jxc-ach").innerText) }; });
     ok(r.pendant && r.apres && !err.length, "🧘 pendant un défilement, les stats attendent ; elles se mettent à jour une fois la page calme", r);
     await ctx.close(); }
   { // 13 · 📈 (03/12, Théo) le 1er repère « 2 déc. », ⚡ le grand bond, ▶️ rejouer la course ; après le 24/12 ; serveur en panne (attente doublée)
@@ -714,8 +704,9 @@ async function sauts(b, ancien) {
       const tag = sombre ? " (sombre)" : " (clair)", suf = sombre ? "-sombre" : "-clair";
       const { ctx, p, err } = await page(b, { session: ADMIN, ouvertes: [1, 2, 3], adminOn: true, sombre, dsf: 2, ls: { "versus.podMode": "jeux", "versus.jxOnglet": "stats" } });
       await p.waitForTimeout(800);
+      await p.evaluate(() => document.querySelector('[data-jxc-ouv="course"]').click()); await p.waitForTimeout(250);   // 15/12/2026 : ⚡ le grand bond est dans « Le grand bond » (replié) sous la course
       const g = await p.evaluate(() => { const z = document.querySelector('[data-jxb="g-roi"]'); return { x0: (z.querySelector(".jx-gx0") || {}).textContent, xs: [...z.querySelectorAll(".jx-gxl")].map(x => x.textContent), bd: z.querySelectorAll(".jx-gbd").length,
-        gbt: (z.querySelector(".jx-gbt") || {}).innerText || "", btn: (z.querySelector(".jx-rejouer") || {}).innerText || "", rec: document.querySelectorAll('[data-jxb="g-rec"] .jx-rejouer, [data-jxb="g-rec"] .jx-gbd').length }; });
+        gbt: (z.querySelector(".jxc-det p") || {}).innerText || "", btn: (z.querySelector(".jx-rejouer") || {}).innerText || "", rec: document.querySelectorAll('[data-jxb="g-rec"] .jx-rejouer, [data-jxb="g-rec"] .jx-gbd').length }; });
       ok(g.x0 === "2 déc." && g.xs.join("|") === "2 déc.|3" && g.bd === 1 && /^⚡ Le grand bond : Clément, \+5 pts le 3 déc\.$/.test(g.gbt) && /Rejouer la course/.test(g.btn) && g.rec === 0,
         "📈 course au roi : 1er repère « 2 déc. », ⚡ le grand bond (Clément, +5 pts le 3 déc., un seul marqueur), bouton ▶️ Rejouer la course (pas sur la courbe d'un record)" + tag, g);
       await p.evaluate(() => document.querySelector('[data-jxb="g-roi"]').scrollIntoView({ block: "start" })); await p.waitForTimeout(300);
@@ -738,9 +729,9 @@ async function sauts(b, ancien) {
       await ctx.close(); }
     { // après le 24/12 : Noël 2026 est dans les archives ; 📊 Stats et 🏆 Classement disent « résultat final » et gardent les courbes
       const { ctx, p, err } = await page(b, { session: ADMIN, ouvertes: [1, 2, 3], adminOn: true, quand: "2026-12-26T10:00:00", figeNoel: true, ls: { "versus.podMode": "jeux", "versus.jxOnglet": "stats" } });
-      await p.waitForTimeout(800);
-      const r = await p.evaluate(() => ({ fige: aventFige(), tete: (document.querySelector(".jx-sh") || {}).innerText || "", svg: document.querySelectorAll('[data-jxb="g-roi"] svg').length, att: /arrivent/.test(document.querySelector(".jx-stats").innerText), bond: !!document.querySelector("[data-jxk='bond']"), gbt: (document.querySelector(".jx-gbt") || {}).innerText || "" }));
-      ok(r.fige && /résultat final/.test(r.tete) && !/en direct/.test(r.tete) && r.svg === 1 && !r.att && !r.bond && /grand bond/.test(r.gbt) && !err.length, "après le 24/12 : 📊 Stats « résultat final », la course au roi reprise des archives (plus de « courbes arrivent »), pas de bond du jour", r);
+      await p.waitForTimeout(800); await p.evaluate(() => { const b = document.querySelector('[data-jxc-ouv="course"]'); if (b) b.click(); }); await p.waitForTimeout(250);   // 15/12/2026 : « Le grand bond » est replié sous la course
+      const r = await p.evaluate(() => ({ fige: aventFige(), tete: (document.querySelector(".jx-sh") || {}).innerText || "", svg: document.querySelectorAll('[data-jxb="g-roi"] svg').length, att: /arrivent/.test(document.querySelector(".jx-stats").innerText), bond: !!document.querySelector("[data-jxk='bond']"), gbt: (document.querySelector('[data-jxb="g-roi"] .jxc-det') || {}).innerText || "" }));
+      ok(r.fige && /résultat final/.test(r.tete) && !/en direct/.test(r.tete) && r.svg === 1 && !r.att && !r.bond && /grand bond/.test(r.gbt) && !err.length, "après le 24/12 : 🏆 Classement (ancien lien 📊 Stats) « résultat final », la course au roi reprise des archives (plus de « courbes arrivent »), pas de bond du jour", r);
       await p.evaluate(() => jxAllerOnglet("classement")); await p.waitForTimeout(300);
       const c = await p.evaluate(() => ([...document.querySelectorAll(".jx-sh")].find(x => !x.closest(".jxs")) || {}).innerText || "");
       ok(/résultat final/.test(c) && !/en direct/.test(c), "après le 24/12 : 🏆 Classement dit « résultat final »", c);
@@ -775,20 +766,20 @@ async function sauts(b, ancien) {
           el.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [T(x + dx, y + dy)] })); await new Promise(f => setTimeout(f, 350));
           return jxMode() === "jeux" ? jxOnglet() : jxMode() === "vitrine" ? "vitrine:" + VIT.sous : "bourse:" + ongletPodium(); }, [sel, dx, dy, ms]);
       const L = [];
-      L.push(await gl(".jx-stats", -120, 10));   // → classement
-      L.push(await gl(".jx-stats", -120, 0));    // → stats
+      L.push(await gl(".jx-stats", -120, 10));   // → classement (15/12/2026 : la course est dans 🏆 Classement, 📊 Stats n'existe plus)
       await p.waitForSelector('[data-jxb="g-roi"] svg', { timeout: 8000 }).catch(() => { });
       L.push(await gl('[data-jxb="g-roi"] svg', -150, 0));   // sur la courbe : on la lit, on ne change pas d'onglet
       L.push(await gl(".jx-stats", -40, 0));     // trop court
       L.push(await gl(".jx-stats", -90, 80));    // surtout vers le bas : la page défile
       L.push(await gl(".jx-stats", -120, 0, 900));   // trop lent
+      L.push(await gl(".jx-stats", -120, 0));    // → butin
       L.push(await gl(".jx-stats", 120, 0));     // ← classement
-      L.push(await gl(".jx-stats", -120, 0)); L.push(await gl(".jx-stats", -120, 0)); L.push(await gl(".jx-stats", -120, 0));   // stats, archives, puis rien (pas de tour complet)
+      L.push(await gl(".jx-stats", -120, 0)); L.push(await gl(".jx-stats", -120, 0));   // butin, puis 🗄️ Vitrine (pas de tour complet)
       await p.evaluate(() => { jxChoisir("bourse"); ETAT.podium = "stand"; rendreTrophees(); }); await p.waitForTimeout(500);
       const bo = await p.evaluate(() => [...document.querySelectorAll("#v-trophees .saison .pod-tabs button")].filter(x => x.offsetParent).map(x => x.dataset.pod).join());
       const B = [await gl("#v-trophees .saison .s-corps", 120, 0), await gl("#v-trophees .saison .pod-tabs", -120, 0)];
-      ok(L.join() === "classement,stats,stats,stats,stats,stats,classement,stats,objets,vitrine:montrer" && /stand/.test(bo) && B[0] === "bourse:gp" && B[1] === "bourse:stand" && !err.length,
-        "👉 glisser : Jouer → Classement → Stats ; rien sur la courbe, ni trop court, ni en faisant défiler, ni trop lent ; ← revient ; au bout des Jeux → 🗄️ Vitrine (v22.07) ; dans 🏁 Bourse aussi (Stand ← Course)", { L, bo, B, err });
+      ok(L.join() === "classement,classement,classement,classement,classement,objets,classement,objets,vitrine:montrer" && /stand/.test(bo) && B[0] === "bourse:gp" && B[1] === "bourse:stand" && !err.length,
+        "👉 glisser : Jouer → Classement → Butin ; rien sur la courbe, ni trop court, ni en faisant défiler, ni trop lent ; ← revient ; au bout des Jeux → 🗄️ Vitrine (v22.07) ; dans 🏁 Bourse aussi (Stand ← Course)", { L, bo, B, err });
       await ctx.close(); }
     { // 👉 un joueur (jeux pas encore ouverts) : aucun glissement, rien ne change pour lui
       const { ctx, p, err } = await page(b, { session: CLEMENT, ouvertes: [1, 2, 3] });

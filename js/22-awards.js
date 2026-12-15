@@ -379,7 +379,7 @@ function awHtmlResOv() {
 function htmlAwardsStats() {
   if (!awVisible() || awPhase() !== "res") return "";
   const S = AWS.srv; if (!S) awCharger().then(s => { const el = document.getElementById("aw-stats"); if (el && s) el.innerHTML = awStatsCorps(s); });
-  return '<section class="jx-bloc aw-stats" id="aw-stats">' + (S ? awStatsCorps(S) : '<h4>🏆 Versus Awards ' + AW.annee + '</h4><p class="info">Chargement…</p>') + "</section>";
+  return '<section class="jx-bloc aw-stats" id="aw-stats" data-jxb="aw-stats">' + (S ? awStatsCorps(S) : '<h4>🏆 Versus Awards ' + AW.annee + '</h4><p class="info">Chargement…</p>') + "</section>";
 }
 function awStatsCorps(S) { return "<h4>🏆 Versus Awards " + AW.annee + (S.complet && awAuj() <= AW.ferme ? " <small>tout le monde a voté</small>" : "") + "</h4>" + (S.res ? htmlAwRes(S.res, S.mots, S.chacun, S.manquent) : '<p class="info">Résultats indisponibles pour l\'instant.</p>') + '<button class="btn" type="button" data-aw-galerie>🎬 La galerie des cartes</button>'; }
 

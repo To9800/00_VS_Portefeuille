@@ -158,7 +158,7 @@ function annHtmlListe() {
         '<button type="button" class="btn ' + (i === 0 ? "acc" : "ghost") + ' jxf-b" data-ann-voir="' + k + '" aria-label="Voir l\'annonce ' + esc(annDu(k)) + '">👀 Voir</button></li>'; }).join("");
     // v23.10 (Théo, 12/12 : « plus compactes, pour éviter que ça prenne trop de place ») : la dernière parue, les autres repliées sous « Voir les N précédentes »
     const lis = li.split("</li>").filter(Boolean).map(x => x + "</li>");
-    return '<section class="jxf ann-liste ann-compact" aria-label="Les annonces du 20">' + '<div class="jxf-h"><b>📣 Annonces</b><small>le programme du mois, paru le 20</small></div><ul class="jxf-ul ann-l">' + lis[0] + "</ul>" +
+    return '<section class="jxf ann-liste ann-compact" data-jxb="ann" aria-label="Les annonces du 20">' + '<div class="jxf-h"><b>📣 Annonces</b><small>le programme du mois, paru le 20</small></div><ul class="jxf-ul ann-l">' + lis[0] + "</ul>" +
       (lis.length > 1 ? '<details class="ann-plus"><summary>Voir les ' + (lis.length - 1) + " précédente" + (lis.length > 2 ? "s" : "") + '</summary><ul class="jxf-ul ann-l">' + lis.slice(1).join("") + "</ul></details>" : "") + "</section>";
   } catch (e) { return ""; }
 }

@@ -71,8 +71,8 @@ for (const niv of ["debutant", "moyen", "bon"]) {
 }
 { const AS = process.env.APP_SCRIPTS || path.join(__dirname, "..", "..", "app_scripts"), fS = path.join(AS, "versus", "Traversee.js");
   const P = fs.existsSync(fS) ? JSON.parse((/VS_TR_PAR_PILOTE = (\[[^\]]+\])/.exec(fs.readFileSync(fS, "utf8")) || [])[1] || "[6, 10, 14, 17]") : [6, 10, 14, 17];
-  /* règle B (15/12/2026) : parts plus basses, le frein est le plafond (1,25 × la part, pas avant le 16) */
-  ok(SC.debutant >= P[0] && SC.moyen >= P[1] && SC.bon >= P[3], "les 4 paliers (" + P.join(" / ") + " îles par pilote, × le nombre de pilotes ; part comptée plafonnée à 1,25 fois, pas avant le 16) : un débutant apporte au moins sa part de la 1re voile dorée en une partie, un moyen au moins celle de la 2e, un bon celle d'Ithaque (médianes " + [SC.debutant, SC.moyen, SC.bon].join(" / ") + " îles)", SC); }
+  /* règle B (15/12/2026) : parts plus basses, le frein est le plafond (1,25 × la part, pas avant le 8 ; 15/12 : en 8 jours) */
+  ok(SC.debutant >= P[0] && SC.moyen >= P[1] && SC.bon >= P[3], "les 4 paliers (" + P.join(" / ") + " îles par pilote, × le nombre de pilotes ; part comptée plafonnée à 1,25 fois, pas avant le 8) : un débutant apporte au moins sa part de la 1re voile dorée en une partie, un moyen au moins celle de la 2e, un bon celle d'Ithaque (médianes " + [SC.debutant, SC.moyen, SC.bon].join(" / ") + " îles)", SC); }
 
 console.log("— 5 bis. La vraie montée : la mer accélère dès la 15e île, puis s'emballe après Ithaque (retours de Théo des 09 et 12/12/2026) —");
 { const px = u => u * 60 / M.U, I = M.ITHAQUE;

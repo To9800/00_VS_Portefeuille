@@ -75,7 +75,7 @@ const deborde = p => p.evaluate(() => [...document.querySelectorAll("#regl-adm *
 
 (async () => {
   const b = await chromium.launch();
-  const ONGLETS = ["echeancier", "apercus", "outils", "sante"];   // 10/12/2026 : les 4 sous-onglets thématiques d'aperçus réunis dans 👁️ Aperçus (groupes du calendrier)
+  const ONGLETS = ["echeancier", "apercus", "outils", "sante", "quicompte"];   // 10/12/2026 : les 4 sous-onglets thématiques d'aperçus réunis dans 👁️ Aperçus (groupes du calendrier) ; 15/12/2026 : + 🎚️ Qui compte
   // ---------- 0. l'inventaire d'avant (code de BASE) ----------
   let avant = null;
   if (AVANT) { const S = await page(b, { session: { role: "admin" }, adminOn: true, avant: true }); avant = await inventaire(S.p); await S.ctx.close(); }
@@ -91,11 +91,11 @@ const deborde = p => p.evaluate(() => [...document.querySelectorAll("#regl-adm *
     ok(apres && !manque.length, th + " · chaque bouton d'avant est toujours là (mêmes attributs) : " + (apres || []).length + " boutons", manque);
     ok(RETIRES.every(x => !apres.includes(x)) && await p.evaluate(() => !document.querySelector("#regl-adm #regl-params, #regl-adm #adm-archives, #regl-adm #bloc-codes, #regl-adm #bloc-nouvelle-cle, #regl-adm #liste-codes")), th + " · plus de 🗄️ Archives, ni de 📈 Indicateurs de risque, ni de 🔑 codes et clé dans l'admin", apres.filter(x => RETIRES.includes(x)));
     const ong = await p.evaluate(() => [...document.querySelectorAll("[data-adm-onglet]")].filter(x => !x.hidden).map(x => x.dataset.admOnglet));
-    ok(ong.join() === ONGLETS.join(), th + " · 4 sous-onglets (Échéancier, Aperçus, Voir en joueur, Santé), l'Échéancier en premier", ong);
+    ok(ong.join() === ONGLETS.join(), th + " · 5 sous-onglets (Échéancier, Aperçus, Voir en joueur, Santé, Qui compte), l'Échéancier en premier", ong);
     // ---------- 2. (10/12, Théo : « pas de liste qui défile, en ligne compact sur 2 lignes ») : 4 boutons en 2 × 2, rien ne défile ni ne déborde ----------
     const bar = await p.evaluate(() => { const r = document.querySelector(".adm-onglets"), bs = [...r.querySelectorAll("button:not([hidden])")].map(b => b.getBoundingClientRect());
       return { sw: r.scrollWidth, cw: r.clientWidth, lignes: new Set(bs.map(q => Math.round(q.top))).size, h: Math.round(r.getBoundingClientRect().height), coupe: [...r.querySelectorAll("button")].some(b => b.scrollWidth > b.clientWidth + 1) }; });
-    ok(bar.sw <= bar.cw + 1 && bar.lignes === 2 && !bar.coupe && bar.h < 100, th + " · 390 px : les 4 sous-onglets tiennent sur 2 lignes, sans défiler ni couper un nom", bar);
+    ok(bar.sw <= bar.cw + 1 && bar.lignes === 2 && !bar.coupe && bar.h < 100, th + " · 390 px : les 5 sous-onglets tiennent sur 2 lignes, sans défiler ni couper un nom", bar);
     for (const id of ONGLETS) {
       const r = await toucherOnglet(p, id);
       ok(r.sel === "true" && r.ouverts.join() === id && r.vu && r.vis, th + " · toucher « " + id + " » : seul son panneau est ouvert, l'onglet reste visible", r);

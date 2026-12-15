@@ -200,7 +200,7 @@ const fafPct = E => Math.max(0, Math.min(100, (E && E.abattu) || 0));
 function fafBarre(E, grand) {
   const p = fafPct(E), reste = 100 - p;
   return '<div class="faf-vie' + (grand ? " grand" : "") + '" role="img" aria-label="Barre de vie du Fléau : ' + reste + ' % restants"><span class="faf-vie-t"><b>💀 Le Fléau</b><span>' + (E && E.tombe ? "à terre !" : reste + " % de vie") + "</span></span>" +
-    '<span class="faf-vie-j"><i style="width:' + reste + '%"></i></span><span class="faf-vie-s">Tous ensemble : <b>' + p + " %</b> abattus</span></div>";
+    '<span class="faf-vie-j"><i style="width:' + reste + '%"></i></span><span class="faf-vie-s">Tous ensemble : <b>' + p + " %</b> abattus</span>" + (E && typeof E.sans === "string" && E.sans ? '<span class="faf-vie-s">' + esc(E.sans) + "</span>" : "") + "</div>";   // 🎚️ Qui compte (15/12/2026) : « Barre comptée sans … » (serveur, FaillesFinale.js)
 }
 /** le bandeau du combat, au-dessus des cases (du 21 au 23 ; en aperçu « combat ») */
 function faFinBandeau() {

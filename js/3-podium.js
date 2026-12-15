@@ -2115,7 +2115,7 @@ document.addEventListener("keydown", ev => { if (ev.key !== "Enter" && ev.key !=
 /** ✨ Bonus de saison : où en est chacun (série, régularité) et MON rival secret (jamais celui d'un autre) ; rien pendant le tour de chauffe, chaque bonus seulement une fois annoncé */
 function htmlBonusSaison(c, y) {
   if (c.chauffe || !c.mois.length) return "";
-  const vS = regleVisible("serie"), vR = regleVisible("regularite"), vRi = regleVisible("rival"), moi = quiEcurie(), noms = c.classement, fin = c.complete;
+  const vS = regleVisible("serie"), vR = true,   /* Théo, 15/12 : la régularité visible toute l'année (on sait qu'elle existe avant son annonce) */ vRi = regleVisible("rival"), moi = quiEcurie(), noms = c.classement, fin = c.complete;
   if (!vS && !vR && !vRi) return "";
   // 🔥 la série de chacun, rejouée comme le calcul : +1 mois sans finir dernier, retour à 0 si dernier ou absent
   const S = {}, G = {}; c.mois.forEach(m => { Object.keys(S).forEach(n => { if (!m.l.some(x => x.nom === n)) S[n] = 0; }); m.l.forEach(x => { S[x.nom] = x.dernier ? 0 : (S[x.nom] || 0) + 1; if (x.serie) G[x.nom] = (G[x.nom] || 0) + 1; }); });

@@ -293,7 +293,7 @@ function enqCarte2027(mois, j) {
   if (!(mois >= 202701 && mois <= 202712)) return "";
   const debut = mois * 100 + 16, nom = "L'enquête " + (typeof jxDuMois === "function" ? jxDuMois(mois) : "du mois"), dern = typeof jxDernier === "function" ? jxDernier(mois) : 28;
   const jours = "du 16 au " + dern + " " + (typeof MOIS !== "undefined" ? MOIS[mois % 100 - 1] : "");
-  const tete = '<div class="jxf-h"><b>🔎 L\'enquête du mois</b><small>' + ENQ_N_2027 + ' questions sur la carte 3D du mois, une à une, du 16 au dernier jour · le plus de bonnes réponses, puis le plus rapide' + (typeof JX_PTS === "string" ? esc(JX_PTS) : "") + "</small></div>";
+  const tete = '<div class="jxf-h"><b>🔎 L\'enquête du mois</b><small>' + ENQ_N_2027 + ' questions sur la carte 3D, une à une · le plus de bonnes réponses, puis le plus rapide · 🎮 5·3·2·1</small></div>';
   if (j < debut) return '<section class="jxf jxf-avenir" aria-label="' + esc(nom + " : ouvre le 16") + '">' + tete + '<div class="jxf-l"><span class="jxf-v" aria-hidden="true"><i>🔎</i><span class="jxf-c">🔒 ouvre le 16</span></span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) + "</small><small class=\"jxf-d\">🔒 les questions arrivent ce jour-là</small></span></div></section>";
   const v = enqDe(mois); let det = "🔎 Ouverte : " + (v ? enqN(v) : ENQ_N_2027) + " questions t'attendent", bt = "🔎 Enquêter";
   if (!v && ENQ.srv) det = "⏳ L'enquête de ce mois arrive bientôt";

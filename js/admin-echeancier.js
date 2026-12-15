@@ -41,7 +41,7 @@ const ECH_ETATS = {
 const ECH_CHANTIERS = [
   //  état        validé       icône  intitulé                                   petite note                                       clé                 séances  quand (avant 1er janvier « noel » | « 2027 » | « plus tard »)
   // ⚠️ Lundi 14/12 à 22 h 05 : la grande révision (détail dans docs/jeu/A_FAIRE.md), dans cet ordre
-  ["fait",     "à valider", "🔢", "Compte les rennes sans fin + Suis l'aurore (boule qui saute, poignée)", "✅ v23.53 aurore, v23.61 rennes · à publier avant le 17/12 ; même chose pour les héros et Suis la faille", "ch-rennes-aurore", 1, "noel"],
+  ["fait",     "à valider", "🔢", "Compte les rennes sans fin + Suis l'aurore (boule qui saute, poignée)", "✅ v23.53 et v23.61 · à publier avant le 17/12 ; même chose pour les héros et Suis la faille", "ch-rennes-aurore", 1, "noel"],
   ["en cours", "oui",       "⚡", "Fluidité : ouvertures, serveur lent, défilement, 3D qui s'allège toute seule", "✅ v23.53 jeux fluides, v23.56 3D allégée, v23.61 serveur plus rapide · reste : dernier état connu, photo, Nicolas · course d'orientation, bug de Nicolas aux bonshommes, erreurs Google", "ch-fluidite", 2, "noel"],
   ["fait",     "à valider", "🩺", "Santé de l'appli lisible",                 "✅ v23.61 · vraies dates, phrase simple, « Traité » et « Vider », soucis regroupés", "ch-sante-lisible", 1, "noel"],
   ["en cours", "oui",       "🔒", "Relecture sécurité et bugs + aucune limite de score", "✅ v23.57 et audit serveur · en cours : les 5 limites · tous les jeux, appli et serveur ; tests qui échouaient déjà", "ch-securite-limites", 2, "noel"],

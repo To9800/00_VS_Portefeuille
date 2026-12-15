@@ -4627,7 +4627,7 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 #v-trophees.jx-jeux > .jx-mj:empty { display: none; }
 .jx-semres { display: none; } #v-trophees.jx-jeux > .jx-semres { display: block; order: 5; }   /* 🧘 la place du petit jeu de la semaine, gardée jusqu'à la réponse du serveur */
 /* 🗂️ (03/12, Théo) 4 sous-onglets, même dessin que Course · Stand · Écurie ; le calendrier, le mini-jeu, le petit jeu et le trésor seulement dans 🎮 Jouer */
-.jx-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; overflow: visible; margin: 0; padding: 0; }
+.jx-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));   /* 15/12/2026 (Théo) : 3 sous-onglets sur toute la largeur, plus de trou à droite */ gap: 6px; overflow: visible; margin: 0; padding: 0; }
 .jx-tabs button { position: relative; display: grid; justify-items: center; gap: 3px; padding: 8px 2px 9px; border-radius: 14px; font: italic 800 11px/1 var(--f-display); letter-spacing: .01em; padding-inline: 1px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .jx-tabs button span { font-size: 19px; font-style: normal; line-height: 1; }
 .jx-tabs .pastille[hidden] { display: none; }
@@ -5146,7 +5146,7 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .jx-gprov { fill: color-mix(in srgb, var(--accent) 13%, transparent); } .jx-gprovt { text-anchor: end; fill: var(--accent); font-weight: 800; }
 .jxs-provl { display: flex; gap: 8px; align-items: flex-start; } .jxs-provi { flex: 0 0 14px; height: 14px; margin-top: 2px; border-radius: 3px; background: color-mix(in srgb, var(--accent) 22%, transparent); border: 1px solid var(--accent); }
 /* 05/12/2026 (Théo) · 📊 les stats des jeux 2027 (mêmes tuiles que Noël) : la période (mois ou saison), la ligne qui la rappelle, le choix 2027 / Noël de l'admin en décembre */
-.jx27-per, .jx27-vues { margin: 2px 0 6px; } .jx27-per .chip, .jx27-vues .chip { min-height: 36px; }
+.jx27-per, .jx27-vues, .jxc-n26 { margin: 2px 0 6px; } .jx27-per .chip, .jx27-vues .chip, .jxc-n26 .chip { min-height: 36px; }
 .jx27-lib { margin: 0 0 6px; font: 700 13px/1.3 var(--f-text); color: var(--ink-2); }
 .jx27-noel { display: grid; gap: 12px; padding-top: 8px; min-width: 0; }
 /* v22.09 · 🗄️ Ma vitrine : « 👤 Modifier mon portrait » sous le nom, « Changer · Retirer » pour la pièce maîtresse */

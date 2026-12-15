@@ -104,7 +104,7 @@ const aller = async p => { await p.evaluate(() => { document.querySelectorAll(".
     { const o = { session: ADMIN, ouvertes: [1, 2, 3, 4], adminOn: true, sombre, dsf: 2, quand: "2027-01-18T10:00:00", ls: { "versus.podMode": "jeux" }, extra: c => c.action === "jeux" ? JEUX : null };
       const { ctx, p, err } = await page(b, o); await aller(p); await p.waitForTimeout(800); await p.evaluate(() => { const z = document.querySelector("#v-trophees .jx-stats"); if (z) jxPatch(z, htmlJeuxOnglet()); }); await p.waitForTimeout(300);
       const t = await p.evaluate(() => (document.querySelector(".jx-stats") || {}).innerText || "");
-      ok(/Saison 2027 des jeux/.test(t) && !/EXEMPLE/.test(t) && /15\s*pts/.test(t) && /ex æquo/.test(t) && !/Noël 2026/.test(t), "janvier : le vrai classement (15 pts, ex æquo), plus Noël au Classement (il est dans 📜 Mois passés)" + tag, t.slice(0, 400));
+      ok(/Saison 2027 des jeux/.test(t) && !/EXEMPLE/.test(t) && /15\s*pts/.test(t) && /ex æquo/.test(t) && !/Noël 2026 ·|courseRoiAvent|Roi de Noël/.test(t.replace(/🎄 Noël 2026\n/, "")), "janvier : le vrai classement (15 pts, ex æquo) ; Noël 2026 seulement par sa puce « 🎄 Noël 2026 » (Théo 15/12/2026)" + tag, t.slice(0, 400));
       await p.evaluate(() => document.querySelectorAll(".nvs, .tuto, .revel").forEach(x => x.remove()));   // 08/12 : le paquet « Nouvelles règles » du mois couvrait la ligne
       await clic(p, '[data-jxc-ouv="menent"]'); await p.waitForTimeout(300);
       const d = await p.evaluate(() => (document.querySelector("#jxs-md-202701") || {}).innerText || "");

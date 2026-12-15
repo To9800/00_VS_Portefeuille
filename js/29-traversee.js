@@ -690,6 +690,7 @@ function vsTrMoteur_() {
     message('<span class="tr-k">' + (S.fin ? "⛵ Naufrage" : "🏁 Partie arrêtée") + '</span><b class="tr-n">🏝️ ' + n + "</b><span>" + (n > 1 ? "îles passées" : "île passée") + " · ⏱ " + duree(S.t * PAS) + (n ? " · la dernière : " + esc2(nomIle(n)) : "") + "</span>" +
       "<span>💥 " + S.chocs + " choc" + (S.chocs > 1 ? "s" : "") + (S.esquives ? " · 👁️ " + S.esquives + " rocher" + (S.esquives > 1 ? "s" : "") + " du Cyclope esquivé" + (S.esquives > 1 ? "s" : "") : "") + (S.planches ? " · 🪵 " + S.planches + " épave" + (S.planches > 1 ? "s" : "") : "") + (n >= M.ITHAQUE ? " · 🏛️ Ithaque atteinte" : "") + "</span>" +
       "<span>" + (J.test ? "🧪 Partie de test (aperçu)" : record ? (ancien ? "🏆 Nouveau record ! (avant : " + iles(ancien) + ")" : "🏁 Ta première traversée") : "Record du mois : " + iles(ancien)) + "</span>" +
+      (apercu || J.test || typeof htmlProchainMJ !== "function" ? "" : htmlProchainMJ("traversee", n, ancien)) +   // 🎯 prochain palier (Théo, 12/12/2026 ; js/9-minijeux.js)
       '<small class="tr-env">' + (apercu ? "Aperçu : cette partie n'est envoyée nulle part." : "⏳ Envoi de ta partie…") + "</small>" +
       '<span class="tr-bts"><button type="button" class="tr-rejouer">↻ Rejouer</button><button type="button" class="tr-fermer">Fermer</button></span>' +
       (typeof sigLien === "function" && !apercu ? sigLien("grand · traversee", "⛵ La traversée (grand jeu)") : ""), 999, true);   // 🐞 10/12 (Théo) : « Un souci ? », discret, sous le résultat (js/signaler.js), jamais en aperçu admin

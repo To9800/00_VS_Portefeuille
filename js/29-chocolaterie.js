@@ -629,6 +629,7 @@ function vsChoMoteur_() {
     message('<span class="cho-k">' + (S.fin ? "🍬 La chaîne s'arrête" : "🏁 Partie arrêtée") + '</span><b class="cho-nn">🍬 ' + mille(n) + " bonbon" + (n > 1 ? "s" : "") + "</b><span>⏱ " + duree(S.t * PAS) + " · 📦 " + pluriel(S.livrees, "boîte") + " livrée" + (S.livrees > 1 ? "s" : "") + "</span>" +
       (S.dores ? "<span>✨ " + S.dores + " bonbon" + (S.dores > 1 ? "s dorés" : " doré") + " (+" + S.dores * M.DORE + ")</span>" : "") +
       "<span>" + (record ? (ancien ? "🏆 Nouveau record ! (avant : " + mille(ancien) + ")" : "🏁 Ta première partie") : "Record du mois : " + mille(ancien) + " bonbons") + "</span>" +
+      (apercu || J.test || typeof htmlProchainMJ !== "function" ? "" : htmlProchainMJ("chocolaterie", n, ancien)) +   // 🎯 prochain palier (Théo, 12/12/2026 ; js/9-minijeux.js)
       '<small class="cho-env">' + (apercu ? "Aperçu : cette partie n'est envoyée nulle part." : "⏳ Envoi de ta partie…") + "</small>" +
       '<span class="cho-bts"><button type="button" class="cho-rejouer">↻ Rejouer</button><button type="button" class="cho-fermer">Fermer</button></span>' +
       (typeof sigLien === "function" && !apercu ? sigLien("grand · chocolaterie", "🍬 La chaîne à bonbons (grand jeu)") : ""), 999, true);   // 🐞 10/12 (Théo) : « Un souci ? », discret, sous le résultat (js/signaler.js), jamais en aperçu admin

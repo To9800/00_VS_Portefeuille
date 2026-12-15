@@ -3119,6 +3119,71 @@ function etatTitres(y) {
   }
   return Object.assign({}, base);
 }
+/* ---------- 🚀 « FUSÉE VOLÉE ! » (Théo, 12/12/2026) : dans la file du 1er (js/26-file-du-1er.js), quand le record de la Fusée change de main ----------
+   Qui l'a prise, à qui, avec quel % (jamais un montant). Rien avant la saison 2027 (la file ne s'ouvre que le 1/1/2027 ; le tour de chauffe n'a pas de Fusée) ;
+   une fois par vol et par appareil (versus.fuseeVol) ; un vol de plus de 45 jours n'est plus annoncé. L'admin la voit en avance : 👁️ Aperçus › 🚀. */
+const FUSEE_VU = "versus.fuseeVol", FUSEE_JOURS = 45;
+/** les vols de la Fusée de la saison y (même calcul qu'etatTitres : un record qui se vole, à égalité le détenteur la garde ; le détenteur qui bat son propre record ne « vole » rien) :
+ *  [{ y, k (mois du vol), nom (qui la prend), r (son %), de (à qui), deR (l'ancien record en %), deK (son mois) }] */
+function volsFusee(y) {
+  try {
+    if (!y || !D) return [];
+    const c = championnat(y); if (c.chauffe) return [];
+    let fu = null; const L = [];
+    c.mois.forEach(m => { const rs = m.l.filter(x => typeof x.r === "number" && isFinite(x.r)); if (!rs.length) return;
+      const best = Math.max(...rs.map(x => x.r)); if (fu && !(best > fu.val + 1e-12)) return;
+      const x = rs.filter(z => z.r >= best - 1e-12).sort((a, b) => (a.rg || 99) - (b.rg || 99) || a.nom.localeCompare(b.nom))[0];
+      if (fu && fu.nom !== x.nom) L.push({ y, k: m.k, nom: x.nom, r: x.r, de: fu.nom, deR: fu.val, deK: fu.depuis });
+      fu = { nom: x.nom, depuis: m.k, val: x.r }; });
+    return L;
+  } catch (e) { return []; }
+}
+/** le vol à annoncer sur cet appareil : le dernier vol de la saison, s'il a eu lieu au DERNIER mois joué, pas encore vu, et récent ; sinon null */
+function fuseeVolAVoir() {
+  try {
+    if (!D || simulation() || apercuSaison() || aujNum() < 20270101) return null;
+    const a = Math.floor(aujNum() / 10000), vu = stock.get(FUSEE_VU) || "";
+    for (const y of [a, a - 1]) {
+      if (y < TITRES_AN) continue;
+      const c = championnat(y), der = c.mois.length ? c.mois[c.mois.length - 1].k : 0, l = volsFusee(y), v = l[l.length - 1];
+      if (!v || v.k !== der || vu === y + "-" + v.k) continue;
+      const fin = new Date(Math.floor(v.k / 100), v.k % 100, 1).getTime(), auj = new Date(Math.floor(aujNum() / 10000), Math.floor(aujNum() / 100) % 100 - 1, aujNum() % 100).getTime();
+      if ((auj - fin) / 864e5 > FUSEE_JOURS) continue;
+      return v;
+    }
+  } catch (e) { /* jamais bloquant */ }
+  return null;
+}
+/** la fenêtre (vraie, ou aperçu admin : o.apercu, rien n'est noté) ; renvoie la fenêtre */
+function ouvrirFuseeVolee(v, o) {
+  o = o || {};
+  if (!o.apercu) stock.set(FUSEE_VU, v.y + "-" + v.k);
+  document.querySelectorAll(".fusee-an").forEach(x => x.remove());
+  const moi = (typeof moiVrai === "function" && moiVrai()) || "", toi = v.nom === moi, vole = v.de === moi;
+  const qui = toi ? "Tu prends la Fusée à <b>" + esc(v.de) + "</b> !" : vole ? "<b>" + esc(v.nom) + "</b> te prend la Fusée !" : "<b>" + esc(v.nom) + "</b> prend la Fusée à <b>" + esc(v.de) + "</b>";
+  const ov = document.createElement("div"); ov.className = "revel excl-an fusee-an" + (toi ? " leg-toi" : ""); ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "Fusée volée");
+  ov.innerHTML = '<div class="rv-c">' + (o.apercu ? '<small class="leg-ap">👁️ Aperçu admin · exemple inventé, rien n\'est noté</small>' : "") +
+    '<span class="tuto-k">🚀 La Fusée · le meilleur mois de l\'année</span>' +
+    '<div class="ea-l"><span class="ea-ico fusee-em" aria-hidden="true">' + emblemeTitre("fusee") + "</span><b>Fusée volée !</b></div>" +
+    '<p class="fusee-qui">' + qui + "</p>" +
+    '<p class="fusee-pct"><b>' + esc(pct(v.r)) + "</b> en " + esc(moisLong(v.k)) + "<small>nouveau meilleur mois de " + v.y + " · l'ancien : " + esc(pct(v.deR)) + " en " + esc(MOIS_L[v.deK % 100 - 1]) + " (" + esc(v.de) + ")</small></p>" +
+    '<p class="lt-txt">Un record qui se vole : à égalité, celui qui la tient la garde. Fin de saison : son détenteur la garde pour toujours.</p>' +
+    '<div class="btn-row"><button class="btn acc" type="button" data-fus="ok">' + (toi ? "Génial !" : vole ? "Je la reprendrai !" : "Bravo !") + "</button></div></div>";
+  (typeof hoteFenetre === "function" ? hoteFenetre() : document.body).appendChild(ov);
+  const t0 = Date.now(), fermer = () => ov.remove();
+  ov.addEventListener("click", e => { if (e.target === ov && Date.now() - t0 > 1500) fermer(); });
+  ov.addEventListener("keydown", e => { if (e.key === "Escape") fermer(); });
+  ov.querySelector('[data-fus="ok"]').addEventListener("click", fermer);
+  ov.querySelector('[data-fus="ok"]').focus();
+  if (toi) { try { confettis("fusees"); } catch (e) { } }
+  return ov;
+}
+/** 🛠️ aperçu admin : un exemple inventé (deux pilotes, des % inventés), rien n'est noté */
+function apercuFuseeVolee() {
+  if (typeof apercuAutorise === "function" && !apercuAutorise()) return;
+  const moi = moiVrai() || "Théo", l = ((D && D.personnes) || []).map(p => p.nom).filter(x => x !== moi), a = l[0] || "Pilote A", b = l[1] || "Pilote B";
+  ouvrirFuseeVolee({ y: 2027, k: 202703, nom: a, r: 0.062, de: b, deR: 0.051, deK: 202701 }, { apercu: true });
+}
 /** ce pilote détient-il ce titre ? (nom seul, ou ex æquo « A et B ») */
 function detientTitre(v, nom) { if (!v || !nom) return false; const x = typeof v === "string" ? v : v.nom; return x === nom || (Array.isArray(v.noms) && v.noms.includes(nom)) || String(x).split(" et ").includes(nom); }
 /* Une carte de collection (HTML + SVG) ; taille « m » (route), « g » (grande, ouverte) */

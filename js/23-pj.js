@@ -141,14 +141,14 @@ const PJ_PAUSE_MAX = 115 * 60 * 1000;
    apercu = le classement INVENTÉ de l'aperçu admin (jamais de vrais prénoms). */
 const PJ_CAT = {
   marteleurs: { nom: "Les marteleurs", ico: "🥁", unite: "points", champs: 1, apercu: [["Pilote A", 412], ["Pilote B", 287], ["Pilote C", 133]] },
-  embuscade: { nom: "L'embuscade Fremen", ico: "🗡️", unite: "points", champs: 3, apercu: [["Pilote B", 96], ["Pilote A", 71], ["Pilote C", 38]] },
+  embuscade: { nom: "L'embuscade Fremen", ico: "🗡️", unite: "points", champs: 3, apercu: [["Pilote B", 224], ["Pilote A", 118], ["Pilote C", 48]] },
   sortileges: { nom: "Les sortilèges", ico: "🪄", unite: "sorts", champs: 13, apercu: [["Pilote A", 131], ["Pilote C", 88], ["Pilote B", 42]] },
   vif: { nom: "Le vif d'or", ico: "✨", unite: "points", champs: 2, apercu: [["Pilote B", 3240], ["Pilote A", 2175], ["Pilote C", 812]] },
   // mars 2027 (« Le pays des merveilles ») : js/pj/cartes.js, js/pj/tasses.js
   cartes: { nom: "Le château de cartes", ico: "🃏", unite: "étages", champs: 1, apercu: [["Pilote C", 96], ["Pilote A", 61], ["Pilote B", 27]] },
   tasses: { nom: "Le chat sous les tasses", ico: "🎩", unite: "trouvailles", champs: 2, apercu: [["Pilote A", 21], ["Pilote B", 14], ["Pilote C", 6]] },
   // avril 2027 (« La Terre du Milieu ») : js/pj/pont.js, js/pj/fleches.js
-  pont: { nom: "Le pont de Khazad-dûm", ico: "🌉", unite: "ponts", champs: 2, apercu: [["Pilote B", 14], ["Pilote A", 9], ["Pilote C", 4]] },
+  pont: { nom: "Le pont de Khazad-dûm", ico: "🌉", unite: "dalles", champs: 2, apercu: [["Pilote B", 118], ["Pilote A", 74], ["Pilote C", 31]] },
   fleches: { nom: "Les flèches de l'elfe", ico: "🏹", unite: "points", champs: 1, apercu: [["Pilote C", 88], ["Pilote A", 52], ["Pilote B", 17]] },
   // septembre 2027 (« L'Odyssée ») : js/pj/courants.js (tourner des tuiles de mer pour relier le navire d'Ulysse au port d'Ithaque)
   courants: { nom: "Les courants d'Éole", ico: "⛵", unite: "points", champs: 2, apercu: [["Pilote A", 164], ["Pilote C", 97], ["Pilote B", 38]] },
@@ -159,7 +159,7 @@ const PJ_CAT = {
   // 🎭 mai → août 2027 : les 4 jeux de la réserve reviennent avec un NOUVEL HABILLAGE (base = le jeu d'origine : même moteur, mêmes gestes,
   // même rythme ; js/pj/<id>.js ne contient que le décor, les textes et les sons ; voir pjHabiller plus bas)
   arcnavi: { nom: "L'arc des Na'vi", ico: "🏹", unite: "points", champs: 1, base: "fleches", apercu: [["Pilote A", 91], ["Pilote C", 47], ["Pilote B", 22]] },            // mai · Pandora
-  sabrelance: { nom: "Le sabre lancé", ico: "⚔️", unite: "points", champs: 3, base: "embuscade", apercu: [["Pilote C", 102], ["Pilote B", 64], ["Pilote A", 31]] },       // juin · Étoiles (le Côté obscur)
+  sabrelance: { nom: "Le sabre lancé", ico: "⚔️", unite: "points", champs: 3, base: "embuscade", apercu: [["Pilote C", 231], ["Pilote B", 118], ["Pilote A", 52]] },       // juin · Étoiles (le Côté obscur)
   piecemontee: { nom: "La pièce montée", ico: "🎂", unite: "étages", champs: 1, base: "cartes", apercu: [["Pilote B", 88], ["Pilote A", 55], ["Pilote C", 30]] },       // juillet · Petit Chef
   lueur: { nom: "La lueur dans le noir", ico: "🔦", unite: "points", champs: 2, base: "vif", apercu: [["Pilote A", 3010], ["Pilote C", 1985], ["Pilote B", 740]] }     // août · Monde à l'envers
 };

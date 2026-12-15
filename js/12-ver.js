@@ -970,28 +970,29 @@ function vsVerMoteur_() {
     document.head.appendChild(s);
   }
 
-  /* ---------- le boss d'équipe : le Baron Harkonnen (600 points de vie) ; chacun frappe avec son meilleur chrono du mois (serveur : Ver.js) ---------- */
-  const BARON_PV = 600, FAUX_COUPS = [["Pilote A", 77.0], ["Pilote B", 80.4], ["Pilote C", 79.1], ["Pilote D", null]];
+  /* ---------- le boss d'équipe : le Baron Harkonnen (490 points de vie à 5, règle B du 15/12/2026) ; chacun frappe avec son meilleur chrono du mois (serveur : Ver.js) ---------- */
+  const BARON_PV = 490, FAUX_COUPS = [["Pilote A", 77.0], ["Pilote B", 80.4], ["Pilote C", 79.1], ["Pilote D", null]];
   let SRV = null, SRV_T = 0;
   async function chargerBaron(force) {
     if (apercu() || (!force && Date.now() - SRV_T < 60000)) return; SRV_T = Date.now();
     try { const r = typeof posterAdmin === "function" ? await (typeof depuisDemarrage === "function" ? depuisDemarrage : (n, f) => f())("ver", () => posterAdmin({ action: "ver", op: "etat" }, 15000)) : null; if (r && r.ok && Array.isArray(r.coups)) { SRV = r; poserEntreeVer(); } } catch (e) { /* plus tard */ }
   }
-  /** 08/12/2026 (Théo) · participation minimum (= vsMjParticipation_ du serveur, participationMJ de js/9-minijeux.js) : la vie du Baron vaut
-   *  120 par pilote qui compte (600 à 5, jamais moins de 4 : 480) ; il tombe quand les coups font sa vie ET que chacun a enlevé au moins 10 % */
-  const BARON_PAR = 120;
-  const partB = (coups, mois) => { const a = {}; coups.forEach(c => { a[c.n] = c.d; }); if (typeof participationMJ !== "function") { const t = coups.reduce((x, c) => x + c.d, 0); return { P: { total: t, objectif: BARON_PV, reussi: t >= BARON_PV }, regle: "", manque: "" }; }
-    const P = participationMJ(a, coups.map(c => c.n), BARON_PAR, mois), T = participationTextesMJ(P, mois); return { P, regle: T.regle, manque: T.manque }; };
+  /** 08/12/2026 (Théo) puis règle B (15/12/2026) · participation minimum et part plafonnée (= vsMjParticipation_ du serveur, participationMJ de js/9-minijeux.js) :
+   *  la vie du Baron vaut 98 par pilote qui compte (490 à 5, jamais moins de 4 : 392) ; le coup de chacun ne compte que jusqu'à 98 × min(125 % ; jour / 16)
+   *  (le Baron ne peut pas tomber avant le 16) ; il tombe quand les coups comptés font sa vie ET que chacun a enlevé au moins 10 % */
+  const BARON_PAR = 98;
+  const partB = (coups, mois, jour) => { const a = {}; coups.forEach(c => { a[c.n] = c.d; }); if (typeof participationMJ !== "function") { const t = coups.reduce((x, c) => x + c.d, 0); return { P: { total: t, objectif: BARON_PV, reussi: t >= BARON_PV }, regle: "", manque: "", part: "" }; }
+    const P = participationMJ(a, coups.map(c => c.n), BARON_PAR, mois, jour), T = participationTextesMJ(P, mois, "le Baron ne peut pas tomber"); return { P, regle: T.regle, manque: T.manque, part: T.part }; };
   function etatBaron() {
     const moi = meilleurConnu();
     if (apercu()) {   // aperçu admin : les coups des autres sont inventés (c'est écrit), le mien est celui de l'aperçu
-      const coups = FAUX_COUPS.map(([n, t]) => ({ n, t, d: degats(t) })).concat([{ n: "Toi", t: moi || null, d: degats(moi), moi: true }]), B = partB(coups, 202701), total = B.P.total;
-      return { coups, total, pvMax: B.P.objectif, pv: Math.max(0, B.P.objectif - total), battu: B.P.reussi, regle: B.regle, manque: B.manque, faux: true, mois: 202701 }; }
+      const coups = FAUX_COUPS.map(([n, t]) => ({ n, t, d: degats(t) })).concat([{ n: "Toi", t: moi || null, d: degats(moi), moi: true }]), B = partB(coups, 202701, 25), total = B.P.total;   // aperçu : un jour fixe (le 25), sinon le plafond de janvier 2027 vaudrait 0
+      return { coups, total, pvMax: B.P.objectif, pv: Math.max(0, B.P.objectif - total), battu: B.P.reussi, regle: B.regle, manque: B.manque, part: B.part, plafond: B.P.plafond, faux: true, mois: 202701 }; }
     if (SRV) { const nm = moiNom(), mm = SRV.mois === moisCourant() ? moi : 0, coups = SRV.coups.map(c => { const mien = c.nom === nm, local = mien && mm && (!c.t || mm < c.t), t = local ? mm : c.t;
         return { n: c.nom, t: t || null, d: !local && typeof c.d === "number" ? c.d : degats(t || 0), moi: mien, e: Math.floor(+c.essais) || 0, app: !t ? "" : local ? (typeof appareilJeu === "function" ? appareilJeu() : "") : c.app }; });   // 💻 / 📱 l'appareil du record (Appareil.js) ; mon record pas encore arrivé : CET appareil   // ✋ essais du mois (serveur)
-      const B = partB(coups, SRV.mois), total = B.P.total, pvMax = B.P.objectif; return { coups, total, pvMax, pv: Math.max(0, pvMax - total), battu: B.P.reussi, regle: B.regle, manque: B.manque, direct: true, mois: SRV.mois }; }
+      const B = partB(coups, SRV.mois), total = B.P.total, pvMax = B.P.objectif; return { coups, total, pvMax, pv: Math.max(0, pvMax - total), battu: B.P.reussi, regle: B.regle, manque: B.manque, part: B.part, plafond: B.P.plafond, direct: true, mois: SRV.mois }; }
     const nm = moiNom(), noms = (typeof D !== "undefined" && D && D.personnes || []).map(p => p.nom), coups = noms.map(n => ({ n, t: n === nm && moi ? moi : null, d: n === nm ? degats(moi) : 0, moi: n === nm }));   // en attendant le serveur : les vrais pilotes, jamais de coups inventés
-    const B = partB(coups, moisCourant()), total = B.P.total; return { coups, total, pvMax: B.P.objectif, pv: Math.max(0, B.P.objectif - total), battu: false, regle: B.regle, manque: B.manque, charge: true, mois: moisCourant() };
+    const B = partB(coups, moisCourant()), total = B.P.total; return { coups, total, pvMax: B.P.objectif, pv: Math.max(0, B.P.objectif - total), battu: false, regle: B.regle, manque: B.manque, part: B.part, plafond: B.P.plafond, charge: true, mois: moisCourant() };
   }
   /** le trophée du monde (envoyé par le serveur avec le mini-jeu du mois ; rien d'écrit en dur ici) */
   function trophee() { try { const C = window.__VER_C || (MJ && MJ.courant), t = C && C.recompense && C.recompense.trophee; if (t && t.nom) return "Trophée " + (t.ico || "🏆") + " « " + t.nom + " »"; } catch (e) { /* */ } return "Le trophée du monde"; }
@@ -1007,8 +1008,8 @@ function vsVerMoteur_() {
     const part = clamp(e.pv / (e.pvMax || BARON_PV), 0, 1);
     return '<div class="vb">' + '<span class="vb-img">' + SVG_BARON + "</span><span class=\"vb-c\"><b>" + (e.battu ? "👹 Le Baron est vaincu !" : "👹 Le Baron Harkonnen") + "</b>" +
       '<span class="vb-bar" role="progressbar" aria-label="Vie du Baron" aria-valuemin="0" aria-valuemax="' + (e.pvMax || BARON_PV) + '" aria-valuenow="' + e.pv + '"><i style="width:' + (part * 100).toFixed(1) + '%"></i></span>' +
-      "<small>" + (e.battu ? trophee() + " pour tout le groupe 🏆" : e.pv + " / " + (e.pvMax || BARON_PV) + " points de vie (120 par pilote qui joue) · ensemble, faites-le tomber d'ici le " + (e.mois ? finMois(e.mois) : "31 janvier")) + "</small>" +
-      (!e.battu && e.manque ? '<small class="vb-manque"><b>' + esc2(e.manque) + "</b></small>" : "") + (!e.battu && e.regle ? "<small>👥 " + esc2(e.regle) + "</small>" : "") +   // 08/12/2026 : participation minimum (textes = serveur)
+      "<small>" + (e.battu ? trophee() + " pour tout le groupe 🏆" : e.pv + " / " + (e.pvMax || BARON_PV) + " points de vie (" + BARON_PAR + " par pilote qui joue) · ensemble, faites-le tomber d'ici le " + (e.mois ? finMois(e.mois) : "31 janvier")) + "</small>" +
+      (!e.battu && e.part ? "<small>⏳ " + esc2(e.part) + "</small>" : "") + (!e.battu && e.regle ? "<small>👥 " + esc2(e.regle) + "</small>" : "") + (!e.battu && e.manque ? '<small class="vb-manque"><b>' + esc2(e.manque) + "</b></small>" : "") +   // 08/12/2026 : participation minimum (textes = serveur)
       '<small class="vb-proto">' + (e.direct ? "En direct · le meilleur chrono du mois de chacun" : e.charge ? "Chargement des coups du groupe…" : "Aperçu : coups des autres inventés") + (voir ? " · <b>› Voir les coups</b>" : "") + "</small>" + (coupMoi || "") + "</span></div>";
   }
   /** ✋ « 23 essais » (texteEssais : js/9-minijeux.js) */

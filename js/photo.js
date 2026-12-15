@@ -6,13 +6,13 @@
       (sans les photos manquantes). Vote ANONYME : chacun classe les photos des autres (top 4 à 5 joueurs : 5 · 3 · 2 · 1 pts), jamais la sienne.
    ⚖️ Égalité en tête (Théo, 06/12) : une finale entre les seules photos à égalité ; les autres choisissent leur préférée (une voix) ; encore à égalité : ex aequo.
    3. 🏆 Le résultat se dévoile quand les 5 votes sont faits, ou à la fin de la période de vote ; il faut avoir voté pour gagner. Le gagnant :
-      +2 points (Noël : dans la course au roi de Noël). Sa photo devient la carte postale du mois (vitrine › 📸 Cartes postales).
+      +2 points (Noël : dans la course au roi de Noël ; 2027 : 🥇 +3 et 🥈 +1, voir phGains2027). Sa photo devient la carte postale du mois (vitrine › 📸 Cartes postales).
    Noël 2026 : case 13 de l'Avent. La photo se prend EN PLEIN ÉCRAN sur la carte 3D (vue 📺 Visite, écran net : seule une petite barre
    « 📸 Prendre la photo · ✕ »), puis l'aperçu « Ta photo » : 🔁 Refaire ou ✓ Envoyer (Théo, 08/12). Portrait ou paysage, au format de l'écran.
    Jamais un montant ; jamais un nom d'auteur avant le résultat (le serveur ne l'envoie pas).
    📸 2027 (Théo, 10/12/2026) : un concours CHAQUE MOIS de janvier à novembre (pas décembre 2027 : l'Avent des Failles), avec un thème (texte, envoyé
    par le serveur seulement à partir du 8) : photos du 8 au 15 sur la carte 3D du mois, vote dès le 16 (ou dès que les 5 photos sont là), résultat
-   dès que tous ont voté (au plus tard le dernier jour à 23 h 59). +2 au gagnant au classement 🎮 des jeux du mois (serveur JeuxSaison.js).
+   dès que tous ont voté (au plus tard le dernier jour à 23 h 59). 🥇 +3 au gagnant, 🥈 +1 au 2e (Théo, 14/12/2026) au classement 🎮 des jeux du mois (serveur JeuxSaison.js).
    Carte « 📸 Le concours photo du mois » dans 🎮 Jeux › Jouer (photoCarte2027) ; la photo gagnante = « 📸 Carte postale de <mois> », un petit
    bandeau tout en bas de 🏁 Bourse › Course (htmlBandeauCartePostale), qui l'ouvre en grand au toucher.
    ============================================================ */
@@ -71,7 +71,9 @@ function photoMonter(zone) {
 }
 /** une horloge aaaammjjhhmm : « 24 décembre à 20 h » */
 function phHeure(t) { const j = Math.floor(t / 10000), h = Math.floor(t / 100) % 100, m = t % 100; return phDate(j) + " à " + h + " h" + (m ? " " + String(m).padStart(2, "0") : ""); }
-/** où compte le +2 : Noël, la course au roi ; 2027, le classement 🎮 des jeux du mois */
+/** ce que rapporte le concours : Noël 2026 « 🏆 +2 points » ; 2027 « 🥇 +3 · 🥈 +1 » */
+function phGainsTxt(P) { return P && P.mois ? "🥇 +" + PH_GAINS_2027[0] + " · 🥈 +" + PH_GAINS_2027[1] : "🏆 +" + ((P && P.bonus) || 2) + " points"; }
+/** où comptent les points : Noël, la course au roi ; 2027, le classement 🎮 des jeux du mois */
 function phOuCompte(P) { return P && P.mois ? " au classement 🎮 des jeux " + phDuMois(P.mois) : P && P.avent ? " dans la course au roi de Noël" : ""; }
 function phDuMois(m) { const n = PH_MOIS[m % 100 - 1]; return /^[aeiou]/.test(n) ? "d'" + n : "de " + n; }
 /** où retrouver la carte postale */
@@ -146,6 +148,166 @@ function htmlPhPodium(P, R, MED, FV) {
       (FV && x.nom in FV ? '<small class="ph-pf">⚖️ finale : ' + FV[x.nom] + " voix</small>" : "") + (x.vote ? "" : '<small class="ph-pf nv">n\'a pas voté</small>') + phDeQui(P, x.nom) + "</li>"; }).join("") + "</ol>" +
     (R.some(x => !x.vote) ? '<p class="ph-quand">🗳️ ' + R.filter(x => !x.vote).map(x => esc(x.nom)).join(", ") + " n'a pas voté : ne peut pas gagner.</p>" : "");
 }
+/* ============================================================
+   🥇🥈 2027 · LES POINTS DU CONCOURS PHOTO, LE PETIT MOT ET LA CÉRÉMONIE (Théo, 14/12/2026 ; seulement les concours du mois, P.mois ; Noël 2026 ne change pas)
+   1. Points : 🥇 +3 au gagnant, 🥈 +1 au 2e, au classement 🎮 des jeux du mois. Égalité en tête : la finale départage (rien n'est révélé avant) ;
+      encore à égalité APRÈS la finale : +3 chacun, pas de 2e. Le 2e = le perdant de la finale s'il y en a eu une (à 3 en finale : le plus de voix
+      parmi les perdants), sinon le 2e du vote parmi ceux qui ont voté ; 2e ex aequo : +1 chacun.
+      phGains2027 = le MÊME calcul que vsPhotoGainsCalc_ du serveur (app_scripts/versus/Photo.js) ; outils-tests/tphoto-points.js compare les deux.
+   2. Le petit mot : ceux qui n'ont rien ont un smiley et un mot gentil, tiré au sort une fois pour toutes pour ce mois (stable : le même à chaque affichage).
+   3. 🎬 La cérémonie : la 1re fois qu'on ouvre le résultat (sur cet appareil ; « vu une fois » gardé), les places se dévoilent de la dernière à la 1re
+      (5e, 4e, 3e, puis 🥈, puis 🥁 et 🥇), environ 4 s, « Passer › » pour tout voir tout de suite. Ensuite, le résultat s'affiche directement.
+      Un résultat compact : 🥇 et 🥈 côte à côte, en grand, avec leurs points ; puis 3e, 4e, 5e sur une seule ligne, en petit, avec le petit mot ;
+      puis « 🗳️ Le vote de chacun » ; tout en bas, la carte postale du mois (« prise par … »). Style à part (bloc PH27_CSS ci-dessous).
+   ============================================================ */
+const PH_GAINS_2027 = [3, 1];
+/** (pur, MIROIR de vsPhotoGainsCalc_) R = [{ nom, pts, vote }], G = gagnants, F = photos de la finale ([] sans finale), FV = { nom: voix } → { nom: points } */
+function phGains2027(R, G, F, FV) {
+  const o = {}, P = PH_GAINS_2027; G = G || []; F = F || []; FV = FV || {};
+  if (!G.length) return o;
+  G.forEach(n => { o[n] = P[0]; });
+  if (G.length > 1) return o;   // ex aequo après la finale : pas de 2e
+  let L;
+  if (F.length >= 2) { const pf = F.filter(n => G.indexOf(n) < 0), mx = Math.max.apply(null, pf.map(n => FV[n] || 0)); L = pf.filter(n => (FV[n] || 0) === mx); }
+  else { const pr = (R || []).filter(x => x.vote && x.pts > 0 && G.indexOf(x.nom) < 0), mx = pr.length ? Math.max.apply(null, pr.map(x => x.pts)) : 0; L = pr.filter(x => x.pts === mx).map(x => x.nom); }
+  L.forEach(n => { o[n] = P[1]; });
+  return o;
+}
+/** les points gagnés, lus dans l'état du serveur (phase résultat) : 2027 → phGains2027 ; Noël 2026 → +2 au(x) gagnant(s) */
+function phGainsVue(P) {
+  if (!P || P.phase !== "resultat") return {};
+  const R = P.resultat || [], G = (P.gagnants && P.gagnants.length ? P.gagnants : R.filter(x => x.gagnant).map(x => x.nom));
+  if (!P.mois) { const o = {}; G.forEach(n => { o[n] = P.bonus || 2; }); return o; }
+  const FR = P.finaleRes && Array.isArray(P.finaleRes.noms) && P.finaleRes.noms.length >= 2 ? P.finaleRes : null;
+  return phGains2027(R, G, FR ? FR.noms : [], FR ? FR.voix : {});
+}
+/* 🫠 le petit mot (Théo, 14/12/2026 : « jamais méchant ») : un par joueur sans point, tiré une fois pour toutes pour CE concours (graine = son id),
+   deux joueurs du même mois n'ont pas le même mot (tant qu'il y en a assez). */
+const PH_MOTS = [["🥲", "Si près… et rien du tout !"], ["🫠", "0 point, mais quelle vue"], ["🐌", "La prochaine fois !"], ["🍀", "Le mois prochain, c'est le tien"], ["🤷", "L'art ne se note pas"], ["🙃", "Le jury n'a pas vu le génie"]];
+function phHash(s) { let y = 2166136261; for (let i = 0; i < s.length; i++) { y ^= s.charCodeAt(i); y = Math.imul(y, 16777619); } return y >>> 0; }
+/** { nom: [smiley, mot] } pour ceux qui n'ont rien (ordre alphabétique des noms, mots dans un ordre mélangé propre au concours) */
+function phMots(P, gains) {
+  const id = String(P && P.id || ""), ordre = PH_MOTS.map((m, k) => k).sort((a, b) => phHash(id + "|" + a) - phHash(id + "|" + b) || a - b), o = {};
+  ((P && P.resultat) || []).map(x => x.nom).filter(n => !gains[n]).sort((a, b) => a.localeCompare(b, "fr")).forEach((n, i) => { o[n] = PH_MOTS[ordre[i % ordre.length]]; });
+  return o;
+}
+/** l'ordre d'affichage : 🥇, puis 🥈, puis les autres dans l'ordre du serveur ; avec la place de chacun (mêmes points de vote = même place) */
+function phOrdre2027(P, gains) {
+  const R = (P.resultat || []).slice(), b1 = PH_GAINS_2027[0], b2 = PH_GAINS_2027[1];
+  const rang = x => gains[x.nom] === b1 ? 0 : gains[x.nom] === b2 ? 1 : 2;
+  const L = R.map((x, k) => ({ x, k })).sort((a, b) => rang(a.x) - rang(b.x) || a.k - b.k).map(o => o.x);
+  let pl = 0; return L.map((x, i) => { const r = rang(x), av = L[i - 1];
+    if (r === 0) pl = 1; else if (r === 1) pl = L.some(y => rang(y) === 0) ? 2 : 1;
+    else pl = av && rang(av) === 2 && av.pts === x.pts && av.vote === x.vote ? pl : i + 1;
+    return { x, place: pl, haut: r < 2 }; });
+}
+const PH_MED = { 1: "🥇", 2: "🥈", 3: "🥉" };
+/** 🎬 la cérémonie : faut-il la jouer ? (1re ouverture du résultat 2027 sur cet appareil ; jamais en mouvement réduit) */
+const PH_CER = { id: "", t0: 0, minuteur: 0 };
+const PH_CER_MS = 4300;
+function phCerCle(P) { return "versus.phCerVu." + P.id; }   // 🧠 « vu une fois = vu partout » (js/memoire.js : clé « …Vu.m202701 »)
+function phCerVue(P) { if (!P || P.apercu) return false; try { return !!stock.get(phCerCle(P)); } catch (e) { return false; } }
+function phCerAJouer(P) {
+  if (!P || !P.mois || P.phase !== "resultat" || !(P.resultat || []).length) return false;
+  if (PH_CER.id === P.id && Date.now() - PH_CER.t0 < PH_CER_MS) return true;   // déjà en cours (le serveur vient de répondre) : on continue, sans recommencer
+  if (phCerVue(P)) return false;
+  let reduit_ = false; try { reduit_ = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { }
+  if (reduit_) { phCerFinir(P); return false; }
+  PH_CER.id = P.id; PH_CER.t0 = Date.now(); return true;
+}
+function phCerFinir(P) { if (!P) return; if (!P.apercu) { try { stock.set(phCerCle(P), "1"); } catch (e) { } } PH_CER.id = ""; PH_CER.t0 = 0; clearTimeout(PH_CER.minuteur); }
+/** le résultat 2027 (avec, la 1re fois, la cérémonie) */
+function htmlPhRes2027(P) {
+  phStyle27();
+  const gains = phGainsVue(P), mots = phMots(P, gains), L = phOrdre2027(P, gains), FV = P.finaleRes ? P.finaleRes.voix : null;
+  const G = L.filter(o => o.place === 1 && gains[o.x.nom] === PH_GAINS_2027[0]).map(o => o.x), S = L.filter(o => o.place === 2).map(o => o.x), ou = l => l.length > 1 ? l.slice(0, -1).join(", ") + " et " + l[l.length - 1] : l[0] || "";
+  const cer = phCerAJouer(P), ecoule = cer ? Date.now() - PH_CER.t0 : 0;
+  // les délais de la révélation : du dernier au 1er (le bas d'abord, de droite à gauche), puis le 🥈, le tambour et le 🥇
+  const bas = L.filter(o => !o.haut), haut = L.filter(o => o.haut), d = {};
+  bas.slice().reverse().forEach((o, i) => { d[o.x.nom] = 300 + i * 380; });
+  const t2 = 300 + bas.length * 380 + 150; haut.filter(o => o.place !== 1).forEach(o => { d[o.x.nom] = t2; });
+  const tTambour = t2 + (S.length ? 650 : 0), t1 = tTambour + 1100; haut.filter(o => o.place === 1).forEach(o => { d[o.x.nom] = t1; });
+  const dl = ms => ' style="--ph-d:' + (ms - ecoule) + 'ms"';
+  const loupe = '<i class="ph-loupe" aria-hidden="true">⤢</i>';
+  const tuile = o => { const x = o.x, gn = gains[x.nom] || 0, m = mots[x.nom], med = PH_MED[o.place] || "";
+    const tete = '<button type="button" class="ph-voir" data-ph-grand aria-label="Voir en grand la photo de ' + esc(x.nom) + '"><span class="ph-cadre"><img data-ph-tok="' + esc(x.tok) + '" alt="La photo de ' + esc(x.nom) + '"></span>' +
+      '<i class="r27-med' + (med ? "" : " num") + '" aria-label="' + (o.place === 1 ? "1re" : o.place + "e") + ' place">' + (med || o.place) + "</i>" + loupe + "</button>";
+    const vote = x.pts + " pt" + (x.pts > 1 ? "s" : "") + " de vote" + (FV && x.nom in FV ? " · ⚖️ " + FV[x.nom] + " voix en finale" : "");
+    if (o.haut) return '<li class="r27-t r27-p' + o.place + '"' + (cer ? dl(d[x.nom]) : "") + ">" + tete +
+      '<div class="r27-l"><b class="r27-n">' + esc(x.nom) + '</b><span class="r27-g">+' + gn + '</span></div><small class="r27-v">' + vote + "</small>" + phDeQui(P, x.nom) + "</li>";
+    return '<li class="r27-t r27-b"' + (cer ? dl(d[x.nom]) : "") + ">" + tete + '<b class="r27-n">' + esc(x.nom) + '</b><small class="r27-v">' + x.pts + " pt" + (x.pts > 1 ? "s" : "") + (x.vote ? "" : " · pas voté") + "</small>" +
+      (m ? '<small class="r27-mot"><span aria-hidden="true">' + m[0] + "</span> " + esc(m[1]) + "</small>" : "") + "</li>"; };
+  const roi = phOuCompte(P);
+  const titre = G.length > 1 ? "🏆 Ex aequo ! " + esc(ou(G.map(x => x.nom))) + " gagnent le concours photo : +" + PH_GAINS_2027[0] + " points chacun" + roi + " !"
+    : G.length ? "🏆 " + esc(G[0].nom) + " gagne le concours photo" + (FV ? " en finale" : "") + " : +" + PH_GAINS_2027[0] + " points" + roi + " !" : "🏆 Pas de gagnant : personne n'a voté.";
+  const second = G.length === 1 && S.length ? '<p class="r27-2">🥈 ' + esc(ou(S.map(x => x.nom))) + " : +" + PH_GAINS_2027[1] + " point" + (S.length > 1 ? " chacun (2es ex aequo)" : "") + (FV ? " (finale)" : "") + "</p>"
+    : G.length > 1 ? '<p class="r27-2">⚖️ Toujours à égalité après la finale : pas de 2e ce mois-ci.</p>' : "";
+  const nv = (P.resultat || []).filter(x => !x.vote).map(x => esc(x.nom));
+  const fin = (nv.length ? '<p class="ph-quand">🗳️ ' + nv.join(", ") + (nv.length > 1 ? " n'ont" : " n'a") + " pas voté : pas de point possible.</p>" : "") + htmlPhChacun(P, P.resultat || []) +
+    (G.length ? '<button type="button" class="ph-cp-voir r27-cp" data-ph-cpvoir="' + esc(G[0].tok) + '" data-ph-cpnom="' + esc(G[0].nom) + '"><span aria-hidden="true">📸</span> <b>La carte postale</b> <i>· prise par ' + esc(ou(G.map(x => x.nom))) + " ›</i></button>" : "");
+  const h = (cer ? '<div class="r27-cer-b"' + dl(0) + '><span>🎬 Les résultats…</span><button type="button" class="r27-passer" data-ph-cer-passer>Passer ›</button></div>' : "") +
+    '<div class="r27-ban-z">' + (cer && G.length ? '<p class="r27-tambour"' + dl(tTambour) + ' aria-hidden="true">🥁 Et la plus belle photo est…</p>' : "") +
+    '<div class="r27-ban"' + (cer ? dl(t1) : "") + '><p class="ph-banniere">' + titre + "</p>" + second + "</div></div>" +
+    '<ol class="r27-haut" aria-label="Les deux premiers">' + haut.map(tuile).join("") + "</ol>" +
+    (bas.length ? '<ol class="r27-bas" start="' + (haut.length + 1) + '" aria-label="Les suivants">' + bas.map(tuile).join("") + "</ol>" : "") +
+    '<div class="r27-fin"' + (cer ? dl(t1 + 500) : "") + ">" + fin + "</div>";
+  if (cer) { clearTimeout(PH_CER.minuteur); PH_CER.minuteur = setTimeout(() => { const z = document.querySelector(".r27.cer"); phCerFinir(P); if (z) { z.classList.remove("cer"); z.classList.add("vu"); } }, Math.max(0, t1 + 1300 - ecoule)); }
+  return '<div class="r27' + (cer ? " cer" : "") + '">' + h + "</div>";
+}
+/** « Passer › » : tout s'affiche tout de suite */
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ph-cer-passer]"); if (!b) return; e.stopPropagation();
+  const z = b.closest(".r27"), P = (z && z._P) || PHOTO; phCerFinir(P); if (z) { z.classList.remove("cer"); z.classList.add("vu"); } }, true);
+/* ---------- le style du résultat 2027 (à part : css/versus.css est en cours de travail ailleurs) ---------- */
+const PH27_CSS = `
+.r27 { position: relative; }
+.r27-ban .ph-banniere { margin-bottom: 6px; }
+.r27-2 { margin: 0 0 10px; text-align: center; font: 700 14px/1.3 var(--f-text); color: #DCE4F5; }
+.r27-haut, .r27-bas { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; align-items: stretch; }
+.r27-haut { margin-bottom: 8px; }
+.r27-t { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 5px; padding: 6px; border-radius: 14px; background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.r27-t .ph-voir { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.r27-p1 { background: linear-gradient(180deg, rgba(247,207,85,.24), rgba(247,207,85,.06)); box-shadow: inset 0 0 0 2px #F7CF55, 0 0 22px rgba(247,207,85,.28); }
+.r27-p2 { background: linear-gradient(180deg, rgba(205,216,234,.16), rgba(205,216,234,.04)); box-shadow: inset 0 0 0 1.5px #C9D3E3; }
+.r27-med { position: absolute; left: 5px; top: 5px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font: 400 22px/1 var(--f-text); font-style: normal; background: rgba(10,18,42,.55); box-shadow: 0 2px 8px rgba(0,0,0,.45); }
+.r27-med.num { font: 800 14px/1 var(--f-text); color: #1E1A10; background: rgba(232,238,250,.9); }
+.r27-b .r27-med { width: 24px; height: 24px; left: 4px; top: 4px; font-size: 17px; }
+.r27-b .r27-med.num { font-size: 12px; }
+.r27-l { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; padding: 0 2px; }
+.r27-n { font: 700 15px/1.2 var(--f-text); color: #F2F5FC; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.r27-g { flex: none; font: 800 15px/1 var(--f-text); padding: 5px 10px; border-radius: 999px; background: #C9D3E3; color: #1E1A10; }
+.r27-p1 .r27-g { background: linear-gradient(180deg, #FFE79A, #F7CF55); box-shadow: 0 0 12px rgba(247,207,85,.45); }
+.r27-v { padding: 0 2px; font: 600 11px/1.25 var(--f-text); color: #B9C6E0; }
+.r27-t .ph-dequi { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin: 0; }
+.r27-t .ph-pq { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; min-width: 0; padding: 3px 7px; border-radius: 7px; background: rgba(255,255,255,.07); font: 500 12px/1.2 var(--f-text); color: #D5DDEE; white-space: nowrap; }
+.r27-t .ph-pq span { overflow: hidden; text-overflow: ellipsis; }
+.r27-t .ph-pq b { display: inline; font: 700 12px/1.2 var(--f-text); color: #F7CF55; }
+.r27-t .ph-dequi.vide { display: block; font: 500 11px/1.2 var(--f-text); color: #8E9BB0; }
+.r27-b { padding: 5px; gap: 3px; }
+.r27-b .ph-cadre { border-radius: 8px; }
+.r27-b .ph-loupe { width: 22px; height: 22px; font-size: 12px; right: 3px; bottom: 3px; }
+.r27-b .r27-n { font-size: 13px; padding: 0 2px; }
+.r27-b .r27-v { font-size: 10.5px; }
+.r27-mot { padding: 0 2px; font: 500 11px/1.25 var(--f-text); color: #E9D9A8; }
+.r27-fin .ph-cp-voir.r27-cp { margin-top: 12px; overflow: hidden; }
+.r27-fin .ph-cp-voir.r27-cp i { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.r27-cer-b { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; padding: 6px 6px 6px 12px; border-radius: 12px; background: rgba(255,255,255,.08); font: 700 14px/1.2 var(--f-text); color: #F2F5FC; }
+.r27-passer { flex: none; min-height: 36px; padding: 6px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.4); background: rgba(255,255,255,.1); color: #fff; font: 700 14px/1 var(--f-text); cursor: pointer; }
+.r27-tambour { display: none; }
+/* 🎬 la révélation (seulement .r27.cer) : chaque élément apparaît à son tour (--ph-d), du dernier au premier */
+.r27.cer .r27-t, .r27.cer .r27-ban, .r27.cer .r27-fin { animation: r27Vient .45s cubic-bezier(.2,.8,.3,1.1) both; animation-delay: var(--ph-d, 0ms); }
+.r27.cer .r27-p1 { animation: r27Or .7s cubic-bezier(.2,.8,.3,1.15) both; animation-delay: var(--ph-d, 0ms); }
+.r27-ban-z { position: relative; }
+.r27.cer .r27-tambour { display: grid; place-items: center; position: absolute; inset: 0 0 10px; z-index: 2; margin: 0; padding: 14px 10px; border-radius: 14px; text-align: center; background: rgba(13,20,48,.92); color: #FFE79A; font: 800 17px/1.3 var(--f-text); pointer-events: none; animation: r27Tambour 1.1s ease both; animation-delay: var(--ph-d, 0ms); }
+.r27.vu .r27-cer-b { display: none; }
+@keyframes r27Vient { from { opacity: 0; transform: translateY(10px) scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes r27Or { 0% { opacity: 0; transform: scale(.8); } 60% { opacity: 1; transform: scale(1.04); } 100% { opacity: 1; transform: none; } }
+@keyframes r27Tambour { 0% { opacity: 0; transform: scale(.9); } 15%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .r27.cer .r27-t, .r27.cer .r27-ban, .r27.cer .r27-fin, .r27.cer .r27-p1 { animation: none; } .r27.cer .r27-tambour { display: none; } }
+/* 📸 la vitrine : « prise par … » sur une ligne, juste sous la photo, cliquable */
+.ph-cp-it .ph-cp-par-b { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; cursor: zoom-in; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 500 13px/1.35 var(--f-text); color: var(--ink); }
+.ph-cp-it .ph-cp-par-b b { font: 700 13px/1.35 var(--f-text); text-transform: none; }
+`;
+function phStyle27() { if (document.getElementById("ph27-style")) return; const s = document.createElement("style"); s.id = "ph27-style"; s.textContent = PH27_CSS; document.head.appendChild(s); }
 /** 📸 « la voir › » (Théo, 14/12) : Noël → la vitrine, à l'endroit des cartes postales (la carte gagnante clignote) ; 2027 → en grand */
 async function photoVersVitrine(tok, nom) {
   const voirGrand = async () => { const u = await photoImage(PHOTO.id, tok); if (u) photoGrand(u, "La photo de " + nom); else toast("📴 La photo n'a pas pu se charger."); };
@@ -162,7 +324,7 @@ async function photoVersVitrine(tok, nom) {
 }
 function photoRendre(zone, P, provisoire) {
   if (!P) { zone.innerHTML = '<p class="ph-att">📴 Le concours photo n\'a pas pu se charger.' + (PHOTO_ERR ? " " + esc(PHOTO_ERR) : "") + '</p><p class="ph-quand"><button class="btn ghost" type="button" data-ph-reessayer>🔁 Réessayer</button></p>' + htmlPhotoEssai(); return; }
-  const c = P.compte || { photos: P.nb || 0, votes: 0, sur: 5 }, regle = '<p class="ph-regle">Chacun classe les photos des autres (' + P.points.join(" · ") + " pts de vote) · le plus de pts gagne, s'il a voté · ⚖️ égalité : finale · 🏆 +" + P.bonus + " points" + phOuCompte(P) + ".</p>";   // 13/12/2026 (Théo) : plus court
+  const c = P.compte || { photos: P.nb || 0, votes: 0, sur: 5 }, regle = '<p class="ph-regle">Chacun classe les photos des autres (' + P.points.join(" · ") + " pts de vote) · le plus de pts gagne, s'il a voté · ⚖️ égalité : finale · " + phGainsTxt(P) + phOuCompte(P) + ".</p>";   // 13/12/2026 (Théo) : plus court ; 14/12 : 2027 🥇 +3 · 🥈 +1
   let h = "";
   const theme = P.theme ? '<p class="ph-theme">🎨 Le thème du mois : <b>« ' + esc(P.theme) + ' »</b></p>' : "", pasLa = P.avent ? "❄️ Il fallait ouvrir cette case le jour même pour " : "Tu ne participes pas à ce concours : impossible de ";
   if (P.phase === "avant") h = '<p class="ph-t">Le concours photo ouvre le ' + phDate(P.dates.photoDe) + ".</p>";
@@ -195,6 +357,8 @@ function photoRendre(zone, P, provisoire) {
       (F.peut ? '<div class="btn-row"><button class="btn acc" type="button" data-ph-fvoter' + (PHOTO_VOTE.l.length ? "" : " disabled") + ">⚖️ " + (F.monChoix ? "Changer mon choix" : "Valider mon choix") + "</button></div>" : "") +
       '<p class="ph-compte" data-ph-compte>⚖️ <b>' + phQui(F.compte.n, F.compte.sur, PH_QUI.choix) + "</b>" + (F.monChoix ? " · ✓ tu as choisi" : "") + "</p>" +
       '<p class="ph-quand">🏆 La finale se ferme quand tous ont choisi, au plus tard le ' + phHeure(P.dates.finaleA) + ". Le plus de voix gagne ; encore à égalité : les photos gagnent ex aequo.</p>";
+  } else if (P.mois) {   // 🥇🥈🎬 2027 : +3 / +1, le petit mot, la cérémonie (Théo, 14/12/2026)
+    h = htmlPhRes2027(P);
   } else {
     const R = P.resultat || [], G = R.filter(x => x.gagnant), g = G[0], MED = ["🥇", "🥈", "🥉"], FV = P.finaleRes ? P.finaleRes.voix : null, ou = l => l.length > 1 ? l.slice(0, -1).join(", ") + " et " + l[l.length - 1] : l[0];
     const roi = phOuCompte(P);
@@ -205,6 +369,7 @@ function photoRendre(zone, P, provisoire) {
         : g ? '<button type="button" class="ph-cp-voir" data-ph-cpvoir="' + esc(g.tok) + '" data-ph-cpnom="' + esc(g.nom) + '"><span aria-hidden="true">📸</span> <b>La carte postale du mois</b> <i>· la voir ›</i></button>' : "");
   }
   zone.innerHTML = h + htmlPhotoEssai(); photoRemplir(zone, P.id);
+  const r27 = zone.querySelector(".r27"); if (r27) r27._P = P;
 }
 async function photoClic(e, zone) {
   const b = e.target.closest("button"); if (!b || !zone.contains(b) || b.disabled) return;
@@ -382,7 +547,7 @@ function photoEssaiEcran(etape) {
   if (!o) { o = document.createElement("div"); o.className = "ph-apercu ph-essai-ov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Essai du concours photo"); document.body.appendChild(o); o.addEventListener("click", photoEssaiClic); }
   const avant = o.dataset.etape, c0 = o.querySelector(".ph-ap-c"), st = c0 ? c0.scrollTop : 0; o.dataset.etape = etape;
   const ou = PHOTO && PHOTO.mois ? phOuCompte(PHOTO) : " dans la course au roi de Noël", ouCase = PHOTO && PHOTO.mois ? "la carte « 📸 Le concours photo du mois » de 🎮 Jeux › Jouer" : "la case 13 du calendrier";
-  const regle = '<p class="ph-regle">Chacun classe les photos des autres (5 · 3 · 2 · 1 pts de vote) · le plus de pts gagne, s\'il a voté · 🏆 +2 points' + ou + '.</p>';
+  const regle = '<p class="ph-regle">Chacun classe les photos des autres (5 · 3 · 2 · 1 pts de vote) · le plus de pts gagne, s\'il a voté · ' + phGainsTxt(PHOTO && PHOTO.mois ? PHOTO : { bonus: 2 }) + ou + '.</p>';
   const img = s => '<span class="ph-cadre ok"' + phFond(s) + '><img alt="" src="' + s + '"></span>';
   let h = "";
   if (etape === "envoye") {
@@ -403,7 +568,8 @@ function photoEssaiEcran(etape) {
     const PTS = [5, 3, 2, 1], base = [9, 8, 7, 6], moi = 14, R = E.ex.map((s, k) => ({ nom: PHE_NOMS[k], src: s, pts: base[k] + (E.ordre.indexOf(k) >= 0 ? PTS[E.ordre.indexOf(k)] : 0) }));
     R.push({ nom: "Toi", src: E.moi, pts: moi, toi: true }); R.sort((a, b) => b.pts - a.pts || (b.toi ? 1 : 0) - (a.toi ? 1 : 0));
     const max = R[0].pts, G = R.filter(x => x.pts === max), MED = ["🥇", "🥈", "🥉"];
-    h = '<b>🧪 Le résultat (exemple)</b><div class="ph-zone"><p class="ph-banniere">🏆 ' + (G.length > 1 ? "Ex aequo ! " + G.map(x => x.nom).join(" et ") + " gagnent le concours photo : +2 points chacun" + ou + " !" : (G[0].toi ? "Tu gagnes" : G[0].nom + " gagne") + " le concours photo : +2 points" + ou + " !") + "</p>" +
+    const bo = PHOTO && PHOTO.mois ? PH_GAINS_2027[0] : 2;   // 2027 : +3 (14/12/2026)
+    h = '<b>🧪 Le résultat (exemple)</b><div class="ph-zone"><p class="ph-banniere">🏆 ' + (G.length > 1 ? "Ex aequo ! " + G.map(x => x.nom).join(" et ") + " gagnent le concours photo : +" + bo + " points chacun" + ou + " !" : (G[0].toi ? "Tu gagnes" : G[0].nom + " gagne") + " le concours photo : +" + bo + " points" + ou + " !") + "</p>" +
       '<ol class="ph-res">' + R.map((x, k) => '<li class="' + (x.pts === max ? "or" : "") + '">' + img(x.src) + '<span class="ph-rl"><b>' + (x.pts === max ? "🥇" : MED[k] || k + 1 + "e") + " " + x.nom + "</b><small>" + x.pts + " pts</small></span></li>").join("") + "</ol>" +
       '<p class="ph-quand">📸 Sa photo devient la carte postale du mois : ' + phOuCarte(PHOTO) + '.</p></div>' +
       '<small class="ph-essai-note">🧪 Les points des 4 autres sont inventés ; ton classement y est ajouté. Rien n\'a été envoyé, ta vraie photo n\'a pas bougé.</small>' +
@@ -431,7 +597,8 @@ async function photoChargerCartes() {
 function htmlCartesPostales() {
   if (PHOTO_CP === null) { if (typeof SOURCE !== "undefined" && SOURCE === "api") photoChargerCartes().then(l => { if (l && l.length && typeof rendreTrophees === "function" && document.querySelector(".mvit")) rendreTrophees(); }); return ""; }
   if (!PHOTO_CP.length) return "";
-  return '<section class="ph-cp" id="ph-cp"><h3 class="s-h3">📸 Cartes postales <small>les photos gagnantes des concours photo</small></h3><div class="ph-cp-l">' + PHOTO_CP.map(c => '<figure class="ph-cp-it"><button type="button" class="ph-voir" data-ph-grand aria-label="Voir en grand la carte postale de ' + esc(phMois(c.quand)) + '"><span class="ph-cadre"><img data-ph-cp="' + esc(c.id) + '" data-ph-tok="' + esc(c.tok) + '" alt="La carte postale de ' + esc(phMois(c.quand)) + '"></span><i class="ph-loupe" aria-hidden="true">⤢</i></button><figcaption><b>' + esc(phMois(c.quand)) + "</b>" + '<small class="ph-cp-par">📸 Prise par <b>' + esc(c.gagnant) + "</b>" + (c.exaequo ? " · ex aequo" : "") + "</small>" + (c.carte ? "<small>🗺️ " + esc(c.carte) + "</small>" : "") + "</figcaption></figure>").join("") + "</div></section>";
+  phStyle27();   // 14/12/2026 (Théo) : « prise par … » sur une ligne, juste sous la photo, cliquable
+  return '<section class="ph-cp" id="ph-cp"><h3 class="s-h3">📸 Cartes postales <small>les photos gagnantes des concours photo</small></h3><div class="ph-cp-l">' + PHOTO_CP.map(c => '<figure class="ph-cp-it"><button type="button" class="ph-voir" data-ph-grand aria-label="Voir en grand la carte postale de ' + esc(phMois(c.quand)) + '"><span class="ph-cadre"><img data-ph-cp="' + esc(c.id) + '" data-ph-tok="' + esc(c.tok) + '" alt="La carte postale de ' + esc(phMois(c.quand)) + '"></span><i class="ph-loupe" aria-hidden="true">⤢</i></button><figcaption><b>' + esc(phMois(c.quand)) + "</b>" + '<button type="button" class="ph-cp-par-b" data-ph-grand aria-label="Voir en grand la photo de ' + esc(c.gagnant) + '">📸 prise par <b>' + esc(c.gagnant) + "</b>" + (c.exaequo ? " · ex aequo" : "") + "</button>" + (c.carte ? "<small>🗺️ " + esc(c.carte) + "</small>" : "") + "</figcaption></figure>").join("") + "</div></section>";
 }
 function photoRemplirCartes() { document.querySelectorAll("img[data-ph-cp]:not([src])").forEach(async im => { const u = await photoImage(im.dataset.phCp, im.dataset.phTok); if (u && im.isConnected) phPoser(im, u); }); }
 /** le lien discret, en bas des stats du mois */
@@ -452,23 +619,24 @@ function photoCarte2027(mois, j) {
   if (!photoMoisOuvert(mois)) return "";
   const debut = mois * 100 + PH_2027.jour, dern = typeof jxDernier === "function" ? jxDernier(mois) : 28, nom = "Le concours photo " + phDuMois(mois);
   let sim = false; try { sim = typeof jxSimAdmin === "function" && jxSimAdmin(); } catch (e) { }
-  const tete = '<div class="jxf-h"><b>📸 Le concours photo du mois</b><small>du 8 au 15 : ta plus belle photo de la carte 3D du mois, sur un thème · vote dès le 16 (ou dès que les 5 photos sont là) · 🏆 le gagnant : +2 points au classement 🎮 des jeux</small></div>';
+  const tete = '<div class="jxf-h"><b>📸 Le concours photo du mois</b><small>du 8 au 15 : ta plus belle photo de la carte 3D du mois, sur un thème · vote dès le 16 (ou dès que les 5 photos sont là) · 🥇 +3 au gagnant, 🥈 +1 au 2e, au classement 🎮 des jeux</small></div>';
   const jours = "photos du 8 au 15 · vote jusqu'au " + dern + " " + PH_MOIS[mois % 100 - 1];
   if (j < debut) return '<section class="jxf jxf-avenir ph-jxf" aria-label="' + esc(nom + " : ouvre le 8") + '">' + tete + '<div class="jxf-l"><span class="jxf-v" aria-hidden="true"><i>📸</i><span class="jxf-c">🔒 ouvre le 8</span></span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) + '</small><small class="jxf-d">🔒 ouvre le 8 · le thème arrive ce jour-là</small></span></div></section>';
   if (!sim && typeof SOURCE !== "undefined" && SOURCE === "api" && Date.now() - PH_CARTE.t > 60000) { PH_CARTE.t = Date.now(); photoCharger(true).then(() => { if (typeof jxMajJouer === "function") jxMajJouer(); }).catch(() => { }); }
   const P = PHOTO && PHOTO.mois === mois ? PHOTO : null; let det = "", bt = "📸 Ouvrir";
-  if (sim) det = "▶ ouvert · 👁️ simulation : le concours vient du serveur (pas appelé ici)";
+  if (sim) det = "▶ ouvert · 👁️ simulation : le concours vient du serveur (pas appelé ici) · 🎬 l'aperçu montre un résultat d'exemple";
   else if (!P) det = PHOTO_ERR ? "📴 Le concours n'a pas pu se charger : touche « Ouvrir » pour réessayer" : "⏳ Chargement du concours…";
   else {
     const c = P.compte || { photos: 0, votes: 0, sur: 5 }, th = P.theme ? "🎨 « " + P.theme + " » · " : "";
     if (P.phase === "photo") { det = th + (P.moi ? "✓ ta photo est envoyée · " : "") + phQui(c.photos, c.sur, PH_QUI.photo); bt = P.moi ? "Voir" : "📸 Participer"; }
     else if (P.phase === "vote") { det = "🗳️ Le vote est ouvert · " + phQui(c.votes, c.sur, PH_QUI.vote) + (P.aVote ? " · ✓ tu as voté" : ""); bt = P.aVote ? "Voir" : "🗳️ Voter"; }
     else if (P.phase === "finale") { det = "⚖️ Égalité en tête : la finale départage"; bt = P.finale && P.finale.peut && !P.finale.monChoix ? "⚖️ Choisir" : "Voir"; }
-    else if (P.phase === "resultat") { const G = P.gagnants || []; det = G.length > 1 ? "🏆 Ex aequo : " + G.join(" et ") + " (+2 chacun)" : G.length ? "🏆 " + G[0] + " gagne (+2)" : "🏆 Pas de gagnant ce mois-ci"; bt = "Voir"; }
+    else if (P.phase === "resultat") { const G = P.gagnants || [], gn = phGainsVue(P), S = Object.keys(gn).filter(n => gn[n] === PH_GAINS_2027[1]);
+      det = G.length > 1 ? "🏆 Ex aequo : " + G.join(" et ") + " (+" + PH_GAINS_2027[0] + " chacun)" : G.length ? "🥇 " + G[0] + " +" + PH_GAINS_2027[0] + (S.length ? " · 🥈 " + S.join(" et ") + " +" + PH_GAINS_2027[1] : "") : "🏆 Pas de gagnant ce mois-ci"; bt = "Voir"; }
     else det = "🔒 ouvre le 8";
   }
   return '<section class="jxf jxf-ouvert ph-jxf" aria-label="' + esc(nom) + '">' + tete + '<div class="jxf-l"><span class="jxf-i" aria-hidden="true">📸</span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) + '</small><small class="jxf-d">' + esc(det) + "</small></span>" +
-    (sim ? "" : '<button type="button" class="btn acc jxf-b" data-ph-mois>' + esc(bt) + "</button>") + "</div></section>";
+    (sim ? '<button type="button" class="btn ghost jxf-b" data-ph-apercu27="' + mois + '">🎬 Aperçu</button>' : '<button type="button" class="btn acc jxf-b" data-ph-mois>' + esc(bt) + "</button>") + "</div></section>";
 }
 /** la fenêtre du concours du mois (la même que la case 13 de Noël) */
 function photoOuvrir2027() {
@@ -483,6 +651,36 @@ function photoOuvrir2027() {
   o.querySelector(".av-x").addEventListener("click", fermer); o.querySelector("[data-av-fermer]").addEventListener("click", fermer);
   return o;
 }
+/* 🎬 ADMIN (mode admin + date simulée) : voir en avance le résultat 2027 et sa cérémonie, sur un exemple (5 pilotes d'exemple, Ana, Bob…, et des images d'exemple ; rien n'est
+   envoyé ni gardé ; la cérémonie se rejoue à chaque ouverture). Les joueurs ne voient le vrai résultat qu'après la clôture du vote (serveur). */
+function photoApercu2027(mois, exaequo) {
+  const id = "apercu" + mois, noms = ["Ana", "Bob", "Cléo", "Dan", "Ève"];   // des prénoms d'exemple
+  const N5 = { A: "Ana", B: "Bob", C: "Cléo", D: "Dan", E: "Ève" }, o5 = l => l.split("").map(c => N5[c]);   // les classements de chacun (ex aequo : A et B à 14 points, finale 1-1)
+  const ordres = exaequo ? { "Ana": o5("BDCE"), "Bob": o5("ACDE"), "Cléo": o5("ADBE"), "Dan": o5("BCEA"), "Ève": o5("CABD") }
+    : { "Ana": o5("BCDE"), "Bob": o5("ACDE"), "Cléo": o5("ABED"), "Dan": o5("ABCE"), "Ève": o5("ACBD") };
+  const pts = {}; noms.forEach(n => { pts[n] = 0; }); Object.keys(ordres).forEach(v => ordres[v].forEach((n, k) => { pts[n] += [5, 3, 2, 1][k]; }));
+  const R = noms.map((n, i) => ({ nom: n, tok: "ex" + i, pts: pts[n], voix: 4, vote: true, gagnant: n === "Ana" || (!!exaequo && n === "Bob") })).sort((a, b) => b.pts - a.pts);
+  noms.forEach((n, i) => { if (!PHOTO_IMG[id + "|ex" + i]) PHOTO_IMG[id + "|ex" + i] = photoEssaiNeutre(i); });
+  const G = R.filter(x => x.gagnant).map(x => x.nom);
+  const P = { id, apercu: true, titre: "Le concours photo " + phDuMois(mois) + " (exemple)", mois, phase: "resultat", points: [5, 3, 2, 1], bonus: PH_GAINS_2027[0], bonus2: PH_GAINS_2027[1], resultat: R, gagnants: G, gagnant: G.length === 1 ? G[0] : null, exaequo: G.length > 1,
+    finaleRes: exaequo ? { noms: ["Ana", "Bob"], voix: { "Ana": 1, "Bob": 1 } } : null, finaleQui: exaequo ? { "Cléo": "Ana", "Dan": "Bob" } : null, qui: ordres, dates: {}, compte: { photos: 5, votes: 5, sur: 5 } };
+  PH_CER.id = ""; PH_CER.t0 = 0;
+  document.querySelectorAll(".ph-ov").forEach(x => x.remove());
+  const o = document.createElement("div"); o.className = "av-case ph-ov ph-ov-apercu"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", P.titre);
+  o.innerHTML = '<div class="av-carte"><div class="av-corps"><button class="av-x" type="button" aria-label="Fermer">✕</button><span class="av-k">🎬 Aperçu admin · rien n\'est envoyé</span><h3><span aria-hidden="true">📸</span> ' + esc(P.titre) + "</h3>" +
+    '<div class="ph-zone" aria-live="polite"></div><div class="btn-row"><button class="btn ghost" type="button" data-ph-ap-rejouer>🔁 Rejouer</button><button class="btn ghost" type="button" data-ph-ap-ex>' + (exaequo ? "Sans égalité" : "⚖️ Ex aequo") + '</button><button class="btn ghost" type="button" data-av-fermer>Fermer</button></div></div></div>';
+  document.body.appendChild(o);
+  const zone = o.querySelector(".ph-zone"); photoRendre(zone, P);
+  const fermer = () => { o.remove(); PH_CER.id = ""; };
+  o.addEventListener("click", e => { if (e.target === o) return fermer(); const b = e.target.closest("button"); if (!b) return;
+    if (b.matches(".av-x, [data-av-fermer]")) return fermer();
+    if (b.dataset.phApRejouer !== undefined) return photoApercu2027(mois, exaequo);
+    if (b.dataset.phApEx !== undefined) return photoApercu2027(mois, !exaequo);
+    if (b.dataset.phCpvoir !== undefined) { const u = PHOTO_IMG[id + "|" + b.dataset.phCpvoir]; if (u) photoGrand(u, "La photo de " + b.dataset.phCpnom); return; }
+    if (b.dataset.phQui) { PH_QUI_SEL = b.dataset.phQui; zone.querySelectorAll("[data-ph-qui]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); zone.querySelectorAll("[data-ph-son]").forEach(x => { x.hidden = x.dataset.phSon !== PH_QUI_SEL; }); } });
+  return o;
+}
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ph-apercu27]"); if (b) photoApercu2027(+b.dataset.phApercu27); });
 /** après l'envoi de la photo (ou ✕) : retour à 🎮 Jeux › Jouer, concours rouvert */
 function photoRetourMois() {
   try { jxChoisir("jeux"); jxChoisirOnglet("jouer"); if (vueActive() !== "trophees") allerA("trophees"); else rendreTrophees(); } catch (e) { }

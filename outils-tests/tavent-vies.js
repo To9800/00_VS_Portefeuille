@@ -23,6 +23,7 @@ const donnees = session => ({ ok: true, version: 87, genere: "2026-12-05T10:00:0
   liaison: { active: true, personnes: [] }, lignes: {}, premierMillion: null, session, monRappel: null, rappelsReleve: {}, mesCartes: {}, mesDuels: {}, mesPronos: {}, monRival: {}, monVote: {} });
 const JOUEUR = { role: "perso", nom: "Clément" };
 const VIES = ["cadeaux", "renne", "boules", "flocons", "chaussettes", "livraison", "biscuits"];
+const VIES_TOUS = ["cadeaux", "renne", "boules", "flocons", "chaussettes", "livraison", "rennes", "biscuits"];   // 🔢 + Compte les rennes, sans fin à 3 vies (14/12/2026 ; son propre test : outils-tests/tavent-rennes.js)
 const CASE = { cadeaux: 2, renne: 3, boules: 6, flocons: 10, chaussettes: 11, livraison: 15, biscuits: 16 };
 const TOUTES = Array.from({ length: 24 }, (_, i) => i + 1);
 /** faux serveur des records de Noël : garde chaque envoi ; aucun record déjà enregistré (les records d'avant les vies ne comptent plus) */
@@ -131,8 +132,8 @@ const fmtS = s => s < 60 ? Math.round(s) + " s" : Math.floor(s / 60) + " min " +
   { const anciens = { R: { cadeaux: 41, renne: 18, pile: 33, memory: 21.4 }, F: { flocons: { s: 60, apres: 0, app: "t" }, pile: { s: 33, apres: 0, app: "t" } } };
     const { ctx, p, err, srv } = await page(b, { quand: "2026-12-24T09:00:00", anciens });
     const r = await p.evaluate(ids => ({ vies: Object.keys(JEUX_AVENT).filter(k => JEUX_AVENT[k].vies), duree: Object.keys(JEUX_AVENT).filter(k => JEUX_AVENT[k].duree),
-      aides: ids.map(k => JEUX_AVENT[k].aide), R: recordsAvent(), F: fileAvent() }), VIES);
-    ok(r.vies.join() === VIES.join() && !r.duree.length, "les 7 jeux (et eux seuls) sont « à vies », plus aucun jeu chronométré " + JSON.stringify(r.vies));
+      aides: ids.map(k => JEUX_AVENT[k].aide), R: recordsAvent(), F: fileAvent() }), VIES_TOUS);
+    ok(r.vies.join() === VIES_TOUS.join() && !r.duree.length, "les 7 jeux, plus Compte les rennes (14/12), et eux seuls sont « à vies », plus aucun jeu chronométré " + JSON.stringify(r.vies));
     const mauvais = r.aides.filter(a => !/3 vies : /.test(a) || /\d+ ?s\b|coûte \d|−\d|-\d|\(−|secondes?/.test(a));
     ok(!mauvais.length, "chaque aide dit « 3 vies : … » et ne parle plus de durée ni de pénalité " + JSON.stringify(mauvais));
     ok(r.R.cadeaux === undefined && r.R.renne === undefined && r.R.pile === 33 && r.R.memory === 21.4 && !r.F.flocons && !srv.envois.some(c => c.jeu === "flocons"), "à la mise à jour : les anciens records (chronométrés) des 7 jeux sont oubliés sur l'appareil, ceux des autres jeux gardés " + JSON.stringify([r.R, r.F]));
@@ -257,7 +258,7 @@ const fmtS = s => s < 60 ? Math.round(s) + " s" : Math.floor(s / 60) + " min " +
       return { ids, f }; });
     await p.waitForTimeout(800);
     const env = srv.envois.filter(c => c.op === "score"), avec = env.filter(c => c.vies === 1).map(c => c.jeu), sans = env.filter(c => !("vies" in c)).map(c => c.jeu);
-    ok(VIES.every(id => avec.includes(id)) && avec.every(id => VIES.includes(id)) && r.ids.filter(id => !VIES.includes(id)).every(id => sans.includes(id)), "« vies: 1 » part pour les 7 jeux à vies, et pour eux seuls " + JSON.stringify({ avec: [...new Set(avec)], sans }));
+    ok(VIES_TOUS.every(id => avec.includes(id)) && avec.every(id => VIES_TOUS.includes(id)) && r.ids.filter(id => !VIES_TOUS.includes(id)).every(id => sans.includes(id)), "« vies: 1 » part pour les 8 jeux à vies (rennes compris), et pour eux seuls " + JSON.stringify({ avec: [...new Set(avec)], sans }));
     ok(r.f && r.f.s === 3 && r.f.vies === 1, "un ancien record en file (version chronométrée, 99) ne bloque pas le nouveau score à vies (3) " + JSON.stringify(r.f));
     ok(!err.length, "0 erreur JS " + JSON.stringify(err)); await ctx.close(); }
 

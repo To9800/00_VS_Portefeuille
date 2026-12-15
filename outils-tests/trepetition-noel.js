@@ -5,7 +5,7 @@
    de l'Avent, le vote de Noël, la course de décembre. Et on vérifie oui / non :
      · 20/12 : l'annonce des règles 2027 s'ouvre seule, la case 20 est l'annonce ; rien des jeux de 2027 (ni nom, ni image) ;
      · 22/12 : la case 22 = 🔎 l'enquête de Noël ; 24/12 : dernière case (cadeau) ; 25-31/12 : Avent figé, 👑 Roi de Noël, vote de Noël ouvert
-       (18 jeux dont 🧭 la course d'orientation, 17 duels) ; 24/12 et 1/1 : pas de vote ouvert ;
+       (20 jeux dont 🧭 la course d'orientation, 🔎 l'enquête et 📸 le concours photo, 19 duels + repêchage) ; 24/12 et 1/1 : pas de vote ouvert ;
      · 31/12 avant 19 h : décembre pas encore joué ; après 19 h (relevés arrivés) : tour de chauffe CLOS, Nicolas (un seul relevé, en décembre,
        son premier investissement) CLASSÉ, rideau « se découvre en course », puis la course (cérémonie d'arrivée) avec Nicolas ;
      · 1/1/2027 : la file du 1er (une fenêtre à la fois : vote de Noël, plaque du trésor, saison, grand jeu), saison 2027, grand jeu de janvier ouvert,
@@ -289,7 +289,7 @@ async function etatJeu(p) {
         const band = /Vote pour ton jeu de Noël préféré/.test(jouer);
         if (j >= 20261225 && j <= 20261231) {
           L(role, band, "🗳️ vote de Noël ouvert : bandeau « Vote pour ton jeu de Noël préféré » dans Jeux › Jouer", jouer.slice(0, 300));
-          L(role, Array.isArray(E.vnJeux) && E.vnJeux.length === 18 && E.vnJeux.includes("orientation") && E.vnNduels === 17, "🗳️ 18 jeux dont 🧭 la course d'orientation, 17 duels", E.vnJeux);
+          L(role, Array.isArray(E.vnJeux) && E.vnJeux.length === 20 && ["orientation", "enquete", "photo"].every(j => E.vnJeux.includes(j)) && E.vnNduels === 19, "🗳️ 20 jeux (🧭 orientation, 🔎 enquête, 📸 photo compris), 19 duels", E.vnJeux);
         } else L(role, !band, "🗳️ pas de vote de Noël ouvert ce jour-là", jouer.slice(0, 200));
         if (j >= 20270101 && j <= 20270107) L(role, /jeu de Noël préféré : les résultats|Le jeu de Noël préféré/.test(jouer + " " + (r.jeuxstats || "")), "🗳️ du 1er au 7/1 : les résultats du vote de Noël (bandeau ou Stats)", (r.jeuxstats || "").slice(0, 200));
         // Roi de Noël
@@ -336,8 +336,8 @@ async function etatJeu(p) {
         if (j >= 20261225) {
           const ouvert = await p.evaluate(() => { const b = document.querySelector("#v-trophees [data-vn-ouvrir]"); if (!b) return false; b.click(); return true; }); await p.waitForTimeout(1200);
           const intro = await texte(p, ".vn-ov");
-          L(role, ouvert && /18 jeux, 17 duels/.test(intro), "🗳️ le vote s'ouvre : « 18 jeux, 17 duels »", intro.slice(0, 200));
-          if (ouvert) caps(role, await capt(p, tag + "-clair-vote"), "🗳️ Le vote de Noël (intro)", "18 jeux, 17 duels, anonyme, jusqu'au 31/12");
+          L(role, ouvert && /20 jeux, 19 duels/.test(intro), "🗳️ le vote s'ouvre : « 20 jeux, 19 duels »", intro.slice(0, 200));
+          if (ouvert) caps(role, await capt(p, tag + "-clair-vote"), "🗳️ Le vote de Noël (intro)", "20 jeux, 19 duels + repêchage, visibles de tous après le résultat, jusqu'au 31/12");
           await p.evaluate(() => document.querySelectorAll(".vn-ov").forEach(x => x._fermer ? x._fermer() : x.remove()));
         }
       }

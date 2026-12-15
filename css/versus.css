@@ -5920,7 +5920,6 @@ button.cs-lg:focus-visible { outline: 2px solid var(--accent); outline-offset: -
 @media (prefers-reduced-motion: reduce) { .cs-chev { transition: none; } }
 /* ★ version ordinateur : le classement (dans son bloc) et tout ce qui suit passent dans la colonne de droite, comme avant */
 html.ordi #v-trophees .s-corps > :is(.cs-bloc-cl, .cs-bloc-cl ~ *) { grid-column: 2; --ordi-d: 1; }
-=======
 /* 🆕 15/12/2026 · la bannière « Ça s'ouvre aujourd'hui » (js/38-ouvre-auj.js) : petite, en haut, ne bloque rien (même forme que .titres-bd) */
 .ouvre-bd { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin: 6px 0 2px; padding: 6px 8px 6px 10px; border-radius: 12px; background: var(--panel-2); color: var(--ink); border: 1px solid var(--rule); border-left: 3px solid var(--accent, var(--gold)); }
 .ouvre-bd .ob-ap { flex-basis: 100%; font-size: 11px; color: var(--ink-3); }

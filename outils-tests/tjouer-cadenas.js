@@ -119,6 +119,15 @@ const capture = async (p, nom) => { await p.evaluate(() => { const t = document.
     ok(!/La fouille du mois/i.test(e.html), "l'en-tête « 🗝️ La fouille du mois » n'est plus affiché", null);
     await p.evaluate(() => { const s = document.querySelector(".jxf-ouvert:not(.jxf-grand):not(.ph-jxf)"); if (s) s.scrollIntoView({ block: "center" }); }); await p.waitForTimeout(300); await p.screenshot({ path: path.join(DOSSIER, "fouille-effectuee.png") });
     ok(!err.length, "0 erreur JS (trésor trouvé)", err); await ctx.close(); }
+  /* 1 ter ter · 15/12/2026 (Théo, A_FAIRE 24) : en 2027, trésor trouvé → « ✅ Effectuée · ⏱️ voir le classement du trésor », un toucher ouvre la fenêtre du classement */
+  { const { ctx, p, err } = await page(b, { quand: "2027-01-20", session: CLEMENT, trouve: "silverstone" }); const e = await jouer(p);
+    const cl = await p.evaluate(() => !!document.querySelector("#v-trophees .jxf-cl[data-jxf-cl='silverstone']"));
+    ok(e.fouille && /La fouille de janvier/.test(e.fouille.t) && /Effectuée/.test(e.fouille.t) && /voir le classement du trésor/.test(e.fouille.t) && !/sur la piste/.test(e.fouille.t) && !e.fouille.b.some(x => /Fouiller/.test(x)) && cl,
+      "20/01/2027, trésor de janvier trouvé : « ✅ Effectuée · ⏱️ voir le classement du trésor », plus « sur la piste », pas de « Fouiller »", e.fouille);
+    await p.locator("#v-trophees .jxf-cl").first().click(); await p.waitForTimeout(300);
+    const f = await p.evaluate(() => { const o = document.querySelector(".tc-b"); return o ? o.textContent.replace(/\s+/g, " ").slice(0, 200) : ""; });
+    ok(/Fouille de janvier/.test(f) && /Classement du trésor/.test(f), "un toucher sur la tuile ouvre « 🗝️ Fouille de janvier » et son classement", f);
+    ok(!err.length, "0 erreur JS (trésor de janvier trouvé)", err); await ctx.close(); }
   { const { ctx, p, err } = await page(b, { quand: "2028-01-05", session: CLEMENT, prochain: false }); const e = await jouer(p);
     ok(!e.fouille, "5/01/2028 : pas de fouille prévue, pas de carte", e.fouille); ok(!err.length, "0 erreur JS (2028)", err); await ctx.close(); }
   /* 1 quater · captures joueur : le 5, le 10, le 16 (clair, sombre) */

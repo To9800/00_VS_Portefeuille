@@ -1441,6 +1441,14 @@ const TRESOR_SVG = {
 /** trésor compact, 26/11 · le petit chevron de l'encadré (▾ replié, ▴ déplié) ; un toucher sur l'encadré le déplie ou le replie */
 const PLIE_TRESOR = '<span class="gp-plie" aria-hidden="true"></span>';
 function plierTresor(en) { const o = en.classList.toggle("ouverte"); en.setAttribute("aria-expanded", String(o)); if (o) en.scrollTop = 0; }
+/** 🗝️ (Théo, 15/12/2026, A_FAIRE 24 : « la fouille et son classement ne doivent pas être affichés au niveau de la Bourse pour 2027 mais dans l'onglet Jeux ») ·
+ *  une fouille de la saison 2027 : hors recherche, rien d'elle sur la page Bourse (ni bloc « trouvé », ni « ⏱️ Classement du trésor », ni rappel) ;
+ *  son classement s'ouvre depuis 🎮 Jeux (tuile « ✅ Effectuée », 🏆 Classement). Décembre 2026 (Noël) : strictement inchangé. Test outils-tests/tfouille-2027.js */
+function fouilleDansJeux(t) { return !!t && Number(t.saison) * 100 + Number(t.mois) >= 202701; }
+/** la saison 2027 a commencé (date du jour, simulée comprise) : le compteur « 🗝️ n trésors · 🏆 Coupe n/12 » quitte l'en-tête de la Bourse (la Coupe : 🎮 Jeux › 🎖️ Butin) */
+function saisonJeux27() { try { return aujNum() >= 20270101; } catch (e) { return false; } }
+/** le circuit de la fouille ouverte par « 🗝️ Fouiller » (🎮 Jouer, js/18-jeux.js jxAllerFouille) : en 2027, l'encadré « ▶ Lancer » n'apparaît que là */
+var FOUILLE_ICI = null;
 /** pose (ou retire) le compteur, l'énigme du mois et l'objet dans la page Course ; sans rien recalculer d'autre */
 function poserTresorDOM(v) {
   const pi = (v || document).querySelector ? (v || document).querySelector("#gp-piste") : null; if (!pi) return;
@@ -1451,12 +1459,14 @@ function poserTresorDOM(v) {
   if (AP) { apBandeau(pi); apCachette(); }
   const met = document.querySelector(".gp-h .gp-met"), cpt = met && met.querySelector(".gp-tresors"), ga = GP_INST && GP_INST.api;
   if (!TRESORS || !(AP || tresorsOuverts())) { if (cpt) cpt.remove(); return; }
+  const sans27 = !AP && saisonJeux27(); if (sans27 && cpt) cpt.remove();   // 2027 : le compteur part dans 🎮 Jeux (🎖️ Butin › 🏆 Coupe brisée)
   const n = TRESORS.total || 0, txt = "🗝️ " + n + " trésor" + (n > 1 ? "s" : "") + " trouvé" + (n > 1 ? "s" : "");
   const cp = coupeDonnees(), txt2 = txt + (cp ? " · 🏆 Coupe " + cp.n + "/12" : "");   // v20.42 : la Coupe brisée (saison 2027), un toucher l'ouvre
-  if (met) { if (cpt) cpt.textContent = txt2; else met.insertAdjacentHTML("beforeend", ' <span class="gp-tresors"' + (cp ? ' role="button" tabindex="0" title="Ouvrir la Coupe brisée"' : "") + ">" + txt2 + "</span>");
+  if (met && !sans27) { if (cpt) cpt.textContent = txt2; else met.insertAdjacentHTML("beforeend", ' <span class="gp-tresors"' + (cp ? ' role="button" tabindex="0" title="Ouvrir la Coupe brisée"' : "") + ">" + txt2 + "</span>");
     const c2 = met.querySelector(".gp-tresors"); if (c2 && cp && !c2.dataset.coupe) { c2.dataset.coupe = "1"; c2.classList.add("lien-coupe"); c2.addEventListener("click", ev => { ev.stopPropagation(); ouvrirCoupe(); }); c2.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ouvrirCoupe(); } }); } }
   const tc = TRESORS.l.find(x => x.circuit === pi.dataset.circuit); if (!tc) return;
   const t = tresorDuCircuit(pi.dataset.circuit), parti = rechercheActive(t), ind = (tc.indice2 ? '<b class="gp-indice">💡 ' + esc(tc.indice2) + "</b>" : "") + (tc.indice3 ? '<b class="gp-indice">🧭 ' + esc(tc.indice3) + "</b>" : ""),   /* v21.50 : 3e indice (demandé) */ cf = !!(t && tc.chaudFroid && parti);   // v20.74 : jauge et objet seulement pendant sa recherche   // v17.35 : jauge chaud-froid (v21.50, serveur V111 : seulement si le joueur l'a demandée)
+  if (!AP && fouilleDansJeux(tc) && !(t && (t.lance || parti || FOUILLE_ICI === tc.circuit))) return;   // 2027 : hors recherche, rien de la fouille sur la Bourse (classement : 🎮 Jeux)
   if (!t) {   // déjà trouvé : plus d'objet, mais l'énigme résolue et le classement des chercheurs restent consultables
     const l0 = tc.chercheurs || [], rg0 = l0.findIndex(x => x.nom === (moiVrai() || "")) + 1, moiX = rg0 ? l0[rg0 - 1] : null;   // v20.84 : mon temps et ma place, tout de suite
     const resume = moiX && typeof moiX.s === "number" ? "Trouvé en " + dureeChrono(moiX.s) + (palierDe(tc, moiX) ? " · " + PALIERS_TXT[palierDe(tc, moiX)] : "") + " · " + (rg0 === 2 || rg0 === 3 ? MED_ICO[rg0 - 1] + " " : "") + rangRapide(rg0) + (tc.chrono && !tc.final ? " pour l'instant" : "") : "Trésor trouvé !";
@@ -1545,7 +1555,7 @@ async function trouverTresor(t, b) {
       if (l && Array.isArray(rep.chercheurs)) l.chercheurs = rep.chercheurs;   // v20.74 : le classement par temps, recalculé par le serveur
       else if (l && !(l.chercheurs || []).some(x => x.nom === n)) { const d = new Date(); (l.chercheurs = l.chercheurs || []).push({ nom: n, j: d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(), app: typeof appareilJeu === "function" ? appareilJeu() : "" }); } }
     const tps = typeof rep.temps === "number" ? rep.temps : null;
-    toast(rep.deja ? "🗝️ Déjà trouvé !" : (tps !== null ? "🗝️ Trouvé en " + dureeChrono(tps) + " · " + PALIERS_TXT[+rep.palier || palierTrouve(t.circuit)] + " · " + (rep.rang === 1 ? "🥇 1er" + (rep.fige ? "" : " pour l'instant") : rangRapide(rep.rang)) + " !" : "🗝️ Trouvé" + (rep.rang === 1 ? " en premier ! 🥇" : rep.rang ? " (" + rep.rang + "e)" : " !")) + " " + TRESORS.total + " trésor" + (TRESORS.total > 1 ? "s" : "") + " dans ta besace.");
+    toast(rep.deja ? "🗝️ Déjà trouvé !" : (tps !== null ? "🗝️ Trouvé en " + dureeChrono(tps) + " · " + PALIERS_TXT[+rep.palier || palierTrouve(t.circuit)] + " · " + (rep.rang === 1 ? "🥇 1er" + (rep.fige ? "" : " pour l'instant") : rangRapide(rep.rang)) + " !" : "🗝️ Trouvé" + (rep.rang === 1 ? " en premier ! 🥇" : rep.rang ? " (" + rep.rang + "e)" : " !")) + " " + TRESORS.total + " trésor" + (TRESORS.total > 1 ? "s" : "") + " dans ta besace." + (fouilleDansJeux(t) && !TRESOR_APERCU ? " ⏱️ Le classement : 🎮 Jeux › Jouer." : ""));
     if (rep.eclat && !rep.deja) { noterEclat(rep.eclat, moiVrai(), rep.rang, tps); setTimeout(() => revelerEclat(rep.eclat, rep.rang, tps), reduit ? 300 : 1300); }   // v20.74 : avec un temps, l'éclat normal tout de suite (le doré se joue à la fin du mois)   // refonte des badges : le plus rapide = cérémonie dorée   // v20.42 : l'éclat de la Coupe rendu par ce trésor
     if (!rep.deja && !TRESOR_APERCU && typeof TRESOR_NOEL !== "undefined" && t.circuit === TRESOR_NOEL) setTimeout(() => ceremonieChercheurNoel(rep.rang, tps), reduit ? 300 : 1300);   // v20.62 : 🎁 plaque Chercheur de Noël
     setTimeout(() => poserTresorDOM(document), reduit ? 0 : 900); }

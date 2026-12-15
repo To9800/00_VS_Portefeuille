@@ -181,6 +181,12 @@ function htmlJxsPhoto(M, moi, prov, jd) {
     : "<small>" + esc(!P ? "🔒 ouvre le 8" : P.prov ? "vote en cours : 🥇 +3 · 🥈 +1" : "pas de gagnant ce mois-ci") + "</small>";
   return '<li class="jx-mn jxs-photo"><span class="jx-rt"><span class="jx-rn"><span aria-hidden="true">📸 </span>Le concours photo</span>' + dedans + "</span></li>";
 }
+/** ⏱️ (Théo, 15/12/2026, A_FAIRE 24) sous la fouille du mois : « les temps de la fouille » ouvre le classement du trésor (ouvrirClassementTresor,
+ *  js/4-grandprix.js ; touché par jxClicJouer, js/18-jeux.js) ; seulement un vrai trésor connu de l'appli (jamais l'exemple inventé) */
+function jxsLienTresor(M) {
+  try { const ci = M && M.chasse && M.chasse.circuit, ok = ci && ci !== "exemple" && typeof TRESORS !== "undefined" && TRESORS && Array.isArray(TRESORS.l) && TRESORS.l.some(x => x.circuit === ci);
+    return ok ? '<li class="jx-mn jxs-tc"><button type="button" class="jxc-plus" data-jxs-tresor="' + esc(ci) + '">⏱️ Les temps de la fouille ›</button></li>' : ""; } catch (e) { return ""; }
+}
 function htmlJxsMois(R, moi, st) {
   st = st || {};
   const L = (R.mois || []).slice().reverse().map((M, i) => {
@@ -196,7 +202,7 @@ function htmlJxsMois(R, moi, st) {
     const sans = typeof MJ_SANS_GRAND !== "undefined" && MJ_SANS_GRAND[M.mois];   // 🌀 décembre 2027 : pas de grand jeu (les Failles comptent à part)
     const ul = '<ul class="jx-ml">' + htmlJxsPodJeu("🎮", "Le grand jeu" + (G ? " · " + G : ""), M.grand ? M.grand.pts : null, moi, sans ? "pas de grand jeu en décembre : " + sans + ", à part" : "pas encore classé", M.grand ? jxsTir(St, M.mois, "grand") : null) +
       htmlJxsPodJeu(B ? B.ico || "🎲" : "🎲", "Le petit jeu" + (B && B.nom ? " · " + B.nom : ""), P ? P.pts : null, moi, prov && jd < 8 && !sans ? "🔒 ouvre le 8" : "pas de petit jeu ce mois-ci", P ? jxsTir(St, M.mois, "petit") : null) +
-      htmlJxsPodJeu("🗝️", "La fouille", M.chasse ? M.chasse.pts : null, moi, (jf => prov && jd < jf ? "🔒 ouvre le " + jf : "pas de fouille ce mois-ci")(typeof jxFouilleDe === "function" && jxFouilleDe(M.mois) ? jxFouilleDe(M.mois).debut % 100 : 16)) +
+      htmlJxsPodJeu("🗝️", "La fouille", M.chasse ? M.chasse.pts : null, moi, (jf => prov && jd < jf ? "🔒 ouvre le " + jf : "pas de fouille ce mois-ci")(typeof jxFouilleDe === "function" && jxFouilleDe(M.mois) ? jxFouilleDe(M.mois).debut % 100 : 16)) + jxsLienTresor(M) +
       htmlJxsPodJeu("🔎", "L'enquête", M.enquete ? M.enquete.pts : null, moi, prov && jd < 16 ? "🔒 ouvre le 16" : "pas d'enquête classée ce mois-ci") + (M.orientation || (typeof ori27Def === "function" && ori27Def(M.mois)) ? htmlJxsPodJeu("🧭", "La course d'orientation", M.orientation ? M.orientation.pts : null, moi, prov && jd < 22 ? "🔒 ouvre le 22" : "personne n'a encore couru") : "") + htmlJxsPhoto(M, moi, prov, jd) + "</ul>";   // 🧭 10/12/2026 : les mois pairs   // 🔎 05/12/2026 : 4e famille
     return '<div class="jx-bloc jx-arch ouvert" data-jxb="jxsm-' + M.mois + '">' + tete + '<div class="jx-adet" id="' + id + '">' + ul + "</div></div>";
   });

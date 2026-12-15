@@ -4673,6 +4673,12 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .jxf-b { flex: none; min-height: 44px; padding: 8px 12px; white-space: nowrap; }
 .jxf-mois { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; } .jxf-mois::-webkit-scrollbar { display: none; } .jxf-mois .chip { flex: none; }
 .jx-semsim .sem-jouer { flex: none; }
+/* ⏱️ (Théo, 15/12/2026, A_FAIRE 24) 2027 : la tuile « ✅ Effectuée » de la fouille est un bouton qui ouvre le classement du trésor */
+button.jxf-cl { width: 100%; min-height: 44px; font: inherit; color: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button.jxf-cl .jxf-d u { text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+button.jxf-cl:focus-visible { outline: 2px solid #E8791E; outline-offset: 2px; }
+.jxf-fl { flex: none; font: 700 22px/1 var(--f-text); color: var(--ink-2); }
+.jxs-tc { list-style: none; } .jxs-tc .jxc-plus { margin: 0; }
 .jxf-ouvert .jxf-b.btn { min-height: 0; padding: 9px 12px; border-radius: 11px; font: 700 14px/1 var(--f-text); background: linear-gradient(180deg, #F08A24, #B5520C); color: #fff; border: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 2px 0 #7A3407; }
 /* 🌀 (09/12/2026) la porte d'entrée de « La guerre des Failles » dans 🎮 Jeux › Jouer (js/34-failles-entree.js ; décembre 2027, si FA_JOUEURS) */
 .jxf.fpe { border-color: color-mix(in srgb, #B57BFF 60%, var(--rule)); background: radial-gradient(130% 90% at 50% 0%, color-mix(in srgb, #8A3DFF 18%, var(--panel)), color-mix(in srgb, #2FD3FF 6%, var(--panel))); }

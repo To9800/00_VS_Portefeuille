@@ -259,7 +259,7 @@ function jxsClic(b) {
    ============================================================ */
 const JX27 = { p: "", vue: "noel", noel: false, nch: false };   // p : la période ("" = le mois en cours, "saison", ou "aaaamm") ; vue : décembre, admin (2027 ou noel) ; noel : les stats de Noël ouvertes dans 📜 Mois passés
 /** 📊 Stats montre-t-il 2027 ? dès le 1/1/2027 pour tous ; avant, l'aperçu de l'admin (comme le classement de la saison) */
-function jx27On() { try { return jxsVisible() && (jxsSaison() || JX27.vue === "2027"); } catch (e) { return false; } }
+function jx27On() { try { return jxsVisible() && (jxsSaison() ? !JX27.n26 : JX27.vue === "2027"); } catch (e) { return false; } }   // n26 : en 2027, « 🎄 Noël 2026 » choisi dans 🏆 Classement (Théo, 15/12/2026)
 /** le contenu de 📊 Stats (appelé par htmlJeuxOnglet, js/18-jeux.js) */
 function htmlStatsJeux() {
   const ap = !jxsSaison() && jxsVisible();   // 🛠️ décembre, admin : choisir entre l'aperçu 2027 et Noël
@@ -428,6 +428,7 @@ function jx27Clic(b) {
   const d = b.dataset;
   if (d.jx27P) { JX27.p = d.jx27P; JX_KPI.k = ""; return '[data-jx27-p="' + d.jx27P + '"]'; }
   if (d.jx27Vue) { JX27.vue = d.jx27Vue; JX_KPI.k = ""; return '[data-jx27-vue="' + d.jx27Vue + '"]'; }
+  if (d.jx27N26 !== undefined) { JX27.n26 = d.jx27N26 === "1"; JX_KPI.k = ""; return '[data-jx27-n26="' + d.jx27N26 + '"]'; }
   if (d.jx27Noelv !== undefined) { JX27.noel = !JX27.noel; return "[data-jx27-noelv]"; }
   if (d.jx27Noel !== undefined) { const t = document.querySelector('#v-trophees .jx-tabs [data-jxo="classement"]'); jxAllerOnglet("classement", t); JX_ARCHV.on = true; JX27.noel = true;
     const z = document.querySelector("#v-trophees .jx-stats"); if (z) { jxPatch(z, htmlJeuxOnglet()); const n = z.querySelector("[data-jx27-noelv]"); if (n) { n.scrollIntoView({ block: "start" }); n.focus({ preventScroll: true }); } } jxChargerHisto(); return "[data-jx27-noelv]"; }

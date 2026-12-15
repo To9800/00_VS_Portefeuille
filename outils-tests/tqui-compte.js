@@ -7,7 +7,7 @@
    2. Réglages › 🛠️ Admin › 🎚️ Qui compte (Théo, « Le réel ») : une ligne par pilote, un interrupteur 🎮, « ⏸️ éteint depuis le … », jamais moins de 3,
       le serveur a le dernier mot (vrai QuiCompte.js en mémoire si APP_SCRIPTS est donné) ; 390 px clair et sombre, captures ;
    3. un joueur (Kévin) : pas d'écran Qui compte, aucune demande « quiCompte » envoyée ;
-   4. la carte d'un grand jeu « 🎚️ Objectif compté sans Kévin (4 pilotes comptés) » (en cours et réussi : « 🏆 Trophée pour tous ceux qui ont joué au moins une partie. »),
+   4. la carte d'un grand jeu « 🎚️ Objectif compté sans Kévin (4 pilotes comptés) » (en cours et réussi : « 🏆 Trophée pour ceux qui ont joué au moins une partie. »),
       le trophée du monde pour Kévin (éteint mais a joué) et pas pour Nicolas (pas joué) ; le Baron compté sans Kévin, pas avant le 8 ; captures.
    Fausses données uniquement (serveur Google intercepté, textes inventés). Lancer : python3 -m http.server 8898 &  puis
    PORT=8898 APP_SCRIPTS=/home/user/app_scripts CAPTURES=… node outils-tests/tqui-compte.js */
@@ -81,7 +81,7 @@ const CONTENU = { ico: "🦉", titre: "EXEMPLE jeu", but: "Ton but : EXEMPLE", e
 const REC = { trophee: { ico: "🦉", nom: "EXEMPLE" }, titre: "EXEMPLE", objet: null };
 /** le « commun » d'une carte, comme le serveur l'envoie (vsMjParticipationCommun_ si APP_SCRIPTS, sinon le même calcul côté appli) */
 function commun(apports, carte, jour) {
-  const base = { ico: "🦉", lib: "Commun EXEMPLE (points)", palLib: ["un", "deux", "trophée pour tous"] };
+  const base = { ico: "🦉", lib: "Commun EXEMPLE (points)", palLib: ["un", "deux", "trophée pour ceux qui ont joué"] };
   let Q, k; if (S) { S.poser(carte); Q = S.f(apports, NOMS, 100, 202702, jour); k = S.h(Object.assign(base, { val: Math.min(Q.total, Q.objectif), objectif: Q.objectif, reussi: Q.reussi, paliers: [Math.round(Q.objectif * .4), Math.round(Q.objectif * .75), Q.objectif] }), Q, 202702); S.poser({}); return JSON.parse(JSON.stringify(k)); }
   A.poser(carte); Q = P(apports, NOMS, 100, 202702, jour); const t = T(Q, 202702); A.poser(null);
   return Object.assign(base, { val: Math.min(Q.total, Q.objectif), objectif: Q.objectif, reussi: Q.reussi, paliers: [Math.round(Q.objectif * .4), Math.round(Q.objectif * .75), Q.objectif] }, Q.reussi ? { sans: t.sans, sansTrophee: Q.sansTrophee } :
@@ -137,6 +137,10 @@ const clic = async (p, nom) => { await p.click('#qc-zone .qc-sw[data-qc-nom="' +
       const note = await p.evaluate(() => (document.querySelector("#qc-zone .qc-note") || {}).innerText || "");
       ok(L.filter(x => x.on === "true").length === 3 && L.filter(x => x.on === "true").every(x => x.dis) && L.filter(x => x.on === "false").every(x => !x.dis) && /rallumes-en un d'abord/.test(note),
         "jamais moins de 3 : avec Kévin et Devlin éteints, les 3 autres interrupteurs sont bloqués (« rallumes-en un d'abord »), les éteints se rallument" + tag, [L, note]);
+      const blq = await p.evaluate(() => { const on = document.querySelector('#qc-zone .qc-sw[aria-checked="true"]'), ac = document.createElement("i"); ac.style.background = "var(--accent)"; document.body.appendChild(ac); const ref = getComputedStyle(ac).backgroundColor; ac.remove();
+        const cs = getComputedStyle(on); return { dis: on.disabled, fond: cs.backgroundColor, ref, op: cs.opacity, rond: getComputedStyle(on, "::after").opacity, cur: cs.cursor }; });
+      ok(L.filter(x => x.on === "true").every(x => /🎮 compte · 🔒 minimum atteint/.test(x.t)) && L.filter(x => x.on === "false").every(x => !/minimum atteint/.test(x.t)) && blq.dis && blq.fond === blq.ref && +blq.op === 1 && +blq.rond < 1 && blq.cur === "not-allowed",
+        "bloqué : « 🎮 compte · 🔒 minimum atteint » sous le nom, l'interrupteur garde la couleur « allumé » (seul le rond est atténué) : il ne semble pas éteint" + tag, blq);
       await p.evaluate(() => { const z = document.querySelector("#qc-zone"); z.scrollIntoView({ block: "start" }); document.querySelector("#reglages").scrollBy(0, -90); }); await p.waitForTimeout(300);
       await p.addStyleTag({ content: "#toast { visibility: hidden !important; }" }).then(async h => { await p.screenshot({ path: OUT + "/admin-qui-compte" + sfx + ".png" }); await h.evaluate(x => x.remove()); });
       const deb = await p.evaluate(deborde("#regl-adm *"));
@@ -171,8 +175,8 @@ const clic = async (p, nom) => { await p.click('#qc-zone .qc-sw[data-qc-nom="' +
       await p.evaluate(async () => { stock.set("versus.podMode", "jeux"); ETAT.podium = "gp"; GP_ETAPE = null; garder(); allerA("trophees"); rendreTrophees(); await new Promise(r => setTimeout(r, 1500)); }); await nettoyer(p);
       const t = await p.evaluate(() => (document.querySelector(".mj-carte .mj-commun") || {}).innerText || "");
       const tr = await p.evaluate(() => ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"].map(n => { const e = etatMiniJeu("djeddah", n); return e ? n + ":" + e.gagne : n + ":?"; }).join() + " | " + (etatMiniJeu("djeddah", "Théo") || {}).pourTous);
-      ok(k.reussi && k.objectif === 300 && /✅ réussi !/.test(t) && /🏆 Trophée pour tous ceux qui ont joué au moins une partie\./.test(t) && t.includes("🎚️ Objectif compté sans Kévin et Nicolas (3 pilotes comptés).") && /Kévin:true/.test(tr) && /Nicolas:false/.test(tr) && /Théo:true/.test(tr),
-        "réussi (Kévin éteint, Nicolas pas joué donc retiré, 3 comptés) : « ✅ réussi ! » et « 🏆 Trophée pour tous ceux qui ont joué au moins une partie. » ; Kévin (a joué) a le trophée du monde, Nicolas (pas joué) non" + tag, [t, tr]);
+      ok(k.reussi && k.objectif === 300 && /✅ réussi !/.test(t) && /🏆 Trophée pour ceux qui ont joué au moins une partie\./.test(t) && t.includes("🎚️ Objectif compté sans Kévin et Nicolas (3 pilotes comptés).") && /Kévin:true/.test(tr) && /Nicolas:false/.test(tr) && /Théo:true/.test(tr),
+        "réussi (Kévin éteint, Nicolas pas joué donc retiré, 3 comptés) : « ✅ réussi ! » et « 🏆 Trophée pour ceux qui ont joué au moins une partie. » ; Kévin (a joué) a le trophée du monde, Nicolas (pas joué) non" + tag, [t, tr]);
       const c = await p.$(".mj-carte .mj-commun"); if (c) { await c.evaluate(x => x.scrollIntoView({ block: "center" })); await p.waitForTimeout(300); await p.screenshot({ path: OUT + "/carte-reussie-compte-sans" + sfx + ".png" }); }
       ok(!err.length, "carte réussie : 0 erreur JS" + tag, err); await ctx.close(); }
     /* 4 bis · le Baron (janvier 2027), Kévin éteint le 3/01 ; tous à 70 s (150 dégâts) : le 7 il tient, le 25 il tombe (392, pas 490) */

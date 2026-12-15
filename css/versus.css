@@ -464,7 +464,8 @@ button.bt-e { cursor: pointer; color: var(--ink); }
 .qc-sw[aria-checked="true"] { background: var(--accent); }
 .qc-sw[aria-checked="true"]::after { transform: translateX(26px); }
 .qc-sw[aria-checked="true"] i { right: auto; left: 8px; opacity: 1; }
-.qc-sw:disabled { opacity: .45; cursor: not-allowed; }
+.qc-sw:disabled { cursor: not-allowed; }   /* bloqué (minimum atteint) : il garde la couleur « allumé », seul le rond est atténué (relecture joueur, 15/12/2026 : à .45 il semblait éteint en sombre) */
+.qc-sw:disabled::after { opacity: .6; box-shadow: none; }
 .qc-sw:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .qc-sw, .qc-sw::after { transition: none; } }
 .qc-zone .qc-note { margin: 8px 2px 0; font-size: 12.5px; line-height: 1.5; }

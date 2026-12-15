@@ -112,10 +112,12 @@ const capture = async (p, nom) => { await p.evaluate(() => { const t = document.
   { const { ctx, p, err } = await page(b, { quand: "2026-12-20", session: CLEMENT }); const e = await jouer(p);
     ok(e.fouille && /La fouille de décembre/.test(e.fouille.t) && /🗝️ Fouiller/.test(e.fouille.t) && !e.fouille.cad && !/janvier/.test(e.fouille.t) && !e.petit, "20/12/2026 : la fouille de décembre ouverte, aucun cadenas, rien de 2027", sansHtml(e));
     ok(!err.length, "0 erreur JS (décembre)", err); await ctx.close(); }
-  /* 1 ter bis · 15/12/2026 (Théo) : trésor trouvé → la carte de la fouille disparaît de 🎮 Jouer */
+  /* 1 ter bis · 15/12/2026 (Théo) : trésor trouvé → la tuile dit « Effectuée » ; plus d'en-tête « La fouille du mois » */
   { const { ctx, p, err } = await page(b, { quand: "2026-12-20", session: CLEMENT, trouve: "abudhabi" }); const e = await jouer(p);
     const t = await p.evaluate(() => typeof TRESORS !== "undefined" && TRESORS ? { l: (TRESORS.l || []).length, tr: TRESORS.trouves } : null);
-    ok(!e.fouille && t && t.l === 1, "20/12/2026, trésor de décembre trouvé : plus de carte de la fouille dans 🎮 Jouer", { f: e.fouille, t });
+    ok(e.fouille && /La fouille de décembre/.test(e.fouille.t) && /Effectuée/.test(e.fouille.t) && !e.fouille.b.length && t && t.l === 1, "20/12/2026, trésor de décembre trouvé : la tuile reste et dit « ✅ Effectuée », sans bouton", { f: e.fouille, t });
+    ok(!/La fouille du mois/i.test(e.html), "l'en-tête « 🗝️ La fouille du mois » n'est plus affiché", null);
+    await p.evaluate(() => { const s = document.querySelector(".jxf-ouvert:not(.jxf-grand):not(.ph-jxf)"); if (s) s.scrollIntoView({ block: "center" }); }); await p.waitForTimeout(300); await p.screenshot({ path: path.join(DOSSIER, "fouille-effectuee.png") });
     ok(!err.length, "0 erreur JS (trésor trouvé)", err); await ctx.close(); }
   { const { ctx, p, err } = await page(b, { quand: "2028-01-05", session: CLEMENT, prochain: false }); const e = await jouer(p);
     ok(!e.fouille, "5/01/2028 : pas de fouille prévue, pas de carte", e.fouille); ok(!err.length, "0 erreur JS (2028)", err); await ctx.close(); }

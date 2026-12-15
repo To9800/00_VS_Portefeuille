@@ -169,15 +169,15 @@ function jxHtmlFouille(F, j) {
   let pro = null; try { pro = !simulation() && typeof TRESORS !== "undefined" && TRESORS ? TRESORS.prochain : null; } catch (e) { }
   const avenir = j < F.debut || !!(pro && Number(pro.saison) * 100 + Number(pro.mois) === F.mois), jd = F.debut % 100, nom = "La fouille " + jxDuMois(F.mois);
   const jours = "du " + jxJ(F.debut) + " au " + jxJ(F.fin);
-  const tete = jxTeteCarte("🗝️ La fouille du mois", esc(MOIS_L[F.mois % 100 - 1]) + " · la chasse au trésor, " + (jd > 1 ? "du " + jd + " au dernier jour du mois" : "tout le mois") + ", sur la piste de 🏁 Bourse › " + (F.mois < JX_FOUILLE.des && typeof standSeul === "function" && standSeul(SAISON.premiere) && typeof anneesPodium === "function" && anneesPodium().includes(SAISON.premiere) ? "🔥 Chauffe › Course" : "Course") + (F.mois >= JX_FOUILLE.des ? JX_PTS : ""));
-  if (avenir) return '<section class="jxf jxf-avenir" aria-label="' + esc(nom + " : ouvre le " + jxJ(F.debut, true)) + '">' + tete +
+  // 15/12/2026 (Théo) : l'en-tête « 🗝️ La fouille du mois » est retiré, la tuile dit déjà le nom et les dates
+  if (avenir) return '<section class="jxf jxf-avenir" aria-label="' + esc(nom + " : ouvre le " + jxJ(F.debut, true)) + '">' +
     '<div class="jxf-l"><span class="jxf-v" aria-hidden="true"><i>🗝️</i><span class="jxf-c">🔒 ouvre le ' + jd + '</span></span><span class="jxf-t"><b><span aria-hidden="true">🗝️</span> ' + esc(nom) + "</b><small>" + esc(jours) +
     '</small><small class="jxf-d">🔒 ouvre le ' + esc(jxJ(F.debut, true)) + ", 0 h · l'énigme arrive ce jour-là</small></span></div></section>";
   let det = "🗝️ Ouverte : l'énigme t'attend sur la piste";
   try { if (!simulation() && TRESORS && Array.isArray(TRESORS.l)) { const t = TRESORS.l.find(x => Number(x.saison) * 100 + Number(x.mois) === F.mois); if (t && (TRESORS.trouves || []).includes(t.circuit)) det = "✅ Trouvé ! Ton temps et ton rang sont sur la piste"; } } catch (e) { }
-  if (/^✅/.test(det) && !jxSimAdmin()) return "";   // 15/12/2026 (Théo) : trésor trouvé → la carte disparaît de 🎮 Jouer (le temps et le rang restent sur la piste)
-  return '<section class="jxf jxf-ouvert" aria-label="' + esc(nom) + '">' + tete + '<div class="jxf-l"><span class="jxf-i" aria-hidden="true">🗝️</span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) +
-    '</small><small class="jxf-d">' + det + '</small></span><button type="button" class="btn acc jxf-b" data-jxf-piste>🗝️ Fouiller</button></div></section>';
+  const fait = /^✅/.test(det); if (fait) det = "✅ Effectuée · ton temps et ton rang sont sur la piste";   // 15/12/2026 (Théo) : trésor trouvé → la tuile dit juste « effectuée », sans bouton
+  return '<section class="jxf jxf-ouvert" aria-label="' + esc(nom) + '">' + '<div class="jxf-l"><span class="jxf-i" aria-hidden="true">🗝️</span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) +
+    '</small><small class="jxf-d">' + det + '</small></span>' + (fait ? "" : '<button type="button" class="btn acc jxf-b" data-jxf-piste>🗝️ Fouiller</button>') + '</div></section>';
 }
 /** 🛠️ vue joueur simulée : le grand jeu du mois (sa vraie carte vient du serveur, qui n'est jamais appelé en simulation : une carte simple à sa place) */
 function jxHtmlGrandSim(mois) {

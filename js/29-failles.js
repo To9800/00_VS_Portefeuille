@@ -724,7 +724,7 @@ Object.assign(FA_DEFS, {
       if (G.enJeu) avBarreLimite(c, S.nv ? S.lim : S.reste, S.lim); } },
   compte: { base: "rennes", nom: "Compte les héros", ico: "🔢", unite: "manches", vies: true, manches: true, monde: 9, exemple: [2299587, 1799512, 1199468],   // 🔢 sans fin (Théo, 12/12/2026), même moteur que les rennes : 22 · 17 · 11 manches
     fmt: v => avRenFmt(v), court: v => avRenCourt(v), clas: v => avRenClas(v), hud: G => avRenHud(G),
-    regle: "Compte seulement les héros à cape (pas les intrus, ni les doubles sans cape), puis touche le bon nombre. 3 vies, sans fin.",
+    regle: "Compte les héros à cape (ni intrus, ni doubles sans cape), puis touche le bon nombre. 3 vies, sans fin.",   // une phrase de 110 signes au plus (le détail est dans l’aide)
     aide: "Une troupe traverse le marais à toute vitesse. Compte seulement les héros à cape : pas les intrus violets, ni les doubles sans cape. Puis touche le bon nombre. Chaque manche est plus dure, sans fin. 3 vies : une erreur en coûte une. À égalité de manches, le plus rapide à répondre passe devant.",
     dessin(G, c) { const S = G.s; faFond(G, c, "compte");
       if (S.ph === "defile") S.l.forEach((o, k) => { const x = -40 + (S.tm - o.d) * o.v; if (x > -40 && x < G.W + 40) { if (o.lutin) faIntrus(c, x, o.y, .62, k); else faCoureur(c, x, o.y, 1.05, FA_COUL_HEROS[k % 6], S.tm * 14 + k, o.sosie); } });

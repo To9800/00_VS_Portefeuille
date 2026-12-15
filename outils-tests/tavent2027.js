@@ -23,7 +23,7 @@ const { chromium } = require("playwright"), fs = require("fs"), path = require("
 const SECTIONS = process.env.SECTIONS ? process.env.SECTIONS.split(",").map(Number) : null, faire = n => !SECTIONS || SECTIONS.includes(n);
 const SEULS = process.env.JEUXR ? process.env.JEUXR.split(",") : null;   // JEUXR=portails : les robots d'un seul jeu
 const PORT = process.env.PORT || 9001, CAP = process.env.CAPTURES || "", PARTIES = +(process.env.PARTIES || 8);
-const FA_CHRONO = ["poing", "ecussons"], FA_FINIS = ["poing", "ecussons", "decollage", "compte", "suisfaille"];   // ces jeux finissent seuls (jamais forcés)
+const FA_CHRONO = ["poing", "ecussons"], FA_FINIS = ["poing", "ecussons", "decollage", "suisfaille"];   // ces jeux finissent seuls (jamais forcés) ; 🔢 compte n’y est plus depuis le 14/12/2026 : sans fin à 3 vies (le bon robot tient ~1 min), sa dernière vie est forcée comme les autres jeux à vies
 const JEUX = { decollage: 1, portails: 2, sbire: 3, mondes: 5, lessive: 6, marteau: 7, compte: 9, reacteurs: 10, surf: 11, fragments: 13, poing: 14, ecussons: 15, soucoupe: 17, gemme: 18, sequence: 19, toile: 21, suisfaille: 22, pluie: 23 };
 const ADRESSE = ["portails", "fragments", "toile", "sbire", "mondes", "lessive", "reacteurs", "surf", "soucoupe", "pluie"];   // l'humain parfait ne perd rien avant 45 s
 const NOMS = ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"];
@@ -257,7 +257,12 @@ const med = l => { const t = l.slice().sort((a, b) => a - b); return t[Math.floo
     if (fs.existsSync(fsrv)) { const ctx = {}; vm.createContext(ctx); vm.runInContext(fs.readFileSync(fsrv, "utf8") + "\nthis.J = VS_FA_JEUX;", ctx);
       const app = {}; vm.createContext(app); const a = fs.readFileSync("js/29-failles.js", "utf8");
       vm.runInContext(a.match(/const FA_JEUX_CASES = [^;]*;/)[0] + a.match(/const FA_BORNES = [^;]*;/)[0] + "this.C = FA_JEUX_CASES; this.B = FA_BORNES;", app);
-      const diff = Object.keys(Object.assign({}, ctx.J, app.C)).filter(k => !ctx.J[k] || !app.C[k] || ctx.J[k].jour !== app.C[k] || (ctx.J[k].min || 0) !== app.B[k][0] || ctx.J[k].max !== app.B[k][1]);
+      // V192 (12/12/2026, Théo : « plus de score minimum ») : le serveur n'a plus de « min » ; il arrondit à « dec » décimales puis refuse un score < 0, ou ≤ 0 pour un temps (« bas »).
+      // Son plus petit score accepté est donc 0, ou 10^-dec pour un temps (0,1 s ; 1 ms au décollage) : c'est ce que l'appli doit avoir comme borne basse.
+      const srvSrc = fs.readFileSync(fsrv, "utf8"), regleSrv = /s < 0 \|\| \(J\.bas && s <= 0\)/.test(srvSrc);
+      ok(regleSrv, "serveur (Failles.js) : la règle « plus de minimum, un temps > 0 » est bien celle comparée ici");
+      const minSrv = J => J.min !== undefined ? J.min : J.bas ? Math.pow(10, -(J.dec || 0)) : 0;
+      const diff = Object.keys(Object.assign({}, ctx.J, app.C)).filter(k => !ctx.J[k] || !app.C[k] || ctx.J[k].jour !== app.C[k] || minSrv(ctx.J[k]) !== app.B[k][0] || ctx.J[k].max !== app.B[k][1]);
       ok(!diff.length && Object.keys(app.C).length === 18, "appli et serveur d'accord : 18 jeux, mêmes cases, mêmes bornes", diff); }
     else console.log("(dépôt du serveur absent : comparaison sautée ; APP_SCRIPTS=…)"); }
 
@@ -310,8 +315,8 @@ const med = l => { const t = l.slice().sort((a, b) => a - b); return t[Math.floo
   if (faire(3)) for (const sombre of [false, true]) { const th = sombre ? "sombre" : "clair";
     const { ctx, p, err, req } = await page(b, { quand: "2026-12-08T21:00:00", session: { role: "admin", nom: "Théo" }, admin: true, sombre });
     await p.evaluate(() => { ouvrirReglages("regl-adm"); const d = document.getElementById("adm-apercus"); if (d) d.open = true; }); await p.waitForTimeout(300);
-    // 09/12/2026 : l'admin est rangé en sous-onglets ; la tuile vit dans « 🎄 Décembre » (ouvert comme le ferait Théo)
-    await p.evaluate(() => { try { admOnglet("decembre", true); } catch (e) { } const t = document.querySelector("#regl-adm [data-bafailles]"), d = t && t.closest("details"); if (d) d.open = true; if (t) t.scrollIntoView({ block: "center" }); }); await p.waitForTimeout(300);
+    // l'admin est rangé en sous-onglets ; depuis le rangement par calendrier, la tuile vit dans « 👁️ Aperçus › 🌀 Décembre 2027 » (ouvert comme le ferait Théo ; il n'y a plus d'onglet « Décembre »)
+    await p.evaluate(() => { try { admOnglet("apercus", true); } catch (e) { } const t = document.querySelector("#regl-adm [data-bafailles]"), d = t && t.closest("details"); if (d) d.open = true; if (t) t.scrollIntoView({ block: "center" }); }); await p.waitForTimeout(300);
     const tuile = await p.evaluate(() => { const t = document.querySelector("[data-bafailles]"); return t ? t.innerText.replace(/\s+/g, " ") : ""; });
     ok(/guerre des Failles/.test(tuile), th + " · Réglages › Admin › Aperçus : la tuile « La guerre des Failles »", tuile);
     await p.click("#regl-adm [data-bafailles]"); await p.waitForSelector(".fa-ov .fa-grille", { timeout: 10000 }); await p.waitForTimeout(400);

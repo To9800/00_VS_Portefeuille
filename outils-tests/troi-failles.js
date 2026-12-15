@@ -128,7 +128,7 @@ const attendreAnnonce = async p => { for (let i = 0; i < 30; i++) { if (await p.
   /* ---------- 2. un joueur ne voit rien : (a) verrou REFERMÉ par le test, le 26/12/2027 ; (b) 🗓️ verrou OUVERT à tous (le fichier tel quel, Théo 12/12/2026) mais AVANT LE 1/12/2027,
      même si le serveur envoyait déjà des gagnants (il ne le fait pas : pire cas) ; (c) le 1/12/2027 : la carte « Roi des Failles » des Légendes apparaît, sans gagnant ---------- */
   for (const [quand, roiFerme] of [["2027-12-26T10:00:00", true], ["2026-12-12T10:00:00", false], ["2027-01-01T10:00:00", false], ["2027-11-30T22:30:00", false]]) {
-    const o = { quand, roiFerme, session: { role: "perso", nom: "Kévin" }, jeux: { gagnants: GAGNANTS, finale: true }, ecurie: { Kévin: { equip: { pilote: "tete", accessoire: "fracturee", plaque: "roifailles27" } } } };
+    const o = { quand, roiFerme, session: { role: "perso", nom: "Kévin" }, jeux: { gagnants: GAGNANTS, finale: true }, ecurie: { Kévin: { equip: { pilote: "tete", accessoire: "fracturee", accMois: +(quand.slice(0, 4) + quand.slice(5, 7)), plaque: "roifailles27" } } } };   // accMois : choisie CE mois-ci (le serveur le note, V189), pour que seul le verrou du roi la refuse
     const { ctx, p, err } = await page(b, o); await p.waitForTimeout(3500);
     const e = await p.evaluate(() => ({ drapeau: FA_ROI_JOUEURS, ouvert: faRoiOuvert(), butin: faButinVisible(), roi: faRoiNom(), deb: debloques("Kévin").has("plaque.roifailles27"), acc: equipDe("Kévin").accessoire, ann: !!document.querySelector(".fa-roi-an"), tete: /acc-cf/.test(avatar("Kévin")), et: etoilesFailles("Kévin"),
       leg: /Roi des Failles|Couronne fracturée/i.test(htmlLegendes(false, D.personnes.map(x => x.nom), "Kévin", "jeux") + htmlLegendes(false, D.personnes.map(x => x.nom), "Kévin")), page: /Roi des Failles|couronne fracturée/i.test(document.body.innerText) }));
@@ -161,7 +161,7 @@ const attendreAnnonce = async p => { for (let i = 0; i < 30; i++) { if (await p.
     // b) le 25/12/2027 chez Kévin (le roi), Fléau battu, Invasion gagnée : l'annonce une seule fois, tout est net chez lui
     { const o = Object.assign({ quand: "2027-12-25T10:00:00", session: { role: "perso", nom: "Kévin" }, ouvertes: [2, 8], failles: { jour: 20271225, fige: true, finale: true }, evts: { invasion: { repousses: 12, palier: 12, atteint: true, fini: true, gagne: true }, double: { gagne: false }, gains: ["plaque.invasion27"] },
       jeux: { gagnants: GAGNANTS, finale: true }, faGains: { nom: "Kévin", l: ["plaque.invasion27"] },
-      ecurie: { Kévin: { equip: { pilote: "tete", accessoire: "fracturee" } }, Clément: { equip: { pilote: "tete", accessoire: "fracturee" } } } }, v);
+      ecurie: { Kévin: { equip: { pilote: "tete", accessoire: "fracturee", accMois: 202712 } }, Clément: { equip: { pilote: "tete", accessoire: "fracturee", accMois: 202712 } } } }, v);   // accMois 202712 : choisie en décembre 2027 (v23.9 : sans lui, un choix date de décembre 2026 et retombe sur l'accessoire du mois)
       const r = await page(b, o), { p } = r;
       await p.evaluate(() => { FA_ROI_JOUEURS = true; rendreVue(vueActive()); JXS.t = 0; JXS.charge = false; chargerJxs(); });   // verrou ouvert comme dès le démarrage ; la réponse « jeux » (chargée à l'ouverture) apporte le roi
       await attendreAnnonce(p);
@@ -245,7 +245,7 @@ const attendreAnnonce = async p => { for (let i = 0; i < 30; i++) { if (await p.
   /* ---------- 4. la couronne en grand et la vitrine du roi (captures 390 px, clair et sombre) ---------- */
   if (CAP) for (const sombre of [false, true]) { const th = sombre ? "sombre" : "clair";
     const r = await page(b, { quand: "2027-12-27T10:00:00", session: { role: "perso", nom: "Kévin" }, jeux: { gagnants: GAGNANTS, finale: true }, sombre,
-      ecurie: { Kévin: { equip: { pilote: "tete", accessoire: "fracturee", plaque: "roifailles27", livree: "roifailles" } } } }), { p } = r;
+      ecurie: { Kévin: { equip: { pilote: "tete", accessoire: "fracturee", accMois: 202712, plaque: "roifailles27", livree: "roifailles" } } } }), { p } = r;
     await p.evaluate(() => { localStorage.setItem("versus.faRoiAnn", "2027"); FA_ROI_JOUEURS = true; JXS.t = 0; JXS.charge = false; chargerJxs(); }); await p.waitForTimeout(1500);
     await p.evaluate(() => { const d = document.createElement("div"); d.id = "cap-grand"; d.style.cssText = "position:fixed;inset:0;z-index:99999;display:grid;place-items:center;gap:8px;background:var(--bg,#fff);padding:16px";
       d.innerHTML = '<div style="display:flex;gap:14px;align-items:center">' + avatar("Kévin").replace('class="av', 'style="width:150px;height:150px" class="av') + svgCouronneFracturee(90) + "</div>" + svgVoiture({ nom: "Kévin", e: Object.assign({}, equipDe("Kévin"), { trainee: "" }) }) +

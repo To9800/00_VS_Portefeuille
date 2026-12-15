@@ -4702,7 +4702,26 @@
         for (let k = 0; k < 3; k++) cylH(g, [.8 * s, .5 * s, sd * .06 * s], [.9 * s, (.47 + k * .04) * s, sd * (.2 + k * .02) * s], .004 * s + .02, 3, NOIRR, 0); });
       const Q = [[-.48, .28, 0], [-.8, .2, .12], [-1.1, .26, .3], [-1.32, .42, .38], [-1.46, .6, .3]].map(p => [p[0] * s, p[1] * s, p[2] * s]);
       for (let k = 0; k < Q.length - 1; k++) cylH(g, Q[k], Q[k + 1], (.05 - k * .009) * s, 5, ROSE, 0, (.05 - (k + 1) * .009) * s);
-      if (toque) { g.cylindre(.48 * s, .7 * s, 0, .13 * s, .2 * s, 10, BLANC, .15); g.boule(.48 * s, .98 * s, 0, .18 * s, BLANC, .15, .62, true); }
+      if (toque) toqueChef(g, .48 * s, .7 * s, 0, s);
+      return g; };
+    /** la toque du petit chef (comme la carte 2D, v23.58) : bandeau droit, grand bonnet bouffant en trois plis, s = taille du rat */
+    const toqueChef = (g, x, y, z, s) => { g.cylindre(x, y, z, .14 * s, .17 * s, 10, BLANC, .15, .15 * s);
+      g.boule(x, y + .3 * s, z, .22 * s, BLANC, .15, .7, true); [-1, 1].forEach(sd => g.boule(x - .01 * s, y + .26 * s, z + sd * .15 * s, .16 * s, BLANC, .12, .8)); };
+    /** le petit chef ASSIS à califourchon (comme la carte 2D, v23.58) : museau vers +x, s = hauteur du corps assis ; les pattes avant tiennent des rênes
+        (renvoie aussi la place des deux pattes avant, pour y attacher les mèches) ; la queue part derrière, contourne le côté +z et retombe devant, vers le bas */
+    const ratAssis = s => { const g = new Geo(), P = GRIS, C = v("#D3D8E2"), P2 = v("#7A869C"), BL = v("#FFFFFF");
+      g.boule(0, .55 * s, 0, .4 * s, P, 0, 1.25, true); g.boule(.17 * s, .55 * s, 0, .29 * s, C, 0, 1.2);   // le corps en poire, le ventre clair
+      [-1, 1].forEach(sd => { g.boule(.08 * s, .2 * s, sd * .3 * s, .22 * s, P2, 0, .85); g.boule(.2 * s, -.08 * s, sd * .44 * s, .1 * s, ROSE, 0, .55);   // les cuisses, les pieds roses qui pendent
+        cylH(g, [.12 * s, .1 * s, sd * .36 * s], [.2 * s, -.06 * s, sd * .44 * s], .07 * s, 5, P2);
+        cylH(g, [.12 * s, .82 * s, sd * .3 * s], [.4 * s, .55 * s, sd * .36 * s], .075 * s, 5, P); g.boule(.42 * s, .54 * s, sd * .36 * s, .08 * s, ROSE, 0, .8);   // les bras, les pattes qui tiennent les rênes
+        disque(g, [.02 * s, 1.43 * s, sd * .25 * s], [.75, .25, sd * .6], .19 * s, 9, P, 0); disque(g, [.035 * s, 1.43 * s, sd * .255 * s], [.75, .25, sd * .6], .12 * s, 9, ROSE, .12);   // les grandes oreilles
+        g.boule(.29 * s, 1.24 * s, sd * .11 * s, .085 * s, BL, .35, 1.15); g.boule(.36 * s, 1.24 * s, sd * .105 * s, .042 * s, NOIRR, 0);   // les grands yeux
+        for (let k = 0; k < 2; k++) cylH(g, [.55 * s, 1.08 * s, sd * .04 * s], [.68 * s, (1.06 + k * .05) * s, sd * (.17 + k * .03) * s], .006 * s, 3, NOIRR, 0); });
+      g.boule(.08 * s, 1.16 * s, 0, .29 * s, P, 0, .95, true); cylH(g, [.28 * s, 1.12 * s, 0], [.6 * s, 1.06 * s, 0], .15 * s, 7, P, 0, .05 * s); g.boule(.62 * s, 1.06 * s, 0, .055 * s, ROSE, .25);   // la tête, le museau, la truffe rose
+      g.boule(.24 * s, 1.02 * s, 0, .06 * s, v("#F07A92"), .1, .6);   // le sourire (joue rose)
+      const Q = [[-.32, .14, 0], [-.48, .1, .3], [-.3, -.1, .6], [.2, -.4, .62], [.55, -.9, .55], [.66, -1.4, .5]].map(p => [p[0] * s, p[1] * s, p[2] * s]);
+      for (let k = 0; k < Q.length - 1; k++) cylH(g, Q[k], Q[k + 1], (.065 - k * .008) * s, 5, ROSE, 0, (.065 - (k + 1) * .008) * s);   // la longue queue rose
+      toqueChef(g, .06 * s, 1.36 * s, 0, s * 1.5);
       return g; };
     /** une chaise de bistrot (assise h) */
     const chaise = (g, x, z, cap, h) => { const c = Math.cos(cap), s = Math.sin(cap), L = (a, b) => [x + a * c + b * s, z - a * s + b * c];
@@ -4802,12 +4821,15 @@
       cylH(g, [6, 24.6, 0], [8, 20, 6], 1.5, 6, VESTE); cylH(g, [8, 20, 6], [6, 20.4, 13], 1.3, 6, VESTE); g.boule(6, 20.4, 14, 1.3, PEAU);
       cylH(g, [6, 21, 14], [4, 13, 22], .35, 5, INOX); g.boule(4, 12.6, 22.4, 1.6, INOX, .1, .6);
       g.cylindre(0, 26, 0, 1.6, 2, 8, PEAU); g.boule(0, 30, 0, 3.6, PEAU, 0, 1.05, true);
-      // les cheveux roux en bataille (de dos), les oreilles
-      [[0, 31.6, -1.2, 3.6], [-1.8, 32.6, .2, 2.4], [1.8, 32.6, -.2, 2.4], [0, 33.2, 1.4, 2], [-2.4, 30.4, -1.8, 2.2], [2.4, 30.4, -1.8, 2.2], [0, 29.4, -2.6, 2.4]].forEach(([x, y, z, R], k) => g.boule(x, y, z, R, k % 3 ? ROUX : ROUX2, 0, .9, true));
-      [[-3.2, 34, -.4, -4.6, 35.4, -1], [3.4, 33.6, 0, 5, 34.8, -.6], [0, 34.4, -2, -.6, 36.4, -3]].forEach(([a, b, c, d, e, f]) => cylH(g, [a, b, c], [d, e, f], .7, 4, ROUX2, 0, .1));
-      [-1, 1].forEach(sd => g.boule(sd * 3.6, 30, .4, .8, PEAU));
-      // le petit chef sur la tête, qui tire une mèche
-      g.poser(rat(4.2, true), -.6, 34.2, -.6, -PI / 2 + .3, 1);
+      // la chevelure rousse bien peignée (comme la carte 2D, v23.58) : une calotte lisse, quelques mèches nettes de la couronne à la nuque, les oreilles
+      { const HC = [0, 30.6, -.5], HR = 3.95, sur = (th, ph, k) => [HC[0] + Math.sin(th) * Math.cos(ph) * HR * k, HC[1] + Math.cos(th) * HR * .97 * k, HC[2] + Math.sin(th) * Math.sin(ph) * HR * k];
+        g.boule(HC[0], HC[1], HC[2], HR, ROUX, 0, .97, true);
+        [[-2.05, v("#5A2210")], [-1.8, v("#6A2A14")], [-1.35, v("#5A2210")], [-1.05, ROUX2], [-.8, v("#6A2A14")]].forEach(([ph, c], k) => { const P = [.25, .9, 1.55, 2.05].map(th => sur(th, ph, 1.02));
+          for (let q = 0; q < P.length - 1; q++) cylH(g, P[q], P[q + 1], k === 3 ? .3 : .2, 4, c, k === 3 ? .12 : 0); }); }
+      [-1, 1].forEach(sd => g.boule(sd * 3.9, 29.8, .8, .8, PEAU));
+      // le petit chef, assis à califourchon sur le sommet du crâne, tourné vers l'arrière (vers nous, comme sur la carte), les deux mèches tenues comme des rênes
+      { const S = 6, Y = 33.9; g.poser(ratAssis(S), 0, Y, -.2, PI / 2, 1);
+        [-1, 1].forEach(sd => { const pa = [sd * .36 * S, Y + .54 * S, -.2 - .42 * S], h0 = [sd * 2.3, 32.6, -3.1]; cylH(g, h0, [(h0[0] + pa[0]) / 2 + sd * .5, (h0[1] + pa[1]) / 2, (h0[2] + pa[2]) / 2 - .4], .55, 4, ROUX, 0, .4); cylH(g, [(h0[0] + pa[0]) / 2 + sd * .5, (h0[1] + pa[1]) / 2, (h0[2] + pa[2]) / 2 - .4], pa, .4, 4, sd < 0 ? ROUX : ROUX2, 0, .25); }); }
       const cap = vers(ax, az, PIANO[0] + 4, PIANO[1]); poser(g, ax, az, 26, cap, 0, K);
       // le bras gauche levé, tiré par la mèche : il monte et redescend (marionnette)
       const bg = new Geo(); cylH(bg, [0, 0, 0], [-5, -.5, 2], 1.5, 6, VESTE); cylH(bg, [-5, -.5, 2], [-8.6, 4, 3], 1.3, 6, VESTE); bg.boule(-9, 4.6, 3, 1.3, PEAU);
@@ -6310,17 +6332,73 @@
       semis(0, 16, () => 2 + r() * 6, 2500, (x, z, R) => { const g = new Geo(), y = r() < .45 ? R + 6 + r() * 14 : R * .4; g.boule(0, y, 0, R, mel(v("#4A3E5A"), v("#6A5A7A"), r()), 0, .75); g.boule(R * .5, y + R * .3, R * .4, R * .35, v("#2E2638"), 0, .5); sol.poser(g, x, 0, z, r() * TAU, 1); });
       { const ra = alea(77); let q = 0; for (let e = 0; e < 400 && q < 7; e++) { const x = X0 + ra() * (X1 - X0), z = Z0 + ra() * (Z1 - Z0), Rn = 30 + ra() * 40; if (secteurDe(x, z, 4) !== 0 || T.dist(x, z) < DEMI + 12 + Rn || Math.hypot(x - CX, z - CZ) < 90 + Rn) continue; q++;
         const c = v(["#C04AB8", "#2AA8C8", "#6A4AE8"][q % 3]), fond = v(SOLS[0]); [[1, .22, .03, .2], [.72, .3, .035, .32], [.46, .4, .04, .45], [.22, .55, .045, .6]].forEach(([k, em, y, t]) => { for (let j = 0; j < 16; j++) { const a0 = j / 16 * TAU, a1 = (j + 1) / 16 * TAU, w0 = Rn * k * (1 + .12 * Math.sin(j * 1.7 + q)), w1 = Rn * k * (1 + .12 * Math.sin((j + 1) * 1.7 + q)); so.tri([x, y, z], [x + Math.cos(a1) * w1 * 1.4, y, z + Math.sin(a1) * w1 * .8], [x + Math.cos(a0) * w0 * 1.4, y, z + Math.sin(a0) * w0 * .8], mel(fond, c, t), em, [0, 1, 0]); } }); } }
-      const KT = 2.3, [tx, tz] = pres(m(72), m(176), 52); prendre(tx, tz, 52); const g = new Geo(), roc = v("#6A5A82"), peau = v("#A06AC0"), bleu = v("#3A4A9A"), or = v("#F2C94B");
-      g.boule(0, 3, 0, 22, roc, 0, .32); g.boule(-8, 8, 6, 7, mel(roc, [0, 0, 0], .2), 0, .6); g.boule(10, 7.4, -6, 5, mel(roc, [1, 1, 1], .1), 0, .6);
-      const b = 10; g.boite(0, b, -2, 9, 4, 8, bleu); [-2.6, 2.6].forEach(dx => { g.boite(dx, b, 6, 3.4, 3.4, 9, bleu); g.boite(dx, b - 7.5, 9.6, 3, 8, 3.2, bleu); g.boite(dx, b - 8, 10.6, 3.6, 1.6, 4.4, or); });
-      g.boite(0, b + 4, -2, 9.6, 10, 6, bleu); g.boite(0, b + 9, -2, 10.4, 5, 6.4, or); g.boule(-5.8, b + 13.2, -2, 2.6, or); g.boule(5.8, b + 13.2, -2, 2.6, or);
-      g.boule(0, b + 17.2, -2, 2.8, peau, 0, 1.15); g.cylindre(0, b + 17.4, -2, 3.2, 3, 8, or, 0, 2.6); [-1, 1].forEach(sd => branche(g, [sd * 2.8, b + 18.8, -2], [sd * 4.6, b + 22.8, -2.6], .7, .2, or));
-      branche(g, [-5.6, b + 12.6, -2], [-6.6, b + 6, 2.2], 1.4, 1.2, peau); g.boule(-6.6, b + 5.6, 2.6, 1.5, peau);
-      branche(g, [5.6, b + 12.6, -2], [8.4, b + 19, -.6], 1.4, 1.2, peau); branche(g, [8.4, b + 19, -.6], [9.4, b + 25.4, .2], 1.3, 1.6, or);
-      g.boite(9.6, b + 25.4, .3, 4, 4.6, 2.6, or); [["#3A8CFF", -1.4, 4.8], ["#FFD23A", -.4, 5], ["#FF3A3A", .6, 5], ["#A04CFF", 1.6, 4.8], ["#3AE07A", 2.1, 1.6], ["#FF8A2A", .2, 2.4]].forEach(([c, dx, dy], q) => g.boule(9.6 + dx, b + 25.4 + dy, 1.7, q === 5 ? .9 : .55, v(c), 1));
-      sol.poser(g, tx, 0, tz, 2.4, KT); const ca = Math.cos(2.4), sa = Math.sin(2.4), gl = [tx + (9.6 * ca + .3 * sa) * KT, tz + (-9.6 * sa + .3 * ca) * KT]; lum.push([gl[0], (b + 30) * KT, gl[1], 1, .8, .5, 34]);
-      const [ux, uz] = pres(m(430), m(156), 8); prendre(ux, uz, 8); const cube = new Geo(); cube.boite(0, -3, 0, 6, 6, 6, v("#3A8CFF"), .85); cube.ov().boite(0, -3.3, 0, 6.5, .5, 6.5, v("#DFF4FF"), 1); cube.ov().boite(0, 2.8, 0, 6.5, .5, 6.5, v("#DFF4FF"), 1);
-      rotors.push({ g: cube, x: ux, y: 17, z: uz, cap: .6, v: .5 }); lum.push([ux, 17, uz, .4, .7, 1, 26]); { const p = new Geo(); p.cylindre(0, 0, 0, 3, 1.2, 8, v("#2A2438")); p.boule(0, 1.2, 0, 1.4, v("#3A8CFF"), .6, .4); sol.poser(p, ux, 0, uz, 0, 1); }
+      // (v23.62) le titan assis a laissé la place au Gant de l'infini dressé sur son socle (comme la carte 2D) ; sur son astéroïde, à gauche, flotte maintenant le cube bleu.
+      // Les deux tirages de places d'avant sont gardés (même ordre) : le reste du décor ne bouge pas d'un pouce.
+      const [tx, tz] = pres(m(72), m(176), 52); prendre(tx, tz, 52); const roc = v("#6A5A82");
+      { const g = new Geo(); g.boule(0, 3, 0, 22, roc, 0, .32); g.boule(-8, 8, 6, 7, mel(roc, [0, 0, 0], .2), 0, .6); g.boule(10, 7.4, -6, 5, mel(roc, [1, 1, 1], .1), 0, .6);
+        g.cylindre(0, 9.6, 0, 4, 1.6, 8, v("#2A2438")); g.boule(0, 11.2, 0, 1.8, v("#3A8CFF"), .6, .4); sol.poser(g, tx, 0, tz, 2.4, 2.3); }
+      const cube = new Geo(); cube.boite(0, -5, 0, 10, 10, 10, v("#3A8CFF"), .85); cube.ov().boite(0, -5.4, 0, 10.8, .8, 10.8, v("#DFF4FF"), 1); cube.ov().boite(0, 4.6, 0, 10.8, .8, 10.8, v("#DFF4FF"), 1);
+      rotors.push({ g: cube, x: tx, y: 42, z: tz, cap: .6, v: .5 }); lum.push([tx, 42, tz, .4, .7, 1, 34]);
+      pres(m(430), m(156), 8);   // (l'ancienne place du cube : tirage gardé)
+      /* LE 🧤 GANT DE L'INFINI, comme sur la carte 2D (v23.58) et comme l'objet qu'on gagne : un gant de cristal cosmique (facettes violettes) serti d'or,
+         six pierres taillées (cinq sur les doigts, la violette au cœur d'une rosace d'or), dressé sur son socle d'or à deux gradins, lui-même posé sur un astéroïde ;
+         à sa place de la carte (dans la boucle, entre Nouvelle-York et la citadelle), tourné vers la piste. Tout est cuit une fois avec le sol ; seuls ses éclats d'or tournent. */
+      { const rg = alea(3951), RG = 30; let gx = m(395), gz = m(190);
+        for (let e = 0; e < 1200; e++) { const a = rg() * TAU, d = e * .3, px = m(395) + Math.cos(a) * d, pz = m(190) + Math.sin(a) * d; if (ok(px, pz, RG)) { gx = px; gz = pz; break; } }
+        prendre(gx, gz, RG);
+        const G = new Geo(), o = G.ov(), XH = v("#A493FF"), XD = v("#110A36"), OR = v("#E2AE3A"), ORC = v("#FFF3BE"), ORS = v("#7A4C0B"), ROC = v("#4A3E5A"), MAUVE = v("#3A2E52"), BL = v("#FFFFFF");
+        const PC = ["#9B5CFF", "#3D8BFF", "#FF3B4E", "#FFD23D", "#2FD16A", "#FF8A2B"].map(v), cri = l => mel(XD, XH, clamp(l, 0, 1) * .74);
+        const q = .6, qg = q * .46, Y0 = 30.2, P2 = (x, y, z) => [(x - 100) * qg, Y0 + (252 - y) * qg, z];   // les coordonnées de la carte 2D → le gant en 3D
+        /** tronc de cône elliptique (n faces), de y0 à y1 */
+        const tronc = (y0, y1, ax0, az0, ax1, az1, n, couleur, em) => { for (let k = 0; k < n; k++) { const a0 = k / n * TAU, a1 = (k + 1) / n * TAU, am = (a0 + a1) / 2;
+          G.quad([Math.cos(a0) * ax0, y0, Math.sin(a0) * az0], [Math.cos(a1) * ax0, y0, Math.sin(a1) * az0], [Math.cos(a1) * ax1, y1, Math.sin(a1) * az1], [Math.cos(a0) * ax1, y1, Math.sin(a0) * az1], couleur(k, am), em || 0, [Math.cos(am), 0, Math.sin(am)]);
+          G.tri([0, y1, 0], [Math.cos(a0) * ax1, y1, Math.sin(a0) * az1], [Math.cos(a1) * ax1, y1, Math.sin(a1) * az1], couleur(k, am), em || 0, [0, 1, 0]); } };
+        /** pierre taillée (octaèdre) posée sur la face avant, avec sa griffe d'or */
+        const pierre = (c, rr, col) => { const [x, y, z] = c, H = rr * 1.35, Pp = [[x, y + H, z + .3], [x + rr, y, z + .3], [x, y - H, z + .3], [x - rr, y, z + .3]], F = [x, y, z + rr * .9];
+          [[x, y + H * 1.28, z], [x + rr * 1.3, y, z], [x, y - H * 1.28, z], [x - rr * 1.3, y, z]].forEach((p, k, A) => G.tri(p, A[(k + 1) % 4], [x, y, z + rr * .5], OR, .25, [0, 0, 1]));
+          Pp.forEach((p, k) => G.tri(p, Pp[(k + 1) % 4], F, mel(col, k === 0 ? BL : k === 3 ? BL : [0, 0, 0], k === 0 ? .35 : k === 3 ? .55 : k === 1 ? .1 : .4), 1, [0, 0, 1])); };
+        // l'astéroïde (cratères), le socle à deux gradins (le bas mauve cerclé d'or, le haut tout en or), la gemme violette du socle
+        G.boule(0, 2, 0, 35, ROC, 0, .4, true); G.boule(-24, 4, 14, 9, mel(ROC, [0, 0, 0], .25), 0, .6); G.boule(22, 3, -16, 7, mel(ROC, [1, 1, 1], .08), 0, .6);
+        [[-18, 9], [14, 13], [-6, -20], [24, 2]].forEach(([x, z], k) => G.boule(x, 14.4 - Math.hypot(x, z) * .12, z, 3 + k % 2, v("#2E2638"), 0, .3));
+        tronc(15, 23.6, 21, 15, 18.4, 13, 4, (k, am) => mel(MAUVE, [1, 1, 1], Math.max(0, Math.sin(am)) * .12)); tronc(14.6, 16.2, 22.4, 16.2, 22.4, 16.2, 4, () => OR, .2);
+        tronc(23.6, 30.2, 15.6, 11, 13.8, 9.6, 4, (k, am) => mel(OR, ORC, Math.max(0, Math.sin(am)) * .35), .12);
+        G.ov().quad([-13.8, 26.6, 10.6], [13.8, 26.6, 10.6], [13.8, 27.1, 10.6], [-13.8, 27.1, 10.6], ORS, 0, [0, 0, 1]);
+        pierre([0, 19.6, 14.2], 1.8, PC[0]);
+        // la manchette : cristal à facettes, rebords d'or, gemme d'or au cœur noir
+        tronc(Y0, Y0 + 54 * qg, 56 * qg, 9.6, 40 * qg, 7.4, 8, k => cri(.9 - Math.abs((k + 6) % 8 - 4) * .16 + (k % 2) * .08));
+        tronc(Y0, Y0 + 2.6, 60 * qg, 10.6, 60 * qg, 10.6, 10, () => OR, .15); tronc(Y0 + 55 * qg, Y0 + 66 * qg, 46 * qg, 8.4, 46 * qg, 8.4, 10, (k, am) => mel(OR, ORC, Math.max(0, Math.sin(am)) * .4), .15);
+        { const c = P2(100, 218, 8.3); G.tri([c[0], c[1] + 3.9, c[2]], [c[0] + 2.5, c[1], c[2]], [c[0], c[1], c[2] + 1.2], OR, .3, [0, 0, 1]); G.tri([c[0] + 2.5, c[1], c[2]], [c[0], c[1] - 3.9, c[2]], [c[0], c[1], c[2] + 1.2], ORS, .2, [0, 0, 1]);
+          G.tri([c[0], c[1] - 3.9, c[2]], [c[0] - 2.5, c[1], c[2]], [c[0], c[1], c[2] + 1.2], OR, .2, [0, 0, 1]); G.tri([c[0] - 2.5, c[1], c[2]], [c[0], c[1] + 3.9, c[2]], [c[0], c[1], c[2] + 1.2], ORC, .3, [0, 0, 1]); }
+        // la main : le contour de la carte, en cristal bombé à deux couronnes de facettes (devant et derrière), le chant
+        const BORD = [[46, 112], [56, 98], [78, 95], [100, 93], [122, 93], [144, 96], [155, 108], [152, 140], [149, 172], [136, 196], [100, 200], [64, 196], [52, 172], [48, 140]], O2 = [100, 150], ZB = 3.6, ZA = 7.2, ZO = 9.4;
+        const lum2 = (a, b) => .5 + .5 * Math.cos(Math.atan2(b[1] - a[1], b[0] - a[0]) - PI / 2 + 2.4);
+        [1, -1].forEach(sd => { const pb = BORD.map(p => P2(p[0], p[1], sd * ZB)), pa = BORD.map(p => P2(O2[0] + (p[0] - O2[0]) * .55, O2[1] + (p[1] - O2[1]) * .55, sd * ZA)), pO = P2(O2[0], O2[1], sd * ZO);
+          BORD.forEach((p, i) => { const j = (i + 1) % BORD.length, l = lum2(BORD[i], BORD[j]); G.quad(pb[i], pb[j], pa[j], pa[i], cri(sd > 0 ? l * .9 + .05 : l * .4), 0, [0, 0, sd]); G.tri(pa[i], pa[j], pO, cri(sd > 0 ? (1 - l) * .7 + .15 : .25), 0, [0, 0, sd]);
+            if (sd > 0) { const qb = P2(p[0], p[1], -ZB), qj = P2(BORD[j][0], BORD[j][1], -ZB), m = [(pb[i][0] + pb[j][0]) / 2, (pb[i][1] + pb[j][1]) / 2]; G.quad(pb[i], pb[j], qj, qb, cri(.35 + l * .3), 0, [m[0], m[1] - P2(0, 150, 0)[1], 0]); } }); });
+        // les étoiles dans le cristal (sur les facettes de devant, en surcouche)
+        { const ra = alea(424242); for (let k = 0; k < 18; k++) { const i = Math.floor(ra() * BORD.length), j = (i + 1) % BORD.length, u = ra(), w = ra() * (1 - u), A = BORD[i], B = BORD[j];
+            const x = A[0] + (B[0] - A[0]) * w, y = A[1] + (B[1] - A[1]) * w, px = O2[0] + (x - O2[0]) * (.25 + u * .7), py = O2[1] + (y - O2[1]) * (.25 + u * .7), rr = Math.hypot(px - O2[0], py - O2[1]) / Math.hypot(x - O2[0], y - O2[1]);
+            const z = rr < .55 ? ZO + (ZA - ZO) * rr / .55 : ZA + (ZB - ZA) * (rr - .55) / .45, c = P2(px, py, z + .12), t = .32 + ra() * .3;
+            o.quad([c[0] - t, c[1], c[2]], [c[0], c[1] - t, c[2]], [c[0] + t, c[1], c[2]], [c[0], c[1] + t, c[2]], BL, 1, [0, 0, 1]); } }
+        // les doigts (quatre + le pouce) : deux tronçons de cristal à facettes, deux bagues d'or, la pierre de chaque doigt
+        [{ x: 65, y: 104, a: -8, L: 80, w: 22, p: 1 }, { x: 90.5, y: 99, a: -2, L: 92, w: 23, p: 2 }, { x: 116, y: 100, a: 4.5, L: 84, w: 22, p: 3 }, { x: 140, y: 108, a: 12, L: 64, w: 19, p: 4 }, { x: 60, y: 166, a: -56, L: 66, w: 24, p: 5 }].forEach(d => {
+          const A = d.a * PI / 180, h = d.w / 2, th = 3.4, F = (fx, fy, z) => P2(d.x + fx * Math.cos(A) - fy * Math.sin(A), d.y + fx * Math.sin(A) + fy * Math.cos(A), z);
+          const tron = (y0, y1, k0, k1, z0, z1, cols, em) => G.bloc([F(-h * k0, y0, -z0), F(h * k0, y0, -z0), F(h * k0, y0, z0), F(-h * k0, y0, z0), F(-h * k1, y1, -z1), F(h * k1, y1, -z1), F(h * k1, y1, z1), F(-h * k1, y1, z1)], cols[0], em || 0, { 1: cols[1], 2: cols[2], 3: cols[3], 4: cols[4], 5: cols[5] });
+          const CR = [cri(.5), cri(.95), cri(.2), cri(.55), cri(.85), cri(.35)];
+          tron(10, -d.L * .7, 1, .9, th, th * .9, CR); tron(-d.L * .7, -d.L, .9, .45, th * .9, th * .5, CR);
+          [-.36, -.62].forEach(t => tron(d.L * t + 2.2, d.L * t - 2.2, 1.08 - (t + .36) * -.2, 1.06 - (t + .36) * -.2, th * 1.12, th * 1.1, [OR, ORC, ORS, OR, ORC, OR], .15));
+          const yl = d.p === 5 ? -d.L * .34 : -d.L * .14; pierre(F(0, yl, th * 1.05), 2.05, PC[d.p]); });
+        // la rosace d'or au cœur, et la pierre violette
+        { const c = P2(O2[0], O2[1], ZO + .2); for (let i = 0; i < 8; i++) { const a = i * PI / 4, b = a + PI / 8, b2 = a - PI / 8;
+            G.tri([c[0] + Math.cos(a) * 25 * qg, c[1] - Math.sin(a) * 25 * qg, c[2] - 1.1], [c[0] + Math.cos(b) * 12 * qg, c[1] - Math.sin(b) * 12 * qg, c[2] - .3], [c[0] + Math.cos(b2) * 12 * qg, c[1] - Math.sin(b2) * 12 * qg, c[2] - .3], i % 2 ? OR : ORC, .3, [0, 0, 1]); }
+          for (let k = 0; k < 10; k++) { const a0 = k / 10 * TAU, a1 = (k + 1) / 10 * TAU, R = 14 * qg; G.tri([c[0], c[1], c[2] - .2], [c[0] + Math.cos(a0) * R, c[1] + Math.sin(a0) * R, c[2] - .6], [c[0] + Math.cos(a1) * R, c[1] + Math.sin(a1) * R, c[2] - .6], k % 2 ? OR : ORC, .25, [0, 0, 1]); } pierre([c[0], c[1], c[2] + .2], 2.7, PC[0]); }
+        const capG = .75;   // tourné vers le sud-est : face à la caméra de la Visite et de l'hélico
+        sol.poser(G, gx, 0, gz, capG, 1);
+        lum.push([gx + Math.sin(capG) * 16, 66, gz + Math.cos(capG) * 16, .8, .6, 1, 46]); lum.push([gx, 30, gz, 1, .8, .4, 30]);
+        // les éclats d'or qui tournent doucement autour du gant (une seule pièce mobile)
+        { const E = new Geo(); [[-24, 86, 4, 3.2], [26, 76, -4, 4], [27, 44, 6, 2.6], [-27, 50, -6, 2.4], [12, 104, 0, 2.2]].forEach(([x, y, z, R]) => [[1, 0], [0, 1]].forEach(([u, w]) => {
+            const P = (a, b) => [x + u * a, y + b, z + w * a], k = R * .16; E.quad(P(0, R), P(k, k), P(R, 0), P(0, 0), ORC, 1, [w, 0, u]); E.quad(P(R, 0), P(k, -k), P(0, -R), P(0, 0), ORC, 1, [w, 0, u]); E.quad(P(0, -R), P(-k, -k), P(-R, 0), P(0, 0), ORC, 1, [w, 0, u]); E.quad(P(-R, 0), P(-k, k), P(0, R), P(0, 0), ORC, 1, [w, 0, u]); }));
+          rotors.push({ g: E, x: gx, y: 0, z: gz, cap: 0, v: .22 }); } }
     }
 
     // 6. Asgard (en haut à droite) : l'île d'or qui flotte, ses cascades, le pont arc-en-ciel jusqu'à l'observatoire, le marteau planté dans la roche

@@ -118,6 +118,9 @@ async function moisCourse(b, m, sombre) {
   for (let i = 0; i < 6; i++) {
     const l = await deLoin(p, i); ok(!l.vu && !(l.op > 0), tag + " · balise n°" + (i + 1) + " invisible de loin", l);
     const v = await voir(p, i); ok(v.vu && v.num && v.pe === "auto" && v.dans && v.n === String(i + 1), tag + " · balise n°" + (i + 1) + " trouvée par le robot : visible de près, numérotée, touchable", v);
+    if (i === 1) { const jf = await p.evaluate(() => { const dans = e => { if (!e || !e.getClientRects().length || getComputedStyle(e).visibility === "hidden") return false; const r = e.getBoundingClientRect(); return r.width >= 44 && r.height >= 44 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2).closest(".p3-joy"); };
+      return { ordi: document.documentElement.classList.contains("ordi"), joy: dans(document.querySelector(".p3-joy")), fleches: [...document.querySelectorAll(".p3-incl button")].map(dans) }; });   // 🕹️ 15/12 (Théo) : les flèches ▲▼ aussi dans la course de 2027
+      if (jf.ordi) ok(!jf.joy, tag + " · 🕹️ ordinateur (souris) : pas de joystick, rien ne change", jf); else ok(jf.joy && jf.fleches.length === 2 && jf.fleches.every(Boolean), tag + " · 🕹️ de près : le joystick et les deux flèches ▲▼ sont là, dans l'écran, touchables (44 px)", jf); }
     if (i === 1) await cap(p, nom + "-4-balise");
     const k = await touche(p, i); if (i < 5) ok(k === i + 1, tag + " · balise n°" + (i + 1) + " validée", k);
   }

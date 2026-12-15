@@ -606,8 +606,21 @@ function numeroParDefaut(nom) { const i = D.personnes.findIndex(p => p.nom === n
 /** 🥇 v23.75 (Théo, 15/12/2026 : « mets la plaque dorée automatiquement, que si elles sont dorées ») : parmi les plaques gagnées, la plus belle en OR
  *  (métal « or » de la plaque émaillée : niveau le plus haut, puis la plus récente dans la liste) ; jamais un objet secret ; rien si aucune n'est dorée */
 function plaqueEstOr(id) { try { const k = idPlaqueEmail(id); return !!(k && typeof PE_DEF !== "undefined" && PE_DEF[k] && PE_DEF[k].metal === "or"); } catch (e) { return false; } }
-function plaqueOrAuto(ouverts) {
-  try { const ids = Object.keys(ITEMS.plaque).filter(id => id !== BASE_ECURIE.plaque && ouverts.has("plaque." + id) && plaqueEstOr(id) && !(typeof objetMystere === "function" && objetMystere("plaque", id)));
+/* 🏁🎮 v23.76 (Théo, 15/12/2026 : « oui sépare les plaques Bourse et Jeux ») · DEUX PLAQUES par pilote :
+   la 🏁 plaque Bourse = l'emplacement « plaque » (gardé tel quel : serveur, anciennes applis), affichée au Classement et à la course de la Bourse,
+   au podium, sur l'aileron de la F1 et sur la fiche ; la 🎮 plaque Jeux = le champ « plaquej » de l'écurie (serveur : même contrôle que « plaque »),
+   affichée dans les classements des jeux (plaqueJeuxDe) et sur la fiche. Chacune se choisit parmi les plaques de SA famille (familleItem) ;
+   « Aucune » dans les deux. Migration douce : une plaque des jeux encore rangée dans « plaque » s'affiche comme plaque Jeux (rien n'est réécrit
+   au serveur ; elle passe dans « plaquej » au prochain enregistrement). Sans choix, la plus belle plaque DORÉE de la famille se met toute seule. */
+/** 🚫 la valeur enregistrée pour « Ne rien afficher » (plaque ou plaquej) : pas un objet, jamais de plaque dorée mise toute seule */
+const PLAQUE_MASQUEE = "masquee";
+function plaqueEstJeux(id) { return !!id && id !== BASE_ECURIE.plaque && !!ITEMS.plaque[id] && familleItem("plaque", id) === "jeux"; }
+/** le champ de l'écurie où va une plaque : « plaquej » (🎮 Jeux) ou « plaque » (🏁 Bourse) */
+function champPlaque(id) { return plaqueEstJeux(id) ? "plaquej" : "plaque"; }
+/** la catégorie (de l'Écurie) d'une clé « emplacement.objet » : les plaques des jeux vont dans « plaquej » */
+function catDeCle(k) { const [s, id] = String(k).split("."); return s === "plaque" && plaqueEstJeux(id) ? "plaquej" : s; }
+function plaqueOrAuto(ouverts, fam) {
+  try { const jeux = fam === "jeux", ids = Object.keys(ITEMS.plaque).filter(id => id !== BASE_ECURIE.plaque && ouverts.has("plaque." + id) && plaqueEstOr(id) && plaqueEstJeux(id) === jeux && !(typeof objetMystere === "function" && objetMystere("plaque", id)));
     if (!ids.length) return ""; const n = id => PE_DEF[idPlaqueEmail(id)].n || 0;
     return ids.reduce((a, b) => n(b) >= n(a) ? b : a); } catch (e) { return ""; }
 }
@@ -615,7 +628,17 @@ function plaqueOrAuto(ouverts) {
 function equipDe(nom) {
   const brut = ((D.ecurie || {})[nom] || {}).equip || {}, ouverts = debloques(nom), e = {};
   SLOTS.forEach(([s]) => { const [b, t] = lireTeinte(s, brut[s]); e[s] = b && ouverts.has(s + "." + b) ? b : BASE_ECURIE[s]; if (t && e[s] === b) (e.teintes = e.teintes || {})[s] = t; });   // v20.70 : 🎨 « rayuresor » → rayures + or
-  if (e.plaque === BASE_ECURIE.plaque) { const g = plaqueOrAuto(ouverts); if (g) { e.plaque = g; e.plaqueAuto = true; } }   // 🥇 v23.75 (Théo, 15/12) : sans plaque portée, la plus belle plaque DORÉE gagnée se met toute seule
+  {   // 🏁🎮 v23.76 · la plaque Jeux (« plaquej ») ; une plaque des jeux encore dans « plaque » (avant la séparation, ou une appli d'avant) = la plaque Jeux
+    const bj = typeof brut.plaquej === "string" ? brut.plaquej : "";
+    let j = bj && ITEMS.plaque[bj] && ouverts.has("plaque." + bj) && (bj === BASE_ECURIE.plaque || plaqueEstJeux(bj)) ? bj : "";
+    if (plaqueEstJeux(e.plaque)) { if (!j || j === BASE_ECURIE.plaque) j = e.plaque; e.plaque = BASE_ECURIE.plaque; }
+    e.plaquej = j || BASE_ECURIE.plaque;
+    // 🚫 v23.76 (Théo, 15/12, 19 h 30 : « laisser le choix aux gens plutôt que l'imposer ») : « masquee » = « Ne rien afficher », choisi : rien, jamais de plaque mise toute seule
+    if (brut.plaque === PLAQUE_MASQUEE) { e.plaque = BASE_ECURIE.plaque; e.plaqueMasquee = true; }
+    if (brut.plaquej === PLAQUE_MASQUEE) { e.plaquej = BASE_ECURIE.plaque; e.plaquejMasquee = true; }
+  }
+  if (e.plaque === BASE_ECURIE.plaque && !e.plaqueMasquee) { const g = plaqueOrAuto(ouverts, "bourse"); if (g) { e.plaque = g; e.plaqueAuto = g; } }   // 🥇 v23.75 (Théo, 15/12) : sans plaque portée, la plus belle plaque DORÉE gagnée se met toute seule (v23.76 : par famille)
+  if (e.plaquej === BASE_ECURIE.plaque && !e.plaquejMasquee) { const g = plaqueOrAuto(ouverts, "jeux"); if (g) { e.plaquej = g; e.plaquejAuto = g; } }
   const n = parseInt(brut.numero, 10); e.numero = n >= 1 && n <= 99 ? n : numeroParDefaut(nom);
   e.pilote = brut.pilote === "casque" ? "casque" : "tete";
   e.tete = teteValide(brut.tete) ? brut.tete : presetTete(nom);
@@ -637,10 +660,13 @@ function attrLivree(nom, e) {
 /** v21.11 · la livrée posée sur le NOM SEUL (un <span> qui l'entoure), jamais sur la boîte qui contient aussi la couronne, « (moi) » ou les badges :
  *  le Bicolore se coupe ainsi toujours au même endroit du nom, quelle que soit la largeur de la ligne ou le téléphone */
 function nomLivree(nom, e) { const a = attrLivree(nom, e); return a ? "<span" + a + ">" + esc(nom) + "</span>" : esc(nom); }
-function plaqueDe(nom) {
+/** 🏁 la plaque Bourse du pilote (Classement et course de la Bourse, podium, fiche) */
+function plaqueDe(nom) { return htmlPlaquePilote(nom, equipDe(nom).plaque); }
+/** 🎮 v23.76 · la plaque Jeux du pilote (classements des jeux, fiche) : même dessin que la plaque Bourse */
+function plaqueJeuxDe(nom) { return htmlPlaquePilote(nom, equipDe(nom).plaquej); }
+function htmlPlaquePilote(nom, p) {
   if (!saisonVisible()) return "";
-  const p = equipDe(nom).plaque;
-  if (p === "aucune") return "";
+  if (!p || p === "aucune" || !ITEMS.plaque[p] || (typeof objetMystere === "function" && objetMystere("plaque", p))) return "";
   const o = origineItem("plaque", p), quoi = o.roi ? "titre de 🎅 roi des jeux de Noël 2026 (le plus de points aux jeux du calendrier de l'Avent)" : o.roiFa ? "titre de 👑 Roi des Failles 2027 (le plus de points aux jeux de la guerre des Failles)" : o.dore ? "calendrier de l'Avent ouvert 24 jours sur 24" : o.chercheur ? "trésor de la fouille de décembre" + (p === GAIN_CHERCHEUR_OR[1] ? " (1er du classement)" : "") : o.titre ? "titre " + TITRES.find(c => c.id === o.titre).ico + " " + TITRES.find(c => c.id === o.titre).nom + " de la saison " + TITRES_AN + " (gardé pour toujours)" : o.exclusif ? "succès doré « " + o.exclusif.nom + " » (le premier)" : o.succes ? "succès « " + o.succes.nom + " »" : o.monde ? "trophée du monde « " + nomMonde(o.monde) + " »" : o.gant ? "Gant de l'infini complet" : "";
   const bdg = esc("Plaque « " + ITEMS.plaque[p] + " » de " + nom + (quoi ? ", gagnée avec le " + quoi : o.ticket ? ", gagnée avec le 🎫 ticket d'or de la Chocolaterie" : o.mj ? ", gagnée comme 🥇 meilleur du grand jeu " + (/^[aeiou]/.test(MOIS_L[o.mj % 100 - 1]) ? "d'" : "de ") + MOIS_L[o.mj % 100 - 1] : o.souvenir ? ", souvenir du tour de chauffe (décembre 2026)" : "") + ".");
   const pe = plaqueEmail(p); if (pe) return '<span class="pq-pe" data-bdg="' + bdg + '">' + pe + "</span> ";   // v21.89 · plaque émaillée (si STYLE_PLAQUE est choisi)
@@ -658,7 +684,7 @@ function objetRetire(slot, id) { return slot === "plaque" && PLAQUES_RETIREES.in
 /** proposé dans l'écurie ? (retirés : non ; « Meilleur du mois » : les émaux gagnés + celui du mois en cours à gagner ; ce qu'on porte : toujours) */
 function objetPropose(slot, id, moi) {
   try {
-    if (moi && equipDe(moi)[slot] === id) return true;
+    if (moi && (equipDe(moi)[slot] === id || (slot === "plaque" && equipDe(moi).plaquej === id))) return true;   // 🎮 v23.76 : la plaque Jeux portée aussi (une plaque retirée qu'on quitte peut être remise)
     if (objetRetire(slot, id)) return false;
     if (estGainFaEvt(slot, id)) return debloques(moi || "").has(slot + "." + id);   // ⚡ Failles 2027 : seulement chez qui l'a gagné
     if (estGainRoiFa(slot, id)) return debloques(moi || "").has(slot + "." + id);   // 👑 Roi des Failles 2027 : seulement chez le roi
@@ -672,17 +698,22 @@ function plaqueEmail(id, o) { const k = idPlaqueEmail(id); return k ? peHtml(k, 
    rien pour N1/N2 ; toucher = la bulle avec la plaque entière (expliquerBadges, js/1-base.js). Objet secret du millionnaire : rien.
    🔒 UN SEUL DRAPEAU : PASTILLE_ADMIN_SEUL. Tant qu'il vaut true, seul l'admin (hors « vue joueur ») la voit (essai visuel, Théo valide sur capture). */
 const PASTILLE_ADMIN_SEUL = false;   // ouverte à tous (Théo, 03/12)
-function pastillePlaque(nom) {
+function pastillePlaque(nom, jeux) {   // 🏁 la plaque Bourse ; jeux = true : 🎮 la plaque Jeux (pastillePlaqueJeux)
   try {
     if (equipDe(nom).medaillon === false) return "";   // v22.07 · 🗄️ caché par son pilote (Ma vitrine)
     if (PASTILLE_ADMIN_SEUL && !(roleAdminServeur() && !vueJoueur())) return "";
     if (!saisonVisible()) return "";
-    const p = equipDe(nom).plaque; if (!p || p === "aucune" || objetMystere("plaque", p)) return "";
+    const p = equipDe(nom)[jeux ? "plaquej" : "plaque"]; if (!p || p === "aucune" || objetMystere("plaque", p)) return "";
     const k = idPlaqueEmail(p), d = k && PE_DEF[k]; if (!d || d.n < 3) return "";
-    const med = (peHtml(k).match(/<svg[\s\S]*?<\/svg>/) || [""])[0], bdg = (plaqueDe(nom).match(/data-bdg="([^"]*)"/) || [0, esc("Plaque « " + d.nom + " » de " + nom + ".")])[1];
+    const med = (peHtml(k).match(/<svg[\s\S]*?<\/svg>/) || [""])[0], bdg = ((jeux ? plaqueJeuxDe(nom) : plaqueDe(nom)).match(/data-bdg="([^"]*)"/) || [0, esc("Plaque « " + d.nom + " » de " + nom + ".")])[1];
     return med ? '<span class="pq-past" data-pe="' + esc(p) + '" data-bdg="' + bdg + '" aria-label="' + esc("Plaque " + d.nom) + '">' + med + "</span>" : "";
   } catch (e) { return ""; }
 }
+/** 🎮 v23.76 (Théo, 15/12, 20 h 45) · la plaque Jeux ENTIÈRE, en petit, à côté du nom dans les classements des jeux (37-classement-jeux, 20-saison-jeux, 39-par-jeu) :
+ *  une seule ligne, elle se réduit (jamais de retour à la ligne) ; rien si le pilote n'en a pas ou l'a masquée */
+function plaqueJeuxLigne(nom) { try { const h = plaqueJeuxDe(nom); return h ? '<span class="pl-jx">' + h.trim() + "</span>" : ""; } catch (e) { return ""; } }
+/** 🎮 v23.76 · le médaillon de la plaque Jeux, pour une ligne d'un classement des jeux (même règle que pastillePlaque) */
+function pastillePlaqueJeux(nom) { return pastillePlaque(nom, true); }
 /** v20.46 · plaques émaillées à part : Ratatouille (plaque de rue parisienne, bleue), Ticket d'or (feuille d'or), Carré d'as, et les plaques des mini-jeux ; les autres restent en métal */
 function classePlaque(id) { return ["ratatouille", "ticketor", "carredas", "epice", "voliere", "cheshire", "precieux", "eywa", "kyber", "toquedor", "joyce", "ithaque", "chocolat", "bataillon", "cheval", "hiver26", "hiverdore", "roinoel26", "roifailles27", "chercheur", "chercheuror", "recrue", "drapeau2027", "flamme2027", "fusee2027"].includes(id) ? " pl-" + id : ""; }
 /** leur petit dessin, à nous : un tian de légumes en rosace (Ratatouille), un ticket doré (Ticket d'or) */
@@ -2303,11 +2334,11 @@ function imageF1(nom, e) {
 const SLOTS_F1 = () => SLOTS.map(x => x[0]);
 function mesF1Tout() { try { const o = JSON.parse(stock.get("versus.mesF1") || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
 function mesF1(nom) { const l = mesF1Tout()[nom]; return [0, 1, 2, 3].map(i => Array.isArray(l) && l[i] && typeof l[i] === "object" ? l[i] : null); }
-function figerF1(e) { const o = normTenue(e); o.numero = +e.numero || 0; return o; }
+function figerF1(e) { const o = normTenue(e); delete o.plaque; delete o.plaquej; o.numero = +e.numero || 0; return o; }   // 🏁🎮 v23.76 : les F1 gardées ne gardent plus les plaques (deux familles, masquage, dorée automatique : la F1 remise garde les plaques actuelles)
 /** la tenue e avec le réglage f remis (seulement les objets que le pilote a) */
 function avecF1(nom, e, f) {
   const n = Object.assign({}, e, { teintes: Object.assign({}, e.teintes || {}) }), ouv = debloques(nom);
-  SLOTS_F1().forEach(s => { const [b, t] = lireTeinte(s, f[s]); const ok = b && ITEMS[s] && ITEMS[s][b] && ouv.has(s + "." + b);
+  SLOTS_F1().filter(s => s !== "plaque").forEach(s => { const [b, t] = lireTeinte(s, f[s]); const ok = b && ITEMS[s] && ITEMS[s][b] && ouv.has(s + "." + b);
     n[s] = ok ? b : BASE_ECURIE[s]; if (ok && t) n.teintes[s] = t; else delete n.teintes[s]; });
   const num = parseInt(f.numero, 10); if (num >= 1 && num <= 99) n.numero = num;
   if (!Object.keys(n.teintes).length) delete n.teintes;
@@ -2401,10 +2432,11 @@ function equiperMaintenant(slot, id) {
   const qui = quiEcurie(); if (!qui || !ITEMS[slot] || !ITEMS[slot][id]) return;
   if (!debloques(qui).has(slot + "." + id)) { toast("🔒 Cet objet n'est pas encore à toi."); return; }
   try { if (typeof jxActif === "function" && jxActif() && jxMode() !== "bourse") jxChoisir("bourse"); } catch (e) { }   // v22.07 : l'Écurie est côté 🏁 Bourse
-  if (slot === "plaque" && vitOn()) { ouvrirVitrine("montrer"); garderVitrine({ plaque: id }, "🏷️ Plaque enregistrée"); return; }   // v22.07 (étape 4) : la plaque se pose dans 🗄️ Vitrine   // 26/11 : jamais un objet pas encore gagné (souvenir de l'Avent avant le 24/12, objet de 2027…)
+  if (slot === "plaque" && vitOn()) { ouvrirVitrine("montrer"); garderVitrine({ [champPlaque(id)]: id }, plaqueEstJeux(id) ? "🎮 Plaque Jeux enregistrée" : "🏁 Plaque Bourse enregistrée"); return; }   // 🏁🎮 v23.76 : dans la bonne plaque   // v22.07 (étape 4) : la plaque se pose dans 🗄️ Vitrine   // 26/11 : jamais un objet pas encore gagné (souvenir de l'Avent avant le 24/12, objet de 2027…)
   try { document.querySelectorAll(".av-ov").forEach(x => x.remove()); if (typeof AVENT_APERCU !== "undefined") AVENT_APERCU = false; } catch (e) { }
-  ECU = { nom: qui, e: equipDe(qui) }; ECU.e[slot] = id; if (ECU.e.teintes) delete ECU.e.teintes[slot];
-  choisirCatEcu(slot); ECU_Q = slot + "." + id; ECU_VOIR = null; ECU_NOUV = null; ETAT.podium = "ecurie"; garder();   // v20.96 : l'écurie s'ouvre sur la bonne catégorie
+  const cat = slot === "plaque" ? champPlaque(id) : slot;   // 🏁🎮 v23.76
+  ECU = { nom: qui, e: equipDe(qui) }; ECU.e[cat] = id; delete ECU.e[cat + "Auto"]; delete ECU.e[cat + "Masquee"]; if (ECU.e.teintes) delete ECU.e.teintes[slot];
+  choisirCatEcu(cat); ECU_Q = slot + "." + id; ECU_VOIR = null; ECU_NOUV = null; ETAT.podium = "ecurie"; garder();   // v20.96 : l'écurie s'ouvre sur la bonne catégorie
   try { if (vueActive() !== "trophees") allerA("trophees"); } catch (e) { }
   rendreTrophees();
   setTimeout(() => montrerObjetEcurie(slot, id), 250);   // v20.96 : la grille de sa catégorie, l'objet au centre de l'écran, mis en évidence
@@ -2587,20 +2619,24 @@ function htmlHasardEcu() {
    En haut la carte de la F1 (nom, numéro, « N / total objets ») ; dessous, les pastilles des catégories (3 par ligne, émoji, nom, compteur « 8 / 15 ») ;
    dessous, la grille des objets de la catégorie choisie (4 par ligne). Les catégories viennent des listes existantes (SLOTS, ITEMS) : un nouvel objet
    ou un nouvel emplacement y apparaît tout seul. ECU_SLOT = la catégorie ouverte (mémorisée sur l'appareil) ; ECU_PED = l'éditeur de tête ouvert. */
-const ECU_CATS_ORDRE = ["livree", "casque", "finition", "trainee", "plaque", "badges", "pilote", "fond", "klaxon", "circuit", "numero"];   // l'ordre des pastilles (une catégorie inconnue va à la fin)
-const ICO_CAT = { pilote: "🙂", casque: "🪖", finition: "🖌️", fond: "🖼️", livree: "🏎️", trainee: "💨", klaxon: "📯", plaque: "🏷️", circuit: "🎞️", numero: "🔢", badges: "🏅" };
-const COURT_CAT = { circuit: "Filtre" };   // libellés courts des pastilles (3 par ligne à 360 px)
+const ECU_CATS_ORDRE = ["livree", "casque", "finition", "trainee", "plaque", "plaquej", "badges", "pilote", "fond", "klaxon", "circuit", "numero"];   // l'ordre des pastilles (une catégorie inconnue va à la fin)
+const ICO_CAT = { pilote: "🙂", casque: "🪖", finition: "🖌️", fond: "🖼️", livree: "🏎️", trainee: "💨", klaxon: "📯", plaque: "🏁", plaquej: "🎮", circuit: "🎞️", numero: "🔢", badges: "🏅" };
+const COURT_CAT = { circuit: "Filtre", plaque: "Plaque", plaquej: "Plaque" };   // v23.76 : « 🏁 Plaque » / « 🎮 Plaque » sur les pastilles (le nom entier pour les lecteurs d'écran)   // libellés courts des pastilles (3 par ligne à 360 px)
 let ECU_PED = false;
 /** v20.84 (Théo) · les catégories qui ont des ✨ nouveautés pas encore vues passent en tête ; ordre habituel sinon.
     Les nouveautés sont celles de l'ouverture en cours (ECU_NOUV) : l'ordre ne bouge pas tant qu'on reste dans l'écurie, et redevient normal à l'ouverture suivante. */
 function rangsEcurie() {
-  const base = [["pilote", "Pilote"]].concat(SLOTS, [["numero", "Numéro"]], ecurieDepart() ? [] : [["badges", "Badges"]]);   // Théo 02/12 : pas d'onglet Badges avant janvier (le Lutin se masque dans 🙂 Pilote)
+  const base = [["pilote", "Pilote"]].concat(SLOTS.flatMap(x => x[0] === "plaque" ? [["plaque", "Plaque Bourse"], ["plaquej", "Plaque Jeux"]] : [x]), [["numero", "Numéro"]], ecurieDepart() ? [] : [["badges", "Badges"]]);   // 🏁🎮 v23.76 : deux plaques   // Théo 02/12 : pas d'onglet Badges avant janvier (le Lutin se masque dans 🙂 Pilote)
   const o = s => { const i = ECU_CATS_ORDRE.indexOf(s); return i < 0 ? 99 : i; };
-  const l = base.map((x, i) => [x, i]).sort((a, b) => o(a[0][0]) - o(b[0][0]) || a[1] - b[1]).map(x => x[0]).filter(x => !(vitOn() && (x[0] === "plaque" || x[0] === "badges")));   // v22.07 (étape 4) : la plaque et les badges sont dans 🗄️ Vitrine
+  const l = base.map((x, i) => [x, i]).sort((a, b) => o(a[0][0]) - o(b[0][0]) || a[1] - b[1]).map(x => x[0]).filter(x => !(vitOn() && (x[0] === "plaque" || x[0] === "plaquej" || x[0] === "badges")));   // v22.07 (étape 4) : la plaque et les badges sont dans 🗄️ Vitrine
   const nv = catsNouvelles();
   return nv.size ? l.filter(x => nv.has(x[0])).concat(l.filter(x => !nv.has(x[0]))) : l;
 }
-function catsNouvelles() { return ECU_NOUV && ECU_NOUV.l && ECU && ECU_NOUV.nom === ECU.nom ? new Set(ECU_NOUV.l.map(k => k.split(".")[0])) : new Set(); }
+function catsNouvelles() { return ECU_NOUV && ECU_NOUV.l && ECU && ECU_NOUV.nom === ECU.nom ? new Set(ECU_NOUV.l.map(catDeCle)) : new Set(); }
+/** 🏁🎮 v23.76 · les objets d'une catégorie de l'Écurie : « plaque » = les plaques 🏁 Bourse (et de départ), « plaquej » = les plaques 🎮 Jeux ; « Aucune » dans les deux */
+function idsCatEcu(cat) { if (cat === "plaque" || cat === "plaquej") { const j = cat === "plaquej"; return idsSlot("plaque").filter(id => id !== BASE_ECURIE.plaque && plaqueEstJeux(id) === j); } return idsSlot(cat); }   // Théo, 15/12, 20 h 45 : plus de case « — Aucune », seulement « 🚫 Ne rien afficher »
+function slotDeCat(cat) { return cat === "plaquej" ? "plaque" : cat; }
+function estCatObjets(cat) { return cat === "plaquej" || SLOTS.some(z => z[0] === cat); }
 /** la catégorie ouverte : celle choisie ; sinon la première qui a des ✨ ; sinon la dernière ouverte sur cet appareil ; sinon la première */
 function catEcurie() {
   const l = rangsEcurie().map(x => x[0]); if (ECU_SLOT && l.includes(ECU_SLOT)) return ECU_SLOT;
@@ -2622,20 +2658,20 @@ function htmlCatsEcu(qui, e, ouverts) {
   const cur = catEcurie(), nv = ECU_NOUV && ECU_NOUV.nom === qui ? ECU_NOUV.l : [];
   return '<div class="chips ecu-cats" role="tablist" aria-label="Catégories de l\'écurie">' + rangsEcurie().map(([s, lib]) => {
     let c = "";
-    if (SLOTS.some(z => z[0] === s)) { const ids = idsSlot(s).filter(id => passeFiltreEcu(s, id)); c = ids.filter(id => ouverts.has(s + "." + id)).length + " / " + ids.length; }
+    if (estCatObjets(s)) { const sl = slotDeCat(s), ids = idsCatEcu(s).filter(id => passeFiltreEcu(sl, id)); c = ids.filter(id => ouverts.has(sl + "." + id)).length + " / " + ids.length; }
     else if (s === "numero") c = "#" + e.numero;
     else if (s === "pilote") c = e.pilote === "casque" ? "Casque" : "Tête";
     else if (s === "badges") { const a = badgesChoix(qui).length; c = a + " / " + (a + badgesAGagner(qui).length); }
-    const n = nv.filter(k => k.split(".")[0] === s).length, court = COURT_CAT[s] || lib;
+    const n = nv.filter(k => catDeCle(k) === s).length, court = COURT_CAT[s] || lib;
     return '<button class="chip" type="button" role="tab" data-ecu-cat="' + s + '" aria-pressed="' + (s === cur) + '" aria-selected="' + (s === cur) + '" aria-label="' + esc(lib + " : " + c + (n ? ", " + n + " nouveau" + (n > 1 ? "x" : "") : "")) + '">' +
       (n ? '<i class="ecu-cat-nv" aria-hidden="true">✨</i>' : "") + "<b>" + (ICO_CAT[s] || "🎁") + " " + esc(court) + "</b><small>" + esc(c) + "</small></button>";
   }).join("") + "</div>";
 }
 function htmlEtagere(qui, slot, lib, e, ouverts) {
-  const item = SLOTS.some(z => z[0] === slot), ouvert = slot === "pilote" ? ECU_PED : item;
-  const valeur = slot === "badges" ? (Array.isArray(e.badges) ? (e.badges.length ? e.badges.length + " / 3 affichés" : "aucun badge affiché") : "choix auto") : slot === "numero" ? "#" + e.numero : slot === "pilote" ? (e.pilote === "casque" ? "Casque" : "Tête") : esc(ITEMS[slot][e[slot]]);
+  const item = estCatObjets(slot), ouvert = slot === "pilote" ? ECU_PED : item, sl = slotDeCat(slot);   // 🏁🎮 v23.76 : « plaquej » = des objets de l'emplacement « plaque »
+  const valeur = slot === "badges" ? (Array.isArray(e.badges) ? (e.badges.length ? e.badges.length + " / 3 affichés" : "aucun badge affiché") : "choix auto") : slot === "numero" ? "#" + e.numero : slot === "pilote" ? (e.pilote === "casque" ? "Casque" : "Tête") : esc(ITEMS[sl][e[slot]] || "");
   let ids = [], nv = 0, corps = "", detail = "";
-  if (item) { ids = ordreItems(qui, slot, idsSlot(slot).filter(id => passeFiltreEcu(slot, id))); nv = ECU_NOUV.l.filter(k => k.split(".")[0] === slot).length; }
+  if (item) { ids = ordreItems(qui, sl, idsCatEcu(slot).filter(id => passeFiltreEcu(sl, id))); nv = ECU_NOUV.l.filter(k => catDeCle(k) === slot).length; }
   if (slot === "pilote") {
     corps = '<div class="eta-l eta-g">' + [["tete", "🙂 Ma tête", avatar(qui, Object.assign({}, e, { pilote: "tete", acc: "" }))], ["casque", "🪖 Mon casque", avatar(qui, Object.assign({}, e, { pilote: "casque" }))]].map(([m, t, av]) => { const on = (e.pilote === "casque") === (m === "casque");
       return '<div class="it-w"><button type="button" class="it r-serie' + (on ? " on" : "") + '" data-ecu-pmode="' + m + '"><span class="it-v">' + av + '</span><span class="it-n">' + t + "</span>" + (on ? '<span class="it-ok" aria-hidden="true">✓</span>' : "") + "</button></div>"; }).join("") +
@@ -2649,21 +2685,30 @@ function htmlEtagere(qui, slot, lib, e, ouverts) {
   else if (slot === "badges") corps = htmlChoixBadges(qui, e);
   else {
     corps = htmlFiltreEcu() + (ids.length ? "" : '<p class="eta-aide ecu-fil-vide">' + (filtreEcu() === "jeux" ? "🎮 Pas encore d'objet des jeux dans cette catégorie : ils arrivent avec les grands jeux de 2027." : "Rien ici pour ce choix.") + "</p>") +
-      '<div class="eta-l eta-g" data-eta-l="' + slot + '">' + ids.map(id => htmlObjetEtagere(qui, slot, id, e, ouverts)).join("") + "</div>" +
+      (slot === "plaque" || slot === "plaquej" ? htmlAidePlaque(slot, e, "ecu") : "") +
+      '<div class="eta-l eta-g" data-eta-l="' + slot + '">' + ids.map(id => htmlObjetEtagere(qui, sl, id, e, ouverts, slot)).join("") + "</div>" +
       (slot === "fond" && e.pilote !== "casque" && decodeTete(e.tete).fond ? '<p class="eta-aide ecu-fdp">🖼️ Ta tête a son propre fond (🙂 Pilote › ✏️ Modifier › Fond). Choisis « Auto » pour voir celui-ci derrière ta tête.</p>' : "");   // v21.38
     if (ouvert) detail = htmlTeintes(qui, slot, e);
   }
   // comme au Vestiaire, pas de titre au-dessus de la grille : la pastille choisie (en blanc) dit la catégorie et son compteur ; le titre reste pour les lecteurs d'écran
   return '<section class="eta eta-vue' + (detail ? " eta-ouv" : "") + '" data-ecu-slot="' + slot + '" role="tabpanel" aria-label="' + esc(lib + " : " + valeur.replace(/<[^>]*>/g, "") + (nv ? ", " + nv + " nouveau" + (nv > 1 ? "x" : "") : "")) + '">' + corps + (detail ? '<div class="eta-det">' + detail + "</div>" : "") + htmlBulleEta(qui, slot, e) + "</section>";
 }
+/** 🏁🎮 v23.76 · sous chaque plaque (Écurie ou Vitrine) : où elle s'affiche, « mise automatiquement · tu peux la changer ou la masquer », et 🚫 Ne rien afficher */
+function htmlAidePlaque(champ, e, ou) {
+  const j = champ === "plaquej", m = !!e[champ + "Masquee"], auto = e[champ + "Auto"];
+  return '<div class="pl-aide" data-pl-champ="' + champ + '"><p class="eta-aide">' + (j ? "🎮 Ta plaque Jeux : à côté de ton nom dans les classements des jeux." : "🏁 Ta plaque Bourse : au Classement et à la course de la Bourse, et sur l'aileron de ta F1.") + "</p>" +
+    (auto && !m ? '<p class="pl-auto">🥇 « ' + esc(ITEMS.plaque[auto]) + " » mise automatiquement · tu peux la changer ou la masquer.</p>" : "") +
+    '<button type="button" class="btn ' + (m ? "acc" : "ghost") + ' pl-masq" data-' + ou + '-masquer="' + champ + '" aria-pressed="' + m + '">' + (m ? "✓ " : "") + "🚫 Ne rien afficher</button>" +
+    (m ? '<small class="pl-masq-t">Rien ne s\'affiche, même une plaque dorée. Touche une plaque pour en remettre une.</small>' : "") + "</div>";
+}
 /** une case de la grille, comme au Vestiaire : l'aperçu, le nom, « ? » en haut à droite, 🔒 si pas encore obtenu, « ??? » si secret, ✓ et cadre bleu si équipé */
-function htmlObjetEtagere(qui, slot, id, e, ouverts) {
-  const nouv = ECU_NOUV.l.includes(slot + "." + id), ouvert = ouverts.has(slot + "." + id), org = origineItem(slot, id), r = rareteItem(slot, id), cache = !ouvert && objetCache(slot, id), porte = e[slot] === id;
+function htmlObjetEtagere(qui, slot, id, e, ouverts, cible) {   // cible : le champ de la tenue (🎮 « plaquej » pour une plaque Jeux ; sinon l'emplacement)
+  const nouv = ECU_NOUV.l.includes(slot + "." + id), ouvert = ouverts.has(slot + "." + id), org = origineItem(slot, id), r = rareteItem(slot, id), cache = !ouvert && objetCache(slot, id), porte = e[cible || slot] === id && !e[(cible || slot) + "Masquee"];
   const sous = ouvert ? r.lib : org.million ? "👑 Premier millionnaire" : org.champion ? "🌿 Premier champion" : org.monde ? icoMonde(org.monde) + " " + nomMonde(org.monde) : org.succes ? "🏅 " + org.succes.nom : org.gant ? "🧤 Gant de l'infini" : "";
   const ex = org.exclusif ? detenteur(org.exclusif.id) : null;
   const sous2 = !ouvert && org.exclusif ? (ex ? "🔒 À " + ex.nom : "🥇 1er · " + org.exclusif.nom) : sous, nomV = cache ? "???" : ITEMS[slot][id];
   const lab = nomV + (porte ? " (équipé)" : ouvert ? " (essayer)" : " (à gagner)") + (sous2 ? " · " + sous2 : "") + (filtreEcuActif() && familleItem(slot, id) === "jeux" ? " · gagné aux jeux" : "") + (nouv ? " · nouveau" : "");
-  return '<div class="it-w' + (ECU_Q === slot + "." + id ? " q-on" : "") + (ouvert ? "" : " it-bloque") + (cache ? " it-secret" : "") + (nouv ? " it-nouv" : "") + '"><button type="button" class="it ' + r.cls + (porte ? " on" : "") + (ouvert ? "" : " verrou") + '" data-slot="' + slot + '" data-item="' + id + '" aria-label="' + esc(lab) + '">' +
+  return '<div class="it-w' + (ECU_Q === slot + "." + id ? " q-on" : "") + (ouvert ? "" : " it-bloque") + (cache ? " it-secret" : "") + (nouv ? " it-nouv" : "") + '"><button type="button" class="it ' + r.cls + (porte ? " on" : "") + (ouvert ? "" : " verrou") + '" data-slot="' + slot + '"' + (cible && cible !== slot ? ' data-cible="' + cible + '"' : "") + ' data-item="' + id + '" aria-label="' + esc(lab) + '">' +
     '<span class="it-v">' + (cache ? '<span class="it-emo">?</span>' : vignetteEtagere(slot, id, qui, e)) + (filtreEcuActif() && filtreEcu() === "tout" && familleItem(slot, id) === "jeux" ? '<span class="it-fam" title="Gagné aux jeux">🎮</span>' : "") + (ouvert ? "" : '<span class="it-lock" aria-hidden="true">' + (org.million ? "👑" : org.exclusif ? (ex ? org.exclusif.ico : "🥇") : "🔒") + "</span>") + "</span>" +
     '<span class="it-n">' + esc(nomV) + "</span>" + (porte ? '<span class="it-ok" aria-hidden="true">✓</span>' : "") + (nouv ? '<span class="it-nv" aria-hidden="true" title="Nouveau">✨</span>' : "") + "</button>" +
     '<button type="button" class="it-q" data-itq="' + slot + "." + id + '" aria-label="D\'où vient ' + esc(cache ? "cet objet" : ITEMS[slot][id]) + ' ?">?</button></div>';
@@ -2732,6 +2777,8 @@ function brancherEtageres(v) {
     if (ev.target.closest && ev.target.closest("#v-trophees [data-vit-aller]")) { if (ecuModifie()) rappelGarderEcurie(() => ouvrirVitrine("montrer")); else ouvrirVitrine("montrer"); return; }   // v22.07 (étape 4) : vers 🗄️ Vitrine
     const fm = ev.target.closest && ev.target.closest("#v-trophees [data-ecu-fam]");   // v22.06 : 🏁 / 🎮 le filtre d'origine
     if (fm && ECU) { try { stock.set("versus.ecuFam", fm.dataset.ecuFam); } catch (e) { } ECU_Q = null; ouvrirCatEcu(v); const b = v.querySelector('[data-ecu-fam="' + fm.dataset.ecuFam + '"]'); if (b) try { b.focus({ preventScroll: true }); } catch (e) { } return; }   // v20.96 : une pastille = la grille de sa catégorie
+    const mq = ev.target.closest && ev.target.closest("#v-trophees [data-ecu-masquer]");   // 🚫 v23.76 : « Ne rien afficher » (plaque Bourse ou Jeux)
+    if (mq && ECU) { const f = mq.dataset.ecuMasquer, on = !ECU.e[f + "Masquee"]; if (on) { ECU.e[f + "Masquee"] = true; ECU.e[f] = BASE_ECURIE.plaque; delete ECU.e[f + "Auto"]; } else delete ECU.e[f + "Masquee"]; ECU_Q = null; majEcurie([f], mq); return; }
     const c = ev.target.closest && ev.target.closest("[data-ecu-pmode], [data-ecu-ouvrir], [data-ecu-bdg], [data-ecu-bdgq], #ecu-bdg-auto, #ecu-bdg-aucun, [data-ecu-lutin], [data-itq], .it[data-slot], [data-teinte]");
     if (!c || !ECU || !c.closest(".etageres")) return;
     if (c.dataset.ecuPmode) { ECU.e.pilote = c.dataset.ecuPmode; majEcurie(["pilote", "fond"], c); return; }
@@ -2743,19 +2790,19 @@ function brancherEtageres(v) {
     if (c.id === "ecu-bdg-auto") { ECU.e.badges = null; majEcurie(["badges"], c); return; }
     if (c.dataset.ecuLutin) { ECU.e.badges = c.dataset.ecuLutin === "1" ? null : []; majEcurie(["pilote"], c); return; }   // Théo 02/12 : 🧝 affiché (choix auto) ou masqué (aucun badge)
     if (c.id === "ecu-bdg-aucun") { ECU.e.badges = []; ECU_Q = null; majEcurie(["badges"], c); return; }   // v21.69 : un vrai choix « aucun badge », gardé
-    if (c.dataset.itq) { const av = ECU_Q && ECU_Q.split(".")[0]; ECU_Q = ECU_Q === c.dataset.itq ? null : c.dataset.itq; majEcurie(av && av !== c.dataset.itq.split(".")[0] ? [av, c.dataset.itq.split(".")[0]] : [c.dataset.itq.split(".")[0]], c); return; }   // la bulle s'ouvre sous l'objet, sans ouvrir la ligne
+    if (c.dataset.itq) { const av = ECU_Q && catDeCle(ECU_Q), nq = catDeCle(c.dataset.itq); ECU_Q = ECU_Q === c.dataset.itq ? null : c.dataset.itq; majEcurie(av && av !== nq ? [av, nq] : [nq], c); return; }   // la bulle s'ouvre sous l'objet, sans ouvrir la ligne
     if (c.dataset.teinte) {   // v20.70 · 🎨
       const g = c.closest("[data-teinte-slot]"), s = g ? g.dataset.teinteSlot : ECU_SLOT, t = c.dataset.teinte; if (!teintesDe(s, ECU.e[s])) return;
       const T = Object.assign({}, ECU.e.teintes || {});
       if (s === "finition" && (t === "blanc" || t === "noir")) { ECU.e.finition = "lis" + t; delete T.finition; }
       else if (t === teinteDefaut(s, ECU.e[s])) delete T[s]; else T[s] = t;
       ECU.e.teintes = T; majEcurie(ECU_DEPEND[s] || [s], c); popVoiture(); return; }
-    const s = c.dataset.slot, id = c.dataset.item; if (!s) return;
-    ECU_SLOT = s;
-    if (c.classList.contains("verrou")) { ECU_Q = s + "." + id; majEcurie([s], c); return; }   // à gagner : on explique (bulle sous l'objet), on n'essaie pas
+    const s = c.dataset.slot, id = c.dataset.item, f = c.dataset.cible || s; if (!s) return;   // 🏁🎮 v23.76 : f = « plaquej » pour une plaque Jeux
+    ECU_SLOT = f;
+    if (c.classList.contains("verrou")) { ECU_Q = s + "." + id; majEcurie([f], c); return; }   // à gagner : on explique (bulle sous l'objet), on n'essaie pas
     ECU_Q = null;
-    ECU.e[s] = id; if (s === "casque" || s === "finition") ECU.e.pilote = ECU.e.pilote || "tete";
-    majEcurie(ECU_DEPEND[s] || [s], c); popVoiture();
+    ECU.e[f] = id; if (f === "plaque" || f === "plaquej") { delete ECU.e[f + "Auto"]; delete ECU.e[f + "Masquee"]; } if (s === "casque" || s === "finition") ECU.e.pilote = ECU.e.pilote || "tete";
+    majEcurie(ECU_DEPEND[f] || [f], c); popVoiture();
     if (s === "klaxon") confettis(id);
   });
   v.addEventListener("change", ev => { const num = ev.target; if (!num || num.id !== "ecu-num" || !ECU) return;
@@ -2803,7 +2850,7 @@ function htmlTeintes(qui, slot, e) {
     '<i style="background:' + (t === "pilote" ? couleur(qui) : TEINTES[t][1]) + '"></i>' + esc(TEINTES[t][0]) + "</button>").join("") + "</div>";
 }
 /** la tenue comparable (pour savoir si l'aperçu diffère de ce qui est enregistré) */
-function normTenue(e) { const o = {}; SLOTS.forEach(([s]) => o[s] = ecrireTeinte(s, e[s], (e.teintes || {})[s])); return o; }
+function normTenue(e) { const o = {}; SLOTS.forEach(([s]) => o[s] = ecrireTeinte(s, e[s], (e.teintes || {})[s])); o.plaquej = e.plaquejMasquee ? PLAQUE_MASQUEE : e.plaquej || BASE_ECURIE.plaque; if (e.plaqueMasquee) o.plaque = PLAQUE_MASQUEE; return o; }   // 🎮 v23.76 : + la plaque Jeux
 /** V16.3 · Écurie › Badges : jusqu'à 3 badges épinglés sur la ligne du Classement (ou choix automatique).
     v20.84 (Théo) · toucher un badge l'explique dans une bulle juste dessous (ce que le pilote a fait pour l'avoir ; 📌 pour l'afficher) ; les badges pas encore obtenus suivent, 🔒, avec comment les avoir */
 function badgesAGagner(qui) {
@@ -2838,8 +2885,8 @@ function htmlDetailBadge(qui, id, e) {
 /* ---------- v20.84 (Théo) · la bulle d'explication (« ? », objet 🔒, badge) s'ouvre JUSTE SOUS l'objet touché, à l'aplomb, sans sortir de l'écran ; une seule à la fois ;
    elle se ferme en touchant ailleurs ou avec le bouton retour du téléphone ---------- */
 function htmlBulleEta(qui, slot, e) {
-  if (!ECU_Q || ECU_Q.split(".")[0] !== slot) return "";
-  const id = ECU_Q.slice(slot.length + 1), h = slot === "badges" ? htmlDetailBadge(qui, id, e) : htmlDetailItem(qui); if (!h) return "";
+  if (!ECU_Q || catDeCle(ECU_Q) !== slot) return "";   // 🏁🎮 v23.76 : la bulle d'une plaque Jeux dans 🎮 Plaque Jeux
+  const id = ECU_Q.slice(slotDeCat(slot).length + 1), h = slot === "badges" ? htmlDetailBadge(qui, id, e) : htmlDetailItem(qui); if (!h) return "";
   return '<div class="it-d eta-bulle" id="it-d" role="note" aria-live="polite"><i class="eta-fl" aria-hidden="true"></i><button class="eta-bx" type="button" aria-label="Fermer l\'explication">✕</button>' + h + "</div>";
 }
 function placerBulle(v, sansDefiler) {
@@ -2886,9 +2933,10 @@ function fiche3DPossible() { try { return !!(window.Piste && Piste.vitrine && Pi
 function arreterVoitureFiche() { try { if (V3D.fiche) V3D.fiche.stop(); } catch (e) { /* déjà arrêtée */ } V3D.fiche = null; }
 /** l'en-tête : avatar, nom, numéro, plaque, badges épinglés (bulles au toucher, comme la vitrine) */
 function enteteFiche(nom) {
-  const eq = equipDe(nom), pla = plaqueDe(nom), bd = badgesAffiches(nom);
+  const eq = equipDe(nom), pla = plaqueDe(nom), plj = plaqueJeuxDe(nom), bd = badgesAffiches(nom);
+  const unePl = (h, id, k) => '<div class="vt-plaque"><small class="vt-pl-k">' + k + "</small>" + h.replace('class="plaque', 'class="plaque grande').replace(/data-bdg="[^"]*"/, 'role="button" tabindex="0" data-bdg="' + esc(textePlaqueVitrine(nom, id, h)) + '"') + "</div>";   // 🏁🎮 v23.76 : les deux plaques, Bourse puis Jeux
   return '<div class="f-tete" style="--c:' + couleur(nom) + '">' + avatar(nom) + '<div class="f-tete-t"><b class="f-tete-n"><span' + attrLivree(nom) + ">" + esc(nom) + '</span><span class="f-tete-num">#' + eq.numero + "</span></b>" +
-    (pla ? '<div class="vt-plaque">' + pla.replace('class="plaque', 'class="plaque grande').replace(/data-bdg="[^"]*"/, 'role="button" tabindex="0" data-bdg="' + esc(textePlaqueVitrine(nom, eq.plaque, pla)) + '"') + "</div>" : "") +
+    (pla ? unePl(pla, eq.plaque, "🏁 Bourse") : "") + (plj ? unePl(plj, eq.plaquej, "🎮 Jeux") : "") +
     (bd.length ? '<div class="f-tete-b">' + bd.map(b => b.html).join("") + "</div>" : "") + "</div></div>" + (typeof htmlMaitreFiche === "function" ? htmlMaitreFiche(nom) + htmlBoutonMaVitrine(nom) : "");   // v22.07 · ⭐ la pièce maîtresse
 }
 /** la F1 du pilote : 2D tout de suite (dessin de l'Écurie), la 3D se monte ensuite par-dessus (monterVoitureFiche) */
@@ -3862,6 +3910,16 @@ async function garderEcurie(msg) {   // msg : le message de réussite (la vitrin
   delete equip.vignette;
   { const ouv = debloques(qui); SLOTS.forEach(([s]) => { if (equip[s] && !ouv.has(s + "." + equip[s])) { equip[s] = BASE_ECURIE[s]; if (equip.teintes) delete equip.teintes[s]; } }); }   // 26/11 : un objet pas encore gagné ne part jamais au serveur (il retombe sur la série)
   { const ouv = debloques(qui); if (equip.maitre && !ouv.has(equip.maitre)) equip.maitre = ""; }   // v22.08 : une pièce maîtresse pas gagnée ne part jamais au serveur
+  {   // 🏁🎮 v23.76 · deux plaques : chacune de sa famille, gagnée ; une plaque dorée mise TOUTE SEULE ne part pas comme un choix (« aucune » : une plus belle la remplacera)
+    const ouv = debloques(qui), pj = equip.plaquej;
+    equip.plaquej = pj && ITEMS.plaque[pj] && ouv.has("plaque." + pj) && (pj === BASE_ECURIE.plaque || plaqueEstJeux(pj)) ? pj : BASE_ECURIE.plaque;
+    if (plaqueEstJeux(equip.plaque)) equip.plaque = BASE_ECURIE.plaque;
+    if (equip.plaqueAuto && equip.plaque === equip.plaqueAuto) equip.plaque = BASE_ECURIE.plaque;
+    if (equip.plaquejAuto && equip.plaquej === equip.plaquejAuto) equip.plaquej = BASE_ECURIE.plaque;
+    if (equip.plaqueMasquee) equip.plaque = PLAQUE_MASQUEE;   // 🚫 « Ne rien afficher » : gardé tel quel
+    if (equip.plaquejMasquee) equip.plaquej = PLAQUE_MASQUEE;
+    delete equip.plaqueAuto; delete equip.plaquejAuto; delete equip.plaqueMasquee; delete equip.plaquejMasquee;
+  }
   if (equip.teintes) { Object.keys(equip.teintes).forEach(s => { if (equip[s]) equip[s] = ecrireTeinte(s, equip[s], equip.teintes[s]); }); delete equip.teintes; }   // v20.70 · 🎨 « rayures » + or → « rayuresor » (serveur V91 : 2 à 16 lettres)
   let envoi = Object.assign({}, equip);
   if (brut.aura && envoi.aura === undefined) envoi.aura = brut.aura;

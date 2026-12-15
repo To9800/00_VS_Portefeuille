@@ -94,7 +94,7 @@ function annCartes(k, o) {
   if (sansGrand) J.push({ ico: "🎁", d: "le 1er", t: "Un mois spécial", s: "pas de grand jeu : une surprise" });
   else if (gj) J.push({ ico: gj.ico, d: jour(gj.d), t: gj.nom, s: "le grand jeu, tout le mois", img: "img/awards/jeu-" + k + ".webp" });
   if (pj) J.push({ ico: pj.ico, d: jour(pj.d), t: pj.nom, s: "le petit jeu", img: "img/pj/" + encodeURIComponent(pj.id) + ".webp" });
-  if (ANN.photo.includes(k)) J.push({ ico: "📸", d: "le " + j8, t: "Le concours photo", s: "+2 au gagnant" });
+  if (ANN.photo.includes(k)) J.push({ ico: "📸", d: "le " + j8, t: "Le concours photo", s: "🥇 +3 · 🥈 +1" });
   if (fo && en && fo.d === en.d) J.push({ ico: "🗝️", d: jour(fo.d), t: "La fouille et l'enquête", s: "le trésor caché · " + (en.q || 3) + " questions" });
   else { if (fo) J.push({ ico: "🗝️", d: jour(fo.d), t: "La fouille", s: "le trésor caché" }); if (en) J.push({ ico: "🔎", d: jour(en.d), t: "L'enquête", s: (en.q || 3) + " questions sur la carte" }); }
   if (ANN.ori.includes(k)) J.push({ ico: "🧭", d: "le 22", t: "La course d'orientation", s: "jusqu'au " + annDernier(k) + " · 5·3·2·1" });

@@ -95,6 +95,19 @@ Dernier d'un mois → **1 carte bonus**, jouable dès la prochaine fenêtre (ouv
   - 🎮 **Jeux** (🎖️ Butin › 💎 Légendes ; calculées et figées par le serveur, `Legendes.js`) : 🎅 Roi des jeux de Noël 2026 ; 🎫 Ticket d'or (caché aux joueurs jusqu'à octobre) ; 🎩 **Grand Chelem** : le premier à finir 1er du grand jeu ET 1er du petit jeu le même mois, 3 fois dans l'année 2027 (mois définitifs seulement) ; 🕵️ **Détective 2027** : le plus de bonnes réponses aux 12 enquêtes de 2027, décidé le 1er janvier 2028 (égalité : ex æquo ; seul le nombre de bonnes réponses est montré, jamais une question ni une réponse) ; 🗺️ **Explorateur** : le meilleur temps cumulé sur les 12 fouilles de 2027, classé seulement si les 12 trésors ont été trouvés, chacun pendant son mois (égalité à la seconde : ex æquo) ; ⭐ **La Perfection** : le meilleur total sur les grands jeux de 2027, chacun ramené à 100 (100 = le meilleur score du mois, les autres au prorata ; jeu au temps : meilleur temps ÷ son temps × 100 ; pas joué = 0 ; octobre, ticket d'or, ne compte pas ; égalité : ex æquo).
   - 🗳️ Le Coup de la saison est **supprimé** (Théo, 08/12/2026).
 
+## 📸 Le concours photo du mois (classement 🎮 des jeux, 2027)
+
+De janvier à novembre 2027 (pas en décembre : l'Avent des Failles). Photos du 8 au 15 sur la carte 3D du mois, sur un thème ; vote du 16 au dernier jour (ouvert dès que les 5 photos sont là) : chacun classe les photos des autres (5 · 3 · 2 · 1 points de vote), jamais la sienne, en anonyme ; il faut avoir voté pour marquer. Ce n'est pas une épreuve (pas de victoire 🏅, pas de 5 · 3 · 2 · 1) : des points en plus au classement 🎮 des jeux du mois (Théo, 14/12/2026).
+
+| Place | 🥇 1er | 🥈 2e | les autres |
+|---|---|---|---|
+| Points | **+3** | **+1** | 0 (un petit mot pour se consoler) |
+
+- **Égalité en tête au vote** : toujours une **finale** entre les photos à égalité (le 1er du mois suivant jusqu'à 20 h ; rien n'est révélé avant). Les autres choisissent leur préférée (une voix).
+- **Encore à égalité après la finale** : **+3 chacun**, et pas de 2e.
+- **Le 2e** = le perdant de la finale s'il y en a eu une (finale à 3 : celui qui a le plus de voix parmi les perdants), sinon le 2e du vote. **2e ex æquo : +1 chacun.**
+- La photo gagnante devient la carte postale du mois. Noël 2026 garde sa règle : +2 au seul gagnant, dans la course au roi de Noël.
+
 ---
 
-*25/11/2026 (Théo) : Côté obscur avec 2 points de place au moins ; avril « L'œil de l'archer elfe » (🎯 +2) à la place d'« Un aller et retour » ; mai renommé « La forêt endormie » ; texte des Couloirs mouvants clarifié. V16 (17/11/2026) : circuits à thème et route des 4 mondes (noms et décors seulement, points inchangés). V15.5 (17/11/2026) : + pièges des circuits (8). V15 (16/11/2026) : dernier à 0 pt, Pneus pluie « résiste à la baisse », série = régularité, rival +3, pronostic « plus de +1 % », + défi du mois, pole position, trophée de la régularité. Retirés le 05/11/2026 : duels, DRS, carte Huile, Tir groupé, pièges des circuits.*
+*14/12/2026 (Théo) : concours photo du mois 2027, 🥇 +3 et 🥈 +1 au classement 🎮 des jeux (avant : +2 au seul gagnant). 25/11/2026 (Théo) : Côté obscur avec 2 points de place au moins ; avril « L'œil de l'archer elfe » (🎯 +2) à la place d'« Un aller et retour » ; mai renommé « La forêt endormie » ; texte des Couloirs mouvants clarifié. V16 (17/11/2026) : circuits à thème et route des 4 mondes (noms et décors seulement, points inchangés). V15.5 (17/11/2026) : + pièges des circuits (8). V15 (16/11/2026) : dernier à 0 pt, Pneus pluie « résiste à la baisse », série = régularité, rival +3, pronostic « plus de +1 % », + défi du mois, pole position, trophée de la régularité. Retirés le 05/11/2026 : duels, DRS, carte Huile, Tir groupé, pièges des circuits.*

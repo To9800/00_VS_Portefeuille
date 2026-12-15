@@ -9369,7 +9369,7 @@ function analysePA() {
   const lt = $f("pa-ligne") && PA.ligneMain && String(PA.ligne || "").trim() ? String(PA.ligne).trim() : null;   // v22.89 : total de ta ligne corrigé à la main
   const q = partsTapees(); out.q = q > 0 ? q : null;
   if (q !== null && !(q > 0)) { out.bloque = true; out.msg.push(["err", "Nombre de parts illisible (ex. 150,12345)."]); }
-  else if (q > 0) { const est = E.partsA(/^\d{4}-\d\d-\d\d$/.test(PA.date || "") ? PA.date : aujourdhuiISO()); if (est > 0 && Math.abs(q / est - 1) > .03) out.msg.push(["warn", "Ton nombre de parts (" + saisieNombre(q, 5) + ") est loin de celui de Moi (" + saisieNombre(est, 5) + ") : c'est bien la « Quantité » de ta banque ?"]); }
+  else if (q > 0) { const est = E.partsA(/^\d{4}-\d\d-\d\d$/.test(PA.date || "") ? PA.date : aujourdhuiISO()); if (est > 0 && Math.abs(q / est - 1) > .01) out.msg.push(["warn", "Ton nombre de parts (" + saisieNombre(q, 5) + ") est loin de celui de Moi (" + saisieNombre(est, 5) + ") : faute de frappe ? Vérifie la « Quantité » de ta banque."]); }
   if (v === null && n === null && lt === null && !out.q) { out.bloque = true; out.vide = true; }
   if (v !== null) {
     if (isNaN(v) || v <= 0) { out.bloque = true; out.msg.push(["err", "Valeur illisible : écris la valeur unitaire (ex. 97,84)."]); }

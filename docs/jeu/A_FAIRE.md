@@ -147,6 +147,6 @@ Envoi prévu : vidéo Bourse vers le 18/12, vidéos des jeux ensuite. Aussi dans
 ## 📝 Demandes de Théo du 15/12/2026 (8 h)
 - ✂️ Retirer les 5 limites qui peuvent pénaliser un joueur honnête (« c'est important de tout supprimer ») : maximums de score de Noël et des Failles ; maximums de temps des jeux au chrono (bonshommes, poing, feux, décollage, memory, écussons, orientation) ; refus de toute la partie de l'aurore / la faille quand le doigt saute (ce bout compte 0) ; plafond caché du vif d'or / la lueur (trace pleine vers 5 min 30) ; ver de janvier (maximum 15 min, refus d'une course mise en pause : pauses notées au serveur).
 - ⏳ Aucun jeu (mini, grand, petit) ne doit durer trop longtemps : montée en puissance petit à petit, comme les jeux de Noël. À vérifier jeu par jeu avec les robots.
-- 🎨 Aligner aussi le rat (juillet 2027) et le gant (décembre 2027) dans les vues 3D.
-- 🛡️ Bonus de saison : la colonne Régularité visible toute l'année (on sait qu'elle existe même avant son annonce).
-- 🗺️ Mettre à jour la feuille de route de l'appli (`ECH_CHANTIERS`) avec tout ce qui a été fait cette nuit, pour que Théo valide dans l'appli.
+- ✅ v23.62 · 🎨 Aligner aussi le rat (juillet 2027) et le gant (décembre 2027) dans les vues 3D.
+- ✅ v23.62 · 🛡️ Bonus de saison : la colonne Régularité visible toute l'année (on sait qu'elle existe même avant son annonce).
+- ✅ v23.62 · 🗺️ Mettre à jour la feuille de route de l'appli (`ECH_CHANTIERS`) avec tout ce qui a été fait cette nuit, pour que Théo valide dans l'appli.

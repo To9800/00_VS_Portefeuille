@@ -208,7 +208,6 @@ const RG_AIDES = [
   ['.regles-mois li.rm-pg > span > b', "pieges", "beforeend"],
   ['.regles-mois li.rm-spe > span > b', "speciaux", "beforeend"],
   ['.regles-mois li > span > b', "bonus#defi", "beforeend", /^Défi du mois/],
-  ['#pts-det > summary', "champ", "beforeend"],
   ['#v-trophees .gp-h h3.gp-titre', "gp", "beforeend"],
   ['#v-trophees .gp-met .gp-tresors', "tresor", "afterend"],
   ['#vit-titres > h3.vit-h', "trophees#titres", "titre"],

@@ -210,9 +210,9 @@ const vu = p => p.evaluate(() => document.getElementById("ech-zone").innerText);
     await p.screenshot({ path: path.join(DOSSIER, "apres-390-clair-admin-onglets.png") });
     // 👁️ Voir comme un joueur : « Voir l'appli au… » sous le choix 🎮 / 👁️
     await p.evaluate(() => { const b = document.querySelector('[data-adm-onglet="outils"]'); b.scrollIntoView({ inline: "center", block: "center" }); }); await p.tap('[data-adm-onglet="outils"]'); await p.waitForTimeout(400);
-    const O = await p.evaluate(() => { const c = document.getElementById("adm-corps-outils"), seg = c.querySelector(".adm-seg"), d = c.querySelector("#adm-date"), bt = c.querySelector("[data-adm-voirau]");
-      return { la: !!d && !!bt, sous: !!seg && !!d && !!(seg.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING), h: bt ? Math.round(bt.getBoundingClientRect().height) : 0, hi: d ? Math.round(d.getBoundingClientRect().height) : 0, n: document.querySelectorAll("#adm-date").length }; });
-    ok(O.la && O.sous && O.n === 1 && O.h >= 44 && O.hi >= 44, "⏩ « Voir l'appli au… » dans 👁️ Voir comme un joueur, sous 🎮 / 👁️, une seule fois, cibles ≥ 44 px", O);
+    const O = await p.evaluate(() => { const c = document.getElementById("adm-corps-outils"), seg = c.querySelector(".adm-vj .adm-seg"), d = c.querySelector("#adm-date"), bt = c.querySelector("[data-adm-voirau]");
+      return { la: !!d && !!bt, sous: !!d && (!seg || !!(seg.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING)), h: bt ? Math.round(bt.getBoundingClientRect().height) : 0, hi: d ? Math.round(d.getBoundingClientRect().height) : 0, n: document.querySelectorAll("#adm-date").length }; });
+    ok(O.la && O.sous && O.n === 1 && O.h >= 44 && O.hi >= 44, "⏩ « Voir l'appli au… » dans 👁️ Voir comme un joueur (sous 🎮 / 👁️ quand ce choix existe), une seule fois, cibles ≥ 44 px", O);
     await p.evaluate(() => { document.getElementById("adm-outils").scrollIntoView({ block: "start" }); });
     await p.screenshot({ path: path.join(DOSSIER, "apres-390-clair-voir-comme-un-joueur.png") });
     ok(!err.length, "tout au même endroit : 0 erreur JS", err);

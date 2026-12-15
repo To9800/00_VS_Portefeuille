@@ -155,8 +155,8 @@ const SECRET_2027 = /Mer de dunes|Chevaucheur|Nasdaq|Mini-jeu|mini-jeu|Trophées
     ok(!err.length, tag + " : 0 erreur JS " + JSON.stringify(err)); await ctx.close(); }
   { const { ctx, p, err } = await page(b, { quand: "2027-06-10T10:00:00", jusqua: 202705, moi: "Théo" }), tag = "10/6/2027";
     await essaiQ(p, tag, "titre du Grand Prix", () => podium(p, "gp"), '.gp-h .qr[data-qr="gp"]', "gp");
-    await essaiQ(p, tag, "Détail des points", () => podium(p, "gp"), '#pts-det > summary .qr', "champ");
-    ok(await p.evaluate(() => !document.querySelector("#pts-det").open || ETAT.ptsOuvert === "1"), tag + " : toucher le « ? » n'ouvre pas le détail des points");
+    await podium(p, "gp"); await w(p, 300);
+    ok(await p.evaluate(() => !!document.querySelector("#pts-det") && !document.querySelector("#pts-det > summary .qr")), tag + " : plus de « ? » sur « 📊 Mois par mois » (Théo, 15/12)");
     await essaiQ(p, tag, "Les titres", () => podium(p, "defis").then(() => p.evaluate(async () => { const b = document.querySelector('.vit-tabs [data-vit="titres"], .vit-apart [data-vit="titres"]'); if (b) b.click();   /* v22.14 : ⚔️ Titres est un onglet (la ligne « À part » n'existe plus avec les sous-onglets du Butin) */ await new Promise(r => setTimeout(r, 500)); })), '#vit-titres .qr', "trophees", "titres");
     await essaiQ(p, tag, "Les 12 mondes", () => podium(p, "defis").then(() => p.evaluate(async () => { if (typeof vitOn === "function" && vitOn()) { jxChoisir("jeux"); jxChoisirOnglet("objets"); rendreTrophees(); await new Promise(r => setTimeout(r, 300)); const m = document.querySelector('[data-jx-sous="mondes"]'); if (m) m.click(); }   /* 05/12 : le Butin en sous-onglets pour tous (🏆 Coupe brisée d'abord) : on touche 🗺️ Mondes */ else { const b = [...document.querySelectorAll(".vit-tabs button")].find(x => /Mondes/.test(x.textContent)); if (b) b.click(); } await new Promise(r => setTimeout(r, 500)); })   /* v22.09 : 🗺️ Mondes dans 🎮 Jeux › Butin */), '#vit-mondes .qr', "trophees");
     await essaiQ(p, tag, "Classement", () => vue(p, "classement"), '#v-classement h2.sec > .qr', "essentiel");

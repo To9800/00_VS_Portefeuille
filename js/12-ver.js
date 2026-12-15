@@ -14,7 +14,7 @@
 (function () {
   "use strict";
 /* 🪱 <<MOTEUR-VER · copie EXACTE dans js/12-ver.js (appli) et versus/Ver.js (serveur), contrôlée par les tests des deux côtés.
-   Le jeu lui-même, sans aucun dessin : le téléphone joue avec, le serveur REJOUE la course avec (mêmes gestes → même chrono, au dixième près).
+   Le jeu lui-même, sans aucun dessin : le téléphone joue avec, le serveur REJOUE la course avec (mêmes gestes → même chrono, au centième près : ⏱️ 16/12/2026, le départage des meilleurs).
    Aucun Math.sin, Math.cos, Math.exp, Math.pow ni Math.hypot : seulement + − × ÷, racine carrée et arrondis (calculs identiques sur Chrome, Firefox,
    Safari et le serveur). Pas de temps fixe de 1/120 s. Le désert est EXACTEMENT le même pour tous et à chaque partie (graines fixes, aucun tirage par partie).
    v2 (04/12/2026, Théo) : 5 étapes (le grand erg, le canyon, les crevasses, la prairie des proies, la tempête de sable où le vent pousse la tête) ;
@@ -202,7 +202,7 @@ function vsVerMoteur_() {
     S.v += (vise - S.v) * (S.fren > 0 ? KF : KV); S.dist += S.v * PAS;
     const hs = teteS(S); collisions(S, hs); reperes(S, hs);
     if (S.nc % ECH === 0) echantillon(S);
-    if (S.dist + (H - BAS) >= L) { S.fin = true; S.etat = 'fin'; S.chrono = Math.round((S.nc / 120 + S.pen / 10) * 10) / 10; echantillon(S); S.ev.push({ k: 'fin' }); }   // l'arrivée : l'avancée du ver (tête tout en bas), lever la tête ne fait rien gagner
+    if (S.dist + (H - BAS) >= L) { S.fin = true; S.etat = 'fin'; S.chrono = Math.round((S.nc / 120 + S.pen / 10) * 100) / 100; echantillon(S); S.ev.push({ k: 'fin' }); }   // l'arrivée : l'avancée du ver (tête tout en bas), lever la tête ne fait rien gagner
   }
   function echantillon(S) { S.fant.push(Math.round(S.hx), Math.round(teteS(S))); }
   /** les repères du chemin : nouvelle étape, ver géant en vue, raccourci pris (pour l'écran ; le chrono n'en dépend pas) */
@@ -303,7 +303,7 @@ function vsVerMoteur_() {
   const M = vsVerMoteur_(), W = M.W, H = M.H, L = M.L, PAS = M.PAS, P = M.P, R_TETE = M.R_TETE, NSEG0 = 26, NSEG_MAX = 80, PAS_SEG = 10, ECH_T = M.ECH * M.PAS;
   const lire = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, ecrire = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* privé */ } };
   const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
-  const fmt = t => { const m = Math.floor(t / 60), s = Math.round((t - m * 60) * 10) / 10; return (m ? m + ":" + (s < 10 ? "0" : "") : "") + s.toFixed(1).replace(".", ",") + (m ? "" : " s"); };
+  const fmt = (t, d) => { d = d === 1 ? 1 : 2; const k = d === 1 ? 10 : 100, m = Math.floor(t / 60), s = Math.round((t - m * 60) * k) / k; return (m ? m + ":" + (s < 10 ? "0" : "") : "") + s.toFixed(d).replace(".", ",") + (m ? "" : " s"); };   // ⏱️ 16/12/2026 : au centième (d = 1 : au dixième, pendant la course)
   /** le coup d'un chrono : 5 par seconde sous 100 s, de 20 à 200 (la même formule que le serveur : Ver.js, MJ_Ver.js) */
   const degats = t => t > 0 ? Math.round(clamp((100 - t) * 5, 20, 200)) : 0;
   const esc2 = t => typeof esc === "function" ? esc(t) : String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -675,7 +675,7 @@ function vsVerMoteur_() {
   let HUD_K = "";
   function hud(J, force) {
     const S = J.S, q = s => J.o.querySelector(s), ch = S.etat === "fin" ? S.chrono : S.nc * PAS + S.pen / 10, fr = S.fren > 0 && !S.fin, k = Math.floor(ch * 10) + "|" + S.manges + "|" + S.epice + "|" + S.chocs + "|" + S.serie + "|" + fr;
-    if (k !== HUD_K || force) { HUD_K = k; q(".ver-chr").textContent = "⏱️ " + fmt(Math.floor(ch * 10) / 10); q(".ver-m").textContent = "🍽️ " + S.manges; q(".ver-e").textContent = "✨ " + S.epice; q(".ver-c").textContent = "🪨 " + S.chocs;
+    if (k !== HUD_K || force) { HUD_K = k; q(".ver-chr").textContent = "⏱️ " + fmt(Math.floor(ch * 10) / 10, 1); q(".ver-m").textContent = "🍽️ " + S.manges; q(".ver-e").textContent = "✨ " + S.epice; q(".ver-c").textContent = "🪨 " + S.chocs;
       q(".ver-fr").dataset.n = fr ? 3 : S.serie; J.o.classList.toggle("fren", fr); q(".ver-elan em").textContent = fr ? "🔥 ×1,6" : "élan"; }
     q(".ver-prog i").style.width = clamp(M.teteS(S) / L * 100, 0, 100).toFixed(1) + "%";
     q(".ver-elan i").style.width = (fr ? Math.round(S.fren / M.FREN * 100) : Math.round(S.elan / M.ELAN_MAX * 100)) + "%"; J.o.classList.toggle("plein", S.elan >= 1.5);

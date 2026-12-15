@@ -10,6 +10,7 @@
    390 px clair et sombre : rien ne déborde, 0 erreur JS. Fausses données uniquement (serveurs Google interceptés).
    Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/tjeux-courbe.js   (PORT=…, CAPTURES=…) */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
+const { genereDe } = require("./heure-serveur.js");   // audit 15/12 : les données du faux serveur datées à l'heure du test
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
 const DOSS = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "jeux-courbe");
 fs.mkdirSync(DOSS, { recursive: true });
@@ -40,7 +41,7 @@ async function page(b, o) {
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
   await p.clock.setFixedTime(new Date(o.quand));
   await p.route("https://script.google.com/**", r => { let c = {}; try { c = JSON.parse(r.request().postData() || "{}"); } catch (e) { } appels.push(c.action || "");
-    const rep = c.action === "jeux" ? (o.jeux || { ok: true, ouvert: false }) : c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : ["mj", "semaine", "tickets", "avent", "aventCase"].includes(c.action) ? { ok: true, ouvert: false } : c.action === "ecurie" ? { ok: true } : donnees(o.session);
+    const rep = c.action === "jeux" ? (o.jeux || { ok: true, ouvert: false }) : c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : ["mj", "semaine", "tickets", "avent", "aventCase"].includes(c.action) ? { ok: true, ouvert: false } : c.action === "ecurie" ? { ok: true } : Object.assign(donnees(o.session), { genere: genereDe(Date.parse(o.quand)) });
     r.fulfill({ contentType: "application/json", body: JSON.stringify(rep) }); });
   await p.addInitScript(f => { for (const k of ["cle:x", "q3dAffichette:1", "tuto1:1", "bullePortrait:1", "chauffe1:1", "saison1:1", "ecurieTeaser:1", "aventVies:1", "lutinVu:1", "exclVus:[]", "podMode:jeux", "jxOnglet:classement"]) { const i = k.indexOf(":"); localStorage.setItem("versus." + k.slice(0, i), k.slice(i + 1)); }
     if (f.adminOn) sessionStorage.setItem("versus.adminOn", "1"); Object.keys(f.ls || {}).forEach(k => localStorage.setItem(k, f.ls[k])); }, { adminOn: !!o.adminOn, ls: o.ls });

@@ -61,17 +61,23 @@ async function page(b, o) {
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
   p.on("request", r => { const m = /js\/((?:29|30|33)-failles[^?]*)/.exec(r.url()); if (m) fichiers.push(m[1]); });
   const t = new Date(o.quand + "+01:00"), j = num(o.quand);   // l'heure de Paris (toutes les dates du test sont en hiver : UTC+1), comme l'appli et le serveur
+  const os_ = o.serveur ? Object.assign({}, o, { quand: o.serveur }) : o, ts = o.serveur ? new Date(o.serveur + "+01:00") : t, js_ = o.serveur ? num(o.serveur) : j;   // 6. téléphone en avance : le serveur, lui, est à la vraie date
   await p.clock.setFixedTime(t);
   for (const [f, [a, z]] of Object.entries(o.route || {})) await p.route(new RegExp("/js/" + f + "\\.js"), async r => { const x = await (await r.fetch()).text(); if (!x.includes(a)) throw new Error("texte introuvable dans " + f + " : " + a); r.fulfill({ contentType: "application/javascript", body: x.replace(a, z) }); });
   await p.route("https://script.google.com/**", r => { let c = {}; try { c = JSON.parse(r.request().postData() || "{}"); } catch (e) { } req.push(c);
-    r.fulfill({ contentType: "application/json", body: JSON.stringify(repondre(c, o, j, t.getTime())) }); });
+    r.fulfill({ contentType: "application/json", body: JSON.stringify(repondre(c, os_, js_, ts.getTime())) }); });
+  await p.addInitScript(() => sessionStorage.setItem("t.charges", String(+(sessionStorage.getItem("t.charges") || 0) + 1)));   // 6. chaque chargement de la page (le premier compris)
+  const charges = () => p.evaluate(() => +sessionStorage.getItem("t.charges"));
   await p.addInitScript(f => { if (sessionStorage.getItem("t.init")) return; sessionStorage.setItem("t.init", "1");
     for (const k of ["cle:x", "q3dAffichette:1", "tuto1:1", "bullePortrait:1", "chauffe1:1", "chauffeFete:1", "chauffeFete2026:1", "saison1:1", "ecurieTeaser:1", "aventVies:1", "lutinVu:1", "exclVus:[]", "portraitOu:1", "tresorAide:1", "podMode:jeux", "jxOnglet:jouer"]) { const i = k.indexOf(":"); localStorage.setItem("versus." + k.slice(0, i), k.slice(i + 1)); }
     for (let m = 202612; m <= 202812; m++) { localStorage.setItem("versus.piegeMois." + m, "1"); localStorage.setItem("versus.mjRev." + m, "1"); localStorage.setItem("versus.mjFin." + m, "1"); }
     localStorage.setItem("versus.gpVu.2027", "202712"); ["2026", "2027", "2028"].forEach(y => localStorage.setItem("versus.baVu." + y, "999999"));
     if (f.admin) sessionStorage.setItem("versus.adminOn", "1"); Object.keys(f.ls || {}).forEach(k => localStorage.setItem(k, f.ls[k])); }, { admin: !!o.admin, ls: o.ls });
-  await p.goto(URL + "#trophees"); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 20000 }); await p.waitForTimeout(o.attente || 2200);
-  return { ctx, p, err, req, fichiers, j };
+  await p.goto(URL + "#trophees");
+  for (let i = 0; ; i++) { try { await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes && SOURCE === "api", null, { timeout: 20000 }); break; }   // 6. l'appli peut se recharger une fois
+    catch (e) { if (i >= 3 || !/context|navigat|destroyed/i.test(e.message)) throw e; await p.waitForLoadState("load"); } }
+  await p.waitForTimeout(o.attente || 2200);
+  return { ctx, p, err, req, fichiers, j: js_, charges };
 }
 const VOILES = ".tuto, .revel:not(.leg-an):not(.fa-roi-an), .regles, .bulle-portrait, .ba, .nvs, .av-ov, .mj-rev, .nv-bulle, .f1-ov";
 const nettoyer = p => p.evaluate(v => { document.querySelectorAll(v).forEach(x => x.remove()); document.documentElement.classList.remove("fige"); }, VOILES);
@@ -261,6 +267,33 @@ const fuites = (tout, j) => { const l = []; for (const [d, quoi, re] of INTERDIT
     await capt(p, "admin-date-simulee-" + d);
     ok(!req.some(c => !LECTURES.test(c.action || "")), "admin, date simulée " + d + " · rien d'écrit au serveur", req.map(c => c.action).filter(a => !LECTURES.test(a || "")));
     ok(!err.length, "admin, date simulée " + d + " : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
+
+  /* ---------- 6. (audit 15/12/2026) la date simulée et le téléphone en avance ne trompent pas l'appli d'un joueur ---------- */
+  const CLES6 = () => ({ ls: ["versus.adminOn", "versus.dateSim", "versus.vueJoueur", "versus.apercuSaison"].filter(k => localStorage.getItem(k) && localStorage.getItem(k) !== "0"),
+    ss: ["versus.adminOn", "versus.vraiJoueur", "versus.verrous"].filter(k => sessionStorage.getItem(k)), sim: window.DATE_SIM || null, an: new Date().getFullYear(), jour: new Date().toISOString().slice(0, 10) });
+  { // un joueur pose lui-même les clés de l'aperçu admin (mode admin, date simulée au 15/12/2027, vue joueur, « Tout afficher ») et recharge
+    const { ctx, p, err, charges } = await page(b, { quand: "2026-12-15T10:00:00", session: { role: "perso", nom: "Clément" }, admin: true, attente: 3000,
+      ls: { "versus.dateSim": "2027-12-15", "versus.vueJoueur": "Clément", "versus.apercuSaison": "1", "versus.adminOn": "1" } });
+    const k = await p.evaluate(CLES6), T = await tour(p, "joueur-cles-admin"), f = fuites(T.tout, 20261215), e = await etat(p);
+    ok(!k.ls.length && !k.ss.length && !k.sim && k.jour === "2026-12-15", "6 · joueur avec les clés de l'aperçu admin posées à la main : clés effacées, plus de date simulée, l'appli est au vrai jour", k);
+    ok(!f.length && !e.jxs && !e.fa.carte && !e.roi.carte && !e.aw.bandeau && !e.admin, "6 · joueur avec les clés admin : aucun mot du futur (saison des jeux, Failles, Roi, Awards), pas de bloc admin", f.slice(0, 4));
+    { const n = await charges(); ok(n === 2, "6 · un seul rechargement (pas de boucle)", n); }
+    ok(!err.length, "6 · joueur avec les clés admin : 0 erreur JS", err.slice(0, 3)); await capt(p, "joueur-cles-admin"); await ctx.close(); }
+  { // un joueur avance la date de son téléphone de 6 mois (15/6/2027) ; le serveur est au 15/12/2026
+    const { ctx, p, err, charges } = await page(b, { quand: "2027-06-15T10:00:00", serveur: "2026-12-15T10:00:00", session: { role: "perso", nom: "Clément" }, attente: 3000 });
+    const k = await p.evaluate(CLES6), dec = await p.evaluate(() => +localStorage.getItem("versus.horlogeServeur")), T = await tour(p, "joueur-telephone-avance"), f = fuites(T.tout, 20261215), e = await etat(p);
+    ok(k.jour === "2026-12-15" && !k.sim && dec < -150 * 864e5, "6 · téléphone en avance de 6 mois : l'appli suit l'heure du serveur (15/12/2026)", Object.assign(k, { dec }));
+    ok(!f.length && !e.jxs && !e.jxsHtml && !e.fa.carte && !e.roi.carte && !e.aw.bandeau, "6 · téléphone en avance : rien du futur (saison des jeux 2027, Failles, Roi, Awards)", f.slice(0, 4));
+    { const n = await charges(); ok(n === 2, "6 · téléphone en avance : un seul rechargement", n); }
+    await p.evaluate(() => charger(true)); await p.waitForTimeout(2500);
+    { const n = await charges(); ok(n === 2 && await p.evaluate(() => new Date().getFullYear()) === 2026, "6 · téléphone en avance : une nouvelle réponse du serveur ne recharge plus (déjà calée)", n); }
+    ok(!err.length, "6 · téléphone en avance : 0 erreur JS", err.slice(0, 3)); await capt(p, "joueur-telephone-avance"); await ctx.close(); }
+  { // le vrai admin : sa date simulée tient (aperçu toujours possible), même téléphone en avance
+    const { ctx, p, err, charges } = await page(b, { quand: "2027-03-01T10:00:00", serveur: "2026-12-15T10:00:00", session: ADMIN, admin: true, attente: 3000, ls: { "versus.vueJoueur": "Théo", "versus.dateSim": "2027-12-01" } });
+    await p.evaluate(() => { jxChoisir("jeux"); jxChoisirOnglet("jouer"); allerA("trophees"); rendreTrophees(); }); await p.waitForTimeout(1200); await nettoyer(p);
+    const k = await p.evaluate(CLES6), e = await etat(p), n = await charges();
+    ok(k.sim === "2027-12-01" && k.jour === "2027-12-01" && k.ls.includes("versus.dateSim") && k.ss.includes("versus.adminOn") && e.fa.carte && e.jxs && n === 1, "6 · admin : la date simulée (1/12/2027) tient, l'aperçu montre les Failles, aucun rechargement", Object.assign(k, { fa: e.fa.carte, charges: n }));
+    ok(!err.length, "6 · admin : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
 
   await b.close();
   console.log(ko ? "\n" + ko + " NON" : "\nTout est OUI"); process.exit(ko ? 1 : 0);

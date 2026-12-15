@@ -5,16 +5,24 @@ const APP_VERSION = (self.VERSUS_VERSION || {}).app || "?", APP_DATE = (self.VER
 /* Admin : « voir l'appli à une autre date » (Réglages › 🛠️ Admin › Outils). L'horloge de l'appli est décalée ; rien n'est envoyé. */
 /* v21.65 : plus de coupure générale des aperçus le 1/2/2027 (ancien APERCUS_FINIS) : chaque aperçu a sa date de sortie et disparaît
    tout seul un mois après (APERCUS, plus bas). C'est l'heure vraie qui décide, jamais l'heure simulée : */
-const maintenantReel = Date.now.bind(Date);
+/* 🕰️ Audit (15/12/2026) · l'HEURE DU SERVEUR FAIT FOI : un téléphone réglé en avance (plus d'un jour) ne doit rien ouvrir avant son jour. Le décalage
+   (heure du serveur − heure du téléphone, négatif) est mesuré à chaque réponse du serveur (controlerHorloge, plus bas) et gardé sur l'appareil ;
+   à l'ouverture suivante, l'horloge de toute l'appli (et maintenantReel) suit l'heure du serveur. Hors connexion : le dernier décalage connu. */
+const DATE_APPAREIL = Date, UN_JOUR_MS = 864e5;
+const HORLOGE_DECAL = (() => { try { const v = +localStorage.getItem("versus.horlogeServeur"); return isFinite(v) && v < -UN_JOUR_MS ? v : 0; } catch (e) { return 0; } })();
+const maintenantReel = () => DATE_APPAREIL.now() + HORLOGE_DECAL;
+/** les clés de l'aperçu admin (date simulée, vue joueur, saison simulée, mode admin, vrai joueur) */
+const CLES_APERCU_LOCAL = ["versus.adminOn", "versus.vueJoueur", "versus.dateSim", "versus.apercuSaison"], CLES_APERCU_SESSION = ["versus.adminOn", "versus.vraiJoueur", "versus.verrous", "versus.verrousListe", "versus.verrousFermes", "versus.admVerrous", "versus.admMois"];
 (function () {
   /* Le mode admin ne dure que jusqu'à la fermeture de l'appli (sessionStorage) : à l'ouverture suivante, plus d'admin ni de simulation */
-  try { if (sessionStorage.getItem("versus.adminOn") !== "1" && sessionStorage.getItem("versus.vraiJoueur") !== "1") ["versus.adminOn", "versus.vueJoueur", "versus.dateSim", "versus.apercuSaison"].forEach(k => localStorage.removeItem(k)); } catch (e) { /* stockage indisponible */ }
-  let s = null; try { s = localStorage.getItem("versus.dateSim"); } catch (e) { return; }
-  const cible = s ? new Date(s + "T10:00:00").getTime() : NaN; if (!cible) return;
-  const D0 = Date, decal = cible - D0.now();
+  try { if (sessionStorage.getItem("versus.adminOn") !== "1" && sessionStorage.getItem("versus.vraiJoueur") !== "1") CLES_APERCU_LOCAL.forEach(k => localStorage.removeItem(k)); } catch (e) { /* stockage indisponible */ }
+  let s = null; try { s = localStorage.getItem("versus.dateSim"); } catch (e) { s = null; }
+  const cible = s ? new DATE_APPAREIL(s + "T10:00:00").getTime() : NaN;
+  if (!cible && !HORLOGE_DECAL) return;
+  const D0 = DATE_APPAREIL, decal = cible ? cible - D0.now() : HORLOGE_DECAL;   // date simulée (admin) ; sinon l'heure du serveur
   function DateSim(...a) { return a.length ? new D0(...a) : new D0(D0.now() + decal); }
   DateSim.prototype = D0.prototype; DateSim.now = () => D0.now() + decal; DateSim.UTC = D0.UTC; DateSim.parse = D0.parse;
-  window.Date = DateSim; window.DATE_SIM = s;
+  window.Date = DateSim; if (cible) window.DATE_SIM = s;
 })();
 /* ============================================================
    CONFIGURATION : colle ici l'adresse de la web app (se termine par /exec),
@@ -171,6 +179,32 @@ async function lireApi(url, cle, action, extra, signal) {
 // 14.3.2 : une seule adresse Versus ; une ancienne adresse gardée par le téléphone est oubliée (les anciennes sont supprimées)
 try { const a = stock.get(CLES.api); if (a && a.trim() !== API_URL) stock.del(CLES.api); } catch (e) { /* stockage indisponible */ }
 function apiUrl() { return (stock.get(CLES.api) || API_URL || "").trim(); }
+/* 🔒 Audit (15/12/2026) · un aperçu admin (date simulée, vue joueur, saison simulée, vrai joueur) n'existe que si le SERVEUR a dit « admin ».
+   Un joueur qui pose lui-même ces clés dans son navigateur : à la première réponse du serveur, elles sont effacées et l'appli se recharge,
+   une seule fois (sans boucle). Sans réponse du serveur (hors connexion), rien ne change. Test : outils-tests/tverrous-dates.js (partie 6). */
+function apercuPose() { try { return !!window.DATE_SIM || CLES_APERCU_LOCAL.some(k => localStorage.getItem(k) && localStorage.getItem(k) !== "0") || CLES_APERCU_SESSION.some(k => sessionStorage.getItem(k)); } catch (e) { return !!window.DATE_SIM; } }
+function rechargerUneFois(cle) {
+  try { const t = +sessionStorage.getItem(cle) || 0; if (Math.abs(DATE_APPAREIL.now() - t) < 60000) return false; sessionStorage.setItem(cle, String(DATE_APPAREIL.now())); } catch (e) { return false; }
+  location.reload(); return true;
+}
+/** vrai si l'appli se recharge */
+function controlerApercu(json) {
+  if (!json || !json.session || json.session.role === "admin" || !apercuPose()) return false;
+  try { CLES_APERCU_LOCAL.forEach(k => localStorage.removeItem(k)); CLES_APERCU_SESSION.forEach(k => sessionStorage.removeItem(k)); if (localStorage.getItem("versus.dateSim")) return false; } catch (e) { return false; }
+  if (!window.DATE_SIM) return false;
+  location.reload(); return true;   // l'horloge simulée est déjà posée : seul un rechargement l'enlève (clés effacées : pas de boucle possible)
+}
+/** l'heure du serveur (« genere », heure de Paris) comparée à celle du téléphone ; vrai si l'appli se recharge pour la suivre */
+function controlerHorloge(json) {
+  if (window.DATE_SIM || !json || typeof json.genere !== "string") return false;   // admin en date simulée : sa date choisie fait foi
+  const m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(json.genere); if (!m) return false;
+  const srv = new DATE_APPAREIL(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]).getTime(), ecart = srv - DATE_APPAREIL.now();
+  if (!isFinite(ecart)) return false;
+  const voulu = ecart < -UN_JOUR_MS ? ecart : 0;
+  if (Math.abs(voulu - HORLOGE_DECAL) < 6 * 3600e3) return false;   // déjà calée (à quelques heures près : fuseau, cache du serveur)
+  try { if (voulu) localStorage.setItem("versus.horlogeServeur", String(Math.round(voulu))); else localStorage.removeItem("versus.horlogeServeur"); } catch (e) { return false; }
+  return rechargerUneFois("versus.rechargeHorloge");
+}
 async function charger(frais) {
   if (CHARGE_VOL && !frais) return CHARGE_VOL;   // ⏱️ 14/12 : une lecture déjà en route (retour dans l'appli, réseau revenu, réessai discret) : on l'attend, pas de 2e question
   const v = chargerVraiment(frais); CHARGE_VOL = v; try { return await v; } finally { if (CHARGE_VOL === v) CHARGE_VOL = null; }
@@ -197,6 +231,7 @@ async function chargerVraiment(frais) {
       if (json.erreur === "config") { stock.del(CLES.cle); ouvrirCle("", true); return; }
       const er = new Error(json.message || "Réponse inattendue du fichier"); er.serveur = true; throw er;
     }
+    if (controlerApercu(json) || controlerHorloge(json)) return;   // 🔒 audit 15/12 : date simulée d'un non-admin, ou téléphone en avance → on recharge (une fois)
     ERREUR_SERVEUR = ""; DEMARRAGE = false; D = json; voilerMoisIncomplet(); SOURCE = "api"; EN_CHARGEMENT = false; garderCopieDonnees(json); REESSAI.n = 0; afficherTout();
     try { if (typeof chargerJxs === "function" && jxsVisible() && jxsSaison()) chargerJxs(); } catch (e) { /* plus tard */ }   // ⚡ v22.14 : le classement des jeux, gardé sur le téléphone pour la prochaine ouverture
     distribuerDemarrage();   // v21.70 : trésor, Avent, mini-jeu du mois, tickets : affichés tout de suite avec la réponse unique (plus d'attente de 2,5 à 3,2 s)

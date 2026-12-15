@@ -164,7 +164,8 @@ function brancherVitrinePerso(v) {
     if (d.vitBdgong) { VIT.bdgOng = d.vitBdgong === "badgesj" ? "badgesj" : "badges"; rendreTrophees(); return; }   // 🏅🎮 v23.78
     if (d.vitBdgMode) { const ch = d.vitBchamp === "badgesj" ? "badgesj" : "badges"; garderVitrine({ [ch]: d.vitBdgMode === "aucun" ? [] : null }, ch === "badgesj" ? "🎮 Badges Jeux enregistrés" : "🏁 Badges Bourse enregistrés"); return; }
     if (d.vitBdg) {
-      const ch = d.vitBchamp === "badgesj" ? "badgesj" : "badges", cur = badgesAffiches(qui, e, ch === "badgesj" ? "jeux" : "bourse").map(x => x.id), id = d.vitBdg;
+      const ch = d.vitBchamp === "badgesj" ? "badgesj" : "badges", cur = badgesAffiches(qui, e, ch === "badgesj" ? "jeux" : "bourse").map(x => x.id), id = d.vitBdg, cE = choixBadgesDe(qui, e, ch === "badgesj" ? "jeux" : "bourse");
+      if (Array.isArray(cE) && cE.includes("ticket") && !cur.includes("ticket") && typeof TICKETS !== "undefined" && !TICKETS) cur.splice(Math.min(cE.indexOf("ticket"), cur.length), 0, "ticket");   // 🎫 tickets pas encore chargés (octobre 2027) : le Ticket d'or épinglé n'est jamais perdu
       let n = cur.includes(id) ? cur.filter(x => x !== id) : cur.concat(id);
       if (n.length > 3) { toast("🏅 3 badges au plus : retire d'abord un badge 📌."); return; }
       garderVitrine({ [ch]: n }, ch === "badgesj" ? "🎮 Badges Jeux enregistrés" : "🏁 Badges Bourse enregistrés"); return;

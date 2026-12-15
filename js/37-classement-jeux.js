@@ -187,7 +187,7 @@ function htmlJxcClassement(M) {
     const sous = (n1 ? "🥇 1er de " + (n1 > 1 ? n1 + " jeux" : "1 jeu") : x.joue ? "pas encore 1er" : "pas encore joué") + (x.photo ? " · 📸 +" + x.photo : "") + (x.aur ? " · 🌌 +" + x.aur : "");
     return '<li class="' + (x.nom === moi ? "moi" : "") + (x.joue ? "" : " zero") + '" style="--c:' + jxcCoul(x.nom) + '"><i class="jxc-bar" style="--s:' + (x.pts / max).toFixed(3) + '" aria-hidden="true"></i>' +
       '<span class="jxc-rg">' + (x.joue ? JXC_MED[r - 1] || r + "e" : "–") + (x.exaequo && x.pts ? '<small class="jxs-eq">ex æquo</small>' : "") + "</span>" + jxcAv(x.nom) +
-      '<span class="jxc-nm"><span>' + esc(x.nom) + (x.nom === moi ? " <small>(toi)</small>" : "") + (M.roiF && x.nom === M.roiF ? " 🎅" : "") + (typeof badgesJeuxLigne === "function" ? badgesJeuxLigne(x.nom) : "") + (typeof plaqueJeuxLigne === "function" ? plaqueJeuxLigne(x.nom) : "") + "</span><small>" + esc(sous) + "</small></span>" +
+      '<span class="jxc-nm"><span>' + nomJeuxLigne(x.nom, (x.nom === moi ? " <small>(toi)</small>" : "") + (M.roiF && x.nom === M.roiF ? " 🎅" : "")) + "</span><small>" + esc(sous) + "</small></span>" +
       '<b class="jxc-v">' + x.pts + "\u00a0<small>" + (x.pts > 1 ? "pts" : "pt") + "</small></b>" +
       (F ? '<span class="jxc-fl ' + (d > 0 ? "up" : d < 0 ? "dn" : "eq") + '" title="places depuis il y a 7 jours"><span aria-hidden="true">' + (d > 0 ? "▲ " + d : d < 0 ? "▼ " + -d : "=") + '</span><span class="sr">' + (d > 0 ? "a gagné " + d + " place" + (d > 1 ? "s" : "") : d < 0 ? "a perdu " + -d + " place" + (d < -1 ? "s" : "") : "même place") + " en 7 jours</span></span>" : "") + "</li>"; }).join("");
   const mi = cl.findIndex(x => x.nom === moi), me = cl[mi];

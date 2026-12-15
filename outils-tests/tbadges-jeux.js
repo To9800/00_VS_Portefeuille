@@ -31,8 +31,8 @@ const POSER_CLASSEMENT = () => {
   const M = { cl, moi: "Kévin", G: [], per: { tout: false, k: "s" }, mode: "noel", course: null, regle: "5·3·2·1", roiF: "" };
   const z = document.querySelector("#v-trophees") || document.body, d = document.createElement("div"); d.className = "jx-stats jxb-test"; d.innerHTML = htmlJxcClassement(M);
   z.prepend(d); d.scrollIntoView({ block: "start" });
-  return [...d.querySelectorAll(".jxc-l li")].map(li => { const nm = li.querySelector(".jxc-nm > span"), r = nm.getBoundingClientRect(), b = li.querySelector(".bdg-jx"), pl = li.querySelector(".pl-jx"), rg = document.createRange(); rg.selectNodeContents(nm.firstChild); const t = rg.getBoundingClientRect();
-    return { nom: nm.firstChild.textContent.trim(), li: li.scrollWidth - li.clientWidth, sp: Math.round(r.right), nomFin: Math.round(t.right), bdg: b ? [Math.round(b.getBoundingClientRect().left), Math.round(b.getBoundingClientRect().right), b.children.length] : null, pl: pl ? Math.round(pl.getBoundingClientRect().left) : null, page: document.documentElement.scrollWidth - innerWidth }; });
+  return [...d.querySelectorAll(".jxc-l li")].map(li => { const nm = li.querySelector(".jxc-nm > span"), nn = li.querySelector(".nm-jx-n"), r = nm.getBoundingClientRect(), x = li.querySelector(".nm-jx-x"), X = x && x.getBoundingClientRect(), vb = x ? [...x.querySelectorAll(".bdg")].map(q => q.getBoundingClientRect()).filter(q => q.top < X.bottom - 1 && q.width) : [], b = vb.length ? { l: Math.min(...vb.map(q => q.left)), r: Math.max(...vb.map(q => q.right)), n: vb.length } : null, pl = li.querySelector(".pl-jx"), rg = document.createRange(); rg.selectNodeContents(nn.firstChild); const t = rg.getBoundingClientRect();
+    return { nom: nn.firstChild.textContent.trim(), li: li.scrollWidth - li.clientWidth, sp: Math.round(r.right), nomFin: Math.round(t.right), bdg: b ? [Math.round(b.l), Math.round(b.r), b.n] : null, pl: pl ? Math.round(pl.getBoundingClientRect().left) : null, page: document.documentElement.scrollWidth - innerWidth }; });
 };
 (async () => {
   const b = await chromium.launch();
@@ -56,7 +56,7 @@ const POSER_CLASSEMENT = () => {
     // 2. migration douce
     const e = await p.evaluate(() => Object.fromEntries(["Kévin", "Clément", "Devlin", "Théo", "Nicolas"].map(n => [n, [equipDe(n).badges, equipDe(n).badgesj]])));
     ok(e["Kévin"][0] === null && JSON.stringify(e["Kévin"][1]) === '["lutin"]', "migration : le Lutin de Kévin (ancienne liste unique) devient son choix Jeux ; la Bourse repasse en automatique" + s, e["Kévin"]);
-    ok(JSON.stringify(e["Clément"]) === "[[],[]]", "migration : l'ancien « aucun badge » de Clément vaut pour les deux familles" + s, e["Clément"]);
+    ok(JSON.stringify(e["Clément"]) === "[null,[]]", "migration : l'ancien « aucun badge » de Clément (en décembre, seul le Lutin se masquait) = Jeux aucun, Bourse automatique" + s, e["Clément"]);
     ok(JSON.stringify(e["Devlin"]) === '[["gant"],null]', "migration : une ancienne liste sans badge des jeux (Devlin) = Bourse gardée, Jeux automatique" + s, e["Devlin"]);
     ok(e["Théo"][0] === null && e["Théo"][1] === null && JSON.stringify(e["Nicolas"]) === '[["gant"],[]]', "rien de choisi = automatique des deux côtés ; un « badgesj » enregistré l'emporte sur l'ancienne liste" + s, { t: e["Théo"], n: e["Nicolas"] });
     ok(!posts.length, "à l'ouverture, rien n'est écrit au serveur (aucune migration forcée)" + s, posts);
@@ -110,8 +110,27 @@ const POSER_CLASSEMENT = () => {
     const kv = rows.find(r => r.nom === "Kévin"), cv = rows.find(r => r.nom === "Clément");
     ok(kv && kv.bdg && kv.bdg[1] <= kv.sp && kv.bdg[2] === 1 && (kv.pl === null || kv.pl >= kv.bdg[1]) && cv && !cv.bdg, "Kévin : le Lutin entier à côté du nom, avant la plaque Jeux ; Clément (aucun) : rien" + s, { kv, cv });
     await nettoyer(p); await p.screenshot({ path: DOSSIER + "/3-classement-jeux-badges" + suf + ".png" });
-    const br = await p.evaluate(() => [htmlJxcClassement, htmlSaisonJeux, pjxHtml].map(f => /badgesJeuxLigne\(x\.nom\)[^;]*plaqueJeuxLigne\(x\.nom\)/.test(String(f))));
-    ok(br.every(Boolean), "les trois classements des jeux (37, 20, 39) montrent les badges Jeux juste avant la plaque Jeux" + s, br);
+    const br = await p.evaluate(() => [htmlJxcClassement, htmlSaisonJeux, pjxHtml].map(f => /nomJeuxLigne\(x\.nom/.test(String(f))).concat(/badgesJeuxLigne\(nom\)[^;]*plaqueJeuxLigne\(nom\)/.test(String(nomJeuxLigne))));
+    ok(br.every(Boolean), "les trois classements des jeux (37, 20, 39) passent par nomJeuxLigne : badges Jeux juste avant la plaque Jeux" + s, br);
+    // 5 bis. lignes étroites (js/39 .pjx-nm, js/20 .jx-n) : 🎫 Ticket d'or + 🧝 Lutin + « (toi) » + un long score, à 390 px : un badge n'est jamais coupé en « … »
+    const et = await p.evaluate(() => { const bp = badgesPossedes, bs = basesSeules;
+      basesSeules = () => false; badgesPossedes = n => [{ id: "ticket", ico: "🎫", nom: "Ticket d'or", html: '<span class="bdg ex n4 ticket" data-bdg="ticket">🎫</span>' }, badgeLutin()];
+      const plj = plaqueJeuxDe; plaqueJeuxDe = n => htmlPlaquePilote(n, "chercheuror");
+      try { const z = document.querySelector("#v-trophees") || document.body, d = document.createElement("div"); d.className = "jx-bloc jxb-test";
+        const nm = ["Zoé-Clémentine", "Maximilien-Alexandre", "Léa"];   // des noms sans choix enregistré (l'appli choisit : 🎫 + 🧝)
+        d.innerHTML = '<ol class="pjx-l">' + nm.map((n, i) => '<li class="' + (i ? "" : "moi") + '"><span class="pjx-rg">' + (i + 1) + '</span><b class="pjx-nm">' + nomJeuxLigne(n, i ? "" : " <small>(toi)</small>") + '</b><span class="pjx-sc">' + (i === 2 ? "12 dalles" : "118 dalles · ⏱️ 2 min 05") + '</span><span class="pjx-pt">5 pts</span></li>').join("") + "</ol>" +
+          '<ol class="jx-l">' + nm.map((n, i) => '<li class="' + (i ? "" : "moi") + '"><span class="jx-p">🥇</span><span class="jx-n">' + nomJeuxLigne(n, i ? "" : " <small>(toi)</small>") + '<small class="jx-et">🔁 120 essais · ⏱️ 2 h 05</small></span><b class="jx-v">25 pts</b><small class="jx-e">🏅 3</small></li>').join("") + "</ol>";
+        z.prepend(d); d.scrollIntoView({ block: "start" });
+        return [...d.querySelectorAll(".nm-jx")].map(c => { const r = c.getBoundingClientRect(), cel = c.closest(".pjx-nm, .jx-n").getBoundingClientRect(), n = c.querySelector(".nm-jx-n"), w = c.querySelector(".nm-jx-x");
+          const vis = w ? [...w.querySelectorAll(".bdg")].filter(b => { const q = b.getBoundingClientRect(), W = w.getBoundingClientRect(); return q.top < W.bottom - 1 && q.width; }) : [];
+          return { nom: n.textContent, nomCoupe: n.scrollWidth > n.clientWidth + 1, dans: Math.round(r.right) <= Math.round(cel.right) + 1,
+            coupes: vis.filter(b => { const q = b.getBoundingClientRect(); return q.right > Math.min(r.right, cel.right) + 0.5; }).length, vus: vis.length, page: document.documentElement.scrollWidth - innerWidth }; });
+      } finally { badgesPossedes = bp; basesSeules = bs; plaqueJeuxDe = plj; } });
+    ok(et.length === 6 && et.every(x => !x.coupes && x.dans && x.page <= 0), "lignes étroites (par jeu, saison) : aucun badge coupé ; ceux sans place disparaissent entiers" + s, et);
+    ok(et.every(x => !x.nomCoupe || x.nom.length > 15), "le nom reste entier (sauf un nom démesuré)" + s, et);
+    ok(et.filter(x => /Léa/.test(x.nom)).every(x => x.vus === 2) && et.filter(x => /Zoé/.test(x.nom))[0].vus < 2, "score court (Léa) : les deux badges ; « (toi) » + long score (Zoé, par jeu) : un badge ou rien, jamais coupé" + s, et);
+    await nettoyer(p); await p.screenshot({ path: DOSSIER + "/3b-lignes-etroites" + suf + ".png" });
+    await p.evaluate(() => document.querySelectorAll(".jxb-test").forEach(x => x.remove()));
     await p.evaluate(() => document.querySelectorAll(".jxb-test").forEach(x => x.remove()));
     // 6. 2027 (fausses données dans la page) : le Ticket d'or est un badge Jeux
     const t27 = await p.evaluate(() => { const bs = basesSeules, sj = saisonJouee, bp = badgesPossedes;

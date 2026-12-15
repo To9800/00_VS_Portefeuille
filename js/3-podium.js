@@ -650,7 +650,8 @@ function equipDe(nom) {
     const bb = Array.isArray(brut.badges) ? brut.badges.filter(x => typeof x === "string") : null, jx = bb ? bb.filter(x => familleBadge(x) === "jeux") : [];
     e.badges = !bb ? null : bb.length && jx.length === bb.length ? null : bb.filter(x => familleBadge(x) === "bourse").slice(0, 3);   // une liste qui n'avait QUE des badges des jeux (ex. [« lutin »]) : la Bourse repasse en automatique
     e.badgesj = Array.isArray(brut.badgesj) ? brut.badgesj.filter(x => typeof x === "string" && familleBadge(x) === "jeux").slice(0, 3)
-      : brut.badgesj === undefined && bb ? (!bb.length ? [] : jx.length ? jx.slice(0, 3) : null) : null;   // ancien « aucun badge » ([]) = aucun des deux côtés
+      : brut.badgesj === undefined && bb ? (!bb.length ? [] : jx.length ? jx.slice(0, 3) : null) : null;
+    if (bb && !bb.length && brut.badgesj === undefined) e.badges = null;   // un ancien « aucun badge » ([], d'avant la séparation) : en décembre, seul le Lutin pouvait être masqué → Jeux = aucun, Bourse = automatique
   }
   e.maitre = typeof brut.maitre === "string" && ouverts.has(brut.maitre) && SLOTS.some(z => z[0] === brut.maitre.split(".")[0]) ? brut.maitre : "";   // v22.07 · 🗄️ la pièce maîtresse (js/19-vitrine.js), seulement si elle est gagnée
   e.medaillon = brut.medaillon !== false;   // v22.07 · le médaillon de la plaque au Classement (caché seulement si on l'a choisi)
@@ -1099,8 +1100,6 @@ function choixBadgesDe(nom, e, fam) { const f = fam === "jeux" ? "jeux" : "bours
   if (!Array.isArray(c)) return null; if (!c.length) return c;
   const cf = c.filter(id => familleBadge(id) === f); if (!cf.length) return null;   // une liste sans aucun badge de la famille (ancienne liste mélangée) = l'appli choisit
   if (!basesSeules()) return cf; const d = cf.filter(id => id === LUTIN.id); return d.length ? d : null; }
-function badgeLutinLigne(nom, e) { if (!aLutin(nom)) return ""; const c = choixBadgesDe(nom, e, "jeux");
-  return Array.isArray(c) && !c.includes(LUTIN.id) ? "" : '<span class="bdgs lutin-seul">' + badgeLutin().html + "</span>"; }   // v21.69 : masqué s'il n'est pas épinglé (choix du pilote, [] = aucun badge)
 /** v21.69 (Théo) · les badges qu'on peut épingler : pendant le tour de chauffe, seulement ceux vraiment possédés de décembre (le Lutin) ; rien de 2027 ne fuit */
 function badgesChoix(nom, fam) { const l = basesSeules() ? (aLutin(nom) ? [badgeLutin()] : []) : badgesPossedes(nom); return fam ? l.filter(b => familleBadge(b.id) === fam) : l; }   // 🏅🎮 v23.78 : fam = « bourse » ou « jeux » (rien = tous)
 /** la remise à zéro est arrivée du serveur : le Lutin est distribué (une fois pour toutes), annoncé, et la vue se redessine */
@@ -1334,9 +1333,18 @@ function badgesLigne(nom, e) {
   const vus = badgesAffiches(nom, e), autres = tous.filter(b => !vus.some(x => x.id === b.id));
   return '<span class="bdgs">' + vus.map(b => b.html).join("") + (autres.length ? '<span class="bdg bdg-plus" data-bdg="' + esc(nom + " a aussi : " + autres.map(b => (b.txt || b.ico) + " " + b.nom).join(", ") + ". Tout est dans sa vitrine (touche son nom). Chacun choisit ses 3 badges dans " + (vitOn() ? cheminVitrine() : cheminEcurie() + " › Badges") + ".") + '">+' + autres.length + "</span>" : "") + "</span>";
 }
-/** 🏅🎮 v23.78 · les badges 🎮 Jeux à côté du nom dans les classements des jeux (37-classement-jeux, 20-saison-jeux, 39-par-jeu), avant la plaque Jeux :
+/** 🏅🎮 v23.78 · les badges 🎮 Jeux à côté du nom dans les classements des jeux (37-classement-jeux, 20-saison-jeux, 39-par-jeu), avant la plaque Jeux (nomJeuxLigne) :
  *  les épinglés (3 au plus ; l'appli choisit sinon), petits, sans « +N » (la ligne est étroite) ; rien si le pilote a choisi « aucun » */
 function badgesJeuxLigne(nom, e) { try { const vus = badgesAffiches(nom, e, "jeux"); return vus.length ? '<span class="bdgs bdg-jx">' + vus.map(b => b.html).join("") + "</span>" : ""; } catch (er) { return ""; } }
+/** 🏅🎮 v23.78 · le nom d'une ligne des classements des jeux : le nom (+ avant : « (toi) », 🎅, 🔥), puis les badges Jeux, puis la plaque Jeux, sur une seule ligne.
+ *  Quand la place manque (css .nm-jx-x) : la plaque se réduit d'abord (jusqu'à 48 px) puis disparaît, ensuite les badges disparaissent un à un, entiers
+ *  (jamais coupés en « … », jamais un bout de plaque) ; le nom passe toujours en premier */
+function nomJeuxLigne(nom, avant) { const b = badgesJeuxLigne(nom), p = typeof plaqueJeuxLigne === "function" ? plaqueJeuxLigne(nom) : "";
+  return '<span class="nm-jx"><span class="nm-jx-n">' + esc(nom) + (avant || "") + "</span>" + (b ? '<span class="nm-jx-x">' + b + "</span>" : "") + (p ? '<span class="nm-jx-p">' + p + "</span>" : "") + "</span>"; }
+/* 🏅🎮 v23.78 · la bulle d'un badge ou d'une plaque dans une ligne des jeux : un seul écouteur pour toute la page (les classements des jeux se redessinent
+   par morceaux, jxPatch, sans repasser par expliquerBadges) ; en capture, comme pour le Lutin (son texte change juste avant) : le toucher n'ouvre pas la ligne */
+document.addEventListener("click", ev => { const b = ev.target && ev.target.closest && ev.target.closest(".nm-jx [data-bdg]"); if (!b) return;
+  ev.stopPropagation(); ev.preventDefault(); try { toast(b.dataset.bdg); } catch (er) { /* jamais bloquant */ } }, true);
 /** lot47 · la vitrine de la fiche commence par un palmarès en 3 chiffres (saison seulement, comme toute la vitrine)
  *  v20.83 (Théo, 26/11) : chaque chiffre s'explique au toucher (ce qu'il compte) ; l'ancienne « étagère » d'icônes faisait doublon
  *  avec les médailles et les puces : ses badges sont rangés avec les médailles, sous un titre « 🎖️ Ses badges » (voir vitrineFiche) */
@@ -3874,7 +3882,7 @@ function vitrineFiche(nom) {
   const TM = etatTropheesMondes(), nT = TROPHEES_MONDES.filter(t => TM[t.id][nom] && TM[t.id][nom].ok).length, y = anneesSaison().slice(-1)[0], g = (etatGant(y)[nom] || { n: 0 }).n, C = etatTitres(y);
   const ne = eclatsDe(nom);   // v20.61 · 🏆 combien d'éclats de la Coupe brisée ce pilote a trouvés (un nombre, jamais leur contenu)
   if (ne === null && typeof chargerTresors === "function") chargerTresors().then(() => { if (eclatsDe(nom) !== null && vueActive() === "fiche") rendreVue("fiche"); }).catch(() => {});
-  const ep = new Set(badgesAffiches(nom).concat(badgesAffiches(nom, null, "jeux")).map(b => b.id)), pin = id => ep.has(id) ? '<i class="vt-pin" aria-hidden="true">📌</i>' : "", pinT = id => ep.has(id) ? " 📌 Affiché à côté de son nom au Classement." : "";
+  const ep = new Set(badgesAffiches(nom).concat(badgesAffiches(nom, null, "jeux")).map(b => b.id)), pin = id => ep.has(id) ? '<i class="vt-pin" aria-hidden="true">📌</i>' : "", pinT = id => ep.has(id) ? (familleBadge(id) === "jeux" ? " 📌 Affiché à côté de son nom dans les classements des jeux." : " 📌 Affiché à côté de son nom au Classement.") : "";
   const il = soi ? "Tu en as " : nom + " en a ";
   const puce = (c, txt, bdg, id, cls) => '<span' + (cls ? ' class="' + cls + '"' : "") + ' style="--mc:' + c + '" data-bdg="' + esc(bdg + pinT(id)) + '">' + txt + pin(id) + "</span>";
   const puces = [puce("#B9C3CE", "🗺️ " + nT + " / 12 mondes", "🗺️ Mondes : chaque mois a son monde et son grand jeu. Quand le groupe réussit ENSEMBLE l'objectif commun du grand jeu, chacun gagne le trophée du monde et ses objets d'écurie. " + il + nT + " sur 12."),

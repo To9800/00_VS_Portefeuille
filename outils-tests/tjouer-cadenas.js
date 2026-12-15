@@ -140,7 +140,7 @@ const capture = async (p, nom) => { await p.evaluate(() => { const t = document.
   /* 2 bis · un joueur qui force les réglages de l'admin (mode admin, tout afficher, vue joueur, date) : rien de tout ça */
   { const { ctx, p, err } = await page(b, { quand: "2027-01-05", session: CLEMENT, admin: true, ls: { "versus.apercuSaison": "1", "versus.vueJoueur": "Clément", "versus.dateSim": "2027-01-05" } });
     const e = await jouer(p), r = await p.evaluate(() => { const ok1 = typeof allerDateSim === "function"; if (ok1) allerDateSim("2027-01-20"); return { adm: !!document.getElementById("regl-adm"), dj: document.querySelectorAll("[data-djour]").length, ds: localStorage.getItem("versus.dateSim") }; });
-    ok(!e.ap && !/jxf-grand|jx-semsim|data-djour|data-jxap/.test(e.html) && !r.adm && !r.dj && r.ds === "2027-01-05", "un joueur qui force les réglages : ni aperçu, ni vue simulée, ni outil des dates (et allerDateSim ne fait rien)", Object.assign(sansHtml(e), r));
+    ok(!e.ap && !/jx-semsim|data-djour|data-jxap/.test(e.html) && !r.adm && !r.dj && r.ds === null, "un joueur qui force les réglages : ni aperçu, ni vue simulée, ni outil des dates (et allerDateSim ne fait rien) ; audit 15/12 : ses clés forcées sont effacées, il voit le vrai jour comme tout joueur", Object.assign(sansHtml(e), r));
     ok(!err.length, "0 erreur JS (joueur qui force)", err); await ctx.close(); }
 
   /* 3 · l'admin en « Vue joueur » à une date */

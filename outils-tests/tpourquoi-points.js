@@ -143,7 +143,7 @@ const toutesLesCases = p => p.evaluate(async () => {
     const r = await p.evaluate(() => { const b = document.getElementById("pts-bs"); return { moi: moiVrai(), b: !!b, txt: b ? b.textContent : "", riv: b ? [...b.querySelectorAll(".pts-bs-riv")].map(e => e.textContent) : [],
       th: b ? [...b.querySelectorAll("thead th")].map(e => e.textContent) : [], lignes: b ? b.querySelectorAll("tbody tr").length : 0 }; });
     ok(r.b && r.lignes === 5, cas.tag + " · juin 2027 : bloc « ✨ Bonus de saison » visible, une ligne par pilote (" + r.lignes + ")");
-    ok(r.th.join("|") === "Pilote|🔥 Série", cas.tag + " · juin 2027 : 🔥 série visible ; 🛡️ régularité pas encore annoncée (annonce le 20/11/2027) : " + r.th.join(" | "));
+    ok(r.th.join("|") === "Pilote|🔥 Série|🛡️ Régularité", cas.tag + " · juin 2027 : 🔥 série et 🛡️ régularité visibles toute l'année (Théo, 15/12) : " + r.th.join(" | "));
     ok(r.riv.length === 1 && /^😈 Ton rival secret : Clément \(toi seul le vois\)\. Aujourd'hui tu es (devant|derrière) lui/.test(r.riv[0]) && /\+3 en fin de saison si tu finis devant lui/.test(r.riv[0]), cas.tag + " · seulement MON rival (" + r.moi + ") : « " + (r.riv[0] || "") + " »");
     const autres = AUTRES_RIVAUX.filter(n => n !== "Clément");
     ok(r.riv.every(t => autres.every(n => !t.includes(n))) && !/rival de |son rival/.test(r.txt), cas.tag + " · aucun rival d'un autre pilote dans le bloc");

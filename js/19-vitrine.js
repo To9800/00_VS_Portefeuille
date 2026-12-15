@@ -3,7 +3,7 @@
    Un onglet du Podium, à côté de l'Écurie : l'Écurie sert à HABILLER la voiture, la vitrine à MONTRER.
    Deux sous-onglets :
    · 👀 Ma vitrine : la pièce maîtresse (en grand sur ma fiche), ce que les autres voient de moi (ma ligne du Classement),
-     et ce que je montre : 3 badges, ma plaque, le médaillon de ma plaque au Classement (montré ou caché).
+     et ce que je montre : 3 badges par famille (🏁 Bourse / 🎮 Jeux, v23.78), ma plaque, le médaillon de ma plaque au Classement (montré ou caché).
    · 🗄️ Collection : tout ce que j'ai gagné, 🏁 Bourse / 🎮 Jeux ; toucher un objet = d'où il vient, « Équiper », « Pièce maîtresse ».
    Étape 4 (Théo, 04/12) : la plaque et les badges quittent l'Écurie (ils sont ici).
    ✨ La bulle « Nouveau » : un objet tout juste gagné s'annonce une fois, partout dans l'appli, jusqu'à ce qu'on la ferme (« Équiper » l'essaie).
@@ -72,17 +72,20 @@ function htmlVitMontrer(qui, e, col) {
     (col.length ? '<button class="btn acc" type="button" data-vit-maitre-choisir>Choisir</button>' : "") + "</div>";
   // 👀 ce que les autres voient : la vraie ligne du Classement (avatar, nom en livrée, médaillon, badges)
   const ligne = '<div class="vit-ligne" aria-label="Ta ligne au Classement">' + avatar(qui, Object.assign({}, e, { vignette: true })) + '<b class="vit-ln">' + nomLivree(qui, e) + "</b>" + pastillePlaque(qui) + '<span class="vit-lb">' + badgesLigne(qui, e) + "</span></div>";
-  // 🏅 badges
-  const tous = badgesChoix(qui), vus = badgesAffiches(qui, e).map(b => b.id), auto = !Array.isArray(e.badges), aucun = !auto && !e.badges.length;
+  // 🏅🎮 v23.78 (Théo, 15/12, 21 h 30) · un seul « 🏅 Mes badges », deux sous-onglets 🏁 Bourse / 🎮 Jeux (comme la plaque) : 3 badges au plus par famille,
+  // « 🚫 Aucun » / « ✨ L'appli choisit » pour chacune. Sans choix d'onglet : la Bourse, sauf si on n'a que des badges des jeux (décembre : le Lutin)
+  const bOng = VIT.bdgOng === "badgesj" || VIT.bdgOng === "badges" ? VIT.bdgOng : (!badgesChoix(qui, "bourse").length && badgesChoix(qui, "jeux").length ? "badgesj" : "badges");
+  const bFam = bOng === "badgesj" ? "jeux" : "bourse", tous = badgesChoix(qui, bFam), vus = badgesAffiches(qui, e, bFam).map(b => b.id), cB = choixBadgesDe(qui, e, bFam), auto = !Array.isArray(cB), aucun = !auto && !cB.length;
   // Théo, 12/12 : 4 badges visibles (ceux affichés d'abord), les autres sous « Voir les N autres badges »
   const btnB = b => { const on = vus.includes(b.id);
-      return '<button type="button" class="vit-bdg' + (on ? " on" : "") + '" data-vit-bdg="' + esc(b.id) + '" aria-pressed="' + on + '"><span class="ico" aria-hidden="true">' + b.ico + "</span>" + esc(b.nom) + (on && !auto ? ' <i aria-hidden="true">📌</i>' : "") + "</button>"; };
+      return '<button type="button" class="vit-bdg' + (on ? " on" : "") + '" data-vit-bdg="' + esc(b.id) + '" data-vit-bchamp="' + bOng + '" aria-pressed="' + on + '"><span class="ico" aria-hidden="true">' + b.ico + "</span>" + esc(b.nom) + (on && !auto ? ' <i aria-hidden="true">📌</i>' : "") + "</button>"; };
   const triB = tous.filter(b => vus.includes(b.id)).concat(tous.filter(b => !vus.includes(b.id))), resteB = triB.slice(4);
-  const bdg = tous.length ? '<div class="vit-bdgs" role="group" aria-label="Badges à côté de ton nom">' + triB.slice(0, 4).map(btnB).join("") + "</div>" +
+  const bdgCorps = tous.length ? '<div class="vit-bdgs" role="group" aria-label="' + (bFam === "jeux" ? "Badges Jeux" : "Badges Bourse") + '">' + triB.slice(0, 4).map(btnB).join("") + "</div>" +
       (resteB.length ? '<details class="vit-bdg-plus"><summary>Voir ' + (resteB.length > 1 ? "les " + resteB.length + " autres badges" : "l'autre badge") + '</summary><div class="vit-bdgs" role="group" aria-label="Autres badges">' + resteB.map(btnB).join("") + "</div></details>" : "") +
-      '<div class="vit-bdg-pied"><p class="vit-aide">' + (aucun ? "Aucun badge affiché." : auto ? "L'appli choisit tes 3 plus beaux badges." : "Jusqu'à 3 badges ; touche-en un pour l'afficher ou le retirer.") + "</p>" +
-      '<div class="vit-modes">' + (aucun ? "" : '<button class="btn ghost" type="button" data-vit-bdg-mode="aucun">🚫 Aucun</button>') + (auto ? "" : '<button class="btn ghost" type="button" data-vit-bdg-mode="auto">✨ L\'appli choisit</button>') + "</div></div>"
-    : '<p class="vit-aide">Pas encore de badge : ils se gagnent avec les succès de la saison.</p>';
+      '<div class="vit-bdg-pied"><p class="vit-aide">' + (aucun ? "Aucun badge affiché." : auto ? "L'appli choisit pour toi." : "Jusqu'à 3 badges.") + "</p>" +
+      '<div class="vit-modes">' + (aucun ? "" : '<button class="btn ghost" type="button" data-vit-bdg-mode="aucun" data-vit-bchamp="' + bOng + '">🚫 Aucun</button>') + (auto ? "" : '<button class="btn ghost" type="button" data-vit-bdg-mode="auto" data-vit-bchamp="' + bOng + '">✨ L\'appli choisit</button>') + "</div></div>"
+    : '<p class="vit-aide">' + (bFam === "jeux" ? "Pas encore de badge des jeux : ils se gagnent aux jeux (calendrier, grands jeux)." : "Pas encore de badge de la Bourse : ils se gagnent avec les succès de la saison.") + "</p>";
+  const bdg = '<h3 class="s-h3 vit-bdh">🏅 Mes badges <span class="vit-plo" role="group" aria-label="Quels badges">' + [["badges", "🏁 Bourse"], ["badgesj", "🎮 Jeux"]].map(([c, l]) => '<button type="button" data-vit-bdgong="' + c + '" aria-pressed="' + (bOng === c) + '">' + l + "</button>").join("") + "</span></h3>" + bdgCorps;
   // 🏁🎮 v23.76 (Théo, 15/12) · deux plaques : 🏁 Bourse et 🎮 Jeux, chacune parmi celles qu'on a de SA famille ; « 🚫 Ne rien afficher » sous chacune
   const own = debloques(qui);
   const blocPl = champ => { const j = champ === "plaquej", cur = e[champ + "Masquee"] ? "" : e[champ];
@@ -107,7 +110,7 @@ function htmlVitMontrer(qui, e, col) {
   return '<p class="vit-aide vit-quoi">👆 Ta vitrine : ce que voient les autres en touchant ton nom.</p>' + hero +
     '<h3 class="s-h3">⭐ Ma pièce maîtresse</h3>' + m +
     '<h3 class="s-h3">👀 Ce que les autres voient <small>ta ligne au Classement</small></h3>' + ligne +
-    '<h3 class="s-h3">🏅 Mes badges <small>à côté de ton nom</small></h3>' + bdg +
+    bdg +
     plaq +
     (typeof htmlCartesPostales === "function" ? htmlCartesPostales() : "");   // 📸 05/12/2026 (Théo) : les photos gagnantes des concours photo · v22.69 (Théo, 10/12) : note et « Modifier mon écurie » du bas retirés, le bouton est en haut
 }
@@ -158,12 +161,14 @@ function brancherVitrinePerso(v) {
     if (d.vitPlong) { VIT.plOng = d.vitPlong === "plaquej" ? "plaquej" : "plaque"; rendreTrophees(); return; }
     if (d.vitMasquer) { const ch = d.vitMasquer === "plaquej" ? "plaquej" : "plaque", on = !e[ch + "Masquee"]; garderVitrine({ [ch]: "aucune", [ch + "Masquee"]: on }, on ? "🚫 Plaque " + (ch === "plaquej" ? "Jeux" : "Bourse") + " masquée" : "Plaque " + (ch === "plaquej" ? "Jeux" : "Bourse") + " : de nouveau automatique"); return; }
     if (d.vitMedaillon !== undefined) { const on = e.medaillon === false; garderVitrine({ medaillon: on }, on ? "🔘 Médaillon montré au Classement" : "🔘 Médaillon caché au Classement"); return; }
-    if (d.vitBdgMode) { garderVitrine({ badges: d.vitBdgMode === "aucun" ? [] : null }, "🏅 Badges enregistrés"); return; }
+    if (d.vitBdgong) { VIT.bdgOng = d.vitBdgong === "badgesj" ? "badgesj" : "badges"; rendreTrophees(); return; }   // 🏅🎮 v23.78
+    if (d.vitBdgMode) { const ch = d.vitBchamp === "badgesj" ? "badgesj" : "badges"; garderVitrine({ [ch]: d.vitBdgMode === "aucun" ? [] : null }, ch === "badgesj" ? "🎮 Badges Jeux enregistrés" : "🏁 Badges Bourse enregistrés"); return; }
     if (d.vitBdg) {
-      const cur = badgesAffiches(qui, e).map(x => x.id), id = d.vitBdg;
+      const ch = d.vitBchamp === "badgesj" ? "badgesj" : "badges", cur = badgesAffiches(qui, e, ch === "badgesj" ? "jeux" : "bourse").map(x => x.id), id = d.vitBdg, cE = choixBadgesDe(qui, e, ch === "badgesj" ? "jeux" : "bourse");
+      if (Array.isArray(cE) && cE.includes("ticket") && !cur.includes("ticket") && typeof TICKETS !== "undefined" && !TICKETS) cur.splice(Math.min(cE.indexOf("ticket"), cur.length), 0, "ticket");   // 🎫 tickets pas encore chargés (octobre 2027) : le Ticket d'or épinglé n'est jamais perdu
       let n = cur.includes(id) ? cur.filter(x => x !== id) : cur.concat(id);
       if (n.length > 3) { toast("🏅 3 badges au plus : retire d'abord un badge 📌."); return; }
-      garderVitrine({ badges: n }, "🏅 Badges enregistrés"); return;
+      garderVitrine({ [ch]: n }, ch === "badgesj" ? "🎮 Badges Jeux enregistrés" : "🏁 Badges Bourse enregistrés"); return;
     }
   });
 }

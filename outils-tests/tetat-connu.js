@@ -325,6 +325,20 @@ async function mesurer(ctx, port, S, E, J) {
       ok(g.archives === 12 && g.premier === 202700 && g.gros === null, "stockage borné jusqu'en 2050 : 12 mois d'historique au plus ; une copie trop grosse n'est pas gardée (l'ancienne est effacée)", g);
       ok(!V.err.length, "périodes et stockage : 0 erreur JS", V.err.slice(0, 3)); await V.p.close(); await ctx.close(); }
   }
+  /* ---------- 📊 15/12 · 🎮 Jeux › Stats de décembre : l'historique se précharge en silence après l'ouverture (js/etat-connu.js, ecPrechargerHisto) ---------- */
+  if (!SEUL || process.env.CONTROLES || SEUL.test("🎮 Jeux › Stats")) {
+    const st = TAB["🎮 Jeux › Stats"] && TAB["🎮 Jeux › Stats"]["APRÈS 1re"];
+    if (st !== undefined) ok(st !== null && st < 1000, "🎮 Jeux › Stats (décembre), première ouverture du jour : moins d'1 s (" + sec(st) + ")", st);
+    const J = JOURS.dec, S = serveur(); preparerServeur(S, J);
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", timezoneId: "Europe/Paris" }); await stocker(ctx, J);
+    const V = await ouvrir(ctx, PORT, S, { quand: J.hier, jusqua: J.jusqua, delai: 400, cpu: 1 }); await V.p.waitForTimeout(5000);
+    const d = V.req.find(x => x.a === "demarrage"), h = V.req.filter(x => x.a === "avent:historique"), cp = await V.p.evaluate(() => !!localStorage.getItem("versus.ec.avent:historique"));
+    ok(d && h.length === 1 && h[0].t > d.t + 400 && cp, "📊 l'historique des jeux est demandé une fois, APRÈS la grande question (jamais pendant), et gardé sur l'appareil", V.req.map(x => x.a + "@" + (x.t - V.t0)));
+    await V.p.close();
+    const W = await ouvrir(ctx, PORT, S, { quand: "2026-12-15 16:10", jusqua: J.jusqua, delai: 400, cpu: 1 }); await W.p.waitForTimeout(5000);
+    ok(!W.req.some(x => x.a === "avent:historique"), "📊 rouverte 10 min après : copie fraîche, rien n'est redemandé", W.req.map(x => x.a));
+    ok(!V.err.length && !W.err.length, "📊 préchargement : 0 erreur JS", V.err.concat(W.err).slice(0, 3)); await W.p.close(); await ctx.close();
+  }
   console.log("\n| Écran | " + versions.map(v => v[0]).join(" | ") + " |\n|---|" + versions.map(() => "---").join("|") + "|");
   Object.keys(TAB).forEach(n => console.log("| " + n + " | " + versions.map(v => sec(TAB[n][v[0]])).join(" | ") + " |"));
   for (const [nomV] of versions) ok(!(ERR[nomV] || []).length, nomV + " : 0 erreur JS", (ERR[nomV] || []).slice(0, 4));

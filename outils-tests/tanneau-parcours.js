@@ -53,7 +53,7 @@ ok(med(D.debutant) >= 35 && med(D.debutant) <= 60 && med(D.moyen) >= 60 && med(D
   if (fs.existsSync(f)) { const pp = JSON.parse((/VS_AN_PAR_PILOTE = (\[[^\]]+\])/.exec(fs.readFileSync(f, "utf8")) || [])[1] || "null");
     const best = (a, k) => { let s = 0, n = 0; for (let i = 0; i + k <= a.length; i += k) { s += Math.max(...a.slice(i, i + k)); n++; } return s / n; };
     const groupe = k => best(N.tresbon, k) + 2 * best(N.moyen, k) + 2 * best(N.debutant, k);   // 5 pilotes : 1 très bon, 2 moyens, 2 débutants
-    /* règle B (15/12/2026) : parts plus basses, le frein est le plafond (1,25 × la part, pas avant le 16) : le très bon seul ne compte que pour 1,25 part */
+    /* règle B (15/12/2026) : parts plus basses, le frein est le plafond (1,25 × la part, pas avant le 8 ; 15/12 : en 8 jours) : le très bon seul ne compte que pour 1,25 part */
     const cap = Math.floor(pp[2] * 1.25), tbSeul = Math.min(best(N.tresbon, 4), cap);
     ok(pp && groupe(1) >= pp[0] * 5 && groupe(4) >= pp[2] * 5 && tbSeul < pp[2] * 5, "paliers " + pp.join(" / ") + " m par pilote : une marche chacun ≈ " + Math.round(groupe(1)) + " m (au moins le 1er palier), la meilleure de 3 ≈ " + Math.round(groupe(3)) + ", de 4 ≈ " + Math.round(groupe(4)) + " (trophée à " + pp[2] * 5 + ") ; le très bon seul ne compte que " + tbSeul + " m (plafond 1,25 × la part)"); }
   else console.log("IGNORÉ : dépôt privé introuvable, paliers non contrôlés"); }

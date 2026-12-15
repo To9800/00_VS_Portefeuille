@@ -446,7 +446,30 @@ button.bt-e { cursor: pointer; color: var(--ink); }
 /* 10/12/2026 (Théo : « pas de liste qui défile, plutôt en ligne compact, ça fera sûrement 2 lignes ») · les 4 sous-onglets tiennent sur l'écran sans défiler : 2 × 2 sur téléphone, 4 de front dès qu'il y a la place */
 .adm-onglets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; overflow: visible; scroll-snap-type: none; margin: 10px 0 4px; padding: 0 0 8px; }
 .adm-onglets button { justify-content: center; min-height: 36px; padding: 6px 8px; min-width: 0; white-space: nowrap; }
-@media (min-width: 560px) { .adm-onglets { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 560px) { .adm-onglets { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+/* 🎚️ 15/12/2026 : 5 sous-onglets, toujours sur 2 lignes au téléphone (Théo, 10/12) : ils se rangent côte à côte et chaque ligne s'étire pour remplir la largeur */
+@media (max-width: 559px) { .adm-onglets { display: flex; flex-wrap: wrap; } .adm-onglets button { flex: 1 1 auto; padding: 6px 7px; gap: 4px; } }
+/* 🎚️ Qui compte (15/12/2026) : une ligne par pilote, l'interrupteur 🎮 à droite (allumé = il compte) */
+.qc-zone .qc-intro { margin: 2px 0 8px; font-size: 13px; line-height: 1.45; }
+.qc-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.qc-l { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel-2); }
+.qc-l .qc-qui { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.qc-l .nmp { min-width: 0; font: 700 14px/1.2 var(--f-text); }
+.qc-l .qc-etat { min-width: 0; font: 500 12.5px/1.3 var(--f-text); color: var(--muted); }
+.qc-l.off { border-style: dashed; }
+.qc-l .qc-pas { display: inline-block; padding: 2px 8px; border-radius: 999px; background: rgba(214, 120, 40, .16); color: var(--ink); font-weight: 700; }
+.qc-sw { flex: 0 0 auto; position: relative; width: 58px; height: 32px; padding: 0; border: 0; border-radius: 999px; background: var(--rule); cursor: pointer; transition: background .2s; -webkit-tap-highlight-color: transparent; }
+.qc-sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s; }
+.qc-sw i { position: absolute; top: 50%; right: 7px; transform: translateY(-50%); font-style: normal; font-size: 13px; opacity: .45; }
+.qc-sw[aria-checked="true"] { background: var(--accent); }
+.qc-sw[aria-checked="true"]::after { transform: translateX(26px); }
+.qc-sw[aria-checked="true"] i { right: auto; left: 8px; opacity: 1; }
+.qc-sw:disabled { cursor: not-allowed; }   /* bloqué (minimum atteint) : il garde la couleur « allumé », seul le rond est atténué (relecture joueur, 15/12/2026 : à .45 il semblait éteint en sombre) */
+.qc-sw:disabled::after { opacity: .6; box-shadow: none; }
+.qc-sw:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .qc-sw, .qc-sw::after { transition: none; } }
+.qc-zone .qc-note { margin: 8px 2px 0; font-size: 12.5px; line-height: 1.5; }
+.mj-pals.mj-sans { font-weight: 600; }
 .adm-onglets .adm-badge { padding: 3px 6px; font-size: 10px; }
 .adm-pan { border-top: 0; }
 .adm-pan:not([open]) { display: none; }

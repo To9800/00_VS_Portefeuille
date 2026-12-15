@@ -132,7 +132,7 @@ const mesurer = p => p.evaluate(() => {
         : ["tickets", "mj", "avent"].includes(c.action) ? { ok: true } : fausses({ role: "perso", nom: "Kévin" })) }); });
     await p.addInitScript(() => { ["versus.tuto1", "versus.bullePortrait", "versus.chauffe1", "versus.chauffeFete", "versus.saison1", "versus.q3dAffichette", "versus.tresorAide"].forEach(k => localStorage.setItem(k, "1")); localStorage.setItem("versus.cle", "x"); });
     await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(1500);
-    await p.evaluate(async () => { document.querySelectorAll(".revel, .regles, .tuto").forEach(x => x.remove()); montrerVue("trophees"); ETAT.podium = "gp"; garder(); rendreTrophees(); await new Promise(r => setTimeout(r, 900)); });
+    await p.evaluate(async () => { document.querySelectorAll(".revel, .regles, .tuto").forEach(x => x.remove()); FOUILLE_ICI = "abudhabi"; montrerVue("trophees"); ETAT.podium = "gp"; garder(); rendreTrophees(); await new Promise(r => setTimeout(r, 900)); });   // 🗝️ (15/12/2026, A_FAIRE 24) arrivé par « 🗝️ Fouiller » (🎮 Jouer) : sinon rien de la fouille sur la Bourse
     await p.waitForFunction(() => TRESORS && document.querySelector(".gp-piste .gp-enigme"), null, { timeout: 10000 }).catch(() => {});
     await p.evaluate(() => ouvrirPleinGP(saisonCourante() || 2026)); await p.waitForTimeout(1500);
     const j = await p.evaluate(() => ({ band: !!document.querySelector(".tap-band"), en: !!document.querySelector(".gp-plein .gp-enigme") }));

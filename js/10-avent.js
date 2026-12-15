@@ -215,7 +215,7 @@ function avBiscuit(c, x, y, s, k, a) {
 }
 /** v20.62 · bornes des scores, les MÊMES que le serveur (app_scripts/versus/Avent.js, VS_AVENT_JEUX) : un score hors bornes n'est ni gardé ni envoyé */
 const AV_BORNES = { cadeaux: [0, 10000], renne: [0, 1500], pile: [0, 400], boules: [0, 10000], memory: [0.1, 900], cheminees: [0, 5000], flocons: [0, 20000], chaussettes: [0, 5000],
-  bonshommes: [0.1, 30], guirlande: [0, 200], livraison: [0, 5000], biscuits: [0, 8000], rennes: [0, 5], luge: [0, 200000], gobelets: [0, 200], feux: [1, 5000], enquete: [-999999, 5e6], suisaurore: [0, 100] };   // 🔎 l'enquête : bonnes × 1 000 000 − secondes (écrit par le serveur seul)
+  bonshommes: [0.1, 30], guirlande: [0, 200], livraison: [0, 5000], biscuits: [0, 8000], rennes: [0, 1e12], luge: [0, 200000], gobelets: [0, 1e12], feux: [1, 5000], enquete: [-999999, 5e6], suisaurore: [0, 100] };   // 🔎 l'enquête : bonnes × 1 000 000 − secondes (écrit par le serveur seul)
 // 12/12/2026 (Théo) : plus de score minimum (le 2,4 s de Clément était refusé) ; v21.71 : bonshommes au moins 2,5 s (30 touchers, un doigt à la fois, au moins 0,06 s entre deux : ~12 par seconde, déjà hors du commun)
 // 02/12 (Théo : pas de durée maximale) : pour les 9 jeux d'adresse et à vies, au moins 2 fois ce que fait l'« humain parfait » automatique en 20 min
 // (outils-tests/tavent-faisable.js, MESURE=1 TMAX=1200) : une vraie longue partie n'est jamais coupée. Mêmes bornes à mettre côté serveur (versus/Avent.js).
@@ -225,7 +225,7 @@ const AV_DEC = { memory: 1, bonshommes: 1, feux: 0, suisaurore: 1 };
 AV_BORNES.orientation = [0.1, 3600]; AV_DEC.orientation = 1;
 function avArrondi(id, v) { if (typeof v !== "number" || !isFinite(v)) return v; const d = AV_DEC[id]; if (d === undefined) return Math.round(v); const p = Math.pow(10, d); return Math.round(v * p) / p; }
 function scoreValide(id, v) { const b = AV_BORNES[id]; return typeof v === "number" && isFinite(v) && (!b || (v >= b[0] && v <= b[1])); }
-/** « 1 cadeau », « 3 cadeaux » : l'unité s'accorde (rien à faire pour s, ms, m, « sur 5 ») */
+/** « 1 cadeau », « 3 cadeaux » : l'unité s'accorde (rien à faire pour s, ms, m ; les rennes ont leur propre écriture, avRenFmt) */
 function avFmt(J, v) { if (J.fmt) return J.fmt(v); const n = Math.round(v), u = J.unite;
   return n + " " + (Math.abs(n) < 2 && /\p{L}{3,}s$|aux$/u.test(u) && !/ /.test(u) ? u.replace(/aux$/, "au").replace(/s$/, "") : u); }
 let AV_MUET = false;   // v20.62 : avant le début de la partie (consigne affichée), les textes du jeu ne se dessinent pas sous la consigne
@@ -287,16 +287,18 @@ function avContient(neuf, vieux) { let un = false; for (let i = 0; i < neuf.leng
 const AV_CAD_VMAX = 760;   // 🎁 chute de 266 px en 0,35 s au plus vite : 0,25 s pour voir, 0,1 s pour aller
 const AV_BISC_VMAX = 226 / .28;   // 🍪 le biscuit met au moins 0,28 s du four au fond (0,25 s pour voir + le geste) : atteint vers 2 min ; ensuite les biscuits
 // s'enchaînent de plus en plus vite, sortent de plus en plus décalés du milieu (piège : un sapin qui tombe côté bonshommes) et tournent de plus en plus vite
-/* 🛝 luge : la vitesse monte de 150 à 750 px/s (vers 67 s : 0,39 s entre l'apparition en bas et la luge, soit 0,25 s pour voir et 0,14 s pour
-   s'écarter, la limite) ; les obstacles se resserrent (0,32 s → 0,25 s, jamais moins), grossissent un peu (+8 px au plus, vers 8 min 30) et, après 4 min,
-   viennent de plus en plus souvent par deux (jusqu'à 60 % des fois, vers 9 min). Un obstacle n'est posé que si,
+/* 🛝 luge : la vitesse monte de 150 à 750 px/s (vers 2 min : 0,39 s entre l'apparition en bas et la luge, soit 0,25 s pour voir et 0,14 s pour
+   s'écarter, la limite) ; les obstacles se resserrent (0,32 s → 0,25 s, jamais moins), grossissent un peu dès 1 min 30 (+8 px au plus, vers 6 min) et, après 2 min,
+   viennent de plus en plus souvent par deux (jusqu'à 60 % des fois, vers 4 min 30). Équilibre du 15/12/2026 (avant : vitesse maximale dès 67 s, puis plus rien
+   ne durcissait avant 2-4 min) : un joueur moyen tient environ 1 min 10, un très bon 2 min, un quasi parfait 3 min 30 (robots de tavent-faisable.js).
+   Les mêmes fonctions servent au 🏄 surf des Failles (déc. 2027) et à la 🏜️ glissade (réserve, js/21-petits-jeux.js, plus chargée). Un obstacle n'est posé que si,
    depuis toute position d'où l'on s'en sortait, la luge (300 px/s, prévenue 0,25 s après) passe encore ; sinon un petit obstacle au bord : jamais une piste vide. */
-const AV_LUGE_T = 600 / 9;
-function avLugeV(t) { return Math.min(750, 150 + t * 9); }
-function avLugeD(t) { const T = AV_LUGE_T; return t <= T ? 150 * t + 4.5 * t * t : 150 * T + 4.5 * T * T + 750 * (t - T); }
+const AV_LUGE_T = 600 / 5;
+function avLugeV(t) { return Math.min(750, 150 + t * 5); }
+function avLugeD(t) { const T = AV_LUGE_T; return t <= T ? 150 * t + 2.5 * t * t : 150 * T + 2.5 * T * T + 750 * (t - T); }
 function avLugeP(t) { return t < AV_LUGE_T ? Math.max(.32, .8 - t * .02) : Math.max(.25, .32 - (t - AV_LUGE_T) * .004); }
-/** après 2 min, les sapins et rochers grossissent doucement (+8 px au plus : il reste toujours un chemin) */
-function avLugeR(t) { return Math.min(8, Math.max(0, t - 121.7) * .02); }
+/** après 1 min 30, les sapins et rochers grossissent doucement (+8 px au plus : il reste toujours un chemin) */
+function avLugeR(t) { return Math.min(8, Math.max(0, t - 90) * .03); }
 function avLugeOk(liste, neuf) {
   const qui = neuf.t0 + AV_REACTION + 30 / avLugeV(neuf.t0), tous = liste.concat([neuf]), y = (o, t) => 430 - (avLugeD(t) - avLugeD(o.t0));
   let t1 = qui; while (y(neuf, t1) > 104 - neuf.r - 14) t1 += .02;
@@ -585,19 +587,14 @@ const JEUX_AVENT = {
       avTraineau(c, 80, 70 + (reduit ? 0 : Math.sin(G.horloge * 3) * 4), .9); avMajEclats(G, c, dt); },
     toucher(G, x, y, t) { if (t !== "down" || G.s.c.length >= 2) return; G.s.c.push({ x: 80, y: 84, vy: 0, col: AV_COUL[Math.floor(Math.random() * 6)] }); G.son("pop"); } },
 
-  rennes: { nom: "Compte les rennes", ico: "🔢", unite: "sur 5", aide: "Un troupeau passe à toute vitesse, avec quelques lutins pour te piéger. Compte seulement les rennes, puis choisis le bon nombre. 5 manches.",
-    init(G) { G.s.m = 0; avNouvelleManche(G); },
-    maj(G, dt) { const S = G.s; S.tm += dt;
-      if (S.ph === "defile") { if (S.tm > S.dur) { S.ph = "choix"; } }
-      else if (S.ph === "rep" && S.tm > 1.1) { if (S.m >= 5) G.finir(); else avNouvelleManche(G); } },
+  rennes: { nom: "Compte les rennes", ico: "🔢", unite: "manches", vies: true, manches: true, neuf: "❤️ Nouveau : sans fin, avec 3 vies",
+    fmt: v => avRenFmt(v), court: v => avRenCourt(v), clas: v => avRenClas(v), axe: v => jxNombre(Math.round(v / AV_REN_K * 10) / 10), hud: G => avRenHud(G), reste: (s, but) => avRenReste(s, but),   // 🔢 axe : la courbe d'un record, en manches
+    aide: "Un troupeau passe à toute vitesse. Compte seulement les rennes (avec leurs bois) : pas les lutins, ni les biches (sans bois). Puis touche le bon nombre. Chaque manche est plus dure, sans fin. 3 vies : une erreur en coûte une. À égalité de manches, le plus rapide à répondre passe devant.",
+    init(G) { avRenInit(G); }, maj(G, dt) { avRenMaj(G, dt); }, toucher(G, x, y, t) { avRenToucher(G, x, y, t); },
     dessin(G, c) { const S = G.s; avFond(G, c); avNeige(G, c);
-      if (S.ph === "defile") S.l.forEach(o => { const x = -40 + (S.tm - o.d) * o.v; if (x > -40 && x < G.W + 40) { if (o.lutin) avLutin(c, x, o.y, .9); else avRenne(c, x, o.y, 1.05, { pas: S.tm * 14 }); } });
-      else { avTexte(c, S.ph === "rep" ? (S.bon ? "Bravo ! " : "Raté : ") + S.n + " renne" + (S.n > 1 ? "s" : "") : "Combien de rennes ?", 160, 120, 20);
-        S.ch.forEach((v, i) => { const x = 60 + i * 100, y = 230, on = S.ph === "rep" && v === S.n;
-          c.fillStyle = on ? "#2EC46B" : "rgba(255,255,255,.14)"; c.beginPath(); c.arc(x, y, 38, 0, 7); c.fill(); c.strokeStyle = "#F7CF55"; c.lineWidth = 2; c.stroke(); avTexte(c, String(v), x, y + 1, 30); }); }
-      avTexte(c, "Manche " + Math.min(5, S.m) + " / 5", 160, 56, 13, "rgba(255,255,255,.85)"); },
-    toucher(G, x, y, t) { const S = G.s; if (t !== "down" || S.ph !== "choix") return; const i = S.ch.findIndex((v, k) => Math.hypot(60 + k * 100 - x, 230 - y) < 44); if (i < 0) return;
-      S.bon = S.ch[i] === S.n; if (S.bon) { G.score++; G.son("ok"); } else G.son("rate"); S.ph = "rep"; S.tm = 0; } },
+      if (S.ph === "defile") S.l.forEach(o => { const x = -40 + (S.tm - o.d) * o.v; if (x > -40 && x < G.W + 40) { if (o.lutin) avLutin(c, x, o.y, .9); else avRenne(c, x, o.y, 1.05, o.sosie ? { pas: S.tm * 14, sansBois: true, nezBrun: true, clair: true } : { pas: S.tm * 14 }); } });
+      else avRenChoix(G, c, "renne", "rennes", "#F7CF55");
+      avRenManche(G, c); } },
 
   aurore: { nom: "Dessine ton aurore boréale", ico: "🌌", libre: true, aide: "Glisse le doigt dans le ciel : tu peins une aurore boréale qui ondule au-dessus des sapins. Pas de score, juste pour le plaisir.",
     init(G) { G.s.tr = []; G.s.h = 120; },
@@ -654,7 +651,7 @@ const JEUX_AVENT = {
         for (let i = 0; i < 6 && !o; i++) { const c = { x: 20 + G.rp() * 280, y: G.H + 30, r: 16 + G.rp() * 6 + avLugeR(tn), roc: G.rp() < .3, t0: tn }; if (avLugeOk(S.o, c)) o = c; }
         if (!o) { const bord = G.rp() < .5; for (const x of bord ? [16, 304] : [304, 16]) { const c = { x, y: G.H + 30, r: 14, roc: true, t0: tn }; if (!o && avLugeOk(S.o, c)) o = c; } }   // ✅ sinon un petit rocher au bord
         if (o) { S.o.push(o); S.p += avLugeP(tn);
-          if (G.rp() < Math.min(.6, Math.max(0, tn - 240) * .002)) for (let i = 0; i < 3; i++) {   // ✅ après 4 min, de plus en plus souvent deux obstacles côte à côte (si ça passe toujours)
+          if (G.rp() < Math.min(.6, Math.max(0, tn - 120) * .004)) for (let i = 0; i < 3; i++) {   // ✅ après 2 min, de plus en plus souvent deux obstacles côte à côte (si ça passe toujours)
             const c = { x: 20 + G.rp() * 280, y: G.H + 30, r: 16 + G.rp() * 6 + avLugeR(tn), roc: G.rp() < .3, t0: tn }; if (avLugeOk(S.o, c)) { S.o.push(c); break; } } }
         else S.p += .05; }
       S.o.forEach(o => o.y = G.H + 30 - (avLugeD(G.t) - avLugeD(o.t0))); S.o = S.o.filter(o => o.y > -40);   // la position vient du temps (pas de l'image affichée)
@@ -672,7 +669,11 @@ const JEUX_AVENT = {
     fantX: G => G.s.x, fantY: 76, legY: 44, fantTxt: or => or ? "#9A6B00" : "#33508A",
     fantDessin(c, x, or) { c.fillStyle = or ? "#E0A800" : "#5C77B0"; avRond(c, x - 12, 88, 24, 34, 6); c.fill(); c.beginPath(); c.arc(x, 106, 8, 0, 7); c.fillStyle = or ? "#FFF1B8" : "#DCE6FA"; c.fill(); } },
 
-  gobelets: { nom: "Où est le cadeau ?", ico: "🎅", unite: "manches", aide: "Le cadeau se cache sous un bonnet, puis les bonnets se mélangent. Suis-le des yeux et touche le bon bonnet ! Puis de plus en plus de bonnets, de plus en plus vite.",
+  gobelets: { nom: "Où est le cadeau ?", ico: "🎅", unite: "manches", manches: true,
+    // ⏱️ 15/12/2026 (équilibre) : à égalité de manches, le plus rapide à répondre passe devant (plus jamais « le premier arrivé ») : même score que
+    // « Compte les rennes » (manches × 100 000 + (99 999 − dixièmes de réponse), plancher 0,2 s par manche, avRenScore), même écriture « 9 · 12,4 s »
+    fmt: v => avRenFmt(v), court: v => avRenCourt(v), clas: v => avRenClas(v), axe: v => jxNombre(Math.round(v / AV_REN_K * 10) / 10), hud: G => avGobHud(G), reste: (s, but) => avRenReste(s, but),
+    aide: "Le cadeau se cache sous un bonnet, puis les bonnets se mélangent. Suis-le des yeux et touche le bon bonnet ! Puis de plus en plus de bonnets, de plus en plus vite. À égalité de manches, le plus rapide à répondre passe devant.",
     // 👁️ 06/12/2026 (contrôle « suivi à l'œil » image par image, comme le chat sous les tasses de mars) : un à-coup du téléphone ralentit le jeu
     // un instant au lieu de faire sauter les bonnets (pasMax) ; l'échange des deux bonnets des bouts prend 1,4 × le temps (jamais plus vite
     // qu'un échange entre voisins) ; les bonnets qui bougent passent nettement au-dessus / au-dessous de celui du milieu (± 44 px)
@@ -681,10 +682,10 @@ const JEUX_AVENT = {
     // (0,2 s → 0,15 s de la 7e à la 20e ; version douce choisie par Théo le 08/12) et toujours 2 échanges de plus par manche. Toujours suivi à l'œil : aucun bonnet ne file à plus de
     // 650 px/s (le plus vif d'avant), deux échanges à la fois ne se croisent jamais (outils-tests/tavent-gobelets.js, image par image)
     pasMax: .034,
-    init(G) { G.s.r = 0; avNouveauMelange(G); },
+    init(G) { G.s.r = 0; G.s.trep = 0; avNouveauMelange(G); },
     maj(G, dt) { const S = G.s; S.tm += dt;
       if (S.ph === "montre" && S.tm > 1.1) { S.ph = "melange"; S.tm = 0; S.k = 0; }
-      else if (S.ph === "melange") { if (S.tm >= avDureeEchange(S, S.k)) { S.tm = 0; for (const [a, b] of S.sw[S.k]) { const ia = S.pos.indexOf(a), ib = S.pos.indexOf(b); S.pos[ia] = b; S.pos[ib] = a; } S.k++; if (S.k >= S.sw.length) S.ph = "choix"; } }
+      else if (S.ph === "melange") { if (S.tm >= avDureeEchange(S, S.k)) { S.tm = 0; for (const [a, b] of S.sw[S.k]) { const ia = S.pos.indexOf(a), ib = S.pos.indexOf(b); S.pos[ia] = b; S.pos[ib] = a; } S.k++; if (S.k >= S.sw.length) { S.ph = "choix"; S.tc = S.tm; S.tr = avRenMaintenant(); } } }   // ⏱️ le temps de réponse part d'ici
       else if (S.ph === "rep" && S.tm > 1.1) { if (S.bon) { S.r++; avNouveauMelange(G); } else G.finir(); } },
     dessin(G, c) { const S = G.s, P = avGobPlaces(S.N); avFond(G, c); avNeige(G, c);
       c.fillStyle = "#6B4423"; c.fillRect(20, 268, 280, 12);
@@ -696,7 +697,8 @@ const JEUX_AVENT = {
       avTexte(c, S.ph === "choix" ? "Où est le cadeau ?" : S.ph === "rep" ? (S.bon ? "Trouvé !" : "Raté…") : S.ph === "montre" ? neuf : double ? "👀 Deux échanges à la fois !" : "", 160, 120, S.ph === "montre" && neuf.length > 15 ? 17 : 20);
       avTexte(c, "Manche " + (S.r + 1) + (S.N > 3 ? " · " + S.N + " bonnets" : ""), 160, 56, 13, "rgba(255,255,255,.85)"); },
     toucher(G, x, y, t) { const S = G.s; if (t !== "down" || S.ph !== "choix") return; const P = avGobPlaces(S.N), slot = P.x.findIndex(px => Math.abs(px - x) < P.g / 2 - (S.N === 3 ? 1 : 0)); if (slot < 0 || y < 170 || y > 300) return;
-      S.choix = S.pos.indexOf(slot); S.bon = S.choix === S.cad; if (S.bon) { G.score = S.r + 1; G.son("ok"); } else G.son("rate"); S.ph = "rep"; S.tm = 0; } },
+      S.choix = S.pos.indexOf(slot); S.bon = S.choix === S.cad;
+      if (S.bon) { S.trep += Math.max(0, S.tm - (S.tc || 0), S.tr ? avRenMaintenant() - S.tr : 0); G.score = avRenScore(S.r + 1, S.trep); G.son("ok"); } else G.son("rate"); S.ph = "rep"; S.tm = 0; } },   // ⏱️ le plus long des deux : temps de jeu ou temps réel (comme les rennes)
 
   // v20.62 (Théo, 25/11) · 17e jeu, à la place de « Devine qui… » : trier les biscuits qui sortent du four (bonshommes à gauche, sapins à droite)
   biscuits: { nom: "Les biscuits du Père Noël", ico: "🍪", vies: true, parcours: true, unite: "biscuits", aide: "Un biscuit sort du four : touche à gauche pour un bonhomme, à droite pour un sapin. 3 vies : un biscuit mal trié ou qui brûle au fond en coûte une. Ils tombent de plus en plus vite !",
@@ -740,6 +742,8 @@ const JEUX_AVENT = {
 JEUX_AVENT.orientation = { nom: "La course d'orientation", ico: "🧭", unite: "s", bas: true, chrono: true, carte: true, une: true, fmt: s => (typeof oriTempsCourt === "function" ? oriTempsCourt(s) : s.toFixed(1).replace(".", ",") + " s"),
   aide: "Six balises numérotées sur la carte 3D de l'Atelier : trouve-les dans l'ordre, le plus vite possible. Bloqué ? Au bout d'1 minute, une zone s'allume sur la carte, puis une plus petite au bout de 2 minutes." };
 aventMigrerVies();   // 02/12 : une fois par appareil (records des jeux passés aux 3 vies)
+avGobMigrer();   // 🎅 (15/12/2026) une fois par appareil : les records des gobelets passent à « manches + temps »
+avRenOublierAncien();   // 🔢 (14/12/2026) une fois par appareil : les records « sur 5 » de l'ancienne règle
 function avNouvelleGrille(G) { const S = G.s, n = S.n; S.lim = Math.max(1.5, .53 + .03 * n * n, Math.max(.6 + .04 * n * n - .005 * Math.max(0, G.score - 45), 5 - G.score * .06 - G.t * .01)); S.reste = S.lim; S.d = Math.floor(Math.random() * n * n); S.v = [{ nezBrun: true }, { sansBois: true }, { clair: true }, { sens: true }][Math.floor(Math.random() * 4)]; }   // ✅ plancher du temps par grille selon la taille (3×3 → 8×8 : de 1,5 s à 3,2 s) pour voir, chercher et toucher ; après 45, il baisse doucement jusqu'à la limite humaine (0,25 s + 0,03 s par renne + le geste)
 function avNouvellesChaussettes(G) { const S = G.s, c = S.cordes || 0, nc = c < 15 ? 0 : Math.max(2, 6 - Math.floor((c - 15) / 5)), coul = avMelange([0, 1, 2, 3, 4, 5]).slice(0, nc);
   // ✅ dès la 16e corde : des pièges, de moins en moins de couleurs (6 → 2), donc des chaussettes de même couleur et de motifs différents
@@ -756,11 +760,101 @@ function avLivChute(m) { return Math.sqrt(2 * (250 - m.h) / 520); }
 function avLivEcart(l, m) { const a = l[l.length - 1], b = l[l.length - 2], lache = z => avLivTau(z) - avLivChute(z);
   for (let i = 0; i < 400 && ((a && lache(m) - lache(a) < AV_GESTE + .02) || (b && lache(m) < avLivTau(b) + .1)); i++) m.p += 4; }
 function avMaison(p, rnd, te) { const u = Math.max(0, (te || 0) - 600 / 11), lo = Math.max(30, 50 - .1 * u), hi = Math.min(140, 110 + .15 * u); return { p, x: p, h: lo + rnd() * (hi - lo), cx: 14 + rnd() * 40, col: ["#3557A8", "#2A9D8F", "#8C5A2B", "#B5523B"][Math.floor(rnd() * 4)] }; }   // 🧭 rnd = G.rp (parcours)
-function avNouvelleManche(G) { const S = G.s; S.m++; const n = 3 + Math.floor(Math.random() * (4 + S.m)), lut = Math.floor(Math.random() * 3), v = 150 + S.m * 25;
-  S.l = Array.from({ length: n }, () => ({ lutin: false })).concat(Array.from({ length: lut }, () => ({ lutin: true }))).map(o => Object.assign(o, { d: Math.random() * 1.8, v: v * (.85 + Math.random() * .3), y: 120 + Math.random() * 200 }));
-  S.dur = 1.8 + (G.W + 80) / (v * .85); S.n = n; S.ph = "defile"; S.tm = 0;
-  // v21.71 (chasseur de failles) : 3 nombres qui se suivent, la bonne réponse à une place tirée au hasard (plus jamais « toujours celui du milieu ») ; une série qui commencerait à 0 ou moins est décalée vers le haut
-  let d0 = n - Math.floor(Math.random() * 3); if (d0 < 1) d0 = 1; S.ch = [d0, d0 + 1, d0 + 2]; }
+/* 🔢 « Compte les rennes » SANS FIN (Théo, 12/12/2026 : « il faut pas que ça soit 5 manches ») · le même moteur sert à « Compte les héros » des Failles
+   (js/29-failles.js, case du 9/12/2027). On enchaîne les manches tant qu'il reste des vies (3) ; une mauvaise réponse en coûte une, et la manche suivante
+   arrive quand même (toujours plus dure). La montée (avRenRegle, m = la manche, 1 = la 1re), sur le modèle des cadeaux du 2/12 (« ça accélère sans fin ») :
+   · plus de bêtes à compter : environ 4 + 0,4 par manche (3-5 à la 1re, 7-11 à la 10e, 11-16 à la 20e, 14-20 à la 30e…, sans plafond) ;
+   · plus vite : 180 px/s, +12 par manche, 500 au plus (28e manche) : chaque bête reste au moins 0,7 s à l'écran ;
+   · plus serré : une entrée toutes les 0,6 s environ à la 1re, puis 0,018 s de moins par manche, 0,16 s au plus serré (26e) ; jamais deux à moins de 0,12 s ;
+   · plus de pièges : des lutins (0-1, puis de plus en plus), et dès la 6e manche des biches (sans bois, nez brun) qui ressemblent aux rennes ;
+   · des réponses plus proches : 3 choix espacés de 2 (manches 1-2), puis 3 nombres qui se suivent, 4 dès la 10e ; la bonne à une place tirée au hasard.
+   Jamais impossible : 5 couloirs ; dans un couloir, tout le monde va à la même vitesse et entre seulement quand la bête d'avant a avancé de 64 px
+   (aucune ne cache l'autre). Pas de hasard commun (chaque partie est neuve : on ne peut pas apprendre les réponses).
+   SCORE = les manches réussies, puis le temps total passé à répondre (du « Combien ? » au toucher, toutes les manches, au dixième) :
+   m × 100 000 + (99 999 − dixièmes), 0 sans manche réussie. Un entier, plus grand = mieux : à égalité de manches, le plus rapide passe devant (jamais
+   « le premier arrivé »). Le serveur (versus/Avent.js et Failles.js, vsAventRenLire_ / vsAventRenDureeMin_) relit ce score de la même façon.
+   Robots, captures et contrôles : outils-tests/tavent-rennes.js. */
+const AV_REN_K = 100000, AV_REN_Y = [112, 162, 212, 262, 312];
+function avRenRegle(m) { const k = m - 1, c = 4 + .4 * k, e = 1 + Math.floor(k / 6);
+  return { nMin: Math.max(2, Math.round(c - e)), nMax: Math.round(c + e), lMin: Math.floor(k / 6), lMax: 1 + Math.floor(k / 4),
+    sMin: m < 6 ? 0 : Math.floor((m - 6) / 6), sMax: m < 6 ? 0 : 1 + Math.floor((m - 6) / 4),
+    v: Math.min(500, 180 + 12 * k), g: Math.max(.16, .6 - .018 * k), ecart: m <= 2 ? 2 : 1, nb: m >= 10 ? 4 : 3 }; }
+/** 🔢 plancher (arbitre, 14/12/2026) : au moins 0,2 s de réponse par manche réussie ; un temps plus court est remonté (jamais refusé), ici comme au serveur
+ *  (vsAventRenLire_ / vsAventRenNorme_) : « 12 manches · 0,0 s » s'écrit partout « 12 manches · 2,4 s » */
+const avRenPlancher = m => Math.round(2 * m) / 10;
+function avRenScore(ok, t) { return ok > 0 ? ok * AV_REN_K + AV_REN_K - 1 - Math.min(AV_REN_K - 1, Math.round(Math.max(t, avRenPlancher(ok)) * 10)) : 0; }
+/** le score relu : { m (manches réussies), t (secondes de réponse, au moins le plancher ; null s'il n'y en a pas : un palier) } */
+function avRenLire(v) { v = Math.max(0, Math.round(+v || 0)); const m = Math.floor(v / AV_REN_K), r = v % AV_REN_K; return { m, t: m && r ? Math.max((AV_REN_K - 1 - r) / 10, avRenPlancher(m)) : null }; }
+const avRenS = t => t.toFixed(1).replace(".", ",") + " s";
+/** « 12 manches · 41,3 s » ; un palier (sans temps) : « 10 manches » */
+function avRenFmt(v) { const o = avRenLire(v); return o.m + " manche" + (o.m > 1 ? "s" : "") + (o.t !== null ? " · " + avRenS(o.t) : ""); }
+/** dans le classement en direct (sa légende dit « manches réussies · temps de réponse ») : « 12 · 41,3 s » */
+function avRenClas(v) { const o = avRenLire(v); return o.m + (o.t !== null ? " · " + avRenS(o.t) : ""); }
+/** en court (mini-podiums) : « 12 · 41 s » */
+function avRenCourt(v) { const o = avRenLire(v); return o.m + (o.t !== null ? " · " + Math.round(o.t) + " s" : ""); }
+/** ce qu'il manque pour un palier : « 3 manches » */
+function avRenReste(s, but) { const n = Math.max(1, avRenLire(but).m - avRenLire(s).m); return n + " manche" + (n > 1 ? "s" : ""); }
+/** 🎅 le tableau de bord des gobelets (et de la gemme des Failles) : les manches réussies, sans le temps */
+function avGobHud(G) { const n = avRenLire(G.score).m; return "✓ " + n + " réussie" + (n > 1 ? "s" : ""); }
+function avRenHud(G) { const n = G.s.ok || 0; return "✓ " + n + " réussie" + (n > 1 ? "s" : ""); }
+function avRenInit(G) { const S = G.s; S.m = 0; S.ok = 0; S.trep = 0; S.fini = false; avNouvelleManche(G); }
+/** les cercles des réponses : 3 (x 60, 160, 260) ou 4 (x 46, 122, 198, 274), à y = 230 ; on touche le cercle dessiné (+ 6 px) */
+function avRenPos(nb) { return nb === 4 ? { x: [46, 122, 198, 274], r: 33, f: 27 } : { x: [60, 160, 260], r: 38, f: 30 }; }
+/** « Combien de rennes ? », puis « Bravo ! 7 rennes » / « Raté : 7 rennes » (la bonne en vert, la mienne en rouge) */
+function avRenChoix(G, c, un, plusieurs, trait) { const S = G.s, P = avRenPos(S.ch.length);
+  avTexte(c, S.ph === "rep" ? (S.bon ? "Bravo ! " : "Raté : ") + S.n + " " + (S.n > 1 ? plusieurs : un) : "Combien de " + plusieurs + " ?", 160, 120, 20);
+  S.ch.forEach((v, i) => { const x = P.x[i], y = 230, bon = S.ph === "rep" && v === S.n, faux = S.ph === "rep" && !S.bon && i === S.pris;
+    c.fillStyle = bon ? "#2EC46B" : faux ? "#E63946" : "rgba(255,255,255,.14)"; c.beginPath(); c.arc(x, y, P.r, 0, 7); c.fill();
+    c.strokeStyle = trait; c.lineWidth = 2.5; c.stroke(); avTexte(c, String(v), x, y + 1, P.f); }); }
+function avRenManche(G, c) { if (G.s.m) avTexte(c, "Manche " + G.s.m, 160, 56, 14, "rgba(255,255,255,.92)"); }
+function avRenMaj(G, dt) { const S = G.s; S.tm += dt;
+  if (S.ph === "defile") { if (S.tm > S.dur) { S.ph = "choix"; S.tc = S.tm; S.tr = avRenMaintenant(); } }
+  else if (S.ph === "rep" && S.tm > 1.1 && !S.fini) avNouvelleManche(G); }
+/** ⏱️ l'heure réelle (s) : le temps de réponse se compte en temps réel (arbitre, 14/12/2026) : cacher l'appli pendant une question ne fait rien gagner */
+const avRenMaintenant = () => (typeof performance !== "undefined" && performance.now ? performance.now() : Date.now()) / 1000;
+function avRenToucher(G, x, y, t) { const S = G.s; if (t !== "down" || S.ph !== "choix") return; const P = avRenPos(S.ch.length);
+  const i = S.ch.findIndex((v, k) => Math.hypot(P.x[k] - x, 230 - y) < P.r + 6); if (i < 0) return;
+  S.trep += Math.max(0, S.tm - S.tc, S.tr ? avRenMaintenant() - S.tr : 0); S.bon = S.ch[i] === S.n; S.pris = i; S.ph = "rep"; S.tm = 0;   // le plus long des deux : temps de jeu ou temps réel
+  if (S.bon) S.ok++;
+  G.score = avRenScore(S.ok, S.trep);
+  if (S.bon) G.son("ok");
+  else if (G.vies > 1) G.perdre(true);
+  else {   // la dernière vie : la partie se termine et part TOUT DE SUITE (comme les autres jeux à vies) ; la bonne réponse reste affichée 1,1 s sous l'écran de fin (G.finApres)
+    S.fini = true; const o = avRenLire(G.score);
+    G.msg = "💔 Plus de vies ! " + S.ok + " manche" + (S.ok > 1 ? "s réussies" : " réussie") + " sur " + S.m + (o.t !== null ? ", " + avRenS(o.t) + " pour répondre en tout." : ".");
+    G.finApres = 1.1; G.perdre(true); } }
+function avNouvelleManche(G) { const S = G.s; S.m++; const R = avRenRegle(S.m), rnd = Math.random;
+  const n = R.nMin + Math.floor(rnd() * (R.nMax - R.nMin + 1)), lut = R.lMin + Math.floor(rnd() * (R.lMax - R.lMin + 1)), sos = R.sMin + Math.floor(rnd() * (R.sMax - R.sMin + 1));
+  const vl = AV_REN_Y.map(() => R.v * (.85 + rnd() * .3)), libre = AV_REN_Y.map(() => -9);   // la vitesse de chaque couloir, et quand il est de nouveau libre
+  let t = .3, fin = 0;
+  S.l = avMelange(Array(n).fill(0).concat(Array(lut).fill(1), Array(sos).fill(2))).map((q, i) => { if (i) t += R.g * (.75 + rnd() * .5);
+    let ok = []; for (;;) { ok = libre.map((l, k) => l <= t ? k : -1).filter(k => k >= 0); if (ok.length) break; t += .02; }
+    const k = ok[Math.floor(rnd() * ok.length)]; libre[k] = t + 64 / vl[k]; fin = Math.max(fin, t + (G.W + 80) / vl[k]);
+    return { lutin: q === 1, sosie: q === 2, d: t, v: vl[k], y: AV_REN_Y[k] }; });
+  S.dur = fin + .1; S.n = n; S.ph = "defile"; S.tm = 0; S.bon = false; S.pris = -1;
+  // les réponses : la bonne à une place tirée au hasard, parmi celles où la série ne commence pas sous 1 (toutes dès la 3e manche : au moins 4 rennes)
+  const places = Array.from({ length: R.nb }, (_, i) => i).filter(i => n - R.ecart * i >= 1), d0 = n - R.ecart * places[Math.floor(rnd() * places.length)];
+  S.ch = Array.from({ length: R.nb }, (_, i) => d0 + i * R.ecart); }
+/** une fois par appareil : un record « sur 5 » de l'ancienne règle (1 à 5) ne se compare plus aux manches sans fin */
+function avRenOublierAncien() {   // (appelée au chargement, avant la ligne AV_REN_K : 100 000 écrit en clair)
+  try { if (stock.get("versus.renSansFin") === "1") return; const vieux = v => typeof v === "number" && v > 0 && v < 100000;
+    [["versus.aventRecords", "rennes"], ["versus.aventFile", "rennes"], ["versus.aventGardes", "rennes"], ["versus.faRecords", "compte"], ["versus.faFile", "compte"]].forEach(([cle, id]) => {
+      const o = JSON.parse(stock.get(cle) || "{}") || {}, x = o[id], v = x && typeof x === "object" ? (x.s !== undefined ? x.s : x.score) : x;
+      if (id in o && vieux(v)) { delete o[id]; stock.set(cle, JSON.stringify(o)); } });
+    stock.set("versus.renSansFin", "1"); } catch (e) { /* jamais bloquant */ }
+}
+/** 🎅 une fois par appareil (15/12/2026) : un record des gobelets de l'ancienne écriture (le nombre de manches, 1 à 99 999) passe à la nouvelle
+ *  (manches × 100 000, sans temps : « 5 manches ») : toujours lisible, jamais perdu ; un score avec temps, au même nombre de manches, passe devant */
+function avGobMigrer() {   // (appelée au chargement, avant la ligne AV_REN_K : 100 000 écrit en clair)
+  try { if (stock.get("versus.gobManches") === "1") return; const vieux = v => typeof v === "number" && v > 0 && v < 100000;
+    [["versus.aventRecords", "gobelets"], ["versus.aventFile", "gobelets"], ["versus.aventGardes", "gobelets"], ["versus.faRecords", "gemme"], ["versus.faFile", "gemme"]].forEach(([cle, id]) => {
+      const o = JSON.parse(stock.get(cle) || "{}") || {}, x = o[id];
+      if (!(id in o)) return;
+      if (x && typeof x === "object") { const k = x.s !== undefined ? "s" : "score"; if (!vieux(x[k])) return; x[k] = x[k] * 100000; }
+      else if (vieux(x)) o[id] = x * 100000; else return;
+      stock.set(cle, JSON.stringify(o)); });
+    stock.set("versus.gobManches", "1"); } catch (e) { /* jamais bloquant */ }
+}
 /** 🎅 « Où est le cadeau ? » · la montée (08/12/2026, Théo : « j'arrive pas à perdre ») : r = la manche (0 = la 1re). 3 bonnets (manches 1-5),
  *  4 (6-12), 5 dès la 13e ; 4 + 2r échanges ; le plus court (deux voisins) : 0,5 s → 0,2 s (7e manche), puis 4 ms de moins par manche, 0,15 s au plus
  *  court (20e) ; deux échanges à la fois de temps en temps dès la 10e (15 %, puis +3 % par manche, 45 % au plus, 20e) — version douce (Théo, 08/12) */
@@ -966,7 +1060,7 @@ function jeuAvent(zone, id) {
   if (JEUX_AVENT[id] && JEUX_AVENT[id].enquete) return typeof enqPanneau === "function" ? enqPanneau(zone, aventApercu() || !aventNouveauOuvert(22) ? (enqExemple0(), "exemple") : ENQ_NOEL) : { stop() { } };   // 🔎 pas de canvas
   const J = JEUX_AVENT[id], W = 320, H = 400, dpr = Math.min(2, window.devicePixelRatio || 1);
   zone.innerHTML = '<div class="avj"><canvas class="avj-c" width="' + W * dpr + '" height="' + H * dpr + '" aria-label="' + esc(J.nom) + '"></canvas>' +
-    '<div class="avj-voile"><span class="avj-ico" aria-hidden="true">' + J.ico + "</span>" + (J.vies ? '<p class="avj-neuf">❤️ Nouveau : 3 vies, plus de chrono</p>' : "") + (J.parcours ? '<p class="avj-parcours">🧭 Même parcours pour tout le monde</p>' : "") + "<p>" + esc(J.aide) + '</p><p class="avj-rec"></p>' + (J.fantX ? '<div class="avj-fant" hidden></div>' : "") + '<button class="btn acc" type="button" data-avj="go">▶ ' + (J.libre ? "Dessiner" : "Jouer") + "</button></div></div>" +
+    '<div class="avj-voile"><span class="avj-ico" aria-hidden="true">' + J.ico + "</span>" + (J.vies ? '<p class="avj-neuf">' + (J.neuf || "❤️ Nouveau : 3 vies, plus de chrono") + "</p>" : "") + (J.parcours ? '<p class="avj-parcours">🧭 Même parcours pour tout le monde</p>' : "") + "<p>" + esc(J.aide) + '</p><p class="avj-rec"></p>' + (J.fantX ? '<div class="avj-fant" hidden></div>' : "") + '<button class="btn acc" type="button" data-avj="go">▶ ' + (J.libre ? "Dessiner" : "Jouer") + "</button></div></div>" +
     (J.libre ? '<button class="btn ghost avj-eff" type="button" data-avj="eff">🧽 Tout effacer</button>' : "");
   const cv = zone.querySelector("canvas"), ctx = cv.getContext("2d"), voile = zone.querySelector(".avj-voile");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1002,7 +1096,9 @@ function jeuAvent(zone, id) {
     voile.innerHTML = '<span class="avj-ico" aria-hidden="true">' + (mieux ? "🏅" : J.ico) + "</span><b>" + esc(G.nonClasse ? "Non classée" : fmt(G.score)) + "</b>" + (G.msg ? "<p>" + esc(G.msg) + "</p>" : "") +
       '<p class="avj-rec">' + (fige ? "🔒 Classement figé le 24 décembre à 23 h 59 : ce score est pour le plaisir." + (av !== undefined ? " Ton record : " + esc(fmt(av)) : "") : mieux ? (av === undefined ? "Premier score : c'est ton record !" : "Nouveau record !" + (sansJeton ? "" : " Il compte au classement.")) : av !== undefined ? "🏅 Ton record : " + esc(fmt(av)) : "") + esc(avGardeTexte(id, mieux ? sc : av, fmt)) + '</p>' + (J.fantX ? '<div class="avj-fant" hidden></div>' : "") + '<button class="btn acc" type="button" data-avj="go">🔁 Rejouer</button>';
     if (typeof sigLien === "function" && !J.libre) voile.insertAdjacentHTML("beforeend", sigLien("avent · " + id, (J.ico || "🎄") + " " + (J.nom || id) + " (Avent)", G.pid || id + "|" + G.tj));   // 🐞 10/12 (Théo) : « Un souci ? », discret, sous le résultat (js/signaler.js)
-    voile.classList.add("fin"); voile.hidden = false; brancherGo(); majLegende(); chargerFantomeAvent(id, majLegende); if (sansJeton) avAjouterBandeau(G);   // 🔁 v21.81 : sous le cadre du jeu (relecture jeu-joueur : dans le cadre, il chevauchait à 360 px)
+    const montrer = () => { voile.classList.add("fin"); voile.hidden = false; };   // 🔢 G.finApres (s) : la partie est finie et envoyée, l'écran de fin vient un peu après (rennes : la bonne réponse reste 1,1 s)
+    if (G.finApres > 0) { const g = G; setTimeout(() => { if (G === g && voile.isConnected) montrer(); }, G.finApres * 1000); } else montrer();
+    brancherGo(); majLegende(); chargerFantomeAvent(id, majLegende); if (sansJeton) avAjouterBandeau(G);   // 🔁 v21.81 : sous le cadre du jeu (relecture jeu-joueur : dans le cadre, il chevauchait à 360 px)
   }
   function brancherGo() { const b = voile.querySelector('[data-avj="go"]'); if (b) b.addEventListener("click", ev => { ev.stopPropagation();
     const pz = J.libre ? "" : pauseAvent(); if (pz) { let m = voile.querySelector(".avj-pause"); if (!m) { m = document.createElement("p"); m.className = "avj-pause"; b.before(m); } m.textContent = pz; return; }   // 02/12 (Théo) : en pause tant que le serveur n'a pas remis les scores à zéro
@@ -1029,7 +1125,7 @@ function jeuAvent(zone, id) {
       ctx.clearRect(0, 0, W, H); AV_MUET = !G.enJeu; try { J.dessin(G, ctx, dt); } finally { AV_MUET = false; }
       if (G.enJeu && !J.libre) {   // le tableau de bord : score (ou chrono) à gauche ; ❤️❤️❤️ à droite pour les jeux à vies (Théo, 02/12 : plus de barre de temps)
         ctx.fillStyle = "rgba(0,0,0,.45)"; avRond(ctx, 8, 8, 128, 28, 14); ctx.fill();
-        avTexte(ctx, J.chrono ? fmt(avChrono(G)) : fmt(G.score), 20, 22, 15, "#fff", "left");
+        avTexte(ctx, J.hud ? J.hud(G) : J.chrono ? fmt(avChrono(G)) : fmt(G.score), 20, 22, 15, "#fff", "left");   // 🔢 J.hud : ce que montre le tableau de bord (rennes : les manches réussies)
         if (J.vies) avDessinVies(G, ctx);
       }
     } catch (e) { vivant = false; console.error(e); }
@@ -1945,10 +2041,10 @@ function htmlClassementAvent(jeu) {
   }
   const rang = i >= 0 ? '<p class="av-rang">' + (fige ? "Ton rang final" : "Ton rang") + " : <b>" + (i ? i + 1 + "e" : "1er") + "</b> sur " + l.length + (i === 0 ? " 👑" : "") + "</p>"
     : '<p class="av-rang">' + (fige ? "Tu n'as pas de score sur ce jeu." : J.une ? "Pas encore classé : fais ta course pour entrer au classement !" : "Pas encore classé : joue une partie pour entrer au classement !") + "</p>";
-  const L = l.length ? '<ol class="av-clas-l">' + l.map((x, k) => '<li class="' + (x.nom === moi ? "moi" : "") + (k < 3 ? " m" + (k + 1) : "") + '"><span class="av-pl">' + (MED[k] || k + 1 + "e") + '</span><span class="av-nm">' + esc(x.nom) + (x.nom === moi ? " <small>(toi)</small>" : "") + '</span><b class="av-sc">' + (x.app ? '<i class="av-app" title="' + (x.app === "o" ? "record fait sur ordinateur" : "record fait sur téléphone") + '">' + (x.app === "o" ? "💻" : "📱") + "</i> " : "") + esc(avFmt(J, x.score)) + (x.attente ? ' <small title="en route vers le serveur">⏳</small>' : "") + "</b>" + (x.essais && !J.une ? '<small class="av-ess" title="' + esc(texteEssaisAv(x.essais)) + ' ce mois-ci">· ' + esc(texteEssaisAv(x.essais)) + "</small>" : "") + "</li>").join("") + "</ol>" +
+  const L = l.length ? '<ol class="av-clas-l">' + l.map((x, k) => '<li class="' + (x.nom === moi ? "moi" : "") + (k < 3 ? " m" + (k + 1) : "") + '"><span class="av-pl">' + (MED[k] || k + 1 + "e") + '</span><span class="av-nm">' + esc(x.nom) + (x.nom === moi ? " <small>(toi)</small>" : "") + '</span><b class="av-sc">' + (x.app ? '<i class="av-app" title="' + (x.app === "o" ? "record fait sur ordinateur" : "record fait sur téléphone") + '">' + (x.app === "o" ? "💻" : "📱") + "</i> " : "") + esc(J.clas ? J.clas(x.score) : avFmt(J, x.score)) + (x.attente ? ' <small title="en route vers le serveur">⏳</small>' : "") + "</b>" + (x.essais && !J.une ? '<small class="av-ess" title="' + esc(texteEssaisAv(x.essais)) + ' ce mois-ci">· ' + esc(texteEssaisAv(x.essais)) + "</small>" : "") + "</li>").join("") + "</ol>" +
     (!J.une && l.some(x => x.essais) ? '<p class="av-ess-aide">✋ ' + esc(aideEssaisAv()) + "</p>" : "")
     : '<p class="av-vide">Personne n\'a encore de score : sois le premier !</p>';
-  return '<div class="av-clas-h"><b>🏆 Classement ' + (fige ? "final" : "en direct") + "</b><small>" + (fige ? "figé le 24 décembre à 23 h 59" : J.une ? "une seule course chacun, jusqu'au 24 décembre, 23 h 59" : "rejoue autant que tu veux jusqu'au 24 décembre, 23 h 59") + " · à égalité, le premier arrivé passe devant</small></div>" + rang + L;
+  return '<div class="av-clas-h"><b>🏆 Classement ' + (fige ? "final" : "en direct") + "</b><small>" + (fige ? "figé le 24 décembre à 23 h 59" : J.une ? "une seule course chacun, jusqu'au 24 décembre, 23 h 59" : "rejoue autant que tu veux jusqu'au 24 décembre, 23 h 59") + (J.manches ? " · manches réussies · temps de réponse ; à égalité de manches, le plus rapide passe devant" : " · à égalité, le premier arrivé passe devant") + "</small></div>" + rang + L;
 }
 /** après une réponse du serveur ou un nouveau record : les classements ouverts se redessinent (rien d'autre ne bouge, la partie continue) */
 function majClassementsAvent() { try { document.querySelectorAll(".av-case .av-clas[data-jeu]").forEach(z => { const h = htmlClassementAvent(z.dataset.jeu); if (z.innerHTML !== h) z.innerHTML = h; }); } catch (e) { } }

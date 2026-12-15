@@ -23,7 +23,11 @@ function pjMoteurEmbuscade_() {
   const ZONE = { av: 21, ar: 31, haut: 21, bas: 13, k: 15 };   // le dessin de l'ornithoptère (devant / derrière / dessus / dessous) ; k = le couteau
   const CALME = 12000, COURBES = 14000, DOUBLES = 30000, VENT_DEBUT = 36000, VENT_PAS = 6000;
   const intervalle = w => Math.max(450, 1400 - Math.floor(Math.max(0, w - CALME) * 27 / 1000));   // ms entre deux ornithoptères : 1,4 s pendant les 12 premières s, puis 0,45 s dès 47 s
-  const traversee = w => w < 36000 ? 3000 - Math.floor(Math.max(0, w - CALME) * 88 / 1000) : Math.max(350, 888 - Math.floor((w - 36000) * 5 / 1000));   // ms pour traverser : 3 s (12 premières s), 0,9 s à 36 s, puis 0,35 s vers 2 min 26 (plus personne ne suit : tout le monde finit par perdre)
+  /** ms pour traverser : 3 s (12 premières s), 0,9 s à 36 s, puis 0,6 s dès 2 min 12 (équilibre du 12/12/2026 : avant, 0,35 s dès 2 min 26, trop de
+      vaisseaux à la fois, injouable) ; après 4 min seulement (plus loin qu'un joueur parfait, ≈ 3 min 45), ils réaccélèrent doucement (−1 ms par
+      seconde, jusqu'à 0,35 s) : une partie ne dure jamais sans fin, même pour un robot */
+  const FINALE = 240000, traversee = w => w < 36000 ? 3000 - Math.floor(Math.max(0, w - CALME) * 88 / 1000)
+    : w < FINALE ? Math.max(600, 888 - Math.floor((w - 36000) * 3 / 1000)) : Math.max(350, 600 - Math.floor((w - FINALE) / 1000));
   /** le prochain ornithoptère (ou deux) : droit, en biais, puis en courbe, de plus en plus marquée */
   function lancerOrni(E, w) {
     const rp = pjAlea_(E.graine + '·orni·' + E.n + '·' + E.dernierTir), g = rp() < .5, y0 = 70 + Math.floor(rp() * 150), r1 = rp(), r2 = rp(), r3 = rp(), d = traversee(w);
@@ -51,7 +55,7 @@ function pjMoteurEmbuscade_() {
   /** le vent (px/s) au temps du monde w : par paliers de 6 s, avec 1 s de passage d'un palier à l'autre */
   function vent(E, w) {
     if (w < VENT_DEBUT) return 0; const k = Math.floor((w - VENT_DEBUT) / VENT_PAS);
-    const vk = j => Math.round((pjAlea_(E.graine + '·vent·' + j + '·' + E.premier)() * 2 - 1) * Math.min(80, 35 + j * 7));   // tiré de la graine et de l'instant du 1er tir
+    const vk = j => Math.round((pjAlea_(E.graine + '·vent·' + j + '·' + E.premier)() * 2 - 1) * Math.min(160, 35 + j * 7));   // tiré de la graine et de l'instant du 1er tir ; de plus en plus fort, jusqu'à 160 (équilibre du 12/12/2026 : avant, 80)
     const v = vk(k), av = k ? vk(k - 1) : 0, f = (w - VENT_DEBUT - k * VENT_PAS) / 1000; return f >= 1 ? v : av + (v - av) * f;
   }
   function manque(E, k, x, y) {
@@ -142,7 +146,7 @@ function embFremen(G, c) {
 function embVent(G, c, v, T) {
   T = T || EMB_TXT;
   if (!v && G.E.w < G.M.VENT_DEBUT - 4000) return;
-  const x = 160, y = 82, L = Math.min(54, Math.abs(v) * .7), s = v < 0 ? -1 : 1;
+  const x = 160, y = 82, L = Math.abs(v) < 4.3 ? 0 : Math.min(54, 6 + Math.abs(v) * .3), s = v < 0 ? -1 : 1;   // la longueur dit la force, jusqu'au vent le plus fort (160 px/s)
   c.fillStyle = "rgba(0,0,0,.45)"; avRond(c, x - 66, y - 13, 132, 26, 13); c.fill();
   avTexte(c, T.ventIco, x - 50, y, 13, "#fff");
   if (L > 3) { c.strokeStyle = "#FFE7B0"; c.lineWidth = 3; c.beginPath(); c.moveTo(x - s * L / 2 + 8, y); c.lineTo(x + s * L / 2 + 8, y); c.stroke(); c.fillStyle = "#FFE7B0"; c.beginPath(); c.moveTo(x + s * (L / 2 + 8) + 8, y); c.lineTo(x + s * L / 2 + 8, y - 6); c.lineTo(x + s * L / 2 + 8, y + 6); c.fill(); }

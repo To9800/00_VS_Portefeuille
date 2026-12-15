@@ -5,7 +5,7 @@
       et cadence des boules variable (0,55 à 0,9 s) ; la règle est dans l'aide.
    3. 💡 La guirlande : 2 s au plus par toucher pendant « À toi » (petite barre visible) ; au-delà, la partie s'arrête.
    4. ⛄ La course des bonshommes : 10 doigts posés d'un coup = 1 toucher ; 2 touchers à 30 ms = 1 ; minimum 2,5 s (appli = serveur).
-   5. 🔢 Compte les rennes : 3 nombres qui se suivent, la bonne réponse à une place au hasard (≈ 1/3 chacune).
+   5. 🔢 Compte les rennes (sans fin) : 3 choix espacés de 2, puis 3 nombres qui se suivent, 4 dès la 10e manche ; la bonne réponse à une place au hasard.
    6. 📦 La pile : départ et vitesse de chaque cadeau à ±10 % au hasard ; le « métronome » qui ne regarde pas l'écran ne tient plus.
    7. ⏱️ Chrono en temps réel (memory, bonshommes) sur un appareil qui n'affiche que ~2 images/s.
    8. 🔑 Jeton de départ (serveur V127, le VRAI versus/Avent.js branché à la place de Google si SRV le trouve) : « Jouer » demande un jeton ; un record part
@@ -99,10 +99,10 @@ const demonter = p => p.evaluate(() => { if (window.H_) H_.stop(); const z = doc
         let t = 0; while (!G.fin && t < 5) { avPas(J, G, 1 / 60); t += 1 / 60; } out.guir = { fin: G.fin, t: +t.toFixed(2), msg: G.msg };
         const G2 = neuf("guirlande"), S2 = G2.s; n = 0; while (S2.ph !== "joue" && n++ < 2000) avPas(J, G2, 1 / 60); for (let i = 0; i < 90; i++) avPas(J, G2, 1 / 60);
         const P = [[56, 220], [128, 250], [192, 250], [264, 220]], k = S2.seq[0]; J.toucher(G2, P[k][0], P[k][1], "down"); out.guir2 = { fin: G2.fin, score: G2.score, reste: S2.reste }; }
-      // 5 · rennes
-      { const J = JEUX_AVENT.rennes, pos = [0, 0, 0]; let suite = true, dedans = true;
-        for (let g = 0; g < 1000; g++) { const G = neuf("rennes"), S = G.s; for (let m = 0; m < 5; m++) { if (m) avNouvelleManche(G); const c = S.ch;
-          if (!(c[1] === c[0] + 1 && c[2] === c[1] + 1 && c[0] >= 1)) suite = false; const i = c.indexOf(S.n); if (i < 0) dedans = false; else pos[i]++; } }
+      // 5 · rennes (sans fin, 14/12/2026) : manches 1-2 = 3 choix espacés de 2 ; 3-9 = 3 nombres qui se suivent ; dès la 10e = 4 ; la bonne à chaque place au hasard
+      { const pos = { 3: [0, 0, 0], 4: [0, 0, 0, 0] }; let suite = true, dedans = true;
+        for (let g = 0; g < 600; g++) { const G = neuf("rennes"), S = G.s; for (let m = 1; m <= 14; m++) { if (m > 1) avNouvelleManche(G); const c = S.ch, e = m <= 2 ? 2 : 1, nb = m >= 10 ? 4 : 3;
+          if (!(c.length === nb && c.every((v, i) => !i || v === c[i - 1] + e) && c[0] >= 1)) suite = false; const i = c.indexOf(S.n); if (i < 0) dedans = false; else if (m >= 3) pos[nb][i]++; } }
         out.rennes = { suite, dedans, pos }; }
       // 6 · pile : départ et vitesse au hasard ; le métronome aveugle du chasseur
       { const J = JEUX_AVENT.pile, xs = [], vs = []; for (let g = 0; g < 200; g++) { const G = neuf("pile"); xs.push(G.s.c.x); vs.push(G.s.c.v / G.s.v); }
@@ -118,7 +118,7 @@ const demonter = p => p.evaluate(() => { if (window.H_) H_.stop(); const z = doc
     ok(/faux départ/i.test(r.aide) && /deux faux départs terminent la partie/i.test(r.aide), "🚦 feux : la règle est dans l'aide du jeu", r.aide);
     ok(r.guir.fin && r.guir.t >= 1.95 && r.guir.t <= 2.1 && /Trop lent/.test(r.guir.msg), "💡 guirlande : sans toucher pendant « À toi », la partie s'arrête au bout de 2 s", r.guir);
     ok(!r.guir2.fin && r.guir2.score === 1 && /2 secondes/.test(r.aideGuir), "💡 guirlande : un toucher à temps (1,5 s) continue la partie ; la règle est dans l'aide", r.guir2);
-    ok(r.rennes.suite && r.rennes.dedans && r.rennes.pos.every(x => Math.abs(x / 5000 - 1 / 3) < .04), "🔢 rennes : 3 nombres qui se suivent, la bonne réponse à chaque place ≈ 1 fois sur 3", r.rennes);
+    ok(r.rennes.suite && r.rennes.dedans && r.rennes.pos[3].every(x => Math.abs(x / 4200 - 1 / 3) < .04) && r.rennes.pos[4].every(x => Math.abs(x / 3000 - 1 / 4) < .04), "🔢 rennes (sans fin) : 3 choix espacés de 2 (manches 1-2), puis 3 nombres qui se suivent, 4 dès la 10e ; la bonne réponse à chaque place au hasard (≈ 1/3, puis ≈ 1/4)", r.rennes);
     ok(r.pileX[1] - r.pileX[0] > 20 && r.pileV[0] >= .9 && r.pileV[1] <= 1.1 && r.pileV[1] - r.pileV[0] > .15, "📦 pile : point de départ et vitesse du cadeau varient (±10 %)", { x: r.pileX, v: r.pileV });
     ok(Math.max(...r.metronome) < 60, "📦 pile : le « métronome » qui ne regarde pas l'écran ne dépasse plus 60 (avant : 400 à chaque partie)", r.metronome);
     ok(r.bornes[0] < 1 && /Un doigt à la fois/.test(r.aideBons), "⛄ bonshommes : plus de minimum dans l'appli (12/12) ; aide « un doigt à la fois »", r.bornes);

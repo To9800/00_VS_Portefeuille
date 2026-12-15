@@ -72,7 +72,8 @@ for (const niv of ["debutant", "moyen", "bon"]) {
   ok(d >= VISE[niv][0] && d <= VISE[niv][1], niv + " : durée médiane " + Math.round(d) + " s (visé " + VISE[niv].join("-") + " s) ; " + Math.round(Math.min(...r.map(x => x.duree))) + " à " + Math.round(Math.max(...r.map(x => x.duree))) + " s ; médiane " + SC[niv] + " m", r.map(x => Math.round(x.duree)));
 }
 const P = PALIERS_SERVEUR();
-ok(SC.debutant >= P[0] && SC.debutant < P[1] && SC.moyen >= P[1] && SC.moyen < P[3] && SC.bon >= P[3], "les 4 paliers du Mur (" + P.join(" / ") + " m par pilote) : un débutant rebouche le 1er pan en une course, un moyen vise le 2e ou le 3e, un bon le Mur entier en une course (médianes " + [SC.debutant, SC.moyen, SC.bon].join(" / ") + " m)", SC);
+/* règle B (15/12/2026) : parts plus basses, le frein est le plafond (1,25 × la part, pas avant le 16) */
+ok(SC.debutant >= P[0] && SC.moyen >= P[1] && SC.bon >= P[3], "les 4 paliers du Mur (" + P.join(" / ") + " m par pilote ; part comptée plafonnée à 1,25 fois, pas avant le 16) : un débutant rebouche au moins sa part du 1er pan en une course, un moyen au moins celle du 2e, un bon le Mur entier (médianes " + [SC.debutant, SC.moyen, SC.bon].join(" / ") + " m)", SC);
 
 console.log("— 6. Les étages : le parcours se durcit à chaque palier commun atteint —");
 { const ex = sb.__GRP_SIM("moyen", 3, 900), R = M.lireGestes(ex.gestes), A = M.nouvelle(0), B = M.nouvelle(M.ETAGES), Z = M.nouvelle(); let k = 0, pareil = true, avant = 0;

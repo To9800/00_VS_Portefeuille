@@ -174,12 +174,21 @@ function recevoirSemaine(rep) {
 }
 /** la semaine vue par le serveur (classement, essais, état) ; null s'il n'a pas répondu */
 function semSrv(cle) { return SEM_SRV && Array.isArray(SEM_SRV.semaines) ? SEM_SRV.semaines.find(w => w.cle === cle) || null : null; }
+/** ⏱️ le départage (Théo, 12/12/2026) : à score égal, le plus rapide passe devant. t = ms de jeu pour atteindre ce score, calculé par le serveur
+    en rejouant la partie (versus/Semaine.js, vsSemTempsScore_) ; un score sans t (d'avant le départage, ou pas encore arrivé) passe après.
+    Le serveur envoie le classement déjà dans cet ordre (en dernier recours : le premier arrivé) ; le tri ici est stable et garde cet ordre. */
+const semOrdreT = (a, b) => { const x = typeof a.t === "number" ? a.t : Infinity, y = typeof b.t === "number" ? b.t : Infinity; return x === y ? 0 : x < y ? -1 : 1; };
+/** un temps de jeu lisible : « 45 s », « 1 min 40 » (comme le serveur, vsSemTempsTxt_) ; dixieme : « 1 min 40,3 » (deux temps égaux à la seconde près) */
+function semTempsTxt(ms, dixieme) {
+  if (dixieme) { const d = Math.round(ms / 100), s = Math.floor(d / 10), v = "," + (d % 10); return s < 60 ? s + v + " s" : Math.floor(s / 60) + " min " + String(s % 60).padStart(2, "0") + v; }
+  const s = Math.round(ms / 1000); return s < 60 ? s + " s" : Math.floor(s / 60) + " min " + String(s % 60).padStart(2, "0");
+}
 /** le classement d'un petit jeu : celui du serveur, avec MON record de l'appareil s'il est meilleur (pas encore arrivé) */
 function semClassement(cle) {
   const w = semSrv(cle), l = w && Array.isArray(w.classement) ? w.classement.map(x => Object.assign({}, x)) : []; let moi = ""; try { moi = moiVrai() || ""; } catch (e) { }
   const r = semRecords()[cle]; if (moi && typeof r === "number") { const x = l.find(y => y.nom === moi); const app = typeof appareilJeu === "function" ? appareilJeu() : "";   // mon record de l'appareil : fait sur CET appareil
-    if (!x) l.push({ nom: moi, score: r, attente: true, app }); else if (r > x.score) { x.score = r; x.attente = true; x.app = app; } }
-  return l.sort((a, b) => b.score - a.score);
+    if (!x) l.push({ nom: moi, score: r, attente: true, app }); else if (r > x.score) { x.score = r; x.attente = true; x.app = app; delete x.t; } }
+  return l.sort((a, b) => b.score - a.score || semOrdreT(a, b));
 }
 
 /* ---------- La fenêtre du petit jeu (plein écran ; ✕, « Fermer », toucher à côté ou bouton retour du téléphone pour revenir) ---------- */
@@ -188,11 +197,14 @@ function htmlClassementSemaine(cle, id, apercu) {
   const B = semDef(id), J = { unite: B.unite }, MED = ["🥇", "🥈", "🥉"], S = semDeCle(cle), w = apercu ? null : semSrv(cle);
   let moi = ""; try { moi = moiVrai() || ""; } catch (e) { }
   const l = apercu ? (B.apercu || (typeof SEM_AP_CLAS !== "undefined" && SEM_AP_CLAS[id]) || []).map(([nom, score], k) => ({ nom, score, essais: 3 + k * 5 })) : semClassement(cle), fini = !apercu && semEtatDe(S) === "fini";
-  const tete = '<div class="sem-clas-h"><b>🏆 Classement du petit jeu' + (fini ? " · final" : " · en direct") + "</b><small>" + (apercu ? "exemple inventé" : fini ? "figé le " + semJourTxt(S.fin) + " à 23 h 59" : "rejoue autant que tu veux jusqu'au " + semJourTxt(S.fin) + ", 23 h 59") + " · à égalité, le premier arrivé passe devant</small></div>";
+  const tete = '<div class="sem-clas-h"><b>🏆 Classement du petit jeu' + (fini ? " · final" : " · en direct") + "</b><small>" + (apercu ? "exemple inventé" : fini ? "figé le " + semJourTxt(S.fin) + " à 23 h 59" : "rejoue autant que tu veux jusqu'au " + semJourTxt(S.fin) + ", 23 h 59") + " · à score égal, le plus rapide passe devant (⏱️ temps mis pour l'atteindre)</small></div>";
   if (!apercu && !w && semEnLigne()) return tete + '<p class="sem-rang">' + (SEM_ECHEC ? "📶 Classement indisponible pour l'instant (réseau ?) : il revient tout seul." : "⏳ Le classement arrive…") + "</p>";
   const i = l.findIndex(x => x.nom === moi);
   const rang = apercu ? "" : '<p class="sem-rang">' + (i >= 0 ? "Ton rang : <b>" + (i ? i + 1 + "e" : "1er") + "</b> sur " + l.length + (i === 0 ? " 👑" : "") : fini ? "Tu n'as pas joué à ce petit jeu." : "Pas encore classé : joue une partie pour entrer au classement !") + "</p>";
-  const L = l.length ? '<ol class="sem-clas-l">' + l.map((x, k) => '<li class="' + (x.nom === moi ? "moi" : "") + '"><span class="pl">' + (MED[k] || k + 1 + "e") + '</span><span class="nm">' + esc(x.nom) + (x.nom === moi ? " <small>(toi)</small>" : "") + '</span><b class="sc">' + (typeof htmlAppareil === "function" ? htmlAppareil(x.app) : "") + esc(avFmt(J, x.score)) + (x.attente ? ' <small title="en route vers le serveur">⏳</small>' : "") + "</b>" +
+  // ⏱️ le temps (« 12 · 1 min 40 ») : seulement quand il départage (un autre a le même score) ; au dixième si la seconde ne suffit pas
+  const egal = x => l.some(y => y !== x && y.score === x.score), fin = x => l.some(y => y !== x && y.score === x.score && typeof y.t === "number" && Math.round(y.t / 1000) === Math.round(x.t / 1000));
+  const tps = x => typeof x.t === "number" && !x.attente && egal(x) ? ' <small class="sem-tps" style="font-weight:500;color:#FFD9A0" title="temps mis pour atteindre ce score">· ⏱️ ' + esc(semTempsTxt(x.t, fin(x))) + "</small>" : "";
+  const L = l.length ? '<ol class="sem-clas-l">' + l.map((x, k) => '<li class="' + (x.nom === moi ? "moi" : "") + '"><span class="pl">' + (MED[k] || k + 1 + "e") + '</span><span class="nm">' + esc(x.nom) + (x.nom === moi ? " <small>(toi)</small>" : "") + '</span><b class="sc">' + (typeof htmlAppareil === "function" ? htmlAppareil(x.app) : "") + esc(avFmt(J, x.score)) + tps(x) + (x.attente ? ' <small title="en route vers le serveur">⏳</small>' : "") + "</b>" +
     (x.essais ? '<small class="ess">· ' + esc(texteEssaisAv(x.essais)) + "</small>" : "") + "</li>").join("") + "</ol>" + (l.some(x => x.essais) ? '<p class="sem-ess-aide">✋ essais = parties jouées pendant les jours du jeu</p>' : "")
     : '<p class="sem-vide">Personne n\'a encore de score : sois le premier !</p>';
   return tete + rang + L;

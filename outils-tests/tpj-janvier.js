@@ -311,7 +311,8 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
       eDeb: st(X.botEmbuscade, ge, { tau: 180, vent: .7, reac: 700, doigt: 14 }), eMoy: st(X.botEmbuscade, ge, { tau: 90, vent: .4, reac: 450, doigt: 8 }), eBon: st(X.botEmbuscade, ge, { tau: 55, vent: .25, reac: 320, doigt: 6 }) };
     console.log("   durées médianes (s) sur 60 parties (chaque partie est différente) : marteleurs débutant " + d.mDeb + ", moyen " + d.mMoy + ", bon " + d.mBon + " · embuscade débutant " + d.eDeb + ", moyen " + d.eMoy + ", bon " + d.eBon);
     const R = (a, b, c) => a >= 28 && a <= 50 && b >= 48 && b <= 70 && c >= 82 && c <= 122;   // rythme demandé par Théo (05/12/2026) : ~30-40 s, ~50-65 s, ~85-110 s
-    ok(R(d.mDeb, d.mMoy, d.mBon) && R(d.eDeb, d.eMoy, d.eBon), "durées : un débutant tient ~30-40 s, un moyen ~50-65 s, un bon ~85-110 s, dans les deux jeux", d);
+    const RS = (a, b, c) => a >= 28 && a <= 50 && b >= 55 && b <= 80 && c >= 110 && c <= 160;   // l'embuscade (moteur du sabre lancé), rééquilibrée (Théo, 12/12/2026)
+    ok(R(d.mDeb, d.mMoy, d.mBon) && RS(d.eDeb, d.eMoy, d.eBon), "durées : marteleurs débutant ~30-40 s, moyen ~50-65 s, bon ~85-110 s ; embuscade (équilibre du 12/12/2026) débutant ~30-50 s, moyen ~55-80 s, bon ~1 min 50-2 min 40", d);
     /* 🗡️ « si le couteau touche À L'ÉCRAN l'ornithoptère, il est abattu » : les vrais dessins tracés sur une fausse toile, à chaque milliseconde */
     const C = lit("js/23-pj.js"), T = require("./embuscade-touche.js")(app.e, C.slice(C.indexOf("/* <<PJ-COMMUN"), C.indexOf("/* PJ-COMMUN>> */")), { parties: 3, pas: 1 }), Z = sb.VS_PJ.embuscade.moteur().ZONE;
     console.log("   embuscade · touche à l'écran : " + T.tirs + " lancers, " + T.abattus + " abattus, " + T.nonComptes + " couteau(x) posé(s) sur un ornithoptère sans l'abattre · dessin " + JSON.stringify(T.boite) + " · zone " + JSON.stringify(Z));

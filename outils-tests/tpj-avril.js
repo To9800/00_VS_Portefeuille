@@ -78,7 +78,7 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
     let G = null; try { G = h.etat(); } catch (e) { G = null; }
     if (G0 && G !== G0) return fin({ arrete: true, score: -1, fin: 0, gestes: 0, vies: -1, viol: viol.slice(0, 5), E: {} });
     if (!G || !G.E) return requestAnimationFrame(image); if (G.enJeu) G0 = G;
-    if (G.fin) return fin({ score: G.E.score, fin: G.E.fin, gestes: G.gestes.length, vies: G.E.vies, viol: viol.slice(0, 5), E: o.jeu === "pont" ? { ponts: G.E.score, pas: G.E.pas, fautes: G.E.fautes, rattrapes: G.E.rattrapes } : { coups: G.E.coups, tirs: G.E.tirs, centres: G.E.centres, rafales: G.E.rafales } });
+    if (G.fin) return fin({ score: G.E.score, fin: G.E.fin, gestes: G.gestes.length, vies: G.E.vies, viol: viol.slice(0, 5), E: o.jeu === "pont" ? { ponts: G.E.ponts, pas: G.E.pas, fautes: G.E.fautes, rattrapes: G.E.rattrapes } : { coups: G.E.coups, tirs: G.E.tirs, centres: G.E.centres, rafales: G.E.rafales } });
     if (G.enJeu) { const E = G.E, t = E.t, joue = t < o.stop * 1000, V = G.V;
       if (o.jeu === "pont") {
         if (V.msg && G.horloge - V.msg.h < 1.1) { const R = pontRang(E.p.L, 0); if (372 < R.y + R.h + 16 || 396 > 400) viol.push({ msg: V.msg.txt }); }   // le mot : sous mon bord, jamais sur le pont
@@ -108,7 +108,7 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
 const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector(".sem-ov").jeu.etat(), E = G.E, M = G.M || document.querySelector(".sem-ov").jeu.moteur();
   let t = E.t;
   if (o.jeu === "pont") {
-    while (E.score < o.n && !E.finA) { const p = E.p; t = Math.max(p.Tc, E.ts, t); M.geste(E, [t, p.ch[E.pos + 1]]); t += M.SAUT; }
+    while (E.ponts < o.n && !E.finA) { const p = E.p; t = Math.max(p.Tc, E.ts, t); M.geste(E, [t, p.ch[E.pos + 1]]); t += M.SAUT; }
     if (o.vies) E.vies = o.vies;
     const p = E.p; t = o.quand === "montre" ? p.Tm + Math.round(p.P * (p.L / 2 + .5)) : o.quand === "faute" ? p.Tc + 200 : o.quand === "balrog" ? p.Tc + p.D0 + 2 * p.Pc - 200 : p.Tc + 300;
     if (o.quand === "balrog") { M.avancer(E, p.Tc); M.geste(E, [p.Tc + 200, p.ch[0]]); M.geste(E, [p.Tc + 700, p.ch[1]]); M.geste(E, [p.Tc + 1300, p.ch[2]]); }
@@ -232,13 +232,13 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
     await p.waitForFunction(() => { const E = document.querySelector(".sem-ov").jeu.etat().E; return E.pos >= 1 && E.t > E.p.Tc; }, null, { timeout: 30000 }).catch(() => { });
     await p.locator(".sem-ov .sem-carte").screenshot({ path: DOSSIER + "/2-pont-3-traverse.png" });
     const pp = await pil;
-    ok(pp.fin > 45000 && pp.vies === 0 && pp.score >= 3, "partie finie après " + (pp.fin / 1000).toFixed(1) + " s (le pilote se trompe exprès à 45 s) : " + pp.score + " ponts, " + pp.E.pas + " dalles, " + pp.E.fautes + " fautes, " + pp.gestes + " touchers", pp);
+    ok(pp.fin > 45000 && pp.vies === 0 && pp.score >= 12 && pp.score === pp.E.pas, "partie finie après " + (pp.fin / 1000).toFixed(1) + " s (le pilote se trompe exprès à 45 s) : score " + pp.score + " = les dalles franchies (" + pp.E.ponts + " ponts), " + pp.E.fautes + " fautes, " + pp.gestes + " touchers", pp);
     ok(!pp.viol.length, "pont : le mot (✓, ✗, 🔥) toujours sous mon bord, dans la toile ; jamais sur le pont", pp.viol);
     await p.waitForFunction(() => /record|enregistré|reste/i.test((document.querySelector(".sem-ov .sem-envoi") || {}).innerText || ""), null, { timeout: 15000 }).catch(() => { });
     const env = reponses.filter(x => x.c.op === "partie").pop(); traceP = env && env.c;
     ok(env && env.rep.ok && env.c.score === pp.score, "envoyée au serveur, REJOUÉE (mêmes touchers) et acceptée avec le même score (" + pp.score + ", " + (env ? env.c.trace.length : 0) + " caractères de gestes)", env && env.rep.message);
     const finTxt = await p.evaluate(() => document.querySelector(".sem-ov .avj-voile").innerText.replace(/\s+/g, " "));
-    ok(/Plus de vies/.test(finTxt) && /ponts? traversés?/.test(finTxt) && /dalle/.test(finTxt) && /Rejouer/.test(finTxt), "écran de fin : le score, le bilan (ponts, dalles, sans faute), 🔁 Rejouer", finTxt);
+    ok(/Plus de vies/.test(finTxt) && /ponts? traversés?/.test(finTxt) && /dalles? franchies?/.test(finTxt) && /Rejouer/.test(finTxt), "écran de fin : le score, le bilan (ponts, dalles, sans faute), 🔁 Rejouer", finTxt);
     ok(!(await debordement(p)).length, "écran de fin à 390 px : rien ne déborde");
     await p.locator(".sem-ov .sem-carte").screenshot({ path: DOSSIER + "/2-pont-4-fin.png" });
     const d = sb.post("c", { action: "semaine", op: "debut", jeu: "pont" }); sb.avance(Math.ceil(env.c.duree) + 2);
@@ -343,7 +343,7 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
       await p.evaluate(c => ouvrirSemaine(c, { apercu: true }), cle); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 15000 });
       const pause = await p.evaluate(() => ({ gp: enPauseGP(), cache: document.body.classList.contains("sem-ouvert") }));
       await p.click(".sem-ov [data-semj='go']"); await p.waitForTimeout(300);
-      if (jeu === "pont") await avancerVers(p, { jeu, n: 9, quand: "balrog" });   // le plus chargé : un long pont, 4 colonnes, le Balrog
+      if (jeu === "pont") await avancerVers(p, { jeu, n: 12, quand: "balrog" });   // le plus chargé : le plus long pont (12 rangs), 5 colonnes, le Balrog
       else await avancerVers(p, { jeu, k: 22, dans: 200 });   // des orques qui zigzaguent, un olifant
       await p.evaluate(() => { window.__IMG = []; let d = 0; const f = t => { if (d) __IMG.push(t - d); d = t; if (window.__IMG.length < 100000 && document.querySelector(".sem-ov")) requestAnimationFrame(f); }; requestAnimationFrame(f); });
       const pil = piloter(p, { jeu, stop: 30, reac: 300, reac2: 250, sig: 15, err: .01, seed: 2 });
@@ -378,7 +378,7 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
     }
     const S = sombre ? "-sombre" : "";
     const moments = [["202704-1", { jeu: "pont", n: 0, quand: "montre" }, "5-pont-retiens"], ["202704-1", { jeu: "pont", n: 0, quand: "faute" }, "5-pont-faute"], ["202704-1", { jeu: "pont", n: 5, quand: "montre" }, "5-pont-4-colonnes"],
-      ["202704-1", { jeu: "pont", n: 3, quand: "balrog" }, "5-pont-balrog"], ["202704-1", { jeu: "pont", n: 11, quand: "montre", vies: 1 }, "5-pont-long"], ["202704-1", { jeu: "pont", n: 6, quand: "feu", vies: 1 }, "5-pont-feu"],
+      ["202704-1", { jeu: "pont", n: 3, quand: "balrog" }, "5-pont-balrog"], ["202704-1", { jeu: "pont", n: 12, quand: "montre", vies: 1 }, "5-pont-long-5-colonnes"], ["202704-1", { jeu: "pont", n: 12, quand: "traverse" }, "5-pont-5-colonnes-traverse"], ["202704-1", { jeu: "pont", n: 6, quand: "feu", vies: 1 }, "5-pont-feu"],
       ["202708-1", { jeu: "fleches", k: 2, dans: 300, fige: true }, "5-fleches-fige"], ["202708-1", { jeu: "fleches", k: 9, dans: 900 }, "5-fleches-zigzag"], ["202708-1", { jeu: "fleches", k: 9, gros: true, dans: 300 }, "5-fleches-olifant"], ["202708-1", { jeu: "fleches", rafale: true, dans: 0 }, "5-fleches-rafale"]];
     for (const [cle, o, nom] of moments) {
       await p.evaluate(c => ouvrirSemaine(c, { apercu: true }), cle); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
@@ -408,7 +408,8 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
       fDeb: st(X.botFleches, G2ref, { sig: 70, reac: 500, reac2: 350 }), fMoy: st(X.botFleches, G2ref, { sig: 36, reac: 400, reac2: 300 }), fBon: st(X.botFleches, G2ref, { sig: 14, reac: 260, reac2: 250 }) };
     console.log("   durées médianes (s) sur 20 parties : pont débutant " + d.pDeb + ", moyen " + d.pMoy + ", bon " + d.pBon + " · flèches débutant " + d.fDeb + ", moyen " + d.fMoy + ", bon " + d.fBon);
     const R = (a, b, c) => a >= 28 && a <= 50 && b >= 48 && b <= 70 && c >= 82 && c <= 122;   // rythme demandé par Théo (05/12/2026) : ~30-40 s, ~50-65 s, ~85-110 s (tolérance 28-50, 48-70, 82-122)
-    ok(R(d.pDeb, d.pMoy, d.pBon) && R(d.fDeb, d.fMoy, d.fBon), "durées : un débutant tient ~30-40 s (pont ~45 s), un moyen ~50-65 s, un bon ~85-110 s, dans les deux jeux", d);
+    const RP = (a, b, c) => a >= 40 && a <= 75 && b >= 60 && b <= 100 && c >= 100 && c <= 160;   // le pont, rééquilibré (Théo, 12/12/2026) : il dure plus longtemps
+    ok(RP(d.pDeb, d.pMoy, d.pBon) && R(d.fDeb, d.fMoy, d.fBon), "durées : pont (équilibre du 12/12/2026) débutant ~40-75 s, moyen ~1 min-1 min 40, bon ~1 min 40-2 min 40 ; flèches : débutant ~30-40 s, moyen ~50-65 s, bon ~85-110 s", d);
     { // 🏹 la rafale donne toujours ses 3 flèches (tout de suite, ou en réserve sur les ennemis qui entrent ensuite)
       let nr = 0, imm = 0, res = 0, pend = 0, bad = [];
       for (const o of [{ sig: 36, reac: 400, reac2: 300 }, { sig: 14, reac: 260, reac2: 250 }]) for (let k = 1; k <= 20; k++) {

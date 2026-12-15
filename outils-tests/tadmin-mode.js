@@ -85,13 +85,15 @@ const etat = p => p.evaluate(() => { const v = document.querySelector("#v-trophe
     deb: [...v.querySelectorAll("*")].filter(e => { const q = e.getBoundingClientRect(); return q.width && (q.right > innerWidth + 1 || q.left < -1) && !e.closest(".scroll-x, .jx-car"); }).length }; });
 const aller = (p, o) => p.evaluate(o => { document.querySelectorAll(".nv-bulle").forEach(x => x.remove()); if (typeof jxActif === "function" && jxActif()) { jxChoisir("jeux"); jxChoisirOnglet(o); } allerA("trophees"); rendreTrophees(); }, o).then(() => p.waitForTimeout(900));
 (async () => { const b = await chromium.launch();
-  for (const on of [false, true]) {
-    const tag = on ? " (mode admin allumé)" : " (mode admin éteint)";
-    const { ctx, p, err } = await page(b, { session: ADMIN, ouvertes: [1, 2, 3, 4], quand: "2026-12-04T20:00:00", adminOn: on });
+  // v22.85 (répétition n° 10) : mode admin allumé en « Le réel » = l'admin voit comme un joueur (pas d'exemple) ; l'exemple 2027 seulement en « Tout afficher » (versus.apercuSaison = "1")
+  for (const [on, tout] of [[false, false], [true, false], [true, true]]) {
+    const tag = !on ? " (mode admin éteint)" : tout ? " (mode admin allumé, Tout afficher)" : " (mode admin allumé, Le réel)";
+    const { ctx, p, err } = await page(b, { session: ADMIN, ouvertes: [1, 2, 3, 4], quand: "2026-12-04T20:00:00", adminOn: on, ls: { "versus.apercuSaison": tout ? "1" : "0" } });
     await aller(p, "classement"); await p.waitForTimeout(1200); const e = await etat(p);
     const det = await p.evaluate(() => document.querySelectorAll("#v-trophees .jxs-det").length);
-    if (on) { ok(/EXEMPLE INVENTÉ/.test(e.txt) && det >= 4, "admin, mode allumé : l'exemple 2027 avec tous les détails ouverts" + tag, { det });
+    if (on && tout) { ok(/EXEMPLE INVENTÉ/.test(e.txt) && det >= 4, "admin, mode allumé : l'exemple 2027 avec tous les détails ouverts" + tag, { ex: /EXEMPLE INVENTÉ/.test(e.txt), det });
       await p.screenshot({ path: DOSSIER + "/admin-on-classement.png", fullPage: false }); }
+    else if (on) ok(!/EXEMPLE INVENTÉ|Saison 2027 des jeux/.test(e.txt) && det === 0, "admin, mode allumé en « Le réel » : pas d'exemple 2027, comme un joueur" + tag, e.txt.slice(0, 200));
     else ok(!/EXEMPLE INVENTÉ|Saison 2027 des jeux/.test(e.txt) && det === 0, "admin, mode éteint : pas d'exemple 2027, comme un joueur" + tag, e.txt.slice(0, 200));
     const r = await p.evaluate(async () => { jxChoisir("bourse"); ETAT.podium = "defis"; rendreTrophees(); await new Promise(z => setTimeout(z, 700));
       const v = document.querySelector("#v-trophees"); return { onglet: ongletPodium(), corps: (v.querySelector(".s-corps") || {}).innerText || "" }; });

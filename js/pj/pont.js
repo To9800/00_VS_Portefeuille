@@ -1,12 +1,12 @@
 /* Versus · 🌉 LE PONT DE KHAZAD-DÛM (petit jeu d'avril 2027, du 8 à la fin du mois · univers « La Terre du Milieu ») · base commune : js/23-pj.js
    Le geste : RETENIR UN CHEMIN, PUIS LE REFAIRE. Sous la montagne, un pont de pierre au-dessus du gouffre : les dalles sûres s'allument une à
    une, de ton bord jusqu'à l'autre ; puis tout s'éteint et tu traverses, rang après rang, en touchant la colonne de la bonne dalle.
-   · Montée (Théo, 05/12/2026 : plus vite) : 2 ponts tranquilles, puis des ponts plus longs (4 → 10 rangs dès le 7e), 4 colonnes au lieu
-     de 3 (4e pont), des dalles montrées plus vite (0,64 s → 0,24 s, chacune allumée au moins 0,48 s) ; dès le 3e pont, le Balrog : le pont
-     s'effondre derrière toi, de plus en plus tôt et de plus en plus vite (jamais plus vite qu'un pas au début ; même un joueur parfait
-     finit par se faire rattraper).
+   · Montée (Théo, 05/12/2026 : plus vite ; équilibre du 12/12/2026) : 2 ponts tranquilles, puis des ponts plus longs (4 → 12 rangs au
+     13e), 4 colonnes au lieu de 3 (5e pont), puis 5 (13e pont), des dalles montrées plus vite (0,64 s → 0,24 s, chacune allumée au moins
+     0,48 s) ; dès le 3e pont, le Balrog : le pont s'effondre derrière toi, de plus en plus tôt et de plus en plus vite (jamais plus vite qu'un
+     saut : ce sont la mémoire et les longs ponts à 5 colonnes qui font perdre, jamais une course impossible).
    · Une mauvaise dalle = −1 ❤️ (la bonne s'allume alors, tu restes où tu es) ; rattrapé par l'effondrement = −1 ❤️ et un nouveau pont.
-   · Score = ponts traversés. Au dernier cœur : « Vous ne passerez pas ! » en lettres de feu.
+   · Score = dalles franchies (+1 par bonne dalle : deux joueurs ne finissent presque jamais à égalité ; les ponts traversés restent au bilan). Au dernier cœur : « Vous ne passerez pas ! » en lettres de feu.
    · La mémoire est juste : chaque dalle reste allumée au moins 0,48 s, rien ne se touche pendant qu'on montre, le doigt ne cache rien.
    · Le 1er pont est le même pour tout le monde (la partie démarre au « ▶ Jouer », qui n'est pas un geste noté) ; les dalles de chaque
      pont suivant dépendent de l'instant exact (à la milliseconde) de ton dernier toucher : recopier les réponses d'un autre ne sert à rien.
@@ -17,16 +17,17 @@
 function pjMoteurPont_() {
   const VIES = 3, DEBUT = 900, ALLUME = 500, NOIR = 450, SAUT = 300, REVELE = 1100, FINR = 1000, BALROG = 2;
   /** le rythme (Théo, 05/12/2026 : « au début il ne se passe rien ») : les CALME premiers ponts tranquilles (≈ 12 s), puis la difficulté
-      avance VITE/10 fois plus vite : q(n) est le « niveau » du pont n */
-  const CALME = 2, VITE = 30, q = n => n < CALME ? n : CALME + Math.floor((n - CALME) * VITE / 10);
-  const rangs = n => Math.min(10, 4 + Math.floor(q(n) / 2));              // rangs du pont : 4 → 10 (niveau 12)
-  const cols = n => q(n) < 5 ? 3 : 4;                                      // colonnes : 3, puis 4 (niveau 5)
+      avance VITE/10 fois plus vite : q(n) est le « niveau » du pont n. Équilibre (Théo, 12/12/2026 : VITE 30 → 15, jusqu'à 12 rangs et 5 colonnes,
+      un effondrement jamais plus rapide qu'un saut : même une machine pouvait perdre dès le 9e pont, et 94 % des mois finissaient à égalité en tête) */
+  const CALME = 2, VITE = 15, q = n => n < CALME ? n : CALME + Math.floor((n - CALME) * VITE / 10);
+  const rangs = n => Math.min(12, 4 + Math.floor(q(n) / 2));              // rangs du pont : 4 → 12 (niveau 16)
+  const cols = n => q(n) < 5 ? 3 : q(n) < 16 ? 4 : 5;                      // colonnes : 3, puis 4 (niveau 5), puis 5 (niveau 16)
   const pas = n => Math.max(240, 640 - 25 * q(n));                         // ms entre deux dalles montrées (chacune reste allumée 2 pas)
-  const delai = n => Math.max(700, 3200 - 120 * (q(n) - q(BALROG)));       // le Balrog : ms avant que le pont commence à s'effondrer
-  const rythme = n => Math.max(180, 1300 - 40 * (q(n) - q(BALROG)));       // ms par rang effondré
-  /** un pont neuf, montré à partir de T0 : les dalles sûres tirées de la graine ET de l'instant du dernier toucher */
+  const delai = n => Math.max(1200, 3200 - 120 * (q(n) - q(BALROG)));      // le Balrog : ms avant que le pont commence à s'effondrer
+  const rythme = n => Math.max(340, 1300 - 40 * (q(n) - q(BALROG)));       // ms par rang effondré (jamais moins qu'un saut, 300 ms)
+  /** un pont neuf, montré à partir de T0 : les dalles sûres tirées de la graine ET de l'instant du dernier toucher ; n = ponts déjà traversés */
   function pont(E, T0) {
-    const n = E.score, L = rangs(n), K = cols(n), P = pas(n), r = pjAlea_(E.graine + '·pont·' + E.b + '·' + E.dernier), ch = [];
+    const n = E.ponts, L = rangs(n), K = cols(n), P = pas(n), r = pjAlea_(E.graine + '·pont·' + E.b + '·' + E.dernier), ch = [];
     for (let i = 0; i < L; i++) ch.push(Math.floor(r() * K));
     E.b++;
     const b = n >= BALROG, Tc = T0 + ALLUME + (L + 1) * P + NOIR;
@@ -35,7 +36,7 @@ function pjMoteurPont_() {
     if (E.ev) E.ev.push({ k: 'pont', t: T0, n: n, L: L, K: K, balrog: b, dernier: E.vies === 1 });
   }
   function nouvelle(graine) {
-    const E = { graine: graine, t: 0, score: 0, vies: VIES, fini: false, fin: 0, finA: 0, dernier: 0, b: 0, p: null, pos: -1, ts: 0, indice: -1,
+    const E = { graine: graine, t: 0, score: 0, ponts: 0, vies: VIES, fini: false, fin: 0, finA: 0, dernier: 0, b: 0, p: null, pos: -1, ts: 0, indice: -1,
       pas: 0, fautes: 0, fautesP: 0, rattrapes: 0, sansFaute: 0, ev: [] };
     pont(E, DEBUT); return E;
   }
@@ -55,16 +56,17 @@ function pjMoteurPont_() {
     if (t < p.Tc || t < E.ts || !(c >= 0 && c < p.K)) return false;
     const i = E.pos + 1; E.dernier = t; E.ts = t + SAUT;
     if (c === p.ch[i]) {
-      E.pos = i; E.pas++; E.indice = -1; if (E.ev) E.ev.push({ k: 'pas', t: t, i: i, c: c });
-      if (i === p.L - 1) { E.score++; if (!E.fautesP) E.sansFaute++; if (E.ev) E.ev.push({ k: 'traverse', t: t, n: E.score, sansFaute: !E.fautesP }); pont(E, t + SAUT + REVELE); }
+      E.pos = i; E.pas++; E.score++; E.indice = -1; if (E.ev) E.ev.push({ k: 'pas', t: t, i: i, c: c });
+      if (i === p.L - 1) { E.ponts++; if (!E.fautesP) E.sansFaute++; if (E.ev) E.ev.push({ k: 'traverse', t: t, n: E.ponts, sansFaute: !E.fautesP }); pont(E, t + SAUT + REVELE); }
     } else {
       E.vies--; E.fautes++; E.fautesP++; E.indice = i; if (E.ev) E.ev.push({ k: 'faux', t: t, i: i, c: c, bon: p.ch[i], vies: E.vies });
       if (E.vies <= 0) E.finA = t + FINR;
     }
     return true;
   }
-  /** le meilleur score possible à t ms : chaque dalle touchée dès que possible, sans faute */
-  function max(graine, t) { let T0 = DEBUT, n = 0; for (let k = 0; k < 100000; k++) { const L = rangs(n), Tc = T0 + ALLUME + (L + 1) * pas(n) + NOIR, fin = Tc + (L - 1) * SAUT; if (fin > t) break; n++; T0 = fin + SAUT + REVELE; } return n; }
+  /** le meilleur score possible à t ms (les dalles franchies) : chaque dalle touchée dès que possible, sans faute */
+  function max(graine, t) { let T0 = DEBUT, n = 0, d = 0; for (let k = 0; k < 100000; k++) { const L = rangs(n), Tc = T0 + ALLUME + (L + 1) * pas(n) + NOIR, fin = Tc + (L - 1) * SAUT;
+    if (fin > t) { if (t >= Tc) d += Math.min(L, Math.floor((t - Tc) / SAUT) + 1); break; } d += L; n++; T0 = fin + SAUT + REVELE; } return d; }
   return { nouvelle: nouvelle, avancer: avancer, geste: geste, max: max, rattrape: rattrape, rangs: rangs, cols: cols, pas: pas, delai: delai, rythme: rythme,
     SAUT: SAUT, REVELE: REVELE, BALROG: BALROG, ALLUME: ALLUME, CALME: CALME };
 }
@@ -73,7 +75,7 @@ function pjMoteurPont_() {
 /* ---------- 🎨 le dessin (toile 320 × 400) : la grande salle sous la montagne, le pont de pierre sur le gouffre, le Balrog en bas ---------- */
 const PJP = { HAUT: 132, BAS: 346, BORD: 362 };
 /** les colonnes (centres x) et la largeur d'une dalle pour K colonnes */
-function pontColonnes(K) { const w = K === 3 ? 66 : 54, g = 8, tot = K * w + (K - 1) * g, x0 = 160 - tot / 2, l = []; for (let i = 0; i < K; i++) l.push(x0 + w / 2 + i * (w + g)); return { x: l, w: w, g: g, x0: x0, tot: tot }; }
+function pontColonnes(K) { const w = K === 3 ? 66 : K === 4 ? 54 : 46, g = K === 5 ? 6 : 8, tot = K * w + (K - 1) * g, x0 = 160 - tot / 2, l = []; for (let i = 0; i < K; i++) l.push(x0 + w / 2 + i * (w + g)); return { x: l, w: w, g: g, x0: x0, tot: tot }; }
 /** le haut (y) du rang i d'un pont de L rangs, et sa hauteur */
 function pontRang(L, i) { const h = (PJP.BAS - PJP.HAUT) / L; return { y: PJP.BAS - (i + 1) * h, h: h }; }
 function pontFond(G) {
@@ -190,15 +192,15 @@ function pontDessin(G, c, dt) {
     if (V.feu && h - V.feu < 2.2) pontFeu(c, Math.min(1, (2.2 - (h - V.feu)) * 2));
     else if (p.n === 0 && E.b === 1 && t < p.Tc) bulle("👀 Retiens les dalles qui s'allument :", "le chemin sûr, de ton bord jusqu'à l'autre");
     else if (p.n === 0 && E.b === 1 && E.pos < 1) bulle("👣 Touche la colonne de la prochaine dalle,", "rang après rang. Mauvaise dalle = −1 ❤️");
-    else if (p.n === 5 && p.K === 4 && t < p.Tc && !V.vus.k4) bulle("🧱 Le pont s'élargit :", "4 colonnes maintenant, retiens bien");
+    else if (p.K > (V.kVu || 3) && t < p.Tc) bulle("🧱 Le pont s'élargit :", p.K + " colonnes maintenant, retiens bien");
     else if (p.balrog && p.n === M.BALROG && t < p.Tc + p.D0 + 1500) bulle("🔥 Le Balrog : le pont s'effondre derrière toi.", "Traverse avant qu'il te rattrape (−1 ❤️)");
   }
-  if (p.n > 5) V.vus.k4 = true;
+  if (G.enJeu && t >= p.Tc && p.K > (V.kVu || 3)) V.kVu = p.K;   // la bulle « le pont s'élargit » : une fois par largeur (4, puis 5 colonnes)
 }
 pjEnregistrer("pont", {
   moteur: pjMoteurPont_,
   regles: ["👀 Les dalles sûres du pont s'allument une à une : retiens le chemin, de ton bord jusqu'à l'autre.",
-    "👣 Puis traverse : touche la colonne de la bonne dalle, rang après rang. Mauvaise dalle = −1 ❤️ (la bonne s'allume).",
+    "👣 Puis traverse : touche la colonne de la bonne dalle, rang après rang : +1 par dalle franchie. Mauvaise dalle = −1 ❤️ (la bonne s'allume).",
     "🧱 Ponts plus longs, plus de colonnes, dalles montrées plus vite. Rien ne presse tant que le Balrog dort.",
     "🔥 Dès le 3e pont, le Balrog : le pont s'effondre derrière toi. Rattrapé = −1 ❤️ et un nouveau pont."],
   dessin: pontDessin,
@@ -213,9 +215,9 @@ pjEnregistrer("pont", {
     const V = G.V;
     if (ev.k === "pont") { V.casses = []; V.tombe = false; if (ev.dernier && !V.feuVu) { V.feuVu = true; V.feu = G.horloge; pjSon("ver"); } else if (ev.n > 0) pjSon("mesure"); }
     else if (ev.k === "pas") { V.saut = { t: ev.t, de: ev.i - 1, b: G.E.b }; pjSon("battement"); }
-    else if (ev.k === "traverse") { V.saut = null; V.msg = { txt: ev.sansFaute ? "✓ Pont traversé, sans faute ! +1" : "✓ Pont traversé ! +1", col: "#FFE27A", h: G.horloge }; pjSon("parfait"); }
+    else if (ev.k === "traverse") { V.saut = null; V.msg = { txt: ev.sansFaute ? "✓ Pont traversé, sans faute !" : "✓ Pont traversé !", col: "#FFE27A", h: G.horloge }; pjSon("parfait"); }
     else if (ev.k === "faux") { V.casses.push({ i: ev.i, c: ev.c, b: G.E.b }); V.flash = .3; V.msg = { txt: "✗ Mauvaise dalle : −1 ❤️ (la bonne s'allume)", col: "#FFB27A", h: G.horloge }; pjSon("rate"); }
     else if (ev.k === "rattrape") { V.tombe = true; V.flash = .4; V.msg = { txt: "🔥 Rattrapé par l'effondrement : −1 ❤️", col: "#FFB27A", h: G.horloge }; pjSon("boum"); }
   },
-  bilan(G) { const E = G.E, pl = n => n > 1 ? "s" : ""; return "🌉 " + E.score + " pont" + pl(E.score) + " traversé" + pl(E.score) + " · 👣 " + E.pas + " dalle" + pl(E.pas) + " · ✨ " + E.sansFaute + " sans faute"; }
+  bilan(G) { const E = G.E, pl = n => n > 1 ? "s" : ""; return "👣 " + E.score + " dalle" + pl(E.score) + " franchie" + pl(E.score) + " · 🌉 " + E.ponts + " pont" + pl(E.ponts) + " traversé" + pl(E.ponts) + " · ✨ " + E.sansFaute + " sans faute"; }
 });

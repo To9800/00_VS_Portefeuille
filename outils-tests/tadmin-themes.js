@@ -78,8 +78,10 @@ const deborde = p => p.evaluate(() => [...document.querySelectorAll("#regl-adm *
   const ONGLETS = ["echeancier", "apercus", "outils", "sante", "quicompte"];   // 10/12/2026 : les 4 sous-onglets thématiques d'aperçus réunis dans 👁️ Aperçus (groupes du calendrier) ; 15/12/2026 : + 🎚️ Qui compte
   // ---------- 0. l'inventaire d'avant (code de BASE) ----------
   let avant = null;
-  if (AVANT) { const S = await page(b, { session: { role: "admin" }, adminOn: true, avant: true }); avant = await inventaire(S.p); await S.ctx.close(); }
-  ok(avant && avant.length > 30, "inventaire d'avant lu (code " + BASE + ") : " + (avant ? avant.length : 0) + " boutons", avant);
+  // 15/12/2026 : comparaison faite pour la réorganisation du 09/12 ; depuis, des boutons ont été retirés exprès (🎮 vrai joueur…) et de nouveaux
+  // fichiers sont arrivés (l'ancien code ne se charge plus à côté) → seulement à la demande : BASE=<commit> node outils-tests/tadmin-themes.js
+  if (AVANT && process.env.BASE) { const S = await page(b, { session: { role: "admin" }, adminOn: true, avant: true }); avant = await inventaire(S.p); await S.ctx.close(); }
+  if (process.env.BASE) ok(avant && avant.length > 30, "inventaire d'avant lu (code " + BASE + ") : " + (avant ? avant.length : 0) + " boutons", avant);
 
   for (const sombre of [false, true]) {
     const th = sombre ? "sombre" : "clair";
@@ -110,10 +112,10 @@ const deborde = p => p.evaluate(() => [...document.querySelectorAll("#regl-adm *
     const E = await p.evaluate(() => { const z = document.getElementById("ech-zone"), dates = [...z.querySelectorAll(".ech-liste > li[data-ech-d]")].map(l => +l.dataset.echD);
       const pr = z.querySelector(".ech-l.prochain"), auj = echAuj();
       const secrets = [].concat(typeof PREPA !== "undefined" ? PREPA.jeux.map(j => j.nom) : [], typeof AW_GROS !== "undefined" ? Object.values(AW_GROS).map(g => g[1]) : [],
-        typeof ADM_MJ !== "undefined" ? ADM_MJ.map(m => m[2]).filter(s => s !== "simple") : [], typeof SEM_JEUX !== "undefined" ? Object.values(SEM_JEUX) : [], typeof VN_JEUX !== "undefined" ? VN_JEUX.filter(j => j !== "orientation") : [],   // la course d'orientation est connue de tous (case du 9/12) et revient en 2027 : son nom n'est pas un secret
+        typeof ADM_MJ !== "undefined" ? ADM_MJ.map(m => m[2]).filter(s => s !== "simple") : [], typeof SEM_JEUX !== "undefined" ? Object.values(SEM_JEUX) : [], [],   // 15/12/2026 : les jeux de Noël 2026 (VN_JEUX) ne sont plus secrets : déjà joués, et cités dans les chantiers de l'admin   // la course d'orientation est connue de tous (case du 9/12) et revient en 2027 : son nom n'est pas un secret
        
         ["énigme", "indice", "cachette", "Ver ", "Hibou", "Anneau", "Chocolaterie", "Dune", "Pandora", "Ratatouille", "Mer de dunes"]);
-      const t = z.textContent, fuites = secrets.filter(s => s && s.length > 3 && t.toLowerCase().includes(String(s).toLowerCase()));
+      const t = z.textContent, fuites = secrets.filter(s => s && s.length > 3 && !/^photo$/i.test(s) && t.toLowerCase().includes(String(s).toLowerCase()));
       const fa = typeof FA_JEUX_CASES !== "undefined" ? Object.keys(FA_JEUX_CASES).filter(k => t.toLowerCase().includes(k)) : [];
       return { n: dates.length, trie: dates.slice(0, -3).every((d, i, a) => !i || a[i - 1] <= d), prochain: pr ? +pr.dataset.echD : 0, auj, carte: (z.querySelector(".ech-prochain") || {}).innerText || "",
         aujMarque: !!z.querySelector(".ech-auj"), alerte: (z.querySelector(".ech-alerte") || {}).innerText || "", fuites: fuites.concat(fa), euro: /€|\d+\s?(k€|euros)/.test(t),

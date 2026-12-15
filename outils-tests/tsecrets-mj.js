@@ -16,7 +16,10 @@ const PERMIS = new Set(["ver", "coup", "Toi (aperçu)", "silverstone", "djeddah"
   "function", "undefined", "object", "string", "number",                                   // mots du langage (typeof x === 'function')
   // mots déjà publics AVANT les mini-jeux, avec un autre sens : couleurs d'accent (rouge, rose), objets d'écurie (feu, parade, chat),
   // piège du Grand Prix (sirenes), réglage d'affichage (large), murs du décor 3D du circuit (maria, rose, sina : piste.js)
-  "rouge", "rose", "feu", "parade", "chat", "sirenes", "large", "maria", "sina"]);
+  "rouge", "rose", "feu", "parade", "chat", "sirenes", "large", "maria", "sina",
+  "envoi"]);                                                                               // mot technique (« envoi » d'un formulaire), sans rapport avec un jeu
+/* phrases communes à TOUS les grands jeux, publiques depuis la v23.64 (« trophée pour ceux qui ont joué », règle affichée dans l'appli) : pas un secret */
+const TEXTES_PUBLICS = new Set(["» pour ceux qui ont joué !", "trophée pour ceux qui ont joué"]);
 const textes = new Set(), ids = new Set();
 const sansEchap = s => s.replace(/\\(['"`\\])/g, "$1").replace(/\\n/g, " ");
 MJ.forEach(f => {
@@ -26,7 +29,7 @@ MJ.forEach(f => {
     const objet = /objet:|recompense:\s*\{|univers:/.test(l);   // les objets d'écurie et le circuit sont publics
     lit.forEach(t => {
       const x = t.trim();
-      if (x.length >= 24 && x.split(/\s+/).length >= 4 && /[a-zà-ÿ]{3}/i.test(x)) textes.add(x);   // une phrase (ou un morceau de phrase), pas un simple nom d'univers
+      if (x.length >= 24 && x.split(/\s+/).length >= 4 && /[a-zà-ÿ]{3}/i.test(x) && !TEXTES_PUBLICS.has(x)) textes.add(x);   // une phrase (ou un morceau de phrase), pas un simple nom d'univers
     });
     [...l.matchAll(/\bid:\s*['"]([^'"]+)['"]/g), ...l.matchAll(/[=!]==\s*['"]([^'"]+)['"]/g), ...l.matchAll(/['"]([^'"]+)['"]\s*[=!]==/g), ...l.matchAll(/\bchoix:\s*['"]([^'"]+)['"]/g)]
       .forEach(m => { const v = m[1]; if (!objet && v.length >= 3 && /[a-z]/i.test(v) && !PERMIS.has(v)) ids.add(v); });

@@ -175,7 +175,7 @@ const haut = async (p, sel) => { await p.evaluate(s => { const x = document.quer
         ok(await p.evaluate(() => document.querySelector('[data-jxc-ouv="menent"]').getAttribute("aria-expanded") === "false" && !document.querySelector(".jxc-menent .jx-pod")), "6 · « Qui mène chaque jeu » replié à l'ouverture");
         await clic(p, '[data-jxc-ouv="menent"]');
         ok(await p.evaluate(() => document.querySelectorAll(".jxc-menent .jx-pod").length > 5 && !!document.querySelector(".jxc-menent [data-jx-tir]")), "6 · déplié : le podium de chaque jeu, avec essais et temps au toucher");
-        ok(await p.evaluate(() => { const l = document.querySelector('[data-jx-archv="1"]'), m = document.querySelector(".jxc-menent"); return !!l && !!m && (m.compareDocumentPosition(l) & 4); }), "7 · 📜 Mois passés tout en bas");
+        ok(await p.evaluate(() => !document.querySelector('[data-jx-archv="1"]') && !!document.querySelector(".jxc-menent")), "7 · 📜 Mois passés retiré (Théo 15/12/2026), « qui mène chaque jeu » en bas");
         await clic(p, '[data-jxc-ouv="menent"]'); await clic(p, '[data-jxc-ouv="forme"]'); await clic(p, '[data-jxc-ouv="rec"]');
         // 0 montant, rien ne déborde
         ok(await p.evaluate(() => !/€|\d\s?k€|euros?/i.test(document.querySelector("#v-trophees").textContent)), "6 · aucun montant (ni €) dans 🎮 Jeux");
@@ -236,6 +236,10 @@ const haut = async (p, sel) => { await p.evaluate(s => { const x = document.quer
       const ab = await p.evaluate(() => document.querySelectorAll(".jxc-carte .jxc-gros")[1].textContent);
       ok(/71 %/.test(ab), "5 · 🎯 à battre en 2027 : le record du petit jeu (30 / 42 = 71 %)", ab);
       ok(await p.evaluate(() => !/€/.test(document.querySelector("#v-trophees").textContent)), "5 · aucun €");
+      { const n0 = await p.evaluate(() => [...document.querySelectorAll("[data-jx27-n26]")].map(x => x.textContent + ":" + x.getAttribute("aria-pressed")));
+        await clic(p, '[data-jx27-n26="1"]'); const t1 = await p.evaluate(() => (document.querySelector("#v-trophees .jx-stats") || {}).innerText || "");
+        await clic(p, '[data-jx27-n26="0"]'); const t0 = await p.evaluate(() => (document.querySelector("#v-trophees .jx-stats") || {}).innerText || "");
+        ok(n0.join() === "🎮 Saison 2027:true,🎄 Noël 2026:false" && /Noël 2026/.test(t1) && !/Saison 2027 des jeux/.test(t1) && /Saison 2027/.test(t0), "5 · 2027 : « 🎮 Saison 2027 » par défaut, « 🎄 Noël 2026 » reste à portée d'un toucher (Théo 15/12)", { n0, t1: t1.slice(0, 160) }); }
       ok(!err.length, "5 · 0 erreur JS", err); await ctx.close(); }
 
     /* ===== 6 · ordinateur 1366 px ===== */

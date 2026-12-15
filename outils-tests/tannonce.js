@@ -20,7 +20,8 @@ const CACHES = [/archer elfe/i, /forêt endormie/i, /12 circuits dévoilés/i, /
 // règles à jouer en janvier : visibles dès le 20 décembre
 const JOUER = [/Défi du mois/, /Pronostic/i, /Rival/, /pièges/i];
 // v20.58 : la promesse du 20/12 (sans rien dévoiler), jamais avant le 20/12, jamais dans l'annonce du 1/1
-const PROMESSE = [/Et ce n'est que le début/i, /Un grand jeu par univers/, /Trophées en 4 vitrines/, /Objets d'écurie/, /Rendez-vous le 1er janvier/];   // v20.96 : la dernière carte, 3 icônes
+const PROMESSE = [/Et ce n'est que le début/i, /Un grand jeu par univers/, /Trophées en 4 vitrines/, /Objets d'écurie/, /Rendez-vous le 1er janvier/];
+const PROMESSE_20 = [/Et ce n'est que le début/i, /un grand jeu par univers/i, /trophées en 4 vitrines/i, /objets d'écurie/i, /Rendez-vous le 1er\sjanvier/i];   // 15/12/2026 : la ligne de la carte compacte de janvier   // v20.96 : la dernière carte, 3 icônes
 // v20.58 : la révélation du 1/1 cite les règles 2027 à jour
 const PREMIER = [/Le Côté obscur/, /marque double\s*🛟 2 points au moins/, /Juin[\s\S]{0,60}Bataille spatiale[\s\S]{0,20}🌑 Le Côté obscur : Le dernier du classement marque double \(2 points au moins\)/i, /Avr[\s\S]{0,60}🏹 L'œil de l'archer elfe : Battre le S&P 500 rapporte 2 points au lieu d'un/i, /Mai[\s·.]*🌿 Pandora[\s·]*La forêt endormie : Carte 🚀 Turbo interdite/i,
   /Janv[\s\S]{0,60}🪱 Le Chevaucheur des sables/i, /Déc[\s\S]{0,60}🦸 Le Rassemblement des héros/i, /Couloirs mouvants : À moins de 0,2 point d'écart \(ex\. 3,1 % et 3,2 %\)/, /Le thé du Chapelier/, /Le chant des Sirènes/];
@@ -53,7 +54,9 @@ async function cartes(p, c) {
   txt.forEach(x => { if (motsDe(x.ph) > 10 || !x.ph) ko.push("carte " + x.id + " : phrase de " + motsDe(x.ph) + " mots (10 au plus) « " + x.ph + " »");
     if (x.id !== "fin" && (motsDe(x.t) < 2 || motsDe(x.t) > 4)) ko.push("carte " + x.id + " : titre de " + motsDe(x.t) + " mots « " + x.t + " »"); });
   if (process.env.VOIR) txt.forEach(x => console.log("   · " + x.id + " | " + x.t + " | " + x.ph + " | " + x.g));
-  if (ids[n - 1] !== "fin") ko.push("la dernière carte n'est pas la carte de fin");
+  const compact = await p.evaluate(() => !!document.querySelector(".ann-ov"));   // 15/12/2026 : le 20/12, l'annonce de janvier en 2 cartes compactes (comme les autres mois)
+  if (!compact && ids[n - 1] !== "fin") ko.push("la dernière carte n'est pas la carte de fin");
+  if (compact && (n !== 2 || ids[0] !== "bourse" || ids[1] !== "jeux")) ko.push("annonce compacte : 2 cartes Bourse puis Jeux attendues : " + ids.join());
   // clavier
   await p.keyboard.press("ArrowRight"); await p.waitForTimeout(150); const e1 = await etat(p);
   await p.keyboard.press("ArrowLeft"); await p.waitForTimeout(150); const e0 = await etat(p);
@@ -69,7 +72,7 @@ async function cartes(p, c) {
   if (t1 !== ids[1] + "|2" || t0 !== ids[0] + "|1" || g1 !== ids[1] + "|2" || g0 !== ids[0] + "|1") ko.push("doigt : toucher " + t1 + " / " + t0 + ", glisser " + g1 + " / " + g0);
   // chaque carte : rien ne déborde à 390 px ; captures
   const capt = CAPT && !c.etapes && !c.tout && (tag === "2026-12-20" || tag === "2027-01-01");
-  const aCapturer = tag === "2026-12-20" ? ["prono", "pole", "rival", "fin"] : ["pioche", "monaco", "circuits", "fin"];
+  const aCapturer = tag === "2026-12-20" ? ["bourse", "jeux"] : ["pioche", "monaco", "circuits", "fin"];
   for (let k = 0; k < n; k++) {
     if (k) { await p.keyboard.press("ArrowRight"); await p.waitForTimeout(420); }
     const d = await p.evaluate(() => { const o = document.querySelector(".nvs-c"), b = o.getBoundingClientRect(), vis = document.querySelector(".nvs-carte:not([hidden])"), l = [];
@@ -83,7 +86,7 @@ async function cartes(p, c) {
       await p.screenshot({ path: CAPT + "/" + (tag === "2026-12-20" ? "20dec" : "1jan") + "-" + String(k + 1).padStart(2, "0") + "-" + ids[k] + "-" + (sch === "light" ? "clair" : "sombre") + ".png" });
     }
   }
-  if (await etat(p) !== "fin|" + n) ko.push("après " + n + " cartes, on n'est pas sur la carte de fin : " + await etat(p));
+  if (await etat(p) !== (compact ? ids[n - 1] : "fin") + "|" + n) ko.push("après " + n + " cartes, on n'est pas sur la carte de fin : " + await etat(p));
   await p.emulateMedia({ colorScheme: "light" });
   return ko;
 }
@@ -94,13 +97,10 @@ async function retourEtRegles(p, c) {
   if (await p.$(".nvs")) ko.push("bouton retour : la fenêtre ne se ferme pas");
   if (c.d.startsWith("2026-12-20")) {
     const r = await p.evaluate(async () => { document.querySelectorAll(".tuto, .revel").forEach(x => x.remove());
-      ouvrirNouveautes(etapesJeu().filter(e => annonceEtape(e) === 20261220 && regleVisible(e.id)));
-      const o = document.querySelector(".nvs"); if (!o) return "pas rouverte"; const n = o.querySelectorAll(".nvs-carte").length;
-      for (let k = 1; k < n; k++) document.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
-      const b = o.querySelector('.nvs-carte:not([hidden]) [data-nv="regles"]'); if (!b) return "pas de bouton sur la dernière carte"; b.click();
-      await new Promise(r => setTimeout(r, 200)); const g = document.querySelector(".regles.rgt"), ok = !!g && !document.querySelector(".nvs") && !!g.querySelector(".rgt-som:not([hidden])");
-      if (g) g.remove(); document.documentElement.classList.remove("fige"); return ok ? "ok" : "les règles en tuiles ne s'ouvrent pas"; });
-    if (r !== "ok") ko.push("📖 Toutes les règles : " + r);
+      annOuvrir(202701);   // 15/12/2026 : rouverte depuis 📣 Annonces, les mêmes 2 cartes compactes
+      const o = document.querySelector(".nvs.ann-ov"); if (!o) return "pas rouverte"; const n = o.querySelectorAll(".nvs-carte").length, t = o.innerText;
+      const ok = n === 2 && /janvier/i.test(t) && /pronostic/i.test(t) && /rival/i.test(t); o.remove(); document.documentElement.classList.remove("fige"); return ok ? "ok" : "2 cartes de janvier attendues (" + n + ")"; });
+    if (r !== "ok") ko.push("📣 annonce de janvier rouverte : " + r);
   }
   return ko;
 }
@@ -138,7 +138,7 @@ async function retourEtRegles(p, c) {
     ADMIN.forEach(r => { const m = tout.match(r); if (m) ko.push("trace d'admin : « " + m[0] + " » …" + tout.slice(Math.max(0, m.index - 60), m.index + 40).replace(/\s+/g, " ")); });
     if (c.jouer) JOUER.forEach(r => { if (!r.test(tout)) ko.push("absent alors qu'attendu : " + r); });
     else JOUER.slice(0, 3).forEach(r => { if (r.test(tout)) ko.push("visible trop tôt : " + r); });
-    if (c.d.startsWith("2026-12-20") && !/nouvelle/i.test(pop)) ko.push("pas de fenêtre « Nouvelles règles » le 20/12");
+    if (c.d.startsWith("2026-12-20") && !/annonce de janvier/i.test(pop)) ko.push("pas d'annonce de janvier (2 cartes compactes) le 20/12");
     if (c.d.startsWith("2026-12-20") && !/pronostic/i.test(pop)) ko.push("le 20/12, la fenêtre ne présente pas le pronostic");
     if (c.d.startsWith("2027-01-01") && !/nouvelle/i.test(pop)) ko.push("pas de fenêtre « Nouvelles règles » le 1/1");
     if (c.tout && (!/pronostic/i.test(pop) || !/rattrapage/i.test(pop) || !/12 circuits dévoilés/i.test(pop))) ko.push("le 1/1 sans avoir vu le 20/12 : le paquet devrait tout contenir");
@@ -155,8 +155,8 @@ async function retourEtRegles(p, c) {
     if (c.jouer && !/Chevaucheur des sables/.test(tuto)) ko.push("guide : le Chevaucheur (janvier) manque dès le 20/12");
     if (!c.caches && !/Côté obscur[^.]*2 points au moins/.test(tuto)) ko.push("guide : le Côté obscur (2 points au moins) manque le 1/1");
     if (process.env.VOIR) console.log("  guide : " + tuto.replace(/\s+/g, " "));
-    if (c.d.startsWith("2026-12-20") && !c.etapes && !/Et ce n'est que le début…\s*Rendez-vous le 1er janvier\s*Compris 🏁\s*📖 Toutes les règles\s*@@MOIS@@/i.test(pop)) ko.push("le 20/12, la dernière carte « Et ce n'est que le début » manque");
-    if (c.d.startsWith("2026-12-20") && !c.etapes) PROMESSE.forEach(r => { if (!r.test(pop)) ko.push("le 20/12, la promesse manque : " + r); });
+    if (c.d.startsWith("2026-12-20") && !c.etapes && !/Et ce n'est que le début… Rendez-vous le 1er\sjanvier/i.test(pop)) ko.push("le 20/12, la ligne « Et ce n'est que le début… » manque");
+    if (c.d.startsWith("2026-12-20") && !c.etapes) PROMESSE_20.forEach(r => { if (!r.test(pop)) ko.push("le 20/12, la promesse manque : " + r); });
     if (!c.jouer || c.d.startsWith("2027")) PROMESSE.forEach(r => { if (r.test(tout)) ko.push("promesse du 20/12 visible hors de son annonce : " + r); });
     if (c.d.startsWith("2027-01-01")) PREMIER.forEach(r => { if (!r.test(pop)) ko.push("le 1/1, la révélation ne cite pas : " + r); });
     if (c.d.startsWith("2027-01-01") && ((pop.split("@@MOIS@@")[1] || "").match(/🌿/g) || []).length !== 1) ko.push("le 1/1, 🌿 doit apparaître une seule fois dans le détail des mois (mai)");

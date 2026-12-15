@@ -13442,7 +13442,7 @@
     const poserJoy = ev => { const r = joy.getBoundingClientRect(), R = r.width / 2; let x = (ev.clientX - r.left - R) / R, y = (ev.clientY - r.top - R) / R; const n = Math.hypot(x, y); if (n > 1) { x /= n; y /= n; }
       I.joy = Math.hypot(x, y) < .12 ? [0, 0] : [x, y]; bouton.style.transform = "translate(" + (x * R * .62) + "px," + (y * R * .62) + "px)"; reveiller(); };
     const lacherJoy = () => { I.joy = null; bouton.style.transform = ""; };
-    joy.addEventListener("pointerdown", ev => { ev.stopPropagation(); ev.preventDefault(); I.survol = null; try { joy.setPointerCapture(ev.pointerId); } catch (e) { } poserJoy(ev); });
+    joy.addEventListener("pointerdown", ev => { if (I.place) return placeGlisser(ev, "j"); ev.stopPropagation(); ev.preventDefault(); I.survol = null; try { joy.setPointerCapture(ev.pointerId); } catch (e) { } poserJoy(ev); });
     joy.addEventListener("pointermove", ev => { if (I.joy) { ev.stopPropagation(); poserJoy(ev); } });
     joy.addEventListener("pointerup", lacherJoy); joy.addEventListener("pointercancel", lacherJoy); joy.addEventListener("lostpointercapture", lacherJoy);
     /* v22.93 (Théo, 10/12/2026 : « des flèches, pour que ce soit plus intuitif ») · à côté du joystick, deux flèches pour INCLINER la vue :
@@ -13450,13 +13450,86 @@
     const incl = document.createElement("div"); incl.className = "p3-incl"; incl.hidden = true;
     incl.innerHTML = '<button type="button" data-incl="-1" aria-label="Incliner : voir de côté">▲</button><button type="button" data-incl="1" aria-label="Incliner : voir d\'en haut">▼</button>';
     joy.appendChild(incl);
+    incl.addEventListener("pointerdown", ev => { if (I.place) placeGlisser(ev, "f"); });   // 15/12 : mode « déplacer »
     incl.querySelectorAll("button").forEach(b => {
       const lacher = () => { I.inclV = 0; };
-      b.addEventListener("pointerdown", ev => { ev.stopPropagation(); ev.preventDefault(); I.survol = null; I.inclV = +b.dataset.incl; try { b.setPointerCapture(ev.pointerId); } catch (e) { } reveiller(); });
+      b.addEventListener("pointerdown", ev => { if (I.place) return; ev.stopPropagation(); ev.preventDefault(); I.survol = null; I.inclV = +b.dataset.incl; try { b.setPointerCapture(ev.pointerId); } catch (e) { } reveiller(); });
       ["pointerup", "pointercancel", "lostpointercapture"].forEach(t => b.addEventListener(t, lacher));
       b.addEventListener("click", ev => ev.stopPropagation());
     });
-    function majJoy() { const voir = I.mode === "helico" && !I.survol && (I.zoom < ZOOM_EXPLO || !!I.joy || !!I.inclV || !!(hote && hote.closest(".ph-pp")));   // 13/12/2026 (Théo) : pendant la prise de photo, joystick et flèches toujours là if (joy.hidden === voir) joy.hidden = !voir; if (incl.hidden === voir) incl.hidden = !voir;
+    /* 15/12/2026 (Théo, point 14 de A_FAIRE) · 🕹️ JOYSTICK ET FLÈCHES DÉPLAÇABLES. Une toute petite icône ✥ collée au joystick → mode « déplacer » :
+       on fait glisser le joystick et les flèches ▲▼ SÉPARÉMENT où l'on veut, puis « ✓ Valider » (ou « ↺ Place d'origine »).
+       UN SEUL réglage pour toutes les cartes et tous les jeux 3D (Visite, trésor, course d'orientation, enquête…) : la place est gardée en fractions
+       de la boîte 3D (centre de chaque élément), une pour l'écran debout (versus.joyPortrait) et une pour l'écran couché (versus.joyPaysage),
+       partagée entre appareils par la mémoire 🧠 (js/memoire.js, MEM_PREF : le dernier réglage changé gagne ; « 0 » = place d'origine).
+       Jamais hors de la boîte (si elle change de taille, on ramène dedans), cibles de 44 px, rien en mode photo (place du mode photo gardée) ;
+       sur ordinateur, le joystick n'existe pas (html.ordi) : rien ne change. Fluidité : rien à chaque image, seulement au doigt, à l'apparition,
+       au changement de taille, et un contrôle d'une seconde. Test : outils-tests/tjoystick.js. */
+    const regl = document.createElement("button"); regl.type = "button"; regl.className = "p3-regl"; regl.setAttribute("aria-label", "Déplacer le joystick et les flèches");
+    regl.innerHTML = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0-10L-3.4-6.2H-1.2V-1.2H-6.2V-3.4L-10 0-6.2 3.4V1.2H-1.2V6.2H-3.4L0 10 3.4 6.2H1.2V1.2H6.2V3.4L10 0 6.2-3.4V-1.2H1.2V-6.2H3.4Z" fill="currentColor"/></svg>';
+    joy.appendChild(regl);
+    regl.addEventListener("pointerdown", ev => { ev.stopPropagation(); });
+    regl.addEventListener("click", ev => { ev.stopPropagation(); ev.preventDefault(); placeDebut(); });
+    const JOY_CLES = { p: "versus.joyPortrait", l: "versus.joyPaysage" }, JOY_M = 6, JOY_IW = 44, JOY_IH = 94;   // marge au bord ; taille de la colonne des flèches (2 × 44 + 6)
+    const joyOri = () => innerHeight >= innerWidth ? "p" : "l";
+    function joyLu(o) { try { const v = JSON.parse(localStorage.getItem(JOY_CLES[o]) || "null"), bon = a => Array.isArray(a) && a.length === 2 && a.every(x => typeof x === "number" && isFinite(x));
+      return v && bon(v.j) && bon(v.f) ? { j: v.j.map(x => clamp(x, 0, 1)), f: v.f.map(x => clamp(x, 0, 1)) } : null; } catch (e) { return null; } }
+    const joySt = (el, p, v) => { if (v === null) el.style.removeProperty(p); else el.style.setProperty(p, v, "important"); };
+    /** pose le joystick et les flèches : place choisie (ramenée dans la boîte) ou place d'origine (CSS) ; les flèches vont du côté où il y a la place */
+    function joyPlacer() {
+      I.joyChk = performance.now(); if (!hote || joy.hidden) return;
+      const photo = !!hote.closest(".ph-pp, .photo"), pos = I.place ? I.place.pos : photo ? null : joyLu(joyOri());
+      if (!pos) {
+        ["left", "top", "right", "bottom", "margin-left"].forEach(p => joySt(joy, p, null)); ["left", "top", "right", "transform"].forEach(p => joySt(incl, p, null));
+        const r = joy.getBoundingClientRect(), h = hote.getBoundingClientRect(), g = r.left - h.left, d = h.right - r.right;
+        incl.classList.toggle("a-droite", g < JOY_IW + 14 && d > g);   // joystick collé à gauche (énigme, enquête) : flèches à sa droite, jamais hors de l'écran
+        regl.classList.toggle("bas", r.top - h.top < 52); return;
+      }
+      const W = hote.clientWidth, H = hote.clientHeight, js = joy.offsetWidth || 72;
+      const jx = clamp(pos.j[0] * W - js / 2, JOY_M, Math.max(JOY_M, W - js - JOY_M)), jy = clamp(pos.j[1] * H - js / 2, JOY_M, Math.max(JOY_M, H - js - JOY_M));
+      const ax = clamp(pos.f[0] * W - JOY_IW / 2, JOY_M, Math.max(JOY_M, W - JOY_IW - JOY_M)), ay = clamp(pos.f[1] * H - JOY_IH / 2, JOY_M, Math.max(JOY_M, H - JOY_IH - JOY_M));
+      joySt(joy, "left", jx + "px"); joySt(joy, "top", jy + "px"); joySt(joy, "right", "auto"); joySt(joy, "bottom", "auto"); joySt(joy, "margin-left", "0");
+      joySt(incl, "left", (ax - jx) + "px"); joySt(incl, "top", (ay - jy) + "px"); joySt(incl, "right", "auto"); joySt(incl, "transform", "none");
+      incl.classList.remove("a-droite"); regl.classList.toggle("bas", jy < 52);
+    }
+    /** la place affichée maintenant, en fractions de la boîte (point de départ du mode « déplacer ») */
+    function joyActuel() { const h = hote.getBoundingClientRect(), W = h.width || 1, H = h.height || 1, c = el => { const r = el.getBoundingClientRect(); return [clamp((r.left + r.width / 2 - h.left) / W, 0, 1), clamp((r.top + r.height / 2 - h.top) / H, 0, 1)]; };
+      return { j: c(joy), f: c(incl) }; }
+    function placeDebut() {
+      if (I.place || !hote || joy.hidden || hote.closest(".ph-pp, .photo")) return;
+      I.joy = null; I.inclV = 0; bouton.style.transform = "";
+      I.place = { pos: joyActuel(), ori: joyOri(), origine: false };
+      const b = document.createElement("div"); b.className = "p3-place"; b.setAttribute("role", "dialog"); b.setAttribute("aria-label", "Déplacer le joystick et les flèches");
+      b.innerHTML = '<p>Fais glisser le <b>joystick</b> et les <b>flèches ▲▼</b> où tu veux.<small>' + (I.place.ori === "p" ? "Écran debout" : "Écran couché") + " · même place sur toutes les cartes</small></p>" +
+        '<div><button type="button" class="p3-pl-o">↺ Place d\'origine</button><button type="button" class="p3-pl-v">✓ Valider</button></div>';
+      ["pointerdown", "pointermove", "wheel", "touchstart"].forEach(t => b.addEventListener(t, ev => ev.stopPropagation(), { passive: true }));
+      b.querySelector(".p3-pl-o").addEventListener("click", ev => { ev.stopPropagation(); I.place.pos = null; I.place.origine = true; joyPlacer(); I.place.pos = joyActuel(); I.place.bouge = false; });
+      b.querySelector(".p3-pl-v").addEventListener("click", ev => { ev.stopPropagation(); placeFin(true); });
+      hote.appendChild(b); I.place.el = b; joy.classList.add("p3-bouge"); joyPlacer(); reveiller();
+    }
+    /** fin du mode « déplacer » : garder (Valider) ou revenir à la place d'avant */
+    function placeFin(garder) {
+      const P = I.place; if (!P) return; I.place = null; joy.classList.remove("p3-bouge"); if (P.el) P.el.remove();
+      if (garder) { try { localStorage.setItem(JOY_CLES[P.ori], P.origine && !P.bouge ? "0" : JSON.stringify({ j: P.pos.j.map(x => Math.round(x * 1e4) / 1e4), f: P.pos.f.map(x => Math.round(x * 1e4) / 1e4) })); } catch (e) { /* stockage bloqué */ }
+        try { window.dispatchEvent(new Event("versus-joy")); } catch (e) { } }
+      joyPlacer();
+    }
+    /** glisser le joystick (k « j ») ou les flèches (« f ») pendant le mode « déplacer » */
+    function placeGlisser(ev, k) {
+      ev.stopPropagation(); ev.preventDefault(); const el = ev.currentTarget, x0 = ev.clientX, y0 = ev.clientY, p0 = I.place.pos[k].slice(), W = hote.clientWidth || 1, H = hote.clientHeight || 1;
+      const demi = k === "j" ? [(joy.offsetWidth || 72) / 2, (joy.offsetWidth || 72) / 2] : [JOY_IW / 2, JOY_IH / 2];
+      try { el.setPointerCapture(ev.pointerId); } catch (e) { }
+      const bouge = e => { if (!I.place) return; e.stopPropagation(); I.place.pos[k] = [clamp(p0[0] + (e.clientX - x0) / W, (demi[0] + JOY_M) / W, 1 - (demi[0] + JOY_M) / W), clamp(p0[1] + (e.clientY - y0) / H, (demi[1] + JOY_M) / H, 1 - (demi[1] + JOY_M) / H)];
+        I.place.bouge = true; joyPlacer(); };
+      const fin = () => { el.removeEventListener("pointermove", bouge); el.removeEventListener("pointerup", fin); el.removeEventListener("pointercancel", fin); };
+      el.addEventListener("pointermove", bouge); el.addEventListener("pointerup", fin); el.addEventListener("pointercancel", fin);
+    }
+    const joyAilleurs = () => { if (!I.place) joyPlacer(); };   // réglage changé dans une autre carte, ou arrivé d'un autre appareil (mémoire 🧠)
+    window.addEventListener("versus-joy", joyAilleurs); window.addEventListener("orientationchange", joyAilleurs);
+    function majJoy() { const photo = !!(hote && hote.closest(".ph-pp")), voir = I.mode === "helico" && !I.survol && (I.zoom < ZOOM_EXPLO || !!I.joy || !!I.inclV || photo || !!I.place);   // 13/12/2026 (Théo) : pendant la prise de photo, joystick et flèches toujours là
+      // 15/12/2026 · 🩹 depuis v23.38 ces deux lignes étaient restées DANS le commentaire ci-dessus : joystick et flèches ne s'affichaient plus (sauf en photo)
+      if (joy.hidden === voir) { joy.hidden = !voir; incl.hidden = !voir; if (voir) joyPlacer(); else if (I.place) placeFin(false); }
+      if (voir && (photo !== I.joyPhoto || performance.now() - (I.joyChk || 0) > 1000)) { I.joyPhoto = photo; joyPlacer(); }   // une fois par seconde au plus (place libre à côté du joystick, photo)
       if (I.inclV) { const dt = Math.min(.05, (performance.now() - (I.inclT || 0)) / 1000); I.incl = clamp((I.incl || .72) + I.inclV * dt * .9, .18, 1.4); } I.inclT = performance.now();
       /* v20.66 (Théo : « difficile de manipuler la carte ») : de près, un doigt déplace la carte dans tous les sens ; avant, glisser vers le haut ou le bas
          faisait défiler la page (touch-action pan-y) et le geste s'arrêtait net. Loin, la page défile toujours en glissant sur la carte. */
@@ -13498,7 +13571,7 @@
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
       reveiller(true);   // v21.64 : une taille qui change (barre du navigateur en défilant) redessine sans relancer le décor
     }
-    const ro = window.ResizeObserver ? new ResizeObserver(() => redim()) : null; if (ro) ro.observe(boite); redim();
+    const ro = window.ResizeObserver ? new ResizeObserver(() => { redim(); if (!joy.hidden) joyPlacer(); }) : null; if (ro) ro.observe(boite); redim();   // 15/12 : la boîte change de taille → joystick et flèches ramenés dedans
     const vis = () => { if (document.visibilityState === "visible") reveiller(); }; document.addEventListener("visibilitychange", vis);
     // v21.64 · 🔋 toile hors de l'écran : le rendu s'arrête ; il repart (une image, sans relancer le décor) quand elle revient
     const io = window.IntersectionObserver ? new IntersectionObserver(l => { const e = l[l.length - 1]; I.horsEcran = !e.isIntersecting; if (!I.horsEcran) reveiller(true); }) : null; if (io) io.observe(cv);
@@ -13572,7 +13645,7 @@
       viser(c, z, incl, orb) { if (I.mode !== "helico") return; I.survol = null; if (c) I.pan = [clamp(c[0] - T.cx, -T.rx * PAN_LARGE, T.rx * PAN_LARGE), clamp(c[1] - T.cz, -T.rz * PAN_LARGE, T.rz * PAN_LARGE)]; if (z) I.zoom = clamp(z, ZOOM_MIN, 2.4); if (incl) I.incl = clamp(incl, .18, 1.4); if (orb !== undefined) I.orbite = orb; I.saut = true; reveiller(); },
       detruire() {
         I.detruit = true; I.actif = false; if (raf) cancelAnimationFrame(raf); if (ro) ro.disconnect(); if (io) io.disconnect(); document.removeEventListener("visibilitychange", vis);
-        ecoutes.forEach(([t, f, op]) => cv.removeEventListener(t, f, op)); joy.remove();
+        ecoutes.forEach(([t, f, op]) => cv.removeEventListener(t, f, op)); joy.remove(); if (I.place && I.place.el) I.place.el.remove(); I.place = null; window.removeEventListener("versus-joy", joyAilleurs); window.removeEventListener("orientationchange", joyAilleurs);
         [B.sol, B.solOv, B.piste, B.pisteOv, B.eau].concat(V.map(x => x.b), RO.map(x => x.b), BV).forEach(t => { if (t) gl.deleteBuffer(t.b); });   // v16.27 : les objets qui tournent (moulin…) sont aussi libérés [bL, bP, bFX, bPT].forEach(b => gl.deleteBuffer(b));
         try { gl.deleteBuffer(bTR); } catch (e) { /* déjà libéré */ }   // v21.38 · tampon de la traînée 3D
         cv.remove(); if (!gl.isContextLost()) RESERVE.push(C);   // le contexte servira au prochain circuit

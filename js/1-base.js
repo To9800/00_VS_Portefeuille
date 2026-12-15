@@ -656,8 +656,9 @@ function tracer(box, conf) {
   if (n < 2) { svg.innerHTML = ""; svg.setAttribute("height", 0); return; }
   const W = Math.max(280, box.clientWidth - 20), H = conf.h || (W < 420 ? 220 : W >= 560 && document.documentElement.classList.contains("ordi") ? 300 : 250);   // version ordinateur : courbes plus hautes
   /* 01/12/2026 : la marge droite tient la plus longue étiquette de fin de courbe (« +140,2 % » : jamais coupée) */
-  const finLong = conf.finEtiq ? Math.max(0, ...conf.series.map(s => { let v = null; for (let i = s.v.length - 1; i >= 0; i--) if (ok(s.v[i])) { v = s.v[i]; break; } return v === null ? 0 : String(conf.fmt(v)).length; })) : 0;
-  const m = { l: 46, r: conf.finEtiq ? Math.max(56, Math.ceil(12 + finLong * 6.8)) : 12, t: 10, b: 24 };
+  const txtFin = (s, v) => conf.finTxt ? conf.finTxt(s, v) : conf.fmt(v);   // ★ (15/12/2026) : conf.finTxt = le texte au bout de la courbe (ex. « Théo 29 » sur la Course)
+  const finLong = conf.finEtiq ? Math.max(0, ...conf.series.map(s => { let v = null; for (let i = s.v.length - 1; i >= 0; i--) if (ok(s.v[i])) { v = s.v[i]; break; } return v === null ? 0 : String(txtFin(s, v)).length; })) : 0;
+  const m = { l: 46, r: conf.finEtiq ? Math.max(56, Math.ceil((conf.finTxt ? 16 : 12) + finLong * 6.8)) : 12, t: 10, b: 24 };
   const iw = W - m.l - m.r, ih = H - m.t - m.b;
   svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("height", H);
   const vals = conf.series.flatMap(s => s.v).filter(ok);
@@ -706,17 +707,18 @@ function tracer(box, conf) {
       const premier = s.v.findIndex(ok);
       o += '<path d="' + d + "L" + X(dernier).toFixed(1) + " " + (m.t + ih) + "L" + X(premier).toFixed(1) + " " + (m.t + ih) + 'Z" fill="' + C(s.c) + '" fill-opacity=".14" stroke="none"/>';
     }
-    if (s.fx && s.fx !== "simple" && d) o += '<path class="fx fx-' + s.fx + '" d="' + d + '" fill="none" stroke="' + C(s.c) + '" stroke-linejoin="round" stroke-linecap="round"/>';
-    o += '<path d="' + d + '" fill="none" stroke="' + C(s.c) + '" stroke-width="' + (s.w || 2) + '" stroke-linejoin="round" stroke-linecap="round"' + (s.dash ? ' stroke-dasharray="' + (s.dash === true ? "5 4" : s.dash) + '"' : "") + "/>";
+    const ds = s.nom !== undefined && conf.finTxt ? ' data-s="' + esc(s.nom) + '"' : "";   // ★ (15/12/2026) : chaque courbe nommée (la Course fait ressortir celle d'un pilote sans tout redessiner : fortCourbe)
+    if (s.fx && s.fx !== "simple" && d) o += '<path class="fx fx-' + s.fx + '" d="' + d + '" fill="none" stroke="' + C(s.c) + '" stroke-linejoin="round" stroke-linecap="round"' + ds + "/>";
+    o += '<path d="' + d + '" fill="none" stroke="' + C(s.c) + '" stroke-width="' + (s.w || 2) + '" stroke-linejoin="round" stroke-linecap="round"' + ds + (s.dash ? ' stroke-dasharray="' + (s.dash === true ? "5 4" : s.dash) + '"' : "") + "/>";
     if (dernier !== null) {
-      o += '<circle cx="' + X(dernier).toFixed(1) + '" cy="' + Y(s.v[dernier]).toFixed(1) + '" r="3.5" fill="' + C(s.c) + '" stroke="' + C("var(--panel)") + '" stroke-width="2"/>';
-      if (s.lead) o += '<circle class="g-lead' + (ANIM ? " anim" : "") + '" cx="' + X(dernier).toFixed(1) + '" cy="' + Y(s.v[dernier]).toFixed(1) + '" r="7" fill="none" stroke="' + C("var(--gold)") + '" stroke-width="2"/>';   // v17.67 : le leader a un anneau doré qui pulse au bout de sa courbe
-      if (conf.finEtiq) fins.push({ y: Y(s.v[dernier]), t: conf.fmt(s.v[dernier]), c: s.c });
+      o += '<circle cx="' + X(dernier).toFixed(1) + '" cy="' + Y(s.v[dernier]).toFixed(1) + '" r="3.5" fill="' + C(s.c) + '" stroke="' + C("var(--panel)") + '" stroke-width="2"' + ds + "/>";
+      if (s.lead) o += '<circle class="g-lead' + (ANIM ? " anim" : "") + '" cx="' + X(dernier).toFixed(1) + '" cy="' + Y(s.v[dernier]).toFixed(1) + '" r="7" fill="none" stroke="' + C("var(--gold)") + '" stroke-width="2"' + ds + "/>";   // v17.67 : le leader a un anneau doré qui pulse au bout de sa courbe
+      if (conf.finEtiq) fins.push({ y: Y(s.v[dernier]), t: txtFin(s, s.v[dernier]), c: s.c, ds });
     }
   });
   fins.sort((a, b) => a.y - b.y);
   for (let i = 1; i < fins.length; i++) if (fins[i].y - fins[i - 1].y < 13) fins[i].y = fins[i - 1].y + 13;
-  fins.forEach(f => { o += '<text x="' + (W - m.r + 6) + '" y="' + (f.y + 4).toFixed(1) + '" fill="' + C(f.c) + '" style="fill:' + C(f.c) + ';font-weight:600">' + esc(f.t) + "</text>"; });
+  fins.forEach(f => { o += '<text x="' + (W - m.r + (conf.finTxt ? 10 : 6)) + '" y="' + (f.y + 4).toFixed(1) + '" fill="' + C(f.c) + '" style="fill:' + C(f.c) + ';font-weight:600"' + (f.ds || "") + ">" + esc(f.t) + "</text>"; });
   o += "</g>";
   o += '<line class="cross" x1="0" x2="0" y1="' + m.t + '" y2="' + (m.t + ih) + '" stroke="' + C("var(--ink-3)") + '" visibility="hidden"/><g class="dots"></g>';
   o += '<rect class="hit" x="' + m.l + '" y="0" width="' + iw + '" height="' + H + '" fill="transparent"/>';

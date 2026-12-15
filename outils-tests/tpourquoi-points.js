@@ -2,7 +2,7 @@
    A. Toucher une case (un pilote, un mois) du tableau « mois par mois » → le pourquoi (« 1er : +5 · 🎯 bat le S&P 500 : +1 · 🚀 Turbo : +2 ») :
       la somme affichée = le total de la case, pour TOUS les pilotes et TOUS les mois (saison 2027 complète, et tour de chauffe 2026) ;
       toucher la même case referme ; une autre case remplace le détail.
-   B. Rival secret : on ne voit QUE le sien (bloc « Bonus de saison » et cases de fin de saison) ; jamais celui d'un autre, même si les données
+   B. Rival secret : on ne voit QUE le sien (bonus de saison de SA ligne du classement, ★ 15/12/2026, et cases de fin de saison) ; jamais celui d'un autre, même si les données
       en contiennent (joueur, admin en vue joueur, admin).
    C. Bonus de saison : visible en cours d'année (série) ; 🛡️ régularité seulement une fois annoncée (20/11/2027) ; rien pendant le tour de chauffe ;
       en fin de saison, « +3 ✓ » exactement pour ceux qui ont reçu les +3 ; « en fin de saison » écrit pour le rival et la régularité.
@@ -120,19 +120,20 @@ const toutesLesCases = p => p.evaluate(async () => {
       return { un, vide: document.getElementById("pts-pq").innerHTML === "", aucun: !document.querySelector("td[data-pts-case].on") }; });
     ok(ferme.un && ferme.vide && ferme.aucun, "A · une seule case ouverte à la fois ; toucher la même case referme le détail");
     // bonus de saison en fin de saison
-    const bs = await p.evaluate(() => { const c = championnat(2027), der = c.mois[c.mois.length - 1], b = document.getElementById("pts-bs");
+    // ★ (15/12/2026) : les bonus de saison sont dans la ligne dépliée de chaque pilote (etatBonusSaison + htmlBonusLigne) ; plus de tableau de tout le monde
+    const bs = await p.evaluate(() => { const c = championnat(2027), der = c.mois[c.mois.length - 1], B = etatBonusSaison(c, 2027), txt = n => { const d = document.createElement("div"); d.innerHTML = htmlBonusLigne(B, n); return d.textContent; };
       const gagnants = der.l.filter(x => x.regul !== undefined).map(x => x.nom).sort();
-      const coches = b ? [...b.querySelectorAll("tbody tr")].filter(tr => /\+3 ✓/.test(tr.textContent)).map(tr => tr.cells[0].textContent.trim()).sort() : null;
-      return { txt: b ? b.textContent : "", gagnants, coches, riv: (b && b.querySelector(".pts-bs-riv") || {}).textContent || "" }; });
-    ok(/attribués/.test(bs.txt) && JSON.stringify(bs.gagnants) === JSON.stringify(bs.coches), "A · fin de saison : « +3 ✓ » régularité exactement pour " + bs.gagnants.join(", ") + " (affiché : " + (bs.coches || []).join(", ") + ")");
-    ok(/Ton rival secret : Clément/.test(bs.riv) && /(Tu as fini devant lui : \+3 ✓|pas de \+3)/.test(bs.riv), "A · mon rival en fin de saison : « " + bs.riv + " »");
+      const coches = c.classement.filter(n => /Régularité[^😈]*\+3 ✓/.test(txt(n))).sort();
+      return { fin: B.fin, gagnants, coches, riv: (txt("Théo").match(/Ton rival secret.*/) || [""])[0] }; });
+    ok(bs.fin && JSON.stringify(bs.gagnants) === JSON.stringify(bs.coches), "A · fin de saison : « +3 ✓ » régularité exactement pour " + bs.gagnants.join(", ") + " (affiché : " + (bs.coches || []).join(", ") + ")");
+    ok(/Ton rival secret Clément/.test(bs.riv) && /(tu as fini devant lui, \+3 ✓|pas de \+3)/.test(bs.riv), "A · mon rival en fin de saison : « " + bs.riv + " »");
     // joueur SANS relevé en décembre : ses +3 de fin de saison restent cochés (lus dans finSaison, pas dans sa case de décembre)
     const abs = await p.evaluate(() => { const c = championnat(2027), der = c.mois[c.mois.length - 1], moi = quiEcurie();
       const g = c.finSaison.regul.slice().sort(), sansDec = Object.assign({}, c, { mois: c.mois.slice(0, -1).concat([Object.assign({}, der, { l: der.l.filter(x => !g.includes(x.nom) && x.nom !== moi) })]) });
-      const d = document.createElement("div"); d.innerHTML = htmlBonusSaison(sansDec, 2027);
-      const coches = [...d.querySelectorAll("tbody tr")].filter(tr => /\+3 ✓/.test(tr.textContent)).map(tr => tr.cells[0].textContent.trim()).sort();
-      const riv = (d.querySelector(".pts-bs-riv") || {}).textContent || "";
-      return { g, coches, rivOk: !!c.finSaison.rival[moi] === /Tu as fini devant lui : \+3 ✓/.test(riv), riv }; });
+      const B = etatBonusSaison(sansDec, 2027), txt = n => { const d = document.createElement("div"); d.innerHTML = htmlBonusLigne(B, n); return d.textContent; };
+      const coches = c.classement.filter(n => /Régularité[^😈]*\+3 ✓/.test(txt(n))).sort();
+      const riv = (txt(moi).match(/Ton rival secret.*/) || [""])[0];
+      return { g, coches, rivOk: !!c.finSaison.rival[moi] === /tu as fini devant lui, \+3 ✓/.test(riv), riv }; });
     ok(abs.g.length && JSON.stringify(abs.g) === JSON.stringify(abs.coches) && abs.rivOk, "A · sans relevé en décembre : régularité « +3 ✓ » toujours pour " + abs.g.join(", ") + " (affiché : " + abs.coches.join(", ") + ") et rival juste (« " + abs.riv + " »)");
     await capt(p, "fin-saison-2027", "202712|Théo");
     errs.push(...err); await ctx.close(); }
@@ -140,31 +141,30 @@ const toutesLesCases = p => p.evaluate(async () => {
   for (const cas of [{ tag: "joueur", o: {} }, { tag: "admin en vue joueur", o: { admin: true, adminOn: true, vueJoueur: true } }, { tag: "admin (mode admin)", o: { admin: true, adminOn: true } }]) {
     const { ctx, p, err } = await page(b, Object.assign({ quand: "2027-06-10T10:00:00", jusqua: 202705 }, cas.o));
     await course(p, 2027);
-    const r = await p.evaluate(() => { const b = document.getElementById("pts-bs"); return { moi: moiVrai(), b: !!b, txt: b ? b.textContent : "", riv: b ? [...b.querySelectorAll(".pts-bs-riv")].map(e => e.textContent) : [],
-      th: b ? [...b.querySelectorAll("thead th")].map(e => e.textContent) : [], lignes: b ? b.querySelectorAll("tbody tr").length : 0 }; });
-    ok(r.b && r.lignes === 5, cas.tag + " · juin 2027 : bloc « ✨ Bonus de saison » visible, une ligne par pilote (" + r.lignes + ")");
-    ok(r.th.join("|") === "Pilote|🔥 Série|🛡️ Régularité", cas.tag + " · juin 2027 : 🔥 série et 🛡️ régularité visibles toute l'année (Théo, 15/12) : " + r.th.join(" | "));
-    ok(r.riv.length === 1 && /^😈 Ton rival secret : Clément \(toi seul le vois\)\. Aujourd'hui tu es (devant|derrière) lui/.test(r.riv[0]) && /\+3 en fin de saison si tu finis devant lui/.test(r.riv[0]), cas.tag + " · seulement MON rival (" + r.moi + ") : « " + (r.riv[0] || "") + " »");
+    const r = await p.evaluate(() => { const c = championnat(2027), B = etatBonusSaison(c, 2027), moi = moiVrai(), T = {}; c.classement.forEach(n => { const d = document.createElement("div"); d.innerHTML = htmlBonusLigne(B, n); T[n] = d.textContent; });
+      return { moi, T, riv: Object.keys(T).filter(n => /😈|rival/.test(T[n])).map(n => n + " : " + (T[n].match(/(Ton rival secret|Pas de rival).*/) || [""])[0]) }; });
+    ok(Object.keys(r.T).length === 5 && Object.values(r.T).every(t => /Série/.test(t) && /Régularité/.test(t)), cas.tag + " · juin 2027 : 🔥 série et 🛡️ régularité de chaque pilote, toute l'année (Théo, 15/12)");
+    ok(r.riv.length === 1 && /^Théo : Ton rival secret Clément \(toi seul le vois\) : tu es (devant|derrière)/.test(r.riv[0]), cas.tag + " · seulement MON rival, sur MA ligne (" + r.moi + ") : « " + (r.riv[0] || "") + " »");
     const autres = AUTRES_RIVAUX.filter(n => n !== "Clément");
-    ok(r.riv.every(t => autres.every(n => !t.includes(n))) && !/rival de |son rival/.test(r.txt), cas.tag + " · aucun rival d'un autre pilote dans le bloc");
+    ok(r.riv.every(t => autres.every(n => !t.slice(5).includes(n))), cas.tag + " · aucun rival d'un autre pilote");
+    r.txt = Object.values(r.T).join(" ");
     const C = await toutesLesCases(p);
     ok(C.length > 0 && C.every(z => z.somme === z.total) && C.every(z => !/😈/.test(z.texte)), cas.tag + " · en cours d'année : " + C.length + " cases justes, aucun rival dans les cases");
-    ok(/🔥 Série : \+1 à chaque 3e mois d'affilée/.test(r.txt) && /Rival : \+3 en fin de saison/.test(r.txt) && !/montant|€/.test(r.txt), cas.tag + " · notes : série, « rival : +3 en fin de saison », jamais un montant");
+    ok(!/montant|€/.test(r.txt), cas.tag + " · jamais un montant (les règles des bonus sont dans 📖 Règles)");
     if (cas.tag === "joueur") await capt(p, "juin-2027", "202705|Théo");
     errs.push(...err); await ctx.close();
   }
   /* ---------- C. 25/11/2027 : la régularité est annoncée → sa colonne et « en tête » ; règles : égalité ---------- */
   { const { ctx, p, err } = await page(b, { quand: "2027-11-25T10:00:00", jusqua: 202710 });
     await course(p, 2027);
-    const r = await p.evaluate(() => { const c = championnat(2027), b = document.getElementById("pts-bs"), noms = c.classement;
+    const r = await p.evaluate(() => { const c = championnat(2027), B = etatBonusSaison(c, 2027), noms = c.classement, txt = n => { const d = document.createElement("div"); d.innerHTML = htmlBonusLigne(B, n); return d.textContent; };
       const R = {}; noms.forEach(n => R[n] = { d: c.mois.filter(m => m.l.some(z => z.nom === n && z.dernier)).length, pos: c.mois.filter(m => m.l.some(z => z.nom === n && z.r > 0)).length });
       const dMin = Math.min(...noms.map(n => R[n].d)), pMax = Math.max(...noms.filter(n => R[n].d === dMin).map(n => R[n].pos)), attendu = noms.filter(n => R[n].d === dMin && R[n].pos === pMax).sort();
-      const vus = b ? [...b.querySelectorAll("tbody tr")].filter(tr => /en tête/.test(tr.textContent)).map(tr => tr.cells[0].textContent.trim()).sort() : [];
+      const vus = noms.filter(n => /Régularité[^😈]*en tête/.test(txt(n))).sort();
       const box = document.createElement("div"); box.innerHTML = htmlRegles(true);
-      return { th: b ? [...b.querySelectorAll("thead th")].map(e => e.textContent) : [], attendu, vus, txt: b ? b.textContent : "", regles: box.textContent }; });
-    ok(r.th.join("|") === "Pilote|🔥 Série|🛡️ Régularité", "novembre 2027 : colonnes " + r.th.join(" | "));
+      return { th: noms.every(n => /Série/.test(txt(n)) && /Régularité/.test(txt(n))), attendu, vus, regles: box.textContent }; });
+    ok(r.th, "novembre 2027 : 🔥 série et 🛡️ régularité dans la ligne de chaque pilote");
     ok(r.attendu.length && JSON.stringify(r.attendu) === JSON.stringify(r.vus), "novembre 2027 : « en tête » de la régularité = le moins souvent dernier puis le plus de mois positifs (" + r.vus.join(", ") + ")");
-    ok(/Régularité : \+3 en fin de saison à qui a fini le moins souvent dernier ; départage : le plus de mois positifs ; encore égalité : \+3 chacun/.test(r.txt), "novembre 2027 : note de la régularité (fin de saison, départage, égalité)");
     ok(/en fin de saison : le moins souvent dernier \(puis le plus de mois positifs ; encore égalité : \+3 chacun\)/.test(r.regles), "règles de l'appli : régularité « en fin de saison … encore égalité : +3 chacun »");
     ok(/devant lui en fin de saison/.test(r.regles), "règles de l'appli : rival « devant lui en fin de saison »");
     await capt(p, "novembre-2027", "202710|Théo");
@@ -173,7 +173,7 @@ const toutesLesCases = p => p.evaluate(async () => {
   { const d = { quand: "2026-12-15T10:00:00", jusqua: 202612 };
     const { ctx, p, err } = await page(b, Object.assign({}, d, { quand: "2027-01-05T10:00:00" }));
     await course(p, 2026);
-    const C = await toutesLesCases(p), bs = await p.evaluate(() => !!document.getElementById("pts-bs"));
+    const C = await toutesLesCases(p), bs = await p.evaluate(() => etatBonusSaison(championnat(2026), 2026) !== null || !!document.querySelector(".cs-bs"));
     ok(C.length > 0 && C.every(z => z.somme === z.total), "tour de chauffe : " + C.length + " cases, somme = total (ancien barème)");
     ok(!bs, "tour de chauffe : pas de bloc « Bonus de saison » (rien ne compte)");
     errs.push(...err); await ctx.close(); }
@@ -192,7 +192,7 @@ const toutesLesCases = p => p.evaluate(async () => {
     if (!CAPT) return; fs.mkdirSync(CAPT, { recursive: true });
     for (const sc of ["light", "dark"]) {
       await p.emulateMedia({ colorScheme: sc }); await p.waitForTimeout(250);
-      for (const [suf, sel] of [["case", "#pts-pq"], ["bonus", "#pts-bs"]]) {
+      for (const [suf, sel] of [["case", "#pts-pq"], ["bonus", ".cs-bloc-cl"]]) {
         await nettoie(p); await p.evaluate(sel => { document.querySelectorAll("#pts-det .scroll-x").forEach(x => x.scrollLeft = 0); const e = document.querySelector(sel); if (e) { const y = e.getBoundingClientRect().top + scrollY - (sel === "#pts-pq" ? 330 : 120); scrollTo(0, Math.max(0, y)); } }, sel); await p.waitForTimeout(200);
         await p.screenshot({ path: path.join(CAPT, nom + "-" + suf + "-" + (sc === "light" ? "clair" : "sombre") + ".png") });
       }

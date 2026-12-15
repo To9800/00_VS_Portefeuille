@@ -2041,8 +2041,9 @@ function htmlTrophAVenir() { return '<div class="troph-avenir"><span aria-hidden
 function ongletPodium() {   // v20.44 (règle de Théo) : pendant la chauffe et le Stand de fin décembre, PAS d'onglet Trophées pour les joueurs (révélations du 20/12 et du 1/1) ; l'admin voit tout en « Tout afficher »
   if (standSeul(saisonCourante())) return ETAT.podium === "ecurie" && ecurieOuverte() ? "ecurie" : ETAT.podium === "defis" && trophAVenir() ? "defis" : "stand"; return (basesSeules() ? (ecurieOuverte() ? ["gp", "stand", "ecurie"] : ["gp", "stand"]).concat(trophAVenir() ? ["defis"] : []) : ["gp", "stand", "ecurie", "defis"]).includes(ETAT.podium) ? ETAT.podium : "gp";   // v20.61 : l'Écurie dès le 1/12
 }
-/** Détail des points (l'ancien onglet Championnat), replié sous la course */
-function htmlDetailPoints(y, annonces) {   // Théo, 26/11 : la courbe d'abord, puis le bloc champion et les annonces de la page Course, puis le détail
+/** ★ (Théo, 15/12/2026) · sous le classement de la Course : 📈 la courbe de la saison (le prénom au bout de chaque courbe), le champion et les annonces,
+ *  puis 📊 Mois par mois (replié : le tableau de tous, chaque case se touche → son pourquoi). Le détail de chaque pilote est dans SA ligne du classement (js/4-grandprix.js). */
+function htmlDetailPoints(y, annonces) {
   const c = championnat(y); annonces = annonces || ""; if (!c.mois.length) return annonces;
   const noms = c.classement;
   // 🧮 (Théo, 12/12/2026) : chaque case se touche → le pourquoi de ses points, juste sous le tableau (comme le détail par jeu du classement des Jeux)
@@ -2050,13 +2051,11 @@ function htmlDetailPoints(y, annonces) {   // Théo, 26/11 : la courbe d'abord, 
   const tab = '<p class="pts-astuce">👆 Touche une case pour voir d\'où viennent ses points.</p><div class="scroll-x"><table class="tab ch-t" data-pts-y="' + y + '"><thead><tr><th>Mois</th>' + noms.map(n => '<th><i style="background:' + couleur(n) + '"></i>' + esc(n) + "</th>").join("") + "</tr></thead><tbody>" +
     c.mois.slice().reverse().map(m => "<tr><td>" + GPS[circuitDe(m.k)].drap + " " + esc(moisCourt(m.k)) + (m.spec ? " " + m.spec.ico : "") + "</td>" + noms.map(n => { const x = m.l.find(z => z.nom === n), cle = m.k + "|" + n, on = PTS_CASE === cle;
       return x ? '<td class="pts-c' + (x.rg === 1 ? " r1" : "") + (on ? " on" : "") + '" data-pts-case="' + esc(cle) + '" role="button" tabindex="0" aria-expanded="' + on + '" aria-controls="pts-pq" aria-label="' + esc(n + ", " + moisLong(m.k) + " : " + x.p + " point" + (Math.abs(x.p) > 1 ? "s" : "") + ". Toucher pour le détail.") + '">' + x.p + (x.bonus ? "<sup>🎯</sup>" : "") + "</td>" : '<td class="muted">·</td>'; }).join("") + "</tr>").join("") +
+    '<tr class="cs-tot"><td>Total</td>' + noms.map(n => "<td>" + (c.tot[n] ? c.tot[n].pts : 0) + "</td>").join("") + "</tr>" +
     '</tbody></table></div><div class="pts-pq-box" id="pts-pq" aria-live="polite">' + (PTS_CASE ? htmlPourquoiCase(c, PTS_CASE) : "") + "</div>";
-  const bilan = noms.map(n => { const t = c.tot[n]; return '<li><b class="pts-nom" data-gp-fiche="' + esc(n) + '" role="button" tabindex="0" aria-label="Vitrine de ' + esc(n) + '">' + esc(n) + ' <i class="gp-vers-fiche" aria-hidden="true">›</i></b> : ' + t.pts + " pts · " + t.v + " victoire" + (t.v > 1 ? "s" : "") + " · " + t.pod + " podium" + (t.pod > 1 ? "s" : "") + " · " + t.bonus + " 🎯</li>"; }).join("");
-  return (c.mois.length ? '<div class="pts-courbe">' + boiteGraphe("g-champ", noms.map(n => ({ nom: n, c: couleur(n) }))) + "</div>" : "") +
+  return '<section class="cs-bloc pts-courbe"><header class="cs-bh"><h3>📈 Les points de la saison</h3></header>' + boiteGraphe("g-champ", []) + "</section>" +
     (c.complete ? '<div class="bref">🏆 <b>' + (c.chauffe ? premiersChauffe(c).map(esc).join("</b> & <b>") : esc(c.classement[0])) + "</b> " + (c.chauffe ? (premiersChauffe(c).length > 1 ? "remportent ex æquo le tour de chauffe." : "remporte le tour de chauffe.") : "est champion de la saison " + numeroSaison(y) + ".") + "</div>" : "") + annonces +   // v17.66 (Théo) : la courbe du championnat reste toujours visible
-    '<details class="pts-det" id="pts-det"' + (ETAT.ptsOuvert === "1" ? " open" : "") + '><summary>📊 Détail des points <small>par mois, barème</small></summary>' +
-    '<ul class="pts-bilan">' + bilan + "</ul>" + tab + htmlBonusSaison(c, y) +
-    '<p class="info">' + (c.chauffe ? "Tour de chauffe : " + baremeJ(nbPilotesEnJeu(), CHAUFFE_K).join(" · ") + " points (dès janvier 2027 : " + baremeAffiche().join(" · ") + ")" : "Chaque mois : " + baremeAffiche().join(" · ") + " points") + ', <b>+1</b> 🎯 si ton mois bat le ' + esc(D.marche.indices[iRef()]) + ", plus les cartes" + (regleVisible("duels") ? " et les duels" : "") + ". Ex æquo : même place, mêmes points. À égalité au total : le plus de victoires, puis la meilleure performance.</p></details>";
+    '<details class="pts-det cs-repli" id="pts-det"' + (ETAT.ptsOuvert === "1" ? " open" : "") + '><summary>📊 Mois par mois <small>le tableau de tous</small></summary>' + tab + "</details>";
 }
 /* ============================================================
    🧮 LE POURQUOI DES POINTS, case par case, et ✨ LES BONUS DE SAISON (Théo, 12/12/2026)
@@ -2112,43 +2111,57 @@ function basculerCasePoints(td) {
 }
 document.addEventListener("click", ev => { const td = ev.target.closest && ev.target.closest("td[data-pts-case]"); if (td) basculerCasePoints(td); });
 document.addEventListener("keydown", ev => { if (ev.key !== "Enter" && ev.key !== " ") return; const td = ev.target.matches && ev.target.matches("td[data-pts-case]") ? ev.target : null; if (!td) return; ev.preventDefault(); basculerCasePoints(td); });
-/** ✨ Bonus de saison : où en est chacun (série, régularité) et MON rival secret (jamais celui d'un autre) ; rien pendant le tour de chauffe, chaque bonus seulement une fois annoncé */
-function htmlBonusSaison(c, y) {
-  if (c.chauffe || !c.mois.length) return "";
-  const vS = regleVisible("serie"), vR = true,   /* Théo, 15/12 : la régularité visible toute l'année (on sait qu'elle existe avant son annonce) */ vRi = regleVisible("rival"), moi = quiEcurie(), noms = c.classement, fin = c.complete;
-  if (!vS && !vR && !vRi) return "";
+/** ✨ Bonus de saison : où en est chaque pilote (🔥 série, 🛡️ régularité) et MON 😈 rival secret (jamais celui d'un autre), lus dans le calcul existant,
+ *  arrêtés au mois kMax (le dernier mois montré par la Course) ; null pendant le tour de chauffe. Affiché dans la ligne dépliée du classement (★, Théo 15/12/2026). */
+function etatBonusSaison(c, y, kMax) {
+  if (c.chauffe || !c.mois.length) return null;
+  const mois = c.mois.filter(m => !kMax || m.k <= kMax); if (!mois.length) return null;
+  const vS = regleVisible("serie"), vR = true,   /* Théo, 15/12 : la régularité visible toute l'année (on sait qu'elle existe avant son annonce) */ vRi = regleVisible("rival"), moi = quiEcurie(), noms = c.classement, fin = c.complete && mois.length === c.mois.length, der = mois[mois.length - 1];
   // 🔥 la série de chacun, rejouée comme le calcul : +1 mois sans finir dernier, retour à 0 si dernier ou absent
-  const S = {}, G = {}; c.mois.forEach(m => { Object.keys(S).forEach(n => { if (!m.l.some(x => x.nom === n)) S[n] = 0; }); m.l.forEach(x => { S[x.nom] = x.dernier ? 0 : (S[x.nom] || 0) + 1; if (x.serie) G[x.nom] = (G[x.nom] || 0) + 1; }); });
+  const S = {}, G = {}; mois.forEach(m => { Object.keys(S).forEach(n => { if (!m.l.some(x => x.nom === n)) S[n] = 0; }); m.l.forEach(x => { S[x.nom] = x.dernier ? 0 : (S[x.nom] || 0) + 1; if (x.serie) G[x.nom] = (G[x.nom] || 0) + 1; }); });
   // 🛡️ la régularité : fois dernier, mois positifs ; en tête = le moins souvent dernier, puis le plus de mois positifs (encore égalité : chacun)
-  const R = {}; noms.forEach(n => { R[n] = { d: c.mois.filter(m => m.l.some(z => z.nom === n && z.dernier)).length, pos: c.mois.filter(m => m.l.some(z => z.nom === n && z.r > 0)).length }; });
+  const R = {}; noms.forEach(n => { R[n] = { d: mois.filter(m => m.l.some(z => z.nom === n && z.dernier)).length, pos: mois.filter(m => m.l.some(z => z.nom === n && z.r > 0)).length }; });
   const dMin = Math.min(...noms.map(n => R[n].d)), pMax = Math.max(...noms.filter(n => R[n].d === dMin).map(n => R[n].pos)), tete = noms.length >= 2 ? noms.filter(n => R[n].d === dMin && R[n].pos === pMax) : [];
-  const derM = c.mois[c.mois.length - 1], gagneR = n => (c.finSaison ? c.finSaison.regul : []).includes(n);
-  const lignes = noms.map(n => { const s = S[n] || 0, reste = 3 - (s % 3);
-    const cS = '<td><b>' + s + "</b> mois<small>" + (fin ? "saison finie" : s && s % 3 === 0 ? "+1 gagné ce mois-ci" : "+1 si pas dernier " + (reste === 1 ? "le mois prochain" : "les " + reste + " prochains mois")) + (G[n] ? " · déjà +" + G[n] : "") + "</small></td>";
-    const enTete = fin ? gagneR(n) : tete.includes(n);
-    const cR = '<td><b>' + R[n].d + "</b>× dernier<small>" + R[n].pos + " mois positif" + (R[n].pos > 1 ? "s" : "") + (enTete ? (fin ? " · <em>+3 ✓</em>" : " · <em>en tête</em>") : "") + "</small></td>";
-    return '<tr class="' + (n === moi ? "moi" : "") + '"><td><i class="pts-pq-c" style="background:' + couleur(n) + '"></i>' + esc(n) + "</td>" + (vS ? cS : "") + (vR ? cR : "") + "</tr>"; }).join("");
-  const tab = vS || vR ? '<div class="scroll-x"><table class="tab pts-bs-t"><thead><tr><th>Pilote</th>' + (vS ? "<th>🔥 Série</th>" : "") + (vR ? "<th>🛡️ Régularité</th>" : "") + "</tr></thead><tbody>" + lignes + "</tbody></table></div>" : "";
+  const pts = n => { for (let j = mois.length - 1; j >= 0; j--) if (mois[j].cumul[n] !== undefined) return mois[j].cumul[n]; return null; };
+  const place = n => fin ? (noms.indexOf(n) + 1 || null) : (der.places || {})[n] || null;
   // 😈 MON rival secret, et seulement le mien
-  let riv = "";
-  if (vRi && moi && c.tot[moi] && c.tot[moi].n) {
-    const r = rivalDe(y, moi), rr = r && !r.cache && r.r;
-    if (!rr) riv = "Tu n'as pas de rival secret cette saison.";
-    else { const im = noms.indexOf(moi), ir = noms.indexOf(rr), ec = c.tot[rr] ? c.tot[moi].pts - c.tot[rr].pts : null, gagneRiv = !!(c.finSaison && c.finSaison.rival[moi]);
-      riv = "Ton rival secret : <b>" + esc(rr) + "</b> <small>(toi seul le vois)</small>. " + (fin ? (gagneRiv ? "Tu as fini devant lui : <em>+3 ✓</em>." : "Tu n'as pas fini devant lui : pas de +3.")
-        : ir < 0 ? "Il n'est pas encore classé. +3 en fin de saison si tu finis devant lui."
-        : (im < ir ? "Aujourd'hui tu es devant lui" : "Aujourd'hui tu es derrière lui") + (ec ? " (" + signePts(ec) + " pt" + (Math.abs(ec) > 1 ? "s" : "") + ")" : " (à égalité de points, au départage)") + " : +3 en fin de saison si tu finis devant lui."); }
-  }
-  const notes = [vS ? "🔥 <b>Série</b> : +1 à chaque 3<sup>e</sup> mois d'affilée sans finir dernier." : "", vR ? "🛡️ <b>Régularité</b> : +3 en fin de saison à qui a fini le moins souvent dernier ; départage : le plus de mois positifs ; encore égalité : +3 chacun." : "",
-    vRi ? "😈 <b>Rival</b> : +3 en fin de saison si tu finis devant lui ; chacun ne voit que le sien." : ""].filter(Boolean);
-  return '<div class="pts-bs" id="pts-bs"><b class="pts-bs-h">✨ Bonus de saison <small>' + (fin ? "la saison est finie : attribués" : "où en est chacun") + "</small></b>" + tab +
-    (riv ? '<p class="pts-bs-riv">😈 ' + riv + "</p>" : "") + '<p class="pts-bs-n">' + notes.join("<br>") + "</p></div>";
+  let riv = null;
+  if (vRi && moi && c.tot[moi] && c.tot[moi].n) { const r = rivalDe(y, moi), rr = r && !r.cache && r.r;
+    riv = !rr ? { aucun: true } : { r: rr, fin, gagne: !!(c.finSaison && c.finSaison.rival[moi]), classe: place(rr) !== null && pts(rr) !== null, devant: (place(moi) || 99) < (place(rr) || 99), ec: pts(rr) !== null ? (pts(moi) || 0) - pts(rr) : null }; }
+  return { vS, vR, vRi, fin, der, S, G, R, tete, gagneR: n => (c.finSaison ? c.finSaison.regul : []).includes(n), riv, moi };
 }
+/** les bonus de saison d'UN pilote, en petites lignes (le rival seulement sur MA ligne) */
+function htmlBonusLigne(B, n) {
+  if (!B) return "";
+  const l = [], li = (ico, h) => l.push('<li><span class="i" aria-hidden="true">' + ico + "</span><span>" + h + "</span></li>");
+  if (B.vS) { const s = B.S[n] || 0, reste = 3 - (s % 3), mk = B.der.k % 100 + reste;
+    li("🔥", "Série : <b>" + s + " mois</b> sans finir dernier · " + (B.fin ? "saison finie" : s && s % 3 === 0 ? "+1 gagné en " + esc(MOIS_L[B.der.k % 100 - 1]) : mk <= 12 ? "+1 fin " + esc(MOIS_L[mk - 1]) : "plus de +1 cette saison") + (B.G[n] ? " (déjà +" + B.G[n] + ")" : "")); }
+  if (B.vR && B.R[n]) { const enTete = B.fin ? B.gagneR(n) : B.tete.includes(n);
+    li("🛡️", "Régularité : <b>" + B.R[n].d + "× dernier</b> · " + B.R[n].pos + " mois positif" + (B.R[n].pos > 1 ? "s" : "") + (enTete ? (B.fin ? " · <em>+3 ✓</em>" : " · <em>en tête</em>") : "")); }
+  if (B.riv && n === B.moi) { const r = B.riv;
+    li("😈", r.aucun ? "Pas de rival secret cette saison."
+      : "Ton rival secret <b>" + esc(r.r) + "</b> <small>(toi seul le vois)</small> : " + (r.fin ? (r.gagne ? "tu as fini devant lui, <em>+3 ✓</em>" : "tu n'as pas fini devant lui, pas de +3")
+        : !r.classe ? "pas encore classé" : (r.devant ? "tu es devant" : "tu es derrière") + (r.ec ? " (" + signePts(r.ec) + " pt" + (Math.abs(r.ec) > 1 ? "s" : "") + ")" : " (à égalité, au départage)"))); }
+  return l.length ? '<ul class="cs-bs" aria-label="Bonus de saison">' + l.join("") + "</ul>" : "";
+}
+/** la courbe des points de la saison : le prénom au bout de chaque courbe (Théo, 15/12/2026 : plus de pastilles de noms) ; la ligne ouverte du classement fait ressortir sa courbe (fortCourbe) */
 function dessinerChampionnat(y) {
   const box = $("#g-champ"); if (!box) return;
   const c = championnat(y), ks = [c.deb].concat(c.mois.map(m => m.k));
   tracer(box, { x: ks, series: c.classement.map(n => ({ nom: n, v: [0].concat(c.mois.map(m => m.cumul[n] !== undefined ? m.cumul[n] : null)), c: couleur(n), w: n === c.classement[0] && c.mois.length ? 3.6 : n === ETAT.moi ? 2.8 : 2, lead: n === c.classement[0] && c.mois.length > 0, fx: equipDe(n).trainee })),
-    finEtiq: true, h: 190, fmt: x => x + " pts", fmtAxe: t => Number.isInteger(t) ? String(t) : "", titreX: k => k === c.deb ? "Départ" : "Fin " + moisCourt(k), noteX: k => noteTete(c, k), rangX: (k, n) => rangMois(c, k, n) });
+    finEtiq: true, finTxt: (s, v) => s.nom + " " + v, h: 190, fmt: x => x + " pts", fmtAxe: t => Number.isInteger(t) ? String(t) : "", titreX: k => k === c.deb ? "Départ" : "Fin " + moisCourt(k), noteX: k => noteTete(c, k), rangX: (k, n) => rangMois(c, k, n) });
+  fortCourbe();
+}
+/** fait ressortir la courbe du pilote dont la ligne est ouverte (CS_OUVERT), sans redessiner : les autres pâlissent */
+function fortCourbe() {
+  const svg = document.querySelector("#g-champ svg"); if (!svg) return;
+  const fort = typeof CS_OUVERT === "string" && CS_OUVERT && svg.querySelector('[data-s="' + CSS.escape(CS_OUVERT) + '"]') ? CS_OUVERT : "";
+  svg.querySelectorAll("[data-s]").forEach(e => { const lui = e.dataset.s === fort, pale = fort && !lui, trait = e.tagName === "path" && !e.classList.contains("fx");
+    if (trait && !e.dataset.w0) e.dataset.w0 = e.getAttribute("stroke-width");
+    if (pale) e.setAttribute("opacity", "0.22"); else e.removeAttribute("opacity");
+    if (trait) e.setAttribute("stroke-width", lui ? "3.8" : e.dataset.w0);
+    if (e.classList.contains("fx") || e.classList.contains("g-lead")) e.style.display = fort ? "none" : ""; });
+  svg.classList.toggle("g-fort", !!fort);
 }
 /* v20.23 (idée de Théo du 20/11, avis de l'agent jeu-avocat-du-diable) · la courbe raconte : le mois où le leader change, la bulle le dit.
    Leader = 1re place officielle du mois (même départage que le Classement : points, victoires, performance cumulée) ; le dernier mois d'une

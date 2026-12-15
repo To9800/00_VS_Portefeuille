@@ -276,7 +276,7 @@ function rendreMois() {
     palmaresMois(env, deb, fin, ks) +
     htmlHistoires(env, deb, fin, ks) +   // v21.47 (Théo) : les histoires de la saison (records, duels)
     blocDuel(env, deb, fin) +
-    '<div><h2 class="sec">Mois par mois <small>' + esc(ENVELOPPES[env]) + " · ★ meilleur du mois · le plus récent à gauche</small></h2></div>" +
+    '<div><h2 class="sec">Mois par mois <small>★ meilleur · récent à gauche</small></h2></div>' +
     '<div class="scroll-x"><table class="grille"><thead><tr><th></th>' + ks.map(k => "<th>" + esc(moisCourt(k)) + "</th>").join("") + "</tr></thead><tbody>" +
     lignes.map(l => '<tr><td class="nom"><i style="background:' + couleur(l.nom) + '"></i>' + esc(l.nom) + "</td>" + l.r.map((r, j) => l.ouv[j] ? '<td class="vide ouv" title="Mois d\'ouverture du compte : hors jeu (on entre au premier mois complet)">—</td>' : cell(r, meilleurs[j] === l.nom)).join("") + "</tr>").join("") +
     (i2s >= 0 ? [i1, i2s] : [i1]).map(n => '<tr class="indice"><td class="nom"><i style="background:var(--idx)"></i>' + esc(D.marche.indices[n]) + "</td>" + ri(n).map((r, j) => moisProvisoire(ks[j]) && ok(r) ? cell(r, false).replace("<td class=\"", "<td title=\"Provisoire : le mois n'est pas fini\" class=\"idx-prov-c ") : cell(r, false)).join("") + "</tr>").join("") +
@@ -331,9 +331,9 @@ function htmlHistoires(env, deb, fin, ks) {
     const neufs = avant ? H.rec.filter(r => avant[r.cle] && avant[r.cle] !== r.val) : []; neufs.forEach(r => { marque[r.cle] = t + 864e5; });   // « nouveau » reste affiché 24 h
     Object.keys(marque).forEach(k => { if (marque[k] < t) delete marque[k]; }); stock.set(cle, JSON.stringify({ v: maint, n: marque }));
     H.rec.forEach(r => { r.neuf = marque[r.cle] > t; }); if (neufs.length) setTimeout(() => toast("🏆 Nouveau record : " + neufs[0].nom.toLowerCase() + " · " + neufs[0].txt), 600); } catch (e) { /* sans mémoire */ }
-  return '<div><h2 class="sec">Mur des records <small>sur la période · % et places seulement</small></h2></div><div class="recs">' +
+  return '<div><h2 class="sec">Mur des records <small>% et places seulement</small></h2></div><div class="recs">' +
     H.rec.map(r => '<div class="rec' + (r.neuf ? " neuf" : "") + '"><span class="rec-i" aria-hidden="true">' + r.ico + '</span><span class="rec-t"><small>' + esc(r.nom) + (r.neuf ? ' <b class="rec-n">nouveau</b>' : "") + "</small><b>" + esc(r.txt) + "</b><em>" + esc(r.quand) + "</em></span></div>").join("") + "</div>" +
-    (H.duels.length ? '<div class="duels-s">' + H.duels.map(d => '<p class="duel-s">⚔️ <b>Duel ' + esc(d.a) + " – " + esc(d.b) + "</b> : " + d.n + " mois de suite à moins de 0,5 point d'écart.</p>").join("") + "</div>" : "");
+    (H.duels.length ? '<div class="duels-s">' + H.duels.map(d => '<p class="duel-s">⚔️ <b>Duel ' + esc(d.a) + " – " + esc(d.b) + "</b> : " + d.n + " mois de suite à moins de 0,5 pt d'écart.</p>").join("") + "</div>" : "");
 }
 function palmaresMois(env, deb, fin, ksDesc) {
   const v = victoires(env, fin, deb), ks = (ksDesc || []).slice().reverse();

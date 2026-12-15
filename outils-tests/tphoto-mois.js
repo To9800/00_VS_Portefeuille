@@ -106,7 +106,7 @@ async function dessins(b) {
   { const S = serveur(); S.quand("2027-01-07 10:00");
     const { ctx, p, err, posts } = await page(b, S, { quand: "2027-01-07 10:00" });
     const t = await carteTxt(p);
-    ok(/Le concours photo de janvier/.test(t) && /🔒 ouvre le 8/.test(t) && !/Participer|Ouvrir/.test(t), "7/01 : 🎮 Jouer montre « 📸 Le concours photo de janvier » verrouillé (🔒 ouvre le 8), sans bouton", t.slice(0, 200));
+    ok(/Le concours photo du mois/.test(t) && /Le concours de janvier/.test(t) && /🔒 ouvre le 8/.test(t) && !/Participer|Ouvrir/.test(t), "7/01 : 🎮 Jouer montre « 📸 Le concours photo de janvier » verrouillé (🔒 ouvre le 8), sans bouton", t.slice(0, 200));
     ok(!/Deux soleils/.test(await p.content()) && !posts.some(c => c.action === "photo"), "7/01 : aucun thème dans la page, rien demandé au concours");
     ok(S.post("k", { action: "photo" }).photo.theme === null, "7/01 : le serveur n'envoie pas encore le thème");
     await p.evaluate(() => { const s = document.querySelector(".ph-jxf"); if (s) s.scrollIntoView({ block: "center" }); }); await cap(p, "01-avant-7janv");

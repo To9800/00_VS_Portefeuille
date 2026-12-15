@@ -20,7 +20,7 @@ const ligne = (k, val, r) => [k, String(k).slice(0, 4) + "-" + String(k).slice(4
 const donnees = (session, t) => ({ ok: true, version: 160, genere: genereDe(t), majTexte: "", enveloppes: ["Portefeuille", "PEA", "Assurance vie", "CTO", "Crypto"],
   personnes: NOMS.map((n, i) => ({ nom: n, rows: [ligne(202611, 1000, 0.01), ligne(202612, 1010, 0.004 + i / 1000)] })),
   marche: { indices: ["S&P 500"], mois: [[202611, 0.01], [202612, 0.005]], resume: [], dateComparaison: null, tauxSansRisque: 0.03, libelleDepuis: "" },
-  marchesMoi: null, objectifs: [], journal: [], joursModif: 7, ecurie: {}, exclusifs: {}, cartes: {}, duels: {}, pronos: {}, votes: {}, rivaux: {}, etapes: {},
+  marchesMoi: null, objectifs: [], journal: [], joursModif: 7, ecurie: { "Kévin": { equip: { plaquej: "hiver26" } } }, exclusifs: {}, cartes: {}, duels: {}, pronos: {}, votes: {}, rivaux: {}, etapes: {},
   liaison: { active: true, personnes: [] }, lignes: {}, premierMillion: null, session, monRappel: null, rappelsReleve: {}, mesCartes: {}, mesDuels: {}, mesPronos: {}, monRival: {}, monVote: {} });
 /* ---------- le mois de mars 2027 (inventé) : les points du serveur ---------- */
 const MOIS3 = (mois, fige, o) => { const total = {}, vic = {}; ["grand", "petit", "photo", "chasse", "enquete"].forEach(k => { const p = o[k]; if (!p) return; Object.keys(p).forEach(n => { total[n] = (total[n] || 0) + p[n]; if (p[n] === 5) vic[n] = (vic[n] || 0) + 1; }); });
@@ -62,7 +62,7 @@ async function page(b, o) {
     rep(donnees(THEO, t)); });
   await p.addInitScript(() => { if (sessionStorage.getItem("t.init")) return; sessionStorage.setItem("t.init", "1");
     for (const k of ["cle:x", "q3d:leger", "q3dAffichette:1", "tuto1:1", "bullePortrait:1", "chauffe1:1", "chauffeFete:1", "saison1:1", "ecurieTeaser:1", "aventVies:1", "aventRepart:1", "lutinVu:1", "exclVus:[]", "portraitOu:1", "tresorAide:1", "podMode:jeux", "jxOnglet:jouer"]) { const i = k.indexOf(":"); localStorage.setItem("versus." + k.slice(0, i), k.slice(i + 1)); }
-    for (let m = 202612; m <= 202712; m++) { localStorage.setItem("versus.piegeMois." + m, "1"); localStorage.setItem("versus.mjRev." + m, "1"); localStorage.setItem("versus.mjFin." + m, "1"); localStorage.setItem("versus.annVu." + m, "1"); }
+    for (let m = 202612; m <= 202712; m++) { localStorage.setItem("versus.piegeMois." + m, "1"); localStorage.setItem("versus.mjRev." + m, "1"); localStorage.setItem("versus.mjFin." + m, "1"); localStorage.setItem("versus.annVu." + m, "1"); localStorage.setItem("versus.annonce." + m, "1"); localStorage.setItem("versus.annonceVue." + m, "1"); }   // 📣 l'annonce du 20 ne s'ouvre pas pendant le test
     localStorage.setItem("versus.gpVu.2027", "202712"); ["2026", "2027", "2028"].forEach(y => localStorage.setItem("versus.baVu." + y, "999999")); });
   await p.goto(URL + "#trophees"); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(1500); if (process.env.PLAQUES) await p.evaluate(() => { const T = { "Kévin": "chercheuror", "Clément": "roinoel26", "Théo": "hiverdore", "Devlin": "chercheur" }; plaqueJeuxDe = n => T[n] ? htmlPlaquePilote(n, T[n]) : ""; try { rendreTrophees(); } catch (e) { } });   // 🎮 v23.76 : PLAQUES=1 → une plaque Jeux à chacun (captures des deux plaques)
   await p.evaluate(async () => { try { if (typeof chargerSemaine === "function" && semPeutCharger()) await chargerSemaine(0); } catch (e) { } try { TRESORS_T = 0; await chargerTresors(); } catch (e) { }
@@ -70,14 +70,14 @@ async function page(b, o) {
   await jouer(p);
   return { ctx, p, err, req };
 }
-const nettoyer = p => p.evaluate(() => { document.querySelectorAll(".tuto, .revel, .regles:not(.tc-b), .bulle-portrait, .ba, .nvs, .av-ov, .mj-rev, .ere-voile, .nv-bulle, .mj-ov, .ann-ov, .m-fete, .tv-rev, .tit-ov").forEach(x => x.remove()); document.documentElement.classList.remove("fige"); });
+const nettoyer = p => p.evaluate(() => { document.querySelectorAll(".tuto, .revel, .regles:not(.tc-b), .bulle-portrait, .ba, .nvs, .av-ov, .mj-rev, .ere-voile, .nv-bulle, .mj-ov, .ann-ov, .ann-tzo, .m-fete, .tv-rev, .tit-ov").forEach(x => x.remove()); document.documentElement.classList.remove("fige"); });
 const jouer = async p => { await nettoyer(p); await p.evaluate(async () => { if (typeof jxActif === "function" && jxActif()) { jxChoisir("jeux"); jxChoisirOnglet("jouer"); } allerA("trophees"); rendreTrophees(); await new Promise(r => setTimeout(r, 1200)); }); await nettoyer(p); await p.waitForTimeout(500); };
 const bandes = p => p.evaluate(() => [...document.querySelectorAll("#v-trophees .pjx-b")].map(b => ({ k: b.dataset.pjxB, moi: b.querySelector(".pjx-moi").textContent, vis: b.getClientRects().length > 0, bouton: !!b.querySelector(".pjx-go"), avenir: !!b.closest(".jxf-avenir") })));
 const fen = p => p.evaluate(() => { const o = document.querySelector(".pjx-ov"); if (!o) return null;
   return { titre: o.querySelector(".rg-h b").textContent, sous: (o.querySelector(".pjx-sous") || {}).textContent || "", toi: (o.querySelector(".pjx-toi") || {}).textContent || "", note: (o.querySelector(".pjx-note") || {}).textContent || "",
     l: [...o.querySelectorAll(".pjx-l li")].map(li => ({ moi: li.classList.contains("moi"), rg: li.querySelector(".pjx-rg").textContent, nm: li.querySelector(".pjx-nm").textContent, sc: li.querySelector(".pjx-sc").textContent, pt: li.querySelector(".pjx-pt").textContent })),
     bt: (o.querySelector(".pjx-jouer") || {}).textContent || "", deb: [...o.querySelectorAll("*")].some(e => { const r = e.getBoundingClientRect(); return r.width && r.right > innerWidth + 1; }) }; });
-const ouvrir = async (p, k, pc) => { const l = p.locator('#v-trophees .pjx-b[data-pjx-b="' + k + '"] .pjx-go').first(); await l.scrollIntoViewIfNeeded().catch(() => { }); if (pc) await l.click(); else await l.tap(); await p.waitForTimeout(450); return fen(p); };
+const ouvrir = async (p, k, pc) => { await p.evaluate(() => document.querySelectorAll(".ann-tzo").forEach(x => x.remove())); const l = p.locator('#v-trophees .pjx-b[data-pjx-b="' + k + '"] .pjx-go').first(); await l.scrollIntoViewIfNeeded().catch(() => { }); if (pc) await l.click(); else await l.tap(); await p.waitForTimeout(450); return fen(p); };
 const fermer = p => p.evaluate(() => document.querySelectorAll(".pjx-ov").forEach(x => x.remove()));
 const cap = async (p, nom) => { await p.waitForTimeout(300); await p.screenshot({ path: path.join(OUT, nom + ".png") }); };
 const deborde = p => p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
@@ -96,6 +96,8 @@ const deborde = p => p.evaluate(() => document.documentElement.scrollWidth > inn
     ok(!(await deborde(p)), "1 · rien ne déborde à 390 px (" + tag + ")");
     /* 2 · la fenêtre commune */
     const g = await ouvrir(p, "grand");
+    if (!process.env.PLAQUES) { const pk = await p.evaluate(() => { const li = [...document.querySelectorAll(".pjx-ov .pjx-l li")].find(x => /Kévin/.test(x.textContent)), t = li && li.querySelector(".pjx-nm .pl-jx"); return t ? { txt: t.textContent, une: li.querySelector(".pjx-nm").getClientRects().length === 1 && li.querySelector(".pjx-nm").scrollHeight <= li.querySelector(".pjx-nm").clientHeight + 2 } : null; });
+      ok(pk && /Hiver 2026/i.test(pk.txt) && pk.une, "2 · 🎮 la plaque Jeux de Kévin (Hiver 2026, vraie écurie) à côté de son nom, sur une ligne (" + tag + ")", pk); }
     ok(g && /· mars$/i.test(g.titre.trim()) && /Classement en direct/.test(g.sous) && /provisoire/.test(g.sous) && /31 mars, 23 h 59/.test(g.sous) && /^Toi : 2e/.test(g.toi) && g.l.length === 5 && g.l[1].moi && /Théo \(toi\)/.test(g.l[1].nm) && g.l[0].rg === "🥇" && /212 plumes/.test(g.l[0].sc) && g.l[0].pt === "5 pts" && g.l[1].pt === "3 pts" && /pas encore joué/.test(g.l[4].sc) && /Nicolas/.test(g.l[4].nm) && /Rejouer/.test(g.bt) && !g.deb,
       "2 · grand jeu (" + tag + ") : « … · mars », classement en direct provisoire jusqu'au 31 mars, Toi 2e, Kévin 🥇 212 plumes 5 pts, moi surligné 3 pts, Nicolas « pas encore joué », « Rejouer »", g);
     await cap(p, "P2-fenetre-grand-" + tag); await fermer(p);

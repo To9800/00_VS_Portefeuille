@@ -684,7 +684,7 @@ function objetRetire(slot, id) { return slot === "plaque" && PLAQUES_RETIREES.in
 /** proposé dans l'écurie ? (retirés : non ; « Meilleur du mois » : les émaux gagnés + celui du mois en cours à gagner ; ce qu'on porte : toujours) */
 function objetPropose(slot, id, moi) {
   try {
-    if (moi && equipDe(moi)[slot] === id) return true;
+    if (moi && (equipDe(moi)[slot] === id || (slot === "plaque" && equipDe(moi).plaquej === id))) return true;   // 🎮 v23.76 : la plaque Jeux portée aussi (une plaque retirée qu'on quitte peut être remise)
     if (objetRetire(slot, id)) return false;
     if (estGainFaEvt(slot, id)) return debloques(moi || "").has(slot + "." + id);   // ⚡ Failles 2027 : seulement chez qui l'a gagné
     if (estGainRoiFa(slot, id)) return debloques(moi || "").has(slot + "." + id);   // 👑 Roi des Failles 2027 : seulement chez le roi
@@ -2334,11 +2334,11 @@ function imageF1(nom, e) {
 const SLOTS_F1 = () => SLOTS.map(x => x[0]);
 function mesF1Tout() { try { const o = JSON.parse(stock.get("versus.mesF1") || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
 function mesF1(nom) { const l = mesF1Tout()[nom]; return [0, 1, 2, 3].map(i => Array.isArray(l) && l[i] && typeof l[i] === "object" ? l[i] : null); }
-function figerF1(e) { const o = normTenue(e); o.numero = +e.numero || 0; return o; }
+function figerF1(e) { const o = normTenue(e); delete o.plaque; delete o.plaquej; o.numero = +e.numero || 0; return o; }   // 🏁🎮 v23.76 : les F1 gardées ne gardent plus les plaques (deux familles, masquage, dorée automatique : la F1 remise garde les plaques actuelles)
 /** la tenue e avec le réglage f remis (seulement les objets que le pilote a) */
 function avecF1(nom, e, f) {
   const n = Object.assign({}, e, { teintes: Object.assign({}, e.teintes || {}) }), ouv = debloques(nom);
-  SLOTS_F1().forEach(s => { const [b, t] = lireTeinte(s, f[s]); const ok = b && ITEMS[s] && ITEMS[s][b] && ouv.has(s + "." + b);
+  SLOTS_F1().filter(s => s !== "plaque").forEach(s => { const [b, t] = lireTeinte(s, f[s]); const ok = b && ITEMS[s] && ITEMS[s][b] && ouv.has(s + "." + b);
     n[s] = ok ? b : BASE_ECURIE[s]; if (ok && t) n.teintes[s] = t; else delete n.teintes[s]; });
   const num = parseInt(f.numero, 10); if (num >= 1 && num <= 99) n.numero = num;
   if (!Object.keys(n.teintes).length) delete n.teintes;

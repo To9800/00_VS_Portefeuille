@@ -109,6 +109,19 @@ const AVEC_RECRUE = () => { if (window.__recrue) return; window.__recrue = 1; co
     await p.evaluate(() => { ECU_SLOT = "plaque"; stock.set("versus.ecuCat", "plaque"); ECU = null; rendreTrophees(); }); await p.waitForTimeout(900);
     await p.evaluate(() => { const z = document.querySelector('.eta[data-ecu-slot="plaque"]'); if (z) z.scrollIntoView({ block: "center" }); }); await p.waitForTimeout(300);
     await p.evaluate(() => document.querySelectorAll('.tuto, .nv-bulle, .revel').forEach(x => x.remove())); await p.screenshot({ path: DOSSIER + "/6-ecurie-plaque-bourse" + suf + ".png" });
+    // 🏎️ « Mes F1 » gardées : elles ne gardent ni ne remettent les plaques (deux familles, masquage, dorée automatique : la F1 remise garde les plaques actuelles)
+    const mf = await p.evaluate(() => { const e = Object.assign(equipDe("Kévin"), { plaque: "recrue", plaquej: "aucune", plaquejMasquee: true }), fg = figerF1(e);
+      const vieille = Object.assign({}, fg, { plaque: "chercheur", casque: "pois" });   // une F1 gardée avant la v23.76 (plaque des jeux sur « plaque »)
+      const n = avecF1("Kévin", e, vieille), n2 = avecF1("Kévin", Object.assign({}, e, { plaquejMasquee: false, plaquej: "chercheuror", plaquejAuto: "chercheuror" }), vieille);
+      return { fg: "plaque" in fg || "plaquej" in fg, n: [n.plaque, n.plaquej, !!n.plaquejMasquee, n.casque], n2: [n2.plaque, n2.plaquej, n2.plaquejAuto || ""] }; });
+    ok(!mf.fg && mf.n[0] === "recrue" && mf.n[1] === "aucune" && mf.n[2] && mf.n[3] === "pois", "🏎️ F1 gardée avec une plaque des jeux : remise, elle change la voiture mais garde les plaques actuelles (Bourse Recrue, Jeux masquée reste masquée)" + s, mf);
+    ok(mf.n2[0] === "recrue" && mf.n2[1] === "chercheuror" && mf.n2[2] === "chercheuror", "🏎️ F1 remise : la dorée automatique reste automatique (pas de « aucune » qui la changerait)" + s, mf);
+    // 🗝️ une plaque RETIRÉE portée en plaque Jeux reste proposée (on peut la quitter puis la remettre)
+    const rt = await p.evaluate(() => { const av = D.ecurie, d0 = debloques; debloques = n => { const x = new Set(d0(n)); if (n === "Kévin") x.add("plaque.ratatouille"); return x; };
+      D.ecurie = Object.assign({}, av, { "Kévin": { equip: { plaque: "recrue", plaquej: "ratatouille" } } }); MEMO_SAISON = { d: null, m: {} };
+      const r = { pj: equipDe("Kévin").plaquej, prop: objetPropose("plaque", "ratatouille", "Kévin"), autre: (() => { const v = moiPilote; moiPilote = () => "Clément"; try { return objetPropose("plaque", "ratatouille", "Clément"); } finally { moiPilote = v; } })() };
+      D.ecurie = av; debloques = d0; MEMO_SAISON = { d: null, m: {} }; return r; });
+    ok(rt.pj === "ratatouille" && rt.prop && !rt.autre, "plaque retirée (Ratatouille) portée en plaque Jeux : toujours proposée à qui la porte, cachée aux autres" + s, rt);
     // 🎮 la plaque Jeux entière dans les classements des jeux (Théo, 20 h 45)
     const lj = await p.evaluate(() => ({ k: plaqueJeuxLigne("Kévin"), d: plaqueJeuxLigne("Devlin"), b: /pl-jx/.test(plaqueDe("Kévin")) }));
     ok(/class="pl-jx"/.test(lj.k) && /Chercheur de Noël/.test(lj.k) && lj.d === "" && !lj.b, "plaqueJeuxLigne : la plaque Jeux entière en petit (Kévin), rien sans plaque (Devlin)" + s, lj);

@@ -102,7 +102,7 @@ const ROUTE = { "**/js/18-jeux.js*": lit("js/18-jeux.js").replace("const JX_ADMI
       /* 4 · ping-pong */
       const n = await p.evaluate(async () => { const w = () => new Promise(z => setTimeout(z, 120));
         for (let i = 0; i < 8; i++) { document.querySelector('.jx-switch [data-jx="jeux"]').click(); await w(); document.querySelector('.jx-switch [data-jx="bourse"]').click(); await w(); }
-        let k = 0; while (VUE_AFFICHEE === "trophees" && k < 30) { if (NAV.pile.length) navRetour(); else { montrerVue(vueAccueil()); } k++; await w(); } return k; });
+        let k = 0; while (VUE_AFFICHEE === "trophees" && k < 30) { if (!navRetourPodium()) montrerVue(vueAccueil());   /* (05/12) règle de retour du Podium : NAV.prec / versAccueil */ k++; await w(); } return k; });
       ok(n <= 3, "8 allers-retours Bourse ⇄ Jeux : « retour » sort du Podium en 3 fois au plus" + tag, n);
       ok(!err.length, "0 erreur JS (2)" + tag, err); await ctx.close(); }
   }

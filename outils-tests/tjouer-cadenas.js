@@ -50,7 +50,7 @@ async function page(b, o) {
     const rep = x => r.fulfill({ contentType: "application/json", body: JSON.stringify(x) });
     if (c.action === "semaine") return rep({ ok: true, ouvert: j >= 20270101, maintenant: t.getTime(), semaines: [] });
     if (c.action === "tresors") { const ferme = o.prochain !== undefined ? o.prochain : mois >= 202701 && j % 100 < 16;
-      return rep({ ok: true, tresors: [], trouves: [], total: 0, maintenant: t.getTime(), prochain: ferme && mois <= 202712 ? { circuit: "x", saison: Math.floor(mois / 100), mois: mois % 100, ouvre: mois * 100 + 16 } : null }); }
+      return rep({ ok: true, tresors: o.trouve ? [{ circuit: o.trouve, saison: Math.floor(mois / 100), mois: mois % 100 }] : [], trouves: o.trouve ? [o.trouve] : [], total: 0, maintenant: t.getTime(), prochain: ferme && mois <= 202712 ? { circuit: "x", saison: Math.floor(mois / 100), mois: mois % 100, ouvre: mois * 100 + 16 } : null }); }
     if (c.action === "mj") return rep(j >= 20270101 && j < 20280101 && mois % 100 !== 10 ? mj(j) : { ok: true, ouvert: false });
     rep(c.action === "tickets" ? { ok: true, ouvert: false } : c.action === "avent" || c.action === "aventCase" ? { ok: true, ouvert: false, repart: 1 } : c.action === "jeux" ? { ok: false } : Object.assign(donnees(o.session), { genere: genereDe(t) })); });
   await p.addInitScript(f => { if (sessionStorage.getItem("t.init")) return; sessionStorage.setItem("t.init", "1");
@@ -112,6 +112,11 @@ const capture = async (p, nom) => { await p.evaluate(() => { const t = document.
   { const { ctx, p, err } = await page(b, { quand: "2026-12-20", session: CLEMENT }); const e = await jouer(p);
     ok(e.fouille && /La fouille de décembre/.test(e.fouille.t) && /🗝️ Fouiller/.test(e.fouille.t) && !e.fouille.cad && !/janvier/.test(e.fouille.t) && !e.petit, "20/12/2026 : la fouille de décembre ouverte, aucun cadenas, rien de 2027", sansHtml(e));
     ok(!err.length, "0 erreur JS (décembre)", err); await ctx.close(); }
+  /* 1 ter bis · 15/12/2026 (Théo) : trésor trouvé → la carte de la fouille disparaît de 🎮 Jouer */
+  { const { ctx, p, err } = await page(b, { quand: "2026-12-20", session: CLEMENT, trouve: "abudhabi" }); const e = await jouer(p);
+    const t = await p.evaluate(() => typeof TRESORS !== "undefined" && TRESORS ? { l: (TRESORS.l || []).length, tr: TRESORS.trouves } : null);
+    ok(!e.fouille && t && t.l === 1, "20/12/2026, trésor de décembre trouvé : plus de carte de la fouille dans 🎮 Jouer", { f: e.fouille, t });
+    ok(!err.length, "0 erreur JS (trésor trouvé)", err); await ctx.close(); }
   { const { ctx, p, err } = await page(b, { quand: "2028-01-05", session: CLEMENT, prochain: false }); const e = await jouer(p);
     ok(!e.fouille, "5/01/2028 : pas de fouille prévue, pas de carte", e.fouille); ok(!err.length, "0 erreur JS (2028)", err); await ctx.close(); }
   /* 1 quater · captures joueur : le 5, le 10, le 16 (clair, sombre) */
@@ -126,6 +131,7 @@ const capture = async (p, nom) => { await p.evaluate(() => { const t = document.
     const e = await jouer(p), tag = sombre ? " (sombre)" : " (clair)";
     ok(e.ap && /Le grand jeu de janvier/.test(e.ap.t) && /Le petit jeu de janvier/.test(e.ap.t) && /La fouille de janvier/.test(e.ap.t) && !e.ap.cad && e.ap.b.filter(x => /Aperçu|Jouer|Bac à sable/.test(x)).length === 3,
       "Tout afficher : 🎮 grand jeu, 🎲 petit jeu et 🗝️ fouille de janvier 2027, chacun avec son aperçu, AUCUN cadenas" + tag, e.ap);
+    ok(e.ap && /Le concours photo de janvier/.test(e.ap.t) && e.ap.b.some(x => /Voir/.test(x)), "Tout afficher : 📸 le concours photo de janvier est dans la liste, avec « ▶ Voir » (15/12, il manquait)" + tag, e.ap && e.ap.t);
     await p.evaluate(() => document.querySelector('[data-jxap-mois="202709"]').click()); await p.waitForTimeout(300);
     const s = await jouer(p);
     ok(s.ap && /Le grand jeu de septembre/.test(s.ap.t) && /Le petit jeu de septembre/.test(s.ap.t) && /La fouille de septembre/.test(s.ap.t) && !s.ap.cad, "Tout afficher, septembre : grand jeu, petit jeu (les courants) et fouille" + tag, s.ap);

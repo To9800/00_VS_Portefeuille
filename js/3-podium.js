@@ -3184,7 +3184,7 @@ function ouvrirTitres(t, o) {
   if (!t.bouge) {   // 🤫 rien n'a bougé : une petite bannière, pas de fenêtre
     const tenus = t.l.filter(x => x.apres), noms = [...new Set(tenus.map(x => x.apres.nom))];
     const garde = noms.length === 1 ? (noms[0] === moi ? "Tu gardes " + (tenus.length > 1 ? "tes " + tenus.length + " titres" : "ton titre") : esc(noms[0]) + " garde " + (tenus.length > 1 ? "ses " + tenus.length + " titres" : "son titre"))
-      : esc(listeNoms(noms.map(n => n === moi ? "toi" : n))) + (noms.includes(moi) ? " gardez votre titre" : " gardent leur titre");
+      : esc(listeNoms(noms.includes(moi) ? noms.filter(n => n !== moi).concat("toi") : noms)) + (noms.includes(moi) ? " gardez vos titres" : " gardent leur titre");   // arbitre 15/12 : « Kévin et toi gardez vos titres » (toi en dernier)
     const bd = document.createElement("div"); bd.className = "titres-bd"; bd.setAttribute("role", "status"); bd.setAttribute("aria-label", "Titres : personne n'a perdu son titre");
     bd.innerHTML = (o.apercu ? '<small class="tb-ap">👁️ Aperçu admin · rien n\'est noté</small>' : "") + '<span class="tb-ico" aria-hidden="true">' + tenus.map(x => T(x.id).ico).join("") + "</span>" +
       '<span class="tb-t"><b>Personne n\'a perdu son titre ce mois-ci</b><small>' + garde + "</small></span>" + '<button class="tb-x" type="button" aria-label="Fermer">✕</button>';
@@ -3205,7 +3205,7 @@ function ouvrirTitres(t, o) {
   ov.innerHTML = '<div class="rv-c">' + ap + '<span class="tuto-k">⚔️ Les titres · après ' + esc(moisLong(t.k)) + "</span>" +
     '<div class="ea-l"><b>' + (premiers ? "Les premiers titres !" : "Les titres ont bougé !") + "</b></div>" +
     '<ul class="tt-l">' + ordre.map(ligne).join("") + "</ul>" +
-    '<p class="lt-txt">Tenu au 31 décembre = gardé pour toujours.</p>' +
+    (t.y === TITRES_AN ? '<p class="lt-txt">Tenu au 31 décembre = gardé pour toujours.</p>' : "") +   // arbitre 15/12 : les plaques gardées n'existent que pour la saison 2027
     '<div class="btn-row"><button class="btn acc" type="button" data-tit="ok">' + (pris ? "Génial !" : perdus ? "Je le reprendrai !" : "Bravo !") + "</button></div></div>";
   (typeof hoteFenetre === "function" ? hoteFenetre() : document.body).appendChild(ov);
   const t0 = Date.now(), fermer = () => ov.remove();

@@ -134,6 +134,7 @@ const capture = async (p, nom) => { await p.evaluate(() => { const t = document.
     ok(e.ap && /Le grand jeu de janvier/.test(e.ap.t) && /Le petit jeu de janvier/.test(e.ap.t) && /La fouille de janvier/.test(e.ap.t) && !e.ap.cad && e.ap.b.filter(x => /Aperçu|Jouer|Bac à sable/.test(x)).length === 3,
       "Tout afficher : 🎮 grand jeu, 🎲 petit jeu et 🗝️ fouille de janvier 2027, chacun avec son aperçu, AUCUN cadenas" + tag, e.ap);
     ok(e.ap && /Le concours photo de janvier/.test(e.ap.t) && e.ap.b.some(x => /Voir/.test(x)), "Tout afficher : 📸 le concours photo de janvier est dans la liste, avec « ▶ Voir » (15/12, il manquait)" + tag, e.ap && e.ap.t);
+    { const o = await p.evaluate(() => { const t = (document.querySelector(".jxf-ap") || {}).innerText || ""; return [t.indexOf("Le petit jeu"), t.indexOf("Le concours photo"), t.indexOf("La fouille")]; }); ok(o[0] >= 0 && o[0] < o[1] && o[1] < o[2], "aperçu 2027 : dans l'ordre des dates (petit jeu le 8, photo le 8, fouille le 16)", o); }
     await p.evaluate(() => document.querySelector('[data-jxap-mois="202709"]').click()); await p.waitForTimeout(300);
     const s = await jouer(p);
     ok(s.ap && /Le grand jeu de septembre/.test(s.ap.t) && /Le petit jeu de septembre/.test(s.ap.t) && /La fouille de septembre/.test(s.ap.t) && !s.ap.cad, "Tout afficher, septembre : grand jeu, petit jeu (les courants) et fouille" + tag, s.ap);

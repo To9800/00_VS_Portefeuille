@@ -210,8 +210,8 @@ function jxHtmlApercu() {
     (sans ? li("🌀", "🌀 Pas de grand jeu " + jxDuMois(m) + " : " + esc(sans), "du 1er au 24, à part du classement 🎮 · aperçu : 🛠️ Admin › Aperçus › 🌀", "")
       : li(G ? G[0] : "🎮", "🎮 Le grand jeu " + jxDuMois(m) + (G && G[3] ? " · " + esc(G[2]) : ""), du(1), apMJ ? bt('data-jxap-mj="' + m + '"', "▶ Aperçu") : "")) +
     (B ? li(B.ico, "🎲 Le petit jeu " + jxDuMois(m) + " · " + esc(B.nom), du(8), bt('data-jxap-sem="' + m + '-1"', "▶ Jouer")) : li("🎲", "🎲 Pas de petit jeu " + jxDuMois(m), "aucun n'est encore prévu ce mois-là", "")) +
+    (typeof photoApercu2027 === "function" && m % 100 !== 12 ? li("📸", "📸 Le concours photo " + jxDuMois(m), du(8) + " · photo jusqu'au 15, vote dès le 16 · exemple inventé", bt('data-ph-apercu27="' + m + '"', "▶ Voir")) : "") +   // 15/12/2026 (Théo) : il manquait ici
     (F ? li("🗝️", "🗝️ La fouille " + jxDuMois(m), du(F.debut % 100), bt("data-jxap-tres", "🗝️ Bac à sable")) : "") +
-    (typeof photoApercu2027 === "function" ? li("📸", "📸 Le concours photo " + jxDuMois(m), du(8) + " · photo jusqu'au 15, vote dès le 16 · exemple inventé", bt('data-ph-apercu27="' + m + '"', "▶ Voir")) : "") +   // 15/12/2026 (Théo) : il manquait ici
     li("🔎", "🔎 L'enquête " + jxDuMois(m), du(16) + " · exemple : 2 questions inventées", bt("data-jxap-enq", "▶ Exemple")) +
     (typeof ori27Def === "function" && ori27Def(m) ? li("🧭", "🧭 La course d'orientation " + jxDuMois(m), du(22) + " · aperçu : balises d'exemple, vue joueur au 22", bt('data-jxap-ori="' + m + '"', "▶ Voir")) : "") + "</ul></section>";   // 🧭 10/12/2026
 

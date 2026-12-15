@@ -16,13 +16,14 @@ const sansAccent = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLow
 // une position = x puis z sur la même ligne, à quelques caractères l'un de l'autre (avec ou sans la hauteur entre les deux) : « x, z », « [x, y, z] », « x - …, … - z »
 const forme = n => { const r = String(Math.round(+n)); return r === n ? r : "(?:" + r + "|" + n.replace(".", "\\.") + ")"; };
 const paire = c => new RegExp("(^|[^\\d.])" + forme(c.x) + "(\\.\\d+)?[^\\d\\n]{1,16}(-?\\d*\\.?\\d+[^\\d\\n]{1,8})?" + forme(c.z) + "(\\.\\d+)?(?!\\d)");
-const MOT = /tresor|cachette|planque/;   // (« cache » seul : trop courant, mémoire de l'appli)
+const MOT = /tresor|cachette|planque/;
+const NOMS_PUBLICS = ["anneau"];   // aussi le nom d'un univers public (« Terre de l'Anneau », avril 2027) : le citer ne dit rien d'une cachette (la position reste vérifiée)   // (« cache » seul : trop courant, mémoire de l'appli)
 const fichiers = cp.execSync("git ls-files", { cwd: racine }).toString().split("\n").filter(f => /^(piste\.js|index\.html|sw\.js|version\.js|moi\.js|moteur\.js|js\/|css\/|docs\/|outils-tests\/)/.test(f) && /\.(js|css|html|md|json|txt)$/.test(f));
 const fuites = [];
 fichiers.forEach(f => { const L = fs.readFileSync(path.join(racine, f), "utf8").split("\n");
   L.forEach((l, i) => { const s = sansAccent(l).replace(/tresor_svg\.\w+/g, "");   // TRESOR_SVG.gemme : le dessin par défaut de l'appli, pas une cachette
     const pos = C.some(c => paire(c).test(l));
-    const mot = MOT.test(s) && C.some(c => c.ty.length > 3 && new RegExp("\\b" + sansAccent(c.ty) + "\\b").test(s));   // les mots de 3 lettres (« vif », « cle ») sont trop courants
+    const mot = MOT.test(s) && C.some(c => c.ty.length > 3 && !NOMS_PUBLICS.includes(sansAccent(c.ty)) && new RegExp("\\b" + sansAccent(c.ty) + "\\b").test(s));   // les mots de 3 lettres (« vif », « cle ») sont trop courants
     if (pos || mot) fuites.push(f + ":" + (i + 1)); }); });
 console.log(fichiers.length + " fichiers publics parcourus, " + C.length + " cachettes vérifiées");
 if (fuites.length) { console.log("NON : " + fuites.length + " ligne(s) suspecte(s) :\n" + fuites.join("\n")); process.exit(1); }

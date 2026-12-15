@@ -815,12 +815,13 @@ function jxChargerHisto(force, pre) {   // pre : ⚡ 15/12 préchargement silenc
     let enLigne = false; try { enLigne = SOURCE === "api" && !simulation(); } catch (e) { }
     if (!enLigne) { if (pre) return; if (!JX_HISTO.h && JX_HISTO.etat !== "vieux") { JX_HISTO.etat = "vieux"; jxMajStats(); } return; }   // hors ligne : simple affichage, sans bloquer la prochaine demande
     JX_HISTO.en = true; JX_HISTO.t = Date.now(); if (!JX_HISTO.h) JX_HISTO.etat = "attente";
+    const rate = () => { if (pre) { JX_HISTO.t = 0; if (!JX_HISTO.h) JX_HISTO.etat = ""; return; } JX_HISTO.rate++; if (!JX_HISTO.h) JX_HISTO.etat = "echec"; };   // préchargement raté : ne compte pas (les Stats redemandent dès leur ouverture)
     posterAdmin({ action: "avent", op: "historique" }).then(rep => {
       if (rep && rep.ok && rep.historique && typeof rep.historique === "object") {
         JX_HISTO.h = { courant: jxMoisPropre(rep.historique.courant), archives: (Array.isArray(rep.historique.archives) ? rep.historique.archives : []).map(jxMoisPropre).filter(Boolean) }; JX_HISTO.etat = "ok"; JX_HISTO.rate = 0; }
       else if (rep && rep.ok) { JX_HISTO.etat = "vieux"; JX_HISTO.vieuxSrv = true; }   // ancien serveur : il répond l'état de l'Avent, sans historique
-      else { JX_HISTO.rate++; if (!JX_HISTO.h) JX_HISTO.etat = "echec"; }
-    }).catch(() => { JX_HISTO.rate++; if (!JX_HISTO.h) JX_HISTO.etat = "echec"; }).then(() => { JX_HISTO.en = false; jxMajStats(); });
+      else rate();
+    }).catch(rate).then(() => { JX_HISTO.en = false; jxMajStats(); });
   } catch (e) { JX_HISTO.en = false; }
 }
 /** combien de jours ont au moins un score, pour un jeu */

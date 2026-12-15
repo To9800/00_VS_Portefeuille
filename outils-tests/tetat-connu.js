@@ -112,7 +112,7 @@ async function ouvrir(ctx, port, S, o) {
   await p.route("https://script.google.com/**", async r => {
     let c = {}; try { c = JSON.parse(r.request().postData() || "{}"); } catch (e) { }
     const e = { a: (c.action || "?") + (c.op ? ":" + c.op : ""), t: Date.now() }; req.push(e);
-    if (o.panne) return r.abort();   // réseau coupé
+    if (o.panne || (o.panneHisto && e.a === "avent:historique")) return r.abort();   // réseau coupé (panneHisto : l'historique des jeux seul)
     let rep;
     try { const c2 = Object.assign({}, c); delete c2.cle; rep = c.action === "jeux" ? S.jeux() : S.post(CLES[c.cle] ? c.cle : "k", c2); } catch (x) { rep = { ok: false, message: String(x && x.message) }; }
     if (o.delai) await new Promise(x => setTimeout(x, o.delai));
@@ -337,7 +337,15 @@ async function mesurer(ctx, port, S, E, J) {
     await V.p.close();
     const W = await ouvrir(ctx, PORT, S, { quand: "2026-12-15 16:10", jusqua: J.jusqua, delai: 400, cpu: 1 }); await W.p.waitForTimeout(5000);
     ok(!W.req.some(x => x.a === "avent:historique"), "📊 rouverte 10 min après : copie fraîche, rien n'est redemandé", W.req.map(x => x.a));
-    ok(!V.err.length && !W.err.length, "📊 préchargement : 0 erreur JS", V.err.concat(W.err).slice(0, 3)); await W.p.close(); await ctx.close();
+    await W.p.close(); await ctx.close();
+    // relecture 15/12 : un préchargement RATÉ ne compte pas comme un échec : l'ouverture des Stats juste après redemande aussitôt
+    const ctx2 = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", timezoneId: "Europe/Paris" }); await stocker(ctx2, J);
+    const o2 = { quand: J.quand, jusqua: J.jusqua, delai: 400, cpu: 1, panneHisto: true }, X = await ouvrir(ctx2, PORT, S, o2); await X.p.waitForTimeout(10000);
+    const avantS = X.req.filter(x => x.a === "avent:historique").length; o2.panneHisto = false;
+    await enlever(X.p); const tS = Date.now(); await X.p.evaluate(a => new Function(a)(), PODIUM("jeux", 'stock.set("versus.jxOnglet", "stats")')); await X.p.waitForTimeout(1500);
+    const apresS = X.req.filter(x => x.a === "avent:historique" && x.t >= tS);
+    ok(avantS >= 1 && apresS.length >= 1 && apresS[0].t - tS < 1000, "📊 préchargement raté (historique en panne), puis ouverture des Stats : une demande part aussitôt", { avantS, apres: apresS.map(x => x.t - tS) });
+    ok(!V.err.length && !W.err.length && !X.err.length, "📊 préchargement : 0 erreur JS", V.err.concat(W.err, X.err).slice(0, 3)); await X.p.close(); await ctx2.close();
   }
   console.log("\n| Écran | " + versions.map(v => v[0]).join(" | ") + " |\n|---|" + versions.map(() => "---").join("|") + "|");
   Object.keys(TAB).forEach(n => console.log("| " + n + " | " + versions.map(v => sec(TAB[n][v[0]])).join(" | ") + " |"));

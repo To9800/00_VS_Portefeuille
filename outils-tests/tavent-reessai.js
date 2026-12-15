@@ -73,6 +73,11 @@ const deborde = () => [...document.querySelectorAll(".av-case *")].filter(e => {
     const a1 = await p.evaluate(() => document.querySelector(".av-case .avj-pause").textContent), _ = await p.waitForTimeout(1100), a2 = await p.evaluate(() => document.querySelector(".av-case .avj-pause").textContent);
     ok(a1 !== a2 && /nouvel essai dans|Nouvel essai/.test(a2), "1 · le compte à rebours bouge tout seul (rien de figé)", [a1, a2]);
     ok(!(await p.evaluate(deborde)).length, "1 · rien ne déborde à 390 px", await p.evaluate(deborde));
+    // relecture 15/12 : un appui long sur « Réessayer » à cheval sur un changement de seconde n'est jamais perdu (le bouton n'est plus recréé)
+    { await attendre(p, r => /nouvel essai dans 3 s/.test(r.msg), 12000); const n0 = S.lectures, bx = await p.locator(".av-case .avj-reessai").boundingBox();
+      await p.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await p.mouse.down(); await p.waitForTimeout(1100); await p.mouse.up(); await p.waitForTimeout(500);
+      const r = await lire(p);
+      ok(S.lectures > n0 && /Connexion au serveur/.test(r.msg), "1 · appui de 1,1 s sur « Réessayer » pendant le compte à rebours : un nouvel essai part", { msg: r.msg, avant: n0, apres: S.lectures }); }
     for (let i = 0; i < 3; i++) { await p.click(".av-case [data-avj='go']"); await p.waitForTimeout(120); }
     const r3 = await lire(p);
     ok(!r3.cache && !r3.enJeu && S.debut === 0, "1 · « Jouer » touché 3 fois pendant l'attente : aucune partie ne part, aucun jeton demandé", { r3, debut: S.debut });
@@ -95,6 +100,15 @@ const deborde = () => [...document.querySelectorAll(".av-case *")].filter(e => {
     const r3 = await attendre(p, r => r.enJeu, 6000); await p.waitForTimeout(3500);
     ok(r3.enJeu && S.debut === 1, "2 · la réponse arrive enfin : la partie part toute seule, une fois", { r3, debut: S.debut });
     ok(!err.length, "2 · 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
+  // 2 bis · le serveur répond plus de 20 s après le toucher de « Jouer » : pas de départ tout seul, « ✅ … touche Jouer », puis le joueur lance
+  { const { ctx, p, err, S } = await page(b, false);
+    S.etat = "muet"; await caseBonshommes(p); await p.click(".av-case [data-avj='go']");
+    await p.waitForTimeout(21500); S.etat = "ok"; S.muets.splice(0).forEach(f => f());
+    const r1 = await attendre(p, r => /a répondu/.test(r.msg), 4000); await p.waitForTimeout(1500); const r2 = await lire(p);
+    ok(/✅ Le serveur a répondu : touche « Jouer »/.test(r1.msg) && !r2.enJeu && S.debut === 0, "2 bis · réponse après 20 s : la partie ne part pas toute seule, « ✅ Le serveur a répondu : touche Jouer »", { r1, r2, debut: S.debut });
+    await p.click(".av-case [data-avj='go']"); const r3 = await attendre(p, r => r.enJeu, 6000); await p.waitForTimeout(3500);
+    ok(r3.enJeu && S.debut === 1, "2 bis · le joueur touche « Jouer » : la partie part, une fois", { r3, debut: S.debut });
+    ok(!err.length, "2 bis · 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
   // 3 · serveur absent pour de bon : 4 essais, puis « ne répond pas » ; plus de départ tout seul ; « Réessayer » quand il revient
   { const { ctx, p, err, S } = await page(b, true);
     await caseBonshommes(p); await p.click(".av-case [data-avj='go']");

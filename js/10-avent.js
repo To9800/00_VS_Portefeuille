@@ -1112,18 +1112,24 @@ function jeuAvent(zone, id) {
      et la partie part TOUTE SEULE dès que le serveur répond (par le même chemin que le bouton : jeton, jamais deux départs). Après le 4e essai
      raté, plus de départ automatique : « Réessayer » relance une série. Rien n'est perdu (records et parties en attente restent sur l'appareil). */
   let att = null;   // l'attente en cours : { n: essais faits, en: essai en cours, minu: compte à rebours, auto: départ tout seul permis }
-  const AV_ATT_ESSAI = [8, 10, 12, 15], AV_ATT_PAUSE = [3, 6, 12];
-  function direPause(b, t, reessai) {
-    let m = voile.querySelector(".avj-pause"); if (!m) { m = document.createElement("p"); m.className = "avj-pause"; m.setAttribute("aria-live", "polite"); (b && b.isConnected ? b : voile.lastElementChild).before(m); }
-    m.textContent = t;
-    if (reessai) { const r = document.createElement("button"); r.type = "button"; r.className = "btn ghost avj-reessai"; r.textContent = "🔁 Réessayer"; r.addEventListener("click", ev => { ev.stopPropagation(); attendreServeur(true); }); m.appendChild(r); }
+  const AV_ATT_ESSAI = [8, 10, 12, 15], AV_ATT_PAUSE = [3, 6, 12], AV_ATT_AUTO = 20000;
+  /** le message d'attente : construit UNE fois (texte, compte à rebours à part, bouton « Réessayer ») ; ensuite seuls les textes changent
+      (relecture 15/12 : un bouton recréé chaque seconde perdait l'appui à cheval sur deux secondes, et le lecteur d'écran relisait tout) */
+  function direPause(b, t, reessai, compte) {
+    let m = voile.querySelector(".avj-pause"); if (!m) { m = document.createElement("p"); m.className = "avj-pause"; (b && b.isConnected ? b : voile.lastElementChild).before(m); }
+    let tx = m.querySelector(".avj-pause-t"), cp = m.querySelector(".avj-pause-n"), r = m.querySelector(".avj-reessai");
+    if (!tx) { m.textContent = ""; tx = document.createElement("span"); tx.className = "avj-pause-t"; tx.setAttribute("aria-live", "polite"); cp = document.createElement("span"); cp.className = "avj-pause-n"; m.append(tx, cp); }
+    if (tx.textContent !== t) tx.textContent = t;
+    const c = compte ? " " + compte : ""; if (cp.textContent !== c) cp.textContent = c;
+    if (reessai && !r) { r = document.createElement("button"); r.type = "button"; r.className = "btn ghost avj-reessai"; r.textContent = "🔁 Réessayer"; r.addEventListener("click", ev => { ev.stopPropagation(); attendreServeur(true); }); m.appendChild(r); }
+    else if (!reessai && r) r.remove();
   }
   function finAttente() { if (att) { clearInterval(att.minu); att = null; } }
   function attendreServeur(main) {
     if (!vivant) return;
     if (att && (att.en || !main)) { if (att.en) direPause(goBtn(), "⏳ Toujours en attente du serveur…", true); return; }   // un essai est déjà en route : jamais une 2e question
     if (att) clearInterval(att.minu); else att = { n: 0 };
-    if (main) att.n = 0; att.auto = true; essayer();
+    if (main) { att.n = 0; att.t0 = Date.now(); } att.auto = true; essayer();   // t0 : le toucher (départ tout seul seulement dans les 20 s qui suivent)
   }
   function goBtn() { return voile.querySelector('[data-avj="go"]'); }
   function essayer() {
@@ -1133,7 +1139,7 @@ function jeuAvent(zone, id) {
       if (att !== A) return; A.en = false; if (verifier(A)) return;
       const d = AV_ATT_PAUSE[A.n - 1];
       if (d === undefined) { A.auto = false; direPause(goBtn(), "📶 Le serveur ne répond pas pour l'instant. Touche « Réessayer » dans un moment : rien n'est perdu.", true); return; }
-      let r = d; const dire = () => direPause(goBtn(), "🐢 Le serveur met du temps… nouvel essai dans " + r + " s", true); dire();
+      let r = d; const dire = () => direPause(goBtn(), "🐢 Le serveur met du temps…", true, "nouvel essai dans " + r + " s"); dire();
       A.minu = setInterval(() => { if (att !== A) return clearInterval(A.minu); if (verifier(A)) return; if (--r <= 0) essayer(); else dire(); }, 1000);
     });
   }
@@ -1141,7 +1147,7 @@ function jeuAvent(zone, id) {
   function verifier(A) {
     if (!vivant || !voile.isConnected || voile.hidden || (G && G.enJeu)) { finAttente(); return true; }
     const pz = pauseAvent(); if (pz && !AVENT_SRV && aventEnLigne()) return false;   // toujours rien du serveur
-    const auto = A.auto; finAttente();
+    const auto = A.auto && Date.now() - (A.t0 || 0) <= AV_ATT_AUTO; finAttente();   // relecture 15/12 : au-delà de 20 s après le toucher, le joueur relance lui-même
     if (pz) { direPause(goBtn(), pz); return true; }   // il a répondu : jeux en pause (remise à zéro)
     const b = goBtn();
     if (auto && b && !document.hidden) jouer(b); else direPause(b, "✅ Le serveur a répondu : touche « Jouer » !");

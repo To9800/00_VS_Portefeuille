@@ -128,7 +128,7 @@ function echEvenements() {
   // 🎮 chaque mois de 2027 : le calendrier des jeux (PREPA, fabriqué depuis le code des jeux) ; sans lui, SEM_JEUX et le 1er / 16 du mois
   const T = { grand: ["🎮", "Grand jeu", "gj2027"], petit: ["🎲", "Petit jeu", "pj2027"], fouille: ["🗝️", "Fouille du trésor", "fouille"], enquete: ["🔎", "Enquête de la carte", "enquete"], orientation: ["🧭", "Course d'orientation", "ori27"] };
   const P = typeof PREPA !== "undefined" && PREPA.jeux ? PREPA.jeux : null;
-  if (P) P.forEach(j => { const t = T[j.type]; if (t) add(j.d, t[0], t[1] + " de " + echMoisDe(j.d), t[2], Object.assign({ manque: j.manque || [], jour: true }, j.type === "fouille" || j.type === "orientation" ? { fin: echDernier(Math.floor(j.d / 100)) } : {})); }); // la fouille (et 🧭 la course d'orientation, 10/12/2026) dure jusqu'au dernier jour du mois
+  if (P) P.forEach(j => { const t = T[j.type]; if (t) add(j.d, t[0], t[1] + " " + deMois(echMoisDe(j.d)), t[2], Object.assign({ manque: j.manque || [], jour: true }, j.type === "fouille" || j.type === "orientation" ? { fin: echDernier(Math.floor(j.d / 100)) } : {})); }); // la fouille (et 🧭 la course d'orientation, 10/12/2026) dure jusqu'au dernier jour du mois
   else for (let k = 202701; k <= 202712; k = echSuivant(k)) {
     if (k < 202712) add(k * 100 + 1, T.grand[0], T.grand[1] + " de " + echMoisDe(k * 100 + 1), "gj2027", { jour: true });
     if (typeof SEM_JEUX !== "undefined" && SEM_JEUX[k]) add(k * 100 + (typeof SEM_JOURS !== "undefined" ? SEM_JOURS[0] : 8), T.petit[0], T.petit[1] + " de " + echMoisDe(k * 100 + 1), "pj2027", { jour: true });
@@ -138,7 +138,7 @@ function echEvenements() {
   // 📣 l'annonce du 20 : le 20/12/2026 dans la case du 20 de l'Avent ; puis chaque 20 de janvier à novembre 2027, dans l'appli (Théo, 10/12/2026 ; js/35-annonces.js) ;
   // 🏁 le dernier jour : la fin de la manche (la course se découvre le lendemain)
   // 📸 le concours photo du mois (Théo, 10/12/2026) : le 8, de janvier à novembre 2027 (pas en décembre : l'Avent des Failles) ; jamais le thème ici
-  for (let k = 202701; k <= 202711; k++) add(k * 100 + 8, "📸", "Concours photo de " + echMoisDe(k * 100 + 1) + " (photos du 8 au 15, vote dès le 16)", "photo27", { fin: echDernier(k), jour: true });
+  for (let k = 202701; k <= 202711; k++) add(k * 100 + 8, "📸", "Concours photo " + deMois(echMoisDe(k * 100 + 1)) + " (photos du 8 au 15, vote dès le 16)", "photo27", { fin: echDernier(k), jour: true });
   for (let k = 202612; k <= 202712; k = echSuivant(k)) {
     if (k <= 202711) add(k * 100 + 20, "📣", "Annonce de " + echMoisDe(echSuivant(k) * 100 + 1) + (k === 202612 ? " (case du 20 de l'Avent)" : ""), "annonce20", { jour: true });
     add(echDernier(k), "🏁", k === 202712 ? "Finale de la saison 2027 : dernier jour de la dernière manche" : "Fin de la manche de " + echMoisDe(k * 100 + 1) + " (la course se découvre le lendemain)", "manche", { jour: true });

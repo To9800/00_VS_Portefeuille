@@ -36,14 +36,22 @@ async function photoCharger(force, depuis) {
   try { return await en; } finally { if (PHOTO_EN === en) PHOTO_EN = null; }
 }
 /** l'état reçu du serveur (état, vote, photo envoyée) : il fait foi (une lecture partie avant ne passera pas par-dessus), et il est gardé sur l'appareil */
-function phGarder() { PHOTO_SEQ++; try { if (!simulation()) stock.set("versus.photoEtat", JSON.stringify({ t: PHOTO_T, qui: moiVrai() || "", P: PHOTO })); } catch (e) { } }
+function phGarder() { PHOTO_SEQ++; PHOTO_C = phEmpreinte();
+  try { if (phPermis()) stock.set("versus.photoEtat", JSON.stringify({ t: PHOTO_T, qui: moiVrai() || "", c: PHOTO_C, v: phVersion(), P: PHOTO })); } catch (e) { } }
+/* 🔑 (relecture 15/12, appareil partagé) : la copie du concours (avec MON jeton) est marquée à l'empreinte de la clé de l'appareil et à la version ;
+   mêmes règles que les autres copies (js/etat-connu.js) : jamais en simulation, en aperçu admin ni en « vrai joueur » */
+let PHOTO_C = "";
+function phPermis() { try { return typeof ecPermis === "function" ? ecPermis() : !simulation(); } catch (e) { return false; } }
+function phEmpreinte() { try { return typeof ecEmpreinte === "function" ? ecEmpreinte() : ""; } catch (e) { return ""; } }
+function phVersion() { try { return String(self.VERSUS_VERSION && self.VERSUS_VERSION.app || ""); } catch (e) { return ""; } }
 /* ⚡ 13/12/2026 (Théo : « 5 secondes pour afficher ») : le dernier état connu s'affiche tout de suite (mémoire, sinon l'appareil, moins de 2 jours ;
    jamais une image : des nombres, des dates et MON jeton), puis le serveur met à jour derrière.
    ⚡ 15/12/2026 : seulement le concours d'aujourd'hui (Noël en décembre, celui du mois en 2027) et seulement pour le même joueur. */
 function photoConnu() {
   const bon = P => { if (!P) return false; const mois = Math.floor(phAuj() / 100); return mois >= PH_2027.de ? P.mois === mois : !!P.avent; };
-  if (PHOTO) return bon(PHOTO) ? PHOTO : null;
-  try { const o = JSON.parse(stock.get("versus.photoEtat") || "null"); return o && o.P && Date.now() - o.t < 2 * 864e5 && Date.now() >= o.t && o.qui && o.qui === moiVrai() && bon(o.P) ? o.P : null; } catch (e) { return null; }
+  if (PHOTO) return bon(PHOTO) && PHOTO_C === phEmpreinte() ? PHOTO : null;   // la clé a changé depuis (autre joueur) : rien du précédent
+  try { if (!phPermis()) return null; const o = JSON.parse(stock.get("versus.photoEtat") || "null");
+    return o && o.P && Date.now() - o.t < 2 * 864e5 && Date.now() >= o.t && o.qui && o.qui === moiVrai() && o.c === phEmpreinte() && o.v === phVersion() && bon(o.P) ? o.P : null; } catch (e) { return null; }
 }
 /** aujourd'hui (aaaammjj), comme le reste des jeux */
 function phAuj() { try { return typeof jxJour === "function" ? jxJour() : aujNum(); } catch (e) { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); } }
@@ -84,7 +92,8 @@ function photoMonter(zone) {
   const charger = () => {   // 08/12 (Théo : « chargement infini ») : jamais bloqué sur « Chargement » ; l'essai admin est là tout de suite (il n'a pas besoin du serveur)
     const connu = photoConnu();
     if (connu) photoRendre(zone, connu, true); else zone.innerHTML = '<p class="ph-att">📸 Chargement du concours…</p>' + htmlPhotoEssai();
-    photoCaseConfirmee().then(() => photoCharger(true, phAuj() < 20270101 ? Date.now() : 0)).then(P => {   // Noël : jamais la réponse d'une demande partie avant la case confirmée if (!zone.isConnected) return;
+    photoCaseConfirmee().then(() => photoCharger(true, phAuj() < 20270101 ? Date.now() : 0)).then(P => {   // Noël : jamais la réponse d'une demande partie avant la case confirmée
+      if (!zone.isConnected) return;   // la fenêtre a été fermée avant la réponse : rien à redessiner
       if (connu && P && JSON.stringify(P) === JSON.stringify(connu) && !zone.querySelector(".ph-att")) return;   // ⚡ 15/12 : rien de neuf → pas de 2e dessin (rien ne saute)
       photoRendre(zone, P); }).catch(e => {
       if (zone.isConnected) zone.innerHTML = '<p class="ph-att">📴 Le concours photo n\'a pas pu s\'afficher.</p><p class="ph-quand"><button class="btn ghost" type="button" data-ph-reessayer>🔁 Réessayer</button></p>' + htmlPhotoEssai();

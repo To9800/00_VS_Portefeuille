@@ -112,6 +112,7 @@ async function ouvrir(ctx, port, S, o) {
   await p.route("https://script.google.com/**", async r => {
     let c = {}; try { c = JSON.parse(r.request().postData() || "{}"); } catch (e) { }
     const e = { a: (c.action || "?") + (c.op ? ":" + c.op : ""), t: Date.now() }; req.push(e);
+    if (o.panne) return r.abort();   // réseau coupé
     let rep;
     try { const c2 = Object.assign({}, c); delete c2.cle; rep = c.action === "jeux" ? S.jeux() : S.post(CLES[c.cle] ? c.cle : "k", c2); } catch (x) { rep = { ok: false, message: String(x && x.message) }; }
     if (o.delai) await new Promise(x => setTimeout(x, o.delai));
@@ -238,6 +239,91 @@ async function mesurer(ctx, port, S, E, J) {
       const st = await lireTout(V.p), sim = await V.p.evaluate(() => simulation());
       ok(sim && !Object.keys(st).some(k => k.startsWith("versus.ec.")), "admin en date simulée : aucune copie gardée", { sim, cles: Object.keys(st).filter(k => k.startsWith("versus.ec.")) });
       await V.p.close(); await ctx.close(); }
+  }
+  /* ---------- 🔒 relecture du 15/12 : appareil partagé, vieilles réponses, zone fermée, orientation, modes admin, périodes, stockage ---------- */
+  if (!SEUL || process.env.CONTROLES) {
+    const CP = p => p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith("versus.ec.") || k === "versus.photoEtat").sort());
+    const lect = p => p.evaluate(async () => { for (const c of [{ action: "voteNoel", op: "etat" }, { action: "awards", op: "etat" }, { action: "avent", op: "historique" }, { action: "semaine", op: "etat" }]) await posterAdmin(c).catch(() => null); try { PH_PRE.t = 0; await photoCharger(true); } catch (e) { } });
+    const ctxN = async J => { const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", timezoneId: "Europe/Paris" }); await stocker(ctx, J); return ctx; };
+    // 5. appareil partagé : Kévin « Oublier la clé » → tout part ; puis Nicolas tape SA clé pendant une panne → rien de Kévin (vote, jeton photo)
+    { const J = JOURS.vote, S = serveur(); preparerServeur(S, J); const ctx = await ctxN(J);
+      const V = await ouvrir(ctx, PORT, S, { quand: J.quand, jusqua: J.jusqua, delai: 50, cpu: 1 }); await V.p.waitForTimeout(4000); await lect(V.p); await V.p.waitForTimeout(500);
+      const avant = await CP(V.p), tok = await V.p.evaluate(() => { const P = photoConnu(); return P && P.moi && P.moi.tok || null; });
+      await V.p.evaluate(() => document.querySelector("#oublier-cle").click()); const apres = await CP(V.p); await V.p.close();
+      ok(avant.includes("versus.ec.voteNoel:etat") && avant.includes("versus.photoEtat") && !apres.length, "appareil partagé : « Oublier la clé » efface toutes les copies (vote, photo…)", { avant, apres });
+      const W = await ouvrir(ctx, PORT, S, { quand: "2026-12-26 19:02", jusqua: J.jusqua, panne: true, cpu: 1 }); await W.p.waitForTimeout(1500);
+      await W.p.evaluate(() => { stock.set(CLES.cle, "n"); const e = document.querySelector("#ecran-cle"); if (e) e.hidden = true; charger(true); }); await W.p.waitForTimeout(4000); await W.p.close();
+      const X = await ouvrir(ctx, PORT, S, { quand: "2026-12-26 19:04", jusqua: J.jusqua, panne: true, cpu: 1 }); await X.p.waitForTimeout(2500);
+      const r = await X.p.evaluate(t => ({ moi: typeof D !== "undefined" && D ? moiVrai() : null, vote: !!(VNS.srv && VNS.srv.monVote), aw: !!(AWS.srv && AWS.srv.monVote), tok: (() => { const P = photoConnu(); return P && P.moi && P.moi.tok || null; })(), lu: ["voteNoel:etat", "awards:etat", "semaine:etat"].some(k => !!ecLire(k)) }), tok);
+      ok(!r.vote && !r.aw && !r.tok && !r.lu, "appareil partagé + panne : Nicolas ne reçoit ni le vote ni le jeton photo de Kévin", { tokKevin: tok, r }); await X.p.close(); await ctx.close(); }
+    // 5b. même chose sans « Oublier » : la clé de l'appareil change (autre joueur) → les copies de Kévin ne sont plus lues, et sont effacées
+    { const J = JOURS.vote, S = serveur(); preparerServeur(S, J); const ctx = await ctxN(J);
+      const V = await ouvrir(ctx, PORT, S, { quand: J.quand, jusqua: J.jusqua, delai: 50, cpu: 1 }); await V.p.waitForTimeout(4000); await lect(V.p); const avant = await CP(V.p);
+      await V.p.evaluate(() => localStorage.setItem("versus.cle", "n")); await V.p.close();
+      const X = await ouvrir(ctx, PORT, S, { quand: "2026-12-26 19:04", jusqua: J.jusqua, panne: true, cpu: 1 }); await X.p.waitForTimeout(2500);
+      const r = await X.p.evaluate(() => ({ vote: !!(VNS.srv && VNS.srv.monVote), tok: (() => { const P = photoConnu(); return P && P.moi && P.moi.tok || null; })(), copies: Object.keys(localStorage).filter(k => k.startsWith("versus.ec.") || k === "versus.photoEtat") }));
+      ok(avant.length >= 3 && !r.vote && !r.tok && !r.copies.length, "clé changée sur l'appareil (panne) : copies de l'autre joueur ignorées et effacées", { avant, r }); await X.p.close(); await ctx.close(); }
+    // 6. une vieille partie de la grande question ne passe jamais par-dessus une lecture fraîche (rafraîchissement du classement) ; après mon vote, la copie dit « tu as voté »
+    { const J = JOURS.vote, S = serveur(); preparerServeur(S, J); const ctx = await ctxN(J);
+      const V = await ouvrir(ctx, PORT, S, { quand: J.quand, jusqua: J.jusqua, delai: 50, cpu: 1 }); await V.p.waitForTimeout(4500);
+      const r = await V.p.evaluate(async () => { const avait = !!DEM_PARTS; if (DEM_PARTS) DEM_PARTS.voteNoel = Object.assign({}, DEM_PARTS.voteNoel || {}, { ok: true, visible: true, VIEUX: 1 });
+        await posterAdmin({ action: "voteNoel", op: "etat" }); distribuerDemarrage(); await charger(true).catch(() => { }); await new Promise(x => setTimeout(x, 2500));
+        const a = localStorage.getItem("versus.ec.voteNoel:etat") || "";
+        ecApresEnvoi({ action: "voteNoel", op: "voter" }, { ok: true, voteNoel: { visible: true, ouvert: true, monVote: { d: [["a", "b", "a"]], r: [] } } });
+        ecGarder("voteNoel:etat", { ok: true, visible: true, ouvert: true, monVote: null }, Date.now() - 5000);   // une lecture partie AVANT mon vote, qui répond après
+        const o = JSON.parse(localStorage.getItem("versus.ec.voteNoel:etat") || "null");
+        return { avait, vieux: /VIEUX/.test(a), garde: !!a, voteGarde: !!(o && o.r.monVote) }; });
+      ok(r.garde && !r.vieux, "rafraîchissement du classement : la vieille partie de l'ouverture ne remplace pas la copie fraîche", r);
+      ok(r.voteGarde, "après mon vote : la copie garde « tu as voté » (une réponse demandée avant le vote est ignorée)", r); await V.p.close();
+      const W = await ouvrir(ctx, PORT, S, { quand: "2026-12-26 19:05", jusqua: J.jusqua, delai: DELAI, cpu: 1 }); await W.p.waitForTimeout(1500);
+      const rv = await W.p.evaluate(() => ({ seme: !!(VNS.srv && VNS.srv.monVote), lu: !!(ecLire("voteNoel:etat") || {}).monVote, permis: ecPermis(), semes: Object.keys(EC_SEMES), copie: (localStorage.getItem("versus.ec.voteNoel:etat") || "").slice(0, 160) }));
+      ok(rv.seme, "réouverture (serveur lent) : « tu as voté » tout de suite", rv); await W.p.close(); await ctx.close(); }
+    // 7. fenêtre du concours fermée avant la réponse : la zone détachée n'est plus redessinée
+    { const J = JOURS.dec, S = serveur(); preparerServeur(S, J); const ctx = await ctxN(J);
+      const V = await ouvrir(ctx, PORT, S, { quand: J.quand, jusqua: J.jusqua, delai: 800, cpu: 1 }); await V.p.waitForTimeout(5000);
+      const r = await V.p.evaluate(async () => { PHOTO = null; localStorage.removeItem("versus.photoEtat"); const z = document.createElement("div"); photoMonter(z); const h0 = z.innerHTML; await new Promise(x => setTimeout(x, 3500)); return { h0: h0.length, h1: z.innerHTML.length, rendu: !!z.querySelector(".ph-t, .ph-banniere, .ph-quand") }; });
+      ok(r.h0 === r.h1 && !r.rendu, "zone photo fermée avant la réponse : rien n'est redessiné dedans", r); await V.p.close(); await ctx.close(); }
+    // 8. la course d'orientation est gardée ; 9. copies IGNORÉES (pas seulement non gardées) en admin, en date simulée, en vue joueur
+    { const J = JOURS.jan, S = serveur(); preparerServeur(S, J); const ctx = await ctxN(J);
+      const V = await ouvrir(ctx, PORT, S, { quand: J.quand, jusqua: J.jusqua, delai: 50, cpu: 1 }); await V.p.waitForTimeout(4000);
+      const o = await V.p.evaluate(async () => { const r = await posterAdmin({ action: "orientation", op: "etat" }); return { ok: r && r.ok, copie: !!localStorage.getItem("versus.ec.orientation:etat") }; });
+      ok(o.ok && o.copie, "la course d'orientation (orientation:etat) est gardée", o); await V.p.close(); await ctx.close(); }
+    { const J = JOURS.jan, S = serveur(); preparerServeur(S, J); const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", timezoneId: "Europe/Paris" });
+      await ctx.addInitScript(() => { if (localStorage.getItem("versus.cle")) return; localStorage.setItem("versus.cle", "t"); localStorage.setItem("versus.tuto1", "1"); window.VER_SON_OFF = true; });
+      const V = await ouvrir(ctx, PORT, S, { quand: J.quand, jusqua: J.jusqua, delai: 50, cpu: 1, session: { role: "admin" } }); await V.p.waitForTimeout(4000);
+      await V.p.evaluate(() => { sessionStorage.removeItem("versus.adminOn"); try { if (typeof apercuPose === "function" && apercuPose() && typeof basculerAdmin === "function") basculerAdmin(false); } catch (e) { } });
+      const n0 = await V.p.evaluate(async () => { const t = Date.now(); ["voteNoel:etat", "awards:etat", "semaine:etat", "enquete:etat"].forEach(k => ecGarder(k, { ok: true, visible: true, semaines: [], enquetes: [], monVote: { d: [] } })); PHOTO = { mois: 202701, moi: { tok: "TOK-T" } }; PHOTO_T = t; phGarder(); return Object.keys(localStorage).filter(k => k.startsWith("versus.ec.") || k === "versus.photoEtat").length; });
+      await V.p.close();
+      for (const [nom, init] of [["mode admin allumé", () => sessionStorage.setItem("versus.adminOn", "1")], ["date simulée", () => { sessionStorage.setItem("versus.adminOn", "1"); localStorage.setItem("versus.dateSim", "2027-01-10"); }], ["vue joueur", () => { sessionStorage.setItem("versus.adminOn", "1"); localStorage.setItem("versus.vueJoueur", "1"); }]]) {
+        const W = await ouvrir(ctx, PORT, S, { quand: J.quand, jusqua: J.jusqua, delai: 50, cpu: 1, session: { role: "admin" } });
+        await W.p.evaluate(init); await W.p.reload(); await W.p.waitForTimeout(3000);
+        const r = await W.p.evaluate(() => ({ permis: ecPermis(), lu: ["voteNoel:etat", "awards:etat", "semaine:etat", "enquete:etat"].filter(k => !!ecLire(k)), photo: (() => { try { const P = photoConnu(); return P && P.moi && P.moi.tok || null; } catch (e) { return "?"; } })() }));
+        ok(n0 >= 4 && !r.permis && !r.lu.length && r.photo !== "TOK-T", nom + " : les copies sont ignorées (ni remises, ni lues)", Object.assign({ copies: n0 }, r));
+        await W.p.evaluate(() => { sessionStorage.removeItem("versus.adminOn"); localStorage.removeItem("versus.dateSim"); localStorage.removeItem("versus.vueJoueur"); }); await W.p.close(); }
+      await ctx.close(); }
+    // 10. périodes (jour, mois, 3 jours), autre version, autre clé ; 11. stockage plein et copies trop grosses
+    { const J = { quand: "2027-01-31 19:00", hier: "2027-01-31 16:00", jusqua: 202612, ouvertes: [] }, S = serveur(); preparerServeur(S, J); const ctx = await ctxN(J);
+      const V = await ouvrir(ctx, PORT, S, { quand: J.quand, jusqua: J.jusqua, delai: 50, cpu: 1 }); await V.p.waitForTimeout(4000);
+      const K = ["voteNoel:etat", "awards:etat", "avent:historique", "semaine:etat", "ver:etat", "enquete:etat", "orientation:etat"];
+      await V.p.evaluate(K => K.forEach(k => ecGarder(k, { ok: true, visible: true, coups: [], mois: 202701, semaines: [], enquetes: [], courses: [], historique: { courant: null, archives: [] } })), K);
+      const lire = async q => { await V.p.clock.setSystemTime(new Date(msParis(q))); return V.p.evaluate(K => K.filter(k => !!ecLire(k)), K); };
+      const a = await lire("2027-01-31 23:59"), j1 = await lire("2027-02-01 00:01"), d3 = await lire("2027-02-03 18:59"), d3b = await lire("2027-02-03 19:01"), recul = await lire("2027-01-31 18:00");
+      ok(a.length === K.length, "même jour : toutes les copies lisibles", a);
+      ok(!j1.includes("enquete:etat") && !j1.includes("semaine:etat") && !j1.includes("ver:etat") && !j1.includes("orientation:etat") && j1.includes("voteNoel:etat"), "le lendemain (1er du mois) : jour et mois oubliés, le reste gardé", j1);
+      ok(d3.includes("voteNoel:etat") && !d3b.length, "au bout de 3 jours : tout oublié", { d3, d3b });
+      ok(!recul.length, "horloge reculée : aucune copie lue", recul);
+      await V.p.clock.setSystemTime(new Date(msParis("2027-01-31 19:30")));
+      const v = await V.p.evaluate(() => { const k = "versus.ec.awards:etat", o = JSON.parse(localStorage.getItem(k)); const bon = !!ecLire("awards:etat");
+        localStorage.setItem(k, JSON.stringify(Object.assign({}, o, { v: "0.1" }))); const autreV = !!ecLire("awards:etat");
+        localStorage.setItem(k, JSON.stringify(Object.assign({}, o, { c: "123" }))); const autreC = !!ecLire("awards:etat"); return { bon, autreV, autreC }; });
+      ok(v.bon && !v.autreV && !v.autreC, "une copie d'une autre version de l'appli, ou d'une autre clé, est ignorée", v);
+      const e = await V.p.evaluate(async () => { const s = Storage.prototype.setItem; Storage.prototype.setItem = function () { throw new DOMException("plein", "QuotaExceededError"); }; let r, x = ""; try { r = await posterAdmin({ action: "awards", op: "etat" }); await photoCharger(true); } catch (er) { x = String(er); } Storage.prototype.setItem = s; return { ok: !!(r && r.ok), x }; });
+      ok(e.ok && !e.x, "téléphone plein : la lecture répond quand même, sans erreur", e);
+      const g = await V.p.evaluate(() => { const ar = Array.from({ length: 40 }, (_, i) => ({ mois: 202700 - i, jeux: [] }));
+        ecGarder("avent:historique", { ok: true, historique: { courant: null, archives: ar } }); const h = JSON.parse(localStorage.getItem("versus.ec.avent:historique"));
+        ecGarder("awards:etat", { ok: true, gros: "x".repeat(250000) }); return { archives: h.r.historique.archives.length, premier: h.r.historique.archives[0].mois, gros: localStorage.getItem("versus.ec.awards:etat") }; });
+      ok(g.archives === 12 && g.premier === 202700 && g.gros === null, "stockage borné jusqu'en 2050 : 12 mois d'historique au plus ; une copie trop grosse n'est pas gardée (l'ancienne est effacée)", g);
+      ok(!V.err.length, "périodes et stockage : 0 erreur JS", V.err.slice(0, 3)); await V.p.close(); await ctx.close(); }
   }
   console.log("\n| Écran | " + versions.map(v => v[0]).join(" | ") + " |\n|---|" + versions.map(() => "---").join("|") + "|");
   Object.keys(TAB).forEach(n => console.log("| " + n + " | " + versions.map(v => sec(TAB[n][v[0]])).join(" | ") + " |"));

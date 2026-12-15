@@ -7,7 +7,7 @@
    B. 20/01/2027, PAS encore trouvé : rien de la fouille sur la Bourse hors recherche ; « 🗝️ Fouiller » → 3D, « ▶ Lancer » ; départ (2 touchers) →
       chrono, énigme, objet, bouton d'aide ; trouvaille → le bloc disparaît de la Bourse, la tuile passe à « Effectuée » ;
    C. 20/01/2027, recherche EN PAUSE : la Bourse garde « ▶️ Reprendre » (la recherche est en cours) ;
-   D. 20/12/2026 (la chauffe), trésor trouvé : COMME 2027 (Théo, 15/12, 19 h : « ça me donne un aperçu ») : rien sur la Bourse (le compteur de l'en-tête reste en décembre),
+   D. 20/12/2026 (la chauffe), trésor trouvé : COMME 2027 (Théo, 15/12, 19 h : « ça me donne un aperçu ») : rien sur la Bourse (le compteur de l'en-tête part aussi, Théo 15/12 20 h),
       tuile « ✅ Effectuée · ⏱️ voir le classement du trésor » qui ouvre la fenêtre, avec la plaque dorée Chercheur de Noël.
    0 erreur JS ; captures 390 px clair et sombre (deviceScaleFactor 2) dans CAPTURES.
    Lancer depuis la racine : python3 -m http.server 8771 &  puis  PORT=8771 CAPTURES=… node outils-tests/tfouille-2027.js */
@@ -134,7 +134,7 @@ const cap = async (p, nom, sel) => { if (sel) await p.evaluate(s => { const x = 
   for (const sombre of [false, true]) { const tag = sombre ? "sombre" : "clair";
     const S = await page(b, { quand: "2026-12-20T12:00:00", sombre, E: { ci: "abudhabi", saison: 2026, mois: 12, trouve: true, lance: true, actif: false, cumul: 300, ch: [{ nom: "Kévin", j: 20261205, s: 300 }, { nom: "Clément", j: 20261206, s: 500 }] } }), { p } = S;
     await bourse(p, true); const r = await lireBourse(p);
-    ok(r.circuit === "abudhabi" && !r.enigme && !r.appel && !r.objet && !r.clTxt && /trésor/.test(r.compteur), "D · décembre 2026 (" + tag + ") : comme 2027, ni bloc « ✅ Trouvé » ni « ⏱️ Classement du trésor » sur la Bourse (compteur de l'en-tête gardé en décembre)", r);
+    ok(r.circuit === "abudhabi" && !r.enigme && !r.appel && !r.objet && !r.clTxt && !r.compteur, "D · décembre 2026 (" + tag + ") : comme 2027, ni bloc « ✅ Trouvé » ni « ⏱️ Classement du trésor » sur la Bourse (compteur de l'en-tête gardé en décembre)", r);
     await cap(p, "D-bourse-dec2026-" + tag, "#gp-piste");
     const f = await jouer(p);
     ok(f && /La fouille de décembre/.test(f.t) && /✅ Effectuée · ⏱️ voir le classement du trésor/.test(f.t) && !/sur la piste/.test(f.t) && f.cl === "abudhabi" && !f.fouiller, "D · décembre 2026 (" + tag + ") : tuile « ✅ Effectuée · ⏱️ voir le classement du trésor »", f);

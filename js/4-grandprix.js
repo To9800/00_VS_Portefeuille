@@ -1509,8 +1509,8 @@ function plierTresor(en) { const o = en.classList.toggle("ouverte"); en.setAttri
  *  une fouille de la saison 2027 : hors recherche, rien d'elle sur la page Bourse (ni bloc « trouvé », ni « ⏱️ Classement du trésor », ni rappel) ;
  *  son classement s'ouvre depuis 🎮 Jeux (tuile « ✅ Effectuée », 🏆 Classement). Décembre 2026 (la chauffe) aussi (Théo, 15/12, 19 h). Test outils-tests/tfouille-2027.js */
 function fouilleDansJeux(t) { return !!t && Number(t.saison) * 100 + Number(t.mois) >= 202612; }   // Théo, 15/12/2026, 19 h : « pour la fouille de la chauffe, fais-le aussi comme ça, ça me donne un aperçu » (décembre 2026 compris)
-/** la saison 2027 a commencé (date du jour, simulée comprise) : le compteur « 🗝️ n trésors · 🏆 Coupe n/12 » quitte l'en-tête de la Bourse (la Coupe : 🎮 Jeux › 🎖️ Butin) */
-function saisonJeux27() { try { return aujNum() >= 20270101; } catch (e) { return false; } }
+/** dès décembre 2026 (Théo, 15/12, 20 h, capture entourée : « 1 trésor trouvé » à enlever aussi pendant la chauffe ; date simulée comprise) : le compteur « 🗝️ n trésors · 🏆 Coupe n/12 » quitte l'en-tête de la Bourse (la Coupe : 🎮 Jeux › 🎖️ Butin) */
+function saisonJeux27() { try { return aujNum() >= 20261201; } catch (e) { return false; } }
 /** le circuit de la fouille ouverte par « 🗝️ Fouiller » (🎮 Jouer, js/18-jeux.js jxAllerFouille) : en 2027, l'encadré « ▶ Lancer » n'apparaît que là */
 var FOUILLE_ICI = null;
 /** pose (ou retire) le compteur, l'énigme du mois et l'objet dans la page Course ; sans rien recalculer d'autre */

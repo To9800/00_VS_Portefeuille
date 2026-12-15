@@ -225,11 +225,11 @@ function htmlJxcQbq(M) {
     const R = [["🏆 Points", P[a] || 0, P[b] || 0, jxcPts], ["🥇 Jeux gagnés", v1(a), v1(b), String], ["🔁 Essais", M.ess[a] || 0, M.ess[b] || 0, v => jxFr(v)], ["⏱️ Temps de jeu", M.tps[a] || 0, M.tps[b] || 0, v => v ? jxDuree(v) : "–"]];
     if (!R[3][1] && !R[3][2]) R.pop();   // ⏱️ pas de temps de jeu mesuré : pas de ligne vide
     const sa = jxcBat(M, a, b), sb = jxcBat(M, b, a);   // Théo, 15/12/2026 : le score du duel = les jeux où chacun est devant l'autre (plus de « lignes gagnées »)
-    const neutre = r => /Essais|Temps/.test(r[0]);   // 🔁⏱️ essais et temps : pour info, personne ne « gagne » cette ligne
+    const inverse = r => /Essais|Temps/.test(r[0]);   // 🔁⏱️ Théo, 15/12/2026 : essais et temps comptent à l'envers : la ligne est gagnée par celui qui en a eu besoin de MOINS (si les deux ont joué)
     const jeux = M.G.map(x => { const w = jxcDevant(x, a, b) ? a : jxcDevant(x, b, a) ? b : "";
       return '<span class="jxc-jj' + (w ? " w" : "") + '" style="--c:' + (w ? jxcCoul(w) : "var(--ink-3)") + '" title="' + esc(x.nom + " : " + (w || "égalité ou personne")) + '" role="img" aria-label="' + esc(x.nom + " : " + (w ? w + " devant" : "personne devant")) + '">' + x.ico + "</span>"; }).join("");
     det = '<div class="jxc-det jxc-duel" id="jxc-duel"><div class="jxc-face"><span class="jxc-j">' + jxcAv(a) + esc(a) + '</span><b class="jxc-sc">' + sa + " – " + sb + '<small>' + (sa + sb > 1 ? "jeux" : "jeu") + " devant l’autre</small></b>" + '<span class="jxc-j">' + jxcAv(b) + esc(b) + "</span></div>" +
-      '<div class="jxc-lig">' + R.map(r => { const m = Math.max(1, r[1], r[2]), g1 = !neutre(r) && r[1] > r[2], g2 = !neutre(r) && r[2] > r[1];
+      '<div class="jxc-lig">' + R.map(r => { const m = Math.max(1, r[1], r[2]), inv = inverse(r), g1 = inv ? r[1] > 0 && r[2] > 0 && r[1] < r[2] : r[1] > r[2], g2 = inv ? r[1] > 0 && r[2] > 0 && r[2] < r[1] : r[2] > r[1];
         return '<div class="jxc-lg"><div class="jxc-lab">' + r[0] + '</div><div class="jxc-row"><span class="jxc-vv' + (g1 ? " g" : "") + '">' + esc(r[3](r[1])) + '</span><span class="jxc-b ga" style="--c:' + jxcCoul(a) + '"><i class="' + (g1 ? "g" : "") + '" style="--s:' + (r[1] / m).toFixed(3) + '"></i></span>' +
           '<span class="jxc-b dr" style="--c:' + jxcCoul(b) + '"><i class="' + (g2 ? "g" : "") + '" style="--s:' + (r[2] / m).toFixed(3) + '"></i></span><span class="jxc-vv' + (g2 ? " g" : "") + '">' + esc(r[3](r[2])) + "</span></div></div>"; }).join("") + "</div>" +
       '<p class="jxc-note">Jeu par jeu (couleur = qui est devant) :</p><div class="jxc-jeux">' + jeux + "</div>" +

@@ -1,6 +1,8 @@
 /* Test (04/12/2026, chantier de janvier) · 🎮 le classement des jeux de la saison 2027 (js/20-saison-jeux.js, serveur V136 action « jeux ») et 🗝️ « la chasse ouvre le 16 » (Théo, 05/12/2026 : petit jeu le 8, chasse le 16) :
    décembre : l'admin voit un EXEMPLE INVENTÉ (marqué), un joueur rien de neuf ; janvier : le vrai classement (faux serveur), détail mois par mois au toucher,
    barème au « ? », le roi de Noël quitte le Classement ; du 1er au 15 : « la chasse de janvier ouvre le 16 ». Fausses données (serveurs Google interceptés).
+   ⚠️ 15/12/2026 : onglet 🏆 Classement fusionné (js/37-classement-jeux.js) : en décembre l'admin voit Noël 2026 d'abord, la puce « 🎮 2027 · aperçu » ouvre l'exemple ;
+      le détail par pilote devient « Jeu par jeu » (mois par mois, dans 🔁⏱️ L'acharnement) et le barème est la ligne de règle sous les médailles.
    Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/tsaison-jeux.js  (PORT=…, CAPTURES=…) */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
@@ -87,32 +89,34 @@ const aller = async p => { await p.evaluate(() => { document.querySelectorAll(".
     /* 1 · décembre, admin : l'exemple inventé, marqué ; le roi de Noël reste */
     { const o = { session: ADMIN, ouvertes: [1, 2, 3, 4], adminOn: true, sombre, dsf: 2, quand: "2026-12-04T10:00:00", ls: { "versus.podMode": "jeux", "versus.apercuSaison": "1" } };   // v22.85 : l'exemple seulement en « Tout afficher »
       const { ctx, p, err } = await page(b, o); await aller(p);
+      const t0 = await p.evaluate(() => (document.querySelector(".jx-stats") || {}).innerText || "");
+      await clic(p, '[data-jx27-vue="2027"]'); await p.waitForTimeout(400);
       const t = await p.evaluate(() => (document.querySelector(".jx-stats") || {}).innerText || "");
-      ok(/Saison 2027 des jeux/.test(t) && /EXEMPLE INVENTÉ/.test(t) && /roi des jeux de Noël/i.test(t), "décembre, admin : 🎮 Saison 2027 en EXEMPLE INVENTÉ, le roi de Noël reste dessous" + tag, t.slice(0, 300));
-      await p.evaluate(() => document.querySelector(".jxs").scrollIntoView({ block: "start" })); await p.screenshot({ path: DOSS + "/1-decembre-exemple" + suf + ".png" });
+      ok(/Noël 2026/.test(t0) && !/EXEMPLE INVENTÉ/.test(t0) && /Saison 2027 des jeux/.test(t) && /EXEMPLE INVENTÉ/.test(t) && /🎄 Noël 2026/.test(t), "décembre, admin : Noël 2026 d'abord ; la puce « 🎮 2027 · aperçu » montre la Saison 2027 en EXEMPLE INVENTÉ (la puce « 🎄 Noël 2026 » ramène Noël)" + tag, [t0.slice(0, 120), t.slice(0, 300)]);
+      await p.evaluate(() => document.querySelector(".jxc").scrollIntoView({ block: "start" })); await p.screenshot({ path: DOSS + "/1-decembre-exemple" + suf + ".png" });
       ok(!err.length, "0 erreur JS" + tag, err); await ctx.close(); }
     /* 2 · décembre, joueur : rien de neuf */
     { const o = { session: CLEMENT, ouvertes: [1, 2, 3, 4], sombre, quand: "2026-12-04T10:00:00", ls: { "versus.podMode": "jeux" } };
       const { ctx, p, err } = await page(b, o); await aller(p);
-      const n = await p.evaluate(() => document.querySelectorAll(".jxs").length);
+      const n = await p.evaluate(() => document.querySelectorAll(".jxs, .jxc[data-jxb='jxc-2027'], [data-jx27-vue]").length + (/2027/.test(document.querySelector(".jx-stats").innerText) ? 10 : 0));
       ok(n === 0, "décembre, Clément (joueur) : pas de classement 🎮 (admin seul)" + tag, n); ok(!err.length, "0 erreur JS (joueur)" + tag, err); await ctx.close(); }
     /* 3 · janvier, admin : le vrai classement (faux serveur), détail, barème */
     { const o = { session: ADMIN, ouvertes: [1, 2, 3, 4], adminOn: true, sombre, dsf: 2, quand: "2027-01-18T10:00:00", ls: { "versus.podMode": "jeux" }, extra: c => c.action === "jeux" ? JEUX : null };
       const { ctx, p, err } = await page(b, o); await aller(p); await p.waitForTimeout(800); await p.evaluate(() => { const z = document.querySelector("#v-trophees .jx-stats"); if (z) jxPatch(z, htmlJeuxOnglet()); }); await p.waitForTimeout(300);
       const t = await p.evaluate(() => (document.querySelector(".jx-stats") || {}).innerText || "");
-      ok(/Saison 2027 des jeux/.test(t) && !/EXEMPLE/.test(t) && /15 pts/.test(t) && /ex æquo/.test(t) && !/roi des jeux de Noël/i.test(t), "janvier : le vrai classement (15 pts, ex æquo), plus le roi de Noël au Classement" + tag, t.slice(0, 400));
+      ok(/Saison 2027 des jeux/.test(t) && !/EXEMPLE/.test(t) && /15\s*pts/.test(t) && /ex æquo/.test(t) && !/Noël 2026/.test(t), "janvier : le vrai classement (15 pts, ex æquo), plus Noël au Classement (il est dans 📜 Mois passés)" + tag, t.slice(0, 400));
       await p.evaluate(() => document.querySelectorAll(".nvs, .tuto, .revel").forEach(x => x.remove()));   // 08/12 : le paquet « Nouvelles règles » du mois couvrait la ligne
-      await p.click('[data-jxs-nom="Théo"]'); await p.waitForTimeout(300);
-      const d = await p.evaluate(() => (document.querySelector(".jxs-det") || {}).innerText || "");
-      await p.evaluate(() => { const x = document.querySelector(".jxs-det"); if (x) x.scrollIntoView({ block: "center" }); }); await p.screenshot({ path: DOSS + "/2a-detail-pilote" + suf + ".png" });   // 🎲 le petit jeu (plus 🎯)
-      ok(/janv/.test(d) && /🎮 5/.test(d) && /🎲 5/.test(d) && !d.includes("🎯") && /🗝️ 5/.test(d) && /provisoire/.test(d), "toucher Théo : le détail de janvier (🎮 5 · 🎲 5 · 🗝️ 5 · provisoire ; plus de 🎯 pour le petit jeu)" + tag, d);
-      await p.click("[data-jxs-regles]"); await p.waitForTimeout(250);
-      const r = await p.evaluate(() => { const t = document.querySelector("#jxs-regles").innerText; return !document.querySelector("#jxs-regles").hidden && /tous les jeux valent 5 · 3 · 2 · 1/.test(t) && !/10 pts|10 · 6/.test(t) && /petit jeu \(du 8 à la fin du mois\)/.test(t) && /chasse au trésor \(dès le 16\)/.test(t) && !/n°2|les deux comptent|2 meilleurs/.test(t); });
-      await p.locator("#jxs-regles").screenshot({ path: DOSS + "/2b-janvier-bareme" + suf + ".png" });
-      ok(r, "« ? » : le barème (tous les jeux à 5 · 3 · 2 · 1, 🎲 petit jeu du 8 à la fin du mois, 🗝️ chasse dès le 16 ; plus de 10 · 6 · 4 · 2)" + tag, r);
-      const deb = await p.evaluate(() => [...document.querySelectorAll(".jxs *")].filter(e => { const q = e.getBoundingClientRect(); return q.width && (q.right > innerWidth + 1 || q.left < -1); }).length);
+      await clic(p, '[data-jxc-ouv="menent"]'); await p.waitForTimeout(300);
+      const d = await p.evaluate(() => (document.querySelector("#jxs-md-202701") || {}).innerText || "");
+      await p.evaluate(() => { const x = document.querySelector("#jxs-md-202701"); if (x) x.scrollIntoView({ block: "center" }); }); await p.screenshot({ path: DOSS + "/2a-janvier-jeu-par-jeu" + suf + ".png" });
+      ok(/Théo/.test(d) && /grand jeu/i.test(d) && /petit jeu/i.test(d) && /fouille/i.test(d) && !d.includes("🎯"), "« Jeu par jeu » : janvier, le grand jeu, le petit jeu et la fouille avec leurs premiers (plus de 🎯 pour le petit jeu)" + tag, d.slice(0, 400));
+      await clic(p, '[data-jxc-ouv="med"]'); await p.waitForTimeout(250);
+      const r = await p.evaluate(() => { const t = document.querySelector(".jxc-cl").innerText; return /1er 5 pts · 2e 3 · 3e 2 · 4e 1/.test(t) && /petit jeu/.test(t) && /fouille/.test(t) && !/10 pts|10 · 6/.test(t) && !/n°2|les deux comptent|2 meilleurs/.test(t); });
+      await p.locator(".jxc-cl").screenshot({ path: DOSS + "/2b-janvier-bareme" + suf + ".png" });
+      ok(r, "le barème sous les médailles : tous les jeux à 5 · 3 · 2 · 1 (🎮 grand jeu, 🎲 petit jeu, 🗝️ fouille ; plus de 10 · 6 · 4 · 2)" + tag, r);
+      const deb = await p.evaluate(() => [...document.querySelectorAll(".jxc *")].filter(e => { const q = e.getBoundingClientRect(); return q.width && (q.right > innerWidth + 1 || q.left < -1) && !e.closest(".jxc-per"); }).length);
       ok(!deb, "rien ne déborde à 390 px" + tag, deb);
-      await p.evaluate(() => document.querySelector(".jxs").scrollIntoView({ block: "start" })); await p.screenshot({ path: DOSS + "/2-janvier-classement" + suf + ".png" });
+      await p.evaluate(() => document.querySelector(".jxc").scrollIntoView({ block: "start" })); await p.screenshot({ path: DOSS + "/2-janvier-classement" + suf + ".png" });
       ok(!err.length, "0 erreur JS (janvier)" + tag, err); await ctx.close(); }
     /* 4 · le 5 janvier : « la chasse de janvier ouvre le 16 » (le serveur le dit : prochain.ouvre) */
     { const o = { session: ADMIN, ouvertes: [1, 2, 3, 4], adminOn: true, sombre, dsf: 2, quand: "2027-01-05T10:00:00", ls: { "versus.podMode": "jeux", "versus.jxOnglet": "jouer" },

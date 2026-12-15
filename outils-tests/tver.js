@@ -28,7 +28,7 @@ const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " :
 let FANT = null;   // les fantômes du faux serveur : de vraies courses jouées par les pilotes automatiques (préparées dans une page, une fois)
 async function ouvrir(b, o) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", hasTouch: true, isMobile: !!o.mobile, colorScheme: o.sombre ? "dark" : "light", reducedMotion: o.reduit ? "reduce" : "no-preference" }), p = await ctx.newPage(), err = [];
-  const recus = { coups: [], etat: 0, fant: 0, mj: 0, js: 0, debuts: 0 };
+  const recus = { coups: [], etat: 0, fant: 0, mj: 0, js: 0, debuts: 0, pauses: [], ordre: [] };
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
   p.on("request", r => { if (/12-ver\.js/.test(r.url())) recus.js++; });
   await p.clock.setFixedTime(new Date(o.quand));
@@ -38,6 +38,9 @@ async function ouvrir(b, o) {
       if (c.op === "apercu") return rep({ ok: true, mois: 202701, id: "ver", univers: "silverstone", type: "ver", contenu: CONTENU, recompense: REC, apercu: true, jour: c.jour || 1, fin: 31, etat: Object.assign(etatVer(false, null), { tableau: [{ nom: "Pilote A", val: 70, txt: "1:10,0 EXEMPLE" }] }) });
       return rep(o.mois ? mjEtat(o.mois, fait, moi) : { ok: true, ouvert: false }); }
     if (c.action === "ver") {
+      if (c.op === "pause" || c.op === "reprise" || c.op === "coup") recus.ordre.push(c.op);
+      if (c.op === "pause" || c.op === "reprise") { recus.pauses.push({ op: c.op, depart: c.depart, pas: c.pas, cle: c.cle });   // ⏸ 15/12/2026 : pauses notées par le serveur
+        return o.pauseKo ? rep({ ok: false, erreur: "saisie", message: "EXEMPLE pause refusée" }) : rep({ ok: true, pause: c.op === "pause", n: 1, s: 0 }); }
       if (c.op === "debut") { recus.debuts++; return o.departKo ? rep({ ok: false, erreur: "saisie", message: "EXEMPLE départ refusé." }) : rep({ ok: true, debut: true, id: "dep" + recus.debuts }); }
       if (c.op === "coup") { recus.coups.push(c); fait = true; moi = o.srvRecord ? Math.min(o.srvRecord, c.temps) : c.temps; return rep({ ok: true, record: moi === c.temps, message: moi === c.temps ? "EXEMPLE enregistré" : "EXEMPLE ton meilleur reste", chrono: c.temps, mois: 202701, ouvert: true, pvMax: 600, pv: 300, battu: false, mesEssais: 4,
         coups: NOMS.map(n => ({ nom: n, t: n === "Clément" ? 75 : n === "Kévin" ? moi : null, d: n === "Clément" ? 125 : n === "Kévin" ? Math.round(Math.min(200, Math.max(20, (100 - moi) * 5))) : 0, essais: n === "Kévin" ? 4 : n === "Clément" ? 7 : 0 })) }); }
@@ -193,8 +196,32 @@ const etat = p => p.evaluate(() => { const J = __VER(), S = J && J.S; return S &
     await p.screenshot({ path: OUT + "/4-pause.png" });
     await p.evaluate(() => { delete document.visibilityState; }); await p.click(".ver-carte .ver-go"); await p.waitForTimeout(400);
     ok((await etat(p)).n > n0 && await p.evaluate(() => !document.querySelector(".ver-ov").classList.contains("en-pause")), "▶ Reprendre : le désert réapparaît, la course repart");
+    // ⏸ 15/12/2026 : la pause et la reprise sont notées par le serveur, avec le départ et le pas de jeu (Ver.js revérifie à l'arrivée)
+    for (let i = 0; i < 20 && recus.pauses.length < 2; i++) await p.waitForTimeout(100);
+    { const [a, z] = recus.pauses; ok(recus.pauses.length === 2 && a.op === "pause" && z.op === "reprise" && a.depart === "dep2" && z.depart === "dep2" && a.pas === n0 && z.pas === n0 && a.cle === "x",
+        "⏸ appli cachée : « pause » envoyée tout de suite (keepalive) avec le bon départ et le pas de jeu (" + n0 + ") ; « Reprendre » : « reprise » au même pas", recus.pauses); }
+    // un micro-gel (> 0,25 s) vite repris n'use pas une des 10 pauses du serveur ; un gel dont la pause dure plus de 3 s, si
+    const gel = () => p.evaluate(() => { const t = performance.now(); while (performance.now() - t < 500) { /* l'appareil fige */ } });
+    await gel(); await p.waitForSelector(".ver-ov.en-pause", { timeout: 3000 }); await p.waitForTimeout(800); await p.click(".ver-carte .ver-go"); await p.waitForTimeout(3000);
+    ok(recus.pauses.length === 2, "⏸ un micro-gel (0,5 s) repris en moins de 3 s : la pause n'est PAS envoyée au serveur (elle n'use pas une des 10 pauses)", recus.pauses.length);
+    await gel(); await p.waitForSelector(".ver-ov.en-pause", { timeout: 3000 }); const n1 = (await etat(p)).n; await p.waitForTimeout(3600);
+    const avantReprise = recus.pauses.length; await p.click(".ver-carte .ver-go"); for (let i = 0; i < 20 && recus.pauses.length < 4; i++) await p.waitForTimeout(100);
+    { const [a, z] = recus.pauses.slice(2); ok(avantReprise === 3 && a.op === "pause" && a.pas === n1 && z && z.op === "reprise" && z.pas === n1 && a.depart === "dep2", "⏸ une pause (après un gel) qui dure plus de 3 s : envoyée au serveur (pas " + n1 + "), puis la reprise", recus.pauses.slice(2)); }
+    // l'arrivée : la course part APRÈS la dernière reprise
+    await p.evaluate(() => { window.__VER_PILOTE("gourmand"); __VER().S.dist = __VER_MOTEUR.L - 600; }); await p.waitForFunction(() => __VER().S.fin, null, { timeout: 20000 }).catch(() => null);
+    for (let i = 0; i < 40 && recus.coups.length < 2; i++) await p.waitForTimeout(250);
+    ok(recus.coups.length === 2 && recus.coups[1].depart === "dep2" && recus.ordre.slice(-5).join() === "pause,reprise,pause,reprise,coup", "⏸ la course arrive au serveur après ses pauses et reprises, dans l'ordre (pause, reprise, …, coup)", recus.ordre);
     // paysage : on demande de tourner, le jeu attend
     await ctx.close(); }
+  // ⏸ le serveur refuse la pause (ou pas de réseau) : on le dit sur la carte de pause
+  { const { ctx, p, err, recus } = await ouvrir(b, { quand: "2027-01-05T10:00:00", session: joueur, jusqua: 202612, mois: 202701, pauseKo: true });
+    await allerCourse(p); await p.evaluate(() => document.querySelector(".mj-carte.mj-t-ver [data-mj-ver]").click()); await p.waitForSelector(".ver-go", { timeout: 8000 });
+    await p.click(".ver-go"); await p.waitForFunction(() => __VER().S.etat === "course", null, { timeout: 6000 });
+    await p.evaluate(() => { const t = performance.now(); while (performance.now() - t < 500) { /* l'appareil fige */ } }); await p.waitForSelector(".ver-ov.en-pause", { timeout: 3000 }); await p.waitForTimeout(4500);
+    const note = await p.evaluate(() => (document.querySelector(".ver-pnote") || {}).textContent || "");
+    ok(recus.pauses.length === 1 && /📶 Pause pas notée par le serveur/.test(note) && /EXEMPLE pause refusée/.test(note), "⏸ pause refusée par le serveur : la carte de pause dit « 📶 Pause pas notée par le serveur » (une longue pause peut faire refuser la course)", { note, n: recus.pauses.length });
+    await p.screenshot({ path: OUT + "/4b-pause-pas-notee.png" });
+    ok(!err.length, "pause refusée : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
   { const { ctx, p, err, recus } = await ouvrir(b, { quand: "2027-01-05T10:00:00", session: joueur, jusqua: 202612, mois: 202701, mobile: true });
     await allerCourse(p); await p.evaluate(() => document.querySelector(".mj-carte.mj-t-ver [data-mj-ver]").click()); await p.waitForSelector(".ver-go", { timeout: 8000 });
     await p.click(".ver-go"); await p.waitForFunction(() => __VER().S.etat === "course", null, { timeout: 6000 });
@@ -241,8 +268,11 @@ const etat = p => p.evaluate(() => { const J = __VER(), S = J && J.S; return S &
       ok(/aperçu : rien n'est envoyé/.test(await p.evaluate(() => document.querySelector(".ver-carte").textContent)), "aperçu : l'accueil dit que rien n'est envoyé");
       const am = await p.evaluate(() => __VER().G.map(f => f.nom)); ok(am.join() === "Pilote A", "aperçu : le fantôme est un pilote inventé (le meilleur des deux, joués par les pilotes automatiques)", am);
       await p.click(".ver-go"); await p.waitForTimeout(300);
+      await p.evaluate(() => { Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" }); document.dispatchEvent(new Event("visibilitychange")); }); await p.waitForTimeout(3600);
+      await p.evaluate(() => { delete document.visibilityState; }); await p.click(".ver-carte .ver-go"); await p.waitForTimeout(300);
       await p.evaluate(() => { const J = __VER(); J.test = true; window.__VER_PILOTE("gourmand"); J.S.dist = __VER_MOTEUR.L - 600; }); await p.waitForFunction(() => __VER().etat === "fin", null, { timeout: 15000 }).catch(() => null); await p.waitForTimeout(300);
       const f = await p.evaluate(() => (document.querySelector(".ver-carte.fin") || {}).textContent || "");
+      ok(!recus.pauses.length, "⏸ aperçu admin : la pause (appli cachée en pleine course) n'envoie rien au serveur", recus.pauses);
       ok(/Aperçu/.test(f) && /inventés/.test(f) && recus.debuts === 0 && recus.coups.length === 0 && recus.etat === 0, "aperçu : la fin montre le Baron avec des coups inventés (c'est écrit), et rien n'est envoyé (ni départ, ni chrono, ni demande)", { f: f.slice(0, 160), debuts: recus.debuts, coups: recus.coups.length, etat: recus.etat });
       await p.evaluate(() => fermerVer()); ok(recus.coups.length === 0 && !(await p.$(".ver-ov")), "aperçu : fermer n'envoie rien non plus"); }
     ok(!err.length, "aperçu : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }

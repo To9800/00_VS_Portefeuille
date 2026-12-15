@@ -298,7 +298,7 @@ function vsVerMoteur_() {
 }
 /* MOTEUR-VER>> */
 
-  const VER_PAUSE_S = 900;   // ⏸ 15/12/2026 : 15 min de pause au plus par course, notées par le serveur (Ver.js, VS_VER_PAUSE_MAX_S)
+  const VER_PAUSE_S = 900, VER_PAUSE_ATTENTE_S = 3;   // ⏸ 15/12/2026 : 15 min de pause au plus par course, notées par le serveur (Ver.js, VS_VER_PAUSE_MAX_S) ; une pause n'est envoyée que si l'appli est cachée ou si elle dure plus de 3 s
   const IMG_MAX = .25, PAS_IMG = 32, LENT_MSG = "📵 Appareil trop lent : ferme d'autres applis puis reprends.";   // rattrapage : 0,25 s de jeu au plus par image (au-delà : pause)
   const M = vsVerMoteur_(), W = M.W, H = M.H, L = M.L, PAS = M.PAS, P = M.P, R_TETE = M.R_TETE, NSEG0 = 26, NSEG_MAX = 80, PAS_SEG = 10, ECH_T = M.ECH * M.PAS;
   const lire = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, ecrire = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* privé */ } };
@@ -478,7 +478,8 @@ function vsVerMoteur_() {
     o.addEventListener("pointerdown", J.bas); o.addEventListener("pointermove", J.bouge); addEventListener("pointerup", J.haut); addEventListener("pointercancel", J.haut);
     J.clavier = e => { if (e.key === "Escape") fermerVer(); };   // pas de flèches pour diriger (équité téléphone / ordinateur)
     document.addEventListener("keydown", J.clavier);
-    J.visib = () => { if (document.visibilityState === "hidden" && J.etat === "jeu" && !J.pause) pause(J); }; document.addEventListener("visibilitychange", J.visib);
+    J.visib = () => { if (document.visibilityState !== "hidden" || J.etat !== "jeu") return; if (!J.pause) pause(J); else if (J.pauseEnv && J.pauseEnv.envoyer) J.pauseEnv.envoyer(true); };   // ⏸ déjà en pause (pas encore envoyée) puis cachée : envoyée tout de suite
+    document.addEventListener("visibilitychange", J.visib);
     o.querySelector(".ver-x").addEventListener("click", () => fermerVer());
     veille(J);
     intro();
@@ -545,7 +546,7 @@ function vsVerMoteur_() {
   function moisCourant() { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; }
   function demarrer() {
     const J = JEU; cacher(J);
-    J.S = M.nouvelle(); J.accueil = false; J.etat = "jeu"; J.pause = false; J.pauseP = null; J.t = 0; J.acc = 0; J.runs = []; J.cur = null; J.nRun = 0; J.envoye = false; J.test = false; J.textes = []; J.bandeau = null; J.etapeApres = null;
+    J.S = M.nouvelle(); J.accueil = false; J.etat = "jeu"; J.pause = false; J.pauseP = null; J.pauseEnv = null; J.t = 0; J.acc = 0; J.runs = []; J.cur = null; J.nRun = 0; J.envoye = false; J.test = false; J.textes = []; J.bandeau = null; J.etapeApres = null;
     J.secousse = 0; J.bouchee = 0; J.fougue = 0; J.tx = W / 2; J.ty = M.BAS - 40; J.appui = false; J.moisDepart = moisCourant(); J.G = fantomes(); J.geantVu = false; J.frenVue = false; J.fo = P.fourches.map(() => ({ pris: 0, nch: 0, pen: 0, b: 0 }));
     J.trace = []; for (let i = 60; i >= 0; i--) J.trace.push({ x: W / 2, s: (H - M.BAS) - i * 6 - 120 });
     for (const p of J.parts) p.v = 0;
@@ -560,17 +561,22 @@ function vsVerMoteur_() {
     J.pause = true; J.appui = false; arreter(J); if (J.son) J.son.pause(); J.o.classList.add("en-pause");   // le désert est caché pendant la pause (pas d'avance gratuite)
     const note = apercu() || !J.S || !J.S.depart ? "" : "Ta pause est notée par le serveur : elle ne compte pas dans le temps de ta course (" + Math.round(VER_PAUSE_S / 60) + " min au plus en tout).";
     montrer(J, '<div class="ver-k">⏸️ Pause</div><p>' + (pourquoi || "Shai-Hulud attend sous le sable. Le chrono est arrêté.") + '</p><p><small class="ver-pnote">' + note + '</small></p><button type="button" class="ver-go">▶ Reprendre</button>');
-    if (note) pauseServeur(J, "pause", document.visibilityState === "hidden");
-    J.carte.querySelector(".ver-go").addEventListener("click", () => { cacher(J); J.o.classList.remove("en-pause"); J.pause = false; if (J.son) J.son.reprise(); if (note) pauseServeur(J, "reprise"); lancer(J); });
+    // ⏸ relecture (15/12/2026) : un micro-gel vite repris n'use pas une des 10 pauses du serveur : la pause n'est envoyée que si l'appli est cachée
+    // (tout de suite, en keepalive) ou si elle dure plus de VER_PAUSE_ATTENTE_S s ; avec le pas de jeu où elle a lieu (le serveur le revérifie à l'arrivée)
+    const P = J.pauseEnv = { S: J.S, envoyee: false, minut: 0 };
+    P.envoyer = cache => { if (P.envoyee || JEU !== J || J.pauseEnv !== P || !J.pause || J.S !== P.S) return; P.envoyee = true; clearTimeout(P.minut); pauseServeur(J, "pause", cache); };
+    if (note) { if (document.visibilityState === "hidden") P.envoyer(true); else P.minut = setTimeout(() => P.envoyer(document.visibilityState === "hidden"), VER_PAUSE_ATTENTE_S * 1000); }
+    J.carte.querySelector(".ver-go").addEventListener("click", () => { clearTimeout(P.minut); J.pauseEnv = null; cacher(J); J.o.classList.remove("en-pause"); J.pause = false; if (J.son) J.son.reprise(); if (P.envoyee) pauseServeur(J, "reprise"); lancer(J); });
   }
   /** ⏸ 15/12/2026 (Théo) · la pause et la reprise sont notées par le serveur (Ver.js, vsVerPause_ : 10 pauses, 15 min au plus en tout), qui les retire du temps
-      réel de la course (avant : plus d'une minute de pause en tout faisait refuser la course). Dans l'ordre (J.pauseP) ; appli cachée : la pause part en keepalive.
+      réel de la course (avant : plus d'une minute de pause en tout faisait refuser la course), s'il colle à la course rejouée (pas de jeu de chaque pause).
+      Dans l'ordre (J.pauseP) ; appli cachée : la pause part en keepalive. Jamais réessayée en silence comme une lecture (lectureApi, 1-base.js).
       Sans réseau, la pause n'est pas notée : on le dit sur la carte (la marge du serveur, 1,3 × la course + 60 s, reste). */
   function pauseServeur(J, op, cache) {
-    const S = J.S, dire = t => { const e = J.carte && J.carte.querySelector(".ver-pnote"); if (e && J.S === S) e.textContent = t; };
+    const S = J.S, pas = S.n, dire = t => { const e = J.carte && J.carte.querySelector(".ver-pnote"); if (e && J.S === S) e.textContent = t; };
     J.pauseP = (J.pauseP || Promise.resolve()).then(() => S.depart).then(async d => {
       if (!d || !d.ok) return;
-      const corps = { action: "ver", op, depart: d.id };
+      const corps = { action: "ver", op, depart: d.id, pas };   // le pas de jeu : la course ne bouge pas pendant la pause (même pas à la reprise)
       if (cache && op === "pause" && typeof fetch === "function" && typeof apiUrl === "function") {
         try { fetch(apiUrl(), { method: "POST", keepalive: true, body: JSON.stringify(Object.assign({ cle: stock.get(CLES.cle) }, corps)) }).catch(() => { }); } catch (e) { /* pas de réseau : pas notée */ }   // sans attendre (une page cachée peut être gelée)
         return; }

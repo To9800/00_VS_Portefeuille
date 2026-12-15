@@ -1534,6 +1534,15 @@ details.ex-bloc > summary .ex-niv small::after { content: " ▾"; } details.ex-b
 .leg-an .ea-l .leg-gain { color: #F7CF55; font-weight: 600; }
 .leg-an .leg-gv { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 100%; }
 .leg-an .leg-ap { font-size: 11.5px; color: #9FE3C4; }
+/* 🚀 12/12/2026 · « Fusée volée ! » (js/3-podium.js, ouvrirFuseeVolee ; file du 1er) : même fenêtre sombre que les Légendes, en améthyste ; jamais un montant */
+.fusee-an .rv-c { gap: 10px; text-align: center; } .fusee-an .ea-l b { color: #C9B2FF; }
+.fusee-an .fusee-em .titre-svg { width: 64px; height: 64px; filter: drop-shadow(0 6px 14px rgba(155,107,255,.55)); }
+.fusee-an .fusee-qui { margin: 0; font-size: 16px; font-weight: 700; color: #F4F5F8; } .fusee-an .fusee-qui b { color: #C9B2FF; }
+.fusee-an .fusee-pct { margin: 0; display: grid; gap: 2px; justify-items: center; font-size: 14px; color: rgba(244,245,248,.88); }
+.fusee-an .fusee-pct > b { font: italic 800 30px/1.05 var(--f-display); color: #F4F5F8; font-variant-numeric: tabular-nums; }
+.fusee-an .fusee-pct small { font-size: 12.5px; color: rgba(244,245,248,.72); max-width: 34ch; }
+.fusee-an .lt-txt { margin: 0; font-size: 13px; line-height: 1.45; color: rgba(244,245,248,.8); } .fusee-an .leg-ap { font-size: 11.5px; color: #9FE3C4; }
+.fusee-an .btn-row { display: grid; grid-template-columns: 1fr; }
 .leg-an .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .leg-an .btn-row > :only-child, .leg-an .btn-row > :first-child:nth-last-child(3) { grid-column: 1 / -1; }
 .leg-toi .rv-c { border-color: rgba(247,207,85,.55); box-shadow: 0 0 0 1px rgba(247,207,85,.25), 0 18px 60px rgba(247,207,85,.18); }
 .leg-toi .leg-hourra { margin: 0; font: italic 800 30px/1 var(--f-display); text-transform: uppercase; letter-spacing: .04em; color: #FFE08A; text-shadow: 0 2px 18px rgba(247,207,85,.55); }
@@ -4560,6 +4569,9 @@ html.ordi #v-mois h2.sec.ordi-trie { cursor: pointer; }
 .mj-commun .jauge .mj-pal { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: color-mix(in srgb, var(--ink) 45%, transparent); }
 .mj-commun .jauge .mj-pal.ok { background: #F2C14E; }
 .mj-pals { display: block; font-size: 11.5px; color: var(--ink-2, var(--muted)); font-variant-numeric: tabular-nums; }
+/* 🎯 « Prochain palier » (Théo, 12/12/2026) : une phrase sur UNE ligne, sur l'écran de fin de chaque grand jeu 2027 (js/9-minijeux.js, htmlProchainMJ) */
+.mj-proch { display: block; max-width: 100%; box-sizing: border-box; margin: 6px auto 2px; padding: 3px 10px; border-radius: 999px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; font-weight: 800; line-height: 1.35; color: inherit; background: rgba(255, 216, 74, .18); box-shadow: inset 0 0 0 1px rgba(255, 216, 74, .45); font-variant-numeric: tabular-nums; text-align: center; }
+.mj-proch[hidden] { display: none; }
 /* 🔋 mode repos (js/repos.js, 02/12/2026) : un moment sans toucher, les animations décoratives des écrans s'arrêtent (la batterie) ; le moindre geste les relance.
    v21.64 : aussi la neige du calendrier de l'Avent fermé (une case ouverte = un jeu : jamais de repos) */
 body.repos main *, body.repos main *::before, body.repos main *::after,

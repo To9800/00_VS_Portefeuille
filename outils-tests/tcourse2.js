@@ -68,7 +68,7 @@ const podium = (p, o, y) => p.evaluate(async ([o, y]) => { if (y) choisirSaison(
 const ORDRE = ["course", "mois", "classement", "courbe", "annonces", "detail", "calendrier", "regles", "postale"];
 const blocs = p => p.evaluate(() => {
   const c = document.querySelector("#v-trophees .s-corps"); if (!c) return null;
-  const fam = e => e.matches(".gp-h, .gp-piste, .gp-vues2, .mj-carte, .gp-tablette, .gp-enigme, .gp-tresor-appel") ? "course" : e.matches(".gp-mois") ? "mois" : e.matches(".gp-lh, .aide-vitr, .gp-liste") ? "classement"
+  const fam = e => e.matches(".gp-h, .gp-piste, .gp-vues2, .mj-carte, .gp-tablette, .gp-enigme, .gp-tresor-appel") ? "course" : e.matches(".gp-mois") ? "mois" : e.matches(".gp-lh, .aide-vitr, .gp-liste, .cs-bloc-cl") ? "classement"
     : e.matches(".pts-courbe") ? "courbe" : e.matches(".bref, .gp-depart, .gp-stand") ? "annonces" : e.matches("#pts-det") ? "detail" : e.matches("#gp-calend") ? "calendrier"
     : e.matches("p.info") && e.querySelector(".lien-regles") ? "regles" : e.matches(".gp-carte") ? "postale" : "? " + e.tagName + "." + e.className;
   const l = [...c.children].filter(e => getComputedStyle(e).display !== "none").map(fam); return l.filter((x, i) => x !== l[i - 1]); });

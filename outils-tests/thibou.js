@@ -99,12 +99,12 @@ const allerCourse = p => p.evaluate(async () => { document.querySelectorAll(".re
       return { images: v.length, secondes: +d.toFixed(1), ips: +moy.toFixed(1), lents, pire: Math.round(Math.max(...v)), definition: __HIB().qual, coutMs: +__HIB().cout.toFixed(2) }; }, t0);
     const depart = () => p.evaluate(() => (__IPS.length = 0, performance.now()));
     let ips0 = await depart();
-    await capture(8, "1-dehors");
+    await capture(6, "1-dehors");
     const hud = await p.evaluate(() => ({ l: document.querySelector(".hib-l").textContent, haut: document.querySelector(".hib-msg").getBoundingClientRect().top, barre: document.querySelector(".hib-hud").getBoundingClientRect().bottom }));
     ok(/^⭐ \d+$/.test(hud.l) && hud.haut >= hud.barre && hud.haut < hud.barre + 40, "le chiffre du haut est en points (⭐) ; les messages s'affichent juste sous la barre du haut", hud);
     const fen = await p.evaluate(() => { const P = window.__HIB_PARCOURS(); return P.O.filter(o => o.k === "courant").map(c => P.O.some(o => (o.k === "tour" || o.k === "fenetre") && o.x < c.x - c.r && o.x > c.x - c.r - 260 && Math.abs((o.fen ? o.fen.y : o.y) - c.y) < 80)); });
-    ok(fen.length === 2 && fen.every(Boolean), "une fenêtre allumée juste avant chacune des 2 boucles de courant d'air de la 1re nuit (on vide son sac)", fen);
-    await capture(14, "2-salle-des-banquets");
+    ok(fen.length === 1 && fen.every(Boolean), "une fenêtre allumée juste avant la boucle de courant d'air de la 1re nuit (on vide son sac ; 15/12 : une seule boucle dans une nuit de 45 s)", fen);
+    await capture(11, "2-salle-des-banquets");
     const m1 = await mesurer(ips0);
     ok(m1.ips >= 50 && m1.lents <= m1.images * .03, "fluidité (processeur normal) : " + m1.ips + " images/s pendant " + m1.secondes + " s, " + m1.coutMs + " ms de calcul par image", m1);
     // captures au bon moment : la branche du chene annoncée, un éclair annoncé au-dessus du lac, la pleine lune
@@ -112,16 +112,16 @@ const allerCourse = p => p.evaluate(async () => { document.querySelectorAll(".re
     if (!rapide) { await quand(() => { const S = __HIB().S; return S.P.A.some(a => S.t > a.ta + .5 && S.t < a.ts); }, "4-chene");
       await quand(() => { const S = __HIB().S; return S.segK === "lac" && S.P.E.some(e => S.t > e.ta + .3 && S.t < e.ts - .2); }, "5-orage");
       await quand(() => { const S = __HIB().S; return S.segK === "lac" && S.P.E.some(e => S.t > e.ts + .02 && S.t < e.ts + .2); }, "5b-eclair");
-      await capture(54, "6-pleine-lune"); }
-    else await p.evaluate(() => { const S = __HIB().S; S.t = 59.95; S.combo = 0; S.comboT = 0; });   // le saut dans le temps (mode rapide) : plus de 6 s sans livraison, l'enchaînement retombe comme en vrai (sinon le carnet de vol ne retombe plus sur les points)
+      await capture(41, "6-pleine-lune"); }
+    else await p.evaluate(() => { const S = __HIB().S; S.t = 44.95; S.combo = 0; S.comboT = 0; });   // le saut dans le temps (mode rapide) : plus de 6 s sans livraison, l'enchaînement retombe comme en vrai (sinon le carnet de vol ne retombe plus sur les points)
     // la pleine lune n'est plus la fin : la 2e nuit commence (le hibou continue tant qu'il a des plumes)
-    await p.waitForFunction(() => __HIB().S && (__HIB().S.t >= 61.5 || __HIB().etat === "fin"), null, { timeout: 120000 });
+    await p.waitForFunction(() => __HIB().S && (__HIB().S.t >= 46.5 || __HIB().etat === "fin"), null, { timeout: 120000 });
     const nuit2 = await p.evaluate(() => ({ nuit: __HIB().S.nuit, etat: __HIB().etat, hud: document.querySelector(".hib-t").textContent, msg: document.querySelector(".hib-msg").textContent, seq: __HIB().S.segK }));
     ok(nuit2.etat === "vol" && nuit2.nuit === 1 && nuit2.hud === "🌙 2" && nuit2.seq === "dehors", "après la pleine lune, rien ne s'arrête : la 2e nuit commence devant les tours (« 🌙 2 » en haut)", nuit2);
     if (!rapide) { await p.waitForTimeout(200); await p.screenshot({ path: OUT + "/6b-nuit-2.png" }); }
     // un téléphone moyen : processeur ralenti ×4 (et dessin sans carte graphique, plus dur qu'un vrai téléphone) pendant 30 s (au début de la 2e nuit)
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 }); ips0 = await depart();
-    if (!rapide) await p.waitForFunction(() => __HIB().S.t >= 92 || __HIB().etat === "fin", null, { timeout: 120000 }); else await p.waitForTimeout(10000);
+    if (!rapide) await p.waitForFunction(() => __HIB().S.t >= 77 || __HIB().etat === "fin", null, { timeout: 120000 }); else await p.waitForTimeout(10000);
     const mesure = await mesurer(ips0);
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 }); await p.evaluate(() => { const J = __HIB(); J.qual = 1; J.taille(); });   // pleine définition pour les captures
     ok(mesure.secondes >= (rapide ? 9 : 29) && mesure.ips >= 30 && mesure.lents <= mesure.images * .1, "fluidité (processeur ralenti ×4, téléphone moyen) : " + mesure.ips + " images/s pendant " + mesure.secondes + " s, " + mesure.lents + " images de plus de 50 ms (pire " + mesure.pire + " ms), définition du dessin ×" + mesure.definition, mesure);
@@ -130,10 +130,10 @@ const allerCourse = p => p.evaluate(async () => { document.querySelectorAll(".re
     await p.waitForFunction(() => __HIB().etat === "fin", null, { timeout: 120000 });
     const bilan = await p.evaluate(() => { const S = __HIB().S, J = S.journal; return { seq: J.filter(j => j[0] === "seq").map(j => j[2]), ann: J.filter(j => j[0] === "annonce").map(j => [j[1], j[2]]), fr: J.filter(j => j[0] === "frappe").map(j => [j[1], j[2]]), n: S.livrees, pourquoi: S.pourquoi, chocs: S.chocs, t: S.t, nuits: J.filter(j => j[0] === "nuit").map(j => j[2]) }; });
     if (!rapide) {
-      ok(bilan.seq.slice(0, 7).join() === "salle,courants,tour,chene,lac,lune,dehors" && bilan.nuits.join() === "1", "les séquences s'enchaînent dans l'ordre : dehors → " + bilan.seq.slice(0, 7).join(" → ") + " (la 2e nuit)", bilan.seq);
+      ok(bilan.seq.slice(0, 7).join() === "salle,courants,tour,chene,lac,lune,dehors" && bilan.nuits[0] === 1, "les séquences s'enchaînent dans l'ordre : dehors → " + bilan.seq.slice(0, 7).join(" → ") + " (la 2e nuit)", bilan.seq);
       const avant = bilan.fr.every(([tf, k]) => bilan.ann.some(([ta, ka]) => ka === k && tf - ta >= 1 && tf - ta < 2.3));
       ok(bilan.fr.length >= 5 && bilan.fr.some(f => f[1] === "chene") && bilan.fr.some(f => f[1] === "foudre") && avant, "chaque danger est annoncé avant de frapper (≥ 1 s ; un éclair plus tôt s'il descend plus bas) : " + bilan.fr.length + " coups (chene et foudre), " + bilan.ann.length + " annonces", { fr: bilan.fr.slice(0, 4), ann: bilan.ann.slice(0, 4) });
-      ok(bilan.pourquoi === "plumes" && bilan.n > 20 && bilan.t > 60, "le pilote automatique a traversé la 1re nuit (60 s) (" + bilan.n + " points, " + bilan.chocs + " choc(s)) ; la tournée ne finit qu'à la dernière plume", bilan);
+      ok(bilan.pourquoi === "plumes" && bilan.n > 20 && bilan.t > 45, "le pilote automatique a traversé la 1re nuit (45 s depuis le 15/12) (" + bilan.n + " points, " + bilan.chocs + " choc(s)) ; la tournée ne finit qu'à la dernière plume", bilan);
     }
     for (let i = 0; i < 40 && !recus.parties.length; i++) await p.waitForTimeout(250);
     const c = recus.parties[0] || {};
@@ -168,7 +168,7 @@ const allerCourse = p => p.evaluate(async () => { document.querySelectorAll(".re
       const pay = await p.evaluate(async () => { const t0 = __HIB().S.t; await new Promise(r => setTimeout(r, 800)); return { vis: getComputedStyle(document.querySelector(".hib-tourne")).display !== "none", txt: document.querySelector(".hib-tourne").textContent, arret: __HIB().S.t - t0 < .05 }; });
       ok(pay.vis && /Tourne ton téléphone en hauteur/.test(pay.txt) && pay.arret, "en paysage sur un téléphone : « 📱 Tourne ton téléphone en hauteur », le vol attend", pay);
       await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(400);
-      await p.evaluate(() => { __HIB().S.t = 28; window.__HIB_PILOTE("bon", 4); }); await p.waitForFunction(() => __HIB().S.t >= 29.5, null, { timeout: 8000 });
+      await p.evaluate(() => { __HIB().S.t = 21; window.__HIB_PILOTE("bon", 4); }); await p.waitForFunction(() => __HIB().S.t >= 22.5, null, { timeout: 8000 });
       await p.screenshot({ path: OUT + "/3-tour.png" });   // la tour : défilement vers le haut
       ok(await p.evaluate(() => __HIB().S.tour === true), "aperçu : la séquence de la tour (défilement vers le haut) s'affiche");
       // une très longue tournée : 10 minutes d'un coup (le pilote « humain parfait »), puis la 8e nuit jouée en temps réel : fluidité et mémoire

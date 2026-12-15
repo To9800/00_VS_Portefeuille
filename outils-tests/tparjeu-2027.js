@@ -1,5 +1,5 @@
 /* Test (15/12/2026, Théo, A_FAIRE 25 : « un classement en direct pour chaque jeu de 2027, comme le calendrier de Noël », maquette validée à 18 h 45)
-   js/38-par-jeu.js (+ js/37-classement-jeux.js, js/18-jeux.js, js/24-enquete.js). Fausses données uniquement (https://script.google.com/** intercepté).
+   js/39-par-jeu.js (+ js/37-classement-jeux.js, js/18-jeux.js, js/24-enquete.js). Fausses données uniquement (https://script.google.com/** intercepté).
    Théo (rôle perso), le 20 mars 2027 (tout le mois de mars inventé : grand jeu, petit jeu, photo, fouille, enquête). Vérifie (oui/non) :
    1. 🎮 Jouer : sous chaque carte ouverte, « Toi : … » (bon rang, bons points) et « 🏆 classement » ; rien sous une carte verrouillée ;
    2. la fenêtre commune de chaque jeu : titre « ico nom · mars », « Classement en direct … provisoire », cadre « Toi », 5 pilotes (toi surligné,

@@ -84,7 +84,7 @@ const UNE = [
   ["2026-12-15T10:00:00", COURSE_CH, "#v-trophees .gp-depart", /Grille de départ : novembre/, "Course : « 🏁 Grille de départ : novembre · la course se joue fin décembre. »"],
   ["2027-03-10T10:00:00", COURSE, "#v-trophees .gp-h .s-k", /^Manche 3 · en direct · mars 2027$/i, "Course 2027 : « Manche 3 · en direct · mars 2027 »"],
   ["2027-03-10T10:00:00", COURSE, "#v-trophees #gp-calend > summary", /12 circuits, un par mois/, "Course 2027 : « 📅 Calendrier de la saison · 12 circuits, un par mois »"],
-  ["2027-03-10T10:00:00", COURSE, "#v-trophees #pts-det > summary", /Détail des points par mois, barème/i, "Course 2027 : « 📊 Détail des points · par mois, barème »"],
+  ["2027-03-10T10:00:00", COURSE, "#v-trophees #pts-det > summary", /Mois par mois le tableau de tous/i, "Course 2027 : « 📊 Mois par mois · le tableau de tous »"],
   ["2026-12-22T10:00:00", STAND, "#v-trophees .st-lt", /^🃏 Cartes à poser jusqu'au 31\/12 · révélation le 1er$/, "Stand : « 🃏 Cartes à poser jusqu'au 31/12 · révélation le 1er »"],
   ["2026-12-22T10:00:00", STAND, "#v-trophees .regles-mois .rm-h small", /^Le mois prochain · janvier 2027$/i, "Stand : « Le mois prochain · janvier 2027 »"],
   ["2026-12-22T10:00:00", STAND, "#v-trophees .regles-mois .rm-h b", /^La Mer de dunes/i, "Stand : titre « La Mer de dunes » (avant : « Le mois prochain : la Mer de dunes » et le Grand Prix redit au-dessus)"],

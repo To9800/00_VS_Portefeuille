@@ -49,13 +49,17 @@ function vsChoMoteur_() {
   const OUVERTURE = [0, 1, 1, 0, 1, 0, 1, 2, 0, 2, 1, 2];
   function nouvelle(o) {
     o = o || {};
-    return { t: 0, g: o.graine === undefined || o.graine === null ? null : semer(o.graine), sansGraine: 0, vies: VIES, fin: false, v: V0,
+    return { r: o.regles === 1 ? 1 : 2, t: 0, g: o.graine === undefined || o.graine === null ? null : semer(o.graine), sansGraine: 0, vies: VIES, fin: false, v: V0,
       sw: [0, 0, 0], act: [1, 0, 0], bx: [{ c: 0, n: 0, k: 0 }, null, { c: 1, n: 0, k: 0 }, null], bonbons: [], nid: 0, kOuv: 0,
       suiv: { c: 0, k: 0, t0: 0 }, prochain: 50, ref: { der: -999, s1: 0, s2: [0, 0], p1: -999, p2: [-999, -999], ga: [-999, -999, -999] },
       vague: 0, vagueF: 0, vagueD: T_VAGUE, blk: [0, 0, 0], blkT: [0, 0, 0], blocD: T_BLOC, dur1: 0, casses: 0,
       dor1: 0, emb1: 0, grace: 1, score: 0, ranges: 0, livrees: 0, dores: 0, erreurs: 0, ev: [] };
   }
   const vitesse = t => Math.min(VMAX, V0 + tr(t / ACC));
+  /** 15/12/2026 (Théo : « corrige 2027 », règles 2) : après 3 minutes (T_VITE), la chaîne accélère davantage : la vitesse, l'écart entre deux bonbons
+   *  et le rythme de gestes exigé suivent une horloge qui va 2,5 fois plus vite (vt) ; toujours faisable pour la référence ; le meilleur tombe vers
+   *  5 min (avant ≈ 6 min) ; un bon joueur (≈ 2 min 30) ne voit presque rien changer. Règles 1 (l'ancienne appli, rejouée par le serveur) : inchangé. */
+  const T_VITE = 10800, vt = (S, t) => S.r === 1 || t <= T_VITE ? t : T_VITE + tr((t - T_VITE) * 5 / 2);
   /** l'écart de base entre deux bonbons (en pas) : 2,5 s au début (le temps de tout régler), puis il se resserre doucement : une ligne brisée (pas, écart) */
   const ECART = [[0, 150], [1560, 126], [2400, 104], [3600, 88], [4800, 76], [7200, 64], [10800, 56], [18000, 48], [27000, 36], [36000, 8]];
   const brisee = (L, t) => { for (let i = 1; i < L.length; i++) { const a = L[i - 1], b = L[i]; if (t < b[0]) return a[1] + tr((b[1] - a[1]) * (t - a[0]) / (b[0] - a[0])); } return L[L.length - 1][1]; };
@@ -90,15 +94,15 @@ function vsChoMoteur_() {
   /** l'heure de départ du bonbon B (déjà choisi), après le précédent (parti au pas t) : assez d'écart, et un plan de gestes possible pour la référence */
   function depart(S, B, t) {
     const R = S.ref;
-    let te = t + Math.max(4, tr(ecart(t) * (S.vague ? 75 : 100) / 100));
+    let te = t + Math.max(4, tr(ecart(vt(S, t)) * (S.vague ? 75 : 100) / 100));
     if (B.k === 1) return te;   // le doré va dans n'importe quelle boîte : aucun geste à prévoir
     const q = place(S, B.c), cote = q >> 1, sous = q & 1, deux = q >= 0 && coupe(S, cote);
     if (q < 0) return te;
-    const P = rythme(t);
+    const P = rythme(vt(S, t));
     const te0 = te;
     for (let essai = 0; essai < 400; essai++, te++) {
       if (B.k === 2 && essai === 90) { B.k = 0; te = te0; }   // trop rapide pour un bonbon emballé : il sort déballé
-      const v = vitesse(te + 240), vl = vitesse(te), vu = B.k === 2 ? passe(te, REVELE, vl) : B.t0;
+      const v = vitesse(vt(S, te + 240)), vl = vitesse(vt(S, te)), vu = B.k === 2 ? passe(te, REVELE, vl) : B.t0;
       // quand une nouvelle boîte s'installe, aucun bonbon ne doit être plus bas que l'aiguillage du haut
       const p1 = passe(te, LA, v), fin = passe(te, LT, vl) + 4;
       if ((p1 < T_MENTHE && fin >= T_MENTHE) || (p1 < T_CITRON && fin >= T_CITRON)) continue;
@@ -128,7 +132,7 @@ function vsChoMoteur_() {
       for (let j = 0; j < nb; j++) {
         const i = alea(S, L.length), a = L[i], h = t < T_DUR ? 1 : !S.dur1 ? 2 : t < T_DEUX ? 1 + alea(S, 2) : 2 + alea(S, 2);
         L.splice(i, 1); S.blk[a] = h; S.blkT[a] = t; if (h > 1) S.dur1 = 1; if (j) S.deux1 = 1;
-        let x = Math.max(R.der, t + LAT - rythme(t)); for (let k = 0; k < h; k++) x += rythme(t); R.der = R.ga[a] = x; S.ev.push('bloc:' + a + ':' + h);
+        let x = Math.max(R.der, t + LAT - rythme(vt(S, t))); for (let k = 0; k < h; k++) x += rythme(vt(S, t)); R.der = R.ga[a] = x; S.ev.push('bloc:' + a + ':' + h);
         S.blocD = t + (t < T_DUR ? 600 + alea(S, 300) : t < T_DEUX ? 480 + alea(S, 300) : 360 + alea(S, 300));
       }
       L.length = 0;
@@ -160,7 +164,7 @@ function vsChoMoteur_() {
   /** un pas de temps (1/60 s) ; g = le geste de ce pas (−1 : aucun) */
   function pas(S, g) {
     if (S.fin) return;
-    S.t++; S.v = vitesse(S.t);
+    S.t++; S.v = vitesse(vt(S, S.t));
     if (g !== undefined && g >= 0 && g < G_FIN) geste(S, g);
     chaine(S);
     if (S.t >= S.prochain) {
@@ -189,10 +193,10 @@ function vsChoMoteur_() {
     for (let j = 0; j < L.length; j += 2) { const der = j === L.length - 2; t += L[j]; if (L[j] < (der ? 0 : 1) || L[j + 1] > G_FIN || (L[j + 1] === G_FIN) !== der) return null; R.push([t, L[j + 1]]); }
     return R; }
   /** une partie rejouée depuis ses gestes et sa graine → { n (bonbons), … } ou null si elle est illisible ou continue après sa fin */
-  function rejouer(code, maxPas, graine) {
+  function rejouer(code, maxPas, graine, regles) {
     const R = lireGestes(code); if (!R) return null;
     const tot = R[R.length - 1][0]; if (tot < 1 || tot > maxPas) return null;
-    const S = nouvelle({ graine: graine === undefined ? null : graine }), n = R.length - 1;
+    const S = nouvelle({ graine: graine === undefined ? null : graine, regles: regles }), n = R.length - 1;
     let k = 0;
     while (S.t < tot) { if (S.fin) return null; const g = k < n && R[k][0] === S.t + 1 ? R[k++][1] : -1; pas(S, g); S.ev.length = 0; }
     if (k !== n) return null;
@@ -647,7 +651,7 @@ function vsChoMoteur_() {
     if (!d || !d.ok) { dire("⚠️ " + (d && d.message ? d.message + " Elle ne compte pas." : "Le départ de cette partie n'a pas été noté (pas de réseau) : elle ne compte pas. Rejoue avec du réseau.")); return; }
     if (S.tard || S.jeton !== d.jeton) { dire("⚠️ Le départ est arrivé trop tard : cette partie ne compte pas. Rejoue."); return; }
     let r = null;
-    try { r = typeof posterAdmin === "function" ? await posterAdmin({ action: "chocolaterie", op: "partie", bonbons: M.points(S), mois: S.mois || MOIS_K, jeton: d.jeton, gestes, app: typeof appareilJeu === "function" ? appareilJeu() : "" }, 25000) : null; } catch (e) { r = null; }
+    try { r = typeof posterAdmin === "function" ? await posterAdmin({ action: "chocolaterie", op: "partie", bonbons: M.points(S), mois: S.mois || MOIS_K, jeton: d.jeton, gestes, regles: 2, app: typeof appareilJeu === "function" ? appareilJeu() : "" }, 25000) : null; } catch (e) { r = null; }
     if (r && r.ok) {
       dire("✅ " + (r.message || "Partie enregistrée.") + (typeof r.total === "number" && Array.isArray(r.paliers) ? " · la vitrine : " + mille(r.total) + " / " + mille(r.paliers[r.paliers.length - 1]) + " bonbons" : "") + (r.manque ? " · " + r.manque : "") + (r.mesEssais > 0 ? " · ✋ " + (typeof texteEssais === "function" ? texteEssais(r.mesEssais) : r.mesEssais + " essais") + " ce mois-ci" : ""));
       try { if (typeof chargerMJ === "function") chargerMJ(true); } catch (x) { /* plus tard */ } }

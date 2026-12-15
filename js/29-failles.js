@@ -267,13 +267,27 @@ function faEcuToucher(G, x, y, t) { if (t !== "down") return; const S = G.s; if 
     if (a.id === b.id) { a.ok = b.ok = true; S.sel = []; G.son("ok"); if (S.k.every(z => z.ok)) { G.score = avChrono(G); G.finir(); } } else S.att = .7; } }
 
 const FA_FMT_S = s => s.toFixed(1).replace(".", ",") + " s";
+/* ---------- 🌪️ la tempête (15/12/2026, Théo : « corrige 2027 » : aucun jeu sans fin, même pour un joueur sans faute) ----------
+   Dans les jeux qui restaient « toujours faisables » sans jamais durcir au-delà (portails, sbire, mondes, lessive, réacteurs, toile, pluie), rien ne
+   change avant 2 min 30 ; ensuite, en 3 minutes, la garantie « faisable par un humain » se resserre doucement : le temps pour voir passe de 0,25 à
+   0,15 s et le temps entre deux gestes de 0,18 à 0,12 s (ce qui laisse tomber les objets plus vite : toile 760 → 1 064 px/s, mondes 807 → 1 256 px/s),
+   le temps par grille (sbire) ou par fil (lessive) raccourcit de 30 % ; les réacteurs et la pluie accélèrent encore de +1 px/s chaque seconde.
+   Toujours faisable par un très bon humain ; même le meilleur finit par tomber, vers 4 à 5 min. Les jeux de Noël 2026 ne changent pas : les réglages
+   communs (js/10-avent.js : AV_REACTION, AV_GESTE, AV_CAD_VMAX, AV_BISC_VMAX, AV_TEMPS_F) ne sont modifiés que pendant un pas de ces jeux, puis remis. */
+const FA_TEM = { t0: 150, d: 180 }, FA_TEMPETE = ["portails", "sbire", "mondes", "lessive", "reacteurs", "toile", "pluie"];
+/** la force de la tempête au temps t (s) : 0 jusqu'à 2 min 30, puis elle monte doucement (au carré), jusqu'à 1 à 5 min 30 */
+function faTem(t) { if (t <= FA_TEM.t0) return 0; const u = Math.min(1, (t - FA_TEM.t0) / FA_TEM.d); return u * u; }   // tout doux au début (au carré)
+/** f() joué avec les réglages de la tempête au temps t, remis à ceux de Noël juste après (même en cas d'erreur) */
+function faTempete(t, f) { const k = faTem(t); if (!k) return f();
+  AV_REACTION = .25 - .1 * k; AV_GESTE = .18 - .06 * k; AV_CAD_VMAX = 266 / (.35 - .1 * k); AV_BISC_VMAX = 226 / (.28 - .1 * k); AV_TEMPS_F = 1 - .3 * k;
+  try { return f(); } finally { AV_REACTION = .25; AV_GESTE = .18; AV_CAD_VMAX = 760; AV_BISC_VMAX = 226 / .28; AV_TEMPS_F = 1; } }
 /** 🌀 les portails : le moteur des boules de neige de Noël 2026 (même parcours, même garantie « toujours faisable »), mais qui ne plafonne plus après
  *  1 min (08/12/2026, coordination : un bon joueur doit finir par perdre, vers 1 min 30 - 2 min 30) : les intrus restent de moins en moins longtemps
  *  dehors et sortent de plus en plus souvent. Avant 60 s : exactement le jeu de Noël. Un intrus n'est lancé que s'il reste touchable par un humain
  *  parfait (0,25 s pour voir, un geste par 0,18 s ; avFile) : sinon c'est le chat. L'Avent 2026 (JEUX_AVENT.boules) ne change pas. */
 const FA_PORT = { t0: 60, vieMin: .4, vieK: .006, gapMin: .26, gapK: .004 };
-function faPortVie(tn) { return tn < FA_PORT.t0 ? Math.max(.6, 1.4 - tn * .012) : Math.max(FA_PORT.vieMin, .68 - (tn - FA_PORT.t0) * FA_PORT.vieK); }
-function faPortEcart(tn) { return tn < FA_PORT.t0 ? .4 : Math.max(FA_PORT.gapMin, .4 - (tn - FA_PORT.t0) * FA_PORT.gapK); }
+function faPortVie(tn) { return tn < FA_PORT.t0 ? Math.max(.6, 1.4 - tn * .012) : Math.max(FA_PORT.vieMin - .1 * faTem(tn), .68 - (tn - FA_PORT.t0) * FA_PORT.vieK); }   // 🌪️ tempête : 0,4 → 0,3 s
+function faPortEcart(tn) { return tn < FA_PORT.t0 ? .4 : Math.max(FA_PORT.gapMin - .06 * faTem(tn), .4 - (tn - FA_PORT.t0) * FA_PORT.gapK); }   // 🌪️ tempête : 0,26 → 0,2 s
 function faPortailsMaj(G, dt) { const S = G.s; S.p -= dt;
   S.tr.forEach(t => { if (!t.type) return; t.vie -= dt; t.h = avBorne(t.vie > .15 ? t.h + dt * 6 : t.h - dt * 6, 0, 1);
     if (t.vie <= 1e-6) { if (t.type === "lutin" && !t.touche) G.perdre(true); t.type = ""; } });
@@ -282,7 +296,7 @@ function faPortailsMaj(G, dt) { const S = G.s; S.p -= dt;
       if (type === "lutin" && (tn - (S.dl ?? -9) < faPortEcart(tn) || !avFile(S.pl, tn, [tn + .05 + AV_REACTION, tn + vie - .04]))) type = "renne";
       if (type === "lutin") S.dl = tn;
       t.type = type; t.res = tn + vie; t.vie = t.res - G.t; t.t0 = tn; t.h = 0; t.touche = false; }
-    S.p += Math.max(tn < FA_PORT.t0 ? .3 : .24, (tn < FA_PORT.t0 ? .8 - tn * .011 : .3 - (tn - FA_PORT.t0) * .0006)) * (.75 + G.rp() * .5); }
+    S.p += Math.max(tn < FA_PORT.t0 ? .3 : .24 - .06 * faTem(tn), (tn < FA_PORT.t0 ? .8 - tn * .011 : .3 - (tn - FA_PORT.t0) * .0006)) * (.75 + G.rp() * .5); }
   S.spl.forEach(s => s.v -= dt); S.spl = S.spl.filter(s => s.v > 0); }
 const FA_DEFS = {
   portails: { base: "boules", nom: "Les portails", ico: "🌀", unite: "intrus", fmt: v => Math.round(v) + " intrus", vies: true, parcours: true, monde: 2,
@@ -580,16 +594,18 @@ function faRune(c, x, y, on, i) {
    +0,1 px/s chaque seconde, 250 px/s au plus (atteint vers 9 min). Pour rester TOUJOURS faisable (0,25 s pour voir, un geste par 0,18 s),
    un réacteur trop bas (pile trop longue à tomber) est relevé : chaque réacteur est à l'écran au moins 0,27 s avant l'instant où il faut lâcher
    (240 px d'écran devant le cargo). Mêmes règles que Noël pour le reste (2 piles en l'air au plus, 0,2 s entre deux lâchers). */
-const FA_REAC = { t0: 60, a: .1, vmax: 250, voir: .27 };
-function faReacV(t) { return t < FA_REAC.t0 ? avLivV(t) : Math.min(FA_REAC.vmax, 200 + FA_REAC.a * (t - FA_REAC.t0)); }
+// 🌪️ 15/12/2026 (la tempête, faTem) : après 2 min 30, le cargo prend en plus +1 px/s chaque seconde (plus de plafond à 250) et un réacteur peut
+// n'être à l'écran que 0,17 s avant le lâcher (0,27 s avant : le temps pour voir passe de 0,25 à 0,15 s)
+const FA_REAC = { t0: 60, a: .1, voir: .27, tv: 150, b: 1 };
+function faReacV(t) { const R = FA_REAC; return t < R.t0 ? avLivV(t) : 200 + R.a * (t - R.t0) + R.b * Math.max(0, t - R.tv); }
 /** l'instant où le réacteur passe sous le cargo (x 80) : l'inverse du chemin parcouru (avLivTau avant 60 s) */
-function faReacTau(m) { const R = FA_REAC, T1 = 600 / 11, d0 = 80 * T1 + 1.1 * T1 * T1 + 200 * (R.t0 - T1), u2 = (R.vmax - 200) / R.a, d2 = d0 + 200 * u2 + R.a / 2 * u2 * u2, q = Math.max(0, m.p + m.cx - 80);
-  if (q <= d0) return avLivTau(m); if (q <= d2) return R.t0 + (-200 + Math.sqrt(40000 + 2 * R.a * (q - d0))) / R.a; return R.t0 + u2 + (q - d2) / R.vmax; }
+function faReacTau(m) { const R = FA_REAC, T1 = 600 / 11, d0 = 80 * T1 + 1.1 * T1 * T1 + 200 * (R.t0 - T1), U = R.tv - R.t0, d1 = d0 + 200 * U + R.a / 2 * U * U, v1 = 200 + R.a * U, A = R.a + R.b, q = Math.max(0, m.p + m.cx - 80);
+  if (q <= d0) return avLivTau(m); if (q <= d1) return R.t0 + (-200 + Math.sqrt(40000 + 2 * R.a * (q - d0))) / R.a; return R.tv + (-v1 + Math.sqrt(v1 * v1 + 2 * A * (q - d1))) / A; }
 function faReacEcart(l, m) { const a = l[l.length - 1], b = l[l.length - 2], lache = z => faReacTau(z) - avLivChute(z);
   for (let i = 0; i < 400 && ((a && lache(m) - lache(a) < AV_GESTE + .02) || (b && lache(m) < faReacTau(b) + .1)); i++) m.p += 4; }
 /** le réacteur relevé s'il le faut (jamais avant 60 s) ; sa hauteur garde son tirage (même parcours pour tous). Le relever ne rend jamais un lâcher
     plus serré : la pile tombe moins longtemps, donc on lâche plus tard. */
-function faReacHausse(m, te) { const T = 240 / faReacV(faReacTau(m)) - FA_REAC.voir, hmin = 250 - 260 * T * T;
+function faReacHausse(m, te) { const tau = faReacTau(m), T = 240 / faReacV(tau) - (FA_REAC.voir - .1 * faTem(tau)), hmin = 250 - 260 * T * T;
   const u = Math.max(0, (te || 0) - 600 / 11), lo = Math.max(30, 50 - .1 * u), hi = Math.min(140, 110 + .15 * u); if (hmin <= lo) return;
   m.h = hmin + avBorne((m.h - lo) / (hi - lo), 0, 1) * Math.max(40, hi - hmin); }
 function faReacMaj(G, dt) { const S = G.s, v = faReacV(G.t); S.d += v * dt; S.m.forEach(m => m.x = m.p - S.d); S.m = S.m.filter(m => m.x > -80);
@@ -806,7 +822,7 @@ Object.assign(FA_DEFS, {
 const FA_PLUIE = { y0: 64, tete: 328, sol: 360, demi: 12, vmax: 900, x0: 20, x1: 300, pas: 4, h: 26, doux: 20, deux: 20, mur: 40, trou: 84,
   vk: 4, vfin: 700, pk: .012, pmin: .2, deuxK: .012, deuxMax: .8, murDe: 6, murVar: 3, largeMax: 36 };   // la montée après 20 s (réglée sur les robots)
 /** la vitesse de chute (px/s) au temps t : 105 au départ, 135 à 20 s, puis +4 px/s chaque seconde (700 au plus) */
-function faPluieV(t) { const P = FA_PLUIE; return t < P.doux ? 105 + t * 1.5 : Math.min(P.vfin, 135 + (t - P.doux) * P.vk); }
+function faPluieV(t) { const P = FA_PLUIE; return t < P.doux ? 105 + t * 1.5 : Math.min(P.vfin, 135 + (t - P.doux) * P.vk) + Math.max(0, t - FA_TEM.t0); }   // 🌪️ tempête : +1 px/s chaque seconde après 2 min 30
 /** le temps entre deux lâchers : 1,25 s → 0,95 s les 20 premières secondes, puis de moins en moins (0,2 s au plus serré) */
 function faPluieP(t) { const P = FA_PLUIE; return t < P.doux ? 1.25 - t * .015 : Math.max(P.pmin, .95 - (t - P.doux) * P.pk); }
 /** la fenêtre de danger d'un bloc : du moment où son bas atteint la tête du héros à celui où il s'écrase */
@@ -909,6 +925,8 @@ function faFmt(id, v) { return avFmt(FA_DEFS[id], v); }
 function jeuFailles(zone, id, o) {
   o = o || {}; const J = FA_DEFS[id], B = J.base ? JEUX_AVENT[J.base] : {}, W = 320, H = 400, dpr = Math.min(2, window.devicePixelRatio || 1);
   const M = { init: J.init || B.init, maj: J.maj || B.maj, toucher: J.toucher || B.toucher };
+  if (FA_TEMPETE.includes(id)) { const maj = M.maj, tou = M.toucher;   // 🌪️ la tempête après 2 min 30 (faTempete)
+    M.maj = (G, dt) => faTempete(G.t, () => maj(G, dt)); if (tou) M.toucher = (G, ...a) => faTempete(G.t, () => tou(G, ...a)); }
   const apercu = !!o.apercu, fmt = v => faFmt(id, v);
   zone.innerHTML = '<div class="avj fa-j"><canvas class="avj-c" width="' + W * dpr + '" height="' + H * dpr + '" aria-label="' + esc(J.nom) + '"></canvas>' +
     '<div class="avj-voile"><span class="avj-ico" aria-hidden="true">' + J.ico + '</span><p class="fa-regle">' + esc(J.aide) + '</p><p class="avj-rec"></p>' +

@@ -57,7 +57,7 @@ const ECH_CHANTIERS = [
   ["fait",     "à valider", "🗳️", "Votes : repêchage, 20 jeux, le vote de chacun après le résultat", "✅ v23.61", "ch-votes-repechage", 1, "noel"],
   ["fait",     "à valider", "📸", "Concours photo 2027 : 🥇 +3 · 🥈 +1, finale, cérémonie", "✅ v23.61", "ch-photo-2027", 1, "noel"],
   ["fait",     "à valider", "✂️", "Moi plus compact",                         "✅ v23.59", "ch-moi-compact", 1, "noel"],
-  ["en cours", "oui",       "🎚️", "Qui compte : sortir quelqu'un des objectifs communs", "🔍 en relecture (arbitre ✓, sécurité ✓, textes en cours) · jeux seulement ; un seul retiré auto sous 10 % ; le Fléau aussi", "ch-qui-compte", 1, "noel"],
+  ["fait",     "à valider", "🎚️", "Qui compte : sortir quelqu'un des objectifs communs", "✅ v23.64 · règle B en 8 jours · trophée « pour ceux qui ont joué » · jeux seulement ; un seul retiré auto sous 10 % ; le Fléau aussi", "ch-qui-compte", 1, "noel"],
   ["à faire",  "oui",       "🗂️", "Grand rangement du code et rien de sensible en public", "en dernier ; fiche claire pour le prochain Claude", "ch-rangement", 3, "noel"],
   // avant le 1er janvier
   ["à faire",  "oui",       "🎬", "Vidéos à mettre à jour avant envoi (Bourse vers le 18/12, puis jeux)", "Bourse : Fusée au lieu du Flair, 24 succès ; 12 univers : sans numéro d'épisode, nouveau Gant ; jeux : + course d'orientation", "ch-videos-maj", 1, "noel"],

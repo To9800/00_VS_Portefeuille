@@ -3,7 +3,7 @@
    Maintenant, un seul bloc : l'interrupteur Éteint / Allumé et les 3 modes en haut, puis (Théo, 09/12/2026) une ligne de 7 sous-onglets par thème :
    🗓️ Échéancier (js/admin-echeancier.js : l'avenir, ⏩ Voir et 👁️ Aperçu ; tout en bas, replié, 📜 Ce qui s'est passé, js/journal.js) ·
    👁️ Aperçus (toutes les tuiles, rangées par groupes dans l'ordre du calendrier, Théo 10/12/2026 : « bien organisé, avant c'était un peu fourre-tout ») ·
-   🎮 Voir comme un joueur (🎮 vrai joueur, ⏩ Voir l'appli au…, date par date) · 🩺 Santé.
+   🎮 Voir comme un joueur (🎮 vrai joueur, ⏩ Voir l'appli au…, date par date) · 🩺 Santé · 🎚️ Qui compte (15/12/2026 : qui compte dans les objectifs communs des grands jeux).
    (Théo, 10/12/2026 : « que tout soit au même endroit, logique » : l'avenir et le passé dans 🗓️ Échéancier, chaque date dans 👁️ Voir comme un joueur.)
    Les tuiles des aperçus et des outils gardent leurs attributs et leurs fonctions : admRanger les range par groupe (ADM_RANGE, ADM_GROUPES).
    Sortis de l'admin le 09/12/2026 : 🔑 codes personnels et clé admin (Réglages › 🔐 Connexion), 📈 indicateurs de risque, 🗄️ Archives.
@@ -55,6 +55,7 @@ function squeletteAdmin() {
     pan("apercus") +   // 👁️ les tuiles des aperçus, par groupe du calendrier
     pan("outils") +   // 🎮 Voir comme un joueur (identifiants d'avant gardés : #adm-outils, #adm-corps-outils)
     pan("sante", '<div id="adm-sante-gest">' + sante + "</div>") +
+    pan("quicompte", '<div id="qc-zone" class="adm-pile qc-zone"><p class="info">⏳ Je demande au serveur qui compte…</p></div>') +   // 🎚️ (15/12/2026) qui compte dans les objectifs communs des grands jeux
 
     '<p class="info adm-note" id="adm-note" hidden></p></section>';
 }
@@ -62,7 +63,8 @@ function squeletteAdmin() {
 const ADM_ONGLETS = [["echeancier", "🗓️", "Échéancier", "les chantiers, tout ce qui arrive (⏩ Voir, 👁️ Aperçu) et, tout en bas, ce qui s'est passé", "Échéancier"],
   ["apercus", "👁️", "Aperçus", "chaque aperçu, rangé dans l'ordre du calendrier ; rien n'est envoyé", "Aperçus"],
   ["outils", "🎮", "Voir comme un joueur", "vue joueur, voir l'appli au…, date par date", "Voir en joueur"],
-  ["sante", "🩺", "Santé", "l'appli, les relevés, le rangement du serveur", "Santé"]];
+  ["sante", "🩺", "Santé", "l'appli, les relevés, le rangement du serveur", "Santé"],
+  ["quicompte", "🎚️", "Qui compte", "qui compte dans les objectifs communs", "Qui compte"]];
 /** 👁️ les groupes de l'onglet Aperçus, dans l'ordre du calendrier : id, titre, période [début, fin] (aaaammjj) ; le groupe en cours est déplié, les autres repliés */
 const ADM_GROUPES = [["dec26", "🎄 Décembre 2026", 20261201, 20261231], ["jeux27", "🎮 Jeux 2027", 20270101, 20271130], ["saison27", "🏁 Saison 2027 · course et cérémonies", 20270101, 20271130],
   ["dec27", "🌀 Décembre 2027", 20271201, 20271231], ["futur", "🗺️ 2028 et après", 20280101, 99991231]];
@@ -239,6 +241,7 @@ function admOnglet(id, toucher) {
   if (id === "apercus" && typeof prechargerApercuMJAdmin === "function") prechargerApercuMJAdmin();   // l'aperçu de janvier est prêt avant d'être ouvert
   if (id === "echeancier") chargerEcheancier();
   if (id === "outils" && admVoirVrai()) admVerrousScanner();
+  if (id === "quicompte") qcOuvrir();
 }
 /** 🗓️ l'échéancier (js/admin-echeancier.js) se charge à la demande : jamais chez un joueur (le bloc admin n'existe pas chez lui) */
 function chargerEcheancier() {
@@ -312,6 +315,7 @@ function brancherBlocAdmin(blk) {
     else if (ds.voirMode) { if (!adminActif()) return; sesSet("versus.admVoirMode", ds.voirMode); const c = blk.querySelector("#adm-corps-outils"); if (c) c.innerHTML = htmlOutils(); if (ds.voirMode === "vrai") admVerrousScanner(); }
     else if (ds.echVoir) { const x = blk.querySelector(".adm-pan [" + ds.echVoir + "]"); if (x) x.click(); }   // 🗓️ « Voir » de l'échéancier : la tuile de son aperçu
     else if (ds.echSante) { admOnglet("sante", true); const m = blk.querySelector("#liaison-mouchard"); if (m && !m.closest("[hidden]")) m.click(); }
+    else if (ds.qcNom) qcRegler(ds.qcNom, ds.qcCompte === "1");   // 🎚️ Qui compte
     else if (t.id === "liaison-mouchard") ADM_SANTE.dernier = "mouchard";
     else if (t.id === "liaison-sante") ADM_SANTE.dernier = "releves";
     else if (ds.adminOn !== undefined) {
@@ -366,7 +370,7 @@ function majBlocAdmin() {
   blk.classList.toggle("eteint", !adminActif());
   // 🗂️ ce que chaque sous-onglet montre : les aperçus et outils si l'admin est allumé ; la santé en « Le réel » ; l'échéancier et le journal toujours
   ["apercus", "outils"].forEach(r => { blk.querySelector("#adm-" + r).hidden = !on; });
-  ["sante-gest"].forEach(r => { blk.querySelector("#adm-" + r).hidden = !gest; });
+  ["sante-gest", "quicompte"].forEach(r => { blk.querySelector("#adm-" + r).hidden = !gest; });   // 🎚️ Qui compte : seulement en « Le réel » (ce qu'on y change compte pour de vrai)
   blk.querySelectorAll("[data-adm-onglet]").forEach(b => { b.hidden = blk.querySelector("#adm-" + b.dataset.admOnglet).hidden; });
   const note = blk.querySelector("#adm-note");
   note.hidden = gest; note.textContent = SOURCE !== "api" ? "📴 Hors connexion : la santé revient avec le réseau." : "👁️ Simulation en cours : la santé revient en « Le réel ».";
@@ -393,3 +397,44 @@ function majBlocAdmin() {
 }
 if (typeof D !== "undefined" && D) majBlocAdmin();   // la copie locale s'est affichée avant le chargement de ce fichier
 /* 🌀 chargerFailles (les Failles chargées à la demande) : dans js/34-failles-entree.js depuis le 09/12/2026, pour servir aussi aux joueurs */
+
+/* ---------- 🎚️ QUI COMPTE (Théo, 12/12/2026 puis décisions du 15/12/2026, 8 h) ----------
+   Une ligne par pilote, un interrupteur 🎮 : éteint = il ne compte plus dans les objectifs communs des grands jeux 2027 (boss, paliers, combat du Fléau),
+   à partir du mois où on l'éteint et jusqu'à ce qu'on le rallume ici. Jamais touché : la Bourse, son classement des jeux, les votes, la photo, la fouille,
+   le coffre, la Coupe. Il garde le trophée commun s'il a joué au moins une partie. Jamais moins de 3 pilotes qui comptent.
+   Le serveur décide (action « quiCompte », admin seulement : QuiCompte.js) ; rien n'est gardé dans l'appli, sauf la liste reçue pour refaire le même calcul. */
+let QC_REP = null;
+/** « 3/01/2027 » */
+function qcDate(d) { d = Number(d) || 0; return (d % 100) + "/" + String(Math.floor(d / 100) % 100).padStart(2, "0") + "/" + Math.floor(d / 10000); }
+function qcHtml(q) {
+  if (!q || !Array.isArray(q.joueurs)) return '<p class="info">Le serveur ne répond pas : réessaie dans un instant.</p>';
+  const comptent = q.joueurs.filter(x => x.compte).length, min = +q.min || 3;
+  return '<p class="info qc-intro">Éteint = il ne compte plus dans les <b>objectifs communs des grands jeux</b> (boss, paliers, combat du Fléau) : l\'objectif se recalcule au nombre de pilotes qui comptent. ' +
+    "Son classement des jeux, la Bourse, les votes, la photo, la fouille, le coffre et la Coupe ne changent pas. S'il a joué au moins une partie, il garde le trophée commun.</p>" +
+    '<ul class="qc-liste" aria-label="Qui compte dans les objectifs communs">' + q.joueurs.map(x => { const bloque = x.compte && comptent <= min;
+      return '<li class="qc-l' + (x.compte ? "" : " off") + '"><span class="qc-qui"><span class="nmp" style="--c:' + couleur(x.nom) + '"><i></i>' + esc(x.nom) + "</span>" +
+        '<small class="qc-etat">' + (x.compte ? "🎮 compte" + (bloque ? " · 🔒 minimum atteint" : "") : '<b class="qc-pas">⏸️ éteint depuis le ' + esc(qcDate(x.depuis)) + "</b>") + "</small></span>" +
+        '<button type="button" class="qc-sw" role="switch" aria-checked="' + x.compte + '" aria-label="' + esc(x.nom) + ' compte dans les objectifs communs" data-qc-nom="' + esc(x.nom) + '" data-qc-compte="' + (x.compte ? "0" : "1") + '"' + (bloque ? " disabled" : "") + '><i aria-hidden="true">🎮</i></button></li>'; }).join("") + "</ul>" +
+    '<p class="info qc-note">👥 Toujours au moins ' + min + " pilotes qui comptent" + (comptent <= min ? " : pour en éteindre un autre, rallumes-en un d'abord." : ".") + "<br>🤖 En plus, chaque mois, <b>un seul</b> pilote sous " + (+q.seuil || 10) + " % est retiré tout seul du calcul. Sur la carte du grand jeu : « 🎚️ Objectif compté sans … ».<br>📧 Tant que quelqu'un reste éteint, le mail du lundi te le rappelle.</p>";
+}
+async function qcOuvrir() {
+  const z = document.getElementById("qc-zone"); if (!z || !roleAdminServeur()) return;
+  if (QC_REP) z.innerHTML = qcHtml(QC_REP);
+  const r = await posterAdmin({ action: "quiCompte" }, 20000);
+  if (r && r.ok && r.quiCompte) { QC_REP = r.quiCompte; z.innerHTML = qcHtml(QC_REP); }
+  else if (!QC_REP) z.innerHTML = '<p class="info">' + esc((r && r.message) || "Le serveur ne répond pas : réessaie dans un instant.") + "</p>";
+}
+async function qcRegler(nom, compte) {
+  const z = document.getElementById("qc-zone"); if (!z || !gestionAdmin()) return;
+  z.querySelectorAll(".qc-sw").forEach(b => { b.disabled = true; });
+  const r = await posterAdmin({ action: "quiCompte", op: "regler", nom, compte }, 20000);
+  if (r && r.ok && r.quiCompte) {
+    QC_REP = r.quiCompte;
+    try { const E = {}, H = Array.isArray(QC_REP.hist) ? QC_REP.hist : []; QC_REP.joueurs.forEach(x => { if (!x.compte) E[x.nom] = x.depuis; });
+      if (typeof MJ !== "undefined" && MJ) { MJ.quiCompte = E; MJ.quiCompteHist = H; MJ_T = 0; }
+      if (typeof MJ_QC_VU !== "undefined" && !simulation()) stock.set(MJ_QC_VU, JSON.stringify({ E, H }));   // le dernier « qui compte » connu (js/9-minijeux.js)
+    } catch (e) { /* la carte se mettra à jour au prochain chargement */ }
+    toast(compte ? "🎮 " + nom + " compte de nouveau" : "⏸️ " + nom + " ne compte plus dans les objectifs communs");
+  } else toast((r && r.message) || "Pas enregistré : réessaie.");
+  z.innerHTML = qcHtml(QC_REP);
+}

@@ -101,6 +101,10 @@ function f1Calculer() {
   try {   // 1/1 (et les 20 du mois) : les nouvelles règles, à leur place dans la file
     if (typeof nouveautesAVoir === "function" && stock.get("versus.tuto1") && nouveautesAVoir().length) f1Inscrire("nouveautes-" + aujNum(), 35, () => { const n = nouveautesAVoir(); if (!n.length) return false; ouvrirNouveautes(n); });
   } catch (e) { }
+  try {   // 🎞️ (16/12/2026) « Ton année » (js/40-ton-annee.js) : dans le paquet des nouvelles règles s'il y en a (juste après), sinon seule, juste avant
+    if (typeof tonAnneeAVoir === "function" && tonAnneeAVoir()) { const ya = tonAnneeAVoir().y;
+      f1Inscrire("ton-annee-" + ya, 34, () => { const t = tonAnneeAVoir(); if (!t || (typeof nouveautesAVoir === "function" && stock.get("versus.tuto1") && nouveautesAVoir().length)) return false; return ouvrirTonAnnee(t.y, { cartes: t.cartes }); }); }
+  } catch (e) { }
   try {   // l'affichette du mois (décidée au moment de l'ouvrir : le 1/1, les 12 circuits en tiennent lieu)
     if (!stock.get("versus.piegeMois." + k) && typeof piegeDuMoisAVoir === "function") f1Inscrire("piege-" + k, 40, () => f1OuvrirAffichette(k));
   } catch (e) { }

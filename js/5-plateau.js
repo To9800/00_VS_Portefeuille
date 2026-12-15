@@ -210,7 +210,7 @@ function htmlCarteNv(c, i, n) {
   // 📣 (10/12/2026) l'annonce du 20 (js/35-annonces.js) : une image FLOUTÉE à la place de l'emoji (c.img + c.flou), et des boutons sur sa dernière carte (c.boutons)
   const vis = c.img ? '<div class="nvs-vis nvs-img" aria-hidden="true"><img src="' + esc(c.img) + '" alt="" decoding="async" onerror="this.remove()"><i class="nvs-img-e">' + c.vis + "</i>" + (c.flou ? '<span class="nvs-img-c">' + esc(c.flou) + "</span>" : "") + "</div>"
     : '<div class="nvs-vis"><i class="nvs-emo" aria-hidden="true">' + c.vis + "</i>" + (c.g ? '<b class="nvs-gain">' + esc(c.g) + "</b>" : "") + "</div>";
-  return '<article class="' + h + (c.img ? " nvs-a-img" : "") + '" data-nvs-carte="' + c.id + '" style="--nvs-h:' + teinte + '">' + vis +
+  return '<article class="' + h + (c.img ? " nvs-a-img" : "") + (c.ta ? " ta-carte" : "") + '" data-nvs-carte="' + c.id + '" style="--nvs-h:' + teinte + '">' + vis +
     '<h3 class="nvs-t">' + esc(c.t) + "</h3>" + (c.tete ? '<p class="nvs-tete">' + esc(c.tete) + "</p>" : "") + (c.ph ? '<p class="nvs-ph">' + esc(c.ph) + "</p>" : "") + (c.cal ? htmlCalNv(c) : "") + (c.liste ? htmlListeNv(c.liste) : "") + (c.q ?'<p class="nvs-q">' + esc(c.q) + "</p>" : "") +
     (c.boutons ? '<div class="nvs-fin-b">' + c.boutons + "</div>" : "") + "</article>";
 }
@@ -224,9 +224,11 @@ function ouvrirNouveautes(l) {
   // 📣 15/12/2026 (Théo : « diapo par diapo c'est très long et tu retiens rien ; compact comme ça c'est parfait ») : les règles annoncées le 20/12
   // s'ouvrent comme l'annonce des autres mois, les 2 cartes « 🏁 La Bourse de janvier » + « 🎮 Les jeux de janvier » (js/35-annonces.js) ; le détail reste dans 📖 Règles
   try { if (typeof annCartes === "function" && l.every(e => annonceEtape(e) === (y - 1) * 10000 + 1220)) { if (lotPremier) stock.set("versus.piegeMois." + (y * 100 + 1), "1");
-    stock.set("versus.annonce." + (y * 100 + 1), "1"); return ouvrirPaquetNv(annCartes(y * 100 + 1), { titre: "📣 Annonce de janvier", classe: "ann-ov" }); } } catch (e) { }
-  return ouvrirPaquetNv(c, { titre: l.length > 1 ? "Nouvelles règles" : "Nouvelle règle" });
+    stock.set("versus.annonce." + (y * 100 + 1), "1"); return ouvrirPaquetNv(taEnTete(annCartes(y * 100 + 1)), { titre: "📣 Annonce de janvier", classe: "ann-ov" }); } } catch (e) { }
+  return ouvrirPaquetNv(taEnTete(c), { titre: l.length > 1 ? "Nouvelles règles" : "Nouvelle règle" });
 }
+/** 🎞️ (16/12/2026) le 1er janvier, « Ton année » (js/40-ton-annee.js) passe en tête du paquet, une seule fois */
+function taEnTete(c) { try { return typeof tonAnneeEnTete === "function" ? tonAnneeEnTete(c) : c; } catch (e) { return c; } }
 /** 🃏 le paquet de cartes à glisser (moteur commun, 10/12/2026) : les nouvelles règles, et l'annonce du 20 (js/35-annonces.js).
     o2 : { titre (en haut, et nom de la fenêtre), classe (en plus sur la fenêtre), apres (à la fermeture ; par défaut, verifierRevelation) } */
 function ouvrirPaquetNv(c, o2) {
@@ -236,7 +238,7 @@ function ouvrirPaquetNv(c, o2) {
   const calme = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const o = document.createElement("div"); o.className = "tuto nvs" + (o2.classe ? " " + o2.classe : ""); o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", o2.titre);
   o.innerHTML = '<div class="tuto-c nvs-c' + (calme ? " calme" : "") + '" tabindex="-1"><div class="nvs-pts" aria-hidden="true">' + c.map(() => "<i><b></b></i>").join("") + "</div>" +
-    '<div class="nvs-h"><span class="tuto-k">' + esc(o2.titre) + ' · <span class="nvs-n">1</span>/' + n + '</span><button type="button" class="nvs-passer" data-nv="passer">Passer ✕</button></div>' +
+    '<div class="nvs-h"><span class="tuto-k"><span class="nvs-tt">' + esc(c[0] && c[0].entete || o2.titre) + '</span> · <span class="nvs-n">1</span>/' + n + '</span><button type="button" class="nvs-passer" data-nv="passer">Passer ✕</button></div>' +
     '<div class="nvs-pile">' + c.map((x, i) => htmlCarteNv(x, i, n)).join("") + "</div>" +
     '<div class="nvs-nav"><button type="button" class="nvs-fl" data-nvs="-1" aria-label="Carte précédente">‹</button><span class="nvs-aide">Touche ou glisse</span><button type="button" class="nvs-fl" data-nvs="1" aria-label="Carte suivante">›</button></div></div>';
   document.body.appendChild(o); document.documentElement.classList.add("fige");
@@ -250,7 +252,7 @@ function ouvrirPaquetNv(c, o2) {
     pts.forEach((p, j) => { p.classList.toggle("vu", j < k); p.classList.toggle("on", j === k); });
     if (i >= 0) son(k);
     i = k; o.querySelector(".nvs-n").textContent = i + 1; cc.classList.toggle("derniere", i === n - 1); cc.classList.toggle("premiere", i === 0);
-    o.dataset.carte = c[i].id;
+    o.dataset.carte = c[i].id; o.querySelector(".nvs-tt").textContent = c[i].entete || o2.titre;   // 🎞️ « Ton année » a son propre titre en haut
   };
   const fermer = () => { if (!o.isConnected) return; o.remove(); document.removeEventListener("keydown", clavier, true); document.documentElement.classList.remove("fige");
     setTimeout(() => { if (o2.apres) { try { o2.apres(); } catch (e) { } } else if (typeof verifierRevelation === "function") verifierRevelation(); }, 400); };   // v20.62 : ensuite, l'affichette du mois

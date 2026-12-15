@@ -4308,6 +4308,14 @@ body:has(> .nv-bulle) .toast:not(.av-dessus) { bottom: calc(190px + env(safe-are
 .nvs-li-t b { font-size: 14.5px; line-height: 1.25; color: #F4F5F8; }
 .nvs-li-t small { font-size: 12.5px; line-height: 1.3; color: rgba(244,245,248,.72); }
 .ann-ov .nvs-q { text-align: center; }
+/* 🎞️ « Ton année » (16/12/2026, js/40-ton-annee.js) : un visuel plus petit, puis la liste compacte (une ligne par chiffre) */
+.nvs-carte.ta-carte { gap: 10px; }
+.ta-carte .nvs-vis { width: 132px; height: 132px; } .ta-carte .nvs-emo { font-size: 72px; } .ta-carte .nvs-gain { font-size: 22px; min-width: 52px; padding: 8px 12px; }
+.tuto-c .ta-carte .nvs-t { font-size: 25px; }
+.ta-carte .nvs-li-t b { font-size: 16px; }
+.ta-carte .nvs-liste li { padding-block: 6px; } .ta-carte .nvs-li-v { width: 40px; height: 40px; }
+.ta-carte .nvs-fin-b { margin-top: 2px; }
+@media (max-height: 700px) { .ta-carte .nvs-vis { width: 104px; height: 104px; } .ta-carte .nvs-emo { font-size: 56px; } }
 @media (max-height: 700px) { .nvs-liste li { padding-block: 5px; } .nvs-li-v { width: 36px; height: 36px; } .nvs-li-t small { font-size: 12px; } }
 /* 🎮 Jeux › Jouer : la liste des annonces parues */
 .ann-l .jxf-b { flex: none; }

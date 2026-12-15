@@ -172,14 +172,22 @@ async function lireApi(url, cle, action, extra, signal) {
 try { const a = stock.get(CLES.api); if (a && a.trim() !== API_URL) stock.del(CLES.api); } catch (e) { /* stockage indisponible */ }
 function apiUrl() { return (stock.get(CLES.api) || API_URL || "").trim(); }
 async function charger(frais) {
+  if (CHARGE_VOL && !frais) return CHARGE_VOL;   // ⏱️ 14/12 : une lecture déjà en route (retour dans l'appli, réseau revenu, réessai discret) : on l'attend, pas de 2e question
+  const v = chargerVraiment(frais); CHARGE_VOL = v; try { return await v; } finally { if (CHARGE_VOL === v) CHARGE_VOL = null; }
+}
+let CHARGE_VOL = null;
+async function chargerVraiment(frais) {
   const url = apiUrl();
   if (!url) { toast("Ajoute l'adresse de l'API dans Réglages."); return; }
   const cle = stock.get(CLES.cle);
   if (!cle) { await verifierConfiguration(url); return; }
   const btn = $("#btn-maj"); btn.classList.add("spin"); EN_CHARGEMENT = true;
+  clearTimeout(REESSAI.minu);
   try {
     if (navigator.onLine === false && !DEMARRAGE) throw new Error("Hors connexion");   // au démarrage, l'iPhone dit parfois « hors ligne » une fraction de seconde : on essaie quand même
-    const ab = window.AbortController ? new AbortController() : null, minu = ab ? setTimeout(() => ab.abort(), 20000) : null;
+    /* ⏱️ 14/12 (vitesse du serveur) : la copie du téléphone est déjà à l'écran → on laisse à Google jusqu'à 45 s (il répond souvent en 15-20 s ; couper à 20 s
+       faisait tout reposer depuis le début) ; sans copie, 25 s puis un nouvel essai, comme avant. */
+    const ab = window.AbortController ? new AbortController() : null, minu = ab ? setTimeout(() => ab.abort(), D && SOURCE === "cache" ? 45000 : 25000) : null;
     let json = null;
     if (!DEM_ESSAYE && demarrageAPoser()) { DEM_ESSAYE = true; json = await questionDemarrage(url, cle, frais, ab ? ab.signal : undefined); }   // v21.70 : ⚡ une seule question à l'ouverture
     if (!json) json = await lireApi(url, cle, "data", { frais: !!frais, moi: moiVrai() || undefined }, ab ? ab.signal : undefined);   // ancien serveur, classement en erreur, ou rafraîchissement : comme avant
@@ -189,7 +197,7 @@ async function charger(frais) {
       if (json.erreur === "config") { stock.del(CLES.cle); ouvrirCle("", true); return; }
       const er = new Error(json.message || "Réponse inattendue du fichier"); er.serveur = true; throw er;
     }
-    ERREUR_SERVEUR = ""; DEMARRAGE = false; D = json; voilerMoisIncomplet(); SOURCE = "api"; EN_CHARGEMENT = false; stock.set(CLES.cache, JSON.stringify(json)); afficherTout();
+    ERREUR_SERVEUR = ""; DEMARRAGE = false; D = json; voilerMoisIncomplet(); SOURCE = "api"; EN_CHARGEMENT = false; garderCopieDonnees(json); REESSAI.n = 0; afficherTout();
     try { if (typeof chargerJxs === "function" && jxsVisible() && jxsSaison()) chargerJxs(); } catch (e) { /* plus tard */ }   // ⚡ v22.14 : le classement des jeux, gardé sur le téléphone pour la prochaine ouverture
     distribuerDemarrage();   // v21.70 : trésor, Avent, mini-jeu du mois, tickets : affichés tout de suite avec la réponse unique (plus d'attente de 2,5 à 3,2 s)
     setTimeout(() => { try { annoncerExclusifs(); } catch (e) { /* rien */ } }, 1200);
@@ -203,11 +211,44 @@ async function charger(frais) {
     if (DEMARRAGE && !(e && e.serveur)) { DEMARRAGE = false; setTimeout(() => charger(frais), 1500); return; }   // un seul nouvel essai avant d'afficher « Hors connexion »
     EN_CHARGEMENT = false;
     ERREUR_SERVEUR = e && e.serveur ? String(e.message || e) : "";   // le fichier a répondu, mais avec une erreur : on la montre
+    reessaiDiscret();   // ⏱️ 14/12 : Google a échoué (6 % des appels) : on réessaie tout seul, de plus en plus espacé, sans rien demander
+    if (D && SOURCE === "cache") { afficherTout(); return; }   // la copie est déjà à l'écran : on la garde (juste la pastille « hors ligne · il y a … »)
     const c = stock.get(CLES.cache);
     if (c) { try { D = JSON.parse(c); voilerMoisIncomplet(); SOURCE = "cache"; afficherTout(); return; } catch (er) { /* cache illisible */ } }
     $("#v-classement").innerHTML = '<div class="vide">Impossible de joindre le fichier.<br><small>' + esc(e.message || e) + '</small><br><br><button class="btn" type="button" id="reessayer">Réessayer</button></div>';
     $("#reessayer").addEventListener("click", () => charger(true));
   } finally { btn.classList.remove("spin"); EN_CHARGEMENT = false; }
+}
+/* ---------- ⏱️ 14/12/2026 (Théo, « vitesse du serveur ») · LE DERNIER ÉTAT CONNU, GARDÉ SUR LE TÉLÉPHONE ----------
+   La dernière réponse du serveur (le classement) est gardée sur le téléphone avec son heure (versus.cacheT) : à l'ouverture, elle s'affiche tout de suite
+   (8-eredor-demarrage.js) et le serveur met à jour derrière. Si elle date de plus de 30 min, une petite pastille discrète « 🕓 il y a 2 h » le dit pendant
+   la mise à jour ; si Google échoue, « 📴 Hors ligne · il y a 2 h », et l'appli réessaie toute seule (5 s, 15 s, 45 s, 2 min, puis toutes les 5 min, seulement
+   appli à l'écran et réseau présent). Téléphone plein : on retire d'abord l'ancienne copie, puis on garde une copie allégée (sans les cours quotidiens
+   des marchés, relus à la prochaine réponse) : jamais une erreur, jamais plus de quelques centaines de Ko. */
+const CACHE_T = "versus.cacheT", REESSAI = { n: 0, minu: null }, REESSAI_S = [5, 15, 45, 120, 300];
+function garderCopieDonnees(json) {
+  if (SIMULATION) { stock.set(CLES.cache, JSON.stringify(json)); return; }
+  let t = ""; try { t = JSON.stringify(json); } catch (e) { return; }
+  const poser = x => { try { localStorage.setItem(CLES.cache, x); localStorage.setItem(CACHE_T, String(Date.now())); return true; } catch (e) { return false; } };
+  if (poser(t)) return;
+  try { localStorage.removeItem(CLES.cache); } catch (e) { /* indisponible */ }
+  if (poser(t)) return;
+  try { const leger = Object.assign({}, json); if (leger.marchesMoi) leger.marchesMoi = Object.assign({}, leger.marchesMoi, { quot: undefined }); leger.journal = []; poser(JSON.stringify(leger)); } catch (e) { /* tant pis : la prochaine réponse */ }
+}
+/** l'âge (ms) des données affichées depuis la copie du téléphone, ou 0 si inconnu */
+function ageCopie() {
+  let t = Number(stock.get(CACHE_T)) || 0;
+  if (!t) try { t = D && D.genere ? new Date(D.genere).getTime() : 0; } catch (e) { t = 0; }
+  return t > 0 && Date.now() >= t ? Date.now() - t : 0;
+}
+/** « il y a 5 min », « il y a 3 h », « il y a 2 j » */
+function ilYa(ms) { const m = Math.floor(ms / 60000); return m < 1 ? "à l'instant" : m < 60 ? "il y a " + m + " min" : m < 48 * 60 ? "il y a " + Math.floor(m / 60) + " h" : "il y a " + Math.floor(m / 1440) + " j"; }
+/** Google a échoué : un nouvel essai, tout seul, de plus en plus espacé (jamais en simulation, jamais appli cachée ou réseau absent : ils relancent eux-mêmes) */
+function reessaiDiscret() {
+  if (simulation()) return;
+  clearTimeout(REESSAI.minu);
+  const s = REESSAI_S[Math.min(REESSAI.n, REESSAI_S.length - 1)]; REESSAI.n++;
+  REESSAI.minu = setTimeout(() => { if (document.hidden || navigator.onLine === false || SOURCE === "api") return; charger(false); }, s * 1000);
 }
 /* ---------- ⚡ v21.70 (Théo, 02/12) · L'OUVERTURE EN UNE SEULE « GRANDE QUESTION » (serveur V126, action demarrage) ----------
    À l'ouverture, l'appli posait une question par morceau (classement, trésors, tickets, Avent, mini-jeu du mois, ver…), chacune 1 à 3 s, certaines
@@ -358,7 +399,11 @@ function afficherTout() {
   // V15.2 : pastille courte (le long texte était coupé) ; le détail reste dans l'info-bulle. « Relevé Versus · nov. 2026 » : un seul sens pour « relevé »
   { const st = $("#sous-titre"), k = typeof finGlobale === "function" ? finGlobale(D, 0) : null;
     const court = k ? ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."][k % 100 - 1] + " " + Math.floor(k / 100) : "";
-    st.textContent = (SOURCE === "cache" && !EN_CHARGEMENT ? "📴 Hors ligne\n" : court ? "Relevé Versus\n" : "") + (court || (SOURCE === "cache" && !EN_CHARGEMENT ? "" : "Pas encore de\nrelevé Versus")); st.classList.toggle("hors", SOURCE === "cache" && !EN_CHARGEMENT); st.hidden = !(SOURCE === "cache" && !EN_CHARGEMENT); /* v17.12 (Théo) : plus de pastille « Relevé Versus · mois » ; seulement « 📴 Hors ligne » en cas de souci */ st.setAttribute("aria-label", court ? "Relevé Versus · " + court : "Pas encore de relevé Versus"); st.title = D.majTexte || ""; st.classList.add("pastille-releve"); }
+    st.textContent = (SOURCE === "cache" && !EN_CHARGEMENT ? "📴 Hors ligne\n" : court ? "Relevé Versus\n" : "") + (court || (SOURCE === "cache" && !EN_CHARGEMENT ? "" : "Pas encore de\nrelevé Versus")); st.classList.toggle("hors", SOURCE === "cache" && !EN_CHARGEMENT); st.hidden = !(SOURCE === "cache" && !EN_CHARGEMENT);
+    /* v17.12 (Théo) : plus de pastille « Relevé Versus · mois » ; seulement « 📴 Hors ligne » en cas de souci */ st.setAttribute("aria-label", court ? "Relevé Versus · " + court : "Pas encore de relevé Versus"); st.title = D.majTexte || ""; st.classList.add("pastille-releve");
+    /* ⏱️ 14/12 : données de la copie du téléphone, vieilles de plus de 30 min : « 🕓 il y a 2 h » pendant la mise à jour, « 📴 Hors ligne · il y a 2 h » si Google n'a pas répondu */
+    { const age = SOURCE === "cache" ? ageCopie() : 0; st.classList.toggle("vieux", age >= 30 * 60000);
+      if (age >= 30 * 60000) { st.textContent = (EN_CHARGEMENT ? "🕓 Mis à jour\n" : "📴 Hors ligne\n") + ilYa(age); st.hidden = false; st.setAttribute("aria-label", (EN_CHARGEMENT ? "Données du téléphone, mises à jour " : "Hors ligne, données mises à jour ") + ilYa(age) + (EN_CHARGEMENT ? " ; mise à jour en cours" : "")); } } }
   rendreTicker();
   rendreVue(vueActive());
   if (typeof prechargerCartesGP === "function") (window.requestIdleCallback || (f => setTimeout(f, 700)))(prechargerCartesGP, { timeout: 2500 });   // v20.53 : la carte du Podium prête avant qu'on y aille (seulement les circuits visibles)
@@ -387,9 +432,46 @@ async function posterAdmin(corps, ms) {   // v20.84 : délai optionnel (ms), 30 
   const mes = (t0, r) => { try { if (window.Mouchard && Mouchard.mesure) Mouchard.mesure(corps && corps.action, corps && corps.op, Date.now() - t0, r); } catch (x) { /* jamais gênant */ } };   // ⏱️ vitesse du serveur (js/mouchard.js)
   if (navigator.onLine === false) { mes(Date.now(), { ok: false, erreur: "horsligne" }); return { ok: false, erreur: "reseau", message: "📴 Hors connexion : réessaie quand le réseau revient." }; }
   oublierDemarrage(corps);   // v21.70
-  const t0 = Date.now();
-  try { const r = await envoyerApi(apiUrl(), Object.assign({ cle: stock.get(CLES.cle) }, corps), ms); mes(t0, r); return r; }
-  catch (e) { mes(t0, e); return { ok: false, message: e.message }; }
+  /* ⏱️ 14/12/2026 · RÉESSAI SILENCIEUX : Google échoue parfois (page d'erreur, serveur occupé, réseau qui saute). Jusqu'à 2 nouveaux essais (après 1,5 s puis 4 s),
+     sans rien montrer, seulement quand c'est sans risque : une LECTURE ; « occupé » (le serveur n'a rien fait) ; ou une écriture portant son identifiant
+     d'envoi (rid) à un serveur qui sait le reconnaître (D.rejeu, serveur du 14/12/2026 : le même rid n'est fait qu'une fois, la réponse d'alors est renvoyée).
+     Jamais après un délai dépassé (déjà 30 s d'attente), jamais pour les actions de gestion (codes, clé, rangement, mails) ni un départ de partie. */
+  const env = Object.assign({ cle: stock.get(CLES.cle) }, corps), action = String(corps && corps.action || "");
+  /* jamais pour un départ de partie (op « debut ») : son heure d'arrivée compte au serveur (jeton), et chaque jeu a déjà sa propre relance avec « retard » ;
+     ni pour les balises et pauses de la course d'orientation (heure du serveur) */
+  const jamais = REESSAI_JAMAIS.test(action) || (corps && corps.op === "debut") || (/^(avent|orientation)$/.test(action) && /^(balise|pause|reprise)$/.test(corps.op));
+  if (!env.rid && !jamais && rejeuServeur() && !lectureApi(corps)) env.rid = nouveauRid();
+  const debut = Date.now(); let r;
+  for (let essai = 0; ; essai++) {
+    const t0 = Date.now();
+    try { r = await envoyerApi(apiUrl(), env, ms); mes(t0, r); }
+    catch (e) { mes(t0, e); r = { ok: false, message: e.message, _g: /^⏱️/.test(e.message) ? "delai" : /^🧩/.test(e.message) ? "illisible" : "reseau" }; }
+    const g = r && r.ok === false ? (r.erreur === "occupe" ? "occupe" : r._g) : "";
+    const permis = g === "occupe" || ((g === "illisible" || (g === "reseau" && navigator.onLine !== false)) && (lectureApi(corps) || !!env.rid));
+    if (!permis || essai >= 2 || jamais || Date.now() - debut > 40000) break;
+    await new Promise(x => setTimeout(x, essai ? 4000 : 1500));
+  }
+  if (r && r._g) { const x = Object.assign({}, r); delete x._g; return x; }
+  return r;
+}
+/** ⏱️ 14/12 · actions jamais réessayées toutes seules (gestion : un code régénéré deux fois, une clé changée deux fois…) */
+const REESSAI_JAMAIS = /^(initialiser|changerCle|genererCode|revoquerCode|rangement|mailsAdmin|testerLiaison|parametres|liaison|importer)$/;
+/** le serveur reconnaît-il un envoi réessayé (serveur du 14/12/2026 : « rejeu » dans la réponse data) ? */
+function rejeuServeur() { try { return !!(D && D.rejeu === 1); } catch (e) { return false; } }
+/** un identifiant d'envoi tiré au hasard (16 caractères) */
+function nouveauRid() { const a = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"; let s = ""; try { const o = crypto.getRandomValues(new Uint8Array(16)); o.forEach(b => { s += a[b % a.length]; }); } catch (e) { for (let i = 0; i < 16; i++) s += a[Math.floor(Math.random() * a.length)]; } return s; }
+/** ⏱️ 14/12 · une LECTURE pure au serveur (aucune écriture possible) : comme l'aiguillage de versus/API.js (lectures avant le verrou) */
+function lectureApi(c) {
+  const a = String(c && c.action || ""), op = String(c && c.op || "");
+  if (/^(data|ping|demarrage|codes|jeux|tresors|coffre|tickets|santeMoi|monReleve|aventParticipation|mouchard)$/.test(a)) return true;
+  if (/^(voteNoel|voteAvent|awards)$/.test(a)) return op !== "voter";
+  if (a === "mj") return op !== "geste";
+  if (/^(semaine|montagnes|croiseur|coupdefeu|chocolaterie|fuite|traversee|grappin|croquet|anneau|hibou)$/.test(a)) return op !== "partie" && op !== "debut";
+  if (a === "ver") return op !== "coup" && op !== "debut";
+  if (a === "avent") return /^(etat|fantome|historique)$/.test(op);
+  if (a === "enquete") return op !== "debut" && op !== "repondre";
+  if (a === "photo") return op === "image" || op === "cartes" || op === "etat" || op === "";
+  return false;
 }
 /** ⏱️ le chargement principal (demarrage, data, ping) mesuré comme posterAdmin : lireApi enveloppée, seulement vers le serveur Versus (pas le fichier Moi) */
 lireApi = (function (lire) {

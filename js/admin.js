@@ -269,7 +269,7 @@ function majBadgeSante() {
 function lireResultatSante() {
   const r = document.getElementById("liaison-res"); if (!r) return;
   const l = r.querySelectorAll(".sante");
-  if (ADM_SANTE.dernier === "mouchard" && (l.length || /Rien à signaler/.test(r.textContent))) ADM_SANTE.mouchard = l.length;
+  if (ADM_SANTE.dernier === "mouchard" && r.querySelector(".sante-phrase")) ADM_SANTE.mouchard = r.querySelectorAll("[data-souci]").length;   // 🩺 14/12 : les soucis regroupés pas encore traités (pas les signalements)
   else if (ADM_SANTE.dernier === "releves" && l.length) ADM_SANTE.releves = r.querySelectorAll(".sante.rouge").length;
   majBadgeSante();
 }

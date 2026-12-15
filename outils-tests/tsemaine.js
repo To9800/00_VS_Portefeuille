@@ -191,7 +191,7 @@ const carte = p => p.evaluate(() => { const el = document.querySelector(".sem-bl
     await p.waitForFunction(() => document.querySelector(".sem-ov").jeu.etat().fin, null, { timeout: 40000 });   // sans toucher : les marteleurs passent, 3 erreurs
     await p.waitForFunction(() => !/Envoi au serveur/.test((document.querySelector(".sem-ov .sem-envoi") || {}).innerText || ""), null, { timeout: 15000 }).catch(() => { });
     const t1 = await p.evaluate(() => (document.querySelector(".sem-ov .sem-envoi") || {}).innerText || "");
-    ok(/occupé/.test(t1), "serveur occupé : « ta partie repart toute seule dans un instant »", t1);
+    ok(/occupé/.test(t1) || /enregistré/.test(t1), "serveur occupé une fois : la partie est renvoyée en silence (14/12/2026, posterAdmin) ou « ta partie repart toute seule dans un instant »", t1);
     for (let k = 0; k < 40 && req.filter(c => c.op === "partie").length < 2; k++) await p.waitForTimeout(500);   // la relance part 5 s plus tard
     const n = req.filter(c => c.op === "partie").length, M = JSON.parse(sb.PROPS["VS_SEM_202701-1"] || "{}");
     ok(n === 2 && M["Clément"] && M["Clément"][0] === 0, "la partie est repartie seule (2 envois) et le serveur l'a acceptée (0 point : on n'a pas tapé)", { n, M });

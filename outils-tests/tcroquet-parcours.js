@@ -26,7 +26,8 @@ ok(!deborde.length, "trous 1 à 60 : un arceau qui danse ou qui saute reste touj
 const autre = charger().__CQ_MOTEUR;
 ok([5, 9, 17, 33, 44].every(n => JSON.stringify(E.trouDe(n)) === JSON.stringify(autre.trouDe(n))), "le parcours est le même pour tous (graine fixe par trou)");
 ok([60, 80, 120].every(n => E.trouDe(n).A.length === 3 && E.trouDe(n).A.every(a => a.l >= 40)), "sans fin : les trous 60, 80, 120 existent, arceaux jamais plus étroits que 40");
-const cibles = { parfait: [22, 38], moyen: [9, 16], debutant: [4, 9] }, parties = rapide ? { parfait: 2, moyen: 3, debutant: 6 } : { parfait: 4, moyen: 6, debutant: 12 };
+const cibles = { parfait: [16, 32],   // 15/12/2026 : arceaux plus vifs dès le trou 12 (le bon joueur s'arrête vers le trou 16, 2 min 30 ; le parfait vers le trou 20 au lieu du 25)
+   moyen: [9, 16], debutant: [4, 9] }, parties = rapide ? { parfait: 2, moyen: 3, debutant: 6 } : { parfait: 4, moyen: 6, debutant: 12 };
 for (const niv of Object.keys(cibles)) {
   const r = []; for (let g = 1; g <= parties[niv]; g++) r.push(sb.__CQ_SIM(niv, g * 7 + 1));
   const trous = r.map(x => x.trou).sort((a, b) => a - b), med = (trous[(trous.length - 1) >> 1] + trous[trous.length >> 1]) / 2;

@@ -7,7 +7,7 @@
 (function () {
   "use strict";
   const IMG_MAX = .25, PAS_IMG = 16, LENT_MSG = "📵 Appareil trop lent : ferme d'autres applis puis reprends.";   // rattrapage : 0,25 s de vol au plus par image (au-delà : pause)
-  const COMBO_MAX = 5, LW = 360, LH = 640, NUIT = 60, SAC = 3, PAS = 1 / 60, HX = 100, TRACE_DT = .25, TOUR_V = 95, TOUR_VX = 110, TRACE_MAX = 4000, LIV_Q = 20;
+  const COMBO_MAX = 5, LW = 360, LH = 640, NUIT = 45, SAC = 3, PAS = 1 / 60, HX = 100, TRACE_DT = .25, TOUR_V = 95, TOUR_VX = 110, TRACE_MAX = 4000, LIV_Q = 20;
   const MOIS_K = (() => { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; })();
   const CLE_RECORD = "versus.hibouMeilleur." + MOIS_K + ".r2";   // .r2 : le rythme du 05/12/2026 (un record local fait avec l'ancien rythme, dans l'aperçu, est oublié)
   const lire = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, ecrire = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* privé */ } };
@@ -18,22 +18,26 @@
      de base (unités/s), 0 = la tour (défilement vers le haut). 04/12 (Théo : « beaucoup plus dynamique, sans être trop dur au début ») : la 1re nuit
      dure 60 s (les mêmes séquences, plus courtes : d1), les suivantes 90 s (d) ; et la difficulté monte EN CONTINU, séquence après séquence (montee),
      au lieu d'un palier par nuit. 05/12 (Théo : « les jeux commencent trop lentement ») : TOUTES les nuits durent 60 s (d = d1), la difficulté monte dès
-     12 s, d'un niveau toutes les 15 s, et va plus loin. Le serveur (Hibou.js) connaît les mêmes durées (pleine lune de chaque nuit, pour recalculer les points). ---------- */
+     12 s, d'un niveau toutes les 15 s, et va plus loin. Le serveur (Hibou.js) connaît les mêmes durées (pleine lune de chaque nuit, pour recalculer les points).
+     15/12/2026 (Théo : « corrige 2027 », une tournée durait trop longtemps) : les nuits durent 45 s (pleine lune à 39 s) et TOUT arrive 25 % plus tôt
+     (la montée, les nouveautés, la brume) ; l'appli l'annonce au serveur (regles: 2), qui rejoue encore les tournées de l'ancienne appli (nuits de 60 s). ---------- */
+  // 15/12/2026 (nuits de 45 s) : les courants d'air et la forêt gardent leur longueur (2 boucles, 2 vieux chênes par nuit), les autres raccourcissent
   const SEQ = [
-    { k: "dehors", d: 10, d1: 10, v: 125, nom: "🏰 Devant les tours" },
-    { k: "salle", d: 9, d1: 9, v: 118, nom: "🕯️ La salle des banquets" },
-    { k: "courants", d: 8, d1: 8, v: 132, nom: "💨 Le vent se lève : les courants d'air t'emportent en boucle" },
-    { k: "tour", d: 8, d1: 8, v: 0, nom: "🗼 La tour : le vent te pousse de côté, monte par les trous !" },
-    { k: "chene", d: 9, d1: 9, v: 138, nom: "⛈️ L'orage sur la forêt sombre : gare au vieux chêne et à la foudre" },
-    { k: "lac", d: 7, d1: 7, v: 145, nom: "🌊 Le lac sous l'orage" },
-    { k: "lune", d: 9, d1: 9, v: 150, nom: "🌕 Pleine lune : chaque lettre compte double !" }
+    { k: "dehors", d: 7.5, d1: 7.5, v: 125, nom: "🏰 Devant les tours" },
+    { k: "salle", d: 6.75, d1: 6.75, v: 118, nom: "🕯️ La salle des banquets" },
+    { k: "courants", d: 6, d1: 6, v: 132, nom: "💨 Le vent se lève : les courants d'air t'emportent en boucle" },
+    { k: "tour", d: 6, d1: 6, v: 0, nom: "🗼 La tour : le vent te pousse de côté, monte par les trous !" },
+    { k: "chene", d: 6.75, d1: 6.75, v: 138, nom: "⛈️ L'orage sur la forêt sombre : gare au vieux chêne et à la foudre" },
+    { k: "lac", d: 5.25, d1: 5.25, v: 145, nom: "🌊 Le lac sous l'orage" },
+    { k: "lune", d: 6.75, d1: 6.75, v: 150, nom: "🌕 Pleine lune : chaque lettre compte double !" }
   ];
-  const NUIT1 = SEQ.reduce((a, q) => a + q.d1, 0);   // 60 s (la 1re nuit) ; NUIT = 60 s aussi (les suivantes ; 90 s avant le 05/12)
+  const NUIT1 = SEQ.reduce((a, q) => a + q.d1, 0);   // 45 s (la 1re nuit) ; NUIT = 45 s aussi (les suivantes ; 60 s avant le 15/12/2026, 90 s avant le 05/12)
   const debutNuit = k => k > 0 ? NUIT1 + (k - 1) * NUIT : 0, dureeNuit = k => k > 0 ? NUIT : NUIT1;
   const nuitDe = t => t < NUIT1 ? 0 : 1 + Math.floor((t - NUIT1) / NUIT), tNuit = t => t - debutNuit(nuitDe(t));
   /** la difficulté (le « niveau ») au temps T de la tournée : rien ne bouge les 12 premières secondes (le temps de prendre le geste), puis elle monte
-   *  sans à-coup d'un niveau toutes les 15 s (05/12 ; avant : 15 s de calme puis un niveau toutes les 50 s). Chaque séquence prend le niveau de son début. */
-  const MONTEE_T0 = 12, MONTEE_T = 15, montee = T => T > MONTEE_T0 ? (T - MONTEE_T0) / MONTEE_T : 0;
+   *  sans à-coup d'un niveau toutes les 15 s (05/12 ; avant : 15 s de calme puis un niveau toutes les 50 s). Chaque séquence prend le niveau de son début.
+   *  15/12/2026 : 25 % plus tôt (9 s de calme, puis un niveau toutes les 11,25 s). */
+  const MONTEE_T0 = 9, MONTEE_T = 11.25, montee = T => T > MONTEE_T0 ? (T - MONTEE_T0) / MONTEE_T : 0;
   const cielA = i => i < 2 ? 0 : i < 4 ? 1 : i < 6 ? 2 : 3;   // (par séquence) calme, vent (les courants, la tour), orage (la forêt, le lac), pleine lune
   const PLAFOND = 150, TABLES = 566;
 
@@ -43,7 +47,7 @@
    *    lentement (+4 % par niveau au-delà du 4e, ×3 au plus) : même le meilleur finit par perdre ses plumes ;
    *  - la densité monte aussi (plus de chauves-souris, de flèches, d'éclairs, des alternances haut/bas) et les fenêtres s'espacent. */
   /** 08/12/2026 (Théo : « oui pour les chouettes ») : les 4 premières minutes ne changent pas ; ensuite, au lieu de seulement accélérer, une NOUVEAUTÉ
-   *  toutes les 2 nuits (nuits 5, 7, 9 et 11 : à 4, 6, 8 et 10 minutes), annoncée par une bulle, qui s'ajoute aux précédentes. La brume suffit à faire
+   *  toutes les 2 nuits (nuits 5, 7, 9 et 11 : à 4, 6, 8 et 10 minutes ; 15/12/2026, nuits de 45 s : à 3, 4 min 30, 6 et 7 min 30), annoncée par une bulle, qui s'ajoute aux précédentes. La brume suffit à faire
    *  tomber le pilote « humain parfait » vers 6 minutes (avant : 11) ; les autres gênent les vrais joueurs sans rien rendre impossible : le pilote
    *  « sans faute » (aucun temps de réaction, il voit à travers la brume) passe tout jusqu'à la 10e nuit (outils-tests/thibou-parcours.js). */
   const NOUV = [
@@ -52,9 +56,9 @@
     { nuit: 8, cle: "paire", txt: "🦇 Nouveau : les chauves-souris volent en paire", sous: "passe au-dessus, en dessous ou entre les deux" },
     { nuit: 10, cle: "fleches", txt: "🏹 Nouveau : les flèches tombent deux par deux", sous: "la 2e descend plus bas : reste en dessous" }];
   const nouv = (k, cle) => NOUV.some(n => n.cle === cle && k >= n.nuit), nouvDe = k => NOUV.find(n => n.nuit === k) || null;
-  /** 🌫️ la brume (nuit 5, à 4 min) : au-delà de l'abscisse vue(t) à l'écran (360 de large), on ne voit plus rien venir. Elle monte en 10 s jusqu'à 330,
+  /** 🌫️ la brume (nuit 5, à 3 min depuis le 15/12/2026 ; avant à 4 min) : au-delà de l'abscisse vue(t) à l'écran (360 de large), on ne voit plus rien venir. Elle monte en 10 s jusqu'à 330,
    *  puis gagne 2 par seconde jusqu'à 235 (vers 5 min ; un danger qui en sort arrive alors sur le hibou en ≈ 0,5 s). Les pilotes n'y voient pas plus loin. */
-  const BRUME_T = 240, BRUME_V0 = 330, BRUME_MIN = 235;
+  const BRUME_T = 180, BRUME_V0 = 330, BRUME_MIN = 235;
   const vue = t => t <= BRUME_T ? LW + 20 : Math.max(BRUME_MIN, LW + 20 - Math.min(1, (t - BRUME_T) / 10) * (LW + 20 - BRUME_V0) - Math.max(0, t - BRUME_T - 10) * 2);
   const NIVS = {};
   function niveau(x) {
@@ -104,9 +108,10 @@
     return m.join("");
   }
   function nouveauP() { return { k: -1, O: [], E: [], A: [], T: {} }; }
-  /** ajoute la nuit k au parcours P (les objets sont triés par abscisse ; une nuit est toute entière après la précédente) */
+  /** ajoute la nuit k au parcours P (les objets sont triés par abscisse ; une nuit est toute entière après la précédente) ;
+   *  graine 2745 depuis les nuits de 45 s (15/12/2026 : parcours choisi parmi 12 essayés, le plus proche de la moyenne, sans piège dans la 1re nuit) */
   function ajouterNuit(P, k) {
-    const LS = segsNuit(k), r = alea(k ? 2702 + 7919 * k : 2702), rnd = (a, b) => a + r() * (b - a), O = [], E = [], A = [], T = [], t0n = debutNuit(k);
+    const LS = segsNuit(k), r = alea(k ? 2745 + 7919 * k : 2745), rnd = (a, b) => a + r() * (b - a), O = [], E = [], A = [], T = [], t0n = debutNuit(k);
     let N = LS[0].N; const VUS = [];   // le niveau de la séquence en cours de construction ; les fenêtres et lettres déjà placées (les 6 dernières)
     const fen = (xf, yf) => { VUS.push(xf, yf); if (VUS.length > 12) VUS.splice(0, 2); };
     const lettres = (x, y, n) => { for (let i = 0; i < n; i++) O.push({ k: "lettre", x: x + i * 34, y: y + Math.sin(i * 1.3) * 18, ph: r() * 6, pris: false }); };
@@ -120,7 +125,7 @@
       N = s.N; const v = s.v, fv = s.fv, lg = s.vb * s.d, avance = s.lam > 0;   // lg : la longueur de la séquence (à vitesse de base) ; avance : le niveau a commencé à monter
       let x = s.X0 + HX + 260, n = 0, chap = s.k === "salle" || s.k === "lac";
       const fin = s.X1 + HX - 50, chenes = [], courants = [];
-      if (s.k === "chene") for (let j = 0; j < 3 && 520 + j * 560 <= lg - 150; j++) chenes.push(s.X0 + HX + (520 + j * 560) * fv);   // 3 vieux chênes au plus (2 dans une nuit de 60 s)
+      if (s.k === "chene") for (let j = 0; j < 3 && 520 + j * 560 <= lg - 150; j++) chenes.push(s.X0 + HX + (520 + j * 560) * fv);   // 3 vieux chênes au plus (1 dans une nuit de 45 s, 2 dans une nuit de 60 s)
       if (s.k === "courants") for (let j = 0; j < 3 && 420 + j * 390 <= lg - 120; j++) { const cx = s.X0 + HX + (420 + j * 390) * fv, cy = 250 + j * 70 % 140;
         const c = { k: "courant", x: cx, y: cy, r: 62, fait: false }; O.push(c); courants.push(c);
         const hf = LH - cy + 50; O.push({ k: "tour", x: cx - 62 - 150, w: 54, h: hf, fen: { y: cy, allumee: true } });   // une fenêtre juste avant la boucle : on vide son sac
@@ -193,6 +198,10 @@
   function placeSousEclair(e, O) {
     const c0 = camX(e.ts), c1 = camX(e.ts + .25), xa = e.x - 26 - 30, xb = e.x + 26 + 30;
     if (xb < c0 + HX - 40 || xa > c1 + HX + 40) return true;   // la colonne ne passe jamais sur le hibou
+    // 15/12/2026 : pour se mettre à l'abri sous l'éclair, il faut pouvoir descendre à sa hauteur dans la dernière seconde : jamais une chauve-souris
+    // vers cette hauteur sur le chemin du hibou juste avant (0,5 s) ; sinon, avec les nuits de 45 s, le pilote « sans faute » s'y faisait prendre
+    const ca = camX(Math.max(e.ta, e.ts - .5));
+    for (const o of O) if (o.k === "chauve" && o.x > ca + HX - 40 && o.x < c0 + HX + 40 && o.y + o.amp + 20 > e.y - 40 && o.y - o.amp - 20 < e.y + 20) return false;
     let libres = [[e.y + 14 + 6, LH - 16 - 6]];
     for (const o of O) { if (o.k !== "chauve" || o.x < xa - 30 || o.x > xb + 30) continue;
       if (o.duo) return false;   // jamais un éclair sur une paire de chauves-souris (deux contraintes serrées à la fois)
@@ -695,7 +704,7 @@
     const dep = S.depart ? await S.depart : false;   // l'identifiant du départ noté par le serveur (rendu avec la partie : relancer vite n'écrase rien)
     if (!dep) { const e0 = el(); if (e0) e0.textContent = "⚠️ Le départ de cette tournée n'a pas été noté (pas de réseau) : elle ne compte pas. Rejoue avec du réseau."; return; }
     let r = null;
-    try { r = typeof posterAdmin === "function" ? await posterAdmin(Object.assign({ action: "hibou", op: "partie", lettres: S.livrees, mois, liv: coderLiv(S.liv || []), ch: coderChocs(S.chocT || []), app: typeof appareilJeu === "function" ? appareilJeu() : "" }, typeof dep === "string" ? { depart: dep } : {}, tr ? { trace: tr } : {}), 20000) : null; } catch (e) { r = null; }
+    try { r = typeof posterAdmin === "function" ? await posterAdmin(Object.assign({ action: "hibou", op: "partie", lettres: S.livrees, mois, regles: 2, liv: coderLiv(S.liv || []), ch: coderChocs(S.chocT || []), app: typeof appareilJeu === "function" ? appareilJeu() : "" }, typeof dep === "string" ? { depart: dep } : {}, tr ? { trace: tr } : {}), 20000) : null; } catch (e) { r = null; }
     const e = el();
     if (r && r.ok) { if (r.record) chargerFantomes(true);   // 👻 mon nouveau record devient mon fantôme
       if (e) e.textContent = "✅ " + (r.message || "Tournée enregistrée.") + (typeof r.total === "number" && Array.isArray(r.paliers) ? " · ensemble : " + r.total + " / " + r.paliers[r.paliers.length - 1] + " points" : "") + (r.manque ? " · " + r.manque : "") + (r.mesEssais > 0 ? " · ✋ " + (typeof texteEssais === "function" ? texteEssais(r.mesEssais) : r.mesEssais + " essais") + " ce mois-ci" : "");   // ✋ mes essais du mois (serveur, Essais.js) FANT_T = 0;

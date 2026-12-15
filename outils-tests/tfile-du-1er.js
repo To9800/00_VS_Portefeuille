@@ -160,9 +160,9 @@ const fermer = async (p, sel) => { await p.click(sel); await p.waitForTimeout(22
     const ouv = await p.evaluate(() => { const o = document.querySelector(".vn-ov"); return o && o.getClientRects().length ? o.innerText : ""; });
     ok(ouv.includes(vn.g) && /🥇/.test(ouv), "1/1/2027 : un toucher sur le bandeau ouvre le podium du vote de Noël", ouv.slice(0, 200));
     await p.evaluate(() => document.querySelectorAll(".vn-ov").forEach(o => o._fermer ? o._fermer() : o.remove())); await p.waitForTimeout(800);
-    const bs = await p.$('[data-jxo="stats"]'); if (bs) { await bs.click(); await p.waitForTimeout(2500); }
+    const bs = await p.$('[data-jxo="classement"]'); if (bs) { await bs.click(); await p.waitForTimeout(2500); }   // 15/12/2026 : 📊 Stats fondu dans 🏆 Classement
     const st = await p.evaluate(() => { const e = document.getElementById("vn-stats"); return e && e.getClientRects().length ? e.innerText : ""; });
-    ok(!!bs && st.includes(vn.g) && /🥇/.test(st) && /5 pilotes ont voté/.test(st), "1/1/2027 : les résultats du vote de Noël en haut de 🎮 Jeux › 📊 Stats (podium + 5 pilotes)", [!!bs, st.slice(0, 200)]);
+    ok(!!bs && st.includes(vn.g) && /🥇/.test(st) && /5 pilotes ont voté/.test(st), "1/1/2027 : les résultats du vote de Noël en haut de 🎮 Jeux › 🏆 Classement (podium + 5 pilotes)", [!!bs, st.slice(0, 200)]);
     await p.screenshot({ path: CAP + "/5-1janvier-stats-vote.png" });
     ok(!err.length, "1/1/2027 : 0 erreur JS", err);
     await ctx.close(); }

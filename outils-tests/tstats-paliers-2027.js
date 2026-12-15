@@ -2,7 +2,8 @@
    pas de nouvelle tuile, les stats 2027 seront refaites plus tard ; js/20-saison-jeux.js)
    1. 15 mars 2027, Clément (faux serveur « jeux ») : aucun « 🥉 / 🥈 / 🥇 Bien joué / Très bien / Légende », aucune nouvelle tuile ;
    3. 📆 la courbe jour par jour : cachée sous 3 jours de parties (message + « mois par mois »), montrée dès 3 ;
-   4. 🎄 Noël 2026 inchangé : les stats de Noël (📜 Mois passés) gardent leurs paliers ;
+   4. 🎄 Noël 2026 : son classement reste consultable dans 📜 Mois passés (15/12/2026 : onglet 🏆 Classement fusionné, les paliers et les tuiles sont retirés partout) ;
+   ⚠️ 15/12/2026 : 📊 Stats est fondu dans 🏆 Classement (js/37-classement-jeux.js) : 🥇🥈🥉 y sont des PLACES au classement, pas des paliers ; on vérifie donc l'absence des mots des paliers.
    390 px clair et sombre, rien ne déborde, 0 erreur JS, aucun « € ». Fausses données uniquement (serveurs Google interceptés).
    Lancer depuis la racine : python3 -m http.server 8795 &  puis  PORT=8795 node outils-tests/tstats-paliers-2027.js   (CAPTURES=…) */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
@@ -71,21 +72,21 @@ const vider = p => p.evaluate(() => document.querySelectorAll(".tuto, .revel, .r
 const clic = async (p, sel) => { await vider(p); await p.evaluate(s => { const e = document.querySelector(s); if (e) { e.scrollIntoView({ block: "center" }); e.click(); } }, sel); await p.waitForTimeout(250); };
 const plus2 = async (p, f) => clic(p, '[data-jx-plus="' + f + '"][aria-expanded="false"]');
 const LS = {}; ["atelier", "defi", "duels", "equipe", "finale", "gpspeciaux", "monaco", "niveaux", "pieges", "pioche", "pole", "prono", "regularite", "rival", "serie", "vote"].forEach(id => { LS["versus.nouveaute." + id] = "1"; });   // les « nouvelles règles » déjà vues
-const PAL = /🥉|🥈|Bien joué|Très bien|Légende/;
+const PAL = /Bien joué|Très bien|Légende|jx-pal/;   // 15/12/2026 : 🥇🥈🥉 = des places au classement fusionné ; les paliers, eux, ont leurs mots
 (async () => { const b = await chromium.launch();
   for (const sombre of [false, true]) { const tag = sombre ? " (sombre)" : " (clair)", suf = sombre ? "-sombre" : "-clair";
     const { ctx, p, err } = await page(b, { session: CLEMENT, sombre, dsf: 2, quand: "2027-03-15T10:00:00", jeux: JEUX, avent: AVENT, ls: LS });
-    await plus2(p, "exploits"); await plus2(p, "bande"); await plus2(p, "jeux");
+    await clic(p, '[data-jxc-ouv="menent"]');
     await vider(p); const L = await lire(p), T = L.T, all = L.texte + L.html, tout = Object.values(T).map(t => t.txt).join(" ");
-    ok(/stats des jeux 2027/.test(L.titre) && !PAL.test(all) && !PAL.test(tout) && !/🥇 ?(Bien|Très|Légende)/.test(all), "1. mars 2027 : aucun palier 🥉🥈🥇 (ni « Bien joué », « Très bien », « Légende »)" + tag, (all.match(PAL) || [])[0]);
+    ok(/Saison 2027 des jeux/.test(L.titre) && !PAL.test(all) && !PAL.test(tout) && !/🥇 ?(Bien|Très|Légende)/.test(all), "1. mars 2027 : aucun palier 🥉🥈🥇 (ni « Bien joué », « Très bien », « Légende »)" + tag, (all.match(PAL) || [])[0]);
     ok(!T.premier && !T.proche && !(L.ved && /premier|proche/.test(L.ved.k)), "1. pas de nouvelle tuile (Théo, 15/12 : stats 2027 minimales, refaites plus tard)" + tag, Object.keys(T));
-    await p.evaluate(() => { const e = document.querySelector('[data-jxb="fam-exploits"]'); if (e) e.scrollIntoView({ block: "start" }); }); await p.screenshot({ path: DOSS + "/stats-2027-mars" + suf + ".png" });
+    await p.evaluate(() => { const e = document.querySelector('.jxc-menent'); if (e) e.scrollIntoView({ block: "start" }); }); await p.screenshot({ path: DOSS + "/stats-2027-mars" + suf + ".png" });
     ok(!/€/.test(all), "aucun montant (pas un seul €)" + tag);
     ok(!(await debord(p)).length, "rien ne déborde" + tag, await debord(p));
     // 4. 🎄 Noël 2026 : les paliers restent
-    await p.evaluate(() => document.querySelector("[data-jx27-noel]").scrollIntoView({ block: "center" })); await clic(p, "[data-jx27-noel]"); await p.waitForTimeout(1200); await redessiner(p);
+    await clic(p, '[data-jx-archv="1"]'); await p.waitForTimeout(600); await clic(p, "[data-jx27-noelv]"); await p.waitForTimeout(1200); await redessiner(p);
     const n = await p.evaluate(() => ({ t: (document.querySelector(".jx27-noel") || {}).innerText || "", h: (document.querySelector(".jx27-noel") || {}).innerHTML || "" }));
-    ok(/stats des jeux de Noël/.test(n.t) && PAL.test(n.t + n.h), "4. 🎄 Noël 2026 (📜 Mois passés) : les paliers 🥉🥈🥇 sont toujours là" + tag, n.t.slice(0, 300));
+    ok(/Noël 2026/.test(n.t) && /classement en points|Le classement/.test(n.t) && !/Saison 2027/.test(n.t), "4. 🎄 Noël 2026 (📜 Mois passés) : son classement reste consultable" + tag, n.t.slice(0, 300));
     ok(!err.length, "0 erreur JS" + tag, err); await ctx.close(); }
   // 3. 📆 la courbe jour par jour : 3 jours de parties
   { const { ctx, p, err } = await page(b, { session: CLEMENT, quand: "2027-01-04T10:00:00", jeux: JEUX, avent: AVENT, ls: LS });

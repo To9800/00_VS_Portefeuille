@@ -238,8 +238,9 @@ const fuites = (tout, j) => { const l = []; for (const [d, quoi, re] of INTERDIT
   { // « Tout afficher » (aperçu de la saison), aujourd'hui
     const { ctx, p, err, req } = await page(b, { quand: "2026-12-12T10:00:00", session: ADMIN, admin: true, ls: { "versus.apercuSaison": "1" } }); await nettoyer(p);
     await p.evaluate(() => { jxChoisir("jeux"); jxChoisirOnglet("classement"); allerA("trophees"); rendreTrophees(); }); await p.waitForTimeout(900); await nettoyer(p);
+    await p.evaluate(() => { const c = document.querySelector('[data-jx27-vue="2027"]'); if (c) c.click(); }); await p.waitForTimeout(400);   // 15/12/2026 : 🏆 Classement montre Noël d'abord, la puce « 🎮 2027 · aperçu » ouvre l'exemple
     const e = await etat(p), txt = await p.evaluate(() => document.querySelector("#v-trophees").innerText);
-    ok(e.admin && e.jxs && e.jxsHtml && e.exemple && /EXEMPLE INVENTÉ/.test(txt), "admin, « Tout afficher », aujourd'hui · 🎮 il voit la saison des jeux en avance, étiquetée « EXEMPLE INVENTÉ »", { jxs: e.jxs, ex: e.exemple });
+    ok(e.admin && e.jxs && e.jxsHtml && e.exemple && /EXEMPLE INVENTÉ/.test(txt), "admin, « Tout afficher », aujourd'hui · 🎮 il voit la saison des jeux en avance (puce « 🎮 2027 · aperçu »), étiquetée « EXEMPLE INVENTÉ »", { jxs: e.jxs, ex: e.exemple });
     await capt(p, "admin-tout-afficher-classement-jeux");
     ok(e.roi.ouvert && e.roi.butin && e.roi.carte && !e.roi.nom, "admin, « Tout afficher » · 👑 il voit déjà la carte « Roi des Failles 2027 » dans les Légendes (sans roi)", e.roi);
     const n0 = req.length;

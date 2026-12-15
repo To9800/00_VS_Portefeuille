@@ -680,6 +680,7 @@
     message('<span class="hib-k">' + (S.pourquoi === "arret" ? "🏁 Tournée arrêtée" : "🪶 Plus de plumes") + "</span><b class=\"hib-n\">⭐ " + n + "</b><span>point" + (n > 1 ? "s" : "") + " · ✉️ " + S.lettres + " lettre" + (S.lettres > 1 ? "s" : "") + " livrée" + (S.lettres > 1 ? "s" : "") + "</span>" +
       "<span>" + (record && n > ancien ? (ancien ? "🏆 Nouveau record ! (avant : " + ancien + " points)" : "🏁 Ta première tournée") : "Record du mois : " + ancien + " points") + "</span>" +
       "<small>🌙 Nuit " + (S.nuit + 1) + " · " + duree(S.t) + " de vol · meilleur enchaînement ×" + Math.max(1, Math.min(COMBO_MAX, S.meilleurCombo)) + (passe.length ? " · tu passes devant " + passe.map(esc2).join(", ") : "") + "</small>" +
+      (apercu || J.test || typeof htmlProchainMJ !== "function" ? "" : htmlProchainMJ("hibou", n, ancien)) +   // 🎯 prochain palier (Théo, 12/12/2026 ; js/9-minijeux.js)
       '<small class="hib-env">' + (apercu ? "Aperçu : cette tournée n'est envoyée nulle part." : "⏳ Envoi de ta tournée…") + "</small>" +
       '<span class="hib-bts"><button type="button" class="hib-rejouer">↻ Rejouer</button><button type="button" class="hib-fermer">Fermer</button></span>' +
       (typeof sigLien === "function" && !apercu ? sigLien("grand · hibou", "🦉 Le hibou postal (grand jeu)") : ""), 999, true);   // 🐞 10/12 (Théo) : « Un souci ? », discret, sous le résultat (js/signaler.js), jamais en aperçu admin

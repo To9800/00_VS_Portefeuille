@@ -643,6 +643,7 @@
     message('<span class="cq-k">' + (S.pourquoi === "vies" ? "❤️ Plus de vies" : "🏁 Partie arrêtée") + "</span><b class=\"cq-n\">⭐ " + n + "</b><span>point" + (n > 1 ? "s" : "") + " · ⛳ trou " + S.trou + " atteint</span>" +
       "<span>" + (record && n > ancien ? (ancien ? "🏆 Nouveau record ! (avant : " + ancien + " points)" : "🏁 Ta première partie") : "Record du mois : " + ancien + " points") + "</span>" +
       "<small>👑 " + S.maitres + " coup" + (S.maitres > 1 ? "s" : "") + " de maître" + (S.maxN > 1 ? " · meilleur coup ×" + S.maxN : "") + (passe.length ? " · tu passes devant " + passe.map(esc2).join(", ") : "") + "</small>" +
+      (apercu || J.test || typeof htmlProchainMJ !== "function" ? "" : htmlProchainMJ("croquet", n, ancien)) +   // 🎯 prochain palier (Théo, 12/12/2026 ; js/9-minijeux.js)
       '<small class="cq-env">' + (apercu ? "Aperçu : cette partie n'est envoyée nulle part." : "⏳ Envoi de ta partie…") + "</small>" +
       '<span class="cq-bts"><button type="button" class="cq-rejouer">↻ Rejouer</button><button type="button" class="cq-fermer">Fermer</button></span>' +
       (typeof sigLien === "function" && !apercu ? sigLien("grand · croquet", "🦩 Le croquet de la Reine (grand jeu)") : ""), 999, true);   // 🐞 10/12 (Théo) : « Un souci ? », discret, sous le résultat (js/signaler.js), jamais en aperçu admin

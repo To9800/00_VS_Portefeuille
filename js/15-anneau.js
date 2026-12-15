@@ -464,6 +464,7 @@
     message('<span class="an-k">' + (E.vies <= 0 ? "🖤 Plus de vies" : "🏁 Marche arrêtée") + '</span><b class="an-n">👣 ' + m + " m</b><span>" + esc2(nomSeg(S)[0]) + (S.k ? " · " + (S.k + 1) + "e passage" : "") + "</span>" +
       "<span>" + (record && m > ancien ? (ancien ? "🏆 Nouveau record ! (avant : " + ancien + " m)" : "🏁 Ta première marche") : "Ta plus longue marche du mois : " + ancien + " m") + "</span>" +
       "<small>" + (dern ? esc2(DIT_TOUCHE[dern[0]] || "") : "") + " · ✨ " + E.pris + " fiole" + (E.pris > 1 ? "s" : "") + (passe.length ? " · tu passes devant " + passe.map(esc2).join(", ") : "") + "</small>" +
+      (apercu || J.test || J.saute || typeof htmlProchainMJ !== "function" ? "" : htmlProchainMJ("anneau", m, ancien)) +   // 🎯 prochain palier (Théo, 12/12/2026 ; js/9-minijeux.js)
       '<small class="an-env">' + (apercu ? "Aperçu : cette marche n'est envoyée nulle part." : "⏳ Envoi de ta marche…") + "</small>" +
       '<span class="an-bts"><button type="button" class="an-rejouer">↻ Repartir</button><button type="button" class="an-fermer">Fermer</button></span>' +
       (typeof sigLien === "function" && !apercu ? sigLien("grand · anneau", "💍 L'Anneau invisible (grand jeu)") : ""), 999, true);   // 🐞 10/12 (Théo) : « Un souci ? », discret, sous le résultat (js/signaler.js), jamais en aperçu admin

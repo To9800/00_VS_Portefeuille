@@ -341,9 +341,10 @@ const FA_DEFS = {
         c.fillStyle = "#3A1F70"; avRond(c, x, y, E.w, E.h, 10); c.fill(); c.strokeStyle = "#FFC94A"; c.lineWidth = 2; avRond(c, x + 4, y + 4, E.w - 8, E.h - 8, 7); c.stroke();
         c.strokeStyle = "rgba(52,230,255,.75)"; c.lineWidth = 2; c.beginPath(); c.ellipse(x + E.w / 2, y + E.h / 2, 16, 20, 0, 0, 7); c.stroke();
         c.strokeStyle = "rgba(255,61,203,.75)"; c.beginPath(); c.ellipse(x + E.w / 2, y + E.h / 2, 9, 12, 0, 0, 7); c.stroke(); }); } },
-  gemme: { base: "gobelets", nom: "Où est la gemme ?", ico: "💎", unite: "manches", pasMax: .034, monde: 18,
+  gemme: { base: "gobelets", nom: "Où est la gemme ?", ico: "💎", unite: "manches", manches: true, pasMax: .034, monde: 18, exemple: [1499512, 1199468, 799601],   // ⏱️ 15/12/2026 : comme les gobelets, manches puis temps de réponse : 14 · 11 · 7 manches
+    fmt: v => avRenFmt(v), court: v => avRenCourt(v), clas: v => avRenClas(v), hud: G => avGobHud(G),
     regle: "Suis des yeux la gemme cachée sous un casque, puis touche le bon casque.",
-    aide: "Une gemme se cache sous un casque, puis les casques se mélangent : suis-la des yeux et touche le bon. De plus en plus de casques, de plus en plus vite.",
+    aide: "Une gemme se cache sous un casque, puis les casques se mélangent : suis-la des yeux et touche le bon. De plus en plus de casques, de plus en plus vite. À égalité de manches, le plus rapide à répondre passe devant.",
     dessin(G, c) { const S = G.s, P = avGobPlaces(S.N); faFond(G, c, "gemme");
       avGobEtat(S).forEach(({ i, x, y }) => { let lev = 0;
         if (S.ph === "montre" || (S.ph === "rep" && (i === S.cad || i === S.choix))) lev = 46;
@@ -481,9 +482,9 @@ function faCape(c, x, y, s, col, m) {
 }
 /** 🏃 un héros qui court vers la droite (compte les héros) : cape au vent, masque, jambes qui bougent */
 const FA_COUL_HEROS = ["#E63946", "#2FD3FF", "#F4B400", "#2EC46B", "#FF8A3D", "#4C9AFF"];
-function faCoureur(c, x, y, s, col, ph) {
+function faCoureur(c, x, y, s, col, ph, sansCape) {   // 🔢 sansCape : le double (un piège qui ressemble, à ne pas compter)
   c.save(); c.translate(x, y); c.scale(s, s); c.lineCap = "round";
-  c.fillStyle = "#C1121F"; c.beginPath(); c.moveTo(-4, -12); c.quadraticCurveTo(-22, -6 + Math.sin(ph) * 3, -26, 6); c.lineTo(-6, 4); c.closePath(); c.fill();
+  if (!sansCape) { c.fillStyle = "#C1121F"; c.beginPath(); c.moveTo(-4, -12); c.quadraticCurveTo(-22, -6 + Math.sin(ph) * 3, -26, 6); c.lineTo(-6, 4); c.closePath(); c.fill(); }
   c.strokeStyle = "#1A1033"; c.lineWidth = 4; c.beginPath(); c.moveTo(-2, 6); c.lineTo(-2 + Math.sin(ph) * 7, 18); c.moveTo(2, 6); c.lineTo(2 - Math.sin(ph) * 7, 18); c.stroke();
   c.fillStyle = col; c.beginPath(); c.ellipse(0, -3, 8, 11, 0, 0, 7); c.fill();
   c.strokeStyle = col; c.lineWidth = 3.5; c.beginPath(); c.moveTo(3, -6); c.lineTo(13, -10 + Math.cos(ph) * 2); c.stroke();
@@ -721,15 +722,14 @@ Object.assign(FA_DEFS, {
         if (S.sel === i) { c.fillStyle = "rgba(255,201,74,.4)"; avRond(c, x - 22, y - 34, 44, 62, 8); c.fill(); c.strokeStyle = "#FFC94A"; c.lineWidth = 2; avRond(c, x - 22, y - 34, 44, 62, 8); c.stroke(); }
         faCape(c, x, y, 1, AV_COUL[z.c], z.m); });
       if (G.enJeu) avBarreLimite(c, S.nv ? S.lim : S.reste, S.lim); } },
-  compte: { base: "rennes", nom: "Compte les héros", ico: "🔢", unite: "sur 5", monde: 9, exemple: [5, 4, 3],
-    regle: "Compte seulement les héros qui passent en courant (pas les intrus), puis touche le bon nombre.",
-    aide: "Une troupe traverse le marais à toute vitesse, avec des intrus violets pour te piéger. Compte seulement les héros à cape, puis touche le bon nombre. 5 manches.",
+  compte: { base: "rennes", nom: "Compte les héros", ico: "🔢", unite: "manches", vies: true, manches: true, monde: 9, exemple: [2299587, 1799512, 1199468],   // 🔢 sans fin (Théo, 12/12/2026), même moteur que les rennes : 22 · 17 · 11 manches
+    fmt: v => avRenFmt(v), court: v => avRenCourt(v), clas: v => avRenClas(v), hud: G => avRenHud(G),
+    regle: "Compte les héros à cape (ni intrus, ni doubles sans cape), puis touche le bon nombre. 3 vies, sans fin.",   // une phrase de 110 signes au plus (le détail est dans l’aide)
+    aide: "Une troupe traverse le marais à toute vitesse. Compte seulement les héros à cape : pas les intrus violets, ni les doubles sans cape. Puis touche le bon nombre. Chaque manche est plus dure, sans fin. 3 vies : une erreur en coûte une. À égalité de manches, le plus rapide à répondre passe devant.",
     dessin(G, c) { const S = G.s; faFond(G, c, "compte");
-      if (S.ph === "defile") S.l.forEach((o, k) => { const x = -40 + (S.tm - o.d) * o.v; if (x > -40 && x < G.W + 40) { if (o.lutin) faIntrus(c, x, o.y, .62, k); else faCoureur(c, x, o.y, 1.05, FA_COUL_HEROS[k % 6], S.tm * 14 + k); } });
-      else { avTexte(c, S.ph === "rep" ? (S.bon ? "Bravo ! " : "Raté : ") + S.n + " héros" : "Combien de héros ?", 160, 120, 20);
-        S.ch.forEach((v, i) => { const x = 60 + i * 100, y = 230, on = S.ph === "rep" && v === S.n;
-          c.fillStyle = on ? "#2EC46B" : "rgba(255,255,255,.14)"; c.beginPath(); c.arc(x, y, 38, 0, 7); c.fill(); c.strokeStyle = "#A6D83C"; c.lineWidth = 2.5; c.stroke(); avTexte(c, String(v), x, y + 1, 30); }); }
-      avTexte(c, "Manche " + Math.min(5, S.m) + " / 5", 160, 56, 13, "rgba(255,255,255,.85)"); } },
+      if (S.ph === "defile") S.l.forEach((o, k) => { const x = -40 + (S.tm - o.d) * o.v; if (x > -40 && x < G.W + 40) { if (o.lutin) faIntrus(c, x, o.y, .62, k); else faCoureur(c, x, o.y, 1.05, FA_COUL_HEROS[k % 6], S.tm * 14 + k, o.sosie); } });
+      else avRenChoix(G, c, "héros", "héros", "#A6D83C");
+      avRenManche(G, c); } },
   reacteurs: { base: "livraison", nom: "Les réacteurs", ico: "🔋", unite: "piles", vies: true, parcours: true, monde: 10, exemple: [88, 52, 27],
     maj: faReacMaj,   // 2027 : accélère après 1 min (Noël inchangé)
     regle: "Le cargo survole les tours : touche pour lâcher une pile d'énergie dans chaque réacteur.",
@@ -896,8 +896,8 @@ Object.assign(FA_DEFS, {
       avMajEclats(G, c, dt); } }
 });
 /** les bornes de l'appli = celles du serveur (Failles.js) : un score hors bornes ne part pas */
-const FA_BORNES = { portails: [0, 10000], marteau: [0, 400], fragments: [0, 20000], poing: [0.1, 30], ecussons: [0.1, 900], gemme: [0, 200], sequence: [0, 200], toile: [0, 10000],
-  decollage: [1, 5000], sbire: [0, 1500], mondes: [0, 8000], lessive: [0, 5000], compte: [0, 5], reacteurs: [0, 5000], surf: [0, 200000], soucoupe: [0, 5000], suisfaille: [0, 100], pluie: [0, 20000] };   // étape 3 : celles des mêmes jeux de Noël (AV_BORNES)
+const FA_BORNES = { portails: [0, 10000], marteau: [0, 400], fragments: [0, 20000], poing: [0.1, 30], ecussons: [0.1, 900], gemme: [0, 1e12], sequence: [0, 200], toile: [0, 10000],
+  decollage: [1, 5000], sbire: [0, 1500], mondes: [0, 8000], lessive: [0, 5000], compte: [0, 1e12], reacteurs: [0, 5000], surf: [0, 200000], soucoupe: [0, 5000], suisfaille: [0, 100], pluie: [0, 20000] };   // étape 3 : celles des mêmes jeux de Noël (AV_BORNES)
 function faArrondi(id, v) { const d = FA_DEFS[id].dec !== undefined ? FA_DEFS[id].dec : FA_DEFS[id].bas ? 1 : 0, p = Math.pow(10, d); return Math.round(v * p) / p; }
 function faFmt(id, v) { return avFmt(FA_DEFS[id], v); }
 
@@ -941,7 +941,9 @@ function jeuFailles(zone, id, o) {
     const unit = J.bas ? "⏱️ " + fmt(sc) : "🎯 " + fmt(sc), rec = mieux && !apercu ? (av === undefined ? "★ Premier score : c'est ton record !" : "★ Nouveau record !") : av !== undefined ? "★ Ton record : " + fmt(av) : "";
     voile.innerHTML = '<span class="avj-ico" aria-hidden="true">' + (mieux && !apercu ? "🏅" : J.ico) + "</span><b>" + esc(G.nonClasse ? "Non classée" : unit) + "</b>" + (G.msg ? "<p>" + esc(G.msg) + "</p>" : "") +
       '<p class="avj-rec">' + esc(rec) + '</p><p class="fa-envoi" aria-live="polite">' + esc(etat) + '</p><button class="btn acc" type="button" data-faj="go">🔁 Rejouer</button>';
-    voile.classList.add("fin"); voile.hidden = false; brancherGo();
+    const montrer = () => { voile.classList.add("fin"); voile.hidden = false; };   // 🔢 G.finApres : comme l'Avent (js/10-avent.js), l'écran de fin vient un peu après
+    if (G.finApres > 0) { const g = G; setTimeout(() => { if (G === g && voile.isConnected) montrer(); }, G.finApres * 1000); } else montrer();
+    brancherGo();
     if (typeof o.apres === "function") try { o.apres(); } catch (e) { }
   }
   function brancherGo() { const b = voile.querySelector('[data-faj="go"]'); if (!b) return; b.addEventListener("click", ev => { ev.stopPropagation(); if (b.dataset.attente) return;
@@ -1044,13 +1046,15 @@ function faHtmlCase(j) {
 const FA_REVEIL = '<div class="fa-reveil" aria-label="Le 24 : le Réveil du Fléau, scellé jusqu\'au 24"><span class="fa-chaine"></span><span class="fa-chaine b"></span><span class="fa-pulse"></span>' +
   '<svg class="fa-sceau" viewBox="0 0 126 126" aria-hidden="true"><use href="#faSceau"/></svg><div class="fa-txt"><div class="fa-j24">24</div><div class="fa-t">Le Réveil du Fléau</div><div class="fa-s">Combat final, tous ensemble.<br><b>Scellé jusqu\'au 24</b></div></div></div>';
 /** le classement d'un jeu (sous le jeu) : en direct au serveur ; en aperçu, inventé */
-function faApercuClas(id) { const d = FA_DEFS[id], v = d.exemple ? d.exemple : d.bas ? [d.chrono && id === "poing" ? 4.3 : 18.6, id === "poing" ? 5.1 : 24.2, id === "poing" ? 6.8 : 31.5] : id === "gemme" || id === "sequence" ? [14, 11, 7] : id === "marteau" ? [31, 22, 12] : [86, 54, 23];
+function faApercuClas(id) { const d = FA_DEFS[id], v = d.exemple ? d.exemple : d.bas ? [d.chrono && id === "poing" ? 4.3 : 18.6, id === "poing" ? 5.1 : 24.2, id === "poing" ? 6.8 : 31.5] : id === "sequence" ? [14, 11, 7] : id === "marteau" ? [31, 22, 12] : [86, 54, 23];
   return ["Pilote A", "Pilote B", "Pilote C"].map((nom, i) => ({ nom, score: v[i] })); }
 function faHtmlClassement(id) {
   const l = faApercu() ? faApercuClas(id) : (FA_SRV && FA_SRV.classements && FA_SRV.classements[id]) || [];
   let moi = ""; try { moi = moiVrai() || ""; } catch (e) { }
   if (!l.length) return '<p class="fa-vide">Personne n\'a encore de score : le premier record sera en tête.</p>';
-  return '<ol class="fa-liste">' + l.map((x, i) => '<li class="' + (x.nom === moi ? "moi" : "") + '"><span class="r">' + (["🥇", "🥈", "🥉"][i] || i + 1 + "e") + "</span><span class=\"nm\">" + esc(x.nom) + '</span><b>' + esc(faFmt(id, x.score)) + "</b></li>").join("") + "</ol>";
+  const d = FA_DEFS[id], f = d.clas || (v => faFmt(id, v));   // 🔢 compte : « 22 · 41,3 s » et la légende du départage, comme l'Avent
+  return (d.manches ? '<p class="fa-mut">Manches réussies · temps de réponse ; à égalité de manches, le plus rapide passe devant.</p>' : "") +
+    '<ol class="fa-liste">' + l.map((x, i) => '<li class="' + (x.nom === moi ? "moi" : "") + '"><span class="r">' + (["🥇", "🥈", "🥉"][i] || i + 1 + "e") + "</span><span class=\"nm\">" + esc(x.nom) + '</span><b>' + esc(f(x.score)) + "</b></li>").join("") + "</ol>";
 }
 function faHtmlRoi() {
   const l = faApercu() ? [{ nom: "Pilote A", pts: 21, or: 3 }, { nom: "Pilote B", pts: 15, or: 2 }, { nom: "Pilote C", pts: 9, or: 1 }] : (FA_SRV && FA_SRV.roi) || [];

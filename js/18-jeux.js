@@ -45,9 +45,9 @@ const PALIERS_NOEL = {
   guirlande: [3, 6, 9],         // M = 6 (modèle de mémoire, voir le rapport)
   livraison: [20, 35, 55],      // M = 37
   biscuits: [30, 60, 90],       // M = 61
-  rennes: [2, 4, 5],            // M = 4 sur 5 (🥇 = sans faute)
-  luge: [750, 1450, 2200],      // M = 1 456 m
-  gobelets: [2, 4, 6],          // M = 4
+  rennes: [8e5, 15e5, 22e5],    // 🔢 sans fin (14/12/2026) : 8, 15 et 22 manches (simulation : un joueur moyen finit vers la 18e) (score = manches × 100 000 + temps, js/10-avent.js avRenScore)
+  luge: [1200, 2400, 3600],     // M = 2 412 m (équilibre du 15/12/2026 : la luge durcit plus tôt, un moyen tient ~1 min 10 ; avant 750 · 1 450 · 2 200, M = 1 456 m)
+  gobelets: [2e5, 4e5, 6e5],    // M = 4 manches ; ⏱️ 15/12/2026 : score = manches × 100 000 + temps (comme les rennes) : 2, 4 et 6 manches
   feux: [700, 450, 300]         // M = 458 ms (temps)
 };
 const JX_PALIERS = [["🥉", "Bien joué"], ["🥈", "Très bien"], ["🥇", "Légende"]];
@@ -369,7 +369,7 @@ function jxTuiles(S, C, joues) {
       ved: { t: "La bande, tous ensemble : " + jxFr(G[j]) + " " + J.unite, s: dans(j) + ", chacun à son record" } }); });
   // 🎯 (Théo, 04/12) du premier coup : le meilleur score fait dès sa toute première partie (mesuré au palier 🥈 de chaque jeu, comme 🦉), le talent plutôt que l'acharnement
   { let b = null; joues.forEach(j => C[j].forEach(x => { const f = jxForce(j, Number(x.premier)); if (f > 0 && (!b || f > b.f)) b = { f, nom: x.nom, jeu: j, v: Number(x.premier) }; }));
-    if (b) { const J = A(b.jeu); T.push({ k: "premier", ico: "🎯", v: jxCourt(J, b.v), lab: b.nom + " · " + J.ico, fam: "exploits", tous: true,
+    if (b) { const J = A(b.jeu); T.push({ k: "premier", ico: "🎯", v: J.court ? J.court(b.v) : jxCourt(J, b.v), lab: b.nom + " · " + J.ico, fam: "exploits", tous: true,
       txt: "🎯 Du premier coup : " + b.nom + ", " + avFmt(J, b.v) + " dès sa toute première partie à « " + J.nom + " » " + J.ico + ".",
       ved: { t: b.nom + ", du premier coup : " + avFmt(J, b.v), s: dans(b.jeu) + " · dès sa toute première partie" } }); } }
   // 🔁 (Théo, 04/12) le jeu qui accroche : le plus de parties par joueur (en moyenne, parmi ceux qui y ont joué ; au moins 2 jeux vus)
@@ -592,7 +592,7 @@ function htmlPodiumJeu(jeu, l, moi, tps) {
   const J = JEUX_AVENT[jeu], PL = ["🥇", "🥈", "🥉"], k = moi ? l.findIndex(x => x.nom === moi) : -1;
   const pts = i => (AV_POINTS_ROI[i] || 0) + " pt" + ((AV_POINTS_ROI[i] || 0) > 1 ? "s" : ""), place = i => i ? i + 1 + "e" : "1er";
   const cases = l.slice(0, 4).map((x, i) => '<li class="jx-pc' + (x.nom === moi ? " moi" : "") + '" aria-label="' + esc(place(i) + " : " + x.nom + (x.nom === moi ? " (toi)" : "") + ", " + avFmt(J, x.score) + ", " + pts(i)) + '">' +
-    '<span class="jx-pp" aria-hidden="true">' + (PL[i] || i + 1 + "e") + '</span><span class="jx-pn" aria-hidden="true">' + esc(x.nom) + '</span><b class="jx-ps" aria-hidden="true">' + esc(jxCourt(J, x.score)) + '</b><small class="jx-pt" aria-hidden="true">' + pts(i) + "</small></li>").join("");
+    '<span class="jx-pp" aria-hidden="true">' + (PL[i] || i + 1 + "e") + '</span><span class="jx-pn" aria-hidden="true">' + esc(x.nom) + '</span><b class="jx-ps" aria-hidden="true">' + esc(J.court ? J.court(x.score) : jxCourt(J, x.score)) + '</b><small class="jx-pt" aria-hidden="true">' + pts(i) + "</small></li>").join("");
   const toi = moi && k !== 0 && !(k > 0 && k < 4) ? '<p class="jx-ptoi">toi : ' + (k > 0 ? place(k) + " · 0 pt" : "pas encore joué · 0 pt") + "</p>" : "";
   const dedans = '<span class="jx-rt"><span class="jx-rn"><span aria-hidden="true">' + J.ico + " </span>" + esc(J.nom) + '</span><ol class="jx-pod" aria-label="' + esc("Les 4 premiers à « " + J.nom + " »") + '">' + cases + "</ol>" + toi + "</span>";
   if (!tps) return '<li class="jx-mn">' + dedans + "</li>";
@@ -641,7 +641,7 @@ function jxObjectif(jeu, score) {
   if (nx > 2) return { l1, l2: M[2][0] + " Légende atteinte !", f: 1, k };
   const but = P[nx], reste = J.bas ? score - but : but - score;
   const f = Math.max(0, Math.min(1, J.bas ? but / score : score / but));
-  return { l1, l2: "encore " + (J.fmt ? J.fmt(reste) + " de moins" : jxNombre(Math.max(1, Math.ceil(reste - 1e-9)))) + " pour " + M[nx][0] + " " + M[nx][1], f, k };
+  return { l1, l2: "encore " + (J.reste ? J.reste(score, but) : J.fmt ? J.fmt(reste) + " de moins" : jxNombre(Math.max(1, Math.ceil(reste - 1e-9)))) + " pour " + M[nx][0] + " " + M[nx][1], f, k };
 }
 /** 🎯 un jeu = une ligne compacte À HAUTEUR FIXE (icône, nom, mon record et ma médaille, ce qu'il me manque + une fine barre, ma médaille à droite) ;
  *  un toucher la déplie : les 3 paliers et une phrase sur les médailles de la bande (sans nommer personne). Toutes les lignes repliées ont la même hauteur
@@ -754,8 +754,14 @@ function htmlArchivesJeux() {
   return tete + A.map((m, i) => htmlMoisArchive(m, JX_ARCH[m.cle] === true)).join("");
 }
 function jxJourTexte(j) { const M = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]; return (j % 100) + " " + M[Math.floor(j / 100) % 100 - 1]; }
+/** la fiche d'un jeu archivé qui a sa propre écriture : un jeu de Noël 2026, ou 🔢 « Compte les héros » des Failles 2027 (score codé
+ *  manches + temps : jamais montré brut, « 22 manches · 41,3 s ») */
+function jxDefJeu(m, jeu) {
+  if (m && m.cle === "noel2026") return typeof JEUX_AVENT !== "undefined" && JEUX_AVENT[jeu] || null;
+  return typeof FA_DEFS !== "undefined" && FA_DEFS[jeu] && FA_DEFS[jeu].manches ? FA_DEFS[jeu] : null;
+}
 function jxFmtJeu(m, jeu, v) {
-  const J = typeof JEUX_AVENT !== "undefined" && JEUX_AVENT[jeu] && m.cle === "noel2026" ? JEUX_AVENT[jeu] : null;
+  const J = jxDefJeu(m, jeu);
   return J ? avFmt(J, v) : jxNombre(v);
 }
 function htmlMoisArchive(m, ouv) {
@@ -855,7 +861,7 @@ function htmlCourbeRecord(H, id, jeu, jeux) {
   const J = H.jeux[jeu], S = Object.keys(J.s).map(nom => ({ nom, v: J.s[nom] }));
   const menu = '<label class="jx-gsel"><span>Jeu :</span><select data-jx-gsel="' + esc(id) + '" aria-label="Le jeu de la courbe">' + L.map(j => '<option value="' + esc(j) + '"' + (j === jeu ? " selected" : "") + ">" + esc(H.jeux[j].ico + " " + H.jeux[j].nom) + "</option>").join("") + "</select></label>";
   if (jxJoursJeu(J) < 2) return menu + htmlCourbeAttente("📈 La courbe se dessine dès le 2e jour de jeu.", true);
-  return menu + htmlCourbes("rec-" + id, H.jours, S, { bas: J.bas, fmt: v => jxFmtJeu(H, jeu, v), axe: jxNombre, note: J.bas ? "plus haut = plus rapide (meilleur)" : "" });
+  return menu + htmlCourbes("rec-" + id, H.jours, S, { bas: J.bas, fmt: v => jxFmtJeu(H, jeu, v), axe: (jxDefJeu(H, jeu) && (jxDefJeu(H, jeu).axe || (jxDefJeu(H, jeu).manches && JEUX_AVENT.rennes.axe))) || jxNombre, note: J.bas ? "plus haut = plus rapide (meilleur)" : "" });
 }
 /** 🖊️ le dessin : une ligne par joueur (sa couleur de pilote, « toi » plus épais et devant), axe des jours, quelques repères, légende simple ; au toucher, la valeur de chacun ce jour-là */
 function jxPasNet(lo, hi) { const brut = (hi - lo) / 3 || 1, p = Math.pow(10, Math.floor(Math.log10(brut))), m = brut / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }

@@ -197,6 +197,24 @@ const carte = p => p.evaluate(() => { const el = document.querySelector(".sem-bl
     ok(n === 2 && M["Clément"] && M["Clément"][0] === 0, "la partie est repartie seule (2 envois) et le serveur l'a acceptée (0 point : on n'a pas tapé)", { n, M });
     ok(!err.length, "serveur occupé : 0 erreur JS", err); await ctx.close(); }
 
+  /* 9 · ⏱️ le départage au temps (Théo, 12/12/2026) : à score égal, le plus rapide passe devant ; le temps se lit dans le classement
+     (« 118 dalles · ⏱️ 2 min 05 »), au dixième quand la seconde ne suffit pas ; un ancien score (sans temps) reste lisible, après */
+  for (const sombre of [false, true]) {
+    const sb = serveur(); sb.quand("2027-04-20 12:00");
+    sb.PROPS["VS_SEM_202704-1"] = JSON.stringify({ "Théo": [118, paris("2027-04-10 09:00"), 125300], "Kévin": [118, paris("2027-04-09 09:00"), 131800], "Devlin": [118, paris("2027-04-12 09:00"), 125400],
+      "Clément": [74, paris("2027-04-11 09:00"), 90100], "Nicolas": [74, paris("2027-04-08 09:00")] });
+    const { ctx, p, err } = await ouvrir(b, { quand: "2027-04-20 12:00", sb, sombre });
+    await p.evaluate(() => ouvrirSemaine("202704-1")); await p.waitForSelector(".sem-ov .sem-clas-l li", { timeout: 15000 }); await p.waitForTimeout(400);
+    const L = await p.evaluate(() => [...document.querySelectorAll(".sem-ov .sem-clas-l li")].map(li => li.innerText.replace(/\s+/g, " ").trim())), h = await p.evaluate(() => document.querySelector(".sem-ov .sem-clas-h").innerText);
+    ok(L.length === 5 && /Théo.*118 dalles · ⏱️ 2 min 05,3/.test(L[0]) && /Devlin.*118 dalles · ⏱️ 2 min 05,4/.test(L[1]) && /Kévin.*118 dalles · ⏱️ 2 min 12(?!,)/.test(L[2]) && /Clément.*74 dalles/.test(L[3]) && /Nicolas.*74 dalles/.test(L[4]) && !/⏱️/.test(L[4]) && /⏱️ 1 min 30/.test(L[3]),
+      "classement (" + (sombre ? "sombre" : "clair") + ") : à 118 dalles, Théo (2 min 05,3) devant Devlin (2 min 05,4, au dixième : même seconde) devant Kévin (2 min 12, arrivé le premier) ; à 74, Clément (1 min 30) devant Nicolas (ancien score sans temps, toujours lu)", L);
+    ok(/à score égal, le plus rapide passe devant/.test(h) && !/premier arrivé/.test(h), "l'en-tête du classement dit la règle : « à score égal, le plus rapide passe devant »", h);
+    const deb = await p.evaluate(() => { const el = document.querySelector(".sem-ov .sem-clas"), R = el.getBoundingClientRect(); return [...el.querySelectorAll("*")].filter(x => x.getBoundingClientRect().width && x.getBoundingClientRect().right > R.right + 1).map(x => x.className || x.tagName).concat(document.documentElement.scrollWidth > window.innerWidth ? ["la page défile de côté"] : []); });
+    ok(!deb.length, "classement avec départage à 390 px (" + (sombre ? "sombre" : "clair") + ") : rien ne déborde", deb);
+    await p.evaluate(() => { const z = document.querySelector(".sem-ov .sem-clas"); z.scrollIntoView({ block: "center" }); }); await p.waitForTimeout(200);
+    await p.locator(".sem-ov .sem-clas").screenshot({ path: DOSSIER + "/9-departage-" + (sombre ? "sombre" : "clair") + ".png" });
+    ok(!err.length, "départage (" + (sombre ? "sombre" : "clair") + ") : 0 erreur JS", err); await ctx.close(); }
+
   await b.close();
   console.log(ko.length ? "\n" + ko.length + " NON" : "\nTout est OUI"); process.exit(ko.length ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

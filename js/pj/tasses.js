@@ -15,7 +15,7 @@
      plus rapides (à 30 images/s, elles « sauteraient »).
    · Toujours faisable à l'œil (contrôle image par image, outils-tests/tpj-mars.js, jusqu'à la manche 45) : une tasse ne file jamais à plus
      de 780 px/s (un long échange prend le temps qu'il faut), un échange dure au moins 0,28 s (0,24 s dès la 25e), la tasse qui passe devant descend nettement
-     (jamais sur une tasse arrêtée), une repeinture se fait tasses ARRÊTÉES (un court arrêt, l'étincelle ✨, puis la nouvelle couleur), deux
+     (jamais sur une tasse arrêtée), une repeinture se fait tasses ARRÊTÉES (un court arrêt, puis la nouvelle couleur, sans rien qui montre à l'avance quelle tasse change), deux
      tasses n'ont jamais la même couleur, et un à-coup du téléphone ralentit le jeu un instant au lieu de faire sauter les tasses (pasMax).
      Aucun compte à rebours : on touche quand on veut.
    · Score = trouvailles ; une erreur = une vie (3 vies).
@@ -213,8 +213,8 @@ function tassesDessin(G, c, dt) {
   // 😺 le sourire qui trahit le chat en plein mélange (dès la manche 7 : tout s’arrête un instant)
   if (!revele && G.enJeu && m.mode === 2 && m.th && t >= m.th && t < m.th + (m.ind || PJ_JEUX.tasses.INDICE_MS)) { const I = m.ind || PJ_JEUX.tasses.INDICE_MS, k = m.pas[Math.floor(m.pas.length / 4)].avant.indexOf(m.chat), a = Math.min(1, (t - m.th) / 100, (m.th + I - t) / 100);
     tassesChat(c, P.x[k], PJT.Y - PJT.HAUT - 6, a, true); }
-  // ✨ une tasse (ou une vague de tasses) repeinte : pendant l'arrêt (tasses immobiles), l'étincelle sur chaque tasse repeinte
-  if (!revele && ST.av && ST.av.rep) { const p = ST.av, t1 = p.t0 + (p.d || m.D), e = t - t1; if (e >= 0 && e < p.rep) { const av = ST.pas ? ST.pas.avant : m.pos; for (const id of p.peintes) { const k = av.indexOf(id); if (k >= 0) avTexte(c, "✨", P.x[k] + w * .35, PJT.Y - PJT.HAUT - 2, 13, "#FFF"); } } }
+  // 🎨 une tasse (ou une vague de tasses) repeinte : rien ne la signale (15/12/2026 : l'étincelle ✨ dessinée sur chaque tasse repeinte, pendant l'arrêt,
+  // la trahissait AVANT le changement de couleur ; seule la bulle « Des tasses changent de couleur » prévient, à la manche où ça commence)
   // le mot de la trouvaille, sous la table (jamais sur les tasses)
   if (V.msg && h - V.msg.h < 1) { const a = Math.min(1, (1 - (h - V.msg.h)) * 2), l = V.msg.txt.length * 7.4 + 22;
     c.globalAlpha = a; c.fillStyle = "rgba(0,0,0,.6)"; avRond(c, 160 - l / 2, 336, l, 24, 12); c.fill(); avTexte(c, V.msg.txt, 160, 348, 13, V.msg.col); c.globalAlpha = 1; }
@@ -225,7 +225,7 @@ function tassesDessin(G, c, dt) {
   if (G.enJeu && !revele) {
     const choix = t >= m.Tc, P = PJ_JEUX.tasses.P || (PJ_JEUX.tasses.P = pjMoteurTasses_().PALIERS);   // les nouveautés, annoncées à la manche où elles arrivent
     if (m.k === 0) bulle(choix ? "👆 Touche la tasse du chat" : "Suis des yeux la tasse du chat…", choix ? "prends ton temps : rien ne presse" : "elles vont se mélanger");
-    else if (m.k === P.peint && !choix) bulle("✨ Des tasses changent de couleur :", "ne suis pas la couleur, suis la tasse");
+    else if (m.k === P.peint && !choix) bulle("Des tasses changent de couleur :", "ne suis pas la couleur, suis la tasse");
     else if (m.k === P.doubles && !choix) bulle("👀 Deux échanges à la fois :", "suis ta tasse, pas les autres");
     else if (m.k === P.sourire && t < m.Tm) bulle("😺 Le chat s'efface :", "seul son sourire montre sa tasse");
     else if (m.k === P.rien && !choix) bulle("😺 Plus rien au départ :", "son sourire le trahit un instant en plein mélange");

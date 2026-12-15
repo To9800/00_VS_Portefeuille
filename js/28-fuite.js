@@ -38,13 +38,17 @@ function vsFuMoteur_() {
     [750, 'o', 1], [750, 'p', 2], [850, 'c', 0], [850, 'o', 2], [950, 'c', 0], [950, 'c', 1], [950, 'c', 2], [1040, 'p', 0], [1040, 'o', 1]];
   function nouvelle(o) {
     o = o || {};
-    return { t: 0, g: o.graine === undefined || o.graine === null ? null : semer(o.graine), sansGraine: 0, vies: VIES, fin: false,
+    return { r: o.regles === 1 ? 1 : 2, t: 0, g: o.graine === undefined || o.graine === null ? null : semer(o.graine), sansGraine: 0, vies: VIES, fin: false,
       v: V0, dist: 0, l: 1, lampe: 0, pile: PILE_MAX, inv: 0, envers: 0, noir: 0, noirD: T_NOIR, noirF: T_NOIR + 150, obj: [], plan: [], nid: 0, taDer: 0, kOuv: 0,
       budget: PILE_MAX, faille: T_FAILLE, nFailles: 0, passees: 0, chassees: 0, piles: 0, chocs: 0, esquives: 0, ev: [] };
   }
   /** la vitesse au pas t */
   const vitesse = t => Math.min(VMAX, V0 + tr(t / ACC));
   /** l'écart (en pas) entre deux rangées qui arrivent : de 1,5 s au début à 0,37 s très loin */
+  /** 15/12/2026 (Théo : « corrige 2027 », règles 2) : après 3 minutes (T_VITE), les dangers se resserrent 1,5 fois plus vite (l'écart suit une horloge
+   *  qui va 1,5 fois plus vite, vt) : le meilleur tombe vers 5 min (avant 5 min 40) ; un bon joueur (≈ 2 min) ne voit rien changer. Règles 1 (l'ancienne
+   *  appli, rejouée par le serveur) : inchangé. */
+  const T_VITE = 10800, vt = (S, t) => S.r === 1 || t <= T_VITE ? t : T_VITE + tr((t - T_VITE) * 3 / 2);
   const ecart = t => t < 2880 ? 80 - tr(Math.max(0, t - T_HASARD) / 40) : Math.max(6, 35 - tr((t - 2880) / 700));
   /** le rayon que l'on voit autour de soi quand les lampadaires sont éteints (assez pour réagir : 0,6 s de course) */
   const rayonNoir = v => Math.max(190 * FX, v * 36);
@@ -62,10 +66,10 @@ function vsFuMoteur_() {
   /** prévoir la rangée suivante (au hasard après l'ouverture) */
   function planifier(S) {
     if (S.kOuv < OUVERTURE.length) { const ta = OUVERTURE[S.kOuv][0]; while (S.kOuv < OUVERTURE.length && OUVERTURE[S.kOuv][0] === ta) { const q = OUVERTURE[S.kOuv++]; S.plan.push({ ta: q[0], k: q[1], l: q[2], s: q[0] % 3 }); } S.taDer = ta; return; }
-    let ta = S.taDer + ecart(S.taDer); const ph = phase(ta);
+    let ta = S.taDer + ecart(vt(S, S.taDer)); const ph = phase(ta);
     // la faille : toute la route, rien autour ; on passe de l'autre côté (le monde à l'envers), la suivante nous ramène
     if (ph >= 4 && ta >= S.faille) {
-      ta = S.taDer + ecart(S.taDer) + 30; S.plan.push({ ta: ta, k: 'f', l: -1, s: 0 }); S.taDer = ta + 50;
+      ta = S.taDer + ecart(vt(S, S.taDer)) + 30; S.plan.push({ ta: ta, k: 'f', l: -1, s: 0 }); S.taDer = ta + 50;
       S.faille = ta + (S.nFailles % 2 === 0 ? 560 + alea(S, 120) : 900 + alea(S, 240)); S.nFailles++; return; }
     // un traqueur (par derrière) : une rangée à lui seul
     if (ph >= 5 && alea(S, 100) < Math.min(24, 14 + tr((ta - T_TRAQUE) / 600))) { S.plan.push({ ta: ta, k: 'h', l: alea(S, 3), s: alea(S, 3) }); S.taDer = ta; return; }
@@ -75,7 +79,7 @@ function vsFuMoteur_() {
     const r = alea(S, 100), poids = ph >= 2 ? Math.min(36, 20 + tr((ta - T_HORDE) / 200)) : 0;
     let quoi;
     // la réserve prévue : une horde ne vient que si les piles semées avant suffisent à la passer (jamais une horde sans pile possible)
-    S.budget = Math.min(PILE_MAX, S.budget + tr(ecart(S.taDer) / (RECHARGE * 2)));   // (la moitié de la recharge comptée)
+    S.budget = Math.min(PILE_MAX, S.budget + tr(ecart(vt(S, S.taDer)) / (RECHARGE * 2)));   // (la moitié de la recharge comptée)
     if (r < poids && S.budget >= BUDGET_H + 20) { quoi = ['c', 'c', alea(S, 3) === 0 && ph >= 3 && !noir ? 'o' : 'c']; S.budget -= BUDGET_H; }   // horde : la lampe est obligatoire
     else if (r < poids + 34) quoi = noir ? [ph >= 1 && alea(S, 2) ? 'c' : 'o'] : [ph >= 1 && alea(S, 3) === 0 ? 'c' : 'o', ph >= 1 && alea(S, 2) ? 'c' : 'o'];
     else if (r < poids + 64) quoi = [ph >= 1 && alea(S, 2) ? 'c' : 'o'];
@@ -143,10 +147,10 @@ function vsFuMoteur_() {
     for (let j = 0; j < L.length; j += 2) { const der = j === L.length - 2; t += L[j]; if (L[j] < (der ? 0 : 1) || L[j + 1] > G_FIN || (L[j + 1] === G_FIN) !== der) return null; R.push([t, L[j + 1]]); }
     return R; }
   /** une partie rejouée depuis ses gestes et sa graine → { m (mètres), … } ou null si elle est illisible ou continue après sa fin */
-  function rejouer(code, maxPas, graine) {
+  function rejouer(code, maxPas, graine, regles) {
     const R = lireGestes(code); if (!R) return null;
     const tot = R[R.length - 1][0]; if (tot < 1 || tot > maxPas) return null;
-    const S = nouvelle({ graine: graine === undefined ? null : graine }), n = R.length - 1;
+    const S = nouvelle({ graine: graine === undefined ? null : graine, regles: regles }), n = R.length - 1;
     let k = 0;
     while (S.t < tot) { if (S.fin) return null; const g = k < n && R[k][0] === S.t + 1 ? R[k++][1] : -1; pas(S, g); S.ev.length = 0; }
     if (k !== n) return null;
@@ -616,7 +620,7 @@ function vsFuMoteur_() {
     if (!d || !d.ok) { dire("⚠️ " + (d && d.message ? d.message + " Elle ne compte pas." : "Le départ de cette course n'a pas été noté (pas de réseau) : elle ne compte pas. Rejoue avec du réseau.")); return; }
     if (S.tard || S.jeton !== d.jeton) { dire("⚠️ Le départ est arrivé trop tard : cette course ne compte pas. Rejoue."); return; }
     let r = null;
-    try { r = typeof posterAdmin === "function" ? await posterAdmin({ action: "fuite", op: "partie", metres: M.metres(S), mois: S.mois || MOIS_K, jeton: d.jeton, gestes, app: typeof appareilJeu === "function" ? appareilJeu() : "" }, 25000) : null; } catch (e) { r = null; }
+    try { r = typeof posterAdmin === "function" ? await posterAdmin({ action: "fuite", op: "partie", metres: M.metres(S), mois: S.mois || MOIS_K, jeton: d.jeton, gestes, regles: 2, app: typeof appareilJeu === "function" ? appareilJeu() : "" }, 25000) : null; } catch (e) { r = null; }
     if (r && r.ok) {
       dire("✅ " + (r.message || "Course enregistrée.") + (typeof r.total === "number" && Array.isArray(r.paliers) ? " · la ville : " + mille(r.total) + " / " + mille(r.paliers[r.paliers.length - 1]) + " m" : "") + (r.manque ? " · " + r.manque : "") + (r.mesEssais > 0 ? " · ✋ " + (typeof texteEssais === "function" ? texteEssais(r.mesEssais) : r.mesEssais + " essais") + " ce mois-ci" : ""));
       try { if (typeof chargerMJ === "function") chargerMJ(true); } catch (x) { /* plus tard */ } }

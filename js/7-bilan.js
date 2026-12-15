@@ -324,14 +324,22 @@ function recordsSaison(env, deb, fin, ks) {
   duels.sort((x, y) => y.n - x.n);
   return { rec, duels: duels.slice(0, 2) };
 }
+/** 🧱 v23.75 (Théo, 15/12/2026 : « réinitialise à partir de janvier 2027, comme ça tout le monde est au même niveau, on part de 0 tous les 5 ») :
+ *  dès le 1/1/2027, le mur des records compte TOUJOURS depuis janvier 2027 (quelle que soit la période choisie) ; avant, il suit la période comme avant */
+const RECORDS_DEPUIS = 202701;
+function recordsDepuis2027() { try { return typeof aujNum === "function" && aujNum() >= RECORDS_DEPUIS * 100 + 1; } catch (e) { return false; } }
 function htmlHistoires(env, deb, fin, ks) {
-  let H; try { H = recordsSaison(env, deb, fin, ks); } catch (e) { return ""; } if (!H || !H.rec.length) return "";
+  const r27 = recordsDepuis2027();
+  if (r27) { deb = RECORDS_DEPUIS - 89; ks = [...new Set(D.personnes.flatMap(p => serieJeu(p, env).filter(x => typeof x.r === "number" && x.k <= fin && x.k >= RECORDS_DEPUIS).map(x => x.k)))].sort((a, b) => b - a); }
+  const titre = '<div><h2 class="sec">Mur des records <small>' + (r27 ? "depuis janvier 2027 · " : "") + "% et places seulement</small></h2></div>";
+  let H; try { H = recordsSaison(env, deb, fin, ks); } catch (e) { return ""; }
+  if (!H || !H.rec.length) return r27 ? titre + '<p class="note">🧱 Tout le monde repart de zéro le 1<sup>er</sup> janvier 2027 : les premiers records tombent dès le 2<sup>e</sup> mois de course.</p>' : "";
   // un record qui a changé depuis ma dernière visite : annoncé une fois
-  try { const cle = "versus.records." + env, mem = JSON.parse(stock.get(cle) || "null") || {}, avant = mem.v || null, marque = mem.n || {}, t = Date.now(), maint = {}; H.rec.forEach(r => maint[r.cle] = r.val);
+  try { const cle = "versus.records." + (r27 ? "2027." : "") + env, mem = JSON.parse(stock.get(cle) || "null") || {}, avant = mem.v || null, marque = mem.n || {}, t = Date.now(), maint = {}; H.rec.forEach(r => maint[r.cle] = r.val);
     const neufs = avant ? H.rec.filter(r => avant[r.cle] && avant[r.cle] !== r.val) : []; neufs.forEach(r => { marque[r.cle] = t + 864e5; });   // « nouveau » reste affiché 24 h
     Object.keys(marque).forEach(k => { if (marque[k] < t) delete marque[k]; }); stock.set(cle, JSON.stringify({ v: maint, n: marque }));
     H.rec.forEach(r => { r.neuf = marque[r.cle] > t; }); if (neufs.length) setTimeout(() => toast("🏆 Nouveau record : " + neufs[0].nom.toLowerCase() + " · " + neufs[0].txt), 600); } catch (e) { /* sans mémoire */ }
-  return '<div><h2 class="sec">Mur des records <small>% et places seulement</small></h2></div><div class="recs">' +
+  return titre + '<div class="recs">' +
     H.rec.map(r => '<div class="rec' + (r.neuf ? " neuf" : "") + '"><span class="rec-i" aria-hidden="true">' + r.ico + '</span><span class="rec-t"><small>' + esc(r.nom) + (r.neuf ? ' <b class="rec-n">nouveau</b>' : "") + "</small><b>" + esc(r.txt) + "</b><em>" + esc(r.quand) + "</em></span></div>").join("") + "</div>" +
     (H.duels.length ? '<div class="duels-s">' + H.duels.map(d => '<p class="duel-s">⚔️ <b>Duel ' + esc(d.a) + " – " + esc(d.b) + "</b> : " + d.n + " mois de suite à moins de 0,5 pt d'écart.</p>").join("") + "</div>" : "");
 }

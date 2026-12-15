@@ -60,7 +60,7 @@ const mesurer = (p, boite, rejouer) => p.evaluate(([boite, rejouer]) => {
   const R = B.querySelector(rejouer), L = B.querySelector(".sig-lien"), rr = R && R.getBoundingClientRect(), dans = r => r && r.top >= -0.5 && r.bottom <= innerHeight + 0.5 && r.left >= -0.5 && r.right <= innerWidth + 0.5;
   const rejouerVu = dans(rr), rb0 = B.getBoundingClientRect(), rejouerDansBoite = !!rr && rr.top >= rb0.top - 0.5 && rr.bottom <= rb0.bottom + 0.5;
   let lienVu = false, chevauche = false, rl = null;
-  if (L) { L.scrollIntoView({ block: "nearest" }); rl = L.getBoundingClientRect(); const rb = B.getBoundingClientRect(); lienVu = dans(rl) && rl.top >= rb.top - 0.5 && rl.bottom <= rb.bottom + 0.5;
+  if (L) { L.scrollIntoView({ block: "nearest" }); rl = L.getBoundingClientRect(); const rb = B.getBoundingClientRect(); lienVu = dans(rl) && (rl.top < 80 || rl.top <= rb.top + 20) && (!rr || rl.bottom <= rr.top);   // v23.75 (Théo) : en haut (écran ou coin de la boîte), au-dessus de « Rejouer »
     chevauche = [...B.querySelectorAll("button:not(.sig-lien)")].some(x => { const r = x.getBoundingClientRect(); return r.width && !(r.bottom <= rl.top || r.top >= rl.bottom || r.right <= rl.left || r.left >= rl.right); }); }
   const deb = [...B.querySelectorAll("*")].filter(x => { const r = x.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).map(x => x.className || x.tagName).slice(0, 4);
   return { boite: true, lien: !!L, txt: L ? L.textContent : "", jeu: L ? L.dataset.sig : "", lib: L ? L.dataset.sigLib : "", fs: L ? parseFloat(getComputedStyle(L).fontSize) : 0, h: rl ? Math.round(rl.height) : 0,
@@ -90,7 +90,7 @@ const bon = m => m.lien && /Un souci pendant la partie/.test(m.txt) && m.fs <= 1
         // b) une vraie partie (drapeau « rien n'est envoyé » retiré)
         await p.click(boite + " " + rej); await p.evaluate(d => { window[d] = false; }, drap); await p.waitForTimeout(500); await geste(p); await finir();
         const f = await mesurer(p, boite, rej);
-        ok(bon(f) && f.jeu === "grand · " + type && /\(grand jeu\)$/.test(f.lib), N + "vraie partie : le lien discret sous le résultat (≤ 14 px), « Rejouer » à l'écran, rien ne se recouvre ni ne déborde à 390 px", f);
+        ok(bon(f) && f.jeu === "grand · " + type && /\(grand jeu\)$/.test(f.lib), N + "vraie partie : le 🐞 en haut, loin de « Rejouer » (≤ 14 px), « Rejouer » à l'écran, rien ne se recouvre ni ne déborde à 390 px", f);
         if (["ver", "croquet", "grappin", "hibou"].includes(type)) await p.screenshot({ path: path.join(OUT, "gj-" + type + (sombre ? "-sombre" : "-clair") + ".png") });
         await p.evaluate(l => { window.__avantSig = window[l]().S || window[l]().E; }, lire);
         await p.click(boite + " .sig-lien"); await p.waitForTimeout(300);
@@ -135,7 +135,7 @@ const bon = m => m.lien && /Un souci pendant la partie/.test(m.txt) && m.fs <= 1
         await p.evaluate(id => { fermerSemaine(); SEM_JEUX[202701] = id; ouvrirSemaine("202701-1"); }, id); await p.waitForSelector(".sem-ov " + rej, { timeout: 15000 });
         await p.click(".sem-ov " + rej); await p.waitForFunction(() => SEM_OV && SEM_OV.jeu.etat() && SEM_OV.jeu.etat().enJeu, null, { timeout: 8000 }); await finir();
         const f = await mesurer(p, boite, rej);
-        ok(bon(f) && f.jeu === "petit · " + id && /\(petit jeu\)$/.test(f.lib), N + "vraie partie : le lien discret sous le résultat (≤ 14 px), « Rejouer » à l'écran, rien ne se recouvre ni ne déborde à 390 px", f);
+        ok(bon(f) && f.jeu === "petit · " + id && /\(petit jeu\)$/.test(f.lib), N + "vraie partie : le 🐞 en haut, loin de « Rejouer » (≤ 14 px), « Rejouer » à l'écran, rien ne se recouvre ni ne déborde à 390 px", f);
         if (id === "tasses" || id === "bulle") await p.screenshot({ path: path.join(OUT, "pj-" + id + (sombre ? "-sombre" : "-clair") + ".png") });
         await p.evaluate(() => { window.__avantSig = SEM_OV.jeu.etat(); });
         await p.click(boite + " .sig-lien"); await p.waitForTimeout(300);

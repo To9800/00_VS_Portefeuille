@@ -76,8 +76,8 @@ const nettoyer = () => document.querySelectorAll(".ecu-rev, .revel, .regles, .tu
     await p.evaluate(async nt => { (0, eval)("(" + nt + ")")(); ETAT.podium = "gp"; ETAT.gp2d = "1"; GP_ETAPE = null; garder(); allerA("trophees"); rendreTrophees(); await new Promise(r => setTimeout(r, 2500)); (0, eval)("(" + nt + ")")(); }, nettoyer.toString());
     await p.waitForTimeout(1500);
     const po = await p.evaluate(() => {
-      const L = [...document.querySelectorAll(".gp-l")].map(x => { const n = x.querySelector("[data-gp-fiche]").dataset.gpFiche, s = x.querySelector(".gp-nom span.lv");
-        return { n, av: x.querySelector(":scope > .av").className, casque: !!x.querySelector(":scope > .av svg.casque"), lv: s ? s.className : "", txt: s ? s.textContent : "", seul: s ? !s.querySelector("*") : true }; });
+      const L = [...document.querySelectorAll(".gp-l")].map(x => { const f = x.querySelector("[data-cs], [data-gp-fiche]"), n = f.dataset.cs || f.dataset.gpFiche, s = x.querySelector(".gp-nom span.lv"), a = x.querySelector(".cs-lg > .av, :scope > .av");   // ★ (15/12/2026) : la ligne est un bouton
+        return { n, av: a.className, casque: !!a.querySelector("svg.casque"), lv: s ? s.className : "", txt: s ? s.textContent : "", seul: s ? !s.querySelector("*") : true }; });
       const course = [...document.querySelectorAll(".gp-t3 .av, .gp-suivi .av, .p2-portrait .av, .gpp-tour .av")];
       const acc = accessoireDuMois();
       return { L, acc, nCourse: course.length, casqueCourse: course.filter(a => a.querySelector("svg.casque")).length, fondCourse: course.filter(a => !a.classList.contains("av-couleur")).length,

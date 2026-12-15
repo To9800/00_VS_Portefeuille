@@ -102,7 +102,7 @@ const ONGLET = async (p, o) => { await p.evaluate(o => document.querySelector("#
     const o = await p.evaluate(() => { const z = document.querySelector(".jx-stats"); return { tabs: [...document.querySelectorAll(".jx-tabs button")].map(x => x.dataset.jxo).join(), t: z.innerText,
       a: [...z.querySelectorAll("[data-jxb=obj-a] [data-jx-obj]")].map(x => x.dataset.jxObj), bl: [...z.querySelectorAll("[data-jxb=obj-b] [data-jx-obj]")].map(x => x.dataset.jxObj),
       deb: [...z.querySelectorAll("*")].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).length }; });
-    ok(o.tabs === "jouer,classement,stats,objets", "4 sous-onglets : Jouer · Classement · Stats · 🎖️ Butin (plus d'Archives)" + tag, o.tabs);
+    ok(o.tabs === "jouer,classement,objets", "3 sous-onglets : Jouer · Classement · 🎖️ Butin (plus d'Archives ; 📊 Stats fondu dans Classement le 15/12/2026)" + tag, o.tabs);
     ok(o.a.includes("plaque.chercheur") && o.a.includes("trainee.flocons") && /Équiper/.test(o.t), "✅ À toi : la plaque « Chercheur de Noël » et la traînée Flocons, avec « Équiper »" + tag, o);
     ok(["plaque.hiver26", "plaque.hiverdore"].every(k => o.bl.includes(k)), "🔒 À gagner : les souvenirs du calendrier annoncés à tous (Hiver 2026, Hiver 2026 doré)" + tag, o.bl);
     ok(!o.bl.concat(o.a).some(k => /roinoel|houx|chercheuror|epice|voliere|cheshire|precieux|eywa|kyber|toquedor|joyce|ithaque|bataillon|ticketor/.test(k)), "aucun secret : ni objets du roi de Noël, ni plaque dorée du trésor, ni objets des mini-jeux à venir" + tag, o.bl);

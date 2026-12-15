@@ -54,7 +54,7 @@ function htmlJournal() {
     (JN.mail && JN.mail !== "attente" ? '<p class="info" role="status">' + esc(JN.mail) + "</p>" : "") + "</div>";
   const A = typeof JX_HISTO !== "undefined" && JX_HISTO.h ? JX_HISTO.h.archives || [] : [];
   h += '<div class="adm-etiq">🗄️ Archives</div><div class="jn-arch">' + A.map(m => '<button class="chip" type="button" data-jn-arch="' + esc(m.cle) + '">' + (m.cle === "noel2026" ? "🎄 " : "📅 ") + esc(m.titre) + "</button>").join("") +
-    '<button class="chip" type="button" data-jn-stats="1">📊 Stats</button></div>' + (A.length ? "" : '<p class="info">Les mois figés apparaîtront ici (Noël 2026 : le 25 décembre).</p>');
+    '<button class="chip" type="button" data-jn-stats="1">🏆 Classement des jeux</button></div>' + (A.length ? "" : '<p class="info">Les mois figés apparaîtront ici (Noël 2026 : le 25 décembre).</p>');
   return h;
 }
 function jnRendre() { const z = document.getElementById("jn-zone"); if (z) z.innerHTML = htmlJournal(); }
@@ -84,7 +84,7 @@ function jnAllerArchives(cle) {
     setTimeout(() => { const b = document.querySelector('#v-trophees [data-jxb="arch-' + cle + '"]'); if (b) b.scrollIntoView({ block: "start" }); }, 60); } catch (e) { /* jamais bloquant */ }
 }
 function jnAllerStats() {
-  try { $("#reglages").hidden = true; jxChoisir("jeux"); if (vueActive() !== "trophees") allerA("trophees"); jxChoisirOnglet("stats"); rendreTrophees(); } catch (e) { /* jamais bloquant */ }
+  try { $("#reglages").hidden = true; jxChoisir("jeux"); if (vueActive() !== "trophees") allerA("trophees"); jxChoisirOnglet("classement"); rendreTrophees(); } catch (e) { /* jamais bloquant */ }
 }
 document.addEventListener("click", ev => {
   const b = ev.target.closest && ev.target.closest("[data-jn-arch], [data-jn-stats], [data-jn-mail]"); if (!b || !b.closest("#jn-zone")) return;

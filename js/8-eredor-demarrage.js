@@ -10,7 +10,7 @@ const ERE = { enCours: false, file: [], param: false, bravo: 0 };
 /** une scène plein écran du premier million est en cours : les autres fêtes attendent (ereApres) */
 function ereEnCours() { return ERE.enCours || ereAttendue(); }
 /** la cérémonie va se lancer (due, pas en simulation, pas remise à plus tard) : les fêtes rendues juste avant elle attendent aussi */
-function ereAttendue() { const pm = typeof D !== "undefined" && D && D.premierMillion; return !ERE.reporte && !!pm && ereDue(pm) && typeof simulation === "function" && !simulation(); }
+function ereAttendue() { const pm = premierMillionVrai(); return !ERE.reporte && !!pm && ereDue(pm) && typeof simulation === "function" && !simulation(); }
 /** fn attend la fin de la scène ; cle = une seule attente de ce genre (la dernière gagne) */
 function ereApres(fn, cle) { if (!ereEnCours()) { fn(); return; } if (cle) ERE.file = ERE.file.filter(x => x.cle !== cle); fn.cle = cle; ERE.file.push(fn); }
 function ereLibere() { ERE.enCours = false; const f = ERE.file.splice(0); f.forEach(fn => { try { fn(); } catch (e) { /* rien */ } }); }
@@ -18,7 +18,7 @@ const ereCle = pm => pm.nom + "|" + pm.date;
 /** la cérémonie n'a pas encore été vue sur cet appareil (une répétition ne compte jamais) */
 function ereDue(pm) { return !!(pm && pm.nom && !pm.repetition && stock.get("versus.ereVue") !== ereCle(pm)); }
 function ereDorActive() {
-  const pm = typeof D !== "undefined" && D && D.premierMillion; if (!pm || !pm.nom) return null;
+  const pm = premierMillionVrai(); if (!pm || !pm.nom) return null;
   if (ereDue(pm) && !simulation()) return null;   // v16.93 : rien de doré avant la cérémonie (c'est elle qui transforme l'appli)
   const eq = ((D.ecurie || {})[pm.nom] || {}).equip || {};
   return eq.aura === "off" ? null : pm;
@@ -347,7 +347,7 @@ function ereCeremonie(pm, o) {
     if (revele && ecrit) stock.set("versus.ereVue", ereCle(pm));
     if (!revele && ecrit) ERE.reporte = true;   // fermé avant la révélation : elle reviendra à la prochaine ouverture de l'appli, pas tout de suite
     ERE.pmScene = null;   // vu = le nom a été révélé (fermé avant : la scène revient à la prochaine ouverture)
-    const pmVrai = typeof D !== "undefined" && D && D.premierMillion, auraOff = (((D && D.ecurie || {})[pm.nom] || {}).equip || {}).aura === "off";
+    const pmVrai = premierMillionVrai(), auraOff = (((D && D.ecurie || {})[pm.nom] || {}).equip || {}).aura === "off";
     const vague = revele && fini && (rep || revoir ? !auraOff : !!ereDorActive());
     v.style.transition = "opacity .6s"; v.style.opacity = "0"; gris.classList.remove("cache");
     setTimeout(() => {
@@ -376,7 +376,7 @@ function ereVague(gris, pm, temporaire) {
 }
 /** Diplôme 1/1 (image PNG fabriquée sur l'appareil : nom et date, jamais de montant) */
 function ereDiplome(pm) {
-  pm = pm || (D && D.premierMillion); if (!pm) return;
+  pm = pm || (premierMillionVrai()); if (!pm) return;
   const c = document.createElement("canvas"), W = 1080, H = 1350; c.width = W; c.height = H; const x = c.getContext("2d");
   const fD = (getComputedStyle(document.documentElement).getPropertyValue("--f-display") || "sans-serif").trim();
   const fond = x.createRadialGradient(W / 2, H * .38, 40, W / 2, H * .45, H * .8); fond.addColorStop(0, "#3A2A08"); fond.addColorStop(.55, "#120D04"); fond.addColorStop(1, "#000"); x.fillStyle = fond; x.fillRect(0, 0, W, H);
@@ -405,7 +405,7 @@ function ereDiplome(pm) {
    Le sommet de l'échelle de rareté : l'écran s'assombrit, un coffre royal tremble puis s'ouvre, la couronne monte dans un halo,
    une vague d'or traverse l'écran, « un seul au monde ». Puis les autres pièces uniques du millionnaire.
    Branchée dans le sacre du gagnant (bouton « Ouvrir le coffre royal ») : CEREMONIE_MILLION_TOUS = true, ouvert à tous (Théo, 12/12/2026). Pas de date : elle ne se
-   joue qu'au VRAI sacre (le serveur a nommé le premier millionnaire, D.premierMillion) et pour le gagnant seul (le coffre refuse tout autre joueur) ; l'admin la voit
+   joue qu'au VRAI sacre (le serveur a nommé le premier millionnaire, premierMillionVrai()) et pour le gagnant seul (le coffre refuse tout autre joueur) ; l'admin la voit
    en avance en répétition (?ere=gagnant) et par Réglages › 🛠️ Admin › Outils (aperçu). Elle n'écrit ni n'envoie RIEN, et ne montre jamais un montant.
    « Réduire les animations » : tout apparaît d'un coup, sans mouvement. Toucher l'écran pendant l'animation : on passe à la fin. */
 const CEREMONIE_MILLION_TOUS = true;   // ouvert à tous, Théo, 12/12/2026 (seulement au vrai sacre, pour le gagnant ; jamais un montant)
@@ -582,39 +582,84 @@ function ereRepetition(role) {
   ereCeremonie({ nom: role === "temoin" ? autre : moi, date: iso, repetition: true }, { role: role === "temoin" ? "temoin" : "gagnant", repetition: true });
 }
 /** Revoir le sacre (fiche du gagnant, plaque du Classement) : rejoue sans rien écrire */
-function ereRevoir() { const pm = D && D.premierMillion; if (pm && !ereDue(pm)) ereCeremonie(pm, { revoir: true }); }
+function ereRevoir() { const pm = premierMillionVrai(); if (pm && !ereDue(pm)) ereCeremonie(pm, { revoir: true }); }
 /** la plaque-monument du Classement (reste même si l'ère d'or est masquée) */
 function plaqueMillion() {
-  const pm = typeof D !== "undefined" && D && D.premierMillion; if (!pm || !pm.nom || (ereDue(pm) && !simulation())) return "";
+  const pm = premierMillionVrai(); if (!pm || !pm.nom || (ereDue(pm) && !simulation())) return "";
   return '<button class="ere-plaque" type="button" data-ere-revoir aria-label="Premier millionnaire : revoir le sacre">' + ERE_COURONNE + "<span><b>Premier millionnaire · " + esc(pm.nom) + "</b><small>" + esc(isoFr(pm.date)) + " · pour toujours · touche pour revoir</small></span></button>";
 }
 /** dans la fiche du gagnant : revoir le sacre (+ le diplôme pour lui) */
 function ficheMillion(nom) {
-  const pm = typeof D !== "undefined" && D && D.premierMillion; if (!pm || pm.nom !== nom || ereDue(pm)) return "";
+  const pm = premierMillionVrai(); if (!pm || pm.nom !== nom || ereDue(pm)) return "";
   return '<div class="ere-fiche"><button type="button" data-ere-revoir>👑 Revoir le sacre</button>' + (moiVrai() === nom ? '<button type="button" data-ere-diplome>🎓 Mon diplôme 1/1</button>' : "") + "</div>";
 }
 document.addEventListener("click", e => {
   const t = e.target.closest && e.target.closest("[data-ere-revoir], [data-ere-diplome]"); if (!t) return;
   if (t.hasAttribute("data-ere-revoir")) { ereStyle(); ereRevoir(); }
-  else { const sc = document.querySelector(".ere-voile"), pm = sc && ERE.pmScene ? ERE.pmScene : D && D.premierMillion; ereDiplome(pm); }
+  else { const sc = document.querySelector(".ere-voile"), pm = sc && ERE.pmScene ? ERE.pmScene : premierMillionVrai(); ereDiplome(pm); }
 });
 /** compatibilité : l'ancien nom */
 function ereRevelation(pm) { ereCeremonie(pm); }
 /** Applique (ou retire) l'ère d'or sur toute l'appli, et lance la cérémonie si elle n'a pas été vue ici */
 function ereDor() {
   if (ERE.enCours) { majReglageOr(); return; }
-  const pm = typeof D !== "undefined" && D && D.premierMillion, act = ereDorActive();
+  const pm = premierMillionVrai(), act = ereDorActive();
   ereAppliquer(!!act, act ? act.nom : "");
   if (act) { ereStyle(); ereCanvasPoussiere(); }
   if (pm && pm.nom && !simulation() && ereDue(pm) && !ERE.reporte) ereCeremonie(pm);   // due même si le gagnant a masqué l'ère d'or (l'aura ne masque que la transformation durable)
   else if (!ERE.param) { ERE.param = true; let q = null; try { q = new URLSearchParams(location.search).get("ere"); } catch (e) { q = null; }
     if (q && vraiAdmin()) setTimeout(() => ereRepetition(q === "temoin" ? "temoin" : "gagnant"), 400); }
   majReglageOr();
+  jourOr();
+}
+/* ---------- 👑 LE JOUR D'OR (Théo, A_FAIRE n° 10, construit le 15-16/12/2026) ----------
+   Le jour du premier million, toute l'appli est dorée pendant 24 h pour tout le monde : accent doré, en-tête doré, bannière « 👑 X est le premier
+   millionnaire du groupe ! » (toucher = le rappel du badge). Puis tout revient comme avant (l'ère d'or durable, elle, reste : ereDorActive).
+   Fenêtre : 24 h à partir de pm.pose (« aaaa-mm-jjThh:mm », l'instant où le serveur a posé le premier million, s'il l'envoie), sinon le jour pm.date entier.
+   Comme l'ère d'or : rien avant la cérémonie sur cet appareil (c'est elle qui transforme l'appli), sauf en aperçu (date simulée, admin). Jamais un montant. */
+const JOUR_OR = { minuteur: null, apercu: null };
+/** { debut, fin } en ms (heure de l'appareil) ; null si la date est illisible */
+function jourOrFenetre(pm) {
+  const src = pm && (pm.pose || pm.date), m = src && String(src).match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/); if (!m) return null;
+  const debut = new Date(+m[1], +m[2] - 1, +m[3], m[4] ? +m[4] : 0, m[5] ? +m[5] : 0).getTime();
+  return isFinite(debut) ? { debut, fin: debut + 864e5 } : null;
+}
+/** le premier millionnaire à fêter en ce moment (ou l'aperçu de l'admin), sinon null */
+function jourOrActif() {
+  if (JOUR_OR.apercu) return JOUR_OR.apercu;
+  const pm = premierMillionVrai(); if (!pm || !pm.nom || pm.repetition || ERE.enCours) return null;
+  if (ereDue(pm) && !simulation()) return null;   // la cérémonie d'abord
+  if ((((D && D.ecurie || {})[pm.nom] || {}).equip || {}).aura === "off") return null;   // aura « Masquée pour tout le monde » : le gagnant ne veut pas de fête
+  const f = jourOrFenetre(pm), t = Date.now();
+  return f && t >= f.debut && t < f.fin ? pm : null;
+}
+/** pose (ou retire) le jour d'or ; un minuteur le retire tout seul à la fin des 24 h si l'appli reste ouverte */
+function jourOr() {
+  const pm = jourOrActif(), r = document.documentElement;
+  r.classList.toggle("jour-or", !!pm);
+  let b = document.querySelector(".jour-or-b");
+  if (pm) {
+    const txt = "👑 " + pm.nom + " est le premier millionnaire du groupe !";
+    if (!b) { b = document.createElement("button"); b.type = "button"; b.className = "jour-or-b"; b.addEventListener("click", () => { if (typeof toast === "function" && typeof texteMillion === "function") toast(JOUR_OR.apercu ? "Aperçu du jour d'or : pour toi seul, rien n'est envoyé. Retouche la tuile de l'Admin pour l'arrêter." : texteMillion()); });
+      const top = document.querySelector(".app > .top"); if (top) top.insertAdjacentElement("afterend", b); else document.body.prepend(b); }
+    if (b.dataset.nom !== pm.nom) { b.dataset.nom = pm.nom; b.setAttribute("aria-label", txt);
+      b.innerHTML = '<span class="jo-c" aria-hidden="true">👑</span><span class="jo-t">' + esc(pm.nom) + " est le premier millionnaire du groupe !<small>Toute l'appli est en or pendant 24 h</small></span>"; }
+  } else if (b) b.remove();
+  clearTimeout(JOUR_OR.minuteur); JOUR_OR.minuteur = null;
+  const pmv = premierMillionVrai(), f = !JOUR_OR.apercu && pmv && jourOrFenetre(pmv), t = Date.now();
+  if (f && t < f.fin && f.fin - t < 2e9) JOUR_OR.minuteur = setTimeout(jourOr, Math.max(1000, (t < f.debut ? f.debut : f.fin) - t + 500));
+}
+/** 🛠️ aperçu admin (Réglages › 🛠️ Admin) : le jour d'or sur cet appareil seulement, avec toi (ou le vrai premier millionnaire) ; retoucher = arrêter */
+function jourOrApercu() {
+  if (typeof apercuAutorise === "function" && !apercuAutorise()) return;
+  JOUR_OR.apercu = JOUR_OR.apercu ? null : { nom: (premierMillionVrai() || {}).nom || (typeof moiVrai === "function" && moiVrai()) || "Théo", apercu: true };
+  jourOr();
+  if (typeof toast === "function") toast(JOUR_OR.apercu ? "👑 Aperçu du jour d'or : pour toi seul, rien n'est envoyé." : "Aperçu du jour d'or arrêté.");
 }
 /** Réglage réservé au premier millionnaire : afficher ou masquer l'ère d'or pour tout le monde (visible seulement après sa cérémonie) */
 function majReglageOr() {
   const sec = document.getElementById("regl-or"); if (!sec) return;
-  const pm = typeof D !== "undefined" && D && D.premierMillion, moi = moiPilote();
+  const pm = premierMillionVrai(), moi = moiPilote();
   sec.hidden = !(pm && moi && pm.nom === moi && !ereDue(pm)); if (sec.hidden) return;
   const brut = ((D.ecurie || {})[moi] || {}).equip || {}, etat = brut.aura === "off" ? "off" : "";
   sec.querySelectorAll("[data-or]").forEach(b => { b.setAttribute("aria-pressed", String(b.dataset.or === etat)); b.onclick = async () => {

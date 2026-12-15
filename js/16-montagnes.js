@@ -554,6 +554,7 @@ function vsMtMoteur_() {
     message('<span class="mt-k">' + (S.fin ? "❤️ Plus de vies" : "🏁 Partie arrêtée") + "</span><b class=\"mt-n\">⭐ " + n + "</b><span>point" + (n > 1 ? "s" : "") + " · 🪨 rocher " + S.rec + " atteint · 🎯 " + S.centres + " centre" + (S.centres > 1 ? "s" : "") + "</span>" +
       "<span>" + (record && n > ancien ? (ancien ? "🏆 Nouveau record ! (avant : " + ancien + " points)" : "🏁 Ta première partie") : "Record du mois : " + ancien + " points") + "</span>" +
       (passe.length ? "<small>🌿 Tu passes devant " + passe.map(esc2).join(", ") + "</small>" : "") +
+      (apercu || J.test || typeof htmlProchainMJ !== "function" ? "" : htmlProchainMJ("montagnes", n, ancien)) +   // 🎯 prochain palier (Théo, 12/12/2026 ; js/9-minijeux.js)
       '<small class="mt-env">' + (apercu ? "Aperçu : cette partie n'est envoyée nulle part." : "⏳ Envoi de ta partie…") + "</small>" +
       '<span class="mt-bts"><button type="button" class="mt-rejouer">↻ Rejouer</button><button type="button" class="mt-fermer">Fermer</button></span>' +
       (typeof sigLien === "function" && !apercu ? sigLien("grand · montagnes", "🪨 Les montagnes flottantes (grand jeu)") : ""), 999, true);   // 🐞 10/12 (Théo) : « Un souci ? », discret, sous le résultat (js/signaler.js), jamais en aperçu admin

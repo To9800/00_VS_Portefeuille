@@ -109,12 +109,19 @@ function jxsEtapes(R, vue) {
   });
   return { pas, S, prov };
 }
+/** 📆 combien de jours de la saison ont eu au moins une partie (stats : act, jours joués de chacun) ; -1 si les stats ne le disent pas (alors rien n'est caché) */
+function jxsJoursParties(R, ex) {
+  try { const st = jxsStats(R, ex), L = Object.keys(st || {}).filter(m => st[m] && st[m].act && typeof st[m].act === "object"); if (!L.length) return -1;
+    let n = 0; L.forEach(m => { let b = 0; Object.keys(st[m].act).forEach(x => { b |= Number(st[m].act[x] && st[m].act[x].j) | 0; }); for (; b; b &= b - 1) n++; }); return n; } catch (e) { return -1; }
+}
 function htmlJxsCourbe(R, ex) {
   const vue = JXS.vue === "mois" ? "mois" : "jour", E = jxsEtapes(R, vue), n = E.pas.length;
   const chips = '<div class="chips jxs-vues" role="group" aria-label="Comment lire la courbe">' + [["jour", "📆 Jour par jour"], ["mois", "📅 Mois par mois"]].map(v =>
     '<button type="button" class="chip" data-jxs-vue="' + v[0] + '" aria-pressed="' + (vue === v[0]) + '">' + v[1] + "</button>").join("") + "</div>";
   const tete = '<h4>📈 La course au champion des jeux <small>points cumulés de la saison, ' + (vue === "jour" ? "jour après jour" : "mois après mois") + (ex ? ' · <b class="jxs-ex">exemple inventé</b>' : "") + "</small></h4>";
   const bloc = c => '<div class="jx-bloc jx-graph jxs-g" data-jxb="jxs-g">' + tete + c + "</div>";
+  const jp = vue === "jour" ? jxsJoursParties(R, ex) : -1;   // 📆 (Théo, 12/12/2026) la courbe jour par jour attend 3 jours de parties
+  if (jp >= 0 && jp < 3) return bloc(chips + htmlCourbeAttente("📆 La courbe jour par jour arrive après 3 jours de parties (" + jp + " pour l'instant). En attendant : 📅 mois par mois.", true));
   if (n < 2 || E.S.every(s => !s.v.some(Boolean))) return bloc(htmlCourbeAttente("📈 La course se dessine dès les premiers points : 🎮 le grand jeu dès le 1er, 🎲 le petit jeu le 8, 🗝️ la fouille le 16.", true));
   const P = i => E.pas[i], nomL = m => MOIS_L[m % 100 - 1], maj = t => t.charAt(0).toUpperCase() + t.slice(1), estProv = i => E.prov >= 0 && i >= E.prov;
   const ticks = E.pas.map((p, i) => i > 0 && (vue === "mois" || p.d === 1) ? i : -1).filter(i => i >= 0);   // un repère au 1er de chaque mois

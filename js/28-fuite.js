@@ -598,6 +598,7 @@ function vsFuMoteur_() {
     message('<span class="fu-k">' + (S.fin ? "👻 Rattrapé dans le noir" : "🏁 Course arrêtée") + '</span><b class="fu-n">🏃 ' + mille(n) + ' m</b><span>⏱ ' + duree(S.t * PAS) + (S.passees ? " · ⚡ " + pluriel(S.passees, "faille") : "") + "</span>" +
       "<span>👻 " + S.chassees + " créature" + (S.chassees > 1 ? "s" : "") + " chassée" + (S.chassees > 1 ? "s" : "") + " · 🔋 " + pluriel(S.piles, "pile") + "</span>" +
       "<span>" + (record ? (ancien ? "🏆 Nouveau record ! (avant : " + mille(ancien) + " m)" : "🏁 Ta première course") : "Record du mois : " + mille(ancien) + " m") + "</span>" +
+      (apercu || J.test || typeof htmlProchainMJ !== "function" ? "" : htmlProchainMJ("fuite", n, ancien)) +   // 🎯 prochain palier (Théo, 12/12/2026 ; js/9-minijeux.js)
       '<small class="fu-env">' + (apercu ? "Aperçu : cette course n'est envoyée nulle part." : "⏳ Envoi de ta course…") + "</small>" +
       '<span class="fu-bts"><button type="button" class="fu-rejouer">↻ Rejouer</button><button type="button" class="fu-fermer">Fermer</button></span>' +
       (typeof sigLien === "function" && !apercu ? sigLien("grand · fuite", "🔦 La fuite (grand jeu)") : ""), 999, true);   // 🐞 10/12 (Théo) : « Un souci ? », discret, sous le résultat (js/signaler.js), jamais en aperçu admin

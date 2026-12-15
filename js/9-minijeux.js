@@ -64,6 +64,7 @@ function appliquerMJ(rep, frais) {
     if (vueActive() === "trophees" && ongletPodium() === "defis" && typeof rendreTrophees === "function") rendreTrophees();
     try { if (verPourTous() && typeof chargerVerDuMois === "function") chargerVerDuMois(); if (window.poserEntreeVer) poserEntreeVer(); } catch (e) { /* v21.42 : le ver de janvier se charge pour tous */ }
   }
+  if (frais) majProchainMJ();   // 🎯 la phrase « prochain palier » d'un écran de fin ouvert suit la carte du serveur
   if (frais) setTimeout(annoncesMJ, 1200);
 }
 
@@ -205,6 +206,64 @@ function htmlPartMJ(k) { if (!k) return ""; const barres = htmlPartsMJ(k), man =
   if (!barres) return man + (k.part ? '<small class="mj-pals mj-part">⏳ ' + esc(k.part) + "</small>" : "") + (k.regle ? '<small class="mj-pals">👥 ' + esc(k.regle) + "</small>" : "");
   return barres + man + '<small class="mj-pals mj-part">👥 ' + (+k.plafond < +k.plafondMax ? "Personne ne peut finir seul : la part de chacun est limitée." : "Au-delà de " + nbPartMJ(+k.plafondMax) + ", ton score compte encore pour ton classement.") + "</small>"; }
 /** 🏆 à qui va le trophée commun, en mots (relecture joueur, 15/12/2026) : depuis janvier 2027, à ceux qui ont joué au moins une partie */
+/* 🎯 « Prochain palier » (Théo, 12/12/2026) : sur l'écran de fin de chaque grand jeu 2027, UNE phrase concrète sur une ligne
+   (« 🎯 Encore 2 s plus vite = +10 dégâts », « 🎯 Encore 3 îles = palier 2 pour tous »…) plutôt qu'une formule, calculée avec les vraies règles du mois :
+   l'objectif commun de la carte du serveur (MJ.courant.etat.commun : paliers, part minimum des 10 %, part comptée du jour) et le tableau du mois.
+   Dans l'ordre : ta part minimum (10 %) → le prochain palier commun (si ton record seul peut l'atteindre) → ta part pleine du jour → la place juste devant.
+   Seulement pendant le mois du jeu (rien dans l'aperçu admin) ; jamais un montant. Test : outils-tests/tprochain-palier.js */
+const MJ_UNITES = { ver: ["s", "s"], hibou: ["point", "points"], croquet: ["point", "points"], anneau: ["m", "m"], montagnes: ["point", "points"], croiseur: ["point", "points"],
+  coupdefeu: ["point", "points"], fuite: ["m", "m"], traversee: ["île", "îles"], chocolaterie: ["bonbon", "bonbons"], grappin: ["m", "m"] };
+/** les dégâts au Baron d'un chrono (= vsMjVerDegats_, MJ_Ver.js = degats, js/12-ver.js) */
+function verDegatsMJ(t) { t = Number(t); return t > 0 ? Math.max(20, Math.min(200, Math.round((100 - t) * 5))) : 0; }
+function secMJ(s) { return String(Math.round(s * 10) / 10).replace(".", ","); }
+/** la phrase (texte seul, "" si rien à dire) ; score = cette partie, ancien = le record de l'appareil (le meilleur des deux et du serveur compte) */
+function prochainPalierMJ(type, score, ancien) {
+  try {
+    const C = typeof MJ !== "undefined" && MJ && MJ.courant, U = MJ_UNITES[type];
+    if (!U || !C || C.type !== type || Number(C.mois) < 202701 || Number(C.mois) !== mjMoisNum()) return "";
+    const E = C.etat || {}, K = E.commun || {}, obj = Number(K.objectif) || 0, moi = moiVrai(); if (!(obj > 0) || !moi) return "";
+    const bas = type === "ver", ap = bas ? verDegatsMJ : x => Math.max(0, Math.floor(Number(x) || 0)), mieux = (a, b) => !(b > 0) ? a : !(a > 0) ? b : bas ? Math.min(a, b) : Math.max(a, b);
+    const L = Array.isArray(E.tableau) ? E.tableau : [], lig = L.find(x => x && x.nom === moi), srv = lig && lig.val !== null && lig.val !== undefined ? Number(lig.val) || 0 : 0;
+    const rec = mieux(mieux(Number(score) || 0, Number(ancien) || 0), srv); if (!(rec > 0)) return "";
+    const a = ap(rec), plaf = Number(K.plafond) > 0 ? Number(K.plafond) : Infinity, P = (Array.isArray(K.parts) ? K.parts : []).find(x => x && x.nom === moi);
+    const hors = !!(P && P.hors), T = (Number(K.val) || 0) - (P ? Number(P.c) || 0 : Math.min(ap(srv), plaf)) + Math.min(a, plaf);
+    // ce qu'il faut de plus (secondes pour le ver, unités du jeu sinon) pour un apport « but » ; null si impossible
+    const pour = but => { if (!bas) return Math.max(1, Math.ceil(but - a - 1e-9)); if (but > 200) return null; let t = Math.floor((100 - (but - .5) / 5) * 10 + 1e-6) / 10;
+      while (t > 0 && verDegatsMJ(t) < but) t = Math.round((t - .1) * 10) / 10;   // même arrondi que le serveur (au dixième, (100 - t) × 5 peut tomber à x,4999…)
+      return t > 0 ? Math.max(.1, Math.round((rec - t) * 10) / 10) : null; };
+    const dire = (x, quoi) => x === null || !(x > 0) ? "" : "🎯 Encore " + (bas ? secMJ(x) + " s plus vite" : nbPartMJ(x) + " " + (x > 1 ? U[1] : U[0])) + " = " + quoi;
+    let r = "";
+    if (!hors && !K.reussi) {
+      const mini = Number(K.mini) || 0;
+      if (mini > 0 && a < mini) r = dire(pour(mini), "ta part minimum (10 %)");
+      if (!r && a < plaf) {
+        const pal = (Array.isArray(K.paliers) && K.paliers.length ? K.paliers : [obj]).map(Number), i = pal.findIndex(p => p > T + 1e-9);
+        // l'objectif ne compte que si chaque pilote du calcul a ses 10 % (vsMjParticipation_) : sinon, on ne le promet pas
+        const sous = (Array.isArray(K.parts) ? K.parts : []).filter(x => x && x.nom !== moi && x.ok === false && !x.hors).map(x => x.nom);
+        const fin = q => sous.length ? q + " (manque les 10 % de " + (sous.length > 2 ? sous.length + " pilotes" : sous.join(" et ")) + ")" : q;
+        if (i >= 0) { const besoin = pal[i] - T;
+          if (a + besoin <= plaf) r = bas ? (besoin <= 10 ? dire(pour(a + besoin), sous.length ? fin("0 PV au total") : "le Baron à 0 PV") : dire(pour(a + 10), "+10 dégâts"))
+            : dire(pour(a + besoin), i === pal.length - 1 ? (sous.length ? fin("le total") : "objectif commun atteint") : "palier " + (i + 1) + " pour tous");
+          else if (bas) { const g = Math.min(10, plaf - a); r = dire(pour(a + g), "+" + g + " dégâts"); }
+          else if (plaf < Infinity) r = dire(pour(plaf), "ta part pleine du jour"); }
+      }
+    }
+    if (r) return r;
+    // sinon, la place juste devant (à égalité, tous les ex æquo gagnent : il faut faire mieux pour passer seul devant)
+    const autres = L.filter(x => x && x.nom !== moi && x.val !== null && x.val !== undefined && Number(x.val) > 0).map(x => ({ nom: x.nom, v: Number(x.val) }));
+    const d = autres.filter(x => bas ? x.v <= rec : x.v >= rec).sort((x, y) => bas ? y.v - x.v : x.v - y.v)[0];
+    if (!d) { const s = autres.sort((x, y) => bas ? x.v - y.v : y.v - x.v)[0], ec = s ? (bas ? s.v - rec : rec - s.v) : 0;
+      return "🏆 Tu mènes le mois" + (s && ec > 0 ? " · " + (bas ? secMJ(ec) + " s" : nbPartMJ(ec) + " " + (ec > 1 ? U[1] : U[0])) + " d'avance" : ""); }
+    const tete = autres.every(x => bas ? x.v >= d.v : x.v <= d.v), egal = Math.abs(d.v - rec) < 1e-9;
+    return dire(bas ? Math.round((rec - d.v + .1) * 10) / 10 : d.v - rec + 1, tete ? (egal ? "seul en tête" : "la 1re place") : "devant " + d.nom);
+  } catch (e) { return ""; }
+}
+/** la ligne HTML de l'écran de fin (mise à jour toute seule quand la carte du serveur revient : majProchainMJ) */
+function htmlProchainMJ(type, score, ancien) {
+  const t = prochainPalierMJ(type, score, ancien);
+  return '<small class="mj-proch" data-mj-proch="' + esc(type) + '" data-s="' + (Number(score) || 0) + '" data-a="' + (Number(ancien) || 0) + '"' + (t ? "" : " hidden") + ">" + esc(t) + "</small>";
+}
+function majProchainMJ() { try { document.querySelectorAll(".mj-proch[data-mj-proch]").forEach(e => { const t = prochainPalierMJ(e.dataset.mjProch, +e.dataset.s, +e.dataset.a); if (t && t !== e.textContent) e.textContent = t; if (t) e.hidden = false; }); } catch (e) { /* jamais bloquant */ } }
 function tropheeQuiMJ(mois) { return Number(mois) >= 202701 ? "pour ceux qui ont joué" : "pour tous"; }
 function coqueMJ(C, E, o, milieu, actions) {
   const K = C.contenu || {}, d = MJ_DECORS[C.univers], k = E.commun;

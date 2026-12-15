@@ -716,6 +716,7 @@ function vsCrMoteur_() {
     message('<span class="cr-k">' + (S.fin ? "❤️ Plus de boucliers" : "🏁 Partie arrêtée") + '</span><b class="cr-n">💥 ' + mille(n) + "</b><span>point" + (n > 1 ? "s" : "") + " · ⏱ " + duree(S.t * PAS) + " · " + ph + "</span>" +
       "<span>🎯 " + S.tourelles + " tourelle" + (S.tourelles > 1 ? "s" : "") + " · ✨ " + S.frole + " frôlé" + (S.frole > 1 ? "s" : "") + (S.chasseurs ? " · 🛩️ " + S.chasseurs : "") + (S.mines ? " · ✴️ " + S.mines : "") + "</span>" +
       "<span>" + (record ? (ancien ? "🏆 Nouveau record ! (avant : " + mille(ancien) + ")" : "🏁 Ta première partie") : "Record du mois : " + mille(ancien) + " points") + "</span>" +
+      (apercu || J.test || typeof htmlProchainMJ !== "function" ? "" : htmlProchainMJ("croiseur", n, ancien)) +   // 🎯 prochain palier (Théo, 12/12/2026 ; js/9-minijeux.js)
       '<small class="cr-env">' + (apercu ? "Aperçu : cette partie n'est envoyée nulle part." : "⏳ Envoi de ta partie…") + "</small>" +
       '<span class="cr-bts"><button type="button" class="cr-rejouer">↻ Rejouer</button><button type="button" class="cr-fermer">Fermer</button></span>' +
       (typeof sigLien === "function" && !apercu ? sigLien("grand · croiseur", "🚀 L'assaut du croiseur (grand jeu)") : ""), 999, true);   // 🐞 10/12 (Théo) : « Un souci ? », discret, sous le résultat (js/signaler.js), jamais en aperçu admin

@@ -109,15 +109,17 @@ const dernier = o => (o.posts || []).slice(-1)[0] || { equip: {} };
     await p.screenshot({ path: DOSSIER + "/2-ma-vitrine-haut" + suf + ".png" });
     // 🏷️ la plaque dorée (médaillon) : enregistrée tout de suite
     await clic(p, "[data-vit-plaque=hiverdore]"); await p.waitForTimeout(900);
-    const v2 = await p.evaluate(() => ({ sw: (document.querySelector("[data-vit-medaillon]") || {}).ariaChecked, med: !!document.querySelector(".vit-med .vit-mdi svg"), past: !!document.querySelector(".vit-ligne .pq-past"), pl: equipDe("Théo").plaque }));
-    ok(dernier(o).equip.plaque === "hiverdore" && v2.pl === "hiverdore" && v2.sw === "true" && v2.med && v2.past, "toucher une plaque : enregistrée ; son médaillon dessiné, interrupteur allumé, visible sur ta ligne" + tag, { v2, post: dernier(o).equip.plaque });
+    const v2 = await p.evaluate(() => ({ med: !!document.querySelector(".vit-med .vit-mdi svg"), past: !!document.querySelector(".vit-ligne .pq-past"), pl: equipDe("Théo").plaque, pj: equipDe("Théo").plaquej, j: !!pastillePlaqueJeux("Théo") }));
+    // v23.76 (deux plaques) : « Hiver 2026 » dorée est une plaque des 🎮 Jeux → enregistrée comme plaque Jeux ; le médaillon de la vitrine et de la ligne du Classement = la plaque 🏁 Bourse
+    ok(dernier(o).equip.plaquej === "hiverdore" && v2.pj === "hiverdore" && v2.pl === "aucune" && !v2.med && !v2.past && v2.j, "toucher une plaque des jeux : enregistrée comme plaque Jeux (son médaillon pour les classements des jeux) ; la ligne de la Bourse n'en a pas" + tag, { v2, post: dernier(o).equip });
     await p.evaluate(() => document.querySelector(".vit-med").scrollIntoView({ block: "center" })); await p.waitForTimeout(250);
     await p.screenshot({ path: DOSSIER + "/3-plaque-medaillon" + suf + ".png" });
-    await clic(p, "[data-vit-medaillon]"); await p.waitForTimeout(900);
-    const v3 = await p.evaluate(() => ({ sw: document.querySelector("[data-vit-medaillon]").ariaChecked, past: !!document.querySelector(".vit-ligne .pq-past"), cl: pastillePlaque("Théo") }));
-    ok(dernier(o).equip.medaillon === false && v3.sw === "false" && !v3.past && v3.cl === "", "médaillon caché : enregistré (medaillon: false), plus sur ta ligne ni au Classement" + tag, { v3, post: dernier(o).equip });
-    await clic(p, "[data-vit-medaillon]"); await p.waitForTimeout(900);
-    ok(dernier(o).equip.medaillon === true && !!(await p.evaluate(() => pastillePlaque("Théo"))), "rallumé : le médaillon revient" + tag, dernier(o).equip);
+    // v23.76 : en décembre il n'y a pas encore de plaque Bourse avec médaillon → pas d'interrupteur ; le choix « médaillon caché » vaut pour les deux plaques
+    ok(!(await p.evaluate(() => !!document.querySelector("[data-vit-medaillon]"))), "sans plaque Bourse à médaillon, pas d'interrupteur du médaillon" + tag);
+    await p.evaluate(() => garderVitrine({ medaillon: false }, "x")); await p.waitForTimeout(700);
+    ok(dernier(o).equip.medaillon === false && (await p.evaluate(() => pastillePlaqueJeux("Théo"))) === "", "médaillon caché : enregistré (medaillon: false), plus à côté du nom (classements des jeux compris)" + tag, dernier(o).equip);
+    await p.evaluate(() => garderVitrine({ medaillon: true }, "x")); await p.waitForTimeout(700);
+    ok(dernier(o).equip.medaillon === true && !!(await p.evaluate(() => pastillePlaqueJeux("Théo"))), "rallumé : le médaillon revient" + tag, dernier(o).equip);
     // ⭐ pièce maîtresse : Choisir → Collection en mode choix → toucher la traînée
     await clic(p, "[data-vit-maitre-choisir]"); await p.waitForTimeout(700);
     const c1 = await p.evaluate(() => ({ choix: !!document.querySelector(".vit-choix"), n: document.querySelectorAll("[data-vit-q]").length, nv: document.querySelectorAll(".vit-it .vit-nv").length }));

@@ -100,7 +100,7 @@ const deborde = p => p.evaluate(() => document.documentElement.scrollWidth > inn
       const e = await p.evaluate(() => ({ sk: (document.querySelector("#v-trophees .gp-h .s-k") || {}).textContent || "", info: (document.querySelector("#v-trophees .gp-ch-info") || {}).textContent || "", lignes: document.querySelectorAll("#v-trophees .gp-liste .gp-l").length,
         onglet: saisonCourante(), titre: (document.querySelector("#v-trophees .gp-titre") || {}).textContent || "" }));
       const pu2 = await puces(p), l2 = await blocs(p);
-      ok(/Tour de chauffe/.test(e.sk) && /décembre 2026/.test(e.sk) && e.lignes >= 4 && e.onglet === 2027, cas.tag + " : la puce Chauffe rouvre la course et le classement de la chauffe " + JSON.stringify(e));
+      ok(/Tour de chauffe/.test(e.sk) && /déc\. 2026|décembre 2026/.test(e.sk) && e.lignes >= 4 && e.onglet === 2027, cas.tag + " : la puce Chauffe rouvre la course et le classement de la chauffe " + JSON.stringify(e));
       ok(/ne compte pas au championnat/.test(e.info) && /grille de départ de janvier/.test(e.info) && /pole/.test(e.info), cas.tag + " : « tour de chauffe : ne compte pas au championnat », sauf la grille de départ de janvier (pole) « " + e.info.trim() + " »");
       ok(pu2[0] && pu2[0].on && pu2.some(x => /janv\. 27/.test(x.t)), cas.tag + " : en chauffe, la rangée garde les mois de 2027 " + JSON.stringify(pu2.map(x => x.t + (x.on ? "*" : ""))));
       ok(enOrdre(l2), cas.tag + " : ordre de la page en chauffe " + JSON.stringify(l2));

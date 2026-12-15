@@ -148,7 +148,7 @@ const PERIMES = [/révélées? le 2\b/, /révélé le 2\b/, /du 20 au 1er/, /jus
     const vus = PERIMES.filter(r => r.test(t));
     ok(!vus.length, "22/12 : plus aucun texte de l'ancienne règle (« révélées le 2 », « du 20 au 1er »…) " + vus.map(String).join(" "));
     ok(/du 20 au dernier jour du mois/.test(t) && /le 1er\s*tout est révélé/.test(t), "règles : « du 20 au dernier jour du mois → le 1er tout est révélé »");
-    ok(/Jusqu'au 31 décembre inclus/.test(t) && /révélation, le 1er janvier/.test(t), "Stand de janvier (22/12) : « Jusqu'au 31 décembre inclus … le 1er janvier »");
+    ok(/(Cartes à poser jusqu'au 31\/12|Carte posée) · révélation le 1er/.test(t), "Stand de janvier (22/12) : une ligne « 🃏 Cartes à poser jusqu'au 31/12 · révélation le 1er » (🧹 Théo, 12/12/2026)");
     ok(!err.length, "appli 22/12 : 0 erreur JS " + JSON.stringify(err)); await c.close(); }
   // appli = serveur : à chaque minuit (veille 23 h 59 et 0 h) de novembre 2026 à mars 2028, même fenêtre et même révélation
   if (srvOk) {

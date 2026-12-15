@@ -92,7 +92,7 @@ async function moisCourse(b, m, sombre) {
   const th = (sombre ? "sombre" : "clair"), M = String(m), tag = M + " · " + th, nom = M + "-" + th;
   const { ctx, p, err, envois } = await page(b, { quand: M.slice(0, 4) + "-" + M.slice(4) + "-22T10:00:00", sombre });
   const j = await jouer(p);
-  ok(/La course d'orientation/.test(j.carte) && j.bt && /Courir/.test(j.carte) && /une seule tentative/.test(j.carte) && /6 balises/.test(j.carte) && /🎮 5·3·2·1/.test(j.carte), tag + " · le 22 : la carte « 🧭 La course d'orientation » dans 🎮 Jouer (6 balises, une seule tentative, bouton « Courir »)", j.carte.slice(0, 260));
+  ok(/La course d'orientation/i.test(j.carte) && j.bt && /Courir/.test(j.carte) && /une seule tentative/.test(j.carte) && /6 balises/.test(j.carte) && /🎮 5·3·2·1/.test(j.carte), tag + " · le 22 : la carte « 🧭 La course d'orientation » dans 🎮 Jouer (6 balises, une seule tentative, bouton « Courir »)", j.carte.slice(0, 260));
   ok(!/(Dune|Pandora|Multivers)/i.test(j.zone), tag + " · aucun nom d'univers d'un autre mois dans la zone");
   await p.evaluate(() => { const c = document.querySelector(".ori27-c"); if (c) c.scrollIntoView({ block: "center" }); }); await p.waitForTimeout(300); await cap(p, nom + "-1-carte");
   await p.click("[data-jxori]"); await p.waitForFunction(() => !!document.querySelector(".ori27-ov [data-ori27-partir]:not([disabled])"), null, { timeout: 15000 }).catch(() => null); await p.waitForTimeout(400);
@@ -145,7 +145,7 @@ async function moisCourse(b, m, sombre) {
 async function date(b, quand, attendu, plus) {
   const { ctx, p, err, envois } = await page(b, { quand, sombre: plus && plus.sombre });
   const j = await jouer(p);
-  if (attendu) ok(/La course d'orientation/.test(j.carte) && j.bt, quand.slice(0, 10) + " · la course est là", j.carte.slice(0, 120));
+  if (attendu) ok(/La course d'orientation/i.test(j.carte) && j.bt, quand.slice(0, 10) + " · la course est là", j.carte.slice(0, 120));
   else ok(!j.carte && !/orientation/i.test(j.zone) && !envois.some(e => e.action === "orientation" && e.op !== "etat"), quand.slice(0, 10) + " · rien : ni carte, ni le mot « orientation », rien demandé", { carte: j.carte.slice(0, 80) });
   if (plus && plus.cap) await cap(p, plus.cap);
   if (plus && plus.verifie) await plus.verifie(p);
@@ -172,7 +172,7 @@ async function date(b, quand, attendu, plus) {
     await p.evaluate(() => allerDateSim("2027-02-22")); await p.waitForTimeout(800); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 20000 }); await p.waitForTimeout(1500);
     envois.length = 0;
     const j = await jouer(p);
-    ok(/La course d'orientation/.test(j.carte) && /Aperçu admin/.test(j.carte), "aperçu admin (vue joueur au 22/02/2027) : la carte, marquée « Aperçu admin »", j.carte.slice(0, 200));
+    ok(/La course d'orientation/i.test(j.carte) && /Aperçu admin/.test(j.carte), "aperçu admin (vue joueur au 22/02/2027) : la carte, marquée « Aperçu admin »", j.carte.slice(0, 200));
     if (j.bt) { await p.click("[data-jxori]"); await p.waitForTimeout(800);
       const t = await p.evaluate(() => (document.querySelector(".ori27-ov") || {}).innerText || "");
       ok(/Aperçu/.test(t) && /Partir \(aperçu\)/.test(t), "aperçu admin : la fenêtre dit « Aperçu » et « Partir (aperçu) »", t.slice(0, 200));

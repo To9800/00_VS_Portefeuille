@@ -27,7 +27,9 @@ async function page(b, o) {
   await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(1200);
   return { ctx, p, err, req };
 }
-const pageCourse = p => p.evaluate(async () => { montrerVue("trophees"); ETAT.podium = "gp"; garder(); rendreTrophees(); await new Promise(r => setTimeout(r, 700)); const pi = document.getElementById("gp-piste"); return pi ? pi.dataset.circuit : null; });
+const pageCourse = p => p.evaluate(async () => { montrerVue("trophees"); ETAT.podium = "gp"; garder(); rendreTrophees(); await new Promise(r => setTimeout(r, 700)); const pi = document.getElementById("gp-piste");
+  if (pi && typeof FOUILLE_ICI !== "undefined") { FOUILLE_ICI = pi.dataset.circuit; rendreTrophees(); await new Promise(r => setTimeout(r, 500)); }   // 🗝️ (15/12/2026, A_FAIRE 24) depuis décembre 2026, la fouille vit dans 🎮 Jeux : on arrive sur la Bourse par « 🗝️ Fouiller » (jxAllerFouille), sinon rien hors recherche
+  return pi ? pi.dataset.circuit : null; });
 const lire = p => p.evaluate(() => ({ enig: ((document.querySelector(".gp-piste .gp-enigme") || {}).textContent || "").includes("ÉNIGME-INVENTÉE"), nl: document.querySelectorAll(".gp-lance").length, lancer: (b => b ? b.textContent + " " + (b.getAttribute("aria-label") || "") : "")(document.querySelector(".gp-piste .gp-lancer")) /* trésor compact, 26/11 : « 🔍 Lancer », nom complet « Je lance ma recherche » */, arret: !!document.querySelector(".gp-piste .gp-arret"), obj: !!document.querySelector(".gp-piste .gp-tresor"),
   chr: (document.querySelector(".gp-piste .gp-lance") || {}).textContent || "", p: TRESORS && TRESORS.l[0] && TRESORS.l[0].p }));
 (async () => {

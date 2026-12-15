@@ -56,7 +56,8 @@ const debord = p => p.evaluate(() => [...document.querySelectorAll("#v-trophees 
 /** la courbe lue dans la page : nombre de points, dernière valeur de chacun (légende) et points du classement */
 const courbe = p => p.evaluate(() => { const s = document.querySelector(".jxc-g svg.jx-svg"); if (!s) return null; const G = JX_GDATA[s.dataset.jxg];
   const fin = {}; G.S.forEach(x => { fin[x.nom] = x.v[x.v.length - 1]; }); const cl = {}; document.querySelectorAll(".jxc-l li").forEach(li => { cl[li.querySelector(".jxc-nm > span").textContent.replace(/ \(toi\)| 🎅/g, "").trim()] = parseInt(li.querySelector(".jxc-v").firstChild.textContent, 10); });
-  return { n: G.n, fin, cl, apres: document.querySelector(".jxc-cl").compareDocumentPosition(document.querySelector(".jxc-g")) & 4, prov: !!s.querySelector(".jx-gprov"), leg: document.querySelectorAll(".jxc-g .jx-leg li").length, txt: document.querySelector(".jxc-g").innerText }; });
+  document.querySelectorAll(".pjx-t tbody tr").forEach(tr => { cl[tr.querySelector(".pjx-tn").textContent.replace(/^\S+\s/, "").trim()] = parseInt(tr.querySelector(".pjx-tt").textContent, 10); });   // 🏆 (15/12/2026, A_FAIRE 25) un mois de 2027 : le tableau par jeu
+  return { n: G.n, fin, cl, apres: document.querySelector(".jxc-cl, .pjx-tab").compareDocumentPosition(document.querySelector(".jxc-g")) & 4, prov: !!s.querySelector(".jx-gprov"), leg: document.querySelectorAll(".jxc-g .jx-leg li").length, txt: document.querySelector(".jxc-g").innerText }; });
 /** un clic par le DOM (une fenêtre peut recouvrir la page) */
 const clic = async (p, s) => { await p.evaluate(s => { const e = document.querySelector(s); if (!e) throw new Error("absent : " + s); e.click(); }, s); await p.waitForTimeout(300); };
 const toucher = async (p, f) => { const r = await p.evaluate(f => { document.querySelectorAll(".tuto, .revel, .regles, .nvs, .nv-bulle, .ba").forEach(x => x.remove()); const s = document.querySelector(".jxc-g svg.jx-svg"); s.scrollIntoView({ block: "center" }); const q = s.getBoundingClientRect(); return { x: q.left + q.width * f, y: q.top + q.height / 2 }; }, f);
@@ -86,7 +87,7 @@ const egal = (a, b) => Object.keys(b).every(k => a[k] === b[k]);
         const btn = document.querySelector(".jxc-g [data-jx-rejouer]"); if (!btn) return { dessin, img: -1 }; btn.click(); const ts = []; const t1 = performance.now();
         await new Promise(r => { const f = t => { ts.push(t); if (t - t1 < 2000) requestAnimationFrame(f); else r(); }; requestAnimationFrame(f); });
         let lent = 0; for (let i = 1; i < ts.length; i++) if (ts[i] - ts[i - 1] > 50) lent++; return { dessin, img: ts.length, lent }; });
-      ok(f.dessin < 30 && f.img > 30 && f.lent <= 2, "fluide : Classement dessiné en < 30 ms, ▶️ rejouer sans saccade" + tag, f);
+      ok(f.dessin < 30 && f.img === -1, "fluide : Classement dessiné en < 30 ms ; plus de bouton « ▶️ Rejouer » sur la course (Théo, 15/12, v23.75)" + tag, f);
       await p.waitForTimeout(6500);
       await clic(p, '[data-jxc-p="202704"]'); await p.waitForTimeout(250);
       const J = await courbe(p), luJ = await toucher(p, 0.62);
@@ -117,9 +118,8 @@ const egal = (a, b) => Object.keys(b).every(k => a[k] === b[k]);
       const lu = await toucher(p, 0.98);
       ok(/^Le 20 mars \(provisoire\) : Clément/.test(lu), "toucher la fin : « Le 20 mars (provisoire) : Clément … »" + tag, lu);
       await p.evaluate(() => document.querySelector(".jxc-g").scrollIntoView({ block: "start" })); await p.screenshot({ path: DOSS + "/4-mars-2027-joueur" + suf + ".png" });
-      await clic(p, '.jxc-g [data-jxc-fx="Kévin"]');
-      const d = await p.evaluate(() => ({ fx: [...document.querySelectorAll(".jxc-g svg [data-n]")].filter(x => getComputedStyle(x).opacity === "1").map(x => x.dataset.n), pr: (document.querySelector('.jxc-g [data-jxc-fx="Kévin"]') || {}).getAttribute && document.querySelector('.jxc-g [data-jxc-fx="Kévin"]').getAttribute("aria-pressed") }));
-      ok(d.pr === "true" && d.fx.length && d.fx.every(n => n === "Kévin"), "toucher Kévin dans la légende : sa courbe ressort, les autres s'effacent" + tag, d);
+      const d = await p.evaluate(() => ({ fx: document.querySelectorAll(".jxc-g [data-jxc-fx]").length, leg: (document.querySelector(".jxc-g .jx-leg") || {}).innerText || "", h: (document.querySelector(".jxc-g .jx-leg") || { getBoundingClientRect: () => ({ height: 99 }) }).getBoundingClientRect().height }));
+      ok(d.fx === 0 && /Kévin/.test(d.leg) && d.h <= 44, "légende compacte : les noms ne sont plus des boutons, 2 lignes au plus (Théo, 15/12, v23.75)" + tag, d);
       await p.evaluate(() => document.querySelector(".jxc-g").scrollIntoView({ block: "center" })); await p.waitForTimeout(400); await p.screenshot({ path: DOSS + "/5-mars-2027-kevin" + suf + ".png" });
       await clic(p, '[data-jxc-ouv="menent"]');
       const m3 = await p.evaluate(() => (document.querySelector("#jxs-md-202703") || {}).innerText || ""), t2 = await p.evaluate(() => document.querySelector(".jx-stats").innerText);

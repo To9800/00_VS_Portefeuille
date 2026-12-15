@@ -18,9 +18,9 @@ Branche `claude/compete` (appli + serveur). Rien de publié.
 | Mois · jeu | Problème trouvé | Réglage | Écart avant → après |
 |---|---|---|---|
 | Janvier · 🪱 ver | Chrono au dixième : les bons se tiennent au dixième près | Chrono **au centième** (même calcul appli et serveur) | serré : égalité en tête 23 % → 0 %, une égalité 45 % → 0,3 % ; élite : égalité en tête 99 % → 27 % (voir « Reste à trancher ») |
-| Février · 🦉 hibou | Points en petits nombres, parcours le même pour tous : beaucoup de tournées finissent pile au même score | **Départage au temps** : à points égaux, la tournée qui les a livrés le plus tôt passe devant | serré : égalité en tête 23 % → 0 %, une égalité 33 % → 0,1 % ; élite : 26 % → 7 % ; mixte : 9 % → 1,5 % (ce qui reste = parties de robots identiques au pas près, impossible pour un humain) |
+| Février · 🦉 hibou | Points en petits nombres, parcours le même pour tous : beaucoup de tournées finissent pile au même score | **Départage au temps** : à points égaux, la tournée qui les a livrés le plus tôt passe devant (l'heure de la dernière livraison, lue dans le carnet de livraisons revérifié par le serveur) | serré : égalité en tête 23 % → 0 %, une égalité 33 % → 0,1 % ; élite : 26 % → 7 % ; mixte : 9 % → 1,5 % (ce qui reste = parties de robots identiques au pas près, impossible pour un humain) |
 | Mars · 🦩 croquet | Rien de cassé | — | serré : 0 % en tête, 0,9 % une égalité ; élite : 0 % |
-| Avril · 💍 Anneau invisible | Mètres entiers, dangers aux mêmes endroits : on tombe souvent au même mètre | **Départage au temps** : à distance égale, la marche la plus rapide passe devant | serré : égalité en tête 13 % → 0 %, une égalité 30 % → 0,1 % ; élite : 5 % → 0 % ; mixte : une égalité 13 % → 1 % |
+| Avril · 💍 Anneau invisible | Mètres entiers, dangers aux mêmes endroits : on tombe souvent au même mètre | **Départage au millimètre** : à mètres égaux, la marche allée le plus loin passe devant (distance exacte de la marche rejouée par le serveur ; jamais à 0 m). D'abord construit au temps, corrigé à la relecture : le temps de toute la marche pouvait classer à l'envers (376,1 m en 1 800 pas devant 376,9 m en 1 804) | serré : égalité en tête 13 % → 0 %, une égalité 30 % → 0,3 % ; élite : 5 % → 0 % (une égalité 0,3 %) ; mixte : une égalité 13 % → 0,1 % |
 | Mai · ⛰️ montagnes | Rien de cassé | — | serré : 0 % en tête, 2,9 % une égalité ; élite : 3,5 % |
 | Juin · 🚀 croiseur | Rien de cassé | — | 0 % partout |
 | Juillet · 🔥 coup de feu | Rien de cassé | — | 0 % partout |
@@ -32,10 +32,10 @@ Branche `claude/compete` (appli + serveur). Rien de publié.
 Ce qui va bien partout : le classement suit le niveau (le très bon finit seul 1er dans 97 à 100 % des mois « mixtes » ; 90 % au croquet et 60 % au hibou, où les robots « bon » et « très bon » jouent presque pareil), et jouer beaucoup ne remplace pas le niveau (le moyen à 60 parties passe devant le bon à 20 parties : 0 % des mois, 13 % au hibou).
 
 ## Ce que voit le joueur
-- Le score ne change pas (le même nombre de points, d'îles, de mètres). Le départage n'apparaît que quand il sert : « 30 points · ⏱️ 12 s », « 376 m · ⏱️ 30,03 s » (au dixième ou au centième seulement si la seconde ne suffit pas), « 9 îles · 🌊 87 % vers la 10e ».
-- Même score mais plus rapide (ou plus loin) = nouveau record : « Autant de points, plus vite (en 12 s) : nouveau record ! ».
+- Le score ne change pas (le même nombre de points, d'îles, de mètres). Le départage n'apparaît que quand il sert : « 30 points · ⏱️ 12 s », « 376 m · 📏 376,13 m » (au millimètre seulement si le centimètre ne suffit pas ; temps au dixième ou au centième seulement si la seconde ne suffit pas), « 9 îles · 🌊 87 % vers la 10e ».
+- Même score mais plus rapide (ou plus loin) = nouveau record : « Autant de points, plus vite (en 12 s) : nouveau record ! », « Même nombre de mètres, mais un peu plus loin (376,13 m) : nouveau record ! ».
 - Le ver : chronos au centième (« 59,63 s ») ; pendant la course, le chrono reste au dixième.
-- Les règles des 4 jeux le disent en une phrase ; la fenêtre « 🏆 classement » d'un jeu dit son départage.
+- Les règles des 4 jeux le disent en une phrase ; la fenêtre « 🏆 classement » d'un jeu dit son départage, seulement si le jeu en place ce mois-là est bien l'un des 4 (si Théo remet un autre jeu, « mêmes points »).
 - Les points du championnat (5 · 3 · 2 · 1, victoires, départage de la saison) ne changent pas : seule l'égalité de score, quand elle n'en est pas une, est tranchée.
 
 ## Reste à trancher (pas construit)

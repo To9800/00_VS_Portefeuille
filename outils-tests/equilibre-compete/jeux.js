@@ -19,7 +19,7 @@ J.croquet = () => { const sb = charger("14-croquet.js", { __CQ_TEST: true }), N 
 J.anneau = () => { global.window = { __AN_TEST: true }; global.navigator = {}; new Function(fs.readFileSync(path.join(WT, "js", "15-anneau.js"), "utf8"))();
   const PIL = require(path.join(WT, "outils-tests", "anneau-pilotes.js")), M = window.__AN_MOTEUR.M, N = PIL.NIVEAUX; const B = ent(mix(N.moyen, N.tresbon, .5));
   const lv = { D: "debutant", M: "moyen", B: B, TB: "tresbon", P: "parfait" };
-  return { unite: "mètres", sim: (niv, g) => { const r = PIL.simuler(M, lv[niv], g, M.MAX_TICKS); return process.env.DEP ? r.m * 1e7 - r.n : r.m; } }; };
+  return { unite: "mètres", sim: (niv, g) => { const r = PIL.simuler(M, lv[niv], g, M.MAX_TICKS); return process.env.DEP ? r.m * 1e6 + Math.floor((r.x - r.m) * 1000) : r.m; } }; };   // DEP : à mètres égaux, les millimètres (comme le serveur)
 J.montagnes = () => { const sb = charger("16-montagnes.js"), N = sb.__NIV; const TB = mix(N.bon, N.parfait, .5); TB.hes = Math.round(TB.hes); TB.cherche = false;
   const lv = { D: "debutant", M: "moyen", B: "bon", TB: TB, P: "parfait" };
   return { unite: "points", sim: (niv, g) => sb.__MT_SIM(lv[niv], g, 3600).pts }; };

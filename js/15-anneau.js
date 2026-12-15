@@ -123,7 +123,7 @@
         pas(E, v); E.ev.length = 0;
         if (E.n % (2 * HZ) === 0) { const m = Math.floor(E.x), dm = m - m2; m2 = m; f += B64[Math.max(0, Math.min(63, dm))]; } }
       if (E.n !== fin || k < bascules.length) return null;   // une partie finie (3 vies perdues) s'arrête là : rien après
-      return { m: Math.floor(E.x), n: E.n, vies: E.vies, fantome: f };
+      return { m: Math.floor(E.x), mm: Math.floor((E.x - Math.floor(E.x)) * 1000), n: E.n, vies: E.vies, fantome: f };   // mm : les millimètres après le dernier mètre (départage, 16/12/2026)
     }
     return { HZ, DT, LW, PX, PPM, HW, VIES, INV, SEG_L, LENT, TYPES, B64, MAX_TICKS, I_CALME, NOUV, nouv, vitesse, segment, solF, sens, voitG, voit, spectre, nouvelle, pas, coder, decoder, rejouer };
   }

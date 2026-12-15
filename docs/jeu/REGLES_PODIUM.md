@@ -46,8 +46,8 @@ Posée face cachée dans le Stand (modifiable jusqu'au dernier jour du mois pré
 | 🅿️ Pole position | ton chiffre pour le S&P 500 du mois : le plus proche (partagé si égalité) | +1 |
 | 🤝 Équipe | tout le monde bat le S&P 500 le même mois | +1 chacun |
 | 🔥 Série | chaque 3e mois d'affilée sans finir dernier | +1 |
-| 😈 Rival | choisi en secret (20 → 31 déc.) ; devant lui en fin de saison | +3 |
-| 🛡️ Régularité | fin de saison : le moins souvent dernier (puis le plus de mois positifs) | +3 |
+| 😈 Rival | choisi en secret (20 → 31 déc.) ; devant lui au championnat **en fin de saison** (chacun ne voit que le sien) | +3 |
+| 🛡️ Régularité | **en fin de saison** : le moins souvent dernier ; départage : le plus de mois positifs ; si encore égalité, chacun prend +3 (Théo, 12/12/2026) | +3 |
 
 **Défis du mois** : janv. bats le Nasdaq-100 · févr. finis positif · mars fais mieux que l'or · avr. bats le MSCI Monde · mai bats le S&P 500 d'au moins 1 point · juin fais mieux que l'Euro Stoxx 50 · juil. fais mieux que ton mois de juin · août fais mieux que les marchés émergents · sept. ne perds pas plus de 1 % · oct. fais mieux que la moyenne des pilotes · nov. fais mieux que les semi-conducteurs · déc. monte sur le podium du mois.
 

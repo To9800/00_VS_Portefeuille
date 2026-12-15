@@ -71,6 +71,8 @@ async function ouvrir(b, o) {
   await p.evaluate(() => document.querySelectorAll(".tuto, .bulle-portrait, .revel").forEach(x => x.remove()));   // surprises du jeu (date figée) : hors sujet ici
   return { ctx, p, err, posts };
 }
+/* 15/12/2026 (Moi compact) : le PRU n'est plus sur la ligne de la liste mais dans son détail (Quantité × PRU) : on ouvre le détail, on le lit, on le referme */
+const pruDetail = (p, sel) => p.evaluate(s => { const el = document.querySelector(s); if (!el) return ""; if (!el.querySelector(".m-ligne-det")) el.click(); const d = el.querySelector(".m-ligne-det"), t = d ? d.textContent.replace(/\s+/g, " ") : ""; if (d) el.click(); return t; }, sel);
 const txt = (p, sel) => p.evaluate(s => { const e = document.querySelector(s); return e ? e.innerText.replace(/\s+/g, " ").trim() : null; }, sel);
 const envLx = '#v-moi [data-env-nom="' + AV_ENV + '"]', ligne = c => envLx + ' .m-l[data-code="' + c + '"]';
 async function deplier(p) { await p.evaluate(s => { const e = document.querySelector(s); if (e && !e.classList.contains("ouvert")) e.querySelector(".nv-h").click(); }, envLx); await p.waitForTimeout(300); }
@@ -103,7 +105,7 @@ const n = s => String(s || "").replace(/[  ]/g, " ");
       ok(/prix de revient différent de Linxea \(écart de 25 € : Moi 2 160 €, Linxea 2 185 €\) : vérifie tes ordres/.test(n(await p.getAttribute(ligne("XAD1") + " .lx-f", "title"))), "XAD1 : le texte complet reste au toucher long (title)");
       ok(/📍 Linxea 2 490 €/.test(e) && !/prix de revient/.test(e), "EMKT : valeur Linxea, sans contrôle (plus-value non saisie)");
       ok(!/Linxea/.test(m), "MSE : rien (fonds non saisi dans le point)");
-      ok(/6 000/.test(w) && /PRU 9,00/.test(w) && /\+600 €/.test(w), "WLD : valeur, PRU et plus-value de Moi inchangés");
+      ok(/6 000/.test(w) && / × 9,00/.test(n(await pruDetail(p, ligne("WLD")))) && /\+600 €/.test(w), "WLD : valeur, PRU (dans son détail) et plus-value de Moi inchangés");
       const tete = n(await txt(p, envLx + " .nv-h")), tot = n(await txt(p, "#v-moi .nv-tot"));
       ok(/12 400 €/.test(tete) && !/12 357/.test(tete), "valeur de l'enveloppe inchangée (12 400 €)");
       ok(/17 400 €/.test(tot), "total Portefeuille inchangé (17 400 €)");

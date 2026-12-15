@@ -69,7 +69,7 @@ const mur = (p, per) => p.evaluate(async per => { document.querySelectorAll(".ti
 (async () => { const b = await chromium.launch();
   for (const sombre of [false, true]) { const s = sombre ? " (sombre)" : "";
     { const { ctx, p, err } = await page(b, { quand: "2027-04-10T10:00:00", jusqua: 202703, sombre });
-      for (const per of ["tout", "ytd", "1m"]) { const r = await mur(p, per);
+      for (const per of ["tout", "ytd", "3m"]) { const r = await mur(p, per);
         OK(/depuis janvier 2027/.test(r.titre), "avril 2027, période « " + per + " » : le mur dit « depuis janvier 2027 »" + s, r.titre);
         OK(r.recs.length > 0 && r.recs.every(t => !/2026/.test(t)), "avril 2027, période « " + per + " » : aucun record de 2026 (tout le monde repart de zéro)" + s, r.recs);
         OK(!r.euro, "aucun montant" + s); }

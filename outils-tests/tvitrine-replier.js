@@ -77,14 +77,14 @@ const dernier = o => (o.posts || []).slice(-1)[0] || { equip: {} };
     // beaucoup de badges et de plaques (inventés) pour voir le repli
     await p.evaluate(() => { const B = Array.from({ length: 7 }, (_, i) => ({ id: "b" + i, ico: "🏅", nom: "Badge " + (i + 1) }));
       window.badgesChoix = () => B; window.badgesAffiches = () => [B[5]];
-      const own = new Set(Object.keys(ITEMS.plaque).map(i => "plaque." + i)); window.debloques = () => own; window.__nPl = idsSlot("plaque").filter(id => own.has("plaque." + id)).length; });
+      const own = new Set(Object.keys(ITEMS.plaque).map(i => "plaque." + i)); window.debloques = () => own; window.__nPl = idsSlot("plaque").filter(id => own.has("plaque." + id) && id !== "aucune" && !plaqueEstJeux(id)).length; });
     const nPl = await p.evaluate(() => window.__nPl);
     ok(nPl > 5, "assez de plaques inventées pour tester le repli (" + nPl + ")" + tag);
     await clic(p, "[data-jx=vitrine]"); await p.waitForTimeout(900);
     const v = await p.evaluate(() => { const r = s => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; };
       const pts = [...document.querySelectorAll(".vit-hero .vit-pts .vit-pt")].map(x => { const q = x.getBoundingClientRect(); return { t: x.textContent.trim(), top: Math.round(q.top), h: Math.round(q.height), w: x.scrollWidth <= x.clientWidth + 1 }; });
       const bv = [...document.querySelectorAll(".vit-bdgs")][0], bdgVis = bv ? bv.querySelectorAll(".vit-bdg").length : 0, plus = [...document.querySelectorAll(".vit-bdg-plus > summary")].map(x => x.textContent.trim());
-      const plVis = document.querySelector(".vit-pls").querySelectorAll(".vit-pl").length;
+      const plVis = document.querySelector(".vit-pls").querySelectorAll(".vit-pl:not(.vit-pl-rien)").length;
       return { pts, bdgVis, premier: bv && bv.querySelector(".vit-bdg").textContent.trim(), plus, plVis }; });
     ok(v.pts.length === 3 && new Set(v.pts.map(x => x.top)).size === 1 && v.pts.every(x => x.w), "Portrait · Accessoire · Écurie sur une seule ligne, textes entiers" + tag, v.pts);
     ok(v.bdgVis === 4 && v.premier === "🏅Badge 6", "4 badges visibles, celui affiché en premier" + tag, v);

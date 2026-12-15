@@ -13,7 +13,8 @@
    ============================================================ */
 const MEM_CLE = "versus.memSync";   // sur l'appareil : { b: {clé: valeur au serveur}, t: {clé: son heure}, i: déjà synchronisé une fois }
 const MEM_VU = /^versus\.(?:[A-Za-z0-9]*(?:Vu|Vue|Vus|Vues|Teaser|Bandeau|Masque|Bravo)(?:\.[\w.-]*)?|annonce\.[\w.-]+|annonceVue\.[\w.-]+|awAnnonce\.[\w.-]+|nouveaute\.[\w.-]+|bilanJeux\.[\w.-]+|piegeMois\.[\w.-]+|tresorVainqueur\.[\w.-]+|mjFin\.[\w.-]+|mjRev\.[\w.-]+|guideReleve\.[\w.-]+|releveOk\.[\w.-]+|aideVue\.[\w.-]+|astuce[\w.-]*|revele|chauffe1|chauffeFete|saison1|tuto1|deJanvier|bullePortrait|nvBulle|aideVisite|tresorAide|faRoiAnn|fafCer|annonceReprise30|confettis|moi\.recapVu)$/;
-const MEM_PREF = /^versus\.(?:theme|accent|aides|aidesJeu|moi\.pref)$/;   // (relecture) animations et vibrations restent propres à chaque appareil (puissance, téléphone)
+const MEM_PREF = /^versus\.(?:theme|accent|aides|aidesJeu|moi\.pref|joyPortrait|joyPaysage)$/;   // (relecture) animations et vibrations restent propres à chaque appareil (puissance, téléphone)
+// 🕹️ 15/12/2026 · joyPortrait / joyPaysage : place du joystick et des flèches de la 3D (piste.js), une par sens de l'écran ; jamais un montant
 const MEM_JAMAIS = /^versus\.(?:api|cle|cache|etat|vue|nom|memSync|mouchard|mesure|diag|adminOn|adm[A-Z]\w*|apercu\w*|\w*Apercu|dateSim|vueJoueur|vraiJoueur|verrous\w*|demNon|q3dAffichette|pleinSens|ordi\.[\w.]*|moi\.(?!pref$|recapVu$)[\w.]*)$/;
 /* les réglages de Moi qui voyagent (affichage seulement) : JAMAIS « proj » (objectif et versements en euros), ni les noms d'actifs épinglés */
 const MEM_MOI_CHAMPS = ["aides", "artDec", "mode", "moisMode", "patri", "patriDet", "per", "serie", "tri", "triInv", "triCache", "vueL", "heroFin", "pointLx", "pointPea", "rep", "idxCourbe", "ambOff", "millionReduit", "vest", "euroH"];
@@ -112,6 +113,7 @@ function memAppliquer(srv) {
 function memRafraichir(l) {
   try { if (l.includes(CLES.theme) && typeof appliquerTheme === "function") appliquerTheme(stock.get(CLES.theme) || "auto"); } catch (e) { /* plus tard */ }
   try { if (l.includes("versus.accent") && typeof appliquerAccent === "function") appliquerAccent(stock.get("versus.accent") || "violet"); } catch (e) { /* plus tard */ }
+  try { if (l.some(k => /^versus\.joyP/.test(k))) window.dispatchEvent(new Event("versus-joy")); } catch (e) { /* plus tard */ }   // 🕹️ la 3D ouverte reprend la nouvelle place
 }
 /** ce qui a changé sur l'appareil depuis le dernier échange (une modif = l'heure de maintenant) */
 function memChangements() {

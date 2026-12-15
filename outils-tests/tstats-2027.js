@@ -89,7 +89,7 @@ const lire = p => p.evaluate(() => { const z = document.querySelector("#v-trophe
       const L = await lire(p);
       ok(/Saison 2027/.test(L.titre) && /EXEMPLE INVENTÉ/.test(L.texte), "décembre, admin : l'aperçu 2027, marqué « EXEMPLE INVENTÉ »" + tag, [L.titre, L.texte.slice(0, 160)]);
       const per = await p.evaluate(() => [...document.querySelectorAll("[data-jxc-p]")].map(x => x.textContent + (x.getAttribute("aria-pressed") === "true" ? "*" : "")));
-      ok(per.join() === "janv.,févr.,mars,avril,mai,juin,🗓️ Saison*", "la période : janvier → juin + 🗓️ Saison (la saison par défaut, Théo 15/12)" + tag, per);
+      ok(per.join() === "🗓️ Saison*,juin,mai,avril,mars,févr.,janv.", "la période : 🗓️ Saison d'abord, puis juin → janvier (Théo 15/12)" + tag, per);
       ok(L.cl.length === 5, "le classement en points de l'exemple" + tag, L.cl);
       ok(!appels.includes("jeux"), "aperçu de décembre : rien n'est demandé au serveur" + tag, appels);
       await p.evaluate(() => window.scrollTo(0, document.querySelector(".jx-tabs").getBoundingClientRect().top + scrollY - 8)); await p.screenshot({ path: DOSS + "/2-decembre-admin-apercu" + suf + ".png" });
@@ -102,7 +102,7 @@ const lire = p => p.evaluate(() => { const z = document.querySelector("#v-trophe
   /* 3 · l'admin en vue joueur au 12 mars 2027 */
   { const { ctx, p, err, appels } = await page(b, { session: ADMIN, adminOn: true, dsf: 2, quand: "2026-12-05T10:00:00", ls: { "versus.vueJoueur": "Théo", "versus.dateSim": "2027-03-12", "versus.apercuSaison": "1" } });
     const L = await lire(p), per = await p.evaluate(() => [...document.querySelectorAll("[data-jxc-p]")].map(x => x.textContent));
-    ok(/Saison 2027/.test(L.titre) && /simulation au 12 mars 2027/.test(L.texte) && /EXEMPLE INVENTÉ/.test(L.texte) && per.join() === "janv.,févr.,mars,🗓️ Saison",
+    ok(/Saison 2027/.test(L.titre) && /simulation au 12 mars 2027/.test(L.texte) && /EXEMPLE INVENTÉ/.test(L.texte) && per.join() === "🗓️ Saison,mars,févr.,janv.",
       "vue joueur au 12 mars 2027 : l'exemple jusqu'au 12 mars (janvier → mars), marqué « simulation »", [L.titre, per]);
     ok(!/jx27-vues/.test(L.html) && !appels.includes("jeux"), "simulation : ni le choix Noël/2027 de l'admin, ni l'action « jeux »", appels);
     await p.screenshot({ path: DOSS + "/4-vue-joueur-12-mars.png" });
@@ -115,21 +115,23 @@ const lire = p => p.evaluate(() => { const z = document.querySelector("#v-trophe
     ok(L.cl.join() === JEUX.classement.map(x => x.nom + ":" + x.pts).join(), "🗓️ Saison = le classement du serveur" + tag, L.cl);
     await p.evaluate(s => document.querySelector(s).click(), '[data-jxc-p="202703"]'); await p.waitForTimeout(200);
     const L3 = await lire(p);
-    ok(L3.cl.join() === classer([MOIS[2]]).map(x => x.nom + ":" + x.pts).join() && /Mars 2027/.test(L3.texte), "mars : les points de mars" + tag, L3.cl);
-    await p.evaluate(s => document.querySelector(s).click(), '[data-jxc-ouv="menent"]'); await p.waitForTimeout(200);
+    const T3 = await p.evaluate(() => [...document.querySelectorAll("#v-trophees .pjx-t tbody tr")].map(tr => { const td = tr.querySelectorAll("td"); return td[0].textContent.replace(/^\S+\s+/, "").trim() + ":" + td[td.length - 1].textContent.trim(); }));
+    const attendu = classer([MOIS[2]]).map(x => x.nom + ":" + x.pts).sort().join();   // v23.76 : le mois = le tableau pilotes × jeux (total par pilote)
+    ok(T3.slice().sort().join() === attendu && /Mars 2027/.test(L3.texte), "mars : les points de mars (tableau pilotes × jeux)" + tag, [T3, attendu]);
+    await p.evaluate(s => document.querySelector(s).click(), '[data-jxc-p="saison"]'); await p.waitForTimeout(200);
+    await p.evaluate(s => { const b = document.querySelector(s); if (b) b.click(); }, '[data-jxc-ouv="menent"]'); await p.waitForTimeout(200);
     const S = await lire(p);
     ok(/Le chat sous les tasses/.test(S.texte + S.html) && !/Khazad|Le pont|l'Anneau|Na'vi|sabre|pièce montée|lueur|courants|bulle|nuque/i.test(S.html), "secrets : aucun jeu d'avril ou après nommé" + tag);
     ok(!/€/.test(S.texte + S.html), "aucun montant (pas un seul €)" + tag);
     await p.evaluate(() => window.scrollTo(0, document.querySelector(".jx-tabs").getBoundingClientRect().top + scrollY - 8)); await p.screenshot({ path: DOSS + "/5-mars-2027-joueur" + suf + ".png" });
     ok(!(await debord(p)).length, "rien ne déborde (mars, joueur)" + tag, await debord(p));
-    // 🎄 Noël 2026 : dans 📜 Mois passés, sous la même forme
-    await p.evaluate(() => document.querySelector("[data-jx-archv='1']").click()); await p.waitForTimeout(300);
-    await p.evaluate(() => { const b = document.querySelector("[data-jx27-noelv]"); if (b) b.click(); }); await p.waitForTimeout(1500); await redessiner(p);
-    const n = await p.evaluate(() => ({ onglet: jxOnglet(), arch: JX_ARCHV.on, t: (document.querySelector(".jx27-noel") || {}).innerText || "" }));
+    // 🎄 Noël 2026 : la puce « 🎄 Noël 2026 » en haut (v23.74 : 📜 Mois passés retiré)
+    await p.evaluate(() => { const b = document.querySelector('[data-jx27-vue="noel"]'); if (b) b.click(); }); await p.waitForTimeout(1500); await redessiner(p);
+    const n = await p.evaluate(() => ({ onglet: jxOnglet(), t: (document.querySelector("#v-trophees .jx-stats") || {}).innerText || "" }));
     ok(appels.filter(a => /^avent:etat/.test(a)).length <= 2, "les scores de Noël : demandés au plus une fois de plus à l'ouverture (pas de boucle)" + tag, appels);
-    ok(n.onglet === "classement" && n.arch && /Noël 2026/.test(n.t) && /Kévin|Clément/.test(n.t), "📜 Mois passés : le classement de Noël 2026 déplié, avec les scores de Noël" + tag, [n.onglet, n.t.slice(0, 200)]);
-    await p.evaluate(() => document.querySelector("[data-jx27-noelv]").scrollIntoView({ block: "start" })); await p.screenshot({ path: DOSS + "/8-2027-noel-dans-mois-passes" + suf + ".png" });
-    ok(!(await debord(p)).length, "rien ne déborde (Noël dans les mois passés)" + tag, await debord(p));
+    ok(n.onglet === "classement" && /Noël 2026/.test(n.t) && /Kévin|Clément/.test(n.t), "🎄 Noël 2026 : son classement, avec les scores de Noël" + tag, [n.onglet, n.t.slice(0, 200)]);
+    await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: DOSS + "/8-2027-noel" + suf + ".png" });
+    ok(!(await debord(p)).length, "rien ne déborde (Noël 2026)" + tag, await debord(p));
     ok(!err.length, "0 erreur JS (mars, joueur)" + tag, err); await ctx.close(); }
   await b.close(); console.log(ko.length ? "\n" + ko.length + " NON" : "\nTout est OUI"); process.exit(ko.length ? 1 : 0);
 })();

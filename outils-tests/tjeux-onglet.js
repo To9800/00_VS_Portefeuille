@@ -248,7 +248,9 @@ const ANCIEN_STATS = false;
   const CACHE = () => { const s = document.createElement("style"); s.id = "cap-cache"; s.textContent = ".tabbar, .topbar, header, .fab, .pastille-av { visibility: hidden !important; }"; document.head.appendChild(s); };
   const DECACHE = () => { const x = document.getElementById("cap-cache"); if (x) x.remove(); };
   const onglet = async (p, o) => { if (o === "archives") { await p.evaluate(() => document.querySelector("#v-trophees .jx-tabs [data-jxo='classement']").click()); await p.waitForTimeout(400);   // v22.06 : 📜 Mois passés, en bas du Classement
-      await p.evaluate(() => document.querySelector("#v-trophees [data-jx-archv='1']").click()); await p.waitForTimeout(500); return; }
+      // v23.74 (Théo) : 📜 Mois passés n'a plus de bouton ; le code reste (courbes de Noël après le 24/12) → on l'ouvre par un bouton posé pour le test
+      ok(!(await p.evaluate(() => !!document.querySelector("#v-trophees [data-jx-archv='1']"))), "📜 Mois passés : plus de bouton dans le Classement (v23.74)");
+      await p.evaluate(() => { const z = document.querySelector("#v-trophees .jx-stats") || document.querySelector("#v-trophees .jx-page"); const b = document.createElement("button"); b.dataset.jxArchv = "1"; b.hidden = true; z.appendChild(b); b.click(); }); await p.waitForTimeout(500); return; }
     await p.evaluate(o => document.querySelector("#v-trophees .jx-tabs [data-jxo='" + o + "']").click(), o); await p.waitForTimeout(500); };
   const bloc = async (p, sel, nom) => { await p.evaluate(CACHE);   // un bloc remplacé pendant la capture (mise à jour bloc par bloc arrivée à ce moment-là) : on le reprend
     for (let i = 0; i < 3; i++) { const e = await p.$(sel); if (!e) break; try { await e.screenshot({ path: DOSSIER + "/" + nom + ".png" }); break; } catch (x) { if (i === 2) throw x; await p.waitForTimeout(300); } }
@@ -551,7 +553,7 @@ const ANCIEN_STATS = false;
     for (const sombre of [false, true]) {
       const tag = sombre ? " (sombre)" : " (clair)", suf = sombre ? "-sombre" : "-clair";
       const { ctx, p, err } = await page(b, { session: ADMIN, ouvertes: [1, 2, 3], adminOn: true, sombre, dsf: 2, archives: true, ls: { "versus.podMode": "jeux", "versus.jxOnglet": "archives" } });
-      await p.waitForTimeout(400);
+      await p.waitForTimeout(400); await onglet(p, "archives");
       const a = await p.evaluate(() => { const c = document.querySelector(".jx-arch"); return c ? { t: c.innerText, exp: c.querySelector(".jx-al").getAttribute("aria-expanded"), svg: c.querySelectorAll("svg.jx-svg").length, sel: (c.querySelector("select") || {}).value } : null; });
       ok(a && a.exp === "false" && !a.svg && /Noël 2026/.test(a.t) && /🎅 Clément · 41 pts · figé le 24 déc\./.test(a.t), "📜 à l'ouverture des Archives, le mois figé est replié (titre et 👑 seulement)" + tag, a);
       await p.click(".jx-arch .jx-al"); await p.waitForTimeout(250);
@@ -699,38 +701,23 @@ const ANCIEN_STATS = false;
       await new Promise(f => setTimeout(f, 900)); return { pendant, apres: z.querySelector(".jxc-ach").innerText !== av && /🔁\s*\d*99|🔁\s*1\d\d/.test(z.querySelector(".jxc-ach").innerText) }; });
     ok(r.pendant && r.apres && !err.length, "🧘 pendant un défilement, les stats attendent ; elles se mettent à jour une fois la page calme", r);
     await ctx.close(); }
-  { // 13 · 📈 (03/12, Théo) le 1er repère « 2 déc. », ⚡ le grand bond, ▶️ rejouer la course ; après le 24/12 ; serveur en panne (attente doublée)
+  { // 13 · 📈 la course au roi (Théo, 15/12/2026 : ni « Rejouer la course », ni marqueur ; ⚡ le grand bond collé aux noms, sous la courbe)
     for (const sombre of [false, true]) {
       const tag = sombre ? " (sombre)" : " (clair)", suf = sombre ? "-sombre" : "-clair";
       const { ctx, p, err } = await page(b, { session: ADMIN, ouvertes: [1, 2, 3], adminOn: true, sombre, dsf: 2, ls: { "versus.podMode": "jeux", "versus.jxOnglet": "stats" } });
       await p.waitForTimeout(800);
-      await p.evaluate(() => document.querySelector('[data-jxc-ouv="course"]').click()); await p.waitForTimeout(250);   // 15/12/2026 : ⚡ le grand bond est dans « Le grand bond » (replié) sous la course
-      const g = await p.evaluate(() => { const z = document.querySelector('[data-jxb="g-roi"]'); return { x0: (z.querySelector(".jx-gx0") || {}).textContent, xs: [...z.querySelectorAll(".jx-gxl")].map(x => x.textContent), bd: z.querySelectorAll(".jx-gbd").length,
-        gbt: (z.querySelector(".jxc-det p") || {}).innerText || "", btn: (z.querySelector(".jx-rejouer") || {}).innerText || "", rec: document.querySelectorAll('[data-jxb="g-rec"] .jx-rejouer, [data-jxb="g-rec"] .jx-gbd').length }; });
-      ok(g.x0 === "2 déc." && g.xs.join("|") === "2 déc.|3" && g.bd === 1 && /^⚡ Le grand bond : Clément, \+5 pts le 3 déc\.$/.test(g.gbt) && /Rejouer la course/.test(g.btn) && g.rec === 0,
-        "📈 course au roi : 1er repère « 2 déc. », ⚡ le grand bond (Clément, +5 pts le 3 déc., un seul marqueur), bouton ▶️ Rejouer la course (pas sur la courbe d'un record)" + tag, g);
+      const g = await p.evaluate(() => { const z = document.querySelector('[data-jxb="g-roi"]'); return { x0: (z.querySelector(".jx-gx0") || {}).textContent, bd: z.querySelectorAll(".jx-gbd").length,
+        gbt: (z.querySelector(".jxc-gb") || {}).innerText || "", rej: z.querySelectorAll(".jx-rejouer").length }; });
+      ok(g.x0 === "2 déc." && g.bd === 0 && g.rej === 0 && /⚡ Grand bond : Clément \+5 pts le 3 déc/.test(g.gbt) && !err.length,
+        "📈 course au roi : 1er repère « 2 déc. », ⚡ « Grand bond : Clément +5 pts le 3 déc. » sous la courbe, ni marqueur ni ▶️ Rejouer (Théo, 15/12)" + tag, g);
       await p.evaluate(() => document.querySelector('[data-jxb="g-roi"]').scrollIntoView({ block: "start" })); await p.waitForTimeout(300);
-      await bloc(p, '[data-jxb="g-roi"]', "40-course-roi-bond" + suf);
-      await p.click(".jx-rejouer"); await p.waitForTimeout(150);
-      const r1 = await p.evaluate(() => { const z = document.querySelector('[data-jxb="g-roi"]'); return { btn: z.querySelector(".jx-rejouer").innerText, cls: z.querySelector("svg").classList.contains("rejoue"), w: +z.querySelector(".jx-gclip").getAttribute("width"), glu: z.querySelector(".jx-glu").textContent }; });
-      ok(/Arrêter/.test(r1.btn) && r1.cls && r1.w < 340 && /^Le 2 déc\. : 👑 Kévin en tête · 5 pts$/.test(r1.glu), "▶️ rejouer : la courbe se redessine depuis le 2 déc. (« Le 2 déc. : 👑 Kévin en tête · 5 pts »), le bouton devient ⏹ Arrêter" + tag, r1);
-      if (!sombre) await bloc(p, '[data-jxb="g-roi"]', "41-rejouer-en-cours");
-      await p.waitForTimeout(1300);
-      const r2 = await p.evaluate(() => { const z = document.querySelector('[data-jxb="g-roi"]'); return { btn: z.querySelector(".jx-rejouer").innerText, cls: z.querySelector("svg").classList.contains("rejoue"), w: +z.querySelector(".jx-gclip").getAttribute("width"), glu: z.querySelector(".jx-glu").textContent, anim: JX_GESTE.anim }; });
-      ok(/Rejouer la course/.test(r2.btn) && !r2.cls && r2.w === 340 && /^Le 3 déc\. : Kévin et Clément à égalité · 7 pts$/.test(r2.glu) && !r2.anim, "▶️ à la fin : tout est dessiné, « Le 3 déc. : Kévin et Clément à égalité · 7 pts », le bouton revient" + tag, r2);
-      await p.click(".jx-rejouer"); await p.waitForTimeout(100); await p.click(".jx-rejouer"); await p.waitForTimeout(100);
-      const r3 = await p.evaluate(() => { const z = document.querySelector('[data-jxb="g-roi"]'); return { btn: z.querySelector(".jx-rejouer").innerText, w: +z.querySelector(".jx-gclip").getAttribute("width"), anim: JX_GESTE.anim }; });
-      ok(/Rejouer la course/.test(r3.btn) && r3.w === 340 && !r3.anim && !err.length, "⏹ un 2e toucher arrête : tout s'affiche aussitôt ; 0 erreur JS" + tag, { r3, err });
+      await bloc(p, '[data-jxb="g-roi"]', "40-course-roi" + suf);
       await ctx.close();
     }
-    { const { ctx, p, err } = await page(b, { session: ADMIN, ouvertes: [1, 2, 3], adminOn: true, reduit: true, ls: { "versus.podMode": "jeux", "versus.jxOnglet": "stats" } });
-      const r = await p.evaluate(async () => { const z = document.querySelector('[data-jxb="g-roi"]'); z.querySelector(".jx-rejouer").click(); await new Promise(f => setTimeout(f, 50)); return { reduit, w: +z.querySelector(".jx-gclip").getAttribute("width"), glu: z.querySelector(".jx-glu").textContent }; });
-      ok(r.reduit && r.w === 340 && /^Le 3 déc\./.test(r.glu) && !err.length, "▶️ mouvement réduit demandé : directement le dernier jour, jamais de courbe à moitié dessinée", r);
-      await ctx.close(); }
     { // après le 24/12 : Noël 2026 est dans les archives ; 📊 Stats et 🏆 Classement disent « résultat final » et gardent les courbes
       const { ctx, p, err } = await page(b, { session: ADMIN, ouvertes: [1, 2, 3], adminOn: true, quand: "2026-12-26T10:00:00", figeNoel: true, ls: { "versus.podMode": "jeux", "versus.jxOnglet": "stats" } });
       await p.waitForTimeout(800); await p.evaluate(() => { const b = document.querySelector('[data-jxc-ouv="course"]'); if (b) b.click(); }); await p.waitForTimeout(250);   // 15/12/2026 : « Le grand bond » est replié sous la course
-      const r = await p.evaluate(() => ({ fige: aventFige(), tete: (document.querySelector(".jx-sh") || {}).innerText || "", svg: document.querySelectorAll('[data-jxb="g-roi"] svg').length, att: /arrivent/.test(document.querySelector(".jx-stats").innerText), bond: !!document.querySelector("[data-jxk='bond']"), gbt: (document.querySelector('[data-jxb="g-roi"] .jxc-det') || {}).innerText || "" }));
+      const r = await p.evaluate(() => ({ fige: aventFige(), tete: (document.querySelector(".jx-sh") || {}).innerText || "", svg: document.querySelectorAll('[data-jxb="g-roi"] svg').length, att: /arrivent/.test(document.querySelector(".jx-stats").innerText), bond: !!document.querySelector("[data-jxk='bond']"), gbt: (document.querySelector('[data-jxb="g-roi"] .jxc-gb') || {}).innerText || "" }));
       ok(r.fige && /résultat final/.test(r.tete) && !/en direct/.test(r.tete) && r.svg === 1 && !r.att && !r.bond && /grand bond/.test(r.gbt) && !err.length, "après le 24/12 : 🏆 Classement (ancien lien 📊 Stats) « résultat final », la course au roi reprise des archives (plus de « courbes arrivent »), pas de bond du jour", r);
       await p.evaluate(() => jxAllerOnglet("classement")); await p.waitForTimeout(300);
       const c = await p.evaluate(() => ([...document.querySelectorAll(".jx-sh")].find(x => !x.closest(".jxs")) || {}).innerText || "");
@@ -747,7 +734,7 @@ const ANCIEN_STATS = false;
       await ctx.close(); }
     { // serveur en panne : message neutre dans 📜 Archives, et l'attente double à chaque échec (20 s, 40 s… 10 min au plus)
       const o = { session: ADMIN, ouvertes: [1, 2, 3], adminOn: true, histoEchec: true, ls: { "versus.podMode": "jeux", "versus.jxOnglet": "archives" } }, { ctx, p, err } = await page(b, o);
-      await p.waitForTimeout(800);
+      await p.waitForTimeout(800); await onglet(p, "archives"); await p.waitForTimeout(400);
       const t = await p.evaluate(() => { const x = [...document.querySelectorAll(".jx-stats .jxs, .jx-stats .jx-et, .jx-stats .jx-feu")]; x.forEach(e => e.style.display = "none");   /* 🔁⏱️ (06/12) + sans la ligne grise des essais et du temps */ const r = document.querySelector(".jx-stats").innerText; x.forEach(e => e.style.display = ""); return r; });   /* v22.08 : sans l'aperçu admin 🎮 (tsaison-jeux.js) */
       const n0 = o.nHisto || 0;
       const r = await p.evaluate(() => { const L = []; JX_HISTO.en = false; JX_HISTO.rate = 3;

@@ -341,9 +341,10 @@ const FA_DEFS = {
         c.fillStyle = "#3A1F70"; avRond(c, x, y, E.w, E.h, 10); c.fill(); c.strokeStyle = "#FFC94A"; c.lineWidth = 2; avRond(c, x + 4, y + 4, E.w - 8, E.h - 8, 7); c.stroke();
         c.strokeStyle = "rgba(52,230,255,.75)"; c.lineWidth = 2; c.beginPath(); c.ellipse(x + E.w / 2, y + E.h / 2, 16, 20, 0, 0, 7); c.stroke();
         c.strokeStyle = "rgba(255,61,203,.75)"; c.beginPath(); c.ellipse(x + E.w / 2, y + E.h / 2, 9, 12, 0, 0, 7); c.stroke(); }); } },
-  gemme: { base: "gobelets", nom: "Où est la gemme ?", ico: "💎", unite: "manches", pasMax: .034, monde: 18,
+  gemme: { base: "gobelets", nom: "Où est la gemme ?", ico: "💎", unite: "manches", manches: true, pasMax: .034, monde: 18, exemple: [1499512, 1199468, 799601],   // ⏱️ 15/12/2026 : comme les gobelets, manches puis temps de réponse : 14 · 11 · 7 manches
+    fmt: v => avRenFmt(v), court: v => avRenCourt(v), clas: v => avRenClas(v), hud: G => avGobHud(G),
     regle: "Suis des yeux la gemme cachée sous un casque, puis touche le bon casque.",
-    aide: "Une gemme se cache sous un casque, puis les casques se mélangent : suis-la des yeux et touche le bon. De plus en plus de casques, de plus en plus vite.",
+    aide: "Une gemme se cache sous un casque, puis les casques se mélangent : suis-la des yeux et touche le bon. De plus en plus de casques, de plus en plus vite. À égalité de manches, le plus rapide à répondre passe devant.",
     dessin(G, c) { const S = G.s, P = avGobPlaces(S.N); faFond(G, c, "gemme");
       avGobEtat(S).forEach(({ i, x, y }) => { let lev = 0;
         if (S.ph === "montre" || (S.ph === "rep" && (i === S.cad || i === S.choix))) lev = 46;
@@ -895,7 +896,7 @@ Object.assign(FA_DEFS, {
       avMajEclats(G, c, dt); } }
 });
 /** les bornes de l'appli = celles du serveur (Failles.js) : un score hors bornes ne part pas */
-const FA_BORNES = { portails: [0, 10000], marteau: [0, 400], fragments: [0, 20000], poing: [0.1, 30], ecussons: [0.1, 900], gemme: [0, 200], sequence: [0, 200], toile: [0, 10000],
+const FA_BORNES = { portails: [0, 10000], marteau: [0, 400], fragments: [0, 20000], poing: [0.1, 30], ecussons: [0.1, 900], gemme: [0, 1e12], sequence: [0, 200], toile: [0, 10000],
   decollage: [1, 5000], sbire: [0, 1500], mondes: [0, 8000], lessive: [0, 5000], compte: [0, 1e12], reacteurs: [0, 5000], surf: [0, 200000], soucoupe: [0, 5000], suisfaille: [0, 100], pluie: [0, 20000] };   // étape 3 : celles des mêmes jeux de Noël (AV_BORNES)
 function faArrondi(id, v) { const d = FA_DEFS[id].dec !== undefined ? FA_DEFS[id].dec : FA_DEFS[id].bas ? 1 : 0, p = Math.pow(10, d); return Math.round(v * p) / p; }
 function faFmt(id, v) { return avFmt(FA_DEFS[id], v); }
@@ -1045,7 +1046,7 @@ function faHtmlCase(j) {
 const FA_REVEIL = '<div class="fa-reveil" aria-label="Le 24 : le Réveil du Fléau, scellé jusqu\'au 24"><span class="fa-chaine"></span><span class="fa-chaine b"></span><span class="fa-pulse"></span>' +
   '<svg class="fa-sceau" viewBox="0 0 126 126" aria-hidden="true"><use href="#faSceau"/></svg><div class="fa-txt"><div class="fa-j24">24</div><div class="fa-t">Le Réveil du Fléau</div><div class="fa-s">Combat final, tous ensemble.<br><b>Scellé jusqu\'au 24</b></div></div></div>';
 /** le classement d'un jeu (sous le jeu) : en direct au serveur ; en aperçu, inventé */
-function faApercuClas(id) { const d = FA_DEFS[id], v = d.exemple ? d.exemple : d.bas ? [d.chrono && id === "poing" ? 4.3 : 18.6, id === "poing" ? 5.1 : 24.2, id === "poing" ? 6.8 : 31.5] : id === "gemme" || id === "sequence" ? [14, 11, 7] : id === "marteau" ? [31, 22, 12] : [86, 54, 23];
+function faApercuClas(id) { const d = FA_DEFS[id], v = d.exemple ? d.exemple : d.bas ? [d.chrono && id === "poing" ? 4.3 : 18.6, id === "poing" ? 5.1 : 24.2, id === "poing" ? 6.8 : 31.5] : id === "sequence" ? [14, 11, 7] : id === "marteau" ? [31, 22, 12] : [86, 54, 23];
   return ["Pilote A", "Pilote B", "Pilote C"].map((nom, i) => ({ nom, score: v[i] })); }
 function faHtmlClassement(id) {
   const l = faApercu() ? faApercuClas(id) : (FA_SRV && FA_SRV.classements && FA_SRV.classements[id]) || [];

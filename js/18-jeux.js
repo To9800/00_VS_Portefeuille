@@ -46,8 +46,8 @@ const PALIERS_NOEL = {
   livraison: [20, 35, 55],      // M = 37
   biscuits: [30, 60, 90],       // M = 61
   rennes: [8e5, 15e5, 22e5],    // 🔢 sans fin (14/12/2026) : 8, 15 et 22 manches (simulation : un joueur moyen finit vers la 18e) (score = manches × 100 000 + temps, js/10-avent.js avRenScore)
-  luge: [750, 1450, 2200],      // M = 1 456 m
-  gobelets: [2, 4, 6],          // M = 4
+  luge: [1200, 2400, 3600],     // M = 2 412 m (équilibre du 15/12/2026 : la luge durcit plus tôt, un moyen tient ~1 min 10 ; avant 750 · 1 450 · 2 200, M = 1 456 m)
+  gobelets: [2e5, 4e5, 6e5],    // M = 4 manches ; ⏱️ 15/12/2026 : score = manches × 100 000 + temps (comme les rennes) : 2, 4 et 6 manches
   feux: [700, 450, 300]         // M = 458 ms (temps)
 };
 const JX_PALIERS = [["🥉", "Bien joué"], ["🥈", "Très bien"], ["🥇", "Légende"]];

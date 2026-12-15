@@ -389,6 +389,23 @@ const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector
         await p.evaluate(() => fermerSemaine()); await p.waitForTimeout(150);
       }
       ok(l.every(v => v.mode === 2 && v.pause && v.n === 1 && v.dessine === v.ici), "😺 manches 7, 8, 10, 12, 15, 20 (" + (sombre ? "sombre" : "clair") + ") : pendant la pause, le sourire est dessiné au-dessus de la tasse où est le chat à cet instant (échange n° ⌊K/4⌋), et la pause dure le temps du sourire (≥ 0,35 s)", l); }
+    { // 🎨 (équilibre, 15/12/2026) une repeinture ne se trahit JAMAIS à l'avance : plus d'étincelle ✨ sur la tasse qui va changer (ni pendant l'arrêt,
+      // ni après) ; la bulle de la 2e manche prévient sans ✨ ; on dessine chaque image de l'arrêt (20 ms) et on note tout texte posé sur la toile
+      const l = [];
+      for (const k of [1, 2, 6, 9, 14]) {
+        await p.evaluate(c => ouvrirSemaine(c, { apercu: true }), "202703-1"); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
+        await p.click(".sem-ov [data-semj='go']"); await p.waitForTimeout(100);
+        await avancerVers(p, { jeu: "tasses", k, quand: "melange" });
+        l.push(await p.evaluate(() => { const G = document.querySelector(".sem-ov").jeu.etat(), E = G.E, m = E.m, txt = new Set(), av = window.avTexte; let images = 0, arrets = 0;
+          window.avTexte = function (c, t) { txt.add(String(t)); return av.apply(this, arguments); };
+          const cv = document.createElement("canvas").getContext("2d"), t0 = E.t;
+          try { for (const ps of m.pas) if (ps.rep && (ps.peintes || []).length) { arrets++; for (let u = ps.t0; u < ps.t0 + ps.d + ps.rep + 40; u += 20) { E.t = u; G.V.msg = null; PJ_JEUX.tasses.dessin(G, cv, 0); images++; } } }
+          finally { window.avTexte = av; E.t = t0; }
+          const l = [...txt]; return { k: m.k, arrets, images, etincelle: l.filter(x => /✨/.test(x)), bulle: l.filter(x => /changent de couleur/.test(x)) }; }));
+        await p.evaluate(() => fermerSemaine()); await p.waitForTimeout(150);
+      }
+      ok(l.every(v => v.arrets > 0 && v.images > 20 && !v.etincelle.length) && l[0].bulle.length === 1 && l[0].bulle[0] === "Des tasses changent de couleur :",
+        "🎨 tasses repeintes (" + (sombre ? "sombre" : "clair") + ", manches 2, 3, 7, 10, 15 ; " + l.reduce((a, v) => a + v.images, 0) + " images de leurs arrêts) : plus aucune étincelle ✨ ne montre la tasse qui va changer ; la bulle « Des tasses changent de couleur » reste, sans ✨", l); }
     for (const [cle, o, nom] of moments) {
       await p.evaluate(c => ouvrirSemaine(c, { apercu: true }), cle); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
       await p.click(".sem-ov [data-semj='go']"); await p.waitForTimeout(200);

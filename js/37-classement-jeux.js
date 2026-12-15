@@ -294,9 +294,12 @@ function htmlClassementOnglet() {
   // 🛠️ décembre, admin : l'aperçu de 2027 (exemple inventé) ou Noël 2026
   const ap = typeof jxsSaison === "function" && !jxsSaison() && typeof jxsVisible === "function" && jxsVisible() ? '<div class="chips jx27-vues" data-jxb="jx27-vues" role="group" aria-label="Quel classement">' + [["noel", "🎄 Noël 2026"], ["2027", "🎮 2027 · aperçu"]].map(v =>
     '<button type="button" class="chip" data-jx27-vue="' + v[0] + '" aria-pressed="' + (JX27.vue === v[0]) + '">' + v[1] + "</button>").join("") + "</div>" : "";
-  let M; try { M = jxcEn2027() ? jxcModele27() : jxcModeleNoel(); } catch (e) { return haut + ap + '<p class="jx-vide" data-jxb="err">Le classement n\'a pas pu s\'afficher.</p>' + bas; }
+  // 🎄 en 2027 (Théo, 15/12/2026 : « tu peux laisser Noël, pas besoin de l'archiver ») : « 🎮 Saison 2027 » (par défaut) ou « 🎄 Noël 2026 », pour tout le monde
+  const n26 = !ap && typeof jxsSaison === "function" && jxsSaison() && typeof jxsVisible === "function" && jxsVisible() ? '<div class="chips jxc-n26" data-jxb="jx27-n26" role="group" aria-label="Quel classement">' + [["0", "🎮 Saison 2027"], ["1", "🎄 Noël 2026"]].map(v =>
+    '<button type="button" class="chip" data-jx27-n26="' + v[0] + '" aria-pressed="' + (!!JX27.n26 === (v[0] === "1")) + '">' + v[1] + "</button>").join("") + "</div>" : "";
+  let M; try { M = jxcEn2027() ? jxcModele27() : jxcModeleNoel(); } catch (e) { return haut + ap + n26 + '<p class="jx-vide" data-jxb="err">Le classement n\'a pas pu s\'afficher.</p>' + bas; }
   setTimeout(jxcCadrer, 0);
-  return haut + ap + htmlJxcEcran(M) + bas;
+  return haut + ap + n26 + htmlJxcEcran(M) + bas;
 }
 /** le sélecteur défile de côté : la période choisie toujours visible (« 🗓️ Saison », au bout de la ligne, par défaut) */
 function jxcCadrer() {

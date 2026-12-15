@@ -28,7 +28,7 @@ const EC_LECTURES = {
   "voteAvent:etat": { periode: "", vu: r => !!r.visible, apresVote: "voteAvent", semer: r => { if (typeof VAS !== "undefined" && !VAS.srv && r.visible) return (VAS.srv = r); }, oublier: o => { if (typeof VAS !== "undefined" && VAS.srv === o) VAS.srv = null; } },
   "awards:etat": { periode: "", apresVote: "awards", semer: r => { if (typeof AWS !== "undefined" && !AWS.srv) AWS.srv = r; } },
   // l'historique des jeux grossit d'un mois chaque mois (jusqu'en 2050) : seulement le mois en cours et les 12 derniers (les plus récents d'abord)
-  "avent:historique": { periode: "", sansEcrit: true, garder: r => { const c = Object.assign({}, r); if (c.historique && Array.isArray(c.historique.archives)) c.historique = Object.assign({}, c.historique, { archives: c.historique.archives.slice(0, 12) }); return c; },
+  "avent:historique": { periode: "", sansEcrit: true, toutesVersions: true, garder: r => { const c = Object.assign({}, r); if (c.historique && Array.isArray(c.historique.archives)) c.historique = Object.assign({}, c.historique, { archives: c.historique.archives.slice(0, 12) }); return c; },
     semer: r => { if (typeof JX_HISTO === "undefined" || JX_HISTO.h || !r.historique || typeof jxMoisPropre !== "function") return;
     JX_HISTO.h = { courant: jxMoisPropre(r.historique.courant), archives: (Array.isArray(r.historique.archives) ? r.historique.archives : []).map(jxMoisPropre).filter(Boolean) }; JX_HISTO.etat = "ok"; } },
   // le petit jeu : seulement les semaines et leurs classements (l'heure du serveur, « maintenant », n'est jamais reprise d'une copie)
@@ -79,7 +79,7 @@ function ecOublier(cle) { try { const L = EC_LECTURES[cle]; stock.del(EC_PREFIXE
 function ecLire(cle) {
   try { const L = EC_LECTURES[cle]; if (!L || !ecPermis()) return null;
     const o = JSON.parse(stock.get(EC_PREFIXE + cle) || "null"); if (!o || !o.r || o.r.ok !== true) return null;
-    if (o.c !== ecEmpreinte() || o.qui !== moiVrai() || o.v !== ecVersion()) return null;
+    if (o.c !== ecEmpreinte() || o.qui !== moiVrai() || (o.v !== ecVersion() && !L.toutesVersions)) return null;   // ⏱️ 15/12 : les courbes (nettoyées par jxMoisPropre) gardent leur copie d'une version à l'autre
     const age = Date.now() - (Number(o.t) || 0), j = ecJour(); if (!(age >= 0 && age < EC_MAX)) return null;
     if (L.periode === "jour" && o.j !== j) return null;
     if (L.periode === "mois" && Math.floor(o.j / 100) !== Math.floor(j / 100)) return null;

@@ -1,6 +1,6 @@
 /* Test v23.75 (Théo, 15/12/2026 : « mets la plaque dorée automatiquement, que si elles sont dorées ») :
    un pilote SANS plaque portée qui a gagné une plaque dorée la porte toute seule ; une plaque choisie reste ; une plaque argent ne se met jamais toute seule.
-   Fausse fouille de Noël (Kévin 1er, définitif ; Clément 2e). Lancer : PORT=… node outils-tests/tplaque-or-auto.js */
+   Fausse fouille de Noël (Kévin 1er, définitif ; Clément 2e). v23.76 : deux plaques (la dorée des jeux va dans la plaque Jeux) ; 🚫 « Ne rien afficher » respecté. Lancer : PORT=… node outils-tests/tplaque-or-auto.js */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
 const DOSSIER = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "ecurie-plus");
@@ -28,14 +28,26 @@ const TRES = { ok: true, total: 2, trouves: [], tresors: [{ circuit: "abudhabi",
     await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 });
     await p.waitForFunction(() => typeof chercheursNoel === "function" && (typeof TRESORS !== "undefined" && TRESORS ? true : (chargerTresors(), false)), null, { timeout: 15000 }).catch(() => {});
     await p.waitForTimeout(1500);
-    const r = await p.evaluate(() => ({ k: equipDe("Kévin").plaque, kAuto: !!equipDe("Kévin").plaqueAuto, c: equipDe("Clément").plaque, d: equipDe("Devlin").plaque, t: equipDe("Théo").plaque,
-      or1: plaqueEstOr("chercheuror"), or2: plaqueEstOr("chercheur"), or3: plaqueEstOr("hiverdore"), kh: plaqueDe("Kévin") }));
+    const r = await p.evaluate(() => { const E = n => equipDe(n);
+      return { k: E("Kévin").plaque, kj: E("Kévin").plaquej, kAuto: E("Kévin").plaquejAuto, c: E("Clément").plaque, cj: E("Clément").plaquej, d: E("Devlin").plaque, dj: E("Devlin").plaquej, t: E("Théo").plaque, tj: E("Théo").plaquej,
+        or1: plaqueEstOr("chercheuror"), or2: plaqueEstOr("chercheur"), or3: plaqueEstOr("hiverdore"), kh: plaqueJeuxDe("Kévin"), kb: plaqueDe("Kévin") }; });
     const s = sombre ? " (sombre)" : "";
-    ok(r.k === "chercheuror" && r.kAuto, "Kévin (aucune plaque choisie, 1er définitif) porte tout seul le Chercheur de Noël DORÉ" + s, r);
-    ok(/Chercheur de Noël/.test(r.kh), "la plaque dorée de Kévin s'affiche à côté de son nom" + s, r.kh.slice(0, 120));
-    ok(r.c === "chercheur", "Clément garde la plaque qu'il a choisie (argent)" + s, r);
-    ok(r.d === "aucune" && r.t === "aucune", "Devlin et Théo, sans plaque dorée, n'ont rien d'ajouté (jamais une plaque argent toute seule)" + s, r);
+    // v23.76 (deux plaques) : le Chercheur de Noël est une plaque des 🎮 Jeux → la dorée se met toute seule comme plaque JEUX
+    ok(r.kj === "chercheuror" && r.kAuto === "chercheuror", "Kévin (aucune plaque choisie, 1er définitif) porte tout seul le Chercheur de Noël DORÉ comme plaque Jeux" + s, r);
+    ok(/Chercheur de Noël/.test(r.kh), "la plaque dorée de Kévin s'affiche dans sa plaque Jeux" + s, r.kh.slice(0, 120));
+    ok(r.k === "aucune" && r.kb === "", "…et pas dans sa plaque Bourse (une plaque des jeux ne va jamais côté Bourse)" + s, r);
+    ok(r.cj === "chercheur" && r.c === "aucune", "Clément garde la plaque qu'il a choisie (argent), rangée côté Jeux" + s, r);
+    ok(r.d === "aucune" && r.t === "aucune" && r.dj === "aucune" && r.tj === "aucune", "Devlin et Théo, sans plaque dorée, n'ont rien d'ajouté (jamais une plaque argent toute seule)" + s, r);
     ok(r.or1 && !r.or2 && r.or3, "seules les plaques en or comptent (Chercheur doré, Hiver doré ; pas l'argent)" + s, r);
+    // 🚫 (Théo, 15/12, 19 h 30) : l'auto par défaut, mais chacun peut masquer ; un autre choix reste
+    const m = await p.evaluate(() => { const av = D.ecurie, o = {};
+      const avec = eq => { D.ecurie = Object.assign({}, av, { "Kévin": { equip: eq } }); MEMO_SAISON = { d: null, m: {} }; const e = equipDe("Kévin"); return { p: e.plaque, j: e.plaquej, ja: e.plaquejAuto || "", jm: !!e.plaquejMasquee, h: plaqueJeuxDe("Kévin") }; };
+      o.masque = avec({ plaquej: "masquee" }); o.masqueB = avec({ plaque: "masquee" }); o.choix = avec({ plaquej: "chercheur" }); o.aucune = avec({ plaquej: "aucune" });
+      D.ecurie = av; MEMO_SAISON = { d: null, m: {} }; return o; });
+    ok(m.aucune.j === "chercheuror" && m.aucune.ja, "« Aucune » enregistrée (= pas de choix) : la dorée se met toute seule par défaut" + s, m.aucune);
+    ok(m.masque.j === "aucune" && m.masque.jm && !m.masque.ja && m.masque.h === "", "🚫 « Ne rien afficher » (masquee) : rien, jamais de plaque mise toute seule" + s, m.masque);
+    ok(m.masqueB.j === "chercheuror" && m.masqueB.p === "aucune", "masquer la plaque Bourse ne touche pas la plaque Jeux (auto)" + s, m.masqueB);
+    ok(m.choix.j === "chercheur" && !m.choix.ja, "un autre choix (l'argent) reste, la dorée ne le remplace pas" + s, m.choix);
     ok(!err.length, "0 erreur JS" + s, err);
     await ctx.close();
   }

@@ -3886,6 +3886,12 @@ body.av-page-cachee main { content-visibility: hidden; visibility: hidden; }
 .f-tete-n > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .f-tete-num { flex: none; font: 800 15px/1 var(--f-num); color: var(--c); }
 .f-tete .vt-plaque { margin: 0; line-height: 1; }
+/* 🏁🎮 v23.76 · deux plaques : la petite étiquette « 🏁 Bourse » / « 🎮 Jeux » sur la fiche ; sous chaque plaque, l'aide, « mise automatiquement » et 🚫 Ne rien afficher */
+.f-tete .vt-plaque { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; } .f-tete .vt-plaque + .vt-plaque { margin-top: 4px; }
+.vt-pl-k { font-size: .72rem; font-weight: 700; color: var(--ink-3); white-space: nowrap; }
+.pl-aide { margin: 6px 0 10px; } .pl-aide .eta-aide { margin: 0 0 6px; }
+.pl-auto { margin: 0 0 6px; font-size: .82rem; color: var(--ink-3); }
+.pl-masq { font-size: .85rem; padding: 6px 12px; min-height: 36px; } .pl-masq-t { display: block; margin-top: 4px; font-size: .78rem; color: var(--ink-3); }
 .f-tete .vt-plaque [data-bdg]:focus-visible, .f-tete-b [data-bdg]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .f-tete-b { display: flex; flex-wrap: wrap; gap: 4px; }
 .f-voit { display: grid; gap: 8px; }
@@ -5997,3 +6003,7 @@ html.ordi #v-trophees .s-corps > :is(.cs-bloc-cl, .cs-bloc-cl ~ *) { grid-column
 .p3-regl.p3-regl span { position: relative; font: 700 9.5px/1 var(--f-text); letter-spacing: .01em; }
 .p3-regl.p3-regl:active::before { background: rgba(255,255,255,.9); } .p3-regl.p3-regl:active { color: #111; }
 .p3-bouge .p3-regl.p3-regl, .ph-pp .p3-regl.p3-regl, .photo .p3-regl.p3-regl { display: none; }
+/* 🎮 v23.76 (Théo, 15/12, 20 h 45) · la plaque Jeux entière, en petit, à côté du nom dans les classements des jeux (plaqueJeuxLigne) : une seule ligne, elle se réduit */
+.pl-jx { display: inline-block; vertical-align: middle; margin-left: 5px; max-width: 62%; overflow: hidden; white-space: nowrap; line-height: 1; font-family: var(--f-text); font-style: normal; }
+.pl-jx .pe { --pe-t: 7.6px; max-width: 100%; } .pl-jx .pq-pe { display: inline-block; max-width: 100%; }
+.pl-jx .plaque { font-size: 10px; padding: 1px 5px; margin: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }

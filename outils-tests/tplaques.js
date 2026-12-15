@@ -32,7 +32,8 @@ async function page(b, sombre) {
   return { ctx, p, err };
 }
 const ouvrirEcurie = p => p.evaluate(async () => { document.querySelectorAll(".ecu-rev, .revel, .regles, .tuto, .bulle-portrait, .ba, .av-ov").forEach(x => x.remove());
-  ETAT.podium = "ecurie"; ECU_SLOT = "plaque"; garder(); allerA("trophees"); rendreTrophees(); await new Promise(r => setTimeout(r, 900));
+  vitOn = () => false; ETAT.podium = "ecurie"; ECU_SLOT = "plaquej"; garder();   // v23.76 : l'emplacement 🎮 Plaque Jeux (plaques des mondes) ; la Vitrine laissée de côté pour voir l'Écurie
+  allerA("trophees"); rendreTrophees(); await new Promise(r => setTimeout(r, 900));
   [...document.body.querySelectorAll("*")].forEach(x => { const c = getComputedStyle(x), r = x.getBoundingClientRect(); if (c.position === "fixed" && r.width * r.height > 200000) x.remove(); }); });
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }), ko = [], ok = (c, t) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t); };
@@ -42,7 +43,7 @@ const ouvrirEcurie = p => p.evaluate(async () => { document.querySelectorAll(".e
       const anciens = ["chercheur", "chercheuror", "hiver26", "hiverdore", "recrue", "roinoel26", "ticketor", "epice", "voliere", "cheshire", "precieux", "eywa", "kyber", "toquedor", "joyce", "ithaque", "bataillon", "drapeau2027", "flamme2027", "fusee2027"];
       const honneur = anciens.map(id => { const k = idPlaqueEmail(id), h = plaqueEmail(id); return { id, k, ok: !!k && h.includes("pe-nom") && h.includes(PE_DEF[k].nom.replace("'", "&#39;").replace(/&#39;/, "'")) }; });
       return { style: STYLE_PLAQUE, chercheur: idPlaqueEmail("chercheur"), chercheurOr: idPlaqueEmail("chercheuror"), honneur: honneur.filter(x => !x.ok).map(x => x.id),
-        kevin: plaqueDe("Kévin"), clement: plaqueDe("Clément"), devlin: plaqueDe("Devlin"), nicolas: plaqueDe("Nicolas"), theo: plaqueDe("Théo"),
+        kevin: plaqueJeuxDe("Kévin"), clement: plaqueDe("Clément"), devlin: plaqueJeuxDe("Devlin"), nicolas: plaqueJeuxDe("Nicolas"), theo: plaqueJeuxDe("Théo"),   // v23.76 : deux plaques (les plaques des mondes, de l'Avent et du trésor sont des plaques 🎮 Jeux ; Recrue = 🏁 Bourse)
         eqTheo: equipDe("Théo"), retires: PLAQUES_RETIREES.slice() };
     });
     ok(r.style === "B" && r.chercheur === "chB" && r.chercheurOr === "chBor", "STYLE_PLAQUE = B : Chercheur de Noël = la boussole (normale et dorée) · " + mode);
@@ -51,10 +52,10 @@ const ouvrirEcurie = p => p.evaluate(async () => { document.querySelectorAll(".e
     ok(r.clement.includes("pq-pe") && r.clement.includes("Hiver 2026") && r.clement.includes("Recrue"), "Clément porte l'ancienne « Recrue 2026 » → Hiver 2026 avec la mention Recrue");
     ok(r.devlin.includes("pe-or") && r.devlin.includes("Hiver 2026"), "Devlin porte l'ancienne « Hiver 2026 doré » → Hiver 2026 dorée");
     ok(r.nicolas.includes("pe-dor") && r.nicolas.includes("Chercheur de Noël"), "Nicolas porte « Chercheur de Noël d'or » → Chercheur de Noël doré (boussole)");
-    ok(r.eqTheo.plaque === "ratatouille" && r.theo.includes("Ratatouille") && r.eqTheo.finition === "feuilledor", "règle d'honneur : Théo porte une plaque retirée (Ratatouille) et la Feuille d'or : elles restent sur sa voiture");
+    ok(r.eqTheo.plaquej === "ratatouille" && r.theo.includes("Ratatouille") && r.eqTheo.finition === "feuilledor", "règle d'honneur : Théo porte une plaque retirée (Ratatouille) et la Feuille d'or : elles restent sur sa voiture");
     await ouvrirEcurie(p);
     const e = await p.evaluate(() => {
-      const ids = [...document.querySelectorAll('.it[data-slot="plaque"]')].map(x => x.dataset.item);
+      const ids = idsCatEcu("plaque").concat(idsCatEcu("plaquej"));   // v23.76 : les deux emplacements (🏁 Bourse + 🎮 Jeux)
       const coupes = [...document.querySelectorAll(".it-v .pe")].filter(x => { const n = x.querySelector(".pe-nom"), c = x.querySelector(".pe-champ"), v = x.closest(".it-v").getBoundingClientRect(), r = x.getBoundingClientRect(); return n.scrollWidth > n.clientWidth + 1 || c.scrollWidth > c.clientWidth + 1 || r.right > v.right + 1 || r.left < v.left - 1; }).map(x => x.textContent);
       const touche = [...document.querySelectorAll(".ecu-v .it-w")].filter(c => c.querySelector(".pe") && c.querySelector(".it-q")).filter(c => { const q = c.querySelector(".it-q").getBoundingClientRect(), r = c.querySelector(".pe").getBoundingClientRect(); return r.top < q.bottom + 3 && r.right > q.left - 3; }).map(c => c.querySelector(".pe-nom").textContent);
       const v3 = [["roinoel26", "#C8203A"], ["precieux", "#7A260A"], ["chercheuror", "#F2C440"], ["ratatouille", null]].map(([id, c]) => { const x = plaque3D({ plaque: id }); return c ? !!x && x[0] === c : !!x; });
@@ -75,9 +76,10 @@ const ouvrirEcurie = p => p.evaluate(async () => { document.querySelectorAll(".e
     ok(k.l.includes("epice") && k.l.includes("voliere") && !k.l.includes("cheshire") && !k.f.includes("feuilledor") && !k.l.includes("ratatouille"), "écurie de Kévin : son émail gagné (janvier) + février à gagner ; ni Ratatouille ni Feuille d'or");
     const g = await p.evaluate(() => { const gr = document.querySelector(".grille-dep") || document.querySelector(".gr-l") && document.querySelector(".gr-l").closest("div[class]").parentElement; if (gr) gr.scrollIntoView({ block: "center" });
       const pe = [...document.querySelectorAll(".gr-l .pe")]; return { n: pe.length, coupes: pe.filter(x => { const c = x.querySelector(".pe-champ"); return c.scrollWidth > c.clientWidth + 1 || x.getBoundingClientRect().right > x.closest(".gr-l").getBoundingClientRect().right; }).length }; });
-    ok(g.n >= 4 && g.coupes === 0, "grille des écuries : " + g.n + " plaques émaillées, aucune coupée");
+    ok(g.n >= 1 && g.coupes === 0, "grille des écuries (plaque 🏁 Bourse seulement, v23.76 : Clément) : " + g.n + " plaque(s) émaillée(s), aucune coupée");
     await p.waitForTimeout(300); await p.screenshot({ path: path.join(DOSSIER, "grille-" + mode + ".png") });
-    const v = await p.evaluate(() => { const h = enteteFiche("Kévin"); return h.includes("vt-plaque") && h.includes("pq-pe"); });
+    const v = await p.evaluate(() => { const h = enteteFiche("Kévin");   // v23.76 : sa plaque 🎮 Jeux (Meilleur de janvier) sur la fiche
+ return h.includes("vt-plaque") && h.includes("pq-pe"); });
     ok(v, "vitrine : l'en-tête montre la plaque émaillée");
     ok(err.length === 0, "0 erreur JS · " + mode + (err.length ? " " + err.join(" | ") : ""));
     await ctx.close();

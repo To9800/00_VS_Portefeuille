@@ -37,6 +37,8 @@ ATT.tout.lqq = volMain(LQQ, ACHAT.LQQ); ATT.tout.ese = volMain(SP, ACHAT.ESE); A
 ATT.jour = ATT["1a"];
 const feu = v => v < .15 ? "🟢" : v <= .30 ? "🟠" : "🔴";
 const att0 = v => feu(v) + " vol. " + Math.round(v * 100) + " %", att0m = v => feu(v) + " vol. ≈" + Math.round(v * 100) + " %";
+/* 15/12/2026 (Moi compact) : sur la ligne d'une enveloppe, la pastille dit « 🔴 34 % » (sans « vol. » : le Portefeuille juste dessous le dit) */
+const attL = v => feu(v) + " " + Math.round(v * 100) + " %", attLm = v => feu(v) + " ≈" + Math.round(v * 100) + " %";
 
 /* ---------- le VRAI serveur (Volatilite.js) sur la série LQQ ---------- */
 const sctx = { console: { log() {} }, Date, Math, JSON, Number, String, Array, Object, texte_: v => v === null || v === undefined ? "" : String(v).trim(),
@@ -109,9 +111,9 @@ async function choisir(p, k) {
       } else {
         const a = ATT[k];
         ok(r.tot && r.tot.t.endsWith(att0(a.tot.v)) && r.tot.title.includes("Volatilité " + SUR[k]), k + " : total « " + (r.tot && r.tot.t) + " » = à la main " + (a.tot.v * 100).toFixed(2) + " % · « " + (r.tot && r.tot.title) + " »" + tag);
-        ok(r.lqq && r.lqq.t === att0(a.lqq.v) && r.lqq.title.startsWith("Volatilité " + SURL(k, "LQQ")), k + " : ligne LQQ « " + (r.lqq && r.lqq.t) + " » = à la main " + (a.lqq.v * 100).toFixed(2) + " % · « " + (r.lqq && r.lqq.title) + " »" + tag);
-        ok(r.ese && r.ese.t === att0m(a.ese.v) && r.ese.title.startsWith("Volatilité " + SURL(k, "ESE")) && /≈ S&P 500/.test(r.ese.title), k + " : ligne ESE (≈ S&P 500) « " + (r.ese && r.ese.t) + " » = à la main " + (a.ese.v * 100).toFixed(2) + " % · « " + (r.ese && r.ese.title) + " »" + tag);
-        const pAtt = k === "1a" || k === "jour" ? att0(PUST1A.v) : att0m(a.pust.v);
+        ok(r.lqq && r.lqq.t === attL(a.lqq.v) && r.lqq.title.startsWith("Volatilité " + SURL(k, "LQQ")), k + " : ligne LQQ « " + (r.lqq && r.lqq.t) + " » = à la main " + (a.lqq.v * 100).toFixed(2) + " % · « " + (r.lqq && r.lqq.title) + " »" + tag);
+        ok(r.ese && r.ese.t === attLm(a.ese.v) && r.ese.title.startsWith("Volatilité " + SURL(k, "ESE")) && /≈ S&P 500/.test(r.ese.title), k + " : ligne ESE (≈ S&P 500) « " + (r.ese && r.ese.t) + " » = à la main " + (a.ese.v * 100).toFixed(2) + " % · « " + (r.ese && r.ese.title) + " »" + tag);
+        const pAtt = k === "1a" || k === "jour" ? attL(PUST1A.v) : attLm(a.pust.v);
         ok(r.pust && r.pust.t === pAtt && r.pust.title.startsWith("Volatilité " + SURL(k, "PUST")), k + " : ligne PUST (fichier sans périodes" + (k === "1a" || k === "jour" ? ", son 1 an" : " → ≈ Nasdaq-100") + ") « " + (r.pust && r.pust.t) + " » attendu « " + pAtt + " » · « " + (r.pust && r.pust.title) + " »" + tag);
         ok(r.sp && r.sp.t === att0(a.sp.v) && r.sp.title.startsWith("Volatilité " + SUR[k]) && r.nq && r.nq.t === att0(a.nq.v), k + " : Marchés S&P 500 « " + (r.sp && r.sp.t) + " », Nasdaq-100 « " + (r.nq && r.nq.t) + " » = à la main (" + (a.sp.v * 100).toFixed(2) + " %, " + (a.nq.v * 100).toFixed(2) + " %)" + tag);
         ok((r.aide || "").startsWith("Vol. = volatilité " + SUR[k]) && (r.base || "").includes("Vol. = volatilité " + SUR[k]) && /indicatif/.test(r.aide || "") === (a.tot.n < 60 || a.lqq.n < 60), k + " : aides « " + (r.aide || "").slice(0, 48) + "… » et sous les Marchés « " + SUR[k] + " »" + tag);

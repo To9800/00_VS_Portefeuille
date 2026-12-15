@@ -438,7 +438,7 @@ function injecterStyle() {
 .moi .av-courbe { margin-top: 10px; padding: 10px; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel); }
 .moi .av-leg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--ink-2); margin-top: 4px; }
 .moi .av-leg i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; } .moi .av-leg i.pt { background: repeating-linear-gradient(90deg, var(--ink-3) 0 4px, transparent 4px 7px); } .moi .av-leg i.rd { width: 7px; height: 7px; border-radius: 50%; }
-.moi .av-rdv { display: grid; gap: 6px; } .moi .av-rdv > div { display: flex; gap: 8px; align-items: center; font-size: 13px; } .moi .av-rdv > div > span { flex: 1; } .moi .av-rdv .mini-btn { flex: none; } .moi .av-rdv i { font-style: normal; } .moi .av-rdv small { display: block; color: var(--ink-3); font-size: 12px; }
+.moi .av-rdv { display: grid; gap: 6px; } .moi .av-rdv > div { display: flex; gap: 8px; align-items: baseline; font-size: 13px; line-height: 1.35; } .moi .av-rdv > div > span { flex: 1; } .moi .av-rdv .mini-btn { flex: none; } .moi .av-rdv i { font-style: normal; } .moi .av-rdv small { display: block; color: var(--ink-3); font-size: 12px; }
 /* 19/11 · pastille Jour | 5 j en haut à droite de la carte (remplace le bandeau « Voir la semaine ») */
 /* lot 58 (Théo : « les jours, les réduire comme sur les Marchés ; Face aux marchés à côté, juste une icône ») : la rangée de périodes reprend
    les petites pastilles des Marchés (.chips.m-filtre, ~30 px), l'icône 📈 à sa droite (zone tactile 40×40, marges négatives : la rangée garde ~30 px) */
@@ -2454,13 +2454,12 @@ function htmlJourBase() {
       (det5 ? htmlCinq() : "") +
     "</div>") +
     (attente ? "" : bandeDebut(s)) +
-    (toutes.length >= 3 ? barres + '<p class="m-carte-l">' + (!bouge ? "Rien n'a encore bougé." + (!v5 && bf.ferme ? " Bourse fermée" + (bf.lib ? " (séance du " + esc(bf.lib) + ")" : "") + "." : "") : "Du meilleur au pire, en %" + (v5 ? " sur la période" : bf.ferme ? " sur la séance du " + esc(bf.lib) + " (bourse fermée)" : " aujourd'hui") + ".") + "</p>" : "") +   // lot 27 : sous 3 lignes, la carte n'apprend rien
+    (toutes.length >= 3 ? barres + (!bouge ? '<p class="m-carte-l">' + "Rien n'a encore bougé." + (!v5 && bf.ferme ? " Bourse fermée" + (bf.lib ? " (séance du " + esc(bf.lib) + ")" : "") + "." : "") + "</p>" : "") : "") +   // ✂️ 15/12/2026 : « Du meilleur au pire, en % … » retiré (le titre de la carte dit la période ; la description reste pour le lecteur d'écran)   // lot 27 : sous 3 lignes, la carte n'apprend rien
     blocSignal() +
     "<div>" +
       '<div class="m-tri"><h2 class="sec">' + (detail ? "Mes lignes" : "Mes enveloppes") + "</h2>" +
         '<div class="f-seg m-vue-l" role="group" aria-label="Afficher">' + [["env", "Par enveloppe"], ["lignes", "Toutes les lignes"]].map(([k, l]) => '<button type="button" data-m-vue="' + k + '" aria-pressed="' + ((detail ? "lignes" : "env") === k) + '">' + l + "</button>").join("") + "</div></div>" +
-      liste +
-      '<p class="info nv-info">' + (detail ? "Touche un titre de colonne pour classer, une ligne pour son détail." : "Touche une enveloppe pour voir ses lignes.") + "</p>" +
+      liste +   // ✂️ 15/12/2026 : « Touche une enveloppe… » est dans « À savoir », sous le tableau
     "</div>" +
     (per ? '<div class="f-seg f-per m-per-flot" role="group" aria-label="Période : la carte du haut, tes lignes et les Marchés">' + boutonsPer(v5, "") + "</div>" : "") +
     (marchesMoi() ? htmlMarches() : indices.length ? '<div><h2 class="sec">Marchés <small>variation du jour</small></h2><div class="m-idx">' + indices.map(i => '<div><span>' + esc(nomIdx(i.nom)) + '</span><b class="' + sens(i.pct) + '">' + pct(i.pct, 2) + "</b></div>").join("") + "</div></div>" : "") +
@@ -2479,16 +2478,13 @@ function htmlEnveloppes(s, plat) {
   const gs = M.groupes || [], lib = PERIODES_J[VUEJ] ? PERIODES_J[VUEJ][1] : VUEJ === "seance" ? "Séance" : "Jour";
   const somme = gs.reduce((a, g) => a + Math.max(0, (g.total || {}).valeur || 0), 0) || 1, ce = gi => "--ce:var(--e" + (gi % 5 + 1) + ")";
   const col = (e, p, dec, plus) => '<span class="nv-c"><b class="' + sens(p) + '">' + pct(p, dec) + '</b><small class="' + sens(e) + '">' + eur(e, 0, true) + "</small>" + (plus || "") + "</span>";
-  const pru = l => ok(l.pru) ? '<small class="nv-pru"><i>PRU</i> ' + cours(l.pru).replace(/\s?€$/, "") + "</small>" : "";
   const tag = (g, gi) => plat ? '<span class="nv-e" style="' + ce(gi) + '">' + esc(String(g.env).split(" ")[0]) + "</span>" : "";
   const ligne = (g, l, gi) => l.especes
     ? '<div class="m-l nv-li especes"' + (plat ? ' style="' + ce(gi) + '"' : "") + '><span class="nv-ln"><b>Espèces' + tag(g, gi) + '</b><span class="nv-v">' + eur(l.valeur) + "</span></span><span></span><span></span><span></span></div>"
     : '<div class="m-l nv-li" role="button" tabindex="0" aria-expanded="false" data-code="' + esc(l.code) + '" data-env="' + esc(g.env) + '" title="' + esc(l.nom || l.code) + '"' + (plat ? ' style="' + ce(gi) + '"' : "") + ">" +
-      '<span class="nv-ln"><b>' + esc(l.code) + tag(g, gi) + (l.nom ? "<small>" + esc(l.nom) + "</small>" : "") + '</b><span class="nv-v">' + eur(l.valeur) + "</span>" +
-      (ok(l.cours) ? '<span class="nv-cr"><i>cours</i> ' + cours(l.cours) + "</span>" : "") + pastilleVol(volLigne(g.env, l.code)) + "</span>" +
-      col(l.jour, l.pct, 2) + col(l.pv, l.pvPct, 1, pru(l)) + '<span class="nv-ch" aria-hidden="true">›</span>' + lxLigne(g, l) + peLigne(g, l) + "</div>";   // 📍 point Linxea (affichage seulement)
-  const actifs = g => { const c = g.lignes.filter(l => !l.especes && l.code).sort((a, b) => (b.valeur || 0) - (a.valeur || 0)), n = 4;
-    return c.length ? '<span class="nv-a">' + c.slice(0, n).map(l => "<span>" + esc(l.code) + "</span>").join("") + (c.length > n ? '<span class="plus">+' + (c.length - n) + "</span>" : "") + "</span>" : ""; };
+      '<span class="nv-ln"><b>' + esc(l.code) + tag(g, gi) + (l.nom ? "<small>" + esc(l.nom) + "</small>" : "") + '</b><span class="nv-vl"><span class="nv-v">' + eur(l.valeur) + "</span>" +
+      pastilleVol(volLigne(g.env, l.code), true) + "</span></span>" +   // ✂️ 15/12/2026 (Théo : 2 lignes par carte) : le cours et le PRU sont dans le détail de la ligne (Cours, Quantité × PRU)
+      col(l.jour, l.pct, 2) + col(l.pv, l.pvPct, 1) + '<span class="nv-ch" aria-hidden="true">›</span>' + lxLigne(g, l) + peLigne(g, l) + "</div>";   // 📍 point Linxea (affichage seulement)
   let corps, tete;
   if (plat) {
     const tri = ["poids", "jour", "pv"].includes(PREF.tri) ? PREF.tri : "poids", inv = PREF.triInv === true;
@@ -2505,7 +2501,7 @@ function htmlEnveloppes(s, plat) {
       return '<div class="m-enve' + (ouv ? " ouvert" : "") + '" style="' + ce(gi) + '" data-env-nom="' + esc(g.env) + '">' +
         '<button type="button" class="nv-h" aria-expanded="' + ouv + '"><span class="nv-n"><b>' + esc(g.env) + '</b><span class="nv-v">' + eur(t.valeur) + "</span>" +
         '<span class="nv-j" aria-hidden="true"><i style="width:' + (w * 100).toFixed(1) + '%"></i></span><em>' + pct(w, 0, false) + "</em></span>" +
-        col(t.jour, t.pct, 2) + col(t.pv, t.pvPct, 1) + '<span class="nv-ch" aria-hidden="true">▾</span>' + actifs(g) + "</button>" + lxResume(g) + peResume(g) +
+        col(t.jour, t.pct, 2) + col(t.pv, t.pvPct, 1) + '<span class="nv-ch" aria-hidden="true">▾</span>' + "</button>" + lxResume(g) + peResume(g) +
         '<div class="nv-l"' + (ouv ? "" : " hidden") + ">" + lxBloc(g) + peBloc(g) + g.lignes.filter(l => !l.especes || Math.abs(l.valeur || 0) >= 0.5).map(l => ligne(g, l, gi)).join("") + "</div></div>";
     }).join("");
     tete = '<div class="nv-tete nv-g"><span>Enveloppe</span><span>' + esc(lib) + "</span><span>Plus-value</span><span></span></div>";
@@ -2515,8 +2511,11 @@ function htmlEnveloppes(s, plat) {
   return '<div class="m-envs' + (plat ? " plat" : "") + '">' + tete + corps +
     '<div class="nv-tot nv-g"><span class="nv-n"><b>Portefeuille</b><span class="nv-v">' + eur(s.valeur) + "</span>" + pastilleVol(vp) + "</span>" + col(s.jour, s.jourPct, 2) + col(s.latente, s.latentePct, 1) + "<span></span>" +
     (gs.length > 1 ? '<span class="nv-rep" role="img" aria-label="Répartition par enveloppe">' + rep + "</span>" : "") + "</div>" +
-    (vp || gs.some(g => g.lignes.some(l => !l.especes && volLigne(g.env, l.code))) ? '<p class="nv-vo-aide">' + aideVol(vp, corps + pastilleVol(vp)) + "</p>" : "") + "</div>";
+    savoir((vp || gs.some(g => g.lignes.some(l => !l.especes && volLigne(g.env, l.code))) ? '<p class="nv-vo-aide">' + aideVol(vp, corps + pastilleVol(vp)) + "</p>" : "") +
+      "<p>" + (plat ? "Touche un titre de colonne pour classer, une ligne pour son détail." : "Touche une enveloppe pour voir ses lignes.") + "</p>", "nv-sav") + "</div>";
 }
+/** ✂️ 15/12/2026 (Théo : « moins de texte, les explications repliées ») · les explications d'un bloc, repliées derrière « À savoir » (une petite ligne) */
+function savoir(html, cls) { return html ? '<details class="m-sav' + (cls ? " " + cls : "") + '"><summary>À savoir</summary><div class="m-sav-c">' + html + "</div></details>" : ""; }
 function estOuverte(el) { return el.classList.contains("ouvert"); }
 function basculerEnv(el) {
   const ouv = !el.classList.contains("ouvert");
@@ -2869,13 +2868,16 @@ function basculerLigne(el) {
     " 🟢 moins de 15 % · 🟠 15 à 30 % · 🔴 plus de 30 %.";
   const d = document.createElement("div");
   d.className = "m-ligne-det";
-  d.innerHTML = '<div class="mini">' + m("1 semaine", p.s1) + m("1 mois", p.m1) + m("6 mois", p.m6) + m("YTD", p.ytd) + m("1 an", p.a1) +
-    "<div><span>Cours</span><b>" + cours(l.cours) + "</b></div><div><span>Poids</span><b>" + pct(l.poids, 1, false) + "</b></div>" +
+  /* ✂️ 15/12/2026 (Théo : moins de texte) : les 5 performances sur une rangée ; coût, plus-value réalisée et frais seulement s'ils sont connus ;
+     les explications (cours Google, volatilité) repliées dans « À savoir » */
+  const e2 = (lab, v, sig) => ok(v) ? e(lab, v, sig) : "";
+  d.innerHTML = '<div class="mini m-ld-perf">' + m("1 sem.", p.s1) + m("1 mois", p.m1) + m("6 mois", p.m6) + m("YTD", p.ytd) + m("1 an", p.a1) + "</div>" +
+    '<div class="mini m-ld-mini">' + "<div><span>Cours</span><b>" + cours(l.cours) + "</b></div><div><span>Poids</span><b>" + pct(l.poids, 1, false) + "</b></div>" +
     "<div><span>Volatilité " + VOL_PER[perV][1].slice(5) + (chiffre && vo.an === false ? "*" : "") + "</span><b>" + (chiffre ? fv.e + " " + (vo.src === "marche" ? "≈" : "") + pct(vo.v, 1, false) : "—") + "</b></div>" +
     "<div><span>Quantité × PRU</span><b>" + qte(l.qte) + " × " + cours(l.pru) + "</b></div>" + e("Plus-value", l.pv, true) +
-    e("Coût de revient", pos.cout) + e("Plus-value réalisée", pos.pvr, true) + e("Frais payés", pos.frais) +
-    '<p style="grid-column:1/-1;margin:0;font-size:12px;color:var(--ink-2)">' + (p.ticker ? "Performance du cours (" + esc(p.ticker) + "), indépendante de tes dates d'achat." : "Pas de cotation Google Finance pour cette ligne : performances du cours indisponibles.") + " " + voTxt + "</p>" +
-    '<p class="m-actions"><button class="mini-btn" type="button" data-ordre="Achat">Acheter</button><button class="mini-btn" type="button" data-ordre="Vente">Vendre</button><button class="mini-btn" type="button" data-alerte="1">Alerte de cours</button></p></div>';
+    e2("Coût de revient", pos.cout) + e2("Plus-value réalisée", pos.pvr, true) + e2("Frais payés", pos.frais) + "</div>" +
+    savoir("<p>" + (p.ticker ? "Performance du cours (" + esc(p.ticker) + "), indépendante de tes dates d'achat." : "Pas de cotation Google Finance pour cette ligne : performances du cours indisponibles.") + " " + voTxt + "</p>", "m-ld-sav") +
+    '<p class="m-actions"><button class="mini-btn" type="button" data-ordre="Achat">Acheter</button><button class="mini-btn" type="button" data-ordre="Vente">Vendre</button><button class="mini-btn" type="button" data-alerte="1">Alerte de cours</button></p>';
   el.appendChild(d);
   d.querySelectorAll("[data-ordre]").forEach(b => b.addEventListener("click", ev => { ev.stopPropagation(); ouvrirSaisieM({ type: b.dataset.ordre, env: env, actif: code }); }));
   d.querySelector("[data-alerte]").addEventListener("click", ev => {
@@ -2954,9 +2956,10 @@ function htmlPatrimoine() { const ORDI_P = document.documentElement.classList.co
   const rSup = r => { const t = /^Total/.test(r.nom);
     return '<div class="r' + (t ? " total" : "") + '"><span class="a">' + esc(r.nom) + '</span><span class="b">' + eur(r.valeur) + "</span>" +
       '<span class="c">' + (r.note ? esc(r.note) : "Investi " + eur(r.investi)) + '</span><span class="d ' + sens(r.pv) + '">' + eur(r.pv, 2, true) + " · " + pct(r.pvPct, 2) + "</span></div>"; };
+  const pretVisible = !!(M.prets && M.prets.prochaine);
   const rImm = r => { const t = /^Patrimoine net/.test(r.nom);
     return '<div class="r' + (t ? " total" : "") + '"><span class="a">' + esc(r.nom) + '</span><span class="b">' + eur(r.montant) + "</span>" +
-      (r.note ? '<span class="c" style="grid-column:1/-1">' + esc(noteCourte(r.note)) + "</span>" : "") + "</div>"; };
+      (r.note && !(pretVisible && /^Prochaine échéance/i.test(r.note)) ? '<span class="c" style="grid-column:1/-1">' + esc(noteCourte(r.note)) + "</span>" : "") + "</div>"; };   // ✂️ 15/12/2026 : la prochaine échéance est déjà dans la case du prêt juste au-dessus
   const rFis = r => { const t = r.nom === "Portefeuille";
     return '<div class="r' + (t ? " total" : "") + '"><span class="a">' + esc(r.nom) + '</span><span class="b ' + sens(r.gainNet) + '">' + eur(r.gainNet, 0, true) + "</span>" +
       '<span class="c">' + (r.fiscal && r.fiscal !== "—" ? "Fiscalité allégée le " + esc(r.fiscal) : t ? "Après impôt estimé" : "Pas d'avantage fiscal de durée") + '</span><span class="d">impôt ≈ ' + eur(r.impot) + "</span></div>"; };
@@ -3023,8 +3026,8 @@ function rLivret(r, pv) {
 }
 function totalInterets(PV) {
   if (!PV.par.size) return "";
-  return '<div class="m-int31"><span class="k">Intérêts attendus cette année</span><b class="' + sens(PV.tot) + '">' + (PV.environ ? "≈ " : "") + eur(PV.tot, 0, true) + "</b>" +
-    "<small>" + (PV.par.size > 1 ? "tes " + PV.par.size + " livrets" : "ton livret") + ", versés le 31/12" + (ok(PV.acquis) ? " · déjà acquis " + eur(PV.acquis, 0, true) : "") + (PV.environ ? " · estimation" : " · règle des quinzaines") + "</small></div>";
+  return '<div class="m-int31" title="' + esc((PV.par.size > 1 ? "Tes " + PV.par.size + " livrets" : "Ton livret") + (PV.environ ? " · estimation" : " · règle des quinzaines")) + '"><span class="k">Intérêts attendus cette année</span><b class="' + sens(PV.tot) + '">' + (PV.environ ? "≈ " : "") + eur(PV.tot, 0, true) + "</b>" +
+    "<small>" + "versés le 31/12" + (ok(PV.acquis) ? " · déjà acquis " + eur(PV.acquis, 0, true) : "") + (PV.environ ? " · estimation" : "") + "</small></div>";   // ✂️ 15/12/2026 : une ligne (le nombre de livrets se voit dessous ; la méthode est dans l'info-bulle)
 }
 /* ================= V15.14 · Assurance-vie Quintessa : versé, valeur et gain par support, courbes, rendez-vous ================= */
 const COUL_AV = { fe: "#2BB673", artema: "#9B6BFF", ostrum: "#18A9C7", total: "var(--accent)" };
@@ -3137,7 +3140,8 @@ function htmlAV(sup) {
   const rdv = [];
   if (aArtema() && (ar.initial === null || ar.initial === undefined || ar.initial === "") && !du("artemaInitial")) rdv.push(["📌", "Artema : niveau de départ de l'indice", rap("artemaInitial") ? "à saisir dès le " + frDate(rap("artemaInitial")) : "à saisir"]);
   if (rap("releve") && !du("releve")) rdv.push(["◷", aArtema() ? "Relevé du mois (Artema)" : "Relevé du mois", quandRappel({ prochaine: rap("releve") }) || frDate(rap("releve"))]);
-  if (fe.taux) rdv.push(["💶", "Fonds euros : " + pct(fe.taux, 2, false) + " net (" + (fe.annee || "—") + ")" + (fe.bonus ? " + bonus " + pct(fe.bonus, 2, false) + (fe.bonusFin ? " jusqu'au " + frDate(fe.bonusFin) : "") : ""), (rap("fondsEuros") ? "vrai taux vers le " + frDate(rap("fondsEuros")) + " · " : "") + "estimation ajustable", "fondsEuros"]);
+  /* ✂️ 15/12/2026 (Théo : moins de texte) : 2 lignes au plus ; « ≈ » = estimation (le bouton « Ajuster » dit qu'elle se règle) */
+  if (fe.taux) rdv.push(["💶", "Fonds euros ≈ " + pct(fe.taux, 2, false) + " net (" + (fe.annee || "—") + ")", [fe.bonus ? "bonus " + pct(fe.bonus, 2, false) + (fe.bonusFin ? " jusqu'au " + frDate(fe.bonusFin) : "") : "", rap("fondsEuros") ? "vrai taux vers le " + frDate(rap("fondsEuros")) : ""].filter(Boolean).join(" · "), "fondsEuros"]);
   const sel = S && S.s[avSel] ? avSel : "total";
   const nDus = tachesAFaire().filter(t => t.cles.some(k => /^(artema|releve|fondsEuros|versement)/.test(k))).length;   // v16.87 : ce qui est dû vit dans « À faire »
   if (nDus) rdv.unshift(["◷", nDus + " chose" + (nDus > 1 ? "s" : "") + " à faire sur l'assurance-vie", "", null, "jour"]);   // 12/12/2026 : le bouton « Voir » suffit
@@ -3724,14 +3728,16 @@ function brancherAV(v) {
 function pretHtml() {
   const p = M.prets;
   if (!p || (!p.prochaine && !p.actuel)) return "";
-  const cell = (lab, val, sous) => "<div><span>" + lab + "</span><b>" + val + "</b>" + (sous ? "<small>" + sous + "</small>" : "") + "</div>";
+  /* ✂️ 15/12/2026 (Théo : « une info par ligne ») : chaque case tient en 3 lignes courtes (titre, montant, détail), la date passe dans le titre ;
+     « prêt classique » (le PTZ n'a pas d'intérêts) passe dans l'info-bulle, les intérêts restants sous les intérêts de l'année */
+  const cell = (lab, val, sous, aide) => "<div" + (aide ? ' title="' + esc(aide) + '"' : "") + "><span>" + lab + "</span><b>" + val + "</b>" + (sous ? "<small>" + sous + "</small>" : "") + "</div>";
   return '<div class="m-pret">' +
     (p.prochaine ? (p.banque   // v16.83 : tableau de la banque (profil simple) : l'échéance contient déjà l'assurance, et c'est ta part
-      ? cell("Prochaine échéance", eur(p.prochaine.echeance, 2), "le " + frDate(p.prochaine.date) + " · assurance comprise (ta part)")
-      : cell("Prochaine échéance", eur(p.prochaine.echeance + (p.prochaine.assurance || 0), 2), "le " + frDate(p.prochaine.date) + (p.prochaine.assurance ? " · assurance comprise" : p.prochaine.assurance === 0 ? "" : " · hors assurance"))) : "") +
-    (p.actuel ? cell("Capital restant dû", eur(p.actuel.restant), "après l'échéance du " + frDate(p.actuel.date)) : "") +
-    cell("Intérêts payés en " + new Date().getFullYear(), eur(p.interetsAnnee), "prêt classique") +
-    (p.fin ? cell(/^dans /.test(dansDuree(p.fin)) ? "Fin des prêts dans" : "Fin des prêts", dansDuree(p.fin).replace(/^dans /, ""), "le " + frDate(p.fin) + (p.interetsRestants ? " · encore " + eur(p.interetsRestants) + " d'intérêts" : "")) : (p.prochaine ? cell("Après la prochaine", eur(p.prochaine.restant), "restant dû") : "")) +
+      ? cell("Échéance du " + frDate(p.prochaine.date), eur(p.prochaine.echeance, 2), "ta part, avec assurance")
+      : cell("Échéance du " + frDate(p.prochaine.date), eur(p.prochaine.echeance + (p.prochaine.assurance || 0), 2), p.prochaine.assurance ? "assurance comprise" : p.prochaine.assurance === 0 ? "" : "hors assurance")) : "") +
+    (p.actuel ? cell("Capital restant dû", eur(p.actuel.restant), "au " + frDate(p.actuel.date), "après l'échéance du " + frDate(p.actuel.date)) : "") +
+    cell("Intérêts payés en " + new Date().getFullYear(), eur(p.interetsAnnee), p.fin && p.interetsRestants ? "encore " + eur(p.interetsRestants) + " à venir" : "prêt classique", "prêt classique") +
+    (p.fin ? cell(/^dans /.test(dansDuree(p.fin)) ? "Fin des prêts dans" : "Fin des prêts", dansDuree(p.fin).replace(/^dans /, ""), "le " + frDate(p.fin)) : (p.prochaine ? cell("Après la prochaine", eur(p.prochaine.restant), "restant dû") : "")) +
     "</div>";
 }
 /* ---- V15.4 · Marchés : 8 cases (variation du jour, lue dans le Versus), courbe d'un an au toucher, « Comparer » en base 100 ---- */
@@ -3936,8 +3942,8 @@ function panneauMarche() {
     const d0 = debut(vis.length ? vis : lignes.filter(l => l.d)), dm = per === "tout" && fm ? fm.d[0] : null, dmk = per === "tout" ? debut(vis.filter(l => l.nom !== NOM_MOI)) : null;
     const autre = !mkParDefaut() ? '<button class="lien" type="button" data-mk-defaut="1">Revenir aux 4 courbes de base</button>' : "";
     return (vis.length ? courbesSVG(vis, true, per) || '<p class="info">Pas encore assez d\'historique pour cette période.</p>' : '<p class="info m-mk-rien">Aucune courbe : touche une pastille pour l\'afficher.</p>') +
-      '<p class="info m-mk-base">' + (d0 ? txtBase(d0, per, lignes.some(l => l.hebdo)) + ". " : "") + (dm && dmk && dmk > dm ? "Les marchés n'ont pas d'historique avant le " + frDate(isoN(dmk)) + " : leurs courbes partent de là. " : "") + "ETF en euros (Or couvert ≈ GLD, Nasdaq ×3 ≈ TQQQ). " + (m.jour.some(x => volMk(x.nom)) ? (() => { const vs2 = m.jour.map(x => volMk(x.nom)).filter(Boolean), p = VOL_PER[perPastille()][0];
-        return "Vol. = volatilité " + (/^depuis/.test(p) ? p : "sur " + p) + " (🟢 moins de 15 % · 🟠 15 à 30 % · 🔴 plus de 30 %" + (vs2.some(x => x.trop) ? " · — trop court" : vs2.some(x => x.court) ? " · indicatif sous 60 séances" : "") + "). "; })() : "") + "Toucher long : un marché seul. " + autre + "</p>";
+      savoir('<p class="info m-mk-base">' + (d0 ? txtBase(d0, per, lignes.some(l => l.hebdo)) + ". " : "") + (dm && dmk && dmk > dm ? "Les marchés n'ont pas d'historique avant le " + frDate(isoN(dmk)) + " : leurs courbes partent de là. " : "") + "ETF en euros (Or couvert ≈ GLD, Nasdaq ×3 ≈ TQQQ). " + (m.jour.some(x => volMk(x.nom)) ? (() => { const vs2 = m.jour.map(x => volMk(x.nom)).filter(Boolean), p = VOL_PER[perPastille()][0];
+        return "Vol. = volatilité " + (/^depuis/.test(p) ? p : "sur " + p) + " (🟢 moins de 15 % · 🟠 15 à 30 % · 🔴 plus de 30 %" + (vs2.some(x => x.trop) ? " · — trop court" : vs2.some(x => x.court) ? " · indicatif sous 60 séances" : "") + "). "; })() : "") + "Toucher long : un marché seul.</p>", "m-mk-sav") + (autre ? '<p class="info">' + autre + "</p>" : "");
   }
   const j = m.jour[marcheOuvert], se = j && serieMk(j.nom); if (!se) return '<p class="info">Pas d\'historique pour ce marché.</p>';
   // lot 61 : les repères 1 mois · 6 mois · 1 an suivent la même règle que les cases (plus les semaines ≈ quand les clôtures existent) ; la période choisie en premier
@@ -3945,7 +3951,7 @@ function panneauMarche() {
   const vo = volMk(j.nom);
   return '<div class="m-mk-res"><button class="lien" type="button" data-mk="cmp">← Tous</button><b>' + esc(NOMS_MK[j.nom] || j.nom) + "</b>" + pastilleVol(vo) + (f ? t(PERIODES_J[per][2], varF(f), true) : "") + ["1m", "6m", "1a"].filter(k => k !== per).map(k => t(PERIODES_J[k][2], varMk(j, k).v)).join("") + "</div>" +
     (f ? courbesSVG([{ nom: se.nom, d: f.d, v: f.v, c: c }], true, per) + '<p class="info m-mk-base">' + txtBase(f.d[0], per, f.hebdo) + ".</p>" : '<p class="info">Pas encore assez d\'historique pour cette période.</p>') +
-    (vo ? '<p class="info m-mk-vo">' + aideVolPer(vo.per, { court: vo.court, tiret: vo.trop }) + (vo.an === false && vo.deb ? " * moins d'un an de cours : depuis le " + frDate(isoN(vo.deb)) + "." : "") + (vo.trop ? "" : " D'après " + vo.n + " séances de ce marché.") + "</p>" : "") +
+    (vo ? savoir('<p class="info m-mk-vo">' + aideVolPer(vo.per, { court: vo.court, tiret: vo.trop }) + (vo.an === false && vo.deb ? " * moins d'un an de cours : depuis le " + frDate(isoN(vo.deb)) + "." : "") + (vo.trop ? "" : " D'après " + vo.n + " séances de ce marché.") + "</p>", "m-mk-sav") : "") +
     (/^Or/.test(j.nom) && serieMk("Or couvert €") ? '<p class="info">Couvert ou non ? <button class="lien" type="button" data-mk="cmp-or">Comparer l\'or couvert et non couvert</button></p>' : "");
 }
 const CMK = { n: 0 }, clampMk = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -4217,21 +4223,14 @@ function points(v) { if (!ok(v)) return "—"; const a = Math.round(Math.abs(v) 
 /** l'écart tel qu'on le lit à l'œil : différence des deux % ARRONDIS affichés (81,0 % − 51,6 % = 29,4 points) */
 function ecartAffiche(a, b) { return ok(a) && ok(b) ? (Math.round(a * 1000) - Math.round(b * 1000)) / 1000 : null; }
 /** la phrase du verdict : « Ton argent − tes placements (zone verte) : +29,4 points sur la période… » (e = écart des chiffres affichés) */
-/** 02/12 (Théo) : les deux écarts côte à côte, chacun sa couleur : tes placements face au marché choisi, puis l'effet de tes dates de versement */
-function deuxEcarts(series, T) {
-  const dernierOk = v => { for (let i = (v || []).length - 1; i >= 0; i--) if (ok(v[i])) return v[i]; return null; };
-  const tw = series.find(x => x.twr) || series[0], ix = series.find(x => x.idx); if (!tw || !ix) return "";
-  const eM = ecartAffiche(dernierOk(tw.v), dernierOk(ix.v)), eD = ecartAffiche(T.fin.tri, dernierOk(tw.v)); if (!ok(eM) || !ok(eD)) return "";
-  const b = v => '<b class="' + (v > 0 ? "up" : v < 0 ? "down" : "") + '">' + points(v) + "</b>";
-  return '<p class="m-trx-2"><span>' + (eM < 0 ? "📉" : "📈") + " Tes placements : " + b(eM) + " face au " + esc(ix.nom) + "</span><span>💶 Tes dates de versement : " + b(eD) + "</span></p>";
-}
 function verdictTri(T, e) {
   if (!ok(e)) e = ecartAffiche(T.fin.tri, T.fin.twr);
   const parAn = ok(T.fin.eAn) ? ", soit " + points(T.fin.eAn) + " par an" : "";
-  if (!T.nbVers) return "Aucun versement sur cette période : ton argent (TRI) et tes placements (TWR) font pareil, rien à juger.";
-  if (Math.abs(e) < TRI_ECART_NUL) return "Ton argent − tes placements : " + points(e) + " sur la période" + parAn + " : tes dates de versement n'ont presque rien changé.";
-  return e > 0 ? "Ton argent − tes placements (zone verte) : <b class=\"up\">" + points(e) + "</b> sur la période" + parAn + " : tes versements sont bien tombés, grâce à leurs dates."
-    : "Ton argent − tes placements (zone rouge) : <b class=\"down\">" + points(e) + "</b> sur la période" + parAn + " : tes versements sont tombés à de mauvais moments.";
+  /* ✂️ 15/12/2026 (Théo : moins de texte) : une phrase ; l'écart face au marché est en gros au-dessus de la courbe, « ton argent − tes placements » et la zone verte/rouge sont dans l'aide « ? » */
+  if (!T.nbVers) return "Aucun versement sur cette période : ton argent (TRI) et tes placements (TWR) font pareil.";
+  if (Math.abs(e) < TRI_ECART_NUL) return "💶 Tes dates de versement : " + points(e) + " sur la période" + parAn + ", presque sans effet.";
+  return e > 0 ? "💶 Tes dates de versement : <b class=\"up\">" + points(e) + "</b> sur la période" + parAn + " : versements bien tombés."
+    : "💶 Tes dates de versement : <b class=\"down\">" + points(e) + "</b> sur la période" + parAn + " : versements tombés à de mauvais moments.";
 }
 const AIDE_TRI = "<p><b>TWR</b> = ce que tes placements ont fait, comme si tu avais tout versé au départ.</p>" +
   "<p><b>TRI</b> = ce que TON argent a réellement fait, avec tes vraies dates et tes vrais montants de versement.</p>" +
@@ -4275,7 +4274,7 @@ function blocPerformances(envs) {
       (e.type === "indice" ? "" : (() => { const t = triEnv(e); return ' · TRI <b class="' + sens(t) + '">' + pct(t) + "</b>"; })()) + " · volatilité <b>" + pct(e.vol, 1, false) + "</b></td></tr>";
   return '<details class="acc m-compact" data-acc="m-perf"' + (PREF.acc["m-perf"] ? " open" : "") + '><summary><span class="t">Performances</span><span class="m-cp-r">' + resume + "</span></summary>" +
     '<div><table class="tab m-perf-t m-perf4"><thead><tr><th>Enveloppe</th><th>1 mois</th><th>YTD</th><th>1 an</th><th>Début</th></tr></thead><tbody>' + envs.map(ligne).join("") + "</tbody></table>" +
-    '<p class="info">Touche une ligne pour la semaine, les 6 mois, le TRI (ton argent, versements compris, en % depuis le début) et la volatilité.</p></div></details>';
+    savoir("<p>Touche une ligne pour la semaine, les 6 mois, le TRI (ton argent, versements compris, en % depuis le début) et la volatilité.</p>") + "</div></details>";   // ✂️ 15/12/2026
 }
 /** 01/12/2026 (Théo) · les marchés qu'on peut mettre face à toi sur « Contre le marché », alignés sur les relevés de la période et rebasés à 0 % :
  *  S&P 500 et Nasdaq-100 de ton historique (ETF en €), puis les autres marchés suivis par Moi (clôtures du Versus, le dernier cours connu ≤ 6 jours avant chaque relevé).
@@ -4328,7 +4327,7 @@ function dessinerCourbe() {
   });
   const base = mode === "base", gain = mode === "gain", iTri = series.findIndex(s => s.tri), iTwr = series.findIndex(s => s.twr);
   zone.innerHTML = boiteGraphe("g-moi", series.filter(s => !s.tri).map(s => ({ nom: s.nom, c: s.c, dash: s.dash === "1.5 3.5" ? "dot" : !!s.dash }))) +
-    (base ? '<div class="m-trx">' + (T && !T.pourquoi ? deuxEcarts(series, T) + '<p class="m-trx-v">' + verdictTri(T, ecartAffiche(T.fin.tri, dernierOk(series[0].v))) + "</p>" : '<p class="info m-trx-rien">💶 Ton argent (TRI) : pas de courbe ici, ' + esc((T && T.pourquoi) || "pas assez de relevés") + ".</p>") +
+    (base ? '<div class="m-trx">' + (T && !T.pourquoi ? '<p class="m-trx-v">' + verdictTri(T, ecartAffiche(T.fin.tri, dernierOk(series[0].v))) + "</p>" : '<p class="info m-trx-rien">💶 Ton argent (TRI) : pas de courbe ici, ' + esc((T && T.pourquoi) || "pas assez de relevés") + ".</p>") +
       (T && !T.pourquoi ? '<div class="m-trx-aide" id="m-trx-aide" hidden>' + AIDE_TRI + "</div>" : "") + "</div>" : "");
   if (base) {
     const lg = zone.querySelector(".legend");
@@ -4552,11 +4551,11 @@ function surVol(x) {
   if (x.an === false && x.deb) return per === "1a" ? "depuis le " + frDate(isoN(x.deb)) + " (moins d'un an de cours)" : sur + " (cours depuis le " + frDate(isoN(x.deb)) + " seulement)";
   return sur;
 }
-function pastilleVol(x) { if (!x) return "";
+function pastilleVol(x, court) { if (!x) return "";   // court (15/12/2026) : sans le mot « vol. » (ligne d'une enveloppe : le Portefeuille, juste dessous, dit « vol. »)
   const ap = x.src === "marche" ? " (≈ " + esc(x.nom) + ")" : "";
   if (x.trop || x.manque || x.indispo) return '<span class="nv-vo sans-vo" title="Volatilité ' + surVol(x) + " : " + (x.indispo ? (x.sansAchat ? "pas encore calculée (date d'achat pas encore connue)" : x.repli === "periode" ? "pas encore calculée : ton fichier n'a pas encore la volatilité de cette période" : "pas encore calculée pour cette période") : "trop court pour un chiffre fiable (" + (x.n || 0) + " séance" + ((x.n || 0) > 1 ? "s" : "") + ", il en faut " + VOL_MIN + ")") + ap + '"><i aria-hidden="true">·</i> vol. —</span>';
   const f = feuVol(x.v);
-  return '<span class="nv-vo ' + f.c + '" title="Volatilité ' + surVol(x) + " : " + f.m + (x.court ? " (court : indicatif)" : "") + ap + '"><i aria-hidden="true">' + f.e + "</i> vol. " + (x.src === "marche" ? "≈" : "") + pct(x.v, 0, false) + (x.an === false ? "*" : "") + "</span>"; }
+  return '<span class="nv-vo ' + f.c + '" title="Volatilité ' + surVol(x) + " : " + f.m + (x.court ? " (court : indicatif)" : "") + ap + '"><i aria-hidden="true">' + f.e + "</i>" + (court ? " " : " vol. ") + (x.src === "marche" ? "≈" : "") + pct(x.v, 0, false) + (x.an === false ? "*" : "") + "</span>"; }
 /** marché des cases Marchés, sur la période des pastilles */
 function volMk(nom, per) { try { return volMkPer(nom, per || perPastille()); } catch (e) { return null; } }
 const VOL_FEUX = "🟢 calme (moins de 15 %) · 🟠 15 à 30 % · 🔴 plus de 30 %.";
@@ -4628,21 +4627,18 @@ function blocRisque() {
   const hausse = cS && !ok(pf.hausse) ? hausseAn(R, k) : pf.hausse;
   const auHaut = B.actuel > -0.0005;
   const retour = B.iCreux < 0 ? null : B.iRetour >= 0 ? duree(Rw[B.iCreux][0], Rw[B.iRetour][0]) : null;
-  const surPer = PREF.per && PREF.per !== "tout" && Rw !== R ? " sur " + (perLib === "YTD" ? "l'année" : "les " + perLib).replace("les 1 mois", "le dernier mois").replace("les 1 an", "la dernière année") : "";
-  const phrase = (auHaut ? "Tu es <b>à ton plus haut</b>" + surPer : "Tu es à <b class=\"down\">" + pct(B.actuel) + "</b> de ton plus haut" + surPer) +
-    (B.iCreux < 0 ? "." : " ; ta pire baisse, <b>" + pct(B.pire) + "</b>, " + (retour ? "a été effacée en <b>" + retour + "</b>." : "n'est pas encore effacée (creux le " + dc(B.iCreux) + ")."));
-  return acc("m-risque", "Risque", (M.simple ? "fin de mois" : "au jour le jour") + (perLib ? " · " + perLib : ""), '<div class="m-dd-w">' + svgBaisses(Rw, B) + '<p class="resume">' + phrase + "</p></div>" +
+  return acc("m-risque", "Risque", (M.simple ? "fin de mois" : "au jour le jour") + (perLib ? " · " + perLib : ""), '<div class="m-dd-w">' + svgBaisses(Rw, B) + "</div>" +   // ✂️ 15/12/2026 (Théo : moins de texte) : plus de phrase, les 3 cases juste dessous disent la même chose
     '<div class="tuiles m-petit m-t3 m-dd-t">' +
-      tuile("Baisse actuelle", pct(B.actuel), sens(B.actuel), auHaut ? "au plus haut" : "plus haut le " + dc(B.iMax)) +
-      tuile("Pire baisse", B.iCreux < 0 ? pct(0) : pct(B.pire), B.iCreux < 0 ? "" : "down", B.iCreux < 0 ? "aucune baisse" : "du " + dc(B.iPic) + " au " + dc(B.iCreux)) +
-      tuile("Temps de retour", B.iCreux < 0 ? "—" : retour || "pas encore", "", B.iCreux < 0 ? "" : retour ? "du creux au retour, le " + dc(B.iRetour) : "depuis le creux du " + dc(B.iCreux)) +
+      tuile("Baisse actuelle", pct(B.actuel), sens(B.actuel), auHaut ? "au plus haut" : "depuis " + dc(B.iMax)) +
+      tuile("Pire baisse", B.iCreux < 0 ? pct(0) : pct(B.pire), B.iCreux < 0 ? "" : "down", B.iCreux < 0 ? "aucune baisse" : (dc(B.iPic).slice(-2) === dc(B.iCreux).slice(-2) ? dc(B.iPic).slice(0, 5) : dc(B.iPic)) + " → " + dc(B.iCreux)) +
+      tuile("Temps de retour", B.iCreux < 0 ? "—" : retour || "pas encore", "", B.iCreux < 0 ? "" : retour ? "retour le " + dc(B.iRetour) : "creux du " + dc(B.iCreux)) +
     "</div>" +
     '<div class="tuiles m-petit m-t3">' +
       tuile(pv[1], ok(moiVol) ? pct(moiVol, 1, false) : "—", "", manque || depuis + (ok(spVol) ? "S&amp;P 500 : " + pct(spVol, 1, false) : "écart type annualisé") + indic,
         "La volatilité mesure l'ampleur des secousses : plus elle est haute, plus ta valeur monte et descend fort d'un jour à l'autre. Elle suit la période choisie en haut (" + pv[0] + ") et se lit en comparaison avec le S&P 500 sur " + laPer + ". Sur une période courte (moins de 60 séances), le chiffre change vite : il est seulement indicatif. Dans Aujourd'hui, les pastilles (lignes, total, marchés) suivent la période choisie là-bas.") +
       tuile("Sharpe " + pv[1].slice(5), ok(moiSh) ? F2.format(moiSh) : "—", "", manque || (ok(spSh) ? "S&amp;P 500 : " + F2.format(spSh) + (X.per === "1a" ? " sur la même année" : "") : "rendement pour le risque pris") + indic,
         "Sharpe : ce que tu as gagné au-dessus d'un placement sans risque, pour chaque unité de secousse, sur la période choisie (" + pv[0] + "). Il se lit en comparaison : au-dessus du S&P 500, tu as été mieux payé que le marché pour le risque pris." + (calc ? " Ici, les deux sont recalculés sur tes relevés de la période." : "")) +
-      tuile("Jours en hausse", pct(hausse, 0, false), "", "sur les 12 derniers mois") +
+      tuile("Jours en hausse", pct(hausse, 0, false), "", "sur 12 mois") +
     "</div>", true);
 }
 function joursRecords(c) {
@@ -4780,7 +4776,7 @@ function blocMois() {
   return '<div><h2 class="sec">Mois par mois <small>' + (avecEur ? "% hors versements · € = résultat" : "% hors versements") + (cS ? " · " + esc(cS.lib) : "") + "</small></h2></div>" +
     (discret ? '<p class="info">Mode discret : seulement les %.</p>' : sansEur ? seulTout("Le résultat en euros") : "") +
     '<div class="mpm">' + ans.map(carte).join("") + "</div>" +
-    '<p class="info mpm-aide">Touche un mois : son détail remplace le total de l\'année.' + (m.some(x => ok(x.sp)) ? ' <span class="mpm-leg"><b>★</b> = mieux que le S&amp;P 500 ce mois-là (hors versements).</span>' : "") + "</p>";
+    savoir('<p class="mpm-aide">Touche un mois : son détail remplace le total de l\'année.' + (m.some(x => ok(x.sp)) ? ' <span class="mpm-leg"><b>★</b> = mieux que le S&amp;P 500 ce mois-là (hors versements).</span>' : "") + "</p>");   // ✂️ 15/12/2026
 }
 /* Répartition : une seule barre à 100 % ; masquée quand il n'y a qu'une catégorie (seuls les critères qui séparent vraiment sont proposés) */
 const COUL_REP = ["#5B8DEF", "#2BB673", "#9B6BFF", "#F2A33A", "#18A9C7", "#E5484D", "#D6619E", "#C9A227", "#8C7B5A"];
@@ -8800,9 +8796,9 @@ function htmlMissions() {
     const html = '<details class="pl-bloc' + (suiv ? "" : " complet") + '" data-fam="' + g + '"' + (palOuverts.has(g) ? " open" : "") + "><summary>" +
       '<span class="pb-t">' + esc(nom) + '</span><span class="pb-n">' + (cache ? "•••" : faits + " / " + l.length) + "</span>" +
       (cache ? "" : '<span class="jauge" title="vers le prochain palier"><i style="width:' + (suiv ? Math.round(Math.max(0, Math.min(1, suiv.part)) * 100) : 100) + '%"></i></span>') +
-      '<span class="pb-s">' + (cache ? "Masqué en mode discret" : suiv ? "Prochain : <b>" + esc(suiv.titre) + "</b> · " + cheminP(suiv) : g === "anv" ? "Tout est franchi pour " + new Date().getFullYear() + " ✓ · on recommence en janvier" : "Tout est franchi ✓") +
+      '<span class="pb-s">' + (cache ? "Masqué en mode discret" : suiv ? "Prochain : <b>" + esc(suiv.titre) + "</b> · " + cheminP(suiv).replace(/ d'affilée$/, "") : g === "anv" ? "Tout est franchi pour " + new Date().getFullYear() + " ✓ · on recommence en janvier" : "Tout est franchi ✓") +
         (g === "vente" && derVente ? " · depuis ta dernière vente" + (dvSV.horsLevier ? " (hors levier)" : "") + " le " + esc(frDate(derVente)) : g === "vente" && dvSV.levier ? " · aucune vente hors levier (les ventes du Nasdaq ×1, ×2 et ×3 de la règle ne comptent pas)" : "") + "</span>" +
-      (r && !cache ? '<span class="pb-r"><span class="pb-ap">' + (surpriseCachee(r[0], r[1]) ? '<span class="vs-em">🎁</span>' : apercuFete(r[0], r[1])) + "</span><span>🎁 <b>" + esc(surpriseCachee(r[0], r[1]) ? "Surprise" : nomObj(r[0], r[1])) + "</b>" + (recDe(pr.id).length > 1 ? " +" + (recDe(pr.id).length - 1) : "") + " · " + cheminP(pr) + "</span></span>" : "") +
+      (r && !cache ? '<span class="pb-r"><span class="pb-ap">' + (surpriseCachee(r[0], r[1]) ? '<span class="vs-em">🎁</span>' : apercuFete(r[0], r[1])) + "</span><span>🎁 <b>" + esc(surpriseCachee(r[0], r[1]) ? "Surprise" : nomObj(r[0], r[1])) + "</b>" + (recDe(pr.id).length > 1 ? " +" + (recDe(pr.id).length - 1) : "") + (pr === suiv ? "" : " · " + cheminP(pr)) + "</span></span>" : "") +   // ✂️ 15/12/2026 : le chemin n'est pas redit quand la récompense est celle du prochain palier
       '</summary><div class="pl-liste">' + l.map(ligneP).join("") + "</div></details>";
     return { g, html, complet: !suiv };
   };

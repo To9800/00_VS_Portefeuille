@@ -67,6 +67,8 @@ async function ouvrir(b, o) {
   await p.evaluate(() => document.querySelectorAll(".tuto, .bulle-portrait, .revel").forEach(x => x.remove()));
   return { ctx, p, err, posts };
 }
+/* 15/12/2026 (Moi compact) : le PRU n'est plus sur la ligne de la liste mais dans son détail (Quantité × PRU) : on ouvre le détail, on le lit, on le referme */
+const pruDetail = (p, sel) => p.evaluate(s => { const el = document.querySelector(s); if (!el) return ""; if (!el.querySelector(".m-ligne-det")) el.click(); const d = el.querySelector(".m-ligne-det"), t = d ? d.textContent.replace(/\s+/g, " ") : ""; if (d) el.click(); return t; }, sel);
 const txt = (p, sel) => p.evaluate(s => { const e = document.querySelector(s); return e ? e.innerText.replace(/\s+/g, " ").trim() : null; }, sel);
 const envPe = '#v-moi [data-env-nom="' + PEA_ENV + '"]', envAv = '#v-moi [data-env-nom="' + AV_ENV + '"]', ligne = c => envPe + ' .m-l[data-code="' + c + '"]';
 const deplierPoints = p => p.evaluate(() => document.querySelectorAll("#v-moi details.lx-pli").forEach(d => { d.open = true; }));
@@ -99,7 +101,7 @@ const n = s => String(s || "").replace(/[  ]/g, " ");
       const tit = await p.getAttribute(ligne("GOLD") + " .lx-f", "title");
       ok(/PRU différent de Fortuneo \(Moi 9,00 €, Fortuneo 9,50 €\) : vérifie tes ordres/.test(n(tit)), "GOLD : le texte complet reste au toucher long (title)");
       ok(!/Fortuneo/.test(q), "LQQ : rien (ligne non saisie dans le point)");
-      ok(/3 000/.test(e) && /PRU 9,00/.test(e) && /\+300 €/.test(e), "ESE : valeur, PRU et plus-value de Moi inchangés");
+      ok(/3 000/.test(e) && / × 9,00/.test(n(await pruDetail(p, ligne("ESE")))) && /\+300 €/.test(e), "ESE : valeur, PRU (dans son détail) et plus-value de Moi inchangés");
       const tete = n(await txt(p, envPe + " .nv-h")), tot = n(await txt(p, "#v-moi .nv-tot"));
       ok(/5 000 €/.test(tete) && !/4 990/.test(tete), "valeur du PEA inchangée (5 000 €)");
       ok(/11 000 €/.test(tot), "total Portefeuille inchangé (11 000 €)");
@@ -168,7 +170,7 @@ const n = s => String(s || "").replace(/[  ]/g, " ");
       ok(Object.keys(c).sort().join(",") === "action,cle,point", "rien d'autre n'est envoyé (pas d'ordre, pas de PRU modifié)");
       ok(/Chez Fortuneo : 5 010 € au 10\/12/.test(n(await txt(p, envPe + " .lx-res"))), "après enregistrement : le point s'affiche");
       ok(/⚠ PRU 9,50/.test(n(await txt(p, ligne("GOLD")))), "après enregistrement : GOLD ⚠");
-      ok(/PRU 9,00/.test(n(await txt(p, ligne("GOLD")))), "le PRU de Moi n'a pas changé (9,00)");
+      ok(/ × 9,00/.test(n(await pruDetail(p, ligne("GOLD")))), "le PRU de Moi n'a pas changé (9,00, dans le détail de la ligne)");
       await deplier(p); await p.click(envPe + " details.lx-pli > summary"); await p.waitForTimeout(150);
       await p.click(envPe + " [data-pe-effacer]"); await p.waitForTimeout(150);
       ok(posts.length === 1, "effacer : le 1er toucher demande confirmation");

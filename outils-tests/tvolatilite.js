@@ -143,9 +143,9 @@ async function ecran(b, sombre, discret, variante) {
   }, [A, B]);
   // détail d'une ligne
   await p.evaluate(() => document.querySelector('.m-l[data-code="LQQ"]').click()); await p.waitForTimeout(200);
-  r.detail = await p.evaluate(() => (document.querySelector('.m-l[data-code="LQQ"] .m-ligne-det') || {}).innerText || "");
+  r.detail = await p.evaluate(() => { const d = document.querySelector('.m-l[data-code="LQQ"] .m-ligne-det'); if (d) d.querySelectorAll("details.m-sav").forEach(x => x.open = true); return (d || {}).innerText || ""; })   /* 15/12/2026 : l'explication est dans « À savoir » */;
   await p.evaluate(() => document.querySelector('.m-l[data-code="CW8"]').click()); await p.waitForTimeout(200);
-  r.detailCW = await p.evaluate(() => (document.querySelector('.m-l[data-code="CW8"] .m-ligne-det') || {}).innerText || "");
+  r.detailCW = await p.evaluate(() => { const d = document.querySelector('.m-l[data-code="CW8"] .m-ligne-det'); if (d) d.querySelectorAll("details.m-sav").forEach(x => x.open = true); return (d || {}).innerText || ""; })   /* 15/12/2026 : l'explication est dans « À savoir » */;
   await p.evaluate(() => { document.querySelectorAll(".m-ligne-det").forEach(x => x.remove()); const e = document.querySelector(".m-envs"); window.scrollBy(0, e.getBoundingClientRect().top - 140); });
   await p.waitForTimeout(300);
   if (!discret) await p.screenshot({ path: path.join(CAP, "volatilite-" + (sombre ? "sombre" : "clair") + ".png") });
@@ -217,7 +217,7 @@ async function ecranMk(b, sombre, discret) {
       ok(proche(r.vp, r.risque, 1e-12), "total = la même volatilité que Stats › Risque (" + (r.vp * 100).toFixed(2) + " %)");
       console.log("   pastilles : LQQ « " + r.lqq + " » · ESE « " + r.ese + " » · CW8 « " + r.cw8 + " » · total « " + r.tot + " »");
     }
-    ok(/🔴/.test(r.lqq) && /vol\. 34\s%/.test(r.lqq) && /🟢/.test(r.ese) && /12\s%\*/.test(r.ese), "pastilles : LQQ 🔴 34 % (cours de la ligne), ESE 🟢 12 %* (moins d'un an)" + tag);
+    ok(/🔴/.test(r.lqq) && /(vol\. )?34\s%/.test(r.lqq) && /🟢/.test(r.ese) && /12\s%\*/.test(r.ese), "pastilles : LQQ 🔴 34 % (cours de la ligne), ESE 🟢 12 %* (moins d'un an)" + tag);
     const fv = r.cwv < .15 ? "🟢" : r.cwv <= .3 ? "🟠" : "🔴";
     ok(r.cw8 && r.cw8.includes(fv) && r.cw8.includes("≈" + Math.round(r.cwv * 100)) && r.xyz === null, "CW8 sans cours de la ligne : ≈ " + (r.cwv * 100).toFixed(1) + " % d'après le marché « MSCI Monde » ; ligne sans cours ni marché : pas de pastille" + tag);
     ok(r.tot && /🟢/.test(r.tot) && r.tot.replace(/\s/g, " ").endsWith("vol. " + Math.round(r.vp * 100) + " %"), "total du portefeuille : « " + r.tot + " »" + tag);

@@ -2324,7 +2324,7 @@ html.sans-qm .qm, html.sans-qm .qm-b { display: none !important; }
 @media (max-width: 374px) { .moi .tuiles.av-tu { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .moi .av-s { padding: 8px 12px; align-items: center; }
 .moi .av-n small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.moi .av-rdv > div { align-items: center; }
+.moi .av-rdv > div { align-items: baseline; }   /* 15/12/2026 : sur la ligne d'écriture (voir plus bas, « Voir » aligné) */
 .moi .av-rdv small { display: inline; } .moi .av-rdv small::before { content: " · "; }
 .moi .acc summary .t small { display: inline-block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
 
@@ -5559,7 +5559,9 @@ html.ordi :is(.ver-hud, .ver-barres, .hib-hud, .cq-hud, .fu-hud, .cho-hud, .cf-h
 .art-verif .art-dec button { all: unset; cursor: pointer; font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line, #ccc); color: var(--ink-2); white-space: nowrap; }
 .art-verif .art-dec button[aria-pressed="true"] { background: var(--ink); color: var(--bg, #fff); border-color: var(--ink); }
 .adm-onglets .adm-badge.adm-bug7 { background: color-mix(in srgb, var(--txt2, #8A93A6) 18%, transparent); color: var(--txt2, #8A93A6); }   /* 🐞 Théo, 12/12/2026 : signalements en gris discret, plus en rouge */
-.moi .av-rdv .mini-btn { margin: 0; align-self: center; }
+/* ✂️ (Théo, 12/12/2026 : « le bouton Voir est un peu plus bas que son texte ») · le bouton se cale sur la LIGNE D'ÉCRITURE de son texte (même taille de lettres,
+   même interligne ; rangée en « align-items: baseline » dans moi.js) : le mot « Voir » et le texte sur la même ligne quel que soit le navigateur (Firefox, Chrome, iPhone) */
+.moi .av-rdv .mini-btn { margin: 0; align-self: baseline; font-size: 13px; line-height: 1.35; padding-block: 5px; }
 @media (max-width: 374px) { .art-lien .art-mini { width: 78px; } }
 .vn-avent small { display: block; margin-top: 2px; font: 600 12px/1.3 var(--f-text); opacity: .8; }   /* 13/12/2026 : « 2 sur 5 ont voté » */
 
@@ -5581,3 +5583,25 @@ html.ordi :is(.ver-hud, .ver-barres, .hib-hud, .cq-hud, .fu-hud, .cho-hud, .cf-h
 /* ⏳ (Théo, 14/12/2026) concours photo : les noms de ceux qui manquent */
 .ph-manque { margin: -2px 0 8px; text-align: center; font: 500 13.5px/1.4 var(--f-text); color: inherit; opacity: .9; }
 .ph-manque b { font-weight: 700; }   /* 14/12 : couleur du texte autour (fenêtres claires ou sombres) */
+
+/* ✂️ MOI COMPACT (Théo, 12/12/2026 : « moins de texte partout dans Moi », « 2 lignes max par carte ») ======================================= */
+/* « À savoir » : les explications d'un bloc, repliées en une petite ligne (moi.js, savoir()) */
+.moi .m-sav { margin: 4px 0 0; font-size: 12px; color: var(--ink-3); }
+.moi .m-sav > summary { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 2px; cursor: pointer; list-style: none; font: 600 12px/1.2 var(--f-text); color: var(--ink-3); -webkit-tap-highlight-color: transparent; }
+.moi .m-sav > summary::-webkit-details-marker { display: none; }
+.moi .m-sav > summary::before { content: "ⓘ"; font-size: 13px; }
+.moi .m-sav > summary::after { content: "▾"; font-size: 10px; opacity: .8; }
+.moi .m-sav[open] > summary::after { content: "▴"; }
+.moi .m-sav > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.moi .m-sav-c { display: grid; gap: 4px; padding: 2px 2px 6px; line-height: 1.4; color: var(--ink-2); }
+.moi .m-sav-c p { margin: 0; padding: 0; background: none; font-size: 12px; line-height: 1.4; color: var(--ink-2); }
+.moi .m-envs .nv-sav { margin: 0; padding: 0 12px 2px 15px; background: var(--panel-2); }
+/* Aujourd'hui · une ligne = 2 lignes (code + nom ; montant + volatilité), le Portefeuille aussi */
+.moi .nv-ln .nv-vl { display: flex; align-items: baseline; gap: 6px; min-width: 0; white-space: nowrap; }
+.moi .nv-ln .nv-vl .nv-vo { overflow: hidden; text-overflow: ellipsis; }
+.moi .nv-tot .nv-n .nv-vo.nv-vo { grid-column: auto; }   /* (classe doublée : passe devant la règle de moi.js) */
+/* fiche d'une ligne : les 5 performances sur une rangée */
+.moi .m-ligne-det .mini.m-ld-perf { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px 6px; padding: 10px; margin-bottom: 6px; }
+.moi .m-ligne-det .m-ld-perf span { font-size: 11px; white-space: nowrap; }
+.moi .m-ligne-det .m-ld-perf b { font-size: 13px; white-space: nowrap; }
+.moi .m-ligne-det .m-ld-sav { margin-top: 2px; }

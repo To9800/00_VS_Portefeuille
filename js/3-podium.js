@@ -238,21 +238,22 @@ function championnat(y) {
     presents.forEach((nm, i) => { places[nm] = i + 1; cumul[nm] = tot[nm].pts; });
     mois.push({ k, iR, l, places, cumul, spec, piege: PG });
   });
+  const finSaison = { rival: {}, regul: [] }; // qui reçoit chaque +3 de fin de saison, même sans ligne en décembre
   // rival de la saison : +3 (V15, au lieu de +5) en fin de saison si tu finis devant ton rival (classement avant ce bonus)
   if (!ch && mois.length && mois[mois.length - 1].k === f && regleActive("rival", f)) {
     const avantR = Object.keys(tot).filter(nm => tot[nm].n).sort(ordre), der = mois[mois.length - 1];
     avantR.forEach(nm => { const r = rivalDe(y, nm); if (!r || r.cache || !r.r) return; const ir = avantR.indexOf(r.r);
-      if (ir >= 0 && avantR.indexOf(nm) < ir) { tot[nm].pts += 3; const x = der.l.find(z => z.nom === nm); if (x) { x.rival = r.r; x.p += 3; } der.cumul[nm] = tot[nm].pts; } });
+      if (ir >= 0 && avantR.indexOf(nm) < ir) { tot[nm].pts += 3; finSaison.rival[nm] = r.r; const x = der.l.find(z => z.nom === nm); if (x) { x.rival = r.r; x.p += 3; } der.cumul[nm] = tot[nm].pts; } });
   }
   // 🛡️ trophée de la régularité (V15) : +3 en fin de saison à qui a fini le moins souvent dernier (départage : le plus de mois positifs)
   if (!ch && mois.length && mois[mois.length - 1].k === f && regleActive("regularite", f)) {
     const der = mois[mois.length - 1], R = {};
     Object.keys(tot).filter(nm => tot[nm].n).forEach(nm => { R[nm] = { d: mois.filter(m => m.l.some(z => z.nom === nm && z.dernier)).length, pos: mois.filter(m => m.l.some(z => z.nom === nm && z.r > 0)).length }; });
     const noms = Object.keys(R), dMin = Math.min(...noms.map(nm => R[nm].d)), pMax = Math.max(...noms.filter(nm => R[nm].d === dMin).map(nm => R[nm].pos));
-    if (noms.length >= 2) noms.filter(nm => R[nm].d === dMin && R[nm].pos === pMax).forEach(nm => { tot[nm].pts += 3; const x = der.l.find(z => z.nom === nm); if (x) { x.regul = R[nm].d; x.p += 3; } der.cumul[nm] = tot[nm].pts; });
+    if (noms.length >= 2) noms.filter(nm => R[nm].d === dMin && R[nm].pos === pMax).forEach(nm => { tot[nm].pts += 3; finSaison.regul.push(nm); const x = der.l.find(z => z.nom === nm); if (x) { x.regul = R[nm].d; x.p += 3; } der.cumul[nm] = tot[nm].pts; });
   }
   const classement = Object.keys(tot).filter(nm => tot[nm].n).sort(ordre);
-  const val = { y, deb, f, jeu: J, chauffe: ch, mois, attente: attente && (!mois.length || attente.k > mois[mois.length - 1].k) ? attente : null, tot, classement, complete: mois.length > 0 && mois[mois.length - 1].k === f };
+  const val = { y, deb, f, jeu: J, chauffe: ch, mois, attente: attente && (!mois.length || attente.k > mois[mois.length - 1].k) ? attente : null, tot, classement, finSaison, complete: mois.length > 0 && mois[mois.length - 1].k === f };
   MEMO_SAISON.m[y] = val;
   return val;
 }
@@ -2080,12 +2081,12 @@ function pourquoiPoints(m, x, moi) {
   // la place (×2 et plancher compris) : toujours affichée, même à 0
   let tp = (x.rg === 1 ? "1er" : x.dernier ? "dernier" : x.rg + "e") + (exae ? " ex æquo" : "") + " du mois";
   if (x.piege === "nuit" && x.dernier) tp += " (🍬 Bonbon de consolation)";
-  if (x.mult > 1) tp += " (" + (m.spec ? m.spec.ico + " " + m.spec.nom : "points doublés") + " : " + x.base + " × 2" + (x.plancher ? ", 2 au moins" : "") + ")";
+  if (x.mult > 1) tp += " : " + x.base + " pt" + (x.base > 1 ? "s" : "") + " × 2 (" + (m.spec ? m.spec.ico + " " + m.spec.nom : "points doublés") + (x.plancher ? ", 2 au moins" : "") + ")";
   add("🏁", tp, x.base * x.mult + (x.plancher || 0));
   if (x.bonus) add("🎯", "bat le " + idx, x.bonus);
   if (x.vainq) add("🪱", "vainqueur, Chevaucheur des sables", x.vainq);
   cartesLigne(x).forEach(z => { const d = carteDef(z.id); if (!d) return;
-    add(d.ico, d.nom + (d.bonus ? " (carte bonus)" : "") + (z.cible ? " contre " + z.cible : "") + (z.invalide ? (z.piege ? " : interdite ce mois-ci" : z.deja ? " : déjà jouée" : " : pas encore piochée") : ""), z.invalide ? 0 : z.gain || 0); });
+    add(d.ico, d.nom + (d.bonus ? " (carte bonus)" : "") + (z.cible ? " contre " + z.cible : "") + (z.invalide ? (z.piege ? " (interdite ce mois-ci)" : z.deja ? " (déjà jouée)" : " (pas encore piochée)") : ""), z.invalide ? 0 : z.gain || 0); });
   if (x.equipe) add("🤝", "équipe : tout le monde bat le " + idx, x.equipe);
   if (x.serie) add("🔥", "série : " + x.serie + " mois d'affilée sans finir dernier", 1);
   if (x.prono && x.prono.pts) add("🔮", "pronostic" + (x.prono.pole ? " (dont 🅿️ pole +1)" : ""), x.prono.pts);
@@ -2100,13 +2101,14 @@ function htmlPourquoiCase(c, cle) {
   const o = caseDePoints(c, cle); if (!o) return "";
   const P = pourquoiPoints(o.m, o.x, quiEcurie()), tot = o.x.p;
   return '<ul class="jxs-det pts-pq" aria-label="' + esc("Le pourquoi des points de " + o.n + ", " + moisLong(o.k)) + '"><li class="jxs-som"><span><i class="pts-pq-c" style="background:' + couleur(o.n) + '"></i>' + esc(o.n) + " · " + esc(moisLong(o.k)) + "</span><span>" + tot + " pt" + (Math.abs(tot) > 1 ? "s" : "") + "</span></li>" +
-    '<li><span class="jxs-m">' + esc(moisCourt(o.k)) + '</span><span class="jxs-d">' + P.map(z => '<span class="pts-pq-i">' + z.ico + " " + esc(z.t) + " : <b>" + signePts(z.v) + "</b></span>").join(" · ") + '</span><b class="jxs-t">= ' + tot + "</b></li></ul>";
+    '<li><span class="jxs-m">' + esc(moisCourt(o.k)) + '</span><span class="jxs-d">' + P.map(z => '<span class="pts-pq-i">' + z.ico + " " + esc(z.t) + " : <b>" + signePts(z.v) + "</b></span>").join("") + '</span><b class="jxs-t">= ' + tot + "</b></li></ul>";
 }
 function basculerCasePoints(td) {
   const cle = td.dataset.ptsCase, t = td.closest("table"), y = t ? +t.dataset.ptsY : 0, box = document.getElementById("pts-pq"); if (!y || !box) return;
   PTS_CASE = PTS_CASE === cle ? "" : cle;
   t.querySelectorAll("td[data-pts-case]").forEach(z => { const on = z.dataset.ptsCase === PTS_CASE; z.classList.toggle("on", on); z.setAttribute("aria-expanded", String(on)); });
   box.innerHTML = PTS_CASE ? htmlPourquoiCase(championnat(y), PTS_CASE) : "";
+  if (PTS_CASE && box.scrollIntoView) box.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 document.addEventListener("click", ev => { const td = ev.target.closest && ev.target.closest("td[data-pts-case]"); if (td) basculerCasePoints(td); });
 document.addEventListener("keydown", ev => { if (ev.key !== "Enter" && ev.key !== " ") return; const td = ev.target.matches && ev.target.matches("td[data-pts-case]") ? ev.target : null; if (!td) return; ev.preventDefault(); basculerCasePoints(td); });
@@ -2120,9 +2122,9 @@ function htmlBonusSaison(c, y) {
   // 🛡️ la régularité : fois dernier, mois positifs ; en tête = le moins souvent dernier, puis le plus de mois positifs (encore égalité : chacun)
   const R = {}; noms.forEach(n => { R[n] = { d: c.mois.filter(m => m.l.some(z => z.nom === n && z.dernier)).length, pos: c.mois.filter(m => m.l.some(z => z.nom === n && z.r > 0)).length }; });
   const dMin = Math.min(...noms.map(n => R[n].d)), pMax = Math.max(...noms.filter(n => R[n].d === dMin).map(n => R[n].pos)), tete = noms.length >= 2 ? noms.filter(n => R[n].d === dMin && R[n].pos === pMax) : [];
-  const derM = c.mois[c.mois.length - 1], gagneR = n => { const x = derM.l.find(z => z.nom === n); return !!x && x.regul !== undefined; };
+  const derM = c.mois[c.mois.length - 1], gagneR = n => (c.finSaison ? c.finSaison.regul : []).includes(n);
   const lignes = noms.map(n => { const s = S[n] || 0, reste = 3 - (s % 3);
-    const cS = '<td><b>' + s + "</b> mois<small>" + (fin ? "saison finie" : s && s % 3 === 0 ? "+1 gagné ce mois-ci" : "+1 dans " + reste + " mois") + (G[n] ? " · déjà +" + G[n] : "") + "</small></td>";
+    const cS = '<td><b>' + s + "</b> mois<small>" + (fin ? "saison finie" : s && s % 3 === 0 ? "+1 gagné ce mois-ci" : "+1 si pas dernier " + (reste === 1 ? "le mois prochain" : "les " + reste + " prochains mois")) + (G[n] ? " · déjà +" + G[n] : "") + "</small></td>";
     const enTete = fin ? gagneR(n) : tete.includes(n);
     const cR = '<td><b>' + R[n].d + "</b>× dernier<small>" + R[n].pos + " mois positif" + (R[n].pos > 1 ? "s" : "") + (enTete ? (fin ? " · <em>+3 ✓</em>" : " · <em>en tête</em>") : "") + "</small></td>";
     return '<tr class="' + (n === moi ? "moi" : "") + '"><td><i class="pts-pq-c" style="background:' + couleur(n) + '"></i>' + esc(n) + "</td>" + (vS ? cS : "") + (vR ? cR : "") + "</tr>"; }).join("");
@@ -2132,8 +2134,8 @@ function htmlBonusSaison(c, y) {
   if (vRi && moi && c.tot[moi] && c.tot[moi].n) {
     const r = rivalDe(y, moi), rr = r && !r.cache && r.r;
     if (!rr) riv = "Tu n'as pas de rival secret cette saison.";
-    else { const im = noms.indexOf(moi), ir = noms.indexOf(rr), ec = c.tot[rr] ? c.tot[moi].pts - c.tot[rr].pts : null, xm = derM.l.find(z => z.nom === moi);
-      riv = "Ton rival secret : <b>" + esc(rr) + "</b> <small>(toi seul le vois)</small>. " + (fin ? (xm && xm.rival ? "Tu as fini devant lui : <em>+3 ✓</em>." : "Tu n'as pas fini devant lui : pas de +3.")
+    else { const im = noms.indexOf(moi), ir = noms.indexOf(rr), ec = c.tot[rr] ? c.tot[moi].pts - c.tot[rr].pts : null, gagneRiv = !!(c.finSaison && c.finSaison.rival[moi]);
+      riv = "Ton rival secret : <b>" + esc(rr) + "</b> <small>(toi seul le vois)</small>. " + (fin ? (gagneRiv ? "Tu as fini devant lui : <em>+3 ✓</em>." : "Tu n'as pas fini devant lui : pas de +3.")
         : ir < 0 ? "Il n'est pas encore classé. +3 en fin de saison si tu finis devant lui."
         : (im < ir ? "Aujourd'hui tu es devant lui" : "Aujourd'hui tu es derrière lui") + (ec ? " (" + signePts(ec) + " pt" + (Math.abs(ec) > 1 ? "s" : "") + ")" : " (à égalité de points, au départage)") + " : +3 en fin de saison si tu finis devant lui."); }
   }

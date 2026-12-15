@@ -126,6 +126,14 @@ const toutesLesCases = p => p.evaluate(async () => {
       return { txt: b ? b.textContent : "", gagnants, coches, riv: (b && b.querySelector(".pts-bs-riv") || {}).textContent || "" }; });
     ok(/attribués/.test(bs.txt) && JSON.stringify(bs.gagnants) === JSON.stringify(bs.coches), "A · fin de saison : « +3 ✓ » régularité exactement pour " + bs.gagnants.join(", ") + " (affiché : " + (bs.coches || []).join(", ") + ")");
     ok(/Ton rival secret : Clément/.test(bs.riv) && /(Tu as fini devant lui : \+3 ✓|pas de \+3)/.test(bs.riv), "A · mon rival en fin de saison : « " + bs.riv + " »");
+    // joueur SANS relevé en décembre : ses +3 de fin de saison restent cochés (lus dans finSaison, pas dans sa case de décembre)
+    const abs = await p.evaluate(() => { const c = championnat(2027), der = c.mois[c.mois.length - 1], moi = quiEcurie();
+      const g = c.finSaison.regul.slice().sort(), sansDec = Object.assign({}, c, { mois: c.mois.slice(0, -1).concat([Object.assign({}, der, { l: der.l.filter(x => !g.includes(x.nom) && x.nom !== moi) })]) });
+      const d = document.createElement("div"); d.innerHTML = htmlBonusSaison(sansDec, 2027);
+      const coches = [...d.querySelectorAll("tbody tr")].filter(tr => /\+3 ✓/.test(tr.textContent)).map(tr => tr.cells[0].textContent.trim()).sort();
+      const riv = (d.querySelector(".pts-bs-riv") || {}).textContent || "";
+      return { g, coches, rivOk: !!c.finSaison.rival[moi] === /Tu as fini devant lui : \+3 ✓/.test(riv), riv }; });
+    ok(abs.g.length && JSON.stringify(abs.g) === JSON.stringify(abs.coches) && abs.rivOk, "A · sans relevé en décembre : régularité « +3 ✓ » toujours pour " + abs.g.join(", ") + " (affiché : " + abs.coches.join(", ") + ") et rival juste (« " + abs.riv + " »)");
     await capt(p, "fin-saison-2027", "202712|Théo");
     errs.push(...err); await ctx.close(); }
   /* ---------- B/C. en cours d'année : joueur, admin en vue joueur, admin ---------- */

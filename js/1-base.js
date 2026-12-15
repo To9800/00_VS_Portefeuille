@@ -379,6 +379,9 @@ function apercuAutorise() { try { return typeof D !== "undefined" && !!D && !!D.
 /** Le joueur que l'admin incarne quand le mode admin est coupé */
 function joueurAdmin() { const l = (typeof D !== "undefined" && D && D.personnes) || []; return (l.find(p => /^th[ée]o$/i.test(p.nom)) || l[0] || {}).nom; }   // la clé admin est Théo, point
 /** Qui je suis vraiment : mon joueur, jamais celui que je regarde (l'admin reste son propre joueur, Théo) */
+/** 👑 le VRAI premier millionnaire (15/12/2026, relecture) : un premier million marqué « repetition » (essai de l'admin) n'existe pas pour l'appli :
+ *  ni 👑, ni objet Légende, ni ère, ni jour d'or, ni liste. Toujours lire D.premierMillion par cette fonction. La répétition de l'admin (Réglages) passe son propre objet. */
+function premierMillionVrai() { const pm = typeof D !== "undefined" && D && D.premierMillion; return pm && pm.nom && !pm.repetition ? pm : null; }
 function moiVrai() { return estAdmin() ? (joueurAdmin() || "Théo") : SESSION && SESSION.nom; }
 function vueJoueur() { return adminActif() && !!stock.get("versus.vueJoueur"); }
 /** v21.65 · le bloc 🛠️ Admin des Réglages n'existe (dans la page) que si le SERVEUR a dit « admin » pour cette session (mode allumé ou non) */
@@ -903,7 +906,7 @@ function rendreClassement() {
     '<div id="boite-verdict"' + (animer ? "" : ' class="calme"') + ">" + (rideauV ? htmlRideauVerdict(rideauV) : carteVerdict(verdict)) + "</div>" +
     (bref && !rideauV ? '<div class="bref">' + bref + "</div>" : "") +   // v21.44 : le résumé du mois attend aussi la course
     (anomalies.length ? '<div style="display:grid;gap:6px">' + anomalies.map(t => '<div class="alerte warn">' + t + "</div>").join("") + "</div>" : "") +
-    '<div><h2 class="sec">Classement <span class="h-boutons"><button class="million-b' + (D.premierMillion ? " pris" : "") + '" type="button" id="info-million" aria-label="Premier millionnaire">👑</button><button class="vers-fiches" type="button" id="vers-fiches" aria-label="Ma vitrine (puis celles des autres pilotes)">🏆 Vitrines</button></span></h2>' + (typeof aideVitrines === "function" ? aideVitrines() : "") + "</div>" +   // Théo, 26/11 : le raccourci vers les vitrines (ma fiche d'abord, les pastilles des noms pour passer aux autres)
+    '<div><h2 class="sec">Classement <span class="h-boutons"><button class="million-b' + (premierMillionVrai() ? " pris" : "") + '" type="button" id="info-million" aria-label="Premier millionnaire">👑</button><button class="vers-fiches" type="button" id="vers-fiches" aria-label="Ma vitrine (puis celles des autres pilotes)">🏆 Vitrines</button></span></h2>' + (typeof aideVitrines === "function" ? aideVitrines() : "") + "</div>" +   // Théo, 26/11 : le raccourci vers les vitrines (ma fiche d'abord, les pastilles des noms pour passer aux autres)
     (typeof plaqueMillion === "function" ? plaqueMillion() : "") + filtres(true) +
     noteRideau() + '<div class="periode" title="Performance (TWR), versements neutralisés' + (deb && st.some(s => s.n < nMois) ? " ; chaque courbe démarre au premier relevé de la personne" : "") + '">' + esc(textePeriode(deb, fin, nMois)) + " · TWR, versements neutralisés</div>" +
     '<div class="tour' + (animer ? " entree" : "") + '"><div class="tour-h"><span>Pos.</span><span>Portefeuille</span><span>TWR<span class="h-long"> · écart</span></span></div>' + tour + "</div>" +
@@ -934,7 +937,7 @@ function rendreClassement() {
   v.querySelectorAll("[data-rideau-quitter]").forEach(b => b.addEventListener("click", () => { if (typeof quitterApercuRideau === "function") quitterApercuRideau(); }));
   // « Nouvelle manche » (data-nv-manche) : même chemin que « ▶ Regarder la course », allerVoirCourse (js/4-grandprix.js) : 🏁 Bourse › Course, la piste à l'écran
   v.querySelectorAll(".regles-mois[data-aller-stand]").forEach(b => { const go = () => { ETAT.podium = "stand"; garder(); allerA("trophees"); }; b.addEventListener("click", go); b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }); });
-  { const ib = $("#info-million"); if (ib) { if (!D.premierMillion) ib.hidden = true;   /* v17.30 (Théo) : le 👑 n'apparaît qu'une fois le badge gagné (le rappel est dans Moi) */ ib.addEventListener("click", () => toast(texteMillion())); } }   // v17.5 : pas de 👑 pendant la chauffe
+  { const ib = $("#info-million"); if (ib) { if (!premierMillionVrai()) ib.hidden = true;   /* v17.30 (Théo) : le 👑 n'apparaît qu'une fois le badge gagné (le rappel est dans Moi) */ ib.addEventListener("click", () => toast(texteMillion())); } }   // v17.5 : pas de 👑 pendant la chauffe
   $("#vers-fiches").addEventListener("click", () => ouvrirFicheDe(typeof moiPilote === "function" && moiPilote() || ETAT.moi));   // Théo, 26/11 : 🏆 Vitrines = ma fiche, comme toucher mon nom
   v.querySelectorAll("[data-bilan]").forEach(b => b.addEventListener("click", () => ouvrirBilan(+b.dataset.bilan)));
   v.querySelectorAll("[data-aller-recap]").forEach(b => b.addEventListener("click", () => { ETAT.bilans = "mensuel"; garder(); allerA("mois"); ouvrirRecap(+b.dataset.allerRecap); }));

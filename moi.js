@@ -5500,11 +5500,12 @@ function htmlMillion() {
   "</section>";
 }
 function badgeMillion() {
-  const pm = typeof D !== "undefined" && D && D.premierMillion;
+  const pm = premierMillionVrai();
   if (!pm) return "👑 Le badge <b>Premier millionnaire</b> est encore à prendre : unique, gardé pour toujours, et seul le fait est partagé, jamais ton montant.";
   return pm.nom === moiVrai() ? "👑 Tu es le <b>premier millionnaire</b> du groupe. Personne d'autre ne l'aura." : "👑 <b>" + esc(pm.nom) + "</b> a pris le badge Premier millionnaire. Il reste le million pour toi.";
 }
 /* le premier à 1 000 000 € de patrimoine financier revendique le badge (le montant ne quitte pas l'appareil) */
+let MILLION_ESSAYE = "";   // 💰 15/12/2026 : annonce déjà tentée pendant cette session (réponse non confirmée : on réessaiera à la prochaine ouverture)
 async function revendiquerMillion() {
   try {
     if (!M || SRC !== "api" || !((M.synthese || {}).financier >= 1e6) || typeof D === "undefined" || !D || SOURCE !== "api" || simulationM()) return;
@@ -5512,11 +5513,14 @@ async function revendiquerMillion() {
     const qui = M.simple ? M.personne : moiVrai();
     // 💰 15/12/2026 : les 2e à 5e millionnaires s'annoncent aussi (avant : rien dès qu'il y avait un premier). On s'arrête seulement si on est déjà
     // dans la liste (premier million, hors répétition admin, ou D.millionnaires) ou si la liste est pleine (5).
-    const pm = D.premierMillion, liste = (pm && pm.nom && !pm.repetition ? [pm.nom] : []).concat(Array.isArray(D.millionnaires) ? D.millionnaires.map(x => x && x.nom).filter(Boolean) : []);
+    const pm = premierMillionVrai(), liste = (pm && pm.nom && !pm.repetition ? [pm.nom] : []).concat(Array.isArray(D.millionnaires) ? D.millionnaires.map(x => x && x.nom).filter(Boolean) : []);
     if (!qui || liste.includes(qui) || new Set(liste).size >= 5) return;
-    if (stock.get("versus.moi.million") === qui) return;
+    if (stock.get("versus.moi.million") === qui || MILLION_ESSAYE === qui) return;
+    MILLION_ESSAYE = qui;
     const rep2 = await envoyerApi(apiUrl(), { cle: stock.get(CLES.cle), action: "million", personne: qui });
-    if (rep2.ok) { stock.set("versus.moi.million", qui); if (typeof window.charger === "function") window.charger(true); }   // v16.93 : plus de message, la cérémonie EST l'annonce (rechargement direct vers la scène)
+    // mémorisé sur l'appareil SEULEMENT si le serveur confirme (premier millionnaire, hors répétition, ou dans la liste des millionnaires)
+    const pmR = rep2 && rep2.premierMillion, confirme = !!(rep2 && rep2.ok && ((pmR && pmR.nom === qui && !pmR.repetition) || (Array.isArray(rep2.millionnaires) && rep2.millionnaires.some(x => x && x.nom === qui))));
+    if (confirme) { stock.set("versus.moi.million", qui); if (typeof window.charger === "function") window.charger(true); }   // v16.93 : plus de message, la cérémonie EST l'annonce (rechargement direct vers la scène)
   } catch (e) { /* réessai à la prochaine ouverture */ }
 }
 function brancherMillion(el) {

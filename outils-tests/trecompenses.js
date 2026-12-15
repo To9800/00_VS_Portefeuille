@@ -30,7 +30,7 @@ async function page(b, o) {
   p.on("pageerror", e => err.push(e.message)); await p.clock.setFixedTime(new Date(o.quand || "2027-03-10T15:00:00"));
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}");
     if (c.action === "tresors") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, tresors: [], trouves: [], total: 0 }) });
-    if (c.action === "million") { (o.millions || []).push(c.personne); return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true }) }); }   // 💰 l'annonce d'un millionnaire (comptée, jamais un montant)
+    if (c.action === "million") { (o.millions || []).push(c.personne); return r.fulfill({ contentType: "application/json", body: JSON.stringify(o.repMillion ? o.repMillion(c.personne) : { ok: true, message: "" }) }); }   // réponse du faux serveur, comme le vrai : { message, premierMillion, millionnaires }   // 💰 l'annonce d'un millionnaire (comptée, jamais un montant)
     if (c.action === "tickets" || c.action === "avent" || c.action === "jeux") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true }) });
     r.fulfill({ contentType: "application/json", body: JSON.stringify(donnees(o)) }); });
   await p.addInitScript(a => { ["2026", "2027", "2028"].forEach(y => localStorage.setItem("versus.gpVu." + y, "209912")); localStorage.setItem("versus.cle", "x");
@@ -229,20 +229,32 @@ const SANS_MONTANT = t => !/\d[\d\s.,]*\s?€|€\s?\d|\b1\s?000\s?000\b|\b\d{1,
       await ctx.close(); }
     /* ---------- 💰 5. un 2e à 5e millionnaire s'annonce aussi (revendiquerMillion, moi.js) ---------- */
     if (!sombre) {
-      const cas = async (nom, o, attendu, msg) => { const millions = [];
+      // le faux serveur répond comme le vrai (versus/API.js : vsRevendiquerMillion_) : le premier reste, le nouveau entre dans la liste s'il y a de la place
+      const serveur = (pm, liste, place) => qui => ({ ok: true, message: pm && pm.nom && !pm.repetition ? "Badge déjà pris par " + pm.nom + "." : "",
+        premierMillion: pm && pm.nom && !pm.repetition ? pm : { nom: qui, date: "2027-10-15" }, millionnaires: place ? liste.concat([{ nom: qui, rang: liste.length + 2 }]) : liste });
+      const cas = async (nom, o, attendu, garde, msg) => { const millions = [];
         const { ctx, p, err } = await page(b, Object.assign({ pm: PM, vu: VU, quand: "2027-10-15T10:00:00", millions, session: { role: "perso", nom } }, o));
         await p.evaluate(() => new Promise(r => chargerModuleMoi(r, r)));
-        await p.evaluate(async () => { window.charger = () => {}; stock.del("versus.moi.million"); const m = { synthese: { financier: 1234567 } }; await Moi._million(m); await Moi._million(m); });   // faux fichier : patrimoine financier ≥ 1 M (jamais envoyé)
+        const memo = await p.evaluate(async () => { window.charger = () => {}; stock.del("versus.moi.million"); const m = { synthese: { financier: 1234567 } }; await Moi._million(m); await Moi._million(m); return stock.get("versus.moi.million") || ""; });   // faux fichier : patrimoine financier ≥ 1 M (jamais envoyé)
         await p.waitForTimeout(300);
-        ok(JSON.stringify(millions) === JSON.stringify(attendu) && !err.length, msg, { millions, err }); await ctx.close(); };
-      await cas("Théo", {}, ["Théo"], "💰 un premier existe (Kévin), Théo passe le million : l'annonce « million » part une fois (même ouverte deux fois)");
-      await cas("Kévin", {}, [], "💰 le premier millionnaire lui-même : rien n'est renvoyé");
-      await cas("Clément", { millionnaires: [{ nom: "Kévin", rang: 1 }, { nom: "Clément", rang: 2 }] }, [], "💰 déjà dans la liste du serveur (2e) : rien n'est renvoyé");
-      await cas("Théo", { millionnaires: ["Kévin", "Clément", "Devlin", "Nicolas", "Zoé"].map((nom, i) => ({ nom, rang: i + 1 })) }, [], "💰 liste pleine (5 millionnaires) : rien n'est envoyé");
-      await cas("Théo", { pm: { nom: "Kévin", date: "2027-10-14", repetition: true } }, ["Théo"], "💰 un premier million marqué « répétition » (admin) ne compte pas : Théo s'annonce comme s'il n'y en avait pas");
+        ok(JSON.stringify(millions) === JSON.stringify(attendu) && memo === garde && !err.length, msg, { millions, memo, err }); await ctx.close(); };
+      await cas("Théo", { repMillion: serveur(PM, [], true) }, ["Théo"], "Théo", "💰 un premier existe (Kévin), Théo passe le million : l'annonce « million » part une fois, et n'est mémorisée qu'une fois confirmée (Théo dans la liste)");
+      await cas("Théo", { repMillion: serveur(PM, [], false) }, ["Théo"], "", "💰 réponse sans Théo dans la liste (« Badge déjà pris par Kévin. ») : rien n'est mémorisé sur l'appareil (nouvel essai à la prochaine ouverture), un seul envoi dans la session");
+      await cas("Kévin", {}, [], "", "💰 le premier millionnaire lui-même : rien n'est renvoyé");
+      await cas("Clément", { millionnaires: [{ nom: "Kévin", rang: 1 }, { nom: "Clément", rang: 2 }] }, [], "", "💰 déjà dans la liste du serveur (2e) : rien n'est renvoyé");
+      await cas("Théo", { millionnaires: ["Kévin", "Clément", "Devlin", "Nicolas", "Zoé"].map((nom, i) => ({ nom, rang: i + 1 })) }, [], "", "💰 liste pleine (5 millionnaires) : rien n'est envoyé");
+      await cas("Théo", { pm: { nom: "Kévin", date: "2027-10-14", repetition: true }, repMillion: serveur(null, [], false) }, ["Théo"], "Théo", "💰 un premier million marqué « répétition » (admin) ne compte pas : Théo s'annonce et devient le vrai premier");
       const rr = await (async () => { const { ctx, p } = await page(b, { pm: { nom: "Kévin", date: "2027-10-15", repetition: true }, vu: VU, quand: "2027-10-15T12:00:00" });
-        const x = await p.evaluate(() => ({ l: millionnaires(), r: rangMillion("Kévin"), or: document.documentElement.classList.contains("jour-or"), ere: ereDue(D.premierMillion) })); await ctx.close(); return x; })();
-      ok(!rr.l.length && !rr.r && !rr.or && !rr.ere, "💰 « répétition » : l'appli l'ignore aussi (aucune liste, aucun rang, ni jour d'or ni cérémonie)", rr);
+        await p.waitForTimeout(1500); await nettoyer(p);
+        const x = await p.evaluate(async () => { montrerVue("classement"); await new Promise(r => setTimeout(r, 400)); const ib = document.querySelector("#info-million");
+          const k = debloques("Kévin"), leg = GAINS_MILLION.some(g => k.has(g.join("."))); montrerVue("trophees"); await new Promise(r => setTimeout(r, 600));
+          return { l: millionnaires(), r: rangMillion("Kévin"), or: document.documentElement.classList.contains("jour-or"), ere: ereAttendue(), ereDor: !!ereDorActive(), couronne: !!(ib && !ib.hidden), pris: !!(ib && ib.classList.contains("pris")), leg,
+            voile: !!document.querySelector(".ere-voile"), grand: estMillionGrandiose("Kévin"), vrai: premierMillionVrai() }; }); await ctx.close(); return x; })();
+      ok(!rr.l.length && !rr.r && !rr.or && !rr.ere && !rr.ereDor && !rr.couronne && !rr.pris && !rr.leg && !rr.voile && !rr.grand && rr.vrai === null, "💰 « répétition » : un simple joueur ne voit rien (aucun 👑, aucun objet Légende, ni ère, ni cérémonie, ni fête, aucune liste)", rr);
+      // aura « Masquée pour tout le monde » : pas de fête non plus
+      const ao = await (async () => { const { ctx, p } = await page(b, { pm: PM, vu: VU, quand: "2027-03-10T15:00:00", ecurie: { "Kévin": { equip: { aura: "off" } } } });
+        await p.waitForTimeout(1500); const x = await p.evaluate(() => ({ actif: jourOrActif(), or: document.documentElement.classList.contains("jour-or"), b: !!document.querySelector(".jour-or-b") })); await ctx.close(); return x; })();
+      ok(ao.actif === null && !ao.or && !ao.b, "👑 aura du gagnant « Masquée pour tout le monde » : pas de fête (rien de doré, pas de bannière)", ao);
     }
   }
   await b.close(); console.log(ko.length ? "\n✗ " + ko.length + " NON" : "\n✓ tout est OUI"); process.exit(ko.length ? 1 : 0);

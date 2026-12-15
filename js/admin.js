@@ -148,7 +148,7 @@ function htmlOutilsTuiles() {
   let h = admTuile('data-batres="1"', "🗝️", "Trésor en bac à sable", "sur la page Course, en 📺 Visite, avec un exemple inventé (rien n'est envoyé)") +
     admTuile('data-baenq="1"', "🔎", "Exemple d'enquête", "2 questions inventées (jamais celles du vrai jeu) ; rien n'est compté ni envoyé") +
     admTuile('data-baunique="1"', "👑", "Cérémonie « Unique » du millionnaire", "le coffre royal ; aperçu pour toi seul, rien n'est enregistré ni envoyé") +   // v21.86
-    admTuile('data-bajouror="1"', "🌟", "Jour d'or du premier million", "toute l'appli en or pendant 24 h ; aperçu pour toi seul (retoucher pour arrêter), rien n'est envoyé");   // 15-16/12/2026 · js/8-eredor-demarrage.js
+    admTuile('data-bajouror="1"', "🤫", "Surprise du premier million (aperçu)", "pour toi seul (retoucher pour arrêter), rien n'est envoyé");   // 15-16/12/2026 · js/8-eredor-demarrage.js
   if (apercuVisible("avent")) h += admTuile('data-baavent="1"', "🎄", "Avent : toutes les cases", "jeux compris ; rien n'est gardé ni envoyé", '<em class="fin">→ ' + sortieApercu("avent") + "</em>");
   if (estAdmin() && typeof etapesJeu === "function") {
     const l = etapesJeu().filter(e => !regleVisible(e.id));
@@ -353,7 +353,7 @@ function brancherBlocAdmin(blk) {
     else if (ds.bafailles) admLancer("failles", () => chargerFailles(() => apercuFailles()));   // 🌀 js/29-failles.js (chargé à la demande)
     else if (ds.batres) admLancer("", ouvrirApercuTresor);
     else if (ds.bajouror) admLancer("", () => { if (typeof jourOrApercu === "function") jourOrApercu(); });   // 🌟 js/8-eredor-demarrage.js
-    else if (ds.baunique) admLancer("", () => ceremonieUnique({ nom: (D.premierMillion && D.premierMillion.nom) || moiVrai() || "Toi", apercu: true }));   // v21.86 · 👑 js/8-eredor-demarrage.js
+    else if (ds.baunique) admLancer("", () => ceremonieUnique({ nom: (premierMillionVrai() || {}).nom || moiVrai() || "Toi", apercu: true }));   // v21.86 · 👑 js/8-eredor-demarrage.js
     else if (ds.etape) $("#reglages").hidden = true;   // la fenêtre de la règle s'ouvre ensuite (js/5-plateau.js, écouteur de la page)
   });
 }

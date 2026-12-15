@@ -4646,7 +4646,7 @@ html.ordi #v-mois h2.sec.ordi-trie { cursor: pointer; }
 /* 🔋 mode repos (js/repos.js, 02/12/2026) : un moment sans toucher, les animations décoratives des écrans s'arrêtent (la batterie) ; le moindre geste les relance.
    v21.64 : aussi la neige du calendrier de l'Avent fermé (une case ouverte = un jeu : jamais de repos) */
 body.repos main *, body.repos main *::before, body.repos main *::after,
-body.repos .av-ov *, body.repos .av-ov *::before, body.repos .av-ov *::after { animation-play-state: paused !important; }
+body.repos .av-ov *, body.repos .av-ov *::before, body.repos .av-ov *::after, body.repos .jour-or-b::after { animation-play-state: paused !important; }
 /* v21.64 · 🔋 le décor de la course endormi (js/repos.js, règle « Économie ») : piste 2D, têtes et effets figés mais complets ; pas les sous-titres ni les boutons */
 .gp-rendu.p2-dort *, .gp-rendu.p2-dort *::before, .gp-rendu.p2-dort *::after,
 .gp-piste.p2-dort :is(.gp-tags3, .gp-fx) *, .gp-piste.p2-dort :is(.gp-tags3, .gp-fx) *::before, .gp-piste.p2-dort :is(.gp-tags3, .gp-fx) *::after { animation-play-state: paused !important; }

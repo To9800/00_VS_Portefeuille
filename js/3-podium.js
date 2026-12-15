@@ -448,7 +448,7 @@ function rangGainMillion(slot, id) { const r = Object.keys(GAINS_MILLION_RANG).f
 /** les millionnaires du groupe dans l'ordre (le 1er = D.premierMillion, puis la liste du serveur D.millionnaires : [{ nom, date, rang }]) ; jamais un montant */
 function millionnaires() {
   try {
-    const pm = D && D.premierMillion, connus = ((D && D.personnes) || []).map(p => p.nom), out = pm && pm.nom && !pm.repetition ? [pm.nom] : [];
+    const pm = premierMillionVrai(), connus = ((D && D.personnes) || []).map(p => p.nom), out = pm && pm.nom && !pm.repetition ? [pm.nom] : [];
     const l = D && Array.isArray(D.millionnaires) ? D.millionnaires.filter(x => x && typeof x.nom === "string" && connus.includes(x.nom)) : [];
     l.map((x, i) => ({ x, i, r: Number(x.rang) > 0 ? Number(x.rang) : 99 + i })).sort((a, b) => a.r - b.r || a.i - b.i).forEach(({ x }) => { if (!out.includes(x.nom)) out.push(x.nom); });
     return out;
@@ -559,7 +559,7 @@ function debloques(nom) {
   if (aventDore(nom)) o.add(GAIN_DORE.join("."));   // 🏅 Hiver 2026 doré : 24 cases sur 24, le jour même (liste du serveur)
   if (recrueChauffe(nom)) o.add(GAIN_RECRUE.join("."));
   if (nom) { const G = titresGardes(); Object.keys(G).forEach(t => { if (detientTitre(G[t], nom)) o.add(GAINS_TITRES[t].join(".")); }); }   // ⚔️ titres 2027 gardés pour toujours (dès le 1/1/2028)   // 🔰 Recrue 2026 : a joué le tour de chauffe (dès le 1/1/2027)
-  if (D.premierMillion && D.premierMillion.nom === nom) GAINS_MILLION.forEach(g => o.add(g.join(".")));
+  if (premierMillionVrai() && premierMillionVrai().nom === nom) GAINS_MILLION.forEach(g => o.add(g.join(".")));
   { const r = nom ? rangMillion(nom) : 0; if (GAINS_MILLION_RANG[r]) o.add(GAINS_MILLION_RANG[r].join(".")); }   // 💰 souvenir des 2e à 5e millionnaires (ordre du serveur : D.millionnaires)
   succesDe(nom).forEach(x => o.add(x.gain.join(".")));                      // 🏅 l'objet commun : pour chacun qui réussit
   exclusifsDe(nom).forEach(x => gainsSecret(x).forEach(g => o.add(g.join("."))));   // 🥇 + l'exclusif : pour le premier
@@ -1453,7 +1453,7 @@ function texteOrigineItem(qui, slot, id) {
   if (org.champion) { const d = detenteur(CHAMPION_EX.id); return { t: "💎 Légende · 🌿 Premier champion", p: d ? (d.noms.includes(qui) ? "À toi : tu as remporté la première saison." : "Réservé à " + d.nom + ", premier champion.") : "Réservé au vainqueur de la première saison complète." }; }
   if (org.millionRang) { const r = org.millionRang, l = millionnaires(), qu = l[r - 1];
     return { t: "💰 Souvenir · " + r + "e millionnaire", p: qu === qui ? "À toi pour toujours : tu es le " + r + "e du groupe à passer le million de patrimoine financier." : qu ? "Réservé à " + qu + ", " + r + "e du groupe à passer le million." : "Pour le " + r + "e du groupe qui passera le million de patrimoine financier." }; }
-  if (org.million) return { t: "💎 Légende · 👑 Premier millionnaire", p: D.premierMillion ? (D.premierMillion.nom === qui ? "À toi : premier millionnaire du groupe." : "Réservé à " + D.premierMillion.nom + ", premier millionnaire du groupe.") : "Réservé au premier du groupe qui atteindra 1 000 000 €. Récompense secrète : on ne découvre à quoi elle ressemble qu'en la gagnant." };
+  if (org.million) return { t: "💎 Légende · 👑 Premier millionnaire", p: premierMillionVrai() ? (premierMillionVrai().nom === qui ? "À toi : premier millionnaire du groupe." : "Réservé à " + premierMillionVrai().nom + ", premier millionnaire du groupe.") : "Réservé au premier du groupe qui atteindra 1 000 000 €. Récompense secrète : on ne découvre à quoi elle ressemble qu'en la gagnant." };
   if (org.reserve) return { t: "🔒 Saison 2028", p: "Cet objet se gagnera à partir de la saison 2." };
   return { t: ITEMS[slot][id], p: ouvert ? "Déjà à toi." : "Pas encore débloqué." };
 }
@@ -3238,7 +3238,7 @@ function etatGant(y) {
  *  Rien pendant le tour de chauffe (décembre 2026) : etatGant le renvoie vide. Seul le Gant est à vie ; les succès restent par saison. */
 function etatGantVie() {
   if (!D) return {};
-  const ys = anneesSaison(), cle = "vie" + ys.join(",") + (apercuSaison() ? "a" : "") + (etatGant.length + String(etatGant).length);
+  const ys = anneesSaison(), cle = "vie" + ys.join(",") + (apercuSaison() ? "a" : "");   // le contrôle .f === etatGant suffit (tests qui remplacent etatGant)
   if (MEMO_GANT.d !== D) MEMO_GANT = { d: D, m: {} };
   if (MEMO_GANT.m[cle] && MEMO_GANT.m[cle].f === etatGant) return MEMO_GANT.m[cle].v;
   const out = {};
@@ -3813,7 +3813,7 @@ function htmlGainLegende(gains, pris, moi) {
 }
 function htmlLegendes(apercu, noms, moi, part) {   // part : "jeux" = les Légendes des jeux (🎖️ Butin) ; sinon, avec la vitrine, celles de la Bourse
   const jeux = part === "jeux", sepa = jeux || vitOn(), nouv = legNouvVisible();
-  const pm = apercu ? null : D.premierMillion, ch = apercu ? null : detenteur(CHAMPION_EX.id), tk = apercu ? [] : gagnantsTicket().slice(0, 1);
+  const pm = apercu ? null : premierMillionVrai(), ch = apercu ? null : detenteur(CHAMPION_EX.id), tk = apercu ? [] : gagnantsTicket().slice(0, 1);
   const champions = apercu ? [] : anneesSaison().map(y => { const c = championnat(y); return c.complete && c.classement[0] ? { y, nom: c.classement[0] } : null; }).filter(Boolean);
   const carte = (id, ico, nom, cond, gains, qui, quand, extra, apercuGain, etat) => { const noms = qui ? String(qui).split(" et ") : [];
     return '<div class="lg lg-' + id + (qui ? " prise" : "") + (moi && noms.includes(moi) ? " a-moi" : "") + '" data-lg="' + id + '"' + (id === "ticket" ? ' id="vit-tickets"' : "") + ">" +
@@ -3873,7 +3873,7 @@ function htmlVitrines() {
   const OL = vitOnglets(), o = OL.some(z => z[0] === VIT_ONGLET) || VIT_ONGLET === "titres" ? VIT_ONGLET : OL[0][0];
   const corps = o === "succes" ? htmlSucces(apercu, noms, moi) : o === "gant" ? htmlGant(apercu, noms, moi, y) : o === "legendes" ? htmlLegendes(apercu, noms, moi) : o === "titres" ? htmlTitres(apercu, y) : htmlMondes(apercu, noms, moi);
   return (apercu ? '<div class="chauffe-b">🔥 <span>Aperçu : les trophées démarrent le 1<sup>er</sup> janvier 2027. Voici ce qui t\'attend.</span></div>' : "") +
-    (D.premierMillion ? bandeauMillion() : "") +   /* v17.31 (Théo) : le bandeau « Premier millionnaire » n'apparaît qu'une fois le badge gagné, puis pour toujours */
+    (premierMillionVrai() ? bandeauMillion() : "") +   /* v17.31 (Théo) : le bandeau « Premier millionnaire » n'apparaît qu'une fois le badge gagné, puis pour toujours */
     '<nav class="vit-tabs" role="tablist" aria-label="Trophées">' + OL.map(([id, ico, lib]) => '<button type="button" role="tab" data-vit="' + id + '" aria-selected="' + (o === id) + '"><span aria-hidden="true">' + ico + "</span>" + lib + "</button>").join("") + "</nav>" +
     (vitTitresOnglet() ? "" : '<div class="vit-apart"><small>À part :</small><button type="button" data-vit="titres" aria-pressed="' + (o === "titres") + '">⚔️ Titres</button><button type="button" data-vit-coupe>🏆 Coupe brisée</button></div>') + corps;   // v22.13 : en admin, la Coupe brisée (un jeu) est dans 🎮 Jeux › 🎖️ Butin
 }
@@ -3912,7 +3912,7 @@ function lignePiloteSucces(x, r, de, moi) {
 function ouvrirSecret(id) { return ouvrirSucces(id); }
 function ouvrirCarteColl(id) { ouvrirSucces(id); }
 function ouvrirCarteMillion() {
-  const pm = D.premierMillion, cc = CARTES_COLL.million, mo = mondeDeNiv(4), o = pm ? [pm.nom] : [];
+  const pm = premierMillionVrai(), cc = CARTES_COLL.million, mo = mondeDeNiv(4), o = pm ? [pm.nom] : [];
   const ov = document.createElement("div"); ov.className = "revel cc-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
   ov.innerHTML = '<div class="rv-c cc-c" style="--mc:' + mo.c + '"><span class="tuto-k">👑 Premier millionnaire</span><div class="cc-flip"><div class="cc-in"><div class="cc-dos"><span>' + mo.ico + '</span></div><div class="cc-face">' + htmlCarteColl("million", "g", o) + "</div></div></div>" +
     '<p class="cc-a">« ' + esc(cc.a) + " »</p>" + (o.length ? '<p class="pl-pris" style="--c:' + couleur(o[0]) + '">🏁 À <b>' + esc(o[0]) + "</b>, pour toujours.</p>" : "") +
@@ -3977,7 +3977,7 @@ function eclatsDe(nom) {
 function vitrineFiche(nom) {
   if (typeof saisonJouee !== "function" || !saisonJouee()) return "";
   if (typeof moisSousRideau === "function" && moisSousRideau()) return htmlRideauVitrine();   // v21.44 : rien du mois pas encore couru avant la course   // v17.5 : pas de vitrine pendant le tour de chauffe (date, pas onglet)
-  const pm = D.premierMillion, ors = exclusifsDe(nom), suiv = succesSuivantDe(nom), moi = moiPilote(), soi = nom === moi, Nom = esc(nom);
+  const pm = premierMillionVrai(), ors = exclusifsDe(nom), suiv = succesSuivantDe(nom), moi = moiPilote(), soi = nom === moi, Nom = esc(nom);
   const TM = etatTropheesMondes(), nT = TROPHEES_MONDES.filter(t => TM[t.id][nom] && TM[t.id][nom].ok).length, y = anneesSaison().slice(-1)[0], G1 = gantDe(nom), g = G1.n, C = etatTitres(y);   // 🧤 gardé à vie
   const ne = eclatsDe(nom);   // v20.61 · 🏆 combien d'éclats de la Coupe brisée ce pilote a trouvés (un nombre, jamais leur contenu)
   if (ne === null && typeof chargerTresors === "function") chargerTresors().then(() => { if (eclatsDe(nom) !== null && vueActive() === "fiche") rendreVue("fiche"); }).catch(() => {});

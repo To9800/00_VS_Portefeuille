@@ -68,6 +68,7 @@ async function page(b, s, quand, sombre, admin) {
     await ctx.close(); }
   await b.close();
   const src = ["js/4-grandprix.js", "js/3-podium.js"].map(f => fs.readFileSync(f, "utf8")).join("");
-  ok(!/[secret]|sève lumineuse|[secret]|porcelaine de théière|sable doré|[secret]/i.test(src), "aucun texte secret de la Coupe dans le dépôt public");
+  const { secretTrouve } = require("./secrets-coupe.js");   // audit 15/12/2026 : les textes secrets ne sont plus écrits en clair, seulement leur empreinte
+  ok(!secretTrouve(src), "aucun texte secret de la Coupe dans le dépôt public");
   process.exit(ko.length ? 1 : 0);
 })();

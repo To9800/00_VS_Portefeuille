@@ -11,6 +11,7 @@
    0 erreur JS, rien ne déborde à 390 px.
    Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/tjouer-cadenas.js   (PORT=…, CAPTURES=…, APP_SCRIPTS=…) */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
+const { genereDe } = require("./heure-serveur.js");   // audit 15/12 : les données du faux serveur datées à l'heure du test
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
 const DOSSIER = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "jouer-cadenas");
 fs.mkdirSync(DOSSIER, { recursive: true });
@@ -51,7 +52,7 @@ async function page(b, o) {
     if (c.action === "tresors") { const ferme = o.prochain !== undefined ? o.prochain : mois >= 202701 && j % 100 < 16;
       return rep({ ok: true, tresors: [], trouves: [], total: 0, maintenant: t.getTime(), prochain: ferme && mois <= 202712 ? { circuit: "x", saison: Math.floor(mois / 100), mois: mois % 100, ouvre: mois * 100 + 16 } : null }); }
     if (c.action === "mj") return rep(j >= 20270101 && j < 20280101 && mois % 100 !== 10 ? mj(j) : { ok: true, ouvert: false });
-    rep(c.action === "tickets" ? { ok: true, ouvert: false } : c.action === "avent" || c.action === "aventCase" ? { ok: true, ouvert: false, repart: 1 } : c.action === "jeux" ? { ok: false } : donnees(o.session)); });
+    rep(c.action === "tickets" ? { ok: true, ouvert: false } : c.action === "avent" || c.action === "aventCase" ? { ok: true, ouvert: false, repart: 1 } : c.action === "jeux" ? { ok: false } : Object.assign(donnees(o.session), { genere: genereDe(t) })); });
   await p.addInitScript(f => { if (sessionStorage.getItem("t.init")) return; sessionStorage.setItem("t.init", "1");
     for (const k of ["cle:x", "q3dAffichette:1", "tuto1:1", "bullePortrait:1", "chauffe1:1", "chauffeFete:1", "saison1:1", "ecurieTeaser:1", "aventVies:1", "lutinVu:1", "exclVus:[]", "portraitOu:1", "podMode:jeux", "jxOnglet:jouer"]) { const i = k.indexOf(":"); localStorage.setItem("versus." + k.slice(0, i), k.slice(i + 1)); }
     for (let m = 202612; m <= 202812; m++) { localStorage.setItem("versus.piegeMois." + m, "1"); localStorage.setItem("versus.mjRev." + m, "1"); localStorage.setItem("versus.mjFin." + m, "1"); }
@@ -139,7 +140,7 @@ const capture = async (p, nom) => { await p.evaluate(() => { const t = document.
   /* 2 bis · un joueur qui force les réglages de l'admin (mode admin, tout afficher, vue joueur, date) : rien de tout ça */
   { const { ctx, p, err } = await page(b, { quand: "2027-01-05", session: CLEMENT, admin: true, ls: { "versus.apercuSaison": "1", "versus.vueJoueur": "Clément", "versus.dateSim": "2027-01-05" } });
     const e = await jouer(p), r = await p.evaluate(() => { const ok1 = typeof allerDateSim === "function"; if (ok1) allerDateSim("2027-01-20"); return { adm: !!document.getElementById("regl-adm"), dj: document.querySelectorAll("[data-djour]").length, ds: localStorage.getItem("versus.dateSim") }; });
-    ok(!e.ap && !/jxf-grand|jx-semsim|data-djour|data-jxap/.test(e.html) && !r.adm && !r.dj && r.ds === "2027-01-05", "un joueur qui force les réglages : ni aperçu, ni vue simulée, ni outil des dates (et allerDateSim ne fait rien)", Object.assign(sansHtml(e), r));
+    ok(!e.ap && !/jx-semsim|data-djour|data-jxap/.test(e.html) && !r.adm && !r.dj && r.ds === null, "un joueur qui force les réglages : ni aperçu, ni vue simulée, ni outil des dates (et allerDateSim ne fait rien) ; audit 15/12 : ses clés forcées sont effacées, il voit le vrai jour comme tout joueur", Object.assign(sansHtml(e), r));
     ok(!err.length, "0 erreur JS (joueur qui force)", err); await ctx.close(); }
 
   /* 3 · l'admin en « Vue joueur » à une date */

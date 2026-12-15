@@ -70,7 +70,7 @@ function jxSemaineAFaire() {
     return semSemaines().some(S => S.jeu && semEtatDe(S) === "ouvert" && typeof R[S.cle] !== "number"); } catch (e) { return false; }
 }
 function jxAFaire() {
-  try { return (typeof aventCaseAttend === "function" && aventCaseAttend()) || jxSemaineAFaire() || (typeof mjAFaire === "function" && mjAFaire()) || (typeof vnAFaire === "function" && vnAFaire()) || (typeof awAFaire === "function" && awAFaire()) || (typeof vaAFaire === "function" && vaAFaire()) || (typeof fpeAFaire === "function" && fpeAFaire()); } catch (e) { return false; }   // 🗳️ + le vote de Noël pas encore fait (25-31/12, js/25-vote-noel.js) ; 🏆 + les Versus Awards pas encore votés (25-31/12/2027, js/22-awards.js)
+  try { return (typeof aventCaseAttend === "function" && aventCaseAttend()) || jxSemaineAFaire() || (typeof mjAFaire === "function" && mjAFaire()) || (typeof vnAFaire === "function" && vnAFaire()) || (typeof awAFaire === "function" && awAFaire()) || (typeof vaAFaire === "function" && vaAFaire()) || (typeof fpeAFaire === "function" && fpeAFaire()) || (typeof oaAFaire === "function" && oaAFaire()); } catch (e) { return false; }   // 🗳️ + le vote de Noël pas encore fait (25-31/12, js/25-vote-noel.js) ; 🏆 + les Versus Awards pas encore votés (25-31/12/2027, js/22-awards.js)
 }
 function htmlSwitchJeux() {
   const m = jxMode(), b = (id, lib, aria) => '<button type="button" data-jx="' + id + '" aria-pressed="' + (m === id) + '" aria-label="' + aria + '">' + lib + "</button>";
@@ -213,7 +213,8 @@ function jxHtmlApercu() {
     (typeof photoApercu2027 === "function" && m % 100 !== 12 ? li("📸", "📸 Le concours photo " + jxDuMois(m), du(8) + " · photo jusqu'au 15, vote dès le 16 · exemple inventé", bt('data-ph-apercu27="' + m + '"', "▶ Voir")) : "") +   // 15/12/2026 (Théo) : il manquait ici
     (F ? li("🗝️", "🗝️ La fouille " + jxDuMois(m), du(F.debut % 100), bt("data-jxap-tres", "🗝️ Bac à sable")) : "") +
     li("🔎", "🔎 L'enquête " + jxDuMois(m), du(16) + " · exemple : 2 questions inventées", bt("data-jxap-enq", "▶ Exemple")) +
-    (typeof ori27Def === "function" && ori27Def(m) ? li("🧭", "🧭 La course d'orientation " + jxDuMois(m), du(22) + " · aperçu : balises d'exemple, vue joueur au 22", bt('data-jxap-ori="' + m + '"', "▶ Voir")) : "") + "</ul></section>";   // 🧭 10/12/2026
+    (typeof ori27Def === "function" && ori27Def(m) ? li("🧭", "🧭 La course d'orientation " + jxDuMois(m), du(22) + " · aperçu : balises d'exemple, vue joueur au 22", bt('data-jxap-ori="' + m + '"', "▶ Voir")) : "") +   // 🧭 10/12/2026
+    (typeof oaApercu === "function" ? li("🆕", "🆕 La bannière « Ça s'ouvre aujourd'hui »", "en haut de l'appli les jours d'ouverture · un toucher = la suivante · rien n'est noté", bt('data-jxap-ouvre="' + m + '"', "▶ Voir")) : "") + "</ul></section>";   // 🆕 15/12/2026 (js/38-ouvre-auj.js)
 
 }
 /** redessine la zone (seulement si elle a changé) ; sel = le bouton à garder sous le doigt */
@@ -241,6 +242,7 @@ function jxClicJouer(e) {
   if (d.jxori !== undefined) { if (typeof ori27Ouvrir === "function") ori27Ouvrir(+d.jxori); return; }   // 🧭 la course d'orientation du mois
   if (!apercuAutorise()) return;   // 🛠️ tout ce qui suit est réservé à l'admin (double sécurité)
   if (d.jxapOri) { if (typeof allerDateSim === "function") allerDateSim(String(+d.jxapOri).replace(/(\d{4})(\d\d)/, "$1-$2-22")); return; }   // 🧭 vue joueur au 22 (balises d'exemple)
+  if (d.jxapOuvre) { if (typeof oaApercu === "function") oaApercu(+d.jxapOuvre); return; }   // 🆕 l'exemple de la bannière « Ça s'ouvre aujourd'hui »
   if (d.jxapEnq !== undefined) { if (typeof enqExemple === "function") enqExemple(); return; }   // 🔎 l'exemple (questions inventées, rien n'est envoyé)
   if (d.jxSemap) { ouvrirSemaine(d.jxSemap, { apercu: true }); return; }
   if (d.jxapMois) { JX_AP.mois = +d.jxapMois; jxMajJouer('[data-jxap-mois="' + d.jxapMois + '"]'); return; }

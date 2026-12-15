@@ -300,6 +300,6 @@ function enqCarte2027(mois, j) {
   else if (v && v.moi && (v.moi.fini || v.finie)) { const k = (v.classement || []).findIndex(x => x.nom === enqMoi()); det = "✅ Fini : " + (v.moi.bonnes || 0) + "/" + enqN(v) + " · " + enqDuree(v.moi.s) + (k >= 0 ? " · " + (k ? k + 1 + "e" : "1er") : ""); bt = "Voir"; }
   else if (v && v.moi) { det = (v.moi.question ? "⏱️ Question en cours : " : "⏸️ En pause : ") + enqRepondues(v) + "/" + enqN(v) + " répondues"; bt = "Reprendre"; }
   else if (v && v.finie) { det = "L'enquête est fermée"; bt = "Voir"; }
-  return '<section class="jxf jxf-ouvert" aria-label="' + esc(nom) + '">' + tete + '<div class="jxf-l"><span class="jxf-i" aria-hidden="true">🔎</span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) + '</small><small class="jxf-d">' + esc(det) + "</small></span>" +
+  return '<section class="jxf jxf-ouvert enq27-c" aria-label="' + esc(nom) + '">' + tete + '<div class="jxf-l"><span class="jxf-i" aria-hidden="true">🔎</span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) + '</small><small class="jxf-d">' + esc(det) + "</small></span>" +
     (v ? '<button type="button" class="btn acc jxf-b" data-jxenq="' + mois + '">' + bt + "</button>" : "") + "</div></section>";
 }

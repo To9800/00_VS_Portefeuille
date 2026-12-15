@@ -650,7 +650,12 @@ var FAILLE_MOTEUR = (function () {
   function noter(pts) { var s = 0; for (var k = 0; k < N; k++) s += note(pts[k], k); return Math.round(1000 * s / N) / 10; }
   function coder(pts) { var o = ""; for (var k = 0; k < pts.length; k++) { var p = pts[k]; if (!p) { o += "____"; continue; }
     var x = Math.max(0, Math.min(W, Math.round(p[0]))), y = Math.max(0, Math.min(H, Math.round(p[1]))); o += B64[x >> 6] + B64[x & 63] + B64[y >> 6] + B64[y & 63]; } return o; }
-  /** la trace lue (ou null si elle est mal formée ou impossible : plus de N échantillons, hors du cadre, ou un doigt qui saute de plus de SAUT en 0,05 s) */
+  /** 🔓 15/12/2026 (Théo) : un relevé tel qu'il est gardé et noté, le MÊME calcul dans l'appli (à chaque relevé) et au serveur (en relisant la trace) :
+   *  le doigt arrondi et ramené dans le cadre ; null si le doigt est levé, ou s'il « saute » de plus de SAUT depuis le relevé gardé d'avant (av) : ce relevé
+   *  compte alors comme doigt levé (0 point), la partie n'est plus refusée ; le relevé suivant repart de zéro (comme après un doigt levé). */
+  function garder(p, av) { if (!p) return null; var x = Math.max(0, Math.min(W, Math.round(p[0]))), y = Math.max(0, Math.min(H, Math.round(p[1])));
+    if (av && Math.hypot(x - av[0], y - av[1]) > SAUT) return null; return [x, y]; }
+  /** la trace lue (ou null si elle est mal formée ou impossible : plus de N échantillons, hors du cadre) ; un doigt qui saute de plus de SAUT en 0,05 s compte comme levé (garder) */
   function decoder(s) {
     if (typeof s !== "string" || s.length % 4 || s.length > 4 * N || !/^[A-Za-z0-9_-]*$/.test(s)) return null;
     var l = [], av = null;
@@ -658,12 +663,11 @@ var FAILLE_MOTEUR = (function () {
       var x = B64.indexOf(s[i]) * 64 + B64.indexOf(s[i + 1]), y = B64.indexOf(s[i + 2]) * 64 + B64.indexOf(s[i + 3]);
       if (x === LEVE && y === LEVE) { l.push(null); av = null; continue; }
       if (x > W || y > H) return null;
-      if (av && Math.hypot(x - av[0], y - av[1]) > SAUT) return null;
-      av = [x, y]; l.push(av);
+      av = garder([x, y], av); l.push(av);
     }
     return l;
   }
-  return { HZ: HZ, PREP: PREP, DUREE: DUREE, N: N, W: W, H: H, SIG: SIG, faille: faille, tete: tete, cachee: cachee, note: note, noter: noter, coder: coder, decoder: decoder };
+  return { HZ: HZ, PREP: PREP, DUREE: DUREE, N: N, W: W, H: H, SIG: SIG, faille: faille, tete: tete, cachee: cachee, note: note, noter: noter, coder: coder, decoder: decoder, garder: garder };
 })();
 /* FAILLE-MOTEUR-FIN */
 /** le halo de l'étincelle, dessiné UNE fois hors écran (aucun dégradé recréé à chaque image : Firefox Android) */
@@ -765,7 +769,7 @@ Object.assign(FA_DEFS, {
     preuveTrace: G => FAILLE_MOTEUR.coder(G.s.pts),
     init(G) { const S = G.s; S.pts = []; S.doigt = null; S.main = null; S.som = 0; S.trail = []; },
     maj(G, dt) { const S = G.s, M = FAILLE_MOTEUR, tj = G.t - M.PREP;
-      while (tj >= 0 && S.pts.length < M.N && tj >= S.pts.length / M.HZ) { const p = S.doigt ? [Math.round(S.doigt[0]), Math.round(S.doigt[1])] : null; S.som += M.note(p, S.pts.length); S.pts.push(p);
+      while (tj >= 0 && S.pts.length < M.N && tj >= S.pts.length / M.HZ) { const p = M.garder(S.doigt, S.pts.length ? S.pts[S.pts.length - 1] : null); S.som += M.note(p, S.pts.length); S.pts.push(p);   // 🔓 15/12 : un doigt qui « saute » compte comme levé (0 point), comme au serveur (garder)
         if (p) { S.trail.push(p); if (S.trail.length > 12) S.trail.shift(); } else S.trail.length = 0; }
       G.score = S.pts.length ? Math.round(1000 * S.som / S.pts.length) / 10 : 0;
       if (S.pts.length >= M.N) { G.score = M.noter(S.pts); G.msg = "⚡ Ta trace colle à " + faFmt("suisfaille", G.score) + " à l'étincelle."; G.finir(); } },
@@ -896,8 +900,8 @@ Object.assign(FA_DEFS, {
       avMajEclats(G, c, dt); } }
 });
 /** les bornes de l'appli = celles du serveur (Failles.js) : un score hors bornes ne part pas */
-const FA_BORNES = { portails: [0, 10000], marteau: [0, 400], fragments: [0, 20000], poing: [0.1, 30], ecussons: [0.1, 900], gemme: [0, 1e12], sequence: [0, 200], toile: [0, 10000],
-  decollage: [1, 5000], sbire: [0, 1500], mondes: [0, 8000], lessive: [0, 5000], compte: [0, 1e12], reacteurs: [0, 5000], surf: [0, 200000], soucoupe: [0, 5000], suisfaille: [0, 100], pluie: [0, 20000] };   // étape 3 : celles des mêmes jeux de Noël (AV_BORNES)
+const FA_BORNES = { portails: [0, 1e12], marteau: [0, 1e12], fragments: [0, 1e12], poing: [0.1, 1e12], ecussons: [0.1, 1e12], gemme: [0, 1e12], sequence: [0, 1e12], toile: [0, 1e12],
+  decollage: [1, 1e12], sbire: [0, 1e12], mondes: [0, 1e12], lessive: [0, 1e12], compte: [0, 1e12], reacteurs: [0, 1e12], surf: [0, 1e12], soucoupe: [0, 1e12], suisfaille: [0, 100], pluie: [0, 1e12] };   // 🔓 15/12/2026 (Théo) : plus aucun score ni temps maximum (1e12), comme le serveur ; seul le % de « Suis la faille » reste sur 100
 function faArrondi(id, v) { const d = FA_DEFS[id].dec !== undefined ? FA_DEFS[id].dec : FA_DEFS[id].bas ? 1 : 0, p = Math.pow(10, d); return Math.round(v * p) / p; }
 function faFmt(id, v) { return avFmt(FA_DEFS[id], v); }
 

@@ -298,6 +298,7 @@ function vsVerMoteur_() {
 }
 /* MOTEUR-VER>> */
 
+  const VER_PAUSE_S = 900;   // ⏸ 15/12/2026 : 15 min de pause au plus par course, notées par le serveur (Ver.js, VS_VER_PAUSE_MAX_S)
   const IMG_MAX = .25, PAS_IMG = 32, LENT_MSG = "📵 Appareil trop lent : ferme d'autres applis puis reprends.";   // rattrapage : 0,25 s de jeu au plus par image (au-delà : pause)
   const M = vsVerMoteur_(), W = M.W, H = M.H, L = M.L, PAS = M.PAS, P = M.P, R_TETE = M.R_TETE, NSEG0 = 26, NSEG_MAX = 80, PAS_SEG = 10, ECH_T = M.ECH * M.PAS;
   const lire = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, ecrire = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* privé */ } };
@@ -544,7 +545,7 @@ function vsVerMoteur_() {
   function moisCourant() { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; }
   function demarrer() {
     const J = JEU; cacher(J);
-    J.S = M.nouvelle(); J.accueil = false; J.etat = "jeu"; J.pause = false; J.t = 0; J.acc = 0; J.runs = []; J.cur = null; J.nRun = 0; J.envoye = false; J.test = false; J.textes = []; J.bandeau = null; J.etapeApres = null;
+    J.S = M.nouvelle(); J.accueil = false; J.etat = "jeu"; J.pause = false; J.pauseP = null; J.t = 0; J.acc = 0; J.runs = []; J.cur = null; J.nRun = 0; J.envoye = false; J.test = false; J.textes = []; J.bandeau = null; J.etapeApres = null;
     J.secousse = 0; J.bouchee = 0; J.fougue = 0; J.tx = W / 2; J.ty = M.BAS - 40; J.appui = false; J.moisDepart = moisCourant(); J.G = fantomes(); J.geantVu = false; J.frenVue = false; J.fo = P.fourches.map(() => ({ pris: 0, nch: 0, pen: 0, b: 0 }));
     J.trace = []; for (let i = 60; i >= 0; i--) J.trace.push({ x: W / 2, s: (H - M.BAS) - i * 6 - 120 });
     for (const p of J.parts) p.v = 0;
@@ -557,8 +558,26 @@ function vsVerMoteur_() {
   }
   function pause(J, pourquoi) {
     J.pause = true; J.appui = false; arreter(J); if (J.son) J.son.pause(); J.o.classList.add("en-pause");   // le désert est caché pendant la pause (pas d'avance gratuite)
-    montrer(J, '<div class="ver-k">⏸️ Pause</div><p>' + (pourquoi || "Shai-Hulud attend sous le sable. Le chrono est arrêté.") + '</p><p><small>Plus d\'une minute de pause en tout : la course ne comptera pas.</small></p><button type="button" class="ver-go">▶ Reprendre</button>');
-    J.carte.querySelector(".ver-go").addEventListener("click", () => { cacher(J); J.o.classList.remove("en-pause"); J.pause = false; if (J.son) J.son.reprise(); lancer(J); });
+    const note = apercu() || !J.S || !J.S.depart ? "" : "Ta pause est notée par le serveur : elle ne compte pas dans le temps de ta course (" + Math.round(VER_PAUSE_S / 60) + " min au plus en tout).";
+    montrer(J, '<div class="ver-k">⏸️ Pause</div><p>' + (pourquoi || "Shai-Hulud attend sous le sable. Le chrono est arrêté.") + '</p><p><small class="ver-pnote">' + note + '</small></p><button type="button" class="ver-go">▶ Reprendre</button>');
+    if (note) pauseServeur(J, "pause", document.visibilityState === "hidden");
+    J.carte.querySelector(".ver-go").addEventListener("click", () => { cacher(J); J.o.classList.remove("en-pause"); J.pause = false; if (J.son) J.son.reprise(); if (note) pauseServeur(J, "reprise"); lancer(J); });
+  }
+  /** ⏸ 15/12/2026 (Théo) · la pause et la reprise sont notées par le serveur (Ver.js, vsVerPause_ : 10 pauses, 15 min au plus en tout), qui les retire du temps
+      réel de la course (avant : plus d'une minute de pause en tout faisait refuser la course). Dans l'ordre (J.pauseP) ; appli cachée : la pause part en keepalive.
+      Sans réseau, la pause n'est pas notée : on le dit sur la carte (la marge du serveur, 1,3 × la course + 60 s, reste). */
+  function pauseServeur(J, op, cache) {
+    const S = J.S, dire = t => { const e = J.carte && J.carte.querySelector(".ver-pnote"); if (e && J.S === S) e.textContent = t; };
+    J.pauseP = (J.pauseP || Promise.resolve()).then(() => S.depart).then(async d => {
+      if (!d || !d.ok) return;
+      const corps = { action: "ver", op, depart: d.id };
+      if (cache && op === "pause" && typeof fetch === "function" && typeof apiUrl === "function") {
+        try { fetch(apiUrl(), { method: "POST", keepalive: true, body: JSON.stringify(Object.assign({ cle: stock.get(CLES.cle) }, corps)) }).catch(() => { }); } catch (e) { /* pas de réseau : pas notée */ }   // sans attendre (une page cachée peut être gelée)
+        return; }
+      let r = null; for (let n = 0; n < (op === "reprise" ? 3 : 1) && !(r && r.ok); n++) { if (n) await new Promise(x => setTimeout(x, 1500)); try { r = await posterAdmin(corps, 15000); } catch (e) { r = null; } }
+      if (op === "pause" && !(r && r.ok)) dire("📶 Pause pas notée par le serveur" + (r && r.message ? " (" + r.message + ")" : " (réseau ?)") + " : une longue pause peut faire refuser la course.");
+    }).catch(() => { });
+    return J.pauseP;
   }
   /** les gestes, tels que le serveur les rejouera : [n, x, y − HAUT] (le doigt reste n pas de temps au même endroit) */
   function noter(J, tx, ty) { const y = ty - M.HAUT; if (J.cur && J.cur[0] === tx && J.cur[1] === y) J.nRun++; else { if (J.cur) J.runs.push(J.nRun, J.cur[0], J.cur[1]); J.cur = [tx, y]; J.nRun = 1; } }
@@ -686,6 +705,7 @@ function vsVerMoteur_() {
     if (apercu()) return;   // aperçu admin : la course ne part jamais au serveur
     const dire = txt => { if (JEU === J && J.S === S) { J.envoiTxt = txt; const e = J.carte.querySelector(".ver-env"); if (e) e.textContent = txt; } else { try { if (typeof toast === "function") toast("Course précédente : " + txt); } catch (x) { /* hors appli */ } } };
     const d = S.depart ? await S.depart : null;
+    if (J.pauseP) await J.pauseP;   // ⏸ la dernière reprise arrive au serveur avant la course
     if (!d || !d.ok) { dire("⚠️ " + (d && d.message ? d.message + " Elle ne compte pas." : "Le départ de cette course n'a pas été noté (pas de réseau) : elle ne compte pas. Rejoue avec du réseau.")); return; }
     let r = null;
     try { r = typeof posterAdmin === "function" ? await posterAdmin({ action: "ver", op: "coup", temps: S.chrono, gestes, depart: d.id, mois: J.moisDepart, app: typeof appareilJeu === "function" ? appareilJeu() : "" }, 20000) : null; } catch (e) { r = null; }

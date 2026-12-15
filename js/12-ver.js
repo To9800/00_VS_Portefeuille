@@ -972,7 +972,7 @@ function vsVerMoteur_() {
 
   /* ---------- le boss d'équipe : le Baron Harkonnen (490 points de vie à 5, règle B du 15/12/2026) ; chacun frappe avec son meilleur chrono du mois (serveur : Ver.js) ---------- */
   const BARON_PV = 490, FAUX_COUPS = [["Pilote A", 77.0], ["Pilote B", 80.4], ["Pilote C", 79.1], ["Pilote D", null]];
-  let SRV = null, SRV_T = 0;
+  let SRV = null, SRV_T = 0, SRV_COPIE = false;
   async function chargerBaron(force) {
     if (apercu() || (!force && Date.now() - SRV_T < 60000)) return; SRV_T = Date.now();
     try { const r = typeof posterAdmin === "function" ? await (typeof depuisDemarrage === "function" ? depuisDemarrage : (n, f) => f())("ver", () => posterAdmin({ action: "ver", op: "etat" }, 15000)) : null; if (r && r.ok && Array.isArray(r.coups)) { SRV = r; poserEntreeVer(); } } catch (e) { /* plus tard */ }
@@ -988,6 +988,7 @@ function vsVerMoteur_() {
     if (apercu()) {   // aperçu admin : les coups des autres sont inventés (c'est écrit), le mien est celui de l'aperçu
       const coups = FAUX_COUPS.map(([n, t]) => ({ n, t, d: degats(t) })).concat([{ n: "Toi", t: moi || null, d: degats(moi), moi: true }]), B = partB(coups, 202701, 25), total = B.P.total;   // aperçu : un jour fixe (le 25), sinon le plafond de janvier 2027 vaudrait 0
       return { coups, total, pvMax: B.P.objectif, pv: Math.max(0, B.P.objectif - total), battu: B.P.reussi, regle: B.regle, manque: B.manque, part: B.part, plafond: B.P.plafond, faux: true, mois: 202701 }; }
+    if (!SRV && !SRV_COPIE) { SRV_COPIE = true; try { const c = typeof ecLire === "function" ? ecLire("ver:etat") : null; if (c && Array.isArray(c.coups) && c.mois === moisCourant()) SRV = c; } catch (x) { } }   // ⚡ 15/12/2026 : les coups du groupe de la dernière ouverture, tout de suite (js/etat-connu.js) ; le serveur met à jour derrière
     if (SRV) { const nm = moiNom(), mm = SRV.mois === moisCourant() ? moi : 0, coups = SRV.coups.map(c => { const mien = c.nom === nm, local = mien && mm && (!c.t || mm < c.t), t = local ? mm : c.t;
         return { n: c.nom, t: t || null, d: !local && typeof c.d === "number" ? c.d : degats(t || 0), moi: mien, e: Math.floor(+c.essais) || 0, app: !t ? "" : local ? (typeof appareilJeu === "function" ? appareilJeu() : "") : c.app }; });   // 💻 / 📱 l'appareil du record (Appareil.js) ; mon record pas encore arrivé : CET appareil   // ✋ essais du mois (serveur)
       const B = partB(coups, SRV.mois), total = B.P.total, pvMax = B.P.objectif; return { coups, total, pvMax, pv: Math.max(0, pvMax - total), battu: B.P.reussi, regle: B.regle, manque: B.manque, part: B.part, plafond: B.P.plafond, direct: true, mois: SRV.mois }; }

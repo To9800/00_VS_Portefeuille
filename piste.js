@@ -21,13 +21,21 @@
      en mouvement, une fois la définition déjà baissée), le niveau passe à léger UNE fois, pour la vue SUIVANTE, et c'est retenu 30 jours. La piste du Podium
      n'est reconstruite qu'à un vrai changement de vue (arrivée sur l'onglet Course, autre vue touchée, choix dans les Réglages), jamais sur un simple redessin,
      ni pendant une course, ni en plein écran (js/4-grandprix.js : permettreQualiteGP, GP_INST.niv). Le niveau ne remonte jamais pendant la visite.
-     window.VERSUS_APPAREIL (tests) remplace la mesure de l'appareil : { memoire, coeurs, gpu, texMax, tactileEtroit, reduit, eco }. */
+     window.VERSUS_APPAREIL (tests) remplace la mesure de l'appareil : { memoire, coeurs, gpu, texMax, tactileEtroit, reduit, eco }.
+     14/12/2026 · en plus, dans les deux niveaux, l'ALLÈGEMENT AUTOMATIQUE (monter3D, allegerOuRemonter ; test outils-tests/tallegement.js) : si les images
+     rament pendant qu'il se passe quelque chose, la définition baisse d'elle-même par crans (jusqu'à 0,6 en léger, 0,7 sur téléphone), puis remonte quand ça va mieux, sans clignoter. */
   /** Navigateurs qui ne donnent pas leur mémoire (Firefox Android ; iPhone, probablement léger de toute façon : la règle des 4 cœurs passe avant) :
       false (décision du 26/11 : Théo est en léger sur Firefox Android et trouve Noël parfait) = ils partent en léger par prudence, Complet reste possible
       à la main dans les Réglages ; true = ils partent en complet, et passent en léger à la vue suivante si ça saccade plus de 2,5 s. */
   const INCONNU_COMPLET = false;
   const Q3D = { niveau: null, raison: "", descendu: false, choix: null };   // choix : le choix des Réglages, gardé ici si la mémoire du téléphone est bloquée
   const Q3D_LENT = 30 * 864e5;
+  /* 14/12/2026 · réglages de l'ALLÈGEMENT AUTOMATIQUE (voir allegerOuRemonter dans monter3D) : définition la plus basse (pixels calculés par point
+     de l'écran) en léger (0,6 ; 0,7 sur un téléphone, écran étroit < 600 px, où 0,6 devient trop flou) / en complet, pas d'un cran, temps minimal entre deux changements, fluidité demandée avant de remonter (doublée à chaque
+     remontée ratée, jusqu'au maximum), plafond de pixels calculés, définition retenue 7 jours sur l'appareil */
+  const AL_QMIN_LEGER = .6, AL_QMIN_TEL = .7, AL_QMIN_COMPLET = .85, AL_PAS = .85, AL_PAUSE = 1200, AL_ATTENTE = 8000, AL_ATTENTE_MAX = 60000, AL_PIX_LEGER = 1.1e6, AL_PIX_COMPLET = 1.5e6, AL_RETENU = 7 * 864e5;
+  /** pixels calculés retenus la dernière fois qu'il a fallu alléger sur cet appareil (0 : rien de retenu, définition pleine) */
+  function pxRetenu() { try { const o = JSON.parse(lireQ("versus.q3dPx") || "null"); return o && o.px > 0 && Date.now() - o.t < AL_RETENU ? o.px : 0; } catch (e) { return 0; } }
   function lireQ(k) { try { return window.localStorage ? localStorage.getItem(k) : null; } catch (e) { return null; } }
   /** écrit dans la mémoire du téléphone ; false si elle est bloquée (navigation privée, réglages du navigateur) */
   function ecrireQ(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); return lireQ(k) === v; } catch (e) { return false; } }
@@ -83,7 +91,7 @@
       const n = window.VERSUS_LEGER !== undefined || Q3D.niveau ? niveauQualite() : (niveauAuto(true)[0] ? "leger" : "complet"), r = Q3D.niveau ? Q3D.raison : niveauAuto(true)[1];
       i.textContent = (c === "auto" ? "Sur ce téléphone : " + (n === "leger" ? "léger" : "complet") + (r ? " (" + r + ")" : "") + "." : "Choisi à la main sur ce téléphone. Touche Auto pour laisser l'appli décider.") + (Q3D.nonGarde ? " Choix non mémorisé sur ce téléphone." : ""); };
     bs.forEach(b => b.addEventListener("click", () => { const v = b.dataset.q3d; Q3D.choix = v;
-      Q3D.nonGarde = !ecrireQ("versus.q3d", v === "auto" ? null : v); if (v === "auto") ecrireQ("versus.q3dLent", null);
+      Q3D.nonGarde = !ecrireQ("versus.q3d", v === "auto" ? null : v); if (v === "auto") { ecrireQ("versus.q3dLent", null); ecrireQ("versus.q3dPx", null); }   // « Auto » : on oublie aussi la définition allégée retenue
       // la piste du Podium suit tout de suite, sauf pendant une course ou en plein écran (alors à la prochaine ouverture de la vue Course)
       maj(); try { if (typeof window.vueActive === "function" && window.vueActive() === "trophees" && typeof window.permettreQualiteGP === "function" && window.permettreQualiteGP()) window.rendreVue("trophees"); } catch (e) { /* la piste suivra à la prochaine ouverture */ } }));
     const rg = document.getElementById("btn-reglages"); if (rg) rg.addEventListener("click", maj);
@@ -12919,8 +12927,8 @@
     const nbP = ANI && A.neige ? Math.round(1400 * (LGR ? .55 : 1)) : 0, bP = gl.createBuffer();   // v20.52 : qualité légère = un peu plus de la moitié ; « réduire les animations » = aucune
     if (nbP) { const d = [], r = alea(42); for (let i = 0; i < nbP; i++) { const x = r(), y = r(), z = r(); d.push(x, y, z, 0); } gl.bindBuffer(gl.ARRAY_BUFFER, bP); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW); }
     const bFX = gl.createBuffer(), bPT = gl.createBuffer();
-    const DPR = Math.min(def.net ? (LGR ? 1.75 : 2) : 1.5, window.devicePixelRatio || 1);   // v21.27 : Dune (def.net) calculée en 2× ; la boucle redescend d'elle-même vers 1× si la course saccade
-    const I = { q: DPR, ft: 16, lents: 0, tLent: 0, cssW: 1, cssH: 1, tConstr: Math.round(performance.now() - t0c), cv, gl, T, A, Z, V, mode: o.camera || "tv", focus: o.focus || (V[0] && V[0].v.nom), pts: Object.assign({}, o.pts || {}), anim: null, t0: performance.now(), cam: null, cible: null,
+    const DPR = Math.min(def.net ? (LGR ? 1.75 : 2) : 1.5, window.devicePixelRatio || 1);   // v21.27 : Dune (def.net) calculée en 2× ; la boucle redescend d'elle-même si la course saccade (allègement automatique, plus bas)
+    const I = { q: DPR, pxDepart: pxRetenu(), qPlein: DPR, qMin: LGR ? AL_QMIN_LEGER : AL_QMIN_COMPLET, qEff: 1, al: { lent: 0, rapide: 0, gels: [], chgt: 0, monte: 0, echecs: 0, attente: AL_ATTENTE, n: 0 }, ft: 16, lents: 0, tLent: 0, cssW: 1, cssH: 1, tConstr: Math.round(performance.now() - t0c), cv, gl, T, A, Z, V, mode: o.camera || "tv", focus: o.focus || (V[0] && V[0].v.nom), pts: Object.assign({}, o.pts || {}), anim: null, t0: performance.now(), cam: null, cible: null,
       orbite: 0, zoom: 1, incl: .72, pan: [0, 0], tir: null, sansVoit: !!o.sansVoitures, rel: null, fondu: null, actif: true, dernier: 0, inactif: 0, feux: 0, flash: 0, prochainEclair: 3, artifice: [], ordreDepart: (o.voitures || []).map(v => v.nom), feuxDepart: -1 };
     const placer = (instant) => {
       const c = cibles(I.pts, o.tour || 25, T.L, I.ordreDepart, o.grille);
@@ -13044,7 +13052,7 @@
       });
       // décors qui tournent (ailes du moulin…) ; décor VIVANT : un rotor qui a a.vivant suit la course (voir contexteVivant)
       gl.uniform4f(U.uTint, 1, 1, 1, 0); let CV = null, GC = null; RO.forEach(x => { let M = x.a && x.a.vivant ? x.a.vivant(x, t, CV || (CV = contexteVivant(I, VV))) : matRotor(x, t); if (!M) return;   // course calme : la garde (voir gardeVivant)
-        if (x.sph && courseCalme(CV)) { M = gardeVivant(x, M, GC || (GC = { PV, proj: VP.proj, W, H: Hh, VV, q: I.q || 1 })); if (!M) return; } else if (x.sph) x.gk = x.gtp = undefined;
+        if (x.sph && courseCalme(CV)) { M = gardeVivant(x, M, GC || (GC = { PV, proj: VP.proj, W, H: Hh, VV, q: I.qEff || 1 })); if (!M) return; } else if (x.sph) x.gk = x.gtp = undefined;
         gl.uniformMatrix4fv(U.uM, false, M); lier(gl, PL, x.b); gl.drawArrays(gl.TRIANGLES, 0, x.b.n); });
       gl.uniform1f(U.uSpec, 0);
       [PL.A.aN].forEach(a => gl.disableVertexAttribArray(a));
@@ -13091,7 +13099,7 @@
       // particules du thème
       if (nbP) { gl.useProgram(PR.p); gl.uniformMatrix4fv(PR.U.uPV, false, PV); gl.uniform3fv(PR.U.uCam, I.cam.e); gl.uniform1f(PR.U.uT, t); gl.uniform1f(PR.U.uV, A.flocV || 7);
         gl.uniform1f(PR.U.uLong, 0); gl.uniform1f(PR.U.uVent, 0); gl.uniform1f(PR.U.uNeige, 1); if (A.floc) gl.uniform4f(PR.U.uC, A.floc[0], A.floc[1], A.floc[2], A.floc[3]); else gl.uniform4f(PR.U.uC, .86, .9, .96, .85);
-        gl.bindBuffer(gl.ARRAY_BUFFER, bP); gl.enableVertexAttribArray(PR.A.aS); gl.vertexAttribPointer(PR.A.aS, 4, gl.FLOAT, false, 16, 0); gl.drawArrays(gl.POINTS, 0, nbP); gl.disableVertexAttribArray(PR.A.aS); }
+        gl.bindBuffer(gl.ARRAY_BUFFER, bP); gl.enableVertexAttribArray(PR.A.aS); gl.vertexAttribPointer(PR.A.aS, 4, gl.FLOAT, false, 16, 0); gl.drawArrays(gl.POINTS, 0, nbPVus()); gl.disableVertexAttribArray(PR.A.aS); }
       gl.depthMask(true); gl.disable(gl.BLEND);
     }
     /** v20.52 · gerbes de neige derrière les voitures qui roulent (Noël, hiver) : des points lumineux, recalculés à chaque image (aucun état) */
@@ -13153,8 +13161,15 @@
           if (TRH) trMorceau(k, o, wa * 3, wb * 3, ca, al * .3 * fa, al * .3 * fb, false);   // halo large et doux, à plat
           trMorceau(k, o, wa, wb, cb, al * fa, al * fb, false); trMorceau(k, o, wa * .8, wb * .8, cb, al * .8 * fa, al * .8 * fb, true); } }   // cœur fin et vif, en croix
     }
+    /** flocons (particules du thème) dessinés : la moitié quand la définition est déjà au plus bas (allègement automatique) */
+    function nbPVus() { return I.qEff <= I.qMin + .01 && I.qEff < Math.min(I.qPlein, DPR) - .01 ? nbP >> 1 : nbP; }
     // ----- boucle -----
-    let raf = 0;
+    /* 14/12/2026 · UNE SEULE BOUCLE D'IMAGES (cause n° 1 des saccades de la course d'orientation, tablette de Théo et 3D de Clément) :
+       avant, un reveiller() appelé PENDANT une image (redim() quand la définition baissait, plein écran « net » de la course d'orientation…)
+       lançait une 2e boucle à côté de la 1re, puis une 3e… : la même scène était dessinée 2 à 6 fois par image, et plus l'appareil ramait,
+       plus il y en avait. Maintenant : au plus UNE image demandée à la fois (raf), et un reveiller() pendant l'image demande seulement de continuer. */
+    let raf = 0, dansImage = false, encore = false;
+    function planifier() { if (!raf) raf = requestAnimationFrame(image); }
     function image(now) {
       raf = 0; if (!cv.isConnected || I.pause) { I.endormi = true; return; }   // détachée ou en pause (bande-annonce) : on attend redim / reveiller
       // v21.64 · 🔋 toile sortie de l'écran (on a défilé) : plus rien à dessiner ; une course qui roule continue d'avancer (sans dessin) pour finir à l'heure
@@ -13163,11 +13178,21 @@
       // au repos (rien ne bouge vraiment), 30 images par seconde suffisent : la batterie dit merci ; v21.64 : en 🔋 Économie (et Aucune), 30 tout le temps
       // (une image sur deux sautée selon l'horodatage : 28 ms laissent passer la 2e image à 60 Hz même avec un peu de retard, et la 4e à 120 Hz)
       const calme = !I.anim && !I.tir && !I.enRoute && !I.artifice.length && !I.survol, B = window.BATTERIE, plafond = calme || (B && B.ips() <= 30 && !cv.closest(".gp-plein"));   // v21.64 : en plein écran, jamais de plafond hors du calme (promesse de l'aide)
-      if (plafond && I.dernier && now - I.dernier < 28) { if (I.actif) raf = requestAnimationFrame(image); return; }
+      if (plafond && I.dernier && now - I.dernier < 28) { if (I.actif) planifier(); return; }
+      dansImage = true; encore = false;
+      try { imageCorps(now, calme, plafond, horsEcran); } finally { dansImage = false; }
+      // cadence : 60 i/s en mouvement, 30 au repos, rien quand tout est calme
+      // v21.64 · 🔋 le décor (particules, éclairs, eau…) bouge 40 s après un geste en Toutes et en plein écran, 10 s en Économie, jamais en Aucune
+      const bouge = encore || (I.anim && !I.suspendu) || I.survol || I.tir || I.joy || I.inclV || I.enRoute || I.artifice.length || (decorVif(now) && (nbP || A.eclairs || (ANIM() && I.mode !== "bord")));
+      encore = false;
+      if (I.actif && bouge && document.visibilityState !== "hidden") planifier(); else I.endormi = true;
+    }
+    function imageCorps(now, calme, plafond, horsEcran) {
       const t = (now - I.t0) / 1000, dt = Math.min(.05, I.dernier ? (now - I.dernier) / 1000 : .016);
-      if (!calme && I.dernier) { const dms = now - I.dernier - (plafond ? 16.7 : 0); I.ft = I.ft * .92 + dms * .08; if (I.ft > 26 && I.q > 1) { if (++I.lents > 40) { I.q = Math.max(1, I.q - .25); I.lents = 0; I.ft = 16; redim(); } }
-        else if (!LGR && !I.descente && I.ft > 30) { I.tLent += Math.min(dms, 1000); if (++I.lents > 20 && I.tLent > 2500) { I.descente = descendreQualite() || "non"; I.lents = 0; } }   // qualité 3D : images toujours lentes en complet automatique → léger pour la VUE SUIVANTE (rien ne change sous les yeux)
-        else { I.lents = 0; I.tLent = 0; } }
+      if (!calme && I.dernier) { const brut = now - I.dernier, dms = brut - (plafond ? 16.7 : 0); I.ft = I.ft * .92 + dms * .08;
+        if (!allegerOuRemonter(now, brut, plafond ? 33.3 : 16.7)) {
+          if (!LGR && !I.descente && I.qEff <= I.qMin + .01 && I.ft > 30) { I.tLent += Math.min(dms, 1000); if (++I.lents > 20 && I.tLent > 2500) { I.descente = descendreQualite() || "non"; I.lents = 0; } }   // qualité 3D : images toujours lentes en complet automatique, même allégé → léger pour la VUE SUIVANTE (rien ne change sous les yeux)
+          else { I.lents = 0; I.tLent = 0; } } }
       I.dernier = now;
       // animation des points
       if (I.anim && I.suspendu) V.forEach(x => { x.vit = lisse(x.vit, 0, .1); });   // ⏸ course en pause : les voitures restent où elles sont
@@ -13182,15 +13207,43 @@
       // feu d'artifice
       I.artifice.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vy -= 18 * dt; p.v -= dt * .7; }); I.artifice = I.artifice.filter(p => p.v > 0);
       if (!horsEcran) { dessiner(t, dt); I.nImages = (I.nImages || 0) + 1; if (o.image) o.image(api); }
-      // cadence : 60 i/s en mouvement, 30 au repos, rien quand tout est calme
-      // v21.64 · 🔋 le décor (particules, éclairs, eau…) bouge 40 s après un geste en Toutes et en plein écran, 10 s en Économie, jamais en Aucune
-      const bouge = (I.anim && !I.suspendu) || I.survol || I.tir || I.joy || I.inclV || I.enRoute || I.artifice.length || (decorVif(now) && (nbP || A.eclairs || (ANIM() && I.mode !== "bord")));
       I.inactif += dt; if (I.anim || I.tir || I.joy || I.inclV) { I.inactif = 0; I.geste = now; } majJoy();   // v21.64 : le décor se compte en vraies secondes (I.geste), même quand les images sont lentes
-      if (I.actif && bouge && document.visibilityState !== "hidden") raf = requestAnimationFrame(image); else I.endormi = true;
     }
+    /* 14/12/2026 (Théo, 12/12 : « un vrai enfer » sur tablette ; VALIDÉ : « l'appli allège d'elle-même la 3D quand ça rame, sans réglage ») ·
+       ALLÈGEMENT AUTOMATIQUE, dans toute la 3D (Podium, Visite, course d'orientation, fouilles…) : on mesure les images PENDANT qu'il se passe
+       quelque chose (course, doigt, joystick, caméra qui glisse) ; trop lentes (moyenne > 1,45 × la cadence visée, 60 ou 30 images/s, pendant ~25 images) ou deux gels
+       (> 1/4 s) en 10 s → la définition baisse d'un cran (× 0,85), jusqu'à 0,6 pixel par point en léger (0,7 sur téléphone ; 0,85 en complet), puis les flocons diminuent
+       de moitié au plus bas. Ça redevient fluide → elle remonte d'un cran, mais seulement après 8 s de fluidité sans faute ; si la remontée refait
+       ramer, l'attente double (16 s, 32 s… jusqu'à 1 min) : jamais de va-et-vient. Au plus un changement toutes les 1,2 s. Un bon appareil reste à
+       sa définition pleine. La définition atteinte est retenue sur l'appareil (versus.q3dPx, 7 jours) : la vue suivante part directement du bon cran. */
+    function allegerOuRemonter(now, brut, cible) {
+      const L = I.al; L.n++;
+      // écran bridé à 30 images/s (iPhone en économie d'énergie, certains Firefox) : des images RÉGULIÈRES autour de 33 ms (30 de suite) ne sont pas
+      // un appareil qui rame : la cadence visée devient 30 images/s (sinon la définition baisserait pour rien)
+      L.r30 = brut > 27 && brut < 40 ? (L.r30 || 0) + 1 : 0; if (L.r30 >= 30) cible = Math.max(cible, 33.3);
+      if (L.n <= 8) return I.qEff > I.qMin + .01;   // la chauffe (8 premières images : scène qui se charge, programmes préparés) ne compte ni comme lenteur ni comme gel
+      if (brut > 250) { L.gels.push(now); }
+      I.fb = (I.fb || brut) * .9 + Math.min(brut, 100) * .1;   // un gel compte à part (L.gels) : il ne fausse pas la moyenne trop longtemps
+      while (L.gels.length && now - L.gels[0] > 10000) L.gels.shift();
+      if (L.r30 >= 10 && L.r30 < 30) { L.rapide = 0; }   // rythme régulier de 33 ms en train de se confirmer (10 images de suite) : on attend avant de juger
+      else if (I.fb > cible * 1.45) { L.lent++; L.rapide = 0; }
+      else if (I.fb < cible * 1.12 && brut < cible * 1.6) { L.lent = Math.max(0, L.lent - 1); L.rapide += Math.min(brut, 100); }
+      else { L.lent = Math.max(0, L.lent - 1); L.rapide = Math.max(0, L.rapide - brut); }
+      if (now - L.chgt < AL_PAUSE) return I.qEff > I.qMin + .01;
+      if ((L.lent > 24 || L.gels.length >= 2) && I.qEff > I.qMin + .01) {
+        if (L.monte && now - L.monte < 5000) { L.echecs++; L.attente = Math.min(AL_ATTENTE_MAX, AL_ATTENTE * Math.pow(2, L.echecs)); }   // la dernière remontée a refait ramer : on attendra plus longtemps
+        I.q = Math.max(I.qMin, I.qEff * AL_PAS); L.chgt = now; L.lent = 0; L.rapide = 0; L.gels.length = 0; I.fb = cible; redim(); retenirQ(); return true;
+      }
+      if (L.rapide > L.attente && I.qEff < Math.min(I.qPlein, DPR) - .01) {
+        I.q = Math.min(DPR, I.qEff / AL_PAS); L.chgt = L.monte = now; L.rapide = 0; L.lent = 0; redim(); retenirQ(); return true;
+      }
+      return I.qEff > I.qMin + .01;   // encore de la marge pour alléger : pas question de passer en léger pour la vue suivante
+    }
+    /** la définition atteinte, gardée sur l'appareil en nombre de pixels (pareil en portrait, en paysage ou en plein écran) */
+    function retenirQ() { if (I.qEff >= Math.min(I.qPlein, DPR) - .01) ecrireQ("versus.q3dPx", null); else ecrireQ("versus.q3dPx", JSON.stringify({ px: Math.round(I.cssW * I.cssH * I.qEff * I.qEff), t: Date.now() })); }
     /** v21.64 · 🔋 le décor (et la rotation lente de la vue d'ensemble) bouge-t-il encore ? 40 s après un geste en Toutes et en plein écran, 10 s en Économie, jamais en Aucune */
     function decorVif(now) { const B = window.BATTERIE, s = B && B.decor3D ? B.decor3D(cv) : 40; return now - (I.geste || 0) < s * 1000; }
-    function reveiller(garder) { if (!garder) { I.inactif = 0; I.geste = performance.now(); } if (!raf && I.actif) { I.endormi = false; I.dernier = 0; raf = requestAnimationFrame(image); } }   // v21.64 : garder = redessiner sans relancer le décor (taille changée, retour à l'écran)
+    function reveiller(garder) { if (!garder) { I.inactif = 0; I.geste = performance.now(); } if (!I.actif) return; if (dansImage) { encore = true; return; } if (!raf) { I.endormi = false; I.dernier = 0; planifier(); } }   // v21.64 : garder = redessiner sans relancer le décor (taille changée, retour à l'écran)
     function feuArtifice() {
       const p0 = S.portique, cols = [[1, .35, .35], [1, .85, .3], [.35, .7, 1], [.6, 1, .6], [1, .5, 1]];
       for (let b = 0; b < 4; b++) { const cx = p0.x + (Math.random() - .5) * 120, cz = p0.z + (Math.random() - .5) * 120, cy = 45 + Math.random() * 25, c = cols[b % cols.length], dl = b * .35;
@@ -13287,9 +13340,12 @@
       return { x: (p[0] / p[3] * .5 + .5) * I.cssW, y: (1 - (p[1] / p[3] * .5 + .5)) * I.cssH, vis: Math.abs(p[0] / p[3]) < 1 && Math.abs(p[1] / p[3]) < 1, d }; }
     /** v20.62 · chasse au trésor : le décor cache-t-il ce point ? (segment caméra → point coupé par un triangle du décor fixe, à moins de 45 m du point).
         Les triangles proches sont lus une fois par point ; ensuite quelques milliers de tests, et seulement quand la caméra a bougé. */
-    const MASQ = { k: null, t: null, e: null, r: false };
+    const MASQ = { k: null, t: null, e: null, r: false, m: new Map() };
     function masque(q) { if (!I.cam || !q) return false; const e = I.cam.e, k = q.join(",");
-      if (MASQ.k !== k) { const d = S.sol.f, R = 45, out = []; for (let i = 0; i < d.length; i += 30) { let ok = false; for (let j = 0; j < 30; j += 10) if (Math.abs(d[i + j] - q[0]) < R && Math.abs(d[i + j + 2] - q[2]) < R) { ok = true; break; } if (ok) out.push(i); } MASQ.k = k; MASQ.t = out; MASQ.e = null; }
+      if (MASQ.k !== k) { const dej = MASQ.m.get(k); let out = dej;   // 14/12/2026 : les triangles proches de chaque point sont gardés (plusieurs balises en vue : plus de parcours de tout le sol à chaque fois)
+        if (!out) { const d = S.sol.f, R = 45; out = []; for (let i = 0; i < d.length; i += 30) { let ok = false; for (let j = 0; j < 30; j += 10) if (Math.abs(d[i + j] - q[0]) < R && Math.abs(d[i + j + 2] - q[2]) < R) { ok = true; break; } if (ok) out.push(i); }
+          MASQ.m.set(k, out); if (MASQ.m.size > 12) MASQ.m.delete(MASQ.m.keys().next().value); }
+        MASQ.k = k; MASQ.t = out; MASQ.e = null; }
       if (MASQ.e && MASQ.e[0] === e[0] && MASQ.e[1] === e[1] && MASQ.e[2] === e[2]) return MASQ.r;
       const d = S.sol.f, ox = e[0], oy = e[1], oz = e[2]; let dx = q[0] - ox, dy = q[1] - oy, dz = q[2] - oz; const L = Math.hypot(dx, dy, dz) || 1; dx /= L; dy /= L; dz /= L; let r = false;
       for (const i of MASQ.t) { const ax = d[i], ay = d[i + 1], az = d[i + 2], e1x = d[i + 10] - ax, e1y = d[i + 11] - ay, e1z = d[i + 12] - az, e2x = d[i + 20] - ax, e2y = d[i + 21] - ay, e2z = d[i + 22] - az;
@@ -13301,7 +13357,10 @@
     function toucher(cx, cy) { const r = cv.getBoundingClientRect(); let best = null, bd = 44; V.forEach(x => { const e = ecran(x.v.nom); if (!e || !e.vis) return; const d = Math.hypot(e.x + r.left - cx, e.y + r.top - cy); if (d < bd) { bd = d; best = x.v.nom; } }); return best; }
     function redim() {
       const r = boite.getBoundingClientRect(); I.cssW = Math.max(1, r.width); I.cssH = Math.max(1, r.height);
-      const q = Math.min(I.q, Math.sqrt(1.5e6 / (I.cssW * I.cssH)));   // jamais plus de 1,5 million de pixels à calculer
+      if (LGR) I.qMin = Math.min(window.innerWidth || 9999, window.innerHeight || 9999) < 600 ? AL_QMIN_TEL : AL_QMIN_LEGER;   // 14/12 : plancher 0,7 sur téléphone, 0,6 sur tablette et grand écran
+      I.qPlein = Math.sqrt((LGR ? AL_PIX_LEGER : AL_PIX_COMPLET) / (I.cssW * I.cssH));   // jamais plus de 1,5 million de pixels à calculer (1,1 million en léger)
+      if (I.pxDepart) { I.q = Math.min(I.q, Math.max(I.qMin, Math.sqrt(I.pxDepart / (I.cssW * I.cssH)))); I.pxDepart = 0; }   // la définition retenue la dernière fois sur cet appareil
+      const q = I.qEff = Math.max(Math.min(I.qMin, I.qPlein), Math.min(I.q, I.qPlein));
       const w = Math.max(2, Math.round(I.cssW * q)), h = Math.max(2, Math.round(I.cssH * q));
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
       reveiller(true);   // v21.64 : une taille qui change (barre du navigateur en défilant) redessine sans relancer le décor
@@ -13365,7 +13424,8 @@
       /** recette waouh en cours (tests) : null sans recette ; sinon ce qui est allumé */
       waouh: () => RW ? { brume: !!RW.brume, sol: !!RW.sol, rayons: RW.rayons > 0 && !!(BV[2]), force: RW.rayons, brumeCol: RW.brume ? RW.brume.slice() : null, voile: !!BV[0], lueur: !!BV[1], evite: !!I.evite } : null,
       /** qualité 3D de cette vue (tests) : niveau décidé avant la 1re image, et si une descente est prévue pour la vue suivante */
-      qualite: () => ({ niveau: NIV, suivante: niveauQualite(), descente: I.descente === true, ips: Math.round(1000 / Math.max(1, I.ft)), q: I.q }),
+      qualite: () => ({ niveau: NIV, suivante: niveauQualite(), descente: I.descente === true, ips: Math.round(1000 / Math.max(1, I.ft)), q: I.qEff, qPleine: Math.min(I.qPlein, DPR), qMin: I.qMin,
+        allege: I.qEff < Math.min(I.qPlein, DPR) - .01, flocons: nbPVus(), changements: I.al.chgt ? I.al.echecs + "/" + Math.round(I.al.attente / 1000) + "s" : "" }),
       /** un éclair du décor tout de suite (Monde à l'envers, Olympe : captures) */
       eclair() { if (A.eclairs) { I.flash = 1; I.prochainEclair = 4; reveiller(); } },
       /** zoom de la Visite 3D (1 = vue d'ensemble, 0,12 = au plus près) et mode de caméra */

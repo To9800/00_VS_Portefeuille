@@ -111,7 +111,7 @@ function jxcABattreNoel(G, moi) {
 function jxcModele27() {
   const { R, ex } = jxsSource(), quand = ex === "sim" ? new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "";
   const tous = R ? (R.mois || []).map(M => M.mois) : [], per = JXC.p27 !== "saison" && tous.indexOf(+JXC.p27) >= 0 ? +JXC.p27 : "saison";
-  const pers = tous.map(m => ({ k: String(m), lab: JXS_MOIS[m % 100 - 1] })).concat([{ k: "saison", lab: "🗓️ Saison", tout: true }]);
+  const pers = [{ k: "saison", lab: "🗓️ Saison", tout: true }].concat(tous.slice().sort((a, b) => b - a).map(m => ({ k: String(m), lab: JXS_MOIS[m % 100 - 1] })));   // v23.75 (Théo, 15/12) : la saison d'abord (par défaut), puis le mois en cours, puis les mois d'avant
   const enCours = R && Math.floor((Number(R.aujourdhui) || 0) / 100);
   const base = { mode: "2027", ex, pers, per: pers.find(p => p.k === String(per)), titre: "🏆 Saison 2027 des jeux",
     sous: ex === "dec" ? "🛠️ aperçu admin · EXEMPLE INVENTÉ : janvier → juin 2027 simulés, faux points (le vrai classement démarre vide le 1er janvier)"

@@ -211,7 +211,7 @@ const haut = async (p, sel) => { await p.evaluate(s => { const x = document.quer
       ok(/Saison 2027/.test(t) && /EXEMPLE INVENTÉ/.test(t), "4 · aperçu 2027 marqué « EXEMPLE INVENTÉ »", t);
       ok(JSON.stringify(L) === JSON.stringify(R), "4 · aperçu 2027 : classement Saison = celui de htmlSaisonJeux (jxsExemple)", { L, R });
       const per = await p.evaluate(() => [...document.querySelectorAll(".jxc-per [data-jxc-p]")].map(x => x.textContent + (x.getAttribute("aria-pressed") === "true" ? "*" : "")));
-      ok(per[0] === "janv." && per[per.length - 1] === "🗓️ Saison*", "4 · sélecteur « janv. · … · 🗓️ Saison » (Saison par défaut)", per);
+      ok(per[0] === "🗓️ Saison*" && per[1] === "juin" && per[per.length - 1] === "janv.", "4 · sélecteur « 🗓️ Saison · mois en cours · mois d’avant » (Saison par défaut, en premier)", per);
       await clic(p, '[data-jxc-p="202703"]');
       const L3 = await lireCl(p), R3 = await p.evaluate(() => { const R = jxsExemple(JXS_EX_FIN); return jxsClasser(R.mois.filter(m => m.mois === 202703), R.classement.map(x => x.nom)).map(x => ({ nom: x.nom, pts: x.pts })); });
       ok(JSON.stringify(L3) === JSON.stringify(R3), "4 · aperçu 2027, mars : jxsClasser([mars])", { L3, R3 });

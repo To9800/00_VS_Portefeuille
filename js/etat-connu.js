@@ -119,6 +119,20 @@ if (typeof distribuerDemarrage === "function") distribuerDemarrage = (function (
     try { if (typeof photoPrecharger === "function") photoPrecharger(); } catch (e) { /* jamais gênant */ }
     return distribuer.apply(this, arguments); };
 })(distribuerDemarrage);
+/* 📊 15/12/2026 · 🎮 Jeux › Stats : sa première ouverture attendait la grande question PUIS l'historique des jeux (5,4 s sur un serveur lent).
+   Une fois par ouverture de l'appli, 1,5 s après la réponse du classement (jamais pendant la grande question), l'historique est demandé en silence
+   si l'appareil n'en a pas de copie de moins de 30 min du jour : il est gardé (copie ci-dessus) et la première ouverture de 📊 Stats est immédiate,
+   aujourd'hui comme demain. Seulement quand 🎮 Jeux est ouvert à ce joueur (jxActif) ; jamais en simulation ni en aperçu (ecPermis). */
+let EC_HISTO_PRE = false;
+function ecPrechargerHisto() {
+  try { if (EC_HISTO_PRE || !ecPermis() || SOURCE !== "api" || typeof jxChargerHisto !== "function" || typeof jxActif !== "function" || !jxActif() || (typeof jxStatsOn === "function" && !jxStatsOn())) return;
+    const o = JSON.parse(stock.get(EC_PREFIXE + "avent:historique") || "null"); EC_HISTO_PRE = true;
+    if (o && o.j === ecJour() && Date.now() - (Number(o.t) || 0) < 30 * 60e3 && ecLire("avent:historique")) return;   // copie fraîche : rien à demander
+    jxChargerHisto(false, true); } catch (e) { /* jamais bloquant */ }
+}
+if (typeof distribuerDemarrage === "function") distribuerDemarrage = (function (distribuer) {
+  return function () { const r = distribuer.apply(this, arguments); try { if (!EC_HISTO_PRE) setTimeout(ecPrechargerHisto, 1500); } catch (e) { } return r; };
+})(distribuerDemarrage);
 /* 🔑 « Oublier la clé » (Réglages) : toutes les copies partent avec elle */
 document.addEventListener("click", e => { try { if (e.target && e.target.closest && e.target.closest("#oublier-cle")) { ecPurger(); stock.del(EC_CLE); } } catch (er) { } }, true);
 /* au chargement : la copie du classement est déjà à l'écran (js/8-eredor-demarrage.js) ; les copies des jeux se remettent en place avant

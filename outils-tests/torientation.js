@@ -234,6 +234,9 @@ async function course(b, sombre, nouveaux, role, vp, opt) {
     ok(!l.vu && !(l.op > 0), th + " · balise n°" + (i + 1) + " invisible de loin (zoom moyen, pile au-dessus d'elle)", l);
     const v = await voir(i);
     ok(v.vu && v.num && v.pe === "auto" && v.dans && v.n === String(i + 1), th + " · balise n°" + (i + 1) + " trouvée par le robot : visible, numérotée, touchable", v);
+    if (i === 2) { const jf = await p.evaluate(() => { const dans = e => { if (!e || !e.getClientRects().length || getComputedStyle(e).visibility === "hidden") return false; const r = e.getBoundingClientRect(); return r.width >= 44 && r.height >= 44 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2).closest(".p3-joy"); };
+      return { ordi: document.documentElement.classList.contains("ordi"), joy: dans(document.querySelector(".p3-joy")), fleches: [...document.querySelectorAll(".p3-incl button")].map(dans) }; });   // 🕹️ 15/12 (Théo) : les flèches ▲▼ manquaient dans la course
+      if (jf.ordi) ok(!jf.joy, th + " · 🕹️ ordinateur (souris) : pas de joystick, rien ne change", jf); else ok(jf.joy && jf.fleches.length === 2 && jf.fleches.every(Boolean), th + " · 🕹️ de près : le joystick et les deux flèches ▲▼ sont là, dans l'écran, touchables (44 px)", jf); }
     if (i === 2) { await p.screenshot({ path: path.join(DOSSIER, "2-balise-" + th.split(" ")[0] + ".png") }); await p.screenshot({ path: path.join(DOSSIER_N, "orientation-2-en-course-" + (vp ? "paysage-" : "portrait-") + th.split(" ")[0] + ".png") }); }
     const k = await touche(i); if (i < 5) ok(k === i + 1, th + " · balise n°" + (i + 1) + " validée", k);
     if (i === 2) {   // ⏸ la pause : carte couverte, balises éteintes, chrono arrêté, comptée par le serveur

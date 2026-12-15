@@ -179,7 +179,7 @@ async function page(b, o) {
       allerA("classement"); await new Promise(r => setTimeout(r, 600)); const k = document.querySelector("#v-classement") || document.body;
       const classement = { casque: k.querySelectorAll(".av svg.casque").length, damier: k.querySelectorAll(".av-damier").length };
       allerA("trophees"); ETAT.podium = "ecurie"; garder(); rendreTrophees(); await new Promise(r => setTimeout(r, 300));
-      return { course, piste, liste, classement, aide: /En course, on garde ton visage/.test(document.querySelector("#v-trophees").innerText) };
+      return { course, piste, liste, classement, aide: /en course, ton visage reste/i.test(document.querySelector("#v-trophees").innerText) };
     });
     ok(vis.course.tetes >= 5 && !vis.course.casque && !vis.course.damier && (!vis.piste || (!vis.piste.casque && !vis.piste.damier)) && vis.classement.casque >= 1 && vis.classement.damier >= 1 && vis.liste.casque >= 1 && vis.liste.damier >= 1 && vis.aide,
       "en course, Clément garde son visage (ni casque ni avatar Damier) ; au Classement et dans la liste du Podium, son casque et son avatar Damier ; l'aide de l'écurie le dit " + JSON.stringify(vis) + tag);

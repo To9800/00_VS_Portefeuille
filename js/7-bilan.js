@@ -18,20 +18,20 @@ function banniereBilan() {
 }
 /* ---------- Premier millionnaire : badge unique, le goal ultime du groupe ---------- */
 /** v21.86 · le premier millionnaire grandiose (MILLION_GRANDIOSE, js/3-podium.js) : vrai pour SON nom seulement */
-function estMillionGrandiose(nom) { return !!(D && D.premierMillion && D.premierMillion.nom === nom && typeof MILLION_GRANDIOSE !== "undefined" && MILLION_GRANDIOSE && typeof couronneLegende === "function"); }
+function estMillionGrandiose(nom) { return !!((premierMillionVrai() || {}).nom === nom && typeof MILLION_GRANDIOSE !== "undefined" && MILLION_GRANDIOSE && typeof couronneLegende === "function"); }
 /** 👑 à côté du nom du premier millionnaire : la couronne A dessinée en miniature (16 px), qui scintille (v21.86) ; l'emoji d'avant sans MILLION_GRANDIOSE */
 function couronne(nom) {
-  if (!(D && D.premierMillion && D.premierMillion.nom === nom)) return "";
+  if (!((premierMillionVrai() || {}).nom === nom)) return "";
   if (!estMillionGrandiose(nom)) return '<span class="couronne" title="Premier millionnaire">👑</span>';
   return '<span class="couronne cour-leg" title="Premier millionnaire" role="img" aria-label="Premier millionnaire"><svg viewBox="-6 -8 112 90" aria-hidden="true">' + couronneLegende("cn" + (++LEG_UID), "A") + "</svg></span>";
 }
 function texteMillion() {
-  const pm = D && D.premierMillion;
+  const pm = premierMillionVrai();
   return pm ? "👑 " + pm.nom + " est le premier millionnaire du groupe (" + isoFr(pm.date) + "). Ce badge est unique : personne d'autre ne l'aura."
     : "👑 Premier millionnaire : badge secret et unique. Le premier à 1 000 000 € de patrimoine financier le garde pour toujours. Personne ne voit où en sont les autres.";
 }
 function bandeauMillion() {
-  const pm = D && D.premierMillion;
+  const pm = premierMillionVrai();
   return '<button class="million-strip' + (pm ? " pris" : "") + '" type="button" id="info-million-t"><span class="mc">👑</span><span><b>Premier millionnaire</b><small>' +
     (pm ? esc(pm.nom) + " · depuis le " + esc(isoFr(pm.date)) + " · badge unique" : "badge secret · à prendre · le premier à 1 000 000 € le garde pour toujours") + "</small></span></button>";
 }

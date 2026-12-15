@@ -3,7 +3,7 @@
    Serveur : le VRAI moteur (app_scripts/versus/Photo.js + JeuxSaison.js), chargé ici dans un faux Apps Script ; les appels https://script.google.com/** de l'appli
    lui sont envoyés. Fausses données et images DESSINÉES (jamais une vraie photo de personne).
    Vérifie : 7/1 rien (carte verrouillée, pas de thème) ; 8/1 envoi possible (vraie prise de vue sur la carte 3D) ; 15/1 toujours les photos ; 16/1 le vote ;
-   vote tout de suite quand les 5 photos sont là ; résultat quand tous ont voté ; +2 au bon endroit (classement 🎮 des jeux du mois : appli = serveur) ;
+   vote tout de suite quand les 5 photos sont là ; résultat quand tous ont voté ; 🥇 +3 · 🥈 +1 au bon endroit (14/12/2026) (classement 🎮 des jeux du mois : appli = serveur) ;
    carte postale tout en bas de 🏁 Bourse › Course, petite, et qui s'ouvre en grand ; décembre 2027 sans concours ; 0 erreur JS ; 390 px clair et sombre, rien ne déborde.
    Lancer depuis la racine : python3 -m http.server 8902 &  puis  PORT=8902 SRV=<dossier versus du serveur> node outils-tests/tphoto-mois.js  (CAPTURES=dossier) */
 const pw = require("playwright"), fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
@@ -121,7 +121,7 @@ async function dessins(b) {
     await p.evaluate(() => document.querySelector(".ph-jxf").scrollIntoView({ block: "center" })); await cap(p, "02-carte-8janv" + suf);
     await p.click(".ph-jxf [data-ph-mois]"); await p.waitForSelector(".ph-ov [data-ph-carte]", { timeout: 15000 });
     const z = await p.textContent(".ph-ov .ph-zone");
-    ok(/Le thème du mois/.test(z) && /Personne n'a encore pris sa photo \(0 sur 5\)/.test(z) && /au plus tard le 16 janvier/.test(z) && /classement 🎮 des jeux de janvier/.test(z) && !/case|roi de Noël/.test(z), "8/01" + suf + " : la fenêtre du concours : thème, « 0 photo sur 5 », vote au plus tard le 16, +2 au classement 🎮 des jeux de janvier (rien sur Noël)", z.slice(0, 300));
+    ok(/Le thème du mois/.test(z) && /Personne n'a encore pris sa photo \(0 sur 5\)/.test(z) && /au plus tard le 16 janvier/.test(z) && /🥇 \+3 · 🥈 \+1 au classement 🎮 des jeux de janvier/.test(z) && !/case|roi de Noël/.test(z), "8/01" + suf + " : la fenêtre du concours : thème, « 0 photo sur 5 », vote au plus tard le 16, 🥇 +3 · 🥈 +1 au classement 🎮 des jeux de janvier (rien sur Noël)", z.slice(0, 300));
     await cap(p, "03-fenetre-8janv" + suf);
     // la vraie prise de vue : carte 3D en plein écran, « 📸 Prendre la photo », « ✓ Envoyer »
     await p.click(".ph-ov [data-ph-carte]");
@@ -172,15 +172,15 @@ async function dessins(b) {
     S.post("n", { action: "photo", op: "voter", id: "m202701", ordre: ["Clément", "Kévin", "Devlin", "Théo"].map(tk) });
     await ouvrirConcours(p);
     const zr = await p.textContent(".ph-ov .ph-zone");
-    ok(/Clément gagne le concours photo : \+2 points au classement 🎮 des jeux de janvier/.test(zr) && /bas de 🏁 Bourse › Course/.test(zr), "9/01" + suf + " : le 5e vote dévoile le résultat : « 🏆 Clément gagne… +2 points au classement 🎮 des jeux de janvier »", zr.slice(0, 200));
-    await p.waitForFunction(() => [...document.querySelectorAll(".ph-ov .ph-res img")].every(i => i.complete && i.naturalWidth > 0), null, { timeout: 10000 }).catch(() => { });
+    ok(/Clément gagne le concours photo : \+3 points au classement 🎮 des jeux de janvier/.test(zr) && /🥈 Kévin : \+1 point/.test(zr) && /La carte postale · prise par Clément/.test(zr), "9/01" + suf + " : le 5e vote dévoile le résultat : « 🏆 Clément gagne… +3 points au classement 🎮 des jeux de janvier », « 🥈 Kévin : +1 point », la carte postale en bas (14/12/2026)", zr.slice(0, 200));
+    await p.waitForFunction(() => [...document.querySelectorAll(".ph-ov .r27 img")].every(i => i.complete && i.naturalWidth > 0), null, { timeout: 10000 }).catch(() => { });
     await cap(p, "09-resultat" + suf);
     // +2 : appli = serveur (🎮 Jeux › 🏆 Classement, mois de janvier)
     await p.evaluate(() => { document.querySelectorAll(".ph-ov").forEach(x => x.remove()); JXS.t = 0; JXS.r = null; jxChoisirOnglet("classement"); rendreTrophees(); }); await p.waitForTimeout(2500);   // le classement des jeux se relit (2 min de cache dans l'appli comme au serveur)
     const J = S.jeux(), M = J.mois[0];
-    ok(M.photo && M.photo.pts["Clément"] === 2 && !M.photo.prov && M.total["Clément"] === 2, "serveur : +2 à Clément au classement 🎮 des jeux de janvier", M.photo);
+    ok(M.photo && M.photo.pts["Clément"] === 3 && M.photo.pts["Kévin"] === 1 && !M.photo.prov && M.total["Clément"] === 3 && M.total["Kévin"] === 1, "serveur : 🥇 +3 à Clément et 🥈 +1 à Kévin au classement 🎮 des jeux de janvier", M.photo);
     const lig = await p.evaluate(() => { const l = document.querySelector(".jxs-photo"); return l ? l.textContent : ""; });
-    ok(/Le concours photo/.test(lig) && /Clément/.test(lig) && /\+2 pts/.test(lig), "appli : « 📸 Le concours photo · 🏆 Clément +2 pts » dans le mois de janvier", lig);
+    ok(/Le concours photo/.test(lig) && /🥇\s*Clément\s*\+3 pts/.test(lig) && /🥈\s*Kévin\s*\+1 pt/.test(lig), "appli : « 📸 Le concours photo · 🥇 Clément +3 pts · 🥈 Kévin +1 pt » dans le mois de janvier", lig);
     const cl = await p.evaluate(() => { const R = typeof JXS !== "undefined" && JXS.R ? JXS.R : null; return document.querySelector(".jxs") ? document.querySelector(".jxs").textContent : ""; });
     ok(/Clément/.test(cl) && new RegExp("Clément[^0-9]{0,40}" + J.classement.find(x => x.nom === "Clément").pts + "\\s*pt").test(cl), "appli = serveur : Clément a " + J.classement.find(x => x.nom === "Clément").pts + " pts au classement des jeux", cl.slice(0, 260));
     await p.evaluate(() => { const l = document.querySelector(".jxs-photo"); if (l) l.scrollIntoView({ block: "center" }); }); await cap(p, "10-plus-deux" + suf);

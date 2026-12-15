@@ -3,4 +3,4 @@
    Fausses données uniquement : le serveur Google est intercepté et répond avec le VRAI code du serveur (app_scripts/versus).
    Serveur local ouvert : python3 -m http.server 8771 &  puis  node outils-tests/tpj-juin.js   (PORT=…, SERVEUR=…, CAPTURES=…)
    Captures : /tmp/versus-captures/skins/sabrelance-*.png */
-require("./pj-habillage.js")({ id: "sabrelance", base: "embuscade", mois: 202706, nom: "Le sabre lancé", ico: "⚔️", unite: "points", fin: /chasseurs? abattus?.*plein cœur/, dessins: { cible: "sabreTie", couteau: "sabreLame" }, mots: { cible: "chasseur", couteau: "sabre" } }).then(n => process.exit(n ? 1 : 0)).catch(e => { console.error(e); process.exit(1); });
+require("./pj-habillage.js")({ id: "sabrelance", base: "embuscade", mois: 202706, nom: "Le sabre lancé", ico: "⚔️", unite: "points", fin: /chasseurs? abattus?.*plein cœur/, dessins: { cible: "sabreTie", couteau: "sabreLame" }, mots: { cible: "chasseur", couteau: "sabre" }, rythme: [28, 50, 55, 80, 110, 160] }).then(n => process.exit(n ? 1 : 0)).catch(e => { console.error(e); process.exit(1); });

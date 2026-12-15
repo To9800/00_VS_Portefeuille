@@ -4104,6 +4104,37 @@ html.ordi .aw-duo { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); a
 .va-duo { grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .va-duo .vn-vs { justify-self: center; }
 .va-duo .vn-cn { min-height: 0; }
+/* 🔁🗳️ (Théo, 14/12/2026) LES VOTES À VISAGE DÉCOUVERT (js/22-awards.js vt*, js/25-vote-noel.js) : le repêchage pendant le vote, puis après le résultat
+   « le vote de chacun » : une ligne de noms qu'on touche, son top en vignettes sur une ligne (badge de place or / argent / bronze, comme le concours photo) */
+.vt-rep { margin: 8px 0 8px; padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, var(--gold) 14%, var(--panel)); border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent); color: var(--ink); font: 500 13.5px/1.35 var(--f-text); }
+.vt-rbarre i { background: var(--gold); }
+.vt-chacun { margin: 14px 0 6px; padding: 10px 8px 8px; border-radius: 14px; background: var(--panel); border: 1px solid var(--rule); }
+.vt-t { margin: 0 2px; color: var(--ink); } .vt-t b { font: 800 15px/1.3 var(--f-text); } .vt-t small { margin-left: 4px; color: var(--ink-3); font: 500 12.5px/1.3 var(--f-text); }
+.vt-noms { display: flex; flex-wrap: nowrap; gap: 4px; margin: 8px 0 10px; overflow-x: auto; scrollbar-width: none; }
+.vt-noms::-webkit-scrollbar { display: none; }
+.vt-nom { flex: 1 1 0; min-width: max-content; min-height: 36px; padding: 4px 8px; border-radius: 999px; border: 1.5px solid var(--rule); background: transparent; color: var(--ink); font: 600 13px/1 var(--f-text); cursor: pointer; white-space: nowrap; }
+.vt-nom[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #1A1400; }
+.vt-nom:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.vt-cat { margin: 8px 2px 4px; color: var(--ink-2); font: 700 12.5px/1.2 var(--f-text); }
+.vt-son > .vt-cat:first-child { margin-top: 0; }
+.vt-v { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: 8px 6px; }
+.vt-v li { display: grid; align-content: start; gap: 3px; min-width: 0; }
+.vt-im { position: relative; display: block; border-radius: 9px; overflow: hidden; border: 1.5px solid var(--rule); background: #14244D; }
+.vt-im img, .vt-ico { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; }
+.vt-v.port .vt-im img, .vt-v.port .vt-ico { aspect-ratio: 1; object-position: 50% 35%; }
+.vt-ico { display: grid; place-items: center; font-size: 24px; background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 22%, var(--panel)), var(--panel)); }
+.vt-v li.pl1 .vt-im { border: 2px solid #F7CF55; box-shadow: 0 0 12px rgba(247,207,85,.35); } .vt-v li.pl2 .vt-im { border-color: #C9D3E3; } .vt-v li.pl3 .vt-im { border-color: #D99A5B; }
+.vt-pl { position: absolute; left: 3px; top: 3px; display: grid; place-items: center; width: 21px; height: 21px; border-radius: 50%; font: 800 12px/1 var(--f-text); font-style: normal; color: #1E1A10; background: rgba(232,238,250,.88); box-shadow: 0 1px 5px rgba(0,0,0,.45), inset 0 -2px 0 rgba(0,0,0,.18); }
+.vt-v li.pl1 .vt-pl { background: radial-gradient(circle at 35% 30%, #FFF3B8, #F7CF55 55%, #C99A1E); }
+.vt-v li.pl2 .vt-pl { background: radial-gradient(circle at 35% 30%, #FFFFFF, #CBD5E4 55%, #8E9BB0); }
+.vt-v li.pl3 .vt-pl { background: radial-gradient(circle at 35% 30%, #FFD9B0, #D99A5B 55%, #9B5E28); }
+.vt-n { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 600 11.5px/1.25 var(--f-text); color: var(--ink); overflow-wrap: normal; word-break: normal; hyphens: none; }
+.vt-e { position: absolute; right: 3px; bottom: 3px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-size: 14px; font-style: normal; line-height: 1; background: rgba(14,22,44,.78); box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+.vt-eq { font: 500 11px/1.1 var(--f-text); color: var(--ink-3); }
+.vn-leg { margin: 0 2px 8px; color: var(--ink-3); font: 500 12.5px/1.3 var(--f-text); text-align: center; }
+.vt-gout { margin: 8px 2px 0; color: var(--ink-2); font: 500 13px/1.3 var(--f-text); } .vt-gout b { color: var(--ink); }
+.vt-rien { margin: 6px 2px 0; color: var(--ink-3); font: 500 12px/1.3 var(--f-text); }
+html.ordi .vt-n { font-size: 12px; }
 .aw-champ.va-champ img { width: 86%; max-width: 340px; aspect-ratio: 16 / 10; }
 @media (min-width: 700px) { .va-duo { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; } .va-duo .vn-cn { min-height: 4.1em; } }
 /* 💬 (Théo, 08/12/2026) un message (« Merci ! Ton vote est enregistré »…) ne passe plus sous la bulle « ✨ nouveaux objets » : il monte au-dessus d'elle, devant elle */
@@ -5606,6 +5637,19 @@ html.ordi :is(.ver-hud, .ver-barres, .hib-hud, .cq-hud, .fu-hud, .cho-hud, .cf-h
 /* ⏳ (Théo, 14/12/2026) concours photo : les noms de ceux qui manquent */
 .ph-manque { margin: -2px 0 8px; text-align: center; font: 500 13.5px/1.4 var(--f-text); color: inherit; opacity: .9; }
 .ph-manque b { font-weight: 700; }   /* 14/12 : couleur du texte autour (fenêtres claires ou sombres) */
+/* 👥 15/12/2026 · règle B des grands jeux 2027 : la barre de chacun sous l'objectif commun (js/9-minijeux.js, htmlPartsMJ) */
+.mj-parts { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 3px; }
+.mj-parts li { display: grid; grid-template-columns: minmax(0, 6.2em) 1fr auto; align-items: center; gap: 6px; font-size: 11.5px; }
+.mj-parts li .nmp { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mj-parts li.moi { margin: 0 -4px; padding: 2px 4px; border-radius: 6px; background: color-mix(in srgb, var(--accent) 13%, transparent); }
+.mj-parts li.moi .nmp { font-weight: 800; color: var(--ink); }
+.mj-hach { display: inline-block; width: 11px; height: 9px; vertical-align: -1px; border-radius: 2px; background: var(--panel-2) repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 30%, transparent) 0 2px, transparent 2px 5px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent); }
+.mj-parts li small { font-variant-numeric: tabular-nums; color: var(--ink-2, var(--muted)); min-width: 5.4em; text-align: right; }
+.mj-pb { position: relative; display: block; height: 7px; border-radius: 999px; background: var(--panel-2); overflow: hidden; }
+.mj-pb i { position: absolute; left: 0; top: 0; bottom: 0; background: color-mix(in srgb, var(--accent) 70%, transparent); border-radius: inherit; }
+.mj-parts li.ok .mj-pb i { background: #3FAF6A; }
+.mj-pb s { position: absolute; top: 0; bottom: 0; right: 0; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 30%, transparent) 0 2px, transparent 2px 5px); }
+.mj-pb b { position: absolute; top: -1px; bottom: -1px; width: 2px; margin-left: -1px; background: var(--ink); opacity: .75; }
 
 /* ✂️ MOI COMPACT (Théo, 12/12/2026 : « moins de texte partout dans Moi », « 2 lignes max par carte ») ======================================= */
 /* « À savoir » : les explications d'un bloc, repliées en une petite ligne (moi.js, savoir()) */

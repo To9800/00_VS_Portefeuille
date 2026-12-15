@@ -23,6 +23,7 @@ const donnees = session => ({ ok: true, version: 87, genere: "2026-12-05T10:00:0
   marche: { indices: ["S&P 500"], mois: [[202610, 0.01], [202611, 0.005]], resume: [], dateComparaison: null, tauxSansRisque: 0.03, libelleDepuis: "" },
   marchesMoi: null, objectifs: [], journal: [], joursModif: 7, ecurie: {}, exclusifs: {}, cartes: {}, duels: {}, pronos: {}, votes: {}, rivaux: {}, etapes: {},
   liaison: { active: true, personnes: [] }, lignes: {}, premierMillion: null, session, monRappel: null, rappelsReleve: {}, mesCartes: {}, mesDuels: {}, mesPronos: {}, monRival: {}, monVote: {} });
+const PRS = (process.env.PRS || "humain,parfait,moyen").split(",");   // MESURE : les pilotes mesurés (aussi tresbon, quasi : tavent-luge.js)
 const JEUX = ["cadeaux", "renne", "boules", "flocons", "chaussettes", "livraison", "biscuits", "cheminees", "luge"];
 async function page(b) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), p = await ctx.newPage(), err = [];
@@ -42,7 +43,9 @@ function installer() {
   window.PROFILS_F = {
     humain: { lat: .25, pas: .18, err: 0, fouille: .03, sigma: 0, bruit: 0, marge: 0 },
     parfait: { lat: .25, pas: .18, err: 0, fouille: .03, sigma: .012, bruit: 0, marge: 4, jit: .15 },
-    moyen: { lat: .5, pas: .32, err: .05, fouille: .05, sigma: .045, bruit: 10, marge: 10, jit: .3 } };
+    moyen: { lat: .5, pas: .32, err: .05, fouille: .05, sigma: .045, bruit: 10, marge: 10, jit: .3 },
+    tresbon: { lat: .32, pas: .22, err: .012, fouille: .035, sigma: .022, bruit: 4, marge: 6, jit: .2 } };   // 15/12/2026 (équilibre) : un très bon et un quasi parfait
+  PROFILS_F.quasi = { lat: .27, pas: .2, err: .004, fouille: .03, sigma: .014, bruit: 2, marge: 4, jit: .15 };
   /** à rebours : positions d'où tout reste faisable (même idée que le jeu, écrite à part pour le test) */
   const viable = (x0, x1, pas, vmax, t0, t1, dt, bloque) => {
     const n = Math.floor((x1 - x0) / pas) + 1, k = Math.max(1, Math.floor(vmax * dt / pas)); let cur = new Uint8Array(n).fill(1); bloque(t1, cur);
@@ -164,9 +167,9 @@ const fmtS = s => s < 60 ? Math.round(s) + " s" : Math.floor(s / 60) + " min " +
   if (MESURE) {   // le tableau avant / après
     console.log("Pilotes automatiques (" + SEMIS + " parties chacun, jusqu'à " + (TMAX / 60) + " min) : durée médiane [min-max] · score médian [min-max]");
     for (const id of SEULS || JEUX) { const T = {};
-      for (const pr of ["humain", "parfait", "moyen"]) { const l = []; for (let g = 1; g <= SEMIS; g++) l.push(await p.evaluate(([id, pr, g, T]) => simF(id, pr, g, T), [id, pr, g, TMAX]));
+      for (const pr of PRS) { const l = []; for (let g = 1; g <= SEMIS; g++) l.push(await p.evaluate(([id, pr, g, T]) => simF(id, pr, g, T), [id, pr, g, TMAX]));
         T[pr] = l; }
-      console.log("  " + id.padEnd(12) + ["humain", "parfait", "moyen"].map(pr => { const l = T[pr], t = l.map(x => x.t), sc = l.map(x => x.score), pv = l.map(x => x.perte === null ? TMAX : x.perte);
+      console.log("  " + id.padEnd(12) + PRS.map(pr => { const l = T[pr], t = l.map(x => x.t), sc = l.map(x => x.score), pv = l.map(x => x.perte === null ? TMAX : x.perte);
         return pr + " " + fmtS(med(t)) + " [" + fmtS(Math.min(...t)) + "-" + fmtS(Math.max(...t)) + "] · " + med(sc) + " [" + Math.min(...sc) + "-" + Math.max(...sc) + "] · 1re perte " + fmtS(Math.min(...pv)); }).join("  |  ")); }
     ok(!err.length, "0 erreur JS " + JSON.stringify(err)); await ctx.close(); await b.close(); process.exit(ko.length ? 1 : 0);
   }

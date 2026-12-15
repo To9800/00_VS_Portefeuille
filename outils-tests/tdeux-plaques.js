@@ -61,8 +61,8 @@ const AVEC_RECRUE = () => { if (window.__recrue) return; window.__recrue = 1; co
     const v = await p.evaluate(() => { const z = document.querySelector(".mvit"), bl = c => [...z.querySelectorAll('[data-vit-champ="' + c + '"]')].map(x => x.dataset.vitPlaque);
       return { t: z.innerText.replace(/\s+/g, " "), b: bl("plaque"), j: bl("plaquej"), m: [...z.querySelectorAll("[data-vit-masquer]")].map(x => x.dataset.vitMasquer), onJ: (z.querySelector('[data-vit-champ="plaquej"].on') || {}).dataset }; });
     ok(/Ma plaque Bourse/i.test(v.t) && /Ma plaque Jeux/i.test(v.t), "🗄️ Vitrine : deux emplacements « 🏁 Ma plaque Bourse » et « 🎮 Ma plaque Jeux »" + s, v.t.slice(0, 200));
-    ok(v.b.includes("aucune") && v.b.includes("recrue") && !v.b.some(x => /chercheur|hiver/.test(x)), "🏁 Bourse : seulement les plaques de la Bourse (et « Aucune »)" + s, v.b);
-    ok(v.j.includes("aucune") && v.j.includes("chercheuror") && v.j.includes("chercheur") && !v.j.includes("recrue"), "🎮 Jeux : seulement les plaques des jeux (et « Aucune »)" + s, v.j);
+    ok(!v.b.includes("aucune") && v.b.includes("recrue") && !v.b.some(x => /chercheur|hiver/.test(x)), "🏁 Bourse : seulement les plaques de la Bourse, sans case « Aucune » (Théo, 20 h 45)" + s, v.b);
+    ok(!v.j.includes("aucune") && v.j.includes("chercheuror") && v.j.includes("chercheur") && !v.j.includes("recrue"), "🎮 Jeux : seulement les plaques des jeux, sans case « Aucune »" + s, v.j);
     ok(!v.b.concat(v.j).some(x => PL_2027.includes(x) && x !== "recrue"), "rien de 2027 ne fuit dans les deux listes" + s, v.b.concat(v.j));
     ok(/mise automatiquement · tu peux la changer ou la masquer/.test(v.t) && v.onJ && v.onJ.vitPlaque === "chercheuror", "la dorée mise toute seule est marquée : « mise automatiquement · tu peux la changer ou la masquer »" + s, v.onJ);
     ok(v.m.includes("plaque") && v.m.includes("plaquej"), "« 🚫 Ne rien afficher » sous chaque plaque" + s, v.m);
@@ -97,11 +97,11 @@ const AVEC_RECRUE = () => { if (window.__recrue) return; window.__recrue = 1; co
     // 9. 🏎️ l'Écurie (quand la vitrine n'est pas là) : deux emplacements
     const ec = await p.evaluate(() => { const v0 = vitOn; vitOn = () => false; try { return { cats: rangsEcurie().map(x => x[0] + ":" + x[1]), b: idsCatEcu("plaque"), j: idsCatEcu("plaquej") }; } finally { vitOn = v0; } });
     ok(ec.cats.includes("plaque:Plaque Bourse") && ec.cats.includes("plaquej:Plaque Jeux"), "Écurie : deux emplacements « 🏁 Plaque Bourse » et « 🎮 Plaque Jeux »" + s, ec.cats);
-    ok(ec.b.includes("aucune") && !ec.b.some(x => /chercheur|hiver|roinoel/.test(x)) && ec.j.includes("aucune") && ec.j.every(x => x === "aucune" || /chercheur|hiver/.test(x)), "Écurie : chaque emplacement propose seulement les plaques de sa famille" + s, ec);
+    ok(!ec.b.includes("aucune") && !ec.b.some(x => /chercheur|hiver|roinoel/.test(x)) && !ec.j.includes("aucune") && ec.j.length && ec.j.every(x => /chercheur|hiver/.test(x)), "Écurie : chaque emplacement propose seulement les plaques de sa famille, sans case « Aucune »" + s, ec);
     ok(!ec.b.concat(ec.j).some(x => PL_2027.includes(x) && x !== "recrue"), "Écurie : rien de 2027 avant sa date" + s, ec);
     await p.evaluate(() => { vitOn = () => false; ECU = null; jxChoisir("bourse"); ETAT.podium = "ecurie"; ECU_SLOT = "plaquej"; try { stock.set("versus.ecuCat", "plaquej"); } catch (e) { } garder(); allerA("trophees"); rendreTrophees(); }); await p.waitForTimeout(1500);
     const eg = await p.evaluate(() => { const z = document.querySelector('.eta[data-ecu-slot="plaquej"]'); if (z) z.scrollIntoView({ block: "center" }); return z ? { items: [...z.querySelectorAll(".it[data-item]")].map(x => x.dataset.item + (x.dataset.cible ? "@" + x.dataset.cible : "")), t: z.innerText.replace(/\s+/g, " "), chips: [...document.querySelectorAll("[data-ecu-cat]")].map(x => x.innerText.replace(/\s+/g, " ")) } : null; });
-    ok(eg && eg.items.length && eg.items.filter(x => x !== "aucune@plaquej").every(x => /@plaquej$/.test(x)) && /Ne rien afficher/.test(eg.t) && eg.chips.some(x => /🏁 Plaque/.test(x)) && eg.chips.some(x => /🎮 Plaque/.test(x)), "Écurie : la grille 🎮 Plaque Jeux (pastilles 🏁 / 🎮, « Ne rien afficher »)" + s, eg);
+    ok(eg && eg.items.length && eg.items.every(x => /@plaquej$/.test(x)) && /Ne rien afficher/.test(eg.t) && eg.chips.some(x => /🏁 Plaque/.test(x)) && eg.chips.some(x => /🎮 Plaque/.test(x)), "Écurie : la grille 🎮 Plaque Jeux (pastilles 🏁 / 🎮, « Ne rien afficher »)" + s, eg);
     await p.waitForTimeout(300); await p.evaluate(() => document.querySelectorAll('.tuto, .nv-bulle, .revel').forEach(x => x.remove())); await p.screenshot({ path: DOSSIER + "/5-ecurie-plaque-jeux" + suf + ".png" });
     await p.evaluate(() => { const x = document.querySelector('.eta[data-ecu-slot="plaquej"] .it[data-item="chercheuror"]'); if (x) x.click(); }); await p.waitForTimeout(500);
     const ek = await p.evaluate(() => ({ j: ECU && ECU.e.plaquej, p: ECU && ECU.e.plaque, mod: ecuModifie() }));
@@ -109,6 +109,11 @@ const AVEC_RECRUE = () => { if (window.__recrue) return; window.__recrue = 1; co
     await p.evaluate(() => { ECU_SLOT = "plaque"; stock.set("versus.ecuCat", "plaque"); ECU = null; rendreTrophees(); }); await p.waitForTimeout(900);
     await p.evaluate(() => { const z = document.querySelector('.eta[data-ecu-slot="plaque"]'); if (z) z.scrollIntoView({ block: "center" }); }); await p.waitForTimeout(300);
     await p.evaluate(() => document.querySelectorAll('.tuto, .nv-bulle, .revel').forEach(x => x.remove())); await p.screenshot({ path: DOSSIER + "/6-ecurie-plaque-bourse" + suf + ".png" });
+    // 🎮 la plaque Jeux entière dans les classements des jeux (Théo, 20 h 45)
+    const lj = await p.evaluate(() => ({ k: plaqueJeuxLigne("Kévin"), d: plaqueJeuxLigne("Devlin"), b: /pl-jx/.test(plaqueDe("Kévin")) }));
+    ok(/class="pl-jx"/.test(lj.k) && /Chercheur de Noël/.test(lj.k) && lj.d === "" && !lj.b, "plaqueJeuxLigne : la plaque Jeux entière en petit (Kévin), rien sans plaque (Devlin)" + s, lj);
+    const br = await p.evaluate(() => ["js/37-classement-jeux.js", "js/20-saison-jeux.js", "js/39-par-jeu.js"].map(f => [...document.scripts].some(x => x.src.includes(f.split("/")[1]))));
+    ok(br.every(Boolean), "les trois classements des jeux sont chargés (la plaque y est branchée)" + s, br);
     ok(!err.length, "0 erreur JS" + s, err);
     await ctx.close();
   }

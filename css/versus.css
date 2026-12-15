@@ -5994,3 +5994,7 @@ html.ordi #v-trophees .s-corps > :is(.cs-bloc-cl, .cs-bloc-cl ~ *) { grid-column
   font-size: 0; color: transparent; border-radius: 50%; }
 :is(.ver-carte, .hib-msg, .cq-msg, .an-msg, .mt-msg, .cr-msg, .cf-msg, .fu-msg, .cho-msg, .tr-msg, .grp-msg) .sig-lien.sig-lien::before { content: "🐞"; font-size: 16px; color: #fff; }
 :is(.ver-carte, .hib-msg, .cq-msg, .an-msg, .mt-msg, .cr-msg, .cf-msg, .fu-msg, .cho-msg, .tr-msg, .grp-msg) .sig-merci.sig-merci { position: absolute; top: 8px; left: 8px; }
+/* 🎮 v23.76 (Théo, 15/12, 20 h 45) · la plaque Jeux entière, en petit, à côté du nom dans les classements des jeux (plaqueJeuxLigne) : une seule ligne, elle se réduit */
+.pl-jx { display: inline-block; vertical-align: middle; margin-left: 5px; max-width: 62%; overflow: hidden; white-space: nowrap; line-height: 1; font-family: var(--f-text); font-style: normal; }
+.pl-jx .pe { --pe-t: 7.6px; max-width: 100%; } .pl-jx .pq-pe { display: inline-block; max-width: 100%; }
+.pl-jx .plaque { font-size: 10px; padding: 1px 5px; margin: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }

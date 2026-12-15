@@ -83,17 +83,17 @@ function htmlVitMontrer(qui, e, col) {
       '<p class="vit-aide">' + (aucun ? "Aucun badge affiché." : auto ? "L'appli choisit tes 3 plus beaux badges." : "Jusqu'à 3 badges ; touche-en un pour l'afficher ou le retirer.") + "</p>" +
       '<div class="vit-modes">' + (aucun ? "" : '<button class="btn ghost" type="button" data-vit-bdg-mode="aucun">🚫 Aucun</button>') + (auto ? "" : '<button class="btn ghost" type="button" data-vit-bdg-mode="auto">✨ L\'appli choisit</button>') + "</div>"
     : '<p class="vit-aide">Pas encore de badge : ils se gagnent avec les succès de la saison.</p>';
-  // 🏁🎮 v23.76 (Théo, 15/12) · deux plaques : 🏁 Bourse et 🎮 Jeux, chacune parmi celles qu'on a de SA famille (« Aucune » dans les deux)
+  // 🏁🎮 v23.76 (Théo, 15/12) · deux plaques : 🏁 Bourse et 🎮 Jeux, chacune parmi celles qu'on a de SA famille ; « 🚫 Ne rien afficher » sous chacune
   const own = debloques(qui);
   const blocPl = champ => { const j = champ === "plaquej", cur = e[champ + "Masquee"] ? "" : e[champ];
-    const plaques = idsSlot("plaque").filter(id => own.has("plaque." + id) && (id === "aucune" || plaqueEstJeux(id) === j));
+    const plaques = idsSlot("plaque").filter(id => own.has("plaque." + id) && id !== "aucune" && plaqueEstJeux(id) === j);   // Théo, 15/12, 20 h 45 : plus de case « — Aucune » (« 🚫 Ne rien afficher » la remplace)
     const btnP = id => { const on = cur === id;
       return '<button type="button" class="vit-pl' + (on ? " on" : "") + '" data-vit-plaque="' + esc(id) + '" data-vit-champ="' + champ + '" aria-pressed="' + on + '" aria-label="' + esc((j ? "Plaque Jeux " : "Plaque Bourse ") + ITEMS.plaque[id] + (medaillonDe(id) ? ", avec médaillon" : "") + (on && e[champ + "Auto"] ? ", mise automatiquement" : "")) + '">' + vignetteItem("plaque", id, qui, e) +
         (medaillonDe(id) ? '<i class="vit-plm" aria-hidden="true">🔘</i>' : "") + "</button>"; };
     // Théo, 12/12 : 4 plaques visibles (celle portée toujours dedans), les autres sous « Voir les N autres plaques »
     const triP = plaques.slice(), iP = triP.indexOf(cur); if (iP >= 4) { triP.splice(iP, 1); triP.splice(1, 0, cur); }
     const resteP = triP.slice(4);
-    return (plaques.length > 1 ? '<div class="vit-pls">' + triP.slice(0, 4).map(btnP).join("") + "</div>" +
+    return (plaques.length ? '<div class="vit-pls">' + triP.slice(0, 4).map(btnP).join("") + "</div>" +
       (resteP.length ? '<details class="vit-bdg-plus"><summary>Voir ' + (resteP.length > 1 ? "les " + resteP.length + " autres plaques" : "l'autre plaque") + '</summary><div class="vit-pls">' + resteP.map(btnP).join("") + "</div></details>" : "")
       : '<p class="vit-aide">' + (j ? "Pas encore de plaque des jeux : elles se gagnent au calendrier, aux trésors et aux grands jeux." : "Pas encore de plaque de la Bourse : elles se gagnent avec les succès et les titres de la saison.") + "</p>") +
       htmlAidePlaque(champ, e, "vit"); };

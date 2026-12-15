@@ -709,6 +709,9 @@ function pastillePlaque(nom, jeux) {   // 🏁 la plaque Bourse ; jeux = true : 
     return med ? '<span class="pq-past" data-pe="' + esc(p) + '" data-bdg="' + bdg + '" aria-label="' + esc("Plaque " + d.nom) + '">' + med + "</span>" : "";
   } catch (e) { return ""; }
 }
+/** 🎮 v23.76 (Théo, 15/12, 20 h 45) · la plaque Jeux ENTIÈRE, en petit, à côté du nom dans les classements des jeux (37-classement-jeux, 20-saison-jeux, 39-par-jeu) :
+ *  une seule ligne, elle se réduit (jamais de retour à la ligne) ; rien si le pilote n'en a pas ou l'a masquée */
+function plaqueJeuxLigne(nom) { try { const h = plaqueJeuxDe(nom); return h ? '<span class="pl-jx">' + h.trim() + "</span>" : ""; } catch (e) { return ""; } }
 /** 🎮 v23.76 · le médaillon de la plaque Jeux, pour une ligne d'un classement des jeux (même règle que pastillePlaque) */
 function pastillePlaqueJeux(nom) { return pastillePlaque(nom, true); }
 /** v20.46 · plaques émaillées à part : Ratatouille (plaque de rue parisienne, bleue), Ticket d'or (feuille d'or), Carré d'as, et les plaques des mini-jeux ; les autres restent en métal */
@@ -2631,7 +2634,7 @@ function rangsEcurie() {
 }
 function catsNouvelles() { return ECU_NOUV && ECU_NOUV.l && ECU && ECU_NOUV.nom === ECU.nom ? new Set(ECU_NOUV.l.map(catDeCle)) : new Set(); }
 /** 🏁🎮 v23.76 · les objets d'une catégorie de l'Écurie : « plaque » = les plaques 🏁 Bourse (et de départ), « plaquej » = les plaques 🎮 Jeux ; « Aucune » dans les deux */
-function idsCatEcu(cat) { if (cat === "plaque" || cat === "plaquej") { const j = cat === "plaquej"; return idsSlot("plaque").filter(id => id === BASE_ECURIE.plaque || plaqueEstJeux(id) === j); } return idsSlot(cat); }
+function idsCatEcu(cat) { if (cat === "plaque" || cat === "plaquej") { const j = cat === "plaquej"; return idsSlot("plaque").filter(id => id !== BASE_ECURIE.plaque && plaqueEstJeux(id) === j); } return idsSlot(cat); }   // Théo, 15/12, 20 h 45 : plus de case « — Aucune », seulement « 🚫 Ne rien afficher »
 function slotDeCat(cat) { return cat === "plaquej" ? "plaque" : cat; }
 function estCatObjets(cat) { return cat === "plaquej" || SLOTS.some(z => z[0] === cat); }
 /** la catégorie ouverte : celle choisie ; sinon la première qui a des ✨ ; sinon la dernière ouverte sur cet appareil ; sinon la première */

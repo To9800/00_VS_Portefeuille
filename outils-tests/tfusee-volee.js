@@ -1,4 +1,5 @@
-/* Test (15/12/2026) · 🚀 « Fusée volée ! » dans la file du 1er (Théo, 12/12/2026 ; js/3-podium.js : volsFusee, fuseeVolAVoir, ouvrirFuseeVolee ; js/26-file-du-1er.js)
+/* Test (15/12/2026) · 🚀 « Fusée volée ! » dans la file du 1er (Théo, 12/12/2026 ; js/3-podium.js : volsFusee ; js/26-file-du-1er.js)
+   ⚔️ Depuis le 15/12/2026 (Théo) : la Fusée volée s'annonce DANS l'annonce commune « Les titres ont bougé ! » (titresAVoir, ouvrirTitres ; test complet : tannonce-titres.js).
    Quand le record de la Fusée (le meilleur mois de l'année, en %) change de main, le 1er du mois suivant : qui la prend, à qui, avec quel %. Jamais un montant.
    A. 1/3/2027, Kévin a pris la Fusée à Devlin en février : la fenêtre « Fusée volée ! » s'ouvre (« Tu prends la Fusée à Devlin ! », 3,1 % en février 2027,
       l'ancien 2,0 % en janvier), aucun « € », dans l'écran à 390 px (clair et sombre) ; au 2e lancement, plus rien.
@@ -46,7 +47,7 @@ async function ouvrir(b, o) {
 /** ferme les fenêtres de la file une à une jusqu'à la Fusée (ou plus rien) ; renvoie ce que dit la fenêtre de la Fusée, ou null */
 async function jusquFusee(p) {
   for (let i = 0; i < 8; i++) {
-    const f = await p.evaluate(() => { const e = [...document.querySelectorAll(".fusee-an")].find(x => x.getClientRects().length); if (!e) return null; const r = e.querySelector(".rv-c").getBoundingClientRect();
+    const f = await p.evaluate(() => { const e = [...document.querySelectorAll(".titres-an, .titres-bd")].find(x => x.getClientRects().length); if (!e) return null; const r = (e.querySelector(".rv-c") || e).getBoundingClientRect();
       return { txt: e.textContent.replace(/\s+/g, " "), dans: r.top >= -1 && r.bottom <= innerHeight + 1 && r.left >= -1 && r.right <= innerWidth + 1, deb: [...e.querySelectorAll("*")].filter(x => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).overflowX !== "hidden" && x.clientWidth > 0).length }; });
     if (f) return f;
     const ferme = await p.evaluate(() => { const v = [...document.querySelectorAll(".revel, .tuto, .regles, .fc-voile, .vn-ov, .ba")].filter(x => x.getClientRects().length).pop(); if (!v) return false;
@@ -62,15 +63,15 @@ async function jusquFusee(p) {
   for (const sombre of [false, true]) {
     const { ctx, p, err } = await ouvrir(b, { quand: "2027-03-01T09:00:00", nom: "Kévin", R: VOL, sombre });
     const f = await jusquFusee(p);
-    ok(f && /Fusée volée !/.test(f.txt) && /Tu prends la Fusée à Devlin !/.test(f.txt) && /3,1 ?%/.test(f.txt) && /février 2027/.test(f.txt) && /2,0 ?% en janvier \(Devlin\)/.test(f.txt),
-      "A" + (sombre ? " (sombre)" : "") + ". 1/3/2027, Kévin : « Fusée volée ! · Tu prends la Fusée à Devlin ! · 3,1 % en février 2027 · l'ancien : 2,0 % en janvier (Devlin) »", f);
+    ok(f && /Les titres ont bougé !/.test(f.txt) && /Tu prends la Fusée à Devlin !/.test(f.txt) && /3,1 ?% en février/.test(f.txt) && /février 2027/.test(f.txt) && /avant : \+2,0 ?%/.test(f.txt),
+      "A" + (sombre ? " (sombre)" : "") + ". 1/3/2027, Kévin : « Les titres ont bougé ! · Tu prends la Fusée à Devlin ! · 3,1 % en février · avant : 2,0 % »", f);
     ok(f && !/€|\d\s?\d{3}\b/.test(f.txt.replace(/\b20\d\d\b/g, "")), "A" + (sombre ? " (sombre)" : "") + ". jamais un montant : seulement des % (aucun « € », aucun nombre à 4 chiffres hors l'année)", f && f.txt);
     ok(f && f.dans && !f.deb, "A" + (sombre ? " (sombre)" : "") + ". la fenêtre tient dans l'écran à 390 px, rien ne déborde", f);
     await p.waitForTimeout(400); await p.screenshot({ path: OUT + "/fusee-volee" + (sombre ? "-sombre" : "") + ".png" });
     if (!sombre) {
-      await p.click('.fusee-an [data-fus="ok"]'); await p.waitForTimeout(800);
+      await p.click('.titres-an [data-tit="ok"]'); await p.waitForTimeout(800);
       await p.reload(); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(6000);
-      const f2 = await jusquFusee(p), v = await p.evaluate(() => ({ a: fuseeVolAVoir(), vu: localStorage.getItem("versus.fuseeVol") }));
+      const f2 = await jusquFusee(p), v = await p.evaluate(() => ({ a: titresAVoir(), vu: localStorage.getItem("versus.titresVu") }));
       ok(!f2 && v.a === null && v.vu === "2027-202702", "A. au 2e lancement du même jour : plus de fenêtre (vu une fois, noté « 2027-202702 »)", { f2, v });
     }
     ok(!err.length, "A" + (sombre ? " (sombre)" : "") + ". 0 erreur JS", err.slice(0, 3)); await ctx.close();
@@ -84,7 +85,7 @@ async function jusquFusee(p) {
   }
   // F. 🏁 le rideau : la course de février pas encore regardée → rien (le résultat ne se dévoile pas) ; une fois regardée → l'annonce à l'ouverture suivante
   { const { ctx, p, err } = await ouvrir(b, { quand: "2027-03-01T09:00:00", nom: "Kévin", R: VOL, stock: { "versus.gpVu.2027": "202701" } }), f = await jusquFusee(p);
-    const v = await p.evaluate(() => ({ rideau: moisSousRideau(), a: fuseeVolAVoir(), vu: localStorage.getItem("versus.fuseeVol") }));
+    const v = await p.evaluate(() => ({ rideau: moisSousRideau(), a: titresAVoir(), vu: localStorage.getItem("versus.titresVu") }));
     ok(!f && v.rideau === 202702 && v.a === null && v.vu === null, "F. 1/3/2027, la course de février pas encore regardée (rideau) : aucune annonce, rien de noté", { f, v });
     await p.evaluate(() => localStorage.setItem("versus.gpVu.2027", "202702")); await p.reload(); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(6000);
     const f2 = await jusquFusee(p);
@@ -92,20 +93,20 @@ async function jusquFusee(p) {
     ok(!err.length, "F. 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
   // C et D : pas de vol au dernier mois joué → rien
   for (const [lib, R] of [["C. le détenteur bat son propre record, l'autre l'égale (à égalité, il la garde)", GARDE], ["D. pas de vol en février (record de janvier, 1er mois, gardé)", ANCIEN]]) {
-    const { ctx, p, err } = await ouvrir(b, { quand: "2027-03-01T09:00:00", nom: "Kévin", R }), f = await jusquFusee(p), v = await p.evaluate(() => ({ a: fuseeVolAVoir(), vols: volsFusee(2027).length }));
-    ok(!f && v.a === null && v.vols === 0, lib + " : aucune fenêtre", { f, v });
+    const { ctx, p, err } = await ouvrir(b, { quand: "2027-03-01T09:00:00", nom: "Kévin", R }), f = await jusquFusee(p), v = await p.evaluate(() => ({ a: titresAVoir(), vols: volsFusee(2027).length }));
+    ok((!f || !/prend la Fusée|prends la Fusée/.test(f.txt)) && (!v.a || !v.a.l.find(x => x.id === "fusee").bouge) && v.vols === 0, lib + " : la Fusée n'est annoncée volée nulle part", { f, v });
     ok(!err.length, lib.slice(0, 2) + " 0 erreur JS", err.slice(0, 3)); await ctx.close();
   }
   // E. 15/12/2026 : rien, même avec un vol dans les données ; l'aperçu admin
   { const { ctx, p, err } = await ouvrir(b, { quand: "2026-12-15T10:00:00", nom: "Théo", R: VOL, admin: true });
-    const f = await jusquFusee(p), v = await p.evaluate(() => ({ a: fuseeVolAVoir(), mot: /Fusée volée/.test(document.body.innerText) }));
-    ok(!f && v.a === null && !v.mot, "E. 15/12/2026 (un vol de février 2027 dans les données) : aucune fenêtre, aucun « Fusée volée » nulle part", { f, v });
+    const f = await jusquFusee(p), v = await p.evaluate(() => ({ a: titresAVoir(), mot: /prend la Fusée|titres ont bougé/.test(document.body.innerText) }));
+    ok(!f && v.a === null && !v.mot, "E. 15/12/2026 (un vol de février 2027 dans les données) : aucune annonce, aucun « prend la Fusée » nulle part", { f, v });
     await p.evaluate(() => document.querySelectorAll(".revel, .tuto, .regles, .ba, .av-ov, .fc-voile").forEach(x => x.remove()));
-    const ap = await p.evaluate(() => { apercuFuseeVolee(); const e = document.querySelector(".fusee-an"); return e ? { txt: e.textContent.replace(/\s+/g, " "), vu: localStorage.getItem("versus.fuseeVol") } : null; });
-    ok(ap && /Aperçu admin/.test(ap.txt) && /Fusée volée !/.test(ap.txt) && /6,2 ?%/.test(ap.txt) && !/€/.test(ap.txt) && ap.vu === null, "E. aperçu admin : l'exemple inventé (6,2 % en mars), marqué « Aperçu admin », rien de noté, aucun « € »", ap);
+    const ap = await p.evaluate(() => { apercuTitres(1); const e = document.querySelector(".titres-an"); return e ? { txt: e.textContent.replace(/\s+/g, " "), vu: localStorage.getItem("versus.titresVu") } : null; });
+    ok(ap && /Aperçu admin/.test(ap.txt) && /Tu prends la Fusée/.test(ap.txt) && /6,2 ?%/.test(ap.txt) && !/€/.test(ap.txt) && ap.vu === null, "E. aperçu admin : l'exemple inventé (Fusée à 6,2 % en mars), marqué « Aperçu admin », rien de noté, aucun « € »", ap);
     await p.screenshot({ path: OUT + "/fusee-volee-apercu-admin.png" });
-    const tuile = await p.evaluate(() => { try { return /Fusée volée/.test(document.documentElement.innerHTML) || typeof apercuFuseeVolee === "function"; } catch (e) { return false; } });
-    ok(tuile, "E. l'aperçu existe côté admin (apercuFuseeVolee)");
+    const tuile = await p.evaluate(() => typeof apercuTitres === "function" && typeof apercuFuseeVolee === "undefined");
+    ok(tuile, "E. l'aperçu existe côté admin (apercuTitres ; l'ancienne fenêtre seule n'existe plus)");
     ok(!err.length, "E. 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
   await b.close();
   console.log(ko.length ? "\n" + ko.length + " NON" : "\nTout est OUI."); process.exit(ko.length ? 1 : 0);

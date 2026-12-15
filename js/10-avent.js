@@ -253,7 +253,11 @@ function avParcours(id) {
    il voit un objet 0,25 s après son apparition (AV_REACTION) et fait au plus un geste toutes les 0,18 s (AV_GESTE). Chaque jeu applique sa règle à la
    GÉNÉRATION (au hasard ou à graine fixe) : ce qui serait infaisable pour cet humain est décalé, déplacé ou pas lancé. La difficulté monte toujours
    (vitesse, densité, temps qui raccourcit) jusqu'à la limite humaine, jamais au-delà. Test : outils-tests/tavent-faisable.js. */
-const AV_REACTION = .25, AV_GESTE = .18;
+// 🌪️ (15/12/2026) « let » et non « const » : la tempête des Failles 2027 (js/29-failles.js, faTempete) les resserre PENDANT un pas de ses jeux, puis
+// les remet aussitôt à ces valeurs ; Noël 2026 et les petits jeux ne les voient jamais changer (mêmes règles, même difficulté)
+let AV_REACTION = .25, AV_GESTE = .18;
+/** 🌪️ (15/12/2026) le temps donné par grille (renne) ou par corde (chaussettes) : × 1 à Noël ; la tempête des Failles 2027 le raccourcit (js/29-failles.js) */
+let AV_TEMPS_F = 1;
 /** les positions (cases de « pas » px entre x0 et x1) d'où l'on peut encore tout réussir de t0 à t1, en allant à vmax px/s au plus :
     calcul à rebours (de t1 vers t0, pas de temps dt) ; bloque(t, m) efface de m les cases interdites à l'instant t */
 function avViable(x0, x1, pas, vmax, t0, t1, dt, bloque) {
@@ -286,8 +290,8 @@ function avContient(neuf, vieux) { let un = false; for (let i = 0; i < neuf.leng
    passe dans la même fenêtre au-dessus de la hotte. Un nouvel objet n'est lâché que si, depuis toute position d'où tout restait faisable, la hotte
    (1 100 px/s, prévenue 0,25 s après le lâcher) peut encore attraper chaque cadeau (à ±30 px) et s'écarter de chaque charbon (à ±44 px), et si un
    charbon n'arrive jamais dans la même colonne (moins de 90 px) moins de 0,15 s avant ou après un cadeau. Sinon : autre place, ou le lâcher attend. */
-const AV_CAD_VMAX = 760;   // 🎁 chute de 266 px en 0,35 s au plus vite : 0,25 s pour voir, 0,1 s pour aller
-const AV_BISC_VMAX = 226 / .28;   // 🍪 le biscuit met au moins 0,28 s du four au fond (0,25 s pour voir + le geste) : atteint vers 2 min ; ensuite les biscuits
+let AV_CAD_VMAX = 760;   // 🎁 chute de 266 px en 0,35 s au plus vite : 0,25 s pour voir, 0,1 s pour aller
+let AV_BISC_VMAX = 226 / .28;   // 🍪 le biscuit met au moins 0,28 s du four au fond (0,25 s pour voir + le geste) : atteint vers 2 min ; ensuite les biscuits
 // s'enchaînent de plus en plus vite, sortent de plus en plus décalés du milieu (piège : un sapin qui tombe côté bonshommes) et tournent de plus en plus vite
 /* 🛝 luge : la vitesse monte de 150 à 750 px/s (vers 2 min : 0,39 s entre l'apparition en bas et la luge, soit 0,25 s pour voir et 0,14 s pour
    s'écarter, la limite) ; les obstacles se resserrent (0,32 s → 0,25 s, jamais moins), grossissent un peu dès 1 min 30 (+8 px au plus, vers 6 min) et, après 2 min,
@@ -750,12 +754,12 @@ JEUX_AVENT.orientation = { nom: "La course d'orientation", ico: "🧭", unite: "
 aventMigrerVies();   // 02/12 : une fois par appareil (records des jeux passés aux 3 vies)
 avGobMigrer();   // 🎅 (15/12/2026) une fois par appareil : les records des gobelets passent à « manches + temps »
 avRenOublierAncien();   // 🔢 (14/12/2026) une fois par appareil : les records « sur 5 » de l'ancienne règle
-function avNouvelleGrille(G) { const S = G.s, n = S.n; S.lim = Math.max(1.5, .53 + .03 * n * n, Math.max(.6 + .04 * n * n - .005 * Math.max(0, G.score - 45), 5 - G.score * .06 - G.t * .01)); S.reste = S.lim; S.d = Math.floor(Math.random() * n * n); S.v = [{ nezBrun: true }, { sansBois: true }, { clair: true }, { sens: true }][Math.floor(Math.random() * 4)]; }   // ✅ plancher du temps par grille selon la taille (3×3 → 8×8 : de 1,5 s à 3,2 s) pour voir, chercher et toucher ; après 45, il baisse doucement jusqu'à la limite humaine (0,25 s + 0,03 s par renne + le geste)
+function avNouvelleGrille(G) { const S = G.s, n = S.n; S.lim = AV_TEMPS_F * Math.max(1.5, .53 + .03 * n * n, Math.max(.6 + .04 * n * n - .005 * Math.max(0, G.score - 45), 5 - G.score * .06 - G.t * .01)); S.reste = S.lim; S.d = Math.floor(Math.random() * n * n); S.v = [{ nezBrun: true }, { sansBois: true }, { clair: true }, { sens: true }][Math.floor(Math.random() * 4)]; }   // ✅ plancher du temps par grille selon la taille (3×3 → 8×8 : de 1,5 s à 3,2 s) pour voir, chercher et toucher ; après 45, il baisse doucement jusqu'à la limite humaine (0,25 s + 0,03 s par renne + le geste)
 function avNouvellesChaussettes(G) { const S = G.s, c = S.cordes || 0, nc = c < 15 ? 0 : Math.max(2, 6 - Math.floor((c - 15) / 5)), coul = avMelange([0, 1, 2, 3, 4, 5]).slice(0, nc);
   // ✅ dès la 16e corde : des pièges, de moins en moins de couleurs (6 → 2), donc des chaussettes de même couleur et de motifs différents
   const d = nc ? avMelange(coul.flatMap(k => [0, 1, 2, 3, 4, 5].map(m => [k, m]))).slice(0, 6) : avMelange([[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 1], [0, 2], [2, 4], [1, 5], [3, 3]]).slice(0, 6);
   S.l = avMelange(d.concat(d).map(([c, m]) => ({ c, m, ok: false }))); S.sel = null; S.nv = 0; S.sh = 0;
-  S.lim = Math.max(3.7, 10 - c * .4, 4 - .01 * Math.max(0, c - 35)); S.reste = S.lim; S.cordes = (S.cordes || 0) + 1; }   // 02/12 : chaque corde a son temps, de plus en plus court (10 s, −0,4 s par corde jusqu'à 4 s, puis des pièges, puis −0,01 s par corde jusqu'à 3,7 s : ✅ 12 touches à 0,18 s + 0,25 s pour voir + chercher les paires)
+  S.lim = AV_TEMPS_F * Math.max(3.7, 10 - c * .4, 4 - .01 * Math.max(0, c - 35)); S.reste = S.lim; S.cordes = (S.cordes || 0) + 1; }   // 02/12 : chaque corde a son temps, de plus en plus court (10 s, −0,4 s par corde jusqu'à 4 s, puis des pièges, puis −0,01 s par corde jusqu'à 3,7 s : ✅ 12 touches à 0,18 s + 0,25 s pour voir + chercher les paires)
 /* ✅ 🏠 livraison : au plus 2 cadeaux en l'air. Une maison est repoussée sur la route tant qu'il faudrait lâcher son cadeau moins de 0,18 s après celui
    de la maison d'avant, ou avant que le cadeau de l'avant-dernière soit arrivé (+0,1 s). tau = instant où la cheminée passe sous le traîneau (x 80). */
 /** vitesse : 80 px/s, +2,2 px/s chaque seconde jusqu'à 200 px/s (vers 55 s) : au-delà, la cheminée n'apparaîtrait plus assez tôt pour lâcher à temps.

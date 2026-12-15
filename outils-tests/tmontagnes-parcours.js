@@ -48,7 +48,13 @@ for (let k = 0; k < N; k++) {
   if (o.fragile) { const marge = o.effrite * M.PAS - (M.REACTION + n.hi / n.vit); if (marge < fragMarge) fragMarge = marge; }
 }
 { const R = base.R, n = (a, b, f) => R.slice(a, b).filter(f).length, mx = (a, b, f) => Math.max(...R.slice(a, b).map(f));
-  ok(mx(400, N, o => Math.abs(o.vent)) > mx(100, 150, o => Math.abs(o.vent)) || N < 400, "après le rocher 150, le vent souffle encore un peu plus fort (" + Math.round(mx(100, 150, o => Math.abs(o.vent))) + " → " + Math.round(mx(Math.min(400, N - 50), N, o => Math.abs(o.vent))) + ") et les rochers tournent davantage (" + mx(100, 150, o => o.tourne).toFixed(2) + " → " + mx(Math.min(400, N - 50), N, o => o.tourne).toFixed(2) + ")"); }
+  ok(mx(400, N, o => Math.abs(o.vent)) > mx(100, 150, o => Math.abs(o.vent)) || N < 400, "après le rocher 150, le vent souffle encore un peu plus fort (" + Math.round(mx(100, 150, o => Math.abs(o.vent))) + " → " + Math.round(mx(Math.min(400, N - 50), N, o => Math.abs(o.vent))) + ")");
+  // 15/12/2026 (règles 2) : après le rocher 150, les rochers bougent un quart de moins tous les 50 rochers, immobiles dès le 301e (la marge cachée par le mouvement disparaît)
+  const bou = (a, b) => R.slice(a, b).reduce((t, o) => t + o.bouge + o.glisse + 60 * o.tourne, 0) / (b - a);   // le mouvement moyen
+  ok(bou(151, 201) < bou(100, 150) && bou(201, 251) < bou(151, 201) && bou(251, 301) < bou(201, 251) && (N < 302 || bou(301, N) === 0) && M.nouvelle().v === 2 && M.nouvelle(1).v === 1,
+    "15/12 : dès le rocher 151, les rochers bougent de moins en moins (" + [[100, 150], [151, 201], [201, 251], [251, 301]].map(([a, b]) => Math.round(bou(a, b))).join(" → ") + "), immobiles dès le 301e : la marge se resserre jusqu'à la fenêtre juste (règles 2 ; l'ancienne appli, règles 1, inchangée)"); }
+{ const v1 = M.nouvelle(1), v2 = M.nouvelle(); M.roc(v1, 400); M.roc(v2, 400); const same = k => JSON.stringify(v1.R[k]) === JSON.stringify(v2.R[k]);
+  ok(v1.R.slice(0, 151).every((o, k) => same(k)) && !same(320) && v1.R[320].bouge + v1.R[320].glisse + v1.R[320].tourne >= 0, "règles 1 et 2 : les 150 premiers rochers sont exactement les mêmes (une partie de l'ancienne appli qui n'est pas allée plus loin se rejoue pareil)"); }
 ok(!serres.length, "rochers 0 à " + N + ", 6 moments de départ chacun : toujours au moins " + MIN + " durées d'appui de suite qui atterrissent (" + Math.round(M.W_SOL * 1000) + " ms ; au-delà du rocher " + M.LONG + ", la fenêtre se resserre lentement, jamais sous 2 pas) ; le plus serré : " + pire + " (" + Math.round(pire * M.PAS * 1000) + " ms, rocher " + pireK + ")", serres.slice(0, 10));
 ok(fragMarge >= .5, "un rocher fissuré tient toujours : réaction 0,25 s + montée de la jauge + au moins " + fragMarge.toFixed(2) + " s de marge", fragMarge);
 

@@ -15,7 +15,7 @@
    Le parcours est le même pour tous (graine fixe) ; chaque saut est vérifié faisable à la création du rocher, au pire moment des deux mouvements. */
 function vsMtMoteur_() {
   const PAS = 1 / 120, G = 1500, CX = 0.5403023058681398, SY = -0.8414709848078965, VMIN = 420, VMAX = 780, VIES = 3, GRAINE = 202705;
-  const REACTION = 0.25, W_SOL = 0.045, W_DEBUT = 0.34, VIT_MAX = 2.4, MARGE = 5, CENTRE = 0.22, CHUTE = 1.1, SEUIL_FRAGILE = 12, HW_MIN = 14, HW_MAX = 72, LONG = 200;
+  const REACTION = 0.25, W_SOL = 0.045, W_DEBUT = 0.34, VIT_MAX = 2.4, MARGE = 5, CENTRE = 0.22, CHUTE = 1.1, SEUIL_FRAGILE = 12, HW_MIN = 14, HW_MAX = 72, LONG = 200, CALME = 150;
   const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   function alea(s) { let a = s | 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   /** une onde douce de période 1, entre −1 et 1 (un polynôme, pas un sinus : le même résultat partout) */
@@ -63,6 +63,11 @@ function vsMtMoteur_() {
     if (k >= 40 && u[5] < Math.min(.4 + .1 * tard, .12 + .003 * (k - 40))) { o.tourne = Math.min(.4 + .1 * tard, .18 + .0015 * (k - 40)); o.perT = Math.max(1.3, 3.2 - .007 * k) * (.85 + .3 * u[6]); }
     if (k >= 30 && u[7] < Math.min(.6 + .1 * tard, .15 + .004 * (k - 30))) o.vent = (u[8] < .5 ? -1 : 1) * Math.min(90 + 40 * tard, 30 + .4 * (k - 30)) * (.6 + .4 * u[9]);
     if (k >= 5 && u[10] < .16) o.courant = true;
+    // 15/12/2026 (Théo : « corrige 2027 », règles 2) : après le rocher CALME (150, ≈ 3 min pour le meilleur ; un bon joueur tombe avant), tous les
+    // 50 rochers, les rochers bougent un quart de moins (immobiles dès le 301e) : le saut reste vérifié faisable au pire moment, mais il n'y a plus
+    // de marge cachée par le mouvement (le rocher rapetisse jusqu'à la fenêtre juste) : la marge pour réussir un saut rétrécit petit à petit et même
+    // le meilleur finit par tomber, vers 6 min 30 (avant : 8 à 16 min). Règles 1 (l'ancienne appli, rejouée par le serveur) : inchangé.
+    if (S.v !== 1 && kk > CALME) { const q = Math.max(0, 1 - .25 * Math.ceil((kk - CALME) / 50)); o.bouge *= q; o.glisse *= q; o.tourne *= q; }
     o.fragile = kk >= SEUIL_FRAGILE && u[11] < Math.min(.75, .12 + .005 * (k - 18));
     let dx = 150 + Math.min(100, .9 * k) + (u[12] - .5) * 60;
     o.y = borne(p.y + (u[13] - .5) * (80 + Math.min(100, k)), -150, 150); o.x = p.x + dx;
@@ -89,8 +94,8 @@ function vsMtMoteur_() {
     return o;
   }
   function roc(S, k) { while (S.R.length <= k) S.R.push(creer(S, S.R.length)); return S.R[k]; }
-  function nouvelle() {
-    const S = { R: [{ k: 0, x: 0, y: 40, hw: 70, bouge: 0, glisse: 0, tourne: 0, vent: 0, courant: false, fragile: false, effrite: 0, per: 1, perG: 1, perT: 1, ph: 0, ph2: 0, ph3: 0, lo: 0, hi: 1, vit: .85, d: 1 }],
+  function nouvelle(v) {
+    const S = { v: v === 1 ? 1 : 2, R: [{ k: 0, x: 0, y: 40, hw: 70, bouge: 0, glisse: 0, tourne: 0, vent: 0, courant: false, fragile: false, effrite: 0, per: 1, perG: 1, perT: 1, ph: 0, ph2: 0, ph3: 0, lo: 0, hi: 1, vit: .85, d: 1 }],
       t: 0, i: 0, pts: 0, centres: 0, vies: VIES, etat: 'sol', h: 0, c: 0, ft: 0, ct: 0, sa: null, jr: null, px: 0, py: 0, pyN: 0, pyO: 0, fin: false, sauts: 0, rec: 0, ev: [], fant: [] };
     roc(S, 3); return S;
   }
@@ -137,10 +142,10 @@ function vsMtMoteur_() {
   function coder(L) { let s = ''; for (let j = 0; j < L.length; j++) { let n = Math.max(0, Math.floor(L[j])); do { let q = n % 32; n = Math.floor(n / 32); if (n > 0) q += 32; s += B64[q]; } while (n > 0); } return s; }
   function lire(s) { s = String(s || ''); const L = []; let n = 0, m = 1; for (let j = 0; j < s.length; j++) { const v = B64.indexOf(s[j]); if (v < 0 || m > 1e9) return null; n += (v % 32) * m; if (v >= 32) m *= 32; else { L.push(n); n = 0; m = 1; } } return m === 1 ? L : null; }
   /** les appuis d'une partie : durées alternées (relâché, appuyé, relâché…) en pas de temps → { pts, rec, … } ou null si la partie est illisible ou impossible */
-  function rejouer(code, maxPas) {
+  function rejouer(code, maxPas, v) {
     const L = lire(code); if (!L || !L.length || L.length > 40000) return null;
     let tot = 0; for (let j = 0; j < L.length; j++) tot += L[j]; if (tot < 1 || tot > maxPas) return null;
-    const S = nouvelle(); let appui = false;
+    const S = nouvelle(v); let appui = false;
     for (let j = 0; j < L.length; j++) { for (let q = 0; q < L[j]; q++) { if (S.fin) return null; pas(S, appui); S.ev.length = 0; } appui = !appui; }
     return { pts: S.pts, rec: S.rec, i: S.i, centres: S.centres, vies: S.vies, fin: S.fin, sauts: S.sauts, pas: S.t, duree: S.t * PAS, fant: coder(fantDeltas(S.fant)) };
   }
@@ -571,7 +576,7 @@ function vsMtMoteur_() {
     const d = S.depart ? await S.depart : null;
     if (!d || !d.ok) { dire("⚠️ " + (d && d.message ? d.message + " Elle ne compte pas." : "Le départ de cette partie n'a pas été noté (pas de réseau) : elle ne compte pas. Rejoue avec du réseau.")); return; }
     let r = null;
-    try { r = typeof posterAdmin === "function" ? await posterAdmin({ action: "montagnes", op: "partie", points: S.pts, mois: S.mois || MOIS_K, jeton: d.jeton, appuis, app: typeof appareilJeu === "function" ? appareilJeu() : "" }, 20000) : null; } catch (e) { r = null; }
+    try { r = typeof posterAdmin === "function" ? await posterAdmin({ action: "montagnes", op: "partie", points: S.pts, mois: S.mois || MOIS_K, jeton: d.jeton, appuis, regles: 2, app: typeof appareilJeu === "function" ? appareilJeu() : "" }, 20000) : null; } catch (e) { r = null; }
     if (r && r.ok) { if (r.record) chargerFantomes(true);   // 👻 mon nouveau record devient mon fantôme
       dire("✅ " + (r.message || "Partie enregistrée.") + (typeof r.total === "number" && Array.isArray(r.paliers) ? " · ensemble : " + r.total + " / " + r.paliers[r.paliers.length - 1] + " points" : "") + (r.manque ? " · " + r.manque : "") + (r.mesEssais > 0 ? " · ✋ " + (typeof texteEssais === "function" ? texteEssais(r.mesEssais) : r.mesEssais + " essais") + " ce mois-ci" : ""));
       FANT_T = 0; try { if (typeof chargerMJ === "function") chargerMJ(true); } catch (x) { /* plus tard */ } }

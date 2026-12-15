@@ -1,13 +1,13 @@
 /* Test (08/12/2026, règle B du 15/12/2026) · 👥 participation minimum et part plafonnée des 11 grands jeux 2027 (Théo : « deux joueurs ne
    peuvent pas tuer le boss seuls » ; « un seul joueur ne doit pas pouvoir réussir pour tous, pas de boss vaincu trop vite ») :
-   un seul joueur à 0 peut être retiré (objectif jamais sous 4 joueurs) ; la part COMPTÉE de chacun est plafonnée à parPilote × min(125 % ; jour / 16)
-   (jamais réussi avant le 16, 125 % dès le 20, mois fini = jour 31) ; le boss tombe quand le total compté atteint l'objectif ET que chaque joueur
+   un seul joueur sous 10 % peut être retiré (🎚️ Qui compte, 15/12 : et ceux que l'admin a éteints, jamais moins de 3) ; la part COMPTÉE de chacun est plafonnée à
+   parPilote × min(125 % ; jour / 8) (Théo, 15/12 : jamais réussi avant le 8, 125 % dès le 10, mois fini = jour 31) ; le boss tombe quand le total compté atteint l'objectif ET que chaque joueur
    qui compte a apporté au moins 10 % de l'objectif.
    Le serveur calcule (vsMjParticipation_, versus/MiniJeux.js) ; l'appli refait le même calcul (participationMJ, js/9-minijeux.js) pour le Baron.
    1. participationMJ / participationTextesMJ : la règle ; avec APP_SCRIPTS=…/app_scripts : EXACTEMENT les mêmes résultats et textes que le serveur ;
    2. la carte d'un grand jeu : la barre de chacun (repère des 10 %, zone pas encore comptée), « 🔒 Il manque le coup de … », « Ta part compte jusqu'à … »
       et la règle ; plus rien une fois réussi ; clair + sombre, 390 px ;
-   3. le Baron : 98 par pilote (392 tant qu'un pilote n'a pas couru), le 10 il ne peut pas tomber (part plafonnée à 61), le 25 « 🔒 Il manque le coup de … ».
+   3. le Baron : 98 par pilote (392 tant qu'un pilote n'a pas couru), le 5 il ne peut pas tomber (part plafonnée à 61), le 25 « 🔒 Il manque le coup de … ».
    Fausses données uniquement (serveur Google intercepté, textes inventés). Lancer : python3 -m http.server 8898 &  puis
    PORT=8898 APP_SCRIPTS=/home/user/app_scripts node outils-tests/tmj-participation.js   (CAPTURES=… pour le dossier des captures) */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), vm = require("vm");
@@ -19,7 +19,7 @@ const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " :
 /* ---------- 1. la règle, et l'appli = le serveur ---------- */
 const src = fs.readFileSync(path.join(__dirname, "..", "js", "9-minijeux.js"), "utf8");
 const bout = nom => { const m = src.match(new RegExp("^(function " + nom + "\\(|const " + nom + " =).*$", "m")); if (!m) throw new Error(nom + " introuvable"); return m[0]; };
-const A = vm.createContext({}); vm.runInContext(["MJ_PART_PCT", "MJ_PARIS", "aujParisMJ", "plafondMJ", "jourPlafondMJ", "participationMJ", "nbPartMJ", "participationTextesMJ"].map(bout).join("\n") + "\n;this.P = participationMJ; this.T = participationTextesMJ;", A);
+const A = vm.createContext({}); vm.runInContext(["MJ_PART_PCT", "MJ_PARIS", "aujParisMJ", "plafondMJ", "jourPlafondMJ", "quiCompteMJ", "MJ_QC_VU", "qcSourceMJ", "eteintsMoisMJ", "joueMJ", "participationMJ", "nbPartMJ", "participationTextesMJ"].map(bout).join("\n") + "\n;this.P = participationMJ; this.T = participationTextesMJ;", A);
 const { P, T } = A;
 /* arbitre (15/12) : le jour du plafond se compte en heure de Paris, comme le serveur : un téléphone à New York le 15/01 à 18 h 30 (= le 16 à 0 h 30 à Paris) est le 16 */
 { const TZ0 = process.env.TZ; process.env.TZ = "America/New_York"; const T0 = Date.UTC(2027, 0, 15, 23, 30), D0 = Date;
@@ -29,26 +29,35 @@ const { P, T } = A;
   ok(local === 15 && j16 === 16 && avant === 0 && apres === 31, "jour du plafond en heure de Paris : téléphone à New York le 15/01 à 18 h 30 (le 16 à 0 h 30 à Paris) → jour 16 comme le serveur (et non " + local + ") ; février pas commencé → 0 ; décembre 2026 fini → 31", [local, j16, avant, apres]);
   if (TZ0 === undefined) delete process.env.TZ; else process.env.TZ = TZ0; }
 const ap = (o, j) => P(o, NOMS, 98, 202701, j === undefined ? 31 : j);
-ok(ap({}).objectif === 392 && ap({ "Théo": 1 }).objectif === 392 && ap({ "Théo": 1, "Kévin": 1, "Clément": 1, "Devlin": 1 }).objectif === 392 && ap({ "Théo": 1, "Kévin": 1, "Clément": 1, "Devlin": 1, "Nicolas": 1 }).objectif === 490,
-  "Baron : 392 tant qu'un pilote n'a pas couru (un seul retiré), 490 quand les 5 ont couru");
-ok(ap({}, 31).plafond === 122 && ap({}, 20).plafond === 122 && ap({}, 19).plafond === 116 && ap({}, 16).plafond === 98 && ap({}, 15).plafond === 91 && ap({}, 1).plafond === 6 && ap({}, 0).plafond === 0,
-  "plafond de la part : 98 × min(125 % ; jour / 16) : 6 le 1er, 91 le 15, 98 le 16, 116 le 19, 122 dès le 20 et une fois le mois fini");
+const c49 = { "Théo": 49, "Kévin": 49, "Clément": 49, "Devlin": 49, "Nicolas": 49 };
+ok(ap({}).objectif === 392 && ap({ "Théo": 1 }).objectif === 392 && ap({ "Théo": 1, "Kévin": 1, "Clément": 1, "Devlin": 1 }).objectif === 392 && ap({ "Théo": 1, "Kévin": 1, "Clément": 1, "Devlin": 1, "Nicolas": 1 }).objectif === 392 && ap(c49).objectif === 490 && ap(c49).dispense === "",
+  "Baron : 392 tant qu'un pilote n'a pas couru ou est sous 10 % (un seul retiré), 490 quand les 5 ont chacun au moins 10 %");
+ok(ap({}, 31).plafond === 122 && ap({}, 10).plafond === 122 && ap({}, 9).plafond === 110 && ap({}, 8).plafond === 98 && ap({}, 7).plafond === 85 && ap({}, 1).plafond === 12 && ap({}, 0).plafond === 0,
+  "plafond de la part : 98 × min(125 % ; jour / 8) : 12 le 1er, 85 le 7, 98 le 8, 110 le 9, 122 dès le 10 et une fois le mois fini");
 const fort = { "Théo": 200, "Kévin": 200, "Clément": 200, "Devlin": 200, "Nicolas": 200 };
-ok(!ap(fort, 15).reussi && ap(fort, 15).total === 455 && ap(fort, 16).reussi && ap(fort, 16).total === 490, "5 pilotes au maximum (200 chacun) : pas avant le 16 (455 / 490 le 15), le Baron tombe le 16 pile");
+ok(!ap(fort, 7).reussi && ap(fort, 7).total === 425 && ap(fort, 8).reussi && ap(fort, 8).total === 490 && !ap(fort, 1).reussi, "5 pilotes au maximum (200 chacun) : pas avant le 8 (425 / 490 le 7, jamais le 1er), le Baron tombe le 8 pile");
 ok(!ap({ "Théo": 200, "Kévin": 49, "Clément": 49, "Devlin": 49, "Nicolas": 49 }).reussi && ap({ "Théo": 200, "Kévin": 49, "Clément": 49, "Devlin": 49, "Nicolas": 49 }).total === 318,
   "1 pilote parfait + 4 au minimum : jamais (122 + 4 × 49 = 318 / 490), même le dernier jour");
 ok(!ap({ "Théo": 200, "Kévin": 200, "Clément": 200, "Devlin": 49, "Nicolas": 49 }).reussi && ap({ "Théo": 200, "Kévin": 200, "Clément": 200, "Devlin": 49, "Nicolas": 49 }).total === 464,
   "3 très bons au plafond + 2 au minimum : jamais (3 × 122 + 2 × 49 = 464 / 490)");
-ok(!ap({ "Théo": 400, "Kévin": 400 }).reussi && ap({ "Théo": 400, "Kévin": 400 }).manque.map(x => x.nom).join() === "Clément,Devlin", "2 pilotes très forts seuls : jamais (les 2 autres absents restent comptés)");
-ok(ap({ "Théo": 98, "Kévin": 98, "Clément": 98, "Devlin": 98 }, 16).reussi && !ap({ "Théo": 98, "Kévin": 98, "Clément": 98, "Devlin": 98 }, 15).reussi, "4 pilotes à 98, le 5e absent : le Baron tombe (392) dès le 16, pas le 15");
-ok(!ap({ "Théo": 200, "Kévin": 200, "Clément": 200, "Devlin": 75, "Nicolas": 48 }).reussi && ap({ "Théo": 200, "Kévin": 200, "Clément": 200, "Devlin": 75, "Nicolas": 49 }).reussi && !ap({ "Théo": 200, "Kévin": 200, "Clément": 200, "Devlin": 20, "Nicolas": 90 }).reussi,
-  "5 pilotes : il faut 49 (10 % de 490) à chacun ; Nicolas à 48 bloque, à 49 le Baron tombe ; Devlin à 20 bloque même avec 476 comptés");
+ok(!ap({ "Théo": 400, "Kévin": 400 }).reussi && ap({ "Théo": 400, "Kévin": 400 }).manque.map(x => x.nom).join() === "Clément,Devlin", "2 pilotes très forts seuls : jamais (un seul absent retiré, les 2 autres restent comptés)");
+ok(!ap({ "Théo": 400, "Kévin": 400, "Clément": 400 }).reussi && ap({ "Théo": 400, "Kévin": 400, "Clément": 400 }).manque.map(x => x.nom).join() === "Devlin", "3 pilotes très forts sur 5 : jamais seuls (Nicolas retiré, Devlin reste compté)");
+ok(ap({ "Théo": 98, "Kévin": 98, "Clément": 98, "Devlin": 98 }, 8).reussi && !ap({ "Théo": 98, "Kévin": 98, "Clément": 98, "Devlin": 98 }, 7).reussi, "4 pilotes à 98, le 5e absent : le Baron tombe (392) dès le 8, pas le 7");
+{ const n48 = ap({ "Théo": 200, "Kévin": 200, "Clément": 200, "Devlin": 75, "Nicolas": 48 }), d20 = ap({ "Théo": 200, "Kévin": 200, "Clément": 200, "Devlin": 20, "Nicolas": 90 }), deux = ap({ "Théo": 200, "Kévin": 200, "Clément": 200, "Devlin": 20, "Nicolas": 30 });
+  ok(n48.reussi && n48.dispense === "Nicolas" && n48.objectif === 392 && ap({ "Théo": 200, "Kévin": 200, "Clément": 200, "Devlin": 75, "Nicolas": 49 }).reussi && ap({ "Théo": 200, "Kévin": 200, "Clément": 200, "Devlin": 75, "Nicolas": 49 }).objectif === 490 && d20.reussi && d20.dispense === "Devlin" &&
+     !deux.reussi && deux.dispense === "Devlin" && deux.manque.map(x => x.nom).join() === "Nicolas",
+    "🎚️ un seul pilote sous 10 % est retiré : Nicolas à 48 (sous 49) → objectif à 4 (392), le Baron tombe ; Devlin à 20 retiré ; Devlin 20 + Nicolas 30 : Devlin retiré, Nicolas (30 < 40) bloque", [n48.dispense, d20.dispense, deux.dispense]); }
+{ const e1 = P({ "Théo": 98, "Kévin": 98, "Clément": 98, "Devlin": 98, "Nicolas": 98 }, NOMS, 98, 202701, 31, ["Kévin"]), e2 = P({ "Théo": 200, "Kévin": 0, "Clément": 200, "Devlin": 200, "Nicolas": 10 }, NOMS, 98, 202701, 31, ["Kévin", "Devlin"]),
+    e3 = P({ "Théo": 200, "Kévin": 200, "Clément": 200, "Devlin": 200, "Nicolas": 200 }, NOMS, 98, 202701, 31, ["Kévin", "Devlin", "Théo"]);
+  ok(e1.objectif === 392 && e1.qui.join() === "Théo,Clément,Devlin,Nicolas" && e1.reussi && e1.sans.join() === "Kévin" && e2.qui.length === 3 && e2.objectif === 294 && e2.dispense === "" && e2.manque.map(x => x.nom).join() === "Nicolas" &&
+     e3.qui.length === 3 && e3.eteints.join() === "Kévin,Devlin" && e3.qui.indexOf("Théo") >= 0,
+    "🎚️ Kévin éteint → objectif à 4 (392) ; 2 éteints → 3 comptent, plus personne retiré sous 10 % (jamais moins de 3) ; un 3e éteint est ignoré", [e1.qui, e2.qui, e3.qui]); }
 const t1 = T(ap({ "Théo": 200, "Kévin": 200, "Clément": 200, "Devlin": 40, "Nicolas": 30 }), 202701);
-ok(t1.manque === "" && T(ap({ "Théo": 200, "Kévin": 200, "Clément": 200, "Devlin": 110, "Nicolas": 30 }), 202701).manque === "🔒 Il manque le coup de Nicolas : encore 4 %." && t1.regle === "Chacun doit apporter au moins 10 % (un pilote qui n'a pas joué du mois est retiré).",
-  "texte : « 🔒 Il manque le coup de Nicolas : encore 4 %. » seulement quand le total compté est atteint", t1);
-ok(T(ap({}, 10), 202701).part === "Ta part compte jusqu'à 61 aujourd'hui, 122 dès le 20 (l'objectif ne peut pas être atteint avant le 16)." && T(ap({}, 17), 202701, "le Baron ne peut pas tomber").part === "Ta part compte jusqu'à 104 aujourd'hui, 122 dès le 20 (le Baron ne peut pas tomber avant le 16)." &&
-  T(ap({}, 20), 202701).part === "Ta part compte jusqu'à 122 : au-delà, ton score compte encore pour ton classement." && T(P({}, NOMS, 970, 202704, 20), 202704).part === "Ta part compte jusqu'à 1 212 : au-delà, ton score compte encore pour ton classement.",
-  "texte de la part : « Ta part compte jusqu'à 61 aujourd'hui, 122 dès le 20 (l'objectif ne peut pas être atteint avant le 16). » (le Baron : « le Baron ne peut pas tomber »), puis « … jusqu'à 122 : au-delà, ton score compte encore pour ton classement. »");
+ok(t1.manque === "" && T(ap({ "Théo": 200, "Kévin": 200, "Clément": 200, "Devlin": 20, "Nicolas": 30 }), 202701).manque === "🔒 Il manque le coup de Nicolas : encore 3 %." && t1.regle === "Chacun doit apporter au moins 10 % (un seul pilote sous 10 % peut être retiré du calcul)." && t1.sans === "🎚️ Objectif compté sans Nicolas (4 pilotes comptés).",
+  "texte : « 🔒 Il manque le coup de Nicolas : encore 3 %. » seulement quand le total compté est atteint ; « 🎚️ Objectif compté sans Nicolas (4 pilotes comptés). »", t1);
+ok(T(ap({}, 5), 202701).part === "Ta part compte jusqu'à 61 aujourd'hui, 122 dès le 10 (l'objectif ne peut pas être atteint avant le 8)." && T(ap({}, 7), 202701, "le Baron ne peut pas tomber").part === "Ta part compte jusqu'à 85 aujourd'hui, 122 dès le 10 (le Baron ne peut pas tomber avant le 8)." &&
+  T(ap({}, 10), 202701).part === "Ta part compte jusqu'à 122 : au-delà, ton score compte encore pour ton classement." && T(P({}, NOMS, 970, 202704, 10), 202704).part === "Ta part compte jusqu'à 1 212 : au-delà, ton score compte encore pour ton classement.",
+  "texte de la part : « Ta part compte jusqu'à 61 aujourd'hui, 122 dès le 10 (l'objectif ne peut pas être atteint avant le 8). » (le Baron : « le Baron ne peut pas tomber »), puis « … jusqu'à 122 : au-delà, ton score compte encore pour ton classement. »");
 ok(T(ap({ "Théo": 100 }), 202701).manque === "" && T(P({ "Théo": 999 }, NOMS, 120, 202612), 202612).regle === "" && P({ "Théo": 999 }, NOMS, 120, 202612).reussi === true && P({ "Théo": 999 }, NOMS, 120, 202612).total === 999,
   "pas de « il manque » tant que le total n'est pas atteint ; rien avant janvier 2027 (l'ancienne somme, sans plafond)");
 const SRV = process.env.APP_SCRIPTS;
@@ -57,25 +66,26 @@ if (SRV) {
   vm.runInContext(fs.readFileSync(path.join(SRV, "versus", "MiniJeux.js"), "utf8") + "\n;this.f = vsMjParticipation_; this.g = vsMjParticipationTextes_; this.h = vsMjParticipationCommun_;", S);
   let diff = [], n = 0, r = 7;
   const alea = () => (r = (r * 16807) % 2147483647) / 2147483647;
-  for (const par of [6, 17, 45, 62, 98, 120, 510, 970, 1000]) for (const mois of [202612, 202701, 202705]) for (const jour of [0, 1, 7, 15, 16, 17, 19, 20, 31, 99]) for (let k = 0; k <= 5; k++) for (let e = 0; e < 12; e++) {
+  for (const par of [6, 17, 45, 62, 98, 120, 510, 970, 1000]) for (const mois of [202612, 202701, 202705]) for (const jour of [0, 1, 7, 8, 9, 10, 16, 31, 99]) for (let k = 0; k <= 5; k++) for (let e = 0; e < 12; e++) {
     const noms = NOMS.slice(0, k), o = {}; noms.forEach(x => { const u = alea(); o[x] = u < 0.3 ? 0 : Math.floor(alea() * par * (u < 0.6 ? 0.3 : 2)); });
-    const fin = e % 2 ? "le Baron ne peut pas tomber" : undefined, a = JSON.stringify([P(o, noms, par, mois, jour), T(P(o, noms, par, mois, jour), mois, fin)]), b = JSON.stringify([S.f(o, noms, par, mois, jour), S.g(S.f(o, noms, par, mois, jour), mois, fin)]); n++;
+    const fin = e % 2 ? "le Baron ne peut pas tomber" : undefined, et = [undefined, [], ["Kévin"], ["Nicolas", "Théo"], ["Théo", "Kévin", "Clément"], ["Inconnu", "Kévin", "Kévin"]][e % 6];
+    const a = JSON.stringify([P(o, noms, par, mois, jour, et), T(P(o, noms, par, mois, jour, et), mois, fin)]), b = JSON.stringify([S.f(o, noms, par, mois, jour, et), S.g(S.f(o, noms, par, mois, jour, et), mois, fin)]); n++;
     if (a !== b) diff.push([o, par, mois, jour, a, b]);
   }
-  ok(!diff.length, "appli = serveur : participationMJ / participationTextesMJ donnent exactement vsMjParticipation_ / vsMjParticipationTextes_ (" + n + " cas, jours 0 à 31)", diff.slice(0, 2));
+  ok(!diff.length, "appli = serveur : participationMJ / participationTextesMJ donnent exactement vsMjParticipation_ / vsMjParticipationTextes_ (" + n + " cas, jours 0 à 31, avec et sans pilotes éteints)", diff.slice(0, 2));
   // la date d'aujourd'hui, quand le jour n'est pas donné : le serveur la prend dans vsMjAujJ_ (VS_MJ_AUJ_J en test), l'appli dans new Date() (date simulée de l'admin comprise)
-  vm.runInContext("VS_MJ_AUJ_J = 20270110;", S); const s10 = S.f(fort, NOMS, 98, 202701), s99 = S.f(fort, NOMS, 98, 202612);
+  vm.runInContext("VS_MJ_AUJ_J = 20270105;", S); const s10 = S.f(fort, NOMS, 98, 202701), s99 = S.f(fort, NOMS, 98, 202612);
   vm.runInContext("VS_MJ_AUJ_J = 20261231;", S); const s0 = S.f(fort, NOMS, 98, 202701);
-  ok(s10.plafond === 61 && s10.jour === 10 && s99.plafond === undefined && s0.plafond === 0 && S.f(fort, NOMS, 98, 202611).total === 1000, "serveur : sans jour donné, le jour d'aujourd'hui (le 10 → 61 ; avant le mois → 0)", [s10.plafond, s0.plafond]);
-  const C = S.h({ val: 0, objectif: 490 }, S.f({ "Théo": 200, "Kévin": 30 }, NOMS, 98, 202701, 10), 202701);
-  ok(Array.isArray(C.parts) && C.parts.length === 5 && C.parts[0].v === 122 && C.parts[0].c === 61 && C.parts[0].ok && !C.parts[1].ok && C.parts[4].hors === true && !C.parts[2].hors && C.mini === 40 && C.plafond === 61 && C.plafondMax === 122 && /61 aujourd'hui/.test(C.part),
-    "serveur : la carte reçoit la part de chacun (score coupé à 122, part comptée 61), le repère des 10 % (40), le plafond du jour et le texte", C);
+  ok(s10.plafond === 61 && s10.jour === 5 && s99.plafond === undefined && s0.plafond === 0 && S.f(fort, NOMS, 98, 202611).total === 1000, "serveur : sans jour donné, le jour d'aujourd'hui (le 5 → 61 ; avant le mois → 0)", [s10.plafond, s0.plafond]);
+  const C = S.h({ val: 0, objectif: 490 }, S.f({ "Théo": 200, "Kévin": 30 }, NOMS, 98, 202701, 5), 202701);
+  ok(Array.isArray(C.parts) && C.parts.length === 5 && C.parts[0].v === 122 && C.parts[0].c === 61 && C.parts[0].ok && !C.parts[1].ok && C.parts[4].hors === true && !C.parts[2].hors && C.mini === 40 && C.plafond === 61 && C.plafondMax === 122 && /61 aujourd'hui/.test(C.part) && C.sans === "🎚️ Objectif compté sans Nicolas (4 pilotes comptés)." && C.sansTrophee.join() === "Clément,Devlin,Nicolas",
+    "serveur : la carte reçoit la part de chacun (score coupé à 122, part comptée 61), le repère des 10 % (40), le plafond du jour, le texte, « compté sans » et ceux qui n'ont pas joué (pas de trophée commun)", C);
 } else console.log("   (APP_SCRIPTS non fourni : comparaison avec le serveur sautée)");
 
 /* ---------- 2 et 3. à l'écran ---------- */
 const CONTENU = { ico: "🦉", titre: "EXEMPLE jeu", but: "Ton but : EXEMPLE", ensemble: "Ensemble : EXEMPLE", accroche: "Accroche EXEMPLE.", regle: ["Règle EXEMPLE une."], recompense: "EXEMPLE" };
 const REC = { trophee: { ico: "🦉", nom: "EXEMPLE" }, titre: "EXEMPLE", objet: null };
-const REGLE = "Chacun doit apporter au moins 10 % (un pilote qui n'a pas joué du mois est retiré).", SEUL = "👥 Personne ne peut finir seul : la part de chacun est limitée.", MANQUE = "🔒 Il manque le coup de Devlin : encore 3 %.", PART = "Ta part compte jusqu'à 77 aujourd'hui (dès le 20 : EXEMPLE).";
+const REGLE = "Chacun doit apporter au moins 10 % (un seul pilote sous 10 % peut être retiré du calcul).", SEUL = "👥 Personne ne peut finir seul : la part de chacun est limitée.", MANQUE = "🔒 Il manque le coup de Devlin : encore 3 %.", PART = "Ta part compte jusqu'à 77 aujourd'hui (dès le 10 : EXEMPLE).";
 const PARTS = { parts: [{ nom: "Théo", v: 77, c: 50, ok: true }, { nom: "Kévin", v: 60, c: 50, ok: true }, { nom: "Clément", v: 55, c: 50, ok: true }, { nom: "Devlin", v: 20, c: 20, ok: false }, { nom: "Nicolas", v: 0, c: 0, ok: true, hors: true }], mini: 31, plafond: 50, plafondMax: 77 };
 const etatCarte = (manque, reussi) => ({ fait: false, jour: 5, ligne: ["EXEMPLE ligne une."], compteurs: [{ ico: "🦉", lib: "EXEMPLE", val: 3 }],
   options: [{ id: "a", ico: "🅰️", lib: "Option A", sous: "effet EXEMPLE" }],
@@ -113,7 +123,7 @@ const deborde = sel => `[...document.querySelectorAll(${JSON.stringify(sel)})].f
       const c = await p.$(".mj-carte .mj-commun"); const t = c ? await c.innerText() : "";
       ok(t.includes(MANQUE) && t.includes(SEUL) && !t.includes(REGLE) && !t.includes(PART) && !/⏳/.test(t) && /🔒 540 trophée/.test(t) && /✅ 425/.test(t), "carte (relecture joueur, 15/12) : sous les barres, « 🔒 Il manque le coup de … » puis une seule ligne « 👥 Personne ne peut finir seul … » (plus de ⏳ ni de règle longue) ; le palier du trophée reste 🔒" + tag, t);
       const lg = await p.evaluate(() => { const l = document.querySelector(".mj-carte .mj-pb-leg"), h = l && l.querySelector(".mj-hach"), cs = h && getComputedStyle(h); return { t: l ? l.textContent : "", h: !!h, img: cs ? cs.backgroundImage : "", w: h ? Math.round(h.getBoundingClientRect().width) : 0 }; });
-      ok(lg.t === "┃ = le minimum de chacun ·  = trop d'avance : comptera les jours suivants (tout dès le 20)" && lg.h && /repeating-linear-gradient/.test(lg.img) && lg.w >= 9, "légende : « ┃ = le minimum de chacun · ▨ = trop d'avance : comptera les jours suivants (tout dès le 20) », le ▨ est un petit carré hachuré comme les barres" + tag, lg);
+      ok(lg.t === "┃ = le minimum de chacun ·  = trop d'avance : comptera les jours suivants (tout dès le 10)" && lg.h && /repeating-linear-gradient/.test(lg.img) && lg.w >= 9, "légende : « ┃ = le minimum de chacun · ▨ = trop d'avance : comptera les jours suivants (tout dès le 10) », le ▨ est un petit carré hachuré comme les barres" + tag, lg);
       const mo = await p.evaluate(() => { const l = document.querySelector(".mj-carte .mj-parts li.moi"); return l ? { n: l.querySelector(".nmp").textContent, fw: getComputedStyle(l.querySelector(".nmp")).fontWeight, bg: getComputedStyle(l).backgroundColor } : null; });
       ok(mo && +mo.fw >= 700 && mo.bg !== "rgba(0, 0, 0, 0)" && mo.bg !== "transparent", "ta ligne est mise en évidence (prénom en gras, fond léger)" + tag, mo);
       const pb = await p.evaluate(() => [...document.querySelectorAll(".mj-carte .mj-parts li")].map(l => ({ t: l.innerText.replace(/\s+/g, " "), w: (l.querySelector(".mj-pb i") || {}).style.width, s: !!l.querySelector(".mj-pb s"), b: (l.querySelector(".mj-pb b") || {}).style.left, h: Math.round(l.getBoundingClientRect().height) })));
@@ -126,7 +136,7 @@ const deborde = sel => `[...document.querySelectorAll(${JSON.stringify(sel)})].f
       const c = await p.$(".mj-carte .mj-commun"), t = c ? await c.innerText() : "";
       ok(t.includes(SEUL) && !t.includes(REGLE) && !t.includes(PART) && !/Il manque/.test(t), "carte : total pas encore atteint : « 👥 Personne ne peut finir seul … », pas de « il manque »" + tag, t);
       ok(await p.evaluate(() => { const c = document.querySelector(".mj-carte .mj-commun"); if (!c) return false; const k = { parts: [{ nom: "Théo", v: 77, c: 77, ok: true }], mini: 31, plafond: 77, plafondMax: 77, objectif: 540 }, h = htmlPartMJ(k); return /┃ = le minimum de chacun \(10 %\)/.test(h) && !/mj-hach/.test(h) && /👥 Au-delà de 77, ton score compte encore pour ton classement\./.test(h); }),
-        "après le 20 (plus de hachures) : légende « ┃ = le minimum de chacun (10 %) » et « 👥 Au-delà de N, ton score compte encore pour ton classement. »" + tag);
+        "dès le 10 (plus de hachures) : légende « ┃ = le minimum de chacun (10 %) » et « 👥 Au-delà de N, ton score compte encore pour ton classement. »" + tag);
       if (c) { await c.evaluate(x => x.scrollIntoView({ block: "center" })); await p.waitForTimeout(300); await p.screenshot({ path: OUT + "/carte-regle" + sfx + ".png" }); }
       ok(!err.length, "0 erreur JS" + tag, err); await ctx.close(); }
     { const { ctx, p, err } = await ouvrir(b, { quand: "2027-02-05T10:00:00", mois: 202702, etat: etatCarte(false, true), sombre });
@@ -136,19 +146,19 @@ const deborde = sel => `[...document.querySelectorAll(${JSON.stringify(sel)})].f
     { const { ctx, p, err } = await ouvrir(b, { quand: "2027-01-25T10:00:00", mois: 202701, etat: { fait: true, jour: 25, ligne: ["EXEMPLE"], compteurs: [], commun: { ico: "👹", lib: "EXEMPLE", val: 392, objectif: 392, reussi: false }, tableau: [], scene: {} }, sombre, coups: COUPS_A });
       await p.waitForSelector(".vb-entree", { timeout: 8000 }).catch(() => null); await p.waitForTimeout(1200);
       const e = await p.evaluate(() => (document.querySelector(".vb-entree") || {}).innerText || "");
-      ok(/\b0 \/ 392\b/.test(e) && /98 par pilote/.test(e) && /🔒 Il manque le coup de Devlin : encore 2 %\./.test(e) && /Ta part compte jusqu'à 122 : au-delà/.test(e) && /⏳ Ta part[^\n]*\n👥 Chacun doit apporter au moins 10 %[^\n]*\n🔒 Il manque/.test(e) && !/vaincu/.test(e), "Baron (le 25) : 0 / 392 mais pas vaincu, « 🔒 Il manque le coup de Devlin : encore 2 %. », sous les points de vie : ⏳ la part, 👥 la règle, puis 🔒 il manque" + tag, e);
+      ok(/\b0 \/ 392\b/.test(e) && /98 par pilote/.test(e) && /🔒 Il manque le coup de Devlin : encore 2 %\./.test(e) && /Ta part compte jusqu'à 122 : au-delà/.test(e) && /🎚️ Objectif compté sans Nicolas \(4 pilotes comptés\)\.\n⏳ Ta part[^\n]*\n👥 Chacun doit apporter au moins 10 %[^\n]*\n🔒 Il manque/.test(e) && !/vaincu/.test(e), "Baron (le 25) : 0 / 392 mais pas vaincu, « 🔒 Il manque le coup de Devlin : encore 2 %. », sous les points de vie : 🎚️ compté sans Nicolas, ⏳ la part, 👥 la règle, puis 🔒 il manque" + tag, e);
       const ent = await p.$(".ver-bloc"); if (ent) { await ent.scrollIntoViewIfNeeded(); await ent.screenshot({ path: OUT + "/baron-il-manque" + sfx + ".png" }); }
       await p.evaluate(() => window.ouvrirCoupsBaron && window.ouvrirCoupsBaron()); await p.waitForTimeout(400);
       const f = await p.$(".vb-fiche"); if (f) await f.screenshot({ path: OUT + "/baron-coups" + sfx + ".png" });
       const deb = await p.evaluate(deborde(".vb-fiche *, .ver-bloc *")); ok(!deb.length, "Baron : rien ne déborde à 390 px" + tag, deb);
       ok(!err.length, "Baron : 0 erreur JS" + tag, err); await ctx.close(); }
-    // Devlin à 90 s (50 ≥ 40) : le 10, la part de chacun ne compte que 61 → le Baron tient (233 / 392) ; le 25 il tombe
-    for (const [quand, tombe] of [["2027-01-10T10:00:00", false], ["2027-01-25T10:00:00", true]]) { const { ctx, p, err } = await ouvrir(b, { quand, mois: 202701, etat: { fait: true, jour: +quand.slice(8, 10), ligne: ["EXEMPLE"], compteurs: [], commun: { ico: "👹", lib: "EXEMPLE", val: 392, objectif: 392, reussi: tombe }, tableau: [], scene: {} }, sombre, coups: Object.assign({}, COUPS_A, { "Devlin": 90 }) });
+    // Devlin à 90 s (50 ≥ 40) : le 5, la part de chacun ne compte que 61 → le Baron tient (233 / 392) ; le 25 il tombe
+    for (const [quand, tombe] of [["2027-01-05T10:00:00", false], ["2027-01-25T10:00:00", true]]) { const { ctx, p, err } = await ouvrir(b, { quand, mois: 202701, etat: { fait: true, jour: +quand.slice(8, 10), ligne: ["EXEMPLE"], compteurs: [], commun: { ico: "👹", lib: "EXEMPLE", val: 392, objectif: 392, reussi: tombe }, tableau: [], scene: {} }, sombre, coups: Object.assign({}, COUPS_A, { "Devlin": 90 }) });
       await p.waitForSelector(".vb-entree", { timeout: 8000 }).catch(() => null); await p.waitForTimeout(1200);
       const e = await p.evaluate(() => (document.querySelector(".vb-entree") || {}).innerText || "");
       if (tombe) ok(/vaincu/.test(e) && !/Il manque/.test(e), "Baron (le 25) : Devlin à 50 dégâts (≥ 10 %) : le Baron est vaincu" + tag, e);
-      else { ok(!/vaincu/.test(e) && /\b159 \/ 392\b/.test(e) && /Ta part compte jusqu'à 61 aujourd'hui, 122 dès le 20 \(le Baron ne peut pas tomber avant le 16\)\./.test(e), "Baron (le 10) : les mêmes coups ne comptent que 61 chacun : 159 / 392, « Ta part compte jusqu'à 61 aujourd'hui, 122 dès le 20 (le Baron ne peut pas tomber avant le 16). »" + tag, e);
-        const ent = await p.$(".ver-bloc"); if (ent) { await ent.scrollIntoViewIfNeeded(); await ent.screenshot({ path: OUT + "/baron-le-10" + sfx + ".png" }); } }
+      else { ok(!/vaincu/.test(e) && /\b159 \/ 392\b/.test(e) && /Ta part compte jusqu'à 61 aujourd'hui, 122 dès le 10 \(le Baron ne peut pas tomber avant le 8\)\./.test(e), "Baron (le 5) : les mêmes coups ne comptent que 61 chacun : 159 / 392, « Ta part compte jusqu'à 61 aujourd'hui, 122 dès le 10 (le Baron ne peut pas tomber avant le 8). »" + tag, e);
+        const ent = await p.$(".ver-bloc"); if (ent) { await ent.scrollIntoViewIfNeeded(); await ent.screenshot({ path: OUT + "/baron-le-5" + sfx + ".png" }); } }
       ok(!err.length, "0 erreur JS" + tag, err); await ctx.close(); }
   }
   await b.close();

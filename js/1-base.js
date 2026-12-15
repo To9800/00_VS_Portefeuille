@@ -804,7 +804,7 @@ function rideauVerdict(v) {
 }
 function htmlRideauVerdict(r) {
   return '<div class="rideau-v" role="status">' + (r.apercu ? '<span class="gp-rd-ap">Aperçu admin · <button type="button" class="lien" data-rideau-quitter>✕ Quitter</button></span>' : "") +
-    '<span class="gp-rd-i" aria-hidden="true">🏁</span><b>Le résultat de ' + esc(moisLong(r.k)) + " se découvre en course</b>" +
+    '<span class="gp-rd-i" aria-hidden="true">🏁</span><b>Le résultat ' + esc(deMois(moisLong(r.k))) + " se découvre en course</b>" +
     (r.pret ? "<small>Tous les relevés sont là : le vainqueur passe la ligne sous tes yeux.</small>" + '<button type="button" class="btn acc" data-rideau-voir="' + (r.y || Math.floor(r.k / 100)) + '">▶ Regarder la course</button>'
       : "<small>Tous les relevés sont là ! La course part dès que la manche est close (48 h pour les dernières corrections). Personne ne verra le résultat avant.</small>") + "</div>";
 }

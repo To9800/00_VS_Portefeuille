@@ -87,12 +87,13 @@ const aller = (p, o) => p.evaluate(o => { document.querySelectorAll(".nv-bulle")
 (async () => { const b = await chromium.launch();
   for (const quand of ["2026-12-04T20:00:00", "2026-12-20T18:00:00", "2026-12-31T18:00:00"]) {
     const { ctx, p, err } = await page(b, { session: CLEMENT, ouvertes: [1, 2, 3, 4], quand });
-    await aller(p, "stats"); await p.waitForTimeout(1500); const e = await etat(p);
+    await aller(p, "stats"); await p.waitForTimeout(1500); const e = await etat(p);   // 15/12 : l'ancien choix « stats » ouvre 🏆 Classement
     const html = await p.evaluate(() => { const c = document.querySelector("#v-trophees").cloneNode(true); c.querySelectorAll(".ann-liste").forEach(x => x.remove()); return c.innerHTML; });   // 📣 la liste des annonces montre « Janvier 2027 » dès le 20/12 : voulu (Théo, 11/12/2026)
     const j = quand.slice(8, 10) + "/12";
-    ok(/stats/.test(e.tabs), "📊 Stats visible pour un joueur (" + j + ")", e.tabs);
+    ok(/classement/.test(e.tabs) && !/stats/.test(e.tabs), "🏆 Classement visible pour un joueur, 📊 Stats fusionné dedans (Théo, 15/12) (" + j + ")", e.tabs);
     ok(!/€/.test(e.txt), "📊 Stats : aucun montant en € (" + j + ")", e.txt.slice(0, 200));
-    const fuite = (e.txt.replace(/📣 Annonces[\s\S]*?parue le 20 décembre/g, "").match(/2027|Ticket d'or|Château|Pandora|Chocolaterie|12 mondes/gi) || []).concat(html.match(/2027|Ticket d.or|Pandora|Chocolaterie|12 mondes/gi) || []);
+    const annT = await p.evaluate(() => [...document.querySelectorAll("#v-trophees .ann-liste")].map(x => x.innerText).join("\n"));   // 📣 15/12 : 📊 Stats est dans 🏆 Classement, où vit aussi la liste des annonces (« Janvier 2027 » dès le 20/12, voulu)
+    const fuite = ((annT ? e.txt.split(annT).join("") : e.txt).replace(/📣 Annonces[\s\S]*?parue le 20 décembre/g, "").match(/2027|Ticket d'or|Château|Pandora|Chocolaterie|12 mondes/gi) || []).concat(html.match(/2027|Ticket d.or|Pandora|Chocolaterie|12 mondes/gi) || []);
     ok(!fuite.length, "📊 Stats : rien de 2027, ni affiché ni caché dans la page (" + j + ")", fuite.slice(0, 8));
     const r = await p.evaluate(async () => { jxChoisir("bourse"); ETAT.podium = "defis"; rendreTrophees(); await new Promise(z => setTimeout(z, 400));
       const v = document.querySelector("#v-trophees"); const out = { onglet: ongletPodium(), tabs: [...v.querySelectorAll(".pod-tabs button")].map(x => x.innerText.trim() + ":" + x.getAttribute("aria-pressed")), corps: (v.querySelector(".s-corps") || {}).innerText };

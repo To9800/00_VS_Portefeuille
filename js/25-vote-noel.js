@@ -227,7 +227,7 @@ function vnHtmlResOv() {
 function htmlVoteNoelStats(bas) {
   if (typeof D === "undefined" || !D || vnPhase() !== "res" || (!!bas !== (vnAuj() > VN.statsHaut))) return "";
   const S = VNS.srv; if (!S || !S.res) vnCharger().then(s => { const el = document.getElementById("vn-stats"); if (el && s && s.res) el.innerHTML = vnStatsCorps(s); });
-  return '<section class="jx-bloc vn-stats" id="vn-stats">' + (S && S.res ? vnStatsCorps(S) : '<h4>🗳️ Le jeu de Noël préféré</h4><p class="info">Chargement…</p>') + "</section>";
+  return '<section class="jx-bloc vn-stats" id="vn-stats" data-jxb="vn-stats">' + (S && S.res ? vnStatsCorps(S) : '<h4>🗳️ Le jeu de Noël préféré</h4><p class="info">Chargement…</p>') + "</section>";
 }
 /** 📜 (Théo, 10/12/2026 : « les résultats du vote, dans les mois passés, les archives ») : dans 🏆 Classement › 📜 Mois passés, pour toujours, replié */
 function htmlVoteNoelArchive() {

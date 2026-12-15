@@ -1,6 +1,6 @@
 /* Test (Théo, 06/12/2026) · 🔁⏱️ ESSAIS ET TEMPS DE JEU dans les classements des jeux (js/18-jeux.js, js/20-saison-jeux.js) et 🔥 les TITRES DE L'ANNÉE des Awards (js/22-awards.js).
    Fausses données uniquement (serveur Google intercepté). Vérifie, à 390 px, en clair et en sombre :
-   A. Noël (admin, 🎮 Jeux › 🏆 Classement) : sous chaque nom du roi, une petite ligne grise « 🔁 31 · ⏱️ 1 h 10 » (essais de tous les jeux, temps mesuré + estimé),
+   A. Noël (admin, 🎮 Jeux › 🏆 Classement ; depuis le 15/12/2026 : dans le duel ⚔️ et « Qui mène chaque jeu » replié, plus sous chaque nom) : sous chaque nom du roi, une petite ligne grise « 🔁 31 · ⏱️ 1 h 10 » (essais de tous les jeux, temps mesuré + estimé),
       une seule ligne, ≤ 12 px, couleur atténuée ; 🔥 au plus d'essais (ex aequo : tous ; aucune à 0) ; « Qui mène chaque jeu » fermé IDENTIQUE à avant
       (même texte, même hauteur : AVANT=dossier avec les anciens 18-jeux.js, 10-avent.js, 20-saison-jeux.js, versus.css) ; toucher un jeu ouvre le tiroir
       (essais et temps de chacun sur CE jeu), retoucher le ferme ; animation douce, aucune avec « réduire les animations » ; aucun débordement ; 0 erreur JS.
@@ -70,42 +70,54 @@ const ko = [], ok = (c, m, d) => { console.log((c ? "OUI " : "NON ") + m + (c ? 
 /** la ligne grise de chaque nom d'une liste : { nom, et, feu, h, fs, c, cn } */
 const lignes = (p, sel) => p.evaluate(s => [...document.querySelectorAll(s + " .jx-n")].map(n => { const e = n.querySelector(".jx-et"), cs = e ? getComputedStyle(e) : null;
   return { nom: n.firstChild.textContent.trim(), et: e ? e.textContent.replace(/[\s\u00a0]+/g, " ") : "", feu: !!n.querySelector(".jx-feu"), h: e ? e.getBoundingClientRect().height : 0, fs: cs ? parseFloat(cs.fontSize) : 0, c: cs ? cs.color : "", cn: getComputedStyle(n).color }; }), sel);
-const menent = p => p.evaluate(() => { const m = document.querySelector(".jx-menent"); return m ? { t: m.innerText, h: Math.round(m.getBoundingClientRect().height), tir: m.querySelectorAll(".jx-tir").length } : null; });
+const menent = p => p.evaluate(() => { const m = document.querySelector(".jx-menent"); return m ? { t: m.innerText, h: Math.round(m.getBoundingClientRect().height), tir: m.querySelectorAll(".jx-tir").length, ouvert: !!m.querySelector(".jx-adet") } : null; });
+/** 🔁⏱️ L'acharnement : { p: phrase, l: [{ nom, v, feu }] } */
+const ach = p => p.evaluate(() => { const b = document.querySelector(".jxc-ach"); return b ? { p: b.querySelector(".jxc-achp").innerText.replace(/[\s\u00a0]+/g, " ").trim(), l: [...b.querySelectorAll(".jxc-achl li")].map(li => ({ nom: li.querySelector(".jxc-nj").firstChild.textContent.trim(), v: li.querySelector(".jxc-achv").innerText.replace(/[\s\u00a0]+/g, " ").trim(), feu: !!li.querySelector(".jx-feu") })) } : null; });
+/** un clic par le DOM (une fenêtre « nouvelles règles » peut recouvrir la page en 2027) */
+const clic = async (p, s) => { await p.evaluate(s => { const e = document.querySelector(s); if (!e) throw new Error("absent : " + s); e.click(); }, s); await p.waitForTimeout(350); };
+/** le duel ouvert : { "🔁 Essais": "31|28", … } */
+const duel = p => p.evaluate(() => Object.fromEntries([...document.querySelectorAll("#jxc-duel .jxc-lg")].map(l => [l.querySelector(".jxc-lab").innerText.trim(), [...l.querySelectorAll(".jxc-vv")].map(v => v.innerText.replace(/[\s\u00a0]+/g, " ").trim()).join("|")])));
 
 (async () => { const b = await chromium.launch();
   for (const sombre of [false, true]) { const tag = sombre ? " (sombre)" : " (clair)", suf = sombre ? "-sombre" : "-clair";
-    /* A · Noël */
+    /* A · Noël : depuis l'onglet 🏆 Classement fusionné (15/12/2026), les essais et le temps de chacun sont dans le duel (⚔️ Qui bat qui) et dans « Qui mène chaque jeu » (replié) */
     { const { ctx, p, err } = await page(b, { sombre });
-      const L = await lignes(p, ".jx-roi"), th = L.find(x => x.nom === "Théo") || {}, kv = L.find(x => x.nom === "Kévin") || {};
-      ok(L.length === 5 && L.every(x => x.et), "Noël : une ligne grise sous chacun des 5 noms du roi" + tag, L);
-      ok(/^🔁 31 · ⏱️ 1 h 10$/.test(th.et) && /^🔁 28 · ⏱️ 47 min$/.test(kv.et), "Théo « 🔁 31 · ⏱️ 1 h 10 » (14 + 17 essais ; 1 500 + 2 400 + 300 estimées = 4 200 s) ; Kévin « 🔁 28 · ⏱️ 47 min »" + tag, { th: th.et, kv: kv.et });
-      ok(L.filter(x => x.feu).map(x => x.nom).join() === "Théo", "🔥 au seul joueur qui a le plus d'essais (Théo, 31)" + tag, L.map(x => x.nom + (x.feu ? "🔥" : "")));
-      ok(L.every(x => x.fs >= 11 && x.fs <= 12 && x.h <= 16 && x.c !== x.cn), "ligne discrète : 11-12 px, une seule ligne, couleur atténuée" + tag, L.map(x => [x.fs, x.h, x.c, x.cn]));
       const m0 = await menent(p);
-      if (AVANT && !sombre) { const A = await page(b, { sombre, avant: true }), m1 = await menent(A.p);
-        ok(m0 && m1 && m0.t === m1.t && m0.h === m1.h && m0.tir === 0, "« Qui mène chaque jeu » fermé : même texte et même hauteur qu'avant (" + (m0 && m0.h) + " px)" + tag, { m0, m1 });
-        ok(!A.err.length, "l'appli d'avant : 0 erreur JS", A.err); await A.ctx.close(); }
-      else ok(m0 && m0.tir === 0, "« Qui mène chaque jeu » fermé : aucun tiroir" + tag + (AVANT ? "" : " (AVANT absent : comparaison avec l'appli d'avant sautée)"), m0);
-      await p.evaluate(() => document.querySelector(".jx-roi").scrollIntoView({ block: "start" })); await p.waitForTimeout(150);
-      await p.screenshot({ path: DOSS + "/1-roi-noel" + suf + ".png" });
+      ok(m0 && m0.tir === 0 && !m0.ouvert, "🔁⏱️ L'acharnement : le détail par jeu replié au départ, aucun tiroir" + tag, m0);
+      const A = await ach(p), aT = A && A.l.find(x => x.nom === "Théo"), aK = A && A.l.find(x => x.nom === "Kévin");
+      ok(A && A.l.length === 5 && A.l[0].nom === "Théo" && aT.v === "🔁 31 ⏱️ 1 h 10" && aK.v === "🔁 28 ⏱️ 47 min" && A.l.filter(x => x.feu).map(x => x.nom).join() === "Théo", "🔁⏱️ L'acharnement : 5 lignes, le plus de temps d'abord ; Théo 🔁 31 · ⏱️ 1 h 10 ; Kévin 🔁 28 · ⏱️ 47 min ; 🔥 à Théo seul" + tag, A);
+      ok(A && A.p === "Théo a joué 1 h 10, deux fois plus que la moyenne.", "🔁⏱️ la phrase : « Théo a joué 1 h 10, deux fois plus que la moyenne. »" + tag, A && A.p);
+      await p.evaluate(() => document.querySelector(".jxc-ach").scrollIntoView({ block: "start" })); await p.evaluate(() => scrollBy(0, -70)); await p.waitForTimeout(900);
+      await p.screenshot({ path: DOSS + "/0-acharnement-noel" + suf + ".png" });
+      await clic(p, '[data-jxc-cel="Théo|Kévin"]');
+      const D1 = await duel(p);
+      ok(D1["🔁 Essais"] === "31|28" && D1["⏱️ Temps de jeu"] === "1 h 10|47 min", "duel Théo – Kévin : 🔁 31 contre 28 (14 + 17 ; 23 + 5) · ⏱️ 1 h 10 contre 47 min (1 500 + 2 400 + 300 estimées = 4 200 s)" + tag, D1);
+      await p.evaluate(() => document.querySelector("#jxc-duel").scrollIntoView({ block: "center" })); await p.waitForTimeout(150);
+      await p.screenshot({ path: DOSS + "/1-duel-noel" + suf + ".png" });
+      await clic(p, '[data-jxc-ouv="menent"]');
       await p.click('[data-jx-tir="n-cadeaux"]'); await p.waitForTimeout(60);
       const anim = await p.evaluate(() => { const t = document.querySelector(".jx-tir"); return t ? getComputedStyle(t).animationName : null; });
       await p.waitForTimeout(400);
-      const T = await p.evaluate(() => { const t = document.querySelector("#jx-tir-n-cadeaux"), b = document.querySelector('[data-jx-tir="n-cadeaux"]'); return t ? { l: [...t.querySelectorAll("li")].map(x => x.innerText.replace(/[\s\u00a0]+/g, " ")), exp: b.getAttribute("aria-expanded"), n: document.querySelectorAll(".jx-tir").length, foc: document.activeElement === b } : null; });
-      ok(T && T.exp === "true" && T.n === 1 && T.l.length === 5 && /^Kévin 🔁 23 · ⏱️ 45 min$/.test(T.l[0]) && T.l.some(x => /^Théo \(toi\) 🔁 14 · ⏱️ 30 min$/.test(x)), "toucher « Les cadeaux » : le tiroir (5 joueurs, le plus d'essais d'abord : Kévin 23 · 45 min ; Théo (toi) 14 · 30 min)" + tag, T);
+      const T = await p.evaluate(() => { const t = document.querySelector("#jx-tir-n-cadeaux"), b = document.querySelector('[data-jx-tir="n-cadeaux"]'); return t ? { l: [...t.querySelectorAll("li")].map(x => x.innerText.replace(/[\s ]+/g, " ")), exp: b.getAttribute("aria-expanded"), n: document.querySelectorAll(".jx-tir").length, foc: document.activeElement === b } : null; });
+      ok(T && T.exp === "true" && T.n === 1 && T.l.length === 5 && /^Kévin 🔁 23 · ⏱️ 45 min$/.test(T.l[0]) && T.l.some(x => /^Théo \(toi\) 🔁 14 · ⏱️ 30 min$/.test(x)), "déplier « Jeu par jeu » puis toucher « Les cadeaux » : le tiroir (5 joueurs, le plus d'essais d'abord : Kévin 23 · 45 min ; Théo (toi) 14 · 30 min)" + tag, T);
       ok(T && T.foc, "le doigt (le focus) reste sur le jeu touché" + tag, T);
       ok(anim === "jxTirOuvre", "le tiroir s'ouvre en douceur (animation jxTirOuvre)" + tag, anim);
       ok(!(await debord(p)).length, "tiroir ouvert : rien ne déborde à 390 px" + tag, await debord(p));
       await p.evaluate(() => document.querySelector('[data-jx-tir="n-cadeaux"]').closest("li").scrollIntoView({ block: "center" })); await p.waitForTimeout(150);
       await p.mouse.move(2, 2); await p.screenshot({ path: DOSS + "/2-tiroir-noel" + suf + ".png" });
+      const m1 = await menent(p);
       await p.click('[data-jx-tir="n-cadeaux"]'); await p.waitForTimeout(450);
       const m2 = await menent(p);
-      ok(m2 && m2.tir === 0 && m2.t === m0.t && m2.h === m0.h, "retoucher le ferme : la page redevient exactement comme fermée" + tag, { m0, m2 });
+      ok(m2 && m2.tir === 0 && m2.ouvert && m1.t.length > m2.t.length, "retoucher le jeu ferme son tiroir (la liste reste dépliée)" + tag, { m1, m2 });
       ok(!err.length, "Noël : 0 erreur JS" + tag, err); await ctx.close(); }
     /* A bis · égalité, réduire les animations */
     if (!sombre) { const { ctx, p, err } = await page(b, { egal: true, reduit: true });
-      const L = await lignes(p, ".jx-roi");
-      ok(L.filter(x => x.feu).map(x => x.nom).sort().join() === "Kévin,Théo", "égalité (31 essais chacun) : 🔥 aux deux ex aequo", L.map(x => x.nom + (x.feu ? "🔥" : "")));
+      await clic(p, '[data-jxc-cel="Kévin|Théo"]');
+      const D1 = await duel(p);
+      ok(D1["🔁 Essais"] === "31|31", "égalité (31 essais chacun) : le duel Kévin – Théo l'affiche", D1);
+      const A = await ach(p);
+      ok(A && A.l.filter(x => x.feu).map(x => x.nom).sort().join() === "Kévin,Théo", "égalité (31 essais chacun) : 🔥 aux deux ex aequo dans l'acharnement", A && A.l);
+      await clic(p, '[data-jxc-ouv="menent"]');
       await p.click('[data-jx-tir="n-renne"]'); await p.waitForTimeout(60);
       const a = await p.evaluate(() => { const t = document.querySelector(".jx-tir"); return t ? getComputedStyle(t).animationName : null; });
       ok(a === "none", "« réduire les animations » : le tiroir s'ouvre sans animation", a);
@@ -114,20 +126,27 @@ const menent = p => p.evaluate(() => { const m = document.querySelector(".jx-men
       ok(!err.length, "0 erreur JS (égalité, réduit)", err); await ctx.close(); }
     /* B · saison 2027 */
     { const { ctx, p, err } = await page(b, { sombre, quand: "2027-01-18T10:00:00", jeux: JEUX });
-      await p.waitForTimeout(500); await p.evaluate(() => { const z = document.querySelector("#v-trophees .jx-stats"); if (z) jxPatch(z, htmlJeuxOnglet()); }); await p.waitForTimeout(300);
-      const L = await lignes(p, ".jxs-cl"), th = L.find(x => x.nom === "Théo") || {}, kv = L.find(x => x.nom === "Kévin") || {}, ni = L.find(x => x.nom === "Nicolas") || {};
-      ok(th.et === "🔁 62 · ⏱️ 1 h 12" && kv.et === "🔁 55 · ⏱️ 1 h 11" && ni.et === "", "saison 2027 : Théo « 🔁 62 · ⏱️ 1 h 12 », Kévin « 🔁 55 · ⏱️ 1 h 11 », Nicolas (rien joué) sans ligne" + tag, L.map(x => x.nom + " " + x.et));
-      ok(L.filter(x => x.feu).map(x => x.nom).join() === "Théo", "saison 2027 : 🔥 à Théo (62 essais)" + tag, L.map(x => x.nom + (x.feu ? "🔥" : "")));
-      ok(L.filter(x => x.et).every(x => x.fs >= 11 && x.fs <= 12 && x.h <= 16), "saison 2027 : ligne discrète, une seule ligne" + tag, L.map(x => [x.fs, x.h]));
+      await p.waitForTimeout(500); await p.evaluate(() => { document.querySelectorAll(".regles, .nvs, .nv-bulle").forEach(x => x.remove()); const z = document.querySelector("#v-trophees .jx-stats"); if (z) jxPatch(z, htmlJeuxOnglet()); }); await p.waitForTimeout(300);
+      await clic(p, '[data-jxc-cel="Théo|Kévin"]');
+      const D1 = await duel(p);
+      ok(D1["🔁 Essais"] === "62|55" && D1["⏱️ Temps de jeu"] === "1 h 12|1 h 11", "saison 2027 : duel Théo – Kévin 🔁 62 contre 55 · ⏱️ 1 h 12 contre 1 h 11" + tag, D1);
+      const A = await ach(p), aN = A && A.l.find(x => x.nom === "Nicolas");
+      ok(A && A.l[0].nom === "Théo" && A.l[0].v === "🔁 62 ⏱️ 1 h 12" && A.l[0].feu && aN && aN.v === "🔁 0 ⏱️ –" && A.p === "Théo a joué 1 h 12, bien plus que la moyenne (43 min).", "saison 2027 : l'acharnement (Théo 🔁 62 · ⏱️ 1 h 12 🔥, Nicolas rien) et sa phrase" + tag, A);
+      await clic(p, '[data-jxc-p="202701"]');
+      const A1 = await ach(p);
+      ok(A1 && A1.l[0].v === "🔁 62 ⏱️ 1 h 12" && /janv/.test(await p.evaluate(() => document.querySelector(".jxc-ach h4").innerText)), "l'acharnement suit le sélecteur (janv.)" + tag, A1);
+      await clic(p, '[data-jxc-p="saison"]');
+      await clic(p, '[data-jxc-cel="Théo|Nicolas"]');
+      const D2 = await duel(p);
+      ok(D2["🔁 Essais"] === "62|0", "saison 2027 : Nicolas (rien joué) 0 essai" + tag, D2);
+      await clic(p, '[data-jxc-ouv="menent"]');
       const btn = await p.evaluate(() => [...document.querySelectorAll('[data-jxb="jxsm-202701"] [data-jx-tir]')].map(x => x.dataset.jxTir));
       ok(btn.join() === "g-202701,p-202701", "janvier : un tiroir au grand jeu et au petit jeu, pas à la fouille (pas d'essais)" + tag, btn);
-      await p.click('[data-jx-tir="g-202701"]'); await p.waitForTimeout(400);
-      const T = await p.evaluate(() => [...document.querySelectorAll("#jx-tir-g-202701 li")].map(x => x.innerText.replace(/[\s\u00a0]+/g, " ")));
+      await clic(p, '[data-jx-tir="g-202701"]'); await p.waitForTimeout(250);
+      const T = await p.evaluate(() => [...document.querySelectorAll("#jx-tir-g-202701 li")].map(x => x.innerText.replace(/[\s ]+/g, " ")));
       ok(T.length === 4 && /^Kévin 🔁 52 · ⏱️ 1 h 08$/.test(T[0]) && /^Théo \(toi\) 🔁 40 · ⏱️ 50 min$/.test(T[1]), "toucher le grand jeu de janvier : essais et temps de chacun sur ce jeu" + tag, T);
       ok(!(await debord(p)).length, "2027 : rien ne déborde à 390 px" + tag, await debord(p));
       ok(!/€|euros?\b/i.test(await p.evaluate(() => document.querySelector(".jx-stats").innerText)), "2027 : aucun montant" + tag);
-      await p.evaluate(() => document.querySelector(".jxs-cl").scrollIntoView({ block: "start" })); await p.waitForTimeout(150);
-      await p.screenshot({ path: DOSS + "/3-saison-2027" + suf + ".png" });
       await p.evaluate(() => document.querySelector('[data-jx-tir="g-202701"]').closest("li").scrollIntoView({ block: "center" })); await p.waitForTimeout(150);
       await p.mouse.move(2, 2); await p.screenshot({ path: DOSS + "/4-mois-2027-tiroir" + suf + ".png" });
       ok(!err.length, "2027 : 0 erreur JS" + tag, err); await ctx.close(); }

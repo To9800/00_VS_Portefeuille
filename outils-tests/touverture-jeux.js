@@ -81,7 +81,7 @@ const JEUX = { ok: true, ouvert: true, saison: 2027, aujourdhui: 20270118, fini:
 const ko = [], ok = (c, m, d) => { console.log((c ? "OUI " : "NON ") + m + (c ? "" : "  →  " + JSON.stringify(d))); if (!c) ko.push(m); };
 const etat = p => p.evaluate(() => { const v = document.querySelector("#v-trophees");
   return { sw: [...v.querySelectorAll(".jx-switch [data-jx]")].map(b => b.dataset.jx).join(","), tabs: [...v.querySelectorAll(".jx-tabs [data-jxo]")].map(b => b.dataset.jxo).join(","),
-    jxs: !!v.querySelector(".jxs"), ex: /EXEMPLE/.test(v.innerText), courbe: !!v.querySelector("[data-jx-courbe]"), txt: v.innerText,
+    jxs: !!v.querySelector(".jxs, .jxc[data-jxb='jxc-2027']"), ex: /EXEMPLE/.test(v.innerText), courbe: !!v.querySelector("[data-jx-courbe], .jxc-g"), noel: !!v.querySelector(".jxc[data-jxb='jxc-noel']"), txt: v.innerText, sansAnn: (() => { const c = v.cloneNode(true); c.querySelectorAll(".ann-liste").forEach(x => x.remove()); document.body.appendChild(c); const t = c.innerText; c.remove(); return t; })(),
     deb: [...v.querySelectorAll("*")].filter(e => { const q = e.getBoundingClientRect(); return q.width && (q.right > innerWidth + 1 || q.left < -1) && !e.closest(".scroll-x, .jx-car"); }).length }; });
 const aller = (p, o) => p.evaluate(o => { document.querySelectorAll(".nv-bulle").forEach(x => x.remove()); if (typeof jxActif === "function" && jxActif()) { jxChoisir("jeux"); jxChoisirOnglet(o); } allerA("trophees"); rendreTrophees(); }, o).then(() => p.waitForTimeout(900));
 (async () => { const b = await chromium.launch(); fs.mkdirSync(DOSSIER, { recursive: true });
@@ -92,11 +92,11 @@ const aller = (p, o) => p.evaluate(o => { document.querySelectorAll(".nv-bulle")
     for (const quand of ["2026-12-04T20:00:00", "2026-12-20T18:00:00"]) { const t2 = tag + " " + quand.slice(8, 10) + "/12";
       const { ctx, p, err } = await page(b, { session: CLEMENT, ouvertes: [1, 2, 3, 4], sombre, dsf: 2, quand, ls: { "versus.jxOnglet": "stats" } });
       await aller(p, "jouer"); let e = await etat(p);
-      ok(e.sw === "bourse,jeux,vitrine" && e.tabs === "jouer,classement,stats,objets", "Clément : 🏁 Bourse · 🎮 Jeux · 🗄️ Vitrine ; Jouer · Classement · 📊 Stats · Butin (v22.10, Théo 04/12 : les stats pour tous)" + t2, { sw: e.sw, tabs: e.tabs });
+      ok(e.sw === "bourse,jeux,vitrine" && e.tabs === "jouer,classement,objets", "Clément : 🏁 Bourse · 🎮 Jeux · 🗄️ Vitrine ; Jouer · Classement · Butin (15/12/2026 : 📊 Stats fondu dans Classement ; un ancien choix « stats » mène au Classement)" + t2, { sw: e.sw, tabs: e.tabs });
       ok(!/€/.test(e.txt) && !e.deb, "Jouer : aucun montant, rien ne déborde à 390 px" + t2, e.deb);
       if (quand.startsWith("2026-12-04")) { await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: DOSSIER + "/1-joueur-jouer" + suf + ".png" }); }
       await aller(p, "classement"); e = await etat(p);
-      ok(!e.jxs && !e.ex && e.courbe && /roi des jeux de Noël/i.test(e.txt) && !e.deb, "Classement : le roi de Noël et le lien « course au roi » vers les stats, sans le classement 2027" + t2, { jxs: e.jxs, courbe: e.courbe });
+      ok(!e.jxs && !e.ex && e.courbe && e.noel && /Noël 2026/.test(e.txt) && /Le classement en points/.test(e.txt) && !/2027/.test(e.sansAnn) && !e.deb, "Classement : Noël 2026 (classement en points et course jour par jour), sans le classement 2027 (les annonces du 20 mises à part)" + t2, { jxs: e.jxs, courbe: e.courbe });
       if (quand.startsWith("2026-12-04")) { await p.evaluate(() => { const x = document.querySelector(".jx-tabs"); if (x) x.scrollIntoView({ block: "start" }); }); await p.screenshot({ path: DOSSIER + "/2-joueur-classement" + suf + ".png" }); }
       await aller(p, "objets"); e = await etat(p);
       ok(!/Ticket d'or/i.test(e.txt) && !/Château|Pandora|Chocolaterie|12 mondes|12 univers/i.test(e.txt) && /Hiver 2026|À venir|Noël|Coupe/.test(e.txt) && !e.deb, "Butin : seulement Noël (ni les 12 mondes, ni univers, ni Ticket d'or)" + t2, e.txt.slice(0, 200));
@@ -105,9 +105,9 @@ const aller = (p, o) => p.evaluate(o => { document.querySelectorAll(".nv-bulle")
         if (quand.startsWith("2026-12-04")) { await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: DOSSIER + "/3-joueur-vitrine-" + sous + suf + ".png" }); } }
       ok(!err.length, "0 erreur JS" + t2, err); await ctx.close(); }
   }
-  /* 3 · ce soir, l'admin garde 📊 Stats */
+  /* 3 · ce soir, l'admin : les mêmes 3 sous-onglets (📊 Stats fondu dans 🏆 Classement le 15/12/2026) */
   { const { ctx, p, err } = await page(b, { session: ADMIN, ouvertes: [1, 2, 3, 4], adminOn: true, quand: "2026-12-04T20:00:00" }); await aller(p, "jouer"); const e = await etat(p);
-    ok(/stats/.test(e.tabs), "ce soir, l'admin : 📊 Stats toujours là", e.tabs); ok(!err.length, "0 erreur JS (admin)", err); await ctx.close(); }
+    ok(e.tabs === "jouer,classement,objets", "ce soir, l'admin : Jouer · Classement · Butin (plus de 📊 Stats)", e.tabs); ok(!err.length, "0 erreur JS (admin)", err); await ctx.close(); }
   /* 4 · 1er janvier 2027 : le classement 🎮 apparaît tout seul pour Clément */
   { const { ctx, p, err } = await page(b, { session: CLEMENT, ouvertes: [1, 2, 3, 4], quand: "2027-01-18T10:00:00", extra: c => c.action === "jeux" ? JEUX : null });
     await aller(p, "classement"); await p.waitForTimeout(1200); await aller(p, "classement"); const e = await etat(p);

@@ -91,11 +91,12 @@ function jxTresorVisible() { try { return typeof TRESORS !== "undefined" && !!TR
  *  🎮 Jouer (le calendrier, le mini-jeu du mois, le petit jeu de la semaine, la chasse au trésor) · 🏆 Classement (le roi aux points, qui mène chaque jeu)
  *  · 📊 Stats (les tuiles, les courbes, les records et paliers) · 📜 Archives (les mois figés). Le choix est gardé sur l'appareil (versus.jxOnglet). */
 // v22.06 (Théo, 04/12) : 📜 Archives quitte les onglets (un lien « 📜 Mois passés » en bas du 🏆 Classement) ; à sa place 🎁 Objets, les objets gagnés aux jeux
-const JX_ONGLETS = [["jouer", "🎮", "Jouer"], ["classement", "🏆", "Classement"], ["stats", "📊", "Stats"], ["objets", "🎖️", "Butin"]];   // v22.07 (Théo, 04/12) : « 🎖️ Butin » plutôt qu'« objet »
+// 🏆 (Théo, 15/12/2026 : « fusionne les onglets ») : 📊 Stats rejoint 🏆 Classement (un seul écran compétitif, js/37-classement-jeux.js) ; un ancien choix « stats » mène au Classement
+const JX_ONGLETS = [["jouer", "🎮", "Jouer"], ["classement", "🏆", "Classement"], ["objets", "🎖️", "Butin"]];   // v22.07 (Théo, 04/12) : « 🎖️ Butin » plutôt qu'« objet »
 const JX_ARCHV = { on: false };   // 📜 les mois passés, ouverts depuis le Classement
-function jxOnglet() { try { const o = stock.get("versus.jxOnglet"); if (o === "archives") { JX_ARCHV.on = true; jxChoisirOnglet("classement"); return "classement"; }   /* l'ancien onglet 📜 : on rouvre les mois passés */ return jxOngletsVus().some(x => x[0] === o) ? o : "jouer"; } catch (e) { return "jouer"; } }
+function jxOnglet() { try { const o = stock.get("versus.jxOnglet"); if (o === "archives") { JX_ARCHV.on = true; jxChoisirOnglet("classement"); return "classement"; }   /* l'ancien onglet 📜 : on rouvre les mois passés */ if (o === "stats") { jxChoisirOnglet("classement"); return "classement"; }   /* l'ancien onglet 📜 : on rouvre les mois passés */ return jxOngletsVus().some(x => x[0] === o) ? o : "jouer"; } catch (e) { return "jouer"; } }
 /** les sous-onglets montrés (📊 Stats : l'admin seul tant que JX_STATS_ADMIN_SEUL) */
-function jxOngletsVus() { return JX_ONGLETS.filter(t => t[0] !== "stats" || jxStatsOn()); }
+function jxOngletsVus() { return JX_ONGLETS; }
 function jxChoisirOnglet(o) { try { stock.set("versus.jxOnglet", o); } catch (e) { } }
 function htmlOngletsJeux() {
   const o = jxOnglet(), pas = jxAFaire() && o !== "jouer";
@@ -209,8 +210,8 @@ function jxHtmlApercu() {
     (sans ? li("🌀", "🌀 Pas de grand jeu " + jxDuMois(m) + " : " + esc(sans), "du 1er au 24, à part du classement 🎮 · aperçu : 🛠️ Admin › Aperçus › 🌀", "")
       : li(G ? G[0] : "🎮", "🎮 Le grand jeu " + jxDuMois(m) + (G && G[3] ? " · " + esc(G[2]) : ""), du(1), apMJ ? bt('data-jxap-mj="' + m + '"', "▶ Aperçu") : "")) +
     (B ? li(B.ico, "🎲 Le petit jeu " + jxDuMois(m) + " · " + esc(B.nom), du(8), bt('data-jxap-sem="' + m + '-1"', "▶ Jouer")) : li("🎲", "🎲 Pas de petit jeu " + jxDuMois(m), "aucun n'est encore prévu ce mois-là", "")) +
+    (typeof photoApercu2027 === "function" && m % 100 !== 12 ? li("📸", "📸 Le concours photo " + jxDuMois(m), du(8) + " · photo jusqu'au 15, vote dès le 16 · exemple inventé", bt('data-ph-apercu27="' + m + '"', "▶ Voir")) : "") +   // 15/12/2026 (Théo) : il manquait ici
     (F ? li("🗝️", "🗝️ La fouille " + jxDuMois(m), du(F.debut % 100), bt("data-jxap-tres", "🗝️ Bac à sable")) : "") +
-    (typeof photoApercu2027 === "function" ? li("📸", "📸 Le concours photo " + jxDuMois(m), du(8) + " · photo jusqu'au 15, vote dès le 16 · exemple inventé", bt('data-ph-apercu27="' + m + '"', "▶ Voir")) : "") +   // 15/12/2026 (Théo) : il manquait ici
     li("🔎", "🔎 L'enquête " + jxDuMois(m), du(16) + " · exemple : 2 questions inventées", bt("data-jxap-enq", "▶ Exemple")) +
     (typeof ori27Def === "function" && ori27Def(m) ? li("🧭", "🧭 La course d'orientation " + jxDuMois(m), du(22) + " · aperçu : balises d'exemple, vue joueur au 22", bt('data-jxap-ori="' + m + '"', "▶ Voir")) : "") + "</ul></section>";   // 🧭 10/12/2026
 
@@ -274,7 +275,7 @@ function jxAllerRoi() {
 }
 /** 📈 (03/12, Théo) le lien « Voir la course au roi » du classement : le sous-onglet 📊 Stats, puis la courbe du roi */
 function jxAllerCourbeRoi() {
-  try { const t = document.querySelector('#v-trophees .jx-tabs [data-jxo="stats"]'); jxAllerOnglet("stats", t);
+  try { const t = document.querySelector('#v-trophees .jx-tabs [data-jxo="classement"]'); jxAllerOnglet("classement", t);
     const g = document.querySelector('#v-trophees [data-jxb="g-roi"]'); if (!g) return;
     g.scrollIntoView({ block: "start", behavior: reduit ? "auto" : "smooth" }); } catch (e) { /* jamais bloquant */ }   // le focus reste sur l'onglet 📊 Stats (la courbe se redessine quand l'historique arrive)
 }
@@ -519,8 +520,7 @@ function jxDonnees() {
 /** le contenu du sous-onglet choisi (la section .jx-stats ; vide pour 🎮 Jouer, dont les blocs vivent à côté) */
 function htmlJeuxOnglet() {
   const o = jxOnglet();
-  if (o === "classement") return JX_ARCHV.on ? '<button type="button" class="jx-retour" data-jx-archv="0">‹ Retour au classement</button>' + htmlArchivesJeux() : (typeof htmlSaisonJeux === "function" ? htmlSaisonJeux() : "") + (typeof jxsSaison === "function" && jxsSaison() && typeof jxsVisible === "function" && jxsVisible() ? "" : htmlClassementJeux()) +   /* v22.08 : 🎮 la saison 2027 en haut ; en 2027, le roi de Noël est dans 📜 Mois passés */ (typeof annHtmlListe === "function" ? annHtmlListe() : "") +   /* 📣 v23.10 (Théo, 12/12) : les annonces déjà parues, juste au-dessus des mois passés */ '<button type="button" class="jx-lien" data-jx-archv="1"><span>📜 <b>Mois passés</b><small>les jeux de chaque mois, figés pour toujours</small></span><i aria-hidden="true">›</i></button>';
-  if (o === "stats") return (typeof htmlVoteNoelStats === "function" ? htmlVoteNoelStats() : "") + (typeof htmlAwardsStats === "function" ? htmlAwardsStats() : "") + (typeof htmlVoteAventStats === "function" ? htmlVoteAventStats() : "") + (typeof htmlStatsJeux === "function" ? htmlStatsJeux() : htmlStatsNoel()) + (typeof htmlVoteNoelStats === "function" ? htmlVoteNoelStats(true) : "") + (typeof htmlVoteAventStats === "function" ? htmlVoteAventStats(true) : "");   // 🌀 le vote de l'Avent 2027 (js/32-vote-avent27.js) : pareil, en 2028   // 🗳️ le vote de Noël 2026 : en haut en janvier 2027, en bas ensuite (js/25-vote-noel.js)   // v22.14 : 🏆 les résultats des Versus Awards (à partir du 1/1/2028) ; 📊 (05/12/2026) dès le 1/1/2027, les stats des jeux 2027 (js/20-saison-jeux.js), Noël dans 📜 Mois passés
+  if (o === "classement") return JX_ARCHV.on ? '<button type="button" class="jx-retour" data-jx-archv="0">‹ Retour au classement</button>' + htmlArchivesJeux() : (typeof htmlClassementOnglet === "function" ? htmlClassementOnglet() : htmlClassementJeux()) +   /* 🏆 (Théo, 15/12/2026) votes en haut pendant leurs dates, puis le classement compétitif (variante C), js/37-classement-jeux.js */   /* v22.08 : 🎮 la saison 2027 en haut ; en 2027, le roi de Noël est dans 📜 Mois passés */ (typeof annHtmlListe === "function" ? annHtmlListe() : "") +   /* 📣 v23.10 (Théo, 12/12) : les annonces déjà parues, juste au-dessus des mois passés */ '<button type="button" class="jx-lien" data-jx-archv="1" data-jxb="archv"><span>📜 <b>Mois passés</b><small>les jeux de chaque mois, figés pour toujours</small></span><i aria-hidden="true">›</i></button>' + (typeof htmlLienCartesPostales === "function" ? htmlLienCartesPostales() : "");   // 📸 le lien discret vers les cartes postales (avant dans 📊 Stats)
   if (o === "objets") return htmlObjetsJeux();
   return "";
 }
@@ -809,7 +809,7 @@ function jxMoisPropre(m) {
 /** demande l'historique au serveur (seulement pour 📊 Stats et 📜 Archives ; au plus toutes les 2 minutes) */
 function jxChargerHisto(force, pre) {   // pre : ⚡ 15/12 préchargement silencieux après l'ouverture (js/etat-connu.js, ecPrechargerHisto), quel que soit l'onglet
   try {
-    if (!jxActif() || (!pre && (jxMode() !== "jeux" || !(jxOnglet() === "stats" || (jxOnglet() === "classement" && JX_ARCHV.on)))) || JX_HISTO.en) return;
+    if (!jxActif() || (!pre && (jxMode() !== "jeux" || jxOnglet() !== "classement")) || JX_HISTO.en) return;
     if (!force && JX_HISTO.vieuxSrv) return;   // ancien serveur : on ne réinsiste pas (une nouvelle ouverture de l'appli redemande) ; hors ligne, on redemande dès que le serveur répond
     // (relecture jeu-code-donnees) en cas d'échec, l'attente double à chaque fois : 20 s, 40 s, 80 s… jusqu'à 10 min, pour ne pas marteler le serveur
     const pause = JX_HISTO.etat === "ok" ? 120000 : Math.min(600000, 20000 * Math.pow(2, JX_HISTO.rate));
@@ -893,21 +893,23 @@ function htmlCourbes(id, jours, S, o) {
   Object.values(fins).forEach(l => l.forEach((nom, i) => { decal[nom] = (i - (l.length - 1) / 2) * 5; }));
   const lignes = ordre.map(s => { let d = "", fin = null; s.v.forEach((v, i) => { if (typeof v !== "number") return; d += (d ? "L" : "M") + X(i).toFixed(1) + " " + Y(v).toFixed(1); fin = i; });
     if (fin === null) return ""; const m = s.nom === moi;
-    return '<g class="jx-gs' + (m ? " moi" : "") + '" style="--c:' + coul(s.nom) + '"><path d="' + d + '"/><circle cx="' + X(fin).toFixed(1) + '" cy="' + (Y(s.v[fin]) + (decal[s.nom] || 0)).toFixed(1) + '" r="' + (m ? 4.5 : 3.5) + '"/></g>'; }).join("");
+    return '<g class="jx-gs' + (m ? " moi" : "") + (o.fx && o.fx === s.nom ? " on" : "") + '" data-n="' + esc(s.nom) + '" style="--c:' + coul(s.nom) + '"><path pathLength="1" d="' + d + '"/><circle cx="' + X(fin).toFixed(1) + '" cy="' + (Y(s.v[fin]) + (decal[s.nom] || 0)).toFixed(1) + '" r="' + (m ? 4.5 : 3.5) + '"/></g>'; }).join("");
   const der = s => { for (let i = s.v.length - 1; i >= 0; i--) if (typeof s.v[i] === "number") return s.v[i]; return null; };
   const meilleur = (a, c) => { const x = der(a), y = der(c); if (x === null) return 1; if (y === null) return -1; return o.bas ? x - y : y - x; };
-  const leg = S.slice().sort(meilleur).map(s => { const v = der(s); return '<li class="' + (s.nom === moi ? "moi" : "") + '"><i style="background:' + coul(s.nom) + '" aria-hidden="true"></i>' + esc(s.nom) + (s.nom === moi ? " (toi)" : "") + (v !== null ? " <b>" + esc(o.fmt(v)) + "</b>" : "") + "</li>"; }).join("");
+  // 🏆 (Théo, 15/12/2026) avec o.fx (le Classement) : chaque nom de la légende est un bouton qui fait ressortir sa ligne (retoucher : tout le monde)
+  const leg = S.slice().sort(meilleur).map(s => { const v = der(s), dedans = '<i style="background:' + coul(s.nom) + '" aria-hidden="true"></i>' + esc(s.nom) + (s.nom === moi ? " (toi)" : "") + (v !== null ? " <b>" + esc(o.fmt(v)) + "</b>" : "");
+    return '<li class="' + (s.nom === moi ? "moi" : "") + '">' + (o.fx !== undefined ? '<button type="button" class="jxc-fx" data-jxc-fx="' + esc(s.nom) + '" aria-pressed="' + (o.fx === s.nom) + '" style="--c:' + coul(s.nom) + '">' + dedans + "</button>" : dedans) + "</li>"; }).join("");
   // ⚡ le grand bond (03/12, Théo : « montre-moi pour voir ») : sur la course au roi, LE jour où quelqu'un a gagné le plus de points d'un coup (le 1er arrivé à égalité)
   const finDe = nom => { const s = S.find(x => x.nom === nom); let f = -1; if (s) s.v.forEach((v, i) => { if (typeof v === "number") f = i; }); return f; };
   let gb = null; if (o.roi && JX_GRAND_BOND && o.bond !== false) S.forEach(s => { for (let i = 1; i < n; i++) { const a = s.v[i - 1], c = s.v[i]; if (typeof a === "number" && typeof c === "number" && c - a > 0 && (!gb || c - a > gb.d || (c - a === gb.d && i < gb.i))) gb = { nom: s.nom, i, d: c - a, v: c }; } });
   const bond = gb ? '<g class="jx-gbd" style="--c:' + coul(gb.nom) + '"><circle cx="' + X(gb.i).toFixed(1) + '" cy="' + (Y(gb.v) + (gb.i === finDe(gb.nom) ? decal[gb.nom] || 0 : 0)).toFixed(1) + '" r="6"/><text x="' + X(gb.i).toFixed(1) + '" y="' + Math.max(8, Y(gb.v) - 15).toFixed(1) + '">⚡</text></g>' : "";
-  JX_GDATA[id] = { jours, S, fmt: o.fmt, bas: o.bas, X, n, W, roi: !!o.roi, lire: xLire };
+  JX_GDATA[id] = { jours, S, fmt: o.fmt, bas: o.bas, X, n, W, roi: !!o.roi, lire: xLire, gb: gb ? { nom: gb.nom, d: gb.d, quand: xBond(gb.i) } : null };
   const resume = S.slice().sort(meilleur).map(s => s.nom + " " + (der(s) !== null ? o.fmt(der(s)) : "—")).join(", ");
-  return '<div class="jx-gz"><svg class="jx-svg" data-jxg="' + esc(id) + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(o.aria ? o.aria + " ; à la fin : " + resume : "Courbe jour par jour, du " + jxJourTexte(jours[0]) + " au " + jxJourTexte(jours[n - 1]) + " ; dernier jour : " + resume) + '">' +
+  return '<div class="jx-gz"><svg class="jx-svg' + (o.fx ? " fx" : "") + '" data-jxg="' + esc(id) + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(o.aria ? o.aria + " ; à la fin : " + resume : "Courbe jour par jour, du " + jxJourTexte(jours[0]) + " au " + jxJourTexte(jours[n - 1]) + " ; dernier jour : " + resume) + '">' +
     '<defs><clipPath id="jx-clip-' + esc(id) + '"><rect class="jx-gclip" x="0" y="0" width="' + W + '" height="' + H + '"/></clipPath></defs>' +
     grille + axeX + '<line class="jx-gx" x1="0" x2="0" y1="' + h + '" y2="' + (H - b) + '" visibility="hidden"/><g class="jx-glig" clip-path="url(#jx-clip-' + esc(id) + ')">' + lignes + bond + "</g></svg></div>" +
     '<ul class="jx-leg">' + leg + '</ul><p class="jx-glu" aria-live="polite">' + (o.note ? esc(o.note) + " · " : "") + esc(o.aide || "touche la courbe pour lire un jour") + "</p>" +
-    (gb ? '<p class="jx-gbt"><span aria-hidden="true">⚡</span> Le grand bond : <b>' + esc(gb.nom) + "</b>, +" + esc(o.fmt(gb.d)) + " " + esc(xBond(gb.i)) + "</p>" : "") +   // ⚡ sous la lecture du jour (qui garde sa place de 2 lignes)
+    (gb && !o.sansBond ? '<p class="jx-gbt"><span aria-hidden="true">⚡</span> Le grand bond : <b>' + esc(gb.nom) + "</b>, +" + esc(o.fmt(gb.d)) + " " + esc(xBond(gb.i)) + "</p>" : "") +   // ⚡ sous la lecture du jour (qui garde sa place de 2 lignes)
     (o.roi && n > 1 ? '<button type="button" class="jx-rejouer" data-jx-rejouer="' + esc(id) + '"><span aria-hidden="true">▶️</span> Rejouer la course</button>' : "");
 }
 /** ⚡ le grand bond sur la courbe du roi : à montrer à Théo avant de le garder (03/12) */

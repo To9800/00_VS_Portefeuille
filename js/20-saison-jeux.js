@@ -84,7 +84,7 @@ function jxsSource() {
   if (sim) return { R: jxsExemple(aujNum()), ex: "sim" };
   chargerJxs(); return { R: JXS.r, ex: "" };
 }
-function jxsRedessiner() { try { const z = document.querySelector("#v-trophees .jx-stats"); if (z && typeof jxOnglet === "function" && (jxOnglet() === "classement" || jxOnglet() === "stats")) jxPatch(z, htmlJeuxOnglet()); } catch (e) { } }   // 📊 les stats 2027 viennent de la même réponse
+function jxsRedessiner() { try { const z = document.querySelector("#v-trophees .jx-stats"); if (z && typeof jxOnglet === "function" && jxOnglet() === "classement") jxPatch(z, htmlJeuxOnglet()); } catch (e) { } }   // 📊 les stats 2027 viennent de la même réponse
 const JXS_MOIS = ["janv.", "févr.", "mars", "avril", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 /* ---------- 📈 (Théo, 05/12/2026) LA COURSE AU CHAMPION DES JEUX : la même courbe que la course au roi de Noël (htmlCourbes, js/18-jeux.js :
    mêmes couleurs de pilote, « toi » devant, lecture au doigt, ⚡ le grand bond, ▶️ rejouer), en points cumulés de la saison.
@@ -233,6 +233,7 @@ function htmlSaisonJeux() {
 }
 /** les touchers de ce bloc (appelé par l'écouteur de l'onglet 🎮 Jeux) : → le sélecteur à garder sous le doigt, ou null si ce n'est pas pour nous */
 function jxsClic(b) {
+  { const q = typeof jxcClic === "function" ? jxcClic(b) : null; if (q) return q; }   // 🏆 (15/12/2026) l'onglet Classement compétitif (js/37-classement-jeux.js)
   { const q = typeof jx27Clic === "function" ? jx27Clic(b) : null; if (q) return q; }   // 📊 les stats des jeux 2027 (plus bas)
   if (b.dataset.jxsRegles !== undefined) { JXS.regles = !JXS.regles; return "[data-jxs-regles]"; }
   if (b.dataset.jxsNom) { const n = b.dataset.jxsNom, ouvert = b.getAttribute("aria-expanded") === "true"; JXS.nom = ouvert ? "" : n;
@@ -413,9 +414,9 @@ function htmlStats2027() {
 /** 📜 dans Mois passés (2027) : les stats de Noël 2026, dépliées au toucher (chargées à la demande : le serveur les garde, l'appli ne les demande plus d'elle-même après décembre) */
 function htmlNoelArchive() {
   try { if (!aventFige()) return ""; } catch (e) { return ""; }
-  const b = '<button type="button" class="jx-al" data-jx27-noelv aria-expanded="' + JX27.noel + '"><span class="jx-ri" aria-hidden="true">📊</span><span class="jx-rt"><span class="jx-rn">Les stats de Noël 2026</span><small>exploits, habitudes, la bande, records et paliers</small></span><span class="jx-rf" aria-hidden="true">' + (JX27.noel ? "▴" : "▾") + "</span></button>";
+  const b = '<button type="button" class="jx-al" data-jx27-noelv aria-expanded="' + JX27.noel + '"><span class="jx-ri" aria-hidden="true">📊</span><span class="jx-rt"><span class="jx-rn">Le classement de Noël 2026</span><small>points, course jour par jour, qui bat qui</small></span><span class="jx-rf" aria-hidden="true">' + (JX27.noel ? "▴" : "▾") + "</span></button>";
   if (JX27.noel) jx27ChargerNoel();
-  return '<div class="jx-bloc jx-arch' + (JX27.noel ? " ouvert" : "") + '" data-jxb="jx27-noelv">' + b + (JX27.noel ? '<div class="jx-adet jx27-noel" data-jxb="jx27-noeld">' + htmlStatsNoel() + "</div>" : "") + "</div>";
+  return '<div class="jx-bloc jx-arch' + (JX27.noel ? " ouvert" : "") + '" data-jxb="jx27-noelv">' + b + (JX27.noel ? '<div class="jx-adet jx27-noel" data-jxb="jx27-noeld">' + (typeof htmlJxcNoelArchive === "function" ? htmlJxcNoelArchive() : htmlStatsNoel()) + "</div>" : "") + "</div>";
 }
 /** les scores de Noël, demandés une fois au serveur quand on ouvre les stats de Noël (après décembre, l'appli ne les charge plus d'elle-même) */
 function jx27ChargerNoel() {

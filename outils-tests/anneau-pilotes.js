@@ -39,7 +39,7 @@
         if (quoi === "spectre" && M.voit(S2, t, E.x)) imp.push(["incompatible", quoi, n, Math.floor(E.x)]); }
     }
     const R = M.rejouer(bascules, E.n);
-    return { m: Math.floor(E.x), n: E.n, s: E.n / M.HZ, perdu: E.perdu, imp, bascules, code: M.coder(bascules), fantome: R ? R.fantome : "", rejoue: R ? R.m : -1, seg: E.seg };
+    return { m: Math.floor(E.x), x: E.x, n: E.n, s: E.n / M.HZ, perdu: E.perdu, imp, bascules, code: M.coder(bascules), fantome: R ? R.fantome : "", rejoue: R ? R.m : -1, seg: E.seg };
   }
   /* ANNEAU-PILOTES-FIN */
   const api = { NIVEAUX, pilote, simuler };

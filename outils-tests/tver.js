@@ -243,7 +243,7 @@ const etat = p => p.evaluate(() => { const J = __VER(), S = J && J.S; return S &
   { const { ctx, p, err, recus } = await ouvrir(b, { quand: "2027-01-05T10:00:00", session: joueur, jusqua: 202612, mois: 202701, srvRecord: 57.2 });
     await allerCourse(p); await p.evaluate(() => document.querySelector(".mj-carte.mj-t-ver [data-mj-ver]").click()); await p.waitForSelector(".ver-go", { timeout: 8000 }); await p.waitForTimeout(800);
     const it = await p.evaluate(() => ({ t: document.querySelector(".ver-carte").textContent, G: __VER().G.map(f => f.lab + ":" + f.t) }));
-    ok(/Ton record du mois : 57,2 s/.test(it.t) && it.G[0] === "ton record:57.2", "nouveau téléphone : l'accueil retrouve le record du serveur (57,2 s) et son fantôme", it);
+    ok(/Ton record du mois : 57,20 s/.test(it.t) && it.G[0] === "ton record:57.2", "nouveau téléphone : l'accueil retrouve le record du serveur (57,20 s, au centième depuis le 16/12/2026) et son fantôme", it);
     await p.click(".ver-go"); await p.waitForFunction(() => __VER().S.etat === "course", null, { timeout: 6000 });
     await p.evaluate(() => { const J = __VER(), S = J.S; S.nc = Math.round(62.2 * 120); S.dist = __VER_MOTEUR.L - 300; });   // (faux serveur : le chrono n'est pas rejoué ici)
     await p.waitForSelector(".ver-carte.fin .ver-rejouer", { timeout: 10000 }).catch(() => null); for (let i = 0; i < 20 && !recus.coups.length; i++) await p.waitForTimeout(200); await p.waitForTimeout(600);

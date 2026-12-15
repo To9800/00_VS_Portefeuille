@@ -63,9 +63,12 @@ const deborde = (p, sel) => p.evaluate(sel => { const l = []; document.querySele
     const T = [1, 5, 10, 15, 20, 25, 30, 40, 60].map(m => ({ manche: m, rennes: +n(m).toFixed(1), pieges: +piege(m).toFixed(1), biches: +sos(m).toFixed(1), vitesse: R(m).v, ecart: +R(m).g.toFixed(2), defile: +dur(m).toFixed(1), choix: R(m).nb + (R(m).ecart > 1 ? " (de 2 en 2)" : "") }));
     console.log("   la montée : " + JSON.stringify(T));
     const L = [1, 5, 10, 15, 20, 25, 30, 40, 60];
-    ok(L.every((m, i) => !i || (n(m) > n(L[i - 1]) && piege(m) > piege(L[i - 1]))) && sos(5) === 0 && sos(6) > 0 && R(1).v === 180 && R(28).v === 500 && R(60).v === 500 && R(1).g === .6 && Math.abs(R(26).g - .16) < 1e-9
+    ok(L.every((m, i) => !i || (n(m) > n(L[i - 1]) && piege(m) > piege(L[i - 1]))) && sos(5) === 0 && sos(6) > 0 && R(1).v === 180 && R(19).v < 500 && R(20).v === 500 && R(60).v === 500 && R(1).g === .6 && Math.abs(R(26).g - .16) < 1e-9
       && R(1).ecart === 2 && R(3).ecart === 1 && R(9).nb === 3 && R(10).nb === 4 && R(200).nMin > R(100).nMin,
-      "la montée : toujours plus de rennes et de pièges (lutins, puis biches dès la 6e manche), de plus en plus vite (180 → 500 px/s à la 28e), entrées de plus en plus serrées (0,6 s → 0,16 s à la 26e), réponses plus proches (de 2 en 2, puis qui se suivent, 4 choix dès la 10e) ; le nombre de rennes monte encore à la 200e manche", T); }
+      "la montée : toujours plus de rennes et de pièges (lutins, puis biches dès la 6e manche), de plus en plus vite (180 → 500 px/s dès la 20e), entrées de plus en plus serrées (0,6 s → 0,16 s à la 26e), réponses plus proches (de 2 en 2, puis qui se suivent, 4 choix dès la 10e) ; le nombre de rennes monte encore à la 200e manche", T); }
+  { // ⏱️ défilé court (Théo, 15/12/2026) : environ 5 s par manche de la 5e à la 30e (les entrées tiennent en 3,6 s), au lieu de 6 à 6,5 s
+    const dm = m => { const rnd = hasard(m * 53 + 1); let s = 0; for (let i = 0; i < 300; i++) s += manche(m, rnd).dur; return s / 300; }, L = [5, 10, 15, 20, 25, 30].map(m => +dm(m).toFixed(2));
+    ok(L.every(d => d >= 4.4 && d <= 5.5), "⏱️ défilé court : environ 5 s par manche de la 5e à la 30e (" + L.join(" · ") + " s)", L); }
   { let bad = [], vis = 9, gap = 9, nb = 0; for (let g = 0; g < 300; g++) { const rnd = hasard(1000 + g); for (let m = 1; m <= 40; m++) { const S = manche(m, rnd), l = S.l.slice().sort((a, b) => a.d - b.d); nb += l.length;
       if (S.ch.indexOf(S.n) < 0 || S.l.filter(o => !o.lutin && !o.sosie).length !== S.n) bad.push({ g, m, quoi: "réponse" });
       l.forEach((o, i) => { vis = Math.min(vis, 400 / o.v); if (i) gap = Math.min(gap, o.d - l[i - 1].d); });
@@ -94,8 +97,8 @@ const deborde = (p, sel) => p.evaluate(sel => { const l = []; document.querySele
     const st = o => { const l = []; for (let s = 1; s <= 200; s++) l.push(partie(o, s)); const f = l.map(x => x.fin).sort((a, b) => a - b); return { finMed: f[100], fin10: f[20], fin90: f[180], finMax: f[199] }; };
     const R = { debutant: st({ a: .05, b: .25 }), moyen: st({ a: .02, b: .12 }), bon: st({ a: .008, b: .05 }), tresBon: st({ a: .003, b: .02 }), oeil: st({ a: .001, b: .007 }) };
     console.log("   robots (manche où la partie s'arrête, 200 parties : médiane, 1 sur 10 en dessous, 1 sur 10 au-dessus, la plus longue) : " + JSON.stringify(R));
-    ok(R.debutant.finMed >= 8 && R.debutant.finMed <= 16 && R.moyen.finMed >= 12 && R.moyen.finMed <= 22 && R.tresBon.finMed >= 25 && R.tresBon.finMed <= 35 && R.oeil.finMax < 120,
-      "robots : un débutant s'arrête vers la " + R.debutant.finMed + "e manche, un moyen vers la " + R.moyen.finMed + "e, un bon vers la " + R.bon.finMed + "e, un très bon vers la " + R.tresBon.finMed + "e (25 à 35 voulu), un œil presque parfait vers la " + R.oeil.finMed + "e (au plus " + R.oeil.finMax + ") : personne ne tient sans fin", R); }
+    ok(R.debutant.finMed >= 8 && R.debutant.finMed <= 16 && R.moyen.finMed >= 12 && R.moyen.finMed <= 22 && R.tresBon.finMed >= 20 && R.tresBon.finMed <= 30 && R.oeil.finMax < 120,
+      "robots : un débutant s'arrête vers la " + R.debutant.finMed + "e manche, un moyen vers la " + R.moyen.finMed + "e, un bon vers la " + R.bon.finMed + "e, un très bon vers la " + R.tresBon.finMed + "e (20 à 30 voulu depuis les parties raccourcies du 15/12), un œil presque parfait vers la " + R.oeil.finMed + "e (au plus " + R.oeil.finMax + ") : personne ne tient sans fin", R); }
   { // 🔑 le serveur : la durée qu'il exige reste sous la partie la plus rapide possible (réponse instantanée, puis avec du temps de réponse)
     let fichier = null; try { fichier = fs.readFileSync(path.join(SRV, "Avent.js"), "utf8"); } catch (e) { }
     if (!fichier) console.log("   (serveur introuvable : contrôle 5 sauté ; SRV=…/app_scripts/versus)");
@@ -104,6 +107,10 @@ const deborde = (p, sel) => p.evaluate(sel => { const l = []; document.querySele
       let pire = 1e9, ou = 0, pireT = 1e9; for (let i = 0; i < 200; i++) { const rnd = hasard(5000 + i), rt = hasard(9000 + i); let T = 0, rep = 0;
         for (let m = 1; m <= 60; m++) { const S = manche(m, rnd); T += S.dur + 1.1 + .02; const marge = T - sb.RM(F.avRenScore(m, 0)); if (marge < pire) { pire = marge; ou = m; }
           rep += .3 + rt() * 2; const m2 = Math.min((T + rep) - sb.RM(F.avRenScore(m, rep)), T - sb.DM(F.avRenScore(m, rep))); if (m2 < pireT) pireT = m2; } }
+      { const rnd = hasard(42); let T = 0, rep = 0, m = 0; while (T < 240) { m++; T += manche(m, rnd).dur + .9 + 1.1; rep += .9; } const s4 = F.avRenScore(m, rep);
+        let vite = 1e9; for (let g = 0; g < 500; g++) { const r2 = hasard(100 + g); let T2 = 0; for (let k = 1; k <= 20; k++) T2 += manche(k, r2).dur + .2 + 1.1; vite = Math.min(vite, T2); } const s20 = F.avRenScore(20, 4);
+        const s30 = F.avRenScore(30, 6), passe = (sc, jeu, reel) => jeu + 1e-6 >= sb.DM(sc) && reel + 15 >= Math.max(jeu, sb.RM(sc));
+        ok(passe(s4, T, T + 1) && passe(s20, vite, vite + 1) && !passe(s30, 60, 61), "serveur : une partie parfaite de 4 min (" + m + " manches, " + Math.round(T) + " s) et la plus rapide possible de 20 manches (" + Math.round(vite) + " s) passent ; 30 manches en 60 s sont refusées (il en faut au moins " + Math.round(sb.DM(s30)) + ")", { m, T, vite }); }
       ok(pire > 0 && pireT > 0, "serveur (versus/Avent.js) : la durée minimale exigée pour 1 à 60 manches reste toujours sous la partie parfaite la plus rapide (marge la plus faible : " + pire.toFixed(1) + " s, à " + ou + " manches ; avec du temps de réponse : " + pireT.toFixed(1) + " s) : jamais un vrai score refusé", { pire, ou, pireT }); } }
 
   const b = await chromium.launch();
@@ -152,6 +159,9 @@ const deborde = (p, sel) => p.evaluate(sel => { const l = []; document.querySele
     const d = await fige(14, "defile"); await p.waitForTimeout(150); await p.locator(".av-case .av-carte").screenshot({ path: DOSSIER + "/rennes-manche-14-defile-" + S_ + ".png" });
     const c = await fige(14, "choix"); await p.waitForTimeout(150); await p.locator(".av-case .av-carte").screenshot({ path: DOSSIER + "/rennes-manche-14-choix-" + S_ + ".png" });
     const e = await fige(14, "rate"); await p.waitForTimeout(150); await p.locator(".av-case .av-carte").screenshot({ path: DOSSIER + "/rennes-manche-14-ratee-" + S_ + ".png" });
+    if (sombre) { const d22 = await fige(22, "defile"); await p.waitForTimeout(150); await p.locator(".av-case .av-carte").screenshot({ path: DOSSIER + "/rennes-manche-22-defile-" + S_ + ".png" });   // ⏱️ une manche avancée (défilé court, vitesse la plus haute)
+      const dur22 = await p.evaluate(() => document.querySelector(".av-case").jeu.etat().s.dur);
+      ok(d22.vis >= 5 && dur22 < 5.6, "capture (sombre, 390 px) : la 22e manche, " + d22.vis + " bêtes à l'écran à la fois (dont " + d22.sos + " biche(s), " + d22.lut + " lutin(s)) ; défilé de " + dur22.toFixed(1) + " s", { d22, dur22 }); }
     const hud = await p.evaluate(() => { const G = document.querySelector(".av-case").jeu.etat(); return JEUX_AVENT.rennes.hud(G); });
     await p.evaluate(() => { const J = JEUX_AVENT.rennes; if (J.majVraie) { J.maj = J.majVraie; delete J.majVraie; } });
     const deb = await deborde(p, ".av-case");

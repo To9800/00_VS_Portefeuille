@@ -3886,6 +3886,12 @@ body.av-page-cachee main { content-visibility: hidden; visibility: hidden; }
 .f-tete-n > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .f-tete-num { flex: none; font: 800 15px/1 var(--f-num); color: var(--c); }
 .f-tete .vt-plaque { margin: 0; line-height: 1; }
+/* 🏁🎮 v23.76 · deux plaques : la petite étiquette « 🏁 Bourse » / « 🎮 Jeux » sur la fiche ; sous chaque plaque, l'aide, « mise automatiquement » et 🚫 Ne rien afficher */
+.f-tete .vt-plaque { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; } .f-tete .vt-plaque + .vt-plaque { margin-top: 4px; }
+.vt-pl-k { font-size: .72rem; font-weight: 700; color: var(--ink-3); white-space: nowrap; }
+.pl-aide { margin: 6px 0 10px; } .pl-aide .eta-aide { margin: 0 0 6px; }
+.pl-auto { margin: 0 0 6px; font-size: .82rem; color: var(--ink-3); }
+.pl-masq { font-size: .85rem; padding: 6px 12px; min-height: 36px; } .pl-masq-t { display: block; margin-top: 4px; font-size: .78rem; color: var(--ink-3); }
 .f-tete .vt-plaque [data-bdg]:focus-visible, .f-tete-b [data-bdg]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .f-tete-b { display: flex; flex-wrap: wrap; gap: 4px; }
 .f-voit { display: grid; gap: 8px; }
@@ -6028,3 +6034,31 @@ html.ordi #v-trophees .s-corps > :is(.cs-bloc-cl, .cs-bloc-cl ~ *) { grid-column
 .p3-regl.p3-regl span { position: relative; font: 700 9.5px/1 var(--f-text); letter-spacing: .01em; }
 .p3-regl.p3-regl:active::before { background: rgba(255,255,255,.9); } .p3-regl.p3-regl:active { color: #111; }
 .p3-bouge .p3-regl.p3-regl, .ph-pp .p3-regl.p3-regl, .photo .p3-regl.p3-regl { display: none; }
+/* 🎮 v23.76 (Théo, 15/12, 20 h 45) · la plaque Jeux entière, en petit, à côté du nom dans les classements des jeux (plaqueJeuxLigne) : une seule ligne, elle se réduit */
+.pl-jx { display: inline-block; vertical-align: middle; margin-left: 5px; max-width: 62%; overflow: hidden; white-space: nowrap; line-height: 1; font-family: var(--f-text); font-style: normal; }
+.pl-jx .pe { --pe-t: 7.6px; max-width: 100%; } .pl-jx .pq-pe { display: inline-block; max-width: 100%; }
+.pl-jx .plaque { font-size: 10px; padding: 1px 5px; margin: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+
+/* 🏷️ v23.77 (Théo, 15/12) · Vitrine compacte : une seule « Ma plaque » avec deux sous-onglets 🏁 Bourse / 🎮 Jeux, plaques fines, 🚫 dans la même rangée */
+.mvit .s-h3 { margin-top: 14px; margin-bottom: 6px; }
+.vit-plh { display: flex; align-items: center; gap: 8px; }
+.vit-plo { margin-left: auto; display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--rule); border-radius: 999px; background: var(--panel); }
+.vit-plo button { border: 0; background: none; color: var(--ink-2); font: 700 12.5px/1 var(--f-text); letter-spacing: 0; text-transform: none; padding: 0 11px; min-height: 32px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+.vit-plo button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.mvit .vit-pls { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.mvit .vit-pl { min-height: 44px; padding: 3px 6px; border-radius: 10px; }
+.mvit .vit-pl .pq-pe { zoom: .72; }
+.vit-pl-rien { font: 600 12.5px/1.15 var(--f-text); color: var(--ink-2); }
+.vit-pl-ou { margin: 5px 0 6px; font-size: 12.5px; }
+.mvit .vit-med { grid-template-columns: 30px 1fr auto; gap: 10px; padding: 6px 10px; border-radius: 12px; }
+.mvit .vit-med .vit-mdi { width: 30px; height: 30px; display: grid; place-items: center; }
+.mvit .vit-med .vit-mdi > * { max-width: 30px; max-height: 30px; }
+.mvit .vit-med .vit-mt b { font-size: 13.5px; } .mvit .vit-med .vit-mt small { margin-top: 0; }
+.mvit .vit-med .vit-swl { grid-auto-flow: column; align-items: center; gap: 6px; }
+.mvit .vit-maitre { grid-template-columns: 44px 1fr auto; gap: 10px; padding: 8px 10px; border-radius: 12px; }
+.mvit .vit-maitre .vit-mv { width: 44px; height: 44px; border-radius: 10px; font-size: 22px; }
+.mvit .vit-maitre .vit-mt small { font-size: 12px; }
+.mvit .vit-ligne { padding-top: 6px; padding-bottom: 6px; }
+.vit-bdg-pied { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.vit-bdg-pied .vit-aide { margin: 0; flex: 1 1 140px; font-size: 12.5px; }
+.vit-bdg-pied .vit-modes .btn { min-height: 34px; padding: 5px 11px; font-size: 13px; }

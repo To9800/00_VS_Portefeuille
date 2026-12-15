@@ -55,7 +55,7 @@
                               jamais le jeu en pleine partie (seuls ✕ et « Fermer »). Test : outils-tests/tpj-novembre.js (section 8).
      def.avant(G)             (option) à chaque image, AVANT que le temps du jeu avance (ex. valider un coup déjà fini, sans perdre une image)
      def.annuler(G)           (option) le glissé en cours est abandonné (onglet caché)
-   🛡️ Garde-fou (tous les petits jeux) : quand la trace atteindrait PJ_TRACE_GARDE caractères (8 800, le serveur en accepte 9 000), les
+   🛡️ Garde-fou (tous les petits jeux) : quand la trace atteindrait PJ_TRACE_GARDE caractères (59 800, le serveur en accepte 60 000 depuis le 15/12/2026), les
    nouveaux gestes ne sont plus ni joués ni notés : l'appli et le serveur rejouent toujours exactement les mêmes gestes, et une partie
    honnête n'est jamais refusée pour « trace trop longue ».
    Le moteur commun (jeuPJ) s'occupe du reste, pareil pour tous les jeux : écran d'intro (règles, record, choix des fantômes), jeton de départ,
@@ -102,9 +102,9 @@ function pjCoder_(l, champs) {
     o += c2(d); for (let k = 1; k < champs; k++) o += c2(Math.max(0, Math.min(4095, Math.round(g[k]) || 0))); }
   return o;
 }
-/** le texte lu en gestes ; null s'il est mal formé ou trop long */
+/** le texte lu en gestes ; null s'il est mal formé ou trop long (🔓 15/12/2026 : 60 000 caractères, plus de 30 min de jeu ; avant 9 000, plein vers 5 min 30 au vif d'or) */
 function pjLire_(s, champs, max) {
-  if (typeof s !== 'string' || s.length % 2 || s.length > (max || 9000) || !/^[A-Za-z0-9_-]*$/.test(s)) return null;
+  if (typeof s !== 'string' || s.length % 2 || s.length > (max || 60000) || !/^[A-Za-z0-9_-]*$/.test(s)) return null;
   const l = []; let i = 0, t = 0; const lit = () => PJ_B64_.indexOf(s[i++]) * 64 + PJ_B64_.indexOf(s[i++]);
   while (i < s.length) { const v = lit(); if (v === 4095) { t += 4095; if (i >= s.length) return null; continue; }
     t += v; const g = [t]; for (let k = 1; k < champs; k++) { if (i >= s.length) return null; g.push(lit()); } l.push(g); }
@@ -132,8 +132,9 @@ function pjCourbeLire_(s) {
   const o = []; for (let i = 0; i < s.length; i += 3) o.push(PJ_B64_.indexOf(s[i]) * 4096 + PJ_B64_.indexOf(s[i + 1]) * 64 + PJ_B64_.indexOf(s[i + 2])); return o;
 }
 /* PJ-COMMUN>> */
-/** 🛡️ la trace n'atteint jamais la limite du serveur (traceMax 9 000) : au-delà de 8 800 caractères, plus aucun geste n'est joué ni noté (voir noter) */
-const PJ_TRACE_GARDE = 8800;
+/** 🛡️ la trace n'atteint jamais la limite du serveur (traceMax 60 000 depuis le 15/12/2026 ; avant 9 000, pleine vers 5 min 30 au vif d'or) : au-delà de
+    59 800 caractères, plus aucun geste n'est joué ni noté (voir noter) */
+const PJ_TRACE_MAX = 60000, PJ_TRACE_GARDE = 59800;
 /** ⏸️ une partie laissée en pause plus de 1 h 55 (le serveur refuse un départ de plus de 2 h) se termine proprement, sans rien envoyer (voir tropLongue) */
 const PJ_PAUSE_MAX = 115 * 60 * 1000;
 
@@ -250,7 +251,7 @@ function pjFantomesPartie(id, cle, apercu) {
   if (apercu) return [{ tr: Array.from({ length: 1800 }, (_, i) => Math.floor(i * i / 2600 + i / 9)), nom: "Pilote A", or: true }];
   if (!semVisible() || !def) return [];
   const l = [], x = semLire("versus.semFantomes")[cle], r = semRecords()[cle]; let moi = ""; try { moi = moiVrai() || ""; } catch (e) { }
-  if (x && typeof x.g === "string" && x.s === r) { try { const g = pjLire_(x.g, C.champs, 9000); if (g) l.push({ tr: pjCourbe_(def.moteur, pjGraine_(id, cle, moi, C.parJoueur), g), moi: true }); } catch (e) { } }
+  if (x && typeof x.g === "string" && x.s === r) { try { const g = pjLire_(x.g, C.champs, PJ_TRACE_MAX); if (g) l.push({ tr: pjCourbe_(def.moteur, pjGraine_(id, cle, moi, C.parJoueur), g), moi: true }); } catch (e) { } }
   const F = SEM_FANT_SRV[cle]; if (F && F.tr && F.nom && F.nom !== moi) l.push({ tr: F.tr, nom: F.nom, or: true });
   return l;
 }
@@ -315,7 +316,7 @@ function jeuPJ(zone, id, o) {
   function terminer() {
     if (!G || G.fin) return; G.fin = true; G.enJeu = false; verrou(false); doigt = null;
     const E = G.E, sc = Math.round(E.score), duree = Math.round(E.fin / 10) / 100, code = pjCoder_(G.gestes, C.champs);
-    const valide = Number.isInteger(sc) && sc >= 0 && sc <= M.max(graine(), E.fin) && code.length <= 9000;
+    const valide = Number.isInteger(sc) && sc >= 0 && sc <= M.max(graine(), E.fin) && code.length <= PJ_TRACE_MAX;
     const Rr = semRecords(), av = o.apercu ? undefined : Rr[o.cle], dep = G.depart, compte = !o.apercu && valide && !!dep && dep.ok, mieux = compte && (av === undefined || sc > av);
     if (mieux && semVisible()) { Rr[o.cle] = sc; stock.set("versus.semRecords", JSON.stringify(Rr)); const F = semLire("versus.semFantomes"); F[o.cle] = { s: sc, g: code }; try { stock.set("versus.semFantomes", JSON.stringify(F)); } catch (e) { } }
     pjSon("fin", .15);

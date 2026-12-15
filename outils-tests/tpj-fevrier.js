@@ -317,11 +317,19 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
       else await p.evaluate(c => { const t = document.querySelector('[data-sem-tab="' + c + '"]'); if (t) t.click(); }, cle);
       await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
       await p.click(".sem-ov [data-semj='go']"); await p.waitForTimeout(150);
-      if (jeu === "sortileges") {   // 🛡️ le garde-fou de la trace (23-pj.js) : au-delà de 8 800 caractères, un geste n'est ni joué ni noté
+      if (jeu === "sortileges") {   // 🛡️ le garde-fou de la trace (23-pj.js) : au-delà de 59 800 caractères (🔓 15/12/2026 : avant 8 800), un geste n'est ni joué ni noté
         const gf = await p.evaluate(() => { const G = document.querySelector(".sem-ov").jeu.etat(), v = Array(12).fill(0), n0 = G.gestes.length, r0 = G.E.rates;
-          G.taille = 8790; const a = G.noter(v), n1 = G.gestes.length, r1 = G.E.rates; G.taille = 8700; const b = G.noter(v), n2 = G.gestes.length; G.taille = 0;
-          return { plein: a === false && n1 === n0 && r1 === r0, place: b !== false && n2 === n0 + 1 }; });
-        ok(gf.plein && gf.place, "🛡️ garde-fou : trace presque pleine (8 790 + 26 > 8 800) → le geste n'est ni joué ni noté ; avec de la place, il l'est", gf); }
+          G.taille = 59790; const a = G.noter(v), n1 = G.gestes.length, r1 = G.E.rates; G.taille = 59700; const b = G.noter(v), n2 = G.gestes.length;
+          G.taille = 0;
+          return { plein: a === false && n1 === n0 && r1 === r0, place: b !== false && n2 === n0 + 1, bornes: [PJ_TRACE_GARDE, PJ_TRACE_MAX] }; });
+        ok(gf.plein && gf.place && gf.bornes[0] === 59800 && gf.bornes[1] === 60000, "🛡️ garde-fou : trace presque pleine (59 790 + 26 > 59 800) → le geste n'est ni joué ni noté ; avec de la place, il l'est (serveur : 60 000)", gf);
+      }
+      if (jeu === "vif") {   // 🔓 15/12/2026 : le doigt ne « gèle » plus après 5 min 30 (trace de 8 800 caractères avant)
+        const gq = await p.evaluate(() => { const G = document.querySelector(".sem-ov").jeu.etat(), n0 = G.gestes.length;
+          G.taille = 8800; const a = G.noter([1234]), n1 = G.gestes.length; G.taille = 23488; const b = G.noter([2345]), n2 = G.gestes.length;
+          G.taille = 59797; const c = G.noter([1456]), n3 = G.gestes.length; G.taille = 0;
+          return { a: a !== false && n1 === n0 + 1, b: b !== false && n2 === n0 + 2, c: c === false && n3 === n2 }; });
+        ok(gq.a && gq.b && gq.c, "🔓 vif d'or : à 8 800 caractères (où le doigt « gelait » vers 5 min 30) puis à 23 488 (la trace d'une partie de 15 min, robot de outils/tester-semaine.js section 15 ter), les gestes sont encore joués et notés ; à 59 797 seulement (+ 4 caractères > 59 800), plus rien", gq); }
       const r = await piloter(p, { jeu, stop: 4, reac: 300, vit: 1, lag: 150, tau: 100, esq: 1, seed: 1 });
       const fin = await p.evaluate(() => (document.querySelector(".sem-ov .sem-envoi") || {}).innerText || "");
       ok(r.fin > 0 && /Aperçu : rien n'est envoyé/.test(fin), "aperçu · " + jeu + " : jouable jusqu'au bout, « rien n'est envoyé ni gardé »", { r, fin });

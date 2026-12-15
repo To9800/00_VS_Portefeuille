@@ -603,10 +603,19 @@ function passeFiltreEcu(slot, id) { const f = filtreEcu(); if (f === "tout") ret
 function htmlFiltreEcu() { if (!filtreEcuActif()) return ""; const f = filtreEcu();
   return '<div class="ecu-fil" role="group" aria-label="Montrer les objets gagnés">' + ECU_FAMILLES.map(([k, l]) => '<button type="button" data-ecu-fam="' + k + '" aria-pressed="' + (f === k) + '">' + l + "</button>").join("") + "</div>"; }
 function numeroParDefaut(nom) { const i = D.personnes.findIndex(p => p.nom === nom); return ((i < 0 ? 0 : i) + 1) * 11 % 100 || 7; }
+/** 🥇 v23.75 (Théo, 15/12/2026 : « mets la plaque dorée automatiquement, que si elles sont dorées ») : parmi les plaques gagnées, la plus belle en OR
+ *  (métal « or » de la plaque émaillée : niveau le plus haut, puis la plus récente dans la liste) ; jamais un objet secret ; rien si aucune n'est dorée */
+function plaqueEstOr(id) { try { const k = idPlaqueEmail(id); return !!(k && typeof PE_DEF !== "undefined" && PE_DEF[k] && PE_DEF[k].metal === "or"); } catch (e) { return false; } }
+function plaqueOrAuto(ouverts) {
+  try { const ids = Object.keys(ITEMS.plaque).filter(id => id !== BASE_ECURIE.plaque && ouverts.has("plaque." + id) && plaqueEstOr(id) && !(typeof objetMystere === "function" && objetMystere("plaque", id)));
+    if (!ids.length) return ""; const n = id => PE_DEF[idPlaqueEmail(id)].n || 0;
+    return ids.reduce((a, b) => n(b) >= n(a) ? b : a); } catch (e) { return ""; }
+}
 /** Équipement affiché : un objet qui n'est pas (ou plus) débloqué retombe sur l'objet de base */
 function equipDe(nom) {
   const brut = ((D.ecurie || {})[nom] || {}).equip || {}, ouverts = debloques(nom), e = {};
   SLOTS.forEach(([s]) => { const [b, t] = lireTeinte(s, brut[s]); e[s] = b && ouverts.has(s + "." + b) ? b : BASE_ECURIE[s]; if (t && e[s] === b) (e.teintes = e.teintes || {})[s] = t; });   // v20.70 : 🎨 « rayuresor » → rayures + or
+  if (e.plaque === BASE_ECURIE.plaque) { const g = plaqueOrAuto(ouverts); if (g) { e.plaque = g; e.plaqueAuto = true; } }   // 🥇 v23.75 (Théo, 15/12) : sans plaque portée, la plus belle plaque DORÉE gagnée se met toute seule
   const n = parseInt(brut.numero, 10); e.numero = n >= 1 && n <= 99 ? n : numeroParDefaut(nom);
   e.pilote = brut.pilote === "casque" ? "casque" : "tete";
   e.tete = teteValide(brut.tete) ? brut.tete : presetTete(nom);

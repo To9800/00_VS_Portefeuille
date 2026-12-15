@@ -86,9 +86,12 @@ const sansPos = req => req.every(c => !("p" in c) && !JSON.stringify(c).includes
     ok(fin.or && !fin.k && fin.kn, "plaque dorée définitive pour Clément le 10 décembre ; Kévin a la plaque normale");
     await p.screenshot({ path: CAP + "/direct-3-annonce-5sur5-" + tag + ".png" });
     await p.evaluate(() => document.querySelectorAll(".tv-rev, .revel").forEach(x => x.remove())); await p.clock.runFor(1200); await p.waitForTimeout(300);
-    await p.evaluate(() => { const e = document.querySelector(".gp-piste .gp-enigme"); if (e) e.classList.add("ouverte"); }); await p.waitForTimeout(200);
-    const l3 = await lignes(p), et3 = await p.evaluate(() => (document.querySelector(".gp-piste .tc-etat") || {}).textContent || ""), res = await p.evaluate(() => (document.querySelector(".gp-piste .gp-enigme.trouvee i") || {}).textContent || "");
-    ok(l3.length === 5 && l3.some(x => /Kévin \(toi\)/.test(x)) && /Définitif : les 5 ont trouvé/.test(et3) && /^Trouvé en \d+ min \d\d s · sans indice · \d+e$/.test(res), "après sa trouvaille : son temps et sa place (« " + res + " »), les 5 au classement, « Définitif : les 5 ont trouvé »");
+    // 🗝️ (15/12/2026, A_FAIRE 24 : décembre 2026 comme 2027) trouvé : plus d'encadré sur la Bourse ; le classement s'ouvre de 🎮 Jeux › Jouer (ouvrirClassementTresor)
+    const surBourse = await p.evaluate(() => !!document.querySelector(".gp-piste .gp-enigme, .gp-piste .gp-tresor-appel"));
+    await p.evaluate(() => ouvrirClassementTresor("abudhabi")); await p.waitForTimeout(300);
+    const l3 = await p.evaluate(() => [...document.querySelectorAll(".tc-b .tc-l li")].map(li => [...li.children].map(c => c.textContent.trim()).join(" "))), et3 = await p.evaluate(() => (document.querySelector(".tc-b .tc-etat") || {}).textContent || "");
+    ok(!surBourse && l3.length === 5 && l3.some(x => /Kévin \(toi\)/.test(x)) && /Définitif : les 5 ont trouvé/.test(et3), "après sa trouvaille : plus rien sur la Bourse ; la fenêtre du classement : les 5, Kévin (toi), « Définitif : les 5 ont trouvé » " + JSON.stringify(l3));
+    await p.evaluate(() => document.querySelectorAll(".tc-b").forEach(x => x.remove()));
     await p.evaluate(() => document.querySelectorAll(".revel, .regles, .tuto, .toast, .bulle-portrait").forEach(x => x.remove()));
     await p.evaluate(() => { document.querySelectorAll("#toast, .toast").forEach(x => x.style.display = "none"); document.getElementById("gp-piste").scrollIntoView({ block: "center" }); }); await p.waitForTimeout(200); await p.screenshot({ path: CAP + "/direct-4-trouve-" + tag + ".png" });
     ok(sansPos(req), "aucune position ni cachette dans ce que l'appli envoie");
@@ -100,13 +103,14 @@ const sansPos = req => req.every(c => !("p" in c) && !JSON.stringify(c).includes
       chercheurs: [{ nom: "Kévin", j: 20261204, s: 300 }, { nom: "Clément", j: 20261204, s: 492 }, { nom: "Devlin", j: 20261205, s: 754 }, { nom: "Théo", j: 20261206, s: 1200 }] }] }) };
     const { ctx, p, err } = await page(b, { quand: "2026-12-20T10:00:00", session: { role: "perso", nom: "Kévin" }, serveur });
     await pageCourse(p); await p.waitForFunction(() => TRESORS && document.querySelector(".gp-piste .gp-enigme"), null, { timeout: 10000 }).catch(() => {}); await p.waitForTimeout(1500);
-    const souv = await p.evaluate(() => { const e = document.querySelector(".gp-piste .gp-enigme.trouvee .tc-souv"); return !!e && e.textContent.includes("ÉNIGME-INVENTÉE"); });
-    ok(souv, "V96 · après la trouvaille : l'énigme reste lisible pour le trouveur (souvenir)");
-    const r = await p.evaluate(() => ({ an: !!document.querySelector(".tv-rev"), or: debloques("Kévin").has("plaque.chercheuror"), et: (document.querySelector(".gp-piste .tc-etat") || {}).textContent || "", appel: (document.querySelector(".gp-piste .gp-tresor-appel.trouve") || {}).textContent || "" }));
-    ok(!r.an && !r.or && /Provisoire · 4 sur 5/.test(r.et) && /Trouvé en 5 min 00 s · sans indice · 🥇 1er pour l'instant/.test(r.appel), "4 sur 5 : provisoire, pas d'annonce ni de dorée ; en 2D « ✅ Trouvé en 5 min 00 s · 🥇 le plus rapide pour l'instant · ⏱️ Classement du trésor »");
-    await p.evaluate(() => document.querySelector(".gp-piste .gp-tresor-appel.trouve").click()); await p.waitForTimeout(300);
+    // 🗝️ (15/12/2026, A_FAIRE 24 : décembre 2026 comme 2027) trouvé : rien sur la Bourse ; 🎮 Jouer › « ⏱️ voir le classement du trésor » ouvre la fenêtre, l'énigme résolue y reste en souvenir
+    const r = await p.evaluate(() => ({ an: !!document.querySelector(".tv-rev"), or: debloques("Kévin").has("plaque.chercheuror"), bourse: !!document.querySelector(".gp-piste .gp-enigme, .gp-piste .gp-tresor-appel") }));
+    await p.evaluate(() => ouvrirClassementTresor("abudhabi")); await p.waitForTimeout(300);
+    const souv = await p.evaluate(() => { const e = document.querySelector(".tc-b .tc-souv"); return !!e && e.textContent.includes("ÉNIGME-INVENTÉE"); }), et = await p.evaluate(() => (document.querySelector(".tc-b .tc-etat") || {}).textContent || "");
+    ok(souv, "V96 · après la trouvaille : l'énigme reste lisible pour le trouveur (souvenir, dans la fenêtre du classement)");
+    ok(!r.an && !r.or && !r.bourse && /Provisoire · 4 sur 5/.test(et), "4 sur 5 : provisoire, pas d'annonce ni de dorée ; rien sur la Bourse (classement : 🎮 Jeux)");
     const f = await p.evaluate(() => { const o = document.querySelector(".tc-b"); return o ? [...o.querySelectorAll(".tc-l li")].length + "|" + o.innerText : ""; });
-    ok(/^4\|/.test(f) && /Classement du trésor/.test(f), "un toucher en 2D : la fenêtre du classement (4 lignes)");
+    ok(/^4\|/.test(f) && /Classement du trésor/.test(f), "la fenêtre du classement (4 lignes)");
     ok(!err.length, "4/5 : 0 erreur JS " + JSON.stringify(err.slice(0, 3)));
     await ctx.close(); }
 

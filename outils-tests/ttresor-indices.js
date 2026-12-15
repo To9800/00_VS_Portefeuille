@@ -148,7 +148,7 @@ const cliquer = (p, sel) => p.evaluate(s => { const x = document.querySelector(s
       lance: true, actif: false, cumul: 300, aides: true, aide: 1, indice2: null, chaudFroid: false, chercheurs: [{ nom: "Théo", j: 20261201, s: 300, pa: 1 }] }] }) };
     const { ctx, p, err, req } = await page(b, { quand: "2026-12-03T10:00:00", session: { role: "admin" }, admin: true, sombre, serveur });
     await pageCourse(p); await fermerFenetres(p); await p.waitForTimeout(800);
-    const avant = await p.evaluate(() => ({ trouve: !!document.querySelector(".gp-piste .gp-enigme.trouvee"), autorise: apercuAutorise() }));
+    const avant = await p.evaluate(() => ({ trouve: !!document.querySelector(".gp-piste .gp-enigme.trouvee") || !document.querySelector(".gp-piste .gp-enigme"), autorise: apercuAutorise() }));   // 🗝️ (15/12/2026, A_FAIRE 24) trouvée : plus rien sur la Bourse depuis décembre 2026 (classement : 🎮 Jeux)
     await p.evaluate(() => ouvrirApercuTresor());
     await p.waitForFunction(() => TRESOR_APERCU && TRESOR_APERCU.pEx, null, { timeout: 20000 }).catch(() => {});
     let r = await lire(p);

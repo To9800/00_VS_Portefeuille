@@ -1224,6 +1224,7 @@ function ouvrirClassementTresor(ci) {
   document.querySelectorAll(".tc-b").forEach(x => x.remove());
   const G = GPS[ci], o = document.createElement("div"); o.className = "regles tc-b"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Classement du trésor");
   o.innerHTML = '<div class="rg-c"><div class="rg-h"><b>🗝️ Fouille ' + (/^[aeiouo]/i.test(MOIS_L[t.mois - 1] || "") ? "d'" : "de ") + esc(MOIS_L[t.mois - 1] || "") + (G ? " · " + G.drap + " " + esc(G.gp) : "") + '</b><button class="icon-btn rg-x" type="button" aria-label="Fermer">✕</button></div><div class="rg-corps">' +
+    (fouilleDansJeux(t) && t.enigme && !t.enigmeCachee && t.chrono && !tresorDuCircuit(ci) ? '<p class="tc-souv">🗝️ Ton énigme : <i>' + esc(t.enigme) + "</i></p>" : "") +   // 15/12/2026 (A_FAIRE 24) : plus d'encadré « ✅ Trouvé » sur la Bourse, l'énigme résolue reste en souvenir ici
     classementTresorHTML(t) + (typeof TRESOR_NOEL !== "undefined" && ci === TRESOR_NOEL ? '<p class="tc-noel">🎁 Le 1er du classement gagne la plaque dorée Chercheur de Noël (attribuée le 31/12 à minuit) ; chaque trouveur a la plaque Chercheur de Noël.</p>' : "") + '<button class="btn ghost tc-aide" type="button">❔ Comment ça marche</button></div></div>';
   hoteFenetre().appendChild(o);   // trésor compact, 26/11 : en plein écran, la fenêtre s'ouvre DANS le plein écran (sinon elle restait invisible derrière)
   const fermer = () => o.remove();

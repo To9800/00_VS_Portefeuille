@@ -439,7 +439,7 @@ function afficherTout() {
   if (typeof majCodesConnexion === "function") majCodesConnexion();   // 09/12 : 👥 codes des joueurs dans 🔐 Connexion, admin seul (js/reglages.js)   // v21.65 : le bloc 🛠️ Admin (js/admin.js), monté seulement pour le rôle admin donné par le serveur
   majChipsAffichage();
   $("#ligne-session").textContent = estAdmin() ? (SOURCE === "api" ? "Connecté avec la clé d'administration : tu vois et modifies tout, et tu gères les réglages communs." : "")
-    : "Connecté en tant que " + SESSION.nom + " : tu vois tout le classement, et tu modifies ton relevé." + (SESSION.adminCoupe ? " Mode admin désactivé (aperçus des nouveautés masqués) ; la gestion (codes, relevés automatiques, réglages communs) reste plus bas." : "");
+    : "Connecté : " + SESSION.nom + " · tu vois tout, tu modifies ton relevé." + (SESSION.adminCoupe ? " Mode admin désactivé (aperçus des nouveautés masqués) ; la gestion (codes, relevés automatiques, réglages communs) reste plus bas." : "");
   ereDor();
 }
 
@@ -581,7 +581,7 @@ function moisSousRideau() {
   try { const fin = finGlobale(D, 0); if (!fin || typeof CHAUFFE_K === "undefined" || fin < CHAUFFE_K || typeof saisonVisible !== "function" || !saisonVisible()) return 0;
     return +(stock.get("versus.gpVu." + Math.floor(fin / 100)) || 0) >= fin ? 0 : fin; } catch (e) { return 0; } }
 function finVisible(fin) { const k = moisSousRideau(); return k && fin >= k ? cleMoins(k, 1) : fin; }
-function noteRideau() { const k = moisSousRideau(); return k ? '<p class="note-rideau">🏁 <b>' + esc(moisLong(k)) + "</b> se découvre en course : ici, tout s'arrête à fin " + esc(moisLong(cleMoins(k, 1)).replace(/ \d{4}$/, "")) + ".</p>" : ""; }
+function noteRideau() { const k = moisSousRideau(); return k ? '<p class="note-rideau">🏁 <b>' + esc(moisLong(k)) + "</b> se découvre en course ; ici, arrêt fin " + esc(moisLong(cleMoins(k, 1)).replace(/ \d{4}$/, "")) + ".</p>" : ""; }
 function cadre() {
   const fin = finVisible(finGlobale(D, ETAT.env));
   const deb = debutPeriode(D, ETAT.per, fin);
@@ -795,7 +795,7 @@ function rideauVerdict(v) {
 function htmlRideauVerdict(r) {
   return '<div class="rideau-v" role="status">' + (r.apercu ? '<span class="gp-rd-ap">Aperçu admin · <button type="button" class="lien" data-rideau-quitter>✕ Quitter</button></span>' : "") +
     '<span class="gp-rd-i" aria-hidden="true">🏁</span><b>Le résultat de ' + esc(moisLong(r.k)) + " se découvre en course</b>" +
-    (r.pret ? "<small>Tous les relevés sont là. Regarde la course : le vainqueur passe la ligne sous tes yeux.</small>" + '<button type="button" class="btn acc" data-rideau-voir="' + (r.y || Math.floor(r.k / 100)) + '">▶ Regarder la course</button>'
+    (r.pret ? "<small>Tous les relevés sont là : le vainqueur passe la ligne sous tes yeux.</small>" + '<button type="button" class="btn acc" data-rideau-voir="' + (r.y || Math.floor(r.k / 100)) + '">▶ Regarder la course</button>'
       : "<small>Tous les relevés sont là ! La course part dès que la manche est close (48 h pour les dernières corrections). Personne ne verra le résultat avant.</small>") + "</div>";
 }
 function rendreClassement() {
@@ -897,7 +897,7 @@ function rendreClassement() {
     (typeof plaqueMillion === "function" ? plaqueMillion() : "") + filtres(true) +
     noteRideau() + '<div class="periode" title="Performance (TWR), versements neutralisés' + (deb && st.some(s => s.n < nMois) ? " ; chaque courbe démarre au premier relevé de la personne" : "") + '">' + esc(textePeriode(deb, fin, nMois)) + " · TWR, versements neutralisés</div>" +
     '<div class="tour' + (animer ? " entree" : "") + '"><div class="tour-h"><span>Pos.</span><span>Portefeuille</span><span>TWR<span class="h-long"> · écart</span></span></div>' + tour + "</div>" +
-    '<p class="tour-aide">👆 Touche un pilote pour ouvrir sa vitrine' + (saisonJouee() ? " (sa F1, ses trophées, ses chiffres)" : " (sa F1, ses chiffres)") + ".</p>" +
+    '<p class="tour-aide">👆 Touche un pilote pour ouvrir sa vitrine' + (saisonJouee() ? "" : " (sa F1, ses chiffres)") + ".</p>" +
     (saisonJouee() ? '<p class="leg-bdg"><b>Sur les lignes</b> tête cerclée d\'or = en tête du championnat · 🏆 champion de saison · ⚡💥… exclusifs (un seul exemplaire) · « +N » = les autres, dans la vitrine. <span>Touche un badge pour savoir ce qu\'il veut dire.</span></p>' : "") +
     "<div>" + '<h2 class="sec">La course <small>performance cumulée</small></h2></div>' +
     boiteGraphe("g-course", series.map(s => ({ nom: s.nom, c: s.c, dash: s.dash }))) +

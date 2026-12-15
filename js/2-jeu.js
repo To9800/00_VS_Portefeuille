@@ -124,7 +124,7 @@ function carteVerdict(v) {
     '<div class="vp-podium">' + marche(top[1], 2) + marche(top[0], 1) + marche(top[2], 3) + "</div>" +
     (autres ? '<div class="vp-suite">' + autres + "</div>" : "") + barreIdx +
     ((v.sansReleve || []).length ? '<p class="v-n">⏱️ Pas de relevé pour ' + v.sansReleve.map(n => "<b>" + esc(n) + "</b>").join(" et ") + " 7 jours après la date : mois joué sans " + (v.sansReleve.length > 1 ? "eux" : "lui") + " (rattrapable s'" + (v.sansReleve.length > 1 ? "ils saisissent leur" : "il saisit son") + " relevé).</p>" : "") +
-    '<p class="v-n">Uniquement le mois de ' + esc(moisLong(v.k)) + ". Sur un seul mois, la chance pèse plus que le talent. Touche un pilote pour sa vitrine.</p></div>";
+    '<p class="v-n">' + esc(moisLong(v.k).replace(/^./, c => c.toUpperCase())) + " seul : la chance y pèse plus que le talent.</p></div>";
 }
 function brancherVerdict(v) {
   const boite = $("#boite-verdict"); if (!boite) return;

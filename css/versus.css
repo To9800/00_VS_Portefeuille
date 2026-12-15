@@ -540,6 +540,29 @@ button.bt-e { cursor: pointer; color: var(--ink); }
 .pts-det summary small { flex: 1; font: 500 11.5px/1.2 var(--f-text); text-transform: none; letter-spacing: 0; color: var(--ink-3); }
 .pts-det[open] { padding-bottom: 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .pts-bilan { margin: 0; padding-left: 18px; font-size: 13px; color: var(--ink-2); display: grid; gap: 3px; } .pts-bilan b { color: var(--ink); }
+/* 🧮 (Théo, 12/12/2026) le pourquoi d'une case du tableau mois par mois, et ✨ les bonus de saison */
+.pts-astuce { margin: 0; font-size: 12px; color: var(--ink-3); }
+.ch-t td.pts-c { cursor: pointer; border-radius: 6px; -webkit-tap-highlight-color: transparent; }
+.ch-t td.pts-c.on { background: color-mix(in srgb, var(--accent) 18%, transparent); box-shadow: inset 0 0 0 2px var(--accent); }
+.ch-t td.pts-c:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pts-pq-box:empty { display: none; }
+.pts-pq { margin: 0; }
+.pts-pq .jxs-d { line-height: 1.45; }
+.pts-pq-i { display: block; }
+.pts-pq-i b { color: var(--ink); white-space: nowrap; }
+.pts-pq .jxs-som span:last-child { margin-left: auto; }
+.pts-pq-c { display: inline-block; width: 8px; height: 8px; border-radius: 2px; transform: skewX(-12deg); margin-right: 5px; vertical-align: 1px; }
+.pts-bs { display: grid; gap: 6px; padding: 10px 10px 8px; border-radius: 10px; background: var(--panel-2); min-width: 0; }
+.pts-bs-h { font-size: 14px; } .pts-bs-h small { font-weight: 500; font-size: 11.5px; color: var(--ink-3); margin-left: 4px; }
+.tab.pts-bs-t th { text-align: left; padding: 0 0 6px 8px; }
+.tab.pts-bs-t td { text-align: left; padding: 7px 0 7px 8px; vertical-align: top; white-space: normal; font: 500 13px/1.25 var(--f-text); }
+.tab.pts-bs-t th:first-child, .tab.pts-bs-t td:first-child { padding-left: 0; white-space: nowrap; }
+.pts-bs-t td small { display: block; font: 500 11px/1.3 var(--f-text); color: var(--ink-3); margin-top: 2px; }
+.pts-bs-t em { white-space: nowrap; }
+.pts-bs-t em, .pts-bs-riv em { font-style: normal; font-weight: 700; color: var(--gold); }
+.pts-bs-t tr.moi td:first-child { font-weight: 800; }
+.pts-bs-riv { margin: 0; font-size: 13px; color: var(--ink-2); } .pts-bs-riv small { color: var(--ink-3); }
+.pts-bs-n { margin: 0; font-size: 11.5px; line-height: 1.45; color: var(--ink-3); }
 .st-etat { display: grid; gap: 8px; padding: 13px 14px; border-radius: 14px; background: var(--panel); border: 1px solid var(--rule); }
 .st-etat.ouvert { border-color: color-mix(in srgb, #3DDC97 55%, var(--rule)); background: linear-gradient(120deg, color-mix(in srgb, #3DDC97 13%, var(--panel)), var(--panel) 70%); }
 .st-h { display: flex; align-items: center; gap: 8px; } .st-h b { flex: 1; font: italic 800 16px/1.15 var(--f-display); letter-spacing: .05em; text-transform: uppercase; }

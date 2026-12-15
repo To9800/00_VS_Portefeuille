@@ -223,7 +223,7 @@ function htmlSaisonJeux() {
   const st = jxsStats(R, ex), ET = jxsEssTps(st), FEU = jxFeux(ET.ess);   // 🔁⏱️ essais et temps de la saison, 🔥 le plus d'essais
   const L = R.classement.map(x => { const ouv = ouvTous ? JXS.ferme.indexOf(x.nom) < 0 : JXS.nom === x.nom;   // v22.11 (Théo) : l'aperçu admin de décembre montre tous les détails d'emblée (toucher un nom le replie)
     return '<li class="' + (x.nom === moi ? "moi" : "") + (x.pts ? "" : " zero") + '"><button type="button" class="jxs-l" data-jxs-nom="' + esc(x.nom) + '" aria-expanded="' + ouv + '">' +
-      '<span class="jx-p">' + (x.pts ? MED[x.rang - 1] || x.rang + "e" : "–") + (x.exaequo && x.pts ? '<small class="jxs-eq">ex æquo</small>' : "") + '</span><span class="jx-n">' + esc(x.nom) + (x.nom === moi ? " <small>(toi)</small>" : "") + (typeof plaqueJeuxLigne === "function" ? plaqueJeuxLigne(x.nom) : "") + (FEU.indexOf(x.nom) >= 0 ? JX_FEU : "") + htmlEssTps(ET.ess[x.nom], ET.tps[x.nom]) +
+      '<span class="jx-p">' + (x.pts ? MED[x.rang - 1] || x.rang + "e" : "–") + (x.exaequo && x.pts ? '<small class="jxs-eq">ex æquo</small>' : "") + '</span><span class="jx-n">' + nomJeuxLigne(x.nom, (x.nom === moi ? " <small>(toi)</small>" : "") + (FEU.indexOf(x.nom) >= 0 ? JX_FEU : "")) + htmlEssTps(ET.ess[x.nom], ET.tps[x.nom]) +
       '</span><b class="jx-v">' + jxPts(x.pts) + '</b><small class="jx-e">' + (x.victoires ? "🏅 " + x.victoires : "") + "</small></button>" + (ouv ? htmlJxsDetail(R, x.nom) : "") + "</li>"; }).join("");
   // 🎯 « Ton rang », comme pour le roi de Noël
   const mi = R.classement.findIndex(x => x.nom === moi), me = R.classement[mi], p1 = R.classement[0];

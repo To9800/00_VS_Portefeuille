@@ -24,8 +24,8 @@ const ETAPES = [
   { id: "prono", jouer: true, ico: "🔮", nom: "Le pronostic du mois", ouvre: 202701, regle: "championnat", resume: "Avec ta carte (du 20 au dernier jour du mois) : qui gagne le mois (+1 si juste) et le S&P 500 fera-t-il plus de +1 % (+1 si juste). Secret jusqu'à la révélation, le 1er." },
   { id: "pole", jouer: true, ico: "🅿️", nom: "La pole position", ouvre: 202701, regle: "championnat", resume: "Avec ton pronostic, donne ton chiffre pour le S&P 500 du mois (ex. +1,8 %). Le plus proche marque +1 (partagé en cas d'égalité)." },
   { id: "defi", jouer: true, ico: "🏁", nom: "Le défi du mois", ouvre: 202701, regle: "championnat", resume: "Chaque mois a son défi (battre le Nasdaq, faire mieux que l'or, finir positif…), annoncé le 20 du mois d'avant : +1 à chaque pilote qui le réussit." },
-  { id: "rival", jouer: true, ico: "😈", nom: "Le rival de la saison", ouvre: 202701, regle: "championnat", resume: "Entre le 20 et le 31 décembre, choisis un rival secret. Fin décembre, si tu finis devant lui au championnat : +3. Révélé en décembre." },
-  { id: "regularite", ico: "🛡️", nom: "Le trophée de la régularité", ouvre: 202712, regle: "speciaux", resume: "Fin de saison : +3 au pilote qui a fini le moins souvent dernier (départage : le plus de mois positifs)." },
+  { id: "rival", jouer: true, ico: "😈", nom: "Le rival de la saison", ouvre: 202701, regle: "championnat", resume: "Entre le 20 et le 31 décembre, choisis un rival secret. En fin de saison (fin décembre), si tu finis devant lui au championnat : +3. Révélé en décembre." },
+  { id: "regularite", ico: "🛡️", nom: "Le trophée de la régularité", ouvre: 202712, regle: "speciaux", resume: "En fin de saison : +3 au pilote qui a fini le moins souvent dernier (départage : le plus de mois positifs ; si encore égalité, chacun prend +3)." },
   { id: "equipe", ico: "🤝", nom: "Le bonus d'équipe", ouvre: 202701, regle: "championnat", resume: "Si tous les pilotes battent le S&P 500 le même mois : +1 pour chacun." },
   { id: "serie", ico: "🔥", nom: "La série", ouvre: 202701, regle: "championnat", resume: "+1 à chaque 3e mois d'affilée sans finir dernier (3 mois, 6 mois…). La série repart de zéro dès que tu finis dernier ou que tu n'as pas de relevé ce mois-là." },
   { id: "finale", ico: "🏆", nom: "La Finale", ouvre: 202712, regle: "speciaux", resume: "Décembre, dernier mois de la saison : les points de place comptent double pour tout le monde." },
@@ -144,12 +144,12 @@ const NV_CARTES = {
   prono: { t: "Le pronostic", ph: "Qui gagne le mois ? Le S&P passe +1 % ?", g: "+1 · +1", q: "🗓️ du 20 à la fin du mois · révélé le 1er" },
   pole: { t: "La pole position", ph: "Le chiffre du S&P le plus proche", g: "+1", q: "🗓️ avec ton pronostic" },
   defi: { t: "Le défi du mois", ph: "Battre le Nasdaq, faire mieux que l'or…", g: "+1", q: "🗓️ annoncé le 20 du mois d'avant" },
-  rival: { t: "Le rival", ph: "Choisis-le en secret, finis devant lui", g: "+3", q: "🗓️ choix du 20 au 31 décembre" },
+  rival: { t: "Le rival", ph: "Choisis-le en secret, finis la saison devant lui", g: "+3", q: "🗓️ choix du 20 au 31 décembre" },
   pioche: { t: "Le rattrapage", ph: "Dernier du mois ? Une carte bonus en plus", g: "+1 carte" },
   monaco: { v: "🌗", t: "L'éclipse", ph: "Un mois, le dernier du championnat marque double", g: "×2", q: "🛟 2 points au moins", vR: "🌑", tR: "Le Côté obscur", phR: "En juin, le dernier du championnat marque double" },
   equipe: { t: "Le bonus d'équipe", ph: "Tout le monde bat le S&P le même mois", g: "+1 chacun" },
   serie: { t: "La série", ph: "Trois mois d'affilée sans finir dernier", g: "+1" },
-  regularite: { t: "La régularité", ph: "Le moins souvent dernier de la saison", g: "+3" },
+  regularite: { t: "La régularité", ph: "En fin de saison : le moins souvent dernier", g: "+3" },
   finale: { t: "La Finale", ph: "Décembre : les points de place comptent double", g: "×2" },
   duels: { t: "Les duels", ph: "Défie un rival : le meilleur lui prend un point", g: "+1" },
   niveaux: { t: "Les niveaux", ph: "Tes points donnent de l'XP, puis des cartes", g: "⭐" },
@@ -443,10 +443,10 @@ function htmlProno(y, kOuvert) {
 function htmlRival(y, kOuvert) {
   const qui = moiPilote(); if (!qui || estChauffe(y) || !regleVisible("rival") || !regleActive("rival", y * 100 + 1)) return "";
   const r = rivalDe(y, qui), fenetre = kOuvert === y * 100 + 1, autres = D.personnes.map(p => p.nom).filter(n => n !== qui);
-  if (!fenetre) return r && r.r ? '<p class="info">😈 Ton rival secret de ' + y + " : <b>" + esc(r.r) + "</b>. +3 si tu finis devant lui au championnat.</p>" : "";
+  if (!fenetre) return r && r.r ? '<p class="info">😈 Ton rival secret de ' + y + " : <b>" + esc(r.r) + "</b>. +3 en fin de saison si tu finis devant lui au championnat.</p>" : "";
   const c = RIVAL_CHOIX || (r && r.r) || null;
   return '<div><h3 class="s-h3">😈 Rival de la saison <small>' + y + "</small></h3></div>" +
-    '<div class="c-action duel"><p>Choisis un rival <b>secret</b> pour toute la saison : si tu finis devant lui au championnat en décembre, <b>+3</b>. Modifiable jusqu\'au 31 décembre, révélé en décembre.</p>' +
+    '<div class="c-action duel"><p>Choisis un rival <b>secret</b> pour toute la saison : si tu finis devant lui au championnat en fin de saison (décembre), <b>+3</b>. Modifiable jusqu\'au 31 décembre, révélé en décembre.</p>' +
     '<div class="chips" role="group" aria-label="Rival de la saison">' + autres.map(n => '<button class="chip" type="button" data-rs="' + esc(n) + '" aria-pressed="' + (c === n) + '">' + esc(n) + "</button>").join("") + "</div>" +
     (r && r.r && !RIVAL_CHOIX ? "<p>✓ Rival choisi : <b>" + esc(r.r) + "</b>.</p>" : '<button class="btn acc" type="button" id="rival-ok"' + (c ? "" : " disabled") + ">Choisir " + (c ? esc(c) : "mon rival") + "</button>") + "</div>";
 }
@@ -1045,7 +1045,7 @@ function htmlRegles(tout, modeReserve) {
       (vu("equipe") ? "<div><b>🤝 Équipe</b><span>tout le monde bat le " + idx + " le même mois</span><em>+1 chacun</em></div>" : "") +
       (vu("serie") ? "<div><b>🔥 Série</b><span>chaque 3<sup>e</sup> mois d'affilée sans finir dernier</span><em>+1</em></div>" : "") +
       (vu("rival") ? "<div><b>😈 Rival</b><span>choisi en secret (20 → 31 déc.) ; devant lui en fin de saison</span><em>+3</em></div>" : "") +
-      (vu("regularite") ? "<div><b>🛡️ Régularité</b><span>fin de saison : le moins souvent dernier (puis le plus de mois positifs)</span><em>+3</em></div>" : "") + "</div>") : "") +
+      (vu("regularite") ? "<div><b>🛡️ Régularité</b><span>en fin de saison : le moins souvent dernier (puis le plus de mois positifs ; encore égalité : +3 chacun)</span><em>+3</em></div>" : "") + "</div>") : "") +
     (!vSp ? "" : s("speciaux", "📅", "Les mois spéciaux", '<div class="rg-tab">' +
       (vM && univ ? "<div><b>🌑 Le Côté obscur</b><span>" + (regleActive("monaco", mo) ? esc(moisLong(mo)) : "juin") + " : le dernier du championnat (2 points de place au moins)</span><em>place ×2</em></div>" : "") +
       (vS && univJanv ? "<div><b>🪱 Le Chevaucheur des sables</b><span>janvier : le vainqueur du mois</span><em>+2</em></div>" : "") + (vS && univ ? "<div><b>🦸 Le Rassemblement des héros</b><span>décembre (avec la Finale) : le 🎯</span><em>vaut +2</em></div>" : "") +   // v20.24 : rien sur la Finale avant la saison

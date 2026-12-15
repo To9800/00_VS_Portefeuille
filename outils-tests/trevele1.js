@@ -126,7 +126,8 @@ const PERIMES = [/révélées? le 2\b/, /révélé le 2\b/, /du 20 au 1er/, /jus
     ok(r.moi && r.moi.c === "pari" && r.moi.cache, "appli 30/11 23 h 59 : Kévin voit sa propre carte (face cachée pour les autres)");
     ok(!r.revel && r.fin === "30 novembre", "appli 30/11 : pas de révélation, fin de fenêtre « 30 novembre »");
     const t = await stand(p);
-    ok(/Fenêtre ouverte/i.test(t) && /dernier jour/i.test(t) && /Jusqu'au 30 novembre inclus/i.test(t) && /révélation, le 1er décembre/i.test(t), "Stand 30/11 : « Fenêtre ouverte · dernier jour · Jusqu'au 30 novembre inclus … le 1er décembre » : " + t.replace(/\s+/g, " ").slice(0, 220));
+    const aria = await p.evaluate(() => (document.querySelector(".st-ligne > summary") || { getAttribute: () => "" }).getAttribute("aria-label") || "");   // 🧹 12/12/2026 (Théo) : la fenêtre tient sur une ligne
+    ok(/✓ Carte posée · révélation le 1er/i.test(t) && /jusqu'au 30 novembre inclus, révélation le 1er décembre/i.test(aria), "Stand 30/11 : une ligne « ✓ Carte posée · révélation le 1er » (pour le lecteur d'écran : « … jusqu'au 30 novembre inclus, révélation le 1er décembre ») : " + t.replace(/\s+/g, " ").slice(0, 220) + " | " + aria);
     ok(!err.length, "appli 30/11 : 0 erreur JS " + JSON.stringify(err)); await c.close(); }
   // 1/12 0 h : fermé, révélé pour tous, révélation affichée
   { const { c, p, err } = await ouvrir("2026-12-01T00:00:00+01:00");
@@ -135,7 +136,7 @@ const PERIMES = [/révélées? le 2\b/, /révélé le 2\b/, /du 20 au 1er/, /jus
     ok(r.cartes[0] && r.cartes[0].c === "turbo" && r.cartes[1] && r.cartes[1].c === "pari" && !r.cartes[1].cache && r.cartes[2] && r.cartes[2].c === "pluie" && !r.cartes[3], "appli 1/12 : les cartes de tous révélées (Turbo, Pari → Théo, Pneus pluie ; Devlin rien)");
     ok(/Les cartes sont retournées/i.test(r.revel) && /Turbo/i.test(r.revel) && /Pari/i.test(r.revel), "appli 1/12 : la révélation « Les cartes sont retournées » s'ouvre le 1er");
     const t = await stand(p);
-    ok(/Fenêtre fermée/i.test(t) && /se posaient jusqu'au 30 novembre/i.test(t) && /du 20 au 31 décembre/i.test(t), "Stand 1/12 : « Fenêtre fermée … jusqu'au 30 novembre … du 20 au 31 décembre » : " + t.replace(/\s+/g, " ").slice(0, 200));
+    ok(/Cartes de la chauffe closes/i.test(t) && /janvier : du 20 au 31\/12/i.test(t), "Stand 1/12 : une ligne « 🔒 Cartes de la chauffe closes · janvier : du 20 au 31/12 » : " + t.replace(/\s+/g, " ").slice(0, 200));
     ok(!err.length, "appli 1/12 : 0 erreur JS " + JSON.stringify(err)); await c.close(); }
   // textes : règles, Podium en bref, Stand de janvier ; plus aucune trace de l'ancienne règle
   { const { c, p, err } = await ouvrir("2026-12-22T10:00:00+01:00");

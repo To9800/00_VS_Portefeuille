@@ -92,7 +92,7 @@ async function moisCourse(b, m, sombre) {
   const th = (sombre ? "sombre" : "clair"), M = String(m), tag = M + " · " + th, nom = M + "-" + th;
   const { ctx, p, err, envois } = await page(b, { quand: M.slice(0, 4) + "-" + M.slice(4) + "-22T10:00:00", sombre });
   const j = await jouer(p);
-  ok(/La course d'orientation/.test(j.carte) && j.bt && /Courir/.test(j.carte) && /une seule tentative/.test(j.carte) && /6 balises/.test(j.carte) && /1er gagne 5 points/.test(j.carte), tag + " · le 22 : la carte « 🧭 La course d'orientation » dans 🎮 Jouer (6 balises, une seule tentative, bouton « Courir »)", j.carte.slice(0, 260));
+  ok(/La course d'orientation/.test(j.carte) && j.bt && /Courir/.test(j.carte) && /une seule tentative/.test(j.carte) && /6 balises/.test(j.carte) && /🎮 5·3·2·1/.test(j.carte), tag + " · le 22 : la carte « 🧭 La course d'orientation » dans 🎮 Jouer (6 balises, une seule tentative, bouton « Courir »)", j.carte.slice(0, 260));
   ok(!/(Dune|Pandora|Multivers)/i.test(j.zone), tag + " · aucun nom d'univers d'un autre mois dans la zone");
   await p.evaluate(() => { const c = document.querySelector(".ori27-c"); if (c) c.scrollIntoView({ block: "center" }); }); await p.waitForTimeout(300); await cap(p, nom + "-1-carte");
   await p.click("[data-jxori]"); await p.waitForFunction(() => !!document.querySelector(".ori27-ov [data-ori27-partir]:not([disabled])"), null, { timeout: 15000 }).catch(() => null); await p.waitForTimeout(400);

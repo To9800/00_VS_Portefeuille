@@ -588,9 +588,6 @@ button.bt-e { cursor: pointer; color: var(--ink); }
 .pts-bs-n { margin: 0; font-size: 11.5px; line-height: 1.45; color: var(--ink-3); }
 .st-etat { display: grid; gap: 8px; padding: 13px 14px; border-radius: 14px; background: var(--panel); border: 1px solid var(--rule); }
 .st-etat.ouvert { border-color: color-mix(in srgb, #3DDC97 55%, var(--rule)); background: linear-gradient(120deg, color-mix(in srgb, #3DDC97 13%, var(--panel)), var(--panel) 70%); }
-.st-h { display: flex; align-items: center; gap: 8px; } .st-h b { flex: 1; font: italic 800 16px/1.15 var(--f-display); letter-spacing: .05em; text-transform: uppercase; }
-.st-h b small { display: block; font: 600 12px/1.3 var(--f-text); letter-spacing: 0; text-transform: none; color: var(--ink-2); }
-.st-h em { font: 700 11.5px/1 var(--f-text); font-style: normal; color: #0B0D12; background: #3DDC97; padding: 5px 8px; border-radius: 999px; white-space: nowrap; }
 .st-feu { width: 10px; height: 10px; border-radius: 50%; background: #3DDC97; box-shadow: 0 0 0 3px color-mix(in srgb, #3DDC97 30%, transparent); animation: avScint 1.4s ease-in-out infinite alternate; } .st-feu.ferme { background: var(--ink-3); box-shadow: none; animation: none; }
 .st-check { display: flex; flex-wrap: wrap; gap: 6px; } .st-check span { padding: 6px 10px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--rule); font: 600 12.5px/1 var(--f-text); color: var(--ink-2); }
 .st-check span.ok { background: color-mix(in srgb, #3DDC97 18%, var(--panel)); color: var(--ink); border-color: color-mix(in srgb, #3DDC97 45%, var(--rule)); }
@@ -607,6 +604,19 @@ button.bt-e { cursor: pointer; color: var(--ink); }
   background: repeating-linear-gradient(45deg, var(--accent) 0 3px, color-mix(in srgb, var(--accent) 78%, #000) 3px 6px); color: #fff; border: 1.5px solid var(--panel); box-shadow: 0 1px 3px rgba(0,0,0,.35); transform: rotate(8deg); }
 .st-pel-p:not(.ok) .st-pel-c { background: var(--panel-2); color: var(--ink-3); text-shadow: none; border: 1.5px dashed var(--ink-3); box-shadow: none; transform: none; }
 .st-etat small { font-size: 12.5px; line-height: 1.45; color: var(--ink-2); }
+/* 🧹 Théo, 12/12/2026 : la fenêtre des cartes sur UNE ligne (qui a posé : en touchant la ligne) */
+.st-etat.st-ligne { padding: 9px 12px; gap: 0; }
+.st-lh { display: flex; align-items: center; gap: 8px; min-width: 0; list-style: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+div.st-lh { cursor: default; }
+.st-lh::-webkit-details-marker { display: none; } .st-lh::marker { content: ""; }
+.st-lt { flex: 1; min-width: 0; font: 700 12.5px/1.3 var(--f-text); color: var(--ink); letter-spacing: -.005em; }
+.st-lt sup { font-size: .7em; line-height: 0; }
+.st-lt .lien { font: 700 13px/1.3 var(--f-text); padding: 0; white-space: nowrap; }
+.st-lh em { font: 700 11px/1 var(--f-text); font-style: normal; color: #0B0D12; background: #3DDC97; padding: 4px 7px; border-radius: 999px; white-space: nowrap; }
+.st-lv { font-style: normal; font-size: 18px; line-height: 1; color: var(--ink-2); transition: transform .2s; }
+.st-ligne[open] .st-lv { transform: rotate(90deg); }
+.st-ld { display: grid; gap: 8px; margin-top: 9px; }
+.st-ligne .duel-recu { margin: 8px 0 0; }
 .at-brouillon { flex-wrap: wrap; } .at-brouillon .btn-row { display: flex; gap: 10px; align-items: center; }
 .gp-cal { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; font: 600 12px/1 var(--f-text); color: var(--ink-2); }
 .gp-cal::-webkit-scrollbar { display: none; }
@@ -694,10 +704,6 @@ button.bt-e { cursor: pointer; color: var(--ink); }
 .gpp-mois .gp-mois button[aria-pressed="true"] { background: var(--accent); color: #0B0D12; border-color: var(--accent); }
 @media (orientation: landscape) and (max-height: 500px) { .gpp-tour { top: calc(env(safe-area-inset-top, 0px) + 52px); } .gpp-h { padding-top: 8px; } }
 /* Stand : le prochain Grand Prix */
-.st-gp { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--panel-2); margin-top: 10px; text-align: left; }
-.st-gp .p2-vign { width: 56px; height: 40px; color: var(--accent); }
-.st-gp b { display: block; font: italic 800 14px/1.15 var(--f-display); text-transform: uppercase; letter-spacing: .04em; }
-.st-gp small { display: block; color: var(--ink-2); font-size: 12px; margin-top: 2px; }
 .carte .c-gp { position: absolute; top: 5px; left: 6px; padding: 2px 4px; border-radius: 5px; font: 800 9.5px/1 var(--f-num); }
 .carte .c-gp.at { background: #3DDC97; color: #05301C; } .carte .c-gp.pg { background: #FF7A85; color: #3A0509; }
 .gp-tags3 { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
@@ -864,7 +870,16 @@ details.ex-bloc > summary .ex-niv small::after { content: " ▾"; } details.ex-b
 .ex-niv.n1 span { color: #D08A4E; } .ex-niv.n2 span { color: #9AA7B5; } .ex-niv.n3 span { color: #E2A92A; } .ex-niv.n4 span { color: #B98CFF; }
 .ex-tab { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-bottom: 6px; }
 .ex-tab .ex-leg { grid-column: 1 / -1; font-size: 11px; color: var(--ink-3); }
-.ex-tab span { display: flex; align-items: baseline; gap: 4px; min-width: 0; padding: 3px 8px; border-radius: 8px; background: var(--panel); border: 1px solid var(--rule); font-size: 12px; font-weight: 600; }
+.ex-tab span, .ex-tab button { display: flex; align-items: baseline; gap: 4px; min-width: 0; padding: 3px 8px; border-radius: 8px; background: var(--panel); border: 1px solid var(--rule); font-size: 12px; font-weight: 600; }
+.ex-tab button { font-family: inherit; color: var(--ink); cursor: pointer; text-align: left; min-height: 30px; align-items: center; -webkit-tap-highlight-color: transparent; }
+.ex-tab button.on { border-color: var(--c); background: color-mix(in srgb, var(--c) 22%, var(--panel)); box-shadow: 0 0 0 1.5px var(--c); }
+/* 👆 les succès d'un pilote (Théo, 12/12/2026) : son nom en grand, « ✕ Tous » pour revoir tout le monde */
+.sc-filtre { display: flex; align-items: center; gap: 8px; margin: 2px 0 8px; padding: 6px 8px 6px 6px; border-radius: 12px; border: 1.5px solid var(--c); background: color-mix(in srgb, var(--c) 14%, var(--panel)); }
+.sc-filtre .av { width: 30px; height: 30px; flex: none; }
+.sc-filtre b { font: italic 800 17px/1.1 var(--f-display); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.sc-filtre small { font: 700 13px/1 var(--f-num); color: var(--ink-2); }
+.sc-filtre button { margin-left: auto; flex: none; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 6px 10px; font: 700 12.5px/1 var(--f-text); cursor: pointer; }
+.sc-vide { margin: 4px 0 10px; }
 .ex-tab em { font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .ex-tab b { font: 800 14px/1 var(--f-num); color: var(--c); margin-left: auto; }
 .ex-tab i { font-style: normal; font-size: 11px; color: var(--ink-2); }

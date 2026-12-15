@@ -283,7 +283,7 @@ function htmlCarteSemaine() {
     else { const p = l[0]; det = p ? "🏁 Fini · 🥇 " + esc(p.nom) + (i > 0 ? " · toi " + (i + 1) + "e sur " + l.length : i === 0 ? " (toi !)" : " · tu n'as pas joué") : "🏁 Fini · personne n'a joué"; }
     return '<li class="sem-' + et + '">' + vis + '<span class="sem-t"><b>' + (et === "avenir" && !SEM_SURPRISE ? '<span aria-hidden="true">' + B.ico + "</span> " : "") + esc(B.nom) + "</b><small>" + (S.mois !== Math.floor(semNum() / 100) ? "Le petit jeu " + semDuMois(S.mois) + " · " : "") + esc(semJours(S)) + "</small><small class=\"sem-d\">" + det + "</small></span>" + act + "</li>";
   }).join("");
-  return '<div class="sem-bh"><b>🎲 Le petit jeu du mois</b><small>' + moisTxt + " · un par mois, du 8 au dernier jour du mois, rejouable à l'infini · au classement 🎮 des jeux, le 1er gagne 5 points (2e : 3, 3e : 2, 4e : 1)</small></div>" +
+  return '<div class="sem-bh"><b>🎲 Le petit jeu du mois</b><small>' + moisTxt + " · du 8 à la fin du mois, rejouable à l'infini · 🎮 5·3·2·1</small></div>" +
     (note ? '<p class="sem-note" role="status">' + esc(note) + "</p>" : "") + "<ul class=\"sem-l\">" + lignes + "</ul>";
 }
 /** à l'ouverture (js/1-base.js, distribuerDemarrage) : la partie « semaine » de la grande question, prise une fois ; elle confirme l'heure même

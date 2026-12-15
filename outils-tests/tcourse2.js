@@ -132,13 +132,13 @@ const deborde = p => p.evaluate(() => document.documentElement.scrollWidth > inn
     await podium(p, "stand", y);
     const s = await p.evaluate(() => { const v = document.querySelector("#v-trophees"), h = [...v.querySelectorAll("h3.s-h3")].find(x => /^Mes cartes/.test(x.textContent));
       const apresH = h && h.parentElement.nextElementSibling, pole = v.querySelector("#prono-pole"), bt = v.querySelector(".bientot-det"), st = v.querySelector(".st-gp small");
-      return { fen: (v.querySelector(".st-etat .st-h") || {}).textContent || "", pel: !!v.querySelector(".st-pel"), rm: (v.querySelector(".regles-mois") || {}).textContent || "", pg: !!v.querySelector(".regles-mois .rm-pg"), df: /Défi du mois/.test((v.querySelector(".regles-mois") || {}).textContent || ""),
+      return { fen: (v.querySelector(".st-etat .st-lh") || {}).textContent || "", pel: !!v.querySelector(".st-ligne .st-pel"), rm: (v.querySelector(".regles-mois") || {}).textContent || "", pg: !!v.querySelector(".regles-mois .rm-pg"), df: /Défi du mois/.test((v.querySelector(".regles-mois") || {}).textContent || ""),
         stgp: st ? st.textContent : "", apresH: apresH ? apresH.className : "", qr: !!(h && h.querySelector(".qr")), cartes: v.querySelectorAll(".main-cartes .carte").length, prono: !!v.querySelector(".prono, #prono-pole, [id^=prono]"),
         poleBas: pole ? Math.round(pole.getBoundingClientRect().bottom + scrollY) : null, bientot: bt ? { ouvert: bt.open } : null, vieuxBientot: !!v.querySelector(":scope .s-corps > .bientot") }; });
     if (tag === "20/1/2027") {
-      ok(/Fenêtre ouverte/.test(s.fen) && /février 2027/.test(s.fen) && /il reste \d+ jours|dernier jour/.test(s.fen) && s.pel, tag + " : en haut, « Fenêtre ouverte · il reste N jours » et les cartes posées « " + s.fen.trim() + " »");
+      ok(/Cartes à poser (jusqu'au 31\/01|· dernier jour) · révélation le 1er/.test(s.fen) && s.pel, tag + " : en haut, une ligne « 🃏 Cartes à poser jusqu'au 31/01 · révélation le 1er » (qui a posé : en la touchant) « " + s.fen.trim() + " »");   // 🧹 12/12/2026 (Théo) : la fenêtre tient sur une ligne
       ok(s.pg && s.df && /Février 2027|février 2027/i.test(s.rm), tag + " : la carte du mois de février : piège et défi");
-      ok(!/escaliers|couloirs se referment/.test(s.stgp), tag + " : plus de phrase d'ambiance de l'univers (« " + s.stgp + " »)");
+      ok(!s.stgp && !/escaliers|couloirs se referment/.test(s.stgp), tag + " : plus de bloc du circuit dans la fenêtre (il est dans « Le mois prochain »), ni de phrase d'ambiance");
       ok(s.apresH === "main-cartes" && s.qr && s.cartes >= 4, tag + " : « Mes cartes » sans paragraphe d'explication, le « ? » est là (" + s.apresH + ")");
       ok(s.prono && s.poleBas !== null, tag + " : pronostic et pole gardés (bas de la pole à " + s.poleBas + " px)");
       ok(s.poleBas !== null && s.poleBas < 844 * 3.2, tag + " : tout l'utile (fenêtre → pole) tient en ~3 écrans de 390 × 844 (" + s.poleBas + " px)");

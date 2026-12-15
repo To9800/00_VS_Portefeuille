@@ -87,7 +87,7 @@
          (mêmes id, mêmes data-*). 10/12/2026 (Théo) : les 4 blocs sont REPLIÉS à chaque ouverture des Réglages (rien de mémorisé), un toucher sur l'en-tête déplie.
          Style : bloc « RÉGLAGES RANGÉS » de css/versus.css -->
     <section class="regl rg-bloc" id="regl-profil" aria-labelledby="rg-t-profil">
-      <h4 id="rg-t-profil"><span class="rg-ico" aria-hidden="true">👤</span><span class="rg-t"><b>Moi</b><small>Ton année, ton relevé du mois, et qui tu es dans l'appli.</small></span></h4>
+      <h4 id="rg-t-profil"><span class="rg-ico" aria-hidden="true">👤</span><span class="rg-t"><b>Moi</b><small>Ton année, ton relevé, qui tu es.</small></span></h4>
       <div class="rg-duo">
         <div class="rg-annee" id="mon-annee" hidden></div>
         <button class="rg-tuile portrait-b" type="button" id="ouvrir-portrait"><b><span aria-hidden="true">👤</span> Mon portrait</b><small>ta tête dans l'appli</small></button>
@@ -116,7 +116,7 @@
         </div>
         <p class="info" id="anim-aide" hidden>Économie (conseillé) : le décor de la course bouge 10 secondes quand tu arrives sur la course ou quand tu touches la piste, puis il se fige, tout reste affiché ; la batterie dure bien plus longtemps. Toutes : tout bouge tout le temps. Aucune : tout le décor reste immobile. Les jeux restent toujours fluides.</p>
       </div>
-      <div class="champ"><label>Décors 3D <small>(Complet : tout le décor et les effets de lumière · Léger : décor allégé, plus fluide)</small></label>
+      <div class="champ"><label>Décors 3D <small>(Complet : tout le décor · Léger : plus fluide)</small></label>
         <div class="chips"><button class="chip" type="button" data-q3d="auto">Auto</button><button class="chip" type="button" data-q3d="complet">Complet</button><button class="chip" type="button" data-q3d="leger">Léger</button></div>
         <p class="info" id="q3d-info"></p>
       </div>
@@ -161,7 +161,7 @@
       <div class="chips" id="choix-or"><button class="chip" type="button" data-or="">Visible par tous</button><button class="chip" type="button" data-or="off">Masquée</button></div>
     </section>
     <section class="regl rg-bloc rg-connexion" id="regl-connexion" aria-labelledby="rg-t-connexion">
-      <h4 id="rg-t-connexion"><span class="rg-ico" aria-hidden="true">🔐</span><span class="rg-t"><b>Connexion</b><small>Seulement à l'installation : ton fichier et l'accès au Versus.</small></span></h4>
+      <h4 id="rg-t-connexion"><span class="rg-ico" aria-hidden="true">🔐</span><span class="rg-t"><b>Connexion</b><small>À l'installation : ton fichier, l'accès au Versus.</small></span></h4>
       <div class="rg-sous" id="regl-moi">
         <h5 class="rg-st">📁 Mon fichier (privé)</h5>
         <p class="info">Relie l'onglet Moi à ton fichier « Portefeuille &amp; Épargne » : colle l'adresse de sa web app (finit par /exec) et sa clé. Les deux restent sur cet appareil ; l'onglet Moi lit ton fichier directement, rien ne passe par le fichier Versus partagé.</p>

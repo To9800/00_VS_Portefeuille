@@ -204,7 +204,6 @@ const RG_AIDES = [
   ['#v-trophees h3.s-h3', "bonus#rival", "beforeend", /Rival/],
   ['#v-trophees h3.s-h3', "niveaux", "beforeend", /^(Atelier|Niveau d)/],
   ['#v-trophees .ligne-champ > #prono-pole', "bonus#pole", "parent"],
-  ['#v-trophees .st-etat .st-h > b', "mois", "titre"],
   ['.regles-mois .rm-h > div > b', () => moisCarteOuvert() === cleMoins(new Date().getFullYear() * 100 + new Date().getMonth() + 1, -1) ? "mois#prochain" : "mois", "titre"],   // à partir du 20, la carte montre le mois suivant
   ['.regles-mois li.rm-pg > span > b', "pieges", "beforeend"],
   ['.regles-mois li.rm-spe > span > b', "speciaux", "beforeend"],

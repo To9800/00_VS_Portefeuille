@@ -2028,7 +2028,7 @@ function blocSaison() {
     '<button class="regles-b" type="button" id="regles-ouvrir" aria-label="Règles du jeu">' + icoOu("regles", "📖") + ' Règles</button></div></div>' +
     (ys.length > 1 ? '<div class="s-ys">' + ys.map(a => '<button type="button" class="chip-s' + (a === y ? " on" : "") + '" data-saison="' + a + '">' + (estChauffe(a) ? "🔥 Chauffe" : "Saison " + numeroSaison(a)) + "</button>").join("") + "</div>" : "") +
     /* v21.12 (Théo, 26/11) : plus de bandeau « Tour de chauffe » sous le titre (la piste remonte) ; la chauffe reste expliquée dans 📖 Règles (Ce mois-ci, L'essentiel) */
-    (standSeul(y) ? '<div class="chauffe-b">🏁 <span><b>Saison 1</b> : le championnat démarre le 1<sup>er</sup> janvier. Jusqu\'au 31 décembre, dans le Stand : pose ta carte, fais ton pronostic (avec ta pole) et choisis ton rival.</span></div>' : "") +
+    (standSeul(y) ? '<div class="chauffe-b">🏁 <span><b>Saison 1</b> le 1<sup>er</sup> janvier · d\'ici le 31/12, au Stand : ta carte, ton pronostic (et ta pole), ton rival.</span></div>' : "") +
     '<div class="pod-tabs" role="group" aria-label="Saison">' + (standSeul(y) ? "" : b("gp", "<span>" + icoOu("course", "🏁") + "</span>Course")) + b("stand", "<span>" + icoOu("stand", "🃏") + "</span>Stand" + compteCartesTab(y) + (rappelCartes() ? '<i class="pastille" aria-label="à faire"></i>' : "")) + (ecurieOuverte() ? b("ecurie", "<span>" + icoOu("ecurie", "🏎️") + "</span>Écurie" + (o !== "ecurie" && !vitOn() && nouveauxEcurie(quiEcurie()).length ? '<i class="pastille ecu-nb" aria-label="' + nouveauxEcurie(quiEcurie()).length + ' nouvel objet">' + nouveauxEcurie(quiEcurie()).length + "</i>" : "")) : "") +
     (basesSeules() && !trophAVenir() ? "" : b("defis", "<span>" + icoOu("trophees", "🏆") + "</span>Trophées")) + "</div>" +
     '<div class="s-corps">' + (o === "ecurie" ? htmlEcurie() : o === "defis" ? (basesSeules() && !(adminActif() && !vueJoueur()) ? htmlTrophAVenir() : htmlVitrines()) : o === "stand" ? htmlStand(y) : htmlGrandPrix(yCourseGP(y))) + "</div></section>";   // v21.65 : « Règles et idées en réserve » est dans Réglages › 🛠️ Admin › Archives
@@ -2054,7 +2054,7 @@ function htmlDetailPoints(y, annonces) {   // Théo, 26/11 : la courbe d'abord, 
   const bilan = noms.map(n => { const t = c.tot[n]; return '<li><b class="pts-nom" data-gp-fiche="' + esc(n) + '" role="button" tabindex="0" aria-label="Vitrine de ' + esc(n) + '">' + esc(n) + ' <i class="gp-vers-fiche" aria-hidden="true">›</i></b> : ' + t.pts + " pts · " + t.v + " victoire" + (t.v > 1 ? "s" : "") + " · " + t.pod + " podium" + (t.pod > 1 ? "s" : "") + " · " + t.bonus + " 🎯</li>"; }).join("");
   return (c.mois.length ? '<div class="pts-courbe">' + boiteGraphe("g-champ", noms.map(n => ({ nom: n, c: couleur(n) }))) + "</div>" : "") +
     (c.complete ? '<div class="bref">🏆 <b>' + (c.chauffe ? premiersChauffe(c).map(esc).join("</b> & <b>") : esc(c.classement[0])) + "</b> " + (c.chauffe ? (premiersChauffe(c).length > 1 ? "remportent ex æquo le tour de chauffe." : "remporte le tour de chauffe.") : "est champion de la saison " + numeroSaison(y) + ".") + "</div>" : "") + annonces +   // v17.66 (Théo) : la courbe du championnat reste toujours visible
-    '<details class="pts-det" id="pts-det"' + (ETAT.ptsOuvert === "1" ? " open" : "") + '><summary>📊 Détail des points <small>bilan, mois par mois, barème</small></summary>' +
+    '<details class="pts-det" id="pts-det"' + (ETAT.ptsOuvert === "1" ? " open" : "") + '><summary>📊 Détail des points <small>par mois, barème</small></summary>' +
     '<ul class="pts-bilan">' + bilan + "</ul>" + tab + htmlBonusSaison(c, y) +
     '<p class="info">' + (c.chauffe ? "Tour de chauffe : " + baremeJ(nbPilotesEnJeu(), CHAUFFE_K).join(" · ") + " points (dès janvier 2027 : " + baremeAffiche().join(" · ") + ")" : "Chaque mois : " + baremeAffiche().join(" · ") + " points") + ', <b>+1</b> 🎯 si ton mois bat le ' + esc(D.marche.indices[iRef()]) + ", plus les cartes" + (regleVisible("duels") ? " et les duels" : "") + ". Ex æquo : même place, mêmes points. À égalité au total : le plus de victoires, puis la meilleure performance.</p></details>";
 }
@@ -2484,11 +2484,11 @@ function htmlEcurie() {
     '<div class="sr-3d" id="sr-3d">' + svgVoiture({ nom: qui, e, reflet: true, idle: true }) + "</div>" +
     '<span class="sr-aide" aria-hidden="true">' + (window.Piste && Piste.supporte() && !ecuVue2D() ? "<em>↔ Tourne-la · 🤏 zoome</em>" : "") + "</span>" + btnVueEcu() + '<button class="sr-klaxon sr-hasard" type="button" id="ecu-hasard">🎲 Au hasard</button><button class="sr-klaxon" type="button" id="ecu-klaxon">📯 Klaxonner</button></div>';   // v20.48 : la voiture de la course, en 3D
   const etageres = htmlCatsEcu(qui, e, ouverts) + '<div class="etageres ecu-v">' + (r ? htmlEtagere(qui, r[0], r[1], e, ouverts) : "") + "</div>" +
-    '<p class="eta-aide">Touche un objet pour l\'essayer sur ta F1, ou « ? » pour savoir d\'où il vient.</p>' + aideVuEcu() +
+    '<p class="eta-aide">Touche un objet pour l\'essayer, « ? » pour son origine.</p>' + aideVuEcu() +
     (vitOn() ? '<button type="button" class="vit-lien" data-vit-aller>🏷️ Ta plaque et 🏅 tes badges sont dans 🗄️ Vitrine <span aria-hidden="true">›</span></button>' : "");   // v22.07 (étape 4)
   return showroom + htmlCollantEcu(qui, e) + htmlHasardEcu(qui, e) + etageres + htmlMesF1(qui, e) +   // v21.38 : « Mes F1 » sous la grille (le premier écran garde catégories et objets)
     '<button class="btn acc plein" type="button" id="ecu-garder">Enregistrer mon écurie</button>' +
-    '<p class="info">Ta voiture de course porte ta livrée, ton casque, ta finition, ton numéro et ta traînée. En course, on garde ton visage pour qu\'on te reconnaisse.' + (ecurieDepart() ? " Jusqu'au 31 décembre, les objets de départ ; de nouveaux objets se gagneront tout au long de 2027." : "") + "</p>" +
+    '<p class="info">Ta F1 porte tes objets ; en course, ton visage reste pour qu\'on te reconnaisse.' + (ecurieDepart() ? " Jusqu'au 31 décembre, les objets de départ ; de nouveaux objets se gagneront tout au long de 2027." : "") + "</p>" +
     '<div><h3 class="s-h3">La grille <small>touche une écurie pour la voir, 🏆 pour sa vitrine</small></h3></div><div class="grille-dep">' + htmlGrilleEcu(qui, e) + "</div>" + htmlGarage(qui);
 }
 /** v21.11 · une ligne discrète : ce que les autres voient de mon écurie au classement (et au Podium).
@@ -3420,12 +3420,12 @@ function htmlCaseMonde(t, apercu, noms, moi) {
     (st === "exclusif" ? '<span class="cc-projo" aria-hidden="true"></span><span class="cc-socle" aria-hidden="true"></span>' : '<span class="cc-halo" aria-hidden="true"></span>') +
     '<span class="cc-ecu">' + icoMonde(t) + '</span><span class="cc-mois">' + esc(MOIS[t.mois - 1]) + '</span><span class="cc-petits">' + t.gain.slice(1).map(([s, i]) => svgObjet(s, i, 20)).join("") + "</span>" + svgObjet(s0, i0, 70) +
     (st === "exclusif" ? LAURIERS : "") + "</span>" +
-    '<span class="cc-ruban">' + esc(nomMonde(t)) + '</span><span class="cc-txt"><small>' + (o && o.trophee && !aVenir ? esc(o.trophee.ico + " " + o.trophee.nom) + " · objectif commun" : "Objectif commun du grand jeu " + esc(deMois(mois))) + '</small><span class="cc-pied">' + pied + "</span></span></span>" +
+    '<span class="cc-ruban">' + esc(nomMonde(t)) + '</span><span class="cc-txt"><small>' + (o && o.trophee && !aVenir ? esc(o.trophee.ico + " " + o.trophee.nom) + " · objectif commun" : "Objectif commun " + esc(deMois(mois))) + '</small><span class="cc-pied">' + pied + "</span></span></span>" +
     (st === "moi" ? '<span class="cc-coche">✓</span>' : "") + (st === "exclusif" ? etoileCC() : "") + "</button>";
 }
 function htmlMondes(apercu, noms, moi) {
   const TM = apercu ? null : etatTropheesMondes(), mes = TM && moi ? TROPHEES_MONDES.filter(t => TM[t.id][moi] && TM[t.id][moi].ok).length : 0;
-  return '<section class="vit" id="vit-mondes"><h3 class="vit-h">🗺️ Les 12 mondes <small>un trophée par grand jeu du mois · tout le monde peut tout avoir' + (TM && moi ? " · " + mes + " / 12 à toi" : "") + "</small></h3>" +
+  return '<section class="vit" id="vit-mondes"><h3 class="vit-h">🗺️ Les 12 mondes <small>un par grand jeu · chacun peut tout avoir' + (TM && moi ? " · " + mes + "/12 à toi" : "") + "</small></h3>" +
     '<p class="info">Chaque mois, réussissez <b>ensemble</b> l\'objectif commun du grand jeu de l\'univers : chacun gagne son trophée et ses objets d\'écurie. Le <b>meilleur du mois</b> gagne en plus son <b>surnom du mois</b> et un <b>objet exclusif doré</b> 🌟.</p>' +
     '<div class="cc-grille">' + TROPHEES_MONDES.map(t => htmlCaseMonde(t, apercu, noms, moi)).join("") + "</div></section>";
 }
@@ -3447,17 +3447,23 @@ function htmlCaseSucces(x, r, moi) {
 function succesPal() { let v = ""; try { v = stock.get("versus.succesPal") || ""; } catch (e) { v = ""; } return ["1", "2", "3", "4"].includes(v) ? +v : 0; }
 function choisirSuccesPal(p) { try { stock.set("versus.succesPal", String(p || "")); } catch (e) { /* mémoire indisponible : le choix dure le temps de l'écran */ } SC_PAL_MEM = p || 0; }
 let SC_PAL_MEM = null;
+let SC_NOM = null;   // 👆 le pilote dont on regarde les succès (null = tout le monde) ; pas gardé sur l'appareil
 function palSucces() { return SC_PAL_MEM === null ? succesPal() : SC_PAL_MEM; }
 function htmlSucces(apercu, noms, moi) {
   const R = {}; SUCCES.forEach(x => { R[x.id] = apercu ? { or: null, autres: [], tous: [] } : rangsSucces(x.id); });
   const nb = n => ({ or: SUCCES.filter(x => R[x.id].or && R[x.id].or.noms.includes(n)).length, tous: SUCCES.filter(x => (R[x.id].or && R[x.id].or.noms.includes(n)) || R[x.id].autres.some(o => o.nom === n)).length });
-  const tab = apercu ? "" : '<div class="ex-tab"><small class="ex-leg">Succès réussis · dont en premier</small>' + noms.slice().sort((a, b) => nb(b).tous - nb(a).tous || nb(b).or - nb(a).or).map(n => { const c = nb(n); return '<span style="--c:' + couleur(n) + '" aria-label="' + esc(n) + " : " + c.tous + " réussi" + (c.tous > 1 ? "s" : "") + ", dont " + c.or + ' en premier"><em>' + esc(n) + "</em> <b>" + c.tous + "</b><i>· " + c.or + "</i></span>"; }).join("") + "</div>"; // Théo, 11/12/2026 : compteurs en plus compact (3 par ligne, une légende)
+  // 👆 Théo, 12/12/2026 : toucher un nom du tableau = SES succès (filtre, nom bien visible) ; toucher à nouveau = tout le monde
+  if (SC_NOM && (apercu || !noms.includes(SC_NOM))) SC_NOM = null;
+  const aLui = (x, n) => !!(R[x.id].or && R[x.id].or.noms.includes(n)) || R[x.id].autres.some(o => o.nom === n);
+  const tab = apercu ? "" : '<div class="ex-tab"><small class="ex-leg">Succès réussis · dont en premier · 👆 un nom = ses succès</small>' + noms.slice().sort((a, b) => nb(b).tous - nb(a).tous || nb(b).or - nb(a).or).map(n => { const c = nb(n); return '<button type="button" class="' + (SC_NOM === n ? "on" : "") + '" data-sc-nom="' + esc(n) + '" aria-pressed="' + (SC_NOM === n) + '" style="--c:' + couleur(n) + '" aria-label="' + esc(n) + " : " + c.tous + " réussi" + (c.tous > 1 ? "s" : "") + ", dont " + c.or + " en premier. " + (SC_NOM === n ? "Toucher pour revoir tout le monde." : "Toucher pour voir ses succès.") + '"><em>' + esc(n) + "</em> <b>" + c.tous + "</b><i>· " + c.or + "</i></button>"; }).join("") + "</div>" +
+    (SC_NOM ? '<div class="sc-filtre" style="--c:' + couleur(SC_NOM) + '" role="status">' + avatar(SC_NOM) + '<b>Succès de ' + esc(SC_NOM) + "</b><small>" + nb(SC_NOM).tous + " / " + SUCCES.length + '</small><button type="button" data-sc-nom="' + esc(SC_NOM) + '" aria-label="Revoir les succès de tout le monde">✕ Tous</button></div>' : ""); // Théo, 11/12/2026 : compteurs en plus compact (3 par ligne, une légende)
   let h = "";
-  const pal = palSucces(), aMoi = x => !apercu && moi && (R[x.id].or && R[x.id].or.noms.includes(moi) || R[x.id].autres.some(o => o.nom === moi));
+  const pal = palSucces(), qui = SC_NOM || moi, aMoi = x => !apercu && qui && aLui(x, qui);   // 👆 filtré sur un pilote : les compteurs des paliers sont les siens
   const sous = '<div class="ecu-fil sc-pals" role="group" aria-label="Trier les succès par rareté">' + [[0, "Tous", SUCCES]].concat([1, 2, 3, 4].map(p => [p, PALIERS[p].ico, SUCCES.filter(x => x.palier === p)]))
-    .map(([p, lib, l]) => '<button type="button" data-sc-pal="' + p + '" aria-pressed="' + (pal === p) + '" aria-label="' + esc((p ? PALIERS[p].nom : "Tous") + " : " + l.length + " succès" + (moi && !apercu ? ", " + l.filter(aMoi).length + " à toi" : "")) + '">' + lib + " <small>" + (moi && !apercu ? l.filter(aMoi).length + "/" : "") + l.length + "</small></button>").join("") + "</div>";
-  [1, 2, 3, 4].filter(p => !pal || p === pal).forEach(p => { const l = SUCCES.filter(x => x.palier === p); if (!l.length) return;
+    .map(([p, lib, l]) => '<button type="button" data-sc-pal="' + p + '" aria-pressed="' + (pal === p) + '" aria-label="' + esc((p ? PALIERS[p].nom : "Tous") + " : " + l.length + " succès" + (qui && !apercu ? ", " + l.filter(aMoi).length + (SC_NOM && SC_NOM !== moi ? " à " + SC_NOM : " à toi") : "")) + '">' + lib + " <small>" + (qui && !apercu ? l.filter(aMoi).length + "/" : "") + l.length + "</small></button>").join("") + "</div>";
+  [1, 2, 3, 4].filter(p => !pal || p === pal).forEach(p => { const l = SUCCES.filter(x => x.palier === p && (!SC_NOM || aLui(x, SC_NOM))); if (!l.length) return;
     h += '<h4 class="vit-h4 pal-h p-' + PALIERS[p].id + '">' + PALIERS[p].ico + " " + esc(PALIERS[p].nom) + " <small>" + esc(PALIERS[p].txt) + " · " + l.length + " succès</small></h4>" + '<div class="cc-grille sc-compact">' + l.map(x => htmlCaseSucces(x, R[x.id], moi)).join("") + "</div>"; });
+  if (SC_NOM && !h) h = '<p class="vide sc-vide">' + esc(SC_NOM) + (pal ? " n'a aucun succès " + esc(PALIERS[pal].nom.toLowerCase()) + " pour l'instant." : " n'a encore aucun succès.") + "</p>";
   // 🏅 Théo, 11/12/2026 : 24 succès Bourse en 2027 (12 de plus) ; plus de case « ??? 2028 » (la réserve 2028 reste dans le code, invisible)
   return '<section class="vit" id="vit-succes"><h3 class="vit-h">🏅 Les succès <small>' + SUCCES.length + " objectifs de bourse · " + (apercu ? "à réussir dès janvier" : (moi ? nb(moi).tous + " / " + SUCCES.length + " à toi" : "")) + "</small></h3>" +
     '<p class="info">Chacun qui réussit gagne le <b>badge</b> et l\'<b>objet</b> du succès. Le <b>premier</b> gagne en plus la version <b>dorée</b>, son nom gravé et, s\'il y en a un (la petite icône cerclée d\'or en haut à droite), un <b>objet exclusif</b> que personne d\'autre n\'aura.</p>' + tab + sous + h + "</section>";
@@ -3530,10 +3536,10 @@ function htmlLegendes(apercu, noms, moi, part) {   // part : "jeux" = les Légen
       cRoiFa = carte("roifailles", typeof svgCouronneFracturee === "function" ? svgCouronneFracturee(30) : "👑", "Roi des Failles 2027", "le plus de points aux jeux de la guerre des Failles (Avent 2027), au 24 décembre 2027 à 23 h 59", GAINS_ROI_FA, rf, rf ? "pour toujours" : "", "",
         '<div class="lg-gr">' + htmlGainsRoiFa(rf || moi, !!rf) + "</div>", apercu ? "" : "Décembre 2027").replace('<span class="lg-o">🎁 ', '<span class="lg-o">🎁 Couronne fracturée + '); }
           return '<section class="vit" id="vit-legendes-jeux"><h3 class="vit-h">💎 Les Légendes des jeux <small>un seul gagnant au monde, pour toujours</small></h3>' +
-      (nouv ? '<p class="info">Des objets uniques : une fois gagnés, plus personne ne pourra les avoir. Leur récompense reste <b>floue</b> jusqu\'à ce qu\'un pilote la gagne.</p>' : "") +
+      (nouv ? '<p class="info">Objets uniques : une fois gagnés, plus personne ne les aura. Récompense <b>floue</b> jusqu\'au premier gagnant.</p>' : "") +
 '<div class="lg-l">' + cRoi + cRoiFa + (tkOk ? ticket : "") + (nouv ? cJeux() : "") + "</div></section>"; }
   return '<section class="vit" id="vit-legendes"><h3 class="vit-h">💎 Les Légendes <small>un seul gagnant au monde, pour toujours</small></h3>' +
-    '<p class="info">Des objets uniques : une fois gagnés, plus personne ne pourra les avoir.' + (nouv ? " Leur récompense reste <b>floue</b> jusqu'à ce qu'un pilote la gagne." : "") + (sepa ? " Celles des jeux (🎅 Roi de Noël" + (nouv ? ", 🎩 Grand Chelem, 🕵️ Détective, 🗺️ Explorateur, ⭐ Perfection, 🏆 Coupe reforgée" : "") + (tkOk ? ", 🎫 Ticket d'or" : "") + ") sont dans 🎮 Jeux › 🎖️ Butin." : "") + '</p><div class="lg-l">' +
+    '<p class="info">Objets uniques : une fois gagnés, plus personne ne les aura.' + (nouv ? " Récompense <b>floue</b> jusqu'au premier gagnant." : "") + (sepa ? " Celles des jeux (🎅 Roi de Noël" + (nouv ? ", 🎩 Grand Chelem, 🕵️ Détective, 🗺️ Explorateur, ⭐ Perfection, 🏆 Coupe reforgée" : "") + (tkOk ? ", 🎫 Ticket d'or" : "") + ") sont dans 🎮 Jeux › 🎖️ Butin." : "") + '</p><div class="lg-l">' +
     carte("million", "👑", "Premier millionnaire", "le premier du groupe à atteindre 1 000 000 € de patrimoine financier", GAINS_MILLION, pm ? pm.nom : null, pm ? "pour toujours" : "", "", htmlGainLegende(GAINS_MILLION, !!pm, moi).replace(" lg-flou", " lg-flou lg-tres-flou")) +   /* 09/12 (Théo) : ce qui est à gagner se voit, mais TRÈS flou */
     carte("champion", "🌿", "Premier champion", "remporter la première saison complète", gainsSecret(CHAMPION_EX), ch ? ch.nom : null, ch ? moisLong(ch.k) : "",
       champions.length ? '<span class="lg-x">🏆 ' + champions.map(c => "Saison " + numeroSaison(c.y) + " : " + esc(c.nom)).join(" · ") + "</span>" : "", htmlGainLegende(gainsSecret(CHAMPION_EX), !!ch, moi)) +   /* 09/12 (Théo) : sa récompense aussi, floue */
@@ -3649,6 +3655,7 @@ function brancherVitrines(v) {
   }));
   v.querySelectorAll("[data-succes]").forEach(b => b.addEventListener("click", () => ouvrirSucces(b.dataset.succes)));
   v.querySelectorAll("[data-sc-pal]").forEach(b => b.addEventListener("click", () => { choisirSuccesPal(+b.dataset.scPal); rendreTrophees(); const n = document.querySelector(".sc-pals"); if (n && n.getBoundingClientRect().top < 0) n.scrollIntoView({ block: "start", behavior: reduit ? "auto" : "smooth" }); }));   // 🏅 sous-onglets par rareté (11/12/2026)
+  v.querySelectorAll("[data-sc-nom]").forEach(b => b.addEventListener("click", () => { SC_NOM = SC_NOM === b.dataset.scNom ? null : b.dataset.scNom; rendreTrophees(); const n = document.querySelector("#vit-succes .ex-tab"); if (n && n.getBoundingClientRect().top < 0) n.scrollIntoView({ block: "start", behavior: reduit ? "auto" : "smooth" }); }));   // 👆 les succès d'un pilote (12/12/2026)
   v.querySelectorAll("[data-monde]").forEach(b => b.addEventListener("click", () => ouvrirMonde(b.dataset.monde)));
   // v20.47 · 🎫 le ticket d'or (badges, Légendes, plaque) : chargé à partir d'octobre 2027, puis on redessine une fois
   if (saisonJouee() && typeof chargerTickets === "function" && !TICKETS && Date.now() >= TICKET_MOIS.debut.getTime()) chargerTickets().then(() => { if (TICKETS && vueActive() === "trophees" && ongletPodium() !== "gp") rendreTrophees(); }).catch(() => {});

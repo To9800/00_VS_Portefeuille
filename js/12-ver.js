@@ -698,6 +698,7 @@ function vsVerMoteur_() {
       "<span>" + (S.chocs ? "🪨 " + S.chocs + " choc" + (S.chocs > 1 ? "s" : "") + " (+" + sec(S.pen) + " s de pénalité)" : "🪨 aucun choc") + "</span>" +
       (J.fo ? '<div class="ver-fo"><b>🔀 Tes fourches</b> <small>(≈ temps gagné ou perdu)</small><ul>' + J.fo.map((o, i) => "<li><span>Fourche " + (i + 1) + "</span> " + bilanFourche(o, i) + "</li>").join("") + "</ul></div>" : "") +
       (bat.length ? "<small>🏜️ Tu passes devant " + bat.map(esc2).join(", ") + "</small>" : "") +
+      (J.test || apercu() || typeof htmlProchainMJ !== "function" ? "" : htmlProchainMJ("ver", t, J.ancien)) +   // 🎯 prochain palier (Théo, 12/12/2026 : une phrase plutôt qu'une formule ; js/9-minijeux.js)
       '<div class="ver-baron">' + window.VER_APRES(rec, true) + "</div>" +
       '<small class="ver-env">' + (apercu() ? "Aperçu : cette course n'est envoyée nulle part." : J.envoiTxt || "⏳ Envoi de ta course…") + "</small>" +
       '<span class="ver-bts"><button type="button" class="ver-rejouer">↻ Rejouer</button><button type="button" class="ver-fermer">Fermer</button></span>' +
@@ -1047,7 +1048,7 @@ function vsVerMoteur_() {
   /** le Baron sur l'écran de fin (n'envoie jamais rien : l'envoi passe par « envoyer », avec les gestes) */
   window.VER_APRES = function (t) {
     const avant = window.__BARON_AVANT || 0, e = etatBaron(), mien = e.coups.find(c => c.moi), coup = mien && mien.d ? mien.d : degats(meilleurConnu() || t || 0), gagne = coup - avant;   // les dégâts du serveur quand il les donne
-    return htmlBaron(e, '<em class="vb-coup">⚔️ Ton coup : ' + coup + " dégâts" + (gagne > 0 && avant > 0 ? " (+" + gagne + ", record battu)" : "") + "<br><small>seul ton meilleur chrono du mois compte : plus il est rapide, plus tu tapes fort (1:20 = 100 · 1:10 = 150 · 1:00 ou moins = 200, le maximum)" +
+    return htmlBaron(e, '<em class="vb-coup">⚔️ Ton coup : ' + coup + " dégâts" + (gagne > 0 && avant > 0 ? " (+" + gagne + ", record battu)" : "") + "<br><small>seul ton meilleur chrono du mois compte : plus il est rapide, plus tu tapes fort" +
       (!apercu() && SRV && SRV.mois === moisCourant() && SRV.mesEssais > 0 ? " · ✋ " + essais(SRV.mesEssais) + " ce mois-ci" : "") + "</small></em>");
   };
   function ouvrirCoups() { styleVer(); chargerBaron(true); const e = etatBaron(), o = document.createElement("div"); o.className = "vb-ov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Le Baron Harkonnen");

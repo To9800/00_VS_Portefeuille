@@ -746,6 +746,7 @@ function vsGrpMoteur_() {
     message('<span class="grp-k">' + (S.fin ? "💥 Plus de vies" : "🏁 Course arrêtée") + '</span><b class="grp-n">🪝 ' + mille(n) + ' m</b><span>⏱ ' + duree(S.t * PAS) + " · 🎯 " + pluriel(S.tirs, "anneau") + " · ✨ " + S.parfaits + " pile au bon moment" + (S.bonbonnes ? " · ⛽ " + pluriel(S.bonbonnes, "bonbonne") : "") + "</span>" +
       (S.e ? "<span>🔥 Parcours durci : palier " + S.e + "</span>" : "") +
       "<span>" + (record ? (ancien ? "🏆 Nouveau record ! (avant : " + mille(ancien) + " m)" : "🏁 Ta première course") : "Record du mois : " + mille(ancien) + " m") + "</span>" +
+      (apercu || J.test || typeof htmlProchainMJ !== "function" ? "" : htmlProchainMJ("grappin", n, ancien)) +   // 🎯 prochain palier (Théo, 12/12/2026 ; js/9-minijeux.js)
       '<small class="grp-env">' + (apercu ? "Aperçu : cette course n'est envoyée nulle part." : "⏳ Envoi de ta course…") + "</small>" +
       '<span class="grp-bts"><button type="button" class="grp-rejouer">↻ Rejouer</button><button type="button" class="grp-fermer">Fermer</button></span>' +
       (typeof sigLien === "function" && !apercu ? sigLien("grand · grappin", "🪝 Le grappin (grand jeu)") : ""), 999, true);   // 🐞 10/12 (Théo) : « Un souci ? », discret, sous le résultat (js/signaler.js), jamais en aperçu admin

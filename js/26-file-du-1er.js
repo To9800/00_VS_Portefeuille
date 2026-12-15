@@ -6,6 +6,7 @@
              des résultats du vote de Noël depuis la v22.85 (Théo, 10/12) : ils restent dans le bandeau de 🎮 Jeux › Jouer (jusqu'au 7/1) et dans 📊 Stats
      (30)    « 🎮 Le bilan des jeux de <mois passé> » : UN écran qui remplace les cérémonies séparées du mois passé (grand jeu, petit jeu, fouille,
              enquête, ta place au classement 🎮) ; chaque bloc a « Voir » (l'ancienne cérémonie détaillée, ou le détail des points) ; jamais un montant.
+     (32)    🚀 « Fusée volée ! » (Théo, 12/12/2026) : le record de la Fusée a changé de main au dernier mois joué (qui, à qui, quel %, jamais un montant)
      (35-45) la révélation de la saison (1/1 : nouvelles règles + 12 circuits), puis l'affichette du nouveau mois (thème) et le grand jeu qui s'ouvre
    Rien d'autre (Théo, 08/12, décision finale) : PAS de fenêtre « résultats Bourse » ni d'invitation à la course ; la course et les résultats restent
    dans le Podium comme avant, sans rien qui surgisse. Les cartes révélées restent dans le Podium ; trophées, objets, bulles et la fête du
@@ -103,6 +104,9 @@ function f1Calculer() {
     if (!stock.get("versus.piegeMois." + k) && typeof piegeDuMoisAVoir === "function") f1Inscrire("piege-" + k, 40, () => f1OuvrirAffichette(k));
   } catch (e) { }
   try { if (f1BilanDu(kp) && f1Blocs(kp).length) f1Inscrire("bilan-" + kp, 30, () => f1OuvrirBilan(kp)); } catch (e) { }
+  try {   // 🚀 (Théo, 12/12/2026) « Fusée volée ! » : le record du meilleur mois a changé de main au dernier mois joué (js/3-podium.js), juste après le bilan
+    const v = typeof fuseeVolAVoir === "function" ? fuseeVolAVoir() : null; if (v) f1Inscrire("fusee-" + v.y + "-" + v.k, 32, () => { const w = fuseeVolAVoir(); return w && w.k === v.k && w.y === v.y ? ouvrirFuseeVolee(w) : false; });
+  } catch (e) { }
   try {   // 📣 (10/12/2026) du 20 à la fin du mois : l'annonce du mois prochain (js/35-annonces.js), après les nouvelles règles du 20
     const ka = typeof annAVoir === "function" ? annAVoir() : 0; if (ka) f1Inscrire("annonce-" + ka, 45, () => annAVoir() === ka ? annTeaser(ka) : false);
   } catch (e) { }

@@ -257,9 +257,9 @@ module.exports = async function testerHabillage(H) {
   { const st = o => { const l = []; for (let s = 1; s <= 60; s++) l.push(X.bot(G, Object.assign({ seed: s }, o)).fin / 1000); l.sort((a, b) => a - b); return Math.round(l[30]); };
     const d = { deb: st(B.niv[0]), moy: st(B.niv[1]), bon: st(B.niv[2]) }, maxMoy = H.moyMax || 70;
     console.log("   durées médianes (s) sur 60 parties (chaque partie est différente), graine " + deMois + " : débutant " + d.deb + ", moyen " + d.moy + ", bon " + d.bon);
-    // H.rythme (facultatif) : [débutant min, max, moyen min, max, bon min, max] en s, quand le jeu a été rééquilibré (le sabre lancé : 12/12/2026)
+    // H.rythme (facultatif) : [débutant min, max, moyen min, max, bon min, max] en s, quand le jeu a été rééquilibré (le sabre lancé : 12/12/2026, puis 15/12/2026 sans palier)
     const Ry = H.rythme || [28, 50, 48, maxMoy, 82, 122];
-    ok(d.deb >= Ry[0] && d.deb <= Ry[1] && d.moy >= Ry[2] && d.moy <= Ry[3] && d.bon >= Ry[4] && d.bon <= Ry[5], H.rythme ? "rythme (équilibre du 12/12/2026) : un débutant ~" + Ry[0] + "-" + Ry[1] + " s, un moyen ~" + Ry[2] + "-" + Ry[3] + " s, un bon ~" + Ry[4] + "-" + Ry[5] + " s" : "rythme du jeu d'origine gardé : un débutant ~30-50 s, un moyen ~50-" + (maxMoy === 70 ? "65" : maxMoy) + " s, un bon ~85-120 s", d);
+    ok(d.deb >= Ry[0] && d.deb <= Ry[1] && d.moy >= Ry[2] && d.moy <= Ry[3] && d.bon >= Ry[4] && d.bon <= Ry[5], H.rythme ? "rythme (équilibre propre au jeu) : un débutant ~" + Ry[0] + "-" + Ry[1] + " s, un moyen ~" + Ry[2] + "-" + Ry[3] + " s, un bon ~" + Ry[4] + "-" + Ry[5] + " s" : "rythme du jeu d'origine gardé : un débutant ~30-50 s, un moyen ~50-" + (maxMoy === 70 ? "65" : maxMoy) + " s, un bon ~85-120 s", d);
     // l'humain parfait (réaction 0,25 s, sans erreur) : rien d'impossible au début (aucune vie perdue avant 45 s), mais il finit par perdre
     const v0 = DEF.moteur().nouvelle(G).vies, perte = [], fins = [];
     for (let s = 1; s <= 5; s++) {

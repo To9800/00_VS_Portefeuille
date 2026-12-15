@@ -2,7 +2,8 @@
    Le geste : TOUCHER L'ORNITHOPTÈRE. Les ornithoptères Harkonnen traversent le ciel ; on touche l'un d'eux (ou juste devant lui), le couteau
    (krys) y vole en 0,3 s ; s'il touche un ornithoptère À L'ÉCRAN, même en chemin, celui-ci tombe (Théo, 05/12/2026). Pas de cible dessinée :
    l'anticipation fait partie du jeu ; une courte traînée derrière chaque ornithoptère montre seulement d'où il vient.
-   · Rythme (Théo, 05/12/2026 : « au début il ne se passe rien ») : 12 s tranquilles, puis ils accélèrent vite ; en biais et en courbe dès 14 s,
+   · Rythme (Théo, 05/12/2026 : « au début il ne se passe rien ») : 12 s tranquilles, puis ils accélèrent vite, et de plus en plus sans palier
+     (15/12/2026 : une très bonne partie dure ~3 min, plus 4 min) ; en biais et en courbe dès 14 s,
      parfois deux à la fois dès 30 s ; dès 36 s, un vent de sable courbe le couteau (la flèche 💨 en haut dit de quel côté et à quelle force :
      vise contre le vent).
    · Points : un ornithoptère abattu 1 ; en plein cœur 2, et le temps ralentit une seconde (tout va deux fois moins vite).
@@ -23,11 +24,13 @@ function pjMoteurEmbuscade_() {
   const ZONE = { av: 21, ar: 31, haut: 21, bas: 13, k: 15 };   // le dessin de l'ornithoptère (devant / derrière / dessus / dessous) ; k = le couteau
   const CALME = 12000, COURBES = 14000, DOUBLES = 30000, VENT_DEBUT = 36000, VENT_PAS = 6000;
   const intervalle = w => Math.max(450, 1400 - Math.floor(Math.max(0, w - CALME) * 27 / 1000));   // ms entre deux ornithoptères : 1,4 s pendant les 12 premières s, puis 0,45 s dès 47 s
-  /** ms pour traverser : 3 s (12 premières s), 0,9 s à 36 s, puis 0,6 s dès 2 min 12 (équilibre du 12/12/2026 : avant, 0,35 s dès 2 min 26, trop de
-      vaisseaux à la fois, injouable) ; après 4 min seulement (plus loin qu'un joueur parfait, ≈ 3 min 45), ils réaccélèrent doucement (−1 ms par
-      seconde, jusqu'à 0,35 s) : une partie ne dure jamais sans fin, même pour un robot */
-  const FINALE = 240000, traversee = w => w < 36000 ? 3000 - Math.floor(Math.max(0, w - CALME) * 88 / 1000)
-    : w < FINALE ? Math.max(600, 888 - Math.floor((w - 36000) * 3 / 1000)) : Math.max(350, 600 - Math.floor((w - FINALE) / 1000));
+  /** ms pour traverser : 3 s (12 premières s), 0,9 s à 36 s ; puis ils accélèrent DE PLUS EN PLUS, sans palier (Théo, 15/12/2026 : « après
+      4 minutes, c'est un peu long ; au bout de 30 à 40 secondes ça doit commencer à accélérer, et de plus en plus » ; avant, un palier à 0,6 s
+      de 2 min 12 à 4 min) : 0,8 s à 1 min, 0,65 s à 1 min 30, 0,46 s à 2 min, 0,2 s dès 2 min 32 (temps du monde : le ralenti le retarde).
+      Mesuré aux robots : débutant ~40 s, moyen ~1 min 05, bon ~1 min 50, humain parfait (réaction 0,25 s) ~2 min 50 ; même un robot qui
+      réagit en 1 ms perd avant 4 min 30 : une partie ne dure jamais sans fin */
+  const traversee = w => w < 36000 ? 3000 - Math.floor(Math.max(0, w - CALME) * 88 / 1000)
+    : Math.max(200, 888 - Math.floor((w - 36000) * 3 / 1000) - Math.floor((w - 36000) * (w - 36000) / 40000000));
   /** le prochain ornithoptère (ou deux) : droit, en biais, puis en courbe, de plus en plus marquée */
   function lancerOrni(E, w) {
     const rp = pjAlea_(E.graine + '·orni·' + E.n + '·' + E.dernierTir), g = rp() < .5, y0 = 70 + Math.floor(rp() * 150), r1 = rp(), r2 = rp(), r3 = rp(), d = traversee(w);

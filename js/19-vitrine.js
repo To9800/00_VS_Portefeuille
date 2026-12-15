@@ -67,7 +67,7 @@ function htmlVitMontrer(qui, e, col) {
   if (e.maitre) { const [s, id] = e.maitre.split("."); let o = { t: "" }; try { o = texteOrigineItem(qui, s, id) || o; } catch (er) { }
     m = '<div class="vit-maitre"><span class="vit-mv" aria-hidden="true">' + vignetteItem(s, id, qui, e) + '</span><span class="vit-mt"><b>' + esc(ITEMS[s][id]) + "</b><small>" + esc(VIT_CAT[s] + " · " + o.t) + '</small><small class="vit-or">En grand en haut de ta fiche, quand on touche ton nom.</small></span>' +
       '<span class="vit-mb"><button class="btn ghost" type="button" data-vit-maitre-choisir>Changer</button><button class="btn ghost" type="button" data-vit-maitre-retirer>Retirer</button></span></div>';   // v22.09 (Théo, 04/12) : « pouvoir ne mettre aucune pièce maîtresse »
-  } else m = '<div class="vit-maitre vide"><span class="vit-mv" aria-hidden="true">⭐</span><span class="vit-mt"><b>Ta pièce maîtresse</b><small>' + (col.length ? "Ton plus bel objet, montré en grand en haut de ta fiche, quand on touche ton nom." : "Gagne ton premier objet (jeux ou Bourse) pour le mettre ici.") + "</small></span>" +
+  } else m = '<div class="vit-maitre vide"><span class="vit-mv" aria-hidden="true">⭐</span><span class="vit-mt"><b>Ta pièce maîtresse</b><small>' + (col.length ? "Ton plus bel objet, en grand sur ta fiche." : "Gagne un objet pour le mettre ici.") + "</small></span>" +
     (col.length ? '<button class="btn acc" type="button" data-vit-maitre-choisir>Choisir</button>' : "") + "</div>";
   // 👀 ce que les autres voient : la vraie ligne du Classement (avatar, nom en livrée, médaillon, badges)
   const ligne = '<div class="vit-ligne" aria-label="Ta ligne au Classement">' + avatar(qui, Object.assign({}, e, { vignette: true })) + '<b class="vit-ln">' + nomLivree(qui, e) + "</b>" + pastillePlaque(qui) + '<span class="vit-lb">' + badgesLigne(qui, e) + "</span></div>";
@@ -96,8 +96,8 @@ function htmlVitMontrer(qui, e, col) {
   const md = medaillonDe(e.plaque), on = e.medaillon !== false;
   const med = md ? '<div class="vit-med"><span class="vit-mdi" aria-hidden="true">' + md + '</span><span class="vit-mt"><b>Le médaillon de ta plaque</b><small>Le petit rond à côté de ton nom au Classement. Il vient de ta plaque « ' + esc(ITEMS.plaque[e.plaque]) + " » : pour en changer, change de plaque.</small></span>" +
       '<span class="vit-swl"><button type="button" class="vit-sw" role="switch" data-vit-medaillon aria-checked="' + on + '" aria-label="Montrer le médaillon au Classement"><i></i></button><small>' + (on ? "Montré" : "Caché") + "</small></span></div>"
-    : '<div class="vit-med sans"><span class="vit-mdi" aria-hidden="true">🔘</span><span class="vit-mt"><b>Le médaillon de ta plaque</b><small>Le petit rond à côté de ton nom au Classement. ' + (e.plaque === "aucune" ? "Tu n'as pas de plaque." : "Ta plaque « " + esc(ITEMS.plaque[e.plaque]) + " » n'en a pas.") + " Seules les plaques Épique et Légende (🔘 ci-dessus) en ont un.</small></span></div>";
-  return '<p class="vit-aide vit-quoi">👆 C\'est ta vitrine : ce que les autres voient quand ils touchent ton nom au Classement.</p>' + hero +
+    : '<div class="vit-med sans"><span class="vit-mdi" aria-hidden="true">🔘</span><span class="vit-mt"><b>Le médaillon de ta plaque</b><small>Le petit rond près de ton nom. ' + (e.plaque === "aucune" ? "Tu n'as pas de plaque" : "Ta plaque n'en a pas") + " : seules les Épique et Légende en ont.</small></span></div>";
+  return '<p class="vit-aide vit-quoi">👆 Ta vitrine : ce que voient les autres en touchant ton nom.</p>' + hero +
     '<h3 class="s-h3">⭐ Ma pièce maîtresse</h3>' + m +
     '<h3 class="s-h3">👀 Ce que les autres voient <small>ta ligne au Classement</small></h3>' + ligne +
     '<h3 class="s-h3">🏅 Mes badges <small>à côté de ton nom</small></h3>' + bdg +

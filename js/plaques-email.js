@@ -282,6 +282,24 @@ const PE_EMB = {
     '<path d="M18.6 24.4H21.4L21 28.4H19Z" fill="' + m + '" stroke="' + k + '" stroke-width=".5"/><path d="M14.2 31.6H25.8L24.6 28.2H15.4Z" fill="' + m + '" stroke="' + k + '" stroke-width=".6"/>' +
     '<path d="M16.8 10.8 18.8 14.8 17.4 17.8 20.6 22.4" fill="none" stroke="#FFF6CC" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.6 12.6Q14 17.6 16.6 20.6" fill="none" stroke="#fff" stroke-width=".8" opacity=".45" stroke-linecap="round"/>' },
   /* recrue : deux chevrons */
+  /* 🧤 Gant de l'infini complet (15-16/12/2026) · le gantelet d'or levé, ses 6 pierres serties (5 sur les doigts et le pouce, la violette au cœur) */
+  gant: { dessin: (u, m, k) => {
+    const PC = ["#9B5CFF", "#3D8BFF", "#FF3B4E", "#FFD23D", "#2FD16A", "#FF8A2B"], gem = (x, y, r, c) => '<path d="M' + x + " " + peF(y - r * 1.3) + "L" + peF(x + r) + " " + y + "L" + x + " " + peF(y + r * 1.3) + "L" + peF(x - r) + " " + y + 'Z" fill="' + c + '" stroke="#FFF6D0" stroke-width=".3"/>';
+    const main = "M12.2 17.6V10.4A1.8 1.8 0 0 1 15.8 10.4V16.2V8.6A1.8 1.8 0 0 1 19.4 8.6V16V8.4A1.8 1.8 0 0 1 23 8.4V16.2V9.6A1.8 1.8 0 0 1 26.6 9.6V21.6C26.6 26.6 24.4 29.6 20 29.6C15.4 29.6 12.6 27.4 11.6 24.2L8.4 18.4A1.7 1.7 0 0 1 11.2 16.8Z";
+    return '<path d="' + main + '" fill="' + k + '" opacity=".5" transform="translate(.6 .7)"/><path d="' + main + '" fill="' + m + '" stroke="' + k + '" stroke-width=".55"/>' +
+      '<path d="M13 29.4H27V33.6H13Z" fill="' + m + '" stroke="' + k + '" stroke-width=".5"/><path d="M13 31.4H27" stroke="' + k + '" stroke-width=".4" opacity=".7"/>' +
+      '<path d="M15.8 16.2V12M19.4 16V11.6M23 16.2V12" stroke="' + k + '" stroke-width=".4" opacity=".6"/>' +
+      gem(14, 12.2, 1.15, PC[1]) + gem(17.6, 10.6, 1.15, PC[2]) + gem(21.2, 10.4, 1.15, PC[3]) + gem(24.8, 11.6, 1.15, PC[4]) + gem(10.6, 19, 1.1, PC[5]) +
+      '<circle cx="20" cy="22.6" r="3.6" fill="none" stroke="' + k + '" stroke-width=".5"/>' + gem(20, 22.6, 2.3, PC[0]) + '<circle cx="19.2" cy="21.4" r=".55" fill="#fff"/>'; } },
+  /* 💰 souvenir du 2e au 5e millionnaire (15-16/12/2026) · une pile de pièces gravées et une étoile (aucun chiffre : jamais un montant) */
+  pieces: { dessin: (u, m, k) => {
+    let s = "";
+    [[16.6, 29.6], [16.6, 26.2], [16.6, 22.8], [16.6, 19.4]].forEach(([x, y]) => {
+      s += '<path d="M' + peF(x - 7.4) + " " + y + "V" + peF(y + 2.6) + "A7.4 2.6 0 0 0 " + peF(x + 7.4) + " " + peF(y + 2.6) + "V" + y + 'Z" fill="' + m + '" stroke="' + k + '" stroke-width=".45"/>' +
+        '<ellipse cx="' + x + '" cy="' + y + '" rx="7.4" ry="2.6" fill="' + m + '" stroke="' + k + '" stroke-width=".45"/><ellipse cx="' + x + '" cy="' + y + '" rx="4.6" ry="1.5" fill="none" stroke="' + k + '" stroke-width=".4" opacity=".7"/>'; });
+    s += '<g transform="rotate(12 27.4 22)"><ellipse cx="27.4" cy="22" rx="3.4" ry="7.2" fill="' + k + '" opacity=".45" transform="translate(.6 .6)"/><ellipse cx="27.4" cy="22" rx="3.4" ry="7.2" fill="' + m + '" stroke="' + k + '" stroke-width=".45"/>' +
+      '<ellipse cx="27.4" cy="22" rx="2" ry="4.8" fill="none" stroke="' + k + '" stroke-width=".4" opacity=".7"/></g>';
+    return s + '<path d="' + peEtoile(27.6, 10.6, 3.4, 1.4, 5) + '" fill="#FFF6D0" stroke="' + k + '" stroke-width=".35"/>'; } },
   chevrons: { dessin: (u, m, k) => '<path d="M11 19 20 13 29 19M11 26 20 20 29 26" fill="none" stroke="' + k + '" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" opacity=".5" transform="translate(.4 .6)"/><path d="M11 19 20 13 29 19M11 26 20 20 29 26" fill="none" stroke="' + m + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' }
 };
 /* le sceau de cire : un bord coulé, un cachet pressé, des rubans derrière */
@@ -375,7 +393,13 @@ const PE_DEF = {
   /* médaillon gardé pour une future récompense (non attribué) : les chevrons de l'ancienne Recrue */
   roifailles27: { n: 4, metal: "or", disque: "multivers", emb: "couronnefr", email: "multivers", nom: "Roi des Failles 2027" },   // 👑 le Roi des Failles 2027 (js/3-podium.js, serveur RoiFailles.js)
   invasion27: { n: 3, metal: "or", disque: "multivers", emb: "multivers", email: "rubis", nom: "Invasion 2027" },   // ⚡ guerre des Failles 2027 : défi commun du 8 décembre (js/30-failles-evts.js)
-  chevrons: { n: 2, metal: "ar", disque: "ardoise", emb: "chevrons", email: "ardoise", nom: "Recrue" }
+  chevrons: { n: 2, metal: "ar", disque: "ardoise", emb: "chevrons", email: "ardoise", nom: "Recrue" },
+  gantinfini: { n: 4, metal: "or", disque: "amethyste", emb: "gant", email: "amethyste", nom: "Gant de l'infini" },   // 🧤 Gant complet (js/3-podium.js : GANT.gain)
+  /* 💰 souvenirs des 2e à 5e millionnaires (js/3-podium.js : GAINS_MILLION_RANG) : argent, plus modestes que les Légendes du 1er (or massif) ; le 2e a les perles ciselées */
+  million2: { n: 3, metal: "ar", disque: "sapin", emb: "pieces", email: "sapin", nom: "2e millionnaire" },
+  million3: { n: 2, metal: "ar", disque: "sapin", emb: "pieces", email: "sapin", nom: "3e millionnaire" },
+  million4: { n: 2, metal: "ar", disque: "sapin", emb: "pieces", email: "sapin", nom: "4e millionnaire" },
+  million5: { n: 2, metal: "ar", disque: "sapin", emb: "pieces", email: "sapin", nom: "5e millionnaire" }
 };
 /** la couleur de chaque émail (la voiture 3D peint la plaque sur les dérives de l'aileron : js/6-voiture3d.js) */
 const PE_EMAIL_HEX = { acier: "#C9D0D7", sapin: "#237A4C", nuit: "#24427F", rubis: "#C8203A", glace: "#3A8FD0", choco: "#5A341A", amethyste: "#6A34C2", sable: "#A8692E", nuitbleue: "#2E3C80", azur: "#2F6CC4",

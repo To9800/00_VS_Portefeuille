@@ -58,7 +58,8 @@ const rubrique = p => p.evaluate(() => { const r = document.querySelector(".regl
   const partout = await A.p.evaluate(() => { const r = {}; for (const n of ["Nicolas", "Kévin", "Devlin", "Clément"]) r[n] = { av: avatar(n), course: avatarCourse(n), course2: avatarCourse(n, { vignette: true }) }; return r; });
   for (const n of ["Nicolas", "Kévin", "Devlin", "Clément"]) {
     const v = [await accDe(A.p, partout[n].av), await accDe(A.p, partout[n].course), await accDe(A.p, partout[n].course2)], att = n === "Nicolas" ? null : "noel";
-    ok(v.every(x => x === att), n + " : " + (att ? "le bonnet" : "aucun accessoire") + " dans l'avatar et en course " + JSON.stringify(v));
+    // 🎭 Théo, 16/12/2026 : sur la carte (course), chacun porte l'accessoire du thème en cours, même avec « aucun » ; ailleurs, son choix
+    ok(v[0] === att && v[1] === "noel" && v[2] === "noel", n + " : " + (att ? "le bonnet" : "aucun accessoire") + " dans l'avatar, le bonnet du mois en course " + JSON.stringify(v));
   }
   ok(!Object.values(partout).some(x => /t-acc-dunes/.test(x.av + x.course)), "Devlin : l'accessoire de janvier (à venir) n'apparaît nulle part");
   // le classement (ce que tout le monde voit)

@@ -19,7 +19,7 @@ let ANN_JOUEURS = true;    // ✅ ouvert aux joueurs : captures validées par Th
 /** le calendrier des annonces : premier et dernier mois annoncés (janvier = l'annonce du 20/12/2026, case 20 de l'Avent : dans la liste seulement) ;
     📸 concours photo le 8 (Théo, 10/12/2026 : chaque mois ; 11/12/2026 : pas en décembre 2027) ;
     🧭 orientation du 22 au dernier jour, les mois pairs seulement */
-const ANN = { premier: 202701, dernier: 202712, photo: [202702, 202703, 202704, 202705, 202706, 202707, 202708, 202709, 202710, 202711], ori: [202702, 202704, 202706, 202708, 202710] };
+const ANN = { premier: 202701, dernier: 202712, photo: [202701, 202702, 202703, 202704, 202705, 202706, 202707, 202708, 202709, 202710, 202711], ori: [202702, 202704, 202706, 202708, 202710] };
 const annPrec = k => k % 100 === 1 ? k - 89 : k - 1, annSuiv = k => k % 100 === 12 ? k + 89 : k + 1;
 /** le jour où paraît l'annonce du mois k : le 20 du mois d'avant (aaaammjj) */
 function annDate(k) { return annPrec(k) * 100 + 20; }
@@ -79,6 +79,8 @@ function annCartes(k, o) {
   if (act("prono")) B.push({ ico: "🔮", t: "Ton pronostic", s: "qui gagne le mois ? le S&P 500 à plus de +1\u00a0% ?" });
   if (act("pole")) B.push({ ico: "🅿️", t: "La pole position", s: "ton chiffre pour le S&P 500 du mois" });
   if (act("duels")) B.push({ ico: "⚔️", t: "Un duel", s: "défie un pilote, le meilleur lui prend 1 point" });
+  // 😈 janvier (annonce du 20/12) : le rival de la saison se choisit du 20 au 31 décembre
+  try { if (k % 100 === 1 && typeof regleVisible === "function" && regleVisible("rival")) B.push({ ico: "😈", t: "Ton rival de la saison", s: "choisis-le en secret avant le 31 déc. · +3 si tu finis devant" }); } catch (e) { }
   if (R && R.df) B.push({ ico: R.df.ico, t: "Le défi du mois", s: R.df.txt + " (+1)" });
   const piege = R && (R.spe || R.pg);
   B.push({ ico: g.drap, t: g.gp, s: piege ? (R.spe ? "📅 règle spéciale : " : "🪤 piège : ") + piege.nom : "le circuit du mois" });
@@ -98,7 +100,9 @@ function annCartes(k, o) {
   if (fo && en && fo.d === en.d) J.push({ ico: "🗝️", d: jour(fo.d), t: "La fouille et l'enquête", s: "le trésor caché · " + (en.q || 3) + " questions" });
   else { if (fo) J.push({ ico: "🗝️", d: jour(fo.d), t: "La fouille", s: "le trésor caché" }); if (en) J.push({ ico: "🔎", d: jour(en.d), t: "L'enquête", s: (en.q || 3) + " questions sur la carte" }); }
   if (ANN.ori.includes(k)) J.push({ ico: "🧭", d: "le 22", t: "La course d'orientation", s: "jusqu'au " + annDernier(k) + " · 5·3·2·1" });
-  C.push({ id: "jeux", vis: "🎮", h: 265, t: "🎮 Les jeux " + annDu(k), ph: "Le programme du mois :", liste: J, q: "🎮 5·3·2·1 au classement des jeux · ouvert jusqu'à la fin du mois",
+  // janvier (le 20/12) : la promesse du 1er janvier, en une ligne (avant : la dernière carte du diaporama, Théo 15/12/2026)
+  const qJ = k % 100 === 1 && Math.floor(k / 100) === 2027 ? "🎁 Et ce n'est que le début… Rendez-vous le 1er janvier : un grand jeu par univers, trophées en 4 vitrines, objets d'écurie" : "🎮 5·3·2·1 au classement des jeux · ouvert jusqu'à la fin du mois";
+  C.push({ id: "jeux", vis: "🎮", h: 265, t: "🎮 Les jeux " + annDu(k), ph: "Le programme du mois :", liste: J, q: qJ,
     boutons: '<button class="btn acc" type="button" data-ann-stand>🃏 J\'y vais (le Stand)</button><button class="btn ghost" type="button" data-nv="ok">Compris 🏁</button>' });
   // 11/12/2026 : jamais un « % » seul à la ligne (espace insécable), même dans les textes venus des règles (défi…)
   const nb = t => typeof t === "string" ? t.replace(/ %/g, "\u00a0%").replace(/1er (?=[a-zéû])/g, "1er\u00a0") : t;
@@ -115,10 +119,7 @@ document.addEventListener("click", ev => { if (ev.target.closest && ev.target.cl
 /** ouvre l'annonce du mois k (le paquet de cartes) ; o.apercu (admin) : rien n'est noté ni envoyé */
 function annOuvrir(k, o) {
   o = o || {};
-  if (k === 202701) {   // 11/12/2026 : janvier = l'annonce de la case 20 de l'Avent (les nouvelles règles), rouverte telle quelle depuis la liste
-    const l = etapesJeu().filter(e => annonceEtape(e) === 20261220 && regleVisible(e.id));
-    return l.length ? ouvrirNouveautes(l) : false;
-  }
+  // 15/12/2026 (Théo) : janvier (la case 20 de l'Avent) a maintenant les mêmes 2 cartes compactes que les autres mois (plus le diaporama des nouvelles règles)
   if (!o.apercu) { stock.set("versus.annonce." + k, "1"); annSignalerVue(k); }
   return ouvrirPaquetNv(annCartes(k, o), { titre: "📣 Annonce " + annDu(k), classe: "ann-ov" + (o.apercu ? " ann-apercu" : ""), apres: o.apres || (() => { try { if (typeof jxRendreAnnonces === "function") jxRendreAnnonces(); } catch (e) { } }) });
 }
@@ -180,7 +181,7 @@ function annHtmlAdmin(r) {
     const quand = (d % 100) + " " + MOIS[Math.floor(d / 100) % 100 - 1] + (Math.floor(d / 10000) !== 2027 ? " " + Math.floor(d / 10000) : "");
     const etat = !parue ? '<em class="ann-a">paraît le ' + esc(quand) + "</em>" : '<em class="ann-n' + (n === J.length && J.length ? " tous" : "") + '">vue par ' + n + "/" + J.length + "</em>";
     const qui = parue ? '<ul class="ann-qui">' + J.map(x => "<li>" + (v[x] ? "✅ <b>" + esc(x) + "</b> <small>" + annHeure(v[x]) + "</small>" : "⏳ <b>" + esc(x) + "</b> <small>pas encore</small>") + "</li>").join("") + "</ul>" : '<p class="info">Personne ne la voit avant le ' + esc(quand) + ".</p>";
-    const voir = k === 202701 ? '<p class="info">C\'est l\'annonce de la case 20 de l\'Avent (les nouvelles règles de janvier).</p>' : '<button type="button" class="btn ghost ann-ap" data-ann-ap="' + k + '">👁️ Voir l\'annonce (aperçu, rien n\'est noté)</button>';
+    const voir = '<button type="button" class="btn ghost ann-ap" data-ann-ap="' + k + '">👁️ Voir l\'annonce (aperçu, rien n\'est noté)</button>';
     return '<details class="ann-m' + (parue ? "" : " avenir") + '"><summary><span aria-hidden="true">' + g.drap + "</span><b>" + esc(annMaj(annMois(k))) + (k === 202701 ? " <small>· case 20 de l'Avent</small>" : "") + "</b>" + etat + "</summary>" + qui + voir + "</details>";
   }).join("");
   return '<p class="info">Le 20 de chaque mois, l\'annonce du mois suivant. Touche un mois pour voir qui l\'a vue et quand.' + (ANN_JOUEURS ? "" : " <b>🔒 Pour l'instant, toi seul la vois</b> (en attente de ton OK sur les captures).") + "</p>" +

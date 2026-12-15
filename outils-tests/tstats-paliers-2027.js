@@ -84,9 +84,9 @@ const PAL = /Bien joué|Très bien|Légende|jx-pal/;   // 15/12/2026 : 🥇🥈�
     ok(!/€/.test(all), "aucun montant (pas un seul €)" + tag);
     ok(!(await debord(p)).length, "rien ne déborde" + tag, await debord(p));
     // 4. 🎄 Noël 2026 : les paliers restent
-    await clic(p, '[data-jx-archv="1"]'); await p.waitForTimeout(600); await clic(p, "[data-jx27-noelv]"); await p.waitForTimeout(1200); await redessiner(p);
-    const n = await p.evaluate(() => ({ t: (document.querySelector(".jx27-noel") || {}).innerText || "", h: (document.querySelector(".jx27-noel") || {}).innerHTML || "" }));
-    ok(/Noël 2026/.test(n.t) && /classement en points|Le classement/.test(n.t) && !/Saison 2027/.test(n.t), "4. 🎄 Noël 2026 (📜 Mois passés) : son classement reste consultable" + tag, n.t.slice(0, 300));
+    await clic(p, '[data-jx27-n26="1"]'); await p.waitForTimeout(1200); await redessiner(p);   // 15/12/2026 : 📜 Mois passés retiré, Noël 2026 a sa puce dans 🏆 Classement
+    const n = await p.evaluate(() => ({ t: ((document.querySelector("#v-trophees .jx-stats") || {}).innerText || "").replace(/^[\s\S]*?🎄 Noël 2026\n/, "") }));
+    ok(/Noël 2026/.test(n.t) && /classement en points|Le classement/.test(n.t) && !/Saison 2027 des jeux/.test(n.t), "4. 🎄 Noël 2026 (puce du 🏆 Classement) : son classement reste consultable" + tag, n.t.slice(0, 300));
     ok(!err.length, "0 erreur JS" + tag, err); await ctx.close(); }
   // 3. 📆 la courbe jour par jour : 3 jours de parties
   { const { ctx, p, err } = await page(b, { session: CLEMENT, quand: "2027-01-04T10:00:00", jeux: JEUX, avent: AVENT, ls: LS });

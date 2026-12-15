@@ -317,6 +317,10 @@ async function mesurer(ctx, port, S, E, J) {
         localStorage.setItem(k, JSON.stringify(Object.assign({}, o, { v: "0.1" }))); const autreV = !!ecLire("awards:etat");
         localStorage.setItem(k, JSON.stringify(Object.assign({}, o, { c: "123" }))); const autreC = !!ecLire("awards:etat"); return { bon, autreV, autreC }; });
       ok(v.bon && !v.autreV && !v.autreC, "une copie d'une autre version de l'appli, ou d'une autre clé, est ignorée", v);
+      const vh = await V.p.evaluate(() => { const k = "versus.ec.avent:historique", o = JSON.parse(localStorage.getItem(k)); if (!o) return null; const bon = !!ecLire("avent:historique");
+        localStorage.setItem(k, JSON.stringify(Object.assign({}, o, { v: "0.1" }))); const autreV = !!ecLire("avent:historique");
+        localStorage.setItem(k, JSON.stringify(Object.assign({}, o, { c: "123" }))); const autreC = !!ecLire("avent:historique"); return { bon, autreV, autreC }; });
+      ok(vh && vh.bon && vh.autreV && !vh.autreC, "⏱️ les courbes (historique) gardent leur copie après une mise à jour de l'appli, mais jamais celle d'une autre clé", vh);
       const e = await V.p.evaluate(async () => { const s = Storage.prototype.setItem; Storage.prototype.setItem = function () { throw new DOMException("plein", "QuotaExceededError"); }; let r, x = ""; try { r = await posterAdmin({ action: "awards", op: "etat" }); await photoCharger(true); } catch (er) { x = String(er); } Storage.prototype.setItem = s; return { ok: !!(r && r.ok), x }; });
       ok(e.ok && !e.x, "téléphone plein : la lecture répond quand même, sans erreur", e);
       const g = await V.p.evaluate(() => { const ar = Array.from({ length: 40 }, (_, i) => ({ mois: 202700 - i, jeux: [] }));

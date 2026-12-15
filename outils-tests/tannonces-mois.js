@@ -50,7 +50,9 @@ async function ouvrir(b, o) {
 }
 /** change de jour et rouvre l'appli (même téléphone : sa mémoire reste) */
 async function aller(X, quand) { const q = new Date(quand), m = q.getFullYear() * 100 + q.getMonth() + 1; X.o.jusqua = m % 100 === 1 ? m - 89 : m - 1;   // 11/12/2026 : données jusqu'au mois d'avant (réaliste)
-  await X.ctx.clock.setFixedTime(new Date(quand)); await X.p.reload(); await X.p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await X.p.waitForTimeout(4000); }
+  await X.ctx.clock.setFixedTime(new Date(quand)); await X.p.reload(); await X.p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await X.p.waitForTimeout(4000);
+  // ⚔️ (v23.72) l'annonce des titres passe avant dans la file (rang 32 < 45) : on la ferme, comme un joueur, et l'annonce du 20 suit
+  for (let i = 0; i < 3 && await X.p.evaluate(() => { const o = document.querySelector(".titres-an"); if (!o) return false; const b = o.querySelector("button"); if (b) b.click(); else o.remove(); return true; }); i++) await X.p.waitForTimeout(1500); }
 const teaser = p => p.evaluate(() => { const o = document.querySelector(".ann-tzo"); return o && o.getClientRects().length ? o.textContent.replace(/\s+/g, " ").trim() : ""; });
 async function capt(p, nom) { if (!CAP) return; await p.screenshot({ path: path.join(CAP, nom + ".png") }); }
 /** rien ne déborde dans la fenêtre ouverte (paquet ou petite fenêtre) */
@@ -165,7 +167,7 @@ async function lirePaquet(p, tag, captures) {
         await p.evaluate(() => { const b = document.querySelector('[data-ann-voir="202701"]'); if (b) b.scrollIntoView({ block: "center" }); });
         await p.click('[data-ann-voir="202701"]'); await p.waitForTimeout(500);
         const rj = await p.evaluate(() => { const o = document.querySelector(".nvs-c"); return o ? o.textContent.replace(/\s+/g, " ").slice(0, 200) : ""; });
-        ok(/Nouvelle/.test(rj), "[" + th + "] « Voir » janvier rouvre les nouvelles règles du 20/12", rj);
+        ok(/La Bourse de janvier/.test(rj), "[" + th + "] « Voir » janvier rouvre l'annonce compacte de janvier (comme les autres mois, Théo 15/12/2026)", rj);
         await p.keyboard.press("Escape"); await p.waitForTimeout(300);
         // une annonce future forcée à la main : refusée
         await p.evaluate(() => { const b = document.createElement("button"); b.dataset.annVoir = "202712"; document.body.appendChild(b); b.click(); b.remove(); }); await p.waitForTimeout(300);
@@ -181,6 +183,7 @@ async function lirePaquet(p, tag, captures) {
   if (SEUL.includes("B")) {
     const X = await ouvrir(b, { quand: "2027-01-27T19:00:00+01:00" }); tous.push(X);
     if (process.env.DEBUG) console.log(await X.p.evaluate(() => JSON.stringify({ a: annAVoir(), j: annAuj(), v: annVisible(), f: FILE1.q.map(x => x.id), cur: FILE1.cur && FILE1.cur.id, vus: [...FILE1.vus], jour: FILE1.jour, fen: f1Fenetres().map(x => x.className) })));
+    for (let i = 0; i < 3 && await X.p.evaluate(() => { const o = document.querySelector(".titres-an"); if (!o) return false; const b = o.querySelector("button"); if (b) b.click(); else o.remove(); return true; }); i++) await X.p.waitForTimeout(1500);   // ⚔️ v23.72 : les titres passent avant
     await X.p.waitForSelector(".ann-tzo", { timeout: 8000 }).catch(() => null);
     ok(/Février se prépare/.test(await teaser(X.p)), "27/1, première ouverture depuis le 20 : l'annonce l'attend");
     const Y = await ouvrir(b, { quand: "2027-02-01T10:00:00+01:00" }); tous.push(Y);

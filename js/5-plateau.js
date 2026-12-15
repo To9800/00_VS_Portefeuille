@@ -221,6 +221,10 @@ function ouvrirNouveautes(l) {
   if (lotPremier) stock.set("versus.piegeMois." + (y * 100 + 1), "1");   // v20.62 : le 1/1, les 12 circuits valent l'affichette de janvier (pas de doublon)
   // 📣 (10/12/2026) l'annonce du 20/12 (règles de janvier) : notée « vue » au serveur pour la liste de l'admin (js/35-annonces.js)
   try { if (typeof annSignalerVue === "function" && !saisonJouee() && l.some(e => annonceEtape(e) === (y - 1) * 10000 + 1220)) annSignalerVue(y * 100 + 1); } catch (e) { }
+  // 📣 15/12/2026 (Théo : « diapo par diapo c'est très long et tu retiens rien ; compact comme ça c'est parfait ») : les règles annoncées le 20/12
+  // s'ouvrent comme l'annonce des autres mois, les 2 cartes « 🏁 La Bourse de janvier » + « 🎮 Les jeux de janvier » (js/35-annonces.js) ; le détail reste dans 📖 Règles
+  try { if (typeof annCartes === "function" && l.every(e => annonceEtape(e) === (y - 1) * 10000 + 1220)) { if (lotPremier) stock.set("versus.piegeMois." + (y * 100 + 1), "1");
+    stock.set("versus.annonce." + (y * 100 + 1), "1"); return ouvrirPaquetNv(annCartes(y * 100 + 1), { titre: "📣 Annonce de janvier", classe: "ann-ov" }); } } catch (e) { }
   return ouvrirPaquetNv(c, { titre: l.length > 1 ? "Nouvelles règles" : "Nouvelle règle" });
 }
 /** 🃏 le paquet de cartes à glisser (moteur commun, 10/12/2026) : les nouvelles règles, et l'annonce du 20 (js/35-annonces.js).

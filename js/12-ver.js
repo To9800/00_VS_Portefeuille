@@ -978,11 +978,11 @@ function vsVerMoteur_() {
     try { const r = typeof posterAdmin === "function" ? await (typeof depuisDemarrage === "function" ? depuisDemarrage : (n, f) => f())("ver", () => posterAdmin({ action: "ver", op: "etat" }, 15000)) : null; if (r && r.ok && Array.isArray(r.coups)) { SRV = r; poserEntreeVer(); } } catch (e) { /* plus tard */ }
   }
   /** 08/12/2026 (Théo) puis règle B (15/12/2026) · participation minimum et part plafonnée (= vsMjParticipation_ du serveur, participationMJ de js/9-minijeux.js) :
-   *  la vie du Baron vaut 98 par pilote qui compte (490 à 5, jamais moins de 4 : 392) ; le coup de chacun ne compte que jusqu'à 98 × min(125 % ; jour / 8)
+   *  la vie du Baron vaut 98 par pilote qui compte (490 à 5, 392 à 4, jamais moins de 3 qui comptent : 294) ; le coup de chacun ne compte que jusqu'à 98 × min(125 % ; jour / 8)
    *  (le Baron ne peut pas tomber avant le 8) ; 🎚️ Qui compte (15/12/2026) : éteints de l'admin et un seul pilote sous 10 % retirés, jamais moins de 3 ; il tombe quand les coups comptés font sa vie ET que chacun a enlevé au moins 10 % */
   const BARON_PAR = 98;
   const partB = (coups, mois, jour) => { const a = {}; coups.forEach(c => { a[c.n] = c.d; }); if (typeof participationMJ !== "function") { const t = coups.reduce((x, c) => x + c.d, 0); return { P: { total: t, objectif: BARON_PV, reussi: t >= BARON_PV }, regle: "", manque: "", part: "", sans: "" }; }
-    const P = participationMJ(a, coups.map(c => c.n), BARON_PAR, mois, jour), T = participationTextesMJ(P, mois, "le Baron ne peut pas tomber"); return { P, regle: T.regle, manque: T.manque, part: T.part, sans: T.sans || "" }; };
+    const P = participationMJ(a, coups.map(c => c.n), BARON_PAR, mois, jour, undefined, { zeroPasJoue: true }), T = participationTextesMJ(P, mois, "le Baron ne peut pas tomber"); return { P, regle: T.regle, manque: T.manque, part: T.part, sans: T.sans || "" }; };
   function etatBaron() {
     const moi = meilleurConnu();
     if (apercu()) {   // aperçu admin : les coups des autres sont inventés (c'est écrit), le mien est celui de l'aperçu
@@ -1008,7 +1008,7 @@ function vsVerMoteur_() {
     const part = clamp(e.pv / (e.pvMax || BARON_PV), 0, 1);
     return '<div class="vb">' + '<span class="vb-img">' + SVG_BARON + "</span><span class=\"vb-c\"><b>" + (e.battu ? "👹 Le Baron est vaincu !" : "👹 Le Baron Harkonnen") + "</b>" +
       '<span class="vb-bar" role="progressbar" aria-label="Vie du Baron" aria-valuemin="0" aria-valuemax="' + (e.pvMax || BARON_PV) + '" aria-valuenow="' + e.pv + '"><i style="width:' + (part * 100).toFixed(1) + '%"></i></span>' +
-      "<small>" + (e.battu ? trophee() + " pour tout le groupe 🏆" : e.pv + " / " + (e.pvMax || BARON_PV) + " points de vie (" + BARON_PAR + " par pilote qui joue) · ensemble, faites-le tomber d'ici le " + (e.mois ? finMois(e.mois) : "31 janvier")) + "</small>" +
+      "<small>" + (e.battu ? trophee() + " pour tous ceux qui ont joué au moins une partie 🏆" : e.pv + " / " + (e.pvMax || BARON_PV) + " points de vie (" + BARON_PAR + " par pilote qui compte) · ensemble, faites-le tomber d'ici le " + (e.mois ? finMois(e.mois) : "31 janvier")) + "</small>" +
       (e.sans ? "<small>" + esc2(e.sans) + "</small>" : "") + (!e.battu && e.part ? "<small>⏳ " + esc2(e.part) + "</small>" : "") + (!e.battu && e.regle ? "<small>👥 " + esc2(e.regle) + "</small>" : "") + (!e.battu && e.manque ? '<small class="vb-manque"><b>' + esc2(e.manque) + "</b></small>" : "") +   // 08/12/2026 : participation minimum (textes = serveur)
       '<small class="vb-proto">' + (e.direct ? "En direct · le meilleur chrono du mois de chacun" : e.charge ? "Chargement des coups du groupe…" : "Aperçu : coups des autres inventés") + (voir ? " · <b>› Voir les coups</b>" : "") + "</small>" + (coupMoi || "") + "</span></div>";
   }

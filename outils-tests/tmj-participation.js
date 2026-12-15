@@ -19,7 +19,7 @@ const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " :
 /* ---------- 1. la règle, et l'appli = le serveur ---------- */
 const src = fs.readFileSync(path.join(__dirname, "..", "js", "9-minijeux.js"), "utf8");
 const bout = nom => { const m = src.match(new RegExp("^(function " + nom + "\\(|const " + nom + " =).*$", "m")); if (!m) throw new Error(nom + " introuvable"); return m[0]; };
-const A = vm.createContext({}); vm.runInContext(["MJ_PART_PCT", "MJ_PARIS", "aujParisMJ", "plafondMJ", "jourPlafondMJ", "quiCompteMJ", "eteintsMoisMJ", "joueMJ", "participationMJ", "nbPartMJ", "participationTextesMJ"].map(bout).join("\n") + "\n;this.P = participationMJ; this.T = participationTextesMJ;", A);
+const A = vm.createContext({}); vm.runInContext(["MJ_PART_PCT", "MJ_PARIS", "aujParisMJ", "plafondMJ", "jourPlafondMJ", "quiCompteMJ", "MJ_QC_VU", "qcSourceMJ", "eteintsMoisMJ", "joueMJ", "participationMJ", "nbPartMJ", "participationTextesMJ"].map(bout).join("\n") + "\n;this.P = participationMJ; this.T = participationTextesMJ;", A);
 const { P, T } = A;
 /* arbitre (15/12) : le jour du plafond se compte en heure de Paris, comme le serveur : un téléphone à New York le 15/01 à 18 h 30 (= le 16 à 0 h 30 à Paris) est le 16 */
 { const TZ0 = process.env.TZ; process.env.TZ = "America/New_York"; const T0 = Date.UTC(2027, 0, 15, 23, 30), D0 = Date;

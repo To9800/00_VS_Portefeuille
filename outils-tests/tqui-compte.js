@@ -20,8 +20,8 @@ const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " :
 /* ---------- 1. le calcul ---------- */
 const src = fs.readFileSync(path.join(RACINE, "js", "9-minijeux.js"), "utf8");
 const bout = nom => { const m = src.match(new RegExp("^(function " + nom + "\\(|const " + nom + " =).*$", "m")); if (!m) throw new Error(nom + " introuvable"); return m[0]; };
-const A = vm.createContext({ MJ: null }); vm.runInContext(["MJ_PART_PCT", "MJ_PARIS", "aujParisMJ", "plafondMJ", "jourPlafondMJ", "quiCompteMJ", "eteintsMoisMJ", "joueMJ", "participationMJ", "nbPartMJ", "participationTextesMJ"].map(bout).join("\n") +
-  "\n;this.P = participationMJ; this.T = participationTextesMJ; this.E = eteintsMoisMJ; this.poser = q => { MJ = { quiCompte: q }; };", A);
+const A = vm.createContext({ MJ: null }); vm.runInContext(["MJ_PART_PCT", "MJ_PARIS", "aujParisMJ", "plafondMJ", "jourPlafondMJ", "quiCompteMJ", "MJ_QC_VU", "qcSourceMJ", "eteintsMoisMJ", "joueMJ", "participationMJ", "nbPartMJ", "participationTextesMJ"].map(bout).join("\n") +
+  "\n;this.P = participationMJ; this.T = participationTextesMJ; this.E = eteintsMoisMJ; this.poser = (q, h) => { MJ = q ? { quiCompte: q, quiCompteHist: h || [] } : null; };", A);
 const { P, T } = A;
 const bons = { "Théo": 98, "Kévin": 98, "Clément": 98, "Devlin": 98, "Nicolas": 98 };
 { const p0 = P(bons, NOMS, 98, 202702, 31, []), p1 = P(bons, NOMS, 98, 202702, 31, ["Kévin"]), t1 = T(p1, 202702);
@@ -32,13 +32,17 @@ const bons = { "Théo": 98, "Kévin": 98, "Clément": 98, "Devlin": 98, "Nicolas
 { const p = P({ "Théo": 200, "Kévin": 0, "Clément": 200, "Devlin": 0, "Nicolas": 3 }, NOMS, 98, 202702, 31, ["Kévin", "Devlin"]), q = P(bons, NOMS, 98, 202702, 31, ["Kévin", "Devlin", "Théo"]);
   ok(p.qui.length === 3 && p.dispense === "" && p.manque.map(x => x.nom).join() === "Nicolas" && q.qui.length === 3 && q.qui.indexOf("Théo") >= 0 && q.eteints.join() === "Kévin,Devlin",
     "jamais moins de 3 : 2 éteints → plus de retrait automatique (Nicolas sous 10 % reste compté) ; un 3e éteint est ignoré", [p.qui, q.qui]); }
-{ const p = P({ "Théo": 120, "Kévin": 60, "Clément": 120, "Devlin": 120, "Nicolas": 0 }, NOMS, 98, 202702, 31, ["Kévin"]), s = P({ "Théo": 120, "Clément": 120, "Devlin": 120 }, NOMS, 98, 202702, 31, ["Kévin"]);
+{ const p = P({ "Théo": 120, "Kévin": 60, "Clément": 120, "Devlin": 120 }, NOMS, 98, 202702, 31, ["Kévin"]), s = P({ "Théo": 120, "Clément": 120, "Devlin": 120 }, NOMS, 98, 202702, 31, ["Kévin"]);
   ok(p.reussi && p.sans.join() === "Kévin,Nicolas" && p.sansTrophee.join() === "Nicolas" && s.sansTrophee.join() === "Kévin,Nicolas",
-    "trophée commun : Kévin éteint mais qui a joué le garde ; Nicolas (0, pas joué) non ; Kévin éteint sans avoir joué non plus", [p.sansTrophee, s.sansTrophee]); }
+    "trophée commun : Kévin éteint mais qui a joué le garde ; Nicolas (pas joué) non ; Kévin éteint sans avoir joué non plus", [p.sansTrophee, s.sansTrophee]); }
+{ const g = P({ "Théo": 120, "Kévin": 120, "Clément": 120, "Devlin": 120, "Nicolas": 0 }, NOMS, 98, 202702, 31, []), b = P({ "Théo": 120, "Kévin": 120, "Clément": 120, "Devlin": 120, "Nicolas": 0 }, NOMS, 98, 202701, 31, [], { zeroPasJoue: true });
+  ok(!g.sansTrophee.length && b.sansTrophee.join() === "Nicolas", "arbitre : les 5 ont joué, Nicolas a fait 0 → il a joué, il garde le trophée ; seul le Baron (tous listés, 0 = pas couru) dit « pas couru »", [g.sansTrophee, b.sansTrophee]); }
 { let tot = 0, avant = 0; for (let j = 0; j <= 7; j++) for (const et of [[], ["Kévin"], ["Kévin", "Devlin"]]) for (const v of [98, 150, 500, 99999]) { const o = {}; NOMS.forEach(n => { o[n] = v; }); tot++; if (P(o, NOMS, 98, 202702, j, et).reussi) avant++; }
   ok(!avant && P({ "Théo": 999, "Kévin": 999, "Clément": 999, "Devlin": 999, "Nicolas": 999 }, NOMS, 98, 202702, 8, ["Kévin", "Devlin"]).reussi, "rien avant le 8 : même avec des éteints et des scores énormes, jamais réussi du 1er au 7 (" + tot + " cas) ; le 8, oui", avant); }
 { A.poser({ "Kévin": 20270203, "Devlin": 20270115, "Inconnu": "x" }); const e1 = A.E(202701), e2 = A.E(202702), e0 = A.E(202612); A.poser(null);
-  ok(e1.join() === "Devlin" && e2.join() === "Devlin,Kévin" && !e0.length, "un pilote compte jusqu'au mois où on l'éteint : Devlin (éteint le 15/01) dès janvier, Kévin (3/02) dès février ; rien en 2026", [e1, e2]); }
+  ok(e1.join() === "Devlin" && e2.join() === "Devlin,Kévin" && !e0.length, "un pilote compte jusqu'au mois où on l'éteint : Devlin (éteint le 15/01) dès janvier, Kévin (3/02) dès février ; rien en 2026", [e1, e2]);
+  A.poser({}, [["Kévin", 20271115, 20280105]]); const h = [A.E(202710), A.E(202711), A.E(202712), A.E(202801)].map(x => x.join()); A.poser(null);
+  ok(h.join("|") === "|Kévin|Kévin|", "rallumé le 05/01/2028 après une extinction le 15/11/2027 : novembre et décembre restent comptés sans lui, janvier avec", h); }
 { const lus = fs.readdirSync(path.join(RACINE, "js")).filter(f => /\.js$/.test(f)).concat(["moi.js", "moteur.js", "piste.js"]).filter(f => { const t = fs.readFileSync(f.indexOf("/") < 0 && fs.existsSync(path.join(RACINE, "js", f)) ? path.join(RACINE, "js", f) : path.join(RACINE, f), "utf8"); return /quiCompte|eteintsMoisMJ|quiCompteMJ|qc-zone|qcRegler/.test(t); });
   ok(lus.sort().join() === "9-minijeux.js,admin.js", "garde-fou : seuls js/9-minijeux.js et js/admin.js parlent de « qui compte » (le Baron, js/12-ver.js, passe par participationMJ) (Bourse, classement des jeux, votes, photo, fouille, coffre, Coupe : intouchés)", lus); }
 
@@ -50,18 +54,18 @@ if (SRV) {
   vm.runInContext(fs.readFileSync(path.join(SRV, "versus", "MiniJeux.js"), "utf8"), S);
   vm.runInContext(fs.readFileSync(path.join(SRV, "versus", "QuiCompte.js"), "utf8"), S);
   vm.runInContext("function vsPersonnes_() { return " + JSON.stringify(NOMS) + "; } function vsErreur_(c, m) { const e = new Error(m); e.code = c; return e; } function vsMjGeneration_() { return 1; } var VS_MJ_AUJ_J = 20261215;" +
-    "\n;this.f = vsMjParticipation_; this.g = vsMjParticipationTextes_; this.h = vsMjParticipationCommun_; this.act = vsQcAction_; this.oublier = vsQcOublier_; this.poser = o => { props.VS_QUI_COMPTE = JSON.stringify(o || {}); vsQcOublier_(); };", S);
+    "\n;this.f = vsMjParticipation_; this.g = vsMjParticipationTextes_; this.h = vsMjParticipationCommun_; this.act = vsQcAction_; this.oublier = vsQcOublier_; this.poser = (o, h) => { props.VS_QUI_COMPTE = JSON.stringify(o || {}); props.VS_QUI_COMPTE_HIST = JSON.stringify(h || []); vsQcOublier_(); };", S);
   let diff = [], n = 0, r = 11; const alea = () => (r = (r * 16807) % 2147483647) / 2147483647;
   for (let e = 0; e < 4000; e++) {
-    const carte = {}; NOMS.forEach(x => { if (alea() < 0.3) carte[x] = [20261210, 20270103, 20270115, 20270203, 20270520][Math.floor(alea() * 5)]; });
+    const carte = {}, hist = []; NOMS.forEach(x => { if (alea() < 0.3) carte[x] = [20261210, 20270103, 20270115, 20270203, 20270520][Math.floor(alea() * 5)]; if (alea() < 0.25) { const d = [20261205, 20270110, 20270125, 20270301][Math.floor(alea() * 4)]; hist.push([x, d, d + [5, 100, 300, 9000][Math.floor(alea() * 4)]]); } });
     const mois = [202612, 202701, 202702, 202705][e % 4], jour = [0, 1, 7, 8, 9, 10, 20, 31][Math.floor(alea() * 8)], par = [6, 45, 98, 970][Math.floor(alea() * 4)], o = {};
     NOMS.forEach(x => { const u = alea(); if (u < 0.15) return; o[x] = u < 0.35 ? 0 : Math.floor(alea() * par * (u < 0.6 ? 0.3 : 2)); });
-    A.poser(carte); S.poser(carte); n++;
-    const a = JSON.stringify([P(o, NOMS, par, mois, jour), T(P(o, NOMS, par, mois, jour), mois)]), b = JSON.stringify([S.f(o, NOMS, par, mois, jour), S.g(S.f(o, NOMS, par, mois, jour), mois)]);
+    A.poser(carte, hist); S.poser(carte, hist); n++;
+    const z = e % 3 === 0 ? { zeroPasJoue: true } : undefined, a = JSON.stringify([P(o, NOMS, par, mois, jour, undefined, z), T(P(o, NOMS, par, mois, jour, undefined, z), mois)]), b = JSON.stringify([S.f(o, NOMS, par, mois, jour, undefined, z), S.g(S.f(o, NOMS, par, mois, jour, undefined, z), mois)]);
     if (a !== b) diff.push([carte, o, par, mois, jour, a, b]);
   }
   A.poser(null); S.poser({});
-  ok(!diff.length, "appli = serveur : avec la liste « qui compte » reçue du serveur, participationMJ donne EXACTEMENT vsMjParticipation_ (" + n + " cas tirés au hasard : éteints, mois, jours, scores)", diff.slice(0, 1));
+  ok(!diff.length, "appli = serveur : avec la liste « qui compte » reçue du serveur, participationMJ donne EXACTEMENT vsMjParticipation_ (" + n + " cas tirés au hasard : éteints, extinctions passées, mois, jours, scores, Baron)", diff.slice(0, 1));
 } else console.log("   (APP_SCRIPTS non fourni : comparaison avec le serveur sautée ; faux serveur simplifié pour l'écran admin)");
 
 /* ---------- le faux serveur de l'action « quiCompte » (le vrai QuiCompte.js si APP_SCRIPTS) ---------- */
@@ -93,6 +97,7 @@ async function ouvrir(b, o) {
   await p.clock.setFixedTime(new Date(o.quand));
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}"), rep = x => r.fulfill({ contentType: "application/json", body: JSON.stringify(x) });
     if (c.action === "quiCompte") { posts.push(Object.assign({ qui: o.session.nom || "admin" }, c)); return rep(o.session.role === "admin" ? repQC(c) : { ok: false, message: "Réservé à l'admin." }); }
+    if (c.action === "mj" && o.mjDelai) return void setTimeout(() => rep(c.op === "etat" ? mjEtat(o.mois, o.etat, o.qc) : { ok: true }).catch(() => {}), o.mjDelai);   // la réponse « mj » en retard
     if (c.action === "mj") return rep(c.op === "etat" ? mjEtat(o.mois, o.etat, o.qc) : { ok: true });
     if (c.action === "ver") return rep({ ok: true, ouvert: true, mois: 202701, pvMax: 480, pv: 0, battu: false, mesEssais: 3, coups: NOMS.map(n => ({ nom: n, t: (o.coups || {})[n] || null, d: deg((o.coups || {})[n] || 0), essais: (o.coups || {})[n] ? 2 : 0 })) });
     if (c.action === "tresors") return rep({ ok: true, tresors: [], trouves: [], total: 0 });
@@ -103,7 +108,7 @@ async function ouvrir(b, o) {
     ["versus.tuto1", "versus.bullePortrait", "versus.chauffe1", "versus.chauffeFete", "versus.q3dAffichette", "versus.ecurieTeaser", "versus.saison1", "versus.portraitOu", "versus.chauffeFete2026"].forEach(k => localStorage.setItem(k, "1"));
     for (let m = 202701; m <= 202712; m++) { localStorage.setItem("versus.piegeMois." + m, "1"); localStorage.setItem("versus.mjFin." + m, "1"); localStorage.setItem("versus.mjRev." + m, "1"); }
     localStorage.setItem("versus.gpVu.2027", "202712"); localStorage.setItem("versus.baVu.2026", "1"); localStorage.setItem("versus.baVu.2027", "202712"); localStorage.setItem("versus.exclVus", "[]"); localStorage.setItem("versus.cle", "x");
-    if (a) sessionStorage.setItem("versus.adminOn", "1"); window.VER_SON_OFF = true; }, o.session.role === "admin");
+    if (a.admin) sessionStorage.setItem("versus.adminOn", "1"); if (a.qcVu) localStorage.setItem("versus.qcVu", JSON.stringify(a.qcVu)); if (a.memoire) localStorage.setItem("versus.mjEtat", JSON.stringify({ nom: "Théo", rep: a.memoire })); window.VER_SON_OFF = true; }, { admin: o.session.role === "admin", qcVu: o.qcVu || null, memoire: o.memoire || null });
   await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(2000); await nettoyer(p);
   return { ctx, p, err };
 }
@@ -159,14 +164,14 @@ const clic = async (p, nom) => { await p.click('#qc-zone .qc-sw[data-qc-nom="' +
         "carte (20/02) : objectif à 4 pilotes (400, pas 500), « 🎚️ Objectif compté sans Kévin (4 pilotes comptés). », la barre de Kévin dit « hors calcul »" + tag, [t, pk]);
       if (c) { await c.evaluate(x => x.scrollIntoView({ block: "center" })); await p.waitForTimeout(300); await p.screenshot({ path: OUT + "/carte-compte-sans" + sfx + ".png" }); }
       const deb = await p.evaluate(deborde(".mj-carte *")); ok(!err.length && !deb.length, "carte : 0 erreur JS, rien ne déborde à 390 px" + tag, [err, deb]); await ctx.close(); }
-    { const qc = { "Kévin": 20270203 }, k = commun({ "Théo": 130, "Kévin": 60, "Clément": 120, "Devlin": 110, "Nicolas": 0 }, qc, 20);
+    { const qc = { "Kévin": 20270203 }, k = commun({ "Théo": 130, "Kévin": 60, "Clément": 120, "Devlin": 110 }, qc, 20);
       const { ctx, p, err } = await ouvrir(b, { quand: "2027-02-20T10:00:00", mois: 202702, jusqua: 202701, qc, session: { role: "perso", nom: "Théo" }, sombre,
         etat: { fait: false, jour: 20, ligne: ["EXEMPLE ligne une."], compteurs: [], options: [{ id: "a", ico: "🅰️", lib: "Option A", sous: "effet EXEMPLE" }], commun: k, tableau: [], scene: {} } });
       await p.evaluate(async () => { stock.set("versus.podMode", "jeux"); ETAT.podium = "gp"; GP_ETAPE = null; garder(); allerA("trophees"); rendreTrophees(); await new Promise(r => setTimeout(r, 1500)); }); await nettoyer(p);
       const t = await p.evaluate(() => (document.querySelector(".mj-carte .mj-commun") || {}).innerText || "");
       const tr = await p.evaluate(() => ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"].map(n => { const e = etatMiniJeu("djeddah", n); return e ? n + ":" + e.gagne : n + ":?"; }).join() + " | " + (etatMiniJeu("djeddah", "Théo") || {}).pourTous);
       ok(k.reussi && k.objectif === 300 && /✅ réussi !/.test(t) && /🏆 Trophée pour tous ceux qui ont joué au moins une partie\./.test(t) && t.includes("🎚️ Objectif compté sans Kévin et Nicolas (3 pilotes comptés).") && /Kévin:true/.test(tr) && /Nicolas:false/.test(tr) && /Théo:true/.test(tr),
-        "réussi (Kévin éteint, Nicolas à 0 retiré, 3 comptés) : « ✅ réussi ! » et « 🏆 Trophée pour tous ceux qui ont joué au moins une partie. » ; Kévin (a joué) a le trophée du monde, Nicolas (pas joué) non" + tag, [t, tr]);
+        "réussi (Kévin éteint, Nicolas pas joué donc retiré, 3 comptés) : « ✅ réussi ! » et « 🏆 Trophée pour tous ceux qui ont joué au moins une partie. » ; Kévin (a joué) a le trophée du monde, Nicolas (pas joué) non" + tag, [t, tr]);
       const c = await p.$(".mj-carte .mj-commun"); if (c) { await c.evaluate(x => x.scrollIntoView({ block: "center" })); await p.waitForTimeout(300); await p.screenshot({ path: OUT + "/carte-reussie-compte-sans" + sfx + ".png" }); }
       ok(!err.length, "carte réussie : 0 erreur JS" + tag, err); await ctx.close(); }
     /* 4 bis · le Baron (janvier 2027), Kévin éteint le 3/01 ; tous à 70 s (150 dégâts) : le 7 il tient, le 25 il tombe (392, pas 490) */
@@ -180,6 +185,18 @@ const clic = async (p, nom) => { await p.click('#qc-zone .qc-sw[data-qc-nom="' +
       else { ok(!/vaincu/.test(e) && /\b52 \/ 392\b/.test(e) && /Objectif compté sans Kévin \(4 pilotes comptés\)/.test(e) && /le Baron ne peut pas tomber avant le 8/.test(e), "Baron le 7 : 4 × 85 = 340 comptés, il reste 52 / 392 : il ne peut pas tomber avant le 8" + tag, e);
         const ent = await p.$(".ver-bloc"); if (ent) { await ent.scrollIntoViewIfNeeded(); await ent.screenshot({ path: OUT + "/baron-compte-sans-le-7" + sfx + ".png" }); } }
       ok(!err.length, "Baron : 0 erreur JS" + tag, err); await ctx.close(); }
+  }
+  /* bonus (arbitre, 15/12) : avant la réponse « mj » (l'état du jour gardé sur le téléphone, d'avant « qui compte »), le Baron prend le dernier « qui compte »
+     gardé sur le téléphone (versus.qcVu) : 392, pas 490 un instant */
+  for (const vu of [true, false]) {
+    const etat = { fait: true, jour: 7, ligne: ["EXEMPLE"], compteurs: [], commun: { ico: "👹", lib: "EXEMPLE", val: 0, objectif: 392, reussi: false }, tableau: [], scene: {} }, memoire = Object.assign(mjEtat(202701, etat), { aujourdhui: 20270107 }); delete memoire.quiCompte;
+    const { ctx, p, err } = await ouvrir(b, { quand: "2027-01-07T10:00:00", mois: 202701, qc: { "Kévin": 20270103 }, mjDelai: 30000, memoire, qcVu: vu ? { E: { "Kévin": 20270103 }, H: [] } : null, session: { role: "perso", nom: "Théo" },
+      coups: { "Théo": 70, "Kévin": 70, "Clément": 70, "Devlin": 70, "Nicolas": 70 }, etat });
+    await p.evaluate(async () => { allerA("trophees"); ETAT.podium = "defis"; garder(); rendreTrophees(); await new Promise(r => setTimeout(r, 1500)); }); await nettoyer(p);
+    const e = await p.evaluate(() => { const v = document.querySelector("#v-trophees .ver-bloc .vb-bar"); return { max: v ? v.getAttribute("aria-valuemax") : null, mj: typeof MJ !== "undefined" && !!MJ && !!MJ.quiCompte, t: ((document.querySelector("#v-trophees .ver-bloc") || {}).innerText || "").replace(/\s+/g, " ").slice(0, 500) }; });
+    if (vu) ok(!e.mj && e.max === "392" && /compté sans Kévin/.test(e.t), "réponse « mj » pas encore arrivée : le Baron est déjà compté sans Kévin (392) grâce au dernier « qui compte » gardé", e);
+    else ok(!e.mj && e.max === "490", "(témoin) sans rien de gardé, en attendant la réponse : 490", e);
+    ok(!err.length, "0 erreur JS (réponse en retard)", err); await ctx.close();
   }
   await b.close();
   console.log("Captures : " + OUT); console.log(ko.length ? "\n" + ko.length + " NON" : "\nTout est OUI."); process.exit(ko.length ? 1 : 0);

@@ -115,7 +115,7 @@ const capture = async (p, nom) => { await p.evaluate(() => { const t = document.
   /* 1 ter bis · 15/12/2026 (Théo) : trésor trouvé → la tuile dit « Effectuée » ; plus d'en-tête « La fouille du mois » */
   { const { ctx, p, err } = await page(b, { quand: "2026-12-20", session: CLEMENT, trouve: "abudhabi" }); const e = await jouer(p);
     const t = await p.evaluate(() => typeof TRESORS !== "undefined" && TRESORS ? { l: (TRESORS.l || []).length, tr: TRESORS.trouves } : null);
-    ok(e.fouille && /La fouille de décembre/.test(e.fouille.t) && /Effectuée/.test(e.fouille.t) && !e.fouille.b.length && t && t.l === 1, "20/12/2026, trésor de décembre trouvé : la tuile reste et dit « ✅ Effectuée », sans bouton", { f: e.fouille, t });
+    ok(e.fouille && /La fouille de décembre/.test(e.fouille.t) && /Effectuée · ⏱️ voir le classement du trésor/.test(e.fouille.t) && !e.fouille.b.some(x => /Fouiller/.test(x)) && t && t.l === 1, "20/12/2026, trésor de décembre trouvé : la tuile reste et dit « ✅ Effectuée · ⏱️ voir le classement du trésor », sans « Fouiller » (Théo, 15/12, 19 h : la chauffe comme 2027)", { f: e.fouille, t });
     ok(!/La fouille du mois/i.test(e.html), "l'en-tête « 🗝️ La fouille du mois » n'est plus affiché", null);
     await p.evaluate(() => { const s = document.querySelector(".jxf-ouvert:not(.jxf-grand):not(.ph-jxf)"); if (s) s.scrollIntoView({ block: "center" }); }); await p.waitForTimeout(300); await p.screenshot({ path: path.join(DOSSIER, "fouille-effectuee.png") });
     ok(!err.length, "0 erreur JS (trésor trouvé)", err); await ctx.close(); }

@@ -7,7 +7,8 @@
    B. 20/01/2027, PAS encore trouvé : rien de la fouille sur la Bourse hors recherche ; « 🗝️ Fouiller » → 3D, « ▶ Lancer » ; départ (2 touchers) →
       chrono, énigme, objet, bouton d'aide ; trouvaille → le bloc disparaît de la Bourse, la tuile passe à « Effectuée » ;
    C. 20/01/2027, recherche EN PAUSE : la Bourse garde « ▶️ Reprendre » (la recherche est en cours) ;
-   D. 20/12/2026 (Noël, tour de chauffe), trésor trouvé : strictement comme avant (bloc, bouton « ⏱️ Classement du trésor », compteur, « sur la piste »).
+   D. 20/12/2026 (la chauffe), trésor trouvé : COMME 2027 (Théo, 15/12, 19 h : « ça me donne un aperçu ») : rien sur la Bourse (le compteur de l'en-tête reste en décembre),
+      tuile « ✅ Effectuée · ⏱️ voir le classement du trésor » qui ouvre la fenêtre, avec la plaque dorée Chercheur de Noël.
    0 erreur JS ; captures 390 px clair et sombre (deviceScaleFactor 2) dans CAPTURES.
    Lancer depuis la racine : python3 -m http.server 8771 &  puis  PORT=8771 CAPTURES=… node outils-tests/tfouille-2027.js */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
@@ -129,14 +130,18 @@ const cap = async (p, nom, sel) => { if (sel) await p.evaluate(s => { const x = 
     ok(r.enigme && r.reprendre && !r.objet, "C · 2027 en pause : la Bourse garde « ▶️ Reprendre » (la recherche est en cours)", r);
     ok(!S.err.length, "C · 0 erreur JS", S.err.slice(0, 4)); await S.ctx.close(); }
 
-  /* ---------- D · décembre 2026 (Noël) : inchangé ---------- */
+  /* ---------- D · décembre 2026 (la chauffe) : comme 2027 (Théo, 15/12/2026, 19 h) ---------- */
   for (const sombre of [false, true]) { const tag = sombre ? "sombre" : "clair";
     const S = await page(b, { quand: "2026-12-20T12:00:00", sombre, E: { ci: "abudhabi", saison: 2026, mois: 12, trouve: true, lance: true, actif: false, cumul: 300, ch: [{ nom: "Kévin", j: 20261205, s: 300 }, { nom: "Clément", j: 20261206, s: 500 }] } }), { p } = S;
     await bourse(p, true); const r = await lireBourse(p);
-    ok(r.circuit === "abudhabi" && r.trouvee && /Classement du trésor/.test(r.appelTrouve) && /trésor/.test(r.compteur), "D · décembre 2026 (" + tag + ") : Bourse inchangée (bloc « ✅ Trouvé », bouton « ⏱️ Classement du trésor », compteur)", r);
+    ok(r.circuit === "abudhabi" && !r.enigme && !r.appel && !r.objet && !r.clTxt && /trésor/.test(r.compteur), "D · décembre 2026 (" + tag + ") : comme 2027, ni bloc « ✅ Trouvé » ni « ⏱️ Classement du trésor » sur la Bourse (compteur de l'en-tête gardé en décembre)", r);
     await cap(p, "D-bourse-dec2026-" + tag, "#gp-piste");
     const f = await jouer(p);
-    ok(f && /Effectuée · ton temps et ton rang sont sur la piste/.test(f.t) && !f.cl && !f.fouiller, "D · décembre 2026 (" + tag + ") : tuile inchangée « ✅ Effectuée · ton temps et ton rang sont sur la piste »", f);
+    ok(f && /La fouille de décembre/.test(f.t) && /✅ Effectuée · ⏱️ voir le classement du trésor/.test(f.t) && !/sur la piste/.test(f.t) && f.cl === "abudhabi" && !f.fouiller, "D · décembre 2026 (" + tag + ") : tuile « ✅ Effectuée · ⏱️ voir le classement du trésor »", f);
+    await p.locator("#v-trophees .jxf-cl").first().tap(); await p.waitForTimeout(400);
+    const w = await fenetre(p);
+    ok(/Fouille de décembre/i.test(w) && /Kévin \(toi\)/.test(w) && /plaque dorée Chercheur de Noël/.test(w), "D · un toucher ouvre « 🗝️ Fouille de décembre » : classement + plaque dorée Chercheur de Noël (" + tag + ")", w.slice(0, 300));
+    await cap(p, "D-jeux-fenetre-dec2026-" + tag); await fermerFen(p);
     ok(!S.err.length, "D · 0 erreur JS (" + tag + ")", S.err.slice(0, 4)); await S.ctx.close(); }
 
   await b.close(); console.log(ko.length ? "\n✗ " + ko.length + " NON" : "\n✓ Tout est OUI"); process.exit(ko.length ? 1 : 0);

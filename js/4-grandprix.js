@@ -1161,7 +1161,7 @@ function ouvrirClassementTresor(ci) {
   document.querySelectorAll(".tc-b").forEach(x => x.remove());
   const G = GPS[ci], o = document.createElement("div"); o.className = "regles tc-b"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Classement du trésor");
   o.innerHTML = '<div class="rg-c"><div class="rg-h"><b>🗝️ Fouille ' + (/^[aeiouo]/i.test(MOIS_L[t.mois - 1] || "") ? "d'" : "de ") + esc(MOIS_L[t.mois - 1] || "") + (G ? " · " + G.drap + " " + esc(G.gp) : "") + '</b><button class="icon-btn rg-x" type="button" aria-label="Fermer">✕</button></div><div class="rg-corps">' +
-    classementTresorHTML(t) + '<button class="btn ghost tc-aide" type="button">❔ Comment ça marche</button></div></div>';
+    classementTresorHTML(t) + (typeof TRESOR_NOEL !== "undefined" && ci === TRESOR_NOEL ? '<p class="tc-noel">🎁 Le 1er du classement gagne la plaque dorée Chercheur de Noël (attribuée le 31/12 à minuit) ; chaque trouveur a la plaque Chercheur de Noël.</p>' : "") + '<button class="btn ghost tc-aide" type="button">❔ Comment ça marche</button></div></div>';
   hoteFenetre().appendChild(o);   // trésor compact, 26/11 : en plein écran, la fenêtre s'ouvre DANS le plein écran (sinon elle restait invisible derrière)
   const fermer = () => o.remove();
   o.querySelector(".rg-x").addEventListener("click", fermer); o.addEventListener("click", ev => { if (ev.target === o) fermer(); });
@@ -1443,8 +1443,8 @@ const PLIE_TRESOR = '<span class="gp-plie" aria-hidden="true"></span>';
 function plierTresor(en) { const o = en.classList.toggle("ouverte"); en.setAttribute("aria-expanded", String(o)); if (o) en.scrollTop = 0; }
 /** 🗝️ (Théo, 15/12/2026, A_FAIRE 24 : « la fouille et son classement ne doivent pas être affichés au niveau de la Bourse pour 2027 mais dans l'onglet Jeux ») ·
  *  une fouille de la saison 2027 : hors recherche, rien d'elle sur la page Bourse (ni bloc « trouvé », ni « ⏱️ Classement du trésor », ni rappel) ;
- *  son classement s'ouvre depuis 🎮 Jeux (tuile « ✅ Effectuée », 🏆 Classement). Décembre 2026 (Noël) : strictement inchangé. Test outils-tests/tfouille-2027.js */
-function fouilleDansJeux(t) { return !!t && Number(t.saison) * 100 + Number(t.mois) >= 202701; }
+ *  son classement s'ouvre depuis 🎮 Jeux (tuile « ✅ Effectuée », 🏆 Classement). Décembre 2026 (la chauffe) aussi (Théo, 15/12, 19 h). Test outils-tests/tfouille-2027.js */
+function fouilleDansJeux(t) { return !!t && Number(t.saison) * 100 + Number(t.mois) >= 202612; }   // Théo, 15/12/2026, 19 h : « pour la fouille de la chauffe, fais-le aussi comme ça, ça me donne un aperçu » (décembre 2026 compris)
 /** la saison 2027 a commencé (date du jour, simulée comprise) : le compteur « 🗝️ n trésors · 🏆 Coupe n/12 » quitte l'en-tête de la Bourse (la Coupe : 🎮 Jeux › 🎖️ Butin) */
 function saisonJeux27() { try { return aujNum() >= 20270101; } catch (e) { return false; } }
 /** le circuit de la fouille ouverte par « 🗝️ Fouiller » (🎮 Jouer, js/18-jeux.js jxAllerFouille) : en 2027, l'encadré « ▶ Lancer » n'apparaît que là */

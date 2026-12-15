@@ -178,10 +178,10 @@ function jxHtmlFouille(F, j) {
   try { if (!simulation() && TRESORS && Array.isArray(TRESORS.l)) { const t = TRESORS.l.find(x => Number(x.saison) * 100 + Number(x.mois) === F.mois); if (t && (TRESORS.trouves || []).includes(t.circuit)) { det = "✅ Trouvé ! Ton temps et ton rang sont sur la piste"; ci = t.circuit; } } } catch (e) { }
   const fait = /^✅/.test(det); if (fait) det = "✅ Effectuée · ton temps et ton rang sont sur la piste";   // 15/12/2026 (Théo) : trésor trouvé → la tuile dit juste « effectuée », sans bouton
   /* 15/12/2026 (Théo, A_FAIRE 24) : en 2027, la fouille et son classement vivent ICI (plus sur la Bourse) : la tuile « Effectuée » entière ouvre
-     ⏱️ le classement du trésor (ouvrirClassementTresor, js/4-grandprix.js) ; décembre 2026 inchangé */
-  if (fait && F.mois >= 202701 && ci) return '<section class="jxf jxf-ouvert jxf-fait" aria-label="' + esc(nom) + '">' + '<button type="button" class="jxf-l jxf-cl" data-jxf-cl="' + esc(ci) + '" aria-label="' + esc(nom + " : effectuée. Voir le classement du trésor") + '"><span class="jxf-i" aria-hidden="true">🗝️</span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) +
+     ⏱️ le classement du trésor (ouvrirClassementTresor, js/4-grandprix.js) ; décembre 2026 (la chauffe) aussi, « un aperçu » (Théo, 15/12, 19 h) */
+  if (fait && F.mois >= 202612 && ci) return '<section class="jxf jxf-ouvert jxf-fait jxf-fouille" aria-label="' + esc(nom) + '">' + '<button type="button" class="jxf-l jxf-cl" data-jxf-cl="' + esc(ci) + '" aria-label="' + esc(nom + " : effectuée. Voir le classement du trésor") + '"><span class="jxf-i" aria-hidden="true">🗝️</span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) +
     '</small><small class="jxf-d">✅ Effectuée · <u>⏱️ voir le classement du trésor</u></small></span><span class="jxf-fl" aria-hidden="true">›</span></button></section>';
-  return '<section class="jxf jxf-ouvert" aria-label="' + esc(nom) + '">' + '<div class="jxf-l"><span class="jxf-i" aria-hidden="true">🗝️</span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) +
+  return '<section class="jxf jxf-ouvert' + (F.mois >= 202701 ? " jxf-fouille" : "") + '" aria-label="' + esc(nom) + '">' + '<div class="jxf-l"><span class="jxf-i" aria-hidden="true">🗝️</span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) +
     '</small><small class="jxf-d">' + det + '</small></span>' + (fait ? "" : '<button type="button" class="btn acc jxf-b" data-jxf-piste>🗝️ Fouiller</button>') + '</div></section>';
 }
 /** 🛠️ vue joueur simulée : le grand jeu du mois (sa vraie carte vient du serveur, qui n'est jamais appelé en simulation : une carte simple à sa place) */

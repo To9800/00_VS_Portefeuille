@@ -29,7 +29,9 @@ async function page(b, o) {
   await p.addStyleTag({ content: ".bulle-portrait { display: none !important; }" });   // la bulle « Fais ton portrait » (sans rapport) cacherait l'encadré sur les captures
   return { ctx, p, err, req };
 }
-const pageCourse = p => p.evaluate(async () => { montrerVue("trophees"); ETAT.podium = "gp"; garder(); rendreTrophees(); await new Promise(r => setTimeout(r, 700)); const pi = document.getElementById("gp-piste"); return pi ? pi.dataset.circuit : null; });
+const pageCourse = p => p.evaluate(async () => { montrerVue("trophees"); ETAT.podium = "gp"; garder(); rendreTrophees(); await new Promise(r => setTimeout(r, 700)); const pi = document.getElementById("gp-piste");
+  if (pi && typeof FOUILLE_ICI !== "undefined") { FOUILLE_ICI = pi.dataset.circuit; rendreTrophees(); await new Promise(r => setTimeout(r, 500)); }   // 🗝️ (15/12/2026, A_FAIRE 24) depuis décembre 2026, la fouille vit dans 🎮 Jeux : on arrive sur la Bourse par « 🗝️ Fouiller » (jxAllerFouille), sinon rien hors recherche
+  return pi ? pi.dataset.circuit : null; });
 const lignes = p => p.evaluate(() => [...document.querySelectorAll(".gp-piste .gp-enigme .tc-l li")].map(li => [...li.children].map(c => c.textContent.trim()).join(" ")));
 const sansPos = req => req.every(c => !("p" in c) && !JSON.stringify(c).includes(JSON.stringify(P_FAUX)));
 (async () => {

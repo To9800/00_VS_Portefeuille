@@ -285,7 +285,7 @@ function htmlJxcEcran(M) {
     z.classList.add("jxc-anim"); clearTimeout(z._jxcA); z._jxcA = setTimeout(() => z.classList.remove("jxc-anim"), 1600); }); }); }
   const tete = '<div class="jx-sh jxc-tete" data-jxb="tete"><b>' + M.titre + "</b><small>" + esc(M.sous) + "</small></div>";
   if (M.attente) return tete + (M.pers.length > 1 ? htmlJxcPeriodes(M) : "") + '<p class="jx-vide" data-jxb="att">' + esc(M.attente) + "</p>";
-  return '<div class="jxc" data-jxb="jxc-' + M.mode + '" data-jxp>' + tete + htmlJxcPeriodes(M) + htmlJxcClassement(M) + htmlJxcCourse(M) + htmlJxcQbq(M) + htmlJxcDuo(M) + htmlJxcMenent(M) + "</div>";
+  return '<div class="jxc" data-jxb="jxc-' + M.mode + '" data-jxp>' + tete + htmlJxcPeriodes(M) + (M.mode === "2027" && !M.per.tout && typeof htmlPjxTableau === "function" && htmlPjxTableau(M) || htmlJxcClassement(M)) + htmlJxcCourse(M) + htmlJxcQbq(M) + htmlJxcDuo(M) + htmlJxcMenent(M) + "</div>";
 }
 /** le contenu du sous-onglet 🏆 Classement (appelé par htmlJeuxOnglet, js/18-jeux.js), avant les annonces et 📜 Mois passés */
 function htmlClassementOnglet() {

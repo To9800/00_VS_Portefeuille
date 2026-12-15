@@ -30,7 +30,9 @@ async function page(b, o) {
   await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(1200);
   return { ctx, p, err, req };
 }
-const pageCourse = p => p.evaluate(async () => { montrerVue("trophees"); ETAT.podium = "gp"; garder(); rendreTrophees(); await new Promise(r => setTimeout(r, 700)); const pi = document.getElementById("gp-piste"); return pi ? pi.dataset.circuit : null; });
+const pageCourse = p => p.evaluate(async () => { montrerVue("trophees"); ETAT.podium = "gp"; garder(); rendreTrophees(); await new Promise(r => setTimeout(r, 700)); const pi = document.getElementById("gp-piste");
+  if (pi && typeof FOUILLE_ICI !== "undefined") { FOUILLE_ICI = pi.dataset.circuit; rendreTrophees(); await new Promise(r => setTimeout(r, 500)); }   // 🗝️ (15/12/2026, A_FAIRE 24) depuis décembre 2026, la fouille vit dans 🎮 Jeux : on arrive sur la Bourse par « 🗝️ Fouiller » (jxAllerFouille), sinon rien hors recherche
+  return pi ? pi.dataset.circuit : null; });
 const fermerFenetres = p => p.evaluate(() => document.querySelectorAll(".revel, .tuto, .regles:not(.aide-conf)").forEach(x => x.remove()));
 const lire = p => p.evaluate(() => { const en = document.querySelector(".gp-piste .gp-enigme"), q = s => document.querySelector(".gp-piste " + s);
   return { txt: en ? en.textContent : "", ind: !!en && /INDICE-EXEMPLE|Indice d'exemple/.test(en.textContent), ind3: !!en && /INDICE3-EXEMPLE|3e indice d'exemple/.test(en.textContent), b2: !!q('[data-aide="2"]'), b3: !!q('[data-aide="3"]'), b4: !!q('[data-aide="4"]'), pal: (q(".gp-pal") || {}).textContent || "",

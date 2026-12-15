@@ -136,11 +136,8 @@ const haut = async (p, sel) => { await p.evaluate(s => { const x = document.quer
         // la course : 5 lignes ; toucher un nom le fait ressortir
         const nl = await p.evaluate(() => document.querySelectorAll(".jxc-g svg .jx-gs").length);
         ok(nl >= 4, "2 · 📈 la course jour par jour (une ligne par joueur)", nl);
-        await clic(p, '[data-jxc-fx="Kévin"]');
-        ok(await p.evaluate(() => { const s = document.querySelector(".jxc-g svg"); return s.classList.contains("fx") && s.querySelector('.jx-gs.on[data-n="Kévin"]') && document.querySelectorAll(".jxc-g .jx-gs.on").length === 1 && document.querySelector('[data-jxc-fx="Kévin"]').getAttribute("aria-pressed") === "true"; }), "2 · toucher « Kévin » fait ressortir sa ligne");
+        ok(await p.evaluate(() => { const l = document.querySelector(".jxc-g .jx-leg"); return !document.querySelector(".jxc-g [data-jxc-fx]") && l && l.getBoundingClientRect().height <= 44; }), "2 · Théo 15/12 : les noms de la course = une légende compacte (pas des boutons), 2 lignes au plus");
         await haut(p, ".jxc-g"); await photo(p, "noel-course-kevin-clair");
-        await clic(p, '[data-jxc-fx="Kévin"]');
-        ok(await p.evaluate(() => !document.querySelector(".jxc-g svg.fx")), "2 · retoucher : tout le monde");
         // qui bat qui : miroir, et w + l ≤ jeux
         const Q = await p.evaluate(() => { const o = {}; document.querySelectorAll(".jxc-grille [data-jxc-cel]").forEach(x => { const m = /^(\d+)–(\d+)$/.exec(x.textContent); o[x.dataset.jxcCel] = [+m[1], +m[2]]; }); return { o, n: jxcModeleNoel().G.length }; });
         const cles = Object.keys(Q.o);
@@ -148,8 +145,9 @@ const haut = async (p, sel) => { await p.evaluate(s => { const x = document.quer
         const exG = await p.evaluate(() => { const M = jxcModeleNoel(); let w = 0; M.G.forEach(g => { const a = g.r["Théo"], c = g.r["Kévin"]; if (a !== undefined && (c === undefined || a < c)) w++; }); return w; });
         ok(Q.o["Théo|Kévin"][0] === exG, "4 · Théo devant Kévin = jeux où Théo est mieux classé (ou Kévin absent)", { case: Q.o["Théo|Kévin"], exG });
         await clic(p, '[data-jxc-cel="Théo|Kévin"]');
-        const duel = await p.evaluate(() => { const d = document.querySelector(".jxc-duel"); return d && { l: d.querySelectorAll(".jxc-lg").length, j: d.querySelectorAll(".jxc-jj").length, t: d.textContent }; });
-        ok(duel && duel.l === 5 && duel.j === Q.n && /lignes gagnées/.test(duel.t), "4 · toucher une case ouvre le duel (5 lignes, chaque jeu en couleur)", duel);
+        const duel = await p.evaluate(() => { const d = document.querySelector(".jxc-duel"); return d && { l: d.querySelectorAll(".jxc-lg").length, j: d.querySelectorAll(".jxc-jj").length, t: d.textContent, sc: (d.querySelector(".jxc-sc").firstChild.textContent || "").replace(/\s/g, "") }; });
+        ok(duel && duel.l === 4 && duel.j === Q.n && /devant l’autre/.test(duel.t) && !/lignes gagnées/.test(duel.t) && duel.sc === Q.o["Théo|Kévin"][0] + "–" + Q.o["Théo|Kévin"][1], "4 · toucher une case ouvre le duel : le score = jeux devant l'autre (" + Q.o["Théo|Kévin"][0] + "–" + Q.o["Théo|Kévin"][1] + "), 4 lignes, chaque jeu en couleur (Théo 15/12 : plus de « lignes gagnées »)", duel);
+        ok(await p.evaluate(() => !document.querySelector(".jxc-g .jx-rejouer") && !!document.querySelector(".jxc-g .jx-glu[hidden]") && !document.querySelector('.jxc-g [data-jxc-ouv="course"]')), "Théo 15/12 : ni « Rejouer la course », ni la lecture d'un jour, ni bouton « grand bond » dans le Classement");
         await haut(p, ".jxc-qbq"); await photo(p, "noel-duel-theo-kevin-clair");
         await clic(p, '.jxc-duel [data-jxc-cel]'); ok(await p.evaluate(() => !document.querySelector(".jxc-duel")), "4 · « Fermer le duel »");
         // forme et à battre
@@ -213,7 +211,7 @@ const haut = async (p, sel) => { await p.evaluate(s => { const x = document.quer
       ok(/Saison 2027/.test(t) && /EXEMPLE INVENTÉ/.test(t), "4 · aperçu 2027 marqué « EXEMPLE INVENTÉ »", t);
       ok(JSON.stringify(L) === JSON.stringify(R), "4 · aperçu 2027 : classement Saison = celui de htmlSaisonJeux (jxsExemple)", { L, R });
       const per = await p.evaluate(() => [...document.querySelectorAll(".jxc-per [data-jxc-p]")].map(x => x.textContent + (x.getAttribute("aria-pressed") === "true" ? "*" : "")));
-      ok(per[0] === "janv." && per[per.length - 1] === "🗓️ Saison*", "4 · sélecteur « janv. · … · 🗓️ Saison » (Saison par défaut)", per);
+      ok(per[0] === "🗓️ Saison*" && per[1] === "juin" && per[per.length - 1] === "janv.", "4 · sélecteur « 🗓️ Saison · mois en cours · mois d’avant » (Saison par défaut, en premier)", per);
       await clic(p, '[data-jxc-p="202703"]');
       const L3 = await lireCl(p), R3 = await p.evaluate(() => { const R = jxsExemple(JXS_EX_FIN); return jxsClasser(R.mois.filter(m => m.mois === 202703), R.classement.map(x => x.nom)).map(x => ({ nom: x.nom, pts: x.pts })); });
       ok(JSON.stringify(L3) === JSON.stringify(R3), "4 · aperçu 2027, mars : jxsClasser([mars])", { L3, R3 });

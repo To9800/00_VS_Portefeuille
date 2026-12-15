@@ -40,6 +40,7 @@ function debutPeriode(D, per, fin) {
   switch (per) {
     case "mois": return cleMoins(fin, 1);
     case "3m": return cleMoins(fin, 3);
+    case "d27": return 202612;   // 🏁 « 2027+ » (Théo, 15/12/2026) : depuis janvier 2027, pour toujours
     case "6m": return cleMoins(fin, 6);
     case "ytd": return (Math.floor(fin / 100) - 1) * 100 + 12;
     case "12m": return cleMoins(fin, 12);

@@ -70,7 +70,7 @@ function jxSemaineAFaire() {
     return semSemaines().some(S => S.jeu && semEtatDe(S) === "ouvert" && typeof R[S.cle] !== "number"); } catch (e) { return false; }
 }
 function jxAFaire() {
-  try { return (typeof aventCaseAttend === "function" && aventCaseAttend()) || jxSemaineAFaire() || (typeof mjAFaire === "function" && mjAFaire()) || (typeof vnAFaire === "function" && vnAFaire()) || (typeof awAFaire === "function" && awAFaire()) || (typeof vaAFaire === "function" && vaAFaire()) || (typeof fpeAFaire === "function" && fpeAFaire()); } catch (e) { return false; }   // 🗳️ + le vote de Noël pas encore fait (25-31/12, js/25-vote-noel.js) ; 🏆 + les Versus Awards pas encore votés (25-31/12/2027, js/22-awards.js)
+  try { return (typeof aventCaseAttend === "function" && aventCaseAttend()) || jxSemaineAFaire() || (typeof mjAFaire === "function" && mjAFaire()) || (typeof vnAFaire === "function" && vnAFaire()) || (typeof awAFaire === "function" && awAFaire()) || (typeof vaAFaire === "function" && vaAFaire()) || (typeof fpeAFaire === "function" && fpeAFaire()) || (typeof oaAFaire === "function" && oaAFaire()); } catch (e) { return false; }   // 🗳️ + le vote de Noël pas encore fait (25-31/12, js/25-vote-noel.js) ; 🏆 + les Versus Awards pas encore votés (25-31/12/2027, js/22-awards.js)
 }
 function htmlSwitchJeux() {
   const m = jxMode(), b = (id, lib, aria) => '<button type="button" data-jx="' + id + '" aria-pressed="' + (m === id) + '" aria-label="' + aria + '">' + lib + "</button>";
@@ -213,7 +213,8 @@ function jxHtmlApercu() {
     (typeof photoApercu2027 === "function" && m % 100 !== 12 ? li("📸", "📸 Le concours photo " + jxDuMois(m), du(8) + " · photo jusqu'au 15, vote dès le 16 · exemple inventé", bt('data-ph-apercu27="' + m + '"', "▶ Voir")) : "") +   // 15/12/2026 (Théo) : il manquait ici
     (F ? li("🗝️", "🗝️ La fouille " + jxDuMois(m), du(F.debut % 100), bt("data-jxap-tres", "🗝️ Bac à sable")) : "") +
     li("🔎", "🔎 L'enquête " + jxDuMois(m), du(16) + " · exemple : 2 questions inventées", bt("data-jxap-enq", "▶ Exemple")) +
-    (typeof ori27Def === "function" && ori27Def(m) ? li("🧭", "🧭 La course d'orientation " + jxDuMois(m), du(22) + " · aperçu : balises d'exemple, vue joueur au 22", bt('data-jxap-ori="' + m + '"', "▶ Voir")) : "") + "</ul></section>";   // 🧭 10/12/2026
+    (typeof ori27Def === "function" && ori27Def(m) ? li("🧭", "🧭 La course d'orientation " + jxDuMois(m), du(22) + " · aperçu : balises d'exemple, vue joueur au 22", bt('data-jxap-ori="' + m + '"', "▶ Voir")) : "") +   // 🧭 10/12/2026
+    (typeof oaApercu === "function" ? li("🆕", "🆕 La bannière « Ça s'ouvre aujourd'hui »", "en haut de l'appli les jours d'ouverture · un toucher = la suivante · rien n'est noté", bt('data-jxap-ouvre="' + m + '"', "▶ Voir")) : "") + "</ul></section>";   // 🆕 15/12/2026 (js/38-ouvre-auj.js)
 
 }
 /** redessine la zone (seulement si elle a changé) ; sel = le bouton à garder sous le doigt */
@@ -241,6 +242,7 @@ function jxClicJouer(e) {
   if (d.jxori !== undefined) { if (typeof ori27Ouvrir === "function") ori27Ouvrir(+d.jxori); return; }   // 🧭 la course d'orientation du mois
   if (!apercuAutorise()) return;   // 🛠️ tout ce qui suit est réservé à l'admin (double sécurité)
   if (d.jxapOri) { if (typeof allerDateSim === "function") allerDateSim(String(+d.jxapOri).replace(/(\d{4})(\d\d)/, "$1-$2-22")); return; }   // 🧭 vue joueur au 22 (balises d'exemple)
+  if (d.jxapOuvre) { if (typeof oaApercu === "function") oaApercu(+d.jxapOuvre); return; }   // 🆕 l'exemple de la bannière « Ça s'ouvre aujourd'hui »
   if (d.jxapEnq !== undefined) { if (typeof enqExemple === "function") enqExemple(); return; }   // 🔎 l'exemple (questions inventées, rien n'est envoyé)
   if (d.jxSemap) { ouvrirSemaine(d.jxSemap, { apercu: true }); return; }
   if (d.jxapMois) { JX_AP.mois = +d.jxapMois; jxMajJouer('[data-jxap-mois="' + d.jxapMois + '"]'); return; }
@@ -897,7 +899,7 @@ function htmlCourbes(id, jours, S, o) {
   const der = s => { for (let i = s.v.length - 1; i >= 0; i--) if (typeof s.v[i] === "number") return s.v[i]; return null; };
   const meilleur = (a, c) => { const x = der(a), y = der(c); if (x === null) return 1; if (y === null) return -1; return o.bas ? x - y : y - x; };
   // 🏆 (Théo, 15/12/2026) avec o.fx (le Classement) : chaque nom de la légende est un bouton qui fait ressortir sa ligne (retoucher : tout le monde)
-  const leg = S.slice().sort(meilleur).map(s => { const v = der(s), dedans = '<i style="background:' + coul(s.nom) + '" aria-hidden="true"></i>' + esc(s.nom) + (s.nom === moi ? " (toi)" : "") + (v !== null ? " <b>" + esc(o.fmt(v)) + "</b>" : "");
+  const leg = S.slice().sort(meilleur).map(s => { const v = der(s), dedans = '<i style="background:' + coul(s.nom) + '" aria-hidden="true"></i>' + esc(s.nom) + (s.nom === moi && !o.fmtLeg ? " (toi)" : "") + (v !== null ? " <b>" + esc((o.fmtLeg || o.fmt)(v)) + "</b>" : "");   // o.fmtLeg : la légende courte du Classement (Théo, 15/12/2026)
     return '<li class="' + (s.nom === moi ? "moi" : "") + '">' + (o.fx !== undefined ? '<button type="button" class="jxc-fx" data-jxc-fx="' + esc(s.nom) + '" aria-pressed="' + (o.fx === s.nom) + '" style="--c:' + coul(s.nom) + '">' + dedans + "</button>" : dedans) + "</li>"; }).join("");
   // ⚡ le grand bond (03/12, Théo : « montre-moi pour voir ») : sur la course au roi, LE jour où quelqu'un a gagné le plus de points d'un coup (le 1er arrivé à égalité)
   const finDe = nom => { const s = S.find(x => x.nom === nom); let f = -1; if (s) s.v.forEach((v, i) => { if (typeof v === "number") f = i; }); return f; };
@@ -908,9 +910,9 @@ function htmlCourbes(id, jours, S, o) {
   return '<div class="jx-gz"><svg class="jx-svg' + (o.fx ? " fx" : "") + '" data-jxg="' + esc(id) + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(o.aria ? o.aria + " ; à la fin : " + resume : "Courbe jour par jour, du " + jxJourTexte(jours[0]) + " au " + jxJourTexte(jours[n - 1]) + " ; dernier jour : " + resume) + '">' +
     '<defs><clipPath id="jx-clip-' + esc(id) + '"><rect class="jx-gclip" x="0" y="0" width="' + W + '" height="' + H + '"/></clipPath></defs>' +
     grille + axeX + '<line class="jx-gx" x1="0" x2="0" y1="' + h + '" y2="' + (H - b) + '" visibility="hidden"/><g class="jx-glig" clip-path="url(#jx-clip-' + esc(id) + ')">' + lignes + bond + "</g></svg></div>" +
-    '<ul class="jx-leg">' + leg + '</ul><p class="jx-glu" aria-live="polite">' + (o.note ? esc(o.note) + " · " : "") + esc(o.aide || "touche la courbe pour lire un jour") + "</p>" +
+    '<ul class="jx-leg">' + leg + '</ul><p class="jx-glu" aria-live="polite"' + (o.lecture === false ? " hidden" : "") + '>' + (o.note ? esc(o.note) + " · " : "") + esc(o.aide || "touche la courbe pour lire un jour") + "</p>" +
     (gb && !o.sansBond ? '<p class="jx-gbt"><span aria-hidden="true">⚡</span> Le grand bond : <b>' + esc(gb.nom) + "</b>, +" + esc(o.fmt(gb.d)) + " " + esc(xBond(gb.i)) + "</p>" : "") +   // ⚡ sous la lecture du jour (qui garde sa place de 2 lignes)
-    (o.roi && n > 1 ? '<button type="button" class="jx-rejouer" data-jx-rejouer="' + esc(id) + '"><span aria-hidden="true">▶️</span> Rejouer la course</button>' : "");
+    (o.roi && n > 1 && o.rejouer !== false ? '<button type="button" class="jx-rejouer" data-jx-rejouer="' + esc(id) + '"><span aria-hidden="true">▶️</span> Rejouer la course</button>' : "");
 }
 /** ⚡ le grand bond sur la courbe du roi : à montrer à Théo avant de le garder (03/12) */
 const JX_GRAND_BOND = true;

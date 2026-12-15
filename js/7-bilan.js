@@ -116,7 +116,7 @@ function banniereRecap() {
   const k = moisRecap()[0]; if (!k) return "";
   const now = new Date(), limite = new Date(Math.floor(cleMoins(k, -1) / 100), cleMoins(k, -1) % 100 - 1, 6);
   if (now >= limite || Number(stock.get("versus.recapVu") || 0) >= k) return "";
-  return '<button class="bandeau-bilan" type="button" data-aller-recap="' + k + '"><span>📅 Le récap de ' + esc(MOIS_L[k % 100 - 1]) + " est dispo</span><b>Mois ›</b></button>";
+  return '<button class="bandeau-bilan" type="button" data-aller-recap="' + k + '"><span>📅 Le récap ' + esc(deMois(MOIS_L[k % 100 - 1])) + " est dispo</span><b>Mois ›</b></button>";
 }
 function bilanAnnee(y) {
   const env = 0, deb = (y - 1) * 100 + 12, f = y * 100 + 12, i1 = ETAT.i1;

@@ -103,7 +103,7 @@ const dernier = o => (o.posts || []).slice(-1)[0] || { equip: {} };
     const v1 = await p.evaluate(() => { const z = document.querySelector(".mvit"); return { t: z.innerText.replace(/\s+/g, " "), pls: [...z.querySelectorAll("[data-vit-plaque]")].map(x => x.dataset.vitPlaque), sous: [...z.querySelectorAll("[data-vit-sous]")].map(x => x.textContent).join("|") }; });
     ok(/Ma vitrine/i.test(v1.sous) && /Collection/i.test(v1.sous) && /Ma pièce maîtresse/i.test(v1.t) && /Ce que les autres voient/i.test(v1.t) && /Mes badges/i.test(v1.t) && /Ma plaque/i.test(v1.t), "👀 Ma vitrine : pièce maîtresse, ce que les autres voient, badges, plaque ; sous-onglet 🗄️ Collection" + tag, v1);
     ok(["chercheur", "hiverdore"].every(x => v1.pls.includes(x)) && !v1.pls.some(x => /ticketor|roinoel|epice/.test(x)), "plaques : seulement celles gagnées (rien de 2027, rien du roi)" + tag, v1.pls);
-    ok(/Seules les plaques Épique et Légende/.test(v1.t), "médaillon expliqué : le petit rond à côté du nom, seules les plaques Épique et Légende en ont un" + tag, v1.t.slice(0, 50));
+    ok(/Le petit rond près de ton nom/.test(v1.t) && /seules les Épique et Légende en ont/.test(v1.t), "médaillon expliqué : le petit rond à côté du nom, seules les plaques Épique et Légende en ont un" + tag, v1.t.slice(0, 50));
     ok(!(await debord(p)).length, "rien ne dépasse à 390 px (Ma vitrine)" + tag, await debord(p));
     await p.evaluate(() => scrollTo(0, document.querySelector(".jx-switch").getBoundingClientRect().top + scrollY - 70)); await p.waitForTimeout(250);
     await p.screenshot({ path: DOSSIER + "/2-ma-vitrine-haut" + suf + ".png" });

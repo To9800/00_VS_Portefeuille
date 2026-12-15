@@ -134,7 +134,7 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
     const { ctx, p, err } = await ouvrir(b, { quand: jour, X, session: { role: "perso", nom: "Clément" }, sombre });
     await podium(p);
     const c = await p.evaluate(() => { const el = document.querySelector(".sem-bloc"); return el ? { h: el.querySelector(".sem-bh").innerText.replace(/\s+/g, " "), l: [...el.querySelectorAll(".sem-l li")].map(li => ({ t: li.innerText.replace(/\s+/g, " "), jouer: !!li.querySelector("[data-sem-jouer]") })) } : null; });
-    ok(c && /petit jeu du mois/i.test(c.h) && /rejouable à l'infini/.test(c.h) && /le 1er gagne 5 points \(2e : 3, 3e : 2, 4e : 1\)/.test(c.h) && c.l.length === 1 && /marteleurs/i.test(c.l[0].t) && /du ven\. 8 janv\. au dim\. 31 janv\./.test(c.l[0].t) &&
+    ok(c && /petit jeu du mois/i.test(c.h) && /rejouable à l'infini/.test(c.h) && /🎮 5·3·2·1/.test(c.h) && c.l.length === 1 && /marteleurs/i.test(c.l[0].t) && /du ven\. 8 janv\. au dim\. 31 janv\./.test(c.l[0].t) &&
       (le20 ? c.l[0].jouer && !/ouvre le/.test(c.l[0].t) : !c.l[0].jouer && /ouvre le 8/.test(c.l[0].t)) && !/embuscade|n°2/i.test(c.l[0].t),
       nomC + " : la carte montre le SEUL petit jeu du mois, 🥁 les marteleurs (du 8 au 31), " + (le20 ? "jouable" : "« ouvre le 8 »"), c);
     ok(!c || !/petits jeux|n°1|n°2|2 meilleurs|semaine/i.test(c.h + c.l.map(x => x.t).join(" ")), "la carte ne parle plus de « petits jeux » au pluriel, de « n°1 / n°2 », de « 2 meilleurs » ni de « semaine »", c);

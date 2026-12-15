@@ -139,7 +139,7 @@ const SECRET_2027 = /Mer de dunes|Chevaucheur|Nasdaq|Mini-jeu|mini-jeu|Trophées
     await essaiQ(p, tag, "Mes cartes", st, '#v-trophees h3.s-h3 .qr[data-qr="cartes"]', "cartes");
     await essaiQ(p, tag, "pronostic", st, '.qr[data-qr="bonus#prono"]', "bonus", "prono");
     await essaiQ(p, tag, "pole", st, '.qr[data-qr="bonus#pole"]', "bonus", "pole");
-    await essaiQ(p, tag, "fenêtre ouverte", st, '.st-etat .qr[data-qr="mois"]', "mois");
+    // 🧹 12/12/2026 (Théo) : la fenêtre ouverte tient sur une ligne, sans « ? » (celui de la carte « Le mois prochain », juste en dessous, ouvre la même fiche)
     await essaiQ(p, tag, "Ce mois-ci à … (après le 20 : le mois suivant)", st, '.regles-mois .rm-h .qr[data-qr="mois#prochain"]', "mois", "prochain");
     await essaiQ(p, tag, "piège du mois", st, '.regles-mois .qr[data-qr="pieges"]', "pieges");
     await essaiQ(p, tag, "défi (Ce mois-ci à …)", st, '.regles-mois .qr[data-qr="bonus#defi"]', "bonus", "defi");
@@ -148,7 +148,7 @@ const SECRET_2027 = /Mer de dunes|Chevaucheur|Nasdaq|Mini-jeu|mini-jeu|Trophées
       ok(e0.fiche === "bonus" && !e1.ouvert, tag + " : fiche ouverte par un « ? » : un seul retour du téléphone ferme la fenêtre"); await nettoie(p); }
     // le « ? » d'un titre n'est jamais seul sur sa ligne (collé au dernier mot)
     { await st(); const nw = await p.evaluate(() => [...document.querySelectorAll('#v-trophees .st-etat .st-h > b .qr, #v-trophees .regles-mois .rm-h .qr')].map(q => q.parentElement.classList.contains("qr-nw") && q.parentElement.textContent.length > 2));
-      ok(nw.length >= 2 && nw.every(Boolean), tag + " : « ? » des titres collés au dernier mot (" + nw.length + ")"); }
+      ok(nw.length >= 1 && nw.every(Boolean), tag + " : « ? » des titres collés au dernier mot (" + nw.length + ")"); }
     // capture : un « ? » en situation (pronostic et pole)
     await st(); await p.evaluate(() => document.querySelector('.qr[data-qr="bonus#prono"]').scrollIntoView({ block: "start" })); await p.evaluate(() => scrollBy(0, -80)); await w(p, 300);
     await p.screenshot({ path: DOSSIER + "/aide-en-situation-clair.png" }); await p.emulateMedia({ colorScheme: "dark" }); await w(p, 300); await p.screenshot({ path: DOSSIER + "/aide-en-situation-sombre.png" }); await p.emulateMedia({ colorScheme: "light" });

@@ -580,10 +580,6 @@ function injecterStyle() {
 .moi .nv-c small { font: 500 11.5px/1.1 var(--f-num); font-variant-numeric: tabular-nums; white-space: nowrap; opacity: .85; }
 .moi .nv-ch { font-size: 10px; color: var(--ink-3); text-align: right; transition: transform .2s; }
 .moi .m-enve.ouvert > .nv-h .nv-ch { transform: rotate(180deg); color: var(--ce); }
-.moi .nv-a { grid-column: 1 / -1; display: flex; gap: 4px; margin-top: 4px; min-width: 0; overflow: hidden; white-space: nowrap; }
-.moi .nv-a span { flex: none; padding: 1px 5px; border-radius: 4px; background: var(--rule-2); font: 600 10px/1.2 var(--f-num); letter-spacing: .02em; color: var(--ink-2); }
-.moi .nv-a span.plus { background: none; padding-inline: 2px; color: var(--ink-3); }
-.moi .m-enve.ouvert .nv-a { display: none; }
 .moi .nv-l { padding: 0 12px 0 15px; box-shadow: inset 3px 0 0 var(--ce); background: var(--panel-2); }
 .moi .nv-l[hidden] { display: none; }
 /* 📍 point Linxea (v22.xx, 10/12/2026) : repère d'affichage sous l'assurance-vie Linxea */
@@ -618,8 +614,6 @@ function injecterStyle() {
 .moi .nv-ln b { font: 700 13.5px/1.2 var(--f-num); letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .moi .nv-ln b small { margin-left: 6px; font: 400 11px/1 var(--f-text); letter-spacing: 0; color: var(--ink-3); }
 .moi .nv-ln .nv-v { font: 600 12.5px/1.15 var(--f-num); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.moi .nv-ln .nv-cr, .moi .nv-li .nv-pru { font: 400 10.5px/1.15 var(--f-num); font-variant-numeric: tabular-nums; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 1; }
-.moi .nv-ln .nv-cr i, .moi .nv-li .nv-pru i { font-style: normal; opacity: .8; }
 .moi .nv-ln .nv-vo { font: 500 10.5px/1.15 var(--f-num); font-variant-numeric: tabular-nums; color: var(--ink-3); white-space: nowrap; }
 .moi .nv-tot .nv-n .nv-vo { grid-column: 1 / -1; font: 500 10.5px/1.15 var(--f-num); font-variant-numeric: tabular-nums; color: var(--ink-3); white-space: nowrap; }
 .moi .nv-vo i { font-style: normal; font-size: 9px; margin-right: 1px; }
@@ -643,7 +637,6 @@ function injecterStyle() {
 .moi .nv-plat .m-l.nv-li::before { content: ""; position: absolute; left: -15px; top: 0; bottom: 0; width: 3px; background: var(--ce); }
 .moi .nv-e { display: inline-block; vertical-align: 1px; margin-left: 6px; padding: 1px 5px; border-radius: 4px; font: 600 9.5px/1.2 var(--f-num); letter-spacing: .02em; color: var(--ce); background: color-mix(in srgb, var(--ce) 14%, transparent); }
 .moi .m-envs.plat .nv-ln b small { margin-left: 5px; }
-.moi .nv-info { margin: 6px 0 0; font-size: 11.5px; color: var(--ink-3); }
 .moi .m-mk-t { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .moi .m-idx-mk { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .moi .m-idx-mk button { all: unset; box-sizing: border-box; background: var(--panel); padding: 9px 10px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; min-width: 0; cursor: pointer; }
@@ -787,7 +780,7 @@ function injecterStyle() {
 .moi .m-dd .ba { fill: var(--down); fill-opacity: .18; } .moi .m-dd .bl { fill: none; stroke: var(--down); stroke-width: 1.6; stroke-linejoin: round; }
 .moi .m-dd .bz { fill: var(--ink-3); fill-opacity: .08; } .moi .m-dd .bp { fill: var(--down); stroke: var(--panel); stroke-width: 2; } .moi .m-dd .bt { font-weight: 700; fill: var(--down); }
 .moi .m-dd-t { margin-bottom: 8px; }
-.moi .m-trx { display: grid; gap: 6px; margin-top: 4px; } .moi .m-trx-2 { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 13px; font-weight: 600; color: var(--ink); } .moi .m-dates { white-space: nowrap; } .moi .m-trx-2 b.up { color: var(--up); } .moi .m-trx-2 b.down { color: var(--down); } .moi .legend + .m-trx-aide { margin: 6px 0 4px; } .moi .m-trx-v { margin: 0; font-size: 13.5px; line-height: 1.4; font-weight: 600; color: var(--ink); } .moi .m-trx-rien { margin: 0; }
+.moi .m-trx { display: grid; gap: 6px; margin-top: 4px; } .moi .m-dates { white-space: nowrap; } .moi .legend + .m-trx-aide { margin: 6px 0 4px; } .moi .m-trx-v { margin: 0; font-size: 13.5px; line-height: 1.4; font-weight: 600; color: var(--ink); } .moi .m-trx-rien { margin: 0; }
 .moi .legend .m-trx-leg { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; font: inherit; color: var(--ink); font-weight: 600; } .moi .legend .m-trx-leg[aria-pressed="false"] { opacity: .45; text-decoration: line-through; }
 .moi .legend .m-trx-leg:focus-visible, .moi .legend .m-trx-q:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 .moi .legend .m-trx-q { all: unset; box-sizing: border-box; cursor: pointer; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--rule-2); font: 700 12px/1 var(--f-num); color: var(--ink-2); }
@@ -2511,6 +2504,7 @@ function htmlEnveloppes(s, plat) {
   return '<div class="m-envs' + (plat ? " plat" : "") + '">' + tete + corps +
     '<div class="nv-tot nv-g"><span class="nv-n"><b>Portefeuille</b><span class="nv-v">' + eur(s.valeur) + "</span>" + pastilleVol(vp) + "</span>" + col(s.jour, s.jourPct, 2) + col(s.latente, s.latentePct, 1) + "<span></span>" +
     (gs.length > 1 ? '<span class="nv-rep" role="img" aria-label="Répartition par enveloppe">' + rep + "</span>" : "") + "</div>" +
+    ((vp || gs.some(g => g.lignes.some(l => !l.especes && volLigne(g.env, l.code)))) ? '<p class="nv-vo-leg">🟢 🟠 🔴 % = volatilité (à quel point le cours bouge)</p>' : "") +   // relecture moi-utilisateur (15/12) : légende visible (« 🔴 41 % » se lisait comme une part)
     savoir((vp || gs.some(g => g.lignes.some(l => !l.especes && volLigne(g.env, l.code))) ? '<p class="nv-vo-aide">' + aideVol(vp, corps + pastilleVol(vp)) + "</p>" : "") +
       "<p>" + (plat ? "Touche un titre de colonne pour classer, une ligne pour son détail." : "Touche une enveloppe pour voir ses lignes.") + "</p>", "nv-sav") + "</div>";
 }
@@ -3026,8 +3020,8 @@ function rLivret(r, pv) {
 }
 function totalInterets(PV) {
   if (!PV.par.size) return "";
-  return '<div class="m-int31" title="' + esc((PV.par.size > 1 ? "Tes " + PV.par.size + " livrets" : "Ton livret") + (PV.environ ? " · estimation" : " · règle des quinzaines")) + '"><span class="k">Intérêts attendus cette année</span><b class="' + sens(PV.tot) + '">' + (PV.environ ? "≈ " : "") + eur(PV.tot, 0, true) + "</b>" +
-    "<small>" + "versés le 31/12" + (ok(PV.acquis) ? " · déjà acquis " + eur(PV.acquis, 0, true) : "") + (PV.environ ? " · estimation" : "") + "</small></div>";   // ✂️ 15/12/2026 : une ligne (le nombre de livrets se voit dessous ; la méthode est dans l'info-bulle)
+  return '<div class="m-int31" title="' + esc(PV.par.size > 1 ? "Tes " + PV.par.size + " livrets" : "Ton livret") + '"><span class="k">Intérêts attendus cette année</span><b class="' + sens(PV.tot) + '">' + (PV.environ ? "≈ " : "") + eur(PV.tot, 0, true) + "</b>" +
+    "<small>" + "versés le 31/12" + (ok(PV.acquis) ? " · déjà acquis " + eur(PV.acquis, 0, true) : "") + (PV.environ ? " · estimation" : " · règle des quinzaines") + "</small></div>";   // ✂️ 15/12/2026 : le nombre de livrets se voit dessous
 }
 /* ================= V15.14 · Assurance-vie Quintessa : versé, valeur et gain par support, courbes, rendez-vous ================= */
 const COUL_AV = { fe: "#2BB673", artema: "#9B6BFF", ostrum: "#18A9C7", total: "var(--accent)" };
@@ -3156,7 +3150,7 @@ function htmlAV(sup) {
         '<span class="av-v"><b>' + eur(r.valeur) + '</b><small class="' + sens(r.pv) + '">' + eur(r.pv, 0, true) + " · " + pct(r.pvPct, 1) + "</small></span></button>"; }).join("") +
       (S ? '<button type="button" class="av-s av-tout" data-av="total" aria-pressed="' + (sel === "total") + '">Toute l\'AV</button>' : "") + "</div>" + lienArtema() +
     (S ? '<div class="av-courbe" id="av-courbe">' + courbeAV(S, sel) + "</div>" : '<p class="info">Les courbes arrivent dès que ton fichier envoie l\'historique (mise à jour du script).</p>') +
-    (rdv.length ? '<h3 class="m-sous">Rendez-vous</h3><div class="av-rdv">' + rdv.map(([i, t, q, k, al]) => '<div' + (al ? ' class="av-du"' : "") + '><i>' + i + "</i><span>" + esc(t) + (q ? "<small>" + esc(q) + "</small>" : "") + "</span>" + (k ? '<button class="mini-btn" type="button" data-av-reg="' + k + '">Ajuster</button>' : al ? '<button class="mini-btn" type="button" data-m-aller="' + al + '">Voir</button>' : "") + "</div>").join("") + "</div>" : "");
+    (rdv.length ? '<h3 class="m-sous">Rendez-vous</h3><div class="av-rdv">' + rdv.map(([i, t, q, k, al]) => '<div' + (al ? ' class="av-du"' : "") + '><i>' + i + "</i><span>" + esc(t) + (q ? "<small" + (k === "fondsEuros" ? ' class="bl"' : "") + ">" + esc(q) + "</small>" : "") + "</span>" + (k ? '<button class="mini-btn" type="button" data-av-reg="' + k + '">Ajuster</button>' : al ? '<button class="mini-btn" type="button" data-m-aller="' + al + '">Voir</button>' : "") + "</div>").join("") + "</div>" : "");
 }
 /* ================= V16.7 · Artema Décembre 2026 : l'écran à part (produit structuré Natixis, ISIN FR0014017J36) =================
    Source : DIC Natixis du 01/04/2026 + fiche BPCE Vie. Chacun ne voit que ses propres chiffres (calculés sur son fichier). */
@@ -3736,7 +3730,8 @@ function pretHtml() {
       ? cell("Échéance du " + frDate(p.prochaine.date), eur(p.prochaine.echeance, 2), "ta part, avec assurance")
       : cell("Échéance du " + frDate(p.prochaine.date), eur(p.prochaine.echeance + (p.prochaine.assurance || 0), 2), p.prochaine.assurance ? "assurance comprise" : p.prochaine.assurance === 0 ? "" : "hors assurance")) : "") +
     (p.actuel ? cell("Capital restant dû", eur(p.actuel.restant), "au " + frDate(p.actuel.date), "après l'échéance du " + frDate(p.actuel.date)) : "") +
-    cell("Intérêts payés en " + new Date().getFullYear(), eur(p.interetsAnnee), p.fin && p.interetsRestants ? "encore " + eur(p.interetsRestants) + " à venir" : "prêt classique", "prêt classique") +
+    (p.fin && p.interetsRestants ? cell("Intérêts " + new Date().getFullYear() + " (prêt classique)", eur(p.interetsAnnee), "encore " + eur(p.interetsRestants) + " à venir")
+      : cell("Intérêts payés en " + new Date().getFullYear(), eur(p.interetsAnnee), "prêt classique")) +
     (p.fin ? cell(/^dans /.test(dansDuree(p.fin)) ? "Fin des prêts dans" : "Fin des prêts", dansDuree(p.fin).replace(/^dans /, ""), "le " + frDate(p.fin)) : (p.prochaine ? cell("Après la prochaine", eur(p.prochaine.restant), "restant dû") : "")) +
     "</div>";
 }
@@ -4562,14 +4557,14 @@ const VOL_FEUX = "🟢 calme (moins de 15 %) · 🟠 15 à 30 % · 🔴 plus de 
 /** phrase d'aide : la période utilisée, les feux, « — » et « * » quand ils sont à l'écran */
 function aideVolPer(per, o) {
   o = o || {}; const p = VOL_PER[per] ? VOL_PER[per][0] : "1 an", sur = /^depuis/.test(p) ? p : "sur " + p;
-  return "Vol. = volatilité " + sur + (per === "1a" ? "" : " (la période choisie)") + " : à quel point le cours bouge d'un jour à l'autre, ramenée à l'année. " + VOL_FEUX +
+  return (o.sansVol ? "Volatilité " : "Vol. = volatilité ") + sur + (per === "1a" ? "" : " (la période choisie)") + " : à quel point le cours bouge d'un jour à l'autre, ramenée à l'année. " + VOL_FEUX +
     (o.court ? " Moins de 60 séances : chiffre indicatif." : "") + (o.tiret ? " « — » : période trop courte pour un chiffre fiable (il faut " + VOL_MIN + " séances)" + (o.indispo ? ", ou pas encore calculée pour cette ligne" : "") + "." : o.indispo ? " « — » : pas encore calculée pour cette ligne." : "") +
     (per === "tout" && o.lignes ? " Lignes : depuis leur achat." : "") +
     (o.etoile ? (per === "1a" ? " * moins d'un an de cours : depuis le premier." : " * moins de cours que la période : depuis le premier.") : "");
 }
 function aideVol(vp, corps, per) {
   per = per || perPastille();
-  return aideVolPer(per, { court: /indicatif/.test(corps) || !!(vp && vp.court), tiret: /vol\. —/.test(corps) && /trop court/.test(corps) || !!(vp && vp.manque), indispo: /pas encore calculée/.test(corps), lignes: /data-code=/.test(corps), etoile: /\*<\/span>/.test(corps) });
+  return aideVolPer(per, { sansVol: true, court: /indicatif/.test(corps) || !!(vp && vp.court), tiret: /vol\. —/.test(corps) && /trop court/.test(corps) || !!(vp && vp.manque), indispo: /pas encore calculée/.test(corps), lignes: /data-code=/.test(corps), etoile: /\*<\/span>/.test(corps) });
 }
 /** 26/11/2026 (Théo) · la volatilité du PORTEFEUILLE (et celle du S&P 500 à côté, et le Sharpe) suit la PÉRIODE CHOISIE.
  *  1 an : comme avant (valeur du fichier, sinon recalculée). Autres périodes : recalculées ici sur les relevés quotidiens de la période

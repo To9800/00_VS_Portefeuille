@@ -203,7 +203,7 @@ const concorde = e => { const m = e.ecart.replace(/\s/g, " ").match(/Placements 
       await clic(p, '[data-m-compte=""]');
       // Performances : TRI à la place du MWR
       await p.evaluate(() => { const d = document.querySelector('details[data-acc="m-perf"]'); if (d) { d.open = true; d.querySelectorAll("tr.m-pf-r").forEach(r => r.click()); } }); await p.waitForTimeout(300);
-      const perf = await p.evaluate(() => { const d = document.querySelector('details[data-acc="m-perf"]'); d.querySelectorAll("details.m-sav").forEach(x => x.open = true); return d ? d.innerText : ""; });   // 15/12/2026 : l'aide est dans « À savoir »
+      const perf = await p.evaluate(() => { const d = document.querySelector('details[data-acc="m-perf"]'); if (!d) return ""; d.querySelectorAll("details.m-sav").forEach(x => x.open = true); return d.innerText; });   // 15/12/2026 : l'aide est dans « À savoir »
       ok(/TRI/.test(perf) && !/MWR/.test(perf) && !/42,0/.test(perf) && /ton argent, versements compris, en % depuis le début/.test(perf) && !/par an/.test(perf), "Performances : « TRI » (calculé, pas l'ancien chiffre du fichier ; « — » pour le CTO sans versements datés), plus de « MWR »", perf.slice(0, 200));
       // mode discret : que des %, rien en €
       await p.evaluate(() => { ETAT.discret = "oui"; Moi.rendre(); }); await p.waitForTimeout(500);

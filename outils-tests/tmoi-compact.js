@@ -74,8 +74,8 @@ const versus = { ok: true, genere: "2026-12-15T09:40:00", majTexte: "", envelopp
   objectifs: [], journal: [], joursModif: 7, ecurie: {}, exclusifs: {}, cartes: {}, duels: {}, pronos: {}, votes: {}, rivaux: {}, etapes: {}, liaison: { active: false, personnes: [] }, lignes: {}, premierMillion: null,
   session: { role: "perso", nom: "Alex" }, mesCartes: {}, mesDuels: {}, mesPronos: {}, monRival: {} };
 
-async function page(b, theme) {
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", locale: "fr-FR", colorScheme: theme === "sombre" ? "dark" : "light", deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+async function page(b, theme, larg) {
+  const ctx = await b.newContext({ viewport: { width: larg || 390, height: 844 }, serviceWorkers: "block", locale: "fr-FR", colorScheme: theme === "sombre" ? "dark" : "light", deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   const p = await ctx.newPage(), err = [];
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
   await p.clock.setFixedTime(new Date("2026-12-15T10:00:00"));
@@ -131,6 +131,19 @@ const deborde = p => p.evaluate(() => [...document.querySelectorAll("#v-moi *")]
         ok(gl.length && gl.every(e => e <= 1), theme + " · rendez-vous AV : « Voir » / « Ajuster » écrits sur la même ligne que leur texte (écart des lignes d'écriture " + gl.join(", ") + " px)");
         if (DOSSIER) { await p.evaluate(() => { const z = document.querySelector(".av-rdv"); if (z) z.scrollIntoView({ block: "center" }); }); await p.waitForTimeout(200); const z = await p.$(".av-rdv"); if (z) await z.screenshot({ path: path.join(DOSSIER, MODE + "-rdv-" + theme + ".png") }).catch(() => {}); }
       }
+      if (k === "jour") {   // relecture moi-utilisateur (15/12) : la légende de la volatilité, visible et sur une ligne
+        const lg = await p.evaluate(() => { const e = document.querySelector(".nv-vo-leg"); if (!e) return null; const r = e.getBoundingClientRect(), lh = parseFloat(getComputedStyle(e).lineHeight); return { t: e.textContent, vu: !!e.offsetParent, l: Math.round((r.height - parseFloat(getComputedStyle(e).paddingTop)) / lh), d: e.scrollWidth > e.clientWidth + 1 }; });
+        ok(lg && lg.vu && lg.l === 1 && !lg.d && /volatilité/.test(lg.t), theme + " · légende « 🟢 🟠 🔴 % = volatilité » visible sous le Portefeuille, une ligne", lg);
+        const ai = await p.evaluate(() => (document.querySelector(".nv-vo-aide") || {}).textContent || "");
+        ok(/^Volatilité/.test(ai) && !/Vol\. =/.test(ai), theme + " · l'aide repliée ne commence plus par « Vol. = »", ai.slice(0, 50));
+      }
+      if (k === "patrimoine") {
+        const fe = await p.evaluate(() => { const d = [...document.querySelectorAll(".av-rdv > div")].find(x => /Fonds euros/.test(x.textContent)); const sm = d && d.querySelector("small"); return sm ? { bloc: getComputedStyle(sm).display, avant: getComputedStyle(sm, "::before").content, t: sm.textContent } : null; });
+        ok(fe && fe.bloc === "block" && (fe.avant === "none" || fe.avant === "normal") && /^bonus/.test(fe.t), theme + " · fonds euros : la 2e ligne en bloc, sans « · » devant (« " + (fe && fe.t) + " »)", fe);
+        const pr = await p.evaluate(() => [...document.querySelectorAll(".m-pret > div")].map(d => d.textContent).join(" | "));
+        ok(/prêt classique/.test(pr), theme + " · « prêt classique » visible dans les cases du prêt", pr.slice(0, 160));
+        ok(await p.evaluate(() => /règle des quinzaines|estimation/.test((document.querySelector(".m-int31 small") || {}).textContent || "")), theme + " · intérêts des livrets : « règle des quinzaines » (ou « estimation ») visible");
+      }
       if (k === "jour" || k === "stats") {
         const hautes = await p.evaluate(() => [...document.querySelectorAll("#v-moi .m-liste .r, #v-moi .m-env-r, #v-moi .m-carte-s")].filter(e => e.offsetParent).map(e => { const lh = parseFloat(getComputedStyle(e).lineHeight) || 18; return { t: e.textContent.trim().slice(0, 30), l: Math.round(e.getBoundingClientRect().height / lh) }; }).filter(x => x.l > 3));
         ok(!hautes.length, theme + " · " + k + " : aucune carte de liste de plus de 2 lignes", hautes);
@@ -148,6 +161,19 @@ const deborde = p => p.evaluate(() => [...document.querySelectorAll("#v-moi *")]
     }
     ok(!err.length, theme + " · 0 erreur JS", err);
     await ctx.close();
+  }
+  { // 360 px (petit téléphone) : rien ne coupe dans Aujourd'hui (lignes, légende) ni dans Patrimoine
+    const { ctx, p, err } = await page(b, "clair", 360);
+    for (const k of ["jour", "patrimoine"]) {
+      await onglet(p, k);
+      if (k === "jour") await p.evaluate(() => document.querySelectorAll('#v-moi .m-enve:not(.ouvert) .nv-h').forEach(b => b.click()));
+      const c = await p.evaluate(() => [...document.querySelectorAll("#v-moi .nv-vl, #v-moi .nv-vo-leg, #v-moi .nv-ln b, #v-moi .m-pret > div > *, #v-moi .av-rdv > div")].filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow !== "ellipsis").map(e => e.className + " « " + e.textContent.slice(0, 30) + " »"));
+      ok(!c.length, "360 px · " + k + " : rien ne coupe", c);
+      const db = await p.evaluate(() => [...document.querySelectorAll("#v-moi *")].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > 361 && !e.closest(".sr, svg, .chips, .seg, .f-seg, .m-barres"); }).slice(0, 5).map(e => e.className));
+      ok(!db.length, "360 px · " + k + " : rien ne sort de l'écran", db);
+      if (DOSSIER && k === "jour") await capture(p, "jour-360-clair");
+    }
+    ok(!err.length, "360 px · 0 erreur JS", err); await ctx.close();
   }
   if (process.env.CHIFFRES) fs.writeFileSync(process.env.CHIFFRES, JSON.stringify(releve, null, 1));
   if (REF) for (const k of Object.keys(REF)) {

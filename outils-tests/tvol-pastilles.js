@@ -116,7 +116,7 @@ async function choisir(p, k) {
         const pAtt = k === "1a" || k === "jour" ? attL(PUST1A.v) : attLm(a.pust.v);
         ok(r.pust && r.pust.t === pAtt && r.pust.title.startsWith("Volatilité " + SURL(k, "PUST")), k + " : ligne PUST (fichier sans périodes" + (k === "1a" || k === "jour" ? ", son 1 an" : " → ≈ Nasdaq-100") + ") « " + (r.pust && r.pust.t) + " » attendu « " + pAtt + " » · « " + (r.pust && r.pust.title) + " »" + tag);
         ok(r.sp && r.sp.t === att0(a.sp.v) && r.sp.title.startsWith("Volatilité " + SUR[k]) && r.nq && r.nq.t === att0(a.nq.v), k + " : Marchés S&P 500 « " + (r.sp && r.sp.t) + " », Nasdaq-100 « " + (r.nq && r.nq.t) + " » = à la main (" + (a.sp.v * 100).toFixed(2) + " %, " + (a.nq.v * 100).toFixed(2) + " %)" + tag);
-        ok((r.aide || "").startsWith("Vol. = volatilité " + SUR[k]) && (r.base || "").includes("Vol. = volatilité " + SUR[k]) && /indicatif/.test(r.aide || "") === (a.tot.n < 60 || a.lqq.n < 60), k + " : aides « " + (r.aide || "").slice(0, 48) + "… » et sous les Marchés « " + SUR[k] + " »" + tag);
+        ok((r.aide || "").startsWith("Volatilité " + SUR[k]) && (r.base || "").includes("Vol. = volatilité " + SUR[k]) && /indicatif/.test(r.aide || "") === (a.tot.n < 60 || a.lqq.n < 60), k + " : aides « " + (r.aide || "").slice(0, 48) + "… » et sous les Marchés « " + SUR[k] + " »" + tag);
       }
       ok(!r.zzz, k + " : ligne sans cours ni marché équivalent : pas de pastille" + tag);
       ok(r.deb === 0 && r.largeur <= 390, k + " : rien ne déborde à 390 px" + tag);

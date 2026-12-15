@@ -5605,3 +5605,6 @@ html.ordi :is(.ver-hud, .ver-barres, .hib-hud, .cq-hud, .fu-hud, .cho-hud, .cf-h
 .moi .m-ligne-det .m-ld-perf span { font-size: 11px; white-space: nowrap; }
 .moi .m-ligne-det .m-ld-perf b { font-size: 13px; white-space: nowrap; }
 .moi .m-ligne-det .m-ld-sav { margin-top: 2px; }
+/* relecture moi-utilisateur (15/12/2026) : la légende de la volatilité, visible sous le Portefeuille ; la sous-ligne du fonds euros en bloc */
+.moi .m-envs .nv-vo-leg { margin: 0; padding: 6px 12px 0 15px; background: var(--panel-2); font: 500 11.5px/1.35 var(--f-text); color: var(--ink-2); }
+.moi .av-rdv small.bl { display: block; } .moi .av-rdv small.bl::before { content: none; }

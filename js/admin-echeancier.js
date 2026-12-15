@@ -53,7 +53,7 @@ const ECH_CHANTIERS = [
   ["à faire",  "oui",       "🕹️", "Joystick et flèches déplaçables, un réglage pour toute la 3D", "flèches ajoutées à la course d'orientation", "ch-joystick", 1, "noel"],
   ["à faire",  "oui",       "📊", "Stats 2027 sans paliers des robots",       "mesurées au vrai record de la bande ; courbe dès 3 jours", "ch-stats-2027", 1, "noel"],
   ["à faire",  "oui",       "🧮", "Détail des points Bourse : le pourquoi de chaque mois + bonus de saison en cours", "série, rival secret, régularité ; « en fin de saison » écrit clairement", "ch-detail-points", 1, "noel"],
-  ["à faire",  "oui",       "🎨", "Décors : rat chef et gant des Failles",    "pas prioritaire", "ch-decors-retouches", 1, "noel"],
+  ["fait",     "oui",       "🎨", "Décors : rat chef et gant des Failles",    "v23.58", "ch-decors-retouches", 1, "noel"],
   ["à faire",  "oui",       "🗂️", "Grand rangement du code et rien de sensible en public", "en dernier ; fiche claire pour le prochain Claude", "ch-rangement", 3, "noel"],
   // avant le 1er janvier
   ["à faire",  "oui",       "🎬", "Vidéos à mettre à jour avant envoi (Bourse vers le 18/12, puis jeux)", "Bourse : Fusée au lieu du Flair, 24 succès ; 12 univers : sans numéro d'épisode, nouveau Gant ; jeux : + course d'orientation", "ch-videos-maj", 1, "noel"],

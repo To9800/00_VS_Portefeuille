@@ -899,7 +899,7 @@ function htmlCourbes(id, jours, S, o) {
   const der = s => { for (let i = s.v.length - 1; i >= 0; i--) if (typeof s.v[i] === "number") return s.v[i]; return null; };
   const meilleur = (a, c) => { const x = der(a), y = der(c); if (x === null) return 1; if (y === null) return -1; return o.bas ? x - y : y - x; };
   // 🏆 (Théo, 15/12/2026) avec o.fx (le Classement) : chaque nom de la légende est un bouton qui fait ressortir sa ligne (retoucher : tout le monde)
-  const leg = S.slice().sort(meilleur).map(s => { const v = der(s), dedans = '<i style="background:' + coul(s.nom) + '" aria-hidden="true"></i>' + esc(s.nom) + (s.nom === moi ? " (toi)" : "") + (v !== null ? " <b>" + esc(o.fmt(v)) + "</b>" : "");
+  const leg = S.slice().sort(meilleur).map(s => { const v = der(s), dedans = '<i style="background:' + coul(s.nom) + '" aria-hidden="true"></i>' + esc(s.nom) + (s.nom === moi && !o.fmtLeg ? " (toi)" : "") + (v !== null ? " <b>" + esc((o.fmtLeg || o.fmt)(v)) + "</b>" : "");   // o.fmtLeg : la légende courte du Classement (Théo, 15/12/2026)
     return '<li class="' + (s.nom === moi ? "moi" : "") + '">' + (o.fx !== undefined ? '<button type="button" class="jxc-fx" data-jxc-fx="' + esc(s.nom) + '" aria-pressed="' + (o.fx === s.nom) + '" style="--c:' + coul(s.nom) + '">' + dedans + "</button>" : dedans) + "</li>"; }).join("");
   // ⚡ le grand bond (03/12, Théo : « montre-moi pour voir ») : sur la course au roi, LE jour où quelqu'un a gagné le plus de points d'un coup (le 1er arrivé à égalité)
   const finDe = nom => { const s = S.find(x => x.nom === nom); let f = -1; if (s) s.v.forEach((v, i) => { if (typeof v === "number") f = i; }); return f; };
@@ -910,9 +910,9 @@ function htmlCourbes(id, jours, S, o) {
   return '<div class="jx-gz"><svg class="jx-svg' + (o.fx ? " fx" : "") + '" data-jxg="' + esc(id) + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(o.aria ? o.aria + " ; à la fin : " + resume : "Courbe jour par jour, du " + jxJourTexte(jours[0]) + " au " + jxJourTexte(jours[n - 1]) + " ; dernier jour : " + resume) + '">' +
     '<defs><clipPath id="jx-clip-' + esc(id) + '"><rect class="jx-gclip" x="0" y="0" width="' + W + '" height="' + H + '"/></clipPath></defs>' +
     grille + axeX + '<line class="jx-gx" x1="0" x2="0" y1="' + h + '" y2="' + (H - b) + '" visibility="hidden"/><g class="jx-glig" clip-path="url(#jx-clip-' + esc(id) + ')">' + lignes + bond + "</g></svg></div>" +
-    '<ul class="jx-leg">' + leg + '</ul><p class="jx-glu" aria-live="polite">' + (o.note ? esc(o.note) + " · " : "") + esc(o.aide || "touche la courbe pour lire un jour") + "</p>" +
+    '<ul class="jx-leg">' + leg + '</ul><p class="jx-glu" aria-live="polite"' + (o.lecture === false ? " hidden" : "") + '>' + (o.note ? esc(o.note) + " · " : "") + esc(o.aide || "touche la courbe pour lire un jour") + "</p>" +
     (gb && !o.sansBond ? '<p class="jx-gbt"><span aria-hidden="true">⚡</span> Le grand bond : <b>' + esc(gb.nom) + "</b>, +" + esc(o.fmt(gb.d)) + " " + esc(xBond(gb.i)) + "</p>" : "") +   // ⚡ sous la lecture du jour (qui garde sa place de 2 lignes)
-    (o.roi && n > 1 ? '<button type="button" class="jx-rejouer" data-jx-rejouer="' + esc(id) + '"><span aria-hidden="true">▶️</span> Rejouer la course</button>' : "");
+    (o.roi && n > 1 && o.rejouer !== false ? '<button type="button" class="jx-rejouer" data-jx-rejouer="' + esc(id) + '"><span aria-hidden="true">▶️</span> Rejouer la course</button>' : "");
 }
 /** ⚡ le grand bond sur la courbe du roi : à montrer à Théo avant de le garder (03/12) */
 const JX_GRAND_BOND = true;

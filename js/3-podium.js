@@ -436,9 +436,9 @@ ITEMS.plaque.roifailles27 = "Roi des Failles 2027"; ITEMS.livree.roifailles = "R
 const GAINS_ROI_FA = [["plaque", "roifailles27"], ["livree", "roifailles"]], FA_ROI_ACC = "fracturee";
 function estGainRoiFa(slot, id) { return GAINS_ROI_FA.some(g => g[0] === slot && g[1] === id); }
 /* 🧤 (Théo, A_FAIRE n° 10, construit le 15-16/12/2026) · la livrée « Gant de l'infini » : or ciselé, les 6 pierres serties, un fil de lumière aux 6 couleurs.
-   Gagnée avec le Gant complet (les 6 pierres dans une saison : GANT.gain, plus bas) ; dessin 2D (svgVoiture : habillageGant), nom (.lv-gantinfini),
+   Gagnée avec le Gant complet (les 6 pierres, gardées à vie : GANT.gain et etatGantVie, plus bas) ; dessin 2D (svgVoiture : habillageGant), nom (.lv-gantinfini),
    carte 2D de la course (piste.js : marque2D) et voiture 3D (piste.js : voiture, lv === "gantinfini"). */
-ITEMS.livree.gantinfini = "Gant de l'infini"; ITEMS.plaque.gantinfini = "Gant de l'infini";
+ITEMS.livree.gantinfini = "Gant de l'infini"; ITEMS.trainee.infinie = "Pierres d'infinité"; ITEMS.plaque.gantinfini = "Gant de l'infini";
 /* 💰 (Théo, A_FAIRE n° 10) · souvenirs des 2e à 5e millionnaires : une plaque émaillée chacun (argent, plus modeste que les Légendes du 1er).
    L'ordre vient du serveur (D.millionnaires, voir millionnaires()) ; sans lui, personne n'a de souvenir (rien d'inventé côté appli). */
 const GAINS_MILLION_RANG = { 2: ["plaque", "million2"], 3: ["plaque", "million3"], 4: ["plaque", "million4"], 5: ["plaque", "million5"] };
@@ -549,7 +549,7 @@ function debloques(nom) {
   if (saisonJouee()) {
     const TM = etatTropheesMondes();
     TROPHEES_MONDES.forEach(t => { if (TM[t.id] && TM[t.id][nom] && TM[t.id][nom].ok) t.gain.forEach(g => o.add(g.join("."))); });
-    if (anneesSaison().some(y => (etatGant(y)[nom] || { n: 0 }).n === 6)) GANT.gain.forEach(g => o.add(g.join(".")));
+    if (gantDe(nom).n === 6) GANT.gain.forEach(g => o.add(g.join(".")));
   }
   if (souvenirOuvert()) GAINS_SOUVENIR.forEach(g => o.add(g.join(".")));
   { const ch = chercheursNoel(), i = ch.findIndex(x => x.nom === nom); if (i >= 0) { o.add(GAIN_CHERCHEUR.join(".")); if (i === 0 && noelFinal()) o.add(GAIN_CHERCHEUR_OR.join(".")); } }   // 🎁 Chercheur de Noël   // 🎄 souvenir du tour de chauffe, pour tous (dès le 24/12/2026)
@@ -1308,7 +1308,7 @@ function badgesPossedes(nom) {
   TITRES.forEach(c => { const o = C[c.id]; if (detientTitre(o, nom)) l.push({ id: "t-" + c.id, ico: c.ico, nom: c.nom, niv: 4, html: '<span class="bdg ex titre t-' + c.id + '" data-bdg="' + esc(c.ico + " " + c.nom + " : titre détenu par " + nom + " depuis " + moisLong(o.depuis) + " (" + c.court + "). Il se vole chaque mois.") + '">' + c.ico + "</span>" }); });
   { const tk = gagnantsTicket().find(g => g.nom === nom); if (tk) l.push({ id: "ticket", ico: "🎫", nom: "Ticket d'or", niv: 4, html: '<span class="bdg ex n4 ticket" data-bdg="' + esc("🎫 Ticket d'or : " + nom + " l'a trouvé dans sa tablette de la Chocolaterie (un seul dans toute l'année).") + '">🎫</span>' }); }
   { const r = rangMillion(nom); if (GAINS_MILLION_RANG[r]) l.push({ id: "million" + r, ico: "💰", nom: r + "e millionnaire", niv: 3, html: '<span class="bdg ex n3 bdg-million" data-bdg="' + esc("💰 " + r + "e millionnaire : " + nom + " est le " + r + "e du groupe à passer le million de patrimoine financier. Souvenir pour toujours.") + '">💰</span>' }); }   // 💰 2e à 5e millionnaire
-  if (anneesSaison().some(y => (etatGant(y)[nom] || { n: 0 }).n === 6)) l.push({ id: "gant", ico: "🧤", nom: "Gant de l'infini", niv: 4, html: '<span class="bdg ex n4" data-bdg="' + esc("🧤 Gant de l'infini : " + nom + " a allumé les 6 pierres dans une saison.") + '">🧤</span>' });
+  { const g = gantDe(nom); if (g.n === 6) l.push({ id: "gant", ico: "🧤", nom: "Gant de l'infini" + (g.premier ? " · 1er" : ""), niv: 4, html: '<span class="bdg ex n4' + (g.premier ? " bdg-gant1" : "") + '" data-bdg="' + esc("🧤 Gant de l'infini : " + nom + " a allumé les 6 pierres (en " + moisLong(g.fini) + ")" + (g.premier ? ", le 1er du groupe à le finir" : "") + ". Gardé pour toujours.") + '">🧤</span>' }); }
   if (possede(CHAMPION_EX.id, nom)) l.push({ id: CHAMPION_EX.id, ico: CHAMPION_EX.ico, nom: CHAMPION_EX.nom, niv: 4, html: '<span class="bdg ex n4 or" data-bdg="' + esc("💎 🌿 Premier champion · Légende : " + nom + " a remporté la première saison. Il garde " + libGains(gainsSecret(CHAMPION_EX)) + ", en un seul exemplaire.") + '">' + CHAMPION_EX.ico + "</span>" });
   // Trophées v2 : succès DORÉS (le premier) puis succès réussis ensuite (badge à la couleur du palier)
   exclusifsDe(nom).sort((a, b) => b.palier - a.palier).forEach(x => l.push({ id: x.id, ico: x.ico, nom: x.nom, niv: x.palier, html: '<span class="bdg ex n' + x.palier + ' or" data-bdg="' + esc("🥇 " + x.ico + " " + x.nom + " · succès doré : " + nom + " a été le premier à " + x.def.replace("l'indice", "le " + idx) + (x.bonus ? ". Il garde l'exclusif " + libGains([x.bonus]) + ", en un seul exemplaire." : ". Il garde la version dorée, son nom gravé.")) + '">' + x.ico + "</span>" }));
@@ -1401,8 +1401,8 @@ function texteOrigineItem(qui, slot, id) {
     return ouvert ? { t: "🗺️ Monde · " + icoMonde(t) + " " + nomMonde(t), p: "Gagné avec le trophée du monde : l'objectif commun du grand jeu " + deMois(mois) + " a été réussi." }
       : { t: "🗺️ Monde · " + icoMonde(t) + " " + nomMonde(t), p: "Réussissez ensemble l'objectif commun du grand jeu " + deMois(mois) + " : chacun gagne alors le trophée et cet objet.", prog: o.c ? o.p / o.c : 0, pt: o.txt || "" };
   }
-  if (org.gant) { const y = anneesSaison().slice(-1)[0], n = y ? (etatGant(y)[qui] || { n: 0 }).n : 0;
-    return ouvert ? { t: "🧤 Gant de l'infini", p: "Gagné en allumant les 6 pierres du Gant dans une saison." } : { t: "🧤 Gant de l'infini", p: "Allume les 6 pierres du Gant dans la saison (Trophées › 🧤 Gant).", prog: n / 6, pt: n + " / 6 pierres" }; }
+  if (org.gant) { const n = gantDe(qui).n;
+    return ouvert ? { t: "🧤 Gant de l'infini", p: "Gagné en allumant les 6 pierres du Gant." } : { t: "🧤 Gant de l'infini", p: "Allume les 6 pierres du Gant (Trophées › 🧤 Gant). Une pierre allumée le reste pour toujours, d'une saison à l'autre.", prog: n / 6, pt: n + " / 6 pierres" }; }
   if (org.ticket) { const g = gagnantsTicket(); return { t: "💎 Légende · 🎫 Ticket d'or", p: g.some(x => x.nom === qui) ? "À toi : tu as trouvé LE ticket d'or dans ta tablette." : "Un seul ticket d'or pour toute la saison, caché dans une tablette de la 🍫 Chocolaterie." + (g.length ? " Trouvé par " + g[0].nom + "." : "") }; }
   if (org.mj) { const g = typeof gagnantsMJ === "function" ? gagnantsMJ(org.mj) : [], mois = MOIS_L[org.mj % 100 - 1];
     return { t: "🥇 Exclusif · 🗺️ grand jeu " + deMois(mois), p: g.includes(qui) ? "À toi : tu as été le meilleur du grand jeu " + deMois(mois) + " (surnom du mois et plaque dorée)." : g.length ? "Gagné par " + g.join(" et ") + ", meilleur" + (g.length > 1 ? "s" : "") + " du grand jeu de " + mois + "." : "Réservé au meilleur du grand jeu " + deMois(mois) + " (page Course), avec son surnom du mois. Aucun point au championnat." }; }
@@ -1916,32 +1916,39 @@ function habillageCarte() {
 function habillageGant(u) {
   const C = GANT_COULEURS, f = n => +n.toFixed(2);
   let s = '<defs><linearGradient id="' + u + 'gf" x1="0" x2="1">' + C.map((c, k) => '<stop offset="' + (k / 5).toFixed(2) + '" stop-color="' + c + '"/>').join("") + "</linearGradient>" +
-    '<linearGradient id="' + u + 'gv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4B2A9E"/><stop offset=".5" stop-color="#22105A"/><stop offset="1" stop-color="#0C0626"/></linearGradient>' +
-    '<linearGradient id="' + u + 'go" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6CC"/><stop offset=".45" stop-color="#E8B23A"/><stop offset="1" stop-color="#6B430C"/></linearGradient>' +
-    C.map((c, k) => '<radialGradient id="' + u + "gh" + k + '"><stop offset="0" stop-color="' + c + '" stop-opacity=".95"/><stop offset=".45" stop-color="' + c + '" stop-opacity=".4"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>').join("") + "</defs>";
-  // rinceaux d'or gravés sur le museau et l'arrière (l'or ciselé du Gant)
+    '<linearGradient id="' + u + 'gc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1E1003"/><stop offset=".55" stop-color="#4A2C05"/><stop offset="1" stop-color="#9C6B12"/></linearGradient>' +   // le fond de l'alvéole : ombre en haut, reflet en bas
+    '<linearGradient id="' + u + 'gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5E3A07"/><stop offset=".5" stop-color="#C8901E"/><stop offset="1" stop-color="#FFF3B8"/></linearGradient>' +   // le biseau d'or : sombre en haut, clair en bas = creusé
+    C.map((c, k) => '<radialGradient id="' + u + "gh" + k + '"><stop offset="0" stop-color="' + c + '" stop-opacity=".8"/><stop offset=".5" stop-color="' + c + '" stop-opacity=".25"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>').join("") + "</defs>";
+  // rinceaux d'or gravés sur le museau
   s += '<g fill="none" stroke="#6B430C" stroke-width="1.3" opacity=".8"><path d="M296 100C306 90 322 90 326 99S314 110 310 103"/><path d="M326 99C340 88 362 91 376 101"/><path d="M380 103C392 96 408 98 414 106"/></g>' +
     '<g fill="none" stroke="#FFF3B8" stroke-width=".6" opacity=".75"><path d="M297 101C307 91 322 91 325 100"/><path d="M327 100C340 89 361 92 375 102"/></g>';
-  // le fil de lumière aux 6 couleurs, du gantelet jusqu'au museau
-  s += '<path d="M268 102.6C330 99 400 100 470 104" stroke="#4A2C05" stroke-width="3.6" fill="none"/><path d="M268 102.6C330 99 400 100 470 104" stroke="url(#' + u + 'gf)" stroke-width="1.8" fill="none"/>';
-  // le gantelet : une plaque de nuit cosmique sertie d'or sur le ponton, et les 6 pierres taillées qui brillent
-  const P = "M136 98.5Q136 95.5 139 95.5H231Q235 95.5 235 99V110.5Q235 113.5 232 113.5H139Q136 113.5 136 110.5Z";
-  s += '<path d="' + P + '" fill="url(#' + u + 'gv)" stroke="url(#' + u + 'go)" stroke-width="2"/><path d="M139.5 98.6H231.6V110.4H139.5Z" fill="none" stroke="#FFE79A" stroke-width=".5" opacity=".6"/>' +
-    [[150, 99], [170, 108.5], [204, 98.6], [221, 109.6]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r=".55" fill="#fff" opacity=".85"/>').join("");
-  C.forEach((c, i) => { const x = 145 + i * 16.4, y = 104.5, r = 5.2, h = r * 1.25;
-    s += '<circle class="gi-p" style="--gd:' + (i * .5).toFixed(2) + 's" cx="' + f(x) + '" cy="' + y + '" r="9.5" fill="url(#' + u + "gh" + i + ')"/>' +
-      '<path d="M' + f(x) + " " + f(y - h - 1.6) + "L" + f(x + r + 1.5) + " " + y + "L" + f(x) + " " + f(y + h + 1.6) + "L" + f(x - r - 1.5) + " " + y + 'Z" fill="url(#' + u + 'go)" stroke="#4A2C05" stroke-width=".5"/>' +
-      '<path d="M' + f(x) + " " + f(y - h) + "L" + f(x + r) + " " + y + "L" + f(x) + " " + f(y + h) + "L" + f(x - r) + " " + y + 'Z" class="gi-s" fill="' + c + '"/>' +
-      '<path d="M' + f(x) + " " + f(y - h) + "L" + f(x + r) + " " + y + "L" + f(x) + " " + y + 'Z" fill="#fff" opacity=".42"/><path d="M' + f(x) + " " + f(y + h) + "L" + f(x - r) + " " + y + "L" + f(x) + " " + y + 'Z" fill="#000" opacity=".3"/>' +
-      '<path d="M' + f(x) + " " + f(y - h * .45) + "L" + f(x + r * .42) + " " + y + "L" + f(x) + " " + f(y + h * .45) + "L" + f(x - r * .42) + " " + y + 'Z" fill="#fff" opacity=".3"/>' +
-      '<circle cx="' + f(x - 1.4) + '" cy="' + f(y - 2.2) + '" r="1" fill="#fff"/>';
+  // les 6 pierres SERTIES dans le flanc du ponton : elles suivent sa courbe (position et inclinaison), chacune dans une alvéole creusée au biseau d'or
+  const S = [[146, 107.6, -13], [162, 105.2, -8], [178, 103.8, -4], [194, 103.1, -1.5], [210, 102.7, 0], [226, 102.5, 0]];
+  // les veines : un sillon gravé dans l'or entre les alvéoles, la lumière des pierres coule dedans ; puis jusqu'au museau, après le numéro
+  const vein = d => '<path d="' + d + '" stroke="#3B2405" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="' + d + '" stroke="#FFF3B8" stroke-width=".7" fill="none" transform="translate(0 1.2)" opacity=".8"/><path d="' + d + '" stroke="url(#' + u + 'gf)" stroke-width=".9" fill="none" stroke-linecap="round"/>';
+  s += vein("M" + S.map(([x, y]) => x + " " + y).join("L")) + vein("M266 102.4C330 99 400 100 468 104");
+  S.forEach(([x, y, a], i) => {
+    const c = C[i], r = 4.6, h = 5.6, R = r + 2.1, H = h + 2.3, d = (rr, hh) => "M0 " + f(-hh) + "L" + f(rr) + " 0L0 " + f(hh) + "L" + f(-rr) + " 0Z";
+    s += '<g transform="translate(' + x + " " + y + ") rotate(" + a + ')">' +
+      '<circle class="gi-p" style="--gd:' + (i * .5).toFixed(2) + 's" r="7.5" fill="url(#' + u + "gh" + i + ')"/>' +
+      '<path d="' + d(R, H) + '" fill="url(#' + u + 'gb)"/>' +   // biseau
+      '<path d="' + d(R - 1.2, H - 1.4) + '" fill="url(#' + u + 'gc)"/>' +   // fond de l'alvéole
+      '<path class="gi-s" d="' + d(r, h) + '" fill="' + c + '"/>' +   // la pierre, à fleur de la carrosserie
+      '<path d="M0 ' + f(-h) + "L" + f(r) + ' 0L0 0Z" fill="#fff" opacity=".4"/><path d="M0 ' + f(h) + "L" + f(-r) + ' 0L0 0Z" fill="#000" opacity=".3"/>' +
+      '<path d="M' + f(-r) + " 0L0 " + f(-h) + "L" + f(r) + ' 0" fill="none" stroke="#000" stroke-width="1.1" opacity=".35"/>' +   // l'ombre du rebord sur la pierre
+      '<circle cx="-1.3" cy="-1.6" r=".9" fill="#fff"/></g>';
   });
   return s + legEclat(186, 86, 4) + legEclat(352, 92, 3) + legEclat(430, 103, 2.6);
 }
-/** 🧤 la dérive de l'aileron arrière du Gant : une colonne d'or sertie des 6 pierres (dessinée par-dessus le carbone, hors de la caisse) */
-function aileronGant() {
-  return '<path d="M15.6 40.6H26.4L27.6 101H16.8Z" fill="#E8B23A" stroke="#4A2C05" stroke-width=".7"/>' + GANT_COULEURS.map((c, i) => { const y = 44 + i * 9.6;
-    return '<rect x="' + (17.4 + i * .19).toFixed(2) + '" y="' + y + '" width="8.6" height="7.4" rx="1.2" fill="' + c + '" stroke="#FFF3B8" stroke-width=".5"/><rect x="' + (18.4 + i * .19).toFixed(2) + '" y="' + (y + 1) + '" width="3" height="1.6" rx=".6" fill="#fff" opacity=".7"/>'; }).join("");
+/** 🧤 la dérive de l'aileron arrière : les 6 pierres serties dans des alvéoles creusées dans le carbone, bordées d'or, reliées par une veine gravée */
+function aileronGant(u) {
+  let s = '<path d="M21.6 44V98" stroke="#5E3A07" stroke-width="2.4"/><path d="M21.6 44V98" stroke="url(#' + u + 'gvv)" stroke-width=".9"/>';
+  s = '<defs><linearGradient id="' + u + 'gvv" x1="0" y1="0" x2="0" y2="1">' + GANT_COULEURS.map((c, k) => '<stop offset="' + (k / 5).toFixed(2) + '" stop-color="' + c + '"/>').join("") + "</linearGradient></defs>" + s;
+  return s + GANT_COULEURS.map((c, i) => { const y = 46 + i * 9.6, x = 21.6 + i * .2;
+    return '<rect x="' + (x - 5.4).toFixed(2) + '" y="' + (y - 3.9) + '" width="10.8" height="7.8" rx="2" fill="#F2C440" stroke="#5E3A07" stroke-width=".5"/>' +
+      '<rect x="' + (x - 4.4).toFixed(2) + '" y="' + (y - 2.9) + '" width="8.8" height="5.8" rx="1.5" fill="#1E1003"/>' +
+      '<rect x="' + (x - 3.6).toFixed(2) + '" y="' + (y - 2) + '" width="7.2" height="4.4" rx="1.1" fill="' + c + '"/>' +
+      '<rect x="' + (x - 3.6).toFixed(2) + '" y="' + (y - 2) + '" width="7.2" height="1.3" rx=".6" fill="#000" opacity=".35"/><rect x="' + (x - 2.6).toFixed(2) + '" y="' + (y - .4) + '" width="2.4" height="1" rx=".5" fill="#fff" opacity=".75"/>'; }).join("");
 }
 /* ---------- Voiture : F1 de profil, ombrée, avec reflet au sol ---------- */
 /** o = { nom, e (équipement), drapeau (texte ou null), roule, reflet, label } */
@@ -1984,6 +1991,11 @@ function svgVoiture(o) {
     double: '<g class="vt-lignes" style="stroke:' + c + '" stroke-width="3.2" stroke-linecap="round" opacity=".8"><path d="M34 92H-58M34 108H-58"/></g><path d="M34 92H-30M34 108H-30" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".55"/>',
     ruban: '<path d="M40 100C14 86-8 114-34 100S-62 88-74 96" style="stroke:' + c + '" stroke-width="10" fill="none" stroke-linecap="round" opacity=".6"/><path d="M40 100C14 86-8 114-34 100S-62 88-74 96" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".7"/>',
     fumee: '<g class="vt-gaz" fill="#C4CAD2" stroke="#8A939E" stroke-width=".8">' + [[22, 112, 9, .75], [2, 106, 12, .6], [-24, 112, 14, .45], [-52, 102, 13, .32], [-74, 110, 10, .2]].map(([x, y, r, o]) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" opacity="' + o + '"/>').join("") + "</g>",
+    // 🧤 15/12/2026 · ✨ Pierres d'infinité (Gant complet) : 6 rubans aux couleurs des pierres qui se rejoignent derrière la voiture, et 6 gemmes qui s'en échappent
+    infinie: '<g class="vt-inf">' + GANT_COULEURS.map((col, i) => '<path d="M150 ' + (92 + i * 4.4).toFixed(1) + 'C100 ' + (92 + i * 4.4).toFixed(1) + " 50 " + (86 + i * 8).toFixed(1) + " -12 " + (70 + i * 14).toFixed(1) + '" stroke="' + col + '" stroke-width="' + (5 - i * .2).toFixed(2) + '" fill="none" stroke-linecap="round" opacity=".9"/>').join("") +
+      '<path d="M150 103C100 103 50 105 -12 104" stroke="#FFF6CC" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".9"/>' +
+      [[58, 124], [46, 135], [34, 121], [23, 133], [13, 119], [5, 130]].map(([x, y], i) => { const r = 6.6 - i * .35, col = GANT_COULEURS[i];
+        return '<g class="vt-inf-g" style="--gd:' + (-i * .45).toFixed(2) + 's" transform="translate(' + x + " " + y + ')"><path d="M0 ' + (-r).toFixed(1) + "L" + (r * .78).toFixed(1) + " 0L0 " + r.toFixed(1) + "L" + (-r * .78).toFixed(1) + ' 0Z" fill="' + col + '" stroke="#3B2405" stroke-width="1"/><path d="M0 ' + (-r).toFixed(1) + "L" + (r * .78).toFixed(1) + ' 0H0Z" fill="#fff" opacity=".5"/></g>'; }).join("") + "</g>",
     comete: '<defs><linearGradient id="' + u + 'q" x1="1" x2="0"><stop offset="0" style="stop-color:' + c + '"/><stop offset="1" style="stop-color:' + c + '" stop-opacity="0"/></linearGradient></defs><path d="M140 78L-60 100 140 122Z" fill="url(#' + u + 'q)" opacity=".8"/>'
   }[e.trainee] || "";
   const roue = (x, y, r) => '<g transform="translate(' + x + " " + y + ')"><circle r="' + r + '" fill="url(#' + u + 'pn)"/><circle r="' + (r - 1.5) + '" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="1"/>' +
@@ -2016,7 +2028,7 @@ function svgVoiture(o) {
     (o.reflet ? '<linearGradient id="' + u + 'rm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".32"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="' + u + 'mk" maskUnits="userSpaceOnUse" x="0" y="' + sol + '" width="480" height="60"><rect x="0" y="' + sol + '" width="480" height="60" fill="url(#' + u + 'rm)"/></mask>' : "") + "</defs>";
   const voiture = '<g id="' + u + 'car"><g class="vt-caisse">' +
     // aileron arrière
-    '<path d="M8 30L32 26 36 110 14 112Z" fill="url(#' + u + 'cb)"/>' + (lv === "gantinfini" ? aileronGant() : "") + '<path d="M8 30L32 26 32.5 32 8.5 36Z" style="fill:' + (neon ? c : c) + '"/>' +
+    '<path d="M8 30L32 26 36 110 14 112Z" fill="url(#' + u + 'cb)"/>' + (lv === "gantinfini" ? aileronGant(u) : "") + '<path d="M8 30L32 26 32.5 32 8.5 36Z" style="fill:' + (neon ? c : c) + '"/>' +
     '<path d="M44 56L52 56 58 100 48 102Z" fill="url(#' + u + 'cb)"/>' +
     '<path d="M2 50C18 44 40 44 62 48L62 55C40 53 18 53 2 59Z" fill="url(#' + u + 'cb)"/>' +
     '<path d="M4 34C20 28 42 28 62 32L62 39C42 37 20 37 4 43Z" style="' + peinture + '"/><path d="M4 34C20 28 42 28 62 32L62 39C42 37 20 37 4 43Z" fill="url(#' + u + 'sh)"/>' +
@@ -2380,6 +2392,8 @@ function vignetteItem(slot, id, nom, e) {
   }
   if (slot === "trainee") return '<svg class="vg-trainee" viewBox="0 0 200 80" aria-hidden="true"><path class="fx fx-' + id + '" d="M8 66C50 62 70 30 110 36S170 18 192 12" fill="none" style="stroke:' + couleur(nom) + '" stroke-linecap="round"/>' +
     '<path d="M8 66C50 62 70 30 110 36S170 18 192 12" fill="none" style="stroke:' + couleur(nom) + '" stroke-width="3.5" stroke-linecap="round"/><circle cx="192" cy="12" r="5" style="fill:' + couleur(nom) + '"/>' +
+    (id === "infinie" ? GANT_COULEURS.map((col, i) => { const o = i - 2.5; return '<path d="M8 ' + (62 + o * 4.2).toFixed(1) + "C50 " + (58 + o * 3.4).toFixed(1) + " 70 " + (30 + o * 2.6).toFixed(1) + " 110 " + (34 + o * 1.8).toFixed(1) + "S170 " + (14 + o * .8).toFixed(1) + ' 192 12" fill="none" stroke="' + col + '" stroke-width="2.6" stroke-linecap="round"/>'; }).join("") +
+      GANT_COULEURS.map((col, i) => { const x = 16 + i * 13, y = 30 - i * 2.2 + (i % 2) * 7; return '<path class="vg-inf-g" style="--gd:' + (-i * .45).toFixed(2) + 's" d="M' + x + " " + (y - 6.5) + 'l5 6.5-5 6.5-5-6.5Z" fill="' + col + '" stroke="#3B2405" stroke-width=".9"/>'; }).join("") : "") +
     (id === "flocons" ? '<g class="vg-flocons" stroke="#CFEFFF" stroke-width="1.6" stroke-linecap="round" style="filter:drop-shadow(0 0 1.5px #3A8FD0)">' + [[30, 52, 6], [62, 40, 4.5], [92, 54, 7], [124, 26, 5], [150, 44, 4], [172, 16, 5.5], [48, 70, 3.5]].map(([x, y, r]) =>
       '<g transform="translate(' + x + " " + y + ')">' + [0, 60, 120].map(a => '<path d="M0 ' + -r + "V" + r + '" transform="rotate(' + a + ')"/>').join("") + "</g>").join("") + "</g>" : "") + "</svg>";
   if (slot === "klaxon") return '<span class="it-emo">' + (id === "billets" && STYLES_LEGENDE.billets ? klaxonBillets(STYLES_LEGENDE.billets) : KLAXONS_DESSINES[id] || ICONES_KLAXON[id]) + "</span>";
@@ -2920,7 +2934,7 @@ function badgesAGagner(qui) {
   const idx = D.marche.indices[iRef()], a = new Set(badgesChoix(qui).map(b => b.id)), l = [];
   if (!a.has("titre")) l.push({ id: "titre", ico: "🏆", nom: "Champion de saison", t: "Pour l'avoir : finir 1er du championnat à la fin d'une saison." });
   TITRES.forEach(c => { if (!a.has("t-" + c.id)) l.push({ id: "t-" + c.id, ico: c.ico, nom: c.nom, t: "Pour l'avoir : " + c.def + " Il se vole chaque mois." }); });
-  if (!a.has("gant")) l.push({ id: "gant", ico: "🧤", nom: "Gant de l'infini", t: "Pour l'avoir : allumer les 6 pierres du Gant dans une saison (la liste est dans Trophées › 🧤 Gant)." });
+  if (!a.has("gant")) l.push({ id: "gant", ico: "🧤", nom: "Gant de l'infini", t: "Pour l'avoir : allumer les 6 pierres du Gant (la liste est dans Trophées › 🧤 Gant). Les pierres allumées le restent pour toujours." });
   SUCCES.forEach(x => { if (!a.has(x.id) && !a.has("a-" + x.id)) l.push({ id: "s-" + x.id, ico: x.ico, nom: x.nom, t: "Pour l'avoir : " + x.def.replace("l'indice", "le " + idx) + " (le premier à le réussir le garde en doré)." }); });
   return l;
 }
@@ -3191,6 +3205,26 @@ function etatGant(y) {
   MEMO_GANT.m[cle] = out;
   return out;
 }
+/** 🧤 Le Gant GARDÉ À VIE (Théo, 15/12/2026) : les pierres allumées restent allumées d'une saison à l'autre, pour toujours.
+ *  { nom: { p: [1er mois où chaque pierre s'est allumée, toutes saisons jouées confondues, 0 sinon], n, fini: mois de la 6e pierre (0 sinon), premier: le 1er à l'avoir fini } }
+ *  Rien pendant le tour de chauffe (décembre 2026) : etatGant le renvoie vide. Seul le Gant est à vie ; les succès restent par saison. */
+function etatGantVie() {
+  if (!D) return {};
+  const ys = anneesSaison(), cle = "vie" + ys.join(",") + (apercuSaison() ? "a" : "") + (etatGant.length + String(etatGant).length);
+  if (MEMO_GANT.d !== D) MEMO_GANT = { d: D, m: {} };
+  if (MEMO_GANT.m[cle] && MEMO_GANT.m[cle].f === etatGant) return MEMO_GANT.m[cle].v;
+  const out = {};
+  D.personnes.forEach(p => { out[p.nom] = { p: [0, 0, 0, 0, 0, 0], n: 0, fini: 0, premier: false }; });
+  ys.forEach(y => { const G = etatGant(y) || {};
+    Object.keys(G).forEach(n => { const o = out[n], g = G[n]; if (!o || !g || !g.p) return;
+      g.p.forEach((k, i) => { if (k && (!o.p[i] || k < o.p[i])) o.p[i] = k; }); }); });
+  let min = 0;
+  Object.keys(out).forEach(n => { const o = out[n]; o.n = o.p.filter(Boolean).length; o.fini = o.n === 6 ? Math.max(...o.p) : 0; if (o.fini && (!min || o.fini < min)) min = o.fini; });
+  if (min) Object.keys(out).forEach(n => { out[n].premier = out[n].fini === min; });   // le 1er à finir (ex æquo : le même mois)
+  MEMO_GANT.m[cle] = { f: etatGant, v: out };
+  return out;
+}
+function gantDe(nom) { return etatGantVie()[nom] || { p: [0, 0, 0, 0, 0, 0], n: 0, fini: 0, premier: false }; }
 /* ⚔️ Les titres : 3 badges qu'on se vole, recalculés à chaque mois joué, aucun point (v20.45, Théo : rien qui ressemble au 👑 du Premier millionnaire).
    c = couleur du titre (jamais l'or du millionnaire) ; embleme() = son dessin à nous (fanion, flamme, fusée). Tous les 3 côté Bourse (Théo, 12/12/2026 : le 🗝️ Flair des fouilles devient 🚀 la Fusée). */
 const TITRES = [
@@ -3408,7 +3442,7 @@ const OBJ_TEINTES = {
   perfection: ["#FFFFFF", "#F2F6FF", "#8A9BC0"], parfaite: ["#FFFFFF", "#DDE8FF", "#6E8FB5"],
   reforgee: ["#FFF6CC", "#F7CF55", "#7A4A0C"], forge: ["#FFE08A", "#F28C28", "#5A2A06"],
   roifailles27: ["#FFF6CC", "#F7CF55", "#2A1660"], roifailles: ["#C9B6FF", "#3E1F7E", "#1A0D38"],
-  gantinfini: ["#FFF6CC", "#F7CF55", "#6B430C"], million2: ["#FFFFFF", "#C9D6EA", "#2E6B4A"], million3: ["#FFFFFF", "#C9D6EA", "#2E6B4A"], million4: ["#FFFFFF", "#C9D6EA", "#2E6B4A"], million5: ["#FFFFFF", "#C9D6EA", "#2E6B4A"]   // 👑 Roi des Failles 2027
+  gantinfini: ["#FFF6CC", "#F7CF55", "#6B430C"], infinie: ["#FFF6CC", "#B98CFF", "#4A22A8"], million2: ["#FFFFFF", "#C9D6EA", "#2E6B4A"], million3: ["#FFFFFF", "#C9D6EA", "#2E6B4A"], million4: ["#FFFFFF", "#C9D6EA", "#2E6B4A"], million5: ["#FFFFFF", "#C9D6EA", "#2E6B4A"]   // 👑 Roi des Failles 2027
 };
 function svgObjet(slot, id, px) {
   if (objetMystere(slot, id)) { const z = px || 64; return '<svg class="ob-mystere" width="' + z + '" height="' + z + '" viewBox="0 0 64 64" role="img" aria-label="Récompense secrète"><circle cx="32" cy="32" r="28" fill="#2A2E35" stroke="#8A8F98" stroke-width="2"/><text x="32" y="43" text-anchor="middle" style="font:800 32px var(--f-display, sans-serif);fill:#E6E8EB">?</text></svg>'; }   // v21.89
@@ -3458,6 +3492,7 @@ function svgObjet(slot, id, px) {
     b = `<path d="M6 44C20 40 34 30 46 22" stroke="${md}" stroke-width="10" stroke-linecap="round" opacity=".3" fill="none"/><path d="M10 42C22 38 34 30 46 22" stroke="url(#${k}l)" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="48" cy="21" r="7" fill="url(#${k}r)"/>` +
       (id === "cables" ? `<path d="M8 50C20 46 30 36 44 28M12 34C22 32 32 26 42 18" stroke="${dk}" stroke-width="1.6" fill="none"/>` :
        id === "sabre" ? `<path d="M10 46L46 22" stroke="#FFF1F1" stroke-width="2" stroke-linecap="round"/><rect x="44" y="14" width="6" height="14" rx="1.5" fill="#2B2F36" stroke="#AEB7C2" transform="rotate(56 47 21)"/>` :
+       id === "infinie" ? GANT_COULEURS.map((col, i) => `<path d="M${8 + i * 6.4} ${50 - i * 4.6}l3.2 4-3.2 4-3.2-4Z" fill="${col}" stroke="#5E3A07" stroke-width=".7"/>`).join("") :
        id === "glitch" ? `<g><rect x="8" y="40" width="20" height="4" fill="#3BE8FF"/><rect x="14" y="32" width="18" height="3" fill="#F7F24A"/><rect x="20" y="46" width="14" height="3" fill="#FF3BD4"/></g>` : `<g fill="${hi}"><circle cx="18" cy="48" r="1.6"/><circle cx="28" cy="44" r="1.2"/><circle cx="24" cy="32" r="1.4"/><circle cx="36" cy="40" r="1"/></g>`);
   } else if (slot === "klaxon") {
     b = `<path d="M12 28H20L40 16V48L20 36H12Z" fill="url(#${k}l)" stroke="${dk}" stroke-width="1.5" stroke-linejoin="round"/><rect x="8" y="27" width="6" height="10" rx="2" fill="${dk}"/>` +
@@ -3712,7 +3747,7 @@ function htmlSucces(apercu, noms, moi) {
 }
 
 /* ---------- 🧤 Le Gant de l'infini (direction C : cristal cosmique) ---------- */
-const GANT = { gain: [["livree", "gantinfini"], ["plaque", "gantinfini"], ["livree", "chrome"], ["plaque", "remontada"]] };   // 🧤 15-16/12/2026 (Théo : « pas assez beau pour 6 pierres ») : + la livrée et la plaque émaillée « Gant de l'infini » (or, N4), en tête ; Chrome et Remontada (plaque retirée) gardés (règle d'honneur)
+const GANT = { gain: [["livree", "gantinfini"], ["trainee", "infinie"], ["plaque", "gantinfini"], ["livree", "chrome"], ["plaque", "remontada"]] };   // 🧤 15-16/12/2026 (Théo : « pas assez beau pour 6 pierres ») : + la livrée et la plaque émaillée « Gant de l'infini » (or, N4), en tête ; Chrome et Remontada (plaque retirée) gardés (règle d'honneur)
 const PIERRES = [
   { id: "victoire", c: "#9B5CFF", nom: "Pierre de la victoire", def: "gagner un mois" },
   { id: "indice", c: "#3D8BFF", nom: "Pierre de l'indice", def: "3 mois devant l'indice dans la saison" },
@@ -3722,13 +3757,14 @@ const PIERRES = [
   { id: "retour", c: "#FF8A2B", nom: "Pierre du retour", def: "finir dernier un mois, puis gagner un mois plus tard" }
 ];
 function htmlGant(apercu, noms, moi, y) {
-  const G = apercu ? {} : etatGant(y), g = (moi && G[moi]) || { p: [0, 0, 0, 0, 0, 0], n: 0 }, idx = D.marche.indices[iRef()];
-  return '<section class="vit" id="vit-gant"><h3 class="vit-h">🧤 Le Gant de l\'infini <small>le grand objectif de la saison · tout le monde peut le compléter</small></h3>' +
-    '<div class="gant' + (g.n === 6 ? " complet" : "") + '"><div class="gant-h">' + svgGant(g.n, g.p) + '<div class="gant-t"><span class="gant-n"><b>' + g.n + "</b> / 6 pierres" + (g.n === 6 ? " · complet !" : "") + "</span>" +
-    "<small>Allume ses 6 pierres d'ici la fin de la saison (décembre compris). Chaque pierre allumée brille aussi sur ta voiture en course.</small></div></div>" +
+  const G = apercu ? {} : etatGantVie(), g = (moi && G[moi]) || { p: [0, 0, 0, 0, 0, 0], n: 0 }, idx = D.marche.indices[iRef()];   // 🧤 gardé à vie (Théo, 15/12/2026) : toutes les saisons jouées
+  const prem = apercu ? [] : Object.keys(G).filter(n => G[n].premier);
+  return '<section class="vit" id="vit-gant"><h3 class="vit-h">🧤 Le Gant de l\'infini <small>gardé à vie · tout le monde peut le compléter</small></h3>' +
+    '<div class="gant' + (g.n === 6 ? " complet" : "") + '"><div class="gant-h">' + svgGant(g.n, g.p) + '<div class="gant-t"><span class="gant-n"><b>' + g.n + "</b> / 6 pierres" + (g.n === 6 ? " · complet !" : "") + (g.premier ? ' <span class="gant-1er">🥇 1er</span>' : "") + "</span>" +
+    "<small>Une pierre allumée le reste pour toujours, d'une saison à l'autre. Chaque pierre allumée brille aussi sur ta voiture en course.</small></div></div>" +
     '<ol class="pierres">' + PIERRES.map((pi, i) => '<li class="' + (g.p[i] ? "on" : "") + '" style="--pc:' + pi.c + '"><i aria-hidden="true"></i><span><b>' + esc(pi.nom) + "</b><small>" + esc(pi.def.replace("l'indice", "le " + idx)) + (g.p[i] ? " · ✓ " + esc(moisLong(g.p[i])) : "") + "</small></span></li>").join("") + "</ol>" +
-    (apercu ? "" : '<div class="gant-autres"><small>Les autres pilotes (combien de pierres) :</small>' + noms.filter(n => n !== moi).map(n => '<span class="nmp" style="--c:' + couleur(n) + '"><i></i>' + esc(n) + " <b>" + ((G[n] || { n: 0 }).n) + "</b>/6</span>").join("") + "</div>") +
-    '<p class="gant-r">🎁 Gant complet : ' + esc(libGains(GANT.gain)) + ".</p>" + (!apercu && g.n === 6 ? '<div class="btn-row">' + btnEquiper(...GANT.gain[0]) + "</div>" : "") + "</div></section>";
+    (apercu ? "" : '<div class="gant-autres"><small>Les autres pilotes (combien de pierres) :</small>' + noms.filter(n => n !== moi).map(n => '<span class="nmp" style="--c:' + couleur(n) + '"><i></i>' + esc(n) + " <b>" + ((G[n] || { n: 0 }).n) + "</b>/6" + (G[n] && G[n].premier ? " 🥇" : "") + "</span>").join("") + "</div>") +
+    '<p class="gant-r">🎁 Gant complet : ' + esc(libGains(GANT.gain)) + "." + (prem.length ? " 🥇 1er à le finir : " + esc(prem.join(" et ")) + "." : "") + "</p>" + (!apercu && g.n === 6 ? '<div class="btn-row">' + btnEquiper(...GANT.gain[0]) + "</div>" : "") + "</div></section>";
 }
 
 /* ---------- 💎 Les Légendes : un seul gagnant au monde ---------- */
@@ -3914,14 +3950,14 @@ function vitrineFiche(nom) {
   if (typeof saisonJouee !== "function" || !saisonJouee()) return "";
   if (typeof moisSousRideau === "function" && moisSousRideau()) return htmlRideauVitrine();   // v21.44 : rien du mois pas encore couru avant la course   // v17.5 : pas de vitrine pendant le tour de chauffe (date, pas onglet)
   const pm = D.premierMillion, ors = exclusifsDe(nom), suiv = succesSuivantDe(nom), moi = moiPilote(), soi = nom === moi, Nom = esc(nom);
-  const TM = etatTropheesMondes(), nT = TROPHEES_MONDES.filter(t => TM[t.id][nom] && TM[t.id][nom].ok).length, y = anneesSaison().slice(-1)[0], g = (etatGant(y)[nom] || { n: 0 }).n, C = etatTitres(y);
+  const TM = etatTropheesMondes(), nT = TROPHEES_MONDES.filter(t => TM[t.id][nom] && TM[t.id][nom].ok).length, y = anneesSaison().slice(-1)[0], G1 = gantDe(nom), g = G1.n, C = etatTitres(y);   // 🧤 gardé à vie
   const ne = eclatsDe(nom);   // v20.61 · 🏆 combien d'éclats de la Coupe brisée ce pilote a trouvés (un nombre, jamais leur contenu)
   if (ne === null && typeof chargerTresors === "function") chargerTresors().then(() => { if (eclatsDe(nom) !== null && vueActive() === "fiche") rendreVue("fiche"); }).catch(() => {});
   const ep = new Set(badgesAffiches(nom).map(b => b.id)), pin = id => ep.has(id) ? '<i class="vt-pin" aria-hidden="true">📌</i>' : "", pinT = id => ep.has(id) ? " 📌 Affiché à côté de son nom au Classement." : "";
   const il = soi ? "Tu en as " : nom + " en a ";
   const puce = (c, txt, bdg, id, cls) => '<span' + (cls ? ' class="' + cls + '"' : "") + ' style="--mc:' + c + '" data-bdg="' + esc(bdg + pinT(id)) + '">' + txt + pin(id) + "</span>";
   const puces = [puce("#B9C3CE", "🗺️ " + nT + " / 12 mondes", "🗺️ Mondes : chaque mois a son monde et son grand jeu. Quand le groupe réussit ENSEMBLE l'objectif commun du grand jeu, chacun gagne le trophée du monde et ses objets d'écurie. " + il + nT + " sur 12."),
-    puce("#9B6BFF", "🧤 " + g + " / 6 pierres", "🧤 Pierres du Gant de l'infini : 6 exploits à réussir dans la saison, une pierre chacun (liste dans Trophées › 🧤 Gant). Les 6 allumées = le badge 🧤 Gant de l'infini et ses objets. " + il + g + " sur 6.", "gant")]
+    puce("#9B6BFF", "🧤 " + g + " / 6 pierres" + (G1.premier ? " · 1er" : ""), "🧤 Pierres du Gant de l'infini : 6 exploits, une pierre chacun (liste dans Trophées › 🧤 Gant). Une pierre allumée le reste pour toujours, d'une saison à l'autre. Les 6 allumées = le badge 🧤 Gant de l'infini et ses objets. " + il + g + " sur 6." + (G1.premier ? " 🥇 " + (soi ? "Tu as" : nom + " a") + " été le 1er du groupe à le finir." : ""), "gant")]
     .concat(ne === null ? [] : [puce("#E8B640", "🏆 " + ne + " / 12 éclats", "🏆 Éclats de la Coupe brisée : un éclat par trésor de circuit trouvé dans la saison (chasse au trésor de la page Course). " + il + ne + " sur 12.", null, "vt-eclats")])
     .concat(TITRES.filter(c => detientTitre(C[c.id], nom)).map(c => puce(c.c, c.ico + " " + esc(c.nom), c.ico + " " + c.nom + " : " + c.def + " " + (soi ? "Tu le tiens" : nom + " le tient") + " depuis " + moisLong(C[c.id].depuis) + ". Il se vole chaque mois, sans point ni objet.", "t-" + c.id)))
     .concat((G0 => TITRES.filter(c => detientTitre(G0[c.id], nom)).map(c => puce(c.c, c.ico + " " + esc(c.nom.replace(/^(Le|La) /, "")) + " " + TITRES_AN + " · pour toujours", c.ico + " " + c.nom + " " + TITRES_AN + " : " + (soi ? "tu tenais" : nom + " tenait") + " ce titre à la fin de la saison " + TITRES_AN + " : il est à " + (soi ? "toi" : "lui") + " pour toujours.", "g-" + c.id, "vt-garde")))(titresGardes()));   // v20.84 : titres de fin de saison, gardés pour toujours

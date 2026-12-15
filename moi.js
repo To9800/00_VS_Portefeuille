@@ -5507,9 +5507,13 @@ function badgeMillion() {
 /* le premier à 1 000 000 € de patrimoine financier revendique le badge (le montant ne quitte pas l'appareil) */
 async function revendiquerMillion() {
   try {
-    if (!M || SRC !== "api" || !((M.synthese || {}).financier >= 1e6) || typeof D === "undefined" || !D || D.premierMillion || SOURCE !== "api" || simulationM()) return;
+    if (!M || SRC !== "api" || !((M.synthese || {}).financier >= 1e6) || typeof D === "undefined" || !D || SOURCE !== "api" || simulationM()) return;
     if (M.simple && (estAdmin() || !M.personne)) return;
     const qui = M.simple ? M.personne : moiVrai();
+    // 💰 15/12/2026 : les 2e à 5e millionnaires s'annoncent aussi (avant : rien dès qu'il y avait un premier). On s'arrête seulement si on est déjà
+    // dans la liste (premier million, hors répétition admin, ou D.millionnaires) ou si la liste est pleine (5).
+    const pm = D.premierMillion, liste = (pm && pm.nom && !pm.repetition ? [pm.nom] : []).concat(Array.isArray(D.millionnaires) ? D.millionnaires.map(x => x && x.nom).filter(Boolean) : []);
+    if (!qui || liste.includes(qui) || new Set(liste).size >= 5) return;
     if (stock.get("versus.moi.million") === qui) return;
     const rep2 = await envoyerApi(apiUrl(), { cle: stock.get(CLES.cle), action: "million", personne: qui });
     if (rep2.ok) { stock.set("versus.moi.million", qui); if (typeof window.charger === "function") window.charger(true); }   // v16.93 : plus de message, la cérémonie EST l'annonce (rechargement direct vers la scène)
@@ -10034,7 +10038,8 @@ window.Moi = {
   dernierReleveVersus,   // v20.53 (P1) : jour du dernier relevé Versus déjà parti (lu aussi par les tests)
   _pru() { return { verifs: verifsPru(), cloche: notifications().items.map(x => x.txt), taches: tachesAFaire().filter(t => t.pru).length }; },   // (préparé) : pour les tests
   _lxSans(d) { return lxSans(d ? new Date(d) : undefined); }, _rangerLxSans(dr, d) { return rangerLxSans(dr, d ? new Date(d) : undefined); },
-  _lxProgDu(m, d) { const a = M; M = m; try { return lxProgDu(d); } finally { M = a; } },   // v20.54 : pour les tests (faux fichier)
+  _lxProgDu(m, d) { const a = M; M = m; try { return lxProgDu(d); } finally { M = a; } },
+  _million(m) { const a = M, s = SRC; M = m; SRC = "api"; const p = revendiquerMillion(); M = a; SRC = s; return p; },   // 💰 15/12/2026 : pour les tests (faux fichier ; M n'est lu qu'avant l'envoi)   // v20.54 : pour les tests (faux fichier)
   _dateInt(env, choisie) { lireCache(); return M ? formulaire(Object.assign({ type: "Intérêts", env, envChoisi: true }, choisie ? { date: choisie, dateChoisie: true } : {})).date : null; },   // v22.91 : pour les tests
   rafraichir(frais) { if (configure()) { rendre(); charger(!!frais); } },
   lienLivrets() { lireCache(); return !!(M && !M.simple && M.lienLivrets === true); },   // 26/11 (Théo) : le fichier sait recopier les livrets du Budget (seulement celui de Théo)

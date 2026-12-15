@@ -12450,14 +12450,17 @@
       const PC = ["#9B5CFF", "#3D8BFF", "#FF3B4E", "#FFD23D", "#2FD16A", "#FF8A2B"], BD = [[2.25, .805], [3.2, .675], [4.05, .545], [4.5, .455]];
       const yB = x => { let k = 0; while (k < BD.length - 2 && x > BD[k + 1][0]) k++; const [a, b] = [BD[k], BD[k + 1]]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); };
       PC.forEach((col, i) => { const x = 2.96 + i * .18, y = yB(x), pe = norme([1, (yB(x + .05) - yB(x - .05)) / .1, 0]), nn = norme([-pe[1], pe[0], 0]), Z = [0, 0, 1];
-        decal(g, [x, y + .006, 0], Z, pe, nn, [[[-.1, 0], [0, .125], [.1, 0], [0, -.125]]], hex("#F2C440"), .3);
-        decal(g, [x, y + .011, 0], Z, pe, nn, [[[-.078, 0], [0, .1], [.078, 0], [0, -.1]]], hex(col), 1);
+        decal(g, [x, y + .005, 0], Z, pe, nn, [[[-.1, 0], [0, .125], [.1, 0]]], hex("#FFE79A"), .2); decal(g, [x, y + .005, 0], Z, pe, nn, [[[-.1, 0], [.1, 0], [0, -.125]]], hex("#8A5A0C"));   // biseau
+        decal(g, [x, y + .008, 0], Z, pe, nn, [[[-.086, 0], [0, .108], [.086, 0], [0, -.108]]], hex("#1E1003"));
+        decal(g, [x, y + .011, 0], Z, pe, nn, [[[-.07, 0], [0, .088], [.07, 0], [0, -.088]]], hex(col), 1);
         decal(g, [x + .012, y + .015, -.02], Z, pe, nn, [rond(0, 0, .014, 6)], hex("#FFFFFF"), 1); }); }
     if (gi) { const PC = ["#9B5CFF", "#3D8BFF", "#FF3B4E", "#FFD23D", "#2FD16A", "#FF8A2B"], U = [1, 0, 0], Vy = [0, 1, 0];
       [1, -1].forEach(s => { const N = [0, 0, s];
         PC.forEach((col, i) => { const x = -2.3 - i * .22, y = 1.335;   // sous l'arête de l'aileron (le bas de la dérive passe à 1,25 en x = −2,3)
-          decal(g, [x, y, s * .006], U, Vy, N, [[[-.085, 0], [0, .075], [.085, 0], [0, -.075]]], hex("#4A2C05"));
-          decal(g, [x, y, s * .011], U, Vy, N, [[[-.068, 0], [0, .06], [.068, 0], [0, -.06]]], hex(col), .85);
+          decal(g, [x, y, s * .004], U, Vy, N, [[[-.09, 0], [0, -.08], [.09, 0]]], hex("#FFE79A"), .15); decal(g, [x, y, s * .004], U, Vy, N, [[[-.09, 0], [.09, 0], [0, .08]]], hex("#5E3A07"));   // biseau creusé
+          decal(g, [x, y, s * .007], U, Vy, N, [[[-.072, 0], [0, .064], [.072, 0], [0, -.064]]], hex("#1E1003"));
+          decal(g, [x, y, s * .01], U, Vy, N, [[[-.058, 0], [0, .052], [.058, 0], [0, -.052]]], hex(col), .85);
+          decal(g, [x, y, s * .012], U, Vy, N, [[[-.058, 0], [.058, 0], [0, .052]]], mel(hex(col), [0, 0, 0], .45), .4);
           decal(g, [x - .018, y + .016, s * .016], U, Vy, N, [rond(0, 0, .012, 6)], hex("#FFFFFF"), 1); }); }); }
     // ---- cockpit : rebord, casque, halo, rétroviseurs
     casque3D(g, v, accent);
@@ -12543,8 +12546,8 @@
         const sv = Math.max(-1, Math.min(1, (y - ym) / hh)), sn = Math.sign(sv) * Math.pow(Math.abs(sv), 1 / .62), cs = Math.pow(Math.max(0, 1 - sn * sn), .31);
         return q[1] + q[2] * cs * (1 - q[5] * Math.max(0, sv)) + .012; };
       /** polygone convexe (x, y) posé sur le flanc du ponton, découpé en petits triangles pour épouser la courbe */
-      const flanc = (s, P, col, e) => { for (let k = 1; k < P.length - 1; k++) { const T = [P[0], P[k], P[k + 1]], n = 4;
-        const pt = (a, b) => { const x = T[0][0] + (T[1][0] - T[0][0]) * a + (T[2][0] - T[0][0]) * b, y = T[0][1] + (T[1][1] - T[0][1]) * a + (T[2][1] - T[0][1]) * b; return [x, y, s * zFlanc(x, y)]; };
+      const flanc = (s, P, col, e, dz) => { for (let k = 1; k < P.length - 1; k++) { const T = [P[0], P[k], P[k + 1]], n = 4;   // dz : un peu au-dessus (couches d'un sertissage)
+        const pt = (a, b) => { const x = T[0][0] + (T[1][0] - T[0][0]) * a + (T[2][0] - T[0][0]) * b, y = T[0][1] + (T[1][1] - T[0][1]) * a + (T[2][1] - T[0][1]) * b; return [x, y, s * (zFlanc(x, y) + (dz || 0))]; };
         for (let i = 0; i < n; i++) for (let j = 0; j < n - i; j++) { g.tri(pt(i / n, j / n), pt((i + 1) / n, j / n), pt(i / n, (j + 1) / n), col, e || 0, [0, 0, s]);
           if (j < n - i - 1) g.tri(pt((i + 1) / n, j / n), pt((i + 1) / n, (j + 1) / n), pt(i / n, (j + 1) / n), col, e || 0, [0, 0, s]); } } };
       const rect = (x0, x1, y0, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
@@ -12559,11 +12562,20 @@
           [[.43, .51, -.42, .465], [.53, .62, -.78, .575], [.63, .71, -.18, .675]].forEach(([y0, y1, tx, ty]) => flanc(s, [[.86, y0], [.86, y1], [tx, ty]], jaune));
           [[.5, .58, .3, .54], [.6, .66, .5, .63]].forEach(([y0, y1, tx, ty]) => flanc(s, [[.98, y0], [.98, y1], [tx, ty]], blanc, .2)); }
         if (v.finition === "brillant") { flanc(s, [[-1.05, .7], [.86, .74], [.86, .765], [-1.05, .72]], hex("#FFFFFF"), .6); flanc(s, [[-.6, .62], [.5, .645], [.5, .655], [-.6, .63]], hex("#FFFFFF"), .4); }
-        if (gi) {   // 🧤 deux filets gravés et, entre eux, le fil de lumière aux 6 couleurs des pierres (une couleur par tronçon), qui brille la nuit
-          const grave = hex("#4A2C05"), fil = hex("#FFF6CC"), PC = ["#9B5CFF", "#3D8BFF", "#FF3B4E", "#FFD23D", "#2FD16A", "#FF8A2B"];
-          flanc(s, rect(-1.32, 1.02, .455, .47), grave); flanc(s, rect(-1.32, 1.02, .47, .478), fil, .4);
-          flanc(s, rect(-1.32, 1.02, .69, .705), grave); flanc(s, rect(-1.32, 1.02, .705, .713), fil, .4);
-          PC.forEach((col, k) => { const xa = -1.3 + k * .385, xb = xa + .36; flanc(s, rect(xa, xb, .492, .512), hex(col), .9); }); }
+        if (gi) {   // 🧤 les 6 pierres SERTIES dans le flanc des pontons (elles en suivent la courbe : flanc) : biseau d'or (sombre en haut, clair en bas = creusé),
+                    //    fond d'alvéole sombre, pierre à fleur qui brille la nuit, ombre du rebord ; une veine gravée relie les alvéoles et file vers le museau
+          const PC = ["#9B5CFF", "#3D8BFF", "#FF3B4E", "#FFD23D", "#2FD16A", "#FF8A2B"], grave = hex("#3B2405"), fil = hex("#FFF6CC"), y0 = .6;
+          const dia = (x, y, a, b) => [[x - a, y], [x, y - b], [x + a, y], [x, y + b]];
+          flanc(s, rect(-1.4, .86, y0 - .016, y0 + .016), grave); flanc(s, rect(-1.4, .86, y0 - .026, y0 - .016), fil, .3);
+          PC.forEach((col, k) => { const xa = -1.38 + k * .23, xb = xa + .23; if (k < 5) flanc(s, rect(xa + .12, xb - .12, y0 - .007, y0 + .007), hex(col), .9, .002); });
+          flanc(s, rect(.36, .86, y0 - .006, y0 + .006), hex("#FFD23D"), .6, .002);
+          PC.forEach((col, k) => { const x = -1.38 + k * .23;
+            flanc(s, [[x - .145, y0], [x, y0 + .13], [x + .145, y0]], hex("#5E3A07"), 0, .003); flanc(s, [[x - .145, y0], [x + .145, y0], [x, y0 - .13]], hex("#FFE79A"), .15, .003);
+            flanc(s, dia(x, y0, .12, .107), hex("#1E1003"), 0, .006);
+            flanc(s, dia(x, y0, .098, .088), hex(col), 1, .009);
+            flanc(s, [[x - .098, y0], [x, y0 + .088], [x + .098, y0]], mel(hex(col), [0, 0, 0], .45), .5, .011);   // la facette du haut dans l'ombre du rebord
+            flanc(s, [[x - .04, y0 - .016], [x - .016, y0 - .04], [x + .008, y0 - .016]], hex("#FFFFFF"), 1, .013); });   // l'éclat
+        }
         if (orv) {   // v21.86 · 👑 rinceau gravé (trait sombre + fil de lumière), filets d'or, trois rubis sertis
           const grave = hex("#4A2C05"), fil = hex("#FFF6CC"), y0 = .575, A = .075, ox = x => y0 + A * Math.sin(x * 6.2);
           for (let k = 0; k < 22; k++) { const xa = -1.28 + k * .104, xb = xa + .104, ya = ox(xa), yb = ox(xb);
@@ -12586,7 +12598,7 @@
       decal(g, [2.6, .79, 0], [0, 0, 1], pente, nN, chiffres(v.numero, .46), claire ? fonceN : blanc, claire ? 0 : .15);
     }
     // ---- Trophées v2 : les pierres du Gant de l'infini allumées, serties sur le flanc des pontons (derrière le numéro), qui brillent
-    if (v.pierres && v.pierres.some(Boolean)) {
+    if (v.pierres && v.pierres.some(Boolean) && lv !== "gantinfini") {   // 🧤 la livrée du Gant porte déjà ses 6 pierres serties au même endroit
       const PC = ["#9B5CFF", "#3D8BFF", "#FF3B4E", "#FFD23D", "#2FD16A", "#FF8A2B"], or = hex("#E2B13C");
       [1, -1].forEach(s => { const U = [s, 0, 0], Vy = [0, 1, 0], N = [0, 0, s]; let j = 0;
         v.pierres.forEach((on, i) => { if (!on) return; const x = -.4 - j * .2, z = (1.37 + (x + .4) * .2 + .05) * s; j++;
@@ -13284,7 +13296,7 @@
     const TRW = { f: new Float32Array(Math.max(1, V.length) * 2 * (TRN - 1) * (TRH ? 36 : 24) * 7), n: 0 }, bTR = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, bTR); gl.bufferData(gl.ARRAY_BUFFER, TRW.f.byteLength, gl.DYNAMIC_DRAW);
     V.forEach(x => { x.trC = couleursTrainee(x.v); x.trL = 0; });
-    const TR_ARC = [[1, .35, .37], [1, .71, .28], [.24, .86, .59], [.3, .6, 1], [.71, .48, 1]];
+    const TR_ARC = [[1, .35, .37], [1, .71, .28], [.24, .86, .59], [.3, .6, 1], [.71, .48, 1]], TR_INF = [[.61, .36, 1], [.24, .55, 1], [1, .23, .31], [1, .82, .24], [.18, .82, .42], [1, .54, .17]];   // ✨ Pierres d'infinité : les 6 pierres du Gant
     function trV(x, y, z, c, a) { const f = TRW.f, i = TRW.n; if (i + 7 > f.length) return; f[i] = x; f[i + 1] = y; f[i + 2] = z; f[i + 3] = c[0]; f[i + 4] = c[1]; f[i + 5] = c[2]; f[i + 6] = a; TRW.n = i + 7; }
     /** un morceau du ruban, du point k au point k+1 (TRP), décalé de o sur le côté, à plat (debout = false) ou debout : bords transparents, milieu à aa / ab (dégradé doux, sans texture) */
     function trMorceau(k, o, wa, wb, c, aa, ab, debout) {
@@ -13308,7 +13320,7 @@
         for (let k = 0; k < TRN - 1; k++) { if (tp === "pointilles" && k % 2) continue;   // Pointillés : un morceau sur deux
           const fa = trF(k), fb = trF(k + 1), sc = .84 + .16 * Math.sin(t * 7 - k * .9), o = ob + (tp === "glitch" ? (k % 3 - 1) * .45 * KV : 0);   // la Faille : chaque morceau décalé de côté
           const wa = C.larg * KV * (tp === "fumee" ? .5 + (1 - fa) * .9 : .35 + .65 * fa), wb = C.larg * KV * (tp === "fumee" ? .5 + (1 - fb) * .9 : .35 + .65 * fb);   // la fumée s'élargit en s'éloignant
-          const ca = tp === "arcenciel" ? TR_ARC[k % 5] : tp === "glitch" || tp === "cables" ? (k % 2 ? C.b : C.a) : C.a, cb = tp === "arcenciel" || tp === "glitch" || tp === "cables" ? ca : C.b, al = C.alpha * x.trL * sc;
+          const ca = tp === "arcenciel" ? TR_ARC[k % 5] : tp === "infinie" ? TR_INF[(k + b * 3) % 6] : tp === "glitch" || tp === "cables" ? (k % 2 ? C.b : C.a) : C.a, cb = tp === "arcenciel" || tp === "infinie" || tp === "glitch" || tp === "cables" ? ca : C.b, al = C.alpha * x.trL * sc;
           if (TRH) trMorceau(k, o, wa * 3, wb * 3, ca, al * .3 * fa, al * .3 * fb, false);   // halo large et doux, à plat
           trMorceau(k, o, wa, wb, cb, al * fa, al * fb, false); trMorceau(k, o, wa * .8, wb * .8, cb, al * .8 * fa, al * .8 * fb, true); } }   // cœur fin et vif, en croix
     }
@@ -13800,12 +13812,12 @@
       etincelles: [[1, .85, .3], [1, 1, .7]], flocons: [[.8, .92, 1], [1, 1, 1]], halo: [c, mel(c, W, .3)], cables: [[.62, .68, .76], [.86, .9, .96]], double: [c, mel(c, W, .3)],
       // 💎 v22.41 · les traînées des nouvelles Légendes (Théo, 08/12/2026) : uniques, bien visibles en course
       doublor: [[1, .78, .25], [1, .95, .7]], brasier: [[1, .3, .06], [1, .82, .3]], oracle: [[.55, .36, 1], [.6, .95, 1]], filantes: [[1, .9, .45], [1, 1, 1]],
-      empreintes: [[.18, .77, .71], [.86, 1, .97]], sentier: [[.84, .16, .22], [1, .9, .75]], parfaite: [[.85, .92, 1], [1, 1, 1]], forge: [[1, .55, .1], [1, .93, .6]],
+      empreintes: [[.18, .77, .71], [.86, 1, .97]], sentier: [[.84, .16, .22], [1, .9, .75]], parfaite: [[.85, .92, 1], [1, 1, 1]], forge: [[1, .55, .1], [1, .93, .6]], infinie: [[1, .82, .24], [1, .97, .8]],
       simple: [mel(base, W, .2), mel(base, W, .65)] }[t] || [c, mel(c, W, .4)];
-    const larg = { simple: .3, comete: .66, supernova: .66, fumee: .66, sabre: .28, pointilles: .3, ruban: .46, cables: .1, double: .15, doublor: .16, brasier: .72, oracle: .52, filantes: .3, empreintes: .18, sentier: .22, parfaite: .12, forge: .3 }[t] || .46;
-    const alpha = { simple: .42, sabre: .95, pointilles: .8, ruban: .7, fumee: .26, cables: .85, double: .65, doublor: .9, brasier: .78, oracle: .72, filantes: .9, empreintes: .82, sentier: .86, parfaite: .95, forge: .9 }[t] || .62;
-    const long = { simple: .8, comete: 1.4, supernova: 1.3, fumee: 1.2, sabre: 1.1, doublor: 1.25, brasier: 1.45, oracle: 1.3, filantes: 1.35, parfaite: 1.6, forge: 1.4 }[t] || 1;
-    const brins = t === "cables" ? [-.7, .7] : t === "double" || t === "doublor" ? [-.5, .5] : t === "empreintes" ? [-.4, .4] : [0];
+    const larg = { simple: .3, comete: .66, supernova: .66, fumee: .66, sabre: .28, pointilles: .3, ruban: .46, cables: .1, double: .15, doublor: .16, brasier: .72, oracle: .52, filantes: .3, empreintes: .18, sentier: .22, parfaite: .12, forge: .3, infinie: .34 }[t] || .46;
+    const alpha = { simple: .42, sabre: .95, pointilles: .8, ruban: .7, fumee: .26, cables: .85, double: .65, doublor: .9, brasier: .78, oracle: .72, filantes: .9, empreintes: .82, sentier: .86, parfaite: .95, forge: .9, infinie: .88 }[t] || .62;
+    const long = { simple: .8, comete: 1.4, supernova: 1.3, fumee: 1.2, sabre: 1.1, doublor: 1.25, brasier: 1.45, oracle: 1.3, filantes: 1.35, parfaite: 1.6, forge: 1.4, infinie: 1.45 }[t] || 1;
+    const brins = t === "infinie" ? [-.34, .34] : t === "cables" ? [-.7, .7] : t === "double" || t === "doublor" ? [-.5, .5] : t === "empreintes" ? [-.4, .4] : [0];
     return { t, a: pal[0], b: pal[1], larg, alpha, long, brins };
   }
 
@@ -14608,12 +14620,13 @@
     empreintes: [["#2EC4B6", 3, .9, "2 5", -2], ["#2EC4B6", 3, .9, "2 5", 2]],
     sentier: [["#FFE8C8", 4.2, .5], ["#D62839", 2.2, .95, "5 4"]],
     parfaite: [["#DDE8FF", 5.4, .35], ["#FFFFFF", 1.5, 1]],
-    forge: [["#C8501A", 6.6, .35], ["#F7CF55", 2.6, .95], ["#FFF6CC", 1.4, 1, "0.1 6"]] };   // 🏆 la Coupe reforgée (08/12/2026) : métal en fusion et étincelles   // v20.68 · traînées de départ   // v20.61 · Sabre lumineux, Faille ; Flocons (souvenir du tour de chauffe)
+    forge: [["#C8501A", 6.6, .35], ["#F7CF55", 2.6, .95], ["#FFF6CC", 1.4, 1, "0.1 6"]],
+    infinie: [["#9B5CFF", 4.4, .9], ["#3D8BFF", 4.4, .9], ["#FF3B4E", 4.4, .9], ["#FFD23D", 4.4, .9], ["#2FD16A", 4.4, .9], ["#FF8A2B", 4.4, .9], ["#FFF6CC", 1.2, .95, null, 0, 1]] };   // ✨ Pierres d'infinité (Gant complet, 15/12/2026) : les 6 couleurs en relais, un fil d'or au milieu   // 🏆 la Coupe reforgée (08/12/2026) : métal en fusion et étincelles   // v20.68 · traînées de départ   // v20.61 · Sabre lumineux, Faille ; Flocons (souvenir du tour de chauffe)
   function traineeSvg2D(v, k, parent) {
     const S = v.ecurie && TR_2D[v.trainee]; if (!S) return null;
     return S.map(([col, w, op, dash, dec], i) => { const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("fill", "none"); p.setAttribute("stroke", col === "c" ? v.couleur : col); p.setAttribute("stroke-width", (w * k).toFixed(2));
       p.setAttribute("stroke-linecap", "round"); p.setAttribute("stroke-linejoin", "round"); p.setAttribute("opacity", op); if (dash) p.setAttribute("stroke-dasharray", dash.split(" ").map(x => (+x * k).toFixed(2)).join(" "));
-      p.setAttribute("class", "p2-tr p2-tr-" + v.trainee); parent.appendChild(p); return { p, dec: (dec || 0) * k, arc: v.trainee === "arcenciel" ? i : -1 }; });
+      p.setAttribute("class", "p2-tr p2-tr-" + v.trainee); parent.appendChild(p); return { p, dec: (dec || 0) * k, arc: v.trainee === "arcenciel" ? i : v.trainee === "infinie" && i < 6 ? i : -1, pas: v.trainee === "infinie" ? 6 : 5 }; });
   }
   function majTrainee2D(v, p, k, enCourse) {
     const h = v.hist, d = h.length ? Math.hypot(h[0][0] - p.x, h[0][1] - p.z) : 99;
@@ -14628,7 +14641,7 @@
     v.tr.forEach(t => {
       let dd = "";
       if (pts.length >= 2) {
-        if (t.arc >= 0) { for (let i = t.arc; i < pts.length - 1; i += 5) dd += "M" + pts[i][0].toFixed(1) + " " + pts[i][1].toFixed(1) + "L" + pts[i + 1][0].toFixed(1) + " " + pts[i + 1][1].toFixed(1); }
+        if (t.arc >= 0) { for (let i = t.arc; i < pts.length - 1; i += t.pas) dd += "M" + pts[i][0].toFixed(1) + " " + pts[i][1].toFixed(1) + "L" + pts[i + 1][0].toFixed(1) + " " + pts[i + 1][1].toFixed(1); }
         else dd = "M" + pts.map(q => (q[0] + q[2] * t.dec).toFixed(1) + " " + (q[1] + q[3] * t.dec).toFixed(1)).join("L");
       }
       if (t.d !== dd) { t.p.setAttribute("d", dd); t.d = dd; }

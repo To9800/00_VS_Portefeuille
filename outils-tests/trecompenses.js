@@ -1,5 +1,6 @@
 /* Test (A_FAIRE n° 10, construit le 15-16/12/2026) · ⚖️ récompenses à la hauteur :
-   🧤 la livrée « Gant de l'infini » (gagnée avec les 6 pierres du Gant dans une saison ; rien avant 2027, rien pour qui ne l'a pas),
+   🧤 la livrée « Gant de l'infini » (gagnée avec les 6 pierres du Gant ; rien avant 2027, rien pour qui ne l'a pas),
+   🧤 le Gant GARDÉ À VIE (pierres cumulées sur toutes les saisons, mention « 1er ») et ✨ la traînée « Pierres d'infinité » (Théo, 15/12/2026),
    👑 le jour d'or (24 h d'appli dorée pour tout le monde après le premier million, puis tout revient ; jamais un montant ; après la cérémonie),
    💰 les souvenirs des 2e à 5e millionnaires (ordre du serveur : D.millionnaires ; sans lui, rien).
    Fausses données uniquement (serveur Google intercepté). Lancer : PORT=… node outils-tests/trecompenses.js
@@ -29,6 +30,7 @@ async function page(b, o) {
   p.on("pageerror", e => err.push(e.message)); await p.clock.setFixedTime(new Date(o.quand || "2027-03-10T15:00:00"));
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}");
     if (c.action === "tresors") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, tresors: [], trouves: [], total: 0 }) });
+    if (c.action === "million") { (o.millions || []).push(c.personne); return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true }) }); }   // 💰 l'annonce d'un millionnaire (comptée, jamais un montant)
     if (c.action === "tickets" || c.action === "avent" || c.action === "jeux") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true }) });
     r.fulfill({ contentType: "application/json", body: JSON.stringify(donnees(o)) }); });
   await p.addInitScript(a => { ["2026", "2027", "2028"].forEach(y => localStorage.setItem("versus.gpVu." + y, "209912")); localStorage.setItem("versus.cle", "x");
@@ -69,8 +71,9 @@ const SANS_MONTANT = t => !/\d[\d\s.,]*\s?€|€\s?\d|\b1\s?000\s?000\b|\b\d{1,
       // les pierres tiennent dans la caisse : rien ne déborde de la silhouette (mesuré sur le dessin 2D rendu)
       const deb = await p.evaluate(svg => { const d = document.createElement("div"); d.style.cssText = "position:fixed;left:0;top:0;width:480px"; d.innerHTML = svg; document.body.appendChild(d);
         const sv = d.querySelector("svg"), cl = sv.querySelector("clipPath path");
-        const out = [...sv.querySelectorAll(".gi-s")].map(pa => { const bb = pa.getBBox(); const pts = [[bb.x + bb.width / 2, bb.y], [bb.x + bb.width / 2, bb.y + bb.height], [bb.x, bb.y + bb.height / 2], [bb.x + bb.width, bb.y + bb.height / 2]];
-          return pts.every(([x, y]) => cl.isPointInFill ? cl.isPointInFill(new DOMPoint(x, y)) : true); });
+        const out = [...sv.querySelectorAll(".gi-s")].map(pa => { const bb = pa.getBBox(), M = sv.getScreenCTM().inverse().multiply(pa.getScreenCTM());   // la pierre est sertie (groupe tourné) : ses coins ramenés au repère de la voiture
+          const pts = [[bb.x + bb.width / 2, bb.y], [bb.x + bb.width / 2, bb.y + bb.height], [bb.x, bb.y + bb.height / 2], [bb.x + bb.width, bb.y + bb.height / 2]];
+          return pts.every(([x, y]) => cl.isPointInFill ? cl.isPointInFill(new DOMPoint(x, y).matrixTransform(M)) : true); });
         d.remove(); return out; }, r.svg);
       ok(deb.length === 6 && deb.every(Boolean), "🧤 mesure : les 6 pierres sont entièrement dans la carrosserie (rien de rogné)" + s, deb);
       // la vitrine de l'écurie (dessin 2D) avec la livrée portée
@@ -99,6 +102,53 @@ const SANS_MONTANT = t => !/\d[\d\s.,]*\s?€|€\s?\d|\b1\s?000\s?000\b|\b\d{1,
         return { lv, case: !!document.querySelector('#v-trophees .it[data-item="gantinfini"]'), texte: /Gant de l'infini/.test(document.body.innerText) }; });
       ok(r.lv !== "gantinfini" && !r.case && !r.texte, "🗓️ 20/12/2026 (tour de chauffe) : aucune trace de la livrée du Gant dans l'appli" + s, r);
       ok(!err.length, "🗓️ 0 erreur JS" + s, err);
+      await ctx.close(); }
+
+    /* ---------- 🧤 2 bis. le Gant GARDÉ À VIE + la traînée « Pierres d'infinité » (Théo, 15/12/2026) ---------- */
+    { const { ctx, p, err } = await page(b, { sombre, quand: "2028-03-10T15:00:00", vue2d: true, ecurie: { "Théo": { equip: { livree: "gantinfini", trainee: "infinie", numero: 7 } }, "Clément": { equip: { trainee: "infinie" } } } });
+      // les règles d'une saison ne changent pas (etatGant) : on fixe ce que chaque saison a allumé, et on vérifie le cumul à vie
+      await p.evaluate(() => { window.etatGant = y => y === 2027 ? { "Théo": { p: [202703, 0, 202705, 202709, 0, 0], n: 3 }, "Kévin": { p: [202701, 202702, 202703, 202704, 202706, 202711], n: 6 }, "Clément": { p: [0, 202704, 0, 0, 0, 0], n: 1 } }
+        : y === 2028 ? { "Théo": { p: [202801, 202802, 0, 0, 202803, 202802], n: 4 }, "Clément": { p: [0, 0, 202802, 0, 0, 0], n: 1 } } : {}; MEMO_GANT = { d: null, m: {} }; });
+      const r = await p.evaluate(() => { const V = etatGantVie(); return { ys: anneesSaison(), t: V["Théo"], k: V["Kévin"], c: V["Clément"], dT: debloques("Théo").has("trainee.infinie"), dTl: debloques("Théo").has("livree.gantinfini"),
+        dC: debloques("Clément").has("trainee.infinie"), trC: equipDe("Clément").trainee, trT: equipDe("Théo").trainee, bK: (badgesPossedes("Kévin").find(x => x.id === "gant") || {}), bT: (badgesPossedes("Théo").find(x => x.id === "gant") || {}),
+        pier: Piste.pierres ? Piste.pierres("Clément") : null, pierT: Piste.pierres ? Piste.pierres("Théo") : null, gain: GANT.gain.map(g => g.join(".")), nomTr: ITEMS.trainee.infinie,
+        orgTr: origineItem("trainee", "infinie"), rarTr: rareteItem("trainee", "infinie").lib, txtC: texteOrigineItem("Clément", "trainee", "infinie"),
+        svg: svgVoiture({ nom: "Théo", e: equipDe("Théo") }), vg: vignetteItem("trainee", "infinie", "Théo", equipDe("Théo")), ob: svgObjet("trainee", "infinie", 40) }; });
+      ok(r.ys.join() === "2027,2028" && r.t.n === 6 && r.t.p.join() === "202703,202802,202705,202709,202803,202802", "🧤 à vie : les pierres de 2027 restent allumées en 2028 ; Théo finit son Gant en 2028 (3 + 3 nouvelles)" + s, r.t);
+      ok(r.k.n === 6 && r.k.premier && !r.t.premier && r.k.fini === 202711 && r.t.fini === 202803, "🧤 tous ceux qui allument les 6 pierres l'ont (Kévin en 2027, Théo en 2028) ; « 1er » seulement pour Kévin, le premier à le finir" + s, { k: r.k, t: r.t });
+      ok(r.c.n === 2 && !r.dC && r.trC !== "infinie", "🧤 Clément (1 pierre en 2027 + 1 en 2028 = 2 / 6) n'a ni le Gant ni la traînée (enregistrée, elle retombe sur la base)" + s, { c: r.c, tr: r.trC });
+      ok(Array.isArray(r.pier) && r.pier.filter(Boolean).length === 2 && r.pierT.filter(Boolean).length === 6, "🧤 pierres sur la voiture en course : le cumul à vie (Clément 2, Théo 6)" + s, { c: r.pier, t: r.pierT });
+      ok(/1er/.test(r.bK.nom || "") && /bdg-gant1/.test(r.bK.html || "") && r.bT.id === "gant" && !/1er/.test(r.bT.nom || ""), "🧤 badge 🧤 pour les deux, avec la mention « 1er » pour Kévin seulement" + s, { k: r.bK.nom, t: r.bT.nom });
+      ok(r.dT && r.dTl && r.trT === "infinie" && r.gain[1] === "trainee.infinie" && r.nomTr === "Pierres d'infinité", "✨ traînée « Pierres d'infinité » : gagnée avec le Gant complet, rejoint les objets du Gant, Théo la porte" + s, { gain: r.gain, tr: r.trT });
+      ok(!!r.orgTr.gant && r.rarTr === "Gant" && /6 pierres/.test(r.txtC.p) && /pour toujours/.test(r.txtC.p), "✨ même mécanique que les autres objets du Gant (origine, rareté « Gant », le « ? » explique : pierres gardées pour toujours)" + s, { org: r.orgTr, rar: r.rarTr, p: r.txtC.p });
+      const six = t => ["#9B5CFF", "#3D8BFF", "#FF3B4E", "#FFD23D", "#2FD16A", "#FF8A2B"].every(c => t.includes(c));
+      ok(/vt-inf/.test(r.svg) && six(r.svg) && (r.svg.match(/vt-inf-g/g) || []).length === 6 && six(r.vg) && six(r.ob), "✨ dessin 2D (6 rubans + 6 gemmes), vignette de l'Écurie et icône : les 6 couleurs des pierres" + s);
+      // Trophées › 🧤 Gant : le cumul à vie, et la mention du 1er
+      await p.evaluate(async () => { document.querySelectorAll(".revel").forEach(x => x.remove()); ETAT.podium = "defis"; VIT_ONGLET = "gant"; garder(); montrerVue("trophees"); rendreTrophees(); await new Promise(r => setTimeout(r, 800)); });
+      await nettoyer(p);
+      const g = await p.evaluate(() => { const v = document.querySelector("#vit-gant"); if (v) v.scrollIntoView({ block: "start" }); window.scrollBy(0, -70);
+        return v ? { n: (v.querySelector(".gant-n b") || {}).textContent, li: v.querySelectorAll(".pierres li.on").length, txt: v.innerText, prem: /1er à le finir : Kévin/.test(v.innerText), deb: [...v.querySelectorAll("*")].filter(x => { const b = x.getBoundingClientRect(); return b.width && (b.right > innerWidth + 1 || b.left < -1); }).length } : null; });
+      ok(g && g.n === "6" && g.li === 6 && /gardé à vie/.test(g.txt) && /pour toujours/.test(g.txt) && g.prem && !g.deb, "🧤 Trophées › 🧤 Gant : 6 / 6 pour Théo (à vie), « 1er à le finir : Kévin », rien ne déborde à 390 px" + s, g && { n: g.n, li: g.li, prem: g.prem, deb: g.deb });
+      await p.waitForTimeout(300); await p.screenshot({ path: cap("gant-a-vie") });
+      // la fiche du pilote : la puce « n / 6 pierres » suit le cumul
+      const fi = await p.evaluate(() => { const d = document.createElement("div"); d.innerHTML = vitrineFiche("Kévin") + vitrineFiche("Clément"); return d.innerText; });
+      ok(/🧤 6 \/ 6 pierres · 1er/.test(fi) && /🧤 2 \/ 6 pierres/.test(fi), "🧤 fiche du pilote : « 6 / 6 pierres · 1er » pour Kévin, « 2 / 6 pierres » pour Clément" + s, fi.match(/🧤[^\n]{0,30}/g));
+      // l'Écurie : la case de la traînée, et Théo qui la porte (dessin 2D)
+      await p.evaluate(async () => { ETAT.podium = "ecurie"; ECU = null; ECU_Q = null; garder(); montrerVue("trophees"); choisirCatEcu("trainee"); rendreTrophees(); await new Promise(r => setTimeout(r, 900)); window.scrollTo(0, 0); });
+      await nettoyer(p);
+      const it = await p.evaluate(() => { const i = document.querySelector('#v-trophees .it[data-slot="trainee"][data-item="infinie"]'); return i ? { n: i.querySelector(".it-n").textContent, on: i.classList.contains("on") } : null; });
+      ok(it && /Pierres d'infinité/.test(it.n) && it.on, "✨ dans l'Écurie : la case « Pierres d'infinité » est là, portée" + s, it);
+      await p.screenshot({ path: cap("trainee-infinie") });
+      ok(!err.length, "🧤 à vie / ✨ traînée : 0 erreur JS" + s, err);
+      await ctx.close(); }
+    { const { ctx, p } = await page(b, { sombre, quand: "2028-03-10T15:00:00", calme: true, vue2d: true });
+      const r = await p.evaluate(() => { const d = document.createElement("div"); d.className = "voiture"; d.innerHTML = svgVoiture({ nom: "Théo", e: Object.assign({}, equipDe("Théo"), { trainee: "infinie" }) }); document.body.appendChild(d);
+        const g = d.querySelector(".vt-inf-g"), a = g ? getComputedStyle(g).animationName : "?"; d.remove(); return a; });
+      ok(r === "none", "✨ « réduire les animations » : les gemmes ne scintillent plus" + s, r);
+      await ctx.close(); }
+    { const { ctx, p } = await page(b, { sombre, quand: "2026-12-20T10:00:00", ecurie: { "Théo": { equip: { trainee: "infinie" } } } });
+      const r = await p.evaluate(() => ({ v: etatGantVie(), tr: equipDe("Théo").trainee, t: debloques("Théo").has("trainee.infinie") }));
+      ok(Object.values(r.v).every(x => !x.n) && r.tr !== "infinie" && !r.t, "🗓️ décembre 2026 (tour de chauffe) : aucune pierre, aucune traînée du Gant" + s, r);
       await ctx.close(); }
 
     /* ---------- 👑 3. le jour d'or ---------- */
@@ -177,6 +227,23 @@ const SANS_MONTANT = t => !/\d[\d\s.,]*\s?€|€\s?\d|\b1\s?000\s?000\b|\b\d{1,
       const r = await p.evaluate(() => ({ l: millionnaires(), c: ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"].some(n => ["million2", "million3", "million4", "million5"].some(id => debloques(n).has("plaque." + id))) }));
       ok(JSON.stringify(r.l) === '["Kévin"]' && !r.c, "💰 sans la liste du serveur : seul le 1er est connu, aucun souvenir inventé" + s, r);
       await ctx.close(); }
+    /* ---------- 💰 5. un 2e à 5e millionnaire s'annonce aussi (revendiquerMillion, moi.js) ---------- */
+    if (!sombre) {
+      const cas = async (nom, o, attendu, msg) => { const millions = [];
+        const { ctx, p, err } = await page(b, Object.assign({ pm: PM, vu: VU, quand: "2027-10-15T10:00:00", millions, session: { role: "perso", nom } }, o));
+        await p.evaluate(() => new Promise(r => chargerModuleMoi(r, r)));
+        await p.evaluate(async () => { window.charger = () => {}; stock.del("versus.moi.million"); const m = { synthese: { financier: 1234567 } }; await Moi._million(m); await Moi._million(m); });   // faux fichier : patrimoine financier ≥ 1 M (jamais envoyé)
+        await p.waitForTimeout(300);
+        ok(JSON.stringify(millions) === JSON.stringify(attendu) && !err.length, msg, { millions, err }); await ctx.close(); };
+      await cas("Théo", {}, ["Théo"], "💰 un premier existe (Kévin), Théo passe le million : l'annonce « million » part une fois (même ouverte deux fois)");
+      await cas("Kévin", {}, [], "💰 le premier millionnaire lui-même : rien n'est renvoyé");
+      await cas("Clément", { millionnaires: [{ nom: "Kévin", rang: 1 }, { nom: "Clément", rang: 2 }] }, [], "💰 déjà dans la liste du serveur (2e) : rien n'est renvoyé");
+      await cas("Théo", { millionnaires: ["Kévin", "Clément", "Devlin", "Nicolas", "Zoé"].map((nom, i) => ({ nom, rang: i + 1 })) }, [], "💰 liste pleine (5 millionnaires) : rien n'est envoyé");
+      await cas("Théo", { pm: { nom: "Kévin", date: "2027-10-14", repetition: true } }, ["Théo"], "💰 un premier million marqué « répétition » (admin) ne compte pas : Théo s'annonce comme s'il n'y en avait pas");
+      const rr = await (async () => { const { ctx, p } = await page(b, { pm: { nom: "Kévin", date: "2027-10-15", repetition: true }, vu: VU, quand: "2027-10-15T12:00:00" });
+        const x = await p.evaluate(() => ({ l: millionnaires(), r: rangMillion("Kévin"), or: document.documentElement.classList.contains("jour-or"), ere: ereDue(D.premierMillion) })); await ctx.close(); return x; })();
+      ok(!rr.l.length && !rr.r && !rr.or && !rr.ere, "💰 « répétition » : l'appli l'ignore aussi (aucune liste, aucun rang, ni jour d'or ni cérémonie)", rr);
+    }
   }
   await b.close(); console.log(ko.length ? "\n✗ " + ko.length + " NON" : "\n✓ tout est OUI"); process.exit(ko.length ? 1 : 0);
 })();

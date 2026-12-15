@@ -48,7 +48,7 @@ if (window.Piste) Piste.ecurie = nom => {
    Rien pendant le tour de chauffe ni avant janvier (basesSeules), rien pour qui n'en a allumé aucune. */
 if (window.Piste) Piste.pierres = nom => {
   if (typeof D === "undefined" || !D || !D.personnes || basesSeules() || !saisonJouee() || !D.personnes.some(p => p.nom === nom)) return null;
-  const y = anneesSaison().slice(-1)[0], g = y ? etatGant(y)[nom] : null;
+  const g = etatGantVie()[nom];   // 🧤 gardé à vie (Théo, 15/12/2026)
   return g && g.n ? g.p.map(Boolean) : null;
 };
 

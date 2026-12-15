@@ -191,7 +191,7 @@ function annoncerNouveauxObjets() {
     const [s, id] = l[0].split("."), un = l.length === 1, e = equipDe(qui);
     let org = ""; try { org = (texteOrigineItem(qui, s, id) || {}).t || ""; } catch (er) { }
     const b = document.createElement("div"); b.className = "nv-bulle"; b.setAttribute("role", "status");
-    b.innerHTML = '<span class="nv-v" aria-hidden="true">' + (un ? vignetteItem(s, id, qui, e) : "🎁") + '</span><span class="nv-t"><b>✨ ' + (un ? "Nouveau : " + esc(vitNomObjet(s, id)) : l.length + " nouveaux objets") + "</b><small>" + esc(un ? org : l.map(k => { const [a, c] = k.split("."); return ITEMS[a][c]; }).join(", ")) + "</small></span>" +
+    b.innerHTML = '<span class="nv-v" aria-hidden="true">' + (un ? vignetteItem(s, id, qui, e) : "🎁") + '</span><span class="nv-t"><b>✨ ' + (un ? "Nouveau : " + esc(vitNomObjet(s, id)) : l.length + " nouveaux objets") + "</b><small>" + esc(un ? org : (N => N.map(([a, x]) => x + (N.filter(y => y[1] === x).length > 1 ? " (" + String(VIT_CAT[a] || a).toLowerCase() + ")" : "")).join(", "))(l.map(k => { const [a, c] = k.split("."); return [a, ITEMS[a][c]]; }))) + "</small></span>" +
       '<button class="btn acc" type="button" data-nv="ok">' + (un ? (s === "plaque" ? "Mettre" : "Équiper") : "Voir") + '</button><button class="nv-x" type="button" data-nv="x" aria-label="Fermer">✕</button>';
     document.body.appendChild(b);
     b.querySelector('[data-nv="x"]').addEventListener("click", () => b.remove());

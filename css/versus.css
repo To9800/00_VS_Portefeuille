@@ -4040,7 +4040,14 @@ body.sem-ouvert > *:not(.sem-ov):not(.toast) { display: none !important; }   /* 
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .lv-gantinfini { background-image: linear-gradient(100deg, #C8901E, #FFE08A 22%, #FFF6CC 34%, #E8B23A 52%, #FFE08A 72%, #C8901E); } }
 .voiture .gi-p { animation: giRespire 3.2s ease-in-out infinite; animation-delay: var(--gd, 0s); }
 @keyframes giRespire { 0%, 100% { opacity: 1; } 50% { opacity: .62; } }
+/* 🧤 1er à finir le Gant (gardé à vie, Théo 15/12/2026) : petite mention dorée */
+.gant-1er { display: inline-block; margin-left: 4px; padding: 1px 7px; border-radius: 99px; font: 800 12px/1.5 var(--f-ui, inherit); color: #5A3A00; background: linear-gradient(180deg, #FFE7A0, #E8B640); vertical-align: 2px; }
+.bdg.bdg-gant1 { box-shadow: 0 0 0 2px #E8B640; }
 @media (prefers-reduced-motion: reduce) { .lv-gantinfini, .voiture .gi-p { animation: none !important; } }
+/* ✨ Traînée « Pierres d'infinité » (Gant complet, 15/12/2026) : 6 rubans aux couleurs des pierres ; les gemmes scintillent (opacité seule, coupé avec « réduire les animations ») */
+.fx-infinie { stroke: #FFD23D !important; stroke-width: 10; opacity: .28; }
+.voiture .vt-inf-g, .vg-inf-g { animation: giRespire 2.6s ease-in-out infinite; animation-delay: var(--gd, 0s); }
+@media (prefers-reduced-motion: reduce) { .voiture .vt-inf-g, .vg-inf-g { animation: none !important; } }
 
 /* 👑 LE JOUR D'OR (15-16/12/2026, js/8-eredor-demarrage.js : jourOr) · pendant 24 h après le premier million, toute l'appli passe à l'or, pour tout le monde :
    accent doré (onglets, boutons, liens), en-tête doré, une bannière « 👑 X est le premier millionnaire du groupe ! » sous l'en-tête. Jamais un montant.

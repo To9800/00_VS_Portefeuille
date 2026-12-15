@@ -179,3 +179,4 @@ Envoi prévu : vidéo Bourse vers le 18/12, vidéos des jeux ensuite. Aussi dans
 - ✅ v23.62 · 🎨 Aligner aussi le rat (juillet 2027) et le gant (décembre 2027) dans les vues 3D.
 - ✅ v23.62 · 🛡️ Bonus de saison : la colonne Régularité visible toute l'année (on sait qu'elle existe même avant son annonce).
 - ✅ v23.62 · 🗺️ Mettre à jour la feuille de route de l'appli (`ECH_CHANTIERS`) avec tout ce qui a été fait cette nuit, pour que Théo valide dans l'appli.
+- ✅ v23.77 · 🏷️ **Vitrine plus compacte, une seule « Ma plaque »** (Théo, 15/12, 21 h 15, capture) : un seul endroit « 🏷️ Ma plaque » avec deux sous-onglets 🏁 Bourse / 🎮 Jeux, plaques fines (44 px), « 🚫 Ne rien afficher » dans la même rangée, médaillon sur une ligne (seulement si la plaque en a un), pièce maîtresse et badges resserrés. But : que la Vitrine ne soit pas une page trop longue.

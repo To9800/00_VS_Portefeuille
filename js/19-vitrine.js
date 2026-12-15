@@ -80,8 +80,8 @@ function htmlVitMontrer(qui, e, col) {
   const triB = tous.filter(b => vus.includes(b.id)).concat(tous.filter(b => !vus.includes(b.id))), resteB = triB.slice(4);
   const bdg = tous.length ? '<div class="vit-bdgs" role="group" aria-label="Badges à côté de ton nom">' + triB.slice(0, 4).map(btnB).join("") + "</div>" +
       (resteB.length ? '<details class="vit-bdg-plus"><summary>Voir ' + (resteB.length > 1 ? "les " + resteB.length + " autres badges" : "l'autre badge") + '</summary><div class="vit-bdgs" role="group" aria-label="Autres badges">' + resteB.map(btnB).join("") + "</div></details>" : "") +
-      '<p class="vit-aide">' + (aucun ? "Aucun badge affiché." : auto ? "L'appli choisit tes 3 plus beaux badges." : "Jusqu'à 3 badges ; touche-en un pour l'afficher ou le retirer.") + "</p>" +
-      '<div class="vit-modes">' + (aucun ? "" : '<button class="btn ghost" type="button" data-vit-bdg-mode="aucun">🚫 Aucun</button>') + (auto ? "" : '<button class="btn ghost" type="button" data-vit-bdg-mode="auto">✨ L\'appli choisit</button>') + "</div>"
+      '<div class="vit-bdg-pied"><p class="vit-aide">' + (aucun ? "Aucun badge affiché." : auto ? "L'appli choisit tes 3 plus beaux badges." : "Jusqu'à 3 badges ; touche-en un pour l'afficher ou le retirer.") + "</p>" +
+      '<div class="vit-modes">' + (aucun ? "" : '<button class="btn ghost" type="button" data-vit-bdg-mode="aucun">🚫 Aucun</button>') + (auto ? "" : '<button class="btn ghost" type="button" data-vit-bdg-mode="auto">✨ L\'appli choisit</button>') + "</div></div>"
     : '<p class="vit-aide">Pas encore de badge : ils se gagnent avec les succès de la saison.</p>';
   // 🏁🎮 v23.76 (Théo, 15/12) · deux plaques : 🏁 Bourse et 🎮 Jeux, chacune parmi celles qu'on a de SA famille ; « 🚫 Ne rien afficher » sous chacune
   const own = debloques(qui);
@@ -93,21 +93,22 @@ function htmlVitMontrer(qui, e, col) {
     // Théo, 12/12 : 4 plaques visibles (celle portée toujours dedans), les autres sous « Voir les N autres plaques »
     const triP = plaques.slice(), iP = triP.indexOf(cur); if (iP >= 4) { triP.splice(iP, 1); triP.splice(1, 0, cur); }
     const resteP = triP.slice(4);
-    return (plaques.length ? '<div class="vit-pls">' + triP.slice(0, 4).map(btnP).join("") + "</div>" +
+    const m = !!e[champ + "Masquee"], auto = e[champ + "Auto"];
+    const rien = '<button type="button" class="vit-pl vit-pl-rien' + (m ? " on" : "") + '" data-vit-masquer="' + champ + '" aria-pressed="' + m + '">🚫 Ne rien afficher</button>';   // 🏷️ v23.77 (Théo, 15/12) : « 🚫 » dans la même rangée que les plaques
+    return (plaques.length ? '<div class="vit-pls">' + triP.slice(0, 4).map(btnP).join("") + rien + "</div>" +
       (resteP.length ? '<details class="vit-bdg-plus"><summary>Voir ' + (resteP.length > 1 ? "les " + resteP.length + " autres plaques" : "l'autre plaque") + '</summary><div class="vit-pls">' + resteP.map(btnP).join("") + "</div></details>" : "")
       : '<p class="vit-aide">' + (j ? "Pas encore de plaque des jeux : elles se gagnent au calendrier, aux trésors et aux grands jeux." : "Pas encore de plaque de la Bourse : elles se gagnent avec les succès et les titres de la saison.") + "</p>") +
-      htmlAidePlaque(champ, e, "vit"); };
+      '<p class="vit-aide vit-pl-ou">' + (j ? "🎮 À côté de ton nom dans les classements des jeux." : "🏁 Au Classement, à la course de la Bourse et sur ta F1.") + (m ? " Rien ne s'affiche, même une plaque dorée." : auto ? " 🥇 Dorée, mise toute seule." : "") + "</p>"; };
   // 🔘 le médaillon : expliqué en une phrase, avec son dessin
-  const md = medaillonDe(e.plaque), on = e.medaillon !== false;
-  const med = md ? '<div class="vit-med"><span class="vit-mdi" aria-hidden="true">' + md + '</span><span class="vit-mt"><b>Le médaillon de ta plaque</b><small>Le petit rond à côté de ton nom au Classement. Il vient de ta plaque Bourse « ' + esc(ITEMS.plaque[e.plaque]) + " » : pour en changer, change de plaque.</small></span>" +
-      '<span class="vit-swl"><button type="button" class="vit-sw" role="switch" data-vit-medaillon aria-checked="' + on + '" aria-label="Montrer le médaillon au Classement"><i></i></button><small>' + (on ? "Montré" : "Caché") + "</small></span></div>"
-    : '<div class="vit-med sans"><span class="vit-mdi" aria-hidden="true">🔘</span><span class="vit-mt"><b>Le médaillon de ta plaque</b><small>Le petit rond près de ton nom. ' + (e.plaque === "aucune" ? "Tu n'as pas de plaque Bourse" : "Ta plaque Bourse n'en a pas") + " : seules les Épique et Légende en ont.</small></span></div>";
+  const ong = VIT.plOng === "plaquej" ? "plaquej" : "plaque", md = medaillonDe(e[ong + "Masquee"] ? "" : e[ong]), on = e.medaillon !== false;   // 🏷️ v23.77 : le médaillon de la plaque de l'onglet (le réglage montré / caché vaut pour les deux)
+  const med = md ? '<div class="vit-med"><span class="vit-mdi" aria-hidden="true">' + md + '</span><span class="vit-mt"><b>Médaillon au Classement</b><small>le petit rond de ta plaque ' + (ong === "plaquej" ? "Jeux" : "Bourse") + '</small></span>' +
+      '<span class="vit-swl"><button type="button" class="vit-sw" role="switch" data-vit-medaillon aria-checked="' + on + '" aria-label="Montrer le médaillon au Classement"><i></i></button><small>' + (on ? "Montré" : "Caché") + "</small></span></div>" : "";   // 🏷️ v23.77 : une ligne ; rien quand la plaque n'a pas de médaillon
+  const plaq = '<h3 class="s-h3 vit-plh">🏷️ Ma plaque <span class="vit-plo" role="group" aria-label="Quelle plaque">' + [["plaque", "🏁 Bourse"], ["plaquej", "🎮 Jeux"]].map(([c, l]) => '<button type="button" data-vit-plong="' + c + '" aria-pressed="' + (ong === c) + '">' + l + "</button>").join("") + "</span></h3>" + blocPl(ong) + med;   // 🏷️ v23.77 (Théo, 15/12) : un seul endroit, deux sous-onglets
   return '<p class="vit-aide vit-quoi">👆 Ta vitrine : ce que voient les autres en touchant ton nom.</p>' + hero +
     '<h3 class="s-h3">⭐ Ma pièce maîtresse</h3>' + m +
     '<h3 class="s-h3">👀 Ce que les autres voient <small>ta ligne au Classement</small></h3>' + ligne +
     '<h3 class="s-h3">🏅 Mes badges <small>à côté de ton nom</small></h3>' + bdg +
-    '<h3 class="s-h3">🏁 Ma plaque Bourse <small>au Classement, au Grand Prix et sur ta F1</small></h3>' + blocPl("plaque") + med +
-    '<h3 class="s-h3">🎮 Ma plaque Jeux <small>dans les classements des jeux</small></h3>' + blocPl("plaquej") +
+    plaq +
     (typeof htmlCartesPostales === "function" ? htmlCartesPostales() : "");   // 📸 05/12/2026 (Théo) : les photos gagnantes des concours photo · v22.69 (Théo, 10/12) : note et « Modifier mon écurie » du bas retirés, le bouton est en haut
 }
 function htmlVitCollection(qui, e, col) {
@@ -154,6 +155,7 @@ function brancherVitrinePerso(v) {
     if (d.vitMaitre) { garderVitrine({ maitre: d.vitMaitre }, "⭐ Pièce maîtresse enregistrée"); return; }
     if (d.vitEquiper) { const [s, id] = d.vitEquiper.split("."); if (s === "plaque") { garderVitrine({ [champPlaque(id)]: id }, plaqueEstJeux(id) ? "🎮 Plaque Jeux enregistrée" : "🏁 Plaque Bourse enregistrée"); return; } equiperMaintenant(s, id); return; }
     if (d.vitPlaque) { const ch = d.vitChamp === "plaquej" ? "plaquej" : "plaque"; if (e[ch] !== d.vitPlaque || e[ch + "Auto"] || e[ch + "Masquee"]) garderVitrine({ [ch]: d.vitPlaque }, ch === "plaquej" ? "🎮 Plaque Jeux enregistrée" : "🏁 Plaque Bourse enregistrée"); return; }   // toucher la plaque mise toute seule = la choisir pour de bon
+    if (d.vitPlong) { VIT.plOng = d.vitPlong === "plaquej" ? "plaquej" : "plaque"; rendreTrophees(); return; }
     if (d.vitMasquer) { const ch = d.vitMasquer === "plaquej" ? "plaquej" : "plaque", on = !e[ch + "Masquee"]; garderVitrine({ [ch]: "aucune", [ch + "Masquee"]: on }, on ? "🚫 Plaque " + (ch === "plaquej" ? "Jeux" : "Bourse") + " masquée" : "Plaque " + (ch === "plaquej" ? "Jeux" : "Bourse") + " : de nouveau automatique"); return; }
     if (d.vitMedaillon !== undefined) { const on = e.medaillon === false; garderVitrine({ medaillon: on }, on ? "🔘 Médaillon montré au Classement" : "🔘 Médaillon caché au Classement"); return; }
     if (d.vitBdgMode) { garderVitrine({ badges: d.vitBdgMode === "aucun" ? [] : null }, "🏅 Badges enregistrés"); return; }

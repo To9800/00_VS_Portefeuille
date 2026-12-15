@@ -58,26 +58,36 @@ const AVEC_RECRUE = () => { if (window.__recrue) return; window.__recrue = 1; co
     // 4. 🗄️ Ma vitrine : deux plaques
     await p.evaluate(() => { allerA("trophees"); }); await p.waitForTimeout(900);
     await p.evaluate(() => { ouvrirVitrine("montrer"); }); await p.waitForTimeout(1000);
-    const v = await p.evaluate(() => { const z = document.querySelector(".mvit"), bl = c => [...z.querySelectorAll('[data-vit-champ="' + c + '"]')].map(x => x.dataset.vitPlaque);
-      return { t: z.innerText.replace(/\s+/g, " "), b: bl("plaque"), j: bl("plaquej"), m: [...z.querySelectorAll("[data-vit-masquer]")].map(x => x.dataset.vitMasquer), onJ: (z.querySelector('[data-vit-champ="plaquej"].on') || {}).dataset }; });
-    ok(/Ma plaque Bourse/i.test(v.t) && /Ma plaque Jeux/i.test(v.t), "🗄️ Vitrine : deux emplacements « 🏁 Ma plaque Bourse » et « 🎮 Ma plaque Jeux »" + s, v.t.slice(0, 200));
-    ok(!v.b.includes("aucune") && v.b.includes("recrue") && !v.b.some(x => /chercheur|hiver/.test(x)), "🏁 Bourse : seulement les plaques de la Bourse, sans case « Aucune » (Théo, 20 h 45)" + s, v.b);
+    const lire = () => p.evaluate(() => { const z = document.querySelector(".mvit"), bl = c => [...z.querySelectorAll('[data-vit-champ="' + c + '"]')].map(x => x.dataset.vitPlaque);
+      return { t: z.innerText.replace(/\s+/g, " "), b: bl("plaque"), j: bl("plaquej"), m: [...z.querySelectorAll("[data-vit-masquer]")].map(x => x.dataset.vitMasquer), onJ: (z.querySelector('[data-vit-champ="plaquej"].on') || {}).dataset, h: [...z.querySelectorAll(".vit-plh")].length, o: [...z.querySelectorAll("[data-vit-plong]")].map(x => x.textContent + (x.getAttribute("aria-pressed") === "true" ? "*" : "")) }; });
+    const vb = await lire();
+    ok(vb.h === 1 && /Ma plaque/i.test(vb.t) && vb.o.join("|") === "🏁 Bourse*|🎮 Jeux", "🗄️ Vitrine : un seul « 🏷️ Ma plaque » avec deux sous-onglets, 🏁 Bourse d'abord (Théo, 15/12)" + s, vb.o);
+    ok(!vb.b.includes("aucune") && vb.b.includes("recrue") && !vb.b.some(x => /chercheur|hiver/.test(x)) && !vb.j.length, "🏁 Bourse : seulement les plaques de la Bourse, sans case « Aucune »" + s, vb.b);
+    ok(vb.m.join() === "plaque", "« 🚫 Ne rien afficher » dans la rangée de la plaque Bourse" + s, vb.m);
+    await p.evaluate(() => { const h = document.querySelector(".mvit .vit-plh"); if (h) scrollTo(0, h.getBoundingClientRect().top + scrollY - 260); }); await p.waitForTimeout(300);
+    await p.evaluate(() => document.querySelectorAll('.tuto, .nv-bulle, .revel').forEach(x => x.remove())); await p.screenshot({ path: DOSSIER + "/2-vitrine-plaque-bourse" + suf + ".png" });
+    await p.evaluate(() => document.querySelector('[data-vit-plong="plaquej"]').click()); await p.waitForTimeout(500);
+    const v = await lire();
+    ok(v.o.join("|") === "🏁 Bourse|🎮 Jeux*" && !v.b.length, "toucher 🎮 Jeux : on passe aux plaques des jeux" + s, v.o);
     ok(!v.j.includes("aucune") && v.j.includes("chercheuror") && v.j.includes("chercheur") && !v.j.includes("recrue"), "🎮 Jeux : seulement les plaques des jeux, sans case « Aucune »" + s, v.j);
-    ok(!v.b.concat(v.j).some(x => PL_2027.includes(x) && x !== "recrue"), "rien de 2027 ne fuit dans les deux listes" + s, v.b.concat(v.j));
-    ok(/mise automatiquement · tu peux la changer ou la masquer/.test(v.t) && v.onJ && v.onJ.vitPlaque === "chercheuror", "la dorée mise toute seule est marquée : « mise automatiquement · tu peux la changer ou la masquer »" + s, v.onJ);
-    ok(v.m.includes("plaque") && v.m.includes("plaquej"), "« 🚫 Ne rien afficher » sous chaque plaque" + s, v.m);
-    await p.evaluate(() => { const h = [...document.querySelectorAll(".mvit h3")].find(x => /plaque Bourse/.test(x.textContent)); if (h) scrollTo(0, h.getBoundingClientRect().top + scrollY - 70); }); await p.waitForTimeout(300);
+    ok(!vb.b.concat(v.j).some(x => PL_2027.includes(x) && x !== "recrue"), "rien de 2027 ne fuit dans les deux listes" + s, vb.b.concat(v.j));
+    ok(/Dorée, mise toute seule/.test(v.t) && v.onJ && v.onJ.vitPlaque === "chercheuror", "la dorée mise toute seule est marquée « 🥇 Dorée, mise toute seule »" + s, v.onJ);
+    ok(v.m.join() === "plaquej", "« 🚫 Ne rien afficher » dans la rangée de la plaque Jeux" + s, v.m);
+    const haut = await p.evaluate(() => { const r = [...document.querySelectorAll(".mvit .vit-pl")].map(x => x.getBoundingClientRect().height); return Math.max(...r); });
+    ok(haut <= 52, "plaques fines : une case fait au plus 52 px de haut" + s, haut);
     await p.evaluate(() => document.querySelectorAll('.tuto, .nv-bulle, .revel').forEach(x => x.remove())); await p.screenshot({ path: DOSSIER + "/2-vitrine-deux-plaques" + suf + ".png" });
+    await p.evaluate(() => document.querySelector('[data-vit-plong="plaque"]').click()); await p.waitForTimeout(500);
     // 5. enregistrer autre chose : la dorée mise toute seule ne part PAS comme un choix
     await p.evaluate(() => { const b = document.querySelector("[data-vit-medaillon]"); if (b) b.click(); else garderVitrine({ medaillon: false }); }); await p.waitForTimeout(700);
     let d = posts[posts.length - 1] || { equip: {} };
     ok(d.equip.plaque === "recrue" && d.equip.plaquej === "aucune" && !("plaquejAuto" in d.equip), "un autre enregistrement : plaque Bourse gardée, la dorée automatique part en « aucune » (une plus belle pourra la remplacer)" + s, d.equip);
     // 6. 🚫 Ne rien afficher (Jeux)
+    await p.evaluate(() => document.querySelector('[data-vit-plong="plaquej"]').click()); await p.waitForTimeout(500);
     await p.evaluate(() => document.querySelector('[data-vit-masquer="plaquej"]').click()); await p.waitForTimeout(800);
     d = posts[posts.length - 1] || { equip: {} };
     const m = await p.evaluate(() => ({ j: plaqueJeuxDe("Kévin"), b: plaqueDe("Kévin"), e: equipDe("Kévin").plaquejMasquee, t: document.querySelector(".mvit").innerText }));
     ok(d.equip.plaquej === "masquee" && d.equip.plaque === "recrue" && m.j === "" && m.e && /Recrue/.test(m.b), "🚫 Ne rien afficher (Jeux) : « masquee » envoyé, plus de plaque Jeux (même dorée), la Bourse ne bouge pas" + s, { post: d.equip, m: { j: m.j, e: m.e } });
-    ok(!/mise automatiquement/.test(m.t), "masquée : plus de mention « mise automatiquement »" + s);
+    ok(!/mise toute seule/.test(m.t) && /Rien ne s'affiche/.test(m.t), "masquée : plus de mention « mise toute seule », « Rien ne s'affiche »" + s);
     await p.evaluate(() => { const x = document.querySelector('[data-vit-masquer="plaquej"]'); if (x) x.scrollIntoView({ block: "center" }); }); await p.waitForTimeout(300);
     await p.evaluate(() => document.querySelectorAll('.tuto, .nv-bulle, .revel').forEach(x => x.remove())); await p.screenshot({ path: DOSSIER + "/3-vitrine-jeux-masquee" + suf + ".png" });
     // 7. un autre choix (le Chercheur argent) : enregistré dans plaquej, il reste

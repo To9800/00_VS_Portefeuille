@@ -214,15 +214,17 @@ function avBiscuit(c, x, y, s, k, a) {
   c.restore();
 }
 /** v20.62 · bornes des scores, les MÊMES que le serveur (app_scripts/versus/Avent.js, VS_AVENT_JEUX) : un score hors bornes n'est ni gardé ni envoyé */
-const AV_BORNES = { cadeaux: [0, 10000], renne: [0, 1500], pile: [0, 400], boules: [0, 10000], memory: [0.1, 900], cheminees: [0, 5000], flocons: [0, 20000], chaussettes: [0, 5000],
-  bonshommes: [0.1, 30], guirlande: [0, 200], livraison: [0, 5000], biscuits: [0, 8000], rennes: [0, 1e12], luge: [0, 200000], gobelets: [0, 1e12], feux: [1, 5000], enquete: [-999999, 5e6], suisaurore: [0, 100] };   // 🔎 l'enquête : bonnes × 1 000 000 − secondes (écrit par le serveur seul)
+const AV_BORNES = { cadeaux: [0, 1e12], renne: [0, 1e12], pile: [0, 1e12], boules: [0, 1e12], memory: [0.1, 1e12], cheminees: [0, 1e12], flocons: [0, 1e12], chaussettes: [0, 1e12],
+  bonshommes: [0.1, 1e12], guirlande: [0, 1e12], livraison: [0, 1e12], biscuits: [0, 1e12], rennes: [0, 1e12], luge: [0, 1e12], gobelets: [0, 1e12], feux: [1, 1e12], enquete: [-999999, 5e6], suisaurore: [0, 100] };   // 🔎 l'enquête : bonnes × 1 000 000 − secondes (écrit par le serveur seul)
+// 🔓 15/12/2026 (Théo : « c'est important de tout supprimer ») : plus aucun score ni temps maximum (1e12 = aucune limite réelle), comme le serveur ; seul le % de l'aurore
+// reste sur 100. Ce qui prouve la partie reste au serveur : jeton de départ, temps réel écoulé, vitesse maximale par seconde, durées minimales, trace rejouée.
 // 12/12/2026 (Théo) : plus de score minimum (le 2,4 s de Clément était refusé) ; v21.71 : bonshommes au moins 2,5 s (30 touchers, un doigt à la fois, au moins 0,06 s entre deux : ~12 par seconde, déjà hors du commun)
 // 02/12 (Théo : pas de durée maximale) : pour les 9 jeux d'adresse et à vies, au moins 2 fois ce que fait l'« humain parfait » automatique en 20 min
 // (outils-tests/tavent-faisable.js, MESURE=1 TMAX=1200) : une vraie longue partie n'est jamais coupée. Mêmes bornes à mettre côté serveur (versus/Avent.js).
 /** Avent 26/11 · les décimales gardées par le serveur (Avent.js, dec ; les autres jeux : entiers) : le score est arrondi PAREIL avant d'être comparé, gardé et envoyé */
 const AV_DEC = { memory: 1, bonshommes: 1, feux: 0, suisaurore: 1 };
 // 🧭 (Théo, 05/12/2026) la course d'orientation (case 9, js/orientation.js) : un temps en secondes, au dixième ; au moins 6 balises × 2 s (serveur : Orientation.js)
-AV_BORNES.orientation = [0.1, 3600]; AV_DEC.orientation = 1;
+AV_BORNES.orientation = [0.1, 1e12]; AV_DEC.orientation = 1;   // 🔓 15/12/2026 : plus de temps maximum
 function avArrondi(id, v) { if (typeof v !== "number" || !isFinite(v)) return v; const d = AV_DEC[id]; if (d === undefined) return Math.round(v); const p = Math.pow(10, d); return Math.round(v * p) / p; }
 function scoreValide(id, v) { const b = AV_BORNES[id]; return typeof v === "number" && isFinite(v) && (!b || (v >= b[0] && v <= b[1])); }
 /** « 1 cadeau », « 3 cadeaux » : l'unité s'accorde (rien à faire pour s, ms, m ; les rennes ont leur propre écriture, avRenFmt) */
@@ -364,7 +366,12 @@ var AURORE_MOTEUR = (function () {
   function noter(pts) { var s = 0; for (var k = 0; k < N; k++) s += note(pts[k], k); return Math.round(1000 * s / N) / 10; }
   function coder(pts) { var o = ""; for (var k = 0; k < pts.length; k++) { var p = pts[k]; if (!p) { o += "____"; continue; }
     var x = Math.max(0, Math.min(W, Math.round(p[0]))), y = Math.max(0, Math.min(H, Math.round(p[1]))); o += B64[x >> 6] + B64[x & 63] + B64[y >> 6] + B64[y & 63]; } return o; }
-  /** le tracé lu (ou null s'il est mal formé ou impossible : plus de N échantillons, hors du cadre, ou un doigt qui saute de plus de SAUT entre deux échantillons) */
+  /** 🔓 15/12/2026 (Théo) : un relevé tel qu'il est gardé et noté, le MÊME calcul dans l'appli (à chaque relevé) et au serveur (en relisant la trace) :
+   *  le doigt arrondi et ramené dans le cadre ; null si le doigt est levé, ou s'il « saute » de plus de SAUT depuis le relevé gardé d'avant (av) : ce relevé
+   *  compte alors comme doigt levé (0 point), la partie n'est plus refusée ; le relevé suivant repart de zéro (comme après un doigt levé). */
+  function garder(p, av) { if (!p) return null; var x = Math.max(0, Math.min(W, Math.round(p[0]))), y = Math.max(0, Math.min(H, Math.round(p[1])));
+    if (av && Math.hypot(x - av[0], y - av[1]) > SAUT) return null; return [x, y]; }
+  /** le tracé lu (ou null s'il est mal formé ou impossible : plus de N échantillons, hors du cadre) ; un doigt qui saute de plus de SAUT entre deux échantillons compte comme levé (garder) */
   function decoder(s) {
     if (typeof s !== "string" || s.length % 4 || s.length > 4 * N || !/^[A-Za-z0-9_-]*$/.test(s)) return null;
     var l = [], av = null;
@@ -372,12 +379,11 @@ var AURORE_MOTEUR = (function () {
       var x = B64.indexOf(s[i]) * 64 + B64.indexOf(s[i + 1]), y = B64.indexOf(s[i + 2]) * 64 + B64.indexOf(s[i + 3]);
       if (x === LEVE && y === LEVE) { l.push(null); av = null; continue; }
       if (x > W || y > H) return null;
-      if (av && Math.hypot(x - av[0], y - av[1]) > SAUT) return null;
-      av = [x, y]; l.push(av);
+      av = garder([x, y], av); l.push(av);
     }
     return l;
   }
-  return { HZ: HZ, PREP: PREP, DUREE: DUREE, N: N, W: W, H: H, SIG: SIG, ruban: ruban, tete: tete, note: note, noter: noter, coder: coder, decoder: decoder };
+  return { HZ: HZ, PREP: PREP, DUREE: DUREE, N: N, W: W, H: H, SIG: SIG, ruban: ruban, tete: tete, note: note, noter: noter, coder: coder, decoder: decoder, garder: garder };
 })();
 /* AURORE-MOTEUR-FIN */
 const JEUX_AVENT = {
@@ -617,7 +623,7 @@ const JEUX_AVENT = {
     preuveTrace(G) { return AURORE_MOTEUR.coder(G.s.pts); },
     init(G) { const S = G.s; S.pts = []; S.doigt = null; S.main = null; S.som = 0; S.trail = []; },
     maj(G, dt) { const S = G.s, M = AURORE_MOTEUR, tj = G.t - M.PREP;
-      while (tj >= 0 && S.pts.length < M.N && tj >= S.pts.length / M.HZ) { const p = S.doigt ? [Math.round(S.doigt[0]), Math.round(S.doigt[1])] : null; S.som += M.note(p, S.pts.length); S.pts.push(p);
+      while (tj >= 0 && S.pts.length < M.N && tj >= S.pts.length / M.HZ) { const p = M.garder(S.doigt, S.pts.length ? S.pts[S.pts.length - 1] : null); S.som += M.note(p, S.pts.length); S.pts.push(p);   // 🔓 15/12 : un doigt qui « saute » compte comme levé (0 point), comme au serveur (garder)
         if (p) { S.trail.push(p); if (S.trail.length > 16) S.trail.shift(); } else S.trail.length = 0; }
       G.score = S.pts.length ? Math.round(1000 * S.som / S.pts.length) / 10 : 0;
       if (S.pts.length >= M.N) { G.score = M.noter(S.pts); G.msg = "🌌 Ta trace ressemble à " + avFmt(G.J, G.score) + " à l'aurore."; G.finir(); } },

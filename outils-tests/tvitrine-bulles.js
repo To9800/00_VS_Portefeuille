@@ -7,6 +7,7 @@
    Fausses données uniquement (serveur Google intercepté, même saison inventée que tbadges.js : janvier et février 2027 joués).
    Serveur local : python3 -m http.server 8771 &  puis  node outils-tests/tvitrine-bulles.js   (PORT=…, CAPTURES=…) */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
+const { secretTrouveCourt } = require("./secrets-coupe.js");   // audit 15/12/2026 : les secrets de la Coupe, en empreintes seulement
 const PORT = process.env.PORT || 8771, DOSSIER = process.env.CAPTURES || path.join(os.tmpdir(), "versus-vitrine");
 try { fs.mkdirSync(DOSSIER, { recursive: true }); } catch (e) { /* déjà là */ }
 const NOMS = ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"];
@@ -104,7 +105,7 @@ const PARCOURS = async ({ nom }) => {
     const tit = r.puces.filter(x => /^(🚩|🔥|🗝️)/.test(x.lib));
     ok(tit.every(x => / depuis [a-zé]+ 2027\. Il se vole chaque mois/.test(x.b)), "(e) un titre détenu dit ce qu'il récompense et depuis quand" + t + " " + JSON.stringify(tit.map(x => x.b.slice(0, 50))));
     ok(r.uneSeule && r.fermeAilleurs && r.fermeRetour, "une seule bulle à la fois, fermée au toucher ailleurs et au bouton retour (on reste sur la fiche)" + t + " " + JSON.stringify([r.uneSeule, r.fermeAilleurs, r.fermeRetour]));
-    ok(!tous.concat(r.txt).some(x => /€|\d\s?k€/.test(x)) && !/MATIERE|[secret]|sève lumineuse|2028/.test(r.html + tous.join(" ")), "aucun montant, aucun secret (trésors, Coupe), rien de 2028" + t);
+    ok(!tous.concat(r.txt).some(x => /€|\d\s?k€/.test(x)) && !(/MATIERE|2028/.test(r.html + tous.join(" ")) || secretTrouveCourt(r.html + tous.join(" "))), "aucun montant, aucun secret (trésors, Coupe), rien de 2028" + t);
     ok(!r.deborde && !r.recouvre, "390 px : rien ne déborde, rien ne se recouvre" + t + " " + JSON.stringify([r.deborde, r.recouvre]));
     ok(!err.length, "0 erreur JS" + t + " " + err.slice(0, 3).join(" | "));
     if (moi === "Théo") {   // captures : la vitrine, puis une bulle ouverte

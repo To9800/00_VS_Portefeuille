@@ -11,6 +11,7 @@
    Sortie : captures PNG + resultats.json dans CAPTURES (puis la page : scratchpad/calendrier/fabriquer-page.py).
    Lancer depuis la racine : python3 -m http.server 8890 &  puis  PORT=8890 CAPTURES=… node outils-tests/tcalendrier-captures.js  (APP_SCRIPTS=…, DATES=2027-01-01,2027-01-08 pour quelques dates) */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
+const { genereDe } = require("./heure-serveur.js");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
 const DOSSIER = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "calendrier");
 fs.mkdirSync(DOSSIER, { recursive: true });
@@ -63,7 +64,7 @@ async function page(b, o) {
       return rep({ ok: true, tresors: [], trouves: [], total: 0, maintenant: t.getTime(), prochain: ferme && mois <= 202712 ? { circuit: "x", saison: Math.floor(mois / 100), mois: mois % 100, ouvre: mois * 100 + jf } : null }); }
     if (c.action === "mj") return rep(j >= 20270101 && j < 20280101 && mois % 100 !== 10 && mois !== 202712 ? mj(j) : { ok: true, ouvert: false });   // décembre 2027 : pas de grand jeu (les Failles à la place)
     if (/^failles/.test(c.action || "")) return rep({ ok: true, ouvert: false, maintenant: t.getTime() });
-    rep(c.action === "tickets" ? { ok: true, ouvert: false } : c.action === "avent" || c.action === "aventCase" ? { ok: true, ouvert: false, repart: 1 } : c.action === "jeux" ? { ok: false } : donnees(o.session)); });
+    rep(c.action === "tickets" ? { ok: true, ouvert: false } : c.action === "avent" || c.action === "aventCase" ? { ok: true, ouvert: false, repart: 1 } : c.action === "jeux" ? { ok: false } : Object.assign(donnees(o.session), { genere: genereDe(t) })); });   // audit 15/12 : datées à l'heure du test
   await p.addInitScript(f => { if (sessionStorage.getItem("t.init")) return; sessionStorage.setItem("t.init", "1");
     for (const k of ["cle:x", "q3dAffichette:1", "tuto1:1", "bullePortrait:1", "chauffe1:1", "chauffeFete:1", "saison1:1", "ecurieTeaser:1", "aventVies:1", "lutinVu:1", "exclVus:[]", "portraitOu:1", "podMode:jeux", "jxOnglet:jouer"]) { const i = k.indexOf(":"); localStorage.setItem("versus." + k.slice(0, i), k.slice(i + 1)); }
     for (let m = 202612; m <= 202812; m++) { localStorage.setItem("versus.piegeMois." + m, "1"); localStorage.setItem("versus.mjRev." + m, "1"); localStorage.setItem("versus.mjFin." + m, "1"); }

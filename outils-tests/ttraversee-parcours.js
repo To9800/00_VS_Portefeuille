@@ -70,8 +70,9 @@ for (const niv of ["debutant", "moyen", "bon"]) {
   ok(d >= VISE[niv][0] && d <= VISE[niv][1], niv + " : durée médiane " + Math.round(d) + " s (visé " + VISE[niv].join("-") + " s) ; " + Math.round(Math.min(...r.map(x => x.duree))) + " à " + Math.round(Math.max(...r.map(x => x.duree))) + " s ; médiane " + SC[niv] + " îles", r.map(x => Math.round(x.duree)));
 }
 { const AS = process.env.APP_SCRIPTS || path.join(__dirname, "..", "..", "app_scripts"), fS = path.join(AS, "versus", "Traversee.js");
-  const P = fs.existsSync(fS) ? JSON.parse((/VS_TR_PAR_PILOTE = (\[[^\]]+\])/.exec(fs.readFileSync(fS, "utf8")) || [])[1] || "[7, 12, 16, 20]") : [7, 12, 16, 20];
-  ok(SC.debutant >= P[0] && SC.debutant < P[1] && SC.moyen >= P[1] && SC.bon >= P[3], "les 4 paliers (" + P.join(" / ") + " îles par pilote, × le nombre de pilotes) : un débutant apporte sa part de la 1re voile dorée en une partie, un moyen vise la 2e ou la 3e, un bon Ithaque (médianes " + [SC.debutant, SC.moyen, SC.bon].join(" / ") + " îles)", SC); }
+  const P = fs.existsSync(fS) ? JSON.parse((/VS_TR_PAR_PILOTE = (\[[^\]]+\])/.exec(fs.readFileSync(fS, "utf8")) || [])[1] || "[6, 10, 14, 17]") : [6, 10, 14, 17];
+  /* règle B (15/12/2026) : parts plus basses, le frein est le plafond (1,25 × la part, pas avant le 16) */
+  ok(SC.debutant >= P[0] && SC.moyen >= P[1] && SC.bon >= P[3], "les 4 paliers (" + P.join(" / ") + " îles par pilote, × le nombre de pilotes ; part comptée plafonnée à 1,25 fois, pas avant le 16) : un débutant apporte au moins sa part de la 1re voile dorée en une partie, un moyen au moins celle de la 2e, un bon celle d'Ithaque (médianes " + [SC.debutant, SC.moyen, SC.bon].join(" / ") + " îles)", SC); }
 
 console.log("— 5 bis. La vraie montée : la mer accélère dès la 15e île, puis s'emballe après Ithaque (retours de Théo des 09 et 12/12/2026) —");
 { const px = u => u * 60 / M.U, I = M.ITHAQUE;

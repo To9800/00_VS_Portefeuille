@@ -447,7 +447,8 @@ button.bt-e { cursor: pointer; color: var(--ink); }
 .adm-onglets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; overflow: visible; scroll-snap-type: none; margin: 10px 0 4px; padding: 0 0 8px; }
 .adm-onglets button { justify-content: center; min-height: 36px; padding: 6px 8px; min-width: 0; white-space: nowrap; }
 @media (min-width: 560px) { .adm-onglets { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
-@media (max-width: 559px) { .adm-onglets button.seul { grid-column: 1 / -1; } }   /* 🎚️ 15/12/2026 : 5 sous-onglets ; un nombre impair visible : le dernier prend toute la ligne */
+/* 🎚️ 15/12/2026 : 5 sous-onglets, toujours sur 2 lignes au téléphone (Théo, 10/12) : ils se rangent côte à côte et chaque ligne s'étire pour remplir la largeur */
+@media (max-width: 559px) { .adm-onglets { display: flex; flex-wrap: wrap; } .adm-onglets button { flex: 1 1 auto; padding: 6px 7px; gap: 4px; } }
 /* 🎚️ Qui compte (15/12/2026) : une ligne par pilote, l'interrupteur 🎮 à droite (allumé = il compte) */
 .qc-zone .qc-intro { margin: 2px 0 8px; font-size: 13px; line-height: 1.45; }
 .qc-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }

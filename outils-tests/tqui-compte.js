@@ -123,13 +123,14 @@ const clic = async (p, nom) => { await p.click('#qc-zone .qc-sw[data-qc-nom="' +
     { QC = {}; posts.length = 0; const { ctx, p, err } = await ouvrir(b, { quand: "2026-12-15T10:00:00", session: { role: "admin" }, sombre });
       await p.evaluate(() => { ouvrirReglages("regl-adm"); }); await p.waitForTimeout(600); await nettoyer(p);
       const og = await p.evaluate(() => { const v = [...document.querySelectorAll("#regl-adm [data-adm-onglet]")].filter(x => !x.hidden), q = document.querySelector('#regl-adm [data-adm-onglet="quicompte"]');
-        return { n: v.length, q: q ? { t: q.innerText.replace(/\s+/g, " "), vis: !q.hidden, seul: q.classList.contains("seul"), w: Math.round(q.getBoundingClientRect().width) } : null, larg: Math.round(document.querySelector("#regl-adm").getBoundingClientRect().width) }; });
-      ok(og.q && og.q.vis && /🎚️/.test(og.q.t) && /Qui compte/.test(og.q.t) && og.n === 5 && og.q.seul && og.q.w >= og.larg * .8, "admin : le 5e onglet « 🎚️ Qui compte » est là (sur toute la largeur à 390 px, les 4 autres en 2 × 2)" + tag, og);
+        return { n: v.length, q: q ? { t: q.innerText.replace(/\s+/g, " "), vis: !q.hidden } : null, lignes: new Set(v.map(x => Math.round(x.getBoundingClientRect().top))).size, coupe: v.some(x => x.scrollWidth > x.clientWidth + 1), deb: v.some(x => x.getBoundingClientRect().right > innerWidth) }; });
+      ok(og.q && og.q.vis && /🎚️/.test(og.q.t) && /Qui compte/.test(og.q.t) && og.n === 5 && og.lignes === 2 && !og.coupe && !og.deb, "admin : le 5e onglet « 🎚️ Qui compte » est là ; les 5 tiennent sur 2 lignes à 390 px, sans couper un nom" + tag, og);
       await p.evaluate(() => admOnglet("quicompte", true)); await p.waitForSelector("#qc-zone .qc-l", { timeout: 8000 }).catch(() => null); await p.waitForTimeout(300);
       let L = await lignesQC(p);
       ok(L.length === 5 && L.every(x => x.on === "true" && !x.dis && /🎮 compte/.test(x.t) && x.h >= 30 && x.w >= 44) && posts.some(x => x.action === "quiCompte" && !x.op), "une ligne par pilote, chacun « 🎮 compte », interrupteur assez grand pour le doigt ; lu sur le serveur" + tag, L);
       await clic(p, "Kévin"); L = await lignesQC(p);
-      const pk = posts.filter(x => x.op === "regler").pop(), mk = await p.evaluate(() => typeof MJ !== "undefined" && MJ ? MJ.quiCompte : "pas de MJ");
+      const pk = posts.filter(x => x.op === "regler").pop(), mk = await p.evaluate(() => typeof MJ !== "undefined" && MJ ? MJ.quiCompte : "pas de MJ"), vu = await p.evaluate(() => JSON.parse(localStorage.getItem("versus.qcVu") || "null"));
+      ok(vu && vu.E && vu.E["Kévin"] === 20261215 && Array.isArray(vu.H), "après le réglage, le dernier « qui compte » gardé sur le téléphone est à jour (versus.qcVu)" + tag, vu);
       ok(pk && pk.nom === "Kévin" && pk.compte === false && L[1].on === "false" && /⏸️ éteint depuis le 15\/12\/2026/.test(L[1].t) && L.filter(x => x.on === "true").length === 4 && QC["Kévin"] === 20261215,
         "🎮 de Kévin touché : le serveur l'enregistre (éteint depuis le 15/12/2026), la ligne le montre" + tag, [pk, L[1], mk]);
       await clic(p, "Devlin"); L = await lignesQC(p);

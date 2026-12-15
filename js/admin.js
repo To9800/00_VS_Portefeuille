@@ -371,8 +371,7 @@ function majBlocAdmin() {
   // 🗂️ ce que chaque sous-onglet montre : les aperçus et outils si l'admin est allumé ; la santé en « Le réel » ; l'échéancier et le journal toujours
   ["apercus", "outils"].forEach(r => { blk.querySelector("#adm-" + r).hidden = !on; });
   ["sante-gest", "quicompte"].forEach(r => { blk.querySelector("#adm-" + r).hidden = !gest; });   // 🎚️ Qui compte : seulement en « Le réel » (ce qu'on y change compte pour de vrai)
-  blk.querySelectorAll("[data-adm-onglet]").forEach(b => { b.hidden = blk.querySelector("#adm-" + b.dataset.admOnglet).hidden; b.classList.remove("seul"); });
-  { const vis = [...blk.querySelectorAll("[data-adm-onglet]:not([hidden])")]; if (vis.length % 2) vis[vis.length - 1].classList.add("seul"); }   // un nombre impair d'onglets : le dernier prend toute la ligne (téléphone)
+  blk.querySelectorAll("[data-adm-onglet]").forEach(b => { b.hidden = blk.querySelector("#adm-" + b.dataset.admOnglet).hidden; });
   const note = blk.querySelector("#adm-note");
   note.hidden = gest; note.textContent = SOURCE !== "api" ? "📴 Hors connexion : la santé revient avec le réseau." : "👁️ Simulation en cours : la santé revient en « Le réel ».";
   if (on) {
@@ -431,7 +430,10 @@ async function qcRegler(nom, compte) {
   const r = await posterAdmin({ action: "quiCompte", op: "regler", nom, compte }, 20000);
   if (r && r.ok && r.quiCompte) {
     QC_REP = r.quiCompte;
-    try { if (typeof MJ !== "undefined" && MJ) { const E = {}; QC_REP.joueurs.forEach(x => { if (!x.compte) E[x.nom] = x.depuis; }); MJ.quiCompte = E; MJ_T = 0; } } catch (e) { /* la carte se mettra à jour au prochain chargement */ }
+    try { const E = {}, H = Array.isArray(QC_REP.hist) ? QC_REP.hist : []; QC_REP.joueurs.forEach(x => { if (!x.compte) E[x.nom] = x.depuis; });
+      if (typeof MJ !== "undefined" && MJ) { MJ.quiCompte = E; MJ.quiCompteHist = H; MJ_T = 0; }
+      if (typeof MJ_QC_VU !== "undefined" && !simulation()) stock.set(MJ_QC_VU, JSON.stringify({ E, H }));   // le dernier « qui compte » connu (js/9-minijeux.js)
+    } catch (e) { /* la carte se mettra à jour au prochain chargement */ }
     toast(compte ? "🎮 " + nom + " compte de nouveau" : "⏸️ " + nom + " ne compte plus dans les objectifs communs");
   } else toast((r && r.message) || "Pas enregistré : réessaie.");
   z.innerHTML = qcHtml(QC_REP);

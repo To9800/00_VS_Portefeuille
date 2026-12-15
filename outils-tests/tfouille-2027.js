@@ -134,8 +134,11 @@ const cap = async (p, nom, sel) => { if (sel) await p.evaluate(s => { const x = 
   for (const sombre of [false, true]) { const tag = sombre ? "sombre" : "clair";
     const S = await page(b, { quand: "2026-12-20T12:00:00", sombre, E: { ci: "abudhabi", saison: 2026, mois: 12, trouve: true, lance: true, actif: false, cumul: 300, ch: [{ nom: "Kévin", j: 20261205, s: 300 }, { nom: "Clément", j: 20261206, s: 500 }] } }), { p } = S;
     await bourse(p, true); const r = await lireBourse(p);
-    ok(r.circuit === "abudhabi" && !r.enigme && !r.appel && !r.objet && !r.clTxt && !r.compteur, "D · décembre 2026 (" + tag + ") : comme 2027, ni bloc « ✅ Trouvé » ni « ⏱️ Classement du trésor » sur la Bourse (compteur de l'en-tête gardé en décembre)", r);
+    ok(r.circuit === "abudhabi" && !r.enigme && !r.appel && !r.objet && !r.clTxt && !r.compteur, "D · décembre 2026 (" + tag + ") : comme 2027, ni bloc « ✅ Trouvé » ni « ⏱️ Classement du trésor » sur la Bourse (compteur de l'en-tête retiré aussi)", r);
     await cap(p, "D-bourse-dec2026-" + tag, "#gp-piste");
+    await bourse(p, false); const r3 = await lireBourse(p);
+    ok(r3.circuit === "abudhabi" && !r3.en2d && !r3.enigme && !r3.appel && !r3.objet && !r3.clTxt && !/Trouvé en/.test(await p.evaluate(() => document.body.innerText)), "D · décembre 2026, vue 3D (" + tag + ") : plus de barre « ✅ Trouvé en … · 4e » dans la 3D (Théo, 15/12, 21 h)", r3);
+    await cap(p, "D-bourse-dec2026-3d-" + tag, "#gp-piste");
     const f = await jouer(p);
     ok(f && /La fouille de décembre/.test(f.t) && /✅ Effectuée · ⏱️ voir le classement du trésor/.test(f.t) && !/sur la piste/.test(f.t) && f.cl === "abudhabi" && !f.fouiller, "D · décembre 2026 (" + tag + ") : tuile « ✅ Effectuée · ⏱️ voir le classement du trésor »", f);
     await p.locator("#v-trophees .jxf-cl").first().tap(); await p.waitForTimeout(400);

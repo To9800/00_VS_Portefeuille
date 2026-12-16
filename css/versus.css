@@ -4755,6 +4755,23 @@ button.jxf-cl:focus-visible { outline: 2px solid #E8791E; outline-offset: 2px; }
 .jx-pi.eu { border-style: solid; border-color: #D9A93A; background: color-mix(in srgb, #F7CF55 16%, transparent); color: var(--ink-2); }
 /* 👑 03/12 (Théo) · le roi unique aux points, et 🏆 records repliés : une ligne par jeu, dépliée au toucher (admin seulement, js/18-jeux.js) */
 .jx-roi { scroll-margin-top: 72px; } .jx-roi h4:focus { outline: none; }
+/* Théo, 16/12/2026 · 🎨 le classement des jeux à l'habit de l'univers du mois (couleur + bande décorée en haut ; rien d'animé : aucun coût) */
+.jxc-cl[data-u] { position: relative; overflow: hidden; padding-top: 18px; border: 2px solid color-mix(in srgb, var(--u) 65%, transparent); }
+.jxc-cl[data-u]::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 8px; background: var(--uband); pointer-events: none; }
+.jxc-drap { margin-left: 4px; }
+.jxc-cl[data-u="silverstone"] { --u: #D9A441; --uband: radial-gradient(circle at 50% 0, #F3CF86 6px, #C98D2E 7px) 0 0 / 22px 8px; }
+.jxc-cl[data-u="djeddah"] { --u: #7B5CFF; --uband: radial-gradient(circle, #FFD86B 1.5px, transparent 2px) 0 0 / 14px 8px, #3B2A7A; }
+.jxc-cl[data-u="melbourne"] { --u: #E0457B; --uband: conic-gradient(#D62839 25%, #FFF 0 50%, #D62839 0 75%, #FFF 0) 0 0 / 8px 8px; }
+.jxc-cl[data-u="suzuka"] { --u: #C9A227; --uband: linear-gradient(90deg, #8A6A12, #FFE08A 25%, #B8901F 50%, #FFE08A 75%, #8A6A12); }
+.jxc-cl[data-u="miami"] { --u: #1FB5A8; --uband: radial-gradient(circle, #5FFBF1 2px, transparent 2.5px) 0 0 / 18px 8px, radial-gradient(circle, #C77DFF 2px, transparent 2.5px) 9px 0 / 18px 8px, #062A2A; }
+.jxc-cl[data-u="montreal"] { --u: #4CC9F0; --uband: radial-gradient(circle, #FFF 1px, transparent 1.5px) 0 0 / 13px 8px, radial-gradient(circle, #9FE7FF 1px, transparent 1.5px) 6px 3px / 17px 8px, #0B1030; }
+.jxc-cl[data-u="bahrein"] { --u: #E63946; --uband: linear-gradient(90deg, rgba(214, 40, 57, .55) 50%, transparent 0) 0 0 / 10px 10px, linear-gradient(rgba(214, 40, 57, .55) 50%, #FFF 0) 0 0 / 10px 8px; }
+.jxc-cl[data-u="spa"] { --u: #FF3B3B; --uband: radial-gradient(circle, #FF3B3B 3px, transparent 3.5px) 0 0 / 40px 8px, radial-gradient(circle, #FFD23F 3px, transparent 3.5px) 13px 0 / 40px 8px, radial-gradient(circle, #22D3EE 3px, transparent 3.5px) 26px 0 / 40px 8px, #111; }
+.jxc-cl[data-u="lasvegas"] { --u: #2A9DF4; --uband: radial-gradient(circle at 50% 0, #7CC8FF 6px, #1C6FB8 7px) 0 0 / 16px 8px; }
+.jxc-cl[data-u="singapour"] { --u: #9A5A32; --uband: repeating-linear-gradient(90deg, #5B3018 0 14px, #D9A066 14px 18px); }
+.jxc-cl[data-u="interlagos"] { --u: #8D8D8D; --uband: linear-gradient(#4A4A4A 1px, transparent 1px) 0 3px / 100% 4px, repeating-linear-gradient(90deg, #A39D95 0 14px, #4A4A4A 14px 16px); }
+.jxc-cl[data-u="monza"] { --u: #A855F7; --uband: linear-gradient(90deg, #FF3B3B, #FFD23F, #22D3EE, #A855F7, #FF3B3B); }
+.jxc-cl[data-u="abudhabi"] { --u: #D62839; --uband: repeating-linear-gradient(-45deg, #D62839 0 6px, #FFF 6px 12px, #2A9D4B 12px 18px, #FFF 18px 24px); }
 .jx-rang { margin: 0; font-size: 13.5px; } .jx-rang b { font-weight: 800; }
 .jx-detail { justify-self: end; min-height: 36px; padding: 6px 4px; border: 0; background: none; color: var(--ink); font: 700 13px/1 var(--f-text); cursor: pointer; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
 .jx-recs { gap: 0; } .jx-recs > h4 { margin-bottom: 4px; } .jx-recs > .jx-note { margin-top: 8px; }

@@ -196,7 +196,8 @@ function htmlJxcClassement(M) {
     toi = "Toi : <b>" + plc(r) + "</b>" + (avant.length ? ", à <b>" + jxcPts(a.pts - me.pts) + "</b> de " + esc(a.nom) : "") + (eg.length ? " · à égalité avec " + eg.map(x => esc(x.nom)).join(" et ") : "") + (apres ? (avant.length || eg.length ? " · " : ", ") + jxcPts(me.pts - apres.pts) + " d'avance sur " + esc(apres.nom) : "");
   } else if (me) toi = M.per.tout ? "Toi : pas encore de point · " + (M.mode === "noel" ? "joue aux jeux du calendrier le jour de leur case" : "joue au grand jeu du mois") : "Toi : pas encore de point sur cette période";
   const det = JXC.ouv.med ? '<div class="jxc-det" id="jxc-med">' + cl.map(x => { const m = jxcMedailles(M, x.nom); return "<p><b>" + esc(x.nom) + "</b> : 🥇 " + m[0] + " · 🥈 " + m[1] + " · 🥉 " + m[2] + " · 4e " + m[3] + "</p>"; }).join("") + "</div>" : "";   // ✂️ Théo, 16/12/2026 : plus de note « Sur N jeux · ▲▼ … · 5·3·2·1 » (barème et ▲▼ : 📖 Règles)
-  return '<div class="jx-bloc jx-roi jxc-cl" data-jxb="roi"><h4 tabindex="-1">🏆 Le classement en points' + (M.roiF ? " <small>🎅 " + esc(M.roiF) + ", roi de Noël 2026</small>" : "") + "</h4>" +
+  const U = jxcUnivers();
+  return '<div class="jx-bloc jx-roi jxc-cl" data-jxb="roi"' + (U ? ' data-u="' + U.k + '"' : "") + '><h4 tabindex="-1">🏆 Le classement en points' + (U ? ' <span class="jxc-drap" aria-hidden="true">' + U.drap + "</span>" : "") + (M.roiF ? " <small>🎅 " + esc(M.roiF) + ", roi de Noël 2026</small>" : "") + "</h4>" +
     '<p class="jxc-une">' + une + '</p><ol class="jxc-l">' + L + "</ol>" + det + jxcPlie("med", "Médailles de chacun") + "</div>";
 }
 function htmlJxcCourse(M) {
@@ -314,4 +315,12 @@ function jxcClic(b) {
   if (d.jxcCel) { JXC.cel = JXC.cel === d.jxcCel ? "" : d.jxcCel; return JXC.cel ? '[data-jxc-cel="' + d.jxcCel + '"]' : ".jxc-grille [data-jxc-cel]"; }
   if (d.jxcOuv) { JXC.ouv[d.jxcOuv] = !JXC.ouv[d.jxcOuv]; return '[data-jxc-ouv="' + d.jxcOuv + '"]'; }
   return null;
+}
+
+/** Théo, 16/12/2026 · 🎨 l'habillage du classement des jeux change chaque mois avec l'univers du mois en cours (bande décorée + couleur + emoji ; la Bourse garde son vibreur).
+    Seulement le mois d'aujourd'hui (déjà ouvert) : jamais l'univers d'un mois à venir. */
+function jxcUnivers() {
+  try { if (typeof circuitDe !== "function" || typeof GPS === "undefined") return null;
+    const d = new Date(), k = d.getFullYear() * 100 + d.getMonth() + 1, c = circuitDe(k), g = GPS[c];
+    return g ? { k: c, drap: g.drap } : null; } catch (e) { return null; }
 }
